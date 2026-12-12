@@ -13,6 +13,10 @@ const decimalFormat = new Intl.NumberFormat(LOCALE, {
   minimumFractionDigits: 1,
   maximumFractionDigits: 1,
 });
+const preciseFormat = new Intl.NumberFormat(LOCALE, {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
 const twoDigits = (value: number) => String(value).padStart(2, '0');
 
 /** 12 345 */
@@ -23,6 +27,11 @@ export function formatInteger(value: number): string {
 /** 12,3 */
 export function formatDecimal(value: number): string {
   return decimalFormat.format(value);
+}
+
+/** 0,42 (sub-millisecond timings) */
+export function formatPrecise(value: number): string {
+  return preciseFormat.format(value);
 }
 
 /** 1,2 ms */

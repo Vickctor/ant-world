@@ -66,6 +66,7 @@ Külső csomagok:
 | `three` | csak a `view3d`-ben, és ott is csak a `view3d/gfx/three.ts` kapun át |
 | `react`, `react-dom`, `zustand` | `ui`, `app` |
 | `idb` | `infrastructure` |
+| `@react-three/fiber` | csak az `app` rétegben, az M0-05 mérőjelenet összehasonlító gazdájához; az M0-06 eltávolítja ([ADR-0007](adr/0007-renderer-es-3d-reteg.md)) |
 | Node beépített modulok (`node:*`) | sehol a `src` alatt |
 
 A nézetek a modellből csak típusokat (pillanatkép-szerkezet, DTO-k) látnak, és minden mást a `SimulationPort`-on keresztül érnek el. Így a teljes szimuláció később egy egységként áttehető egy Web Workerbe, a nézetek módosítása nélkül.
@@ -115,7 +116,7 @@ hangyavilag/
       controllers/          CareController, ColonyController, SaveController, SettingsController, DebugController
       presenters/           Presenter, PresenterScheduler, ViewModelSource, HudPresenter, DebugPresenter,
                             AntCardPresenter, AwaySummaryPresenter, JournalPresenter
-      loop/                 GameLoop, TimeKeeper, GapPolicy, DiscardGapPolicy (M2-05-ig), FrameStats, loopTiming
+      loop/                 GameLoop, TimeKeeper, GapPolicy, DiscardGapPolicy (M2-05-ig), FrameStats, SampleWindow, loopTiming
       SimulationPort.ts  SimulationDriver.ts  LocalSimulationPort.ts  SaveService.ts  AudioDirector.ts
     meshing/                surfaceNets.ts, padding.ts
     infrastructure/
@@ -128,11 +129,15 @@ hangyavilag/
       locks/                WebLocksTabLock
       pwa/                  (M5-től)
     view3d/
-      gfx/                  three.ts (egyetlen import-kapu), RendererFactory, QualityTier, PostPipeline,
-                            materials/{ant,prop,soil,glass,backdrop}.ts
+      gfx/                  three.ts (egyetlen import-kapu), RendererFactory, GpuTimer, BoneTableTexture,
+                            PostPipeline, QualityTier, tileableNoise,
+                            materials/{CrowdMaterial,SoilMaterial,GlassMaterial,…}
       assets/               AssetLoader (interfész), GltfAssetLoader, PlaceholderFactory
-      SceneRoot.ts  RenderLoop.ts  FarmCameraRig.ts  AntCrowdView.ts  BroodView.ts  PropInstances.ts
-      SoilView.ts  HabitatView.ts  LightingRig.ts  Picker.ts  SelectionHighlight.ts
+      scene/                SceneRoot, RenderLoop, FarmCameraRig, LightingRig
+      crowd/                antRig (csontszerződés), placeholderAnt, syntheticClips, AntCrowdView, BroodView
+      soil/                 SoilView
+      habitat/              HabitatView, PropInstances
+      picking/              Picker, SelectionHighlight
     ui/
       components/           Button, Meter, Card, Stamp, Dialog
       screens/              FarmHud, AntCard, AwaySummary, Journal, Settings, NewGame
@@ -144,12 +149,14 @@ hangyavilag/
       species/              lasius-niger.ts
       balance/              time.ts, metabolism.ts, labor.ts, difficulty.ts
       names/                hu-ant-names.ts
-      blueprints/           glass-farm.ts, test-tube.ts
+      blueprints/           glassFarm.ts, testTube.ts
     app/
       GameContainer.ts  main.tsx  launchOptions.ts
-      debug/                DebugPanel (időfolyam, órák, teljesítmény, állapot), később spike-oldalak, asset-nézegető
+      debug/                DebugPanel (időfolyam, órák, teljesítmény, állapot), később asset-nézegető
+      spike/                mérőjelenetek (`/?spike=crowd`: SpikeSession, SpikeScene, SpikeMeter, PlainHost, R3fHost)
   tests/
     arch/  domain/  scenario/  assets/  golden-saves/  e2e/
+    perf/                   helyi teljesítménymérés valódi GPU-n (`pnpm test:perf`), a CI-ban nem fut
 ```
 
 ## A modell
@@ -606,8 +613,9 @@ A nézet a két utolsó pillanatkép között interpolál. **Kijelölés:** a n�
 
 - **Import-kapu:** a Three.js csak a `view3d/gfx/three.ts` fájlon keresztül importálható; a TSL-anyagok, a `RendererFactory`, a minőségi fokozatok és a `PostPipeline` a `view3d/gfx` alatt élnek. Így a rendererfüggő kód egyetlen mappában van.
 - **Nézetosztályok:** `SceneRoot`, `RenderLoop`, `FarmCameraRig`, `AntCrowdView`, `BroodView`, `PropInstances`, `SoilView`, `HabitatView`, `LightingRig`, `Picker`, `SelectionHighlight`. Mindegyik a konstruktorában kapja meg a függőségeit (anyag, assetbetöltő, port), és `dispose()` metódussal takarít.
-- **Renderer:** `WebGPURenderer` automatikus WebGL2-visszaeséssel, TSL-anyagokkal; a végleges döntés az M0-05 mérés után születik ([ADR-0007](adr/0007-renderer-es-3d-reteg.md)).
-- **A 3D réteg gazdája:** a teljesítménykritikus nézetosztályok (tömeg, talaj, kellékek) mindkét esetben imperatív Three.js-objektumok. A nyitott kérdés csak az, hogy a jelenetgráfot és a renderciklust saját osztályok (`SceneRoot`, `RenderLoop`) vagy a React Three Fiber kezelje. Az M0-05 mérés mindkettőt kipróbálja ugyanazokkal a nézetosztályokkal.
+- **Renderer:** `WebGPURenderer` automatikus WebGL2-visszaeséssel, TSL-anyagokkal ([ADR-0007](adr/0007-renderer-es-3d-reteg.md)). Az M0-05 mérése szerint mindkét backend bőven a keretben van, és a képük gyakorlatilag azonos.
+- **A 3D réteg gazdája:** tiszta Three.js osztályok (`SceneRoot`, `RenderLoop` és a nézetosztályok); a renderciklust a `FrameScheduler` hajtja. A React Three Fiber azonos teljesítmény és kódméret mellett csak nagyobb csomagot és szűkebb verziókorlátot hozott volna.
+- **GPU-mérés:** a three.js GPU-időbélyegei gyengén terhelt GPU-n többszörösen túlbecsülnek, ezért a mérvadó a telítéses mérés (`/?spike=crowd&repeat=64`, `pnpm test:perf`). A panel GPU-sora csak tájékoztató.
 - **Utóeffektek:** a `PostPipeline` az első naptól létezik (`NullPostPipeline`), a renderciklus mindig rajta keresztül rajzol; a tilt-shift és a ragyogás később csak egy új megvalósítás.
 - A tömeg rajzolásának, a talaj megjelenítésének és a fényeknek a részletei az [ASSETS.md](ASSETS.md) fájlban vannak.
 

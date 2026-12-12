@@ -224,7 +224,7 @@ A Three.js-ben nincs példányosított, csontozott háló, és 300 külön `Skin
 - **Szűrés:** a CPU képkockánként tömöríti a látható példányokat a kamera farmsíkra vetített téglalapja alapján; gyorsítófa nem kell.
 - **Cipelt tárgy:** a GPU-n köti a `socket_mouth` csonthoz: a tárgy példánya a hordozója attribútumait másolja, és ugyanabból a csonttáblából olvas, így tökéletesen együtt mozog, CPU-munka nélkül.
 - **Későbbre:** a `.glb` megtartja a valódi bőrözést, így a játékos hangyája a hangya-módban egy `SkinnedMesh` lehet, a talajhoz igazodó lábakkal.
-- **Helyettesítő hangya:** TypeScriptben generált kapszulahangya ugyanazzal a 32 csontos elrendezéssel és szintetikus csonttáblával. Ez az M0-05 mérés alanya, és később is tartalék, ha egy asset hiányzik.
+- **Helyettesítő hangya:** TypeScriptben generált, ellipszoidokból és hasábokból álló hangya (kb. 360 háromszög) ugyanazzal a 32 csontos elrendezéssel és szintetikus csonttáblával (`walk` háromtámaszú járással, `idle`). Ez az M0-05 mérés alanya, és később is tartalék, ha egy asset hiányzik.
 
 ## Talaj, üveg, fények
 

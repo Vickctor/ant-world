@@ -16,6 +16,7 @@ dev-dist/
 coverage/
 playwright-report/
 test-results/
+perf-results/
 blob-report/
 
 # Environment
