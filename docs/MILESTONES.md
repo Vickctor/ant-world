@@ -36,7 +36,7 @@ A cél, hogy a legkockázatosabb technikai kérdésekre (renderer, tömegrajzol�
   - `Rng` (seedelt, forkolható) és elnevezett folyamok, debug időparancsok (`DebugSetBioScale`, `DebugSetPhase`), `EventBus`, `GameClock` (`simMs`, `bioMs`), `TimePolicy`, `SystemScheduler`, `Simulation`, parancssor és `CommandProcessor`, `stateHash`.
   - Elfogadás: azonos seed és parancssorozat két futásban azonos hash-t ad; az ütemező a megadott periódusokkal hívja a rendszereket.
   - Kipróbálás: `pnpm test`.
-- [ ] **M0-04 Alkalmazásváz** · `m0-04-app-shell`
+- [x] **M0-04 Alkalmazásváz** · `m0-04-app-shell`
   - `GameContainer`, `SimulationPort` + `LocalSimulationPort`, `GameLoop` (fix lépés, akkumulátor, réskezelés váza), `WallClock`, React HUD-váz, `i18n`, design tokenek, debug panel (időgyorsító, szünet, teljesítménykijelző).
   - Elfogadás: a debug panelen a szimulációs idő gyorsítható és megállítható; a HUD legfeljebb 4 Hz-en frissül.
   - Kipróbálás: `/?debug`.

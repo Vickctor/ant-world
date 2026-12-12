@@ -65,7 +65,7 @@ Olvasd el munka előtt:
 | `pnpm check` | Lint + typecheck + test + build egyben, PR előtt |
 | `pnpm assets:*` | Asset-pipeline (az M0-08-tól, lásd ASSETS.md) |
 
-Debug útvonalak (a megfelelő lépéstől): `/?debug` (időgyorsító, teljesítménykijelző), `/?spike=crowd…` (mérőjelenet), `/?viewer=<asset>` (asset-nézegető).
+Debug útvonalak (a megfelelő lépéstől): `/?debug` (szünet, sebesség, biológiai gyorsítás, fázis, teljesítmény, állapot-hash; `&seed=42&phase=established` reprodukálható indításhoz), `/?spike=crowd…` (mérőjelenet), `/?viewer=<asset>` (asset-nézegető).
 
 ## Eszközök és konvenciók
 

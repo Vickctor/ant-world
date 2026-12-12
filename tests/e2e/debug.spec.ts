@@ -1,0 +1,55 @@
+import { expect, type Page, test } from '@playwright/test';
+
+/** Raw number behind a debug value (the panel refreshes at 4 Hz). */
+async function value(page: Page, testId: string): Promise<number> {
+  return Number(await page.getByTestId(testId).getAttribute('data-value'));
+}
+
+test.describe('debug panel (/?debug)', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/?debug&seed=42');
+    await expect(page.getByTestId('debug-panel')).toBeVisible();
+  });
+
+  test('pauses and resumes the simulation', async ({ page }) => {
+    await page.getByTestId('debug-pause').click();
+    await page.waitForTimeout(400);
+    const paused = await value(page, 'debug-tick');
+    await page.waitForTimeout(800);
+    expect(await value(page, 'debug-tick')).toBe(paused);
+
+    await page.getByTestId('debug-step').click();
+    await expect.poll(() => value(page, 'debug-tick')).toBe(paused + 1);
+
+    await page.getByTestId('debug-pause').click();
+    await expect.poll(() => value(page, 'debug-tick')).toBeGreaterThan(paused + 10);
+  });
+
+  test('speeds up the simulation clock', async ({ page }) => {
+    await page.getByTestId('debug-speed-8').click();
+    await page.waitForTimeout(400);
+    const start = await value(page, 'debug-sim-ms');
+    const startedAt = Date.now();
+    await page.waitForTimeout(1_500);
+    const simulated = (await value(page, 'debug-sim-ms')) - start;
+    const real = Date.now() - startedAt;
+    // ×8 nominally; generous margin for a slow CI machine.
+    expect(simulated / real).toBeGreaterThan(3);
+  });
+
+  test('accelerates biology and switches phase', async ({ page }) => {
+    await page.getByTestId('debug-phase-established').click();
+    await expect(page.getByTestId('hud-phase')).toHaveText('Kolónia');
+    await expect(page.getByText('gyorsítva')).toHaveCount(0);
+
+    await page.getByTestId('debug-bio-10000').click();
+    await expect(page.getByText('gyorsítva')).toBeVisible();
+    await expect(page.getByTestId('hud-day')).not.toHaveText('1. nap', { timeout: 15_000 });
+  });
+});
+
+test('the debug panel is hidden without ?debug', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByTestId('hud-phase')).toBeVisible();
+  await expect(page.getByTestId('debug-panel')).toHaveCount(0);
+});

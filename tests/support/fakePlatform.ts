@@ -1,0 +1,54 @@
+import type { FrameScheduler } from '@application/ports/FrameScheduler';
+import type { WallClock } from '@application/ports/WallClock';
+import { type EpochMs, epochMs } from '@domain/core/units';
+
+/** A clock the test moves by hand. Wall and monotonic time advance together unless told otherwise. */
+export class FakeClock implements WallClock {
+  wall = 1_800_000_000_000;
+  monotonic = 0;
+
+  nowEpochMs(): EpochMs {
+    return epochMs(this.wall);
+  }
+
+  monotonicMs(): number {
+    return this.monotonic;
+  }
+
+  advance(ms: number): void {
+    this.wall += ms;
+    this.monotonic += ms;
+  }
+}
+
+/** Frames on demand: `frame(dtMs)` advances the clock and runs one frame. */
+export class ManualFrames implements FrameScheduler {
+  #onFrame: (() => void) | null = null;
+  readonly #clock: FakeClock;
+
+  constructor(clock: FakeClock) {
+    this.#clock = clock;
+  }
+
+  get running(): boolean {
+    return this.#onFrame !== null;
+  }
+
+  start(onFrame: () => void): () => void {
+    this.#onFrame = onFrame;
+    return () => {
+      this.#onFrame = null;
+    };
+  }
+
+  frame(dtMs = 1_000 / 60): void {
+    this.#clock.advance(dtMs);
+    this.#onFrame?.();
+  }
+
+  frames(count: number, dtMs = 1_000 / 60): void {
+    for (let i = 0; i < count; i++) {
+      this.frame(dtMs);
+    }
+  }
+}

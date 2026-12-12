@@ -113,8 +113,10 @@ hangyavilag/
     application/
       ports/                SaveRepository, WallClock, FrameScheduler, MeshingService, AudioPort, TabLock, ContentRepository
       controllers/          CareController, ColonyController, SaveController, SettingsController, DebugController
-      presenters/           HudPresenter, AntCardPresenter, AwaySummaryPresenter, JournalPresenter
-      SimulationPort.ts  LocalSimulationPort.ts  GameLoop.ts  TimeKeeper.ts  SaveService.ts  AudioDirector.ts
+      presenters/           Presenter, PresenterScheduler, ViewModelSource, HudPresenter, DebugPresenter,
+                            AntCardPresenter, AwaySummaryPresenter, JournalPresenter
+      loop/                 GameLoop, TimeKeeper, GapPolicy, DiscardGapPolicy (M2-05-ig), FrameStats, loopTiming
+      SimulationPort.ts  SimulationDriver.ts  LocalSimulationPort.ts  SaveService.ts  AudioDirector.ts
     meshing/                surfaceNets.ts, padding.ts
     infrastructure/
       persistence/          IndexedDbSaveRepository, SaveCodec, migrations/, ExportFile
@@ -134,7 +136,8 @@ hangyavilag/
     ui/
       components/           Button, Meter, Card, Stamp, Dialog
       screens/              FarmHud, AntCard, AwaySummary, Journal, Settings, NewGame
-      stores/               zustand vanilla store-ok, a prezenterek view modeljeihez kötve
+      hooks/                useViewModel (a prezenterek bekötése)
+      stores/               zustand vanilla store-ok a felület saját állapotához, ha lesz ilyen (ADR-0010)
       i18n/                 hu.ts, t()
       styles/               tokens.css, paper.css
     content/
@@ -143,8 +146,8 @@ hangyavilag/
       names/                hu-ant-names.ts
       blueprints/           glass-farm.ts, test-tube.ts
     app/
-      GameContainer.ts  main.tsx
-      debug/                TimeWarpPanel, PerfOverlay, DebugApi, spike-oldalak, asset-nézegető
+      GameContainer.ts  main.tsx  launchOptions.ts
+      debug/                DebugPanel (időfolyam, órák, teljesítmény, állapot), később spike-oldalak, asset-nézegető
   tests/
     arch/  domain/  scenario/  assets/  golden-saves/  e2e/
 ```
@@ -343,12 +346,19 @@ class Simulation {
 ```
 minden képkocka:
   wallDt, perfDt kiolvasása
-  ha wallDt < −1 s            → visszaugrott a gép órája: újrahorgonyzás, nincs jóváírás, ClockAnomaly esemény
-  ha perfDt > 1,5 s vagy wallDt − perfDt > 5 s → „rés” (rejtett fül, alvó gép): a réskezelő ágra
-  különben acc += min(perfDt, 250 ms)
-  legfeljebb 3 alaplépés; ami ezen felül marad, az is rés
+  ha wallDt < −1 s            → visszaugrott a gép órája: újrahorgonyzás, nincs jóváírás
+  ha perfDt > 1,5 s vagy wallDt − perfDt > 5 s → „rés” (rejtett fül, alvó gép): GapPolicy
+  különben acc += min(perfDt, 250 ms) × sebesség
+  legfeljebb 3 × sebesség alaplépés; a teljes lépésnyi maradék is rés (GapPolicy), a tört rész marad
+  események kézbesítése (EventBus.flush), képkocka-statisztika, prezenterek (≤ 4 Hz)
   renderelés alpha = acc / lépésméret interpolációval
 ```
+
+- A képkockánkénti mérést a `TimeKeeper` végzi, az eredményt mezőkben adja vissza, így a képkocka útvonalán nincs allokáció. A `GameLoop` lépteti a szimulációt a `SimulationDriver`-en keresztül.
+- Egy képkocka minden lépése a képkocka fali idejét kapja. A domain a fali időt csak napszakra és távollétre használja, ehhez ez elég pontos.
+- A rést az M2-05-ig a `DiscardGapPolicy` kezeli: eldobja, de számolja, és a debug panel mutatja. Utána a `CatchUpRun` szimulálja le, a fázis `offline` szabályát és a nehézségi korlátot betartva.
+- **Szünet és sebesség** csak debug célra van: szünetben a képkockák és a HUD futnak tovább, de lépés nem történik. A sorba állított parancsok a következő lépésnél (például „Léptetés”) érvényesülnek.
+- **Hibák:** ha egy szimulációs lépés kivételt dob, a ciklus megáll, és egyszer jelez (`onFatal`), mert az állapot onnantól gyanús. Ha egy eseménykezelő dob kivételt, a ciklus fut tovább (`onHandlerError`).
 
 ### Réskezelés és távollét
 
@@ -559,13 +569,18 @@ Az **eseménybusz csak diszkrét tényeket** visz (kikelt, elpusztult, új kamra
 ```ts
 interface SimulationPort {
   send(cmd: Command): void;                          // elutasítás esetén CommandRejected esemény jön
-  query<Q extends Query>(q: Q): QueryResult<Q>;      // pl. ColonySummary, AntCard, Needs
-  readonly snapshots: SnapshotBuffer;                // előző és aktuális pillanatkép az interpolációhoz
+  query<Q extends Query>(q: Q): QueryResult<Q>;      // M0-04: Time, StateHash; később ColonySummary, AntCard, Needs
+  readonly snapshots: SnapshotBuffer;                // M0-07-től: előző és aktuális pillanatkép az interpolációhoz
   on<K extends DomainEvent['type']>(type: K, h: Handler<K>): Unsubscribe;
+}
+type Query = { type: 'Time' } | { type: 'StateHash' };  // szerializálható kérések
+
+interface SimulationDriver {                          // csak a GameLoop (és később a CatchUpRun) látja
+  readonly stepMs: number; step(wall: EpochMs): void; flushEvents(): void;
 }
 ```
 
-Az MVP-ben a `LocalSimulationPort` a fő szálon futtatja a szimulációt (300 hangyánál ez olcsó). Ha később kell, egy `WorkerSimulationPort` ugyanezt az interfészt valósítja meg workerben, a nézetek módosítása nélkül.
+Az MVP-ben a `LocalSimulationPort` a fő szálon futtatja a szimulációt (300 hangyánál ez olcsó), és mindkét interfészt megvalósítja. Ha később kell, egy `WorkerSimulationPort` ugyanezt teszi workerben, a nézetek módosítása nélkül.
 
 ### Pillanatkép
 
@@ -599,7 +614,8 @@ A nézet a két utolsó pillanatkép között interpolál. **Kijelölés:** a n�
 ## A felület
 
 - **React 19** csak a DOM-felülethez (HUD, kártyák, képernyők); a 3D vászonhoz nem nyúl.
-- **Állapot:** a prezenterek keretrendszer nélküli, feliratkozható view modelt adnak (`subscribe(listener)` + `getSnapshot()`, a React `useSyncExternalStore` mintája szerint). A `ui` ezt köti zustand *vanilla* store-okhoz (`createStore`), a komponensek szelektorral iratkoznak fel. Így az `application` nem függ sem a Reacttól, sem a zustandtól. A játékállapot a modellben él; a store csak a nézetnek szánt másolat és a felület saját állapota (nyitott ablak, kijelölt hangya).
+- **Állapot:** a prezenterek keretrendszer nélküli, feliratkozható view modelt adnak (`subscribe(listener)` + `getSnapshot()`, a React `useSyncExternalStore` szerződése szerint). A közös `Presenter` alaposztály csak akkor ad új objektumot és csak akkor értesít, ha a view model ténylegesen megváltozott. A `PresenterScheduler` a játékciklus képkockáiból legfeljebb 4 Hz-en frissíti őket.
+- **Bekötés:** a komponensek a `useViewModel(presenter)` hookkal iratkoznak fel, közvetlenül a `useSyncExternalStore`-ral. A zustand csak a felület saját állapotához jön, ha lesz ilyen (nyitott ablak, kijelölt hangya); lásd [ADR-0010](adr/0010-prezenterek-bekotese.md). Így az `application` nem függ sem a Reacttól, sem a zustandtól, és a játékállapot a modellben marad.
 - **Akciók:** a komponensek a vezérlőket hívják (`CareController.dropFood(...)`), soha nem a modellt.
 - **Fordítás:** `ui/i18n/hu.ts` típusos kulcsokkal; a `t('needs.sugar.low')` hiányzó kulcsnál fordítási hibát ad. Később egy `en.ts` hozzáadható.
 - **Stílus:** CSS Modules és CSS-változós design tokenek (`styles/tokens.css`) a természetbúvár-napló stílushoz; ikonok SVG-ben.
@@ -695,7 +711,13 @@ Ami a legtöbbet számít:
 | Asset-teszt | Vitest, `@gltf-transform/core` | Nevek, hierarchia, háromszögkeret, hurkolódó klipek, legalább három láb a földön |
 | Füstteszt | Playwright | Indulás nem üres vászonnal, etetés, az óra +6 órával előreállítva → összefoglaló, újratöltés utáni állapot, offline PWA. A fej nélküli böngésző a WebGL2-visszaesést is lefedi |
 
-A debug panel (`/?debug`) időgyorsítóval, napszakállítással és teljesítménykijelzővel az M0-tól elérhető, mert többnapos ciklusokat másként nem lehet átvenni.
+A debug panel (`/?debug`) az M0-04-től elérhető, mert többnapos ciklusokat másként nem lehet átvenni. Tudja:
+- a szünetet és az egylépéses léptetést;
+- a ciklus sebességét (×1–×8, a mozgással együtt);
+- a biológiai gyorsítást (`DebugSetBioScale`, ×100–×10 000) és a fázisváltást;
+- az órák, a képkockaidő, a szimulációs költség, a seed, az állapot-hash, az eldobott rések és az utolsó elutasított parancs kijelzését.
+
+A napszakállítás az M1-10-ben jön. Reprodukálható munkamenethez: `/?debug&seed=42&phase=established`; a `seed` és a `phase` csak debug módban érvényes.
 
 ## Kódszabályok
 

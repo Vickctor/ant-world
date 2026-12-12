@@ -1,0 +1,39 @@
+import type { DomainEventOf, DomainEventType } from '@domain/core/DomainEvent';
+import type { Unsubscribe } from '@domain/core/EventBus';
+import type { BioMs, EpochMs, SimMs } from '@domain/core/units';
+import type { Command } from '@domain/sim/Command';
+import type { GamePhase } from '@domain/time/GamePhase';
+import type { TimePolicy } from '@domain/time/TimePolicy';
+
+/** Time settings and clocks, as plain data. */
+export interface TimeInfo {
+  readonly tick: number;
+  readonly simMs: SimMs;
+  readonly bioMs: BioMs;
+  readonly wallMs: EpochMs;
+  readonly phase: GamePhase;
+  readonly bioScale: number;
+  readonly bioScaleOverride: number | null;
+  readonly offline: TimePolicy['offline'];
+}
+
+/** Serializable read requests, so the simulation can later move to a worker unchanged. */
+export type Query = { readonly type: 'Time' } | { readonly type: 'StateHash' };
+
+export interface QueryResults {
+  readonly Time: TimeInfo;
+  readonly StateHash: number;
+}
+
+export type QueryResult<Q extends Query> = QueryResults[Q['type']];
+
+/**
+ * The only way views and controllers reach the model: commands in, queries and events out.
+ * Views never hold live model objects. (The render snapshots for the 3D view join in M0-07.)
+ */
+export interface SimulationPort {
+  /** Queues a command for the next tick; a rejection arrives as a `CommandRejected` event. */
+  send(command: Command): void;
+  query<Q extends Query>(query: Q): QueryResult<Q>;
+  on<K extends DomainEventType>(type: K, handler: (event: DomainEventOf<K>) => void): Unsubscribe;
+}
