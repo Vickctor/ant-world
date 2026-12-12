@@ -32,3 +32,6 @@ src/**/assetIds.gen.ts
 # Python
 __pycache__/
 *.pyc
+
+# Claude Code local settings (launch.json is shared)
+.claude/settings.local.json

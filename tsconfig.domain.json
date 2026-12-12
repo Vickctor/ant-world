@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    // Pure layers: no DOM, no Node, no ambient types. A browser API used here is a compile error.
+    "lib": ["ES2024"],
+    "types": []
+  },
+  "include": ["src/domain", "src/meshing", "src/content"]
+}
