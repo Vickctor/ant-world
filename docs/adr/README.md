@@ -12,6 +12,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0006](0006-eszkozlanc.md) | Eszközlánc | Elfogadva |
 | [0007](0007-renderer-es-3d-reteg.md) | Renderer és a 3D réteg gazdája | Javasolt, az M0-05 mérés dönt |
 | [0008](0008-repo-es-munkamod.md) | Repó, licenc és munkamód | Elfogadva |
+| [0009](0009-veletlen-es-allapot-hash.md) | Seedelt véletlen és állapot-hash | Elfogadva |
 
 ## Sablon
 
