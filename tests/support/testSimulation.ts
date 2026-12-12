@@ -1,0 +1,57 @@
+import type { DomainEvent, EventSink } from '@domain/core/DomainEvent';
+import { RngStreams } from '@domain/core/RngStreams';
+import { SeededRng } from '@domain/core/SeededRng';
+import { type EpochMs, epochMs } from '@domain/core/units';
+import { CommandProcessor } from '@domain/sim/CommandProcessor';
+import type { SimState } from '@domain/sim/SimState';
+import type { SimSystem } from '@domain/sim/SimSystem';
+import { Simulation } from '@domain/sim/Simulation';
+import { SystemScheduler } from '@domain/sim/SystemScheduler';
+import { BASE_STEP_MS } from '@domain/sim/timing';
+import { GameClock } from '@domain/time/GameClock';
+import type { GamePhase } from '@domain/time/GamePhase';
+import { TimeController } from '@domain/time/TimeController';
+import { TIME_COMMAND_HANDLERS } from '@domain/time/timeCommandHandlers';
+
+/** An event sink that keeps everything, for assertions. */
+export class RecordingSink implements EventSink {
+  readonly events: DomainEvent[] = [];
+
+  emit(event: DomainEvent): void {
+    this.events.push(event);
+  }
+}
+
+export function createState(seed = 1, phase: GamePhase = 'established'): SimState {
+  return {
+    clock: new GameClock(),
+    time: new TimeController(phase),
+    rng: new RngStreams(new SeededRng(seed)),
+  };
+}
+
+export interface TestSimulation {
+  simulation: Simulation;
+  state: SimState;
+  sink: RecordingSink;
+}
+
+/** Wires a headless simulation the way the GameContainer will (M0-04). */
+export function createTestSimulation(
+  options: { seed?: number; phase?: GamePhase; systems?: readonly SimSystem[] } = {},
+): TestSimulation {
+  const state = createState(options.seed ?? 1, options.phase ?? 'established');
+  const sink = new RecordingSink();
+  const simulation = new Simulation({
+    state,
+    scheduler: new SystemScheduler(options.systems ?? [], BASE_STEP_MS),
+    commands: new CommandProcessor({ ...TIME_COMMAND_HANDLERS }),
+    events: sink,
+  });
+  return { simulation, state, sink };
+}
+
+/** Wall timestamp of a step, for a session that started at `start` and plays live. */
+export function wallAt(tick: number, start = 1_800_000_000_000): EpochMs {
+  return epochMs(start + tick * BASE_STEP_MS);
+}

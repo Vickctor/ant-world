@@ -92,8 +92,10 @@ hangyavilag/
     icons/                  PWA-ikonok
   src/
     domain/
-      core/                 egységtípusok (SimMs, BioMs, EpochMs, Mg, Mm), azonosítók, Rng, DomainEvent
-      time/                 GameClock, TimePolicy, GamePhase, DayCycle, Calendar (port)
+      core/                 egységtípusok (SimMs, BioMs, EpochMs, Mg, Mm), azonosítók, Rng, SeededRng,
+                            RngStreams, DomainEvent, EventBus, StateHasher, hash
+      time/                 GameClock, TimePolicy, TimeController, GamePhase, timeCommandHandlers,
+                            DayCycle, Calendar (port)
       species/              SpeciesProfile, LasiusNiger
       difficulty/           DifficultyPolicy, KidMode, NormalMode, RealisticMode
       colony/               Colony, Queen, Ant, Population, Brood, Stores, NeedsEvaluator, NameGenerator
@@ -105,8 +107,9 @@ hangyavilag/
       nav/                  NavSpace, DistanceField, Pathfinder, Occupancy
       nest/                 NestArchitect, DigPlan
       progress/             MilestoneTracker (bélyegzők)
-      sim/                  Simulation, SystemScheduler, Command, CommandProcessor, CatchUpRun, AwayJournal,
-                            AgentReseater, RenderSnapshot, SaveGame, serialize, hydrate, stateHash
+      sim/                  Simulation, SimState, SimSystem, SystemScheduler, timing, Command, CommandHandler,
+                            CommandProcessor, CatchUpRun, AwayJournal, AgentReseater, RenderSnapshot,
+                            SaveGame, serialize, hydrate
     application/
       ports/                SaveRepository, WallClock, FrameScheduler, MeshingService, AudioPort, TabLock, ContentRepository
       controllers/          CareController, ColonyController, SaveController, SettingsController, DebugController
@@ -136,7 +139,7 @@ hangyavilag/
       styles/               tokens.css, paper.css
     content/
       species/              lasius-niger.ts
-      balance/              metabolism.ts, labor.ts, difficulty.ts
+      balance/              time.ts, metabolism.ts, labor.ts, difficulty.ts
       names/                hu-ant-names.ts
       blueprints/           glass-farm.ts, test-tube.ts
     app/
@@ -161,25 +164,28 @@ type Mm = number & { readonly __unit: 'Mm' };
 
 interface Rng {
   float(): number; int(maxExclusive: number): number; chance(p: number): boolean;
-  fork(label: string): Rng;            // független alfolyam rendszerenként
+  fork(label: string): Rng;            // független alfolyam: csak a seedtől és a névtől függ
   state(): RngState; restore(s: RngState): void;
 }
+type RngState = { seed: number; words: [number, number, number, number] };  // JSON-ban menthető
+
+class RngStreams { stream(name: string): Rng; states(): Record<string, RngState>; restore(...): void }
 
 type DomainEvent =
-  | { type: 'AntEclosed'; antId: AntId; name: string }
-  | { type: 'AntDied'; antId: AntId; cause: DeathCause }
-  | { type: 'EggsLaid'; count: number }
-  | { type: 'FoodDelivered'; resource: Resource; mg: Mg }
-  | { type: 'ChamberDug'; zoneId: ZoneId; kind: ZoneKind }
-  | { type: 'MoldAppeared'; patchId: MoldId }
-  | { type: 'MilestoneReached'; milestone: MilestoneId }
-  | { type: 'CommandRejected'; command: Command['type']; reason: RejectionCode };
-  // ...
+  | { type: 'PhaseChanged'; from: GamePhase; to: GamePhase }
+  | { type: 'CommandRejected'; command: string; reason: RejectionCode }   // ismeretlen típus is lehet
+  // később: AntEclosed, AntDied, EggsLaid, FoodDelivered, ChamberDug, MoldAppeared, MilestoneReached…
 
 interface EventSink { emit(e: DomainEvent): void }
+
+interface Hashable { hashInto(h: StateHasher): void }   // minden állapotot hordozó modellrész
 ```
 
 A modell eseményei kódokat és paramétereket hordoznak, soha nem kész szöveget; a magyar szöveget a `ui/i18n` állítja elő.
+
+- **Véletlen:** seedelt xoshiro128** generátor, rendszerenként elnevezett folyammal (`state.rng.stream('npc')`). A rendszer a folyamot egyszer kéri el, és utána ugyanazt használja. Részletek: [ADR-0009](adr/0009-veletlen-es-allapot-hash.md).
+- **Eseménybusz:** az `EventBus.emit` csak sorba állít. A busz tulajdonosa (élőben a `GameLoop`) a lépések után hívja a `flush`-t, és az események kibocsátási sorrendben érkeznek meg. A kezelőkben kibocsátott események ugyanabban a `flush`-ban mennek ki. Egy hibát dobó kezelő nem akasztja meg a többit: a többi kezelő és esemény is lefut, az első hibát a végén újradobja.
+- **Állapot-hash:** a `Simulation.stateHash()` az óra, az időbeállítás, a véletlenfolyamok és az ütemező állapotából számol 32 bites ujjlenyomatot. Új modellrész csak `hashInto`-val és a hash-sorrendbe felvéve kerülhet be.
 
 ### Kolónia
 
@@ -287,6 +293,14 @@ A gyorsítás **a biológiát skálázza, nem a mozgást**. Az alapítás alatt 
 ```ts
 interface TimePolicy { readonly bioScale: number; readonly offline: 'frozen' | 'simulated' }
 // GamePhase: 'founding' (bioScale ≈ 200, offline: frozen) | 'relocation' (frozen) | 'established' (simulated)
+// A fázisonkénti értékek a content/balance/time.ts-ben vannak.
+
+class TimeController implements TimePolicy {   // az aktuális fázis és a hatályos szabály
+  readonly phase: GamePhase;
+  readonly bioScaleOverride: number | null;    // debug időgyorsító; amíg be van állítva, felülírja a fázisét
+}
+
+class GameClock { tick; simMs; bioMs; wallMs; advance(dtSim: SimMs, bioScale: number, wall: EpochMs): void }
 
 interface Calendar { localMinuteOfDay(at: EpochMs): number }   // port; a domain nem ismeri az időzónát
 ```
@@ -304,6 +318,25 @@ A `Simulation` 20 ms-os alaplépéssel halad. A rendszereknek saját periódusuk
 | Később: a játékos hangyája | 20 ms |
 
 Így a hangya-mód 20 ms-os, reszponzív mozgása új rendszerként jön, az ütemező átírása nélkül.
+
+```ts
+interface SimSystem { readonly id: string; readonly periodMs: number; update(ctx: SystemContext): void }
+interface SystemContext {                // egyetlen, újrahasznált objektum: a rendszer nem tarthatja meg
+  state: SimState; events: EventSink; tick; simMs; bioMs; wallMs;
+  dtSim: SimMs; dtBio: BioMs;            // az előző futás óta eltelt idő
+}
+
+class Simulation {
+  enqueue(cmd: Command): void;           // a következő lépés elején lép érvénybe
+  step(wall: EpochMs): void;             // parancsok → óra (+20 ms) → esedékes rendszerek
+  stateHash(): number;
+}
+```
+
+- A periódusnak az alaplépés pozitív egész többszörösének kell lennie, a rendszerazonosítóknak egyedinek. Ezt az ütemező induláskor ellenőrzi.
+- Egy tickben az esedékes rendszerek a regisztráció sorrendjében futnak.
+- A `dtBio` az előző futás óta ténylegesen eltelt biológiai idő. Akkor is pontos, ha közben megváltozott a `bioScale`.
+- A `Simulation` semmit nem olvas magától: a lépés fali idejét, a seedet és a parancsokat kívülről kapja. Élőben a `GameLoop` lépteti, távollét után a `CatchUpRun`, tesztben a teszt.
 
 ### Képkocka
 
@@ -497,7 +530,9 @@ A játékos minden akciója egy **szerializálható parancsadat**. A vezérlők 
 
 ```ts
 type Command =
-  | { type: 'DropFood'; food: FoodKind; mg: Mg; x: Mm }
+  | { type: 'DebugSetBioScale'; scale: number | null }   // M0-03: debug időgyorsító (null = kikapcsolás)
+  | { type: 'DebugSetPhase'; phase: GamePhase }          // M0-03: debug fázisváltás
+  | { type: 'DropFood'; food: FoodKind; mg: Mg; x: Mm }  // M1-től
   | { type: 'RefillWater' }
   | { type: 'MoistenNest'; cell: CellId; ml: number }
   | { type: 'CleanArena' }
@@ -506,11 +541,16 @@ type Command =
   | { type: 'ConfirmRelocation' };
   // hangya-mód: PlayerMove | PlayerDig | PlayerPlaceSoil | PlayerInteract
 
+type RejectionCode = 'unknown-command' | 'invalid-value' | 'no-change';   // bővül a játékparancsokkal
+
 interface CommandHandler<C extends Command> {
-  validate(state: SimState, cmd: C): RejectionCode | null;
+  validate(state: SimState, cmd: C): RejectionCode | null;   // nem változtat az állapoton
   apply(state: SimState, cmd: C, out: EventSink): void;
 }
+type CommandHandlers = { [K in Command['type']]: CommandHandler<CommandOf<K>> };   // hiányzó kezelő = fordítási hiba
 ```
+
+A kezelők a saját területük mellett élnek (`time/timeCommandHandlers.ts`), a `GameContainer` fűzi össze őket egy `CommandHandlers` táblává. Egy ismeretlen típusú parancs `unknown-command` okkal utasítódik el, mert visszajátszásból vagy mentett naplóból is érkezhet parancs. Ez az `Object.prototype` kulcsaira (`constructor`, `toString`) is igaz.
 
 Az **eseménybusz csak diszkrét tényeket** visz (kikelt, elpusztult, új kamra, penész, bélyegző). A folytonos értékeket (mérők, létszám) a prezenterek kérdezik le legfeljebb 4 Hz-en; így nem lehet eseményfolyammal „elcsúszott” állapot a felületen.
 

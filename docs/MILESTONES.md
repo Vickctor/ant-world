@@ -32,8 +32,8 @@ A cél, hogy a legkockázatosabb technikai kérdésekre (renderer, tömegrajzol�
   - Vite 8, TypeScript 7 (`strict`, külön DOM nélküli `domain` tsconfig), Biome, Vitest, Playwright, GitHub Actions, a mappaváz, rétegaliasok, az architektúra-teszt, az egységtípusok és egy füstteszt.
   - Elfogadás: egy szándékosan rossz import (pl. Three.js a `domain`-ben) bukó CI-t ad.
   - Kipróbálás: `pnpm dev` egy üres oldalt nyit; a PR-en zöld a CI.
-- [ ] **M0-03 Modellmag** · `m0-03-domain-core`
-  - `Rng` (seedelt, forkolható), `EventBus`, `GameClock` (`simMs`, `bioMs`), `TimePolicy`, `SystemScheduler`, `Simulation`, parancssor és `CommandProcessor`, `stateHash`.
+- [x] **M0-03 Modellmag** · `m0-03-domain-core`
+  - `Rng` (seedelt, forkolható) és elnevezett folyamok, debug időparancsok (`DebugSetBioScale`, `DebugSetPhase`), `EventBus`, `GameClock` (`simMs`, `bioMs`), `TimePolicy`, `SystemScheduler`, `Simulation`, parancssor és `CommandProcessor`, `stateHash`.
   - Elfogadás: azonos seed és parancssorozat két futásban azonos hash-t ad; az ütemező a megadott periódusokkal hívja a rendszereket.
   - Kipróbálás: `pnpm test`.
 - [ ] **M0-04 Alkalmazásváz** · `m0-04-app-shell`
