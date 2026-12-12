@@ -1,6 +1,6 @@
 # ADR-0004: Voxeltalaj az MVP-től, NPC-ásással
 
-- **Állapot:** Elfogadva
+- **Állapot:** Elfogadva (a színteret pontosítja: [ADR-0011](0011-szabadteri-szinter.md); az üvegfarm helyett fészekszelet)
 - **Dátum:** 2026-12-12
 
 ## Kontextus

@@ -1,39 +1,48 @@
 # Hangyavilág – játékterv
 
-2026-12-12 · Viktor · 2. változat (a részletes tervezési kör döntéseivel)
+2026-12-13 · Viktor · 3. változat (szabadtéri irány)
 
 ## Összefoglaló
 
-A Hangyavilág asztali böngészőre szánt, telepíthető PWA játék. A játékos valós időben gondoz egy aranyos, low-poly 3D hangyakolóniát egy íróasztalon álló üvegfarmban, és az MVP után hangyaként maga is bejárhatja és áshatja a járatokat. A játék magyar nyelvű, és erős ismeretterjesztő réteget kap. Hobbi- és tanulóprojekt: a kódot és a Blender-szkripteket Claude írja, a modelleket te finomíthatod.
+A Hangyavilág asztali böngészőre szánt, telepíthető PWA játék. Egy aranyos, low-poly 3D hangyakolónia él benne egy kertfoltban, a gyep szélén. A játékos nem gondozza kívülről: ő a kolónia akarata. Ő dönti el, mire fordítsák az erejüket a hangyák, hol gyűjtsenek, hova ássanak kamrát, mire költsék a tartalékot, és hogyan vészeljék át a telet.
+
+- **A világ magától él:** a felszínen véletlenszerűen jelenik meg az élelem, esik az eső, jön a szárazság, és az évszakok a valós naptárt követik.
+- **A fészek is látszik:** a föld alatti fészek egy függőleges metszetben nézhető meg.
+- **Hangya-mód:** az MVP után hangyaként is bejárhatod a kertet és a járatokat.
+
+A játék magyar nyelvű, és erős ismeretterjesztő réteget kap. Hobbi- és tanulóprojekt: a kódot és a Blender-szkripteket Claude írja, a modelleket te finomíthatod.
 
 Kapcsolódó dokumentumok:
 
 - [ARCHITECTURE.md](ARCHITECTURE.md): kódszerkezet, rétegek, interfészek, szimuláció, teljesítménykeret
 - [ASSETS.md](ASSETS.md): Blender-pipeline, modellek, animációk, renderelés
-- [MILESTONES.md](MILESTONES.md): a 41 lépéses ütemterv az MVP-ig
-- [adr/](adr/): döntésnapló
+- [MILESTONES.md](MILESTONES.md): a 48 lépéses ütemterv az MVP-ig
+- [adr/](adr/): döntésnapló; a szabadtéri irány: [ADR-0011](adr/0011-szabadteri-szinter.md), [ADR-0012](adr/0012-a-jatekos-szerepe-es-a-fejlodes.md), [ADR-0013](adr/0013-evszakok-es-teles.md)
 
 ### Döntések
 
 | Kérdés | Döntés |
 | --- | --- |
-| Műfaj | Virtuális játék (Tamagotchi + kolóniaépítő) |
-| Közönség | Gyerekek, casual játékosok, hangyatartó hobbisták; 3–6 évestől felfelé, nem gyerekes, de érthető szövegekkel |
-| MVP | Gondozás, kolónia-életciklus, valós idő, mentés, penész, alap hangok. Hangya-mód és játékos-ásás az MVP után, de az architektúra előkészíti |
+| Műfaj | Kolóniaszimulátor, gondozással és fejlődési réteggel |
+| Közönség | Gyerekek, casual játékosok, hangyák iránt érdeklődők; 3–6 évestől felfelé, nem gyerekes, de érthető szövegekkel |
+| MVP | Élő kert és fészek, kolónia-életciklus, irányítás, fejlesztések, időjárás, valós évszakok és telelés, valós idő, mentés, alap hangok. Ragadozók, rivális kolónia, hangya-mód és játékos-ásás az MVP után, de az architektúra előkészíti |
+| Színtér | Kb. 50 × 50 cm-es kertfolt a gyep szélén; felszíni fő nézet és váltható függőleges fészekszelet |
+| A játékos szerepe | A kolónia akarata: munkamegosztás, felszíni jelölések, kamrajelölés, téli utasítások, fejlesztések. Kívülről nem avatkozik be |
+| Világ | Az élelem, az időjárás és a téli események maguktól, véletlenszerűen jönnek; állandó forrás egy levéltetű-telep |
+| Fejlődés | A készlet elkölthető tartalékából fizetett fejlesztések, a nagyobbakat bélyegzők nyitják meg; MVP-ben a kolónia tulajdonságai |
 | Időkezelés | Valós idő, a játék zárva is telik; távollét-összefoglaló |
-| Tempó | Normál módban petétől dolgozóig 2–3 valós nap |
-| Kezdés | Királynő kémcsőben; vezetett, gyorsított alapítás 15–20 perc, utána költözés az üvegfarmba |
-| Talaj | Voxelrács az elejétől; a járatokat és kamrákat az NPC hangyák ássák a kolónia növekedésével |
+| Évszakok | A valós naptár szerint; télen telelés, tennivalókkal |
+| Kezdés | A dátum szerint: nyár végén leszálló királynő és gyorsított alapítás; ősszel és télen kis telelő kolónia; tavasszal ugyanez ébredéskor |
+| Tempó | Normál módban petétől dolgozóig 2–3 valós nap (a meleg évszakban) |
+| Talaj | Voxelrács a fészekszeletben; a járatokat és kamrákat az NPC hangyák ássák, a kiásott föld kupacként a felszínre kerül |
 | Hangyák | Egyedi, kattintható egyedek névvel, korral, kaszttal, feladattal; az MVP kb. 300 élő hangyára méretezett |
-| Gondozás | Fizikai: az étel az arénába kerül, a dolgozók hordják be; külön itató és külön fészeknedvesítés |
 | Napszak | A fények mindig a gép óráját követik; beállítás dönti el, hogy a hangyák viselkedése is kövesse-e |
-| Nehézség | Gyerekmód (nincs halál), normál, realisztikus |
-| Jutalom | Naplóbélyegzők mérföldkövekért; mézcsepp-pénznem és bolt az MVP után |
+| Nehézség | Gyerekmód (nincs halál), normál, valósághű; a királynő csak valósághű módban pusztulhat el |
+| Jutalom | Naplóbélyegzők mérföldkövekért; ezek nyitják a nagyobb fejlesztéseket |
 | Nevek | A királynőt és a kolóniát a játékos nevezi el; a dolgozók átírható magyar nevet kapnak |
-| Grafika | Valós idejű 3D, aranyos low-poly; MVP-ben egyszerű megjelenítés, utóeffektek később |
+| Grafika | Valós idejű 3D, stilizált, aranyos low-poly; később realisztikusabb irányba fejleszthető |
 | Modellek | Claude Blender-Python szkriptekkel generálja; te finomíthatsz kézzel |
-| Környezet | Íróasztal, napszak szerint változó, elmosott háttér; teljes szoba később |
-| Kamera | Szemből, mozgatás + nagyítás, korlátozott billentés (kb. ±30°) |
+| Kamera | Felszínen: mozgatás, nagyítás, korlátozott forgatás; a szeletben: szemből, mozgatás, nagyítás, kb. ±30° billentés |
 | Felület | Természetbúvár-napló stílus: papír, tinta, bélyegzők, kézzel rajzolt ikonok |
 | Zene | Nyugodt, lassú háttérzene és halk hangeffektek, szabad felhasználású (CC0) forrásból |
 | Platform | Asztali böngésző (Chrome/Edge elsődleges), billentyűzet + egér; játékvezérlő később |
@@ -45,204 +54,300 @@ Kapcsolódó dokumentumok:
 
 ## A fő játékkör
 
-Belépsz, egy „Amíg távol voltál…” naplóoldal összefoglalja a történteket, ránézel az öt mérőre, aztán ételt teszel az arénába, feltöltöd az itatót, nedvesíted a fészket, takarítasz. Közben nézed, ahogy a dolgozók behordják az ételt, ássák a járatokat és gondozzák a fiókákat. Rákattinthatsz bármelyik hangyára, hogy megtudd, ki ő és mit csinál. A jutalom a kolónia növekedése és a terepnaplóba kerülő bélyegzők.
+Belépsz, és egy „Amíg távol voltál…” naplóoldal összefoglalja a történteket: esett-e az eső, mit találtak a gyűjtők, hány új dolgozó kelt ki. Ránézel az öt állapotjelzőre, és eldöntöd, mire van most szüksége a kolóniának:
 
-## Szükségletek
+- több gyűjtő, mert a felszínen egy almaszelet fekszik;
+- több dajka, mert sok a lárva;
+- ásók, mert szűk a fiókakamra.
 
-A kolóniának öt mérhető állapota van, 0–100 skálán. A mérők nem önálló számok, hanem a farm tényleges állapotából számolódnak (készletek, nedvesség, hulladék), így mindig azt mutatják, ami a farmban látható.
+A felszínen megjelölöd, honnan gyűjtsenek és mit kerüljenek. A fészekszeletben kijelölöd az új kamrákat. Ha összegyűlt a tartalék, fejlesztést választasz. Közben nézed, ahogy a hangyák ellepik az ételt, darabonként hordják be, gondozzák a levéltetveket, ássák a járatokat, és behúzódnak az eső elől. Rákattinthatsz bármelyik hangyára, hogy megtudd, ki ő és mit csinál.
 
-| Mérő | Miből számolódik | Mivel javul | Mi rontja |
+Ősszel felkészülsz a télre, télen pedig a fészek klímájára, a tartalék adagolására és a téli meglepetésekre figyelsz.
+
+## A kert
+
+- **Kertfolt:** kb. 50 × 50 cm a gyep szélén, a fészekbejárat körül: fűcsomók, kövek, lehullott levelek, csupasz földfoltok, egy-két kerti növény. A bejárat körül kráterszerű földkupac nő, ahogy a kolónia ás.
+- **Felszíni nézet:** a kamera a kertfolt fölött mozgatható, nagyítható és korlátozottan forgatható. Közelről minden hangya külön látszik. A kertfolt szélét háttérnövényzet és elmosott kerti háttér zárja le, így nem lehet „elveszni”.
+- **Fészekszelet:** egy vékony, függőleges talajszelet a bejárat alatt, szemből nézve, mint egy üveg nélküli hangyafarm. Itt látszanak a kamrák, a fiókák, a királynő, a készletek és az ásás. Gombbal vagy a bejáratra nagyítva lehet átváltani; az átmenet kameramozgás.
+- **Szemétdomb:** a fekete kertihangya a hulladékot a fészken kívülre hordja; a szemétdomb a felszínen, a bejárat közelében van.
+
+## A kolónia irányítása
+
+A hangyák önállóak: maguk választanak munkát a kor szerinti munkamegosztás és a kolónia igényei szerint. Te a súlypontokat állítod.
+
+| Eszköz | Mire jó | Mikortól |
+| --- | --- | --- |
+| Munkamegosztás | Arányok a gyűjtés, a dajkálás és az ásás között (később őrség is) | MVP |
+| Felszíni jelölés | „Innen gyűjtsetek” (kiemelt cél) és „ezt kerüljétek” (tiltott terület) | MVP |
+| Kamrajelölés | A szeletben: fiókakamra, készletkamra, telelőkamra helye | MVP (az ásással, M3) |
+| Bejárat lezárása | A dolgozók földdel eltömik a bejáratot (télen, nagy esőben) | MVP |
+| Adagolás | Mennyit fogyasszon a kolónia a tartalékból (főleg télen) | MVP |
+| Fejlesztések | A tartalékból vásárolt kolóniatulajdonságok | MVP |
+
+Egy-egy hangyát kijelölhetsz, elnevezhetsz és követhetsz, de nem irányíthatod egyenként. Ez a hangya-mód dolga lesz.
+
+## Élelem és források
+
+- **Véletlen élelem:** a felszínen magától jelenik meg, évszaktól és időjárástól függő gyakorisággal.
+  - **Természetes táplálék:** mézharmatcsepp, elhullott rovar (eső után több), magvak (ősszel), lehullott gyümölcsdarab (nyár végén).
+  - **Játékos ételmaradék:** kekszmorzsa, almaszelet, süteménydarab. A nagy darabokat a hangyák ellepik és darabonként hordják el.
+- **Levéltetű-telep:** egy kerti növényen. Ha a hangyák gondozzák, folyamatosan ad mézharmatot (cukrot). Tavasszal kel ki, nyáron a legnagyobb, télen tojásként telel. A gondozás a valóságban is a fekete kertihangya jellemző szokása.
+- **Szállítás:** a szilárd falatot a rágójukban viszik, a folyadékot a begyükben (a potrohuk láthatóan megtelik). A készlet csak akkor nő, amikor az élelem a fészekbe ér.
+- **Romlás:** ami kint marad, idővel megromlik vagy elázik, és ami bent megromlik, az rontja a tisztaságot.
+
+## A kolónia állapota
+
+A kolóniának öt állapotjelzője van, 0–100 skálán. Ezek nem önálló számok: a világ tényleges állapotából számolódnak, így mindig azt mutatják, ami a kertben és a fészekben történik. Nem te töltöd fel őket; a döntéseid és az időjárás hat rájuk.
+
+| Jelző | Miből számolódik | Mi javítja | Mi rontja |
 | --- | --- | --- | --- |
-| Cukor (energia) | A kolónia cukorkészlete a dolgozók igényéhez képest | Mézcsepp, cukorvíz, amit a dolgozók behordanak | Idő, dolgozók száma, aktivitás |
-| Fehérje | A fehérjekészlet a lárvák és a királynő igényéhez képest | Tücsök, lisztkukac, amit a dolgozók behordanak | Idő, lárvák száma, petézés |
-| Víz | Az itató töltöttsége és a dolgozók ellátottsága | Itató feltöltése | Ivás, párolgás |
-| Páratartalom | A fiókakamrák talajának nedvessége | Fészeknedvesítés pipettával | Párolgás, meleg |
-| Tisztaság | Hulladék, ételmaradék, tetemek mennyisége | Takarítás gomb, a hangyák kihordják a szemétdombra | Ételmaradék, elhullott hangyák, penész |
+| Cukor (energia) | A cukorkészlet a dolgozók igényéhez képest | Mézharmat, gyümölcs, édes ételmaradék; több gyűjtő | Idő, létszám, aktivitás |
+| Fehérje | A fehérjekészlet a lárvák és a királynő igényéhez képest | Rovarok, magvak; több gyűjtő | Idő, lárvák száma, petézés |
+| Víz | A dolgozók ellátottsága | Harmat, esőcseppek, nedves talaj | Szárazság, hőség |
+| Páratartalom | A fiókakamrák talajának nedvessége | Eső, a fiókák nedvesebb kamrába költöztetése, jó kamrahely | Szárazság; a túl sok víz (beszivárgó eső, olvadék) penészt hoz |
+| Tisztaság | Hulladék, ételmaradék, tetemek mennyisége a fészekben | Takarító dolgozók, a szemétdomb közelsége | Romló élelem, elhullott hangyák, penész |
 
-A túletetés és a túlöntözés is hiba: a maradék megromlik, a túl nedves talajon penész nő. Ez tanítja, hogy kevés, gyakori etetés és mértékletes nedvesítés a jó.
+## Időjárás
 
-### Etetés
-
-- Az étel fizikai tárgy: a gomb az arénába tesz egy mézcseppet, tücsköt vagy lisztkukacot.
-- A dolgozók megtalálják, darabolják és behordják. A szilárd falatot a rágójukban viszik, a folyadékot a begyükben (a potrohuk láthatóan megtelik).
-- A mérő csak akkor nő, amikor az étel a fészekbe ér. Ami kint marad, idővel megromlik, és rontja a tisztaságot.
-
-### Víz és nedvesség
-
-- **Itató:** vattadugós kémcső az arénában; a hangyák ebből isznak. Feltöltése külön gomb.
-- **Fészeknedvesítés:** pipettával a homok egy pontjára csepegtetsz; a nedvesség látható sötétebb foltként szétterjed, és lassan kiszárad.
-- A fiókáknak nedves, a készleteknek száraz kamra kell; a hangyák ehhez igazítják, hova viszik őket.
-- A nedvesség az MVP után a beomlásra is hat: a túl száraz homok könnyebben omlik.
+- **Állapotok:** derült, borult, eső, szárazság, hőség, télen fagy és havazás. Évszaktól függő eséllyel váltakoznak, véletlenszerűen (nem a valódi időjárás szerint).
+- **Eső:**
+  - a hangyák behúzódnak, a gyűjtés szünetel;
+  - a talaj nedvesedik, a felszíni élelem elázik;
+  - eső után több az elhullott rovar.
+- **Szárazság és hőség:** a víz- és a páratartalom-jelző csökken, és a hangyák délben pihennek.
+- **Hatás a fészekre:** a beszivárgó eső és az olvadékvíz a szelet felső részét nedvesíti. A fiókákat a hangyák a megfelelő kamrába viszik, ha van ilyen.
+- **MVP után:** ragadozók (pók, hangyaleső, madár) és rivális kolónia.
 
 ## Idő
 
 ### Valós idő és távollét
 
-- A játék zárva is telik. Megnyitáskor kiszámolja, mennyi idő telt el, és gyorsított, egyszerűsített szimulációval lefuttatja (ugyanazokkal a szabályokkal, mint élőben).
-- A lefuttatott idő nehézségtől függően korlátos; a korláton túli időben a kolónia „pihent”.
-- Megnyitáskor egy naplóoldal összefoglalja, mi történt: kikelt fiókák, elfogyott étel, új kamra, penészfolt, elhullás.
-- A vezetett alapítás alatt az idő zárt játéknál nem telik: a bevezető megvárja a játékost.
+- **Zárt játéknál is telik az idő.** Megnyitáskor a játék kiszámolja, mennyi idő telt el, és gyorsított, egyszerűsített szimulációval lefuttatja. Ugyanazok a szabályok, a véletlen események és a te döntéseid érvényesek, mint élőben.
+- **Korlát:** a lefuttatott idő nehézségtől függően korlátos; a korláton túli időben a kolónia „pihent”.
+- **Összefoglaló:** megnyitáskor egy naplóoldal összefoglalja, mi történt: időjárás, talált élelem, kikelt fiókák, új kamra, penészfolt, elhullás.
+- **Alapítás:** a vezetett alapítás alatt az idő zárt játéknál nem telik, a bevezető megvárja a játékost.
 
 ### Napszak
 
-- A szoba fénye mindig a gép órája szerinti napszakot követi (reggeli, déli, esti fény, éjjel asztali lámpa).
-- A beállításokban kapcsolható, hogy a hangyák viselkedése is kövesse-e a napszakot:
+- **Fények:** a kert fénye mindig a gép órája szerinti napszakot követi (reggeli, déli és esti napfény, éjjel holdfény), az évszak szerinti napmagassággal.
+- **Viselkedés:** a beállításokban kapcsolható, hogy a hangyák viselkedése is kövesse-e a napszakot.
   - **Bekapcsolva:** éjjel kb. 20–30%-kal lassabbak, és többen pihennek a fészekben.
   - **Kikapcsolva:** a fények ugyanúgy változnak, de a hangyák éjjel is nappali tempóban dolgoznak.
+
+### Évszakok és telelés
+
+Az évszak a valós naptárt követi (északi félteke). A kert színei évszakonként változnak:
+
+- tavasszal virágok;
+- nyáron zöld;
+- ősszel sárguló lomb és lehullott levelek;
+- télen dér és hó.
+
+A növényzet teljes átalakulása az MVP után jön.
+
+**A hőmérséklet irányít.** A talaj hőmérséklete a mélységgel egyre egyenletesebb: télen lent melegebb, nyáron lent hűvösebb. A hidegben:
+
+- a hangyák lelassulnak, és egy küszöb alatt megdermednek;
+- a fiókák fejlődése megáll;
+- a királynő nem petézik;
+- a fogyasztás csökken.
+
+Egy enyhe téli napon néhány hangya kimozdulhat.
+
+**Téli tennivalók:**
+
+- **Fészekklíma:** telelőkamrát jelölsz ki mélyen, ahova a kolónia a királynőt és a fiókákat viszi. Lezáratod a bejáratot, és figyelsz a nedvességre: túl nedves fészekben penész nő, túl szárazban a hangyák szenvednek.
+- **Tartalékgazdálkodás:** az ősszel felhalmozott készletnek ki kell tartania tavaszig. Az adagolással döntesz a fogyasztás és a kockázat között.
+- **Téli ásás és átépítés:** a kolónia mélyebbre ás, és a jelöléseid szerint előkészíti a tavaszi bővítést.
+- **Téli események:** olvadásos napok, fagyhullám, beszivárgó olvadékvíz, penészfolt.
 
 ### Tempó
 
 | Szakasz | Valós idő |
 | --- | --- |
-| Alapítás a kémcsőben (pete → első dolgozók) | 15–20 perc, „gyorsítva” jelöléssel |
-| Petétől dolgozóig, normál mód | 2–3 nap |
-| Gyerek- és realisztikus mód | Kiinduló érték kb. 2 nap, illetve 4 nap; a kiegyensúlyozáskor hangoljuk |
+| Alapítás (pete → első dolgozók), nyár végén | 15–20 perc, „gyorsítva” jelöléssel |
+| Petétől dolgozóig, normál mód, meleg évszak | 2–3 nap |
+| Gyerek- és valósághű mód | Kiinduló érték kb. 2 nap, illetve 4 nap; a kiegyensúlyozáskor hangoljuk |
+| Telelés | A valós tél (kb. novembertől márciusig), a hőmérséklet szerint |
 
-A valóságban a Lasius nigernél ez 6–8 hét; a lexikon és egy kis „gyorsítva” ikon mutatja a valódi értéket.
+A valóságban a Lasius nigernél a petétől dolgozóig tartó fejlődés 6–8 hét. A lexikon és egy kis „gyorsítva” ikon mutatja a valódi értéket.
 
 ## Nehézségi módok
 
-|  | Gyerekmód | Normál | Realisztikus |
+|  | Gyerekmód | Normál | Valósághű |
 | --- | --- | --- | --- |
-| Hangyák elpusztulhatnak | Nem, csak szomorúak és lassulnak | Igen, lassan | Igen |
+| Dolgozók elpusztulhatnak | Nem, csak lassulnak | Igen, lassan | Igen |
+| A királynő elpusztulhat | Nem | Nem, legfeljebb legyengül (lassabban petézik) | Igen; utána a kolónia lassan kihal, és a napló lezáró oldalt kap |
 | Fogyás sebessége | Nagyon lassú | Közepes | A valósághoz közeli |
 | Távollét korlátja | 24 óra | 3 nap | Nincs |
-| Kolónia kihalhat | Nem | Csak a királynő halálával | Igen |
+| A tél veszélye | Enyhe, nincs veszteség | Kevés veszteség | Rossz telelés után súlyos is lehet |
 
 ## Kolónia
 
-### Indulás: királynő a kémcsőben
+### Kezdés a dátum szerint
 
-1. Új játéknál elnevezed a kolóniát és a királynőt, és választasz nehézséget.
-2. A királynő egy vattadugós kémcsőben kezd, ahogy a valódi hangyatartásban. Lerakja az első petéket, amelyek gyorsítva fejlődnek; a bevezető naplójegyzetekkel magyarázza, mi történik.
-3. Kikelnek az első, apró dolgozók. Eleinte a királynő a saját tartalékaiból táplálja őket, ezért az első etetés fontos pillanat.
-4. A kémcső az üvegfarm arénájába kerül, a dolgozók kiásnak egy első kamrát, és átköltöztetik a fiókákat és a királynőt. Innentől normál tempóban telik az idő.
+Új játéknál elnevezed a kolóniát és a királynőt, és választasz nehézséget. A kezdő helyzet attól függ, mikor indítod a játékot:
+
+| Mikor indítod | Mivel kezdesz |
+| --- | --- |
+| Nyár végén (a nászrepülés idején) | A megtermékenyített királynő leszáll a kertben, lehullatja a szárnyait, és beássa magát. A vezetett, gyorsított alapítás (15–20 perc) alatt lerakja az első petéket, és kikelnek az első, apró dolgozók; ők nyitják ki a fészket. |
+| Ősszel és télen | Egy kis, telelő kolónia: a királynő, 5–8 kis első generációs dolgozó és néhány lárva egy kis fészekben. Rögtön a téli tennivalókkal folytatod. |
+| Tavasszal és kora nyáron | Ugyanez a kis kolónia, éppen ébredéskor; a királynő újra petézni kezd. |
+
+A vezetett bevezető naplójegyzetei a kezdő évszakhoz igazodnak. A valóságban is így van: a nyár eleji nászrepülés után a királynő gyakran már ősszel kineveli az első apró dolgozókat, és velük együtt telel.
 
 ### Életciklus és munkamegosztás
 
-- Királynő → pete → lárva → báb → dolgozó. A királynő akkor petézik, ha jól van ellátva; a lárvák fehérjét, a dolgozók cukrot igényelnek.
-- A dolgozók kor szerint osztják meg a munkát, ahogy a valóságban: a fiatalok bent dajkálnak, a középkorúak ásnak és takarítanak, az idősebbek gyűjtögetnek.
-- Kasztok: az MVP-ben dolgozó és királynő; a nagyobb fajoknál később katona (major), még később szárnyas ivaros egyedek nászrepüléses eseménnyel.
+- **Életciklus:** királynő → pete → lárva → báb → dolgozó. A királynő akkor petézik, ha meleg van és jól van ellátva. A lárvák fehérjét, a dolgozók cukrot igényelnek.
+- **Munkamegosztás:** a dolgozók kor szerint osztják meg a munkát, ahogy a valóságban: a fiatalok bent dajkálnak, a középkorúak ásnak és takarítanak, az idősebbek gyűjtögetnek. A munkamegosztás arányai ezt tolják el.
+- **Kasztok:** az MVP-ben dolgozó és királynő. A nagyobb fajoknál később katona (major), még később szárnyas ivaros egyedek, nászrepüléses eseménnyel.
 
 ### Egyedek
 
-- Minden hangya egyedi: neve, kora, kasztja, aktuális feladata van. Kattintásra naplóstílusú adatlap nyílik („Morzsa, dolgozó, 4 napos, épp lárvát etet”), ahol átnevezhető.
-- A dolgozók nevét egy magyar névlista adja; a királynőt és a kolóniát a játékos nevezi el.
-- Az MVP kb. 300 egyszerre élő hangyára van méretezve; a kolónia mérete efölött lassan telítődik. Az ezres nagyságrend később egyszerűsített háttérszimulációval jön.
+- **Egyedi hangyák:** minden hangyának neve, kora, kasztja és aktuális feladata van. Kattintásra naplóstílusú adatlap nyílik („Morzsa, dolgozó, 4 napos, épp levéltetveket fej”), ahol átnevezhető.
+- **Nevek:** a dolgozók nevét egy magyar névlista adja; a királynőt és a kolóniát a játékos nevezi el.
+- **Létszám:** az MVP kb. 300 egyszerre élő hangyára van méretezve; a létszámkorlát fejlesztéssel nő. Az ezres nagyságrend később egyszerűsített háttérszimulációval jön.
 
 ### A fészek növekedése
 
-- A talaj apró kockákból (voxelekből) áll, de simított, low-poly felületként látszik.
-- A kolónia növekedésével a dolgozók maguk ássák az új járatokat és kamrákat (fiókakamra, készletkamra, szemétdomb). A kiásott földet golyókban hordják ki, és az a felszínen kupacot képez.
-- A fészek mindig az üveg mögött marad, hogy látható legyen.
-- A tervezés már számol a talaj stabilitásával, hogy a későbbi beomlás-szabály ne tegye tönkre a meglévő fészkeket.
+- **Talaj:** a fészekszelet talaja apró kockákból (voxelekből) áll, de simított, low-poly felületként látszik.
+- **Ásás:** a kolónia növekedésével a dolgozók maguk ássák az új járatokat és kamrákat. A kijelölt kamrahelyeket előnyben részesítik. A kiásott földet golyókban hordják ki, és az a bejárat körül kráterszerű kupacot képez.
+- **Láthatóság:** a fészek mindig a metszetsíkhoz ér, hogy látható legyen.
+- **Stabilitás:** a tervezés már számol a talaj stabilitásával, hogy a későbbi beomlás-szabály ne tegye tönkre a meglévő fészkeket.
 
 ### Fajok
 
 | Faj | Nehézség | Különlegesség | Mikor |
 | --- | --- | --- | --- |
-| Lasius niger (fekete kerti hangya) | Kezdő | Gyorsan nő, toleráns | MVP |
-| Messor (aratóhangya) | Közepes | Magokat gyűjt és tárol, kevesebb fehérje kell | MVP után |
+| Lasius niger (fekete kertihangya) | Kezdő | Gyorsan nő, toleráns, levéltetveket gondoz | MVP |
+| Messor (aratóhangya) | Közepes | Magokat gyűjt és tárol, kevesebb fehérje kell; napos, homokos rét | MVP után |
 | Camponotus (lóhangya) | Haladó | Nagy, lassan nő, major kaszt, fában fészkel | MVP után |
 
 A fajok csak színben, arányokban és adatokban térnek el; mindegyik ugyanarra a csontvázra és ugyanazokra a szabályokra épül.
 
 ## Események
 
-- **MVP:** penész. A túletetés vagy a túlöntözés látható penészfoltot okoz, ami terjed és rontja a tisztaságot; a „Penész eltávolítása” akcióval kezelhető.
-- **MVP után:** atka, egy hangya kiszökik az arénából, hőség. Mindegyikhez egyértelmű teendő tartozik, gombbal vagy hangyaként.
+- **MVP:**
+  - időjárás: eső, szárazság, hőség, fagy, havazás;
+  - téli események: olvadásos nap, fagyhullám, beszivárgó olvadékvíz;
+  - penész: túl nedves fészekben vagy romló készletnél látható penészfolt nő, terjed és rontja a tisztaságot. A dolgozók kihordják a fertőzött anyagot, ha jut rá ember. Te ezt munkamegosztással és a fiókák áthelyezésével segíted.
+- **MVP után:**
+  - ragadozók: pók, hangyaleső, madár;
+  - rivális kolónia: verseny az élelemforrásokért, határvillongások;
+  - atka, nagy vihar, a nászrepülés mint visszatérő nyári esemény.
 
-## Jutalmak
+## Jutalmak és fejlődés
 
-- **MVP:** a terepnaplóba bélyegzők kerülnek mérföldkövekért: első pete, első dolgozó, költözés, 10/25/50/100/200 hangya, első saját kamra, első penész legyőzése.
-- **MVP után:** mézcsepp-pénznem gondozásért, feladatokért és mérföldkövekért; ebből új farmmodul (második üvegfarm, formikárium-kamra, aréna), dekoráció (kövek, növények, gyökerek) és új faj vehető.
+- **Bélyegzők:** a terepnaplóba bélyegzők kerülnek mérföldkövekért. Ilyen például az első pete, az első dolgozó, 10/25/50/100/200 hangya, az első saját kamra, az első átvészelt tél és az első levéltetű-telep.
+- **Tartalék:** a készletnek az a része, ami meghaladja a kolónia előre látható szükségletét. Ősszel a teleléshez szükséges mennyiség nem költhető el.
+- **Fejlesztések** (MVP):
+  - létszámkorlát;
+  - teherbírás;
+  - gyorsaság;
+  - a fiókák fejlődése;
+  - a gyűjtés és az ásás hatékonysága.
+
+  A nagyobb fokozatokat bélyegzők nyitják meg.
+- **MVP után:**
+  - védekezés: erősebb dolgozók, őrség, hangyasavas védekezés;
+  - kertbővítés: virágcserép alja, komposzt széle, új levéltetű-telep;
+  - kinézet: dekorációk, színváltozatok, napló-témák;
+  - új fajok.
 
 ## Megjelenés és felület
 
-- **Farm-nézet:** az üvegfarmot szemből látod egy íróasztalon; mozgatható, nagyítható, kicsit billenthető kamerával. Kisgyerek sem tud „elveszni” benne.
-- **Környezet:** asztallap, keretezett üvegfarm, mellette a kémcső-itató, mögötte elmosott, napszak szerint színeződő háttér.
-- **Látvány:** az MVP-ben tiszta low-poly, egy árnyékos fény, utóeffekt nélkül. Később lágy árnyékok, „miniatűr” hatás (tilt-shift) és finom ragyogás, gyengébb gépen kikapcsolva.
+- **Felszíni nézet:** a kertfolt ferde felülnézetből, mozgatható, nagyítható, korlátozottan forgatható kamerával. Kisgyerek sem tud „elveszni” benne.
+- **Szeletnézet:** a fészek metszete szemből, mozgatható, nagyítható, kicsit billenthető kamerával.
+- **Környezet:** a kertfolt körül háttérnövényzet és elmosott kerti háttér (sövény, kerítés), napszak, évszak és időjárás szerint színezve.
+- **Látvány:**
+  - az MVP-ben tiszta, stilizált low-poly, egy árnyékos fény (a nap vagy a hold), eső- és hóesés, utóeffekt nélkül;
+  - később lágy árnyékok, „miniatűr” hatás (tilt-shift), finom ragyogás, majd realisztikusabb anyagok és mélységélesség. Gyengébb gépen kikapcsolva.
 - **Hangyák:** aranyosak, de anatómiailag helyesek: nagyobb fej és szem, kerek potroh, de valódi testfelépítés (fej, tor, potrohnyél, potroh, hat láb a toron, térdes csáp, rágók).
-- **Felület:** természetbúvár-napló stílus. A mérők, gombok és kártyák papír- és tintahatásúak, a mérföldkövek bélyegzők. Ikonközpontú, hogy olvasni nem tudó gyerek is eligazodjon; az állapotok színnel és ikonnal is látszanak.
+- **Felület:** természetbúvár-napló stílus. A jelzők, gombok és kártyák papír- és tintahatásúak, a mérföldkövek bélyegzők. Ikonközpontú, hogy olvasni nem tudó gyerek is eligazodjon; az állapotok színnel és ikonnal is látszanak.
 - **Beállítások (MVP):** napszakkövetés, hangerő (zene és effektek külön), minőségi fokozat, szövegszint (egyszerű vagy részletes).
 
 ## Hangya-mód (MVP után)
 
-A játékos egy gombbal átvált a farm külső nézetéről egy saját hangya hátmögötti kamerájára. Ez a játék leglátványosabb és technikailag legnehezebb része, ezért az MVP után, lépcsőzetesen épül; az MVP architektúrája már úgy készül, hogy ne kelljen újraírni.
+A játékos egy gombbal átvált a kert vagy a szelet nézetéről egy saját hangya hátmögötti kamerájára. Ez a játék leglátványosabb és technikailag legnehezebb része, ezért az MVP után, lépcsőzetesen épül. Az MVP architektúrája már úgy készül, hogy ne kelljen újraírni.
 
 ### Irányítás és kamera
 
-- WASD mozgás, egérrel nézés, bal klikk ásás, jobb klikk lerakás, E felvétel vagy interakció.
-- Harmadik személyes kamera, ami a szűk járatokban nem megy bele a falba.
-- A hangya padlón, falon és mennyezeten is jár, a felülethez igazodva (az NPC-k már az MVP-ben így járnak).
-- A járatokban félhomály, a hangya körül lágy fény; a csápok „érzékelés” gombja kiemeli a közeli ételt, lárvákat, szemetet.
-- Kattintásos irányítás a kisebbeknek: ahova kattintasz, oda megy a hangya a járatokon át.
+- **Billentyűk:** WASD mozgás, egérrel nézés, bal klikk ásás, jobb klikk lerakás, E felvétel vagy interakció.
+- **Kamera:** harmadik személyes, ami a szűk járatokban nem megy bele a falba.
+- **Mozgás:** a hangya a felszínen, a növényszárakon, a járatok padlóján, falán és mennyezetén is jár, a felülethez igazodva (az NPC-k már az MVP-ben így járnak).
+- **Fény és érzékelés:** a járatokban félhomály, a hangya körül lágy fény. A csápok „érzékelés” gombja kiemeli a közeli ételt, lárvákat és szemetet.
+- **Kattintásos irányítás** a kisebbeknek: ahova kattintasz, oda megy a hangya.
 
 ### Feladatok
 
-- Ételt cipel az arénából a készletkamrába; lárvákhoz viszi a fehérjét, a királynőhöz a cukrot.
-- Szemetet és elhullott hangyát visz a szemétdombra; fiókákat költöztet a szárazabb vagy nedvesebb kamrába.
-- A többi hangya NPC, és látható feromonnyomot hagy, amit a játékos is követhet.
-- A hangyaként végzett munka ugyanazokat az állapotokat javítja, mint a gombok, csak több jutalmat ad.
+- **Élelem:** ételt cipel a felszínről a készletkamrába; a lárvákhoz viszi a fehérjét, a királynőhöz a cukrot; levéltetveket fej.
+- **Rendrakás:** szemetet és elhullott hangyát visz a szemétdombra; fiókákat költöztet melegebb, szárazabb vagy nedvesebb kamrába.
+- **A többi hangya** NPC, és látható feromonnyomot hagy, amit a játékos is követhet.
+- **Jutalom:** a hangyaként végzett munka ugyanazokat az állapotokat javítja, mint a kolónia munkája, csak több jutalmat ad.
 
 ### Szabad ásás, beomlás és visszaépítés
 
-- Ásáskor a hangya földgolyót kap a szájába, amit valahol le kell raknia.
-- Minden talajtípusnak van egy maximális alátámasztatlan fesztávja: laza homok kicsi, nedves homok és agyag nagyobb. Amit nem tart semmi, az leomlik.
-- Előtte figyelmeztet: a mennyezet repedezik és porzik.
-- A beomlás elzárhat járatot vagy maga alá temethet fiókákat; gyerekmódban senki nem sérül, csak ki kell ásni.
-- Visszaépítés: földgolyók lerakásával oszlop vagy fal építhető; az NPC hangyák besegítenek az omladék elhordásába.
+- **Ásás:** a hangya földgolyót kap a szájába, amit valahol le kell raknia.
+- **Fesztáv:** minden talajtípusnak van egy maximális alátámasztatlan fesztávja. A laza homoké kicsi, a nedves homoké és az agyagé nagyobb. Amit nem tart semmi, az leomlik.
+- **Figyelmeztetés:** a beomlás előtt a mennyezet repedezik és porzik.
+- **Következmény:** a beomlás elzárhat járatot, vagy maga alá temethet fiókákat. Gyerekmódban senki nem sérül, csak ki kell ásni.
+- **Visszaépítés:** földgolyók lerakásával oszlop vagy fal építhető; az NPC hangyák besegítenek az omladék elhordásába.
 
 ## Ismeretterjesztő tartalom
 
 A játék szabályai valódi hangyabiológián alapulnak, és ahol egyszerűsítünk, azt ki is mondjuk.
 
-- **MVP:** a Lasius niger adatai a fajprofilban (méret, fejlődési idők, táplálék, kolóniaméret), forrásokkal; a bevezető naplójegyzetei; a „gyorsítva” jelölés a valódi értékkel.
+- **MVP:**
+  - a Lasius niger adatai a fajprofilban (méret, fejlődési idők, táplálék, kolóniaméret, telelés, levéltetű-gondozás), forrásokkal;
+  - a bevezető naplójegyzetei;
+  - a „gyorsítva” jelölés a valódi értékkel.
 - **MVP után:**
-  - **Hangyalexikon:** fajlapok, amelyek az adott faj megszerzésekor nyílnak meg, és egy általános rész (kasztok, életciklus, feromonok, testfelépítés).
-  - **„Tudtad?” kártyák:** betöltéskor, mérföldköveknél és az NPC hangyák szájából (háromtámaszú járás, szociális gyomor, szemétdomb kijelölése).
-  - **Hangyatartó tippek** a gondozási mechanikákhoz kötve.
-  - **Felelős hangyatartás:** vadon élő kolóniát nem szabad kiszedni, nem minden faj tartható. A magyarországi védett fajokat a szöveg megírása előtt hivatalos forrásból kell ellenőrizni.
-- **Tartalomkészítés:** minden tényt Claude ír meg forrással (pl. AntWiki, szakcikkek, magyar természetvédelmi oldalak); a tartalom JSON-fájlokban él; két nyelvi szint (egyszerű és részletes).
+  - **Hangyalexikon:** fajlapok, amelyek az adott faj megszerzésekor nyílnak meg, és egy általános rész (kasztok, életciklus, feromonok, testfelépítés, telelés).
+  - **„Tudtad?” kártyák:** betöltéskor, mérföldköveknél és az NPC hangyák szájából (háromtámaszú járás, szociális gyomor, levéltetvek fejése, szemétdomb).
+  - **Felelős természetjárás:** a kerti hangyák hasznosak; vadon élő kolóniát nem szabad kiásni vagy elvinni. A magyarországi védett fajokat a szöveg megírása előtt hivatalos forrásból kell ellenőrizni.
+- **Tartalomkészítés:** minden tényt Claude ír meg forrással (pl. AntWiki, szakcikkek, magyar természetvédelmi oldalak). A tartalom JSON-fájlokban él, két nyelvi szinten (egyszerű és részletes).
 
 ## Technikai áttekintés
 
 A részletek az [ARCHITECTURE.md](ARCHITECTURE.md) és az [ASSETS.md](ASSETS.md) fájlban vannak.
 
-- **Felépítés:** MVC és OOP. A modell tiszta, determinisztikus TypeScript (nincs benne React, Three.js vagy böngésző-API); a vezérlők parancsokat hajtanak végre; a nézet (React felület és Three.js 3D) csak megjelenít.
-- **Eszközök:** Vite 8, TypeScript 7, React 19, three.js (WebGPU-renderer automatikus WebGL2-visszaeséssel), Biome, Vitest, Playwright, IndexedDB, vite-plugin-pwa.
-- **Renderer és 3D réteg:** `WebGPURenderer` + TSL automatikus WebGL2-visszaeséssel, tiszta Three.js nézetosztályokkal; az M0-05 mérése döntött ([ADR-0007](adr/0007-renderer-es-3d-reteg.md)).
+- **Felépítés:** MVC és OOP. A modell tiszta, determinisztikus TypeScript (nincs benne React, Three.js vagy böngésző-API). A vezérlők parancsokat hajtanak végre, a nézet (React felület és Three.js 3D) csak megjelenít.
+- **Eszközök:** Vite 8, TypeScript 7, React 19, three.js, Biome, Vitest, Playwright, IndexedDB, vite-plugin-pwa.
+- **Renderer és 3D réteg:** `WebGPURenderer` + TSL automatikus WebGL2-visszaeséssel, tiszta Three.js nézetosztályokkal. Az M0-05 mérése döntött ([ADR-0007](adr/0007-renderer-es-3d-reteg.md)); a szabadtéri jelenetre az M0-07 újraméri.
 - **Assetek:** Blender 5.3, headless Python-szkriptek, glTF (.glb), egy közös színpaletta-textúra és néhány sütött textúra.
 
 ## Ütemterv
 
-A munka 41 egy ülésnyi lépésben halad az MVP-ig, minden lépés végén kipróbálható állapottal. A teljes lista a [MILESTONES.md](MILESTONES.md) fájlban van.
+A munka 48 egy ülésnyi lépésben halad az MVP-ig, minden lépés végén kipróbálható állapottal. A teljes lista a [MILESTONES.md](MILESTONES.md) fájlban van.
 
 ```mermaid
 flowchart LR
-  M0["M0 · Alapok és mérések<br/>eszközök, modellmag, renderer-,<br/>voxel-, navigáció- és mentésmérés,<br/>Blender-pipeline, hangyamodell"]
-  M1["M1 · Élő farm<br/>kész fészek, kolónia, kijelölés,<br/>mérők, etetés, víz, takarítás, napszak"]
-  M2["M2 · Kolónia és idő<br/>életciklus, dajkálás, nehézség,<br/>mentés, távollét, bélyegzők"]
-  M3["M3 · Ásó kolónia<br/>ásás, fészeképítész,<br/>földkupac"]
-  M4["M4 · Alapítás<br/>kémcső, bevezető,<br/>költözés"]
-  M5["M5 · MVP-csiszolás<br/>penész, hang, PWA,<br/>felület, teljesítménykapu"]
+  M0["M0 · Alapok és mérések<br/>eszközök, modellmag, renderer-,<br/>kert-, voxel-, navigáció- és mentésmérés,<br/>Blender-pipeline, hangyamodell"]
+  M1["M1 · Élő kert<br/>kert és szelet, kolónia, kijelölés,<br/>állapot, élelem, gyűjtés, irányítás,<br/>időjárás, napszak"]
+  M2["M2 · Kolónia, idő, fejlődés<br/>életciklus, dajkálás, nehézség,<br/>mentés, távollét, bélyegzők, fejlesztések"]
+  M3["M3 · Ásó kolónia<br/>ásás, kamrajelölés,<br/>fészeképítész, földkupac"]
+  M4["M4 · Évszakok és alapítás<br/>valós naptár, telelés, téli tennivalók,<br/>kezdés a dátum szerint, bevezető"]
+  M5["M5 · MVP-csiszolás<br/>hang, PWA, felület,<br/>teljesítménykapu"]
   MVP{{"MVP · v0.1.0"}}
-  NEXT["Később<br/>hangya-mód, ásás és beomlás,<br/>fajok, bolt, lexikon, effektek"]
+  NEXT["Később<br/>ragadozók, rivális kolónia, hangya-mód,<br/>beomlás, kertbővítés, fajok, lexikon"]
   M0 --> M1 --> M2 --> M3 --> M4 --> M5 --> MVP --> NEXT
 ```
 
-A sorrend kockázat-első: előbb a technikai mérések, aztán a gondozási kör egy előre kiásott fészken, és csak utána az NPC-ásás és a kémcsöves alapítás, mert ezek a legtöbb rendszerre épülnek.
+A sorrend kockázat-első: előbb a technikai mérések, aztán az élő kert egy előre kiásott fészekkel, és csak utána az ásás, az évszakok és a dátumfüggő alapítás, mert ezek a legtöbb rendszerre épülnek.
 
 ## Kockázatok
 
 | Kockázat | Miért számít | Kezelés |
 | --- | --- | --- |
 | A WebGPU-renderer még kísérleti jelölésű | Hibák vagy lassú visszaesés gyenge gépen | M0-s mérés; visszalépési út: klasszikus WebGL-renderer ugyanazokkal az anyagokkal; a rendererfüggő kód egy mappába zárva |
+| A szabadtéri jelenet drágább a farmnál | A fű, a nagyobb terep és a perspektíva túllépheti a keretet | M0-07 szabadtéri mérőjelenet; a fűsűrűség és a részletességi szintek fokozatonként állíthatók |
 | Nincs gyenge tesztgép | A fejlesztőgép minden lassúságot elrejt | Az M0 mérései szigorúbb küszöbbel becsülnek; a valódi ellenőrzés a kiadás előtti teljesítménykapunál |
-| Voxel + fészeképítés + NPC-k túlnövik az MVP-t | Elakadhat félúton | A gondozási kör előre kiásott fészken készül el először; az ásás külön szakasz |
-| A távollét igazságtalannak érződik | A játékos nem érti, mi történt | Ugyanazok a szabályok élőben és távollétben; kalibrációs teszt; részletes összefoglaló |
+| Voxel + fészeképítés + NPC-k + évszakok túlnövik az MVP-t | Elakadhat félúton | Az élő kert előre kiásott fészekkel készül el először; az ásás és az évszakok külön szakasz; a ragadozók és a rivális kolónia az MVP után |
+| Csendes tél, lassú téli kezdés | A valós tél hónapokig tart; aki télen kezd, sokáig nem lát nyári kolóniát | Téli tennivalók és események; a kiegyensúlyozás külön figyeli; a döntést a tulajdonos tudatosan vállalta |
+| Az irányítás nem ad elég döntést, vagy a fejlesztés darálássá válik | A játék unalmas vagy kényszeres lesz | A tartalékot csak a szükségleten felüli rész adja; mérföldkő-kapuk; forgatókönyvtesztek és kiegyensúlyozás |
+| A távollét igazságtalannak érződik | A játékos nem érti, mi történt | Ugyanazok a szabályok és véletlen események élőben és távollétben; kalibrációs teszt; részletes összefoglaló |
 | A szkriptelt hangya helyes, de nem elég bájos | A játék varázsa ezen múlik | Stílus-jóváhagyás valós képernyőméretben; kézi finomítás lehetősége |
-| Többnapos játékmenet hangolása | Napokig tartó tesztelés kellene | Időgyorsító debug panel, gyorsított forgatókönyvtesztek, adatvezérelt egyensúly |
+| Többnapos és évszakos játékmenet hangolása | Napokig, hónapokig tartó tesztelés kellene | Időgyorsító és dátumeltoló debug panel, gyorsított forgatókönyvtesztek kézi naptárral, adatvezérelt egyensúly |
 | A böngésző törölheti a helyi mentést | Elveszik a kolónia | Biztonsági másolatok, export/import, tartós tárhely kérése |
 | Az architektúra sok ülés alatt elkopik | Nehezen bővíthető kód | Fordítási szintű tisztaság, automatikus architektúra-teszt, ADR-ek, `CLAUDE.md` |
 | Nem minden böngésző telepít PWA-t | Firefoxban korlátozott | Chrome/Edge az elsődleges cél; telepítés nélkül is működik |
@@ -251,7 +356,11 @@ A sorrend kockázat-első: előbb a technikai mérések, aztán a gondozási kö
 
 | Kérdés | Mikor dől el |
 | --- | --- |
-| Gyenge tesztgép | Később szerzel; legkésőbb az M5-05 teljesítménykapunál kell |
-| Betűtípus a naplóstílushoz | M5-04, a te jóváhagyásoddal |
-| Zene- és hangforrások | M5-02, a te jóváhagyásoddal |
+| A fű megjelenítése (csomók vagy szálak, sűrűség fokozatonként) | M0-07 mérés |
+| A szelet pontos mérete és mélysége | M0-08 mérés |
+| A felszíni navigációs rács felbontása | M0-09 mérés |
+| A kezdő évszakok pontos határai, a telelő kolónia mérete | M4-05, kiegyensúlyozással |
+| Gyenge tesztgép | Később szerzel; legkésőbb az M5-04 teljesítménykapunál kell |
+| Betűtípus a naplóstílushoz | M5-03, a te jóváhagyásoddal |
+| Zene- és hangforrások | M5-01, a te jóváhagyásoddal |
 | Magyarországon védett hangyafajok | A lexikon megírása előtt, hivatalos forrásból |

@@ -1,6 +1,6 @@
 # Hangyavilág – útmutató Claude-nak
 
-Valós idejű, low-poly 3D hangyafarm-játék asztali böngészőre (PWA), magyar felülettel. Hobbiprojekt: a kódot és a Blender-szkripteket Claude írja, lépésenként, a tulajdonos átvételével.
+Valós idejű, low-poly 3D hangyakolónia-játék asztali böngészőre (PWA), magyar felülettel: egy kerti kolónia a felszínen és egy váltható fészekszeletben, valós évszakokkal. Hobbiprojekt: a kódot és a Blender-szkripteket Claude írja, lépésenként, a tulajdonos átvételével.
 
 Olvasd el munka előtt:
 
@@ -33,7 +33,8 @@ Olvasd el munka előtt:
 - Az eseménybusz csak diszkrét tényeket visz; a folytonos értékeket a prezenterek kérdezik le (≤ 4 Hz).
 - A szabályok lépésméret-függetlenek (ugyanaz a kód fut élőben és távollétben); minden szabályhoz teszt.
 - Élő és távolléti munka között csak a `LaborModel` különbözik.
-- A `VoxelGrid.set` az egyetlen módosítási kapu a talajhoz.
+- A `VoxelGrid.set` az egyetlen módosítási kapu a fészek talajához, a `SurfaceTerrain.raise` a felszínéhez.
+- A véletlen világ (élelem, időjárás) a fali idő réseihez kötött, seedelt húzás: élőben és távollétben ugyanaz történik.
 - A `three/tsl` és a `three/webgpu` csak a `src/view3d/gfx` alatt importálható; a Three.js a `gfx/three.ts` kapun át.
 
 ## Kódszabályok
@@ -64,9 +65,9 @@ Olvasd el munka előtt:
 | `pnpm test:perf` | Helyi renderelési mérés a telepített Chrome-mal, valódi GPU-n (`tests/perf`, ADR-0007); a CI-ban nem fut |
 | `pnpm build` | Éles build |
 | `pnpm check` | Lint + typecheck + test + build egyben, PR előtt |
-| `pnpm assets:*` | Asset-pipeline (az M0-08-tól, lásd ASSETS.md) |
+| `pnpm assets:*` | Asset-pipeline (az M0-10-től, lásd ASSETS.md) |
 
-Debug útvonalak (a megfelelő lépéstől): `/?debug` (szünet, sebesség, biológiai gyorsítás, fázis, teljesítmény, állapot-hash; `&seed=42&phase=established` reprodukálható indításhoz), `/?spike=crowd&n=300&backend=webgpu|webgl2&host=plain|r3f&soil=1750&repeat=1&freeze` (renderelési mérőjelenet), `/?viewer=<asset>` (asset-nézegető).
+Debug útvonalak (a megfelelő lépéstől): `/?debug` (szünet, sebesség, biológiai gyorsítás, fázis, teljesítmény, állapot-hash; `&seed=42&phase=established` reprodukálható indításhoz, az M4-től `&date=2027-01-15` dátumeltoláshoz), `/?spike=crowd&n=300&backend=webgpu|webgl2&host=plain|r3f&soil=1750&repeat=1&freeze` (renderelési mérőjelenet; az M0-07-től `host` nélkül, mellette `/?spike=garden`), `/?viewer=<asset>` (asset-nézegető).
 
 ## Eszközök és konvenciók
 
