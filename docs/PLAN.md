@@ -211,7 +211,7 @@ A részletek az [ARCHITECTURE.md](ARCHITECTURE.md) és az [ASSETS.md](ASSETS.md)
 
 - **Felépítés:** MVC és OOP. A modell tiszta, determinisztikus TypeScript (nincs benne React, Three.js vagy böngésző-API); a vezérlők parancsokat hajtanak végre; a nézet (React felület és Three.js 3D) csak megjelenít.
 - **Eszközök:** Vite 8, TypeScript 7, React 19, three.js (WebGPU-renderer automatikus WebGL2-visszaeséssel), Biome, Vitest, Playwright, IndexedDB, vite-plugin-pwa.
-- **Nyitott technikai döntés:** a 3D réteg gazdája (tiszta Three.js osztályok vagy React Three Fiber) és a renderer (WebGPU vagy WebGL2) – egy M0-s mérés dönt ([ADR-0007](adr/0007-renderer-es-3d-reteg.md)).
+- **Renderer és 3D réteg:** `WebGPURenderer` + TSL automatikus WebGL2-visszaeséssel, tiszta Three.js nézetosztályokkal; az M0-05 mérése döntött ([ADR-0007](adr/0007-renderer-es-3d-reteg.md)).
 - **Assetek:** Blender 5.3, headless Python-szkriptek, glTF (.glb), egy közös színpaletta-textúra és néhány sütött textúra.
 
 ## Ütemterv
@@ -251,7 +251,6 @@ A sorrend kockázat-első: előbb a technikai mérések, aztán a gondozási kö
 
 | Kérdés | Mikor dől el |
 | --- | --- |
-| 3D réteg gazdája és a renderer | M0-05 mérés |
 | Gyenge tesztgép | Később szerzel; legkésőbb az M5-05 teljesítménykapunál kell |
 | Betűtípus a naplóstílushoz | M5-04, a te jóváhagyásoddal |
 | Zene- és hangforrások | M5-02, a te jóváhagyásoddal |

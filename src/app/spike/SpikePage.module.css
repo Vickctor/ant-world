@@ -1,0 +1,86 @@
+.page {
+  position: fixed;
+  inset: 0;
+  background: var(--desk-dark);
+}
+
+.canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.panel {
+  position: absolute;
+  top: var(--space-3);
+  left: var(--space-3);
+  width: 21rem;
+  max-height: calc(100% - 2 * var(--space-3));
+  overflow-y: auto;
+  padding: var(--space-3) var(--space-4);
+  background: var(--paper);
+  border: 1px solid var(--paper-edge);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  font-size: var(--text-sm);
+  opacity: 0.94;
+}
+
+.title {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-lg);
+}
+
+.group {
+  padding-top: var(--space-2);
+  border-top: 1px dashed var(--paper-edge);
+}
+
+.group + .group {
+  margin-top: var(--space-2);
+}
+
+.groupTitle {
+  margin: 0 0 var(--space-1);
+  color: var(--ink-soft);
+  font-size: var(--text-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.value {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.value span:last-child {
+  font-family: var(--font-mono);
+  text-align: right;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+}
+
+.links a {
+  padding: 0.125rem var(--space-2);
+  background: var(--paper-deep);
+  border: 1px solid var(--paper-edge);
+  border-radius: 0.25rem;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.links a[aria-current="true"] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
+}
+
+.error {
+  color: var(--stamp);
+}

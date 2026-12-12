@@ -61,16 +61,17 @@ Olvasd el munka előtt:
 | `pnpm typecheck` | TypeScript három konfigurációval: `tsconfig.json` (böngésző), `tsconfig.domain.json` (tiszta rétegek, DOM nélkül), `tsconfig.node.json` (tesztek, konfigurációk) |
 | `pnpm test` | Vitest: egység-, forgatókönyv- és architektúra-tesztek (`tests/**/*.test.ts`) |
 | `pnpm test:e2e` | Playwright füstteszt (`tests/e2e`); első futás előtt: `pnpm exec playwright install chromium` |
+| `pnpm test:perf` | Helyi renderelési mérés a telepített Chrome-mal, valódi GPU-n (`tests/perf`, ADR-0007); a CI-ban nem fut |
 | `pnpm build` | Éles build |
 | `pnpm check` | Lint + typecheck + test + build egyben, PR előtt |
 | `pnpm assets:*` | Asset-pipeline (az M0-08-tól, lásd ASSETS.md) |
 
-Debug útvonalak (a megfelelő lépéstől): `/?debug` (szünet, sebesség, biológiai gyorsítás, fázis, teljesítmény, állapot-hash; `&seed=42&phase=established` reprodukálható indításhoz), `/?spike=crowd…` (mérőjelenet), `/?viewer=<asset>` (asset-nézegető).
+Debug útvonalak (a megfelelő lépéstől): `/?debug` (szünet, sebesség, biológiai gyorsítás, fázis, teljesítmény, állapot-hash; `&seed=42&phase=established` reprodukálható indításhoz), `/?spike=crowd&n=300&backend=webgpu|webgl2&host=plain|r3f&soil=1750&repeat=1&freeze` (renderelési mérőjelenet), `/?viewer=<asset>` (asset-nézegető).
 
 ## Eszközök és konvenciók
 
 - Node: a CI a 26-os LTS-t használja; helyben 22.12+ kell. pnpm: a `package.json` `packageManager` mezője szerinti verzió.
-- Csomagverziók pontosan rögzítve (`pnpm add -E`); a three.js frissítése csak az M0-05 mérőjelenet újrafuttatásával.
+- Csomagverziók pontosan rögzítve (`pnpm add -E`); a three.js frissítése csak a `pnpm test:perf` újrafuttatásával és az ADR-0007 számainak összevetésével.
 - Rétegek közötti import aliasszal (`@domain/…`, `@application/…`), rétegen belül relatívan. Az aliasok egyetlen forrása a `tsconfig.base.json` (kommentek nélkül, mert a Vite és az architektúra-teszt JSON-ként olvassa).
 - Tesztek a `tests/` alatt, a `src` szerkezetét tükrözve (`tests/domain/core/units.test.ts`); típusszintű állításokhoz `expectTypeOf` (a `pnpm typecheck` ellenőrzi).
 - Új külső csomag vagy új réteg-kapcsolat: előbb a `tests/arch/layers.ts` és az ARCHITECTURE.md táblázatai, utána a kód.

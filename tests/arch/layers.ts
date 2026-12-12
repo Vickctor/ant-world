@@ -44,6 +44,8 @@ const CONFINED_PACKAGES: Readonly<Record<string, readonly Layer[]>> = {
   'react-dom': ['ui', 'app'],
   zustand: ['ui', 'app'],
   idb: ['infrastructure'],
+  // M0-05 measurement only: the React Three Fiber host of the render spike (ADR-0007).
+  '@react-three/fiber': ['app'],
 };
 
 /** Identifiers that must not appear in the pure, deterministic layers. */

@@ -40,13 +40,15 @@ A cél, hogy a legkockázatosabb technikai kérdésekre (renderer, tömegrajzol�
   - `GameContainer`, `SimulationPort` + `LocalSimulationPort`, `GameLoop` (fix lépés, akkumulátor, réskezelés váza), `WallClock`, React HUD-váz, `i18n`, design tokenek, debug panel (időgyorsító, szünet, teljesítménykijelző).
   - Elfogadás: a debug panelen a szimulációs idő gyorsítható és megállítható; a HUD legfeljebb 4 Hz-en frissül.
   - Kipróbálás: `/?debug`.
-- [ ] **M0-05 Mérés: renderer és 3D réteg** · `m0-05-render-spike`
+- [x] **M0-05 Mérés: renderer és 3D réteg** · `m0-05-render-spike`
   - TSL-alapú tömeganyag csonttáblával, TypeScriptben generált helyettesítő hangyával (32 csontos elrendezés, szintetikus `walk` klip); 40 talajchunk kb. 5 ezer háromszöggel, szemcsetextúrával és takarással; üveglap; egy árnyékos fény; mérőpanel (p50/p95/p99, GPU-idő, rajzolási hívások).
   - Útvonal: `/?spike=crowd&n=300|1000&backend=webgpu|webgl2&host=plain|r3f`. A `plain` és az `r3f` gazda ugyanazokat a nézetosztályokat használja.
   - Elfogadás (ideiglenes, a fejlesztőgépen, a Chrome 4× CPU-lassításával): 300 hangyánál a CPU képkockaidő p95 ≤ 6 ms és a GPU ≤ 2 ms 1080p-n mindkét backenden; nincs 50 ms feletti akadás a betöltés után; a két backend képe legfeljebb 1%-ban tér el. A valódi gyenge gépes kapu az M5-05.
   - Kimenet: [ADR-0007](adr/0007-renderer-es-3d-reteg.md) a mért számokkal: renderer és a 3D réteg gazdája.
   - Kipróbálás: megnyitod a mérőoldalt, megnézed a számokat, elolvasod az ADR-t, és jóváhagyod a döntést.
+  - Eredmény: `WebGPURenderer` + TSL WebGL2-visszaeséssel, tiszta Three.js osztályokkal; minden feltétel teljesült. A mérés újrafuttatása: `pnpm test:perf`.
 - [ ] **M0-06 Mérés: voxel és háló** · `m0-06-voxel-spike`
+  - Elsőként: az M0-05 R3F-gazdájának és a `@react-three/fiber` függőségnek az eltávolítása ([ADR-0007](adr/0007-renderer-es-3d-reteg.md)).
   - `VoxelGrid`, `SoilMaterial`, `VoxelChangeLog`, tiszta `surfaceNets()`, `WorkerMeshingService` átadható pufferekkel, `SoilView` egy kézzel rajzolt fészekkel az üvegfarm méretében.
   - Elfogadás: a háló zárt (teszt); chunkonként ≤ 1,5 ms a workerben; egy voxel módosítása után csak az érintett chunk(ok) hálózódnak újra.
   - Kipróbálás: a debug panelen voxeleket törölsz, és a járat azonnal változik.
