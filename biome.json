@@ -1,0 +1,151 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true
+  },
+  "files": {
+    "includes": ["**", "!**/*.md", "!pnpm-lock.yaml"]
+  },
+  "formatter": {
+    "enabled": true,
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 100
+  },
+  "javascript": {
+    "formatter": {
+      "quoteStyle": "single",
+      "jsxQuoteStyle": "double",
+      "semicolons": "always",
+      "trailingCommas": "all"
+    }
+  },
+  "json": {
+    "parser": {
+      "allowComments": true
+    }
+  },
+  "assist": {
+    "actions": {
+      "source": {
+        "organizeImports": "on"
+      }
+    }
+  },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "recommended",
+      "correctness": {
+        "noUnusedImports": "error",
+        "noUnusedVariables": "error"
+      },
+      "style": {
+        "noDefaultExport": "error",
+        "useImportType": "error",
+        "useExportType": "error",
+        "noNonNullAssertion": "error",
+        "noParameterProperties": "error",
+        "noNamespace": "error",
+        "useConst": "error"
+      },
+      "suspicious": {
+        "noExplicitAny": "error",
+        "noConsole": { "level": "error", "options": { "allow": ["warn", "error"] } }
+      }
+    }
+  },
+  "overrides": [
+    {
+      "includes": ["src/**", "!src/view3d/gfx/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "three": "Import three.js only through @view3d/gfx/three."
+                },
+                "patterns": [
+                  {
+                    "group": ["three/**"],
+                    "message": "three/webgpu, three/tsl and three addons are allowed only under src/view3d/gfx."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/domain/**", "src/meshing/**", "src/content/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "three": "The pure layers must not depend on rendering.",
+                  "react": "The pure layers must not depend on the UI.",
+                  "react-dom": "The pure layers must not depend on the UI.",
+                  "zustand": "The pure layers must not depend on the UI.",
+                  "idb": "Persistence belongs to src/infrastructure."
+                },
+                "patterns": [
+                  {
+                    "group": ["three/**", "react/**", "react-dom/**", "node:*"],
+                    "message": "The pure layers use no framework, browser or Node API."
+                  },
+                  {
+                    "group": [
+                      "@application/**",
+                      "@infrastructure/**",
+                      "@view3d/**",
+                      "@ui/**",
+                      "@app/**"
+                    ],
+                    "message": "The pure layers may import only @domain and @content (see docs/ARCHITECTURE.md)."
+                  }
+                ]
+              }
+            },
+            "noRestrictedGlobals": {
+              "level": "error",
+              "options": {
+                "deniedGlobals": {
+                  "Date": "Time comes from the TimeKeeper (GameClock / WallClock port).",
+                  "performance": "Time comes from the TimeKeeper.",
+                  "setTimeout": "The simulation is stepped by the scheduler, not by timers.",
+                  "setInterval": "The simulation is stepped by the scheduler, not by timers.",
+                  "requestAnimationFrame": "Frames belong to the application layer.",
+                  "window": "No browser globals in the pure layers.",
+                  "document": "No browser globals in the pure layers.",
+                  "navigator": "No browser globals in the pure layers.",
+                  "localStorage": "Persistence goes through the SaveRepository port.",
+                  "indexedDB": "Persistence goes through the SaveRepository port.",
+                  "fetch": "No I/O in the pure layers.",
+                  "crypto": "Randomness comes from the seeded Rng."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["*.config.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noDefaultExport": "off"
+          }
+        }
+      }
+    }
+  ]
+}

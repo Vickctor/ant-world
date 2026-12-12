@@ -51,19 +51,32 @@ flowchart TB
 | --- | --- |
 | `domain` | `domain`, `content` |
 | `meshing` | semmiből |
+| `content` | semmiből (csak adat) |
 | `application` | `domain`, `content` |
 | `infrastructure` | `application`, `domain`, `meshing`, `content` |
 | `view3d` | `application`; a `domain`-ből csak `import type` |
 | `ui` | `application`; a `domain`-ből csak `import type` |
 | `app` | bármiből |
 
+Külső csomagok:
+
+| Csomag | Hol használható |
+| --- | --- |
+| bármilyen külső csomag | a `domain`, `meshing`, `content` és `application` rétegben semmilyen |
+| `three` | csak a `view3d`-ben, és ott is csak a `view3d/gfx/three.ts` kapun át |
+| `react`, `react-dom`, `zustand` | `ui`, `app` |
+| `idb` | `infrastructure` |
+| Node beépített modulok (`node:*`) | sehol a `src` alatt |
+
 A nézetek a modellből csak típusokat (pillanatkép-szerkezet, DTO-k) látnak, és minden mást a `SimulationPort`-on keresztül érnek el. Így a teljes szimuláció később egy egységként áttehető egy Web Workerbe, a nézetek módosítása nélkül.
+
+Rétegek közötti importnál aliast használunk (`@domain/core/units`, `@application/SimulationPort`…); rétegen belül relatív importot. Az aliasok egyetlen forrása a `tsconfig.base.json`; a Vite és a Vitest onnan olvassa be őket.
 
 A szabályokat három, egymást kiegészítő eszköz kényszeríti ki:
 
-1. **Fordító:** a `domain` saját `tsconfig`-ot kap `lib: ["ES2024"]` beállítással és `types: []` listával, így a DOM-típusok ott le sem fordulnak.
-2. **Architektúra-teszt** (`tests/arch`): beolvassa az importokat, és ellenőrzi a fenti mátrixot, valamint a tiltott tokeneket a `domain`-ben (`Math.random`, `Date`, `performance`, `setTimeout`, `setInterval`, `window`, `document`).
-3. **Biome:** `noRestrictedImports` szabályok; a `three/tsl` és a `three/webgpu` csak a `view3d/gfx` alatt importálható.
+1. **Fordító:** a `tsconfig.domain.json` a `domain`, `meshing` és `content` mappát `lib: ["ES2024"]` és `types: []` beállítással fordítja, így ott a DOM- és Node-API-k le sem fordulnak. (A `tsconfig.json` a böngészős kódot, a `tsconfig.node.json` a teszteket és a konfigurációs fájlokat ellenőrzi.)
+2. **Architektúra-teszt** (`tests/arch`): az `oxc-parser` segítségével beolvassa az összes importot (a csak típust importálókat külön jelölve), és ellenőrzi a fenti két táblázatot. A tiszta rétegekben az AST alapján tiltott globális neveket is keres (`Math.random`, `Date`, `performance`, időzítők, `window`, `document`, `navigator`, `localStorage`, `indexedDB`, `fetch`, `crypto`…). A szabályok saját, mintafájlos tesztet is kapnak.
+3. **Biome:** `noRestrictedImports` és `noRestrictedGlobals` mappánkénti felülírásokkal; a `three` és alcsomagjai csak a `view3d/gfx` alatt importálhatók.
 
 ## Mappaszerkezet
 
@@ -95,7 +108,7 @@ hangyavilag/
       sim/                  Simulation, SystemScheduler, Command, CommandProcessor, CatchUpRun, AwayJournal,
                             AgentReseater, RenderSnapshot, SaveGame, serialize, hydrate, stateHash
     application/
-      ports/                SaveRepository, WallClock, FrameScheduler, MeshingService, AudioPort, TabLock, AssetLoader
+      ports/                SaveRepository, WallClock, FrameScheduler, MeshingService, AudioPort, TabLock, ContentRepository
       controllers/          CareController, ColonyController, SaveController, SettingsController, DebugController
       presenters/           HudPresenter, AntCardPresenter, AwaySummaryPresenter, JournalPresenter
       SimulationPort.ts  LocalSimulationPort.ts  GameLoop.ts  TimeKeeper.ts  SaveService.ts  AudioDirector.ts
@@ -106,18 +119,19 @@ hangyavilag/
       time/                 BrowserWallClock, BrowserCalendar, RafFrameScheduler
       audio/                WebAudioService
       input/                InputMapper, KeyboardMouseSource
-      assets/               GltfAssetLoader, PlaceholderFactory, ContentRepository
+      content/              JsonContentRepository
       locks/                WebLocksTabLock
       pwa/                  (M5-től)
     view3d/
       gfx/                  three.ts (egyetlen import-kapu), RendererFactory, QualityTier, PostPipeline,
                             materials/{ant,prop,soil,glass,backdrop}.ts
+      assets/               AssetLoader (interfész), GltfAssetLoader, PlaceholderFactory
       SceneRoot.ts  RenderLoop.ts  FarmCameraRig.ts  AntCrowdView.ts  BroodView.ts  PropInstances.ts
       SoilView.ts  HabitatView.ts  LightingRig.ts  Picker.ts  SelectionHighlight.ts
     ui/
       components/           Button, Meter, Card, Stamp, Dialog
       screens/              FarmHud, AntCard, AwaySummary, Journal, Settings, NewGame
-      stores/               zustand vanilla store-ok, amelyeket a prezenterek töltenek
+      stores/               zustand vanilla store-ok, a prezenterek view modeljeihez kötve
       i18n/                 hu.ts, t()
       styles/               tokens.css, paper.css
     content/
@@ -545,7 +559,7 @@ A nézet a két utolsó pillanatkép között interpolál. **Kijelölés:** a n�
 ## A felület
 
 - **React 19** csak a DOM-felülethez (HUD, kártyák, képernyők); a 3D vászonhoz nem nyúl.
-- **Állapot:** a prezenterek zustand *vanilla* store-okat töltenek (`createStore`), a komponensek szelektorral iratkoznak fel. A játékállapot a modellben él; a store csak a nézetnek szánt másolat és a felület saját állapota (nyitott ablak, kijelölt hangya).
+- **Állapot:** a prezenterek keretrendszer nélküli, feliratkozható view modelt adnak (`subscribe(listener)` + `getSnapshot()`, a React `useSyncExternalStore` mintája szerint). A `ui` ezt köti zustand *vanilla* store-okhoz (`createStore`), a komponensek szelektorral iratkoznak fel. Így az `application` nem függ sem a Reacttól, sem a zustandtól. A játékállapot a modellben él; a store csak a nézetnek szánt másolat és a felület saját állapota (nyitott ablak, kijelölt hangya).
 - **Akciók:** a komponensek a vezérlőket hívják (`CareController.dropFood(...)`), soha nem a modellt.
 - **Fordítás:** `ui/i18n/hu.ts` típusos kulcsokkal; a `t('needs.sugar.low')` hiányzó kulcsnál fordítási hibát ad. Később egy `en.ts` hozzáadható.
 - **Stílus:** CSS Modules és CSS-változós design tokenek (`styles/tokens.css`) a természetbúvár-napló stílushoz; ikonok SVG-ben.
@@ -606,7 +620,7 @@ interface MeshResult { habitat: HabitatId; chunk: ChunkId; version: number;
 
 - **Hang:** `AudioPort` interfész, `WebAudioService` megvalósítás; az `AudioDirector` az eseménybuszra iratkozik fel, és zenét, effekteket indít. Zene és effektek külön hangerővel.
 - **Bemenet:** a nézet és a vezérlők nem billentyűket, hanem játékműveleteket ismernek (`Pan`, `Zoom`, `Tilt`, `Select`, `Feed`…). Az `InputMapper` fordítja a forrásokat műveletekké; az MVP-ben `KeyboardMouseSource` van, később `GamepadSource` és `PointClickSource` jön. A kiosztás konfigurációs fájlban él.
-- **Assetek:** `AssetLoader` (nézetoldali, a 3D assetekhez) és `ContentRepository` (a lexikon és a szöveges tartalom JSON-jaihoz). Hiányzó modellnél a betöltő helyettesítő formát ad, így a kód soha nem vár a grafikára. Részletek: [ASSETS.md](ASSETS.md).
+- **Assetek:** az `AssetLoader` Three.js-objektumokat ad vissza, ezért interfészestül a `view3d/assets` alatt él (megvalósítás: `GltfAssetLoader`, `PlaceholderFactory`). A lexikon és a szöveges tartalom JSON-jaihoz egy `ContentRepository` port tartozik (`application/ports`), megvalósítása az `infrastructure/content` alatt van. Hiányzó modellnél a betöltő helyettesítő formát ad, így a kód soha nem vár a grafikára. Részletek: [ASSETS.md](ASSETS.md).
 
 ## Teljesítménykeret
 
