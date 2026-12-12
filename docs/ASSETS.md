@@ -248,6 +248,8 @@ A `PerfGovernor` (M5) 120 képkocka p95 értékét figyeli, és előbb a felbont
 
 ## Betöltés a játékban
 
+Az `AssetLoader` Three.js-objektumokat ad vissza, ezért interfészestül a nézetréteghez tartozik (`src/view3d/assets`), és a Three.js-t a `view3d/gfx/three.ts` kapun át éri el.
+
 ```ts
 interface AssetLoader {
   preload(ids: AssetId[], onProgress?: (p: number) => void): Promise<void>;

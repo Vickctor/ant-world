@@ -2,7 +2,7 @@
 
 Asztali böngészőre szánt, telepíthető (PWA) játék: valós időben gondozott, aranyos low-poly 3D hangyakolónia egy íróasztalon álló üvegfarmban. A hangyák maguk ássák a fészküket, a kolónia akkor is él, amikor a játék zárva van, és az MVP után hangyaként is bejárhatod a járatokat.
 
-**Állapot:** tervezés kész, a fejlesztés az M0 mérföldkővel indul. Még nincs futtatható kód.
+**Állapot:** M0 – alapok és mérések. Az eszközlánc és a CI kész, a játék még üres oldal.
 
 ## Dokumentáció
 
@@ -18,7 +18,7 @@ TypeScript 7 · Vite 8 · React 19 (felület) · three.js (3D, WebGPU WebGL2-vis
 
 ## Futtatás
 
-Az M0-02 lépés után:
+Kell hozzá Node 22.12+ és pnpm.
 
 ```bash
 pnpm install
@@ -26,6 +26,22 @@ pnpm install
 
 ```bash
 pnpm dev
+```
+
+Minden ellenőrzés egyben (lint, típusok, tesztek, build):
+
+```bash
+pnpm check
+```
+
+A böngészős füstteszthez egyszer telepíteni kell a Playwright Chromiumát:
+
+```bash
+pnpm exec playwright install chromium
+```
+
+```bash
+pnpm test:e2e
 ```
 
 ## Jogok

@@ -54,19 +54,26 @@ Olvasd el munka előtt:
 
 ## Parancsok
 
-Az M0-02 lépéstől érvényesek:
-
 | Parancs | Mire |
 | --- | --- |
 | `pnpm dev` | Fejlesztői szerver |
-| `pnpm lint` / `pnpm format` | Biome |
-| `pnpm typecheck` | TypeScript, a `domain` külön konfigurációval |
-| `pnpm test` | Vitest: egység-, forgatókönyv-, architektúra- és asset-tesztek |
-| `pnpm test:e2e` | Playwright füstteszt |
+| `pnpm lint` / `pnpm format` | Biome ellenőrzés / automatikus javítás |
+| `pnpm typecheck` | TypeScript három konfigurációval: `tsconfig.json` (böngésző), `tsconfig.domain.json` (tiszta rétegek, DOM nélkül), `tsconfig.node.json` (tesztek, konfigurációk) |
+| `pnpm test` | Vitest: egység-, forgatókönyv- és architektúra-tesztek (`tests/**/*.test.ts`) |
+| `pnpm test:e2e` | Playwright füstteszt (`tests/e2e`); első futás előtt: `pnpm exec playwright install chromium` |
 | `pnpm build` | Éles build |
-| `pnpm assets:doctor` / `assets:gen` / `assets:build` / `assets:check` | Asset-pipeline (lásd ASSETS.md) |
+| `pnpm check` | Lint + typecheck + test + build egyben, PR előtt |
+| `pnpm assets:*` | Asset-pipeline (az M0-08-tól, lásd ASSETS.md) |
 
-Debug útvonalak: `/?debug` (időgyorsító, teljesítménykijelző), `/?spike=crowd…` (mérőjelenet), `/?viewer=<asset>` (asset-nézegető).
+Debug útvonalak (a megfelelő lépéstől): `/?debug` (időgyorsító, teljesítménykijelző), `/?spike=crowd…` (mérőjelenet), `/?viewer=<asset>` (asset-nézegető).
+
+## Eszközök és konvenciók
+
+- Node: a CI a 26-os LTS-t használja; helyben 22.12+ kell. pnpm: a `package.json` `packageManager` mezője szerinti verzió.
+- Csomagverziók pontosan rögzítve (`pnpm add -E`); a three.js frissítése csak az M0-05 mérőjelenet újrafuttatásával.
+- Rétegek közötti import aliasszal (`@domain/…`, `@application/…`), rétegen belül relatívan. Az aliasok egyetlen forrása a `tsconfig.base.json` (kommentek nélkül, mert a Vite és az architektúra-teszt JSON-ként olvassa).
+- Tesztek a `tests/` alatt, a `src` szerkezetét tükrözve (`tests/domain/core/units.test.ts`); típusszintű állításokhoz `expectTypeOf` (a `pnpm typecheck` ellenőrzi).
+- Új külső csomag vagy új réteg-kapcsolat: előbb a `tests/arch/layers.ts` és az ARCHITECTURE.md táblázatai, utána a kód.
 
 ## Biztonság
 

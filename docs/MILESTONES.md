@@ -28,12 +28,12 @@ A cél, hogy a legkockázatosabb technikai kérdésekre (renderer, tömegrajzol�
 - [x] **M0-01 Dokumentáció és repó** · `m0-01-docs`
   - Git, publikus GitHub repó; átírt `PLAN.md`; új `ARCHITECTURE.md`, `ASSETS.md`, `MILESTONES.md`, ADR-ek, `CLAUDE.md`, PR-sablon.
   - Kipróbálás: átolvasod a doksikat a GitHubon.
-- [ ] **M0-02 Eszközök és CI** · `m0-02-tooling`
-  - Vite 8, TypeScript 7 (`strict`, külön DOM nélküli `domain` tsconfig), Biome, Vitest, Playwright, GitHub Actions, a mappaváz, az architektúra-teszt és egy üres füstteszt.
+- [x] **M0-02 Eszközök és CI** · `m0-02-tooling`
+  - Vite 8, TypeScript 7 (`strict`, külön DOM nélküli `domain` tsconfig), Biome, Vitest, Playwright, GitHub Actions, a mappaváz, rétegaliasok, az architektúra-teszt, az egységtípusok és egy füstteszt.
   - Elfogadás: egy szándékosan rossz import (pl. Three.js a `domain`-ben) bukó CI-t ad.
   - Kipróbálás: `pnpm dev` egy üres oldalt nyit; a PR-en zöld a CI.
 - [ ] **M0-03 Modellmag** · `m0-03-domain-core`
-  - Egységtípusok, `Rng` (seedelt, forkolható), `EventBus`, `GameClock` (`simMs`, `bioMs`), `TimePolicy`, `SystemScheduler`, `Simulation`, parancssor és `CommandProcessor`, `stateHash`.
+  - `Rng` (seedelt, forkolható), `EventBus`, `GameClock` (`simMs`, `bioMs`), `TimePolicy`, `SystemScheduler`, `Simulation`, parancssor és `CommandProcessor`, `stateHash`.
   - Elfogadás: azonos seed és parancssorozat két futásban azonos hash-t ad; az ütemező a megadott periódusokkal hívja a rendszereket.
   - Kipróbálás: `pnpm test`.
 - [ ] **M0-04 Alkalmazásváz** · `m0-04-app-shell`
