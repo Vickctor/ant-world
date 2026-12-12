@@ -2,7 +2,7 @@
 
 Asztali böngészőre szánt, telepíthető (PWA) játék: valós időben gondozott, aranyos low-poly 3D hangyakolónia egy íróasztalon álló üvegfarmban. A hangyák maguk ássák a fészküket, a kolónia akkor is él, amikor a játék zárva van, és az MVP után hangyaként is bejárhatod a járatokat.
 
-**Állapot:** M0 – alapok és mérések. Az eszközlánc és a CI kész, a játék még üres oldal.
+**Állapot:** M0 – alapok és mérések. Kész az eszközlánc, a szimulációs mag és az alkalmazásváz (HUD-váz, debug panel a `/?debug` címen); a 3D farm még nincs.
 
 ## Dokumentáció
 

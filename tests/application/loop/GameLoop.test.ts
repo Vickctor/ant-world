@@ -1,0 +1,172 @@
+import { DiscardGapPolicy } from '@application/loop/DiscardGapPolicy';
+import { FrameStats } from '@application/loop/FrameStats';
+import { GameLoop } from '@application/loop/GameLoop';
+import type { LoopSpeed } from '@application/loop/loopTiming';
+import { TimeKeeper } from '@application/loop/TimeKeeper';
+import type { SimulationDriver } from '@application/SimulationDriver';
+import type { EpochMs } from '@domain/core/units';
+import { describe, expect, it, vi } from 'vitest';
+import { FakeClock, ManualFrames } from '../../support/fakePlatform';
+
+class FakeDriver implements SimulationDriver {
+  readonly stepMs = 20;
+  readonly walls: EpochMs[] = [];
+  flushes = 0;
+  failAt = -1;
+
+  step(wallMs: EpochMs): void {
+    if (this.walls.length === this.failAt) {
+      throw new Error('boom');
+    }
+    this.walls.push(wallMs);
+  }
+
+  flushEvents(): void {
+    this.flushes++;
+  }
+
+  get steps(): number {
+    return this.walls.length;
+  }
+}
+
+function setup() {
+  const clock = new FakeClock();
+  const frames = new ManualFrames(clock);
+  const driver = new FakeDriver();
+  const gaps = new DiscardGapPolicy();
+  const stats = new FrameStats();
+  const onFatal = vi.fn();
+  const onHandlerError = vi.fn();
+  const loop = new GameLoop({
+    driver,
+    timeKeeper: new TimeKeeper(clock),
+    frames,
+    clock,
+    gaps,
+    stats,
+    onFatal,
+    onHandlerError,
+  });
+  loop.start();
+  frames.frame(0); // anchor the time keeper
+  return { clock, frames, driver, gaps, stats, loop, onFatal, onHandlerError };
+}
+
+describe('GameLoop', () => {
+  it('takes one 20 ms step per 20 ms of real time, carrying the remainder', () => {
+    const { frames, driver, loop } = setup();
+    frames.frames(100, 10); // one second of 10 ms frames
+    expect(driver.steps).toBe(50);
+    frames.frame(15);
+    expect(driver.steps).toBe(50);
+    expect(loop.alpha).toBe(0.75);
+    expect(loop.alpha).toBeGreaterThanOrEqual(0);
+    expect(loop.alpha).toBeLessThan(1);
+  });
+
+  it('stamps every step with the frame wall time and flushes events once per frame', () => {
+    const { clock, frames, driver } = setup();
+    frames.frame(45);
+    expect(driver.walls).toEqual([clock.wall, clock.wall]);
+    expect(driver.flushes).toBe(1);
+  });
+
+  it('runs faster at debug speeds', () => {
+    const { frames, driver, loop } = setup();
+    loop.setSpeed(4);
+    frames.frames(50, 20);
+    expect(driver.steps).toBe(200);
+    expect(() => loop.setSpeed(3 as LoopSpeed)).toThrow(RangeError);
+  });
+
+  it('takes no steps while paused, but frame listeners still run', () => {
+    const { frames, driver, loop } = setup();
+    const listener = vi.fn();
+    loop.onFrame(listener);
+    loop.setPaused(true);
+    frames.frames(30);
+    expect(driver.steps).toBe(0);
+    expect(listener).toHaveBeenCalledTimes(30);
+
+    loop.stepOnce();
+    expect(driver.steps).toBe(1);
+
+    loop.setPaused(false);
+    frames.frames(5, 20);
+    expect(driver.steps).toBe(1 + 5);
+  });
+
+  it('caps the steps of one frame and counts the excess as a gap', () => {
+    const { frames, driver, gaps } = setup();
+    frames.frame(200); // 10 steps due, at most 3 per frame
+    expect(driver.steps).toBe(3);
+    expect(gaps.count).toBe(1);
+    expect(gaps.lastGapMs).toBe(140);
+  });
+
+  it('credits at most 250 ms of a slow frame', () => {
+    const { frames, driver, loop, gaps } = setup();
+    loop.setSpeed(8);
+    frames.frame(1_000);
+    // Credit: min(1000, 250) × 8 = 2000 ms. Steps: at most 3 × 8 = 24 (480 ms). Excess: 1520 ms.
+    expect(driver.steps).toBe(24);
+    expect(gaps.lastGapMs).toBe(1_520);
+  });
+
+  it('hands a hidden-tab absence to the gap policy instead of simulating it live', () => {
+    const { frames, driver, gaps } = setup();
+    frames.frame(60_000);
+    expect(driver.steps).toBe(0);
+    expect(gaps.count).toBe(1);
+    expect(gaps.lastGapMs).toBe(60_000);
+  });
+
+  it('credits nothing when the wall clock jumps backwards', () => {
+    const { clock, frames, driver, gaps } = setup();
+    clock.wall -= 3_600_000;
+    frames.frame(16);
+    expect(driver.steps).toBe(0);
+    expect(gaps.count).toBe(0);
+  });
+
+  it('stops and reports once when a step throws', () => {
+    const { frames, driver, loop, onFatal } = setup();
+    driver.failAt = 2;
+    frames.frames(10);
+    expect(driver.steps).toBe(2);
+    expect(loop.running).toBe(false);
+    expect(onFatal).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps running when an event handler throws', () => {
+    const { frames, driver, loop, onHandlerError } = setup();
+    driver.flushEvents = () => {
+      throw new Error('handler');
+    };
+    frames.frames(10);
+    expect(loop.running).toBe(true);
+    expect(onHandlerError).toHaveBeenCalled();
+    expect(driver.steps).toBeGreaterThan(0);
+  });
+
+  it('records frame statistics', () => {
+    const { frames, stats } = setup();
+    frames.frames(60, 20);
+    expect(stats.averageFrameMs).toBeCloseTo(20);
+    expect(stats.averageSteps).toBeCloseTo(1);
+    expect(stats.framesPerSecond).toBeCloseTo(50);
+  });
+
+  it('stops delivering frames after stop and unsubscribed listeners', () => {
+    const { frames, loop } = setup();
+    const listener = vi.fn();
+    const off = loop.onFrame(listener);
+    frames.frame();
+    off();
+    frames.frame();
+    loop.stop();
+    expect(frames.running).toBe(false);
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+});

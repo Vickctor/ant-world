@@ -1,0 +1,47 @@
+import { t } from './t';
+
+const LOCALE = 'hu-HU';
+
+// The UI may import only types from the domain, so the calendar arithmetic is local.
+const MS_PER_SECOND = 1_000;
+const MS_PER_MINUTE = 60 * MS_PER_SECOND;
+const MS_PER_HOUR = 60 * MS_PER_MINUTE;
+const MS_PER_DAY = 24 * MS_PER_HOUR;
+
+const integerFormat = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 0 });
+const decimalFormat = new Intl.NumberFormat(LOCALE, {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
+const twoDigits = (value: number) => String(value).padStart(2, '0');
+
+/** 12 345 */
+export function formatInteger(value: number): string {
+  return integerFormat.format(value);
+}
+
+/** 12,3 */
+export function formatDecimal(value: number): string {
+  return decimalFormat.format(value);
+}
+
+/** 1,2 ms */
+export function formatMs(value: number): string {
+  return t('units.milliseconds', { value: formatDecimal(value) });
+}
+
+/** A duration as "3 nap 04:12:09" (days only when there are any). */
+export function formatDuration(ms: number): string {
+  const total = Math.max(0, Math.floor(ms));
+  const days = Math.floor(total / MS_PER_DAY);
+  const hours = Math.floor((total % MS_PER_DAY) / MS_PER_HOUR);
+  const minutes = Math.floor((total % MS_PER_HOUR) / MS_PER_MINUTE);
+  const seconds = Math.floor((total % MS_PER_MINUTE) / MS_PER_SECOND);
+  const clock = `${twoDigits(hours)}:${twoDigits(minutes)}:${twoDigits(seconds)}`;
+  return days > 0 ? `${t('units.days', { count: formatInteger(days) })} ${clock}` : clock;
+}
+
+/** A 32-bit hash as 8 hex digits. */
+export function formatHash(value: number): string {
+  return (value >>> 0).toString(16).padStart(8, '0');
+}
