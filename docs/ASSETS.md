@@ -1,6 +1,6 @@
 # Hangyavilág – assetek és renderelés
 
-2026-12-12 · a [PLAN.md](PLAN.md) és az [ARCHITECTURE.md](ARCHITECTURE.md) kiegészítése
+2026-12-12, a szabadtéri irányhoz igazítva 2026-12-13 · a [PLAN.md](PLAN.md) és az [ARCHITECTURE.md](ARCHITECTURE.md) kiegészítése
 
 A modelleket, csontvázakat, animációkat és textúrákat Claude **Blender-Python szkriptekkel generálja**, és fej nélküli (headless) Blenderrel exportálja. Te megnyithatod és kézzel finomíthatod őket. A kód sosem vár a grafikára: amíg egy modell nincs kész, azonos méretű és szerződésű helyettesítő forma fut.
 
@@ -38,8 +38,8 @@ assets-src/
   BLENDER_VERSION            "5.3"
   manifest.json              assetek: mód, részek tulajdonosa, sourceHash, ujjlenyomatok, keretek
   pipeline/hvart/            közös Python-könyvtár
-  recipes/                   ant_worker.py ant_queen.py brood.py props.py farm_glass.py
-                             test_tube.py desk.py textures.py
+  recipes/                   ant_worker.py ant_queen.py brood.py props.py food.py garden_props.py
+                             plants.py aphid.py backdrop.py textures.py
   blend/generated/           eldobható, mindig újragenerálható (gitignore)
   blend/adopted/             kézzel finomított, átvett fájlok (commitolva)
   raw/                       az 1. fázis kimenete: *.glb, *.png (commitolva)
@@ -61,7 +61,7 @@ tests/assets/                szerződéstesztek a nyers .glb fájlokon
 | `rig.py` | `RigBuilder`: csontok az `AntSpec`-ből, rögzített csontcsavarás, merev (egy csontos) súlyozás, foglalatok |
 | `anim/ik.py`, `anim/gait.py`, `anim/clips.py` | Analitikus kétcsontos IK, háromtámaszú járás, klipgenerátorok |
 | `anim/writer.py` | Az egyetlen fájl, ami action slotokat és kulcskockákat ír |
-| `materials.py`, `bake.py` | Palettaanyag; fa és üvegmaszat procedurális anyaga, sütés Cyclesszel CPU-n; csempézhető szemcsetextúra numpy-val |
+| `materials.py`, `bake.py` | Palettaanyag; a háttér és a nagyobb kellékek procedurális anyaga, sütés Cyclesszel CPU-n; csempézhető szemcse- és tereptextúra numpy-val |
 | `validate.py`, `export.py` | Szerződés-ellenőrzés, majd rögzített beállítású GLB-export |
 | `preview.py`, `manifest.py` | Előnézeti képlapok; hash-ek, ujjlenyomatok, tulajdonosok |
 
@@ -111,7 +111,9 @@ Minden exportált assetnek meg kell felelnie az alábbiaknak. Az export előtt a
 ## Stílus
 
 - **Aranyos, de anatómiailag helyes:** nagyobb fej, nagy fényes szem, kerek potroh, de valódi testfelépítés: fej, tor (mesosoma), potrohnyél (petiolus), potroh (gaster), hat láb a toron, térdes csáp, rágók.
-- **Egyetlen közös színpaletta-textúra** a szereplőkhöz és kellékekhez; a UV-pontok a palettaszínekre kerülnek, így minden modell egy anyagot használ.
+- **Egyetlen közös színpaletta-textúra** a szereplőkhöz, kellékekhez és növényekhez; a UV-pontok a palettaszínekre kerülnek, így minden modell egy anyagot használ.
+- **Évszakok:** a növények és a terep színét évszakos palettasorok adják (tavasz, nyár, ősz, tél), futásidejű keveréssel; az MVP-ben ez és egy dér-, illetve hóréteg az évszakos látvány. A teljes átalakulás (lombhullás, elszáradó szárak) későbbi, külön modellváltozatokkal.
+- **Irány:** stilizált low-poly, világos kerti színekkel; később realisztikusabb anyagok és részletesebb modellek felé fejleszthető, ezért a receptek `detail` paramétere és a minőségi fokozatok már most a részletesség felé is nyitottak.
 - **Fajok:** csak szín és arány változik; a színek futásidejű palettasorok (TypeScript-konfiguráció), így új fajhoz nem kell Blender.
 - **Lapos, low-poly árnyalás;** a részletességi szinteket a generátor `detail` paramétere adja, nem utólagos egyszerűsítés.
 
@@ -119,7 +121,7 @@ Minden exportált assetnek meg kell felelnie az alábbiaknak. Az export előtt a
 
 ### Csontváz
 
-29 csont; a csonttábla 32 helyre van méretezve (a maradék 3 a királynő potrohvégi foglalatának és a későbbi szárnyaknak).
+29 csont; a csonttábla 32 helyre van méretezve (a maradék 3 a királynő potrohvégi foglalatának és a szárnyainak: a nyár végi kezdésnél a leszálló királynő szárnyas, és lehullatja a szárnyait).
 
 ```
 root
@@ -137,8 +139,8 @@ root
 | Szint | Háromszög | Mikor |
 | --- | --- | --- |
 | LOD0 | kb. 1400 | Közeli nagyítás, asset-nézegető, később hangya-mód |
-| LOD1 | kb. 350 | Alap farm-nézet; a lábak háromoldalú hasábok |
-| LOD2 | kb. 100 | Távoli nagyítás, ezres tömeg, árnyékvető helyettes |
+| LOD1 | kb. 350 | Alap nézet (közepes nagyítás a felszínen, szeletnézet); a lábak háromoldalú hasábok |
+| LOD2 | kb. 100 | Távoli felszíni nézet, ezres tömeg, árnyékvető helyettes |
 
 ### Animációk
 
@@ -152,6 +154,8 @@ root
 | `rest` | 60 | Behúzott lábak, lassú potroh-„légzés” (éjszaka) |
 | `dead` | 1 | Behúzott lábak (tetem; a színét deszaturált palettasor adja) |
 | `lay` | 72 | Csak a királynőnél: potrohhajlítás, petelerakás |
+| `dealate` | 48 | Csak a királynőnél: a szárnyak letörése a leszállás után |
+| `tend` | 48 | Levéltetű fejése: csápdobolás a levéltetű potrohán |
 
 ### A járás generálása
 
@@ -164,36 +168,41 @@ root
 
 ### Királynő, fiókák, tárgyak
 
-- **Királynő:** az `AntSpec` felülírása (kb. kétszeres méret, nagyobb tor és potroh, szárnycsonkok), saját csonttáblával és `lay` klippel.
-- **Pete, lárva, báb, ételek, földgolyó, hulladék, penészfolt:** csontváz nélküli kellékek egy közös `props.glb` fájlban; a lárva enyhe mozgását a csúcsárnyaló adja.
+- **Királynő:** az `AntSpec` felülírása (kb. kétszeres méret, nagyobb tor és potroh, szárnycsonkok vagy leszálláskor szárnyak), saját csonttáblával, `lay` és `dealate` klippel.
+- **Pete, lárva, báb, földgolyó, hulladék, penészfolt:** csontváz nélküli kellékek egy közös `props.glb` fájlban; a lárva enyhe mozgását a csúcsárnyaló adja.
+- **Ételek** (`food.glb`): mézharmatcsepp, elhullott rovarok (tücsök, légy), magvak, gyümölcsdarab; játékos ételmaradék: kekszmorzsa, almaszelet, süteménydarab. A nagy darabok fogyását a nézet több, csökkenő méretű változattal mutatja.
+- **Levéltetű:** kis, csontváz nélküli kellék, enyhe csúcsárnyalós mozgással, a növényszáron példányosítva.
 - **Tetem:** a dolgozó hangya `dead` klippel és deszaturált palettasorral, külön modell nélkül.
 
 ### Asset-ütemezés
 
 | Asset | Lépés |
 | --- | --- |
-| Paletta, első kellékek (mézcsepp, tücsök, lisztkukac, földgolyó, hulladék) | M0-08 |
-| Dolgozó hangya v1 (háló, csontváz, `idle`, `walk`) | M0-09 |
-| Üvegfarm-keret, üveg, asztal, háttér | M1-01 |
+| Paletta, első kellékek (mézharmatcsepp, elhullott rovar, kekszmorzsa, földgolyó, hulladék, kavics) | M0-10 |
+| Dolgozó hangya v1 (háló, csontváz, `idle`, `walk`) | M0-11 |
+| Kert: tereptextúra, fűcsomók, kövek, lehullott levelek, kerti növény, háttér (sövény, kerítés) | M1-01 |
+| Ételek: természetes táplálék és ételmaradék | M1-05 |
 | `carry_walk`, `feed` | M1-06 |
-| Itató (vattadugós kémcső) | M1-07 |
-| `rest` | M1-10 |
+| Levéltetű, a telep növénye, `tend` | M1-07 |
+| Esőcsepp, pocsolyafolt | M1-09 |
+| `rest` | M1-12 |
 | Királynő, pete, lárva, báb, `lay` | M2-01 |
 | `dead` | M2-03 |
 | `dig` | M3-01 |
-| Kémcső-élőhely (alapítás) | M4-01 |
-| Penészfolt | M5-01 |
+| Évszakos palettasorok, dér- és hóréteg | M4-01 |
+| Penészfolt | M4-04 |
+| Szárnyas királynő, `dealate` | M4-05 |
 
 ## Textúrák
 
 | Textúra | Forrás | Formátum |
 | --- | --- | --- |
 | Színpaletta | `palette.py` | Veszteségmentes PNG, legközelebbi szomszéd szűrés, mipmap nélkül (a tömörítés elrontaná a színcellákat) |
-| Keret és asztal fája | Blender procedurális anyag, Cycles-sütés | WebP, 85-ös minőség |
-| Üvegmaszat | Blender procedurális anyag, sütés | Veszteségmentes maszk |
+| Kerti háttér (sövény, kerítés, ég) | Blender procedurális anyag, Cycles-sütés | WebP, 85-ös minőség |
 | Talajszemcse | numpy, periodikus zaj (csempézhető) | 256 × 256, egycsatornás |
+| Terepfoltok (föld, fű, avar) | numpy, periodikus zaj (csempézhető) | 256 × 256, keverőmaszk |
 
-A talajt nem Blenderből sütjük, mert a procedurális anyagok külön munka nélkül nem csempézhetők, a talajháló pedig futásidőben változik. KTX2/Basis tömörítésre a kis textúramennyiség (kb. 10 MB videómemória) miatt nincs szükség; az M5 után újra megnézzük.
+A talajt és a terepet nem Blenderből sütjük, mert a procedurális anyagok külön munka nélkül nem csempézhetők, a háló pedig futásidőben változik. KTX2/Basis tömörítésre a kis textúramennyiség (kb. 10 MB videómemória) miatt nincs szükség; az M5 után újra megnézzük.
 
 ## Futásidejű feldolgozás
 
@@ -220,21 +229,24 @@ A Three.js-ben nincs példányosított, csontozott háló, és 300 külön `Skin
 
 - **Klipváltás:** 0,15 másodperces áttűnés, CPU-ról vezérelve.
 - **Egyediség:** ±7% méret, ±6% világosság, fázis- és sebességeltolás, potrohteltség; így 300 hangya sem tűnik klónnak.
-- **Részletességi szint:** farm-nézetben minden hangya kb. azonos távolságra van, ezért a szint a nagyítástól függ, hiszterézissel; a hangya-módban távolság szerint három sáv lesz.
-- **Szűrés:** a CPU képkockánként tömöríti a látható példányokat a kamera farmsíkra vetített téglalapja alapján; gyorsítófa nem kell.
+- **Részletességi szint:** a szeletnézetben minden hangya kb. azonos távolságra van, ezért ott a szint a nagyítástól függ; a perspektivikus felszíni nézetben és a hangya-módban a kamerától mért távolság szerint három sáv van, hiszterézissel.
+- **Szűrés:** a CPU képkockánként tömöríti a látható példányokat: a szeletnézetben a kamera metszetsíkra vetített téglalapja, a felszínen a látógúla alapján (egyszerű rácsos előszűréssel); gyorsítófa nem kell.
 - **Cipelt tárgy:** a GPU-n köti a `socket_mouth` csonthoz: a tárgy példánya a hordozója attribútumait másolja, és ugyanabból a csonttáblából olvas, így tökéletesen együtt mozog, CPU-munka nélkül.
 - **Későbbre:** a `.glb` megtartja a valódi bőrözést, így a játékos hangyája a hangya-módban egy `SkinnedMesh` lehet, a talajhoz igazodó lábakkal.
 - **Helyettesítő hangya:** TypeScriptben generált, ellipszoidokból és hasábokból álló hangya (kb. 360 háromszög) ugyanazzal a 32 csontos elrendezéssel és szintetikus csonttáblával (`walk` háromtámaszú járással, `idle`). Ez az M0-05 mérés alanya, és később is tartalék, ha egy asset hiányzik.
 
-## Talaj, üveg, fények
+## Kert, talaj, fények
 
-- **Háló:** surface nets chunkonként a workerben, 1–2 simító menettel; a határcellák csúcsai az üvegsíkra illeszkednek, így az üveg mögött éles, lapos metszet látszik a járatok körvonalával.
-- **Csúcsadatok:** szín = a talajtípus alapszíne, alfa = voxel-környezeti takarás (26 szomszéd alapján); egy 4 × u8 attribútum: talajtípus, mélység az elülső üvegtől, lazaság, tartalék.
-- **Anyag:** alapszín × háromsíkú (triplanar) szemcsetextúra (±12%); alacsony fokozaton síkvetítés. A nedvesség egy 150 × 100-as textúrából sötétít (×0,62) és enyhe csillogást ad, újrahálózás nélkül.
+- **Terep:** a kertfolt magasságmezőjéből rácsháló, csúcsszínnel és csempézhető terepfoltokkal (föld, fű alatti talaj, avar). A szélét háttérnövényzet és egy elmosott, sütött kerti háttér zárja.
+- **Fű:** példányosított fűcsomók (nem egyedi szálak) a terepre szórva, csúcsárnyalós szélmozgással; a sűrűség fokozatonként és a kamerától mért távolsággal csökken. A pontos megoldást az M0-07 mérése választja ki.
+- **Növények, kövek, levelek:** kevés, példányosított, palettaanyagú modell; a levéltetű-telep növénye külön modell, mert a hangyák járnak rajta.
+- **Szelet háló:** surface nets chunkonként a workerben, 1–2 simító menettel; a határcellák csúcsai a metszetsíkra illeszkednek, így éles, lapos metszet látszik a járatok körvonalával. A szelet teteje a felszíni bejáratnál találkozik a tereppel.
+- **Csúcsadatok:** szín = a talajtípus alapszíne, alfa = voxel-környezeti takarás (26 szomszéd alapján); egy 4 × u8 attribútum: talajtípus, mélység a metszetsíktól, lazaság, tartalék.
+- **Anyag:** alapszín × háromsíkú (triplanar) szemcsetextúra (±12%); alacsony fokozaton síkvetítés. A nedvesség egy kis textúrából sötétít (×0,62) és enyhe csillogást ad, újrahálózás nélkül; a szelet és a felszín külön mezőt kap.
 - **Olvashatóság:** a Lasius niger szinte fekete, ezért a járatoknak világosnak kell lenniük. A fő fény kb. 30°-kal tér el a nézési iránytól, a takarás alsó határa 0,55, a járatok belseje enyhe meleg derítést kap, a hangyák pedig peremfényt és szemcsillanást. Tesztelhető szabály: a falak fénysűrűsége minden napszakban legalább 0,30, a hangyáké legfeljebb 0,08.
-- **Üveg:** egyetlen áttetsző lap mélységírás nélkül: maszatmaszk × a nézési irány szerint eltolódó, procedurális ablaktükröződés + szélén Fresnel-hatás. Valódi fénytörés nincs, mert az egy extra jelenet-menetbe kerülne.
-- **Fények:** a `LightingRig` hat napszaki kulcsállás között interpolál (fő fény színe és erőssége, égbolt-fény, háttérátmenet), 1 Hz-en. Éjjel meleg asztali lámpa és kék környezeti fény, alsó expozíciós határral. A háttér procedurális, előre elmosott színátmenet.
-- **Utóeffektek előkészítése:** semleges (Neutral) tónusleképezés az első naptól; a szemcsillanások 1,0 feletti fényességgel készülnek, hogy a későbbi ragyogás-effekt megfogja őket. A „miniatűr” hatás később tilt-shift lesz (képernyő-függőleges szerinti elmosás), nem mélységélesség, mert a lapos farm egy fókuszsíkban van.
+- **Időjárás:** az eső és a hó egyetlen példányosított részecskeréteg a kamera körül; a nedves terep sötétebb és csillogóbb, télen dér- és hóréteg kerül a felfelé néző felületekre (a normális és egy évszakos tényező alapján, az anyagban).
+- **Fények:** a `LightingRig` hat napszaki kulcsállás között interpolál (a nap színe, erőssége és iránya az évszak napmagasságával, égbolt-fény, háttérátmenet), 1 Hz-en. Borult időben lágyabb, szórtabb fény. Éjjel holdfény és kék környezeti fény, alsó expozíciós határral, hogy a játék éjjel is olvasható maradjon.
+- **Utóeffektek előkészítése:** semleges (Neutral) tónusleképezés az első naptól; a szemcsillanások 1,0 feletti fényességgel készülnek, hogy a későbbi ragyogás-effekt megfogja őket. A „miniatűr” hatás később tilt-shift lesz (képernyő-függőleges szerinti elmosás); a realisztikusabb irányban a felszíni nézet mélységélességet is kaphat.
 
 ### Minőségi fokozatok
 
@@ -244,7 +256,7 @@ A Three.js-ben nincs példányosított, csontozott háló, és 300 külön `Skin
 | Közepes (alap) | 1024, 30 Hz | LOD2 helyettes | MSAA 4 / 1 |
 | Alacsony | Nincs; takarás és hassötétítés helyette | Nincs | Nincs / 0,75–1 |
 
-A `PerfGovernor` (M5) 120 képkocka p95 értékét figyeli, és előbb a felbontást, aztán a fokozatot csökkenti.
+A fokozatok a fű sűrűségét és a növények részletességét is állítják. A `PerfGovernor` (M5) 120 képkocka p95 értékét figyeli, és előbb a felbontást, aztán a fokozatot csökkenti.
 
 ## Betöltés a játékban
 
@@ -267,7 +279,7 @@ A `get` mindig ad valamit: ha az asset még nincs kész vagy hiányzik, a `Place
 ## Előnézet és stílus-jóváhagyás
 
 - Az `assets:gen` legfeljebb kb. 15 másodperc alatt képlapot renderel: négy nézet, részletességi szintek egymás mellett, egy 32 pixeles, valós méretű bélyegkép és klipenként 8 képkockás filmcsík. Claude ezekből ellenőrzi a saját munkáját, mielőtt neked megmutatja.
-- A stílust a játékon belüli **asset-nézegetőben** (`/?viewer=ant_worker`) hagyod jóvá, valós képernyőméretben, a játék fényeivel. Ez az M0-09 lépés kapuja.
+- A stílust a játékon belüli **asset-nézegetőben** (`/?viewer=ant_worker`) hagyod jóvá, valós képernyőméretben, a játék fényeivel. Ez az M0-11 lépés kapuja.
 
 ## Ha kézzel szeretnél finomítani
 

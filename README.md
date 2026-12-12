@@ -1,15 +1,15 @@
 # Hangyavilág
 
-Asztali böngészőre szánt, telepíthető (PWA) játék: valós időben gondozott, aranyos low-poly 3D hangyakolónia egy íróasztalon álló üvegfarmban. A hangyák maguk ássák a fészküket, a kolónia akkor is él, amikor a játék zárva van, és az MVP után hangyaként is bejárhatod a járatokat.
+Asztali böngészőre szánt, telepíthető (PWA) játék: aranyos low-poly 3D hangyakolónia egy kertfoltban, a gyep szélén. Te vagy a kolónia akarata: eldöntöd, mire fordítsák az erejüket a hangyák, hol gyűjtsenek, hova ássanak, és hogyan vészeljék át a telet. Az élelem és az időjárás magától jön, az évszakok a valós naptárt követik, a föld alatti fészek egy metszetben látszik, és a kolónia akkor is él, amikor a játék zárva van. Az MVP után hangyaként is bejárhatod a kertet és a járatokat.
 
-**Állapot:** M0 – alapok és mérések. Kész az eszközlánc, a szimulációs mag és az alkalmazásváz (HUD-váz, debug panel a `/?debug` címen); a 3D farm még nincs.
+**Állapot:** M0 – alapok és mérések. Kész az eszközlánc, a szimulációs mag, az alkalmazásváz (HUD-váz, debug panel a `/?debug` címen) és a renderer-mérés; a játék iránya szabadtérire változott ([ADR-0011](docs/adr/0011-szabadteri-szinter.md)). A 3D kert még nincs.
 
 ## Dokumentáció
 
 - [Játékterv](docs/PLAN.md): játékmenet, döntések, kockázatok
 - [Architektúra](docs/ARCHITECTURE.md): MVC rétegek, szimuláció, mentés, teljesítménykeret
 - [Assetek és renderelés](docs/ASSETS.md): szkriptelt Blender-pipeline, hangyamodell, tömegrajzolás
-- [Ütemterv](docs/MILESTONES.md): 41 lépés az MVP-ig
+- [Ütemterv](docs/MILESTONES.md): 48 lépés az MVP-ig
 - [Döntésnapló](docs/adr/README.md)
 
 ## Technológia
