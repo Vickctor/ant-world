@@ -281,7 +281,9 @@ export class GameScene {
    */
   update(dtSeconds: number, antBlend: number): void {
     const dt = Math.min(dtSeconds, MAX_FRAME_S);
-    this.#switcher.update(dt);
+    // A switch between the views takes its time in real seconds, however slow the frames: on a
+    // slow machine long frames end it sooner instead of keeping the view button locked.
+    this.#switcher.update(Math.max(0, dtSeconds));
     const { previous, current } = this.#ants;
     const garden = this.#switcher.visible === 'garden';
     (garden ? this.#surfaceAnts : this.#sliceAnts).update(previous, current, antBlend, dt);
