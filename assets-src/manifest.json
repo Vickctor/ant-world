@@ -1,10 +1,89 @@
 {
   "version": 1,
   "assets": {
+    "ant_worker": {
+      "recipe": "recipes/ant_worker.py",
+      "mode": "generated",
+      "sourceHash": "7c75f66f21dff7942ebdd5178a517544b3c19ffb2b445e3e66baad27568a426d",
+      "outputs": {
+        "model": "raw/ant_worker.glb",
+        "preview": "previews/ant_worker.png"
+      },
+      "items": {
+        "ant_worker": {
+          "kind": "creature",
+          "label": "dolgozó hangya",
+          "triangles": [1436, 380, 120],
+          "bones": [
+            "root",
+            "mesosoma",
+            "head",
+            "antenna_scape.L",
+            "antenna_scape.R",
+            "antenna_funiculus.L",
+            "antenna_funiculus.R",
+            "mandible.L",
+            "mandible.R",
+            "socket_mouth",
+            "gaster",
+            "leg_front_coxa.L",
+            "leg_front_femur.L",
+            "leg_front_tibia.L",
+            "leg_front_coxa.R",
+            "leg_front_femur.R",
+            "leg_front_tibia.R",
+            "leg_mid_coxa.L",
+            "leg_mid_femur.L",
+            "leg_mid_tibia.L",
+            "leg_mid_coxa.R",
+            "leg_mid_femur.R",
+            "leg_mid_tibia.R",
+            "leg_hind_coxa.L",
+            "leg_hind_femur.L",
+            "leg_hind_tibia.L",
+            "leg_hind_coxa.R",
+            "leg_hind_femur.R",
+            "leg_hind_tibia.R"
+          ],
+          "sockets": ["socket_mouth"],
+          "clips": {
+            "idle": {
+              "frames": 60,
+              "fps": 30,
+              "loop": true,
+              "minFeetDown": 6,
+              "footSlip": 0
+            },
+            "walk": {
+              "frames": 24,
+              "fps": 30,
+              "loop": true,
+              "minFeetDown": 3,
+              "footSlip": 0
+            }
+          },
+          "strideLength": 2.259,
+          "bodyLength": 3.765,
+          "feet": {
+            "leg_front_tibia.L": [1, 0, 1.23],
+            "leg_front_tibia.R": [-1, 0, 1.23],
+            "leg_mid_tibia.L": [1.4, 0, -0.12],
+            "leg_mid_tibia.R": [-1.4, 0, -0.12],
+            "leg_hind_tibia.L": [1.25, 0, -1.37],
+            "leg_hind_tibia.R": [-1.25, 0, -1.37]
+          },
+          "placeholder": {
+            "shape": "ellipsoid",
+            "size": [2.842, 1.501, 4.56],
+            "color": "#2b211b"
+          }
+        }
+      }
+    },
     "palette": {
       "recipe": "recipes/palette.py",
       "mode": "generated",
-      "sourceHash": "f6645aee8fad4df81d4d32eb27214b92f285a654552fd18ad35e53e03fd77d77",
+      "sourceHash": "aae4f3a245a80833ac626d5aa561109f2f22ab4212631cc018129a5e00a3d521",
       "outputs": {
         "texture:palette": "raw/palette.png"
       },
@@ -19,7 +98,7 @@
     "props": {
       "recipe": "recipes/props.py",
       "mode": "generated",
-      "sourceHash": "049fac64a065dbcbbae5747efe4ee388fa2a11ad310781de7d203a3dddb0205d",
+      "sourceHash": "68792bc639ffee8e070025a7f35f3a6f2895cb35f65b2e18cc1a5d27cd7d66fa",
       "outputs": {
         "model": "raw/props.glb",
         "preview": "previews/props.png"

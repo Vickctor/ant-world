@@ -9,7 +9,6 @@ import type { ClipRange } from './antRig';
 
 const CROSSFADE_S = 0.15;
 const SIZE_VARIATION = 0.07;
-const WARM_SHARE = 0.1;
 
 export interface CrowdAnimation {
   readonly walk: ClipRange;
@@ -30,6 +29,8 @@ export interface CrowdAnimation {
 export class SnapshotCrowdWriter {
   readonly #animation: CrowdAnimation;
   readonly #scale: number;
+  /** The colour table row of every ant this writer draws (crowd/antColors.ts). */
+  readonly #lookRow: number;
   readonly #walkPhase: Float32Array;
   readonly #idlePhase: Float32Array;
   readonly #fade: Float32Array;
@@ -37,8 +38,9 @@ export class SnapshotCrowdWriter {
   readonly #last: Float32Array;
   readonly #lastRegion: Int16Array;
 
-  constructor(animation: CrowdAnimation, scale: number, capacity: number) {
+  constructor(animation: CrowdAnimation, scale: number, capacity: number, lookRow = 0) {
     this.#animation = animation;
+    this.#lookRow = lookRow;
     this.#scale = scale;
     this.#walkPhase = new Float32Array(capacity);
     this.#idlePhase = new Float32Array(capacity);
@@ -129,7 +131,7 @@ export class SnapshotCrowdWriter {
       instances[o + 11] = (current.antCrop[i] ?? 0) / 255;
 
       const look = n * CROWD_LOOK_BYTES;
-      looks[look] = unitHash(id, 4) < WARM_SHARE ? 255 : 0;
+      looks[look] = this.#lookRow;
       looks[look + 1] = Math.floor(unitHash(id, 5) * 256);
       looks[look + 2] = 0;
       looks[look + 3] = 0;

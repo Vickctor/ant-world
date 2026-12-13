@@ -46,7 +46,7 @@ def reset_scene() -> bpy.types.Scene:
     """
     for collection in (bpy.data.objects, bpy.data.meshes, bpy.data.materials, bpy.data.cameras,
                        bpy.data.lights, bpy.data.actions, bpy.data.images, bpy.data.curves,
-                       bpy.data.collections):
+                       bpy.data.armatures, bpy.data.collections):
         for block in list(collection):
             collection.remove(block)
     scene = bpy.context.scene
@@ -98,4 +98,28 @@ def save_generated_blend(path: Path) -> None:
     note.from_string(GENERATED_NOTE)
     bpy.context.preferences.filepaths.save_version = 0
     path.parent.mkdir(parents=True, exist_ok=True)
+    bpy.ops.wm.save_as_mainfile(filepath=str(path), check_existing=False, compress=True)
+
+
+ADOPTED_NOTE = """Átvett fájl (pnpm assets:adopt): kézzel szerkesztheted, a pipeline nem írja felül egészben.
+A szkript csak a manifestben „script” tulajdonúnak jelölt részeket generálja újra (pnpm assets:gen),
+és előtte ellenőrzi, hogy kézzel nem változtak-e. Exportálás: pnpm assets:export <id>.
+A csontneveket, az origót és a méretarányt (1 egység = 1 mm) hagyd meg (docs/ASSETS.md).
+"""
+
+
+def open_blend(path: Path) -> None:
+    """Loads an adopted .blend in place of the empty scene."""
+    if not path.exists():
+        raise PipelineError(f"nincs ilyen fájl: {path}")
+    bpy.ops.wm.open_mainfile(filepath=str(path), load_ui=False)
+
+
+def save_adopted_blend(path: Path) -> None:
+    """Saves the adopted .blend in place: marked as hand-owned, with the adoption note."""
+    scene = bpy.context.scene
+    scene["hv_generated"] = False
+    note = bpy.data.texts.get("OLVASS_EL") or bpy.data.texts.new("OLVASS_EL")
+    note.from_string(ADOPTED_NOTE)
+    bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.wm.save_as_mainfile(filepath=str(path), check_existing=False, compress=True)

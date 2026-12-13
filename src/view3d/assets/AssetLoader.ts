@@ -1,8 +1,10 @@
-import type { BufferGeometry, Material, Texture } from '../gfx/three';
+import type { CrowdMeshData } from '../crowd/placeholderAnt';
+import type { CrowdAnimation } from '../crowd/SnapshotCrowdWriter';
+import type { BufferGeometry, DataTexture, Material, Texture } from '../gfx/three';
 import type { ASSET_KINDS } from './assetIds.gen';
 
-/** What an asset becomes in the game. `crowd` (M0-10) and `static` (M1-01) come later. */
-export type AssetKind = 'prop' | 'texture';
+/** What an asset becomes in the game. `static` (M1-01) comes later. */
+export type AssetKind = 'prop' | 'texture' | 'creature';
 
 type KnownAssets = typeof ASSET_KINDS;
 
@@ -35,9 +37,21 @@ export interface PropData {
   readonly size: readonly [number, number, number];
 }
 
+/** A rigged model for the crowd renderer: geometry per level of detail and its bone table. */
+export interface CreatureData {
+  /** LOD0 first, in the bind pose (mm, y up, forward +z); a placeholder repeats one mesh. */
+  readonly lods: readonly CrowdMeshData[];
+  /** Shared by every view of the creature; the loader owns it. */
+  readonly boneTable: DataTexture;
+  readonly animation: CrowdAnimation;
+  /** Width, height, depth (mm) of LOD0. */
+  readonly size: readonly [number, number, number];
+}
+
 export interface AssetDataMap {
   readonly prop: PropData;
   readonly texture: Texture;
+  readonly creature: CreatureData;
 }
 
 export interface AssetHandle<K extends AssetKind = AssetKind> {

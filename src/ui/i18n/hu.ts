@@ -98,7 +98,7 @@ export const hu = {
     title: 'Asset-nézegető',
     loading: 'A renderer és az assetek töltődnek…',
     failed: 'A nézegető nem indult el: {message}',
-    unknown: 'Nincs ilyen kellék vagy csoport: {name}',
+    unknown: 'Nincs ilyen asset vagy csoport: {name}',
     shown: 'Mit látsz',
     target: 'Asset vagy csoport',
     detail: 'Részletesség',
@@ -106,11 +106,16 @@ export const hu = {
     camera: 'Kamera',
     cameraPreset: { close: 'közeli', game: 'valós méret' },
     placeholders: 'Helyettesítők mutatása',
+    clip: 'Mozgás',
+    focus: 'közelről',
+    clips: { idle: 'áll', walk: 'sétál' },
     items: 'Elemek',
     status: { placeholder: 'helyettesítő', ready: 'kész', failed: 'hiba, helyettesítő' },
     size: '{x} × {y} × {z} mm',
     triangles: '{value} △',
     grid: 'Rács: 1 mm-es, a vastagabb 10 mm-es. A „valós méret” kamera a kert közeli nézetének távolsága.',
+    walkHint:
+      'Séta közben a lépés a megtett úttal halad, ahogy a játékban: a talpaknak nem szabad csúszniuk.',
   },
   assets: {
     honeydew_drop: 'mézharmatcsepp',
@@ -120,5 +125,6 @@ export const hu = {
     waste: 'hulladék',
     pebble: 'kavics',
     palette: 'színpaletta',
+    ant_worker: 'dolgozó hangya',
   },
 } as const;

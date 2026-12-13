@@ -1,5 +1,7 @@
+import type { AssetId } from '@view3d/assets/AssetLoader';
 import type { ShowcaseSlot, ShowcaseSlotState } from '@view3d/assets/AssetShowcase';
 import { AssetShowcase } from '@view3d/assets/AssetShowcase';
+import { CreatureShowcase, type ShowcaseClip } from '@view3d/assets/CreatureShowcase';
 import { GltfAssetLoader } from '@view3d/assets/GltfAssetLoader';
 import { HttpAssetSource } from '@view3d/assets/HttpAssetSource';
 import { PlaceholderFactory } from '@view3d/assets/PlaceholderFactory';
@@ -17,7 +19,7 @@ import { type GardenCameraPose, GardenCameraRig } from '@view3d/scene/GardenCame
 import { LightingRig } from '@view3d/scene/LightingRig';
 import { SceneRoot } from '@view3d/scene/SceneRoot';
 import type { ViewerCamera, ViewerOptions } from './viewerOptions';
-import { LOD_LEVELS, resolveSlots } from './viewerSlots';
+import { LOD_LEVELS, resolveCreature, resolveSlots } from './viewerSlots';
 
 const BACKGROUND = new Color(0.62, 0.68, 0.58);
 const GROUND_COLOR = '#a8957a';
@@ -40,16 +42,22 @@ const LIMITS = {
 /** How far left of the row's middle the camera aims, as a share of the row. */
 const PANEL_SHIFT = 0.12;
 
+/** Close camera distance per mm of row: props fill the view, creatures are seen closer. */
+const PROP_FRAMING = 1.5;
+const CREATURE_FRAMING = 1.2;
+/** Close-up distance per mm of the item's largest side. */
+const FOCUS_FRAMING = 2.4;
+
 /** Matches the garden scene's close camera (M0-07): what a player sees at real size. */
 const GAME_DISTANCE_MM = 170;
 
 export type ViewerStatus = 'loading' | 'running' | 'failed';
 
 /**
- * The asset viewer (`/?viewer=props`, docs/ASSETS.md): the props of a recipe, or one prop at
- * all three levels of detail, on the ground under the game's lights, with a millimetre grid.
- * The same loader as the game shows a placeholder for a missing asset; a switch shows every
- * placeholder, to compare sizes.
+ * The asset viewer (`/?viewer=props`, docs/ASSETS.md): the props of a recipe, one prop at all
+ * three levels of detail, or a rigged model (`ant_worker`) animated by the crowd renderer, on
+ * the ground under the game's lights, with a millimetre grid. The same loader as the game
+ * shows a placeholder for a missing asset; a switch shows every placeholder, to compare sizes.
  */
 export class ViewerSession {
   readonly options: ViewerOptions;
@@ -57,12 +65,15 @@ export class ViewerSession {
   readonly root = new SceneRoot(BACKGROUND);
   readonly cameraRig: GardenCameraRig;
   readonly slots: readonly ShowcaseSlot[];
+  /** The rigged model shown instead of props, if the target is one. */
+  readonly creature: AssetId<'creature'> | null;
   readonly #lighting: LightingRig;
   readonly #placeholders = new PlaceholderFactory();
   readonly #ground: Mesh;
   readonly #grids: GridHelper[];
   #loader: GltfAssetLoader | null = null;
-  #showcase: AssetShowcase | null = null;
+  #showcase: AssetShowcase | CreatureShowcase | null = null;
+  #lastFrameMs: number | null = null;
   #renderer: WebGPURenderer | null = null;
   #status: ViewerStatus = 'loading';
   #error: string | null = null;
@@ -74,6 +85,7 @@ export class ViewerSession {
   constructor(options: ViewerOptions) {
     this.options = options;
     this.slots = resolveSlots(options.target);
+    this.creature = this.slots.length === 0 ? resolveCreature(options.target) : null;
     this.root.camera.near = NEAR_MM;
     this.root.camera.updateProjectionMatrix();
     this.#lighting = new LightingRig(
@@ -117,6 +129,11 @@ export class ViewerSession {
     return this.#showPlaceholders;
   }
 
+  /** The rigged model's motion; null when the viewer shows props. */
+  get clip(): ShowcaseClip | null {
+    return this.#showcase instanceof CreatureShowcase ? this.#showcase.clip : null;
+  }
+
   /** Every slot's status, size and triangles; empty until the manifest arrived. */
   states(): readonly ShowcaseSlotState[] {
     return this.#showcase?.states() ?? [];
@@ -150,9 +167,12 @@ export class ViewerSession {
       new HttpAssetSource(`${import.meta.env.BASE_URL}assets/`),
       this.#placeholders,
     );
-    const showcase = new AssetShowcase(loader, this.slots, (id) => loader.placeholderOf(id));
-    for (const slot of this.slots) {
-      loader.onChange(slot.id, () => this.#changed());
+    const creature = this.creature;
+    const showcase = creature
+      ? new CreatureShowcase(loader, creature, () => this.#placeholders.creature())
+      : new AssetShowcase(loader, this.slots, (id) => loader.placeholderOf(id));
+    for (const id of creature ? [creature] : this.slots.map((slot) => slot.id)) {
+      loader.onChange(id, () => this.#changed());
     }
     this.#loader = loader;
     this.#showcase = showcase;
@@ -174,8 +194,17 @@ export class ViewerSession {
 
   readonly setLod = (level: number): void => {
     this.#lod = Math.min(LOD_LEVELS - 1, Math.max(0, level));
-    this.#showcase?.setLod(this.#lod);
+    if (this.#showcase instanceof AssetShowcase) {
+      this.#showcase.setLod(this.#lod);
+    }
     this.#changed();
+  };
+
+  readonly setClip = (clip: ShowcaseClip): void => {
+    if (this.#showcase instanceof CreatureShowcase) {
+      this.#showcase.setClip(clip);
+      this.#changed();
+    }
   };
 
   readonly setShowPlaceholders = (show: boolean): void => {
@@ -184,13 +213,34 @@ export class ViewerSession {
     this.#changed();
   };
 
+  /** Aims the camera close at one slot (the panel's „közelről” button). */
+  readonly focus = (index: number): void => {
+    const showcase = this.#showcase;
+    const state = showcase?.states()[index];
+    if (!showcase || !state) return;
+    const [targetX, targetZ] = showcase.slotCenter(index);
+    const extent = Math.max(...state.size);
+    this.cameraRig.setPose({
+      targetX,
+      targetZ,
+      yaw: 0.25,
+      pitch: 0.5,
+      distance: Math.max(LIMITS.minDistanceMm * 2, extent * FOCUS_FRAMING),
+    });
+  };
+
   readonly setCamera = (camera: ViewerCamera): void => {
     this.cameraRig.setPose(this.#pose(camera, this.#showcase?.width ?? 12));
   };
 
-  frame(): void {
+  frame(nowMs: number = performance.now()): void {
     const renderer = this.#renderer;
     if (!renderer) return;
+    const dt = this.#lastFrameMs === null ? 0 : Math.min(0.1, (nowMs - this.#lastFrameMs) / 1000);
+    this.#lastFrameMs = nowMs;
+    if (this.#showcase instanceof CreatureShowcase) {
+      this.#showcase.update(dt);
+    }
     this.cameraRig.apply(this.root.camera);
     this.#lighting.update(this.#frame);
     renderer.render(this.root.scene, this.root.camera);
@@ -215,7 +265,13 @@ export class ViewerSession {
     const targetX = -rowWidth * PANEL_SHIFT;
     return camera === 'game'
       ? { targetX, targetZ: 0, yaw: 0.25, pitch: 0.5, distance: GAME_DISTANCE_MM }
-      : { targetX, targetZ: 0, yaw: 0.25, pitch: 0.62, distance: Math.max(14, rowWidth * 1.5) };
+      : {
+          targetX,
+          targetZ: 0,
+          yaw: 0.25,
+          pitch: 0.62,
+          distance: Math.max(14, rowWidth * (this.creature ? CREATURE_FRAMING : PROP_FRAMING)),
+        };
   }
 
   #changed(): void {

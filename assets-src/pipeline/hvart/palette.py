@@ -50,7 +50,25 @@ SLOTS: dict[str, tuple[int, int, str]] = {
     "husk": (2, 4, "#ab9668"),
     # Neutral grey for debug shapes
     "neutral": (15, 7, "#bdbdbd"),
+    # Ant species rows (8–15): one row per species, one column per body part, in the order of
+    # ANT_PARTS (src/view3d/crowd/antRig.ts). The game takes the part from the column and the
+    # species from the instance, so a new species is a new row. Row 8: Lasius niger, the
+    # owner's choice of 2026-12-13: blackish brown, slightly lighter legs and antennae.
+    "ant_body": (0, 8, "#2b211b"),
+    "ant_body_light": (1, 8, "#4a392d"),
+    "ant_belly": (2, 8, "#1d1713"),
+    "ant_limb": (3, 8, "#5a4434"),
+    "ant_eye": (4, 8, "#0f0c0b"),
+    "ant_glint": (5, 8, "#f3efe4"),
+    "ant_mandible": (6, 8, "#6b4a2f"),
+    "ant_joint": (7, 8, "#3b2d23"),
 }
+
+ANT_PARTS = ("ant_body", "ant_body_light", "ant_belly", "ant_limb", "ant_eye", "ant_glint",
+             "ant_mandible", "ant_joint")
+"""Ant body parts in column order; the ant's UVs point at row 8, the game reads the column."""
+
+ANT_SPECIES_ROW = 8
 
 
 def _check_slots() -> None:

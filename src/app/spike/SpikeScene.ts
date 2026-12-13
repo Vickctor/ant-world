@@ -4,6 +4,7 @@ import { NEST_SLICE } from '@content/blueprints/nestSlice';
 import type { RngStreams } from '@domain/core/RngStreams';
 import { REGION_NEST, REGION_SURFACE } from '@domain/world/Region';
 import { AntCrowdView } from '@view3d/crowd/AntCrowdView';
+import { createAntColorTable } from '@view3d/crowd/antColors';
 import {
   BONE_TABLE_BONES,
   BONE_TABLE_FPS,
@@ -105,6 +106,7 @@ export class SpikeScene {
   readonly #picker = new SlicePicker();
   readonly #picked = new Float32Array(2);
   readonly #boneTable: DataTexture;
+  readonly #colorTable = createAntColorTable();
   readonly #gardenRig: GardenCameraRig;
   readonly #frozen: boolean;
   readonly #orbit: boolean;
@@ -315,10 +317,11 @@ export class SpikeScene {
     this.#surfaceCrowd.dispose();
     this.#sliceCrowd.dispose();
     this.#boneTable.dispose();
+    this.#colorTable.dispose();
   }
 
   #crowd(mesh: CrowdMeshData, capacity: number): AntCrowdView {
-    return new AntCrowdView(mesh, this.#boneTable, capacity);
+    return new AntCrowdView(mesh, this.#boneTable, this.#colorTable, capacity);
   }
 
   #buildGrass(

@@ -1,5 +1,5 @@
 import { parseViewerOptions } from '@app/viewer/viewerOptions';
-import { resolveSlots } from '@app/viewer/viewerSlots';
+import { resolveCreature, resolveSlots } from '@app/viewer/viewerSlots';
 import { describe, expect, it } from 'vitest';
 
 describe('parseViewerOptions', () => {
@@ -66,5 +66,28 @@ describe('resolveSlots', () => {
       'waste',
       'pebble',
     ]);
+  });
+});
+
+describe('resolveCreature', () => {
+  const catalog = {
+    groups: { bugs: ['beetle'], food: ['seed'] },
+    kinds: { beetle: 'creature', seed: 'prop' },
+  };
+
+  it('finds a rigged model by id or by its recipe', () => {
+    expect(resolveCreature('beetle', catalog)).toBe('beetle');
+    expect(resolveCreature('bugs', catalog)).toBe('beetle');
+  });
+
+  it('is null for props, prop groups and unknown names', () => {
+    expect(resolveCreature('seed', catalog)).toBeNull();
+    expect(resolveCreature('food', catalog)).toBeNull();
+    expect(resolveCreature('unicorn', catalog)).toBeNull();
+  });
+
+  it('knows the generated worker ant, which shows no prop slots', () => {
+    expect(resolveCreature('ant_worker')).toBe('ant_worker');
+    expect(resolveSlots('ant_worker')).toEqual([]);
   });
 });

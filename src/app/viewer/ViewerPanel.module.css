@@ -49,3 +49,23 @@
 .status[data-status="failed"] {
   color: var(--stamp);
 }
+
+.status {
+  margin-left: auto;
+}
+
+.focus {
+  padding: 0 var(--space-1);
+  background: none;
+  border: 1px solid var(--paper-edge);
+  border-radius: 0.25rem;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: var(--text-xs);
+  cursor: pointer;
+}
+
+.focus:hover {
+  color: var(--ink);
+  border-color: var(--ink-soft);
+}

@@ -24,9 +24,20 @@ export interface SourceAsset {
   /** Committed outputs, relative to assets-src: `model`, `preview`, `texture:<item>`. */
   readonly outputs: Readonly<Record<string, string>>;
   readonly items: Readonly<Record<string, SourceItem>>;
+  /**
+   * An adopted asset's parts (`mesh.<object>`, `rig`, `action.<clip>`, `materials`): who owns
+   * each, and its fingerprint when the pipeline last wrote or read it. The script regenerates
+   * only its own parts, and stops if one of them was edited by hand (docs/ASSETS.md).
+   */
+  readonly parts?: Readonly<Record<string, SourcePart>>;
 }
 
-export type SourceItem = SourcePropItem | SourceTextureItem;
+export interface SourcePart {
+  readonly owner: 'script' | 'hand';
+  readonly fingerprint: string;
+}
+
+export type SourceItem = SourcePropItem | SourceTextureItem | SourceCreatureItem;
 
 export interface SourcePropItem {
   readonly kind: 'prop';
@@ -40,6 +51,36 @@ export interface SourceTextureItem {
   readonly kind: 'texture';
   readonly label: string;
   readonly filter: TextureFilter;
+}
+
+/** A rigged model drawn by the crowd renderer (the ant); its clips become a bone table. */
+export interface SourceCreatureItem {
+  readonly kind: 'creature';
+  readonly label: string;
+  readonly triangles: readonly number[];
+  /** The skeleton contract, in bone-table row order (src/view3d/crowd/antRig.ts). */
+  readonly bones: readonly string[];
+  /** Bones without vertices whose position the game reads (a carried item's anchor). */
+  readonly sockets: readonly string[];
+  /** In bone-table order. */
+  readonly clips: Readonly<Record<string, SourceClip>>;
+  /** Distance of one walk cycle (mm): the game advances the gait by distance covered. */
+  readonly strideLength: number;
+  readonly bodyLength: number;
+  /** Rest foot point (the tarsus tip) of each leg's last bone, glTF axes (mm). */
+  readonly feet: Readonly<Record<string, readonly [number, number, number]>>;
+  readonly placeholder: PlaceholderSpec;
+}
+
+export interface SourceClip {
+  /** Loop length; the action holds frames 0..frames with the last equal to the first. */
+  readonly frames: number;
+  readonly fps: number;
+  readonly loop: boolean;
+  /** Measured in Blender: fewest feet on the ground at any frame. */
+  readonly minFeetDown: number;
+  /** Measured in Blender: largest slide of a planted foot, as a share of the stride. */
+  readonly footSlip: number;
 }
 
 export const EMPTY_MANIFEST: SourceManifest = { version: 1, assets: {} };
@@ -116,26 +157,42 @@ function toPosix(path: string): string {
   return path.split(sep).join('/');
 }
 
+/** Biome's `formatter.lineWidth` (biome.json). */
+const LINE_WIDTH = 100;
+
 /**
  * JSON the way Biome formats it: two-space indent, objects expanded, arrays of plain values on
- * one line. The manifest is committed and linted, so it must not fight the formatter.
+ * one line while the line fits in 100 columns, else one value per line. The manifest is
+ * committed and linted, so it must not fight the formatter.
  */
-export function formatJson(value: unknown, indent = ''): string {
+export function formatJson(value: unknown): string {
+  return `${formatValue(value, '', 0, 0)}\n`;
+}
+
+/** `column`: where the value starts on its line; `trail`: what follows it there (a comma). */
+function formatValue(value: unknown, indent: string, column: number, trail: number): string {
   const inner = `${indent}  `;
   if (Array.isArray(value)) {
-    if (value.every((v) => v === null || typeof v !== 'object')) {
-      return `[${value.map((v) => JSON.stringify(v)).join(', ')}]${indent ? '' : '\n'}`;
+    const plain = value.every((v) => v === null || typeof v !== 'object');
+    const flat = `[${value.map((v) => JSON.stringify(v)).join(', ')}]`;
+    if (value.length === 0 || (plain && column + flat.length + trail <= LINE_WIDTH)) {
+      return flat;
     }
-    const items = value.map((v) => `${inner}${formatJson(v, inner)}`);
-    return `[\n${items.join(',\n')}\n${indent}]${indent ? '' : '\n'}`;
+    const items = value.map(
+      (v, i) => `${inner}${formatValue(v, inner, inner.length, i < value.length - 1 ? 1 : 0)}`,
+    );
+    return `[\n${items.join(',\n')}\n${indent}]`;
   }
   if (value !== null && typeof value === 'object') {
     const entries = Object.entries(value).filter(([, v]) => v !== undefined);
     if (entries.length === 0) {
-      return `{}${indent ? '' : '\n'}`;
+      return '{}';
     }
-    const lines = entries.map(([k, v]) => `${inner}${JSON.stringify(k)}: ${formatJson(v, inner)}`);
-    return `{\n${lines.join(',\n')}\n${indent}}${indent ? '' : '\n'}`;
+    const lines = entries.map(([k, v], i) => {
+      const key = `${inner}${JSON.stringify(k)}: `;
+      return `${key}${formatValue(v, inner, key.length, i < entries.length - 1 ? 1 : 0)}`;
+    });
+    return `{\n${lines.join(',\n')}\n${indent}}`;
   }
   return JSON.stringify(value);
 }

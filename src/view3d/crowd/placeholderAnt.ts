@@ -1,3 +1,4 @@
+import { ANT_PARTS, type AntPart } from './antColors';
 import { ANT_BONES, type AntBone, boneIndex } from './antRig';
 
 /**
@@ -11,8 +12,8 @@ import { ANT_BONES, type AntBone, boneIndex } from './antRig';
 export interface CrowdMeshData {
   readonly positions: Float32Array;
   readonly normals: Float32Array;
-  /** Two floats per vertex: bone index, shade multiplier of the part's colour. */
-  readonly boneShade: Float32Array;
+  /** Two floats per vertex: bone index, body part (a column of the colour table). */
+  readonly bonePart: Float32Array;
   readonly triangleCount: number;
 }
 
@@ -65,20 +66,21 @@ function footOf(tibia: AntBone): Vec3 {
   return [Math.sign(x) * 1.45, 0, coxa[2] + (z - coxa[2]) * 1.6];
 }
 
-const SHADE_BODY = 1;
-const SHADE_EYE = 0.35;
-const SHADE_LIMB = 1.35;
+const part = (name: AntPart): number => ANT_PARTS.indexOf(name);
+const PART_BODY = part('body');
+const PART_EYE = part('eye');
+const PART_LIMB = part('limb');
 
 export function buildPlaceholderAnt(): CrowdMeshData {
   const mesh = new MeshWriter();
   const head = boneIndex('head');
 
-  mesh.ellipsoid(boneIndex('mesosoma'), [0, 0.62, 0.15], [0.3, 0.3, 0.7], 6, 5, SHADE_BODY);
-  mesh.ellipsoid(head, [0, 0.72, 1.2], [0.5, 0.45, 0.5], 7, 5, SHADE_BODY);
-  mesh.ellipsoid(head, [0.42, 0.85, 1.35], [0.14, 0.14, 0.14], 4, 3, SHADE_EYE);
-  mesh.ellipsoid(head, [-0.42, 0.85, 1.35], [0.14, 0.14, 0.14], 4, 3, SHADE_EYE);
-  mesh.ellipsoid(boneIndex('gaster'), [0, 0.62, -0.62], [0.12, 0.18, 0.12], 4, 3, SHADE_BODY);
-  mesh.ellipsoid(boneIndex('gaster'), [0, 0.72, -1.3], [0.62, 0.55, 0.72], 8, 5, SHADE_BODY);
+  mesh.ellipsoid(boneIndex('mesosoma'), [0, 0.62, 0.15], [0.3, 0.3, 0.7], 6, 5, PART_BODY);
+  mesh.ellipsoid(head, [0, 0.72, 1.2], [0.5, 0.45, 0.5], 7, 5, PART_BODY);
+  mesh.ellipsoid(head, [0.42, 0.85, 1.35], [0.14, 0.14, 0.14], 4, 3, PART_EYE);
+  mesh.ellipsoid(head, [-0.42, 0.85, 1.35], [0.14, 0.14, 0.14], 4, 3, PART_EYE);
+  mesh.ellipsoid(boneIndex('gaster'), [0, 0.62, -0.62], [0.12, 0.18, 0.12], 4, 3, PART_BODY);
+  mesh.ellipsoid(boneIndex('gaster'), [0, 0.72, -1.3], [0.62, 0.55, 0.72], 8, 5, PART_BODY);
 
   for (const side of ['L', 'R'] as const) {
     const sign = side === 'L' ? 1 : -1;
@@ -89,21 +91,21 @@ export function buildPlaceholderAnt(): CrowdMeshData {
       PLACEHOLDER_JOINTS[scape],
       PLACEHOLDER_JOINTS[funiculus],
       0.05,
-      SHADE_LIMB,
+      PART_LIMB,
     );
     mesh.prism(
       boneIndex(funiculus),
       PLACEHOLDER_JOINTS[funiculus],
       [0.55 * sign, 1.05, 2.45],
       0.045,
-      SHADE_LIMB,
+      PART_LIMB,
     );
     mesh.prism(
       boneIndex(`mandible.${side}`),
       PLACEHOLDER_JOINTS[`mandible.${side}`],
       [-0.02 * sign, 0.5, 1.85],
       0.06,
-      SHADE_BODY,
+      PART_BODY,
     );
 
     for (const pair of ['front', 'mid', 'hind'] as const) {
@@ -115,16 +117,16 @@ export function buildPlaceholderAnt(): CrowdMeshData {
         PLACEHOLDER_JOINTS[coxa],
         PLACEHOLDER_JOINTS[femur],
         0.09,
-        SHADE_LIMB,
+        PART_LIMB,
       );
       mesh.prism(
         boneIndex(femur),
         PLACEHOLDER_JOINTS[femur],
         PLACEHOLDER_JOINTS[tibia],
         0.07,
-        SHADE_LIMB,
+        PART_LIMB,
       );
-      mesh.prism(boneIndex(tibia), PLACEHOLDER_JOINTS[tibia], footOf(tibia), 0.05, SHADE_LIMB);
+      mesh.prism(boneIndex(tibia), PLACEHOLDER_JOINTS[tibia], footOf(tibia), 0.05, PART_LIMB);
     }
   }
   return mesh.finish();
@@ -134,7 +136,7 @@ export function buildPlaceholderAnt(): CrowdMeshData {
 class MeshWriter {
   readonly #positions: number[] = [];
   readonly #normals: number[] = [];
-  readonly #boneShade: number[] = [];
+  readonly #bonePart: number[] = [];
 
   ellipsoid(
     bone: number,
@@ -142,7 +144,7 @@ class MeshWriter {
     radii: Vec3,
     segments: number,
     rings: number,
-    shade: number,
+    bodyPart: number,
   ): void {
     const point = (ring: number, segment: number): Vec3 => {
       const theta = (Math.PI * ring) / rings;
@@ -159,14 +161,14 @@ class MeshWriter {
         const b = point(ring + 1, segment);
         const c = point(ring + 1, segment + 1);
         const d = point(ring, segment + 1);
-        if (ring > 0) this.#triangle(bone, shade, center, a, b, d);
-        if (ring < rings - 1) this.#triangle(bone, shade, center, b, c, d);
+        if (ring > 0) this.#triangle(bone, bodyPart, center, a, b, d);
+        if (ring < rings - 1) this.#triangle(bone, bodyPart, center, b, c, d);
       }
     }
   }
 
   /** A three-sided prism from `from` to `to` (the LOD1 leg shape). */
-  prism(bone: number, from: Vec3, to: Vec3, radius: number, shade: number): void {
+  prism(bone: number, from: Vec3, to: Vec3, radius: number, bodyPart: number): void {
     const axis = normalize(sub(to, from));
     const helper: Vec3 = Math.abs(axis[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
     const u = normalize(cross(axis, helper));
@@ -187,8 +189,8 @@ class MeshWriter {
       const b = ring(from, k + 1);
       const c = ring(to, k + 1);
       const d = ring(to, k);
-      this.#triangle(bone, shade, middle, a, b, c);
-      this.#triangle(bone, shade, middle, a, c, d);
+      this.#triangle(bone, bodyPart, middle, a, b, c);
+      this.#triangle(bone, bodyPart, middle, a, c, d);
     }
   }
 
@@ -196,12 +198,12 @@ class MeshWriter {
     return {
       positions: new Float32Array(this.#positions),
       normals: new Float32Array(this.#normals),
-      boneShade: new Float32Array(this.#boneShade),
+      bonePart: new Float32Array(this.#bonePart),
       triangleCount: this.#positions.length / 9,
     };
   }
 
-  #triangle(bone: number, shade: number, inside: Vec3, a: Vec3, b: Vec3, c: Vec3): void {
+  #triangle(bone: number, bodyPart: number, inside: Vec3, a: Vec3, b: Vec3, c: Vec3): void {
     let normal = normalize(cross(sub(b, a), sub(c, a)));
     const centroid: Vec3 = [
       (a[0] + b[0] + c[0]) / 3,
@@ -216,7 +218,7 @@ class MeshWriter {
     for (const corner of corners) {
       this.#positions.push(corner[0], corner[1], corner[2]);
       this.#normals.push(normal[0], normal[1], normal[2]);
-      this.#boneShade.push(bone, shade);
+      this.#bonePart.push(bone, bodyPart);
     }
   }
 }

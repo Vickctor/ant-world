@@ -26,6 +26,7 @@ blob-report/
 
 # Assets: generated, reproducible output (see docs/ASSETS.md)
 assets-src/blend/generated/
+assets-src/blend/backup/
 *.blend1
 public/assets/
 

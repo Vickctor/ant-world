@@ -67,3 +67,29 @@ test('a model that fails to load leaves its placeholder', async ({ page }) => {
   await expect(page.getByTestId('viewer-item').first()).toContainText('hiba, helyettesítő');
   expect(errors).toEqual([]);
 });
+
+test('the worker ant loads its three levels and walks', async ({ page }) => {
+  test.setTimeout(90_000);
+  const errors = watchErrors(page);
+  await page.goto('/?viewer=ant_worker&backend=webgl2&cam=game');
+  const rows = page.getByTestId('viewer-item');
+  await expect(rows).toHaveCount(3, { timeout: 30_000 });
+  await expect.poll(() => statuses(page), { timeout: 20_000 }).toEqual(['ready', 'ready', 'ready']);
+  await expect(rows.nth(0)).toContainText('dolgozó hangya · LOD0');
+  await expect(page.getByTestId('viewer-clip-idle')).toHaveAttribute('aria-pressed', 'true');
+  await page.getByTestId('viewer-clip-walk').click();
+  await expect(page.getByTestId('viewer-clip-walk')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('viewer-panel')).toContainText('nem szabad csúszniuk');
+  expect(errors).toEqual([]);
+});
+
+test('a missing bone table leaves the ant’s placeholder', async ({ page }) => {
+  test.setTimeout(90_000);
+  const errors = watchErrors(page);
+  await page.route('**/assets/anim/ant_worker.*.bin', (route) => route.abort());
+  await page.goto('/?viewer=ant_worker&backend=webgl2');
+  await expect
+    .poll(() => statuses(page), { timeout: 30_000 })
+    .toEqual(['failed', 'failed', 'failed']);
+  expect(errors).toEqual([]);
+});

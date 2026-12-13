@@ -27,7 +27,7 @@ export class AntCrowdView {
   readonly capacity: number;
   /** 12 floats per ant: x, y, z (mm), scale; quaternion; frame A, frame B, blend, crop fill. */
   readonly instances: Float32Array;
-  /** 4 bytes per ant: palette, brightness variation, flags, spare (0–255 → 0–1). */
+  /** 4 bytes per ant: look row (antColors.ts), brightness variation, flags, spare. */
   readonly looks: Uint8Array;
 
   readonly #geometry: InstancedBufferGeometry;
@@ -35,7 +35,12 @@ export class AntCrowdView {
   readonly #instanceBuffer: InstancedInterleavedBuffer;
   readonly #lookAttribute: InstancedBufferAttribute;
 
-  constructor(mesh: CrowdMeshData, boneTable: DataTexture, capacity: number) {
+  constructor(
+    mesh: CrowdMeshData,
+    boneTable: DataTexture,
+    colorTable: DataTexture,
+    capacity: number,
+  ) {
     this.capacity = capacity;
     this.instances = new Float32Array(capacity * CROWD_FLOATS_PER_ANT);
     this.looks = new Uint8Array(capacity * CROWD_LOOK_BYTES);
@@ -43,7 +48,7 @@ export class AntCrowdView {
     const geometry = new InstancedBufferGeometry();
     geometry.setAttribute('position', new BufferAttribute(mesh.positions, 3));
     geometry.setAttribute('normal', new BufferAttribute(mesh.normals, 3));
-    geometry.setAttribute('boneShade', new BufferAttribute(mesh.boneShade, 2));
+    geometry.setAttribute('bonePart', new BufferAttribute(mesh.bonePart, 2));
 
     this.#instanceBuffer = new InstancedInterleavedBuffer(this.instances, CROWD_FLOATS_PER_ANT, 1);
     this.#instanceBuffer.setUsage(DynamicDrawUsage);
@@ -55,7 +60,7 @@ export class AntCrowdView {
     geometry.instanceCount = 0;
     this.#geometry = geometry;
 
-    this.#material = new CrowdMaterial(boneTable);
+    this.#material = new CrowdMaterial(boneTable, colorTable);
     this.object = new Mesh(geometry, this.#material);
     this.object.frustumCulled = false;
     this.object.castShadow = true;

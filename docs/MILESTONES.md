@@ -110,8 +110,8 @@ A cél, hogy a legkockázatosabb technikai kérdésekre még a játékmenet elő
     - A CI külön lépésben és tesztben is megáll elavult receptnél.
     - A hiányzó vagy hibás modell helyén a manifest méretű, formájú és színű helyettesítője áll (egység- és e2e-teszt).
     - Az `assets:adopt` és az `assets:export` az M0-10-be került, mert ott lesz először kézzel finomítható asset.
-- [ ] **M0-10 Hangyamodell v1** · `m0-10-ant-model`
-  - `AntSpec`, testrész-generátor, `RigBuilder`, háromtámaszú járás IK-val, `idle` és `walk` klip, három részletességi szint, előnézeti képlap filmcsíkkal; `bake-anim.ts`; a tömeganyag a valódi csonttáblával.
+- [x] **M0-10 Hangyamodell v1** · `m0-10-ant-model`
+  - `AntSpec`, testrész-generátor, `RigBuilder`, háromtámaszú járás IK-val, `idle` és `walk` klip, három részletességi szint, előnézeti képlap filmcsíkkal; `bakeAnim.ts`; a tömeganyag a valódi csonttáblával és a hangyák színtáblájával ([ADR-0017](adr/0017-hangyaszinek-es-csonttabla-adatai.md)).
   - `assets:adopt` és `assets:export` (részenkénti tulajdon, ujjlenyomatok; az M0-09-ből áthozva).
   - Elfogadás: a szerződéstesztek zöldek (nevek, háromszögkeret, hurkolódás, legalább három láb a földön, talpcsúszás < 2%).
   - Kipróbálás: **jóváhagyod a stílust** a `/?viewer=ant_worker` oldalon, valós méretben is, kerti fényben.

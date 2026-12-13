@@ -1,5 +1,6 @@
 import { Presenter } from '@application/presenters/Presenter';
 import type { ShowcaseSlotState } from '@view3d/assets/AssetShowcase';
+import type { ShowcaseClip } from '@view3d/assets/CreatureShowcase';
 import type { RenderBackend } from '@view3d/gfx/RendererFactory';
 import type { ViewerSession, ViewerStatus } from './ViewerSession';
 
@@ -13,6 +14,8 @@ export interface ViewerViewModel {
   readonly single: boolean;
   readonly lod: number;
   readonly showPlaceholders: boolean;
+  /** A rigged model's motion; null when the viewer shows props. */
+  readonly clip: ShowcaseClip | null;
   readonly slots: readonly ShowcaseSlotState[];
   /** Changes whenever a slot does, so the shallow comparison notices it. */
   readonly slotsKey: string;
@@ -44,9 +47,12 @@ function compute(session: ViewerSession, previous: ViewerViewModel | null): View
     requestedBackend: session.options.backend,
     backend: session.backend,
     target: session.options.target,
-    single: session.slots.length > 0 && session.slots.every((slot) => slot.fixedLod !== null),
+    single:
+      session.creature !== null ||
+      (session.slots.length > 0 && session.slots.every((slot) => slot.fixedLod !== null)),
     lod: session.lod,
     showPlaceholders: session.showPlaceholders,
+    clip: session.clip,
     slots: previous?.slotsKey === slotsKey ? previous.slots : slots,
     slotsKey,
   };

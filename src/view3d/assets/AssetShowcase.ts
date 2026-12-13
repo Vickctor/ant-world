@@ -9,7 +9,7 @@ export interface ShowcaseSlot {
 }
 
 export interface ShowcaseSlotState {
-  readonly id: AssetId<'prop'>;
+  readonly id: AssetId;
   readonly lod: number;
   readonly status: AssetStatus;
   readonly triangles: number;
@@ -75,6 +75,17 @@ export class AssetShowcase {
     let width = 0;
     for (const placed of this.#placed) width += this.#data(placed).size[0] + GAP_MM;
     return Math.max(0, width - GAP_MM);
+  }
+
+  /** Where slot `index` stands on the ground (x, z in mm), for the camera to look at. */
+  slotCenter(index: number): readonly [number, number] {
+    const mesh = this.#placed[index]?.mesh;
+    const box = mesh?.geometry.boundingBox;
+    if (!mesh || !box) return [0, 0];
+    return [
+      mesh.position.x + (box.min.x + box.max.x) / 2,
+      mesh.position.z + (box.min.z + box.max.z) / 2,
+    ];
   }
 
   setLod(level: number): void {

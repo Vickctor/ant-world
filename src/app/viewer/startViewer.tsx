@@ -23,6 +23,8 @@ export function startViewer(container: HTMLElement, options: ViewerOptions): voi
         onLod={session.setLod}
         onPlaceholders={session.setShowPlaceholders}
         onCamera={session.setCamera}
+        onClip={session.setClip}
+        onFocus={session.focus}
       />
     </main>,
   );

@@ -47,27 +47,27 @@ describe('asset freshness (sourceHash)', () => {
   });
 
   it('finds the committed generations fresh', () => {
-    expect(states(paths)).toEqual({ palette: 'fresh', props: 'fresh' });
+    expect(states(paths)).toEqual({ ant_worker: 'fresh', palette: 'fresh', props: 'fresh' });
   });
 
   it('flags only the asset whose recipe changed', async () => {
     append(join(paths.recipes, 'props.py'), '\n# tweak\n');
-    expect(states(paths)).toEqual({ palette: 'fresh', props: 'stale' });
+    expect(states(paths)).toEqual({ ant_worker: 'fresh', palette: 'fresh', props: 'stale' });
     const problems = await checkAssets(paths);
     expect(problems.some((line) => line.includes('`pnpm assets:gen props`'))).toBe(true);
   });
 
   it('flags every generated asset when hvart, the runner or the Blender version changes', () => {
     append(join(paths.hvart, 'palette.py'), '\n');
-    expect(states(paths)).toEqual({ palette: 'stale', props: 'stale' });
+    expect(states(paths)).toEqual({ ant_worker: 'stale', palette: 'stale', props: 'stale' });
 
     paths = copyAssetSources();
     append(join(paths.pipeline, 'run.py'), '\n');
-    expect(states(paths)).toEqual({ palette: 'stale', props: 'stale' });
+    expect(states(paths)).toEqual({ ant_worker: 'stale', palette: 'stale', props: 'stale' });
 
     paths = copyAssetSources();
     writeFileSync(paths.versionFile, '5.4\n');
-    expect(states(paths)).toEqual({ palette: 'stale', props: 'stale' });
+    expect(states(paths)).toEqual({ ant_worker: 'stale', palette: 'stale', props: 'stale' });
   });
 
   it('ignores line endings and Python caches', () => {
@@ -93,6 +93,7 @@ describe('asset freshness (sourceHash)', () => {
     };
     writeSourceManifest(paths, changed);
     expect(states(paths)).toEqual({
+      ant_worker: 'fresh',
       leaves: 'missing',
       moss: 'orphan',
       palette: 'fresh',
@@ -102,11 +103,20 @@ describe('asset freshness (sourceHash)', () => {
 
   it('skips recipe helpers that start with an underscore', () => {
     writeFileSync(join(paths.recipes, '_shared.py'), 'X = 1\n');
-    expect(Object.keys(states(paths))).toEqual(['palette', 'props']);
+    expect(Object.keys(states(paths))).toEqual(['ant_worker', 'palette', 'props']);
   });
 });
 
 describe('formatJson', () => {
+  it('breaks an array of plain values over lines when it would pass 100 columns', () => {
+    const names = Array.from({ length: 12 }, (_, i) => `bone_${i}`);
+    const json = formatJson({ short: names.slice(0, 3), long: names });
+    expect(json.split('\n')[1]).toBe('  "short": ["bone_0", "bone_1", "bone_2"],');
+    expect(json.split('\n')[2]).toBe('  "long": [');
+    expect(json.split('\n')[3]).toBe('    "bone_0",');
+    expect(JSON.parse(json)).toEqual({ short: names.slice(0, 3), long: names });
+  });
+
   it('writes JSON the way Biome formats it', () => {
     const json = formatJson({
       version: 1,

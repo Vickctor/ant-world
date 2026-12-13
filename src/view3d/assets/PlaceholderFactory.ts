@@ -1,12 +1,22 @@
+import {
+  BONE_TABLE_BONES,
+  BONE_TABLE_FPS,
+  BONE_TABLE_FRAMES,
+  TEXELS_PER_BONE,
+} from '../crowd/antRig';
+import { buildPlaceholderAnt } from '../crowd/placeholderAnt';
+import { bakePlaceholderClips } from '../crowd/syntheticClips';
+import { createBoneTableTexture } from '../gfx/BoneTableTexture';
 import { createPlaceholderMaterial, createSolidTexture } from '../gfx/materials/PaletteMaterial';
 import {
   BoxGeometry,
   type BufferGeometry,
+  type DataTexture,
   type Material,
   SphereGeometry,
   type Texture,
 } from '../gfx/three';
-import type { PropData } from './AssetLoader';
+import type { CreatureData, PropData } from './AssetLoader';
 import type { PlaceholderSpec } from './RuntimeManifest';
 
 /** What an asset unknown to the manifest looks like: a grey 2 mm box. */
@@ -29,6 +39,7 @@ export class PlaceholderFactory {
   readonly #materials = new Map<string, Material>();
   readonly #textures = new Map<string, Texture>();
   readonly #geometries: BufferGeometry[] = [];
+  #creature: CreatureData | null = null;
 
   /** The stand-in of prop `key` (cached: the same key gives the same object). */
   prop(key: string, spec: PlaceholderSpec): PropData {
@@ -53,6 +64,34 @@ export class PlaceholderFactory {
     return data;
   }
 
+  /**
+   * The stand-in of a rigged model: the TypeScript placeholder ant with its synthetic clips
+   * (docs/ASSETS.md), the same for every creature until there is a second one.
+   */
+  creature(): CreatureData {
+    if (!this.#creature) {
+      const table = bakePlaceholderClips();
+      const boneTable: DataTexture = createBoneTableTexture(
+        table.texels,
+        BONE_TABLE_FRAMES,
+        BONE_TABLE_BONES * TEXELS_PER_BONE,
+      );
+      const mesh = buildPlaceholderAnt();
+      this.#creature = {
+        lods: [mesh, mesh, mesh],
+        boneTable,
+        animation: {
+          walk: table.clips.walk,
+          idle: table.clips.idle,
+          strideMm: table.strideLengthMm,
+          fps: BONE_TABLE_FPS,
+        },
+        size: boundsOf(mesh.positions),
+      };
+    }
+    return this.#creature;
+  }
+
   /** A 1 × 1 texture of `color` (cached per colour). */
   texture(color: string): Texture {
     let texture = this.#textures.get(color);
@@ -68,6 +107,8 @@ export class PlaceholderFactory {
     for (const material of this.#materials.values()) material.dispose();
     for (const texture of this.#textures.values()) texture.dispose();
     this.#geometries.length = 0;
+    this.#creature?.boneTable.dispose();
+    this.#creature = null;
     this.#props.clear();
     this.#materials.clear();
     this.#textures.clear();
@@ -81,6 +122,20 @@ export class PlaceholderFactory {
     }
     return material;
   }
+}
+
+/** Width, height, depth of xyz triples. */
+export function boundsOf(positions: Float32Array): [number, number, number] {
+  const min = [Infinity, Infinity, Infinity];
+  const max = [-Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < positions.length; i += 3) {
+    for (let axis = 0; axis < 3; axis++) {
+      const v = positions[i + axis] ?? 0;
+      min[axis] = Math.min(min[axis] ?? v, v);
+      max[axis] = Math.max(max[axis] ?? v, v);
+    }
+  }
+  return [0, 1, 2].map((axis) => (max[axis] ?? 0) - (min[axis] ?? 0)) as [number, number, number];
 }
 
 function triangleCount(geometry: BufferGeometry): number {

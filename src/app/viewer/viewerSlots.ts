@@ -14,6 +14,19 @@ export interface AssetCatalog {
 const GENERATED: AssetCatalog = { groups: ASSET_GROUPS, kinds: ASSET_KINDS };
 
 /**
+ * The rigged model `/?viewer=<target>` shows (a creature id, or a recipe that holds one);
+ * null for anything else.
+ */
+export function resolveCreature(
+  target: string,
+  catalog: AssetCatalog = GENERATED,
+): AssetId<'creature'> | null {
+  const isCreature = (id: string): id is AssetId<'creature'> => catalog.kinds[id] === 'creature';
+  if (isCreature(target)) return target;
+  return catalog.groups[target]?.find(isCreature) ?? null;
+}
+
+/**
  * What `/?viewer=<target>` shows: a recipe's props side by side, or one prop three times
  * (LOD0, LOD1, LOD2); empty when the target is unknown or has no props.
  */

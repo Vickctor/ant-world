@@ -19,7 +19,7 @@ flowchart LR
   B --> BL[".blend<br/>(generált vagy átvett)"]
   B --> RAW["nyers .glb, .png<br/>(commitolva)"]
   B --> PV["előnézeti képlap"]
-  RAW --> N["Node: optimize,<br/>bake-anim, codegen"]
+  RAW --> N["Node: optimize,<br/>bakeAnim, codegen"]
   N --> PUB["public/assets<br/>+ manifest"]
   PUB --> G["Játék: AssetLoader"]
 ```
@@ -41,15 +41,17 @@ assets-src/
   pipeline/run.py            a futtató: egy recept egy Blender-folyamatban
   pipeline/doctor.py         az assets:doctor füsttesztje
   pipeline/hvart/            közös Python-könyvtár
-  recipes/                   palette.py props.py (M0-09); később ant_worker.py ant_queen.py brood.py
+  recipes/                   palette.py props.py (M0-09), ant_worker.py (M0-10); később ant_queen.py brood.py
                              food.py garden_props.py plants.py aphid.py backdrop.py textures.py
   blend/generated/           eldobható, mindig újragenerálható (gitignore)
-  blend/adopted/             kézzel finomított, átvett fájlok (commitolva; az M0-10-től)
+  blend/adopted/             kézzel finomított, átvett fájlok (commitolva)
+  blend/backup/              időbélyeges másolatok, mielőtt a pipeline egy átvett fájlt ment (gitignore)
   raw/                       az 1. fázis kimenete: *.glb, *.png (commitolva)
   previews/                  előnézeti képlapok (commitolva)
 tools/assets/                cli.ts doctor.ts gen.ts build.ts check.ts blender.ts paths.ts
-                             sourceManifest.ts validate.ts optimize.ts codegen.ts; bake-anim.ts (M0-10)
-public/assets/               a 2. fázis kimenete (gitignore): models/ tex/ (anim/ az M0-10-től) manifest.json
+                             sourceManifest.ts validate.ts optimize.ts codegen.ts bakeAnim.ts
+                             adopt.ts exportAdopted.ts
+public/assets/               a 2. fázis kimenete (gitignore): models/ tex/ anim/ manifest.json
 src/view3d/assets/           AssetLoader, GltfAssetLoader, PlaceholderFactory, assetIds.gen.ts (commitolva)
 src/view3d/gfx/              az egyetlen hely, ami a three/webgpu, three/tsl és a three-addonokat importálja
 tests/assets/                szerződésteszt a commitolt kimeneten (ugyanaz, mint az assets:check)
@@ -61,29 +63,30 @@ tests/tools/assets/          a Node-eszközök tesztjei (elavulás, validálás,
 | Modul | Feladata |
 | --- | --- |
 | `env.py` | Verzióellenőrzés, gyári alaphelyzet, mértékegységek (1 egység = 1 mm), seed (`rng_for(id)`), 30 fps, a generált `.blend` mentése jelölővel |
-| `recipe.py` | `RecipeContext`: a recept ezen jelenti be a tételeit (`prop`, `texture`), a `finish()` LOD-onként épít, ellenőriz, exportál, előnézetet renderel, és visszaadja az eredményt a Node-nak |
+| `recipe.py` | `RecipeContext`: a recept ezen jelenti be a tételeit (`prop`, `texture`, `creature`); a `finish()` LOD-onként épít, ellenőriz, exportál, előnézetet renderel, és visszaadja az eredményt (a részek ujjlenyomatával) a Node-nak. Átvett fájlnál az `adopt()` és a `finish_adopted()` ugyanezt a megnyitott `.blend`-ből teszi |
 | `palette.py` | Színhely-nevek → palettacella, `palette.png` írása, `uv_for(slot)` |
 | `meshgen/primitives.py` | `MeshBuilder`: bmesh-alapú ellipszoid, csiszolt kő (`gem`), cső, esztergált forma; zajosítás, festés normális szerint, talajra helyezés; háromszögelés rögzített lapsorrenddel |
-| `meshgen/segments.py` | A hangya testrészei (fej, tor, potrohnyél, potroh, lábszelvények, csápok, rágók) |
-| `rig.py` | `RigBuilder`: csontok az `AntSpec`-ből, rögzített csontcsavarás, merev (egy csontos) súlyozás, foglalatok |
-| `anim/ik.py`, `anim/gait.py`, `anim/clips.py` | Analitikus kétcsontos IK, háromtámaszú járás, klipgenerátorok |
+| `meshgen/ant.py` | A hangya testrészei szintenként (fej, szem csillanással, tor, potrohnyél, potroh, lábszelvények, csápok, rágók), csontonként festve |
+| `creature/spec.py`, `creature/rig.py`, `creature/build.py` | `AntSpec` (arányok, lábak, járás); `RigBuilder` (csontok az `AntSpec`-ből, nem kapcsolt, mind deformáló) és `rig_from_armature` (a csontváz tényleges nyugalmi pózából); a lény építése, megkeresése egy átvett fájlban, részenkénti újragenerálása és közzététele |
+| `anim/kinematics.py`, `anim/gait.py`, `anim/clips.py` | Analitikus kétcsontos IK és csonttranszformációk, háromtámaszú járás és `idle`, a pózokból action |
+| `fingerprint.py` | A részek ujjlenyomata (háló, csontváz, klip, anyagok) az átvett fájlok őrzéséhez |
 | `anim/writer.py` | Az egyetlen fájl, ami action slotokat és kulcskockákat ír |
 | `materials.py`, `bake.py` | Palettaanyag; a háttér és a nagyobb kellékek procedurális anyaga, sütés Cyclesszel CPU-n; csempézhető szemcse- és tereptextúra numpy-val |
 | `validate.py`, `export.py` | Szerződés-ellenőrzés, majd rögzített beállítású GLB-export |
 | `preview.py` | Előnézeti képlapok |
 
-A `rig.py`, a `meshgen/segments.py` és az `anim/ik.py`, `gait.py`, `clips.py` a hangyával (M0-10) készül. A manifestet, a hash-eket és később a részek ujjlenyomatait a Node-oldal kezeli (`tools/assets/sourceManifest.ts`).
+A manifestet, a hash-eket és a részek tulajdonosát a Node-oldal kezeli (`tools/assets/sourceManifest.ts`); az ujjlenyomatokat a Blender-oldal számolja.
 
 ### Parancsok
 
 | Parancs | Fázis | Mit csinál |
 | --- | --- | --- |
 | `pnpm assets:doctor` | Blender | Verzió és füstteszt (lásd fent) |
-| `pnpm assets:gen [id…] [--all] [--verbose] [--no-build]` | Blender | Recept → generált `.blend`, nyers kimenet, előnézet, manifest; assetenként külön folyamat. Azonosító nélkül csak az elavult és a hiányzó assetek; utána `assets:build` |
-| `pnpm assets:export <id>` | Blender | Az átvett `.blend` ellenőrzése és exportja (M0-10) |
-| `pnpm assets:adopt <id> [--part <rész>]` | mindkettő | Egy asset vagy egy része kézi tulajdonba kerül (M0-10) |
+| `pnpm assets:gen [id…] [--all] [--verbose] [--no-build]` | Blender | Recept → generált `.blend`, nyers kimenet, előnézet, manifest; assetenként külön folyamat. Azonosító nélkül csak az elavult és a hiányzó assetek; utána `assets:build`. Átvett assetnél (csak névvel kérve) a szkript tulajdonú részeket generálja újra az átvett fájlban |
+| `pnpm assets:export <id>` | Blender | Az átvett `.blend` ellenőrzése, exportja és előnézete; a fájlt nem menti |
+| `pnpm assets:adopt <id> [--part <rész>…]` | mindkettő | Az asset egésze vagy a megnevezett részei kézi tulajdonba kerülnek |
 | `pnpm assets:status` | Node | Táblázat: melyik asset friss, elavult, hiányzó, átvett vagy árva |
-| `pnpm assets:build` | Node | Nyers → `public/assets`, (az M0-10-től animációs tábla), futásidejű manifest, `assetIds.gen.ts`; a `dev` és a `build` előtt automatikusan fut, és gyorsítótárazza a változatlan bemenetet |
+| `pnpm assets:build` | Node | Nyers → `public/assets`, csonttábla a csontozott modellekhez, futásidejű manifest, `assetIds.gen.ts`; a `dev` és a `build` előtt automatikusan fut, és gyorsítótárazza a változatlan bemenetet |
 | `pnpm assets:check` | Node (CI) | Elavultság, szerződés a nyers kimeneten, az azonosítók egyezése; a `pnpm check` és a CI is futtatja |
 
 ### Reprodukálhatóság és a CI
@@ -97,9 +100,10 @@ A `rig.py`, a `meshgen/segments.py` és az `anim/ik.py`, `gait.py`, `clips.py` a
 
 1. **Alapból a recept az igazság.** Ha valamin változtatni szeretnél, elmondod, és a recept paramétereit írom át. Ehhez nem kell semmit átvenni.
 2. Generált módban a `blend/generated/` fájl bármikor felülíródik; a fájlban egy `hv_generated` jelölő és egy figyelmeztető szövegblokk is van.
-3. Ha kézzel szeretnél dolgozni rajta, az `assets:adopt ant_worker` átmásolja a `blend/adopted/` mappába. Onnantól az `assets:gen` nem írja felül egészben, és az export az átvett fájlból dolgozik.
-4. Egy átvett asseten belül minden résznek tulajdonosa van (`script` vagy `hand`): `mesh.LOD0..2`, `rig`, `action.<név>`, `materials`. A szkript csak a saját részeit generálja újra, a tényleges nyugalmi pózból kiindulva, így a procedurális animációk követik a kézzel módosított arányokat.
-5. A manifest minden szkript-tulajdonú részhez ujjlenyomatot tárol. Ha egy ilyen rész kézzel megváltozott, a szkript megáll, és megmondja, mit tegyél („vedd át: `--part action.walk`, vagy dobd el a módosítást”). Átvett fájl módosítása előtt mindig időbélyeges biztonsági másolat készül.
+3. Ha kézzel szeretnél dolgozni rajta, az `assets:adopt ant_worker` átmásolja a `blend/adopted/` mappába. Onnantól az `assets:gen` nem építi újra egészben, és az export az átvett fájlból dolgozik. Csak friss (nem elavult) asset vehető át, és a pipeline egy meglévő átvett fájlt sosem ír felül.
+4. Egy átvett asseten belül minden résznek tulajdonosa van (`script` vagy `hand`): `mesh.<objektum>` szintenként (például `mesh.ant_worker_LOD0`, `mesh.pebble_LOD2`), lényeknél `rig` és `action.<klip>`, és `materials`. Az `assets:adopt <id>` mindent kézbe ad; a `--part <rész>` (többször is megadható) csak a megnevezett részeket, a többi a szkripté marad. Később további részek is átvehetők, visszaadni nem lehet.
+5. A szkript csak a saját részeit generálja újra (`pnpm assets:gen <id>`), a klipeket a csontváz tényleges nyugalmi pózából, így a procedurális animációk követik a kézzel módosított arányokat. Ha a recept azóta új részt kapott (például új klipet), az a szkripté, és ő hozza létre.
+6. A manifest minden részhez tárolja a tulajdonost és az utolsó ujjlenyomatot. Ha egy szkript tulajdonú rész kézzel megváltozott, a szkript megáll, és megmondja, mit tegyél („vedd át: `--part action.walk`, vagy állítsd vissza a biztonsági másolatból”). Mielőtt a pipeline egy átvett fájlt ment, időbélyeges másolat készül az `assets-src/blend/backup/` mappába (nincs commitolva). Az `assets:export` csak ellenőriz, exportál és előnézetet renderel; a fájlt nem menti.
 
 ## Szerződés
 
@@ -119,6 +123,16 @@ Minden exportált assetnek meg kell felelnie az alábbiaknak. Az export előtt a
 | UV | A palettacellák közepén (`uv_for(slot)`), így a legközelebbi szomszéd szűrés sosem csúszik át a szomszéd cellába |
 | Háló | Háromszögelt, pozíció + normális + UV; lapos árnyalás, ha a recept nem kér simát |
 
+A **csontozott modellekre** (lények, `kind: "creature"`) ezen felül:
+
+| Tétel | Szabály |
+| --- | --- |
+| Csontváz | Egyetlen skin, pontosan a szerződés csontjaival (a lenti lista, a `src/view3d/crowd/antRig.ts` sorrendjében); a csontváz neve `<id>_rig` |
+| Részletességi szintek | Mindhárom szint ugyanahhoz a csontvázhoz kötött, egységnyi transzformációval; a LOD1 egyszerűbb, mint a LOD0, a LOD2, mint a LOD1 |
+| Klipek | Kötelező: `idle`, `walk`; 30 fps; az action 0..N képkockán, az utolsó kulcs egyezik az elsővel (1e-4-es tűrés a `.glb`-ben) |
+| Talajkontaktus | A csonttáblán lejátszva minden képkockán legalább három láb a földön, a talpcsúszás a lépéshossz 2%-a alatt; a talppontokat (`feet`) a manifest adja |
+| Manifest | Csontok, foglalatok, klipek (képkocka, fps, a mért legkevesebb talajon lévő láb és csúszás), lépéshossz, testhossz, talppontok, helyettesítő |
+
 A **kellékekre** (csontváz nélküli modellek) ezen felül:
 
 | Tétel | Szabály |
@@ -135,7 +149,8 @@ A **kellékekre** (csontváz nélküli modellek) ezen felül:
 - **Egyetlen közös színpaletta-textúra** a szereplőkhöz, kellékekhez és növényekhez; a UV-pontok a palettaszínekre kerülnek, így minden modell egy anyagot használ.
 - **Évszakok:** a növények és a terep színét évszakos palettasorok adják (tavasz, nyár, ősz, tél), futásidejű keveréssel; az MVP-ben ez és egy dér-, illetve hóréteg az évszakos látvány. A teljes átalakulás (lombhullás, elszáradó szárak) későbbi, külön modellváltozatokkal.
 - **Irány:** stilizált low-poly, világos kerti színekkel; később realisztikusabb anyagok és részletesebb modellek felé fejleszthető, ezért a receptek `detail` paramétere és a minőségi fokozatok már most a részletesség felé is nyitottak.
-- **Fajok:** csak szín és arány változik; a színek futásidejű palettasorok (TypeScript-konfiguráció), így új fajhoz nem kell Blender.
+- **Fajok:** csak szín és arány változik. A hangya színei a játékban egy kis színtáblából jönnek (`src/view3d/crowd/antColors.ts`): testrészenként egy oszlop (test, világos és sötét oldal, láb, szem, csillanás, rágó, ízület), kinézetenként egy sor; a háló a testrészt hordozza, a példány a sort. Új fajhoz így nem kell Blender ([ADR-0017](adr/0017-hangyaszinek-es-csonttabla-adatai.md)).
+- **A dolgozó hangya v1 (2026-12-13, a tulajdonos döntése):** „közepes” arányok: kb. 20%-kal nagyobb fej, kb. kétszeres szem csillanással, kerek potroh; „feketésbarna” szín: majdnem fekete enyhe meleg barnával, kicsit világosabb lábakkal és csápokkal.
 - **Lapos, low-poly árnyalás;** a részletességi szinteket a generátor `detail` paramétere adja, nem utólagos egyszerűsítés.
 
 ## A hangya
@@ -159,9 +174,9 @@ root
 
 | Szint | Háromszög | Mikor |
 | --- | --- | --- |
-| LOD0 | kb. 1400 | Közeli nagyítás, asset-nézegető, később hangya-mód |
-| LOD1 | kb. 350 | Alap nézet (közepes nagyítás a felszínen, szeletnézet); a lábak háromoldalú hasábok |
-| LOD2 | kb. 100 | Távoli felszíni nézet, ezres tömeg, árnyékvető helyettes |
+| LOD0 | kb. 1400 (v1: 1436) | Közeli nagyítás, asset-nézegető, később hangya-mód |
+| LOD1 | kb. 350 (v1: 380) | Alap nézet (közepes nagyítás a felszínen, szeletnézet); a lábak háromoldalú hasábok |
+| LOD2 | kb. 100 (v1: 120) | Távoli felszíni nézet, ezres tömeg, árnyékvető helyettes; lábanként és csápként egy nyitott cső |
 
 ### Animációk
 
@@ -181,11 +196,11 @@ root
 ### A járás generálása
 
 - Az A háromszög a bal első, jobb középső és bal hátsó láb (fázis 0), a B háromszög a többi (fázis 0,5); a talajon töltött idő aránya 0,55.
-- Minden lábnak az `AntSpec`-ből jön a semleges talppontja; a lépéshossz 0,35 testhossz, az emelés 0,08 testhossz.
+- Minden lábnak az `AntSpec`-ből jön a semleges talppontja. Egy járásciklus alatt a test 0,6 testhosszt halad (ez a `strideLength`, v1-nél 2,26 mm); a talp a földön ennek a támaszhányadát (0,55), kb. 0,33 testhosszt söpör hátra; az emelés 0,08 testhossz.
 - Támaszfázisban a talp egyenletesen hátrafelé mozog (nincs csúszás), lendítő fázisban simítva tér vissza, `h · sin(πu)` emeléssel.
 - A csípő (coxa) a talp felé fordul; a comb és a lábszár szögét a koszinusztétel adja (kétcsontos IK), a térd felfelé és kifelé áll.
 - A kiegészítő mozgások (csáp, potroh) csak a ciklus egész számú felharmonikusait használják, így a klipek garantáltan hurkolódnak.
-- A recept exportálja a lépéshosszt (`strideLength`), így a játék a megtett úttal arányosan lépteti a járásfázist, és a lábak nem csúsznak.
+- A recept exportálja a lépéshosszt (`strideLength`), így a játék a megtett úttal arányosan lépteti a járásfázist, és a lábak nem csúsznak. A v1 mért értékei: `walk` legalább 3, `idle` legalább 6 láb a földön, 0,00% csúszás.
 
 ### Királynő, fiókák, tárgyak
 
@@ -218,7 +233,7 @@ root
 
 | Textúra | Forrás | Formátum |
 | --- | --- | --- |
-| Színpaletta | `palette.py` | 128 × 128-as veszteségmentes PNG, 16 × 16 cella (8 px); a 0–7. sor a modelleké, a 8–15. a futásidejű palettasoroké (fajszín, évszak). Legközelebbi szomszéd szűrés, mipmap nélkül, `flipY` nélkül (a tömörítés elrontaná a színcellákat) |
+| Színpaletta | `palette.py` | 128 × 128-as veszteségmentes PNG, 16 × 16 cella (8 px); a 0–7. sor a modelleké, a 8. a hangya testrészeié (a háló UV-ja ide mutat; a Blender-előnézet innen színez, a játék a színtáblából, és egy teszt őrzi, hogy egyezzenek), a 9–15. a futásidejű sorok (évszak) tartaléka. Legközelebbi szomszéd szűrés, mipmap nélkül, `flipY` nélkül (a tömörítés elrontaná a színcellákat) |
 | Kerti háttér (sövény, kerítés, ég) | Blender procedurális anyag, Cycles-sütés | WebP, 85-ös minőség |
 | Talajszemcse | numpy, periodikus zaj (csempézhető) | 256 × 256, egycsatornás |
 | Terepfoltok (föld, fű, avar) | numpy, periodikus zaj (csempézhető) | 256 × 256, keverőmaszk |
@@ -228,7 +243,8 @@ A talajt és a terepet nem Blenderből sütjük, mert a procedurális anyagok k�
 ## Futásidejű feldolgozás
 
 - **`optimize.ts`** (gltf-transform): `dedup`, `prune` (az attribútumok és a levélcsomópontok megtartásával), `weld`, `meshopt` 16 bites kvantálással. A visszaalakítás a csomópont transzformációjába kerül; a betöltő ezt lebegőpontos geometriába süti (`extractPropLods`). A hat kellék 199 KB-ról 82 KB-ra (gzip-pel 49 KB-ra) csökken. Draco nincs: a dekódolója nehezebb, és 1 MB alatti geometriánál nem nyerünk vele.
-- **`bake-anim.ts`:** a `.glb` animációiból csonttáblát süt. Bone-frame-enként a teljes csontozási transzformációt kvaternió + eltolás formában (2 texel) tárolja, 30-ról 60 Hz-re újramintavételezve. Kimenet: `ant_worker.anim.bin` (félpontos lebegőpontos számok, kb. 260 KB) és `ant_worker.anim.json` (klipek, csontok, foglalatok, lépéshossz). A CPU ugyanezt a fájlt olvassa, ha egy foglalat helyzetére van szüksége.
+- **`bakeAnim.ts`:** a nyers `.glb` animációiból csonttáblát süt. Csontonként és képkockánként a teljes csontozási transzformációt (az ízület világmátrixa × az inverz kötési mátrix) egységkvaternió (w ≥ 0) + eltolás formában, két texelben tárolja, 30-ról 60 Hz-re újramintavételezve (forgásnál slerp), a hurok záró képkockája nélkül. Kimenet: `anim/ant_worker.<hash>.bin`, kis endiánú félpontos RGBA, szélessége a klipek képkockáinak összege (v1: 120 + 48 = 168), magassága 64 sor; kb. 86 KB. A tábla leírása (méret, klipek helye, csontok, foglalatok, lépéshossz) a futásidejű manifestbe kerül, külön `.anim.json` nincs. A szerződés talajkontaktus-ellenőrzése ugyanezt a táblát játssza le, amit a játék rajzol.
+- **Csontozott modellek a futásidejű `.glb`-ben:** csak a hálók és a skin maradnak, az animációk kikerülnek (azok a csonttáblában vannak): a hangya 394 KB-ról 130 KB-ra csökken. A meshopt kvantálás a csontozott hálóknál az inverz kötési mátrixokba kerül; a betöltő a nyugalmi pózt csontozva milliméteres, lapos árnyalású tömeghálót épít (`extractCrowdLods`), csúcsonként csontsorral és testrésszel.
 - **`codegen.ts`:** `assetIds.gen.ts` a manifestből (`ASSET_KINDS`, `ASSET_GROUPS`), így az asset-azonosítók típusosak. A fájl commitolva van, hogy a típusellenőrzés klónozás után és a CI-ban is működjön.
 - **Futásidejű manifest** (`public/assets/manifest.json`): tételenként fajta, URL (vagy `null`, ha a fájl még nincs meg), LOD-csomópontnevek, háromszögszámok és helyettesítő; textúránál a szűrés. Csoportok a nézegetőnek.
 - **Gyorsítótárazás:** tartalomhash-es fájlnevek (`models/props.<hash10>.glb`, `tex/palette.<hash10>.png`), a manifest gyorsítótár nélkül töltődik, a PWA előre gyorsítótárazza őket. Az `assets:build` a bemenetek hash-e alapján kihagyja a változatlan optimalizálást, és törli az elavult fájlokat.
@@ -237,8 +253,9 @@ A talajt és a terepet nem Blenderből sütjük, mert a procedurális anyagok k�
 
 A Three.js-ben nincs példányosított, csontozott háló, és 300 külön `SkinnedMesh` CPU-oldalon túl drága. Mivel a hangya merev szelvényekből áll (csúcsonként egy csont), egy egyszerűbb megoldás elég:
 
-- **Geometria:** pozíció, normális, UV és csúcsonként egy csontindex.
-- **Csonttábla-textúra:** RGBA16F, legközelebbi szomszéd szűrés, `textureLoad`; x = globális képkocka (512), y = csont × 2 (64 sor). Ez a WebGL2-ben is alapfunkció, bővítmény nélkül.
+- **Geometria:** pozíció, lapos normális, és csúcsonként egy csontsor és egy testrész (a színtábla oszlopa).
+- **Csonttábla-textúra:** RGBA16F, legközelebbi szomszéd szűrés, `textureLoad`; x = globális képkocka (a klipek összege, legfeljebb 512), y = csont × 2 (64 sor). Ez a WebGL2-ben is alapfunkció, bővítmény nélkül.
+- **Színtábla-textúra:** RGBA16F, 8 testrész × 8 kinézet, lineáris színtérben; a csúcsárnyaló a testrész és a példány kinézet-sora alapján olvassa.
 - **Egy rajzolási hívás:** egy `Mesh` + `InstancedBufferGeometry` saját példányattribútumokkal (nem `InstancedMesh`, mert annak a mátrixkezelése a két backend között eltér).
 - **TSL csúcsárnyaló:** a `positionNode` ugyanabban a függvényben animál és helyez el, és a normálist is forgatja. Az árnyék-menet ugyanezt a pozíciót kapja, így az animált póz árnyéka külön anyag nélkül helyes.
 
@@ -247,7 +264,7 @@ A Three.js-ben nincs példányosított, csontozott háló, és 300 külön `Skin
 | `iA` (48 bájt, dinamikus) | `iPosScale` vec4 | Pozíció, egyenletes méretezés |
 | | `iQuat` vec4 | Orientáció (fal és mennyezet is) |
 | | `iAnim` vec4 | A képkocka, B képkocka, keverési arány, potroh teltsége |
-| `iB` (4 bájt) | `iLook` 4 × u8 | Palettasor, világosság-szórás, jelzők, tartalék |
+| `iB` (4 bájt) | `iLook` 4 × u8 | Színtábla-sor (faj, kinézet), világosság-szórás, jelzők, tartalék |
 
 - **Klipváltás:** 0,15 másodperces áttűnés, CPU-ról vezérelve.
 - **Egyediség:** ±7% méret, ±6% világosság, fázis- és sebességeltolás, potrohteltség; így 300 hangya sem tűnik klónnak.
@@ -300,12 +317,12 @@ interface AssetLoader {
 }
 // AssetHandle = { status: 'placeholder' | 'ready' | 'failed'; data; version }
 // fajták: prop { lods: { geometry, triangles }[], material, size } | texture (M0-09);
-//         crowd { lods, animTable, sockets } (M0-10) | static (később)
+//         creature { lods: CrowdMeshData[], boneTable, animation: { walk, idle, strideMm, fps }, size } (M0-10)
 ```
 
 A `get` mindig ad valamit: ha az asset még nincs kész vagy hiányzik, a `PlaceholderFactory` a manifest adataiból (forma, méret, szín) helyettesítőt épít, a talajra állítva, mint a valódi modellt. Ha a betöltés hibával áll le, az állapot `failed`, a helyettesítő marad, és a konzolra figyelmeztetés kerül. A nézetek az `onChange` jelzésre helyben cserélnek, így ugyanaz a mechanizmus kezeli a hiányzó grafikát, a fokozatos betöltést és a fejlesztés közbeni újratöltést. A közös GPU-erőforrásokat (paletta, csonttáblák) a betöltő birtokolja; egy fájlt, amelyen több kellék osztozik, egyszer tölt le.
 
-A fájlokat egy `AssetSource` adja: a játékban a `HttpAssetSource` (`fetch`, `GLTFLoader` meshopt-dekóderrel, `TextureLoader`), a tesztekben egy memóriabeli hamisítvány.
+A fájlokat egy `AssetSource` adja: a játékban a `HttpAssetSource` (`fetch`, `GLTFLoader` meshopt-dekóderrel, `TextureLoader`, a csonttáblához nyers `binary`), a tesztekben egy memóriabeli hamisítvány. Egy lény csak akkor `ready`, ha a modell és a csonttábla is megjött; ha bármelyik hiányzik, a helyettesítő hangya marad (szintetikus csonttáblával).
 
 ## Előnézet és stílus-jóváhagyás
 
@@ -315,14 +332,15 @@ A fájlokat egy `AssetSource` adja: a játékban a `HttpAssetSource` (`fetch`, `
   - `/?viewer=pebble`: egy kellék mindhárom részletességi szinten;
   - `&cam=game`: a kert közeli kamerájának távolsága, vagyis valós méret; `&backend=webgl2`: a tartalék backend;
   - kapcsoló a helyettesítőkre, hogy a méretük összevethető legyen a modellel; tételenként az állapot (kész, helyettesítő, hiba), a méret és a háromszögszám.
-- A hangya stílusát ugyanitt hagyod jóvá (`/?viewer=ant_worker`), valós képernyőméretben. Ez az M0-10 lépés kapuja.
+- `/?viewer=ant_worker`: egy csontozott modell három szintje egymás mellett, a játék tömegrajzolójával és a sütött csonttáblával. „Áll”: `idle`; „sétál”: körben járnak, és a járásfázis a megtett úttal halad, mint a játékban, így látszik, ha a talp csúszik. Tételenként „közelről” gomb.
+- A hangya stílusát ugyanitt hagyod jóvá (`/?viewer=ant_worker`), valós képernyőméretben is (`&cam=game`). Ez az M0-10 lépés kapuja.
 
 ## Ha kézzel szeretnél finomítani
 
 Nem kötelező: minden változtatás kérhető szóban is. Ha kedved van Blenderben dolgozni:
 
 1. Nyisd meg a generált fájlt (`assets-src/blend/generated/<id>.blend`), és nézd meg, mit csinált a szkript.
-2. Mielőtt módosítasz, futtasd: `pnpm assets:adopt <id>` (vagy csak egy részre: `--part mesh.LOD0`).
+2. Mielőtt módosítasz, futtasd: `pnpm assets:adopt <id>` (vagy csak egy részre: `--part mesh.ant_worker_LOD0`; a részek listáját a parancs kiírja).
 3. Az átvett fájlt (`assets-src/blend/adopted/<id>.blend`) szerkeszd; a csontneveket, az origót és a méretarányt hagyd meg.
-4. Exportálás: `pnpm assets:export <id>`; a szerződés-ellenőrzés megmondja, ha valami nem stimmel.
+4. Exportálás: `pnpm assets:export <id>`; a szerződés-ellenőrzés megmondja, ha valami nem stimmel. A `pnpm assets:status` kiírja, melyik rész kié.
 5. Hasznos alapok kezdőknek: navigálás, Edit mode, extrude, loop cut, mirror modifier. Low-poly karakterekhez jó kiindulópont Grant Abbitt és Imphenzia YouTube-csatornája.
