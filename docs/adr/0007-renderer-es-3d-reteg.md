@@ -1,6 +1,6 @@
 # ADR-0007: Renderer és a 3D réteg gazdája
 
-- **Állapot:** Elfogadva (az M0-05 mérése alapján)
+- **Állapot:** Elfogadva (az M0-05 mérése alapján; a kerti jelenetre megerősítette és a mérést kiegészítette: [ADR-0014](0014-kerti-jelenet-es-fu.md))
 - **Dátum:** 2026-12-12
 
 ## Kontextus

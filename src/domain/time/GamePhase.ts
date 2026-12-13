@@ -1,8 +1,9 @@
 /**
  * The colony's life phases. Each has its own time policy (see TimePolicy):
- * founding in the test tube (accelerated), relocation to the farm, then the established colony.
+ * the landing after the nuptial flight (the queen sheds her wings and digs in), the founding
+ * (accelerated, up to the first workers), then the established colony (ADR-0013).
  */
-export const GAME_PHASES = ['founding', 'relocation', 'established'] as const;
+export const GAME_PHASES = ['landing', 'founding', 'established'] as const;
 
 export type GamePhase = (typeof GAME_PHASES)[number];
 

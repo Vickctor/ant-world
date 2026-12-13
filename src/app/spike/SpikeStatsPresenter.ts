@@ -1,7 +1,16 @@
 import { Presenter } from '@application/presenters/Presenter';
+import type { GrassLevel } from '@view3d/garden/grassLod';
 import type { RenderBackend } from '@view3d/gfx/RendererFactory';
+import type { SceneView } from '@view3d/scene/ViewSwitcher';
 import type { SpikeMeter } from './SpikeMeter';
-import type { CrowdSpikeOptions, SpikeHost } from './spikeOptions';
+import type { GardenCamera, GardenSpikeOptions } from './spikeOptions';
+
+/** What the panel shows of the scene's live state. */
+export interface SpikeSceneInfo {
+  readonly view: SceneView;
+  readonly grassTufts: number;
+  readonly grassVisible: number;
+}
 
 export type SpikeStatus = 'loading' | 'running' | 'failed';
 
@@ -10,7 +19,11 @@ export interface SpikeStatsViewModel {
   readonly error: string | null;
   readonly requestedBackend: RenderBackend;
   readonly backend: RenderBackend | null;
-  readonly host: SpikeHost;
+  readonly view: SceneView;
+  readonly grass: GrassLevel;
+  readonly grassTufts: number;
+  readonly grassVisible: number;
+  readonly camera: GardenCamera;
   readonly ants: number;
   readonly soilTriangles: number;
   readonly triangles: number;
@@ -30,15 +43,17 @@ export interface SpikeStatsViewModel {
 /** The measurement panel's view model, refreshed at 4 Hz like every presenter. */
 export class SpikeStatsPresenter extends Presenter<SpikeStatsViewModel> {
   readonly #meter: SpikeMeter;
-  readonly #options: CrowdSpikeOptions;
+  readonly #options: GardenSpikeOptions;
+  readonly #scene: SpikeSceneInfo;
   #status: SpikeStatus = 'loading';
   #error: string | null = null;
   #backend: RenderBackend | null = null;
 
-  constructor(meter: SpikeMeter, options: CrowdSpikeOptions) {
-    super(SpikeStatsPresenter.#build(meter, options, 'loading', null, null));
+  constructor(meter: SpikeMeter, options: GardenSpikeOptions, scene: SpikeSceneInfo) {
+    super(SpikeStatsPresenter.#build(meter, options, scene, 'loading', null, null));
     this.#meter = meter;
     this.#options = options;
+    this.#scene = scene;
   }
 
   running(backend: RenderBackend): void {
@@ -57,6 +72,7 @@ export class SpikeStatsPresenter extends Presenter<SpikeStatsViewModel> {
     return SpikeStatsPresenter.#build(
       this.#meter,
       this.#options,
+      this.#scene,
       this.#status,
       this.#error,
       this.#backend,
@@ -65,7 +81,8 @@ export class SpikeStatsPresenter extends Presenter<SpikeStatsViewModel> {
 
   static #build(
     meter: SpikeMeter,
-    options: CrowdSpikeOptions,
+    options: GardenSpikeOptions,
+    scene: SpikeSceneInfo,
     status: SpikeStatus,
     error: string | null,
     backend: RenderBackend | null,
@@ -76,7 +93,11 @@ export class SpikeStatsPresenter extends Presenter<SpikeStatsViewModel> {
       error,
       requestedBackend: options.backend,
       backend,
-      host: options.host,
+      view: scene.view,
+      grass: options.grass,
+      grassTufts: scene.grassTufts,
+      grassVisible: scene.grassVisible,
+      camera: options.camera,
       ants: options.ants,
       soilTriangles: options.soilTriangles,
       triangles: meter.triangles,

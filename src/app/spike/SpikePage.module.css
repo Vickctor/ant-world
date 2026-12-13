@@ -81,6 +81,28 @@
   color: var(--paper);
 }
 
+.switch {
+  width: 100%;
+  margin: var(--space-1) 0;
+  padding: var(--space-1) var(--space-2);
+  background: var(--ink);
+  border: 1px solid var(--ink);
+  border-radius: 0.25rem;
+  color: var(--paper);
+  font: inherit;
+  cursor: pointer;
+}
+
+.switch:hover {
+  background: var(--ink-soft);
+}
+
+.hint {
+  margin: 0 0 var(--space-1);
+  color: var(--ink-soft);
+  font-size: var(--text-xs);
+}
+
 .error {
   color: var(--stamp);
 }

@@ -30,7 +30,7 @@ describe('SpikeAnts', () => {
     }
   });
 
-  it('turns ants with a unit quaternion: forward and up in the farm plane, left facing ±z', () => {
+  it('turns ants with a unit quaternion: forward and up in the slice plane, left facing ±z', () => {
     for (let i = 0; i < COUNT; i++) {
       const o = i * CROWD_FLOATS_PER_ANT;
       const q = Array.from(instances.subarray(o + 4, o + 8));

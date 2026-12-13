@@ -7,11 +7,12 @@
  */
 export const TIME_BALANCE = {
   phases: {
+    // A short guided scene in real time: the queen lands, sheds her wings and digs in.
+    landing: { bioScale: 1, offline: 'frozen' },
     // About 60 biological hours of founding in about 18 real minutes.
     founding: { bioScale: 200, offline: 'frozen' },
     // Placeholder until M2-03 derives it from species and difficulty:
     // Lasius niger takes 6–8 weeks from egg to worker; the game shows it in 2–3 days (≈ ×20).
-    relocation: { bioScale: 20, offline: 'frozen' },
     established: { bioScale: 20, offline: 'simulated' },
   },
   debug: {

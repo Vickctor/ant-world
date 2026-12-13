@@ -2,27 +2,30 @@ import { parseSpikeOptions, SPIKE_DEFAULTS, spikeQuery } from '@app/spike/spikeO
 import { describe, expect, it } from 'vitest';
 
 describe('parseSpikeOptions', () => {
-  it('ignores URLs without the crowd spike', () => {
+  it('ignores URLs without the garden spike', () => {
     expect(parseSpikeOptions('')).toBeNull();
     expect(parseSpikeOptions('?debug')).toBeNull();
-    expect(parseSpikeOptions('?spike=voxel')).toBeNull();
+    expect(parseSpikeOptions('?spike=crowd')).toBeNull();
   });
 
   it('uses the defaults for the bare route', () => {
-    expect(parseSpikeOptions('?spike=crowd')).toEqual(SPIKE_DEFAULTS);
+    expect(parseSpikeOptions('?spike=garden')).toEqual(SPIKE_DEFAULTS);
   });
 
   it('reads every option', () => {
     expect(
       parseSpikeOptions(
-        '?spike=crowd&n=1000&backend=webgl2&host=r3f&soil=5000&freeze&seed=42&repeat=8',
+        '?spike=garden&n=1000&backend=webgl2&view=slice&grass=high&cam=close&soil=5000&freeze&orbit&seed=42&repeat=8',
       ),
     ).toEqual({
       ants: 1000,
       backend: 'webgl2',
-      host: 'r3f',
+      view: 'slice',
+      grass: 'high',
+      camera: 'close',
       soilTriangles: 5000,
       freeze: true,
+      orbit: true,
       seed: 42,
       repeat: 8,
     });
@@ -35,16 +38,20 @@ describe('parseSpikeOptions', () => {
     'n=3.5',
     'n=abc',
     'backend=vulkan',
-    'host=vue',
+    'view=farm',
+    'grass=jungle',
+    'cam=drone',
     'soil=10',
     'repeat=0',
     'repeat=1000',
   ])('falls back to the default for %s', (query) => {
-    expect(parseSpikeOptions(`?spike=crowd&${query}`)).toEqual(SPIKE_DEFAULTS);
+    expect(parseSpikeOptions(`?spike=garden&${query}`)).toEqual(SPIKE_DEFAULTS);
   });
 
   it('round-trips through spikeQuery', () => {
-    const options = parseSpikeOptions('?spike=crowd&n=1000&backend=webgl2&host=r3f&seed=7&freeze');
+    const options = parseSpikeOptions(
+      '?spike=garden&n=1000&backend=webgl2&grass=off&cam=close&view=slice&seed=7&freeze&orbit',
+    );
     expect(options).not.toBeNull();
     if (options) expect(parseSpikeOptions(spikeQuery(options))).toEqual(options);
     expect(parseSpikeOptions(spikeQuery(SPIKE_DEFAULTS))).toEqual(SPIKE_DEFAULTS);

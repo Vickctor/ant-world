@@ -66,7 +66,6 @@ Külső csomagok:
 | `three` | csak a `view3d`-ben, és ott is csak a `view3d/gfx/three.ts` kapun át |
 | `react`, `react-dom`, `zustand` | `ui`, `app` |
 | `idb` | `infrastructure` |
-| `@react-three/fiber` | csak az `app` rétegben, az M0-05 mérőjelenet összehasonlító gazdájához; az M0-07 eltávolítja ([ADR-0007](adr/0007-renderer-es-3d-reteg.md)) |
 | Node beépített modulok (`node:*`) | sehol a `src` alatt |
 
 A nézetek a modellből csak típusokat (pillanatkép-szerkezet, DTO-k) látnak, és minden mást a `SimulationPort`-on keresztül érnek el. Így a teljes szimuláció később egy egységként áttehető egy Web Workerbe, a nézetek módosítása nélkül.
@@ -137,10 +136,12 @@ hangyavilag/
                             PostPipeline, QualityTier, tileableNoise,
                             materials/{CrowdMaterial,SoilMaterial,TerrainMaterial,GrassMaterial,…}
       assets/               AssetLoader (interfész), GltfAssetLoader, PlaceholderFactory
-      scene/                SceneRoot, RenderLoop, GardenCameraRig, SliceCameraRig, ViewSwitcher, LightingRig,
-                            Backdrop
-      garden/               TerrainView, GrassField, PlantView, WeatherView, SeasonTint
-      crowd/                antRig (csontszerződés), placeholderAnt, syntheticClips, AntCrowdView, BroodView
+      scene/                SceneRoot, RenderLoop, CameraRig (interfész), GardenCameraRig, SliceCameraRig,
+                            ViewSwitcher, LightingRig, Backdrop
+      garden/               TerrainView, GrassField, grassTuft, grassLod, GardenPropsView, PlantView, WeatherView,
+                            SeasonTint
+      crowd/                antRig (csontszerződés), basisQuaternion, placeholderAnt, syntheticClips, AntCrowdView,
+                            BroodView
       soil/                 SoilView (a fészekszelet)
       habitat/              PropInstances, MarkerView
       picking/              Picker, SelectionHighlight
@@ -157,12 +158,12 @@ hangyavilag/
       balance/              time.ts, metabolism.ts, labor.ts, difficulty.ts, climate.ts, food.ts
       upgrades/             colonyTraits.ts
       names/                hu-ant-names.ts
-      blueprints/           gardenPatch.ts, nestSlice.ts (a glassFarm.ts az M0-07-ig a mérőjelenetet szolgálja)
+      blueprints/           gardenPatch.ts, nestSlice.ts
     app/
       GameContainer.ts  main.tsx  launchOptions.ts
       debug/                DebugPanel (időfolyam, órák, teljesítmény, állapot), később asset-nézegető
-      spike/                mérőjelenetek (`/?spike=crowd`, az M0-07-től `/?spike=garden`: SpikeSession, SpikeScene,
-                            SpikeMeter, PlainHost)
+      spike/                kerti mérőjelenet (`/?spike=garden`): SpikeSession, SpikeScene, SpikeMeter, PlainHost,
+                            SpikeCameraInput, szintetikus terep, kellékek, fű és hangyák
   tests/
     arch/  domain/  scenario/  assets/  golden-saves/  e2e/
     perf/                   helyi teljesítménymérés valódi GPU-n (`pnpm test:perf`), a CI-ban nem fut
@@ -717,9 +718,9 @@ A nézet a két utolsó pillanatkép között interpolál. **Kijelölés:** a n�
 - **Import-kapu:** a Three.js csak a `view3d/gfx/three.ts` fájlon keresztül importálható; a TSL-anyagok, a `RendererFactory`, a minőségi fokozatok és a `PostPipeline` a `view3d/gfx` alatt élnek. Így a rendererfüggő kód egyetlen mappában van.
 - **Nézetosztályok:** `SceneRoot`, `RenderLoop`, `GardenCameraRig`, `SliceCameraRig`, `ViewSwitcher`, `TerrainView`, `GrassField`, `PlantView`, `WeatherView`, `AntCrowdView`, `BroodView`, `PropInstances`, `SoilView`, `LightingRig`, `Picker`, `SelectionHighlight`. Mindegyik a konstruktorában kapja meg a függőségeit (anyag, assetbetöltő, port), és `dispose()` metódussal takarít.
 - **Két nézet:** a felszíni és a szeletnézet ugyanabban a `SceneRoot`-ban él. A `ViewSwitcher` kameraúttal vált, és amit az adott nézet nem mutat, azt nem rajzolja (felszíni nézetben a szelet talaját, szeletnézetben a fű nagy részét). A felszín hálója egyszerű rács a magasságmezőből; csak a kupac környékén változik, ezért a fő szálon frissül.
-- **Renderer:** `WebGPURenderer` automatikus WebGL2-visszaeséssel, TSL-anyagokkal ([ADR-0007](adr/0007-renderer-es-3d-reteg.md)). Az M0-05 mérése szerint mindkét backend bőven a keretben van, és a képük gyakorlatilag azonos; a szabadtéri jelenetre az M0-07 újraméri.
+- **Renderer:** `WebGPURenderer` automatikus WebGL2-visszaeséssel, TSL-anyagokkal ([ADR-0007](adr/0007-renderer-es-3d-reteg.md)). Az M0-05 mérése szerint mindkét backend bőven a keretben van, és a képük gyakorlatilag azonos; a kerti jelenetre az M0-07 mérése megerősítette ([ADR-0014](adr/0014-kerti-jelenet-es-fu.md)).
 - **A 3D réteg gazdája:** tiszta Three.js osztályok (`SceneRoot`, `RenderLoop` és a nézetosztályok); a renderciklust a `FrameScheduler` hajtja. A React Three Fiber azonos teljesítmény és kódméret mellett csak nagyobb csomagot és szűkebb verziókorlátot hozott volna.
-- **GPU-mérés:** a three.js GPU-időbélyegei gyengén terhelt GPU-n többszörösen túlbecsülnek, ezért a mérvadó a telítéses mérés (`/?spike=crowd&repeat=64`, `pnpm test:perf`). A panel GPU-sora csak tájékoztató.
+- **GPU-mérés:** a three.js GPU-időbélyegei gyengén terhelt GPU-n többszörösen túlbecsülnek, ezért a mérvadó a telítéses mérés (`/?spike=garden&repeat=64`, `pnpm test:perf`). A panel GPU-sora csak tájékoztató.
 - **Utóeffektek:** a `PostPipeline` az első naptól létezik (`NullPostPipeline`), a renderciklus mindig rajta keresztül rajzol; a tilt-shift és a ragyogás később csak egy új megvalósítás.
 - A tömeg rajzolásának, a talaj megjelenítésének és a fényeknek a részletei az [ASSETS.md](ASSETS.md) fájlban vannak.
 
@@ -795,7 +796,7 @@ interface MeshResult { habitat: HabitatId; chunk: ChunkId; version: number;
 
 ## Teljesítménykeret
 
-Célértékek közepes minőségen, integrált grafikás laptopon, kb. 1080p felbontáson. Az M0 mérései erősítik meg vagy írják felül őket; a szabadtéri jelenet tételeit az M0-07 méri.
+Célértékek közepes minőségen, integrált grafikás laptopon, kb. 1080p felbontáson. Az M0 mérései erősítik meg vagy írják felül őket; a kerti jelenet számai az [ADR-0014](adr/0014-kerti-jelenet-es-fu.md)-ben vannak.
 
 | Tétel | Keret |
 | --- | --- |

@@ -1,40 +1,35 @@
 import { type Color, type Object3D, PerspectiveCamera, Scene } from '../gfx/three';
 
-const FIELD_OF_VIEW_DEG = 30;
-const FRAME_MARGIN = 1.15;
-
 /**
- * The 3D scene and its camera. Views add their objects here; the host (plain loop or React
- * Three Fiber) only renders. The camera looks at the farm from the front and keeps the whole
- * farm in view at any aspect ratio; the player camera rig (M1-01) will take over from this.
+ * The 3D scene and its one camera. Views add their objects here; the host only renders.
+ * The camera's pose belongs to the active camera rig (`ViewSwitcher`); this class only keeps
+ * its aspect ratio in step with the canvas.
  */
 export class SceneRoot {
   readonly scene = new Scene();
-  readonly camera = new PerspectiveCamera(FIELD_OF_VIEW_DEG, 1, 10, 4_000);
-  readonly #focusWidth: number;
-  readonly #focusHeight: number;
-  readonly #focusY: number;
+  readonly camera = new PerspectiveCamera(35, 16 / 9, 5, 8_000);
+  #viewportHeight = 1;
 
-  constructor(background: Color, focus: { widthMm: number; heightMm: number }) {
+  constructor(background: Color) {
     this.scene.background = background;
-    this.#focusWidth = focus.widthMm * FRAME_MARGIN;
-    this.#focusHeight = focus.heightMm * FRAME_MARGIN;
-    this.#focusY = focus.heightMm / 2;
-    this.resize(16, 9);
+  }
+
+  /** Canvas height in CSS pixels: the camera rigs turn drags into world distances with it. */
+  get viewportHeight(): number {
+    return this.#viewportHeight;
   }
 
   add(...objects: Object3D[]): void {
     this.scene.add(...objects);
   }
 
+  setBackground(color: Color): void {
+    this.scene.background = color;
+  }
+
   resize(width: number, height: number): void {
-    const aspect = width / Math.max(1, height);
-    const halfFov = (FIELD_OF_VIEW_DEG * Math.PI) / 360;
-    const visibleHeight = Math.max(this.#focusHeight, this.#focusWidth / aspect);
-    const distance = visibleHeight / 2 / Math.tan(halfFov);
-    this.camera.aspect = aspect;
-    this.camera.position.set(0, this.#focusY, distance);
-    this.camera.lookAt(0, this.#focusY, 0);
+    this.#viewportHeight = Math.max(1, height);
+    this.camera.aspect = width / this.#viewportHeight;
     this.camera.updateProjectionMatrix();
   }
 }

@@ -2,7 +2,7 @@
 
 Asztali böngészőre szánt, telepíthető (PWA) játék: aranyos low-poly 3D hangyakolónia egy kertfoltban, a gyep szélén. Te vagy a kolónia akarata: eldöntöd, mire fordítsák az erejüket a hangyák, hol gyűjtsenek, hova ássanak, és hogyan vészeljék át a telet. Az élelem és az időjárás magától jön, az évszakok a valós naptárt követik, a föld alatti fészek egy metszetben látszik, és a kolónia akkor is él, amikor a játék zárva van. Az MVP után hangyaként is bejárhatod a kertet és a járatokat.
 
-**Állapot:** M0 – alapok és mérések. Kész az eszközlánc, a szimulációs mag, az alkalmazásváz (HUD-váz, debug panel a `/?debug` címen) és a renderer-mérés; a játék iránya szabadtérire változott ([ADR-0011](docs/adr/0011-szabadteri-szinter.md)). A 3D kert még nincs.
+**Állapot:** M0 – alapok és mérések. Kész az eszközlánc, a szimulációs mag, az alkalmazásváz (HUD-váz, debug panel a `/?debug` címen), a renderer-mérés és a kerti mérőjelenet (`/?spike=garden`, [ADR-0014](docs/adr/0014-kerti-jelenet-es-fu.md)); a játék iránya szabadtéri ([ADR-0011](docs/adr/0011-szabadteri-szinter.md)). A játék saját 3D kertje az M1-01-ben jön.
 
 ## Dokumentáció
 

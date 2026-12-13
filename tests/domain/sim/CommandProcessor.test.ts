@@ -27,13 +27,13 @@ describe('CommandProcessor', () => {
 
   it('applies queued commands in arrival order', () => {
     const { state, sink, processor } = setup('founding');
-    processor.enqueue({ type: 'DebugSetPhase', phase: 'relocation' });
+    processor.enqueue({ type: 'DebugSetPhase', phase: 'landing' });
     processor.enqueue({ type: 'DebugSetPhase', phase: 'established' });
     processor.applyQueued(state, sink);
     expect(state.time.phase).toBe('established');
     expect(sink.events).toEqual([
-      { type: 'PhaseChanged', from: 'founding', to: 'relocation' },
-      { type: 'PhaseChanged', from: 'relocation', to: 'established' },
+      { type: 'PhaseChanged', from: 'founding', to: 'landing' },
+      { type: 'PhaseChanged', from: 'landing', to: 'established' },
     ]);
   });
 
