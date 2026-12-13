@@ -11,6 +11,9 @@ async function value(page: Page, testId: string): Promise<number> {
 }
 
 test('the spike runs, switches to the nest slice and digs into it', async ({ page }) => {
+  // The CI renders in software: every frame, and so every check here, is slow (about 1 s
+  // per step on the runner). Locally the test takes about 7 s.
+  test.setTimeout(120_000);
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
 
@@ -43,7 +46,7 @@ test('the spike runs, switches to the nest slice and digs into it', async ({ pag
   const box = await canvas.boundingBox();
   if (!box) throw new Error('no canvas');
   await canvas.click({ position: { x: box.width * 0.6, y: box.height * 0.5 } });
-  await expect.poll(() => value(page, 'spike-mesh'), { timeout: 5_000 }).toBeGreaterThan(meshed);
+  await expect.poll(() => value(page, 'spike-mesh'), { timeout: 15_000 }).toBeGreaterThan(meshed);
 
   await page.getByTestId('spike-switch-view').click();
   await expect(page.getByTestId('spike-view')).toHaveText('kert');
