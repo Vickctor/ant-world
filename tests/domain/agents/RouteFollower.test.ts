@@ -1,0 +1,96 @@
+import { Locomotion } from '@domain/agents/Locomotion';
+import { ROUTE_WALKING, RouteFollower } from '@domain/agents/RouteFollower';
+import { Occupancy } from '@domain/nav/Occupancy';
+import { Pathfinder } from '@domain/nav/Pathfinder';
+import { REGION_SURFACE } from '@domain/world/Region';
+import { SurfaceNav } from '@domain/world/SurfaceNav';
+import { SurfaceTerrain } from '@domain/world/SurfaceTerrain';
+import { describe, expect, it } from 'vitest';
+
+const PATIENCE_MS = 1_500;
+const STEP_MS = 100;
+
+/** A flat garden; ant 0 walks east, the others stand where a test puts them. */
+function setup(ants: number) {
+  const surface = new SurfaceNav(new SurfaceTerrain(20, 5, new Float32Array(441)), 5, [], 0);
+  const occupancy = new Occupancy([surface.cellCount], 2);
+  const moves = new Locomotion(ants, [surface], occupancy);
+  const paths = new Pathfinder([surface], [], 4);
+  const route = new RouteFollower(moves, paths, 1, { occupancy, patienceMs: PATIENCE_MS });
+  const walked = new Uint8Array(1);
+  const start = surface.cellAt(-20, 0);
+  const goal = surface.cellAt(30, 0);
+  moves.place(0, REGION_SURFACE, start, 0);
+  moves.speed[0] = 10;
+  route.setGoal(0, REGION_SURFACE, goal, 0);
+  /** Puts ant `i` standing on (x, z). */
+  const stand = (i: number, x: number, z: number) =>
+    moves.place(i, REGION_SURFACE, surface.cellAt(x, z), 0);
+  return { surface, occupancy, moves, route, walked, start, goal, stand };
+}
+
+const pos = new Float32Array(3);
+
+describe('RouteFollower in a crowd (M1-11)', () => {
+  it('counts every ant in the cell it walks to, or stands on', () => {
+    const { surface, occupancy, moves, route, walked, start } = setup(1);
+    expect(occupancy.count(REGION_SURFACE, start)).toBe(1);
+    route.walk(0, 1, walked, STEP_MS, STEP_MS);
+    const next = moves.target[0] ?? -1;
+    expect(next).toBe(surface.cellAt(-15, 0));
+    expect(occupancy.count(REGION_SURFACE, start)).toBe(0);
+    expect(occupancy.count(REGION_SURFACE, next)).toBe(1);
+    moves.clearTarget(0);
+    expect(occupancy.count(REGION_SURFACE, next)).toBe(0);
+    expect(occupancy.count(REGION_SURFACE, start)).toBe(1);
+  });
+
+  it('keeps right round a full cell', () => {
+    const { surface, moves, route, walked, stand } = setup(3);
+    stand(1, -15, 0);
+    stand(2, -15, 0);
+    expect(route.walk(0, 1, walked, STEP_MS, STEP_MS)).toBe(ROUTE_WALKING);
+    const aside = moves.target[0] ?? -1;
+    expect(aside).toBeGreaterThanOrEqual(0);
+    expect(aside).not.toBe(surface.cellAt(-15, 0));
+    // Facing east (+x) with up +y, its right is +z.
+    surface.anchor(aside, pos, 0);
+    expect(pos[2]).toBeGreaterThan(0);
+  });
+
+  it('waits when every way on is full, and pushes through on its turn', () => {
+    const { surface, moves, route, walked, stand } = setup(13);
+    // Two on each of the three cells ahead and the two beside it.
+    const blocked: [number, number][] = [
+      [-15, -5],
+      [-15, 0],
+      [-15, 5],
+      [-20, -5],
+      [-20, 5],
+      [-25, -5],
+    ];
+    blocked.forEach(([x, z], k) => {
+      stand(1 + 2 * k, x, z);
+      stand(2 + 2 * k, x, z);
+    });
+    let waited = 0;
+    let now = STEP_MS;
+    for (; now <= 2 * PATIENCE_MS && !moves.hasTarget(0); now += STEP_MS) {
+      route.walk(0, 1, walked, now, STEP_MS);
+      if (!moves.hasTarget(0)) waited++;
+    }
+    expect(waited).toBeGreaterThan(0);
+    expect(waited).toBeLessThanOrEqual(PATIENCE_MS / STEP_MS);
+    expect(moves.target[0]).toBe(surface.cellAt(-15, 0));
+  });
+
+  it('always lets an ant onto its goal cell', () => {
+    const { surface, moves, route, walked, stand } = setup(3);
+    const goal = surface.cellAt(-15, 0);
+    route.setGoal(0, REGION_SURFACE, goal, 0);
+    stand(1, -15, 0);
+    stand(2, -15, 0);
+    route.walk(0, 1, walked, STEP_MS, STEP_MS);
+    expect(moves.target[0]).toBe(goal);
+  });
+});

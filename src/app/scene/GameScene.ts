@@ -17,6 +17,7 @@ import type { MarkKind } from '@domain/world/MarkRegistry';
 import { REGION_NEST, REGION_SURFACE } from '@domain/world/Region';
 import type { AssetLoader } from '@view3d/assets/AssetLoader';
 import { createAntColorTable } from '@view3d/crowd/antColors';
+import type { CrowdLodOptions } from '@view3d/crowd/CrowdLod';
 import { RegionCrowd } from '@view3d/crowd/RegionCrowd';
 import { AphidView } from '@view3d/garden/AphidView';
 import { FoodView } from '@view3d/garden/FoodView';
@@ -72,6 +73,17 @@ const GROUND_BAND = { lowMm: -15, highMm: 25, stepMm: 1 } as const;
  * drawn 1.6 times larger, until her own model (M2-01).
  */
 const QUEEN_SCALE = 1.6;
+/**
+ * The ants' levels of detail (M1-11, ADR-0029; docs/ASSETS.md): the full model while an ant is
+ * drawn longer than 60 px (close up), the middle one down to 18 px (the usual views), the
+ * simplest below; 15 % hysteresis. A worker is about 4 mm long.
+ */
+const CROWD_LOD: CrowdLodOptions = {
+  handoverPx: [60, 18],
+  hysteresis: 0.15,
+  bodyMm: 4,
+  marginMm: 4,
+};
 /** Frames longer than this (s) count as this long: a stalled tab does not jump the camera. */
 const MAX_FRAME_S = 0.1;
 /** The garden's food is asked for at most this often (s): it changes a few times an hour. */
@@ -150,6 +162,8 @@ export class GameScene {
   readonly #antColors = createAntColorTable();
   readonly #surfaceAnts: RegionCrowd;
   readonly #sliceAnts: RegionCrowd;
+  /** The viewport's height (px), for the ants' levels of detail. */
+  #heightPx = 1;
   readonly #selection: SelectionView;
   readonly #food: FoodView;
   readonly #foodSource: () => FoodInfo | null;
@@ -186,7 +200,7 @@ export class GameScene {
         region,
         capacity: ants.current.antId.length,
         casteScales,
-        lod: 0,
+        lod: CROWD_LOD,
       });
     this.#surfaceAnts = crowd(REGION_SURFACE);
     this.#sliceAnts = crowd(REGION_NEST);
@@ -360,6 +374,7 @@ export class GameScene {
   }
 
   resize(width: number, height: number): void {
+    this.#heightPx = height;
     this.root.resize(width, height);
     this.#switcher.apply();
   }
@@ -375,7 +390,14 @@ export class GameScene {
     this.#switcher.update(Math.max(0, dtSeconds));
     const { previous, current } = this.#ants;
     const garden = this.#switcher.visible === 'garden';
-    (garden ? this.#surfaceAnts : this.#sliceAnts).update(previous, current, antBlend, dt);
+    (garden ? this.#surfaceAnts : this.#sliceAnts).update(
+      previous,
+      current,
+      antBlend,
+      dt,
+      this.root.camera,
+      this.#heightPx,
+    );
     // The camera follows the picked ant where it is drawn in this frame.
     this.#selection.update(dt);
     this.#switcher.apply();

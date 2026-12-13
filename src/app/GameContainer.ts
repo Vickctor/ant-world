@@ -87,6 +87,8 @@ export interface GameOptions {
   readonly seed: number;
   readonly phase: GamePhase;
   readonly debug: boolean;
+  /** A new game's workers (debug, M1-11); the starting colony's by default. */
+  readonly workers?: number;
   /** The save to continue, or null (the default) for a new game. */
   readonly resume?: ResumedGame | null;
 }
@@ -162,7 +164,9 @@ export class GameContainer {
     // A game saved before M1-01 has no nest yet, before M1-02 no colony: it gets the starting
     // ones (ADR-0019, ADR-0020).
     const nest = loaded.nest ?? buildNestGrid(NEST_SLICE, materials);
-    const colony = loaded.colony ?? newColony(loaded, zones, species);
+    const colony =
+      loaded.colony ??
+      newColony(loaded, zones, species, options.workers ?? STARTING_COLONY.workers);
     // …and before M1-04 no stores: the colony gets the starting reserve (ADR-0022).
     if (resume?.game.world.colony?.stores === null) {
       stockReserve(colony, species, STARTING_COLONY.reserveBioDays);
@@ -409,11 +413,16 @@ function newGameState(options: GameOptions): SimState {
 }
 
 /** The starting colony (M1-02): its queen in the brood chamber, named from the game's streams. */
-function newColony(state: SimState, zones: readonly Zone[], species: SpeciesProfile): Colony {
+function newColony(
+  state: SimState,
+  zones: readonly Zone[],
+  species: SpeciesProfile,
+  workers: number,
+): Colony {
   const brood = zoneFor(zones, 'brood');
   if (!brood) throw new Error('The starting nest has no brood chamber');
   return startingColony(
-    STARTING_COLONY,
+    { ...STARTING_COLONY, workers },
     brood.id,
     state.clock.bioMs,
     new NameGenerator(ANT_NAMES_HU, state.rng.stream('names')),

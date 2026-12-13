@@ -33,6 +33,7 @@ import type { WorkShares } from '@domain/labor/WorkShares';
 import { ColonyWorldOps, foodNatures } from '@domain/labor/WorldOps';
 import { ANCHOR_FLOATS, type NavGraph } from '@domain/nav/NavGraph';
 import { NavSpace } from '@domain/nav/NavSpace';
+import { Occupancy } from '@domain/nav/Occupancy';
 import { Pathfinder } from '@domain/nav/Pathfinder';
 import type { SimSystem } from '@domain/sim/SimSystem';
 import type { NestBlueprint } from '@domain/soil/NestBlueprint';
@@ -151,8 +152,15 @@ export function createColonyLabor(input: ColonyLaborInput): ColonyWork {
 
   const places = colonyPlaces(input, nest, surface, plantPlaces);
   const agents = new AntAgents(colony);
-  const moves = new Locomotion(agents.count, graphs);
-  const route = new RouteFollower(moves, paths, NAVIGATION.lookaheadCells);
+  const occupancy = new Occupancy(
+    graphs.map((graph) => graph.cellCount),
+    NAVIGATION.crowd.cellCapacity,
+  );
+  const moves = new Locomotion(agents.count, graphs, occupancy);
+  const route = new RouteFollower(moves, paths, NAVIGATION.lookaheadCells, {
+    occupancy,
+    patienceMs: NAVIGATION.crowd.patienceMs,
+  });
   const saved = input.saved;
   const labor = new ColonyLabor({
     agents,

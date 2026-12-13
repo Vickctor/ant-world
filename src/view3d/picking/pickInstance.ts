@@ -36,6 +36,8 @@ export function pickInstance(
   /** The projection's y scale (`projectionMatrix.elements[5]`): 1 / tan(fov / 2). */
   focalY: number,
   target: PickTarget,
+  /** Gets how far (px) the hit is from the pointer, to compare several crowds (M1-11). */
+  hit?: { px: number },
 ): number {
   const e = toClip.elements;
   const halfW = target.widthPx / 2;
@@ -59,5 +61,6 @@ export function pickInstance(
       bestPx = px;
     }
   }
+  if (hit) hit.px = bestPx;
   return best;
 }

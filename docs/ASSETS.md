@@ -267,8 +267,8 @@ A Three.js-ben nincs példányosított, csontozott háló, és 300 külön `Skin
 
 - **Klipváltás:** 0,15 másodperces áttűnés, CPU-ról vezérelve.
 - **Egyediség:** ±7% méret, ±6% világosság, fázis- és sebességeltolás, potrohteltség; így 300 hangya sem tűnik klónnak.
-- **Részletességi szint:** a szeletnézetben minden hangya kb. azonos távolságra van, ezért ott a szint a nagyítástól függ; a perspektivikus felszíni nézetben és a hangya-módban a kamerától mért távolság szerint három sáv van, hiszterézissel.
-- **Szűrés:** a CPU képkockánként tömöríti a látható példányokat: a szeletnézetben a kamera metszetsíkra vetített téglalapja, a felszínen a látógúla alapján (egyszerű rácsos előszűréssel); gyorsítófa nem kell.
+- **Részletességi szint** (M1-11, [ADR-0029](adr/0029-tomeg-es-reszletesseg.md)): a hangya rajzolt hossza szerint három sáv (60 px felett a LOD0, 18 px felett a LOD1, alatta a LOD2), 15% hiszterézissel; a szeletnézetben ez a nagyítást, a felszínen a távolságot is követi. Szintenként egy rajzolási hívás; a LOD2 nem vet árnyékot.
+- **Szűrés:** a CPU képkockánként tömöríti a látható példányokat a látógúla alapján, 4 mm ráhagyással, mindkét nézetben; gyorsítófa nem kell.
 - **Cipelt tárgy (M1-06, [ADR-0024](adr/0024-gyujtes-es-behordas.md)):**
   - Egy második rajzolási hívás a tömeg saját példánypufferén. Egy 0,6 mm-es, lapított, 20 háromszöges golyó ül a rágók előtt, és a `socket_mouth` csonttal mozog ugyanabból a csonttáblából, CPU-munka nélkül.
   - A színe a cipelt fajtától függ. Aki nem visz semmit, annál egy pontba húzódik.

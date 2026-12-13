@@ -7,6 +7,7 @@ describe('parseLaunchOptions', () => {
       debug: false,
       seed: null,
       phase: null,
+      ants: null,
       newGame: false,
       backend: 'webgpu',
       scene: true,
@@ -18,6 +19,7 @@ describe('parseLaunchOptions', () => {
       debug: true,
       seed: 42,
       phase: 'established',
+      ants: null,
       newGame: true,
       backend: 'webgpu',
       scene: true,
@@ -29,6 +31,15 @@ describe('parseLaunchOptions', () => {
     expect(parseLaunchOptions('?debug&seed=7').newGame).toBe(true);
     expect(parseLaunchOptions('?debug&phase=founding').newGame).toBe(true);
     expect(parseLaunchOptions('?debug&seed=x').newGame).toBe(false);
+    expect(parseLaunchOptions('?debug&ants=300').newGame).toBe(true);
+  });
+
+  it('reads a new colony’s size, within limits (M1-11)', () => {
+    expect(parseLaunchOptions('?debug&ants=300').ants).toBe(300);
+    expect(parseLaunchOptions('?debug&ants=9000').ants).toBe(500);
+    expect(parseLaunchOptions('?debug&ants=0').ants).toBeNull();
+    expect(parseLaunchOptions('?debug&ants=-3').ants).toBeNull();
+    expect(parseLaunchOptions('?ants=300').ants).toBeNull();
   });
 
   it('honours seed and phase only in debug sessions', () => {
@@ -36,6 +47,7 @@ describe('parseLaunchOptions', () => {
       debug: false,
       seed: null,
       phase: null,
+      ants: null,
       newGame: false,
       backend: 'webgpu',
       scene: true,

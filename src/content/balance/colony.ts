@@ -14,6 +14,16 @@ export const STARTING_COLONY = {
 } as const;
 
 /**
+ * Bigger colonies for the debug panel (M1-11): a new game with this many workers, to watch a
+ * crowd and measure it. The colony grows on its own once brood hatches (M2-01).
+ */
+export const DEBUG_COLONY = {
+  workerChoices: [12, 50, 150, 300],
+  /** `?debug&ants=` takes up to this many. */
+  maxWorkers: 500,
+} as const;
+
+/**
  * How the colony's ants walk and rest between their work (M1-06: who goes out is the
  * `LaborAllocator`'s choice, content/balance/labor.ts). Millimetres and milliseconds. The
  * queen stays in the brood chamber and moves slowly (a Lasius niger queen is about 9 mm
