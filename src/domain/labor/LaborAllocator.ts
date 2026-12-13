@@ -8,7 +8,7 @@ import type { FoodItem } from '../world/FoodItem';
 import type { MarkRegistry } from '../world/MarkRegistry';
 import type { SurfaceFood } from '../world/SurfaceFood';
 import type { AntAgents } from './AntAgents';
-import { TASK_HAUL, TASK_SCOUT, TASK_TEND } from './AntAgents';
+import { TASK_CLEAN, TASK_HAUL, TASK_SCOUT, TASK_TEND } from './AntAgents';
 import type { Job, JobBoard } from './JobBoard';
 import { WORK_INDEX, WORK_KINDS, WORK_OF_JOB, type WorkKind } from './WorkKind';
 import type { WorkShares } from './WorkShares';
@@ -66,8 +66,9 @@ export interface PlantPlace {
  * many as the colony needs: a quarter normally, up to half when food is known and the stores
  * run low. Of those, one always scouts; an idle one takes the job with the best score,
  * `demand × affinity(age) ÷ (1 + distance)`, while it has free places: hauling food home,
- * or tending a plant's aphids (honeydew answers the sugar meter only). Without one it
- * scouts, while too few do; otherwise it stays in.
+ * tending a plant's aphids (honeydew answers the sugar meter only), or carrying the nest's
+ * waste out to the midden (M1-10; the dirtier the nest, the more it is wanted). Without one
+ * it scouts, while too few do; otherwise it stays in.
  *
  * The player's directives (M1-08, ADR-0026) bound this: of the workers outside, each work
  * takes at most its share (a work at 0% is not done at all); a job inside an avoid mark is
@@ -83,6 +84,7 @@ export class LaborAllocator {
   readonly #balance: AllocationBalance;
   readonly #entrance: { readonly x: number; readonly z: number };
   readonly #plants: readonly PlantPlace[];
+  readonly #midden: PlantPlace | null;
   /** Per work kind: the workers outside the shares allow, and those doing it now. */
   readonly #quota = new Int32Array(WORK_KINDS.length);
   readonly #out = new Int32Array(WORK_KINDS.length);
@@ -95,12 +97,14 @@ export class LaborAllocator {
     balance: AllocationBalance,
     entrance: { readonly x: number; readonly z: number },
     plants: readonly PlantPlace[] = [],
+    midden: PlantPlace | null = null,
   ) {
     this.#species = species;
     this.#needs = needs;
     this.#balance = balance;
     this.#entrance = entrance;
     this.#plants = plants;
+    this.#midden = midden;
   }
 
   /** The job the last CHOICE_JOB claimed a place on. */
@@ -111,6 +115,11 @@ export class LaborAllocator {
   /** How empty a store's meter is, 0 (full) … 1 (empty). */
   urgency(colony: Colony, kind: Resource): number {
     return 1 - this.#needs.levelOf(colony, kind) / 100;
+  }
+
+  /** How dirty the nest is, 0 (clean) … 1 (the cleanliness meter empty; M1-10). */
+  dirtiness(colony: Colony): number {
+    return 1 - this.#needs.cleanlinessOf(colony) / 100;
   }
 
   /** How many workers may work outside now. */
@@ -124,6 +133,7 @@ export class LaborAllocator {
         this.urgency(colony, 'sugar'),
         this.urgency(colony, 'protein'),
         this.urgency(colony, 'water'),
+        this.dirtiness(colony),
       );
       push = Math.max(foundFloor, need);
     }
@@ -155,7 +165,7 @@ export class LaborAllocator {
     if (world.sheltering) return false;
     const shares = world.shares ?? null;
     if (!shares) return true;
-    shares.quotas(this.outsideCap(colony, jobs), this.#quota);
+    this.#quotas(shares, this.outsideCap(colony, jobs));
     this.#countOut(agents, i);
     const k = WORK_INDEX[work];
     return (this.#out[k] ?? 0) < (this.#quota[k] ?? 0);
@@ -200,7 +210,7 @@ export class LaborAllocator {
     const scouts = this.#scouts;
     if (scouts === 0 && cap > 1) return CHOICE_SCOUT;
     const shares = world.shares ?? null;
-    if (shares) shares.quotas(cap, this.#quota);
+    if (shares) this.#quotas(shares, cap);
     const marks = world.marks ?? null;
     const ageDays = (bioNow - (agents.bornAt[i] ?? 0)) / MS_PER_DAY;
     let best: Job | null = null;
@@ -219,6 +229,12 @@ export class LaborAllocator {
         demand = 1 + this.urgency(colony, 'sugar');
         x = plant.x;
         z = plant.z;
+      } else if (job.kind === 'cleanNest') {
+        const midden = this.#midden;
+        if (!midden) continue;
+        demand = 1 + this.dirtiness(colony);
+        x = midden.x;
+        z = midden.z;
       } else {
         const item = world.food.byId(job.target);
         if (!item || item.spoiled || item.eaten) continue;
@@ -244,18 +260,31 @@ export class LaborAllocator {
     return CHOICE_NEST;
   }
 
+  /**
+   * The shares' quotas of the `cap` workers outside, less the one who always scouts (M1-10,
+   * ADR-0028): the scout does none of the works, so with it counted the quotas would give out
+   * more places than there are ants to go, and the work posted last (cleaning) would wait
+   * for ever behind the ones already busy. A share with nothing to do stays unused
+   * (ADR-0026).
+   */
+  #quotas(shares: WorkShares, cap: number): void {
+    shares.quotas(cap > 1 ? cap - 1 : cap, this.#quota);
+  }
+
   /** Counts the ants working outside but ant `i`: the scouts, and the rest by their work. */
   #countOut(agents: AntAgents, i: number): void {
     this.#out.fill(0);
     let scouts = 0;
     const forage = WORK_INDEX.forage;
     const tend = WORK_INDEX.tend;
+    const clean = WORK_INDEX.clean;
     for (let j = 0; j < agents.count; j++) {
       if (j === i) continue;
       const task = agents.task[j];
       if (task === TASK_SCOUT) scouts++;
       else if (task === TASK_HAUL) this.#out[forage] = (this.#out[forage] ?? 0) + 1;
       else if (task === TASK_TEND) this.#out[tend] = (this.#out[tend] ?? 0) + 1;
+      else if (task === TASK_CLEAN) this.#out[clean] = (this.#out[clean] ?? 0) + 1;
     }
     this.#scouts = scouts;
   }

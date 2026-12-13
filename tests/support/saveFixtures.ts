@@ -79,9 +79,9 @@ export function saveTestSimulation(options: { seed?: number; save?: SaveGame } =
     : {
         ...createState(seed),
         nest: starterNest(),
-        colony: testColony(),
+        colony: dirtyColony(),
         food: new SurfaceFood(),
-        shares: new WorkShares({ forage: 60, tend: 40 }),
+        shares: new WorkShares({ forage: 60, tend: 40, clean: 0 }),
         marks: sampleMarks(),
         weather: newWeather(),
         moisture: rules.fresh(),
@@ -93,6 +93,14 @@ export function saveTestSimulation(options: { seed?: number; save?: SaveGame } =
     commands: new CommandProcessor(testCommandHandlers()),
     events: new RecordingSink(),
   });
+}
+
+/** The starting colony with some waste in the nest and some on the midden (M1-10). */
+function dirtyColony() {
+  const colony = testColony();
+  colony.waste.add(1.25);
+  colony.waste.dump(colony.waste.take(0.5));
+  return colony;
 }
 
 /** A gather and an avoid mark, the first one made since taken away. */

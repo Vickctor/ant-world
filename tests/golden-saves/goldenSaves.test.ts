@@ -44,6 +44,8 @@ interface Expected {
       readonly protein: number;
       readonly water?: number | null;
     };
+    /** From schema 9 (M1-10); older colonies load clean (null). */
+    readonly waste?: { readonly nestMg: number; readonly middenMg: number };
   };
   /** From schema 4 (M1-05); older saves have none and get an empty garden. */
   readonly food?: {
@@ -78,7 +80,10 @@ interface Expected {
     known: boolean;
     worldMs: number | null;
   }[];
-  /** From schema 7 (M1-08); older saves get the even split and no marks. */
+  /**
+   * From schema 7 (M1-08); older saves get the default split and no marks. Cleaning's share
+   * from schema 9 (M1-10): an older split gives it 20% and the rest in proportion.
+   */
   readonly directives?: { readonly workShares: Readonly<Record<string, number>> };
   readonly marks?: {
     readonly nextId: number;
@@ -100,6 +105,15 @@ interface Expected {
     readonly surfaceSum: number;
     readonly nestSum: number;
   };
+}
+
+/** A split from before M1-10 as the 8 → 9 migration turns it: cleaning 20%, the rest kept in proportion. */
+function withClean(shares: Readonly<Record<string, number>>): Readonly<Record<string, number>> {
+  if ('clean' in shares) return shares;
+  const forage = shares.forage ?? 0;
+  const tend = shares.tend ?? 0;
+  const f = Math.floor((forage * 80) / (forage + tend));
+  return { forage: f, tend: 80 - f, clean: 20 };
 }
 
 function sum(values: readonly number[]): number {
@@ -152,6 +166,7 @@ describe('golden saves', () => {
       );
       const stores = expected.colony.stores;
       expect(colony?.stores).toEqual(stores ? { water: null, ...stores } : null);
+      expect(colony?.waste).toEqual(expected.colony.waste ?? null);
     } else {
       expect(colony).toBeNull();
     }
@@ -187,13 +202,20 @@ describe('golden saves', () => {
       expected.labor
         ? {
             ...expected.labor,
-            // From schema 6 (M1-07): nobody has tended aphids in an older save.
-            trips: { tendAphids: { meanMs: 0, count: 0 }, ...(expected.labor.trips as object) },
+            // From schema 6 (M1-07) and 9 (M1-10): nobody has tended aphids or cleaned the nest
+            // in an older save.
+            trips: {
+              tendAphids: { meanMs: 0, count: 0 },
+              cleanNest: { meanMs: 0, count: 0 },
+              ...(expected.labor.trips as object),
+            },
           }
         : null,
     );
     expect(game.world.aphids ?? null).toEqual(expected.aphids ?? null);
-    expect(game.directives).toEqual(expected.directives ?? null);
+    expect(game.directives).toEqual(
+      expected.directives ? { workShares: withClean(expected.directives.workShares) } : null,
+    );
     expect(game.world.marks).toEqual(expected.marks ?? null);
     expect(game.world.weather ?? null).toEqual(expected.weather ?? null);
     const moisture = game.world.moisture ?? null;
@@ -242,9 +264,14 @@ describe('golden saves', () => {
     );
     const tending = expected.labor?.ants.filter((ant) => ant.task === 'tend').length ?? 0;
     expect(work?.tenders).toBe(tending);
+    // …and cleaners: the saved ones on their way, or nobody for a save from before M1-10.
+    const cleaning = expected.labor?.ants.filter((ant) => ant.task === 'clean').length ?? 0;
+    expect(work?.cleaners).toBe(cleaning);
     // …and directives: the saved split and marks, or the even split and none before M1-08.
     expect(container.port.query({ type: 'Directives' })?.shares).toEqual(
-      expected.directives?.workShares ?? DIRECTIVES_BALANCE.defaultShares,
+      expected.directives
+        ? withClean(expected.directives.workShares)
+        : DIRECTIVES_BALANCE.defaultShares,
     );
     expect(container.port.query({ type: 'Marks' })?.marks).toEqual(expected.marks?.marks ?? []);
     // …and weather and water: the saved ones, or a fresh start and the starting reserve before
@@ -253,6 +280,10 @@ describe('golden saves', () => {
     expect(container.port.query({ type: 'Weather' })).not.toBeNull();
     expect(container.port.query({ type: 'Moisture' })?.surface.length).toBe(25 * 25);
     expect(container.port.query({ type: 'Needs' })?.water.level).toBeGreaterThan(50);
+    // …and its waste: the saved amounts, or a clean nest and an empty midden before M1-10.
+    expect(container.port.query({ type: 'Waste' })?.middenMg).toBe(
+      expected.colony?.waste?.middenMg ?? 0,
+    );
     container.dispose();
   });
 });

@@ -4,9 +4,11 @@ import type {
   FoodInfo,
   MarksInfo,
   MoistureInfo,
+  WasteInfo,
   WeatherInfo,
 } from '@application/SimulationPort';
 import { ANT_CASTE_QUEEN, type SnapshotBuffer } from '@application/SnapshotBuffer';
+import { WASTE_BALANCE } from '@content/balance/waste';
 import { NEST_SLICE } from '@content/blueprints/nestSlice';
 import type { WeatherKind } from '@domain/climate/Weather';
 import { SeededRng } from '@domain/core/SeededRng';
@@ -23,6 +25,7 @@ import { GrassField } from '@view3d/garden/GrassField';
 import { GRASS_DENSITY_PER_DM2, type GrassLevel } from '@view3d/garden/grassLod';
 import { buildGrassTuft } from '@view3d/garden/grassTuft';
 import { MarkerView } from '@view3d/garden/MarkerView';
+import { MiddenView } from '@view3d/garden/MiddenView';
 import { TerrainView } from '@view3d/garden/TerrainView';
 import { buildTerrainMesh, buildTerrainSkirt } from '@view3d/garden/terrainMesh';
 import { WeatherView } from '@view3d/garden/WeatherView';
@@ -112,10 +115,15 @@ const WEATHER_MOODS: Readonly<Record<WeatherKind, LightingMood>> = {
   heat: { sun: 3.2, sunColor: [1, 0.88, 0.7], sky: 1.0 },
 };
 
-/** The weather and the soil's moisture (M1-09), asked for as often as the food. */
+/**
+ * The weather and the soil's moisture (M1-09), and the colony's waste (M1-10), asked for as
+ * often as the food.
+ */
 export interface ClimateSources {
   readonly weather: () => WeatherInfo | null;
   readonly moisture: () => MoistureInfo | null;
+  /** The colony's waste (M1-10): the midden's pile follows it. */
+  readonly waste: () => WasteInfo | null;
 }
 
 /**
@@ -148,6 +156,7 @@ export class GameScene {
   readonly #aphids: AphidView;
   readonly #aphidSource: () => AphidsInfo | null;
   readonly #marks: MarkerView;
+  readonly #midden: MiddenView;
   readonly #marksSource: () => MarksInfo | null;
   readonly #ground: GroundPicker;
   readonly #groundPoint = new Float32Array(2);
@@ -208,6 +217,11 @@ export class GameScene {
     const heightAt = (x: number, z: number) => ground.terrain.heightAt(x, z);
     this.#marksSource = marks;
     this.#marks = new MarkerView(heightAt);
+    this.#midden = new MiddenView(loader, heightAt, {
+      ...blueprint.midden,
+      mgPerPiece: WASTE_BALANCE.midden.mgPerPiece,
+      maxPieces: WASTE_BALANCE.midden.maxPieces,
+    });
     this.#ground = new GroundPicker(heightAt, { halfMm: blueprint.sizeMm / 2, ...GROUND_BAND });
     this.#backdrop = new Backdrop(loader, {
       radiusMm: BACKDROP_RADIUS_MM,
@@ -223,6 +237,7 @@ export class GameScene {
       this.#food.object,
       this.#aphids.object,
       this.#marks.object,
+      this.#midden.object,
       this.#backdrop.object,
       this.#surfaceAnts.object,
       this.#weather.object,
@@ -370,6 +385,7 @@ export class GameScene {
       this.#food.sync(this.#foodSource());
       this.#aphids.sync(this.#aphidSource());
       this.#marks.sync(this.#marksSource());
+      this.#midden.sync(this.#climate.waste());
       this.#syncClimate();
     }
     if (garden) {
@@ -402,6 +418,7 @@ export class GameScene {
     this.#food.dispose();
     this.#aphids.dispose();
     this.#marks.dispose();
+    this.#midden.dispose();
     this.#weather.dispose();
     this.#backdrop.dispose();
     this.#grass?.dispose();

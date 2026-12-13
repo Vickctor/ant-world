@@ -37,7 +37,7 @@ A tulajdonos döntései:
   - A `SetWorkShares` parancs csak ellenőriz: minden fajta szerepel, 0 és 100 közötti egész, az összeg 100. Ha nem, `invalid-value`; ha ugyanaz, `no-change`.
   - Az arányos igazítás a felület dolga (`rebalanceShares` az `application` rétegben): a mozgatott csúszka megkapja az értékét, a többiek a maradékon a régi arányuk szerint osztoznak, a legnagyobb maradék módszerével. A modellbe mindig a kész táblázat megy.
 - **Kvóta, nem szorzó:**
-  - A kint dolgozók létszámából (`outsideCap`) minden munkafajta legfeljebb a saját részét kapja (`WorkShares.quotas`, legnagyobb maradék, döntetlennél a korábbi fajta).
+  - A kint dolgozók létszámából (`outsideCap`) minden munkafajta legfeljebb a saját részét kapja (`WorkShares.quotas`, legnagyobb maradék, döntetlennél a korábbi fajta). Az M1-10 óta az első felderítő nélkül számolva ([ADR-0028](0028-hulladek-es-takaritas.md)).
   - Kvótán felül nem kap munkát senki abból a fajtából. Ami 0%, azt nem végzik.
   - A fel nem használt kvóta a fészekben marad, nem megy át a másik munkára. A játékos azt kapja, amit kért.
   - A hazaérő hangya csak akkor kér újra ugyanabból a munkából, ha a kvóta engedi (`keeps`, önmagát nem számolva).
@@ -68,7 +68,7 @@ A tulajdonos döntései:
   - A 6 → 7 migráció mindkettőhöz `null`-t ír: betöltéskor 50–50 és nincs jelölés.
   - Arany mentés: `tests/golden-saves/v7.hvsave`, 65–35-ös aránnyal és két jelöléssel.
 - **Kezelés és látvány:**
-  - Az `Irányítás` gomb a bal alsó sarokban nyitja a panelt (`ColonyPanel`): két csúszka 5%-os lépéssel, mellettük hány hangya végzi most; a felderítők száma; két jelölőeszköz; a jelölések listája törléssel.
+  - Az `Irányítás` gomb a bal alsó sarokban nyitja a panelt (`ColonyPanel`): két csúszka 5%-os lépéssel (az M1-10 óta három, 1%-os lépéssel, [ADR-0028](0028-hulladek-es-takaritas.md)), mellettük hány hangya végzi most; a felderítők száma; két jelölőeszköz; a jelölések listája törléssel.
   - Bekapcsolt eszköznél a kertben célkereszt a kurzor, és egy gyűrű mutatja, hova kerül a jelölés. Kattintásra lekerül, az eszköz kikapcsol. Esc-re is kikapcsol. Az elutasítás oka a panelen látszik.
   - A talajpont a kamera sugarából jön (`GroundPicker`): 1 mm-es lépésekkel a talaj magassági sávjában, a talaj alá lépésnél felezéssel.
   - A `MarkerView` a jelöléseket a talajra fekteti: halvány korong és élénk perem, zöld a gyűjtőhely, piros a kerülendő. Fajtánként egy korong- és egy peremháló, így legfeljebb négy rajzolási hívás, plusz egy az előnézetnek. A perem mélységteszt nélkül rajzolódik, a fű mögül is látszik.

@@ -4,7 +4,7 @@ import { NeedIcon } from '../components/NeedIcon';
 import { Stamp } from '../components/Stamp';
 import { WeatherIcon } from '../components/WeatherIcon';
 import { useViewModel } from '../hooks/useViewModel';
-import { formatHour, formatInteger, formatRoughDuration } from '../i18n/format';
+import { formatDecimal, formatHour, formatInteger, formatRoughDuration } from '../i18n/format';
 import { t } from '../i18n/t';
 import styles from './ColonyHud.module.css';
 
@@ -94,6 +94,12 @@ function hintOf(need: NeedMeter, name: string, level: string): string {
     return need.level === 0
       ? t('hud.humidityEmpty', { need: name })
       : t('hud.humidityHint', { need: name, level, status });
+  }
+  if (need.kind === 'cleanliness') {
+    if (need.level === 0) return t('hud.cleanlinessEmpty', { need: name });
+    if (need.wasteTenthsMg === 0) return t('hud.cleanlinessClean', { need: name, level });
+    const waste = formatDecimal(need.wasteTenthsMg / 10);
+    return t('hud.cleanlinessHint', { need: name, level, waste });
   }
   return need.level === 0
     ? t('hud.needEmpty', { need: name })

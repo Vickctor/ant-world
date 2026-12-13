@@ -2,11 +2,11 @@ import type { SpeciesProfile } from '../species/SpeciesProfile';
 import type { Colony } from './Colony';
 import type { Resource } from './Stores';
 
-export const NEED_KINDS = ['sugar', 'protein', 'water', 'humidity'] as const;
+export const NEED_KINDS = ['sugar', 'protein', 'water', 'humidity', 'cleanliness'] as const;
 /**
  * The colony's meters (docs/PLAN.md "A kolónia állapota"). Sugar and protein (M1-04), water
- * and humidity (M1-09); cleanliness joins with the waste (M1-10). Every meter but humidity
- * stands for a store.
+ * and humidity (M1-09), cleanliness (M1-10). Sugar, protein and water stand for a store,
+ * humidity for the brood chamber's soil, cleanliness for the waste in the nest.
  */
 export type NeedKind = (typeof NEED_KINDS)[number];
 
@@ -23,6 +23,8 @@ export interface NeedsScale {
   readonly criticalBelow: number;
   /** The brood chamber's soil: humidity is empty at `dry`, full from `moist` on (M1-09). */
   readonly humidity: { readonly dry: number; readonly moist: number };
+  /** The nest is dirty (cleanliness 0) with this much waste in it per ant (mg; M1-10). */
+  readonly cleanliness: { readonly dirtyMgPerAnt: number };
 }
 
 /** One meter, worked out from the stores or the soil. */
@@ -30,9 +32,9 @@ export interface NeedLevel {
   /** 0..100: how much of `fullBioDays` the store covers, or how moist the soil is. */
   readonly level: number;
   readonly status: NeedStatus;
-  /** A store meter's store (mg); 0 for humidity. */
+  /** A store meter's store (mg); the waste in the nest for cleanliness; 0 for humidity. */
   readonly storeMg: number;
-  /** What the colony uses per biological day now; 0 for humidity. */
+  /** What the colony uses per biological day now; 0 for humidity and cleanliness. */
   readonly dailyMg: number;
   /** Biological days the store lasts at today's use; Infinity when nothing uses it. */
   readonly bioDaysLeft: number;
@@ -63,6 +65,26 @@ export class NeedsEvaluator {
       protein: this.#level(colony, 'protein'),
       water: this.#level(colony, 'water'),
       humidity: this.#humidity(broodMoisture),
+      cleanliness: this.#cleanliness(colony),
+    };
+  }
+
+  /** The cleanliness meter (0..100), without building the report (the work asks often). */
+  cleanlinessOf(colony: Colony): number {
+    const dirtyMg = this.#scale.cleanliness.dirtyMgPerAnt * colony.population.agents.length;
+    if (!(dirtyMg > 0)) return 100;
+    return Math.max(0, Math.min(100, (1 - colony.waste.nestMg / dirtyMg) * 100));
+  }
+
+  #cleanliness(colony: Colony): NeedLevel {
+    const level = this.cleanlinessOf(colony);
+    return {
+      level,
+      status: this.#status(level),
+      storeMg: colony.waste.nestMg,
+      dailyMg: 0,
+      bioDaysLeft: Number.POSITIVE_INFINITY,
+      moisture: null,
     };
   }
 

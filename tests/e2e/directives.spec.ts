@@ -20,14 +20,18 @@ test('the panel splits the work and marks the garden', async ({ page }) => {
   const panel = page.getByTestId('colony-panel');
   await expect(panel).toBeVisible();
 
-  // The sliders move together: more gathering, less tending.
+  // The sliders move together: more gathering, less tending and cleaning, in proportion.
   const forage = page.getByTestId('work-share-forage');
   const tend = page.getByTestId('work-share-tend');
-  await expect(forage).toHaveValue('50');
+  const clean = page.getByTestId('work-share-clean');
+  await expect(forage).toHaveValue('40');
+  await expect(clean).toHaveValue('20');
   await forage.focus();
-  for (let k = 0; k < 4; k++) await page.keyboard.press('ArrowRight');
-  await expect(forage).toHaveValue('70');
-  await expect(tend).toHaveValue('30');
+  // Page Up: ten percent a press, the others moved in proportion each time (40 → 50 → 60).
+  for (let k = 0; k < 2; k++) await page.keyboard.press('PageUp');
+  await expect(forage).toHaveValue('60');
+  await expect(tend).toHaveValue('26');
+  await expect(clean).toHaveValue('14');
 
   // A gather mark where the garden is clicked, in the middle of the view.
   await page.getByTestId('mark-tool-gather').click();

@@ -74,7 +74,7 @@ export interface FoodInfo {
 export interface JobInfo {
   readonly id: number;
   readonly kind: JobKind;
-  /** The food it is about, if it still lies there. */
+  /** The food it is about, if it still lies there; null for cleaning. */
   readonly food: FoodKind | null;
   readonly slots: number;
   readonly taken: number;
@@ -94,6 +94,8 @@ export interface LaborInfo {
   readonly haulers: number;
   /** Workers tending aphids, or on their way to them or home with honeydew (M1-07). */
   readonly tenders: number;
+  /** Workers taking the nest's waste out to the midden (M1-10). */
+  readonly cleaners: number;
   /** Workers carrying food home now. */
   readonly carrying: number;
   readonly jobs: readonly JobInfo[];
@@ -182,6 +184,14 @@ export interface MoistureInfo {
   readonly store: number;
 }
 
+/** The colony's waste (M1-10, mg): in the nest, and on the midden. */
+export interface WasteInfo {
+  /** Grows when the midden does. */
+  readonly version: number;
+  readonly nestMg: number;
+  readonly middenMg: number;
+}
+
 /** Serializable read requests, so the simulation can later move to a worker unchanged. */
 export type Query =
   | { readonly type: 'Time' }
@@ -195,7 +205,8 @@ export type Query =
   | { readonly type: 'Directives' }
   | { readonly type: 'Marks' }
   | { readonly type: 'Weather' }
-  | { readonly type: 'Moisture' };
+  | { readonly type: 'Moisture' }
+  | { readonly type: 'Waste' };
 
 export interface QueryResults {
   readonly Time: TimeInfo;
@@ -220,6 +231,8 @@ export interface QueryResults {
   readonly Weather: WeatherInfo | null;
   /** The same object while the moisture stays; null without a garden. */
   readonly Moisture: MoistureInfo | null;
+  /** A new object every time; null without a colony. */
+  readonly Waste: WasteInfo | null;
 }
 
 export type QueryResult<Q extends Query> = QueryResults[Q['type']];

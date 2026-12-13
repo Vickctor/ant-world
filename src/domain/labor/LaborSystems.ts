@@ -56,7 +56,7 @@ export class LaborPlanSystem implements SimSystem {
   }
 
   update(context: SystemContext): void {
-    const { food, aphids, marks } = context.state;
-    if (food) this.#planner.update(this.#labor.jobs, food, aphids, marks);
+    const { food, aphids, marks, colony } = context.state;
+    if (food) this.#planner.update(this.#labor.jobs, food, aphids, marks, colony?.waste ?? null);
   }
 }

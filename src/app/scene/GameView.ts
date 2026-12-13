@@ -6,6 +6,7 @@ import type {
   FoodInfo,
   MarksInfo,
   MoistureInfo,
+  WasteInfo,
   WeatherInfo,
 } from '@application/SimulationPort';
 import type { SnapshotBuffer } from '@application/SnapshotBuffer';
@@ -46,6 +47,8 @@ export interface GameViewInput {
   /** The weather and the soil's moisture (M1-09), asked for as often as the food. */
   readonly weather: () => WeatherInfo | null;
   readonly moisture: () => MoistureInfo | null;
+  /** The colony's waste (M1-10): the midden shows it. */
+  readonly waste: () => WasteInfo | null;
   /** The directives: with a mark tool armed, a click on the garden places a mark. */
   readonly directives: ColonyController;
   /** The size of a mark the tool places (mm), for its preview under the pointer. */
@@ -126,7 +129,11 @@ export class GameView {
       this.#input.food,
       this.#input.aphids,
       this.#input.marks,
-      { weather: this.#input.weather, moisture: this.#input.moisture },
+      {
+        weather: this.#input.weather,
+        moisture: this.#input.moisture,
+        waste: this.#input.waste,
+      },
     );
     this.#scene = scene;
     // A tool put away (placed, or cancelled in the panel) takes its preview with it.

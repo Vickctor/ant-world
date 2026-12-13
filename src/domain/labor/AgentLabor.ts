@@ -125,7 +125,8 @@ export class AgentLabor implements LaborModel {
       snapshot.antVisual[v + 2] = this.#clip(i, kind !== null && agents.carriedMg(i) > 0);
       let piece = CARRY_NOTHING;
       let crop = 0;
-      if (kind && this.#planner.carryOf(kind) === 'crop') {
+      // Waste (M1-10) is carried in the mandibles, like a bite.
+      if (kind && kind !== 'waste' && this.#planner.carryOf(kind) === 'crop') {
         crop = Math.min(255, Math.round((agents.carriedMg(i) / this.#planner.tripMg(kind)) * 255));
       } else if (kind) {
         piece = code;

@@ -65,6 +65,9 @@ describe('foraging', () => {
     game.port.on('FoodFound', (e) => seen.push(`found ${e.kind}`));
     game.port.on('FoodEaten', (e) => seen.push(`eaten ${e.kind}`));
     const { agents } = game.work.labor;
+    // Cleaning off, as before M1-10: of the three workers out besides the scout, two may
+    // forage. With its default fifth, cleaning would keep one of them for itself (ADR-0028).
+    game.port.send({ type: 'SetWorkShares', shares: { forage: 50, tend: 50, clean: 0 } });
     drop(game, 'biscuit');
     frames.frame();
     const crumb = game.port.query({ type: 'Food' })?.items[0]?.id;

@@ -3,16 +3,18 @@ import type { Colony } from '../colony/Colony';
 import type { Hashable, StateHasher } from '../core/StateHasher';
 import { FOOD_KINDS, type FoodKind } from '../world/FoodItem';
 
-export const TASKS = ['nest', 'scout', 'haul', 'tend'] as const;
+export const TASKS = ['nest', 'scout', 'haul', 'tend', 'clean'] as const;
 /**
  * What an ant works at (docs/ARCHITECTURE.md "NPC-hangyák"): inside, scouting, hauling a
- * piece of food home, or tending a plant's aphids for honeydew (M1-07).
+ * piece of food home, tending a plant's aphids for honeydew (M1-07), or carrying the nest's
+ * waste out to the midden (M1-10).
  */
 export type Task = (typeof TASKS)[number];
 export const TASK_NEST = 0;
 export const TASK_SCOUT = 1;
 export const TASK_HAUL = 2;
 export const TASK_TEND = 3;
+export const TASK_CLEAN = 4;
 
 export const STEPS = [
   'wander',
@@ -25,12 +27,17 @@ export const STEPS = [
   'return',
   'toAphids',
   'tend',
+  'toWaste',
+  'pickWaste',
+  'toMidden',
+  'dump',
 ] as const;
 /**
  * Where an ant is in its task: the actions of docs/ARCHITECTURE.md "NPC-hangyák" (`MoveTo`,
  * `PickUp`, `Drop`, `Tend`, `Wait`) as the steps of a trip. Hauling is toFood → approach →
- * take → toStore → unload; tending is toAphids → tend → toStore → unload; scouting is
- * patrol (… the steps of a trip, when it finds food or aphids) → return.
+ * take → toStore → unload; tending is toAphids → tend → toStore → unload; cleaning is
+ * toWaste → pickWaste → toMidden → dump (M1-10); scouting is patrol (… the steps of a trip,
+ * when it finds food or aphids) → return.
  */
 export type Step = (typeof STEPS)[number];
 export const STEP_WANDER = 0;
@@ -43,6 +50,10 @@ export const STEP_UNLOAD = 6;
 export const STEP_RETURN = 7;
 export const STEP_TO_APHIDS = 8;
 export const STEP_TEND = 9;
+export const STEP_TO_WASTE = 10;
+export const STEP_PICK_WASTE = 11;
+export const STEP_TO_MIDDEN = 12;
+export const STEP_DUMP = 13;
 
 export const AGENT_STATES = ['idle', 'moving', 'working', 'resting'] as const;
 /** The four-state machine that carries out the steps. Idle ants choose what to do next. */
@@ -52,23 +63,44 @@ export const STATE_MOVING = 1;
 export const STATE_WORKING = 2;
 export const STATE_RESTING = 3;
 
-/** What an ant carries, per ant: sugar, protein and water (mg; water from M1-09). */
-export const CARRY_STRIDE = 3;
+/**
+ * What an ant carries, per ant: sugar, protein and water (mg; water from M1-09), and waste:
+ * the inedible part of a bite, or the nest's waste a cleaner takes out (M1-10).
+ */
+export const CARRY_STRIDE = 4;
 export const CARRY_SUGAR = 0;
 export const CARRY_PROTEIN = 1;
 export const CARRY_WATER = 2;
+export const CARRY_WASTE = 3;
 
 /** `carryKind` of an ant that carries nothing. */
 export const CARRY_NOTHING = 0;
 
-/** The carry byte of a kind of food: its place in FOOD_KINDS, plus one. */
-export function carryCode(kind: FoodKind): number {
-  return FOOD_KINDS.indexOf(kind) + 1;
+/** What an ant can carry: a kind of food, or the nest's waste (M1-10). */
+export const CARRY_KINDS = [...FOOD_KINDS, 'waste'] as const;
+export type CarryKind = (typeof CARRY_KINDS)[number];
+
+export function isCarryKind(value: unknown): value is CarryKind {
+  return typeof value === 'string' && (CARRY_KINDS as readonly string[]).includes(value);
 }
 
-/** The kind of food behind a carry byte, or null. */
-export function carriedKind(code: number): FoodKind | null {
-  return code > 0 ? (FOOD_KINDS[code - 1] ?? null) : null;
+/** The carry byte of what an ant carries: its place in CARRY_KINDS, plus one. */
+export function carryCode(kind: CarryKind): number {
+  return CARRY_KINDS.indexOf(kind) + 1;
+}
+
+/** The carry byte of the nest's waste. */
+export const CARRY_WASTE_CODE = carryCode('waste');
+
+/** What lies behind a carry byte, or null. */
+export function carriedKind(code: number): CarryKind | null {
+  return code > 0 ? (CARRY_KINDS[code - 1] ?? null) : null;
+}
+
+/** The kind of food behind a carry byte; null for nothing or waste. */
+export function carriedFood(code: number): FoodKind | null {
+  const kind = carriedKind(code);
+  return kind === null || kind === 'waste' ? null : kind;
 }
 
 /**
@@ -95,7 +127,7 @@ export class AntAgents implements Hashable {
   readonly item: Int32Array;
   /** What it carries home: `carryCode(kind)`, or CARRY_NOTHING. */
   readonly carryKind: Uint8Array;
-  /** Sugar, protein and water it carries (mg), `CARRY_STRIDE` per ant. */
+  /** Sugar, protein, water and waste it carries (mg), `CARRY_STRIDE` per ant. */
   readonly carry: Float64Array;
   /** When its current trip began (motion time, ms). */
   readonly tripStart: Float64Array;
@@ -138,7 +170,8 @@ export class AntAgents implements Hashable {
     return (
       (this.carry[at + CARRY_SUGAR] ?? 0) +
       (this.carry[at + CARRY_PROTEIN] ?? 0) +
-      (this.carry[at + CARRY_WATER] ?? 0)
+      (this.carry[at + CARRY_WATER] ?? 0) +
+      (this.carry[at + CARRY_WASTE] ?? 0)
     );
   }
 
@@ -189,6 +222,7 @@ export class AntAgents implements Hashable {
         .float64(this.carry[i * CARRY_STRIDE + CARRY_SUGAR] ?? 0)
         .float64(this.carry[i * CARRY_STRIDE + CARRY_PROTEIN] ?? 0)
         .float64(this.carry[i * CARRY_STRIDE + CARRY_WATER] ?? 0)
+        .float64(this.carry[i * CARRY_STRIDE + CARRY_WASTE] ?? 0)
         .float64(this.tripStart[i] ?? 0)
         .uint32(this.patrolLeft[i] ?? 0);
     }

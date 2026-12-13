@@ -31,6 +31,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0025](0025-leveltetu-telep-es-a-noveny.md) | Levéltetű-telep a pitypang virágszárán, felmászható növény, fejés a begybe | Elfogadva (M1-07) |
 | [0026](0026-munkamegosztas-es-jelolesek.md) | Munkamegosztás kvótákkal, gyűjtő- és kerülendő helyek a kertben | Elfogadva (M1-08) |
 | [0027](0027-idojaras-nedvesseg-es-viz.md) | Időjárás Markov-lánccal, nedvességmezők, víz és páratartalom | Elfogadva (M1-09) |
+| [0028](0028-hulladek-es-takaritas.md) | Hulladék a fészekben, takarítás harmadik csúszkával, szemétdomb a kertben | Elfogadva (M1-10) |
 
 ## Sablon
 

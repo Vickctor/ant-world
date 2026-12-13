@@ -1,7 +1,6 @@
 import type { Locomotion } from '../agents/Locomotion';
 import type { RouteFollower } from '../agents/RouteFollower';
 import type { Hashable, StateHasher } from '../core/StateHasher';
-import type { FOOD_KINDS } from '../world/FoodItem';
 import type { RegionId } from '../world/Region';
 import {
   AGENT_STATES,
@@ -11,7 +10,9 @@ import {
   CARRY_PROTEIN,
   CARRY_STRIDE,
   CARRY_SUGAR,
+  CARRY_WASTE,
   CARRY_WATER,
+  type CarryKind,
   carriedKind,
   carryCode,
   STEPS,
@@ -33,12 +34,16 @@ export interface SavedGoal {
   readonly tieBreak: number;
 }
 
-/** What an ant carries home: kind, food and water (mg; water from schema 8). */
+/**
+ * What an ant carries: a kind of food or the nest's waste, its food and water, and the waste
+ * it carries (mg; water from schema 8, waste from schema 9).
+ */
 export interface SavedLoad {
-  readonly kind: (typeof FOOD_KINDS)[number];
+  readonly kind: CarryKind;
   readonly sugarMg: number;
   readonly proteinMg: number;
   readonly waterMg: number;
+  readonly wasteMg: number;
 }
 
 /** One ant at work, as the save holds it (schema 5). */
@@ -135,6 +140,7 @@ export class ColonyLabor implements Hashable {
               sugarMg: agents.carry[i * CARRY_STRIDE + CARRY_SUGAR] ?? 0,
               proteinMg: agents.carry[i * CARRY_STRIDE + CARRY_PROTEIN] ?? 0,
               waterMg: agents.carry[i * CARRY_STRIDE + CARRY_WATER] ?? 0,
+              wasteMg: agents.carry[i * CARRY_STRIDE + CARRY_WASTE] ?? 0,
             }
           : null,
         tripStartMs: agents.tripStart[i] ?? 0,
@@ -180,6 +186,7 @@ export class ColonyLabor implements Hashable {
       agents.carry[i * CARRY_STRIDE + CARRY_SUGAR] = ant.load?.sugarMg ?? 0;
       agents.carry[i * CARRY_STRIDE + CARRY_PROTEIN] = ant.load?.proteinMg ?? 0;
       agents.carry[i * CARRY_STRIDE + CARRY_WATER] = ant.load?.waterMg ?? 0;
+      agents.carry[i * CARRY_STRIDE + CARRY_WASTE] = ant.load?.wasteMg ?? 0;
       agents.tripStart[i] = ant.tripStartMs;
       agents.patrolLeft[i] = ant.patrolLeft;
       restored++;

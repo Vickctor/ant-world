@@ -3,8 +3,11 @@
  * the marks on the garden. Percent, millimetres, navigation step costs.
  */
 export const DIRECTIVES_BALANCE = {
-  /** The split a new colony starts with: even, so the ants' own choices decide. */
-  defaultShares: { forage: 50, tend: 50 },
+  /**
+   * The split a new colony starts with: foraging and tending even, so the ants' own choices
+   * decide, and a fifth for cleaning (M1-10), which needs few hands.
+   */
+  defaultShares: { forage: 40, tend: 40, clean: 20 },
   marks: {
     /** A mark's radius, smallest and largest (mm). */
     radiusMm: [15, 60] as const,

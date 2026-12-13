@@ -103,10 +103,10 @@ hangyavilag/
                             weatherCommandHandlers (M1-09); később SeasonModel, SoilTemperature, ThermalResponse
       species/              SpeciesProfile (az adatok a content/species alatt: lasiusNiger)
       difficulty/           DifficultyPolicy, KidMode, NormalMode, RealisticMode
-      colony/               Colony, Queen, Ant, Population, NameGenerator, startingColony (M1-02); később Brood,
-                            Stores, NeedsEvaluator, WorkShares, Rationing
-      rules/                Rule, RuleSystem, Metabolism, Hydration (M1-09); később QueenLaying, BroodDevelopment,
-                            Mortality, Spoilage, Mold
+      colony/               Colony, Queen, Ant, Population, NameGenerator, startingColony (M1-02), Stores,
+                            NeedsEvaluator, WorkShares, Waste (M1-10); később Brood, Rationing
+      rules/                Rule, RuleSystem, Metabolism, Hydration (M1-09), Spoilage (M1-10); később QueenLaying,
+                            BroodDevelopment, Mortality, Mold
       labor/                WorkKind, JobBoard (+ Job), DemandPlanner, LaborAllocator, LaborModel, AgentLabor,
                             AntAgents (a hangyák munkaállapota), NpcBrain, ColonyLabor (a mentett munka),
                             LaborSystems, LaborActivities, TripStats, WorldOps; később ThroughputLabor
@@ -163,7 +163,7 @@ hangyavilag/
                             GardenDecorView (kövek, levelek, növények, assetenként egy háló), FoodView (az élelem,
                             fajtánként egy friss és egy romlott háló), GardenPropsView
                             (a mérőjelenet kellékei), MarkerView (a jelölések, M1-08), PlantView, WeatherView,
-                            SeasonTint
+                            MiddenView (a szemétdomb, M1-10), SeasonTint
       crowd/                antRig (csontszerződés), antColors (színtábla), placeholderAnt, syntheticClips,
                             AntCrowdView, SnapshotCrowdWriter (pillanatkép → példányok, kasztonkénti méret),
                             RegionCrowd (egy régió hangyái az asset-betöltőből), BroodView
@@ -321,6 +321,11 @@ interface NeedsReport { level(k: NeedKind): number; status(k: NeedKind): 'ok' | 
 - A `Stores` harmadik erőforrása a víz (`'sugar' | 'protein' | 'water'`); a mentésben a `world.colony.stores.water` (8-as séma).
 - A `NeedsEvaluator` négy jelzőt ad: `sugar`, `protein`, `water` (hány napra elég) és `humidity`. A páratartalom a fiókakamra nedvessége a száraz és a nedves határ között (`evaluate(colony, broodMoisture)`), kert nélkül 100.
 
+**Az M1-10 óta** ([ADR-0028](adr/0028-hulladek-es-takaritas.md)):
+
+- A `Colony` része a `Waste`: a fészekben lévő és a szemétdombra kihordott hulladék mg-ban (`nestMg`, `middenMg`). A mentésben a `world.colony.waste` tartja (9-es séma).
+- Az ötödik jelző a `cleanliness`: 100 tiszta fészeknél, 0, ha hangyánként `dirtyMgPerAnt` hulladék van a fészekben (`cleanlinessOf`). Az elosztó ebből számolja a takarítás igényét.
+
 ### Szabályok
 
 A szabályok (`Rule`) rögzített sorrendben futnak, és csak a „főkönyvet” írják: készleteket, fiókákat, népességet, nedvességet, hulladékot. Mindegyik **lépésméret-független**: zárt képlettel vagy kockázati rátával (hazard rate) számol, így 300 db 1 másodperces lépés ugyanazt adja, mint egy 300 másodperces. Ez teszi lehetővé, hogy élőben és a távollét gyors kiszámításakor ugyanaz a kód fusson.
@@ -333,6 +338,8 @@ interface Rule { readonly id: RuleId; apply(ctx: RuleContext, dt: BioMs): void }
 **Az M1-04 óta:** a `RuleSystem` (`economy`, 1 s-os periódus) futtatja a szabályokat a legutóbbi futás óta eltelt biológiai idővel; a `RuleContext` a kolónia és a faj. Az első szabály a `Metabolism`: minden hangya a faja napi cukor- és fehérjeigényét veszi ki a készletből, az idővel arányosan, üres készletnél megállva. A lépésméret-függetlenséget a `tests/domain/rules` tesztjei őrzik (300 × 1 s = 1 × 300 s, egy nap másodpercenként = egy lépés, kiürülés közben is). Ha egy mentésből hiányzik egy azóta hozzáadott rendszer, az a mentés órájától indul, nem nulláról, így nem számolja fel a játék teljes múltját.
 
 **Az M1-09 óta:** a `RuleContext` új mezője a `climate` (`{ weather, nestMoisture }`, a mérőjelenetben `null`): a `RuleSystem` minden futáskor kitölti a mostani időjárásból és a fiókakamra meg a raktár átlagos nedvességéből. A második szabály a `Hydration`: nettó ütemmel számol (a nedves földből felvehető víz mínusz az időjárás szerinti fogyasztás), így a víz is lépésméret-független. A `Metabolism` most csak a cukrot és a fehérjét viszi.
+
+**Az M1-10 óta:** a harmadik szabály a `Spoilage`: a romló készlet (most csak a fehérje) tele jelzőn felüli része felezési idővel megromlik, és hulladék lesz a fészekben. Egy lépésen belül a tele szint állandó, a fölösleg exponenciálisan csökken, így ez is lépésméret-független.
 
 A hőmérséklet minden biológiai ütemre hat (fejlődés, petézés, fogyasztás, aktivitás). Ezt nem minden szabály számolja külön: a `ThermalResponse` tiszta függvény egy közös szorzót ad a helyi hőmérsékletből (lásd [Évszak, időjárás és a véletlen világ](#évszak-időjárás-és-a-véletlen-világ)).
 
@@ -371,7 +378,7 @@ A játékos a kolónia akarata ([ADR-0012](adr/0012-a-jatekos-szerepe-es-a-fejlo
 
 ```ts
 type ShareTable = Readonly<Record<WorkKind, number>>;   // egész százalékok, összegük 100;
-                                                        // most forage és tend, később nurse, dig, guard
+                                                        // most forage, tend és clean (M1-10), később nurse, dig, guard
 class WorkShares { version: number; of(kind: WorkKind): number; quotas(cap: number, out: Int32Array): void }
 
 interface MarkData {                      // felszíni jelölés (M1-08); a kamrajelölés az M3-ban jön
@@ -591,7 +598,9 @@ Az M1-07 óta (ADR-0025) a második munkafajta a levéltetű-gondozás (`tendAph
 
 Az M1-08 óta (ADR-0026) a játékos arányai kvótát adnak a két munkafajtának, a jelölések pedig a pontszámot és az útkeresést módosítják (lásd „Irányítás és fejlődés”).
 
-A munka modellállapot (`ColonyLabor`, 5-ös séma; a levéltetvekkel 6-os, az arányokkal és a jelölésekkel 7-es). Az elosztó semmit nem tárol: minden döntést a modellből számol, amikor egy hangya kér, így a betöltött játék pontosan úgy folytatódik, mint a meg nem szakított.
+Az M1-10 óta (ADR-0028) a harmadik munkafajta a takarítás (`cleanNest`, a `clean` munkaterület). A tervező akkor írja ki, ha hulladék van a fészekben. A takarító a raktárkamrából a szemétdombra hordja (`CARRY_WASTE`), a falat ehetetlen része pedig a gyűjtővel jön haza, és a fészekben hulladék lesz. A kvóták a kint dolgozók létszáma mínusz az első felderítő felett oszlanak el.
+
+A munka modellállapot (`ColonyLabor`, 5-ös séma; a levéltetvekkel 6-os, az arányokkal és a jelölésekkel 7-es, a takarítással 9-es). Az elosztó semmit nem tárol: minden döntést a modellből számol, amikor egy hangya kér, így a betöltött játék pontosan úgy folytatódik, mint a meg nem szakított.
 
 Az útidő nem hangolt állandó: a `TripStats` a kolónia saját élő játékából méri (mozgóátlag), és ha még nincs adat, a `Pathfinder` távolságából becsül. Egy **kalibrációs teszt** 10, 50, 150 és 300 hangyás kolóniákon fél órát futtat mindkét módban ugyanabból a mentésből, és elvárja, hogy a behordott mennyiség ±25%-on, a mérők és a fiókák ±10%-on belül egyezzenek. A `tools/calibrate.ts` az eltérésből újraszámolja a hatékonysági tényezőket.
 
@@ -616,7 +625,7 @@ Az útidő nem hangolt állandó: a `TripStats` a kolónia saját élő játék�
 ```ts
 interface AntBrain { think(ant: Ant, ctx: AgentContext): void }
 
-interface Job {   // M1-06: 'haul', M1-07: 'tendAphids'; később 'nurse' | 'feedQueen' | 'clean' | 'dig' | 'moveBrood'
+interface Job {   // M1-06: 'haul', M1-07: 'tendAphids', M1-10: 'cleanNest'; később 'nurse' | 'feedQueen' | 'dig' | 'moveBrood'
   readonly id: number; readonly kind: JobKind;
   readonly target: number;              // a darab (élelem) azonosítója, illetve a növény sorszáma
   readonly slots: number; readonly taken: number; readonly free: number;
@@ -775,6 +784,7 @@ type Command =
   | { type: 'DebugDig'; x: number; y: number; radius: number; depth: number; fill: boolean }
                                                          // M0-08: korong kiásása / betemetése a szeletben
   | { type: 'DebugSetWeather'; kind: WeatherKind | null } // M1-09: időjárás rögzítése (null = a lánc szerint)
+  | { type: 'DebugAddWaste'; mg: number }                // M1-10: hulladék a fészekbe
   | { type: 'RenameAnt'; antId: AntId; name: string }
   | { type: 'SetWorkShares'; shares: ShareTable }      // M1-08: egész százalékok, összegük 100
   | { type: 'MarkSurface'; kind: 'gather' | 'avoid'; x: Mm; z: Mm; radiusMm: Mm }   // M1-08: a kertben
@@ -809,7 +819,8 @@ interface SimulationPort {
                                                      // Aphids (M1-07, a telepek és az ülőhelyek, verzió szerint),
                                                      // Directives és Marks (M1-08, verzió szerint),
                                                      // Weather (M1-09: most, előrejelzés, behúzódás),
-                                                     // Moisture (M1-09: a két mező másolata, verzió szerint)
+                                                     // Moisture (M1-09: a két mező másolata, verzió szerint),
+                                                     // Waste (M1-10: a fészekben és a szemétdombon)
   readonly snapshots: SnapshotBuffer | null;         // M0-08-tól: előző és aktuális pillanatkép az interpolációhoz
   on<K extends DomainEvent['type']>(type: K, h: Handler<K>): Unsubscribe;
 }
@@ -846,7 +857,7 @@ A `SnapshotBuffer` (application) a két utolsó pillanatképet tartja: a szimul�
 ## A 3D nézet
 
 - **Import-kapu:** a Three.js csak a `view3d/gfx/three.ts` fájlon keresztül importálható; a TSL-anyagok, a `RendererFactory`, a minőségi fokozatok és a `PostPipeline` a `view3d/gfx` alatt élnek. Így a rendererfüggő kód egyetlen mappában van.
-- **Nézetosztályok:** `SceneRoot`, `RenderLoop`, `GardenCameraRig`, `SliceCameraRig`, `ViewSwitcher`, `CameraDirector`, `Backdrop`, `GardenDecorView`, `TerrainView`, `GrassField`, `PlantView`, `WeatherView`, `AntCrowdView`, `BroodView`, `PropInstances`, `SoilView`, `LightingRig`, `SelectionHighlight`. Mindegyik a konstruktorában kapja meg a függőségeit (anyag, assetbetöltő, port), és `dispose()` metódussal takarít.
+- **Nézetosztályok:** `SceneRoot`, `RenderLoop`, `GardenCameraRig`, `SliceCameraRig`, `ViewSwitcher`, `CameraDirector`, `Backdrop`, `GardenDecorView`, `TerrainView`, `GrassField`, `PlantView`, `WeatherView`, `MiddenView`, `AntCrowdView`, `BroodView`, `PropInstances`, `SoilView`, `LightingRig`, `SelectionHighlight`. Mindegyik a konstruktorában kapja meg a függőségeit (anyag, assetbetöltő, port), és `dispose()` metódussal takarít.
 - **Két nézet:** a felszíni és a szeletnézet ugyanabban a `SceneRoot`-ban él. A `ViewSwitcher` kameraúttal vált (a kamera lebukik a bejáratra, a szeletben az aknatetőtől húzódik ki), és amit az adott nézet nem mutat, azt nem rajzolja. A `CameraDirector` a nagyítást viszi át a két nézet között: a bejáratra nagyítva lefelé, a teljes szeleten túl kinagyítva felfelé ([ADR-0019](adr/0019-kert-hatter-es-nezetvaltas.md)). A HUD gombja a `SceneViews` porton át vált. A felszín hálója egyszerű rács a magasságmezőből; csak a kupac környékén változik, ezért a fő szálon frissül.
 - **Indulás:** a 3D nézet külön darabban töltődik a mentés betöltésével párhuzamosan; a játékciklus a bemelegítése (anyagfordítás, első kép) után indul, legfeljebb 8 másodperc várakozással, hogy a hosszú első képkocka ne számítson távollétnek.
 - **Renderer:** `WebGPURenderer` automatikus WebGL2-visszaeséssel, TSL-anyagokkal ([ADR-0007](adr/0007-renderer-es-3d-reteg.md)). Az M0-05 mérése szerint mindkét backend bőven a keretben van, és a képük gyakorlatilag azonos; a kerti jelenetre az M0-07 mérése megerősítette ([ADR-0014](adr/0014-kerti-jelenet-es-fu.md)).

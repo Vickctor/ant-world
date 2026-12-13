@@ -25,6 +25,7 @@ import { STARTING_COLONY } from '@content/balance/colony';
 import { DIRECTIVES_BALANCE } from '@content/balance/directives';
 import { FOOD_BALANCE } from '@content/balance/food';
 import { NEEDS_BALANCE } from '@content/balance/needs';
+import { WASTE_BALANCE } from '@content/balance/waste';
 import { MOISTURE_BALANCE, WATER_BALANCE, WEATHER_BALANCE } from '@content/balance/weather';
 import { GARDEN_PATCH } from '@content/blueprints/gardenPatch';
 import { NEST_SLICE } from '@content/blueprints/nestSlice';
@@ -50,6 +51,7 @@ import { WORK_SHARE_COMMAND_HANDLERS } from '@domain/labor/workShareCommandHandl
 import { Hydration } from '@domain/rules/Hydration';
 import { Metabolism } from '@domain/rules/Metabolism';
 import { RuleSystem } from '@domain/rules/RuleSystem';
+import { Spoilage } from '@domain/rules/Spoilage';
 import { CommandProcessor } from '@domain/sim/CommandProcessor';
 import { hydrate } from '@domain/sim/hydrate';
 import type { SaveGame } from '@domain/sim/SaveGame';
@@ -242,6 +244,8 @@ export class GameContainer {
           chambers: MOISTURE_BALANCE.chambers,
           fullBioDays: NEEDS_BALANCE.fullBioDays,
         }),
+        // After the colony has eaten: what is left above a full meter spoils (M1-10).
+        new Spoilage({ ...WASTE_BALANCE.spoilage, fullBioDays: NEEDS_BALANCE.fullBioDays }),
       ],
       species,
       moistureRules,

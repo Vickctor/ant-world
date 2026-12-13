@@ -64,7 +64,7 @@ function drop(game: GameContainer, frames: ManualFrames, kind: 'apple' | 'biscui
 /** Average haulers and tenders over minutes 15–40, with food dropped every five minutes. */
 function workMix(forage: number) {
   const { game, frames } = boot();
-  game.port.send({ type: 'SetWorkShares', shares: { forage, tend: 100 - forage } });
+  game.port.send({ type: 'SetWorkShares', shares: { forage, tend: 100 - forage, clean: 0 } });
   const { agents } = game.work.labor;
   let haul = 0;
   let tend = 0;
@@ -231,14 +231,14 @@ describe('the player’s directives', () => {
     async () => {
       const clock = new FakeClock();
       const first = boot({ seed: 7 }, clock);
-      first.game.port.send({ type: 'SetWorkShares', shares: { forage: 70, tend: 30 } });
+      first.game.port.send({ type: 'SetWorkShares', shares: { forage: 70, tend: 30, clean: 0 } });
       first.game.port.send({ type: 'MarkSurface', kind: 'avoid', x: -60, z: 120, radiusMm: 30 });
       first.game.port.send({ type: 'MarkSurface', kind: 'gather', x: 120, z: -20, radiusMm: 40 });
       first.frames.frames(14 * MINUTE);
       await first.game.saves?.saveNow();
       const save = first.saves.saved.at(-1);
       if (!save) throw new Error('a save expected');
-      expect(save.game.directives?.workShares).toEqual({ forage: 70, tend: 30 });
+      expect(save.game.directives?.workShares).toEqual({ forage: 70, tend: 30, clean: 0 });
       expect(save.game.world.marks?.marks.map((m) => m.kind)).toEqual(['avoid', 'gather']);
       const secondClock = new FakeClock();
       secondClock.wall = clock.wall;
@@ -257,7 +257,7 @@ describe('the player’s directives', () => {
         if (i === 45) {
           for (const { game } of [first, second]) {
             game.port.send({ type: 'ClearMark', markId: 1 });
-            game.port.send({ type: 'SetWorkShares', shares: { forage: 20, tend: 80 } });
+            game.port.send({ type: 'SetWorkShares', shares: { forage: 20, tend: 80, clean: 0 } });
           }
         }
         first.frames.frames(FPS);

@@ -6,6 +6,7 @@ import { Colony } from '../colony/Colony';
 import { Population } from '../colony/Population';
 import { Queen } from '../colony/Queen';
 import { Stores } from '../colony/Stores';
+import { Waste } from '../colony/Waste';
 import { RngStreams } from '../core/RngStreams';
 import { SeededRng } from '../core/SeededRng';
 import { bioMs } from '../core/units';
@@ -78,8 +79,10 @@ function restoreColony(saved: SavedColony): Colony {
   // A colony from before M1-04 has no stores, one from before M1-09 no water: the game gives
   // it the starting reserve.
   const stores = saved.stores;
+  // One from before M1-10 starts clean.
   return new Colony(
     population,
     stores ? new Stores({ ...stores, water: stores.water ?? 0 }) : undefined,
+    saved.waste ? new Waste(saved.waste) : undefined,
   );
 }

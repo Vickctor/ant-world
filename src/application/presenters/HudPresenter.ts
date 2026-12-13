@@ -19,6 +19,8 @@ export interface NeedMeter {
    * minutes; null when nothing uses it.
    */
   readonly minutesLeft: number | null;
+  /** Cleanliness (M1-10): the waste in the nest, in tenths of a mg; 0 for the others. */
+  readonly wasteTenthsMg: number;
 }
 
 /** One coming hour of the forecast (M1-09). */
@@ -48,7 +50,7 @@ export interface HudViewModel {
   /** Biology runs faster than the normal game tempo (founding, debug accelerator). */
   readonly accelerated: boolean;
   readonly bioScale: number;
-  /** Sugar, protein, water and humidity, in this order; empty without a colony. */
+  /** Sugar, protein, water, humidity and cleanliness, in this order; empty without a colony. */
   readonly needs: readonly NeedMeter[];
   /** Null without a garden. */
   readonly weather: WeatherBadge | null;
@@ -119,6 +121,7 @@ export class HudPresenter extends Presenter<HudViewModel> {
       meter('protein', report.protein, bioScale),
       meter('water', report.water, bioScale),
       meter('humidity', report.humidity, bioScale),
+      meter('cleanliness', report.cleanliness, bioScale),
     ];
     const same = next.length === previous.length && next.every((m, i) => sameMeter(m, previous[i]));
     return same ? previous : next;
@@ -129,7 +132,8 @@ function meter(kind: NeedKind, need: NeedLevel, bioScale: number): NeedMeter {
   const minutesLeft = Number.isFinite(need.bioDaysLeft)
     ? Math.round((need.bioDaysLeft * MS_PER_DAY) / bioScale / MS_PER_MINUTE)
     : null;
-  return { kind, level: Math.round(need.level), status: need.status, minutesLeft };
+  const wasteTenthsMg = kind === 'cleanliness' ? Math.round(need.storeMg * 10) : 0;
+  return { kind, level: Math.round(need.level), status: need.status, minutesLeft, wasteTenthsMg };
 }
 
 function sameMeter(a: NeedMeter, b: NeedMeter | undefined): boolean {
@@ -138,6 +142,7 @@ function sameMeter(a: NeedMeter, b: NeedMeter | undefined): boolean {
     a.kind === b.kind &&
     a.level === b.level &&
     a.status === b.status &&
-    a.minutesLeft === b.minutesLeft
+    a.minutesLeft === b.minutesLeft &&
+    a.wasteTenthsMg === b.wasteTenthsMg
   );
 }

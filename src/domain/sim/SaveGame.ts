@@ -1,6 +1,7 @@
 import type { SavedMoisture } from '../climate/Moisture';
 import type { SavedWeather } from '../climate/Weather';
 import type { Caste } from '../colony/Ant';
+import type { WasteAmounts } from '../colony/Waste';
 import type { RngState } from '../core/Rng';
 import type { SavedLabor } from '../labor/ColonyLabor';
 import type { ShareTable } from '../labor/WorkShares';
@@ -17,7 +18,7 @@ import type { SystemTiming } from './SystemScheduler';
  * refused (ADR-0018). Raising it needs a migration and a golden save of the old version
  * (`tests/golden-saves`).
  */
-export const SAVE_SCHEMA_VERSION = 8;
+export const SAVE_SCHEMA_VERSION = 9;
 
 /**
  * The whole model as plain data: what `serialize` writes and `hydrate` reads. Typed arrays
@@ -107,6 +108,11 @@ export interface SavedColony {
    * starting reserve when the game loads it.
    */
   readonly stores: SavedStores | null;
+  /**
+   * The waste in the nest and on the midden (mg; M1-10, schema 9); null in an older save,
+   * which starts clean.
+   */
+  readonly waste: WasteAmounts | null;
 }
 
 /** The stores in mg; `water` is null in a save from before M1-09 (schema 8), which gets the

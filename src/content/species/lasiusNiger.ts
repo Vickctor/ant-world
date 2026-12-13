@@ -38,5 +38,7 @@ export const LASIUS_NIGER = {
   workAffinity: {
     forage: { midDays: 30, widthDays: 8 },
     tend: { midDays: 30, widthDays: 8 },
+    // Midden workers are older workers too (estimate, ADR-0028); the outside workers clean.
+    clean: { midDays: 30, widthDays: 8 },
   },
 } as const;

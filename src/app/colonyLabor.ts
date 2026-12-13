@@ -24,6 +24,7 @@ import { LaborPlanSystem, NpcSystem } from '@domain/labor/LaborSystems';
 import {
   type BrainContext,
   type LaborPlaces,
+  type MiddenPlaces,
   NpcBrain,
   type PlantPlaces,
 } from '@domain/labor/NpcBrain';
@@ -162,7 +163,14 @@ export function createColonyLabor(input: ColonyLaborInput): ColonyWork {
   });
 
   const natures = foodNatures(FOOD_BALANCE.kinds);
-  const planner = new DemandPlanner(natures, LABOR_BALANCE, APHID_BALANCE, ground.blueprint.plants);
+  const midden = ground.blueprint.midden;
+  const planner = new DemandPlanner(
+    natures,
+    LABOR_BALANCE,
+    APHID_BALANCE,
+    ground.blueprint.plants,
+    midden,
+  );
   const brain = new NpcBrain({
     agents,
     moves,
@@ -173,11 +181,12 @@ export function createColonyLabor(input: ColonyLaborInput): ColonyWork {
       LABOR_BALANCE,
       { x: ex, z: ez },
       ground.blueprint.plants,
+      midden,
     ),
     planner,
     jobs: labor.jobs,
     trips: labor.trips,
-    ops: new ColonyWorldOps(food, aphids, colony.stores, natures),
+    ops: new ColonyWorldOps(food, aphids, colony.stores, colony.waste, natures),
     places,
     surface,
     balance: {
@@ -275,7 +284,7 @@ const PLANT_FOOT_SEARCH_CELLS = 3;
 
 /**
  * Where the colony's ants go: chamber floors, the store chamber, the queen's, the garden, the
- * plants' aphids.
+ * plants' aphids, the midden.
  */
 function colonyPlaces(
   input: ColonyLaborInput,
@@ -299,7 +308,34 @@ function colonyPlaces(
     // From the seed alone, not the game's streams: the same garden every time it loads.
     patrol: ringGoals(surface, ex, ez, new SeededRng(input.seed).fork('patrol')),
     plants,
+    midden: middenPlaces(input.ground.blueprint.midden, surface),
   };
+}
+
+/** The garden cells on the midden (M1-10): every walkable cell whose centre lies on it. */
+function middenPlaces(
+  midden: { readonly x: number; readonly z: number; readonly radiusMm: number },
+  surface: SurfaceNav,
+): MiddenPlaces {
+  const cells: number[] = [];
+  const step = surface.cellMm;
+  const anchor = new Float32Array(ANCHOR_FLOATS);
+  const reach = Math.ceil(midden.radiusMm / step);
+  for (let dz = -reach; dz <= reach; dz++) {
+    for (let dx = -reach; dx <= reach; dx++) {
+      const cell = surface.nearestWalkable(midden.x + dx * step, midden.z + dz * step, 0);
+      if (cell < 0 || cells.includes(cell)) continue;
+      surface.anchor(cell, anchor, 0);
+      const x = (anchor[0] ?? 0) - midden.x;
+      const z = (anchor[2] ?? 0) - midden.z;
+      if (Math.hypot(x, z) <= midden.radiusMm) cells.push(cell);
+    }
+  }
+  if (cells.length === 0) {
+    const centre = surface.nearestWalkable(midden.x, midden.z, 3);
+    if (centre >= 0) cells.push(centre);
+  }
+  return { x: midden.x, z: midden.z, cells };
 }
 
 /** Floor cells across a chamber (grid coordinates, y up), nearest the cut face first. */

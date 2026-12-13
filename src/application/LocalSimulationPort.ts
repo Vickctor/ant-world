@@ -6,7 +6,7 @@ import type { NeedsEvaluator } from '@domain/colony/NeedsEvaluator';
 import type { DomainEventOf, DomainEventType } from '@domain/core/DomainEvent';
 import type { EventBus, Unsubscribe } from '@domain/core/EventBus';
 import type { EpochMs } from '@domain/core/units';
-import { TASK_HAUL, TASK_SCOUT, TASK_TEND } from '@domain/labor/AntAgents';
+import { TASK_CLEAN, TASK_HAUL, TASK_SCOUT, TASK_TEND } from '@domain/labor/AntAgents';
 import type { ColonyLabor } from '@domain/labor/ColonyLabor';
 import { JOB_KINDS, type JobKind } from '@domain/labor/WorkKind';
 import type { Command } from '@domain/sim/Command';
@@ -153,6 +153,12 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
         return this.#weatherInfo();
       case 'Moisture':
         return this.#moistureInfo();
+      case 'Waste': {
+        const waste = this.#simulation.colony?.waste;
+        return waste
+          ? { version: waste.version, nestMg: waste.nestMg, middenMg: waste.middenMg }
+          : null;
+      }
     }
   }
 
@@ -244,11 +250,17 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
       scouts: agents.countTask(TASK_SCOUT),
       haulers: agents.countTask(TASK_HAUL),
       tenders: agents.countTask(TASK_TEND),
+      cleaners: agents.countTask(TASK_CLEAN),
       carrying,
       jobs: jobs.jobs.map((job) => ({
         id: job.id,
         kind: job.kind,
-        food: job.kind === 'haul' ? (food?.byId(job.target)?.kind ?? null) : 'honeydew',
+        food:
+          job.kind === 'haul'
+            ? (food?.byId(job.target)?.kind ?? null)
+            : job.kind === 'tendAphids'
+              ? 'honeydew'
+              : null,
         slots: job.slots,
         taken: job.taken,
       })),

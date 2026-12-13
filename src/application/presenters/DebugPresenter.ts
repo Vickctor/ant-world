@@ -77,6 +77,13 @@ export interface LaborDebugModel {
   /** Trips home from the aphids (M1-07), and their average. */
   readonly tendTrips: number;
   readonly meanTendTripMs: number | null;
+  /** Workers cleaning, and their trips to the midden (M1-10). */
+  readonly cleaners: number;
+  readonly cleanTrips: number;
+  readonly meanCleanTripMs: number | null;
+  /** The colony's waste, to 0.01 mg: in the nest and on the midden. */
+  readonly wasteNestMg: number;
+  readonly wasteMiddenMg: number;
 }
 
 export interface AphidsDebugModel {
@@ -244,6 +251,7 @@ export class DebugPresenter extends Presenter<DebugViewModel> {
   static #labor(port: SimulationPort, previous: LaborDebugModel | null): LaborDebugModel | null {
     const info = port.query({ type: 'Labor' });
     if (!info) return null;
+    const waste = port.query({ type: 'Waste' });
     const next: LaborDebugModel = {
       scouts: info.scouts,
       haulers: info.haulers,
@@ -254,6 +262,11 @@ export class DebugPresenter extends Presenter<DebugViewModel> {
       meanTripMs: info.trips.haul.meanMs,
       tendTrips: info.trips.tendAphids.count,
       meanTendTripMs: info.trips.tendAphids.meanMs,
+      cleaners: info.cleaners,
+      cleanTrips: info.trips.cleanNest.count,
+      meanCleanTripMs: info.trips.cleanNest.meanMs,
+      wasteNestMg: Math.round((waste?.nestMg ?? 0) * 100) / 100,
+      wasteMiddenMg: Math.round((waste?.middenMg ?? 0) * 100) / 100,
     };
     return previous &&
       previous.scouts === next.scouts &&
@@ -264,7 +277,12 @@ export class DebugPresenter extends Presenter<DebugViewModel> {
       previous.trips === next.trips &&
       previous.meanTripMs === next.meanTripMs &&
       previous.tendTrips === next.tendTrips &&
-      previous.meanTendTripMs === next.meanTendTripMs
+      previous.meanTendTripMs === next.meanTendTripMs &&
+      previous.cleaners === next.cleaners &&
+      previous.cleanTrips === next.cleanTrips &&
+      previous.meanCleanTripMs === next.meanCleanTripMs &&
+      previous.wasteNestMg === next.wasteNestMg &&
+      previous.wasteMiddenMg === next.wasteMiddenMg
       ? previous
       : next;
   }

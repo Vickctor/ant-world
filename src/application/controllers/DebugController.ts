@@ -57,6 +57,11 @@ export class DebugController {
     this.#port.send({ type: 'DebugDropFood', kind });
   }
 
+  /** Puts `mg` of waste into the nest (M1-10), to try the cleaning. */
+  addWaste(mg: number): void {
+    this.#port.send({ type: 'DebugAddWaste', mg });
+  }
+
   /** Holds the garden's weather (M1-09); `null` lets it go its own way again. */
   setWeather(kind: WeatherKind | null): void {
     this.#port.send({ type: 'DebugSetWeather', kind });

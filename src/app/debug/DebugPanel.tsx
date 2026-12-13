@@ -6,6 +6,7 @@ import type {
 } from '@application/presenters/DebugPresenter';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
 import { TIME_BALANCE } from '@content/balance/time';
+import { WASTE_BALANCE } from '@content/balance/waste';
 import { WEATHER_KINDS } from '@domain/climate/Weather';
 import { GAME_PHASES } from '@domain/time/GamePhase';
 import { FOOD_KINDS } from '@domain/world/FoodItem';
@@ -175,6 +176,7 @@ export function DebugPanel({ controller, view }: DebugPanelProps) {
           labor={vm.labor}
           aphids={vm.aphids}
           onDrop={(kind) => controller.dropFood(kind)}
+          onAddWaste={() => controller.addWaste(WASTE_BALANCE.debugAddMg)}
         />
       )}
       <Group title={t('debug.state')}>
@@ -238,9 +240,11 @@ function LaborGroup(props: {
   labor: NonNullable<View['labor']>;
   aphids: View['aphids'];
   onDrop: (kind: (typeof FOOD_KINDS)[number]) => void;
+  onAddWaste: () => void;
 }) {
   const { scouts, haulers, tenders, carrying, jobs, trips, meanTripMs } = props.labor;
-  const { tendTrips, meanTendTripMs } = props.labor;
+  const { tendTrips, meanTendTripMs, cleaners, cleanTrips, meanCleanTripMs } = props.labor;
+  const { wasteNestMg, wasteMiddenMg } = props.labor;
   const aphids = props.aphids;
   return (
     <Group title={t('debug.labor')}>
@@ -249,6 +253,7 @@ function LaborGroup(props: {
           scouts: formatInteger(scouts),
           haulers: formatInteger(haulers),
           tenders: formatInteger(tenders),
+          cleaners: formatInteger(cleaners),
           carrying: formatInteger(carrying),
         })}
       </Value>
@@ -260,6 +265,15 @@ function LaborGroup(props: {
       </Value>
       <Value label={t('debug.tendTrips')} testId="debug-tend-trips" raw={tendTrips}>
         {tripsText(tendTrips, meanTendTripMs)}
+      </Value>
+      <Value label={t('debug.cleanTrips')} testId="debug-clean-trips" raw={cleanTrips}>
+        {tripsText(cleanTrips, meanCleanTripMs)}
+      </Value>
+      <Value label={t('debug.waste')} testId="debug-waste" raw={wasteNestMg}>
+        {t('debug.wasteAmounts', {
+          nest: formatPrecise(wasteNestMg),
+          midden: formatPrecise(wasteMiddenMg),
+        })}
       </Value>
       {aphids && (
         <Value label={t('debug.aphids')} testId="debug-aphids" raw={aphids.count}>
@@ -280,6 +294,11 @@ function LaborGroup(props: {
             {t(`debug.foodKind.${kind}`)}
           </button>
         ))}
+      </Choice>
+      <Choice label={t('debug.addWaste')}>
+        <button type="button" data-testid="debug-add-waste" onClick={props.onAddWaste}>
+          {t('debug.addWasteButton', { mg: formatInteger(WASTE_BALANCE.debugAddMg) })}
+        </button>
       </Choice>
     </Group>
   );

@@ -22,6 +22,7 @@ export const hu = {
       protein: 'Fehérje',
       water: 'Víz',
       humidity: 'Páratartalom',
+      cleanliness: 'Tisztaság',
     },
     needStatus: {
       ok: 'elég',
@@ -38,6 +39,10 @@ export const hu = {
     needNotUsed: 'Most senki nem fogyasztja.',
     needEmpty: '{need}: elfogyott.',
     humidityEmpty: '{need}: a fiókakamra földje kiszáradt.',
+    // "Tisztaság: 80%. A fészekben 1,2 mg hulladék vár kihordásra."
+    cleanlinessHint: '{need}: {level}%. A fészekben {waste} mg hulladék vár kihordásra.',
+    cleanlinessClean: '{need}: {level}%. A fészekben nincs hulladék.',
+    cleanlinessEmpty: '{need}: a fészek tele van hulladékkal.',
   },
   weather: {
     label: 'Időjárás',
@@ -90,6 +95,10 @@ export const hu = {
       unloading: 'leadja, amit hozott, {place}',
       toAphids: 'a levéltetvekhez igyekszik',
       tending: 'levéltetveket fej {place}',
+      toWaste: 'a hulladékért megy',
+      pickingWaste: 'hulladékot szed fel {place}',
+      carryingWaste: 'hulladékot visz a szemétdombra',
+      dumping: 'lerakja a hulladékot a szemétdombon',
     },
     /** "épp egy kekszmorzsához siet." */
     toFood: {
@@ -175,6 +184,7 @@ export const hu = {
     work: {
       forage: 'Gyűjtés',
       tend: 'Levéltetű-gondozás',
+      clean: 'Takarítás',
     },
     /** "12 hangya" */
     ants: '{count} hangya',
@@ -243,11 +253,18 @@ export const hu = {
     names: 'Nevek',
     labor: 'Gyűjtés',
     laborOut: 'Kint dolgozik',
-    laborCounts: '{scouts} felderítő, {haulers} hordó, {tenders} fejő, ebből {carrying} cipel',
+    laborCounts:
+      '{scouts} felderítő, {haulers} hordó, {tenders} fejő, {cleaners} takarító, ebből {carrying} cipel',
     jobs: 'Ismert élelem',
     trips: 'Utak',
     tripsMean: '{count}, átlag {mean}',
     tendTrips: 'Fejőutak',
+    cleanTrips: 'Takarítóutak',
+    waste: 'Hulladék',
+    // "a fészekben 1,20 mg, a szemétdombon 4,00 mg"
+    wasteAmounts: 'a fészekben {nest} mg, a szemétdombon {midden} mg',
+    addWaste: 'Hulladék a fészekbe',
+    addWasteButton: '+{mg} mg',
     aphids: 'Levéltetvek',
     aphidsKnown: '{count} tetű, {honeydew} mg mézharmat vár',
     aphidsUnknown: '{count} tetű, még senki nem találta meg',

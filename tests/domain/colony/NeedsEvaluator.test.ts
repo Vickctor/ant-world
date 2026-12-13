@@ -11,6 +11,7 @@ const SCALE: NeedsScale = {
   lowBelow: 35,
   criticalBelow: 15,
   humidity: { dry: 0.15, moist: 0.35 },
+  cleanliness: { dirtyMgPerAnt: 0.4 },
 };
 const evaluator = new NeedsEvaluator(SPECIES, SCALE);
 
@@ -79,5 +80,23 @@ describe('NeedsEvaluator', () => {
     expect(report.protein.bioDaysLeft).toBe(Number.POSITIVE_INFINITY);
     expect(report.protein.level).toBe(100);
     expect(report.sugar.level).toBe(100);
+  });
+
+  it('shows the nest clean, dirtier with every mg of waste per ant (M1-10)', () => {
+    const colony = stocked(40);
+    const ants = colony.population.agents.length;
+    expect(evaluator.cleanlinessOf(colony)).toBe(100);
+    expect(evaluator.evaluate(colony).cleanliness).toMatchObject({ level: 100, status: 'ok' });
+    colony.waste.add(SCALE.cleanliness.dirtyMgPerAnt * ants * 0.7);
+    const report = evaluator.evaluate(colony);
+    expect(report.cleanliness.level).toBeCloseTo(30, 9);
+    expect(report.cleanliness.status).toBe('low');
+    expect(report.cleanliness.storeMg).toBeCloseTo(colony.waste.nestMg, 12);
+    expect(report.cleanliness.bioDaysLeft).toBe(Number.POSITIVE_INFINITY);
+    // What lies on the midden does not count.
+    colony.waste.dump(10);
+    expect(evaluator.cleanlinessOf(colony)).toBeCloseTo(30, 9);
+    colony.waste.add(100);
+    expect(evaluator.evaluate(colony).cleanliness).toMatchObject({ level: 0, status: 'critical' });
   });
 });

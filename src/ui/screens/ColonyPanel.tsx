@@ -17,8 +17,12 @@ export interface ColonyPanelProps {
   readonly controller: ColonyController;
 }
 
-/** A slider moves in steps of this many percent (the arrow keys too). */
-const SHARE_STEP = 5;
+/**
+ * A slider moves in steps of this many percent (the arrow keys too; Page Up and Down by ten).
+ * Whole percent: with three works the others move in proportion and leave any whole number,
+ * which a coarser slider would show rounded (M1-10).
+ */
+const SHARE_STEP = 1;
 const TOOLS: readonly MarkKind[] = ['gather', 'avoid'];
 
 /**

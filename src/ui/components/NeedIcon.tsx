@@ -6,8 +6,8 @@ export interface NeedIconProps {
 
 /**
  * A meter's ink drawing: a drop of honeydew for sugar, a small beetle for protein, a water
- * drop for water, a drop over the soil for humidity. Drawn in the current colour, so the
- * meter's status colours it.
+ * drop for water, a drop over the soil for humidity, a little brush for cleanliness. Drawn
+ * in the current colour, so the meter's status colours it.
  */
 export function NeedIcon({ kind }: NeedIconProps) {
   return (
@@ -48,6 +48,22 @@ export function NeedIcon({ kind }: NeedIconProps) {
             strokeWidth="0.6"
           />
           <path d="M1.5 11.5h13M3 14h2.5M7 14h2M10.5 14H13" fill="none" strokeWidth="1.1" />
+        </g>
+      )}
+      {kind === 'cleanliness' && (
+        <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M11.8 1.6 7.4 8.2" fill="none" strokeWidth="1.3" />
+          <path
+            d="M6.2 7.4 8.8 9.1 7.4 13.9C5.6 14.3 3.6 13.8 2 12.6 3.8 11.6 5 9.8 6.2 7.4Z"
+            fill="currentColor"
+            strokeWidth="0.6"
+          />
+          <path
+            d="M4.4 12.9 5.8 10.6M6.2 13.6 7 11"
+            fill="none"
+            strokeWidth="0.6"
+            stroke="var(--paper)"
+          />
         </g>
       )}
     </svg>

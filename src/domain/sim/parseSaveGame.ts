@@ -3,8 +3,9 @@ import type { SavedMoisture } from '../climate/Moisture';
 import type { SavedMoistureField } from '../climate/MoistureField';
 import { isWeatherKind, type SavedWeather, type WeatherKind } from '../climate/Weather';
 import { CASTES, type Caste, isAntName } from '../colony/Ant';
+import type { WasteAmounts } from '../colony/Waste';
 import type { RngState } from '../core/Rng';
-import { AGENT_STATES, STEPS, TASKS } from '../labor/AntAgents';
+import { AGENT_STATES, isCarryKind, STEPS, TASKS } from '../labor/AntAgents';
 import type { SavedAgent, SavedLabor } from '../labor/ColonyLabor';
 import type { JobData } from '../labor/JobBoard';
 import type { SavedTrips, TripRecord } from '../labor/TripStats';
@@ -251,7 +252,21 @@ function parseColony(raw: unknown): SavedColony | null {
   if (queens > 1) {
     throw new SaveFormatError('world.colony.ants', 'has more than one queen');
   }
-  return { nextAntId, ants, stores: parseStores(colony.stores) };
+  return {
+    nextAntId,
+    ants,
+    stores: parseStores(colony.stores),
+    waste: parseWaste(colony.waste),
+  };
+}
+
+function parseWaste(raw: unknown): WasteAmounts | null {
+  if (raw === null) return null;
+  const waste = record(raw, 'world.colony.waste');
+  return {
+    nestMg: nonNegative(waste.nestMg, 'world.colony.waste.nestMg'),
+    middenMg: nonNegative(waste.middenMg, 'world.colony.waste.middenMg'),
+  };
 }
 
 function parseStores(raw: unknown): SavedStores | null {
@@ -466,14 +481,15 @@ function parseAgent(raw: unknown, path: string): SavedAgent {
   let load: SavedAgent['load'] = null;
   if (ant.load !== null) {
     const carried = record(ant.load, `${path}.load`);
-    if (!isFoodKind(carried.kind)) {
-      throw new SaveFormatError(`${path}.load.kind`, 'unknown food kind');
+    if (!isCarryKind(carried.kind)) {
+      throw new SaveFormatError(`${path}.load.kind`, 'unknown load kind');
     }
     load = {
       kind: carried.kind,
       sugarMg: nonNegative(carried.sugarMg, `${path}.load.sugarMg`),
       proteinMg: nonNegative(carried.proteinMg, `${path}.load.proteinMg`),
       waterMg: nonNegative(carried.waterMg, `${path}.load.waterMg`),
+      wasteMg: nonNegative(carried.wasteMg, `${path}.load.wasteMg`),
     };
   }
   return {
