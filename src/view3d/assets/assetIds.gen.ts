@@ -3,6 +3,7 @@
 
 /** Every asset the game knows, with its kind. */
 export const ASSET_KINDS = {
+  ant_worker: 'creature',
   biscuit_crumb: 'prop',
   dead_insect: 'prop',
   honeydew_drop: 'prop',
@@ -14,6 +15,7 @@ export const ASSET_KINDS = {
 
 /** Assets generated together by one recipe, in recipe order (the asset viewer shows them). */
 export const ASSET_GROUPS = {
+  ant_worker: ['ant_worker'],
   palette: ['palette'],
   props: ['honeydew_drop', 'dead_insect', 'biscuit_crumb', 'soil_pellet', 'waste', 'pebble'],
 } as const;

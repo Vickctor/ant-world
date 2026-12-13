@@ -87,7 +87,7 @@ hangyavilag/
   assets-src/               Blender-receptek és nyers kimenet (lásd ASSETS.md)
   tools/
     assets/                 cli doctor gen build check blender paths sourceManifest validate optimize
-                            codegen; bake-anim (M0-10)
+                            codegen bakeAnim adopt exportAdopted
     calibrate.ts            az élő és a távolléti munka összehangolása
   public/
     assets/                 a 2. asset-fázis kimenete (gitignore)
@@ -142,13 +142,15 @@ hangyavilag/
                             GpuTimer, BoneTableTexture, PostPipeline, QualityTier, tileableNoise, grainTexture,
                             materials/{PaletteMaterial,CrowdMaterial,SoilMaterial,GroundMaterial,GrassMaterial,…}
       assets/               AssetLoader (interfész), GltfAssetLoader, AssetSource, HttpAssetSource,
-                            PlaceholderFactory, propGeometry, RuntimeManifest, AssetShowcase (a nézegető sora),
+                            PlaceholderFactory, propGeometry, creatureGeometry, RuntimeManifest,
+                            AssetShowcase és CreatureShowcase (a nézegető sora),
                             assetIds.gen.ts (generált, commitolva)
       scene/                SceneRoot, RenderLoop, CameraRig (interfész), GardenCameraRig, SliceCameraRig,
                             ViewSwitcher, LightingRig, Backdrop
       garden/               TerrainView, GrassField, grassTuft, grassLod, GardenPropsView, PlantView, WeatherView,
                             SeasonTint
-      crowd/                antRig (csontszerződés), placeholderAnt, syntheticClips, AntCrowdView,
+      crowd/                antRig (csontszerződés), antColors (színtábla), placeholderAnt, syntheticClips,
+                            AntCrowdView,
                             SnapshotCrowdWriter (pillanatkép → példányok), BroodView
       soil/                 SoilView (a fészekszelet), soilPalette, SlicePicker (képernyőpont → voxel)
       habitat/              PropInstances, MarkerView

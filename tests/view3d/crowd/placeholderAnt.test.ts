@@ -1,3 +1,4 @@
+import { ANT_PARTS } from '@view3d/crowd/antColors';
 import { ANT_BONE_PARENTS, ANT_BONES, BONE_TABLE_BONES } from '@view3d/crowd/antRig';
 import { buildPlaceholderAnt, PLACEHOLDER_JOINTS } from '@view3d/crowd/placeholderAnt';
 import { describe, expect, it } from 'vitest';
@@ -44,13 +45,15 @@ describe('buildPlaceholderAnt', () => {
     expect(ant.triangleCount).toBeLessThanOrEqual(420);
     expect(ant.positions.length).toBe(ant.triangleCount * 9);
     expect(ant.normals.length).toBe(ant.positions.length);
-    expect(ant.boneShade.length).toBe(ant.triangleCount * 6);
+    expect(ant.bonePart.length).toBe(ant.triangleCount * 6);
   });
 
-  it('assigns every vertex to an existing bone', () => {
-    for (let i = 0; i < ant.boneShade.length; i += 2) {
-      const bone = ant.boneShade[i] ?? -1;
+  it('assigns every vertex to an existing bone and colour part', () => {
+    for (let i = 0; i < ant.bonePart.length; i += 2) {
+      const bone = ant.bonePart[i] ?? -1;
+      const part = ant.bonePart[i + 1] ?? -1;
       expect(Number.isInteger(bone) && bone >= 0 && bone < ANT_BONES.length).toBe(true);
+      expect(Number.isInteger(part) && part >= 0 && part < ANT_PARTS.length).toBe(true);
     }
   });
 

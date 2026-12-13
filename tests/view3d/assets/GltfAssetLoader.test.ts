@@ -84,6 +84,10 @@ class FakeSource implements AssetSource {
     this.textures.push(url);
     return Promise.resolve(new DataTexture(new Uint8Array(4), 1, 1));
   }
+
+  binary(url: string): Promise<ArrayBuffer> {
+    return Promise.reject(new Error(`no binary in this fake: ${url}`));
+  }
 }
 
 function setup(paletteUrl?: string | null) {

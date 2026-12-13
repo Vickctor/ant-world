@@ -13,6 +13,8 @@ export interface AssetPaths {
   readonly previews: string;
   readonly blendGenerated: string;
   readonly blendAdopted: string;
+  /** Timestamped copies of an adopted .blend, made before the pipeline saves it (not committed). */
+  readonly blendBackup: string;
   readonly versionFile: string;
   readonly manifest: string;
   /** public/assets: the optimized runtime files (phase 2, not committed). */
@@ -36,6 +38,7 @@ export function assetPaths(root: string = REPO_ROOT): AssetPaths {
     previews: join(src, 'previews'),
     blendGenerated: join(src, 'blend', 'generated'),
     blendAdopted: join(src, 'blend', 'adopted'),
+    blendBackup: join(src, 'blend', 'backup'),
     versionFile: join(src, 'BLENDER_VERSION'),
     manifest: join(src, 'manifest.json'),
     publicAssets: join(root, 'public', 'assets'),

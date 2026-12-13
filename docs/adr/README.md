@@ -20,6 +20,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0014](0014-kerti-jelenet-es-fu.md) | Kerti jelenet: példányosított fű, mért keret | Elfogadva (M0-07 mérés) |
 | [0015](0015-voxel-halo-es-navigacio.md) | Fészekszelet, hálózás és navigáció: mért keret | Elfogadva (M0-08 mérés) |
 | [0016](0016-asset-pipeline-megvalositasa.md) | Az asset-pipeline megvalósítása: futtató, frissesség, futásidejű formátum | Elfogadva (M0-09) |
+| [0017](0017-hangyaszinek-es-csonttabla-adatai.md) | Hangyaszínek színtáblából, csonttábla-adatok a manifestben, részenkénti átvétel | Elfogadva (M0-10) |
 
 ## Sablon
 

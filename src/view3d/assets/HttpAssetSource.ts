@@ -37,4 +37,12 @@ export class HttpAssetSource implements AssetSource {
   texture(url: string): Promise<Texture> {
     return this.#textures.loadAsync(`${this.#base}${url}`);
   }
+
+  async binary(url: string): Promise<ArrayBuffer> {
+    const response = await fetch(`${this.#base}${url}`);
+    if (!response.ok) {
+      throw new Error(`${url}: HTTP ${response.status}`);
+    }
+    return response.arrayBuffer();
+  }
 }

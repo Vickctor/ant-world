@@ -10,7 +10,7 @@ export interface RuntimeManifest {
   readonly groups: Readonly<Record<string, readonly string[]>>;
 }
 
-export type ManifestEntry = PropEntry | TextureEntry;
+export type ManifestEntry = PropEntry | TextureEntry | CreatureEntry;
 
 export type PlaceholderShape = 'box' | 'ellipsoid';
 
@@ -30,6 +30,29 @@ export interface PropEntry {
   /** Node names in the .glb, LOD0 first. */
   readonly lods: readonly string[];
   readonly triangles: readonly number[];
+  readonly placeholder: PlaceholderSpec;
+}
+
+/**
+ * A rigged model the crowd renderer draws (the ant): its levels of detail from the .glb, its
+ * clips from the baked bone table (docs/ASSETS.md "A hangyatömeg rajzolása").
+ */
+export interface CreatureEntry {
+  readonly kind: 'creature';
+  /** The .glb (meshes and skin, no animations); null when not generated yet. */
+  readonly url: string | null;
+  /** The bone table: RGBA half floats, `table.width` × `table.height`, little-endian. */
+  readonly animation: string | null;
+  readonly lods: readonly string[];
+  readonly triangles: readonly number[];
+  /** Bone-table row order (the skeleton contract). */
+  readonly bones: readonly string[];
+  readonly sockets: readonly string[];
+  readonly table: { readonly width: number; readonly height: number; readonly fps: number };
+  /** Where each clip sits on the table's x axis. */
+  readonly clips: Readonly<Record<string, { readonly start: number; readonly frames: number }>>;
+  /** Distance of one walk cycle at scale 1 (mm). */
+  readonly strideLength: number;
   readonly placeholder: PlaceholderSpec;
 }
 

@@ -42,6 +42,11 @@ VIEWS = (
 THREE_QUARTER = VIEWS[3][1]
 
 
+STRIP_FRAMES = 8
+STRIP_VIEW = (12.0, -72.0)
+"""Filmstrips look from the side and a little from above and in front, so the tripods read."""
+
+
 @dataclass(frozen=True)
 class SheetRow:
     item_id: str
@@ -50,7 +55,16 @@ class SheetRow:
     triangles: Sequence[int]
 
 
-def prop_sheet(path: Path, rows: Sequence[SheetRow]) -> None:
+@dataclass(frozen=True)
+class Strip:
+    """One clip as a filmstrip: `frames` are static snapshots of the pose at even steps."""
+
+    label: str
+    frames: Sequence[bpy.types.Object]
+
+
+def prop_sheet(path: Path, rows: Sequence[SheetRow], strips: Sequence[Strip] = ()) -> None:
+    """Renders the sheet; animated assets add one filmstrip row per clip below the items."""
     scene = bpy.context.scene
     _stage(scene)
     stage = env.new_collection("preview_stage")
@@ -60,7 +74,7 @@ def prop_sheet(path: Path, rows: Sequence[SheetRow]) -> None:
 
     columns = len(VIEWS) + len(rows[0].lods) if rows else 0
     width_cells = LABEL_CELLS + columns + THUMB_CELLS
-    height_cells = HEADER_CELLS + len(rows)
+    height_cells = HEADER_CELLS + len(rows) + len(strips)
     ink = materials.flat_material("preview_ink", INK, emission=True)
 
     for c, (label, _) in enumerate(VIEWS):
@@ -85,6 +99,10 @@ def prop_sheet(path: Path, rows: Sequence[SheetRow]) -> None:
         _text(stage, ink, row.item_id, 0.12 * CELL, centre_z - 0.25 * CELL, 0.14 * CELL,
               align="LEFT")
 
+    if strips and rows:
+        _strips(stage, ink, strips, rows[0].lods[0], HEADER_CELLS + len(rows),
+                width_cells - LABEL_CELLS)
+
     camera = _camera(scene, width_cells * CELL, (width_cells * CELL / 2, -height_cells * CELL / 2))
     scene.render.resolution_x = round(width_cells * PX_PER_CELL)
     scene.render.resolution_y = round(height_cells * PX_PER_CELL)
@@ -97,6 +115,52 @@ def prop_sheet(path: Path, rows: Sequence[SheetRow]) -> None:
         _paste_thumbnails(path, thumbs, columns)
     bpy.data.objects.remove(camera)
     env.log(f"előnézet: {path}")
+
+
+def _strips(stage: bpy.types.Collection, ink: bpy.types.Material, strips: Sequence[Strip],
+            reference: bpy.types.Object, first_row: float, span_cells: float) -> None:
+    """Filmstrip rows: every frame at the same scale and offset on its own floor tile (the
+    ground plane z = 0), so the body's bob and the lifted feet show as they are."""
+    step = span_cells / STRIP_FRAMES
+    fit = 0.95 * step * CELL / max(max(reference.dimensions), 1e-6)
+    rotation = (math.radians(STRIP_VIEW[0]), 0.0, math.radians(STRIP_VIEW[1]))
+    floor = _floor_tile(reference)
+    probe = reference.copy()
+    stage.objects.link(probe)
+    probe.rotation_mode = "ZXY"
+    probe.rotation_euler = rotation
+    probe.scale = (fit, fit, fit)
+    bpy.context.view_layer.update()
+    corners = [probe.matrix_world @ Vector(corner) for corner in probe.bound_box]
+    mid_x = (min(c.x for c in corners) + max(c.x for c in corners)) / 2
+    mid_z = (min(c.z for c in corners) + max(c.z for c in corners)) / 2
+    bpy.data.objects.remove(probe)
+    for r, strip in enumerate(strips):
+        centre_z = -(first_row + r + 0.5) * CELL
+        _text(stage, ink, strip.label, 0.12 * CELL, centre_z + 0.05 * CELL, 0.2 * CELL,
+              align="LEFT")
+        for i, frame in enumerate(strip.frames):
+            x = (LABEL_CELLS + (i + 0.5) * step) * CELL
+            for source in (frame, floor):
+                copy = source.copy()
+                stage.objects.link(copy)
+                copy.rotation_mode = "ZXY"
+                copy.rotation_euler = rotation
+                copy.scale = (fit, fit, fit)
+                copy.location = (x - mid_x, 0.0, centre_z - mid_z)
+
+
+def _floor_tile(reference: bpy.types.Object) -> bpy.types.Object:
+    """A ground quad at z = 0 under `reference`'s footprint, a shade darker than the paper."""
+    xs = [c[0] for c in reference.bound_box]
+    ys = [c[1] for c in reference.bound_box]
+    x0, x1, y0, y1 = min(xs) - 0.2, max(xs) + 0.2, min(ys) - 0.2, max(ys) + 0.2
+    mesh = bpy.data.meshes.new("preview_floor")
+    mesh.from_pydata([(x0, y0, -0.005), (x1, y0, -0.005), (x1, y1, -0.005), (x0, y1, -0.005)],
+                     [], [(0, 1, 2, 3)])
+    tone = tuple(c * 0.9 for c in PAPER)
+    mesh.materials.append(materials.flat_material("preview_floor", tone, emission=True))
+    return bpy.data.objects.new("preview_floor", mesh)
 
 
 # -- staging ----------------------------------------------------------------------------------

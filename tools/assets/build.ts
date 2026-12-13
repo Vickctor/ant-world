@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { ManifestEntry, RuntimeManifest } from '../../src/view3d/assets/RuntimeManifest.ts';
+import { BAKE_VERSION, bakeGlb, tableLayout } from './bakeAnim.ts';
 import { generateAssetIds } from './codegen.ts';
 import { OPTIMIZE_VERSION, optimizeGlb } from './optimize.ts';
 import type { AssetPaths } from './paths.ts';
@@ -32,6 +33,7 @@ export async function buildAssets(
   const out = paths.publicAssets;
   mkdirSync(join(out, 'models'), { recursive: true });
   mkdirSync(join(out, 'tex'), { recursive: true });
+  mkdirSync(join(out, 'anim'), { recursive: true });
   const cachePath = join(out, CACHE_FILE);
   const cache: Record<string, string> = existsSync(cachePath)
     ? JSON.parse(readFileSync(cachePath, 'utf8'))
@@ -42,16 +44,17 @@ export async function buildAssets(
 
   const emit = async (
     source: string,
-    folder: 'models' | 'tex',
+    folder: 'models' | 'tex' | 'anim',
     stem: string,
     extension: string,
     transform: ((bytes: Uint8Array) => Promise<Uint8Array>) | null,
+    salt = '',
   ): Promise<string | null> => {
     if (!existsSync(source)) {
       return null;
     }
     const input = readFileSync(source);
-    const key = sha256(input, `${folder}:${OPTIMIZE_VERSION}`);
+    const key = sha256(input, `${folder}:${OPTIMIZE_VERSION}:${BAKE_VERSION}:${salt}`);
     const cached = cache[key];
     if (cached && existsSync(join(out, cached))) {
       nextCache[key] = cached;
@@ -77,7 +80,31 @@ export async function buildAssets(
       if (assets[itemId]) {
         throw new Error(`asset id '${itemId}' is declared twice (in ${assetId} too)`);
       }
-      if (item.kind === 'prop') {
+      if (item.kind === 'creature') {
+        const source = asset.outputs.model ? join(paths.src, asset.outputs.model) : '';
+        const animation = await emit(
+          source,
+          'anim',
+          itemId,
+          '.bin',
+          (bytes) => bakeGlb(bytes, item.bones, item.clips),
+          JSON.stringify([item.bones, item.clips]),
+        );
+        const layout = tableLayout(item.clips);
+        assets[itemId] = {
+          kind: 'creature',
+          url: model,
+          animation,
+          lods: Array.from({ length: CONTRACT.lodCount }, (_, level) => `${itemId}_LOD${level}`),
+          triangles: item.triangles,
+          bones: item.bones,
+          sockets: item.sockets,
+          table: { width: layout.width, height: layout.height, fps: layout.fps },
+          clips: layout.clips,
+          strideLength: item.strideLength,
+          placeholder: item.placeholder,
+        };
+      } else if (item.kind === 'prop') {
         assets[itemId] = {
           kind: 'prop',
           url: model,
@@ -103,7 +130,7 @@ export async function buildAssets(
   writeFileSync(cachePath, `${JSON.stringify(nextCache, null, 2)}\n`);
 
   const keep = new Set(Object.values(nextCache));
-  for (const folder of ['models', 'tex']) {
+  for (const folder of ['models', 'tex', 'anim']) {
     for (const file of readdirSync(join(out, folder))) {
       const name = `${folder}/${file}`;
       if (!keep.has(name)) {

@@ -1,26 +1,38 @@
+import { createBoneTableTexture } from '../gfx/BoneTableTexture';
 import { configurePaletteTexture, createPaletteMaterial } from '../gfx/materials/PaletteMaterial';
-import { type Material, type Object3D, SRGBColorSpace, type Texture } from '../gfx/three';
+import {
+  type DataTexture,
+  type Material,
+  type Object3D,
+  SRGBColorSpace,
+  type Texture,
+} from '../gfx/three';
 import type {
   AssetHandle,
   AssetId,
   AssetLoader,
   AssetStatus,
+  CreatureData,
   KindOf,
   PropData,
   PropLod,
   Unsubscribe,
 } from './AssetLoader';
 import type { AssetSource } from './AssetSource';
+import { extractCrowdLods } from './creatureGeometry';
 import type { PlaceholderFactory } from './PlaceholderFactory';
-import { UNKNOWN_PLACEHOLDER } from './PlaceholderFactory';
+import { boundsOf, UNKNOWN_PLACEHOLDER } from './PlaceholderFactory';
 import { extractPropLods } from './propGeometry';
-import type { ManifestEntry, RuntimeManifest } from './RuntimeManifest';
+import type { CreatureEntry, ManifestEntry, RuntimeManifest } from './RuntimeManifest';
 
 /** The shared palette every prop maps onto (docs/ASSETS.md, contract). */
 const PALETTE: AssetId<'texture'> = 'palette';
 const MISSING_PALETTE_COLOR = '#bdbdbd';
 
-type AnyHandle = AssetHandle<'prop'> | AssetHandle<'texture'>;
+type AnyHandle = AssetHandle<'prop'> | AssetHandle<'texture'> | AssetHandle<'creature'>;
+type AnyData = PropData | Texture | CreatureData;
+/** GPU data an asset owns: prop geometry, a texture, or a creature's bone table. */
+type Owned = readonly PropLod[] | Texture | DataTexture;
 type Listener = (handle: AnyHandle) => void;
 
 interface AssetRecord {
@@ -30,14 +42,15 @@ interface AssetRecord {
   refs: number;
   loading: Promise<void> | null;
   /** GPU data this asset owns (freed on the last release); never placeholders or the palette. */
-  owned: readonly PropLod[] | Texture | null;
+  owned: Owned | null;
   readonly listeners: Set<Listener>;
 }
 
 /**
  * The game's AssetLoader over the runtime manifest (docs/ASSETS.md). Props come from .glb files
  * (one file may hold several props, loaded once), get the shared palette material, and are
- * flattened to plain float geometry. Until an asset is ready, or when it is missing or fails,
+ * flattened to plain float geometry. A creature's levels of detail become crowd meshes, and its
+ * baked bone table a texture. Until an asset is ready, or when it is missing or fails,
  * `get` returns the PlaceholderFactory's stand-in; the swap is announced on `onChange`.
  */
 export class GltfAssetLoader implements AssetLoader {
@@ -163,6 +176,9 @@ export class GltfAssetLoader implements AssetLoader {
             ? [box.max.x - box.min.x, box.max.y - box.min.y, box.max.z - box.min.z]
             : [...entry.placeholder.size];
           this.#finish(record, lods, { lods, material, size });
+        } else if (entry.kind === 'creature') {
+          const data = await this.#creature(entry, url);
+          this.#finish(record, data.boneTable, data);
         } else {
           const texture = await this.#source.texture(url);
           if (entry.filter === 'nearest') {
@@ -183,7 +199,32 @@ export class GltfAssetLoader implements AssetLoader {
     return task;
   }
 
-  #finish(record: AssetRecord, owned: readonly PropLod[] | Texture, data: PropData | Texture) {
+  async #creature(entry: CreatureEntry, url: string): Promise<CreatureData> {
+    if (!entry.animation) {
+      throw new Error('the bone table is missing');
+    }
+    const [scene, bytes] = await Promise.all([
+      this.#file(url),
+      this.#source.binary(entry.animation),
+    ]);
+    const lods = extractCrowdLods(scene, entry.lods, entry.bones);
+    const { width, height, fps } = entry.table;
+    const boneTable = createBoneTableTexture(new Uint16Array(bytes), width, height);
+    const walk = entry.clips.walk;
+    const idle = entry.clips.idle;
+    if (!walk || !idle) {
+      boneTable.dispose();
+      throw new Error('the walk and idle clips are required');
+    }
+    return {
+      lods,
+      boneTable,
+      animation: { walk, idle, strideMm: entry.strideLength, fps },
+      size: boundsOf(lods[0]?.positions ?? new Float32Array()),
+    };
+  }
+
+  #finish(record: AssetRecord, owned: Owned, data: AnyData) {
     if (this.#disposed) {
       disposeOwned(owned);
       return;
@@ -218,15 +259,18 @@ export class GltfAssetLoader implements AssetLoader {
     return this.#palette;
   }
 
-  #placeholderOf(record: AssetRecord): PropData | Texture {
+  #placeholderOf(record: AssetRecord): AnyData {
     const { entry } = record;
     if (entry?.kind === 'texture') {
       return this.#placeholders.texture(entry.placeholder.color);
     }
+    if (entry?.kind === 'creature') {
+      return this.#placeholders.creature();
+    }
     return this.#placeholders.prop(record.id, entry?.placeholder ?? UNKNOWN_PLACEHOLDER);
   }
 
-  #set(record: AssetRecord, status: AssetStatus, data: PropData | Texture): void {
+  #set(record: AssetRecord, status: AssetStatus, data: AnyData): void {
     record.handle = { status, data, version: record.handle.version + 1 } as AnyHandle;
     for (const listener of record.listeners) {
       listener(record.handle);
@@ -241,7 +285,7 @@ export class GltfAssetLoader implements AssetLoader {
   }
 }
 
-function disposeOwned(owned: readonly PropLod[] | Texture): void {
+function disposeOwned(owned: Owned): void {
   if (Array.isArray(owned)) {
     for (const lod of owned) lod.geometry.dispose();
   } else {

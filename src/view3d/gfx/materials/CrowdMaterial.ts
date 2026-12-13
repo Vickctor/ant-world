@@ -11,10 +11,8 @@ import {
   positionLocal,
   select,
   textureLoad,
-  uniform,
 } from 'three/tsl';
 import {
-  Color,
   type DataTexture,
   MeshStandardNodeMaterial,
   type Node,
@@ -26,9 +24,11 @@ import {
  * ant, skinned on the GPU from the bone table. Each vertex belongs to one rigid bone; the
  * instance attributes say where the ant is and which frames of which clips it shows.
  *
- * Geometry attributes: `position`, `normal`, `boneShade` (bone index, colour shade).
+ * Geometry attributes: `position`, `normal`, `bonePart` (bone index, body part).
  * Instance attributes: `iPosScale` (mm, uniform scale), `iQuat` (orientation),
- * `iAnim` (frame A, frame B, blend A→B, crop fill), `iLook` (unorm8: palette, brightness, flags, spare).
+ * `iAnim` (frame A, frame B, blend A→B, crop fill), `iLook` (unorm8: look row, brightness,
+ * flags, spare). The colour comes from the colour table (crowd/antColors.ts): x = part,
+ * y = look row, so species and looks change without touching the mesh.
  *
  * The shadow pass reuses the same position node, so animated poses cast correct shadows.
  */
@@ -36,15 +36,15 @@ export class CrowdMaterial extends MeshStandardNodeMaterial {
   readonly #position: Node<'vec3'>;
   readonly #normal: Node<'vec3'>;
 
-  constructor(boneTable: DataTexture) {
+  constructor(boneTable: DataTexture, colorTable: DataTexture) {
     super();
-    const boneShade = attribute('boneShade', 'vec2');
+    const bonePart = attribute('bonePart', 'vec2');
     const posScale = attribute('iPosScale', 'vec4');
     const orientation = attribute('iQuat', 'vec4');
     const anim = attribute('iAnim', 'vec4');
     const look = attribute('iLook', 'vec4');
 
-    const row = int(boneShade.x).mul(2);
+    const row = int(bonePart.x).mul(2);
     const rotationA = textureLoad(boneTable, ivec2(int(anim.x), row));
     const translationA = textureLoad(boneTable, ivec2(int(anim.x), row.add(1))).xyz;
     const rotationB = textureLoad(boneTable, ivec2(int(anim.y), row));
@@ -59,10 +59,11 @@ export class CrowdMaterial extends MeshStandardNodeMaterial {
     this.#normal = rotateByQuat(orientation, rotateByQuat(rotation, normalGeometry));
     this.castShadowPositionNode = this.#position;
 
-    const dark = uniform(new Color(0.03, 0.024, 0.02));
-    const warm = uniform(new Color(0.09, 0.045, 0.025));
-    this.colorNode = mix(dark, warm, look.x).mul(boneShade.y).mul(look.y.mul(0.12).add(0.94));
-    this.roughness = 0.38;
+    const lookRow = int(look.x.mul(255).add(0.5));
+    const base = textureLoad(colorTable, ivec2(int(bonePart.y.add(0.5)), lookRow)).rgb;
+    this.colorNode = base.mul(look.y.mul(0.12).add(0.94));
+    // Glossy chitin, but a coarse level's large flat facets must not flash white.
+    this.roughness = 0.5;
     this.metalness = 0;
   }
 

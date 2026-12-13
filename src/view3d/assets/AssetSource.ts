@@ -10,4 +10,6 @@ export interface AssetSource {
   /** The scene of a .glb file; node names are kept. */
   model(url: string): Promise<Object3D>;
   texture(url: string): Promise<Texture>;
+  /** Raw bytes (a baked bone table). */
+  binary(url: string): Promise<ArrayBuffer>;
 }

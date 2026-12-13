@@ -3,6 +3,7 @@ import { useViewModel } from '@ui/hooks/useViewModel';
 import { formatDecimal, formatInteger } from '@ui/i18n/format';
 import { type MessageKey, t } from '@ui/i18n/t';
 import type { ShowcaseSlotState } from '@view3d/assets/AssetShowcase';
+import type { ShowcaseClip } from '@view3d/assets/CreatureShowcase';
 import styles from '../spike/SpikePage.module.css';
 import own from './ViewerPanel.module.css';
 import type { ViewerViewModel } from './ViewerPresenter';
@@ -13,12 +14,22 @@ export interface ViewerPanelProps {
   readonly onLod: (level: number) => void;
   readonly onPlaceholders: (show: boolean) => void;
   readonly onCamera: (camera: ViewerCamera) => void;
+  readonly onClip: (clip: ShowcaseClip) => void;
+  readonly onFocus: (index: number) => void;
 }
 
 const LODS = [0, 1, 2] as const;
+const CLIPS: readonly ShowcaseClip[] = ['idle', 'walk'];
 
 /** The asset viewer's panel: what is shown, each asset's status, and the view switches. */
-export function ViewerPanel({ view, onLod, onPlaceholders, onCamera }: ViewerPanelProps) {
+export function ViewerPanel({
+  view,
+  onLod,
+  onPlaceholders,
+  onCamera,
+  onClip,
+  onFocus,
+}: ViewerPanelProps) {
   const vm = useViewModel(view);
   const unknown = vm.status === 'running' && vm.slots.length === 0;
   return (
@@ -62,6 +73,24 @@ export function ViewerPanel({ view, onLod, onPlaceholders, onCamera }: ViewerPan
             </span>
           </div>
         )}
+        {vm.clip !== null && (
+          <div className={styles.value}>
+            <span>{t('viewer.clip')}</span>
+            <span className={own.choices}>
+              {CLIPS.map((clip) => (
+                <button
+                  key={clip}
+                  type="button"
+                  data-testid={`viewer-clip-${clip}`}
+                  aria-pressed={vm.clip === clip}
+                  onClick={() => onClip(clip)}
+                >
+                  {t(`viewer.clips.${clip}`)}
+                </button>
+              ))}
+            </span>
+          </div>
+        )}
         <div className={styles.value}>
           <span>{t('viewer.camera')}</span>
           <span className={own.choices}>
@@ -85,18 +114,25 @@ export function ViewerPanel({ view, onLod, onPlaceholders, onCamera }: ViewerPan
 
       <section className={styles.group}>
         <h3 className={styles.groupTitle}>{t('viewer.items')}</h3>
-        {vm.slots.map((slot) => (
-          <SlotRow key={`${slot.id}:${slot.lod}`} slot={slot} />
+        {vm.slots.map((slot, index) => (
+          <SlotRow key={`${slot.id}:${slot.lod}`} slot={slot} onFocus={() => onFocus(index)} />
         ))}
       </section>
 
       <p className={styles.hint}>{t('viewer.grid')}</p>
+      {vm.clip === 'walk' && <p className={styles.hint}>{t('viewer.walkHint')}</p>}
       <p className={styles.hint}>{t('spike.controls')}</p>
     </aside>
   );
 }
 
-function SlotRow({ slot }: { readonly slot: ShowcaseSlotState }) {
+function SlotRow({
+  slot,
+  onFocus,
+}: {
+  readonly slot: ShowcaseSlotState;
+  readonly onFocus: () => void;
+}) {
   const [x, y, z] = slot.size;
   return (
     <div className={own.item} data-testid="viewer-item" data-id={slot.id} data-status={slot.status}>
@@ -107,6 +143,9 @@ function SlotRow({ slot }: { readonly slot: ShowcaseSlotState }) {
         <span className={own.status} data-status={slot.status}>
           {t(`viewer.status.${slot.status}`)}
         </span>
+        <button type="button" className={own.focus} onClick={onFocus}>
+          {t('viewer.focus')}
+        </button>
       </div>
       <div className={own.itemDetail}>
         {t('viewer.size', { x: formatDecimal(x), y: formatDecimal(y), z: formatDecimal(z) })} ·{' '}

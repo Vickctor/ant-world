@@ -23,6 +23,8 @@
     "test:perf": "playwright test --config playwright.perf.config.ts",
     "assets:doctor": "node tools/assets/cli.ts doctor",
     "assets:gen": "node tools/assets/cli.ts gen",
+    "assets:adopt": "node tools/assets/cli.ts adopt",
+    "assets:export": "node tools/assets/cli.ts export",
     "assets:status": "node tools/assets/cli.ts status",
     "assets:build": "node tools/assets/cli.ts build",
     "assets:check": "node tools/assets/cli.ts check"

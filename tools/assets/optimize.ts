@@ -4,11 +4,13 @@ import { dedup, meshopt, prune, weld } from '@gltf-transform/functions';
 import { MeshoptEncoder } from 'meshoptimizer';
 
 /** Bump when the steps below change, so cached outputs are rebuilt. */
-export const OPTIMIZE_VERSION = 1;
+export const OPTIMIZE_VERSION = 2;
 
 /**
  * Raw .glb → runtime .glb (docs/ASSETS.md): dedup, prune, weld, then meshopt compression with
  * quantisation. No Draco: its decoder is heavier and gains nothing below 1 MB of geometry.
+ * Animations are dropped: the game plays them from the baked bone table (bakeAnim.ts), and a
+ * rigged model keeps its skin for a later SkinnedMesh.
  * `prune` keeps the UVs although the palette material has no texture in the file: the game
  * binds its own palette texture to them.
  */
@@ -20,6 +22,9 @@ export async function optimizeGlb(input: Uint8Array): Promise<Uint8Array> {
     .registerDependencies({ 'meshopt.encoder': MeshoptEncoder });
   const document = await io.readBinary(input);
   document.setLogger(new Logger(Logger.Verbosity.WARN));
+  for (const animation of document.getRoot().listAnimations()) {
+    animation.dispose();
+  }
   await document.transform(
     dedup(),
     prune({ keepAttributes: true, keepLeaves: true }),

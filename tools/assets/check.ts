@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { generateAssetIds } from './codegen.ts';
 import type { AssetPaths } from './paths.ts';
 import { listRecipes, readSourceManifest, sourceHash } from './sourceManifest.ts';
@@ -50,6 +51,9 @@ export async function checkAssets(paths: AssetPaths): Promise<string[]> {
   }
   const manifest = readSourceManifest(paths);
   for (const [id, asset] of Object.entries(manifest.assets)) {
+    if (asset.mode === 'adopted' && !existsSync(join(paths.blendAdopted, `${id}.blend`))) {
+      problems.push(`${id}: átvett, de hiányzik az assets-src/blend/adopted/${id}.blend`);
+    }
     problems.push(...(await validateAsset(paths, id, asset)));
   }
   const expected = generateAssetIds(manifest);

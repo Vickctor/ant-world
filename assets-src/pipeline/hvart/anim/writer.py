@@ -48,6 +48,56 @@ def write_clip(target: bpy.types.Object, name: str, channels: Sequence[Channel],
     return action
 
 
+def curves(action: bpy.types.Action) -> list[tuple[str, int, str, list[float]]]:
+    """Every F-curve of `action` as (data path, index, interpolations, flat keyframe coordinates),
+    in a stable order: what a fingerprint of the action covers (hvart/fingerprint.py)."""
+    found = []
+    for layer in action.layers:
+        for strip in layer.strips:
+            for slot in action.slots:
+                bag = strip.channelbag(slot)
+                if bag is None:
+                    continue
+                for curve in bag.fcurves:
+                    coordinates = [0.0] * (2 * len(curve.keyframe_points))
+                    curve.keyframe_points.foreach_get("co", coordinates)
+                    modes = "".join(point.interpolation[0] for point in curve.keyframe_points)
+                    found.append((curve.data_path, curve.array_index, modes, coordinates))
+    return sorted(found, key=lambda entry: (entry[0], entry[1]))
+
+
+def frame_count(action: bpy.types.Action) -> int:
+    """The clip length in frames: a looping clip's last key repeats its first (frame 0..N)."""
+    return round(action.frame_range[1] - action.frame_range[0])
+
+
+def remove(action: bpy.types.Action) -> None:
+    bpy.data.actions.remove(action)
+
+
+def assign(target: bpy.types.Object, action: bpy.types.Action | None) -> None:
+    """Makes `action` the one `target` plays (None: back to the rest pose)."""
+    if target.animation_data is None:
+        target.animation_data_create()
+    target.animation_data.action = action
+    if action is not None:
+        target.animation_data.action_slot = action.slots[0]
+
+
+def loop_gap(action: bpy.types.Action, target: bpy.types.Object, frames: int) -> float:
+    """The largest difference of any channel between frame 0 and frame `frames`."""
+    slot = next(s for s in action.slots if s.identifier.endswith(target.name))
+    gap = 0.0
+    for layer in action.layers:
+        for strip in layer.strips:
+            bag = strip.channelbag(slot)
+            if bag is None:
+                continue
+            for curve in bag.fcurves:
+                gap = max(gap, abs(curve.evaluate(0) - curve.evaluate(frames)))
+    return gap
+
+
 def channel_values(action: bpy.types.Action, target: bpy.types.Object, data_path: str,
                    index: int, frame: float) -> float:
     """Evaluates one channel of `action` for `target` at `frame` (used by checks)."""

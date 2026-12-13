@@ -23,6 +23,8 @@ class MeshBuilder:
     def __init__(self) -> None:
         self.bm = bmesh.new()
         self.uv = self.bm.loops.layers.uv.new("UVMap")
+        self.bone = self.bm.verts.layers.int.new("bone")
+        """Skinned models: the one bone each vertex follows (index into to_object's `bones`)."""
 
     # -- parts ---------------------------------------------------------------------------------
 
@@ -46,8 +48,13 @@ class MeshBuilder:
         return self._finish(verts, slot, smooth)
 
     def tube(self, points: Sequence[Vec3], radii: Sequence[float], segments: int, slot: str,
-             smooth: bool = False) -> list[bmesh.types.BMFace]:
-        """A tapered tube through `points`, closed with flat caps at both ends."""
+             smooth: bool = False, caps: bool = True,
+             ring_bones: Sequence[int] | None = None) -> list[bmesh.types.BMFace]:
+        """A tapered tube through `points`, closed with flat caps unless `caps` is false.
+
+        `ring_bones` binds each ring of vertices to a bone (see `assign`): a tube that spans
+        a joint then bends there instead of breaking apart.
+        """
         if len(points) < 2 or len(points) != len(radii):
             raise ValueError("a tube needs at least two points and one radius per point")
         segments = max(3, segments)
@@ -67,15 +74,19 @@ class MeshBuilder:
             for k in range(segments):
                 angle = 2 * math.pi * k / segments
                 offset = (side * math.cos(angle) + up * math.sin(angle)) * radii[i]
-                ring.append(self.bm.verts.new(point + offset))
+                vert = self.bm.verts.new(point + offset)
+                if ring_bones is not None:
+                    vert[self.bone] = ring_bones[i]
+                ring.append(vert)
             rings.append(ring)
         faces = []
         for a, b in zip(rings, rings[1:]):
             for k in range(segments):
                 k2 = (k + 1) % segments
                 faces.append(self.bm.faces.new((a[k], a[k2], b[k2], b[k])))
-        faces.append(self.bm.faces.new(list(reversed(rings[0]))))
-        faces.append(self.bm.faces.new(rings[-1]))
+        if caps:
+            faces.append(self.bm.faces.new(list(reversed(rings[0]))))
+            faces.append(self.bm.faces.new(rings[-1]))
         verts = [v for ring in rings for v in ring]
         return self._finish(verts, slot, smooth)
 
@@ -142,6 +153,11 @@ class MeshBuilder:
             nz = face.normal.z
             self.paint((face,), up if nz > up_above else down if nz < down_below else side)
 
+    def assign(self, faces: Iterable[bmesh.types.BMFace], bone: int) -> None:
+        """Binds every vertex of `faces` rigidly to one bone (contract: one bone per vertex)."""
+        for vert in _verts_of(self.bm, faces):
+            vert[self.bone] = bone
+
     def rest_on_ground(self) -> None:
         """Moves the whole mesh up or down so its lowest point is at z = 0 (contract: origin
         on the ground)."""
@@ -154,8 +170,12 @@ class MeshBuilder:
     # -- output --------------------------------------------------------------------------------
 
     def to_object(self, name: str, material: bpy.types.Material,
-                  collection: bpy.types.Collection) -> bpy.types.Object:
+                  collection: bpy.types.Collection,
+                  bones: Sequence[str] | None = None) -> bpy.types.Object:
         """Triangulates, fixes normals and links a new object at the origin.
+
+        With `bones`, every vertex joins the vertex group of its bone (see `assign`) with weight
+        1, ready for an armature modifier.
 
         The triangulator emits a quad's two triangles in a varying order, so the faces are
         sorted by their vertex indices afterwards: the same recipe gives a byte-identical .glb.
@@ -175,6 +195,17 @@ class MeshBuilder:
         mesh.materials.append(material)
         obj = bpy.data.objects.new(name, mesh)
         collection.objects.link(obj)
+        attribute = mesh.attributes.get("bone")
+        if bones is not None and attribute is not None:
+            members: dict[int, list[int]] = {}
+            for index, item in enumerate(attribute.data):
+                members.setdefault(item.value, []).append(index)
+            for bone_index, bone in enumerate(bones):
+                group = obj.vertex_groups.new(name=bone)
+                if bone_index in members:
+                    group.add(members[bone_index], 1.0, "REPLACE")
+        if attribute is not None:
+            mesh.attributes.remove(attribute)
         return obj
 
     # -- internals -----------------------------------------------------------------------------
