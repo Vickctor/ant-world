@@ -36,7 +36,7 @@ type Script = ReadonlyMap<number, readonly Command[]>;
 
 const SCRIPT: Script = new Map<number, readonly Command[]>([
   [120, [{ type: 'DebugSetBioScale', scale: 2_000 }]],
-  [600, [{ type: 'DebugSetPhase', phase: 'relocation' }]],
+  [600, [{ type: 'DebugSetPhase', phase: 'landing' }]],
   [
     900,
     [

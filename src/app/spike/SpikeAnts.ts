@@ -1,8 +1,9 @@
 import type { Rng } from '@domain/core/Rng';
 import { CROWD_FLOATS_PER_ANT, CROWD_LOOK_BYTES } from '@view3d/crowd/AntCrowdView';
 import type { BoneTableData, ClipRange } from '@view3d/crowd/antRig';
+import { writeQuaternionFromBasis } from '@view3d/crowd/basisQuaternion';
 
-/** The area the spike ants roam: the soil face of the farm (mm). */
+/** The area the spike ants roam: the soil face of the nest slice (mm). */
 export interface RoamArea {
   readonly minX: number;
   readonly maxX: number;
@@ -18,9 +19,9 @@ const SIZE_VARIATION = 0.07;
 const WARM_SHARE = 0.1;
 
 /**
- * Stand-in for the colony in the render measurement: ants wander over the soil face, walk
- * and pause, and turn like on tunnel floors, walls and ceilings (their belly always faces a
- * surface in the farm plane). It writes the crowd's instance arrays directly, as the real
+ * Stand-in for the colony in the nest slice of the render measurement: ants wander over the
+ * soil face, walk and pause, and turn like on tunnel floors, walls and ceilings (their belly
+ * always faces a surface in the slice plane). It writes the crowd's instance arrays directly, as the real
  * snapshot reader will (M0-07). Structure of arrays, nothing allocated per frame.
  */
 export class SpikeAnts {
@@ -148,7 +149,7 @@ export class SpikeAnts {
     out[o + 2] = this.#z[i] ?? 0;
     out[o + 3] = this.#scale[i] ?? 1;
 
-    // Basis: forward f in the farm plane, up u ⟂ f in the same plane, left l = u × f = ±z.
+    // Basis: forward f in the slice plane, up u ⟂ f in the same plane, left l = u × f = ±z.
     const fx = Math.cos(heading);
     const fy = Math.sin(heading);
     const side = this.#belly[i] ?? 1;
@@ -165,54 +166,4 @@ export class SpikeAnts {
     out[o + 10] = fade;
     out[o + 11] = 0.5;
   }
-}
-
-/** Quaternion of the rotation whose matrix columns are x, y, z (Shepperd's method). */
-function writeQuaternionFromBasis(
-  out: Float32Array,
-  o: number,
-  m00: number,
-  m10: number,
-  m20: number,
-  m01: number,
-  m11: number,
-  m21: number,
-  m02: number,
-  m12: number,
-  m22: number,
-): void {
-  const trace = m00 + m11 + m22;
-  let x: number;
-  let y: number;
-  let z: number;
-  let w: number;
-  if (trace > 0) {
-    const s = 0.5 / Math.sqrt(trace + 1);
-    w = 0.25 / s;
-    x = (m21 - m12) * s;
-    y = (m02 - m20) * s;
-    z = (m10 - m01) * s;
-  } else if (m00 > m11 && m00 > m22) {
-    const s = 2 * Math.sqrt(1 + m00 - m11 - m22);
-    w = (m21 - m12) / s;
-    x = 0.25 * s;
-    y = (m01 + m10) / s;
-    z = (m02 + m20) / s;
-  } else if (m11 > m22) {
-    const s = 2 * Math.sqrt(1 + m11 - m00 - m22);
-    w = (m02 - m20) / s;
-    x = (m01 + m10) / s;
-    y = 0.25 * s;
-    z = (m12 + m21) / s;
-  } else {
-    const s = 2 * Math.sqrt(1 + m22 - m00 - m11);
-    w = (m10 - m01) / s;
-    x = (m02 + m20) / s;
-    y = (m12 + m21) / s;
-    z = 0.25 * s;
-  }
-  out[o] = x;
-  out[o + 1] = y;
-  out[o + 2] = z;
-  out[o + 3] = w;
 }

@@ -7,7 +7,7 @@ const rejected: DomainEvent = {
   command: 'DebugSetPhase',
   reason: 'no-change',
 };
-const phaseChanged: DomainEvent = { type: 'PhaseChanged', from: 'founding', to: 'relocation' };
+const phaseChanged: DomainEvent = { type: 'PhaseChanged', from: 'landing', to: 'founding' };
 
 describe('EventBus', () => {
   it('queues on emit and delivers only on flush, in emission order', () => {
@@ -33,7 +33,7 @@ describe('EventBus', () => {
     bus.emit(rejected);
     bus.emit(phaseChanged);
     bus.flush();
-    expect(order).toEqual(['any:CommandRejected', 'typed:relocation', 'any:PhaseChanged']);
+    expect(order).toEqual(['any:CommandRejected', 'typed:founding', 'any:PhaseChanged']);
   });
 
   it('stops delivering after unsubscribe', () => {

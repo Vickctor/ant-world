@@ -238,7 +238,13 @@ A Three.js-ben nincs példányosított, csontozott háló, és 300 külön `Skin
 ## Kert, talaj, fények
 
 - **Terep:** a kertfolt magasságmezőjéből rácsháló, csúcsszínnel és csempézhető terepfoltokkal (föld, fű alatti talaj, avar). A szélét háttérnövényzet és egy elmosott, sütött kerti háttér zárja.
-- **Fű:** példányosított fűcsomók (nem egyedi szálak) a terepre szórva, csúcsárnyalós szélmozgással; a sűrűség fokozatonként és a kamerától mért távolsággal csökken. A pontos megoldást az M0-07 mérése választja ki.
+- **Fű** ([ADR-0014](adr/0014-kerti-jelenet-es-fu.md)):
+  - példányosított fűcsomók (nem egyedi szálak) egyetlen rajzolási hívásban; egy csomó 7 szál, szálanként 3 háromszög;
+  - a csomó helye, elforgatása, magassága, szélessége, szárazsága és szélfázisa példányadat;
+  - a szél a csúcsárnyalóban hajlítja a szálakat, a szálmagasság négyzetével, így a tő helyben marad;
+  - a CPU csak a kamera mozdulásakor csomagolja újra a látható csomókat: látógúla-vágás, és 600 mm-en túl a távolsággal arányos ritkítás (legalább 35% marad); a kieső csomók zsugorodva tűnnek el, a megmaradók szélesebbek lesznek;
+  - kétoldalas, árnyékot kap, de nem vet;
+  - sűrűség a gyepen: alacsony fokozaton 50, közepesen 120, magason 300 csomó/dm².
 - **Növények, kövek, levelek:** kevés, példányosított, palettaanyagú modell; a levéltetű-telep növénye külön modell, mert a hangyák járnak rajta.
 - **Szelet háló:** surface nets chunkonként a workerben, 1–2 simító menettel; a határcellák csúcsai a metszetsíkra illeszkednek, így éles, lapos metszet látszik a járatok körvonalával. A szelet teteje a felszíni bejáratnál találkozik a tereppel.
 - **Csúcsadatok:** szín = a talajtípus alapszíne, alfa = voxel-környezeti takarás (26 szomszéd alapján); egy 4 × u8 attribútum: talajtípus, mélység a metszetsíktól, lazaság, tartalék.
@@ -250,13 +256,13 @@ A Three.js-ben nincs példányosított, csontozott háló, és 300 külön `Skin
 
 ### Minőségi fokozatok
 
-| Fokozat | Árnyék | Árnyékot vető hangyák | Élsimítás / DPR |
-| --- | --- | --- | --- |
-| Magas | 2048, lágy, minden képkockában | A látható részletességi szint | MSAA 4 / ≤ 1,5 |
-| Közepes (alap) | 1024, 30 Hz | LOD2 helyettes | MSAA 4 / 1 |
-| Alacsony | Nincs; takarás és hassötétítés helyette | Nincs | Nincs / 0,75–1 |
+| Fokozat | Árnyék | Árnyékot vető hangyák | Fű (csomó/dm²) | Élsimítás / DPR |
+| --- | --- | --- | ---: | --- |
+| Magas | 2048, lágy, minden képkockában | A látható részletességi szint | 300 | MSAA 4 / ≤ 1,5 |
+| Közepes (alap) | 1024, 30 Hz | LOD2 helyettes | 120 | MSAA 4 / 1 |
+| Alacsony | Nincs; takarás és hassötétítés helyette | Nincs | 50 | Nincs / 0,75–1 |
 
-A fokozatok a fű sűrűségét és a növények részletességét is állítják. A `PerfGovernor` (M5) 120 képkocka p95 értékét figyeli, és előbb a felbontást, aztán a fokozatot csökkenti.
+A fokozatok a fű sűrűségét és a növények részletességét is állítják; a fűsűrűségeket az M0-07 mérése rögzítette. A `PerfGovernor` (M5) 120 képkocka p95 értékét figyeli, és előbb a felbontást, aztán a fokozatot csökkenti.
 
 ## Betöltés a játékban
 

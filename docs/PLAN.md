@@ -313,7 +313,7 @@ A részletek az [ARCHITECTURE.md](ARCHITECTURE.md) és az [ASSETS.md](ASSETS.md)
 
 - **Felépítés:** MVC és OOP. A modell tiszta, determinisztikus TypeScript (nincs benne React, Three.js vagy böngésző-API). A vezérlők parancsokat hajtanak végre, a nézet (React felület és Three.js 3D) csak megjelenít.
 - **Eszközök:** Vite 8, TypeScript 7, React 19, three.js, Biome, Vitest, Playwright, IndexedDB, vite-plugin-pwa.
-- **Renderer és 3D réteg:** `WebGPURenderer` + TSL automatikus WebGL2-visszaeséssel, tiszta Three.js nézetosztályokkal. Az M0-05 mérése döntött ([ADR-0007](adr/0007-renderer-es-3d-reteg.md)); a szabadtéri jelenetre az M0-07 újraméri.
+- **Renderer és 3D réteg:** `WebGPURenderer` + TSL automatikus WebGL2-visszaeséssel, tiszta Three.js nézetosztályokkal. Az M0-05 mérése döntött ([ADR-0007](adr/0007-renderer-es-3d-reteg.md)), a kerti jelenetre az M0-07 mérése megerősítette ([ADR-0014](adr/0014-kerti-jelenet-es-fu.md)).
 - **Assetek:** Blender 5.3, headless Python-szkriptek, glTF (.glb), egy közös színpaletta-textúra és néhány sütött textúra.
 
 ## Ütemterv

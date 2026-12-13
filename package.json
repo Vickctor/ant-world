@@ -2,7 +2,7 @@
   "name": "hangyavilag",
   "version": "0.0.0",
   "private": true,
-  "description": "Hangyavilág – real-time low-poly 3D ant farm game (PWA)",
+  "description": "Hangyavilág – real-time low-poly 3D ant colony game in a garden (PWA)",
   "license": "UNLICENSED",
   "type": "module",
   "packageManager": "pnpm@10.33.2",
@@ -23,7 +23,6 @@
     "test:perf": "playwright test --config playwright.perf.config.ts"
   },
   "dependencies": {
-    "@react-three/fiber": "9.8.2",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "three": "0.187.0"

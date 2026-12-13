@@ -10,7 +10,7 @@ import {
 import { tileableNoise } from '../tileableNoise';
 
 const GRAIN_SIZE = 256;
-/** The grain texture repeats every 48 mm: about one texel per screen pixel in the farm view. */
+/** The grain texture repeats every 48 mm: about one texel per screen pixel in the slice view. */
 const GRAIN_SCALE_PER_MM = 1 / 48;
 /** Ambient occlusion never darkens below this, so the black ants stay readable in tunnels. */
 const MIN_OCCLUSION = 0.55;

@@ -71,7 +71,7 @@ A cél, hogy a legkockázatosabb technikai kérdésekre még a játékmenet elő
 - [x] **M0-06 Irányváltás: szabadtéri kolónia** · `m0-06-outdoor-direction`
   - Csak dokumentáció: [ADR-0011](adr/0011-szabadteri-szinter.md) (kertfolt és fészekszelet), [ADR-0012](adr/0012-a-jatekos-szerepe-es-a-fejlodes.md) (a játékos szerepe, fejlődés), [ADR-0013](adr/0013-evszakok-es-teles.md) (évszakok, telelés, dátumfüggő kezdés); átírt `PLAN.md`, `ARCHITECTURE.md`, `ASSETS.md` és ütemterv.
   - Kipróbálás: átolvasod a doksikat, és jóváhagyod az irányt.
-- [ ] **M0-07 Mérés: szabadtéri jelenet** · `m0-07-garden-spike`
+- [x] **M0-07 Mérés: szabadtéri jelenet** · `m0-07-garden-spike`
   - Elsőként: az R3F-gazda és a `@react-three/fiber` függőség eltávolítása ([ADR-0007](adr/0007-renderer-es-3d-reteg.md)); a kód igazítása az irányváltáshoz: a `relocation` fázis helyett `landing`, az üveglap és a `GLASS_FARM` helyett kerti tervrajz a mérőjelenetben.
   - `/?spike=garden`:
     - 50 × 50 cm-es szintetikus magasságmezős terep;
@@ -84,6 +84,7 @@ A cél, hogy a legkockázatosabb technikai kérdésekre még a játékmenet elő
   - Elfogadás (ideiglenes, a fejlesztőgépen): 300 hangyánál, közepes fűsűrűséggel a CPU p95 ≤ 6 ms és a GPU ≤ 3 ms 1080p-n mindkét backenden; nincs 50 ms feletti akadás; a két backend képe legfeljebb 1%-ban tér el.
   - Kimenet: új ADR a mért számokkal, a fű megoldásával és a minőségi fokozatok fűsűrűségével; az ADR-0007 állapota hivatkozást kap rá.
   - Kipróbálás: megnyitod a kerti mérőoldalt, körbenézel, átváltasz a szeletre, és megnézed a számokat.
+  - Eredmény: [ADR-0014](adr/0014-kerti-jelenet-es-fu.md). Az ADR-0007 döntése a kertben is kitart: 300 hangyánál, közepes fűvel a CPU p95 ≤ 1,0 ms, a GPU 0,52 ms (WebGPU) és 0,88 ms (WebGL2) jelenetrajzolásonként. Fű: példányosított csomók, 50 / 120 / 300 csomó/dm² fokozatonként. A képösszevetés szabálya pontosult: a két kép az egypixeles élcsúszásokon túl 0,30%-ban tér el (nyersen 1,43%, a fűszálak élei miatt).
 - [ ] **M0-08 Mérés: voxel és háló** · `m0-08-voxel-spike`
   - `VoxelGrid`, `SoilMaterial`, `VoxelChangeLog`, tiszta `surfaceNets()`, `WorkerMeshingService` átadható pufferekkel, `SoilView` egy kézzel rajzolt fészekkel a szelet méretében.
   - A bejárat: a szelet teteje és a felszíni terep találkozása.

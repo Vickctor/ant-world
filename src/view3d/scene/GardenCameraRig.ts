@@ -1,0 +1,132 @@
+import type { PerspectiveCamera } from '../gfx/three';
+import type { CameraRig } from './CameraRig';
+
+/** An orbit around a point on the ground (mm, radians). Yaw 0 looks along −z. */
+export interface GardenCameraPose {
+  readonly targetX: number;
+  readonly targetZ: number;
+  readonly yaw: number;
+  readonly pitch: number;
+  readonly distance: number;
+}
+
+type MutablePose = { -readonly [K in keyof GardenCameraPose]: GardenCameraPose[K] };
+
+export interface GardenCameraLimits {
+  /** The target stays within ±half of the patch centre. */
+  readonly halfMm: number;
+  readonly minDistanceMm: number;
+  readonly maxDistanceMm: number;
+  readonly minPitch: number;
+  readonly maxPitch: number;
+}
+
+const FIELD_OF_VIEW_DEG = 35;
+const ZOOM_PER_STEP = 1.12;
+/** The camera keeps at least this far above the ground under it. */
+const CLEARANCE_MM = 8;
+
+/**
+ * The garden camera (docs/ARCHITECTURE.md, view classes): a perspective orbit around a
+ * point on the ground, with pan, turn and zoom within limits. The target follows the ground
+ * height, so the view does not sink into a dip. The pose math is pure (`gardenCameraEye`,
+ * `clampGardenPose`), and the pose is changed in place: gestures and a turning camera
+ * allocate nothing per frame.
+ */
+export class GardenCameraRig implements CameraRig {
+  readonly #limits: GardenCameraLimits;
+  readonly #heightAt: (x: number, z: number) => number;
+  readonly #eye = new Float64Array(3);
+  readonly #pose: MutablePose = { targetX: 0, targetZ: 0, yaw: 0, pitch: 0, distance: 0 };
+
+  constructor(
+    limits: GardenCameraLimits,
+    heightAt: (x: number, z: number) => number,
+    pose: GardenCameraPose,
+  ) {
+    this.#limits = limits;
+    this.#heightAt = heightAt;
+    clampGardenPose(pose, limits, this.#pose);
+  }
+
+  /** The current pose; it changes in place with every gesture. */
+  get pose(): GardenCameraPose {
+    return this.#pose;
+  }
+
+  setPose(pose: GardenCameraPose): void {
+    clampGardenPose(pose, this.#limits, this.#pose);
+  }
+
+  orbit(yawRadians: number, pitchRadians: number): void {
+    const p = this.#pose;
+    p.yaw += yawRadians;
+    p.pitch += pitchRadians;
+    clampGardenPose(p, this.#limits, p);
+  }
+
+  pan(dx: number, dy: number, viewportHeight: number): void {
+    const p = this.#pose;
+    const perPixel =
+      (2 * p.distance * Math.tan((FIELD_OF_VIEW_DEG * Math.PI) / 360)) /
+      Math.max(1, viewportHeight);
+    const across = -dx * perPixel;
+    // Dragging the ground down pulls it towards the camera: the target moves away.
+    const along = (dy * perPixel) / Math.max(Math.sin(p.pitch), 0.35);
+    const c = Math.cos(p.yaw);
+    const s = Math.sin(p.yaw);
+    p.targetX += across * c - along * s;
+    p.targetZ -= across * s + along * c;
+    clampGardenPose(p, this.#limits, p);
+  }
+
+  zoom(steps: number): void {
+    const p = this.#pose;
+    p.distance /= ZOOM_PER_STEP ** steps;
+    clampGardenPose(p, this.#limits, p);
+  }
+
+  apply(camera: PerspectiveCamera): void {
+    const p = this.#pose;
+    const targetY = this.#heightAt(p.targetX, p.targetZ);
+    const eye = this.#eye;
+    gardenCameraEye(p, targetY, eye);
+    const ground = this.#heightAt(eye[0] ?? 0, eye[2] ?? 0) + CLEARANCE_MM;
+    camera.position.set(eye[0] ?? 0, Math.max(eye[1] ?? 0, ground), eye[2] ?? 0);
+    camera.lookAt(p.targetX, targetY, p.targetZ);
+    if (camera.fov !== FIELD_OF_VIEW_DEG) {
+      camera.fov = FIELD_OF_VIEW_DEG;
+      camera.updateProjectionMatrix();
+    }
+    camera.updateMatrixWorld();
+  }
+}
+
+/** The camera position of `pose` around a target at height `targetY`, into `out` (x, y, z). */
+export function gardenCameraEye(pose: GardenCameraPose, targetY: number, out: Float64Array): void {
+  const flat = Math.cos(pose.pitch) * pose.distance;
+  out[0] = pose.targetX + Math.sin(pose.yaw) * flat;
+  out[1] = targetY + Math.sin(pose.pitch) * pose.distance;
+  out[2] = pose.targetZ + Math.cos(pose.yaw) * flat;
+}
+
+/** Writes `pose` within `limits` to `out` (which may be `pose`); yaw wrapped to (−π, π]. */
+export function clampGardenPose(
+  pose: GardenCameraPose,
+  limits: GardenCameraLimits,
+  out: MutablePose,
+): void {
+  const turn = Math.PI * 2;
+  let yaw = pose.yaw % turn;
+  if (yaw <= -Math.PI) yaw += turn;
+  if (yaw > Math.PI) yaw -= turn;
+  out.targetX = clamp(pose.targetX, -limits.halfMm, limits.halfMm);
+  out.targetZ = clamp(pose.targetZ, -limits.halfMm, limits.halfMm);
+  out.yaw = yaw;
+  out.pitch = clamp(pose.pitch, limits.minPitch, limits.maxPitch);
+  out.distance = clamp(pose.distance, limits.minDistanceMm, limits.maxDistanceMm);
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}

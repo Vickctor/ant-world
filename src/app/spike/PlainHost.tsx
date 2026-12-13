@@ -1,11 +1,12 @@
 import { RafFrameScheduler } from '@infrastructure/time/RafFrameScheduler';
 import { useEffect, useRef } from 'react';
+import { SpikeCameraInput } from './SpikeCameraInput';
 import styles from './SpikePage.module.css';
 import type { SpikeSession } from './SpikeSession';
 
 /**
- * The plain host: our own canvas, resize observer and frame loop around the view classes.
- * This is what the game would use if ADR-0007 keeps plain three.js classes.
+ * The host of the measurement scene: our own canvas, resize observer, mouse input and frame
+ * loop around the plain three.js view classes (ADR-0007).
  */
 export function PlainHost({ session }: { readonly session: SpikeSession }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -18,6 +19,7 @@ export function PlainHost({ session }: { readonly session: SpikeSession }) {
     let disposed = false;
     let stopFrames: (() => void) | null = null;
     let observer: ResizeObserver | null = null;
+    let input: SpikeCameraInput | null = null;
 
     session.createRenderer(canvas).then(
       (renderer) => {
@@ -34,6 +36,7 @@ export function PlainHost({ session }: { readonly session: SpikeSession }) {
         resize();
         observer = new ResizeObserver(resize);
         observer.observe(canvas);
+        input = new SpikeCameraInput(canvas, session.scene);
         stopFrames = new RafFrameScheduler().start(() => session.frame(performance.now()));
       },
       (error: unknown) => session.stats.failed(error),
@@ -43,6 +46,7 @@ export function PlainHost({ session }: { readonly session: SpikeSession }) {
       disposed = true;
       stopFrames?.();
       observer?.disconnect();
+      input?.dispose();
     };
   }, [session]);
 

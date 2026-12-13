@@ -2,18 +2,24 @@ import type { ViewModelSource } from '@application/presenters/ViewModelSource';
 import { useViewModel } from '@ui/hooks/useViewModel';
 import { formatDecimal, formatInteger, formatPrecise } from '@ui/i18n/format';
 import { t } from '@ui/i18n/t';
+import { GRASS_LEVELS } from '@view3d/garden/grassLod';
+import { SCENE_VIEWS } from '@view3d/scene/ViewSwitcher';
 import type { ReactNode } from 'react';
 import styles from './SpikePage.module.css';
 import type { SpikeStatsViewModel } from './SpikeStatsPresenter';
-import { type CrowdSpikeOptions, spikeQuery } from './spikeOptions';
+import { GARDEN_CAMERAS, type GardenSpikeOptions, spikeQuery } from './spikeOptions';
 
 export interface SpikePanelProps {
   readonly view: ViewModelSource<SpikeStatsViewModel>;
-  readonly options: CrowdSpikeOptions;
+  readonly options: GardenSpikeOptions;
+  readonly onToggleView: () => void;
 }
 
-/** The measurement panel of `/?spike=crowd`: setup, scene size, timings, variant links. */
-export function SpikePanel({ view, options }: SpikePanelProps) {
+/**
+ * The measurement panel of `/?spike=garden`: setup, the view switch, scene size, timings and
+ * variant links.
+ */
+export function SpikePanel({ view, options, onToggleView }: SpikePanelProps) {
   const vm = useViewModel(view);
   const backend =
     vm.backend === null
@@ -41,15 +47,33 @@ export function SpikePanel({ view, options }: SpikePanelProps) {
 
       <Group title={t('spike.setup')}>
         <Value label={t('spike.backend')} testId="spike-backend" value={backend} />
-        <Value
-          label={t('spike.host')}
-          value={vm.host === 'r3f' ? t('spike.hostR3f') : t('spike.hostPlain')}
-        />
         <Value label={t('spike.ants')} value={formatInteger(vm.ants)} />
+        <Value label={t('spike.grass')} value={t(`spike.grassLevel.${vm.grass}`)} />
+        <Value label={t('spike.camera')} value={t(`spike.cameraPreset.${vm.camera}`)} />
         <Value label={t('spike.soil')} value={formatInteger(vm.soilTriangles)} />
       </Group>
 
       <Group title={t('spike.scene')}>
+        <Value
+          label={t('spike.view')}
+          testId="spike-view"
+          value={vm.view === 'garden' ? t('spike.viewGarden') : t('spike.viewSlice')}
+        />
+        <button
+          type="button"
+          className={styles.switch}
+          data-testid="spike-switch-view"
+          onClick={onToggleView}
+        >
+          {vm.view === 'garden' ? t('spike.toSlice') : t('spike.toGarden')}
+        </button>
+        <p className={styles.hint}>{t('spike.controls')}</p>
+        <Value
+          label={t('spike.grassTufts')}
+          testId="spike-grass"
+          raw={vm.grassVisible}
+          value={`${formatInteger(vm.grassVisible)} / ${formatInteger(vm.grassTufts)}`}
+        />
         <Value
           label={t('spike.triangles')}
           testId="spike-triangles"
@@ -107,8 +131,18 @@ export function SpikePanel({ view, options }: SpikePanelProps) {
         />
         <Links
           options={options}
-          pick={(o) => (['plain', 'r3f'] as const).map((host) => ({ ...o, host }))}
-          label={(o) => (o.host === 'r3f' ? t('spike.hostR3f') : t('spike.hostPlain'))}
+          pick={(o) => GRASS_LEVELS.map((grass) => ({ ...o, grass }))}
+          label={(o) => t(`spike.grassLevel.${o.grass}`)}
+        />
+        <Links
+          options={options}
+          pick={(o) => GARDEN_CAMERAS.map((camera) => ({ ...o, camera }))}
+          label={(o) => t(`spike.cameraPreset.${o.camera}`)}
+        />
+        <Links
+          options={options}
+          pick={(o) => SCENE_VIEWS.map((v) => ({ ...o, view: v }))}
+          label={(o) => (o.view === 'garden' ? t('spike.viewGarden') : t('spike.viewSlice'))}
         />
       </Group>
     </aside>
@@ -141,9 +175,9 @@ function Value(props: {
 }
 
 function Links(props: {
-  readonly options: CrowdSpikeOptions;
-  readonly pick: (options: CrowdSpikeOptions) => CrowdSpikeOptions[];
-  readonly label: (options: CrowdSpikeOptions) => string;
+  readonly options: GardenSpikeOptions;
+  readonly pick: (options: GardenSpikeOptions) => GardenSpikeOptions[];
+  readonly label: (options: GardenSpikeOptions) => string;
 }) {
   const current = spikeQuery(props.options);
   return (

@@ -10,13 +10,14 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0004](0004-voxel-talaj-az-mvp-tol.md) | Voxeltalaj az MVP-től, NPC-ásással | Elfogadva (a színteret pontosítja: 0011) |
 | [0005](0005-szkriptelt-blender-pipeline.md) | Szkriptelt Blender-pipeline | Elfogadva |
 | [0006](0006-eszkozlanc.md) | Eszközlánc | Elfogadva (a zustand-részt pontosítja: 0010) |
-| [0007](0007-renderer-es-3d-reteg.md) | Renderer és a 3D réteg gazdája | Elfogadva (M0-05 mérés) |
+| [0007](0007-renderer-es-3d-reteg.md) | Renderer és a 3D réteg gazdája | Elfogadva (M0-05 mérés; kiegészíti: 0014) |
 | [0008](0008-repo-es-munkamod.md) | Repó, licenc és munkamód | Elfogadva |
 | [0009](0009-veletlen-es-allapot-hash.md) | Seedelt véletlen és állapot-hash | Elfogadva |
 | [0010](0010-prezenterek-bekotese.md) | A prezenterek bekötése zustand nélkül | Elfogadva |
 | [0011](0011-szabadteri-szinter.md) | Szabadtéri színtér: kertfolt és fészekszelet | Elfogadva |
 | [0012](0012-a-jatekos-szerepe-es-a-fejlodes.md) | A játékos a kolónia akarata; fejlődés a tartalékból | Elfogadva |
 | [0013](0013-evszakok-es-teles.md) | Évszakok a valós naptár szerint, telelés, dátumfüggő kezdés | Elfogadva |
+| [0014](0014-kerti-jelenet-es-fu.md) | Kerti jelenet: példányosított fű, mért keret | Elfogadva (M0-07 mérés) |
 
 ## Sablon
 

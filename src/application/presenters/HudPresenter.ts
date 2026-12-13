@@ -13,7 +13,7 @@ export interface HudViewModel {
   readonly bioScale: number;
 }
 
-/** The farm HUD's data. Meters join in M1-04. */
+/** The colony HUD's data. Meters join in M1-04. */
 export class HudPresenter extends Presenter<HudViewModel> {
   readonly #port: SimulationPort;
 

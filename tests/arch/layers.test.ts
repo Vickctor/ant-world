@@ -26,8 +26,6 @@ describe('checkEdge', () => {
     ['src/view3d/SceneRoot.ts', 'react'],
     ['src/view3d/SceneRoot.ts', '@domain/sim/Simulation'],
     ['src/infrastructure/audio/WebAudioService.ts', '@ui/App'],
-    ['src/ui/App.tsx', '@react-three/fiber'],
-    ['src/view3d/SceneRoot.ts', '@react-three/fiber'],
   ])('rejects %s -> %s', (from, specifier) => {
     expect(checkEdge(edge(from, specifier))).not.toBeNull();
   });
@@ -46,7 +44,6 @@ describe('checkEdge', () => {
     ['src/ui/App.tsx', '@application/presenters/HudPresenter'],
     ['src/app/GameContainer.ts', '@infrastructure/persistence/IndexedDbSaveRepository'],
     ['src/app/main.tsx', 'react-dom/client'],
-    ['src/app/spike/R3fHost.tsx', '@react-three/fiber'],
   ])('allows %s -> %s', (from, specifier) => {
     expect(checkEdge(edge(from, specifier))).toBeNull();
   });

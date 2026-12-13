@@ -15,7 +15,7 @@ describe('TimeController', () => {
     expect(time.offline).toBe('simulated');
   });
 
-  it('freezes absence time during founding and relocation only', () => {
+  it('freezes absence time during landing and founding only', () => {
     const offline = GAME_PHASES.map((phase) => new TimeController(phase).offline);
     expect(offline).toEqual(['frozen', 'frozen', 'simulated']);
   });

@@ -6,16 +6,15 @@ import type { WebGPURenderer } from '@view3d/gfx/three';
 import { SpikeMeter } from './SpikeMeter';
 import { SpikeScene } from './SpikeScene';
 import { SpikeStatsPresenter } from './SpikeStatsPresenter';
-import type { CrowdSpikeOptions } from './spikeOptions';
+import type { GardenSpikeOptions } from './spikeOptions';
 
 /**
  * One run of the render measurement: the scene, the renderer settings, the meter and the
- * panel's presenter. The host (plain loop or React Three Fiber) creates the renderer through
- * `factory`, attaches it, and calls `frame` once per animation frame; the work measured per
- * frame is identical in both hosts.
+ * panel's presenter. The host creates the renderer through `factory`, attaches it, and calls
+ * `frame` once per animation frame.
  */
 export class SpikeSession {
-  readonly options: CrowdSpikeOptions;
+  readonly options: GardenSpikeOptions;
   readonly factory = new RendererFactory();
   readonly scene: SpikeScene;
   readonly meter = new SpikeMeter();
@@ -26,10 +25,10 @@ export class SpikeSession {
   #gpu: GpuTimer | null = null;
   #lastFrameMs = -1;
 
-  constructor(options: CrowdSpikeOptions) {
+  constructor(options: GardenSpikeOptions) {
     this.options = options;
     this.scene = new SpikeScene(options);
-    this.stats = new SpikeStatsPresenter(this.meter, options);
+    this.stats = new SpikeStatsPresenter(this.meter, options, this.scene);
     this.#presenters.add(this.stats);
   }
 
@@ -37,7 +36,7 @@ export class SpikeSession {
     return this.#renderer !== null && this.meter.frames > 0;
   }
 
-  /** Creates the renderer with the requested backend; both hosts go through here. */
+  /** Creates the renderer with the requested backend. */
   createRenderer(canvas: HTMLCanvasElement): Promise<WebGPURenderer> {
     return this.factory.create({
       canvas,
@@ -56,8 +55,14 @@ export class SpikeSession {
   }
 
   resize(width: number, height: number): void {
-    this.scene.root.resize(width, height);
+    this.scene.resize(width, height);
   }
+
+  /** Garden ↔ nest slice; the panel shows the new view at once. */
+  readonly toggleView = (): void => {
+    this.scene.toggleView();
+    this.#presenters.refreshNow();
+  };
 
   /** One frame: update, render through the post pipeline, measure. */
   frame(nowMs: number): void {
