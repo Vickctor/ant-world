@@ -1,0 +1,51 @@
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-1);
+}
+
+.choices button {
+  padding: 0.125rem var(--space-2);
+  background: var(--paper-deep);
+  border: 1px solid var(--paper-edge);
+  border-radius: 0.25rem;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.choices button[aria-pressed="true"] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
+}
+
+.item {
+  padding: var(--space-1) 0;
+}
+
+.item + .item {
+  border-top: 1px dotted var(--paper-edge);
+}
+
+.itemName {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.itemDetail {
+  color: var(--ink-soft);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+.status[data-status="ready"] {
+  color: var(--ink);
+}
+
+.status[data-status="placeholder"],
+.status[data-status="failed"] {
+  color: var(--stamp);
+}

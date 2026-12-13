@@ -26,6 +26,8 @@ describe('checkEdge', () => {
     ['src/view3d/SceneRoot.ts', 'react'],
     ['src/view3d/SceneRoot.ts', '@domain/sim/Simulation'],
     ['src/infrastructure/audio/WebAudioService.ts', '@ui/App'],
+    ['src/view3d/assets/GltfAssetLoader.ts', '@gltf-transform/core'],
+    ['src/app/main.tsx', 'meshoptimizer'],
   ])('rejects %s -> %s', (from, specifier) => {
     expect(checkEdge(edge(from, specifier))).not.toBeNull();
   });
@@ -56,6 +58,10 @@ describe('checkEdge', () => {
     expect(checkEdge(edge('src/ui/AntCard.tsx', '@domain/sim/RenderSnapshot', false))).toMatch(
       /only `import type`/,
     );
+  });
+
+  it('names build-tool packages as such', () => {
+    expect(checkEdge(edge('src/app/main.tsx', '@gltf-transform/functions'))).toMatch(/build tool/);
   });
 
   it('does not let type-only imports bypass other boundaries', () => {

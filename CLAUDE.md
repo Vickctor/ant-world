@@ -59,19 +59,21 @@ Olvasd el munka előtt:
 | --- | --- |
 | `pnpm dev` | Fejlesztői szerver |
 | `pnpm lint` / `pnpm format` | Biome ellenőrzés / automatikus javítás |
-| `pnpm typecheck` | TypeScript három konfigurációval: `tsconfig.json` (böngésző), `tsconfig.domain.json` (tiszta rétegek, DOM nélkül), `tsconfig.node.json` (tesztek, konfigurációk) |
+| `pnpm typecheck` | TypeScript három konfigurációval: `tsconfig.json` (böngésző), `tsconfig.domain.json` (tiszta rétegek, DOM nélkül), `tsconfig.node.json` (tesztek, konfigurációk, `tools/`) |
 | `pnpm test` | Vitest: egység-, forgatókönyv- és architektúra-tesztek (`tests/**/*.test.ts`) |
 | `pnpm test:e2e` | Playwright füstteszt (`tests/e2e`); első futás előtt: `pnpm exec playwright install chromium` |
 | `pnpm test:perf` | Helyi renderelési mérés a telepített Chrome-mal, valódi GPU-n (`tests/perf`, ADR-0007, ADR-0014); a CI-ban nem fut |
 | `pnpm build` | Éles build |
-| `pnpm check` | Lint + typecheck + test + build egyben, PR előtt |
-| `pnpm assets:*` | Asset-pipeline (az M0-09-től, lásd ASSETS.md) |
+| `pnpm check` | Lint + typecheck + test + assets:check + build egyben, PR előtt |
+| `pnpm assets:doctor` | A Blender és a pipeline füsttesztje (Blender 5.3: `brew install --cask blender`) |
+| `pnpm assets:gen [id…]` | Recept → nyers kimenet, előnézet, manifest (Blenderrel); azonosító nélkül az elavultak |
+| `pnpm assets:status` / `assets:build` / `assets:check` | Állapot / optimalizálás a `public/assets`-be (a `dev` és a `build` előtt magától fut) / elavultság és szerződés (a CI is futtatja) |
 
-Debug útvonalak (a megfelelő lépéstől): `/?debug` (szünet, sebesség, biológiai gyorsítás, fázis, teljesítmény, állapot-hash; `&seed=42&phase=established` reprodukálható indításhoz, az M4-től `&date=2027-01-15` dátumeltoláshoz), `/?spike=garden&n=300&backend=webgpu|webgl2&view=garden|slice&grass=off|low|medium|high&cam=overview|close&outside=0..100&repeat=1&freeze&orbit` (mérőjelenet: kert és fészekszelet, valódi talajjal és navigáló hangyákkal; az `outside` a felszínen kezdő hangyák százaléka; a szeletben kattintás ás, Shift + kattintás betemet), `/?viewer=<asset>` (asset-nézegető).
+Debug útvonalak (a megfelelő lépéstől): `/?debug` (szünet, sebesség, biológiai gyorsítás, fázis, teljesítmény, állapot-hash; `&seed=42&phase=established` reprodukálható indításhoz, az M4-től `&date=2027-01-15` dátumeltoláshoz), `/?spike=garden&n=300&backend=webgpu|webgl2&view=garden|slice&grass=off|low|medium|high&cam=overview|close&outside=0..100&repeat=1&freeze&orbit` (mérőjelenet: kert és fészekszelet, valódi talajjal és navigáló hangyákkal; az `outside` a felszínen kezdő hangyák százaléka; a szeletben kattintás ás, Shift + kattintás betemet), `/?viewer=<csoport vagy asset>` (asset-nézegető: `props`, `pebble`; `&cam=game` valós méret, `&backend=webgl2`).
 
 ## Eszközök és konvenciók
 
-- Node: a CI a 26-os LTS-t használja; helyben 22.12+ kell. pnpm: a `package.json` `packageManager` mezője szerinti verzió.
+- Node: a CI a 26-os LTS-t használja; helyben 22.18+ kell (a `tools/` TypeScript-szkriptjei fordítás nélkül futnak). pnpm: a `package.json` `packageManager` mezője szerinti verzió.
 - Csomagverziók pontosan rögzítve (`pnpm add -E`); a three.js frissítése csak a `pnpm test:perf` újrafuttatásával és az ADR-0014 számainak összevetésével.
 - Rétegek közötti import aliasszal (`@domain/…`, `@application/…`), rétegen belül relatívan. Az aliasok egyetlen forrása a `tsconfig.base.json` (kommentek nélkül, mert a Vite és az architektúra-teszt JSON-ként olvassa).
 - Tesztek a `tests/` alatt, a `src` szerkezetét tükrözve (`tests/domain/core/units.test.ts`); típusszintű állításokhoz `expectTypeOf` (a `pnpm typecheck` ellenőrzi).

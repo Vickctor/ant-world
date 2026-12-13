@@ -18,7 +18,7 @@ TypeScript 7 · Vite 8 · React 19 (felület) · three.js (3D, WebGPU WebGL2-vis
 
 ## Futtatás
 
-Kell hozzá Node 22.12+ és pnpm.
+Kell hozzá Node 22.18+ és pnpm. A modellek újragenerálásához Blender 5.3 is (`brew install --cask blender`); a játék futtatásához nem kell, mert a nyers kimenet a repóban van.
 
 ```bash
 pnpm install
@@ -28,7 +28,7 @@ pnpm install
 pnpm dev
 ```
 
-Minden ellenőrzés egyben (lint, típusok, tesztek, build):
+Minden ellenőrzés egyben (lint, típusok, tesztek, assetek, build):
 
 ```bash
 pnpm check
@@ -42,6 +42,16 @@ pnpm exec playwright install chromium
 
 ```bash
 pnpm test:e2e
+```
+
+A modellek a `http://localhost:5173/?viewer=props` címen nézhetők meg. Újragenerálásuk Blenderrel:
+
+```bash
+pnpm assets:doctor
+```
+
+```bash
+pnpm assets:gen
 ```
 
 ## Jogok

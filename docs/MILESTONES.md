@@ -99,12 +99,20 @@ A cél, hogy a legkockázatosabb technikai kérdésekre még a játékmenet elő
   - Kimenet: [ADR-0015](adr/0015-voxel-halo-es-navigacio.md) a mért számokkal.
   - Kipróbálás: a szeletnézetben kattintással ásol (Shift + kattintással betemetsz), és a járat azonnal változik; nézed, ahogy a hangyák kijárnak a kertbe és visszamennek a fészekbe.
   - Eredmény: [ADR-0015](adr/0015-voxel-halo-es-navigacio.md). Minden feltétel teljesül. A böngészőben, ásás közben: NPC-tick átlag 0,42–0,60 ms, p99 0,8–1,2 ms; egy távolságmező 0,11 ms a fészekben, 0,24–0,29 ms a felszínen; hálózás chunkonként átlag 0,83–1,04 ms a workerben. A felszíni rács 5 mm-es, a szelet 150 × 100 × 6 voxeles. A modell idejeit ezentúl CPU-lassítás nélkül, a keret harmadához mérjük, mert a Chrome lassítása a rövid feladatokat nem lassítja arányosan.
-- [ ] **M0-09 Blender-pipeline** · `m0-09-asset-pipeline`
+- [x] **M0-09 Blender-pipeline** · `m0-09-asset-pipeline`
   - Blender 5.3 telepítése (`brew install --cask blender`); `assets:doctor`; a `hvart` könyvtár alapjai; paletta; az első kellékek (mézharmatcsepp, elhullott rovar, kekszmorzsa, földgolyó, hulladék, kavics); `assets:build`, `assets:check`; `AssetLoader` + `PlaceholderFactory`; asset-nézegető.
   - Elfogadás: `pnpm assets:doctor` zöld; a CI jelzi az elavult receptet; hiányzó assetnél helyettesítő jelenik meg.
   - Kipróbálás: `/?viewer=props`.
+  - Eredmény: [ADR-0016](adr/0016-asset-pipeline-megvalositasa.md). Minden feltétel teljesül.
+    - Az `assets:doctor` kb. 2 s alatt zöld (Blender 5.3.1).
+    - A hat kellék LOD0-n 1548 háromszög; a nyers `props.glb` 199 KB, optimalizálva 82 KB (gzip 49 KB).
+    - A generálás bájtra azonos kimenetet ad.
+    - A CI külön lépésben és tesztben is megáll elavult receptnél.
+    - A hiányzó vagy hibás modell helyén a manifest méretű, formájú és színű helyettesítője áll (egység- és e2e-teszt).
+    - Az `assets:adopt` és az `assets:export` az M0-10-be került, mert ott lesz először kézzel finomítható asset.
 - [ ] **M0-10 Hangyamodell v1** · `m0-10-ant-model`
-  - `AntSpec`, testrész-generátor, `RigBuilder`, háromtámaszú járás IK-val, `idle` és `walk` klip, három részletességi szint, előnézeti képlap; `bake-anim.ts`; a tömeganyag a valódi csonttáblával.
+  - `AntSpec`, testrész-generátor, `RigBuilder`, háromtámaszú járás IK-val, `idle` és `walk` klip, három részletességi szint, előnézeti képlap filmcsíkkal; `bake-anim.ts`; a tömeganyag a valódi csonttáblával.
+  - `assets:adopt` és `assets:export` (részenkénti tulajdon, ujjlenyomatok; az M0-09-ből áthozva).
   - Elfogadás: a szerződéstesztek zöldek (nevek, háromszögkeret, hurkolódás, legalább három láb a földön, talpcsúszás < 2%).
   - Kipróbálás: **jóváhagyod a stílust** a `/?viewer=ant_worker` oldalon, valós méretben is, kerti fényben.
 - [ ] **M0-11 Mérés: mentés és időugrás** · `m0-11-save-spike`

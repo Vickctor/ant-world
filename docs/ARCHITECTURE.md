@@ -63,9 +63,10 @@ Külső csomagok:
 | Csomag | Hol használható |
 | --- | --- |
 | bármilyen külső csomag | a `domain`, `meshing`, `content` és `application` rétegben semmilyen |
-| `three` | csak a `view3d`-ben, és ott is csak a `view3d/gfx/three.ts` kapun át |
+| `three` | csak a `view3d`-ben, és ott is csak a `view3d/gfx/three.ts` kapun át (az addonok, pl. a `GLTFLoader`, a `view3d/gfx` más fájljaiban) |
 | `react`, `react-dom`, `zustand` | `ui`, `app` |
 | `idb` | `infrastructure` |
+| `@gltf-transform/*`, `meshoptimizer` | csak a `tools/` alatt (asset-build); a `src` alatt sehol |
 | Node beépített modulok (`node:*`) | sehol a `src` alatt |
 
 A nézetek a modellből csak típusokat (pillanatkép-szerkezet, DTO-k) látnak, és minden mást a `SimulationPort`-on keresztül érnek el. Így a teljes szimuláció később egy egységként áttehető egy Web Workerbe, a nézetek módosítása nélkül.
@@ -85,7 +86,8 @@ hangyavilag/
   docs/                     PLAN, ARCHITECTURE, ASSETS, MILESTONES, adr/
   assets-src/               Blender-receptek és nyers kimenet (lásd ASSETS.md)
   tools/
-    assets/                 blender.ts build.ts optimize.ts bake-anim.ts validate.ts codegen.ts
+    assets/                 cli doctor gen build check blender paths sourceManifest validate optimize
+                            codegen; bake-anim (M0-10)
     calibrate.ts            az élő és a távolléti munka összehangolása
   public/
     assets/                 a 2. asset-fázis kimenete (gitignore)
@@ -136,10 +138,12 @@ hangyavilag/
       locks/                WebLocksTabLock
       pwa/                  (M5-től)
     view3d/
-      gfx/                  three.ts (egyetlen import-kapu), RendererFactory, GpuTimer, BoneTableTexture,
-                            PostPipeline, QualityTier, tileableNoise,
-                            grainTexture, materials/{CrowdMaterial,SoilMaterial,GroundMaterial,GrassMaterial,…}
-      assets/               AssetLoader (interfész), GltfAssetLoader, PlaceholderFactory
+      gfx/                  three.ts (egyetlen import-kapu), gltf.ts (GLTFLoader + meshopt), RendererFactory,
+                            GpuTimer, BoneTableTexture, PostPipeline, QualityTier, tileableNoise, grainTexture,
+                            materials/{PaletteMaterial,CrowdMaterial,SoilMaterial,GroundMaterial,GrassMaterial,…}
+      assets/               AssetLoader (interfész), GltfAssetLoader, AssetSource, HttpAssetSource,
+                            PlaceholderFactory, propGeometry, RuntimeManifest, AssetShowcase (a nézegető sora),
+                            assetIds.gen.ts (generált, commitolva)
       scene/                SceneRoot, RenderLoop, CameraRig (interfész), GardenCameraRig, SliceCameraRig,
                             ViewSwitcher, LightingRig, Backdrop
       garden/               TerrainView, GrassField, grassTuft, grassLod, GardenPropsView, PlantView, WeatherView,
@@ -166,12 +170,14 @@ hangyavilag/
       blueprints/           gardenPatch.ts, nestSlice.ts
     app/
       GameContainer.ts  main.tsx  launchOptions.ts
-      debug/                DebugPanel (időfolyam, órák, teljesítmény, állapot), később asset-nézegető
+      debug/                DebugPanel (időfolyam, órák, teljesítmény, állapot)
+      viewer/               asset-nézegető (`/?viewer=props`): ViewerSession, ViewerPresenter, ViewerHost,
+                            ViewerPanel, viewerOptions, viewerSlots
       spike/                mérőjelenet (`/?spike=garden`): SpikeSession, SpikeWorld (valódi szelet, navigáció,
                             kóborló hangyák), SpikeScene, SpikeMeter, PlainHost, SpikeCameraInput, szintetikus
                             terep, kellékek, fű
   tests/
-    arch/  domain/  scenario/  assets/  golden-saves/  e2e/
+    arch/  domain/  scenario/  assets/  tools/  golden-saves/  e2e/
     perf/                   helyi teljesítménymérés valódi GPU-n (`pnpm test:perf`), a CI-ban nem fut
 ```
 
@@ -845,7 +851,7 @@ Ami a legtöbbet számít:
 | Egységteszt | Vitest (Node) | Szabályok, köztük a lépésméret-függetlenség (300 × 1 s ≈ 1 × 300 s, 2%-on belül); a véletlen világ résfüggetlensége (élőben és távollétben ugyanaz az időjárás és élelem); évszakmodell és talajhőmérséklet; navigáció a nyers erő módszerrel összevetve, régiókon át is; a háló zártsága; migrációk; az építész invariánsai |
 | Forgatókönyvteszt | Vitest, fej nélküli `Simulation`, kézi órával és kézi naptárral | A nyár végi alapítás 15–20 perc; gyerekmódban nincs elhullás; jó tartalékkal a kolónia átvészeli a szimulált telet; túl nedves fészek → penész; élő és távolléti mód egyezése, évszakváltáson át is; determinizmus (azonos seed és parancsok → azonos `stateHash`); a futás közbeni mentés–betöltés ugyanoda vezet, mint a megszakítatlan futás |
 | Architektúra-teszt | Vitest | Importmátrix, tiltott tokenek a `domain`-ben |
-| Asset-teszt | Vitest, `@gltf-transform/core` | Nevek, hierarchia, háromszögkeret, hurkolódó klipek, legalább három láb a földön |
+| Asset-teszt | Vitest, `@gltf-transform/core` | A commitolt nyers kimenet a szerződés szerint (nevek, egységnyi transzformáció, talajra állított origó, méret, háromszögkeret, csökkenő LOD-ok), friss `sourceHash`, egyező `assetIds.gen.ts`; az optimalizált fájl a játék betöltőjén át ugyanazt a geometriát adja. Az M0-10-től: hurkolódó klipek, legalább három láb a földön |
 | Füstteszt | Playwright | Indulás nem üres vászonnal, nézetváltás a felszín és a szelet között, munkamegosztás állítása, az óra +6 órával előreállítva → összefoglaló, újratöltés utáni állapot, offline PWA. A fej nélküli böngésző a WebGL2-visszaesést is lefedi |
 
 A debug panel (`/?debug`) az M0-04-től elérhető, mert többnapos ciklusokat másként nem lehet átvenni. Tudja:

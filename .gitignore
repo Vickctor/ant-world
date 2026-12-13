@@ -28,7 +28,6 @@ blob-report/
 assets-src/blend/generated/
 *.blend1
 public/assets/
-src/**/assetIds.gen.ts
 
 # Python
 __pycache__/

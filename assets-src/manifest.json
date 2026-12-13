@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "assets": {
+    "palette": {
+      "recipe": "recipes/palette.py",
+      "mode": "generated",
+      "sourceHash": "f6645aee8fad4df81d4d32eb27214b92f285a654552fd18ad35e53e03fd77d77",
+      "outputs": {
+        "texture:palette": "raw/palette.png"
+      },
+      "items": {
+        "palette": {
+          "kind": "texture",
+          "label": "színpaletta",
+          "filter": "nearest"
+        }
+      }
+    },
+    "props": {
+      "recipe": "recipes/props.py",
+      "mode": "generated",
+      "sourceHash": "049fac64a065dbcbbae5747efe4ee388fa2a11ad310781de7d203a3dddb0205d",
+      "outputs": {
+        "model": "raw/props.glb",
+        "preview": "previews/props.png"
+      },
+      "items": {
+        "honeydew_drop": {
+          "kind": "prop",
+          "label": "mézharmatcsepp",
+          "triangles": [224, 90, 36],
+          "placeholder": {
+            "shape": "ellipsoid",
+            "size": [1.824, 0.84, 1.871],
+            "color": "#e3a133"
+          }
+        },
+        "dead_insect": {
+          "kind": "prop",
+          "label": "elhullott rovar",
+          "triangles": [680, 264, 92],
+          "placeholder": {
+            "shape": "ellipsoid",
+            "size": [4.727, 2.663, 4.95],
+            "color": "#3d3b42"
+          }
+        },
+        "biscuit_crumb": {
+          "kind": "prop",
+          "label": "kekszmorzsa",
+          "triangles": [80, 20, 8],
+          "placeholder": {
+            "shape": "box",
+            "size": [2.081, 1.168, 1.765],
+            "color": "#d59a55"
+          }
+        },
+        "soil_pellet": {
+          "kind": "prop",
+          "label": "földgolyó",
+          "triangles": [80, 20, 8],
+          "placeholder": {
+            "shape": "ellipsoid",
+            "size": [0.873, 0.809, 0.882],
+            "color": "#7b5638"
+          }
+        },
+        "waste": {
+          "kind": "prop",
+          "label": "hulladék",
+          "triangles": [164, 64, 36],
+          "placeholder": {
+            "shape": "box",
+            "size": [1.644, 0.54, 1.337],
+            "color": "#4b3c2d"
+          }
+        },
+        "pebble": {
+          "kind": "prop",
+          "label": "kavics",
+          "triangles": [320, 80, 20],
+          "placeholder": {
+            "shape": "ellipsoid",
+            "size": [4.916, 2.478, 3.875],
+            "color": "#857f77"
+          }
+        }
+      }
+    }
+  }
+}

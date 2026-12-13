@@ -32,6 +32,8 @@ jobs:
         run: pnpm exec biome ci .
       - name: Typecheck
         run: pnpm typecheck
+      - name: Assets (fresh recipes, contract, generated ids)
+        run: pnpm assets:check
       - name: Unit, scenario and architecture tests
         run: pnpm test
       - name: Build
