@@ -153,10 +153,14 @@ A kert, a kolónia és az irányítás egy előre kiásott fészekkel készül e
     - A kattintás azonnal követésbe veszi a hangyát; a kamera ráközelít, és vele megy a bejáraton át is. Elhúzásra elengedi, a „Kövesd” gomb újra követi; Esc vagy egy üres helyre kattintás bezárja.
     - Az adatlap egy naplósor: „dolgozó, 15 napos, épp pihen a kertben.” A tevékenység a modellből jön (`Ant` lekérdezés); a munkákkal (M1-06) bővül.
     - A kijelölt hangya alatt aranyszínű gyűrű; az egérmutató kézzé válik a hangyák fölött.
-- [ ] **M1-04 Készletek és állapotjelzők** · `m1-04-needs`
+- [x] **M1-04 Készletek és állapotjelzők** · `m1-04-needs`
   - `Stores`, `NeedsEvaluator`, `Metabolism` szabály, a Lasius niger fajprofil forrásokkal, `HudPresenter`, öt állapotjelző ikonnal és színnel.
   - Elfogadás: a lépésméret-függetlenségi teszt zöld.
   - Kipróbálás: időgyorsítással a cukor- és a fehérjejelző csökken.
+  - Eredmény: [ADR-0022](adr/0022-keszletek-es-merok.md).
+    - A tulajdonos döntése szerint most csak a cukor- és a fehérjejelző van kint; a víz és a páratartalom az M1-09-cel, a tisztaság az M1-10-zel jön.
+    - A kezdő tartalék élelem nélkül kb. két valós napig tart normál tempóban (40 biológiai nap); a jelző azt mutatja, hány napra elég a készlet.
+    - Az új játék a Kolónia fázisban indul (az alapítás ×200-as tempója órák alatt kiürítené a készletet); mentési séma 3.
 - [ ] **M1-05 Véletlen élelem** · `m1-05-food`
   - `FoodSpawner` résekhez kötött, seedelt húzással; ételtárgyak a felszínen (mézharmatcsepp, elhullott rovar, magvak, kekszmorzsa, almaszelet), több méretváltozattal; a kint maradt étel romlása.
   - Elfogadás: azonos seed mellett élőben és nagy lépésekkel ugyanott, ugyanaz az élelem jelenik meg (teszt).

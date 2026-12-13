@@ -33,6 +33,8 @@ interface Expected {
     readonly queen: { readonly id: number; readonly name: string; readonly chamber: number };
     /** Every ant's name, in order. */
     readonly names: readonly string[];
+    /** From schema 3 (M1-04); older colonies get the starting reserve when they load. */
+    readonly stores?: { readonly sugar: number; readonly protein: number };
   };
 }
 
@@ -76,6 +78,7 @@ describe('golden saves', () => {
       expect(colony?.ants.find((ant) => ant.caste === 'queen')).toMatchObject(
         expected.colony.queen,
       );
+      expect(colony?.stores).toEqual(expected.colony.stores ?? null);
     } else {
       expect(colony).toBeNull();
     }
@@ -98,6 +101,8 @@ describe('golden saves', () => {
     expect(container.port.query({ type: 'Time' }).tick).toBeGreaterThan(expected.tick);
     // Its colony walks: the saved ants, or the starting colony for a save from before M1-02.
     expect(container.motion.wander.count).toBe(expected.colony?.names.length ?? 13);
+    // …and it has food: the saved stores, or the starting reserve for a save from before M1-04.
+    expect(container.port.query({ type: 'Needs' })?.sugar.level).toBeGreaterThan(99);
     container.dispose();
   });
 });

@@ -50,6 +50,42 @@ export function formatDuration(ms: number): string {
   return days > 0 ? `${t('units.days', { count: formatInteger(days) })} ${clock}` : clock;
 }
 
+/**
+ * A rough span of time in its two largest units: "1 nap 20 óra", "3 óra 5 perc", "12 perc".
+ * Spans of a day or more are rounded to the hour.
+ */
+export function formatRoughDuration(minutes: number): string {
+  const total = Math.max(0, Math.round(minutes));
+  const minutesPerHour = MS_PER_HOUR / MS_PER_MINUTE;
+  const hoursPerDay = MS_PER_DAY / MS_PER_HOUR;
+  const part = (key: 'units.days' | 'units.hours' | 'units.minutes', count: number) =>
+    t(key, { count: formatInteger(count) });
+  const pair = (
+    big: 'units.days' | 'units.hours',
+    small: 'units.hours' | 'units.minutes',
+    a: number,
+    b: number,
+  ) => (b > 0 ? `${part(big, a)} ${part(small, b)}` : part(big, a));
+  const hoursTotal = Math.round(total / minutesPerHour);
+  if (hoursTotal >= hoursPerDay) {
+    return pair(
+      'units.days',
+      'units.hours',
+      Math.floor(hoursTotal / hoursPerDay),
+      hoursTotal % hoursPerDay,
+    );
+  }
+  if (total >= minutesPerHour) {
+    return pair(
+      'units.hours',
+      'units.minutes',
+      Math.floor(total / minutesPerHour),
+      total % minutesPerHour,
+    );
+  }
+  return part('units.minutes', total);
+}
+
 /** A 32-bit hash as 8 hex digits. */
 export function formatHash(value: number): string {
   return (value >>> 0).toString(16).padStart(8, '0');

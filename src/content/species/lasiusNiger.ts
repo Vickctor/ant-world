@@ -1,0 +1,28 @@
+/**
+ * The black garden ant, Lasius niger (docs/PLAN.md "Fajok"). The sources and the working
+ * behind every number are in ADR-0022 "Források"; values not measured for this species are
+ * estimates, marked here.
+ */
+export const LASIUS_NIGER = {
+  id: 'lasius-niger',
+  /** mg per biological day, at about 22 °C, the colony's mix of resting and active ants. */
+  dailyFoodMg: {
+    worker: {
+      // Estimate: a resting 1 mg worker burns about 10–13 µg of sugar a day at 20–25 °C
+      // (metabolic rate scaled from Mason et al. 2015); foragers burn several times more.
+      // About twice the resting rate for the colony's mix.
+      sugar: 0.025,
+      // Estimate: adult workers need little protein; a diet of about 1 part protein to 5 parts
+      // carbohydrate keeps them longest (Dussutour et al. 2016).
+      protein: 0.005,
+    },
+    queen: {
+      // Estimate: a queen of about 30 mg fresh, her metabolism scaled by mass^0.75 from a
+      // worker's, plus the energy of laying.
+      sugar: 0.15,
+      // Estimate: a young colony's queen lays about 2–4 eggs a day (Teggers et al. 2021), each
+      // a few µg of protein, plus her own upkeep.
+      protein: 0.03,
+    },
+  },
+} as const;

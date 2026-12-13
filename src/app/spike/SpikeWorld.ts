@@ -140,7 +140,7 @@ export class SpikeWorld {
       }),
       events,
     });
-    this.port = new LocalSimulationPort(simulation, events, this.snapshots);
+    this.port = new LocalSimulationPort(simulation, events, { snapshots: this.snapshots });
     this.loop = new GameLoop({
       driver: this.port,
       timeKeeper: new TimeKeeper(input.clock),

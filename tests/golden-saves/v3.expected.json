@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 3,
+  "savedAt": 1797336000000,
+  "seed": 42,
+  "tick": 150,
+  "simMs": 3000,
+  "bioMs": 3000000,
+  "phase": "established",
+  "bioScaleOverride": 1000,
+  "rngStreams": ["digger"],
+  "systems": ["digger", "economy"],
+  "nest": {
+    "size": [150, 100, 6],
+    "voxelMm": 2,
+    "airCells": 2256
+  },
+  "colony": {
+    "nextAntId": 14,
+    "queen": {
+      "id": 1,
+      "name": "Tündérke",
+      "chamber": 1
+    },
+    "names": [
+      "Tündérke",
+      "Napraforgó",
+      "Pille",
+      "Piskóta",
+      "Perec",
+      "Rügy",
+      "Pacsirta",
+      "Ásó 140",
+      "Csipet",
+      "Pitypang",
+      "Gombóc",
+      "Tücsök",
+      "Buborék"
+    ],
+    "stores": {
+      "sugar": 17.984375000000007,
+      "protein": 3.596875
+    }
+  }
+}

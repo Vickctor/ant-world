@@ -66,7 +66,9 @@ export async function startGame(root: HTMLElement): Promise<void> {
     {
       debug: launch.debug,
       seed: launch.seed ?? randomSeed(),
-      phase: launch.phase ?? 'founding',
+      // The starting colony is an established one (ADR-0020); the founding comes in M4, and
+      // its ×200 tempo would empty the stores in hours (ADR-0022).
+      phase: launch.phase ?? 'established',
       resume,
     },
     browserPlatform(repository),

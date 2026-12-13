@@ -1,4 +1,5 @@
 import type { Caste } from '../colony/Ant';
+import type { ResourceAmounts } from '../colony/Stores';
 import type { RngState } from '../core/Rng';
 import type { SoilMaterialId } from '../soil/SoilMaterial';
 import type { GamePhase } from '../time/GamePhase';
@@ -10,7 +11,7 @@ import type { SystemTiming } from './SystemScheduler';
  * refused (ADR-0018). Raising it needs a migration and a golden save of the old version
  * (`tests/golden-saves`).
  */
-export const SAVE_SCHEMA_VERSION = 2;
+export const SAVE_SCHEMA_VERSION = 3;
 
 /**
  * The whole model as plain data: what `serialize` writes and `hydrate` reads. Typed arrays
@@ -48,6 +49,11 @@ export interface SavedColony {
   /** The id the next new ant gets; ids are never reused. */
   readonly nextAntId: number;
   readonly ants: readonly SavedAnt[];
+  /**
+   * The food stores in mg (M1-04, schema 3); null in a schema 2 colony, which gets the
+   * starting reserve when the game loads it.
+   */
+  readonly stores: ResourceAmounts | null;
 }
 
 export interface SavedAnt {

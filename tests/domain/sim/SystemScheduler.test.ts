@@ -105,9 +105,11 @@ describe('SystemScheduler', () => {
     expect(restoredProbe.calls).toEqual([{ tick: 10, dtSim: 100, dtBio: 1_000 }]);
   });
 
-  it('starts new systems from zero and ignores ones that are gone', () => {
+  it('starts new systems at the loaded clock and ignores ones that are gone', () => {
     const scheduler = new SystemScheduler([probe('new', BASE_STEP_MS)], BASE_STEP_MS);
     scheduler.restoreTimings({ gone: { simMs: 5, bioMs: 5 } });
     expect(scheduler.timings()).toEqual({ new: { simMs: 0, bioMs: 0 } });
+    scheduler.restoreTimings({}, { simMs: 4_000, bioMs: 80_000 });
+    expect(scheduler.timings()).toEqual({ new: { simMs: 4_000, bioMs: 80_000 } });
   });
 });
