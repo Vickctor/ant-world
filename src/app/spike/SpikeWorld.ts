@@ -11,7 +11,7 @@ import { NAVIGATION, WANDER } from '@content/balance/navigation';
 import { NEST_SLICE } from '@content/blueprints/nestSlice';
 import { SOIL_MATERIALS } from '@content/soil/soilMaterials';
 import { Locomotion } from '@domain/agents/Locomotion';
-import { WanderSystem } from '@domain/agents/WanderSystem';
+import { uniformWalkers, WanderSystem } from '@domain/agents/WanderSystem';
 import { EventBus } from '@domain/core/EventBus';
 import type { RngStreams } from '@domain/core/RngStreams';
 import { NavSpace } from '@domain/nav/NavSpace';
@@ -105,13 +105,17 @@ export class SpikeWorld {
       moves,
       this.pathfinder,
       this.nest,
-      { surface: this.#surfaceGoals(input.rng), nest: this.#nestGoals() },
-      {
-        outsideShare: input.outside,
-        speedMmPerS: WANDER.speedMmPerS,
-        pauseMs: WANDER.pauseMs,
-        lookaheadCells: NAVIGATION.lookaheadCells,
-      },
+      [
+        {
+          goals: { surface: this.#surfaceGoals(input.rng), nest: this.#nestGoals() },
+          outsideShare: input.outside,
+          speedMmPerS: WANDER.speedMmPerS,
+          pauseMs: WANDER.pauseMs,
+          start: 'anywhere',
+        },
+      ],
+      uniformWalkers(input.ants),
+      NAVIGATION.lookaheadCells,
       input.rng.stream('wander'),
       this.snapshots,
     );
@@ -125,6 +129,7 @@ export class SpikeWorld {
         time: new TimeController('established'),
         rng: input.rng,
         nest: this.grid,
+        colony: null,
       },
       scheduler: new SystemScheduler([this.npc], BASE_STEP_MS),
       commands: new CommandProcessor({

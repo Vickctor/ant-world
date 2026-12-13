@@ -1,5 +1,7 @@
 import type { RejectionCode } from '@domain/sim/Command';
+import { SNAPSHOT_VISUAL_BYTES } from '@domain/sim/RenderSnapshot';
 import type { GamePhase } from '@domain/time/GamePhase';
+import { REGION_SURFACE } from '@domain/world/Region';
 import type { DiscardGapPolicy } from '../loop/DiscardGapPolicy';
 import type { FrameStats } from '../loop/FrameStats';
 import type { GameLoop } from '../loop/GameLoop';
@@ -36,6 +38,16 @@ export interface DebugViewModel {
   readonly start: StartInfo;
   /** Null where nothing is saved (tests, the measurement scene). */
   readonly save: SaveViewModel | null;
+  /** Null without a colony. */
+  readonly colony: ColonyDebugModel | null;
+}
+
+/** Who is in the colony, until the ant card arrives (M1-03). */
+export interface ColonyDebugModel {
+  readonly queen: string | null;
+  readonly workers: readonly string[];
+  /** Ants in the garden now, from the render snapshot. */
+  readonly outside: number;
 }
 
 /** How this session began: a new game, or which save it continues. */
@@ -78,18 +90,22 @@ export class DebugPresenter extends Presenter<DebugViewModel> {
   #lastRejection: RejectionCode | null = null;
 
   constructor(deps: DebugPresenterDeps) {
-    super(DebugPresenter.#build(deps, null));
+    super(DebugPresenter.#build(deps, null, null));
     this.#deps = deps;
     deps.port.on('CommandRejected', (event) => {
       this.#lastRejection = event.reason;
     });
   }
 
-  protected compute(): DebugViewModel {
-    return DebugPresenter.#build(this.#deps, this.#lastRejection);
+  protected compute(previous: DebugViewModel): DebugViewModel {
+    return DebugPresenter.#build(this.#deps, this.#lastRejection, previous);
   }
 
-  static #build(deps: DebugPresenterDeps, lastRejection: RejectionCode | null): DebugViewModel {
+  static #build(
+    deps: DebugPresenterDeps,
+    lastRejection: RejectionCode | null,
+    previous: DebugViewModel | null,
+  ): DebugViewModel {
     const { port, loop, stats, gaps, seed, time: keeper, start, saves } = deps;
     const time = port.query({ type: 'Time' });
     return {
@@ -116,6 +132,32 @@ export class DebugPresenter extends Presenter<DebugViewModel> {
       lastRejection,
       start,
       save: saves ? { ...saves.stats } : null,
+      colony: DebugPresenter.#colony(port, previous?.colony ?? null),
     };
+  }
+
+  /** The previous object when nothing changed, so the panel does not redraw the list. */
+  static #colony(port: SimulationPort, previous: ColonyDebugModel | null): ColonyDebugModel | null {
+    const info = port.query({ type: 'Colony' });
+    if (!info) return null;
+    const queen = info.ants.find((ant) => ant.caste === 'queen')?.name ?? null;
+    const workers = info.ants.filter((ant) => ant.caste === 'worker').map((ant) => ant.name);
+    let outside = 0;
+    const snapshot = port.snapshots?.current;
+    if (snapshot) {
+      for (let i = 0; i < snapshot.antCount; i++) {
+        if (snapshot.antVisual[i * SNAPSHOT_VISUAL_BYTES] === REGION_SURFACE) outside++;
+      }
+    }
+    if (
+      previous &&
+      previous.queen === queen &&
+      previous.outside === outside &&
+      previous.workers.length === workers.length &&
+      previous.workers.every((name, i) => name === workers[i])
+    ) {
+      return previous;
+    }
+    return { queen, workers, outside };
   }
 }

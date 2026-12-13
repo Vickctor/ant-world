@@ -23,6 +23,7 @@ function setup(phase: GamePhase) {
       time: new TimeController(phase),
       rng: new RngStreams(new SeededRng(1)),
       nest: null,
+      colony: null,
     },
     scheduler: new SystemScheduler([], BASE_STEP_MS),
     commands: new CommandProcessor(testCommandHandlers()),

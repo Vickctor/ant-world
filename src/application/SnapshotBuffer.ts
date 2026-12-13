@@ -6,6 +6,7 @@ import {
 
 /** The snapshot layout, for the view (which may import only types from the domain). */
 export {
+  ANT_CASTE_QUEEN,
   ANT_CLIP_IDLE,
   ANT_CLIP_WALK,
   SNAPSHOT_POSE_FLOATS,

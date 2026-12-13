@@ -78,6 +78,8 @@ export async function startGame(root: HTMLElement): Promise<void> {
     view = new GameView({
       ground: game.world.ground,
       nest: game.world.nest,
+      ants: game.snapshots,
+      antBlend: game.snapshotBlend,
       views: game.views,
       onViewChange: () => game.viewPresenter.refresh(),
       backend: launch.backend,

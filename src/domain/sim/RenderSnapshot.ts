@@ -1,3 +1,5 @@
+import { CASTES, type Caste } from '../colony/Ant';
+
 /** Floats per ant in `antPose`: position (mm, region space) and orientation quaternion. */
 export const SNAPSHOT_POSE_FLOATS = 7;
 /** Bytes per ant in `antVisual`: region, caste, animation clip, carried item kind. */
@@ -6,6 +8,14 @@ export const SNAPSHOT_VISUAL_BYTES = 4;
 /** Animation clips the model asks for; the view maps them to its bone table. */
 export const ANT_CLIP_IDLE = 0;
 export const ANT_CLIP_WALK = 1;
+
+/** The caste byte of `antVisual`: the caste's place in CASTES. */
+export function snapshotCaste(caste: Caste): number {
+  return CASTES.indexOf(caste);
+}
+
+/** The queen's caste byte: the view draws her larger (her own model comes with M2-01). */
+export const ANT_CASTE_QUEEN = snapshotCaste('queen');
 
 /**
  * What the 3D view needs of the ants, as flat preallocated arrays (docs/ARCHITECTURE.md

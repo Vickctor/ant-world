@@ -6,12 +6,14 @@ import { Simulation } from '@domain/sim/Simulation';
 import { SystemScheduler } from '@domain/sim/SystemScheduler';
 import { BASE_STEP_MS, NPC_PERIOD_MS } from '@domain/sim/timing';
 import { AIR } from '@domain/soil/SoilMaterial';
+import { testColony } from './colonyFixtures';
 import { starterNest } from './soilFixtures';
 import { createState, RecordingSink, testCommandHandlers, wallAt } from './testSimulation';
 
 /**
  * A system that draws from its own random stream and digs a voxel now and then: state that
- * a save has to keep (stream position, the soil, the scheduler's last run).
+ * a save has to keep (stream position, the soil, the scheduler's last run). Once in a while
+ * it renames an ant, so the colony changes too.
  */
 export function digger(): SimSystem {
   return {
@@ -23,16 +25,21 @@ export function digger(): SimSystem {
       if (nest && rng.chance(0.3)) {
         nest.set(rng.int(nest.cellCount), AIR);
       }
+      const ants = context.state.colony?.population.agents ?? [];
+      if (ants.length > 0 && rng.chance(0.1)) {
+        ants[rng.int(ants.length)]?.rename(`Ásó ${context.tick}`);
+      }
     },
   };
 }
 
-/** A headless game with the starter nest and the digger, new or from a save. */
+/** A headless game with the starter nest, the starting colony and the digger, new or from a save. */
 export function saveTestSimulation(options: { seed?: number; save?: SaveGame } = {}): Simulation {
   const scheduler = new SystemScheduler([digger()], BASE_STEP_MS);
   const state = options.save
-    ? hydrate(options.save, scheduler)
-    : { ...createState(options.seed ?? 5), nest: starterNest() };
+    ? hydrate(options.save)
+    : { ...createState(options.seed ?? 5), nest: starterNest(), colony: testColony() };
+  if (options.save) scheduler.restoreTimings(options.save.systems);
   return new Simulation({
     state,
     scheduler,

@@ -1,5 +1,7 @@
+import type { Colony } from '../colony/Colony';
+import { Queen } from '../colony/Queen';
 import type { VoxelGrid } from '../soil/VoxelGrid';
-import type { SavedVoxelGrid, SaveGame } from './SaveGame';
+import type { SavedColony, SavedVoxelGrid, SaveGame } from './SaveGame';
 import type { SimState } from './SimState';
 import type { SystemScheduler } from './SystemScheduler';
 
@@ -18,7 +20,24 @@ export function serialize(state: SimState, scheduler: SystemScheduler): SaveGame
     },
     rng: state.rng.states(),
     systems: scheduler.timings(),
-    world: { nest: state.nest ? saveGrid(state.nest) : null },
+    world: {
+      nest: state.nest ? saveGrid(state.nest) : null,
+      colony: state.colony ? saveColony(state.colony) : null,
+    },
+  };
+}
+
+function saveColony(colony: Colony): SavedColony {
+  const { population } = colony;
+  return {
+    nextAntId: population.nextId,
+    ants: population.agents.map((ant) => ({
+      id: ant.id,
+      caste: ant.caste,
+      name: ant.name,
+      bornAt: ant.bornAt,
+      chamber: ant instanceof Queen ? ant.chamber : null,
+    })),
   };
 }
 

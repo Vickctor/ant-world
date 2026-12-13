@@ -1,3 +1,4 @@
+import type { Colony } from '../colony/Colony';
 import type { RngStreams } from '../core/RngStreams';
 import type { VoxelGrid } from '../soil/VoxelGrid';
 import type { GameClock } from '../time/GameClock';
@@ -16,4 +17,6 @@ export interface SimState {
   readonly rng: RngStreams;
   /** The nest slice's soil, where there is one (the measurement scene; a Habitat from M1-01). */
   readonly nest: VoxelGrid | null;
+  /** The player's colony: who its ants are (M1-02). Where they walk is not model state yet (ADR-0020). */
+  readonly colony: Colony | null;
 }

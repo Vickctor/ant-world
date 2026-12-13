@@ -62,6 +62,25 @@ describe('parseSaveGame', () => {
     ['world.nest.outside', 'world.nest.outside', () => 0],
     ['world.nest.sx', 'world.nest.sx', () => 0],
     ['world', 'world', () => null],
+    ['world.colony', 'world.colony', () => []],
+    ['world.colony.nextAntId', 'world.colony.nextAntId', () => 0],
+    ['world.colony.ants', 'world.colony.ants', () => ({})],
+    ['world.colony.ants.2.id', 'world.colony.ants.2.id', () => 1],
+    ['world.colony.ants.2.id', 'world.colony.ants.2.id', () => 999],
+    ['world.colony.ants.2.caste', 'world.colony.ants.2.caste', () => 'drone'],
+    ['world.colony.ants.2.name', 'world.colony.ants.2.name', () => ' '],
+    ['world.colony.ants.2.name', 'world.colony.ants.2.name', () => 7],
+    ['world.colony.ants.2.bornAt', 'world.colony.ants.2.bornAt', () => Number.POSITIVE_INFINITY],
+    ['world.colony.ants.2.chamber', 'world.colony.ants.2.chamber', () => 1],
+    ['world.colony.ants.0.chamber', 'world.colony.ants.0.chamber', () => null],
+    [
+      'world.colony.ants',
+      'world.colony.ants',
+      (old) =>
+        (old as Record<string, unknown>[]).map((ant, i) =>
+          i === 1 ? { ...ant, caste: 'queen', chamber: 0 } : ant,
+        ),
+    ],
   ];
 
   it.each(cases)('refuses a bad %s (%s)', (expected, field, change) => {
@@ -77,9 +96,9 @@ describe('parseSaveGame', () => {
     expect((error as SaveFormatError).path).toBe(expected);
   });
 
-  it('accepts a game without a nest', () => {
-    const save = { ...sampleSave(), world: { nest: null } };
-    expect(parseSaveGame(save, MATERIALS).world.nest).toBeNull();
+  it('accepts a game without a nest or a colony', () => {
+    const save = { ...sampleSave(), world: { nest: null, colony: null } };
+    expect(parseSaveGame(save, MATERIALS).world).toEqual({ nest: null, colony: null });
   });
 });
 

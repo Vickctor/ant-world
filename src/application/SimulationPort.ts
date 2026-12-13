@@ -1,3 +1,4 @@
+import type { Caste } from '@domain/colony/Ant';
 import type { DomainEventOf, DomainEventType } from '@domain/core/DomainEvent';
 import type { Unsubscribe } from '@domain/core/EventBus';
 import type { BioMs, EpochMs, SimMs } from '@domain/core/units';
@@ -18,12 +19,28 @@ export interface TimeInfo {
   readonly offline: TimePolicy['offline'];
 }
 
+/** One ant of the colony, as plain data. */
+export interface AntInfo {
+  readonly id: number;
+  readonly caste: Caste;
+  readonly name: string;
+  readonly bornAt: BioMs;
+}
+
+/** The colony's ants, as plain data, in the order they joined (the queen first). */
+export interface ColonyInfo {
+  readonly ants: readonly AntInfo[];
+}
+
 /** Serializable read requests, so the simulation can later move to a worker unchanged. */
-export type Query = { readonly type: 'Time' } | { readonly type: 'StateHash' };
+export type Query =
+  { readonly type: 'Time' } | { readonly type: 'StateHash' } | { readonly type: 'Colony' };
 
 export interface QueryResults {
   readonly Time: TimeInfo;
   readonly StateHash: number;
+  /** Null where there is no colony (the measurement scene). */
+  readonly Colony: ColonyInfo | null;
 }
 
 export type QueryResult<Q extends Query> = QueryResults[Q['type']];

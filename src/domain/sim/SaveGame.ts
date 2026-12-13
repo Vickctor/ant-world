@@ -1,3 +1,4 @@
+import type { Caste } from '../colony/Ant';
 import type { RngState } from '../core/Rng';
 import type { SoilMaterialId } from '../soil/SoilMaterial';
 import type { GamePhase } from '../time/GamePhase';
@@ -9,7 +10,7 @@ import type { SystemTiming } from './SystemScheduler';
  * refused (ADR-0018). Raising it needs a migration and a golden save of the old version
  * (`tests/golden-saves`).
  */
-export const SAVE_SCHEMA_VERSION = 1;
+export const SAVE_SCHEMA_VERSION = 2;
 
 /**
  * The whole model as plain data: what `serialize` writes and `hydrate` reads. Typed arrays
@@ -39,6 +40,24 @@ export interface SavedTime {
 export interface SavedWorld {
   /** The nest slice's soil; the measurement scene has one, the game from M1-01. */
   readonly nest: SavedVoxelGrid | null;
+  /** The colony's ants (M1-02, schema 2); null in older saves, which get the starting colony. */
+  readonly colony: SavedColony | null;
+}
+
+export interface SavedColony {
+  /** The id the next new ant gets; ids are never reused. */
+  readonly nextAntId: number;
+  readonly ants: readonly SavedAnt[];
+}
+
+export interface SavedAnt {
+  readonly id: number;
+  readonly caste: Caste;
+  readonly name: string;
+  /** Biological time of hatching (ms); negative for ants older than the game. */
+  readonly bornAt: number;
+  /** The queen's chamber (Zone.id); null for every other caste. */
+  readonly chamber: number | null;
 }
 
 export interface SavedVoxelGrid {

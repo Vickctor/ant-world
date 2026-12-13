@@ -15,9 +15,15 @@ import { PresenterScheduler } from '@application/presenters/PresenterScheduler';
 import { ViewPresenter } from '@application/presenters/ViewPresenter';
 import { SaveService } from '@application/SaveService';
 import type { SimulationPort } from '@application/SimulationPort';
+import { SnapshotBuffer } from '@application/SnapshotBuffer';
+import { STARTING_COLONY } from '@content/balance/colony';
 import { GARDEN_PATCH } from '@content/blueprints/gardenPatch';
 import { NEST_SLICE } from '@content/blueprints/nestSlice';
+import { ANT_NAMES_HU } from '@content/names/antNames';
 import { SOIL_MATERIALS } from '@content/soil/soilMaterials';
+import type { Colony } from '@domain/colony/Colony';
+import { NameGenerator } from '@domain/colony/NameGenerator';
+import { startingColony } from '@domain/colony/startingColony';
 import { EventBus, type Unsubscribe } from '@domain/core/EventBus';
 import { RngStreams } from '@domain/core/RngStreams';
 import { SeededRng } from '@domain/core/SeededRng';
@@ -38,8 +44,10 @@ import type { GamePhase } from '@domain/time/GamePhase';
 import { TimeController } from '@domain/time/TimeController';
 import { TIME_COMMAND_HANDLERS } from '@domain/time/timeCommandHandlers';
 import { GardenGround } from '@domain/world/GardenGround';
+import { nestZones, type Zone, zoneFor } from '@domain/world/Zone';
 import { BrowserWallClock } from '@infrastructure/time/BrowserWallClock';
 import { RafFrameScheduler } from '@infrastructure/time/RafFrameScheduler';
+import { type ColonyMotion, createColonyMotion } from './colonyMotion';
 
 export interface GameOptions {
   /** Seed and phase of a new game; a resumed game takes both from its save. */
@@ -71,6 +79,8 @@ export interface Platform {
 export interface GameWorld {
   readonly ground: GardenGround;
   readonly nest: VoxelGrid;
+  /** The nest's chambers with a purpose. */
+  readonly zones: readonly Zone[];
 }
 
 export interface DebugTools {
@@ -88,6 +98,10 @@ export class GameContainer {
   readonly loop: GameLoop;
   readonly hud: HudPresenter;
   readonly world: GameWorld;
+  /** The colony's walking ants (their places are not model state yet, ADR-0020). */
+  readonly motion: ColonyMotion;
+  /** The ants' poses for the 3D view: the last two snapshots. */
+  readonly snapshots: SnapshotBuffer;
   /** The HUD's garden ↔ nest switch; the 3D view attaches its scene to it. */
   readonly views = new ViewController();
   readonly viewPresenter: ViewPresenter;
@@ -103,12 +117,27 @@ export class GameContainer {
 
     const events = new EventBus();
     const materials = new SoilMaterialTable(SOIL_MATERIALS);
-    const scheduler = new SystemScheduler([], BASE_STEP_MS);
-    const loaded = resume ? hydrate(resume.game, scheduler) : newGameState(options);
-    // A game saved before M1-01 has no nest yet: it gets the starting nest (ADR-0019).
+    const loaded = resume ? hydrate(resume.game) : newGameState(options);
+    const zones = nestZones(NEST_SLICE);
+    // A game saved before M1-01 has no nest yet, before M1-02 no colony: it gets the starting
+    // ones (ADR-0019, ADR-0020).
     const nest = loaded.nest ?? buildNestGrid(NEST_SLICE, materials);
-    const state: SimState = loaded.nest ? loaded : { ...loaded, nest };
-    this.world = { ground: new GardenGround(GARDEN_PATCH), nest };
+    const colony = loaded.colony ?? newColony(loaded, zones);
+    const state: SimState = { ...loaded, nest, colony };
+    this.world = { ground: new GardenGround(GARDEN_PATCH), nest, zones };
+
+    this.snapshots = new SnapshotBuffer(colony.population.size);
+    this.motion = createColonyMotion({
+      ground: this.world.ground,
+      blueprint: NEST_SLICE,
+      nest,
+      colony,
+      zones,
+      seed: state.config.seed,
+      snapshots: this.snapshots,
+    });
+    const scheduler = new SystemScheduler([this.motion.wander], BASE_STEP_MS);
+    if (resume) scheduler.restoreTimings(resume.game.systems);
     const simulation = new Simulation({
       state,
       scheduler,
@@ -118,7 +147,7 @@ export class GameContainer {
       }),
       events,
     });
-    const port = new LocalSimulationPort(simulation, events);
+    const port = new LocalSimulationPort(simulation, events, this.snapshots);
     this.port = port;
     const start: StartInfo = {
       source: resume ? 'save' : 'new',
@@ -190,6 +219,9 @@ export class GameContainer {
     };
   }
 
+  /** How far between the last two snapshots to draw the ants now (docs/ARCHITECTURE.md "Pillanatkép"). */
+  readonly snapshotBlend = (): number => this.snapshots.blendNow(this.loop.alpha, BASE_STEP_MS);
+
   start(): void {
     this.loop.start();
   }
@@ -207,7 +239,21 @@ function newGameState(options: GameOptions): SimState {
     time: new TimeController(options.phase),
     rng: new RngStreams(new SeededRng(options.seed)),
     nest: null,
+    colony: null,
   };
+}
+
+/** The starting colony (M1-02): its queen in the brood chamber, named from the game's streams. */
+function newColony(state: SimState, zones: readonly Zone[]): Colony {
+  const brood = zoneFor(zones, 'brood');
+  if (!brood) throw new Error('The starting nest has no brood chamber');
+  return startingColony(
+    STARTING_COLONY,
+    brood.id,
+    state.clock.bioMs,
+    new NameGenerator(ANT_NAMES_HU, state.rng.stream('names')),
+    state.rng.stream('colony'),
+  );
 }
 
 /** The browser's clocks and frames; `saves` is the repository the boot loaded from. */
