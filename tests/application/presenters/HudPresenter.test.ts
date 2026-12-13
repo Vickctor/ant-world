@@ -11,9 +11,8 @@ import { BASE_STEP_MS } from '@domain/sim/timing';
 import { GameClock } from '@domain/time/GameClock';
 import type { GamePhase } from '@domain/time/GamePhase';
 import { TimeController } from '@domain/time/TimeController';
-import { TIME_COMMAND_HANDLERS } from '@domain/time/timeCommandHandlers';
 import { describe, expect, it } from 'vitest';
-import { wallAt } from '../../support/testSimulation';
+import { testCommandHandlers, wallAt } from '../../support/testSimulation';
 
 function setup(phase: GamePhase) {
   const events = new EventBus();
@@ -22,9 +21,10 @@ function setup(phase: GamePhase) {
       clock: new GameClock(),
       time: new TimeController(phase),
       rng: new RngStreams(new SeededRng(1)),
+      nest: null,
     },
     scheduler: new SystemScheduler([], BASE_STEP_MS),
-    commands: new CommandProcessor({ ...TIME_COMMAND_HANDLERS }),
+    commands: new CommandProcessor(testCommandHandlers()),
     events,
   });
   const port = new LocalSimulationPort(simulation, events);

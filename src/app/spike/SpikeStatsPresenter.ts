@@ -1,3 +1,4 @@
+import type { SampleWindow } from '@application/loop/SampleWindow';
 import { Presenter } from '@application/presenters/Presenter';
 import type { GrassLevel } from '@view3d/garden/grassLod';
 import type { RenderBackend } from '@view3d/gfx/RendererFactory';
@@ -5,11 +6,20 @@ import type { SceneView } from '@view3d/scene/ViewSwitcher';
 import type { SpikeMeter } from './SpikeMeter';
 import type { GardenCamera, GardenSpikeOptions } from './spikeOptions';
 
-/** What the panel shows of the scene's live state. */
-export interface SpikeSceneInfo {
+/** What the panel shows of the scene's and the model's live state. */
+export interface SpikeLiveInfo {
   readonly view: SceneView;
   readonly grassTufts: number;
   readonly grassVisible: number;
+  readonly soilChunks: number;
+  readonly soilTriangles: number;
+  readonly antsOutside: number;
+  readonly antsInside: number;
+  /** Duration of the NPC ticks (ms). */
+  readonly npcTick: SampleWindow;
+  /** Worker time per meshed chunk (ms). */
+  readonly meshTimes: SampleWindow;
+  readonly fieldBuilds: number;
 }
 
 export type SpikeStatus = 'loading' | 'running' | 'failed';
@@ -25,7 +35,17 @@ export interface SpikeStatsViewModel {
   readonly grassVisible: number;
   readonly camera: GardenCamera;
   readonly ants: number;
+  readonly outsideShare: number;
+  readonly antsOutside: number;
+  readonly antsInside: number;
+  readonly soilChunks: number;
   readonly soilTriangles: number;
+  readonly npcMean: number;
+  readonly npcP99: number;
+  readonly meshMean: number;
+  readonly meshMax: number;
+  readonly meshChunks: number;
+  readonly fieldBuilds: number;
   readonly triangles: number;
   readonly drawCalls: number;
   readonly fps: number;
@@ -44,12 +64,12 @@ export interface SpikeStatsViewModel {
 export class SpikeStatsPresenter extends Presenter<SpikeStatsViewModel> {
   readonly #meter: SpikeMeter;
   readonly #options: GardenSpikeOptions;
-  readonly #scene: SpikeSceneInfo;
+  readonly #scene: SpikeLiveInfo;
   #status: SpikeStatus = 'loading';
   #error: string | null = null;
   #backend: RenderBackend | null = null;
 
-  constructor(meter: SpikeMeter, options: GardenSpikeOptions, scene: SpikeSceneInfo) {
+  constructor(meter: SpikeMeter, options: GardenSpikeOptions, scene: SpikeLiveInfo) {
     super(SpikeStatsPresenter.#build(meter, options, scene, 'loading', null, null));
     this.#meter = meter;
     this.#options = options;
@@ -82,7 +102,7 @@ export class SpikeStatsPresenter extends Presenter<SpikeStatsViewModel> {
   static #build(
     meter: SpikeMeter,
     options: GardenSpikeOptions,
-    scene: SpikeSceneInfo,
+    scene: SpikeLiveInfo,
     status: SpikeStatus,
     error: string | null,
     backend: RenderBackend | null,
@@ -99,7 +119,17 @@ export class SpikeStatsPresenter extends Presenter<SpikeStatsViewModel> {
       grassVisible: scene.grassVisible,
       camera: options.camera,
       ants: options.ants,
-      soilTriangles: options.soilTriangles,
+      outsideShare: options.outside,
+      antsOutside: scene.antsOutside,
+      antsInside: scene.antsInside,
+      soilChunks: scene.soilChunks,
+      soilTriangles: scene.soilTriangles,
+      npcMean: scene.npcTick.mean,
+      npcP99: scene.npcTick.percentile(99),
+      meshMean: scene.meshTimes.mean,
+      meshMax: scene.meshTimes.max,
+      meshChunks: scene.meshTimes.count,
+      fieldBuilds: scene.fieldBuilds,
       triangles: meter.triangles,
       drawCalls: meter.drawCalls,
       fps: interval > 0 ? 1_000 / interval : 0,

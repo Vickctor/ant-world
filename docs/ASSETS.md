@@ -178,8 +178,8 @@ root
 
 | Asset | Lépés |
 | --- | --- |
-| Paletta, első kellékek (mézharmatcsepp, elhullott rovar, kekszmorzsa, földgolyó, hulladék, kavics) | M0-10 |
-| Dolgozó hangya v1 (háló, csontváz, `idle`, `walk`) | M0-11 |
+| Paletta, első kellékek (mézharmatcsepp, elhullott rovar, kekszmorzsa, földgolyó, hulladék, kavics) | M0-09 |
+| Dolgozó hangya v1 (háló, csontváz, `idle`, `walk`) | M0-10 |
 | Kert: tereptextúra, fűcsomók, kövek, lehullott levelek, kerti növény, háttér (sövény, kerítés) | M1-01 |
 | Ételek: természetes táplálék és ételmaradék | M1-05 |
 | `carry_walk`, `feed` | M1-06 |
@@ -285,7 +285,7 @@ A `get` mindig ad valamit: ha az asset még nincs kész vagy hiányzik, a `Place
 ## Előnézet és stílus-jóváhagyás
 
 - Az `assets:gen` legfeljebb kb. 15 másodperc alatt képlapot renderel: négy nézet, részletességi szintek egymás mellett, egy 32 pixeles, valós méretű bélyegkép és klipenként 8 képkockás filmcsík. Claude ezekből ellenőrzi a saját munkáját, mielőtt neked megmutatja.
-- A stílust a játékon belüli **asset-nézegetőben** (`/?viewer=ant_worker`) hagyod jóvá, valós képernyőméretben, a játék fényeivel. Ez az M0-11 lépés kapuja.
+- A stílust a játékon belüli **asset-nézegetőben** (`/?viewer=ant_worker`) hagyod jóvá, valós képernyőméretben, a játék fényeivel. Ez az M0-10 lépés kapuja.
 
 ## Ha kézzel szeretnél finomítani
 

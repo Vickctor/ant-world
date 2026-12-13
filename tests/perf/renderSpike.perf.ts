@@ -1,11 +1,13 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
+import type { SpikeBench } from '@app/spike/SpikeSession';
 import type { SpikeStatsViewModel } from '@app/spike/SpikeStatsPresenter';
 import { expect, type Page, test } from '@playwright/test';
 
 /**
- * M0-07 garden render measurement (ADR-0014, after ADR-0007). Runs `/?spike=garden` at 1080p
- * in headless Chrome on the real GPU. Results go to the console and to perf-results/
- * (gitignored).
+ * Garden and nest measurement (M0-07 ADR-0014, M0-08 ADR-0015, after ADR-0007). Runs
+ * `/?spike=garden` at 1080p in headless Chrome on the real GPU. Results go to the console and
+ * to perf-results/ (gitignored). Each view is measured at full load: in the garden view all
+ * ants are outside (`outside=100`), in the slice view all inside (`outside=0`).
  *
  * 1. Frame timings of every variant with the CPU throttled 4× (a weaker laptop's CPU). The
  *    garden camera turns slowly (`orbit`), so the grass is re-packed every frame.
@@ -15,6 +17,8 @@ import { expect, type Page, test } from '@playwright/test';
  *    lightly loaded GPU they overstate the cost several times.
  * 3. WebGPU and WebGL 2 render the same still image in both views: ≤ 1% of the pixels differ
  *    beyond one-pixel edge shifts (the raw per-pixel share is reported too).
+ * 4. The model (M0-08): NPC tick of 300 wandering ants, distance fields on both graphs, and
+ *    worker meshing of dug chunks, with screenshots of the dug slice.
  *
  * Run: `pnpm test:perf` (needs Google Chrome installed).
  */
@@ -25,6 +29,17 @@ const CPU_THROTTLE = 4;
 const WARM_UP_MS = 3_000;
 const MEASURE_MS = 8_000;
 const SATURATION_REPEAT = 64;
+/**
+ * How much slower the target laptop (4–5 years old, integrated graphics) is assumed to run
+ * a short main-thread task than this measuring machine (Apple M5 Pro): single-thread
+ * benchmarks put it at roughly 2.5×; 3 leaves a margin. The real gate is M5-04 (ADR-0015).
+ */
+const TARGET_SLOWDOWN = 3;
+/** Digs along a new tunnel for the meshing measurement: voxel columns of the cut face. */
+const DIG_PATH: readonly (readonly [number, number])[] = [
+  ...Array.from({ length: 14 }, (_, i) => [44 - 2 * i, 81] as const),
+  ...Array.from({ length: 10 }, (_, i) => [18, 79 - 2 * i] as const),
+];
 
 type Backend = 'webgpu' | 'webgl2';
 type Grass = 'off' | 'low' | 'medium' | 'high';
@@ -62,6 +77,8 @@ declare global {
       ready(): boolean;
       stats(): SpikeStatsViewModel;
       reset(): void;
+      digAt(x: number, y: number, fill?: boolean): void;
+      bench(): SpikeBench;
     };
   }
 }
@@ -92,6 +109,7 @@ async function measure(page: Page, variant: Variant, throttle: number): Promise<
     `backend=${variant.backend}`,
     `grass=${variant.grass}`,
     `view=${variant.view ?? 'garden'}`,
+    `outside=${variant.view === 'slice' ? 0 : 100}`,
     `cam=${variant.camera ?? 'overview'}`,
     `repeat=${variant.repeat ?? 1}`,
     ...(variant.orbit ? ['orbit'] : []),
@@ -234,7 +252,8 @@ test('garden spike: WebGPU and WebGL 2 draw the same image', async ({ page }) =>
   for (const view of ['garden', 'slice'] as const) {
     const shots: Buffer[] = [];
     for (const backend of ['webgpu', 'webgl2'] as const) {
-      await openSpike(page, `backend=${backend}&view=${view}&freeze`, 1);
+      const outside = view === 'slice' ? 0 : 100;
+      await openSpike(page, `backend=${backend}&view=${view}&outside=${outside}&freeze`, 1);
       await page.waitForTimeout(1_500);
       // Only the render: the panel shows the backend's name and its own numbers.
       await page.addStyleTag({ content: '[data-testid="spike-panel"] { display: none; }' });
@@ -307,4 +326,48 @@ test('garden spike: WebGPU and WebGL 2 draw the same image', async ({ page }) =>
     );
     expect(diff.ratioBeyondEdges, view).toBeLessThanOrEqual(0.01);
   }
+});
+
+test('nest spike: NPC tick, distance fields and meshing (M0-08)', async ({ page }) => {
+  // No CPU throttling here: Chrome's throttle pauses the thread in slices, so short tasks
+  // (a tick, a field) run at full speed and only their p99 grows (ADR-0015). Instead the
+  // 1× figures are held to the budget divided by TARGET_SLOWDOWN.
+  await openSpike(page, 'n=300&backend=webgpu&view=slice&outside=50', 1);
+  await page.waitForTimeout(WARM_UP_MS);
+  await page.evaluate(() => window.__hvSpike?.reset());
+  // Dig a new tunnel step by step, as a player would, while the ants walk.
+  for (const [x, y] of DIG_PATH) {
+    await page.evaluate(([vx, vy]) => window.__hvSpike?.digAt(vx, vy), [x, y] as const);
+    await page.waitForTimeout(150);
+  }
+  await page.waitForTimeout(MEASURE_MS);
+  const bench = await page.evaluate(() => window.__hvSpike?.bench());
+  const stats = await page.evaluate(() => window.__hvSpike?.stats());
+  if (!bench || !stats) throw new Error('spike probe missing');
+  save('nest-spike.json', { bench, stats });
+  report(
+    [
+      `NPC tick (300 ants): mean ${bench.npcTickMs.mean.toFixed(3)} ms, p99 ${bench.npcTickMs.p99.toFixed(3)} ms over ${bench.npcTickMs.ticks} ticks`,
+      `distance field: nest ${bench.fieldNestMs.mean.toFixed(3)} ms (max ${bench.fieldNestMs.max.toFixed(3)}, ${bench.fieldNestMs.cells} cells), surface ${bench.fieldSurfaceMs.mean.toFixed(3)} ms (max ${bench.fieldSurfaceMs.max.toFixed(3)}, ${bench.fieldSurfaceMs.cells} cells)`,
+      `meshing after digging: ${bench.meshChunkMs.mean.toFixed(3)} ms per chunk (max ${bench.meshChunkMs.max.toFixed(3)}, ${bench.meshChunkMs.chunks} chunks)`,
+      `frame CPU p95 ${stats.cpuP95.toFixed(2)} ms, ${stats.antsOutside} ants out / ${stats.antsInside} in, ${stats.hitches} hitches`,
+    ].join('\n'),
+  );
+  await page.addStyleTag({ content: '[data-testid="spike-panel"] { display: none; }' });
+  mkdirSync(OUT_DIR, { recursive: true });
+  writeFileSync(
+    `${OUT_DIR}/nest-spike-dug.png`,
+    await page.getByTestId('spike-canvas').screenshot(),
+  );
+
+  const budget = (ms: number) => ms / TARGET_SLOWDOWN;
+  expect(stats.hitches, 'no frame gap over 50 ms while digging').toBe(0);
+  expect(bench.npcTickMs.mean, 'NPC tick mean, 300 ants').toBeLessThanOrEqual(budget(2));
+  expect(bench.npcTickMs.p99, 'NPC tick p99, 300 ants').toBeLessThanOrEqual(budget(4));
+  expect(bench.fieldNestMs.mean, 'one distance field in the nest').toBeLessThanOrEqual(budget(1));
+  expect(bench.fieldSurfaceMs.mean, 'one distance field on the surface').toBeLessThanOrEqual(
+    budget(1),
+  );
+  // Meshing runs in the worker, off the frame: held to the budget itself.
+  expect(bench.meshChunkMs.mean, 'meshing one chunk in the worker').toBeLessThanOrEqual(1.5);
 });

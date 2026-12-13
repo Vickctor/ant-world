@@ -158,8 +158,8 @@ A sűrű fű CPU-n és GPU-n is elfér a fejlesztőgépen. A közepes a célgép
   - **A szintetikus terep, a kellékek és a felszíni hangyák** a mérőjelenet részei (`app/spike`).
 - **Ami nincs benne a mérésben:**
   - a nézetváltás kameraútja; most azonnali a váltás;
-  - a valódi Blender-assetek: terep, fű, növények, kerti háttér (M0-10, M1-01);
-  - a valódi hangyamodell (M0-11) és a hangyák részletességi szintjei (M1-11);
+  - a valódi Blender-assetek: terep, fű, növények, kerti háttér (M0-09, M1-01);
+  - a valódi hangyamodell (M0-10) és a hangyák részletességi szintjei (M1-11);
   - az időjárás (M1-09), a napszak (M1-12) és az évszakos színezés (M4-01).
 
   A teljes képkockát az M5-04 ellenőrzi.

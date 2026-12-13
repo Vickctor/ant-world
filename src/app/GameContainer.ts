@@ -10,6 +10,7 @@ import { DebugPresenter } from '@application/presenters/DebugPresenter';
 import { HudPresenter } from '@application/presenters/HudPresenter';
 import { PresenterScheduler } from '@application/presenters/PresenterScheduler';
 import type { SimulationPort } from '@application/SimulationPort';
+import { SOIL_MATERIALS } from '@content/soil/soilMaterials';
 import { EventBus, type Unsubscribe } from '@domain/core/EventBus';
 import { RngStreams } from '@domain/core/RngStreams';
 import { SeededRng } from '@domain/core/SeededRng';
@@ -17,6 +18,8 @@ import { CommandProcessor } from '@domain/sim/CommandProcessor';
 import { Simulation } from '@domain/sim/Simulation';
 import { SystemScheduler } from '@domain/sim/SystemScheduler';
 import { BASE_STEP_MS } from '@domain/sim/timing';
+import { SoilMaterialTable } from '@domain/soil/SoilMaterial';
+import { soilCommandHandlers } from '@domain/soil/soilCommandHandlers';
 import { GameClock } from '@domain/time/GameClock';
 import type { GamePhase } from '@domain/time/GamePhase';
 import { TimeController } from '@domain/time/TimeController';
@@ -63,9 +66,13 @@ export class GameContainer {
         clock: new GameClock(),
         time: new TimeController(options.phase),
         rng: new RngStreams(new SeededRng(options.seed)),
+        nest: null,
       },
       scheduler: new SystemScheduler([], BASE_STEP_MS),
-      commands: new CommandProcessor({ ...TIME_COMMAND_HANDLERS }),
+      commands: new CommandProcessor({
+        ...TIME_COMMAND_HANDLERS,
+        ...soilCommandHandlers(new SoilMaterialTable(SOIL_MATERIALS)),
+      }),
       events,
     });
     const port = new LocalSimulationPort(simulation, events);

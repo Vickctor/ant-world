@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { PlainHost } from './PlainHost';
 import styles from './SpikePage.module.css';
 import { SpikePanel } from './SpikePanel';
-import { SpikeSession } from './SpikeSession';
+import { type SpikeBench, SpikeSession } from './SpikeSession';
 import type { SpikeStatsViewModel } from './SpikeStatsPresenter';
 import type { GardenSpikeOptions } from './spikeOptions';
 
@@ -15,6 +15,10 @@ export interface SpikeProbe {
   readonly reset: () => void;
   /** Garden ↔ nest slice, like the panel's button. */
   readonly toggleView: () => void;
+  /** Digs (or fills) the cut face at a voxel column, like a click in the slice view. */
+  readonly digAt: (x: number, y: number, fill?: boolean) => void;
+  /** Times distance fields and reports the NPC tick and meshing figures (ADR-0015). */
+  readonly bench: () => SpikeBench;
 }
 
 declare global {
@@ -24,7 +28,7 @@ declare global {
 }
 
 /**
- * Entry of `/?spike=garden` (M0-07): the render measurement scene and its panel, in a chunk
+ * Entry of `/?spike=garden` (M0-07, M0-08): the measurement scene and its panel, in a chunk
  * of its own so three.js stays out of the game's start-up bundle. No StrictMode here: the
  * renderer is created imperatively, once per canvas.
  */
@@ -38,6 +42,8 @@ export function startSpike(container: HTMLElement, options: GardenSpikeOptions):
     },
     reset: () => session.resetStats(),
     toggleView: () => session.toggleView(),
+    digAt: (x, y, fill = false) => session.digAt(x, y, fill),
+    bench: () => session.bench(),
   };
 
   createRoot(container).render(

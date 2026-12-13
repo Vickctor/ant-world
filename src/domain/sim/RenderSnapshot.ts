@@ -1,0 +1,50 @@
+/** Floats per ant in `antPose`: position (mm, region space) and orientation quaternion. */
+export const SNAPSHOT_POSE_FLOATS = 7;
+/** Bytes per ant in `antVisual`: region, caste, animation clip, carried item kind. */
+export const SNAPSHOT_VISUAL_BYTES = 4;
+
+/** Animation clips the model asks for; the view maps them to its bone table. */
+export const ANT_CLIP_IDLE = 0;
+export const ANT_CLIP_WALK = 1;
+
+/**
+ * What the 3D view needs of the ants, as flat preallocated arrays (docs/ARCHITECTURE.md
+ * "Pillanatkép"). The simulation writes one after each NPC tick; the view interpolates
+ * between the last two. Slots are stable: slot i is the same ant until its generation
+ * changes.
+ */
+export interface RenderSnapshot {
+  tick: number;
+  /** Simulated time the poses stand for. */
+  simMs: number;
+  antCount: number;
+  readonly antId: Uint32Array;
+  /** When a slot's generation changes, it holds another ant: no interpolation. */
+  readonly antGen: Uint16Array;
+  readonly antPose: Float32Array;
+  readonly antVisual: Uint8Array;
+  /** Crop fill, 0–255. */
+  readonly antCrop: Uint8Array;
+}
+
+export function createRenderSnapshot(capacity: number): RenderSnapshot {
+  return {
+    tick: 0,
+    simMs: 0,
+    antCount: 0,
+    antId: new Uint32Array(capacity),
+    antGen: new Uint16Array(capacity),
+    antPose: new Float32Array(capacity * SNAPSHOT_POSE_FLOATS),
+    antVisual: new Uint8Array(capacity * SNAPSHOT_VISUAL_BYTES),
+    antCrop: new Uint8Array(capacity),
+  };
+}
+
+/**
+ * Where the simulation publishes snapshots (implemented by the application's buffer): it
+ * fills the snapshot `beginWrite` returns, then calls `endWrite`.
+ */
+export interface RenderSnapshotSink {
+  beginWrite(): RenderSnapshot;
+  endWrite(): void;
+}

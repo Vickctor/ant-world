@@ -1,4 +1,5 @@
 import type { Rng } from '@domain/core/Rng';
+import { SurfaceTerrain } from '@domain/world/SurfaceTerrain';
 import type { TerrainMesh } from '@view3d/garden/TerrainView';
 
 /** The patch to build (mm): x to the right, z towards the default camera, centred on 0. */
@@ -31,8 +32,8 @@ const HOLE_DEPTH_MM = 7;
  * Stand-in for the garden's surface terrain until the real model exists (M1-01): a gentle
  * height field with a lawn on the far side, bare soil in front and a crater-like mound around
  * the nest entrance. The relief fades to zero at the patch edge, where a flat skirt takes
- * over. `heightAt` interpolates exactly like the mesh triangles, so the ants stand on what is
- * drawn.
+ * over. Its `ground` (the domain's height field) interpolates exactly like the mesh triangles,
+ * so the ants stand on what is drawn.
  */
 export class SyntheticTerrain {
   readonly sizeMm: number;
@@ -40,6 +41,8 @@ export class SyntheticTerrain {
   readonly cells: number;
   readonly cellMm: number;
   readonly entranceMm: readonly [number, number];
+  /** The height field as the simulation sees it. */
+  readonly ground: SurfaceTerrain;
   readonly #lawnEdgeZ: number;
   readonly #heights: Float32Array;
   readonly #phase: Float64Array;
@@ -63,6 +66,7 @@ export class SyntheticTerrain {
         this.#heights[j * side + i] = this.#field(this.#gridX(i), this.#gridX(j));
       }
     }
+    this.ground = new SurfaceTerrain(this.cells, this.cellMm, this.#heights);
   }
 
   /** Lawn cover, 0 (bare soil) to 1 (lawn); defined beyond the patch as well. */
@@ -87,36 +91,12 @@ export class SyntheticTerrain {
 
   /** Ground height (mm) as drawn: the mesh's own triangle interpolation; 0 off the patch. */
   heightAt(x: number, z: number): number {
-    const half = this.halfMm;
-    if (x < -half || x > half || z < -half || z > half) {
-      return 0;
-    }
-    const n = this.cells;
-    const gx = Math.min((x + half) / this.cellMm, n - 1e-6);
-    const gz = Math.min((z + half) / this.cellMm, n - 1e-6);
-    const i = Math.floor(gx);
-    const j = Math.floor(gz);
-    const fx = gx - i;
-    const fz = gz - j;
-    const side = n + 1;
-    const h = this.#heights;
-    const a = h[j * side + i] ?? 0;
-    const b = h[j * side + i + 1] ?? 0;
-    const c = h[(j + 1) * side + i] ?? 0;
-    const d = h[(j + 1) * side + i + 1] ?? 0;
-    // Triangles (a, b, d) and (a, d, c), split along the a–d diagonal like the mesh.
-    return fx >= fz ? a + (b - a) * fx + (d - b) * fz : a + (d - c) * fx + (c - a) * fz;
+    return this.ground.heightAt(x, z);
   }
 
   /** Smoothed unit surface normal at (x, z), written to `out[offset..offset+2]`. */
   normalAt(x: number, z: number, out: Float32Array, offset = 0): void {
-    const e = this.cellMm;
-    const hx = (this.heightAt(x + e, z) - this.heightAt(x - e, z)) / (2 * e);
-    const hz = (this.heightAt(x, z + e) - this.heightAt(x, z - e)) / (2 * e);
-    const length = Math.hypot(hx, 1, hz);
-    out[offset] = -hx / length;
-    out[offset + 1] = 1 / length;
-    out[offset + 2] = -hz / length;
+    this.ground.normalAt(x, z, out, offset);
   }
 
   /** The detailed patch: a regular grid, two triangles per cell. */

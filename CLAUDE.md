@@ -65,9 +65,9 @@ Olvasd el munka előtt:
 | `pnpm test:perf` | Helyi renderelési mérés a telepített Chrome-mal, valódi GPU-n (`tests/perf`, ADR-0007, ADR-0014); a CI-ban nem fut |
 | `pnpm build` | Éles build |
 | `pnpm check` | Lint + typecheck + test + build egyben, PR előtt |
-| `pnpm assets:*` | Asset-pipeline (az M0-10-től, lásd ASSETS.md) |
+| `pnpm assets:*` | Asset-pipeline (az M0-09-től, lásd ASSETS.md) |
 
-Debug útvonalak (a megfelelő lépéstől): `/?debug` (szünet, sebesség, biológiai gyorsítás, fázis, teljesítmény, állapot-hash; `&seed=42&phase=established` reprodukálható indításhoz, az M4-től `&date=2027-01-15` dátumeltoláshoz), `/?spike=garden&n=300&backend=webgpu|webgl2&view=garden|slice&grass=off|low|medium|high&cam=overview|close&soil=1750&repeat=1&freeze&orbit` (renderelési mérőjelenet: kert és fészekszelet), `/?viewer=<asset>` (asset-nézegető).
+Debug útvonalak (a megfelelő lépéstől): `/?debug` (szünet, sebesség, biológiai gyorsítás, fázis, teljesítmény, állapot-hash; `&seed=42&phase=established` reprodukálható indításhoz, az M4-től `&date=2027-01-15` dátumeltoláshoz), `/?spike=garden&n=300&backend=webgpu|webgl2&view=garden|slice&grass=off|low|medium|high&cam=overview|close&outside=0..100&repeat=1&freeze&orbit` (mérőjelenet: kert és fészekszelet, valódi talajjal és navigáló hangyákkal; az `outside` a felszínen kezdő hangyák százaléka; a szeletben kattintás ás, Shift + kattintás betemet), `/?viewer=<asset>` (asset-nézegető).
 
 ## Eszközök és konvenciók
 

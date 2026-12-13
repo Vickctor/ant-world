@@ -1,0 +1,94 @@
+import { UNREACHABLE } from '@domain/nav/NavGraph';
+import { NavSpace } from '@domain/nav/NavSpace';
+import { Pathfinder } from '@domain/nav/Pathfinder';
+import { AIR } from '@domain/soil/SoilMaterial';
+import { REGION_NEST, REGION_SURFACE } from '@domain/world/Region';
+import { SurfaceNav } from '@domain/world/SurfaceNav';
+import { SurfaceTerrain } from '@domain/world/SurfaceTerrain';
+import { describe, expect, it } from 'vitest';
+import { carvedGrid } from '../../support/soilFixtures';
+
+function world() {
+  const terrain = new SurfaceTerrain(10, 5, new Float32Array(121));
+  const surface = new SurfaceNav(terrain, 5, [], 0);
+  // An L-shaped tunnel: floor along x at y 1, then a shaft up at x 8.
+  const grid = carvedGrid(
+    10,
+    8,
+    3,
+    (x, y, z) => z === 1 && ((y === 1 && x >= 1 && x <= 8) || (x === 8 && y >= 1)),
+  );
+  const nest = new NavSpace(grid);
+  const entrance = surface.cellAt(0, 0);
+  const shaftTop = grid.index(8, 7, 1);
+  const pathfinder = new Pathfinder(
+    [surface, nest],
+    [{ a: { region: REGION_SURFACE, cell: entrance }, b: { region: REGION_NEST, cell: shaftTop } }],
+    2,
+  );
+  return { grid, nest, surface, pathfinder, entrance, shaftTop };
+}
+
+describe('Pathfinder', () => {
+  it('leads downhill to the goal, one step at a time', () => {
+    const { grid, pathfinder, shaftTop } = world();
+    const field = pathfinder.field(REGION_NEST, shaftTop);
+    let cell = grid.index(1, 1, 1);
+    let steps = 0;
+    while (cell !== shaftTop && steps < 30) {
+      const next = pathfinder.nextStep(REGION_NEST, cell, field, steps);
+      expect(next).toBeGreaterThanOrEqual(0);
+      expect(field.get(next)).toBeLessThan(field.get(cell));
+      cell = next;
+      steps++;
+    }
+    expect(cell).toBe(shaftTop);
+    expect(pathfinder.nextStep(REGION_NEST, shaftTop, field, 0)).toBe(-1);
+  });
+
+  it('reuses cached fields and evicts the least recently used', () => {
+    const { grid, pathfinder, shaftTop } = world();
+    const a = pathfinder.field(REGION_NEST, shaftTop);
+    pathfinder.field(REGION_NEST, shaftTop);
+    expect(pathfinder.builds).toBe(1);
+    pathfinder.field(REGION_NEST, grid.index(1, 1, 1));
+    pathfinder.field(REGION_NEST, shaftTop);
+    expect(pathfinder.builds).toBe(2);
+    pathfinder.field(REGION_NEST, grid.index(4, 1, 1));
+    expect(pathfinder.builds).toBe(3);
+    // The field for (1,1,1) was the oldest and went; the shaft's stayed.
+    expect(pathfinder.field(REGION_NEST, shaftTop)).toBe(a);
+    expect(pathfinder.builds).toBe(3);
+  });
+
+  it('rebuilds stale fields after digging, at most two per tick', () => {
+    const { grid, nest, pathfinder, shaftTop } = world();
+    const first = grid.index(1, 1, 1);
+    pathfinder.field(REGION_NEST, shaftTop);
+    pathfinder.field(REGION_NEST, first);
+    grid.set(grid.index(1, 2, 1), AIR);
+    grid.set(grid.index(1, 3, 1), AIR);
+    nest.sync();
+    pathfinder.beginTick();
+    const before = pathfinder.builds;
+    pathfinder.field(REGION_NEST, shaftTop);
+    pathfinder.field(REGION_NEST, first);
+    expect(pathfinder.builds).toBe(before + 2);
+    expect(pathfinder.field(REGION_NEST, first).get(grid.index(1, 3, 1))).toBeLessThan(UNREACHABLE);
+  });
+
+  it('knows which portal leads where, from both sides', () => {
+    const { pathfinder, entrance, shaftTop } = world();
+    expect(pathfinder.portalBetween(REGION_SURFACE, REGION_NEST)?.here.cell).toBe(entrance);
+    expect(pathfinder.portalBetween(REGION_NEST, REGION_SURFACE)?.here.cell).toBe(shaftTop);
+    expect(pathfinder.portalBetween(REGION_NEST, REGION_NEST)).toBeNull();
+  });
+
+  it('looks ahead in a straight line on the surface', () => {
+    const { surface, pathfinder } = world();
+    const goal = surface.cellAt(15, 0);
+    const field = pathfinder.field(REGION_SURFACE, goal);
+    const from = surface.cellAt(-15, 0);
+    expect(pathfinder.lookahead(REGION_SURFACE, from, field, 0, 4)).toBe(surface.cellAt(5, 0));
+  });
+});

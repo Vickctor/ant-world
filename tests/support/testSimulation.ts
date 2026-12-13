@@ -8,10 +8,12 @@ import type { SimSystem } from '@domain/sim/SimSystem';
 import { Simulation } from '@domain/sim/Simulation';
 import { SystemScheduler } from '@domain/sim/SystemScheduler';
 import { BASE_STEP_MS } from '@domain/sim/timing';
+import { soilCommandHandlers } from '@domain/soil/soilCommandHandlers';
 import { GameClock } from '@domain/time/GameClock';
 import type { GamePhase } from '@domain/time/GamePhase';
 import { TimeController } from '@domain/time/TimeController';
 import { TIME_COMMAND_HANDLERS } from '@domain/time/timeCommandHandlers';
+import { MATERIALS } from './soilFixtures';
 
 /** An event sink that keeps everything, for assertions. */
 export class RecordingSink implements EventSink {
@@ -27,6 +29,7 @@ export function createState(seed = 1, phase: GamePhase = 'established'): SimStat
     clock: new GameClock(),
     time: new TimeController(phase),
     rng: new RngStreams(new SeededRng(seed)),
+    nest: null,
   };
 }
 
@@ -45,7 +48,7 @@ export function createTestSimulation(
   const simulation = new Simulation({
     state,
     scheduler: new SystemScheduler(options.systems ?? [], BASE_STEP_MS),
-    commands: new CommandProcessor({ ...TIME_COMMAND_HANDLERS }),
+    commands: new CommandProcessor(testCommandHandlers()),
     events: sink,
   });
   return { simulation, state, sink };
@@ -54,4 +57,9 @@ export function createTestSimulation(
 /** Wall timestamp of a step, for a session that started at `start` and plays live. */
 export function wallAt(tick: number, start = 1_800_000_000_000): EpochMs {
   return epochMs(start + tick * BASE_STEP_MS);
+}
+
+/** Every command handler, as the GameContainer wires them. */
+export function testCommandHandlers() {
+  return { ...TIME_COMMAND_HANDLERS, ...soilCommandHandlers(MATERIALS) };
 }

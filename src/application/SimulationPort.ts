@@ -4,6 +4,7 @@ import type { BioMs, EpochMs, SimMs } from '@domain/core/units';
 import type { Command } from '@domain/sim/Command';
 import type { GamePhase } from '@domain/time/GamePhase';
 import type { TimePolicy } from '@domain/time/TimePolicy';
+import type { SnapshotBuffer } from './SnapshotBuffer';
 
 /** Time settings and clocks, as plain data. */
 export interface TimeInfo {
@@ -29,9 +30,11 @@ export type QueryResult<Q extends Query> = QueryResults[Q['type']];
 
 /**
  * The only way views and controllers reach the model: commands in, queries and events out.
- * Views never hold live model objects. (The render snapshots for the 3D view join in M0-07.)
+ * Views never hold live model objects; the 3D view reads the ants from the render snapshots.
  */
 export interface SimulationPort {
+  /** The last two render snapshots; null where nothing is simulated to draw yet. */
+  readonly snapshots: SnapshotBuffer | null;
   /** Queues a command for the next tick; a rejection arrives as a `CommandRejected` event. */
   send(command: Command): void;
   query<Q extends Query>(query: Q): QueryResult<Q>;

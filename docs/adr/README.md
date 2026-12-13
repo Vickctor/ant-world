@@ -14,10 +14,11 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0008](0008-repo-es-munkamod.md) | Repó, licenc és munkamód | Elfogadva |
 | [0009](0009-veletlen-es-allapot-hash.md) | Seedelt véletlen és állapot-hash | Elfogadva |
 | [0010](0010-prezenterek-bekotese.md) | A prezenterek bekötése zustand nélkül | Elfogadva |
-| [0011](0011-szabadteri-szinter.md) | Szabadtéri színtér: kertfolt és fészekszelet | Elfogadva |
+| [0011](0011-szabadteri-szinter.md) | Szabadtéri színtér: kertfolt és fészekszelet | Elfogadva (a méreteket rögzíti: 0015) |
 | [0012](0012-a-jatekos-szerepe-es-a-fejlodes.md) | A játékos a kolónia akarata; fejlődés a tartalékból | Elfogadva |
 | [0013](0013-evszakok-es-teles.md) | Évszakok a valós naptár szerint, telelés, dátumfüggő kezdés | Elfogadva |
 | [0014](0014-kerti-jelenet-es-fu.md) | Kerti jelenet: példányosított fű, mért keret | Elfogadva (M0-07 mérés) |
+| [0015](0015-voxel-halo-es-navigacio.md) | Fészekszelet, hálózás és navigáció: mért keret | Elfogadva (M0-08 mérés) |
 
 ## Sablon
 

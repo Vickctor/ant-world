@@ -1,39 +1,153 @@
+import { SampleWindow } from '@application/loop/SampleWindow';
 import { PresenterScheduler } from '@application/presenters/PresenterScheduler';
+import { SoilMeshSync } from '@application/soil/SoilMeshSync';
+import { GARDEN_PATCH } from '@content/blueprints/gardenPatch';
+import { NEST_SLICE } from '@content/blueprints/nestSlice';
+import { RngStreams } from '@domain/core/RngStreams';
+import { SeededRng } from '@domain/core/SeededRng';
+import { DistanceField, FieldBuilder } from '@domain/nav/DistanceField';
+import type { NavGraph } from '@domain/nav/NavGraph';
+import { ChunkLayout } from '@domain/soil/ChunkLayout';
+import { REGION_NEST, REGION_SURFACE } from '@domain/world/Region';
+import { BrowserWallClock } from '@infrastructure/time/BrowserWallClock';
+import { WorkerMeshingService } from '@infrastructure/workers/WorkerMeshingService';
+import { MESH_PAD } from '@meshing/surfaceNets';
 import { GpuTimer } from '@view3d/gfx/GpuTimer';
 import { NullPostPipeline, type PostPipeline } from '@view3d/gfx/PostPipeline';
 import { RendererFactory } from '@view3d/gfx/RendererFactory';
 import type { WebGPURenderer } from '@view3d/gfx/three';
+import { buildGardenProps } from './gardenProps';
 import { SpikeMeter } from './SpikeMeter';
 import { SpikeScene } from './SpikeScene';
-import { SpikeStatsPresenter } from './SpikeStatsPresenter';
+import { type SpikeLiveInfo, SpikeStatsPresenter } from './SpikeStatsPresenter';
+import { SpikeWorld } from './SpikeWorld';
+import { SyntheticTerrain } from './SyntheticTerrain';
 import type { GardenSpikeOptions } from './spikeOptions';
 
+const TERRAIN_CELL_MM = 5;
+/** Simulated steps (20 ms each) before a frozen still is taken. */
+const FREEZE_STEPS = 150;
+/** The debug dig tool: a disc of this radius (voxels) on the cut face. */
+const DIG_RADIUS_VOXELS = 2.5;
+/** Distance fields built per region by the benchmark. */
+const BENCH_FIELDS = 24;
+
+/** What `__hvSpike.bench()` measures (ADR-0015). */
+export interface SpikeBench {
+  readonly fieldNestMs: { readonly mean: number; readonly max: number; readonly cells: number };
+  readonly fieldSurfaceMs: { readonly mean: number; readonly max: number; readonly cells: number };
+  readonly npcTickMs: { readonly mean: number; readonly p99: number; readonly ticks: number };
+  readonly meshChunkMs: { readonly mean: number; readonly max: number; readonly chunks: number };
+}
+
 /**
- * One run of the render measurement: the scene, the renderer settings, the meter and the
- * panel's presenter. The host creates the renderer through `factory`, attaches it, and calls
- * `frame` once per animation frame.
+ * One run of the measurement scene: the model (nest slice, navigation, wandering ants, game
+ * loop), the meshing worker, the scene, the renderer settings, the meter and the panel's
+ * presenter. The host creates the renderer through `factory`, attaches it, and calls `frame`
+ * once per animation frame; the frame also steps the game loop.
  */
-export class SpikeSession {
+export class SpikeSession implements SpikeLiveInfo {
   readonly options: GardenSpikeOptions;
   readonly factory = new RendererFactory();
+  readonly world: SpikeWorld;
   readonly scene: SpikeScene;
   readonly meter = new SpikeMeter();
+  readonly meshTimes = new SampleWindow(512);
   readonly stats: SpikeStatsPresenter;
   readonly #presenters = new PresenterScheduler();
   readonly #post: PostPipeline = new NullPostPipeline();
+  readonly #meshing = new WorkerMeshingService();
+  readonly #soil: SoilMeshSync;
+  readonly #dig = new Int32Array(2);
   #renderer: WebGPURenderer | null = null;
   #gpu: GpuTimer | null = null;
   #lastFrameMs = -1;
 
   constructor(options: GardenSpikeOptions) {
     this.options = options;
-    this.scene = new SpikeScene(options);
-    this.stats = new SpikeStatsPresenter(this.meter, options, this.scene);
+    const rng = new RngStreams(new SeededRng(options.seed));
+    const clock = new BrowserWallClock();
+    const terrain = new SyntheticTerrain(
+      { ...GARDEN_PATCH, cellMm: TERRAIN_CELL_MM },
+      rng.stream('terrain'),
+    );
+    const props = buildGardenProps(terrain, rng.stream('props'));
+    this.world = new SpikeWorld({
+      ants: options.ants,
+      outside: options.outside,
+      ground: terrain.ground,
+      entranceMm: terrain.entranceMm,
+      obstacles: props.exclusions,
+      rng,
+      clock,
+    });
+    this.scene = new SpikeScene({
+      options,
+      terrain,
+      props,
+      rng,
+      snapshots: this.world.snapshots,
+    });
+    this.#soil = new SoilMeshSync(
+      this.world.grid,
+      new ChunkLayout(this.world.grid, NEST_SLICE.chunkVoxels),
+      this.#meshing,
+      { pad: MESH_PAD, smoothIterations: NEST_SLICE.meshSmoothIterations },
+      (result) => {
+        this.meshTimes.push(result.meshMs);
+        this.scene.setSoilChunk(result.key, result);
+      },
+    );
+    this.#soil.requestAll();
+    if (options.freeze) {
+      for (let i = 0; i < FREEZE_STEPS; i++) {
+        this.world.port.step(clock.nowEpochMs());
+      }
+      this.world.loop.setPaused(true);
+    }
+
+    this.stats = new SpikeStatsPresenter(this.meter, options, this);
     this.#presenters.add(this.stats);
   }
 
   get ready(): boolean {
-    return this.#renderer !== null && this.meter.frames > 0;
+    return this.#renderer !== null && this.meter.frames > 0 && this.#soil.pending === 0;
+  }
+
+  get view() {
+    return this.scene.view;
+  }
+
+  get grassTufts(): number {
+    return this.scene.grassTufts;
+  }
+
+  get grassVisible(): number {
+    return this.scene.grassVisible;
+  }
+
+  get soilChunks(): number {
+    return this.scene.soilChunks;
+  }
+
+  get soilTriangles(): number {
+    return this.scene.soilTriangles;
+  }
+
+  get antsOutside(): number {
+    return this.world.wander.countIn(REGION_SURFACE);
+  }
+
+  get antsInside(): number {
+    return this.world.wander.countIn(REGION_NEST);
+  }
+
+  get npcTick(): SampleWindow {
+    return this.world.npc.samples;
+  }
+
+  get fieldBuilds(): number {
+    return this.world.pathfinder.builds;
   }
 
   /** Creates the renderer with the requested backend. */
@@ -64,7 +178,29 @@ export class SpikeSession {
     this.#presenters.refreshNow();
   };
 
-  /** One frame: update, render through the post pipeline, measure. */
+  /**
+   * The debug dig tool (slice view): digs out the cut face under the pointer, or fills it in.
+   * Returns whether the pointer was on the slice.
+   */
+  readonly dig = (ndcX: number, ndcY: number, fill: boolean): boolean => {
+    if (!this.scene.pickSliceVoxel(ndcX, ndcY, this.#dig)) return false;
+    this.digAt(this.#dig[0] ?? 0, this.#dig[1] ?? 0, fill);
+    return true;
+  };
+
+  /** Digs out (or fills in) the cut face around voxel column (x, y). */
+  digAt(x: number, y: number, fill: boolean): void {
+    this.world.port.send({
+      type: 'DebugDig',
+      x,
+      y,
+      radius: DIG_RADIUS_VOXELS,
+      depth: NEST_SLICE.tunnelDepthVoxels,
+      fill,
+    });
+  }
+
+  /** One frame: step the model, re-mesh dug chunks, update, render, measure. */
   frame(nowMs: number): void {
     const renderer = this.#renderer;
     if (!renderer) {
@@ -73,7 +209,10 @@ export class SpikeSession {
     this.meter.begin(nowMs);
     const dt = this.#lastFrameMs < 0 ? 0 : (nowMs - this.#lastFrameMs) / 1_000;
     this.#lastFrameMs = nowMs;
-    this.scene.update(dt);
+    const { loop, port, snapshots } = this.world;
+    loop.frame();
+    this.#soil.update();
+    this.scene.update(dt, snapshots.blendNow(loop.alpha, port.stepMs));
     for (let i = 0; i < this.options.repeat; i++) {
       this.#post.render(renderer, this.scene.root.scene, this.scene.root.camera);
     }
@@ -88,13 +227,57 @@ export class SpikeSession {
 
   resetStats(): void {
     this.meter.reset(performance.now());
+    this.world.npc.samples.reset();
+    this.meshTimes.reset();
     this.#presenters.refreshNow();
   }
 
+  /** Times distance fields on both graphs and reports the live NPC and meshing figures. */
+  bench(): SpikeBench {
+    const { nest, surface } = this.world;
+    return {
+      fieldNestMs: timeFields(nest),
+      fieldSurfaceMs: timeFields(surface),
+      npcTickMs: {
+        mean: this.npcTick.mean,
+        p99: this.npcTick.percentile(99),
+        ticks: this.npcTick.count,
+      },
+      meshChunkMs: {
+        mean: this.meshTimes.mean,
+        max: this.meshTimes.max,
+        chunks: this.meshTimes.count,
+      },
+    };
+  }
+
   dispose(): void {
+    this.#soil.dispose();
+    this.#meshing.dispose();
     this.#post.dispose();
     this.scene.dispose();
     this.#renderer?.dispose();
     this.#renderer = null;
   }
+}
+
+/** Builds fields to goals spread over the graph's walkable cells; mean and max time. */
+function timeFields(graph: NavGraph): { mean: number; max: number; cells: number } {
+  const builder = new FieldBuilder(graph.cellCount);
+  const field = new DistanceField(graph.cellCount);
+  const walkable: number[] = [];
+  for (let cell = 0; cell < graph.cellCount; cell++) {
+    if (graph.isWalkable(cell)) walkable.push(cell);
+  }
+  let total = 0;
+  let max = 0;
+  for (let i = 0; i < BENCH_FIELDS; i++) {
+    const goal = walkable[Math.floor((i * walkable.length) / BENCH_FIELDS)] ?? 0;
+    const start = performance.now();
+    builder.build(graph, goal, field);
+    const ms = performance.now() - start;
+    total += ms;
+    max = Math.max(max, ms);
+  }
+  return { mean: total / BENCH_FIELDS, max, cells: walkable.length };
 }

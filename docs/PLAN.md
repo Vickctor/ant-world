@@ -16,7 +16,7 @@ Kapcsolódó dokumentumok:
 
 - [ARCHITECTURE.md](ARCHITECTURE.md): kódszerkezet, rétegek, interfészek, szimuláció, teljesítménykeret
 - [ASSETS.md](ASSETS.md): Blender-pipeline, modellek, animációk, renderelés
-- [MILESTONES.md](MILESTONES.md): a 48 lépéses ütemterv az MVP-ig
+- [MILESTONES.md](MILESTONES.md): a 47 lépéses ütemterv az MVP-ig
 - [adr/](adr/): döntésnapló; a szabadtéri irány: [ADR-0011](adr/0011-szabadteri-szinter.md), [ADR-0012](adr/0012-a-jatekos-szerepe-es-a-fejlodes.md), [ADR-0013](adr/0013-evszakok-es-teles.md)
 
 ### Döntések
@@ -314,11 +314,12 @@ A részletek az [ARCHITECTURE.md](ARCHITECTURE.md) és az [ASSETS.md](ASSETS.md)
 - **Felépítés:** MVC és OOP. A modell tiszta, determinisztikus TypeScript (nincs benne React, Three.js vagy böngésző-API). A vezérlők parancsokat hajtanak végre, a nézet (React felület és Three.js 3D) csak megjelenít.
 - **Eszközök:** Vite 8, TypeScript 7, React 19, three.js, Biome, Vitest, Playwright, IndexedDB, vite-plugin-pwa.
 - **Renderer és 3D réteg:** `WebGPURenderer` + TSL automatikus WebGL2-visszaeséssel, tiszta Three.js nézetosztályokkal. Az M0-05 mérése döntött ([ADR-0007](adr/0007-renderer-es-3d-reteg.md)), a kerti jelenetre az M0-07 mérése megerősítette ([ADR-0014](adr/0014-kerti-jelenet-es-fu.md)).
+- **Talaj és navigáció:** a fészekszelet 150 × 100 × 6 voxeles (2 mm-es voxel, 300 × 200 × 12 mm), a felszíni navigációs rács 5 mm-es; a hálózás workerben, az útkeresés szinkron, a szimulációban fut. Az M0-08 mérése döntött ([ADR-0015](adr/0015-voxel-halo-es-navigacio.md)).
 - **Assetek:** Blender 5.3, headless Python-szkriptek, glTF (.glb), egy közös színpaletta-textúra és néhány sütött textúra.
 
 ## Ütemterv
 
-A munka 48 egy ülésnyi lépésben halad az MVP-ig, minden lépés végén kipróbálható állapottal. A teljes lista a [MILESTONES.md](MILESTONES.md) fájlban van.
+A munka 47 egy ülésnyi lépésben halad az MVP-ig, minden lépés végén kipróbálható állapottal. A teljes lista a [MILESTONES.md](MILESTONES.md) fájlban van.
 
 ```mermaid
 flowchart LR
@@ -356,9 +357,6 @@ A sorrend kockázat-első: előbb a technikai mérések, aztán az élő kert eg
 
 | Kérdés | Mikor dől el |
 | --- | --- |
-| A fű megjelenítése (csomók vagy szálak, sűrűség fokozatonként) | M0-07 mérés |
-| A szelet pontos mérete és mélysége | M0-08 mérés |
-| A felszíni navigációs rács felbontása | M0-09 mérés |
 | A kezdő évszakok pontos határai, a telelő kolónia mérete | M4-05, kiegyensúlyozással |
 | Gyenge tesztgép | Később szerzel; legkésőbb az M5-04 teljesítménykapunál kell |
 | Betűtípus a naplóstílushoz | M5-03, a te jóváhagyásoddal |
