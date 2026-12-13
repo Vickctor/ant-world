@@ -1,3 +1,4 @@
+import { WorkShares } from '@domain/labor/WorkShares';
 import { Metabolism } from '@domain/rules/Metabolism';
 import { RuleSystem } from '@domain/rules/RuleSystem';
 import { CommandProcessor } from '@domain/sim/CommandProcessor';
@@ -8,6 +9,7 @@ import { Simulation } from '@domain/sim/Simulation';
 import { SystemScheduler } from '@domain/sim/SystemScheduler';
 import { BASE_STEP_MS, NPC_PERIOD_MS } from '@domain/sim/timing';
 import { AIR } from '@domain/soil/SoilMaterial';
+import { MarkRegistry } from '@domain/world/MarkRegistry';
 import { SurfaceFood } from '@domain/world/SurfaceFood';
 import { testColony } from './colonyFixtures';
 import { EVERY_SLOT, foodSystem } from './foodFixtures';
@@ -56,6 +58,8 @@ export function saveTestSimulation(options: { seed?: number; save?: SaveGame } =
         nest: starterNest(),
         colony: testColony(),
         food: new SurfaceFood(),
+        shares: new WorkShares({ forage: 60, tend: 40 }),
+        marks: sampleMarks(),
       };
   if (options.save) scheduler.restoreTimings(options.save.systems);
   return new Simulation({
@@ -64,6 +68,16 @@ export function saveTestSimulation(options: { seed?: number; save?: SaveGame } =
     commands: new CommandProcessor(testCommandHandlers()),
     events: new RecordingSink(),
   });
+}
+
+/** A gather and an avoid mark, the first one made since taken away. */
+function sampleMarks(): MarkRegistry {
+  const marks = new MarkRegistry(null);
+  marks.add('avoid', 0, 0, 20);
+  marks.add('gather', -80, 40, 35);
+  marks.add('avoid', 120, -60, 25);
+  marks.remove(1);
+  return marks;
 }
 
 /** Steps on live, one base step per step of wall time. */

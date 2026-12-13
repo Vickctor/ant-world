@@ -1,3 +1,4 @@
+import { DIRECTIVES_BALANCE } from '@content/balance/directives';
 import { SOIL_MATERIALS } from '@content/soil/soilMaterials';
 import { SoilMaterialTable } from '@domain/soil/SoilMaterial';
 import { WebLocksTabLock } from '@infrastructure/locks/WebLocksTabLock';
@@ -16,6 +17,7 @@ import type { GameView } from './scene/GameView';
 /** Asked a few times a second by the 3D view: one object, so the frame path allocates nothing. */
 const FOOD_QUERY = { type: 'Food' } as const;
 const APHIDS_QUERY = { type: 'Aphids' } as const;
+const MARKS_QUERY = { type: 'Marks' } as const;
 
 /** One colony per browser profile: every tab asks for this lock (ADR-0018). */
 const TAB_LOCK = 'hangyavilag-colony';
@@ -88,6 +90,9 @@ export async function startGame(root: HTMLElement): Promise<void> {
       antBlend: game.snapshotBlend,
       food: () => game.port.query(FOOD_QUERY),
       aphids: () => game.port.query(APHIDS_QUERY),
+      marks: () => game.port.query(MARKS_QUERY),
+      directives: game.directives,
+      markRadiusMm: DIRECTIVES_BALANCE.marks.defaultRadiusMm,
       selection: game.selection,
       views: game.views,
       onViewChange: () => game.viewPresenter.refresh(),
@@ -102,6 +107,9 @@ export async function startGame(root: HTMLElement): Promise<void> {
         hud={game.hud}
         view={view ? { presenter: game.viewPresenter, controller: game.views } : undefined}
         antCard={view ? { presenter: game.antCard, selection: game.selection } : undefined}
+        directives={
+          view ? { presenter: game.directivesPresenter, controller: game.directives } : undefined
+        }
         scene={scene}
       />
       {game.debug && <DebugPanel controller={game.debug.controller} view={game.debug.presenter} />}

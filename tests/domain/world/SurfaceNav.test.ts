@@ -82,4 +82,35 @@ describe('SurfaceNav', () => {
     expect(nav.isWalkable(cell)).toBe(true);
     expect(nav.nearestWalkable(0, 0, 1)).toBe(-1);
   });
+
+  it('puts the avoid marks’ cost on the cells inside them, and on no others', () => {
+    const nav = new SurfaceNav(slope(), 5, [], 0);
+    const version = nav.version;
+    nav.setAvoided(
+      [
+        { id: 1, kind: 'avoid', x: 20, z: 20, radiusMm: 12 },
+        { id: 2, kind: 'gather', x: -20, z: -20, radiusMm: 12 },
+      ],
+      40,
+    );
+    expect(nav.version).toBe(version + 1);
+    expect(nav.cellCost[nav.cellAt(20, 20)]).toBe(40);
+    expect(nav.cellCost[nav.cellAt(28, 20)]).toBe(40);
+    expect(nav.cellCost[nav.cellAt(34, 20)]).toBe(0);
+    // A gather mark costs nothing.
+    expect(nav.cellCost[nav.cellAt(-20, -20)]).toBe(0);
+    expect([...nav.cellCost].filter((c) => c > 0).length).toBeGreaterThan(12);
+    nav.setAvoided([], 40);
+    expect([...nav.cellCost].every((c) => c === 0)).toBe(true);
+  });
+
+  it('sees no short cut through an avoid mark, but out of one', () => {
+    const nav = new SurfaceNav(slope(), 5, [], 0);
+    nav.setAvoided([{ id: 1, kind: 'avoid', x: 0, z: 0, radiusMm: 10 }], 40);
+    const west = nav.cellAt(-30, 0);
+    const east = nav.cellAt(30, 0);
+    expect(nav.lineOfSight(west, east)).toBe(false);
+    expect(nav.lineOfSight(nav.cellAt(-30, 20), nav.cellAt(30, 20))).toBe(true);
+    expect(nav.lineOfSight(nav.cellAt(0, 0), east)).toBe(true);
+  });
 });

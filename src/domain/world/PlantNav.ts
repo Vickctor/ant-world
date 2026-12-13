@@ -31,6 +31,8 @@ export class PlantNav implements NavGraph {
   readonly cellCount: number;
   readonly version = 0;
   readonly adjacency: Adjacency;
+  /** Every cell costs only its step. */
+  readonly cellCost = null;
   readonly stem: PlantStem;
   readonly rows: number;
   /** Where the way up starts: the cell the portal from the ground leads to. */

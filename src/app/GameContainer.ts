@@ -1,3 +1,4 @@
+import { ColonyController } from '@application/controllers/ColonyController';
 import { DebugController } from '@application/controllers/DebugController';
 import { SelectionController } from '@application/controllers/SelectionController';
 import { ViewController } from '@application/controllers/ViewController';
@@ -12,6 +13,7 @@ import type { SaveProblem, SaveRepository } from '@application/ports/SaveReposit
 import type { WallClock } from '@application/ports/WallClock';
 import { AntCardPresenter } from '@application/presenters/AntCardPresenter';
 import { DebugPresenter, type StartInfo } from '@application/presenters/DebugPresenter';
+import { DirectivesPresenter } from '@application/presenters/DirectivesPresenter';
 import { HudPresenter } from '@application/presenters/HudPresenter';
 import { PresenterScheduler } from '@application/presenters/PresenterScheduler';
 import { ViewPresenter } from '@application/presenters/ViewPresenter';
@@ -20,6 +22,7 @@ import type { SimulationPort } from '@application/SimulationPort';
 import { SnapshotBuffer } from '@application/SnapshotBuffer';
 import { APHID_BALANCE } from '@content/balance/aphids';
 import { STARTING_COLONY } from '@content/balance/colony';
+import { DIRECTIVES_BALANCE } from '@content/balance/directives';
 import { FOOD_BALANCE } from '@content/balance/food';
 import { NEEDS_BALANCE } from '@content/balance/needs';
 import { GARDEN_PATCH } from '@content/blueprints/gardenPatch';
@@ -36,6 +39,8 @@ import { EventBus, type Unsubscribe } from '@domain/core/EventBus';
 import { RngStreams } from '@domain/core/RngStreams';
 import { SeededRng } from '@domain/core/SeededRng';
 import { epochMs } from '@domain/core/units';
+import { WorkShares } from '@domain/labor/WorkShares';
+import { WORK_SHARE_COMMAND_HANDLERS } from '@domain/labor/workShareCommandHandlers';
 import { Metabolism } from '@domain/rules/Metabolism';
 import { RuleSystem } from '@domain/rules/RuleSystem';
 import { CommandProcessor } from '@domain/sim/CommandProcessor';
@@ -60,6 +65,8 @@ import { FoodSpawner } from '@domain/world/FoodSpawner';
 import { FoodSystem } from '@domain/world/FoodSystem';
 import { foodCommandHandlers } from '@domain/world/foodCommandHandlers';
 import { GardenGround } from '@domain/world/GardenGround';
+import { MarkRegistry } from '@domain/world/MarkRegistry';
+import { markCommandHandlers } from '@domain/world/markCommandHandlers';
 import { SurfaceFood } from '@domain/world/SurfaceFood';
 import { nestZones, type Zone, zoneFor } from '@domain/world/Zone';
 import { BrowserWallClock } from '@infrastructure/time/BrowserWallClock';
@@ -125,6 +132,9 @@ export class GameContainer {
   /** The picked ant and its card (M1-03). */
   readonly selection: SelectionController;
   readonly antCard: AntCardPresenter;
+  /** The player's directives: the work split and the garden's marks (M1-08). */
+  readonly directives: ColonyController;
+  readonly directivesPresenter: DirectivesPresenter;
   readonly debug: DebugTools | null;
   /** Null where nothing is saved. */
   readonly saves: SaveService | null;
@@ -152,6 +162,9 @@ export class GameContainer {
     const food = loaded.food ?? new SurfaceFood();
     // …and before M1-07 no aphids: every plant gets a new colony (ADR-0025).
     const aphids = loaded.aphids ?? AphidColonies.fresh(GARDEN_PATCH.plants.length, APHID_BALANCE);
+    // …and before M1-08 no directives: the even split, no marks (ADR-0026).
+    const shares = loaded.shares ?? new WorkShares(DIRECTIVES_BALANCE.defaultShares);
+    const marks = loaded.marks ?? new MarkRegistry(null);
     this.world = { ground: new GardenGround(GARDEN_PATCH), nest, zones };
     const needs = new NeedsEvaluator(species, NEEDS_BALANCE);
 
@@ -171,8 +184,19 @@ export class GameContainer {
       rng: loaded.rng.stream('npc'),
       saved: resume?.game.world.labor ?? null,
       snapshots: this.snapshots,
+      shares,
+      marks,
     });
-    const state: SimState = { ...loaded, nest, colony, food, aphids, labor: this.work.labor };
+    const state: SimState = {
+      ...loaded,
+      nest,
+      colony,
+      food,
+      aphids,
+      labor: this.work.labor,
+      shares,
+      marks,
+    };
     const economy = new RuleSystem([new Metabolism()], species);
     const spawner = new FoodSpawner(state.config.seed, this.world.ground, FOOD_BALANCE);
     const garden = new FoodSystem(spawner, FOOD_BALANCE);
@@ -191,6 +215,11 @@ export class GameContainer {
         ...soilCommandHandlers(materials),
         ...COLONY_COMMAND_HANDLERS,
         ...foodCommandHandlers(spawner, FOOD_BALANCE.slotMs),
+        ...WORK_SHARE_COMMAND_HANDLERS,
+        ...markCommandHandlers(DIRECTIVES_BALANCE.marks, {
+          halfMm: GARDEN_PATCH.sizeMm / 2,
+          entrance: GARDEN_PATCH.entrance,
+        }),
       }),
       events,
     });
@@ -248,6 +277,13 @@ export class GameContainer {
     this.selection = new SelectionController(port);
     this.antCard = new AntCardPresenter(port, this.selection);
     this.#presenters.add(this.antCard);
+    this.directives = new ColonyController(port, DIRECTIVES_BALANCE.marks.defaultRadiusMm);
+    this.directivesPresenter = new DirectivesPresenter(
+      port,
+      this.directives,
+      DIRECTIVES_BALANCE.marks.maxMarks,
+    );
+    this.#presenters.add(this.directivesPresenter);
 
     if (options.debug) {
       const presenter = new DebugPresenter({
@@ -285,6 +321,7 @@ export class GameContainer {
   dispose(): void {
     this.loop.stop();
     this.#stopRefreshing();
+    this.directivesPresenter.dispose();
   }
 }
 
@@ -299,6 +336,8 @@ function newGameState(options: GameOptions): SimState {
     food: null,
     aphids: null,
     labor: null,
+    shares: null,
+    marks: null,
   };
 }
 

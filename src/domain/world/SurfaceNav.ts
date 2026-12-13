@@ -1,5 +1,6 @@
 import { Adjacency } from '../nav/Adjacency';
-import { type NavGraph, STEP_DIAGONAL, STEP_STRAIGHT } from '../nav/NavGraph';
+import { MAX_CELL_COST, type NavGraph, STEP_DIAGONAL, STEP_STRAIGHT } from '../nav/NavGraph';
+import type { MarkData } from './MarkRegistry';
 import type { SurfaceTerrain } from './SurfaceTerrain';
 
 /** Ground the ants walk around (a stone, a plant's foot), as a circle (mm). */
@@ -24,6 +25,8 @@ export class SurfaceNav implements NavGraph {
   readonly side: number;
   readonly cellMm: number;
   readonly adjacency: Adjacency;
+  /** What stepping onto a cell adds: the avoid marks (M1-08). */
+  readonly cellCost: Uint8Array;
   readonly #terrain: SurfaceTerrain;
   readonly #blocked: Uint8Array;
   readonly #half: number;
@@ -42,6 +45,7 @@ export class SurfaceNav implements NavGraph {
     this.#half = terrain.halfMm;
     this.cellCount = this.side * this.side;
     this.#blocked = new Uint8Array(this.cellCount);
+    this.cellCost = new Uint8Array(this.cellCount);
     for (let j = 0; j < this.side; j++) {
       for (let i = 0; i < this.side; i++) {
         const x = this.#centre(i);
@@ -74,6 +78,30 @@ export class SurfaceNav implements NavGraph {
       if (this.#blocked[i] === 0) n++;
     }
     return n;
+  }
+
+  /**
+   * Puts `cost` (at most `MAX_CELL_COST`) on every cell whose centre lies in an avoid mark,
+   * nothing on the others: the ants' ways go round the marks (M1-08, ADR-0026).
+   */
+  setAvoided(marks: readonly MarkData[], cost: number): void {
+    const costs = this.cellCost;
+    costs.fill(0);
+    const value = Math.max(0, Math.min(MAX_CELL_COST, Math.round(cost)));
+    for (const mark of marks) {
+      if (mark.kind !== 'avoid') continue;
+      const r = mark.radiusMm;
+      const lo = this.cellAt(mark.x - r, mark.z - r);
+      const hi = this.cellAt(mark.x + r, mark.z + r);
+      for (let j = Math.floor(lo / this.side); j <= Math.floor(hi / this.side); j++) {
+        for (let i = lo % this.side; i <= hi % this.side; i++) {
+          const dx = this.#centre(i) - mark.x;
+          const dz = this.#centre(j) - mark.z;
+          if (dx * dx + dz * dz < r * r) costs[i + j * this.side] = value;
+        }
+      }
+    }
+    this.#version++;
   }
 
   /** The cell under (x, z), clamped to the patch. */
@@ -143,9 +171,13 @@ export class SurfaceNav implements NavGraph {
     this.#terrain.normalAt(x, z, out, offset + 3);
   }
 
-  /** Samples the straight line every half cell: every cell it crosses must be free. */
+  /**
+   * Samples the straight line every half cell: every cell it crosses must be free, and cost no
+   * more than the one it starts on (no short cuts through an avoid mark, but out of one).
+   */
   lineOfSight(from: number, to: number): boolean {
     const side = this.side;
+    const start = this.cellCost[from] ?? 0;
     const ax = this.#centre(from % side);
     const az = this.#centre(Math.floor(from / side));
     const bx = this.#centre(to % side);
@@ -153,9 +185,8 @@ export class SurfaceNav implements NavGraph {
     const steps = Math.ceil((Math.hypot(bx - ax, bz - az) / this.cellMm) * 2);
     for (let s = 1; s < steps; s++) {
       const t = s / steps;
-      if (this.#blocked[this.cellAt(ax + (bx - ax) * t, az + (bz - az) * t)] !== 0) {
-        return false;
-      }
+      const cell = this.cellAt(ax + (bx - ax) * t, az + (bz - az) * t);
+      if (this.#blocked[cell] !== 0 || (this.cellCost[cell] ?? 0) > start) return false;
     }
     return true;
   }

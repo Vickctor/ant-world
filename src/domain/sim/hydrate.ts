@@ -6,11 +6,13 @@ import { Stores } from '../colony/Stores';
 import { RngStreams } from '../core/RngStreams';
 import { SeededRng } from '../core/SeededRng';
 import { bioMs } from '../core/units';
+import { WorkShares } from '../labor/WorkShares';
 import { VoxelGrid } from '../soil/VoxelGrid';
 import { GameClock } from '../time/GameClock';
 import { TimeController } from '../time/TimeController';
 import { AphidColonies } from '../world/AphidColony';
 import { FoodItem } from '../world/FoodItem';
+import { MarkRegistry } from '../world/MarkRegistry';
 import { SurfaceFood } from '../world/SurfaceFood';
 import type { SavedColony, SaveGame } from './SaveGame';
 import type { SimState } from './SimState';
@@ -50,6 +52,8 @@ export function hydrate(save: SaveGame): SimState {
     aphids: save.world.aphids ? new AphidColonies(save.world.aphids) : null,
     // Needs the navigation graphs: the game restores it from `save.world.labor`.
     labor: null,
+    shares: save.directives ? new WorkShares(save.directives.workShares) : null,
+    marks: save.world.marks ? new MarkRegistry(save.world.marks) : null,
   };
 }
 

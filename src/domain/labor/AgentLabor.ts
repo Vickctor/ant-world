@@ -10,7 +10,8 @@ import {
   SNAPSHOT_POSE_FLOATS,
   SNAPSHOT_VISUAL_BYTES,
 } from '../sim/RenderSnapshot';
-import { shownRegion } from '../world/Region';
+import type { MarkData } from '../world/MarkRegistry';
+import { REGION_SURFACE, shownRegion } from '../world/Region';
 import type { SurfaceFood } from '../world/SurfaceFood';
 import {
   CARRY_NOTHING,
@@ -24,6 +25,11 @@ import type { ColonyLabor } from './ColonyLabor';
 import type { DemandPlanner } from './DemandPlanner';
 import type { LaborModel } from './LaborModel';
 import type { BrainContext, NpcBrain } from './NpcBrain';
+
+/** The garden's walking grid, as far as the avoid marks go (`SurfaceNav`). */
+export interface AvoidableGround {
+  setAvoided(marks: readonly MarkData[], cost: number): void;
+}
 
 /**
  * Live labour (docs/ARCHITECTURE.md "Munka: élőben és távollétben"): every ant walks its
@@ -39,8 +45,12 @@ export class AgentLabor implements LaborModel {
   readonly #planner: DemandPlanner;
   readonly #sink: RenderSnapshotSink;
   readonly #walking: Uint8Array;
+  readonly #ground: AvoidableGround | null;
+  readonly #avoidCost: number;
   /** The garden's food as of the last step, to tell drinking from biting. */
   #food: SurfaceFood | null = null;
+  /** The marks' version the garden's ways were last laid for. */
+  #marksVersion = -1;
 
   constructor(parts: {
     readonly labor: ColonyLabor;
@@ -49,6 +59,9 @@ export class AgentLabor implements LaborModel {
     readonly paths: Pathfinder;
     readonly planner: DemandPlanner;
     readonly sink: RenderSnapshotSink;
+    /** The garden's grid the avoid marks put their cost on (M1-08), and the cost. */
+    readonly ground?: AvoidableGround | null;
+    readonly avoidCost?: number;
   }) {
     this.#labor = parts.labor;
     this.#brain = parts.brain;
@@ -56,6 +69,8 @@ export class AgentLabor implements LaborModel {
     this.#paths = parts.paths;
     this.#planner = parts.planner;
     this.#sink = parts.sink;
+    this.#ground = parts.ground ?? null;
+    this.#avoidCost = parts.avoidCost ?? 0;
     this.#walking = new Uint8Array(parts.labor.agents.count);
   }
 
@@ -66,11 +81,28 @@ export class AgentLabor implements LaborModel {
 
   step(ctx: BrainContext): void {
     this.#nest.sync();
+    this.#followMarks(ctx);
     this.#paths.beginTick();
     this.#food = ctx.food;
     const count = this.#labor.agents.count;
     for (let i = 0; i < count; i++) this.#walking[i] = this.#brain.think(i, ctx);
     this.writeSnapshot(ctx.tick, ctx.simMs);
+  }
+
+  /**
+   * Lays the garden's ways round the avoid marks when they changed (M1-08). Every garden way
+   * is drawn afresh from here on, as in a game loaded now, so both go the same way. A change
+   * (not the first look, as after a load) also turns scouts away from waypoints in them.
+   */
+  #followMarks(ctx: BrainContext): void {
+    const marks = ctx.marks;
+    const ground = this.#ground;
+    if (!marks || !ground || marks.version === this.#marksVersion) return;
+    const changed = this.#marksVersion >= 0;
+    this.#marksVersion = marks.version;
+    ground.setAvoided(marks.marks, this.#avoidCost);
+    this.#paths.forget(REGION_SURFACE);
+    if (changed) this.#brain.marksChanged(ctx);
   }
 
   /** Publishes where every ant is and what it shows (also once at the start). */

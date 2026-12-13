@@ -1,9 +1,10 @@
 import type { SelectionController } from '@application/controllers/SelectionController';
-import type { AphidsInfo, FoodInfo } from '@application/SimulationPort';
+import type { AphidsInfo, FoodInfo, MarksInfo } from '@application/SimulationPort';
 import { ANT_CASTE_QUEEN, type SnapshotBuffer } from '@application/SnapshotBuffer';
 import { NEST_SLICE } from '@content/blueprints/nestSlice';
 import { SeededRng } from '@domain/core/SeededRng';
 import type { GardenGround } from '@domain/world/GardenGround';
+import type { MarkKind } from '@domain/world/MarkRegistry';
 import { REGION_NEST, REGION_SURFACE } from '@domain/world/Region';
 import type { AssetLoader } from '@view3d/assets/AssetLoader';
 import { createAntColorTable } from '@view3d/crowd/antColors';
@@ -14,9 +15,11 @@ import { GardenDecorView } from '@view3d/garden/GardenDecorView';
 import { GrassField } from '@view3d/garden/GrassField';
 import { GRASS_DENSITY_PER_DM2, type GrassLevel } from '@view3d/garden/grassLod';
 import { buildGrassTuft } from '@view3d/garden/grassTuft';
+import { MarkerView } from '@view3d/garden/MarkerView';
 import { TerrainView } from '@view3d/garden/TerrainView';
 import { buildTerrainMesh, buildTerrainSkirt } from '@view3d/garden/terrainMesh';
 import { Color, Fog, Group } from '@view3d/gfx/three';
+import { GroundPicker } from '@view3d/picking/GroundPicker';
 import { Backdrop } from '@view3d/scene/Backdrop';
 import { CameraDirector } from '@view3d/scene/CameraDirector';
 import type { CameraRig } from '@view3d/scene/CameraRig';
@@ -42,6 +45,11 @@ const GARDEN_HAZE = new Color(0.36, 0.42, 0.3);
 const FOG_NEAR_MM = 1_500;
 const FOG_FAR_MM = 14_000;
 const SLICE_BACKGROUND = new Color(0.05, 0.035, 0.025);
+/**
+ * Where the garden's ground lies (mm, the relief, the lawn and the entrance mound with room
+ * to spare), and the step a pointer's ray is walked in over it to find the ground (M1-08).
+ */
+const GROUND_BAND = { lowMm: -15, highMm: 25, stepMm: 1 } as const;
 /**
  * A Lasius niger queen is about twice a worker's length; the stylised worker is 6 mm, so she is
  * drawn 1.6 times larger, until her own model (M2-01).
@@ -108,6 +116,10 @@ export class GameScene {
   readonly #foodSource: () => FoodInfo | null;
   readonly #aphids: AphidView;
   readonly #aphidSource: () => AphidsInfo | null;
+  readonly #marks: MarkerView;
+  readonly #marksSource: () => MarksInfo | null;
+  readonly #ground: GroundPicker;
+  readonly #groundPoint = new Float32Array(2);
   /** Starts due, so the first frame shows the food. */
   #foodPollS = FOOD_POLL_S;
   #windSeconds = 0;
@@ -120,6 +132,7 @@ export class GameScene {
     selection: SelectionController,
     food: () => FoodInfo | null,
     aphids: () => AphidsInfo | null,
+    marks: () => MarksInfo | null,
   ) {
     const blueprint = ground.blueprint;
     this.#ants = ants;
@@ -157,6 +170,10 @@ export class GameScene {
     this.#food = new FoodView(loader, (x, z) => ground.terrain.heightAt(x, z));
     this.#aphidSource = aphids;
     this.#aphids = new AphidView(loader);
+    const heightAt = (x: number, z: number) => ground.terrain.heightAt(x, z);
+    this.#marksSource = marks;
+    this.#marks = new MarkerView(heightAt);
+    this.#ground = new GroundPicker(heightAt, { halfMm: blueprint.sizeMm / 2, ...GROUND_BAND });
     this.#backdrop = new Backdrop(loader, {
       radiusMm: BACKDROP_RADIUS_MM,
       heightMm: (2 * Math.PI * BACKDROP_RADIUS_MM) / BACKDROP_REPEATS / BACKDROP_ASPECT,
@@ -170,6 +187,7 @@ export class GameScene {
       this.#decor.object,
       this.#food.object,
       this.#aphids.object,
+      this.#marks.object,
       this.#backdrop.object,
       this.#surfaceAnts.object,
     );
@@ -261,6 +279,26 @@ export class GameScene {
     return this.#selection.pick(ndcX, ndcY);
   }
 
+  /**
+   * The garden's ground under (ndcX, ndcY), as [x, z] mm in a reused array; null in the nest
+   * slice, while the view switches, or off the garden.
+   */
+  pickGround(ndcX: number, ndcY: number): Float32Array | null {
+    if (this.#switcher.switching || this.#switcher.visible !== 'garden') return null;
+    const point = this.#groundPoint;
+    return this.#ground.pick(this.root.camera, ndcX, ndcY, point) ? point : null;
+  }
+
+  /** Shows where a `kind` mark of `radiusMm` would go under the pointer; null hides it. */
+  aimMark(kind: MarkKind | null, ndcX = 0, ndcY = 0, radiusMm = 0): void {
+    const point = kind ? this.pickGround(ndcX, ndcY) : null;
+    if (!kind || !point) {
+      this.#marks.aim(null);
+      return;
+    }
+    this.#marks.aim(kind, point[0], point[1], radiusMm);
+  }
+
   get view(): SceneView {
     return this.#switcher.active;
   }
@@ -295,6 +333,7 @@ export class GameScene {
       this.#foodPollS = 0;
       this.#food.sync(this.#foodSource());
       this.#aphids.sync(this.#aphidSource());
+      this.#marks.sync(this.#marksSource());
     }
     if (garden) {
       if (this.#grass) {
@@ -312,6 +351,7 @@ export class GameScene {
     this.#decor.dispose();
     this.#food.dispose();
     this.#aphids.dispose();
+    this.#marks.dispose();
     this.#backdrop.dispose();
     this.#grass?.dispose();
     this.#soil.dispose();

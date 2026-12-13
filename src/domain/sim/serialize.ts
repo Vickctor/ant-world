@@ -29,7 +29,9 @@ export function serialize(state: SimState, scheduler: SystemScheduler): SaveGame
         : null,
       labor: state.labor ? state.labor.save() : null,
       aphids: state.aphids ? state.aphids.save() : null,
+      marks: state.marks ? state.marks.save() : null,
     },
+    directives: state.shares ? { workShares: state.shares.data() } : null,
   };
 }
 

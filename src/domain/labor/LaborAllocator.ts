@@ -4,11 +4,13 @@ import { MS_PER_DAY } from '../core/units';
 import type { SpeciesProfile } from '../species/SpeciesProfile';
 import type { AphidColonies } from '../world/AphidColony';
 import type { FoodItem } from '../world/FoodItem';
+import type { MarkRegistry } from '../world/MarkRegistry';
 import type { SurfaceFood } from '../world/SurfaceFood';
 import type { AntAgents } from './AntAgents';
-import { TASK_SCOUT } from './AntAgents';
+import { TASK_HAUL, TASK_SCOUT, TASK_TEND } from './AntAgents';
 import type { Job, JobBoard } from './JobBoard';
-import { WORK_OF_JOB } from './WorkKind';
+import { WORK_INDEX, WORK_KINDS, WORK_OF_JOB, type WorkKind } from './WorkKind';
+import type { WorkShares } from './WorkShares';
 
 /** How many of the colony's workers go out, and how a job is weighed (content/balance/labor.ts). */
 export interface AllocationBalance {
@@ -20,6 +22,8 @@ export interface AllocationBalance {
   readonly scoutShare: number;
   readonly distanceScaleMm: number;
   readonly nestDistanceMm: number;
+  /** A job inside a gather mark scores this many times higher (M1-08). */
+  readonly gatherBoost: number;
 }
 
 /** What an idle ant should do next. */
@@ -35,10 +39,17 @@ export interface AntWhereabouts {
   readonly z: number;
 }
 
-/** What the jobs are about: the garden's food and the plants' aphids. */
+/**
+ * What the jobs are about: the garden's food and the plants' aphids; and the player's
+ * directives (M1-08), where there are any.
+ */
 export interface LaborWorld {
   readonly food: SurfaceFood;
   readonly aphids: AphidColonies | null;
+  /** How the outside work is split; without it every work may take any place outside. */
+  readonly shares?: WorkShares | null;
+  /** The garden's marks: no job inside an avoid mark, a gather mark's jobs come first. */
+  readonly marks?: MarkRegistry | null;
 }
 
 /** Where a garden plant stands (mm). */
@@ -55,6 +66,11 @@ export interface PlantPlace {
  * or tending a plant's aphids (honeydew answers the sugar meter only). Without one it
  * scouts, while too few do; otherwise it stays in.
  *
+ * The player's directives (M1-08, ADR-0026) bound this: of the workers outside, each work
+ * takes at most its share (a work at 0% is not done at all); a job inside an avoid mark is
+ * not taken, and one inside a gather mark scores `gatherBoost` times higher. Scouting finds
+ * both food and aphids, so it is no work of its own and has no share.
+ *
  * Everything is worked out from the model when an ant asks, so a loaded game decides exactly
  * as one that never stopped. Asked a few times a second; allocates nothing.
  */
@@ -64,6 +80,10 @@ export class LaborAllocator {
   readonly #balance: AllocationBalance;
   readonly #entrance: { readonly x: number; readonly z: number };
   readonly #plants: readonly PlantPlace[];
+  /** Per work kind: the workers outside the shares allow, and those doing it now. */
+  readonly #quota = new Int32Array(WORK_KINDS.length);
+  readonly #out = new Int32Array(WORK_KINDS.length);
+  #scouts = 0;
   #chosen: Job | null = null;
 
   constructor(
@@ -104,10 +124,33 @@ export class LaborAllocator {
     return Math.max(1, Math.round(workers * share));
   }
 
-  /** How many scouts the colony keeps out of `cap` workers outside. */
-  scoutsWanted(cap: number, jobs: JobBoard): number {
-    if (jobs.jobs.length === 0) return cap;
+  /**
+   * How many scouts the colony keeps out of `cap` workers outside: all of them while there
+   * is no job its shares let it do.
+   */
+  scoutsWanted(cap: number, jobs: JobBoard, shares: WorkShares | null = null): number {
+    if (!this.#anyWork(jobs, shares)) return cap;
     return Math.max(1, Math.round(cap * this.#balance.scoutShare));
+  }
+
+  /**
+   * Whether ant `i`, home from a trip of `work`, may go for another: not while that work's
+   * share of the workers outside is full without it (M1-08). Always, without shares.
+   */
+  keeps(
+    agents: AntAgents,
+    i: number,
+    work: WorkKind,
+    colony: Colony,
+    jobs: JobBoard,
+    world: LaborWorld,
+  ): boolean {
+    const shares = world.shares ?? null;
+    if (!shares) return true;
+    shares.quotas(this.outsideCap(colony, jobs), this.#quota);
+    this.#countOut(agents, i);
+    const k = WORK_INDEX[work];
+    return (this.#out[k] ?? 0) < (this.#quota[k] ?? 0);
   }
 
   /** Whether ant `i` is among the `cap` oldest workers (ties: the lower id). */
@@ -143,14 +186,20 @@ export class LaborAllocator {
     this.#chosen = null;
     const cap = this.outsideCap(colony, jobs);
     if (!this.goesOut(agents, i, cap)) return CHOICE_NEST;
-    // One keeps scouting even while the others haul, so new food is still found.
-    const scouts = agents.countTask(TASK_SCOUT);
+    this.#countOut(agents, i);
+    // One keeps scouting even while the others work, so new food and aphids are still found.
+    const scouts = this.#scouts;
     if (scouts === 0 && cap > 1) return CHOICE_SCOUT;
+    const shares = world.shares ?? null;
+    if (shares) shares.quotas(cap, this.#quota);
+    const marks = world.marks ?? null;
     const ageDays = (bioNow - (agents.bornAt[i] ?? 0)) / MS_PER_DAY;
     let best: Job | null = null;
     let bestScore = 0;
     for (const job of jobs.jobs) {
       if (job.free <= 0) continue;
+      const work = WORK_INDEX[WORK_OF_JOB[job.kind]];
+      if (shares && (this.#out[work] ?? 0) >= (this.#quota[work] ?? 0)) continue;
       let demand: number;
       let x: number;
       let z: number;
@@ -168,9 +217,11 @@ export class LaborAllocator {
         x = item.x;
         z = item.z;
       }
+      if (marks?.covers('avoid', x, z)) continue;
       const affinity = this.#species.workAffinity(WORK_OF_JOB[job.kind], ageDays, 'worker');
       const distance = this.#distance(where, x, z);
-      const score = (demand * affinity) / (1 + distance / this.#balance.distanceScaleMm);
+      let score = (demand * affinity) / (1 + distance / this.#balance.distanceScaleMm);
+      if (marks?.covers('gather', x, z)) score *= this.#balance.gatherBoost;
       if (score > bestScore) {
         best = job;
         bestScore = score;
@@ -180,8 +231,33 @@ export class LaborAllocator {
       this.#chosen = best;
       return CHOICE_JOB;
     }
-    if (scouts < this.scoutsWanted(cap, jobs)) return CHOICE_SCOUT;
+    if (scouts < this.scoutsWanted(cap, jobs, shares)) return CHOICE_SCOUT;
     return CHOICE_NEST;
+  }
+
+  /** Counts the ants working outside but ant `i`: the scouts, and the rest by their work. */
+  #countOut(agents: AntAgents, i: number): void {
+    this.#out.fill(0);
+    let scouts = 0;
+    const forage = WORK_INDEX.forage;
+    const tend = WORK_INDEX.tend;
+    for (let j = 0; j < agents.count; j++) {
+      if (j === i) continue;
+      const task = agents.task[j];
+      if (task === TASK_SCOUT) scouts++;
+      else if (task === TASK_HAUL) this.#out[forage] = (this.#out[forage] ?? 0) + 1;
+      else if (task === TASK_TEND) this.#out[tend] = (this.#out[tend] ?? 0) + 1;
+    }
+    this.#scouts = scouts;
+  }
+
+  /** Whether a job is posted that the shares let the colony do. */
+  #anyWork(jobs: JobBoard, shares: WorkShares | null): boolean {
+    if (!shares) return jobs.jobs.length > 0;
+    for (const job of jobs.jobs) {
+      if (shares.at(WORK_INDEX[WORK_OF_JOB[job.kind]]) > 0) return true;
+    }
+    return false;
   }
 
   /** How much the colony wants a piece of food: more the emptier the meters it fills. */

@@ -35,6 +35,8 @@ function setup(phase: GamePhase, withColony = false) {
       food: null,
       aphids: null,
       labor: null,
+      shares: null,
+      marks: null,
     },
     scheduler: new SystemScheduler(
       withColony ? [new RuleSystem([new Metabolism()], SPECIES)] : [],

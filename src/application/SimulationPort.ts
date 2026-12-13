@@ -4,11 +4,12 @@ import type { NeedsReport } from '@domain/colony/NeedsEvaluator';
 import type { DomainEventOf, DomainEventType } from '@domain/core/DomainEvent';
 import type { Unsubscribe } from '@domain/core/EventBus';
 import type { BioMs, EpochMs, SimMs } from '@domain/core/units';
-import type { JobKind } from '@domain/labor/WorkKind';
+import type { JobKind, WorkKind } from '@domain/labor/WorkKind';
 import type { Command } from '@domain/sim/Command';
 import type { GamePhase } from '@domain/time/GamePhase';
 import type { TimePolicy } from '@domain/time/TimePolicy';
 import type { FoodKind } from '@domain/world/FoodItem';
+import type { MarkKind } from '@domain/world/MarkRegistry';
 import type { SnapshotBuffer } from './SnapshotBuffer';
 
 /** The aphid seats' layout, for the view (which may import only types from the domain). */
@@ -121,6 +122,28 @@ export interface AphidsInfo {
   readonly colonies: readonly AphidColonyInfo[];
 }
 
+/** The player's split of the colony's outside work (M1-08): whole percent per work kind. */
+export interface DirectivesInfo {
+  /** Changes whenever the split does. */
+  readonly version: number;
+  readonly shares: Readonly<Record<WorkKind, number>>;
+}
+
+/** One of the player's marks on the garden (M1-08): a circle (mm). */
+export interface MarkInfo {
+  readonly id: number;
+  readonly kind: MarkKind;
+  readonly x: number;
+  readonly z: number;
+  readonly radiusMm: number;
+}
+
+/** The garden's marks, in the order they were made; `version` changes with every change. */
+export interface MarksInfo {
+  readonly version: number;
+  readonly marks: readonly MarkInfo[];
+}
+
 /** Serializable read requests, so the simulation can later move to a worker unchanged. */
 export type Query =
   | { readonly type: 'Time' }
@@ -130,7 +153,9 @@ export type Query =
   | { readonly type: 'Needs' }
   | { readonly type: 'Food' }
   | { readonly type: 'Aphids' }
-  | { readonly type: 'Labor' };
+  | { readonly type: 'Labor' }
+  | { readonly type: 'Directives' }
+  | { readonly type: 'Marks' };
 
 export interface QueryResults {
   readonly Time: TimeInfo;
@@ -147,6 +172,10 @@ export interface QueryResults {
   readonly Aphids: AphidsInfo | null;
   /** Null where the ants do not work (the measurement scene). */
   readonly Labor: LaborInfo | null;
+  /** The same object while the split stays; null without a colony. */
+  readonly Directives: DirectivesInfo | null;
+  /** The same object while the marks stay; null without a garden. */
+  readonly Marks: MarksInfo | null;
 }
 
 export type QueryResult<Q extends Query> = QueryResults[Q['type']];

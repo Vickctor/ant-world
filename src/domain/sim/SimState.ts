@@ -1,10 +1,12 @@
 import type { Colony } from '../colony/Colony';
 import type { RngStreams } from '../core/RngStreams';
 import type { ColonyLabor } from '../labor/ColonyLabor';
+import type { WorkShares } from '../labor/WorkShares';
 import type { VoxelGrid } from '../soil/VoxelGrid';
 import type { GameClock } from '../time/GameClock';
 import type { TimeController } from '../time/TimeController';
 import type { AphidColonies } from '../world/AphidColony';
+import type { MarkRegistry } from '../world/MarkRegistry';
 import type { SurfaceFood } from '../world/SurfaceFood';
 import type { GameConfig } from './GameConfig';
 
@@ -32,4 +34,8 @@ export interface SimState {
    * puts it back from the save; null without a colony.
    */
   readonly labor: ColonyLabor | null;
+  /** The player's split of the outside work (M1-08); null without a colony. */
+  readonly shares: WorkShares | null;
+  /** The player's marks on the garden (M1-08); null where there is no garden. */
+  readonly marks: MarkRegistry | null;
 }

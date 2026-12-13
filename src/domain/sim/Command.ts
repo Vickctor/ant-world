@@ -1,5 +1,7 @@
+import type { ShareTable } from '../labor/WorkShares';
 import type { GamePhase } from '../time/GamePhase';
 import type { FoodKind } from '../world/FoodItem';
+import type { MarkKind } from '../world/MarkRegistry';
 
 /**
  * Every player action is serializable data. Controllers queue commands, and the
@@ -31,7 +33,25 @@ export type Command =
    */
   | { readonly type: 'DebugDropFood'; readonly kind: FoodKind }
   /** Gives ant `antId` a new name (M1-03): some visible text, at most 32 characters. */
-  | { readonly type: 'RenameAnt'; readonly antId: number; readonly name: string };
+  | { readonly type: 'RenameAnt'; readonly antId: number; readonly name: string }
+  /**
+   * How the colony's outside work is split (M1-08): whole percent per work kind, together
+   * 100. The allocator fills the kinds to these shares of the workers outside.
+   */
+  | { readonly type: 'SetWorkShares'; readonly shares: ShareTable }
+  /**
+   * A circle on the garden (mm, M1-08): gather here, or avoid. An avoid mark may not come
+   * near the entrance.
+   */
+  | {
+      readonly type: 'MarkSurface';
+      readonly kind: MarkKind;
+      readonly x: number;
+      readonly z: number;
+      readonly radiusMm: number;
+    }
+  /** Takes mark `markId` away (M1-08). */
+  | { readonly type: 'ClearMark'; readonly markId: number };
 
 export type CommandType = Command['type'];
 
@@ -42,6 +62,9 @@ export const REJECTION_CODES = [
   'invalid-value',
   'no-change',
   'not-found',
+  'too-many',
+  'near-entrance',
+  'outside-garden',
 ] as const;
 
 /** Why a command was rejected; the UI maps each code to a message. */

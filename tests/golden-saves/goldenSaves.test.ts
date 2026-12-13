@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { GameContainer } from '@app/GameContainer';
+import { DIRECTIVES_BALANCE } from '@content/balance/directives';
 import { SAVE_SCHEMA_VERSION } from '@domain/sim/SaveGame';
 import { AIR } from '@domain/soil/SoilMaterial';
 import { SaveCodec } from '@infrastructure/persistence/SaveCodec';
@@ -72,6 +73,12 @@ interface Expected {
     known: boolean;
     worldMs: number | null;
   }[];
+  /** From schema 7 (M1-08); older saves get the even split and no marks. */
+  readonly directives?: { readonly workShares: Readonly<Record<string, number>> };
+  readonly marks?: {
+    readonly nextId: number;
+    readonly marks: readonly { id: number; kind: string; x: number; z: number; radiusMm: number }[];
+  };
 }
 
 const DIR = new URL('./', import.meta.url);
@@ -158,6 +165,8 @@ describe('golden saves', () => {
         : null,
     );
     expect(game.world.aphids ?? null).toEqual(expected.aphids ?? null);
+    expect(game.directives).toEqual(expected.directives ?? null);
+    expect(game.world.marks).toEqual(expected.marks ?? null);
 
     // And the game starts from it and runs.
     const clock = new FakeClock();
@@ -192,6 +201,11 @@ describe('golden saves', () => {
     );
     const tending = expected.labor?.ants.filter((ant) => ant.task === 'tend').length ?? 0;
     expect(work?.tenders).toBe(tending);
+    // …and directives: the saved split and marks, or the even split and none before M1-08.
+    expect(container.port.query({ type: 'Directives' })?.shares).toEqual(
+      expected.directives?.workShares ?? DIRECTIVES_BALANCE.defaultShares,
+    );
+    expect(container.port.query({ type: 'Marks' })?.marks).toEqual(expected.marks?.marks ?? []);
     container.dispose();
   });
 });

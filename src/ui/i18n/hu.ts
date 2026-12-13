@@ -133,6 +133,47 @@ export const hu = {
     'invalid-value': 'érvénytelen érték',
     'no-change': 'nincs változás',
     'not-found': 'nincs ilyen',
+    'too-many': 'elérted a legtöbbet, amennyi lehet',
+    'near-entrance': 'túl közel van a bejárathoz',
+    'outside-garden': 'a kerten kívül van',
+  },
+  directives: {
+    label: 'A kolónia irányítása',
+    open: 'Irányítás',
+    openHint: 'Munkamegosztás és jelölések a kertben',
+    close: 'Bezárás',
+    shares: 'Munkamegosztás',
+    sharesHint:
+      'A kint dolgozók hányad része végezze az egyes munkákat. Amit 0%-ra állítasz, azt nem végzik.',
+    work: {
+      forage: 'Gyűjtés',
+      tend: 'Levéltetű-gondozás',
+    },
+    /** "12 hangya" */
+    ants: '{count} hangya',
+    scouts: 'Közben {count} felderítő keresi az élelmet és a levéltetveket.',
+    marks: 'Jelölések a kertben',
+    tool: {
+      gather: 'Gyűjtsetek itt',
+      avoid: 'Ezt kerüljétek',
+    },
+    toolHint: {
+      gather:
+        'Kattints a kertben oda, ahol gyűjtsenek. Az ottani élelem elsőbbséget kap, és a felderítők arra is járnak.',
+      avoid:
+        'Kattints a kertben oda, amit kerüljenek. Az ottani élelmet nem hordják, és kikerülik a helyet.',
+    },
+    cancel: 'Mégse (Esc)',
+    kind: {
+      gather: 'Gyűjtőhely',
+      avoid: 'Kerülendő hely',
+    },
+    clear: 'Törlés',
+    clearHint: 'A jelölés törlése',
+    noMarks: 'Még nincs jelölés.',
+    limit: 'Legfeljebb {count} jelölés lehet.',
+    /** "Nem tettem le a jelölést: túl közel van a bejárathoz." */
+    rejected: 'Nem sikerült: {reason}.',
   },
   debug: {
     title: 'Debug',

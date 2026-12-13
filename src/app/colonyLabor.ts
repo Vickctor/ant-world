@@ -1,6 +1,7 @@
 import type { SnapshotBuffer } from '@application/SnapshotBuffer';
 import { APHID_BALANCE } from '@content/balance/aphids';
 import { COLONY_WANDER } from '@content/balance/colony';
+import { DIRECTIVES_BALANCE } from '@content/balance/directives';
 import { FOOD_BALANCE } from '@content/balance/food';
 import { LABOR_BALANCE } from '@content/balance/labor';
 import { NAVIGATION } from '@content/balance/navigation';
@@ -26,6 +27,7 @@ import {
   type PlantPlaces,
 } from '@domain/labor/NpcBrain';
 import { TripStats } from '@domain/labor/TripStats';
+import type { WorkShares } from '@domain/labor/WorkShares';
 import { ColonyWorldOps, foodNatures } from '@domain/labor/WorldOps';
 import { ANCHOR_FLOATS, type NavGraph } from '@domain/nav/NavGraph';
 import { NavSpace } from '@domain/nav/NavSpace';
@@ -38,6 +40,7 @@ import type { SpeciesProfile } from '@domain/species/SpeciesProfile';
 import type { AphidColonies } from '@domain/world/AphidColony';
 import type { AphidTending } from '@domain/world/AphidSystem';
 import type { GardenGround } from '@domain/world/GardenGround';
+import type { MarkRegistry } from '@domain/world/MarkRegistry';
 import { PlantNav } from '@domain/world/PlantNav';
 import {
   APHID_SEAT_FLOATS,
@@ -67,6 +70,9 @@ export interface ColonyLaborInput {
   /** The work as saved; null in a new game or a save from before M1-06. */
   readonly saved: SavedLabor | null;
   readonly snapshots: SnapshotBuffer;
+  /** The player's split of the outside work and marks on the garden (M1-08). */
+  readonly shares: WorkShares;
+  readonly marks: MarkRegistry;
 }
 
 /** The colony at work, and the graphs it walks on. */
@@ -155,7 +161,7 @@ export function createColonyLabor(input: ColonyLaborInput): ColonyWork {
   });
 
   const natures = foodNatures(FOOD_BALANCE.kinds);
-  const planner = new DemandPlanner(natures, LABOR_BALANCE, APHID_BALANCE);
+  const planner = new DemandPlanner(natures, LABOR_BALANCE, APHID_BALANCE, ground.blueprint.plants);
   const brain = new NpcBrain({
     agents,
     moves,
@@ -195,13 +201,24 @@ export function createColonyLabor(input: ColonyLaborInput): ColonyWork {
   if (saved) labor.restore(saved, placeNew);
   else for (let i = 0; i < agents.count; i++) placeNew(i);
 
-  const live = new AgentLabor({ labor, brain, nest, paths, planner, sink: snapshots });
+  const live = new AgentLabor({
+    labor,
+    brain,
+    nest,
+    paths,
+    planner,
+    sink: snapshots,
+    ground: surface,
+    avoidCost: DIRECTIVES_BALANCE.marks.avoidStepCost,
+  });
   live.writeSnapshot(0, 0);
   live.writeSnapshot(0, 0);
   const ctx: BrainContext = {
     colony,
     food,
     aphids,
+    shares: input.shares,
+    marks: input.marks,
     events: { emit: () => {} },
     tick: 0,
     simMs: 0,

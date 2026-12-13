@@ -1,0 +1,75 @@
+import type { Unsubscribe } from '@domain/core/EventBus';
+import type { WorkKind } from '@domain/labor/WorkKind';
+import type { ShareTable } from '@domain/labor/WorkShares';
+import type { MarkKind } from '@domain/world/MarkRegistry';
+import type { SimulationPort } from '../SimulationPort';
+import { rebalanceShares } from './rebalanceShares';
+
+/**
+ * The player's directives to the colony (M1-08, ADR-0026): the split of the outside work, and
+ * the marks on the garden. The split and the marks are model state, changed by commands; the
+ * armed mark tool (the next click on the garden places a mark) is the player's view, not
+ * saved.
+ */
+export class ColonyController {
+  readonly #port: SimulationPort;
+  readonly #radiusMm: number;
+  readonly #listeners = new Set<() => void>();
+  #tool: MarkKind | null = null;
+
+  /** `radiusMm`: the size of a mark placed with the tool. */
+  constructor(port: SimulationPort, radiusMm: number) {
+    this.#port = port;
+    this.#radiusMm = radiusMm;
+  }
+
+  /** The armed mark tool, or null. */
+  get tool(): MarkKind | null {
+    return this.#tool;
+  }
+
+  /** Arms the mark tool (null disarms it). */
+  arm(kind: MarkKind | null): void {
+    if (this.#tool === kind) return;
+    this.#tool = kind;
+    this.#changed();
+  }
+
+  /**
+   * Moves work `kind` to `percent` of the outside work, the others proportionally the other
+   * way; returns the split it asked for (it holds from the next tick).
+   */
+  setShare(current: ShareTable, kind: WorkKind, percent: number): ShareTable {
+    const shares = rebalanceShares(current, kind, percent);
+    this.#port.send({ type: 'SetWorkShares', shares });
+    return shares;
+  }
+
+  /**
+   * A click on the garden at (x, z) mm: with a tool armed, places its mark there and disarms
+   * it. False when no tool was armed (the click is for picking an ant).
+   */
+  placeMark(x: number, z: number): boolean {
+    const kind = this.#tool;
+    if (!kind) return false;
+    this.#port.send({ type: 'MarkSurface', kind, x, z, radiusMm: this.#radiusMm });
+    this.arm(null);
+    return true;
+  }
+
+  clearMark(markId: number): void {
+    this.#port.send({ type: 'ClearMark', markId });
+  }
+
+  /** Called when the tool is armed or disarmed. */
+  onChange(listener: () => void): Unsubscribe {
+    this.#listeners.add(listener);
+    return () => {
+      this.#listeners.delete(listener);
+    };
+  }
+
+  #changed(): void {
+    for (const listener of this.#listeners) listener();
+  }
+}

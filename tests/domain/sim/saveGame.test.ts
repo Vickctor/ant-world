@@ -94,6 +94,17 @@ describe('parseSaveGame', () => {
     ['world.food.items.0.goneAt', 'world.food.items.0.goneAt', () => 0],
     ['world.food.items.0.spoiled', 'world.food.items.0.spoiled', () => 'no'],
     ['world.food.items.0.sugarMg', 'world.food.items.0.sugarMg', () => -1],
+    ['directives', 'directives', () => 5],
+    ['directives.workShares', 'directives.workShares', () => ({ forage: 60, tend: 60 })],
+    ['directives.workShares', 'directives.workShares.tend', () => undefined],
+    ['world.marks', 'world.marks', () => []],
+    ['world.marks.nextId', 'world.marks.nextId', () => 0],
+    ['world.marks.marks', 'world.marks.marks', () => ({})],
+    ['world.marks.marks.0.id', 'world.marks.marks.0.id', () => 99],
+    ['world.marks.marks.0.kind', 'world.marks.marks.0.kind', () => 'dig'],
+    ['world.marks.marks.0.radiusMm', 'world.marks.marks.0.radiusMm', () => 0],
+    ['world.marks.marks.1.x', 'world.marks.marks.1.x', () => Number.NaN],
+    ['world.marks', 'world.marks.marks', (old) => [(old as unknown[])[0], (old as unknown[])[0]]],
     [
       'world.colony.ants',
       'world.colony.ants',
@@ -146,8 +157,25 @@ describe('parseSaveGame', () => {
     expect(state.time.worldScaleOverride).toBe(600);
   });
 
+  it('keeps the player’s split of the work and marks on the garden', () => {
+    const save = sampleSave();
+    expect(save.directives).toEqual({ workShares: { forage: 60, tend: 40 } });
+    expect(save.world.marks).toEqual({
+      nextId: 4,
+      marks: [
+        { id: 2, kind: 'gather', x: -80, z: 40, radiusMm: 35 },
+        { id: 3, kind: 'avoid', x: 120, z: -60, radiusMm: 25 },
+      ],
+    });
+    const state = hydrate(parseSaveGame(save, MATERIALS));
+    expect(state.shares?.data()).toEqual({ forage: 60, tend: 40 });
+    expect(state.marks?.save()).toEqual(save.world.marks);
+    // A game without a colony has no split.
+    expect(parseSaveGame({ ...save, directives: null }, MATERIALS).directives).toBeNull();
+  });
+
   it('accepts a game without a nest, a colony, a garden or work', () => {
-    const world = { nest: null, colony: null, food: null, labor: null, aphids: null };
+    const world = { nest: null, colony: null, food: null, labor: null, aphids: null, marks: null };
     const save = { ...sampleSave(), world };
     expect(parseSaveGame(save, MATERIALS).world).toEqual(world);
   });

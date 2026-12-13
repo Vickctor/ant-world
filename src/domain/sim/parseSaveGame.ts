@@ -7,14 +7,17 @@ import type { SavedAgent, SavedLabor } from '../labor/ColonyLabor';
 import type { JobData } from '../labor/JobBoard';
 import type { SavedTrips, TripRecord } from '../labor/TripStats';
 import { isJobKind, JOB_KINDS, type JobKind } from '../labor/WorkKind';
+import { isShareTable } from '../labor/WorkShares';
 import { AIR, type SoilMaterialTable } from '../soil/SoilMaterial';
 import { isGamePhase } from '../time/GamePhase';
 import { isValidBioScaleOverride, isValidWorldScaleOverride } from '../time/TimeController';
 import type { SavedAphids } from '../world/AphidColony';
 import { type FoodItemData, isFoodKind } from '../world/FoodItem';
+import { isMarkKind, type MarkData, type SavedMarks } from '../world/MarkRegistry';
 import type {
   SavedAnt,
   SavedColony,
+  SavedDirectives,
   SavedFood,
   SavedTime,
   SavedVoxelGrid,
@@ -57,8 +60,50 @@ export function parseSaveGame(raw: unknown, materials: SoilMaterialTable): SaveG
       food: parseFood(world.food),
       labor: parseLabor(world.labor),
       aphids: parseAphids(world.aphids),
+      marks: parseMarks(world.marks),
     },
+    directives: parseDirectives(save.directives),
   };
+}
+
+function parseDirectives(raw: unknown): SavedDirectives | null {
+  if (raw === null) return null;
+  const directives = record(raw, 'directives');
+  if (!isShareTable(directives.workShares)) {
+    throw new SaveFormatError(
+      'directives.workShares',
+      'must give every work kind whole percent, together 100',
+    );
+  }
+  return { workShares: { ...directives.workShares } };
+}
+
+function parseMarks(raw: unknown): SavedMarks | null {
+  if (raw === null) return null;
+  const saved = record(raw, 'world.marks');
+  const nextId = positiveInteger(saved.nextId, 'world.marks.nextId');
+  const marks = list(saved.marks, 'world.marks.marks').map((value, k): MarkData => {
+    const path = `world.marks.marks.${k}`;
+    const mark = record(value, path);
+    const id = positiveInteger(mark.id, `${path}.id`);
+    if (id >= nextId) throw new SaveFormatError(`${path}.id`, 'must be below nextId');
+    if (!isMarkKind(mark.kind)) {
+      throw new SaveFormatError(`${path}.kind`, `unknown mark ${String(mark.kind)}`);
+    }
+    const radiusMm = nonNegative(mark.radiusMm, `${path}.radiusMm`);
+    if (radiusMm === 0) throw new SaveFormatError(`${path}.radiusMm`, 'must be positive');
+    return {
+      id,
+      kind: mark.kind,
+      x: finite(mark.x, `${path}.x`),
+      z: finite(mark.z, `${path}.z`),
+      radiusMm,
+    };
+  });
+  if (new Set(marks.map((mark) => mark.id)).size !== marks.length) {
+    throw new SaveFormatError('world.marks', 'one mark per id');
+  }
+  return { nextId, marks };
 }
 
 function parseTime(raw: unknown): SavedTime {

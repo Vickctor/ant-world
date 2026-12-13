@@ -1,8 +1,10 @@
 import type { AphidBalance, AphidColonies, AphidColony } from '../world/AphidColony';
 import type { FoodItem, FoodKind } from '../world/FoodItem';
 import type { CarryMode } from '../world/FoodSpawner';
+import type { MarkRegistry } from '../world/MarkRegistry';
 import type { SurfaceFood } from '../world/SurfaceFood';
 import type { JobBoard } from './JobBoard';
+import type { PlantPlace } from './LaborAllocator';
 import type { FoodNature } from './WorldOps';
 
 /** What an ant carries and how many fit around a piece of food (content/balance/labor.ts). */
@@ -18,32 +20,42 @@ export interface HaulBalance {
  * What work the colony needs (docs/ARCHITECTURE.md "Munka: élőben és távollétben"): once a
  * second it looks over the jobs. A job whose food spoiled, was eaten up or went is taken off;
  * the others get as many places as ants fit around the food, but no more than the trips it
- * still has in it. A plant's aphids get as many tenders as their number wants (M1-07). Jobs
- * are posted when a scout brings news home (`NpcBrain`).
+ * still has in it. A plant's aphids get as many tenders as their number wants (M1-07). A
+ * job inside one of the player's avoid marks is taken off too (M1-08). Jobs are posted when
+ * a scout brings news home (`NpcBrain`).
  */
 export class DemandPlanner {
   readonly #natures: Readonly<Record<FoodKind, FoodNature>>;
   readonly #balance: HaulBalance;
   readonly #aphids: AphidBalance;
+  readonly #plants: readonly PlantPlace[];
 
   constructor(
     natures: Readonly<Record<FoodKind, FoodNature>>,
     balance: HaulBalance,
     aphids: AphidBalance,
+    plants: readonly PlantPlace[] = [],
   ) {
     this.#natures = natures;
     this.#balance = balance;
     this.#aphids = aphids;
+    this.#plants = plants;
   }
 
-  update(jobs: JobBoard, food: SurfaceFood, aphids: AphidColonies | null): void {
+  update(
+    jobs: JobBoard,
+    food: SurfaceFood,
+    aphids: AphidColonies | null,
+    marks: MarkRegistry | null = null,
+  ): void {
     const list = jobs.jobs;
     for (let j = list.length - 1; j >= 0; j--) {
       const job = list[j];
       if (!job) continue;
       if (job.kind === 'tendAphids') {
         const colony = aphids?.byPlant(job.target) ?? null;
-        if (!colony?.known) {
+        const plant = this.#plants[job.target];
+        if (!colony?.known || (plant && marks?.covers('avoid', plant.x, plant.z))) {
           jobs.cancel(job.id);
           continue;
         }
@@ -52,7 +64,7 @@ export class DemandPlanner {
         continue;
       }
       const item = food.byId(job.target);
-      if (!item || item.spoiled || item.eaten) {
+      if (!item || item.spoiled || item.eaten || marks?.covers('avoid', item.x, item.z)) {
         jobs.cancel(job.id);
         continue;
       }
