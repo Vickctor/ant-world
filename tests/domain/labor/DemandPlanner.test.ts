@@ -6,6 +6,7 @@ import { JobBoard } from '@domain/labor/JobBoard';
 import { foodNatures } from '@domain/labor/WorldOps';
 import { AphidColonies } from '@domain/world/AphidColony';
 import { FoodItem, type FoodItemData, type FoodLoad } from '@domain/world/FoodItem';
+import { MarkRegistry } from '@domain/world/MarkRegistry';
 import { SurfaceFood } from '@domain/world/SurfaceFood';
 import { describe, expect, it } from 'vitest';
 
@@ -97,5 +98,35 @@ describe('DemandPlanner', () => {
     expect(jobs.jobs.map((job) => job.target)).toEqual([0, 1]);
     planner.update(jobs, new SurfaceFood(), null);
     expect(jobs.jobs).toEqual([]);
+  });
+
+  it('takes off the jobs inside an avoid mark (M1-08)', () => {
+    const plants = [
+      { x: 100, z: 0 },
+      { x: -100, z: 0 },
+    ];
+    const marked = new DemandPlanner(NATURES, LABOR_BALANCE, APHID_BALANCE, plants);
+    const food = new SurfaceFood();
+    food.add(piece(10, 'biscuit', { x: 50, z: 50 }));
+    food.add(piece(20, 'biscuit', { x: -50, z: 50 }));
+    const aphids = new AphidColonies([
+      { plant: 0, count: 20, honeydewMg: 0, known: true, worldMs: null },
+      { plant: 1, count: 20, honeydewMg: 0, known: true, worldMs: null },
+    ]);
+    const jobs = new JobBoard();
+    jobs.post('haul', 10, 1);
+    jobs.post('haul', 20, 1);
+    jobs.post('tendAphids', 0, 1);
+    jobs.post('tendAphids', 1, 1);
+    const marks = new MarkRegistry(null);
+    marks.add('avoid', 50, 50, 20);
+    marks.add('avoid', -100, 0, 20);
+    // A gather mark takes nothing off.
+    marks.add('gather', -50, 50, 20);
+    marked.update(jobs, food, aphids, marks);
+    expect(jobs.jobs.map((job) => [job.kind, job.target])).toEqual([
+      ['haul', 20],
+      ['tendAphids', 0],
+    ]);
   });
 });

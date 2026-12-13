@@ -4,7 +4,7 @@ import { Colony } from '@domain/colony/Colony';
 import { NeedsEvaluator, type NeedsScale } from '@domain/colony/NeedsEvaluator';
 import { Stores } from '@domain/colony/Stores';
 import { MS_PER_DAY } from '@domain/core/units';
-import { AntAgents, TASK_SCOUT } from '@domain/labor/AntAgents';
+import { AntAgents, TASK_HAUL, TASK_SCOUT, TASK_TEND } from '@domain/labor/AntAgents';
 import { JobBoard } from '@domain/labor/JobBoard';
 import {
   CHOICE_JOB,
@@ -12,8 +12,10 @@ import {
   CHOICE_SCOUT,
   LaborAllocator,
 } from '@domain/labor/LaborAllocator';
+import { WorkShares } from '@domain/labor/WorkShares';
 import { AphidColonies } from '@domain/world/AphidColony';
 import { FoodItem, type FoodKind } from '@domain/world/FoodItem';
+import { MarkRegistry } from '@domain/world/MarkRegistry';
 import { SurfaceFood } from '@domain/world/SurfaceFood';
 import { describe, expect, it } from 'vitest';
 import { testColony } from '../../support/colonyFixtures';
@@ -111,8 +113,9 @@ describe('LaborAllocator', () => {
     expect(allocator.choose(agents, fourth, OUTSIDE, c, jobs, { food, aphids: null }, LATER)).toBe(
       CHOICE_NEST,
     );
-    // All three out there scout already: the cap is reached by number, not by task.
-    for (const i of oldestFirst(agents).slice(0, 3)) agents.task[i] = TASK_SCOUT;
+    // Three others scout already (one younger, out from before): the cap is reached by
+    // number, not by age. The ant that asks is never counted.
+    for (const i of oldestFirst(agents).slice(1, 4)) agents.task[i] = TASK_SCOUT;
     expect(allocator.choose(agents, oldest, OUTSIDE, c, jobs, { food, aphids: null }, LATER)).toBe(
       CHOICE_NEST,
     );
@@ -224,5 +227,129 @@ describe('LaborAllocator', () => {
     expect(
       tending.choose(agents, b, OUTSIDE, c, jobs, { food: world.food, aphids: unknown }, LATER),
     ).not.toBe(CHOICE_JOB);
+  });
+
+  describe('with the player’s directives (M1-08)', () => {
+    const plants = [{ x: 60, z: 0 }];
+    const directed = new LaborAllocator(
+      SPECIES,
+      new NeedsEvaluator(SPECIES, SCALE),
+      LABOR_BALANCE,
+      ENTRANCE,
+      plants,
+    );
+    const knownAphids = () =>
+      new AphidColonies([{ plant: 0, count: 20, honeydewMg: 0, known: true, worldMs: null }]);
+
+    /** Food (a large haul job) and known aphids (a tend job), the oldest already scouting. */
+    function setup(shares: { forage: number; tend: number }) {
+      // Empty stores: half the workers go out, six of the twelve.
+      const c = colony(0);
+      const agents = new AntAgents(c);
+      const order = oldestFirst(agents);
+      const scout = order[0];
+      if (scout === undefined) throw new Error('workers');
+      agents.task[scout] = TASK_SCOUT;
+      const food = new SurfaceFood();
+      food.add(piece(10, 'apple', 50));
+      const jobs = new JobBoard();
+      const haul = jobs.post('haul', 10, 9);
+      const tend = jobs.post('tendAphids', 0, 9);
+      const world = {
+        food,
+        aphids: knownAphids(),
+        shares: new WorkShares(shares),
+        marks: new MarkRegistry(null),
+      };
+      return { c, agents, order, jobs, haul, tend, world };
+    }
+
+    /** Lets the oldest after the scout decide one by one; counts what they take up. */
+    function fill(s: ReturnType<typeof setup>) {
+      let haul = 0;
+      let tend = 0;
+      for (const i of s.order.slice(1)) {
+        const choice = directed.choose(s.agents, i, OUTSIDE, s.c, s.jobs, s.world, LATER);
+        if (choice !== CHOICE_JOB) continue;
+        const job = directed.chosen;
+        if (job?.kind === 'haul') {
+          s.agents.task[i] = TASK_HAUL;
+          haul++;
+        } else {
+          s.agents.task[i] = TASK_TEND;
+          tend++;
+        }
+      }
+      return { haul, tend };
+    }
+
+    it('fills each work up to its share of the workers outside', () => {
+      const known = setup({ forage: 50, tend: 50 });
+      expect(directed.outsideCap(known.c, known.jobs)).toBe(6);
+      // The scout and five others go out; each work takes at most its share of the six.
+      const even = fill(setup({ forage: 50, tend: 50 }));
+      expect(even.haul + even.tend).toBe(5);
+      expect(Math.max(even.haul, even.tend)).toBe(3);
+      const forage = fill(setup({ forage: 80, tend: 20 }));
+      expect(forage.haul + forage.tend).toBe(5);
+      expect(forage.tend).toBeLessThanOrEqual(1);
+      // A work at 0% is not done at all, however much of it there is.
+      expect(fill(setup({ forage: 100, tend: 0 }))).toEqual({ haul: 5, tend: 0 });
+      expect(fill(setup({ forage: 0, tend: 100 }))).toEqual({ haul: 0, tend: 5 });
+    });
+
+    it('lets an ant home from a trip go again only while its share has room', () => {
+      const s = setup({ forage: 50, tend: 50 });
+      fill(s);
+      const hauler = s.order.find((i) => s.agents.task[i] === TASK_HAUL);
+      if (hauler === undefined) throw new Error('a hauler');
+      // Three haul: without it two, below the three its share allows.
+      expect(directed.keeps(s.agents, hauler, 'forage', s.c, s.jobs, s.world)).toBe(true);
+      s.world.shares.set({ forage: 20, tend: 80 });
+      expect(directed.keeps(s.agents, hauler, 'forage', s.c, s.jobs, s.world)).toBe(false);
+      s.world.shares.set({ forage: 0, tend: 100 });
+      expect(directed.keeps(s.agents, hauler, 'forage', s.c, s.jobs, s.world)).toBe(false);
+      // Without directives (the measurement scene) it always may.
+      const free = { food: s.world.food, aphids: s.world.aphids };
+      expect(directed.keeps(s.agents, hauler, 'forage', s.c, s.jobs, free)).toBe(true);
+    });
+
+    it('scouts with every ant it has while its shares allow no posted job', () => {
+      const s = setup({ forage: 0, tend: 100 });
+      s.jobs.cancel(s.tend.id);
+      // Only a haul job is posted, and hauling is at 0%: there is no work, so all scout.
+      expect(directed.scoutsWanted(6, s.jobs, s.world.shares)).toBe(6);
+      expect(directed.scoutsWanted(6, s.jobs, null)).toBe(3);
+    });
+
+    it('takes no job inside an avoid mark', () => {
+      const s = setup({ forage: 100, tend: 0 });
+      s.world.marks.add('avoid', 50, 0, 20);
+      const [, a] = s.order;
+      if (a === undefined) throw new Error('workers');
+      expect(directed.choose(s.agents, a, OUTSIDE, s.c, s.jobs, s.world, LATER)).not.toBe(
+        CHOICE_JOB,
+      );
+      expect(s.haul.taken).toBe(0);
+      // The aphids' plant (60, 0) in one: nobody tends them either.
+      s.world.shares.set({ forage: 0, tend: 100 });
+      expect(directed.choose(s.agents, a, OUTSIDE, s.c, s.jobs, s.world, LATER)).not.toBe(
+        CHOICE_JOB,
+      );
+      expect(s.tend.taken).toBe(0);
+    });
+
+    it('puts a gather mark’s job first, even farther away', () => {
+      const s = setup({ forage: 100, tend: 0 });
+      s.world.food.add(piece(11, 'apple', 150));
+      const far = s.jobs.post('haul', 11, 3);
+      const [, a, b] = s.order;
+      if (a === undefined || b === undefined) throw new Error('workers');
+      expect(directed.choose(s.agents, a, OUTSIDE, s.c, s.jobs, s.world, LATER)).toBe(CHOICE_JOB);
+      expect(directed.chosen).toBe(s.haul);
+      s.world.marks.add('gather', 150, 0, 30);
+      expect(directed.choose(s.agents, b, OUTSIDE, s.c, s.jobs, s.world, LATER)).toBe(CHOICE_JOB);
+      expect(directed.chosen).toBe(far);
+    });
   });
 });

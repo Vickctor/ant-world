@@ -1,0 +1,193 @@
+import type { ColonyController } from '@application/controllers/ColonyController';
+import type {
+  DirectivesViewModel,
+  WorkShareRow,
+} from '@application/presenters/DirectivesPresenter';
+import type { ViewModelSource } from '@application/presenters/ViewModelSource';
+import type { ShareTable } from '@domain/labor/WorkShares';
+import type { MarkKind } from '@domain/world/MarkRegistry';
+import { useEffect, useState } from 'react';
+import { useViewModel } from '../hooks/useViewModel';
+import { formatInteger } from '../i18n/format';
+import { t } from '../i18n/t';
+import styles from './ColonyPanel.module.css';
+
+export interface ColonyPanelProps {
+  readonly panel: ViewModelSource<DirectivesViewModel>;
+  readonly controller: ColonyController;
+}
+
+/** A slider moves in steps of this many percent (the arrow keys too). */
+const SHARE_STEP = 5;
+const TOOLS: readonly MarkKind[] = ['gather', 'avoid'];
+
+/**
+ * The colony's directives (M1-08, ADR-0026), a journal page in the lower left: how the
+ * outside work is split, with how many ants do each now, and the marks on the garden. A tool
+ * button arms the next click on the garden to place a mark; Esc puts it away.
+ */
+export function ColonyPanel({ panel: source, controller }: ColonyPanelProps) {
+  const model = useViewModel(source);
+  const [open, setOpen] = useState(false);
+  const { tool } = model;
+  useEffect(() => {
+    if (!tool) return;
+    // Before the ant card's own Esc: the tool goes first.
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      controller.arm(null);
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [tool, controller]);
+  if (!model.available) return null;
+  if (!open) {
+    return (
+      <button
+        type="button"
+        className={styles.open}
+        title={t('directives.openHint')}
+        data-testid="colony-panel-open"
+        onClick={() => setOpen(true)}
+      >
+        {t('directives.open')}
+      </button>
+    );
+  }
+  return (
+    <section className={styles.panel} aria-label={t('directives.label')} data-testid="colony-panel">
+      <button
+        type="button"
+        className={styles.close}
+        aria-label={t('directives.close')}
+        title={t('directives.close')}
+        onClick={() => {
+          controller.arm(null);
+          setOpen(false);
+        }}
+      >
+        ×
+      </button>
+      <h2 className={styles.heading}>{t('directives.shares')}</h2>
+      <p className={styles.hint}>{t('directives.sharesHint')}</p>
+      <Shares model={model} controller={controller} />
+      <h2 className={styles.heading}>{t('directives.marks')}</h2>
+      <div className={styles.tools}>
+        {TOOLS.map((kind) => (
+          <button
+            key={kind}
+            type="button"
+            className={styles.tool}
+            data-kind={kind}
+            aria-pressed={tool === kind}
+            data-testid={`mark-tool-${kind}`}
+            disabled={tool !== kind && model.marks.length >= model.maxMarks}
+            onClick={() => controller.arm(tool === kind ? null : kind)}
+          >
+            {t(`directives.tool.${kind}`)}
+          </button>
+        ))}
+      </div>
+      {tool && (
+        <p className={styles.armed} role="status">
+          {t(`directives.toolHint.${tool}`)}{' '}
+          <button type="button" className={styles.link} onClick={() => controller.arm(null)}>
+            {t('directives.cancel')}
+          </button>
+        </p>
+      )}
+      {model.rejection && (
+        <p className={styles.rejected} role="status" data-testid="colony-panel-rejection">
+          {t('directives.rejected', { reason: t(`rejection.${model.rejection}`) })}
+        </p>
+      )}
+      {model.marks.length === 0 ? (
+        <p className={styles.hint}>{t('directives.noMarks')}</p>
+      ) : (
+        <ol className={styles.marks} data-testid="colony-panel-marks">
+          {model.marks.map((mark) => (
+            <li key={mark.id} className={styles.mark} data-kind={mark.kind}>
+              <span>{t(`directives.kind.${mark.kind}`)}</span>
+              <button
+                type="button"
+                className={styles.link}
+                title={t('directives.clearHint')}
+                onClick={() => controller.clearMark(mark.id)}
+              >
+                {t('directives.clear')}
+              </button>
+            </li>
+          ))}
+        </ol>
+      )}
+      {model.marks.length >= model.maxMarks && (
+        <p className={styles.hint}>{t('directives.limit', { count: model.maxMarks })}</p>
+      )}
+    </section>
+  );
+}
+
+/**
+ * The sliders. While one is dragged the panel shows the split it asked for, until the model's
+ * split catches up (the next tick).
+ */
+function Shares({
+  model,
+  controller,
+}: {
+  model: DirectivesViewModel;
+  controller: ColonyController;
+}) {
+  const [asked, setAsked] = useState<ShareTable | null>(null);
+  const shares = model.shares;
+  useEffect(() => {
+    if (asked && shares && sameShares(asked, shares)) setAsked(null);
+  }, [asked, shares]);
+  if (!shares) return null;
+  const shown = asked ?? shares;
+  return (
+    <>
+      <ul className={styles.works}>
+        {model.works.map((row: WorkShareRow) => {
+          const id = `work-share-${row.kind}`;
+          const percent = shown[row.kind];
+          return (
+            <li key={row.kind} className={styles.work}>
+              <label htmlFor={id} className={styles.workLabel}>
+                {t(`directives.work.${row.kind}`)}
+              </label>
+              <input
+                id={id}
+                className={styles.slider}
+                type="range"
+                min={0}
+                max={100}
+                step={SHARE_STEP}
+                value={percent}
+                aria-valuetext={t('units.percent', { value: percent })}
+                data-testid={id}
+                onChange={(event) =>
+                  setAsked(controller.setShare(shown, row.kind, Number(event.target.value)))
+                }
+              />
+              <span className={styles.percent}>{t('units.percent', { value: percent })}</span>
+              <span className={styles.ants}>
+                {t('directives.ants', { count: formatInteger(row.ants) })}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      <p className={styles.hint}>
+        {t('directives.scouts', { count: formatInteger(model.scouts) })}
+      </p>
+    </>
+  );
+}
+
+function sameShares(a: ShareTable, b: ShareTable): boolean {
+  return Object.keys(a).every(
+    (kind) => a[kind as keyof ShareTable] === b[kind as keyof ShareTable],
+  );
+}

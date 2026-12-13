@@ -5,6 +5,13 @@ export const WORK_KINDS = ['forage', 'tend'] as const;
  */
 export type WorkKind = (typeof WORK_KINDS)[number];
 
+/** A work kind's place in `WORK_KINDS`, for per-kind arrays. */
+export const WORK_INDEX: Readonly<Record<WorkKind, number>> = { forage: 0, tend: 1 };
+
+export function isWorkKind(value: unknown): value is WorkKind {
+  return typeof value === 'string' && (WORK_KINDS as readonly string[]).includes(value);
+}
+
 export const JOB_KINDS = ['haul', 'tendAphids'] as const;
 /**
  * The jobs on the colony's board (docs/ARCHITECTURE.md "NPC-hangyák"): hauling a piece of

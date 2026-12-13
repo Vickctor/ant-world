@@ -188,10 +188,17 @@ A kert, a kolónia és az irányítás egy előre kiásott fészekkel készül e
     - **Látvány:** `carry_walk`, `feed`, `tend` klip; a levéltetvek a száron, a létszámnak megfelelően.
     - **Debug:** a panel mutatja a fejőket, a fejőutakat és a telepet.
     - A mézharmat-bevétel még kicsi a fogyasztáshoz képest; a hangolás az M2-08 dolga.
-- [ ] **M1-08 Irányítás** · `m1-08-directives`
+- [x] **M1-08 Irányítás** · `m1-08-directives` ([ADR-0026](adr/0026-munkamegosztas-es-jelolesek.md))
   - `WorkShares` és `SetWorkShares`, felszíni jelölések (`MarkSurface`, `ClearMark`, `MarkRegistry`, `MarkerView`), `ColonyController`, munkamegosztás-panel.
   - Elfogadás: az arányok eltolása forgatókönyvtesztben eltolja a munkák megoszlását; a „kerüljétek” területre nem kerül munka.
   - Kipróbálás: több gyűjtőt kérsz, megjelölsz egy almaszeletet, és egy követ elkerültetsz.
+  - Eredmény:
+    - **Arányok:** két csúszka (gyűjtés, levéltetű-gondozás), együtt 100%; az egyik mozgatása arányosan igazítja a másikat. A kint dolgozókból minden munka legfeljebb a saját részét kapja, a 0%-os munkát nem végzik. A felderítés arány nélkül fut.
+    - **Gyűjtőhely:** az ottani munkák háromszoros pontszámot kapnak, és a felderítők arra is járnak.
+    - **Kerülendő hely:** oda nem kerül munka, és a hangyák kikerülik (többletköltség az útkeresésben, nem fal). A bejárat környéke nem jelölhető.
+    - **Kezelés:** az `Irányítás` panel a bal alsó sarokban; bekapcsolt eszköznél célkereszt és előnézeti gyűrű a kertben, kattintásra lekerül a jelölés, Esc-re kikapcsol. A jelölések a talajon zöld és piros korongként látszanak.
+    - **Mentés:** 7-es séma, `directives.workShares` és `world.marks`; 6 → 7 migráció és arany mentés.
+    - **Mért megoszlás** (13 hangya, három seed): 90%-os gyűjtésnél kb. 3 hordó és szinte nulla fejő, 10%-nál nulla hordó és kb. 2 fejő.
 - [ ] **M1-09 Időjárás, víz és páratartalom** · `m1-09-weather`
   - `WeatherSystem` (Markov-lánc 1 órás réseken), eső, szárazság, hőség; `MoistureField` a felszínen és a szeletben (beszivárgás, szétterjedés, párolgás); ivás harmatból és esőcseppből; behúzódás esőben; `WeatherView` (eső, nedves terep); `DebugSetWeather`.
   - Elfogadás: a véletlen időjárás résfüggetlen (teszt); a szabályok lépésméret-függetlenek.

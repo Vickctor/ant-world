@@ -15,8 +15,10 @@ import type {
   AntDetail,
   AphidsInfo,
   ColonyInfo,
+  DirectivesInfo,
   FoodInfo,
   LaborInfo,
+  MarksInfo,
   Query,
   QueryResult,
   QueryResults,
@@ -53,6 +55,9 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
   readonly #aphidSeats: readonly Float32Array[];
   /** The last food answer, kept while the garden's version stays the same. */
   #food: FoodInfo | null = null;
+  /** The last directives and marks answers, kept while their versions stay the same. */
+  #directives: DirectivesInfo | null = null;
+  #marks: MarksInfo | null = null;
 
   constructor(simulation: Simulation, events: EventBus, parts: LocalPortParts = {}) {
     this.#simulation = simulation;
@@ -121,7 +126,32 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
         return this.#aphidsInfo();
       case 'Labor':
         return this.#laborInfo();
+      case 'Directives':
+        return this.#directivesInfo();
+      case 'Marks':
+        return this.#marksInfo();
     }
+  }
+
+  #directivesInfo(): DirectivesInfo | null {
+    const shares = this.#simulation.shares;
+    if (!shares) return null;
+    if (this.#directives?.version !== shares.version) {
+      this.#directives = { version: shares.version, shares: shares.data() };
+    }
+    return this.#directives;
+  }
+
+  #marksInfo(): MarksInfo | null {
+    const marks = this.#simulation.marks;
+    if (!marks) return null;
+    if (this.#marks?.version !== marks.version) {
+      this.#marks = {
+        version: marks.version,
+        marks: marks.marks.map((mark) => ({ ...mark })),
+      };
+    }
+    return this.#marks;
   }
 
   #laborInfo(): LaborInfo | null {

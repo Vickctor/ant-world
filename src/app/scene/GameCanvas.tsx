@@ -26,13 +26,13 @@ export function GameCanvas({ view, onFrame }: GameCanvasProps) {
     let stopFrames: Unsubscribe | null = null;
     let observer: ResizeObserver | null = null;
     let input: CameraInput | null = null;
-    // A hand over an ant says it can be picked.
+    // A hand over an ant says it can be picked; a crosshair, where a mark would go.
     const hover = (event: PointerEvent): void => {
       if (event.buttons !== 0) return;
       const rect = canvas.getBoundingClientRect();
       const x = ((event.clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
       const y = 1 - ((event.clientY - rect.top) / Math.max(1, rect.height)) * 2;
-      canvas.style.cursor = view.hover(x, y) ? 'pointer' : '';
+      canvas.style.cursor = view.hover(x, y);
     };
 
     Promise.all([view.createRenderer(canvas), view.loadManifest()])
@@ -52,6 +52,7 @@ export function GameCanvas({ view, onFrame }: GameCanvasProps) {
         observer.observe(canvas);
         input = new CameraInput(canvas, scene, view.tap);
         canvas.addEventListener('pointermove', hover);
+        canvas.addEventListener('pointerleave', view.leave);
         return view.warmUp().then(() => {
           if (!disposed) {
             stopFrames = onFrame(view.frame);
@@ -66,6 +67,7 @@ export function GameCanvas({ view, onFrame }: GameCanvasProps) {
       observer?.disconnect();
       input?.dispose();
       canvas.removeEventListener('pointermove', hover);
+      canvas.removeEventListener('pointerleave', view.leave);
     };
   }, [view, onFrame]);
 

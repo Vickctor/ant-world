@@ -26,6 +26,8 @@ const NEIGHBOURS = 18;
 export class NavSpace implements NavGraph {
   readonly cellCount: number;
   readonly adjacency: Adjacency;
+  /** Every cell costs only its step. */
+  readonly cellCost = null;
   readonly #grid: VoxelGridView;
   readonly #walkable: Uint8Array;
   #cursor: number;

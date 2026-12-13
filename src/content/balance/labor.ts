@@ -24,6 +24,13 @@ export const LABOR_BALANCE = {
     /** Waypoints in the garden, in a ring around the entrance. */
     waypoints: 24,
     waypointRingMm: [30, 230],
+    /**
+     * With gather marks on the garden (M1-08), a patrol's first waypoint falls in one of them,
+     * at most this share of its radius from its centre.
+     */
+    markSpread: 0.7,
+    /** A waypoint in an avoid mark is drawn again, at most this many times. */
+    avoidRedraws: 4,
   },
   carry: {
     /** A solid bite, about a worker's own mass (estimate: a worker weighs 1–1.5 mg). */
@@ -66,6 +73,8 @@ export const LABOR_BALANCE = {
   /** Job choice: how much the distance to the food counts, and the walk out of the nest. */
   distanceScaleMm: 100,
   nestDistanceMm: 60,
+  /** A job inside a gather mark scores this many times higher (M1-08, ADR-0026). */
+  gatherBoost: 3,
   /** Moving average of trip times: the weight of the newest trip. */
   tripWeight: 0.2,
 } as const;

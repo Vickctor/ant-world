@@ -3,6 +3,7 @@ import type { DomainEvent, EventSink } from '@domain/core/DomainEvent';
 import { RngStreams } from '@domain/core/RngStreams';
 import { SeededRng } from '@domain/core/SeededRng';
 import { type EpochMs, epochMs } from '@domain/core/units';
+import { WORK_SHARE_COMMAND_HANDLERS } from '@domain/labor/workShareCommandHandlers';
 import { CommandProcessor } from '@domain/sim/CommandProcessor';
 import type { SimState } from '@domain/sim/SimState';
 import type { SimSystem } from '@domain/sim/SimSystem';
@@ -15,6 +16,7 @@ import type { GamePhase } from '@domain/time/GamePhase';
 import { TimeController } from '@domain/time/TimeController';
 import { TIME_COMMAND_HANDLERS } from '@domain/time/timeCommandHandlers';
 import { NO_GARDEN_FOOD_HANDLERS } from '@domain/world/foodCommandHandlers';
+import { NO_GARDEN_MARK_HANDLERS } from '@domain/world/markCommandHandlers';
 import { MATERIALS } from './soilFixtures';
 
 /** An event sink that keeps everything, for assertions. */
@@ -37,6 +39,8 @@ export function createState(seed = 1, phase: GamePhase = 'established'): SimStat
     food: null,
     aphids: null,
     labor: null,
+    shares: null,
+    marks: null,
   };
 }
 
@@ -73,5 +77,7 @@ export function testCommandHandlers() {
     ...soilCommandHandlers(MATERIALS),
     ...COLONY_COMMAND_HANDLERS,
     ...NO_GARDEN_FOOD_HANDLERS,
+    ...WORK_SHARE_COMMAND_HANDLERS,
+    ...NO_GARDEN_MARK_HANDLERS,
   };
 }

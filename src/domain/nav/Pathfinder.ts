@@ -80,6 +80,18 @@ export class Pathfinder {
     return graph;
   }
 
+  /**
+   * Drops every field of `region`, so each is built afresh, at once, when next asked for: for
+   * a change every way must follow from the next step on (the garden's marks), and that a
+   * loaded game, whose fields are all new, follows the same ways.
+   */
+  forget(region: RegionId): void {
+    for (const entry of this.#cache[region] ?? []) {
+      entry.goal = -1;
+      entry.lastUse = -1;
+    }
+  }
+
   /** Call once per tick: renews the rebuild budget. */
   beginTick(): void {
     this.#rebuildBudget = REBUILDS_PER_TICK;
@@ -136,11 +148,14 @@ export class Pathfinder {
   }
 
   /**
-   * The next cell downhill on `field` from `from`, or −1 at the goal (or cut off). Among
-   * equally good neighbours `tieBreak` picks, so ants spread over parallel lanes.
+   * The next cell downhill on `field` from `from`, or −1 at the goal (or cut off): the
+   * neighbour whose distance, with what stepping onto it costs (an avoid mark, M1-08), is
+   * least. Among equally good neighbours `tieBreak` picks, so ants spread over parallel lanes.
    */
   nextStep(region: RegionId, from: number, field: DistanceField, tieBreak: number): number {
-    const { masks, deltas } = this.graph(region).adjacency;
+    const graph = this.graph(region);
+    const { masks, deltas } = graph.adjacency;
+    const extra = graph.cellCost;
     const dist = field.dist;
     const here = dist[from] ?? UNREACHABLE;
     let best = here;
@@ -151,8 +166,10 @@ export class Pathfinder {
       const low = mask & -mask;
       mask ^= low;
       const cell = from + (deltas[31 - Math.clz32(low)] ?? 0);
-      const d = dist[cell] ?? UNREACHABLE;
-      if (d >= UNREACHABLE || d >= here) continue;
+      const left = dist[cell] ?? UNREACHABLE;
+      if (left >= UNREACHABLE) continue;
+      const d = extra ? left + (extra[cell] ?? 0) : left;
+      if (d >= here) continue;
       if (d < best) {
         best = d;
         ties = 1;

@@ -4,8 +4,10 @@ import type { Colony } from '../colony/Colony';
 import type { EventSink } from '../core/DomainEvent';
 import type { Rng } from '../core/Rng';
 import { mg } from '../core/units';
+import { ANCHOR_FLOATS } from '../nav/NavGraph';
 import type { AphidColonies } from '../world/AphidColony';
 import type { FoodItem, FoodLoad } from '../world/FoodItem';
+import type { MarkRegistry } from '../world/MarkRegistry';
 import { REGION_NEST, REGION_SURFACE, type RegionId } from '../world/Region';
 import type { SurfaceFood } from '../world/SurfaceFood';
 import {
@@ -39,6 +41,7 @@ import {
   type LaborAllocator,
 } from './LaborAllocator';
 import type { TripStats } from './TripStats';
+import type { WorkShares } from './WorkShares';
 import type { WorldOps } from './WorldOps';
 
 /** A garden plant the ants climb to its aphids (M1-07). */
@@ -69,7 +72,10 @@ export interface LaborPlaces {
 
 /** The garden's cells near a point (the surface navigation grid). */
 export interface SurfaceCells {
+  readonly cellMm: number;
   nearestWalkable(x: number, z: number, radius: number): number;
+  /** A cell's centre on the ground (mm) into `out` at `offset`, then its up direction. */
+  anchor(cell: number, out: Float32Array, offset: number): void;
 }
 
 /** The brain's numbers (content/balance/labor.ts, colony.ts). */
@@ -84,6 +90,8 @@ export interface BrainBalance {
     readonly detectMm: number;
     readonly patrolWaypoints: readonly [number, number];
     readonly restMs: readonly [number, number];
+    readonly markSpread: number;
+    readonly avoidRedraws: number;
   };
   readonly tend: {
     readonly roundMs: number;
@@ -101,6 +109,9 @@ export interface BrainContext {
   food: SurfaceFood;
   /** The plants' aphids (M1-07); null where the garden has none. */
   aphids: AphidColonies | null;
+  /** The player's split of the outside work and marks on the garden (M1-08), if any. */
+  shares: WorkShares | null;
+  marks: MarkRegistry | null;
   events: EventSink;
   tick: number;
   /** Motion time now, and since the last tick (ms). */
@@ -119,7 +130,9 @@ const SPREAD_RAD = 0.75;
  * haul a job's food home, or climb a plant to tend its aphids (M1-07). A scout that comes
  * near food or aphids nobody knows of yet takes a sample home; there it posts the job
  * (recruitment), and nestmates come out to it. The ants change the world only through
- * `WorldOps`: the stores grow only when food reaches the nest.
+ * `WorldOps`: the stores grow only when food reaches the nest. They keep to the player's
+ * directives (M1-08): nothing inside an avoid mark is fetched or posted, a patrol starts in a
+ * gather mark, and an ant goes for another trip only while its work's share has room.
  *
  * Every random choice draws from the game's saved `npc` stream, so a loaded game goes on
  * exactly as one that never stopped. Allocates nothing per tick.
@@ -141,6 +154,7 @@ export class NpcBrain {
   readonly #pos = new Float32Array(3);
   readonly #load: FoodLoad = { sugarMg: 0, proteinMg: 0 };
   readonly #where = { outside: false, x: 0, z: 0 };
+  readonly #anchor = new Float32Array(ANCHOR_FLOATS);
 
   constructor(parts: {
     readonly agents: AntAgents;
@@ -198,6 +212,22 @@ export class NpcBrain {
     return walking;
   }
 
+  /**
+   * The player changed the garden's marks (M1-08): a scout bound for a waypoint now in an
+   * avoid mark picks another. Ants bound for food or aphids in one give up on their next step.
+   */
+  marksChanged(ctx: BrainContext): void {
+    const marks = ctx.marks;
+    if (!marks || marks.count('avoid') === 0) return;
+    const agents = this.#agents;
+    const route = this.#route;
+    for (let i = 0; i < agents.count; i++) {
+      if (agents.step[i] !== STEP_PATROL || agents.state[i] !== STATE_MOVING) continue;
+      if (route.goalRegion[i] !== REGION_SURFACE) continue;
+      if (this.#avoided(route.goalCell[i] ?? 0, marks)) this.#patrolOn(i, ctx, false);
+    }
+  }
+
   /** Puts a new ant to rest where it stands; it decides on its first tick. */
   start(i: number): void {
     const agents = this.#agents;
@@ -233,7 +263,7 @@ export class NpcBrain {
       agents.task[i] = TASK_SCOUT;
       const [least, most] = this.#balance.scout.patrolWaypoints;
       agents.patrolLeft[i] = least + this.#rng.int(most - least + 1);
-      this.#patrolOn(i);
+      this.#patrolOn(i, ctx, true);
     } else {
       agents.task[i] = TASK_NEST;
       this.#wander(i, this.#places.home);
@@ -247,11 +277,44 @@ export class NpcBrain {
     this.#route.setGoal(i, REGION_NEST, this.#pick(spots), this.#rng.int(1 << 16));
   }
 
-  #patrolOn(i: number): void {
+  /**
+   * Off to the next waypoint: the first of a patrol in a gather mark, if there are any;
+   * otherwise one of the garden's, drawn again while it lies in an avoid mark.
+   */
+  #patrolOn(i: number, ctx: BrainContext, first: boolean): void {
     const agents = this.#agents;
     agents.step[i] = STEP_PATROL;
     agents.state[i] = STATE_MOVING;
-    this.#route.setGoal(i, REGION_SURFACE, this.#pick(this.#places.patrol), this.#rng.int(1 << 16));
+    const marks = ctx.marks;
+    let cell = first && marks ? this.#inGatherMark(marks) : -1;
+    if (cell >= 0 && marks && this.#avoided(cell, marks)) cell = -1;
+    if (cell < 0) {
+      cell = this.#pick(this.#places.patrol);
+      for (let k = 0; marks && k < this.#balance.scout.avoidRedraws; k++) {
+        if (!this.#avoided(cell, marks)) break;
+        cell = this.#pick(this.#places.patrol);
+      }
+    }
+    this.#route.setGoal(i, REGION_SURFACE, cell, this.#rng.int(1 << 16));
+  }
+
+  /** Whether garden cell `cell` lies in an avoid mark. */
+  #avoided(cell: number, marks: MarkRegistry): boolean {
+    this.#surface.anchor(cell, this.#anchor, 0);
+    return marks.covers('avoid', this.#anchor[0] ?? 0, this.#anchor[2] ?? 0);
+  }
+
+  /** A walkable cell at a random point in one of the gather marks, or −1 without one. */
+  #inGatherMark(marks: MarkRegistry): number {
+    const count = marks.count('gather');
+    if (count === 0) return -1;
+    const mark = marks.nth('gather', this.#rng.int(count));
+    if (!mark) return -1;
+    const angle = this.#rng.float() * 2 * Math.PI;
+    const r = mark.radiusMm * this.#balance.scout.markSpread * Math.sqrt(this.#rng.float());
+    const x = mark.x + Math.cos(angle) * r;
+    const z = mark.z + Math.sin(angle) * r;
+    return this.#surface.nearestWalkable(x, z, Math.ceil(mark.radiusMm / this.#surface.cellMm));
   }
 
   // --- walking --------------------------------------------------------------------------
@@ -297,7 +360,7 @@ export class NpcBrain {
       case STEP_PATROL: {
         const left = (agents.patrolLeft[i] ?? 1) - 1;
         agents.patrolLeft[i] = Math.max(0, left);
-        if (left > 0) this.#patrolOn(i);
+        if (left > 0) this.#patrolOn(i, ctx, false);
         else this.#goHome(i);
         break;
       }
@@ -321,7 +384,7 @@ export class NpcBrain {
   /** No way to the goal: a scout tries another waypoint, others give up. */
   #blocked(i: number, ctx: BrainContext): void {
     const agents = this.#agents;
-    if (agents.step[i] === STEP_PATROL) this.#patrolOn(i);
+    if (agents.step[i] === STEP_PATROL) this.#patrolOn(i, ctx, false);
     else if (agents.step[i] === STEP_TO_STORE) this.#unload(i, ctx);
     else this.#abort(i);
   }
@@ -349,8 +412,10 @@ export class NpcBrain {
     const z = this.#pos[2] ?? 0;
     let found: FoodItem | null = null;
     let nearest = Number.POSITIVE_INFINITY;
+    const marks = ctx.marks;
     for (const item of ctx.food.items) {
       if (item.spoiled || item.eaten || this.#jobs.find('haul', item.id)) continue;
+      if (marks?.covers('avoid', item.x, item.z)) continue;
       const distance = Math.hypot(item.x - x, item.z - z) - this.#planner.radiusOf(item);
       if (distance <= this.#balance.scout.detectMm && distance < nearest) {
         found = item;
@@ -368,7 +433,7 @@ export class NpcBrain {
     for (let p = 0; p < plants.length; p++) {
       const plant = plants[p];
       const herd = ctx.aphids?.byPlant(p);
-      if (!plant || !herd || herd.known) continue;
+      if (!plant || !herd || herd.known || marks?.covers('avoid', plant.x, plant.z)) continue;
       if (Math.hypot(plant.x - x, plant.z - z) - plant.reachMm > this.#balance.scout.detectMm) {
         continue;
       }
@@ -588,7 +653,13 @@ export class NpcBrain {
     const job = item && usable ? this.#jobs.find('haul', item.id) : null;
     // With nobody scouting it goes back to the allocator, which sends one out again.
     const scouting = agents.countTask(TASK_SCOUT) > 0;
-    if (agents.task[i] === TASK_HAUL && scouting && job && this.#jobs.claim(job)) {
+    if (
+      agents.task[i] === TASK_HAUL &&
+      scouting &&
+      job &&
+      this.#allocator.keeps(agents, i, 'forage', ctx.colony, this.#jobs, ctx) &&
+      this.#jobs.claim(job)
+    ) {
       // Another trip to the same food, while it has a place free.
       agents.job[i] = job.id;
       agents.tripStart[i] = ctx.simMs;
@@ -607,6 +678,8 @@ export class NpcBrain {
     const agents = this.#agents;
     const plant = agents.item[i] ?? -1;
     const herd = ctx.aphids?.byPlant(plant) ?? null;
+    const place = this.#places.plants[plant];
+    const avoided = place !== undefined && ctx.marks?.covers('avoid', place.x, place.z) === true;
     let job = herd ? this.#jobs.find('tendAphids', plant) : null;
     let finder = false;
     if (herd && !job && herd.known === false) {
@@ -615,11 +688,17 @@ export class NpcBrain {
       ctx.events.emit({ type: 'AphidsFound', plant });
       finder = true;
     }
-    if (herd?.known && !job) {
+    if (herd?.known && !job && !avoided) {
       job = this.#jobs.post('tendAphids', plant, this.#planner.tendSlotsFor(herd));
     }
     const scouting = agents.countTask(TASK_SCOUT) > 0;
-    if (job && (finder || scouting) && this.#jobs.claim(job)) {
+    if (
+      job &&
+      !avoided &&
+      (finder || scouting) &&
+      this.#allocator.keeps(agents, i, 'tend', ctx.colony, this.#jobs, ctx) &&
+      this.#jobs.claim(job)
+    ) {
       agents.job[i] = job.id;
       agents.tripStart[i] = ctx.simMs;
       this.#goToAphids(i);
@@ -634,11 +713,21 @@ export class NpcBrain {
   #recruit(i: number, item: FoodItem, ctx: BrainContext): void {
     const agents = this.#agents;
     let job = this.#jobs.find('haul', item.id);
+    // Marked to be avoided while the scout was away: no news to give.
+    if (!job && ctx.marks?.covers('avoid', item.x, item.z)) {
+      agents.task[i] = TASK_NEST;
+      agents.item[i] = -1;
+      agents.state[i] = STATE_IDLE;
+      return;
+    }
     if (!job) {
       job = this.#jobs.post('haul', item.id, this.#planner.slotsFor(item));
       ctx.events.emit({ type: 'FoodFound', id: item.id, kind: item.kind });
     }
-    if (this.#jobs.claim(job)) {
+    if (
+      this.#allocator.keeps(agents, i, 'forage', ctx.colony, this.#jobs, ctx) &&
+      this.#jobs.claim(job)
+    ) {
       agents.task[i] = TASK_HAUL;
       agents.job[i] = job.id;
       agents.tripStart[i] = ctx.simMs;
@@ -652,17 +741,25 @@ export class NpcBrain {
 
   // --- giving up ------------------------------------------------------------------------
 
-  /** Whether the food or aphids an ant goes for (or works at) are still there and its job. */
+  /**
+   * Whether the food or aphids an ant goes for (or works at) are still there, still its job,
+   * and not marked to be avoided.
+   */
   #stillWanted(i: number, ctx: BrainContext): boolean {
     const agents = this.#agents;
+    const marks = ctx.marks;
     if (agents.task[i] === TASK_TEND) {
-      if (!ctx.aphids?.byPlant(agents.item[i] ?? -1)) return false;
+      const plant = agents.item[i] ?? -1;
+      if (!ctx.aphids?.byPlant(plant)) return false;
+      const place = this.#places.plants[plant];
+      if (place && marks?.covers('avoid', place.x, place.z)) return false;
       // A finder has no job yet.
       const job = agents.job[i] ?? -1;
       return job < 0 || this.#jobs.byId(job) !== null;
     }
     const item = ctx.food.byId(agents.item[i] ?? -1);
     if (!item || item.spoiled || item.eaten) return false;
+    if (marks?.covers('avoid', item.x, item.z)) return false;
     return agents.task[i] !== TASK_HAUL || this.#jobs.byId(agents.job[i] ?? -1) !== null;
   }
 

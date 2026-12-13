@@ -1,0 +1,87 @@
+import { ColonyController } from '@application/controllers/ColonyController';
+import { LocalSimulationPort } from '@application/LocalSimulationPort';
+import { DirectivesPresenter } from '@application/presenters/DirectivesPresenter';
+import { EventBus } from '@domain/core/EventBus';
+import { WorkShares } from '@domain/labor/WorkShares';
+import { CommandProcessor } from '@domain/sim/CommandProcessor';
+import { Simulation } from '@domain/sim/Simulation';
+import { SystemScheduler } from '@domain/sim/SystemScheduler';
+import { BASE_STEP_MS } from '@domain/sim/timing';
+import { MarkRegistry } from '@domain/world/MarkRegistry';
+import { markCommandHandlers } from '@domain/world/markCommandHandlers';
+import { describe, expect, it } from 'vitest';
+import { createState, testCommandHandlers, wallAt } from '../../support/testSimulation';
+
+const RULES = { radiusMm: [15, 60] as const, maxMarks: 3, entranceClearMm: 40 };
+const GARDEN = { halfMm: 250, entrance: { x: 0, z: 0 } };
+
+function setup() {
+  const events = new EventBus();
+  const simulation = new Simulation({
+    state: {
+      ...createState(),
+      shares: new WorkShares({ forage: 50, tend: 50 }),
+      marks: new MarkRegistry(null),
+    },
+    scheduler: new SystemScheduler([], BASE_STEP_MS),
+    commands: new CommandProcessor({
+      ...testCommandHandlers(),
+      ...markCommandHandlers(RULES, GARDEN),
+    }),
+    events,
+  });
+  const port = new LocalSimulationPort(simulation, events);
+  const controller = new ColonyController(port, 30);
+  const presenter = new DirectivesPresenter(port, controller, RULES.maxMarks);
+  let tick = 0;
+  const step = () => {
+    port.step(wallAt(++tick));
+    port.flushEvents();
+    presenter.refresh();
+  };
+  return { port, controller, presenter, step };
+}
+
+describe('DirectivesPresenter', () => {
+  it('shows the split, the marks and the armed tool', () => {
+    const { port, controller, presenter, step } = setup();
+    const first = presenter.getSnapshot();
+    expect(first.available).toBe(true);
+    expect(first.works.map((w) => [w.kind, w.percent, w.ants])).toEqual([
+      ['forage', 50, 0],
+      ['tend', 50, 0],
+    ]);
+    expect(first.marks).toEqual([]);
+    controller.setShare(first.shares ?? { forage: 50, tend: 50 }, 'forage', 70);
+    controller.arm('gather');
+    expect(presenter.getSnapshot().tool).toBe('gather');
+    controller.placeMark(100, 100);
+    step();
+    const next = presenter.getSnapshot();
+    expect(next.shares).toEqual({ forage: 70, tend: 30 });
+    expect(next.works.map((w) => w.percent)).toEqual([70, 30]);
+    expect(next.marks).toEqual([{ id: 1, kind: 'gather' }]);
+    expect(next.tool).toBeNull();
+    // The same answers while nothing changed: the panel does not re-render.
+    expect(port.query({ type: 'Marks' })).toBe(port.query({ type: 'Marks' }));
+    expect(port.query({ type: 'Directives' })).toBe(port.query({ type: 'Directives' }));
+    step();
+    expect(presenter.getSnapshot()).toBe(next);
+  });
+
+  it('shows why a mark was turned down until the tool is armed again', () => {
+    const { controller, presenter, step } = setup();
+    controller.arm('avoid');
+    controller.placeMark(10, 10);
+    step();
+    expect(presenter.getSnapshot().rejection).toBe('near-entrance');
+    expect(presenter.getSnapshot().marks).toEqual([]);
+    controller.arm('avoid');
+    expect(presenter.getSnapshot().rejection).toBeNull();
+    controller.placeMark(150, 0);
+    step();
+    expect(presenter.getSnapshot().rejection).toBeNull();
+    expect(presenter.getSnapshot().marks).toEqual([{ id: 1, kind: 'avoid' }]);
+    presenter.dispose();
+  });
+});

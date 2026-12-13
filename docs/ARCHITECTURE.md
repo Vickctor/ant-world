@@ -161,16 +161,18 @@ hangyavilag/
       garden/               terrainMesh (GroundShape → háló), TerrainView, GrassField, grassTuft, grassLod,
                             GardenDecorView (kövek, levelek, növények, assetenként egy háló), FoodView (az élelem,
                             fajtánként egy friss és egy romlott háló), GardenPropsView
-                            (a mérőjelenet kellékei), PlantView, WeatherView, SeasonTint
+                            (a mérőjelenet kellékei), MarkerView (a jelölések, M1-08), PlantView, WeatherView,
+                            SeasonTint
       crowd/                antRig (csontszerződés), antColors (színtábla), placeholderAnt, syntheticClips,
                             AntCrowdView, SnapshotCrowdWriter (pillanatkép → példányok, kasztonkénti méret),
                             RegionCrowd (egy régió hangyái az asset-betöltőből), BroodView
       soil/                 SoilView (a fészekszelet), soilPalette, SlicePicker (képernyőpont → voxel)
-      habitat/              PropInstances, MarkerView
-      picking/              pickInstance (a rajzolt példányok vetítése, a mutatóhoz legközelebbi), SelectionHighlight
+      habitat/              PropInstances
+      picking/              pickInstance (a rajzolt példányok vetítése, a mutatóhoz legközelebbi), SelectionHighlight,
+                            GroundPicker (képernyőpont → kerti talajpont, M1-08)
     ui/
       components/           Button, Meter, Card, Stamp, Dialog
-      screens/              ColonyHud, ViewSwitch, WorkSharesPanel, UpgradesPanel, AntCard, AwaySummary, Journal, Settings,
+      screens/              ColonyHud, ViewSwitch, ColonyPanel (munkamegosztás és jelölések), UpgradesPanel, AntCard, AwaySummary, Journal, Settings,
                             NewGame, StartNotice (betöltés, másik fül, nem betölthető mentés)
       hooks/                useViewModel (a prezenterek bekötése)
       stores/               zustand vanilla store-ok a felület saját állapotához, ha lesz ilyen (ADR-0010)
@@ -360,13 +362,14 @@ interface DifficultyPolicy {
 A játékos a kolónia akarata ([ADR-0012](adr/0012-a-jatekos-szerepe-es-a-fejlodes.md)): nem tesz le ételt, nem tölt fel semmit, hanem súlyokat és célokat ad, amiket a hangyák a saját döntéseikben vesznek figyelembe.
 
 ```ts
-interface WorkShares { readonly forage: number; readonly nurse: number; readonly dig: number }  // összegük 1; később: guard
+type ShareTable = Readonly<Record<WorkKind, number>>;   // egész százalékok, összegük 100;
+                                                        // most forage és tend, később nurse, dig, guard
+class WorkShares { version: number; of(kind: WorkKind): number; quotas(cap: number, out: Int32Array): void }
 
-interface Mark {                          // felszíni jelölés vagy kamrajelölés
+interface MarkData {                      // felszíni jelölés (M1-08); a kamrajelölés az M3-ban jön
   readonly id: MarkId;
-  readonly kind: 'gather' | 'avoid' | 'chamber';
-  readonly purpose?: ChamberPurpose;      // 'brood' | 'store' | 'wintering'
-  readonly at: RegionPoint; readonly radiusMm: Mm;
+  readonly kind: 'gather' | 'avoid';      // később: 'chamber' purpose-szal ('brood' | 'store' | 'wintering')
+  readonly x: Mm; readonly z: Mm; readonly radiusMm: Mm;
 }
 
 interface ColonyTraits {                  // a faj alapértékeinek szorzói, a megvett fejlesztésekből számolva
@@ -380,8 +383,9 @@ interface ReserveLedger {
 }
 ```
 
-- A `LaborAllocator` a `WorkShares` arányait súlyként szorozza a hasznossági pontszámba; az egyedi hangya továbbra is maga választ.
-- A „gyűjtsetek innen” jelölésen belüli munkák prioritása nő; a „kerüljétek” területre nem kerül munka, és az útkeresés ott magas költséggel számol.
+- **Arányok** (M1-08, [ADR-0026](adr/0026-munkamegosztas-es-jelolesek.md)): a kint dolgozók létszámából minden munkafajta legfeljebb a saját részét kapja (kvóta, legnagyobb maradék). Ami 0%, azt nem végzik; a fel nem használt kvóta a fészekben marad. A felderítésnek nincs aránya. Az egyedi hangya a kvótán belül továbbra is maga választ.
+- **Jelölések:** a „gyűjtsetek itt” jelölésen belüli munkák pontszáma háromszoros, és a felderítők arra is járnak. A „kerüljétek” területre nem kerül munka, és az útkeresés ott cellánkénti többletköltséggel számol (nem fal). A bejárat környéke nem jelölhető kerülendőnek. Legfeljebb 8 jelölés, 15–60 mm sugárral.
+- A mentésben a `directives.workShares` és a `world.marks` tartja (7-es séma).
 - A fejlesztések adatként élnek (`content/upgrades`): ár, feltétel (bélyegző), hatás a `ColonyTraits`-re. A modell a faj értékeit mindig a `ColonyTraits` szorzóival együtt olvassa, így egy új fejlesztés új adatsor, nem új `if`-ág.
 
 ## Idő és szimulációs ciklus
@@ -569,7 +573,9 @@ Az M1-06 óta (ADR-0024) ez működik:
 
 Az M1-07 óta (ADR-0025) a második munkafajta a levéltetű-gondozás (`tendAphids`, a `tend` munkaterület): a felderítő megtalálja a telepet, a fejők 30 másodperces körökben megtöltik a begyüket, és hazaviszik a mézharmatot. Az utak fajtánként külön átlagot kapnak.
 
-A munka modellállapot (`ColonyLabor`, 5-ös séma; a levéltetvekkel 6-os). Az elosztó semmit nem tárol: minden döntést a modellből számol, amikor egy hangya kér, így a betöltött játék pontosan úgy folytatódik, mint a meg nem szakított.
+Az M1-08 óta (ADR-0026) a játékos arányai kvótát adnak a két munkafajtának, a jelölések pedig a pontszámot és az útkeresést módosítják (lásd „Irányítás és fejlődés”).
+
+A munka modellállapot (`ColonyLabor`, 5-ös séma; a levéltetvekkel 6-os, az arányokkal és a jelölésekkel 7-es). Az elosztó semmit nem tárol: minden döntést a modellből számol, amikor egy hangya kér, így a betöltött játék pontosan úgy folytatódik, mint a meg nem szakított.
 
 Az útidő nem hangolt állandó: a `TripStats` a kolónia saját élő játékából méri (mozgóátlag), és ha még nincs adat, a `Pathfinder` távolságából becsül. Egy **kalibrációs teszt** 10, 50, 150 és 300 hangyás kolóniákon fél órát futtat mindkét módban ugyanabból a mentésből, és elvárja, hogy a behordott mennyiség ±25%-on, a mérők és a fiókák ±10%-on belül egyezzenek. A `tools/calibrate.ts` az eltérésből újraszámolja a hatékonysági tényezőket.
 
@@ -705,9 +711,10 @@ interface MoistureField {   // a vékony szeletben és a felszínen 2D mező, m�
 ### Navigáció
 
 ```ts
-interface NavGraph {                     // a szelet (NavSpace) és a felszín (SurfaceNav) közös felülete
+interface NavGraph {                     // a szelet (NavSpace), a felszín (SurfaceNav) és a növény (PlantNav) közös felülete
   readonly cellCount: number;
-  readonly version: number;              // nő, ha a járhatóság változik
+  readonly version: number;              // nő, ha a járhatóság vagy a költség változik
+  readonly cellCost: Uint8Array | null;  // M1-08: a cellába lépés többletköltsége (legfeljebb 48), null = nincs
   readonly adjacency: Adjacency;         // cellánként egy bitmaszk: irány → cellaeltolás és lépésköltség
   isWalkable(c: CellId): boolean;
   neighbors(c: CellId, outCells: Int32Array, outCosts: Uint8Array): number;
@@ -733,7 +740,8 @@ interface Pathfinder {
 - **Metszetsík és kertszél:** a szelet elülső és hátsó síkja nem járható felület, a kertfolt szélét láthatatlan akadály zárja, így a hangyák nem hagyják el a színteret. Tudatos egyszerűsítés.
 - **Felszín:** 5 mm-es, 8-szomszédos rács a magasságmezőn ([ADR-0015](adr/0015-voxel-halo-es-navigacio.md)); a kő és a növény szára akadály, a hangya fél testszélességnyi távolságot tart tőlük, és átlósan nem vág le sarkot. A hangya a cellák között nem a középpontokon, hanem egyenesen halad, ameddig a látóvonal engedi (legfeljebb 4 cellát előre), és a pozícióját folyamatosan a talajra illeszti (`conform`). A fűszálakat a hangyák az MVP-ben nem másszák meg.
 - **Régiók között:** a `Pathfinder` régiónként tart gráfot; a portál két oldalára egy-egy mező épül (a portál felé), így a másik régióba tartó hangya előbb a portálhoz megy, ott átlép (a pillanatképben új generációval, a nézet nem interpolál át), majd a célja felé folytatja. Az M1-07 óta a régiók közti szélességi keresés első lépés-táblát ad: a fészekből a növényre a hangya a bejáraton át a kertbe, onnan a növény tövéhez megy (`portalBetween` a következő portál).
-- **Útkeresés:** közös célokra (zónák, tárgyak, portálok) távolságmező egész költségű (10 / 14) Dijkstrával. A sor 16 vödrös gyűrű (Dial-algoritmus), a szomszédok a gráf bitmaszkjaiból jönnek; egy mezőépítés nem foglal memóriát. Mért költség: a fészekben 0,1 ms, a felszínen 0,3 ms (ADR-0015), ezért szinkron fut a szimulációban, ami megőrzi a determinizmust. Egyedi célra később A* jöhet, ha kell.
+- **Útkeresés:** közös célokra (zónák, tárgyak, portálok) távolságmező egész költségű (10 / 14) Dijkstrával, a célcella többletköltségével együtt. A sor 64 vödrös gyűrű (Dial-algoritmus), a szomszédok a gráf bitmaszkjaiból jönnek; egy mezőépítés nem foglal memóriát. Mért költség: a fészekben 0,1 ms, a felszínen 0,3 ms (ADR-0015), ezért szinkron fut a szimulációban, ami megőrzi a determinizmust. Egyedi célra később A* jöhet, ha kell.
+- **Többletköltség** (M1-08, [ADR-0026](adr/0026-munkamegosztas-es-jelolesek.md)): a kerülendő hely cellái a felszínen 40-et kapnak. A `nextStep` a távolság és a belépési költség összegét hasonlítja, a látóvonal nem vág át drágább cellán. Ha a jelölések változnak, a `Pathfinder.forget` eldobja a felszín mezőit.
 - **Érvénytelenítés:** a `NavSpace.sync()` a `VoxelChangeLog`-ból csak a változás körüli dobozt frissíti (járhatóság egy, szomszédsági maszk két voxel sugárban), és növeli a `version`-t; az elavult mezők tickenként legfeljebb kettesével épülnek újra, addig a régi mező vezet. Az „elérhetetlen” önálló érték, mert a beomlásnál szükség lesz rá.
 - **Mozgás:** a `Locomotion` szerkezet-tömbös (SoA) tárban tartja a hangyák régióját, celláját, célját, sebességét és irányát. A haladási irányt legfeljebb 7 rad/s-mal, a „fel” irányt 9/s-os simítással forgatja, így a fordulók és a fal–mennyezet átmenetek simák. A pózt kvaternióként írja a pillanatképbe.
 - **Torlódás:** cellánként legfeljebb 2 hangya (`Occupancy`, M1-11). Ha a következő cella tele van, a hangya egyenlő távolságú szomszédot választ jobbra tartással, így a padló és a mennyezet sávvá válik; N tick várakozás után átfér, így nincs holtpont. Addig az egyenlő távolságú szomszédok közül hangyánként rögzített döntés (`tieBreak`) választ, ami már szétteríti a hangyákat a párhuzamos sávokon.
@@ -751,8 +759,8 @@ type Command =
                                                          // M0-08: korong kiásása / betemetése a szeletben
   | { type: 'DebugSetWeather'; kind: WeatherKind | null } // M1-től: időjárás kényszerítése
   | { type: 'RenameAnt'; antId: AntId; name: string }
-  | { type: 'SetWorkShares'; shares: WorkShares }
-  | { type: 'MarkSurface'; kind: 'gather' | 'avoid'; at: RegionPoint; radiusMm: Mm }
+  | { type: 'SetWorkShares'; shares: ShareTable }      // M1-08: egész százalékok, összegük 100
+  | { type: 'MarkSurface'; kind: 'gather' | 'avoid'; x: Mm; z: Mm; radiusMm: Mm }   // M1-08: a kertben
   | { type: 'ClearMark'; markId: MarkId }
   | { type: 'BuyUpgrade'; upgrade: UpgradeId }          // M2-től
   | { type: 'MarkChamber'; purpose: ChamberPurpose; cell: CellId }   // M3-tól
@@ -760,7 +768,8 @@ type Command =
   | { type: 'SetRation'; level: RationLevel };          // M4-től
   // hangya-mód: PlayerMove | PlayerDig | PlayerPlaceSoil | PlayerInteract
 
-type RejectionCode = 'unknown-command' | 'invalid-value' | 'no-change';   // bővül, pl. 'not-enough-reserve', 'locked'
+type RejectionCode = 'unknown-command' | 'invalid-value' | 'no-change' | 'not-found'
+  | 'too-many' | 'near-entrance' | 'outside-garden';   // bővül, pl. 'not-enough-reserve', 'locked'
 
 interface CommandHandler<C extends Command> {
   validate(state: SimState, cmd: C): RejectionCode | null;   // nem változtat az állapoton
@@ -780,7 +789,8 @@ interface SimulationPort {
   send(cmd: Command): void;                          // elutasítás esetén CommandRejected esemény jön
   query<Q extends Query>(q: Q): QueryResult<Q>;      // Time, StateHash (M0-04), Colony (M1-02), Ant (M1-03), Needs (M1-04),
                                                      // Food (M1-05, verzió szerint gyorsítótárazva), Labor (M1-06),
-                                                     // Aphids (M1-07, a telepek és az ülőhelyek, verzió szerint)
+                                                     // Aphids (M1-07, a telepek és az ülőhelyek, verzió szerint),
+                                                     // Directives és Marks (M1-08, verzió szerint)
   readonly snapshots: SnapshotBuffer | null;         // M0-08-tól: előző és aktuális pillanatkép az interpolációhoz
   on<K extends DomainEvent['type']>(type: K, h: Handler<K>): Unsubscribe;
 }
@@ -831,7 +841,7 @@ A `SnapshotBuffer` (application) a két utolsó pillanatképet tartja: a szimul�
 - **React 19** csak a DOM-felülethez (HUD, kártyák, képernyők); a 3D vászonhoz nem nyúl.
 - **Állapot:** a prezenterek keretrendszer nélküli, feliratkozható view modelt adnak (`subscribe(listener)` + `getSnapshot()`, a React `useSyncExternalStore` szerződése szerint). A közös `Presenter` alaposztály csak akkor ad új objektumot és csak akkor értesít, ha a view model ténylegesen megváltozott. A `PresenterScheduler` a játékciklus képkockáiból legfeljebb 4 Hz-en frissíti őket.
 - **Bekötés:** a komponensek a `useViewModel(presenter)` hookkal iratkoznak fel, közvetlenül a `useSyncExternalStore`-ral. A zustand csak a felület saját állapotához jön, ha lesz ilyen (nyitott ablak, kijelölt hangya); lásd [ADR-0010](adr/0010-prezenterek-bekotese.md). Így az `application` nem függ sem a Reacttól, sem a zustandtól, és a játékállapot a modellben marad.
-- **Akciók:** a komponensek a vezérlőket hívják (`ColonyController.setWorkShares(...)`), soha nem a modellt.
+- **Akciók:** a komponensek a vezérlőket hívják (`ColonyController.setShare(...)`, `.arm('avoid')`), soha nem a modellt. A vezérlő állapota (melyik jelölőeszköz van bekapcsolva) a felületé, nem a modellé.
 - **Fordítás:** `ui/i18n/hu.ts` típusos kulcsokkal; a `t('needs.sugar.low')` hiányzó kulcsnál fordítási hibát ad. Később egy `en.ts` hozzáadható.
 - **Stílus:** CSS Modules és CSS-változós design tokenek (`styles/tokens.css`) a természetbúvár-napló stílushoz; ikonok SVG-ben.
 

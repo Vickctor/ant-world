@@ -1,4 +1,4 @@
-import { type NavGraph, STEP_DIAGONAL, UNREACHABLE } from './NavGraph';
+import { MAX_CELL_COST, type NavGraph, STEP_DIAGONAL, UNREACHABLE } from './NavGraph';
 
 /** Step costs to one goal cell from every cell of a region; `UNREACHABLE` where cut off. */
 export class DistanceField {
@@ -17,16 +17,17 @@ export class DistanceField {
 }
 
 /** Buckets of the queue: more than the largest step cost, a power of two for the mask. */
-const BUCKETS = 16;
+const BUCKETS = 64;
 const BUCKET_MASK = BUCKETS - 1;
-if (STEP_DIAGONAL >= BUCKETS) {
+if (STEP_DIAGONAL + MAX_CELL_COST >= BUCKETS) {
   throw new Error('Step costs must stay below the bucket count');
 }
 
 /**
  * Builds distance fields with Dijkstra over the graph's neighbour masks. Step costs are small
- * integers, so the queue is a ring of buckets (Dial's algorithm): every open distance lies
- * within one step cost of the smallest, so cost-mod-16 buckets never mix two distances.
+ * integers (a step, plus what the cell stepped onto adds), so the queue is a ring of buckets
+ * (Dial's algorithm): every open distance lies within one step cost of the smallest, so
+ * cost-mod-64 buckets never mix two distances.
  * Each bucket is a doubly linked list over cells, so lowering a distance moves the cell in
  * O(1). The lists are kept between builds: a build allocates nothing.
  */
@@ -49,6 +50,7 @@ export class FieldBuilder {
       return;
     }
     const { masks, deltas, costs } = graph.adjacency;
+    const extra = graph.cellCost;
     const next = this.#next;
     const prev = this.#prev;
     const head = this.#head;
@@ -73,13 +75,15 @@ export class FieldBuilder {
       if (after >= 0) prev[after] = -1;
       open--;
 
+      // A path from a neighbour comes onto this cell: what the cell adds counts once.
+      const onto = extra ? Math.min(MAX_CELL_COST, extra[cell] ?? 0) : 0;
       let mask = masks[cell] ?? 0;
       while (mask !== 0) {
         const low = mask & -mask;
         const k = 31 - Math.clz32(low);
         mask ^= low;
         const neighbour = cell + (deltas[k] ?? 0);
-        const candidate = current + (costs[k] ?? 0);
+        const candidate = current + (costs[k] ?? 0) + onto;
         const known = dist[neighbour] ?? UNREACHABLE;
         if (candidate >= known) continue;
         if (known === UNREACHABLE) {

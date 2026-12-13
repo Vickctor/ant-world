@@ -2,10 +2,12 @@ import type { Caste } from '../colony/Ant';
 import type { ResourceAmounts } from '../colony/Stores';
 import type { RngState } from '../core/Rng';
 import type { SavedLabor } from '../labor/ColonyLabor';
+import type { ShareTable } from '../labor/WorkShares';
 import type { SoilMaterialId } from '../soil/SoilMaterial';
 import type { GamePhase } from '../time/GamePhase';
 import type { SavedAphids } from '../world/AphidColony';
 import type { FoodItemData } from '../world/FoodItem';
+import type { SavedMarks } from '../world/MarkRegistry';
 import type { GameConfig } from './GameConfig';
 import type { SystemTiming } from './SystemScheduler';
 
@@ -14,7 +16,7 @@ import type { SystemTiming } from './SystemScheduler';
  * refused (ADR-0018). Raising it needs a migration and a golden save of the old version
  * (`tests/golden-saves`).
  */
-export const SAVE_SCHEMA_VERSION = 6;
+export const SAVE_SCHEMA_VERSION = 7;
 
 /**
  * The whole model as plain data: what `serialize` writes and `hydrate` reads. Typed arrays
@@ -29,6 +31,16 @@ export interface SaveGame {
   /** When each system last ran, by system id. */
   readonly systems: Readonly<Record<string, SystemTiming>>;
   readonly world: SavedWorld;
+  /**
+   * The player's directives (M1-08, schema 7); null without a colony, or in older saves,
+   * which get the even split.
+   */
+  readonly directives: SavedDirectives | null;
+}
+
+export interface SavedDirectives {
+  /** The split of the outside work, in whole percent per kind. */
+  readonly workShares: ShareTable;
 }
 
 export interface SavedTime {
@@ -62,6 +74,11 @@ export interface SavedWorld {
    * saves, whose plants get a new colony each.
    */
   readonly aphids: readonly SavedAphids[] | null;
+  /**
+   * The player's marks on the garden (M1-08, schema 7); null without a garden, or in older
+   * saves, which have none.
+   */
+  readonly marks: SavedMarks | null;
 }
 
 export interface SavedFood {

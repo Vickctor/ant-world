@@ -125,4 +125,33 @@ describe('Pathfinder', () => {
     const from = surface.cellAt(-15, 0);
     expect(pathfinder.lookahead(REGION_SURFACE, from, field, 0, 4)).toBe(surface.cellAt(5, 0));
   });
+
+  it('leads round an avoid mark, and forgets its fields when the marks change', () => {
+    const terrain = new SurfaceTerrain(20, 5, new Float32Array(441));
+    const surface = new SurfaceNav(terrain, 5, [], 0);
+    const pathfinder = new Pathfinder([surface], [], 4);
+    const goal = surface.cellAt(30, 0);
+    const start = surface.cellAt(-30, 0);
+    const walk = () => {
+      const field = pathfinder.field(REGION_SURFACE, goal);
+      const cells: number[] = [];
+      let cell = start;
+      for (let k = 0; k < 60 && cell !== goal && cell >= 0; k++) {
+        cell = pathfinder.nextStep(REGION_SURFACE, cell, field, 0);
+        cells.push(cell);
+      }
+      expect(cell).toBe(goal);
+      return cells;
+    };
+    const straight = walk();
+    expect(straight.some((cell) => cell === surface.cellAt(0, 0))).toBe(true);
+    const builds = pathfinder.builds;
+    surface.setAvoided([{ id: 1, kind: 'avoid', x: 0, z: 0, radiusMm: 15 }], 40);
+    pathfinder.forget(REGION_SURFACE);
+    const round = walk();
+    // Built afresh at once, not left stale for a later tick's budget.
+    expect(pathfinder.builds).toBe(builds + 1);
+    expect(round.every((cell) => (surface.cellCost[cell] ?? 0) === 0)).toBe(true);
+    expect(round).not.toContain(surface.cellAt(0, 0));
+  });
 });

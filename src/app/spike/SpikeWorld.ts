@@ -15,6 +15,7 @@ import { uniformWalkers, WanderSystem } from '@domain/agents/WanderSystem';
 import { COLONY_COMMAND_HANDLERS } from '@domain/colony/colonyCommandHandlers';
 import { EventBus } from '@domain/core/EventBus';
 import type { RngStreams } from '@domain/core/RngStreams';
+import { WORK_SHARE_COMMAND_HANDLERS } from '@domain/labor/workShareCommandHandlers';
 import { NavSpace } from '@domain/nav/NavSpace';
 import { Pathfinder } from '@domain/nav/Pathfinder';
 import { CommandProcessor } from '@domain/sim/CommandProcessor';
@@ -29,6 +30,7 @@ import { GameClock } from '@domain/time/GameClock';
 import { TimeController } from '@domain/time/TimeController';
 import { TIME_COMMAND_HANDLERS } from '@domain/time/timeCommandHandlers';
 import { NO_GARDEN_FOOD_HANDLERS } from '@domain/world/foodCommandHandlers';
+import { NO_GARDEN_MARK_HANDLERS } from '@domain/world/markCommandHandlers';
 import { REGION_NEST, REGION_SURFACE } from '@domain/world/Region';
 import { SurfaceNav } from '@domain/world/SurfaceNav';
 import type { SurfaceTerrain } from '@domain/world/SurfaceTerrain';
@@ -135,6 +137,8 @@ export class SpikeWorld {
         food: null,
         aphids: null,
         labor: null,
+        shares: null,
+        marks: null,
       },
       scheduler: new SystemScheduler([this.npc], BASE_STEP_MS),
       commands: new CommandProcessor({
@@ -142,6 +146,8 @@ export class SpikeWorld {
         ...soilCommandHandlers(this.materials),
         ...COLONY_COMMAND_HANDLERS,
         ...NO_GARDEN_FOOD_HANDLERS,
+        ...WORK_SHARE_COMMAND_HANDLERS,
+        ...NO_GARDEN_MARK_HANDLERS,
       }),
       events,
     });

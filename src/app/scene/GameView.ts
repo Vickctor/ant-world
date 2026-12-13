@@ -1,9 +1,11 @@
+import type { ColonyController } from '@application/controllers/ColonyController';
 import type { SelectionController } from '@application/controllers/SelectionController';
 import type { ViewController } from '@application/controllers/ViewController';
-import type { AphidsInfo, FoodInfo } from '@application/SimulationPort';
+import type { AphidsInfo, FoodInfo, MarksInfo } from '@application/SimulationPort';
 import type { SnapshotBuffer } from '@application/SnapshotBuffer';
 import { SoilMeshSync } from '@application/soil/SoilMeshSync';
 import { NEST_SLICE } from '@content/blueprints/nestSlice';
+import type { Unsubscribe } from '@domain/core/EventBus';
 import { ChunkLayout } from '@domain/soil/ChunkLayout';
 import type { VoxelGrid } from '@domain/soil/VoxelGrid';
 import type { GardenGround } from '@domain/world/GardenGround';
@@ -18,6 +20,9 @@ import { type RenderBackend, RendererFactory } from '@view3d/gfx/RendererFactory
 import type { WebGPURenderer } from '@view3d/gfx/three';
 import { GameScene } from './GameScene';
 
+/** The cursor over the scene: a hand over an ant, a crosshair to place a mark. */
+export type HoverCursor = 'pointer' | 'crosshair' | 'not-allowed' | '';
+
 export interface GameViewInput {
   readonly ground: GardenGround;
   /** The nest slice's soil; read-only here, re-meshed where the model changed it. */
@@ -30,6 +35,12 @@ export interface GameViewInput {
   readonly food: () => FoodInfo | null;
   /** The garden's aphids (M1-07), asked for as often as the food. */
   readonly aphids: () => AphidsInfo | null;
+  /** The player's marks on the garden (M1-08), asked for as often as the food. */
+  readonly marks: () => MarksInfo | null;
+  /** The directives: with a mark tool armed, a click on the garden places a mark. */
+  readonly directives: ColonyController;
+  /** The size of a mark the tool places (mm), for its preview under the pointer. */
+  readonly markRadiusMm: number;
   /** The picked ant: the scene draws its ring and follows it. */
   readonly selection: SelectionController;
   /** The HUD's view switch; the scene's switch is attached to it once the scene is up. */
@@ -54,6 +65,7 @@ export class GameView {
   #renderer: WebGPURenderer | null = null;
   #scene: GameScene | null = null;
   #lastFrameMs = -1;
+  #stopTool: Unsubscribe = () => {};
   #settle: () => void = () => {};
   /**
    * Settles once the first frame is drawn (shaders compiled), or the view failed: the game
@@ -104,8 +116,13 @@ export class GameView {
       this.#input.selection,
       this.#input.food,
       this.#input.aphids,
+      this.#input.marks,
     );
     this.#scene = scene;
+    // A tool put away (placed, or cancelled in the panel) takes its preview with it.
+    this.#stopTool = this.#input.directives.onChange(() => {
+      if (!this.#input.directives.tool) scene.aimMark(null);
+    });
     this.#soil.requestAll();
     scene.views.onChange(this.#input.onViewChange);
     this.#input.views.attach(scene.views);
@@ -135,10 +152,19 @@ export class GameView {
     this.#settle();
   }
 
-  /** A click on the scene: picks the ant under it, or lets go of the picked one. */
+  /**
+   * A click on the scene: with a mark tool armed, places its mark on the garden there;
+   * otherwise picks the ant under it, or lets go of the picked one.
+   */
   readonly tap = (ndcX: number, ndcY: number): void => {
     const scene = this.#scene;
     if (!scene) return;
+    const directives = this.#input.directives;
+    if (directives.tool) {
+      const point = scene.pickGround(ndcX, ndcY);
+      if (point) directives.placeMark(point[0] ?? 0, point[1] ?? 0);
+      return;
+    }
     const id = scene.pick(ndcX, ndcY);
     if (id >= 0) {
       this.#input.selection.select(id);
@@ -147,9 +173,25 @@ export class GameView {
     }
   };
 
-  /** Whether an ant is drawn under the pointer (for the cursor). */
-  readonly hover = (ndcX: number, ndcY: number): boolean =>
-    (this.#scene?.pick(ndcX, ndcY) ?? -1) >= 0;
+  /**
+   * The pointer moved: the cursor to show. With a mark tool armed, the mark's preview follows
+   * it over the garden (a crosshair); otherwise a hand over an ant.
+   */
+  readonly hover = (ndcX: number, ndcY: number): HoverCursor => {
+    const scene = this.#scene;
+    if (!scene) return '';
+    const tool = this.#input.directives.tool;
+    if (tool) {
+      scene.aimMark(tool, ndcX, ndcY, this.#input.markRadiusMm);
+      return scene.pickGround(ndcX, ndcY) ? 'crosshair' : 'not-allowed';
+    }
+    return scene.pick(ndcX, ndcY) >= 0 ? 'pointer' : '';
+  };
+
+  /** The pointer left the scene: no mark preview. */
+  readonly leave = (): void => {
+    this.#scene?.aimMark(null);
+  };
 
   /** One frame: re-mesh changed soil, move the camera, draw. */
   readonly frame = (nowMs: number): void => {
@@ -166,6 +208,7 @@ export class GameView {
   };
 
   dispose(): void {
+    this.#stopTool();
     this.#input.views.attach(null);
     this.#soil.dispose();
     this.#meshing.dispose();

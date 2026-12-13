@@ -1,12 +1,15 @@
+import type { ColonyController } from '@application/controllers/ColonyController';
 import type { SelectionController } from '@application/controllers/SelectionController';
 import type { ViewController } from '@application/controllers/ViewController';
 import type { AntCardViewModel } from '@application/presenters/AntCardPresenter';
+import type { DirectivesViewModel } from '@application/presenters/DirectivesPresenter';
 import type { HudViewModel } from '@application/presenters/HudPresenter';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
 import type { ViewViewModel } from '@application/presenters/ViewPresenter';
 import type { ReactNode } from 'react';
 import { AntCard } from './screens/AntCard';
 import { ColonyHud } from './screens/ColonyHud';
+import { ColonyPanel } from './screens/ColonyPanel';
 import { ViewSwitch } from './screens/ViewSwitch';
 import './styles/tokens.css';
 import './styles/paper.css';
@@ -24,18 +27,26 @@ export interface AppProps {
     readonly presenter: ViewModelSource<AntCardViewModel>;
     readonly selection: SelectionController;
   };
+  /** The work split and the garden's marks (M1-08); omitted where nothing can be marked. */
+  readonly directives?: {
+    readonly presenter: ViewModelSource<DirectivesViewModel>;
+    readonly controller: ColonyController;
+  };
   /** The 3D scene, drawn behind the HUD. */
   readonly scene?: ReactNode;
 }
 
 /** Root of the game UI: the 3D garden fills the background, the HUD sits on top. */
-export function App({ hud, view, antCard, scene }: AppProps) {
+export function App({ hud, view, antCard, directives, scene }: AppProps) {
   return (
     <main className={styles.app} data-testid="app-root">
       {scene}
       <ColonyHud hud={hud} />
       {view && <ViewSwitch view={view.presenter} controller={view.controller} />}
       {antCard && <AntCard card={antCard.presenter} selection={antCard.selection} />}
+      {directives && (
+        <ColonyPanel panel={directives.presenter} controller={directives.controller} />
+      )}
     </main>
   );
 }

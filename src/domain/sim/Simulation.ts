@@ -2,9 +2,11 @@ import type { Colony } from '../colony/Colony';
 import type { EventSink } from '../core/DomainEvent';
 import { StateHasher } from '../core/StateHasher';
 import { type EpochMs, simMs } from '../core/units';
+import type { WorkShares } from '../labor/WorkShares';
 import type { GameClockView } from '../time/GameClock';
 import type { TimeView } from '../time/TimeController';
 import type { AphidColonies } from '../world/AphidColony';
+import type { MarkRegistry } from '../world/MarkRegistry';
 import type { SurfaceFood } from '../world/SurfaceFood';
 import type { Command } from './Command';
 import type { CommandProcessor } from './CommandProcessor';
@@ -55,6 +57,16 @@ export class Simulation {
   /** The aphids on the garden's plants, for queries (M1-07). */
   get aphids(): AphidColonies | null {
     return this.#state.aphids;
+  }
+
+  /** The player's split of the outside work, for queries (M1-08). */
+  get shares(): WorkShares | null {
+    return this.#state.shares;
+  }
+
+  /** The player's marks on the garden, for queries (M1-08). */
+  get marks(): MarkRegistry | null {
+    return this.#state.marks;
   }
 
   /** The colony, for queries; change it only through commands. */
@@ -116,6 +128,12 @@ export class Simulation {
     }
     if (state.labor) {
       hasher.add(state.labor);
+    }
+    if (state.shares) {
+      hasher.add(state.shares);
+    }
+    if (state.marks) {
+      hasher.add(state.marks);
     }
     return hasher.digest();
   }
