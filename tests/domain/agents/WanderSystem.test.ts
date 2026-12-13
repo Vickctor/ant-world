@@ -75,7 +75,7 @@ function world(ants: number, outsideShare: number, seed = 5) {
 
 function run(sim: ReturnType<typeof createTestSimulation>, seconds: number): void {
   const steps = (seconds * 1_000) / sim.simulation.stepMs;
-  for (let i = 0; i < steps; i++) sim.simulation.step(wallAt(i));
+  for (let i = 0; i < steps; i++) sim.simulation.step(wallAt(sim.simulation.clock.tick + 1));
 }
 
 describe('WanderSystem', () => {

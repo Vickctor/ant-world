@@ -69,7 +69,7 @@ Olvasd el munka előtt:
 | `pnpm assets:gen [id…]` | Recept → nyers kimenet, előnézet, manifest (Blenderrel); azonosító nélkül az elavultak |
 | `pnpm assets:status` / `assets:build` / `assets:check` | Állapot / optimalizálás a `public/assets`-be (a `dev` és a `build` előtt magától fut) / elavultság és szerződés (a CI is futtatja) |
 
-Debug útvonalak (a megfelelő lépéstől): `/?debug` (szünet, sebesség, biológiai gyorsítás, fázis, teljesítmény, állapot-hash; `&seed=42&phase=established` reprodukálható indításhoz, az M4-től `&date=2027-01-15` dátumeltoláshoz), `/?spike=garden&n=300&backend=webgpu|webgl2&view=garden|slice&grass=off|low|medium|high&cam=overview|close&outside=0..100&repeat=1&freeze&orbit` (mérőjelenet: kert és fészekszelet, valódi talajjal és navigáló hangyákkal; az `outside` a felszínen kezdő hangyák százaléka; a szeletben kattintás ás, Shift + kattintás betemet), `/?viewer=<csoport vagy asset>` (asset-nézegető: `props`, `pebble`; `&cam=game` valós méret, `&backend=webgl2`).
+Debug útvonalak (a megfelelő lépéstől): `/?debug` (szünet, sebesség, biológiai gyorsítás, fázis, teljesítmény, állapot-hash; `&seed=42&phase=established` reprodukálható indításhoz, a mentés helyett új játékkal, az M4-től `&date=2027-01-15` dátumeltoláshoz), `/?spike=garden&n=300&backend=webgpu|webgl2&view=garden|slice&grass=off|low|medium|high&cam=overview|close&outside=0..100&repeat=1&freeze&orbit` (mérőjelenet: kert és fészekszelet, valódi talajjal és navigáló hangyákkal; az `outside` a felszínen kezdő hangyák százaléka; a szeletben kattintás ás, Shift + kattintás betemet), `/?viewer=<csoport vagy asset>` (asset-nézegető: `props`, `pebble`; `&cam=game` valós méret, `&backend=webgl2`).
 
 ## Eszközök és konvenciók
 

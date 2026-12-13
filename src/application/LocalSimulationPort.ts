@@ -2,13 +2,15 @@ import type { DomainEventOf, DomainEventType } from '@domain/core/DomainEvent';
 import type { EventBus, Unsubscribe } from '@domain/core/EventBus';
 import type { EpochMs } from '@domain/core/units';
 import type { Command } from '@domain/sim/Command';
+import type { SaveGame } from '@domain/sim/SaveGame';
 import type { Simulation } from '@domain/sim/Simulation';
+import type { SaveSource } from './SaveService';
 import type { SimulationDriver } from './SimulationDriver';
 import type { Query, QueryResult, QueryResults, SimulationPort, TimeInfo } from './SimulationPort';
 import type { SnapshotBuffer } from './SnapshotBuffer';
 
 /** Runs the simulation on the main thread (enough for ~300 ants; ADR-0001). */
-export class LocalSimulationPort implements SimulationPort, SimulationDriver {
+export class LocalSimulationPort implements SimulationPort, SimulationDriver, SaveSource {
   readonly snapshots: SnapshotBuffer | null;
   readonly #simulation: Simulation;
   readonly #events: EventBus;
@@ -21,6 +23,18 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver {
 
   get stepMs(): number {
     return this.#simulation.stepMs;
+  }
+
+  get tick(): number {
+    return this.#simulation.clock.tick;
+  }
+
+  save(): SaveGame {
+    return this.#simulation.save();
+  }
+
+  stateHash(): number {
+    return this.#simulation.stateHash();
   }
 
   send(command: Command): void {

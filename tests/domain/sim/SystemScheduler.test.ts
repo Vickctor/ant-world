@@ -91,4 +91,23 @@ describe('SystemScheduler', () => {
       () => new SystemScheduler([probe('npc', 100), probe('npc', 1_000)], BASE_STEP_MS),
     ).toThrow(/Duplicate system id/);
   });
+
+  it('hands its last runs over to a save and takes them back', () => {
+    const npc = probe('npc', NPC_PERIOD_MS);
+    const scheduler = new SystemScheduler([npc], BASE_STEP_MS);
+    const state = runTicks(scheduler, createState(), 7, 10); // npc ran at tick 5
+    expect(scheduler.timings()).toEqual({ npc: { simMs: 100, bioMs: 1_000 } });
+
+    const restoredProbe = probe('npc', NPC_PERIOD_MS);
+    const restored = new SystemScheduler([restoredProbe], BASE_STEP_MS);
+    restored.restoreTimings(scheduler.timings());
+    runTicks(restored, state, 3, 10); // ticks 8..10: runs at 10
+    expect(restoredProbe.calls).toEqual([{ tick: 10, dtSim: 100, dtBio: 1_000 }]);
+  });
+
+  it('starts new systems from zero and ignores ones that are gone', () => {
+    const scheduler = new SystemScheduler([probe('new', BASE_STEP_MS)], BASE_STEP_MS);
+    scheduler.restoreTimings({ gone: { simMs: 5, bioMs: 5 } });
+    expect(scheduler.timings()).toEqual({ new: { simMs: 0, bioMs: 0 } });
+  });
 });

@@ -9,6 +9,11 @@ export interface LaunchOptions {
   readonly seed: number | null;
   /** `?debug&phase=established`: start in another phase (debug only). */
   readonly phase: GamePhase | null;
+  /**
+   * A seed or a phase in the URL asks for that game: a new one, not the saved one. The saved
+   * game is not deleted; it becomes an older copy and is overwritten by the next saves.
+   */
+  readonly newGame: boolean;
 }
 
 /** Reads the launch options from the URL query string. Unknown or invalid values are ignored. */
@@ -16,7 +21,7 @@ export function parseLaunchOptions(search: string): LaunchOptions {
   const params = new URLSearchParams(search);
   const debug = params.has('debug');
   if (!debug) {
-    return { debug, seed: null, phase: null };
+    return { debug, seed: null, phase: null, newGame: false };
   }
   const rawSeed = params.get('seed');
   const seed =
@@ -24,7 +29,8 @@ export function parseLaunchOptions(search: string): LaunchOptions {
       ? Number(rawSeed)
       : null;
   const rawPhase = params.get('phase');
-  return { debug, seed, phase: isGamePhase(rawPhase) ? rawPhase : null };
+  const phase = isGamePhase(rawPhase) ? rawPhase : null;
+  return { debug, seed, phase, newGame: seed !== null || phase !== null };
 }
 
 /** A fresh 32-bit seed from the platform's random source (outside the deterministic model). */

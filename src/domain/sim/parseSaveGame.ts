@@ -1,0 +1,149 @@
+import type { RngState } from '../core/Rng';
+import { AIR, type SoilMaterialTable } from '../soil/SoilMaterial';
+import { isGamePhase } from '../time/GamePhase';
+import { isValidBioScaleOverride } from '../time/TimeController';
+import type { SavedTime, SavedVoxelGrid, SaveGame } from './SaveGame';
+import type { SystemTiming } from './SystemScheduler';
+
+const TWO_POW_32 = 0x1_0000_0000;
+
+/** A save that does not match the current schema; `path` names the offending field. */
+export class SaveFormatError extends Error {
+  readonly path: string;
+
+  constructor(path: string, problem: string) {
+    super(`${path}: ${problem}`);
+    this.name = 'SaveFormatError';
+    this.path = path;
+  }
+}
+
+/**
+ * Checks raw data (already migrated to the current schema) against the schema and the
+ * model's invariants, and returns it typed. Nothing is fixed up silently: a save that does
+ * not fit is refused, and the caller tries the older copies (ADR-0018).
+ */
+export function parseSaveGame(raw: unknown, materials: SoilMaterialTable): SaveGame {
+  const save = record(raw, 'save');
+  const config = record(save.config, 'config');
+  return {
+    config: { seed: uint32(config.seed, 'config.seed') },
+    time: parseTime(save.time),
+    rng: parseRng(save.rng),
+    systems: parseSystems(save.systems),
+    world: { nest: parseNest(record(save.world, 'world').nest, materials) },
+  };
+}
+
+function parseTime(raw: unknown): SavedTime {
+  const time = record(raw, 'time');
+  const tick = time.tick;
+  if (!Number.isInteger(tick) || (tick as number) < 0) {
+    throw new SaveFormatError('time.tick', 'must be a non-negative integer');
+  }
+  const phase = time.phase;
+  if (!isGamePhase(phase)) {
+    throw new SaveFormatError('time.phase', `unknown phase ${String(phase)}`);
+  }
+  const override = time.bioScaleOverride;
+  if (override !== null && !(typeof override === 'number' && isValidBioScaleOverride(override))) {
+    throw new SaveFormatError('time.bioScaleOverride', 'must be null or an allowed scale');
+  }
+  return {
+    tick: tick as number,
+    simMs: nonNegative(time.simMs, 'time.simMs'),
+    bioMs: nonNegative(time.bioMs, 'time.bioMs'),
+    wallMs: nonNegative(time.wallMs, 'time.wallMs'),
+    phase,
+    bioScaleOverride: override,
+  };
+}
+
+function parseRng(raw: unknown): Record<string, RngState> {
+  const result: Record<string, RngState> = {};
+  for (const [name, value] of Object.entries(record(raw, 'rng'))) {
+    const path = `rng.${name}`;
+    const state = record(value, path);
+    const words = state.words;
+    if (!Array.isArray(words) || words.length !== 4) {
+      throw new SaveFormatError(`${path}.words`, 'must hold four words');
+    }
+    const [s0, s1, s2, s3] = words.map((word, i) => uint32(word, `${path}.words.${i}`));
+    if (s0 === undefined || s1 === undefined || s2 === undefined || s3 === undefined) {
+      throw new SaveFormatError(`${path}.words`, 'must hold four words');
+    }
+    if ((s0 | s1 | s2 | s3) === 0) {
+      throw new SaveFormatError(`${path}.words`, 'must not be all zero');
+    }
+    result[name] = { seed: uint32(state.seed, `${path}.seed`), words: [s0, s1, s2, s3] };
+  }
+  return result;
+}
+
+function parseSystems(raw: unknown): Record<string, SystemTiming> {
+  const result: Record<string, SystemTiming> = {};
+  for (const [id, value] of Object.entries(record(raw, 'systems'))) {
+    const timing = record(value, `systems.${id}`);
+    result[id] = {
+      simMs: nonNegative(timing.simMs, `systems.${id}.simMs`),
+      bioMs: nonNegative(timing.bioMs, `systems.${id}.bioMs`),
+    };
+  }
+  return result;
+}
+
+function parseNest(raw: unknown, materials: SoilMaterialTable): SavedVoxelGrid | null {
+  if (raw === null) {
+    return null;
+  }
+  const nest = record(raw, 'world.nest');
+  const sx = positiveInteger(nest.sx, 'world.nest.sx');
+  const sy = positiveInteger(nest.sy, 'world.nest.sy');
+  const sz = positiveInteger(nest.sz, 'world.nest.sz');
+  const voxelMm = nest.voxelMm;
+  if (typeof voxelMm !== 'number' || !Number.isFinite(voxelMm) || voxelMm <= 0) {
+    throw new SaveFormatError('world.nest.voxelMm', 'must be a positive number');
+  }
+  const outside = nest.outside;
+  if (!Number.isInteger(outside) || outside === AIR || (outside as number) >= materials.count) {
+    throw new SaveFormatError('world.nest.outside', 'must be a solid material id');
+  }
+  const cells = nest.materials;
+  if (!(cells instanceof Uint8Array) || cells.length !== sx * sy * sz) {
+    throw new SaveFormatError('world.nest.materials', `must be ${sx * sy * sz} bytes`);
+  }
+  for (let i = 0; i < cells.length; i++) {
+    if ((cells[i] ?? 0) >= materials.count) {
+      throw new SaveFormatError(`world.nest.materials.${i}`, 'unknown material id');
+    }
+  }
+  return { sx, sy, sz, voxelMm, outside: outside as number, materials: cells };
+}
+
+function record(raw: unknown, path: string): Record<string, unknown> {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
+    throw new SaveFormatError(path, 'must be an object');
+  }
+  return raw as Record<string, unknown>;
+}
+
+function nonNegative(raw: unknown, path: string): number {
+  if (typeof raw !== 'number' || !Number.isFinite(raw) || raw < 0) {
+    throw new SaveFormatError(path, 'must be a finite, non-negative number');
+  }
+  return raw;
+}
+
+function positiveInteger(raw: unknown, path: string): number {
+  if (!Number.isInteger(raw) || (raw as number) <= 0) {
+    throw new SaveFormatError(path, 'must be a positive integer');
+  }
+  return raw as number;
+}
+
+function uint32(raw: unknown, path: string): number {
+  if (!Number.isInteger(raw) || (raw as number) < 0 || (raw as number) >= TWO_POW_32) {
+    throw new SaveFormatError(path, 'must be a 32-bit unsigned integer');
+  }
+  return raw as number;
+}

@@ -15,6 +15,9 @@ export const GAP_WALL_SKEW_MS = 5_000;
 /** The wall clock jumping back by more than this is an anomaly: no time is credited. */
 export const CLOCK_BACKWARDS_MS = 1_000;
 
+/** The game is saved this often while it changes (and at once when the tab is hidden). */
+export const AUTOSAVE_INTERVAL_MS = 60_000;
+
 /** Presenters refresh at most this often (4 Hz): the HUD never re-renders every frame. */
 export const PRESENTER_INTERVAL_MS = 250;
 

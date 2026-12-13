@@ -1,6 +1,9 @@
 import type { DebugController } from '@application/controllers/DebugController';
 import { LOOP_SPEEDS } from '@application/loop/loopTiming';
-import type { DebugViewModel } from '@application/presenters/DebugPresenter';
+import type {
+  DebugViewModel,
+  DebugViewModel as View,
+} from '@application/presenters/DebugPresenter';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
 import { TIME_BALANCE } from '@content/balance/time';
 import { GAME_PHASES } from '@domain/time/GamePhase';
@@ -13,8 +16,9 @@ import {
   formatMs,
 } from '@ui/i18n/format';
 import { t } from '@ui/i18n/t';
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import styles from './DebugPanel.module.css';
+import { runSaveBench, type SaveBenchResult } from './saveBench';
 
 /** Biological accelerator presets, up to the allowed maximum. */
 const BIO_PRESETS = [100, 1_000, TIME_BALANCE.debug.maxBioScale] as const;
@@ -124,16 +128,146 @@ export function DebugPanel({ controller, view }: DebugPanelProps) {
         <Value label={t('debug.hash')} testId="debug-hash">
           {formatHash(vm.stateHash)}
         </Value>
-        <Value label={t('debug.gaps')}>
+        <Value label={t('debug.gaps')} testId="debug-gaps" raw={vm.gapCount}>
           {vm.gapCount > 0
             ? `${formatInteger(vm.gapCount)} · ${formatDuration(vm.lastGapMs)}`
             : t('debug.none')}
+        </Value>
+        <Value label={t('debug.clockBack')} testId="debug-clock-back" raw={vm.clockBackCount}>
+          {vm.clockBackCount > 0
+            ? `${formatInteger(vm.clockBackCount)} · ${formatDuration(vm.lastClockBackMs)}`
+            : t('debug.none')}
+        </Value>
+        <Value label={t('debug.clockAhead')} testId="debug-clock-ahead" raw={vm.clockOffsetMs}>
+          {vm.clockOffsetMs > 0 ? formatDuration(vm.clockOffsetMs) : t('debug.none')}
         </Value>
         <Value label={t('debug.lastRejection')}>
           {vm.lastRejection ? t(`rejection.${vm.lastRejection}`) : t('debug.none')}
         </Value>
       </Group>
+
+      {vm.save && <SaveGroup vm={vm} save={vm.save} onSave={() => controller.saveNow()} />}
     </aside>
+  );
+}
+
+function SaveGroup(props: { vm: View; save: NonNullable<View['save']>; onSave: () => void }) {
+  const { vm, save } = props;
+  const start = vm.start;
+  const loadMs = formatMs(start.loadMs);
+  return (
+    <Group title={t('debug.save')}>
+      <Value label={t('debug.started')} testId="debug-started" raw={start.copy}>
+        {start.source === 'new'
+          ? t('debug.startedNew')
+          : start.copy === 0
+            ? t('debug.startedSave', { ms: loadMs })
+            : t('debug.startedCopy', { copy: start.copy, ms: loadMs })}
+      </Value>
+      <Value label={t('debug.loadedState')} testId="debug-loaded-tick" raw={start.tick}>
+        <span data-testid="debug-loaded-hash" data-value={start.hash}>
+          {t('debug.tickAndHash', {
+            tick: formatInteger(start.tick),
+            hash: formatHash(start.hash),
+          })}
+        </span>
+      </Value>
+      <Value label={t('debug.lastSave')} testId="debug-save-tick" raw={save.tick}>
+        <span data-testid="debug-save-hash" data-value={save.hash}>
+          {save.count > 0
+            ? t('debug.tickAndHash', {
+                tick: formatInteger(save.tick),
+                hash: formatHash(save.hash),
+              })
+            : t('debug.notYet')}
+        </span>
+      </Value>
+      <Value label={t('debug.saveCost')}>
+        {save.count > 0
+          ? `${formatMs(save.snapshotMs)} / ${formatMs(save.writeMs)}`
+          : t('debug.none')}
+      </Value>
+      <Value label={t('debug.saveSize')}>
+        {save.count > 0
+          ? t('debug.kilobytes', { value: formatDecimal(save.bytes / 1024) })
+          : t('debug.none')}
+      </Value>
+      <Value label={t('debug.saveFailures')} testId="debug-save-failures" raw={save.failures}>
+        {formatInteger(save.failures)}
+      </Value>
+      <div className={styles.row}>
+        <button type="button" data-testid="debug-save-now" onClick={props.onSave}>
+          {t('debug.saveNow')}
+        </button>
+      </div>
+      <SaveBench />
+    </Group>
+  );
+}
+
+type BenchState =
+  | { readonly kind: 'idle' }
+  | { readonly kind: 'running' }
+  | { readonly kind: 'done'; readonly result: SaveBenchResult }
+  | { readonly kind: 'failed'; readonly message: string };
+
+/** The full-size save measurement (M0-11), on demand. */
+function SaveBench() {
+  const [state, setState] = useState<BenchState>({ kind: 'idle' });
+  const run = () => {
+    setState({ kind: 'running' });
+    runSaveBench().then(
+      (result) => setState({ kind: 'done', result }),
+      (error: unknown) => setState({ kind: 'failed', message: String(error) }),
+    );
+  };
+  const kb = (bytes: number) => t('debug.kilobytes', { value: formatInteger(bytes / 1024) });
+  return (
+    <div className={styles.bench} data-testid="debug-bench">
+      <div className={styles.row}>
+        <span className={styles.label}>{t('debug.bench')}</span>
+        <button
+          type="button"
+          data-testid="debug-bench-run"
+          disabled={state.kind === 'running'}
+          onClick={run}
+        >
+          {state.kind === 'running' ? t('debug.benchRunning') : t('debug.benchRun')}
+        </button>
+      </div>
+      {state.kind === 'failed' && <p>{t('debug.benchFailed', { message: state.message })}</p>}
+      {state.kind === 'done' && (
+        <>
+          <Value
+            label={t('debug.benchPayload')}
+            testId="debug-bench-bytes"
+            raw={state.result.rawBytes}
+          >
+            {kb(state.result.rawBytes)} / {kb(state.result.fileBytes)}
+          </Value>
+          <Value
+            label={t('debug.benchSnapshot')}
+            testId="debug-bench-snapshot"
+            raw={state.result.snapshotMs}
+          >
+            {formatMs(state.result.snapshotMs)}
+          </Value>
+          <Value label={t('debug.benchChecksum')}>{formatMs(state.result.checksumMs)}</Value>
+          <Value
+            label={t('debug.benchWrite')}
+            testId="debug-bench-write"
+            raw={state.result.writeMs}
+          >
+            {formatMs(state.result.writeMs)}
+          </Value>
+          <Value label={t('debug.benchRead')}>{formatMs(state.result.readMs)}</Value>
+          <Value label={t('debug.benchFile')}>
+            {formatMs(state.result.fileWriteMs)} / {formatMs(state.result.fileReadMs)}
+          </Value>
+          <p className={styles.note}>{t('debug.medianOf', { runs: state.result.runs })}</p>
+        </>
+      )}
+    </div>
   );
 }
 

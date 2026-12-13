@@ -6,6 +6,12 @@ import type { SimSystem, SystemContext } from './SimSystem';
 
 type MutableContext = { -readonly [K in keyof SystemContext]: SystemContext[K] };
 
+/** When a system last ran, in motion and biological time; part of the save. */
+export interface SystemTiming {
+  readonly simMs: number;
+  readonly bioMs: number;
+}
+
 /**
  * Runs each system at its own period, in registration order. A system with period P runs
  * on every tick that is a multiple of P / baseStep, and receives the motion and biological
@@ -66,6 +72,31 @@ export class SystemScheduler implements Hashable {
       system.update(context);
       this.#lastSimMs[i] = now;
       this.#lastBioMs[i] = nowBio;
+    }
+  }
+
+  /** Every system's last run, by system id. */
+  timings(): Record<string, SystemTiming> {
+    const result: Record<string, SystemTiming> = {};
+    for (let i = 0; i < this.#systems.length; i++) {
+      const system = this.#systems[i];
+      if (system) {
+        result[system.id] = { simMs: this.#lastSimMs[i] ?? 0, bioMs: this.#lastBioMs[i] ?? 0 };
+      }
+    }
+    return result;
+  }
+
+  /**
+   * Restores the last runs from a save. A system the save does not know (added since) starts
+   * from zero; a saved id no system has any more (removed since) is ignored.
+   */
+  restoreTimings(timings: Readonly<Record<string, SystemTiming>>): void {
+    for (let i = 0; i < this.#systems.length; i++) {
+      const id = this.#systems[i]?.id;
+      const timing = id === undefined ? undefined : timings[id];
+      this.#lastSimMs[i] = timing?.simMs ?? 0;
+      this.#lastBioMs[i] = timing?.bioMs ?? 0;
     }
   }
 

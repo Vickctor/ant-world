@@ -36,4 +36,29 @@ describe('GameClock', () => {
     expect(() => clock.advance(simMs(20), 1, epochMs(Number.NaN))).toThrow(RangeError);
     expect(clock.tick).toBe(0);
   });
+
+  it('refuses wall time that runs backwards, but allows steps at the same time', () => {
+    const clock = new GameClock();
+    clock.advance(simMs(20), 1, epochMs(5_000));
+    clock.advance(simMs(20), 1, epochMs(5_000));
+    expect(() => clock.advance(simMs(20), 1, epochMs(4_999))).toThrow(RangeError);
+    expect(clock.tick).toBe(2);
+  });
+
+  it('gives its state as data and takes it back', () => {
+    const clock = new GameClock();
+    clock.advance(simMs(20), 200, epochMs(1_000));
+    const copy = new GameClock();
+    copy.restore(clock.state());
+    expect(copy.state()).toEqual({ tick: 1, simMs: 20, bioMs: 4_000, wallMs: 1_000 });
+    expect(() => copy.advance(simMs(20), 1, epochMs(999))).toThrow(RangeError);
+  });
+
+  it('refuses a broken state', () => {
+    const clock = new GameClock();
+    expect(() => clock.restore({ tick: -1, simMs: 0, bioMs: 0, wallMs: 0 })).toThrow(RangeError);
+    expect(() => clock.restore({ tick: 1, simMs: Number.NaN, bioMs: 0, wallMs: 0 })).toThrow(
+      RangeError,
+    );
+  });
 });

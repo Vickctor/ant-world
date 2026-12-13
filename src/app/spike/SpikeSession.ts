@@ -78,6 +78,7 @@ export class SpikeSession implements SpikeLiveInfo {
       ground: terrain.ground,
       entranceMm: terrain.entranceMm,
       obstacles: props.exclusions,
+      seed: options.seed,
       rng,
       clock,
     });

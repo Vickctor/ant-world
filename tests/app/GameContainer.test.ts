@@ -1,18 +1,42 @@
 import { GameContainer, type GameOptions } from '@app/GameContainer';
+import type {
+  LoadResult,
+  SaveRepository,
+  SaveWriteReport,
+} from '@application/ports/SaveRepository';
+import type { EpochMs } from '@domain/core/units';
+import type { SaveGame } from '@domain/sim/SaveGame';
 import { describe, expect, it, vi } from 'vitest';
 import { FakeClock, ManualFrames } from '../support/fakePlatform';
 
-function boot(options: Partial<GameOptions> = {}) {
-  const clock = new FakeClock();
+/** Keeps the saves in memory. */
+class MemoryRepository implements SaveRepository {
+  readonly saved: { game: SaveGame; savedAt: EpochMs }[] = [];
+
+  load(): Promise<LoadResult> {
+    return Promise.resolve({ kind: 'empty' });
+  }
+
+  save(game: SaveGame, savedAt: EpochMs): Promise<SaveWriteReport> {
+    this.saved.push({ game, savedAt });
+    return Promise.resolve({ bytes: 1 });
+  }
+}
+
+function boot(options: Partial<GameOptions> = {}, clock = new FakeClock()) {
   const frames = new ManualFrames(clock);
+  const saves = new MemoryRepository();
   const game = new GameContainer(
     { seed: 7, phase: 'founding', debug: true, ...options },
-    { wallClock: clock, frames },
+    { wallClock: clock, frames, saves },
   );
   game.start();
   frames.frame(0);
-  return { game, frames, clock };
+  return { game, frames, clock, saves };
 }
+
+/** Lets the save's promise callbacks run. */
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe('GameContainer', () => {
   it('runs the simulation in real time from the frame loop', () => {
@@ -89,5 +113,56 @@ describe('GameContainer', () => {
     expect(game.debug).toBeNull();
     game.dispose();
     expect(frames.running).toBe(false);
+  });
+
+  it('saves while it runs, and a resumed game goes on from the save', async () => {
+    const first = boot();
+    first.game.debug?.controller.setBioScale(1_000);
+    first.frames.frames(70 * 60); // past the autosave period
+    await settle();
+    const save = first.saves.saved.at(-1)?.game;
+    if (!save) throw new Error('an autosave expected');
+    const savedHash = first.game.saves?.stats.hash;
+
+    const later = new FakeClock();
+    later.wall = save.time.wallMs + 1_000;
+    const second = boot(
+      { seed: 999, resume: { game: save, copy: 0, problems: [], loadMs: 5 } },
+      later,
+    );
+    const view = second.game.debug?.presenter.getSnapshot();
+    expect(view?.start).toMatchObject({ source: 'save', tick: save.time.tick, hash: savedHash });
+    expect(view?.seed).toBe(7); // the save's, not the one asked for
+    expect(second.game.port.query({ type: 'Time' }).bioScale).toBe(1_000);
+  });
+
+  it('counts the time away as a gap, and a clock behind the save as an anomaly', async () => {
+    const first = boot();
+    first.frames.frames(10);
+    await first.game.saves?.saveNow();
+    const save = first.saves.saved.at(-1)?.game;
+    if (!save) throw new Error('a save expected');
+    const resume = { game: save, copy: 0, problems: [], loadMs: 0 };
+    const view = (game: GameContainer) => {
+      game.debug?.controller.togglePause();
+      return game.debug?.presenter;
+    };
+
+    const away = new FakeClock();
+    away.wall = save.time.wallMs + 8 * 3_600_000;
+    const afterAbsence = boot({ resume }, away);
+    afterAbsence.frames.frames(20);
+    const absence = view(afterAbsence.game);
+    afterAbsence.frames.frames(20);
+    expect(absence?.getSnapshot()).toMatchObject({ gapCount: 1, lastGapMs: 8 * 3_600_000 });
+
+    const behind = new FakeClock();
+    behind.wall = save.time.wallMs - 3_600_000;
+    const turnedBack = boot({ resume }, behind);
+    turnedBack.frames.frames(20);
+    const back = view(turnedBack.game);
+    turnedBack.frames.frames(20);
+    expect(back?.getSnapshot()).toMatchObject({ gapCount: 0, clockBackCount: 1 });
+    expect(back?.getSnapshot().clockOffsetMs).toBeGreaterThan(3_599_000);
   });
 });

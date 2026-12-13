@@ -1,3 +1,4 @@
+import type { Hashable, StateHasher } from '../core/StateHasher';
 import { AIR, type SoilMaterialId } from './SoilMaterial';
 import { VoxelChangeLog, type VoxelChangeLogView } from './VoxelChangeLog';
 
@@ -47,7 +48,7 @@ export interface VoxelGridView extends VoxelGridSize {
  * garden and the viewer's side; everywhere else is `outsideMaterial`, so the mesher closes
  * nothing at the sides, the bottom and the back.
  */
-export class VoxelGrid implements VoxelGridView {
+export class VoxelGrid implements VoxelGridView, Hashable {
   readonly sx: number;
   readonly sy: number;
   readonly sz: number;
@@ -87,6 +88,16 @@ export class VoxelGrid implements VoxelGridView {
 
   get version(): number {
     return this.#version;
+  }
+
+  /** The material below, beside and behind the grid. */
+  get outsideMaterial(): SoilMaterialId {
+    return this.#outside;
+  }
+
+  /** A copy of every cell's material, x fastest: the grid's part of the save. */
+  copyMaterials(): Uint8Array {
+    return this.#data.slice();
   }
 
   get changes(): VoxelChangeLogView {
@@ -137,6 +148,25 @@ export class VoxelGrid implements VoxelGridView {
     this.#version++;
     this.#changes.record(cell);
     return true;
+  }
+
+  /** Size, voxel edge and every cell, four cells per word. */
+  hashInto(hasher: StateHasher): void {
+    hasher.uint32(this.sx).uint32(this.sy).uint32(this.sz).float64(this.voxelMm);
+    hasher.uint32(this.#outside);
+    const data = this.#data;
+    const whole = data.length - (data.length % 4);
+    for (let i = 0; i < whole; i += 4) {
+      hasher.uint32(
+        (data[i] ?? 0) |
+          ((data[i + 1] ?? 0) << 8) |
+          ((data[i + 2] ?? 0) << 16) |
+          ((data[i + 3] ?? 0) << 24),
+      );
+    }
+    for (let i = whole; i < data.length; i++) {
+      hasher.uint32(data[i] ?? 0);
+    }
   }
 
   copyWindow(

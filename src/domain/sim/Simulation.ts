@@ -5,8 +5,10 @@ import type { GameClockView } from '../time/GameClock';
 import type { TimeView } from '../time/TimeController';
 import type { Command } from './Command';
 import type { CommandProcessor } from './CommandProcessor';
+import type { SaveGame } from './SaveGame';
 import type { SimState } from './SimState';
 import type { SystemScheduler } from './SystemScheduler';
+import { serialize } from './serialize';
 
 export interface SimulationParts {
   readonly state: SimState;
@@ -63,14 +65,23 @@ export class Simulation {
     this.#scheduler.run(state, this.#events);
   }
 
+  /** The whole model as a save. Call it between steps; the result shares nothing with the model. */
+  save(): SaveGame {
+    return serialize(this.#state, this.#scheduler);
+  }
+
   /** Fingerprint of the whole model state; equal runs give equal hashes. */
   stateHash(): number {
     const state = this.#state;
-    return new StateHasher()
+    const hasher = new StateHasher()
+      .uint32(state.config.seed)
       .add(state.clock)
       .add(state.time)
       .add(state.rng)
-      .add(this.#scheduler)
-      .digest();
+      .add(this.#scheduler);
+    if (state.nest) {
+      hasher.add(state.nest);
+    }
+    return hasher.digest();
   }
 }

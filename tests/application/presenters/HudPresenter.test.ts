@@ -18,6 +18,7 @@ function setup(phase: GamePhase) {
   const events = new EventBus();
   const simulation = new Simulation({
     state: {
+      config: { seed: 1 },
       clock: new GameClock(),
       time: new TimeController(phase),
       rng: new RngStreams(new SeededRng(1)),

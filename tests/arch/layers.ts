@@ -39,7 +39,7 @@ const PURE_LAYERS: readonly Layer[] = ['domain', 'meshing', 'content', 'applicat
 
 /**
  * External packages that are confined to specific layers (exact package name). An empty list
- * marks a build tool (tools/assets): no layer of src/ may import it.
+ * marks a build or test tool (tools/, tests/): no layer of src/ may import it.
  */
 const CONFINED_PACKAGES: Readonly<Record<string, readonly Layer[]>> = {
   three: ['view3d'],
@@ -51,6 +51,7 @@ const CONFINED_PACKAGES: Readonly<Record<string, readonly Layer[]>> = {
   '@gltf-transform/extensions': [],
   '@gltf-transform/functions': [],
   meshoptimizer: [],
+  'fake-indexeddb': [],
 };
 
 /** Identifiers that must not appear in the pure, deterministic layers. */
