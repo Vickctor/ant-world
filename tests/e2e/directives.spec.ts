@@ -5,8 +5,9 @@ import { expect, test } from '@playwright/test';
  * places a mark where the garden is clicked; the list can take it away again.
  */
 test('the panel splits the work and marks the garden', async ({ page }) => {
-  // The scene draws slowly with software WebGL in CI.
-  test.slow();
+  // The scene draws slowly with software WebGL in CI: every step there takes seconds, and the
+  // weather (M1-09) adds to it; three times the default (90 s) was not always enough.
+  test.setTimeout(300_000);
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('console', (message) => {
