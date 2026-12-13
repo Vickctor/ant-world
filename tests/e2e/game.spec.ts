@@ -1,6 +1,16 @@
 import { expect, test } from '@playwright/test';
 
 /**
+ * How long the view button may stay locked while the camera moves between the views. The move
+ * takes about a second; CI draws with software WebGL at a few frames per second, and the
+ * button frees on the first presenter refresh after the move, so leave plenty of room.
+ */
+const SWITCH_MS = 20_000;
+
+// Both tests wait on the camera, so they get three times the usual time.
+test.slow();
+
+/**
  * The game's 3D view (M1-01, ADR-0019): the garden draws behind the HUD, and the view button
  * moves the camera down into the nest slice and back up.
  */
@@ -22,12 +32,12 @@ test('the garden draws, and the view button goes down into the nest and back', a
 
   await button.click();
   await expect(button).toHaveAttribute('data-view', 'slice');
-  await expect(button).toBeEnabled({ timeout: 5_000 }); // the camera has arrived
+  await expect(button).toBeEnabled({ timeout: SWITCH_MS }); // the camera has arrived
   await expect(button).toHaveText('Fel a kertbe');
 
   await button.click();
   await expect(button).toHaveAttribute('data-view', 'garden');
-  await expect(button).toBeEnabled({ timeout: 5_000 });
+  await expect(button).toBeEnabled({ timeout: SWITCH_MS });
   expect(errors).toEqual([]);
 });
 
@@ -40,7 +50,7 @@ test('a click on an ant opens its card; it can be renamed, and Esc closes it', a
   const button = page.getByTestId('view-switch');
   await expect(button).toHaveAttribute('data-view', 'garden', { timeout: 20_000 });
   await button.click();
-  await expect(button).toBeEnabled({ timeout: 5_000 });
+  await expect(button).toBeEnabled({ timeout: SWITCH_MS });
 
   // Find an ant the way a player does, by the hand the pointer turns into over it, and click
   // it in the same frame: in a slow headless browser it would walk off in the meantime.
