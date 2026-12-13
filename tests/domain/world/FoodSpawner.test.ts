@@ -43,8 +43,13 @@ describe('FoodSpawner', () => {
     expect(share('honeydew')).toBeGreaterThan(share('insect'));
     expect(share('apple')).toBeGreaterThan(0.04);
     expect(share('apple')).toBeLessThan(0.08);
+    // Every kind the garden brings by itself (rain drops come only with rain, M1-09).
     for (const kind of FOOD_KINDS) {
-      expect(share(kind)).toBeGreaterThanOrEqual(share('apple'));
+      if (FOOD_BALANCE.kinds[kind].weight > 0) {
+        expect(share(kind)).toBeGreaterThanOrEqual(share('apple'));
+      } else {
+        expect(share(kind)).toBe(0);
+      }
     }
     const big = items.filter((item) => item.scale === 1.3).length / items.length;
     expect(big).toBeGreaterThan(0.16);

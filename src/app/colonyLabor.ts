@@ -5,6 +5,7 @@ import { DIRECTIVES_BALANCE } from '@content/balance/directives';
 import { FOOD_BALANCE } from '@content/balance/food';
 import { LABOR_BALANCE } from '@content/balance/labor';
 import { NAVIGATION } from '@content/balance/navigation';
+import { WEATHER_BALANCE } from '@content/balance/weather';
 import { PLANT_SHAPES } from '@content/blueprints/plantShapes';
 import { Locomotion } from '@domain/agents/Locomotion';
 import { RouteFollower } from '@domain/agents/RouteFollower';
@@ -219,6 +220,7 @@ export function createColonyLabor(input: ColonyLaborInput): ColonyWork {
     aphids,
     shares: input.shares,
     marks: input.marks,
+    sheltering: false,
     events: { emit: () => {} },
     tick: 0,
     simMs: 0,
@@ -233,7 +235,10 @@ export function createColonyLabor(input: ColonyLaborInput): ColonyWork {
     plants: plants.map(({ nav }) => nav),
     tending: agents,
     aphidSeats: plants.map(({ nav }) => seatsOf(nav.stem)),
-    systems: [new NpcSystem(live, ctx), new LaborPlanSystem(labor, planner)],
+    systems: [
+      new NpcSystem(live, ctx, WEATHER_BALANCE.shelter),
+      new LaborPlanSystem(labor, planner),
+    ],
   };
 }
 

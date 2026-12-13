@@ -4,8 +4,9 @@ import { FOOD_IDS_PER_SLOT, type FoodSpawner } from './FoodSpawner';
 
 /**
  * Handlers of the garden's food commands. A debug drop takes a spare id of the slot that is
- * open now (the slot's own piece gets the first id when it closes), so ids stay unique and
- * in time order; a slot has room for seven drops.
+ * open now (the slot's own piece gets the first id when it closes; a rain drop whose id a
+ * debug drop took stays away, M1-09), so ids stay unique and in time order; a slot has room
+ * for seven drops.
  */
 export function foodCommandHandlers(
   spawner: FoodSpawner,

@@ -1,3 +1,5 @@
+import type { Moisture } from '../climate/Moisture';
+import type { Weather } from '../climate/Weather';
 import type { Colony } from '../colony/Colony';
 import type { EventSink } from '../core/DomainEvent';
 import { StateHasher } from '../core/StateHasher';
@@ -69,6 +71,16 @@ export class Simulation {
     return this.#state.marks;
   }
 
+  /** The garden's weather, for queries (M1-09). */
+  get weather(): Weather | null {
+    return this.#state.weather;
+  }
+
+  /** The soil's moisture, for queries (M1-09). */
+  get moisture(): Moisture | null {
+    return this.#state.moisture;
+  }
+
   /** The colony, for queries; change it only through commands. */
   get colony(): Colony | null {
     return this.#state.colony;
@@ -134,6 +146,12 @@ export class Simulation {
     }
     if (state.marks) {
       hasher.add(state.marks);
+    }
+    if (state.weather) {
+      hasher.add(state.weather);
+    }
+    if (state.moisture) {
+      hasher.add(state.moisture);
     }
     return hasher.digest();
   }

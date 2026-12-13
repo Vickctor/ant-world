@@ -1,3 +1,5 @@
+import type { Moisture } from '../climate/Moisture';
+import type { Weather } from '../climate/Weather';
 import type { Colony } from '../colony/Colony';
 import type { RngStreams } from '../core/RngStreams';
 import type { ColonyLabor } from '../labor/ColonyLabor';
@@ -38,4 +40,8 @@ export interface SimState {
   readonly shares: WorkShares | null;
   /** The player's marks on the garden (M1-08); null where there is no garden. */
   readonly marks: MarkRegistry | null;
+  /** The garden's weather (M1-09); null where there is no garden. */
+  readonly weather: Weather | null;
+  /** The soil's moisture, ground and nest (M1-09); null where there is no garden. */
+  readonly moisture: Moisture | null;
 }

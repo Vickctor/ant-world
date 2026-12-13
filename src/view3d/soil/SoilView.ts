@@ -1,6 +1,8 @@
-import { SoilMaterial } from '../gfx/materials/SoilMaterial';
+import { SoilMaterial, type SoilWetArea } from '../gfx/materials/SoilMaterial';
 import { BufferAttribute, BufferGeometry, Group, Mesh } from '../gfx/three';
 import { SOIL_PALETTE } from './soilPalette';
+
+export type { SoilWetArea };
 
 /** One meshed soil chunk, as the meshing service delivers it (positions in slice mm). */
 export interface SoilChunkMesh {
@@ -14,14 +16,24 @@ export interface SoilChunkMesh {
 /**
  * The nest slice's soil: one mesh per chunk, so a dug voxel re-uploads only the chunks it
  * touches. Chunks receive shadows but cast none (the light comes from the viewer's side).
+ * Moist soil is darker (M1-09).
  */
 export class SoilView {
   readonly object = new Group();
-  readonly #material = new SoilMaterial(SOIL_PALETTE);
+  readonly #material: SoilMaterial;
   readonly #chunks = new Map<number, Mesh>();
+  #moistureVersion = -1;
 
-  constructor() {
+  constructor(wet: SoilWetArea) {
     this.object.name = 'Soil';
+    this.#material = new SoilMaterial(SOIL_PALETTE, wet);
+  }
+
+  /** The nest's moisture (a cached port answer): uploaded when its version changed. */
+  setMoisture(values: Float32Array, version: number): void {
+    if (version === this.#moistureVersion) return;
+    this.#moistureVersion = version;
+    this.#material.setMoisture(values);
   }
 
   get chunkCount(): number {

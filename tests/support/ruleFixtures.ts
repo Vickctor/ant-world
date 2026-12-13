@@ -9,7 +9,7 @@ export const SPECIES = new SpeciesProfile(LASIUS_NIGER);
 
 /** The starting colony with the game's species, ready for a rule. */
 export function ruleContext(colony: Colony = testColony()): RuleContext {
-  return { colony, species: SPECIES };
+  return { colony, species: SPECIES, climate: null };
 }
 
 /** Applies `rule` for `total` biological time in `steps` equal steps. */

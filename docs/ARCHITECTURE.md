@@ -99,13 +99,14 @@ hangyavilag/
                             RngStreams, DomainEvent, EventBus, StateHasher, hash, basisQuaternion
       time/                 GameClock, TimePolicy, TimeController, GamePhase, timeCommandHandlers,
                             DayCycle, Calendar (port)
-      climate/              SeasonModel, SoilTemperature, ThermalResponse, WeatherSystem, WeatherState
+      climate/              Weather, WeatherChain, Moisture, MoistureField, MoistureRules, ClimateSystem,
+                            weatherCommandHandlers (M1-09); később SeasonModel, SoilTemperature, ThermalResponse
       species/              SpeciesProfile (az adatok a content/species alatt: lasiusNiger)
       difficulty/           DifficultyPolicy, KidMode, NormalMode, RealisticMode
       colony/               Colony, Queen, Ant, Population, NameGenerator, startingColony (M1-02); később Brood,
                             Stores, NeedsEvaluator, WorkShares, Rationing
-      rules/                Rule, Metabolism, QueenLaying, BroodDevelopment, Mortality, Spoilage, Moisture, Mold,
-                            AphidGrowth
+      rules/                Rule, RuleSystem, Metabolism, Hydration (M1-09); később QueenLaying, BroodDevelopment,
+                            Mortality, Spoilage, Mold
       labor/                WorkKind, JobBoard (+ Job), DemandPlanner, LaborAllocator, LaborModel, AgentLabor,
                             AntAgents (a hangyák munkaállapota), NpcBrain, ColonyLabor (a mentett munka),
                             LaborSystems, LaborActivities, TripStats, WorldOps; később ThroughputLabor
@@ -114,7 +115,7 @@ hangyavilag/
       world/                World, Region (RegionId, Portal), SurfaceTerrain, SurfaceNav, GardenBlueprint,
                             GardenGround (a tervrajzból terep, borítás, akadályok), Zone (kamrák célja → zónák),
                             Habitat, HabitatBlueprint, PlantStem, Item, FoodItem, SurfaceFood (a kert élelme),
-                            FoodSpawner (résenkénti húzás), FoodSystem, AphidColony, MarkRegistry, MoistureField
+                            FoodSpawner (résenkénti húzás), FoodSystem, AphidColony, MarkRegistry
       soil/                 VoxelGrid, SoilMaterial, VoxelChangeLog, ChunkLayout, NestBlueprint,
                             soilCommandHandlers, GranularSettler, StabilityRule
       nav/                  NavGraph, NavSpace, Adjacency, DistanceField (+ FieldBuilder), Pathfinder, Occupancy
@@ -315,6 +316,11 @@ interface NeedsReport { level(k: NeedKind): number; status(k: NeedKind): 'ok' | 
 - A `NeedsEvaluator` most a kolóniát kapja, és rekordot ad (`{ sugar, protein }`): mindegyik mérő azt mutatja, hány biológiai napra elég a készlet a mai fogyasztás mellett, a `content/balance/needs` skáláján (tele: 40 nap, két valós nap a normál tempóban). A víz és a páratartalom az M1-09-ben, a tisztaság az M1-10-ben jön; a „túl sok” állapot a penésszel (M5-01).
 - A port `Needs` lekérdezése adja a HUD-nak; a `HudPresenter` egész százalékra kerekít, és kiszámolja, mennyi valós idő múlva fogy el a készlet a mostani tempóban.
 
+**Az M1-09 óta** ([ADR-0027](adr/0027-idojaras-nedvesseg-es-viz.md)):
+
+- A `Stores` harmadik erőforrása a víz (`'sugar' | 'protein' | 'water'`); a mentésben a `world.colony.stores.water` (8-as séma).
+- A `NeedsEvaluator` négy jelzőt ad: `sugar`, `protein`, `water` (hány napra elég) és `humidity`. A páratartalom a fiókakamra nedvessége a száraz és a nedves határ között (`evaluate(colony, broodMoisture)`), kert nélkül 100.
+
 ### Szabályok
 
 A szabályok (`Rule`) rögzített sorrendben futnak, és csak a „főkönyvet” írják: készleteket, fiókákat, népességet, nedvességet, hulladékot. Mindegyik **lépésméret-független**: zárt képlettel vagy kockázati rátával (hazard rate) számol, így 300 db 1 másodperces lépés ugyanazt adja, mint egy 300 másodperces. Ez teszi lehetővé, hogy élőben és a távollét gyors kiszámításakor ugyanaz a kód fusson.
@@ -325,6 +331,8 @@ interface Rule { readonly id: RuleId; apply(ctx: RuleContext, dt: BioMs): void }
 ```
 
 **Az M1-04 óta:** a `RuleSystem` (`economy`, 1 s-os periódus) futtatja a szabályokat a legutóbbi futás óta eltelt biológiai idővel; a `RuleContext` a kolónia és a faj. Az első szabály a `Metabolism`: minden hangya a faja napi cukor- és fehérjeigényét veszi ki a készletből, az idővel arányosan, üres készletnél megállva. A lépésméret-függetlenséget a `tests/domain/rules` tesztjei őrzik (300 × 1 s = 1 × 300 s, egy nap másodpercenként = egy lépés, kiürülés közben is). Ha egy mentésből hiányzik egy azóta hozzáadott rendszer, az a mentés órájától indul, nem nulláról, így nem számolja fel a játék teljes múltját.
+
+**Az M1-09 óta:** a `RuleContext` új mezője a `climate` (`{ weather, nestMoisture }`, a mérőjelenetben `null`): a `RuleSystem` minden futáskor kitölti a mostani időjárásból és a fiókakamra meg a raktár átlagos nedvességéből. A második szabály a `Hydration`: nettó ütemmel számol (a nedves földből felvehető víz mínusz az időjárás szerinti fogyasztás), így a víz is lépésméret-független. A `Metabolism` most csak a cukrot és a fehérjét viszi.
 
 A hőmérséklet minden biológiai ütemre hat (fejlődés, petézés, fogyasztás, aktivitás). Ezt nem minden szabály számolja külön: a `ThermalResponse` tiszta függvény egy közös szorzót ad a helyi hőmérsékletből (lásd [Évszak, időjárás és a véletlen világ](#évszak-időjárás-és-a-véletlen-világ)).
 
@@ -435,6 +443,7 @@ A `Simulation` 20 ms-os alaplépéssel halad. A rendszereknek saját periódusuk
 | --- | --- |
 | NPC-hangyák (döntés + mozgás) | 100 ms |
 | Gazdaság (szabályok, mérők, munkaigény) | 1000 ms |
+| Időjárás és nedvesség, a kert élelme, a levéltetvek | 1000 ms |
 | Később: a játékos hangyája | 20 ms |
 
 Így a hangya-mód 20 ms-os, reszponzív mozgása új rendszerként jön, az ütemező átírása nélkül.
@@ -454,7 +463,7 @@ class Simulation {
 ```
 
 - A periódusnak az alaplépés pozitív egész többszörösének kell lennie, a rendszerazonosítóknak egyedinek. Ezt az ütemező induláskor ellenőrzi.
-- Egy tickben az esedékes rendszerek a regisztráció sorrendjében futnak.
+- Egy tickben az esedékes rendszerek a regisztráció sorrendjében futnak. A játékban (M1-09 óta): `climate` → a munka rendszerei → `economy` → `garden` → `herds`.
 - A `dtBio` az előző futás óta ténylegesen eltelt biológiai idő. Akkor is pontos, ha közben megváltozott a `bioScale`.
 - A `Simulation` semmit nem olvas magától: a lépés fali idejét, a seedet és a parancsokat kívülről kapja. Élőben a `GameLoop` lépteti, távollét után a `CatchUpRun`, tesztben a teszt.
 
@@ -523,6 +532,13 @@ interface WeatherState { readonly kind: WeatherKind; readonly since: EpochMs; re
 
 - **Résekhez kötött véletlen:** az időjárás (1 órás rések) és a véletlen élelem (10 perces rések) a kert idejének (`worldMs`, a fali időt követi) rögzített réseihez tartozik. Minden rés a saját folyamából húz (`hash(seed, résindex)`), így ugyanaz történik, akár élőben 1 másodperces, akár távollétben 5 perces lépésekkel jutunk át rajta. Egy lépés a közben lezárult összes rést sorban feldolgozza; amit egy rés hozott, az nem függhet attól, mi van már a világban.
 - **Időjárás:** Markov-lánc a réseken, az évszak súlyaival. Az eső nedvesíti a felszín és a szelet felső rétegeit, elmossa a kint maradt élelmet, és behúzódásra készteti a hangyákat; a szárazság és a hőség párologtat.
+- **Időjárás és nedvesség** (M1-09, [ADR-0027](adr/0027-idojaras-nedvesseg-es-viz.md)):
+  - A `WeatherChain` a kert óráin húz (derült, borult, eső, szárazság, kánikula; a fagy és a hó az M4-gyel). Az évszakok súlyai addig egy nyári átlagot adó rögzített táblázat (`content/balance/weather.ts`).
+  - A `Weather` a mostani fajtát, a kezdetét, a debug rögzítést és az utolsó 96 óra fajtáit tartja, hogy az élelem és a nedvesség egy később feldolgozott rés időjárását is lássa.
+  - A `Moisture` két durva mező (`MoistureField`): a kert 25 × 25 cellája (20 mm) és a szelet 30 × 20 cellája (10 mm). A `MoistureRules` tízperces résekben lépteti őket, mindegyiket a saját órájának időjárásával.
+  - A `ClimateSystem` (`climate`, másodpercenként) előbb az órákat húzza (`WeatherChanged`), aztán a lezárult nedvességréseket lépteti. Az élelem előtt fut, mert a `FoodSystem` a réseinek időjárását olvassa: esős résben szokásos élelem helyett esőcseppek jönnek, a földön lévő mézharmat lemosódik, a keksz és az alma elázik, eső után több a rovar.
+  - Esőben (`WEATHER_BALANCE.shelter`) az `NpcSystem` behúzódást jelez: az elosztó senkit nem küld ki, a kint lévők hazamennek.
+  - A mentésben a `world.weather` és a `world.moisture` tartja (8-as séma).
 - **Élelem** (M1-05, [ADR-0023](adr/0023-veletlen-elelem-es-a-kert-ideje.md)):
   - A `FoodSpawner` résenként dönt arról, jelenik-e meg új élelem (40%), milyen fajta, mekkora és hol (a csupasz talaj szabad helyei közül; az évszak és az időjárás súlyai az M1-08-tól és az M1-09-től). Az új tárgy azonosítója a résből származik.
   - A `FoodSystem` (`food`, másodpercenként) húzza a lezárult réseket, és a `SurfaceFood` darabjait a megjelenéskor rögzített időkben romlottnak jelöli, majd kiveszi (`FoodAppeared`, `FoodSpoiled`, `FoodGone`).
@@ -699,6 +715,7 @@ interface MoistureField {   // a vékony szeletben és a felszínen 2D mező, m�
 - Az adat élőhelyenként lapos, oszlopfolytonos `Uint8Array` (anyagazonosító). A simítás a hálózó dolga, ezért nincs külön sűrűségcsatorna.
 - A chunkok csak a változáskövetéshez és a hálózó ablakaihoz kellenek.
 - A nedvesség külön mező, így a változása nem igényel újrahálózást (a nézet egy kis textúrából sötétít).
+- **Az M1-09 óta** a `MoistureField` sima rács (`cols`, `rows`, `Float64Array`), és a `MoistureRules` lépteti, a kert idejének tízperces réseiben, a rés időjárásával: az eredmény így is lépésméret-független, és a fenti `step(dt)` helyett az időjárástól függő, résenkénti lépés kell. A nézet a port `Moisture` kérdéséből kapja a két mezőt, és egy-egy RGBA8 textúrába tölti (`moistureTexture`).
 
 ### Ásás és földkupac
 
@@ -757,7 +774,7 @@ type Command =
   | { type: 'DebugSetWorldScale'; scale: number | null } // M1-05: debug világgyorsító a kert idejének
   | { type: 'DebugDig'; x: number; y: number; radius: number; depth: number; fill: boolean }
                                                          // M0-08: korong kiásása / betemetése a szeletben
-  | { type: 'DebugSetWeather'; kind: WeatherKind | null } // M1-től: időjárás kényszerítése
+  | { type: 'DebugSetWeather'; kind: WeatherKind | null } // M1-09: időjárás rögzítése (null = a lánc szerint)
   | { type: 'RenameAnt'; antId: AntId; name: string }
   | { type: 'SetWorkShares'; shares: ShareTable }      // M1-08: egész százalékok, összegük 100
   | { type: 'MarkSurface'; kind: 'gather' | 'avoid'; x: Mm; z: Mm; radiusMm: Mm }   // M1-08: a kertben
@@ -790,7 +807,9 @@ interface SimulationPort {
   query<Q extends Query>(q: Q): QueryResult<Q>;      // Time, StateHash (M0-04), Colony (M1-02), Ant (M1-03), Needs (M1-04),
                                                      // Food (M1-05, verzió szerint gyorsítótárazva), Labor (M1-06),
                                                      // Aphids (M1-07, a telepek és az ülőhelyek, verzió szerint),
-                                                     // Directives és Marks (M1-08, verzió szerint)
+                                                     // Directives és Marks (M1-08, verzió szerint),
+                                                     // Weather (M1-09: most, előrejelzés, behúzódás),
+                                                     // Moisture (M1-09: a két mező másolata, verzió szerint)
   readonly snapshots: SnapshotBuffer | null;         // M0-08-tól: előző és aktuális pillanatkép az interpolációhoz
   on<K extends DomainEvent['type']>(type: K, h: Handler<K>): Unsubscribe;
 }

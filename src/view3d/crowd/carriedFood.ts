@@ -14,6 +14,7 @@ export const CARRIED_BITE = {
     seeds: '#efe2b4',
     biscuit: '#d4a35b',
     apple: '#e7d79a',
+    water: '#bfe0ee',
   },
 } as const;
 

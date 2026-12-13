@@ -1,6 +1,8 @@
 import { POSE_STATE_FLOATS } from '../agents/Locomotion';
+import type { SavedMoisture } from '../climate/Moisture';
+import type { SavedMoistureField } from '../climate/MoistureField';
+import { isWeatherKind, type SavedWeather, type WeatherKind } from '../climate/Weather';
 import { CASTES, type Caste, isAntName } from '../colony/Ant';
-import type { ResourceAmounts } from '../colony/Stores';
 import type { RngState } from '../core/Rng';
 import { AGENT_STATES, STEPS, TASKS } from '../labor/AntAgents';
 import type { SavedAgent, SavedLabor } from '../labor/ColonyLabor';
@@ -19,6 +21,7 @@ import type {
   SavedColony,
   SavedDirectives,
   SavedFood,
+  SavedStores,
   SavedTime,
   SavedVoxelGrid,
   SaveGame,
@@ -61,6 +64,8 @@ export function parseSaveGame(raw: unknown, materials: SoilMaterialTable): SaveG
       labor: parseLabor(world.labor),
       aphids: parseAphids(world.aphids),
       marks: parseMarks(world.marks),
+      weather: parseWeather(world.weather),
+      moisture: parseMoisture(world.moisture),
     },
     directives: parseDirectives(save.directives),
   };
@@ -249,13 +254,75 @@ function parseColony(raw: unknown): SavedColony | null {
   return { nextAntId, ants, stores: parseStores(colony.stores) };
 }
 
-function parseStores(raw: unknown): ResourceAmounts | null {
+function parseStores(raw: unknown): SavedStores | null {
   if (raw === null) return null;
   const stores = record(raw, 'world.colony.stores');
   return {
     sugar: nonNegative(stores.sugar, 'world.colony.stores.sugar'),
     protein: nonNegative(stores.protein, 'world.colony.stores.protein'),
+    water: stores.water === null ? null : nonNegative(stores.water, 'world.colony.stores.water'),
   };
+}
+
+function parseWeather(raw: unknown): SavedWeather | null {
+  if (raw === null) return null;
+  const weather = record(raw, 'world.weather');
+  const slot =
+    weather.slot === null ? null : nonNegativeInteger(weather.slot, 'world.weather.slot');
+  if (!isWeatherKind(weather.kind)) {
+    throw new SaveFormatError('world.weather.kind', `unknown weather ${String(weather.kind)}`);
+  }
+  if (weather.forced !== null && !isWeatherKind(weather.forced)) {
+    throw new SaveFormatError('world.weather.forced', `unknown weather ${String(weather.forced)}`);
+  }
+  const history = list(weather.history, 'world.weather.history').map((kind, k): WeatherKind => {
+    if (!isWeatherKind(kind)) {
+      throw new SaveFormatError(`world.weather.history.${k}`, `unknown weather ${String(kind)}`);
+    }
+    return kind;
+  });
+  if (slot !== null && history.length > slot + 1) {
+    throw new SaveFormatError('world.weather.history', 'reaches back before the first hour');
+  }
+  return {
+    slot,
+    kind: weather.kind,
+    since: nonNegative(weather.since, 'world.weather.since'),
+    history,
+    forced: weather.forced,
+  };
+}
+
+function parseMoisture(raw: unknown): SavedMoisture | null {
+  if (raw === null) return null;
+  const moisture = record(raw, 'world.moisture');
+  const lastSlot =
+    moisture.lastSlot === null ? null : finiteInteger(moisture.lastSlot, 'world.moisture.lastSlot');
+  return {
+    lastSlot,
+    surface: parseMoistureField(moisture.surface, 'world.moisture.surface'),
+    nest: parseMoistureField(moisture.nest, 'world.moisture.nest'),
+  };
+}
+
+function parseMoistureField(raw: unknown, path: string): SavedMoistureField {
+  const field = record(raw, path);
+  const cols = positiveInteger(field.cols, `${path}.cols`);
+  const rows = positiveInteger(field.rows, `${path}.rows`);
+  const values = list(field.values, `${path}.values`).map((value, k) => {
+    const v = finite(value, `${path}.values.${k}`);
+    if (v < 0 || v > 1) throw new SaveFormatError(`${path}.values.${k}`, 'must be 0 … 1');
+    return v;
+  });
+  if (values.length !== cols * rows) {
+    throw new SaveFormatError(`${path}.values`, `must hold ${cols * rows} numbers`);
+  }
+  return { cols, rows, values };
+}
+
+function finiteInteger(raw: unknown, path: string): number {
+  if (!Number.isInteger(raw)) throw new SaveFormatError(path, 'must be a whole number');
+  return raw as number;
 }
 
 function parseFood(raw: unknown): SavedFood | null {
@@ -305,6 +372,7 @@ function parseFood(raw: unknown): SavedFood | null {
       spoiled: item.spoiled,
       sugarMg: nonNegative(item.sugarMg, `${path}.sugarMg`),
       proteinMg: nonNegative(item.proteinMg, `${path}.proteinMg`),
+      waterMg: nonNegative(item.waterMg, `${path}.waterMg`),
       takenMg: nonNegative(item.takenMg, `${path}.takenMg`),
     };
   });
@@ -405,6 +473,7 @@ function parseAgent(raw: unknown, path: string): SavedAgent {
       kind: carried.kind,
       sugarMg: nonNegative(carried.sugarMg, `${path}.load.sugarMg`),
       proteinMg: nonNegative(carried.proteinMg, `${path}.load.proteinMg`),
+      waterMg: nonNegative(carried.waterMg, `${path}.load.waterMg`),
     };
   }
   return {

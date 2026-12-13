@@ -1,4 +1,7 @@
+import { NEEDS_BALANCE } from '@content/balance/needs';
+import { MOISTURE_BALANCE, WATER_BALANCE, WEATHER_BALANCE } from '@content/balance/weather';
 import { WorkShares } from '@domain/labor/WorkShares';
+import { Hydration } from '@domain/rules/Hydration';
 import { Metabolism } from '@domain/rules/Metabolism';
 import { RuleSystem } from '@domain/rules/RuleSystem';
 import { CommandProcessor } from '@domain/sim/CommandProcessor';
@@ -9,10 +12,13 @@ import { Simulation } from '@domain/sim/Simulation';
 import { SystemScheduler } from '@domain/sim/SystemScheduler';
 import { BASE_STEP_MS, NPC_PERIOD_MS } from '@domain/sim/timing';
 import { AIR } from '@domain/soil/SoilMaterial';
+import { FoodSpawner } from '@domain/world/FoodSpawner';
+import { FoodSystem } from '@domain/world/FoodSystem';
 import { MarkRegistry } from '@domain/world/MarkRegistry';
 import { SurfaceFood } from '@domain/world/SurfaceFood';
+import { climateSystem, gameMoistureRules, newWeather } from './climateFixtures';
 import { testColony } from './colonyFixtures';
-import { EVERY_SLOT, foodSystem } from './foodFixtures';
+import { EVERY_SLOT, GROUND } from './foodFixtures';
 import { SPECIES } from './ruleFixtures';
 import { starterNest } from './soilFixtures';
 import { createState, RecordingSink, testCommandHandlers, wallAt } from './testSimulation';
@@ -41,14 +47,31 @@ export function digger(): SimSystem {
 }
 
 /**
- * A headless game with the starter nest, the starting colony, the digger, the colony's
- * metabolism and a garden with food in every slot, new or from a save.
+ * A headless game with the starter nest, the starting colony, the digger, the weather, the
+ * colony's metabolism and drinking, and a garden with food in every slot, new or from a save.
  */
 export function saveTestSimulation(options: { seed?: number; save?: SaveGame } = {}): Simulation {
   const seed = options.save?.config.seed ?? options.seed ?? 5;
-  const economy = new RuleSystem([new Metabolism()], SPECIES);
+  const rules = gameMoistureRules();
+  const economy = new RuleSystem(
+    [
+      new Metabolism(['sugar', 'protein']),
+      new Hydration({
+        ...WATER_BALANCE,
+        chambers: MOISTURE_BALANCE.chambers,
+        fullBioDays: NEEDS_BALANCE.fullBioDays,
+      }),
+    ],
+    SPECIES,
+    rules,
+  );
+  const food = new FoodSystem(
+    new FoodSpawner(seed, GROUND, EVERY_SLOT, WATER_BALANCE),
+    EVERY_SLOT,
+    { ...WATER_BALANCE, weatherSlotMs: WEATHER_BALANCE.slotMs, afterRainHours: 3 },
+  );
   const scheduler = new SystemScheduler(
-    [digger(), economy, foodSystem(seed, EVERY_SLOT)],
+    [digger(), climateSystem(seed, rules), economy, food],
     BASE_STEP_MS,
   );
   const state = options.save
@@ -60,6 +83,8 @@ export function saveTestSimulation(options: { seed?: number; save?: SaveGame } =
         food: new SurfaceFood(),
         shares: new WorkShares({ forage: 60, tend: 40 }),
         marks: sampleMarks(),
+        weather: newWeather(),
+        moisture: rules.fresh(),
       };
   if (options.save) scheduler.restoreTimings(options.save.systems);
   return new Simulation({

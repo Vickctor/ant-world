@@ -15,6 +15,9 @@ export const LASIUS_NIGER = {
       // Estimate: adult workers need little protein; a diet of about 1 part protein to 5 parts
       // carbohydrate keeps them longest (Dussutour et al. 2016).
       protein: 0.005,
+      // Estimate (M1-09, ADR-0027): a 1 mg worker holds about 0.6 mg of water and loses a few
+      // per cent of it a day in a moist nest; about 0.05 mg a day for the colony's mix.
+      water: 0.05,
     },
     queen: {
       // Estimate: a queen of about 30 mg fresh, her metabolism scaled by mass^0.75 from a
@@ -23,6 +26,8 @@ export const LASIUS_NIGER = {
       // Estimate: a young colony's queen lays about 2–4 eggs a day (Teggers et al. 2021), each
       // a few µg of protein, plus her own upkeep.
       protein: 0.03,
+      // Estimate: her mass^0.75 times a worker's loss.
+      water: 0.2,
     },
   },
   /**

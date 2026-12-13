@@ -14,7 +14,7 @@ import type { SurfaceFood } from '../world/SurfaceFood';
 export interface WorldOps {
   /**
    * Takes up to `freshMg` of a piece of food's mass (a bite, a crop) into `load`; returns the
-   * food taken (mg of sugar and protein), 0 when the piece is gone. A piece eaten up leaves
+   * food taken (mg of sugar, protein and water), 0 when the piece is gone. A piece eaten up leaves
    * the garden.
    */
   takeFood(item: number, freshMg: number, load: FoodLoad, events: EventSink): number;
@@ -30,7 +30,7 @@ export interface WorldOps {
 /** What one kind of food is to the ants: how they carry it and how rich it is. */
 export interface FoodNature {
   readonly carry: CarryMode;
-  /** mg of sugar and protein per mg of its mass. */
+  /** mg of sugar, protein and water per mg of its mass. */
   readonly density: number;
   readonly radiusMm: number;
 }
@@ -45,7 +45,7 @@ export function foodNatures(
     if (!(k.freshMg > 0)) throw new RangeError(`Food ${kind} needs a mass`);
     natures[kind] = {
       carry: k.carry,
-      density: (k.sugarMg + k.proteinMg) / k.freshMg,
+      density: (k.sugarMg + k.proteinMg + k.waterMg) / k.freshMg,
       radiusMm: k.radiusMm,
     };
   }
@@ -79,6 +79,7 @@ export class ColonyWorldOps implements WorldOps {
     // Honeydew from the stalk is the same as a drop of it in the grass: sugar, no protein.
     load.sugarMg = fresh * this.#natures.honeydew.density;
     load.proteinMg = 0;
+    load.waterMg = 0;
     return load.sugarMg;
   }
 
@@ -87,6 +88,7 @@ export class ColonyWorldOps implements WorldOps {
     if (!piece || piece.eaten) {
       load.sugarMg = 0;
       load.proteinMg = 0;
+      load.waterMg = 0;
       return 0;
     }
     const taken = piece.take(freshMg * this.#natures[piece.kind].density, load);

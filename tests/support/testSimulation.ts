@@ -1,3 +1,4 @@
+import { WEATHER_COMMAND_HANDLERS } from '@domain/climate/weatherCommandHandlers';
 import { COLONY_COMMAND_HANDLERS } from '@domain/colony/colonyCommandHandlers';
 import type { DomainEvent, EventSink } from '@domain/core/DomainEvent';
 import { RngStreams } from '@domain/core/RngStreams';
@@ -41,6 +42,8 @@ export function createState(seed = 1, phase: GamePhase = 'established'): SimStat
     labor: null,
     shares: null,
     marks: null,
+    weather: null,
+    moisture: null,
   };
 }
 
@@ -79,5 +82,6 @@ export function testCommandHandlers() {
     ...NO_GARDEN_FOOD_HANDLERS,
     ...WORK_SHARE_COMMAND_HANDLERS,
     ...NO_GARDEN_MARK_HANDLERS,
+    ...WEATHER_COMMAND_HANDLERS,
   };
 }

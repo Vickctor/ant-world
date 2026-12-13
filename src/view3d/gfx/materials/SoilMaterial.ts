@@ -4,10 +4,12 @@ import {
   int,
   ivec2,
   mix,
+  positionLocal,
   smoothstep,
   texture,
   textureLoad,
   triplanarTexture,
+  vec2,
   vec3,
   vertexStage,
 } from 'three/tsl';
@@ -19,27 +21,45 @@ import {
   UnsignedByteType,
 } from 'three/webgpu';
 import { createGrainTexture, GRAIN_SCALE_PER_MM } from '../grainTexture';
+import { createMoistureTexture, writeMoisture } from '../moistureTexture';
 
 /** Ambient occlusion never darkens below this, so the black ants stay readable in tunnels. */
 const MIN_OCCLUSION = 0.55;
 /** Tunnel walls behind the cut face are lighter and warmer (docs/ASSETS.md "Olvashatóság"). */
 const WALL_GAIN = 1.3;
 const WALL_WARMTH = [0.05, 0.03, 0.012] as const;
+/** Dry soil is this much lighter, soaked soil this much darker (M1-09). */
+const DRY_LIFT = 1.1;
+const WET_SHADE = 0.68;
+const WET_FROM = 0.2;
+const SOAKED = 0.8;
+
+/** Where the nest's moisture field lies: the slice, from its top-left (slice mm). */
+export interface SoilWetArea {
+  readonly widthMm: number;
+  readonly depthMm: number;
+  readonly cols: number;
+  readonly rows: number;
+  readonly start: number;
+}
 
 /**
  * The nest soil (docs/ASSETS.md "Szelet háló"). The mesher's `soil` attribute holds the
  * material id, the depth behind the cut face and the occlusion; the vertex stage turns them
  * into a colour (palette by id from a one-row texture, lighter tunnel walls, occlusion), the
- * fragment stage adds the tileable grain mapped triplanar (±12%). Lit, receives shadows.
+ * fragment stage adds the tileable grain mapped triplanar (±12%). Moist soil is darker, dry
+ * soil lighter (the nest's moisture field, M1-09). Lit, receives shadows.
  */
 export class SoilMaterial extends MeshStandardNodeMaterial {
   readonly #grain: DataTexture;
   readonly #palette: DataTexture;
+  readonly #wet: DataTexture;
 
   /** `palette`: linear RGB (0–1) per material id. */
-  constructor(palette: readonly (readonly [number, number, number])[]) {
+  constructor(palette: readonly (readonly [number, number, number])[], area: SoilWetArea) {
     super();
     this.#grain = createGrainTexture();
+    this.#wet = createMoistureTexture(area.cols, area.rows, area.start);
     // The palette as sRGB-free bytes: linear values ×255; enough steps for flat soil colours.
     const bytes = new Uint8Array(palette.length * 4);
     palette.forEach(([r, g, b], i) => {
@@ -62,14 +82,28 @@ export class SoilMaterial extends MeshStandardNodeMaterial {
     const color = vertexStage(wall.mul(occlusion));
 
     const grain = triplanarTexture(texture(this.#grain), null, null, float(GRAIN_SCALE_PER_MM)).r;
-    this.colorNode = vec3(color).mul(grain.mul(0.24).add(0.88));
+    // Slice mm: x from the left, y up from the bottom; the field's rows go down from the top.
+    const uv = vec2(
+      positionLocal.x.div(area.widthMm),
+      float(area.depthMm).sub(positionLocal.y).div(area.depthMm),
+    );
+    const wet = smoothstep(float(WET_FROM), float(SOAKED), texture(this.#wet, uv).r);
+    this.colorNode = vec3(color)
+      .mul(grain.mul(0.24).add(0.88))
+      .mul(mix(float(DRY_LIFT), float(WET_SHADE), wet));
     this.roughness = 0.95;
     this.metalness = 0;
+  }
+
+  /** The nest's moisture, row by row from the top (M1-09). */
+  setMoisture(values: Float32Array): void {
+    writeMoisture(this.#wet, values);
   }
 
   override dispose(): void {
     this.#grain.dispose();
     this.#palette.dispose();
+    this.#wet.dispose();
     super.dispose();
   }
 }

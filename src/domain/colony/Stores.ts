@@ -1,8 +1,11 @@
 import type { Hashable, StateHasher } from '../core/StateHasher';
 import { type Mg, mg } from '../core/units';
 
-export const RESOURCES = ['sugar', 'protein'] as const;
-/** What the colony stores (docs/ARCHITECTURE.md "Kolónia"): energy and building material. */
+export const RESOURCES = ['sugar', 'protein', 'water'] as const;
+/**
+ * What the colony stores (docs/ARCHITECTURE.md "Kolónia"): energy, building material, and
+ * water (M1-09).
+ */
 export type Resource = (typeof RESOURCES)[number];
 
 export type ResourceAmounts = Readonly<Record<Resource, number>>;

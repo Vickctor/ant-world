@@ -12,7 +12,10 @@ export class Colony implements Hashable {
   /** The food in the nest (M1-04). */
   readonly stores: Stores;
 
-  constructor(population: Population, stores: Stores = new Stores({ sugar: 0, protein: 0 })) {
+  constructor(
+    population: Population,
+    stores: Stores = new Stores({ sugar: 0, protein: 0, water: 0 }),
+  ) {
     let queens = 0;
     for (const ant of population.agents) {
       if (ant.caste === 'queen') {

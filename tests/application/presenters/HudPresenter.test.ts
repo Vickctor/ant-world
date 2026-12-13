@@ -19,7 +19,12 @@ import { testColony } from '../../support/colonyFixtures';
 import { SPECIES } from '../../support/ruleFixtures';
 import { testCommandHandlers, wallAt } from '../../support/testSimulation';
 
-const SCALE: NeedsScale = { fullBioDays: 40, lowBelow: 35, criticalBelow: 15 };
+const SCALE: NeedsScale = {
+  fullBioDays: 40,
+  lowBelow: 35,
+  criticalBelow: 15,
+  humidity: { dry: 0.15, moist: 0.35 },
+};
 
 /** A game without a colony, or with the starting one, its stores and its metabolism. */
 function setup(phase: GamePhase, withColony = false) {
@@ -37,6 +42,8 @@ function setup(phase: GamePhase, withColony = false) {
       labor: null,
       shares: null,
       marks: null,
+      weather: null,
+      moisture: null,
     },
     scheduler: new SystemScheduler(
       withColony ? [new RuleSystem([new Metabolism()], SPECIES)] : [],
@@ -60,6 +67,7 @@ describe('HudPresenter', () => {
       accelerated: true,
       bioScale: 200,
       needs: [],
+      weather: null,
     });
   });
 
@@ -80,12 +88,15 @@ describe('HudPresenter', () => {
     expect(hud.getSnapshot().colonyDay).toBe(2);
   });
 
-  it('shows the sugar and protein meters, with the real time they last', () => {
+  it('shows the four meters, with the real time the stores last', () => {
     const { hud } = setup('established', true);
     // The starting reserve: 40 biological days, two real days at ×20.
     expect(hud.getSnapshot().needs).toEqual([
       { kind: 'sugar', level: 100, status: 'ok', minutesLeft: 2 * 24 * 60 },
       { kind: 'protein', level: 100, status: 'ok', minutesLeft: 2 * 24 * 60 },
+      { kind: 'water', level: 100, status: 'ok', minutesLeft: 2 * 24 * 60 },
+      // Without a garden the soil does not dry out.
+      { kind: 'humidity', level: 100, status: 'ok', minutesLeft: null },
     ]);
   });
 

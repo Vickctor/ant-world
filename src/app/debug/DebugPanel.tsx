@@ -6,6 +6,7 @@ import type {
 } from '@application/presenters/DebugPresenter';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
 import { TIME_BALANCE } from '@content/balance/time';
+import { WEATHER_KINDS } from '@domain/climate/Weather';
 import { GAME_PHASES } from '@domain/time/GamePhase';
 import { FOOD_KINDS } from '@domain/world/FoodItem';
 import { useViewModel } from '@ui/hooks/useViewModel';
@@ -165,6 +166,9 @@ export function DebugPanel({ controller, view }: DebugPanelProps) {
         <Value label={t('debug.steps')}>{formatDecimal(vm.stepsPerFrame)}</Value>
       </Group>
 
+      {vm.climate && (
+        <ClimateGroup climate={vm.climate} onSet={(kind) => controller.setWeather(kind)} />
+      )}
       {vm.colony && <ColonyGroup colony={vm.colony} />}
       {vm.labor && (
         <LaborGroup
@@ -274,6 +278,54 @@ function LaborGroup(props: {
             onClick={() => props.onDrop(kind)}
           >
             {t(`debug.foodKind.${kind}`)}
+          </button>
+        ))}
+      </Choice>
+    </Group>
+  );
+}
+
+/** The weather and the soil (M1-09); the weather can be held at any kind. */
+function ClimateGroup(props: {
+  climate: NonNullable<View['climate']>;
+  onSet: (kind: (typeof WEATHER_KINDS)[number] | null) => void;
+}) {
+  const { climate } = props;
+  const name = t(`weather.kind.${climate.kind}`);
+  return (
+    <Group title={t('debug.weather')}>
+      <Value label={t('debug.weatherNow')} testId="debug-weather">
+        <span data-kind={climate.kind}>
+          {climate.forced ? t('debug.weatherForced', { kind: name }) : name}
+        </span>
+      </Value>
+      <Value label={t('debug.groundMoisture')} testId="debug-ground-moisture" raw={climate.ground}>
+        {formatPrecise(climate.ground)}
+      </Value>
+      <Value label={t('debug.chamberMoisture')} testId="debug-chamber-moisture" raw={climate.brood}>
+        {t('debug.moistureValue', {
+          brood: formatPrecise(climate.brood),
+          store: formatPrecise(climate.store),
+        })}
+      </Value>
+      <Choice label={t('debug.setWeather')}>
+        <button
+          type="button"
+          data-testid="debug-weather-auto"
+          aria-pressed={climate.forced === null}
+          onClick={() => props.onSet(null)}
+        >
+          {t('debug.weatherAuto')}
+        </button>
+        {WEATHER_KINDS.map((kind) => (
+          <button
+            key={kind}
+            type="button"
+            data-testid={`debug-weather-${kind}`}
+            aria-pressed={climate.forced === kind}
+            onClick={() => props.onSet(kind)}
+          >
+            {t(`weather.kind.${kind}`)}
           </button>
         ))}
       </Choice>

@@ -2,12 +2,13 @@ import type { SpeciesProfile } from '../species/SpeciesProfile';
 import type { Colony } from './Colony';
 import type { Resource } from './Stores';
 
-export const NEED_KINDS = ['sugar', 'protein'] as const;
+export const NEED_KINDS = ['sugar', 'protein', 'water', 'humidity'] as const;
 /**
- * The colony's meters (docs/PLAN.md "A kolónia állapota"). Sugar and protein now (M1-04);
- * water and humidity join with the weather (M1-09), cleanliness with the waste (M1-10).
+ * The colony's meters (docs/PLAN.md "A kolónia állapota"). Sugar and protein (M1-04), water
+ * and humidity (M1-09); cleanliness joins with the waste (M1-10). Every meter but humidity
+ * stands for a store.
  */
-export type NeedKind = (typeof NEED_KINDS)[number] & Resource;
+export type NeedKind = (typeof NEED_KINDS)[number];
 
 export const NEED_STATUSES = ['ok', 'low', 'critical'] as const;
 export type NeedStatus = (typeof NEED_STATUSES)[number];
@@ -20,18 +21,23 @@ export interface NeedsScale {
   readonly lowBelow: number;
   /** …and below this, critical. */
   readonly criticalBelow: number;
+  /** The brood chamber's soil: humidity is empty at `dry`, full from `moist` on (M1-09). */
+  readonly humidity: { readonly dry: number; readonly moist: number };
 }
 
-/** One meter, worked out from the stores. */
+/** One meter, worked out from the stores or the soil. */
 export interface NeedLevel {
-  /** 0..100: how much of `fullBioDays` the store covers. */
+  /** 0..100: how much of `fullBioDays` the store covers, or how moist the soil is. */
   readonly level: number;
   readonly status: NeedStatus;
+  /** A store meter's store (mg); 0 for humidity. */
   readonly storeMg: number;
-  /** What the colony uses per biological day now. */
+  /** What the colony uses per biological day now; 0 for humidity. */
   readonly dailyMg: number;
   /** Biological days the store lasts at today's use; Infinity when nothing uses it. */
   readonly bioDaysLeft: number;
+  /** Humidity's soil moisture behind the meter, 0 … 1; null for a store, or without a garden. */
+  readonly moisture: number | null;
 }
 
 export type NeedsReport = Readonly<Record<NeedKind, NeedLevel>>;
@@ -50,25 +56,50 @@ export class NeedsEvaluator {
     this.#scale = scale;
   }
 
-  evaluate(colony: Colony): NeedsReport {
-    return { sugar: this.#level(colony, 'sugar'), protein: this.#level(colony, 'protein') };
+  /** The meters; `broodMoisture` is the brood chamber's soil (M1-09), null without a garden. */
+  evaluate(colony: Colony, broodMoisture: number | null = null): NeedsReport {
+    return {
+      sugar: this.#level(colony, 'sugar'),
+      protein: this.#level(colony, 'protein'),
+      water: this.#level(colony, 'water'),
+      humidity: this.#humidity(broodMoisture),
+    };
   }
 
-  /** One meter's level (0..100), without building the report (the ants' work asks often). */
-  levelOf(colony: Colony, kind: NeedKind): number {
+  /** One store meter's level (0..100), without building the report (the work asks often). */
+  levelOf(colony: Colony, kind: Resource): number {
     const dailyMg = this.#species.colonyNeed(colony.population, kind);
     if (dailyMg <= 0) return 100;
     const bioDaysLeft = colony.stores.amount(kind) / dailyMg;
     return Math.max(0, Math.min(100, (bioDaysLeft / this.#scale.fullBioDays) * 100));
   }
 
-  #level(colony: Colony, kind: NeedKind): NeedLevel {
+  #humidity(moisture: number | null): NeedLevel {
+    const { dry, moist } = this.#scale.humidity;
+    const level =
+      moisture === null
+        ? 100
+        : Math.max(0, Math.min(100, ((moisture - dry) / (moist - dry)) * 100));
+    return {
+      level,
+      status: this.#status(level),
+      storeMg: 0,
+      dailyMg: 0,
+      bioDaysLeft: Number.POSITIVE_INFINITY,
+      moisture,
+    };
+  }
+
+  #status(level: number): NeedStatus {
+    const { lowBelow, criticalBelow } = this.#scale;
+    return level < criticalBelow ? 'critical' : level < lowBelow ? 'low' : 'ok';
+  }
+
+  #level(colony: Colony, kind: Resource): NeedLevel {
     const dailyMg = this.#species.colonyNeed(colony.population, kind);
     const storeMg = colony.stores.amount(kind);
     const bioDaysLeft = dailyMg > 0 ? storeMg / dailyMg : Number.POSITIVE_INFINITY;
-    const { fullBioDays, lowBelow, criticalBelow } = this.#scale;
-    const level = Math.max(0, Math.min(100, (bioDaysLeft / fullBioDays) * 100));
-    const status: NeedStatus = level < criticalBelow ? 'critical' : level < lowBelow ? 'low' : 'ok';
-    return { level, status, storeMg, dailyMg, bioDaysLeft };
+    const level = Math.max(0, Math.min(100, (bioDaysLeft / this.#scale.fullBioDays) * 100));
+    return { level, status: this.#status(level), storeMg, dailyMg, bioDaysLeft, moisture: null };
   }
 }

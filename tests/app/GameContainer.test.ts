@@ -294,6 +294,9 @@ describe('GameContainer', () => {
     expect(full.map((need) => [need.kind, need.level, need.status])).toEqual([
       ['sugar', 100, 'ok'],
       ['protein', 100, 'ok'],
+      ['water', 100, 'ok'],
+      // A new garden's soil: moist enough, not wet.
+      ['humidity', 75, 'ok'],
     ]);
     // About two real days at the normal tempo (ADR-0022).
     const hours = (full[0]?.minutesLeft ?? 0) / 60;

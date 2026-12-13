@@ -13,6 +13,8 @@ export interface FoodKindBalance {
   readonly weight: number;
   readonly sugarMg: number;
   readonly proteinMg: number;
+  /** Water in it (mg): a rain drop's (M1-09). */
+  readonly waterMg: number;
   /** Its whole mass (mg) at scale 1: the bites or crops it gives hold this mass's food. */
   readonly freshMg: number;
   /** Its footprint's radius (mm) at scale 1: the ants gather around it. */
@@ -41,10 +43,27 @@ export interface FoodBalance {
   readonly debugDropRingMm: readonly [number, number];
 }
 
-/** Food ids: a slot's index times this, so a slot can later bring more than one piece. */
+/** What rain does to the garden's food (content/balance/weather.ts, M1-09). */
+export interface RainFoodBalance {
+  /** Every slot of rain leaves a drop with `chance`, at most `perSlot` of them. */
+  readonly drops: { readonly chance: number; readonly perSlot: number };
+  /** In the hours after rain dead insects come `insectWeight` times as often. */
+  readonly afterRain: { readonly hours: number; readonly insectWeight: number };
+}
+
+/** The weather in a food slot (M1-09): rain brings drops instead of food, and after it insects. */
+export interface SlotWeather {
+  readonly raining: boolean;
+  readonly afterRain: boolean;
+}
+
+export const DRY_SLOT: SlotWeather = { raining: false, afterRain: false };
+
+/** Food ids: a slot's index times this, so a slot can bring more than one piece. */
 export const FOOD_IDS_PER_SLOT = 8;
 
 const SLOT_SALT = hashString('food-slot');
+const DROP_SALT = hashString('drop-slot');
 
 /**
  * Decides what one time slot brings (docs/ARCHITECTURE.md "Évszak, időjárás és a véletlen
@@ -56,25 +75,64 @@ export class FoodSpawner {
   readonly #seed: number;
   readonly #ground: GardenGround;
   readonly #balance: FoodBalance;
+  readonly #rain: RainFoodBalance | null;
 
-  constructor(seed: number, ground: GardenGround, balance: FoodBalance) {
+  constructor(
+    seed: number,
+    ground: GardenGround,
+    balance: FoodBalance,
+    rain: RainFoodBalance | null = null,
+  ) {
+    if (rain && rain.drops.perSlot >= FOOD_IDS_PER_SLOT - 1) {
+      throw new RangeError(`At most ${FOOD_IDS_PER_SLOT - 2} drops fit in a slot's ids`);
+    }
     this.#seed = seed >>> 0;
     this.#ground = ground;
     this.#balance = balance;
+    this.#rain = rain;
   }
 
-  /** The food slot `slot` brings, or null; it turns up when the slot ends. */
-  draw(slot: number): FoodItem | null {
+  /**
+   * The food slot `slot` brings, or null; it turns up when the slot ends. A slot of rain
+   * brings none (only drops); in the hours after rain insects come more often (M1-09).
+   */
+  draw(slot: number, weather: SlotWeather = DRY_SLOT): FoodItem | null {
     const balance = this.#balance;
+    if (weather.raining && this.#rain) return null;
     const rng = new SeededRng(mix32(fnvWord(fnvWord(FNV_START ^ SLOT_SALT, this.#seed), slot)));
     if (!rng.chance(balance.chancePerSlot)) return null;
-    const kind = pickKind(rng, balance);
+    const insects = weather.afterRain ? (this.#rain?.afterRain.insectWeight ?? 1) : 1;
+    const kind = pickKind(rng, balance, insects);
     const size = pickSize(rng, balance);
     const yaw = rng.float() * 2 * Math.PI;
     const spot = this.#place(rng);
     if (!spot) return null;
     const appearedAt = (slot + 1) * balance.slotMs;
     return this.#make(kind, size, spot.x, spot.z, yaw, slot * FOOD_IDS_PER_SLOT, appearedAt);
+  }
+
+  /**
+   * The rain drops a slot of rain leaves (M1-09): into `out`, turning up when the slot ends;
+   * returns how many. They take the slot's last ids, the debug panel's drops its first ones.
+   */
+  drops(slot: number, out: FoodItem[]): number {
+    const rain = this.#rain;
+    if (!rain) return 0;
+    const rng = new SeededRng(mix32(fnvWord(fnvWord(FNV_START ^ DROP_SALT, this.#seed), slot)));
+    let made = 0;
+    for (let k = 0; k < rain.drops.perSlot; k++) {
+      if (!rng.chance(rain.drops.chance)) continue;
+      const size = pickSize(rng, this.#balance);
+      const yaw = rng.float() * 2 * Math.PI;
+      const spot = this.#place(rng);
+      if (!spot) continue;
+      const id = slot * FOOD_IDS_PER_SLOT + FOOD_IDS_PER_SLOT - 1 - k;
+      out.push(
+        this.#make('water', size, spot.x, spot.z, yaw, id, (slot + 1) * this.#balance.slotMs),
+      );
+      made++;
+    }
+    return made;
   }
 
   /**
@@ -120,6 +178,7 @@ export class FoodSpawner {
       spoiled: false,
       sugarMg: k.sugarMg * volume,
       proteinMg: k.proteinMg * volume,
+      waterMg: k.waterMg * volume,
       takenMg: 0,
     });
   }
@@ -156,15 +215,20 @@ export class FoodSpawner {
   }
 }
 
-function pickKind(rng: Rng, balance: FoodBalance): FoodKind {
+function pickKind(rng: Rng, balance: FoodBalance, insects: number): FoodKind {
   let total = 0;
-  for (const kind of FOOD_KINDS) total += balance.kinds[kind].weight;
+  for (const kind of FOOD_KINDS) total += weightOf(balance, kind, insects);
   let roll = rng.float() * total;
   for (const kind of FOOD_KINDS) {
-    roll -= balance.kinds[kind].weight;
+    roll -= weightOf(balance, kind, insects);
     if (roll < 0) return kind;
   }
   return FOOD_KINDS[FOOD_KINDS.length - 1] ?? 'honeydew';
+}
+
+function weightOf(balance: FoodBalance, kind: FoodKind, insects: number): number {
+  const weight = balance.kinds[kind].weight;
+  return kind === 'insect' ? weight * insects : weight;
 }
 
 function pickSize(rng: Rng, balance: FoodBalance): number {

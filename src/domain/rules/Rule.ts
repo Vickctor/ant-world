@@ -1,11 +1,21 @@
+import type { WeatherKind } from '../climate/Weather';
 import type { Colony } from '../colony/Colony';
 import type { BioMs } from '../core/units';
 import type { SpeciesProfile } from '../species/SpeciesProfile';
 
-/** What a rule reads and writes: the colony's ledger, and its species. */
+/** The weather and the nest's moisture now (M1-09), for the rules that feel them. */
+export interface ClimateNow {
+  readonly weather: WeatherKind;
+  /** The mean moisture of the nest's chambers, 0 … 1. */
+  readonly nestMoisture: number;
+}
+
+/** What a rule reads and writes: the colony's ledger, its species, and the climate. */
 export interface RuleContext {
   readonly colony: Colony;
   readonly species: SpeciesProfile;
+  /** Null without a garden (the measurement scene, older tests). */
+  readonly climate: ClimateNow | null;
 }
 
 /**

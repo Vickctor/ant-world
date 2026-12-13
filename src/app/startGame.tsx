@@ -18,6 +18,8 @@ import type { GameView } from './scene/GameView';
 const FOOD_QUERY = { type: 'Food' } as const;
 const APHIDS_QUERY = { type: 'Aphids' } as const;
 const MARKS_QUERY = { type: 'Marks' } as const;
+const WEATHER_QUERY = { type: 'Weather' } as const;
+const MOISTURE_QUERY = { type: 'Moisture' } as const;
 
 /** One colony per browser profile: every tab asks for this lock (ADR-0018). */
 const TAB_LOCK = 'hangyavilag-colony';
@@ -91,6 +93,8 @@ export async function startGame(root: HTMLElement): Promise<void> {
       food: () => game.port.query(FOOD_QUERY),
       aphids: () => game.port.query(APHIDS_QUERY),
       marks: () => game.port.query(MARKS_QUERY),
+      weather: () => game.port.query(WEATHER_QUERY),
+      moisture: () => game.port.query(MOISTURE_QUERY),
       directives: game.directives,
       markRadiusMm: DIRECTIVES_BALANCE.marks.defaultRadiusMm,
       selection: game.selection,

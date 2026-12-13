@@ -199,12 +199,22 @@ A kert, a kolónia és az irányítás egy előre kiásott fészekkel készül e
     - **Kezelés:** az `Irányítás` panel a bal alsó sarokban; bekapcsolt eszköznél célkereszt és előnézeti gyűrű a kertben, kattintásra lekerül a jelölés, Esc-re kikapcsol. A jelölések a talajon zöld és piros korongként látszanak.
     - **Mentés:** 7-es séma, `directives.workShares` és `world.marks`; 6 → 7 migráció és arany mentés.
     - **Mért megoszlás** (13 hangya, három seed): 90%-os gyűjtésnél kb. 3 hordó és szinte nulla fejő, 10%-nál nulla hordó és kb. 2 fejő.
-- [ ] **M1-09 Időjárás, víz és páratartalom** · `m1-09-weather`
-  - `WeatherSystem` (Markov-lánc 1 órás réseken), eső, szárazság, hőség; `MoistureField` a felszínen és a szeletben (beszivárgás, szétterjedés, párolgás); ivás harmatból és esőcseppből; behúzódás esőben; `WeatherView` (eső, nedves terep); `DebugSetWeather`.
+- [x] **M1-09 Időjárás, víz és páratartalom** · `m1-09-weather` ([ADR-0027](adr/0027-idojaras-nedvesseg-es-viz.md))
+  - `WeatherSystem` (Markov-lánc 1 órás réseken), eső, szárazság, hőség; `MoistureField` a felszínen és a szeletben (beszivárgás, szétterjedés, párolgás); ivás esőcseppből és nedves földből; behúzódás esőben; `WeatherView` (eső, nedves terep); `DebugSetWeather`.
   - Elfogadás: a véletlen időjárás résfüggetlen (teszt); a szabályok lépésméret-függetlenek.
   - Kipróbálás: a debug panelen esőt kérsz: a hangyák behúzódnak, a talaj nedves lesz, majd kiszárad.
+  - Eredmény:
+    - **Időjárás:** derült, borult, eső, szárazság, kánikula; Markov-lánc a kert óráin, „nyári átlag” (a tulajdonos döntése): kb. minden harmadik napon egy kétórás zápor, hetente egy száraz és egy forró időszak. Az előrejelzés pontos, a debug panel rögzíthet egy fajtát.
+    - **Nedvesség:** két durva mező (a kert 20 mm-es, a szelet 10 mm-es cellákban), tízperces résekben. Az eső áztat, a kő, a levél és a fű takar, a víz a fészekben lefelé szivárog és szétterjed, a párolgás az időjárástól függ.
+    - **Víz:** harmadik erőforrás a készletben. A hangyák a nedves fészekföldből isznak, és esőben a cseppeket a begyükben hordják haza; szárazságban és kánikulában többet fogyasztanak.
+    - **Jelzők:** víz (hány napra elég) és páratartalom (a fiókakamra nedvessége). A páratartalomnak még nincs hatása: a fiókákkal jön (M2-01, M2-02).
+    - **Esőben** a kinti munka szünetel, a hangyák hazamennek. A mézharmat lemosódik, a keksz és az alma elázik, utána több az elhullott rovar.
+    - **Látvány:** esővonalak, sötétebb nedves talaj a kertben és a szeletben, időjárás szerinti fények; a HUD-on a mostani időjárás és hat óra előrejelzés.
+    - **Mentés:** 8-as séma, `world.weather`, `world.moisture`, `stores.water`; 7 → 8 migráció és arany mentés.
+    - A harmat és a déli pihenő a napszakkal jön (M1-12).
 - [ ] **M1-10 Hulladék és tisztaság** · `m1-10-waste`
   - `Spoilage` a fészekben, hulladék és ételmaradék kihordása a felszíni szemétdombra, `clean` munka, tisztaságjelző.
+  - A tulajdonos döntése szerint a takarítás harmadik csúszka a munkamegosztásban (gyűjtés, levéltetű-gondozás, takarítás, együtt 100%).
   - Kipróbálás: a fészekben megromlik egy maradék, a hangyák kihordják a szemétdombra.
 - [ ] **M1-11 Tömeg és részletesség** · `m1-11-crowd`
   - `Occupancy`, sávtartás, holtpontmentes áthaladás (a bejáratnál is); távolság szerinti részletességi szint hiszterézissel; látható példányok tömörítése; debug-parancs a létszám felhúzására.
@@ -212,6 +222,7 @@ A kert, a kolónia és az irányítás egy előre kiásott fészekkel készül e
   - Kipróbálás: a debug panelen 300 hangyára állítod a kolóniát.
 - [ ] **M1-12 Napszak** · `m1-12-day-night`
   - `Calendar` port (napszak), `DayCycle`, `LightingRig` hat kulcsállással (nap, hold), `rest` klip; Beállítások v1: napszakkövetés kapcsoló, minőségi fokozat.
+  - Az M1-09-ből: harmat hajnalban (ivás a fűszálakról), déli pihenő szárazságban és kánikulában.
   - Elfogadás: a fények mindig az órát követik; a kapcsoló csak a viselkedésre hat.
   - Kipróbálás: a debug panelen átállítod a napszakot, ki-be kapcsolod a követést.
 

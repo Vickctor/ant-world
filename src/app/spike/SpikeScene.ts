@@ -33,6 +33,7 @@ import { type SceneView, ViewSwitcher } from '@view3d/scene/ViewSwitcher';
 import { SlicePicker } from '@view3d/soil/SlicePicker';
 import { type SoilChunkMesh, SoilView } from '@view3d/soil/SoilView';
 import { placeGrassTufts } from '../scene/grassPlacement';
+import { groundWetArea, soilWetArea } from '../scene/wetAreas';
 import type { GardenProps, GroundCircle } from './gardenProps';
 import type { GardenCamera, GardenSpikeOptions } from './spikeOptions';
 
@@ -99,7 +100,7 @@ export class SpikeScene {
   readonly #terrain: TerrainView;
   readonly #props: GardenPropsView;
   readonly #grass: GrassField | null;
-  readonly #soil = new SoilView();
+  readonly #soil = new SoilView(soilWetArea());
   readonly #surfaceCrowd: AntCrowdView;
   readonly #sliceCrowd: AntCrowdView;
   readonly #surfaceWriter: SnapshotCrowdWriter;
@@ -147,6 +148,7 @@ export class SpikeScene {
     this.#terrain = new TerrainView(
       buildTerrainMesh(ground),
       buildTerrainSkirt(ground, SKIRT_HALF_MM, [GARDEN_HAZE.r, GARDEN_HAZE.g, GARDEN_HAZE.b]),
+      groundWetArea(ground.blueprint.sizeMm),
     );
     this.#props = new GardenPropsView(props.mesh);
     this.#grass = this.#buildGrass(options, ground, props.exclusions, rng);

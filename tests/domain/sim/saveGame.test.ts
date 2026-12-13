@@ -175,7 +175,16 @@ describe('parseSaveGame', () => {
   });
 
   it('accepts a game without a nest, a colony, a garden or work', () => {
-    const world = { nest: null, colony: null, food: null, labor: null, aphids: null, marks: null };
+    const world = {
+      nest: null,
+      colony: null,
+      food: null,
+      labor: null,
+      aphids: null,
+      marks: null,
+      weather: null,
+      moisture: null,
+    };
     const save = { ...sampleSave(), world };
     expect(parseSaveGame(save, MATERIALS).world).toEqual(world);
   });

@@ -1,3 +1,4 @@
+import type { WeatherKind } from '@domain/climate/Weather';
 import type { RejectionCode } from '@domain/sim/Command';
 import { SNAPSHOT_VISUAL_BYTES } from '@domain/sim/RenderSnapshot';
 import type { GamePhase } from '@domain/time/GamePhase';
@@ -51,6 +52,17 @@ export interface DebugViewModel {
   readonly labor: LaborDebugModel | null;
   /** The aphids on the garden's plants, all together (M1-07); null without a garden. */
   readonly aphids: AphidsDebugModel | null;
+  /** The weather and the soil (M1-09); null without a garden. */
+  readonly climate: ClimateDebugModel | null;
+}
+
+export interface ClimateDebugModel {
+  readonly kind: WeatherKind;
+  readonly forced: WeatherKind | null;
+  /** Moisture, to 0.01: the garden's ground on average, and the two chambers' soil. */
+  readonly ground: number;
+  readonly brood: number;
+  readonly store: number;
 }
 
 export interface LaborDebugModel {
@@ -174,7 +186,35 @@ export class DebugPresenter extends Presenter<DebugViewModel> {
       food: DebugPresenter.#food(port, previous?.food ?? null),
       labor: DebugPresenter.#labor(port, previous?.labor ?? null),
       aphids: DebugPresenter.#aphids(port, previous?.aphids ?? null),
+      climate: DebugPresenter.#climate(port, previous?.climate ?? null),
     };
+  }
+
+  static #climate(
+    port: SimulationPort,
+    previous: ClimateDebugModel | null,
+  ): ClimateDebugModel | null {
+    const weather = port.query({ type: 'Weather' });
+    const moisture = port.query({ type: 'Moisture' });
+    if (!weather || !moisture) return null;
+    let sum = 0;
+    for (const v of moisture.surface) sum += v;
+    const round = (v: number) => Math.round(v * 100) / 100;
+    const next: ClimateDebugModel = {
+      kind: weather.kind,
+      forced: weather.forced,
+      ground: round(sum / Math.max(1, moisture.surface.length)),
+      brood: round(moisture.brood),
+      store: round(moisture.store),
+    };
+    return previous &&
+      previous.kind === next.kind &&
+      previous.forced === next.forced &&
+      previous.ground === next.ground &&
+      previous.brood === next.brood &&
+      previous.store === next.store
+      ? previous
+      : next;
   }
 
   static #aphids(port: SimulationPort, previous: AphidsDebugModel | null): AphidsDebugModel | null {

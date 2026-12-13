@@ -52,6 +52,12 @@ export const STATE_MOVING = 1;
 export const STATE_WORKING = 2;
 export const STATE_RESTING = 3;
 
+/** What an ant carries, per ant: sugar, protein and water (mg; water from M1-09). */
+export const CARRY_STRIDE = 3;
+export const CARRY_SUGAR = 0;
+export const CARRY_PROTEIN = 1;
+export const CARRY_WATER = 2;
+
 /** `carryKind` of an ant that carries nothing. */
 export const CARRY_NOTHING = 0;
 
@@ -89,7 +95,7 @@ export class AntAgents implements Hashable {
   readonly item: Int32Array;
   /** What it carries home: `carryCode(kind)`, or CARRY_NOTHING. */
   readonly carryKind: Uint8Array;
-  /** Sugar and protein it carries (mg), two per ant. */
+  /** Sugar, protein and water it carries (mg), `CARRY_STRIDE` per ant. */
   readonly carry: Float64Array;
   /** When its current trip began (motion time, ms). */
   readonly tripStart: Float64Array;
@@ -110,7 +116,7 @@ export class AntAgents implements Hashable {
     this.job = new Int32Array(count).fill(-1);
     this.item = new Int32Array(count).fill(-1);
     this.carryKind = new Uint8Array(count);
-    this.carry = new Float64Array(count * 2);
+    this.carry = new Float64Array(count * CARRY_STRIDE);
     this.tripStart = new Float64Array(count);
     this.patrolLeft = new Uint8Array(count);
   }
@@ -128,7 +134,12 @@ export class AntAgents implements Hashable {
   }
 
   carriedMg(i: number): number {
-    return (this.carry[i * 2] ?? 0) + (this.carry[i * 2 + 1] ?? 0);
+    const at = i * CARRY_STRIDE;
+    return (
+      (this.carry[at + CARRY_SUGAR] ?? 0) +
+      (this.carry[at + CARRY_PROTEIN] ?? 0) +
+      (this.carry[at + CARRY_WATER] ?? 0)
+    );
   }
 
   /** How many ants are at `task` now. */
@@ -160,8 +171,7 @@ export class AntAgents implements Hashable {
 
   dropLoad(i: number): void {
     this.carryKind[i] = CARRY_NOTHING;
-    this.carry[i * 2] = 0;
-    this.carry[i * 2 + 1] = 0;
+    this.carry.fill(0, i * CARRY_STRIDE, (i + 1) * CARRY_STRIDE);
   }
 
   hashInto(hasher: StateHasher): void {
@@ -176,8 +186,9 @@ export class AntAgents implements Hashable {
         .float64(this.job[i] ?? -1)
         .float64(this.item[i] ?? -1)
         .uint32(this.carryKind[i] ?? 0)
-        .float64(this.carry[i * 2] ?? 0)
-        .float64(this.carry[i * 2 + 1] ?? 0)
+        .float64(this.carry[i * CARRY_STRIDE + CARRY_SUGAR] ?? 0)
+        .float64(this.carry[i * CARRY_STRIDE + CARRY_PROTEIN] ?? 0)
+        .float64(this.carry[i * CARRY_STRIDE + CARRY_WATER] ?? 0)
         .float64(this.tripStart[i] ?? 0)
         .uint32(this.patrolLeft[i] ?? 0);
     }

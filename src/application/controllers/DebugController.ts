@@ -1,3 +1,4 @@
+import type { WeatherKind } from '@domain/climate/Weather';
 import type { GamePhase } from '@domain/time/GamePhase';
 import type { FoodKind } from '@domain/world/FoodItem';
 import type { GameLoop } from '../loop/GameLoop';
@@ -54,5 +55,10 @@ export class DebugController {
   /** Drops a piece of food near the entrance (M1-06), to try the ants' work. */
   dropFood(kind: FoodKind): void {
     this.#port.send({ type: 'DebugDropFood', kind });
+  }
+
+  /** Holds the garden's weather (M1-09); `null` lets it go its own way again. */
+  setWeather(kind: WeatherKind | null): void {
+    this.#port.send({ type: 'DebugSetWeather', kind });
   }
 }

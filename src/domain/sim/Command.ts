@@ -1,3 +1,4 @@
+import type { WeatherKind } from '../climate/Weather';
 import type { ShareTable } from '../labor/WorkShares';
 import type { GamePhase } from '../time/GamePhase';
 import type { FoodKind } from '../world/FoodItem';
@@ -32,6 +33,11 @@ export type Command =
    * the ants' work can be tried without waiting for the garden.
    */
   | { readonly type: 'DebugDropFood'; readonly kind: FoodKind }
+  /**
+   * Debug (M1-09): holds the garden's weather at `kind` from now on; null lets the weather
+   * go its own way again.
+   */
+  | { readonly type: 'DebugSetWeather'; readonly kind: WeatherKind | null }
   /** Gives ant `antId` a new name (M1-03): some visible text, at most 32 characters. */
   | { readonly type: 'RenameAnt'; readonly antId: number; readonly name: string }
   /**

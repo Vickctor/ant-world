@@ -1,4 +1,5 @@
 import { TIME_BALANCE } from './time';
+import { MOISTURE_BALANCE } from './weather';
 
 /** Real days the starting stores last at the normal tempo, with no food coming in (M1-04). */
 const RESERVE_REAL_DAYS = 2;
@@ -13,4 +14,6 @@ export const NEEDS_BALANCE = {
   // Low with about 17 real hours left at the normal tempo, critical with about 7.
   lowBelow: 35,
   criticalBelow: 15,
+  /** Humidity (M1-09): the brood chamber's soil, empty when dry, full when moist. */
+  humidity: { dry: MOISTURE_BALANCE.chambers.dry, moist: MOISTURE_BALANCE.chambers.moist },
 } as const;
