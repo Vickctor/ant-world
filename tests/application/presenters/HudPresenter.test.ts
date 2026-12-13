@@ -33,6 +33,7 @@ function setup(phase: GamePhase, withColony = false) {
       nest: null,
       colony: withColony ? testColony() : null,
       food: null,
+      labor: null,
     },
     scheduler: new SystemScheduler(
       withColony ? [new RuleSystem([new Metabolism()], SPECIES)] : [],

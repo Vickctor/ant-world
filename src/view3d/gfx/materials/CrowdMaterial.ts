@@ -1,16 +1,15 @@
 import {
+  abs,
   attribute,
-  dot,
   int,
   ivec2,
-  mix,
   normalGeometry,
-  normalize,
   normalLocal,
   positionGeometry,
   positionLocal,
   select,
   textureLoad,
+  vec3,
 } from 'three/tsl';
 import {
   type DataTexture,
@@ -18,6 +17,18 @@ import {
   type Node,
   type NodeBuilder,
 } from 'three/webgpu';
+import { skinCrowdVertex } from './crowdSkinning';
+
+/** Where the gaster swells from, and how much a full crop widens and lengthens it. */
+export interface GasterSwell {
+  /** The gaster's bone index (crowd/antRig.ts). */
+  readonly bone: number;
+  /** Rest pose, mm: the front of the gaster, where it meets the waist. */
+  readonly pivot: readonly [number, number, number];
+  /** Growth at a full crop: across (width and height) and along. */
+  readonly across: number;
+  readonly along: number;
+}
 
 /**
  * The ant crowd material (docs/ASSETS.md, "A hangyatömeg rajzolása"): one draw call for every
@@ -27,8 +38,9 @@ import {
  * Geometry attributes: `position`, `normal`, `bonePart` (bone index, body part).
  * Instance attributes: `iPosScale` (mm, uniform scale), `iQuat` (orientation),
  * `iAnim` (frame A, frame B, blend A→B, crop fill), `iLook` (unorm8: look row, brightness,
- * flags, spare). The colour comes from the colour table (crowd/antColors.ts): x = part,
- * y = look row, so species and looks change without touching the mesh.
+ * carried bite, spare). The colour comes from the colour table (crowd/antColors.ts): x = part,
+ * y = look row, so species and looks change without touching the mesh. A full crop swells
+ * the gaster (M1-06): liquid food shows as a fuller abdomen, not as a carried thing.
  *
  * The shadow pass reuses the same position node, so animated poses cast correct shadows.
  */
@@ -36,27 +48,30 @@ export class CrowdMaterial extends MeshStandardNodeMaterial {
   readonly #position: Node<'vec3'>;
   readonly #normal: Node<'vec3'>;
 
-  constructor(boneTable: DataTexture, colorTable: DataTexture) {
+  constructor(boneTable: DataTexture, colorTable: DataTexture, gaster: GasterSwell) {
     super();
     const bonePart = attribute('bonePart', 'vec2');
-    const posScale = attribute('iPosScale', 'vec4');
-    const orientation = attribute('iQuat', 'vec4');
     const anim = attribute('iAnim', 'vec4');
     const look = attribute('iLook', 'vec4');
 
-    const row = int(bonePart.x).mul(2);
-    const rotationA = textureLoad(boneTable, ivec2(int(anim.x), row));
-    const translationA = textureLoad(boneTable, ivec2(int(anim.x), row.add(1))).xyz;
-    const rotationB = textureLoad(boneTable, ivec2(int(anim.y), row));
-    const translationB = textureLoad(boneTable, ivec2(int(anim.y), row.add(1))).xyz;
-    // Normalised lerp on the shorter arc: cheap and smooth enough for a 0.15 s crossfade.
-    const alignedB = select(dot(rotationA, rotationB).lessThan(0), rotationB.negate(), rotationB);
-    const rotation = normalize(mix(rotationA, alignedB, anim.z)).toVar('boneRotation');
-    const translation = mix(translationA, translationB, anim.z);
+    // The crop's fill stretches the gaster's vertices away from its front.
+    const pivot = vec3(...gaster.pivot);
+    const growth = vec3(gaster.across, gaster.across, gaster.along).mul(anim.w).add(1);
+    const swollen = pivot.add(positionGeometry.sub(pivot).mul(growth));
+    const isGaster = abs(bonePart.x.sub(gaster.bone)).lessThan(0.5);
+    const local = select(isGaster, swollen, positionGeometry);
 
-    const skinned = rotateByQuat(rotation, positionGeometry).add(translation);
-    this.#position = rotateByQuat(orientation, skinned.mul(posScale.w)).add(posScale.xyz);
-    this.#normal = rotateByQuat(orientation, rotateByQuat(rotation, normalGeometry));
+    const vertex = skinCrowdVertex(
+      boneTable,
+      int(bonePart.x.add(0.5)),
+      local,
+      normalGeometry,
+      anim,
+      attribute('iPosScale', 'vec4'),
+      attribute('iQuat', 'vec4'),
+    );
+    this.#position = vertex.position;
+    this.#normal = vertex.normal;
     this.castShadowPositionNode = this.#position;
 
     const lookRow = int(look.x.mul(255).add(0.5));
@@ -72,10 +87,4 @@ export class CrowdMaterial extends MeshStandardNodeMaterial {
     normalLocal.assign(this.#normal);
     return positionLocal;
   }
-}
-
-/** v + w·t + q.xyz × t, with t = 2·(q.xyz × v): rotation by a unit quaternion. */
-function rotateByQuat(q: Node<'vec4'>, v: Node<'vec3'>): Node<'vec3'> {
-  const t = q.xyz.cross(v).mul(2);
-  return v.add(t.mul(q.w)).add(q.xyz.cross(t));
 }

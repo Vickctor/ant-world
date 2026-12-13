@@ -146,9 +146,10 @@ describe('parseSaveGame', () => {
     expect(state.time.worldScaleOverride).toBe(600);
   });
 
-  it('accepts a game without a nest, a colony or a garden', () => {
-    const save = { ...sampleSave(), world: { nest: null, colony: null, food: null } };
-    expect(parseSaveGame(save, MATERIALS).world).toEqual({ nest: null, colony: null, food: null });
+  it('accepts a game without a nest, a colony, a garden or work', () => {
+    const world = { nest: null, colony: null, food: null, labor: null };
+    const save = { ...sampleSave(), world };
+    expect(parseSaveGame(save, MATERIALS).world).toEqual(world);
   });
 });
 

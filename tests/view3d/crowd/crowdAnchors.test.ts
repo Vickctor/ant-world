@@ -1,0 +1,46 @@
+import { boneIndex } from '@view3d/crowd/antRig';
+import { CARRIED_BITE, carriedColors } from '@view3d/crowd/carriedFood';
+import { gasterPivot, mouthPoint } from '@view3d/crowd/crowdAnchors';
+import { buildPlaceholderAnt } from '@view3d/crowd/placeholderAnt';
+import { describe, expect, it } from 'vitest';
+
+describe('crowd anchors', () => {
+  const ant = buildPlaceholderAnt();
+
+  it('swells the gaster from its front, behind the waist', () => {
+    const [x, y, z] = gasterPivot(ant);
+    expect(Math.abs(x)).toBeLessThan(1e-6);
+    expect(y).toBeGreaterThan(0.3);
+    // Behind the middle of the body, forward is +Z.
+    expect(z).toBeLessThan(0);
+    expect(z).toBeGreaterThan(-1);
+  });
+
+  it('holds a bite just in front of the mandibles', () => {
+    const [x, y, z] = mouthPoint(ant, CARRIED_BITE.radiusMm);
+    // On the midline (the mandibles are a hair apart).
+    expect(Math.abs(x)).toBeLessThan(0.05);
+    expect(y).toBeGreaterThan(0);
+    expect(z).toBeGreaterThan(1.5);
+  });
+
+  it('colours each carried code, none for nothing', () => {
+    const colors = carriedColors();
+    expect(colors).toHaveLength(6);
+    expect(colors[4]).toBe(CARRIED_BITE.colors.biscuit);
+  });
+
+  it('falls back to the head, or the whole mesh, on a coarse level without the parts', () => {
+    const headOnly = new Float32Array(ant.bonePart);
+    for (let v = 0; v < headOnly.length; v += 2) {
+      if (headOnly[v] === boneIndex('mandible.L') || headOnly[v] === boneIndex('mandible.R')) {
+        headOnly[v] = boneIndex('head');
+      }
+    }
+    const [, , z] = mouthPoint({ ...ant, bonePart: headOnly }, CARRIED_BITE.radiusMm);
+    expect(z).toBeGreaterThan(1);
+    const bare = { ...ant, bonePart: new Float32Array(ant.bonePart.length) };
+    expect(gasterPivot(bare)[2]).toBeGreaterThan(1);
+    expect(mouthPoint(bare, 0.6)[2]).toBeGreaterThan(1);
+  });
+});

@@ -22,7 +22,8 @@ export interface CrowdAnimation {
 /**
  * Turns render snapshots into a crowd's instance data (docs/ARCHITECTURE.md "Pillanatkép"):
  * the ants of one region, interpolated between the last two snapshots, with the walk cycle
- * driven by the distance actually covered on screen and a short crossfade between clips.
+ * driven by the distance actually covered on screen and a short crossfade between clips;
+ * what they carry rides along (the crop's fill, the bite's code).
  * Size and colour variation come from each ant's id, so they never change; a caste can be
  * drawn larger (the queen). Per-ant state lives in arrays sized once; nothing is allocated
  * per frame.
@@ -166,7 +167,8 @@ export class SnapshotCrowdWriter {
       const look = n * CROWD_LOOK_BYTES;
       looks[look] = this.#lookRow;
       looks[look + 1] = Math.floor(unitHash(id, 5) * 256);
-      looks[look + 2] = 0;
+      // The bite it carries (1 + food kind; 0 none), for the carried-food draw call.
+      looks[look + 2] = current.antVisual[visual + 3] ?? 0;
       looks[look + 3] = 0;
       this.#idOf[n] = id;
       n++;

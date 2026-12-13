@@ -5,6 +5,7 @@ import {
 } from '@domain/sim/RenderSnapshot';
 
 /** The snapshot layout, for the view (which may import only types from the domain). */
+export { carriedKind } from '@domain/labor/AntAgents';
 export {
   ANT_CASTE_QUEEN,
   ANT_CLIP_IDLE,

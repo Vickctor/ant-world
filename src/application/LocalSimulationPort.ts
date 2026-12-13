@@ -3,6 +3,8 @@ import type { NeedsEvaluator } from '@domain/colony/NeedsEvaluator';
 import type { DomainEventOf, DomainEventType } from '@domain/core/DomainEvent';
 import type { EventBus, Unsubscribe } from '@domain/core/EventBus';
 import type { EpochMs } from '@domain/core/units';
+import { TASK_HAUL, TASK_SCOUT } from '@domain/labor/AntAgents';
+import type { ColonyLabor } from '@domain/labor/ColonyLabor';
 import type { Command } from '@domain/sim/Command';
 import type { SaveGame } from '@domain/sim/SaveGame';
 import type { Simulation } from '@domain/sim/Simulation';
@@ -12,6 +14,7 @@ import type {
   AntDetail,
   ColonyInfo,
   FoodInfo,
+  LaborInfo,
   Query,
   QueryResult,
   QueryResults,
@@ -27,6 +30,8 @@ export interface LocalPortParts {
   readonly activities?: AntActivities | null;
   /** Works out the colony's meters. */
   readonly needs?: NeedsEvaluator | null;
+  /** The colony's work (M1-06). */
+  readonly labor?: ColonyLabor | null;
 }
 
 /** Runs the simulation on the main thread (enough for ~300 ants; ADR-0001). */
@@ -36,6 +41,7 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
   readonly #events: EventBus;
   readonly #activities: AntActivities | null;
   readonly #needs: NeedsEvaluator | null;
+  readonly #labor: ColonyLabor | null;
   /** The last food answer, kept while the garden's version stays the same. */
   #food: FoodInfo | null = null;
 
@@ -45,6 +51,7 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
     this.snapshots = parts.snapshots ?? null;
     this.#activities = parts.activities ?? null;
     this.#needs = parts.needs ?? null;
+    this.#labor = parts.labor ?? null;
   }
 
   get stepMs(): number {
@@ -100,7 +107,34 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
       }
       case 'Food':
         return this.#foodInfo();
+      case 'Labor':
+        return this.#laborInfo();
     }
+  }
+
+  #laborInfo(): LaborInfo | null {
+    const labor = this.#labor;
+    if (!labor) return null;
+    const { agents, jobs, trips } = labor;
+    let carrying = 0;
+    for (let i = 0; i < agents.count; i++) {
+      if (agents.carriedMg(i) > 0) carrying++;
+    }
+    const food = this.#simulation.food;
+    return {
+      scouts: agents.countTask(TASK_SCOUT),
+      haulers: agents.countTask(TASK_HAUL),
+      carrying,
+      jobs: jobs.jobs.map((job) => ({
+        id: job.id,
+        kind: job.kind,
+        food: food?.byId(job.target)?.kind ?? null,
+        slots: job.slots,
+        taken: job.taken,
+      })),
+      meanTripMs: trips.meanTripMs('haul'),
+      trips: trips.trips('haul'),
+    };
   }
 
   #antDetail(id: number): AntDetail | null {
@@ -121,14 +155,15 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
     if (this.#food?.version !== food.version) {
       this.#food = {
         version: food.version,
-        items: food.items.map(({ id, kind, scale, x, z, yaw, spoiled }) => ({
-          id,
-          kind,
-          scale,
-          x,
-          z,
-          yaw,
-          spoiled,
+        items: food.items.map((item) => ({
+          id: item.id,
+          kind: item.kind,
+          scale: item.scale,
+          x: item.x,
+          z: item.z,
+          yaw: item.yaw,
+          spoiled: item.spoiled,
+          left: item.leftShare,
         })),
       };
     }

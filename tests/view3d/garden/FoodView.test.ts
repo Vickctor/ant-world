@@ -62,7 +62,17 @@ function prop(width: number, material: MeshStandardNodeMaterial): PropData {
 }
 
 function item(id: number, changes: Partial<FoodItemInfo> = {}): FoodItemInfo {
-  return { id, kind: 'biscuit', scale: 1, x: 0, z: 0, yaw: 0, spoiled: false, ...changes };
+  return {
+    id,
+    kind: 'biscuit',
+    scale: 1,
+    x: 0,
+    z: 0,
+    yaw: 0,
+    spoiled: false,
+    left: 1,
+    ...changes,
+  };
 }
 
 function meshes(view: FoodView, id: string): { fresh: Mesh; spoiled: Mesh } {
@@ -103,6 +113,19 @@ describe('FoodView', () => {
     expect(view.count).toBe(4);
     view.dispose();
     expect([...loader.retained.values()].every((count) => count === 0)).toBe(true);
+  });
+
+  it('shrinks a piece with what the ants took of it, down to a crumb', () => {
+    const view = new FoodView(new FakeLoader() as unknown as AssetLoader, () => 0);
+    const x = (left: number) => {
+      view.sync({ version: left, items: [item(8, { x: 40, left })] });
+      return meshes(view, FOOD_MODELS.biscuit).fresh.geometry.getAttribute('position').getX(0);
+    };
+    // The test model is 4 mm wide: its corner at half that, times the size.
+    expect(x(1) - 40).toBeCloseTo(2, 4);
+    expect(x(0.125) - 40).toBeCloseTo(1, 4);
+    expect(x(0.001) - 40).toBeCloseTo(2 * 0.3, 4);
+    view.dispose();
   });
 
   it('rebuilds only when the food changes, or when a model arrives', () => {

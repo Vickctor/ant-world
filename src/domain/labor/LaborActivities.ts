@@ -1,0 +1,85 @@
+import type { ActivityKind, AntActivities, AntActivity } from '../agents/AntActivity';
+import type { VoxelGridView } from '../soil/VoxelGrid';
+import type { FoodKind } from '../world/FoodItem';
+import { REGION_NEST, type RegionId } from '../world/Region';
+import type { SurfaceFood } from '../world/SurfaceFood';
+import { type Zone, zoneAt } from '../world/Zone';
+import type { AgentLabor } from './AgentLabor';
+import {
+  carriedKind,
+  STATE_MOVING,
+  STATE_WORKING,
+  STEP_APPROACH,
+  STEP_PATROL,
+  STEP_RETURN,
+  STEP_TAKE,
+  STEP_TO_FOOD,
+  STEP_TO_STORE,
+  STEP_UNLOAD,
+  TASK_SCOUT,
+} from './AntAgents';
+import type { ColonyLabor } from './ColonyLabor';
+
+/**
+ * What the colony's ants are doing (the ant card, M1-03, M1-06): resting or walking about
+ * inside, scouting, or on a trip for food, with the food's kind and the chamber it is in.
+ * Asked for one ant at a time, so it may allocate.
+ */
+export class LaborActivities implements AntActivities {
+  readonly #labor: ColonyLabor;
+  readonly #live: AgentLabor;
+  readonly #food: SurfaceFood;
+  readonly #nest: VoxelGridView;
+  readonly #zones: readonly Zone[];
+
+  constructor(
+    labor: ColonyLabor,
+    live: AgentLabor,
+    food: SurfaceFood,
+    nest: VoxelGridView,
+    zones: readonly Zone[],
+  ) {
+    this.#labor = labor;
+    this.#live = live;
+    this.#food = food;
+    this.#nest = nest;
+    this.#zones = zones;
+  }
+
+  activityOf(id: number): AntActivity | null {
+    const { agents, moves } = this.#labor;
+    const i = agents.indexOf(id);
+    if (i < 0) return null;
+    const region = (moves.region[i] ?? 0) as RegionId;
+    let food: FoodKind | null =
+      carriedKind(agents.carryKind[i] ?? 0) ?? this.#food.byId(agents.item[i] ?? -1)?.kind ?? null;
+    const kind = this.#kind(i);
+    if (kind === 'walking' || kind === 'resting' || kind === 'scouting') food = null;
+    return {
+      kind,
+      region,
+      chamber: region === REGION_NEST ? this.#chamberAt(moves.cell[i] ?? -1) : null,
+      food,
+    };
+  }
+
+  #kind(i: number): ActivityKind {
+    const { agents } = this.#labor;
+    const step = agents.step[i];
+    const state = agents.state[i];
+    if (step === STEP_TO_FOOD || step === STEP_APPROACH) return 'toFood';
+    if (step === STEP_TAKE) return 'gathering';
+    if (step === STEP_TO_STORE) return 'carrying';
+    if (step === STEP_UNLOAD) return 'unloading';
+    if (agents.task[i] === TASK_SCOUT && (step === STEP_PATROL || step === STEP_RETURN)) {
+      return state === STATE_MOVING || state === STATE_WORKING ? 'scouting' : 'resting';
+    }
+    return this.#live.isWalking(i) ? 'walking' : 'resting';
+  }
+
+  #chamberAt(cell: number): Zone['purpose'] | null {
+    if (cell < 0) return null;
+    const { sx, sy } = this.#nest;
+    return zoneAt(this.#zones, cell % sx, Math.floor(cell / sx) % sy)?.purpose ?? null;
+  }
+}

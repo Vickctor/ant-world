@@ -46,6 +46,8 @@ export function hydrate(save: SaveGame): SimState {
           save.world.food.lastSlot,
         )
       : null,
+    // Needs the navigation graphs: the game restores it from `save.world.labor`.
+    labor: null,
   };
 }
 

@@ -6,6 +6,8 @@ import type { RegionId } from '../world/Region';
 const TURN_RATE = 7;
 /** How fast the up direction follows the surface on voxel ground (1/s). */
 const UP_RATE = 9;
+/** Floats of an ant's saved pose: position, up, forward, direction of travel, target anchor. */
+export const POSE_STATE_FLOATS = 12 + ANCHOR_FLOATS;
 
 /**
  * How ants move (docs/ARCHITECTURE.md "Navigáció"): each ant walks straight from its
@@ -87,6 +89,34 @@ export class Locomotion {
   setTarget(i: number, cell: number): void {
     this.target[i] = cell;
     this.#graph(this.region[i] ?? 0).anchor(cell, this.#goalAnchor, i * ANCHOR_FLOATS);
+  }
+
+  /**
+   * Walks ant `i` to the point (x, z) of continuous ground, which becomes part of `cell` (a
+   * place at the edge of a piece of food). On voxel ground it walks to the cell's anchor.
+   */
+  aimAt(i: number, cell: number, x: number, z: number): void {
+    this.setTarget(i, cell);
+    const g = i * ANCHOR_FLOATS;
+    const a = this.#scratch;
+    a[0] = x;
+    a[1] = this.#goalAnchor[g + 1] ?? 0;
+    a[2] = z;
+    if (this.#graph(this.region[i] ?? 0).conform(a, 0, a, 3)) {
+      for (let k = 0; k < ANCHOR_FLOATS; k++) this.#goalAnchor[g + k] = a[k] ?? 0;
+    }
+  }
+
+  /** Lets ant `i` turn towards (x, z) while it stands (at work). */
+  face(i: number, x: number, z: number): void {
+    const o = i * 3;
+    const dx = x - (this.#pos[o] ?? 0);
+    const dz = z - (this.#pos[o + 2] ?? 0);
+    const length = Math.hypot(dx, dz);
+    if (length < 1e-6) return;
+    this.#travel[o] = dx / length;
+    this.#travel[o + 1] = 0;
+    this.#travel[o + 2] = dz / length;
   }
 
   /**
@@ -225,6 +255,50 @@ export class Locomotion {
     const ly = uz * fx - ux * fz;
     const lz = ux * fy - uy * fx;
     writeQuaternionFromBasis(out, offset + 3, lx, ly, lz, ux, uy, uz, fx, fy, fz);
+  }
+
+  /**
+   * Ant `i`'s pose as the save holds it: position, up, forward, direction of travel and the
+   * point it walks to.
+   */
+  poseState(i: number): number[] {
+    const o = i * 3;
+    const out: number[] = [];
+    for (const array of [this.#pos, this.#up, this.#forward, this.#travel]) {
+      out.push(array[o] ?? 0, array[o + 1] ?? 0, array[o + 2] ?? 0);
+    }
+    for (let k = 0; k < ANCHOR_FLOATS; k++) out.push(this.#goalAnchor[i * ANCHOR_FLOATS + k] ?? 0);
+    return out;
+  }
+
+  /** Puts ant `i` back as it was saved. */
+  restore(
+    i: number,
+    region: RegionId,
+    cell: number,
+    target: number,
+    speed: number,
+    pose: readonly number[],
+  ): void {
+    if (pose.length !== POSE_STATE_FLOATS) {
+      throw new RangeError(`A pose has ${POSE_STATE_FLOATS} numbers`);
+    }
+    this.region[i] = region;
+    this.cell[i] = cell;
+    this.speed[i] = speed;
+    const o = i * 3;
+    [this.#pos, this.#up, this.#forward, this.#travel].forEach((array, a) => {
+      for (let k = 0; k < 3; k++) array[o + k] = pose[a * 3 + k] ?? 0;
+    });
+    for (let k = 0; k < ANCHOR_FLOATS; k++) {
+      this.#goalAnchor[i * ANCHOR_FLOATS + k] = pose[12 + k] ?? 0;
+    }
+    this.target[i] = target;
+  }
+
+  /** The number of cells of `region`'s graph. */
+  cellCount(region: RegionId): number {
+    return this.#graph(region).cellCount;
   }
 
   /** Position of ant `i` (mm) into `out[offset..offset+2]`. */

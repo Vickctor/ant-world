@@ -1,4 +1,5 @@
 import type { GamePhase } from '../time/GamePhase';
+import type { FoodKind } from '../world/FoodItem';
 
 /**
  * Every player action is serializable data. Controllers queue commands, and the
@@ -24,6 +25,11 @@ export type Command =
       readonly depth: number;
       readonly fill: boolean;
     }
+  /**
+   * Debug (M1-06): a piece of food of `kind` turns up on free ground near the entrance, so
+   * the ants' work can be tried without waiting for the garden.
+   */
+  | { readonly type: 'DebugDropFood'; readonly kind: FoodKind }
   /** Gives ant `antId` a new name (M1-03): some visible text, at most 32 characters. */
   | { readonly type: 'RenameAnt'; readonly antId: number; readonly name: string };
 

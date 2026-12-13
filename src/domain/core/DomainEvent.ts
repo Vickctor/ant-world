@@ -24,7 +24,11 @@ export type DomainEvent =
       readonly id: number;
       readonly kind: FoodKind;
       readonly spoiled: boolean;
-    };
+    }
+  /** A scout brought news of it home: the colony goes for it (M1-06). */
+  | { readonly type: 'FoodFound'; readonly id: number; readonly kind: FoodKind }
+  /** The ants carried all of it home. */
+  | { readonly type: 'FoodEaten'; readonly id: number; readonly kind: FoodKind };
 
 export type DomainEventType = DomainEvent['type'];
 

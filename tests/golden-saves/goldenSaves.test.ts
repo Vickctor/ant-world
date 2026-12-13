@@ -47,6 +47,21 @@ interface Expected {
       readonly kind: string;
       readonly scale: number;
       readonly spoiled: boolean;
+      /** From schema 5 (M1-06); older pieces are whole. */
+      readonly takenMg?: number;
+    }[];
+  };
+  /** From schema 5 (M1-06); older saves have none and their ants start idle. */
+  readonly labor?: {
+    readonly nextJobId: number;
+    readonly jobs: readonly { id: number; kind: string; target: number; slots: number }[];
+    readonly trips: unknown;
+    readonly ants: readonly {
+      id: number;
+      task: string;
+      step: string;
+      job: number | null;
+      item: number | null;
     }[];
   };
 }
@@ -101,9 +116,31 @@ describe('golden saves', () => {
     expect(
       food && {
         lastSlot: food.lastSlot,
-        items: food.items.map(({ id, kind, scale, spoiled }) => ({ id, kind, scale, spoiled })),
+        items: food.items.map(({ id, kind, scale, spoiled, takenMg }) => ({
+          id,
+          kind,
+          scale,
+          spoiled,
+          takenMg,
+        })),
       },
-    ).toEqual(expected.food ?? null);
+    ).toEqual(
+      expected.food
+        ? {
+            ...expected.food,
+            items: expected.food.items.map((item) => ({ ...item, takenMg: item.takenMg ?? 0 })),
+          }
+        : null,
+    );
+    const labor = game.world.labor;
+    expect(
+      labor && {
+        nextJobId: labor.nextJobId,
+        jobs: labor.jobs.map(({ id, kind, target, slots }) => ({ id, kind, target, slots })),
+        trips: labor.trips,
+        ants: labor.ants.map(({ id, task, step, job, item }) => ({ id, task, step, job, item })),
+      },
+    ).toEqual(expected.labor ?? null);
 
     // And the game starts from it and runs.
     const clock = new FakeClock();
@@ -122,11 +159,15 @@ describe('golden saves', () => {
     frames.frames(30);
     expect(container.port.query({ type: 'Time' }).tick).toBeGreaterThan(expected.tick);
     // Its colony walks: the saved ants, or the starting colony for a save from before M1-02.
-    expect(container.motion.wander.count).toBe(expected.colony?.names.length ?? 13);
+    expect(container.work.labor.agents.count).toBe(expected.colony?.names.length ?? 13);
     // …and it has food: the saved stores, or the starting reserve for a save from before M1-04.
     expect(container.port.query({ type: 'Needs' })?.sugar.level).toBeGreaterThan(99);
     // …and a garden: the saved food, or an empty one for a save from before M1-05.
     expect(container.port.query({ type: 'Food' })).not.toBeNull();
+    // …and work: the saved trips go on, or the ants start idle for a save from before M1-06.
+    const work = container.port.query({ type: 'Labor' });
+    const hauling = expected.labor?.ants.filter((ant) => ant.task === 'haul').length ?? 0;
+    expect(work?.haulers).toBe(hauling);
     container.dispose();
   });
 });

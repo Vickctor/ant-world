@@ -17,6 +17,8 @@ export const FOOD_MODELS = {
 const SPOILED_TINT = new Color(0.52, 0.47, 0.4);
 /** Food sinks this far into the ground, so a slope shows no gap under it. */
 const SINK_MM = 0.15;
+/** The smallest a piece is drawn as it is eaten up: this share of its size. */
+const MIN_LEFT_SIZE = 0.3;
 /** Points sampled around a piece's footprint for the lowest ground under it. */
 const FOOTPRINT_SAMPLES = 6;
 
@@ -103,14 +105,16 @@ export class FoodView {
     const spoiled: DecorPlacement[] = [];
     for (const item of this.#items) {
       if (item.kind !== kind) continue;
+      // What the ants took shows: the piece shrinks with its volume, down to a crumb.
+      const scale = item.scale * Math.max(MIN_LEFT_SIZE, Math.cbrt(item.left));
       (item.spoiled ? spoiled : fresh).push({
         id: batch.id,
         x: item.x,
-        y: this.#lowest(item.x, item.z, reach * item.scale * 0.6) - SINK_MM,
+        y: this.#lowest(item.x, item.z, reach * scale * 0.6) - SINK_MM,
         z: item.z,
         yaw: item.yaw,
         widthMm: null,
-        scale: item.scale,
+        scale,
       });
     }
     if (!batch.spoiledMaterial || batch.spoiledMaterial.name !== spoiledName(data.material)) {

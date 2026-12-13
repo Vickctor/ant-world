@@ -1,6 +1,7 @@
 import type { Caste } from '../colony/Ant';
 import type { ResourceAmounts } from '../colony/Stores';
 import type { RngState } from '../core/Rng';
+import type { SavedLabor } from '../labor/ColonyLabor';
 import type { SoilMaterialId } from '../soil/SoilMaterial';
 import type { GamePhase } from '../time/GamePhase';
 import type { FoodItemData } from '../world/FoodItem';
@@ -12,7 +13,7 @@ import type { SystemTiming } from './SystemScheduler';
  * refused (ADR-0018). Raising it needs a migration and a golden save of the old version
  * (`tests/golden-saves`).
  */
-export const SAVE_SCHEMA_VERSION = 4;
+export const SAVE_SCHEMA_VERSION = 5;
 
 /**
  * The whole model as plain data: what `serialize` writes and `hydrate` reads. Typed arrays
@@ -50,6 +51,11 @@ export interface SavedWorld {
   readonly colony: SavedColony | null;
   /** The garden's food (M1-05, schema 4); null without a garden, or in older saves. */
   readonly food: SavedFood | null;
+  /**
+   * The colony's work: where every ant is and what it does, the jobs, the trip times (M1-06,
+   * schema 5); null without a colony, or in older saves, whose ants are placed anew.
+   */
+  readonly labor: SavedLabor | null;
 }
 
 export interface SavedFood {

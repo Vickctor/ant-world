@@ -5,11 +5,19 @@ import { MS_PER_HOUR } from '../core/units';
 import { FOOD_KINDS, FoodItem, type FoodKind } from './FoodItem';
 import type { GardenGround } from './GardenGround';
 
+/** How the ants carry a kind of food home: a bite in the mandibles, or a crop full of liquid. */
+export type CarryMode = 'bite' | 'crop';
+
 export interface FoodKindBalance {
   /** How often this kind comes, against the others' weights. */
   readonly weight: number;
   readonly sugarMg: number;
   readonly proteinMg: number;
+  /** Its whole mass (mg) at scale 1: the bites or crops it gives hold this mass's food. */
+  readonly freshMg: number;
+  /** Its footprint's radius (mm) at scale 1: the ants gather around it. */
+  readonly radiusMm: number;
+  readonly carry: CarryMode;
   /** Garden hours it stays fresh, and after which it is gone. */
   readonly freshHours: number;
   readonly lastsHours: number;
@@ -29,6 +37,8 @@ export interface FoodBalance {
     readonly entranceClearMm: number;
     readonly attempts: number;
   };
+  /** Where the debug panel drops food: this far from the entrance (mm). */
+  readonly debugDropRingMm: readonly [number, number];
 }
 
 /** Food ids: a slot's index times this, so a slot can later bring more than one piece. */
@@ -63,15 +73,46 @@ export class FoodSpawner {
     const yaw = rng.float() * 2 * Math.PI;
     const spot = this.#place(rng);
     if (!spot) return null;
-    const k = balance.kinds[kind];
-    const volume = size * size * size;
     const appearedAt = (slot + 1) * balance.slotMs;
+    return this.#make(kind, size, spot.x, spot.z, yaw, slot * FOOD_IDS_PER_SLOT, appearedAt);
+  }
+
+  /**
+   * A middle-sized piece of `kind` the debug panel drops (M1-06): on free ground in a ring
+   * around the entrance, turning up at garden time `now`. Null when no spot was free.
+   */
+  drop(kind: FoodKind, id: number, now: number, rng: Rng): FoodItem | null {
+    const [inner, outer] = this.#balance.debugDropRingMm;
+    const { x: ex, z: ez } = this.#ground.blueprint.entrance;
+    for (let attempt = 0; attempt < this.#balance.placement.attempts; attempt++) {
+      const angle = rng.float() * 2 * Math.PI;
+      const radius = inner + (outer - inner) * rng.float();
+      const x = ex + Math.cos(angle) * radius;
+      const z = ez + Math.sin(angle) * radius;
+      if (Math.abs(x) > this.#ground.halfMm - this.#balance.placement.edgeMarginMm) continue;
+      if (Math.abs(z) > this.#ground.halfMm - this.#balance.placement.edgeMarginMm) continue;
+      if (this.#free(x, z)) return this.#make(kind, 1, x, z, rng.float() * 2 * Math.PI, id, now);
+    }
+    return null;
+  }
+
+  #make(
+    kind: FoodKind,
+    size: number,
+    x: number,
+    z: number,
+    yaw: number,
+    id: number,
+    appearedAt: number,
+  ): FoodItem {
+    const k = this.#balance.kinds[kind];
+    const volume = size * size * size;
     return new FoodItem({
-      id: slot * FOOD_IDS_PER_SLOT,
+      id,
       kind,
       scale: size,
-      x: spot.x,
-      z: spot.z,
+      x,
+      z,
       yaw,
       appearedAt,
       freshUntil: appearedAt + k.freshHours * MS_PER_HOUR,
@@ -79,6 +120,7 @@ export class FoodSpawner {
       spoiled: false,
       sugarMg: k.sugarMg * volume,
       proteinMg: k.proteinMg * volume,
+      takenMg: 0,
     });
   }
 

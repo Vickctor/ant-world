@@ -25,4 +25,12 @@ export const LASIUS_NIGER = {
       protein: 0.03,
     },
   },
+  /**
+   * How keen a worker is on each kind of work by its age (M1-06): a logistic curve, half
+   * keen at `midDays`. Lasius niger workers nurse while young and forage from about a month
+   * of age (estimate, ADR-0024).
+   */
+  workAffinity: {
+    forage: { midDays: 30, widthDays: 8 },
+  },
 } as const;

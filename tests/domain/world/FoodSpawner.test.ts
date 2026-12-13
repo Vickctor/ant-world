@@ -1,4 +1,5 @@
 import { FOOD_BALANCE } from '@content/balance/food';
+import { SeededRng } from '@domain/core/SeededRng';
 import { MS_PER_HOUR } from '@domain/core/units';
 import { FOOD_KINDS, type FoodItem, type FoodKind } from '@domain/world/FoodItem';
 import { FOOD_IDS_PER_SLOT, FoodSpawner } from '@domain/world/FoodSpawner';
@@ -87,6 +88,25 @@ describe('FoodSpawner', () => {
       // The food goes with the volume.
       expect(item.sugarMg).toBeCloseTo(kind.sugarMg * item.scale ** 3, 12);
       expect(item.proteinMg).toBeCloseTo(kind.proteinMg * item.scale ** 3, 12);
+    }
+  });
+
+  it('drops a middle-sized piece on free ground near the entrance for the debug panel', () => {
+    const spawner = new FoodSpawner(1, GROUND, FOOD_BALANCE);
+    const rng = new SeededRng(3);
+    const [inner, outer] = FOOD_BALANCE.debugDropRingMm;
+    const e = GROUND.blueprint.entrance;
+    for (const kind of FOOD_KINDS) {
+      const item = spawner.drop(kind, 17, 5_000, rng);
+      if (!item) throw new Error('a free spot expected');
+      const k = FOOD_BALANCE.kinds[kind];
+      expect(item.data()).toMatchObject({ id: 17, kind, scale: 1, appearedAt: 5_000, takenMg: 0 });
+      expect(item.freshUntil).toBe(5_000 + k.freshHours * MS_PER_HOUR);
+      expect(item.sugarMg).toBe(k.sugarMg);
+      const r = Math.hypot(item.x - e.x, item.z - e.z);
+      expect(r).toBeGreaterThanOrEqual(inner - 1e-9);
+      expect(r).toBeLessThanOrEqual(outer + 1e-9);
+      expect(GROUND.lawn(item.x, item.z)).toBeLessThanOrEqual(FOOD_BALANCE.placement.maxLawn);
     }
   });
 

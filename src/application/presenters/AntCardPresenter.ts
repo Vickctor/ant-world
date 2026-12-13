@@ -1,6 +1,7 @@
 import type { ActivityKind } from '@domain/agents/AntActivity';
 import type { Caste } from '@domain/colony/Ant';
 import { MS_PER_DAY } from '@domain/core/units';
+import type { FoodKind } from '@domain/world/FoodItem';
 import { REGION_NEST } from '@domain/world/Region';
 import type { ChamberPurpose } from '@domain/world/Zone';
 import type { SelectionController } from '../controllers/SelectionController';
@@ -22,6 +23,8 @@ export interface AntCardModel {
   /** What it is doing, and where; null when nothing moves it. */
   readonly activity: ActivityKind | null;
   readonly place: AntPlace | null;
+  /** The food it goes for, works at or carries (M1-06). */
+  readonly food: FoodKind | null;
 }
 
 export interface AntCardViewModel {
@@ -68,6 +71,7 @@ export class AntCardPresenter extends Presenter<AntCardViewModel> {
         : activity.region !== REGION_NEST
           ? 'garden'
           : (activity.chamber ?? 'tunnel'),
+      food: activity?.food ?? null,
     };
     // The same object when nothing changed, so the card does not redraw.
     return { card: sameCard(previous, card) ? previous : card, following: selection.following };
@@ -82,6 +86,7 @@ function sameCard(a: AntCardModel | null, b: AntCardModel): a is AntCardModel {
     a.caste === b.caste &&
     a.ageDays === b.ageDays &&
     a.activity === b.activity &&
-    a.place === b.place
+    a.place === b.place &&
+    a.food === b.food
   );
 }

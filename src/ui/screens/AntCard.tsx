@@ -147,5 +147,22 @@ function entry(card: AntCardModel): string {
     return t('antCard.entryIdle', { caste, age });
   }
   const place = t(`antCard.place.${card.place}`);
-  return t('antCard.entry', { caste, age, doing: t(`antCard.doing.${card.activity}`, { place }) });
+  return t('antCard.entry', { caste, age, doing: doing(card, place) });
+}
+
+/** What the ant is doing, with the food it is busy with. */
+function doing(card: AntCardModel, place: string): string {
+  const food = card.food ?? 'any';
+  switch (card.activity) {
+    case 'toFood':
+      return t(`antCard.toFood.${food}`);
+    case 'gathering':
+      return t(`antCard.gathering.${food}`);
+    case 'carrying':
+      return t(`antCard.carrying.${food}`);
+    case null:
+      return '';
+    default:
+      return t(`antCard.doing.${card.activity}`, { place });
+  }
 }

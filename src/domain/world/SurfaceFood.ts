@@ -2,8 +2,8 @@ import type { Hashable, StateHasher } from '../core/StateHasher';
 import type { FoodItem } from './FoodItem';
 
 /**
- * The food lying in the garden (M1-05), oldest first, and the last time slot that was
- * drawn. `version` counts changes, so the view rebuilds only when something changed; it is
+ * The food lying in the garden (M1-05), in id order (oldest first), and the last time slot
+ * that was drawn. `version` counts changes, so the view rebuilds only when something changed; it is
  * not game state (not saved or hashed).
  */
 export class SurfaceFood implements Hashable {
@@ -37,11 +37,34 @@ export class SurfaceFood implements Hashable {
     this.#lastSlot = slot;
   }
 
+  /** Adds a piece in id order (the garden's own come in order; a debug drop may not). */
   add(item: FoodItem): void {
-    const last = this.#items[this.#items.length - 1];
-    if (last && item.id <= last.id) throw new RangeError(`Food ids must grow: ${item.id}`);
-    this.#items.push(item);
+    const items = this.#items;
+    let at = items.length;
+    while (at > 0 && (items[at - 1]?.id ?? -1) > item.id) at--;
+    if (items[at - 1]?.id === item.id) throw new RangeError(`Food ${item.id} is here already`);
+    items.splice(at, 0, item);
     this.#version++;
+  }
+
+  /** The item with this id, or null (a short scan: a garden holds a few dozen). */
+  byId(id: number): FoodItem | null {
+    for (const item of this.#items) {
+      if (item.id === id) return item;
+    }
+    return null;
+  }
+
+  /** Takes out the item with this id (eaten up); false when there is none. */
+  removeById(id: number): boolean {
+    const items = this.#items;
+    for (let i = 0; i < items.length; i++) {
+      if (items[i]?.id === id) {
+        this.removeAt(i);
+        return true;
+      }
+    }
+    return false;
   }
 
   /** Takes out the item at index `i`. */
@@ -50,7 +73,7 @@ export class SurfaceFood implements Hashable {
     this.#version++;
   }
 
-  /** Something about an item changed that the view shows (it spoiled). */
+  /** Something about an item changed that the view shows (it spoiled, the ants took from it). */
   touch(): void {
     this.#version++;
   }

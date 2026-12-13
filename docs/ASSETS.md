@@ -206,7 +206,7 @@ root
 
 - **Királynő:** az `AntSpec` felülírása (kb. kétszeres méret, nagyobb tor és potroh, szárnycsonkok vagy leszálláskor szárnyak), saját csonttáblával, `lay` és `dealate` klippel.
 - **Pete, lárva, báb, földgolyó, hulladék, penészfolt:** csontváz nélküli kellékek egy közös `props.glb` fájlban; a lárva enyhe mozgását a csúcsárnyaló adja.
-- **Ételek** (a `props.py` kellékei között): mézharmatcsepp, elhullott légy, magvak (három ibolyamag elaioszómával), kekszmorzsa, almaszelet (az M1-05-ben); később tücsök, gyümölcsdarab, süteménydarab. A méretváltozatok a modell nagyítása (0,75 / 1 / 1,3), a romlott darab az anyag sötétebb másolata ([ADR-0023](adr/0023-veletlen-elelem-es-a-kert-ideje.md)). A nagy darabok fogyását a nézet csökkenő mérettel mutatja (M1-06).
+- **Ételek** (a `props.py` kellékei között): mézharmatcsepp, elhullott légy, magvak (három ibolyamag elaioszómával), kekszmorzsa, almaszelet (az M1-05-ben); később tücsök, gyümölcsdarab, süteménydarab. A méretváltozatok a modell nagyítása (0,75 / 1 / 1,3), a romlott darab az anyag sötétebb másolata ([ADR-0023](adr/0023-veletlen-elelem-es-a-kert-ideje.md)). A fogyást a nézet csökkenő mérettel mutatja: a maradék térfogat köbgyöke, legfeljebb az eredeti 30%-áig (M1-06).
 - **Levéltetű:** kis, csontváz nélküli kellék, enyhe csúcsárnyalós mozgással, a növényszáron példányosítva.
 - **Tetem:** a dolgozó hangya `dead` klippel és deszaturált palettasorral, külön modell nélkül.
 
@@ -218,8 +218,7 @@ root
 | Dolgozó hangya v1 (háló, csontváz, `idle`, `walk`) | M0-10 |
 | Kert: kövek, lehullott levelek, kerti növény (pitypang), háttér (sövény, kerítés); a terep és a fű TypeScriptben készül | M1-01 |
 | Ételek: magvak, almaszelet (a többi már az M0-09-ben elkészült) | M1-05 |
-| `carry_walk`, `feed` | M1-06 |
-| Levéltetű, a telep növénye, `tend` | M1-07 |
+| Levéltetű, a telep növénye, `tend`, `carry_walk`, `feed` | M1-07 (a `carry_walk` és a `feed` az M1-06-ból került át) |
 | Esőcsepp, pocsolyafolt | M1-09 |
 | `rest` | M1-12 |
 | Királynő, pete, lárva, báb, `lay` | M2-01 |
@@ -264,13 +263,17 @@ A Three.js-ben nincs példányosított, csontozott háló, és 300 külön `Skin
 | `iA` (48 bájt, dinamikus) | `iPosScale` vec4 | Pozíció, egyenletes méretezés |
 | | `iQuat` vec4 | Orientáció (fal és mennyezet is) |
 | | `iAnim` vec4 | A képkocka, B képkocka, keverési arány, potroh teltsége |
-| `iB` (4 bájt) | `iLook` 4 × u8 | Színtábla-sor (faj, kinézet), világosság-szórás, jelzők, tartalék |
+| `iB` (4 bájt) | `iLook` 4 × u8 | Színtábla-sor (faj, kinézet), világosság-szórás, cipelt falat kódja (1 + élelemfajta, 0: semmi), tartalék |
 
 - **Klipváltás:** 0,15 másodperces áttűnés, CPU-ról vezérelve.
 - **Egyediség:** ±7% méret, ±6% világosság, fázis- és sebességeltolás, potrohteltség; így 300 hangya sem tűnik klónnak.
 - **Részletességi szint:** a szeletnézetben minden hangya kb. azonos távolságra van, ezért ott a szint a nagyítástól függ; a perspektivikus felszíni nézetben és a hangya-módban a kamerától mért távolság szerint három sáv van, hiszterézissel.
 - **Szűrés:** a CPU képkockánként tömöríti a látható példányokat: a szeletnézetben a kamera metszetsíkra vetített téglalapja, a felszínen a látógúla alapján (egyszerű rácsos előszűréssel); gyorsítófa nem kell.
-- **Cipelt tárgy:** a GPU-n köti a `socket_mouth` csonthoz: a tárgy példánya a hordozója attribútumait másolja, és ugyanabból a csonttáblából olvas, így tökéletesen együtt mozog, CPU-munka nélkül.
+- **Cipelt tárgy (M1-06, [ADR-0024](adr/0024-gyujtes-es-behordas.md)):**
+  - Egy második rajzolási hívás a tömeg saját példánypufferén. Egy 0,6 mm-es, lapított, 20 háromszöges golyó ül a rágók előtt, és a `socket_mouth` csonttal mozog ugyanabból a csonttáblából, CPU-munka nélkül.
+  - A színe a cipelt fajtától függ. Aki nem visz semmit, annál egy pontba húzódik.
+  - A rágók elejét a háló adja, így a helyettesítő és a Blender-modell is jó.
+- **Begy:** a folyadékot (mézharmat, almalé) nem rajzoljuk tárgyként. A begy teltsége (`iAnim.w`) a potroh csúcsait a derék felől kifelé tolja, keresztben legfeljebb 32%-kal, hosszában 18%-kal.
 - **Későbbre:** a `.glb` megtartja a valódi bőrözést, így a játékos hangyája a hangya-módban egy `SkinnedMesh` lehet, a talajhoz igazodó lábakkal.
 - **Helyettesítő hangya:** TypeScriptben generált, ellipszoidokból és hasábokból álló hangya (kb. 360 háromszög) ugyanazzal a 32 csontos elrendezéssel és szintetikus csonttáblával (`walk` háromtámaszú járással, `idle`). Ez az M0-05 mérés alanya, és később is tartalék, ha egy asset hiányzik.
 

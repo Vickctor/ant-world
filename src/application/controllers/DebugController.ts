@@ -1,4 +1,5 @@
 import type { GamePhase } from '@domain/time/GamePhase';
+import type { FoodKind } from '@domain/world/FoodItem';
 import type { GameLoop } from '../loop/GameLoop';
 import type { LoopSpeed } from '../loop/loopTiming';
 import type { SaveService } from '../SaveService';
@@ -48,5 +49,10 @@ export class DebugController {
 
   setPhase(phase: GamePhase): void {
     this.#port.send({ type: 'DebugSetPhase', phase });
+  }
+
+  /** Drops a piece of food near the entrance (M1-06), to try the ants' work. */
+  dropFood(kind: FoodKind): void {
+    this.#port.send({ type: 'DebugDropFood', kind });
   }
 }

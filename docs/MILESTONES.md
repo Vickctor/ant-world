@@ -165,12 +165,19 @@ A kert, a kolónia és az irányítás egy előre kiásott fészekkel készül e
   - `FoodSpawner` résekhez kötött, seedelt húzással; ételtárgyak a felszínen (mézharmatcsepp, elhullott rovar, magvak, kekszmorzsa, almaszelet), több méretváltozattal; a kint maradt étel romlása.
   - Elfogadás: azonos seed mellett élőben és nagy lépésekkel ugyanott, ugyanaz az élelem jelenik meg (teszt).
   - Kipróbálás: időgyorsítással nézed, ahogy élelem jelenik meg a kertben.
-- [ ] **M1-06 Munka I: gyűjtés és behordás** · `m1-06-foraging`
-  - `JobBoard`, `DemandPlanner`, `LaborAllocator` (hasznossági pontszám), `NpcBrain` akciókkal, `WorldOps`, `TripStats`; szilárd falat a rágóban, folyadék a begyben (potrohteltség); `carry_walk` és `feed` klip.
+- [x] **M1-06 Munka I: gyűjtés és behordás** · `m1-06-foraging` ([ADR-0024](adr/0024-gyujtes-es-behordas.md))
+  - `JobBoard`, `DemandPlanner`, `LaborAllocator` (hasznossági pontszám), `NpcBrain` akciókkal, `WorldOps`, `TripStats`; szilárd falat a rágóban, folyadék a begyben (potrohteltség).
   - Elfogadás: a jelzők csak a beérkezett élelemmel javulnak; egy munkára legfeljebb annyi hangya megy, ahány férőhelye van.
   - Kipróbálás: a dolgozók megtalálják, ellepik, darabolják és behordják az élelmet.
+  - Eredmény:
+    - **Felderítés:** felderítők járőröznek a kertben. A megtalált élelemből mintát visznek haza, és munkát írnak ki. A kint dolgozók száma a legidősebbekből jön: a negyedük, ismert élelemnél és fogyó készletnél legfeljebb a felük.
+    - **Teher:** egy falat 1 mg; egy begynyi folyadék 0,8 mg, 80 s ivással. A számok a Lasius niger irodalmából vannak, az ADR-ben forrásokkal.
+    - **Mentés:** a hangyák helye és munkája modellállapot, 5-ös séma. Betöltés után lépésről lépésre ugyanúgy folytatódik.
+    - **Látvány:** a telt begy duzzadó potrohként, a falat a rágók előtt látszik, az élelem zsugorodik.
+    - **Debug:** a panelen élelmet lehet ledobni a bejárat közelébe.
+    - A `carry_walk` és a `feed` klip a tulajdonos döntése szerint az M1-07-ben készül.
 - [ ] **M1-07 Levéltetű-telep** · `m1-07-aphids`
-  - `PlantStem` navigációval, `AphidColony` logisztikus növekedéssel, `tendAphids` munka és `tend` klip, mézharmat a begyben; a levéltetű és a növény assetje.
+  - `PlantStem` navigációval, `AphidColony` logisztikus növekedéssel, `tendAphids` munka és `tend` klip, mézharmat a begyben; a levéltetű és a növény assetje; a `carry_walk` és a `feed` klip (az M1-06-ból).
   - Kipróbálás: a hangyák felmásznak a növényre, fejik a levéltetveket, és mézharmatot visznek haza.
 - [ ] **M1-08 Irányítás** · `m1-08-directives`
   - `WorkShares` és `SetWorkShares`, felszíni jelölések (`MarkSurface`, `ClearMark`, `MarkRegistry`, `MarkerView`), `ColonyController`, munkamegosztás-panel.
