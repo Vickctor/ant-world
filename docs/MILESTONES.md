@@ -146,9 +146,13 @@ A kert, a kolónia és az irányítás egy előre kiásott fészekkel készül e
     - A kolónia (nevek, korok, a királynő kamrája) a mentés 2-es sémájában van; a régi mentések az induló kolóniát kapják.
     - A hangyák helye az M1-06-ig nem modellállapot: újratöltéskor új helyről indulnak.
     - A királynő a dolgozó modellje másfélszeres méretben, amíg nincs saját modellje (M2-01); a nevek a `/?debug` panelen látszanak.
-- [ ] **M1-03 Kijelölés és adatlap** · `m1-03-selection`
+- [x] **M1-03 Kijelölés és adatlap** · `m1-03-selection`
   - `Picker` (interpolált pozíciókon, ≥ 14 px sugár, mindkét nézetben), kiemelés, követő kamera, `AntCardPresenter`, naplóstílusú adatlap (név, kor, kaszt, feladat), `RenameAnt` parancs.
   - Kipróbálás: rákattintasz egy hangyára, megnyílik az adatlapja, követed, átnevezed.
+  - Eredmény: [ADR-0021](adr/0021-kijeloles-es-kovetes.md).
+    - A kattintás azonnal követésbe veszi a hangyát; a kamera ráközelít, és vele megy a bejáraton át is. Elhúzásra elengedi, a „Kövesd” gomb újra követi; Esc vagy egy üres helyre kattintás bezárja.
+    - Az adatlap egy naplósor: „dolgozó, 15 napos, épp pihen a kertben.” A tevékenység a modellből jön (`Ant` lekérdezés); a munkákkal (M1-06) bővül.
+    - A kijelölt hangya alatt aranyszínű gyűrű; az egérmutató kézzé válik a hangyák fölött.
 - [ ] **M1-04 Készletek és állapotjelzők** · `m1-04-needs`
   - `Stores`, `NeedsEvaluator`, `Metabolism` szabály, a Lasius niger fajprofil forrásokkal, `HudPresenter`, öt állapotjelző ikonnal és színnel.
   - Elfogadás: a lépésméret-függetlenségi teszt zöld.

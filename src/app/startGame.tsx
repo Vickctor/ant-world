@@ -80,6 +80,7 @@ export async function startGame(root: HTMLElement): Promise<void> {
       nest: game.world.nest,
       ants: game.snapshots,
       antBlend: game.snapshotBlend,
+      selection: game.selection,
       views: game.views,
       onViewChange: () => game.viewPresenter.refresh(),
       backend: launch.backend,
@@ -92,6 +93,7 @@ export async function startGame(root: HTMLElement): Promise<void> {
       <App
         hud={game.hud}
         view={view ? { presenter: game.viewPresenter, controller: game.views } : undefined}
+        antCard={view ? { presenter: game.antCard, selection: game.selection } : undefined}
         scene={scene}
       />
       {game.debug && <DebugPanel controller={game.debug.controller} view={game.debug.presenter} />}

@@ -1,3 +1,4 @@
+import type { SelectionController } from '@application/controllers/SelectionController';
 import { ANT_CASTE_QUEEN, type SnapshotBuffer } from '@application/SnapshotBuffer';
 import { NEST_SLICE } from '@content/blueprints/nestSlice';
 import { SeededRng } from '@domain/core/SeededRng';
@@ -26,6 +27,7 @@ import { type SceneView, ViewSwitcher } from '@view3d/scene/ViewSwitcher';
 import { type SoilChunkMesh, SoilView } from '@view3d/soil/SoilView';
 import { gardenDecor } from './gardenDecor';
 import { placeGrassTufts } from './grassPlacement';
+import { SelectionView } from './SelectionView';
 
 /** Medium quality tier (docs/ASSETS.md): 1024 shadow map, redrawn at 30 Hz. */
 const SHADOW_MAP_SIZE = 1_024;
@@ -96,10 +98,16 @@ export class GameScene {
   readonly #antColors = createAntColorTable();
   readonly #surfaceAnts: RegionCrowd;
   readonly #sliceAnts: RegionCrowd;
+  readonly #selection: SelectionView;
   #windSeconds = 0;
   #frame = 0;
 
-  constructor(ground: GardenGround, loader: AssetLoader, ants: SnapshotBuffer) {
+  constructor(
+    ground: GardenGround,
+    loader: AssetLoader,
+    ants: SnapshotBuffer,
+    selection: SelectionController,
+  ) {
     const blueprint = ground.blueprint;
     this.#ants = ants;
     const casteScales = Array.from({ length: ANT_CASTE_QUEEN + 1 }, (_, caste) =>
@@ -205,6 +213,18 @@ export class GameScene {
       'garden',
     );
     this.#director = new CameraDirector(this.#switcher, gardenRig, sliceRig, blueprint.entrance);
+    this.#selection = new SelectionView({
+      selection,
+      ants,
+      crowds: { garden: this.#surfaceAnts, slice: this.#sliceAnts },
+      switcher: this.#switcher,
+      director: this.#director,
+      garden: gardenRig,
+      slice: sliceRig,
+      camera: this.root.camera,
+      viewportHeight: () => this.root.viewportHeight,
+    });
+    this.root.add(this.#selection.highlight.object);
   }
 
   /** The garden ↔ nest switch, for the HUD. */
@@ -214,7 +234,12 @@ export class GameScene {
 
   /** Where the player's gestures go. */
   get cameraRig(): CameraRig {
-    return this.#director;
+    return this.#selection.cameraRig;
+  }
+
+  /** The id of the ant drawn at (ndcX, ndcY), or −1. */
+  pick(ndcX: number, ndcY: number): number {
+    return this.#selection.pick(ndcX, ndcY);
   }
 
   get view(): SceneView {
@@ -238,17 +263,18 @@ export class GameScene {
   update(dtSeconds: number, antBlend: number): void {
     const dt = Math.min(dtSeconds, MAX_FRAME_S);
     this.#switcher.update(dt);
-    this.#switcher.apply();
     const { previous, current } = this.#ants;
-    if (this.#switcher.visible === 'garden') {
-      this.#surfaceAnts.update(previous, current, antBlend, dt);
+    const garden = this.#switcher.visible === 'garden';
+    (garden ? this.#surfaceAnts : this.#sliceAnts).update(previous, current, antBlend, dt);
+    // The camera follows the picked ant where it is drawn in this frame.
+    this.#selection.update(dt);
+    this.#switcher.apply();
+    if (garden) {
       if (this.#grass) {
         this.#windSeconds += dt;
         this.#grass.setTime(this.#windSeconds);
         this.#grass.update(this.root.camera);
       }
-    } else {
-      this.#sliceAnts.update(previous, current, antBlend, dt);
     }
     this.#lighting.update(this.#frame);
     this.#frame++;
@@ -262,6 +288,7 @@ export class GameScene {
     this.#soil.dispose();
     this.#surfaceAnts.dispose();
     this.#sliceAnts.dispose();
+    this.#selection.dispose();
     this.#antColors.dispose();
   }
 }

@@ -143,6 +143,15 @@ describe('CameraDirector', () => {
     expect(steps).toBeLessThan(40);
   });
 
+  it('while following an ant, zooming only zooms: no pull onto the entrance, no switch', () => {
+    const { director, switcher, garden } = scene({ targetX: 40, targetZ: 40, distance: 250 });
+    director.following = true;
+    for (let i = 0; i < 100; i++) director.zoom(1);
+    expect(switcher.active).toBe('garden');
+    expect(garden.pose.distance).toBe(LIMITS.minDistanceMm);
+    expect([garden.pose.targetX, garden.pose.targetZ]).toEqual([40, 40]);
+  });
+
   it('zooming in far from the entrance stops at the closest zoom and stays in the garden', () => {
     const { director, switcher, garden } = scene({ targetX: -200, targetZ: -200, distance: 250 });
     for (let i = 0; i < 100; i++) director.zoom(1);

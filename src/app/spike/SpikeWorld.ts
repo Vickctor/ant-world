@@ -12,6 +12,7 @@ import { NEST_SLICE } from '@content/blueprints/nestSlice';
 import { SOIL_MATERIALS } from '@content/soil/soilMaterials';
 import { Locomotion } from '@domain/agents/Locomotion';
 import { uniformWalkers, WanderSystem } from '@domain/agents/WanderSystem';
+import { COLONY_COMMAND_HANDLERS } from '@domain/colony/colonyCommandHandlers';
 import { EventBus } from '@domain/core/EventBus';
 import type { RngStreams } from '@domain/core/RngStreams';
 import { NavSpace } from '@domain/nav/NavSpace';
@@ -135,6 +136,7 @@ export class SpikeWorld {
       commands: new CommandProcessor({
         ...TIME_COMMAND_HANDLERS,
         ...soilCommandHandlers(this.materials),
+        ...COLONY_COMMAND_HANDLERS,
       }),
       events,
     });

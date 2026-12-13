@@ -76,6 +76,7 @@ export class WanderSystem implements SimSystem {
   readonly #tieBreak: Uint32Array;
   readonly #walking: Uint8Array;
   readonly #generation: Uint16Array;
+  readonly #indexOf = new Map<number, number>();
 
   constructor(
     moves: Locomotion,
@@ -110,9 +111,20 @@ export class WanderSystem implements SimSystem {
     this.#tieBreak = new Uint32Array(this.count);
     this.#walking = new Uint8Array(this.count);
     this.#generation = new Uint16Array(this.count);
+    for (let i = 0; i < this.count; i++) this.#indexOf.set(ids[i] ?? 0, i);
     this.#placeAll();
     this.#writeSnapshot(0, 0);
     this.#writeSnapshot(0, 0);
+  }
+
+  /** The walker index of ant `id`, or −1. */
+  indexOf(id: number): number {
+    return this.#indexOf.get(id) ?? -1;
+  }
+
+  /** Whether walker `i` walked in the last tick (otherwise it stands or rests). */
+  isWalking(i: number): boolean {
+    return this.#walking[i] === 1;
   }
 
   /** Ants in each region now (surface, nest). */

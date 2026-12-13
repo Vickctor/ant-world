@@ -79,6 +79,17 @@ describe('SnapshotCrowdWriter', () => {
     expect(instances[3]).toBe(scale);
   });
 
+  it('remembers which ant each instance is, for picking', () => {
+    const { buffer, writer, instances, looks } = setup();
+    publish(buffer, 0, 0);
+    publish(buffer, 100, 10);
+    writer.write(buffer.previous, buffer.current, 1, 1, 0.016, instances, looks);
+    expect(writer.written).toBe(1);
+    expect(writer.idAt(0)).toBe(2);
+    expect(writer.instanceOf(2)).toBe(0);
+    expect(writer.instanceOf(1)).toBe(-1); // drawn in the other region
+  });
+
   it('draws a caste at its own size', () => {
     const { buffer, instances, looks } = setup();
     publish(buffer, 0, 0);

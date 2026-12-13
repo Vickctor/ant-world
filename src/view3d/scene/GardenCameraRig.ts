@@ -71,6 +71,13 @@ export class GardenCameraRig implements CameraRig {
     clampGardenPose(p, this.#limits, p);
   }
 
+  /** Moves the distance `fraction` (0..1) of the way to `distance`, evenly in scale. */
+  distanceToward(distance: number, fraction: number): void {
+    const p = this.#pose;
+    p.distance *= (distance / p.distance) ** fraction;
+    clampGardenPose(p, this.#limits, p);
+  }
+
   orbit(yawRadians: number, pitchRadians: number): void {
     const p = this.#pose;
     p.yaw += yawRadians;

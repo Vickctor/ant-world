@@ -21,13 +21,20 @@ export type Command =
       readonly radius: number;
       readonly depth: number;
       readonly fill: boolean;
-    };
+    }
+  /** Gives ant `antId` a new name (M1-03): some visible text, at most 32 characters. */
+  | { readonly type: 'RenameAnt'; readonly antId: number; readonly name: string };
 
 export type CommandType = Command['type'];
 
 export type CommandOf<K extends CommandType> = Extract<Command, { readonly type: K }>;
 
-export const REJECTION_CODES = ['unknown-command', 'invalid-value', 'no-change'] as const;
+export const REJECTION_CODES = [
+  'unknown-command',
+  'invalid-value',
+  'no-change',
+  'not-found',
+] as const;
 
 /** Why a command was rejected; the UI maps each code to a message. */
 export type RejectionCode = (typeof REJECTION_CODES)[number];

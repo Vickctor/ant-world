@@ -35,6 +35,19 @@ export function nestZones(blueprint: NestBlueprint): readonly Zone[] {
   return zones;
 }
 
+/**
+ * The zone around grid point (x, y), or null: inside its ellipse, widened by `margin` voxels
+ * so an ant on the chamber's floor or wall counts as in it.
+ */
+export function zoneAt(zones: readonly Zone[], x: number, y: number, margin = 1.5): Zone | null {
+  for (const zone of zones) {
+    const dx = (x - zone.x) / (zone.radiusX + margin);
+    const dy = (y - zone.y) / (zone.radiusY + margin);
+    if (dx * dx + dy * dy <= 1) return zone;
+  }
+  return null;
+}
+
 /** The first zone kept for `purpose`, or null. */
 export function zoneFor(zones: readonly Zone[], purpose: ChamberPurpose): Zone | null {
   return zones.find((z) => z.purpose === purpose) ?? null;

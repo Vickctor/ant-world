@@ -1,3 +1,4 @@
+import type { AntActivities } from '@domain/agents/AntActivity';
 import type { DomainEventOf, DomainEventType } from '@domain/core/DomainEvent';
 import type { EventBus, Unsubscribe } from '@domain/core/EventBus';
 import type { EpochMs } from '@domain/core/units';
@@ -7,6 +8,7 @@ import type { Simulation } from '@domain/sim/Simulation';
 import type { SaveSource } from './SaveService';
 import type { SimulationDriver } from './SimulationDriver';
 import type {
+  AntDetail,
   ColonyInfo,
   Query,
   QueryResult,
@@ -21,11 +23,19 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
   readonly snapshots: SnapshotBuffer | null;
   readonly #simulation: Simulation;
   readonly #events: EventBus;
+  readonly #activities: AntActivities | null;
 
-  constructor(simulation: Simulation, events: EventBus, snapshots: SnapshotBuffer | null = null) {
+  /** `activities`: what moves the ants, to say what each one is doing. */
+  constructor(
+    simulation: Simulation,
+    events: EventBus,
+    snapshots: SnapshotBuffer | null = null,
+    activities: AntActivities | null = null,
+  ) {
     this.#simulation = simulation;
     this.#events = events;
     this.snapshots = snapshots;
+    this.#activities = activities;
   }
 
   get stepMs(): number {
@@ -73,7 +83,21 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
         return this.#simulation.stateHash();
       case 'Colony':
         return this.#colonyInfo();
+      case 'Ant':
+        return this.#antDetail(query.id);
     }
+  }
+
+  #antDetail(id: number): AntDetail | null {
+    const ant = this.#simulation.colony?.population.byId(id);
+    if (!ant) return null;
+    return {
+      id: ant.id,
+      caste: ant.caste,
+      name: ant.name,
+      bornAt: ant.bornAt,
+      activity: this.#activities?.activityOf(id) ?? null,
+    };
   }
 
   #colonyInfo(): ColonyInfo | null {

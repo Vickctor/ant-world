@@ -71,6 +71,20 @@ export class SliceCameraRig implements CameraRig {
     this.#clampPan();
   }
 
+  /** Moves the view's centre `fraction` (0..1) of the way to (x, y) on the face (mm). */
+  focusToward(x: number, y: number, fraction: number): void {
+    const f = this.#frame;
+    this.#panX += (x - f.centreX - this.#panX) * fraction;
+    this.#panY += (y - f.centreY - this.#panY) * fraction;
+    this.#clampPan();
+  }
+
+  /** Moves the zoom `fraction` (0..1) of the way to `zoom`, evenly in scale. */
+  zoomToward(zoom: number, fraction: number): void {
+    this.#zoom = Math.min(MAX_ZOOM, Math.max(1, this.#zoom * (zoom / this.#zoom) ** fraction));
+    this.#clampPan();
+  }
+
   orbit(yawRadians: number, pitchRadians: number): void {
     this.#yaw = Math.min(MAX_TILT, Math.max(-MAX_TILT, this.#yaw + yawRadians));
     this.#pitch = Math.min(MAX_TILT, Math.max(-MAX_TILT, this.#pitch + pitchRadians));

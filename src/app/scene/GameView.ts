@@ -1,3 +1,4 @@
+import type { SelectionController } from '@application/controllers/SelectionController';
 import type { ViewController } from '@application/controllers/ViewController';
 import type { SnapshotBuffer } from '@application/SnapshotBuffer';
 import { SoilMeshSync } from '@application/soil/SoilMeshSync';
@@ -24,6 +25,8 @@ export interface GameViewInput {
   readonly ants: SnapshotBuffer;
   /** How far between the last two snapshots to draw them now. */
   readonly antBlend: () => number;
+  /** The picked ant: the scene draws its ring and follows it. */
+  readonly selection: SelectionController;
   /** The HUD's view switch; the scene's switch is attached to it once the scene is up. */
   readonly views: ViewController;
   /** Called when the scene changes view, so the HUD can follow at once. */
@@ -89,7 +92,12 @@ export class GameView {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.#renderer = renderer;
     const loader = new GltfAssetLoader(manifest, this.#assets, new PlaceholderFactory());
-    const scene = new GameScene(this.#input.ground, loader, this.#input.ants);
+    const scene = new GameScene(
+      this.#input.ground,
+      loader,
+      this.#input.ants,
+      this.#input.selection,
+    );
     this.#scene = scene;
     this.#soil.requestAll();
     scene.views.onChange(this.#input.onViewChange);
@@ -119,6 +127,22 @@ export class GameView {
     console.error('Hangyavilág: the 3D view did not start', error);
     this.#settle();
   }
+
+  /** A click on the scene: picks the ant under it, or lets go of the picked one. */
+  readonly tap = (ndcX: number, ndcY: number): void => {
+    const scene = this.#scene;
+    if (!scene) return;
+    const id = scene.pick(ndcX, ndcY);
+    if (id >= 0) {
+      this.#input.selection.select(id);
+    } else {
+      this.#input.selection.clear();
+    }
+  };
+
+  /** Whether an ant is drawn under the pointer (for the cursor). */
+  readonly hover = (ndcX: number, ndcY: number): boolean =>
+    (this.#scene?.pick(ndcX, ndcY) ?? -1) >= 0;
 
   /** One frame: re-mesh changed soil, move the camera, draw. */
   readonly frame = (nowMs: number): void => {

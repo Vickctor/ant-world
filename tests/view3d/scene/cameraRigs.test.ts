@@ -57,6 +57,14 @@ describe('GardenCameraRig', () => {
     expect(rig.pose.targetZ).toBeLessThan(0);
   });
 
+  it('moves the distance towards a goal evenly in scale (following an ant)', () => {
+    const rig = new GardenCameraRig(LIMITS, flat, { ...POSE, distance: 640 });
+    rig.distanceToward(160, 0.5);
+    expect(rig.pose.distance).toBeCloseTo(320, 6);
+    rig.distanceToward(1, 1);
+    expect(rig.pose.distance).toBe(LIMITS.minDistanceMm);
+  });
+
   it('looks at the target and stays above the ground', () => {
     const camera = new PerspectiveCamera(35, 1.5, 5, 8_000);
     const rig = new GardenCameraRig(LIMITS, () => 30, { ...POSE, pitch: 0.2, distance: 40 });
@@ -95,6 +103,21 @@ describe('SliceCameraRig', () => {
     expect(Math.asin(-forward.y)).toBeCloseTo(-Math.PI / 6, 6);
     const toCentre = new Vector3(0, 100, frame.faceZ).sub(camera.position).normalize();
     expect(forward.dot(toCentre)).toBeCloseTo(1, 6);
+  });
+
+  it('moves its centre and zoom towards a point on the face (following an ant)', () => {
+    const camera = new PerspectiveCamera(30, 1.5, 5, 8_000);
+    const rig = new SliceCameraRig(frame);
+    rig.focusToward(80, 60, 1);
+    rig.apply(camera);
+    expect(camera.position.x).toBeCloseTo(0, 6); // the whole slice is in view: nothing to pan
+    rig.zoomToward(4, 0.5);
+    expect(rig.zoomFactor).toBeCloseTo(2, 6);
+    rig.zoomToward(4, 1);
+    rig.focusToward(80, 60, 1);
+    rig.apply(camera);
+    expect(camera.position.x).toBeCloseTo(80, 6);
+    expect(camera.position.y).toBeCloseTo(60, 6);
   });
 
   it('pans only when zoomed in, and only within the slice', () => {

@@ -40,6 +40,9 @@ export class SnapshotCrowdWriter {
   readonly #clip: Int8Array;
   readonly #last: Float32Array;
   readonly #lastRegion: Int16Array;
+  /** The ant id of each instance written last. */
+  readonly #idOf: Uint32Array;
+  #written = 0;
 
   constructor(
     animation: CrowdAnimation,
@@ -58,6 +61,25 @@ export class SnapshotCrowdWriter {
     this.#clip = new Int8Array(capacity).fill(-1);
     this.#last = new Float32Array(capacity * 3);
     this.#lastRegion = new Int16Array(capacity).fill(-1);
+    this.#idOf = new Uint32Array(capacity);
+  }
+
+  /** Instances written by the last `write`. */
+  get written(): number {
+    return this.#written;
+  }
+
+  /** The ant id of instance `n` of the last `write`. */
+  idAt(n: number): number {
+    return this.#idOf[n] ?? 0;
+  }
+
+  /** The instance ant `id` was written to last, or −1 (not in this region). */
+  instanceOf(id: number): number {
+    for (let n = 0; n < this.#written; n++) {
+      if (this.#idOf[n] === id) return n;
+    }
+    return -1;
   }
 
   /**
@@ -146,8 +168,10 @@ export class SnapshotCrowdWriter {
       looks[look + 1] = Math.floor(unitHash(id, 5) * 256);
       looks[look + 2] = 0;
       looks[look + 3] = 0;
+      this.#idOf[n] = id;
       n++;
     }
+    this.#written = n;
     return n;
   }
 }

@@ -204,7 +204,7 @@ A vezetett bevezető naplójegyzetei a kezdő évszakhoz igazodnak. A valóságb
 
 ### Egyedek
 
-- **Egyedi hangyák:** minden hangyának neve, kora, kasztja és aktuális feladata van. Kattintásra naplóstílusú adatlap nyílik („Morzsa, dolgozó, 4 napos, épp levéltetveket fej”), ahol átnevezhető.
+- **Egyedi hangyák:** minden hangyának neve, kora, kasztja és aktuális feladata van. Kattintásra naplóstílusú adatlap nyílik („Morzsa, dolgozó, 4 napos, épp levéltetveket fej”), ahol átnevezhető, és a kamera követi a hangyát, a bejáraton át is ([ADR-0021](adr/0021-kijeloles-es-kovetes.md)).
 - **Nevek:** a dolgozók nevét egy magyar szólista adja: kedves szavak (Morzsa, Mákszem, Pitypang), nem emberi nevek ([ADR-0020](adr/0020-kolonia-es-nevek.md)). Az induló királynő is ilyen nevet kap; az új játék párbeszédében (M2-03) a játékos nevezi el őt és a kolóniát.
 - **Létszám:** az MVP kb. 300 egyszerre élő hangyára van méretezve; a létszámkorlát fejlesztéssel nő. Az ezres nagyságrend később egyszerűsített háttérszimulációval jön.
 

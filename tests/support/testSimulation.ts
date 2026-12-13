@@ -1,3 +1,4 @@
+import { COLONY_COMMAND_HANDLERS } from '@domain/colony/colonyCommandHandlers';
 import type { DomainEvent, EventSink } from '@domain/core/DomainEvent';
 import { RngStreams } from '@domain/core/RngStreams';
 import { SeededRng } from '@domain/core/SeededRng';
@@ -63,5 +64,9 @@ export function wallAt(tick: number, start = 1_800_000_000_000): EpochMs {
 
 /** Every command handler, as the GameContainer wires them. */
 export function testCommandHandlers() {
-  return { ...TIME_COMMAND_HANDLERS, ...soilCommandHandlers(MATERIALS) };
+  return {
+    ...TIME_COMMAND_HANDLERS,
+    ...soilCommandHandlers(MATERIALS),
+    ...COLONY_COMMAND_HANDLERS,
+  };
 }
