@@ -124,7 +124,8 @@ hangyavilag/
     application/
       ports/                SaveRepository, WallClock, FrameScheduler, MeshingService, AudioPort, TabLock, ContentRepository,
                             SceneViews (a kert ↔ szelet váltás, ahogy a HUD látja)
-      controllers/          ColonyController, SaveController, SettingsController, DebugController, ViewController
+      controllers/          ColonyController, SaveController, SettingsController, DebugController, ViewController,
+                            SelectionController (a kijelölt hangya, követés, átnevezés; M1-03)
       presenters/           Presenter, PresenterScheduler, ViewModelSource, HudPresenter, DebugPresenter, ViewPresenter,
                             AntCardPresenter, AwaySummaryPresenter, JournalPresenter, UpgradesPresenter
       loop/                 GameLoop, TimeKeeper, GapPolicy, DiscardGapPolicy (M2-05-ig), FrameStats, SampleWindow, loopTiming
@@ -163,7 +164,7 @@ hangyavilag/
                             RegionCrowd (egy régió hangyái az asset-betöltőből), BroodView
       soil/                 SoilView (a fészekszelet), soilPalette, SlicePicker (képernyőpont → voxel)
       habitat/              PropInstances, MarkerView
-      picking/              Picker, SelectionHighlight
+      picking/              pickInstance (a rajzolt példányok vetítése, a mutatóhoz legközelebbi), SelectionHighlight
     ui/
       components/           Button, Meter, Card, Stamp, Dialog
       screens/              ColonyHud, ViewSwitch, WorkSharesPanel, UpgradesPanel, AntCard, AwaySummary, Journal, Settings,
@@ -184,8 +185,9 @@ hangyavilag/
       GameContainer.ts  main.tsx (útvonalak)  startGame.tsx (fülzár, betöltés, mentési események)
       launchOptions.ts  appVersion.ts  colonyMotion.ts (a kolónia kóborlása: gráfok, szerepek, célpontok)
       scene/                a játék 3D nézete (külön darab): GameView (renderer, assetek, hálózó worker),
-                            GameScene (kert, szelet, váltás), GameCanvas (React-gazda), CameraInput (egér, a
-                            mérőjelenet és a nézegető is ezt használja), gardenDecor, grassPlacement
+                            GameScene (kert, szelet, váltás), SelectionView (kijelölés, gyűrű, követő kamera),
+                            GameCanvas (React-gazda), CameraInput (egér, a mérőjelenet és a nézegető is ezt
+                            használja), gardenDecor, grassPlacement
       debug/                DebugPanel (időfolyam, órák, teljesítmény, állapot, mentés), saveBench (teljes
                             méretű mentés mérése)
       viewer/               asset-nézegető (`/?viewer=props`): ViewerSession, ViewerPresenter, ViewerHost,
@@ -734,7 +736,7 @@ Az **eseménybusz csak diszkrét tényeket** visz (kikelt, elpusztult, új élel
 ```ts
 interface SimulationPort {
   send(cmd: Command): void;                          // elutasítás esetén CommandRejected esemény jön
-  query<Q extends Query>(q: Q): QueryResult<Q>;      // M0-04: Time, StateHash; később ColonySummary, AntCard, Needs
+  query<Q extends Query>(q: Q): QueryResult<Q>;      // Time, StateHash (M0-04), Colony (M1-02), Ant (M1-03); később Needs
   readonly snapshots: SnapshotBuffer | null;         // M0-08-tól: előző és aktuális pillanatkép az interpolációhoz
   on<K extends DomainEvent['type']>(type: K, h: Handler<K>): Unsubscribe;
 }
@@ -765,12 +767,12 @@ interface RenderSnapshot {
 }
 ```
 
-A `SnapshotBuffer` (application) a két utolsó pillanatképet tartja: a szimuláció a régebbire ír, utána a kettő helyet cserél, így nincs másolás és foglalás. A nézet a két utolsó pillanatkép között interpolál, egy NPC-periódussal a szimuláció mögött (`blendNow(loop.alpha, stepMs)`): így mindig két ismert póz között van, és a 100 ms-os tick nem látszik. A `SnapshotCrowdWriter` régiónként csomagolja a tömeg példányait; régióváltásnál vagy új generációnál nem interpolál, a járásciklust a megtett út hajtja. **Kijelölés:** a nézet a látott, interpolált pozíciókon keres (térbeli hash, legalább 14 px találati sugár), így azt választod ki, amit látsz; a modell semmit nem tud a kameráról.
+A `SnapshotBuffer` (application) a két utolsó pillanatképet tartja: a szimuláció a régebbire ír, utána a kettő helyet cserél, így nincs másolás és foglalás. A nézet a két utolsó pillanatkép között interpolál, egy NPC-periódussal a szimuláció mögött (`blendNow(loop.alpha, stepMs)`): így mindig két ismert póz között van, és a 100 ms-os tick nem látszik. A `SnapshotCrowdWriter` régiónként csomagolja a tömeg példányait; régióváltásnál vagy új generációnál nem interpolál, a járásciklust a megtett út hajtja. **Kijelölés** ([ADR-0021](adr/0021-kijeloles-es-kovetes.md)): a nézet a látott, interpolált pozíciókon keres. Az előző képkockában rajzolt példányokat vetíti a képernyőre, és a mutatóhoz legközelebbit választja: legalább 14 px sugárban, közelről a hangya rajzolt testén belül. Így azt választod ki, amit látsz. Pár száz hangyánál ez kattintásonként és egérmozdulatonként is olcsó, térbeli index nem kell. A modell semmit nem tud a kameráról.
 
 ## A 3D nézet
 
 - **Import-kapu:** a Three.js csak a `view3d/gfx/three.ts` fájlon keresztül importálható; a TSL-anyagok, a `RendererFactory`, a minőségi fokozatok és a `PostPipeline` a `view3d/gfx` alatt élnek. Így a rendererfüggő kód egyetlen mappában van.
-- **Nézetosztályok:** `SceneRoot`, `RenderLoop`, `GardenCameraRig`, `SliceCameraRig`, `ViewSwitcher`, `CameraDirector`, `Backdrop`, `GardenDecorView`, `TerrainView`, `GrassField`, `PlantView`, `WeatherView`, `AntCrowdView`, `BroodView`, `PropInstances`, `SoilView`, `LightingRig`, `Picker`, `SelectionHighlight`. Mindegyik a konstruktorában kapja meg a függőségeit (anyag, assetbetöltő, port), és `dispose()` metódussal takarít.
+- **Nézetosztályok:** `SceneRoot`, `RenderLoop`, `GardenCameraRig`, `SliceCameraRig`, `ViewSwitcher`, `CameraDirector`, `Backdrop`, `GardenDecorView`, `TerrainView`, `GrassField`, `PlantView`, `WeatherView`, `AntCrowdView`, `BroodView`, `PropInstances`, `SoilView`, `LightingRig`, `SelectionHighlight`. Mindegyik a konstruktorában kapja meg a függőségeit (anyag, assetbetöltő, port), és `dispose()` metódussal takarít.
 - **Két nézet:** a felszíni és a szeletnézet ugyanabban a `SceneRoot`-ban él. A `ViewSwitcher` kameraúttal vált (a kamera lebukik a bejáratra, a szeletben az aknatetőtől húzódik ki), és amit az adott nézet nem mutat, azt nem rajzolja. A `CameraDirector` a nagyítást viszi át a két nézet között: a bejáratra nagyítva lefelé, a teljes szeleten túl kinagyítva felfelé ([ADR-0019](adr/0019-kert-hatter-es-nezetvaltas.md)). A HUD gombja a `SceneViews` porton át vált. A felszín hálója egyszerű rács a magasságmezőből; csak a kupac környékén változik, ezért a fő szálon frissül.
 - **Indulás:** a 3D nézet külön darabban töltődik a mentés betöltésével párhuzamosan; a játékciklus a bemelegítése (anyagfordítás, első kép) után indul, legfeljebb 8 másodperc várakozással, hogy a hosszú első képkocka ne számítson távollétnek.
 - **Renderer:** `WebGPURenderer` automatikus WebGL2-visszaeséssel, TSL-anyagokkal ([ADR-0007](adr/0007-renderer-es-3d-reteg.md)). Az M0-05 mérése szerint mindkét backend bőven a keretben van, és a képük gyakorlatilag azonos; a kerti jelenetre az M0-07 mérése megerősítette ([ADR-0014](adr/0014-kerti-jelenet-es-fu.md)).

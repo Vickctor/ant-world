@@ -1,4 +1,5 @@
 import { DebugController } from '@application/controllers/DebugController';
+import { SelectionController } from '@application/controllers/SelectionController';
 import { ViewController } from '@application/controllers/ViewController';
 import { LocalSimulationPort } from '@application/LocalSimulationPort';
 import { DiscardGapPolicy } from '@application/loop/DiscardGapPolicy';
@@ -9,6 +10,7 @@ import { TimeKeeper } from '@application/loop/TimeKeeper';
 import type { FrameScheduler } from '@application/ports/FrameScheduler';
 import type { SaveProblem, SaveRepository } from '@application/ports/SaveRepository';
 import type { WallClock } from '@application/ports/WallClock';
+import { AntCardPresenter } from '@application/presenters/AntCardPresenter';
 import { DebugPresenter, type StartInfo } from '@application/presenters/DebugPresenter';
 import { HudPresenter } from '@application/presenters/HudPresenter';
 import { PresenterScheduler } from '@application/presenters/PresenterScheduler';
@@ -21,7 +23,9 @@ import { GARDEN_PATCH } from '@content/blueprints/gardenPatch';
 import { NEST_SLICE } from '@content/blueprints/nestSlice';
 import { ANT_NAMES_HU } from '@content/names/antNames';
 import { SOIL_MATERIALS } from '@content/soil/soilMaterials';
+import { WanderActivities } from '@domain/agents/WanderActivities';
 import type { Colony } from '@domain/colony/Colony';
+import { COLONY_COMMAND_HANDLERS } from '@domain/colony/colonyCommandHandlers';
 import { NameGenerator } from '@domain/colony/NameGenerator';
 import { startingColony } from '@domain/colony/startingColony';
 import { EventBus, type Unsubscribe } from '@domain/core/EventBus';
@@ -105,6 +109,9 @@ export class GameContainer {
   /** The HUD's garden ↔ nest switch; the 3D view attaches its scene to it. */
   readonly views = new ViewController();
   readonly viewPresenter: ViewPresenter;
+  /** The picked ant and its card (M1-03). */
+  readonly selection: SelectionController;
+  readonly antCard: AntCardPresenter;
   readonly debug: DebugTools | null;
   /** Null where nothing is saved. */
   readonly saves: SaveService | null;
@@ -144,10 +151,12 @@ export class GameContainer {
       commands: new CommandProcessor({
         ...TIME_COMMAND_HANDLERS,
         ...soilCommandHandlers(materials),
+        ...COLONY_COMMAND_HANDLERS,
       }),
       events,
     });
-    const port = new LocalSimulationPort(simulation, events, this.snapshots);
+    const activities = new WanderActivities(this.motion.wander, this.motion.moves, nest, zones);
+    const port = new LocalSimulationPort(simulation, events, this.snapshots, activities);
     this.port = port;
     const start: StartInfo = {
       source: resume ? 'save' : 'new',
@@ -192,6 +201,9 @@ export class GameContainer {
     this.#presenters.add(this.hud);
     this.viewPresenter = new ViewPresenter(this.views);
     this.#presenters.add(this.viewPresenter);
+    this.selection = new SelectionController(port);
+    this.antCard = new AntCardPresenter(port, this.selection);
+    this.#presenters.add(this.antCard);
 
     if (options.debug) {
       const presenter = new DebugPresenter({

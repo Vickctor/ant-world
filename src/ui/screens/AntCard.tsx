@@ -1,0 +1,151 @@
+import type { SelectionController } from '@application/controllers/SelectionController';
+import {
+  ANT_NAME_MAX_LENGTH,
+  type AntCardModel,
+  type AntCardViewModel,
+} from '@application/presenters/AntCardPresenter';
+import type { ViewModelSource } from '@application/presenters/ViewModelSource';
+import { type FormEvent, type KeyboardEvent, useEffect, useState } from 'react';
+import { Stamp } from '../components/Stamp';
+import { useViewModel } from '../hooks/useViewModel';
+import { formatInteger } from '../i18n/format';
+import { t } from '../i18n/t';
+import styles from './AntCard.module.css';
+
+export interface AntCardProps {
+  readonly card: ViewModelSource<AntCardViewModel>;
+  readonly selection: SelectionController;
+}
+
+const DAYS_PER_YEAR = 365;
+
+/**
+ * The picked ant's journal card (M1-03): its name (click to rename), caste, age and what it is
+ * doing. Esc or the close mark lets go of it; "Kövesd" follows it again after a drag.
+ */
+export function AntCard({ card: source, selection }: AntCardProps) {
+  const { card, following } = useViewModel(source);
+  useEffect(() => {
+    if (!card) return;
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key === 'Escape' && !event.defaultPrevented) selection.clear();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [card, selection]);
+  if (!card) return null;
+  return (
+    <section className={styles.card} aria-label={t('antCard.label')} data-testid="ant-card">
+      <button
+        type="button"
+        className={styles.close}
+        aria-label={t('antCard.close')}
+        title={t('antCard.close')}
+        onClick={() => selection.clear()}
+      >
+        ×
+      </button>
+      <AntName key={card.id} name={card.name} onRename={(name) => selection.rename(name)} />
+      <p className={styles.entry} data-testid="ant-card-entry">
+        {entry(card)}
+      </p>
+      <div className={styles.actions}>
+        {following ? (
+          <Stamp text={t('antCard.following')} title={t('antCard.followingHint')} />
+        ) : (
+          <button
+            type="button"
+            className={styles.follow}
+            title={t('antCard.followHint')}
+            data-testid="ant-card-follow"
+            onClick={() => selection.follow()}
+          >
+            {t('antCard.follow')}
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}
+
+/** The name, and a field in its place while renaming. */
+function AntName(props: { name: string; onRename: (name: string) => void }) {
+  const { name, onRename } = props;
+  const [draft, setDraft] = useState<string | null>(null);
+  // The new name shows at once, until the model's name changes (it took the new one).
+  const [sent, setSent] = useState<{ readonly to: string; readonly over: string } | null>(null);
+  const shown = sent && sent.over === name ? sent.to : name;
+
+  const finish = () => {
+    const next = draft?.trim() ?? '';
+    setDraft(null);
+    if (next.length > 0 && next !== shown) {
+      setSent({ to: next, over: name });
+      onRename(next);
+    }
+  };
+  const onSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    finish();
+  };
+  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'Escape') {
+      // Cancels the edit only; the card stays open.
+      event.preventDefault();
+      event.nativeEvent.preventDefault();
+      setDraft(null);
+    }
+  };
+
+  if (draft !== null) {
+    return (
+      <form className={styles.nameForm} onSubmit={onSubmit}>
+        <input
+          className={styles.nameField}
+          aria-label={t('antCard.renameField')}
+          data-testid="ant-card-name-field"
+          value={draft}
+          maxLength={ANT_NAME_MAX_LENGTH}
+          // biome-ignore lint/a11y/noAutofocus: the field opens on the player's click
+          autoFocus
+          onFocus={(event) => event.currentTarget.select()}
+          onChange={(event) => setDraft(event.target.value)}
+          onKeyDown={onKeyDown}
+          onBlur={finish}
+        />
+      </form>
+    );
+  }
+  return (
+    <h2 className={styles.name}>
+      <button
+        type="button"
+        className={styles.nameButton}
+        title={t('antCard.rename')}
+        data-testid="ant-card-name"
+        onClick={() => setDraft(shown)}
+      >
+        {shown}
+        <span className={styles.pencil} aria-hidden="true">
+          ✎
+        </span>
+      </button>
+    </h2>
+  );
+}
+
+/** "dolgozó, 4 napos, épp pihen a fiókakamrában." */
+function entry(card: AntCardModel): string {
+  const caste = t(`antCard.caste.${card.caste}`);
+  const age =
+    card.ageDays < 1
+      ? t('antCard.ageNew')
+      : card.ageDays < DAYS_PER_YEAR
+        ? t('antCard.ageDays', { days: formatInteger(card.ageDays) })
+        : t('antCard.ageYears', { years: formatInteger(Math.floor(card.ageDays / DAYS_PER_YEAR)) });
+  if (card.activity === null || card.place === null) {
+    return t('antCard.entryIdle', { caste, age });
+  }
+  const place = t(`antCard.place.${card.place}`);
+  return t('antCard.entry', { caste, age, doing: t(`antCard.doing.${card.activity}`, { place }) });
+}

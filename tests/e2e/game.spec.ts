@@ -30,3 +30,53 @@ test('the garden draws, and the view button goes down into the nest and back', a
   await expect(button).toBeEnabled({ timeout: 5_000 });
   expect(errors).toEqual([]);
 });
+
+/**
+ * Picking an ant (M1-03, ADR-0021): a click on an ant opens its card, the camera follows it,
+ * the name can be changed, and Esc lets go of it.
+ */
+test('a click on an ant opens its card; it can be renamed, and Esc closes it', async ({ page }) => {
+  await page.goto('/?backend=webgl2&seed=5');
+  const button = page.getByTestId('view-switch');
+  await expect(button).toHaveAttribute('data-view', 'garden', { timeout: 20_000 });
+  await button.click();
+  await expect(button).toBeEnabled({ timeout: 5_000 });
+
+  // Find an ant the way a player does, by the hand the pointer turns into over it, and click
+  // it in the same frame: in a slow headless browser it would walk off in the meantime.
+  const canvas = page.getByTestId('game-canvas');
+  const card = page.getByTestId('ant-card');
+  for (let attempt = 0; attempt < 5 && !(await card.isVisible()); attempt++) {
+    const found = await canvas.evaluate((element: HTMLCanvasElement) => {
+      const rect = element.getBoundingClientRect();
+      for (let y = rect.top + 20; y < rect.bottom - 20; y += 4) {
+        for (let x = rect.left + 20; x < rect.right - 20; x += 4) {
+          const at = { clientX: x, clientY: y, bubbles: true, pointerId: 1, isPrimary: true };
+          element.dispatchEvent(new PointerEvent('pointermove', { ...at, buttons: 0 }));
+          if (element.style.cursor === 'pointer') {
+            element.dispatchEvent(
+              new PointerEvent('pointerdown', { ...at, button: 0, buttons: 1 }),
+            );
+            element.dispatchEvent(new PointerEvent('pointerup', { ...at, button: 0, buttons: 0 }));
+            return true;
+          }
+        }
+      }
+      return false;
+    });
+    expect(found).toBe(true);
+    await page.waitForTimeout(200);
+  }
+
+  await expect(card).toBeVisible();
+  await expect(page.getByTestId('ant-card-entry')).toContainText('napos');
+  await expect(card).toContainText('Követed');
+
+  await page.getByTestId('ant-card-name').click();
+  await page.getByTestId('ant-card-name-field').fill('Próbanév');
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('ant-card-name')).toHaveText(/Próbanév/);
+
+  await page.keyboard.press('Escape');
+  await expect(card).toBeHidden();
+});

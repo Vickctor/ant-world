@@ -4,6 +4,7 @@ import type {
   SaveRepository,
   SaveWriteReport,
 } from '@application/ports/SaveRepository';
+import { STARTING_COLONY } from '@content/balance/colony';
 import { Ant } from '@domain/colony/Ant';
 import type { EpochMs } from '@domain/core/units';
 import type { SaveGame } from '@domain/sim/SaveGame';
@@ -237,6 +238,36 @@ describe('GameContainer', () => {
     expect(colony?.queen).toBe(ants[0]?.name);
     expect(colony?.workers).toEqual(ants.slice(1).map((ant) => ant.name));
     expect(colony?.outside).toBe(game.motion.wander.countIn(REGION_SURFACE));
+  });
+
+  it('says what an ant is doing and where: the queen rests or walks in the brood chamber', () => {
+    const { game, frames } = boot({ phase: 'established' });
+    frames.frames(60);
+    const queen = game.port.query({ type: 'Ant', id: 1 });
+    expect(queen).toMatchObject({ id: 1, caste: 'queen' });
+    expect(queen?.activity).toMatchObject({ region: REGION_NEST, chamber: 'brood' });
+    expect(['walking', 'resting']).toContain(queen?.activity?.kind);
+    expect(game.port.query({ type: 'Ant', id: 99 })).toBeNull();
+  });
+
+  it("opens the picked ant's card at once, and renames the ant from it", () => {
+    const { game, frames } = boot({ phase: 'established' });
+    const ant = game.port.query({ type: 'Ant', id: 5 });
+    game.selection.select(5);
+    const card = game.antCard.getSnapshot();
+    expect(card.following).toBe(true);
+    expect(card.card).toMatchObject({ id: 5, name: ant?.name, caste: 'worker' });
+    expect(card.card?.ageDays).toBeGreaterThanOrEqual(STARTING_COLONY.workerAgeDays[0]);
+    expect(card.card?.ageDays).toBeLessThanOrEqual(STARTING_COLONY.workerAgeDays[1]);
+    expect(['garden', 'tunnel', 'brood', 'store']).toContain(card.card?.place);
+
+    game.selection.rename('Kis Bors');
+    frames.frames(30);
+    expect(game.antCard.getSnapshot().card?.name).toBe('Kis Bors');
+    expect(game.port.query({ type: 'Ant', id: 5 })?.name).toBe('Kis Bors');
+
+    game.selection.clear();
+    expect(game.antCard.getSnapshot()).toEqual({ card: null, following: false });
   });
 
   it('resumes with the saved colony, names and all', async () => {

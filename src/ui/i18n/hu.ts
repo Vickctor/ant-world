@@ -24,6 +24,37 @@ export const hu = {
     toSliceHint: 'Vagy nagyíts rá a bejáratra a kertben',
     toGardenHint: 'Vagy nagyíts ki a teljes szeleten túl',
   },
+  antCard: {
+    label: 'A kiválasztott hangya',
+    close: 'Bezárás (Esc)',
+    rename: 'Átnevezés',
+    renameField: 'Új név',
+    follow: 'Kövesd',
+    followHint: 'A kamera a hangyával megy',
+    following: 'Követed',
+    followingHint: 'Ha elhúzod a nézetet, a kamera elengedi',
+    caste: {
+      worker: 'dolgozó',
+      queen: 'királynő',
+    },
+    ageNew: 'frissen kelt',
+    ageDays: '{days} napos',
+    ageYears: '{years} éves',
+    /** "dolgozó, 4 napos, épp pihen a fiókakamrában." */
+    entry: '{caste}, {age}, épp {doing}.',
+    entryIdle: '{caste}, {age}.',
+    doing: {
+      walking: 'jár-kel {place}',
+      resting: 'pihen {place}',
+    },
+    place: {
+      garden: 'a kertben',
+      tunnel: 'a járatokban',
+      brood: 'a fiókakamrában',
+      store: 'a készletkamrában',
+      wintering: 'a telelőkamrában',
+    },
+  },
   start: {
     loading: 'A kolónia ébredezik…',
     otherTab: {
@@ -52,6 +83,7 @@ export const hu = {
     'unknown-command': 'ismeretlen parancs',
     'invalid-value': 'érvénytelen érték',
     'no-change': 'nincs változás',
+    'not-found': 'nincs ilyen',
   },
   debug: {
     title: 'Debug',

@@ -33,6 +33,11 @@ export class CameraDirector implements CameraRig {
   readonly #entranceZ: number;
   /** Wheel steps pushed against the zoom limit, towards a switch. */
   #overscroll = 0;
+  /**
+   * While the camera follows an ant (M1-03), zooming only zooms: the ant decides which view
+   * is shown, not the entrance.
+   */
+  following = false;
 
   constructor(
     switcher: ViewSwitcher,
@@ -61,7 +66,10 @@ export class CameraDirector implements CameraRig {
 
   zoom(steps: number): void {
     if (this.#switcher.switching || steps === 0) return;
-    if (this.#switcher.visible === 'garden') {
+    if (this.following) {
+      this.#overscroll = 0;
+      this.#switcher.rig.zoom(steps);
+    } else if (this.#switcher.visible === 'garden') {
       this.#zoomGarden(steps);
     } else {
       this.#zoomSlice(steps);

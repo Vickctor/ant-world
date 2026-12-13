@@ -1,8 +1,19 @@
 import type { RenderSnapshot } from '@domain/sim/RenderSnapshot';
 import type { AssetHandle, AssetId, AssetLoader } from '../assets/AssetLoader';
-import { type DataTexture, Group } from '../gfx/three';
-import { AntCrowdView } from './AntCrowdView';
+import {
+  type Camera,
+  type DataTexture,
+  Group,
+  Matrix4,
+  type Quaternion,
+  type Vector3,
+} from '../gfx/three';
+import { type InstanceLayout, type PickTarget, pickInstance } from '../picking/pickInstance';
+import { AntCrowdView, CROWD_FLOATS_PER_ANT } from './AntCrowdView';
 import { SnapshotCrowdWriter } from './SnapshotCrowdWriter';
+
+/** Position first, then the scale (AntCrowdView's instance layout). */
+const INSTANCE_LAYOUT: InstanceLayout = { stride: CROWD_FLOATS_PER_ANT, scaleAt: 3 };
 
 /** Which ants a crowd draws and how. */
 export interface RegionCrowdOptions {
@@ -28,6 +39,7 @@ export class RegionCrowd {
   readonly #options: RegionCrowdOptions;
   readonly #colorTable: DataTexture;
   readonly #unsubscribe: () => void;
+  readonly #toClip = new Matrix4();
   #view: AntCrowdView | null = null;
   #writer: SnapshotCrowdWriter | null = null;
   #shown = 0;
@@ -56,6 +68,42 @@ export class RegionCrowd {
 
   get triangleCount(): number {
     return this.#view?.triangleCount ?? 0;
+  }
+
+  /**
+   * The id of the ant drawn nearest `target` in the last frame (as seen by `camera`), or −1.
+   */
+  pick(camera: Camera, target: PickTarget): number {
+    const view = this.#view;
+    const writer = this.#writer;
+    if (!view || !writer || writer.written === 0) return -1;
+    const toClip = this.#toClip
+      .multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+      .multiply(this.object.matrixWorld);
+    const n = pickInstance(
+      view.instances,
+      writer.written,
+      INSTANCE_LAYOUT,
+      toClip,
+      camera.projectionMatrix.elements[5] ?? 1,
+      target,
+    );
+    return n < 0 ? -1 : writer.idAt(n);
+  }
+
+  /**
+   * Where ant `id` was drawn in the last frame: its world position and turn into `position`
+   * and `quaternion`; returns its drawn scale, or −1 when it was not drawn here.
+   */
+  poseOf(id: number, position: Vector3, quaternion: Quaternion): number {
+    const view = this.#view;
+    const n = this.#writer?.instanceOf(id) ?? -1;
+    if (!view || n < 0) return -1;
+    const o = n * CROWD_FLOATS_PER_ANT;
+    const f = view.instances;
+    position.set(f[o] ?? 0, f[o + 1] ?? 0, f[o + 2] ?? 0).applyMatrix4(this.object.matrixWorld);
+    quaternion.set(f[o + 4] ?? 0, f[o + 5] ?? 0, f[o + 6] ?? 0, f[o + 7] ?? 1);
+    return f[o + 3] ?? 1;
   }
 
   /** Writes this region's ants, `alpha` of the way from `previous` to `current`. */

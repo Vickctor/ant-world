@@ -1,3 +1,4 @@
+import type { AntActivity } from '@domain/agents/AntActivity';
 import type { Caste } from '@domain/colony/Ant';
 import type { DomainEventOf, DomainEventType } from '@domain/core/DomainEvent';
 import type { Unsubscribe } from '@domain/core/EventBus';
@@ -32,15 +33,26 @@ export interface ColonyInfo {
   readonly ants: readonly AntInfo[];
 }
 
+/** One ant and what it is doing now, for its card (M1-03). */
+export interface AntDetail extends AntInfo {
+  /** Null while nothing moves it. */
+  readonly activity: AntActivity | null;
+}
+
 /** Serializable read requests, so the simulation can later move to a worker unchanged. */
 export type Query =
-  { readonly type: 'Time' } | { readonly type: 'StateHash' } | { readonly type: 'Colony' };
+  | { readonly type: 'Time' }
+  | { readonly type: 'StateHash' }
+  | { readonly type: 'Colony' }
+  | { readonly type: 'Ant'; readonly id: number };
 
 export interface QueryResults {
   readonly Time: TimeInfo;
   readonly StateHash: number;
   /** Null where there is no colony (the measurement scene). */
   readonly Colony: ColonyInfo | null;
+  /** Null when there is no such ant. */
+  readonly Ant: AntDetail | null;
 }
 
 export type QueryResult<Q extends Query> = QueryResults[Q['type']];

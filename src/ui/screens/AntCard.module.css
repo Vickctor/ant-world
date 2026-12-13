@@ -1,0 +1,103 @@
+.card {
+  position: absolute;
+  top: var(--space-4);
+  right: var(--space-4);
+  width: 17rem;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  background: linear-gradient(var(--paper), var(--paper-deep));
+  border: 1px solid var(--paper-edge);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  transform: rotate(0.6deg);
+}
+
+.close {
+  position: absolute;
+  top: var(--space-1);
+  right: var(--space-2);
+  padding: 0 var(--space-1);
+  font: inherit;
+  font-size: var(--text-lg);
+  line-height: 1;
+  color: var(--ink-soft);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.close:hover {
+  color: var(--ink);
+}
+
+.name {
+  margin: 0;
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.nameButton {
+  padding: 0;
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+  background: none;
+  border: none;
+  cursor: text;
+}
+
+.pencil {
+  margin-left: var(--space-2);
+  font-size: var(--text-md);
+  font-weight: 400;
+  color: var(--ink-faint);
+}
+
+.nameButton:hover .pencil {
+  color: var(--ink);
+}
+
+.nameForm {
+  margin: 0;
+}
+
+.nameField {
+  width: 100%;
+  padding: 0 var(--space-1);
+  font: inherit;
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--ink);
+  background: var(--paper);
+  border: none;
+  border-bottom: 2px solid var(--ink-soft);
+  outline: none;
+}
+
+.entry {
+  margin: var(--space-2) 0 var(--space-3);
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  min-height: 1.8rem;
+}
+
+.follow {
+  padding: var(--space-1) var(--space-3);
+  font: inherit;
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--paper-edge);
+  border-radius: var(--radius-card);
+  cursor: pointer;
+}
+
+.follow:hover {
+  background: var(--paper-deep);
+}
