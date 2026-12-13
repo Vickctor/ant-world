@@ -44,10 +44,28 @@ SLOTS: dict[str, tuple[int, int, str]] = {
     "stone": (0, 3, "#857f77"),
     "stone_light": (1, 3, "#a29c92"),
     "stone_dark": (2, 3, "#625e59"),
+    "moss": (3, 3, "#5d6a32"),
+    "moss_light": (4, 3, "#7d8b44"),
     # Midden waste: husks, bits of prey, old soil
     "waste": (0, 4, "#4b3c2d"),
     "waste_light": (1, 4, "#7d6b50"),
     "husk": (2, 4, "#ab9668"),
+    # Fallen leaves: oak brown, birch yellow, maple orange, each with a darker underside
+    "leaf_brown": (0, 5, "#8c5a2c"),
+    "leaf_brown_dark": (1, 5, "#674120"),
+    "leaf_yellow": (2, 5, "#c9a03a"),
+    "leaf_yellow_dark": (3, 5, "#9c7a2b"),
+    "leaf_orange": (4, 5, "#c2672c"),
+    "leaf_orange_dark": (5, 5, "#924a1f"),
+    "leaf_vein": (6, 5, "#d9bd82"),
+    # Garden plants: leaves, stalks, the dandelion's flower and seed head
+    "plant_green": (0, 6, "#4e7b2b"),
+    "plant_green_light": (1, 6, "#6c983b"),
+    "plant_green_dark": (2, 6, "#375a1e"),
+    "stalk": (3, 6, "#7a9442"),
+    "dandelion": (4, 6, "#f2c522"),
+    "dandelion_deep": (5, 6, "#dc9b16"),
+    "seed_white": (6, 6, "#ebeae2"),
     # Neutral grey for debug shapes
     "neutral": (15, 7, "#bdbdbd"),
     # Ant species rows (8–15): one row per species, one column per body part, in the order of

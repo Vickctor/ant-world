@@ -1,3 +1,4 @@
+import type { ChamberPurpose } from '../world/Zone';
 import { AIR, type SoilMaterialId, type SoilMaterialTable } from './SoilMaterial';
 import { VoxelGrid } from './VoxelGrid';
 
@@ -23,8 +24,17 @@ export interface NestBlueprint {
   readonly entranceXVoxel: number;
   /** x0, depth0, x1, depth1, radius. */
   readonly tunnels: readonly (readonly [number, number, number, number, number])[];
-  /** Centre x, centre depth, radius x, radius y. */
-  readonly chambers: readonly (readonly [number, number, number, number])[];
+  readonly chambers: readonly NestChamber[];
+}
+
+/** A chamber of the starting nest: an ellipse open to the cut face. */
+export interface NestChamber {
+  /** Centre x and depth (voxels). */
+  readonly centre: Vec2;
+  /** Radii along x and y (voxels). */
+  readonly radii: Vec2;
+  /** What the colony keeps there; null for a chamber with no use yet. */
+  readonly purpose: ChamberPurpose | null;
 }
 
 /** The slice's voxels: layers, stones, then the hand-drawn tunnels and chambers. */
@@ -56,8 +66,16 @@ export function buildNestGrid(blueprint: NestBlueprint, materials: SoilMaterialT
   for (const [x0, d0, x1, d1, radius] of blueprint.tunnels) {
     carveCapsule(data, sx, sy, sz, [x0, d0], [x1, d1], radius, front - blueprint.tunnelDepthVoxels);
   }
-  for (const [cx, cd, rx, ry] of blueprint.chambers) {
-    carveEllipse(data, sx, sy, sz, [cx, cd], [rx, ry], front - blueprint.chamberDepthVoxels);
+  for (const chamber of blueprint.chambers) {
+    carveEllipse(
+      data,
+      sx,
+      sy,
+      sz,
+      chamber.centre,
+      chamber.radii,
+      front - blueprint.chamberDepthVoxels,
+    );
   }
 
   return new VoxelGrid(

@@ -1,7 +1,7 @@
 import type { Rng } from '@domain/core/Rng';
+import type { GardenGround } from '@domain/world/GardenGround';
+import type { GroundObstacle } from '@domain/world/SurfaceNav';
 import { GRASS_FLOATS_PER_TUFT } from '@view3d/garden/GrassField';
-import type { GroundCircle } from './gardenProps';
-import type { SyntheticTerrain } from './SyntheticTerrain';
 
 /** Grass tufts in the layout of `GRASS_FLOATS_PER_TUFT`, plus a thinning rank per tuft. */
 export interface GrassTufts {
@@ -14,12 +14,12 @@ const MM2_PER_DM2 = 10_000;
 
 /**
  * Scatters tufts over the lawn at `densityPerDm2`: none on bare soil, on the entrance mound
- * or under props, thinning out between the patch edge and `extentMm` so the lawn does not
- * end in a straight line.
+ * or under `exclusions` (stones, plants), thinning out between the patch edge and `extentMm`
+ * so the lawn does not end in a straight line.
  */
 export function placeGrassTufts(
-  terrain: SyntheticTerrain,
-  exclusions: readonly GroundCircle[],
+  ground: GardenGround,
+  exclusions: readonly GroundObstacle[],
   densityPerDm2: number,
   extentMm: number,
   rng: Rng,
@@ -33,16 +33,16 @@ export function placeGrassTufts(
     const x = (rng.float() * 2 - 1) * extentMm;
     const z = (rng.float() * 2 - 1) * extentMm;
     const chance = rng.float();
-    const lawn = terrain.lawn(x, z);
-    const outside = Math.max(Math.abs(x), Math.abs(z)) - terrain.halfMm;
-    const edgeFade = outside <= 0 ? 1 : Math.max(0, 1 - outside / (extentMm - terrain.halfMm));
-    const probability = lawn * (1 - terrain.mound(x, z)) * edgeFade;
+    const lawn = ground.lawn(x, z);
+    const outside = Math.max(Math.abs(x), Math.abs(z)) - ground.halfMm;
+    const edgeFade = outside <= 0 ? 1 : Math.max(0, 1 - outside / (extentMm - ground.halfMm));
+    const probability = lawn * (1 - ground.mound(x, z)) * edgeFade;
     if (chance >= probability || exclusions.some((c) => Math.hypot(x - c.x, z - c.z) < c.radius)) {
       continue;
     }
     const o = count * GRASS_FLOATS_PER_TUFT;
     data[o] = x;
-    data[o + 1] = terrain.heightAt(x, z);
+    data[o + 1] = ground.terrain.heightAt(x, z);
     data[o + 2] = z;
     data[o + 3] = rng.float() * Math.PI * 2;
     data[o + 4] = (0.75 + 0.5 * rng.float()) * (0.6 + 0.4 * lawn);

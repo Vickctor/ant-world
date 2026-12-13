@@ -11,9 +11,14 @@ import { APP_VERSION } from './appVersion';
 import { DebugPanel } from './debug/DebugPanel';
 import { browserPlatform, GameContainer, type ResumedGame } from './GameContainer';
 import { parseLaunchOptions, randomSeed } from './launchOptions';
+import type { GameView } from './scene/GameView';
 
 /** One colony per browser profile: every tab asks for this lock (ADR-0018). */
 const TAB_LOCK = 'hangyavilag-colony';
+/** The game loop waits at most this long for the 3D view's first frame. */
+const VIEW_WARM_UP_LIMIT_MS = 8_000;
+
+const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /**
  * Starts the game: waits for this tab's turn, loads the save, then runs and saves the colony.
@@ -21,6 +26,11 @@ const TAB_LOCK = 'hangyavilag-colony';
  */
 export async function startGame(root: HTMLElement): Promise<void> {
   const launch = parseLaunchOptions(window.location.search);
+  // The 3D view (three.js) is its own chunk: it downloads while the tab waits for its lock and
+  // the save loads.
+  const scene3d = launch.scene
+    ? Promise.all([import('./scene/GameView'), import('./scene/GameCanvas')])
+    : null;
   const ui = createRoot(root);
   const show = (node: ReactNode) => ui.render(<StrictMode>{node}</StrictMode>);
 
@@ -61,9 +71,27 @@ export async function startGame(root: HTMLElement): Promise<void> {
     },
     browserPlatform(repository),
   );
+  let view: GameView | null = null;
+  let scene: ReactNode = null;
+  if (scene3d) {
+    const [{ GameView }, { GameCanvas }] = await scene3d;
+    view = new GameView({
+      ground: game.world.ground,
+      nest: game.world.nest,
+      views: game.views,
+      onViewChange: () => game.viewPresenter.refresh(),
+      backend: launch.backend,
+    });
+    const onFrame = (listener: (monotonicMs: number) => void) => game.loop.onFrame(listener);
+    scene = <GameCanvas view={view} onFrame={onFrame} />;
+  }
   show(
     <>
-      <App hud={game.hud} />
+      <App
+        hud={game.hud}
+        view={view ? { presenter: game.viewPresenter, controller: game.views } : undefined}
+        scene={scene}
+      />
       {game.debug && <DebugPanel controller={game.debug.controller} view={game.debug.presenter} />}
     </>,
   );
@@ -81,6 +109,11 @@ export async function startGame(root: HTMLElement): Promise<void> {
   document.addEventListener('visibilitychange', saveWhenHidden);
   window.addEventListener('beforeunload', saveOnLeave);
   window.addEventListener('pagehide', saveOnLeave);
+  // The 3D view warms up first (shaders), so its long first frame is not taken for an
+  // absence; a view that takes too long, or fails, does not hold the colony up.
+  if (view) {
+    await Promise.race([view.ready, delay(VIEW_WARM_UP_LIMIT_MS)]);
+  }
   game.start();
 
   import.meta.hot?.dispose(async () => {
@@ -88,6 +121,7 @@ export async function startGame(root: HTMLElement): Promise<void> {
     window.removeEventListener('beforeunload', saveOnLeave);
     window.removeEventListener('pagehide', saveOnLeave);
     game.dispose();
+    view?.dispose();
     await game.saves?.saveNow();
     game.saves?.stop();
     await repository.close();

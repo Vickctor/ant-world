@@ -5,17 +5,35 @@
 export const ASSET_KINDS = {
   ant_worker: 'creature',
   biscuit_crumb: 'prop',
+  dandelion: 'prop',
   dead_insect: 'prop',
+  garden_backdrop: 'texture',
   honeydew_drop: 'prop',
+  leaf_birch: 'prop',
+  leaf_maple: 'prop',
+  leaf_oak: 'prop',
   palette: 'texture',
   pebble: 'prop',
   soil_pellet: 'prop',
+  stone_flat: 'prop',
+  stone_mossy: 'prop',
+  stone_round: 'prop',
   waste: 'prop',
 } as const;
 
 /** Assets generated together by one recipe, in recipe order (the asset viewer shows them). */
 export const ASSET_GROUPS = {
   ant_worker: ['ant_worker'],
+  backdrop: ['garden_backdrop'],
+  garden_props: [
+    'stone_round',
+    'stone_flat',
+    'stone_mossy',
+    'leaf_oak',
+    'leaf_birch',
+    'leaf_maple',
+    'dandelion',
+  ],
   palette: ['palette'],
   props: ['honeydew_drop', 'dead_insect', 'biscuit_crumb', 'soil_pellet', 'waste', 'pebble'],
 } as const;

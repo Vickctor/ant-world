@@ -1,0 +1,241 @@
+import { NEST_SLICE } from '@content/blueprints/nestSlice';
+import { SeededRng } from '@domain/core/SeededRng';
+import type { GardenGround } from '@domain/world/GardenGround';
+import type { AssetLoader } from '@view3d/assets/AssetLoader';
+import { GardenDecorView } from '@view3d/garden/GardenDecorView';
+import { GrassField } from '@view3d/garden/GrassField';
+import { GRASS_DENSITY_PER_DM2, type GrassLevel } from '@view3d/garden/grassLod';
+import { buildGrassTuft } from '@view3d/garden/grassTuft';
+import { TerrainView } from '@view3d/garden/TerrainView';
+import { buildTerrainMesh, buildTerrainSkirt } from '@view3d/garden/terrainMesh';
+import { Color, Fog, Group } from '@view3d/gfx/three';
+import { Backdrop } from '@view3d/scene/Backdrop';
+import { CameraDirector } from '@view3d/scene/CameraDirector';
+import type { CameraRig } from '@view3d/scene/CameraRig';
+import { type GardenCameraPose, GardenCameraRig } from '@view3d/scene/GardenCameraRig';
+import { GardenViewPath } from '@view3d/scene/GardenViewPath';
+import { type LightingAim, LightingRig } from '@view3d/scene/LightingRig';
+import { SceneRoot } from '@view3d/scene/SceneRoot';
+import { SliceCameraRig } from '@view3d/scene/SliceCameraRig';
+import { SliceViewPath } from '@view3d/scene/SliceViewPath';
+import { type SceneView, ViewSwitcher } from '@view3d/scene/ViewSwitcher';
+import { type SoilChunkMesh, SoilView } from '@view3d/soil/SoilView';
+import { gardenDecor } from './gardenDecor';
+import { placeGrassTufts } from './grassPlacement';
+
+/** Medium quality tier (docs/ASSETS.md): 1024 shadow map, redrawn at 30 Hz. */
+const SHADOW_MAP_SIZE = 1_024;
+const SHADOW_EVERY_NTH_FRAME = 2;
+const GRASS_LEVEL: GrassLevel = 'medium';
+/** Grass grows beyond the patch edge and thins out until here, so the lawn has no hard edge. */
+const GRASS_EXTENT_MM = 400;
+const GARDEN_HAZE = new Color(0.36, 0.42, 0.3);
+const FOG_NEAR_MM = 1_500;
+const FOG_FAR_MM = 14_000;
+const SLICE_BACKGROUND = new Color(0.05, 0.035, 0.025);
+/** Frames longer than this (s) count as this long: a stalled tab does not jump the camera. */
+const MAX_FRAME_S = 0.1;
+
+/**
+ * The backdrop (`assets-src/recipes/backdrop.py`): 3.6 × 1.8 m of hedge and fence, at about
+ * its real size, wrapped ten times round a circle 6 m from the patch, past the farthest
+ * camera. The lawn reaches out to it, and the fog thickens on the way.
+ */
+const BACKDROP_RADIUS_MM = 6_000;
+const BACKDROP_REPEATS = 10;
+const BACKDROP_ASPECT = 2;
+const BACKDROP_SINK_MM = 20;
+const SKIRT_HALF_MM = BACKDROP_RADIUS_MM + 500;
+
+const GARDEN_LIMITS = {
+  minDistanceMm: 40,
+  maxDistanceMm: 1_100,
+  minPitch: 0.2,
+  maxPitch: 1.45,
+} as const;
+
+/** The camera of a new game: the whole patch, a little from the side, the entrance in front. */
+const GARDEN_START: Omit<GardenCameraPose, 'targetX' | 'targetZ'> = {
+  yaw: 0.35,
+  pitch: 0.72,
+  distance: 620,
+};
+
+const GARDEN_SUN: readonly [number, number, number] = [260, 620, 330];
+const SLICE_SUN: readonly [number, number, number] = [220, 300, 420];
+const SHADOW_SHARE = { garden: 0.6, slice: 0.65 } as const;
+
+/**
+ * The game's 3D scene (M1-01, ADR-0019): the garden patch with its ground, grass, stones,
+ * leaves, plant and backdrop, and the nest slice under it, behind a view switch that moves
+ * the camera between them. Only the visible view is drawn. Ants join in M1-02.
+ */
+export class GameScene {
+  readonly root: SceneRoot;
+  readonly #switcher: ViewSwitcher;
+  readonly #director: CameraDirector;
+  readonly #lighting: LightingRig;
+  readonly #garden = new Group();
+  readonly #slice = new Group();
+  readonly #terrain: TerrainView;
+  readonly #decor: GardenDecorView;
+  readonly #backdrop: Backdrop;
+  readonly #grass: GrassField | null;
+  readonly #soil = new SoilView();
+  #windSeconds = 0;
+  #frame = 0;
+
+  constructor(ground: GardenGround, loader: AssetLoader) {
+    const blueprint = ground.blueprint;
+    const haze: readonly [number, number, number] = [GARDEN_HAZE.r, GARDEN_HAZE.g, GARDEN_HAZE.b];
+    this.root = new SceneRoot(GARDEN_HAZE);
+    const gardenLight: LightingAim = {
+      target: [0, 0, 0],
+      sunOffset: GARDEN_SUN,
+      shadowHalfExtentMm: blueprint.sizeMm * SHADOW_SHARE.garden,
+    };
+    this.#lighting = new LightingRig(
+      { shadowMapSize: SHADOW_MAP_SIZE, shadowEveryNthFrame: SHADOW_EVERY_NTH_FRAME },
+      gardenLight,
+    );
+
+    // Garden
+    this.#terrain = new TerrainView(
+      buildTerrainMesh(ground),
+      buildTerrainSkirt(ground, SKIRT_HALF_MM, haze),
+    );
+    this.#decor = new GardenDecorView(loader, gardenDecor(ground));
+    this.#backdrop = new Backdrop(loader, {
+      radiusMm: BACKDROP_RADIUS_MM,
+      heightMm: (2 * Math.PI * BACKDROP_RADIUS_MM) / BACKDROP_REPEATS / BACKDROP_ASPECT,
+      baseMm: -BACKDROP_SINK_MM,
+      repeats: BACKDROP_REPEATS,
+    });
+    this.#grass = buildGrass(ground);
+    this.#garden.name = 'Garden';
+    this.#garden.add(this.#terrain.object, this.#decor.object, this.#backdrop.object);
+    if (this.#grass) this.#garden.add(this.#grass.object);
+    const { x: entranceX, z: entranceZ } = blueprint.entrance;
+    const gardenRig = new GardenCameraRig(
+      { halfMm: blueprint.sizeMm / 2, ...GARDEN_LIMITS },
+      (x, z) => ground.terrain.heightAt(x, z),
+      { targetX: entranceX * 0.5, targetZ: entranceZ * 0.5, ...GARDEN_START },
+    );
+
+    // Nest slice: x centred, from y = 0 at the bottom to the ground at the top, the cut face
+    // at z = 0. Soil chunks are in slice space (mm from the slice's corner) inside the group.
+    const voxel = NEST_SLICE.voxelMm;
+    const width = NEST_SLICE.widthVoxels * voxel;
+    const depth = NEST_SLICE.depthVoxels * voxel;
+    this.#slice.name = 'NestSlice';
+    this.#slice.position.set(-width / 2, 0, -NEST_SLICE.thicknessVoxels * voxel);
+    this.#slice.add(this.#soil.object);
+    const sliceRig = new SliceCameraRig({
+      centreX: 0,
+      centreY: depth / 2,
+      widthMm: width,
+      heightMm: depth,
+      faceZ: 0,
+    });
+    const sliceLight: LightingAim = {
+      target: [0, depth / 2, 0],
+      sunOffset: SLICE_SUN,
+      shadowHalfExtentMm: width * SHADOW_SHARE.slice,
+    };
+    const shaftX = (NEST_SLICE.entranceXVoxel + 0.5) * voxel - width / 2;
+
+    this.root.add(this.#lighting.object, this.#garden, this.#slice);
+    const fog = new Fog(GARDEN_HAZE, FOG_NEAR_MM, FOG_FAR_MM);
+    this.#switcher = new ViewSwitcher(
+      this.root.camera,
+      {
+        garden: {
+          object: this.#garden,
+          rig: gardenRig,
+          path: new GardenViewPath(gardenRig, entranceX, entranceZ),
+          enter: () => {
+            this.root.setBackground(GARDEN_HAZE);
+            this.root.scene.fog = fog;
+            this.#lighting.aim(gardenLight);
+          },
+        },
+        slice: {
+          object: this.#slice,
+          rig: sliceRig,
+          path: new SliceViewPath(sliceRig, shaftX, depth / 2),
+          enter: () => {
+            this.root.setBackground(SLICE_BACKGROUND);
+            this.root.scene.fog = null;
+            this.#lighting.aim(sliceLight);
+          },
+        },
+      },
+      'garden',
+    );
+    this.#director = new CameraDirector(this.#switcher, gardenRig, sliceRig, blueprint.entrance);
+  }
+
+  /** The garden ↔ nest switch, for the HUD. */
+  get views(): ViewSwitcher {
+    return this.#switcher;
+  }
+
+  /** Where the player's gestures go. */
+  get cameraRig(): CameraRig {
+    return this.#director;
+  }
+
+  get view(): SceneView {
+    return this.#switcher.active;
+  }
+
+  /** A meshed soil chunk from the meshing service (positions in slice mm). */
+  setSoilChunk(key: number, mesh: SoilChunkMesh): void {
+    this.#soil.setChunk(key, mesh);
+  }
+
+  resize(width: number, height: number): void {
+    this.root.resize(width, height);
+    this.#switcher.apply();
+  }
+
+  /** Once per frame, before rendering. */
+  update(dtSeconds: number): void {
+    const dt = Math.min(dtSeconds, MAX_FRAME_S);
+    this.#switcher.update(dt);
+    this.#switcher.apply();
+    if (this.#switcher.visible === 'garden' && this.#grass) {
+      this.#windSeconds += dt;
+      this.#grass.setTime(this.#windSeconds);
+      this.#grass.update(this.root.camera);
+    }
+    this.#lighting.update(this.#frame);
+    this.#frame++;
+  }
+
+  dispose(): void {
+    this.#terrain.dispose();
+    this.#decor.dispose();
+    this.#backdrop.dispose();
+    this.#grass?.dispose();
+    this.#soil.dispose();
+  }
+}
+
+/** The lawn's tufts, scattered the same way in every game (the blueprint's seed). */
+function buildGrass(ground: GardenGround): GrassField | null {
+  const density = GRASS_DENSITY_PER_DM2[GRASS_LEVEL];
+  if (density <= 0) {
+    return null;
+  }
+  const tufts = placeGrassTufts(
+    ground,
+    ground.obstacles,
+    density,
+    GRASS_EXTENT_MM,
+    new SeededRng(ground.blueprint.grassSeed),
+  );
+  const grass = new GrassField(buildGrassTuft(), tufts.count);
+  grass.setTufts(tufts.data, tufts.rank, tufts.count);
+  return grass;
+}

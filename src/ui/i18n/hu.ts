@@ -17,6 +17,13 @@ export const hu = {
     accelerated: 'gyorsítva',
     acceleratedHint: 'A biológiai idő ×{scale} sebességgel telik',
   },
+  view: {
+    label: 'Nézet',
+    toSlice: 'Le a fészekbe',
+    toGarden: 'Fel a kertbe',
+    toSliceHint: 'Vagy nagyíts rá a bejáratra a kertben',
+    toGardenHint: 'Vagy nagyíts ki a teljes szeleten túl',
+  },
   start: {
     loading: 'A kolónia ébredezik…',
     otherTab: {
@@ -172,5 +179,13 @@ export const hu = {
     pebble: 'kavics',
     palette: 'színpaletta',
     ant_worker: 'dolgozó hangya',
+    stone_round: 'kerek kő',
+    stone_flat: 'lapos kő',
+    stone_mossy: 'mohás kő',
+    leaf_oak: 'tölgylevél',
+    leaf_birch: 'nyírfalevél',
+    leaf_maple: 'juharlevél',
+    dandelion: 'pitypang',
+    garden_backdrop: 'kerti háttér',
   },
 } as const;

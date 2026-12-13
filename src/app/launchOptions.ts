@@ -1,4 +1,5 @@
 import { type GamePhase, isGamePhase } from '@domain/time/GamePhase';
+import type { RenderBackend } from '@view3d/gfx/RendererFactory';
 
 const MAX_SEED = 0xffff_ffff;
 
@@ -14,14 +15,22 @@ export interface LaunchOptions {
    * game is not deleted; it becomes an older copy and is overwritten by the next saves.
    */
   readonly newGame: boolean;
+  /** `?backend=webgl2` forces the WebGL 2 fallback (tests, comparing); WebGPU otherwise. */
+  readonly backend: RenderBackend;
+  /**
+   * `?debug&scene=off`: no 3D view, the HUD alone. For tests of the model's timing, which a
+   * software-rendered scene would slow down.
+   */
+  readonly scene: boolean;
 }
 
 /** Reads the launch options from the URL query string. Unknown or invalid values are ignored. */
 export function parseLaunchOptions(search: string): LaunchOptions {
   const params = new URLSearchParams(search);
   const debug = params.has('debug');
+  const backend: RenderBackend = params.get('backend') === 'webgl2' ? 'webgl2' : 'webgpu';
   if (!debug) {
-    return { debug, seed: null, phase: null, newGame: false };
+    return { debug, seed: null, phase: null, newGame: false, backend, scene: true };
   }
   const rawSeed = params.get('seed');
   const seed =
@@ -30,7 +39,8 @@ export function parseLaunchOptions(search: string): LaunchOptions {
       : null;
   const rawPhase = params.get('phase');
   const phase = isGamePhase(rawPhase) ? rawPhase : null;
-  return { debug, seed, phase, newGame: seed !== null || phase !== null };
+  const scene = params.get('scene') !== 'off';
+  return { debug, seed, phase, newGame: seed !== null || phase !== null, backend, scene };
 }
 
 /** A fresh 32-bit seed from the platform's random source (outside the deterministic model). */

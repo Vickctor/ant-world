@@ -165,4 +165,41 @@ describe('GameContainer', () => {
     expect(back?.getSnapshot()).toMatchObject({ gapCount: 0, clockBackCount: 1 });
     expect(back?.getSnapshot().clockOffsetMs).toBeGreaterThan(3_599_000);
   });
+
+  it('starts a new game with the garden, the starting nest and an idle view switch', async () => {
+    const { game, saves } = boot();
+    expect(game.world.ground.blueprint.sizeMm).toBeGreaterThan(0);
+    expect([game.world.nest.sx, game.world.nest.sy]).toEqual([150, 100]);
+    expect(game.viewPresenter.getSnapshot()).toEqual({ active: null, switching: false });
+    game.views.toggle(); // no 3D view: nothing happens
+    await game.saves?.saveNow();
+    expect(saves.saved.at(-1)?.game.world.nest).not.toBeNull();
+  });
+
+  it('gives a save from before M1-01, without a nest, the starting nest', async () => {
+    const first = boot();
+    await first.game.saves?.saveNow();
+    const save = first.saves.saved.at(-1)?.game;
+    if (!save) throw new Error('a save expected');
+    const old: SaveGame = { ...save, world: { ...save.world, nest: null } };
+    const { game } = boot({ resume: { game: old, copy: 0, problems: [], loadMs: 0 } });
+    expect(game.world.nest.sx).toBe(150);
+  });
+
+  it('follows the 3D view once it attaches its switch', () => {
+    const { game, frames } = boot();
+    let active: 'garden' | 'slice' = 'garden';
+    game.views.attach({
+      get active() {
+        return active;
+      },
+      switching: false,
+      show: (view) => {
+        active = view;
+      },
+    });
+    game.views.toggle();
+    frames.frames(20); // past the presenters' 250 ms
+    expect(game.viewPresenter.getSnapshot()).toEqual({ active: 'slice', switching: false });
+  });
 });

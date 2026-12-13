@@ -1,0 +1,70 @@
+import { GARDEN_PATCH } from '@content/blueprints/gardenPatch';
+import { GardenGround } from '@domain/world/GardenGround';
+import { buildTerrainMesh, buildTerrainSkirt } from '@view3d/garden/terrainMesh';
+import { describe, expect, it } from 'vitest';
+
+const ground = new GardenGround(GARDEN_PATCH);
+const mesh = buildTerrainMesh(ground);
+
+describe('buildTerrainMesh', () => {
+  it('builds a grid of two triangles per cell over the patch', () => {
+    const cells = ground.terrain.cells;
+    const side = cells + 1;
+    expect(mesh.positions.length).toBe(side * side * 3);
+    expect(mesh.colors.length).toBe(side * side * 4);
+    expect(mesh.indices.length).toBe(cells * cells * 6);
+  });
+
+  it('draws the ground exactly where the model has it', () => {
+    for (let v = 0; v < mesh.positions.length / 3; v += 37) {
+      const x = mesh.positions[v * 3] ?? 0;
+      const z = mesh.positions[v * 3 + 2] ?? 0;
+      expect(ground.terrain.heightAt(x, z)).toBeCloseTo(mesh.positions[v * 3 + 1] ?? 0, 4);
+    }
+  });
+
+  it('gives unit normals that lean away from the mound', () => {
+    const { entrance } = GARDEN_PATCH;
+    const c = ground.terrain.cellMm;
+    const side = ground.terrain.cells + 1;
+    const i = Math.round((entrance.x + 22 + ground.halfMm) / c);
+    const j = Math.round((entrance.z + ground.halfMm) / c);
+    const v = j * side + i;
+    const n = [
+      mesh.normals[v * 3] ?? 0,
+      mesh.normals[v * 3 + 1] ?? 0,
+      mesh.normals[v * 3 + 2] ?? 0,
+    ];
+    expect(Math.hypot(n[0] ?? 0, n[1] ?? 0, n[2] ?? 0)).toBeCloseTo(1, 5);
+    expect(n[0]).toBeGreaterThan(0);
+  });
+
+  it('darkens the entrance hole', () => {
+    const { entrance } = GARDEN_PATCH;
+    const c = ground.terrain.cellMm;
+    const side = ground.terrain.cells + 1;
+    const at = (x: number, z: number) =>
+      Math.round((z + ground.halfMm) / c) * side + Math.round((x + ground.halfMm) / c);
+    const hole = at(entrance.x, entrance.z);
+    const beside = at(entrance.x + 60, entrance.z);
+    expect(mesh.colors[hole * 4 + 3]).toBeLessThan(mesh.colors[beside * 4 + 3] ?? 0);
+    expect(mesh.colors[hole * 4]).toBeLessThan(mesh.colors[beside * 4] ?? 0);
+  });
+});
+
+describe('buildTerrainSkirt', () => {
+  it('leaves a hole where the patch is', () => {
+    const skirt = buildTerrainSkirt(ground, 1_000, [0.4, 0.4, 0.3]);
+    expect(skirt.indices.length).toBeGreaterThan(0);
+    for (let i = 0; i < skirt.indices.length; i += 3) {
+      let cx = 0;
+      let cz = 0;
+      for (let k = 0; k < 3; k++) {
+        const v = skirt.indices[i + k] ?? 0;
+        cx += (skirt.positions[v * 3] ?? 0) / 3;
+        cz += (skirt.positions[v * 3 + 2] ?? 0) / 3;
+      }
+      expect(Math.max(Math.abs(cx), Math.abs(cz))).toBeGreaterThan(ground.halfMm - 1e-3);
+    }
+  });
+});

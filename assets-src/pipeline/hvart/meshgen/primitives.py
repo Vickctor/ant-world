@@ -1,4 +1,4 @@
-"""bmesh primitives for low-poly models: ellipsoids, gems, tubes and lathed shapes.
+"""bmesh primitives for low-poly models: ellipsoids, gems, tubes, lathed shapes and slabs.
 
 A `MeshBuilder` collects parts in one bmesh. Every part is painted with a palette slot (its UVs
 point at the slot's cell), so a finished mesh needs one material only. Only the data API is
@@ -8,7 +8,7 @@ Faces are flat-shaded unless a part asks for smooth shading (docs/ASSETS.md: fla
 
 import math
 import random
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 
 import bmesh
 import bpy
@@ -123,6 +123,42 @@ class MeshBuilder:
             self.bm.faces.new(rows[-1])
         verts = [v for row in rows for v in row]
         return self._finish(verts, slot, smooth)
+
+    def slab(self, outline: Sequence[tuple[float, float]], thickness: float, slot: str,
+             under: str | None = None, lift: Callable[[float, float], float] | None = None,
+             matrix: Matrix | None = None) -> list[bmesh.types.BMFace]:
+        """A thin, closed plate such as a leaf.
+
+        `outline` is a polygon around (0, 0) in x, y, counter-clockwise, that every ray from the
+        origin crosses once (the faces fan out from it). `lift(x, y)` bends the plate: the z of
+        its underside. `under` paints the underside and the rim (default: `slot`); `matrix`
+        places the plate.
+        """
+        if len(outline) < 3:
+            raise ValueError("a slab needs at least three outline points")
+        bend = lift if lift is not None else (lambda x, y: 0.0)
+        place = matrix if matrix is not None else Matrix.Identity(4)
+
+        def vert(x: float, y: float, z: float) -> bmesh.types.BMVert:
+            return self.bm.verts.new(place @ Vector((x, y, z)))
+
+        top_centre = vert(0.0, 0.0, bend(0.0, 0.0) + thickness)
+        under_centre = vert(0.0, 0.0, bend(0.0, 0.0))
+        top = [vert(x, y, bend(x, y) + thickness) for x, y in outline]
+        bottom = [vert(x, y, bend(x, y)) for x, y in outline]
+        top_faces: list[bmesh.types.BMFace] = []
+        other: list[bmesh.types.BMFace] = []
+        count = len(outline)
+        for k in range(count):
+            k2 = (k + 1) % count
+            top_faces.append(self.bm.faces.new((top_centre, top[k], top[k2])))
+            other.append(self.bm.faces.new((under_centre, bottom[k2], bottom[k])))
+            other.append(self.bm.faces.new((bottom[k], bottom[k2], top[k2], top[k])))
+        for face in top_faces + other:
+            face.smooth = False
+        self.paint(top_faces, slot)
+        self.paint(other, under if under is not None else slot)
+        return top_faces + other
 
     # -- edits ---------------------------------------------------------------------------------
 

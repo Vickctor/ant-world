@@ -1,6 +1,6 @@
 import type { Rng } from '@domain/core/Rng';
+import type { GardenGround } from '@domain/world/GardenGround';
 import type { PropMesh } from '@view3d/garden/GardenPropsView';
-import type { SyntheticTerrain } from './SyntheticTerrain';
 
 type Rgb = readonly [number, number, number];
 
@@ -9,6 +9,13 @@ export interface GroundCircle {
   readonly x: number;
   readonly z: number;
   readonly radius: number;
+}
+
+/** The ground the stand-in props are placed on. */
+interface PropGround {
+  readonly halfMm: number;
+  readonly entranceMm: readonly [number, number];
+  heightAt(x: number, z: number): number;
 }
 
 export interface GardenProps {
@@ -40,7 +47,13 @@ const KEEP_CLEAR_OF_ENTRANCE_MM = 55;
  * stones, fallen leaves, a tall plant for the aphids and a dandelion, all low-poly with flat
  * normals and merged into one mesh.
  */
-export function buildGardenProps(terrain: SyntheticTerrain, rng: Rng): GardenProps {
+export function buildGardenProps(ground: GardenGround, rng: Rng): GardenProps {
+  const { entrance } = ground.blueprint;
+  const terrain: PropGround = {
+    halfMm: ground.halfMm,
+    entranceMm: [entrance.x, entrance.z],
+    heightAt: (x, z) => ground.terrain.heightAt(x, z),
+  };
   const mesh = new PropMeshBuilder();
   const exclusions: GroundCircle[] = [];
   const [ex, ez] = terrain.entranceMm;
@@ -93,7 +106,7 @@ function freeSpot(
 
 function addStone(
   mesh: PropMeshBuilder,
-  terrain: SyntheticTerrain,
+  terrain: PropGround,
   cx: number,
   cz: number,
   radius: number,
@@ -130,7 +143,7 @@ function addStone(
 
 function addFallenLeaf(
   mesh: PropMeshBuilder,
-  terrain: SyntheticTerrain,
+  terrain: PropGround,
   cx: number,
   cz: number,
   rng: Rng,
@@ -162,7 +175,7 @@ function addFallenLeaf(
 
 function addTallPlant(
   mesh: PropMeshBuilder,
-  terrain: SyntheticTerrain,
+  terrain: PropGround,
   x: number,
   z: number,
   rng: Rng,
@@ -187,7 +200,7 @@ function addTallPlant(
 
 function addDandelion(
   mesh: PropMeshBuilder,
-  terrain: SyntheticTerrain,
+  terrain: PropGround,
   x: number,
   z: number,
   rng: Rng,

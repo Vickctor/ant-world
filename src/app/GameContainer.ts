@@ -1,4 +1,5 @@
 import { DebugController } from '@application/controllers/DebugController';
+import { ViewController } from '@application/controllers/ViewController';
 import { LocalSimulationPort } from '@application/LocalSimulationPort';
 import { DiscardGapPolicy } from '@application/loop/DiscardGapPolicy';
 import { FrameStats } from '@application/loop/FrameStats';
@@ -11,8 +12,11 @@ import type { WallClock } from '@application/ports/WallClock';
 import { DebugPresenter, type StartInfo } from '@application/presenters/DebugPresenter';
 import { HudPresenter } from '@application/presenters/HudPresenter';
 import { PresenterScheduler } from '@application/presenters/PresenterScheduler';
+import { ViewPresenter } from '@application/presenters/ViewPresenter';
 import { SaveService } from '@application/SaveService';
 import type { SimulationPort } from '@application/SimulationPort';
+import { GARDEN_PATCH } from '@content/blueprints/gardenPatch';
+import { NEST_SLICE } from '@content/blueprints/nestSlice';
 import { SOIL_MATERIALS } from '@content/soil/soilMaterials';
 import { EventBus, type Unsubscribe } from '@domain/core/EventBus';
 import { RngStreams } from '@domain/core/RngStreams';
@@ -25,12 +29,15 @@ import type { SimState } from '@domain/sim/SimState';
 import { Simulation } from '@domain/sim/Simulation';
 import { SystemScheduler } from '@domain/sim/SystemScheduler';
 import { BASE_STEP_MS } from '@domain/sim/timing';
+import { buildNestGrid } from '@domain/soil/NestBlueprint';
 import { SoilMaterialTable } from '@domain/soil/SoilMaterial';
 import { soilCommandHandlers } from '@domain/soil/soilCommandHandlers';
+import type { VoxelGrid } from '@domain/soil/VoxelGrid';
 import { GameClock } from '@domain/time/GameClock';
 import type { GamePhase } from '@domain/time/GamePhase';
 import { TimeController } from '@domain/time/TimeController';
 import { TIME_COMMAND_HANDLERS } from '@domain/time/timeCommandHandlers';
+import { GardenGround } from '@domain/world/GardenGround';
 import { BrowserWallClock } from '@infrastructure/time/BrowserWallClock';
 import { RafFrameScheduler } from '@infrastructure/time/RafFrameScheduler';
 
@@ -60,6 +67,12 @@ export interface Platform {
   readonly saves?: SaveRepository | null;
 }
 
+/** The places of the game: the garden patch and the nest slice under it. */
+export interface GameWorld {
+  readonly ground: GardenGround;
+  readonly nest: VoxelGrid;
+}
+
 export interface DebugTools {
   readonly controller: DebugController;
   readonly presenter: DebugPresenter;
@@ -74,6 +87,10 @@ export class GameContainer {
   readonly port: SimulationPort;
   readonly loop: GameLoop;
   readonly hud: HudPresenter;
+  readonly world: GameWorld;
+  /** The HUD's garden ↔ nest switch; the 3D view attaches its scene to it. */
+  readonly views = new ViewController();
+  readonly viewPresenter: ViewPresenter;
   readonly debug: DebugTools | null;
   /** Null where nothing is saved. */
   readonly saves: SaveService | null;
@@ -85,14 +102,19 @@ export class GameContainer {
     const resume = options.resume ?? null;
 
     const events = new EventBus();
+    const materials = new SoilMaterialTable(SOIL_MATERIALS);
     const scheduler = new SystemScheduler([], BASE_STEP_MS);
-    const state = resume ? hydrate(resume.game, scheduler) : newGameState(options);
+    const loaded = resume ? hydrate(resume.game, scheduler) : newGameState(options);
+    // A game saved before M1-01 has no nest yet: it gets the starting nest (ADR-0019).
+    const nest = loaded.nest ?? buildNestGrid(NEST_SLICE, materials);
+    const state: SimState = loaded.nest ? loaded : { ...loaded, nest };
+    this.world = { ground: new GardenGround(GARDEN_PATCH), nest };
     const simulation = new Simulation({
       state,
       scheduler,
       commands: new CommandProcessor({
         ...TIME_COMMAND_HANDLERS,
-        ...soilCommandHandlers(new SoilMaterialTable(SOIL_MATERIALS)),
+        ...soilCommandHandlers(materials),
       }),
       events,
     });
@@ -139,6 +161,8 @@ export class GameContainer {
     this.#presenters = new PresenterScheduler();
     this.hud = new HudPresenter(port);
     this.#presenters.add(this.hud);
+    this.viewPresenter = new ViewPresenter(this.views);
+    this.#presenters.add(this.viewPresenter);
 
     if (options.debug) {
       const presenter = new DebugPresenter({

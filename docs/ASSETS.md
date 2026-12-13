@@ -10,8 +10,8 @@ A pipeline két fázisból áll, aszerint, hogy hol futhat:
 
 | Fázis | Hol fut | Bemenet | Kimenet |
 | --- | --- | --- | --- |
-| 1. Blender | Csak helyben (a CI-ban nincs Blender) | Receptek (`assets-src/recipes/*.py`) | `.blend`, nyers `.glb`, sütött `.png`, előnézeti képlapok |
-| 2. Node | Helyben és a CI-ban | Nyers `.glb` és `.png` | Optimalizált `.glb`, animációs csonttábla, futásidejű manifest, `assetIds.gen.ts` |
+| 1. Blender | Csak helyben (a CI-ban nincs Blender) | Receptek (`assets-src/recipes/*.py`) | `.blend`, nyers `.glb`, sütött `.png` vagy `.webp`, előnézeti képlapok |
+| 2. Node | Helyben és a CI-ban | Nyers `.glb`, `.png` és `.webp` | Optimalizált `.glb`, animációs csonttábla, futásidejű manifest, `assetIds.gen.ts` |
 
 ```mermaid
 flowchart LR
@@ -41,12 +41,12 @@ assets-src/
   pipeline/run.py            a futtató: egy recept egy Blender-folyamatban
   pipeline/doctor.py         az assets:doctor füsttesztje
   pipeline/hvart/            közös Python-könyvtár
-  recipes/                   palette.py props.py (M0-09), ant_worker.py (M0-10); később ant_queen.py brood.py
-                             food.py garden_props.py plants.py aphid.py backdrop.py textures.py
+  recipes/                   palette.py props.py (M0-09), ant_worker.py (M0-10), garden_props.py backdrop.py
+                             (M1-01); később ant_queen.py brood.py food.py plants.py aphid.py textures.py
   blend/generated/           eldobható, mindig újragenerálható (gitignore)
   blend/adopted/             kézzel finomított, átvett fájlok (commitolva)
   blend/backup/              időbélyeges másolatok, mielőtt a pipeline egy átvett fájlt ment (gitignore)
-  raw/                       az 1. fázis kimenete: *.glb, *.png (commitolva)
+  raw/                       az 1. fázis kimenete: *.glb, *.png, *.webp (commitolva)
   previews/                  előnézeti képlapok (commitolva)
 tools/assets/                cli.ts doctor.ts gen.ts build.ts check.ts blender.ts paths.ts
                              sourceManifest.ts validate.ts optimize.ts codegen.ts bakeAnim.ts
@@ -65,13 +65,13 @@ tests/tools/assets/          a Node-eszközök tesztjei (elavulás, validálás,
 | `env.py` | Verzióellenőrzés, gyári alaphelyzet, mértékegységek (1 egység = 1 mm), seed (`rng_for(id)`), 30 fps, a generált `.blend` mentése jelölővel |
 | `recipe.py` | `RecipeContext`: a recept ezen jelenti be a tételeit (`prop`, `texture`, `creature`); a `finish()` LOD-onként épít, ellenőriz, exportál, előnézetet renderel, és visszaadja az eredményt (a részek ujjlenyomatával) a Node-nak. Átvett fájlnál az `adopt()` és a `finish_adopted()` ugyanezt a megnyitott `.blend`-ből teszi |
 | `palette.py` | Színhely-nevek → palettacella, `palette.png` írása, `uv_for(slot)` |
-| `meshgen/primitives.py` | `MeshBuilder`: bmesh-alapú ellipszoid, csiszolt kő (`gem`), cső, esztergált forma; zajosítás, festés normális szerint, talajra helyezés; háromszögelés rögzített lapsorrenddel |
+| `meshgen/primitives.py` | `MeshBuilder`: bmesh-alapú ellipszoid, csiszolt kő (`gem`), cső, esztergált forma, vékony lemez körvonalból (`slab`: levelek, hajlítással); zajosítás, festés normális szerint, talajra helyezés; háromszögelés rögzített lapsorrenddel |
 | `meshgen/ant.py` | A hangya testrészei szintenként (fej, szem csillanással, tor, potrohnyél, potroh, lábszelvények, csápok, rágók), csontonként festve |
 | `creature/spec.py`, `creature/rig.py`, `creature/build.py` | `AntSpec` (arányok, lábak, járás); `RigBuilder` (csontok az `AntSpec`-ből, nem kapcsolt, mind deformáló) és `rig_from_armature` (a csontváz tényleges nyugalmi pózából); a lény építése, megkeresése egy átvett fájlban, részenkénti újragenerálása és közzététele |
 | `anim/kinematics.py`, `anim/gait.py`, `anim/clips.py` | Analitikus kétcsontos IK és csonttranszformációk, háromtámaszú járás és `idle`, a pózokból action |
 | `fingerprint.py` | A részek ujjlenyomata (háló, csontváz, klip, anyagok) az átvett fájlok őrzéséhez |
 | `anim/writer.py` | Az egyetlen fájl, ami action slotokat és kulcskockákat ír |
-| `materials.py`, `bake.py` | Palettaanyag; a háttér és a nagyobb kellékek procedurális anyaga, sütés Cyclesszel CPU-n; csempézhető szemcse- és tereptextúra numpy-val |
+| `materials.py`, `bake.py` | Palettaanyag; a háttér és a nagyobb kellékek procedurális anyaga, sütés és renderelés Cyclesszel CPU-n (`render_pixels`), körbeérő elmosás (`blur_wrapping`), WebP-mentés; csempézhető szemcse- és tereptextúra numpy-val |
 | `validate.py`, `export.py` | Szerződés-ellenőrzés, majd rögzített beállítású GLB-export |
 | `preview.py` | Előnézeti képlapok |
 
@@ -216,7 +216,7 @@ root
 | --- | --- |
 | Paletta, első kellékek (mézharmatcsepp, elhullott rovar, kekszmorzsa, földgolyó, hulladék, kavics) | M0-09 |
 | Dolgozó hangya v1 (háló, csontváz, `idle`, `walk`) | M0-10 |
-| Kert: tereptextúra, fűcsomók, kövek, lehullott levelek, kerti növény, háttér (sövény, kerítés) | M1-01 |
+| Kert: kövek, lehullott levelek, kerti növény (pitypang), háttér (sövény, kerítés); a terep és a fű TypeScriptben készül | M1-01 |
 | Ételek: természetes táplálék és ételmaradék | M1-05 |
 | `carry_walk`, `feed` | M1-06 |
 | Levéltetű, a telep növénye, `tend` | M1-07 |
@@ -234,7 +234,7 @@ root
 | Textúra | Forrás | Formátum |
 | --- | --- | --- |
 | Színpaletta | `palette.py` | 128 × 128-as veszteségmentes PNG, 16 × 16 cella (8 px); a 0–7. sor a modelleké, a 8. a hangya testrészeié (a háló UV-ja ide mutat; a Blender-előnézet innen színez, a játék a színtáblából, és egy teszt őrzi, hogy egyezzenek), a 9–15. a futásidejű sorok (évszak) tartaléka. Legközelebbi szomszéd szűrés, mipmap nélkül, `flipY` nélkül (a tömörítés elrontaná a színcellákat) |
-| Kerti háttér (sövény, kerítés, ég) | Blender procedurális anyag, Cycles-sütés | WebP, 85-ös minőség |
+| Kerti háttér (sövény, kerítés, ég) | `backdrop.py`: ortografikus Cycles-render (CPU), x irányban körbeérő elmosás | 1024 × 512-es WebP, 85-ös minőség (19 KB); a sáv 3,6 × 1,8 m-t ábrázol |
 | Talajszemcse | numpy, periodikus zaj (csempézhető) | 256 × 256, egycsatornás |
 | Terepfoltok (föld, fű, avar) | numpy, periodikus zaj (csempézhető) | 256 × 256, keverőmaszk |
 
@@ -276,7 +276,8 @@ A Three.js-ben nincs példányosított, csontozott háló, és 300 külön `Skin
 
 ## Kert, talaj, fények
 
-- **Terep:** a kertfolt magasságmezőjéből rácsháló, csúcsszínnel és csempézhető terepfoltokkal (föld, fű alatti talaj, avar). A szélét háttérnövényzet és egy elmosott, sütött kerti háttér zárja.
+- **Terep:** a kertfolt magasságmezőjéből (`GardenGround`, a kézi tervrajzból) rácsháló, csúcsszínnel és csempézhető szemcsével; körülötte a gyep egy ködbe vesző peremként folytatódik.
+- **Háttér:** a sütött sövény–kerítés sáv egy 6 m sugarú, nyitott henger belső oldalán, tízszer körbe, nagyjából valós méretben, fény nélkül és ködben ([ADR-0019](adr/0019-kert-hatter-es-nezetvaltas.md)). Egy rajzolási hívás.
 - **Fű** ([ADR-0014](adr/0014-kerti-jelenet-es-fu.md)):
   - példányosított fűcsomók (nem egyedi szálak) egyetlen rajzolási hívásban; egy csomó 7 szál, szálanként 3 háromszög;
   - a csomó helye, elforgatása, magassága, szélessége, szárazsága és szélfázisa példányadat;
@@ -284,7 +285,7 @@ A Three.js-ben nincs példányosított, csontozott háló, és 300 külön `Skin
   - a CPU csak a kamera mozdulásakor csomagolja újra a látható csomókat: látógúla-vágás, és 600 mm-en túl a távolsággal arányos ritkítás (legalább 35% marad); a kieső csomók zsugorodva tűnnek el, a megmaradók szélesebbek lesznek;
   - kétoldalas, árnyékot kap, de nem vet;
   - sűrűség a gyepen: alacsony fokozaton 50, közepesen 120, magason 300 csomó/dm².
-- **Növények, kövek, levelek:** kevés, példányosított, palettaanyagú modell; a levéltetű-telep növénye külön modell, mert a hangyák járnak rajta.
+- **Növények, kövek, levelek:** kevés, palettaanyagú modell (`garden_props.py`); a `GardenDecorView` assetenként egyetlen összevont hálóba süti az összes helyüket, így a díszlet hét rajzolási hívás. A köveket a tervrajz sugarához méretezi (ugyanezt kerülik a hangyák). A levéltetű-telep növénye külön modell lesz, mert a hangyák járnak rajta.
 - **Szelet háló:** surface nets chunkonként a workerben, 1–2 simító menettel; a határcellák csúcsai a metszetsíkra illeszkednek, így éles, lapos metszet látszik a járatok körvonalával. A szelet teteje a felszíni bejáratnál találkozik a tereppel.
 - **Csúcsadatok:** szín = a talajtípus alapszíne, alfa = voxel-környezeti takarás (26 szomszéd alapján); egy 4 × u8 attribútum: talajtípus, mélység a metszetsíktól, lazaság, tartalék.
 - **Anyag:** alapszín × háromsíkú (triplanar) szemcsetextúra (±12%); alacsony fokozaton síkvetítés. A nedvesség egy kis textúrából sötétít (×0,62) és enyhe csillogást ad, újrahálózás nélkül; a szelet és a felszín külön mezőt kap.

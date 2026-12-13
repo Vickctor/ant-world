@@ -4,7 +4,7 @@
     "ant_worker": {
       "recipe": "recipes/ant_worker.py",
       "mode": "generated",
-      "sourceHash": "7c75f66f21dff7942ebdd5178a517544b3c19ffb2b445e3e66baad27568a426d",
+      "sourceHash": "a6838cb97186a926164f83ebbdfc15fe2201e22d07e669b75d93c7b4dd4b7cd8",
       "outputs": {
         "model": "raw/ant_worker.glb",
         "preview": "previews/ant_worker.png"
@@ -80,10 +80,106 @@
         }
       }
     },
+    "backdrop": {
+      "recipe": "recipes/backdrop.py",
+      "mode": "generated",
+      "sourceHash": "ee0c44c0d7aa213dade376e53fdd2d4c871a83669c795bcc9e08a9393204a0ab",
+      "outputs": {
+        "texture:garden_backdrop": "raw/garden_backdrop.webp"
+      },
+      "items": {
+        "garden_backdrop": {
+          "kind": "texture",
+          "label": "kerti háttér",
+          "filter": "linear"
+        }
+      }
+    },
+    "garden_props": {
+      "recipe": "recipes/garden_props.py",
+      "mode": "generated",
+      "sourceHash": "76dea186f58acc9e392a1c179e822e909a04bd990d08963fa16f4e8a3802e2d5",
+      "outputs": {
+        "model": "raw/garden_props.glb",
+        "preview": "previews/garden_props.png"
+      },
+      "items": {
+        "stone_round": {
+          "kind": "prop",
+          "label": "kerek kő",
+          "triangles": [320, 80, 20],
+          "placeholder": {
+            "shape": "ellipsoid",
+            "size": [20.672, 11.022, 17.262],
+            "color": "#857f77"
+          }
+        },
+        "stone_flat": {
+          "kind": "prop",
+          "label": "lapos kő",
+          "triangles": [320, 80, 20],
+          "placeholder": {
+            "shape": "ellipsoid",
+            "size": [20.254, 6.663, 15.439],
+            "color": "#857f77"
+          }
+        },
+        "stone_mossy": {
+          "kind": "prop",
+          "label": "mohás kő",
+          "triangles": [320, 80, 20],
+          "placeholder": {
+            "shape": "ellipsoid",
+            "size": [19.688, 9.991, 18.511],
+            "color": "#857f77"
+          }
+        },
+        "leaf_oak": {
+          "kind": "prop",
+          "label": "tölgylevél",
+          "triangles": [202, 110, 48],
+          "placeholder": {
+            "shape": "box",
+            "size": [50.012, 2.275, 19.84],
+            "color": "#8c5a2c"
+          }
+        },
+        "leaf_birch": {
+          "kind": "prop",
+          "label": "nyírfalevél",
+          "triangles": [186, 94, 40],
+          "placeholder": {
+            "shape": "box",
+            "size": [44.008, 2.275, 26.457],
+            "color": "#c9a03a"
+          }
+        },
+        "leaf_maple": {
+          "kind": "prop",
+          "label": "juharlevél",
+          "triangles": [176, 88, 40],
+          "placeholder": {
+            "shape": "box",
+            "size": [50.002, 1.59, 41.846],
+            "color": "#c2672c"
+          }
+        },
+        "dandelion": {
+          "kind": "prop",
+          "label": "pitypang",
+          "triangles": [1354, 650, 262],
+          "placeholder": {
+            "shape": "ellipsoid",
+            "size": [84.942, 115.919, 82.613],
+            "color": "#4e7b2b"
+          }
+        }
+      }
+    },
     "palette": {
       "recipe": "recipes/palette.py",
       "mode": "generated",
-      "sourceHash": "aae4f3a245a80833ac626d5aa561109f2f22ab4212631cc018129a5e00a3d521",
+      "sourceHash": "609785cb5ba7c57afd1e301cd54e7644b9a1e3ac521b0154e3632146d9f19ccd",
       "outputs": {
         "texture:palette": "raw/palette.png"
       },
@@ -98,7 +194,7 @@
     "props": {
       "recipe": "recipes/props.py",
       "mode": "generated",
-      "sourceHash": "68792bc639ffee8e070025a7f35f3a6f2895cb35f65b2e18cc1a5d27cd7d66fa",
+      "sourceHash": "58a7c4a292406864ed945fe7220cdda5ad1eef24602b558b099e8d9d6202a505",
       "outputs": {
         "model": "raw/props.glb",
         "preview": "previews/props.png"

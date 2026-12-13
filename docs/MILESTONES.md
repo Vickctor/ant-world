@@ -130,9 +130,14 @@ A cél, hogy a legkockázatosabb technikai kérdésekre még a játékmenet elő
 
 A kert, a kolónia és az irányítás egy előre kiásott fészekkel készül el; az ásás az M3-ban, az évszakok az M4-ben jönnek. Addig a kertben állandó, enyhe nyár van.
 
-- [ ] **M1-01 Kert és szelet** · `m1-01-garden-scene`
+- [x] **M1-01 Kert és szelet** · `m1-01-garden-scene`
   - A kertfolt tervrajzból (terep, fűcsomók, kövek, lehullott levelek, egy kerti növény, bejárat, szemétdomb helye); a szelet előre kiásott fészekkel (fiókakamra, készletkamra); `GardenCameraRig` (mozgatás, nagyítás, korlátozott forgatás, határokkal), `SliceCameraRig` (szemből, ±30° billentés), `ViewSwitcher` kameraúttal; kerti háttér; a kert assetjei.
   - Kipróbálás: körbenézel a kertben, a bejáratra nagyítva átváltasz a szeletre és vissza; nem lehet „elveszni”.
+  - Eredmény: [ADR-0019](adr/0019-kert-hatter-es-nezetvaltas.md).
+    - A kert kézzel komponált tervrajz (`GardenGround`), minden játékban ugyanaz; a mérőjelenet is ezt mutatja.
+    - Hét új kellék (három kő, három levél, pitypang) és a sütött sövény–kerítés háttér (WebP, 19 KB), 6 m-re, ködben.
+    - A váltás kb. 1,1 s-os kameraút a bejáraton át; a bejáratra nagyítva vagy a HUD gombjával indul.
+    - A 3D nézet külön darabban töltődik (induló JS 93 KB gzip), és a játékciklus a bemelegítése után indul.
 - [ ] **M1-02 Kolónia** · `m1-02-colony`
   - `Colony`, `Queen`, `Ant`, `Population`, `NameGenerator` magyar névlistával; induló állapot: királynő + 12 dolgozó; a hangyák a fészekben és a bejárat körül kóborolnak.
   - Kipróbálás: a királynő a fiókakamrában, a dolgozók a fészekben és a kertben mozognak.

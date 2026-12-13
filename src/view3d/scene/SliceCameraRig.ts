@@ -11,9 +11,19 @@ export interface SliceFrame {
   readonly faceZ: number;
 }
 
+/** Zoom, pan from the slice centre (mm) and tilt (radians) of the slice camera. */
+export interface SliceCameraPose {
+  readonly zoom: number;
+  readonly panX: number;
+  readonly panY: number;
+  readonly yaw: number;
+  readonly pitch: number;
+}
+
 const FIELD_OF_VIEW_DEG = 30;
 const FRAME_MARGIN = 1.12;
-const MAX_ZOOM = 5;
+export const SLICE_MAX_ZOOM = 5;
+const MAX_ZOOM = SLICE_MAX_ZOOM;
 const ZOOM_PER_STEP = 1.12;
 /** The camera tilts at most this far from square on, sideways and up or down (ADR-0011). */
 const MAX_TILT = Math.PI / 6;
@@ -38,6 +48,27 @@ export class SliceCameraRig implements CameraRig {
 
   get zoomFactor(): number {
     return this.#zoom;
+  }
+
+  /** A copy of the current pose. */
+  get pose(): SliceCameraPose {
+    return {
+      zoom: this.#zoom,
+      panX: this.#panX,
+      panY: this.#panY,
+      yaw: this.#yaw,
+      pitch: this.#pitch,
+    };
+  }
+
+  /** Moves the camera to `pose`, within the rig's limits. */
+  setPose(pose: SliceCameraPose): void {
+    this.#zoom = Math.min(MAX_ZOOM, Math.max(1, pose.zoom));
+    this.#yaw = Math.min(MAX_TILT, Math.max(-MAX_TILT, pose.yaw));
+    this.#pitch = Math.min(MAX_TILT, Math.max(-MAX_TILT, pose.pitch));
+    this.#panX = pose.panX;
+    this.#panY = pose.panY;
+    this.#clampPan();
   }
 
   orbit(yawRadians: number, pitchRadians: number): void {

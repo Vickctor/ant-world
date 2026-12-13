@@ -1,4 +1,5 @@
-"""Texture baking with Cycles on the CPU: fixed seed, no denoiser, so a bake is repeatable.
+"""Texture baking and rendering with Cycles on the CPU: fixed seed, no denoiser, so a bake is
+repeatable.
 
 The garden backdrop and the wood or smudge textures of later milestones bake through here;
 in M0-09 only the doctor's 64 × 64 smoke test uses it.
@@ -62,3 +63,72 @@ def bake_noise_square(path: Path, size: int = 64) -> bpy.types.Image:
     image.file_format = "PNG"
     image.save()
     return image
+
+
+def render_pixels(width: int, height: int, samples: int, scratch: Path) -> "numpy.ndarray":
+    """Renders the scene's camera with Cycles on the CPU and returns its RGB pixels as floats
+    (height × width × 3, top row first, display-encoded). A background render has no readable
+    Render Result, so the frame goes through a PNG in `scratch`."""
+    import numpy
+
+    use_cycles_cpu(samples)
+    scene = bpy.context.scene
+    scene.render.resolution_x = width
+    scene.render.resolution_y = height
+    scene.render.resolution_percentage = 100
+    scene.render.film_transparent = False
+    scene.view_settings.view_transform = "Standard"
+    settings = scene.render.image_settings
+    settings.file_format = "PNG"
+    settings.color_mode = "RGB"
+    settings.color_depth = "16"
+    scratch.mkdir(parents=True, exist_ok=True)
+    frame = scratch / "frame.png"
+    scene.render.filepath = str(frame)
+    bpy.ops.render.render(write_still=True)
+    image = bpy.data.images.load(str(frame))
+    pixels = numpy.empty(width * height * 4, dtype=numpy.float32)
+    image.pixels.foreach_get(pixels)
+    bpy.data.images.remove(image)
+    # Blender's pixel rows run bottom to top.
+    return pixels.reshape(height, width, 4)[::-1, :, :3].copy()
+
+
+def blur_wrapping(pixels: "numpy.ndarray", sigma_px: float) -> "numpy.ndarray":
+    """A Gaussian blur that wraps around left and right (a tileable strip) and holds the top
+    and bottom rows."""
+    import numpy
+
+    radius = max(1, int(round(3 * sigma_px)))
+    offsets = numpy.arange(-radius, radius + 1)
+    kernel = numpy.exp(-(offsets ** 2) / (2 * sigma_px * sigma_px))
+    kernel /= kernel.sum()
+    across = numpy.zeros_like(pixels)
+    for offset, weight in zip(offsets, kernel):
+        across += weight * numpy.roll(pixels, int(offset), axis=1)
+    padded = numpy.pad(across, ((radius, radius), (0, 0), (0, 0)), mode="edge")
+    height = pixels.shape[0]
+    out = numpy.zeros_like(pixels)
+    for offset, weight in zip(offsets, kernel):
+        start = radius + int(offset)
+        out += weight * padded[start:start + height]
+    return out
+
+
+def save_webp(path: Path, pixels: "numpy.ndarray", quality: int) -> None:
+    """Saves display-encoded RGB float pixels (top row first) as a lossy WebP."""
+    import numpy
+
+    height, width = pixels.shape[:2]
+    image = bpy.data.images.new("webp_out", width, height, alpha=False)
+    rgba = numpy.ones((height, width, 4), dtype=numpy.float32)
+    rgba[:, :, :3] = numpy.clip(pixels[::-1], 0.0, 1.0)
+    image.pixels.foreach_set(rgba.ravel())
+    scene = bpy.context.scene
+    settings = scene.render.image_settings
+    settings.file_format = "WEBP"
+    settings.color_mode = "RGB"
+    settings.quality = quality
+    path.parent.mkdir(parents=True, exist_ok=True)
+    image.save_render(str(path), scene=scene)
+    bpy.data.images.remove(image)

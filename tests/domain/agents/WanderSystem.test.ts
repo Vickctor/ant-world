@@ -44,7 +44,9 @@ function world(ants: number, outsideShare: number, seed = 5) {
     16,
   );
   const nestGoals = NEST_SLICE.chambers
-    .map(([cx, depth]) => nest.floorBelow(cx, Math.round(depthToY(NEST_SLICE, depth)), grid.sz - 1))
+    .map(({ centre: [cx, depth] }) =>
+      nest.floorBelow(cx, Math.round(depthToY(NEST_SLICE, depth)), grid.sz - 1),
+    )
     .filter((cell) => cell >= 0);
   const surfaceGoals = [surface.cellAt(-60, -60), surface.cellAt(60, -40), surface.cellAt(40, 60)];
   const snapshots = new SnapshotBuffer(ants);

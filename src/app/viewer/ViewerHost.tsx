@@ -1,6 +1,6 @@
 import { RafFrameScheduler } from '@infrastructure/time/RafFrameScheduler';
 import { useEffect, useRef } from 'react';
-import { SpikeCameraInput } from '../spike/SpikeCameraInput';
+import { CameraInput } from '../scene/CameraInput';
 import styles from '../spike/SpikePage.module.css';
 import type { ViewerSession } from './ViewerSession';
 
@@ -16,7 +16,7 @@ export function ViewerHost({ session }: { readonly session: ViewerSession }) {
     let disposed = false;
     let stopFrames: (() => void) | null = null;
     let observer: ResizeObserver | null = null;
-    let input: SpikeCameraInput | null = null;
+    let input: CameraInput | null = null;
 
     Promise.all([session.createRenderer(canvas), session.loadManifest()]).then(
       ([renderer, manifest]) => {
@@ -33,7 +33,7 @@ export function ViewerHost({ session }: { readonly session: ViewerSession }) {
         resize();
         observer = new ResizeObserver(resize);
         observer.observe(canvas);
-        input = new SpikeCameraInput(canvas, session);
+        input = new CameraInput(canvas, session);
         stopFrames = new RafFrameScheduler().start(() => session.frame());
       },
       (error: unknown) => session.failed(error),

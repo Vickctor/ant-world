@@ -22,6 +22,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0016](0016-asset-pipeline-megvalositasa.md) | Az asset-pipeline megvalósítása: futtató, frissesség, futásidejű formátum | Elfogadva (M0-09) |
 | [0017](0017-hangyaszinek-es-csonttabla-adatai.md) | Hangyaszínek színtáblából, csonttábla-adatok a manifestben, részenkénti átvétel | Elfogadva (M0-10) |
 | [0018](0018-mentes-es-idougras.md) | Mentés és időugrás: formátum, tárolás, egy fül, el nem fogyó játékidő | Elfogadva (M0-11 mérés) |
+| [0019](0019-kert-hatter-es-nezetvaltas.md) | A kert tervrajzból, sütött kerti háttér, nézetváltás kameraúttal | Elfogadva (M1-01) |
 
 ## Sablon
 

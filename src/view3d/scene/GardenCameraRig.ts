@@ -10,7 +10,8 @@ export interface GardenCameraPose {
   readonly distance: number;
 }
 
-type MutablePose = { -readonly [K in keyof GardenCameraPose]: GardenCameraPose[K] };
+export type MutableGardenPose = { -readonly [K in keyof GardenCameraPose]: GardenCameraPose[K] };
+type MutablePose = MutableGardenPose;
 
 export interface GardenCameraLimits {
   /** The target stays within ±half of the patch centre. */
@@ -54,8 +55,20 @@ export class GardenCameraRig implements CameraRig {
     return this.#pose;
   }
 
+  get limits(): GardenCameraLimits {
+    return this.#limits;
+  }
+
   setPose(pose: GardenCameraPose): void {
     clampGardenPose(pose, this.#limits, this.#pose);
+  }
+
+  /** Moves the target `fraction` (0..1) of the way towards (x, z) on the ground. */
+  focusToward(x: number, z: number, fraction: number): void {
+    const p = this.#pose;
+    p.targetX += (x - p.targetX) * fraction;
+    p.targetZ += (z - p.targetZ) * fraction;
+    clampGardenPose(p, this.#limits, p);
   }
 
   orbit(yawRadians: number, pitchRadians: number): void {
@@ -108,6 +121,25 @@ export function gardenCameraEye(pose: GardenCameraPose, targetY: number, out: Fl
   out[0] = pose.targetX + Math.sin(pose.yaw) * flat;
   out[1] = targetY + Math.sin(pose.pitch) * pose.distance;
   out[2] = pose.targetZ + Math.cos(pose.yaw) * flat;
+}
+
+/** `t` (0..1) of the way from `a` to `b`, into `out`; the yaw turns the short way round. */
+export function lerpGardenPose(
+  a: GardenCameraPose,
+  b: GardenCameraPose,
+  t: number,
+  out: MutablePose,
+): void {
+  const turn = Math.PI * 2;
+  let dyaw = (b.yaw - a.yaw) % turn;
+  if (dyaw > Math.PI) dyaw -= turn;
+  if (dyaw < -Math.PI) dyaw += turn;
+  out.targetX = a.targetX + (b.targetX - a.targetX) * t;
+  out.targetZ = a.targetZ + (b.targetZ - a.targetZ) * t;
+  out.yaw = a.yaw + dyaw * t;
+  out.pitch = a.pitch + (b.pitch - a.pitch) * t;
+  // Distance changes geometrically, so the approach feels even all the way down.
+  out.distance = a.distance * (b.distance / a.distance) ** t;
 }
 
 /** Writes `pose` within `limits` to `out` (which may be `pose`); yaw wrapped to (−π, π]. */
