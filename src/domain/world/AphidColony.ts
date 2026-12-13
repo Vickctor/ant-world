@@ -1,0 +1,200 @@
+import type { Hashable, StateHasher } from '../core/StateHasher';
+import { MS_PER_DAY, MS_PER_HOUR } from '../core/units';
+
+/** How aphids live on a garden plant (content/balance/aphids.ts, ADR-0025). */
+export interface AphidBalance {
+  /** Intrinsic growth rate per day: r of the logistic growth. */
+  readonly growthPerDay: number;
+  /** The most aphids one plant holds: K. */
+  readonly capacity: number;
+  /** Aphids on a plant when a garden begins. */
+  readonly start: number;
+  /** Fresh honeydew one aphid gives an hour, untended (mg). */
+  readonly honeydewMgPerHour: number;
+  /** Tended aphids give this many times as much. */
+  readonly tendedFactor: number;
+  /** The most honeydew waiting for the ants on a plant (mg); the rest drips off. */
+  readonly poolMaxMg: number;
+  /** Tending ants per aphid that tend a colony fully. */
+  readonly antsPerAphid: number;
+  /** They are brought up to whole slots of garden time (ms). */
+  readonly slotMs: number;
+}
+
+/** An aphid colony as the save holds it (schema 6). */
+export interface SavedAphids {
+  /** The garden plant they live on (its index in the blueprint). */
+  readonly plant: number;
+  readonly count: number;
+  /** Fresh honeydew waiting for the ants (mg). */
+  readonly honeydewMg: number;
+  /** Whether the colony's scouts have found them. */
+  readonly known: boolean;
+  /** The garden time they were last brought up to; null before the first look. */
+  readonly worldMs: number | null;
+}
+
+/**
+ * The aphids on one garden plant (M1-07, ADR-0025): their number grows logistically towards
+ * the plant's capacity, in the garden's time, and they give honeydew, twice as much while
+ * the ants tend them. Both have closed forms (the number, and the aphid-hours under it), so
+ * one long step and many short ones give the same colony: live play and time away agree.
+ * Honeydew waits on the plant up to a limit; the ants milk it from there.
+ */
+export class AphidColony implements Hashable {
+  readonly plant: number;
+  #count: number;
+  #honeydewMg: number;
+  #known: boolean;
+  #worldMs: number | null;
+
+  constructor(data: SavedAphids) {
+    if (!Number.isInteger(data.plant) || data.plant < 0) {
+      throw new RangeError(`Bad aphid plant ${data.plant}`);
+    }
+    if (!(data.count > 0) || !Number.isFinite(data.count)) {
+      throw new RangeError(`Bad aphid count ${data.count}`);
+    }
+    if (!(data.honeydewMg >= 0) || !Number.isFinite(data.honeydewMg)) {
+      throw new RangeError(`Bad honeydew ${data.honeydewMg}`);
+    }
+    this.plant = data.plant;
+    this.#count = data.count;
+    this.#honeydewMg = data.honeydewMg;
+    this.#known = data.known;
+    this.#worldMs = data.worldMs;
+  }
+
+  get count(): number {
+    return this.#count;
+  }
+
+  /** How many are seen on the plant: whole aphids. */
+  get shown(): number {
+    return Math.round(this.#count);
+  }
+
+  get honeydewMg(): number {
+    return this.#honeydewMg;
+  }
+
+  get known(): boolean {
+    return this.#known;
+  }
+
+  get worldMs(): number | null {
+    return this.#worldMs;
+  }
+
+  /**
+   * Brings the colony up to garden time `now`: growth, and the honeydew of the aphid-hours
+   * since, `tended` (0…1) of it tended. A clock set back only moves the mark.
+   */
+  advance(now: number, tended: number, balance: AphidBalance): void {
+    const last = this.#worldMs;
+    this.#worldMs = now;
+    if (last === null || now <= last) return;
+    const dt = now - last;
+    const k = balance.capacity;
+    const r = balance.growthPerDay / MS_PER_DAY;
+    const n0 = this.#count;
+    const n1 = k / (1 + (k / n0 - 1) * Math.exp(-r * dt));
+    // ∫ N dt of the logistic over the step, in aphid-milliseconds.
+    const aphidMs = k * dt + (k / r) * Math.log(n0 / n1);
+    const share = Math.max(0, Math.min(1, tended));
+    const perMs =
+      (balance.honeydewMgPerHour / MS_PER_HOUR) * (1 + (balance.tendedFactor - 1) * share);
+    this.#honeydewMg = Math.min(balance.poolMaxMg, this.#honeydewMg + perMs * aphidMs);
+    this.#count = n1;
+  }
+
+  /** An ant drinks up to `maxMg` of the waiting honeydew; returns what it got. */
+  milk(maxMg: number): number {
+    const taken = Math.max(0, Math.min(maxMg, this.#honeydewMg));
+    this.#honeydewMg -= taken;
+    return taken;
+  }
+
+  /** A scout found them; false when the colony knew of them already. */
+  discover(): boolean {
+    if (this.#known) return false;
+    this.#known = true;
+    return true;
+  }
+
+  /** How many ants tend them fully. */
+  tendersWanted(balance: AphidBalance): number {
+    return Math.max(1, Math.round(this.#count * balance.antsPerAphid));
+  }
+
+  data(): SavedAphids {
+    return {
+      plant: this.plant,
+      count: this.#count,
+      honeydewMg: this.#honeydewMg,
+      known: this.#known,
+      worldMs: this.#worldMs,
+    };
+  }
+
+  hashInto(hasher: StateHasher): void {
+    hasher
+      .uint32(this.plant)
+      .float64(this.#count)
+      .float64(this.#honeydewMg)
+      .uint32(this.#known ? 1 : 0)
+      .float64(this.#worldMs ?? -1);
+  }
+}
+
+/** The garden's aphid colonies, one per plant that has them. */
+export class AphidColonies implements Hashable {
+  readonly colonies: readonly AphidColony[];
+  #version = 0;
+
+  constructor(saved: readonly SavedAphids[]) {
+    const colonies: AphidColony[] = [];
+    for (const data of saved) {
+      if (colonies.some((c) => c.plant === data.plant)) {
+        throw new RangeError(`Two aphid colonies on plant ${data.plant}`);
+      }
+      colonies.push(new AphidColony(data));
+    }
+    this.colonies = colonies;
+  }
+
+  /** A new garden: `start` aphids on every plant. */
+  static fresh(plants: number, balance: AphidBalance): AphidColonies {
+    const saved: SavedAphids[] = [];
+    for (let plant = 0; plant < plants; plant++) {
+      saved.push({ plant, count: balance.start, honeydewMg: 0, known: false, worldMs: null });
+    }
+    return new AphidColonies(saved);
+  }
+
+  /** Changes whenever what the view shows changes (a whole aphid more or less). */
+  get version(): number {
+    return this.#version;
+  }
+
+  byPlant(plant: number): AphidColony | null {
+    for (const colony of this.colonies) {
+      if (colony.plant === plant) return colony;
+    }
+    return null;
+  }
+
+  /** Marks a change the view shows. */
+  touch(): void {
+    this.#version++;
+  }
+
+  save(): SavedAphids[] {
+    return this.colonies.map((colony) => colony.data());
+  }
+
+  hashInto(hasher: StateHasher): void {
+    hasher.uint32(this.colonies.length);
+    for (const colony of this.colonies) hasher.add(colony);
+  }
+}

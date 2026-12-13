@@ -4,6 +4,7 @@ import type {
   SaveRepository,
   SaveWriteReport,
 } from '@application/ports/SaveRepository';
+import type { LaborInfo } from '@application/SimulationPort';
 import type { EpochMs } from '@domain/core/units';
 import type { SaveGame } from '@domain/sim/SaveGame';
 import type { FoodKind } from '@domain/world/FoodItem';
@@ -48,6 +49,10 @@ function drop(game: GameContainer, ...kinds: FoodKind[]): void {
   for (const kind of kinds) game.port.send({ type: 'DebugDropFood', kind });
 }
 
+/** Trips that brought food home: hauled, or honeydew from the dandelion's aphids (M1-07). */
+const tripsHome = (labor: LaborInfo | null) =>
+  (labor?.trips.haul.count ?? 0) + (labor?.trips.tendAphids.count ?? 0);
+
 const stored = (game: GameContainer) => {
   const needs = game.port.query({ type: 'Needs' });
   return (needs?.sugar.storeMg ?? 0) + (needs?.protein.storeMg ?? 0);
@@ -76,14 +81,18 @@ describe('foraging', () => {
     expect(seen).toEqual(['found biscuit', 'eaten biscuit']);
     // The scout brought others; a crumb of 3 mg took three trips or more.
     expect(carriers.size).toBeGreaterThan(1);
-    // The last bites still go home.
-    for (let s = 0; s < 5 * 60 && (game.port.query({ type: 'Labor' })?.carrying ?? 0) > 0; s++) {
-      frames.frames(FPS);
-    }
+    // The last bites still go home (the aphids' tenders keep coming and going meanwhile).
+    const carryingCrumb = () => {
+      for (let a = 0; a < agents.count; a++) {
+        if (agents.item[a] === crumb && agents.carriedMg(a) > 0) return true;
+      }
+      return false;
+    };
+    for (let s = 0; s < 5 * 60 && carryingCrumb(); s++) frames.frames(FPS);
+    expect(carryingCrumb()).toBe(false);
     const labor = game.port.query({ type: 'Labor' });
-    expect(labor?.carrying).toBe(0);
-    expect(labor?.trips).toBeGreaterThanOrEqual(3);
-    expect(labor?.meanTripMs).toBeGreaterThan(0);
+    expect(labor?.trips.haul.count).toBeGreaterThanOrEqual(3);
+    expect(labor?.trips.haul.meanMs).toBeGreaterThan(0);
     expect(game.port.query({ type: 'Food' })?.items).toHaveLength(0);
   });
 
@@ -100,11 +109,11 @@ describe('foraging', () => {
       const labor = game.port.query({ type: 'Labor' });
       if (now > before + 1e-9) {
         // Every rise comes with a trip home.
-        expect(labor?.trips).toBeGreaterThan(trips);
+        expect(tripsHome(labor)).toBeGreaterThan(trips);
         rises++;
       }
       if ((labor?.carrying ?? 0) > 0 && rises === 0) carriedBeforeRise = true;
-      trips = labor?.trips ?? 0;
+      trips = tripsHome(labor);
       before = now;
     }
     expect(carriedBeforeRise).toBe(true);

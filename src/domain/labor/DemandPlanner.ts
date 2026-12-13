@@ -1,3 +1,4 @@
+import type { AphidBalance, AphidColonies, AphidColony } from '../world/AphidColony';
 import type { FoodItem, FoodKind } from '../world/FoodItem';
 import type { CarryMode } from '../world/FoodSpawner';
 import type { SurfaceFood } from '../world/SurfaceFood';
@@ -10,28 +11,46 @@ export interface HaulBalance {
   readonly reachMm: number;
   readonly rimMmPerAnt: number;
   readonly maxSlots: number;
+  readonly tend: { readonly maxSlots: number };
 }
 
 /**
  * What work the colony needs (docs/ARCHITECTURE.md "Munka: élőben és távollétben"): once a
  * second it looks over the jobs. A job whose food spoiled, was eaten up or went is taken off;
  * the others get as many places as ants fit around the food, but no more than the trips it
- * still has in it. Jobs are posted when a scout brings news home (`NpcBrain`).
+ * still has in it. A plant's aphids get as many tenders as their number wants (M1-07). Jobs
+ * are posted when a scout brings news home (`NpcBrain`).
  */
 export class DemandPlanner {
   readonly #natures: Readonly<Record<FoodKind, FoodNature>>;
   readonly #balance: HaulBalance;
+  readonly #aphids: AphidBalance;
 
-  constructor(natures: Readonly<Record<FoodKind, FoodNature>>, balance: HaulBalance) {
+  constructor(
+    natures: Readonly<Record<FoodKind, FoodNature>>,
+    balance: HaulBalance,
+    aphids: AphidBalance,
+  ) {
     this.#natures = natures;
     this.#balance = balance;
+    this.#aphids = aphids;
   }
 
-  update(jobs: JobBoard, food: SurfaceFood): void {
+  update(jobs: JobBoard, food: SurfaceFood, aphids: AphidColonies | null): void {
     const list = jobs.jobs;
     for (let j = list.length - 1; j >= 0; j--) {
       const job = list[j];
       if (!job) continue;
+      if (job.kind === 'tendAphids') {
+        const colony = aphids?.byPlant(job.target) ?? null;
+        if (!colony?.known) {
+          jobs.cancel(job.id);
+          continue;
+        }
+        const slots = this.tendSlotsFor(colony);
+        if (slots !== job.slots) job.resize(slots);
+        continue;
+      }
       const item = food.byId(job.target);
       if (!item || item.spoiled || item.eaten) {
         jobs.cancel(job.id);
@@ -40,6 +59,11 @@ export class DemandPlanner {
       const slots = this.slotsFor(item);
       if (slots !== job.slots) job.resize(slots);
     }
+  }
+
+  /** Places at a plant's aphids: as many tenders as they want, up to the plant's limit. */
+  tendSlotsFor(colony: AphidColony): number {
+    return Math.max(1, Math.min(this.#balance.tend.maxSlots, colony.tendersWanted(this.#aphids)));
   }
 
   /** Places on a piece of food's job: the ants that fit around it, the trips left in it. */

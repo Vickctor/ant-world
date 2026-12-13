@@ -296,6 +296,11 @@ export class Locomotion {
     this.target[i] = target;
   }
 
+  /** How many regions the ants can be in. */
+  get regionCount(): number {
+    return this.#graphs.length;
+  }
+
   /** The number of cells of `region`'s graph. */
   cellCount(region: RegionId): number {
     return this.#graph(region).cellCount;

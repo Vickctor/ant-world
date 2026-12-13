@@ -198,7 +198,10 @@ export class ColonyLabor implements Hashable {
   #fits(ant: SavedAgent): boolean {
     const moves = this.moves;
     const inside = (region: number, cell: number) =>
-      (region === 0 || region === 1) && cell >= 0 && cell < moves.cellCount(region as RegionId);
+      region >= 0 &&
+      region < moves.regionCount &&
+      cell >= 0 &&
+      cell < moves.cellCount(region as RegionId);
     return (
       inside(ant.region, ant.cell) &&
       (ant.target < 0 || inside(ant.region, ant.target)) &&

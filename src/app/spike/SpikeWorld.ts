@@ -133,6 +133,7 @@ export class SpikeWorld {
         nest: this.grid,
         colony: null,
         food: null,
+        aphids: null,
         labor: null,
       },
       scheduler: new SystemScheduler([this.npc], BASE_STEP_MS),

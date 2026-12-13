@@ -64,6 +64,14 @@ interface Expected {
       item: number | null;
     }[];
   };
+  /** From schema 6 (M1-07); older saves have none and get the plants' fresh colonies. */
+  readonly aphids?: readonly {
+    plant: number;
+    count: number;
+    honeydewMg: number;
+    known: boolean;
+    worldMs: number | null;
+  }[];
 }
 
 const DIR = new URL('./', import.meta.url);
@@ -140,7 +148,16 @@ describe('golden saves', () => {
         trips: labor.trips,
         ants: labor.ants.map(({ id, task, step, job, item }) => ({ id, task, step, job, item })),
       },
-    ).toEqual(expected.labor ?? null);
+    ).toEqual(
+      expected.labor
+        ? {
+            ...expected.labor,
+            // From schema 6 (M1-07): nobody has tended aphids in an older save.
+            trips: { tendAphids: { meanMs: 0, count: 0 }, ...(expected.labor.trips as object) },
+          }
+        : null,
+    );
+    expect(game.world.aphids ?? null).toEqual(expected.aphids ?? null);
 
     // And the game starts from it and runs.
     const clock = new FakeClock();
@@ -168,6 +185,13 @@ describe('golden saves', () => {
     const work = container.port.query({ type: 'Labor' });
     const hauling = expected.labor?.ants.filter((ant) => ant.task === 'haul').length ?? 0;
     expect(work?.haulers).toBe(hauling);
+    // …and aphids: the saved colonies, or ones nobody knows of yet for a save from before M1-07.
+    const aphids = container.port.query({ type: 'Aphids' });
+    expect(aphids?.colonies.map((c) => c.known)).toEqual(
+      expected.aphids?.map((c) => c.known) ?? [false],
+    );
+    const tending = expected.labor?.ants.filter((ant) => ant.task === 'tend').length ?? 0;
+    expect(work?.tenders).toBe(tending);
     container.dispose();
   });
 });

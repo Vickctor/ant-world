@@ -1,8 +1,10 @@
 import type { SnapshotBuffer } from '@application/SnapshotBuffer';
+import { APHID_BALANCE } from '@content/balance/aphids';
 import { COLONY_WANDER } from '@content/balance/colony';
 import { FOOD_BALANCE } from '@content/balance/food';
 import { LABOR_BALANCE } from '@content/balance/labor';
 import { NAVIGATION } from '@content/balance/navigation';
+import { PLANT_SHAPES } from '@content/blueprints/plantShapes';
 import { Locomotion } from '@domain/agents/Locomotion';
 import { RouteFollower } from '@domain/agents/RouteFollower';
 import type { Colony } from '@domain/colony/Colony';
@@ -17,9 +19,15 @@ import { JobBoard } from '@domain/labor/JobBoard';
 import { LaborActivities } from '@domain/labor/LaborActivities';
 import { LaborAllocator } from '@domain/labor/LaborAllocator';
 import { LaborPlanSystem, NpcSystem } from '@domain/labor/LaborSystems';
-import { type BrainContext, type LaborPlaces, NpcBrain } from '@domain/labor/NpcBrain';
+import {
+  type BrainContext,
+  type LaborPlaces,
+  NpcBrain,
+  type PlantPlaces,
+} from '@domain/labor/NpcBrain';
 import { TripStats } from '@domain/labor/TripStats';
 import { ColonyWorldOps, foodNatures } from '@domain/labor/WorldOps';
+import { ANCHOR_FLOATS, type NavGraph } from '@domain/nav/NavGraph';
 import { NavSpace } from '@domain/nav/NavSpace';
 import { Pathfinder } from '@domain/nav/Pathfinder';
 import type { SimSystem } from '@domain/sim/SimSystem';
@@ -27,8 +35,17 @@ import type { NestBlueprint } from '@domain/soil/NestBlueprint';
 import { depthToY } from '@domain/soil/NestBlueprint';
 import type { VoxelGrid } from '@domain/soil/VoxelGrid';
 import type { SpeciesProfile } from '@domain/species/SpeciesProfile';
+import type { AphidColonies } from '@domain/world/AphidColony';
+import type { AphidTending } from '@domain/world/AphidSystem';
 import type { GardenGround } from '@domain/world/GardenGround';
-import { REGION_NEST, REGION_SURFACE } from '@domain/world/Region';
+import { PlantNav } from '@domain/world/PlantNav';
+import {
+  APHID_SEAT_FLOATS,
+  type PlantShape,
+  PlantStem,
+  pathLeafTip,
+} from '@domain/world/PlantStem';
+import { type Portal, REGION_NEST, REGION_PLANT, REGION_SURFACE } from '@domain/world/Region';
 import type { SurfaceFood } from '@domain/world/SurfaceFood';
 import { SurfaceNav } from '@domain/world/SurfaceNav';
 import { type Zone, zoneFor } from '@domain/world/Zone';
@@ -40,6 +57,8 @@ export interface ColonyLaborInput {
   readonly colony: Colony;
   readonly zones: readonly Zone[];
   readonly food: SurfaceFood;
+  /** The aphids on the garden's plants (M1-07). */
+  readonly aphids: AphidColonies;
   readonly species: SpeciesProfile;
   readonly needs: NeedsEvaluator;
   readonly seed: number;
@@ -56,18 +75,28 @@ export interface ColonyWork {
   readonly live: AgentLabor;
   readonly paths: Pathfinder;
   readonly activities: LaborActivities;
+  /** The garden's plants the ants climb, by their index in the blueprint (M1-07). */
+  readonly plants: readonly PlantNav[];
+  /** How many ants tend each plant's aphids now. */
+  readonly tending: AphidTending;
+  /** Where the aphids sit on each plant, for the view (`AphidColonyInfo.seats`). */
+  readonly aphidSeats: readonly Float32Array[];
   /** The ants (every NPC period) and the demand planner (every second). */
   readonly systems: readonly SimSystem[];
 }
 
+/** Each kind of garden plant's way up (content/blueprints/plantShapes.ts). */
+const SHAPES: Readonly<Record<keyof typeof PLANT_SHAPES, PlantShape>> = PLANT_SHAPES;
+
 /**
- * The colony's work (M1-06, ADR-0024): both navigation graphs joined at the entrance, the
- * places the ants go to, and the labour that walks them, put back from the save when there
- * is one. Ants a save does not know start resting in the chambers and decide on their first
- * tick.
+ * The colony's work (M1-06, ADR-0024): the garden's and the nest's navigation graphs joined
+ * at the entrance, each garden plant's joined to the ground by its path leaf (M1-07,
+ * ADR-0025), the places the ants go to, and the labour that walks them, put back from the
+ * save when there is one. Ants a save does not know start resting in the chambers and decide
+ * on their first tick.
  */
 export function createColonyLabor(input: ColonyLaborInput): ColonyWork {
-  const { ground, blueprint, nest: grid, colony, food, snapshots, rng } = input;
+  const { ground, blueprint, nest: grid, colony, food, aphids, snapshots, rng } = input;
   const nest = new NavSpace(grid);
   const surface = new SurfaceNav(
     ground.terrain,
@@ -81,22 +110,38 @@ export function createColonyLabor(input: ColonyLaborInput): ColonyWork {
   if (surfaceEntrance < 0 || nestEntrance < 0) {
     throw new Error('The nest entrance has no walkable cell');
   }
-  const graphs = [surface, nest];
-  const fields = [];
+  const graphs: NavGraph[] = [surface, nest];
+  const fields: number[] = [];
   fields[REGION_SURFACE] = NAVIGATION.colonyFields.surface;
   fields[REGION_NEST] = NAVIGATION.colonyFields.nest;
-  const paths = new Pathfinder(
-    graphs,
-    [
-      {
-        a: { region: REGION_SURFACE, cell: surfaceEntrance },
-        b: { region: REGION_NEST, cell: nestEntrance },
-      },
-    ],
-    fields,
-  );
+  const portals: Portal[] = [
+    {
+      a: { region: REGION_SURFACE, cell: surfaceEntrance },
+      b: { region: REGION_NEST, cell: nestEntrance },
+    },
+  ];
+  const plants = gardenPlants(ground, surface);
+  const plantPlaces: PlantPlaces[] = [];
+  plants.forEach(({ nav, groundCell }, k) => {
+    const region = REGION_PLANT + k;
+    graphs[region] = nav;
+    fields[region] = NAVIGATION.colonyFields.plant;
+    portals.push({
+      a: { region: REGION_SURFACE, cell: groundCell },
+      b: { region, cell: nav.footCell },
+    });
+    const plant = nav.stem.plant;
+    plantPlaces.push({
+      region,
+      x: plant.x,
+      z: plant.z,
+      reachMm: plant.radiusMm,
+      aphidCells: nav.aphidCells,
+    });
+  });
+  const paths = new Pathfinder(graphs, portals, fields);
 
-  const places = colonyPlaces(input, nest, surface);
+  const places = colonyPlaces(input, nest, surface, plantPlaces);
   const agents = new AntAgents(colony);
   const moves = new Locomotion(agents.count, graphs);
   const route = new RouteFollower(moves, paths, NAVIGATION.lookaheadCells);
@@ -110,16 +155,22 @@ export function createColonyLabor(input: ColonyLaborInput): ColonyWork {
   });
 
   const natures = foodNatures(FOOD_BALANCE.kinds);
-  const planner = new DemandPlanner(natures, LABOR_BALANCE);
+  const planner = new DemandPlanner(natures, LABOR_BALANCE, APHID_BALANCE);
   const brain = new NpcBrain({
     agents,
     moves,
     route,
-    allocator: new LaborAllocator(input.species, input.needs, LABOR_BALANCE, { x: ex, z: ez }),
+    allocator: new LaborAllocator(
+      input.species,
+      input.needs,
+      LABOR_BALANCE,
+      { x: ex, z: ez },
+      ground.blueprint.plants,
+    ),
     planner,
     jobs: labor.jobs,
     trips: labor.trips,
-    ops: new ColonyWorldOps(food, colony.stores, natures),
+    ops: new ColonyWorldOps(food, aphids, colony.stores, natures),
     places,
     surface,
     balance: {
@@ -150,6 +201,7 @@ export function createColonyLabor(input: ColonyLaborInput): ColonyWork {
   const ctx: BrainContext = {
     colony,
     food,
+    aphids,
     events: { emit: () => {} },
     tick: 0,
     simMs: 0,
@@ -161,12 +213,54 @@ export function createColonyLabor(input: ColonyLaborInput): ColonyWork {
     live,
     paths,
     activities: new LaborActivities(labor, live, food, grid, input.zones),
+    plants: plants.map(({ nav }) => nav),
+    tending: agents,
+    aphidSeats: plants.map(({ nav }) => seatsOf(nav.stem)),
     systems: [new NpcSystem(live, ctx), new LaborPlanSystem(labor, planner)],
   };
 }
 
-/** Where the colony's ants go: chamber floors, the store chamber, the queen's, the garden. */
-function colonyPlaces(input: ColonyLaborInput, nest: NavSpace, surface: SurfaceNav): LaborPlaces {
+/**
+ * Every garden plant's way up, on the ground the model stands on, from the garden cell by its
+ * path leaf's tip: there the ants step from the garden's graph onto the plant's.
+ */
+function gardenPlants(
+  ground: GardenGround,
+  surface: SurfaceNav,
+): { nav: PlantNav; groundCell: number }[] {
+  const anchor = new Float32Array(ANCHOR_FLOATS);
+  return ground.blueprint.plants.map((plant) => {
+    const shape = SHAPES[plant.kind];
+    const tip = pathLeafTip(plant, shape);
+    const groundCell = surface.nearestWalkable(tip.x, tip.z, PLANT_FOOT_SEARCH_CELLS);
+    if (groundCell < 0) throw new Error(`No garden cell by the ${plant.kind}'s leaf`);
+    surface.anchor(groundCell, anchor, 0);
+    const start = { x: anchor[0] ?? 0, y: anchor[1] ?? 0, z: anchor[2] ?? 0 };
+    const stem = new PlantStem(plant, shape, ground.terrain, ground.plantBase(plant), start);
+    return { nav: new PlantNav(stem), groundCell };
+  });
+}
+
+/** Every aphid seat on a plant, in the order the colony fills them. */
+function seatsOf(stem: PlantStem): Float32Array {
+  const seats = new Float32Array(stem.seatCount * APHID_SEAT_FLOATS);
+  for (let k = 0; k < stem.seatCount; k++) stem.aphidSeat(k, seats, k * APHID_SEAT_FLOATS);
+  return seats;
+}
+
+/** How far (cells) from the path leaf's tip the plant's foot on the ground may lie. */
+const PLANT_FOOT_SEARCH_CELLS = 3;
+
+/**
+ * Where the colony's ants go: chamber floors, the store chamber, the queen's, the garden, the
+ * plants' aphids.
+ */
+function colonyPlaces(
+  input: ColonyLaborInput,
+  nest: NavSpace,
+  surface: SurfaceNav,
+  plants: readonly PlantPlaces[],
+): LaborPlaces {
   const { blueprint, nest: grid, colony, zones } = input;
   const home: number[] = [];
   for (const { centre, radii } of blueprint.chambers) {
@@ -182,6 +276,7 @@ function colonyPlaces(input: ColonyLaborInput, nest: NavSpace, surface: SurfaceN
     queen: spotsOf(queen ? zones.find((z) => z.id === queen.chamber) : null),
     // From the seed alone, not the game's streams: the same garden every time it loads.
     patrol: ringGoals(surface, ex, ez, new SeededRng(input.seed).fork('patrol')),
+    plants,
   };
 }
 

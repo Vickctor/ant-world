@@ -55,7 +55,10 @@ class Gait:
     lift: float = 0.08
     """Swing height of a foot, in body lengths."""
     walk_frames: int = 24
+    """Also `carry_walk`'s: the same stride, so the game steps both by the distance walked."""
     idle_frames: int = 60
+    feed_frames: int = 48
+    tend_frames: int = 48
     fps: int = 30
 
 

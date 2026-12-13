@@ -524,7 +524,7 @@ interface WeatherState { readonly kind: WeatherKind; readonly since: EpochMs; re
   - A `FoodSystem` (`food`, másodpercenként) húzza a lezárult réseket, és a `SurfaceFood` darabjait a megjelenéskor rögzített időkben romlottnak jelöli, majd kiveszi (`FoodAppeared`, `FoodSpoiled`, `FoodGone`).
   - Egy hosszú távollét után csak a legutóbbi 121 rést húzza: a régebbiek élelme addigra eltűnt volna.
   - A mentésben a `time.worldMs`, a `time.worldScaleOverride` és a `world.food` tartja (4-es séma).
-- **Levéltetű-telep:** az `AphidColony` egy növényhez kötött populáció logisztikus, évszakfüggő növekedéssel (télen tojásként telel). A gondozó dolgozók számával arányosan mézharmatot ad, amit a hangyák a begyükben visznek haza.
+- **Levéltetű-telep** (M1-07, [ADR-0025](adr/0025-leveltetu-telep-es-a-noveny.md)): az `AphidColony` egy növényhez kötött populáció logisztikus növekedéssel (az évszakfüggés és a tojásos telelés később). A mézharmat a létszám időintegrálja, a gondozottsággal (fejők ÷ igény, legfeljebb 1) kétszereződik; a váró mennyiség 2 mg-nál lecsöpög. Az `AphidSystem` a kert idejének egész perces réseiig lép, így élőben, betöltés után és távollétben ugyanaz jön ki. A mentésben a `world.aphids` tartja (6-os séma).
 - **Hőmérséklet:** a hangya helyén (felszín: levegő; szelet: a mélység szerinti talajhőmérséklet) a `ThermalResponse` adja az aktivitási szorzót. Ez lassítja a mozgást és a munkát; küszöb alatt a hangya pihen, és a melegebb mélység felé húzódik. A fiókák és a királynő ütemét a kamrájuk hőmérséklete skálázza.
 - **Tél:** a `Rationing` szintje a fogyasztást és a kockázatot állítja; a lezárt bejárat (földdel eltömött `Portal`) csökkenti a hőveszteséget és a beszivárgást. A telelőkamra a kamrajelölésből és a fészeképítészből jön.
 
@@ -546,11 +546,11 @@ interface LaborModel { step(ctx: BrainContext): void }   // colony, food, events
 interface WorldOps {   // az NPC-k, a statisztikai munka és később a játékos is ezen át hat a világra
   takeFood(item: number, freshMg: number, load: FoodLoad, events: EventSink): number;   // M1-06
   depositToStore(r: Resource, mg: Mg): void;                                            // M1-06
+  milkAphids(plant: number, freshMg: number, load: FoodLoad): number;                   // M1-07
   // később:
   feedBrood(zone: ZoneId, r: Resource, mg: Mg): void;
   feedQueen(r: Resource, mg: Mg): void;
   drink(at: RegionPoint, ml: number): number;   // harmat, esőcsepp, nedves talaj
-  milkAphids(a: AphidColonyId, ml: number): number;
   removeWaste(mg: Mg): void;
   dig(h: HabitatId, cell: CellId): SoilMaterialId | null;
   deposit(near: PortalId, m: SoilMaterialId): void;   // a bejárat körüli kupacra; a bejárat eltömése is ez
@@ -567,7 +567,9 @@ Az M1-06 óta (ADR-0024) ez működik:
 - az `AgentLabor` és a közös `DemandPlanner`, `LaborAllocator` és `WorldOps`;
 - a `TripStats` (súly `max(0,2, 1/(n + 1))`).
 
-A munka modellállapot (`ColonyLabor`, 5-ös séma). Az elosztó semmit nem tárol: minden döntést a modellből számol, amikor egy hangya kér, így a betöltött játék pontosan úgy folytatódik, mint a meg nem szakított.
+Az M1-07 óta (ADR-0025) a második munkafajta a levéltetű-gondozás (`tendAphids`, a `tend` munkaterület): a felderítő megtalálja a telepet, a fejők 30 másodperces körökben megtöltik a begyüket, és hazaviszik a mézharmatot. Az utak fajtánként külön átlagot kapnak.
+
+A munka modellállapot (`ColonyLabor`, 5-ös séma; a levéltetvekkel 6-os). Az elosztó semmit nem tárol: minden döntést a modellből számol, amikor egy hangya kér, így a betöltött játék pontosan úgy folytatódik, mint a meg nem szakított.
 
 Az útidő nem hangolt állandó: a `TripStats` a kolónia saját élő játékából méri (mozgóátlag), és ha még nincs adat, a `Pathfinder` távolságából becsül. Egy **kalibrációs teszt** 10, 50, 150 és 300 hangyás kolóniákon fél órát futtat mindkét módban ugyanabból a mentésből, és elvárja, hogy a behordott mennyiség ±25%-on, a mérők és a fiókák ±10%-on belül egyezzenek. A `tools/calibrate.ts` az eltérésből újraszámolja a hatékonysági tényezőket.
 
@@ -576,12 +578,13 @@ Az útidő nem hangolt állandó: a `TripStats` a kolónia saját élő játék�
 - **Feladatválasztás:** csak tétlen hangya választ, hasznossági pontszám alapján: `igény(munka) × faj.workAffinity(munka, kor, kaszt) × arány(munka) ÷ (1 + távolság)`, ahol az arány a játékos munkamegosztása (M1-08). Ez egyetlen görbéből adja a kor szerinti munkamegosztást (fiatal dajka → idős gyűjtögető).
   - Kint csak a legidősebbek dolgoznak: a dolgozók negyede, ismert élelemnél és fogyó készletnél legfeljebb a fele (ADR-0024).
   - Mindig van legalább egy felderítő. Ő találja meg az élelmet, mintát visz haza, és kiírja a munkát (toborzás).
-- **Végrehajtás:** az `NpcBrain` egy négyállapotú gép (`idle`, `moving`, `working`, `resting`) feladattal (`nest`, `scout`, `haul`) és lépéssel:
+- **Végrehajtás:** az `NpcBrain` egy négyállapotú gép (`idle`, `moving`, `working`, `resting`) feladattal (`nest`, `scout`, `haul`, `tend`) és lépéssel:
   - `wander`, `patrol`;
   - `toFood`, `approach`, `take`;
+  - `toAphids`, `tend` (M1-07);
   - `toStore`, `unload`, `return`.
 
-  A célra a `RouteFollower` vezet a `Pathfinder` mezőin. Viselkedésfára nincs szükség. Az M1-07-től jönnek az újabb lépések: `Tend`, `Feed`, `Drink`, `Dig`.
+  A célra a `RouteFollower` vezet a `Pathfinder` mezőin. Viselkedésfára nincs szükség. Később jönnek az újabb lépések: `Feed`, `Drink`, `Dig`.
 - **Munkahelyek:** a munkáknak férőhelye (`slots`) van, így nem rohan 50 hangya ugyanarra a morzsára.
   - A férőhely a perem körül elférő hangyák, a még hátralévő utak és 12 közül a legkisebb.
   - Aki megrakodott, felszabadítja a helyét; hazaérve újra kér.
@@ -591,9 +594,9 @@ Az útidő nem hangolt állandó: a `TripStats` a kolónia saját élő játék�
 ```ts
 interface AntBrain { think(ant: Ant, ctx: AgentContext): void }
 
-interface Job {   // M1-06: 'haul'; később 'tendAphids' | 'nurse' | 'feedQueen' | 'clean' | 'dig' | 'moveBrood'
+interface Job {   // M1-06: 'haul', M1-07: 'tendAphids'; később 'nurse' | 'feedQueen' | 'clean' | 'dig' | 'moveBrood'
   readonly id: number; readonly kind: JobKind;
-  readonly target: number;              // a darab (élelem) azonosítója
+  readonly target: number;              // a darab (élelem) azonosítója, illetve a növény sorszáma
   readonly slots: number; readonly taken: number; readonly free: number;
 }
 
@@ -613,9 +616,9 @@ A világ régiókból áll, amelyeket `Portal`-ok kötnek össze ([ADR-0011](adr
 
 - **Felszín (`SurfaceTerrain`):** a kertfolt magasságmezője saját 2D navigációs ráccsal, akadályokkal (kő, sűrű fűcsomó) és tárgyakkal. A kiásott föld a bejárat körül emeli a magasságmezőt (kupac); a szemétdomb is a felszínen van.
 - **Fészekszelet (`Habitat`):** a voxeles élőhely a bejárat alatt; a tervrajz (`HabitatBlueprint`) adja a méretét és a kezdő fészkét.
-- **Növényszár (`PlantStem`):** rövid navigációs lánc a talajtól a levéltetű-telepig.
+- **Növény (`PlantStem`, `PlantNav`, M1-07, [ADR-0025](adr/0025-leveltetu-telep-es-a-noveny.md)):** minden kerti növény saját régió (`REGION_PLANT + k`). Az út egydimenziós, 2 mm-es mintákkal: a talajon a járólevél csúcsáig, a levél főerén a tőig, majd a virágszár tengelyén a virágfej alá. A gráf 3 mm-es sorokból áll, soronként 4 sávval; a száron a sávok körbeérnek. A `conform` a levél lapjára vagy a szár palástjára illeszt, a „fel” irány a szárról kifelé mutat. Az alak a recept állandóiból jön (`content/blueprints/plantShapes.ts`, teszt veti össze a recepttel).
 
-A `Portal` két régió egy-egy celláját köti össze (a bejárat: felszíni cella ↔ a szelet legfelső járatcellája; a szár töve: felszíni cella ↔ a szár első eleme). Eltömött portálon nem lehet átjutni. A későbbi kertbővítés és a rivális kolónia területe ugyanerre a mechanizmusra épül.
+A `Portal` két régió egy-egy celláját köti össze (a bejárat: felszíni cella ↔ a szelet legfelső járatcellája; a növény töve: a járólevél csúcsához legközelebbi felszíni cella ↔ a növény első cellája). Eltömött portálon nem lehet átjutni. A későbbi kertbővítés és a rivális kolónia területe ugyanerre a mechanizmusra épül.
 
 ```ts
 interface World {
@@ -729,7 +732,7 @@ interface Pathfinder {
 - **Járható cella a szeletben:** levegővoxel, amelynek legalább egy lapszomszédja a rácson belüli talaj; 18-as szomszédság, az élszomszéd csak az él körül, levegőn át érhető el. Minden cellához egy felületi pont és egy „fel” irány tartozik (a szilárd szomszédok súlyozott normálisa): ebből jön a padlón, falon és mennyezeten járás fizika nélkül (a hangya a pontok között mozog, a „fel” irányát a normálisok között forgatja).
 - **Metszetsík és kertszél:** a szelet elülső és hátsó síkja nem járható felület, a kertfolt szélét láthatatlan akadály zárja, így a hangyák nem hagyják el a színteret. Tudatos egyszerűsítés.
 - **Felszín:** 5 mm-es, 8-szomszédos rács a magasságmezőn ([ADR-0015](adr/0015-voxel-halo-es-navigacio.md)); a kő és a növény szára akadály, a hangya fél testszélességnyi távolságot tart tőlük, és átlósan nem vág le sarkot. A hangya a cellák között nem a középpontokon, hanem egyenesen halad, ameddig a látóvonal engedi (legfeljebb 4 cellát előre), és a pozícióját folyamatosan a talajra illeszti (`conform`). A fűszálakat a hangyák az MVP-ben nem másszák meg.
-- **Régiók között:** a `Pathfinder` régiónként tart gráfot; a portál két oldalára egy-egy mező épül (a portál felé), így a másik régióba tartó hangya előbb a portálhoz megy, ott átlép (a pillanatképben új generációval, a nézet nem interpolál át), majd a célja felé folytatja.
+- **Régiók között:** a `Pathfinder` régiónként tart gráfot; a portál két oldalára egy-egy mező épül (a portál felé), így a másik régióba tartó hangya előbb a portálhoz megy, ott átlép (a pillanatképben új generációval, a nézet nem interpolál át), majd a célja felé folytatja. Az M1-07 óta a régiók közti szélességi keresés első lépés-táblát ad: a fészekből a növényre a hangya a bejáraton át a kertbe, onnan a növény tövéhez megy (`portalBetween` a következő portál).
 - **Útkeresés:** közös célokra (zónák, tárgyak, portálok) távolságmező egész költségű (10 / 14) Dijkstrával. A sor 16 vödrös gyűrű (Dial-algoritmus), a szomszédok a gráf bitmaszkjaiból jönnek; egy mezőépítés nem foglal memóriát. Mért költség: a fészekben 0,1 ms, a felszínen 0,3 ms (ADR-0015), ezért szinkron fut a szimulációban, ami megőrzi a determinizmust. Egyedi célra később A* jöhet, ha kell.
 - **Érvénytelenítés:** a `NavSpace.sync()` a `VoxelChangeLog`-ból csak a változás körüli dobozt frissíti (járhatóság egy, szomszédsági maszk két voxel sugárban), és növeli a `version`-t; az elavult mezők tickenként legfeljebb kettesével épülnek újra, addig a régi mező vezet. Az „elérhetetlen” önálló érték, mert a beomlásnál szükség lesz rá.
 - **Mozgás:** a `Locomotion` szerkezet-tömbös (SoA) tárban tartja a hangyák régióját, celláját, célját, sebességét és irányát. A haladási irányt legfeljebb 7 rad/s-mal, a „fel” irányt 9/s-os simítással forgatja, így a fordulók és a fal–mennyezet átmenetek simák. A pózt kvaternióként írja a pillanatképbe.
@@ -776,7 +779,8 @@ Az **eseménybusz csak diszkrét tényeket** visz (kikelt, elpusztult, új élel
 interface SimulationPort {
   send(cmd: Command): void;                          // elutasítás esetén CommandRejected esemény jön
   query<Q extends Query>(q: Q): QueryResult<Q>;      // Time, StateHash (M0-04), Colony (M1-02), Ant (M1-03), Needs (M1-04),
-                                                     // Food (M1-05, verzió szerint gyorsítótárazva)
+                                                     // Food (M1-05, verzió szerint gyorsítótárazva), Labor (M1-06),
+                                                     // Aphids (M1-07, a telepek és az ülőhelyek, verzió szerint)
   readonly snapshots: SnapshotBuffer | null;         // M0-08-tól: előző és aktuális pillanatkép az interpolációhoz
   on<K extends DomainEvent['type']>(type: K, h: Handler<K>): Unsubscribe;
 }
@@ -801,7 +805,8 @@ interface RenderSnapshot {
   antId: Uint32Array;
   antGen: Uint16Array;     // ha egy hely generációja változik, nem interpolálunk (új hangya)
   antPose: Float32Array;   // 7 elem / hangya: pozíció (mm) + kvaternió
-  antVisual: Uint8Array;   // 4 elem / hangya: régió, kaszt, animációs klip, cipelt falat (1 + élelemfajta, 0: semmi)
+  antVisual: Uint8Array;   // 4 elem / hangya: látott régió (a növény a felszínnel), kaszt, klip, cipelt falat (1 + élelemfajta, 0: semmi)
+                           // klip: 0 idle, 1 walk, 2 carry_walk, 3 feed, 4 tend (M1-07; hiányzó klip helyett walk, illetve idle)
   antCrop: Uint8Array;     // a begy teltsége 0–255 (folyékony teher)
   // később: itemCount, items, broodCount, brood
 }

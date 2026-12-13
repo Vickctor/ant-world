@@ -15,7 +15,7 @@ export const NAVIGATION = {
    * The colony's garden needs more (M1-06): the scouts' waypoints, the food being hauled and
    * the entrance. A garden field is 20 KB, a nest field 180 KB.
    */
-  colonyFields: { surface: 40, nest: 16 },
+  colonyFields: { surface: 40, nest: 16, plant: 16 },
 } as const;
 
 /**

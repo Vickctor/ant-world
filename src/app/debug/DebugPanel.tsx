@@ -16,6 +16,7 @@ import {
   formatHash,
   formatInteger,
   formatMs,
+  formatPrecise,
 } from '@ui/i18n/format';
 import { t } from '@ui/i18n/t';
 import { type ReactNode, useState } from 'react';
@@ -165,7 +166,13 @@ export function DebugPanel({ controller, view }: DebugPanelProps) {
       </Group>
 
       {vm.colony && <ColonyGroup colony={vm.colony} />}
-      {vm.labor && <LaborGroup labor={vm.labor} onDrop={(kind) => controller.dropFood(kind)} />}
+      {vm.labor && (
+        <LaborGroup
+          labor={vm.labor}
+          aphids={vm.aphids}
+          onDrop={(kind) => controller.dropFood(kind)}
+        />
+      )}
       <Group title={t('debug.state')}>
         <Value label={t('debug.seed')}>{vm.seed}</Value>
         <Value label={t('debug.hash')} testId="debug-hash">
@@ -216,17 +223,28 @@ function ColonyGroup(props: { colony: NonNullable<View['colony']> }) {
   );
 }
 
+/** "12", or "12, átlag 1 p 4 mp" once the trips have an average. */
+function tripsText(count: number, meanMs: number | null): string {
+  return meanMs === null
+    ? formatInteger(count)
+    : t('debug.tripsMean', { count: formatInteger(count), mean: formatDuration(meanMs) });
+}
+
 function LaborGroup(props: {
   labor: NonNullable<View['labor']>;
+  aphids: View['aphids'];
   onDrop: (kind: (typeof FOOD_KINDS)[number]) => void;
 }) {
-  const { scouts, haulers, carrying, jobs, trips, meanTripMs } = props.labor;
+  const { scouts, haulers, tenders, carrying, jobs, trips, meanTripMs } = props.labor;
+  const { tendTrips, meanTendTripMs } = props.labor;
+  const aphids = props.aphids;
   return (
     <Group title={t('debug.labor')}>
       <Value label={t('debug.laborOut')} testId="debug-labor" raw={haulers}>
         {t('debug.laborCounts', {
           scouts: formatInteger(scouts),
           haulers: formatInteger(haulers),
+          tenders: formatInteger(tenders),
           carrying: formatInteger(carrying),
         })}
       </Value>
@@ -234,13 +252,19 @@ function LaborGroup(props: {
         {formatInteger(jobs)}
       </Value>
       <Value label={t('debug.trips')} testId="debug-trips" raw={trips}>
-        {meanTripMs === null
-          ? formatInteger(trips)
-          : t('debug.tripsMean', {
-              count: formatInteger(trips),
-              mean: formatDuration(meanTripMs),
-            })}
+        {tripsText(trips, meanTripMs)}
       </Value>
+      <Value label={t('debug.tendTrips')} testId="debug-tend-trips" raw={tendTrips}>
+        {tripsText(tendTrips, meanTendTripMs)}
+      </Value>
+      {aphids && (
+        <Value label={t('debug.aphids')} testId="debug-aphids" raw={aphids.count}>
+          {t(aphids.known > 0 ? 'debug.aphidsKnown' : 'debug.aphidsUnknown', {
+            count: formatInteger(aphids.count),
+            honeydew: formatPrecise(aphids.honeydewMg),
+          })}
+        </Value>
+      )}
       <Choice label={t('debug.dropFood')}>
         {FOOD_KINDS.map((kind) => (
           <button

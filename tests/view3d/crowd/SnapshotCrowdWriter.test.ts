@@ -1,12 +1,23 @@
 import { SnapshotBuffer } from '@application/SnapshotBuffer';
-import { ANT_CASTE_QUEEN, ANT_CLIP_IDLE, ANT_CLIP_WALK } from '@domain/sim/RenderSnapshot';
+import {
+  ANT_CASTE_QUEEN,
+  ANT_CLIP_CARRY_WALK,
+  ANT_CLIP_IDLE,
+  ANT_CLIP_TEND,
+  ANT_CLIP_WALK,
+} from '@domain/sim/RenderSnapshot';
 import { CROWD_FLOATS_PER_ANT, CROWD_LOOK_BYTES } from '@view3d/crowd/AntCrowdView';
+import { crowdClips } from '@view3d/crowd/crowdClips';
 import { SnapshotCrowdWriter } from '@view3d/crowd/SnapshotCrowdWriter';
 import { describe, expect, it } from 'vitest';
 
+const WALK = { start: 0, frames: 40 };
+const IDLE = { start: 40, frames: 120 };
+const CARRY_WALK = { start: 160, frames: 40 };
+const FEED = { start: 200, frames: 48 };
+const TEND = { start: 248, frames: 48 };
 const ANIMATION = {
-  walk: { start: 0, frames: 40 },
-  idle: { start: 40, frames: 120 },
+  clips: crowdClips({ walk: WALK, idle: IDLE }),
   strideMm: 4,
   fps: 60,
 };
@@ -104,6 +115,58 @@ describe('SnapshotCrowdWriter', () => {
     expect(writer.idAt(0)).toBe(2);
     expect(writer.instanceOf(2)).toBe(0);
     expect(writer.instanceOf(1)).toBe(-1); // drawn in the other region
+  });
+
+  it('fades into the clip the model asks for, walking ones by distance, the others by time', () => {
+    const buffer = new SnapshotBuffer(2);
+    const writer = new SnapshotCrowdWriter(
+      {
+        clips: crowdClips({
+          walk: WALK,
+          idle: IDLE,
+          carry_walk: CARRY_WALK,
+          feed: FEED,
+          tend: TEND,
+        }),
+        strideMm: 4,
+        fps: 60,
+      },
+      1,
+      2,
+    );
+    const instances = new Float32Array(2 * CROWD_FLOATS_PER_ANT);
+    const looks = new Uint8Array(2 * CROWD_LOOK_BYTES);
+    publish(buffer, 0, 0);
+    publish(buffer, 100, 1);
+    buffer.current.antVisual[2] = ANT_CLIP_CARRY_WALK;
+    writer.write(buffer.previous, buffer.current, 1, 0, 0.016, instances, looks);
+    // The first frame shows the clip at once, from the carry walk's own frames.
+    expect(instances[9]).toBeGreaterThanOrEqual(CARRY_WALK.start);
+    expect(instances[9]).toBeLessThan(CARRY_WALK.start + CARRY_WALK.frames);
+    expect(instances[10]).toBe(1);
+    // It stops to tend: from the carry walk into the tend clip, which runs with time.
+    buffer.current.antVisual[2] = ANT_CLIP_TEND;
+    writer.write(buffer.previous, buffer.current, 1, 0, 0.016, instances, looks);
+    expect(instances[8]).toBeGreaterThanOrEqual(CARRY_WALK.start);
+    expect(instances[8]).toBeLessThan(CARRY_WALK.start + CARRY_WALK.frames);
+    expect(instances[9]).toBeGreaterThanOrEqual(TEND.start);
+    expect(instances[9]).toBeLessThan(TEND.start + TEND.frames);
+    expect(instances[10]).toBe(0);
+    const before = instances[9] ?? 0;
+    for (let k = 0; k < 10; k++) {
+      writer.write(buffer.previous, buffer.current, 1, 0, 0.1, instances, looks);
+    }
+    expect(instances[10]).toBe(1);
+    // A second at 60 frames a second: 60 frames on, round a 48-frame clip.
+    expect(((instances[9] ?? 0) - before + TEND.frames) % TEND.frames).toBe(60 % TEND.frames);
+  });
+
+  it('draws a clip a model lacks as its stand-in', () => {
+    const clips = crowdClips({ walk: WALK, idle: IDLE });
+    expect(clips[ANT_CLIP_CARRY_WALK]).toEqual(WALK);
+    expect(clips[ANT_CLIP_TEND]).toEqual(IDLE);
+    expect(clips[ANT_CLIP_IDLE]).toEqual(IDLE);
+    expect(() => crowdClips({ walk: WALK })).toThrow(/idle/);
   });
 
   it('draws a caste at its own size', () => {

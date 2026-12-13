@@ -1,4 +1,6 @@
-"""Procedural clips for the ant (docs/ASSETS.md "A járás generálása"): `walk` and `idle`.
+"""Procedural clips for the ant (docs/ASSETS.md "A járás generálása"): `idle`, `walk`, and since
+M1-07 `carry_walk` (a load in the mandibles), `feed` (handing food over mouth to mouth) and
+`tend` (drumming an aphid with the antennae).
 
 A clip is a list of poses, one per frame at 30 fps; a pose maps every bone to its skinning
 transform (kinematics.py). Bones are posed parent first: a body bone turns about its own joint
@@ -104,11 +106,32 @@ def _antennae(pose: _Pose, u: float, sweep: float, nod: float, harmonic: int) ->
                   turn(Z, sign * 0.5 * sweep * math.sin(a + 1.3)))
 
 
-def walk(rig: Rig, spec: AntSpec) -> Clip:
+def _stride(pose: _Pose, rig: Rig, spec: AntSpec, u: float) -> None:
+    """The legs of a walk cycle: alternating tripods, feet sliding back on the ground."""
     stance = spec.gait.stance
     sweep = spec.sweep
     lift = spec.lift
+    for index, leg in enumerate(rig.legs):
+        p = (u + leg.phase) % 1.0
+        target = leg.foot.copy()
+        if p < stance:
+            target.y = leg.foot.y - sweep / 2 + sweep * (p / stance)
+        else:
+            v = (p - stance) / (1.0 - stance)
+            eased = v * v * (3 - 2 * v)
+            target.y = leg.foot.y + sweep / 2 - sweep * eased
+            target.z = lift * math.sin(math.pi * v)
+            target.x += math.copysign(0.04 * math.sin(math.pi * v), leg.foot.x)
+        pose.leg(index, target)
 
+
+def _mandibles(pose: _Pose, open_: float) -> None:
+    pose.turn("mandible.L", turn(Z, open_))
+    pose.turn("mandible.R", turn(Z, -open_))
+    pose.follow("socket_mouth")
+
+
+def walk(rig: Rig, spec: AntSpec) -> Clip:
     def write(pose: _Pose, u: float) -> None:
         a = TAU * u
         pose.lift("root", Vector((0.0, 0.0, 0.012 * math.cos(2 * a))))
@@ -120,20 +143,79 @@ def walk(rig: Rig, spec: AntSpec) -> Clip:
         pose.follow("socket_mouth")
         pose.turn("gaster", turn(Z, -0.05 * math.sin(a + 0.6)),
                   turn(X, 0.035 * math.sin(2 * a + 0.5)))
-        for index, leg in enumerate(rig.legs):
-            p = (u + leg.phase) % 1.0
-            target = leg.foot.copy()
-            if p < stance:
-                target.y = leg.foot.y - sweep / 2 + sweep * (p / stance)
-            else:
-                v = (p - stance) / (1.0 - stance)
-                eased = v * v * (3 - 2 * v)
-                target.y = leg.foot.y + sweep / 2 - sweep * eased
-                target.z = lift * math.sin(math.pi * v)
-                target.x += math.copysign(0.04 * math.sin(math.pi * v), leg.foot.x)
-            pose.leg(index, target)
+        _stride(pose, rig, spec, u)
 
     return _bake(rig, "walk", spec.gait.walk_frames, write)
+
+
+def carry_walk(rig: Rig, spec: AntSpec) -> Clip:
+    """Walking with a load: the head held up, the mandibles open around the bite, the
+    antennae swept back out of its way. The legs keep the walk's stride."""
+    def write(pose: _Pose, u: float) -> None:
+        a = TAU * u
+        pose.lift("root", Vector((0.0, 0.0, 0.03 + 0.01 * math.cos(2 * a))))
+        pose.turn("mesosoma", turn(X, -0.05), turn(Z, 0.025 * math.sin(a)),
+                  turn(Y, 0.02 * math.sin(a)))
+        pose.turn("head", turn(X, -0.2 + 0.02 * math.sin(2 * a)), turn(Z, -0.02 * math.sin(a)))
+        for side, phase in (("L", 0.0), ("R", 1.7)):
+            sign = 1.0 if side == "L" else -1.0
+            b = a + phase
+            pose.turn(f"antenna_scape.{side}", turn(Z, sign * (0.32 + 0.05 * math.sin(b))),
+                      turn(X, -0.3 + 0.04 * math.sin(2 * b)))
+            pose.turn(f"antenna_funiculus.{side}", turn(X, 0.25 + 0.06 * math.sin(2 * b + 0.8)),
+                      turn(Z, sign * 0.04 * math.sin(b)))
+        _mandibles(pose, 0.28)
+        pose.turn("gaster", turn(X, -0.06 + 0.025 * math.sin(2 * a + 0.5)),
+                  turn(Z, -0.03 * math.sin(a + 0.6)))
+        _stride(pose, rig, spec, u)
+
+    return _bake(rig, "carry_walk", spec.gait.walk_frames, write)
+
+
+def feed(rig: Rig, spec: AntSpec) -> Clip:
+    """Handing food over mouth to mouth (trophallaxis): the body raised on straightened legs,
+    the head up and forward, the antennae drumming quickly, the mandibles a little open."""
+    def write(pose: _Pose, u: float) -> None:
+        a = TAU * u
+        pose.lift("root", Vector((0.0, 0.0, 0.12 + 0.015 * math.sin(2 * a))))
+        pose.turn("mesosoma", turn(X, -0.09 + 0.01 * math.sin(2 * a)))
+        pose.turn("head", turn(X, -0.12 + 0.03 * math.sin(4 * a)), turn(Z, 0.03 * math.sin(a)))
+        for side, phase in (("L", 0.0), ("R", math.pi)):
+            sign = 1.0 if side == "L" else -1.0
+            b = 4 * a + phase
+            pose.turn(f"antenna_scape.{side}", turn(Z, sign * (0.08 + 0.1 * math.sin(b))),
+                      turn(X, 0.1 + 0.18 * math.sin(b)))
+            pose.turn(f"antenna_funiculus.{side}", turn(X, 0.2 + 0.22 * math.sin(b + 0.7)),
+                      turn(Z, sign * 0.06 * math.sin(b + 1.2)))
+        _mandibles(pose, 0.1 + 0.03 * math.sin(2 * a))
+        pose.turn("gaster", turn(X, -0.08 + 0.02 * math.sin(2 * a + 1.0)))
+        for index, leg in enumerate(rig.legs):
+            pose.leg(index, leg.foot.copy())
+
+    return _bake(rig, "feed", spec.gait.feed_frames, write)
+
+
+def tend(rig: Rig, spec: AntSpec) -> Clip:
+    """Milking an aphid (also drinking at a drop): the head lowered to it, the antennae
+    drumming down on it in turn, the mandibles still."""
+    def write(pose: _Pose, u: float) -> None:
+        a = TAU * u
+        pose.follow("root")
+        pose.turn("mesosoma", turn(X, 0.06 + 0.01 * math.sin(2 * a)), turn(Z, 0.02 * math.sin(a)))
+        pose.turn("head", turn(X, 0.26 + 0.04 * math.sin(2 * a)), turn(Z, 0.06 * math.sin(a)))
+        for side, phase in (("L", 0.0), ("R", math.pi)):
+            sign = 1.0 if side == "L" else -1.0
+            b = 4 * a + phase
+            pose.turn(f"antenna_scape.{side}", turn(Z, sign * (0.05 + 0.06 * math.sin(a + phase))),
+                      turn(X, 0.16 + 0.16 * math.sin(b)))
+            pose.turn(f"antenna_funiculus.{side}", turn(X, 0.22 + 0.18 * math.sin(b + 0.6)),
+                      turn(Z, sign * 0.05 * math.sin(b)))
+        _mandibles(pose, 0.05)
+        pose.turn("gaster", turn(X, 0.03 * math.sin(a)), turn(Z, 0.02 * math.sin(a + 2.0)))
+        for index, leg in enumerate(rig.legs):
+            pose.leg(index, leg.foot.copy())
+
+    return _bake(rig, "tend", spec.gait.tend_frames, write)
 
 
 def idle(rig: Rig, spec: AntSpec) -> Clip:
@@ -143,10 +225,7 @@ def idle(rig: Rig, spec: AntSpec) -> Clip:
         pose.turn("mesosoma", turn(Z, 0.02 * math.sin(a)), turn(Y, 0.015 * math.sin(a + 1.0)))
         pose.turn("head", turn(Z, 0.08 * math.sin(a)), turn(X, 0.04 * math.sin(2 * a)))
         _antennae(pose, u, 0.18, 0.12, 1)
-        open_ = 0.06 * (1 - math.cos(2 * a)) / 2
-        pose.turn("mandible.L", turn(Z, open_))
-        pose.turn("mandible.R", turn(Z, -open_))
-        pose.follow("socket_mouth")
+        _mandibles(pose, 0.06 * (1 - math.cos(2 * a)) / 2)
         pose.turn("gaster", turn(X, 0.05 * math.sin(a)), turn(Z, 0.02 * math.sin(a + 2.0)))
         for index, leg in enumerate(rig.legs):
             pose.leg(index, leg.foot.copy())
@@ -154,5 +233,5 @@ def idle(rig: Rig, spec: AntSpec) -> Clip:
     return _bake(rig, "idle", spec.gait.idle_frames, write)
 
 
-CLIPS = (idle, walk)
+CLIPS = (idle, walk, carry_walk, feed, tend)
 """The worker's clips in bone-table order (contract: these names are required)."""

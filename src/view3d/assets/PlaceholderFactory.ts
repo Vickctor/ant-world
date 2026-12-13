@@ -4,6 +4,7 @@ import {
   BONE_TABLE_FRAMES,
   TEXELS_PER_BONE,
 } from '../crowd/antRig';
+import { crowdClips } from '../crowd/crowdClips';
 import { buildPlaceholderAnt } from '../crowd/placeholderAnt';
 import { bakePlaceholderClips } from '../crowd/syntheticClips';
 import { createBoneTableTexture } from '../gfx/BoneTableTexture';
@@ -81,8 +82,7 @@ export class PlaceholderFactory {
         lods: [mesh, mesh, mesh],
         boneTable,
         animation: {
-          walk: table.clips.walk,
-          idle: table.clips.idle,
+          clips: crowdClips(table.clips),
           strideMm: table.strideLengthMm,
           fps: BONE_TABLE_FPS,
         },

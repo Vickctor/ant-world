@@ -20,7 +20,8 @@ const REBUILDS_PER_TICK = 2;
 /**
  * Paths across regions (docs/ARCHITECTURE.md "Navigáció"): within a region, ants follow a
  * distance field to their goal, cached per region (least recently used goes); towards
- * another region they follow the field to the portal that leads there.
+ * another region they follow the field to the portal that leads there, or to the first
+ * portal on the way when no portal joins the two (the nest and a plant meet in the garden).
  *
  * A field whose graph changed is rebuilt lazily, at most `REBUILDS_PER_TICK` per tick; until
  * then the stale one is used (a new cell is simply not on it yet). A goal asked for the first
@@ -29,6 +30,8 @@ const REBUILDS_PER_TICK = 2;
 export class Pathfinder {
   readonly #graphs: readonly NavGraph[];
   readonly #sides = new Map<number, PortalSides>();
+  /** For a region pair: the portal side to take first (fewest portals on the way). */
+  readonly #firstHop = new Map<number, PortalSides>();
   readonly #cache: CacheEntry[][];
   readonly #builders: FieldBuilder[];
   #uses = 0;
@@ -52,6 +55,7 @@ export class Pathfinder {
         there: portal.a,
       });
     }
+    this.#route(graphs.length);
     this.#builders = graphs.map((graph) => new FieldBuilder(graph.cellCount));
     this.#cache = graphs.map((graph, region) =>
       Array.from(
@@ -103,9 +107,32 @@ export class Pathfinder {
     return oldest.field;
   }
 
-  /** The portal side in `from` that leads to region `to`, and its other side; or null. */
+  /**
+   * The portal side in `from` to take towards region `to`, and its other side: the one that
+   * leads there, or the first one on the way; null when no way leads there.
+   */
   portalBetween(from: RegionId, to: RegionId): PortalSides | null {
-    return this.#sides.get(sideKey(from, to)) ?? null;
+    return this.#firstHop.get(sideKey(from, to)) ?? null;
+  }
+
+  /** Breadth-first over the portals from every region: the first portal towards each other. */
+  #route(regions: number): void {
+    for (let from = 0; from < regions; from++) {
+      const first = new Map<number, PortalSides>();
+      const queue = [from];
+      const seen = new Set([from]);
+      while (queue.length > 0) {
+        const here = queue.shift() ?? from;
+        for (let next = 0; next < regions; next++) {
+          const sides = this.#sides.get(sideKey(here, next));
+          if (!sides || seen.has(next)) continue;
+          seen.add(next);
+          first.set(next, here === from ? sides : (first.get(here) ?? sides));
+          queue.push(next);
+        }
+      }
+      for (const [to, sides] of first) this.#firstHop.set(sideKey(from, to), sides);
+    }
   }
 
   /**

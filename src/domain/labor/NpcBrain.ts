@@ -4,6 +4,7 @@ import type { Colony } from '../colony/Colony';
 import type { EventSink } from '../core/DomainEvent';
 import type { Rng } from '../core/Rng';
 import { mg } from '../core/units';
+import type { AphidColonies } from '../world/AphidColony';
 import type { FoodItem, FoodLoad } from '../world/FoodItem';
 import { REGION_NEST, REGION_SURFACE, type RegionId } from '../world/Region';
 import type { SurfaceFood } from '../world/SurfaceFood';
@@ -18,6 +19,8 @@ import {
   STEP_PATROL,
   STEP_RETURN,
   STEP_TAKE,
+  STEP_TEND,
+  STEP_TO_APHIDS,
   STEP_TO_FOOD,
   STEP_TO_STORE,
   STEP_UNLOAD,
@@ -25,6 +28,7 @@ import {
   TASK_HAUL,
   TASK_NEST,
   TASK_SCOUT,
+  TASK_TEND,
 } from './AntAgents';
 import type { DemandPlanner } from './DemandPlanner';
 import type { JobBoard } from './JobBoard';
@@ -37,6 +41,18 @@ import {
 import type { TripStats } from './TripStats';
 import type { WorldOps } from './WorldOps';
 
+/** A garden plant the ants climb to its aphids (M1-07). */
+export interface PlantPlaces {
+  /** Its navigation region. */
+  readonly region: RegionId;
+  /** Its centre on the ground, and how far its rosette reaches (mm). */
+  readonly x: number;
+  readonly z: number;
+  readonly reachMm: number;
+  /** Cells beside the aphids. */
+  readonly aphidCells: readonly number[];
+}
+
 /** The places the colony's ants walk to (cells of the regions' navigation graphs). */
 export interface LaborPlaces {
   /** Chamber floors the workers wander between inside. */
@@ -47,6 +63,8 @@ export interface LaborPlaces {
   readonly queen: readonly number[];
   /** Scouts' waypoints in the garden. */
   readonly patrol: readonly number[];
+  /** The garden's plants, by their index in the blueprint. */
+  readonly plants: readonly PlantPlaces[];
 }
 
 /** The garden's cells near a point (the surface navigation grid). */
@@ -56,7 +74,7 @@ export interface SurfaceCells {
 
 /** The brain's numbers (content/balance/labor.ts, colony.ts). */
 export interface BrainBalance {
-  readonly carry: { readonly speedFactor: number };
+  readonly carry: { readonly speedFactor: number; readonly cropMg: number };
   readonly work: {
     readonly biteMs: number;
     readonly drinkMs: number;
@@ -67,6 +85,11 @@ export interface BrainBalance {
     readonly patrolWaypoints: readonly [number, number];
     readonly restMs: readonly [number, number];
   };
+  readonly tend: {
+    readonly roundMs: number;
+    readonly fullShare: number;
+    readonly maxTripMs: number;
+  };
   readonly reachMm: number;
   readonly workerPauseMs: readonly [number, number];
   readonly queenPauseMs: readonly [number, number];
@@ -76,6 +99,8 @@ export interface BrainBalance {
 export interface BrainContext {
   colony: Colony;
   food: SurfaceFood;
+  /** The plants' aphids (M1-07); null where the garden has none. */
+  aphids: AphidColonies | null;
   events: EventSink;
   tick: number;
   /** Motion time now, and since the last tick (ms). */
@@ -91,9 +116,10 @@ const SPREAD_RAD = 0.75;
  * The colony's ants' minds (docs/ARCHITECTURE.md "NPC-hangyák", the `NpcBrain` strategy): a
  * four-state machine (idle, moving, working, resting) that carries out each task's steps. An
  * idle ant asks the allocator what to do: stay in and wander the chambers, scout the garden,
- * or haul a job's food home. A scout that comes near food nobody knows of yet takes a sample
- * home; there it posts the job (recruitment), and nestmates come out to it. The ants change
- * the world only through `WorldOps`: the stores grow only when food reaches the nest.
+ * haul a job's food home, or climb a plant to tend its aphids (M1-07). A scout that comes
+ * near food or aphids nobody knows of yet takes a sample home; there it posts the job
+ * (recruitment), and nestmates come out to it. The ants change the world only through
+ * `WorldOps`: the stores grow only when food reaches the nest.
  *
  * Every random choice draws from the game's saved `npc` stream, so a loaded game goes on
  * exactly as one that never stopped. Allocates nothing per tick.
@@ -130,7 +156,8 @@ export class NpcBrain {
     readonly balance: BrainBalance;
     readonly rng: Rng;
   }) {
-    for (const [name, list] of Object.entries(parts.places)) {
+    const { home, store, queen, patrol } = parts.places;
+    for (const [name, list] of Object.entries({ home, store, queen, patrol })) {
       if (list.length === 0) throw new RangeError(`The colony has no ${name} places`);
     }
     this.#agents = parts.agents;
@@ -189,22 +216,19 @@ export class NpcBrain {
       return;
     }
     const where = this.#whereabouts(i);
-    const choice = this.#allocator.choose(
-      agents,
-      i,
-      where,
-      ctx.colony,
-      this.#jobs,
-      ctx.food,
-      ctx.bioMs,
-    );
+    const choice = this.#allocator.choose(agents, i, where, ctx.colony, this.#jobs, ctx, ctx.bioMs);
     const job = this.#allocator.chosen;
     if (choice === CHOICE_JOB && job) {
-      agents.task[i] = TASK_HAUL;
       agents.job[i] = job.id;
       agents.item[i] = job.target;
       agents.tripStart[i] = ctx.simMs;
-      this.#goToFood(i, ctx);
+      if (job.kind === 'tendAphids') {
+        agents.task[i] = TASK_TEND;
+        this.#goToAphids(i);
+      } else {
+        agents.task[i] = TASK_HAUL;
+        this.#goToFood(i, ctx);
+      }
     } else if (choice === CHOICE_SCOUT) {
       agents.task[i] = TASK_SCOUT;
       const [least, most] = this.#balance.scout.patrolWaypoints;
@@ -239,7 +263,10 @@ export class NpcBrain {
     const loaded = (agents.carryKind[i] ?? 0) !== 0 || agents.carriedMg(i) > 0;
     const budget =
       (moves.speed[i] ?? 0) * (loaded ? this.#balance.carry.speedFactor : 1) * (ctx.dtMs / 1_000);
-    if ((step === STEP_TO_FOOD || step === STEP_APPROACH) && !this.#stillWanted(i, ctx)) {
+    if (
+      (step === STEP_TO_FOOD || step === STEP_APPROACH || step === STEP_TO_APHIDS) &&
+      !this.#stillWanted(i, ctx)
+    ) {
       this.#abort(i);
       return 0;
     }
@@ -280,6 +307,9 @@ export class NpcBrain {
       case STEP_TO_FOOD:
         this.#approach(i, ctx);
         break;
+      case STEP_TO_APHIDS:
+        this.#startWork(i, STEP_TEND, ctx);
+        break;
       case STEP_TO_STORE:
         this.#startWork(i, STEP_UNLOAD, ctx);
         break;
@@ -309,7 +339,10 @@ export class NpcBrain {
     agents.timerMs[i] = range[0] + (range[1] - range[0]) * this.#rng.float();
   }
 
-  /** A scout on patrol notices food nobody knows of yet; true when it turned to it. */
+  /**
+   * A scout on patrol notices food, or a plant's aphids, nobody knows of yet; true when it
+   * turned to them.
+   */
   #look(i: number, ctx: BrainContext): boolean {
     this.#moves.position(i, this.#pos, 0);
     const x = this.#pos[0] ?? 0;
@@ -324,12 +357,79 @@ export class NpcBrain {
         nearest = distance;
       }
     }
-    if (!found) return false;
     const agents = this.#agents;
-    agents.item[i] = found.id;
-    agents.tripStart[i] = ctx.simMs;
-    this.#goToFood(i, ctx);
-    return true;
+    if (found) {
+      agents.item[i] = found.id;
+      agents.tripStart[i] = ctx.simMs;
+      this.#goToFood(i, ctx);
+      return true;
+    }
+    const plants = this.#places.plants;
+    for (let p = 0; p < plants.length; p++) {
+      const plant = plants[p];
+      const herd = ctx.aphids?.byPlant(p);
+      if (!plant || !herd || herd.known) continue;
+      if (Math.hypot(plant.x - x, plant.z - z) - plant.reachMm > this.#balance.scout.detectMm) {
+        continue;
+      }
+      // One scout brings the news; the others go on looking for food.
+      if (agents.findersAt(p) > 0) continue;
+      // Up to the aphids, to bring home the news with a crop of their honeydew.
+      agents.task[i] = TASK_TEND;
+      agents.job[i] = -1;
+      agents.item[i] = p;
+      agents.tripStart[i] = ctx.simMs;
+      this.#goToAphids(i);
+      return true;
+    }
+    return false;
+  }
+
+  // --- at the aphids --------------------------------------------------------------------
+
+  #goToAphids(i: number): void {
+    const agents = this.#agents;
+    const plant = this.#places.plants[agents.item[i] ?? -1];
+    if (!plant) {
+      this.#abort(i);
+      return;
+    }
+    agents.step[i] = STEP_TO_APHIDS;
+    agents.state[i] = STATE_MOVING;
+    this.#route.setGoal(i, plant.region, this.#pick(plant.aphidCells), this.#rng.int(1 << 16));
+  }
+
+  /**
+   * After a round of tending: it drinks what honeydew waits, up to a full crop. A full crop
+   * (or a long enough wait) sends it home; otherwise it tends another round.
+   */
+  #tendRound(i: number, ctx: BrainContext): void {
+    const agents = this.#agents;
+    const full = this.#planner.tripMg('honeydew');
+    const have = agents.carry[i * 2] ?? 0;
+    const want = this.#balance.carry.cropMg * Math.max(0, 1 - have / full);
+    if (want > 0) {
+      const got = this.#ops.milkAphids(agents.item[i] ?? -1, want, this.#load);
+      if (got > 0) {
+        agents.carryKind[i] = carryCode('honeydew');
+        agents.carry[i * 2] = have + got;
+      }
+    }
+    const now = agents.carry[i * 2] ?? 0;
+    const tend = this.#balance.tend;
+    const late = ctx.simMs - (agents.tripStart[i] ?? 0) >= tend.maxTripMs;
+    if (now < full * tend.fullShare && !late) {
+      agents.timerMs[i] = tend.roundMs;
+      return;
+    }
+    if (now <= 0) {
+      // Nothing to bring home: it decides afresh where it stands.
+      this.#abort(i);
+      return;
+    }
+    // Loaded, it frees its place at the aphids; it asks for one again when it is back.
+    this.#leavePlace(i);
+    this.#toStore(i);
   }
 
   // --- at the food ----------------------------------------------------------------------
@@ -389,6 +489,10 @@ export class NpcBrain {
       agents.timerMs[i] = work.unloadMs;
       return;
     }
+    if (step === STEP_TEND) {
+      agents.timerMs[i] = this.#balance.tend.roundMs;
+      return;
+    }
     const item = ctx.food.byId(agents.item[i] ?? -1);
     // Drinking a crop full takes longer than cutting off a bite.
     agents.timerMs[i] =
@@ -406,6 +510,11 @@ export class NpcBrain {
     const agents = this.#agents;
     if (agents.step[i] === STEP_UNLOAD) {
       this.#unload(i, ctx);
+      return;
+    }
+    if (agents.step[i] === STEP_TEND) {
+      if (this.#stillWanted(i, ctx)) this.#tendRound(i, ctx);
+      else this.#abort(i);
       return;
     }
     const item = ctx.food.byId(agents.item[i] ?? -1);
@@ -428,10 +537,16 @@ export class NpcBrain {
     agents.carry[i * 2] = this.#load.sugarMg;
     agents.carry[i * 2 + 1] = this.#load.proteinMg;
     // Loaded, it frees its place at the food; it asks for one again when it is back.
+    this.#leavePlace(i);
+    this.#toStore(i);
+  }
+
+  /** Gives back its place on the job, keeping what the trip is about. */
+  #leavePlace(i: number): void {
+    const agents = this.#agents;
     const job = this.#jobs.byId(agents.job[i] ?? -1);
     if (job && job.taken > 0) this.#jobs.release(job);
     agents.job[i] = -1;
-    this.#toStore(i);
   }
 
   #toStore(i: number): void {
@@ -452,7 +567,17 @@ export class NpcBrain {
     this.#ops.depositToStore('protein', mg(protein));
     const brought = sugar + protein > 0;
     agents.dropLoad(i);
-    if (brought) this.#trips.record('haul', Math.max(0, ctx.simMs - (agents.tripStart[i] ?? 0)));
+    const tending = agents.task[i] === TASK_TEND;
+    if (brought) {
+      this.#trips.record(
+        tending ? 'tendAphids' : 'haul',
+        Math.max(0, ctx.simMs - (agents.tripStart[i] ?? 0)),
+      );
+    }
+    if (tending) {
+      this.#backToAphids(i, ctx);
+      return;
+    }
 
     const item = ctx.food.byId(agents.item[i] ?? -1);
     const usable = item !== null && !item.spoiled && !item.eaten;
@@ -471,6 +596,37 @@ export class NpcBrain {
       return;
     }
     this.#leaveJob(i);
+    agents.state[i] = STATE_IDLE;
+  }
+
+  /**
+   * Back from the aphids: a finder's news makes them known and posts their job; then it goes
+   * again while they have a place free (and someone still scouts), or decides afresh.
+   */
+  #backToAphids(i: number, ctx: BrainContext): void {
+    const agents = this.#agents;
+    const plant = agents.item[i] ?? -1;
+    const herd = ctx.aphids?.byPlant(plant) ?? null;
+    let job = herd ? this.#jobs.find('tendAphids', plant) : null;
+    let finder = false;
+    if (herd && !job && herd.known === false) {
+      herd.discover();
+      ctx.aphids?.touch();
+      ctx.events.emit({ type: 'AphidsFound', plant });
+      finder = true;
+    }
+    if (herd?.known && !job) {
+      job = this.#jobs.post('tendAphids', plant, this.#planner.tendSlotsFor(herd));
+    }
+    const scouting = agents.countTask(TASK_SCOUT) > 0;
+    if (job && (finder || scouting) && this.#jobs.claim(job)) {
+      agents.job[i] = job.id;
+      agents.tripStart[i] = ctx.simMs;
+      this.#goToAphids(i);
+      return;
+    }
+    this.#leaveJob(i);
+    agents.task[i] = TASK_NEST;
     agents.state[i] = STATE_IDLE;
   }
 
@@ -496,9 +652,15 @@ export class NpcBrain {
 
   // --- giving up ------------------------------------------------------------------------
 
-  /** Whether the food an ant goes for (or works at) is still there and still its job. */
+  /** Whether the food or aphids an ant goes for (or works at) are still there and its job. */
   #stillWanted(i: number, ctx: BrainContext): boolean {
     const agents = this.#agents;
+    if (agents.task[i] === TASK_TEND) {
+      if (!ctx.aphids?.byPlant(agents.item[i] ?? -1)) return false;
+      // A finder has no job yet.
+      const job = agents.job[i] ?? -1;
+      return job < 0 || this.#jobs.byId(job) !== null;
+    }
     const item = ctx.food.byId(agents.item[i] ?? -1);
     if (!item || item.spoiled || item.eaten) return false;
     return agents.task[i] !== TASK_HAUL || this.#jobs.byId(agents.job[i] ?? -1) !== null;
@@ -509,7 +671,7 @@ export class NpcBrain {
     const agents = this.#agents;
     this.#leaveJob(i);
     if (agents.carriedMg(i) > 0) {
-      agents.task[i] = TASK_HAUL;
+      if (agents.task[i] !== TASK_TEND) agents.task[i] = TASK_HAUL;
       this.#toStore(i);
       return;
     }

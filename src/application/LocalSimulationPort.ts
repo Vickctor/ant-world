@@ -3,8 +3,9 @@ import type { NeedsEvaluator } from '@domain/colony/NeedsEvaluator';
 import type { DomainEventOf, DomainEventType } from '@domain/core/DomainEvent';
 import type { EventBus, Unsubscribe } from '@domain/core/EventBus';
 import type { EpochMs } from '@domain/core/units';
-import { TASK_HAUL, TASK_SCOUT } from '@domain/labor/AntAgents';
+import { TASK_HAUL, TASK_SCOUT, TASK_TEND } from '@domain/labor/AntAgents';
 import type { ColonyLabor } from '@domain/labor/ColonyLabor';
+import { JOB_KINDS, type JobKind } from '@domain/labor/WorkKind';
 import type { Command } from '@domain/sim/Command';
 import type { SaveGame } from '@domain/sim/SaveGame';
 import type { Simulation } from '@domain/sim/Simulation';
@@ -12,6 +13,7 @@ import type { SaveSource } from './SaveService';
 import type { SimulationDriver } from './SimulationDriver';
 import type {
   AntDetail,
+  AphidsInfo,
   ColonyInfo,
   FoodInfo,
   LaborInfo,
@@ -20,6 +22,7 @@ import type {
   QueryResults,
   SimulationPort,
   TimeInfo,
+  TripInfo,
 } from './SimulationPort';
 import type { SnapshotBuffer } from './SnapshotBuffer';
 
@@ -32,7 +35,12 @@ export interface LocalPortParts {
   readonly needs?: NeedsEvaluator | null;
   /** The colony's work (M1-06). */
   readonly labor?: ColonyLabor | null;
+  /** Where the aphids sit on each garden plant (M1-07), by the plant's index. */
+  readonly aphidSeats?: readonly Float32Array[];
 }
+
+/** A plant the port knows no seats of. */
+const NO_SEATS = new Float32Array(0);
 
 /** Runs the simulation on the main thread (enough for ~300 ants; ADR-0001). */
 export class LocalSimulationPort implements SimulationPort, SimulationDriver, SaveSource {
@@ -42,6 +50,7 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
   readonly #activities: AntActivities | null;
   readonly #needs: NeedsEvaluator | null;
   readonly #labor: ColonyLabor | null;
+  readonly #aphidSeats: readonly Float32Array[];
   /** The last food answer, kept while the garden's version stays the same. */
   #food: FoodInfo | null = null;
 
@@ -52,6 +61,7 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
     this.#activities = parts.activities ?? null;
     this.#needs = parts.needs ?? null;
     this.#labor = parts.labor ?? null;
+    this.#aphidSeats = parts.aphidSeats ?? [];
   }
 
   get stepMs(): number {
@@ -107,6 +117,8 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
       }
       case 'Food':
         return this.#foodInfo();
+      case 'Aphids':
+        return this.#aphidsInfo();
       case 'Labor':
         return this.#laborInfo();
     }
@@ -121,19 +133,38 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
       if (agents.carriedMg(i) > 0) carrying++;
     }
     const food = this.#simulation.food;
+    const tripInfo = {} as Record<JobKind, TripInfo>;
+    for (const kind of JOB_KINDS) {
+      tripInfo[kind] = { count: trips.trips(kind), meanMs: trips.meanTripMs(kind) };
+    }
     return {
       scouts: agents.countTask(TASK_SCOUT),
       haulers: agents.countTask(TASK_HAUL),
+      tenders: agents.countTask(TASK_TEND),
       carrying,
       jobs: jobs.jobs.map((job) => ({
         id: job.id,
         kind: job.kind,
-        food: food?.byId(job.target)?.kind ?? null,
+        food: job.kind === 'haul' ? (food?.byId(job.target)?.kind ?? null) : 'honeydew',
         slots: job.slots,
         taken: job.taken,
       })),
-      meanTripMs: trips.meanTripMs('haul'),
-      trips: trips.trips('haul'),
+      trips: tripInfo,
+    };
+  }
+
+  #aphidsInfo(): AphidsInfo | null {
+    const aphids = this.#simulation.aphids;
+    if (!aphids) return null;
+    return {
+      version: aphids.version,
+      colonies: aphids.colonies.map((colony) => ({
+        plant: colony.plant,
+        count: colony.shown,
+        honeydewMg: colony.honeydewMg,
+        known: colony.known,
+        seats: this.#aphidSeats[colony.plant] ?? NO_SEATS,
+      })),
     };
   }
 

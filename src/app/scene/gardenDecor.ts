@@ -19,8 +19,6 @@ const PLANT_MODELS = { dandelion: 'dandelion' } as const satisfies Record<string
 const STONE_SINK = 0.08;
 /** Leaves lie this far above the ground, clear of the grain. */
 const LEAF_LIFT_MM = 0.3;
-/** How far a leaf's or plant's footprint is sampled for the lowest ground under it. */
-const FOOTPRINT_SAMPLES = 8;
 
 /**
  * Where the garden's still props stand (ADR-0019): the blueprint's stones, fallen leaves and
@@ -29,14 +27,13 @@ const FOOTPRINT_SAMPLES = 8;
  */
 export function gardenDecor(ground: GardenGround): DecorPlacement[] {
   const { stones, leaves, plants } = ground.blueprint;
-  const height = (x: number, z: number) => ground.terrain.heightAt(x, z);
   const placements: DecorPlacement[] = [];
   for (const stone of stones) {
     const width = stone.radiusMm * 2;
     placements.push({
       id: pick(STONE_MODELS, stone.variant),
       x: stone.x,
-      y: lowest(height, stone.x, stone.z, stone.radiusMm) - width * STONE_SINK,
+      y: ground.lowestUnder(stone.x, stone.z, stone.radiusMm) - width * STONE_SINK,
       z: stone.z,
       yaw: stone.yaw,
       widthMm: width,
@@ -47,7 +44,7 @@ export function gardenDecor(ground: GardenGround): DecorPlacement[] {
     placements.push({
       id: pick(LEAF_MODELS, leaf.variant),
       x: leaf.x,
-      y: height(leaf.x, leaf.z) + LEAF_LIFT_MM,
+      y: ground.terrain.heightAt(leaf.x, leaf.z) + LEAF_LIFT_MM,
       z: leaf.z,
       yaw: leaf.yaw,
       widthMm: null,
@@ -58,7 +55,8 @@ export function gardenDecor(ground: GardenGround): DecorPlacement[] {
     placements.push({
       id: PLANT_MODELS[plant.kind],
       x: plant.x,
-      y: lowest(height, plant.x, plant.z, plant.radiusMm * 0.5),
+      // The same height the ants climb it at (PlantStem).
+      y: ground.plantBase(plant),
       z: plant.z,
       yaw: plant.yaw,
       widthMm: null,
@@ -70,14 +68,4 @@ export function gardenDecor(ground: GardenGround): DecorPlacement[] {
 
 function pick<T>(models: readonly [T, ...T[]], variant: number): T {
   return models[Math.abs(Math.trunc(variant)) % models.length] ?? models[0];
-}
-
-/** The lowest ground at the centre and around a circle of `radius`. */
-function lowest(height: (x: number, z: number) => number, x: number, z: number, radius: number) {
-  let low = height(x, z);
-  for (let i = 0; i < FOOTPRINT_SAMPLES; i++) {
-    const angle = (i / FOOTPRINT_SAMPLES) * Math.PI * 2;
-    low = Math.min(low, height(x + Math.cos(angle) * radius, z + Math.sin(angle) * radius));
-  }
-  return low;
 }

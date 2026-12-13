@@ -1,6 +1,7 @@
 import type { Resource, Stores } from '../colony/Stores';
 import type { EventSink } from '../core/DomainEvent';
 import { type Mg, mg } from '../core/units';
+import type { AphidColonies } from '../world/AphidColony';
 import { FOOD_KINDS, type FoodKind, type FoodLoad } from '../world/FoodItem';
 import type { CarryMode, FoodKindBalance } from '../world/FoodSpawner';
 import type { SurfaceFood } from '../world/SurfaceFood';
@@ -8,8 +9,7 @@ import type { SurfaceFood } from '../world/SurfaceFood';
 /**
  * The only way the colony's work changes the world (docs/ARCHITECTURE.md "Munka: élőben és
  * távollétben"): the walking ants (M1-06), the time-away labour (M2-05) and later the
- * player's own ant all act through it. More operations (drinking, milking, digging) join with
- * their steps.
+ * player's own ant all act through it. More operations (digging) join with their steps.
  */
 export interface WorldOps {
   /**
@@ -18,6 +18,11 @@ export interface WorldOps {
    * the garden.
    */
   takeFood(item: number, freshMg: number, load: FoodLoad, events: EventSink): number;
+  /**
+   * Drinks up to `freshMg` of the honeydew waiting at plant `plant`'s aphids into `load`
+   * (M1-07); returns the food taken (mg of sugar), 0 when there is none.
+   */
+  milkAphids(plant: number, freshMg: number, load: FoodLoad): number;
   /** Food that reached the nest goes into the stores. */
   depositToStore(resource: Resource, amount: Mg): void;
 }
@@ -47,16 +52,34 @@ export function foodNatures(
   return natures;
 }
 
-/** The colony's world operations on the garden's food and the nest's stores (M1-06). */
+/**
+ * The colony's world operations on the garden's food, the plants' aphids and the nest's
+ * stores (M1-06, M1-07).
+ */
 export class ColonyWorldOps implements WorldOps {
   readonly #food: SurfaceFood;
+  readonly #aphids: AphidColonies | null;
   readonly #stores: Stores;
   readonly #natures: Readonly<Record<FoodKind, FoodNature>>;
 
-  constructor(food: SurfaceFood, stores: Stores, natures: Readonly<Record<FoodKind, FoodNature>>) {
+  constructor(
+    food: SurfaceFood,
+    aphids: AphidColonies | null,
+    stores: Stores,
+    natures: Readonly<Record<FoodKind, FoodNature>>,
+  ) {
     this.#food = food;
+    this.#aphids = aphids;
     this.#stores = stores;
     this.#natures = natures;
+  }
+
+  milkAphids(plant: number, freshMg: number, load: FoodLoad): number {
+    const fresh = this.#aphids?.byPlant(plant)?.milk(freshMg) ?? 0;
+    // Honeydew from the stalk is the same as a drop of it in the grass: sugar, no protein.
+    load.sugarMg = fresh * this.#natures.honeydew.density;
+    load.proteinMg = 0;
+    return load.sugarMg;
   }
 
   takeFood(item: number, freshMg: number, load: FoodLoad, events: EventSink): number {

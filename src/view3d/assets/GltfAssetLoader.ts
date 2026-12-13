@@ -1,3 +1,5 @@
+import type { ClipRange } from '../crowd/antRig';
+import { crowdClips } from '../crowd/crowdClips';
 import { createBoneTableTexture } from '../gfx/BoneTableTexture';
 import { configurePaletteTexture, createPaletteMaterial } from '../gfx/materials/PaletteMaterial';
 import {
@@ -210,16 +212,17 @@ export class GltfAssetLoader implements AssetLoader {
     const lods = extractCrowdLods(scene, entry.lods, entry.bones);
     const { width, height, fps } = entry.table;
     const boneTable = createBoneTableTexture(new Uint16Array(bytes), width, height);
-    const walk = entry.clips.walk;
-    const idle = entry.clips.idle;
-    if (!walk || !idle) {
+    let clips: ClipRange[];
+    try {
+      clips = crowdClips(entry.clips);
+    } catch (error) {
       boneTable.dispose();
-      throw new Error('the walk and idle clips are required');
+      throw error;
     }
     return {
       lods,
       boneTable,
-      animation: { walk, idle, strideMm: entry.strideLength, fps },
+      animation: { clips, strideMm: entry.strideLength, fps },
       size: boundsOf(lods[0]?.positions ?? new Float32Array()),
     };
   }

@@ -1,10 +1,14 @@
-import type { GardenBlueprint } from './GardenBlueprint';
+import type { GardenBlueprint, GardenPlant } from './GardenBlueprint';
 import type { GroundObstacle } from './SurfaceNav';
 import { SurfaceTerrain } from './SurfaceTerrain';
 
 /** How far the hole's darkening and the mound's colour reach, relative to their radii. */
 const HOLE_COVER_SCALE = 1.3;
 const MOUND_COVER_FALLOFF = 1.4;
+/** Points around a footprint sampled for the lowest ground under it. */
+const FOOTPRINT_SAMPLES = 8;
+/** A plant stands on the lowest ground under this share of its rosette. */
+const PLANT_FOOTING = 0.5;
 
 /**
  * The garden's ground built from its blueprint (docs/ARCHITECTURE.md "Élőhelyek"): a rolling
@@ -40,6 +44,25 @@ export class GardenGround {
 
   get halfMm(): number {
     return this.terrain.halfMm;
+  }
+
+  /** The lowest ground at (x, z) and around a circle of `radius` (mm). */
+  lowestUnder(x: number, z: number, radius: number): number {
+    const terrain = this.terrain;
+    let low = terrain.heightAt(x, z);
+    for (let i = 0; i < FOOTPRINT_SAMPLES; i++) {
+      const angle = (i / FOOTPRINT_SAMPLES) * Math.PI * 2;
+      low = Math.min(
+        low,
+        terrain.heightAt(x + Math.cos(angle) * radius, z + Math.sin(angle) * radius),
+      );
+    }
+    return low;
+  }
+
+  /** The height a plant's model stands at: what is drawn and what the ants climb. */
+  plantBase(plant: GardenPlant): number {
+    return this.lowestUnder(plant.x, plant.z, plant.radiusMm * PLANT_FOOTING);
   }
 
   /** The continuous shape (mm) the grid samples; for smooth normals. */

@@ -18,6 +18,7 @@ import { ViewPresenter } from '@application/presenters/ViewPresenter';
 import { SaveService } from '@application/SaveService';
 import type { SimulationPort } from '@application/SimulationPort';
 import { SnapshotBuffer } from '@application/SnapshotBuffer';
+import { APHID_BALANCE } from '@content/balance/aphids';
 import { STARTING_COLONY } from '@content/balance/colony';
 import { FOOD_BALANCE } from '@content/balance/food';
 import { NEEDS_BALANCE } from '@content/balance/needs';
@@ -53,6 +54,8 @@ import { GameClock } from '@domain/time/GameClock';
 import type { GamePhase } from '@domain/time/GamePhase';
 import { TimeController } from '@domain/time/TimeController';
 import { TIME_COMMAND_HANDLERS } from '@domain/time/timeCommandHandlers';
+import { AphidColonies } from '@domain/world/AphidColony';
+import { AphidSystem } from '@domain/world/AphidSystem';
 import { FoodSpawner } from '@domain/world/FoodSpawner';
 import { FoodSystem } from '@domain/world/FoodSystem';
 import { foodCommandHandlers } from '@domain/world/foodCommandHandlers';
@@ -147,6 +150,8 @@ export class GameContainer {
     }
     // …and before M1-05 no garden food: an empty garden, drawing from the slot it is in.
     const food = loaded.food ?? new SurfaceFood();
+    // …and before M1-07 no aphids: every plant gets a new colony (ADR-0025).
+    const aphids = loaded.aphids ?? AphidColonies.fresh(GARDEN_PATCH.plants.length, APHID_BALANCE);
     this.world = { ground: new GardenGround(GARDEN_PATCH), nest, zones };
     const needs = new NeedsEvaluator(species, NEEDS_BALANCE);
 
@@ -159,6 +164,7 @@ export class GameContainer {
       colony,
       zones,
       food,
+      aphids,
       species,
       needs,
       seed: loaded.config.seed,
@@ -166,11 +172,15 @@ export class GameContainer {
       saved: resume?.game.world.labor ?? null,
       snapshots: this.snapshots,
     });
-    const state: SimState = { ...loaded, nest, colony, food, labor: this.work.labor };
+    const state: SimState = { ...loaded, nest, colony, food, aphids, labor: this.work.labor };
     const economy = new RuleSystem([new Metabolism()], species);
     const spawner = new FoodSpawner(state.config.seed, this.world.ground, FOOD_BALANCE);
     const garden = new FoodSystem(spawner, FOOD_BALANCE);
-    const scheduler = new SystemScheduler([...this.work.systems, economy, garden], BASE_STEP_MS);
+    const herds = new AphidSystem(APHID_BALANCE, this.work.tending);
+    const scheduler = new SystemScheduler(
+      [...this.work.systems, economy, garden, herds],
+      BASE_STEP_MS,
+    );
     // A system the save does not know yet starts at the save's clock, not at zero.
     if (resume) scheduler.restoreTimings(resume.game.systems, state.clock);
     const simulation = new Simulation({
@@ -189,6 +199,7 @@ export class GameContainer {
       activities: this.work.activities,
       needs,
       labor: this.work.labor,
+      aphidSeats: this.work.aphidSeats,
     });
     this.port = port;
     const start: StartInfo = {
@@ -286,6 +297,7 @@ function newGameState(options: GameOptions): SimState {
     nest: null,
     colony: null,
     food: null,
+    aphids: null,
     labor: null,
   };
 }

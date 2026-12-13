@@ -10,6 +10,7 @@ import { isJobKind, JOB_KINDS, type JobKind } from '../labor/WorkKind';
 import { AIR, type SoilMaterialTable } from '../soil/SoilMaterial';
 import { isGamePhase } from '../time/GamePhase';
 import { isValidBioScaleOverride, isValidWorldScaleOverride } from '../time/TimeController';
+import type { SavedAphids } from '../world/AphidColony';
 import { type FoodItemData, isFoodKind } from '../world/FoodItem';
 import type {
   SavedAnt,
@@ -22,6 +23,8 @@ import type {
 import type { SystemTiming } from './SystemScheduler';
 
 const TWO_POW_32 = 0x1_0000_0000;
+/** Region ids fit the render snapshot's byte. */
+const MAX_REGION = 255;
 
 /** A save that does not match the current schema; `path` names the offending field. */
 export class SaveFormatError extends Error {
@@ -53,6 +56,7 @@ export function parseSaveGame(raw: unknown, materials: SoilMaterialTable): SaveG
       colony: parseColony(world.colony),
       food: parseFood(world.food),
       labor: parseLabor(world.labor),
+      aphids: parseAphids(world.aphids),
     },
   };
 }
@@ -262,6 +266,30 @@ function parseFood(raw: unknown): SavedFood | null {
   return { lastSlot, items };
 }
 
+function parseAphids(raw: unknown): SavedAphids[] | null {
+  if (raw === null) return null;
+  const colonies = list(raw, 'world.aphids').map((value, k): SavedAphids => {
+    const path = `world.aphids[${k}]`;
+    const colony = record(value, path);
+    const count = nonNegative(colony.count, `${path}.count`);
+    if (count === 0) throw new SaveFormatError(`${path}.count`, 'must be positive');
+    if (typeof colony.known !== 'boolean') {
+      throw new SaveFormatError(`${path}.known`, 'must be true or false');
+    }
+    return {
+      plant: nonNegativeInteger(colony.plant, `${path}.plant`),
+      count,
+      honeydewMg: nonNegative(colony.honeydewMg, `${path}.honeydewMg`),
+      known: colony.known,
+      worldMs: colony.worldMs === null ? null : nonNegative(colony.worldMs, `${path}.worldMs`),
+    };
+  });
+  if (new Set(colonies.map((colony) => colony.plant)).size !== colonies.length) {
+    throw new SaveFormatError('world.aphids', 'one colony per plant');
+  }
+  return colonies;
+}
+
 function parseLabor(raw: unknown): SavedLabor | null {
   if (raw === null) return null;
   const labor = record(raw, 'world.labor');
@@ -361,9 +389,12 @@ function parseAgent(raw: unknown, path: string): SavedAgent {
   };
 }
 
+/** A region: the garden, the nest, or a plant (M1-07); the game checks that it exists. */
 function regionId(raw: unknown, path: string): number {
-  if (raw !== 0 && raw !== 1) throw new SaveFormatError(path, 'must be a region (0 or 1)');
-  return raw;
+  if (!Number.isInteger(raw) || (raw as number) < 0 || (raw as number) > MAX_REGION) {
+    throw new SaveFormatError(path, 'must be a region');
+  }
+  return raw as number;
 }
 
 function cellOrNone(raw: unknown, path: string): number {

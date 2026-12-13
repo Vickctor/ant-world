@@ -1,10 +1,15 @@
-"""Garden props (M1-01): three stones, three fallen leaves and a dandelion.
+"""Garden props (M1-01): three stones, three fallen leaves and a dandelion; aphids (M1-07).
 
 Sizes are real millimetres next to a 4 mm Lasius niger worker. A stone's footprint is about
 10 mm in radius; the game scales it to the blueprint's radius (src/content/blueprints). Leaves
 are 38–46 mm long, the dandelion's rosette is about 95 mm across, its flower stands at 105 mm.
 Each builder makes one level of detail: 0 is the close-up, 2 the far view. Change a look here,
 never in the generated .blend.
+
+The ants climb the dandelion (M1-07, ADR-0025): up one leaf of the rosette, then the flower
+stalk, to the aphids. The game walks them on the same shape, so the numbers they climb on are
+constants here, and src/content/blueprints/plantShapes.ts holds the same ones (a test
+compares the two).
 """
 
 import math
@@ -13,6 +18,21 @@ import random
 from mathutils import Matrix
 
 from hvart.meshgen.primitives import MeshBuilder
+
+
+PATH_LEAF_YAW = math.pi
+"""The leaf the ants walk on to the stalk points along −x: with the blueprint's yaw it faces
+the nest. The other leaves are spread around from it."""
+PATH_LEAF_LENGTH = 44.0
+LEAF_OFFSET = 1.5
+"""How far from the centre a leaf starts."""
+LEAF_LIFT = (0.3, 6.5)
+"""A leaf's underside along its midrib: base + arch × t(1 − t), t from its base to its tip."""
+LEAF_THICKNESS = 0.45
+FLOWER_STALK = ((0.0, 0.0, 0.12), (2.5, 1.0, 40.0), (5.0, 1.8, 80.0), (6.0, 2.0, 105.0))
+"""The flower stalk's axis; it starts a little above the ground, so the model is not lifted
+when it is set on the ground."""
+FLOWER_STALK_RADII = (1.6, 1.5, 1.35, 1.2)
 
 
 def build(ctx) -> None:
@@ -24,6 +44,7 @@ def build(ctx) -> None:
     ctx.prop("leaf_maple", "juharlevél", leaf_maple, "box", "leaf_orange", budget=(300, 130, 64))
     ctx.prop("dandelion", "pitypang", dandelion, "ellipsoid", "plant_green",
              budget=(1700, 700, 280))
+    ctx.prop("aphid", "levéltetű", aphid, "ellipsoid", "plant_green_dark", budget=(380, 130, 40))
 
 
 # -- stones ------------------------------------------------------------------------------------
@@ -159,7 +180,8 @@ def dandelion(mb: MeshBuilder, lod: int, rng: random.Random) -> None:
     points = (14, 8, 4)[lod]
     teeth = (4.0, 3.0, 0.0)[lod]
     for k in range(leaves):
-        length = rng.uniform(38.0, 46.0)
+        # The first leaf is the ants' way up: its length and direction are fixed.
+        length = PATH_LEAF_LENGTH if k == 0 else rng.uniform(38.0, 46.0)
         width = rng.uniform(9.0, 12.0)
 
         def half(t: float, width: float = width) -> float:
@@ -170,17 +192,17 @@ def dandelion(mb: MeshBuilder, lod: int, rng: random.Random) -> None:
 
         def lift(x: float, y: float, length: float = length) -> float:
             along = (x + length / 2) / length
-            return 0.3 + 6.5 * along * (1 - along) + 0.5 * (y / 4) ** 2
+            return LEAF_LIFT[0] + LEAF_LIFT[1] * along * (1 - along) + 0.5 * (y / 4) ** 2
 
-        yaw = 2 * math.pi * k / leaves + rng.uniform(-0.2, 0.2)
+        jitter = 0.0 if k == 0 else rng.uniform(-0.2, 0.2)
+        yaw = PATH_LEAF_YAW + 2 * math.pi * k / leaves + jitter
         slot = "plant_green" if k % 3 else "plant_green_light"
-        mb.slab(outline, 0.45, slot, under="plant_green_dark", lift=lift,
-                matrix=_place(yaw, offset_x=length / 2 + 1.5))
+        mb.slab(outline, LEAF_THICKNESS, slot, under="plant_green_dark", lift=lift,
+                matrix=_place(yaw, offset_x=length / 2 + LEAF_OFFSET))
 
     segments = (6, 5, 4)[lod]
-    flower = (6.0, 2.0, 105.0)
-    mb.tube([(0.0, 0.0, 0.0), (2.5, 1.0, 40.0), (5.0, 1.8, 80.0), flower],
-            [1.6, 1.5, 1.35, 1.2], segments, "stalk")
+    flower = FLOWER_STALK[-1]
+    mb.tube(FLOWER_STALK, FLOWER_STALK_RADII, segments, "stalk")
     head_segments = (14, 9, 6)[lod]
     mb.lathe([(1.0, 0.0), (3.6, 2.6), (5.4, 4.0)], head_segments, "plant_green_dark",
              center=flower)
@@ -192,5 +214,41 @@ def dandelion(mb: MeshBuilder, lod: int, rng: random.Random) -> None:
                        up_above=0.3, down_below=-0.2)
 
     clock = (-5.0, -3.0, 82.0)
-    mb.tube([(0.0, 0.0, 0.0), (-2.5, -1.4, 40.0), clock], [1.4, 1.25, 1.1], segments, "stalk")
+    mb.tube([(0.0, 0.0, 0.12), (-2.5, -1.4, 40.0), clock], [1.4, 1.25, 1.1], segments, "stalk")
     mb.gem((clock[0], clock[1], clock[2] + 8.5), (8.5, 8.5, 8.5), (2, 1, 0)[lod], "seed_white")
+
+
+# -- aphid -------------------------------------------------------------------------------------
+
+def aphid(mb: MeshBuilder, lod: int, rng: random.Random) -> None:
+    """A wingless aphid, about 2 mm, dark olive green: a pear-shaped abdomen with two dark
+    siphunculi, a small head facing −y (the game's forward), thin legs and long antennae
+    swept back. The game seats it on the stalk with its back away from the stalk."""
+    body = ((8, 5), (6, 4), (5, 3))[lod]
+    abdomen = mb.ellipsoid((0.0, 0.25, 0.45), (0.55, 0.85, 0.42), body[0], body[1],
+                           "plant_green_dark", smooth=True)
+    mb.paint_by_normal(abdomen, up="plant_green", side="plant_green_dark",
+                       down="plant_green_dark", up_above=0.75)
+    if lod == 2:
+        return
+    small = ((6, 4), (4, 3))[lod]
+    mb.ellipsoid((0.0, -0.55, 0.42), (0.36, 0.34, 0.3), small[0], small[1], "plant_green_dark")
+    mb.ellipsoid((0.0, -0.88, 0.4), (0.25, 0.2, 0.22), small[0], small[1], "plant_green_dark")
+    for side in (1.0, -1.0):
+        mb.tube([(side * 0.24, 0.7, 0.68), (side * 0.32, 1.12, 0.86)], [0.07, 0.05], 3,
+                "insect_leg", caps=False)
+    for y, reach in ((-0.62, -0.2), (-0.38, 0.05), (-0.1, 0.35)):
+        for side in (1.0, -1.0):
+            hip = (side * 0.28, y, 0.32)
+            knee = (side * 0.7, y + reach * 0.4, 0.5)
+            foot = (side * 0.9, y + reach, 0.0)
+            # Bent at the knee up close, one straight piece further away.
+            joints = [hip, knee, foot] if lod == 0 else [hip, foot]
+            radii = [0.05, 0.045, 0.035] if lod == 0 else [0.05, 0.035]
+            mb.tube(joints, radii, 3, "insect_leg", caps=False)
+    if lod == 1:
+        return
+    for side in (1.0, -1.0):
+        mb.ellipsoid((side * 0.19, -0.97, 0.46), (0.07, 0.06, 0.07), 4, 3, "insect_eye")
+        mb.tube([(side * 0.1, -1.05, 0.5), (side * 0.32, -0.95, 0.92), (side * 0.58, -0.2, 1.02)],
+                [0.03, 0.025, 0.02], 3, "insect_leg", caps=False)

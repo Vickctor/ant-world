@@ -19,7 +19,8 @@ export interface ViewerPanelProps {
 }
 
 const LODS = [0, 1, 2] as const;
-const CLIPS: readonly ShowcaseClip[] = ['idle', 'walk'];
+/** The game's clips (ANT_CLIPS), in the order the panel offers them. */
+const CLIPS: readonly ShowcaseClip[] = ['idle', 'walk', 'carry_walk', 'feed', 'tend'];
 
 /** The asset viewer's panel: what is shown, each asset's status, and the view switches. */
 export function ViewerPanel({
@@ -120,7 +121,9 @@ export function ViewerPanel({
       </section>
 
       <p className={styles.hint}>{t('viewer.grid')}</p>
-      {vm.clip === 'walk' && <p className={styles.hint}>{t('viewer.walkHint')}</p>}
+      {(vm.clip === 'walk' || vm.clip === 'carry_walk') && (
+        <p className={styles.hint}>{t('viewer.walkHint')}</p>
+      )}
       <p className={styles.hint}>{t('spike.controls')}</p>
     </aside>
   );

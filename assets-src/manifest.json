@@ -4,7 +4,7 @@
     "ant_worker": {
       "recipe": "recipes/ant_worker.py",
       "mode": "generated",
-      "sourceHash": "703914a0f285e873a656df9b9629873d6fbf539d96d029b8d4b2603d3aeb5a2e",
+      "sourceHash": "6d5b65a0490b48d21bc835fb84c87c299eb853d979e84a1dd0e0bc6918a68069",
       "outputs": {
         "model": "raw/ant_worker.glb",
         "preview": "previews/ant_worker.png"
@@ -60,6 +60,27 @@
               "loop": true,
               "minFeetDown": 3,
               "footSlip": 0
+            },
+            "carry_walk": {
+              "frames": 24,
+              "fps": 30,
+              "loop": true,
+              "minFeetDown": 3,
+              "footSlip": 0
+            },
+            "feed": {
+              "frames": 48,
+              "fps": 30,
+              "loop": true,
+              "minFeetDown": 6,
+              "footSlip": 0
+            },
+            "tend": {
+              "frames": 48,
+              "fps": 30,
+              "loop": true,
+              "minFeetDown": 6,
+              "footSlip": 0
             }
           },
           "strideLength": 2.259,
@@ -83,7 +104,7 @@
     "backdrop": {
       "recipe": "recipes/backdrop.py",
       "mode": "generated",
-      "sourceHash": "3859b2adfd5e008150720a66e97f07fabf91d41564e04d1934b2e4bc66cdb2cc",
+      "sourceHash": "0137d7797f5607c364a381c276f533f895fb45a82160157eb6e8bb39d6f9ee68",
       "outputs": {
         "texture:garden_backdrop": "raw/garden_backdrop.webp"
       },
@@ -98,7 +119,7 @@
     "garden_props": {
       "recipe": "recipes/garden_props.py",
       "mode": "generated",
-      "sourceHash": "f5c54b2d527e52c9d01f0112e01b1d49a20bbda7415834a6b4c18851279d90f4",
+      "sourceHash": "48fcba09ad2d25a12966f4b4e5eab1d53990fceeadc5ef5411947f73c87e79ba",
       "outputs": {
         "model": "raw/garden_props.glb",
         "preview": "previews/garden_props.png"
@@ -170,8 +191,18 @@
           "triangles": [1354, 650, 262],
           "placeholder": {
             "shape": "ellipsoid",
-            "size": [84.942, 115.919, 82.613],
+            "size": [86.454, 116.544, 86.52],
             "color": "#4e7b2b"
+          }
+        },
+        "aphid": {
+          "kind": "prop",
+          "label": "levéltetű",
+          "triangles": [276, 116, 20],
+          "placeholder": {
+            "shape": "ellipsoid",
+            "size": [1.863, 1.052, 2.221],
+            "color": "#375a1e"
           }
         }
       }
@@ -179,7 +210,7 @@
     "palette": {
       "recipe": "recipes/palette.py",
       "mode": "generated",
-      "sourceHash": "6c9e40221f979e8c835c4af31095c5fe8fb2914bb66d8f05b88bd0ac888efc80",
+      "sourceHash": "9e736b0e40ffd7c00fc886327b4bebba8f4669d9d05c4038a65bfcfcfe44d50e",
       "outputs": {
         "texture:palette": "raw/palette.png"
       },
@@ -194,7 +225,7 @@
     "props": {
       "recipe": "recipes/props.py",
       "mode": "generated",
-      "sourceHash": "27afec4a8c4dc834692a59ba5399f9f34875e3bd9709e427de0fecfb0e36c6f9",
+      "sourceHash": "9d7776ae57f411ff1df20fca96ba7ee110eb929d9caee5b79ed6e977a9e5b720",
       "outputs": {
         "model": "raw/props.glb",
         "preview": "previews/props.png"

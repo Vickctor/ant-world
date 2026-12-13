@@ -64,6 +64,8 @@ export const hu = {
       resting: 'pihen {place}',
       scouting: 'élelmet keres {place}',
       unloading: 'leadja, amit hozott, {place}',
+      toAphids: 'a levéltetvekhez igyekszik',
+      tending: 'levéltetveket fej {place}',
     },
     /** "épp egy kekszmorzsához siet." */
     toFood: {
@@ -92,6 +94,8 @@ export const hu = {
     },
     place: {
       garden: 'a kertben',
+      /** The garden's one plant kind so far (M1-07). */
+      plant: 'a pitypangon',
       tunnel: 'a járatokban',
       brood: 'a fiókakamrában',
       store: 'a készletkamrában',
@@ -171,10 +175,14 @@ export const hu = {
     names: 'Nevek',
     labor: 'Gyűjtés',
     laborOut: 'Kint dolgozik',
-    laborCounts: '{scouts} felderítő, {haulers} hordó, ebből {carrying} cipel',
+    laborCounts: '{scouts} felderítő, {haulers} hordó, {tenders} fejő, ebből {carrying} cipel',
     jobs: 'Ismert élelem',
     trips: 'Utak',
     tripsMean: '{count}, átlag {mean}',
+    tendTrips: 'Fejőutak',
+    aphids: 'Levéltetvek',
+    aphidsKnown: '{count} tetű, {honeydew} mg mézharmat vár',
+    aphidsUnknown: '{count} tetű, még senki nem találta meg',
     dropFood: 'Élelem a bejárat közelébe',
     foodKind: {
       honeydew: 'mézharmat',
@@ -263,7 +271,7 @@ export const hu = {
     placeholders: 'Helyettesítők mutatása',
     clip: 'Mozgás',
     focus: 'közelről',
-    clips: { idle: 'áll', walk: 'sétál' },
+    clips: { idle: 'áll', walk: 'sétál', carry_walk: 'cipel', feed: 'etet', tend: 'fej' },
     items: 'Elemek',
     status: { placeholder: 'helyettesítő', ready: 'kész', failed: 'hiba, helyettesítő' },
     size: '{x} × {y} × {z} mm',
@@ -290,6 +298,7 @@ export const hu = {
     leaf_birch: 'nyírfalevél',
     leaf_maple: 'juharlevél',
     dandelion: 'pitypang',
+    aphid: 'levéltetű',
     garden_backdrop: 'kerti háttér',
   },
 } as const;

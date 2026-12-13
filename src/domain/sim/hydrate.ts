@@ -9,6 +9,7 @@ import { bioMs } from '../core/units';
 import { VoxelGrid } from '../soil/VoxelGrid';
 import { GameClock } from '../time/GameClock';
 import { TimeController } from '../time/TimeController';
+import { AphidColonies } from '../world/AphidColony';
 import { FoodItem } from '../world/FoodItem';
 import { SurfaceFood } from '../world/SurfaceFood';
 import type { SavedColony, SaveGame } from './SaveGame';
@@ -46,6 +47,7 @@ export function hydrate(save: SaveGame): SimState {
           save.world.food.lastSlot,
         )
       : null,
+    aphids: save.world.aphids ? new AphidColonies(save.world.aphids) : null,
     // Needs the navigation graphs: the game restores it from `save.world.labor`.
     labor: null,
   };

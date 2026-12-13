@@ -13,17 +13,20 @@ import {
   STEP_PATROL,
   STEP_RETURN,
   STEP_TAKE,
+  STEP_TEND,
+  STEP_TO_APHIDS,
   STEP_TO_FOOD,
   STEP_TO_STORE,
   STEP_UNLOAD,
   TASK_SCOUT,
+  TASK_TEND,
 } from './AntAgents';
 import type { ColonyLabor } from './ColonyLabor';
 
 /**
- * What the colony's ants are doing (the ant card, M1-03, M1-06): resting or walking about
- * inside, scouting, or on a trip for food, with the food's kind and the chamber it is in.
- * Asked for one ant at a time, so it may allocate.
+ * What the colony's ants are doing (the ant card, M1-03, M1-06, M1-07): resting or walking
+ * about inside, scouting, on a trip for food, or tending aphids, with the food's kind and the
+ * chamber it is in. Asked for one ant at a time, so it may allocate.
  */
 export class LaborActivities implements AntActivities {
   readonly #labor: ColonyLabor;
@@ -51,8 +54,11 @@ export class LaborActivities implements AntActivities {
     const i = agents.indexOf(id);
     if (i < 0) return null;
     const region = (moves.region[i] ?? 0) as RegionId;
+    const tending = agents.task[i] === TASK_TEND;
+    // A tender's item is its plant, not a piece of food.
     let food: FoodKind | null =
-      carriedKind(agents.carryKind[i] ?? 0) ?? this.#food.byId(agents.item[i] ?? -1)?.kind ?? null;
+      carriedKind(agents.carryKind[i] ?? 0) ??
+      (tending ? null : (this.#food.byId(agents.item[i] ?? -1)?.kind ?? null));
     const kind = this.#kind(i);
     if (kind === 'walking' || kind === 'resting' || kind === 'scouting') food = null;
     return {
@@ -68,6 +74,8 @@ export class LaborActivities implements AntActivities {
     const step = agents.step[i];
     const state = agents.state[i];
     if (step === STEP_TO_FOOD || step === STEP_APPROACH) return 'toFood';
+    if (step === STEP_TO_APHIDS) return 'toAphids';
+    if (step === STEP_TEND) return 'tending';
     if (step === STEP_TAKE) return 'gathering';
     if (step === STEP_TO_STORE) return 'carrying';
     if (step === STEP_UNLOAD) return 'unloading';

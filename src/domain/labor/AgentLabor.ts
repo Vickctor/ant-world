@@ -1,13 +1,25 @@
 import type { SyncedGraph } from '../agents/WanderSystem';
 import type { Pathfinder } from '../nav/Pathfinder';
 import {
+  ANT_CLIP_CARRY_WALK,
+  ANT_CLIP_FEED,
   ANT_CLIP_IDLE,
+  ANT_CLIP_TEND,
   ANT_CLIP_WALK,
   type RenderSnapshotSink,
   SNAPSHOT_POSE_FLOATS,
   SNAPSHOT_VISUAL_BYTES,
 } from '../sim/RenderSnapshot';
-import { CARRY_NOTHING, carriedKind } from './AntAgents';
+import { shownRegion } from '../world/Region';
+import type { SurfaceFood } from '../world/SurfaceFood';
+import {
+  CARRY_NOTHING,
+  carriedKind,
+  STATE_WORKING,
+  STEP_TAKE,
+  STEP_TEND,
+  STEP_UNLOAD,
+} from './AntAgents';
 import type { ColonyLabor } from './ColonyLabor';
 import type { DemandPlanner } from './DemandPlanner';
 import type { LaborModel } from './LaborModel';
@@ -16,7 +28,8 @@ import type { BrainContext, NpcBrain } from './NpcBrain';
 /**
  * Live labour (docs/ARCHITECTURE.md "Munka: élőben és távollétben"): every ant walks its
  * trips for real, minded by the `NpcBrain`, and the render snapshot shows them: where each
- * one is, whether it walks, the bite in its mandibles and how full its crop is.
+ * one is (a plant's ants with the garden's), what it does (its clip), the bite in its
+ * mandibles and how full its crop is.
  */
 export class AgentLabor implements LaborModel {
   readonly #labor: ColonyLabor;
@@ -26,6 +39,8 @@ export class AgentLabor implements LaborModel {
   readonly #planner: DemandPlanner;
   readonly #sink: RenderSnapshotSink;
   readonly #walking: Uint8Array;
+  /** The garden's food as of the last step, to tell drinking from biting. */
+  #food: SurfaceFood | null = null;
 
   constructor(parts: {
     readonly labor: ColonyLabor;
@@ -52,6 +67,7 @@ export class AgentLabor implements LaborModel {
   step(ctx: BrainContext): void {
     this.#nest.sync();
     this.#paths.beginTick();
+    this.#food = ctx.food;
     const count = this.#labor.agents.count;
     for (let i = 0; i < count; i++) this.#walking[i] = this.#brain.think(i, ctx);
     this.writeSnapshot(ctx.tick, ctx.simMs);
@@ -70,11 +86,11 @@ export class AgentLabor implements LaborModel {
       snapshot.antGen[i] = route.generation[i] ?? 0;
       moves.writePose(i, snapshot.antPose, i * SNAPSHOT_POSE_FLOATS);
       const v = i * SNAPSHOT_VISUAL_BYTES;
-      snapshot.antVisual[v] = moves.region[i] ?? 0;
+      snapshot.antVisual[v] = shownRegion(moves.region[i] ?? 0);
       snapshot.antVisual[v + 1] = agents.castes[i] ?? 0;
-      snapshot.antVisual[v + 2] = this.#walking[i] === 1 ? ANT_CLIP_WALK : ANT_CLIP_IDLE;
       const code = agents.carryKind[i] ?? CARRY_NOTHING;
       const kind = carriedKind(code);
+      snapshot.antVisual[v + 2] = this.#clip(i, kind !== null && agents.carriedMg(i) > 0);
       let piece = CARRY_NOTHING;
       let crop = 0;
       if (kind && this.#planner.carryOf(kind) === 'crop') {
@@ -86,5 +102,21 @@ export class AgentLabor implements LaborModel {
       snapshot.antCrop[i] = crop;
     }
     this.#sink.endWrite();
+  }
+
+  /** What ant `i` looks like it does: walks (loaded or not), hands food over, tends, rests. */
+  #clip(i: number, loaded: boolean): number {
+    if (this.#walking[i] === 1) return loaded ? ANT_CLIP_CARRY_WALK : ANT_CLIP_WALK;
+    const agents = this.#labor.agents;
+    if (agents.state[i] !== STATE_WORKING) return ANT_CLIP_IDLE;
+    const step = agents.step[i];
+    if (step === STEP_UNLOAD) return ANT_CLIP_FEED;
+    if (step === STEP_TEND) return ANT_CLIP_TEND;
+    // Drinking from a drop looks like drumming aphids: head down, antennae busy.
+    if (step === STEP_TAKE) {
+      const item = this.#food?.byId(agents.item[i] ?? -1);
+      if (item && this.#planner.carryOf(item.kind) === 'crop') return ANT_CLIP_TEND;
+    }
+    return ANT_CLIP_IDLE;
   }
 }
