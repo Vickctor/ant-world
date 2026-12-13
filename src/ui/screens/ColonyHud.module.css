@@ -3,13 +3,19 @@
   top: var(--space-4);
   left: var(--space-4);
   display: flex;
-  align-items: baseline;
-  gap: var(--space-3);
+  flex-direction: column;
+  gap: var(--space-1);
   padding: var(--space-2) var(--space-4);
   background: linear-gradient(var(--paper), var(--paper-deep));
   border: 1px solid var(--paper-edge);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
+}
+
+.headline {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
 }
 
 .phase {
@@ -20,4 +26,85 @@
 .day {
   color: var(--ink-soft);
   font-style: italic;
+}
+
+.needs {
+  display: flex;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Status colours the icon, the fill and the number: green, honey, stamp red. */
+.need {
+  --need-colour: var(--leaf);
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--need-colour);
+  font-size: var(--text-sm);
+}
+
+.need[data-status="low"] {
+  --need-colour: var(--honey);
+}
+
+.need[data-status="critical"] {
+  --need-colour: var(--stamp);
+  animation: warn 1.6s ease-in-out infinite;
+}
+
+.bar {
+  appearance: none;
+  width: 4.5rem;
+  height: 0.5rem;
+  overflow: hidden;
+  background: rgb(44 36 27 / 0.12);
+  border: 1px solid var(--ink-faint);
+  border-radius: 0.25rem;
+}
+
+.bar::-webkit-meter-bar {
+  height: 100%;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+
+.bar::-webkit-meter-optimum-value {
+  background: var(--need-colour);
+  transition: inline-size 0.6s ease-out;
+}
+
+.bar::-moz-meter-bar {
+  background: var(--need-colour);
+}
+
+.level {
+  min-width: 2.6em;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.need[data-status="critical"] .level {
+  color: var(--stamp);
+  font-weight: 700;
+}
+
+@keyframes warn {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .need[data-status="critical"] {
+    animation: none;
+  }
+
+  .bar::-webkit-meter-optimum-value {
+    transition: none;
+  }
 }

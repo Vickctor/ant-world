@@ -1,4 +1,5 @@
 import type { AntActivities } from '@domain/agents/AntActivity';
+import type { NeedsEvaluator } from '@domain/colony/NeedsEvaluator';
 import type { DomainEventOf, DomainEventType } from '@domain/core/DomainEvent';
 import type { EventBus, Unsubscribe } from '@domain/core/EventBus';
 import type { EpochMs } from '@domain/core/units';
@@ -18,24 +19,29 @@ import type {
 } from './SimulationPort';
 import type { SnapshotBuffer } from './SnapshotBuffer';
 
+/** What the port answers from besides the simulation; the measurement scene has fewer. */
+export interface LocalPortParts {
+  readonly snapshots?: SnapshotBuffer | null;
+  /** What moves the ants, to say what each one is doing. */
+  readonly activities?: AntActivities | null;
+  /** Works out the colony's meters. */
+  readonly needs?: NeedsEvaluator | null;
+}
+
 /** Runs the simulation on the main thread (enough for ~300 ants; ADR-0001). */
 export class LocalSimulationPort implements SimulationPort, SimulationDriver, SaveSource {
   readonly snapshots: SnapshotBuffer | null;
   readonly #simulation: Simulation;
   readonly #events: EventBus;
   readonly #activities: AntActivities | null;
+  readonly #needs: NeedsEvaluator | null;
 
-  /** `activities`: what moves the ants, to say what each one is doing. */
-  constructor(
-    simulation: Simulation,
-    events: EventBus,
-    snapshots: SnapshotBuffer | null = null,
-    activities: AntActivities | null = null,
-  ) {
+  constructor(simulation: Simulation, events: EventBus, parts: LocalPortParts = {}) {
     this.#simulation = simulation;
     this.#events = events;
-    this.snapshots = snapshots;
-    this.#activities = activities;
+    this.snapshots = parts.snapshots ?? null;
+    this.#activities = parts.activities ?? null;
+    this.#needs = parts.needs ?? null;
   }
 
   get stepMs(): number {
@@ -85,6 +91,10 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
         return this.#colonyInfo();
       case 'Ant':
         return this.#antDetail(query.id);
+      case 'Needs': {
+        const colony = this.#simulation.colony;
+        return colony && this.#needs ? this.#needs.evaluate(colony) : null;
+      }
     }
   }
 

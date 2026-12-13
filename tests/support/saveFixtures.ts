@@ -1,3 +1,5 @@
+import { Metabolism } from '@domain/rules/Metabolism';
+import { RuleSystem } from '@domain/rules/RuleSystem';
 import { CommandProcessor } from '@domain/sim/CommandProcessor';
 import { hydrate } from '@domain/sim/hydrate';
 import type { SaveGame } from '@domain/sim/SaveGame';
@@ -7,6 +9,7 @@ import { SystemScheduler } from '@domain/sim/SystemScheduler';
 import { BASE_STEP_MS, NPC_PERIOD_MS } from '@domain/sim/timing';
 import { AIR } from '@domain/soil/SoilMaterial';
 import { testColony } from './colonyFixtures';
+import { SPECIES } from './ruleFixtures';
 import { starterNest } from './soilFixtures';
 import { createState, RecordingSink, testCommandHandlers, wallAt } from './testSimulation';
 
@@ -33,9 +36,13 @@ export function digger(): SimSystem {
   };
 }
 
-/** A headless game with the starter nest, the starting colony and the digger, new or from a save. */
+/**
+ * A headless game with the starter nest, the starting colony, the digger and the colony's
+ * metabolism, new or from a save.
+ */
 export function saveTestSimulation(options: { seed?: number; save?: SaveGame } = {}): Simulation {
-  const scheduler = new SystemScheduler([digger()], BASE_STEP_MS);
+  const economy = new RuleSystem([new Metabolism()], SPECIES);
+  const scheduler = new SystemScheduler([digger(), economy], BASE_STEP_MS);
   const state = options.save
     ? hydrate(options.save)
     : { ...createState(options.seed ?? 5), nest: starterNest(), colony: testColony() };

@@ -89,14 +89,18 @@ export class SystemScheduler implements Hashable {
 
   /**
    * Restores the last runs from a save. A system the save does not know (added since) starts
-   * from zero; a saved id no system has any more (removed since) is ignored.
+   * at `now`, the loaded clock, so its first run does not take in the game's whole past; a
+   * saved id no system has any more (removed since) is ignored.
    */
-  restoreTimings(timings: Readonly<Record<string, SystemTiming>>): void {
+  restoreTimings(
+    timings: Readonly<Record<string, SystemTiming>>,
+    now: SystemTiming = { simMs: 0, bioMs: 0 },
+  ): void {
     for (let i = 0; i < this.#systems.length; i++) {
       const id = this.#systems[i]?.id;
       const timing = id === undefined ? undefined : timings[id];
-      this.#lastSimMs[i] = timing?.simMs ?? 0;
-      this.#lastBioMs[i] = timing?.bioMs ?? 0;
+      this.#lastSimMs[i] = timing?.simMs ?? now.simMs;
+      this.#lastBioMs[i] = timing?.bioMs ?? now.bioMs;
     }
   }
 

@@ -2,6 +2,7 @@ import { Ant, antId } from '../colony/Ant';
 import { Colony } from '../colony/Colony';
 import { Population } from '../colony/Population';
 import { Queen } from '../colony/Queen';
+import { Stores } from '../colony/Stores';
 import { RngStreams } from '../core/RngStreams';
 import { SeededRng } from '../core/SeededRng';
 import { bioMs } from '../core/units';
@@ -50,5 +51,6 @@ function restoreColony(saved: SavedColony): Colony {
         : new Ant(id, ant.caste, born, ant.name),
     );
   }
-  return new Colony(population);
+  // A colony from before M1-04 has no stores: the game gives it the starting reserve.
+  return new Colony(population, saved.stores ? new Stores(saved.stores) : undefined);
 }

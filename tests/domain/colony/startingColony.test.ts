@@ -1,10 +1,13 @@
 import { STARTING_COLONY } from '@content/balance/colony';
 import { ANT_NAMES_HU } from '@content/names/antNames';
+import { LASIUS_NIGER } from '@content/species/lasiusNiger';
+import { Colony } from '@domain/colony/Colony';
 import { NameGenerator } from '@domain/colony/NameGenerator';
-import { startingColony } from '@domain/colony/startingColony';
+import { startingColony, stockReserve } from '@domain/colony/startingColony';
 import { SeededRng } from '@domain/core/SeededRng';
 import { StateHasher } from '@domain/core/StateHasher';
 import { bioMs, MS_PER_DAY } from '@domain/core/units';
+import { SpeciesProfile } from '@domain/species/SpeciesProfile';
 import { describe, expect, it } from 'vitest';
 
 function colony(seed: number) {
@@ -14,8 +17,11 @@ function colony(seed: number) {
     bioMs(0),
     new NameGenerator(ANT_NAMES_HU, new SeededRng(seed).fork('names')),
     new SeededRng(seed).fork('colony'),
+    SPECIES,
   );
 }
+
+const SPECIES = new SpeciesProfile(LASIUS_NIGER);
 
 describe('startingColony', () => {
   it('is a queen in the brood chamber and twelve named workers of mixed ages', () => {
@@ -41,5 +47,22 @@ describe('startingColony', () => {
     const digest = (seed: number) => new StateHasher().add(colony(seed)).digest();
     expect(digest(42)).toBe(digest(42));
     expect(digest(42)).not.toBe(digest(43));
+  });
+
+  it('stores food for the colony’s use over the reserve days', () => {
+    const { population, stores } = colony(3);
+    for (const resource of ['sugar', 'protein'] as const) {
+      expect(stores.amount(resource)).toBeCloseTo(
+        SPECIES.colonyNeed(population, resource) * STARTING_COLONY.reserveBioDays,
+      );
+    }
+  });
+
+  it('stocks a colony that has no stores yet', () => {
+    const empty = new Colony(colony(3).population);
+    stockReserve(empty, SPECIES, 10);
+    expect(empty.stores.amount('sugar')).toBeCloseTo(
+      SPECIES.colonyNeed(empty.population, 'sugar') * 10,
+    );
   });
 });

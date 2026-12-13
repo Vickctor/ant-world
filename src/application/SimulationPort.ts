@@ -1,5 +1,6 @@
 import type { AntActivity } from '@domain/agents/AntActivity';
 import type { Caste } from '@domain/colony/Ant';
+import type { NeedsReport } from '@domain/colony/NeedsEvaluator';
 import type { DomainEventOf, DomainEventType } from '@domain/core/DomainEvent';
 import type { Unsubscribe } from '@domain/core/EventBus';
 import type { BioMs, EpochMs, SimMs } from '@domain/core/units';
@@ -44,7 +45,8 @@ export type Query =
   | { readonly type: 'Time' }
   | { readonly type: 'StateHash' }
   | { readonly type: 'Colony' }
-  | { readonly type: 'Ant'; readonly id: number };
+  | { readonly type: 'Ant'; readonly id: number }
+  | { readonly type: 'Needs' };
 
 export interface QueryResults {
   readonly Time: TimeInfo;
@@ -53,6 +55,8 @@ export interface QueryResults {
   readonly Colony: ColonyInfo | null;
   /** Null when there is no such ant. */
   readonly Ant: AntDetail | null;
+  /** The colony's meters, worked out from its stores (M1-04); null without a colony. */
+  readonly Needs: NeedsReport | null;
 }
 
 export type QueryResult<Q extends Query> = QueryResults[Q['type']];

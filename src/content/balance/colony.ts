@@ -1,3 +1,5 @@
+import { NEEDS_BALANCE } from './needs';
+
 /**
  * The colony a new game starts with (M1-02): an established Lasius niger colony in its
  * second year, small enough to follow every ant.
@@ -7,6 +9,8 @@ export const STARTING_COLONY = {
   // Lasius niger workers live a year or more; the starting ones are a few days to two months old.
   workerAgeDays: [4, 60],
   queenAgeDays: [380, 460],
+  // Food in the nest for a full meter: two real days at the normal tempo (M1-04).
+  reserveBioDays: NEEDS_BALANCE.fullBioDays,
 } as const;
 
 /**

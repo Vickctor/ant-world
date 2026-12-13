@@ -1,4 +1,5 @@
 import { CASTES, type Caste, isAntName } from '../colony/Ant';
+import type { ResourceAmounts } from '../colony/Stores';
 import type { RngState } from '../core/Rng';
 import { AIR, type SoilMaterialTable } from '../soil/SoilMaterial';
 import { isGamePhase } from '../time/GamePhase';
@@ -166,7 +167,16 @@ function parseColony(raw: unknown): SavedColony | null {
   if (queens > 1) {
     throw new SaveFormatError('world.colony.ants', 'has more than one queen');
   }
-  return { nextAntId, ants };
+  return { nextAntId, ants, stores: parseStores(colony.stores) };
+}
+
+function parseStores(raw: unknown): ResourceAmounts | null {
+  if (raw === null) return null;
+  const stores = record(raw, 'world.colony.stores');
+  return {
+    sugar: nonNegative(stores.sugar, 'world.colony.stores.sugar'),
+    protein: nonNegative(stores.protein, 'world.colony.stores.protein'),
+  };
 }
 
 function record(raw: unknown, path: string): Record<string, unknown> {

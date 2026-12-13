@@ -1,9 +1,12 @@
 import { LocalSimulationPort } from '@application/LocalSimulationPort';
 import { HudPresenter } from '@application/presenters/HudPresenter';
+import { NeedsEvaluator, type NeedsScale } from '@domain/colony/NeedsEvaluator';
 import { EventBus } from '@domain/core/EventBus';
 import { RngStreams } from '@domain/core/RngStreams';
 import { SeededRng } from '@domain/core/SeededRng';
 import { MS_PER_DAY } from '@domain/core/units';
+import { Metabolism } from '@domain/rules/Metabolism';
+import { RuleSystem } from '@domain/rules/RuleSystem';
 import { CommandProcessor } from '@domain/sim/CommandProcessor';
 import { Simulation } from '@domain/sim/Simulation';
 import { SystemScheduler } from '@domain/sim/SystemScheduler';
@@ -12,9 +15,14 @@ import { GameClock } from '@domain/time/GameClock';
 import type { GamePhase } from '@domain/time/GamePhase';
 import { TimeController } from '@domain/time/TimeController';
 import { describe, expect, it } from 'vitest';
+import { testColony } from '../../support/colonyFixtures';
+import { SPECIES } from '../../support/ruleFixtures';
 import { testCommandHandlers, wallAt } from '../../support/testSimulation';
 
-function setup(phase: GamePhase) {
+const SCALE: NeedsScale = { fullBioDays: 40, lowBelow: 35, criticalBelow: 15 };
+
+/** A game without a colony, or with the starting one, its stores and its metabolism. */
+function setup(phase: GamePhase, withColony = false) {
   const events = new EventBus();
   const simulation = new Simulation({
     state: {
@@ -23,13 +31,18 @@ function setup(phase: GamePhase) {
       time: new TimeController(phase),
       rng: new RngStreams(new SeededRng(1)),
       nest: null,
-      colony: null,
+      colony: withColony ? testColony() : null,
     },
-    scheduler: new SystemScheduler([], BASE_STEP_MS),
+    scheduler: new SystemScheduler(
+      withColony ? [new RuleSystem([new Metabolism()], SPECIES)] : [],
+      BASE_STEP_MS,
+    ),
     commands: new CommandProcessor(testCommandHandlers()),
     events,
   });
-  const port = new LocalSimulationPort(simulation, events);
+  const port = new LocalSimulationPort(simulation, events, {
+    needs: new NeedsEvaluator(SPECIES, SCALE),
+  });
   return { port, hud: new HudPresenter(port) };
 }
 
@@ -41,6 +54,7 @@ describe('HudPresenter', () => {
       colonyDay: 1,
       accelerated: true,
       bioScale: 200,
+      needs: [],
     });
   });
 
@@ -59,6 +73,37 @@ describe('HudPresenter', () => {
     }
     hud.refresh();
     expect(hud.getSnapshot().colonyDay).toBe(2);
+  });
+
+  it('shows the sugar and protein meters, with the real time they last', () => {
+    const { hud } = setup('established', true);
+    // The starting reserve: 40 biological days, two real days at ×20.
+    expect(hud.getSnapshot().needs).toEqual([
+      { kind: 'sugar', level: 100, status: 'ok', minutesLeft: 2 * 24 * 60 },
+      { kind: 'protein', level: 100, status: 'ok', minutesLeft: 2 * 24 * 60 },
+    ]);
+  });
+
+  it('lets the meters fall as the colony eats, and warns', () => {
+    const { port, hud } = setup('established', true);
+    port.send({ type: 'DebugSetBioScale', scale: 10_000 });
+    // 28 biological days at ×10 000: 241.92 s of motion time.
+    const steps = Math.ceil((28 * MS_PER_DAY) / 10_000 / BASE_STEP_MS);
+    for (let tick = 1; tick <= steps; tick++) port.step(wallAt(tick));
+    hud.refresh();
+    const [sugar, protein] = hud.getSnapshot().needs;
+    expect(sugar).toMatchObject({ kind: 'sugar', level: 30, status: 'low' });
+    expect(protein?.level).toBe(30);
+    // 12 biological days left at ×10 000: under two minutes.
+    expect(sugar?.minutesLeft).toBe(2);
+  });
+
+  it('keeps the meter list while the meters stay the same', () => {
+    const { port, hud } = setup('established', true);
+    const before = hud.getSnapshot().needs;
+    port.step(wallAt(1));
+    hud.refresh();
+    expect(hud.getSnapshot().needs).toBe(before);
   });
 
   it('notifies subscribers only when the view model changed', () => {

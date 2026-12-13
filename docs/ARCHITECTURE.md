@@ -100,7 +100,7 @@ hangyavilag/
       time/                 GameClock, TimePolicy, TimeController, GamePhase, timeCommandHandlers,
                             DayCycle, Calendar (port)
       climate/              SeasonModel, SoilTemperature, ThermalResponse, WeatherSystem, WeatherState
-      species/              SpeciesProfile, LasiusNiger
+      species/              SpeciesProfile (az adatok a content/species alatt: lasiusNiger)
       difficulty/           DifficultyPolicy, KidMode, NormalMode, RealisticMode
       colony/               Colony, Queen, Ant, Population, NameGenerator, startingColony (M1-02); később Brood,
                             Stores, NeedsEvaluator, WorkShares, Rationing
@@ -174,10 +174,10 @@ hangyavilag/
       i18n/                 hu.ts, t()
       styles/               tokens.css, paper.css
     content/
-      species/              lasius-niger.ts
+      species/              lasiusNiger.ts (napi táplálék kasztonként, forrásokkal; ADR-0022)
       soil/                 soilMaterials.ts: levegő, humusz, vályog, homok, agyag, kő (ásható, laza, áthidalás); a színük a nézet palettájában
-      balance/              time.ts, navigation.ts, colony.ts (induló kolónia, kóborlás); később metabolism.ts,
-                            labor.ts, difficulty.ts, climate.ts, food.ts
+      balance/              time.ts, navigation.ts, colony.ts (induló kolónia, tartalék, kóborlás), needs.ts
+                            (a mérők skálája); később labor.ts, difficulty.ts, climate.ts, food.ts
       upgrades/             colonyTraits.ts
       names/                antNames.ts (kedves szavak, nem anyakönyvezhető nevek; ADR-0020)
       blueprints/           gardenPatch.ts, nestSlice.ts
@@ -302,6 +302,12 @@ type NeedKind = 'sugar' | 'protein' | 'water' | 'humidity' | 'cleanliness';
 interface NeedsReport { level(k: NeedKind): number; status(k: NeedKind): 'ok' | 'low' | 'critical' | 'excess' }
 ```
 
+**Az M1-04 óta** ([ADR-0022](adr/0022-keszletek-es-merok.md)):
+
+- A `Colony` része a `Stores`: cukor és fehérje mg-ban, a fészekben és a dolgozók begyében együtt. A mentésben a `world.colony.stores` tartja (3-as séma); egy régebbi kolónia betöltéskor a kezdő tartalékot kapja.
+- A `NeedsEvaluator` most a kolóniát kapja, és rekordot ad (`{ sugar, protein }`): mindegyik mérő azt mutatja, hány biológiai napra elég a készlet a mai fogyasztás mellett, a `content/balance/needs` skáláján (tele: 40 nap, két valós nap a normál tempóban). A víz és a páratartalom az M1-09-ben, a tisztaság az M1-10-ben jön; a „túl sok” állapot a penésszel (M5-01).
+- A port `Needs` lekérdezése adja a HUD-nak; a `HudPresenter` egész százalékra kerekít, és kiszámolja, mennyi valós idő múlva fogy el a készlet a mostani tempóban.
+
 ### Szabályok
 
 A szabályok (`Rule`) rögzített sorrendben futnak, és csak a „főkönyvet” írják: készleteket, fiókákat, népességet, nedvességet, hulladékot. Mindegyik **lépésméret-független**: zárt képlettel vagy kockázati rátával (hazard rate) számol, így 300 db 1 másodperces lépés ugyanazt adja, mint egy 300 másodperces. Ez teszi lehetővé, hogy élőben és a távollét gyors kiszámításakor ugyanaz a kód fusson.
@@ -310,6 +316,8 @@ A szabályok (`Rule`) rögzített sorrendben futnak, és csak a „főkönyvet�
 interface Rule { readonly id: RuleId; apply(ctx: RuleContext, dt: BioMs): void }
 // Metabolism, QueenLaying, BroodDevelopment, Mortality, Spoilage, Moisture, Mold, AphidGrowth
 ```
+
+**Az M1-04 óta:** a `RuleSystem` (`economy`, 1 s-os periódus) futtatja a szabályokat a legutóbbi futás óta eltelt biológiai idővel; a `RuleContext` a kolónia és a faj. Az első szabály a `Metabolism`: minden hangya a faja napi cukor- és fehérjeigényét veszi ki a készletből, az idővel arányosan, üres készletnél megállva. A lépésméret-függetlenséget a `tests/domain/rules` tesztjei őrzik (300 × 1 s = 1 × 300 s, egy nap másodpercenként = egy lépés, kiürülés közben is). Ha egy mentésből hiányzik egy azóta hozzáadott rendszer, az a mentés órájától indul, nem nulláról, így nem számolja fel a játék teljes múltját.
 
 A hőmérséklet minden biológiai ütemre hat (fejlődés, petézés, fogyasztás, aktivitás). Ezt nem minden szabály számolja külön: a `ThermalResponse` tiszta függvény egy közös szorzót ad a helyi hőmérsékletből (lásd [Évszak, időjárás és a véletlen világ](#évszak-időjárás-és-a-véletlen-világ)).
 
@@ -736,7 +744,7 @@ Az **eseménybusz csak diszkrét tényeket** visz (kikelt, elpusztult, új élel
 ```ts
 interface SimulationPort {
   send(cmd: Command): void;                          // elutasítás esetén CommandRejected esemény jön
-  query<Q extends Query>(q: Q): QueryResult<Q>;      // Time, StateHash (M0-04), Colony (M1-02), Ant (M1-03); később Needs
+  query<Q extends Query>(q: Q): QueryResult<Q>;      // Time, StateHash (M0-04), Colony (M1-02), Ant (M1-03), Needs (M1-04)
   readonly snapshots: SnapshotBuffer | null;         // M0-08-tól: előző és aktuális pillanatkép az interpolációhoz
   on<K extends DomainEvent['type']>(type: K, h: Handler<K>): Unsubscribe;
 }

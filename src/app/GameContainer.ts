@@ -19,19 +19,24 @@ import { SaveService } from '@application/SaveService';
 import type { SimulationPort } from '@application/SimulationPort';
 import { SnapshotBuffer } from '@application/SnapshotBuffer';
 import { STARTING_COLONY } from '@content/balance/colony';
+import { NEEDS_BALANCE } from '@content/balance/needs';
 import { GARDEN_PATCH } from '@content/blueprints/gardenPatch';
 import { NEST_SLICE } from '@content/blueprints/nestSlice';
 import { ANT_NAMES_HU } from '@content/names/antNames';
 import { SOIL_MATERIALS } from '@content/soil/soilMaterials';
+import { LASIUS_NIGER } from '@content/species/lasiusNiger';
 import { WanderActivities } from '@domain/agents/WanderActivities';
 import type { Colony } from '@domain/colony/Colony';
 import { COLONY_COMMAND_HANDLERS } from '@domain/colony/colonyCommandHandlers';
 import { NameGenerator } from '@domain/colony/NameGenerator';
-import { startingColony } from '@domain/colony/startingColony';
+import { NeedsEvaluator } from '@domain/colony/NeedsEvaluator';
+import { startingColony, stockReserve } from '@domain/colony/startingColony';
 import { EventBus, type Unsubscribe } from '@domain/core/EventBus';
 import { RngStreams } from '@domain/core/RngStreams';
 import { SeededRng } from '@domain/core/SeededRng';
 import { epochMs } from '@domain/core/units';
+import { Metabolism } from '@domain/rules/Metabolism';
+import { RuleSystem } from '@domain/rules/RuleSystem';
 import { CommandProcessor } from '@domain/sim/CommandProcessor';
 import { hydrate } from '@domain/sim/hydrate';
 import type { SaveGame } from '@domain/sim/SaveGame';
@@ -43,6 +48,7 @@ import { buildNestGrid } from '@domain/soil/NestBlueprint';
 import { SoilMaterialTable } from '@domain/soil/SoilMaterial';
 import { soilCommandHandlers } from '@domain/soil/soilCommandHandlers';
 import type { VoxelGrid } from '@domain/soil/VoxelGrid';
+import { SpeciesProfile } from '@domain/species/SpeciesProfile';
 import { GameClock } from '@domain/time/GameClock';
 import type { GamePhase } from '@domain/time/GamePhase';
 import { TimeController } from '@domain/time/TimeController';
@@ -124,12 +130,17 @@ export class GameContainer {
 
     const events = new EventBus();
     const materials = new SoilMaterialTable(SOIL_MATERIALS);
+    const species = new SpeciesProfile(LASIUS_NIGER);
     const loaded = resume ? hydrate(resume.game) : newGameState(options);
     const zones = nestZones(NEST_SLICE);
     // A game saved before M1-01 has no nest yet, before M1-02 no colony: it gets the starting
     // ones (ADR-0019, ADR-0020).
     const nest = loaded.nest ?? buildNestGrid(NEST_SLICE, materials);
-    const colony = loaded.colony ?? newColony(loaded, zones);
+    const colony = loaded.colony ?? newColony(loaded, zones, species);
+    // …and before M1-04 no stores: the colony gets the starting reserve (ADR-0022).
+    if (resume?.game.world.colony?.stores === null) {
+      stockReserve(colony, species, STARTING_COLONY.reserveBioDays);
+    }
     const state: SimState = { ...loaded, nest, colony };
     this.world = { ground: new GardenGround(GARDEN_PATCH), nest, zones };
 
@@ -143,8 +154,10 @@ export class GameContainer {
       seed: state.config.seed,
       snapshots: this.snapshots,
     });
-    const scheduler = new SystemScheduler([this.motion.wander], BASE_STEP_MS);
-    if (resume) scheduler.restoreTimings(resume.game.systems);
+    const economy = new RuleSystem([new Metabolism()], species);
+    const scheduler = new SystemScheduler([this.motion.wander, economy], BASE_STEP_MS);
+    // A system the save does not know yet starts at the save's clock, not at zero.
+    if (resume) scheduler.restoreTimings(resume.game.systems, state.clock);
     const simulation = new Simulation({
       state,
       scheduler,
@@ -156,7 +169,11 @@ export class GameContainer {
       events,
     });
     const activities = new WanderActivities(this.motion.wander, this.motion.moves, nest, zones);
-    const port = new LocalSimulationPort(simulation, events, this.snapshots, activities);
+    const port = new LocalSimulationPort(simulation, events, {
+      snapshots: this.snapshots,
+      activities,
+      needs: new NeedsEvaluator(species, NEEDS_BALANCE),
+    });
     this.port = port;
     const start: StartInfo = {
       source: resume ? 'save' : 'new',
@@ -256,7 +273,7 @@ function newGameState(options: GameOptions): SimState {
 }
 
 /** The starting colony (M1-02): its queen in the brood chamber, named from the game's streams. */
-function newColony(state: SimState, zones: readonly Zone[]): Colony {
+function newColony(state: SimState, zones: readonly Zone[], species: SpeciesProfile): Colony {
   const brood = zoneFor(zones, 'brood');
   if (!brood) throw new Error('The starting nest has no brood chamber');
   return startingColony(
@@ -265,6 +282,7 @@ function newColony(state: SimState, zones: readonly Zone[]): Colony {
     state.clock.bioMs,
     new NameGenerator(ANT_NAMES_HU, state.rng.stream('names')),
     state.rng.stream('colony'),
+    species,
   );
 }
 

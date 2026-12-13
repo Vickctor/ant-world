@@ -284,6 +284,54 @@ describe('GameContainer', () => {
     expect(third.game.motion.wander.count).toBe(13);
   });
 
+  it('eats from its stores: with biology accelerated the meters fall', () => {
+    const { game, frames } = boot({ phase: 'established' });
+    frames.frames(20);
+    const full = game.hud.getSnapshot().needs;
+    expect(full.map((need) => [need.kind, need.level, need.status])).toEqual([
+      ['sugar', 100, 'ok'],
+      ['protein', 100, 'ok'],
+    ]);
+    // About two real days at the normal tempo (ADR-0022).
+    const hours = (full[0]?.minutesLeft ?? 0) / 60;
+    expect(hours).toBeGreaterThan(46);
+    expect(hours).toBeLessThanOrEqual(48);
+
+    // Ten biological days at ×10 000: 86.4 s of motion time.
+    game.debug?.controller.setBioScale(10_000);
+    frames.frames(5_200, 1_000 / 60);
+    const needs = game.port.query({ type: 'Needs' });
+    expect(needs?.sugar.level).toBeGreaterThan(70);
+    expect(needs?.sugar.level).toBeLessThan(80);
+    const shown = game.hud.getSnapshot().needs;
+    expect(shown[0]?.level).toBeLessThan(80);
+    expect(shown[1]?.level).toBeLessThan(80);
+  });
+
+  it('gives a save from before the stores the starting reserve, eaten from then on', async () => {
+    const first = boot({ phase: 'established' });
+    first.game.debug?.controller.setBioScale(10_000);
+    first.frames.frames(3_600); // a minute: almost seven biological days
+    await first.game.saves?.saveNow();
+    const save = first.saves.saved.at(-1)?.game;
+    const colony = save?.world.colony;
+    if (!save || !colony) throw new Error('a save expected');
+    expect(save.time.bioMs).toBeGreaterThan(6 * 86_400_000);
+    const { economy: _economy, ...systems } = save.systems;
+    const old: SaveGame = {
+      ...save,
+      systems,
+      world: { ...save.world, colony: { ...colony, stores: null } },
+    };
+    const { game, frames } = boot({ resume: { game: old, copy: 0, problems: [], loadMs: 0 } });
+    frames.frames(120);
+    // Full, less the two seconds since (the save keeps its ×10 000): the seven days before
+    // the save, 17 % of the meter, were not charged to it.
+    const level = game.port.query({ type: 'Needs' })?.sugar.level ?? 0;
+    expect(level).toBeLessThan(100);
+    expect(level).toBeGreaterThan(99);
+  });
+
   it('follows the 3D view once it attaches its switch', () => {
     const { game, frames } = boot();
     let active: 'garden' | 'slice' = 'garden';

@@ -16,6 +16,22 @@ export const hu = {
     colonyDay: '{day}. nap',
     accelerated: 'gyorsítva',
     acceleratedHint: 'A biológiai idő ×{scale} sebességgel telik',
+    needs: 'Készletek',
+    need: {
+      sugar: 'Cukor',
+      protein: 'Fehérje',
+    },
+    needStatus: {
+      ok: 'elég',
+      low: 'fogyóban',
+      critical: 'mindjárt elfogy',
+    },
+    // "Cukor: 92%, elég. Élelem nélkül kb. 1 nap 20 óra múlva fogy el."
+    needHint: '{need}: {level}%, {status}. {left}',
+    needLeft: 'Élelem nélkül kb. {time} múlva fogy el.',
+    needLeftSoon: 'Élelem nélkül egy percen belül elfogy.',
+    needNotUsed: 'Most senki nem fogyasztja.',
+    needEmpty: '{need}: elfogyott.',
   },
   view: {
     label: 'Nézet',
@@ -76,6 +92,8 @@ export const hu = {
   },
   units: {
     days: '{count} nap',
+    hours: '{count} óra',
+    minutes: '{count} perc',
     milliseconds: '{value} ms',
     percent: '{value}%',
   },

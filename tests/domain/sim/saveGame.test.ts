@@ -1,3 +1,4 @@
+import { hydrate } from '@domain/sim/hydrate';
 import { parseSaveGame, SaveFormatError } from '@domain/sim/parseSaveGame';
 import { describe, expect, it } from 'vitest';
 import { runSteps, sampleSave, saveTestSimulation } from '../../support/saveFixtures';
@@ -73,6 +74,9 @@ describe('parseSaveGame', () => {
     ['world.colony.ants.2.bornAt', 'world.colony.ants.2.bornAt', () => Number.POSITIVE_INFINITY],
     ['world.colony.ants.2.chamber', 'world.colony.ants.2.chamber', () => 1],
     ['world.colony.ants.0.chamber', 'world.colony.ants.0.chamber', () => null],
+    ['world.colony.stores', 'world.colony.stores', () => 5],
+    ['world.colony.stores.sugar', 'world.colony.stores.sugar', () => -1],
+    ['world.colony.stores.protein', 'world.colony.stores.protein', () => '3'],
     [
       'world.colony.ants',
       'world.colony.ants',
@@ -94,6 +98,22 @@ describe('parseSaveGame', () => {
     }
     expect(error).toBeInstanceOf(SaveFormatError);
     expect((error as SaveFormatError).path).toBe(expected);
+  });
+
+  it('keeps the colony’s stores, and takes a colony saved before them', () => {
+    const save = sampleSave();
+    const stores = save.world.colony?.stores;
+    expect(stores?.sugar).toBeGreaterThan(0);
+    const restored = hydrate(parseSaveGame(save, MATERIALS)).colony;
+    expect(restored?.stores.amount('sugar')).toBe(stores?.sugar);
+    expect(restored?.stores.amount('protein')).toBe(stores?.protein);
+
+    const colony = save.world.colony;
+    if (!colony) throw new Error('a colony expected');
+    const old = { ...save, world: { ...save.world, colony: { ...colony, stores: null } } };
+    const parsed = parseSaveGame(structuredClone(old), MATERIALS);
+    expect(parsed.world.colony?.stores).toBeNull();
+    expect(hydrate(parsed).colony?.stores.amount('sugar')).toBe(0);
   });
 
   it('accepts a game without a nest or a colony', () => {
