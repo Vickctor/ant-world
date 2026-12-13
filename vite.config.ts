@@ -41,5 +41,8 @@ export default defineConfig({
     include: ['tests/**/*.test.ts'],
     exclude: ['tests/e2e/**', 'node_modules/**'],
     environment: 'node',
+    // Scenario tests run minutes of headless simulation; a CI runner takes about
+    // twice as long as a dev machine, so the 5 s default is too tight for them.
+    testTimeout: 30_000,
   },
 });
