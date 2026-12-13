@@ -145,7 +145,8 @@ def publish(asset_id: str, creature: Creature, model: Model, paths,
     clips: dict[str, dict] = {}
     for name, action in model.actions.items():
         frames = writer.frame_count(action)
-        speed = spec.stride_length / frames if name == "walk" else 0.0
+        # Walking clips (walk, carry_walk) move over the ground; the others stand.
+        speed = spec.stride_length / frames if name.endswith("walk") else 0.0
         report = validate.check_clip(model.armature, action, frames, feet, spec.stride_length,
                                      speed)
         env.log(f"{name}: {frames} képkocka, legalább {report.min_feet_down} láb a földön, "

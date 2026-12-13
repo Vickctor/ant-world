@@ -4,6 +4,7 @@ import { StateHasher } from '../core/StateHasher';
 import { type EpochMs, simMs } from '../core/units';
 import type { GameClockView } from '../time/GameClock';
 import type { TimeView } from '../time/TimeController';
+import type { AphidColonies } from '../world/AphidColony';
 import type { SurfaceFood } from '../world/SurfaceFood';
 import type { Command } from './Command';
 import type { CommandProcessor } from './CommandProcessor';
@@ -49,6 +50,11 @@ export class Simulation {
   /** The garden's food, for queries. */
   get food(): SurfaceFood | null {
     return this.#state.food;
+  }
+
+  /** The aphids on the garden's plants, for queries (M1-07). */
+  get aphids(): AphidColonies | null {
+    return this.#state.aphids;
   }
 
   /** The colony, for queries; change it only through commands. */
@@ -104,6 +110,9 @@ export class Simulation {
     }
     if (state.food) {
       hasher.add(state.food);
+    }
+    if (state.aphids) {
+      hasher.add(state.aphids);
     }
     if (state.labor) {
       hasher.add(state.labor);

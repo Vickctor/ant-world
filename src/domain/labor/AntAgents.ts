@@ -3,12 +3,16 @@ import type { Colony } from '../colony/Colony';
 import type { Hashable, StateHasher } from '../core/StateHasher';
 import { FOOD_KINDS, type FoodKind } from '../world/FoodItem';
 
-export const TASKS = ['nest', 'scout', 'haul'] as const;
-/** What an ant works at (docs/ARCHITECTURE.md "NPC-hangyák"): inside, scouting, hauling a job. */
+export const TASKS = ['nest', 'scout', 'haul', 'tend'] as const;
+/**
+ * What an ant works at (docs/ARCHITECTURE.md "NPC-hangyák"): inside, scouting, hauling a
+ * piece of food home, or tending a plant's aphids for honeydew (M1-07).
+ */
 export type Task = (typeof TASKS)[number];
 export const TASK_NEST = 0;
 export const TASK_SCOUT = 1;
 export const TASK_HAUL = 2;
+export const TASK_TEND = 3;
 
 export const STEPS = [
   'wander',
@@ -19,11 +23,14 @@ export const STEPS = [
   'toStore',
   'unload',
   'return',
+  'toAphids',
+  'tend',
 ] as const;
 /**
  * Where an ant is in its task: the actions of docs/ARCHITECTURE.md "NPC-hangyák" (`MoveTo`,
- * `PickUp`, `Drop`, `Wait`) as the steps of a trip. Hauling is toFood → approach → take →
- * toStore → unload; scouting is patrol (… toFood → … unload, when it finds food) → return.
+ * `PickUp`, `Drop`, `Tend`, `Wait`) as the steps of a trip. Hauling is toFood → approach →
+ * take → toStore → unload; tending is toAphids → tend → toStore → unload; scouting is
+ * patrol (… the steps of a trip, when it finds food or aphids) → return.
  */
 export type Step = (typeof STEPS)[number];
 export const STEP_WANDER = 0;
@@ -34,6 +41,8 @@ export const STEP_TAKE = 4;
 export const STEP_TO_STORE = 5;
 export const STEP_UNLOAD = 6;
 export const STEP_RETURN = 7;
+export const STEP_TO_APHIDS = 8;
+export const STEP_TEND = 9;
 
 export const AGENT_STATES = ['idle', 'moving', 'working', 'resting'] as const;
 /** The four-state machine that carries out the steps. Idle ants choose what to do next. */
@@ -76,7 +85,7 @@ export class AntAgents implements Hashable {
   readonly timerMs: Float64Array;
   /** The job it holds a place on, or −1. */
   readonly job: Int32Array;
-  /** The food item it goes for or works at, or −1. */
+  /** The food item it goes for or works at, or the plant whose aphids it tends; or −1. */
   readonly item: Int32Array;
   /** What it carries home: `carryCode(kind)`, or CARRY_NOTHING. */
   readonly carryKind: Uint8Array;
@@ -127,6 +136,24 @@ export class AntAgents implements Hashable {
     let n = 0;
     for (let i = 0; i < this.count; i++) {
       if (this.task[i] === task) n++;
+    }
+    return n;
+  }
+
+  /** How many scouts are on their way up to plant `plant`'s aphids, or back with the news. */
+  findersAt(plant: number): number {
+    let n = 0;
+    for (let i = 0; i < this.count; i++) {
+      if (this.task[i] === TASK_TEND && this.job[i] === -1 && this.item[i] === plant) n++;
+    }
+    return n;
+  }
+
+  /** How many ants stand tending the aphids on garden plant `plant` now (`AphidTending`). */
+  tendersAt(plant: number): number {
+    let n = 0;
+    for (let i = 0; i < this.count; i++) {
+      if (this.task[i] === TASK_TEND && this.step[i] === STEP_TEND && this.item[i] === plant) n++;
     }
     return n;
   }

@@ -12,6 +12,7 @@ import {
   BONE_TABLE_FRAMES,
   TEXELS_PER_BONE,
 } from '@view3d/crowd/antRig';
+import { crowdClips } from '@view3d/crowd/crowdClips';
 import { buildPlaceholderAnt, type CrowdMeshData } from '@view3d/crowd/placeholderAnt';
 import { SnapshotCrowdWriter } from '@view3d/crowd/SnapshotCrowdWriter';
 import { bakePlaceholderClips } from '@view3d/crowd/syntheticClips';
@@ -135,8 +136,7 @@ export class SpikeScene {
     );
     const antMesh = buildPlaceholderAnt();
     const animation = {
-      walk: table.clips.walk,
-      idle: table.clips.idle,
+      clips: crowdClips(table.clips),
       strideMm: table.strideLengthMm,
       fps: BONE_TABLE_FPS,
     };

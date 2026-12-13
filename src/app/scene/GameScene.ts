@@ -1,5 +1,5 @@
 import type { SelectionController } from '@application/controllers/SelectionController';
-import type { FoodInfo } from '@application/SimulationPort';
+import type { AphidsInfo, FoodInfo } from '@application/SimulationPort';
 import { ANT_CASTE_QUEEN, type SnapshotBuffer } from '@application/SnapshotBuffer';
 import { NEST_SLICE } from '@content/blueprints/nestSlice';
 import { SeededRng } from '@domain/core/SeededRng';
@@ -8,6 +8,7 @@ import { REGION_NEST, REGION_SURFACE } from '@domain/world/Region';
 import type { AssetLoader } from '@view3d/assets/AssetLoader';
 import { createAntColorTable } from '@view3d/crowd/antColors';
 import { RegionCrowd } from '@view3d/crowd/RegionCrowd';
+import { AphidView } from '@view3d/garden/AphidView';
 import { FoodView } from '@view3d/garden/FoodView';
 import { GardenDecorView } from '@view3d/garden/GardenDecorView';
 import { GrassField } from '@view3d/garden/GrassField';
@@ -105,6 +106,8 @@ export class GameScene {
   readonly #selection: SelectionView;
   readonly #food: FoodView;
   readonly #foodSource: () => FoodInfo | null;
+  readonly #aphids: AphidView;
+  readonly #aphidSource: () => AphidsInfo | null;
   /** Starts due, so the first frame shows the food. */
   #foodPollS = FOOD_POLL_S;
   #windSeconds = 0;
@@ -116,6 +119,7 @@ export class GameScene {
     ants: SnapshotBuffer,
     selection: SelectionController,
     food: () => FoodInfo | null,
+    aphids: () => AphidsInfo | null,
   ) {
     const blueprint = ground.blueprint;
     this.#ants = ants;
@@ -151,6 +155,8 @@ export class GameScene {
     this.#decor = new GardenDecorView(loader, gardenDecor(ground));
     this.#foodSource = food;
     this.#food = new FoodView(loader, (x, z) => ground.terrain.heightAt(x, z));
+    this.#aphidSource = aphids;
+    this.#aphids = new AphidView(loader);
     this.#backdrop = new Backdrop(loader, {
       radiusMm: BACKDROP_RADIUS_MM,
       heightMm: (2 * Math.PI * BACKDROP_RADIUS_MM) / BACKDROP_REPEATS / BACKDROP_ASPECT,
@@ -163,6 +169,7 @@ export class GameScene {
       this.#terrain.object,
       this.#decor.object,
       this.#food.object,
+      this.#aphids.object,
       this.#backdrop.object,
       this.#surfaceAnts.object,
     );
@@ -287,6 +294,7 @@ export class GameScene {
     if (this.#foodPollS >= FOOD_POLL_S) {
       this.#foodPollS = 0;
       this.#food.sync(this.#foodSource());
+      this.#aphids.sync(this.#aphidSource());
     }
     if (garden) {
       if (this.#grass) {
@@ -303,6 +311,7 @@ export class GameScene {
     this.#terrain.dispose();
     this.#decor.dispose();
     this.#food.dispose();
+    this.#aphids.dispose();
     this.#backdrop.dispose();
     this.#grass?.dispose();
     this.#soil.dispose();

@@ -4,6 +4,7 @@ import type { ColonyLabor } from '../labor/ColonyLabor';
 import type { VoxelGrid } from '../soil/VoxelGrid';
 import type { GameClock } from '../time/GameClock';
 import type { TimeController } from '../time/TimeController';
+import type { AphidColonies } from '../world/AphidColony';
 import type { SurfaceFood } from '../world/SurfaceFood';
 import type { GameConfig } from './GameConfig';
 
@@ -23,6 +24,8 @@ export interface SimState {
   readonly colony: Colony | null;
   /** The food lying in the garden (M1-05); null where there is no garden. */
   readonly food: SurfaceFood | null;
+  /** The aphids on the garden's plants (M1-07); null where there is no garden. */
+  readonly aphids: AphidColonies | null;
   /**
    * Where the colony's ants are and what they are doing, the jobs and trip times (M1-06,
    * ADR-0024). Built with the navigation graphs, so `hydrate` leaves it null and the game

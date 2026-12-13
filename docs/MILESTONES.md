@@ -176,9 +176,18 @@ A kert, a kolónia és az irányítás egy előre kiásott fészekkel készül e
     - **Látvány:** a telt begy duzzadó potrohként, a falat a rágók előtt látszik, az élelem zsugorodik.
     - **Debug:** a panelen élelmet lehet ledobni a bejárat közelébe.
     - A `carry_walk` és a `feed` klip a tulajdonos döntése szerint az M1-07-ben készül.
-- [ ] **M1-07 Levéltetű-telep** · `m1-07-aphids`
+- [x] **M1-07 Levéltetű-telep** · `m1-07-aphids` ([ADR-0025](adr/0025-leveltetu-telep-es-a-noveny.md))
   - `PlantStem` navigációval, `AphidColony` logisztikus növekedéssel, `tendAphids` munka és `tend` klip, mézharmat a begyben; a levéltetű és a növény assetje; a `carry_walk` és a `feed` klip (az M1-06-ból).
   - Kipróbálás: a hangyák felmásznak a növényre, fejik a levéltetveket, és mézharmatot visznek haza.
+  - Eredmény:
+    - **Növény:** a pitypang (a tulajdonos döntése) saját régió. A hangyák a talajról a rögzített járólevélen át a virágszárra másznak, négy sávon, a szár körül is. Az út a recept állandóiból épül, teszt veti össze őket.
+    - **Útkeresés:** a `Pathfinder` több régión át vezet (fészek → kert → növény).
+    - **Telep:** logisztikus növekedés (r = 0,36 / nap, legfeljebb 60), levéltetűnként 0,1 mg mézharmat óránként, gondozva kétszer annyi. A kert idejének perces réseiben lép, így a betöltött játék hash-re egyezik.
+    - **Munka:** egy felderítő megtalálja és hírt visz (`AphidsFound`), utána a `tendAphids` munka hívja a fejőket (0,15 hangya / levéltetű, legfeljebb 8). A fejők 30 másodperces körökben töltik a begyüket, és hazaviszik.
+    - **Mentés:** 6-os séma, `world.aphids`; 5 → 6 migráció és arany mentés.
+    - **Látvány:** `carry_walk`, `feed`, `tend` klip; a levéltetvek a száron, a létszámnak megfelelően.
+    - **Debug:** a panel mutatja a fejőket, a fejőutakat és a telepet.
+    - A mézharmat-bevétel még kicsi a fogyasztáshoz képest; a hangolás az M2-08 dolga.
 - [ ] **M1-08 Irányítás** · `m1-08-directives`
   - `WorkShares` és `SetWorkShares`, felszíni jelölések (`MarkSurface`, `ClearMark`, `MarkRegistry`, `MarkerView`), `ColonyController`, munkamegosztás-panel.
   - Elfogadás: az arányok eltolása forgatókönyvtesztben eltolja a munkák megoszlását; a „kerüljétek” területre nem kerül munka.

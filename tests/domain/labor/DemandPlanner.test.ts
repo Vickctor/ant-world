@@ -1,14 +1,16 @@
+import { APHID_BALANCE } from '@content/balance/aphids';
 import { FOOD_BALANCE } from '@content/balance/food';
 import { LABOR_BALANCE } from '@content/balance/labor';
 import { DemandPlanner } from '@domain/labor/DemandPlanner';
 import { JobBoard } from '@domain/labor/JobBoard';
 import { foodNatures } from '@domain/labor/WorldOps';
+import { AphidColonies } from '@domain/world/AphidColony';
 import { FoodItem, type FoodItemData, type FoodLoad } from '@domain/world/FoodItem';
 import { SurfaceFood } from '@domain/world/SurfaceFood';
 import { describe, expect, it } from 'vitest';
 
 const NATURES = foodNatures(FOOD_BALANCE.kinds);
-const planner = new DemandPlanner(NATURES, LABOR_BALANCE);
+const planner = new DemandPlanner(NATURES, LABOR_BALANCE, APHID_BALANCE);
 
 function piece(id: number, kind: FoodItemData['kind'], changes: Partial<FoodItemData> = {}) {
   const k = FOOD_BALANCE.kinds[kind];
@@ -68,11 +70,32 @@ describe('DemandPlanner', () => {
     apple.spoil();
     const load: FoodLoad = { sugarMg: 0, proteinMg: 0 };
     crumb.take(planner.tripMg('biscuit'), load);
-    planner.update(jobs, food);
+    planner.update(jobs, food, null);
     expect(jobs.jobs.map((job) => job.target)).toEqual([10, 30]);
     expect(onCrumb.slots).toBe(2);
     drop.take(1, load);
-    planner.update(jobs, food);
+    planner.update(jobs, food, null);
     expect(jobs.jobs.map((job) => job.target)).toEqual([10]);
+  });
+
+  it('gives the aphids as many tenders as their number wants, and drops unknown ones', () => {
+    const aphids = new AphidColonies([
+      { plant: 0, count: 40, honeydewMg: 0, known: true, worldMs: null },
+      { plant: 1, count: 1_000, honeydewMg: 0, known: true, worldMs: null },
+      { plant: 2, count: 12, honeydewMg: 0, known: false, worldMs: null },
+    ]);
+    const jobs = new JobBoard();
+    const forty = jobs.post('tendAphids', 0, 1);
+    const crowd = jobs.post('tendAphids', 1, 1);
+    jobs.post('tendAphids', 2, 1);
+    jobs.post('tendAphids', 9, 1);
+    planner.update(jobs, new SurfaceFood(), aphids);
+    // 40 aphids want six tenders; a huge colony no more than the plant's limit.
+    expect(forty.slots).toBe(Math.round(40 * APHID_BALANCE.antsPerAphid));
+    expect(crowd.slots).toBe(LABOR_BALANCE.tend.maxSlots);
+    // Aphids nobody knows of, or none at all, have no job.
+    expect(jobs.jobs.map((job) => job.target)).toEqual([0, 1]);
+    planner.update(jobs, new SurfaceFood(), null);
+    expect(jobs.jobs).toEqual([]);
   });
 });

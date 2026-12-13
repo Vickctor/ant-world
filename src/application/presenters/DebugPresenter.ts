@@ -49,15 +49,31 @@ export interface DebugViewModel {
   readonly food: { readonly count: number; readonly spoiled: number } | null;
   /** The colony's work outside (M1-06); null without it. */
   readonly labor: LaborDebugModel | null;
+  /** The aphids on the garden's plants, all together (M1-07); null without a garden. */
+  readonly aphids: AphidsDebugModel | null;
 }
 
 export interface LaborDebugModel {
   readonly scouts: number;
   readonly haulers: number;
+  readonly tenders: number;
   readonly carrying: number;
   readonly jobs: number;
+  /** Hauling trips home, and their average. */
   readonly trips: number;
   readonly meanTripMs: number | null;
+  /** Trips home from the aphids (M1-07), and their average. */
+  readonly tendTrips: number;
+  readonly meanTendTripMs: number | null;
+}
+
+export interface AphidsDebugModel {
+  /** Whole aphids. */
+  readonly count: number;
+  /** Honeydew waiting for the ants, to 0.01 mg. */
+  readonly honeydewMg: number;
+  /** Colonies the scouts have found. */
+  readonly known: number;
 }
 
 /** Who is in the colony, until the ant card arrives (M1-03). */
@@ -157,7 +173,32 @@ export class DebugPresenter extends Presenter<DebugViewModel> {
       colony: DebugPresenter.#colony(port, previous?.colony ?? null),
       food: DebugPresenter.#food(port, previous?.food ?? null),
       labor: DebugPresenter.#labor(port, previous?.labor ?? null),
+      aphids: DebugPresenter.#aphids(port, previous?.aphids ?? null),
     };
+  }
+
+  static #aphids(port: SimulationPort, previous: AphidsDebugModel | null): AphidsDebugModel | null {
+    const info = port.query({ type: 'Aphids' });
+    if (!info) return null;
+    let count = 0;
+    let honeydew = 0;
+    let known = 0;
+    for (const colony of info.colonies) {
+      count += colony.count;
+      honeydew += colony.honeydewMg;
+      if (colony.known) known++;
+    }
+    const next: AphidsDebugModel = {
+      count,
+      honeydewMg: Math.round(honeydew * 100) / 100,
+      known,
+    };
+    return previous &&
+      previous.count === next.count &&
+      previous.honeydewMg === next.honeydewMg &&
+      previous.known === next.known
+      ? previous
+      : next;
   }
 
   static #labor(port: SimulationPort, previous: LaborDebugModel | null): LaborDebugModel | null {
@@ -166,18 +207,24 @@ export class DebugPresenter extends Presenter<DebugViewModel> {
     const next: LaborDebugModel = {
       scouts: info.scouts,
       haulers: info.haulers,
+      tenders: info.tenders,
       carrying: info.carrying,
       jobs: info.jobs.length,
-      trips: info.trips,
-      meanTripMs: info.meanTripMs,
+      trips: info.trips.haul.count,
+      meanTripMs: info.trips.haul.meanMs,
+      tendTrips: info.trips.tendAphids.count,
+      meanTendTripMs: info.trips.tendAphids.meanMs,
     };
     return previous &&
       previous.scouts === next.scouts &&
       previous.haulers === next.haulers &&
+      previous.tenders === next.tenders &&
       previous.carrying === next.carrying &&
       previous.jobs === next.jobs &&
       previous.trips === next.trips &&
-      previous.meanTripMs === next.meanTripMs
+      previous.meanTripMs === next.meanTripMs &&
+      previous.tendTrips === next.tendTrips &&
+      previous.meanTendTripMs === next.meanTendTripMs
       ? previous
       : next;
   }

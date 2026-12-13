@@ -2,6 +2,7 @@ import type { Colony } from '../colony/Colony';
 import type { NeedsEvaluator } from '../colony/NeedsEvaluator';
 import { MS_PER_DAY } from '../core/units';
 import type { SpeciesProfile } from '../species/SpeciesProfile';
+import type { AphidColonies } from '../world/AphidColony';
 import type { FoodItem } from '../world/FoodItem';
 import type { SurfaceFood } from '../world/SurfaceFood';
 import type { AntAgents } from './AntAgents';
@@ -34,11 +35,24 @@ export interface AntWhereabouts {
   readonly z: number;
 }
 
+/** What the jobs are about: the garden's food and the plants' aphids. */
+export interface LaborWorld {
+  readonly food: SurfaceFood;
+  readonly aphids: AphidColonies | null;
+}
+
+/** Where a garden plant stands (mm). */
+export interface PlantPlace {
+  readonly x: number;
+  readonly z: number;
+}
+
 /**
  * Who does which work (docs/ARCHITECTURE.md "NPC-hangyák"). The oldest workers go out, as
  * many as the colony needs: a quarter normally, up to half when food is known and the stores
  * run low. Of those, one always scouts; an idle one takes the job with the best score,
- * `demand × affinity(age) ÷ (1 + distance)`, while it has free places; without one it
+ * `demand × affinity(age) ÷ (1 + distance)`, while it has free places: hauling food home,
+ * or tending a plant's aphids (honeydew answers the sugar meter only). Without one it
  * scouts, while too few do; otherwise it stays in.
  *
  * Everything is worked out from the model when an ant asks, so a loaded game decides exactly
@@ -49,6 +63,7 @@ export class LaborAllocator {
   readonly #needs: NeedsEvaluator;
   readonly #balance: AllocationBalance;
   readonly #entrance: { readonly x: number; readonly z: number };
+  readonly #plants: readonly PlantPlace[];
   #chosen: Job | null = null;
 
   constructor(
@@ -56,11 +71,13 @@ export class LaborAllocator {
     needs: NeedsEvaluator,
     balance: AllocationBalance,
     entrance: { readonly x: number; readonly z: number },
+    plants: readonly PlantPlace[] = [],
   ) {
     this.#species = species;
     this.#needs = needs;
     this.#balance = balance;
     this.#entrance = entrance;
+    this.#plants = plants;
   }
 
   /** The job the last CHOICE_JOB claimed a place on. */
@@ -120,7 +137,7 @@ export class LaborAllocator {
     where: AntWhereabouts,
     colony: Colony,
     jobs: JobBoard,
-    food: SurfaceFood,
+    world: LaborWorld,
     bioNow: number,
   ): Choice {
     this.#chosen = null;
@@ -134,12 +151,26 @@ export class LaborAllocator {
     let bestScore = 0;
     for (const job of jobs.jobs) {
       if (job.free <= 0) continue;
-      const item = food.byId(job.target);
-      if (!item || item.spoiled || item.eaten) continue;
+      let demand: number;
+      let x: number;
+      let z: number;
+      if (job.kind === 'tendAphids') {
+        const plant = this.#plants[job.target];
+        if (!plant || !world.aphids?.byPlant(job.target)?.known) continue;
+        // Honeydew is sugar only.
+        demand = 1 + this.urgency(colony, 'sugar');
+        x = plant.x;
+        z = plant.z;
+      } else {
+        const item = world.food.byId(job.target);
+        if (!item || item.spoiled || item.eaten) continue;
+        demand = this.demand(colony, item);
+        x = item.x;
+        z = item.z;
+      }
       const affinity = this.#species.workAffinity(WORK_OF_JOB[job.kind], ageDays, 'worker');
-      const distance = this.#distance(where, item);
-      const score =
-        (this.demand(colony, item) * affinity) / (1 + distance / this.#balance.distanceScaleMm);
+      const distance = this.#distance(where, x, z);
+      const score = (demand * affinity) / (1 + distance / this.#balance.distanceScaleMm);
       if (score > bestScore) {
         best = job;
         bestScore = score;
@@ -163,11 +194,8 @@ export class LaborAllocator {
     );
   }
 
-  #distance(where: AntWhereabouts, item: FoodItem): number {
-    if (where.outside) return Math.hypot(item.x - where.x, item.z - where.z);
-    return (
-      this.#balance.nestDistanceMm +
-      Math.hypot(item.x - this.#entrance.x, item.z - this.#entrance.z)
-    );
+  #distance(where: AntWhereabouts, x: number, z: number): number {
+    if (where.outside) return Math.hypot(x - where.x, z - where.z);
+    return this.#balance.nestDistanceMm + Math.hypot(x - this.#entrance.x, z - this.#entrance.z);
   }
 }

@@ -1,8 +1,8 @@
-import type { ActivityKind } from '@domain/agents/AntActivity';
+import type { ActivityKind, AntActivity } from '@domain/agents/AntActivity';
 import type { Caste } from '@domain/colony/Ant';
 import { MS_PER_DAY } from '@domain/core/units';
 import type { FoodKind } from '@domain/world/FoodItem';
-import { REGION_NEST } from '@domain/world/Region';
+import { REGION_NEST, REGION_PLANT } from '@domain/world/Region';
 import type { ChamberPurpose } from '@domain/world/Zone';
 import type { SelectionController } from '../controllers/SelectionController';
 import type { SimulationPort } from '../SimulationPort';
@@ -10,8 +10,11 @@ import { Presenter } from './Presenter';
 
 export { ANT_NAME_MAX_LENGTH } from '@domain/colony/Ant';
 
-/** Where an ant is, as the card says it: the garden, a tunnel, or a chamber by its purpose. */
-export type AntPlace = 'garden' | 'tunnel' | ChamberPurpose;
+/**
+ * Where an ant is, as the card says it: the garden, up a plant (M1-07), a tunnel, or a
+ * chamber by its purpose.
+ */
+export type AntPlace = 'garden' | 'plant' | 'tunnel' | ChamberPurpose;
 
 /** The picked ant, as its journal card shows it. */
 export interface AntCardModel {
@@ -66,16 +69,18 @@ export class AntCardPresenter extends Presenter<AntCardViewModel> {
       caste: ant.caste,
       ageDays: Math.max(0, Math.floor((now - ant.bornAt) / MS_PER_DAY)),
       activity: activity?.kind ?? null,
-      place: !activity
-        ? null
-        : activity.region !== REGION_NEST
-          ? 'garden'
-          : (activity.chamber ?? 'tunnel'),
+      place: placeOf(activity),
       food: activity?.food ?? null,
     };
     // The same object when nothing changed, so the card does not redraw.
     return { card: sameCard(previous, card) ? previous : card, following: selection.following };
   }
+}
+
+function placeOf(activity: AntActivity | null): AntPlace | null {
+  if (!activity) return null;
+  if (activity.region === REGION_NEST) return activity.chamber ?? 'tunnel';
+  return activity.region >= REGION_PLANT ? 'plant' : 'garden';
 }
 
 function sameCard(a: AntCardModel | null, b: AntCardModel): a is AntCardModel {

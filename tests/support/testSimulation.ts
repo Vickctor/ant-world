@@ -35,6 +35,7 @@ export function createState(seed = 1, phase: GamePhase = 'established'): SimStat
     nest: null,
     colony: null,
     food: null,
+    aphids: null,
     labor: null,
   };
 }

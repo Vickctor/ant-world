@@ -1,11 +1,17 @@
+import { ANT_CLIPS } from '@application/SnapshotBuffer';
+import type { AntClip } from '@domain/sim/RenderSnapshot';
 import { AntCrowdView } from '../crowd/AntCrowdView';
 import { createAntColorTable } from '../crowd/antColors';
+import { isStepping } from '../crowd/crowdClips';
 import { Group } from '../gfx/three';
 import type { AssetHandle, AssetId, AssetLoader, CreatureData } from './AssetLoader';
 import type { ShowcaseSlotState } from './AssetShowcase';
 
-/** What the creatures do: stand (`idle`) or walk in a circle (`walk`). */
-export type ShowcaseClip = 'idle' | 'walk';
+/**
+ * What the creatures do: any of the game's clips. The walking ones (`walk`, `carry_walk`)
+ * circle their spot; the others play on the spot.
+ */
+export type ShowcaseClip = AntClip;
 
 const LEVELS = 3;
 const CIRCLE_RADIUS_MM = 3.5;
@@ -20,8 +26,9 @@ const MID_BRIGHTNESS = 128;
 /**
  * The asset viewer's rigged model (`/?viewer=ant_worker`): its three levels of detail side by
  * side, each one ant drawn by the game's crowd renderer from the baked bone table. Standing,
- * they play `idle`; walking, they circle their spot, and the walk cycle advances with the
- * distance covered (stride length), as in the game, so the feet should not slide.
+ * they play `idle`, `feed` or `tend`; walking, they circle their spot, and the walk cycle
+ * advances with the distance covered (stride length), as in the game, so the feet should not
+ * slide.
  */
 export class CreatureShowcase {
   readonly object = new Group();
@@ -88,15 +95,17 @@ export class CreatureShowcase {
 
   /** Advances the clip and writes every ant's instance data; no allocation. */
   update(dtSeconds: number): void {
-    const { walk, idle, strideMm, fps } = this.#data().animation;
-    const walking = this.#clip === 'walk';
+    const { clips, strideMm, fps } = this.#data().animation;
+    const code = ANT_CLIPS.indexOf(this.#clip);
+    const clip = clips[code] ?? clips[0];
+    if (!clip) return;
+    const walking = isStepping(code);
     if (walking) {
       const distance = WALK_SPEED_MM_S * dtSeconds;
       this.#angle = (this.#angle + distance / CIRCLE_RADIUS_MM) % (2 * Math.PI);
       this.#walkPhase = (this.#walkPhase + distance / strideMm) % 1;
     }
-    this.#idlePhase = (this.#idlePhase + (dtSeconds * fps) / idle.frames) % 1;
-    const clip = walking ? walk : idle;
+    this.#idlePhase = (this.#idlePhase + (dtSeconds * fps) / clip.frames) % 1;
     const phase = walking ? this.#walkPhase : this.#idlePhase;
     const frame = clip.start + Math.min(clip.frames - 1, Math.floor(phase * clip.frames));
     const spacing = this.#spacing();

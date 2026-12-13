@@ -21,11 +21,12 @@ export class NpcSystem implements SimSystem {
   }
 
   update(context: SystemContext): void {
-    const { colony, food } = context.state;
+    const { colony, food, aphids } = context.state;
     if (!colony || !food) return;
     const ctx = this.#ctx;
     ctx.colony = colony;
     ctx.food = food;
+    ctx.aphids = aphids;
     ctx.events = context.events;
     ctx.tick = context.tick;
     ctx.simMs = context.simMs;
@@ -48,7 +49,7 @@ export class LaborPlanSystem implements SimSystem {
   }
 
   update(context: SystemContext): void {
-    const food = context.state.food;
-    if (food) this.#planner.update(this.#labor.jobs, food);
+    const { food, aphids } = context.state;
+    if (food) this.#planner.update(this.#labor.jobs, food, aphids);
   }
 }

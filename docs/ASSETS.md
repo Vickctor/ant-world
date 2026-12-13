@@ -42,7 +42,7 @@ assets-src/
   pipeline/doctor.py         az assets:doctor füsttesztje
   pipeline/hvart/            közös Python-könyvtár
   recipes/                   palette.py props.py (M0-09), ant_worker.py (M0-10), garden_props.py backdrop.py
-                             (M1-01); később ant_queen.py brood.py food.py plants.py aphid.py textures.py
+                             (M1-01, a levéltetű az M1-07-től); később ant_queen.py brood.py food.py textures.py
   blend/generated/           eldobható, mindig újragenerálható (gitignore)
   blend/adopted/             kézzel finomított, átvett fájlok (commitolva)
   blend/backup/              időbélyeges másolatok, mielőtt a pipeline egy átvett fájlt ment (gitignore)
@@ -129,7 +129,7 @@ A **csontozott modellekre** (lények, `kind: "creature"`) ezen felül:
 | --- | --- |
 | Csontváz | Egyetlen skin, pontosan a szerződés csontjaival (a lenti lista, a `src/view3d/crowd/antRig.ts` sorrendjében); a csontváz neve `<id>_rig` |
 | Részletességi szintek | Mindhárom szint ugyanahhoz a csontvázhoz kötött, egységnyi transzformációval; a LOD1 egyszerűbb, mint a LOD0, a LOD2, mint a LOD1 |
-| Klipek | Kötelező: `idle`, `walk`; 30 fps; az action 0..N képkockán, az utolsó kulcs egyezik az elsővel (1e-4-es tűrés a `.glb`-ben) |
+| Klipek | Kötelező: `idle`, `walk`, `carry_walk`, `feed`, `tend` (M1-07); 30 fps; az action 0..N képkockán, az utolsó kulcs egyezik az elsővel (1e-4-es tűrés a `.glb`-ben) |
 | Talajkontaktus | A csonttáblán lejátszva minden képkockán legalább három láb a földön, a talpcsúszás a lépéshossz 2%-a alatt; a talppontokat (`feet`) a manifest adja |
 | Manifest | Csontok, foglalatok, klipek (képkocka, fps, a mért legkevesebb talajon lévő láb és csúszás), lépéshossz, testhossz, talppontok, helyettesítő |
 
@@ -207,7 +207,7 @@ root
 - **Királynő:** az `AntSpec` felülírása (kb. kétszeres méret, nagyobb tor és potroh, szárnycsonkok vagy leszálláskor szárnyak), saját csonttáblával, `lay` és `dealate` klippel.
 - **Pete, lárva, báb, földgolyó, hulladék, penészfolt:** csontváz nélküli kellékek egy közös `props.glb` fájlban; a lárva enyhe mozgását a csúcsárnyaló adja.
 - **Ételek** (a `props.py` kellékei között): mézharmatcsepp, elhullott légy, magvak (három ibolyamag elaioszómával), kekszmorzsa, almaszelet (az M1-05-ben); később tücsök, gyümölcsdarab, süteménydarab. A méretváltozatok a modell nagyítása (0,75 / 1 / 1,3), a romlott darab az anyag sötétebb másolata ([ADR-0023](adr/0023-veletlen-elelem-es-a-kert-ideje.md)). A fogyást a nézet csökkenő mérettel mutatja: a maradék térfogat köbgyöke, legfeljebb az eredeti 30%-áig (M1-06).
-- **Levéltetű:** kis, csontváz nélküli kellék, enyhe csúcsárnyalós mozgással, a növényszáron példányosítva.
+- **Levéltetű:** kis, csontváz nélküli kellék (`garden_props.py`, `aphid`), a növényszár ülőhelyeire egy hálóba sütve (M1-07). Az enyhe csúcsárnyalós mozgás később jön.
 - **Tetem:** a dolgozó hangya `dead` klippel és deszaturált palettasorral, külön modell nélkül.
 
 ### Asset-ütemezés
@@ -218,7 +218,7 @@ root
 | Dolgozó hangya v1 (háló, csontváz, `idle`, `walk`) | M0-10 |
 | Kert: kövek, lehullott levelek, kerti növény (pitypang), háttér (sövény, kerítés); a terep és a fű TypeScriptben készül | M1-01 |
 | Ételek: magvak, almaszelet (a többi már az M0-09-ben elkészült) | M1-05 |
-| Levéltetű, a telep növénye, `tend`, `carry_walk`, `feed` | M1-07 (a `carry_walk` és a `feed` az M1-06-ból került át) |
+| Levéltetű, `tend`, `carry_walk`, `feed`; a telep növénye a meglévő pitypang, rögzített járólevéllel | M1-07 (a `carry_walk` és a `feed` az M1-06-ból került át) |
 | Esőcsepp, pocsolyafolt | M1-09 |
 | `rest` | M1-12 |
 | Királynő, pete, lárva, báb, `lay` | M2-01 |
@@ -289,7 +289,7 @@ A Three.js-ben nincs példányosított, csontozott háló, és 300 külön `Skin
   - kétoldalas, árnyékot kap, de nem vet;
   - sűrűség a gyepen: alacsony fokozaton 50, közepesen 120, magason 300 csomó/dm².
 - **Élelem:** a `FoodView` fajtánként egy friss és egy romlott hálóba süti a darabokat a `GardenDecorView` sütőjével, a terep legalacsonyabb pontjára a darab alatt; csak akkor épít újra, ha az élelem változott (óránként néhányszor).
-- **Növények, kövek, levelek:** kevés, palettaanyagú modell (`garden_props.py`); a `GardenDecorView` assetenként egyetlen összevont hálóba süti az összes helyüket, így a díszlet hét rajzolási hívás. A köveket a tervrajz sugarához méretezi (ugyanezt kerülik a hangyák). A levéltetű-telep növénye külön modell lesz, mert a hangyák járnak rajta.
+- **Növények, kövek, levelek:** kevés, palettaanyagú modell (`garden_props.py`); a `GardenDecorView` assetenként egyetlen összevont hálóba süti az összes helyüket, így a díszlet hét rajzolási hívás. A köveket a tervrajz sugarához méretezi (ugyanezt kerülik a hangyák). A levéltetű-telep növénye a meglévő pitypang ([ADR-0025](adr/0025-leveltetu-telep-es-a-noveny.md)): az első levele a „járólevél”, rögzített hosszal és iránnyal, és a játék a recept állandóiból (`PATH_LEAF_*`, `LEAF_*`, `FLOWER_STALK*`) építi a hangyák útját a levélen és a virágszáron. A `content/blueprints/plantShapes.ts` ugyanezeket a számokat tartja, egy teszt a receptből olvassa ki és veti össze őket. A levéltetű (`aphid`, kb. 2 mm, sötét olajzöld, körtealakú potroh) kellék; az `AphidView` a szár ülőhelyeire egy hálóba süti, háttal a szártól.
 - **Szelet háló:** surface nets chunkonként a workerben, 1–2 simító menettel; a határcellák csúcsai a metszetsíkra illeszkednek, így éles, lapos metszet látszik a járatok körvonalával. A szelet teteje a felszíni bejáratnál találkozik a tereppel.
 - **Csúcsadatok:** szín = a talajtípus alapszíne, alfa = voxel-környezeti takarás (26 szomszéd alapján); egy 4 × u8 attribútum: talajtípus, mélység a metszetsíktól, lazaság, tartalék.
 - **Anyag:** alapszín × háromsíkú (triplanar) szemcsetextúra (±12%); alacsony fokozaton síkvetítés. A nedvesség egy kis textúrából sötétít (×0,62) és enyhe csillogást ad, újrahálózás nélkül; a szelet és a felszín külön mezőt kap.

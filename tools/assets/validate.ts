@@ -15,7 +15,7 @@ export const CONTRACT = {
   identityTolerance: 1e-6,
   paletteSizePx: 128,
   /** Rigged models (docs/ASSETS.md "A hangya"). */
-  requiredClips: ['idle', 'walk'],
+  requiredClips: ['idle', 'walk', 'carry_walk', 'feed', 'tend'],
   clipFps: 30,
   loopTolerance: 1e-4,
   footGroundMm: 0.01,

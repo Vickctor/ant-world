@@ -8,8 +8,12 @@ import {
 export { carriedKind } from '@domain/labor/AntAgents';
 export {
   ANT_CASTE_QUEEN,
+  ANT_CLIP_CARRY_WALK,
+  ANT_CLIP_FEED,
   ANT_CLIP_IDLE,
+  ANT_CLIP_TEND,
   ANT_CLIP_WALK,
+  ANT_CLIPS,
   SNAPSHOT_POSE_FLOATS,
   SNAPSHOT_VISUAL_BYTES,
 } from '@domain/sim/RenderSnapshot';

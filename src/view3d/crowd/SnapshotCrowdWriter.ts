@@ -1,18 +1,19 @@
 import {
-  ANT_CLIP_WALK,
+  ANT_CLIP_IDLE,
   SNAPSHOT_POSE_FLOATS,
   SNAPSHOT_VISUAL_BYTES,
 } from '@application/SnapshotBuffer';
 import type { RenderSnapshot } from '@domain/sim/RenderSnapshot';
 import { CROWD_FLOATS_PER_ANT, CROWD_LOOK_BYTES } from './AntCrowdView';
 import type { ClipRange } from './antRig';
+import { isStepping } from './crowdClips';
 
 const CROSSFADE_S = 0.15;
 const SIZE_VARIATION = 0.07;
 
 export interface CrowdAnimation {
-  readonly walk: ClipRange;
-  readonly idle: ClipRange;
+  /** The bone table's range of every clip, by its code (ANT_CLIPS; `crowdClips`). */
+  readonly clips: readonly ClipRange[];
   /** Distance of one walk cycle at scale 1, so feet do not slide. */
   readonly strideMm: number;
   /** Bone table frames per second. */
@@ -21,9 +22,10 @@ export interface CrowdAnimation {
 
 /**
  * Turns render snapshots into a crowd's instance data (docs/ARCHITECTURE.md "Pillanatkép"):
- * the ants of one region, interpolated between the last two snapshots, with the walk cycle
- * driven by the distance actually covered on screen and a short crossfade between clips;
- * what they carry rides along (the crop's fill, the bite's code).
+ * the ants of one region, interpolated between the last two snapshots, in the clip the model
+ * asks for, with a short crossfade from the one before. Walking clips advance with the
+ * distance actually covered on screen, the others with time. What they carry rides along
+ * (the crop's fill, the bite's code).
  * Size and colour variation come from each ant's id, so they never change; a caste can be
  * drawn larger (the queen). Per-ant state lives in arrays sized once; nothing is allocated
  * per frame.
@@ -35,10 +37,13 @@ export class SnapshotCrowdWriter {
   readonly #lookRow: number;
   /** Size per caste byte (RenderSnapshot.ts); a caste not listed is drawn at 1. */
   readonly #casteScales: readonly number[];
+  /** Where each ant is in the walking clips (by distance) and in the others (by time), 0…1. */
   readonly #walkPhase: Float32Array;
   readonly #idlePhase: Float32Array;
   readonly #fade: Float32Array;
+  /** The clip each ant shows, and the one it fades from; −1 before its first frame. */
   readonly #clip: Int8Array;
+  readonly #from: Int8Array;
   readonly #last: Float32Array;
   readonly #lastRegion: Int16Array;
   /** The ant id of each instance written last. */
@@ -60,6 +65,7 @@ export class SnapshotCrowdWriter {
     this.#idlePhase = new Float32Array(capacity);
     this.#fade = new Float32Array(capacity).fill(1);
     this.#clip = new Int8Array(capacity).fill(-1);
+    this.#from = new Int8Array(capacity).fill(-1);
     this.#last = new Float32Array(capacity * 3);
     this.#lastRegion = new Int16Array(capacity).fill(-1);
     this.#idOf = new Uint32Array(capacity);
@@ -101,7 +107,7 @@ export class SnapshotCrowdWriter {
       instances.length / CROWD_FLOATS_PER_ANT,
       current.antCount,
     );
-    const { walk, idle, strideMm, fps } = this.#animation;
+    const { clips, strideMm, fps } = this.#animation;
     let n = 0;
     for (let i = 0; i < capacity; i++) {
       const visual = i * SNAPSHOT_VISUAL_BYTES;
@@ -147,20 +153,24 @@ export class SnapshotCrowdWriter {
       this.#last[l + 2] = instances[o + 2] ?? 0;
       this.#lastRegion[i] = region;
 
-      const walking = current.antVisual[visual + 2] === ANT_CLIP_WALK;
-      const clip = walking ? 1 : 0;
-      if (this.#clip[i] !== clip) {
-        this.#fade[i] = this.#clip[i] === -1 ? 1 : 0;
+      const asked = current.antVisual[visual + 2] ?? ANT_CLIP_IDLE;
+      const clip = asked < clips.length ? asked : ANT_CLIP_IDLE;
+      const shown = this.#clip[i] ?? -1;
+      if (shown !== clip) {
+        this.#from[i] = shown === -1 ? clip : shown;
+        this.#fade[i] = shown === -1 ? 1 : 0;
         this.#clip[i] = clip;
       } else {
         this.#fade[i] = Math.min(1, (this.#fade[i] ?? 1) + dtSeconds / CROSSFADE_S);
       }
+      const from = this.#from[i] ?? clip;
+      // A clip that stands still runs at its own length; while walking, the one faded from.
+      const timed = clips[isStepping(clip) ? from : clip] ?? clips[ANT_CLIP_IDLE];
       this.#walkPhase[i] = ((this.#walkPhase[i] ?? 0) + moved / (strideMm * scale)) % 1;
-      this.#idlePhase[i] = ((this.#idlePhase[i] ?? 0) + dtSeconds / (idle.frames / fps)) % 1;
-      const walkFrame = walk.start + Math.floor((this.#walkPhase[i] ?? 0) * walk.frames);
-      const idleFrame = idle.start + Math.floor((this.#idlePhase[i] ?? 0) * idle.frames);
-      instances[o + 8] = walking ? idleFrame : walkFrame;
-      instances[o + 9] = walking ? walkFrame : idleFrame;
+      this.#idlePhase[i] =
+        ((this.#idlePhase[i] ?? 0) + (dtSeconds * fps) / (timed?.frames ?? 1)) % 1;
+      instances[o + 8] = this.#frame(from, i);
+      instances[o + 9] = this.#frame(clip, i);
       instances[o + 10] = this.#fade[i] ?? 1;
       instances[o + 11] = (current.antCrop[i] ?? 0) / 255;
 
@@ -175,6 +185,14 @@ export class SnapshotCrowdWriter {
     }
     this.#written = n;
     return n;
+  }
+
+  /** The bone table frame of clip `code` for ant slot `i`, at its phase. */
+  #frame(code: number, i: number): number {
+    const range = this.#animation.clips[code] ?? this.#animation.clips[ANT_CLIP_IDLE];
+    if (!range) return 0;
+    const phase = (isStepping(code) ? this.#walkPhase[i] : this.#idlePhase[i]) ?? 0;
+    return range.start + Math.min(range.frames - 1, Math.floor(phase * range.frames));
   }
 }
 

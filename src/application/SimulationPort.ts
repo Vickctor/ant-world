@@ -11,6 +11,9 @@ import type { TimePolicy } from '@domain/time/TimePolicy';
 import type { FoodKind } from '@domain/world/FoodItem';
 import type { SnapshotBuffer } from './SnapshotBuffer';
 
+/** The aphid seats' layout, for the view (which may import only types from the domain). */
+export { APHID_SEAT_FLOATS } from '@domain/world/PlantStem';
+
 /** Time settings and clocks, as plain data. */
 export interface TimeInfo {
   readonly tick: number;
@@ -75,18 +78,47 @@ export interface JobInfo {
   readonly taken: number;
 }
 
+/** One kind of trip: how many brought food home, and their average (ms; null before one). */
+export interface TripInfo {
+  readonly count: number;
+  readonly meanMs: number | null;
+}
+
 /** The colony's work at a glance (M1-06): who is out, the jobs, the trip times. */
 export interface LaborInfo {
   /** Workers scouting the garden. */
   readonly scouts: number;
-  /** Workers on a job (on their way, at the food, carrying, handing over). */
+  /** Workers hauling food (on their way, at the food, carrying, handing over). */
   readonly haulers: number;
+  /** Workers tending aphids, or on their way to them or home with honeydew (M1-07). */
+  readonly tenders: number;
   /** Workers carrying food home now. */
   readonly carrying: number;
   readonly jobs: readonly JobInfo[];
-  /** The average trip, ms; null before the first. */
-  readonly meanTripMs: number | null;
-  readonly trips: number;
+  readonly trips: Readonly<Record<JobKind, TripInfo>>;
+}
+
+/** The aphids on one garden plant (M1-07), as plain data. */
+export interface AphidColonyInfo {
+  /** The plant's index in the garden's blueprint. */
+  readonly plant: number;
+  /** Whole aphids on it. */
+  readonly count: number;
+  /** Fresh honeydew waiting for the ants (mg). */
+  readonly honeydewMg: number;
+  /** Whether the colony's scouts have found them. */
+  readonly known: boolean;
+  /**
+   * Where they sit on the plant, in the order they fill the seats: position (mm) and
+   * orientation quaternion, `APHID_SEAT_FLOATS` each. The same array every time.
+   */
+  readonly seats: Float32Array;
+}
+
+/** The garden's aphids; `version` changes whenever a colony's look does. */
+export interface AphidsInfo {
+  readonly version: number;
+  readonly colonies: readonly AphidColonyInfo[];
 }
 
 /** Serializable read requests, so the simulation can later move to a worker unchanged. */
@@ -97,6 +129,7 @@ export type Query =
   | { readonly type: 'Ant'; readonly id: number }
   | { readonly type: 'Needs' }
   | { readonly type: 'Food' }
+  | { readonly type: 'Aphids' }
   | { readonly type: 'Labor' };
 
 export interface QueryResults {
@@ -110,6 +143,8 @@ export interface QueryResults {
   readonly Needs: NeedsReport | null;
   /** The same object while nothing changed; null without a garden. */
   readonly Food: FoodInfo | null;
+  /** A new object every time (the honeydew flows); null without a garden. */
+  readonly Aphids: AphidsInfo | null;
   /** Null where the ants do not work (the measurement scene). */
   readonly Labor: LaborInfo | null;
 }

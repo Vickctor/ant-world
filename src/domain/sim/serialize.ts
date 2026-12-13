@@ -28,6 +28,7 @@ export function serialize(state: SimState, scheduler: SystemScheduler): SaveGame
         ? { lastSlot: state.food.lastSlot, items: state.food.items.map((item) => item.data()) }
         : null,
       labor: state.labor ? state.labor.save() : null,
+      aphids: state.aphids ? state.aphids.save() : null,
     },
   };
 }

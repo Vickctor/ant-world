@@ -4,6 +4,7 @@ import type { RngState } from '../core/Rng';
 import type { SavedLabor } from '../labor/ColonyLabor';
 import type { SoilMaterialId } from '../soil/SoilMaterial';
 import type { GamePhase } from '../time/GamePhase';
+import type { SavedAphids } from '../world/AphidColony';
 import type { FoodItemData } from '../world/FoodItem';
 import type { GameConfig } from './GameConfig';
 import type { SystemTiming } from './SystemScheduler';
@@ -13,7 +14,7 @@ import type { SystemTiming } from './SystemScheduler';
  * refused (ADR-0018). Raising it needs a migration and a golden save of the old version
  * (`tests/golden-saves`).
  */
-export const SAVE_SCHEMA_VERSION = 5;
+export const SAVE_SCHEMA_VERSION = 6;
 
 /**
  * The whole model as plain data: what `serialize` writes and `hydrate` reads. Typed arrays
@@ -56,6 +57,11 @@ export interface SavedWorld {
    * schema 5); null without a colony, or in older saves, whose ants are placed anew.
    */
   readonly labor: SavedLabor | null;
+  /**
+   * The aphids on the garden's plants (M1-07, schema 6); null without a garden, or in older
+   * saves, whose plants get a new colony each.
+   */
+  readonly aphids: readonly SavedAphids[] | null;
 }
 
 export interface SavedFood {

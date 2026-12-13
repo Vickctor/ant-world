@@ -2,7 +2,7 @@ import { UNREACHABLE } from '@domain/nav/NavGraph';
 import { NavSpace } from '@domain/nav/NavSpace';
 import { Pathfinder } from '@domain/nav/Pathfinder';
 import { AIR } from '@domain/soil/SoilMaterial';
-import { REGION_NEST, REGION_SURFACE } from '@domain/world/Region';
+import { REGION_NEST, REGION_PLANT, REGION_SURFACE } from '@domain/world/Region';
 import { SurfaceNav } from '@domain/world/SurfaceNav';
 import { SurfaceTerrain } from '@domain/world/SurfaceTerrain';
 import { describe, expect, it } from 'vitest';
@@ -82,6 +82,40 @@ describe('Pathfinder', () => {
     expect(pathfinder.portalBetween(REGION_SURFACE, REGION_NEST)?.here.cell).toBe(entrance);
     expect(pathfinder.portalBetween(REGION_NEST, REGION_SURFACE)?.here.cell).toBe(shaftTop);
     expect(pathfinder.portalBetween(REGION_NEST, REGION_NEST)).toBeNull();
+  });
+
+  it('routes through the garden between regions no portal joins', () => {
+    const { surface, nest, entrance, shaftTop } = world();
+    // A third region (a plant, M1-07) joined to the garden only.
+    const plant = new SurfaceNav(new SurfaceTerrain(4, 5, new Float32Array(25)), 5, [], 0);
+    const foot = surface.cellAt(20, 20);
+    const pathfinder = new Pathfinder(
+      [surface, nest, plant],
+      [
+        {
+          a: { region: REGION_SURFACE, cell: entrance },
+          b: { region: REGION_NEST, cell: shaftTop },
+        },
+        { a: { region: REGION_SURFACE, cell: foot }, b: { region: REGION_PLANT, cell: 0 } },
+      ],
+      2,
+    );
+    // From the nest to the plant: first out of the nest.
+    const out = pathfinder.portalBetween(REGION_NEST, REGION_PLANT);
+    expect(out?.here.cell).toBe(shaftTop);
+    expect(out?.there.region).toBe(REGION_SURFACE);
+    // From the plant to the nest: first down to the garden.
+    const down = pathfinder.portalBetween(REGION_PLANT, REGION_NEST);
+    expect(down?.here.cell).toBe(0);
+    expect(down?.there).toEqual({ region: REGION_SURFACE, cell: foot });
+    // From the garden, straight on.
+    expect(pathfinder.portalBetween(REGION_SURFACE, REGION_PLANT)?.here.cell).toBe(foot);
+  });
+
+  it('knows no way to a region no portal leads to', () => {
+    const { surface, nest } = world();
+    const pathfinder = new Pathfinder([surface, nest], [], 2);
+    expect(pathfinder.portalBetween(REGION_SURFACE, REGION_NEST)).toBeNull();
   });
 
   it('looks ahead in a straight line on the surface', () => {

@@ -44,6 +44,20 @@ export const LABOR_BALANCE = {
      */
     unloadMs: 20_000,
   },
+  /** Tending a plant's aphids (M1-07, ADR-0025). */
+  tend: {
+    /**
+     * One round of drumming the aphids and drinking the drops they give (estimate: an
+     * aphid gives a drop when an ant drums it, every few minutes).
+     */
+    roundMs: 30_000,
+    /** It goes home once its crop is this full… */
+    fullShare: 0.9,
+    /** …or with what it has once its trip has lasted this long (estimate). */
+    maxTripMs: 8 * 60_000,
+    /** At most this many ants tend one plant's aphids at once. */
+    maxSlots: 8,
+  },
   /** From an ant's centre to the food's edge while it works there. */
   reachMm: 2.5,
   /** One ant fits per this much of the food's rim; a job never has more places. */

@@ -66,6 +66,21 @@ describe('GardenGround', () => {
     }
   });
 
+  it('stands a plant on the lowest ground under its middle', () => {
+    const ground = new GardenGround(GARDEN_PATCH);
+    const plant = GARDEN_PATCH.plants[0];
+    const base = ground.plantBase(plant);
+    const reach = plant.radiusMm / 2;
+    expect(base).toBe(ground.lowestUnder(plant.x, plant.z, reach));
+    expect(base).toBeLessThanOrEqual(ground.terrain.heightAt(plant.x, plant.z));
+    for (let k = 0; k < 8; k++) {
+      const angle = (k / 8) * Math.PI * 2;
+      const x = plant.x + Math.cos(angle) * reach;
+      const z = plant.z + Math.sin(angle) * reach;
+      expect(base).toBeLessThanOrEqual(ground.terrain.heightAt(x, z));
+    }
+  });
+
   it('is the same garden every time', () => {
     const again = new GardenGround(GARDEN_PATCH);
     for (const [x, z] of [

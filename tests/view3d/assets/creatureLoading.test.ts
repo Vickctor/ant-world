@@ -149,7 +149,10 @@ describe('the ant in the game', () => {
       layout.width,
       layout.height,
     ]);
-    expect(handle.data.animation.walk).toEqual(layout.clips.walk);
+    // Every clip the game asks for, by its code (ANT_CLIPS), straight from the bone table.
+    expect(handle.data.animation.clips).toEqual(
+      ['idle', 'walk', 'carry_walk', 'feed', 'tend'].map((name) => layout.clips[name]),
+    );
     expect(handle.data.animation.strideMm).toBe(item.strideLength);
     loader.dispose();
   });

@@ -1,0 +1,29 @@
+/**
+ * The aphids on the garden's plants (M1-07, ADR-0025): how they grow and how much honeydew
+ * they give. Counts, milligrams of fresh honeydew; the honeydew's sugar is the honeydew
+ * drop's (content/balance/food.ts). Sources in ADR-0025 "Források".
+ */
+export const APHID_BALANCE = {
+  /**
+   * Intrinsic rate of increase per day: 0.36 (rm 0.359 of Aphis, Frazer 1972; 5 aphids
+   * became 132–147 in a week in Oliver et al. 2012, which is faster). In the garden's time.
+   */
+  growthPerDay: 0.36,
+  /** How many aphids one dandelion stalk holds (estimate). */
+  capacity: 60,
+  /** The colony a new garden's plant has, so the ants find something from the first day. */
+  start: 12,
+  /** Fresh honeydew per aphid and hour, untended: 55–150 µg (Fischer et al. 2005). */
+  honeydewMgPerHour: 0.1,
+  /** Ant-tended aphids give about twice as much (Banks & Nixon 1958). */
+  tendedFactor: 2,
+  /** Honeydew waiting on the stalk for the ants, about two crops; the rest drips off. */
+  poolMaxMg: 2,
+  /** Tending ants per aphid: 0.09–0.19 at Lasius niger's aphid colonies. */
+  antsPerAphid: 0.15,
+  /**
+   * The aphids are brought up to whole slots of garden time, like the garden's food: the
+   * same garden whatever moment within a slot a step falls on.
+   */
+  slotMs: 60_000,
+} as const;

@@ -15,6 +15,7 @@ import type { GameView } from './scene/GameView';
 
 /** Asked a few times a second by the 3D view: one object, so the frame path allocates nothing. */
 const FOOD_QUERY = { type: 'Food' } as const;
+const APHIDS_QUERY = { type: 'Aphids' } as const;
 
 /** One colony per browser profile: every tab asks for this lock (ADR-0018). */
 const TAB_LOCK = 'hangyavilag-colony';
@@ -86,6 +87,7 @@ export async function startGame(root: HTMLElement): Promise<void> {
       ants: game.snapshots,
       antBlend: game.snapshotBlend,
       food: () => game.port.query(FOOD_QUERY),
+      aphids: () => game.port.query(APHIDS_QUERY),
       selection: game.selection,
       views: game.views,
       onViewChange: () => game.viewPresenter.refresh(),
