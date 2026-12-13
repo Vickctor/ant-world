@@ -1,0 +1,178 @@
+import { LocalSimulationPort } from '@application/LocalSimulationPort';
+import { DiscardGapPolicy } from '@application/loop/DiscardGapPolicy';
+import { FrameStats } from '@application/loop/FrameStats';
+import { GameLoop } from '@application/loop/GameLoop';
+import { TimeKeeper } from '@application/loop/TimeKeeper';
+import type { FrameScheduler } from '@application/ports/FrameScheduler';
+import type { WallClock } from '@application/ports/WallClock';
+import { SnapshotBuffer } from '@application/SnapshotBuffer';
+import { TimedSystem } from '@application/sim/TimedSystem';
+import { NAVIGATION, WANDER } from '@content/balance/navigation';
+import { NEST_SLICE } from '@content/blueprints/nestSlice';
+import { SOIL_MATERIALS } from '@content/soil/soilMaterials';
+import { Locomotion } from '@domain/agents/Locomotion';
+import { WanderSystem } from '@domain/agents/WanderSystem';
+import { EventBus } from '@domain/core/EventBus';
+import type { RngStreams } from '@domain/core/RngStreams';
+import { NavSpace } from '@domain/nav/NavSpace';
+import { Pathfinder } from '@domain/nav/Pathfinder';
+import { CommandProcessor } from '@domain/sim/CommandProcessor';
+import { Simulation } from '@domain/sim/Simulation';
+import { SystemScheduler } from '@domain/sim/SystemScheduler';
+import { BASE_STEP_MS } from '@domain/sim/timing';
+import { buildNestGrid, depthToY } from '@domain/soil/NestBlueprint';
+import { SoilMaterialTable } from '@domain/soil/SoilMaterial';
+import { soilCommandHandlers } from '@domain/soil/soilCommandHandlers';
+import type { VoxelGrid } from '@domain/soil/VoxelGrid';
+import { GameClock } from '@domain/time/GameClock';
+import { TimeController } from '@domain/time/TimeController';
+import { TIME_COMMAND_HANDLERS } from '@domain/time/timeCommandHandlers';
+import { REGION_NEST, REGION_SURFACE } from '@domain/world/Region';
+import { SurfaceNav } from '@domain/world/SurfaceNav';
+import type { SurfaceTerrain } from '@domain/world/SurfaceTerrain';
+import type { GroundCircle } from './gardenProps';
+
+/** The scene draws its own frames: the loop is stepped by hand from the host's frame. */
+const MANUAL_FRAMES: FrameScheduler = { start: () => () => {} };
+
+export interface SpikeWorldInput {
+  readonly ants: number;
+  /** Chance that an ant's next goal lies in the garden. */
+  readonly outside: number;
+  readonly ground: SurfaceTerrain;
+  readonly entranceMm: readonly [number, number];
+  readonly obstacles: readonly GroundCircle[];
+  readonly rng: RngStreams;
+  readonly clock: WallClock;
+}
+
+/**
+ * The measurement scene's model (M0-08): the real nest slice, both navigation graphs joined
+ * at the entrance, wandering ants and the game loop that steps them. The same pieces the
+ * game will wire in its container (M1-02).
+ */
+export class SpikeWorld {
+  readonly materials = new SoilMaterialTable(SOIL_MATERIALS);
+  readonly grid: VoxelGrid;
+  readonly nest: NavSpace;
+  readonly surface: SurfaceNav;
+  readonly pathfinder: Pathfinder;
+  readonly wander: WanderSystem;
+  readonly npc: TimedSystem;
+  readonly snapshots: SnapshotBuffer;
+  readonly port: LocalSimulationPort;
+  readonly loop: GameLoop;
+  readonly frames = new FrameStats();
+  readonly entranceCells: { readonly surface: number; readonly nest: number };
+
+  constructor(input: SpikeWorldInput) {
+    this.grid = buildNestGrid(NEST_SLICE, this.materials);
+    this.nest = new NavSpace(this.grid);
+    this.surface = new SurfaceNav(
+      input.ground,
+      NAVIGATION.surfaceCellMm,
+      input.obstacles,
+      NAVIGATION.antClearanceMm,
+    );
+
+    const [ex, ez] = input.entranceMm;
+    const surfaceEntrance = this.surface.nearestWalkable(ex, ez, 3);
+    const nestEntrance = this.nest.nearestWalkable(
+      NEST_SLICE.entranceXVoxel,
+      this.grid.sy - 1,
+      this.grid.sz - 1,
+      2,
+    );
+    if (surfaceEntrance < 0 || nestEntrance < 0) {
+      throw new Error('The nest entrance has no walkable cell');
+    }
+    this.entranceCells = { surface: surfaceEntrance, nest: nestEntrance };
+    this.pathfinder = new Pathfinder(
+      [this.surface, this.nest],
+      [
+        {
+          a: { region: REGION_SURFACE, cell: surfaceEntrance },
+          b: { region: REGION_NEST, cell: nestEntrance },
+        },
+      ],
+      NAVIGATION.fieldsPerRegion,
+    );
+
+    this.snapshots = new SnapshotBuffer(input.ants);
+    const moves = new Locomotion(input.ants, [this.surface, this.nest]);
+    this.wander = new WanderSystem(
+      moves,
+      this.pathfinder,
+      this.nest,
+      { surface: this.#surfaceGoals(input.rng), nest: this.#nestGoals() },
+      {
+        outsideShare: input.outside,
+        speedMmPerS: WANDER.speedMmPerS,
+        pauseMs: WANDER.pauseMs,
+        lookaheadCells: NAVIGATION.lookaheadCells,
+      },
+      input.rng.stream('wander'),
+      this.snapshots,
+    );
+    this.npc = new TimedSystem(this.wander, input.clock);
+
+    const events = new EventBus();
+    const simulation = new Simulation({
+      state: {
+        clock: new GameClock(),
+        time: new TimeController('established'),
+        rng: input.rng,
+        nest: this.grid,
+      },
+      scheduler: new SystemScheduler([this.npc], BASE_STEP_MS),
+      commands: new CommandProcessor({
+        ...TIME_COMMAND_HANDLERS,
+        ...soilCommandHandlers(this.materials),
+      }),
+      events,
+    });
+    this.port = new LocalSimulationPort(simulation, events, this.snapshots);
+    this.loop = new GameLoop({
+      driver: this.port,
+      timeKeeper: new TimeKeeper(input.clock),
+      frames: MANUAL_FRAMES,
+      clock: input.clock,
+      gaps: new DiscardGapPolicy(),
+      stats: this.frames,
+      onFatal: (error) => console.error('Hangyavilág: the simulation stopped', error),
+      onHandlerError: (error) => console.error('Hangyavilág: an event handler failed', error),
+    });
+  }
+
+  /** The chambers' floors: where nest ants go and rest. */
+  #nestGoals(): number[] {
+    const goals: number[] = [];
+    for (const [cx, depth] of NEST_SLICE.chambers) {
+      const y = depthToY(NEST_SLICE, depth);
+      for (let z = this.grid.sz - 1; z >= 0; z--) {
+        const cell = this.nest.floorBelow(Math.round(cx), Math.round(y), z);
+        if (cell >= 0) {
+          goals.push(cell);
+          break;
+        }
+      }
+    }
+    return goals;
+  }
+
+  /** Random free spots of the garden patch, away from its edge. */
+  #surfaceGoals(rng: RngStreams): number[] {
+    const random = rng.stream('wanderGoals');
+    const half = this.surface.side * this.surface.cellMm * 0.42;
+    const goals: number[] = [];
+    for (let tries = 0; goals.length < WANDER.surfaceGoals && tries < 1_000; tries++) {
+      const cell = this.surface.nearestWalkable(
+        (random.float() * 2 - 1) * half,
+        (random.float() * 2 - 1) * half,
+        2,
+      );
+      if (cell >= 0 && !goals.includes(cell)) goals.push(cell);
+    }
+    return goals;
+  }
+}

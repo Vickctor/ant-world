@@ -1,7 +1,8 @@
 /**
- * The vertical nest slice under the entrance (ADR-0011, docs/ARCHITECTURE.md "Méretek").
- * Sizes are in voxels; the voxel edge is a parameter, not a baked-in constant. These are the
- * starting values; the voxel measurement (M0-08) settles them.
+ * The vertical nest slice under the entrance (ADR-0011, ADR-0015, docs/ARCHITECTURE.md
+ * "Méretek"), with the hand-drawn starting nest. Sizes are in voxels; the voxel edge is a
+ * parameter. Depths are measured from the top (the ground) down; the cut face is the slice's
+ * front, and tunnels and chambers open onto it, so the player sees every cavity.
  */
 export const NEST_SLICE = {
   voxelMm: 2,
@@ -10,4 +11,50 @@ export const NEST_SLICE = {
   depthVoxels: 100,
   /** Front to back: the slice is thin, so the camera sees every tunnel. */
   thicknessVoxels: 6,
+  /** Meshing chunks: 5 × 4 chunks over the slice. */
+  chunkVoxels: [32, 32, 6],
+  /** Blur passes before meshing (0–2): one rounds the voxel steps, two melt small details. */
+  meshSmoothIterations: 1,
+  /** The soil around the slice, at its sides, bottom and back. */
+  outsideMaterial: 'loam',
+  /** Layers from the top; each reaches down to the next. Their borders wave by this much. */
+  strata: [
+    { material: 'humus', fromTopVoxels: 0 },
+    { material: 'loam', fromTopVoxels: 8 },
+    { material: 'sand', fromTopVoxels: 44 },
+    { material: 'clay', fromTopVoxels: 76 },
+  ],
+  strataWaveVoxels: 2,
+  /** Stones in the soil (centre x, depth, z; radii), not diggable. */
+  stones: [
+    { centre: [20, 66, 2], radii: [4, 3, 3] },
+    { centre: [128, 44, 3], radii: [5, 4, 3] },
+    { centre: [117, 14, 3], radii: [3, 2, 3] },
+    { centre: [63, 86, 2], radii: [4, 3, 3] },
+  ],
+  /** How far tunnels and chambers reach back from the cut face. */
+  tunnelDepthVoxels: 3,
+  chamberDepthVoxels: 4,
+  /** The entrance shaft leaves the top here (x). */
+  entranceXVoxel: 75,
+  /** Tunnels: from (x, depth) to (x, depth), radius; the first one opens the entrance. */
+  tunnels: [
+    [75, -3, 72, 12, 1.3],
+    [72, 12, 57, 17, 1.2],
+    [72, 12, 84, 30, 1.2],
+    [84, 30, 91, 31, 1.2],
+    [84, 30, 62, 50, 1.2],
+    [62, 50, 55, 52, 1.2],
+    [62, 50, 78, 68, 1.2],
+    [78, 68, 85, 70, 1.2],
+    [45, 52, 27, 39, 1.1],
+  ],
+  /** Chambers: centre (x, depth) and radii (x, y). */
+  chambers: [
+    [50, 18, 6, 3],
+    [97, 31, 7, 3],
+    [50, 52, 8, 3.5],
+    [91, 70, 7, 3],
+    [24, 38, 5, 2.5],
+  ],
 } as const;

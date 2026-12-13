@@ -1,6 +1,6 @@
 /**
  * The ant skeleton contract (docs/ASSETS.md): bone names and order, shared by the generated
- * placeholder, the Blender recipe (M0-09) and the baked bone table. Indices are stable.
+ * placeholder, the Blender recipe (M0-10) and the baked bone table. Indices are stable.
  */
 export const ANT_BONES = [
   'root',

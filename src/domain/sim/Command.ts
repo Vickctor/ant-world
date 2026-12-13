@@ -9,7 +9,19 @@ export type Command =
   /** Debug time accelerator: overrides the phase's biological scale; `null` removes it. */
   | { readonly type: 'DebugSetBioScale'; readonly scale: number | null }
   /** Debug: jumps to another game phase. */
-  | { readonly type: 'DebugSetPhase'; readonly phase: GamePhase };
+  | { readonly type: 'DebugSetPhase'; readonly phase: GamePhase }
+  /**
+   * Debug (M0-08): digs out, or fills in, a disc of the nest slice around voxel column
+   * (x, y) of the cut face, reaching `depth` voxels back. Stone is never dug.
+   */
+  | {
+      readonly type: 'DebugDig';
+      readonly x: number;
+      readonly y: number;
+      readonly radius: number;
+      readonly depth: number;
+      readonly fill: boolean;
+    };
 
 export type CommandType = Command['type'];
 

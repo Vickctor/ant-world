@@ -1,6 +1,6 @@
 # Hangyavilág – ütemterv az MVP-ig
 
-2026-12-12, a szabadtéri irányhoz igazítva 2026-12-13 · 48 lépés, 6 mérföldkő
+2026-12-12, a szabadtéri irányhoz igazítva 2026-12-13 · 47 lépés, 6 mérföldkő
 
 Minden lépés egy ülésnyi munka, a végén kipróbálható állapottal. A sorrend kockázat-első:
 
@@ -30,17 +30,17 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 
 ### Régi lépésszámok
 
-Az M0-06 előtt elfogadott ADR-ek a régi számozásra hivatkoznak. A megfeleltetés:
+Az M0-06 előtt elfogadott ADR-ek a régi számozásra hivatkoznak. A 2026-12-13-i, szabadtéri ütemterv a lépéseket átszámozta, az M0-08-ban pedig a voxel- és a navigációs mérés egy lépés lett, ezért a későbbi M0-lépések eggyel előrébb kerültek. A megfeleltetés:
 
-| Régi | Új | Tartalom |
-| --- | --- | --- |
-| M0-06 | M0-08 | Mérés: voxel és háló (az R3F eltávolítása az M0-07-be került) |
-| M0-07 | M0-09 | Mérés: navigáció és mozgás |
-| M0-08 | M0-10 | Blender-pipeline |
-| M0-09 | M0-11 | Hangyamodell v1 (stílus-jóváhagyás) |
-| M0-10 | M0-12 | Mérés: mentés és időugrás |
-| M1-09 | M1-11 | Tömeg és részletesség |
-| M5-05 | M5-04 | Teljesítménykapu |
+| M0-06 előtt | 2026-12-13 | Most | Tartalom |
+| --- | --- | --- | --- |
+| M0-06 | M0-08 | M0-08 | Mérés: voxel, háló és navigáció (az R3F eltávolítása az M0-07-be került) |
+| M0-07 | M0-09 | M0-08 | (a voxelméréssel összevonva) |
+| M0-08 | M0-10 | M0-09 | Blender-pipeline |
+| M0-09 | M0-11 | M0-10 | Hangyamodell v1 (stílus-jóváhagyás) |
+| M0-10 | M0-12 | M0-11 | Mérés: mentés és időugrás |
+| M1-09 | M1-11 | M1-11 | Tömeg és részletesség |
+| M5-05 | M5-04 | M5-04 | Teljesítménykapu |
 
 ## M0 – Alapok és kockázatcsökkentő mérések
 
@@ -85,29 +85,29 @@ A cél, hogy a legkockázatosabb technikai kérdésekre még a játékmenet elő
   - Kimenet: új ADR a mért számokkal, a fű megoldásával és a minőségi fokozatok fűsűrűségével; az ADR-0007 állapota hivatkozást kap rá.
   - Kipróbálás: megnyitod a kerti mérőoldalt, körbenézel, átváltasz a szeletre, és megnézed a számokat.
   - Eredmény: [ADR-0014](adr/0014-kerti-jelenet-es-fu.md). Az ADR-0007 döntése a kertben is kitart: 300 hangyánál, közepes fűvel a CPU p95 ≤ 1,0 ms, a GPU 0,52 ms (WebGPU) és 0,88 ms (WebGL2) jelenetrajzolásonként. Fű: példányosított csomók, 50 / 120 / 300 csomó/dm² fokozatonként. A képösszevetés szabálya pontosult: a két kép az egypixeles élcsúszásokon túl 0,30%-ban tér el (nyersen 1,43%, a fűszálak élei miatt).
-- [ ] **M0-08 Mérés: voxel és háló** · `m0-08-voxel-spike`
-  - `VoxelGrid`, `SoilMaterial`, `VoxelChangeLog`, tiszta `surfaceNets()`, `WorkerMeshingService` átadható pufferekkel, `SoilView` egy kézzel rajzolt fészekkel a szelet méretében.
-  - A bejárat: a szelet teteje és a felszíni terep találkozása.
-  - Elfogadás: a háló zárt (teszt); chunkonként ≤ 1,5 ms a workerben; egy voxel módosítása után csak az érintett chunk(ok) hálózódnak újra; a szelet mérete rögzítve.
-  - Kipróbálás: a debug panelen voxeleket törölsz, és a járat azonnal változik.
-- [ ] **M0-09 Mérés: navigáció és mozgás** · `m0-09-nav-spike`
-  - `NavSpace` felületi pontokkal és normálisokkal a szeletben, `SurfaceNav` a magasságmezőn, `Portal` a bejáratnál, régiókon átívelő `Pathfinder`, `Locomotion`, `RenderSnapshot` → `AntCrowdView` interpolációval; 50–300 kóborló helyettesítő hangya, akik ki- és bejárnak a fészekbe.
+- [x] **M0-08 Mérés: voxel, háló és navigáció** · `m0-08-voxel-nav-spike`
+  - Az eredeti M0-08 (voxel és háló) és M0-09 (navigáció és mozgás) egy lépésben, mert ugyanazt a szeletet és ugyanazt a mérőjelenetet használják.
+  - Talaj: `VoxelGrid`, `SoilMaterial`, `VoxelChangeLog`, tiszta `surfaceNets()`, `WorkerMeshingService` átadható pufferekkel, `SoilView` egy kézzel rajzolt fészekkel a szelet méretében. A bejárat: a szelet teteje és a felszíni terep találkozása.
+  - Navigáció: `NavSpace` felületi pontokkal és normálisokkal a szeletben, `SurfaceNav` a magasságmezőn, `Portal` a bejáratnál, régiókon átívelő `Pathfinder`, `Locomotion`, `RenderSnapshot` → `AntCrowdView` interpolációval; 50–300 kóborló helyettesítő hangya, akik ki- és bejárnak a fészekbe.
   - Elfogadás:
+    - a háló zárt (teszt); chunkonként ≤ 1,5 ms a workerben; egy voxel módosítása után csak az érintett chunk(ok) hálózódnak újra; a szelet mérete rögzítve;
     - a hangyák a szeletben padlón, falon és mennyezeten, a felszínen a terepet követve járnak, a fordulók simák;
     - átjutnak a bejáraton;
     - az NPC-tick 300 hangyánál átlag ≤ 2 ms;
     - egy távolságmező ≤ 1 ms;
     - a felszíni rács felbontása rögzítve.
-  - Kipróbálás: nézed, ahogy a hangyák kijárnak a kertbe és visszamennek a fészekbe.
-- [ ] **M0-10 Blender-pipeline** · `m0-10-asset-pipeline`
+  - Kimenet: [ADR-0015](adr/0015-voxel-halo-es-navigacio.md) a mért számokkal.
+  - Kipróbálás: a szeletnézetben kattintással ásol (Shift + kattintással betemetsz), és a járat azonnal változik; nézed, ahogy a hangyák kijárnak a kertbe és visszamennek a fészekbe.
+  - Eredmény: [ADR-0015](adr/0015-voxel-halo-es-navigacio.md). Minden feltétel teljesül. A böngészőben, ásás közben: NPC-tick átlag 0,42–0,60 ms, p99 0,8–1,2 ms; egy távolságmező 0,11 ms a fészekben, 0,24–0,29 ms a felszínen; hálózás chunkonként átlag 0,83–1,04 ms a workerben. A felszíni rács 5 mm-es, a szelet 150 × 100 × 6 voxeles. A modell idejeit ezentúl CPU-lassítás nélkül, a keret harmadához mérjük, mert a Chrome lassítása a rövid feladatokat nem lassítja arányosan.
+- [ ] **M0-09 Blender-pipeline** · `m0-09-asset-pipeline`
   - Blender 5.3 telepítése (`brew install --cask blender`); `assets:doctor`; a `hvart` könyvtár alapjai; paletta; az első kellékek (mézharmatcsepp, elhullott rovar, kekszmorzsa, földgolyó, hulladék, kavics); `assets:build`, `assets:check`; `AssetLoader` + `PlaceholderFactory`; asset-nézegető.
   - Elfogadás: `pnpm assets:doctor` zöld; a CI jelzi az elavult receptet; hiányzó assetnél helyettesítő jelenik meg.
   - Kipróbálás: `/?viewer=props`.
-- [ ] **M0-11 Hangyamodell v1** · `m0-11-ant-model`
+- [ ] **M0-10 Hangyamodell v1** · `m0-10-ant-model`
   - `AntSpec`, testrész-generátor, `RigBuilder`, háromtámaszú járás IK-val, `idle` és `walk` klip, három részletességi szint, előnézeti képlap; `bake-anim.ts`; a tömeganyag a valódi csonttáblával.
   - Elfogadás: a szerződéstesztek zöldek (nevek, háromszögkeret, hurkolódás, legalább három láb a földön, talpcsúszás < 2%).
   - Kipróbálás: **jóváhagyod a stílust** a `/?viewer=ant_worker` oldalon, valós méretben is, kerti fényben.
-- [ ] **M0-12 Mérés: mentés és időugrás** · `m0-12-save-spike`
+- [ ] **M0-11 Mérés: mentés és időugrás** · `m0-11-save-spike`
   - `SaveGame` v1, `SaveCodec`, `IndexedDbSaveRepository`, migrációs lánc váza egy arany mentéssel, `WebLocksTabLock`, a `TimeKeeper` rés- és óraugrás-felismerése.
   - Elfogadás: Playwright-teszt `page.clock` segítségével: újratöltés után ugyanaz az állapot; a gép órájának visszaállítása nem ad jóváírást; két fülből csak egy szimulál.
   - Kipróbálás: újratöltöd az oldalt, megnyitod két fülön.

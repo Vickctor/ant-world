@@ -1,0 +1,81 @@
+import { SnapshotBuffer } from '@application/SnapshotBuffer';
+import { ANT_CLIP_IDLE, ANT_CLIP_WALK } from '@domain/sim/RenderSnapshot';
+import { CROWD_FLOATS_PER_ANT, CROWD_LOOK_BYTES } from '@view3d/crowd/AntCrowdView';
+import { SnapshotCrowdWriter } from '@view3d/crowd/SnapshotCrowdWriter';
+import { describe, expect, it } from 'vitest';
+
+const ANIMATION = {
+  walk: { start: 0, frames: 40 },
+  idle: { start: 40, frames: 120 },
+  strideMm: 4,
+  fps: 60,
+};
+
+/** Two ants: 0 in region 0 walking along x, 1 in region 1 standing. */
+function publish(buffer: SnapshotBuffer, simMs: number, x: number, regionOf0 = 0, gen0 = 0): void {
+  const s = buffer.beginWrite();
+  s.simMs = simMs;
+  s.antCount = 2;
+  for (let i = 0; i < 2; i++) {
+    s.antId[i] = i + 1;
+    s.antPose.set([i === 0 ? x : 50, 0, 0, 0, 0, 0, 1], i * 7);
+  }
+  s.antGen[0] = gen0;
+  s.antVisual.set([regionOf0, 0, ANT_CLIP_WALK, 0, 1, 0, ANT_CLIP_IDLE, 0]);
+  buffer.endWrite();
+}
+
+function setup() {
+  const buffer = new SnapshotBuffer(2);
+  const writer = new SnapshotCrowdWriter(ANIMATION, 1, 2);
+  const instances = new Float32Array(2 * CROWD_FLOATS_PER_ANT);
+  const looks = new Uint8Array(2 * CROWD_LOOK_BYTES);
+  return { buffer, writer, instances, looks };
+}
+
+describe('SnapshotCrowdWriter', () => {
+  it('packs only the ants of the asked region, interpolated', () => {
+    const { buffer, writer, instances, looks } = setup();
+    publish(buffer, 0, 0);
+    publish(buffer, 100, 10);
+    expect(writer.write(buffer.previous, buffer.current, 0.25, 0, 0.016, instances, looks)).toBe(1);
+    expect(instances[0]).toBeCloseTo(2.5, 5);
+    expect(instances[7]).toBeCloseTo(1, 5);
+    expect(writer.write(buffer.previous, buffer.current, 0.25, 1, 0.016, instances, looks)).toBe(1);
+    expect(instances[0]).toBe(50);
+  });
+
+  it('does not interpolate an ant that changed region or generation', () => {
+    const { buffer, writer, instances, looks } = setup();
+    publish(buffer, 0, 0, 1);
+    publish(buffer, 100, 10, 0, 1);
+    writer.write(buffer.previous, buffer.current, 0.25, 0, 0.016, instances, looks);
+    expect(instances[0]).toBe(10);
+  });
+
+  it('advances the walk cycle by the distance covered, the idle cycle by time', () => {
+    const { buffer, writer, instances, looks } = setup();
+    publish(buffer, 0, 0);
+    publish(buffer, 100, 4);
+    writer.write(buffer.previous, buffer.current, 0, 0, 0.016, instances, looks);
+    const first = instances[9] ?? 0;
+    writer.write(buffer.previous, buffer.current, 0.5, 0, 0.016, instances, looks);
+    // 2 mm of a 4 mm stride (scale ≈ 1): about half a cycle, 20 frames on.
+    const advanced = ((instances[9] ?? 0) - first + 40) % 40;
+    expect(advanced).toBeGreaterThanOrEqual(17);
+    expect(advanced).toBeLessThanOrEqual(23);
+    expect(instances[10]).toBe(1);
+  });
+
+  it('gives each ant a stable look from its id', () => {
+    const { buffer, writer, instances, looks } = setup();
+    publish(buffer, 0, 0);
+    publish(buffer, 100, 1);
+    writer.write(buffer.previous, buffer.current, 0, 0, 0.016, instances, looks);
+    const first = Array.from(looks.slice(0, 4));
+    const scale = instances[3];
+    writer.write(buffer.previous, buffer.current, 1, 0, 0.016, instances, looks);
+    expect(Array.from(looks.slice(0, 4))).toEqual(first);
+    expect(instances[3]).toBe(scale);
+  });
+});

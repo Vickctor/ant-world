@@ -3,12 +3,12 @@ import type { CommandHandlers } from '@domain/sim/CommandHandler';
 import { CommandProcessor } from '@domain/sim/CommandProcessor';
 import { TIME_COMMAND_HANDLERS } from '@domain/time/timeCommandHandlers';
 import { describe, expect, it } from 'vitest';
-import { createState, RecordingSink } from '../../support/testSimulation';
+import { createState, RecordingSink, testCommandHandlers } from '../../support/testSimulation';
 
 function setup(phase: 'founding' | 'established' = 'established') {
   const state = createState(1, phase);
   const sink = new RecordingSink();
-  const processor = new CommandProcessor({ ...TIME_COMMAND_HANDLERS });
+  const processor = new CommandProcessor(testCommandHandlers());
   return { state, sink, processor };
 }
 

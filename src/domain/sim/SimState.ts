@@ -1,4 +1,5 @@
 import type { RngStreams } from '../core/RngStreams';
+import type { VoxelGrid } from '../soil/VoxelGrid';
 import type { GameClock } from '../time/GameClock';
 import type { TimeController } from '../time/TimeController';
 
@@ -10,4 +11,6 @@ export interface SimState {
   readonly clock: GameClock;
   readonly time: TimeController;
   readonly rng: RngStreams;
+  /** The nest slice's soil, where there is one (the measurement scene; a Habitat from M1-01). */
+  readonly nest: VoxelGrid | null;
 }

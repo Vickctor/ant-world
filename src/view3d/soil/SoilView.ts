@@ -1,22 +1,23 @@
 import { SoilMaterial } from '../gfx/materials/SoilMaterial';
 import { BufferAttribute, BufferGeometry, Group, Mesh } from '../gfx/three';
+import { SOIL_PALETTE } from './soilPalette';
 
-/** One meshed soil chunk, as the meshing worker will deliver it (M0-06). */
+/** One meshed soil chunk, as the meshing service delivers it (positions in slice mm). */
 export interface SoilChunkMesh {
   readonly positions: Float32Array;
   readonly normals: Float32Array;
-  /** RGBA bytes per vertex: soil type base colour, ambient occlusion in alpha. */
-  readonly colors: Uint8Array;
-  readonly indices: Uint32Array;
+  /** Four bytes per vertex: material id, depth behind the cut face, occlusion, spare. */
+  readonly soil: Uint8Array;
+  readonly indices: Uint16Array;
 }
 
 /**
- * The soil: one mesh per chunk, so a dug voxel re-uploads only its chunk. Chunks receive
- * shadows but cast none (the light comes from the viewer's side).
+ * The nest slice's soil: one mesh per chunk, so a dug voxel re-uploads only the chunks it
+ * touches. Chunks receive shadows but cast none (the light comes from the viewer's side).
  */
 export class SoilView {
   readonly object = new Group();
-  readonly #material = new SoilMaterial();
+  readonly #material = new SoilMaterial(SOIL_PALETTE);
   readonly #chunks = new Map<number, Mesh>();
 
   constructor() {
@@ -35,16 +36,24 @@ export class SoilView {
     return triangles;
   }
 
-  /** Adds or replaces the chunk with this key. */
+  /** Adds or replaces the chunk with this key; an empty chunk is removed. */
   setChunk(key: number, data: SoilChunkMesh): void {
+    const existing = this.#chunks.get(key);
+    if (data.indices.length === 0) {
+      if (existing) {
+        existing.geometry.dispose();
+        this.object.remove(existing);
+        this.#chunks.delete(key);
+      }
+      return;
+    }
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new BufferAttribute(data.positions, 3));
     geometry.setAttribute('normal', new BufferAttribute(data.normals, 3));
-    geometry.setAttribute('color', new BufferAttribute(data.colors, 4, true));
+    geometry.setAttribute('soil', new BufferAttribute(data.soil, 4, true));
     geometry.setIndex(new BufferAttribute(data.indices, 1));
     geometry.computeBoundingSphere();
 
-    const existing = this.#chunks.get(key);
     if (existing) {
       existing.geometry.dispose();
       existing.geometry = geometry;

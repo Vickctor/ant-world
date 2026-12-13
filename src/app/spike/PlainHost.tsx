@@ -36,7 +36,7 @@ export function PlainHost({ session }: { readonly session: SpikeSession }) {
         resize();
         observer = new ResizeObserver(resize);
         observer.observe(canvas);
-        input = new SpikeCameraInput(canvas, session.scene);
+        input = new SpikeCameraInput(canvas, session.scene, session.dig);
         stopFrames = new RafFrameScheduler().start(() => session.frame(performance.now()));
       },
       (error: unknown) => session.stats.failed(error),

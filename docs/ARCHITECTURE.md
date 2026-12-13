@@ -93,7 +93,7 @@ hangyavilag/
   src/
     domain/
       core/                 egységtípusok (SimMs, BioMs, EpochMs, Mg, Mm), azonosítók, Rng, SeededRng,
-                            RngStreams, DomainEvent, EventBus, StateHasher, hash
+                            RngStreams, DomainEvent, EventBus, StateHasher, hash, basisQuaternion
       time/                 GameClock, TimePolicy, TimeController, GamePhase, timeCommandHandlers,
                             DayCycle, Calendar (port)
       climate/              SeasonModel, SoilTemperature, ThermalResponse, WeatherSystem, WeatherState
@@ -104,11 +104,12 @@ hangyavilag/
       rules/                Rule, Metabolism, QueenLaying, BroodDevelopment, Mortality, Spoilage, Moisture, Mold,
                             AphidGrowth
       labor/                Job, JobBoard, DemandPlanner, LaborAllocator, LaborModel, AgentLabor, ThroughputLabor, TripStats, WorldOps
-      agents/               AntBrain, NpcBrain, actions/, Locomotion
-      world/                World, SurfaceTerrain, SurfaceNav, Habitat, HabitatBlueprint, PlantStem, Zone, Portal,
-                            Item, FoodSpawner, AphidColony, MarkRegistry, MoistureField
-      soil/                 VoxelGrid, SoilMaterial, VoxelChangeLog, GranularSettler, StabilityRule
-      nav/                  NavSpace, DistanceField, Pathfinder, Occupancy
+      agents/               AntBrain, NpcBrain, actions/, Locomotion, WanderSystem (a mérőjelenet kóborlói)
+      world/                World, Region (RegionId, Portal), SurfaceTerrain, SurfaceNav, Habitat, HabitatBlueprint,
+                            PlantStem, Zone, Item, FoodSpawner, AphidColony, MarkRegistry, MoistureField
+      soil/                 VoxelGrid, SoilMaterial, VoxelChangeLog, ChunkLayout, NestBlueprint,
+                            soilCommandHandlers, GranularSettler, StabilityRule
+      nav/                  NavGraph, NavSpace, Adjacency, DistanceField (+ FieldBuilder), Pathfinder, Occupancy
       nest/                 NestArchitect, DigPlan
       progress/             MilestoneTracker (bélyegzők), ReserveLedger, Upgrades, ColonyTraits
       sim/                  Simulation, SimState, SimSystem, SystemScheduler, timing, Command, CommandHandler,
@@ -120,11 +121,14 @@ hangyavilag/
       presenters/           Presenter, PresenterScheduler, ViewModelSource, HudPresenter, DebugPresenter,
                             AntCardPresenter, AwaySummaryPresenter, JournalPresenter, UpgradesPresenter
       loop/                 GameLoop, TimeKeeper, GapPolicy, DiscardGapPolicy (M2-05-ig), FrameStats, SampleWindow, loopTiming
-      SimulationPort.ts  SimulationDriver.ts  LocalSimulationPort.ts  SaveService.ts  AudioDirector.ts
+      sim/                  TimedSystem (egy rendszer futásidejének mérése a panelnek)
+      soil/                 SoilMeshSync (a változásnaplóból hálózási kérések, az eredmények a nézetnek)
+      SimulationPort.ts  SimulationDriver.ts  LocalSimulationPort.ts  SnapshotBuffer.ts  SaveService.ts
+      AudioDirector.ts
     meshing/                surfaceNets.ts, padding.ts
     infrastructure/
       persistence/          IndexedDbSaveRepository, SaveCodec, migrations/, ExportFile
-      workers/              meshing.worker.ts, WorkerMeshingService
+      workers/              meshing.worker.ts, meshJob, WorkerMeshingService, InlineMeshingService (tesztekhez)
       time/                 BrowserWallClock, BrowserCalendar (debug dátumeltolással), RafFrameScheduler
       audio/                WebAudioService
       input/                InputMapper, KeyboardMouseSource
@@ -134,15 +138,15 @@ hangyavilag/
     view3d/
       gfx/                  three.ts (egyetlen import-kapu), RendererFactory, GpuTimer, BoneTableTexture,
                             PostPipeline, QualityTier, tileableNoise,
-                            materials/{CrowdMaterial,SoilMaterial,TerrainMaterial,GrassMaterial,…}
+                            grainTexture, materials/{CrowdMaterial,SoilMaterial,GroundMaterial,GrassMaterial,…}
       assets/               AssetLoader (interfész), GltfAssetLoader, PlaceholderFactory
       scene/                SceneRoot, RenderLoop, CameraRig (interfész), GardenCameraRig, SliceCameraRig,
                             ViewSwitcher, LightingRig, Backdrop
       garden/               TerrainView, GrassField, grassTuft, grassLod, GardenPropsView, PlantView, WeatherView,
                             SeasonTint
-      crowd/                antRig (csontszerződés), basisQuaternion, placeholderAnt, syntheticClips, AntCrowdView,
-                            BroodView
-      soil/                 SoilView (a fészekszelet)
+      crowd/                antRig (csontszerződés), placeholderAnt, syntheticClips, AntCrowdView,
+                            SnapshotCrowdWriter (pillanatkép → példányok), BroodView
+      soil/                 SoilView (a fészekszelet), soilPalette, SlicePicker (képernyőpont → voxel)
       habitat/              PropInstances, MarkerView
       picking/              Picker, SelectionHighlight
     ui/
@@ -155,15 +159,17 @@ hangyavilag/
       styles/               tokens.css, paper.css
     content/
       species/              lasius-niger.ts
-      balance/              time.ts, metabolism.ts, labor.ts, difficulty.ts, climate.ts, food.ts
+      soil/                 soilMaterials.ts: levegő, humusz, vályog, homok, agyag, kő (ásható, laza, áthidalás); a színük a nézet palettájában
+      balance/              time.ts, navigation.ts, metabolism.ts, labor.ts, difficulty.ts, climate.ts, food.ts
       upgrades/             colonyTraits.ts
       names/                hu-ant-names.ts
       blueprints/           gardenPatch.ts, nestSlice.ts
     app/
       GameContainer.ts  main.tsx  launchOptions.ts
       debug/                DebugPanel (időfolyam, órák, teljesítmény, állapot), később asset-nézegető
-      spike/                kerti mérőjelenet (`/?spike=garden`): SpikeSession, SpikeScene, SpikeMeter, PlainHost,
-                            SpikeCameraInput, szintetikus terep, kellékek, fű és hangyák
+      spike/                mérőjelenet (`/?spike=garden`): SpikeSession, SpikeWorld (valódi szelet, navigáció,
+                            kóborló hangyák), SpikeScene, SpikeMeter, PlainHost, SpikeCameraInput, szintetikus
+                            terep, kellékek, fű
   tests/
     arch/  domain/  scenario/  assets/  golden-saves/  e2e/
     perf/                   helyi teljesítménymérés valódi GPU-n (`pnpm test:perf`), a CI-ban nem fut
@@ -545,7 +551,7 @@ interface World {
 }
 
 interface SurfaceTerrain {
-  readonly sizeMm: Mm; readonly cellMm: Mm;          // a rács felbontása az M0-09 mérésen dől el
+  readonly sizeMm: Mm; readonly cellMm: Mm;          // 5 mm-es rács (ADR-0015)
   height(x: Mm, z: Mm): Mm;
   raise(cell: SurfaceCellId, mm: Mm): void;          // a felszín egyetlen módosítási kapuja (kupac)
   readonly nav: SurfaceNav;                          // 8-szomszédos rács, akadályokkal
@@ -565,10 +571,10 @@ interface Habitat {
 
 | Elem | Érték |
 | --- | --- |
-| Kertfolt | kb. 500 × 500 mm; a felszíni rács felbontása az M0-09 mérésen dől el |
+| Kertfolt | kb. 500 × 500 mm; a felszíni navigációs rács 5 mm-es, 100 × 100 cella ([ADR-0015](adr/0015-voxel-halo-es-navigacio.md)) |
 | Voxel | 2 mm (paraméter, nem beégetett állandó) |
-| Fészekszelet | kiinduló érték 150 × 100 × 6 voxel = 300 mm széles, 200 mm mély, 12 mm vastag; az M0-08 mérés pontosítja |
-| Chunk | 32 × 32 × 6 voxel, a szeletben 20; a hálózó 34 × 34 × 8-as, kitöltött ablakot kap |
+| Fészekszelet | 150 × 100 × 6 voxel = 300 mm széles, 200 mm mély, 12 mm vastag; rögzítve ([ADR-0015](adr/0015-voxel-halo-es-navigacio.md)) |
+| Chunk | 32 × 32 × 6 voxel, a szeletben 20; a hálózó minden oldalon 3 voxellel kitöltött, 38 × 38 × 12-es ablakot kap (a simítás és a varratok miatt) |
 | Járat | kb. 2 × 2 voxel keresztmetszet |
 | Kamra | kb. 12 × 6 × 4 voxel |
 | Stilizált hangya | kb. 6 mm hosszú |
@@ -617,31 +623,38 @@ interface MoistureField {   // a vékony szeletben és a felszínen 2D mező, m�
 ### Navigáció
 
 ```ts
-interface NavSpace {
-  readonly version: number;
+interface NavGraph {                     // a szelet (NavSpace) és a felszín (SurfaceNav) közös felülete
+  readonly cellCount: number;
+  readonly version: number;              // nő, ha a járhatóság változik
+  readonly adjacency: Adjacency;         // cellánként egy bitmaszk: irány → cellaeltolás és lépésköltség
   isWalkable(c: CellId): boolean;
-  neighbors(c: CellId, out: Int32Array): number;
-  capacity(c: CellId): number;
-  anchor(c: CellId, outPos: Float32Array, outUp: Float32Array): void;  // felületi pont és normális, mm-ben
-  applyVoxelChange(c: CellId): void;
+  neighbors(c: CellId, outCells: Int32Array, outCosts: Uint8Array): number;
+  anchor(c: CellId, out: Float32Array, offset: number): void;   // felületi pont és „fel” irány, mm
+  lineOfSight(a: CellId, b: CellId): boolean;                   // egyenes út két cella között (felszín)
+  conform(pos: Float32Array, o: number, up: Float32Array, uo: number): boolean;  // folytonos talajra illeszt
 }
 
-interface DistanceField { readonly navVersion: number; dist(c: CellId): number }  // 0xFFFF = elérhetetlen
+class DistanceField { readonly dist: Uint16Array; goal: CellId; navVersion: number }  // 0xFFFF = elérhetetlen
 
 interface Pathfinder {
-  field(h: HabitatId, goal: Goal): DistanceField;     // gyorsítótárazott, lusta újraszámolás
-  nextStep(from: CellId, f: DistanceField, tieBreak: number, occ: Occupancy): CellId;
-  distance(h: HabitatId, a: Goal, b: Goal): number;
+  graph(r: RegionId): NavGraph;
+  beginTick(): void;                                   // tickenként legfeljebb 2 elavult mező épül újra
+  field(r: RegionId, goal: CellId): DistanceField;     // régiónként 16 elemű LRU-gyorsítótár
+  portalBetween(from: RegionId, to: RegionId): { here: RegionCell; there: RegionCell; field: DistanceField } | null;
+  nextStep(r: RegionId, from: CellId, f: DistanceField, tieBreak: number): CellId;   // -1 a célban
+  lookahead(r: RegionId, from: CellId, f: DistanceField, tieBreak: number, steps: number): CellId;
+  // később: Occupancy a nextStep-ben, distance(a, b) a TripStats becsléséhez, A* egyedi célra
 }
 ```
 
-- **Járható cella:** levegővoxel legalább egy szilárd szomszéddal; 18-as szomszédság. Minden cellához egy felületi pont és normális tartozik: ebből jön a padlón, falon és mennyezeten járás fizika nélkül (a hangya a pontok között mozog, a „fel” irányát a normálisok között forgatja).
+- **Járható cella a szeletben:** levegővoxel, amelynek legalább egy lapszomszédja a rácson belüli talaj; 18-as szomszédság, az élszomszéd csak az él körül, levegőn át érhető el. Minden cellához egy felületi pont és egy „fel” irány tartozik (a szilárd szomszédok súlyozott normálisa): ebből jön a padlón, falon és mennyezeten járás fizika nélkül (a hangya a pontok között mozog, a „fel” irányát a normálisok között forgatja).
 - **Metszetsík és kertszél:** a szelet elülső és hátsó síkja nem járható felület, a kertfolt szélét láthatatlan akadály zárja, így a hangyák nem hagyják el a színteret. Tudatos egyszerűsítés.
-- **Felszín:** 8-szomszédos rács a magasságmezőn, a felület normálisával; a kő és a sűrű fűcsomó akadály. A fűszálakat a hangyák az MVP-ben nem másszák meg.
-- **Régiók között:** az útkeresés a portálokon át fut; a portálok közötti távolságok gyorsítótárban vannak, régión belül a távolságmező dolgozik.
-- **Útkeresés:** közös célokra (zónák, tárgyak) távolságmező egész költségű Dijkstrával, kb. 16 elemű LRU-gyorsítótárban; egyedi célra A*. Egy mező kb. 8 ezer járható cellán 1 ms alatti, ezért szinkron fut a szimulációban, ami megőrzi a determinizmust.
-- **Érvénytelenítés:** a `VoxelChangeLog` alapján helyi frissítés (27 cella), `nav.version` növelés; az elavult mezők tickenként legfeljebb kettesével épülnek újra. Az „elérhetetlen” önálló érték, mert a beomlásnál szükség lesz rá.
-- **Torlódás:** cellánként legfeljebb 2 hangya (`Occupancy`). Ha a következő cella tele van, a hangya egyenlő távolságú szomszédot választ jobbra tartással, így a padló és a mennyezet sávvá válik; N tick várakozás után átfér, így nincs holtpont.
+- **Felszín:** 5 mm-es, 8-szomszédos rács a magasságmezőn ([ADR-0015](adr/0015-voxel-halo-es-navigacio.md)); a kő és a növény szára akadály, a hangya fél testszélességnyi távolságot tart tőlük, és átlósan nem vág le sarkot. A hangya a cellák között nem a középpontokon, hanem egyenesen halad, ameddig a látóvonal engedi (legfeljebb 4 cellát előre), és a pozícióját folyamatosan a talajra illeszti (`conform`). A fűszálakat a hangyák az MVP-ben nem másszák meg.
+- **Régiók között:** a `Pathfinder` régiónként tart gráfot; a portál két oldalára egy-egy mező épül (a portál felé), így a másik régióba tartó hangya előbb a portálhoz megy, ott átlép (a pillanatképben új generációval, a nézet nem interpolál át), majd a célja felé folytatja.
+- **Útkeresés:** közös célokra (zónák, tárgyak, portálok) távolságmező egész költségű (10 / 14) Dijkstrával. A sor 16 vödrös gyűrű (Dial-algoritmus), a szomszédok a gráf bitmaszkjaiból jönnek; egy mezőépítés nem foglal memóriát. Mért költség: a fészekben 0,1 ms, a felszínen 0,3 ms (ADR-0015), ezért szinkron fut a szimulációban, ami megőrzi a determinizmust. Egyedi célra később A* jöhet, ha kell.
+- **Érvénytelenítés:** a `NavSpace.sync()` a `VoxelChangeLog`-ból csak a változás körüli dobozt frissíti (járhatóság egy, szomszédsági maszk két voxel sugárban), és növeli a `version`-t; az elavult mezők tickenként legfeljebb kettesével épülnek újra, addig a régi mező vezet. Az „elérhetetlen” önálló érték, mert a beomlásnál szükség lesz rá.
+- **Mozgás:** a `Locomotion` szerkezet-tömbös (SoA) tárban tartja a hangyák régióját, celláját, célját, sebességét és irányát. A haladási irányt legfeljebb 7 rad/s-mal, a „fel” irányt 9/s-os simítással forgatja, így a fordulók és a fal–mennyezet átmenetek simák. A pózt kvaternióként írja a pillanatképbe.
+- **Torlódás:** cellánként legfeljebb 2 hangya (`Occupancy`, M1-11). Ha a következő cella tele van, a hangya egyenlő távolságú szomszédot választ jobbra tartással, így a padló és a mennyezet sávvá válik; N tick várakozás után átfér, így nincs holtpont. Addig az egyenlő távolságú szomszédok közül hangyánként rögzített döntés (`tieBreak`) választ, ami már szétteríti a hangyákat a párhuzamos sávokon.
 
 ## Parancsok és események
 
@@ -651,6 +664,8 @@ A játékos minden akciója egy **szerializálható parancsadat**. A vezérlők 
 type Command =
   | { type: 'DebugSetBioScale'; scale: number | null }   // M0-03: debug időgyorsító (null = kikapcsolás)
   | { type: 'DebugSetPhase'; phase: GamePhase }          // M0-03: debug fázisváltás
+  | { type: 'DebugDig'; x: number; y: number; radius: number; depth: number; fill: boolean }
+                                                         // M0-08: korong kiásása / betemetése a szeletben
   | { type: 'DebugSetWeather'; kind: WeatherKind | null } // M1-től: időjárás kényszerítése
   | { type: 'RenameAnt'; antId: AntId; name: string }
   | { type: 'SetWorkShares'; shares: WorkShares }
@@ -681,7 +696,7 @@ Az **eseménybusz csak diszkrét tényeket** visz (kikelt, elpusztult, új élel
 interface SimulationPort {
   send(cmd: Command): void;                          // elutasítás esetén CommandRejected esemény jön
   query<Q extends Query>(q: Q): QueryResult<Q>;      // M0-04: Time, StateHash; később ColonySummary, AntCard, Needs
-  readonly snapshots: SnapshotBuffer;                // M0-09-től: előző és aktuális pillanatkép az interpolációhoz
+  readonly snapshots: SnapshotBuffer | null;         // M0-08-tól: előző és aktuális pillanatkép az interpolációhoz
   on<K extends DomainEvent['type']>(type: K, h: Handler<K>): Unsubscribe;
 }
 type Query = { type: 'Time' } | { type: 'StateHash' };  // szerializálható kérések
@@ -695,23 +710,23 @@ Az MVP-ben a `LocalSimulationPort` a fő szálon futtatja a szimulációt (300 h
 
 ### Pillanatkép
 
-A hangyák helyzete nem eseményként, hanem lapos, előre lefoglalt typed array pillanatképként megy át, tickenként egyszer:
+A hangyák helyzete nem eseményként, hanem lapos, előre lefoglalt typed array pillanatképként megy át, NPC-tickenként (100 ms) egyszer:
 
 ```ts
 interface RenderSnapshot {
   tick: number;
+  simMs: number;           // a szimulációs idő, amikor a pózok érvényesek
   antCount: number;
   antId: Uint32Array;
   antGen: Uint16Array;     // ha egy hely generációja változik, nem interpolálunk (új hangya)
   antPose: Float32Array;   // 7 elem / hangya: pozíció (mm) + kvaternió
   antVisual: Uint8Array;   // 4 elem / hangya: régió, kaszt, animációs klip, cipelt tárgy fajtája
   antCrop: Uint8Array;     // potroh teltsége
-  itemCount: number; items: Float32Array;
-  broodCount: number; brood: Float32Array;
+  // később: itemCount, items, broodCount, brood
 }
 ```
 
-A nézet a két utolsó pillanatkép között interpolál. **Kijelölés:** a nézet a látott, interpolált pozíciókon keres (térbeli hash, legalább 14 px találati sugár), így azt választod ki, amit látsz; a modell semmit nem tud a kameráról.
+A `SnapshotBuffer` (application) a két utolsó pillanatképet tartja: a szimuláció a régebbire ír, utána a kettő helyet cserél, így nincs másolás és foglalás. A nézet a két utolsó pillanatkép között interpolál, egy NPC-periódussal a szimuláció mögött (`blendNow(loop.alpha, stepMs)`): így mindig két ismert póz között van, és a 100 ms-os tick nem látszik. A `SnapshotCrowdWriter` régiónként csomagolja a tömeg példányait; régióváltásnál vagy új generációnál nem interpolál, a járásciklust a megtett út hajtja. **Kijelölés:** a nézet a látott, interpolált pozíciókon keres (térbeli hash, legalább 14 px találati sugár), így azt választod ki, amit látsz; a modell semmit nem tud a kameráról.
 
 ## A 3D nézet
 
@@ -779,11 +794,15 @@ interface MeshingService {                // nézetoldali port; a domain nem ism
   request(job: MeshJob): void;            // chunkonként a legutolsó kérés nyer
   onResult(cb: (r: MeshResult) => void): Unsubscribe;
 }
-interface MeshJob { habitat: HabitatId; chunk: ChunkId; version: number; dims: [number, number, number];
-                    material: Uint8Array; voxelMm: number; smoothIterations: 0 | 1 | 2 }
-interface MeshResult { habitat: HabitatId; chunk: ChunkId; version: number;
-                       positions: Float32Array; normals: Int8Array; soil: Uint8Array; indices: Uint16Array }
+interface MeshJob { key: ChunkId; version: number; material: Uint8Array;   // a kitöltött ablak anyagai
+                    dims: [number, number, number]; origin: [number, number, number];
+                    voxelMm: number; cutFaceZ: number; smoothIterations: 0 | 1 | 2 }
+interface MeshResult { key: ChunkId; version: number; positions: Float32Array; normals: Float32Array;
+                       soil: Uint8Array;            // csúcsonként 4 bájt: anyag, mélység a metszettől, takarás, tartalék
+                       indices: Uint16Array; meshMs: number }
 ```
+
+- A `SoilMeshSync` (application) a `VoxelChangeLog`-ból gyűjti az érintett chunkokat (azt a szomszédot is, amelynek a kitöltött ablaka eléri a változást, így a varratok egyeznek), képkockánként kéri az újrahálózásukat, és csak a még érvényes eredményt adja tovább a nézetnek.
 
 - A hálózás az egyetlen, ami a modellből kifelé aszinkron: a nézet kér, a worker átadható pufferekkel (transferable) válaszol, az elavult verziót eldobjuk. A szimulációba aszinkron eredmény nem folyik vissza, így a determinizmus megmarad.
 - Natív module worker (`new Worker(new URL(...), { type: 'module' })`), `postMessage` típusos üzenetekkel; Comlink és `SharedArrayBuffer` nélkül (utóbbihoz COOP/COEP fejlécek kellenének a tárhelyen).

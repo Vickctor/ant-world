@@ -5,15 +5,18 @@ import type { Command } from '@domain/sim/Command';
 import type { Simulation } from '@domain/sim/Simulation';
 import type { SimulationDriver } from './SimulationDriver';
 import type { Query, QueryResult, QueryResults, SimulationPort, TimeInfo } from './SimulationPort';
+import type { SnapshotBuffer } from './SnapshotBuffer';
 
 /** Runs the simulation on the main thread (enough for ~300 ants; ADR-0001). */
 export class LocalSimulationPort implements SimulationPort, SimulationDriver {
+  readonly snapshots: SnapshotBuffer | null;
   readonly #simulation: Simulation;
   readonly #events: EventBus;
 
-  constructor(simulation: Simulation, events: EventBus) {
+  constructor(simulation: Simulation, events: EventBus, snapshots: SnapshotBuffer | null = null) {
     this.#simulation = simulation;
     this.#events = events;
+    this.snapshots = snapshots;
   }
 
   get stepMs(): number {
@@ -34,6 +37,7 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver {
 
   step(wallMs: EpochMs): void {
     this.#simulation.step(wallMs);
+    this.snapshots?.advanceClock(this.#simulation.clock.simMs);
   }
 
   flushEvents(): void {

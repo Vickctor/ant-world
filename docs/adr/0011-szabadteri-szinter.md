@@ -1,6 +1,6 @@
 # ADR-0011: Szabadtéri színtér – kertfolt és fészekszelet
 
-- **Állapot:** Elfogadva
+- **Állapot:** Elfogadva (a szelet méretét és a felszíni rácsot rögzítette: [ADR-0015](0015-voxel-halo-es-navigacio.md))
 - **Dátum:** 2026-12-13
 
 ## Kontextus

@@ -1,15 +1,17 @@
+import type { SnapshotBuffer } from '@application/SnapshotBuffer';
 import { GARDEN_PATCH } from '@content/blueprints/gardenPatch';
 import { NEST_SLICE } from '@content/blueprints/nestSlice';
-import { RngStreams } from '@domain/core/RngStreams';
-import { SeededRng } from '@domain/core/SeededRng';
+import type { RngStreams } from '@domain/core/RngStreams';
+import { REGION_NEST, REGION_SURFACE } from '@domain/world/Region';
 import { AntCrowdView } from '@view3d/crowd/AntCrowdView';
 import {
   BONE_TABLE_BONES,
+  BONE_TABLE_FPS,
   BONE_TABLE_FRAMES,
-  type BoneTableData,
   TEXELS_PER_BONE,
 } from '@view3d/crowd/antRig';
 import { buildPlaceholderAnt, type CrowdMeshData } from '@view3d/crowd/placeholderAnt';
+import { SnapshotCrowdWriter } from '@view3d/crowd/SnapshotCrowdWriter';
 import { bakePlaceholderClips } from '@view3d/crowd/syntheticClips';
 import { GardenPropsView } from '@view3d/garden/GardenPropsView';
 import { GrassField } from '@view3d/garden/GrassField';
@@ -24,27 +26,23 @@ import { type LightingAim, LightingRig } from '@view3d/scene/LightingRig';
 import { SceneRoot } from '@view3d/scene/SceneRoot';
 import { SliceCameraRig } from '@view3d/scene/SliceCameraRig';
 import { type SceneView, ViewSwitcher } from '@view3d/scene/ViewSwitcher';
-import { SoilView } from '@view3d/soil/SoilView';
-import { buildGardenProps, type GroundCircle } from './gardenProps';
+import { SlicePicker } from '@view3d/soil/SlicePicker';
+import { type SoilChunkMesh, SoilView } from '@view3d/soil/SoilView';
+import type { GardenProps, GroundCircle } from './gardenProps';
 import { placeGrassTufts } from './grassPlacement';
-import { SpikeAnts } from './SpikeAnts';
-import { SurfaceAnts } from './SurfaceAnts';
-import { SyntheticTerrain } from './SyntheticTerrain';
+import type { SyntheticTerrain } from './SyntheticTerrain';
 import type { GardenCamera, GardenSpikeOptions } from './spikeOptions';
-import { buildSyntheticSoil } from './syntheticSoil';
 
 /** Medium quality tier (docs/ASSETS.md): 1024 shadow map, redrawn at 30 Hz. */
 const SHADOW_MAP_SIZE = 1_024;
 const SHADOW_EVERY_NTH_FRAME = 2;
 /** The placeholder is about 4.5 mm long; the stylised ant is about 6 mm (docs/ARCHITECTURE.md). */
 const ANT_SCALE = 1.33;
-/** Frames simulated before a frozen still is taken; the wind stops at this time. */
-const FREEZE_STEPS = 90;
+/** The wind of a frozen still stops at this time. */
 const FROZEN_WIND_S = 0.8;
 /** `orbit`: the garden camera turns this fast (rad/s). */
 const ORBIT_RAD_S = 0.12;
 
-const TERRAIN_CELL_MM = 5;
 const SKIRT_HALF_MM = 3_000;
 /** Grass grows beyond the patch edge and thins out until here, so the lawn has no hard edge. */
 const GRASS_EXTENT_MM = 400;
@@ -52,11 +50,6 @@ const GARDEN_HAZE = new Color(0.36, 0.42, 0.3);
 const FOG_NEAR_MM = 1_400;
 const FOG_FAR_MM = 4_200;
 const SLICE_BACKGROUND = new Color(0.05, 0.035, 0.025);
-const SOIL_COLUMNS = 8;
-const SOIL_ROWS = 5;
-/** Surface ants start around the entrance; a quarter of them anywhere on the patch. */
-const SURFACE_SPREAD_MM = 110;
-const SURFACE_MARGIN_MM = 10;
 
 const GARDEN_LIMITS = {
   halfMm: GARDEN_PATCH.sizeMm / 2,
@@ -79,10 +72,20 @@ function cameraPose(camera: GardenCamera): GardenCameraPose {
     : { targetX: 0, targetZ: -10, yaw: 0.35, pitch: 0.72, distance: 720 };
 }
 
+export interface SpikeSceneInput {
+  readonly options: GardenSpikeOptions;
+  readonly terrain: SyntheticTerrain;
+  readonly props: GardenProps;
+  readonly rng: RngStreams;
+  /** Where the simulated ants come from. */
+  readonly snapshots: SnapshotBuffer;
+}
+
 /**
- * The garden measurement scene (M0-07): a 50 × 50 cm patch of synthetic terrain with grass,
- * stones and plants, placeholder ants on the surface, and the nest slice with its soil
- * chunks and ants behind a view switch. Only the active view is updated and drawn.
+ * The garden measurement scene (M0-07, M0-08): a 50 × 50 cm patch of synthetic terrain with
+ * grass, stones and plants, and the nest slice with its meshed soil, behind a view switch.
+ * The ants of each view are drawn from the simulation's render snapshots. Only the active
+ * view is updated and drawn.
  */
 export class SpikeScene {
   readonly root: SceneRoot;
@@ -96,17 +99,23 @@ export class SpikeScene {
   readonly #soil = new SoilView();
   readonly #surfaceCrowd: AntCrowdView;
   readonly #sliceCrowd: AntCrowdView;
-  readonly #surfaceAnts: SurfaceAnts;
-  readonly #sliceAnts: SpikeAnts;
+  readonly #surfaceWriter: SnapshotCrowdWriter;
+  readonly #sliceWriter: SnapshotCrowdWriter;
+  readonly #snapshots: SnapshotBuffer;
+  readonly #picker = new SlicePicker();
+  readonly #picked = new Float32Array(2);
   readonly #boneTable: DataTexture;
   readonly #gardenRig: GardenCameraRig;
   readonly #frozen: boolean;
   readonly #orbit: boolean;
   #windSeconds = 0;
   #frame = 0;
+  #surfaceShown = 0;
+  #sliceShown = 0;
 
-  constructor(options: GardenSpikeOptions) {
-    const rng = new RngStreams(new SeededRng(options.seed));
+  constructor(input: SpikeSceneInput) {
+    const { options, terrain, props, rng } = input;
+    this.#snapshots = input.snapshots;
     this.root = new SceneRoot(GARDEN_HAZE);
     this.#frozen = options.freeze;
     this.#orbit = options.orbit;
@@ -122,34 +131,23 @@ export class SpikeScene {
       BONE_TABLE_BONES * TEXELS_PER_BONE,
     );
     const antMesh = buildPlaceholderAnt();
+    const animation = {
+      walk: table.clips.walk,
+      idle: table.clips.idle,
+      strideMm: table.strideLengthMm,
+      fps: BONE_TABLE_FPS,
+    };
+    this.#surfaceWriter = new SnapshotCrowdWriter(animation, ANT_SCALE, options.ants);
+    this.#sliceWriter = new SnapshotCrowdWriter(animation, ANT_SCALE, options.ants);
 
     // Garden
-    const terrain = new SyntheticTerrain(
-      { ...GARDEN_PATCH, cellMm: TERRAIN_CELL_MM },
-      rng.stream('terrain'),
-    );
     this.#terrain = new TerrainView(
       terrain.buildMesh(),
       terrain.buildSkirt(SKIRT_HALF_MM, [GARDEN_HAZE.r, GARDEN_HAZE.g, GARDEN_HAZE.b]),
     );
-    const props = buildGardenProps(terrain, rng.stream('props'));
     this.#props = new GardenPropsView(props.mesh);
     this.#grass = this.#buildGrass(options, terrain, props.exclusions, rng);
     this.#surfaceCrowd = this.#crowd(antMesh, options.ants);
-    this.#surfaceAnts = new SurfaceAnts(
-      options.ants,
-      terrain,
-      {
-        halfMm: terrain.halfMm - SURFACE_MARGIN_MM,
-        centre: terrain.entranceMm,
-        spreadMm: SURFACE_SPREAD_MM,
-        obstacles: props.exclusions,
-      },
-      { table, scale: ANT_SCALE },
-      rng.stream('surfaceAnts'),
-    );
-    this.#surfaceAnts.writeLooks(this.#surfaceCrowd.looks);
-    this.#surfaceCrowd.commitLooks();
     this.#garden.name = 'Garden';
     this.#garden.add(this.#terrain.object, this.#props.object, this.#surfaceCrowd.object);
     if (this.#grass) this.#garden.add(this.#grass.object);
@@ -160,9 +158,8 @@ export class SpikeScene {
     );
 
     // Nest slice
-    const slice = this.#buildSlice(options, rng, table, antMesh);
+    const slice = this.#buildSlice(options, antMesh);
     this.#sliceCrowd = slice.crowd;
-    this.#sliceAnts = slice.ants;
 
     this.root.add(this.#lighting.object, this.#garden, this.#slice);
     const fog = new Fog(GARDEN_HAZE, FOG_NEAR_MM, FOG_FAR_MM);
@@ -192,12 +189,6 @@ export class SpikeScene {
     );
 
     if (this.#frozen) {
-      for (let i = 0; i < FREEZE_STEPS; i++) {
-        this.#surfaceAnts.update(1 / 60, this.#surfaceCrowd.instances);
-        this.#sliceAnts.update(1 / 60, this.#sliceCrowd.instances);
-      }
-      this.#surfaceCrowd.commit(this.#surfaceAnts.count);
-      this.#sliceCrowd.commit(this.#sliceAnts.count);
       this.#windSeconds = FROZEN_WIND_S;
       this.#grass?.setTime(this.#windSeconds);
     }
@@ -221,8 +212,44 @@ export class SpikeScene {
     return this.#switcher.active === 'garden' ? (this.#grass?.visibleCount ?? 0) : 0;
   }
 
+  get soilChunks(): number {
+    return this.#soil.chunkCount;
+  }
+
+  get soilTriangles(): number {
+    return this.#soil.triangleCount;
+  }
+
+  /** Ants drawn in the active view in the last frame. */
+  get antsShown(): number {
+    return this.#switcher.active === 'garden' ? this.#surfaceShown : this.#sliceShown;
+  }
+
   toggleView(): void {
     this.#switcher.toggle();
+  }
+
+  /** A meshed soil chunk from the meshing service (positions in slice mm). */
+  setSoilChunk(key: number, mesh: SoilChunkMesh): void {
+    this.#soil.setChunk(key, mesh);
+  }
+
+  /**
+   * The slice voxel column under the pointer (normalised device coordinates), written to
+   * `out` as (x, y); false outside the slice or in the garden view.
+   */
+  pickSliceVoxel(ndcX: number, ndcY: number, out: Int32Array): boolean {
+    if (this.#switcher.active !== 'slice') return false;
+    if (!this.#picker.pick(this.root.camera, ndcX, ndcY, 0, this.#picked)) return false;
+    const voxel = NEST_SLICE.voxelMm;
+    const x = Math.floor(((this.#picked[0] ?? 0) - this.#slice.position.x) / voxel);
+    const y = Math.floor(((this.#picked[1] ?? 0) - this.#slice.position.y) / voxel);
+    if (x < 0 || y < 0 || x >= NEST_SLICE.widthVoxels || y >= NEST_SLICE.depthVoxels) {
+      return false;
+    }
+    out[0] = x;
+    out[1] = y;
+    return true;
   }
 
   resize(width: number, height: number): void {
@@ -230,20 +257,44 @@ export class SpikeScene {
     this.#switcher.apply();
   }
 
-  /** Once per frame, before rendering. */
-  update(dtSeconds: number): void {
+  /**
+   * Once per frame, before rendering. `blend`: how far between the last two snapshots the
+   * ants are drawn (the loop's interpolation, docs/ARCHITECTURE.md "Pillanatkép").
+   */
+  update(dtSeconds: number, blend: number): void {
     const dt = Math.min(dtSeconds, 0.1);
     const garden = this.#switcher.active === 'garden';
-    if (!this.#frozen) {
-      if (garden) {
-        this.#surfaceAnts.update(dt, this.#surfaceCrowd.instances);
-        this.#surfaceCrowd.commit(this.#surfaceAnts.count);
+    const { previous, current } = this.#snapshots;
+    if (garden) {
+      const crowd = this.#surfaceCrowd;
+      this.#surfaceShown = this.#surfaceWriter.write(
+        previous,
+        current,
+        blend,
+        REGION_SURFACE,
+        dt,
+        crowd.instances,
+        crowd.looks,
+      );
+      crowd.commit(this.#surfaceShown);
+      crowd.commitLooks();
+      if (!this.#frozen) {
         this.#windSeconds += dt;
         this.#grass?.setTime(this.#windSeconds);
-      } else {
-        this.#sliceAnts.update(dt, this.#sliceCrowd.instances);
-        this.#sliceCrowd.commit(this.#sliceAnts.count);
       }
+    } else {
+      const crowd = this.#sliceCrowd;
+      this.#sliceShown = this.#sliceWriter.write(
+        previous,
+        current,
+        blend,
+        REGION_NEST,
+        dt,
+        crowd.instances,
+        crowd.looks,
+      );
+      crowd.commit(this.#sliceShown);
+      crowd.commitLooks();
     }
     if (garden && this.#orbit) {
       this.#gardenRig.orbit(dt * ORBIT_RAD_S, 0);
@@ -292,57 +343,31 @@ export class SpikeScene {
     return grass;
   }
 
+  /**
+   * The slice in the world: x centred, the top at y = 0… depth, the cut face at z = 0. Soil
+   * chunks and ants live in slice space (mm from the slice's corner) inside the group.
+   */
   #buildSlice(
     options: GardenSpikeOptions,
-    rng: RngStreams,
-    table: BoneTableData,
     antMesh: CrowdMeshData,
-  ): { crowd: AntCrowdView; ants: SpikeAnts; rig: SliceCameraRig; light: LightingAim } {
+  ): { crowd: AntCrowdView; rig: SliceCameraRig; light: LightingAim } {
     const voxel = NEST_SLICE.voxelMm;
     const width = NEST_SLICE.widthVoxels * voxel;
     const depth = NEST_SLICE.depthVoxels * voxel;
     const thickness = NEST_SLICE.thicknessVoxels * voxel;
-    // Set back from the front so every ant stays visible: the spike measures the worst case.
-    const faceZ = -thickness / 2 + 2;
-    const chunks = buildSyntheticSoil(
-      { widthMm: width, heightMm: depth, faceZ, columns: SOIL_COLUMNS, rows: SOIL_ROWS },
-      options.soilTriangles,
-      rng.stream('soil'),
-    );
-    for (let i = 0; i < chunks.length; i++) {
-      const chunk = chunks[i];
-      if (chunk) this.#soil.setChunk(i, chunk);
-    }
-
     const crowd = this.#crowd(antMesh, options.ants);
-    const margin = 4;
-    const ants = new SpikeAnts(
-      options.ants,
-      {
-        minX: -width / 2 + margin,
-        maxX: width / 2 - margin,
-        minY: margin,
-        maxY: depth - margin,
-        minZ: -1,
-        maxZ: 2.5,
-      },
-      { table, scale: ANT_SCALE },
-      rng.stream('ants'),
-    );
-    ants.writeLooks(crowd.looks);
-    crowd.commitLooks();
     this.#slice.name = 'NestSlice';
+    this.#slice.position.set(-width / 2, 0, -thickness);
     this.#slice.add(this.#soil.object, crowd.object);
 
     return {
       crowd,
-      ants,
       rig: new SliceCameraRig({
         centreX: 0,
         centreY: depth / 2,
         widthMm: width,
         heightMm: depth,
-        faceZ,
+        faceZ: 0,
       }),
       light: {
         target: [0, depth / 2, 0],

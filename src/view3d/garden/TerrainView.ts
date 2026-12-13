@@ -1,4 +1,4 @@
-import { SoilMaterial } from '../gfx/materials/SoilMaterial';
+import { GroundMaterial } from '../gfx/materials/GroundMaterial';
 import { BufferAttribute, BufferGeometry, Group, Mesh } from '../gfx/three';
 
 /** An indexed, vertex-coloured mesh: the garden patch or its surrounding skirt. */
@@ -17,7 +17,7 @@ export interface TerrainMesh {
  */
 export class TerrainView {
   readonly object = new Group();
-  readonly #material = new SoilMaterial();
+  readonly #material = new GroundMaterial();
   readonly #geometries: BufferGeometry[] = [];
 
   constructor(patch: TerrainMesh, skirt: TerrainMesh) {
