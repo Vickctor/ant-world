@@ -37,13 +37,20 @@ const TYPE_ONLY_LAYERS: Partial<Record<Layer, readonly Layer[]>> = {
 /** Layers that must not depend on any external package. */
 const PURE_LAYERS: readonly Layer[] = ['domain', 'meshing', 'content', 'application'];
 
-/** External packages that are confined to specific layers (prefix match on the package name). */
+/**
+ * External packages that are confined to specific layers (exact package name). An empty list
+ * marks a build tool (tools/assets): no layer of src/ may import it.
+ */
 const CONFINED_PACKAGES: Readonly<Record<string, readonly Layer[]>> = {
   three: ['view3d'],
   react: ['ui', 'app'],
   'react-dom': ['ui', 'app'],
   zustand: ['ui', 'app'],
   idb: ['infrastructure'],
+  '@gltf-transform/core': [],
+  '@gltf-transform/extensions': [],
+  '@gltf-transform/functions': [],
+  meshoptimizer: [],
 };
 
 /** Identifiers that must not appear in the pure, deterministic layers. */
@@ -105,6 +112,9 @@ export function checkEdge(edge: ImportEdge): string | null {
         return `${where}: the ${fromLayer} layer must not depend on external packages`;
       }
       const confinedTo = CONFINED_PACKAGES[packageName(target.name)];
+      if (confinedTo?.length === 0) {
+        return `${where}: package '${packageName(target.name)}' is a build tool (tools/); src/ must not import it`;
+      }
       if (confinedTo && !confinedTo.includes(fromLayer)) {
         return `${where}: package '${packageName(target.name)}' is allowed only in ${confinedTo.join(', ')}`;
       }

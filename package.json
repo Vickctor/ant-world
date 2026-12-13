@@ -7,11 +7,11 @@
   "type": "module",
   "packageManager": "pnpm@10.33.2",
   "engines": {
-    "node": "^22.12.0 || >=24.0.0"
+    "node": "^22.18.0 || >=24.0.0"
   },
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
+    "dev": "pnpm assets:build && vite",
+    "build": "pnpm assets:build && vite build",
     "preview": "vite preview",
     "lint": "biome check .",
     "format": "biome check --write .",
@@ -19,8 +19,13 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build",
-    "test:perf": "playwright test --config playwright.perf.config.ts"
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm assets:check && pnpm build",
+    "test:perf": "playwright test --config playwright.perf.config.ts",
+    "assets:doctor": "node tools/assets/cli.ts doctor",
+    "assets:gen": "node tools/assets/cli.ts gen",
+    "assets:status": "node tools/assets/cli.ts status",
+    "assets:build": "node tools/assets/cli.ts build",
+    "assets:check": "node tools/assets/cli.ts check"
   },
   "dependencies": {
     "react": "19.3.1",
@@ -29,12 +34,16 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
+    "@gltf-transform/core": "4.5.1",
+    "@gltf-transform/extensions": "4.5.1",
+    "@gltf-transform/functions": "4.5.1",
     "@playwright/test": "1.66.0",
     "@types/node": "26.6.12",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "@types/three": "0.187.0",
     "@vitejs/plugin-react": "6.3.1",
+    "meshoptimizer": "1.3.0",
     "oxc-parser": "0.162.0",
     "typescript": "7.0.2",
     "vite": "8.4.2",

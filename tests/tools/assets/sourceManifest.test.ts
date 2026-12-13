@@ -1,0 +1,148 @@
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { assetStatuses, checkAssets } from '../../../tools/assets/check.ts';
+import { type AssetPaths, assetPaths } from '../../../tools/assets/paths.ts';
+import {
+  formatJson,
+  readSourceManifest,
+  type SourceManifest,
+  sourceHash,
+  writeSourceManifest,
+} from '../../../tools/assets/sourceManifest.ts';
+
+const REPO = assetPaths();
+
+/** A throwaway copy of what decides freshness: recipes, pipeline, version, manifest, raw. */
+function copyAssetSources(): AssetPaths {
+  const root = mkdtempSync(join(tmpdir(), 'hv-assets-'));
+  const paths = assetPaths(root);
+  const skipCaches = (source: string): boolean => !source.includes('__pycache__');
+  cpSync(REPO.recipes, paths.recipes, { recursive: true, filter: skipCaches });
+  cpSync(REPO.pipeline, paths.pipeline, { recursive: true, filter: skipCaches });
+  cpSync(REPO.raw, paths.raw, { recursive: true });
+  cpSync(REPO.versionFile, paths.versionFile);
+  cpSync(REPO.manifest, paths.manifest);
+  return paths;
+}
+
+function states(paths: AssetPaths): Record<string, string> {
+  return Object.fromEntries(assetStatuses(paths).map((status) => [status.id, status.state]));
+}
+
+function append(file: string, text: string): void {
+  writeFileSync(file, readFileSync(file, 'utf8') + text);
+}
+
+describe('asset freshness (sourceHash)', () => {
+  let paths: AssetPaths;
+
+  beforeEach(() => {
+    paths = copyAssetSources();
+  });
+
+  afterEach(() => {
+    rmSync(paths.root, { recursive: true, force: true });
+  });
+
+  it('finds the committed generations fresh', () => {
+    expect(states(paths)).toEqual({ palette: 'fresh', props: 'fresh' });
+  });
+
+  it('flags only the asset whose recipe changed', async () => {
+    append(join(paths.recipes, 'props.py'), '\n# tweak\n');
+    expect(states(paths)).toEqual({ palette: 'fresh', props: 'stale' });
+    const problems = await checkAssets(paths);
+    expect(problems.some((line) => line.includes('`pnpm assets:gen props`'))).toBe(true);
+  });
+
+  it('flags every generated asset when hvart, the runner or the Blender version changes', () => {
+    append(join(paths.hvart, 'palette.py'), '\n');
+    expect(states(paths)).toEqual({ palette: 'stale', props: 'stale' });
+
+    paths = copyAssetSources();
+    append(join(paths.pipeline, 'run.py'), '\n');
+    expect(states(paths)).toEqual({ palette: 'stale', props: 'stale' });
+
+    paths = copyAssetSources();
+    writeFileSync(paths.versionFile, '5.4\n');
+    expect(states(paths)).toEqual({ palette: 'stale', props: 'stale' });
+  });
+
+  it('ignores line endings and Python caches', () => {
+    const before = sourceHash(paths, 'props');
+    const recipe = join(paths.recipes, 'props.py');
+    writeFileSync(recipe, readFileSync(recipe, 'utf8').replace(/\n/g, '\r\n'));
+    writeFileSync(join(paths.hvart, '__pycache__.py.cache'), 'not python');
+    expect(sourceHash(paths, 'props')).toBe(before);
+  });
+
+  it('tells missing, orphan and adopted assets apart', () => {
+    writeFileSync(join(paths.recipes, 'leaves.py'), 'def build(ctx):\n    pass\n');
+    const manifest = readSourceManifest(paths);
+    const props = manifest.assets.props;
+    if (!props) throw new Error('props missing from the manifest');
+    const changed: SourceManifest = {
+      version: 1,
+      assets: {
+        ...manifest.assets,
+        props: { ...props, mode: 'adopted', sourceHash: 'hand edited' },
+        moss: { ...props, recipe: 'recipes/moss.py' },
+      },
+    };
+    writeSourceManifest(paths, changed);
+    expect(states(paths)).toEqual({
+      leaves: 'missing',
+      moss: 'orphan',
+      palette: 'fresh',
+      props: 'adopted',
+    });
+  });
+
+  it('skips recipe helpers that start with an underscore', () => {
+    writeFileSync(join(paths.recipes, '_shared.py'), 'X = 1\n');
+    expect(Object.keys(states(paths))).toEqual(['palette', 'props']);
+  });
+});
+
+describe('formatJson', () => {
+  it('writes JSON the way Biome formats it', () => {
+    const json = formatJson({
+      version: 1,
+      sizes: [1.5, 2, 3],
+      empty: {},
+      skipped: undefined,
+      nested: { list: [{ a: 'x' }], flag: true },
+    });
+    expect(json).toBe(
+      [
+        '{',
+        '  "version": 1,',
+        '  "sizes": [1.5, 2, 3],',
+        '  "empty": {},',
+        '  "nested": {',
+        '    "list": [',
+        '      {',
+        '        "a": "x"',
+        '      }',
+        '    ],',
+        '    "flag": true',
+        '  }',
+        '}',
+        '',
+      ].join('\n'),
+    );
+    expect(JSON.parse(json)).toEqual({
+      version: 1,
+      sizes: [1.5, 2, 3],
+      empty: {},
+      nested: { list: [{ a: 'x' }], flag: true },
+    });
+  });
+
+  it('round-trips the committed manifest byte for byte', () => {
+    const text = readFileSync(REPO.manifest, 'utf8');
+    expect(formatJson(JSON.parse(text))).toBe(text);
+  });
+});

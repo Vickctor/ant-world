@@ -3,7 +3,14 @@
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
     "lib": ["ES2024", "DOM", "DOM.Iterable"],
-    "types": ["node", "vite/client"]
+    "types": ["node", "vite/client"],
+    "allowImportingTsExtensions": true
   },
-  "include": ["tests", "vite.config.ts", "playwright.config.ts", "playwright.perf.config.ts"]
+  "include": [
+    "tests",
+    "tools",
+    "vite.config.ts",
+    "playwright.config.ts",
+    "playwright.perf.config.ts"
+  ]
 }

@@ -1,6 +1,6 @@
 # Hangyavilág – assetek és renderelés
 
-2026-12-12, a szabadtéri irányhoz igazítva 2026-12-13 · a [PLAN.md](PLAN.md) és az [ARCHITECTURE.md](ARCHITECTURE.md) kiegészítése
+2026-12-12, a szabadtéri irányhoz igazítva és az M0-09 megvalósításával frissítve 2026-12-13 · a [PLAN.md](PLAN.md) és az [ARCHITECTURE.md](ARCHITECTURE.md) kiegészítése
 
 A modelleket, csontvázakat, animációkat és textúrákat Claude **Blender-Python szkriptekkel generálja**, és fej nélküli (headless) Blenderrel exportálja. Te megnyithatod és kézzel finomíthatod őket. A kód sosem vár a grafikára: amíg egy modell nincs kész, azonos méretű és szerződésű helyettesítő forma fut.
 
@@ -26,8 +26,9 @@ flowchart LR
 
 ## Blender
 
-- **Verzió:** Blender 5.3, Homebrew-val telepítve (`brew install --cask blender`); a telepítő parancsot te futtatod. Az `assets-src/BLENDER_VERSION` fájl rögzíti a fő- és alverziót (`5.3`), és minden szkript ellenőrzi.
-- **Futtatás:** `blender --background --factory-startup --python-exit-code 1 --python <recept> -- <argumentumok>`. A Node-os indító (`tools/assets/blender.ts`) keresi meg a programot: `$BLENDER_BIN`, aztán `/Applications/Blender.app/Contents/MacOS/Blender`, végül a `PATH`.
+- **Verzió:** Blender 5.3, Homebrew-val telepítve (`brew install --cask blender`); a telepítést Claude végzi, amikor először kell. Az `assets-src/BLENDER_VERSION` fájl rögzíti a fő- és alverziót (`5.3`), és minden szkript ellenőrzi.
+- **Futtatás:** `blender --background --factory-startup --python-exit-code 1 --python pipeline/run.py -- --asset <id> --recipe <recept> …`. A recept csak egy `build(ctx)` függvényt ad; a futtató állítja alaphelyzetbe a jelenetet, ellenőrzi a verziót, és ő végzi a közös lépéseket ([ADR-0016](adr/0016-asset-pipeline-megvalositasa.md)). Assetenként külön Blender-folyamat fut.
+- **Indító:** a Node-os indító (`tools/assets/blender.ts`) keresi meg a programot: `$BLENDER_BIN`, aztán `/Applications/Blender.app/Contents/MacOS/Blender`, végül a `PATH`. A `hvart:` kezdetű sorokat továbbírja, hibánál a napló végét mutatja.
 - **API-érzékeny részek:** a Blender 5.x-ben átalakult az animációs adatszerkezet (action slotok, channelbag), ezért a kulcskockákat író kód egyetlen fájlban (`hvart/anim/writer.py`), az export egy másikban (`hvart/export.py`) van. Egy Blender-frissítésnél csak ezeket kell megnézni.
 - **`assets:doctor`:** megkeresi a Blendert, ellenőrzi a verziót, és füsttesztet futtat: egy action slotos animáció, egy 64 × 64-es háttérsütés, egy háttérrenderelés és egy GLB-export. Ez az első parancs, amit a pipeline-ból futtatunk.
 
@@ -36,53 +37,61 @@ flowchart LR
 ```
 assets-src/
   BLENDER_VERSION            "5.3"
-  manifest.json              assetek: mód, részek tulajdonosa, sourceHash, ujjlenyomatok, keretek
+  manifest.json              assetek: mód, sourceHash, kimenetek, tételek (háromszögszám, helyettesítő)
+  pipeline/run.py            a futtató: egy recept egy Blender-folyamatban
+  pipeline/doctor.py         az assets:doctor füsttesztje
   pipeline/hvart/            közös Python-könyvtár
-  recipes/                   ant_worker.py ant_queen.py brood.py props.py food.py garden_props.py
-                             plants.py aphid.py backdrop.py textures.py
+  recipes/                   palette.py props.py (M0-09); később ant_worker.py ant_queen.py brood.py
+                             food.py garden_props.py plants.py aphid.py backdrop.py textures.py
   blend/generated/           eldobható, mindig újragenerálható (gitignore)
-  blend/adopted/             kézzel finomított, átvett fájlok (commitolva)
+  blend/adopted/             kézzel finomított, átvett fájlok (commitolva; az M0-10-től)
   raw/                       az 1. fázis kimenete: *.glb, *.png (commitolva)
   previews/                  előnézeti képlapok (commitolva)
-tools/assets/                blender.ts build.ts optimize.ts bake-anim.ts validate.ts codegen.ts
-public/assets/               a 2. fázis kimenete (gitignore): models/ anim/ tex/ manifest.json
-src/view3d/gfx/              az egyetlen hely, ami a three/webgpu és three/tsl modult importálja
-tests/assets/                szerződéstesztek a nyers .glb fájlokon
+tools/assets/                cli.ts doctor.ts gen.ts build.ts check.ts blender.ts paths.ts
+                             sourceManifest.ts validate.ts optimize.ts codegen.ts; bake-anim.ts (M0-10)
+public/assets/               a 2. fázis kimenete (gitignore): models/ tex/ (anim/ az M0-10-től) manifest.json
+src/view3d/assets/           AssetLoader, GltfAssetLoader, PlaceholderFactory, assetIds.gen.ts (commitolva)
+src/view3d/gfx/              az egyetlen hely, ami a three/webgpu, three/tsl és a three-addonokat importálja
+tests/assets/                szerződésteszt a commitolt kimeneten (ugyanaz, mint az assets:check)
+tests/tools/assets/          a Node-eszközök tesztjei (elavulás, validálás, kódgenerálás)
 ```
 
 ### A `hvart` könyvtár
 
 | Modul | Feladata |
 | --- | --- |
-| `env.py` | Verzióellenőrzés, gyári alaphelyzet, mértékegységek (1 egység = 1 mm), seed, 30 fps |
+| `env.py` | Verzióellenőrzés, gyári alaphelyzet, mértékegységek (1 egység = 1 mm), seed (`rng_for(id)`), 30 fps, a generált `.blend` mentése jelölővel |
+| `recipe.py` | `RecipeContext`: a recept ezen jelenti be a tételeit (`prop`, `texture`), a `finish()` LOD-onként épít, ellenőriz, exportál, előnézetet renderel, és visszaadja az eredményt a Node-nak |
 | `palette.py` | Színhely-nevek → palettacella, `palette.png` írása, `uv_for(slot)` |
-| `meshgen/primitives.py` | bmesh-alapú ellipszoid, kapszula, kúpos cső, esztergált forma, `detail` paraméterrel |
+| `meshgen/primitives.py` | `MeshBuilder`: bmesh-alapú ellipszoid, csiszolt kő (`gem`), cső, esztergált forma; zajosítás, festés normális szerint, talajra helyezés; háromszögelés rögzített lapsorrenddel |
 | `meshgen/segments.py` | A hangya testrészei (fej, tor, potrohnyél, potroh, lábszelvények, csápok, rágók) |
 | `rig.py` | `RigBuilder`: csontok az `AntSpec`-ből, rögzített csontcsavarás, merev (egy csontos) súlyozás, foglalatok |
 | `anim/ik.py`, `anim/gait.py`, `anim/clips.py` | Analitikus kétcsontos IK, háromtámaszú járás, klipgenerátorok |
 | `anim/writer.py` | Az egyetlen fájl, ami action slotokat és kulcskockákat ír |
 | `materials.py`, `bake.py` | Palettaanyag; a háttér és a nagyobb kellékek procedurális anyaga, sütés Cyclesszel CPU-n; csempézhető szemcse- és tereptextúra numpy-val |
 | `validate.py`, `export.py` | Szerződés-ellenőrzés, majd rögzített beállítású GLB-export |
-| `preview.py`, `manifest.py` | Előnézeti képlapok; hash-ek, ujjlenyomatok, tulajdonosok |
+| `preview.py` | Előnézeti képlapok |
+
+A `rig.py`, a `meshgen/segments.py` és az `anim/ik.py`, `gait.py`, `clips.py` a hangyával (M0-10) készül. A manifestet, a hash-eket és később a részek ujjlenyomatait a Node-oldal kezeli (`tools/assets/sourceManifest.ts`).
 
 ### Parancsok
 
 | Parancs | Fázis | Mit csinál |
 | --- | --- | --- |
 | `pnpm assets:doctor` | Blender | Verzió és füstteszt (lásd fent) |
-| `pnpm assets:gen [id…]` | Blender | Recept → generált `.blend`, nyers kimenet, előnézet, manifest; assetenként külön folyamat |
-| `pnpm assets:export <id>` | Blender | Az átvett `.blend` ellenőrzése és exportja |
-| `pnpm assets:adopt <id> [--part <rész>]` | mindkettő | Egy asset vagy egy része kézi tulajdonba kerül |
-| `pnpm assets:status` | Node | Táblázat: melyik asset generált, átvett, elavult |
-| `pnpm assets:build` | Node | Nyers → `public/assets`, animációs tábla, manifest, `assetIds.gen.ts`; a `dev` és a `build` előtt automatikusan fut |
-| `pnpm assets:check` | Node (CI) | Elavultság- és szerződéstesztek |
+| `pnpm assets:gen [id…] [--all] [--verbose] [--no-build]` | Blender | Recept → generált `.blend`, nyers kimenet, előnézet, manifest; assetenként külön folyamat. Azonosító nélkül csak az elavult és a hiányzó assetek; utána `assets:build` |
+| `pnpm assets:export <id>` | Blender | Az átvett `.blend` ellenőrzése és exportja (M0-10) |
+| `pnpm assets:adopt <id> [--part <rész>]` | mindkettő | Egy asset vagy egy része kézi tulajdonba kerül (M0-10) |
+| `pnpm assets:status` | Node | Táblázat: melyik asset friss, elavult, hiányzó, átvett vagy árva |
+| `pnpm assets:build` | Node | Nyers → `public/assets`, (az M0-10-től animációs tábla), futásidejű manifest, `assetIds.gen.ts`; a `dev` és a `build` előtt automatikusan fut, és gyorsítótárazza a változatlan bemenetet |
+| `pnpm assets:check` | Node (CI) | Elavultság, szerződés a nyers kimeneten, az azonosítók egyezése; a `pnpm check` és a CI is futtatja |
 
 ### Reprodukálhatóság és a CI
 
-- Determinisztikus generálás: `--factory-startup`, bmesh- és adat-API a kontextusfüggő `bpy.ops` helyett, assetenként `random.Random(sha(id))`, rögzített létrehozási sorrend, Cycles CPU-n rögzített seeddel, zajszűrő nélkül.
-- Az ígéret azonos geometria- és animációs adat (a gltf-transform hash-eli), nem bájtra azonos fájl; a textúrákat tűréssel hasonlítjuk.
-- A manifest assetenként tárol egy `sourceHash = sha256(recept + hvart/** + BLENDER_VERSION)` értéket. A CI újraszámolja, és ha eltér, hibával áll meg: „elavult: futtasd a `pnpm assets:gen ant_worker` parancsot”.
-- Commitolva: `raw/`, `blend/adopted/`, `previews/`. Nem commitolva: `blend/generated/`, `public/assets/`, `*.blend1`. Git LFS csak akkor kell, ha a bináris fájlok együtt kb. 200 MB fölé nőnek.
+- Determinisztikus generálás: `--factory-startup`, bmesh- és adat-API a kontextusfüggő `bpy.ops` helyett, tételenként és szintenként `random.Random(sha("<asset>/<tétel>/<LOD>"))`, rögzített létrehozási sorrend, a háromszögelés után csúcsindex szerint rendezett lapok, Cycles CPU-n rögzített seeddel, zajszűrő nélkül.
+- Az ígéret bájtra azonos nyers `.glb` és `palette.png` ugyanabból a receptből, `hvart`-ból és Blender-verzióból (három futással ellenőrizve, [ADR-0016](adr/0016-asset-pipeline-megvalositasa.md)). Az előnézeti képlapnak nem kell bájtra egyeznie; a későbbi sütött textúrákat tűréssel hasonlítjuk.
+- A manifest assetenként tárol egy `sourceHash = sha256(recept + hvart/**/*.py + pipeline/run.py + BLENDER_VERSION)` értéket, egységesített sorvégekkel. A CI újraszámolja (`pnpm assets:check` és egy Vitest-teszt), és ha eltér, hibával áll meg: „props: elavult: futtasd a `pnpm assets:gen props` parancsot”.
+- Commitolva: `manifest.json`, `raw/`, `blend/adopted/`, `previews/`, `src/view3d/assets/assetIds.gen.ts`. Nem commitolva: `blend/generated/`, `public/assets/`, `*.blend1`. Git LFS csak akkor kell, ha a bináris fájlok együtt kb. 200 MB fölé nőnek.
 
 ## Generált és kézzel finomított assetek
 
@@ -106,7 +115,19 @@ Minden exportált assetnek meg kell felelnie az alábbiaknak. Az export előtt a
 | Súlyozás | Csúcsonként egy csont, 1,0 súllyal (merev páncélszelvények) |
 | Foglalatok | Deformáló csontok csúcsok nélkül (különben az exportáló eldobja őket) |
 | Animációk | Kötelező nevek, 30 fps, 0..N képkocka, az utolsó póz megegyezik az elsővel |
-| Anyag | Egyetlen palettaanyag; kivétel csak a manifestben jelölt sütött textúrás assetek |
+| Anyag | Egyetlen `palette` nevű anyag, kép nélkül exportálva (a palettát a játék adja); kivétel csak a manifestben jelölt sütött textúrás assetek |
+| UV | A palettacellák közepén (`uv_for(slot)`), így a legközelebbi szomszéd szűrés sosem csúszik át a szomszéd cellába |
+| Háló | Háromszögelt, pozíció + normális + UV; lapos árnyalás, ha a recept nem kér simát |
+
+A **kellékekre** (csontváz nélküli modellek) ezen felül:
+
+| Tétel | Szabály |
+| --- | --- |
+| Origó | A legalsó pont y = 0 (0,01 mm-es tűréssel), vízszintesen a forma közepe |
+| Méret | A leghosszabb él 0,2–120 mm |
+| Részletességi szintek | A LOD1 kevesebb háromszög, mint a LOD0, a LOD2 kevesebb, mint a LOD1; a háromszögszám a recept keretén belül marad, és egyezik a manifesttel |
+| Animáció, kép | Nincs |
+| Helyettesítő | A recept adja a formát (`box` vagy `ellipsoid`) és a színt (egy palettacella); a méret a LOD0 befoglaló doboza |
 
 ## Stílus
 
@@ -197,7 +218,7 @@ root
 
 | Textúra | Forrás | Formátum |
 | --- | --- | --- |
-| Színpaletta | `palette.py` | Veszteségmentes PNG, legközelebbi szomszéd szűrés, mipmap nélkül (a tömörítés elrontaná a színcellákat) |
+| Színpaletta | `palette.py` | 128 × 128-as veszteségmentes PNG, 16 × 16 cella (8 px); a 0–7. sor a modelleké, a 8–15. a futásidejű palettasoroké (fajszín, évszak). Legközelebbi szomszéd szűrés, mipmap nélkül, `flipY` nélkül (a tömörítés elrontaná a színcellákat) |
 | Kerti háttér (sövény, kerítés, ég) | Blender procedurális anyag, Cycles-sütés | WebP, 85-ös minőség |
 | Talajszemcse | numpy, periodikus zaj (csempézhető) | 256 × 256, egycsatornás |
 | Terepfoltok (föld, fű, avar) | numpy, periodikus zaj (csempézhető) | 256 × 256, keverőmaszk |
@@ -206,10 +227,11 @@ A talajt és a terepet nem Blenderből sütjük, mert a procedurális anyagok k�
 
 ## Futásidejű feldolgozás
 
-- **`optimize.ts`** (gltf-transform): `dedup`, `prune` (a csontsúlyok megtartásával), `weld`, `meshopt`. Draco nincs: a dekódolója nehezebb, és 1 MB alatti geometriánál nem nyerünk vele.
+- **`optimize.ts`** (gltf-transform): `dedup`, `prune` (az attribútumok és a levélcsomópontok megtartásával), `weld`, `meshopt` 16 bites kvantálással. A visszaalakítás a csomópont transzformációjába kerül; a betöltő ezt lebegőpontos geometriába süti (`extractPropLods`). A hat kellék 199 KB-ról 82 KB-ra (gzip-pel 49 KB-ra) csökken. Draco nincs: a dekódolója nehezebb, és 1 MB alatti geometriánál nem nyerünk vele.
 - **`bake-anim.ts`:** a `.glb` animációiból csonttáblát süt. Bone-frame-enként a teljes csontozási transzformációt kvaternió + eltolás formában (2 texel) tárolja, 30-ról 60 Hz-re újramintavételezve. Kimenet: `ant_worker.anim.bin` (félpontos lebegőpontos számok, kb. 260 KB) és `ant_worker.anim.json` (klipek, csontok, foglalatok, lépéshossz). A CPU ugyanezt a fájlt olvassa, ha egy foglalat helyzetére van szüksége.
-- **`codegen.ts`:** `assetIds.gen.ts` a manifestből, így az asset-azonosítók típusosak.
-- **Gyorsítótárazás:** tartalomhash-es fájlnevek, futásidejű manifest, a PWA előre gyorsítótárazza őket.
+- **`codegen.ts`:** `assetIds.gen.ts` a manifestből (`ASSET_KINDS`, `ASSET_GROUPS`), így az asset-azonosítók típusosak. A fájl commitolva van, hogy a típusellenőrzés klónozás után és a CI-ban is működjön.
+- **Futásidejű manifest** (`public/assets/manifest.json`): tételenként fajta, URL (vagy `null`, ha a fájl még nincs meg), LOD-csomópontnevek, háromszögszámok és helyettesítő; textúránál a szűrés. Csoportok a nézegetőnek.
+- **Gyorsítótárazás:** tartalomhash-es fájlnevek (`models/props.<hash10>.glb`, `tex/palette.<hash10>.png`), a manifest gyorsítótár nélkül töltődik, a PWA előre gyorsítótárazza őket. Az `assets:build` a bemenetek hash-e alapján kihagyja a változatlan optimalizálást, és törli az elavult fájlokat.
 
 ## A hangyatömeg rajzolása
 
@@ -270,22 +292,30 @@ Az `AssetLoader` Three.js-objektumokat ad vissza, ezért interfészestül a néz
 
 ```ts
 interface AssetLoader {
-  preload(ids: AssetId[], onProgress?: (p: number) => void): Promise<void>;
-  get<K extends AssetKind>(id: AssetId<K>): AssetHandle<K>;   // szinkron, soha nem dob hibát
-  onChange(id: AssetId, cb: (h: AssetHandle) => void): Unsubscribe;
+  preload(ids: readonly AssetId[], onProgress?: (p: number) => void): Promise<void>;
+  get<I extends AssetId>(id: I): AssetHandle<KindOf<I>>;      // szinkron, soha nem dob hibát
+  onChange<I extends AssetId>(id: I, cb: (h: AssetHandle<KindOf<I>>) => void): Unsubscribe;
   retain(id: AssetId): void;
   release(id: AssetId): void;                                  // referenciaszámlálásos felszabadítás
 }
 // AssetHandle = { status: 'placeholder' | 'ready' | 'failed'; data; version }
-// fajták: crowd { lods, animTable, sockets } | prop | static | texture
+// fajták: prop { lods: { geometry, triangles }[], material, size } | texture (M0-09);
+//         crowd { lods, animTable, sockets } (M0-10) | static (később)
 ```
 
-A `get` mindig ad valamit: ha az asset még nincs kész vagy hiányzik, a `PlaceholderFactory` a manifest adataiból (forma, méret, szín) helyettesítőt épít. A nézetek az `onChange` jelzésre helyben cserélnek, így ugyanaz a mechanizmus kezeli a hiányzó grafikát, a fokozatos betöltést és a fejlesztés közbeni újratöltést. A közös GPU-erőforrásokat (paletta, csonttáblák) a betöltő birtokolja.
+A `get` mindig ad valamit: ha az asset még nincs kész vagy hiányzik, a `PlaceholderFactory` a manifest adataiból (forma, méret, szín) helyettesítőt épít, a talajra állítva, mint a valódi modellt. Ha a betöltés hibával áll le, az állapot `failed`, a helyettesítő marad, és a konzolra figyelmeztetés kerül. A nézetek az `onChange` jelzésre helyben cserélnek, így ugyanaz a mechanizmus kezeli a hiányzó grafikát, a fokozatos betöltést és a fejlesztés közbeni újratöltést. A közös GPU-erőforrásokat (paletta, csonttáblák) a betöltő birtokolja; egy fájlt, amelyen több kellék osztozik, egyszer tölt le.
+
+A fájlokat egy `AssetSource` adja: a játékban a `HttpAssetSource` (`fetch`, `GLTFLoader` meshopt-dekóderrel, `TextureLoader`), a tesztekben egy memóriabeli hamisítvány.
 
 ## Előnézet és stílus-jóváhagyás
 
-- Az `assets:gen` legfeljebb kb. 15 másodperc alatt képlapot renderel: négy nézet, részletességi szintek egymás mellett, egy 32 pixeles, valós méretű bélyegkép és klipenként 8 képkockás filmcsík. Claude ezekből ellenőrzi a saját munkáját, mielőtt neked megmutatja.
-- A stílust a játékon belüli **asset-nézegetőben** (`/?viewer=ant_worker`) hagyod jóvá, valós képernyőméretben, a játék fényeivel. Ez az M0-10 lépés kapuja.
+- Az `assets:gen` legfeljebb kb. 15 másodperc alatt képlapot renderel (`assets-src/previews/<id>.png`): tételenként egy sor elölről, oldalról, felülről és háromnegyedes nézetből, a három részletességi szint a háromszögszámmal, és egy valós méretű bélyegkép (32 pixel 8 mm-re, 1× és 3× nagyítva). Az animált assetek klipenként 8 képkockás filmcsíkot is kapnak (M0-10). Claude ezekből ellenőrzi a saját munkáját, mielőtt neked megmutatja.
+- **Asset-nézegető** (`/?viewer=<csoport vagy tétel>`): a játék betöltőjével és fényeivel, milliméteres rácson.
+  - `/?viewer=props`: egy recept minden kelléke egymás mellett, LOD-váltóval;
+  - `/?viewer=pebble`: egy kellék mindhárom részletességi szinten;
+  - `&cam=game`: a kert közeli kamerájának távolsága, vagyis valós méret; `&backend=webgl2`: a tartalék backend;
+  - kapcsoló a helyettesítőkre, hogy a méretük összevethető legyen a modellel; tételenként az állapot (kész, helyettesítő, hiba), a méret és a háromszögszám.
+- A hangya stílusát ugyanitt hagyod jóvá (`/?viewer=ant_worker`), valós képernyőméretben. Ez az M0-10 lépés kapuja.
 
 ## Ha kézzel szeretnél finomítani
 

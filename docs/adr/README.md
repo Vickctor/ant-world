@@ -8,7 +8,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0002](0002-ido-modell.md) | Időmodell: biológiai gyorsítás és távollét | Elfogadva (kiegészíti: 0013) |
 | [0003](0003-elo-es-tavolleti-munka.md) | Élő és távolléti munka egyetlen varrattal | Elfogadva |
 | [0004](0004-voxel-talaj-az-mvp-tol.md) | Voxeltalaj az MVP-től, NPC-ásással | Elfogadva (a színteret pontosítja: 0011) |
-| [0005](0005-szkriptelt-blender-pipeline.md) | Szkriptelt Blender-pipeline | Elfogadva |
+| [0005](0005-szkriptelt-blender-pipeline.md) | Szkriptelt Blender-pipeline | Elfogadva (megvalósítás: 0016) |
 | [0006](0006-eszkozlanc.md) | Eszközlánc | Elfogadva (a zustand-részt pontosítja: 0010) |
 | [0007](0007-renderer-es-3d-reteg.md) | Renderer és a 3D réteg gazdája | Elfogadva (M0-05 mérés; kiegészíti: 0014) |
 | [0008](0008-repo-es-munkamod.md) | Repó, licenc és munkamód | Elfogadva |
@@ -19,6 +19,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0013](0013-evszakok-es-teles.md) | Évszakok a valós naptár szerint, telelés, dátumfüggő kezdés | Elfogadva |
 | [0014](0014-kerti-jelenet-es-fu.md) | Kerti jelenet: példányosított fű, mért keret | Elfogadva (M0-07 mérés) |
 | [0015](0015-voxel-halo-es-navigacio.md) | Fészekszelet, hálózás és navigáció: mért keret | Elfogadva (M0-08 mérés) |
+| [0016](0016-asset-pipeline-megvalositasa.md) | Az asset-pipeline megvalósítása: futtató, frissesség, futásidejű formátum | Elfogadva (M0-09) |
 
 ## Sablon
 

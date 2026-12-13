@@ -1,0 +1,116 @@
+"""The shared colour palette: named slots in a grid of flat colour cells (docs/ASSETS.md).
+
+Every model maps its faces onto cell centres, so all assets share one material and one small
+texture. A slot's cell never moves once assets use it: moving one changes this file, which makes
+every asset stale (sourceHash) and forces a regeneration.
+
+Rows group a family of colours, the columns within a row are its shades. Rows 8–15 are kept free
+for the runtime palette rows (species, seasons) of later milestones.
+"""
+
+from pathlib import Path
+
+import bpy
+
+GRID = 16
+"""Cells per side."""
+
+CELL_PX = 8
+"""Pixels per cell side; with nearest filtering and no mipmaps a cell never bleeds."""
+
+SIZE_PX = GRID * CELL_PX
+
+# name: (column, row, sRGB hex)
+SLOTS: dict[str, tuple[int, int, str]] = {
+    # Food: honeydew and crumbs
+    "honey": (0, 0, "#e3a133"),
+    "honey_light": (1, 0, "#f4cf74"),
+    "honey_dark": (2, 0, "#b8741f"),
+    "biscuit": (3, 0, "#d59a55"),
+    "biscuit_light": (4, 0, "#ecc68d"),
+    "biscuit_dark": (5, 0, "#a76d36"),
+    # Insects
+    "insect_body": (0, 1, "#3d3b42"),
+    "insect_body_light": (1, 1, "#615d68"),
+    "insect_eye": (2, 1, "#8e3329"),
+    "insect_wing": (3, 1, "#cdd6de"),
+    "insect_leg": (4, 1, "#29282c"),
+    "insect_belly": (5, 1, "#8a7d62"),
+    # Soil
+    "soil": (0, 2, "#7b5638"),
+    "soil_light": (1, 2, "#9c7352"),
+    "soil_dark": (2, 2, "#5a3d27"),
+    # Stone
+    "stone": (0, 3, "#857f77"),
+    "stone_light": (1, 3, "#a29c92"),
+    "stone_dark": (2, 3, "#625e59"),
+    # Midden waste: husks, bits of prey, old soil
+    "waste": (0, 4, "#4b3c2d"),
+    "waste_light": (1, 4, "#7d6b50"),
+    "husk": (2, 4, "#ab9668"),
+    # Neutral grey for debug shapes
+    "neutral": (15, 7, "#bdbdbd"),
+}
+
+
+def _check_slots() -> None:
+    cells = {}
+    for name, (col, row, colour) in SLOTS.items():
+        if not (0 <= col < GRID and 0 <= row < GRID):
+            raise ValueError(f"palette slot {name} is outside the {GRID}x{GRID} grid")
+        if (col, row) in cells:
+            raise ValueError(f"palette slots {cells[(col, row)]} and {name} share a cell")
+        if len(colour) != 7 or not colour.startswith("#"):
+            raise ValueError(f"palette slot {name} needs a #rrggbb colour")
+        cells[(col, row)] = name
+
+
+_check_slots()
+
+
+def hex_of(slot: str) -> str:
+    return SLOTS[slot][2]
+
+
+def rgb_of(slot: str) -> tuple[float, float, float]:
+    """sRGB components 0..1 of a slot."""
+    colour = SLOTS[slot][2]
+    return tuple(int(colour[i:i + 2], 16) / 255 for i in (1, 3, 5))
+
+
+def uv_for(slot: str) -> tuple[float, float]:
+    """The UV of a slot's cell centre, in Blender's convention (v = 0 at the image bottom).
+
+    The glTF exporter flips v, so in the game row 0 is at the top of the texture.
+    """
+    col, row, _ = SLOTS[slot]
+    return ((col + 0.5) / GRID, 1.0 - (row + 0.5) / GRID)
+
+
+def image() -> bpy.types.Image:
+    """The palette as an in-memory sRGB image (built once per Blender session)."""
+    existing = bpy.data.images.get("palette")
+    if existing is not None:
+        return existing
+    img = bpy.data.images.new("palette", SIZE_PX, SIZE_PX, alpha=False)
+    pixels = [0.5, 0.5, 0.5, 1.0] * (SIZE_PX * SIZE_PX)
+    for name, (col, row, _) in SLOTS.items():
+        r, g, b = rgb_of(name)
+        top = row * CELL_PX
+        for py in range(top, top + CELL_PX):
+            blender_row = SIZE_PX - 1 - py
+            for px in range(col * CELL_PX, (col + 1) * CELL_PX):
+                i = (blender_row * SIZE_PX + px) * 4
+                pixels[i:i + 4] = (r, g, b, 1.0)
+    img.pixels.foreach_set(pixels)
+    img.pack()
+    return img
+
+
+def write_png(path: Path) -> None:
+    """Writes the palette as a lossless sRGB PNG; unused cells are mid grey."""
+    img = image()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    img.filepath_raw = str(path)
+    img.file_format = "PNG"
+    img.save()

@@ -1,6 +1,6 @@
 # ADR-0005: Szkriptelt Blender-pipeline
 
-- **Állapot:** Elfogadva
+- **Állapot:** Elfogadva (a megvalósítás részleteit rögzíti: [ADR-0016](0016-asset-pipeline-megvalositasa.md))
 - **Dátum:** 2026-12-12
 
 ## Kontextus
