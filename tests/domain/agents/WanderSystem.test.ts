@@ -1,7 +1,12 @@
 import { SnapshotBuffer } from '@application/SnapshotBuffer';
 import { NEST_SLICE } from '@content/blueprints/nestSlice';
 import { Locomotion } from '@domain/agents/Locomotion';
-import { WanderSystem } from '@domain/agents/WanderSystem';
+import {
+  uniformWalkers,
+  type WanderGoals,
+  type WanderRole,
+  WanderSystem,
+} from '@domain/agents/WanderSystem';
 import { SeededRng } from '@domain/core/SeededRng';
 import { NavSpace } from '@domain/nav/NavSpace';
 import { Pathfinder } from '@domain/nav/Pathfinder';
@@ -14,6 +19,10 @@ import { SurfaceTerrain } from '@domain/world/SurfaceTerrain';
 import { describe, expect, it } from 'vitest';
 import { starterNest } from '../../support/soilFixtures';
 import { createTestSimulation, wallAt } from '../../support/testSimulation';
+
+function role(goals: WanderGoals, outsideShare: number): WanderRole {
+  return { goals, outsideShare, speedMmPerS: [10, 16], pauseMs: [400, 2_500], start: 'anywhere' };
+}
 
 function world(ants: number, outsideShare: number, seed = 5) {
   const grid = starterNest();
@@ -55,8 +64,9 @@ function world(ants: number, outsideShare: number, seed = 5) {
     moves,
     paths,
     nest,
-    { surface: surfaceGoals, nest: nestGoals },
-    { outsideShare, speedMmPerS: [10, 16], pauseMs: [400, 2_500], lookaheadCells: 4 },
+    [role({ surface: surfaceGoals, nest: nestGoals }, outsideShare)],
+    uniformWalkers(ants),
+    4,
     new SeededRng(seed),
     snapshots,
   );
@@ -81,7 +91,7 @@ function run(sim: ReturnType<typeof createTestSimulation>, seconds: number): voi
 }
 
 describe('WanderSystem', () => {
-  it('needs a waypoint in both regions', () => {
+  it('needs a waypoint in every region a role can choose', () => {
     const { moves, paths, nest, snapshots } = world(1, 0.5);
     expect(
       () =>
@@ -89,8 +99,9 @@ describe('WanderSystem', () => {
           moves,
           paths,
           nest,
-          { surface: [], nest: [1] },
-          { outsideShare: 0, speedMmPerS: [1, 1], pauseMs: [0, 0], lookaheadCells: 1 },
+          [role({ surface: [], nest: [1] }, 0.5)],
+          uniformWalkers(1),
+          1,
           new SeededRng(1),
           snapshots,
         ),

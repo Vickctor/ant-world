@@ -123,6 +123,7 @@ export function DebugPanel({ controller, view }: DebugPanelProps) {
         <Value label={t('debug.steps')}>{formatDecimal(vm.stepsPerFrame)}</Value>
       </Group>
 
+      {vm.colony && <ColonyGroup colony={vm.colony} />}
       <Group title={t('debug.state')}>
         <Value label={t('debug.seed')}>{vm.seed}</Value>
         <Value label={t('debug.hash')} testId="debug-hash">
@@ -148,6 +149,28 @@ export function DebugPanel({ controller, view }: DebugPanelProps) {
 
       {vm.save && <SaveGroup vm={vm} save={vm.save} onSave={() => controller.saveNow()} />}
     </aside>
+  );
+}
+
+function ColonyGroup(props: { colony: NonNullable<View['colony']> }) {
+  const { queen, workers, outside } = props.colony;
+  return (
+    <Group title={t('debug.colony')}>
+      <Value label={t('debug.queen')} testId="debug-queen">
+        {queen ?? t('debug.none')}
+      </Value>
+      <Value label={t('debug.workers')} testId="debug-workers" raw={workers.length}>
+        {t('debug.workersOutside', {
+          count: formatInteger(workers.length),
+          outside: formatInteger(outside),
+        })}
+      </Value>
+      <Value label={t('debug.names')}>
+        <span className={styles.names} data-testid="debug-names">
+          {workers.join(', ')}
+        </span>
+      </Value>
+    </Group>
   );
 }
 

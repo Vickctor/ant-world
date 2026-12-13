@@ -1,3 +1,4 @@
+import type { Colony } from '../colony/Colony';
 import type { EventSink } from '../core/DomainEvent';
 import { StateHasher } from '../core/StateHasher';
 import { type EpochMs, simMs } from '../core/units';
@@ -44,6 +45,11 @@ export class Simulation {
     return this.#state.time;
   }
 
+  /** The colony, for queries; change it only through commands. */
+  get colony(): Colony | null {
+    return this.#state.colony;
+  }
+
   /** Motion time advanced by one `step`. */
   get stepMs(): number {
     return this.#scheduler.baseStepMs;
@@ -81,6 +87,9 @@ export class Simulation {
       .add(this.#scheduler);
     if (state.nest) {
       hasher.add(state.nest);
+    }
+    if (state.colony) {
+      hasher.add(state.colony);
     }
     return hasher.digest();
   }

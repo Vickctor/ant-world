@@ -102,12 +102,13 @@ hangyavilag/
       climate/              SeasonModel, SoilTemperature, ThermalResponse, WeatherSystem, WeatherState
       species/              SpeciesProfile, LasiusNiger
       difficulty/           DifficultyPolicy, KidMode, NormalMode, RealisticMode
-      colony/               Colony, Queen, Ant, Population, Brood, Stores, NeedsEvaluator, NameGenerator,
-                            WorkShares, Rationing
+      colony/               Colony, Queen, Ant, Population, NameGenerator, startingColony (M1-02); később Brood,
+                            Stores, NeedsEvaluator, WorkShares, Rationing
       rules/                Rule, Metabolism, QueenLaying, BroodDevelopment, Mortality, Spoilage, Moisture, Mold,
                             AphidGrowth
       labor/                Job, JobBoard, DemandPlanner, LaborAllocator, LaborModel, AgentLabor, ThroughputLabor, TripStats, WorldOps
-      agents/               AntBrain, NpcBrain, actions/, Locomotion, WanderSystem (a mérőjelenet kóborlói)
+      agents/               AntBrain, NpcBrain, actions/, Locomotion, WanderSystem (kóborlás szerepek szerint,
+                            az M1-06-ig a kolónia helyettesítő viselkedése)
       world/                World, Region (RegionId, Portal), SurfaceTerrain, SurfaceNav, GardenBlueprint,
                             GardenGround (a tervrajzból terep, borítás, akadályok), Zone (kamrák célja → zónák),
                             Habitat, HabitatBlueprint, PlantStem, Item, FoodSpawner, AphidColony, MarkRegistry,
@@ -158,8 +159,8 @@ hangyavilag/
                             GardenDecorView (kövek, levelek, növények, assetenként egy háló), GardenPropsView
                             (a mérőjelenet kellékei), PlantView, WeatherView, SeasonTint
       crowd/                antRig (csontszerződés), antColors (színtábla), placeholderAnt, syntheticClips,
-                            AntCrowdView,
-                            SnapshotCrowdWriter (pillanatkép → példányok), BroodView
+                            AntCrowdView, SnapshotCrowdWriter (pillanatkép → példányok, kasztonkénti méret),
+                            RegionCrowd (egy régió hangyái az asset-betöltőből), BroodView
       soil/                 SoilView (a fészekszelet), soilPalette, SlicePicker (képernyőpont → voxel)
       habitat/              PropInstances, MarkerView
       picking/              Picker, SelectionHighlight
@@ -174,13 +175,14 @@ hangyavilag/
     content/
       species/              lasius-niger.ts
       soil/                 soilMaterials.ts: levegő, humusz, vályog, homok, agyag, kő (ásható, laza, áthidalás); a színük a nézet palettájában
-      balance/              time.ts, navigation.ts, metabolism.ts, labor.ts, difficulty.ts, climate.ts, food.ts
+      balance/              time.ts, navigation.ts, colony.ts (induló kolónia, kóborlás); később metabolism.ts,
+                            labor.ts, difficulty.ts, climate.ts, food.ts
       upgrades/             colonyTraits.ts
-      names/                hu-ant-names.ts
+      names/                antNames.ts (kedves szavak, nem anyakönyvezhető nevek; ADR-0020)
       blueprints/           gardenPatch.ts, nestSlice.ts
     app/
       GameContainer.ts  main.tsx (útvonalak)  startGame.tsx (fülzár, betöltés, mentési események)
-      launchOptions.ts  appVersion.ts
+      launchOptions.ts  appVersion.ts  colonyMotion.ts (a kolónia kóborlása: gráfok, szerepek, célpontok)
       scene/                a játék 3D nézete (külön darab): GameView (renderer, assetek, hálózó worker),
                             GameScene (kert, szelet, váltás), GameCanvas (React-gazda), CameraInput (egér, a
                             mérőjelenet és a nézegető is ezt használja), gardenDecor, grassPlacement
@@ -234,7 +236,7 @@ A modell eseményei kódokat és paramétereket hordoznak, soha nem kész szöve
 
 - **Véletlen:** seedelt xoshiro128** generátor, rendszerenként elnevezett folyammal (`state.rng.stream('npc')`). A rendszer a folyamot egyszer kéri el, és utána ugyanazt használja. Részletek: [ADR-0009](adr/0009-veletlen-es-allapot-hash.md).
 - **Eseménybusz:** az `EventBus.emit` csak sorba állít. A busz tulajdonosa (élőben a `GameLoop`) a lépések után hívja a `flush`-t, és az események kibocsátási sorrendben érkeznek meg. A kezelőkben kibocsátott események ugyanabban a `flush`-ban mennek ki. Egy hibát dobó kezelő nem akasztja meg a többit: a többi kezelő és esemény is lefut, az első hibát a végén újradobja.
-- **Állapot-hash:** a `Simulation.stateHash()` az óra, az időbeállítás, a véletlenfolyamok és az ütemező állapotából számol 32 bites ujjlenyomatot. Új modellrész csak `hashInto`-val és a hash-sorrendbe felvéve kerülhet be.
+- **Állapot-hash:** a `Simulation.stateHash()` az óra, az időbeállítás, a véletlenfolyamok, az ütemező, a fészek talaja és a kolónia állapotából számol 32 bites ujjlenyomatot. Új modellrész csak `hashInto`-val és a hash-sorrendbe felvéve kerülhet be.
 
 ### Kolónia
 
@@ -279,6 +281,16 @@ interface Stores {
   withdraw(r: Resource, mg: Mg): Mg;
 }
 ```
+
+**Az M1-02 óta** ([ADR-0020](adr/0020-kolonia-es-nevek.md)):
+
+- Az `Ant` az identitás: azonosító, kaszt, kikelés, név (`rename`). A hely és a mozgás a `Locomotion` szerkezet-tömbjeiben van, a hangya sorszáma szerint. A fenti terv `region`, `cell`, `state`, `job` mezői az M1-06-tal, a munkával kerülnek a modellbe.
+- A `Queen` az `Ant` alosztálya, a kamrájával (a fiókakamra zónája).
+- A `Population` növekvő, újra nem kiosztott azonosítókat ad.
+- A `Colony` a `SimState` része, és a hash-ben is benne van. A mentésben a `world.colony` tartja (2-es séma).
+- A hangyák helye az M1-06-ig nem modellállapot: nem mentjük, nincs a hash-ben, és saját seedelt folyamból húz.
+- A nevek kedves magyar szavak a `content/names` alól; anyakönyvezhető utónév nem lehet köztük.
+- A nézet a port `Colony` lekérdezéséből kap sima adatot (`AntInfo`), élő hangyát nem.
 
 A **mérők nem tárolt értékek**: a `NeedsEvaluator` a készletekből, a dolgozók ellátottságából, a nedvességmezőkből és a hulladékból számolja őket. Így a mérő mindig azt mutatja, ami a kertben és a fészekben ténylegesen van, és nem csúszhat el a valóságtól. A játékos nem tölti fel őket közvetlenül, csak a döntéseivel hat rájuk ([ADR-0012](adr/0012-a-jatekos-szerepe-es-a-fejlodes.md)).
 
@@ -820,7 +832,7 @@ interface StoredSave {
 interface Migration { readonly from: number; readonly to: number; migrate(raw: unknown): unknown }
 ```
 
-- **Modell és tároló:** a `serialize(state, scheduler)` másol, a `hydrate(save, scheduler)` felépít, a `parseSaveGame(raw, materials)` ellenőrzi a típusokat és az invariánsokat. Mindhárom tiszta domainkód. A `Simulation.save()` a futó játékból ad mentést. Az anyagazonosítók a formátum részei: új anyag csak a végére kerülhet.
+- **Modell és tároló:** a `serialize(state, scheduler)` másol, a `hydrate(save)` felépít (a rendszerek utolsó futását a hívó adja vissza a `scheduler.restoreTimings`-szel, mert egyes rendszerek a betöltött kolóniára épülnek), a `parseSaveGame(raw, materials)` ellenőrzi a típusokat és az invariánsokat. Mindhárom tiszta domainkód. A `Simulation.save()` a futó játékból ad mentést. Az anyagazonosítók a formátum részei: új anyag csak a végére kerülhet.
 - **Tárolás:** IndexedDB (`idb`), `hangyavilag` adatbázis. A rekordok strukturált klónként mennek, a typed array-ek nyersen. Az exportfájl gzip: fejléc, JSON és 8 bájtra igazított typed array-ek (`CompressionStream`).
 - **Betöltés:** boríték → ellenőrzőösszeg → migrációs lánc → `parseSaveGame` → `hydrate`. Hiba esetén a régebbi másolatok következnek. Ha a legújabb mentés újabb az alkalmazásnál, vagy egyik sem tölthető be, a játék egy üzenettel megáll (`StartNotice`). Automatikusan semmit nem törlünk és nem írunk felül. A helyreállító képernyő az M2-04-ben jön.
 - **Automatikus mentés** (`SaveService`):

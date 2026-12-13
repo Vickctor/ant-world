@@ -77,30 +77,33 @@ describe('SaveCodec', () => {
   });
 
   it('migrates an older schema up before checking it', () => {
-    // A pretend version 2 that renamed `config` to `settings` and back again.
-    const toV2: Migration = {
-      from: 1,
-      to: 2,
+    // Two pretend versions after this one: the first renames `config` to `settings`, the
+    // second renames it back.
+    const now = SAVE_SCHEMA_VERSION;
+    const toNext: Migration = {
+      from: now,
+      to: now + 1,
       migrate: (raw) => {
         const { config, ...rest } = raw as { config: unknown };
         return { ...rest, settings: config };
       },
     };
-    const toV3: Migration = {
-      from: 2,
-      to: 3,
+    const toLast: Migration = {
+      from: now + 1,
+      to: now + 2,
       migrate: (raw) => {
         const { settings, ...rest } = raw as { settings: unknown };
         return { ...rest, config: settings };
       },
     };
-    const v1 = codec.encode(sampleSave(), SAVED_AT).record;
-    const v3codec = new SaveCodec('3.0.0', MATERIALS, [toV2, toV3], 3);
-    const decoded = v3codec.decode(v1);
-    expect(decoded.schemaVersion).toBe(1);
+    const old = codec.encode(sampleSave(), SAVED_AT).record;
+    const chain = [...MIGRATIONS, toNext, toLast];
+    const decoded = new SaveCodec('9.0.0', MATERIALS, chain, now + 2).decode(old);
+    expect(decoded.schemaVersion).toBe(now);
     expect(decoded.game.config.seed).toBe(42);
-    // Without the middle step the save cannot be read.
-    expect(problemOf(() => new SaveCodec('3', MATERIALS, [toV2], 3).decode(v1))).toBe('invalid');
+    // Without the last step the save cannot be read.
+    const broken = new SaveCodec('9', MATERIALS, [...MIGRATIONS, toNext], now + 2);
+    expect(problemOf(() => broken.decode(old))).toBe('invalid');
   });
 });
 

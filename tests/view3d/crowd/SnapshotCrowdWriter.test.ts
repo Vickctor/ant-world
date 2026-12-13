@@ -1,5 +1,5 @@
 import { SnapshotBuffer } from '@application/SnapshotBuffer';
-import { ANT_CLIP_IDLE, ANT_CLIP_WALK } from '@domain/sim/RenderSnapshot';
+import { ANT_CASTE_QUEEN, ANT_CLIP_IDLE, ANT_CLIP_WALK } from '@domain/sim/RenderSnapshot';
 import { CROWD_FLOATS_PER_ANT, CROWD_LOOK_BYTES } from '@view3d/crowd/AntCrowdView';
 import { SnapshotCrowdWriter } from '@view3d/crowd/SnapshotCrowdWriter';
 import { describe, expect, it } from 'vitest';
@@ -77,5 +77,18 @@ describe('SnapshotCrowdWriter', () => {
     writer.write(buffer.previous, buffer.current, 1, 0, 0.016, instances, looks);
     expect(Array.from(looks.slice(0, 4))).toEqual(first);
     expect(instances[3]).toBe(scale);
+  });
+
+  it('draws a caste at its own size', () => {
+    const { buffer, instances, looks } = setup();
+    publish(buffer, 0, 0);
+    publish(buffer, 100, 1);
+    const plain = new SnapshotCrowdWriter(ANIMATION, 1, 2);
+    plain.write(buffer.previous, buffer.current, 1, 1, 0.016, instances, looks);
+    const worker = instances[3] ?? 0;
+    buffer.current.antVisual[5] = ANT_CASTE_QUEEN;
+    const bySize = new SnapshotCrowdWriter(ANIMATION, 1, 2, 0, [1, 1.6]);
+    bySize.write(buffer.previous, buffer.current, 1, 1, 0.016, instances, looks);
+    expect(instances[3]).toBeCloseTo(worker * 1.6, 5);
   });
 });

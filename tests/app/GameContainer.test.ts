@@ -4,8 +4,11 @@ import type {
   SaveRepository,
   SaveWriteReport,
 } from '@application/ports/SaveRepository';
+import { Ant } from '@domain/colony/Ant';
 import type { EpochMs } from '@domain/core/units';
 import type { SaveGame } from '@domain/sim/SaveGame';
+import { REGION_NEST, REGION_SURFACE } from '@domain/world/Region';
+import { zoneFor } from '@domain/world/Zone';
 import { describe, expect, it, vi } from 'vitest';
 import { FakeClock, ManualFrames } from '../support/fakePlatform';
 
@@ -184,6 +187,70 @@ describe('GameContainer', () => {
     const old: SaveGame = { ...save, world: { ...save.world, nest: null } };
     const { game } = boot({ resume: { game: old, copy: 0, problems: [], loadMs: 0 } });
     expect(game.world.nest.sx).toBe(150);
+  });
+
+  it('starts a new game with a named queen and twelve workers, saved with the game', async () => {
+    const { game, saves } = boot();
+    await game.saves?.saveNow();
+    const colony = saves.saved.at(-1)?.game.world.colony;
+    expect(colony?.ants.filter((ant) => ant.caste === 'worker')).toHaveLength(12);
+    const queen = colony?.ants.find((ant) => ant.caste === 'queen');
+    expect(queen?.chamber).toBe(zoneFor(game.world.zones, 'brood')?.id);
+    expect(new Set(colony?.ants.map((ant) => ant.name)).size).toBe(13);
+    expect(game.snapshots.current.antCount).toBe(13);
+  });
+
+  it('keeps the queen in the brood chamber while the workers go in and out', () => {
+    const { game, frames } = boot({ phase: 'established' });
+    const { wander, moves } = game.motion;
+    const brood = zoneFor(game.world.zones, 'brood');
+    if (!brood) throw new Error('a brood chamber expected');
+    const voxel = 2;
+    const at = new Float32Array(3);
+    let outside = 0;
+    let inside = 0;
+    for (let second = 0; second < 90; second++) {
+      frames.frames(60);
+      // The queen is the first ant.
+      expect(moves.region[0]).toBe(REGION_NEST);
+      moves.position(0, at, 0);
+      expect(Math.abs((at[0] ?? 0) / voxel - brood.x)).toBeLessThan(brood.radiusX + 2);
+      expect(Math.abs((at[1] ?? 0) / voxel - brood.y)).toBeLessThan(brood.radiusY + 3);
+      outside = Math.max(outside, wander.countIn(REGION_SURFACE));
+      inside = Math.max(inside, wander.countIn(REGION_NEST) - 1);
+    }
+    expect(outside).toBeGreaterThan(2);
+    expect(inside).toBeGreaterThan(2);
+  });
+
+  it('answers the colony as plain data, and shows it in the debug panel', () => {
+    const { game, frames } = boot({ phase: 'established' });
+    const info = game.port.query({ type: 'Colony' });
+    expect(info?.ants).toHaveLength(13);
+    expect(info?.ants[0]).toMatchObject({ id: 1, caste: 'queen' });
+    // Plain data, not the model's ants.
+    expect(info?.ants[0]).not.toBeInstanceOf(Ant);
+    expect(Object.keys(info?.ants[0] ?? {}).sort()).toEqual(['bornAt', 'caste', 'id', 'name']);
+    frames.frames(30);
+    const ants = game.port.query({ type: 'Colony' })?.ants ?? [];
+    const colony = game.debug?.presenter.getSnapshot().colony;
+    expect(colony?.queen).toBe(ants[0]?.name);
+    expect(colony?.workers).toEqual(ants.slice(1).map((ant) => ant.name));
+    expect(colony?.outside).toBe(game.motion.wander.countIn(REGION_SURFACE));
+  });
+
+  it('resumes with the saved colony, names and all', async () => {
+    const first = boot();
+    await first.game.saves?.saveNow();
+    const save = first.saves.saved.at(-1)?.game;
+    if (!save) throw new Error('a save expected');
+    const second = boot({ seed: 999, resume: { game: save, copy: 0, problems: [], loadMs: 0 } });
+    await second.game.saves?.saveNow();
+    expect(second.saves.saved.at(-1)?.game.world.colony).toEqual(save.world.colony);
+    // A save from before M1-02 gets the starting colony.
+    const old: SaveGame = { ...save, world: { ...save.world, colony: null } };
+    const third = boot({ resume: { game: old, copy: 0, problems: [], loadMs: 0 } });
+    expect(third.game.motion.wander.count).toBe(13);
   });
 
   it('follows the 3D view once it attaches its switch', () => {

@@ -18,27 +18,41 @@ export interface SyncedGraph {
   sync(): boolean;
 }
 
-export interface WanderSettings {
-  /** Chance that an ant's next goal lies on the surface rather than in the nest. */
-  readonly outsideShare: number;
-  readonly speedMmPerS: readonly [number, number];
-  readonly pauseMs: readonly [number, number];
-  readonly lookaheadCells: number;
-}
-
 /** Waypoints per region: the cells ants wander between (shared goals, cached fields). */
 export interface WanderGoals {
   readonly surface: readonly number[];
   readonly nest: readonly number[];
 }
 
+/** How one kind of ant wanders: where its goals lie, and its pace. */
+export interface WanderRole {
+  readonly goals: WanderGoals;
+  /** Chance that the next goal lies on the surface rather than in the nest. */
+  readonly outsideShare: number;
+  readonly speedMmPerS: readonly [number, number];
+  readonly pauseMs: readonly [number, number];
+  /** Where ants of the role start: on one of their goals, or on any cell that reaches one. */
+  readonly start: 'goal' | 'anywhere';
+}
+
+/** Who walks in each locomotion slot. */
+export interface Walkers {
+  /** The ant's id, for the snapshot (the view's stable per-ant variation). */
+  readonly ids: Uint32Array;
+  /** Index into the roles. */
+  readonly roles: Uint8Array;
+  /** The snapshot's caste byte (RenderSnapshot.ts). */
+  readonly castes: Uint8Array;
+}
+
 /** Decisions per ant and tick at most: reaching a cell, crossing a portal, a new goal. */
 const MAX_DECISIONS = 4;
 
 /**
- * The measurement scene's ants (M0-08, docs/ARCHITECTURE.md "Navigáció"): each walks to a
- * waypoint of its goal region, pauses, picks the next one; the goal lies outside with
- * `outsideShare`, and ants pass between garden and nest through the entrance portal. It
+ * Wandering ants (M0-08, docs/ARCHITECTURE.md "Navigáció"): each walks to a waypoint of its
+ * goal region, pauses, picks the next one; the goal lies outside with its role's
+ * `outsideShare`, and ants pass between garden and nest through the entrance portal. Roles
+ * give kinds of ants their own places and pace (the queen stays in her chamber, M1-02). It
  * stands in for the colony's jobs until M1-06, and exercises what they will use: shared
  * distance fields, portals, smooth locomotion and the render snapshot.
  *
@@ -51,8 +65,9 @@ export class WanderSystem implements SimSystem {
   readonly #moves: Locomotion;
   readonly #paths: Pathfinder;
   readonly #nest: SyncedGraph;
-  readonly #goals: WanderGoals;
-  readonly #settings: WanderSettings;
+  readonly #roles: readonly WanderRole[];
+  readonly #walkers: Walkers;
+  readonly #lookaheadCells: number;
   readonly #rng: Rng;
   readonly #sink: RenderSnapshotSink;
   readonly #goalRegion: Uint8Array;
@@ -66,20 +81,27 @@ export class WanderSystem implements SimSystem {
     moves: Locomotion,
     paths: Pathfinder,
     nest: SyncedGraph,
-    goals: WanderGoals,
-    settings: WanderSettings,
+    roles: readonly WanderRole[],
+    walkers: Walkers,
+    lookaheadCells: number,
     rng: Rng,
     sink: RenderSnapshotSink,
   ) {
-    if (goals.surface.length === 0 || goals.nest.length === 0) {
-      throw new RangeError('Both regions need at least one waypoint');
-    }
     this.count = moves.count;
+    for (const role of roles) checkRole(role);
+    const { ids, roles: roleOf, castes } = walkers;
+    if (ids.length < this.count || roleOf.length < this.count || castes.length < this.count) {
+      throw new RangeError('Every walking ant needs an id, a role and a caste');
+    }
+    for (let i = 0; i < this.count; i++) {
+      if ((roleOf[i] ?? 0) >= roles.length) throw new RangeError(`Ant ${i} has no role`);
+    }
     this.#moves = moves;
     this.#paths = paths;
     this.#nest = nest;
-    this.#goals = goals;
-    this.#settings = settings;
+    this.#roles = roles;
+    this.#walkers = walkers;
+    this.#lookaheadCells = lookaheadCells;
     this.#rng = rng;
     this.#sink = sink;
     this.#goalRegion = new Uint8Array(this.count);
@@ -148,7 +170,7 @@ export class WanderSystem implements SimSystem {
         goal = portal.here.cell;
       }
       const field = this.#paths.field(region, goal);
-      const steps = region === REGION_SURFACE ? this.#settings.lookaheadCells : 1;
+      const steps = region === REGION_SURFACE ? this.#lookaheadCells : 1;
       const next = this.#paths.lookahead(region, cell, field, this.#tieBreak[i] ?? 0, steps);
       if (next >= 0) {
         moves.setTarget(i, next);
@@ -156,7 +178,7 @@ export class WanderSystem implements SimSystem {
       }
       if (cell === goal || field.get(cell) >= UNREACHABLE) {
         // Arrived (or cut off): rest a little, then head somewhere else.
-        this.#pauseMs[i] = this.#between(this.#settings.pauseMs);
+        this.#pauseMs[i] = this.#between(this.#role(i).pauseMs);
         this.#newGoal(i);
       }
       return false;
@@ -181,9 +203,14 @@ export class WanderSystem implements SimSystem {
     this.#generation[i] = ((this.#generation[i] ?? 0) + 1) & 0xffff;
   }
 
+  #role(i: number): WanderRole {
+    return this.#roles[this.#walkers.roles[i] ?? 0] as WanderRole;
+  }
+
   #newGoal(i: number): void {
-    const outside = this.#rng.chance(this.#settings.outsideShare);
-    const list = outside ? this.#goals.surface : this.#goals.nest;
+    const role = this.#role(i);
+    const outside = this.#rng.chance(role.outsideShare);
+    const list = outside ? role.goals.surface : role.goals.nest;
     this.#goalRegion[i] = outside ? REGION_SURFACE : REGION_NEST;
     this.#goalCell[i] = list[this.#rng.int(list.length)] ?? 0;
     this.#tieBreak[i] = this.#rng.int(1 << 16);
@@ -192,18 +219,21 @@ export class WanderSystem implements SimSystem {
   #placeAll(): void {
     const moves = this.#moves;
     for (let i = 0; i < this.count; i++) {
+      const role = this.#role(i);
       this.#newGoal(i);
       const region = this.#goalRegion[i] ?? REGION_SURFACE;
-      moves.place(i, region, this.#randomReachableCell(region), this.#rng.float() * Math.PI * 2);
-      moves.speed[i] = this.#between(this.#settings.speedMmPerS);
+      const cell =
+        role.start === 'goal' ? (this.#goalCell[i] ?? 0) : this.#randomReachableCell(role, region);
+      moves.place(i, region, cell, this.#rng.float() * Math.PI * 2);
+      moves.speed[i] = this.#between(role.speedMmPerS);
       this.#newGoal(i);
     }
   }
 
-  /** A random cell of `region` from which its first waypoint can be reached. */
-  #randomReachableCell(region: RegionId): number {
+  /** A random cell of `region` from which the role's first waypoint there can be reached. */
+  #randomReachableCell(role: WanderRole, region: RegionId): number {
     const graph = this.#paths.graph(region);
-    const anchor = (region === REGION_SURFACE ? this.#goals.surface : this.#goals.nest)[0] ?? 0;
+    const anchor = (region === REGION_SURFACE ? role.goals.surface : role.goals.nest)[0] ?? 0;
     const field = this.#paths.field(region, anchor);
     for (let tries = 0; tries < 10_000; tries++) {
       const cell = this.#rng.int(graph.cellCount);
@@ -219,21 +249,41 @@ export class WanderSystem implements SimSystem {
   #writeSnapshot(tick: number, simMs: number): void {
     const snapshot = this.#sink.beginWrite();
     const moves = this.#moves;
+    const { ids, castes } = this.#walkers;
     const n = Math.min(this.count, snapshot.antId.length);
     snapshot.tick = tick;
     snapshot.simMs = simMs;
     snapshot.antCount = n;
     for (let i = 0; i < n; i++) {
-      snapshot.antId[i] = i + 1;
+      snapshot.antId[i] = ids[i] ?? 0;
       snapshot.antGen[i] = this.#generation[i] ?? 0;
       moves.writePose(i, snapshot.antPose, i * SNAPSHOT_POSE_FLOATS);
       const v = i * SNAPSHOT_VISUAL_BYTES;
       snapshot.antVisual[v] = moves.region[i] ?? 0;
-      snapshot.antVisual[v + 1] = 0;
+      snapshot.antVisual[v + 1] = castes[i] ?? 0;
       snapshot.antVisual[v + 2] = this.#walking[i] === 1 ? ANT_CLIP_WALK : ANT_CLIP_IDLE;
       snapshot.antVisual[v + 3] = 0;
       snapshot.antCrop[i] = 0;
     }
     this.#sink.endWrite();
   }
+}
+
+/** A role must have somewhere to go in every region it can choose. */
+function checkRole(role: WanderRole): void {
+  if (role.outsideShare > 0 && role.goals.surface.length === 0) {
+    throw new RangeError('A role that goes outside needs a waypoint in the garden');
+  }
+  if (role.outsideShare < 1 && role.goals.nest.length === 0) {
+    throw new RangeError('A role that stays inside needs a waypoint in the nest');
+  }
+}
+
+/** Every ant the same: ids 1…count, the first role, caste byte 0 (the measurement scene). */
+export function uniformWalkers(count: number): Walkers {
+  return {
+    ids: Uint32Array.from({ length: count }, (_, i) => i + 1),
+    roles: new Uint8Array(count),
+    castes: new Uint8Array(count),
+  };
 }

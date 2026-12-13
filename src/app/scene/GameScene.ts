@@ -1,7 +1,11 @@
+import { ANT_CASTE_QUEEN, type SnapshotBuffer } from '@application/SnapshotBuffer';
 import { NEST_SLICE } from '@content/blueprints/nestSlice';
 import { SeededRng } from '@domain/core/SeededRng';
 import type { GardenGround } from '@domain/world/GardenGround';
+import { REGION_NEST, REGION_SURFACE } from '@domain/world/Region';
 import type { AssetLoader } from '@view3d/assets/AssetLoader';
+import { createAntColorTable } from '@view3d/crowd/antColors';
+import { RegionCrowd } from '@view3d/crowd/RegionCrowd';
 import { GardenDecorView } from '@view3d/garden/GardenDecorView';
 import { GrassField } from '@view3d/garden/GrassField';
 import { GRASS_DENSITY_PER_DM2, type GrassLevel } from '@view3d/garden/grassLod';
@@ -33,6 +37,11 @@ const GARDEN_HAZE = new Color(0.36, 0.42, 0.3);
 const FOG_NEAR_MM = 1_500;
 const FOG_FAR_MM = 14_000;
 const SLICE_BACKGROUND = new Color(0.05, 0.035, 0.025);
+/**
+ * A Lasius niger queen is about twice a worker's length; the stylised worker is 6 mm, so she is
+ * drawn 1.6 times larger, until her own model (M2-01).
+ */
+const QUEEN_SCALE = 1.6;
 /** Frames longer than this (s) count as this long: a stalled tab does not jump the camera. */
 const MAX_FRAME_S = 0.1;
 
@@ -68,7 +77,8 @@ const SHADOW_SHARE = { garden: 0.6, slice: 0.65 } as const;
 /**
  * The game's 3D scene (M1-01, ADR-0019): the garden patch with its ground, grass, stones,
  * leaves, plant and backdrop, and the nest slice under it, behind a view switch that moves
- * the camera between them. Only the visible view is drawn. Ants join in M1-02.
+ * the camera between them, and the colony's ants in both (M1-02). Only the visible view is
+ * drawn.
  */
 export class GameScene {
   readonly root: SceneRoot;
@@ -82,11 +92,28 @@ export class GameScene {
   readonly #backdrop: Backdrop;
   readonly #grass: GrassField | null;
   readonly #soil = new SoilView();
+  readonly #ants: SnapshotBuffer;
+  readonly #antColors = createAntColorTable();
+  readonly #surfaceAnts: RegionCrowd;
+  readonly #sliceAnts: RegionCrowd;
   #windSeconds = 0;
   #frame = 0;
 
-  constructor(ground: GardenGround, loader: AssetLoader) {
+  constructor(ground: GardenGround, loader: AssetLoader, ants: SnapshotBuffer) {
     const blueprint = ground.blueprint;
+    this.#ants = ants;
+    const casteScales = Array.from({ length: ANT_CASTE_QUEEN + 1 }, (_, caste) =>
+      caste === ANT_CASTE_QUEEN ? QUEEN_SCALE : 1,
+    );
+    const crowd = (region: number) =>
+      new RegionCrowd(loader, 'ant_worker', this.#antColors, {
+        region,
+        capacity: ants.current.antId.length,
+        casteScales,
+        lod: 0,
+      });
+    this.#surfaceAnts = crowd(REGION_SURFACE);
+    this.#sliceAnts = crowd(REGION_NEST);
     const haze: readonly [number, number, number] = [GARDEN_HAZE.r, GARDEN_HAZE.g, GARDEN_HAZE.b];
     this.root = new SceneRoot(GARDEN_HAZE);
     const gardenLight: LightingAim = {
@@ -113,7 +140,12 @@ export class GameScene {
     });
     this.#grass = buildGrass(ground);
     this.#garden.name = 'Garden';
-    this.#garden.add(this.#terrain.object, this.#decor.object, this.#backdrop.object);
+    this.#garden.add(
+      this.#terrain.object,
+      this.#decor.object,
+      this.#backdrop.object,
+      this.#surfaceAnts.object,
+    );
     if (this.#grass) this.#garden.add(this.#grass.object);
     const { x: entranceX, z: entranceZ } = blueprint.entrance;
     const gardenRig = new GardenCameraRig(
@@ -129,7 +161,7 @@ export class GameScene {
     const depth = NEST_SLICE.depthVoxels * voxel;
     this.#slice.name = 'NestSlice';
     this.#slice.position.set(-width / 2, 0, -NEST_SLICE.thicknessVoxels * voxel);
-    this.#slice.add(this.#soil.object);
+    this.#slice.add(this.#soil.object, this.#sliceAnts.object);
     const sliceRig = new SliceCameraRig({
       centreX: 0,
       centreY: depth / 2,
@@ -199,15 +231,24 @@ export class GameScene {
     this.#switcher.apply();
   }
 
-  /** Once per frame, before rendering. */
-  update(dtSeconds: number): void {
+  /**
+   * Once per frame, before rendering. `antBlend`: how far between the last two snapshots the
+   * ants are drawn.
+   */
+  update(dtSeconds: number, antBlend: number): void {
     const dt = Math.min(dtSeconds, MAX_FRAME_S);
     this.#switcher.update(dt);
     this.#switcher.apply();
-    if (this.#switcher.visible === 'garden' && this.#grass) {
-      this.#windSeconds += dt;
-      this.#grass.setTime(this.#windSeconds);
-      this.#grass.update(this.root.camera);
+    const { previous, current } = this.#ants;
+    if (this.#switcher.visible === 'garden') {
+      this.#surfaceAnts.update(previous, current, antBlend, dt);
+      if (this.#grass) {
+        this.#windSeconds += dt;
+        this.#grass.setTime(this.#windSeconds);
+        this.#grass.update(this.root.camera);
+      }
+    } else {
+      this.#sliceAnts.update(previous, current, antBlend, dt);
     }
     this.#lighting.update(this.#frame);
     this.#frame++;
@@ -219,6 +260,9 @@ export class GameScene {
     this.#backdrop.dispose();
     this.#grass?.dispose();
     this.#soil.dispose();
+    this.#surfaceAnts.dispose();
+    this.#sliceAnts.dispose();
+    this.#antColors.dispose();
   }
 }
 

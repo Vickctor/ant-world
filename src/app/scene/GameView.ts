@@ -1,4 +1,5 @@
 import type { ViewController } from '@application/controllers/ViewController';
+import type { SnapshotBuffer } from '@application/SnapshotBuffer';
 import { SoilMeshSync } from '@application/soil/SoilMeshSync';
 import { NEST_SLICE } from '@content/blueprints/nestSlice';
 import { ChunkLayout } from '@domain/soil/ChunkLayout';
@@ -19,6 +20,10 @@ export interface GameViewInput {
   readonly ground: GardenGround;
   /** The nest slice's soil; read-only here, re-meshed where the model changed it. */
   readonly nest: VoxelGrid;
+  /** The ants' poses, written by the simulation. */
+  readonly ants: SnapshotBuffer;
+  /** How far between the last two snapshots to draw them now. */
+  readonly antBlend: () => number;
   /** The HUD's view switch; the scene's switch is attached to it once the scene is up. */
   readonly views: ViewController;
   /** Called when the scene changes view, so the HUD can follow at once. */
@@ -84,7 +89,7 @@ export class GameView {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.#renderer = renderer;
     const loader = new GltfAssetLoader(manifest, this.#assets, new PlaceholderFactory());
-    const scene = new GameScene(this.#input.ground, loader);
+    const scene = new GameScene(this.#input.ground, loader, this.#input.ants);
     this.#scene = scene;
     this.#soil.requestAll();
     scene.views.onChange(this.#input.onViewChange);
@@ -102,7 +107,7 @@ export class GameView {
     const renderer = this.#renderer;
     const scene = this.#scene;
     if (renderer && scene) {
-      scene.update(0);
+      scene.update(0, 1);
       await renderer.compileAsync(scene.root.scene, scene.root.camera);
       this.#post.render(renderer, scene.root.scene, scene.root.camera);
     }
@@ -125,7 +130,7 @@ export class GameView {
     const dt = this.#lastFrameMs < 0 ? 0 : (nowMs - this.#lastFrameMs) / 1_000;
     this.#lastFrameMs = nowMs;
     this.#soil.update();
-    scene.update(dt);
+    scene.update(dt, this.#input.antBlend());
     this.#post.render(renderer, scene.root.scene, scene.root.camera);
   };
 

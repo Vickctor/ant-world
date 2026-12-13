@@ -1,8 +1,9 @@
+import { CASTES, type Caste, isAntName } from '../colony/Ant';
 import type { RngState } from '../core/Rng';
 import { AIR, type SoilMaterialTable } from '../soil/SoilMaterial';
 import { isGamePhase } from '../time/GamePhase';
 import { isValidBioScaleOverride } from '../time/TimeController';
-import type { SavedTime, SavedVoxelGrid, SaveGame } from './SaveGame';
+import type { SavedAnt, SavedColony, SavedTime, SavedVoxelGrid, SaveGame } from './SaveGame';
 import type { SystemTiming } from './SystemScheduler';
 
 const TWO_POW_32 = 0x1_0000_0000;
@@ -26,12 +27,13 @@ export class SaveFormatError extends Error {
 export function parseSaveGame(raw: unknown, materials: SoilMaterialTable): SaveGame {
   const save = record(raw, 'save');
   const config = record(save.config, 'config');
+  const world = record(save.world, 'world');
   return {
     config: { seed: uint32(config.seed, 'config.seed') },
     time: parseTime(save.time),
     rng: parseRng(save.rng),
     systems: parseSystems(save.systems),
-    world: { nest: parseNest(record(save.world, 'world').nest, materials) },
+    world: { nest: parseNest(world.nest, materials), colony: parseColony(world.colony) },
   };
 }
 
@@ -120,6 +122,53 @@ function parseNest(raw: unknown, materials: SoilMaterialTable): SavedVoxelGrid |
   return { sx, sy, sz, voxelMm, outside: outside as number, materials: cells };
 }
 
+function parseColony(raw: unknown): SavedColony | null {
+  if (raw === null) {
+    return null;
+  }
+  const colony = record(raw, 'world.colony');
+  const nextAntId = positiveInteger(colony.nextAntId, 'world.colony.nextAntId');
+  const list = colony.ants;
+  if (!Array.isArray(list)) {
+    throw new SaveFormatError('world.colony.ants', 'must be a list');
+  }
+  const ids = new Set<number>();
+  let queens = 0;
+  const ants = list.map((value: unknown, i): SavedAnt => {
+    const path = `world.colony.ants.${i}`;
+    const ant = record(value, path);
+    const id = positiveInteger(ant.id, `${path}.id`);
+    if (id >= nextAntId || ids.has(id)) {
+      throw new SaveFormatError(`${path}.id`, 'must be unique and below nextAntId');
+    }
+    ids.add(id);
+    const caste = ant.caste;
+    if (!CASTES.includes(caste as Caste)) {
+      throw new SaveFormatError(`${path}.caste`, `unknown caste ${String(caste)}`);
+    }
+    const name = ant.name;
+    if (typeof name !== 'string' || !isAntName(name)) {
+      throw new SaveFormatError(`${path}.name`, 'must be a usable name');
+    }
+    const bornAt = ant.bornAt;
+    if (typeof bornAt !== 'number' || !Number.isFinite(bornAt)) {
+      throw new SaveFormatError(`${path}.bornAt`, 'must be a finite number');
+    }
+    let chamber: number | null = null;
+    if (caste === 'queen') {
+      queens++;
+      chamber = nonNegativeInteger(ant.chamber, `${path}.chamber`);
+    } else if (ant.chamber !== null) {
+      throw new SaveFormatError(`${path}.chamber`, 'only a queen has a chamber');
+    }
+    return { id, caste: caste as Caste, name, bornAt, chamber };
+  });
+  if (queens > 1) {
+    throw new SaveFormatError('world.colony.ants', 'has more than one queen');
+  }
+  return { nextAntId, ants };
+}
+
 function record(raw: unknown, path: string): Record<string, unknown> {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
     throw new SaveFormatError(path, 'must be an object');
@@ -132,6 +181,13 @@ function nonNegative(raw: unknown, path: string): number {
     throw new SaveFormatError(path, 'must be a finite, non-negative number');
   }
   return raw;
+}
+
+function nonNegativeInteger(raw: unknown, path: string): number {
+  if (!Number.isInteger(raw) || (raw as number) < 0) {
+    throw new SaveFormatError(path, 'must be a non-negative integer');
+  }
+  return raw as number;
 }
 
 function positiveInteger(raw: unknown, path: string): number {

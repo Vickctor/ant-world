@@ -6,7 +6,14 @@ import type { SaveGame } from '@domain/sim/SaveGame';
 import type { Simulation } from '@domain/sim/Simulation';
 import type { SaveSource } from './SaveService';
 import type { SimulationDriver } from './SimulationDriver';
-import type { Query, QueryResult, QueryResults, SimulationPort, TimeInfo } from './SimulationPort';
+import type {
+  ColonyInfo,
+  Query,
+  QueryResult,
+  QueryResults,
+  SimulationPort,
+  TimeInfo,
+} from './SimulationPort';
 import type { SnapshotBuffer } from './SnapshotBuffer';
 
 /** Runs the simulation on the main thread (enough for ~300 ants; ADR-0001). */
@@ -64,7 +71,22 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
         return this.#timeInfo();
       case 'StateHash':
         return this.#simulation.stateHash();
+      case 'Colony':
+        return this.#colonyInfo();
     }
+  }
+
+  #colonyInfo(): ColonyInfo | null {
+    const colony = this.#simulation.colony;
+    if (!colony) return null;
+    return {
+      ants: colony.population.agents.map(({ id, caste, name, bornAt }) => ({
+        id,
+        caste,
+        name,
+        bornAt,
+      })),
+    };
   }
 
   #timeInfo(): TimeInfo {

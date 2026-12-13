@@ -23,6 +23,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0017](0017-hangyaszinek-es-csonttabla-adatai.md) | Hangyaszínek színtáblából, csonttábla-adatok a manifestben, részenkénti átvétel | Elfogadva (M0-10) |
 | [0018](0018-mentes-es-idougras.md) | Mentés és időugrás: formátum, tárolás, egy fül, el nem fogyó játékidő | Elfogadva (M0-11 mérés) |
 | [0019](0019-kert-hatter-es-nezetvaltas.md) | A kert tervrajzból, sütött kerti háttér, nézetváltás kameraúttal | Elfogadva (M1-01) |
+| [0020](0020-kolonia-es-nevek.md) | A kolónia modellje, a hangyák nevei és a mozgás helye a mentésben | Elfogadva (M1-02) |
 
 ## Sablon
 

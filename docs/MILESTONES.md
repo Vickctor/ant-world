@@ -138,9 +138,14 @@ A kert, a kolónia és az irányítás egy előre kiásott fészekkel készül e
     - Hét új kellék (három kő, három levél, pitypang) és a sütött sövény–kerítés háttér (WebP, 19 KB), 6 m-re, ködben.
     - A váltás kb. 1,1 s-os kameraút a bejáraton át; a bejáratra nagyítva vagy a HUD gombjával indul.
     - A 3D nézet külön darabban töltődik (induló JS 93 KB gzip), és a játékciklus a bemelegítése után indul.
-- [ ] **M1-02 Kolónia** · `m1-02-colony`
+- [x] **M1-02 Kolónia** · `m1-02-colony`
   - `Colony`, `Queen`, `Ant`, `Population`, `NameGenerator` magyar névlistával; induló állapot: királynő + 12 dolgozó; a hangyák a fészekben és a bejárat körül kóborolnak.
   - Kipróbálás: a királynő a fiókakamrában, a dolgozók a fészekben és a kertben mozognak.
+  - Eredmény: [ADR-0020](adr/0020-kolonia-es-nevek.md).
+    - A nevek kedves magyar szavak; egyik sem anyakönyvezhető utónév. Ha elfogynak, „melléknév + szó” párok jönnek.
+    - A kolónia (nevek, korok, a királynő kamrája) a mentés 2-es sémájában van; a régi mentések az induló kolóniát kapják.
+    - A hangyák helye az M1-06-ig nem modellállapot: újratöltéskor új helyről indulnak.
+    - A királynő a dolgozó modellje másfélszeres méretben, amíg nincs saját modellje (M2-01); a nevek a `/?debug` panelen látszanak.
 - [ ] **M1-03 Kijelölés és adatlap** · `m1-03-selection`
   - `Picker` (interpolált pozíciókon, ≥ 14 px sugár, mindkét nézetben), kiemelés, követő kamera, `AntCardPresenter`, naplóstílusú adatlap (név, kor, kaszt, feladat), `RenameAnt` parancs.
   - Kipróbálás: rákattintasz egy hangyára, megnyílik az adatlapja, követed, átnevezed.

@@ -23,14 +23,17 @@ export interface CrowdAnimation {
  * Turns render snapshots into a crowd's instance data (docs/ARCHITECTURE.md "Pillanatkép"):
  * the ants of one region, interpolated between the last two snapshots, with the walk cycle
  * driven by the distance actually covered on screen and a short crossfade between clips.
- * Size and colour variation come from each ant's id, so they never change. Per-ant state
- * lives in arrays sized once; nothing is allocated per frame.
+ * Size and colour variation come from each ant's id, so they never change; a caste can be
+ * drawn larger (the queen). Per-ant state lives in arrays sized once; nothing is allocated
+ * per frame.
  */
 export class SnapshotCrowdWriter {
   readonly #animation: CrowdAnimation;
   readonly #scale: number;
   /** The colour table row of every ant this writer draws (crowd/antColors.ts). */
   readonly #lookRow: number;
+  /** Size per caste byte (RenderSnapshot.ts); a caste not listed is drawn at 1. */
+  readonly #casteScales: readonly number[];
   readonly #walkPhase: Float32Array;
   readonly #idlePhase: Float32Array;
   readonly #fade: Float32Array;
@@ -38,9 +41,16 @@ export class SnapshotCrowdWriter {
   readonly #last: Float32Array;
   readonly #lastRegion: Int16Array;
 
-  constructor(animation: CrowdAnimation, scale: number, capacity: number, lookRow = 0) {
+  constructor(
+    animation: CrowdAnimation,
+    scale: number,
+    capacity: number,
+    lookRow = 0,
+    casteScales: readonly number[] = [],
+  ) {
     this.#animation = animation;
     this.#lookRow = lookRow;
+    this.#casteScales = casteScales;
     this.#scale = scale;
     this.#walkPhase = new Float32Array(capacity);
     this.#idlePhase = new Float32Array(capacity);
@@ -85,7 +95,8 @@ export class SnapshotCrowdWriter {
           : 1;
       const o = n * CROWD_FLOATS_PER_ANT;
       const id = current.antId[i] ?? i;
-      const scale = this.#scale * (1 + (unitHash(id, 1) * 2 - 1) * SIZE_VARIATION);
+      const caste = this.#casteScales[current.antVisual[visual + 1] ?? 0] ?? 1;
+      const scale = this.#scale * caste * (1 + (unitHash(id, 1) * 2 - 1) * SIZE_VARIATION);
 
       for (let k = 0; k < 3; k++) {
         const a = previous.antPose[p + k] ?? 0;

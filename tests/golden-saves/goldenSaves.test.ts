@@ -27,6 +27,13 @@ interface Expected {
     readonly voxelMm: number;
     readonly airCells: number;
   };
+  /** From schema 2 (M1-02); older saves have none and get the starting colony. */
+  readonly colony?: {
+    readonly nextAntId: number;
+    readonly queen: { readonly id: number; readonly name: string; readonly chamber: number };
+    /** Every ant's name, in order. */
+    readonly names: readonly string[];
+  };
 }
 
 const DIR = new URL('./', import.meta.url);
@@ -62,6 +69,16 @@ describe('golden saves', () => {
     expect(nest && [nest.sx, nest.sy, nest.sz]).toEqual(expected.nest.size);
     expect(nest?.voxelMm).toBe(expected.nest.voxelMm);
     expect(nest?.materials.filter((m) => m === AIR).length).toBe(expected.nest.airCells);
+    const colony = game.world.colony;
+    if (expected.colony) {
+      expect(colony?.nextAntId).toBe(expected.colony.nextAntId);
+      expect(colony?.ants.map((ant) => ant.name)).toEqual(expected.colony.names);
+      expect(colony?.ants.find((ant) => ant.caste === 'queen')).toMatchObject(
+        expected.colony.queen,
+      );
+    } else {
+      expect(colony).toBeNull();
+    }
 
     // And the game starts from it and runs.
     const clock = new FakeClock();
@@ -79,6 +96,8 @@ describe('golden saves', () => {
     container.start();
     frames.frames(30);
     expect(container.port.query({ type: 'Time' }).tick).toBeGreaterThan(expected.tick);
+    // Its colony walks: the saved ants, or the starting colony for a save from before M1-02.
+    expect(container.motion.wander.count).toBe(expected.colony?.names.length ?? 13);
     container.dispose();
   });
 });
