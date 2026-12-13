@@ -13,9 +13,21 @@ export interface GameClockView {
   readonly wallMs: EpochMs;
 }
 
+/** The clock as plain data, for the save. */
+export interface GameClockState {
+  readonly tick: number;
+  readonly simMs: number;
+  readonly bioMs: number;
+  readonly wallMs: number;
+}
+
 /**
  * The model's clock. It never reads a real clock: the caller hands over the step length,
  * the biological scale and the wall timestamp of every step.
+ *
+ * The wall timestamps never run backwards: the TimeKeeper hands over the game's wall time,
+ * which keeps going forward when the machine's clock is turned back (ADR-0018). So time slots
+ * of the random world are never drawn twice.
  */
 export class GameClock implements GameClockView, Hashable {
   #tick = 0;
@@ -50,9 +62,31 @@ export class GameClock implements GameClockView, Hashable {
     if (!Number.isFinite(wallMs)) {
       throw new RangeError(`Wall timestamp must be finite, got ${wallMs}`);
     }
+    if (wallMs < this.#wallMs) {
+      throw new RangeError(`Wall time must not run backwards: ${wallMs} < ${this.#wallMs}`);
+    }
     this.#tick += 1;
     this.#simMs += dtSim;
     this.#bioMs += dtSim * bioScale;
+    this.#wallMs = wallMs;
+  }
+
+  state(): GameClockState {
+    return { tick: this.#tick, simMs: this.#simMs, bioMs: this.#bioMs, wallMs: this.#wallMs };
+  }
+
+  /** Puts the clock where a save left it; the save was validated before. */
+  restore(state: GameClockState): void {
+    const { tick, simMs, bioMs, wallMs } = state;
+    if (!Number.isInteger(tick) || tick < 0) {
+      throw new RangeError(`Tick must be a non-negative integer, got ${tick}`);
+    }
+    if (![simMs, bioMs, wallMs].every((value) => Number.isFinite(value) && value >= 0)) {
+      throw new RangeError('Clock times must be finite and non-negative');
+    }
+    this.#tick = tick;
+    this.#simMs = simMs;
+    this.#bioMs = bioMs;
     this.#wallMs = wallMs;
   }
 

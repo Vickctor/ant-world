@@ -1,16 +1,24 @@
 import type { GamePhase } from '@domain/time/GamePhase';
 import type { GameLoop } from '../loop/GameLoop';
 import type { LoopSpeed } from '../loop/loopTiming';
+import type { SaveService } from '../SaveService';
 import type { SimulationPort } from '../SimulationPort';
 
 /** Debug panel actions. Model changes go through commands; loop controls act on the loop. */
 export class DebugController {
   readonly #port: SimulationPort;
   readonly #loop: GameLoop;
+  readonly #saves: SaveService | null;
 
-  constructor(port: SimulationPort, loop: GameLoop) {
+  constructor(port: SimulationPort, loop: GameLoop, saves: SaveService | null = null) {
     this.#port = port;
     this.#loop = loop;
+    this.#saves = saves;
+  }
+
+  /** Writes the game now (also while paused). */
+  saveNow(): void {
+    void this.#saves?.saveNow();
   }
 
   togglePause(): void {

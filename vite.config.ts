@@ -20,8 +20,17 @@ function layerAliases(): Record<string, string> {
   );
 }
 
+/** The build's version, written into every save's envelope (ADR-0018). */
+function appVersion(): string {
+  const manifest = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
+  return String(manifest.version);
+}
+
 export default defineConfig({
   plugins: [react()],
+  define: {
+    __APP_VERSION__: JSON.stringify(appVersion()),
+  },
   resolve: {
     alias: layerAliases(),
   },

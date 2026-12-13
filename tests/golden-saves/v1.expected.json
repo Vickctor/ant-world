@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "savedAt": 1797163200000,
+  "seed": 42,
+  "tick": 150,
+  "simMs": 3000,
+  "bioMs": 3000000,
+  "phase": "established",
+  "bioScaleOverride": 1000,
+  "rngStreams": ["digger"],
+  "systems": ["digger"],
+  "nest": {
+    "size": [150, 100, 6],
+    "voxelMm": 2,
+    "airCells": 2258
+  }
+}

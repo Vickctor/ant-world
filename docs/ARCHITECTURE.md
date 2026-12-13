@@ -67,6 +67,7 @@ Külső csomagok:
 | `react`, `react-dom`, `zustand` | `ui`, `app` |
 | `idb` | `infrastructure` |
 | `@gltf-transform/*`, `meshoptimizer` | csak a `tools/` alatt (asset-build); a `src` alatt sehol |
+| `fake-indexeddb` | csak a `tests/` alatt (az IndexedDB a Node-ban); a `src` alatt sehol |
 | Node beépített modulok (`node:*`) | sehol a `src` alatt |
 
 A nézetek a modellből csak típusokat (pillanatkép-szerkezet, DTO-k) látnak, és minden mást a `SimulationPort`-on keresztül érnek el. Így a teljes szimuláció később egy egységként áttehető egy Web Workerbe, a nézetek módosítása nélkül.
@@ -116,7 +117,7 @@ hangyavilag/
       progress/             MilestoneTracker (bélyegzők), ReserveLedger, Upgrades, ColonyTraits
       sim/                  Simulation, SimState, SimSystem, SystemScheduler, timing, Command, CommandHandler,
                             CommandProcessor, CatchUpRun, AwayJournal, AgentReseater, RenderSnapshot,
-                            SaveGame, serialize, hydrate
+                            GameConfig, SaveGame, serialize, hydrate, parseSaveGame
     application/
       ports/                SaveRepository, WallClock, FrameScheduler, MeshingService, AudioPort, TabLock, ContentRepository
       controllers/          ColonyController, SaveController, SettingsController, DebugController
@@ -129,7 +130,9 @@ hangyavilag/
       AudioDirector.ts
     meshing/                surfaceNets.ts, padding.ts
     infrastructure/
-      persistence/          IndexedDbSaveRepository, SaveCodec, migrations/, ExportFile
+      persistence/          IndexedDbSaveRepository, SaveDatabase (a másolatok gyűrűje), SaveCodec (boríték,
+                            migrációk, ellenőrzés), saveChecksum, saveFile (gzip exportfájl),
+                            migrations/{Migration,runMigrations,index}
       workers/              meshing.worker.ts, meshJob, WorkerMeshingService, InlineMeshingService (tesztekhez)
       time/                 BrowserWallClock, BrowserCalendar (debug dátumeltolással), RafFrameScheduler
       audio/                WebAudioService
@@ -158,7 +161,7 @@ hangyavilag/
     ui/
       components/           Button, Meter, Card, Stamp, Dialog
       screens/              ColonyHud, WorkSharesPanel, UpgradesPanel, AntCard, AwaySummary, Journal, Settings,
-                            NewGame
+                            NewGame, StartNotice (betöltés, másik fül, nem betölthető mentés)
       hooks/                useViewModel (a prezenterek bekötése)
       stores/               zustand vanilla store-ok a felület saját állapotához, ha lesz ilyen (ADR-0010)
       i18n/                 hu.ts, t()
@@ -171,15 +174,18 @@ hangyavilag/
       names/                hu-ant-names.ts
       blueprints/           gardenPatch.ts, nestSlice.ts
     app/
-      GameContainer.ts  main.tsx  launchOptions.ts
-      debug/                DebugPanel (időfolyam, órák, teljesítmény, állapot)
+      GameContainer.ts  main.tsx (útvonalak)  startGame.tsx (fülzár, betöltés, mentési események)
+      launchOptions.ts  appVersion.ts
+      debug/                DebugPanel (időfolyam, órák, teljesítmény, állapot, mentés), saveBench (teljes
+                            méretű mentés mérése)
       viewer/               asset-nézegető (`/?viewer=props`): ViewerSession, ViewerPresenter, ViewerHost,
                             ViewerPanel, viewerOptions, viewerSlots
       spike/                mérőjelenet (`/?spike=garden`): SpikeSession, SpikeWorld (valódi szelet, navigáció,
                             kóborló hangyák), SpikeScene, SpikeMeter, PlainHost, SpikeCameraInput, szintetikus
                             terep, kellékek, fű
   tests/
-    arch/  domain/  scenario/  assets/  tools/  golden-saves/  e2e/
+    arch/  domain/  application/  infrastructure/  scenario/  assets/  tools/  golden-saves/  e2e/
+    support/                közös tesztsegédek (kézi óra és képkocka, mentés- és talajminták)
     perf/                   helyi teljesítménymérés valódi GPU-n (`pnpm test:perf`), a CI-ban nem fut
 ```
 
@@ -412,15 +418,20 @@ class Simulation {
 
 ```
 minden képkocka:
-  wallDt, perfDt kiolvasása
-  ha wallDt < −1 s            → visszaugrott a gép órája: újrahorgonyzás, nincs jóváírás
-  ha perfDt > 1,5 s vagy wallDt − perfDt > 5 s → „rés” (rejtett fül, alvó gép): GapPolicy
+  a gép órája és a monoton óra kiolvasása (machineDt, perfDt)
+  ha machineDt < −1 s         → visszaugrott a gép órája: anomália, nincs jóváírás,
+                                 a játékidő a monoton órával halad
+  játékidő = max(előző játékidő + perfDt, a gép órája)          (sosem csökken)
+  megéletlen = a gép órája − előző játékidő
+  ha megéletlen > 0 és (perfDt > 1,5 s vagy megéletlen − perfDt > 5 s)
+                              → „rés” (rejtett fül, alvó gép, zárt játék): GapPolicy
   különben acc += min(perfDt, 250 ms) × sebesség
   legfeljebb 3 × sebesség alaplépés; a teljes lépésnyi maradék is rés (GapPolicy), a tört rész marad
   események kézbesítése (EventBus.flush), képkocka-statisztika, prezenterek (≤ 4 Hz)
   renderelés alpha = acc / lépésméret interpolációval
 ```
 
+- A szimuláció a **játék fali idejét** kapja (`TimeKeeper.wallNow`), nem a gép óráját. Ami a gép óráján a játék által már megélt idő mögé esik, az nem ad jóváírást: az óra visszaállítása, majd helyreállítása nem nyer időt ([ADR-0018](adr/0018-mentes-es-idougras.md)).
 - A képkockánkénti mérést a `TimeKeeper` végzi, az eredményt mezőkben adja vissza, így a képkocka útvonalán nincs allokáció. A `GameLoop` lépteti a szimulációt a `SimulationDriver`-en keresztül.
 - Egy képkocka minden lépése a képkocka fali idejét kapja. A domain a fali időt csak napszakra és távollétre használja, ehhez ez elég pontos.
 - A rést az M2-05-ig a `DiscardGapPolicy` kezeli: eldobja, de számolja, és a debug panel mutatja. Utána a `CatchUpRun` szimulálja le, a fázis `offline` szabályát és a nehézségi korlátot betartva.
@@ -431,7 +442,7 @@ minden képkocka:
 
 A hidegindítás és a háttérből visszatérő fül ugyanazt az ágat használja:
 
-1. `gap = max(0, most − lastSimulatedWall)`.
+1. `gap = max(0, a gép órája − a játék fali ideje)`. Hidegindításnál a `TimeKeeper.resumeFrom(a mentés fali ideje)` után az első képkocka adja, így a betöltés és a háttérből visszatérő fül ugyanaz az ág.
 2. `effective = min(gap, difficulty.maxAwayMs)`; a maradék „pihenés”, és az összefoglaló ezt ki is mondja.
 3. `stepMs = max(5 perc, effective / 8640)`, így a lépésszám még egy hónapnyi távollétnél is korlátos.
 4. Minden lépés megkapja a saját fali időbélyegét, így az éjszakai lassulás, az évszak és a hőmérséklet helyesen összegződik. A `CatchUpRun` a lépéshatárokat a véletlen világ réseihez igazítja (lásd lent).
@@ -760,40 +771,60 @@ A `SnapshotBuffer` (application) a két utolsó pillanatképet tartja: a szimul�
 
 ### Mentés
 
+A váz az M0-11-ben készült el, a döntések az [ADR-0018](adr/0018-mentes-es-idougras.md)-ban vannak. A teljes tartalom az M2-04-ben jön.
+
 ```ts
+// application/ports
 interface SaveRepository {
-  load(): Promise<LoadResult>;
-  save(s: SaveGame): Promise<void>;                  // egy tranzakcióban írja és forgatja a másolatokat
-  listBackups(): Promise<BackupInfo[]>;
-  exportFile(s: SaveGame): Promise<Blob>;
-  importFile(b: Blob): Promise<LoadResult>;
+  load(): Promise<LoadResult>;                       // a legújabb betölthető másolat
+  save(game: SaveGame, savedAt: EpochMs): Promise<SaveWriteReport>;  // egy tranzakció a gyűrűben
+  // M2-04: listBackups(), exportFile(), importFile()
 }
+type SaveProblem = 'not-a-save' | 'newer' | 'corrupt' | 'invalid' | 'unreadable';
+type LoadResult =
+  | { kind: 'empty' }
+  | { kind: 'loaded'; game: SaveGame; savedAt: EpochMs; copy: number; problems: SaveProblem[] }
+  | { kind: 'failed'; problems: SaveProblem[] };   // nem indul el, nem ír semmit
 
-interface SaveGame {
-  format: 'hangyavilag-save'; schemaVersion: number; appVersion: string; checksum: number;
-  time: { simMs: number; bioMs: number; lastSimulatedWall: number; phase: GamePhase };
-  config: { species: SpeciesId; difficulty: DifficultyId; seed: number; colonyName: string };
+interface TabLock { acquire(onWaiting: () => void): Promise<TabLease> }
+
+// domain/sim: a modell tartalma, sima adat (typed array-ek nyersen)
+interface SaveGame {                     // v1 (M0-11)
+  config: { seed: number };              // M2-03-tól: species, difficulty, colonyName
+  time: { tick; simMs; bioMs; wallMs; phase: GamePhase; bioScaleOverride: number | null };
   rng: Record<string, RngState>;
-  colony: { queen: QueenDTO | null; ants: AntDTO[]; brood: BroodCohortDTO[]; stores: StoresDTO;
-            tripStats: Record<JobKind, number>; stats: ColonyStatsDTO };
-  world: { surface: SurfaceDTO; nest: HabitatDTO; stems: PlantStemDTO[]; items: ItemDTO[];
-           marks: MarkDTO[]; aphids: AphidColonyDTO[]; weather: WeatherDTO };
-                                   // voxelanyag és magasságmező typed array-ként, nedvességmezők, zónák, ásási terv, penész
-  directives: { workShares: WorkSharesDTO; ration: RationLevel; entranceSealed: boolean };
-  progress: { milestones: MilestoneId[]; upgrades: UpgradeId[] };
-  journal: DomainEventDTO[];       // az utolsó távollét naplója
+  systems: Record<string, { simMs; bioMs }>;   // az ütemező: mikor futott utoljára
+  world: { nest: { sx; sy; sz; voxelMm; outside; materials: Uint8Array } | null };
+  // M2-04-től:
+  // colony: { queen; ants; brood; stores; tripStats; stats }
+  // world: { surface; nest; stems; items; marks; aphids; weather }   (+ mezők, zónák, ásási terv, penész)
+  // directives: { workShares; ration; entranceSealed }
+  // progress: { milestones; upgrades }
+  // journal: DomainEventDTO[]                                          (az utolsó távollét naplója)
 }
 
+// infrastructure/persistence: a boríték a SaveCodec-é
+interface StoredSave {
+  format: 'hangyavilag-save'; schemaVersion: number; appVersion: string; savedAt: EpochMs;
+  checksum: number; game: unknown;
+}
 interface Migration { readonly from: number; readonly to: number; migrate(raw: unknown): unknown }
 ```
 
-- **Tárolás:** IndexedDB (`idb`), a typed array-ek nyersen (néhány száz KB kolóniánként: szeletvoxelek, magasságmező, mezők). Az export gzip-pel tömörített fájl (`CompressionStream`).
-- **Betöltés:** boríték → ellenőrzőösszeg → migrációs lánc → validálás (séma és invariánsok) → felépítés. Hiba esetén a biztonsági másolatok következnek, végül egy helyreállító képernyő „sérült mentés exportálása” gombbal. Automatikusan semmit nem törlünk; az alkalmazásnál újabb mentést nem töltünk be.
-- **Automatikus mentés:** 60 másodpercenként, ha változott valami; 1 másodperccel minden játékosparancs után; amikor a fül háttérbe kerül (`visibilitychange`); a távollét kiszámítása után. A pillanatkép tick határán, szinkron készül, az írás aszinkron.
-- **Másolatok:** az utolsó 3 mentés és napi egy.
-- **Több fül:** a `TabLock` (Web Locks API) biztosítja, hogy egyszerre csak egy fül szimuláljon.
-- **Tartósság:** az alapítás után `navigator.storage.persist()` kérés.
-- **Migrációk:** `unknown` → `unknown` függvények, minden korábbi sémaverzióhoz arany mentésfájllal (`tests/golden-saves`).
+- **Modell és tároló:** a `serialize(state, scheduler)` másol, a `hydrate(save, scheduler)` felépít, a `parseSaveGame(raw, materials)` ellenőrzi a típusokat és az invariánsokat. Mindhárom tiszta domainkód. A `Simulation.save()` a futó játékból ad mentést. Az anyagazonosítók a formátum részei: új anyag csak a végére kerülhet.
+- **Tárolás:** IndexedDB (`idb`), `hangyavilag` adatbázis. A rekordok strukturált klónként mennek, a typed array-ek nyersen. Az exportfájl gzip: fejléc, JSON és 8 bájtra igazított typed array-ek (`CompressionStream`).
+- **Betöltés:** boríték → ellenőrzőösszeg → migrációs lánc → `parseSaveGame` → `hydrate`. Hiba esetén a régebbi másolatok következnek. Ha a legújabb mentés újabb az alkalmazásnál, vagy egyik sem tölthető be, a játék egy üzenettel megáll (`StartNotice`). Automatikusan semmit nem törlünk és nem írunk felül. A helyreállító képernyő az M2-04-ben jön.
+- **Automatikus mentés** (`SaveService`):
+  - 60 másodpercenként, ha változott a tick;
+  - amikor a fül rejtett lesz (`visibilitychange`), és amikor az oldalt elhagyják (`beforeunload`, `pagehide`);
+  - az M2-04-től 1 másodperccel minden játékosparancs után, az M2-05-től a távollét kiszámítása után.
+  - A másolat a tick határán, szinkron készül, az írás aszinkron. Az írások nem fedik egymást.
+- **Másolatok:** az utolsó 3 mentés gyűrűben, egy tranzakcióval; az M2-04-től napi egy is.
+- **Több fül:** a `WebLocksTabLock` (`hangyavilag-colony` zár) biztosítja, hogy egyszerre csak egy fül szimuláljon. A második fül üzenetet mutat, és átveszi a játékot, amikor az első bezárul. A zárat nem vesszük el erővel.
+- **Indítás:** a `?debug&seed=…` vagy a `&phase=…` új játékot indít a mentés betöltése helyett.
+- **Tartósság:** az M2-04-től, az alapítás után `navigator.storage.persist()` kérés.
+- **Migrációk:** `unknown` → `unknown` függvények a `migrations/index.ts`-ben. A `checkMigrationChain` teszt őrzi a lánc folytonosságát, és minden sémaverzióhoz van arany mentésfájl (`tests/golden-saves`).
+- **Mért költség** (éles build, teljes méretű próbaadat, 487 KB): 0,6 ms másolás, 1,8 ms ellenőrzőösszeg, 0,7 ms írás; az exportfájl 302 KB.
 
 ### Worker és hálózás
 
@@ -850,20 +881,21 @@ Ami a legtöbbet számít:
 
 | Szint | Eszköz | Mit fed le |
 | --- | --- | --- |
-| Egységteszt | Vitest (Node) | Szabályok, köztük a lépésméret-függetlenség (300 × 1 s ≈ 1 × 300 s, 2%-on belül); a véletlen világ résfüggetlensége (élőben és távollétben ugyanaz az időjárás és élelem); évszakmodell és talajhőmérséklet; navigáció a nyers erő módszerrel összevetve, régiókon át is; a háló zártsága; migrációk; az építész invariánsai |
+| Egységteszt | Vitest (Node) | Szabályok, köztük a lépésméret-függetlenség (300 × 1 s ≈ 1 × 300 s, 2%-on belül); a véletlen világ résfüggetlensége (élőben és távollétben ugyanaz az időjárás és élelem); évszakmodell és talajhőmérséklet; navigáció a nyers erő módszerrel összevetve, régiókon át is; a háló zártsága; mentés: körút (a folytatás ugyanazt a hash-t adja), ellenőrzés, migrációs lánc, arany mentések, IndexedDB-gyűrű (`fake-indexeddb`); az építész invariánsai |
 | Forgatókönyvteszt | Vitest, fej nélküli `Simulation`, kézi órával és kézi naptárral | A nyár végi alapítás 15–20 perc; gyerekmódban nincs elhullás; jó tartalékkal a kolónia átvészeli a szimulált telet; túl nedves fészek → penész; élő és távolléti mód egyezése, évszakváltáson át is; determinizmus (azonos seed és parancsok → azonos `stateHash`); a futás közbeni mentés–betöltés ugyanoda vezet, mint a megszakítatlan futás |
 | Architektúra-teszt | Vitest | Importmátrix, tiltott tokenek a `domain`-ben |
 | Asset-teszt | Vitest, `@gltf-transform/core` | A commitolt nyers kimenet a szerződés szerint (nevek, egységnyi transzformáció, talajra állított origó, méret, háromszögkeret, csökkenő LOD-ok), friss `sourceHash`, egyező `assetIds.gen.ts`; az optimalizált fájl a játék betöltőjén át ugyanazt a geometriát adja. Az M0-10-től: hurkolódó klipek, legalább három láb a földön |
-| Füstteszt | Playwright | Indulás nem üres vászonnal, nézetváltás a felszín és a szelet között, munkamegosztás állítása, az óra +6 órával előreállítva → összefoglaló, újratöltés utáni állapot, offline PWA. A fej nélküli böngésző a WebGL2-visszaesést is lefedi |
+| Füstteszt | Playwright | Indulás nem üres vászonnal, nézetváltás a felszín és a szelet között, munkamegosztás állítása, az óra +6 órával előreállítva → összefoglaló, offline PWA. A mentést és az időt a `page.clock` vezérli: újratöltés utáni állapot, mentés az oldal elhagyásakor, az óra visszaállítása nem ad jóváírást, két fülből csak egy szimulál. A fej nélküli böngésző a WebGL2-visszaesést is lefedi |
 
 A debug panel (`/?debug`) az M0-04-től elérhető, mert többnapos ciklusokat másként nem lehet átvenni. Tudja:
 - a szünetet és az egylépéses léptetést;
 - a ciklus sebességét (×1–×8, a mozgással együtt);
 - a biológiai gyorsítást (`DebugSetBioScale`, ×100–×10 000) és a fázisváltást;
 - az időjárás kényszerítését (`DebugSetWeather`, az M1-től) és a dátumeltolást (az M4-től);
-- az órák, a képkockaidő, a szimulációs költség, a seed, az állapot-hash, az eldobott rések és az utolsó elutasított parancs kijelzését.
+- az órák, a képkockaidő, a szimulációs költség, a seed, az állapot-hash, az eldobott rések, az óra-visszaugrások (és hogy mennyivel jár a játékidő a gép órája előtt), valamint az utolsó elutasított parancs kijelzését;
+- a mentést: honnan indult a játék (új vagy melyik másolat), a betöltött és az utolsó mentett állapot (lépés és hash), a mentés költsége és mérete, „Mentés most” gomb és teljes méretű mentésmérés (M0-11).
 
-A napszakállítás az M1-12-ben jön. Reprodukálható munkamenethez: `/?debug&seed=42&phase=established`, az M4-től `&date=2027-01-15` is; a `seed`, a `phase` és a `date` csak debug módban érvényes.
+A napszakállítás az M1-12-ben jön. Reprodukálható munkamenethez: `/?debug&seed=42&phase=established`, az M4-től `&date=2027-01-15` is; a `seed`, a `phase` és a `date` csak debug módban érvényes. A `seed` vagy a `phase` új játékot indít, a mentést nem tölti be.
 
 ## Kódszabályok
 

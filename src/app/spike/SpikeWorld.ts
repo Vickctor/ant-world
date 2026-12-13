@@ -42,6 +42,7 @@ export interface SpikeWorldInput {
   readonly ground: SurfaceTerrain;
   readonly entranceMm: readonly [number, number];
   readonly obstacles: readonly GroundCircle[];
+  readonly seed: number;
   readonly rng: RngStreams;
   readonly clock: WallClock;
 }
@@ -119,6 +120,7 @@ export class SpikeWorld {
     const events = new EventBus();
     const simulation = new Simulation({
       state: {
+        config: { seed: input.seed },
         clock: new GameClock(),
         time: new TimeController('established'),
         rng: input.rng,

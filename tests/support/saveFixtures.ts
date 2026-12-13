@@ -1,0 +1,57 @@
+import { CommandProcessor } from '@domain/sim/CommandProcessor';
+import { hydrate } from '@domain/sim/hydrate';
+import type { SaveGame } from '@domain/sim/SaveGame';
+import type { SimSystem } from '@domain/sim/SimSystem';
+import { Simulation } from '@domain/sim/Simulation';
+import { SystemScheduler } from '@domain/sim/SystemScheduler';
+import { BASE_STEP_MS, NPC_PERIOD_MS } from '@domain/sim/timing';
+import { AIR } from '@domain/soil/SoilMaterial';
+import { starterNest } from './soilFixtures';
+import { createState, RecordingSink, testCommandHandlers, wallAt } from './testSimulation';
+
+/**
+ * A system that draws from its own random stream and digs a voxel now and then: state that
+ * a save has to keep (stream position, the soil, the scheduler's last run).
+ */
+export function digger(): SimSystem {
+  return {
+    id: 'digger',
+    periodMs: NPC_PERIOD_MS,
+    update(context) {
+      const nest = context.state.nest;
+      const rng = context.state.rng.stream('digger');
+      if (nest && rng.chance(0.3)) {
+        nest.set(rng.int(nest.cellCount), AIR);
+      }
+    },
+  };
+}
+
+/** A headless game with the starter nest and the digger, new or from a save. */
+export function saveTestSimulation(options: { seed?: number; save?: SaveGame } = {}): Simulation {
+  const scheduler = new SystemScheduler([digger()], BASE_STEP_MS);
+  const state = options.save
+    ? hydrate(options.save, scheduler)
+    : { ...createState(options.seed ?? 5), nest: starterNest() };
+  return new Simulation({
+    state,
+    scheduler,
+    commands: new CommandProcessor(testCommandHandlers()),
+    events: new RecordingSink(),
+  });
+}
+
+/** Steps on live, one base step per step of wall time. */
+export function runSteps(simulation: Simulation, steps: number): void {
+  for (let i = 0; i < steps; i++) {
+    simulation.step(wallAt(simulation.clock.tick + 1));
+  }
+}
+
+/** A save from a game that has run a while, with a debug accelerator set. */
+export function sampleSave(steps = 150): SaveGame {
+  const simulation = saveTestSimulation({ seed: 42 });
+  simulation.enqueue({ type: 'DebugSetBioScale', scale: 1_000 });
+  runSteps(simulation, steps);
+  return simulation.save();
+}

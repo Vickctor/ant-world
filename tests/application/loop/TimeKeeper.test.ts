@@ -1,4 +1,5 @@
 import { TimeKeeper } from '@application/loop/TimeKeeper';
+import { epochMs } from '@domain/core/units';
 import { describe, expect, it } from 'vitest';
 import { FakeClock } from '../../support/fakePlatform';
 
@@ -55,5 +56,73 @@ describe('TimeKeeper', () => {
     clock.monotonic += 16;
     clock.wall -= 500;
     expect(keeper.sample()).toBe('normal');
+  });
+
+  it('keeps the game wall time going forward when the clock is turned back', () => {
+    const { clock, keeper } = setup();
+    const start = keeper.wallNow;
+    clock.monotonic += 16;
+    clock.wall -= 3_600_000;
+    expect(keeper.sample()).toBe('anomaly');
+    expect(keeper.wallNow).toBe(start + 16);
+    expect([keeper.anomalies, keeper.lastAnomalyMs]).toEqual([1, 3_600_000]);
+    clock.advance(1_000);
+    keeper.sample();
+    expect(keeper.wallNow).toBe(start + 1_016);
+    // The hour it was turned back, plus the frame in which it jumped.
+    expect(keeper.clockOffsetMs).toBe(3_600_016);
+  });
+
+  it('credits nothing when a turned-back clock is set right again', () => {
+    const { clock, keeper } = setup();
+    clock.monotonic += 16;
+    clock.wall -= 3_600_000;
+    keeper.sample();
+    clock.advance(600_000); // ten minutes of live play
+    keeper.sample();
+    clock.monotonic += 16;
+    clock.wall += 3_600_000; // the clock is put right
+    expect(keeper.sample()).toBe('normal');
+    expect(keeper.dtMs).toBe(16);
+    // The game lived the two 16 ms frames in which the clock jumped, so it is that far ahead.
+    expect(keeper.clockOffsetMs).toBe(32);
+    clock.monotonic += 16;
+    clock.wall += 7_200_000; // and then two hours ahead: only those are new
+    expect(keeper.sample()).toBe('gap');
+    expect(keeper.gapMs).toBe(7_200_000 - 32);
+  });
+
+  describe('resuming a saved game', () => {
+    function resumed(savedWall: number) {
+      const clock = new FakeClock();
+      const keeper = new TimeKeeper(clock);
+      keeper.resumeFrom(epochMs(savedWall));
+      return { clock, keeper };
+    }
+
+    it('measures the absence from the saved wall time', () => {
+      const { clock, keeper } = resumed(1_800_000_000_000 - 8 * 3_600_000);
+      expect(keeper.sample()).toBe('gap');
+      expect(keeper.gapMs).toBe(8 * 3_600_000);
+      expect(keeper.wallNow).toBe(clock.wall);
+      clock.advance(16);
+      expect(keeper.sample()).toBe('normal');
+    });
+
+    it('treats a quick reload as an ordinary frame', () => {
+      const { keeper } = resumed(1_800_000_000_000 - 2_000);
+      expect(keeper.sample()).toBe('normal');
+      expect(keeper.dtMs).toBe(0);
+    });
+
+    it('credits nothing when the clock is behind the save', () => {
+      const saved = 1_800_000_000_000 + 3_600_000;
+      const { clock, keeper } = resumed(saved);
+      expect(keeper.sample()).toBe('anomaly');
+      expect(keeper.wallNow).toBe(saved);
+      clock.advance(3_600_000 + 60_000);
+      expect(keeper.sample()).toBe('gap'); // a long frame: only the minute past the save is new
+      expect(keeper.gapMs).toBe(60_000);
+    });
   });
 });

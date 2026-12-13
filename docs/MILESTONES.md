@@ -115,10 +115,16 @@ A cél, hogy a legkockázatosabb technikai kérdésekre még a játékmenet elő
   - `assets:adopt` és `assets:export` (részenkénti tulajdon, ujjlenyomatok; az M0-09-ből áthozva).
   - Elfogadás: a szerződéstesztek zöldek (nevek, háromszögkeret, hurkolódás, legalább három láb a földön, talpcsúszás < 2%).
   - Kipróbálás: **jóváhagyod a stílust** a `/?viewer=ant_worker` oldalon, valós méretben is, kerti fényben.
-- [ ] **M0-11 Mérés: mentés és időugrás** · `m0-11-save-spike`
+- [x] **M0-11 Mérés: mentés és időugrás** · `m0-11-save-spike`
   - `SaveGame` v1, `SaveCodec`, `IndexedDbSaveRepository`, migrációs lánc váza egy arany mentéssel, `WebLocksTabLock`, a `TimeKeeper` rés- és óraugrás-felismerése.
   - Elfogadás: Playwright-teszt `page.clock` segítségével: újratöltés után ugyanaz az állapot; a gép órájának visszaállítása nem ad jóváírást; két fülből csak egy szimulál.
   - Kipróbálás: újratöltöd az oldalt, megnyitod két fülön.
+  - Eredmény: [ADR-0018](adr/0018-mentes-es-idougras.md). Minden feltétel teljesül (`tests/e2e/save.spec.ts`).
+    - A teljes méretű próbamentés 487 KB, exportfájlként 302 KB. Éles buildben 0,6 ms másolás, 1,8 ms ellenőrzőösszeg, 0,7 ms írás.
+    - A játékidő sosem csökken: az óra visszaállítása, majd helyreállítása nem ad jóváírást.
+    - A második fül vár, és az első bezárásakor a friss mentésből veszi át a játékot.
+    - Az oldal elhagyásakor a `beforeunload` ment, mert a Chromium a `pagehide`-ban indított írást eldobja.
+    - Az M2-04-re marad: napi másolat, helyreállító képernyő, export és import a felületen, `navigator.storage.persist()`.
 
 ## M1 – Élő kert (kész fészekkel)
 
@@ -183,7 +189,7 @@ A kert, a kolónia és az irányítás egy előre kiásott fészekkel készül e
   - Elfogadás: gyerekmódban egy hónapnyi szűkösség után sincs elhullás; normál módban éhezésnél van; a királynő csak valósághű módban pusztulhat el.
   - Kipróbálás: új játékot indítasz gyerekmódban és normál módban.
 - [ ] **M2-04 Mentés** · `m2-04-save`
-  - A teljes `SaveGame` (kert, szelet, jelölések, levéltetvek, időjárás, utasítások), automatikus mentés (60 s, parancs után, háttérbe kerüléskor), 3 + napi másolat, helyreállító képernyő, export és import, `navigator.storage.persist()`.
+  - A teljes `SaveGame` (kert, szelet, jelölések, levéltetvek, időjárás, utasítások), mentés parancs után, napi másolat, helyreállító képernyő, export és import, `navigator.storage.persist()`. A váz (boríték, ellenőrzés, migrációk, 3 másolatos gyűrű, 60 s-os és elhagyáskori mentés, fülzár) az M0-11-ben elkészült.
   - Elfogadás: a futás közbeni mentés–betöltés ugyanoda vezet, mint a megszakítatlan futás (forgatókönyvteszt).
   - Kipróbálás: bezárod és megnyitod; exportálsz, majd importálsz.
 - [ ] **M2-05 Távollét** · `m2-05-catch-up`

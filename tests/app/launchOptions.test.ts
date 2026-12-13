@@ -3,7 +3,12 @@ import { describe, expect, it } from 'vitest';
 
 describe('parseLaunchOptions', () => {
   it('defaults to a normal session', () => {
-    expect(parseLaunchOptions('')).toEqual({ debug: false, seed: null, phase: null });
+    expect(parseLaunchOptions('')).toEqual({
+      debug: false,
+      seed: null,
+      phase: null,
+      newGame: false,
+    });
   });
 
   it('reads debug, seed and phase', () => {
@@ -11,7 +16,15 @@ describe('parseLaunchOptions', () => {
       debug: true,
       seed: 42,
       phase: 'established',
+      newGame: true,
     });
+  });
+
+  it('continues the saved game unless a seed or a phase asks for a new one', () => {
+    expect(parseLaunchOptions('?debug').newGame).toBe(false);
+    expect(parseLaunchOptions('?debug&seed=7').newGame).toBe(true);
+    expect(parseLaunchOptions('?debug&phase=founding').newGame).toBe(true);
+    expect(parseLaunchOptions('?debug&seed=x').newGame).toBe(false);
   });
 
   it('honours seed and phase only in debug sessions', () => {
@@ -19,6 +32,7 @@ describe('parseLaunchOptions', () => {
       debug: false,
       seed: null,
       phase: null,
+      newGame: false,
     });
   });
 

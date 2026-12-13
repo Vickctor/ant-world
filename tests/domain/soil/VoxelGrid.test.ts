@@ -1,4 +1,5 @@
 import { NEST_SLICE } from '@content/blueprints/nestSlice';
+import { StateHasher } from '@domain/core/StateHasher';
 import { ChunkLayout } from '@domain/soil/ChunkLayout';
 import { AIR, SoilMaterialTable } from '@domain/soil/SoilMaterial';
 import { VoxelChangeLog } from '@domain/soil/VoxelChangeLog';
@@ -7,6 +8,16 @@ import { describe, expect, it } from 'vitest';
 import { carvedGrid, LOAM, MATERIALS, starterNest } from '../../support/soilFixtures';
 
 describe('VoxelGrid', () => {
+  it('copies its materials for a save, and hashes every cell', () => {
+    const grid = carvedGrid(5, 4, 3, () => false);
+    const copy = grid.copyMaterials();
+    const before = new StateHasher().add(grid).digest();
+    grid.set(grid.index(4, 3, 2), AIR);
+    expect(copy[grid.index(4, 3, 2)]).toBe(LOAM);
+    expect(grid.outsideMaterial).toBe(LOAM);
+    expect(new StateHasher().add(grid).digest()).not.toBe(before);
+  });
+
   it('indexes x fastest and finds coordinates back', () => {
     const grid = carvedGrid(5, 4, 3, () => false);
     const cell = grid.index(2, 3, 1);
