@@ -106,9 +106,11 @@ hangyavilag/
                             Stores, NeedsEvaluator, WorkShares, Rationing
       rules/                Rule, Metabolism, QueenLaying, BroodDevelopment, Mortality, Spoilage, Moisture, Mold,
                             AphidGrowth
-      labor/                Job, JobBoard, DemandPlanner, LaborAllocator, LaborModel, AgentLabor, ThroughputLabor, TripStats, WorldOps
-      agents/               AntBrain, NpcBrain, actions/, Locomotion, WanderSystem (kóborlás szerepek szerint,
-                            az M1-06-ig a kolónia helyettesítő viselkedése)
+      labor/                WorkKind, JobBoard (+ Job), DemandPlanner, LaborAllocator, LaborModel, AgentLabor,
+                            AntAgents (a hangyák munkaállapota), NpcBrain, ColonyLabor (a mentett munka),
+                            LaborSystems, LaborActivities, TripStats, WorldOps; később ThroughputLabor
+      agents/               Locomotion, RouteFollower (célra vezetés), AntActivity, WanderSystem (csak a
+                            mérőjelenet kóborlása); később AntBrain, PlayerBrain
       world/                World, Region (RegionId, Portal), SurfaceTerrain, SurfaceNav, GardenBlueprint,
                             GardenGround (a tervrajzból terep, borítás, akadályok), Zone (kamrák célja → zónák),
                             Habitat, HabitatBlueprint, PlantStem, Item, FoodItem, SurfaceFood (a kert élelme),
@@ -539,11 +541,12 @@ A legkényesebb kérdés, hogy a távollét gyors kiszámítása ugyanoda vezess
 | **`LaborModel`: a munka végrehajtása** | `AgentLabor`: a hangyák tényleg odasétálnak | `ThroughputLabor`: dolgozók × teher ÷ útidő |
 
 ```ts
-interface LaborModel { step(dt: SimMs, ctx: LaborContext): void }
+interface LaborModel { step(ctx: BrainContext): void }   // colony, food, events, tick, simMs, dtMs, bioMs
 
 interface WorldOps {   // az NPC-k, a statisztikai munka és később a játékos is ezen át hat a világra
-  takeFromItem(item: ItemId, mg: Mg): Mg;
-  depositToStore(r: Resource, mg: Mg): void;
+  takeFood(item: number, freshMg: number, load: FoodLoad, events: EventSink): number;   // M1-06
+  depositToStore(r: Resource, mg: Mg): void;                                            // M1-06
+  // később:
   feedBrood(zone: ZoneId, r: Resource, mg: Mg): void;
   feedQueen(r: Resource, mg: Mg): void;
   drink(at: RegionPoint, ml: number): number;   // harmat, esőcsepp, nedves talaj
@@ -554,36 +557,51 @@ interface WorldOps {   // az NPC-k, a statisztikai munka és később a játéko
 }
 
 interface TripStats {   // mentésbe kerül
-  record(kind: JobKind, ms: SimMs): void;
-  meanTripMs(kind: JobKind): SimMs;     // mozgóátlag az élő játékból
+  record(kind: JobKind, ms: number): void;
+  meanTripMs(kind: JobKind): number | null;   // mozgóátlag az élő játékból; null az első út előtt
 }
 ```
+
+Az M1-06 óta (ADR-0024) ez működik:
+
+- az `AgentLabor` és a közös `DemandPlanner`, `LaborAllocator` és `WorldOps`;
+- a `TripStats` (súly `max(0,2, 1/(n + 1))`).
+
+A munka modellállapot (`ColonyLabor`, 5-ös séma). Az elosztó semmit nem tárol: minden döntést a modellből számol, amikor egy hangya kér, így a betöltött játék pontosan úgy folytatódik, mint a meg nem szakított.
 
 Az útidő nem hangolt állandó: a `TripStats` a kolónia saját élő játékából méri (mozgóátlag), és ha még nincs adat, a `Pathfinder` távolságából becsül. Egy **kalibrációs teszt** 10, 50, 150 és 300 hangyás kolóniákon fél órát futtat mindkét módban ugyanabból a mentésből, és elvárja, hogy a behordott mennyiség ±25%-on, a mérők és a fiókák ±10%-on belül egyezzenek. A `tools/calibrate.ts` az eltérésből újraszámolja a hatékonysági tényezőket.
 
 ## NPC-hangyák
 
-- **Feladatválasztás:** csak tétlen hangya választ, hasznossági pontszám alapján: `igény(munka) × faj.taskAffinity(munka, kor, kaszt) × arány(munka) ÷ (1 + távolság)`, ahol az arány a játékos munkamegosztása. Ez egyetlen görbéből adja a kor szerinti munkamegosztást (fiatal dajka → idős gyűjtögető). Tickenként legfeljebb 20 hangya tervez újra.
-- **Végrehajtás:** egy munka akciók sorozata (`MoveTo`, `PickUp`, `Drop`, `Dig`, `Feed`, `Drink`, `Tend`, `Wait`), amit egy négyállapotú gép (`idle`, `moving`, `working`, `resting`) hajt végre. Viselkedésfára nincs szükség.
+- **Feladatválasztás:** csak tétlen hangya választ, hasznossági pontszám alapján: `igény(munka) × faj.workAffinity(munka, kor, kaszt) × arány(munka) ÷ (1 + távolság)`, ahol az arány a játékos munkamegosztása (M1-08). Ez egyetlen görbéből adja a kor szerinti munkamegosztást (fiatal dajka → idős gyűjtögető).
+  - Kint csak a legidősebbek dolgoznak: a dolgozók negyede, ismert élelemnél és fogyó készletnél legfeljebb a fele (ADR-0024).
+  - Mindig van legalább egy felderítő. Ő találja meg az élelmet, mintát visz haza, és kiírja a munkát (toborzás).
+- **Végrehajtás:** az `NpcBrain` egy négyállapotú gép (`idle`, `moving`, `working`, `resting`) feladattal (`nest`, `scout`, `haul`) és lépéssel:
+  - `wander`, `patrol`;
+  - `toFood`, `approach`, `take`;
+  - `toStore`, `unload`, `return`.
+
+  A célra a `RouteFollower` vezet a `Pathfinder` mezőin. Viselkedésfára nincs szükség. Az M1-07-től jönnek az újabb lépések: `Tend`, `Feed`, `Drink`, `Dig`.
 - **Munkahelyek:** a munkáknak férőhelye (`slots`) van, így nem rohan 50 hangya ugyanarra a morzsára.
+  - A férőhely a perem körül elférő hangyák, a még hátralévő utak és 12 közül a legkisebb.
+  - Aki megrakodott, felszabadítja a helyét; hazaérve újra kér.
 - **Időjárás és hideg:** esőben a felszíni munkák szünetelnek, a kint lévők hazaindulnak; hidegben a `ThermalResponse` lassít, küszöb alatt a hangya pihen.
 - **Agy:** az `AntBrain` stratégia. Az MVP-ben minden hangyának `NpcBrain` jut; a hangya-módban a játékos hangyája `PlayerBrain`-t kap, ami ugyanazokat az akciókat és ugyanazt a `WorldOps`-ot használja.
 
 ```ts
 interface AntBrain { think(ant: Ant, ctx: AgentContext): void }
 
-interface Job {
-  readonly id: JobId; readonly kind: JobKind;      // 'haul' | 'tendAphids' | 'nurse' | 'feedQueen' | 'clean' | 'dig' | 'moveBrood' | 'drink'
-  readonly from: Goal; readonly to: Goal;
-  readonly slots: number; taken: number; readonly priority: number;
-  steps(): readonly Action[];
+interface Job {   // M1-06: 'haul'; később 'tendAphids' | 'nurse' | 'feedQueen' | 'clean' | 'dig' | 'moveBrood'
+  readonly id: number; readonly kind: JobKind;
+  readonly target: number;              // a darab (élelem) azonosítója
+  readonly slots: number; readonly taken: number; readonly free: number;
 }
 
 interface JobBoard {
-  post(spec: JobSpec): Job; cancel(id: JobId): void;
-  demand(kind: JobKind): number;
-  claimBest(ant: Ant, affinity: AffinityFn, dist: DistanceQuery): Job | null;
-  release(job: Job, ant: Ant, outcome: 'done' | 'aborted'): void;
+  post(kind: JobKind, target: number, slots: number): Job; cancel(id: number): void;
+  find(kind: JobKind, target: number): Job | null; byId(id: number): Job | null;
+  claim(job: Job): boolean; release(job: Job): void;
+  recount(jobOf: Int32Array, count: number): void;   // betöltés után a hangyákból
 }
 ```
 
@@ -783,8 +801,8 @@ interface RenderSnapshot {
   antId: Uint32Array;
   antGen: Uint16Array;     // ha egy hely generációja változik, nem interpolálunk (új hangya)
   antPose: Float32Array;   // 7 elem / hangya: pozíció (mm) + kvaternió
-  antVisual: Uint8Array;   // 4 elem / hangya: régió, kaszt, animációs klip, cipelt tárgy fajtája
-  antCrop: Uint8Array;     // potroh teltsége
+  antVisual: Uint8Array;   // 4 elem / hangya: régió, kaszt, animációs klip, cipelt falat (1 + élelemfajta, 0: semmi)
+  antCrop: Uint8Array;     // a begy teltsége 0–255 (folyékony teher)
   // később: itemCount, items, broodCount, brood
 }
 ```

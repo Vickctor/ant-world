@@ -14,6 +14,7 @@ import { GameClock } from '@domain/time/GameClock';
 import type { GamePhase } from '@domain/time/GamePhase';
 import { TimeController } from '@domain/time/TimeController';
 import { TIME_COMMAND_HANDLERS } from '@domain/time/timeCommandHandlers';
+import { NO_GARDEN_FOOD_HANDLERS } from '@domain/world/foodCommandHandlers';
 import { MATERIALS } from './soilFixtures';
 
 /** An event sink that keeps everything, for assertions. */
@@ -34,6 +35,7 @@ export function createState(seed = 1, phase: GamePhase = 'established'): SimStat
     nest: null,
     colony: null,
     food: null,
+    labor: null,
   };
 }
 
@@ -69,5 +71,6 @@ export function testCommandHandlers() {
     ...TIME_COMMAND_HANDLERS,
     ...soilCommandHandlers(MATERIALS),
     ...COLONY_COMMAND_HANDLERS,
+    ...NO_GARDEN_FOOD_HANDLERS,
   };
 }

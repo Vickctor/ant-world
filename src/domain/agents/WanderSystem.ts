@@ -12,6 +12,7 @@ import type { SimSystem, SystemContext } from '../sim/SimSystem';
 import { NPC_PERIOD_MS } from '../sim/timing';
 import { REGION_NEST, REGION_SURFACE, type RegionId } from '../world/Region';
 import type { Locomotion } from './Locomotion';
+import { ROUTE_WALKING, RouteFollower } from './RouteFollower';
 
 /** Something whose walkability can change (the voxel slice): brought up to date each tick. */
 export interface SyncedGraph {
@@ -45,16 +46,12 @@ export interface Walkers {
   readonly castes: Uint8Array;
 }
 
-/** Decisions per ant and tick at most: reaching a cell, crossing a portal, a new goal. */
-const MAX_DECISIONS = 4;
-
 /**
  * Wandering ants (M0-08, docs/ARCHITECTURE.md "Navigáció"): each walks to a waypoint of its
  * goal region, pauses, picks the next one; the goal lies outside with its role's
  * `outsideShare`, and ants pass between garden and nest through the entrance portal. Roles
- * give kinds of ants their own places and pace (the queen stays in her chamber, M1-02). It
- * stands in for the colony's jobs until M1-06, and exercises what they will use: shared
- * distance fields, portals, smooth locomotion and the render snapshot.
+ * give kinds of ants their own places and pace. The measurement scene's ants wander; the
+ * colony's ants work (M1-06, `AgentLabor`) on the same routes, fields and snapshot.
  *
  * Runs every NPC period. Per-ant state is typed arrays; a tick allocates nothing.
  */
@@ -64,18 +61,15 @@ export class WanderSystem implements SimSystem {
   readonly count: number;
   readonly #moves: Locomotion;
   readonly #paths: Pathfinder;
+  readonly #route: RouteFollower;
   readonly #nest: SyncedGraph;
   readonly #roles: readonly WanderRole[];
   readonly #walkers: Walkers;
-  readonly #lookaheadCells: number;
   readonly #rng: Rng;
   readonly #sink: RenderSnapshotSink;
-  readonly #goalRegion: Uint8Array;
-  readonly #goalCell: Int32Array;
   readonly #pauseMs: Float32Array;
-  readonly #tieBreak: Uint32Array;
   readonly #walking: Uint8Array;
-  readonly #generation: Uint16Array;
+  readonly #walked = new Uint8Array(1);
   readonly #indexOf = new Map<number, number>();
 
   constructor(
@@ -99,18 +93,14 @@ export class WanderSystem implements SimSystem {
     }
     this.#moves = moves;
     this.#paths = paths;
+    this.#route = new RouteFollower(moves, paths, lookaheadCells);
     this.#nest = nest;
     this.#roles = roles;
     this.#walkers = walkers;
-    this.#lookaheadCells = lookaheadCells;
     this.#rng = rng;
     this.#sink = sink;
-    this.#goalRegion = new Uint8Array(this.count);
-    this.#goalCell = new Int32Array(this.count);
     this.#pauseMs = new Float32Array(this.count);
-    this.#tieBreak = new Uint32Array(this.count);
     this.#walking = new Uint8Array(this.count);
-    this.#generation = new Uint16Array(this.count);
     for (let i = 0; i < this.count; i++) this.#indexOf.set(ids[i] ?? 0, i);
     this.#placeAll();
     this.#writeSnapshot(0, 0);
@@ -141,78 +131,26 @@ export class WanderSystem implements SimSystem {
     this.#paths.beginTick();
     const dtS = context.dtSim / 1_000;
     const moves = this.#moves;
+    const route = this.#route;
+    const walked = this.#walked;
     for (let i = 0; i < this.count; i++) {
-      this.#keepOnGround(i);
+      route.keepOnGround(i);
       let walking = 0;
       if ((this.#pauseMs[i] ?? 0) > 0) {
         this.#pauseMs[i] = (this.#pauseMs[i] ?? 0) - context.dtSim;
       } else {
-        let budget = (moves.speed[i] ?? 0) * dtS;
-        for (let d = 0; d < MAX_DECISIONS && budget > 0; d++) {
-          if (!moves.hasTarget(i) && !this.#decide(i)) break;
-          budget = moves.move(i, budget);
-          walking = 1;
+        const status = route.walk(i, (moves.speed[i] ?? 0) * dtS, walked);
+        walking = walked[0] ?? 0;
+        if (status !== ROUTE_WALKING) {
+          // Arrived (or cut off): rest a little, then head somewhere else.
+          this.#pauseMs[i] = this.#between(this.#role(i).pauseMs);
+          this.#newGoal(i);
         }
       }
       this.#walking[i] = walking;
       moves.orient(i, dtS, walking === 1);
     }
     this.#writeSnapshot(context.tick, context.simMs);
-  }
-
-  /** Picks ant `i`'s next target cell; false when it stops (goal reached, or no way). */
-  #decide(i: number): boolean {
-    const moves = this.#moves;
-    for (let attempt = 0; attempt < 2; attempt++) {
-      const region = moves.region[i] ?? REGION_SURFACE;
-      const goalRegion = this.#goalRegion[i] ?? REGION_SURFACE;
-      const cell = moves.cell[i] ?? 0;
-      let goal = this.#goalCell[i] ?? 0;
-      if (region !== goalRegion) {
-        const portal = this.#paths.portalBetween(region, goalRegion);
-        if (!portal) {
-          this.#newGoal(i);
-          return false;
-        }
-        if (cell === portal.here.cell) {
-          moves.teleport(i, portal.there.region, portal.there.cell);
-          this.#generation[i] = ((this.#generation[i] ?? 0) + 1) & 0xffff;
-          continue;
-        }
-        goal = portal.here.cell;
-      }
-      const field = this.#paths.field(region, goal);
-      const steps = region === REGION_SURFACE ? this.#lookaheadCells : 1;
-      const next = this.#paths.lookahead(region, cell, field, this.#tieBreak[i] ?? 0, steps);
-      if (next >= 0) {
-        moves.setTarget(i, next);
-        return true;
-      }
-      if (cell === goal || field.get(cell) >= UNREACHABLE) {
-        // Arrived (or cut off): rest a little, then head somewhere else.
-        this.#pauseMs[i] = this.#between(this.#role(i).pauseMs);
-        this.#newGoal(i);
-      }
-      return false;
-    }
-    return false;
-  }
-
-  /** An ant whose cell was filled in moves to the nearest free spot, or to the entrance. */
-  #keepOnGround(i: number): void {
-    const moves = this.#moves;
-    const region = moves.region[i] ?? REGION_SURFACE;
-    const graph = this.#paths.graph(region);
-    const cell = moves.cell[i] ?? 0;
-    const target = moves.target[i] ?? -1;
-    if (target >= 0 && !graph.isWalkable(target)) {
-      moves.target[i] = -1;
-    }
-    if (graph.isWalkable(cell)) return;
-    const portal = this.#paths.portalBetween(REGION_NEST, REGION_SURFACE);
-    const fallback = region === REGION_NEST && portal ? portal.here.cell : cell;
-    moves.place(i, region, fallback, 0);
-    this.#generation[i] = ((this.#generation[i] ?? 0) + 1) & 0xffff;
   }
 
   #role(i: number): WanderRole {
@@ -223,9 +161,8 @@ export class WanderSystem implements SimSystem {
     const role = this.#role(i);
     const outside = this.#rng.chance(role.outsideShare);
     const list = outside ? role.goals.surface : role.goals.nest;
-    this.#goalRegion[i] = outside ? REGION_SURFACE : REGION_NEST;
-    this.#goalCell[i] = list[this.#rng.int(list.length)] ?? 0;
-    this.#tieBreak[i] = this.#rng.int(1 << 16);
+    const cell = list[this.#rng.int(list.length)] ?? 0;
+    this.#route.setGoal(i, outside ? REGION_SURFACE : REGION_NEST, cell, this.#rng.int(1 << 16));
   }
 
   #placeAll(): void {
@@ -233,9 +170,11 @@ export class WanderSystem implements SimSystem {
     for (let i = 0; i < this.count; i++) {
       const role = this.#role(i);
       this.#newGoal(i);
-      const region = this.#goalRegion[i] ?? REGION_SURFACE;
+      const region = (this.#route.goalRegion[i] ?? REGION_SURFACE) as RegionId;
       const cell =
-        role.start === 'goal' ? (this.#goalCell[i] ?? 0) : this.#randomReachableCell(role, region);
+        role.start === 'goal'
+          ? (this.#route.goalCell[i] ?? 0)
+          : this.#randomReachableCell(role, region);
       moves.place(i, region, cell, this.#rng.float() * Math.PI * 2);
       moves.speed[i] = this.#between(role.speedMmPerS);
       this.#newGoal(i);
@@ -268,7 +207,7 @@ export class WanderSystem implements SimSystem {
     snapshot.antCount = n;
     for (let i = 0; i < n; i++) {
       snapshot.antId[i] = ids[i] ?? 0;
-      snapshot.antGen[i] = this.#generation[i] ?? 0;
+      snapshot.antGen[i] = this.#route.generation[i] ?? 0;
       moves.writePose(i, snapshot.antPose, i * SNAPSHOT_POSE_FLOATS);
       const v = i * SNAPSHOT_VISUAL_BYTES;
       snapshot.antVisual[v] = moves.region[i] ?? 0;

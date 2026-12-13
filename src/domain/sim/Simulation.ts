@@ -105,6 +105,9 @@ export class Simulation {
     if (state.food) {
       hasher.add(state.food);
     }
+    if (state.labor) {
+      hasher.add(state.labor);
+    }
     return hasher.digest();
   }
 }

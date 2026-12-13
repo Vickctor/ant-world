@@ -54,6 +54,14 @@ export class NeedsEvaluator {
     return { sugar: this.#level(colony, 'sugar'), protein: this.#level(colony, 'protein') };
   }
 
+  /** One meter's level (0..100), without building the report (the ants' work asks often). */
+  levelOf(colony: Colony, kind: NeedKind): number {
+    const dailyMg = this.#species.colonyNeed(colony.population, kind);
+    if (dailyMg <= 0) return 100;
+    const bioDaysLeft = colony.stores.amount(kind) / dailyMg;
+    return Math.max(0, Math.min(100, (bioDaysLeft / this.#scale.fullBioDays) * 100));
+  }
+
   #level(colony: Colony, kind: NeedKind): NeedLevel {
     const dailyMg = this.#species.colonyNeed(colony.population, kind);
     const storeMg = colony.stores.amount(kind);

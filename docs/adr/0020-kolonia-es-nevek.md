@@ -60,6 +60,7 @@ Az M1-02 hozza a kolóniát: a királynőt és 12 dolgozót, akik a fészekben �
 ## Következmények
 
 - **Újratöltéskor a hangyák új helyről indulnak.** A nevek, a korok és a királynő kamrája megmaradnak, a helyük nem. Ez az M1-06-ig így marad. Akkor a munka állapota és a hangyák helye modellállapot lesz: 3-as séma, migrációval és arany mentéssel.
+  - *Megjegyzés (M1-06):* ez az 5-ös sémával lett meg, lásd az [ADR-0024](0024-gyujtes-es-behordas.md)-et. A `WanderSystem` már csak a mérőjelenetet mozgatja.
 - Az M1-03 a pillanatkép azonosítóiból és a `Colony` lekérdezésből építi az adatlapot, a `RenameAnt` parancs az `Ant.rename`-et hívja.
 - A születéssel (M2-01) a népesség nő. Ehhez a mozgásnak bővíthető rekeszek kellenek (`Walkers`), most a népesség állandó.
 - Sokszor kell majd ellenőrizni, hogy egy új szó nem anyakönyvezhető-e. A jegyzék évente frissül, egy régi szó később névvé válhat. Ilyenkor a listából kivesszük, a már kiosztott nevek maradnak.

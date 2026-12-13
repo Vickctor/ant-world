@@ -55,6 +55,17 @@ test.describe('debug panel (/?debug)', () => {
     await expect.poll(() => value(page, 'debug-food'), { timeout: 30_000 }).toBeGreaterThan(0);
     await expect(page.getByTestId('debug-world-ms')).toContainText('előrébb');
   });
+
+  test('drops food near the entrance, and the ants go out for it', async ({ page }) => {
+    await expect(page.getByTestId('debug-labor')).toContainText('felderítő');
+    await page.getByTestId('debug-drop-biscuit').click();
+    await page.getByTestId('debug-drop-apple').click();
+    await expect.poll(() => value(page, 'debug-food')).toBe(2);
+    await page.getByTestId('debug-speed-8').click();
+    // Scouts find it and others go for it: a job, then hauling ants.
+    await expect.poll(() => value(page, 'debug-jobs'), { timeout: 60_000 }).toBeGreaterThan(0);
+    await expect.poll(() => value(page, 'debug-labor'), { timeout: 30_000 }).toBeGreaterThan(0);
+  });
 });
 
 test('the debug panel is hidden without ?debug', async ({ page }) => {

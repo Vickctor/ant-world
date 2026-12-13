@@ -1,14 +1,19 @@
+import { CarriedFoodMaterial } from '../gfx/materials/CarriedFoodMaterial';
 import { CrowdMaterial } from '../gfx/materials/CrowdMaterial';
 import {
   BufferAttribute,
   type DataTexture,
   DynamicDrawUsage,
+  IcosahedronGeometry,
   InstancedBufferAttribute,
   InstancedBufferGeometry,
   InstancedInterleavedBuffer,
   InterleavedBufferAttribute,
   Mesh,
 } from '../gfx/three';
+import { boneIndex } from './antRig';
+import { CARRIED_BITE, CROP_SWELL, carriedColors } from './carriedFood';
+import { gasterPivot, mouthPoint } from './crowdAnchors';
 import type { CrowdMeshData } from './placeholderAnt';
 
 /** Floats per ant in the dynamic instance buffer: iPosScale, iQuat, iAnim. */
@@ -20,18 +25,23 @@ export const CROWD_LOOK_BYTES = 4;
  * Every ant in one draw call (docs/ASSETS.md): a single `Mesh` with instanced geometry and
  * the GPU-skinned crowd material. The owner writes the instance arrays in place each frame
  * and calls `commit`; nothing is allocated per frame. Culling is the owner's job (it packs
- * the visible ants first), so three.js frustum culling is off.
+ * the visible ants first), so three.js frustum culling is off. The bites they carry are a
+ * second draw call over the same instance buffer (`carried`, M1-06).
  */
 export class AntCrowdView {
   readonly object: Mesh;
+  /** The carried bites: one small mesh per ant, folded away where it carries none. */
+  readonly carried: Mesh;
   readonly capacity: number;
   /** 12 floats per ant: x, y, z (mm), scale; quaternion; frame A, frame B, blend, crop fill. */
   readonly instances: Float32Array;
-  /** 4 bytes per ant: look row (antColors.ts), brightness variation, flags, spare. */
+  /** 4 bytes per ant: look row (antColors.ts), brightness variation, carried bite, spare. */
   readonly looks: Uint8Array;
 
   readonly #geometry: InstancedBufferGeometry;
   readonly #material: CrowdMaterial;
+  readonly #carriedGeometry: InstancedBufferGeometry;
+  readonly #carriedMaterial: CarriedFoodMaterial;
   readonly #instanceBuffer: InstancedInterleavedBuffer;
   readonly #lookAttribute: InstancedBufferAttribute;
 
@@ -60,12 +70,31 @@ export class AntCrowdView {
     geometry.instanceCount = 0;
     this.#geometry = geometry;
 
-    this.#material = new CrowdMaterial(boneTable, colorTable);
+    this.#material = new CrowdMaterial(boneTable, colorTable, {
+      bone: boneIndex('gaster'),
+      pivot: gasterPivot(mesh),
+      ...CROP_SWELL,
+    });
     this.object = new Mesh(geometry, this.#material);
     this.object.frustumCulled = false;
     this.object.castShadow = true;
     this.object.receiveShadow = true;
     this.object.name = 'AntCrowd';
+
+    this.#carriedGeometry = biteGeometry(mesh);
+    for (const name of ['iPosScale', 'iQuat', 'iAnim', 'iLook'] as const) {
+      this.#carriedGeometry.setAttribute(name, geometry.getAttribute(name));
+    }
+    this.#carriedGeometry.instanceCount = 0;
+    this.#carriedMaterial = new CarriedFoodMaterial(
+      boneTable,
+      boneIndex('socket_mouth'),
+      carriedColors(),
+    );
+    this.carried = new Mesh(this.#carriedGeometry, this.#carriedMaterial);
+    this.carried.frustumCulled = false;
+    this.carried.castShadow = true;
+    this.carried.name = 'CarriedFood';
   }
 
   get triangleCount(): number {
@@ -78,6 +107,7 @@ export class AntCrowdView {
    */
   commit(count: number): void {
     this.#geometry.instanceCount = Math.min(count, this.capacity);
+    this.#carriedGeometry.instanceCount = this.#geometry.instanceCount;
     this.#instanceBuffer.needsUpdate = true;
   }
 
@@ -89,5 +119,21 @@ export class AntCrowdView {
   dispose(): void {
     this.#geometry.dispose();
     this.#material.dispose();
+    this.#carriedGeometry.dispose();
+    this.#carriedMaterial.dispose();
   }
+}
+
+/** A small flattened ball held in front of the mandibles, in the ant's rest pose. */
+function biteGeometry(mesh: CrowdMeshData): InstancedBufferGeometry {
+  const { radiusMm, squash } = CARRIED_BITE;
+  const ball = new IcosahedronGeometry(radiusMm, 0);
+  const [cx, cy, cz] = mouthPoint(mesh, radiusMm);
+  ball.scale(squash[0], squash[1], squash[2]);
+  ball.translate(cx, cy, cz);
+  const geometry = new InstancedBufferGeometry();
+  geometry.setAttribute('position', ball.getAttribute('position'));
+  geometry.setAttribute('normal', ball.getAttribute('normal'));
+  ball.dispose();
+  return geometry;
 }

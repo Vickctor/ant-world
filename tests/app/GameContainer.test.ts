@@ -203,7 +203,8 @@ describe('GameContainer', () => {
 
   it('keeps the queen in the brood chamber while the workers go in and out', () => {
     const { game, frames } = boot({ phase: 'established' });
-    const { wander, moves } = game.motion;
+    const { moves } = game.work.labor;
+    const countIn = (region: number) => moves.region.filter((r) => r === region).length;
     const brood = zoneFor(game.world.zones, 'brood');
     if (!brood) throw new Error('a brood chamber expected');
     const voxel = 2;
@@ -217,8 +218,8 @@ describe('GameContainer', () => {
       moves.position(0, at, 0);
       expect(Math.abs((at[0] ?? 0) / voxel - brood.x)).toBeLessThan(brood.radiusX + 2);
       expect(Math.abs((at[1] ?? 0) / voxel - brood.y)).toBeLessThan(brood.radiusY + 3);
-      outside = Math.max(outside, wander.countIn(REGION_SURFACE));
-      inside = Math.max(inside, wander.countIn(REGION_NEST) - 1);
+      outside = Math.max(outside, countIn(REGION_SURFACE));
+      inside = Math.max(inside, countIn(REGION_NEST) - 1);
     }
     expect(outside).toBeGreaterThan(2);
     expect(inside).toBeGreaterThan(2);
@@ -237,7 +238,9 @@ describe('GameContainer', () => {
     const colony = game.debug?.presenter.getSnapshot().colony;
     expect(colony?.queen).toBe(ants[0]?.name);
     expect(colony?.workers).toEqual(ants.slice(1).map((ant) => ant.name));
-    expect(colony?.outside).toBe(game.motion.wander.countIn(REGION_SURFACE));
+    expect(colony?.outside).toBe(
+      game.work.labor.moves.region.filter((region) => region === REGION_SURFACE).length,
+    );
   });
 
   it('says what an ant is doing and where: the queen rests or walks in the brood chamber', () => {
@@ -281,7 +284,7 @@ describe('GameContainer', () => {
     // A save from before M1-02 gets the starting colony.
     const old: SaveGame = { ...save, world: { ...save.world, colony: null } };
     const third = boot({ resume: { game: old, copy: 0, problems: [], loadMs: 0 } });
-    expect(third.game.motion.wander.count).toBe(13);
+    expect(third.game.work.labor.agents.count).toBe(13);
   });
 
   it('eats from its stores: with biology accelerated the meters fall', () => {

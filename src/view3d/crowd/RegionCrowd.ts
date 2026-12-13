@@ -138,12 +138,12 @@ export class RegionCrowd {
     const { capacity, casteScales } = this.#options;
     this.#view = new AntCrowdView(mesh, boneTable, this.#colorTable, capacity);
     this.#writer = new SnapshotCrowdWriter(animation, 1, capacity, 0, casteScales);
-    this.object.add(this.#view.object);
+    this.object.add(this.#view.object, this.#view.carried);
   }
 
   #disposeView(): void {
     if (this.#view) {
-      this.object.remove(this.#view.object);
+      this.object.remove(this.#view.object, this.#view.carried);
       this.#view.dispose();
     }
     this.#view = null;

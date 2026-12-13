@@ -1,0 +1,57 @@
+/**
+ * The colony's work outside (M1-06, ADR-0024): who goes out, how much an ant brings home and
+ * how long the parts of a trip take. Millimetres, milligrams and milliseconds; the sources
+ * are in ADR-0024 "Források".
+ */
+export const LABOR_BALANCE = {
+  /**
+   * The share of the workers that work outside: a quarter normally (the oldest ones; about
+   * a fifth foraged in a starved subcolony, Planckaert et al. 2019); once food is known, up
+   * to half as the stores run low, and at least `foundFloor` of the way there.
+   */
+  outside: { baseShare: 0.25, maxShare: 0.5, foundFloor: 0.3 },
+  /** Of the ants outside, at most this share scouts while there is work to do (at least one). */
+  scoutShare: 0.5,
+  scout: {
+    /**
+     * How near a scout comes to food before it notices it (antennae and smell). Scouts find
+     * food by chance (Detrain et al. 2010); the distance is an estimate.
+     */
+    detectMm: 25,
+    /** Waypoints a scout visits on one patrol, then it goes home for a rest. */
+    patrolWaypoints: [2, 5],
+    restMs: [15_000, 45_000],
+    /** Waypoints in the garden, in a ring around the entrance. */
+    waypoints: 24,
+    waypointRingMm: [30, 230],
+  },
+  carry: {
+    /** A solid bite, about a worker's own mass (estimate: a worker weighs 1–1.5 mg). */
+    biteMg: 1,
+    /** A full crop of liquid food: 0.72–0.98 µl at a large drop (Mailleux et al. 2006). */
+    cropMg: 0.8,
+    /** Loaded ants walk slower: 1.6–1.9 cm/s home against 1.8–2.1 out (Mailleux 2006). */
+    speedFactor: 0.9,
+  },
+  work: {
+    /** Cutting off and lifting one bite (estimate; no source found). */
+    biteMs: 9_000,
+    /** Drinking a full crop: 70–94 s (Mailleux et al. 2006). */
+    drinkMs: 80_000,
+    /**
+     * Handing the food over in the store chamber: about two exchanges per return, each over
+     * 5 s and some over 2 min (Planckaert et al. 2019); the mean is an estimate.
+     */
+    unloadMs: 20_000,
+  },
+  /** From an ant's centre to the food's edge while it works there. */
+  reachMm: 2.5,
+  /** One ant fits per this much of the food's rim; a job never has more places. */
+  rimMmPerAnt: 4,
+  maxSlots: 12,
+  /** Job choice: how much the distance to the food counts, and the walk out of the nest. */
+  distanceScaleMm: 100,
+  nestDistanceMm: 60,
+  /** Moving average of trip times: the weight of the newest trip. */
+  tripWeight: 0.2,
+} as const;

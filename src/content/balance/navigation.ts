@@ -11,6 +11,11 @@ export const NAVIGATION = {
   lookaheadCells: 4,
   /** Distance fields kept per region (least recently used goes). */
   fieldsPerRegion: 16,
+  /**
+   * The colony's garden needs more (M1-06): the scouts' waypoints, the food being hauled and
+   * the entrance. A garden field is 20 KB, a nest field 180 KB.
+   */
+  colonyFields: { surface: 40, nest: 16 },
 } as const;
 
 /**

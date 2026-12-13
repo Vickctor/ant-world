@@ -12,16 +12,63 @@ export const FOOD_BALANCE = {
   slotMs: 10 * 60_000,
   chancePerSlot: 0.4,
   kinds: {
-    // A drop of aphid honeydew, about 1.5 µl at 40 µg sugar per µl (Fischer et al. 2005).
-    honeydew: { weight: 32, sugarMg: 0.06, proteinMg: 0, freshHours: 1, lastsHours: 3 },
-    // A small dead fly, about 2 mg, a fifth of it protein.
-    insect: { weight: 24, sugarMg: 0, proteinMg: 0.4, freshHours: 4, lastsHours: 10 },
+    // A drop of aphid honeydew, about 1.5 µl at 40 µg sugar per µl (Fischer et al. 2005):
+    // drunk into the crop.
+    honeydew: {
+      weight: 32,
+      sugarMg: 0.06,
+      proteinMg: 0,
+      freshMg: 1.5,
+      radiusMm: 1,
+      carry: 'crop',
+      freshHours: 1,
+      lastsHours: 3,
+    },
+    // A small dead fly, about 2 mg, a fifth of it protein: cut up and carried in pieces.
+    insect: {
+      weight: 24,
+      sugarMg: 0,
+      proteinMg: 0.4,
+      freshMg: 2,
+      radiusMm: 2.5,
+      carry: 'bite',
+      freshHours: 4,
+      lastsHours: 10,
+    },
     // Three seeds with their oily, protein-rich elaiosomes, the part the ants eat.
-    seeds: { weight: 20, sugarMg: 0.02, proteinMg: 0.15, freshHours: 8, lastsHours: 20 },
-    // A biscuit crumb of about 3 mg.
-    biscuit: { weight: 18, sugarMg: 2, proteinMg: 0.2, freshHours: 4, lastsHours: 10 },
-    // A thin apple slice, about 0.4 g at 10 % sugar: rare, and a feast.
-    apple: { weight: 6, sugarMg: 40, proteinMg: 0.1, freshHours: 3, lastsHours: 8 },
+    seeds: {
+      weight: 20,
+      sugarMg: 0.02,
+      proteinMg: 0.15,
+      freshMg: 2,
+      radiusMm: 1.5,
+      carry: 'bite',
+      freshHours: 8,
+      lastsHours: 20,
+    },
+    // A biscuit crumb of about 3 mg, carried in pieces.
+    biscuit: {
+      weight: 18,
+      sugarMg: 2,
+      proteinMg: 0.2,
+      freshMg: 3,
+      radiusMm: 1.1,
+      carry: 'bite',
+      freshHours: 4,
+      lastsHours: 10,
+    },
+    // A thin apple slice, about 0.4 g at 10 % sugar: rare, and a feast. The ants drink its
+    // juice.
+    apple: {
+      weight: 6,
+      sugarMg: 40,
+      proteinMg: 0.1,
+      freshMg: 400,
+      radiusMm: 8,
+      carry: 'crop',
+      freshHours: 3,
+      lastsHours: 8,
+    },
   },
   /** Size variants: a scale of the model; the food in it goes with the volume (scale³). */
   sizes: [
@@ -39,4 +86,6 @@ export const FOOD_BALANCE = {
     entranceClearMm: 30,
     attempts: 16,
   },
+  /** The debug panel drops food this far from the entrance (M1-06). */
+  debugDropRingMm: [60, 150],
 } as const;

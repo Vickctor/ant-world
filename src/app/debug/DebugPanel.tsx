@@ -7,6 +7,7 @@ import type {
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
 import { TIME_BALANCE } from '@content/balance/time';
 import { GAME_PHASES } from '@domain/time/GamePhase';
+import { FOOD_KINDS } from '@domain/world/FoodItem';
 import { useViewModel } from '@ui/hooks/useViewModel';
 import {
   formatClockTime,
@@ -164,6 +165,7 @@ export function DebugPanel({ controller, view }: DebugPanelProps) {
       </Group>
 
       {vm.colony && <ColonyGroup colony={vm.colony} />}
+      {vm.labor && <LaborGroup labor={vm.labor} onDrop={(kind) => controller.dropFood(kind)} />}
       <Group title={t('debug.state')}>
         <Value label={t('debug.seed')}>{vm.seed}</Value>
         <Value label={t('debug.hash')} testId="debug-hash">
@@ -210,6 +212,47 @@ function ColonyGroup(props: { colony: NonNullable<View['colony']> }) {
           {workers.join(', ')}
         </span>
       </Value>
+    </Group>
+  );
+}
+
+function LaborGroup(props: {
+  labor: NonNullable<View['labor']>;
+  onDrop: (kind: (typeof FOOD_KINDS)[number]) => void;
+}) {
+  const { scouts, haulers, carrying, jobs, trips, meanTripMs } = props.labor;
+  return (
+    <Group title={t('debug.labor')}>
+      <Value label={t('debug.laborOut')} testId="debug-labor" raw={haulers}>
+        {t('debug.laborCounts', {
+          scouts: formatInteger(scouts),
+          haulers: formatInteger(haulers),
+          carrying: formatInteger(carrying),
+        })}
+      </Value>
+      <Value label={t('debug.jobs')} testId="debug-jobs" raw={jobs}>
+        {formatInteger(jobs)}
+      </Value>
+      <Value label={t('debug.trips')} testId="debug-trips" raw={trips}>
+        {meanTripMs === null
+          ? formatInteger(trips)
+          : t('debug.tripsMean', {
+              count: formatInteger(trips),
+              mean: formatDuration(meanTripMs),
+            })}
+      </Value>
+      <Choice label={t('debug.dropFood')}>
+        {FOOD_KINDS.map((kind) => (
+          <button
+            key={kind}
+            type="button"
+            data-testid={`debug-drop-${kind}`}
+            onClick={() => props.onDrop(kind)}
+          >
+            {t(`debug.foodKind.${kind}`)}
+          </button>
+        ))}
+      </Choice>
     </Group>
   );
 }

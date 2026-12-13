@@ -79,6 +79,22 @@ describe('SnapshotCrowdWriter', () => {
     expect(instances[3]).toBe(scale);
   });
 
+  it('passes on what an ant carries: the crop fill and the bite', () => {
+    const { buffer, writer, instances, looks } = setup();
+    publish(buffer, 0, 0);
+    publish(buffer, 100, 1);
+    buffer.current.antCrop[0] = 255;
+    buffer.current.antVisual[3] = 4;
+    writer.write(buffer.previous, buffer.current, 1, 0, 0.016, instances, looks);
+    expect(instances[11]).toBe(1);
+    expect(looks[2]).toBe(4);
+    buffer.current.antCrop[0] = 51;
+    buffer.current.antVisual[3] = 0;
+    writer.write(buffer.previous, buffer.current, 1, 0, 0.016, instances, looks);
+    expect(instances[11]).toBeCloseTo(0.2, 6);
+    expect(looks[2]).toBe(0);
+  });
+
   it('remembers which ant each instance is, for picking', () => {
     const { buffer, writer, instances, looks } = setup();
     publish(buffer, 0, 0);

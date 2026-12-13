@@ -1,0 +1,158 @@
+import { CASTES, type Caste } from '../colony/Ant';
+import type { Colony } from '../colony/Colony';
+import type { Hashable, StateHasher } from '../core/StateHasher';
+import { FOOD_KINDS, type FoodKind } from '../world/FoodItem';
+
+export const TASKS = ['nest', 'scout', 'haul'] as const;
+/** What an ant works at (docs/ARCHITECTURE.md "NPC-hangyák"): inside, scouting, hauling a job. */
+export type Task = (typeof TASKS)[number];
+export const TASK_NEST = 0;
+export const TASK_SCOUT = 1;
+export const TASK_HAUL = 2;
+
+export const STEPS = [
+  'wander',
+  'patrol',
+  'toFood',
+  'approach',
+  'take',
+  'toStore',
+  'unload',
+  'return',
+] as const;
+/**
+ * Where an ant is in its task: the actions of docs/ARCHITECTURE.md "NPC-hangyák" (`MoveTo`,
+ * `PickUp`, `Drop`, `Wait`) as the steps of a trip. Hauling is toFood → approach → take →
+ * toStore → unload; scouting is patrol (… toFood → … unload, when it finds food) → return.
+ */
+export type Step = (typeof STEPS)[number];
+export const STEP_WANDER = 0;
+export const STEP_PATROL = 1;
+export const STEP_TO_FOOD = 2;
+export const STEP_APPROACH = 3;
+export const STEP_TAKE = 4;
+export const STEP_TO_STORE = 5;
+export const STEP_UNLOAD = 6;
+export const STEP_RETURN = 7;
+
+export const AGENT_STATES = ['idle', 'moving', 'working', 'resting'] as const;
+/** The four-state machine that carries out the steps. Idle ants choose what to do next. */
+export type AgentState = (typeof AGENT_STATES)[number];
+export const STATE_IDLE = 0;
+export const STATE_MOVING = 1;
+export const STATE_WORKING = 2;
+export const STATE_RESTING = 3;
+
+/** `carryKind` of an ant that carries nothing. */
+export const CARRY_NOTHING = 0;
+
+/** The carry byte of a kind of food: its place in FOOD_KINDS, plus one. */
+export function carryCode(kind: FoodKind): number {
+  return FOOD_KINDS.indexOf(kind) + 1;
+}
+
+/** The kind of food behind a carry byte, or null. */
+export function carriedKind(code: number): FoodKind | null {
+  return code > 0 ? (FOOD_KINDS[code - 1] ?? null) : null;
+}
+
+/**
+ * What each of the colony's ants is doing (M1-06): its task, its step in it, the machine's
+ * state and timer, its job and the food it goes for, and what it carries. Slots are fixed:
+ * slot i is the same ant as Locomotion's slot i. Structure of arrays; the tick allocates
+ * nothing.
+ */
+export class AntAgents implements Hashable {
+  readonly count: number;
+  readonly ids: Uint32Array;
+  /** CASTES index. */
+  readonly castes: Uint8Array;
+  /** Biological time of hatching, for the age curve of the division of labour. */
+  readonly bornAt: Float64Array;
+  readonly task: Uint8Array;
+  readonly step: Uint8Array;
+  readonly state: Uint8Array;
+  /** Work or rest left (ms of motion time). */
+  readonly timerMs: Float64Array;
+  /** The job it holds a place on, or −1. */
+  readonly job: Int32Array;
+  /** The food item it goes for or works at, or −1. */
+  readonly item: Int32Array;
+  /** What it carries home: `carryCode(kind)`, or CARRY_NOTHING. */
+  readonly carryKind: Uint8Array;
+  /** Sugar and protein it carries (mg), two per ant. */
+  readonly carry: Float64Array;
+  /** When its current trip began (motion time, ms). */
+  readonly tripStart: Float64Array;
+  /** Waypoints left on a scout's patrol. */
+  readonly patrolLeft: Uint8Array;
+
+  constructor(colony: Colony) {
+    const ants = colony.population.agents;
+    const count = ants.length;
+    this.count = count;
+    this.ids = Uint32Array.from(ants, (ant) => ant.id);
+    this.castes = Uint8Array.from(ants, (ant) => CASTES.indexOf(ant.caste));
+    this.bornAt = Float64Array.from(ants, (ant) => ant.bornAt);
+    this.task = new Uint8Array(count);
+    this.step = new Uint8Array(count);
+    this.state = new Uint8Array(count);
+    this.timerMs = new Float64Array(count);
+    this.job = new Int32Array(count).fill(-1);
+    this.item = new Int32Array(count).fill(-1);
+    this.carryKind = new Uint8Array(count);
+    this.carry = new Float64Array(count * 2);
+    this.tripStart = new Float64Array(count);
+    this.patrolLeft = new Uint8Array(count);
+  }
+
+  caste(i: number): Caste {
+    return CASTES[this.castes[i] ?? 0] ?? 'worker';
+  }
+
+  /** The slot of ant `id`, or −1 (a scan: asked for one ant at a time). */
+  indexOf(id: number): number {
+    for (let i = 0; i < this.count; i++) {
+      if (this.ids[i] === id) return i;
+    }
+    return -1;
+  }
+
+  carriedMg(i: number): number {
+    return (this.carry[i * 2] ?? 0) + (this.carry[i * 2 + 1] ?? 0);
+  }
+
+  /** How many ants are at `task` now. */
+  countTask(task: number): number {
+    let n = 0;
+    for (let i = 0; i < this.count; i++) {
+      if (this.task[i] === task) n++;
+    }
+    return n;
+  }
+
+  dropLoad(i: number): void {
+    this.carryKind[i] = CARRY_NOTHING;
+    this.carry[i * 2] = 0;
+    this.carry[i * 2 + 1] = 0;
+  }
+
+  hashInto(hasher: StateHasher): void {
+    hasher.uint32(this.count);
+    for (let i = 0; i < this.count; i++) {
+      hasher
+        .uint32(this.ids[i] ?? 0)
+        .uint32(this.task[i] ?? 0)
+        .uint32(this.step[i] ?? 0)
+        .uint32(this.state[i] ?? 0)
+        .float64(this.timerMs[i] ?? 0)
+        .float64(this.job[i] ?? -1)
+        .float64(this.item[i] ?? -1)
+        .uint32(this.carryKind[i] ?? 0)
+        .float64(this.carry[i * 2] ?? 0)
+        .float64(this.carry[i * 2 + 1] ?? 0)
+        .float64(this.tripStart[i] ?? 0)
+        .uint32(this.patrolLeft[i] ?? 0);
+    }
+  }
+}

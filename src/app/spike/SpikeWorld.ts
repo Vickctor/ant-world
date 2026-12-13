@@ -28,6 +28,7 @@ import type { VoxelGrid } from '@domain/soil/VoxelGrid';
 import { GameClock } from '@domain/time/GameClock';
 import { TimeController } from '@domain/time/TimeController';
 import { TIME_COMMAND_HANDLERS } from '@domain/time/timeCommandHandlers';
+import { NO_GARDEN_FOOD_HANDLERS } from '@domain/world/foodCommandHandlers';
 import { REGION_NEST, REGION_SURFACE } from '@domain/world/Region';
 import { SurfaceNav } from '@domain/world/SurfaceNav';
 import type { SurfaceTerrain } from '@domain/world/SurfaceTerrain';
@@ -132,12 +133,14 @@ export class SpikeWorld {
         nest: this.grid,
         colony: null,
         food: null,
+        labor: null,
       },
       scheduler: new SystemScheduler([this.npc], BASE_STEP_MS),
       commands: new CommandProcessor({
         ...TIME_COMMAND_HANDLERS,
         ...soilCommandHandlers(this.materials),
         ...COLONY_COMMAND_HANDLERS,
+        ...NO_GARDEN_FOOD_HANDLERS,
       }),
       events,
     });

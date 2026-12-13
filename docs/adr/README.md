@@ -27,6 +27,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0021](0021-kijeloles-es-kovetes.md) | Kijelölés a látott hangyán, azonnali követés, adatlap a modell tevékenységéből | Elfogadva (M1-03) |
 | [0022](0022-keszletek-es-merok.md) | Készletek, anyagcsere és a cukor- és fehérjejelző | Elfogadva (M1-04) |
 | [0023](0023-veletlen-elelem-es-a-kert-ideje.md) | Véletlen élelem tízperces résekben, a kert saját idejében | Elfogadva (M1-05) |
+| [0024](0024-gyujtes-es-behordas.md) | Gyűjtés felderítőkkel, férőhelyes munkákkal, a munka a mentésben | Elfogadva (M1-06) |
 
 ## Sablon
 

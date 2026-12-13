@@ -4,6 +4,7 @@ import type { NeedsReport } from '@domain/colony/NeedsEvaluator';
 import type { DomainEventOf, DomainEventType } from '@domain/core/DomainEvent';
 import type { Unsubscribe } from '@domain/core/EventBus';
 import type { BioMs, EpochMs, SimMs } from '@domain/core/units';
+import type { JobKind } from '@domain/labor/WorkKind';
 import type { Command } from '@domain/sim/Command';
 import type { GamePhase } from '@domain/time/GamePhase';
 import type { TimePolicy } from '@domain/time/TimePolicy';
@@ -54,12 +55,38 @@ export interface FoodItemInfo {
   readonly z: number;
   readonly yaw: number;
   readonly spoiled: boolean;
+  /** How much of it is left, 1 when untouched (the ants take from it, M1-06). */
+  readonly left: number;
 }
 
 /** The garden's food; `version` changes whenever the list or an item's look does. */
 export interface FoodInfo {
   readonly version: number;
   readonly items: readonly FoodItemInfo[];
+}
+
+/** One job on the colony's board, as plain data. */
+export interface JobInfo {
+  readonly id: number;
+  readonly kind: JobKind;
+  /** The food it is about, if it still lies there. */
+  readonly food: FoodKind | null;
+  readonly slots: number;
+  readonly taken: number;
+}
+
+/** The colony's work at a glance (M1-06): who is out, the jobs, the trip times. */
+export interface LaborInfo {
+  /** Workers scouting the garden. */
+  readonly scouts: number;
+  /** Workers on a job (on their way, at the food, carrying, handing over). */
+  readonly haulers: number;
+  /** Workers carrying food home now. */
+  readonly carrying: number;
+  readonly jobs: readonly JobInfo[];
+  /** The average trip, ms; null before the first. */
+  readonly meanTripMs: number | null;
+  readonly trips: number;
 }
 
 /** Serializable read requests, so the simulation can later move to a worker unchanged. */
@@ -69,7 +96,8 @@ export type Query =
   | { readonly type: 'Colony' }
   | { readonly type: 'Ant'; readonly id: number }
   | { readonly type: 'Needs' }
-  | { readonly type: 'Food' };
+  | { readonly type: 'Food' }
+  | { readonly type: 'Labor' };
 
 export interface QueryResults {
   readonly Time: TimeInfo;
@@ -82,6 +110,8 @@ export interface QueryResults {
   readonly Needs: NeedsReport | null;
   /** The same object while nothing changed; null without a garden. */
   readonly Food: FoodInfo | null;
+  /** Null where the ants do not work (the measurement scene). */
+  readonly Labor: LaborInfo | null;
 }
 
 export type QueryResult<Q extends Query> = QueryResults[Q['type']];

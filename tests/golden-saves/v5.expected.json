@@ -1,0 +1,175 @@
+{
+  "schemaVersion": 5,
+  "savedAt": 1797422520167.2534,
+  "seed": 42,
+  "tick": 6008,
+  "simMs": 120160,
+  "bioMs": 120003200,
+  "phase": "established",
+  "bioScaleOverride": 1000,
+  "worldMs": 1797422520167.2534,
+  "worldScaleOverride": null,
+  "rngStreams": ["colony", "debug", "names", "npc"],
+  "systems": ["economy", "food", "labor", "npc"],
+  "nest": {
+    "size": [150, 100, 6],
+    "voxelMm": 2,
+    "airCells": 2251
+  },
+  "colony": {
+    "nextAntId": 14,
+    "queen": {
+      "id": 1,
+      "name": "Selyem",
+      "chamber": 1
+    },
+    "names": [
+      "Selyem",
+      "Galagonya",
+      "Fűszál",
+      "Fonal",
+      "Ribizli",
+      "Kukorica",
+      "Mézcsepp",
+      "Kakukk",
+      "Borsószem",
+      "Kavics",
+      "Perec",
+      "Gyűszű",
+      "Szöszi"
+    ],
+    "stores": {
+      "sugar": 19.415816666666814,
+      "protein": 3.6752633333333398
+    }
+  },
+  "food": {
+    "lastSlot": 2995703,
+    "items": [
+      {
+        "id": 23965633,
+        "kind": "apple",
+        "scale": 1,
+        "spoiled": false,
+        "takenMg": 0.08020000000000001
+      },
+      {
+        "id": 23965635,
+        "kind": "honeydew",
+        "scale": 1,
+        "spoiled": false,
+        "takenMg": 0
+      }
+    ]
+  },
+  "labor": {
+    "nextJobId": 3,
+    "jobs": [
+      {
+        "id": 2,
+        "kind": "haul",
+        "target": 23965633,
+        "slots": 12
+      }
+    ],
+    "trips": {
+      "haul": {
+        "meanMs": 51925,
+        "count": 4
+      }
+    },
+    "ants": [
+      {
+        "id": 1,
+        "task": "nest",
+        "step": "wander",
+        "job": null,
+        "item": null
+      },
+      {
+        "id": 2,
+        "task": "haul",
+        "step": "toFood",
+        "job": 2,
+        "item": 23965633
+      },
+      {
+        "id": 3,
+        "task": "nest",
+        "step": "wander",
+        "job": null,
+        "item": null
+      },
+      {
+        "id": 4,
+        "task": "nest",
+        "step": "wander",
+        "job": null,
+        "item": null
+      },
+      {
+        "id": 5,
+        "task": "nest",
+        "step": "wander",
+        "job": null,
+        "item": null
+      },
+      {
+        "id": 6,
+        "task": "nest",
+        "step": "wander",
+        "job": null,
+        "item": null
+      },
+      {
+        "id": 7,
+        "task": "nest",
+        "step": "wander",
+        "job": null,
+        "item": null
+      },
+      {
+        "id": 8,
+        "task": "nest",
+        "step": "wander",
+        "job": null,
+        "item": null
+      },
+      {
+        "id": 9,
+        "task": "haul",
+        "step": "toStore",
+        "job": null,
+        "item": 23965633
+      },
+      {
+        "id": 10,
+        "task": "nest",
+        "step": "wander",
+        "job": null,
+        "item": null
+      },
+      {
+        "id": 11,
+        "task": "scout",
+        "step": "return",
+        "job": null,
+        "item": null
+      },
+      {
+        "id": 12,
+        "task": "haul",
+        "step": "toFood",
+        "job": 2,
+        "item": 23965633
+      },
+      {
+        "id": 13,
+        "task": "nest",
+        "step": "wander",
+        "job": null,
+        "item": null
+      }
+    ]
+  }
+}

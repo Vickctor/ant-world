@@ -1,10 +1,20 @@
+import type { FoodKind } from '../world/FoodItem';
 import type { RegionId } from '../world/Region';
 import type { ChamberPurpose } from '../world/Zone';
 
-export const ACTIVITY_KINDS = ['walking', 'resting'] as const;
+export const ACTIVITY_KINDS = [
+  'walking',
+  'resting',
+  'scouting',
+  'toFood',
+  'gathering',
+  'carrying',
+  'unloading',
+] as const;
 /**
- * What an ant is doing now. Until the jobs arrive (M1-06) the ants only wander: they walk
- * or stand; then the job's kind joins (gathering, nursing, digging…).
+ * What an ant is doing now: walking about or resting inside, scouting the garden, or on a
+ * trip for food (M1-06): on its way to it, taking a bite or drinking, carrying it home,
+ * handing it over. Nursing and digging join with their steps.
  */
 export type ActivityKind = (typeof ACTIVITY_KINDS)[number];
 
@@ -14,6 +24,8 @@ export interface AntActivity {
   readonly region: RegionId;
   /** The chamber it is in, if it is in one with a purpose. */
   readonly chamber: ChamberPurpose | null;
+  /** The food it goes for, works at or carries. */
+  readonly food: FoodKind | null;
 }
 
 /** Whatever moves the ants can say what each one is doing. */

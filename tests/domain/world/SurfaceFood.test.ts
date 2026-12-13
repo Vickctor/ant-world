@@ -17,6 +17,7 @@ function piece(id: number, changes: Partial<FoodItemData> = {}): FoodItem {
     spoiled: false,
     sugarMg: 2,
     proteinMg: 0.2,
+    takenMg: 0,
     ...changes,
   });
 }
@@ -39,6 +40,22 @@ describe('FoodItem', () => {
     expect(() => piece(1, { goneAt: 1_500 })).toThrow(RangeError);
   });
 
+  it('gives its food away bite by bite, sugar and protein in their proportion', () => {
+    const item = piece(8, { sugarMg: 3, proteinMg: 1 });
+    const load = { sugarMg: 0, proteinMg: 0 };
+    expect(item.take(2, load)).toBe(2);
+    expect(load).toEqual({ sugarMg: 1.5, proteinMg: 0.5 });
+    expect([item.leftMg, item.takenMg, item.leftShare]).toEqual([2, 2, 0.5]);
+    expect(item.eaten).toBe(false);
+    // The last bite takes what is left.
+    expect(item.take(5, load)).toBe(2);
+    expect(item.eaten).toBe(true);
+    expect(item.take(1, load)).toBe(0);
+    expect(load).toEqual({ sugarMg: 0, proteinMg: 0 });
+    expect(new FoodItem(item.data()).data()).toEqual(item.data());
+    expect(() => item.take(-1, load)).toThrow(RangeError);
+  });
+
   it('knows the food kinds', () => {
     expect(isFoodKind('apple')).toBe(true);
     expect(isFoodKind('cake')).toBe(false);
@@ -53,11 +70,18 @@ describe('SurfaceFood', () => {
     food.add(piece(8));
     food.add(piece(16));
     expect(() => food.add(piece(16))).toThrow(RangeError);
-    expect(food.version).toBe(2);
+    // A debug drop may come in between.
+    food.add(piece(9));
+    expect(food.items.map((item) => item.id)).toEqual([8, 9, 16]);
+    expect(food.version).toBe(3);
     food.touch();
     food.removeAt(0);
-    expect(food.version).toBe(4);
-    expect(food.items.map((item) => item.id)).toEqual([16]);
+    expect(food.version).toBe(5);
+    expect(food.removeById(16)).toBe(true);
+    expect(food.removeById(16)).toBe(false);
+    expect(food.byId(9)?.id).toBe(9);
+    expect(food.byId(8)).toBeNull();
+    expect(food.items.map((item) => item.id)).toEqual([9]);
   });
 
   it('draws slots in order', () => {

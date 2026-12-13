@@ -26,11 +26,22 @@ export interface FoodItemData {
   readonly spoiled: boolean;
   readonly sugarMg: number;
   readonly proteinMg: number;
+  /** Food the ants have taken from it so far (sugar and protein, mg; schema 5). */
+  readonly takenMg: number;
 }
+
+/** What an ant takes from a piece of food: its nutrients, in mg. */
+export interface FoodLoad {
+  sugarMg: number;
+  proteinMg: number;
+}
+
+/** Below this much food left (mg) a piece is eaten up. */
+export const FOOD_EMPTY_MG = 1e-6;
 
 /**
  * A piece of food in the garden (M1-05). Where it is and when it spoils are fixed when it
- * turns up; the ants take from it from M1-06 on.
+ * turns up; the ants take from it, a bite or a crop at a time (M1-06), until it is eaten up.
  */
 export class FoodItem implements Hashable {
   readonly id: number;
@@ -45,6 +56,7 @@ export class FoodItem implements Hashable {
   #spoiled: boolean;
   #sugarMg: number;
   #proteinMg: number;
+  #takenMg: number;
 
   constructor(data: FoodItemData) {
     if (!(data.appearedAt <= data.freshUntil && data.freshUntil <= data.goneAt)) {
@@ -62,6 +74,7 @@ export class FoodItem implements Hashable {
     this.#spoiled = data.spoiled;
     this.#sugarMg = data.sugarMg;
     this.#proteinMg = data.proteinMg;
+    this.#takenMg = data.takenMg;
   }
 
   get spoiled(): boolean {
@@ -74,6 +87,48 @@ export class FoodItem implements Hashable {
 
   get proteinMg(): number {
     return this.#proteinMg;
+  }
+
+  get takenMg(): number {
+    return this.#takenMg;
+  }
+
+  /** Food left in it, mg. */
+  get leftMg(): number {
+    return this.#sugarMg + this.#proteinMg;
+  }
+
+  /** How much of it is left, 1 when untouched. */
+  get leftShare(): number {
+    const total = this.leftMg + this.#takenMg;
+    return total > 0 ? this.leftMg / total : 0;
+  }
+
+  get eaten(): boolean {
+    return this.leftMg <= FOOD_EMPTY_MG;
+  }
+
+  /**
+   * Takes up to `mg` of its food, sugar and protein in their proportion, into `load`;
+   * returns how much it took.
+   */
+  take(mg: number, load: FoodLoad): number {
+    if (!Number.isFinite(mg) || mg < 0) throw new RangeError(`Bad bite: ${mg}`);
+    const left = this.leftMg;
+    const taken = Math.min(mg, left);
+    if (taken <= 0) {
+      load.sugarMg = 0;
+      load.proteinMg = 0;
+      return 0;
+    }
+    const sugar = (this.#sugarMg * taken) / left;
+    const protein = taken - sugar;
+    this.#sugarMg = Math.max(0, this.#sugarMg - sugar);
+    this.#proteinMg = Math.max(0, this.#proteinMg - protein);
+    this.#takenMg += taken;
+    load.sugarMg = sugar;
+    load.proteinMg = protein;
+    return taken;
   }
 
   /** It has started to spoil: the ants leave it from M1-06 on. */
@@ -95,6 +150,7 @@ export class FoodItem implements Hashable {
       spoiled: this.#spoiled,
       sugarMg: this.#sugarMg,
       proteinMg: this.#proteinMg,
+      takenMg: this.#takenMg,
     };
   }
 
@@ -111,6 +167,7 @@ export class FoodItem implements Hashable {
       .float64(this.goneAt)
       .bool(this.#spoiled)
       .float64(this.#sugarMg)
-      .float64(this.#proteinMg);
+      .float64(this.#proteinMg)
+      .float64(this.#takenMg);
   }
 }

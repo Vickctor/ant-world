@@ -47,6 +47,17 @@ export interface DebugViewModel {
   readonly colony: ColonyDebugModel | null;
   /** Food in the garden, and how much of it has spoiled; null without a garden. */
   readonly food: { readonly count: number; readonly spoiled: number } | null;
+  /** The colony's work outside (M1-06); null without it. */
+  readonly labor: LaborDebugModel | null;
+}
+
+export interface LaborDebugModel {
+  readonly scouts: number;
+  readonly haulers: number;
+  readonly carrying: number;
+  readonly jobs: number;
+  readonly trips: number;
+  readonly meanTripMs: number | null;
 }
 
 /** Who is in the colony, until the ant card arrives (M1-03). */
@@ -145,7 +156,30 @@ export class DebugPresenter extends Presenter<DebugViewModel> {
       save: saves ? { ...saves.stats } : null,
       colony: DebugPresenter.#colony(port, previous?.colony ?? null),
       food: DebugPresenter.#food(port, previous?.food ?? null),
+      labor: DebugPresenter.#labor(port, previous?.labor ?? null),
     };
+  }
+
+  static #labor(port: SimulationPort, previous: LaborDebugModel | null): LaborDebugModel | null {
+    const info = port.query({ type: 'Labor' });
+    if (!info) return null;
+    const next: LaborDebugModel = {
+      scouts: info.scouts,
+      haulers: info.haulers,
+      carrying: info.carrying,
+      jobs: info.jobs.length,
+      trips: info.trips,
+      meanTripMs: info.meanTripMs,
+    };
+    return previous &&
+      previous.scouts === next.scouts &&
+      previous.haulers === next.haulers &&
+      previous.carrying === next.carrying &&
+      previous.jobs === next.jobs &&
+      previous.trips === next.trips &&
+      previous.meanTripMs === next.meanTripMs
+      ? previous
+      : next;
   }
 
   static #food(port: SimulationPort, previous: DebugViewModel['food']): DebugViewModel['food'] {

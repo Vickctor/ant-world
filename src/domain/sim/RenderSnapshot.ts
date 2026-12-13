@@ -2,7 +2,10 @@ import { CASTES, type Caste } from '../colony/Ant';
 
 /** Floats per ant in `antPose`: position (mm, region space) and orientation quaternion. */
 export const SNAPSHOT_POSE_FLOATS = 7;
-/** Bytes per ant in `antVisual`: region, caste, animation clip, carried item kind. */
+/**
+ * Bytes per ant in `antVisual`: region, caste, animation clip, and the bite it carries in its
+ * mandibles (`carryCode` of the food's kind, 0 for none; liquid food shows in `antCrop`).
+ */
 export const SNAPSHOT_VISUAL_BYTES = 4;
 
 /** Animation clips the model asks for; the view maps them to its bone table. */

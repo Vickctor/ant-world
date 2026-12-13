@@ -1,0 +1,31 @@
+import { carriedKind } from '@application/SnapshotBuffer';
+
+/**
+ * How a carried bite looks (M1-06): about a worker's own mass (1 mg, ~1 mm³), so a ball of
+ * 0.6 mm, a little flattened; its colour by food kind (sRGB). Liquid food is not drawn here:
+ * it fills the crop, and the gaster swells (CrowdMaterial).
+ */
+export const CARRIED_BITE = {
+  radiusMm: 0.6,
+  squash: [1, 0.8, 0.9],
+  colors: {
+    honeydew: '#d9b25a',
+    insect: '#5e4c3c',
+    seeds: '#efe2b4',
+    biscuit: '#d4a35b',
+    apple: '#e7d79a',
+  },
+} as const;
+
+/** Colours per carried code (code 0 carries nothing), for the material's table. */
+export function carriedColors(): string[] {
+  const colors: string[] = ['#000000'];
+  for (let code = 1; ; code++) {
+    const kind = carriedKind(code);
+    if (!kind) return colors;
+    colors.push(CARRIED_BITE.colors[kind]);
+  }
+}
+
+/** A full crop widens the gaster by this share, and lengthens it by this. */
+export const CROP_SWELL = { across: 0.32, along: 0.18 } as const;

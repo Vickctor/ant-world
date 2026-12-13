@@ -14,18 +14,15 @@ export const STARTING_COLONY = {
 } as const;
 
 /**
- * How the colony's ants wander until they have jobs (M1-06). Millimetres and seconds. The
- * workers keep near the entrance outside; the queen stays in the brood chamber and moves
- * slowly (a Lasius niger queen is about 9 mm long, twice a worker).
+ * How the colony's ants walk and rest between their work (M1-06: who goes out is the
+ * `LaborAllocator`'s choice, content/balance/labor.ts). Millimetres and milliseconds. The
+ * queen stays in the brood chamber and moves slowly (a Lasius niger queen is about 9 mm
+ * long, twice a worker).
  */
 export const COLONY_WANDER = {
   worker: {
-    outsideShare: 0.4,
     speedMmPerS: [10, 16],
     pauseMs: [400, 2_500],
-    /** Waypoints in the garden, in a ring around the entrance. */
-    surfaceGoals: 14,
-    surfaceRingMm: [25, 150],
   },
   queen: {
     speedMmPerS: [2.5, 4],

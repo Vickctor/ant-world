@@ -35,7 +35,12 @@ export class Pathfinder {
   #rebuildBudget = REBUILDS_PER_TICK;
   #builds = 0;
 
-  constructor(graphs: readonly NavGraph[], portals: readonly Portal[], cacheSize = 16) {
+  /** `cacheSize`: fields kept per region, one number for all or one per region. */
+  constructor(
+    graphs: readonly NavGraph[],
+    portals: readonly Portal[],
+    cacheSize: number | readonly number[] = 16,
+  ) {
     this.#graphs = graphs;
     for (const portal of portals) {
       this.#sides.set(sideKey(portal.a.region, portal.b.region), {
@@ -48,12 +53,15 @@ export class Pathfinder {
       });
     }
     this.#builders = graphs.map((graph) => new FieldBuilder(graph.cellCount));
-    this.#cache = graphs.map((graph) =>
-      Array.from({ length: cacheSize }, () => ({
-        field: new DistanceField(graph.cellCount),
-        goal: -1,
-        lastUse: -1,
-      })),
+    this.#cache = graphs.map((graph, region) =>
+      Array.from(
+        { length: typeof cacheSize === 'number' ? cacheSize : (cacheSize[region] ?? 16) },
+        () => ({
+          field: new DistanceField(graph.cellCount),
+          goal: -1,
+          lastUse: -1,
+        }),
+      ),
     );
   }
 

@@ -26,7 +26,6 @@ import { NEST_SLICE } from '@content/blueprints/nestSlice';
 import { ANT_NAMES_HU } from '@content/names/antNames';
 import { SOIL_MATERIALS } from '@content/soil/soilMaterials';
 import { LASIUS_NIGER } from '@content/species/lasiusNiger';
-import { WanderActivities } from '@domain/agents/WanderActivities';
 import type { Colony } from '@domain/colony/Colony';
 import { COLONY_COMMAND_HANDLERS } from '@domain/colony/colonyCommandHandlers';
 import { NameGenerator } from '@domain/colony/NameGenerator';
@@ -56,12 +55,13 @@ import { TimeController } from '@domain/time/TimeController';
 import { TIME_COMMAND_HANDLERS } from '@domain/time/timeCommandHandlers';
 import { FoodSpawner } from '@domain/world/FoodSpawner';
 import { FoodSystem } from '@domain/world/FoodSystem';
+import { foodCommandHandlers } from '@domain/world/foodCommandHandlers';
 import { GardenGround } from '@domain/world/GardenGround';
 import { SurfaceFood } from '@domain/world/SurfaceFood';
 import { nestZones, type Zone, zoneFor } from '@domain/world/Zone';
 import { BrowserWallClock } from '@infrastructure/time/BrowserWallClock';
 import { RafFrameScheduler } from '@infrastructure/time/RafFrameScheduler';
-import { type ColonyMotion, createColonyMotion } from './colonyMotion';
+import { type ColonyWork, createColonyLabor } from './colonyLabor';
 
 export interface GameOptions {
   /** Seed and phase of a new game; a resumed game takes both from its save. */
@@ -112,8 +112,8 @@ export class GameContainer {
   readonly loop: GameLoop;
   readonly hud: HudPresenter;
   readonly world: GameWorld;
-  /** The colony's walking ants (their places are not model state yet, ADR-0020). */
-  readonly motion: ColonyMotion;
+  /** The colony at work: its ants, jobs and the graphs they walk on (M1-06). */
+  readonly work: ColonyWork;
   /** The ants' poses for the 3D view: the last two snapshots. */
   readonly snapshots: SnapshotBuffer;
   /** The HUD's garden ↔ nest switch; the 3D view attaches its scene to it. */
@@ -147,25 +147,30 @@ export class GameContainer {
     }
     // …and before M1-05 no garden food: an empty garden, drawing from the slot it is in.
     const food = loaded.food ?? new SurfaceFood();
-    const state: SimState = { ...loaded, nest, colony, food };
     this.world = { ground: new GardenGround(GARDEN_PATCH), nest, zones };
+    const needs = new NeedsEvaluator(species, NEEDS_BALANCE);
 
     this.snapshots = new SnapshotBuffer(colony.population.size);
-    this.motion = createColonyMotion({
+    // …and before M1-06 no work: the ants start resting in the chambers (ADR-0024).
+    this.work = createColonyLabor({
       ground: this.world.ground,
       blueprint: NEST_SLICE,
       nest,
       colony,
       zones,
-      seed: state.config.seed,
+      food,
+      species,
+      needs,
+      seed: loaded.config.seed,
+      rng: loaded.rng.stream('npc'),
+      saved: resume?.game.world.labor ?? null,
       snapshots: this.snapshots,
     });
+    const state: SimState = { ...loaded, nest, colony, food, labor: this.work.labor };
     const economy = new RuleSystem([new Metabolism()], species);
-    const garden = new FoodSystem(
-      new FoodSpawner(state.config.seed, this.world.ground, FOOD_BALANCE),
-      FOOD_BALANCE,
-    );
-    const scheduler = new SystemScheduler([this.motion.wander, economy, garden], BASE_STEP_MS);
+    const spawner = new FoodSpawner(state.config.seed, this.world.ground, FOOD_BALANCE);
+    const garden = new FoodSystem(spawner, FOOD_BALANCE);
+    const scheduler = new SystemScheduler([...this.work.systems, economy, garden], BASE_STEP_MS);
     // A system the save does not know yet starts at the save's clock, not at zero.
     if (resume) scheduler.restoreTimings(resume.game.systems, state.clock);
     const simulation = new Simulation({
@@ -175,14 +180,15 @@ export class GameContainer {
         ...TIME_COMMAND_HANDLERS,
         ...soilCommandHandlers(materials),
         ...COLONY_COMMAND_HANDLERS,
+        ...foodCommandHandlers(spawner, FOOD_BALANCE.slotMs),
       }),
       events,
     });
-    const activities = new WanderActivities(this.motion.wander, this.motion.moves, nest, zones);
     const port = new LocalSimulationPort(simulation, events, {
       snapshots: this.snapshots,
-      activities,
-      needs: new NeedsEvaluator(species, NEEDS_BALANCE),
+      activities: this.work.activities,
+      needs,
+      labor: this.work.labor,
     });
     this.port = port;
     const start: StartInfo = {
@@ -280,6 +286,7 @@ function newGameState(options: GameOptions): SimState {
     nest: null,
     colony: null,
     food: null,
+    labor: null,
   };
 }
 
