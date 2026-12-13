@@ -14,7 +14,7 @@ async function value(page: Page, testId: string): Promise<number> {
 }
 
 async function openGame(page: Page): Promise<void> {
-  await page.goto('/?debug');
+  await page.goto('/?debug&scene=off');
   await expect(page.getByTestId('debug-panel')).toBeVisible();
   await expect.poll(() => value(page, 'debug-tick')).toBeGreaterThan(20);
 }
@@ -88,7 +88,7 @@ test('only one tab simulates; the next takes over when it closes', async ({ cont
   await openGame(first);
 
   const second = await context.newPage();
-  await second.goto('/?debug');
+  await second.goto('/?debug&scene=off');
   await expect(second.getByTestId('start-other-tab')).toBeVisible();
   await expect(second.getByTestId('debug-panel')).toHaveCount(0);
 
@@ -102,6 +102,6 @@ test('only one tab simulates; the next takes over when it closes', async ({ cont
 test('a seed in the URL starts a new game instead of the saved one', async ({ page }) => {
   await openGame(page);
   await pauseAndSave(page);
-  await page.goto('/?debug&seed=42');
+  await page.goto('/?debug&scene=off&seed=42');
   await expect(page.getByTestId('debug-started')).toHaveText('új játék');
 });

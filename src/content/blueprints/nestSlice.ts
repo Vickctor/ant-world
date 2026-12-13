@@ -49,12 +49,15 @@ export const NEST_SLICE = {
     [78, 68, 85, 70, 1.2],
     [45, 52, 27, 39, 1.1],
   ],
-  /** Chambers: centre (x, depth) and radii (x, y). */
+  /**
+   * Chambers: centre (x, depth), radii (x, y) and what the colony keeps there. The starting
+   * nest has a brood chamber, deep enough to stay warm, and a store chamber near the entrance.
+   */
   chambers: [
-    [50, 18, 6, 3],
-    [97, 31, 7, 3],
-    [50, 52, 8, 3.5],
-    [91, 70, 7, 3],
-    [24, 38, 5, 2.5],
+    { centre: [50, 18], radii: [6, 3], purpose: null },
+    { centre: [97, 31], radii: [7, 3], purpose: 'store' },
+    { centre: [50, 52], radii: [8, 3.5], purpose: 'brood' },
+    { centre: [91, 70], radii: [7, 3], purpose: null },
+    { centre: [24, 38], radii: [5, 2.5], purpose: null },
   ],
 } as const;

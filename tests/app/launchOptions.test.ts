@@ -8,6 +8,8 @@ describe('parseLaunchOptions', () => {
       seed: null,
       phase: null,
       newGame: false,
+      backend: 'webgpu',
+      scene: true,
     });
   });
 
@@ -17,6 +19,8 @@ describe('parseLaunchOptions', () => {
       seed: 42,
       phase: 'established',
       newGame: true,
+      backend: 'webgpu',
+      scene: true,
     });
   });
 
@@ -33,6 +37,8 @@ describe('parseLaunchOptions', () => {
       seed: null,
       phase: null,
       newGame: false,
+      backend: 'webgpu',
+      scene: true,
     });
   });
 
@@ -42,6 +48,16 @@ describe('parseLaunchOptions', () => {
       expect(parseLaunchOptions(`?debug&seed=${seed}`).seed).toBeNull();
     },
   );
+
+  it('forces the WebGL 2 fallback, in any session', () => {
+    expect(parseLaunchOptions('?backend=webgl2').backend).toBe('webgl2');
+    expect(parseLaunchOptions('?backend=other').backend).toBe('webgpu');
+  });
+
+  it('leaves the 3D view out only in debug sessions', () => {
+    expect(parseLaunchOptions('?debug&scene=off').scene).toBe(false);
+    expect(parseLaunchOptions('?scene=off').scene).toBe(true);
+  });
 
   it('ignores unknown phases', () => {
     expect(parseLaunchOptions('?debug&phase=winter').phase).toBeNull();

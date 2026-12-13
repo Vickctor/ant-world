@@ -15,11 +15,11 @@ const TAP_SLOP_PX = 4;
 export type TapHandler = (ndcX: number, ndcY: number, alternate: boolean) => void;
 
 /**
- * Mouse control of the measurement scene's camera: wheel zooms, left drag pans, right drag
- * (or Shift + left drag) turns; a left click without dragging is a tap (the dig tool). The
- * game's own input layer (M1-01) will replace this.
+ * Mouse control of the camera, shared by the game, the measurement scene and the asset
+ * viewer: wheel zooms, left drag pans, right drag (or Shift + left drag) turns; a left click
+ * without dragging is a tap (the spike's dig tool, picking from M1-03).
  */
-export class SpikeCameraInput {
+export class CameraInput {
   readonly #canvas: HTMLCanvasElement;
   readonly #target: CameraTarget;
   readonly #onTap: TapHandler | null;

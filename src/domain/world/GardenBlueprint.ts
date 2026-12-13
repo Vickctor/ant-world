@@ -1,0 +1,84 @@
+/** One sine factor of a relief term: x and z wave numbers (rad/mm) and a phase (rad). */
+export type GardenWave = readonly [kx: number, kz: number, phase: number];
+
+/** A relief term: `amplitude · sin(a) · sin(b)`, so the ground rolls in two directions. */
+export interface ReliefTerm {
+  readonly amplitudeMm: number;
+  readonly a: GardenWave;
+  readonly b: GardenWave;
+}
+
+/** A stone on the ground; `variant` picks one of the stone models. */
+export interface GardenStone {
+  readonly x: number;
+  readonly z: number;
+  /** Radius of its footprint (mm): ants walk around it. */
+  readonly radiusMm: number;
+  readonly variant: number;
+  readonly yaw: number;
+}
+
+/** A fallen leaf lying flat on the ground; ants walk over it. */
+export interface FallenLeaf {
+  readonly x: number;
+  readonly z: number;
+  readonly variant: number;
+  readonly yaw: number;
+  readonly scale: number;
+}
+
+export const GARDEN_PLANT_KINDS = ['dandelion'] as const;
+export type GardenPlantKind = (typeof GARDEN_PLANT_KINDS)[number];
+
+/** A garden plant; its rosette covers `radiusMm`, which ants walk around. */
+export interface GardenPlant {
+  readonly kind: GardenPlantKind;
+  readonly x: number;
+  readonly z: number;
+  readonly radiusMm: number;
+  readonly yaw: number;
+}
+
+/**
+ * The garden patch as data (`content/blueprints/gardenPatch.ts`, ADR-0011): a hand-composed
+ * patch, the same in every game. Millimetres, x to the right, z towards the default camera,
+ * the patch centred on the origin.
+ */
+export interface GardenBlueprint {
+  readonly sizeMm: number;
+  /** Edge of the height field's grid cells; the drawn ground uses the same grid. */
+  readonly cellMm: number;
+  readonly relief: readonly ReliefTerm[];
+  /** The relief fades out between this share of the half size and the patch edge. */
+  readonly edgeFalloff: number;
+  readonly lawn: {
+    /** The lawn covers the far side, behind this line (z), which waves along x. */
+    readonly edgeZMm: number;
+    readonly waves: readonly {
+      readonly amplitudeMm: number;
+      readonly k: number;
+      readonly phase: number;
+    }[];
+    /** Half the width of the lawn's soft edge. */
+    readonly blendMm: number;
+    /** The lawn's ground stands this much above bare soil. */
+    readonly raiseMm: number;
+  };
+  readonly entrance: {
+    readonly x: number;
+    readonly z: number;
+    /** The crater-like mound of dug-out soil around the hole. */
+    readonly moundHeightMm: number;
+    readonly moundRadiusMm: number;
+    readonly moundWidthMm: number;
+    readonly holeRadiusMm: number;
+    readonly holeDepthMm: number;
+  };
+  /** Where the colony will carry its waste (M1-10): on the surface, near the entrance. */
+  readonly midden: { readonly x: number; readonly z: number; readonly radiusMm: number };
+  readonly stones: readonly GardenStone[];
+  readonly leaves: readonly FallenLeaf[];
+  readonly plants: readonly GardenPlant[];
+  /** Seeds the scattered grass, so the lawn grows the same in every game. */
+  readonly grassSeed: number;
+}

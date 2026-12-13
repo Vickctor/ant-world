@@ -1,12 +1,12 @@
+import { placeGrassTufts } from '@app/scene/grassPlacement';
 import { buildGardenProps } from '@app/spike/gardenProps';
-import { placeGrassTufts } from '@app/spike/grassPlacement';
-import { SyntheticTerrain } from '@app/spike/SyntheticTerrain';
 import { GARDEN_PATCH } from '@content/blueprints/gardenPatch';
 import { SeededRng } from '@domain/core/SeededRng';
+import { GardenGround } from '@domain/world/GardenGround';
 import { GRASS_FLOATS_PER_TUFT } from '@view3d/garden/GrassField';
 import { describe, expect, it } from 'vitest';
 
-const terrain = new SyntheticTerrain({ ...GARDEN_PATCH, cellMm: 10 }, new SeededRng(1));
+const terrain = new GardenGround(GARDEN_PATCH);
 const props = buildGardenProps(terrain, new SeededRng(2));
 
 describe('buildGardenProps', () => {
@@ -19,7 +19,7 @@ describe('buildGardenProps', () => {
   });
 
   it('keeps the props off the entrance', () => {
-    const [ex, ez] = GARDEN_PATCH.entranceMm;
+    const { x: ex, z: ez } = GARDEN_PATCH.entrance;
     for (const c of props.exclusions) {
       expect(Math.hypot(c.x - ex, c.z - ez)).toBeGreaterThan(c.radius);
     }
@@ -42,7 +42,7 @@ describe('placeGrassTufts', () => {
       const z = tufts.data[o + 2] ?? 0;
       expect(Math.max(Math.abs(x), Math.abs(z))).toBeLessThanOrEqual(400);
       expect(terrain.lawn(x, z)).toBeGreaterThan(0);
-      expect(tufts.data[o + 1]).toBeCloseTo(terrain.heightAt(x, z), 4);
+      expect(tufts.data[o + 1]).toBeCloseTo(terrain.terrain.heightAt(x, z), 4);
       for (const c of props.exclusions) {
         expect(Math.hypot(x - c.x, z - c.z)).toBeGreaterThanOrEqual(c.radius);
       }

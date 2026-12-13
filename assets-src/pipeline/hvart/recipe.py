@@ -24,6 +24,7 @@ PropBuilder = Callable[[MeshBuilder, int, random.Random], None]
 """Adds a prop's parts to the builder for one level of detail (0 = most detailed)."""
 
 PLACEHOLDER_SHAPES = ("box", "ellipsoid")
+TEXTURE_EXTENSIONS = (".png", ".webp")
 DEFAULT_TRIANGLE_BUDGET = (900, 300, 100)
 
 
@@ -52,6 +53,7 @@ class _Texture:
     label: str
     writer: Callable[[Path], None]
     filter: str
+    extension: str
 
 
 class RecipeContext:
@@ -77,11 +79,17 @@ class RecipeContext:
         self._props.append(_Prop(item_id, label, builder, placeholder, colour_slot, budget))
 
     def texture(self, item_id: str, label: str, writer: Callable[[Path], None],
-                filter: str = "linear") -> None:
-        """Declares a texture; `filter` is `nearest` for colour cells, `linear` otherwise."""
+                filter: str = "linear", extension: str = ".png") -> None:
+        """Declares a texture; `filter` is `nearest` for colour cells, `linear` otherwise.
+
+        `extension` is the file type the writer saves: `.png` (lossless, colour cells) or
+        `.webp` (photographic images such as the garden backdrop).
+        """
         if filter not in ("nearest", "linear"):
             raise env.PipelineError(f"{item_id}: filter must be nearest or linear")
-        self._textures.append(_Texture(item_id, label, writer, filter))
+        if extension not in TEXTURE_EXTENSIONS:
+            raise env.PipelineError(f"{item_id}: extension must be one of {TEXTURE_EXTENSIONS}")
+        self._textures.append(_Texture(item_id, label, writer, filter, extension))
 
     def creature(self, item_id: str, label: str, spec: AntSpec,
                  budget: tuple[int, int, int]) -> None:
@@ -99,7 +107,7 @@ class RecipeContext:
         items: dict[str, dict] = {}
         outputs: dict[str, str] = {}
         for texture in self._textures:
-            path = self.paths.raw / f"{texture.item_id}.png"
+            path = self.paths.raw / f"{texture.item_id}{texture.extension}"
             texture.writer(path)
             outputs[f"texture:{texture.item_id}"] = str(path)
             items[texture.item_id] = {"kind": "texture", "label": texture.label,

@@ -1,0 +1,142 @@
+import type { ViewController } from '@application/controllers/ViewController';
+import { SoilMeshSync } from '@application/soil/SoilMeshSync';
+import { NEST_SLICE } from '@content/blueprints/nestSlice';
+import { ChunkLayout } from '@domain/soil/ChunkLayout';
+import type { VoxelGrid } from '@domain/soil/VoxelGrid';
+import type { GardenGround } from '@domain/world/GardenGround';
+import { WorkerMeshingService } from '@infrastructure/workers/WorkerMeshingService';
+import { MESH_PAD } from '@meshing/surfaceNets';
+import { GltfAssetLoader } from '@view3d/assets/GltfAssetLoader';
+import { HttpAssetSource } from '@view3d/assets/HttpAssetSource';
+import { PlaceholderFactory } from '@view3d/assets/PlaceholderFactory';
+import type { RuntimeManifest } from '@view3d/assets/RuntimeManifest';
+import { NullPostPipeline, type PostPipeline } from '@view3d/gfx/PostPipeline';
+import { type RenderBackend, RendererFactory } from '@view3d/gfx/RendererFactory';
+import type { WebGPURenderer } from '@view3d/gfx/three';
+import { GameScene } from './GameScene';
+
+export interface GameViewInput {
+  readonly ground: GardenGround;
+  /** The nest slice's soil; read-only here, re-meshed where the model changed it. */
+  readonly nest: VoxelGrid;
+  /** The HUD's view switch; the scene's switch is attached to it once the scene is up. */
+  readonly views: ViewController;
+  /** Called when the scene changes view, so the HUD can follow at once. */
+  readonly onViewChange: () => void;
+  readonly backend: RenderBackend;
+}
+
+/**
+ * The game's 3D view (M1-01): the renderer, the asset loader, the meshing worker and the
+ * scene. The host gives it a canvas; once the renderer and the asset manifest are ready, it
+ * builds the scene and draws a frame on every frame of the game loop.
+ */
+export class GameView {
+  readonly #input: GameViewInput;
+  readonly #factory = new RendererFactory();
+  readonly #post: PostPipeline = new NullPostPipeline();
+  readonly #meshing = new WorkerMeshingService();
+  readonly #soil: SoilMeshSync;
+  readonly #assets = new HttpAssetSource(`${import.meta.env.BASE_URL}assets/`);
+  #renderer: WebGPURenderer | null = null;
+  #scene: GameScene | null = null;
+  #lastFrameMs = -1;
+  #settle: () => void = () => {};
+  /**
+   * Settles once the first frame is drawn (shaders compiled), or the view failed: the game
+   * loop starts after it, so the warm-up's long frame does not count as time away.
+   */
+  readonly ready = new Promise<void>((resolve) => {
+    this.#settle = resolve;
+  });
+
+  constructor(input: GameViewInput) {
+    this.#input = input;
+    this.#soil = new SoilMeshSync(
+      input.nest,
+      new ChunkLayout(input.nest, NEST_SLICE.chunkVoxels),
+      this.#meshing,
+      { pad: MESH_PAD, smoothIterations: NEST_SLICE.meshSmoothIterations },
+      (result) => this.#scene?.setSoilChunk(result.key, result),
+    );
+  }
+
+  /** Null until `attach`. */
+  get scene(): GameScene | null {
+    return this.#scene;
+  }
+
+  createRenderer(canvas: HTMLCanvasElement): Promise<WebGPURenderer> {
+    return this.#factory.create({
+      canvas,
+      backend: this.#input.backend,
+      antialias: true,
+      trackTimestamp: false,
+    });
+  }
+
+  loadManifest(): Promise<RuntimeManifest> {
+    return this.#assets.manifest();
+  }
+
+  attach(renderer: WebGPURenderer, manifest: RuntimeManifest): GameScene {
+    this.#factory.configure(renderer);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.#renderer = renderer;
+    const loader = new GltfAssetLoader(manifest, this.#assets, new PlaceholderFactory());
+    const scene = new GameScene(this.#input.ground, loader);
+    this.#scene = scene;
+    this.#soil.requestAll();
+    scene.views.onChange(this.#input.onViewChange);
+    this.#input.views.attach(scene.views);
+    this.#input.onViewChange();
+    return scene;
+  }
+
+  resize(width: number, height: number): void {
+    this.#scene?.resize(width, height);
+  }
+
+  /** Compiles the visible view's materials and draws the first frame; then `ready`. */
+  async warmUp(): Promise<void> {
+    const renderer = this.#renderer;
+    const scene = this.#scene;
+    if (renderer && scene) {
+      scene.update(0);
+      await renderer.compileAsync(scene.root.scene, scene.root.camera);
+      this.#post.render(renderer, scene.root.scene, scene.root.camera);
+    }
+    this.#settle();
+  }
+
+  /** The view could not start: the game runs without it. */
+  failed(error: unknown): void {
+    console.error('Hangyavilág: the 3D view did not start', error);
+    this.#settle();
+  }
+
+  /** One frame: re-mesh changed soil, move the camera, draw. */
+  readonly frame = (nowMs: number): void => {
+    const renderer = this.#renderer;
+    const scene = this.#scene;
+    if (!renderer || !scene) {
+      return;
+    }
+    const dt = this.#lastFrameMs < 0 ? 0 : (nowMs - this.#lastFrameMs) / 1_000;
+    this.#lastFrameMs = nowMs;
+    this.#soil.update();
+    scene.update(dt);
+    this.#post.render(renderer, scene.root.scene, scene.root.camera);
+  };
+
+  dispose(): void {
+    this.#input.views.attach(null);
+    this.#soil.dispose();
+    this.#meshing.dispose();
+    this.#post.dispose();
+    this.#scene?.dispose();
+    this.#scene = null;
+    this.#renderer?.dispose();
+    this.#renderer = null;
+  }
+}

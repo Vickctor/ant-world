@@ -13,6 +13,7 @@ import {
   pngSize,
   validateCreatureDocument,
   validatePropDocument,
+  webpSize,
 } from '../../../tools/assets/validate.ts';
 
 const TRIANGLES = [4, 2, 1] as const;
@@ -154,6 +155,18 @@ describe('pngSize', () => {
   it('returns null for anything else', () => {
     expect(pngSize(new Uint8Array(32))).toBeNull();
     expect(pngSize(new TextEncoder().encode('{"not": "a png"}'))).toBeNull();
+  });
+});
+
+describe('webpSize', () => {
+  it('reads the committed garden backdrop as 1024 × 512', () => {
+    const bytes = readFileSync(join(assetPaths().raw, 'garden_backdrop.webp'));
+    expect(webpSize(bytes)).toEqual([1024, 512]);
+  });
+
+  it('returns null for anything else', () => {
+    expect(webpSize(readFileSync(join(assetPaths().raw, 'palette.png')))).toBeNull();
+    expect(webpSize(new Uint8Array(64))).toBeNull();
   });
 });
 

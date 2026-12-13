@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { extname, join } from 'node:path';
 import type { ManifestEntry, RuntimeManifest } from '../../src/view3d/assets/RuntimeManifest.ts';
 import { BAKE_VERSION, bakeGlb, tableLayout } from './bakeAnim.ts';
 import { generateAssetIds } from './codegen.ts';
@@ -114,7 +114,9 @@ export async function buildAssets(
         };
       } else {
         const file = asset.outputs[`texture:${itemId}`];
-        const url = file ? await emit(join(paths.src, file), 'tex', itemId, '.png', null) : null;
+        const url = file
+          ? await emit(join(paths.src, file), 'tex', itemId, extname(file), null)
+          : null;
         assets[itemId] = {
           kind: 'texture',
           url,

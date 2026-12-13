@@ -68,7 +68,7 @@ export async function validateAsset(
     if (item.kind === 'texture') {
       const file = asset.outputs[`texture:${itemId}`];
       problems.push(
-        ...(file ? validatePng(join(paths.src, file), itemId) : [`${itemId}: nincs PNG kimenet`]),
+        ...(file ? validateImage(join(paths.src, file), itemId) : [`${itemId}: nincs képkimenet`]),
       );
     }
   }
@@ -421,10 +421,38 @@ export function pngSize(bytes: Uint8Array): readonly [number, number] | null {
   return [view.getUint32(16), view.getUint32(20)];
 }
 
-function validatePng(file: string, itemId: string): string[] {
-  const size = pngSize(readFileSync(file));
+/**
+ * The pixel size of a lossy or lossless WebP (`VP8 `, `VP8L` or extended `VP8X` header), or
+ * null if the bytes are not one.
+ */
+export function webpSize(bytes: Uint8Array): readonly [number, number] | null {
+  const ascii = (from: number, length: number) =>
+    String.fromCharCode(...bytes.subarray(from, from + length));
+  if (bytes.length < 30 || ascii(0, 4) !== 'RIFF' || ascii(8, 4) !== 'WEBP') {
+    return null;
+  }
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const chunk = ascii(12, 4);
+  if (chunk === 'VP8X') {
+    const width = 1 + (view.getUint32(24, true) & 0xffffff);
+    const height = 1 + (view.getUint32(27, true) & 0xffffff);
+    return [width, height];
+  }
+  if (chunk === 'VP8L') {
+    const bits = view.getUint32(21, true);
+    return [1 + (bits & 0x3fff), 1 + ((bits >>> 14) & 0x3fff)];
+  }
+  if (chunk === 'VP8 ') {
+    return [view.getUint16(26, true) & 0x3fff, view.getUint16(28, true) & 0x3fff];
+  }
+  return null;
+}
+
+function validateImage(file: string, itemId: string): string[] {
+  const bytes = readFileSync(file);
+  const size = file.endsWith('.webp') ? webpSize(bytes) : pngSize(bytes);
   if (!size) {
-    return [`${itemId}: nem PNG fájl`];
+    return [`${itemId}: nem ${file.endsWith('.webp') ? 'WebP' : 'PNG'} fájl`];
   }
   const [width, height] = size;
   const expected = CONTRACT.paletteSizePx;

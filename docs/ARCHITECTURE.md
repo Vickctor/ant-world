@@ -108,8 +108,10 @@ hangyavilag/
                             AphidGrowth
       labor/                Job, JobBoard, DemandPlanner, LaborAllocator, LaborModel, AgentLabor, ThroughputLabor, TripStats, WorldOps
       agents/               AntBrain, NpcBrain, actions/, Locomotion, WanderSystem (a mérőjelenet kóborlói)
-      world/                World, Region (RegionId, Portal), SurfaceTerrain, SurfaceNav, Habitat, HabitatBlueprint,
-                            PlantStem, Zone, Item, FoodSpawner, AphidColony, MarkRegistry, MoistureField
+      world/                World, Region (RegionId, Portal), SurfaceTerrain, SurfaceNav, GardenBlueprint,
+                            GardenGround (a tervrajzból terep, borítás, akadályok), Zone (kamrák célja → zónák),
+                            Habitat, HabitatBlueprint, PlantStem, Item, FoodSpawner, AphidColony, MarkRegistry,
+                            MoistureField
       soil/                 VoxelGrid, SoilMaterial, VoxelChangeLog, ChunkLayout, NestBlueprint,
                             soilCommandHandlers, GranularSettler, StabilityRule
       nav/                  NavGraph, NavSpace, Adjacency, DistanceField (+ FieldBuilder), Pathfinder, Occupancy
@@ -119,9 +121,10 @@ hangyavilag/
                             CommandProcessor, CatchUpRun, AwayJournal, AgentReseater, RenderSnapshot,
                             GameConfig, SaveGame, serialize, hydrate, parseSaveGame
     application/
-      ports/                SaveRepository, WallClock, FrameScheduler, MeshingService, AudioPort, TabLock, ContentRepository
-      controllers/          ColonyController, SaveController, SettingsController, DebugController
-      presenters/           Presenter, PresenterScheduler, ViewModelSource, HudPresenter, DebugPresenter,
+      ports/                SaveRepository, WallClock, FrameScheduler, MeshingService, AudioPort, TabLock, ContentRepository,
+                            SceneViews (a kert ↔ szelet váltás, ahogy a HUD látja)
+      controllers/          ColonyController, SaveController, SettingsController, DebugController, ViewController
+      presenters/           Presenter, PresenterScheduler, ViewModelSource, HudPresenter, DebugPresenter, ViewPresenter,
                             AntCardPresenter, AwaySummaryPresenter, JournalPresenter, UpgradesPresenter
       loop/                 GameLoop, TimeKeeper, GapPolicy, DiscardGapPolicy (M2-05-ig), FrameStats, SampleWindow, loopTiming
       sim/                  TimedSystem (egy rendszer futásidejének mérése a panelnek)
@@ -149,9 +152,11 @@ hangyavilag/
                             AssetShowcase és CreatureShowcase (a nézegető sora),
                             assetIds.gen.ts (generált, commitolva)
       scene/                SceneRoot, RenderLoop, CameraRig (interfész), GardenCameraRig, SliceCameraRig,
-                            ViewSwitcher, LightingRig, Backdrop
-      garden/               TerrainView, GrassField, grassTuft, grassLod, GardenPropsView, PlantView, WeatherView,
-                            SeasonTint
+                            ViewSwitcher (+ ViewPath), GardenViewPath, SliceViewPath, CameraDirector (nagyítás a
+                            nézeteken át), LightingRig, Backdrop
+      garden/               terrainMesh (GroundShape → háló), TerrainView, GrassField, grassTuft, grassLod,
+                            GardenDecorView (kövek, levelek, növények, assetenként egy háló), GardenPropsView
+                            (a mérőjelenet kellékei), PlantView, WeatherView, SeasonTint
       crowd/                antRig (csontszerződés), antColors (színtábla), placeholderAnt, syntheticClips,
                             AntCrowdView,
                             SnapshotCrowdWriter (pillanatkép → példányok), BroodView
@@ -160,7 +165,7 @@ hangyavilag/
       picking/              Picker, SelectionHighlight
     ui/
       components/           Button, Meter, Card, Stamp, Dialog
-      screens/              ColonyHud, WorkSharesPanel, UpgradesPanel, AntCard, AwaySummary, Journal, Settings,
+      screens/              ColonyHud, ViewSwitch, WorkSharesPanel, UpgradesPanel, AntCard, AwaySummary, Journal, Settings,
                             NewGame, StartNotice (betöltés, másik fül, nem betölthető mentés)
       hooks/                useViewModel (a prezenterek bekötése)
       stores/               zustand vanilla store-ok a felület saját állapotához, ha lesz ilyen (ADR-0010)
@@ -176,13 +181,16 @@ hangyavilag/
     app/
       GameContainer.ts  main.tsx (útvonalak)  startGame.tsx (fülzár, betöltés, mentési események)
       launchOptions.ts  appVersion.ts
+      scene/                a játék 3D nézete (külön darab): GameView (renderer, assetek, hálózó worker),
+                            GameScene (kert, szelet, váltás), GameCanvas (React-gazda), CameraInput (egér, a
+                            mérőjelenet és a nézegető is ezt használja), gardenDecor, grassPlacement
       debug/                DebugPanel (időfolyam, órák, teljesítmény, állapot, mentés), saveBench (teljes
                             méretű mentés mérése)
       viewer/               asset-nézegető (`/?viewer=props`): ViewerSession, ViewerPresenter, ViewerHost,
                             ViewerPanel, viewerOptions, viewerSlots
       spike/                mérőjelenet (`/?spike=garden`): SpikeSession, SpikeWorld (valódi szelet, navigáció,
-                            kóborló hangyák), SpikeScene, SpikeMeter, PlainHost, SpikeCameraInput, szintetikus
-                            terep, kellékek, fű
+                            kóborló hangyák), SpikeScene, SpikeMeter, PlainHost, procedurális kellékek
+                            (a terep és a fű a játékéval közös)
   tests/
     arch/  domain/  application/  infrastructure/  scenario/  assets/  tools/  golden-saves/  e2e/
     support/                közös tesztsegédek (kézi óra és képkocka, mentés- és talajminták)
@@ -750,8 +758,9 @@ A `SnapshotBuffer` (application) a két utolsó pillanatképet tartja: a szimul�
 ## A 3D nézet
 
 - **Import-kapu:** a Three.js csak a `view3d/gfx/three.ts` fájlon keresztül importálható; a TSL-anyagok, a `RendererFactory`, a minőségi fokozatok és a `PostPipeline` a `view3d/gfx` alatt élnek. Így a rendererfüggő kód egyetlen mappában van.
-- **Nézetosztályok:** `SceneRoot`, `RenderLoop`, `GardenCameraRig`, `SliceCameraRig`, `ViewSwitcher`, `TerrainView`, `GrassField`, `PlantView`, `WeatherView`, `AntCrowdView`, `BroodView`, `PropInstances`, `SoilView`, `LightingRig`, `Picker`, `SelectionHighlight`. Mindegyik a konstruktorában kapja meg a függőségeit (anyag, assetbetöltő, port), és `dispose()` metódussal takarít.
-- **Két nézet:** a felszíni és a szeletnézet ugyanabban a `SceneRoot`-ban él. A `ViewSwitcher` kameraúttal vált, és amit az adott nézet nem mutat, azt nem rajzolja (felszíni nézetben a szelet talaját, szeletnézetben a fű nagy részét). A felszín hálója egyszerű rács a magasságmezőből; csak a kupac környékén változik, ezért a fő szálon frissül.
+- **Nézetosztályok:** `SceneRoot`, `RenderLoop`, `GardenCameraRig`, `SliceCameraRig`, `ViewSwitcher`, `CameraDirector`, `Backdrop`, `GardenDecorView`, `TerrainView`, `GrassField`, `PlantView`, `WeatherView`, `AntCrowdView`, `BroodView`, `PropInstances`, `SoilView`, `LightingRig`, `Picker`, `SelectionHighlight`. Mindegyik a konstruktorában kapja meg a függőségeit (anyag, assetbetöltő, port), és `dispose()` metódussal takarít.
+- **Két nézet:** a felszíni és a szeletnézet ugyanabban a `SceneRoot`-ban él. A `ViewSwitcher` kameraúttal vált (a kamera lebukik a bejáratra, a szeletben az aknatetőtől húzódik ki), és amit az adott nézet nem mutat, azt nem rajzolja. A `CameraDirector` a nagyítást viszi át a két nézet között: a bejáratra nagyítva lefelé, a teljes szeleten túl kinagyítva felfelé ([ADR-0019](adr/0019-kert-hatter-es-nezetvaltas.md)). A HUD gombja a `SceneViews` porton át vált. A felszín hálója egyszerű rács a magasságmezőből; csak a kupac környékén változik, ezért a fő szálon frissül.
+- **Indulás:** a 3D nézet külön darabban töltődik a mentés betöltésével párhuzamosan; a játékciklus a bemelegítése (anyagfordítás, első kép) után indul, legfeljebb 8 másodperc várakozással, hogy a hosszú első képkocka ne számítson távollétnek.
 - **Renderer:** `WebGPURenderer` automatikus WebGL2-visszaeséssel, TSL-anyagokkal ([ADR-0007](adr/0007-renderer-es-3d-reteg.md)). Az M0-05 mérése szerint mindkét backend bőven a keretben van, és a képük gyakorlatilag azonos; a kerti jelenetre az M0-07 mérése megerősítette ([ADR-0014](adr/0014-kerti-jelenet-es-fu.md)).
 - **A 3D réteg gazdája:** tiszta Three.js osztályok (`SceneRoot`, `RenderLoop` és a nézetosztályok); a renderciklust a `FrameScheduler` hajtja. A React Three Fiber azonos teljesítmény és kódméret mellett csak nagyobb csomagot és szűkebb verziókorlátot hozott volna.
 - **GPU-mérés:** a three.js GPU-időbélyegei gyengén terhelt GPU-n többszörösen túlbecsülnek, ezért a mérvadó a telítéses mérés (`/?spike=garden&repeat=64`, `pnpm test:perf`). A panel GPU-sora csak tájékoztató.

@@ -35,6 +35,14 @@ function append(file: string, text: string): void {
   writeFileSync(file, readFileSync(file, 'utf8') + text);
 }
 
+const ALL_STALE = {
+  ant_worker: 'stale',
+  backdrop: 'stale',
+  garden_props: 'stale',
+  palette: 'stale',
+  props: 'stale',
+};
+
 describe('asset freshness (sourceHash)', () => {
   let paths: AssetPaths;
 
@@ -47,27 +55,39 @@ describe('asset freshness (sourceHash)', () => {
   });
 
   it('finds the committed generations fresh', () => {
-    expect(states(paths)).toEqual({ ant_worker: 'fresh', palette: 'fresh', props: 'fresh' });
+    expect(states(paths)).toEqual({
+      ant_worker: 'fresh',
+      backdrop: 'fresh',
+      garden_props: 'fresh',
+      palette: 'fresh',
+      props: 'fresh',
+    });
   });
 
   it('flags only the asset whose recipe changed', async () => {
     append(join(paths.recipes, 'props.py'), '\n# tweak\n');
-    expect(states(paths)).toEqual({ ant_worker: 'fresh', palette: 'fresh', props: 'stale' });
+    expect(states(paths)).toEqual({
+      ant_worker: 'fresh',
+      backdrop: 'fresh',
+      garden_props: 'fresh',
+      palette: 'fresh',
+      props: 'stale',
+    });
     const problems = await checkAssets(paths);
     expect(problems.some((line) => line.includes('`pnpm assets:gen props`'))).toBe(true);
   });
 
   it('flags every generated asset when hvart, the runner or the Blender version changes', () => {
     append(join(paths.hvart, 'palette.py'), '\n');
-    expect(states(paths)).toEqual({ ant_worker: 'stale', palette: 'stale', props: 'stale' });
+    expect(states(paths)).toEqual(ALL_STALE);
 
     paths = copyAssetSources();
     append(join(paths.pipeline, 'run.py'), '\n');
-    expect(states(paths)).toEqual({ ant_worker: 'stale', palette: 'stale', props: 'stale' });
+    expect(states(paths)).toEqual(ALL_STALE);
 
     paths = copyAssetSources();
     writeFileSync(paths.versionFile, '5.4\n');
-    expect(states(paths)).toEqual({ ant_worker: 'stale', palette: 'stale', props: 'stale' });
+    expect(states(paths)).toEqual(ALL_STALE);
   });
 
   it('ignores line endings and Python caches', () => {
@@ -94,6 +114,8 @@ describe('asset freshness (sourceHash)', () => {
     writeSourceManifest(paths, changed);
     expect(states(paths)).toEqual({
       ant_worker: 'fresh',
+      backdrop: 'fresh',
+      garden_props: 'fresh',
       leaves: 'missing',
       moss: 'orphan',
       palette: 'fresh',
@@ -103,7 +125,13 @@ describe('asset freshness (sourceHash)', () => {
 
   it('skips recipe helpers that start with an underscore', () => {
     writeFileSync(join(paths.recipes, '_shared.py'), 'X = 1\n');
-    expect(Object.keys(states(paths))).toEqual(['ant_worker', 'palette', 'props']);
+    expect(Object.keys(states(paths))).toEqual([
+      'ant_worker',
+      'backdrop',
+      'garden_props',
+      'palette',
+      'props',
+    ]);
   });
 });
 

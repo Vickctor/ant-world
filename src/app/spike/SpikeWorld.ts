@@ -149,7 +149,9 @@ export class SpikeWorld {
   /** The chambers' floors: where nest ants go and rest. */
   #nestGoals(): number[] {
     const goals: number[] = [];
-    for (const [cx, depth] of NEST_SLICE.chambers) {
+    for (const {
+      centre: [cx, depth],
+    } of NEST_SLICE.chambers) {
       const y = depthToY(NEST_SLICE, depth);
       for (let z = this.grid.sz - 1; z >= 0; z--) {
         const cell = this.nest.floorBelow(Math.round(cx), Math.round(y), z);

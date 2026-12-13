@@ -2,6 +2,7 @@ import type { SnapshotBuffer } from '@application/SnapshotBuffer';
 import { GARDEN_PATCH } from '@content/blueprints/gardenPatch';
 import { NEST_SLICE } from '@content/blueprints/nestSlice';
 import type { RngStreams } from '@domain/core/RngStreams';
+import type { GardenGround } from '@domain/world/GardenGround';
 import { REGION_NEST, REGION_SURFACE } from '@domain/world/Region';
 import { AntCrowdView } from '@view3d/crowd/AntCrowdView';
 import { createAntColorTable } from '@view3d/crowd/antColors';
@@ -19,6 +20,7 @@ import { GrassField } from '@view3d/garden/GrassField';
 import { GRASS_DENSITY_PER_DM2 } from '@view3d/garden/grassLod';
 import { buildGrassTuft } from '@view3d/garden/grassTuft';
 import { TerrainView } from '@view3d/garden/TerrainView';
+import { buildTerrainMesh, buildTerrainSkirt } from '@view3d/garden/terrainMesh';
 import { createBoneTableTexture } from '@view3d/gfx/BoneTableTexture';
 import { Color, type DataTexture, Fog, Group } from '@view3d/gfx/three';
 import type { CameraRig } from '@view3d/scene/CameraRig';
@@ -29,9 +31,8 @@ import { SliceCameraRig } from '@view3d/scene/SliceCameraRig';
 import { type SceneView, ViewSwitcher } from '@view3d/scene/ViewSwitcher';
 import { SlicePicker } from '@view3d/soil/SlicePicker';
 import { type SoilChunkMesh, SoilView } from '@view3d/soil/SoilView';
+import { placeGrassTufts } from '../scene/grassPlacement';
 import type { GardenProps, GroundCircle } from './gardenProps';
-import { placeGrassTufts } from './grassPlacement';
-import type { SyntheticTerrain } from './SyntheticTerrain';
 import type { GardenCamera, GardenSpikeOptions } from './spikeOptions';
 
 /** Medium quality tier (docs/ASSETS.md): 1024 shadow map, redrawn at 30 Hz. */
@@ -67,7 +68,7 @@ const GARDEN_LIGHT: LightingAim = {
 };
 
 function cameraPose(camera: GardenCamera): GardenCameraPose {
-  const [ex, ez] = GARDEN_PATCH.entranceMm;
+  const { x: ex, z: ez } = GARDEN_PATCH.entrance;
   return camera === 'close'
     ? { targetX: ex, targetZ: ez, yaw: 0.5, pitch: 0.5, distance: 170 }
     : { targetX: 0, targetZ: -10, yaw: 0.35, pitch: 0.72, distance: 720 };
@@ -75,7 +76,7 @@ function cameraPose(camera: GardenCamera): GardenCameraPose {
 
 export interface SpikeSceneInput {
   readonly options: GardenSpikeOptions;
-  readonly terrain: SyntheticTerrain;
+  readonly ground: GardenGround;
   readonly props: GardenProps;
   readonly rng: RngStreams;
   /** Where the simulated ants come from. */
@@ -116,7 +117,7 @@ export class SpikeScene {
   #sliceShown = 0;
 
   constructor(input: SpikeSceneInput) {
-    const { options, terrain, props, rng } = input;
+    const { options, ground, props, rng } = input;
     this.#snapshots = input.snapshots;
     this.root = new SceneRoot(GARDEN_HAZE);
     this.#frozen = options.freeze;
@@ -144,18 +145,18 @@ export class SpikeScene {
 
     // Garden
     this.#terrain = new TerrainView(
-      terrain.buildMesh(),
-      terrain.buildSkirt(SKIRT_HALF_MM, [GARDEN_HAZE.r, GARDEN_HAZE.g, GARDEN_HAZE.b]),
+      buildTerrainMesh(ground),
+      buildTerrainSkirt(ground, SKIRT_HALF_MM, [GARDEN_HAZE.r, GARDEN_HAZE.g, GARDEN_HAZE.b]),
     );
     this.#props = new GardenPropsView(props.mesh);
-    this.#grass = this.#buildGrass(options, terrain, props.exclusions, rng);
+    this.#grass = this.#buildGrass(options, ground, props.exclusions, rng);
     this.#surfaceCrowd = this.#crowd(antMesh, options.ants);
     this.#garden.name = 'Garden';
     this.#garden.add(this.#terrain.object, this.#props.object, this.#surfaceCrowd.object);
     if (this.#grass) this.#garden.add(this.#grass.object);
     this.#gardenRig = new GardenCameraRig(
       GARDEN_LIMITS,
-      (x, z) => terrain.heightAt(x, z),
+      (x, z) => ground.terrain.heightAt(x, z),
       cameraPose(options.camera),
     );
 
@@ -326,7 +327,7 @@ export class SpikeScene {
 
   #buildGrass(
     options: GardenSpikeOptions,
-    terrain: SyntheticTerrain,
+    ground: GardenGround,
     exclusions: readonly GroundCircle[],
     rng: RngStreams,
   ): GrassField | null {
@@ -335,7 +336,7 @@ export class SpikeScene {
       return null;
     }
     const tufts = placeGrassTufts(
-      terrain,
+      ground,
       exclusions,
       density,
       GRASS_EXTENT_MM,

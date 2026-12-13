@@ -1,0 +1,174 @@
+import type { TerrainMesh } from './TerrainView';
+
+/**
+ * What the drawn ground is built from: the model's height grid and the cover functions of the
+ * garden's ground (the domain `GardenGround` has this shape). Read once, when the mesh is built.
+ */
+export interface GroundShape {
+  readonly halfMm: number;
+  readonly terrain: {
+    readonly cells: number;
+    readonly cellMm: number;
+    heightAt(x: number, z: number): number;
+  };
+  /** The continuous shape the grid samples, for smooth normals. */
+  shapeHeight(x: number, z: number): number;
+  lawn(x: number, z: number): number;
+  mound(x: number, z: number): number;
+  hole(x: number, z: number): number;
+}
+
+type Rgb = readonly [number, number, number];
+
+const BARE_SOIL: Rgb = [0.4, 0.29, 0.18];
+const DARK_SOIL: Rgb = [0.3, 0.22, 0.14];
+const LAWN_GROUND: Rgb = [0.27, 0.34, 0.13];
+const MOUND: Rgb = [0.54, 0.42, 0.27];
+const HOLE: Rgb = [0.17, 0.12, 0.08];
+/** The mound's colour shows this strongly where it covers the ground. */
+const MOUND_TINT = 0.85;
+/** The hole's alpha (occlusion) darkens by up to this much. */
+const HOLE_OCCLUSION = 0.45;
+/** Soil colour patches: wave numbers (rad/mm) and phases of the bare-soil mottling. */
+const MOTTLE = { kx: 0.09, kz: 0.08, phaseX: 2.1, phaseZ: 4, depth: 0.7 } as const;
+/** Half a step for the normals' central differences (mm). */
+const NORMAL_STEP_MM = 0.5;
+/** The skirt's grid: about this coarse, aligned with the patch edge. */
+const SKIRT_CELL_MM = 125;
+/** The skirt fades into the horizon colour between these shares of its extent. */
+const SKIRT_FADE_FROM = 1.3;
+const SKIRT_FADE_TO = 0.85;
+
+/** The detailed patch: one vertex per height sample, two triangles per cell. */
+export function buildTerrainMesh(ground: GroundShape): TerrainMesh {
+  const { cells, cellMm } = ground.terrain;
+  const half = ground.halfMm;
+  const side = cells + 1;
+  const positions = new Float32Array(side * side * 3);
+  const normals = new Float32Array(side * side * 3);
+  const colors = new Uint8Array(side * side * 4);
+  const rgba = new Float32Array(4);
+  const e = NORMAL_STEP_MM;
+  for (let j = 0; j < side; j++) {
+    for (let i = 0; i < side; i++) {
+      const v = j * side + i;
+      const x = -half + i * cellMm;
+      const z = -half + j * cellMm;
+      positions[v * 3] = x;
+      positions[v * 3 + 1] = ground.terrain.heightAt(x, z);
+      positions[v * 3 + 2] = z;
+
+      const hx = (ground.shapeHeight(x + e, z) - ground.shapeHeight(x - e, z)) / (2 * e);
+      const hz = (ground.shapeHeight(x, z + e) - ground.shapeHeight(x, z - e)) / (2 * e);
+      const length = Math.hypot(hx, 1, hz);
+      normals[v * 3] = -hx / length;
+      normals[v * 3 + 1] = 1 / length;
+      normals[v * 3 + 2] = -hz / length;
+
+      groundColor(ground, x, z, rgba);
+      writeColor(colors, v, rgba);
+    }
+  }
+  return { positions, normals, colors, indices: gridIndices(cells, cells, () => true) };
+}
+
+/**
+ * A flat skirt from the patch edge out to `outerHalfMm`, coarse, fading into `horizon` so the
+ * garden has no visible end. The patch edge lies on the skirt's grid lines.
+ */
+export function buildTerrainSkirt(
+  ground: GroundShape,
+  outerHalfMm: number,
+  horizon: Rgb,
+): TerrainMesh {
+  const half = ground.halfMm;
+  const perHalf = Math.max(1, Math.round(half / SKIRT_CELL_MM));
+  const cell = half / perHalf;
+  const cells = 2 * Math.ceil(outerHalfMm / cell);
+  const outer = (cells / 2) * cell;
+  const side = cells + 1;
+  const positions = new Float32Array(side * side * 3);
+  const normals = new Float32Array(side * side * 3);
+  const colors = new Uint8Array(side * side * 4);
+  const rgba = new Float32Array(4);
+  for (let j = 0; j < side; j++) {
+    for (let i = 0; i < side; i++) {
+      const v = j * side + i;
+      const x = -outer + i * cell;
+      const z = -outer + j * cell;
+      positions[v * 3] = x;
+      positions[v * 3 + 2] = z;
+      normals[v * 3 + 1] = 1;
+      groundColor(ground, x, z, rgba);
+      const fade = smoothstep(
+        half * SKIRT_FADE_FROM,
+        outer * SKIRT_FADE_TO,
+        Math.max(Math.abs(x), Math.abs(z)),
+      );
+      for (let k = 0; k < 3; k++) {
+        rgba[k] = (rgba[k] ?? 0) + ((horizon[k] ?? 0) - (rgba[k] ?? 0)) * fade;
+      }
+      writeColor(colors, v, rgba);
+    }
+  }
+  const inner = half - 1e-3;
+  const indices = gridIndices(cells, cells, (i, j) => {
+    const x = -outer + (i + 0.5) * cell;
+    const z = -outer + (j + 0.5) * cell;
+    return Math.abs(x) > inner || Math.abs(z) > inner;
+  });
+  return { positions, normals, colors, indices };
+}
+
+/** Bare soil mottled, the lawn's ground, the mound's lighter soil, the hole's dark. */
+function groundColor(ground: GroundShape, x: number, z: number, out: Float32Array): void {
+  const variation =
+    0.5 + 0.5 * Math.sin(x * MOTTLE.kx + MOTTLE.phaseX) * Math.sin(z * MOTTLE.kz + MOTTLE.phaseZ);
+  const lawn = ground.lawn(x, z);
+  const mound = ground.mound(x, z) * MOUND_TINT;
+  const hole = ground.hole(x, z);
+  for (let k = 0; k < 3; k++) {
+    const soil = mix(BARE_SOIL[k] ?? 0, DARK_SOIL[k] ?? 0, variation * MOTTLE.depth);
+    let value = mix(soil, LAWN_GROUND[k] ?? 0, lawn);
+    value = mix(value, MOUND[k] ?? 0, mound);
+    value = mix(value, HOLE[k] ?? 0, hole);
+    out[k] = value;
+  }
+  out[3] = 1 - HOLE_OCCLUSION * hole;
+}
+
+function mix(a: number, b: number, t: number): number {
+  return a + (b - a) * t;
+}
+
+function smoothstep(edge0: number, edge1: number, x: number): number {
+  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+}
+
+function writeColor(out: Uint8Array, vertex: number, rgba: Float32Array): void {
+  for (let k = 0; k < 4; k++) {
+    out[vertex * 4 + k] = Math.round(Math.max(0, Math.min(1, rgba[k] ?? 0)) * 255);
+  }
+}
+
+/** Two upward-facing triangles per kept cell, split along the a–d diagonal. */
+function gridIndices(
+  columns: number,
+  rows: number,
+  keep: (column: number, row: number) => boolean,
+): Uint32Array {
+  const side = columns + 1;
+  const out: number[] = [];
+  for (let j = 0; j < rows; j++) {
+    for (let i = 0; i < columns; i++) {
+      if (!keep(i, j)) continue;
+      const a = j * side + i;
+      const b = a + 1;
+      const c = a + side;
+      const d = c + 1;
+      out.push(a, d, b, a, c, d);
+    }
+  }
+  return Uint32Array.from(out);
+}

@@ -7,7 +7,7 @@ async function value(page: Page, testId: string): Promise<number> {
 
 test.describe('debug panel (/?debug)', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('/?debug&seed=42');
+    await page.goto('/?debug&scene=off&seed=42');
     await expect(page.getByTestId('debug-panel')).toBeVisible();
   });
 

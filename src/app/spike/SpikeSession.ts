@@ -8,6 +8,7 @@ import { SeededRng } from '@domain/core/SeededRng';
 import { DistanceField, FieldBuilder } from '@domain/nav/DistanceField';
 import type { NavGraph } from '@domain/nav/NavGraph';
 import { ChunkLayout } from '@domain/soil/ChunkLayout';
+import { GardenGround } from '@domain/world/GardenGround';
 import { REGION_NEST, REGION_SURFACE } from '@domain/world/Region';
 import { BrowserWallClock } from '@infrastructure/time/BrowserWallClock';
 import { WorkerMeshingService } from '@infrastructure/workers/WorkerMeshingService';
@@ -21,10 +22,8 @@ import { SpikeMeter } from './SpikeMeter';
 import { SpikeScene } from './SpikeScene';
 import { type SpikeLiveInfo, SpikeStatsPresenter } from './SpikeStatsPresenter';
 import { SpikeWorld } from './SpikeWorld';
-import { SyntheticTerrain } from './SyntheticTerrain';
 import type { GardenSpikeOptions } from './spikeOptions';
 
-const TERRAIN_CELL_MM = 5;
 /** Simulated steps (20 ms each) before a frozen still is taken. */
 const FREEZE_STEPS = 150;
 /** The debug dig tool: a disc of this radius (voxels) on the cut face. */
@@ -67,16 +66,13 @@ export class SpikeSession implements SpikeLiveInfo {
     this.options = options;
     const rng = new RngStreams(new SeededRng(options.seed));
     const clock = new BrowserWallClock();
-    const terrain = new SyntheticTerrain(
-      { ...GARDEN_PATCH, cellMm: TERRAIN_CELL_MM },
-      rng.stream('terrain'),
-    );
-    const props = buildGardenProps(terrain, rng.stream('props'));
+    const ground = new GardenGround(GARDEN_PATCH);
+    const props = buildGardenProps(ground, rng.stream('props'));
     this.world = new SpikeWorld({
       ants: options.ants,
       outside: options.outside,
-      ground: terrain.ground,
-      entranceMm: terrain.entranceMm,
+      ground: ground.terrain,
+      entranceMm: [GARDEN_PATCH.entrance.x, GARDEN_PATCH.entrance.z],
       obstacles: props.exclusions,
       seed: options.seed,
       rng,
@@ -84,7 +80,7 @@ export class SpikeSession implements SpikeLiveInfo {
     });
     this.scene = new SpikeScene({
       options,
-      terrain,
+      ground,
       props,
       rng,
       snapshots: this.world.snapshots,
