@@ -1,4 +1,5 @@
 import type { SelectionController } from '@application/controllers/SelectionController';
+import type { FoodInfo } from '@application/SimulationPort';
 import { ANT_CASTE_QUEEN, type SnapshotBuffer } from '@application/SnapshotBuffer';
 import { NEST_SLICE } from '@content/blueprints/nestSlice';
 import { SeededRng } from '@domain/core/SeededRng';
@@ -7,6 +8,7 @@ import { REGION_NEST, REGION_SURFACE } from '@domain/world/Region';
 import type { AssetLoader } from '@view3d/assets/AssetLoader';
 import { createAntColorTable } from '@view3d/crowd/antColors';
 import { RegionCrowd } from '@view3d/crowd/RegionCrowd';
+import { FoodView } from '@view3d/garden/FoodView';
 import { GardenDecorView } from '@view3d/garden/GardenDecorView';
 import { GrassField } from '@view3d/garden/GrassField';
 import { GRASS_DENSITY_PER_DM2, type GrassLevel } from '@view3d/garden/grassLod';
@@ -46,6 +48,8 @@ const SLICE_BACKGROUND = new Color(0.05, 0.035, 0.025);
 const QUEEN_SCALE = 1.6;
 /** Frames longer than this (s) count as this long: a stalled tab does not jump the camera. */
 const MAX_FRAME_S = 0.1;
+/** The garden's food is asked for at most this often (s): it changes a few times an hour. */
+const FOOD_POLL_S = 0.25;
 
 /**
  * The backdrop (`assets-src/recipes/backdrop.py`): 3.6 × 1.8 m of hedge and fence, at about
@@ -99,6 +103,10 @@ export class GameScene {
   readonly #surfaceAnts: RegionCrowd;
   readonly #sliceAnts: RegionCrowd;
   readonly #selection: SelectionView;
+  readonly #food: FoodView;
+  readonly #foodSource: () => FoodInfo | null;
+  /** Starts due, so the first frame shows the food. */
+  #foodPollS = FOOD_POLL_S;
   #windSeconds = 0;
   #frame = 0;
 
@@ -107,6 +115,7 @@ export class GameScene {
     loader: AssetLoader,
     ants: SnapshotBuffer,
     selection: SelectionController,
+    food: () => FoodInfo | null,
   ) {
     const blueprint = ground.blueprint;
     this.#ants = ants;
@@ -140,6 +149,8 @@ export class GameScene {
       buildTerrainSkirt(ground, SKIRT_HALF_MM, haze),
     );
     this.#decor = new GardenDecorView(loader, gardenDecor(ground));
+    this.#foodSource = food;
+    this.#food = new FoodView(loader, (x, z) => ground.terrain.heightAt(x, z));
     this.#backdrop = new Backdrop(loader, {
       radiusMm: BACKDROP_RADIUS_MM,
       heightMm: (2 * Math.PI * BACKDROP_RADIUS_MM) / BACKDROP_REPEATS / BACKDROP_ASPECT,
@@ -151,6 +162,7 @@ export class GameScene {
     this.#garden.add(
       this.#terrain.object,
       this.#decor.object,
+      this.#food.object,
       this.#backdrop.object,
       this.#surfaceAnts.object,
     );
@@ -269,6 +281,11 @@ export class GameScene {
     // The camera follows the picked ant where it is drawn in this frame.
     this.#selection.update(dt);
     this.#switcher.apply();
+    this.#foodPollS += dt;
+    if (this.#foodPollS >= FOOD_POLL_S) {
+      this.#foodPollS = 0;
+      this.#food.sync(this.#foodSource());
+    }
     if (garden) {
       if (this.#grass) {
         this.#windSeconds += dt;
@@ -283,6 +300,7 @@ export class GameScene {
   dispose(): void {
     this.#terrain.dispose();
     this.#decor.dispose();
+    this.#food.dispose();
     this.#backdrop.dispose();
     this.#grass?.dispose();
     this.#soil.dispose();

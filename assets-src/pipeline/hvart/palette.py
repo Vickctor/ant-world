@@ -22,13 +22,21 @@ SIZE_PX = GRID * CELL_PX
 
 # name: (column, row, sRGB hex)
 SLOTS: dict[str, tuple[int, int, str]] = {
-    # Food: honeydew and crumbs
+    # Food: honeydew, crumbs, seeds, apple
     "honey": (0, 0, "#e3a133"),
     "honey_light": (1, 0, "#f4cf74"),
     "honey_dark": (2, 0, "#b8741f"),
     "biscuit": (3, 0, "#d59a55"),
     "biscuit_light": (4, 0, "#ecc68d"),
     "biscuit_dark": (5, 0, "#a76d36"),
+    # Seeds with their oily elaiosome, and an apple slice (M1-05)
+    "seed": (6, 0, "#7a4d27"),
+    "seed_dark": (7, 0, "#553419"),
+    "elaiosome": (8, 0, "#eadfae"),
+    "apple_flesh": (9, 0, "#f1e2b4"),
+    "apple_flesh_dark": (10, 0, "#d8c58f"),
+    "apple_skin": (11, 0, "#b53228"),
+    "apple_skin_light": (12, 0, "#d55a3c"),
     # Insects
     "insect_body": (0, 1, "#3d3b42"),
     "insect_body_light": (1, 1, "#615d68"),

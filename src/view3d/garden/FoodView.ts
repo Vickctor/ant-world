@@ -1,0 +1,170 @@
+import type { FoodInfo, FoodItemInfo } from '@application/SimulationPort';
+import type { FoodKind } from '@domain/world/FoodItem';
+import type { AssetHandle, AssetId, AssetLoader, PropData } from '../assets/AssetLoader';
+import { BufferGeometry, Color, Group, type Material, Mesh } from '../gfx/three';
+import { bakePlacements, type DecorPlacement } from './GardenDecorView';
+
+/** Food kinds → models (docs/ASSETS.md "Élelem"). */
+export const FOOD_MODELS = {
+  honeydew: 'honeydew_drop',
+  insect: 'dead_insect',
+  seeds: 'seeds',
+  biscuit: 'biscuit_crumb',
+  apple: 'apple_slice',
+} as const satisfies Record<FoodKind, AssetId<'prop'>>;
+
+/** Spoiled food is drawn darker and browner: dried, rotting or mouldy. */
+const SPOILED_TINT = new Color(0.52, 0.47, 0.4);
+/** Food sinks this far into the ground, so a slope shows no gap under it. */
+const SINK_MM = 0.15;
+/** Points sampled around a piece's footprint for the lowest ground under it. */
+const FOOTPRINT_SAMPLES = 6;
+
+interface Batch {
+  readonly id: AssetId<'prop'>;
+  readonly fresh: Mesh;
+  readonly spoiled: Mesh;
+  /** A darker copy of the asset's material; ours to dispose. */
+  spoiledMaterial: Material | null;
+  handle: AssetHandle<'prop'>;
+  readonly unsubscribe: () => void;
+}
+
+/**
+ * The food lying in the garden (M1-05): every piece of one kind is baked into one mesh, fresh
+ * and spoiled apart, so the food is at most two draw calls per kind. The meshes are rebuilt
+ * only when the garden's food changes (a few times an hour), or when a model arrives.
+ */
+export class FoodView {
+  readonly object = new Group();
+  readonly #loader: AssetLoader;
+  readonly #heightAt: (x: number, z: number) => number;
+  readonly #batches = new Map<FoodKind, Batch>();
+  #items: readonly FoodItemInfo[] = [];
+  #version = -1;
+
+  constructor(loader: AssetLoader, heightAt: (x: number, z: number) => number) {
+    this.#loader = loader;
+    this.#heightAt = heightAt;
+    this.object.name = 'Food';
+    for (const kind of Object.keys(FOOD_MODELS) as FoodKind[]) {
+      const id = FOOD_MODELS[kind];
+      loader.retain(id);
+      const fresh = foodMesh(`${id} fresh`);
+      const spoiled = foodMesh(`${id} spoiled`);
+      this.object.add(fresh, spoiled);
+      const batch: Batch = {
+        id,
+        fresh,
+        spoiled,
+        spoiledMaterial: null,
+        handle: loader.get(id),
+        unsubscribe: loader.onChange(id, (handle) => {
+          batch.handle = handle;
+          this.#build(kind, batch);
+        }),
+      };
+      this.#batches.set(kind, batch);
+    }
+  }
+
+  /** Shows the garden's food; does nothing while its version stays the same. */
+  sync(food: FoodInfo | null): void {
+    const version = food?.version ?? -1;
+    if (version === this.#version) return;
+    this.#version = version;
+    this.#items = food?.items ?? [];
+    for (const [kind, batch] of this.#batches) this.#build(kind, batch);
+  }
+
+  /** Pieces drawn now. */
+  get count(): number {
+    return this.#items.length;
+  }
+
+  dispose(): void {
+    for (const batch of this.#batches.values()) {
+      batch.unsubscribe();
+      batch.fresh.geometry.dispose();
+      batch.spoiled.geometry.dispose();
+      batch.spoiledMaterial?.dispose();
+      this.#loader.release(batch.id);
+    }
+    this.#batches.clear();
+    this.object.clear();
+  }
+
+  #build(kind: FoodKind, batch: Batch): void {
+    const data: PropData = batch.handle.data;
+    const lod = data.lods[0];
+    if (!lod) return;
+    const reach = Math.max(data.size[0], data.size[2]) / 2;
+    const fresh: DecorPlacement[] = [];
+    const spoiled: DecorPlacement[] = [];
+    for (const item of this.#items) {
+      if (item.kind !== kind) continue;
+      (item.spoiled ? spoiled : fresh).push({
+        id: batch.id,
+        x: item.x,
+        y: this.#lowest(item.x, item.z, reach * item.scale * 0.6) - SINK_MM,
+        z: item.z,
+        yaw: item.yaw,
+        widthMm: null,
+        scale: item.scale,
+      });
+    }
+    if (!batch.spoiledMaterial || batch.spoiledMaterial.name !== spoiledName(data.material)) {
+      batch.spoiledMaterial?.dispose();
+      batch.spoiledMaterial = darker(data.material);
+    }
+    place(batch.fresh, lod.geometry, fresh, data.material);
+    place(batch.spoiled, lod.geometry, spoiled, batch.spoiledMaterial);
+  }
+
+  #lowest(x: number, z: number, radius: number): number {
+    let low = this.#heightAt(x, z);
+    for (let i = 0; i < FOOTPRINT_SAMPLES; i++) {
+      const angle = (i / FOOTPRINT_SAMPLES) * Math.PI * 2;
+      low = Math.min(
+        low,
+        this.#heightAt(x + Math.cos(angle) * radius, z + Math.sin(angle) * radius),
+      );
+    }
+    return low;
+  }
+}
+
+function foodMesh(name: string): Mesh {
+  const mesh = new Mesh(new BufferGeometry());
+  mesh.name = name;
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  mesh.visible = false;
+  return mesh;
+}
+
+function place(
+  mesh: Mesh,
+  source: BufferGeometry,
+  placements: readonly DecorPlacement[],
+  material: Material,
+): void {
+  mesh.geometry.dispose();
+  mesh.visible = placements.length > 0;
+  // Our own size: placements keep the model's size, times the piece's scale.
+  mesh.geometry = mesh.visible ? bakePlacements(source, placements, 1) : new BufferGeometry();
+  mesh.material = material;
+}
+
+function spoiledName(material: Material): string {
+  return `${material.name} spoiled`;
+}
+
+/** A darker copy of `material`, for spoiled food. */
+function darker(material: Material): Material {
+  const copy = material.clone();
+  copy.name = spoiledName(material);
+  const color = (copy as Material & { color?: Color }).color;
+  if (color instanceof Color) color.multiply(SPOILED_TINT);
+  return copy;
+}

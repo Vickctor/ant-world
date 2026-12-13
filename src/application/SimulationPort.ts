@@ -7,6 +7,7 @@ import type { BioMs, EpochMs, SimMs } from '@domain/core/units';
 import type { Command } from '@domain/sim/Command';
 import type { GamePhase } from '@domain/time/GamePhase';
 import type { TimePolicy } from '@domain/time/TimePolicy';
+import type { FoodKind } from '@domain/world/FoodItem';
 import type { SnapshotBuffer } from './SnapshotBuffer';
 
 /** Time settings and clocks, as plain data. */
@@ -15,9 +16,13 @@ export interface TimeInfo {
   readonly simMs: SimMs;
   readonly bioMs: BioMs;
   readonly wallMs: EpochMs;
+  /** The garden's time (M1-05). */
+  readonly worldMs: EpochMs;
   readonly phase: GamePhase;
   readonly bioScale: number;
   readonly bioScaleOverride: number | null;
+  readonly worldScale: number;
+  readonly worldScaleOverride: number | null;
   readonly offline: TimePolicy['offline'];
 }
 
@@ -40,13 +45,31 @@ export interface AntDetail extends AntInfo {
   readonly activity: AntActivity | null;
 }
 
+/** A piece of food in the garden, as plain data for the 3D view (M1-05). */
+export interface FoodItemInfo {
+  readonly id: number;
+  readonly kind: FoodKind;
+  readonly scale: number;
+  readonly x: number;
+  readonly z: number;
+  readonly yaw: number;
+  readonly spoiled: boolean;
+}
+
+/** The garden's food; `version` changes whenever the list or an item's look does. */
+export interface FoodInfo {
+  readonly version: number;
+  readonly items: readonly FoodItemInfo[];
+}
+
 /** Serializable read requests, so the simulation can later move to a worker unchanged. */
 export type Query =
   | { readonly type: 'Time' }
   | { readonly type: 'StateHash' }
   | { readonly type: 'Colony' }
   | { readonly type: 'Ant'; readonly id: number }
-  | { readonly type: 'Needs' };
+  | { readonly type: 'Needs' }
+  | { readonly type: 'Food' };
 
 export interface QueryResults {
   readonly Time: TimeInfo;
@@ -57,6 +80,8 @@ export interface QueryResults {
   readonly Ant: AntDetail | null;
   /** The colony's meters, worked out from its stores (M1-04); null without a colony. */
   readonly Needs: NeedsReport | null;
+  /** The same object while nothing changed; null without a garden. */
+  readonly Food: FoodInfo | null;
 }
 
 export type QueryResult<Q extends Query> = QueryResults[Q['type']];

@@ -50,15 +50,36 @@ describe('GameClock', () => {
     clock.advance(simMs(20), 200, epochMs(1_000));
     const copy = new GameClock();
     copy.restore(clock.state());
-    expect(copy.state()).toEqual({ tick: 1, simMs: 20, bioMs: 4_000, wallMs: 1_000 });
+    expect(copy.state()).toEqual({
+      tick: 1,
+      simMs: 20,
+      bioMs: 4_000,
+      wallMs: 1_000,
+      worldMs: 1_000,
+    });
     expect(() => copy.advance(simMs(20), 1, epochMs(999))).toThrow(RangeError);
   });
 
   it('refuses a broken state', () => {
     const clock = new GameClock();
-    expect(() => clock.restore({ tick: -1, simMs: 0, bioMs: 0, wallMs: 0 })).toThrow(RangeError);
-    expect(() => clock.restore({ tick: 1, simMs: Number.NaN, bioMs: 0, wallMs: 0 })).toThrow(
-      RangeError,
-    );
+    const state = { tick: 1, simMs: 0, bioMs: 0, wallMs: 0, worldMs: 0 };
+    expect(() => clock.restore({ ...state, tick: -1 })).toThrow(RangeError);
+    expect(() => clock.restore({ ...state, simMs: Number.NaN })).toThrow(RangeError);
+    expect(() => clock.restore({ ...state, wallMs: 10, worldMs: 5 })).toThrow(RangeError);
+  });
+
+  it('runs the garden’s time with the wall time, faster when the world is accelerated', () => {
+    const clock = new GameClock();
+    expect(clock.worldMs).toBe(0);
+    clock.advance(simMs(100), 1, epochMs(50_000));
+    expect(clock.worldMs).toBe(50_000); // it starts at the first wall time
+    clock.advance(simMs(100), 1, epochMs(50_100));
+    expect(clock.worldMs).toBe(50_100);
+    clock.advance(simMs(100), 1, epochMs(50_200), 600);
+    expect(clock.worldMs).toBe(50_100 + 100 * 600);
+    // A gap in the wall time is a gap in the garden's time too.
+    clock.advance(simMs(100), 1, epochMs(60_200));
+    expect(clock.worldMs).toBe(50_100 + 100 * 600 + 10_000);
+    expect(() => clock.advance(simMs(100), 1, epochMs(60_300), 0.5)).toThrow(RangeError);
   });
 });

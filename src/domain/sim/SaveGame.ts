@@ -3,6 +3,7 @@ import type { ResourceAmounts } from '../colony/Stores';
 import type { RngState } from '../core/Rng';
 import type { SoilMaterialId } from '../soil/SoilMaterial';
 import type { GamePhase } from '../time/GamePhase';
+import type { FoodItemData } from '../world/FoodItem';
 import type { GameConfig } from './GameConfig';
 import type { SystemTiming } from './SystemScheduler';
 
@@ -11,7 +12,7 @@ import type { SystemTiming } from './SystemScheduler';
  * refused (ADR-0018). Raising it needs a migration and a golden save of the old version
  * (`tests/golden-saves`).
  */
-export const SAVE_SCHEMA_VERSION = 3;
+export const SAVE_SCHEMA_VERSION = 4;
 
 /**
  * The whole model as plain data: what `serialize` writes and `hydrate` reads. Typed arrays
@@ -34,8 +35,12 @@ export interface SavedTime {
   readonly bioMs: number;
   /** The game's wall time at the last step; the absence is measured from here. */
   readonly wallMs: number;
+  /** The garden's time (M1-05, schema 4): the wall time, or ahead of it after debugging. */
+  readonly worldMs: number;
   readonly phase: GamePhase;
   readonly bioScaleOverride: number | null;
+  /** Debug world accelerator (schema 4). */
+  readonly worldScaleOverride: number | null;
 }
 
 export interface SavedWorld {
@@ -43,6 +48,14 @@ export interface SavedWorld {
   readonly nest: SavedVoxelGrid | null;
   /** The colony's ants (M1-02, schema 2); null in older saves, which get the starting colony. */
   readonly colony: SavedColony | null;
+  /** The garden's food (M1-05, schema 4); null without a garden, or in older saves. */
+  readonly food: SavedFood | null;
+}
+
+export interface SavedFood {
+  /** The last time slot drawn; null before the first. */
+  readonly lastSlot: number | null;
+  readonly items: readonly FoodItemData[];
 }
 
 export interface SavedColony {

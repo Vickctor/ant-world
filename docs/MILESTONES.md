@@ -161,7 +161,7 @@ A kert, a kolónia és az irányítás egy előre kiásott fészekkel készül e
     - A tulajdonos döntése szerint most csak a cukor- és a fehérjejelző van kint; a víz és a páratartalom az M1-09-cel, a tisztaság az M1-10-zel jön.
     - A kezdő tartalék élelem nélkül kb. két valós napig tart normál tempóban (40 biológiai nap); a jelző azt mutatja, hány napra elég a készlet.
     - Az új játék a Kolónia fázisban indul (az alapítás ×200-as tempója órák alatt kiürítené a készletet); mentési séma 3.
-- [ ] **M1-05 Véletlen élelem** · `m1-05-food`
+- [x] **M1-05 Véletlen élelem** · `m1-05-food` ([ADR-0023](adr/0023-veletlen-elelem-es-a-kert-ideje.md))
   - `FoodSpawner` résekhez kötött, seedelt húzással; ételtárgyak a felszínen (mézharmatcsepp, elhullott rovar, magvak, kekszmorzsa, almaszelet), több méretváltozattal; a kint maradt étel romlása.
   - Elfogadás: azonos seed mellett élőben és nagy lépésekkel ugyanott, ugyanaz az élelem jelenik meg (teszt).
   - Kipróbálás: időgyorsítással nézed, ahogy élelem jelenik meg a kertben.

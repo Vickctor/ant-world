@@ -8,6 +8,8 @@ import type { GamePhase } from '../time/GamePhase';
 export type Command =
   /** Debug time accelerator: overrides the phase's biological scale; `null` removes it. */
   | { readonly type: 'DebugSetBioScale'; readonly scale: number | null }
+  /** Runs the garden's time faster (M1-05); null back to the wall time. */
+  | { readonly type: 'DebugSetWorldScale'; readonly scale: number | null }
   /** Debug: jumps to another game phase. */
   | { readonly type: 'DebugSetPhase'; readonly phase: GamePhase }
   /**

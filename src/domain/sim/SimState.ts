@@ -3,6 +3,7 @@ import type { RngStreams } from '../core/RngStreams';
 import type { VoxelGrid } from '../soil/VoxelGrid';
 import type { GameClock } from '../time/GameClock';
 import type { TimeController } from '../time/TimeController';
+import type { SurfaceFood } from '../world/SurfaceFood';
 import type { GameConfig } from './GameConfig';
 
 /**
@@ -19,4 +20,6 @@ export interface SimState {
   readonly nest: VoxelGrid | null;
   /** The player's colony: who its ants are (M1-02). Where they walk is not model state yet (ADR-0020). */
   readonly colony: Colony | null;
+  /** The food lying in the garden (M1-05); null where there is no garden. */
+  readonly food: SurfaceFood | null;
 }

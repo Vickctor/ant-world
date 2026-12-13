@@ -94,6 +94,7 @@ Egy-egy hangyát kijelölhetsz, elnevezhetsz és követhetsz, de nem irányítha
 - **Levéltetű-telep:** egy kerti növényen. Ha a hangyák gondozzák, folyamatosan ad mézharmatot (cukrot). Tavasszal kel ki, nyáron a legnagyobb, télen tojásként telel. A gondozás a valóságban is a fekete kertihangya jellemző szokása.
 - **Szállítás:** a szilárd falatot a rágójukban viszik, a folyadékot a begyükben (a potrohuk láthatóan megtelik). A készlet csak akkor nő, amikor az élelem a fészekbe ér.
 - **Romlás:** ami kint marad, idővel megromlik vagy elázik, és ami bent megromlik, az rontja a tisztaságot.
+- **Ritmus** (M1-05, [ADR-0023](adr/0023-veletlen-elelem-es-a-kert-ideje.md)): tízpercenként 40% eséllyel jön egy darab, vagyis óránként 2–3, három méretben; a kertben egyszerre átlagosan kb. 20 darab fekszik. A mézharmat egy-három óra alatt eltűnik, a magvak csaknem egy napig maradnak; a ritka almaszelet lakoma.
 
 ## A kolónia állapota
 

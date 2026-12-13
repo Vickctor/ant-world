@@ -8,16 +8,25 @@ export interface TimeView extends TimePolicy {
   readonly phase: GamePhase;
   /** Debug accelerator: replaces the phase's `bioScale` while set. */
   readonly bioScaleOverride: number | null;
+  /** How fast the garden's time runs against the wall time: 1, or faster while debugging. */
+  readonly worldScale: number;
+  /** Debug world accelerator (M1-05); null runs the world at the wall time. */
+  readonly worldScaleOverride: number | null;
 }
 
 export function isValidBioScaleOverride(scale: number): boolean {
   return Number.isFinite(scale) && scale > 0 && scale <= TIME_BALANCE.debug.maxBioScale;
 }
 
+export function isValidWorldScaleOverride(scale: number): boolean {
+  return Number.isFinite(scale) && scale >= 1 && scale <= TIME_BALANCE.debug.maxWorldScale;
+}
+
 /** The current game phase and the effective time policy that follows from it. */
 export class TimeController implements TimeView, Hashable {
   #phase: GamePhase;
   #bioScaleOverride: number | null = null;
+  #worldScaleOverride: number | null = null;
 
   constructor(phase: GamePhase) {
     this.#phase = phase;
@@ -33,6 +42,14 @@ export class TimeController implements TimeView, Hashable {
 
   get bioScale(): number {
     return this.#bioScaleOverride ?? PHASE_TIME_POLICIES[this.#phase].bioScale;
+  }
+
+  get worldScaleOverride(): number | null {
+    return this.#worldScaleOverride;
+  }
+
+  get worldScale(): number {
+    return this.#worldScaleOverride ?? 1;
   }
 
   get offline(): TimePolicy['offline'] {
@@ -53,10 +70,19 @@ export class TimeController implements TimeView, Hashable {
     this.#bioScaleOverride = scale;
   }
 
+  setWorldScaleOverride(scale: number | null): void {
+    if (scale !== null && !isValidWorldScaleOverride(scale)) {
+      throw new RangeError(`Invalid worldScale override: ${scale}`);
+    }
+    this.#worldScaleOverride = scale;
+  }
+
   hashInto(hasher: StateHasher): void {
     hasher
       .string(this.#phase)
       .bool(this.#bioScaleOverride !== null)
-      .float64(this.#bioScaleOverride ?? 0);
+      .float64(this.#bioScaleOverride ?? 0)
+      .bool(this.#worldScaleOverride !== null)
+      .float64(this.#worldScaleOverride ?? 0);
   }
 }

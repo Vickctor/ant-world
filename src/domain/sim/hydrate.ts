@@ -9,6 +9,8 @@ import { bioMs } from '../core/units';
 import { VoxelGrid } from '../soil/VoxelGrid';
 import { GameClock } from '../time/GameClock';
 import { TimeController } from '../time/TimeController';
+import { FoodItem } from '../world/FoodItem';
+import { SurfaceFood } from '../world/SurfaceFood';
 import type { SavedColony, SaveGame } from './SaveGame';
 import type { SimState } from './SimState';
 
@@ -24,6 +26,7 @@ export function hydrate(save: SaveGame): SimState {
 
   const time = new TimeController(save.time.phase);
   time.setBioScaleOverride(save.time.bioScaleOverride);
+  time.setWorldScaleOverride(save.time.worldScaleOverride);
 
   const rng = new RngStreams(new SeededRng(save.config.seed));
   rng.restore(save.rng);
@@ -37,6 +40,12 @@ export function hydrate(save: SaveGame): SimState {
     // A copy: the same save may be hydrated twice (tests, a retry after a failed start).
     nest: nest ? new VoxelGrid(nest, nest.materials.slice(), nest.outside) : null,
     colony: save.world.colony ? restoreColony(save.world.colony) : null,
+    food: save.world.food
+      ? new SurfaceFood(
+          save.world.food.items.map((item) => new FoodItem(item)),
+          save.world.food.lastSlot,
+        )
+      : null,
   };
 }
 

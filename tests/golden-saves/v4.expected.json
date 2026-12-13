@@ -1,0 +1,135 @@
+{
+  "schemaVersion": 4,
+  "savedAt": 1797422400000,
+  "seed": 42,
+  "tick": 1497,
+  "simMs": 29940,
+  "bioMs": 29940000,
+  "phase": "established",
+  "bioScaleOverride": 1000,
+  "worldMs": 1797440310100,
+  "worldScaleOverride": 600,
+  "rngStreams": ["colony", "names"],
+  "systems": ["economy", "food", "wander"],
+  "nest": {
+    "size": [150, 100, 6],
+    "voxelMm": 2,
+    "airCells": 2251
+  },
+  "colony": {
+    "nextAntId": 14,
+    "queen": {
+      "id": 1,
+      "name": "Selyem",
+      "chamber": 1
+    },
+    "names": [
+      "Selyem",
+      "Galagonya",
+      "Fűszál",
+      "Fonal",
+      "Ribizli",
+      "Kukorica",
+      "Mézcsepp",
+      "Kakukk",
+      "Borsószem",
+      "Kavics",
+      "Perec",
+      "Gyűszű",
+      "Szöszi"
+    ],
+    "stores": {
+      "sugar": 17.84895833333337,
+      "protein": 3.569791666666668
+    }
+  },
+  "food": {
+    "lastSlot": 2995731,
+    "items": [
+      {
+        "id": 23965640,
+        "kind": "insect",
+        "scale": 1.3,
+        "spoiled": true
+      },
+      {
+        "id": 23965648,
+        "kind": "insect",
+        "scale": 1,
+        "spoiled": true
+      },
+      {
+        "id": 23965664,
+        "kind": "insect",
+        "scale": 1,
+        "spoiled": false
+      },
+      {
+        "id": 23965672,
+        "kind": "seeds",
+        "scale": 0.75,
+        "spoiled": false
+      },
+      {
+        "id": 23965696,
+        "kind": "seeds",
+        "scale": 1,
+        "spoiled": false
+      },
+      {
+        "id": 23965720,
+        "kind": "honeydew",
+        "scale": 0.75,
+        "spoiled": true
+      },
+      {
+        "id": 23965736,
+        "kind": "honeydew",
+        "scale": 0.75,
+        "spoiled": true
+      },
+      {
+        "id": 23965760,
+        "kind": "honeydew",
+        "scale": 1.3,
+        "spoiled": true
+      },
+      {
+        "id": 23965768,
+        "kind": "honeydew",
+        "scale": 0.75,
+        "spoiled": true
+      },
+      {
+        "id": 23965776,
+        "kind": "biscuit",
+        "scale": 1,
+        "spoiled": false
+      },
+      {
+        "id": 23965784,
+        "kind": "seeds",
+        "scale": 0.75,
+        "spoiled": false
+      },
+      {
+        "id": 23965792,
+        "kind": "insect",
+        "scale": 1,
+        "spoiled": false
+      },
+      {
+        "id": 23965800,
+        "kind": "biscuit",
+        "scale": 1,
+        "spoiled": false
+      },
+      {
+        "id": 23965816,
+        "kind": "biscuit",
+        "scale": 1,
+        "spoiled": false
+      }
+    ]
+  }
+}

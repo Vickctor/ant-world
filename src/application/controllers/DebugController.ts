@@ -36,6 +36,11 @@ export class DebugController {
     this.#loop.setSpeed(speed);
   }
 
+  /** World accelerator (M1-05): the garden's time runs faster; `null` back to the wall time. */
+  setWorldScale(scale: number | null): void {
+    this.#port.send({ type: 'DebugSetWorldScale', scale });
+  }
+
   /** Biological accelerator; `null` returns to the phase's own tempo. */
   setBioScale(scale: number | null): void {
     this.#port.send({ type: 'DebugSetBioScale', scale });

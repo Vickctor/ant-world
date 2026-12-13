@@ -1,0 +1,102 @@
+import { FOOD_BALANCE } from '@content/balance/food';
+import { MS_PER_HOUR } from '@domain/core/units';
+import { FOOD_KINDS, type FoodItem, type FoodKind } from '@domain/world/FoodItem';
+import { FOOD_IDS_PER_SLOT, FoodSpawner } from '@domain/world/FoodSpawner';
+import { describe, expect, it } from 'vitest';
+import { GROUND } from '../../support/foodFixtures';
+
+/** A slot of December 2026. */
+const SLOT = 2_995_000;
+
+function drawMany(seed: number, count: number): FoodItem[] {
+  const spawner = new FoodSpawner(seed, GROUND, FOOD_BALANCE);
+  const items: FoodItem[] = [];
+  for (let slot = SLOT; slot < SLOT + count; slot++) {
+    const item = spawner.draw(slot);
+    if (item) items.push(item);
+  }
+  return items;
+}
+
+describe('FoodSpawner', () => {
+  it('draws the same food for the same seed and slot, whenever it is asked', () => {
+    const spawner = new FoodSpawner(42, GROUND, FOOD_BALANCE);
+    const first = drawMany(42, 40).map((item) => item.data());
+    expect(first.length).toBeGreaterThan(5);
+    expect(drawMany(42, 40).map((item) => item.data())).toEqual(first);
+    // Order does not matter: a slot drawn alone gives the same piece.
+    const last = first.at(-1);
+    const slot = (last?.id ?? 0) / FOOD_IDS_PER_SLOT;
+    expect(spawner.draw(slot)?.data()).toEqual(last);
+    // Another seed is another garden.
+    expect(drawMany(43, 40).map((item) => item.data())).not.toEqual(first);
+  });
+
+  it('brings food in about two slots of five, small things mostly, an apple rarely', () => {
+    const slots = 6_000;
+    const items = drawMany(7, slots);
+    expect(items.length / slots).toBeGreaterThan(0.37);
+    expect(items.length / slots).toBeLessThan(0.43);
+    const share = (kind: FoodKind) =>
+      items.filter((item) => item.kind === kind).length / items.length;
+    expect(share('honeydew')).toBeGreaterThan(share('insect'));
+    expect(share('apple')).toBeGreaterThan(0.04);
+    expect(share('apple')).toBeLessThan(0.08);
+    for (const kind of FOOD_KINDS) {
+      expect(share(kind)).toBeGreaterThanOrEqual(share('apple'));
+    }
+    const big = items.filter((item) => item.scale === 1.3).length / items.length;
+    expect(big).toBeGreaterThan(0.16);
+    expect(big).toBeLessThan(0.24);
+  });
+
+  it('puts food on bare soil, clear of stones, plants, leaves and the nest', () => {
+    const { placement } = FOOD_BALANCE;
+    const b = GROUND.blueprint;
+    const half = GROUND.halfMm - placement.edgeMarginMm;
+    for (const item of drawMany(11, 3_000)) {
+      expect(Math.abs(item.x)).toBeLessThanOrEqual(half);
+      expect(Math.abs(item.z)).toBeLessThanOrEqual(half);
+      expect(GROUND.lawn(item.x, item.z)).toBeLessThanOrEqual(placement.maxLawn);
+      expect(Math.hypot(item.x - b.entrance.x, item.z - b.entrance.z)).toBeGreaterThanOrEqual(
+        placement.entranceClearMm,
+      );
+      expect(Math.hypot(item.x - b.midden.x, item.z - b.midden.z)).toBeGreaterThanOrEqual(
+        b.midden.radiusMm,
+      );
+      for (const o of GROUND.obstacles) {
+        expect(Math.hypot(item.x - o.x, item.z - o.z)).toBeGreaterThanOrEqual(o.radius);
+      }
+      for (const leaf of b.leaves) {
+        expect(Math.hypot(item.x - leaf.x, item.z - leaf.z)).toBeGreaterThanOrEqual(
+          placement.leafRadiusMm * leaf.scale,
+        );
+      }
+    }
+  });
+
+  it('turns food up when its slot ends, with food and times by its kind and size', () => {
+    for (const item of drawMany(5, 200)) {
+      const kind = FOOD_BALANCE.kinds[item.kind];
+      const slot = item.id / FOOD_IDS_PER_SLOT;
+      expect(Number.isInteger(slot)).toBe(true);
+      expect(item.appearedAt).toBe((slot + 1) * FOOD_BALANCE.slotMs);
+      expect(item.freshUntil).toBe(item.appearedAt + kind.freshHours * MS_PER_HOUR);
+      expect(item.goneAt).toBe(item.appearedAt + kind.lastsHours * MS_PER_HOUR);
+      expect(item.spoiled).toBe(false);
+      // The food goes with the volume.
+      expect(item.sugarMg).toBeCloseTo(kind.sugarMg * item.scale ** 3, 12);
+      expect(item.proteinMg).toBeCloseTo(kind.proteinMg * item.scale ** 3, 12);
+    }
+  });
+
+  it('brings nothing when it finds no free spot', () => {
+    const nowhere = {
+      ...FOOD_BALANCE,
+      chancePerSlot: 1,
+      placement: { ...FOOD_BALANCE.placement, maxLawn: -1 },
+    };
+    const spawner = new FoodSpawner(1, GROUND, nowhere);
+    for (let slot = SLOT; slot < SLOT + 20; slot++) expect(spawner.draw(slot)).toBeNull();
+  });
+});

@@ -3,8 +3,16 @@ import type { ResourceAmounts } from '../colony/Stores';
 import type { RngState } from '../core/Rng';
 import { AIR, type SoilMaterialTable } from '../soil/SoilMaterial';
 import { isGamePhase } from '../time/GamePhase';
-import { isValidBioScaleOverride } from '../time/TimeController';
-import type { SavedAnt, SavedColony, SavedTime, SavedVoxelGrid, SaveGame } from './SaveGame';
+import { isValidBioScaleOverride, isValidWorldScaleOverride } from '../time/TimeController';
+import { type FoodItemData, isFoodKind } from '../world/FoodItem';
+import type {
+  SavedAnt,
+  SavedColony,
+  SavedFood,
+  SavedTime,
+  SavedVoxelGrid,
+  SaveGame,
+} from './SaveGame';
 import type { SystemTiming } from './SystemScheduler';
 
 const TWO_POW_32 = 0x1_0000_0000;
@@ -34,7 +42,11 @@ export function parseSaveGame(raw: unknown, materials: SoilMaterialTable): SaveG
     time: parseTime(save.time),
     rng: parseRng(save.rng),
     systems: parseSystems(save.systems),
-    world: { nest: parseNest(world.nest, materials), colony: parseColony(world.colony) },
+    world: {
+      nest: parseNest(world.nest, materials),
+      colony: parseColony(world.colony),
+      food: parseFood(world.food),
+    },
   };
 }
 
@@ -52,13 +64,24 @@ function parseTime(raw: unknown): SavedTime {
   if (override !== null && !(typeof override === 'number' && isValidBioScaleOverride(override))) {
     throw new SaveFormatError('time.bioScaleOverride', 'must be null or an allowed scale');
   }
+  const world = time.worldScaleOverride;
+  if (world !== null && !(typeof world === 'number' && isValidWorldScaleOverride(world))) {
+    throw new SaveFormatError('time.worldScaleOverride', 'must be null or an allowed scale');
+  }
+  const wallMs = nonNegative(time.wallMs, 'time.wallMs');
+  const worldMs = nonNegative(time.worldMs, 'time.worldMs');
+  if (worldMs < wallMs) {
+    throw new SaveFormatError('time.worldMs', 'must not be behind the wall time');
+  }
   return {
     tick: tick as number,
     simMs: nonNegative(time.simMs, 'time.simMs'),
     bioMs: nonNegative(time.bioMs, 'time.bioMs'),
-    wallMs: nonNegative(time.wallMs, 'time.wallMs'),
+    wallMs,
+    worldMs,
     phase,
     bioScaleOverride: override,
+    worldScaleOverride: world,
   };
 }
 
@@ -177,6 +200,65 @@ function parseStores(raw: unknown): ResourceAmounts | null {
     sugar: nonNegative(stores.sugar, 'world.colony.stores.sugar'),
     protein: nonNegative(stores.protein, 'world.colony.stores.protein'),
   };
+}
+
+function parseFood(raw: unknown): SavedFood | null {
+  if (raw === null) return null;
+  const food = record(raw, 'world.food');
+  const lastSlot =
+    food.lastSlot === null ? null : nonNegativeInteger(food.lastSlot, 'world.food.lastSlot');
+  const list = food.items;
+  if (!Array.isArray(list)) {
+    throw new SaveFormatError('world.food.items', 'must be a list');
+  }
+  let previousId = -1;
+  const items = list.map((value: unknown, i): FoodItemData => {
+    const path = `world.food.items.${i}`;
+    const item = record(value, path);
+    const id = nonNegativeInteger(item.id, `${path}.id`);
+    if (id <= previousId) {
+      throw new SaveFormatError(`${path}.id`, 'must grow along the list');
+    }
+    previousId = id;
+    if (!isFoodKind(item.kind)) {
+      throw new SaveFormatError(`${path}.kind`, `unknown food ${String(item.kind)}`);
+    }
+    const scale = nonNegative(item.scale, `${path}.scale`);
+    if (scale === 0) {
+      throw new SaveFormatError(`${path}.scale`, 'must be positive');
+    }
+    const appearedAt = nonNegative(item.appearedAt, `${path}.appearedAt`);
+    const freshUntil = nonNegative(item.freshUntil, `${path}.freshUntil`);
+    const goneAt = nonNegative(item.goneAt, `${path}.goneAt`);
+    if (!(appearedAt <= freshUntil && freshUntil <= goneAt)) {
+      throw new SaveFormatError(`${path}.goneAt`, 'the times must be in order');
+    }
+    if (typeof item.spoiled !== 'boolean') {
+      throw new SaveFormatError(`${path}.spoiled`, 'must be true or false');
+    }
+    return {
+      id,
+      kind: item.kind,
+      scale,
+      x: finite(item.x, `${path}.x`),
+      z: finite(item.z, `${path}.z`),
+      yaw: finite(item.yaw, `${path}.yaw`),
+      appearedAt,
+      freshUntil,
+      goneAt,
+      spoiled: item.spoiled,
+      sugarMg: nonNegative(item.sugarMg, `${path}.sugarMg`),
+      proteinMg: nonNegative(item.proteinMg, `${path}.proteinMg`),
+    };
+  });
+  return { lastSlot, items };
+}
+
+function finite(raw: unknown, path: string): number {
+  if (typeof raw !== 'number' || !Number.isFinite(raw)) {
+    throw new SaveFormatError(path, 'must be a finite number');
+  }
+  return raw;
 }
 
 function record(raw: unknown, path: string): Record<string, unknown> {

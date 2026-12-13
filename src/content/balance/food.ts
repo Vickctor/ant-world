@@ -1,0 +1,42 @@
+/**
+ * Food that turns up in the garden by itself (M1-05, ADR-0023). Times are the garden's time
+ * (the wall time); masses are mg at the middle size.
+ *
+ * Every ten minutes of wall time is a slot; a slot brings one piece of food with
+ * `chancePerSlot`, so about two or three pieces an hour. Food lying outside spoils, then
+ * goes (dries up, rots, other animals take it), so a garden holds about twenty at a time
+ * (2.4 an hour times about 9.6 hours on average). There is no cap: a count that depends on
+ * what came before would let a long absence end differently from live play.
+ */
+export const FOOD_BALANCE = {
+  slotMs: 10 * 60_000,
+  chancePerSlot: 0.4,
+  kinds: {
+    // A drop of aphid honeydew, about 1.5 µl at 40 µg sugar per µl (Fischer et al. 2005).
+    honeydew: { weight: 32, sugarMg: 0.06, proteinMg: 0, freshHours: 1, lastsHours: 3 },
+    // A small dead fly, about 2 mg, a fifth of it protein.
+    insect: { weight: 24, sugarMg: 0, proteinMg: 0.4, freshHours: 4, lastsHours: 10 },
+    // Three seeds with their oily, protein-rich elaiosomes, the part the ants eat.
+    seeds: { weight: 20, sugarMg: 0.02, proteinMg: 0.15, freshHours: 8, lastsHours: 20 },
+    // A biscuit crumb of about 3 mg.
+    biscuit: { weight: 18, sugarMg: 2, proteinMg: 0.2, freshHours: 4, lastsHours: 10 },
+    // A thin apple slice, about 0.4 g at 10 % sugar: rare, and a feast.
+    apple: { weight: 6, sugarMg: 40, proteinMg: 0.1, freshHours: 3, lastsHours: 8 },
+  },
+  /** Size variants: a scale of the model; the food in it goes with the volume (scale³). */
+  sizes: [
+    { scale: 0.75, weight: 40 },
+    { scale: 1, weight: 40 },
+    { scale: 1.3, weight: 20 },
+  ],
+  /** Where food may land: on bare soil, clear of stones, plants, leaves and the nest. */
+  placement: {
+    edgeMarginMm: 40,
+    maxLawn: 0.35,
+    clearanceMm: 4,
+    /** A fallen leaf at scale 1 covers about this radius. */
+    leafRadiusMm: 22,
+    entranceClearMm: 30,
+    attempts: 16,
+  },
+} as const;

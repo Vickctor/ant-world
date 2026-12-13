@@ -9,6 +9,7 @@ import { TIME_BALANCE } from '@content/balance/time';
 import { GAME_PHASES } from '@domain/time/GamePhase';
 import { useViewModel } from '@ui/hooks/useViewModel';
 import {
+  formatClockTime,
   formatDecimal,
   formatDuration,
   formatHash,
@@ -22,6 +23,8 @@ import { runSaveBench, type SaveBenchResult } from './saveBench';
 
 /** Biological accelerator presets, up to the allowed maximum. */
 const BIO_PRESETS = [100, 1_000, TIME_BALANCE.debug.maxBioScale] as const;
+/** World accelerator presets (M1-05): a food slot every 10 s, or every second. */
+const WORLD_PRESETS = [60, TIME_BALANCE.debug.maxWorldScale] as const;
 
 export interface DebugPanelProps {
   readonly controller: DebugController;
@@ -88,6 +91,27 @@ export function DebugPanel({ controller, view }: DebugPanelProps) {
             </button>
           ))}
         </Choice>
+        <Choice label={t('debug.world')}>
+          <button
+            type="button"
+            data-testid="debug-world-wall"
+            aria-pressed={vm.worldScaleOverride === null}
+            onClick={() => controller.setWorldScale(null)}
+          >
+            {t('debug.wallTempo')}
+          </button>
+          {WORLD_PRESETS.map((scale) => (
+            <button
+              key={scale}
+              type="button"
+              data-testid={`debug-world-${scale}`}
+              aria-pressed={vm.worldScaleOverride === scale}
+              onClick={() => controller.setWorldScale(scale)}
+            >
+              ×{formatInteger(scale)}
+            </button>
+          ))}
+        </Choice>
         <Choice label={t('debug.phase')}>
           {GAME_PHASES.map((phase) => (
             <button
@@ -113,6 +137,22 @@ export function DebugPanel({ controller, view }: DebugPanelProps) {
         <Value label={t('debug.bioTime')} testId="debug-bio-ms" raw={vm.bioMs}>
           {formatDuration(vm.bioMs)} (×{formatInteger(vm.bioScale)})
         </Value>
+        <Value label={t('debug.worldTime')} testId="debug-world-ms" raw={vm.worldMs}>
+          {vm.worldAheadMs > 0
+            ? t('debug.worldAhead', {
+                time: formatClockTime(vm.worldMs),
+                ahead: formatDuration(vm.worldAheadMs),
+              })
+            : formatClockTime(vm.worldMs)}
+        </Value>
+        {vm.food && (
+          <Value label={t('debug.food')} testId="debug-food" raw={vm.food.count}>
+            {t('debug.foodCount', {
+              count: formatInteger(vm.food.count),
+              spoiled: formatInteger(vm.food.spoiled),
+            })}
+          </Value>
+        )}
       </Group>
 
       <Group title={t('debug.performance')}>

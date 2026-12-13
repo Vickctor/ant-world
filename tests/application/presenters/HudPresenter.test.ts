@@ -32,6 +32,7 @@ function setup(phase: GamePhase, withColony = false) {
       rng: new RngStreams(new SeededRng(1)),
       nest: null,
       colony: withColony ? testColony() : null,
+      food: null,
     },
     scheduler: new SystemScheduler(
       withColony ? [new RuleSystem([new Metabolism()], SPECIES)] : [],

@@ -86,6 +86,18 @@ export function formatRoughDuration(minutes: number): string {
   return part('units.minutes', total);
 }
 
+const clockTimeFormat = new Intl.DateTimeFormat(LOCALE, {
+  month: 'short',
+  day: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+});
+
+/** A moment as "dec. 13. 15:42", in the machine's time zone. */
+export function formatClockTime(epochMs: number): string {
+  return clockTimeFormat.format(epochMs);
+}
+
 /** A 32-bit hash as 8 hex digits. */
 export function formatHash(value: number): string {
   return (value >>> 0).toString(16).padStart(8, '0');

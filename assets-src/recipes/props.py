@@ -1,4 +1,4 @@
-"""The first props (M0-09): food, nest material and a garden pebble, without a rig.
+"""The props: food (M0-09, M1-05), nest material and a garden pebble, without a rig.
 
 Sizes are real millimetres next to a 4 mm Lasius niger worker. Each builder makes one level of
 detail: 0 is the close-up, 2 the far view. Change a look here (radii, slots, segment counts),
@@ -8,7 +8,7 @@ never in the generated .blend.
 import math
 import random
 
-from mathutils import Matrix
+from mathutils import Matrix, Vector
 
 from hvart.meshgen.primitives import MeshBuilder
 
@@ -20,6 +20,9 @@ def build(ctx) -> None:
              budget=(800, 300, 100))
     ctx.prop("biscuit_crumb", "kekszmorzsa", biscuit_crumb, "box", "biscuit",
              budget=(120, 40, 12))
+    ctx.prop("seeds", "magvak", seeds, "ellipsoid", "seed", budget=(400, 180, 60))
+    ctx.prop("apple_slice", "almaszelet", apple_slice, "box", "apple_flesh",
+             budget=(360, 140, 48))
     ctx.prop("soil_pellet", "földgolyó", soil_pellet, "ellipsoid", "soil", budget=(120, 40, 12))
     ctx.prop("waste", "hulladék", waste, "box", "waste", budget=(240, 100, 48))
     ctx.prop("pebble", "kavics", pebble, "ellipsoid", "stone", budget=(400, 120, 40))
@@ -77,6 +80,47 @@ def biscuit_crumb(mb: MeshBuilder, lod: int, rng: random.Random) -> None:
     for face in faces:
         if abs(face.normal.z) < 0.55 and rng.random() < 0.35:
             mb.paint((face,), "biscuit_dark")
+
+
+def seeds(mb: MeshBuilder, lod: int, rng: random.Random) -> None:
+    """Three violet seeds, each about 1.5 mm, with the pale oily elaiosome ants carry them for."""
+    segments, rings = ((8, 5), (6, 4), (4, 3))[lod]
+    spots = ((-0.75, -0.35, 20.0), (0.7, -0.5, 145.0), (0.05, 0.75, 260.0))
+    for x, y, angle in spots[: (3, 3, 2)[lod]]:
+        turn = Matrix.Rotation(math.radians(angle + rng.uniform(-12, 12)), 3, "Z")
+        seed = mb.ellipsoid((x, y, 0.36), (0.78, 0.46, 0.38), segments, rings, "seed",
+                            rotation=turn)
+        mb.flatten_below(seed, 0.0)
+        mb.paint_by_normal(seed, up="seed", side="seed", down="seed_dark", down_below=-0.2)
+        if lod < 2:
+            # The elaiosome sits on the seed's tip.
+            tip = turn @ Vector((0.72, 0.0, 0.0))
+            mb.ellipsoid((x + tip.x, y + tip.y, 0.38), (0.3, 0.26, 0.24), (6, 4)[lod],
+                         (4, 3)[lod], "elaiosome", rotation=turn)
+
+
+def apple_slice(mb: MeshBuilder, lod: int, rng: random.Random) -> None:
+    """An apple wedge, about 16 mm long, lying on a cut face: red skin on its round back,
+    lighter where it faces up, and pale flesh on the cut faces."""
+    along, arc = ((9, 5), (6, 3), (4, 2))[lod]
+    half_length = 8.0
+    radius = 7.0
+    opening = math.radians(48)
+    rings = []
+    for i in range(along + 1):
+        # Rounded ends: the wedge narrows towards the stalk and the blossom.
+        t = -0.94 + 1.88 * i / along
+        r = radius * math.sqrt(1.0 - t * t) ** 0.8
+        y = t * half_length
+        ring = [(-radius * 0.45, y, 0.0)]
+        for k in range(arc + 1):
+            a = opening * k / arc
+            ring.append((-radius * 0.45 + r * math.cos(a), y, r * math.sin(a)))
+        rings.append(ring)
+    # Edges: core → skin along the ground, the skin's arc, then the upper cut face back.
+    slots = ["apple_flesh_dark"] + ["apple_skin"] * (arc - 1) + ["apple_skin_light",
+                                                                 "apple_flesh"]
+    mb.loft(rings, "apple_flesh_dark", edge_slots=slots)
 
 
 def soil_pellet(mb: MeshBuilder, lod: int, rng: random.Random) -> None:

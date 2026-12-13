@@ -111,8 +111,8 @@ hangyavilag/
                             az M1-06-ig a kolónia helyettesítő viselkedése)
       world/                World, Region (RegionId, Portal), SurfaceTerrain, SurfaceNav, GardenBlueprint,
                             GardenGround (a tervrajzból terep, borítás, akadályok), Zone (kamrák célja → zónák),
-                            Habitat, HabitatBlueprint, PlantStem, Item, FoodSpawner, AphidColony, MarkRegistry,
-                            MoistureField
+                            Habitat, HabitatBlueprint, PlantStem, Item, FoodItem, SurfaceFood (a kert élelme),
+                            FoodSpawner (résenkénti húzás), FoodSystem, AphidColony, MarkRegistry, MoistureField
       soil/                 VoxelGrid, SoilMaterial, VoxelChangeLog, ChunkLayout, NestBlueprint,
                             soilCommandHandlers, GranularSettler, StabilityRule
       nav/                  NavGraph, NavSpace, Adjacency, DistanceField (+ FieldBuilder), Pathfinder, Occupancy
@@ -157,7 +157,8 @@ hangyavilag/
                             ViewSwitcher (+ ViewPath), GardenViewPath, SliceViewPath, CameraDirector (nagyítás a
                             nézeteken át), LightingRig, Backdrop
       garden/               terrainMesh (GroundShape → háló), TerrainView, GrassField, grassTuft, grassLod,
-                            GardenDecorView (kövek, levelek, növények, assetenként egy háló), GardenPropsView
+                            GardenDecorView (kövek, levelek, növények, assetenként egy háló), FoodView (az élelem,
+                            fajtánként egy friss és egy romlott háló), GardenPropsView
                             (a mérőjelenet kellékei), PlantView, WeatherView, SeasonTint
       crowd/                antRig (csontszerződés), antColors (színtábla), placeholderAnt, syntheticClips,
                             AntCrowdView, SnapshotCrowdWriter (pillanatkép → példányok, kasztonkénti méret),
@@ -226,7 +227,9 @@ class RngStreams { stream(name: string): Rng; states(): Record<string, RngState>
 type DomainEvent =
   | { type: 'PhaseChanged'; from: GamePhase; to: GamePhase }
   | { type: 'CommandRejected'; command: string; reason: RejectionCode }   // ismeretlen típus is lehet
-  // később: AntEclosed, AntDied, EggsLaid, FoodAppeared, FoodDelivered, WeatherChanged, ChamberDug,
+  | { type: 'FoodAppeared' | 'FoodSpoiled'; id: number; kind: FoodKind }  // M1-05
+  | { type: 'FoodGone'; id: number; kind: FoodKind; spoiled: boolean }    // M1-05
+  // később: AntEclosed, AntDied, EggsLaid, FoodDelivered, WeatherChanged, ChamberDug,
   //         MoldAppeared, MilestoneReached, UpgradeBought…
 
 interface EventSink { emit(e: DomainEvent): void }
@@ -385,7 +388,8 @@ interface ReserveLedger {
 
 | Óra | Forrás | Mire való |
 | --- | --- | --- |
-| Fali óra | `WallClock.nowEpochMs()` (infrastruktúra) | Távollét mérése, napszak, évszak, a véletlen világ résidői |
+| Fali óra | `WallClock.nowEpochMs()` (infrastruktúra) | Távollét mérése, napszak, évszak |
+| A kert ideje (`worldMs`) | `GameClock`, `worldMs += worldScale × Δfali` | A véletlen világ résidői (élelem, az M1-09-től időjárás); a fali időt követi, csak a debug világgyorsító viszi előre ([ADR-0023](adr/0023-veletlen-elelem-es-a-kert-ideje.md)) |
 | Monoton óra | `WallClock.monotonicMs()` | Képkockák közötti idő |
 | Szimulációs idő (`simMs`) | `GameClock` | Mozgás; élőben 1:1 a valós idővel |
 | Biológiai idő (`bioMs`) | `GameClock`, `bioMs += bioScale × dt` | Minden szabály (fejlődés, fogyasztás, elhullás) |
@@ -401,9 +405,13 @@ interface TimePolicy { readonly bioScale: number; readonly offline: 'frozen' | '
 class TimeController implements TimePolicy {   // az aktuális fázis és a hatályos szabály
   readonly phase: GamePhase;
   readonly bioScaleOverride: number | null;    // debug időgyorsító; amíg be van állítva, felülírja a fázisét
+  readonly worldScaleOverride: number | null;  // M1-05: debug világgyorsító (1–600) a kert idejének
 }
 
-class GameClock { tick; simMs; bioMs; wallMs; advance(dtSim: SimMs, bioScale: number, wall: EpochMs): void }
+class GameClock {
+  tick; simMs; bioMs; wallMs; worldMs;
+  advance(dtSim: SimMs, bioScale: number, wall: EpochMs, worldScale = 1): void;
+}
 
 interface Calendar {                     // port; a domain nem ismeri az időzónát
   localMinuteOfDay(at: EpochMs): number;
@@ -507,9 +515,13 @@ type WeatherKind = 'clear' | 'overcast' | 'rain' | 'drought' | 'heat' | 'frost' 
 interface WeatherState { readonly kind: WeatherKind; readonly since: EpochMs; readonly wetness: number }
 ```
 
-- **Résekhez kötött véletlen:** az időjárás (1 órás rések) és a véletlen élelem (10 perces rések) a fali idő rögzített réseihez tartozik. Minden rés a saját folyamából húz (`hash(seed, résindex)`), így ugyanaz történik, akár élőben 1 másodperces, akár távollétben 5 perces lépésekkel jutunk át rajta. Egy lépés a közben lezárult összes rést sorban feldolgozza.
+- **Résekhez kötött véletlen:** az időjárás (1 órás rések) és a véletlen élelem (10 perces rések) a kert idejének (`worldMs`, a fali időt követi) rögzített réseihez tartozik. Minden rés a saját folyamából húz (`hash(seed, résindex)`), így ugyanaz történik, akár élőben 1 másodperces, akár távollétben 5 perces lépésekkel jutunk át rajta. Egy lépés a közben lezárult összes rést sorban feldolgozza; amit egy rés hozott, az nem függhet attól, mi van már a világban.
 - **Időjárás:** Markov-lánc a réseken, az évszak súlyaival. Az eső nedvesíti a felszín és a szelet felső rétegeit, elmossa a kint maradt élelmet, és behúzódásra készteti a hangyákat; a szárazság és a hőség párologtat.
-- **Élelem:** a `FoodSpawner` résenként dönt arról, jelenik-e meg új élelem, milyen fajta és hol (a felszín szabad helyei közül, az évszak és az időjárás súlyaival). Az új tárgy azonosítója a résből származik.
+- **Élelem** (M1-05, [ADR-0023](adr/0023-veletlen-elelem-es-a-kert-ideje.md)):
+  - A `FoodSpawner` résenként dönt arról, jelenik-e meg új élelem (40%), milyen fajta, mekkora és hol (a csupasz talaj szabad helyei közül; az évszak és az időjárás súlyai az M1-08-tól és az M1-09-től). Az új tárgy azonosítója a résből származik.
+  - A `FoodSystem` (`food`, másodpercenként) húzza a lezárult réseket, és a `SurfaceFood` darabjait a megjelenéskor rögzített időkben romlottnak jelöli, majd kiveszi (`FoodAppeared`, `FoodSpoiled`, `FoodGone`).
+  - Egy hosszú távollét után csak a legutóbbi 121 rést húzza: a régebbiek élelme addigra eltűnt volna.
+  - A mentésben a `time.worldMs`, a `time.worldScaleOverride` és a `world.food` tartja (4-es séma).
 - **Levéltetű-telep:** az `AphidColony` egy növényhez kötött populáció logisztikus, évszakfüggő növekedéssel (télen tojásként telel). A gondozó dolgozók számával arányosan mézharmatot ad, amit a hangyák a begyükben visznek haza.
 - **Hőmérséklet:** a hangya helyén (felszín: levegő; szelet: a mélység szerinti talajhőmérséklet) a `ThermalResponse` adja az aktivitási szorzót. Ez lassítja a mozgást és a munkát; küszöb alatt a hangya pihen, és a melegebb mélység felé húzódik. A fiókák és a királynő ütemét a kamrájuk hőmérséklete skálázza.
 - **Tél:** a `Rationing` szintje a fogyasztást és a kockázatot állítja; a lezárt bejárat (földdel eltömött `Portal`) csökkenti a hőveszteséget és a beszivárgást. A telelőkamra a kamrajelölésből és a fészeképítészből jön.
@@ -713,6 +725,7 @@ A játékos minden akciója egy **szerializálható parancsadat**. A vezérlők 
 type Command =
   | { type: 'DebugSetBioScale'; scale: number | null }   // M0-03: debug időgyorsító (null = kikapcsolás)
   | { type: 'DebugSetPhase'; phase: GamePhase }          // M0-03: debug fázisváltás
+  | { type: 'DebugSetWorldScale'; scale: number | null } // M1-05: debug világgyorsító a kert idejének
   | { type: 'DebugDig'; x: number; y: number; radius: number; depth: number; fill: boolean }
                                                          // M0-08: korong kiásása / betemetése a szeletben
   | { type: 'DebugSetWeather'; kind: WeatherKind | null } // M1-től: időjárás kényszerítése
@@ -744,7 +757,8 @@ Az **eseménybusz csak diszkrét tényeket** visz (kikelt, elpusztult, új élel
 ```ts
 interface SimulationPort {
   send(cmd: Command): void;                          // elutasítás esetén CommandRejected esemény jön
-  query<Q extends Query>(q: Q): QueryResult<Q>;      // Time, StateHash (M0-04), Colony (M1-02), Ant (M1-03), Needs (M1-04)
+  query<Q extends Query>(q: Q): QueryResult<Q>;      // Time, StateHash (M0-04), Colony (M1-02), Ant (M1-03), Needs (M1-04),
+                                                     // Food (M1-05, verzió szerint gyorsítótárazva)
   readonly snapshots: SnapshotBuffer | null;         // M0-08-tól: előző és aktuális pillanatkép az interpolációhoz
   on<K extends DomainEvent['type']>(type: K, h: Handler<K>): Unsubscribe;
 }

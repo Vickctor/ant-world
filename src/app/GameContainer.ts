@@ -19,6 +19,7 @@ import { SaveService } from '@application/SaveService';
 import type { SimulationPort } from '@application/SimulationPort';
 import { SnapshotBuffer } from '@application/SnapshotBuffer';
 import { STARTING_COLONY } from '@content/balance/colony';
+import { FOOD_BALANCE } from '@content/balance/food';
 import { NEEDS_BALANCE } from '@content/balance/needs';
 import { GARDEN_PATCH } from '@content/blueprints/gardenPatch';
 import { NEST_SLICE } from '@content/blueprints/nestSlice';
@@ -53,7 +54,10 @@ import { GameClock } from '@domain/time/GameClock';
 import type { GamePhase } from '@domain/time/GamePhase';
 import { TimeController } from '@domain/time/TimeController';
 import { TIME_COMMAND_HANDLERS } from '@domain/time/timeCommandHandlers';
+import { FoodSpawner } from '@domain/world/FoodSpawner';
+import { FoodSystem } from '@domain/world/FoodSystem';
 import { GardenGround } from '@domain/world/GardenGround';
+import { SurfaceFood } from '@domain/world/SurfaceFood';
 import { nestZones, type Zone, zoneFor } from '@domain/world/Zone';
 import { BrowserWallClock } from '@infrastructure/time/BrowserWallClock';
 import { RafFrameScheduler } from '@infrastructure/time/RafFrameScheduler';
@@ -141,7 +145,9 @@ export class GameContainer {
     if (resume?.game.world.colony?.stores === null) {
       stockReserve(colony, species, STARTING_COLONY.reserveBioDays);
     }
-    const state: SimState = { ...loaded, nest, colony };
+    // …and before M1-05 no garden food: an empty garden, drawing from the slot it is in.
+    const food = loaded.food ?? new SurfaceFood();
+    const state: SimState = { ...loaded, nest, colony, food };
     this.world = { ground: new GardenGround(GARDEN_PATCH), nest, zones };
 
     this.snapshots = new SnapshotBuffer(colony.population.size);
@@ -155,7 +161,11 @@ export class GameContainer {
       snapshots: this.snapshots,
     });
     const economy = new RuleSystem([new Metabolism()], species);
-    const scheduler = new SystemScheduler([this.motion.wander, economy], BASE_STEP_MS);
+    const garden = new FoodSystem(
+      new FoodSpawner(state.config.seed, this.world.ground, FOOD_BALANCE),
+      FOOD_BALANCE,
+    );
+    const scheduler = new SystemScheduler([this.motion.wander, economy, garden], BASE_STEP_MS);
     // A system the save does not know yet starts at the save's clock, not at zero.
     if (resume) scheduler.restoreTimings(resume.game.systems, state.clock);
     const simulation = new Simulation({
@@ -269,6 +279,7 @@ function newGameState(options: GameOptions): SimState {
     rng: new RngStreams(new SeededRng(options.seed)),
     nest: null,
     colony: null,
+    food: null,
   };
 }
 

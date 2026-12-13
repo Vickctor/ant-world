@@ -131,6 +131,7 @@ export class SpikeWorld {
         rng: input.rng,
         nest: this.grid,
         colony: null,
+        food: null,
       },
       scheduler: new SystemScheduler([this.npc], BASE_STEP_MS),
       commands: new CommandProcessor({

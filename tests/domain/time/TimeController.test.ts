@@ -38,6 +38,19 @@ describe('TimeController', () => {
     expect(time.bioScaleOverride).toBeNull();
   });
 
+  it('runs the garden on the wall time unless the debug accelerator says otherwise', () => {
+    const time = new TimeController('established');
+    expect(time.worldScale).toBe(1);
+    time.setWorldScaleOverride(600);
+    expect(time.worldScale).toBe(600);
+    expect(time.worldScaleOverride).toBe(600);
+    for (const scale of [0.5, 0, Number.NaN, TIME_BALANCE.debug.maxWorldScale + 1]) {
+      expect(() => time.setWorldScaleOverride(scale)).toThrow(RangeError);
+    }
+    time.setWorldScaleOverride(null);
+    expect(time.worldScale).toBe(1);
+  });
+
   it('recognises game phases', () => {
     expect(isGamePhase('founding')).toBe(true);
     expect(isGamePhase('hibernation')).toBe(false);
