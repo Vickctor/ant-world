@@ -19,9 +19,14 @@ export interface DebugViewModel {
   readonly phase: GamePhase;
   readonly bioScale: number;
   readonly bioScaleOverride: number | null;
+  readonly worldScale: number;
+  readonly worldScaleOverride: number | null;
   readonly tick: number;
   readonly simMs: number;
   readonly bioMs: number;
+  /** The garden's time (epoch ms), and how far it is ahead of the game's wall time. */
+  readonly worldMs: number;
+  readonly worldAheadMs: number;
   readonly stateHash: number;
   readonly fps: number;
   readonly frameMs: number;
@@ -40,6 +45,8 @@ export interface DebugViewModel {
   readonly save: SaveViewModel | null;
   /** Null without a colony. */
   readonly colony: ColonyDebugModel | null;
+  /** Food in the garden, and how much of it has spoiled; null without a garden. */
+  readonly food: { readonly count: number; readonly spoiled: number } | null;
 }
 
 /** Who is in the colony, until the ant card arrives (M1-03). */
@@ -115,9 +122,13 @@ export class DebugPresenter extends Presenter<DebugViewModel> {
       phase: time.phase,
       bioScale: time.bioScale,
       bioScaleOverride: time.bioScaleOverride,
+      worldScale: time.worldScale,
+      worldScaleOverride: time.worldScaleOverride,
       tick: time.tick,
       simMs: time.simMs,
       bioMs: time.bioMs,
+      worldMs: time.worldMs,
+      worldAheadMs: time.worldMs - time.wallMs,
       stateHash: port.query({ type: 'StateHash' }),
       fps: stats.framesPerSecond,
       frameMs: stats.averageFrameMs,
@@ -133,7 +144,19 @@ export class DebugPresenter extends Presenter<DebugViewModel> {
       start,
       save: saves ? { ...saves.stats } : null,
       colony: DebugPresenter.#colony(port, previous?.colony ?? null),
+      food: DebugPresenter.#food(port, previous?.food ?? null),
     };
+  }
+
+  static #food(port: SimulationPort, previous: DebugViewModel['food']): DebugViewModel['food'] {
+    const info = port.query({ type: 'Food' });
+    if (!info) return null;
+    let spoiled = 0;
+    for (const item of info.items) if (item.spoiled) spoiled++;
+    const count = info.items.length;
+    return previous?.count === count && previous.spoiled === spoiled
+      ? previous
+      : { count, spoiled };
   }
 
   /** The previous object when nothing changed, so the panel does not redraw the list. */

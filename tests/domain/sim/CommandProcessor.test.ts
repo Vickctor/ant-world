@@ -42,6 +42,9 @@ describe('CommandProcessor', () => {
     [{ type: 'DebugSetBioScale', scale: Number.NaN }, 'invalid-value'],
     [{ type: 'DebugSetBioScale', scale: 1e9 }, 'invalid-value'],
     [{ type: 'DebugSetBioScale', scale: null }, 'no-change'],
+    [{ type: 'DebugSetWorldScale', scale: 0.5 }, 'invalid-value'],
+    [{ type: 'DebugSetWorldScale', scale: 601 }, 'invalid-value'],
+    [{ type: 'DebugSetWorldScale', scale: null }, 'no-change'],
     [{ type: 'DebugSetPhase', phase: 'established' }, 'no-change'],
     [{ type: 'DebugSetPhase', phase: 'winter' } as unknown as Command, 'invalid-value'],
   ])('rejects %j with %s and changes nothing', (command, reason) => {
@@ -51,6 +54,7 @@ describe('CommandProcessor', () => {
     expect(sink.events).toEqual([{ type: 'CommandRejected', command: command.type, reason }]);
     expect(state.time.phase).toBe('established');
     expect(state.time.bioScaleOverride).toBeNull();
+    expect(state.time.worldScaleOverride).toBeNull();
   });
 
   it('rejects unknown command types, including prototype keys', () => {

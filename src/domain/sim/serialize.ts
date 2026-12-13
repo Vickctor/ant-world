@@ -17,12 +17,16 @@ export function serialize(state: SimState, scheduler: SystemScheduler): SaveGame
       ...clock,
       phase: state.time.phase,
       bioScaleOverride: state.time.bioScaleOverride,
+      worldScaleOverride: state.time.worldScaleOverride,
     },
     rng: state.rng.states(),
     systems: scheduler.timings(),
     world: {
       nest: state.nest ? saveGrid(state.nest) : null,
       colony: state.colony ? saveColony(state.colony) : null,
+      food: state.food
+        ? { lastSlot: state.food.lastSlot, items: state.food.items.map((item) => item.data()) }
+        : null,
     },
   };
 }

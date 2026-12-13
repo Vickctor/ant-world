@@ -4,6 +4,7 @@
 /** Every asset the game knows, with its kind. */
 export const ASSET_KINDS = {
   ant_worker: 'creature',
+  apple_slice: 'prop',
   biscuit_crumb: 'prop',
   dandelion: 'prop',
   dead_insect: 'prop',
@@ -14,6 +15,7 @@ export const ASSET_KINDS = {
   leaf_oak: 'prop',
   palette: 'texture',
   pebble: 'prop',
+  seeds: 'prop',
   soil_pellet: 'prop',
   stone_flat: 'prop',
   stone_mossy: 'prop',
@@ -35,5 +37,14 @@ export const ASSET_GROUPS = {
     'dandelion',
   ],
   palette: ['palette'],
-  props: ['honeydew_drop', 'dead_insect', 'biscuit_crumb', 'soil_pellet', 'waste', 'pebble'],
+  props: [
+    'honeydew_drop',
+    'dead_insect',
+    'biscuit_crumb',
+    'seeds',
+    'apple_slice',
+    'soil_pellet',
+    'waste',
+    'pebble',
+  ],
 } as const;

@@ -33,6 +33,7 @@ export function createState(seed = 1, phase: GamePhase = 'established'): SimStat
     rng: new RngStreams(new SeededRng(seed)),
     nest: null,
     colony: null,
+    food: null,
   };
 }
 

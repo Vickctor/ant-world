@@ -11,6 +11,7 @@ import type { SimulationDriver } from './SimulationDriver';
 import type {
   AntDetail,
   ColonyInfo,
+  FoodInfo,
   Query,
   QueryResult,
   QueryResults,
@@ -35,6 +36,8 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
   readonly #events: EventBus;
   readonly #activities: AntActivities | null;
   readonly #needs: NeedsEvaluator | null;
+  /** The last food answer, kept while the garden's version stays the same. */
+  #food: FoodInfo | null = null;
 
   constructor(simulation: Simulation, events: EventBus, parts: LocalPortParts = {}) {
     this.#simulation = simulation;
@@ -95,6 +98,8 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
         const colony = this.#simulation.colony;
         return colony && this.#needs ? this.#needs.evaluate(colony) : null;
       }
+      case 'Food':
+        return this.#foodInfo();
     }
   }
 
@@ -108,6 +113,26 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
       bornAt: ant.bornAt,
       activity: this.#activities?.activityOf(id) ?? null,
     };
+  }
+
+  #foodInfo(): FoodInfo | null {
+    const food = this.#simulation.food;
+    if (!food) return null;
+    if (this.#food?.version !== food.version) {
+      this.#food = {
+        version: food.version,
+        items: food.items.map(({ id, kind, scale, x, z, yaw, spoiled }) => ({
+          id,
+          kind,
+          scale,
+          x,
+          z,
+          yaw,
+          spoiled,
+        })),
+      };
+    }
+    return this.#food;
   }
 
   #colonyInfo(): ColonyInfo | null {
@@ -130,9 +155,12 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
       simMs: clock.simMs,
       bioMs: clock.bioMs,
       wallMs: clock.wallMs,
+      worldMs: clock.worldMs,
       phase: time.phase,
       bioScale: time.bioScale,
       bioScaleOverride: time.bioScaleOverride,
+      worldScale: time.worldScale,
+      worldScaleOverride: time.worldScaleOverride,
       offline: time.offline,
     };
   }

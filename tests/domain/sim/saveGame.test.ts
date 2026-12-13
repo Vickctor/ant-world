@@ -8,6 +8,7 @@ describe('serialize and hydrate', () => {
   it('continue a game exactly like the run that never stopped', () => {
     const unbroken = saveTestSimulation({ seed: 9 });
     unbroken.enqueue({ type: 'DebugSetPhase', phase: 'founding' });
+    unbroken.enqueue({ type: 'DebugSetWorldScale', scale: 600 });
     runSteps(unbroken, 120);
     const save = unbroken.save();
     const hashAtSave = unbroken.stateHash();
@@ -19,6 +20,9 @@ describe('serialize and hydrate', () => {
     expect(resumed.time.phase).toBe('founding');
     runSteps(resumed, 300);
     expect(resumed.stateHash()).toBe(unbroken.stateHash());
+    // The garden had food at the save, and more came after.
+    expect(save.world.food?.items.length).toBeGreaterThan(0);
+    expect(resumed.food?.items.length).toBeGreaterThan(save.world.food?.items.length ?? 0);
   });
 
   it('take a copy that the running game does not change', () => {
@@ -53,6 +57,9 @@ describe('parseSaveGame', () => {
     ['time.simMs', 'time.simMs', () => Number.NaN],
     ['time.phase', 'time.phase', () => 'winter'],
     ['time.bioScaleOverride', 'time.bioScaleOverride', () => 0],
+    ['time.worldScaleOverride', 'time.worldScaleOverride', () => 0.5],
+    ['time.worldMs', 'time.worldMs', () => 0],
+    ['time.worldMs', 'time.worldMs', () => '1'],
     ['rng.digger.words', 'rng.digger.words', () => [0, 0, 0, 0]],
     ['rng.digger.words', 'rng.digger.words', () => [1, 2, 3]],
     ['rng.digger.words.0', 'rng.digger.words.0', () => 2 ** 32],
@@ -77,6 +84,16 @@ describe('parseSaveGame', () => {
     ['world.colony.stores', 'world.colony.stores', () => 5],
     ['world.colony.stores.sugar', 'world.colony.stores.sugar', () => -1],
     ['world.colony.stores.protein', 'world.colony.stores.protein', () => '3'],
+    ['world.food', 'world.food', () => 3],
+    ['world.food.lastSlot', 'world.food.lastSlot', () => 1.5],
+    ['world.food.items', 'world.food.items', () => ({})],
+    ['world.food.items.1.id', 'world.food.items.1.id', (old) => (old as number) - 8_000],
+    ['world.food.items.0.kind', 'world.food.items.0.kind', () => 'cake'],
+    ['world.food.items.0.scale', 'world.food.items.0.scale', () => 0],
+    ['world.food.items.0.x', 'world.food.items.0.x', () => Number.NaN],
+    ['world.food.items.0.goneAt', 'world.food.items.0.goneAt', () => 0],
+    ['world.food.items.0.spoiled', 'world.food.items.0.spoiled', () => 'no'],
+    ['world.food.items.0.sugarMg', 'world.food.items.0.sugarMg', () => -1],
     [
       'world.colony.ants',
       'world.colony.ants',
@@ -116,9 +133,22 @@ describe('parseSaveGame', () => {
     expect(hydrate(parsed).colony?.stores.amount('sugar')).toBe(0);
   });
 
-  it('accepts a game without a nest or a colony', () => {
-    const save = { ...sampleSave(), world: { nest: null, colony: null } };
-    expect(parseSaveGame(save, MATERIALS).world).toEqual({ nest: null, colony: null });
+  it('keeps the garden’s food and time', () => {
+    const save = sampleSave();
+    const food = save.world.food;
+    expect(food?.items.length).toBeGreaterThanOrEqual(2);
+    expect(save.time.worldScaleOverride).toBe(600);
+    expect(save.time.worldMs).toBeGreaterThan(save.time.wallMs);
+    const state = hydrate(parseSaveGame(save, MATERIALS));
+    expect(state.food?.lastSlot).toBe(food?.lastSlot);
+    expect(state.food?.items.map((item) => item.data())).toEqual(food?.items);
+    expect(state.clock.worldMs).toBe(save.time.worldMs);
+    expect(state.time.worldScaleOverride).toBe(600);
+  });
+
+  it('accepts a game without a nest, a colony or a garden', () => {
+    const save = { ...sampleSave(), world: { nest: null, colony: null, food: null } };
+    expect(parseSaveGame(save, MATERIALS).world).toEqual({ nest: null, colony: null, food: null });
   });
 });
 

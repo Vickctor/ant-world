@@ -65,7 +65,7 @@ tests/tools/assets/          a Node-eszközök tesztjei (elavulás, validálás,
 | `env.py` | Verzióellenőrzés, gyári alaphelyzet, mértékegységek (1 egység = 1 mm), seed (`rng_for(id)`), 30 fps, a generált `.blend` mentése jelölővel |
 | `recipe.py` | `RecipeContext`: a recept ezen jelenti be a tételeit (`prop`, `texture`, `creature`); a `finish()` LOD-onként épít, ellenőriz, exportál, előnézetet renderel, és visszaadja az eredményt (a részek ujjlenyomatával) a Node-nak. Átvett fájlnál az `adopt()` és a `finish_adopted()` ugyanezt a megnyitott `.blend`-ből teszi |
 | `palette.py` | Színhely-nevek → palettacella, `palette.png` írása, `uv_for(slot)` |
-| `meshgen/primitives.py` | `MeshBuilder`: bmesh-alapú ellipszoid, csiszolt kő (`gem`), cső, esztergált forma, vékony lemez körvonalból (`slab`: levelek, hajlítással); zajosítás, festés normális szerint, talajra helyezés; háromszögelés rögzített lapsorrenddel |
+| `meshgen/primitives.py` | `MeshBuilder`: bmesh-alapú ellipszoid, csiszolt kő (`gem`), cső, esztergált forma, vékony lemez körvonalból (`slab`: levelek, hajlítással), keresztmetszeteken átvezetett test (`loft`: almacikk, élenként festve); zajosítás, festés normális szerint, talajra helyezés; háromszögelés rögzített lapsorrenddel |
 | `meshgen/ant.py` | A hangya testrészei szintenként (fej, szem csillanással, tor, potrohnyél, potroh, lábszelvények, csápok, rágók), csontonként festve |
 | `creature/spec.py`, `creature/rig.py`, `creature/build.py` | `AntSpec` (arányok, lábak, járás); `RigBuilder` (csontok az `AntSpec`-ből, nem kapcsolt, mind deformáló) és `rig_from_armature` (a csontváz tényleges nyugalmi pózából); a lény építése, megkeresése egy átvett fájlban, részenkénti újragenerálása és közzététele |
 | `anim/kinematics.py`, `anim/gait.py`, `anim/clips.py` | Analitikus kétcsontos IK és csonttranszformációk, háromtámaszú járás és `idle`, a pózokból action |
@@ -206,7 +206,7 @@ root
 
 - **Királynő:** az `AntSpec` felülírása (kb. kétszeres méret, nagyobb tor és potroh, szárnycsonkok vagy leszálláskor szárnyak), saját csonttáblával, `lay` és `dealate` klippel.
 - **Pete, lárva, báb, földgolyó, hulladék, penészfolt:** csontváz nélküli kellékek egy közös `props.glb` fájlban; a lárva enyhe mozgását a csúcsárnyaló adja.
-- **Ételek** (`food.glb`): mézharmatcsepp, elhullott rovarok (tücsök, légy), magvak, gyümölcsdarab; játékos ételmaradék: kekszmorzsa, almaszelet, süteménydarab. A nagy darabok fogyását a nézet több, csökkenő méretű változattal mutatja.
+- **Ételek** (a `props.py` kellékei között): mézharmatcsepp, elhullott légy, magvak (három ibolyamag elaioszómával), kekszmorzsa, almaszelet (az M1-05-ben); később tücsök, gyümölcsdarab, süteménydarab. A méretváltozatok a modell nagyítása (0,75 / 1 / 1,3), a romlott darab az anyag sötétebb másolata ([ADR-0023](adr/0023-veletlen-elelem-es-a-kert-ideje.md)). A nagy darabok fogyását a nézet csökkenő mérettel mutatja (M1-06).
 - **Levéltetű:** kis, csontváz nélküli kellék, enyhe csúcsárnyalós mozgással, a növényszáron példányosítva.
 - **Tetem:** a dolgozó hangya `dead` klippel és deszaturált palettasorral, külön modell nélkül.
 
@@ -217,7 +217,7 @@ root
 | Paletta, első kellékek (mézharmatcsepp, elhullott rovar, kekszmorzsa, földgolyó, hulladék, kavics) | M0-09 |
 | Dolgozó hangya v1 (háló, csontváz, `idle`, `walk`) | M0-10 |
 | Kert: kövek, lehullott levelek, kerti növény (pitypang), háttér (sövény, kerítés); a terep és a fű TypeScriptben készül | M1-01 |
-| Ételek: természetes táplálék és ételmaradék | M1-05 |
+| Ételek: magvak, almaszelet (a többi már az M0-09-ben elkészült) | M1-05 |
 | `carry_walk`, `feed` | M1-06 |
 | Levéltetű, a telep növénye, `tend` | M1-07 |
 | Esőcsepp, pocsolyafolt | M1-09 |
@@ -285,6 +285,7 @@ A Three.js-ben nincs példányosított, csontozott háló, és 300 külön `Skin
   - a CPU csak a kamera mozdulásakor csomagolja újra a látható csomókat: látógúla-vágás, és 600 mm-en túl a távolsággal arányos ritkítás (legalább 35% marad); a kieső csomók zsugorodva tűnnek el, a megmaradók szélesebbek lesznek;
   - kétoldalas, árnyékot kap, de nem vet;
   - sűrűség a gyepen: alacsony fokozaton 50, közepesen 120, magason 300 csomó/dm².
+- **Élelem:** a `FoodView` fajtánként egy friss és egy romlott hálóba süti a darabokat a `GardenDecorView` sütőjével, a terep legalacsonyabb pontjára a darab alatt; csak akkor épít újra, ha az élelem változott (óránként néhányszor).
 - **Növények, kövek, levelek:** kevés, palettaanyagú modell (`garden_props.py`); a `GardenDecorView` assetenként egyetlen összevont hálóba süti az összes helyüket, így a díszlet hét rajzolási hívás. A köveket a tervrajz sugarához méretezi (ugyanezt kerülik a hangyák). A levéltetű-telep növénye külön modell lesz, mert a hangyák járnak rajta.
 - **Szelet háló:** surface nets chunkonként a workerben, 1–2 simító menettel; a határcellák csúcsai a metszetsíkra illeszkednek, így éles, lapos metszet látszik a járatok körvonalával. A szelet teteje a felszíni bejáratnál találkozik a tereppel.
 - **Csúcsadatok:** szín = a talajtípus alapszíne, alfa = voxel-környezeti takarás (26 szomszéd alapján); egy 4 × u8 attribútum: talajtípus, mélység a metszetsíktól, lazaság, tartalék.

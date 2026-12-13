@@ -1,0 +1,137 @@
+import { FNV_START, fnvWord, hashString, mix32 } from '../core/hash';
+import type { Rng } from '../core/Rng';
+import { SeededRng } from '../core/SeededRng';
+import { MS_PER_HOUR } from '../core/units';
+import { FOOD_KINDS, FoodItem, type FoodKind } from './FoodItem';
+import type { GardenGround } from './GardenGround';
+
+export interface FoodKindBalance {
+  /** How often this kind comes, against the others' weights. */
+  readonly weight: number;
+  readonly sugarMg: number;
+  readonly proteinMg: number;
+  /** Garden hours it stays fresh, and after which it is gone. */
+  readonly freshHours: number;
+  readonly lastsHours: number;
+}
+
+/** The random food's numbers (content/balance/food.ts). */
+export interface FoodBalance {
+  readonly slotMs: number;
+  readonly chancePerSlot: number;
+  readonly kinds: Readonly<Record<FoodKind, FoodKindBalance>>;
+  readonly sizes: readonly { readonly scale: number; readonly weight: number }[];
+  readonly placement: {
+    readonly edgeMarginMm: number;
+    readonly maxLawn: number;
+    readonly clearanceMm: number;
+    readonly leafRadiusMm: number;
+    readonly entranceClearMm: number;
+    readonly attempts: number;
+  };
+}
+
+/** Food ids: a slot's index times this, so a slot can later bring more than one piece. */
+export const FOOD_IDS_PER_SLOT = 8;
+
+const SLOT_SALT = hashString('food-slot');
+
+/**
+ * Decides what one time slot brings (docs/ARCHITECTURE.md "Évszak, időjárás és a véletlen
+ * világ"): every slot draws from its own stream, seeded from the game's seed and the slot's
+ * index, so a slot brings the same food whether it passes in a live step or in a long one.
+ * Food lands on bare soil, clear of stones, plants, fallen leaves and the nest.
+ */
+export class FoodSpawner {
+  readonly #seed: number;
+  readonly #ground: GardenGround;
+  readonly #balance: FoodBalance;
+
+  constructor(seed: number, ground: GardenGround, balance: FoodBalance) {
+    this.#seed = seed >>> 0;
+    this.#ground = ground;
+    this.#balance = balance;
+  }
+
+  /** The food slot `slot` brings, or null; it turns up when the slot ends. */
+  draw(slot: number): FoodItem | null {
+    const balance = this.#balance;
+    const rng = new SeededRng(mix32(fnvWord(fnvWord(FNV_START ^ SLOT_SALT, this.#seed), slot)));
+    if (!rng.chance(balance.chancePerSlot)) return null;
+    const kind = pickKind(rng, balance);
+    const size = pickSize(rng, balance);
+    const yaw = rng.float() * 2 * Math.PI;
+    const spot = this.#place(rng);
+    if (!spot) return null;
+    const k = balance.kinds[kind];
+    const volume = size * size * size;
+    const appearedAt = (slot + 1) * balance.slotMs;
+    return new FoodItem({
+      id: slot * FOOD_IDS_PER_SLOT,
+      kind,
+      scale: size,
+      x: spot.x,
+      z: spot.z,
+      yaw,
+      appearedAt,
+      freshUntil: appearedAt + k.freshHours * MS_PER_HOUR,
+      goneAt: appearedAt + k.lastsHours * MS_PER_HOUR,
+      spoiled: false,
+      sugarMg: k.sugarMg * volume,
+      proteinMg: k.proteinMg * volume,
+    });
+  }
+
+  #place(rng: Rng): { x: number; z: number } | null {
+    const p = this.#balance.placement;
+    const half = this.#ground.halfMm - p.edgeMarginMm;
+    for (let attempt = 0; attempt < p.attempts; attempt++) {
+      const x = (rng.float() * 2 - 1) * half;
+      const z = (rng.float() * 2 - 1) * half;
+      if (this.#free(x, z)) return { x, z };
+    }
+    return null;
+  }
+
+  #free(x: number, z: number): boolean {
+    const p = this.#balance.placement;
+    const ground = this.#ground;
+    const b = ground.blueprint;
+    if (ground.lawn(x, z) > p.maxLawn) return false;
+    if (Math.hypot(x - b.entrance.x, z - b.entrance.z) < p.entranceClearMm) return false;
+    if (Math.hypot(x - b.midden.x, z - b.midden.z) < b.midden.radiusMm + p.clearanceMm) {
+      return false;
+    }
+    for (const o of ground.obstacles) {
+      if (Math.hypot(x - o.x, z - o.z) < o.radius + p.clearanceMm) return false;
+    }
+    for (const leaf of b.leaves) {
+      if (Math.hypot(x - leaf.x, z - leaf.z) < p.leafRadiusMm * leaf.scale + p.clearanceMm) {
+        return false;
+      }
+    }
+    return true;
+  }
+}
+
+function pickKind(rng: Rng, balance: FoodBalance): FoodKind {
+  let total = 0;
+  for (const kind of FOOD_KINDS) total += balance.kinds[kind].weight;
+  let roll = rng.float() * total;
+  for (const kind of FOOD_KINDS) {
+    roll -= balance.kinds[kind].weight;
+    if (roll < 0) return kind;
+  }
+  return FOOD_KINDS[FOOD_KINDS.length - 1] ?? 'honeydew';
+}
+
+function pickSize(rng: Rng, balance: FoodBalance): number {
+  let total = 0;
+  for (const size of balance.sizes) total += size.weight;
+  let roll = rng.float() * total;
+  for (const size of balance.sizes) {
+    roll -= size.weight;
+    if (roll < 0) return size.scale;
+  }
+  return balance.sizes[balance.sizes.length - 1]?.scale ?? 1;
+}

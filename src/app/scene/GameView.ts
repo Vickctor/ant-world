@@ -1,5 +1,6 @@
 import type { SelectionController } from '@application/controllers/SelectionController';
 import type { ViewController } from '@application/controllers/ViewController';
+import type { FoodInfo } from '@application/SimulationPort';
 import type { SnapshotBuffer } from '@application/SnapshotBuffer';
 import { SoilMeshSync } from '@application/soil/SoilMeshSync';
 import { NEST_SLICE } from '@content/blueprints/nestSlice';
@@ -25,6 +26,8 @@ export interface GameViewInput {
   readonly ants: SnapshotBuffer;
   /** How far between the last two snapshots to draw them now. */
   readonly antBlend: () => number;
+  /** The garden's food (a cached port query): the scene asks for it a few times a second. */
+  readonly food: () => FoodInfo | null;
   /** The picked ant: the scene draws its ring and follows it. */
   readonly selection: SelectionController;
   /** The HUD's view switch; the scene's switch is attached to it once the scene is up. */
@@ -97,6 +100,7 @@ export class GameView {
       loader,
       this.#input.ants,
       this.#input.selection,
+      this.#input.food,
     );
     this.#scene = scene;
     this.#soil.requestAll();

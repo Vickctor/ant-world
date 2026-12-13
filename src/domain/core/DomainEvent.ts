@@ -1,5 +1,6 @@
 import type { RejectionCode } from '../sim/Command';
 import type { GamePhase } from '../time/GamePhase';
+import type { FoodKind } from '../world/FoodItem';
 
 /**
  * Discrete facts the model reports (hatched, died, new chamber…). They carry codes and
@@ -13,7 +14,17 @@ export type DomainEvent =
       readonly command: string;
       readonly reason: RejectionCode;
     }
-  | { readonly type: 'PhaseChanged'; readonly from: GamePhase; readonly to: GamePhase };
+  | { readonly type: 'PhaseChanged'; readonly from: GamePhase; readonly to: GamePhase }
+  /** Food turned up in the garden (M1-05). */
+  | { readonly type: 'FoodAppeared'; readonly id: number; readonly kind: FoodKind }
+  | { readonly type: 'FoodSpoiled'; readonly id: number; readonly kind: FoodKind }
+  /** It dried up, rotted away or was taken by other animals; `spoiled` if it had spoiled. */
+  | {
+      readonly type: 'FoodGone';
+      readonly id: number;
+      readonly kind: FoodKind;
+      readonly spoiled: boolean;
+    };
 
 export type DomainEventType = DomainEvent['type'];
 

@@ -62,6 +62,8 @@ describe('resolveSlots', () => {
       'honeydew_drop',
       'dead_insect',
       'biscuit_crumb',
+      'seeds',
+      'apple_slice',
       'soil_pellet',
       'waste',
       'pebble',

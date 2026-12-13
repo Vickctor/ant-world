@@ -21,6 +21,9 @@ interface Expected {
   readonly bioMs: number;
   readonly phase: string;
   readonly bioScaleOverride: number | null;
+  /** From schema 4 (M1-05); older saves get their wall time and no accelerator. */
+  readonly worldMs?: number;
+  readonly worldScaleOverride?: number | null;
   readonly rngStreams: readonly string[];
   readonly nest: {
     readonly size: readonly number[];
@@ -35,6 +38,16 @@ interface Expected {
     readonly names: readonly string[];
     /** From schema 3 (M1-04); older colonies get the starting reserve when they load. */
     readonly stores?: { readonly sugar: number; readonly protein: number };
+  };
+  /** From schema 4 (M1-05); older saves have none and get an empty garden. */
+  readonly food?: {
+    readonly lastSlot: number | null;
+    readonly items: readonly {
+      readonly id: number;
+      readonly kind: string;
+      readonly scale: number;
+      readonly spoiled: boolean;
+    }[];
   };
 }
 
@@ -66,6 +79,8 @@ describe('golden saves', () => {
       phase: expected.phase,
       bioScaleOverride: expected.bioScaleOverride,
     });
+    expect(game.time.worldMs).toBe(expected.worldMs ?? game.time.wallMs);
+    expect(game.time.worldScaleOverride).toBe(expected.worldScaleOverride ?? null);
     expect(Object.keys(game.rng).sort()).toEqual(expected.rngStreams);
     const nest = game.world.nest;
     expect(nest && [nest.sx, nest.sy, nest.sz]).toEqual(expected.nest.size);
@@ -82,6 +97,13 @@ describe('golden saves', () => {
     } else {
       expect(colony).toBeNull();
     }
+    const food = game.world.food;
+    expect(
+      food && {
+        lastSlot: food.lastSlot,
+        items: food.items.map(({ id, kind, scale, spoiled }) => ({ id, kind, scale, spoiled })),
+      },
+    ).toEqual(expected.food ?? null);
 
     // And the game starts from it and runs.
     const clock = new FakeClock();
@@ -103,6 +125,8 @@ describe('golden saves', () => {
     expect(container.motion.wander.count).toBe(expected.colony?.names.length ?? 13);
     // …and it has food: the saved stores, or the starting reserve for a save from before M1-04.
     expect(container.port.query({ type: 'Needs' })?.sugar.level).toBeGreaterThan(99);
+    // …and a garden: the saved food, or an empty one for a save from before M1-05.
+    expect(container.port.query({ type: 'Food' })).not.toBeNull();
     container.dispose();
   });
 });

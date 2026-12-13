@@ -4,6 +4,7 @@ import { StateHasher } from '../core/StateHasher';
 import { type EpochMs, simMs } from '../core/units';
 import type { GameClockView } from '../time/GameClock';
 import type { TimeView } from '../time/TimeController';
+import type { SurfaceFood } from '../world/SurfaceFood';
 import type { Command } from './Command';
 import type { CommandProcessor } from './CommandProcessor';
 import type { SaveGame } from './SaveGame';
@@ -45,6 +46,11 @@ export class Simulation {
     return this.#state.time;
   }
 
+  /** The garden's food, for queries. */
+  get food(): SurfaceFood | null {
+    return this.#state.food;
+  }
+
   /** The colony, for queries; change it only through commands. */
   get colony(): Colony | null {
     return this.#state.colony;
@@ -67,7 +73,12 @@ export class Simulation {
   step(wallMs: EpochMs): void {
     const state = this.#state;
     this.#commands.applyQueued(state, this.#events);
-    state.clock.advance(simMs(this.#scheduler.baseStepMs), state.time.bioScale, wallMs);
+    state.clock.advance(
+      simMs(this.#scheduler.baseStepMs),
+      state.time.bioScale,
+      wallMs,
+      state.time.worldScale,
+    );
     this.#scheduler.run(state, this.#events);
   }
 
@@ -90,6 +101,9 @@ export class Simulation {
     }
     if (state.colony) {
       hasher.add(state.colony);
+    }
+    if (state.food) {
+      hasher.add(state.food);
     }
     return hasher.digest();
   }

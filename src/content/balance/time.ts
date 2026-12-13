@@ -18,5 +18,8 @@ export const TIME_BALANCE = {
   debug: {
     // Upper limit of the debug time accelerator: one biological day in about 9 seconds.
     maxBioScale: 10_000,
+    // Upper limit of the debug world accelerator (M1-05): ten minutes of garden time, one
+    // food slot, in a second.
+    maxWorldScale: 600,
   },
 } as const;

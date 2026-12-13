@@ -124,6 +124,38 @@ class MeshBuilder:
         verts = [v for row in rows for v in row]
         return self._finish(verts, slot, smooth)
 
+    def loft(self, rings: Sequence[Sequence[Vec3]], slot: str,
+             edge_slots: Sequence[str] | None = None) -> list[bmesh.types.BMFace]:
+        """A closed solid through cross-sections: `rings` are polygons of equal length, in the
+        same winding, listed along the shape; consecutive rings are joined by quads, the first
+        and the last are capped.
+
+        `edge_slots` paints the side strip of each polygon edge (edge k runs from point k to
+        point k + 1); the caps, and every strip without one, take `slot`.
+        """
+        if len(rings) < 2:
+            raise ValueError("a loft needs at least two rings")
+        count = len(rings[0])
+        if count < 3 or any(len(ring) != count for ring in rings):
+            raise ValueError("a loft's rings need the same number of points, at least three")
+        if edge_slots is not None and len(edge_slots) != count:
+            raise ValueError("a loft needs one slot per ring edge")
+        verts = [[self.bm.verts.new(point) for point in ring] for ring in rings]
+        faces: list[bmesh.types.BMFace] = []
+        for a, b in zip(verts, verts[1:]):
+            for k in range(count):
+                k2 = (k + 1) % count
+                face = self.bm.faces.new((a[k], a[k2], b[k2], b[k]))
+                face.smooth = False
+                self.paint((face,), edge_slots[k] if edge_slots is not None else slot)
+                faces.append(face)
+        for cap in (list(reversed(verts[0])), verts[-1]):
+            face = self.bm.faces.new(cap)
+            face.smooth = False
+            self.paint((face,), slot)
+            faces.append(face)
+        return faces
+
     def slab(self, outline: Sequence[tuple[float, float]], thickness: float, slot: str,
              under: str | None = None, lift: Callable[[float, float], float] | None = None,
              matrix: Matrix | None = None) -> list[bmesh.types.BMFace]:

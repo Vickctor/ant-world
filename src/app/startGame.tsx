@@ -13,6 +13,9 @@ import { browserPlatform, GameContainer, type ResumedGame } from './GameContaine
 import { parseLaunchOptions, randomSeed } from './launchOptions';
 import type { GameView } from './scene/GameView';
 
+/** Asked a few times a second by the 3D view: one object, so the frame path allocates nothing. */
+const FOOD_QUERY = { type: 'Food' } as const;
+
 /** One colony per browser profile: every tab asks for this lock (ADR-0018). */
 const TAB_LOCK = 'hangyavilag-colony';
 /** The game loop waits at most this long for the 3D view's first frame. */
@@ -82,6 +85,7 @@ export async function startGame(root: HTMLElement): Promise<void> {
       nest: game.world.nest,
       ants: game.snapshots,
       antBlend: game.snapshotBlend,
+      food: () => game.port.query(FOOD_QUERY),
       selection: game.selection,
       views: game.views,
       onViewChange: () => game.viewPresenter.refresh(),

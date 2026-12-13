@@ -1,6 +1,6 @@
 import type { CommandHandlers } from '../sim/CommandHandler';
 import { isGamePhase } from './GamePhase';
-import { isValidBioScaleOverride } from './TimeController';
+import { isValidBioScaleOverride, isValidWorldScaleOverride } from './TimeController';
 
 /** Handlers of the time-related (debug) commands. */
 export const TIME_COMMAND_HANDLERS = {
@@ -15,6 +15,20 @@ export const TIME_COMMAND_HANDLERS = {
       state.time.setBioScaleOverride(command.scale);
     },
   },
+  DebugSetWorldScale: {
+    validate(state, command) {
+      if (
+        command.scale !== null &&
+        !(typeof command.scale === 'number' && isValidWorldScaleOverride(command.scale))
+      ) {
+        return 'invalid-value';
+      }
+      return command.scale === state.time.worldScaleOverride ? 'no-change' : null;
+    },
+    apply(state, command) {
+      state.time.setWorldScaleOverride(command.scale);
+    },
+  },
   DebugSetPhase: {
     validate(state, command) {
       if (!isGamePhase(command.phase)) {
@@ -27,4 +41,4 @@ export const TIME_COMMAND_HANDLERS = {
       events.emit({ type: 'PhaseChanged', from, to: command.phase });
     },
   },
-} satisfies Pick<CommandHandlers, 'DebugSetBioScale' | 'DebugSetPhase'>;
+} satisfies Pick<CommandHandlers, 'DebugSetBioScale' | 'DebugSetWorldScale' | 'DebugSetPhase'>;

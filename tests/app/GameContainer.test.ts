@@ -332,6 +332,28 @@ describe('GameContainer', () => {
     expect(level).toBeGreaterThan(99);
   });
 
+  it('brings food to the garden: with the garden’s time accelerated, pieces turn up', () => {
+    const { game, frames } = boot({ phase: 'established' });
+    frames.frames(30);
+    const empty = game.port.query({ type: 'Food' });
+    expect(empty?.items).toEqual([]);
+    // The same answer while nothing changed.
+    expect(game.port.query({ type: 'Food' })).toBe(empty);
+
+    // Twenty seconds at ×600: twenty ten-minute slots, about eight pieces.
+    game.debug?.controller.setWorldScale(600);
+    frames.frames(1_200);
+    const food = game.port.query({ type: 'Food' });
+    expect(food?.items.length).toBeGreaterThan(2);
+    expect(food).not.toBe(empty);
+    const time = game.port.query({ type: 'Time' });
+    expect(time.worldScaleOverride).toBe(600);
+    expect(time.worldMs - time.wallMs).toBeGreaterThan(3 * 3_600_000);
+    const debug = game.debug?.presenter.getSnapshot();
+    expect(debug?.food?.count).toBe(food?.items.length);
+    expect(debug?.worldScaleOverride).toBe(600);
+  });
+
   it('follows the 3D view once it attaches its switch', () => {
     const { game, frames } = boot();
     let active: 'garden' | 'slice' = 'garden';

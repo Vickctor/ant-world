@@ -8,7 +8,9 @@ import { Simulation } from '@domain/sim/Simulation';
 import { SystemScheduler } from '@domain/sim/SystemScheduler';
 import { BASE_STEP_MS, NPC_PERIOD_MS } from '@domain/sim/timing';
 import { AIR } from '@domain/soil/SoilMaterial';
+import { SurfaceFood } from '@domain/world/SurfaceFood';
 import { testColony } from './colonyFixtures';
+import { EVERY_SLOT, foodSystem } from './foodFixtures';
 import { SPECIES } from './ruleFixtures';
 import { starterNest } from './soilFixtures';
 import { createState, RecordingSink, testCommandHandlers, wallAt } from './testSimulation';
@@ -37,15 +39,24 @@ export function digger(): SimSystem {
 }
 
 /**
- * A headless game with the starter nest, the starting colony, the digger and the colony's
- * metabolism, new or from a save.
+ * A headless game with the starter nest, the starting colony, the digger, the colony's
+ * metabolism and a garden with food in every slot, new or from a save.
  */
 export function saveTestSimulation(options: { seed?: number; save?: SaveGame } = {}): Simulation {
+  const seed = options.save?.config.seed ?? options.seed ?? 5;
   const economy = new RuleSystem([new Metabolism()], SPECIES);
-  const scheduler = new SystemScheduler([digger(), economy], BASE_STEP_MS);
+  const scheduler = new SystemScheduler(
+    [digger(), economy, foodSystem(seed, EVERY_SLOT)],
+    BASE_STEP_MS,
+  );
   const state = options.save
     ? hydrate(options.save)
-    : { ...createState(options.seed ?? 5), nest: starterNest(), colony: testColony() };
+    : {
+        ...createState(seed),
+        nest: starterNest(),
+        colony: testColony(),
+        food: new SurfaceFood(),
+      };
   if (options.save) scheduler.restoreTimings(options.save.systems);
   return new Simulation({
     state,
@@ -62,10 +73,14 @@ export function runSteps(simulation: Simulation, steps: number): void {
   }
 }
 
-/** A save from a game that has run a while, with a debug accelerator set. */
+/**
+ * A save from a game that has run a while, with the debug accelerators set: at ×600 the
+ * garden's ten-minute slots pass in a second, so it has food.
+ */
 export function sampleSave(steps = 150): SaveGame {
   const simulation = saveTestSimulation({ seed: 42 });
   simulation.enqueue({ type: 'DebugSetBioScale', scale: 1_000 });
+  simulation.enqueue({ type: 'DebugSetWorldScale', scale: 600 });
   runSteps(simulation, steps);
   return simulation.save();
 }

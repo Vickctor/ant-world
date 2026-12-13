@@ -1,6 +1,7 @@
 import type { Migration } from './Migration';
 import { V1_TO_V2 } from './v1ToV2';
 import { V2_TO_V3 } from './v2ToV3';
+import { V3_TO_V4 } from './v3ToV4';
 
 /**
  * Every migration, oldest first.
@@ -10,4 +11,4 @@ import { V2_TO_V3 } from './v2ToV3';
  * 2. add `vNToVN1.ts` here (`from: N, to: N + 1`), working on raw data only;
  * 3. the golden-save test then loads every older version through the whole chain.
  */
-export const MIGRATIONS: readonly Migration[] = [V1_TO_V2, V2_TO_V3];
+export const MIGRATIONS: readonly Migration[] = [V1_TO_V2, V2_TO_V3, V3_TO_V4];

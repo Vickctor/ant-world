@@ -46,6 +46,15 @@ test.describe('debug panel (/?debug)', () => {
     await expect(page.getByText('gyorsítva')).toBeVisible();
     await expect(page.getByTestId('hud-day')).not.toHaveText('1. nap', { timeout: 15_000 });
   });
+
+  test('accelerates the garden’s time, and food turns up', async ({ page }) => {
+    await expect(page.getByTestId('debug-food')).toHaveAttribute('data-value', '0');
+    await page.getByTestId('debug-world-600').click();
+    await expect(page.getByTestId('debug-world-600')).toHaveAttribute('aria-pressed', 'true');
+    // A ten-minute slot a second, food in two of five: some within half a minute.
+    await expect.poll(() => value(page, 'debug-food'), { timeout: 30_000 }).toBeGreaterThan(0);
+    await expect(page.getByTestId('debug-world-ms')).toContainText('előrébb');
+  });
 });
 
 test('the debug panel is hidden without ?debug', async ({ page }) => {

@@ -6,7 +6,16 @@ import { expect, type Page, test } from '@playwright/test';
  * The CI renders in software, so the timeouts are generous.
  */
 
-const PROPS = ['honeydew_drop', 'dead_insect', 'biscuit_crumb', 'soil_pellet', 'waste', 'pebble'];
+const PROPS = [
+  'honeydew_drop',
+  'dead_insect',
+  'biscuit_crumb',
+  'seeds',
+  'apple_slice',
+  'soil_pellet',
+  'waste',
+  'pebble',
+];
 
 function watchErrors(page: Page): string[] {
   const errors: string[] = [];
