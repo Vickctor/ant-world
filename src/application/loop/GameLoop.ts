@@ -115,13 +115,14 @@ export class GameLoop {
 
     if (this.#paused) {
       this.#accumulatorMs = 0;
-    } else if (kind === 'normal') {
-      this.#accumulatorMs += Math.min(timeKeeper.dtMs, MAX_FRAME_CREDIT_MS) * this.#speed;
-    } else {
+    } else if (kind === 'anomaly') {
       this.#accumulatorMs = 0;
+    } else {
       if (kind === 'gap') {
+        // The absence goes to the policy; the frame's own live share is stepped below.
         gaps.handle(timeKeeper.gapMs, timeKeeper.wallNow);
       }
+      this.#accumulatorMs += Math.min(timeKeeper.dtMs, MAX_FRAME_CREDIT_MS) * this.#speed;
     }
 
     const maxSteps = MAX_STEPS_PER_FRAME * this.#speed;
