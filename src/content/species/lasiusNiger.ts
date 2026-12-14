@@ -75,4 +75,22 @@ export const LASIUS_NIGER = {
       floor: 0.4,
     },
   },
+  /**
+   * How long an ant lives (M2-03, ADR-0035): a Weibull curve over its worn age, which is its
+   * age plus `outsideWear` days for every day it spent outside the nest. Lasius niger workers
+   * live one to two years in the laboratory (Hölldobler & Wilson 1990), longest on a diet rich
+   * in carbohydrate (Dussutour & Simpson 2012); foragers die sooner than the workers that stay
+   * in (the rule for ants: the risky outside work is the old workers'). The owner's choice:
+   * about a year and a half on average, with a wide spread. Estimates: the curve's shape, and
+   * that a day outside wears like two; a worker that never goes out lives about two years, one
+   * that is out most of the time a little over one.
+   *
+   * The queen: the record is 28¾ years in an artificial nest (Kutter & Stumper 1969); about 18
+   * years on average here (estimate).
+   */
+  lifespan: {
+    worker: { scaleDays: 820, shape: 3 },
+    queen: { scaleDays: 7_300, shape: 4 },
+    outsideWear: 1,
+  },
 } as const;

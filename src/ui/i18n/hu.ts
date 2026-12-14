@@ -13,6 +13,7 @@ export const hu = {
   },
   hud: {
     label: 'Kolónia állapota',
+    colonyName: 'A kolónia neve',
     colonyDay: '{day}. nap',
     census: '{ants} hangya · {eggs} pete · {larvae} lárva · {pupae} báb',
     accelerated: 'gyorsítva',
@@ -86,6 +87,69 @@ export const hu = {
     },
     reloadNeeded: 'Az oldal újratöltése után érvényes.',
     reload: 'Újratöltés most',
+    colony: 'A kolónia',
+    // "Mohavár, normál mód"
+    colonyLine: '{name}, {mode}',
+    colonyUnnamed: 'Névtelen kolónia',
+    colonyHint: 'A nehézség a kolónia egész életére szól.',
+    newColony: 'Új kolónia…',
+    newColonyConfirm:
+      'Új kolóniát kezdesz? A mostani kolónia utolsó mentése biztonsági másolatként megmarad, amíg az új kolónia mentései ki nem szorítják.',
+    newColonyYes: 'Igen, új kolónia',
+    newColonyNo: 'Mégse',
+  },
+  difficulty: {
+    name: {
+      kid: 'Gyerek',
+      normal: 'Normál',
+      realistic: 'Valósághű',
+    },
+    mode: {
+      kid: 'gyerek mód',
+      normal: 'normál mód',
+      realistic: 'valósághű mód',
+    },
+    about: {
+      kid: 'Senki nem pusztul el. Ínség idején a hangyák csak lelassulnak, a nagyon öregek pedig elbúcsúznak, és kisétálnak a kertből. A kolónia feleannyit eszik.',
+      normal:
+        'Valós étvágy és élettartam. Tartós éhség vagy szomjúság után a legidősebb dolgozók elpusztulnak, de a királynő és az utolsó néhány dolgozó megmarad.',
+      realistic:
+        'Mint a normál, de az ínség hamarabb szed áldozatot, és a királynő is elpusztulhat: akkor a kolóniának vége.',
+    },
+  },
+  newGame: {
+    title: 'Új kolónia',
+    intro:
+      'A kert sarkában fekete kerti hangyák élnek: egy királynő és néhány dolgozó. Adj nevet a kolóniának és a királynőnek!',
+    colonyName: 'A kolónia neve',
+    queenName: 'A királynő neve',
+    another: 'másik név',
+    anotherHint: 'Ajánlok egy másikat',
+    nameProblem: 'Legalább egy, legfeljebb {max} betű kell.',
+    difficulty: 'Nehézség',
+    difficultyHint: 'A kolónia egész életére szól, később nem váltható.',
+    start: 'Kezdjük!',
+    cancel: 'Mégse',
+  },
+  departures: {
+    label: 'Hírek a kolóniából',
+    who: {
+      worker: '{name}',
+      queen: '{name} királynő',
+    },
+    cause: {
+      age: '{who} megöregedett, és elpusztult.',
+      hunger: '{who} éhen pusztult.',
+      thirst: '{who} szomjan pusztult.',
+      farewell: '{who} elbúcsúzott, és kisétált a kertből.',
+    },
+    open: 'Megnyitja az emlékkártyáját',
+    dismiss: 'Elrejtés',
+    ended: {
+      title: 'A kolónia kihalt',
+      body: 'Nem maradt egyetlen hangya sem. Kezdhetsz új kolóniát; ennek az utolsó mentése biztonsági másolatként megmarad.',
+      newColony: 'Új kolónia',
+    },
   },
   view: {
     label: 'Nézet',
@@ -110,6 +174,42 @@ export const hu = {
     ageNew: 'frissen kelt',
     ageDays: '{days} napos',
     ageYears: '{years} éves',
+    memorial: 'emlék',
+    memorialHint: 'Ez a hangya már nincs a kolóniában; a kártyája emlékül megmaradt.',
+    gone: {
+      lived: {
+        new: 'alig egy napot élt',
+        days: '{days} napot élt',
+        years: '{years} évet élt',
+      },
+      ago: {
+        today: 'ma',
+        days: '{days} napja',
+      },
+      /** "dolgozó, 31 napot élt. Megöregedett, és elpusztult (3 napja)." */
+      age: '{caste}, {lived}. Megöregedett, és elpusztult ({ago}).',
+      hunger: '{caste}, {lived}. Éhen pusztult ({ago}).',
+      thirst: '{caste}, {lived}. Szomjan pusztult ({ago}).',
+      farewell: '{caste}, {lived}. Elbúcsúzott, és kisétált a kertből ({ago}).',
+    },
+    life: {
+      title: 'Élete eddig',
+      titleGone: 'Élete',
+      loads: 'Hazahordott falat',
+      milkings: 'Fejőút a levéltetvekhez',
+      feedings: 'Etetés a fészekben',
+      cleanings: 'Takarítóút',
+      none: 'Még nincs mit feljegyezni róla.',
+      noneGone: 'Nem maradt róla feljegyzés.',
+      queen: 'A kolónia anyja: ő rakja a petéket, a dolgozók etetik.',
+      when: {
+        firstDay: 'élete első napján',
+        days: '{days} naposan',
+      },
+      firstOut: 'Először {when} járt kint a kertben.',
+      firstLoad: 'Az első falatot {when} hozta haza.',
+      firstMilking: 'Levéltetvet először {when} fejt.',
+    },
     /** "dolgozó, 4 napos, épp pihen a fiókakamrában." */
     entry: '{caste}, {age}, épp {doing}.',
     entryIdle: '{caste}, {age}.',
@@ -134,6 +234,9 @@ export const hu = {
       fetchingBrood: 'fiókáért megy, hogy áthordja',
       pickingBrood: 'felvesz egy fiókát {place}',
       droppingBrood: 'lerakja a fiókát {place}',
+      toCorpse: 'egy elhullt társáért megy',
+      carryingCorpse: 'elhullt társát viszi ki a szemétdombra',
+      leaving: 'búcsút vesz, és kisétál a kertből',
     },
     /** "épp lárvát visz a nedvesebb fiókakamrába." (M2-02) */
     carryingBrood: {
@@ -341,6 +444,22 @@ export const hu = {
       care: 'dajkálás',
       room: 'hely',
     },
+    losses: 'Elhullás',
+    lossesMode: 'Mód',
+    lossesHunger: 'Éhség',
+    lossesThirst: 'Szomjúság',
+    // "0,4 / 1,0 nap"
+    lossesClock: '{days} / {grace} nap',
+    lossesPace: 'Tempó',
+    lossesQueen: 'A királynő ereje',
+    lossesNoQueen: 'nincs királynő',
+    lossesBodies: 'Tetemek',
+    lossesBodiesValue: '{bodies}, ebből {nest} a fészekben; {remembered} emlék',
+    emptyStores: 'Ínség',
+    emptyStoresButton: 'Készletek kiürítése',
+    ageSelected: 'A kijelölt hangya öregítése',
+    ageSelectedNone: 'Jelölj ki egy hangyát',
+    ageButton: '+{days} nap',
     broodGrowth: 'Fejlődés',
     broodGrowthValue: 'meleg ×{warmth} · lárvák étele {fed}%',
     nurses: 'Dajkák',
@@ -482,6 +601,7 @@ export const hu = {
       feed: 'etet',
       tend: 'fej',
       rest: 'szundít',
+      dead: 'elhullt',
       lay: 'petézik',
     },
     items: 'Elemek',

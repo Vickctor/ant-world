@@ -184,11 +184,14 @@ A valóságban a Lasius nigernél a petétől dolgozóig tartó fejlődés 6–8
 
 |  | Gyerekmód | Normál | Valósághű |
 | --- | --- | --- | --- |
-| Dolgozók elpusztulhatnak | Nem, csak lassulnak | Igen, lassan | Igen |
-| A királynő elpusztulhat | Nem | Nem, legfeljebb legyengül (lassabban petézik) | Igen; utána a kolónia lassan kihal, és a napló lezáró oldalt kap |
-| Fogyás sebessége | Nagyon lassú | Közepes | A valósághoz közeli |
-| Távollét korlátja | 24 óra | 3 nap | Nincs |
-| A tél veszélye | Enyhe, nincs veszteség | Kevés veszteség | Rossz telelés után súlyos is lehet |
+| Dolgozók elpusztulhatnak | Nem; ínségben csak lassulnak, a nagyon öregek elbúcsúznak, és kisétálnak a kertből | Igen: kb. egy valós nap ínség után naponta kb. a negyedük, a legidősebbek előbb; az utolsó három megmarad | Igen: fele türelem, másfélszeres ütem, senki nem marad meg biztosan |
+| A királynő elpusztulhat | Nem | Nem, legfeljebb legyengül (kevesebbet petézik) | Igen; utána a kolónia lassan kihal, és a napló lezáró oldalt kap (M2-06) |
+| Fogyasztás | A valós fele | A valós becslés | A valós becslés |
+| Öregség | Búcsú, tetem nélkül | Elhullás, a tetemet kihordják | Elhullás, a tetemet kihordják |
+| Távollét korlátja (M2-05) | 24 óra | 3 nap | Nincs |
+| A tél veszélye (M4) | Enyhe, nincs veszteség | Kevés veszteség | Rossz telelés után súlyos is lehet |
+
+A nehézséget új játéknál választod, és a kolónia egész életére szól ([ADR-0035](adr/0035-nehezseg-elhullas-tetemek-es-uj-jatek.md)). Új kolóniát a beállításokból indíthatsz; a régi utolsó mentése biztonsági másolatként megmarad.
 
 ## Kolónia
 
@@ -212,7 +215,7 @@ A vezetett bevezető naplójegyzetei a kezdő évszakhoz igazodnak. A valóságb
 
 ### Egyedek
 
-- **Életrajz** (M2-03): az adatlap megmutatja a hangya életét: hányadik napon kelt ki, hány falatot hordott, hány fiókát etetett, ő találta-e az almát. Egy ismerős (átnevezett, kijelölt vagy követett) hangya halála normál és valósághű módban csendes naplósort kap.
+- **Életrajz** (M2-03): az adatlap megmutatja a hangya életét: hányadik napon kelt ki, hány falatot hordott, hány fiókát etetett, ő találta-e az almát. Egy ismerős (átnevezett, kijelölt vagy követett) hangya haláláról (gyerekmódban a búcsújáról) csendes sor szól, az adatlapja pedig emlékkártyaként megmarad; a napló (M2-06) ezekből az emlékekből dolgozik.
 - **Egyedi hangyák:** minden hangyának neve, kora, kasztja és aktuális feladata van. Kattintásra naplóstílusú adatlap nyílik („Morzsa, dolgozó, 4 napos, épp levéltetveket fej”), ahol átnevezhető, és a kamera követi a hangyát, a bejáraton át is ([ADR-0021](adr/0021-kijeloles-es-kovetes.md)).
 - **Nevek:** a dolgozók nevét egy magyar szólista adja: kedves szavak (Morzsa, Mákszem, Pitypang), nem emberi nevek ([ADR-0020](adr/0020-kolonia-es-nevek.md)). Az induló királynő is ilyen nevet kap; az új játék párbeszédében (M2-03) a játékos nevezi el őt és a kolóniát.
 - **Létszám:** az MVP kb. 300 egyszerre élő hangyára van méretezve; a kolónia a fészek bővítésével és a fejlesztésekkel nő. Az ezres nagyságrend később egyszerűsített háttérszimulációval jön.

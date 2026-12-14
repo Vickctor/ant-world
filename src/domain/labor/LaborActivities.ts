@@ -7,6 +7,7 @@ import type { SurfaceFood } from '../world/SurfaceFood';
 import { type Zone, zoneAt } from '../world/Zone';
 import type { AgentLabor } from './AgentLabor';
 import {
+  CARRY_CORPSE_CODE,
   carriedFood,
   carriedStage,
   STATE_MOVING,
@@ -20,6 +21,7 @@ import {
   STEP_FEED_QUEEN,
   STEP_FETCH_BROOD,
   STEP_FILL,
+  STEP_LEAVE,
   STEP_PATROL,
   STEP_PICK_BROOD,
   STEP_PICK_WASTE,
@@ -100,33 +102,18 @@ export class LaborActivities implements AntActivities {
     };
   }
 
-  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: legacy (M2-02b, ADR-0033): split it when you next change it
   #kind(i: number): ActivityKind {
     const { agents } = this.#labor;
-    const step = agents.step[i];
-    const state = agents.state[i];
-    if (step === STEP_TO_FOOD || step === STEP_APPROACH) return 'toFood';
-    if (step === STEP_TO_APHIDS) return 'toAphids';
-    if (step === STEP_TEND) return 'tending';
-    if (step === STEP_TAKE) return 'gathering';
-    if (step === STEP_TO_STORE) return 'carrying';
-    if (step === STEP_UNLOAD) return 'unloading';
-    if (step === STEP_TO_WASTE) return 'toWaste';
-    if (step === STEP_PICK_WASTE) return 'pickingWaste';
-    if (step === STEP_TO_MIDDEN) return 'carryingWaste';
-    if (step === STEP_DUMP) return 'dumping';
-    if (step === STEP_DOZE) return 'dozing';
-    if (step === STEP_TO_PANTRY) return 'toPantry';
-    if (step === STEP_FILL) return 'filling';
-    if (step === STEP_TO_BROOD) return 'toBrood';
-    if (step === STEP_FEED) return 'feeding';
-    if (step === STEP_TO_QUEEN) return 'toQueen';
-    if (step === STEP_FEED_QUEEN) return 'feedingQueen';
-    if (step === STEP_FETCH_BROOD) return 'fetchingBrood';
-    if (step === STEP_PICK_BROOD) return 'pickingBrood';
-    if (step === STEP_CARRY_BROOD) return 'carryingBrood';
-    if (step === STEP_DROP_BROOD) return 'droppingBrood';
+    const step = agents.step[i] ?? -1;
+    // A cleaner going for a body, or carrying one out (M2-03).
+    if (step === STEP_TO_WASTE && (agents.item[i] ?? -1) >= 0) return 'toCorpse';
+    if (step === STEP_TO_MIDDEN && agents.carryKind[i] === CARRY_CORPSE_CODE) {
+      return 'carryingCorpse';
+    }
+    const known = KIND_OF_STEP[step];
+    if (known) return known;
     if (agents.task[i] === TASK_SCOUT && (step === STEP_PATROL || step === STEP_RETURN)) {
+      const state = agents.state[i];
       return state === STATE_MOVING || state === STATE_WORKING ? 'scouting' : 'resting';
     }
     return this.#live.isWalking(i) ? 'walking' : 'resting';
@@ -138,3 +125,30 @@ export class LaborActivities implements AntActivities {
     return zoneAt(this.#zones, cell % sx, Math.floor(cell / sx) % sy)?.purpose ?? null;
   }
 }
+
+/** What an ant on each step of a trip is doing; the steps of staying in and scouting are not here. */
+const KIND_OF_STEP: Readonly<Partial<Record<number, ActivityKind>>> = {
+  [STEP_TO_FOOD]: 'toFood',
+  [STEP_APPROACH]: 'toFood',
+  [STEP_TO_APHIDS]: 'toAphids',
+  [STEP_TEND]: 'tending',
+  [STEP_TAKE]: 'gathering',
+  [STEP_TO_STORE]: 'carrying',
+  [STEP_UNLOAD]: 'unloading',
+  [STEP_TO_WASTE]: 'toWaste',
+  [STEP_PICK_WASTE]: 'pickingWaste',
+  [STEP_TO_MIDDEN]: 'carryingWaste',
+  [STEP_DUMP]: 'dumping',
+  [STEP_DOZE]: 'dozing',
+  [STEP_TO_PANTRY]: 'toPantry',
+  [STEP_FILL]: 'filling',
+  [STEP_TO_BROOD]: 'toBrood',
+  [STEP_FEED]: 'feeding',
+  [STEP_TO_QUEEN]: 'toQueen',
+  [STEP_FEED_QUEEN]: 'feedingQueen',
+  [STEP_FETCH_BROOD]: 'fetchingBrood',
+  [STEP_PICK_BROOD]: 'pickingBrood',
+  [STEP_CARRY_BROOD]: 'carryingBrood',
+  [STEP_DROP_BROOD]: 'droppingBrood',
+  [STEP_LEAVE]: 'leaving',
+};

@@ -1,4 +1,5 @@
 import { DEBUG_COLONY } from '@content/balance/colony';
+import { type DifficultyId, isDifficultyId } from '@domain/difficulty/DifficultyPolicy';
 import { type GamePhase, isGamePhase } from '@domain/time/GamePhase';
 import type { RenderBackend } from '@view3d/gfx/RendererFactory';
 
@@ -13,9 +14,13 @@ export interface LaunchOptions {
   readonly phase: GamePhase | null;
   /** `?debug&ants=300`: a new game's workers (debug only, M1-11). */
   readonly ants: number | null;
+  /** `?debug&difficulty=kid`: a new game's mode (debug only, M2-03). */
+  readonly difficulty: DifficultyId | null;
   /**
-   * A seed, a phase or a colony size in the URL asks for that game: a new one, not the saved one. The saved
-   * game is not deleted; it becomes an older copy and is overwritten by the next saves.
+   * A seed, a phase, a colony size or a mode in the URL asks for that game: a new one, not the
+   * saved one, and without the new-game dialog (the colony has no name then, so the same URL
+   * gives the same game). The saved game is not deleted; it becomes an older copy and is
+   * overwritten by the next saves.
    */
   readonly newGame: boolean;
   /** `?backend=webgl2` forces the WebGL 2 fallback (tests, comparing); WebGPU otherwise. */
@@ -33,7 +38,16 @@ export function parseLaunchOptions(search: string): LaunchOptions {
   const debug = params.has('debug');
   const backend: RenderBackend = params.get('backend') === 'webgl2' ? 'webgl2' : 'webgpu';
   if (!debug) {
-    return { debug, seed: null, phase: null, ants: null, newGame: false, backend, scene: true };
+    return {
+      debug,
+      seed: null,
+      phase: null,
+      ants: null,
+      difficulty: null,
+      newGame: false,
+      backend,
+      scene: true,
+    };
   }
   const rawSeed = params.get('seed');
   const seed =
@@ -48,8 +62,10 @@ export function parseLaunchOptions(search: string): LaunchOptions {
     rawAnts !== null && /^\d{1,4}$/.test(rawAnts) && Number(rawAnts) >= 1
       ? Math.min(Number(rawAnts), DEBUG_COLONY.maxWorkers)
       : null;
-  const newGame = seed !== null || phase !== null || ants !== null;
-  return { debug, seed, phase, ants, newGame, backend, scene };
+  const rawDifficulty = params.get('difficulty');
+  const difficulty = isDifficultyId(rawDifficulty) ? rawDifficulty : null;
+  const newGame = seed !== null || phase !== null || ants !== null || difficulty !== null;
+  return { debug, seed, phase, ants, difficulty, newGame, backend, scene };
 }
 
 /** A fresh 32-bit seed from the platform's random source (outside the deterministic model). */

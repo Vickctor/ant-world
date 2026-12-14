@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { openColony } from './support/newColony';
 
 /**
  * Saving and time (M0-11, ADR-0018). The browser's clock is Playwright's (`page.clock`), so
@@ -14,7 +15,7 @@ async function value(page: Page, testId: string): Promise<number> {
 }
 
 async function openGame(page: Page): Promise<void> {
-  await page.goto('/?debug&scene=off');
+  await openColony(page, '/?debug&scene=off');
   await expect(page.getByTestId('debug-panel')).toBeVisible();
   await expect.poll(() => value(page, 'debug-tick')).toBeGreaterThan(20);
 }

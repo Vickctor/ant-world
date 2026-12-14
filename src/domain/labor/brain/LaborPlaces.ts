@@ -38,6 +38,11 @@ export interface LaborPlaces {
   readonly queen: readonly number[];
   /** Scouts' waypoints in the garden. */
   readonly patrol: readonly number[];
+  /**
+   * Where an ant that leaves for good walks to (M2-03): the waypoints farthest from the nest;
+   * without them any waypoint.
+   */
+  readonly leave?: readonly number[];
   /** The garden's plants, by their index in the blueprint. */
   readonly plants: readonly PlantPlaces[];
   /** Where the waste goes; null without one (the measurement scene, older tests). */

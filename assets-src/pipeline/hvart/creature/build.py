@@ -244,7 +244,8 @@ def _still(obj: bpy.types.Object, name: str) -> bpy.types.Object:
 
 def _strip(armature: bpy.types.Object, lod: bpy.types.Object, name: str,
            action: bpy.types.Action, frames: int) -> preview.Strip:
-    """Static snapshots of `lod` deformed by `action` at even steps through the clip."""
+    """Static snapshots of `lod` deformed by `action` at even steps through the clip; a
+    clip in which nothing moves is a still pose, which the sheet shows from all around."""
     scene = bpy.context.scene
     writer.assign(armature, action)
     stills = []
@@ -256,4 +257,6 @@ def _strip(armature: bpy.types.Object, lod: bpy.types.Object, name: str,
         stills.append(bpy.data.objects.new(f"{lod.name}_{name}_{frame}", mesh))
     _rest_pose(armature)
     scene.frame_set(0)
+    if all(max(keys[1::2]) - min(keys[1::2]) < 1e-9 for _, _, _, keys in writer.curves(action)):
+        return preview.Strip(f"{name} · állókép, körben", stills, still=True)
     return preview.Strip(f"{name} · {frames} képkocka", stills)

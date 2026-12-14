@@ -46,6 +46,11 @@ STRIP_FRAMES = 8
 STRIP_VIEW = (12.0, -72.0)
 """Filmstrips look from the side and a little from above and in front, so the tripods read."""
 
+STILL_TILT = 40.0
+STILL_FIT = 0.8
+"""A still pose's strip walks once around it, from higher up and a little smaller, so its floor
+tiles do not overlap when they stand cornerwise."""
+
 
 @dataclass(frozen=True)
 class SheetRow:
@@ -61,6 +66,9 @@ class Strip:
 
     label: str
     frames: Sequence[bpy.types.Object]
+    still: bool = False
+    """A pose that does not move (a corpse): its frames are all alike, so the strip shows it
+    from all around instead."""
 
 
 def prop_sheet(path: Path, rows: Sequence[SheetRow], strips: Sequence[Strip] = ()) -> None:
@@ -123,31 +131,44 @@ def _strips(stage: bpy.types.Collection, ink: bpy.types.Material, strips: Sequen
     ground plane z = 0), so the body's bob and the lifted feet show as they are."""
     step = span_cells / STRIP_FRAMES
     fit = 0.95 * step * CELL / max(max(reference.dimensions), 1e-6)
-    rotation = (math.radians(STRIP_VIEW[0]), 0.0, math.radians(STRIP_VIEW[1]))
     floor = _floor_tile(reference)
-    probe = reference.copy()
-    stage.objects.link(probe)
-    probe.rotation_mode = "ZXY"
-    probe.rotation_euler = rotation
-    probe.scale = (fit, fit, fit)
-    bpy.context.view_layer.update()
-    corners = [probe.matrix_world @ Vector(corner) for corner in probe.bound_box]
-    mid_x = (min(c.x for c in corners) + max(c.x for c in corners)) / 2
-    mid_z = (min(c.z for c in corners) + max(c.z for c in corners)) / 2
-    bpy.data.objects.remove(probe)
+    middles: dict[tuple, tuple[float, float]] = {}
     for r, strip in enumerate(strips):
         centre_z = -(first_row + r + 0.5) * CELL
         _text(stage, ink, strip.label, 0.12 * CELL, centre_z + 0.05 * CELL, 0.2 * CELL,
               align="LEFT")
         for i, frame in enumerate(strip.frames):
             x = (LABEL_CELLS + (i + 0.5) * step) * CELL
+            tilt, yaw, scale = STRIP_VIEW[0], STRIP_VIEW[1], fit
+            if strip.still:
+                tilt, yaw, scale = STILL_TILT, yaw + 360.0 * i / len(strip.frames), fit * STILL_FIT
+            rotation = (math.radians(tilt), 0.0, math.radians(yaw))
+            if (rotation, scale) not in middles:
+                middles[rotation, scale] = _middle(stage, reference, rotation, scale)
+            mid_x, mid_z = middles[rotation, scale]
             for source in (frame, floor):
                 copy = source.copy()
                 stage.objects.link(copy)
                 copy.rotation_mode = "ZXY"
                 copy.rotation_euler = rotation
-                copy.scale = (fit, fit, fit)
+                copy.scale = (scale, scale, scale)
                 copy.location = (x - mid_x, 0.0, centre_z - mid_z)
+
+
+def _middle(stage: bpy.types.Collection, reference: bpy.types.Object,
+            rotation: tuple[float, float, float], scale: float) -> tuple[float, float]:
+    """Where the middle of `reference` falls on the sheet (x, z) when it is turned and scaled
+    so: every frame of a view is set off by this, and so keeps its place against the others."""
+    probe = reference.copy()
+    stage.objects.link(probe)
+    probe.rotation_mode = "ZXY"
+    probe.rotation_euler = rotation
+    probe.scale = (scale, scale, scale)
+    bpy.context.view_layer.update()
+    corners = [probe.matrix_world @ Vector(corner) for corner in probe.bound_box]
+    bpy.data.objects.remove(probe)
+    return ((min(c.x for c in corners) + max(c.x for c in corners)) / 2,
+            (min(c.z for c in corners) + max(c.z for c in corners)) / 2)
 
 
 def _floor_tile(reference: bpy.types.Object) -> bpy.types.Object:

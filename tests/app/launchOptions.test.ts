@@ -8,6 +8,7 @@ describe('parseLaunchOptions', () => {
       seed: null,
       phase: null,
       ants: null,
+      difficulty: null,
       newGame: false,
       backend: 'webgpu',
       scene: true,
@@ -20,6 +21,7 @@ describe('parseLaunchOptions', () => {
       seed: 42,
       phase: 'established',
       ants: null,
+      difficulty: null,
       newGame: true,
       backend: 'webgpu',
       scene: true,
@@ -32,6 +34,18 @@ describe('parseLaunchOptions', () => {
     expect(parseLaunchOptions('?debug&phase=founding').newGame).toBe(true);
     expect(parseLaunchOptions('?debug&seed=x').newGame).toBe(false);
     expect(parseLaunchOptions('?debug&ants=300').newGame).toBe(true);
+  });
+
+  it('reads a new colony’s mode in debug sessions, and that asks for a new game (M2-03)', () => {
+    expect(parseLaunchOptions('?debug&difficulty=kid')).toMatchObject({
+      difficulty: 'kid',
+      newGame: true,
+    });
+    expect(parseLaunchOptions('?debug&difficulty=easy')).toMatchObject({
+      difficulty: null,
+      newGame: false,
+    });
+    expect(parseLaunchOptions('?difficulty=kid').difficulty).toBeNull();
   });
 
   it('reads a new colony’s size, within limits (M1-11)', () => {
@@ -48,6 +62,7 @@ describe('parseLaunchOptions', () => {
       seed: null,
       phase: null,
       ants: null,
+      difficulty: null,
       newGame: false,
       backend: 'webgpu',
       scene: true,

@@ -2,14 +2,17 @@ import type { ColonyController } from '@application/controllers/ColonyController
 import type { SelectionController } from '@application/controllers/SelectionController';
 import type { ViewController } from '@application/controllers/ViewController';
 import type { AntCardViewModel } from '@application/presenters/AntCardPresenter';
+import type { DeparturesViewModel } from '@application/presenters/DeparturesPresenter';
 import type { DirectivesViewModel } from '@application/presenters/DirectivesPresenter';
 import type { HudViewModel } from '@application/presenters/HudPresenter';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
 import type { ViewViewModel } from '@application/presenters/ViewPresenter';
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import { AntCard } from './screens/AntCard';
 import { ColonyHud } from './screens/ColonyHud';
 import { ColonyPanel } from './screens/ColonyPanel';
+import { DepartureNotices } from './screens/DepartureNotices';
+import { NewGameDialog, type NewGameDialogProps } from './screens/NewGameDialog';
 import { SettingsMenu, type SettingsMenuProps } from './screens/SettingsMenu';
 import { ViewSwitch } from './screens/ViewSwitch';
 import './styles/tokens.css';
@@ -34,22 +37,46 @@ export interface AppProps {
     readonly controller: ColonyController;
   };
   /** The settings (M1-12); omitted where there is nothing to set. */
-  readonly settings?: SettingsMenuProps;
+  readonly settings?: Omit<SettingsMenuProps, 'onNewColony'>;
+  /** The news of the ants the player knew (M2-03). */
+  readonly departures?: {
+    readonly presenter: ViewModelSource<DeparturesViewModel>;
+    readonly onDismiss: (key: number) => void;
+  };
+  /** Starting a new colony over this one (M2-03); omitted where that cannot be done. */
+  readonly newGame?: Omit<NewGameDialogProps, 'onCancel'>;
   /** The 3D scene, drawn behind the HUD. */
   readonly scene?: ReactNode;
 }
 
 /** Root of the game UI: the 3D garden fills the background, the HUD sits on top. */
-export function App({ hud, view, antCard, directives, settings, scene }: AppProps) {
+export function App(props: AppProps) {
+  const { hud, view, antCard, directives, settings, departures, newGame, scene } = props;
+  const [asking, setAsking] = useState(false);
+  const askNewGame = newGame && (() => setAsking(true));
   return (
     <main className={styles.app} data-testid="app-root">
       {scene}
-      <ColonyHud hud={hud} tools={settings && <SettingsMenu {...settings} />} />
+      <ColonyHud
+        hud={hud}
+        tools={settings && <SettingsMenu {...settings} onNewColony={askNewGame} />}
+        news={
+          departures && (
+            <DepartureNotices
+              news={departures.presenter}
+              onOpen={(antId) => antCard?.selection.select(antId)}
+              onDismiss={departures.onDismiss}
+              onNewColony={askNewGame}
+            />
+          )
+        }
+      />
       {view && <ViewSwitch view={view.presenter} controller={view.controller} />}
       {antCard && <AntCard card={antCard.presenter} selection={antCard.selection} />}
       {directives && (
         <ColonyPanel panel={directives.presenter} controller={directives.controller} />
       )}
+      {newGame && asking && <NewGameDialog {...newGame} onCancel={() => setAsking(false)} />}
     </main>
   );
 }

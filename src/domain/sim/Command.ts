@@ -53,6 +53,21 @@ export type Command =
   | { readonly type: 'DebugSetTimeOfDay'; readonly minute: number | null }
   /** The player's setting (M1-12): whether the ants' behaviour follows the time of day. */
   | { readonly type: 'SetFollowDay'; readonly follow: boolean }
+  /**
+   * Debug (M2-03): empties the colony's food and water stores, so hunger and thirst can be
+   * tried without waiting.
+   */
+  | { readonly type: 'DebugEmptyStores' }
+  /**
+   * Debug (M2-03): wears ant `antId` as `days` biological days of work outside the nest would,
+   * so old age can be watched.
+   */
+  | { readonly type: 'DebugAgeAnt'; readonly antId: number; readonly days: number }
+  /**
+   * The player looked at ant `antId` (picked or followed it, M2-03): the colony tells of its
+   * end when it comes, and remembers it.
+   */
+  | { readonly type: 'MeetAnt'; readonly antId: number }
   /** Gives ant `antId` a new name (M1-03): some visible text, at most 32 characters. */
   | { readonly type: 'RenameAnt'; readonly antId: number; readonly name: string }
   /**

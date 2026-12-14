@@ -2,10 +2,12 @@ import type { AntActivity } from '@domain/agents/AntActivity';
 import type { WeatherKind } from '@domain/climate/Weather';
 import type { Caste } from '@domain/colony/Ant';
 import type { BroodStage } from '@domain/colony/Brood';
+import type { DepartureCause } from '@domain/colony/Departed';
 import type { NeedsReport } from '@domain/colony/NeedsEvaluator';
 import type { DomainEventOf, DomainEventType } from '@domain/core/DomainEvent';
 import type { Unsubscribe } from '@domain/core/EventBus';
 import type { BioMs, EpochMs, SimMs } from '@domain/core/units';
+import type { DifficultyId } from '@domain/difficulty/DifficultyPolicy';
 import type { JobKind, WorkKind } from '@domain/labor/WorkKind';
 import type { LayingFactors } from '@domain/rules/QueenLaying';
 import type { Command } from '@domain/sim/Command';
@@ -48,10 +50,62 @@ export interface ColonyInfo {
   readonly ants: readonly AntInfo[];
 }
 
-/** One ant and what it is doing now, for its card (M1-03). */
+/** What an ant has done so far (M2-03): its card's life story. */
+export interface LifeInfo {
+  /** Loads of food carried home, trips to the aphids, rounds of feeding, loads carried out. */
+  readonly loads: number;
+  readonly milkings: number;
+  readonly feedings: number;
+  readonly cleanings: number;
+  /** Biological time of its first trip outside, first load and first milking; null: not yet. */
+  readonly firstOutAt: BioMs | null;
+  readonly firstLoadAt: BioMs | null;
+  readonly firstMilkingAt: BioMs | null;
+}
+
+/**
+ * One ant and what it is doing now, for its card (M1-03), with its life story (M2-03). An ant
+ * the player knew that is gone is still answered, from the colony's memory: `gone` says when
+ * and how it left.
+ */
 export interface AntDetail extends AntInfo {
   /** Null while nothing moves it. */
   readonly activity: AntActivity | null;
+  readonly life: LifeInfo;
+  /** The player knows it: renamed, picked or followed. */
+  readonly familiar: boolean;
+  /** On its way out of the garden for good (where nobody dies). */
+  readonly leaving: boolean;
+  readonly gone: { readonly at: BioMs; readonly cause: DepartureCause } | null;
+}
+
+/** What the game was started with (M2-03): it keeps them for its whole life. */
+export interface GameInfo {
+  readonly seed: number;
+  readonly difficulty: DifficultyId;
+  /** Empty when the colony has no name (a save from before M2-03). */
+  readonly colonyName: string;
+}
+
+/** One lack the colony bears: biological days of it behind, and its patience with it. */
+export interface LackInfo {
+  readonly days: number;
+  readonly graceDays: number;
+}
+
+/** Hunger, thirst and what they have cost (M2-03); the debug panel shows it. */
+export interface LossesInfo {
+  readonly hunger: LackInfo;
+  readonly thirst: LackInfo;
+  /** How fast the ants walk now, 0 … 1. */
+  readonly pace: number;
+  /** 0 … 1; null without a queen. */
+  readonly queenCondition: number | null;
+  /** The bodies lying about, and those of them in the nest. */
+  readonly bodies: number;
+  readonly bodiesInNest: number;
+  /** The ants the colony remembers. */
+  readonly remembered: number;
 }
 
 /** A piece of food in the garden, as plain data for the 3D view (M1-05). */
@@ -281,7 +335,9 @@ export type Query =
   | { readonly type: 'Day' }
   | { readonly type: 'Moisture' }
   | { readonly type: 'Waste' }
-  | { readonly type: 'Brood' };
+  | { readonly type: 'Brood' }
+  | { readonly type: 'Game' }
+  | { readonly type: 'Losses' };
 
 export interface QueryResults {
   readonly Time: TimeInfo;
@@ -312,6 +368,9 @@ export interface QueryResults {
   readonly Waste: WasteInfo | null;
   /** The same cohorts while the brood's version stays; null without a colony (M2-01). */
   readonly Brood: BroodInfo | null;
+  readonly Game: GameInfo;
+  /** A new object every time; null without a colony (M2-03). */
+  readonly Losses: LossesInfo | null;
 }
 
 export type QueryResult<Q extends Query> = QueryResults[Q['type']];

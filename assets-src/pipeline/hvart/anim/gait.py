@@ -1,7 +1,7 @@
 """Procedural clips for the ant (docs/ASSETS.md "A járás generálása"): `idle`, `walk`, and since
 M1-07 `carry_walk` (a load in the mandibles), `feed` (handing food over mouth to mouth) and
-`tend` (drumming an aphid with the antennae); `rest` since M1-12, and the queen's `lay` since
-M2-01.
+`tend` (drumming an aphid with the antennae); `rest` since M1-12, the queen's `lay` since
+M2-01, and `dead` (a corpse, one still pose) since M2-03.
 
 A clip is a list of poses, one per frame at 30 fps; a pose maps every bone to its skinning
 transform (kinematics.py). Bones are posed parent first: a body bone turns about its own joint
@@ -15,14 +15,14 @@ harmonics of the cycle, so the last frame equals the first and the clip loops.
 """
 
 import math
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
 from mathutils import Matrix, Quaternion, Vector
 
 from ..creature.rig import ANT_BONES, Rig, parent_of
 from ..creature.spec import AntSpec
-from .kinematics import about, knee_point, segment_transform, turn, yaw_towards
+from .kinematics import about, knee_point, laid, segment_transform, turn, yaw_towards
 
 X = (1.0, 0.0, 0.0)
 Y = (0.0, 1.0, 0.0)
@@ -58,6 +58,10 @@ class _Pose:
         """Moves a parentless bone (the root) without turning it."""
         self.world[name] = Matrix.Translation(offset)
 
+    def place(self, name: str, transform: Matrix) -> None:
+        """Puts a parentless bone (the root) anywhere: it may turn too (a body rolled over)."""
+        self.world[name] = transform.copy()
+
     def follow(self, name: str) -> None:
         self.turn(name)
 
@@ -75,6 +79,25 @@ class _Pose:
             leg.trochanter, leg.knee, trochanter, knee, yaw)
         self.world[leg.bone("tibia")] = meso @ segment_transform(
             leg.knee, leg.foot, knee, local, yaw)
+
+    def limp(self, parent: str, names: Sequence[str], directions: Sequence[Vector],
+             grounded: bool = False) -> None:
+        """Lays out a chain of bones that hangs limply from `parent` (a leg from its coxa, an
+        antenna): each bone runs from the end of the one before along its direction, given in
+        `parent`'s frame. `grounded` swings the last one down in its heading until its end lies
+        on the ground."""
+        base = self.world[parent]
+        turned = base.to_quaternion()
+        start = base @ self.rig.heads[names[0]]
+        for name, direction in zip(names, directions):
+            head, tail = self.rig.heads[name], self.rig.tails[name]
+            length = (tail - head).length
+            reach = (turned @ direction).normalized() * length
+            if grounded and name == names[-1]:
+                flat = reach.xy.normalized() * math.sqrt(max(0.0, length ** 2 - start.z ** 2))
+                reach = Vector((flat.x, flat.y, -start.z))
+            self.world[name] = segment_transform(head, tail, start, start + reach, turned)
+            start = start + reach
 
     def done(self) -> dict[str, Matrix]:
         missing = [name for name in ANT_BONES if name not in self.world]
@@ -285,7 +308,58 @@ def lay(rig: Rig, spec: AntSpec) -> Clip:
     return _bake(rig, "lay", spec.gait.lay_frames, write)
 
 
-CLIPS = (idle, walk, carry_walk, feed, tend, rest)
+DEAD_ROLL = -1.75
+"""A corpse lies on its right side and a little on its back (radians about the long axis)."""
+
+DEAD_LEGS = (
+    ((-0.50, -0.35, -0.80), (-0.30, 0.65, 0.55)),
+    ((0.10, -0.45, -0.89), (0.0, 0.80, 0.55)),
+    ((-0.55, 0.05, -0.83), (-0.35, -0.45, 0.65)),
+    ((0.12, -0.05, -0.99), (0.0, 0.55, 0.80)),
+    ((-0.50, 0.35, -0.80), (-0.30, -0.65, 0.50)),
+    ((0.10, 0.45, -0.89), (0.0, -0.80, 0.55)),
+)
+"""A corpse's legs, drawn up to the belly: per leg (front, mid, hind; left then right) the
+directions of the femur and of the tibia folded back on it, in the mesosoma's frame (+x left,
+−y forward, −z the belly)."""
+
+DEAD_ANTENNAE = (
+    ((0.15, -0.45, -0.55), (-0.20, 0.75, -0.25)),
+    ((-0.05, -0.50, -0.50), (0.25, 0.70, -0.30)),
+)
+"""A corpse's antennae, left then right: the scape drooping down the face and the funiculus
+folded back under the chin, as directions in the head's frame."""
+
+
+def dead(rig: Rig, spec: AntSpec) -> Clip:
+    """A corpse (M2-03), one still pose: the ant lies on its right side, the head tucked in,
+    the antennae folded down, the mandibles shut, the gaster curled under and the legs drawn
+    up to the belly. Head and gaster rest on the ground; the three legs under the body lie on
+    it too (three feet down, as the contract asks of every clip), the three above hang."""
+    def body(pose: _Pose, root: Matrix) -> None:
+        pose.place("root", root)
+        pose.turn("mesosoma", turn(X, 0.04))
+        pose.turn("head", turn(X, 0.55), turn(Z, 0.08))
+        _mandibles(pose, 0.0)
+        pose.turn("gaster", turn(X, -0.55))
+
+    def write(pose: _Pose, u: float) -> None:
+        # Posed once with the root at rest to find how the body settles, then laid down.
+        body(pose, Matrix.Identity(4))
+        body(pose, laid(pose.world, spec, rig.heads["mesosoma"], DEAD_ROLL))
+        for side, directions in zip(("L", "R"), DEAD_ANTENNAE):
+            pose.limp("head", (f"antenna_scape.{side}", f"antenna_funiculus.{side}"),
+                      [Vector(d) for d in directions])
+        # The right legs are under the body: their feet lie on the ground.
+        for leg, directions in zip(rig.legs, DEAD_LEGS):
+            pose.follow(leg.bone("coxa"))
+            pose.limp("mesosoma", (leg.bone("femur"), leg.bone("tibia")),
+                      [Vector(d) for d in directions], grounded=leg.name.endswith(".R"))
+
+    return _bake(rig, "dead", spec.gait.dead_frames, write)
+
+
+CLIPS = (idle, walk, carry_walk, feed, tend, rest, dead)
 """The worker's clips in bone-table order (contract: these names are required)."""
 
 QUEEN_CLIPS = (*CLIPS, lay)

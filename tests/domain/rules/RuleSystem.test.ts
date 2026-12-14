@@ -6,7 +6,7 @@ import { SystemScheduler } from '@domain/sim/SystemScheduler';
 import { BASE_STEP_MS, ECONOMY_PERIOD_MS } from '@domain/sim/timing';
 import { describe, expect, it } from 'vitest';
 import { testColony } from '../../support/colonyFixtures';
-import { SPECIES } from '../../support/ruleFixtures';
+import { POLICIES, SPECIES } from '../../support/ruleFixtures';
 import { createState, RecordingSink } from '../../support/testSimulation';
 
 function recorder(id: string, log: string[]): Rule & { readonly dts: number[] } {
@@ -35,7 +35,7 @@ describe('RuleSystem', () => {
     const log: string[] = [];
     const first = recorder('first', log);
     const second = recorder('second', log);
-    const system = new RuleSystem([first, second], SPECIES);
+    const system = new RuleSystem([first, second], SPECIES, POLICIES.normal);
     expect(system.periodMs).toBe(ECONOMY_PERIOD_MS);
     const scheduler = new SystemScheduler([system], BASE_STEP_MS);
     const state = { ...createState(1), colony: testColony() };
@@ -46,7 +46,7 @@ describe('RuleSystem', () => {
 
   it('waits while there is no colony', () => {
     const log: string[] = [];
-    const system = new RuleSystem([recorder('rule', log)], SPECIES);
+    const system = new RuleSystem([recorder('rule', log)], SPECIES, POLICIES.normal);
     const scheduler = new SystemScheduler([system], BASE_STEP_MS);
     runTicks(scheduler, createState(1), (2 * ECONOMY_PERIOD_MS) / BASE_STEP_MS);
     expect(log).toEqual([]);

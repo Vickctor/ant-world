@@ -146,6 +146,11 @@ export class RegionCrowd {
     return f[o + 3] ?? 1;
   }
 
+  /** The world place of the region's point (x, y, z), a snapshot pose's, into `position`. */
+  toWorld(x: number, y: number, z: number, position: Vector3): void {
+    position.set(x, y, z).applyMatrix4(this.object.matrixWorld);
+  }
+
   /**
    * Writes this region's ants, `alpha` of the way from `previous` to `current`, as `camera`
    * sees them in a viewport `heightPx` high.

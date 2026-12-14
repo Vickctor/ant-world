@@ -1,6 +1,6 @@
 import { SelectionView } from '@app/scene/SelectionView';
 import { SelectionController } from '@application/controllers/SelectionController';
-import type { SimulationPort } from '@application/SimulationPort';
+import type { Query, SimulationPort } from '@application/SimulationPort';
 import { SnapshotBuffer } from '@application/SnapshotBuffer';
 import type { Command } from '@domain/sim/Command';
 import { SNAPSHOT_POSE_FLOATS, SNAPSHOT_VISUAL_BYTES } from '@domain/sim/RenderSnapshot';
@@ -45,15 +45,26 @@ class FakeCrowd {
     quaternion.identity();
     return 1;
   }
+
+  /** The fake regions lie in the world as they are. */
+  toWorld(x: number, y: number, z: number, position: Vector3): void {
+    position.set(x, y, z);
+  }
 }
 
-/** Ant 1 and ant 2, in the regions given. */
-function publish(ants: SnapshotBuffer, regions: readonly number[]): void {
+type Place = readonly [number, number, number];
+
+/** Ant 1 and ant 2, in the regions given, at `places` (the origin without one). */
+function publish(
+  ants: SnapshotBuffer,
+  regions: readonly number[],
+  places: readonly Place[] = [],
+): void {
   const s = ants.beginWrite();
   s.antCount = regions.length;
   regions.forEach((region, i) => {
     s.antId[i] = i + 1;
-    s.antPose.set([0, 0, 0, 0, 0, 0, 1], i * SNAPSHOT_POSE_FLOATS);
+    s.antPose.set([...(places[i] ?? [0, 0, 0]), 0, 0, 0, 1], i * SNAPSHOT_POSE_FLOATS);
     s.antVisual[i * SNAPSHOT_VISUAL_BYTES] = region;
   });
   ants.endWrite();
@@ -61,7 +72,15 @@ function publish(ants: SnapshotBuffer, regions: readonly number[]): void {
 
 function setup() {
   const sent: Command[] = [];
-  const port = { send: (command: Command) => sent.push(command) } as unknown as SimulationPort;
+  /** What the colony knows of each ant: the living, and the remembered ones that are gone. */
+  const known = new Map<number, { familiar: boolean; gone: object | null }>([
+    [1, { familiar: false, gone: null }],
+    [2, { familiar: false, gone: null }],
+  ]);
+  const port = {
+    send: (command: Command) => sent.push(command),
+    query: (query: Query) => (query.type === 'Ant' ? (known.get(query.id) ?? null) : null),
+  } as unknown as SimulationPort;
   const selection = new SelectionController(port);
   const ants = new SnapshotBuffer(2);
   publish(ants, [REGION_SURFACE, REGION_NEST]);
@@ -116,7 +135,7 @@ function setup() {
       view.update(FRAME_S);
     }
   };
-  return { selection, ants, garden, slice, switcher, crowds, view, run, sent };
+  return { selection, ants, garden, slice, switcher, crowds, view, run, sent, known };
 }
 
 describe('SelectionView', () => {
@@ -160,6 +179,32 @@ describe('SelectionView', () => {
     expect(slice.zoomFactor).toBeGreaterThan(2.5);
   });
 
+  it('goes after a followed ant the camera does not see, which is not drawn (M1-11)', () => {
+    const { selection, ants, crowds, view, garden, slice, switcher, run } = setup();
+    selection.select(1);
+    run(2);
+    // Culled: the crowd draws only what the camera sees. The snapshot still knows the place.
+    crowds.garden.places.delete(1);
+    publish(ants, [REGION_SURFACE, REGION_NEST], [[-150, 0, 80]]);
+    run(2);
+    expect(view.highlight.object.visible).toBe(false);
+    expect(garden.pose.targetX).toBeCloseTo(-150, 0);
+    expect(garden.pose.targetZ).toBeCloseTo(80, 0);
+    // In sight again, it gets its ring back.
+    crowds.garden.places.set(1, [-150, 0, 80]);
+    run(0.1);
+    expect(view.highlight.object.visible).toBe(true);
+
+    // Through the entrance, where the slice's camera looks elsewhere: the same.
+    crowds.slice.places.delete(1);
+    publish(ants, [REGION_NEST, REGION_NEST], [[-100, 60, 0]]);
+    run(6);
+    expect(switcher.active).toBe('slice');
+    expect(view.highlight.object.visible).toBe(false);
+    expect(slice.pose.panX).toBeCloseTo(-100 - FRAME.centreX, 0);
+    expect(slice.pose.panY).toBeCloseTo(60 - FRAME.centreY, 0);
+  });
+
   it('does not switch for an ant it does not follow, and hides its ring meanwhile', () => {
     const { selection, switcher, view, run } = setup();
     selection.select(2);
@@ -180,14 +225,56 @@ describe('SelectionView', () => {
     expect(selection.selected).toBe(1);
   });
 
-  it('lets go of an ant that is gone', () => {
-    const { selection, ants, view, run } = setup();
+  it('lets go of an ant that is gone and not remembered', () => {
+    const { selection, ants, view, run, known } = setup();
     selection.select(1);
     run(0.1);
     publish(ants, []);
+    known.delete(1);
     run(0.1);
     expect(selection.selected).toBeNull();
     expect(view.highlight.object.visible).toBe(false);
+  });
+
+  it('keeps the card of a remembered ant that is gone, and the camera lets go (M2-03)', () => {
+    const { selection, ants, view, run, known } = setup();
+    selection.select(1);
+    run(0.1);
+    publish(ants, []);
+    known.set(1, { familiar: true, gone: { at: 0, cause: 'age' } });
+    run(0.1);
+    expect(selection.selected).toBe(1);
+    expect(selection.following).toBe(false);
+    expect(view.highlight.object.visible).toBe(false);
+    // Nothing is there to follow.
+    selection.follow();
+    expect(selection.following).toBe(false);
+  });
+
+  it('opens the memorial of a remembered ant without following it', () => {
+    const { selection, known } = setup();
+    known.set(7, { familiar: true, gone: { at: 0, cause: 'farewell' } });
+    selection.select(7);
+    expect(selection.selected).toBe(7);
+    expect(selection.following).toBe(false);
+  });
+
+  it('does not pick a body nobody remembers (M2-03)', () => {
+    const { selection, sent } = setup();
+    selection.select(9);
+    expect(selection.selected).toBeNull();
+    expect(sent).toEqual([]);
+  });
+
+  it('tells the colony about an ant the player picked, once (M2-03)', () => {
+    const { selection, sent, known } = setup();
+    selection.select(1);
+    expect(sent).toEqual([{ type: 'MeetAnt', antId: 1 }]);
+    known.set(1, { familiar: true, gone: null });
+    selection.stopFollowing();
+    selection.follow();
+    selection.select(1);
+    expect(sent).toHaveLength(1);
   });
 
   it('renames the picked ant through a command, trimmed', () => {
@@ -196,6 +283,6 @@ describe('SelectionView', () => {
     expect(sent).toEqual([]); // nothing picked
     selection.select(2);
     selection.rename('  Kis Bors ');
-    expect(sent).toEqual([{ type: 'RenameAnt', antId: 2, name: 'Kis Bors' }]);
+    expect(sent.at(-1)).toEqual({ type: 'RenameAnt', antId: 2, name: 'Kis Bors' });
   });
 });

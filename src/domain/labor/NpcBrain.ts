@@ -2,9 +2,12 @@ import type { Locomotion } from '../agents/Locomotion';
 import type { RouteFollower } from '../agents/RouteFollower';
 import type { Colony } from '../colony/Colony';
 import type { Rng } from '../core/Rng';
+import { mg } from '../core/units';
 import { REGION_NEST, type RegionId } from '../world/Region';
 import {
   type AntAgents,
+  CARRY_STRIDE,
+  CARRY_WASTE,
   STATE_IDLE,
   STATE_RESTING,
   STATE_WORKING,
@@ -23,6 +26,7 @@ import { BroodCarrying } from './brain/BroodCarrying';
 import { Cleaning } from './brain/Cleaning';
 import { Delivery } from './brain/Delivery';
 import type { Errand } from './brain/Errand';
+import { Farewell } from './brain/Farewell';
 import { Foraging } from './brain/Foraging';
 import type { LaborPlaces, SurfaceCells } from './brain/LaborPlaces';
 import { Lounging } from './brain/Lounging';
@@ -62,7 +66,7 @@ export interface NpcBrainParts {
  * errand (`brain/`, M2-02b). An idle ant asks the allocator what to do: stay in and wander the
  * chambers, scout the garden, haul a job's food home, tend aphids, clean the nest or nurse.
  * The ants change the world only through `WorldOps`, and keep to the player's directives
- * (M1-08).
+ * (M1-08). A very old ant of a game where nobody dies leaves the garden instead (M2-03).
  *
  * Every random choice draws from the game's saved `npc` stream, so a loaded game goes on
  * exactly as one that never stopped. Allocates nothing per tick.
@@ -76,6 +80,8 @@ export class NpcBrain {
   readonly #tending: Tending;
   readonly #cleaning: Cleaning;
   readonly #nursing: Nursing;
+  readonly #farewell: Farewell;
+  readonly #ops: WorldOps;
   /** The errand that carries out each step, by `STEP_*`. */
   readonly #byStep: Errand[];
   readonly #pos = new Float32Array(3);
@@ -92,6 +98,8 @@ export class NpcBrain {
     this.#cleaning = new Cleaning({ kit, allocator, ops, trips });
     const carrying = new BroodCarrying(kit);
     this.#nursing = new Nursing(kit, allocator, carrying);
+    this.#farewell = new Farewell(kit);
+    this.#ops = ops;
     this.#scouting = new Scouting({
       kit,
       planner,
@@ -115,6 +123,7 @@ export class NpcBrain {
       this.#cleaning,
       this.#nursing,
       carrying,
+      this.#farewell,
     ]);
   }
 
@@ -160,6 +169,19 @@ export class NpcBrain {
     agents.timerMs[i] = 0;
   }
 
+  /**
+   * Ant `i` is gone (M2-03): it gives back its place on its job; the waste or the body it
+   * carried lies in the nest again, its bite is lost with it. Its slot can be freed then.
+   */
+  release(i: number): void {
+    const kit = this.#kit;
+    const agents = kit.agents;
+    kit.leaveJob(i);
+    this.#ops.depositWaste(mg(agents.carry[i * CARRY_STRIDE + CARRY_WASTE] ?? 0));
+    agents.dropLoad(i);
+    kit.moves.clearTarget(i);
+  }
+
   /** Tells the brood how many nurses work and how many it wants (M2-02); after every tick. */
   census(colony: Colony): void {
     this.#nursing.census(colony);
@@ -172,6 +194,8 @@ export class NpcBrain {
       kit.wander(i, kit.places.queen);
       return;
     }
+    // Its time has come where nobody dies (M2-03): it leaves, once the weather lets it out.
+    if (agents.ants[i]?.leaving && this.#farewell.setOut(i, ctx)) return;
     const where = this.#whereabouts(i);
     const choice = this.#allocator.choose(agents, i, where, ctx.colony, kit.jobs, ctx, ctx.bioMs);
     const job = this.#allocator.chosen;
@@ -184,7 +208,7 @@ export class NpcBrain {
         this.#tending.goToAphids(i);
       } else if (job.kind === 'cleanNest') {
         agents.task[i] = TASK_CLEAN;
-        this.#cleaning.goToWaste(i);
+        this.#cleaning.goToWaste(i, ctx);
       } else {
         agents.task[i] = TASK_HAUL;
         this.#foraging.goToFood(i, ctx);
@@ -200,11 +224,11 @@ export class NpcBrain {
     }
   }
 
-  /** One tick on the way: the carried load slows it down. */
+  /** One tick on the way: the carried load slows it down, and so do hunger and thirst (M2-03). */
   #walk(i: number, step: number, ctx: BrainContext): number {
     const agents = this.#kit.agents;
     const loaded = (agents.carryKind[i] ?? 0) !== 0 || agents.carriedMg(i) > 0;
-    const speed = this.#kit.moves.speed[i] ?? 0;
+    const speed = (this.#kit.moves.speed[i] ?? 0) * ctx.pace;
     const factor = loaded ? this.#kit.balance.carry.speedFactor : 1;
     return this.#errand(step).walk(i, step, speed * factor * (ctx.dtMs / 1_000), ctx);
   }

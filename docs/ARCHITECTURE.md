@@ -87,8 +87,10 @@ hangyavilag/
   docs/                     PLAN, ARCHITECTURE, ASSETS, MILESTONES, adr/
   assets-src/               Blender-receptek és nyers kimenet (lásd ASSETS.md)
   tools/
-    assets/                 cli doctor gen build check blender paths sourceManifest validate optimize
-                            codegen bakeAnim adopt exportAdopted
+    assets/                 cli doctor gen build check blender paths sourceManifest optimize
+                            codegen bakeAnim adopt exportAdopted; az ellenőrzés: validate (belépő),
+                            contract, validateProp, validateCreature (+ creatureSkinning, creatureClips,
+                            creatureFeet), gltfChecks, validateImage, imageSize
     calibrate.ts            az élő és a távolléti munka összehangolása
   public/
     assets/                 a 2. asset-fázis kimenete (gitignore)
@@ -103,12 +105,13 @@ hangyavilag/
                             weatherCommandHandlers (M1-09), ThermalResponse (M2-01); később SeasonModel,
                             SoilTemperature
       species/              SpeciesProfile (az adatok a content/species alatt: lasiusNiger)
-      difficulty/           DifficultyPolicy, KidMode, NormalMode, RealisticMode
+      difficulty/           DifficultyPolicy (M2-03; a három mód adata a content/balance/difficulty alatt)
       colony/               Colony, Queen, Ant, Population, NameGenerator, startingColony (M1-02), Stores,
-                            NeedsEvaluator, WorkShares, Waste (M1-10), Brood, Hatchery (M2-01); később Rationing
+                            NeedsEvaluator, WorkShares, Waste (M1-10), Brood, Hatchery (M2-01), AntLife,
+                            Hardship, Corpses, Departed (M2-03); később Rationing
       rules/                Rule, RuleSystem, Metabolism, Hydration (M1-09), Spoilage (M1-10), QueenLaying,
-                            BroodDevelopment, nestTemperature (M2-01), BroodSiting (M2-02); később
-                            Mortality, Mold
+                            BroodDevelopment, nestTemperature (M2-01), BroodSiting (M2-02), Privation,
+                            PrivationPace, Aging, CorpseDecay (M2-03); később Mold
       labor/                WorkKind, JobBoard (+ Job), DemandPlanner, LaborAllocator, LaborModel, AgentLabor,
                             AntAgents (a hangyák munkaállapota), NpcBrain, ColonyLabor (a mentett munka),
                             LaborSystems, LaborActivities, TripStats, WorldOps; később ThroughputLabor
@@ -138,12 +141,14 @@ hangyavilag/
       controllers/          ColonyController, SaveController, SettingsController, DebugController, ViewController,
                             SelectionController (a kijelölt hangya, követés, átnevezés; M1-03)
       presenters/           Presenter, PresenterScheduler, ViewModelSource, HudPresenter, DebugPresenter, ViewPresenter,
-                            SettingsPresenter, AntCardPresenter, AwaySummaryPresenter, JournalPresenter, UpgradesPresenter
+                            SettingsPresenter, AntCardPresenter, DeparturesPresenter (halálhír-sorok, M2-03),
+                            LossesDebugPresenter, AwaySummaryPresenter, JournalPresenter, UpgradesPresenter
+      queries/              a port válaszai területenként (colonyAnswers, laborAnswers, BroodAnswers; M2-03)
       loop/                 GameLoop, TimeKeeper, GapPolicy, DiscardGapPolicy (M2-05-ig), FrameStats, SampleWindow, loopTiming
       sim/                  TimedSystem (egy rendszer futásidejének mérése a panelnek)
       soil/                 SoilMeshSync (a változásnaplóból hálózási kérések, az eredmények a nézetnek)
       SimulationPort.ts  SimulationDriver.ts  LocalSimulationPort.ts  SnapshotBuffer.ts  SaveService.ts
-      AudioDirector.ts
+      AudioDirector.ts  newGame.ts (az új játék választása: nevek és mód, M2-03)
     meshing/                surfaceNets.ts, padding.ts
     infrastructure/
       persistence/          IndexedDbSaveRepository, SaveDatabase (a másolatok gyűrűje), SaveCodec (boríték,
@@ -187,7 +192,9 @@ hangyavilag/
     ui/
       components/           Button, Meter, Card, Stamp, Dialog
       screens/              ColonyHud, ViewSwitch, ColonyPanel (munkamegosztás és jelölések), UpgradesPanel, AntCard, AwaySummary, Journal, Settings,
-                            NewGame, StartNotice (betöltés, másik fül, nem betölthető mentés)
+                            NewGameDialog (M2-03), AntLifeStory (életrajz az adatlapon), DepartureNotices
+                            (csendes sorok a kolónia kártyája alatt), StartNotice (betöltés, másik fül,
+                            nem betölthető mentés)
       hooks/                useViewModel (a prezenterek bekötése)
       stores/               zustand vanilla store-ok a felület saját állapotához, ha lesz ilyen (ADR-0010)
       i18n/                 hu.ts, t()
@@ -196,13 +203,15 @@ hangyavilag/
       species/              lasiusNiger.ts (napi táplálék kasztonként, forrásokkal; ADR-0022)
       soil/                 soilMaterials.ts: levegő, humusz, vályog, homok, agyag, kő (ásható, laza, áthidalás); a színük a nézet palettájában
       balance/              time.ts, navigation.ts, colony.ts (induló kolónia, tartalék, kóborlás), needs.ts
-                            (a mérők skálája); később labor.ts, difficulty.ts, climate.ts, food.ts
+                            (a mérők skálája), difficulty.ts, mortality.ts, hud.ts (M2-03); később climate.ts, food.ts
       upgrades/             colonyTraits.ts; az M2-08-tól a fejlesztések adatai (anyag, munka, feltétel, hatás, forrás)
       observations/         a megfigyelési feladatok feltételei tevékenységkódokkal (M2-07b)
-      names/                antNames.ts (kedves szavak, nem anyakönyvezhető nevek; ADR-0020)
+      names/                antNames.ts (kedves szavak, nem anyakönyvezhető nevek; ADR-0020), colonyNames.ts (M2-03)
       blueprints/           gardenPatch.ts, nestSlice.ts
     app/
       GameContainer.ts  main.tsx (útvonalak)  startGame.tsx (fülzár, betöltés, mentési események)
+      chooseGame.ts (melyik játék indul)  startScreens.tsx (a párbeszéd és az üzenetek)  newGameRequest.ts (új kolónia átadása az újratöltésen át)
+      nameOffers.ts (ajánlott nevek)  GameScreen.tsx (a felület fája)  gameView.ts  (M2-03)
       gameOptions.ts  browserPlatform.ts  restoreWorld.ts (a világ a mentésből vagy újonnan)
       assembleSimulation.ts (rendszerek, szabályok, parancsok, port)  assemblePresenters.ts (M2-02b)
       launchOptions.ts  appVersion.ts  colonyMotion.ts (a kolónia kóborlása: gráfok, szerepek, célpontok)
@@ -354,6 +363,13 @@ interface NeedsReport { level(k: NeedKind): number; status(k: NeedKind): 'ok' | 
 - Minden kohorsz egy zónában fekszik (`zone`), és minden szakasznak van kijelölt kamrája (`sites`, −1: még nincs). A peték a királynő kamrájába rakódnak. A `move` a legrégebbi kohorszoktól hord át, és a célzóna azonos szakaszú, azonos rakási idejű kohorszával összeolvaszt. A mentésben 12-es séma.
 - A `Brood` tartja a dajkák számát, az igényt és az ellátottságot (`care` = dajkák / igény, legfeljebb 1). Ezeket az NPC lépés végén a `NpcBrain.census` írja; nincsenek mentve és a hash-ben sincsenek, mert minden lépés újraszámolja őket, mielőtt a szabályok olvasnák.
 
+**Az M2-03 óta** ([ADR-0035](adr/0035-nehezseg-elhullas-tetemek-es-uj-jatek.md)):
+
+- Az `Ant` része az életrajza (`AntLife`: hazahordott falat, fejőút, etetés, takarítóút, kint töltött idő, három „első”), az `ismerős` jelzője (átnevezték, kijelölték vagy követték; `MeetAnt` parancs) és a búcsú jelzője (`leaving`). A `Queen` erőnléte a `condition` (0–1).
+- A `Colony` három új főkönyve: a `Hardship` (az éhség, a szomjúság és a fehérjehiány órája, az elhullás és a fiókaevés tört része), a `Corpses` (a tetemek: ki, mikor, mekkora tömeg, hol fekszik; a hely nélkülit az `AgentLabor` teszi le) és a `Departed` (legfeljebb 60 megemlékezett hangya az életrajzával és az okkal).
+- A `Colony.lose(ant, cause, now, massMg, events)` az elhullás és a búcsú egyetlen kapuja. A `Population.version` minden be- és kilépésnél nő; a `Population.oldest(caste)` a legidősebbet adja.
+- A mentésben a `world.colony` tartja őket (14-es séma); a `GameConfig` a seed mellett a nehézséget és a kolónia nevét is hordozza, és az állapot-hash része.
+
 ### Szabályok
 
 A szabályok (`Rule`) rögzített sorrendben futnak, és csak a „főkönyvet” írják: készleteket, fiókákat, népességet, nedvességet, hulladékot. Mindegyik **lépésméret-független**: zárt képlettel vagy kockázati rátával (hazard rate) számol, így 300 db 1 másodperces lépés ugyanazt adja, mint egy 300 másodperces. Ez teszi lehetővé, hogy élőben és a távollét gyors kiszámításakor ugyanaz a kód fusson.
@@ -378,10 +394,17 @@ interface Rule { readonly id: RuleId; apply(ctx: RuleContext, dt: BioMs): void }
 
 **Az M2-02 óta** ([ADR-0032](adr/0032-dajkalas-es-munkamegosztas.md)):
 
-- A szabályok sorrendje: `Metabolism`, `Hydration`, `Spoilage`, `BroodSiting`, `QueenLaying`, `BroodDevelopment`.
+- A szabályok sorrendje: `Metabolism`, `Hydration`, `Spoilage`, `BroodSiting`, `QueenLaying`, `BroodDevelopment` (az M2-03 óta kiegészítve, lásd lent).
 - A `BroodSiting` szakaszonként kamrát választ a fiókakamrák nedvessége szerint: a petéknek és a lárváknak a legnedvesebbet, amely nem túl nedves, a bábnak a legszárazabbat, amely nem túl száraz, hiszterézissel. Csak választ; a fiókákat a dajkák hordják át.
 - A `QueenLaying` kilencedik tényezője a dajkálás (`care`); a `BroodDevelopment` a lárvák igényének csak a `care`-szeresét veszi ki a készletből.
 - A `ClimateNow` új mezője a `zoneMoisture` (zónánként); a `broodMoisture` mostantól a peték és a lárvák kamráinak a számukkal súlyozott nedvessége (`MoistureRules.nursery`).
+
+**Az M2-03 óta** ([ADR-0035](adr/0035-nehezseg-elhullas-tetemek-es-uj-jatek.md)):
+
+- A szabályok sorrendje: `Metabolism`, `Hydration`, `Privation`, `Spoilage`, `BroodSiting`, `QueenLaying`, `BroodDevelopment`, `Aging`, `CorpseDecay`. A `RuleContext` új mezője a `difficulty` (`DifficultyPolicy`).
+- A `Metabolism` és a `Hydration` a mód fogyasztási szorzójával számol, és minden lépésben megmondja, a szükséglet mekkora részét nem tudta kiadni (`Hardship.short`). A `Privation` ebből vezeti az éhség, a szomjúság és a fehérjehiány óráját; a türelem után fiókaevés, a dolgozók várható értékes elhullása (a tört rész a főkönyvben megy tovább) és a királynő gyengülése következik. A `PrivationPace` ugyanebből adja a hangyák lassulását.
+- Az `Aging` hangyánként élettartamot számol a faj Weibull-görbéjéből és egy seedelt szerencséből (nem tárolt érték), a kopott kor a kor plusz a kint töltött idő. A `CorpseDecay` a kerti tetemeket tünteti el, a fészek tetemkorlátját tartja.
+- **A halál egyetlen kapuja a `Colony.lose`.** A szabályok a főkönyvből vesznek el (`Population`, `Corpses`, `Departed`); a hangyák tömbjeit az `AgentLabor` igazítja utána a `Population` verziószáma alapján (`removeSlot`), a tick elején és a döntések után. A `QueenLaying` tizedik tényezője a királynő erőnléte (`Queen.condition`).
 
 A hőmérséklet minden biológiai ütemre hat (fejlődés, petézés, fogyasztás, aktivitás). Ezt nem minden szabály számolja külön: a `ThermalResponse` tiszta függvény egy közös szorzót ad a helyi hőmérsékletből (lásd [Évszak, időjárás és a véletlen világ](#évszak-időjárás-és-a-véletlen-világ)).
 
@@ -400,15 +423,18 @@ interface SpeciesProfile {
   readonly visual: { paletteRow: number; scale: number };
 }
 
-interface DifficultyPolicy {
+interface DifficultyPolicy {                 // M2-03 óta így; az adatok: content/balance/difficulty
   readonly id: 'kid' | 'normal' | 'realistic';
-  readonly consumptionScale: number;
-  readonly developmentScale: number;
-  readonly maxAwayMs: SimMs | null;      // gyerek: 24 óra, normál: 3 nap, realisztikus: nincs
-  readonly antsCanDie: boolean;
-  readonly colonyCanDie: 'never' | 'queenDeath' | 'always';
-  hazardScale(cause: DeathCause): number;
-  neglectEffect(level: number): { speed: number; laying: number };
+  readonly consumptionScale: number;         // gyerek: 0,5
+  readonly oldAge: 'death' | 'farewell';     // gyerek: a nagyon öreg hangya elbúcsúzik
+  readonly privationKills: boolean;
+  readonly queenWeakens: boolean;
+  readonly queenDies: boolean;               // csak valósághű módban
+  readonly graceScale: number;               // a türelem szorzója
+  readonly deathRateScale: number;
+  readonly lastWorkers: number;              // ennyi dolgozó mindig megmarad
+  spares(workers: number): boolean;
+  // az M2-05-től: maxAwayMs (gyerek: 24 óra, normál: 3 nap, valósághű: nincs)
 }
 ```
 
@@ -530,7 +556,7 @@ class Simulation {
 ```
 
 - A periódusnak az alaplépés pozitív egész többszörösének kell lennie, a rendszerazonosítóknak egyedinek. Ezt az ütemező induláskor ellenőrzi.
-- Egy tickben az esedékes rendszerek a regisztráció sorrendjében futnak. A játékban (M1-12 óta): `climate` → `day` → a munka rendszerei → `economy` → `garden` → `herds`.
+- Egy tickben az esedékes rendszerek a regisztráció sorrendjében futnak. A játékban az M2-03 óta: `climate` → `day` → `economy` → a munka rendszerei → `garden` → `herds`. Az `economy` azért fut a munka előtt, hogy a szabályok által elvett hangya helye ugyanabban a tickben felszabaduljon ([ADR-0035](adr/0035-nehezseg-elhullas-tetemek-es-uj-jatek.md)).
 - A `dtBio` az előző futás óta ténylegesen eltelt biológiai idő. Akkor is pontos, ha közben megváltozott a `bioScale`.
 - A `Simulation` semmit nem olvas magától: a lépés fali idejét, a seedet és a parancsokat kívülről kapja. Élőben a `GameLoop` lépteti, távollét után a `CatchUpRun`, tesztben a teszt.
 
@@ -867,6 +893,9 @@ type Command =
   | { type: 'DebugAddWaste'; mg: number }                // M1-10: hulladék a fészekbe
   | { type: 'DebugSetTimeOfDay'; minute: number | null } // M1-12: a napszak rögzítése (null = a valós)
   | { type: 'DebugAddBrood'; stage: BroodStage; count: number } // M2-01: 1–100 fióka egy új kohorszba
+  | { type: 'DebugEmptyStores' }                         // M2-03: a készletek kiürítése (éhség, szomjúság)
+  | { type: 'DebugAgeAnt'; antId: AntId; days: number }  // M2-03: a hangya koptatása ennyi kinti nappal
+  | { type: 'MeetAnt'; antId: AntId }                    // M2-03: a játékos kijelölte: ismerős lesz
   | { type: 'SetFollowDay'; follow: boolean }           // M1-12: a hangyák kövessék-e a napszakot
   | { type: 'RenameAnt'; antId: AntId; name: string }
   | { type: 'SetWorkShares'; shares: ShareTable }      // M1-08: egész százalékok, összegük 100
@@ -892,6 +921,8 @@ type CommandHandlers = { [K in Command['type']]: CommandHandler<CommandOf<K>> };
 
 A kezelők a saját területük mellett élnek (`time/timeCommandHandlers.ts`), a `GameContainer` fűzi össze őket egy `CommandHandlers` táblává. Egy ismeretlen típusú parancs `unknown-command` okkal utasítódik el, mert visszajátszásból vagy mentett naplóból is érkezhet parancs. Ez az `Object.prototype` kulcsaira (`constructor`, `toString`) is igaz.
 
+Az M2-03 eseményei: `AntDeparted { antId, caste, cause, familiar }` (`cause`: `age`, `hunger`, `thirst`, `farewell`) és `ColonyEnded`.
+
 Az **eseménybusz csak diszkrét tényeket** visz (kikelt, elpusztult, új élelem, időjárás-váltás, új kamra, penész, bélyegző). A folytonos értékeket (mérők, létszám) a prezenterek kérdezik le legfeljebb 4 Hz-en; így nem lehet eseményfolyammal „elcsúszott” állapot a felületen.
 
 ## A modell és a nézet kapcsolata
@@ -907,7 +938,11 @@ interface SimulationPort {
                                                      // Moisture (M1-09: a két mező másolata, verzió szerint),
                                                      // Waste (M1-10: a fészekben és a szemétdombon),
                                                      // Brood (M2-01: kohorszok, a petézés tényezői,
-                                                     // a fejlődés, a létszám és a határa)
+                                                     // a fejlődés, a létszám és a határa),
+                                                     // Game (M2-03: seed, nehézség, a kolónia neve),
+                                                     // Losses (M2-03: az ínség órái, tempó, tetemek, emlékek);
+                                                     // az Ant az életrajzot is adja, és a megemlékezett,
+                                                     // már eltűnt hangyáról is válaszol (`gone`)
   readonly snapshots: SnapshotBuffer | null;         // M0-08-tól: előző és aktuális pillanatkép az interpolációhoz
   on<K extends DomainEvent['type']>(type: K, h: Handler<K>): Unsubscribe;
 }
@@ -1017,7 +1052,7 @@ interface Migration { readonly from: number; readonly to: number; migrate(raw: u
   - A másolat a tick határán, szinkron készül, az írás aszinkron. Az írások nem fedik egymást.
 - **Másolatok:** az utolsó 3 mentés gyűrűben, egy tranzakcióval; az M2-04-től napi egy is.
 - **Több fül:** a `WebLocksTabLock` (`hangyavilag-colony` zár) biztosítja, hogy egyszerre csak egy fül szimuláljon. A második fül üzenetet mutat, és átveszi a játékot, amikor az első bezárul. A zárat nem vesszük el erővel.
-- **Indítás:** a `?debug&seed=…` vagy a `&phase=…` új játékot indít a mentés betöltése helyett.
+- **Indítás** (`app/chooseGame`): a játékos által a futó játékból kért új kolónia, aztán a debug URL új játéka (`&seed=`, `&phase=`, `&ants=`, `&difficulty=`; párbeszéd és kolónianév nélkül), aztán a mentés, és mentés nélkül az új játék párbeszéd (M2-03). Az új kolónia a futó játék fölött újratöltéssel indul: a játék előbb ment, a választás a lap munkamenet-tárolójában várja meg a következő indulást (`app/newGameRequest`).
 - **Tartósság:** az M2-04-től, az alapítás után `navigator.storage.persist()` kérés.
 - **Migrációk:** `unknown` → `unknown` függvények a `migrations/index.ts`-ben. A `checkMigrationChain` teszt őrzi a lánc folytonosságát, és minden sémaverzióhoz van arany mentésfájl (`tests/golden-saves`).
 - **Mért költség** (éles build, teljes méretű próbaadat, 487 KB): 0,6 ms másolás, 1,8 ms ellenőrzőösszeg, 0,7 ms írás; az exportfájl 302 KB.

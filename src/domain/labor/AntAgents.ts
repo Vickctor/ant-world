@@ -4,11 +4,12 @@ import type { Colony } from '../colony/Colony';
 import type { Hashable, StateHasher } from '../core/StateHasher';
 import { FOOD_KINDS, type FoodKind, isFoodKind } from '../world/FoodItem';
 
-export const TASKS = ['nest', 'scout', 'haul', 'tend', 'clean', 'nurse'] as const;
+export const TASKS = ['nest', 'scout', 'haul', 'tend', 'clean', 'nurse', 'leave'] as const;
 /**
  * What an ant works at (docs/ARCHITECTURE.md "NPC-hangyák"): inside, scouting, hauling a
  * piece of food home, tending a plant's aphids for honeydew (M1-07), carrying the nest's
- * waste out to the midden (M1-10), or nursing the young and the queen (M2-02).
+ * waste and its dead out to the midden (M1-10, M2-03), or nursing the young and the queen
+ * (M2-02). A very old ant of a game where nobody dies leaves the garden for good (M2-03).
  */
 export type Task = (typeof TASKS)[number];
 export const TASK_NEST = 0;
@@ -17,6 +18,7 @@ export const TASK_HAUL = 2;
 export const TASK_TEND = 3;
 export const TASK_CLEAN = 4;
 export const TASK_NURSE = 5;
+export const TASK_LEAVE = 6;
 
 export const STEPS = [
   'wander',
@@ -44,6 +46,7 @@ export const STEPS = [
   'pickBrood',
   'carryBrood',
   'dropBrood',
+  'leave',
 ] as const;
 /**
  * Where an ant is in its task: the actions of docs/ARCHITECTURE.md "NPC-hangyák" (`MoveTo`,
@@ -53,7 +56,8 @@ export const STEPS = [
  * when it finds food or aphids) → return. In the nest an ant wanders, and dozes at night
  * (M1-12). A nurse (M2-02) fills its crop in the store chamber and feeds the larvae or the
  * queen: toPantry → fill → toBrood → feed, or toQueen → feedQueen; or it carries the young to
- * the chamber that suits them: fetchBrood → pickBrood → carryBrood → dropBrood.
+ * the chamber that suits them: fetchBrood → pickBrood → carryBrood → dropBrood. An ant that
+ * leaves for good walks to the garden's edge (leave, M2-03).
  */
 export type Step = (typeof STEPS)[number];
 export const STEP_WANDER = 0;
@@ -86,6 +90,8 @@ export const STEP_FETCH_BROOD = 21;
 export const STEP_PICK_BROOD = 22;
 export const STEP_CARRY_BROOD = 23;
 export const STEP_DROP_BROOD = 24;
+/** On its way out of the garden for good (M2-03). */
+export const STEP_LEAVE = 25;
 
 export const AGENT_STATES = ['idle', 'moving', 'working', 'resting'] as const;
 /** The four-state machine that carries out the steps. Idle ants choose what to do next. */
@@ -109,10 +115,11 @@ export const CARRY_WASTE = 3;
 export const CARRY_NOTHING = 0;
 
 /**
- * What an ant can carry: a kind of food, the nest's waste (M1-10), or a young ant of a stage
- * (M2-02: a nurse carries eggs in a packet, a larva or a pupa one at a time).
+ * What an ant can carry: a kind of food, the nest's waste (M1-10), a dead nestmate (M2-03), or
+ * a young ant of a stage (M2-02: a nurse carries eggs in a packet, a larva or a pupa one at a
+ * time). The young stay last (`broodCarryCode`); the save holds the kind by name.
  */
-export const CARRY_KINDS = [...FOOD_KINDS, 'waste', ...BROOD_STAGES] as const;
+export const CARRY_KINDS = [...FOOD_KINDS, 'waste', 'corpse', ...BROOD_STAGES] as const;
 export type CarryKind = (typeof CARRY_KINDS)[number];
 
 export function isCarryKind(value: unknown): value is CarryKind {
@@ -126,6 +133,8 @@ export function carryCode(kind: CarryKind): number {
 
 /** The carry byte of the nest's waste. */
 export const CARRY_WASTE_CODE = carryCode('waste');
+/** The carry byte of a dead nestmate (M2-03); its mass rides as waste. */
+export const CARRY_CORPSE_CODE = carryCode('corpse');
 
 /** What lies behind a carry byte, or null. */
 export function carriedKind(code: number): CarryKind | null {
@@ -182,6 +191,8 @@ export class AntAgents implements Hashable {
   readonly tripStart: Float64Array;
   /** Waypoints left on a scout's patrol. */
   readonly patrolLeft: Uint8Array;
+  /** The colony's ant in each slot (M2-03): its life story is written as it works. */
+  readonly ants: Ant[] = [];
 
   /** `capacity`: room for the colony to grow into (M2-01); at least its ants now. */
   constructor(colony: Colony, capacity = colony.population.size) {
@@ -224,8 +235,28 @@ export class AntAgents implements Hashable {
     this.tripStart[i] = 0;
     this.patrolLeft[i] = 0;
     this.dropLoad(i);
+    this.ants[i] = ant;
     this.count = i + 1;
     return i;
+  }
+
+  /**
+   * Frees slot `i` (its ant died or left, M2-03): the ants after it move down a slot, in
+   * their order, as the population's do. The movement's slots follow (`removeSlot`).
+   */
+  remove(i: number): void {
+    const n = this.count;
+    if (i < 0 || i >= n) throw new RangeError(`No ant in slot ${i}`);
+    for (const array of [this.ids, this.castes, this.bornAt, this.task, this.step, this.state]) {
+      array.copyWithin(i, i + 1, n);
+    }
+    for (const array of [this.timerMs, this.job, this.item, this.carryKind, this.tripStart]) {
+      array.copyWithin(i, i + 1, n);
+    }
+    this.patrolLeft.copyWithin(i, i + 1, n);
+    this.carry.copyWithin(i * CARRY_STRIDE, (i + 1) * CARRY_STRIDE, n * CARRY_STRIDE);
+    this.ants.splice(i, 1);
+    this.count = n - 1;
   }
 
   caste(i: number): Caste {

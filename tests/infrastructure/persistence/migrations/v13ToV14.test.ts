@@ -1,0 +1,197 @@
+import { DEFAULT_DIFFICULTY } from '@content/balance/difficulty';
+import { NEW_LIFE } from '@domain/colony/AntLife';
+import { NO_HARDSHIP } from '@domain/colony/Hardship';
+import { hydrate } from '@domain/sim/hydrate';
+import { parseSaveGame } from '@domain/sim/parseSaveGame';
+import type { SaveGame } from '@domain/sim/SaveGame';
+import { SaveFormatError } from '@domain/sim/saveFields';
+import { MIGRATIONS } from '@infrastructure/persistence/migrations';
+import { V13_TO_V14 } from '@infrastructure/persistence/migrations/v13ToV14';
+import { describe, expect, it } from 'vitest';
+import { runSteps, sampleSave, saveTestSimulation } from '../../../support/saveFixtures';
+import { MATERIALS } from '../../../support/soilFixtures';
+
+/** A version 13 game: a queen and two workers, as that version saved them. */
+function oldGame() {
+  const ants = [
+    { id: 1, caste: 'queen', name: 'Napfény', bornAt: -400, chamber: 2 },
+    { id: 2, caste: 'worker', name: 'Mák', bornAt: -30, chamber: null },
+    { id: 4, caste: 'worker', name: 'Pötty', bornAt: 12, chamber: null },
+  ];
+  const colony = {
+    nextAntId: 5,
+    ants,
+    stores: { sugar: 3, protein: 2, water: 1 },
+    waste: { nestMg: 0.5, middenMg: 1 },
+    brood: null,
+  };
+  return {
+    config: { seed: 77 },
+    time: { tick: 9, pendingMs: 0 },
+    world: { nest: null, colony, labor: null },
+    directives: null,
+  };
+}
+
+interface Migrated {
+  config: Record<string, unknown>;
+  world: { colony: Record<string, unknown> & { ants: Record<string, unknown>[] } };
+}
+
+const migrated = (game: unknown) => V13_TO_V14.migrate(game) as Migrated;
+
+/** `save` as version 13 wrote it: without anything schema 14 added. */
+function asVersion13(save: SaveGame): unknown {
+  const colony = save.world.colony;
+  if (!colony) throw new Error('a colony expected');
+  const { nextAntId, stores, waste, brood } = colony;
+  const ants = colony.ants.map(({ id, caste, name, bornAt, chamber }) => ({
+    id,
+    caste,
+    name,
+    bornAt,
+    chamber,
+  }));
+  return structuredClone({
+    ...save,
+    config: { seed: save.config.seed },
+    world: { ...save.world, colony: { nextAntId, ants, stores, waste, brood } },
+  });
+}
+
+describe('V13_TO_V14', () => {
+  it('is the step from version 13 to 14, and part of the chain', () => {
+    expect([V13_TO_V14.from, V13_TO_V14.to]).toEqual([13, 14]);
+    expect(MIGRATIONS).toContain(V13_TO_V14);
+  });
+
+  it('goes on in normal mode, with a colony that has no name yet', () => {
+    const game = oldGame();
+    expect(DEFAULT_DIFFICULTY).toBe('normal');
+    expect(migrated(game).config).toEqual({ seed: 77, difficulty: 'normal', colonyName: '' });
+  });
+
+  it('starts every ant’s life story now: nothing done, unknown to the player, staying', () => {
+    const game = oldGame();
+    const { ants } = migrated(game).world.colony;
+    expect(ants).toHaveLength(3);
+    ants.forEach((ant, k) => {
+      expect(ant).toMatchObject({ ...game.world.colony.ants[k] });
+      expect(ant.life).toEqual(NEW_LIFE);
+      expect([ant.familiar, ant.leaving]).toEqual([false, false]);
+    });
+    // Every ant has a story of its own, not a shared one.
+    expect(ants[1]?.life).not.toBe(ants[2]?.life);
+  });
+
+  it('finds the queen well, and gives no other ant a condition', () => {
+    const { ants } = migrated(oldGame()).world.colony;
+    expect(ants.map((ant) => ant.condition)).toEqual([1, null, null]);
+  });
+
+  it('gives the colony no hardship, no bodies and nobody to remember', () => {
+    const { colony } = migrated(oldGame()).world;
+    expect(colony.hardship).toEqual(NO_HARDSHIP);
+    expect(colony.corpses).toEqual([]);
+    expect(colony.departed).toEqual([]);
+  });
+
+  it('keeps everything else as it was', () => {
+    const game = oldGame();
+    const { ants, ...colony } = game.world.colony;
+    expect(V13_TO_V14.migrate(game)).toEqual({
+      ...game,
+      config: { seed: 77, difficulty: 'normal', colonyName: '' },
+      world: {
+        ...game.world,
+        colony: {
+          ...colony,
+          ants: ants.map((ant) => ({
+            ...ant,
+            life: NEW_LIFE,
+            familiar: false,
+            leaving: false,
+            condition: ant.caste === 'queen' ? 1 : null,
+          })),
+          hardship: NO_HARDSHIP,
+          corpses: [],
+          departed: [],
+        },
+      },
+    });
+  });
+
+  it('does not change the old data in place', () => {
+    const game = oldGame();
+    const before = structuredClone(game);
+    V13_TO_V14.migrate(game);
+    expect(game).toEqual(before);
+    expect(game.config).not.toHaveProperty('difficulty');
+    expect(game.world.colony).not.toHaveProperty('hardship');
+    expect(game.world.colony.ants[0]).not.toHaveProperty('life');
+  });
+
+  it('gives a game without a colony its mode and name only', () => {
+    const game = { config: { seed: 3 }, world: { nest: null, colony: null } };
+    expect(V13_TO_V14.migrate(game)).toEqual({
+      config: { seed: 3, difficulty: 'normal', colonyName: '' },
+      world: { nest: null, colony: null },
+    });
+    expect(V13_TO_V14.migrate({ config: { seed: 3 }, world: null })).toEqual({
+      config: { seed: 3, difficulty: 'normal', colonyName: '' },
+      world: null,
+    });
+  });
+
+  it('leaves data it cannot read to the schema check', () => {
+    expect(V13_TO_V14.migrate(13)).toBe(13);
+    expect(V13_TO_V14.migrate(null)).toBeNull();
+    // Ants that are not a list, or not objects, stay as they are.
+    const odd = { config: { seed: 1 }, world: { colony: { ants: 'none' } } };
+    expect(migrated(odd).world.colony.ants).toBe('none');
+    const mixed = { config: { seed: 1 }, world: { colony: { ants: [7, null] } } };
+    expect(migrated(mixed).world.colony.ants).toEqual([7, null]);
+  });
+
+  it('turns a real version 13 save into one the schema check accepts, with the defaults', () => {
+    const sample = sampleSave();
+    const old = asVersion13(sample);
+    // As it is, the new schema refuses it.
+    expect(() => parseSaveGame(structuredClone(old), MATERIALS)).toThrow(SaveFormatError);
+
+    const parsed = parseSaveGame(V13_TO_V14.migrate(old), MATERIALS);
+    const colony = sample.world.colony;
+    if (!colony) throw new Error('a colony expected');
+    expect(parsed).toEqual({
+      ...sample,
+      config: { seed: sample.config.seed, difficulty: 'normal', colonyName: '' },
+      world: {
+        ...sample.world,
+        colony: {
+          ...colony,
+          ants: colony.ants.map((ant) => ({ ...ant, life: NEW_LIFE, familiar: false })),
+          hardship: NO_HARDSHIP,
+          corpses: [],
+          departed: [],
+        },
+      },
+    });
+  });
+
+  it('loads the old game: the queen is well, nobody has died, and it runs on', () => {
+    const parsed = parseSaveGame(V13_TO_V14.migrate(asVersion13(sampleSave())), MATERIALS);
+    const colony = hydrate(parsed).colony;
+    expect(colony?.queen?.condition).toBe(1);
+    expect(colony?.population.agents.every((ant) => !ant.familiar && !ant.leaving)).toBe(true);
+    expect(colony?.population.agents.every((ant) => ant.life.outsideMs === 0)).toBe(true);
+    expect(colony?.corpses.items).toEqual([]);
+    expect(colony?.departed.items).toEqual([]);
+    expect(colony?.hardship.data()).toEqual(NO_HARDSHIP);
+    const resumed = saveTestSimulation({ save: parsed });
+    expect(resumed.config).toEqual({ seed: 42, difficulty: 'normal', colonyName: '' });
+    const before = resumed.stateHash();
+    runSteps(resumed, 100);
+    expect(resumed.stateHash()).not.toBe(before);
+    expect(resumed.colony?.population.size).toBe(colony?.population.size);
+  });
+});

@@ -18,7 +18,7 @@
   gap: var(--space-3);
 }
 
-.phase {
+.name {
   font-size: var(--text-lg);
   font-weight: 700;
 }

@@ -1,6 +1,7 @@
 import type { WeatherKind } from '@domain/climate/Weather';
 import type { NeedKind, NeedLevel, NeedStatus } from '@domain/colony/NeedsEvaluator';
 import { MS_PER_DAY, MS_PER_MINUTE } from '@domain/core/units';
+import type { DifficultyId } from '@domain/difficulty/DifficultyPolicy';
 import type { GamePhase } from '@domain/time/GamePhase';
 import { PHASE_TIME_POLICIES } from '@domain/time/TimePolicy';
 import type { SimulationPort } from '../SimulationPort';
@@ -54,6 +55,9 @@ export interface Census {
 }
 
 export interface HudViewModel {
+  /** The colony's name (M2-03); empty when it has none. */
+  readonly colonyName: string;
+  readonly difficulty: DifficultyId;
   readonly phase: GamePhase;
   /** The colony's biological age in days, counted from 1. */
   readonly colonyDay: number;
@@ -85,7 +89,10 @@ export class HudPresenter extends Presenter<HudViewModel> {
 
   static #build(port: SimulationPort, previous: HudViewModel | null): HudViewModel {
     const time = port.query({ type: 'Time' });
+    const game = port.query({ type: 'Game' });
     return {
+      colonyName: game.colonyName,
+      difficulty: game.difficulty,
       phase: time.phase,
       colonyDay: Math.floor(time.bioMs / MS_PER_DAY) + 1,
       accelerated: time.bioScale > PHASE_TIME_POLICIES.established.bioScale,

@@ -1,7 +1,13 @@
+import { MORTALITY_BALANCE } from '@content/balance/mortality';
+import { NEW_LIFE } from '@domain/colony/AntLife';
+import { CORPSE_POSE_FLOATS, UNPLACED } from '@domain/colony/Corpses';
+import { COLONY_NAME_MAX_LENGTH } from '@domain/sim/GameConfig';
 import { hydrate } from '@domain/sim/hydrate';
 import { parseSaveGame } from '@domain/sim/parseSaveGame';
 import { SaveFormatError } from '@domain/sim/saveFields';
+import { REGION_NEST } from '@domain/world/Region';
 import { describe, expect, it } from 'vitest';
+import { gameWithLosses, refusedField } from '../../support/mortalityFixtures';
 import { runSteps, sampleSave, saveTestSimulation } from '../../support/saveFixtures';
 import { MATERIALS } from '../../support/soilFixtures';
 
@@ -117,7 +123,7 @@ describe('parseSaveGame', () => {
       'world.colony.ants',
       (old) =>
         (old as Record<string, unknown>[]).map((ant, i) =>
-          i === 1 ? { ...ant, caste: 'queen', chamber: 0 } : ant,
+          i === 1 ? { ...ant, caste: 'queen', chamber: 0, condition: 1 } : ant,
         ),
     ],
   ];
@@ -208,6 +214,185 @@ describe('parseSaveGame', () => {
     };
     const save = { ...sampleSave(), world };
     expect(parseSaveGame(save, MATERIALS).world).toEqual(world);
+  });
+});
+
+describe('the game’s difficulty and the colony’s name in the save (schema 14)', () => {
+  it('saves what the game was started with', () => {
+    expect(sampleSave().config).toEqual({ seed: 42, difficulty: 'normal', colonyName: '' });
+  });
+
+  it.each(['kid', 'normal', 'realistic'] as const)('keeps a %s game’s mode', (difficulty) => {
+    const sample = sampleSave();
+    const config = { ...sample.config, difficulty, colonyName: 'Napsugár-domb' };
+    const parsed = parseSaveGame(structuredClone({ ...sample, config }), MATERIALS);
+    expect(parsed.config).toEqual(config);
+    expect(hydrate(parsed).config).toEqual(config);
+    // The loaded game keeps it for its whole life, and writes it again.
+    const resumed = saveTestSimulation({ save: parsed });
+    runSteps(resumed, 10);
+    expect(resumed.config).toEqual(config);
+    expect(resumed.save().config).toEqual(config);
+  });
+
+  /** [the field the error names, the field to change, its new value] */
+  const refused: [string, string, () => unknown][] = [
+    ['config.difficulty', 'config.difficulty', () => 'hard'],
+    ['config.difficulty', 'config.difficulty', () => 'Normal'],
+    ['config.difficulty', 'config.difficulty', () => 1],
+    ['config.difficulty', 'config.difficulty', () => undefined],
+    ['config.colonyName', 'config.colonyName', () => 'x'.repeat(COLONY_NAME_MAX_LENGTH + 1)],
+    ['config.colonyName', 'config.colonyName', () => ' Hangyavár'],
+    ['config.colonyName', 'config.colonyName', () => 'Hangyavár '],
+    ['config.colonyName', 'config.colonyName', () => '   '],
+    ['config.colonyName', 'config.colonyName', () => 7],
+    ['config.colonyName', 'config.colonyName', () => null],
+    ['config.colonyName', 'config.colonyName', () => undefined],
+    ['config', 'config', () => 14],
+  ];
+
+  it.each(refused)('refuses a bad %s (%s)', (expected, field, change) => {
+    expect(refusedField(sampleSave(), field, change)).toBe(expected);
+  });
+
+  it('takes a colony without a name, and the longest name', () => {
+    const save = sampleSave();
+    const longest = 'ő'.repeat(COLONY_NAME_MAX_LENGTH);
+    expect(refusedField(save, 'config.colonyName', () => '')).toBeNull();
+    expect(refusedField(save, 'config.colonyName', () => longest)).toBeNull();
+    expect(refusedField(save, 'config.colonyName', () => 'Kis Hangyavár')).toBeNull();
+  });
+});
+
+describe('the colony’s losses in the save (schema 14)', () => {
+  it('writes the bodies, the remembered ant, the hardship and every ant’s story', () => {
+    const { simulation, knownDeadId, unknownDeadId, busyId, leavingId } = gameWithLosses();
+    const now = simulation.clock.bioMs;
+    const colony = simulation.save().world.colony;
+    if (!colony) throw new Error('a colony expected');
+    const mass = MORTALITY_BALANCE.corpses.massMg.worker;
+    expect(colony.corpses).toEqual([
+      {
+        id: knownDeadId,
+        caste: 'worker',
+        massMg: mass,
+        diedAt: now,
+        region: REGION_NEST,
+        cell: 12,
+        pose: [4, -30, 6, 0, 0.6, 0, 0.8],
+      },
+      {
+        id: unknownDeadId,
+        caste: 'worker',
+        massMg: mass,
+        diedAt: now,
+        region: UNPLACED,
+        cell: UNPLACED,
+        pose: new Array<number>(CORPSE_POSE_FLOATS).fill(0),
+      },
+    ]);
+    expect(colony.departed).toEqual([
+      expect.objectContaining({
+        id: knownDeadId,
+        caste: 'worker',
+        leftAt: now,
+        cause: 'hunger',
+        life: { ...NEW_LIFE, feedings: 1 },
+      }),
+    ]);
+    expect(colony.hardship).toEqual({
+      hungerDays: 3.5,
+      thirstDays: 1.25,
+      proteinDays: 0.5,
+      hungerDeaths: 0.25,
+      thirstDeaths: 0.75,
+      broodMeals: 0.625,
+    });
+    const ant = (id: number) => colony.ants.find((saved) => saved.id === id);
+    expect(ant(knownDeadId)).toBeUndefined();
+    expect(ant(unknownDeadId)).toBeUndefined();
+    expect(ant(busyId)).toMatchObject({
+      leaving: false,
+      condition: null,
+      life: {
+        loads: 2,
+        milkings: 1,
+        feedings: 0,
+        cleanings: 1,
+        outsideMs: 90_000,
+        firstOutAt: now / 4,
+        firstLoadAt: now / 3,
+        firstMilkingAt: now / 2,
+      },
+    });
+    expect(ant(leavingId)).toMatchObject({ leaving: true, familiar: false, life: NEW_LIFE });
+    expect(colony.ants[0]).toMatchObject({ caste: 'queen', condition: 0.625, leaving: false });
+    // Ids are never given out again: the dead ants' are still behind the next one.
+    expect(colony.nextAntId).toBeGreaterThan(Math.max(knownDeadId, unknownDeadId));
+  });
+
+  it('passes the schema check unchanged, also as the plain copy a store hands back', () => {
+    const save = gameWithLosses().simulation.save();
+    expect(parseSaveGame(save, MATERIALS)).toEqual(save);
+    expect(parseSaveGame(structuredClone(save), MATERIALS)).toEqual(save);
+  });
+
+  it('comes back as it was: the same bodies, memories, clocks, stories and queen', () => {
+    const { simulation, busyId, leavingId, knownDeadId } = gameWithLosses();
+    const save = simulation.save();
+    const saved = save.world.colony;
+    const colony = hydrate(parseSaveGame(structuredClone(save), MATERIALS)).colony;
+    if (!colony || !saved) throw new Error('a colony expected');
+    expect(colony.corpses.data()).toEqual(saved.corpses);
+    expect(colony.corpses.inNest).toBe(1);
+    expect(colony.departed.data()).toEqual(saved.departed);
+    expect(colony.departed.byId(knownDeadId)?.cause).toBe('hunger');
+    expect(colony.hardship.data()).toEqual(saved.hardship);
+    expect(colony.queen?.condition).toBe(0.625);
+    const busy = colony.population.byId(busyId);
+    expect(busy?.life.data()).toEqual(simulation.colony?.population.byId(busyId)?.life.data());
+    expect(busy?.life.loads).toBe(2);
+    expect(colony.population.byId(leavingId)?.leaving).toBe(true);
+    expect(colony.population.byId(busyId)?.leaving).toBe(false);
+    expect(colony.population.agents.map((ant) => ant.familiar)).toEqual(
+      saved.ants.map((ant) => ant.familiar),
+    );
+    expect(colony.population.byId(knownDeadId)).toBeNull();
+    expect(colony.population.nextId).toBe(saved.nextAntId);
+  });
+
+  it('continues exactly like the game that never stopped', () => {
+    const { simulation: unbroken } = gameWithLosses();
+    const save = unbroken.save();
+    const hashAtSave = unbroken.stateHash();
+    const resumed = saveTestSimulation({ save: parseSaveGame(structuredClone(save), MATERIALS) });
+    expect(resumed.stateHash()).toBe(hashAtSave);
+    expect(resumed.save()).toEqual(save);
+    runSteps(unbroken, 300);
+    runSteps(resumed, 300);
+    expect(resumed.stateHash()).toBe(unbroken.stateHash());
+    expect(resumed.stateHash()).not.toBe(hashAtSave);
+  });
+
+  it('tells the losses apart in the state hash', () => {
+    const plain = saveTestSimulation({ seed: 11 });
+    runSteps(plain, 60);
+    expect(gameWithLosses().simulation.stateHash()).not.toBe(plain.stateHash());
+    expect(gameWithLosses().simulation.stateHash()).toBe(gameWithLosses().simulation.stateHash());
+  });
+
+  it('gives independent games when one save is loaded twice', () => {
+    const save = gameWithLosses().simulation.save();
+    const first = hydrate(save).colony;
+    const second = hydrate(save).colony;
+    const body = first?.corpses.items[0];
+    first?.corpses.remove(body?.id ?? 0);
+    first?.queen?.strain(-1);
+    const story = first?.population.agents[1]?.life;
+    story?.did('loads', 1);
+    expect(second?.corpses.data()).toEqual(save.world.colony?.corpses);
+    expect(second?.queen?.condition).toBe(0.625);
+    expect(second?.population.agents[1]?.life.data()).toEqual(save.world.colony?.ants[1]?.life);
   });
 });
 

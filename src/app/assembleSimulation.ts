@@ -1,4 +1,5 @@
 import { LocalSimulationPort } from '@application/LocalSimulationPort';
+import type { LossesParts } from '@application/queries/colonyAnswers';
 import type { SnapshotBuffer } from '@application/SnapshotBuffer';
 import { APHID_BALANCE } from '@content/balance/aphids';
 import { BROOD_BALANCE } from '@content/balance/brood';
@@ -6,6 +7,7 @@ import { COLONY_LIMITS } from '@content/balance/colony';
 import { DAY_BALANCE } from '@content/balance/day';
 import { DIRECTIVES_BALANCE } from '@content/balance/directives';
 import { FOOD_BALANCE } from '@content/balance/food';
+import { MORTALITY_BALANCE } from '@content/balance/mortality';
 import { NEEDS_BALANCE } from '@content/balance/needs';
 import { WASTE_BALANCE } from '@content/balance/waste';
 import { MOISTURE_BALANCE, WATER_BALANCE, WEATHER_BALANCE } from '@content/balance/weather';
@@ -18,11 +20,16 @@ import { COLONY_COMMAND_HANDLERS } from '@domain/colony/colonyCommandHandlers';
 import { ColonyHatchery } from '@domain/colony/Hatchery';
 import { NameGenerator } from '@domain/colony/NameGenerator';
 import type { EventBus } from '@domain/core/EventBus';
+import type { DifficultyPolicy } from '@domain/difficulty/DifficultyPolicy';
 import { WORK_SHARE_COMMAND_HANDLERS } from '@domain/labor/workShareCommandHandlers';
+import { Aging } from '@domain/rules/Aging';
 import { BroodDevelopment } from '@domain/rules/BroodDevelopment';
 import { BroodSiting } from '@domain/rules/BroodSiting';
+import { CorpseDecay } from '@domain/rules/CorpseDecay';
 import { Hydration } from '@domain/rules/Hydration';
 import { Metabolism } from '@domain/rules/Metabolism';
+import { Privation } from '@domain/rules/Privation';
+import { PrivationPace } from '@domain/rules/PrivationPace';
 import { QueenLaying } from '@domain/rules/QueenLaying';
 import { RuleSystem } from '@domain/rules/RuleSystem';
 import { Spoilage } from '@domain/rules/Spoilage';
@@ -94,8 +101,21 @@ export function assembleSimulation(inputs: SimulationInputs): AssembledSimulatio
       surfaceCellMm: MOISTURE_BALANCE.surface.cellMm,
       nestCellVoxels: MOISTURE_BALANCE.nest.cellVoxels,
     },
+    losses: lossesParts(world.difficulty),
   });
   return { simulation, port };
+}
+
+/** The ants' pace and the colony's patience in this game, for the port's answers (M2-03). */
+function lossesParts(difficulty: DifficultyPolicy): LossesParts {
+  const pace = new PrivationPace(MORTALITY_BALANCE, difficulty);
+  return {
+    paceOf: (colony) => pace.paceOf(colony),
+    graceDays: {
+      hunger: MORTALITY_BALANCE.hunger.graceBioDays * difficulty.graceScale,
+      thirst: MORTALITY_BALANCE.thirst.graceBioDays * difficulty.graceScale,
+    },
+  };
 }
 
 /**
@@ -129,7 +149,9 @@ function gameSystems(
     NEEDS_BALANCE.fullBioDays,
   );
   daylight.settle(state);
-  return [climate, daylight, ...work.systems, economy(world, inputs.rules), garden, herds];
+  // The ledger's rules before the work (M2-03): an ant a rule took out of the colony frees its
+  // slot in the same tick, so the ledger and the work agree at every tick's end (and in a save).
+  return [climate, daylight, economy(world, inputs.rules), ...work.systems, garden, herds];
 }
 
 /** The rules of the colony's ledger, in their order (docs/ARCHITECTURE.md "Szabályok"). */
@@ -145,6 +167,8 @@ function economy(
         chambers: MOISTURE_BALANCE.chambers,
         fullBioDays: NEEDS_BALANCE.fullBioDays,
       }),
+      // What the colony went without (M2-03): the young are eaten, then the oldest die.
+      new Privation(MORTALITY_BALANCE),
       // After the colony has eaten: what is left above a full meter spoils (M1-10).
       new Spoilage({ ...WASTE_BALANCE.spoilage, fullBioDays: NEEDS_BALANCE.fullBioDays }),
       // The young (M2-01): the queen lays, then the brood grows on what is left. Where each
@@ -152,8 +176,12 @@ function economy(
       new BroodSiting(BROOD_BALANCE.siting, broodZones(world.zones)),
       laying,
       development,
+      // Old age, and what becomes of the dead (M2-03).
+      new Aging(world.state.config.seed, MORTALITY_BALANCE),
+      new CorpseDecay(MORTALITY_BALANCE),
     ],
     world.species,
+    world.difficulty,
     world.moistureRules,
   );
 }

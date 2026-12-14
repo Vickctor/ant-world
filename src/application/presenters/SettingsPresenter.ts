@@ -1,3 +1,4 @@
+import type { DifficultyId } from '@domain/difficulty/DifficultyPolicy';
 import type { SettingsController } from '../controllers/SettingsController';
 import type { QualityTier } from '../ports/SettingsStore';
 import type { SimulationPort } from '../SimulationPort';
@@ -9,6 +10,9 @@ export interface SettingsViewModel {
   /** The quality chosen, and the one the 3D view runs with until the page is loaded again. */
   readonly quality: QualityTier;
   readonly applied: QualityTier;
+  /** The colony's name (empty: it has none) and its mode, set for its whole life (M2-03). */
+  readonly colonyName: string;
+  readonly difficulty: DifficultyId;
 }
 
 /** The settings panel (M1-12). */
@@ -28,10 +32,13 @@ export class SettingsPresenter extends Presenter<SettingsViewModel> {
 
   static #build(port: SimulationPort, controller: SettingsController): SettingsViewModel {
     const day = port.query({ type: 'Day' });
+    const game = port.query({ type: 'Game' });
     return {
       followDay: day?.follow ?? null,
       quality: controller.quality,
       applied: controller.applied,
+      colonyName: game.colonyName,
+      difficulty: game.difficulty,
     };
   }
 }

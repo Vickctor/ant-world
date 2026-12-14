@@ -1,9 +1,11 @@
 import type { RngState } from '../core/Rng';
+import { DIFFICULTY_IDS } from '../difficulty/DifficultyPolicy';
 import { isShareTable } from '../labor/WorkShares';
 import { AIR, type SoilMaterialTable } from '../soil/SoilMaterial';
 import { isGamePhase } from '../time/GamePhase';
 import { isValidBioScaleOverride, isValidWorldScaleOverride } from '../time/TimeController';
 import { isMarkKind, type MarkData, type SavedMarks } from '../world/MarkRegistry';
+import { isColonyName } from './GameConfig';
 import { parseColony } from './parseSavedColony';
 import { parseLabor } from './parseSavedLabor';
 import { parseAphids, parseDay, parseFood, parseMoisture, parseWeather } from './parseSavedWorld';
@@ -13,6 +15,7 @@ import {
   finite,
   list,
   nonNegative,
+  oneOf,
   positiveInteger,
   record,
   SaveFormatError,
@@ -30,7 +33,11 @@ export function parseSaveGame(raw: unknown, materials: SoilMaterialTable): SaveG
   const config = record(save.config, 'config');
   const world = record(save.world, 'world');
   return {
-    config: { seed: uint32(config.seed, 'config.seed') },
+    config: {
+      seed: uint32(config.seed, 'config.seed'),
+      difficulty: oneOf(config.difficulty, DIFFICULTY_IDS, 'config.difficulty'),
+      colonyName: parseColonyName(config.colonyName),
+    },
     time: parseTime(save.time),
     rng: parseRng(save.rng),
     systems: parseSystems(save.systems),
@@ -193,4 +200,11 @@ function parseNest(raw: unknown, materials: SoilMaterialTable): SavedVoxelGrid |
     }
   }
   return { sx, sy, sz, voxelMm, outside: outside as number, materials: cells };
+}
+
+function parseColonyName(raw: unknown): string {
+  if (typeof raw !== 'string' || !isColonyName(raw)) {
+    throw new SaveFormatError('config.colonyName', 'must be a usable name');
+  }
+  return raw;
 }

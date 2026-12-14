@@ -1,4 +1,5 @@
-"""Rigid transforms and two-bone inverse kinematics for procedural clips.
+"""Rigid transforms and two-bone inverse kinematics for procedural clips, and how a body that
+is rolled over settles on the ground (a corpse).
 
 Poses are expressed as skinning transforms: for every bone, the rigid 4×4 matrix (armature
 space) that moves its rest-pose vertices to the animated pose. The bone table of the game
@@ -8,6 +9,8 @@ stores exactly these, and clips.py turns them into Blender pose channels.
 import math
 
 from mathutils import Matrix, Quaternion, Vector
+
+from ..creature.spec import AntSpec, Ellipsoid
 
 UP = Vector((0.0, 0.0, 1.0))
 
@@ -62,3 +65,38 @@ def yaw_towards(pivot: Vector, rest: Vector, target: Vector) -> Quaternion:
         return Quaternion()
     angle = math.atan2(a.x * b.y - a.y * b.x, a.dot(b))
     return Quaternion(UP, angle)
+
+
+def lowest(world: Matrix, shape: Ellipsoid, side: float = 1.0) -> float:
+    """The height (z) of the lowest point of one of the spec's body ellipsoids, carried by a
+    bone whose skinning transform is `world`; `side` −1 takes a left-hand shape's right twin."""
+    centre = Vector((shape.center[0] * side, shape.center[1], shape.center[2]))
+    tilt = Matrix.Rotation(math.radians(shape.tilt_deg), 3, "X")
+    down = (world.to_3x3() @ tilt).transposed() @ UP
+    return (world @ centre).z - Vector([d * r for d, r in zip(down, shape.radii)]).length
+
+
+def laid(world: dict[str, Matrix], spec: AntSpec, pivot: Vector, roll: float) -> Matrix:
+    """Where the root goes so that a body lies rolled over; `world` is its pose with the root
+    at rest. It is turned by `roll` about its long axis through `pivot`, tipped until the head
+    and the gaster both touch the ground, and set down on it."""
+    def lows(root: Matrix) -> tuple[float, float]:
+        head = root @ world["head"]
+        front = min(lowest(head, spec.head), lowest(head, spec.eye),
+                    lowest(head, spec.eye, -1.0))
+        return front, lowest(root @ world["gaster"], spec.gaster)
+
+    def rolled(pitch: float) -> Matrix:
+        return about(pivot, turn((1.0, 0.0, 0.0), pitch) @ turn((0.0, 1.0, 0.0), roll))
+
+    low, high = -0.6, 0.6
+    for _ in range(32):
+        pitch = (low + high) / 2
+        front, back = lows(rolled(pitch))
+        # Positive about X tips the head down.
+        if front > back:
+            low = pitch
+        else:
+            high = pitch
+    root = rolled((low + high) / 2)
+    return Matrix.Translation((0.0, 0.0, -min(lows(root)))) @ root

@@ -1,4 +1,3 @@
-import { CASTES, type Caste, isAntName } from '../colony/Ant';
 import {
   BROOD_STAGES,
   type BroodCohortData,
@@ -8,18 +7,31 @@ import {
   type SavedBrood,
 } from '../colony/Brood';
 import type { WasteAmounts } from '../colony/Waste';
+import {
+  parseAntName,
+  parseCaste,
+  parseCorpses,
+  parseDeparted,
+  parseHardship,
+  parseLife,
+} from './parseSavedLosses';
 import type { SavedAnt, SavedColony, SavedStores } from './SaveGame';
 import {
   finite,
+  flag,
   list,
   nonNegative,
   nonNegativeInteger,
   positiveInteger,
   record,
   SaveFormatError,
+  share,
 } from './saveFields';
 
-/** The save's colony (M2-02b split): ants, stores, waste and brood. */
+/**
+ * The save's colony (M2-02b split): ants, stores, waste and brood; its hardship, dead and
+ * remembered ants are `parseSavedLosses`' (M2-03).
+ */
 export function parseColony(raw: unknown): SavedColony | null {
   if (raw === null) {
     return null;
@@ -31,37 +43,15 @@ export function parseColony(raw: unknown): SavedColony | null {
     throw new SaveFormatError('world.colony.ants', 'must be a list');
   }
   const ids = new Set<number>();
-  let queens = 0;
   const ants = list.map((value: unknown, i): SavedAnt => {
-    const path = `world.colony.ants.${i}`;
-    const ant = record(value, path);
-    const id = positiveInteger(ant.id, `${path}.id`);
-    if (id >= nextAntId || ids.has(id)) {
-      throw new SaveFormatError(`${path}.id`, 'must be unique and below nextAntId');
+    const ant = parseAnt(value, `world.colony.ants.${i}`);
+    if (ant.id >= nextAntId || ids.has(ant.id)) {
+      throw new SaveFormatError(`world.colony.ants.${i}.id`, 'must be unique and below nextAntId');
     }
-    ids.add(id);
-    const caste = ant.caste;
-    if (!CASTES.includes(caste as Caste)) {
-      throw new SaveFormatError(`${path}.caste`, `unknown caste ${String(caste)}`);
-    }
-    const name = ant.name;
-    if (typeof name !== 'string' || !isAntName(name)) {
-      throw new SaveFormatError(`${path}.name`, 'must be a usable name');
-    }
-    const bornAt = ant.bornAt;
-    if (typeof bornAt !== 'number' || !Number.isFinite(bornAt)) {
-      throw new SaveFormatError(`${path}.bornAt`, 'must be a finite number');
-    }
-    let chamber: number | null = null;
-    if (caste === 'queen') {
-      queens++;
-      chamber = nonNegativeInteger(ant.chamber, `${path}.chamber`);
-    } else if (ant.chamber !== null) {
-      throw new SaveFormatError(`${path}.chamber`, 'only a queen has a chamber');
-    }
-    return { id, caste: caste as Caste, name, bornAt, chamber };
+    ids.add(ant.id);
+    return ant;
   });
-  if (queens > 1) {
+  if (ants.filter((ant) => ant.caste === 'queen').length > 1) {
     throw new SaveFormatError('world.colony.ants', 'has more than one queen');
   }
   return {
@@ -70,6 +60,35 @@ export function parseColony(raw: unknown): SavedColony | null {
     stores: parseStores(colony.stores),
     waste: parseWaste(colony.waste),
     brood: parseBrood(colony.brood),
+    hardship: parseHardship(colony.hardship),
+    corpses: parseCorpses(colony.corpses, nextAntId),
+    departed: parseDeparted(colony.departed, nextAntId),
+  };
+}
+
+function parseAnt(value: unknown, path: string): SavedAnt {
+  const ant = record(value, path);
+  const id = positiveInteger(ant.id, `${path}.id`);
+  const caste = parseCaste(ant.caste, `${path}.caste`);
+  const name = parseAntName(ant.name, `${path}.name`);
+  const bornAt = finite(ant.bornAt, `${path}.bornAt`);
+  const queen = caste === 'queen';
+  if (!queen && ant.chamber !== null) {
+    throw new SaveFormatError(`${path}.chamber`, 'only a queen has a chamber');
+  }
+  if (!queen && ant.condition !== null) {
+    throw new SaveFormatError(`${path}.condition`, 'only a queen has a condition');
+  }
+  return {
+    id,
+    caste,
+    name,
+    bornAt,
+    chamber: queen ? nonNegativeInteger(ant.chamber, `${path}.chamber`) : null,
+    life: parseLife(ant.life, `${path}.life`),
+    familiar: flag(ant.familiar, `${path}.familiar`),
+    leaving: flag(ant.leaving, `${path}.leaving`),
+    condition: queen ? share(ant.condition, `${path}.condition`) : null,
   };
 }
 

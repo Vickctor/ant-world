@@ -139,36 +139,36 @@ describe('DemandPlanner', () => {
     const jobs = new JobBoard();
     const food = new SurfaceFood();
     const waste = new Waste({ nestMg: postAboveMg * 0.5, middenMg: 0 });
-    cleaner.update(jobs, food, null, null, waste);
+    cleaner.update(jobs, food, null, null, waste.nestMg);
     expect(jobs.jobs).toEqual([]);
     waste.add(postAboveMg);
-    cleaner.update(jobs, food, null, null, waste);
+    cleaner.update(jobs, food, null, null, waste.nestMg);
     const job = jobs.find('cleanNest', 0);
     expect(job?.slots).toBe(Math.ceil((postAboveMg * 1.5) / loadMg));
     // More waste, more places, up to the limit.
     waste.add(loadMg * 20);
-    cleaner.update(jobs, food, null, null, waste);
+    cleaner.update(jobs, food, null, null, waste.nestMg);
     expect(job?.slots).toBe(maxSlots);
     // Picked up: the job stays while some is left, and goes once the nest is clean.
     waste.take(waste.nestMg - loadMg * 0.1);
-    cleaner.update(jobs, food, null, null, waste);
+    cleaner.update(jobs, food, null, null, waste.nestMg);
     expect(jobs.find('cleanNest', 0)?.slots).toBe(1);
     waste.take(1);
-    cleaner.update(jobs, food, null, null, waste);
+    cleaner.update(jobs, food, null, null, waste.nestMg);
     expect(jobs.find('cleanNest', 0)).toBeNull();
   });
 
   it('cleans nothing without a midden, or with the midden marked to be avoided', () => {
     const waste = new Waste({ nestMg: 3, middenMg: 0 });
     const jobs = new JobBoard();
-    planner.update(jobs, new SurfaceFood(), null, null, waste);
+    planner.update(jobs, new SurfaceFood(), null, null, waste.nestMg);
     expect(jobs.jobs).toEqual([]);
     const cleaner = new DemandPlanner(NATURES, LABOR_BALANCE, APHID_BALANCE, [], { x: 92, z: 70 });
     const marks = new MarkRegistry(null);
-    cleaner.update(jobs, new SurfaceFood(), null, marks, waste);
+    cleaner.update(jobs, new SurfaceFood(), null, marks, waste.nestMg);
     expect(jobs.jobs.map((job) => job.kind)).toEqual(['cleanNest']);
     marks.add('avoid', 90, 70, 20);
-    cleaner.update(jobs, new SurfaceFood(), null, marks, waste);
+    cleaner.update(jobs, new SurfaceFood(), null, marks, waste.nestMg);
     expect(jobs.jobs).toEqual([]);
   });
 

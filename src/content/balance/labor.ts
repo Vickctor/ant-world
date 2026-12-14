@@ -32,6 +32,11 @@ export const LABOR_BALANCE = {
     /** A waypoint in an avoid mark is drawn again, at most this many times. */
     avoidRedraws: 4,
   },
+  /**
+   * Leaving for good (M2-03, ADR-0035): an ant of a game where nobody dies walks to one of the
+   * farthest waypoints, this share of them.
+   */
+  leave: { farShare: 0.25 },
   carry: {
     /** A solid bite, about a worker's own mass (estimate: a worker weighs 1–1.5 mg). */
     biteMg: 1,

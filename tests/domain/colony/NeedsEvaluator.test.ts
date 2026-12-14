@@ -1,10 +1,13 @@
+import { MORTALITY_BALANCE } from '@content/balance/mortality';
 import { Colony } from '@domain/colony/Colony';
 import { NeedsEvaluator, type NeedsScale } from '@domain/colony/NeedsEvaluator';
 import { Population } from '@domain/colony/Population';
 import { Stores } from '@domain/colony/Stores';
+import { REGION_NEST, REGION_SURFACE } from '@domain/world/Region';
 import { describe, expect, it } from 'vitest';
 import { testColony } from '../../support/colonyFixtures';
-import { SPECIES } from '../../support/ruleFixtures';
+import { listener } from '../../support/mortalityFixtures';
+import { POLICIES, SPECIES } from '../../support/ruleFixtures';
 
 const SCALE: NeedsScale = {
   fullBioDays: 40,
@@ -98,5 +101,76 @@ describe('NeedsEvaluator', () => {
     expect(evaluator.cleanlinessOf(colony)).toBeCloseTo(30, 9);
     colony.waste.add(100);
     expect(evaluator.evaluate(colony).cleanliness).toMatchObject({ level: 0, status: 'critical' });
+  });
+});
+
+describe('NeedsEvaluator with a difficulty’s share of the use (M2-03)', () => {
+  const kidScale = POLICIES.kid.consumptionScale;
+  const gentle = new NeedsEvaluator(SPECIES, SCALE, kidScale);
+
+  it('scales the daily use and the days left, and leaves the level on the species’ scale', () => {
+    const colony = stocked(20, 4);
+    const real = evaluator.evaluate(colony);
+    const scaled = gentle.evaluate(colony);
+    for (const kind of ['sugar', 'protein'] as const) {
+      expect(scaled[kind].dailyMg).toBeCloseTo(real[kind].dailyMg * kidScale, 12);
+      expect(scaled[kind].bioDaysLeft).toBeCloseTo(real[kind].bioDaysLeft / kidScale, 9);
+      expect(scaled[kind].level).toBe(real[kind].level);
+      expect(scaled[kind].status).toBe(real[kind].status);
+      expect(scaled[kind].storeMg).toBe(real[kind].storeMg);
+      expect(gentle.levelOf(colony, kind)).toBe(evaluator.levelOf(colony, kind));
+    }
+    // Half the use: the same store lasts twice as long.
+    expect(scaled.sugar.bioDaysLeft).toBeCloseTo(20 / kidScale, 9);
+  });
+
+  it('is the species’ own use at a scale of 1, the default', () => {
+    const colony = stocked(10);
+    expect(new NeedsEvaluator(SPECIES, SCALE, 1).evaluate(colony)).toEqual(
+      evaluator.evaluate(colony),
+    );
+  });
+
+  it('leaves humidity and cleanliness alone', () => {
+    const colony = stocked(10);
+    colony.waste.add(1);
+    const real = evaluator.evaluate(colony, 0.3);
+    const scaled = gentle.evaluate(colony, 0.3);
+    expect(scaled.humidity).toEqual(real.humidity);
+    expect(scaled.cleanliness).toEqual(real.cleanliness);
+  });
+
+  it('still counts a store nobody uses as lasting for ever', () => {
+    const empty = new Colony(new Population(), new Stores({ sugar: 0, protein: 3, water: 0 }));
+    expect(gentle.evaluate(empty).protein).toMatchObject({
+      dailyMg: 0,
+      bioDaysLeft: Number.POSITIVE_INFINITY,
+      level: 100,
+    });
+  });
+
+  it.each([0, -0.5, Number.NaN])('refuses a use scale of %s', (useScale) => {
+    expect(() => new NeedsEvaluator(SPECIES, SCALE, useScale)).toThrow(RangeError);
+  });
+});
+
+describe('NeedsEvaluator and the dead (M2-03)', () => {
+  it('counts a body lying in the nest against its cleanliness, like waste', () => {
+    const colony = stocked(40);
+    const [first, second] = colony.population.agents.filter((ant) => ant.caste === 'worker');
+    if (!first || !second) throw new Error('two workers expected');
+    const mass = MORTALITY_BALANCE.corpses.massMg.worker;
+    colony.lose(first, 'age', 0, mass, listener());
+    colony.lose(second, 'age', 0, mass, listener());
+    // Not laid down yet, or lying in the garden: the nest is clean.
+    colony.corpses.place(second.id, REGION_SURFACE, 3, [0, 0, 0, 0, 0, 0, 1]);
+    expect(evaluator.cleanlinessOf(colony)).toBe(100);
+    colony.corpses.place(first.id, REGION_NEST, 3, [0, 0, 0, 0, 0, 0, 1]);
+    const dirtyMg = SCALE.cleanliness.dirtyMgPerAnt * colony.population.size;
+    const report = evaluator.evaluate(colony).cleanliness;
+    expect(report.level).toBeCloseTo((1 - mass / dirtyMg) * 100, 9);
+    expect(report.storeMg).toBeCloseTo(mass, 12);
+    colony.waste.add(0.5);
+    expect(evaluator.evaluate(colony).cleanliness.storeMg).toBeCloseTo(mass + 0.5, 12);
   });
 });

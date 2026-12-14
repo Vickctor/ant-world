@@ -1,5 +1,6 @@
 import type { Hashable, StateHasher } from '../core/StateHasher';
 import type { BioMs, Brand } from '../core/units';
+import { AntLife, type SavedLife } from './AntLife';
 
 export const CASTES = ['worker', 'queen'] as const;
 /** What an ant is in the colony (docs/ARCHITECTURE.md "Kolónia"); majors and alates later. */
@@ -17,25 +18,39 @@ export function isAntName(name: string): boolean {
   return name.trim().length > 0 && name.length <= ANT_NAME_MAX_LENGTH && name === name.trim();
 }
 
+/** What an ant has lived through, as the save holds it (schema 14); a new ant has none. */
+export interface AntStory {
+  readonly life?: SavedLife;
+  readonly familiar?: boolean;
+  readonly leaving?: boolean;
+}
+
 /**
- * One ant of the colony: who it is (id, caste, birth, name). Where it is and what it does
- * belongs to the systems that move it; until the jobs arrive (M1-06) that is the wander
- * system (docs/adr/0020-kolonia-es-nevek.md).
+ * One ant of the colony: who it is (id, caste, birth, name) and what it has lived through
+ * (M2-03). Where it is and what it does belongs to the systems that move it
+ * (docs/adr/0020-kolonia-es-nevek.md).
  */
 export class Ant implements Hashable {
   readonly id: AntId;
   readonly caste: Caste;
   /** Biological time of hatching; before the game began for the starting ants (< 0). */
   readonly bornAt: BioMs;
+  /** What it has done so far (M2-03): its card shows it. */
+  readonly life: AntLife;
   #name: string;
+  #familiar: boolean;
+  #leaving: boolean;
 
-  constructor(id: AntId, caste: Caste, bornAt: BioMs, name: string) {
+  constructor(id: AntId, caste: Caste, bornAt: BioMs, name: string, story: AntStory = {}) {
     if (!Number.isInteger(id) || id < 1) throw new RangeError(`Bad ant id ${id}`);
     if (!isAntName(name)) throw new RangeError(`Bad ant name "${name}"`);
     this.id = id;
     this.caste = caste;
     this.bornAt = bornAt;
     this.#name = name;
+    this.life = new AntLife(story.life);
+    this.#familiar = story.familiar ?? false;
+    this.#leaving = story.leaving ?? false;
   }
 
   /** Given at birth; the player can change it (M1-03). */
@@ -43,9 +58,30 @@ export class Ant implements Hashable {
     return this.#name;
   }
 
+  /** The player knows it: renamed, picked or followed (M2-03). Its end is told. */
+  get familiar(): boolean {
+    return this.#familiar;
+  }
+
+  /** Its time has come where nobody dies (kid mode): it walks away from the garden (M2-03). */
+  get leaving(): boolean {
+    return this.#leaving;
+  }
+
   rename(name: string): void {
     if (!isAntName(name)) throw new RangeError(`Bad ant name "${name}"`);
     this.#name = name;
+    this.#familiar = true;
+  }
+
+  /** The player looked at it. */
+  meet(): void {
+    this.#familiar = true;
+  }
+
+  /** It sets out to leave the garden for good. */
+  takeLeave(): void {
+    this.#leaving = true;
   }
 
   /** Age in biological milliseconds at biological time `nowBio`. */
@@ -58,6 +94,9 @@ export class Ant implements Hashable {
       .uint32(this.id)
       .uint32(CASTES.indexOf(this.caste))
       .float64(this.bornAt)
-      .string(this.#name);
+      .string(this.#name)
+      .bool(this.#familiar)
+      .bool(this.#leaving)
+      .add(this.life);
   }
 }

@@ -79,6 +79,7 @@ export class Delivery implements Errand {
     agents.dropLoad(i);
     const tending = agents.task[i] === TASK_TEND;
     if (brought) {
+      agents.ants[i]?.life.did(tending ? 'milkings' : 'loads', ctx.bioMs);
       this.#trips.record(
         tending ? 'tendAphids' : 'haul',
         Math.max(0, ctx.simMs - (agents.tripStart[i] ?? 0)),

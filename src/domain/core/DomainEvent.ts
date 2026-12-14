@@ -1,4 +1,6 @@
 import type { WeatherKind } from '../climate/Weather';
+import type { Caste } from '../colony/Ant';
+import type { DepartureCause } from '../colony/Departed';
 import type { RejectionCode } from '../sim/Command';
 import type { GamePhase } from '../time/GamePhase';
 import type { FoodKind } from '../world/FoodItem';
@@ -35,7 +37,20 @@ export type DomainEvent =
   /** The garden's weather turned (M1-09). */
   | { readonly type: 'WeatherChanged'; readonly kind: WeatherKind; readonly from: WeatherKind }
   /** A pupa became a worker of the colony (M2-01). */
-  | { readonly type: 'AntHatched'; readonly antId: number };
+  | { readonly type: 'AntHatched'; readonly antId: number }
+  /**
+   * An ant died or, in kid mode, walked away (M2-03); `familiar`: the player knew it (renamed,
+   * picked or followed), so its end is told.
+   */
+  | {
+      readonly type: 'AntDeparted';
+      readonly antId: number;
+      readonly caste: Caste;
+      readonly cause: DepartureCause;
+      readonly familiar: boolean;
+    }
+  /** The last ant is gone (realistic mode, M2-03). */
+  | { readonly type: 'ColonyEnded' };
 
 export type DomainEventType = DomainEvent['type'];
 

@@ -6,14 +6,17 @@ import type { ViewController } from '@application/controllers/ViewController';
 import type { SettingsStore } from '@application/ports/SettingsStore';
 import { AntCardPresenter } from '@application/presenters/AntCardPresenter';
 import { DebugPresenter, type DebugPresenterDeps } from '@application/presenters/DebugPresenter';
+import { DeparturesPresenter } from '@application/presenters/DeparturesPresenter';
 import { DirectivesPresenter } from '@application/presenters/DirectivesPresenter';
 import { HudPresenter } from '@application/presenters/HudPresenter';
+import { LossesDebugPresenter } from '@application/presenters/LossesDebugPresenter';
 import { PresenterScheduler } from '@application/presenters/PresenterScheduler';
 import { SettingsPresenter } from '@application/presenters/SettingsPresenter';
 import { ViewPresenter } from '@application/presenters/ViewPresenter';
 import type { SimulationPort } from '@application/SimulationPort';
 import { DAY_BALANCE } from '@content/balance/day';
 import { DIRECTIVES_BALANCE } from '@content/balance/directives';
+import { HUD_BALANCE } from '@content/balance/hud';
 import type { DebugTools } from './gameOptions';
 
 /** The HUD's controllers and presenters (M2-02b: apart from `GameContainer`). */
@@ -28,6 +31,8 @@ export interface Presenters {
   readonly directivesPresenter: DirectivesPresenter;
   readonly settings: SettingsController;
   readonly settingsPresenter: SettingsPresenter;
+  /** The news of the ants the player knew (M2-03). */
+  readonly departures: DeparturesPresenter;
 }
 
 export function assemblePresenters(
@@ -48,7 +53,15 @@ export function assemblePresenters(
   );
   const settings = new SettingsController(port, settingsStore);
   const settingsPresenter = new SettingsPresenter(port, settings);
-  for (const presenter of [hud, viewPresenter, antCard, directivesPresenter, settingsPresenter]) {
+  const departures = new DeparturesPresenter(port, HUD_BALANCE.departureNotice);
+  for (const presenter of [
+    hud,
+    viewPresenter,
+    antCard,
+    directivesPresenter,
+    settingsPresenter,
+    departures,
+  ]) {
     scheduler.add(presenter);
   }
   return {
@@ -61,6 +74,7 @@ export function assemblePresenters(
     directivesPresenter,
     settings,
     settingsPresenter,
+    departures,
   };
 }
 
@@ -68,14 +82,17 @@ export function assemblePresenters(
 export function assembleDebug(
   inputs: DebugPresenterDeps,
   scheduler: PresenterScheduler,
+  selection: SelectionController,
 ): DebugTools {
   const presenter = new DebugPresenter(inputs);
   scheduler.add(presenter);
+  const losses = new LossesDebugPresenter(inputs.port, selection);
+  scheduler.add(losses);
   const controller = new DebugController(
     inputs.port,
     inputs.loop,
     inputs.saves,
     DAY_BALANCE.debug.morningAfterSunriseMin,
   );
-  return { controller, presenter };
+  return { controller, presenter, losses };
 }

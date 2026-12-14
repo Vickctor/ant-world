@@ -7,6 +7,7 @@ import type { FrameScheduler } from '@application/ports/FrameScheduler';
 import type { WallClock } from '@application/ports/WallClock';
 import { SnapshotBuffer } from '@application/SnapshotBuffer';
 import { TimedSystem } from '@application/sim/TimedSystem';
+import { DEFAULT_DIFFICULTY } from '@content/balance/difficulty';
 import { NAVIGATION, WANDER } from '@content/balance/navigation';
 import { NEST_SLICE } from '@content/blueprints/nestSlice';
 import { SOIL_MATERIALS } from '@content/soil/soilMaterials';
@@ -72,7 +73,6 @@ export class SpikeWorld {
   readonly frames = new FrameStats();
   readonly entranceCells: { readonly surface: number; readonly nest: number };
 
-  // biome-ignore lint/complexity/noExcessiveLinesPerFunction: legacy (M2-02b, ADR-0033): split it when you next change it
   constructor(input: SpikeWorldInput) {
     this.grid = buildNestGrid(NEST_SLICE, this.materials);
     this.nest = new NavSpace(this.grid);
@@ -82,34 +82,52 @@ export class SpikeWorld {
       input.obstacles,
       NAVIGATION.antClearanceMm,
     );
+    this.entranceCells = this.#entrance(input.entranceMm);
+    this.pathfinder = new Pathfinder(
+      [this.surface, this.nest],
+      [
+        {
+          a: { region: REGION_SURFACE, cell: this.entranceCells.surface },
+          b: { region: REGION_NEST, cell: this.entranceCells.nest },
+        },
+      ],
+      NAVIGATION.fieldsPerRegion,
+    );
+    this.snapshots = new SnapshotBuffer(input.ants);
+    this.wander = this.#wanderers(input);
+    this.npc = new TimedSystem(this.wander, input.clock);
+    this.port = this.#simulation(input);
+    this.loop = new GameLoop({
+      driver: this.port,
+      timeKeeper: new TimeKeeper(input.clock),
+      frames: MANUAL_FRAMES,
+      clock: input.clock,
+      gaps: new DiscardGapPolicy(),
+      stats: this.frames,
+      onFatal: (error) => console.error('Hangyavilág: the simulation stopped', error),
+      onHandlerError: (error) => console.error('Hangyavilág: an event handler failed', error),
+    });
+  }
 
-    const [ex, ez] = input.entranceMm;
-    const surfaceEntrance = this.surface.nearestWalkable(ex, ez, 3);
-    const nestEntrance = this.nest.nearestWalkable(
+  /** The two cells the graphs are joined at: the garden's and the nest's side of the entrance. */
+  #entrance([ex, ez]: readonly [number, number]): { surface: number; nest: number } {
+    const surface = this.surface.nearestWalkable(ex, ez, 3);
+    const nest = this.nest.nearestWalkable(
       NEST_SLICE.entranceXVoxel,
       this.grid.sy - 1,
       this.grid.sz - 1,
       2,
     );
-    if (surfaceEntrance < 0 || nestEntrance < 0) {
+    if (surface < 0 || nest < 0) {
       throw new Error('The nest entrance has no walkable cell');
     }
-    this.entranceCells = { surface: surfaceEntrance, nest: nestEntrance };
-    this.pathfinder = new Pathfinder(
-      [this.surface, this.nest],
-      [
-        {
-          a: { region: REGION_SURFACE, cell: surfaceEntrance },
-          b: { region: REGION_NEST, cell: nestEntrance },
-        },
-      ],
-      NAVIGATION.fieldsPerRegion,
-    );
+    return { surface, nest };
+  }
 
-    this.snapshots = new SnapshotBuffer(input.ants);
-    const moves = new Locomotion(input.ants, [this.surface, this.nest]);
-    this.wander = new WanderSystem(
-      moves,
+  /** The wandering ants, between the garden's spots and the chambers' floors. */
+  #wanderers(input: SpikeWorldInput): WanderSystem {
+    return new WanderSystem(
+      new Locomotion(input.ants, [this.surface, this.nest]),
       this.pathfinder,
       this.nest,
       [
@@ -126,12 +144,14 @@ export class SpikeWorld {
       input.rng.stream('wander'),
       this.snapshots,
     );
-    this.npc = new TimedSystem(this.wander, input.clock);
+  }
 
+  /** The simulation that steps the ants, behind the port the views see. */
+  #simulation(input: SpikeWorldInput): LocalSimulationPort {
     const events = new EventBus();
     const simulation = new Simulation({
       state: {
-        config: { seed: input.seed },
+        config: { seed: input.seed, difficulty: DEFAULT_DIFFICULTY, colonyName: '' },
         clock: new GameClock(),
         time: new TimeController('established'),
         rng: input.rng,
@@ -159,17 +179,7 @@ export class SpikeWorld {
       }),
       events,
     });
-    this.port = new LocalSimulationPort(simulation, events, { snapshots: this.snapshots });
-    this.loop = new GameLoop({
-      driver: this.port,
-      timeKeeper: new TimeKeeper(input.clock),
-      frames: MANUAL_FRAMES,
-      clock: input.clock,
-      gaps: new DiscardGapPolicy(),
-      stats: this.frames,
-      onFatal: (error) => console.error('Hangyavilág: the simulation stopped', error),
-      onHandlerError: (error) => console.error('Hangyavilág: an event handler failed', error),
-    });
+    return new LocalSimulationPort(simulation, events, { snapshots: this.snapshots });
   }
 
   /** The chambers' floors: where nest ants go and rest. */

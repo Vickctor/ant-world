@@ -38,6 +38,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0032](0032-dajkalas-es-munkamegosztas.md) | Dajkálás a korgörbék szerint, fiókák két kamrában, áthordás a nedvesség szerint | Elfogadva (M2-02) |
 | [0033](0033-tavollet-szaballyal-meretkorlat-es-a-hurok-maradeka.md) | Távollét szabállyal, ahol lehet; méretkorlát; a hurok maradéka a mentésben | Elfogadva (M2-02b) |
 | [0034](0034-fejlesztesek-megfigyelesek-es-kerti-ev.md) | Valósághű fejlesztések, megfigyelések, döntési jegyzetek, életrajz és kerti év | Elfogadva |
+| [0035](0035-nehezseg-elhullas-tetemek-es-uj-jatek.md) | Nehézség adatként, elhullás szabályokkal, tetemek, búcsú, életrajz és új játék | Elfogadva (M2-03) |
 
 ## Sablon
 

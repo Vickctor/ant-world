@@ -1,15 +1,19 @@
 import { SettingsController } from '@application/controllers/SettingsController';
 import type { DeviceSettings, SettingsStore } from '@application/ports/SettingsStore';
 import { SettingsPresenter } from '@application/presenters/SettingsPresenter';
-import type { DayInfo, SimulationPort } from '@application/SimulationPort';
+import type { DayInfo, Query, SimulationPort } from '@application/SimulationPort';
 import type { Command } from '@domain/sim/Command';
 import { describe, expect, it } from 'vitest';
+
+/** The colony's name and mode, shown with the settings (M2-03). */
+const GAME = { colonyName: 'Mohavár', difficulty: 'kid' };
 
 function port(day: Partial<DayInfo> | null) {
   const sent: Command[] = [];
   const fake = {
     send: (command: Command) => sent.push(command),
-    query: () => day,
+    query: (query: Query) =>
+      query.type === 'Game' ? { seed: 1, difficulty: 'kid', colonyName: 'Mohavár' } : day,
   } as unknown as SimulationPort;
   return { fake, sent };
 }
@@ -42,13 +46,23 @@ describe('SettingsController', () => {
     const store = new MemoryStore({ quality: 'high' });
     const controller = new SettingsController(fake, store);
     const presenter = new SettingsPresenter(fake, controller);
-    expect(presenter.getSnapshot()).toEqual({ followDay: true, quality: 'high', applied: 'high' });
+    expect(presenter.getSnapshot()).toEqual({
+      followDay: true,
+      quality: 'high',
+      applied: 'high',
+      ...GAME,
+    });
     controller.setQuality('high');
     expect(store.saved).toEqual([]);
     controller.setQuality('low');
     expect(store.saved).toEqual([{ quality: 'low' }]);
     presenter.refresh();
-    expect(presenter.getSnapshot()).toEqual({ followDay: true, quality: 'low', applied: 'high' });
+    expect(presenter.getSnapshot()).toEqual({
+      followDay: true,
+      quality: 'low',
+      applied: 'high',
+      ...GAME,
+    });
   });
 
   it('has nothing to follow without a garden, and works without a store', () => {
@@ -59,6 +73,7 @@ describe('SettingsController', () => {
       followDay: null,
       quality: 'low',
       applied: 'medium',
+      ...GAME,
     });
   });
 });

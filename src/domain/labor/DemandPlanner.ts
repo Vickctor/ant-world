@@ -1,10 +1,9 @@
-import type { Waste } from '../colony/Waste';
 import type { AphidBalance, AphidColonies, AphidColony } from '../world/AphidColony';
 import type { FoodItem, FoodKind } from '../world/FoodItem';
 import type { CarryMode } from '../world/FoodSpawner';
 import type { MarkRegistry } from '../world/MarkRegistry';
 import type { SurfaceFood } from '../world/SurfaceFood';
-import type { JobBoard } from './JobBoard';
+import type { Job, JobBoard } from './JobBoard';
 import type { PlantPlace } from './LaborAllocator';
 import type { FoodNature } from './WorldOps';
 
@@ -40,7 +39,8 @@ export interface MiddenPlace {
  * job inside one of the player's avoid marks is taken off too (M1-08). Jobs are posted when
  * a scout brings news home (`NpcBrain`). The nest's waste has one job of its own (M1-10): posted
  * once enough lies there, with places for as many cleaners as loads, and taken off when the
- * nest is clean or the midden is marked to be avoided.
+ * nest is clean or the midden is marked to be avoided. The nest's dead count with its waste
+ * (M2-03).
  */
 export class DemandPlanner {
   readonly #natures: Readonly<Record<FoodKind, FoodNature>>;
@@ -63,59 +63,56 @@ export class DemandPlanner {
     this.#midden = midden;
   }
 
-  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: legacy (M2-02b, ADR-0033): split it when you next change it
+  /** `litterMg`: what lies in the nest to carry out, its waste and its dead (mg; M2-03). */
   update(
     jobs: JobBoard,
     food: SurfaceFood,
     aphids: AphidColonies | null,
     marks: MarkRegistry | null = null,
-    waste: Waste | null = null,
+    litterMg = 0,
   ): void {
     const list = jobs.jobs;
     for (let j = list.length - 1; j >= 0; j--) {
       const job = list[j];
       if (!job) continue;
-      if (job.kind === 'cleanNest') {
-        const slots = this.cleanSlotsFor(waste, marks);
-        if (slots === 0) jobs.cancel(job.id);
-        else if (slots !== job.slots) job.resize(slots);
-        continue;
-      }
-      if (job.kind === 'tendAphids') {
-        const colony = aphids?.byPlant(job.target) ?? null;
-        const plant = this.#plants[job.target];
-        if (!colony?.known || (plant && marks?.covers('avoid', plant.x, plant.z))) {
-          jobs.cancel(job.id);
-          continue;
-        }
-        const slots = this.tendSlotsFor(colony);
-        if (slots !== job.slots) job.resize(slots);
-        continue;
-      }
-      const item = food.byId(job.target);
-      if (!item || item.spoiled || item.eaten || marks?.covers('avoid', item.x, item.z)) {
-        jobs.cancel(job.id);
-        continue;
-      }
-      const slots = this.slotsFor(item);
-      if (slots !== job.slots) job.resize(slots);
+      let slots: number;
+      if (job.kind === 'cleanNest') slots = this.cleanSlotsFor(litterMg, marks);
+      else if (job.kind === 'tendAphids') slots = this.#tendSlots(job, aphids, marks);
+      else slots = this.#haulSlots(job, food, marks);
+      if (slots === 0) jobs.cancel(job.id);
+      else if (slots !== job.slots) job.resize(slots);
     }
-    if (waste && waste.nestMg >= this.#balance.clean.postAboveMg) {
-      const slots = this.cleanSlotsFor(waste, marks);
+    if (litterMg >= this.#balance.clean.postAboveMg) {
+      const slots = this.cleanSlotsFor(litterMg, marks);
       if (slots > 0 && !jobs.find('cleanNest', 0)) jobs.post('cleanNest', 0, slots);
     }
   }
 
+  /** Places at a plant's aphids now; 0: the job goes (unknown, or marked to be avoided). */
+  #tendSlots(job: Job, aphids: AphidColonies | null, marks: MarkRegistry | null): number {
+    const colony = aphids?.byPlant(job.target) ?? null;
+    const plant = this.#plants[job.target];
+    if (!colony?.known || (plant && marks?.covers('avoid', plant.x, plant.z))) return 0;
+    return this.tendSlotsFor(colony);
+  }
+
+  /** Places on a piece of food's job now; 0: the job goes (spoiled, eaten, gone, avoided). */
+  #haulSlots(job: Job, food: SurfaceFood, marks: MarkRegistry | null): number {
+    const item = food.byId(job.target);
+    if (!item || item.spoiled || item.eaten || marks?.covers('avoid', item.x, item.z)) return 0;
+    return this.slotsFor(item);
+  }
+
   /**
-   * Places on the cleaning job: one per load of the nest's waste, up to the limit; none when
-   * the nest is clean, without a midden, or with the midden marked to be avoided.
+   * Places on the cleaning job: one per load of what lies in the nest, up to the limit; none
+   * when the nest is clean, without a midden, or with the midden marked to be avoided.
    */
-  cleanSlotsFor(waste: Waste | null, marks: MarkRegistry | null = null): number {
+  cleanSlotsFor(litterMg: number, marks: MarkRegistry | null = null): number {
     const midden = this.#midden;
-    if (!waste || !midden || waste.nestMg <= 0) return 0;
+    if (!midden || !(litterMg > 0)) return 0;
     if (marks?.covers('avoid', midden.x, midden.z)) return 0;
     const { loadMg, maxSlots } = this.#balance.clean;
-    return Math.max(1, Math.min(maxSlots, Math.ceil(waste.nestMg / loadMg - 1e-9)));
+    return Math.max(1, Math.min(maxSlots, Math.ceil(litterMg / loadMg - 1e-9)));
   }
 
   /**

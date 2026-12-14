@@ -1,5 +1,6 @@
 import type { DebugController } from '@application/controllers/DebugController';
 import type { DebugViewModel } from '@application/presenters/DebugPresenter';
+import type { LossesDebugViewModel } from '@application/presenters/LossesDebugPresenter';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
 import { BROOD_BALANCE } from '@content/balance/brood';
 import { WASTE_BALANCE } from '@content/balance/waste';
@@ -9,6 +10,7 @@ import { BroodGroup } from './BroodGroup';
 import { ColonyGroup, LaborGroup } from './ColonyGroups';
 import styles from './DebugPanel.module.css';
 import { LoopGroup } from './LoopGroup';
+import { LossesGroup } from './LossesGroup';
 import { SaveGroup } from './SaveGroup';
 import { ClocksGroup, PerformanceGroup, StateGroup } from './StateGroups';
 import { ClimateGroup, DayGroup } from './WorldGroups';
@@ -16,12 +18,14 @@ import { ClimateGroup, DayGroup } from './WorldGroups';
 export interface DebugPanelProps {
   readonly controller: DebugController;
   readonly view: ViewModelSource<DebugViewModel>;
+  /** Hunger, thirst and the dead (M2-03). */
+  readonly losses?: ViewModelSource<LossesDebugViewModel>;
   /** Starts a new game with this many workers (M1-11). */
   readonly onNewColony?: (workers: number) => void;
 }
 
 /** The `/?debug` panel: time controls, clocks, performance and state. */
-export function DebugPanel({ controller, view, onNewColony }: DebugPanelProps) {
+export function DebugPanel({ controller, view, losses, onNewColony }: DebugPanelProps) {
   const vm = useViewModel(view);
   return (
     <aside className={styles.panel} data-testid="debug-panel" aria-label={t('debug.title')}>
@@ -38,6 +42,13 @@ export function DebugPanel({ controller, view, onNewColony }: DebugPanelProps) {
         <BroodGroup
           brood={vm.brood}
           onAdd={(stage) => controller.addBrood(stage, BROOD_BALANCE.debugAdd)}
+        />
+      )}
+      {losses && (
+        <LossesGroup
+          view={losses}
+          onEmptyStores={() => controller.emptyStores()}
+          onAge={(antId, days) => controller.ageAnt(antId, days)}
         />
       )}
       {vm.labor && (

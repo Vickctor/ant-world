@@ -13,6 +13,7 @@ import type { MarkRegistry } from '../world/MarkRegistry';
 import type { SurfaceFood } from '../world/SurfaceFood';
 import type { Command } from './Command';
 import type { CommandProcessor } from './CommandProcessor';
+import type { GameConfig } from './GameConfig';
 import type { SaveGame } from './SaveGame';
 import type { SimState } from './SimState';
 import type { SystemScheduler } from './SystemScheduler';
@@ -87,6 +88,11 @@ export class Simulation {
     return this.#state.day;
   }
 
+  /** What the game was started with, for queries (M2-03). */
+  get config(): GameConfig {
+    return this.#state.config;
+  }
+
   /** The colony, for queries; change it only through commands. */
   get colony(): Colony | null {
     return this.#state.colony;
@@ -131,6 +137,8 @@ export class Simulation {
     const state = this.#state;
     const hasher = new StateHasher()
       .uint32(state.config.seed)
+      .string(state.config.difficulty)
+      .string(state.config.colonyName)
       .add(state.clock)
       .add(state.time)
       .add(state.rng)

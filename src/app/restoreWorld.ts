@@ -1,6 +1,7 @@
 import { APHID_BALANCE } from '@content/balance/aphids';
 import { COLONY_LIMITS, STARTING_COLONY } from '@content/balance/colony';
 import { DAY_BALANCE } from '@content/balance/day';
+import { DEFAULT_DIFFICULTY, DIFFICULTIES } from '@content/balance/difficulty';
 import { DIRECTIVES_BALANCE } from '@content/balance/directives';
 import { FOOD_BALANCE } from '@content/balance/food';
 import { NEEDS_BALANCE } from '@content/balance/needs';
@@ -19,6 +20,7 @@ import { NeedsEvaluator } from '@domain/colony/NeedsEvaluator';
 import { startingColony, stockReserve } from '@domain/colony/startingColony';
 import { RngStreams } from '@domain/core/RngStreams';
 import { SeededRng } from '@domain/core/SeededRng';
+import { DifficultyPolicy } from '@domain/difficulty/DifficultyPolicy';
 import { WorkShares } from '@domain/labor/WorkShares';
 import { hydrate } from '@domain/sim/hydrate';
 import type { SimState } from '@domain/sim/SimState';
@@ -51,6 +53,8 @@ export interface RestoredWorld {
   readonly marks: MarkRegistry;
   readonly materials: SoilMaterialTable;
   readonly species: SpeciesProfile;
+  /** The game's difficulty, for its whole life (M2-03). */
+  readonly difficulty: DifficultyPolicy;
   readonly zones: readonly Zone[];
   readonly ground: GardenGround;
   readonly needs: NeedsEvaluator;
@@ -65,12 +69,12 @@ export function restoreWorld(options: GameOptions): RestoredWorld {
   const materials = new SoilMaterialTable(SOIL_MATERIALS);
   const species = new SpeciesProfile(LASIUS_NIGER);
   const loaded = resume ? hydrate(resume.game) : newGameState(options);
+  const difficulty = new DifficultyPolicy(DIFFICULTIES[loaded.config.difficulty]);
   const zones = nestZones(NEST_SLICE);
   // A game saved before M1-01 has no nest yet, before M1-02 no colony: it gets the starting
   // ones (ADR-0019, ADR-0020).
   const nest = loaded.nest ?? buildNestGrid(NEST_SLICE, materials);
-  const colony =
-    loaded.colony ?? newColony(loaded, zones, species, options.workers ?? STARTING_COLONY.workers);
+  const colony = loaded.colony ?? newColony(loaded, zones, species, options);
   // …and before M1-04 no stores: the colony gets the starting reserve (ADR-0022).
   if (resume?.game.world.colony?.stores === null) {
     stockReserve(colony, species, STARTING_COLONY.reserveBioDays);
@@ -88,7 +92,8 @@ export function restoreWorld(options: GameOptions): RestoredWorld {
     state: { ...loaded, ...garden, ...climate, nest, colony, labor: null },
     ...garden,
     ...{ nest, colony, materials, species, zones, ground, chain, moistureRules },
-    needs: new NeedsEvaluator(species, NEEDS_BALANCE),
+    difficulty,
+    needs: new NeedsEvaluator(species, NEEDS_BALANCE, difficulty.consumptionScale),
     capacity: Math.max(COLONY_LIMITS.maxAnts, colony.population.size),
   };
 }
@@ -142,7 +147,11 @@ function gardenMoisture(ground: GardenGround, zones: readonly Zone[]): MoistureR
 
 function newGameState(options: GameOptions): SimState {
   return {
-    config: { seed: options.seed },
+    config: {
+      seed: options.seed,
+      difficulty: options.difficulty ?? DEFAULT_DIFFICULTY,
+      colonyName: options.colonyName ?? '',
+    },
     clock: new GameClock(),
     time: new TimeController(options.phase),
     rng: new RngStreams(new SeededRng(options.seed)),
@@ -164,16 +173,20 @@ function newColony(
   state: SimState,
   zones: readonly Zone[],
   species: SpeciesProfile,
-  workers: number,
+  options: GameOptions,
 ): Colony {
   const brood = zoneFor(zones, 'brood');
   if (!brood) throw new Error('The starting nest has no brood chamber');
-  return startingColony(
-    { ...STARTING_COLONY, workers },
+  const colony = startingColony(
+    { ...STARTING_COLONY, workers: options.workers ?? STARTING_COLONY.workers },
     brood.id,
     state.clock.bioMs,
     new NameGenerator(ANT_NAMES_HU, state.rng.stream('names')),
     state.rng.stream('colony'),
     species,
   );
+  // The queen's name from the new-game dialog (M2-03).
+  const queenName = options.queenName?.trim();
+  if (queenName) colony.queen?.rename(queenName);
+  return colony;
 }

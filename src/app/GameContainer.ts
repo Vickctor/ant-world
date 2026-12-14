@@ -10,6 +10,7 @@ import { AUTOSAVE_INTERVAL_MS } from '@application/loop/loopTiming';
 import { TimeKeeper } from '@application/loop/TimeKeeper';
 import type { AntCardPresenter } from '@application/presenters/AntCardPresenter';
 import type { StartInfo } from '@application/presenters/DebugPresenter';
+import type { DeparturesPresenter } from '@application/presenters/DeparturesPresenter';
 import type { DirectivesPresenter } from '@application/presenters/DirectivesPresenter';
 import type { HudPresenter } from '@application/presenters/HudPresenter';
 import type { PresenterScheduler } from '@application/presenters/PresenterScheduler';
@@ -18,9 +19,11 @@ import type { ViewPresenter } from '@application/presenters/ViewPresenter';
 import { SaveService } from '@application/SaveService';
 import type { SimulationPort } from '@application/SimulationPort';
 import { SnapshotBuffer } from '@application/SnapshotBuffer';
+import { MORTALITY_BALANCE } from '@content/balance/mortality';
 import { NEST_SLICE } from '@content/blueprints/nestSlice';
 import { EventBus, type Unsubscribe } from '@domain/core/EventBus';
 import { epochMs } from '@domain/core/units';
+import { PrivationPace } from '@domain/rules/PrivationPace';
 import { BASE_STEP_MS } from '@domain/sim/timing';
 import { assembleDebug, assemblePresenters } from './assemblePresenters';
 import { assembleSimulation } from './assembleSimulation';
@@ -58,6 +61,8 @@ export class GameContainer {
   /** The player's directives: the work split and the garden's marks (M1-08). */
   readonly directives: ColonyController;
   readonly directivesPresenter: DirectivesPresenter;
+  /** The news of the ants the player knew (M2-03). */
+  readonly departures: DeparturesPresenter;
   readonly debug: DebugTools | null;
   /** Null where nothing is saved. */
   readonly saves: SaveService | null;
@@ -96,10 +101,12 @@ export class GameContainer {
     this.directivesPresenter = presenters.directivesPresenter;
     this.settings = presenters.settings;
     this.settingsPresenter = presenters.settingsPresenter;
+    this.departures = presenters.departures;
     this.debug = options.debug
       ? assembleDebug(
           { ...timing, seed: world.state.config.seed, port, start, saves: this.saves },
           presenters.scheduler,
+          presenters.selection,
         )
       : null;
     this.#stopRefreshing = this.#refresh();
@@ -116,6 +123,7 @@ export class GameContainer {
     this.loop.stop();
     this.#stopRefreshing();
     this.directivesPresenter.dispose();
+    this.departures.dispose();
   }
 
   /** Refreshes the presenters and saves after every frame; returns how to stop. */
@@ -152,6 +160,7 @@ function colonyWork(
     shares: world.shares,
     marks: world.marks,
     capacity: world.capacity,
+    pacer: new PrivationPace(MORTALITY_BALANCE, world.difficulty),
   });
 }
 

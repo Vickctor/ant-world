@@ -16,7 +16,7 @@ import type { GamePhase } from '@domain/time/GamePhase';
 import { TimeController } from '@domain/time/TimeController';
 import { describe, expect, it } from 'vitest';
 import { testColony } from '../../support/colonyFixtures';
-import { SPECIES } from '../../support/ruleFixtures';
+import { POLICIES, SPECIES } from '../../support/ruleFixtures';
 import { testCommandHandlers, wallAt } from '../../support/testSimulation';
 
 const SCALE: NeedsScale = {
@@ -32,7 +32,7 @@ function setup(phase: GamePhase, withColony = false) {
   const events = new EventBus();
   const simulation = new Simulation({
     state: {
-      config: { seed: 1 },
+      config: { seed: 1, difficulty: 'normal', colonyName: '' },
       clock: new GameClock(),
       time: new TimeController(phase),
       rng: new RngStreams(new SeededRng(1)),
@@ -48,7 +48,7 @@ function setup(phase: GamePhase, withColony = false) {
       day: null,
     },
     scheduler: new SystemScheduler(
-      withColony ? [new RuleSystem([new Metabolism()], SPECIES)] : [],
+      withColony ? [new RuleSystem([new Metabolism()], SPECIES, POLICIES.normal)] : [],
       BASE_STEP_MS,
     ),
     commands: new CommandProcessor(testCommandHandlers()),
@@ -64,6 +64,8 @@ describe('HudPresenter', () => {
   it('shows the phase, the colony day and the accelerated stamp during founding', () => {
     const { hud } = setup('founding');
     expect(hud.getSnapshot()).toEqual({
+      colonyName: '',
+      difficulty: 'normal',
       phase: 'founding',
       colonyDay: 1,
       accelerated: true,

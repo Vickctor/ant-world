@@ -50,6 +50,20 @@ export interface BroodData {
   readonly laying: LayingData;
 }
 
+/** A caste's lifespan as a Weibull curve: 63% are dead by `scaleDays`; a higher `shape` is narrower. */
+export interface LifespanCurve {
+  readonly scaleDays: number;
+  readonly shape: number;
+}
+
+/** How long the species' ants live (M2-03, ADR-0035), over their worn age. */
+export interface LifespanData {
+  readonly worker: LifespanCurve;
+  readonly queen: LifespanCurve;
+  /** Days of wear a day spent outside the nest adds to an ant's age. */
+  readonly outsideWear: number;
+}
+
 /** A species' biology as numbers (content/species); the profile checks and serves them. */
 export interface SpeciesData {
   readonly id: string;
@@ -64,6 +78,7 @@ export interface SpeciesData {
    */
   readonly workAffinity: Readonly<Record<AgeWork, AgeCurve>>;
   readonly brood: BroodData;
+  readonly lifespan: LifespanData;
 }
 
 /**
@@ -77,6 +92,9 @@ export class SpeciesProfile {
   /** How the queen lays (M2-01). */
   readonly laying: LayingData;
   readonly thermal: ThermalCurve;
+  /** Days of wear a day outside the nest adds to an ant's age (M2-03). */
+  readonly outsideWear: number;
+  readonly #lifespan: LifespanData;
   readonly #daily: Float64Array;
   readonly #affinity: Float64Array;
   readonly #stageDays: Float64Array;
@@ -109,6 +127,8 @@ export class SpeciesProfile {
     }
     this.laying = lay;
     this.thermal = brood.thermal;
+    this.#lifespan = checkedLifespan(data);
+    this.outsideWear = data.lifespan.outsideWear;
     this.#daily = new Float64Array(CASTES.length * RESOURCES.length);
     for (const caste of CASTES) {
       for (const resource of RESOURCES) {
@@ -174,6 +194,16 @@ export class SpeciesProfile {
     return thermalRate(tempC, this.thermal);
   }
 
+  /**
+   * The worn age (days) at which an ant of `caste` dies of old age, from its `luck` (0 … 1,
+   * its own draw): the Weibull curve's quantile.
+   */
+  lifespanDays(caste: Caste, luck: number): number {
+    const { scaleDays, shape } = this.#lifespan[caste];
+    const u = Math.min(Math.max(luck, 0), 1 - 1e-9);
+    return scaleDays * (-Math.log(1 - u)) ** (1 / shape);
+  }
+
   /** mg of `resource` one ant of `caste` uses per biological day. */
   dailyNeed(caste: Caste, resource: Resource): number {
     return this.#daily[this.#slot(caste, resource)] ?? 0;
@@ -182,4 +212,15 @@ export class SpeciesProfile {
   #slot(caste: Caste, resource: Resource): number {
     return CASTES.indexOf(caste) * RESOURCES.length + RESOURCES.indexOf(resource);
   }
+}
+
+/** A species' lifespan data, or an error naming what is wrong with it. */
+function checkedLifespan(data: SpeciesData): LifespanData {
+  const life = data.lifespan;
+  for (const caste of CASTES) {
+    const { scaleDays, shape } = life[caste];
+    if (!(scaleDays > 0 && shape > 0)) throw new RangeError(`${data.id}: bad ${caste} lifespan`);
+  }
+  if (!(life.outsideWear >= 0)) throw new RangeError(`${data.id}: bad outside wear`);
+  return life;
 }

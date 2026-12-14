@@ -1,0 +1,39 @@
+.life {
+  margin: 0 0 var(--space-3);
+  padding-top: var(--space-2);
+  border-top: 1px dashed var(--paper-edge);
+  font-size: var(--text-sm);
+}
+
+.title {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.note,
+.first {
+  margin: 0;
+  color: var(--ink-soft);
+  font-style: italic;
+}
+
+.counts {
+  margin: 0 0 var(--space-1);
+}
+
+.count {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.count dt {
+  color: var(--ink-soft);
+}
+
+.count dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}

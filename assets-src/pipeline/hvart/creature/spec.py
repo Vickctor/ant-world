@@ -61,6 +61,10 @@ class Gait:
     tend_frames: int = 48
     rest_frames: int = 90
     """Dozing breathes slowly: three seconds a breath."""
+    dead_frames: int = 2
+    """A corpse lies still (M2-03): one pose held over the shortest clip the pipeline takes. A
+    single frame would be two equal keys, which the glTF exporter writes as a STEP animation,
+    and the bone-table bake (tools/assets/bakeAnim.ts) reads only LINEAR ones."""
     lay_frames: int = 72
     """The queen's laying (M2-01): one slow push of the gaster."""
     fps: int = 30

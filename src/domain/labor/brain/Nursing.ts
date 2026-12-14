@@ -103,8 +103,14 @@ export class Nursing implements Errand {
 
   /** A crop full: off to feed. A round done: it asks the allocator again. */
   finish(i: number, step: number, ctx: BrainContext): void {
-    if (step === STEP_FILL) this.#toFeed(i, ctx);
-    else this.#kit.agents.state[i] = STATE_IDLE;
+    const agents = this.#kit.agents;
+    if (step === STEP_FILL) {
+      this.#toFeed(i, ctx);
+      return;
+    }
+    // A round with the young goes into its life story (M2-03).
+    if (step === STEP_FEED) agents.ants[i]?.life.did('feedings', ctx.bioMs);
+    agents.state[i] = STATE_IDLE;
   }
 
   /**

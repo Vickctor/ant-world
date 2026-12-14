@@ -1,0 +1,121 @@
+import { NAVIGATION } from '@content/balance/navigation';
+import { PLANT_SHAPES } from '@content/blueprints/plantShapes';
+import type { PlantPlaces } from '@domain/labor/brain/LaborPlaces';
+import { ANCHOR_FLOATS, type NavGraph } from '@domain/nav/NavGraph';
+import { NavSpace } from '@domain/nav/NavSpace';
+import { Pathfinder } from '@domain/nav/Pathfinder';
+import type { NestBlueprint } from '@domain/soil/NestBlueprint';
+import type { VoxelGrid } from '@domain/soil/VoxelGrid';
+import type { GardenGround } from '@domain/world/GardenGround';
+import { PlantNav } from '@domain/world/PlantNav';
+import { APHID_SEAT_FLOATS, PlantStem } from '@domain/world/PlantStem';
+import { type PlantShape, pathLeafTip } from '@domain/world/PlantWay';
+import { type Portal, REGION_NEST, REGION_PLANT, REGION_SURFACE } from '@domain/world/Region';
+import { SurfaceNav } from '@domain/world/SurfaceNav';
+
+/** Each kind of garden plant's way up (content/blueprints/plantShapes.ts). */
+const SHAPES: Readonly<Record<keyof typeof PLANT_SHAPES, PlantShape>> = PLANT_SHAPES;
+
+/** The graphs the colony's ants walk on, joined into one world. */
+export interface LaborGraphs {
+  readonly nest: NavSpace;
+  readonly surface: SurfaceNav;
+  /** By region id: the garden, the nest, then the plants. */
+  readonly graphs: readonly NavGraph[];
+  readonly paths: Pathfinder;
+  /** The garden's plants the ants climb, by their index in the blueprint (M1-07). */
+  readonly plants: readonly PlantNav[];
+  readonly plantPlaces: readonly PlantPlaces[];
+}
+
+/**
+ * The garden's and the nest's navigation graphs joined at the entrance, each garden plant's
+ * joined to the ground by its path leaf (M1-06, M1-07; ADR-0024, ADR-0025).
+ */
+export function joinGraphs(
+  ground: GardenGround,
+  blueprint: NestBlueprint,
+  grid: VoxelGrid,
+): LaborGraphs {
+  const nest = new NavSpace(grid);
+  const surface = new SurfaceNav(
+    ground.terrain,
+    NAVIGATION.surfaceCellMm,
+    ground.obstacles,
+    NAVIGATION.antClearanceMm,
+  );
+  const { x: ex, z: ez } = ground.blueprint.entrance;
+  const surfaceEntrance = surface.nearestWalkable(ex, ez, 3);
+  const nestEntrance = nest.nearestWalkable(blueprint.entranceXVoxel, grid.sy - 1, grid.sz - 1, 2);
+  if (surfaceEntrance < 0 || nestEntrance < 0) {
+    throw new Error('The nest entrance has no walkable cell');
+  }
+  const graphs: NavGraph[] = [surface, nest];
+  const fields: number[] = [];
+  fields[REGION_SURFACE] = NAVIGATION.colonyFields.surface;
+  fields[REGION_NEST] = NAVIGATION.colonyFields.nest;
+  const portals: Portal[] = [
+    {
+      a: { region: REGION_SURFACE, cell: surfaceEntrance },
+      b: { region: REGION_NEST, cell: nestEntrance },
+    },
+  ];
+  const plants = gardenPlants(ground, surface);
+  const plantPlaces: PlantPlaces[] = [];
+  plants.forEach(({ nav, groundCell }, k) => {
+    const region = REGION_PLANT + k;
+    graphs[region] = nav;
+    fields[region] = NAVIGATION.colonyFields.plant;
+    portals.push({
+      a: { region: REGION_SURFACE, cell: groundCell },
+      b: { region, cell: nav.footCell },
+    });
+    const plant = nav.stem.plant;
+    plantPlaces.push({
+      region,
+      x: plant.x,
+      z: plant.z,
+      reachMm: plant.radiusMm,
+      aphidCells: nav.aphidCells,
+    });
+  });
+  return {
+    nest,
+    surface,
+    graphs,
+    paths: new Pathfinder(graphs, portals, fields),
+    plants: plants.map(({ nav }) => nav),
+    plantPlaces,
+  };
+}
+
+/**
+ * Every garden plant's way up, on the ground the model stands on, from the garden cell by its
+ * path leaf's tip: there the ants step from the garden's graph onto the plant's.
+ */
+function gardenPlants(
+  ground: GardenGround,
+  surface: SurfaceNav,
+): { nav: PlantNav; groundCell: number }[] {
+  const anchor = new Float32Array(ANCHOR_FLOATS);
+  return ground.blueprint.plants.map((plant) => {
+    const shape = SHAPES[plant.kind];
+    const tip = pathLeafTip(plant, shape);
+    const groundCell = surface.nearestWalkable(tip.x, tip.z, PLANT_FOOT_SEARCH_CELLS);
+    if (groundCell < 0) throw new Error(`No garden cell by the ${plant.kind}'s leaf`);
+    surface.anchor(groundCell, anchor, 0);
+    const start = { x: anchor[0] ?? 0, y: anchor[1] ?? 0, z: anchor[2] ?? 0 };
+    const stem = new PlantStem(plant, shape, ground.terrain, ground.plantBase(plant), start);
+    return { nav: new PlantNav(stem), groundCell };
+  });
+}
+
+/** Every aphid seat on a plant, in the order the colony fills them. */
+export function seatsOf(stem: PlantStem): Float32Array {
+  const seats = new Float32Array(stem.seatCount * APHID_SEAT_FLOATS);
+  for (let k = 0; k < stem.seatCount; k++) stem.aphidSeat(k, seats, k * APHID_SEAT_FLOATS);
+  return seats;
+}
+
+/** How far (cells) from the path leaf's tip the plant's foot on the ground may lie. */
+const PLANT_FOOT_SEARCH_CELLS = 3;

@@ -18,6 +18,8 @@ export const CARRIED_BITE = {
     water: '#bfe0ee',
     // The nest's waste (M1-10): a dark crumbly clump, like the midden's.
     waste: '#4a3b2c',
+    // A dead nestmate on its way to the midden (M2-03): dark as a worker.
+    corpse: '#2a2019',
     // The young a nurse carries (M2-02), in their models' colours: pearly eggs, a creamy
     // larva, a straw-coloured cocoon.
     egg: '#f3efe2',

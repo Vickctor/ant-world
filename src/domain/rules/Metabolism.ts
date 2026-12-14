@@ -1,12 +1,22 @@
+import { LACK_HUNGER, LACK_PROTEIN, LACK_THIRST } from '../colony/Hardship';
 import { RESOURCES, type Resource } from '../colony/Stores';
 import { type BioMs, MS_PER_DAY, mg } from '../core/units';
 import type { Rule, RuleContext } from './Rule';
 
+/** The lack an empty store of each resource is. */
+const LACK_OF: Readonly<Record<Resource, number>> = {
+  sugar: LACK_HUNGER,
+  protein: LACK_PROTEIN,
+  water: LACK_THIRST,
+};
+
 /**
  * The ants eat (M1-04): every ant takes its species' daily food from the stores, in
- * proportion to the biological time passed. Linear in time and clamped at an empty store,
- * so the result does not depend on the step size. Hunger's effects (slowing down, dying)
- * come with the difficulty modes (M2-03); temperature and night with M1-12 and M4.
+ * proportion to the biological time passed and to the difficulty's share of it (M2-03).
+ * Linear in time and clamped at an empty store, so the result does not depend on the step
+ * size. What it could not take it notes in the colony's hardship (the unmet share of the
+ * step's need): `Privation` turns that into hunger. Temperature and night come with M1-12 and
+ * M4.
  *
  * It uses `resources`; where the game has weather, water is `Hydration`'s (M1-09).
  */
@@ -18,13 +28,14 @@ export class Metabolism implements Rule {
     this.#resources = resources;
   }
 
-  apply({ colony, species }: RuleContext, dtBio: BioMs): void {
+  apply({ colony, species, difficulty }: RuleContext, dtBio: BioMs): void {
     if (dtBio <= 0) return;
     const days = dtBio / MS_PER_DAY;
-    const { population, stores } = colony;
+    const { population, stores, hardship } = colony;
     for (const resource of this.#resources) {
-      const perDay = species.colonyNeed(population, resource);
-      if (perDay > 0) stores.withdraw(resource, mg(perDay * days));
+      const need = species.colonyNeed(population, resource) * difficulty.consumptionScale * days;
+      const short = need > 0 ? 1 - stores.withdraw(resource, mg(need)) / need : 0;
+      hardship.short[LACK_OF[resource]] = short;
     }
   }
 }

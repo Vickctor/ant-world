@@ -1,7 +1,11 @@
 import type { SavedMoisture } from '../climate/Moisture';
 import type { SavedWeather } from '../climate/Weather';
 import type { Caste } from '../colony/Ant';
+import type { SavedLife } from '../colony/AntLife';
 import type { SavedBrood } from '../colony/Brood';
+import type { CorpseData } from '../colony/Corpses';
+import type { DepartedAnt } from '../colony/Departed';
+import type { SavedHardship } from '../colony/Hardship';
 import type { WasteAmounts } from '../colony/Waste';
 import type { RngState } from '../core/Rng';
 import type { SavedLabor } from '../labor/ColonyLabor';
@@ -20,7 +24,7 @@ import type { SystemTiming } from './SystemScheduler';
  * refused (ADR-0018). Raising it needs a migration and a golden save of the old version
  * (`tests/golden-saves`).
  */
-export const SAVE_SCHEMA_VERSION = 13;
+export const SAVE_SCHEMA_VERSION = 14;
 
 /**
  * The whole model as plain data: what `serialize` writes and `hydrate` reads. Typed arrays
@@ -131,6 +135,13 @@ export interface SavedColony {
    * chamber each stage belongs in.
    */
   readonly brood: SavedBrood | null;
+  /**
+   * Hunger and thirst behind the colony, its dead, and the ants the player knew that are gone
+   * (M2-03, schema 14); an older save starts without any.
+   */
+  readonly hardship: SavedHardship;
+  readonly corpses: readonly CorpseData[];
+  readonly departed: readonly DepartedAnt[];
 }
 
 /** The stores in mg; `water` is null in a save from before M1-09 (schema 8), which gets the
@@ -149,6 +160,15 @@ export interface SavedAnt {
   readonly bornAt: number;
   /** The queen's chamber (Zone.id); null for every other caste. */
   readonly chamber: number | null;
+  /**
+   * What it has done, whether the player knows it, and whether it is leaving for good (M2-03,
+   * schema 14); an older ant starts its story then.
+   */
+  readonly life: SavedLife;
+  readonly familiar: boolean;
+  readonly leaving: boolean;
+  /** The queen's condition, 0 … 1 (schema 14); null for every other caste. */
+  readonly condition: number | null;
 }
 
 export interface SavedVoxelGrid {

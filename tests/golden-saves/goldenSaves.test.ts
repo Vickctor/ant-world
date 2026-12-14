@@ -17,6 +17,9 @@ interface Expected {
   readonly schemaVersion: number;
   readonly savedAt: number;
   readonly seed: number;
+  /** From schema 14 (M2-03); older saves play in normal mode, their colony without a name. */
+  readonly difficulty?: string;
+  readonly colonyName?: string;
   readonly tick: number;
   readonly simMs: number;
   readonly bioMs: number;
@@ -36,7 +39,13 @@ interface Expected {
   /** From schema 2 (M1-02); older saves have none and get the starting colony. */
   readonly colony?: {
     readonly nextAntId: number;
-    readonly queen: { readonly id: number; readonly name: string; readonly chamber: number };
+    /** `condition` from schema 14 (M2-03); an older queen is her whole self. */
+    readonly queen: {
+      readonly id: number;
+      readonly name: string;
+      readonly chamber: number;
+      readonly condition?: number;
+    };
     /** Every ant's name, in order. */
     readonly names: readonly string[];
     /** From schema 3 (M1-04); older colonies get the starting reserve when they load. */
@@ -53,6 +62,16 @@ interface Expected {
      * and the stages' sites from schema 12 (M2-02).
      */
     readonly brood?: ExpectedBrood;
+    /**
+     * From schema 14 (M2-03): hunger and thirst behind the colony, its dead, the ants it
+     * remembers, the ids of the ants the player knows, and every ant's life story in order.
+     * An older colony has had no hardship and no dead, and its ants' stories start at loading.
+     */
+    readonly hardship?: Readonly<Record<string, number>>;
+    readonly corpses?: readonly unknown[];
+    readonly departed?: readonly unknown[];
+    readonly familiar?: readonly number[];
+    readonly lives?: readonly unknown[];
   };
   /** From schema 4 (M1-05); older saves have none and get an empty garden. */
   readonly food?: {
@@ -148,6 +167,26 @@ function withClean(shares: Readonly<Record<string, number>>): Readonly<Record<st
   return { forage: f, tend: 80 - f, clean: 20 };
 }
 
+/** An ant's life story before anything went into it (the 13 → 14 migration gives it). */
+const NEW_LIFE = {
+  loads: 0,
+  milkings: 0,
+  feedings: 0,
+  cleanings: 0,
+  outsideMs: 0,
+  firstOutAt: null,
+  firstLoadAt: null,
+  firstMilkingAt: null,
+};
+const NO_HARDSHIP = {
+  hungerDays: 0,
+  thirstDays: 0,
+  proteinDays: 0,
+  hungerDeaths: 0,
+  thirstDeaths: 0,
+  broodMeals: 0,
+};
+
 function sum(values: readonly number[]): number {
   let total = 0;
   for (const v of values) total += v;
@@ -175,7 +214,11 @@ describe('golden saves', () => {
     const { game } = decoded;
     expect(decoded.schemaVersion).toBe(expected.schemaVersion);
     expect(decoded.savedAt).toBe(expected.savedAt);
-    expect(game.config.seed).toBe(expected.seed);
+    expect(game.config).toEqual({
+      seed: expected.seed,
+      difficulty: expected.difficulty ?? 'normal',
+      colonyName: expected.colonyName ?? '',
+    });
     expect(game.time).toMatchObject({
       tick: expected.tick,
       simMs: expected.simMs,
@@ -202,6 +245,18 @@ describe('golden saves', () => {
       expect(colony?.stores).toEqual(stores ? { water: null, ...stores } : null);
       expect(colony?.waste).toEqual(expected.colony.waste ?? null);
       expect(colony?.brood).toEqual(withPlaces(expected.colony.brood, expected.colony.queen));
+      const queen = colony?.ants.find((ant) => ant.caste === 'queen');
+      expect(queen?.condition).toBe(expected.colony.queen.condition ?? 1);
+      expect(colony?.hardship).toEqual(expected.colony.hardship ?? NO_HARDSHIP);
+      expect(colony?.corpses).toEqual(expected.colony.corpses ?? []);
+      expect(colony?.departed).toEqual(expected.colony.departed ?? []);
+      expect(colony?.ants.filter((ant) => ant.familiar).map((ant) => ant.id)).toEqual(
+        expected.colony.familiar ?? [],
+      );
+      expect(colony?.ants.map((ant) => ant.life)).toEqual(
+        expected.colony.lives ?? colony?.ants.map(() => NEW_LIFE),
+      );
+      expect(colony?.ants.some((ant) => ant.leaving)).toBe(false);
     } else {
       expect(colony).toBeNull();
     }
@@ -322,7 +377,14 @@ describe('golden saves', () => {
     frames.frames(60);
     expect(container.port.query({ type: 'Weather' })).not.toBeNull();
     expect(container.port.query({ type: 'Moisture' })?.surface.length).toBe(25 * 25);
-    expect(container.port.query({ type: 'Needs' })?.water.level).toBeGreaterThan(50);
+    // (A colony saved after a famine has little: schema 14's.)
+    const water = container.port.query({ type: 'Needs' })?.water;
+    const savedWater = expected.colony?.stores?.water ?? null;
+    if (savedWater !== null && savedWater < 1) {
+      expect(Math.abs((water?.storeMg ?? 0) - savedWater)).toBeLessThan(0.05);
+    } else {
+      expect(water?.level).toBeGreaterThan(50);
+    }
     // …and its waste: the saved amounts, or a clean nest and an empty midden before M1-10.
     expect(container.port.query({ type: 'Waste' })?.middenMg).toBe(
       expected.colony?.waste?.middenMg ?? 0,
@@ -338,6 +400,17 @@ describe('golden saves', () => {
       young('larva'),
       young('pupa'),
     ]);
+    // …and its mode, its name, its dead and its memories: the saved ones, or normal mode, no
+    // name and none before M2-03.
+    expect(container.port.query({ type: 'Game' })).toEqual({
+      seed: expected.seed,
+      difficulty: expected.difficulty ?? 'normal',
+      colonyName: expected.colonyName ?? '',
+    });
+    const losses = container.port.query({ type: 'Losses' });
+    expect(losses?.remembered).toBe(expected.colony?.departed?.length ?? 0);
+    expect(losses?.bodies).toBeLessThanOrEqual(expected.colony?.corpses?.length ?? 0);
+    expect(losses?.hunger.days ?? 0).toBeCloseTo(expected.colony?.hardship?.hungerDays ?? 0, 1);
     container.dispose();
   });
 });

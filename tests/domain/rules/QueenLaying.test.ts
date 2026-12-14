@@ -188,3 +188,59 @@ describe('QueenLaying', () => {
     expect(colony.brood.layCredit).toBeCloseTo(0.1);
   });
 });
+
+describe('QueenLaying and the queen’s condition (M2-03)', () => {
+  /** The starting colony, its queen weakened to `condition`. */
+  function weakened(condition: number): Colony {
+    const colony = testColony();
+    colony.queen?.strain(condition - 1);
+    return colony;
+  }
+
+  it('is not held back by a queen who is well', () => {
+    const f = factors(testColony());
+    expect(f.health).toBe(1);
+    expect(f.perDay).toBeCloseTo(f.size);
+  });
+
+  it('lays in proportion to her condition: a weakened queen lays less', () => {
+    const well = factors(testColony());
+    const half = factors(weakened(0.5));
+    expect(half.health).toBeCloseTo(0.5, 12);
+    expect(half.perDay).toBeCloseTo(well.perDay / 2, 9);
+    expect(factors(weakened(0.2)).perDay).toBeCloseTo(well.perDay * 0.2, 9);
+    // Nothing else changed.
+    expect({ ...half, health: 1, perDay: 0 }).toEqual({ ...well, perDay: 0 });
+  });
+
+  it('lays nothing at the end of her strength, and again once she recovers', () => {
+    const colony = weakened(0);
+    expect(factors(colony)).toMatchObject({ health: 0, perDay: 0 });
+    expect(eggsIn(colony, 5, 5)).toBe(0);
+    colony.queen?.strain(1);
+    expect(eggsIn(colony, 5, 5)).toBeGreaterThan(10);
+  });
+
+  it('counts her condition together with the other factors', () => {
+    const colony = weakened(0.5);
+    colony.stores.withdraw('sugar', mg(colony.stores.amount('sugar')));
+    const f = factors(colony);
+    expect(f.sugar).toBe(BROOD_BALANCE.laying.sugar.floor);
+    expect(f.perDay).toBeCloseTo(f.size * 0.5 * f.sugar, 9);
+  });
+
+  it('lays half the eggs over the days with a queen at half her strength', () => {
+    const well = eggsIn(testColony(), 3, 72);
+    const weak = eggsIn(weakened(0.5), 3, 72);
+    expect(weak / well).toBeGreaterThan(0.48);
+    expect(weak / well).toBeLessThan(0.52);
+  });
+
+  it('has no health to speak of without a queen', () => {
+    const { population, stores } = testColony();
+    const workers = new Population(population.nextId);
+    for (const ant of population.agents) if (ant.caste === 'worker') workers.add(ant);
+    expect(factors(new Colony(workers, stores)).health).toBe(0);
+    expect(emptyLayingFactors().health).toBe(0);
+  });
+});
