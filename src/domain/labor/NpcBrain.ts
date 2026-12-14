@@ -1,5 +1,6 @@
 import type { Locomotion } from '../agents/Locomotion';
 import { ROUTE_ARRIVED, ROUTE_BLOCKED, type RouteFollower } from '../agents/RouteFollower';
+import { BROOD_STAGES, type BroodStage, STAGE_EGG, STAGE_LARVA, STAGE_PUPA } from '../colony/Brood';
 import type { Colony } from '../colony/Colony';
 import type { EventSink } from '../core/DomainEvent';
 import type { Rng } from '../core/Rng';
@@ -12,28 +13,40 @@ import { REGION_NEST, REGION_SURFACE, type RegionId } from '../world/Region';
 import type { SurfaceFood } from '../world/SurfaceFood';
 import {
   type AntAgents,
+  broodCarryCode,
   CARRY_PROTEIN,
   CARRY_STRIDE,
   CARRY_SUGAR,
   CARRY_WASTE,
   CARRY_WASTE_CODE,
   CARRY_WATER,
+  carriedStage,
   carryCode,
   STATE_IDLE,
   STATE_MOVING,
   STATE_RESTING,
   STATE_WORKING,
   STEP_APPROACH,
+  STEP_CARRY_BROOD,
   STEP_DOZE,
+  STEP_DROP_BROOD,
   STEP_DUMP,
+  STEP_FEED,
+  STEP_FEED_QUEEN,
+  STEP_FETCH_BROOD,
+  STEP_FILL,
   STEP_PATROL,
+  STEP_PICK_BROOD,
   STEP_PICK_WASTE,
   STEP_RETURN,
   STEP_TAKE,
   STEP_TEND,
   STEP_TO_APHIDS,
+  STEP_TO_BROOD,
   STEP_TO_FOOD,
   STEP_TO_MIDDEN,
+  STEP_TO_PANTRY,
+  STEP_TO_QUEEN,
   STEP_TO_STORE,
   STEP_TO_WASTE,
   STEP_UNLOAD,
@@ -41,6 +54,7 @@ import {
   TASK_CLEAN,
   TASK_HAUL,
   TASK_NEST,
+  TASK_NURSE,
   TASK_SCOUT,
   TASK_TEND,
 } from './AntAgents';
@@ -49,6 +63,7 @@ import type { JobBoard } from './JobBoard';
 import {
   type AntWhereabouts,
   CHOICE_JOB,
+  CHOICE_NURSE,
   CHOICE_SCOUT,
   type LaborAllocator,
 } from './LaborAllocator';
@@ -75,6 +90,14 @@ export interface MiddenPlaces {
   readonly cells: readonly number[];
 }
 
+/**
+ * A brood chamber's floor where the young lie (M2-02): cells by each stage's pile (its place
+ * along the chamber, `BROOD_BALANCE.pileAt`).
+ */
+export interface BroodPlaces {
+  readonly cells: Readonly<Record<BroodStage, readonly number[]>>;
+}
+
 /** The places the colony's ants walk to (cells of the regions' navigation graphs). */
 export interface LaborPlaces {
   /** Chamber floors the workers wander between inside. */
@@ -89,6 +112,11 @@ export interface LaborPlaces {
   readonly plants: readonly PlantPlaces[];
   /** Where the waste goes; null without one (the measurement scene, older tests). */
   readonly midden?: MiddenPlaces | null;
+  /**
+   * The brood chambers' floors by Zone.id, null for the other zones (M2-02); without them
+   * (the measurement scene, older tests) nobody nurses.
+   */
+  readonly brood?: readonly (BroodPlaces | null)[];
 }
 
 /** The garden's cells near a point (the surface navigation grid). */
@@ -125,6 +153,18 @@ export interface BrainBalance {
     readonly pickMs: number;
     readonly dumpMs: number;
   };
+  /** Nursing the young and the queen (M2-02). */
+  readonly nurse: {
+    readonly queenNurses: number;
+    readonly carryShare: number;
+    readonly fillMs: number;
+    readonly feedMs: number;
+    readonly feedQueenMs: number;
+    readonly pickMs: number;
+    readonly dropMs: number;
+    /** How many young of each stage a nurse carries at once. */
+    readonly carry: Readonly<Record<BroodStage, number>>;
+  };
   readonly reachMm: number;
   readonly workerPauseMs: readonly [number, number];
   readonly queenPauseMs: readonly [number, number];
@@ -148,7 +188,10 @@ export interface BrainContext {
   sheltering: boolean;
   /** Share of the outside workers that go out now: fewer at night (M1-12). */
   outsideShare: number;
-  /** Night or the midday rest (M1-12): the workers in the nest doze between their strolls. */
+  /**
+   * Night or the midday rest (M1-12): the workers in the nest doze between their strolls; from
+   * M2-02 not those of nursing age.
+   */
   resting: boolean;
   events: EventSink;
   tick: number;
@@ -157,6 +200,9 @@ export interface BrainContext {
   dtMs: number;
   bioMs: number;
 }
+
+/** Which young a nurse feeds first: the larvae, which eat; then it licks the eggs and pupae. */
+const FEED_ORDER = [STAGE_LARVA, STAGE_EGG, STAGE_PUPA] as const;
 
 /** How far off the line from the food a worker settles at its edge (radians, either way). */
 const SPREAD_RAD = 0.75;
@@ -301,6 +347,8 @@ export class NpcBrain {
         agents.task[i] = TASK_HAUL;
         this.#goToFood(i, ctx);
       }
+    } else if (choice === CHOICE_NURSE && this.#nurse(i, ctx)) {
+      agents.task[i] = TASK_NURSE;
     } else if (choice === CHOICE_SCOUT) {
       agents.task[i] = TASK_SCOUT;
       const [least, most] = this.#balance.scout.patrolWaypoints;
@@ -408,7 +456,8 @@ export class NpcBrain {
       case STEP_WANDER:
         if (agents.caste(i) === 'queen') {
           this.#rest(i, this.#balance.queenPauseMs);
-        } else if (ctx.resting) {
+        } else if (ctx.resting && !this.#allocator.keepsAwake(agents, i, ctx.bioMs)) {
+          // The young keep no daily rhythm (M2-02): they stroll on and nurse when wanted.
           agents.step[i] = STEP_DOZE;
           this.#rest(i, this.#balance.dozeMs);
         } else {
@@ -439,6 +488,21 @@ export class NpcBrain {
         break;
       case STEP_TO_MIDDEN:
         this.#startWork(i, STEP_DUMP, ctx);
+        break;
+      case STEP_TO_PANTRY:
+        this.#startWork(i, STEP_FILL, ctx);
+        break;
+      case STEP_TO_BROOD:
+        this.#startWork(i, STEP_FEED, ctx);
+        break;
+      case STEP_TO_QUEEN:
+        this.#startWork(i, STEP_FEED_QUEEN, ctx);
+        break;
+      case STEP_FETCH_BROOD:
+        this.#startWork(i, STEP_PICK_BROOD, ctx);
+        break;
+      case STEP_CARRY_BROOD:
+        this.#startWork(i, STEP_DROP_BROOD, ctx);
         break;
       default:
         agents.state[i] = STATE_IDLE;
@@ -628,6 +692,23 @@ export class NpcBrain {
       agents.timerMs[i] = step === STEP_DUMP ? dumpMs : pickMs;
       return;
     }
+    const nurse = this.#balance.nurse;
+    if (step === STEP_FILL) {
+      agents.timerMs[i] = nurse.fillMs;
+      return;
+    }
+    if (step === STEP_FEED) {
+      agents.timerMs[i] = nurse.feedMs;
+      return;
+    }
+    if (step === STEP_FEED_QUEEN) {
+      agents.timerMs[i] = nurse.feedQueenMs;
+      return;
+    }
+    if (step === STEP_PICK_BROOD || step === STEP_DROP_BROOD) {
+      agents.timerMs[i] = step === STEP_PICK_BROOD ? nurse.pickMs : nurse.dropMs;
+      return;
+    }
     const item = ctx.food.byId(agents.item[i] ?? -1);
     // Drinking a crop full takes longer than cutting off a bite.
     agents.timerMs[i] =
@@ -636,6 +717,14 @@ export class NpcBrain {
 
   #faceWork(i: number, ctx: BrainContext): void {
     const agents = this.#agents;
+    if (agents.step[i] === STEP_FEED_QUEEN) {
+      const queen = this.#queenSlot();
+      if (queen >= 0) {
+        this.#moves.position(queen, this.#pos, 0);
+        this.#moves.face(i, this.#pos[0] ?? 0, this.#pos[2] ?? 0);
+      }
+      return;
+    }
     if (agents.step[i] !== STEP_TAKE) return;
     const item = ctx.food.byId(agents.item[i] ?? -1);
     if (item) this.#moves.face(i, item.x, item.z);
@@ -659,6 +748,22 @@ export class NpcBrain {
     if (agents.step[i] === STEP_DUMP) {
       this.#dump(i, ctx);
       return;
+    }
+    switch (agents.step[i]) {
+      case STEP_FILL:
+        this.#toFeed(i, ctx);
+        return;
+      case STEP_FEED:
+      case STEP_FEED_QUEEN:
+        // A round done: it asks the allocator again, and nurses on while it is wanted.
+        agents.state[i] = STATE_IDLE;
+        return;
+      case STEP_PICK_BROOD:
+        this.#pickBrood(i, ctx);
+        return;
+      case STEP_DROP_BROOD:
+        this.#dropBrood(i, ctx);
+        return;
     }
     const item = ctx.food.byId(agents.item[i] ?? -1);
     if (!item || !this.#stillWanted(i, ctx)) {
@@ -904,6 +1009,201 @@ export class NpcBrain {
     );
   }
 
+  // --- nursing (M2-02) ------------------------------------------------------------------
+
+  /**
+   * Counts the nurses at work and tells the brood how well they keep up with the young and
+   * the queen (`Brood.care`). After every tick, so the rules always see the colony as it is.
+   */
+  census(colony: Colony): void {
+    const agents = this.#agents;
+    const nurses = agents.countTask(TASK_NURSE);
+    colony.brood.setNursing(nurses, this.#allocator.nursesWanted(colony));
+  }
+
+  /**
+   * Starts a nurse's round; false when the nest has no brood chambers. While young lie in the
+   * wrong chamber, up to `carryShare` of the nurses carry them; the others fetch food from the
+   * store chamber (while it holds any) and feed the larvae or the queen.
+   */
+  #nurse(i: number, ctx: BrainContext): boolean {
+    const places = this.#places.brood;
+    if (!places || places.length === 0) return false;
+    const agents = this.#agents;
+    const brood = ctx.colony.brood;
+    const k = brood.misplaced();
+    if (
+      k >= 0 &&
+      this.#carriers(i) < Math.max(1, Math.ceil(brood.nurses * this.#balance.nurse.carryShare))
+    ) {
+      const zone = brood.zoneAt(k);
+      const cell = this.#broodCell(zone, brood.stageAt(k));
+      if (cell >= 0) {
+        agents.item[i] = zone;
+        agents.step[i] = STEP_FETCH_BROOD;
+        agents.state[i] = STATE_MOVING;
+        this.#route.setGoal(i, REGION_NEST, cell, this.#rng.int(1 << 16));
+        return true;
+      }
+    }
+    const { stores } = ctx.colony;
+    if (stores.amount('sugar') + stores.amount('protein') > 0) {
+      agents.item[i] = -1;
+      agents.step[i] = STEP_TO_PANTRY;
+      agents.state[i] = STATE_MOVING;
+      this.#route.setGoal(i, REGION_NEST, this.#pick(this.#places.store), this.#rng.int(1 << 16));
+      return true;
+    }
+    // Nothing in the stores: it still licks the young clean and keeps the queen company.
+    this.#toFeed(i, ctx);
+    return true;
+  }
+
+  /**
+   * With a crop full of food (or none to be had): to the queen while she has fewer nurses
+   * than her own, otherwise to the larvae (the chamber with the most), or the eggs, or the
+   * pupae, to lick them clean.
+   */
+  #toFeed(i: number, ctx: BrainContext): void {
+    const agents = this.#agents;
+    const queen = this.#queenSlot();
+    if (queen >= 0 && this.#withQueen(i) < this.#balance.nurse.queenNurses) {
+      agents.step[i] = STEP_TO_QUEEN;
+      agents.state[i] = STATE_MOVING;
+      this.#route.setGoal(i, REGION_NEST, this.#moves.cell[queen] ?? 0, this.#rng.int(1 << 16));
+      return;
+    }
+    const brood = ctx.colony.brood;
+    for (const stage of FEED_ORDER) {
+      const zone = this.#mostIn(brood, stage);
+      const cell = zone >= 0 ? this.#broodCell(zone, stage) : -1;
+      if (cell < 0) continue;
+      agents.item[i] = zone;
+      agents.step[i] = STEP_TO_BROOD;
+      agents.state[i] = STATE_MOVING;
+      this.#route.setGoal(i, REGION_NEST, cell, this.#rng.int(1 << 16));
+      return;
+    }
+    if (queen >= 0) {
+      agents.step[i] = STEP_TO_QUEEN;
+      agents.state[i] = STATE_MOVING;
+      this.#route.setGoal(i, REGION_NEST, this.#moves.cell[queen] ?? 0, this.#rng.int(1 << 16));
+      return;
+    }
+    agents.state[i] = STATE_IDLE;
+  }
+
+  /**
+   * Picks up young that lie in the wrong chamber here (a packet of eggs, or one larva or
+   * pupa) and carries them to their stage's chamber. They still count where they were until
+   * they are put down, so nothing is lost if the carrier gives up. Nothing to pick up: done.
+   */
+  #pickBrood(i: number, ctx: BrainContext): void {
+    const agents = this.#agents;
+    const brood = ctx.colony.brood;
+    const from = agents.item[i] ?? -1;
+    let stage = -1;
+    for (let k = 0; k < brood.size && stage < 0; k++) {
+      const site = brood.siteOf(brood.stageAt(k));
+      if (brood.zoneAt(k) === from && site >= 0 && site !== from) stage = brood.stageAt(k);
+    }
+    const cell = stage >= 0 ? this.#broodCell(brood.siteOf(stage), stage) : -1;
+    if (cell < 0) {
+      agents.state[i] = STATE_IDLE;
+      return;
+    }
+    agents.carryKind[i] = broodCarryCode(stage);
+    agents.step[i] = STEP_CARRY_BROOD;
+    agents.state[i] = STATE_MOVING;
+    this.#route.setGoal(i, REGION_NEST, cell, this.#rng.int(1 << 16));
+  }
+
+  /** Puts the young down in the chamber it carried them to: now they lie there. */
+  #dropBrood(i: number, ctx: BrainContext): void {
+    const agents = this.#agents;
+    const stage = carriedStage(agents.carryKind[i] ?? 0);
+    const to = this.#zoneOf(this.#route.goalCell[i] ?? -1, stage);
+    if (stage >= 0 && to >= 0) {
+      const n = this.#balance.nurse.carry[BROOD_STAGES[stage] ?? 'egg'];
+      ctx.colony.brood.move(stage, agents.item[i] ?? -1, to, n);
+    }
+    agents.dropLoad(i);
+    agents.item[i] = -1;
+    agents.state[i] = STATE_IDLE;
+  }
+
+  /** A floor cell by `stage`'s pile in brood chamber `zone`, or −1. */
+  #broodCell(zone: number, stage: number): number {
+    const place = this.#places.brood?.[zone];
+    const cells = place?.cells[BROOD_STAGES[stage] ?? 'egg'];
+    return cells && cells.length > 0 ? this.#pick(cells) : -1;
+  }
+
+  /** The brood chamber whose `stage` pile has cell `cell`, or −1. */
+  #zoneOf(cell: number, stage: number): number {
+    const places = this.#places.brood ?? [];
+    const kind = BROOD_STAGES[stage];
+    if (!kind) return -1;
+    for (let z = 0; z < places.length; z++) {
+      if (places[z]?.cells[kind].includes(cell)) return z;
+    }
+    return -1;
+  }
+
+  /** The brood chamber with the most young of `stage`, or −1 without any. */
+  #mostIn(brood: Colony['brood'], stage: number): number {
+    const places = this.#places.brood ?? [];
+    let best = -1;
+    let most = 0;
+    for (let z = 0; z < places.length; z++) {
+      if (!places[z]) continue;
+      const n = brood.countIn(stage, z);
+      if (n > most) {
+        best = z;
+        most = n;
+      }
+    }
+    return best;
+  }
+
+  /** Nurses but `i` carrying the young now. */
+  #carriers(i: number): number {
+    const agents = this.#agents;
+    let n = 0;
+    for (let j = 0; j < agents.count; j++) {
+      if (j === i || agents.task[j] !== TASK_NURSE) continue;
+      const step = agents.step[j];
+      if (
+        step === STEP_FETCH_BROOD ||
+        step === STEP_PICK_BROOD ||
+        step === STEP_CARRY_BROOD ||
+        step === STEP_DROP_BROOD
+      ) {
+        n++;
+      }
+    }
+    return n;
+  }
+
+  /** Nurses but `i` on their way to the queen or feeding her. */
+  #withQueen(i: number): number {
+    const agents = this.#agents;
+    let n = 0;
+    for (let j = 0; j < agents.count; j++) {
+      if (j === i || agents.task[j] !== TASK_NURSE) continue;
+      const step = agents.step[j];
+      if (step === STEP_TO_QUEEN || step === STEP_FEED_QUEEN) n++;
+    }
+    return n;
+  }
+
+  /** The queen's slot, or −1. */
+  #queenSlot(): number {
+    const agents = this.#agents;
+    for (let j = 0; j < agents.count; j++) if (agents.caste(j) === 'queen') return j;
+    return -1;
+  }
+
   // --- giving up ------------------------------------------------------------------------
 
   /**
@@ -940,6 +1240,8 @@ export class NpcBrain {
   #abort(i: number): void {
     const agents = this.#agents;
     this.#leaveJob(i);
+    // A young one a nurse carries is still counted where it was picked up (M2-02).
+    if (carriedStage(agents.carryKind[i] ?? 0) >= 0) agents.dropLoad(i);
     if (agents.carriedMg(i) > 0) {
       const task = agents.task[i];
       if (task !== TASK_TEND && task !== TASK_CLEAN) agents.task[i] = TASK_HAUL;

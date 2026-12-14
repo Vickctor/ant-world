@@ -187,7 +187,7 @@ root
 | `walk` | 24 | Háromtámaszú járás |
 | `carry_walk` | 24 | Járás felemelt fejjel, nyitott rágóval, hátrahúzott csápokkal |
 | `dig` | 36 | Három váltakozó elsőláb-kaparás, fejbiccentés és harapás |
-| `feed` | 48 | Felemelt test, csápdobolás (szájtól szájig etetés) |
+| `feed` | 48 | Felemelt test, csápdobolás (szájtól szájig etetés); az M2-02 óta a dajkák is ezzel etetnek, töltik a begyüket, veszik fel és rakják le a fiókákat |
 | `rest` | 90 | Leeresztett test és fej, hátrahajtott csápok, lassú potroh-„légzés”, a lábak a földön (szundítás éjjel és a déli pihenőben) |
 | `dead` | 1 | Behúzott lábak (tetem; a színét deszaturált palettasor adja) |
 | `lay` | 72 | Csak a királynőnél: a potroh kétszer lefelé hajlik és visszatér (petelerakás); a dolgozó modellje helyette áll |
@@ -265,7 +265,7 @@ A Three.js-ben nincs példányosított, csontozott háló, és 300 külön `Skin
 | `iA` (48 bájt, dinamikus) | `iPosScale` vec4 | Pozíció, egyenletes méretezés |
 | | `iQuat` vec4 | Orientáció (fal és mennyezet is) |
 | | `iAnim` vec4 | A képkocka, B képkocka, keverési arány, potroh teltsége |
-| `iB` (4 bájt) | `iLook` 4 × u8 | Színtábla-sor (faj, kinézet), világosság-szórás, cipelt falat kódja (1 + élelemfajta, 0: semmi), tartalék |
+| `iB` (4 bájt) | `iLook` 4 × u8 | Színtábla-sor (faj, kinézet), világosság-szórás, cipelt falat kódja (1 + a teher fajtája: élelem, hulladék, az M2-02 óta fióka; 0: semmi), tartalék |
 
 - **Klipváltás:** 0,15 másodperces áttűnés, CPU-ról vezérelve.
 - **Egyediség:** ±7% méret, ±6% világosság, fázis- és sebességeltolás, potrohteltség; így 300 hangya sem tűnik klónnak.
@@ -274,6 +274,7 @@ A Three.js-ben nincs példányosított, csontozott háló, és 300 külön `Skin
 - **Cipelt tárgy (M1-06, [ADR-0024](adr/0024-gyujtes-es-behordas.md)):**
   - Egy második rajzolási hívás a tömeg saját példánypufferén. Egy 0,6 mm-es, lapított, 20 háromszöges golyó ül a rágók előtt, és a `socket_mouth` csonttal mozog ugyanabból a csonttáblából, CPU-munka nélkül.
   - A színe a cipelt fajtától függ. Aki nem visz semmit, annál egy pontba húzódik.
+  - Az M2-02 óta ([ADR-0032](adr/0032-dajkalas-es-munkamegosztas.md)) a dajka által cipelt fióka is így látszik: a pete törtfehér, a lárva krémszínű, a báb (gubó) halvány okker.
   - A rágók elejét a háló adja, így a helyettesítő és a Blender-modell is jó.
 - **Begy:** a folyadékot (mézharmat, almalé) nem rajzoljuk tárgyként. A begy teltsége (`iAnim.w`) a potroh csúcsait a derék felől kifelé tolja, keresztben legfeljebb 32%-kal, hosszában 18%-kal.
 - **Későbbre:** a `.glb` megtartja a valódi bőrözést, így a játékos hangyája a hangya-módban egy `SkinnedMesh` lehet, a talajhoz igazodó lábakkal.

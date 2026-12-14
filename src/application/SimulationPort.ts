@@ -226,6 +226,16 @@ export interface BroodCohortInfo {
   readonly count: number;
   /** How far through its stage, 0 … 1 (a larva grows with it). */
   readonly progress: number;
+  /** The chamber it lies in (Zone.id, M2-02). */
+  readonly zone: number;
+}
+
+/** A brood chamber (M2-02): its zone, depth below the ground (mm) and soil moisture now. */
+export interface BroodChamberInfo {
+  readonly zone: number;
+  readonly depthMm: number;
+  /** 0 … 1; null without a garden. */
+  readonly moisture: number | null;
 }
 
 /** The colony's young and the queen's laying (M2-01, ADR-0031). */
@@ -245,6 +255,14 @@ export interface BroodInfo {
   /** The colony's adults now, and how many it may have for now (COLONY_LIMITS). */
   readonly ants: number;
   readonly maxAnts: number;
+  /** Nurses at work and those wanted, and how well they keep up, 0 … 1 (M2-02). */
+  readonly nurses: number;
+  readonly nursesWanted: number;
+  readonly care: number;
+  /** The chamber each stage belongs in (Zone.id), −1 before the colony chose. */
+  readonly sites: Readonly<Record<BroodStage, number>>;
+  /** The brood chambers, shallowest first. */
+  readonly chambers: readonly BroodChamberInfo[];
 }
 
 /** Serializable read requests, so the simulation can later move to a worker unchanged. */

@@ -1,13 +1,14 @@
 import { type Ant, CASTES, type Caste } from '../colony/Ant';
+import { BROOD_STAGES } from '../colony/Brood';
 import type { Colony } from '../colony/Colony';
 import type { Hashable, StateHasher } from '../core/StateHasher';
-import { FOOD_KINDS, type FoodKind } from '../world/FoodItem';
+import { FOOD_KINDS, type FoodKind, isFoodKind } from '../world/FoodItem';
 
-export const TASKS = ['nest', 'scout', 'haul', 'tend', 'clean'] as const;
+export const TASKS = ['nest', 'scout', 'haul', 'tend', 'clean', 'nurse'] as const;
 /**
  * What an ant works at (docs/ARCHITECTURE.md "NPC-hangyák"): inside, scouting, hauling a
- * piece of food home, tending a plant's aphids for honeydew (M1-07), or carrying the nest's
- * waste out to the midden (M1-10).
+ * piece of food home, tending a plant's aphids for honeydew (M1-07), carrying the nest's
+ * waste out to the midden (M1-10), or nursing the young and the queen (M2-02).
  */
 export type Task = (typeof TASKS)[number];
 export const TASK_NEST = 0;
@@ -15,6 +16,7 @@ export const TASK_SCOUT = 1;
 export const TASK_HAUL = 2;
 export const TASK_TEND = 3;
 export const TASK_CLEAN = 4;
+export const TASK_NURSE = 5;
 
 export const STEPS = [
   'wander',
@@ -32,6 +34,16 @@ export const STEPS = [
   'toMidden',
   'dump',
   'doze',
+  'toPantry',
+  'fill',
+  'toBrood',
+  'feed',
+  'toQueen',
+  'feedQueen',
+  'fetchBrood',
+  'pickBrood',
+  'carryBrood',
+  'dropBrood',
 ] as const;
 /**
  * Where an ant is in its task: the actions of docs/ARCHITECTURE.md "NPC-hangyák" (`MoveTo`,
@@ -39,7 +51,9 @@ export const STEPS = [
  * take → toStore → unload; tending is toAphids → tend → toStore → unload; cleaning is
  * toWaste → pickWaste → toMidden → dump (M1-10); scouting is patrol (… the steps of a trip,
  * when it finds food or aphids) → return. In the nest an ant wanders, and dozes at night
- * (M1-12).
+ * (M1-12). A nurse (M2-02) fills its crop in the store chamber and feeds the larvae or the
+ * queen: toPantry → fill → toBrood → feed, or toQueen → feedQueen; or it carries the young to
+ * the chamber that suits them: fetchBrood → pickBrood → carryBrood → dropBrood.
  */
 export type Step = (typeof STEPS)[number];
 export const STEP_WANDER = 0;
@@ -58,6 +72,20 @@ export const STEP_TO_MIDDEN = 12;
 export const STEP_DUMP = 13;
 /** A long rest in the nest at night or in the midday rest (M1-12). */
 export const STEP_DOZE = 14;
+/** Nursing (M2-02): to the store chamber, and drawing food from the stores into the crop. */
+export const STEP_TO_PANTRY = 15;
+export const STEP_FILL = 16;
+/** To the young, to feed them. */
+export const STEP_TO_BROOD = 17;
+/** Feeding the larvae (and licking the eggs and cocoons clean). */
+export const STEP_FEED = 18;
+export const STEP_TO_QUEEN = 19;
+export const STEP_FEED_QUEEN = 20;
+/** Carrying the young to the chamber that suits their stage. */
+export const STEP_FETCH_BROOD = 21;
+export const STEP_PICK_BROOD = 22;
+export const STEP_CARRY_BROOD = 23;
+export const STEP_DROP_BROOD = 24;
 
 export const AGENT_STATES = ['idle', 'moving', 'working', 'resting'] as const;
 /** The four-state machine that carries out the steps. Idle ants choose what to do next. */
@@ -80,8 +108,11 @@ export const CARRY_WASTE = 3;
 /** `carryKind` of an ant that carries nothing. */
 export const CARRY_NOTHING = 0;
 
-/** What an ant can carry: a kind of food, or the nest's waste (M1-10). */
-export const CARRY_KINDS = [...FOOD_KINDS, 'waste'] as const;
+/**
+ * What an ant can carry: a kind of food, the nest's waste (M1-10), or a young ant of a stage
+ * (M2-02: a nurse carries eggs in a packet, a larva or a pupa one at a time).
+ */
+export const CARRY_KINDS = [...FOOD_KINDS, 'waste', ...BROOD_STAGES] as const;
 export type CarryKind = (typeof CARRY_KINDS)[number];
 
 export function isCarryKind(value: unknown): value is CarryKind {
@@ -101,10 +132,21 @@ export function carriedKind(code: number): CarryKind | null {
   return code > 0 ? (CARRY_KINDS[code - 1] ?? null) : null;
 }
 
-/** The kind of food behind a carry byte; null for nothing or waste. */
+/** The kind of food behind a carry byte; null for nothing, waste or the young. */
 export function carriedFood(code: number): FoodKind | null {
   const kind = carriedKind(code);
-  return kind === null || kind === 'waste' ? null : kind;
+  return kind !== null && isFoodKind(kind) ? kind : null;
+}
+
+/** The carry byte of a young ant at `stage` (STAGE_*). */
+export function broodCarryCode(stage: number): number {
+  return CARRY_KINDS.length - BROOD_STAGES.length + stage + 1;
+}
+
+/** The stage (STAGE_*) of the young ant behind a carry byte, or −1. */
+export function carriedStage(code: number): number {
+  const stage = code - 1 - (CARRY_KINDS.length - BROOD_STAGES.length);
+  return stage >= 0 && stage < BROOD_STAGES.length ? stage : -1;
 }
 
 /**

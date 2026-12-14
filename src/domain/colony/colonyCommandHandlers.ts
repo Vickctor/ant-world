@@ -22,10 +22,13 @@ export const COLONY_COMMAND_HANDLERS = {
       return brood.size < brood.capacity ? null : 'no-change';
     },
     apply(state, command) {
-      state.colony?.brood.add(
+      const colony = state.colony;
+      // Where the queen lays (M2-02): the nurses carry them on to their stage's chamber.
+      colony?.brood.add(
         BROOD_STAGES.indexOf(command.stage),
         command.count,
         state.clock.bioMs,
+        colony.queen?.chamber ?? 0,
       );
     },
   },

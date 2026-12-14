@@ -107,7 +107,8 @@ hangyavilag/
       colony/               Colony, Queen, Ant, Population, NameGenerator, startingColony (M1-02), Stores,
                             NeedsEvaluator, WorkShares, Waste (M1-10), Brood, Hatchery (M2-01); később Rationing
       rules/                Rule, RuleSystem, Metabolism, Hydration (M1-09), Spoilage (M1-10), QueenLaying,
-                            BroodDevelopment, nestTemperature (M2-01); később Mortality, Mold
+                            BroodDevelopment, nestTemperature (M2-01), BroodSiting (M2-02); később
+                            Mortality, Mold
       labor/                WorkKind, JobBoard (+ Job), DemandPlanner, LaborAllocator, LaborModel, AgentLabor,
                             AntAgents (a hangyák munkaállapota), NpcBrain, ColonyLabor (a mentett munka),
                             LaborSystems, LaborActivities, TripStats, WorldOps; később ThroughputLabor
@@ -334,9 +335,14 @@ interface NeedsReport { level(k: NeedKind): number; status(k: NeedKind): 'ok' | 
 
 **Az M2-01 óta** ([ADR-0031](adr/0031-fiokak-es-petezes.md)):
 
-- A `Colony` része a `Brood`: legfeljebb 128 kohorsz (`stage`, `count`, `progress`, `startedAt`), a petézés tört részével (`layCredit`). A mentésben a `world.colony.brood` tartja (11-es séma). A fenti terv `fedRatio` és `zoneId` mezője az M2-02-vel, a dajkálással és az áthordással jön.
+- A `Colony` része a `Brood`: legfeljebb 128 kohorsz (`stage`, `count`, `progress`, `startedAt`), a petézés tört részével (`layCredit`). A mentésben a `world.colony.brood` tartja (11-es séma). A fenti terv `zoneId` mezője az M2-02-vel jött (lásd lent); a `fedRatio` helyett a lárvák ellátottsága a dajkák számából adódik.
 - A `Hatchery` (`ColonyHatchery`) csinál a kész bábból dolgozót: a következő azonosítóval, a seedelt névfolyam szabad nevével és `AntHatched` eseménnyel. Legfeljebb a munka tömbjeinek méretéig (`COLONY_LIMITS`, 300); ha nincs hely, a báb vár.
 - A `Population` a kikelt hangyákat a végére fűzi. A munka (`AgentLabor`) minden lépés elején átveszi őket, ezért a tömbök előre a határig foglaltak, és a `count` mutatja a használt részt.
+
+**Az M2-02 óta** ([ADR-0032](adr/0032-dajkalas-es-munkamegosztas.md)):
+
+- Minden kohorsz egy zónában fekszik (`zone`), és minden szakasznak van kijelölt kamrája (`sites`, −1: még nincs). A peték a királynő kamrájába rakódnak. A `move` a legrégebbi kohorszoktól hord át, és a célzóna azonos szakaszú, azonos rakási idejű kohorszával összeolvaszt. A mentésben 12-es séma.
+- A `Brood` tartja a dajkák számát, az igényt és az ellátottságot (`care` = dajkák / igény, legfeljebb 1). Ezeket az NPC lépés végén a `NpcBrain.census` írja; nincsenek mentve és a hash-ben sincsenek, mert minden lépés újraszámolja őket, mielőtt a szabályok olvasnák.
 
 ### Szabályok
 
@@ -359,6 +365,13 @@ interface Rule { readonly id: RuleId; apply(ctx: RuleContext, dt: BioMs): void }
 - Az ötödik a `BroodDevelopment`. A kohorszok a faj szakaszidejével haladnak a fiókakamra melege szerint (`ThermalResponse`). A lárvák a fejlődésükkel arányosan esznek fehérjét és cukrot, és csak annyit fejlődnek, amennyit ettek. A kész báb a `Hatchery`-n át kel ki.
 - A `RuleContext` új mezői: `bioMs` (a petézés a királynő korához) és `events` (a kikelés eseményeihez). A `ClimateNow` új mezője a `broodMoisture`.
 - A fiókakamra hőmérséklete (`nestTemperature`) az M4-ig az időjárásból jön (`content/balance/brood`), kert nélkül a faj referenciája.
+
+**Az M2-02 óta** ([ADR-0032](adr/0032-dajkalas-es-munkamegosztas.md)):
+
+- A szabályok sorrendje: `Metabolism`, `Hydration`, `Spoilage`, `BroodSiting`, `QueenLaying`, `BroodDevelopment`.
+- A `BroodSiting` szakaszonként kamrát választ a fiókakamrák nedvessége szerint: a petéknek és a lárváknak a legnedvesebbet, amely nem túl nedves, a bábnak a legszárazabbat, amely nem túl száraz, hiszterézissel. Csak választ; a fiókákat a dajkák hordják át.
+- A `QueenLaying` kilencedik tényezője a dajkálás (`care`); a `BroodDevelopment` a lárvák igényének csak a `care`-szeresét veszi ki a készletből.
+- A `ClimateNow` új mezője a `zoneMoisture` (zónánként); a `broodMoisture` mostantól a peték és a lárvák kamráinak a számukkal súlyozott nedvessége (`MoistureRules.nursery`).
 
 A hőmérséklet minden biológiai ütemre hat (fejlődés, petézés, fogyasztás, aktivitás). Ezt nem minden szabály számolja külön: a `ThermalResponse` tiszta függvény egy közös szorzót ad a helyi hőmérsékletből (lásd [Évszak, időjárás és a véletlen világ](#évszak-időjárás-és-a-véletlen-világ)).
 
@@ -627,7 +640,7 @@ Az M1-08 óta (ADR-0026) a játékos arányai kvótát adnak a két munkafajtán
 
 Az M1-10 óta (ADR-0028) a harmadik munkafajta a takarítás (`cleanNest`, a `clean` munkaterület). A tervező akkor írja ki, ha hulladék van a fészekben. A takarító a raktárkamrából a szemétdombra hordja (`CARRY_WASTE`), a falat ehetetlen része pedig a gyűjtővel jön haza, és a fészekben hulladék lesz. A kvóták a kint dolgozók létszáma mínusz az első felderítő felett oszlanak el.
 
-A munka modellállapot (`ColonyLabor`, 5-ös séma; a levéltetvekkel 6-os, az arányokkal és a jelölésekkel 7-es, a takarítással 9-es). Az elosztó semmit nem tárol: minden döntést a modellből számol, amikor egy hangya kér, így a betöltött játék pontosan úgy folytatódik, mint a meg nem szakított.
+A munka modellállapot (`ColonyLabor`, 5-ös séma; a levéltetvekkel 6-os, az arányokkal és a jelölésekkel 7-es, a takarítással 9-es, a cipelt fiókával 12-es). Az elosztó nem tárol állapotot: minden döntést a modellből számol, amikor egy hangya kér, így a betöltött játék pontosan úgy folytatódik, mint a meg nem szakított. (A korgörbék értékei csak gyorsítótár, a biológiai időből bármikor újraszámolhatók.)
 
 Az útidő nem hangolt állandó: a `TripStats` a kolónia saját élő játékából méri (mozgóátlag), és ha még nincs adat, a `Pathfinder` távolságából becsül. Egy **kalibrációs teszt** 10, 50, 150 és 300 hangyás kolóniákon fél órát futtat mindkét módban ugyanabból a mentésből, és elvárja, hogy a behordott mennyiség ±25%-on, a mérők és a fiókák ±10%-on belül egyezzenek. A `tools/calibrate.ts` az eltérésből újraszámolja a hatékonysági tényezőket.
 
@@ -635,14 +648,17 @@ Az útidő nem hangolt állandó: a `TripStats` a kolónia saját élő játék�
 
 - **Feladatválasztás:** csak tétlen hangya választ, hasznossági pontszám alapján: `igény(munka) × faj.workAffinity(munka, kor, kaszt) × arány(munka) ÷ (1 + távolság)`, ahol az arány a játékos munkamegosztása (M1-08). Ez egyetlen görbéből adja a kor szerinti munkamegosztást (fiatal dajka → idős gyűjtögető).
   - Kint csak a legidősebbek dolgoznak: a dolgozók negyede, ismert élelemnél és fogyó készletnél legfeljebb a fele (ADR-0024).
+  - Az M2-02 óta ([ADR-0032](adr/0032-dajkalas-es-munkamegosztas.md)) a sorrendet a faj korgörbéi adják (`AGE_WORKS`: a kinti munkák és a `nurse`, előjeles szélességgel). Kint a kinti munkára legkészebbek, bent a dajkálásra legkészebbek (a legfiatalabbak) dajkálnak, annyian, amennyit a fiókák és a királynő kívánnak (`nursesWanted`). A görbék értékét az elosztó biológiai időpontonként egyszer számolja ki, előre lefoglalt tömbökbe.
+  - A dajkakorú dolgozók (`keepsAwake`) éjjel és a déli pihenőben sem szunyókálnak.
   - Mindig van legalább egy felderítő. Ő találja meg az élelmet, mintát visz haza, és kiírja a munkát (toborzás).
 - **Végrehajtás:** az `NpcBrain` egy négyállapotú gép (`idle`, `moving`, `working`, `resting`) feladattal (`nest`, `scout`, `haul`, `tend`) és lépéssel:
   - `wander`, `patrol`;
   - `toFood`, `approach`, `take`;
   - `toAphids`, `tend` (M1-07);
-  - `toStore`, `unload`, `return`.
+  - `toStore`, `unload`, `return`;
+  - a dajka (`nurse`, M2-02): `toPantry`, `fill`, `toBrood`, `feed`, `toQueen`, `feedQueen`, és az áthordás: `fetchBrood`, `pickBrood`, `carryBrood`, `dropBrood`. A cipelt fióka a teher (`egg`, `larva`, `pupa`), és csak a lerakáskor kerül át a célkamrába.
 
-  A célra a `RouteFollower` vezet a `Pathfinder` mezőin. Viselkedésfára nincs szükség. Később jönnek az újabb lépések: `Feed`, `Drink`, `Dig`.
+  A célra a `RouteFollower` vezet a `Pathfinder` mezőin. Viselkedésfára nincs szükség. Később jönnek az újabb lépések: `Drink`, `Dig`.
 - **Munkahelyek:** a munkáknak férőhelye (`slots`) van, így nem rohan 50 hangya ugyanarra a morzsára.
   - A férőhely a perem körül elférő hangyák, a még hátralévő utak és 12 közül a legkisebb.
   - Aki megrakodott, felszabadítja a helyét; hazaérve újra kér.
@@ -652,7 +668,7 @@ Az útidő nem hangolt állandó: a `TripStats` a kolónia saját élő játék�
 ```ts
 interface AntBrain { think(ant: Ant, ctx: AgentContext): void }
 
-interface Job {   // M1-06: 'haul', M1-07: 'tendAphids', M1-10: 'cleanNest'; később 'nurse' | 'feedQueen' | 'dig' | 'moveBrood'
+interface Job {   // M1-06: 'haul', M1-07: 'tendAphids', M1-10: 'cleanNest'; később 'dig' (a dajkálás nem munkahely: M2-02)
   readonly id: number; readonly kind: JobKind;
   readonly target: number;              // a darab (élelem) azonosítója, illetve a növény sorszáma
   readonly slots: number; readonly taken: number; readonly free: number;

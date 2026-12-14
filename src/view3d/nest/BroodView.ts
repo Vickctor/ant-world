@@ -41,28 +41,44 @@ export interface BroodPile {
   readonly layer: number;
 }
 
-/** Where the young lie: a pile per stage, and the floor's height under them. */
-export interface BroodLayout {
+/** One brood chamber's piles: a pile per stage, and the floor's height under them. */
+export interface BroodChamberLayout {
+  /** The chamber's zone (Zone.id): the cohorts lying there go to its piles. */
+  readonly zone: number;
   readonly piles: Readonly<Record<BroodStage, BroodPile>>;
   /** The chamber floor's height (slice mm) at x. */
   readonly floorAt: (x: number) => number;
 }
 
+/** Where the young lie (M2-02: in every brood chamber); the first takes any other zone's. */
+export interface BroodLayout {
+  readonly chambers: readonly BroodChamberLayout[];
+}
+
+/** One pile's mesh and the young drawn in it. */
+interface PileView {
+  readonly chamber: BroodChamberLayout;
+  readonly stage: BroodStage;
+  readonly mesh: Mesh;
+  /** Each young one's size, oldest cohort first. */
+  sizes: number[];
+}
+
 /**
  * The colony's young in the nest slice (M2-01, ADR-0031): eggs, larvae and pupae lie in a pile
- * each on the brood chamber's floor, as Lasius niger nurses sort them, one model per young
- * ant: the larvae grow with their progress. Each pile is baked into one mesh, rebuilt only
- * when the young come, go, move on or grow a step; placed the same way every time.
+ * each on a brood chamber's floor, as Lasius niger nurses sort them, one model per young ant:
+ * the larvae grow with their progress. From M2-02 (ADR-0032) every brood chamber has its
+ * piles, and the young show where the nurses carried them. Each pile is baked into one mesh,
+ * rebuilt only when the young come, go, move on, grow a step or are carried; placed the same
+ * way every time.
  */
 export class BroodView {
   readonly object = new Group();
   readonly #loader: AssetLoader;
   readonly #layout: BroodLayout;
-  readonly #meshes = new Map<BroodStage, Mesh>();
+  readonly #piles: PileView[] = [];
   readonly #handles = new Map<BroodStage, AssetHandle<'prop'>>();
   readonly #unsubscribe: (() => void)[] = [];
-  /** The young drawn now per stage, and each one's size, oldest cohort first. */
-  readonly #sizes = new Map<BroodStage, number[]>();
   /** A number standing for what the piles show now (−1: nothing yet). */
   #key = -1;
 
@@ -74,26 +90,33 @@ export class BroodView {
       const id = MODELS[stage];
       loader.retain(id);
       this.#handles.set(stage, loader.get(id));
-      const mesh = new Mesh(new BufferGeometry());
-      mesh.name = `brood_${stage}`;
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      mesh.visible = false;
-      this.#meshes.set(stage, mesh);
-      this.object.add(mesh);
-      this.#sizes.set(stage, []);
+      for (const chamber of layout.chambers) {
+        const mesh = new Mesh(new BufferGeometry());
+        mesh.name = `brood_${stage}_${chamber.zone}`;
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        mesh.visible = false;
+        this.object.add(mesh);
+        this.#piles.push({ chamber, stage, mesh, sizes: [] });
+      }
       this.#unsubscribe.push(
         loader.onChange(id, (handle) => {
           this.#handles.set(stage, handle);
-          this.#build(stage);
+          for (const pile of this.#piles) if (pile.stage === stage) this.#build(pile);
         }),
       );
     }
   }
 
-  /** Young drawn now at `stage`. */
-  count(stage: BroodStage): number {
-    return this.#sizes.get(stage)?.length ?? 0;
+  /** Young drawn now at `stage`, in every chamber or in chamber `zone`. */
+  count(stage: BroodStage, zone: number | null = null): number {
+    let n = 0;
+    for (const pile of this.#piles) {
+      if (pile.stage === stage && (zone === null || pile.chamber.zone === zone)) {
+        n += pile.sizes.length;
+      }
+    }
+    return n;
   }
 
   /** Shows the brood; does nothing while no pile would look different. */
@@ -105,44 +128,48 @@ export class BroodView {
       key = (Math.imul(key, 31) + STAGES.indexOf(cohort.stage)) | 0;
       key = (Math.imul(key, 31) + cohort.count) | 0;
       key = (Math.imul(key, 31) + grown) | 0;
+      key = (Math.imul(key, 31) + cohort.zone) | 0;
     }
     if (key === this.#key) return;
     this.#key = key;
-    for (const stage of STAGES) {
+    const first = this.#layout.chambers[0]?.zone ?? 0;
+    for (const pile of this.#piles) {
       const sizes: number[] = [];
+      const zone = pile.chamber.zone;
       for (const cohort of cohorts) {
-        if (cohort.stage !== stage) continue;
+        if (cohort.stage !== pile.stage) continue;
+        const here = this.#layout.chambers.some((c) => c.zone === cohort.zone)
+          ? cohort.zone
+          : first;
+        if (here !== zone) continue;
         const grown = Math.floor(cohort.progress / LARVA_STEP) * LARVA_STEP;
-        const size = stage === 'larva' ? LARVA_START + (1 - LARVA_START) * grown : 1;
+        const size = pile.stage === 'larva' ? LARVA_START + (1 - LARVA_START) * grown : 1;
         for (let n = 0; n < cohort.count; n++) sizes.push(size);
       }
-      this.#sizes.set(stage, sizes);
-      this.#build(stage);
+      pile.sizes = sizes;
+      this.#build(pile);
     }
   }
 
   dispose(): void {
     for (const unsubscribe of this.#unsubscribe) unsubscribe();
-    for (const stage of STAGES) {
-      this.#meshes.get(stage)?.geometry.dispose();
-      this.#loader.release(MODELS[stage]);
-    }
+    for (const pile of this.#piles) pile.mesh.geometry.dispose();
+    for (const stage of STAGES) this.#loader.release(MODELS[stage]);
     this.object.clear();
   }
 
-  #build(stage: BroodStage): void {
-    const mesh = this.#meshes.get(stage);
+  #build(pile: PileView): void {
+    const { mesh, stage, sizes, chamber } = pile;
     const data = this.#handles.get(stage)?.data;
-    if (!mesh || !data) return;
+    if (!data) return;
     const source = (data.lods[ITEM_LOD[stage]] ?? data.lods[0])?.geometry;
-    const sizes = this.#sizes.get(stage) ?? [];
     mesh.geometry.dispose();
     mesh.material = data.material;
     const count = source ? sizes.length : 0;
     mesh.visible = count > 0;
     mesh.geometry =
       source && count > 0
-        ? this.#bake(source, this.#layout.piles[stage], sizes)
+        ? this.#bake(source, chamber.piles[stage], chamber.floorAt, sizes)
         : new BufferGeometry();
   }
 
@@ -150,7 +177,12 @@ export class BroodView {
    * The young of one pile, from its middle out: a few lie side by side on the floor; more than
    * one layer's room heaps up into a mound as high in the middle as their number needs.
    */
-  #bake(source: BufferGeometry, pile: BroodPile, sizes: readonly number[]): BufferGeometry {
+  #bake(
+    source: BufferGeometry,
+    pile: BroodPile,
+    floorAt: (x: number) => number,
+    sizes: readonly number[],
+  ): BufferGeometry {
     const count = sizes.length;
     const placements = new Float32Array(count * COPY_FLOATS);
     const perLayer = Math.max(
@@ -168,7 +200,7 @@ export class BroodView {
       const z = pile.z + r * reach * pile.spreadZ * Math.sin(angle);
       const p = k * COPY_FLOATS;
       placements[p] = x;
-      placements[p + 1] = this.#layout.floorAt(x) + mound * (1 - r * r);
+      placements[p + 1] = floorAt(x) + mound * (1 - r * r);
       placements[p + 2] = z;
       placements[p + 3] = copyHash(k, 2) * Math.PI * 2;
       placements[p + 4] = (sizes[k] ?? 1) * (1 + SIZE_SPREAD * (2 * copyHash(k, 1) - 1));

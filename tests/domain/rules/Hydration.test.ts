@@ -31,7 +31,9 @@ function colonyWith(days: number): Colony {
 function context(colony: Colony, weather: WeatherKind | null, nestMoisture = 0): TestRuleContext {
   return ruleContext(
     colony,
-    weather === null ? null : { weather, nestMoisture, broodMoisture: nestMoisture },
+    weather === null
+      ? null
+      : { weather, nestMoisture, broodMoisture: nestMoisture, zoneMoisture: new Float64Array(0) },
   );
 }
 

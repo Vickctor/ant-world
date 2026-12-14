@@ -3,7 +3,8 @@ import { carriedKind } from '@application/SnapshotBuffer';
 /**
  * How a carried bite looks (M1-06): about a worker's own mass (1 mg, ~1 mm³), so a ball of
  * 0.6 mm, a little flattened; its colour by food kind (sRGB). Liquid food is not drawn here:
- * it fills the crop, and the gaster swells (CrowdMaterial).
+ * it fills the crop, and the gaster swells (CrowdMaterial). A young one a nurse carries (M2-02)
+ * shows as the same ball in its colour, for now.
  */
 export const CARRIED_BITE = {
   radiusMm: 0.6,
@@ -17,6 +18,11 @@ export const CARRIED_BITE = {
     water: '#bfe0ee',
     // The nest's waste (M1-10): a dark crumbly clump, like the midden's.
     waste: '#4a3b2c',
+    // The young a nurse carries (M2-02), in their models' colours: pearly eggs, a creamy
+    // larva, a straw-coloured cocoon.
+    egg: '#f3efe2',
+    larva: '#efe6d0',
+    pupa: '#d9c493',
   },
 } as const;
 

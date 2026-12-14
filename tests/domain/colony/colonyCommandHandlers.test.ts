@@ -84,13 +84,19 @@ describe('DebugAddWaste', () => {
 describe('DebugAddBrood', () => {
   const { DebugAddBrood } = COLONY_COMMAND_HANDLERS;
 
-  it('puts young at the start of a stage into the brood', () => {
+  it('puts young at the start of a stage into the brood, where the queen lays', () => {
     const state = withColony();
     const command = { type: 'DebugAddBrood', stage: 'pupa', count: 5 } as const;
     expect(DebugAddBrood.validate(state, command)).toBeNull();
     DebugAddBrood.apply(state, command);
     expect(state.colony?.brood.data().cohorts).toEqual([
-      { stage: 'pupa', count: 5, progress: 0, laidAt: state.clock.bioMs },
+      {
+        stage: 'pupa',
+        count: 5,
+        progress: 0,
+        laidAt: state.clock.bioMs,
+        zone: state.colony?.queen?.chamber,
+      },
     ]);
   });
 

@@ -160,6 +160,8 @@ function doing(card: AntCardModel, place: string): string {
       return t(`antCard.gathering.${food}`);
     case 'carrying':
       return t(`antCard.carrying.${food}`);
+    case 'carryingBrood':
+      return t(`antCard.carryingBrood.${card.young ?? 'any'}`);
     case null:
       return '';
     default:

@@ -1,4 +1,5 @@
 import type { ActivityKind, AntActivities, AntActivity } from '../agents/AntActivity';
+import { BROOD_STAGES } from '../colony/Brood';
 import type { VoxelGridView } from '../soil/VoxelGrid';
 import type { FoodKind } from '../world/FoodItem';
 import { REGION_NEST, type RegionId } from '../world/Region';
@@ -7,23 +8,35 @@ import { type Zone, zoneAt } from '../world/Zone';
 import type { AgentLabor } from './AgentLabor';
 import {
   carriedFood,
+  carriedStage,
   STATE_MOVING,
   STATE_WORKING,
   STEP_APPROACH,
+  STEP_CARRY_BROOD,
   STEP_DOZE,
+  STEP_DROP_BROOD,
   STEP_DUMP,
+  STEP_FEED,
+  STEP_FEED_QUEEN,
+  STEP_FETCH_BROOD,
+  STEP_FILL,
   STEP_PATROL,
+  STEP_PICK_BROOD,
   STEP_PICK_WASTE,
   STEP_RETURN,
   STEP_TAKE,
   STEP_TEND,
   STEP_TO_APHIDS,
+  STEP_TO_BROOD,
   STEP_TO_FOOD,
   STEP_TO_MIDDEN,
+  STEP_TO_PANTRY,
+  STEP_TO_QUEEN,
   STEP_TO_STORE,
   STEP_TO_WASTE,
   STEP_UNLOAD,
   TASK_CLEAN,
+  TASK_NURSE,
   TASK_SCOUT,
   TASK_TEND,
 } from './AntAgents';
@@ -31,8 +44,9 @@ import type { ColonyLabor } from './ColonyLabor';
 
 /**
  * What the colony's ants are doing (the ant card, M1-03, M1-06, M1-07): resting or walking
- * about inside, scouting, on a trip for food, or tending aphids, with the food's kind and the
- * chamber it is in. Asked for one ant at a time, so it may allocate.
+ * about inside, scouting, on a trip for food, tending aphids, or nursing (M2-02), with the
+ * food's kind or the young one it carries, and the chamber it is in. Asked for one ant at a
+ * time, so it may allocate.
  */
 export class LaborActivities implements AntActivities {
   readonly #labor: ColonyLabor;
@@ -71,15 +85,18 @@ export class LaborActivities implements AntActivities {
       kind === 'resting' ||
       kind === 'dozing' ||
       kind === 'scouting' ||
-      agents.task[i] === TASK_CLEAN
+      agents.task[i] === TASK_CLEAN ||
+      agents.task[i] === TASK_NURSE
     ) {
       food = null;
     }
+    const stage = carriedStage(agents.carryKind[i] ?? 0);
     return {
       kind,
       region,
       chamber: region === REGION_NEST ? this.#chamberAt(moves.cell[i] ?? -1) : null,
       food,
+      young: stage >= 0 ? (BROOD_STAGES[stage] ?? null) : null,
     };
   }
 
@@ -98,6 +115,16 @@ export class LaborActivities implements AntActivities {
     if (step === STEP_TO_MIDDEN) return 'carryingWaste';
     if (step === STEP_DUMP) return 'dumping';
     if (step === STEP_DOZE) return 'dozing';
+    if (step === STEP_TO_PANTRY) return 'toPantry';
+    if (step === STEP_FILL) return 'filling';
+    if (step === STEP_TO_BROOD) return 'toBrood';
+    if (step === STEP_FEED) return 'feeding';
+    if (step === STEP_TO_QUEEN) return 'toQueen';
+    if (step === STEP_FEED_QUEEN) return 'feedingQueen';
+    if (step === STEP_FETCH_BROOD) return 'fetchingBrood';
+    if (step === STEP_PICK_BROOD) return 'pickingBrood';
+    if (step === STEP_CARRY_BROOD) return 'carryingBrood';
+    if (step === STEP_DROP_BROOD) return 'droppingBrood';
     if (agents.task[i] === TASK_SCOUT && (step === STEP_PATROL || step === STEP_RETURN)) {
       return state === STATE_MOVING || state === STATE_WORKING ? 'scouting' : 'resting';
     }

@@ -1,4 +1,5 @@
 import type { WeatherKind } from '@domain/climate/Weather';
+import { BROOD_STAGES, type BroodStage } from '@domain/colony/Brood';
 import type { LayingFactors } from '@domain/rules/QueenLaying';
 import type { RejectionCode } from '@domain/sim/Command';
 import { SNAPSHOT_VISUAL_BYTES } from '@domain/sim/RenderSnapshot';
@@ -77,6 +78,20 @@ export interface BroodDebugModel {
   /** The brood chamber's warmth and the larvae's share of food, to 0.01. */
   readonly warmth: number;
   readonly fed: number;
+  /** Nurses at work and wanted, and how well they keep up, to 0.01 (M2-02). */
+  readonly nurses: number;
+  readonly nursesWanted: number;
+  readonly care: number;
+  /** The brood chambers, shallowest first (M2-02). */
+  readonly chambers: readonly BroodChamberDebugModel[];
+}
+
+/** A brood chamber (M2-02): how deep, how moist (to 0.01), whose site it is, its young. */
+export interface BroodChamberDebugModel {
+  readonly depthMm: number;
+  readonly moisture: number | null;
+  readonly sites: readonly BroodStage[];
+  readonly young: number;
 }
 
 /** The laying's factors the panel lists. */
@@ -89,6 +104,7 @@ export const LAYING_FACTOR_KEYS = [
   'humidity',
   'warmth',
   'load',
+  'care',
   'room',
 ] as const satisfies readonly (keyof LayingFactors)[];
 export type LayingFactorKey = (typeof LAYING_FACTOR_KEYS)[number];
@@ -267,6 +283,15 @@ export class DebugPresenter extends Presenter<DebugViewModel> {
       factors,
       warmth: round(info.warmth, 0.01),
       fed: round(info.fed, 0.01),
+      nurses: info.nurses,
+      nursesWanted: info.nursesWanted,
+      care: round(info.care, 0.01),
+      chambers: info.chambers.map(({ zone, depthMm, moisture }) => ({
+        depthMm: Math.round(depthMm),
+        moisture: moisture === null ? null : round(moisture, 0.01),
+        sites: BROOD_STAGES.filter((stage) => info.sites[stage] === zone),
+        young: info.cohorts.reduce((n, c) => (c.zone === zone ? n + c.count : n), 0),
+      })),
     };
     return previous &&
       previous.eggs === next.eggs &&
@@ -277,7 +302,11 @@ export class DebugPresenter extends Presenter<DebugViewModel> {
       previous.perDay === next.perDay &&
       previous.warmth === next.warmth &&
       previous.fed === next.fed &&
-      previous.factors.every((f, i) => f.value === next.factors[i]?.value)
+      previous.nurses === next.nurses &&
+      previous.nursesWanted === next.nursesWanted &&
+      previous.care === next.care &&
+      previous.factors.every((f, i) => f.value === next.factors[i]?.value) &&
+      sameChambers(previous.chambers, next.chambers)
       ? previous
       : next;
   }
@@ -432,4 +461,23 @@ export class DebugPresenter extends Presenter<DebugViewModel> {
     }
     return { queen, workers, outside };
   }
+}
+
+function sameChambers(
+  a: readonly BroodChamberDebugModel[],
+  b: readonly BroodChamberDebugModel[],
+): boolean {
+  return (
+    a.length === b.length &&
+    a.every((x, i) => {
+      const y = b[i];
+      return (
+        y !== undefined &&
+        x.depthMm === y.depthMm &&
+        x.moisture === y.moisture &&
+        x.young === y.young &&
+        x.sites.join() === y.sites.join()
+      );
+    })
+  );
 }

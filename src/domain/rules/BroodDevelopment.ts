@@ -26,9 +26,10 @@ export interface DevelopmentReport {
 /**
  * The young grow (M2-01, ADR-0031): every cohort goes through its stage in the species' days
  * at the reference temperature, faster or slower with the brood chamber's warmth. The larvae
- * eat protein and sugar from the stores and grow only as far as they got their food; nursing
- * them by hand comes with M2-02. A larva needs the same food on its way whatever the warmth:
- * a cold one eats as much slower as it grows. A pupa at the end of its stage hatches into a
+ * eat protein and sugar from the stores, brought by the nurses (M2-02, ADR-0032): as much of
+ * their food as the nurses keep up with (`Brood.care`), and they grow only as far as they got
+ * it. A larva needs the same food on its way whatever the warmth: a cold one eats as much
+ * slower as it grows. A pupa at the end of its stage hatches into a
  * worker with a name (`Hatchery`); without room it waits.
  *
  * Linear in time within a run, with the food clamped at an empty store like `Metabolism`, so
@@ -67,9 +68,13 @@ export class BroodDevelopment implements Rule {
     }
     let fed = 1;
     if (larvaDays > 0) {
+      const care = brood.care;
       for (const resource of LARVA_FOOD) {
         const need = larvaDays * species.larvaNeed(resource);
-        if (need > 0) fed = Math.min(fed, stores.withdraw(resource, mg(need)) / need);
+        if (!(need > 0)) continue;
+        // The nurses bring what they can; the stores give what they have.
+        const brought = care > 0 ? stores.withdraw(resource, mg(need * care)) : 0;
+        fed = Math.min(fed, brought / need);
       }
     }
     this.report.fed = fed;

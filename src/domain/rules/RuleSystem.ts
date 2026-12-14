@@ -6,13 +6,13 @@ import { type BioMs, bioMs } from '../core/units';
 import type { SimSystem, SystemContext } from '../sim/SimSystem';
 import { ECONOMY_PERIOD_MS } from '../sim/timing';
 import type { SpeciesProfile } from '../species/SpeciesProfile';
-import type { Rule, RuleContext } from './Rule';
+import type { ClimateNow, Rule, RuleContext } from './Rule';
 
 /** The rules' context, filled in place each run. */
 interface MutableContext {
   colony: Colony;
   species: SpeciesProfile;
-  climate: { weather: WeatherKind; nestMoisture: number; broodMoisture: number } | null;
+  climate: ClimateNow | null;
   bioMs: BioMs;
   events: EventSink;
 }
@@ -20,7 +20,8 @@ interface MutableContext {
 /**
  * Runs the colony's rules once per economy period (1 s), in their fixed order, with the
  * biological time since the last run. Without a colony it waits. Where the game has weather
- * (M1-09), the rules see it and the moisture of the nest's chambers (brood and store).
+ * (M1-09), the rules see it and the moisture of the nest's chambers: where the young lie, the
+ * store chamber, and every zone (M2-02).
  */
 export class RuleSystem implements SimSystem {
   readonly id = 'economy';
@@ -30,7 +31,12 @@ export class RuleSystem implements SimSystem {
   readonly #moisture: MoistureRules | null;
   /** Made once per colony, so a run allocates nothing. */
   #context: MutableContext | null = null;
-  readonly #climate = { weather: 'clear' as WeatherKind, nestMoisture: 0, broodMoisture: 0 };
+  readonly #climate: {
+    weather: WeatherKind;
+    nestMoisture: number;
+    broodMoisture: number;
+    readonly zoneMoisture: Float64Array;
+  };
 
   constructor(
     rules: readonly Rule[],
@@ -40,6 +46,12 @@ export class RuleSystem implements SimSystem {
     this.#rules = rules;
     this.#species = species;
     this.#moisture = moisture;
+    this.#climate = {
+      weather: 'clear',
+      nestMoisture: 0,
+      broodMoisture: 0,
+      zoneMoisture: new Float64Array(moisture?.layout.zones.length ?? 0),
+    };
   }
 
   update(context: SystemContext): void {
@@ -60,8 +72,17 @@ export class RuleSystem implements SimSystem {
     if (weather) {
       const climate = this.#climate;
       climate.weather = weather.kind;
-      const brood = moisture && this.#moisture ? this.#moisture.chamber(moisture, 'brood') : 1;
-      const store = moisture && this.#moisture ? this.#moisture.chamber(moisture, 'store') : 1;
+      const rules = this.#moisture;
+      let brood = 1;
+      let store = 1;
+      if (moisture && rules) {
+        brood = rules.nursery(moisture, colony.brood, colony.queen?.chamber ?? 0);
+        store = rules.chamber(moisture, 'store');
+        const zones = climate.zoneMoisture;
+        for (let z = 0; z < zones.length; z++) zones[z] = rules.zone(moisture, z);
+      } else {
+        climate.zoneMoisture.fill(1);
+      }
       climate.nestMoisture = (brood + store) / 2;
       climate.broodMoisture = brood;
       ctx.climate = climate;

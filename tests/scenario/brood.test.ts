@@ -49,7 +49,12 @@ function eggToWorker(seed: number): number {
       new ColonyHatchery(new NameGenerator(ANT_NAMES_HU, new SeededRng(seed)), 1000),
     ),
   ];
-  const context = ruleContext(colony, { weather: 'clear', nestMoisture: 0.6, broodMoisture: 0.6 });
+  const context = ruleContext(colony, {
+    weather: 'clear',
+    nestMoisture: 0.6,
+    broodMoisture: 0.6,
+    zoneMoisture: new Float64Array(0),
+  });
   const climate = context.climate as { weather: WeatherKind };
   const chain = new WeatherChain(seed, WEATHER_BALANCE);
   const step = bioMs(60_000 * BIO_SCALE);

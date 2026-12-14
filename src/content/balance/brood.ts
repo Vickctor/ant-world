@@ -21,11 +21,40 @@ export const BROOD_BALANCE = {
     water: { floor: 0.4, fullAt: 30 },
     humidity: { floor: 0.3, fullAt: 50 },
     /**
+     * The nurses' care (M2-02, ADR-0032): the nurses feed the queen first, so she lays fully
+     * with 60% of the nurses wanted, and at a quarter without any (estimate).
+     */
+    care: { floor: 0.25, fullAt: 60 },
+    /**
      * The nurses' load: eggs and larvae per worker. Laying is halved at this many, and falls
      * with its square beyond (1 / (1 + (load / half)²)).
      */
     broodPerWorkerHalf: 4,
   },
+  /**
+   * Where the young lie (M2-02, ADR-0032), in the soil moisture of the nest (0 … 1; the nest
+   * holds about 0.3–0.5). Ant eggs and larvae need damp air and pupae a drier place; workers
+   * carry them up and down the nest as it dries and wets (Lasius: estimate from field
+   * observations of brood moved with the soil's moisture and warmth).
+   */
+  siting: {
+    /** Eggs and larvae: the wettest brood chamber, none wetter than this. */
+    wetMax: 0.6,
+    /** Pupae: the driest brood chamber, none drier than this. */
+    dryMin: 0.25,
+    /** Moved only when the other chamber is this much better. */
+    margin: 0.02,
+  },
+  /**
+   * Where each stage lies in its chamber, as a share of the chamber's half width from its
+   * middle: eggs at one end, larvae in the middle, pupae at the other (M2-01). The nurses walk
+   * to these places (M2-02), and the nest view lays the piles there.
+   */
+  pileAt: { egg: -0.55, larva: 0, pupa: 0.55 },
+  /**
+   * A nurse carries a packet of eggs (they stick together), or one larva or pupa (estimate).
+   */
+  carry: { egg: 6, larva: 1, pupa: 1 },
   /** The queen shows laying this long after an egg (simulated ms): two of her clip's pushes. */
   layShowMs: 4_800,
   /** The debug panel adds this many young at once, to watch them hatch (M2-01). */

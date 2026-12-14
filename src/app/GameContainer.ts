@@ -55,6 +55,7 @@ import { epochMs } from '@domain/core/units';
 import { WorkShares } from '@domain/labor/WorkShares';
 import { WORK_SHARE_COMMAND_HANDLERS } from '@domain/labor/workShareCommandHandlers';
 import { BroodDevelopment } from '@domain/rules/BroodDevelopment';
+import { BroodSiting } from '@domain/rules/BroodSiting';
 import { Hydration } from '@domain/rules/Hydration';
 import { Metabolism } from '@domain/rules/Metabolism';
 import { QueenLaying } from '@domain/rules/QueenLaying';
@@ -285,7 +286,12 @@ export class GameContainer {
         }),
         // After the colony has eaten: what is left above a full meter spoils (M1-10).
         new Spoilage({ ...WASTE_BALANCE.spoilage, fullBioDays: NEEDS_BALANCE.fullBioDays }),
-        // The young (M2-01): the queen lays, then the brood grows on what is left.
+        // The young (M2-01): the queen lays, then the brood grows on what is left. Where each
+        // stage belongs is chosen first (M2-02); the nurses carry the young there.
+        new BroodSiting(
+          BROOD_BALANCE.siting,
+          zones.filter((zone) => zone.purpose === 'brood').map((zone) => zone.id),
+        ),
         laying,
         development,
       ],
@@ -338,7 +344,18 @@ export class GameContainer {
       needs,
       labor: this.work.labor,
       aphidSeats: this.work.aphidSeats,
-      brood: { laying, development, maxAnts: COLONY_LIMITS.maxAnts },
+      brood: {
+        laying,
+        development,
+        maxAnts: COLONY_LIMITS.maxAnts,
+        chambers: zones
+          .filter((zone) => zone.purpose === 'brood')
+          .map((zone) => ({
+            zone: zone.id,
+            depthMm: (NEST_SLICE.depthVoxels - 1 - zone.y) * NEST_SLICE.voxelMm,
+          }))
+          .sort((a, b) => a.depthMm - b.depthMm),
+      },
       weather: { chain, forecastHours: WEATHER_BALANCE.forecastHours },
       moisture: {
         rules: moistureRules,

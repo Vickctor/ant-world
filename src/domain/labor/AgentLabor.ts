@@ -12,14 +12,21 @@ import {
   SNAPSHOT_POSE_FLOATS,
   SNAPSHOT_VISUAL_BYTES,
 } from '../sim/RenderSnapshot';
+import { isFoodKind } from '../world/FoodItem';
 import type { MarkData } from '../world/MarkRegistry';
 import { REGION_SURFACE, shownRegion } from '../world/Region';
 import type { SurfaceFood } from '../world/SurfaceFood';
 import {
   CARRY_NOTHING,
   carriedKind,
+  carriedStage,
   STATE_WORKING,
   STEP_DOZE,
+  STEP_DROP_BROOD,
+  STEP_FEED,
+  STEP_FEED_QUEEN,
+  STEP_FILL,
+  STEP_PICK_BROOD,
   STEP_TAKE,
   STEP_TEND,
   STEP_UNLOAD,
@@ -106,6 +113,7 @@ export class AgentLabor implements LaborModel {
     this.#food = ctx.food;
     const count = this.#labor.agents.count;
     for (let i = 0; i < count; i++) this.#walking[i] = this.#brain.think(i, ctx);
+    this.#brain.census(ctx.colony);
     this.writeSnapshot(ctx.tick, ctx.simMs);
   }
 
@@ -158,11 +166,17 @@ export class AgentLabor implements LaborModel {
       snapshot.antVisual[v + 1] = agents.castes[i] ?? 0;
       const code = agents.carryKind[i] ?? CARRY_NOTHING;
       const kind = carriedKind(code);
-      snapshot.antVisual[v + 2] = this.#clip(i, kind !== null && agents.carriedMg(i) > 0, simMs);
+      // The young (M2-02) weigh nothing in the ledger, but a nurse carrying one is loaded.
+      const young = carriedStage(code) >= 0;
+      snapshot.antVisual[v + 2] = this.#clip(
+        i,
+        kind !== null && (young || agents.carriedMg(i) > 0),
+        simMs,
+      );
       let piece = CARRY_NOTHING;
       let crop = 0;
-      // Waste (M1-10) is carried in the mandibles, like a bite.
-      if (kind && kind !== 'waste' && this.#planner.carryOf(kind) === 'crop') {
+      // Waste (M1-10) and the young (M2-02) are carried in the mandibles, like a bite.
+      if (kind && isFoodKind(kind) && this.#planner.carryOf(kind) === 'crop') {
         crop = Math.min(255, Math.round((agents.carriedMg(i) / this.#planner.tripMg(kind)) * 255));
       } else if (kind) {
         piece = code;
@@ -184,7 +198,18 @@ export class AgentLabor implements LaborModel {
     const step = agents.step[i];
     if (step === STEP_DOZE) return ANT_CLIP_REST;
     if (agents.state[i] !== STATE_WORKING) return ANT_CLIP_IDLE;
-    if (step === STEP_UNLOAD) return ANT_CLIP_FEED;
+    // Handing food over, and the nurses' work (M2-02): feeding by mouth, drawing food from
+    // the stores, picking the young up and putting them down, all with the head down.
+    if (
+      step === STEP_UNLOAD ||
+      step === STEP_FILL ||
+      step === STEP_FEED ||
+      step === STEP_FEED_QUEEN ||
+      step === STEP_PICK_BROOD ||
+      step === STEP_DROP_BROOD
+    ) {
+      return ANT_CLIP_FEED;
+    }
     if (step === STEP_TEND) return ANT_CLIP_TEND;
     // Drinking from a drop looks like drumming aphids: head down, antennae busy.
     if (step === STEP_TAKE) {
