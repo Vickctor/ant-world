@@ -1,4 +1,5 @@
 import { TIME_BALANCE } from './time';
+import { WASTE_BALANCE } from './waste';
 import { MOISTURE_BALANCE } from './weather';
 
 /** Real days the starting stores last at the normal tempo, with no food coming in (M1-04). */
@@ -16,4 +17,6 @@ export const NEEDS_BALANCE = {
   criticalBelow: 15,
   /** Humidity (M1-09): the brood chamber's soil, empty when dry, full when moist. */
   humidity: { dry: MOISTURE_BALANCE.chambers.dry, moist: MOISTURE_BALANCE.chambers.moist },
+  /** Cleanliness (M1-10): empty with this much waste in the nest per ant. */
+  cleanliness: { dirtyMgPerAnt: WASTE_BALANCE.dirtyMgPerAnt },
 } as const;

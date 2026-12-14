@@ -15,6 +15,8 @@ import {
   CARRY_PROTEIN,
   CARRY_STRIDE,
   CARRY_SUGAR,
+  CARRY_WASTE,
+  CARRY_WASTE_CODE,
   CARRY_WATER,
   carryCode,
   STATE_IDLE,
@@ -22,15 +24,20 @@ import {
   STATE_RESTING,
   STATE_WORKING,
   STEP_APPROACH,
+  STEP_DUMP,
   STEP_PATROL,
+  STEP_PICK_WASTE,
   STEP_RETURN,
   STEP_TAKE,
   STEP_TEND,
   STEP_TO_APHIDS,
   STEP_TO_FOOD,
+  STEP_TO_MIDDEN,
   STEP_TO_STORE,
+  STEP_TO_WASTE,
   STEP_UNLOAD,
   STEP_WANDER,
+  TASK_CLEAN,
   TASK_HAUL,
   TASK_NEST,
   TASK_SCOUT,
@@ -60,6 +67,13 @@ export interface PlantPlaces {
   readonly aphidCells: readonly number[];
 }
 
+/** The midden on the garden (M1-10): its centre (mm) and the cells the cleaners drop at. */
+export interface MiddenPlaces {
+  readonly x: number;
+  readonly z: number;
+  readonly cells: readonly number[];
+}
+
 /** The places the colony's ants walk to (cells of the regions' navigation graphs). */
 export interface LaborPlaces {
   /** Chamber floors the workers wander between inside. */
@@ -72,6 +86,8 @@ export interface LaborPlaces {
   readonly patrol: readonly number[];
   /** The garden's plants, by their index in the blueprint. */
   readonly plants: readonly PlantPlaces[];
+  /** Where the waste goes; null without one (the measurement scene, older tests). */
+  readonly midden?: MiddenPlaces | null;
 }
 
 /** The garden's cells near a point (the surface navigation grid). */
@@ -101,6 +117,12 @@ export interface BrainBalance {
     readonly roundMs: number;
     readonly fullShare: number;
     readonly maxTripMs: number;
+  };
+  /** Carrying the nest's waste out (M1-10). */
+  readonly clean: {
+    readonly loadMg: number;
+    readonly pickMs: number;
+    readonly dumpMs: number;
   };
   readonly reachMm: number;
   readonly workerPauseMs: readonly [number, number];
@@ -136,7 +158,8 @@ const SPREAD_RAD = 0.75;
  * haul a job's food home, or climb a plant to tend its aphids (M1-07). A scout that comes
  * near food or aphids nobody knows of yet takes a sample home; there it posts the job
  * (recruitment), and nestmates come out to it. The ants change the world only through
- * `WorldOps`: the stores grow only when food reaches the nest. They keep to the player's
+ * `WorldOps`: the stores grow only when food reaches the nest, and the inedible part of a bite
+ * stays there as waste until a cleaner carries it out to the midden (M1-10). They keep to the player's
  * directives (M1-08): nothing inside an avoid mark is fetched or posted, a patrol starts in a
  * gather mark, and an ant goes for another trip only while its work's share has room.
  *
@@ -261,6 +284,9 @@ export class NpcBrain {
       if (job.kind === 'tendAphids') {
         agents.task[i] = TASK_TEND;
         this.#goToAphids(i);
+      } else if (job.kind === 'cleanNest') {
+        agents.task[i] = TASK_CLEAN;
+        this.#goToWaste(i);
       } else {
         agents.task[i] = TASK_HAUL;
         this.#goToFood(i, ctx);
@@ -333,10 +359,18 @@ export class NpcBrain {
     const budget =
       (moves.speed[i] ?? 0) * (loaded ? this.#balance.carry.speedFactor : 1) * (ctx.dtMs / 1_000);
     if (
-      (step === STEP_TO_FOOD || step === STEP_APPROACH || step === STEP_TO_APHIDS) &&
+      (step === STEP_TO_FOOD ||
+        step === STEP_APPROACH ||
+        step === STEP_TO_APHIDS ||
+        step === STEP_TO_WASTE) &&
       !this.#stillWanted(i, ctx)
     ) {
       this.#abort(i);
+      return 0;
+    }
+    // Rain, or the midden marked to be avoided: the waste goes back into the nest.
+    if (step === STEP_TO_MIDDEN && (ctx.sheltering || this.#middenAvoided(ctx))) {
+      this.#toStore(i);
       return 0;
     }
     if (step === STEP_PATROL && ctx.sheltering) {
@@ -386,6 +420,12 @@ export class NpcBrain {
       case STEP_TO_STORE:
         this.#startWork(i, STEP_UNLOAD, ctx);
         break;
+      case STEP_TO_WASTE:
+        this.#startWork(i, STEP_PICK_WASTE, ctx);
+        break;
+      case STEP_TO_MIDDEN:
+        this.#startWork(i, STEP_DUMP, ctx);
+        break;
       default:
         agents.state[i] = STATE_IDLE;
     }
@@ -396,6 +436,7 @@ export class NpcBrain {
     const agents = this.#agents;
     if (agents.step[i] === STEP_PATROL) this.#patrolOn(i, ctx, false);
     else if (agents.step[i] === STEP_TO_STORE) this.#unload(i, ctx);
+    else if (agents.step[i] === STEP_TO_MIDDEN) this.#dump(i, ctx);
     else this.#abort(i);
   }
 
@@ -568,6 +609,11 @@ export class NpcBrain {
       agents.timerMs[i] = this.#balance.tend.roundMs;
       return;
     }
+    if (step === STEP_PICK_WASTE || step === STEP_DUMP) {
+      const { pickMs, dumpMs } = this.#balance.clean;
+      agents.timerMs[i] = step === STEP_DUMP ? dumpMs : pickMs;
+      return;
+    }
     const item = ctx.food.byId(agents.item[i] ?? -1);
     // Drinking a crop full takes longer than cutting off a bite.
     agents.timerMs[i] =
@@ -592,6 +638,14 @@ export class NpcBrain {
       else this.#abort(i);
       return;
     }
+    if (agents.step[i] === STEP_PICK_WASTE) {
+      this.#pickWaste(i, ctx);
+      return;
+    }
+    if (agents.step[i] === STEP_DUMP) {
+      this.#dump(i, ctx);
+      return;
+    }
     const item = ctx.food.byId(agents.item[i] ?? -1);
     if (!item || !this.#stillWanted(i, ctx)) {
       this.#abort(i);
@@ -613,6 +667,8 @@ export class NpcBrain {
     agents.carry[at + CARRY_SUGAR] = this.#load.sugarMg;
     agents.carry[at + CARRY_PROTEIN] = this.#load.proteinMg;
     agents.carry[at + CARRY_WATER] = this.#load.waterMg;
+    // The husk, the shell, the crumbs: they go home with the bite and stay there as waste.
+    agents.carry[at + CARRY_WASTE] = this.#planner.wasteOf(kind, taken);
     // Loaded, it frees its place at the food; it asks for one again when it is back.
     this.#leavePlace(i);
     this.#toStore(i);
@@ -645,6 +701,7 @@ export class NpcBrain {
     this.#ops.depositToStore('sugar', mg(sugar));
     this.#ops.depositToStore('protein', mg(protein));
     this.#ops.depositToStore('water', mg(water));
+    this.#ops.depositWaste(mg(agents.carry[at + CARRY_WASTE] ?? 0));
     const brought = sugar + protein + water > 0;
     agents.dropLoad(i);
     const tending = agents.task[i] === TASK_TEND;
@@ -754,16 +811,99 @@ export class NpcBrain {
     agents.state[i] = STATE_IDLE;
   }
 
+  // --- cleaning (M1-10) -----------------------------------------------------------------
+
+  /** To the store chamber, where the nest's waste lies. */
+  #goToWaste(i: number): void {
+    const agents = this.#agents;
+    agents.step[i] = STEP_TO_WASTE;
+    agents.state[i] = STATE_MOVING;
+    this.#route.setGoal(i, REGION_NEST, this.#pick(this.#places.store), this.#rng.int(1 << 16));
+  }
+
+  /** Picks up a load of waste and takes it out; with none left, it is done. */
+  #pickWaste(i: number, ctx: BrainContext): void {
+    const agents = this.#agents;
+    if (!this.#stillWanted(i, ctx)) {
+      this.#abort(i);
+      return;
+    }
+    const taken = this.#ops.takeWaste(mg(this.#balance.clean.loadMg));
+    if (taken <= 0) {
+      this.#abort(i);
+      return;
+    }
+    agents.carryKind[i] = CARRY_WASTE_CODE;
+    agents.carry[i * CARRY_STRIDE + CARRY_WASTE] = taken;
+    this.#leavePlace(i);
+    this.#toMidden(i);
+  }
+
+  #toMidden(i: number): void {
+    const agents = this.#agents;
+    const midden = this.#places.midden;
+    if (!midden || midden.cells.length === 0) {
+      this.#toStore(i);
+      return;
+    }
+    agents.step[i] = STEP_TO_MIDDEN;
+    agents.state[i] = STATE_MOVING;
+    this.#route.setGoal(i, REGION_SURFACE, this.#pick(midden.cells), this.#rng.int(1 << 16));
+  }
+
+  /**
+   * Drops the load on the midden; then back for another while the nest needs cleaning and
+   * the share has room, or home.
+   */
+  #dump(i: number, ctx: BrainContext): void {
+    const agents = this.#agents;
+    const at = i * CARRY_STRIDE;
+    const load = agents.carry[at + CARRY_WASTE] ?? 0;
+    this.#ops.dumpWaste(mg(load));
+    agents.dropLoad(i);
+    if (load > 0) {
+      this.#trips.record('cleanNest', Math.max(0, ctx.simMs - (agents.tripStart[i] ?? 0)));
+    }
+    const job = this.#jobs.find('cleanNest', 0);
+    if (
+      job &&
+      !this.#middenAvoided(ctx) &&
+      this.#allocator.keeps(agents, i, 'clean', ctx.colony, this.#jobs, ctx) &&
+      this.#jobs.claim(job)
+    ) {
+      agents.job[i] = job.id;
+      agents.tripStart[i] = ctx.simMs;
+      this.#goToWaste(i);
+      return;
+    }
+    this.#leaveJob(i);
+    agents.task[i] = TASK_NEST;
+    this.#goHome(i);
+  }
+
+  #middenAvoided(ctx: BrainContext): boolean {
+    const midden = this.#places.midden;
+    return (
+      midden !== null &&
+      midden !== undefined &&
+      ctx.marks?.covers('avoid', midden.x, midden.z) === true
+    );
+  }
+
   // --- giving up ------------------------------------------------------------------------
 
   /**
    * Whether the food or aphids an ant goes for (or works at) are still there, still its job,
-   * and not marked to be avoided; nothing is while it rains.
+   * and not marked to be avoided; for a cleaner, whether the nest still needs it and the
+   * midden is not to be avoided. Nothing is while it rains.
    */
   #stillWanted(i: number, ctx: BrainContext): boolean {
     if (ctx.sheltering) return false;
     const agents = this.#agents;
     const marks = ctx.marks;
+    if (agents.task[i] === TASK_CLEAN) {
+      return !this.#middenAvoided(ctx) && this.#jobs.byId(agents.job[i] ?? -1) !== null;
+    }
     if (agents.task[i] === TASK_TEND) {
       const plant = agents.item[i] ?? -1;
       if (!ctx.aphids?.byPlant(plant)) return false;
@@ -779,12 +919,16 @@ export class NpcBrain {
     return agents.task[i] !== TASK_HAUL || this.#jobs.byId(agents.job[i] ?? -1) !== null;
   }
 
-  /** Gives up the trip: what it carries still goes home; otherwise it decides anew. */
+  /**
+   * Gives up the trip: what it carries still goes home (a cleaner's waste back into the
+   * nest); otherwise it decides anew.
+   */
   #abort(i: number): void {
     const agents = this.#agents;
     this.#leaveJob(i);
     if (agents.carriedMg(i) > 0) {
-      if (agents.task[i] !== TASK_TEND) agents.task[i] = TASK_HAUL;
+      const task = agents.task[i];
+      if (task !== TASK_TEND && task !== TASK_CLEAN) agents.task[i] = TASK_HAUL;
       this.#toStore(i);
       return;
     }

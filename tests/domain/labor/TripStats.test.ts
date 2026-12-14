@@ -22,13 +22,17 @@ describe('TripStats', () => {
   });
 
   it('weighs a single odd trip by the weight once it has seen enough', () => {
-    const stats = new TripStats(0.2, { haul: { meanMs: 100_000, count: 50 }, tendAphids: NONE });
+    const stats = new TripStats(0.2, {
+      haul: { meanMs: 100_000, count: 50 },
+      tendAphids: NONE,
+      cleanNest: NONE,
+    });
     stats.record('haul', 200_000);
     expect(stats.meanTripMs('haul')).toBeCloseTo(120_000, 6);
   });
 
   it('saves what it loads, and hashes the averages', () => {
-    const saved = { haul: { meanMs: 81_234.5, count: 17 }, tendAphids: NONE };
+    const saved = { haul: { meanMs: 81_234.5, count: 17 }, tendAphids: NONE, cleanNest: NONE };
     const stats = new TripStats(0.2, saved);
     expect(stats.save()).toEqual(saved);
     const hash = new StateHasher().add(stats).digest();

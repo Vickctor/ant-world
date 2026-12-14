@@ -15,6 +15,8 @@ export const CARRIED_BITE = {
     biscuit: '#d4a35b',
     apple: '#e7d79a',
     water: '#bfe0ee',
+    // The nest's waste (M1-10): a dark crumbly clump, like the midden's.
+    waste: '#4a3b2c',
   },
 } as const;
 

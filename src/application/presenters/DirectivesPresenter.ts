@@ -122,7 +122,7 @@ function works(
   const next = WORK_KINDS.map((kind) => ({
     kind,
     percent: shares[kind],
-    ants: (kind === 'forage' ? labor?.haulers : labor?.tenders) ?? 0,
+    ants: antsAt(kind, labor),
   }));
   const same =
     next.length === previous.length &&
@@ -131,6 +131,14 @@ function works(
       return old?.kind === row.kind && old.percent === row.percent && old.ants === row.ants;
     });
   return same ? previous : next;
+}
+
+/** How many workers do `kind` now. */
+function antsAt(kind: WorkKind, labor: LaborInfo | null): number {
+  if (!labor) return 0;
+  if (kind === 'forage') return labor.haulers;
+  if (kind === 'tend') return labor.tenders;
+  return labor.cleaners;
 }
 
 /** The marks' list; the previous one while the marks stay the same. */

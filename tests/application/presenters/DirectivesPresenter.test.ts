@@ -20,7 +20,7 @@ function setup() {
   const simulation = new Simulation({
     state: {
       ...createState(),
-      shares: new WorkShares({ forage: 50, tend: 50 }),
+      shares: new WorkShares({ forage: 50, tend: 50, clean: 0 }),
       marks: new MarkRegistry(null),
     },
     scheduler: new SystemScheduler([], BASE_STEP_MS),
@@ -50,16 +50,17 @@ describe('DirectivesPresenter', () => {
     expect(first.works.map((w) => [w.kind, w.percent, w.ants])).toEqual([
       ['forage', 50, 0],
       ['tend', 50, 0],
+      ['clean', 0, 0],
     ]);
     expect(first.marks).toEqual([]);
-    controller.setShare(first.shares ?? { forage: 50, tend: 50 }, 'forage', 70);
+    controller.setShare(first.shares ?? { forage: 50, tend: 50, clean: 0 }, 'forage', 70);
     controller.arm('gather');
     expect(presenter.getSnapshot().tool).toBe('gather');
     controller.placeMark(100, 100);
     step();
     const next = presenter.getSnapshot();
-    expect(next.shares).toEqual({ forage: 70, tend: 30 });
-    expect(next.works.map((w) => w.percent)).toEqual([70, 30]);
+    expect(next.shares).toEqual({ forage: 70, tend: 30, clean: 0 });
+    expect(next.works.map((w) => w.percent)).toEqual([70, 30, 0]);
     expect(next.marks).toEqual([{ id: 1, kind: 'gather' }]);
     expect(next.tool).toBeNull();
     // The same answers while nothing changed: the panel does not re-render.

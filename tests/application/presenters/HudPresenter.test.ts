@@ -24,6 +24,7 @@ const SCALE: NeedsScale = {
   lowBelow: 35,
   criticalBelow: 15,
   humidity: { dry: 0.15, moist: 0.35 },
+  cleanliness: { dirtyMgPerAnt: 0.4 },
 };
 
 /** A game without a colony, or with the starting one, its stores and its metabolism. */
@@ -88,15 +89,17 @@ describe('HudPresenter', () => {
     expect(hud.getSnapshot().colonyDay).toBe(2);
   });
 
-  it('shows the four meters, with the real time the stores last', () => {
+  it('shows the five meters, with the real time the stores last', () => {
     const { hud } = setup('established', true);
     // The starting reserve: 40 biological days, two real days at ×20.
     expect(hud.getSnapshot().needs).toEqual([
-      { kind: 'sugar', level: 100, status: 'ok', minutesLeft: 2 * 24 * 60 },
-      { kind: 'protein', level: 100, status: 'ok', minutesLeft: 2 * 24 * 60 },
-      { kind: 'water', level: 100, status: 'ok', minutesLeft: 2 * 24 * 60 },
+      { kind: 'sugar', level: 100, status: 'ok', minutesLeft: 2 * 24 * 60, wasteTenthsMg: 0 },
+      { kind: 'protein', level: 100, status: 'ok', minutesLeft: 2 * 24 * 60, wasteTenthsMg: 0 },
+      { kind: 'water', level: 100, status: 'ok', minutesLeft: 2 * 24 * 60, wasteTenthsMg: 0 },
       // Without a garden the soil does not dry out.
-      { kind: 'humidity', level: 100, status: 'ok', minutesLeft: null },
+      { kind: 'humidity', level: 100, status: 'ok', minutesLeft: null, wasteTenthsMg: 0 },
+      // A clean nest.
+      { kind: 'cleanliness', level: 100, status: 'ok', minutesLeft: null, wasteTenthsMg: 0 },
     ]);
   });
 
@@ -112,6 +115,17 @@ describe('HudPresenter', () => {
     expect(protein?.level).toBe(30);
     // 12 biological days left at ×10 000: under two minutes.
     expect(sugar?.minutesLeft).toBe(2);
+  });
+
+  it('shows the nest’s cleanliness, with the waste waiting in it (M1-10)', () => {
+    const { port, hud } = setup('established', true);
+    port.send({ type: 'DebugAddWaste', mg: 1.26 });
+    port.step(wallAt(1));
+    hud.refresh();
+    const cleanliness = hud.getSnapshot().needs.at(-1);
+    // Thirteen ants, dirty at 0.4 mg each: 1.26 mg is about a quarter of the way.
+    expect(cleanliness).toMatchObject({ kind: 'cleanliness', level: 76, wasteTenthsMg: 13 });
+    expect(cleanliness?.minutesLeft).toBeNull();
   });
 
   it('keeps the meter list while the meters stay the same', () => {

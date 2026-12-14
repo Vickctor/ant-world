@@ -65,6 +65,21 @@ export const LABOR_BALANCE = {
     /** At most this many ants tend one plant's aphids at once. */
     maxSlots: 8,
   },
+  /**
+   * Carrying the nest's waste out to the midden (M1-10, ADR-0028). Lasius niger keeps its
+   * refuse out of the nest on middens near the entrance; the numbers are estimates.
+   */
+  clean: {
+    /** The job is posted once this much waste lies in the nest. */
+    postAboveMg: 0.5,
+    /** A cleaner carries about its own mass, like a bite. */
+    loadMg: 1,
+    /** At most this many clean at once. */
+    maxSlots: 4,
+    /** Picking a load up in the store chamber, and dropping it on the midden. */
+    pickMs: 6_000,
+    dumpMs: 4_000,
+  },
   /** From an ant's centre to the food's edge while it works there. */
   reachMm: 2.5,
   /** One ant fits per this much of the food's rim; a job never has more places. */

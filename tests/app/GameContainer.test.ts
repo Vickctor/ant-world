@@ -297,6 +297,8 @@ describe('GameContainer', () => {
       ['water', 100, 'ok'],
       // A new garden's soil: moist enough, not wet.
       ['humidity', 75, 'ok'],
+      // A clean nest (M1-10).
+      ['cleanliness', 100, 'ok'],
     ]);
     // About two real days at the normal tempo (ADR-0022).
     const hours = (full[0]?.minutesLeft ?? 0) / 60;

@@ -108,7 +108,7 @@ A kolóniának öt állapotjelzője van, 0–100 skálán. Ezek nem önálló sz
 | Páratartalom | A fiókakamrák talajának nedvessége | Eső, a fiókák nedvesebb kamrába költöztetése, jó kamrahely | Szárazság; a túl sok víz (beszivárgó eső, olvadék) penészt hoz |
 | Tisztaság | Hulladék, ételmaradék, tetemek mennyisége a fészekben | Takarító dolgozók, a szemétdomb közelsége | Romló élelem, elhullott hangyák, penész |
 
-A jelzők a saját rendszerükkel érkeznek: a cukor és a fehérje az M1-04-ben ([ADR-0022](adr/0022-keszletek-es-merok.md)), a víz és a páratartalom az időjárással (M1-09, [ADR-0027](adr/0027-idojaras-nedvesseg-es-viz.md)), a tisztaság a hulladékkal. A cukor- és a fehérjejelző azt mutatja, hány napra elég a készlet a mostani fogyasztás mellett; egy új kolónia tartaléka élelem nélkül kb. két valós napig tart.
+A jelzők a saját rendszerükkel érkeznek: a cukor és a fehérje az M1-04-ben ([ADR-0022](adr/0022-keszletek-es-merok.md)), a víz és a páratartalom az időjárással (M1-09, [ADR-0027](adr/0027-idojaras-nedvesseg-es-viz.md)), a tisztaság a hulladékkal (M1-10, [ADR-0028](adr/0028-hulladek-es-takaritas.md)): a falatok ehetetlen része és a megromlott fehérjefölösleg a fészekben marad, amíg a takarítók ki nem hordják a szemétdombra. A cukor- és a fehérjejelző azt mutatja, hány napra elég a készlet a mostani fogyasztás mellett; egy új kolónia tartaléka élelem nélkül kb. két valós napig tart.
 
 ## Időjárás
 

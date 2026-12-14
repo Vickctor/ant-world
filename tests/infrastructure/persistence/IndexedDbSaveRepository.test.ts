@@ -72,7 +72,7 @@ describe('IndexedDbSaveRepository', () => {
 
   it('refuses to load anything when the latest save comes from a newer version', async () => {
     const { name } = repository();
-    const newer = new IndexedDbSaveRepository(new SaveCodec('9', MATERIALS, [], 9), { name });
+    const newer = new IndexedDbSaveRepository(new SaveCodec('99', MATERIALS, [], 99), { name });
     open.push(newer);
     const [older, latest] = saves(2);
     if (!older || !latest) throw new Error('two saves expected');

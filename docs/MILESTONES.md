@@ -212,10 +212,18 @@ A kert, a kolónia és az irányítás egy előre kiásott fészekkel készül e
     - **Látvány:** esővonalak, sötétebb nedves talaj a kertben és a szeletben, időjárás szerinti fények; a HUD-on a mostani időjárás és hat óra előrejelzés.
     - **Mentés:** 8-as séma, `world.weather`, `world.moisture`, `stores.water`; 7 → 8 migráció és arany mentés.
     - A harmat és a déli pihenő a napszakkal jön (M1-12).
-- [ ] **M1-10 Hulladék és tisztaság** · `m1-10-waste`
+- [x] **M1-10 Hulladék és tisztaság** · `m1-10-waste` ([ADR-0028](adr/0028-hulladek-es-takaritas.md))
   - `Spoilage` a fészekben, hulladék és ételmaradék kihordása a felszíni szemétdombra, `clean` munka, tisztaságjelző.
   - A tulajdonos döntése szerint a takarítás harmadik csúszka a munkamegosztásban (gyűjtés, levéltetű-gondozás, takarítás, együtt 100%).
   - Kipróbálás: a fészekben megromlik egy maradék, a hangyák kihordják a szemétdombra.
+  - Eredmény:
+    - **Hulladék:** a szilárd falat ehetetlen része a gyűjtővel jön haza, és a fészekben hulladék lesz. Egy rovarfalatból 0,8 mg, egy kekszfalatból 0,27 mg. A tele jelzőn felüli fehérje 2 biológiai nap felezési idővel megromlik, és szintén hulladék lesz; a cukor nem romlik (a tulajdonos döntése).
+    - **Takarítás:** `cleanNest` munka 0,5 mg hulladéktól, legfeljebb 4 hellyel. A takarító 1 mg-ot visz a raktárkamrából a bejárat melletti szemétdombra; egy út kb. 30–35 s. Esőben hazaviszi, amit cipel. Ha a szemétdomb kerülendő jelölésben van, nem takarítanak.
+    - **Harmadik csúszka:** gyűjtés, levéltetű-gondozás, takarítás, új játékban 40/40/20, egész százalékos lépéssel. A kvóták a kint dolgozók létszáma mínusz az első felderítő felett oszlanak el; enélkül a takarítás sosem jutott sorra a hordás mellett.
+    - **Tisztaságjelző:** ötödik jelző seprűikonnal; 0, ha hangyánként 0,4 mg hulladék van a fészekben. Még nincs más hatása; a penész és a betegség épít majd rá (M4-04, M5-01).
+    - **Szemétdomb:** a kertben a Blenderből jövő `waste` kellék darabjai, 0,25 mg-onként egy, legfeljebb 120; a kupac nő és magasodik.
+    - **Debug:** „Hulladék a fészekbe” gomb (+2 mg), hulladék és takarítóutak a panelen.
+    - **Mentés:** 9-es séma (`world.colony.waste`, takarítóutak, cipelt hulladék); 8 → 9 migráció (a takarítás 20%, a régi arányok a maradék 80%-on) és arany mentés.
 - [ ] **M1-11 Tömeg és részletesség** · `m1-11-crowd`
   - `Occupancy`, sávtartás, holtpontmentes áthaladás (a bejáratnál is); távolság szerinti részletességi szint hiszterézissel; látható példányok tömörítése; debug-parancs a létszám felhúzására.
   - Elfogadás: 300 hangyánál tartja a teljesítménykeretet; 10 perc alatt nincs beragadt hangya (forgatókönyvteszt).

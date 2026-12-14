@@ -1,3 +1,4 @@
+import type { Waste } from '../colony/Waste';
 import type { AphidBalance, AphidColonies, AphidColony } from '../world/AphidColony';
 import type { FoodItem, FoodKind } from '../world/FoodItem';
 import type { CarryMode } from '../world/FoodSpawner';
@@ -14,6 +15,21 @@ export interface HaulBalance {
   readonly rimMmPerAnt: number;
   readonly maxSlots: number;
   readonly tend: { readonly maxSlots: number };
+  /** Carrying the nest's waste out (M1-10). */
+  readonly clean: {
+    /** The cleaning job is posted once this much waste lies in the nest (mg)… */
+    readonly postAboveMg: number;
+    /** …a cleaner carries this much at a time (mg)… */
+    readonly loadMg: number;
+    /** …and at most this many go at once. */
+    readonly maxSlots: number;
+  };
+}
+
+/** Where the midden lies on the garden (mm). */
+export interface MiddenPlace {
+  readonly x: number;
+  readonly z: number;
 }
 
 /**
@@ -22,24 +38,29 @@ export interface HaulBalance {
  * the others get as many places as ants fit around the food, but no more than the trips it
  * still has in it. A plant's aphids get as many tenders as their number wants (M1-07). A
  * job inside one of the player's avoid marks is taken off too (M1-08). Jobs are posted when
- * a scout brings news home (`NpcBrain`).
+ * a scout brings news home (`NpcBrain`). The nest's waste has one job of its own (M1-10): posted
+ * once enough lies there, with places for as many cleaners as loads, and taken off when the
+ * nest is clean or the midden is marked to be avoided.
  */
 export class DemandPlanner {
   readonly #natures: Readonly<Record<FoodKind, FoodNature>>;
   readonly #balance: HaulBalance;
   readonly #aphids: AphidBalance;
   readonly #plants: readonly PlantPlace[];
+  readonly #midden: MiddenPlace | null;
 
   constructor(
     natures: Readonly<Record<FoodKind, FoodNature>>,
     balance: HaulBalance,
     aphids: AphidBalance,
     plants: readonly PlantPlace[] = [],
+    midden: MiddenPlace | null = null,
   ) {
     this.#natures = natures;
     this.#balance = balance;
     this.#aphids = aphids;
     this.#plants = plants;
+    this.#midden = midden;
   }
 
   update(
@@ -47,11 +68,18 @@ export class DemandPlanner {
     food: SurfaceFood,
     aphids: AphidColonies | null,
     marks: MarkRegistry | null = null,
+    waste: Waste | null = null,
   ): void {
     const list = jobs.jobs;
     for (let j = list.length - 1; j >= 0; j--) {
       const job = list[j];
       if (!job) continue;
+      if (job.kind === 'cleanNest') {
+        const slots = this.cleanSlotsFor(waste, marks);
+        if (slots === 0) jobs.cancel(job.id);
+        else if (slots !== job.slots) job.resize(slots);
+        continue;
+      }
       if (job.kind === 'tendAphids') {
         const colony = aphids?.byPlant(job.target) ?? null;
         const plant = this.#plants[job.target];
@@ -71,6 +99,32 @@ export class DemandPlanner {
       const slots = this.slotsFor(item);
       if (slots !== job.slots) job.resize(slots);
     }
+    if (waste && waste.nestMg >= this.#balance.clean.postAboveMg) {
+      const slots = this.cleanSlotsFor(waste, marks);
+      if (slots > 0 && !jobs.find('cleanNest', 0)) jobs.post('cleanNest', 0, slots);
+    }
+  }
+
+  /**
+   * Places on the cleaning job: one per load of the nest's waste, up to the limit; none when
+   * the nest is clean, without a midden, or with the midden marked to be avoided.
+   */
+  cleanSlotsFor(waste: Waste | null, marks: MarkRegistry | null = null): number {
+    const midden = this.#midden;
+    if (!waste || !midden || waste.nestMg <= 0) return 0;
+    if (marks?.covers('avoid', midden.x, midden.z)) return 0;
+    const { loadMg, maxSlots } = this.#balance.clean;
+    return Math.max(1, Math.min(maxSlots, Math.ceil(waste.nestMg / loadMg - 1e-9)));
+  }
+
+  /**
+   * The inedible part (mg) of a bite of `kind` that brings `foodMg` of food home: the husk,
+   * the shell, the crumbs that go to waste in the nest (M1-10). Liquid food leaves none.
+   */
+  wasteOf(kind: FoodKind, foodMg: number): number {
+    const nature = this.#natures[kind];
+    if (nature.carry !== 'bite' || !(nature.density > 0) || foodMg <= 0) return 0;
+    return (foodMg * (1 - Math.min(1, nature.density))) / nature.density;
   }
 
   /** Places at a plant's aphids: as many tenders as they want, up to the plant's limit. */

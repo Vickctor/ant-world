@@ -38,7 +38,7 @@ export function serialize(state: SimState, scheduler: SystemScheduler): SaveGame
 }
 
 function saveColony(colony: Colony): SavedColony {
-  const { population, stores } = colony;
+  const { population, stores, waste } = colony;
   return {
     nextAntId: population.nextId,
     stores: {
@@ -46,6 +46,7 @@ function saveColony(colony: Colony): SavedColony {
       protein: stores.amount('protein'),
       water: stores.amount('water'),
     },
+    waste: waste.data(),
     ants: population.agents.map((ant) => ({
       id: ant.id,
       caste: ant.caste,

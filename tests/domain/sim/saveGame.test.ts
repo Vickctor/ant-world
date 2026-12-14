@@ -84,6 +84,9 @@ describe('parseSaveGame', () => {
     ['world.colony.stores', 'world.colony.stores', () => 5],
     ['world.colony.stores.sugar', 'world.colony.stores.sugar', () => -1],
     ['world.colony.stores.protein', 'world.colony.stores.protein', () => '3'],
+    ['world.colony.waste', 'world.colony.waste', () => 2],
+    ['world.colony.waste.nestMg', 'world.colony.waste.nestMg', () => -1],
+    ['world.colony.waste.middenMg', 'world.colony.waste.middenMg', () => 'x'],
     ['world.food', 'world.food', () => 3],
     ['world.food.lastSlot', 'world.food.lastSlot', () => 1.5],
     ['world.food.items', 'world.food.items', () => ({})],
@@ -144,6 +147,19 @@ describe('parseSaveGame', () => {
     expect(hydrate(parsed).colony?.stores.amount('sugar')).toBe(0);
   });
 
+  it('keeps the colony’s waste, and takes a colony saved before it as clean', () => {
+    const save = sampleSave();
+    expect(save.world.colony?.waste).toEqual({ nestMg: 0.75, middenMg: 0.5 });
+    const restored = hydrate(parseSaveGame(save, MATERIALS)).colony;
+    expect(restored?.waste.data()).toEqual({ nestMg: 0.75, middenMg: 0.5 });
+    const colony = save.world.colony;
+    if (!colony) throw new Error('a colony expected');
+    const old = { ...save, world: { ...save.world, colony: { ...colony, waste: null } } };
+    const parsed = parseSaveGame(structuredClone(old), MATERIALS);
+    expect(parsed.world.colony?.waste).toBeNull();
+    expect(hydrate(parsed).colony?.waste.data()).toEqual({ nestMg: 0, middenMg: 0 });
+  });
+
   it('keeps the garden’s food and time', () => {
     const save = sampleSave();
     const food = save.world.food;
@@ -159,7 +175,7 @@ describe('parseSaveGame', () => {
 
   it('keeps the player’s split of the work and marks on the garden', () => {
     const save = sampleSave();
-    expect(save.directives).toEqual({ workShares: { forage: 60, tend: 40 } });
+    expect(save.directives).toEqual({ workShares: { forage: 60, tend: 40, clean: 0 } });
     expect(save.world.marks).toEqual({
       nextId: 4,
       marks: [
@@ -168,7 +184,7 @@ describe('parseSaveGame', () => {
       ],
     });
     const state = hydrate(parseSaveGame(save, MATERIALS));
-    expect(state.shares?.data()).toEqual({ forage: 60, tend: 40 });
+    expect(state.shares?.data()).toEqual({ forage: 60, tend: 40, clean: 0 });
     expect(state.marks?.save()).toEqual(save.world.marks);
     // A game without a colony has no split.
     expect(parseSaveGame({ ...save, directives: null }, MATERIALS).directives).toBeNull();

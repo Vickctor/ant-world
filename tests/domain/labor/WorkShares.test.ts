@@ -11,42 +11,47 @@ const quotas = (shares: WorkShares, cap: number) => {
 
 describe('WorkShares', () => {
   it('accepts only whole percent for every kind, together 100', () => {
-    expect(isShareTable({ forage: 50, tend: 50 })).toBe(true);
-    expect(isShareTable({ forage: 100, tend: 0 })).toBe(true);
-    expect(isShareTable({ forage: 60, tend: 50 })).toBe(false);
-    expect(isShareTable({ forage: 50.5, tend: 49.5 })).toBe(false);
-    expect(isShareTable({ forage: 110, tend: -10 })).toBe(false);
-    expect(isShareTable({ forage: 100 })).toBe(false);
-    expect(isShareTable({ forage: 50, tend: 50, dig: 0 })).toBe(false);
+    expect(isShareTable({ forage: 40, tend: 40, clean: 20 })).toBe(true);
+    expect(isShareTable({ forage: 100, tend: 0, clean: 0 })).toBe(true);
+    expect(isShareTable({ forage: 60, tend: 50, clean: 0 })).toBe(false);
+    expect(isShareTable({ forage: 50.5, tend: 29.5, clean: 20 })).toBe(false);
+    expect(isShareTable({ forage: 110, tend: -10, clean: 0 })).toBe(false);
+    // A save from before cleaning (M1-10) is not a whole table.
+    expect(isShareTable({ forage: 50, tend: 50 })).toBe(false);
+    expect(isShareTable({ forage: 50, tend: 50, clean: 0, dig: 0 })).toBe(false);
     expect(isShareTable(null)).toBe(false);
-    expect(() => new WorkShares({ forage: 70, tend: 70 })).toThrow(RangeError);
+    expect(() => new WorkShares({ forage: 70, tend: 70, clean: 0 })).toThrow(RangeError);
   });
 
   it('splits the workers by the largest remainders, nothing to a kind at 0%', () => {
-    expect(quotas(new WorkShares({ forage: 50, tend: 50 }), 6)).toEqual([3, 3]);
+    expect(quotas(new WorkShares({ forage: 50, tend: 50, clean: 0 }), 6)).toEqual([3, 3, 0]);
     // 3 × 0.5 = 1.5 each: the tie goes to the earlier kind.
-    expect(quotas(new WorkShares({ forage: 50, tend: 50 }), 3)).toEqual([2, 1]);
-    expect(quotas(new WorkShares({ forage: 80, tend: 20 }), 6)).toEqual([5, 1]);
-    expect(quotas(new WorkShares({ forage: 90, tend: 10 }), 3)).toEqual([3, 0]);
-    expect(quotas(new WorkShares({ forage: 0, tend: 100 }), 7)).toEqual([0, 7]);
-    expect(quotas(new WorkShares({ forage: 33, tend: 67 }), 0)).toEqual([0, 0]);
+    expect(quotas(new WorkShares({ forage: 50, tend: 50, clean: 0 }), 3)).toEqual([2, 1, 0]);
+    expect(quotas(new WorkShares({ forage: 40, tend: 40, clean: 20 }), 10)).toEqual([4, 4, 2]);
+    expect(quotas(new WorkShares({ forage: 40, tend: 40, clean: 20 }), 3)).toEqual([1, 1, 1]);
+    expect(quotas(new WorkShares({ forage: 90, tend: 10, clean: 0 }), 3)).toEqual([3, 0, 0]);
+    expect(quotas(new WorkShares({ forage: 0, tend: 0, clean: 100 }), 7)).toEqual([0, 0, 7]);
+    expect(quotas(new WorkShares({ forage: 33, tend: 47, clean: 20 }), 0)).toEqual([0, 0, 0]);
     for (let cap = 0; cap < 40; cap++) {
-      const [a = 0, b = 0] = quotas(new WorkShares({ forage: 37, tend: 63 }), cap);
-      expect(a + b).toBe(cap);
+      const [a = 0, b = 0, c = 0] = quotas(
+        new WorkShares({ forage: 37, tend: 41, clean: 22 }),
+        cap,
+      );
+      expect(a + b + c).toBe(cap);
     }
   });
 
   it('changes, compares, saves and hashes its split', () => {
-    const shares = new WorkShares({ forage: 50, tend: 50 });
+    const shares = new WorkShares({ forage: 40, tend: 40, clean: 20 });
     expect(shares.version).toBe(0);
-    expect(shares.equals({ forage: 50, tend: 50 })).toBe(true);
+    expect(shares.equals({ forage: 40, tend: 40, clean: 20 })).toBe(true);
     const before = new StateHasher().add(shares).digest();
-    shares.set({ forage: 30, tend: 70 });
+    shares.set({ forage: 30, tend: 50, clean: 20 });
     expect(shares.version).toBe(1);
-    expect(shares.of('tend')).toBe(70);
-    expect(shares.data()).toEqual({ forage: 30, tend: 70 });
+    expect(shares.of('tend')).toBe(50);
+    expect(shares.data()).toEqual({ forage: 30, tend: 50, clean: 20 });
     expect(new StateHasher().add(shares).digest()).not.toBe(before);
-    expect(() => shares.set({ forage: 30, tend: 30 })).toThrow(RangeError);
-    expect(shares.data()).toEqual({ forage: 30, tend: 70 });
+    expect(() => shares.set({ forage: 30, tend: 30, clean: 30 })).toThrow(RangeError);
+    expect(shares.data()).toEqual({ forage: 30, tend: 50, clean: 20 });
   });
 });

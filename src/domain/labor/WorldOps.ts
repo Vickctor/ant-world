@@ -1,4 +1,5 @@
 import type { Resource, Stores } from '../colony/Stores';
+import type { Waste } from '../colony/Waste';
 import type { EventSink } from '../core/DomainEvent';
 import { type Mg, mg } from '../core/units';
 import type { AphidColonies } from '../world/AphidColony';
@@ -10,6 +11,7 @@ import type { SurfaceFood } from '../world/SurfaceFood';
  * The only way the colony's work changes the world (docs/ARCHITECTURE.md "Munka: élőben és
  * távollétben"): the walking ants (M1-06), the time-away labour (M2-05) and later the
  * player's own ant all act through it. More operations (digging) join with their steps.
+ * The nest's waste (M1-10) comes in with the food and goes out to the midden.
  */
 export interface WorldOps {
   /**
@@ -25,6 +27,12 @@ export interface WorldOps {
   milkAphids(plant: number, freshMg: number, load: FoodLoad): number;
   /** Food that reached the nest goes into the stores. */
   depositToStore(resource: Resource, amount: Mg): void;
+  /** Waste that reached the nest (a bite's husk, or a cleaner's load brought back) lies there. */
+  depositWaste(amount: Mg): void;
+  /** Picks up to `amount` of the nest's waste; returns how much there was (M1-10). */
+  takeWaste(amount: Mg): number;
+  /** A cleaner drops its load on the midden. */
+  dumpWaste(amount: Mg): void;
 }
 
 /** What one kind of food is to the ants: how they carry it and how rich it is. */
@@ -53,24 +61,27 @@ export function foodNatures(
 }
 
 /**
- * The colony's world operations on the garden's food, the plants' aphids and the nest's
- * stores (M1-06, M1-07).
+ * The colony's world operations on the garden's food, the plants' aphids, the nest's stores
+ * and its waste (M1-06, M1-07, M1-10).
  */
 export class ColonyWorldOps implements WorldOps {
   readonly #food: SurfaceFood;
   readonly #aphids: AphidColonies | null;
   readonly #stores: Stores;
+  readonly #waste: Waste;
   readonly #natures: Readonly<Record<FoodKind, FoodNature>>;
 
   constructor(
     food: SurfaceFood,
     aphids: AphidColonies | null,
     stores: Stores,
+    waste: Waste,
     natures: Readonly<Record<FoodKind, FoodNature>>,
   ) {
     this.#food = food;
     this.#aphids = aphids;
     this.#stores = stores;
+    this.#waste = waste;
     this.#natures = natures;
   }
 
@@ -103,5 +114,17 @@ export class ColonyWorldOps implements WorldOps {
 
   depositToStore(resource: Resource, amount: Mg): void {
     if (amount > 0) this.#stores.deposit(resource, mg(amount));
+  }
+
+  depositWaste(amount: Mg): void {
+    if (amount > 0) this.#waste.add(amount);
+  }
+
+  takeWaste(amount: Mg): number {
+    return amount > 0 ? this.#waste.take(amount) : 0;
+  }
+
+  dumpWaste(amount: Mg): void {
+    if (amount > 0) this.#waste.dump(amount);
   }
 }

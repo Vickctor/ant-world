@@ -1,6 +1,7 @@
 import { APHID_BALANCE } from '@content/balance/aphids';
 import { FOOD_BALANCE } from '@content/balance/food';
 import { LABOR_BALANCE } from '@content/balance/labor';
+import { Waste } from '@domain/colony/Waste';
 import { DemandPlanner } from '@domain/labor/DemandPlanner';
 import { JobBoard } from '@domain/labor/JobBoard';
 import { foodNatures } from '@domain/labor/WorldOps';
@@ -129,5 +130,57 @@ describe('DemandPlanner', () => {
       ['haul', 20],
       ['tendAphids', 0],
     ]);
+  });
+
+  it('posts the cleaning job once enough waste lies in the nest, one place per load (M1-10)', () => {
+    const MIDDEN = { x: 92, z: 70 };
+    const cleaner = new DemandPlanner(NATURES, LABOR_BALANCE, APHID_BALANCE, [], MIDDEN);
+    const { postAboveMg, loadMg, maxSlots } = LABOR_BALANCE.clean;
+    const jobs = new JobBoard();
+    const food = new SurfaceFood();
+    const waste = new Waste({ nestMg: postAboveMg * 0.5, middenMg: 0 });
+    cleaner.update(jobs, food, null, null, waste);
+    expect(jobs.jobs).toEqual([]);
+    waste.add(postAboveMg);
+    cleaner.update(jobs, food, null, null, waste);
+    const job = jobs.find('cleanNest', 0);
+    expect(job?.slots).toBe(Math.ceil((postAboveMg * 1.5) / loadMg));
+    // More waste, more places, up to the limit.
+    waste.add(loadMg * 20);
+    cleaner.update(jobs, food, null, null, waste);
+    expect(job?.slots).toBe(maxSlots);
+    // Picked up: the job stays while some is left, and goes once the nest is clean.
+    waste.take(waste.nestMg - loadMg * 0.1);
+    cleaner.update(jobs, food, null, null, waste);
+    expect(jobs.find('cleanNest', 0)?.slots).toBe(1);
+    waste.take(1);
+    cleaner.update(jobs, food, null, null, waste);
+    expect(jobs.find('cleanNest', 0)).toBeNull();
+  });
+
+  it('cleans nothing without a midden, or with the midden marked to be avoided', () => {
+    const waste = new Waste({ nestMg: 3, middenMg: 0 });
+    const jobs = new JobBoard();
+    planner.update(jobs, new SurfaceFood(), null, null, waste);
+    expect(jobs.jobs).toEqual([]);
+    const cleaner = new DemandPlanner(NATURES, LABOR_BALANCE, APHID_BALANCE, [], { x: 92, z: 70 });
+    const marks = new MarkRegistry(null);
+    cleaner.update(jobs, new SurfaceFood(), null, marks, waste);
+    expect(jobs.jobs.map((job) => job.kind)).toEqual(['cleanNest']);
+    marks.add('avoid', 90, 70, 20);
+    cleaner.update(jobs, new SurfaceFood(), null, marks, waste);
+    expect(jobs.jobs).toEqual([]);
+  });
+
+  it('leaves the inedible part of a bite as waste, none of what is drunk', () => {
+    // An insect is a fifth food: a bite of 0.2 mg protein brings 0.8 mg of shell.
+    expect(planner.wasteOf('insect', 0.2)).toBeCloseTo(0.8, 9);
+    // A biscuit crumb is nearly all food.
+    const biscuit = FOOD_BALANCE.kinds.biscuit;
+    const food = biscuit.sugarMg + biscuit.proteinMg;
+    expect(planner.wasteOf('biscuit', food)).toBeCloseTo(biscuit.freshMg - food, 9);
+    expect(planner.wasteOf('honeydew', 1)).toBe(0);
+    expect(planner.wasteOf('apple', 1)).toBe(0);
+    expect(planner.wasteOf('insect', 0)).toBe(0);
   });
 });

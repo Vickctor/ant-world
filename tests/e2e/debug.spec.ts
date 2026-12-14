@@ -67,6 +67,21 @@ test.describe('debug panel (/?debug)', () => {
     await expect.poll(() => value(page, 'debug-labor'), { timeout: 30_000 }).toBeGreaterThan(0);
   });
 
+  test('puts waste into the nest, and the cleaners carry it out to the midden', async ({
+    page,
+  }) => {
+    await expect(page.getByTestId('hud-need-cleanliness')).toHaveAttribute('data-status', 'ok');
+    await page.getByTestId('debug-add-waste').click();
+    await page.getByTestId('debug-add-waste').click();
+    await expect.poll(() => value(page, 'debug-waste')).toBeGreaterThanOrEqual(4);
+    await expect(page.getByTestId('hud-need-cleanliness')).toHaveAttribute('data-status', 'low');
+    await page.getByTestId('debug-speed-8').click();
+    await expect
+      .poll(() => value(page, 'debug-clean-trips'), { timeout: 60_000 })
+      .toBeGreaterThan(0);
+    await expect.poll(() => value(page, 'debug-waste'), { timeout: 60_000 }).toBeLessThan(4);
+  });
+
   test('holds the rain: the HUD says so, and the ground gets wet', async ({ page }) => {
     await expect(page.getByTestId('hud-weather')).toBeVisible();
     await expect(page.getByTestId('hud-need-water')).toBeVisible();

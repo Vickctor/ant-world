@@ -6,18 +6,23 @@ import type { SurfaceFood } from '../world/SurfaceFood';
 import { type Zone, zoneAt } from '../world/Zone';
 import type { AgentLabor } from './AgentLabor';
 import {
-  carriedKind,
+  carriedFood,
   STATE_MOVING,
   STATE_WORKING,
   STEP_APPROACH,
+  STEP_DUMP,
   STEP_PATROL,
+  STEP_PICK_WASTE,
   STEP_RETURN,
   STEP_TAKE,
   STEP_TEND,
   STEP_TO_APHIDS,
   STEP_TO_FOOD,
+  STEP_TO_MIDDEN,
   STEP_TO_STORE,
+  STEP_TO_WASTE,
   STEP_UNLOAD,
+  TASK_CLEAN,
   TASK_SCOUT,
   TASK_TEND,
 } from './AntAgents';
@@ -57,10 +62,17 @@ export class LaborActivities implements AntActivities {
     const tending = agents.task[i] === TASK_TEND;
     // A tender's item is its plant, not a piece of food.
     let food: FoodKind | null =
-      carriedKind(agents.carryKind[i] ?? 0) ??
+      carriedFood(agents.carryKind[i] ?? 0) ??
       (tending ? null : (this.#food.byId(agents.item[i] ?? -1)?.kind ?? null));
     const kind = this.#kind(i);
-    if (kind === 'walking' || kind === 'resting' || kind === 'scouting') food = null;
+    if (
+      kind === 'walking' ||
+      kind === 'resting' ||
+      kind === 'scouting' ||
+      agents.task[i] === TASK_CLEAN
+    ) {
+      food = null;
+    }
     return {
       kind,
       region,
@@ -79,6 +91,10 @@ export class LaborActivities implements AntActivities {
     if (step === STEP_TAKE) return 'gathering';
     if (step === STEP_TO_STORE) return 'carrying';
     if (step === STEP_UNLOAD) return 'unloading';
+    if (step === STEP_TO_WASTE) return 'toWaste';
+    if (step === STEP_PICK_WASTE) return 'pickingWaste';
+    if (step === STEP_TO_MIDDEN) return 'carryingWaste';
+    if (step === STEP_DUMP) return 'dumping';
     if (agents.task[i] === TASK_SCOUT && (step === STEP_PATROL || step === STEP_RETURN)) {
       return state === STATE_MOVING || state === STATE_WORKING ? 'scouting' : 'resting';
     }

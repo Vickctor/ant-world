@@ -58,3 +58,25 @@ describe('RenameAnt', () => {
     expect(renamed.simulation.stateHash()).not.toBe(untouched.simulation.stateHash());
   });
 });
+
+describe('DebugAddWaste', () => {
+  const { DebugAddWaste } = COLONY_COMMAND_HANDLERS;
+
+  it('puts waste into the nest', () => {
+    const state = withColony();
+    const command = { type: 'DebugAddWaste', mg: 2 } as const;
+    expect(DebugAddWaste.validate(state, command)).toBeNull();
+    DebugAddWaste.apply(state, command);
+    expect(state.colony?.waste.data()).toEqual({ nestMg: 2, middenMg: 0 });
+  });
+
+  it('turns down a bad amount, and does nothing without a colony', () => {
+    const state = withColony();
+    for (const mg of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(DebugAddWaste.validate(state, { type: 'DebugAddWaste', mg })).toBe('invalid-value');
+    }
+    expect(DebugAddWaste.validate(createState(), { type: 'DebugAddWaste', mg: 1 })).toBe(
+      'no-change',
+    );
+  });
+});
