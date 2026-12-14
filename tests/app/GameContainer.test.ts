@@ -11,7 +11,7 @@ import type { SaveGame } from '@domain/sim/SaveGame';
 import { REGION_NEST, REGION_SURFACE } from '@domain/world/Region';
 import { zoneFor } from '@domain/world/Zone';
 import { describe, expect, it, vi } from 'vitest';
-import { FakeClock, ManualFrames } from '../support/fakePlatform';
+import { DAYTIME_CALENDAR, FakeClock, ManualFrames } from '../support/fakePlatform';
 
 /** Keeps the saves in memory. */
 class MemoryRepository implements SaveRepository {
@@ -32,7 +32,7 @@ function boot(options: Partial<GameOptions> = {}, clock = new FakeClock()) {
   const saves = new MemoryRepository();
   const game = new GameContainer(
     { seed: 7, phase: 'founding', debug: true, ...options },
-    { wallClock: clock, frames, saves },
+    { wallClock: clock, frames, calendar: DAYTIME_CALENDAR, saves },
   );
   game.start();
   frames.frame(0);

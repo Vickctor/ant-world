@@ -59,6 +59,8 @@ class Gait:
     idle_frames: int = 60
     feed_frames: int = 48
     tend_frames: int = 48
+    rest_frames: int = 90
+    """Dozing breathes slowly: three seconds a breath."""
     fps: int = 30
 
 

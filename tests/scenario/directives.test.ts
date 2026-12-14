@@ -10,7 +10,7 @@ import { TASK_HAUL, TASK_SCOUT, TASK_TEND } from '@domain/labor/AntAgents';
 import type { SaveGame } from '@domain/sim/SaveGame';
 import { REGION_SURFACE } from '@domain/world/Region';
 import { describe, expect, it } from 'vitest';
-import { FakeClock, ManualFrames } from '../support/fakePlatform';
+import { DAYTIME_CALENDAR, FakeClock, ManualFrames } from '../support/fakePlatform';
 
 /**
  * The player's directives, end to end (M1-08, ADR-0026): the whole game, headless. The split
@@ -43,7 +43,7 @@ function boot(options: Partial<GameOptions> = {}, clock = new FakeClock()) {
   const saves = new MemoryRepository();
   const game = new GameContainer(
     { seed: 7, phase: 'established', debug: true, ...options },
-    { wallClock: clock, frames, saves },
+    { wallClock: clock, frames, calendar: DAYTIME_CALENDAR, saves },
   );
   game.start();
   frames.frame(0);

@@ -90,6 +90,11 @@ export class GrassField {
     this.#material.time.value = seconds;
   }
 
+  /** How much dew lies on the blades (M1-12): 0 … 1. */
+  setDew(dew: number): void {
+    this.#material.dew.value = dew;
+  }
+
   /** Once per frame, after the camera moved: re-packs the visible tufts if needed. */
   update(camera: PerspectiveCamera): void {
     if (!this.object.visible || (!this.#dirty && !this.#cameraMoved(camera))) {

@@ -1,6 +1,7 @@
 import type { SnapshotBuffer } from '@application/SnapshotBuffer';
 import { APHID_BALANCE } from '@content/balance/aphids';
 import { COLONY_WANDER } from '@content/balance/colony';
+import { DAY_BALANCE } from '@content/balance/day';
 import { DIRECTIVES_BALANCE } from '@content/balance/directives';
 import { FOOD_BALANCE } from '@content/balance/food';
 import { LABOR_BALANCE } from '@content/balance/labor';
@@ -200,6 +201,7 @@ export function createColonyLabor(input: ColonyLaborInput): ColonyWork {
     balance: {
       ...LABOR_BALANCE,
       workerPauseMs: COLONY_WANDER.worker.pauseMs,
+      dozeMs: DAY_BALANCE.dozeMs,
       queenPauseMs: COLONY_WANDER.queen.pauseMs,
     },
     rng,
@@ -238,6 +240,8 @@ export function createColonyLabor(input: ColonyLaborInput): ColonyWork {
     shares: input.shares,
     marks: input.marks,
     sheltering: false,
+    outsideShare: 1,
+    resting: false,
     events: { emit: () => {} },
     tick: 0,
     simMs: 0,

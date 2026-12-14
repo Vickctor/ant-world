@@ -1,6 +1,37 @@
 import type { FrameScheduler } from '@application/ports/FrameScheduler';
 import type { WallClock } from '@application/ports/WallClock';
 import { type EpochMs, epochMs } from '@domain/core/units';
+import type { Calendar } from '@domain/time/Calendar';
+
+/** A calendar whose clock stands still: the same time of day, whatever the garden's time. */
+export class StillCalendar implements Calendar {
+  readonly #minute: number;
+  readonly #day: number;
+
+  constructor(minute: number, dayOfYear: number) {
+    this.#minute = minute;
+    this.#day = dayOfYear;
+  }
+
+  minuteOfDay(): number {
+    return this.#minute;
+  }
+
+  daylightSavingMin(): number {
+    return 0;
+  }
+
+  dayOfYear(): number {
+    return this.#day;
+  }
+}
+
+/**
+ * The garden's calendar in the scenarios (M1-12): always half past ten on a June morning, the
+ * dew dried off and the midday rest not yet begun, so a scenario that is not about the time of
+ * day runs the same however long it runs.
+ */
+export const DAYTIME_CALENDAR = new StillCalendar(10 * 60 + 30, 166);
 
 /** A clock the test moves by hand. Wall and monotonic time advance together unless told otherwise. */
 export class FakeClock implements WallClock {

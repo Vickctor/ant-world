@@ -1,3 +1,4 @@
+import { DAY_BALANCE } from '@content/balance/day';
 import { WEATHER_BALANCE } from '@content/balance/weather';
 import { Moisture } from '../climate/Moisture';
 import { Weather } from '../climate/Weather';
@@ -12,6 +13,7 @@ import { SeededRng } from '../core/SeededRng';
 import { bioMs } from '../core/units';
 import { WorkShares } from '../labor/WorkShares';
 import { VoxelGrid } from '../soil/VoxelGrid';
+import { DayCycle } from '../time/DayCycle';
 import { GameClock } from '../time/GameClock';
 import { TimeController } from '../time/TimeController';
 import { AphidColonies } from '../world/AphidColony';
@@ -62,6 +64,8 @@ export function hydrate(save: SaveGame): SimState {
       ? new Weather(save.world.weather, WEATHER_BALANCE.historySlots)
       : null,
     moisture: save.world.moisture ? Moisture.restore(save.world.moisture) : null,
+    // Older saves have no day: the game gives a garden one that follows the time of day.
+    day: save.world.day ? new DayCycle(save.world.day, DAY_BALANCE) : null,
   };
 }
 

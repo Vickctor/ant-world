@@ -200,6 +200,7 @@ describe('parseSaveGame', () => {
       marks: null,
       weather: null,
       moisture: null,
+      day: null,
     };
     const save = { ...sampleSave(), world };
     expect(parseSaveGame(save, MATERIALS).world).toEqual(world);

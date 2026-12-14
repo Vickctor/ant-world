@@ -24,6 +24,7 @@ import {
   STATE_RESTING,
   STATE_WORKING,
   STEP_APPROACH,
+  STEP_DOZE,
   STEP_DUMP,
   STEP_PATROL,
   STEP_PICK_WASTE,
@@ -127,6 +128,8 @@ export interface BrainBalance {
   readonly reachMm: number;
   readonly workerPauseMs: readonly [number, number];
   readonly queenPauseMs: readonly [number, number];
+  /** A worker's long rest in the nest at night or in the midday rest (M1-12). */
+  readonly dozeMs: readonly [number, number];
 }
 
 /** What the brain needs of the world in one tick (the system reuses one object). */
@@ -138,8 +141,15 @@ export interface BrainContext {
   /** The player's split of the outside work and marks on the garden (M1-08), if any. */
   shares: WorkShares | null;
   marks: MarkRegistry | null;
-  /** The weather keeps the ants in (rain, M1-09): those outside go home. */
+  /**
+   * The weather keeps the ants in (rain, M1-09), or the midday rest in drought or heat (M1-12):
+   * those outside go home.
+   */
   sheltering: boolean;
+  /** Share of the outside workers that go out now: fewer at night (M1-12). */
+  outsideShare: number;
+  /** Night or the midday rest (M1-12): the workers in the nest doze between their strolls. */
+  resting: boolean;
   events: EventSink;
   tick: number;
   /** Motion time now, and since the last tick (ms). */
@@ -396,10 +406,14 @@ export class NpcBrain {
     const agents = this.#agents;
     switch (agents.step[i]) {
       case STEP_WANDER:
-        this.#rest(
-          i,
-          agents.caste(i) === 'queen' ? this.#balance.queenPauseMs : this.#balance.workerPauseMs,
-        );
+        if (agents.caste(i) === 'queen') {
+          this.#rest(i, this.#balance.queenPauseMs);
+        } else if (ctx.resting) {
+          agents.step[i] = STEP_DOZE;
+          this.#rest(i, this.#balance.dozeMs);
+        } else {
+          this.#rest(i, this.#balance.workerPauseMs);
+        }
         break;
       case STEP_PATROL: {
         const left = (agents.patrolLeft[i] ?? 1) - 1;

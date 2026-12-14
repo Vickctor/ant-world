@@ -1,6 +1,7 @@
 import type { WeatherKind } from '@domain/climate/Weather';
 import type { RejectionCode } from '@domain/sim/Command';
 import { SNAPSHOT_VISUAL_BYTES } from '@domain/sim/RenderSnapshot';
+import type { DayPhase } from '@domain/time/DayCycle';
 import type { GamePhase } from '@domain/time/GamePhase';
 import { REGION_SURFACE } from '@domain/world/Region';
 import type { DiscardGapPolicy } from '../loop/DiscardGapPolicy';
@@ -54,6 +55,21 @@ export interface DebugViewModel {
   readonly aphids: AphidsDebugModel | null;
   /** The weather and the soil (M1-09); null without a garden. */
   readonly climate: ClimateDebugModel | null;
+  /** The time of day (M1-12); null without a garden. */
+  readonly day: DayDebugModel | null;
+}
+
+export interface DayDebugModel {
+  /** The local clock's time of day, in whole minutes. */
+  readonly minute: number;
+  readonly phase: DayPhase;
+  /** The debug panel holds it. */
+  readonly held: boolean;
+  /** Dew on the grass and the share of the outside workers that go out, to 0.01. */
+  readonly dew: number;
+  readonly outsideShare: number;
+  readonly middayRest: boolean;
+  readonly follow: boolean;
 }
 
 export interface ClimateDebugModel {
@@ -194,7 +210,33 @@ export class DebugPresenter extends Presenter<DebugViewModel> {
       labor: DebugPresenter.#labor(port, previous?.labor ?? null),
       aphids: DebugPresenter.#aphids(port, previous?.aphids ?? null),
       climate: DebugPresenter.#climate(port, previous?.climate ?? null),
+      day: DebugPresenter.#day(port, previous?.day ?? null),
     };
+  }
+
+  static #day(port: SimulationPort, previous: DayDebugModel | null): DayDebugModel | null {
+    const info = port.query({ type: 'Day' });
+    if (!info) return null;
+    const round = (v: number) => Math.round(v * 100) / 100;
+    const next: DayDebugModel = {
+      minute: Math.floor(info.minuteOfDay),
+      phase: info.phase,
+      held: info.overrideMin !== null,
+      dew: round(info.dew),
+      outsideShare: round(info.outsideShare),
+      middayRest: info.middayRest,
+      follow: info.follow,
+    };
+    return previous &&
+      previous.minute === next.minute &&
+      previous.phase === next.phase &&
+      previous.held === next.held &&
+      previous.dew === next.dew &&
+      previous.outsideShare === next.outsideShare &&
+      previous.middayRest === next.middayRest &&
+      previous.follow === next.follow
+      ? previous
+      : next;
   }
 
   static #climate(

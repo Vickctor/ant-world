@@ -25,7 +25,7 @@ export class NpcSystem implements SimSystem {
   }
 
   update(context: SystemContext): void {
-    const { colony, food, aphids, shares, marks, weather } = context.state;
+    const { colony, food, aphids, shares, marks, weather, day } = context.state;
     if (!colony || !food) return;
     const ctx = this.#ctx;
     ctx.colony = colony;
@@ -33,7 +33,12 @@ export class NpcSystem implements SimSystem {
     ctx.aphids = aphids;
     ctx.shares = shares;
     ctx.marks = marks;
-    ctx.sheltering = weather !== null && this.#shelter.includes(weather.kind);
+    // Rain keeps the ants in (M1-09); so does the midday rest in drought or heat, and at night
+    // fewer go out, while the ants follow the time of day (M1-12).
+    ctx.sheltering =
+      (weather !== null && this.#shelter.includes(weather.kind)) || (day?.middayRest ?? false);
+    ctx.outsideShare = day?.outsideShare ?? 1;
+    ctx.resting = day?.resting ?? false;
     ctx.events = context.events;
     ctx.tick = context.tick;
     ctx.simMs = context.simMs;

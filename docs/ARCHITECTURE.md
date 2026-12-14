@@ -98,7 +98,7 @@ hangyavilag/
       core/                 egységtípusok (SimMs, BioMs, EpochMs, Mg, Mm), azonosítók, Rng, SeededRng,
                             RngStreams, DomainEvent, EventBus, StateHasher, hash, basisQuaternion
       time/                 GameClock, TimePolicy, TimeController, GamePhase, timeCommandHandlers,
-                            DayCycle, Calendar (port)
+                            DayCycle, DaySystem, dayCommandHandlers, Calendar (port, FixedOffsetCalendar)
       climate/              Weather, WeatherChain, Moisture, MoistureField, MoistureRules, ClimateSystem,
                             weatherCommandHandlers (M1-09); később SeasonModel, SoilTemperature, ThermalResponse
       species/              SpeciesProfile (az adatok a content/species alatt: lasiusNiger)
@@ -126,11 +126,11 @@ hangyavilag/
                             GameConfig, SaveGame, serialize, hydrate, parseSaveGame
     application/
       ports/                SaveRepository, WallClock, FrameScheduler, MeshingService, AudioPort, TabLock, ContentRepository,
-                            SceneViews (a kert ↔ szelet váltás, ahogy a HUD látja)
+                            SceneViews (a kert ↔ szelet váltás, ahogy a HUD látja), SettingsStore (a gép beállításai)
       controllers/          ColonyController, SaveController, SettingsController, DebugController, ViewController,
                             SelectionController (a kijelölt hangya, követés, átnevezés; M1-03)
       presenters/           Presenter, PresenterScheduler, ViewModelSource, HudPresenter, DebugPresenter, ViewPresenter,
-                            AntCardPresenter, AwaySummaryPresenter, JournalPresenter, UpgradesPresenter
+                            SettingsPresenter, AntCardPresenter, AwaySummaryPresenter, JournalPresenter, UpgradesPresenter
       loop/                 GameLoop, TimeKeeper, GapPolicy, DiscardGapPolicy (M2-05-ig), FrameStats, SampleWindow, loopTiming
       sim/                  TimedSystem (egy rendszer futásidejének mérése a panelnek)
       soil/                 SoilMeshSync (a változásnaplóból hálózási kérések, az eredmények a nézetnek)
@@ -142,7 +142,9 @@ hangyavilag/
                             migrációk, ellenőrzés), saveChecksum, saveFile (gzip exportfájl),
                             migrations/{Migration,runMigrations,index}
       workers/              meshing.worker.ts, meshJob, WorkerMeshingService, InlineMeshingService (tesztekhez)
-      time/                 BrowserWallClock, BrowserCalendar (debug dátumeltolással), RafFrameScheduler
+      time/                 BrowserWallClock, BrowserCalendar (a gép időzónája; az M4-től debug dátumeltolással),
+                            RafFrameScheduler
+      settings/             LocalSettingsStore (a gép beállításai a localStorage-ban, M1-12)
       audio/                WebAudioService
       input/                InputMapper, KeyboardMouseSource
       content/              JsonContentRepository
@@ -436,10 +438,16 @@ class GameClock {
 }
 
 interface Calendar {                     // port; a domain nem ismeri az időzónát
-  localMinuteOfDay(at: EpochMs): number;
+  minuteOfDay(at: EpochMs): number;      // a helyi óra perce, 0–1439
+  daylightSavingMin(at: EpochMs): number; // a nyári időszámítás eltolása (0 vagy 60)
   dayOfYear(at: EpochMs): number;        // 0–365, helyi idő szerint (északi félteke)
 }
 ```
+
+- **Napszak** (M1-12, [ADR-0030](adr/0030-napszak-harmat-es-beallitasok.md)): a `DayCycle` a helyi órából napidőt számol (a nyári időszámítás nélkül), és abból a nap magasságát és irányát a kert szélességén (47,5°) és az év napján. Ebből jön a fázis (éjszaka, hajnal, nappal, alkony), az éjszakaiság (0–1), a harmat, a kiküldhetők aránya, a déli pihenő és a pihenés.
+  - A `DaySystem` (`day`, másodpercenként, az időjárás után) frissíti, és a kint lévő hangyákat itatja a harmatból.
+  - A viselkedés csak akkor követi a napszakot, ha a játékos be nem kapcsolta ki (`SetFollowDay`); a fények mindig követik.
+  - A mentésben a `world.day` tartja (`follow` és a debug rögzítés, 10-es séma); a többi a kert órájából számolható.
 
 A domain sosem olvassa az órát: a `TimeKeeper` adja át neki a lépés idejét és a fali időbélyeget, a napszakot és az év napját pedig a `Calendar` porton keresztül kérdezi. A debug dátumeltolás a `BrowserCalendar` megvalósításában él, a modell nem tud róla.
 
@@ -451,7 +459,7 @@ A `Simulation` 20 ms-os alaplépéssel halad. A rendszereknek saját periódusuk
 | --- | --- |
 | NPC-hangyák (döntés + mozgás) | 100 ms |
 | Gazdaság (szabályok, mérők, munkaigény) | 1000 ms |
-| Időjárás és nedvesség, a kert élelme, a levéltetvek | 1000 ms |
+| Időjárás és nedvesség, napszak, a kert élelme, a levéltetvek | 1000 ms |
 | Később: a játékos hangyája | 20 ms |
 
 Így a hangya-mód 20 ms-os, reszponzív mozgása új rendszerként jön, az ütemező átírása nélkül.
@@ -471,7 +479,7 @@ class Simulation {
 ```
 
 - A periódusnak az alaplépés pozitív egész többszörösének kell lennie, a rendszerazonosítóknak egyedinek. Ezt az ütemező induláskor ellenőrzi.
-- Egy tickben az esedékes rendszerek a regisztráció sorrendjében futnak. A játékban (M1-09 óta): `climate` → a munka rendszerei → `economy` → `garden` → `herds`.
+- Egy tickben az esedékes rendszerek a regisztráció sorrendjében futnak. A játékban (M1-12 óta): `climate` → `day` → a munka rendszerei → `economy` → `garden` → `herds`.
 - A `dtBio` az előző futás óta ténylegesen eltelt biológiai idő. Akkor is pontos, ha közben megváltozott a `bioScale`.
 - A `Simulation` semmit nem olvas magától: a lépés fali idejét, a seedet és a parancsokat kívülről kapja. Élőben a `GameLoop` lépteti, távollét után a `CatchUpRun`, tesztben a teszt.
 
@@ -792,6 +800,8 @@ type Command =
                                                          // M0-08: korong kiásása / betemetése a szeletben
   | { type: 'DebugSetWeather'; kind: WeatherKind | null } // M1-09: időjárás rögzítése (null = a lánc szerint)
   | { type: 'DebugAddWaste'; mg: number }                // M1-10: hulladék a fészekbe
+  | { type: 'DebugSetTimeOfDay'; minute: number | null } // M1-12: a napszak rögzítése (null = a valós)
+  | { type: 'SetFollowDay'; follow: boolean }           // M1-12: a hangyák kövessék-e a napszakot
   | { type: 'RenameAnt'; antId: AntId; name: string }
   | { type: 'SetWorkShares'; shares: ShareTable }      // M1-08: egész százalékok, összegük 100
   | { type: 'MarkSurface'; kind: 'gather' | 'avoid'; x: Mm; z: Mm; radiusMm: Mm }   // M1-08: a kertben
@@ -881,6 +891,7 @@ A `SnapshotBuffer` (application) a két utolsó pillanatképet tartja: a szimul�
 - **Akciók:** a komponensek a vezérlőket hívják (`ColonyController.setShare(...)`, `.arm('avoid')`), soha nem a modellt. A vezérlő állapota (melyik jelölőeszköz van bekapcsolva) a felületé, nem a modellé.
 - **Fordítás:** `ui/i18n/hu.ts` típusos kulcsokkal; a `t('needs.sugar.low')` hiányzó kulcsnál fordítási hibát ad. Később egy `en.ts` hozzáadható.
 - **Stílus:** CSS Modules és CSS-változós design tokenek (`styles/tokens.css`) a természetbúvár-napló stílushoz; ikonok SVG-ben.
+- **Beállítások** (M1-12, [ADR-0030](adr/0030-napszak-harmat-es-beallitasok.md)): a HUD fogaskereke nyitja. A `SettingsController` a kolónia beállítását parancsként küldi (napszakkövetés, a mentésben), a gépét a `SettingsStore` porton át menti (minőségi fokozat, `localStorage`). A fokozatot a 3D nézet induláskor olvassa, ezért egy váltás újratöltés után érvényes; a `SettingsPresenter` ezt jelzi.
 
 ## Infrastruktúra
 
@@ -1006,11 +1017,11 @@ A debug panel (`/?debug`) az M0-04-től elérhető, mert többnapos ciklusokat m
 - a szünetet és az egylépéses léptetést;
 - a ciklus sebességét (×1–×8, a mozgással együtt);
 - a biológiai gyorsítást (`DebugSetBioScale`, ×100–×10 000) és a fázisváltást;
-- az időjárás kényszerítését (`DebugSetWeather`, az M1-től) és a dátumeltolást (az M4-től);
+- az időjárás kényszerítését (`DebugSetWeather`, az M1-től), a napszak rögzítését hajnalra, reggelre, délre, alkonyra vagy éjfélre (`DebugSetTimeOfDay`, M1-12) és a dátumeltolást (az M4-től);
 - az órák, a képkockaidő, a szimulációs költség, a seed, az állapot-hash, az eldobott rések, az óra-visszaugrások (és hogy mennyivel jár a játékidő a gép órája előtt), valamint az utolsó elutasított parancs kijelzését;
 - a mentést: honnan indult a játék (új vagy melyik másolat), a betöltött és az utolsó mentett állapot (lépés és hash), a mentés költsége és mérete, „Mentés most” gomb és teljes méretű mentésmérés (M0-11).
 
-A napszakállítás az M1-12-ben jön. Reprodukálható munkamenethez: `/?debug&seed=42&phase=established`, az M4-től `&date=2027-01-15` is; a `seed`, a `phase` és a `date` csak debug módban érvényes. A `seed` vagy a `phase` új játékot indít, a mentést nem tölti be.
+Reprodukálható munkamenethez: `/?debug&seed=42&phase=established`, az M4-től `&date=2027-01-15` is; a `seed`, a `phase` és a `date` csak debug módban érvényes. A `seed` vagy a `phase` új játékot indít, a mentést nem tölti be.
 
 ## Kódszabályok
 

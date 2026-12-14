@@ -21,6 +21,7 @@ const MARKS_QUERY = { type: 'Marks' } as const;
 const WEATHER_QUERY = { type: 'Weather' } as const;
 const MOISTURE_QUERY = { type: 'Moisture' } as const;
 const WASTE_QUERY = { type: 'Waste' } as const;
+const DAY_QUERY = { type: 'Day' } as const;
 
 /** One colony per browser profile: every tab asks for this lock (ADR-0018). */
 const TAB_LOCK = 'hangyavilag-colony';
@@ -98,6 +99,8 @@ export async function startGame(root: HTMLElement): Promise<void> {
       weather: () => game.port.query(WEATHER_QUERY),
       moisture: () => game.port.query(MOISTURE_QUERY),
       waste: () => game.port.query(WASTE_QUERY),
+      day: () => game.port.query(DAY_QUERY),
+      quality: game.settings.applied,
       directives: game.directives,
       markRadiusMm: DIRECTIVES_BALANCE.marks.defaultRadiusMm,
       selection: game.selection,
@@ -117,6 +120,11 @@ export async function startGame(root: HTMLElement): Promise<void> {
         directives={
           view ? { presenter: game.directivesPresenter, controller: game.directives } : undefined
         }
+        settings={{
+          settings: game.settingsPresenter,
+          controller: game.settings,
+          onReload: () => window.location.reload(),
+        }}
         scene={scene}
       />
       {game.debug && (

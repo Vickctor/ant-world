@@ -106,6 +106,38 @@ test.describe('debug panel (/?debug)', () => {
     await page.getByTestId('debug-weather-auto').click();
     await expect(page.getByTestId('hud-weather')).not.toContainText('rögzítve');
   });
+
+  test('holds the time of day, and the settings let the ants ignore it (M1-12)', async ({
+    page,
+  }) => {
+    await page.getByTestId('debug-time-midnight').click();
+    await expect(page.getByTestId('debug-day')).toHaveAttribute('data-value', '0');
+    await expect(page.getByTestId('debug-day')).toContainText('éjszaka (rögzítve)');
+    await expect(page.getByTestId('debug-day-effects')).toContainText('kimehet 50%');
+    await page.getByTestId('settings-open').click();
+    await expect(page.getByTestId('settings-follow-day')).toBeChecked();
+    await page.getByTestId('settings-follow-day').click();
+    await expect(page.getByTestId('settings-follow-day')).not.toBeChecked();
+    await expect(page.getByTestId('debug-day-effects')).toContainText('nem követik');
+    await page.getByTestId('debug-time-real').click();
+    await expect(page.getByTestId('debug-day')).not.toContainText('rögzítve');
+  });
+
+  test('keeps the quality on the device; it takes effect after a reload (M1-12)', async ({
+    page,
+  }) => {
+    await page.getByTestId('settings-open').click();
+    await expect(page.getByTestId('settings-quality-medium')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await page.getByTestId('settings-quality-low').click();
+    await expect(page.getByTestId('settings-reload-needed')).toBeVisible();
+    await page.reload();
+    await page.getByTestId('settings-open').click();
+    await expect(page.getByTestId('settings-quality-low')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('settings-reload-needed')).toHaveCount(0);
+  });
 });
 
 test('the debug panel is hidden without ?debug', async ({ page }) => {

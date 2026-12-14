@@ -51,8 +51,13 @@ export interface LaborWorld {
   readonly shares?: WorkShares | null;
   /** The garden's marks: no job inside an avoid mark, a gather mark's jobs come first. */
   readonly marks?: MarkRegistry | null;
-  /** The weather keeps the ants in (rain, M1-09): nobody goes out, nobody goes again. */
+  /**
+   * The weather keeps the ants in (rain, M1-09), or the midday rest (M1-12): nobody goes out,
+   * nobody goes again.
+   */
   readonly sheltering?: boolean;
+  /** Share of the outside workers that go out now (M1-12): fewer at night; 1 without it. */
+  readonly outsideShare?: number;
 }
 
 /** Where a garden plant stands (mm). */
@@ -122,8 +127,8 @@ export class LaborAllocator {
     return 1 - this.#needs.cleanlinessOf(colony) / 100;
   }
 
-  /** How many workers may work outside now. */
-  outsideCap(colony: Colony, jobs: JobBoard): number {
+  /** How many workers may work outside now; `share` of them at night (M1-12). */
+  outsideCap(colony: Colony, jobs: JobBoard, share = 1): number {
     const workers = colony.population.countBy('worker');
     if (workers === 0) return 0;
     const { baseShare, maxShare, foundFloor } = this.#balance.outside;
@@ -137,8 +142,8 @@ export class LaborAllocator {
       );
       push = Math.max(foundFloor, need);
     }
-    const share = baseShare + (maxShare - baseShare) * push;
-    return Math.max(1, Math.round(workers * share));
+    const out = baseShare + (maxShare - baseShare) * push;
+    return Math.max(1, Math.round(workers * out * share));
   }
 
   /**
@@ -163,9 +168,10 @@ export class LaborAllocator {
     world: LaborWorld,
   ): boolean {
     if (world.sheltering) return false;
+    const share = world.outsideShare ?? 1;
     const shares = world.shares ?? null;
-    if (!shares) return true;
-    this.#quotas(shares, this.outsideCap(colony, jobs));
+    if (!shares) return share >= 1 || this.goesOut(agents, i, this.outsideCap(colony, jobs, share));
+    this.#quotas(shares, this.outsideCap(colony, jobs, share));
     this.#countOut(agents, i);
     const k = WORK_INDEX[work];
     return (this.#out[k] ?? 0) < (this.#quota[k] ?? 0);
@@ -203,7 +209,7 @@ export class LaborAllocator {
   ): Choice {
     this.#chosen = null;
     if (world.sheltering) return CHOICE_NEST;
-    const cap = this.outsideCap(colony, jobs);
+    const cap = this.outsideCap(colony, jobs, world.outsideShare ?? 1);
     if (!this.goesOut(agents, i, cap)) return CHOICE_NEST;
     this.#countOut(agents, i);
     // One keeps scouting even while the others work, so new food and aphids are still found.

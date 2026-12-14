@@ -233,5 +233,30 @@ def idle(rig: Rig, spec: AntSpec) -> Clip:
     return _bake(rig, "idle", spec.gait.idle_frames, write)
 
 
-CLIPS = (idle, walk, carry_walk, feed, tend)
+def rest(rig: Rig, spec: AntSpec) -> Clip:
+    """Dozing in the nest (M1-12): the body lowered on bent legs, the head down, the antennae
+    folded back and still but for a twitch, the gaster breathing slowly."""
+    def write(pose: _Pose, u: float) -> None:
+        a = TAU * u
+        breath = math.sin(a)
+        pose.lift("root", Vector((0.0, 0.0, -0.07 + 0.006 * breath)))
+        pose.turn("mesosoma", turn(X, 0.05 + 0.008 * breath))
+        pose.turn("head", turn(X, 0.18 + 0.01 * breath))
+        # A twitch of the antennae once a breath, short and small.
+        twitch = math.exp(-((u - 0.6) * 14) ** 2)
+        for side in ("L", "R"):
+            sign = 1.0 if side == "L" else -1.0
+            pose.turn(f"antenna_scape.{side}", turn(Z, -sign * 0.42),
+                      turn(X, 0.15 + 0.05 * twitch))
+            pose.turn(f"antenna_funiculus.{side}", turn(X, 0.3 - 0.08 * twitch),
+                      turn(Z, sign * 0.05))
+        _mandibles(pose, 0.0)
+        pose.turn("gaster", turn(X, -0.04 + 0.03 * breath))
+        for index, leg in enumerate(rig.legs):
+            pose.leg(index, leg.foot.copy())
+
+    return _bake(rig, "rest", spec.gait.rest_frames, write)
+
+
+CLIPS = (idle, walk, carry_walk, feed, tend, rest)
 """The worker's clips in bone-table order (contract: these names are required)."""

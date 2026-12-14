@@ -10,6 +10,7 @@ import {
   STATE_MOVING,
   STATE_WORKING,
   STEP_APPROACH,
+  STEP_DOZE,
   STEP_DUMP,
   STEP_PATROL,
   STEP_PICK_WASTE,
@@ -68,6 +69,7 @@ export class LaborActivities implements AntActivities {
     if (
       kind === 'walking' ||
       kind === 'resting' ||
+      kind === 'dozing' ||
       kind === 'scouting' ||
       agents.task[i] === TASK_CLEAN
     ) {
@@ -95,6 +97,7 @@ export class LaborActivities implements AntActivities {
     if (step === STEP_PICK_WASTE) return 'pickingWaste';
     if (step === STEP_TO_MIDDEN) return 'carryingWaste';
     if (step === STEP_DUMP) return 'dumping';
+    if (step === STEP_DOZE) return 'dozing';
     if (agents.task[i] === TASK_SCOUT && (step === STEP_PATROL || step === STEP_RETURN)) {
       return state === STATE_MOVING || state === STATE_WORKING ? 'scouting' : 'resting';
     }

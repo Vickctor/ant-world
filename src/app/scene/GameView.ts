@@ -1,8 +1,10 @@
 import type { ColonyController } from '@application/controllers/ColonyController';
 import type { SelectionController } from '@application/controllers/SelectionController';
 import type { ViewController } from '@application/controllers/ViewController';
+import type { QualityTier } from '@application/ports/SettingsStore';
 import type {
   AphidsInfo,
+  DayInfo,
   FoodInfo,
   MarksInfo,
   MoistureInfo,
@@ -23,6 +25,7 @@ import { HttpAssetSource } from '@view3d/assets/HttpAssetSource';
 import { PlaceholderFactory } from '@view3d/assets/PlaceholderFactory';
 import type { RuntimeManifest } from '@view3d/assets/RuntimeManifest';
 import { NullPostPipeline, type PostPipeline } from '@view3d/gfx/PostPipeline';
+import { RENDER_QUALITY } from '@view3d/gfx/QualityTier';
 import { type RenderBackend, RendererFactory } from '@view3d/gfx/RendererFactory';
 import type { WebGPURenderer } from '@view3d/gfx/three';
 import { GameScene } from './GameScene';
@@ -49,6 +52,10 @@ export interface GameViewInput {
   readonly moisture: () => MoistureInfo | null;
   /** The colony's waste (M1-10): the midden shows it. */
   readonly waste: () => WasteInfo | null;
+  /** The time of day (M1-12): the light, the haze and the dew follow it. */
+  readonly day: () => DayInfo | null;
+  /** The device's quality tier (M1-12), as it was when the page loaded. */
+  readonly quality: QualityTier;
   /** The directives: with a mark tool armed, a click on the garden places a mark. */
   readonly directives: ColonyController;
   /** The size of a mark the tool places (mm), for its preview under the pointer. */
@@ -107,7 +114,7 @@ export class GameView {
     return this.#factory.create({
       canvas,
       backend: this.#input.backend,
-      antialias: true,
+      antialias: RENDER_QUALITY[this.#input.quality].antialias,
       trackTimestamp: false,
     });
   }
@@ -118,7 +125,8 @@ export class GameView {
 
   attach(renderer: WebGPURenderer, manifest: RuntimeManifest): GameScene {
     this.#factory.configure(renderer);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    const quality = RENDER_QUALITY[this.#input.quality];
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, quality.maxPixelRatio));
     this.#renderer = renderer;
     const loader = new GltfAssetLoader(manifest, this.#assets, new PlaceholderFactory());
     const scene = new GameScene(
@@ -133,7 +141,9 @@ export class GameView {
         weather: this.#input.weather,
         moisture: this.#input.moisture,
         waste: this.#input.waste,
+        day: this.#input.day,
       },
+      quality,
     );
     this.#scene = scene;
     // A tool put away (placed, or cancelled in the panel) takes its preview with it.

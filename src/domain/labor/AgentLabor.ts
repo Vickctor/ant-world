@@ -4,6 +4,7 @@ import {
   ANT_CLIP_CARRY_WALK,
   ANT_CLIP_FEED,
   ANT_CLIP_IDLE,
+  ANT_CLIP_REST,
   ANT_CLIP_TEND,
   ANT_CLIP_WALK,
   type RenderSnapshotSink,
@@ -17,6 +18,7 @@ import {
   CARRY_NOTHING,
   carriedKind,
   STATE_WORKING,
+  STEP_DOZE,
   STEP_TAKE,
   STEP_TEND,
   STEP_UNLOAD,
@@ -137,12 +139,13 @@ export class AgentLabor implements LaborModel {
     this.#sink.endWrite();
   }
 
-  /** What ant `i` looks like it does: walks (loaded or not), hands food over, tends, rests. */
+  /** What ant `i` looks like it does: walks (loaded or not), hands food over, tends, dozes. */
   #clip(i: number, loaded: boolean): number {
     if (this.#walking[i] === 1) return loaded ? ANT_CLIP_CARRY_WALK : ANT_CLIP_WALK;
     const agents = this.#labor.agents;
-    if (agents.state[i] !== STATE_WORKING) return ANT_CLIP_IDLE;
     const step = agents.step[i];
+    if (step === STEP_DOZE) return ANT_CLIP_REST;
+    if (agents.state[i] !== STATE_WORKING) return ANT_CLIP_IDLE;
     if (step === STEP_UNLOAD) return ANT_CLIP_FEED;
     if (step === STEP_TEND) return ANT_CLIP_TEND;
     // Drinking from a drop looks like drumming aphids: head down, antennae busy.

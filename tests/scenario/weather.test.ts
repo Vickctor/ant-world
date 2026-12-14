@@ -2,7 +2,7 @@ import { GameContainer, type GameOptions } from '@app/GameContainer';
 import type { WeatherKind } from '@domain/climate/Weather';
 import { REGION_NEST } from '@domain/world/Region';
 import { describe, expect, it } from 'vitest';
-import { FakeClock, ManualFrames } from '../support/fakePlatform';
+import { DAYTIME_CALENDAR, FakeClock, ManualFrames } from '../support/fakePlatform';
 
 /**
  * The weather, end to end (M1-09, ADR-0027): the whole game, headless. Rain sends the ants
@@ -19,7 +19,7 @@ function boot(options: Partial<GameOptions> = {}) {
   const frames = new ManualFrames(clock);
   const game = new GameContainer(
     { seed: 42, phase: 'established', debug: true, ...options },
-    { wallClock: clock, frames },
+    { wallClock: clock, frames, calendar: DAYTIME_CALENDAR },
   );
   game.start();
   frames.frame(0);

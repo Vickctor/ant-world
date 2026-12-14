@@ -187,7 +187,7 @@ root
 | `carry_walk` | 24 | Járás felemelt fejjel, nyitott rágóval, hátrahúzott csápokkal |
 | `dig` | 36 | Három váltakozó elsőláb-kaparás, fejbiccentés és harapás |
 | `feed` | 48 | Felemelt test, csápdobolás (szájtól szájig etetés) |
-| `rest` | 60 | Behúzott lábak, lassú potroh-„légzés” (éjszaka) |
+| `rest` | 90 | Leeresztett test és fej, hátrahajtott csápok, lassú potroh-„légzés”, a lábak a földön (szundítás éjjel és a déli pihenőben) |
 | `dead` | 1 | Behúzott lábak (tetem; a színét deszaturált palettasor adja) |
 | `lay` | 72 | Csak a királynőnél: potrohhajlítás, petelerakás |
 | `dealate` | 48 | Csak a királynőnél: a szárnyak letörése a leszállás után |
@@ -295,18 +295,23 @@ A Three.js-ben nincs példányosított, csontozott háló, és 300 külön `Skin
 - **Anyag:** alapszín × háromsíkú (triplanar) szemcsetextúra (±12%); alacsony fokozaton síkvetítés. A nedvesség egy kis textúrából sötétít (×0,62) és enyhe csillogást ad, újrahálózás nélkül; a szelet és a felszín külön mezőt kap.
 - **Olvashatóság:** a Lasius niger szinte fekete, ezért a járatoknak világosnak kell lenniük. A fő fény kb. 30°-kal tér el a nézési iránytól, a takarás alsó határa 0,55, a járatok belseje enyhe meleg derítést kap, a hangyák pedig peremfényt és szemcsillanást. Tesztelhető szabály: a falak fénysűrűsége minden napszakban legalább 0,30, a hangyáké legfeljebb 0,08.
 - **Időjárás:** az eső és a hó egyetlen példányosított részecskeréteg a kamera körül; a nedves terep sötétebb és csillogóbb, télen dér- és hóréteg kerül a felfelé néző felületekre (a normális és egy évszakos tényező alapján, az anyagban).
-- **Fények:** a `LightingRig` hat napszaki kulcsállás között interpolál (a nap színe, erőssége és iránya az évszak napmagasságával, égbolt-fény, háttérátmenet), 1 Hz-en. Borult időben lágyabb, szórtabb fény. Éjjel holdfény és kék környezeti fény, alsó expozíciós határral, hogy a játék éjjel is olvasható maradjon.
+- **Fények** (M1-12, [ADR-0030](adr/0030-napszak-harmat-es-beallitasok.md)): a `gardenDaylight` hat kulcsállás között interpolál a napmagasság szerint (−12°, −4°, 2°, 12°, 35°, 60°): a nap színe és erőssége, az égbolt és a talaj színe, a köd és a háttér fényereje. A nap iránya az évszak és a napidő szerinti valódi irány, de sosem 10° alól.
+  - Az időjárás szorzója és árnyalata erre rakódik: borult időben lágyabb, esőben sötétebb, kánikulában melegebb fény.
+  - Éjjel holdfény fix irányból (50° magasan, 210° felől) és kék környezeti fény, alsó határral (nap 0,3, égbolt 0,5), hogy a játék éjjel is olvasható maradjon.
+  - A `LightingRig` a fényerőt, a színeket és az irányt képkockánként simítja; az árnyék csak akkor rajzolódik újra, ha az irány érezhetően változott.
+  - A szelet a déli fényt kapja, éjjel legfeljebb 35%-kal halványabban és kissé kékebben.
+  - **Harmat:** a fűszálak a csúcsuk felé fényesebbek (érdesség 0,78 → 0,28) és ezüstösebbek, a csúcsok 11%-a csillog.
 - **Utóeffektek előkészítése:** semleges (Neutral) tónusleképezés az első naptól; a szemcsillanások 1,0 feletti fényességgel készülnek, hogy a későbbi ragyogás-effekt megfogja őket. A „miniatűr” hatás később tilt-shift lesz (képernyő-függőleges szerinti elmosás); a realisztikusabb irányban a felszíni nézet mélységélességet is kaphat.
 
 ### Minőségi fokozatok
 
 | Fokozat | Árnyék | Árnyékot vető hangyák | Fű (csomó/dm²) | Élsimítás / DPR |
 | --- | --- | --- | ---: | --- |
-| Magas | 2048, lágy, minden képkockában | A látható részletességi szint | 300 | MSAA 4 / ≤ 1,5 |
-| Közepes (alap) | 1024, 30 Hz | LOD2 helyettes | 120 | MSAA 4 / 1 |
-| Alacsony | Nincs; takarás és hassötétítés helyette | Nincs | 50 | Nincs / 0,75–1 |
+| Magas | 2048, minden képkockában | A két részletesebb szint | 300 | MSAA / ≤ 2 |
+| Közepes (alap) | 1024, minden második képkockában | A két részletesebb szint | 120 | MSAA / ≤ 2 |
+| Alacsony | Nincs | Nincs | 50 | Nincs / ≤ 1 |
 
-A fokozatok a fű sűrűségét és a növények részletességét is állítják; a fűsűrűségeket az M0-07 mérése rögzítette. A `PerfGovernor` (M5) 120 képkocka p95 értékét figyeli, és előbb a felbontást, aztán a fokozatot csökkenti.
+A fokozatot a játékos a beállításokban választja (M1-12); a gépen marad, és újratöltés után érvényes. A fűsűrűségeket az M0-07 mérése rögzítette. Később a fokozat a növények részletességét és a lágy árnyékot is állíthatja. A `PerfGovernor` (M5) 120 képkocka p95 értékét figyeli, és előbb a felbontást, aztán a fokozatot csökkenti.
 
 ## Betöltés a játékban
 

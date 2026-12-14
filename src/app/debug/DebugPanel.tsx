@@ -1,4 +1,8 @@
-import type { DebugController } from '@application/controllers/DebugController';
+import {
+  type DebugController,
+  TIME_OF_DAY_PRESETS,
+  type TimeOfDayPreset,
+} from '@application/controllers/DebugController';
 import { LOOP_SPEEDS } from '@application/loop/loopTiming';
 import type {
   DebugViewModel,
@@ -18,6 +22,7 @@ import {
   formatDuration,
   formatHash,
   formatInteger,
+  formatMinuteOfDay,
   formatMs,
   formatPrecise,
 } from '@ui/i18n/format';
@@ -173,6 +178,7 @@ export function DebugPanel({ controller, view, onNewColony }: DebugPanelProps) {
       {vm.climate && (
         <ClimateGroup climate={vm.climate} onSet={(kind) => controller.setWeather(kind)} />
       )}
+      {vm.day && <DayGroup day={vm.day} onSet={(preset) => controller.setTimeOfDay(preset)} />}
       {vm.colony && <ColonyGroup colony={vm.colony} onNewColony={onNewColony} />}
       {vm.labor && (
         <LaborGroup
@@ -320,6 +326,52 @@ function LaborGroup(props: {
         <button type="button" data-testid="debug-add-waste" onClick={props.onAddWaste}>
           {t('debug.addWasteButton', { mg: formatInteger(WASTE_BALANCE.debugAddMg) })}
         </button>
+      </Choice>
+    </Group>
+  );
+}
+
+/** The time of day (M1-12): it can be held at dawn, morning, noon, dusk or midnight. */
+function DayGroup(props: {
+  day: NonNullable<View['day']>;
+  onSet: (preset: TimeOfDayPreset | null) => void;
+}) {
+  const { day } = props;
+  const time = formatMinuteOfDay(day.minute);
+  const phase = t(`debug.dayPhase.${day.phase}`);
+  const dew = formatPrecise(day.dew);
+  const share = formatInteger(day.outsideShare * 100);
+  return (
+    <Group title={t('debug.day')}>
+      <Value label={t('debug.dayNow')} testId="debug-day" raw={day.minute}>
+        <span data-phase={day.phase}>
+          {t(day.held ? 'debug.dayHeld' : 'debug.dayValue', { time, phase })}
+        </span>
+      </Value>
+      <Value label={t('debug.dayEffects')} testId="debug-day-effects">
+        {day.follow
+          ? t(day.middayRest ? 'debug.dayEffectsRest' : 'debug.dayEffectsValue', { dew, share })
+          : t('debug.dayFollowOff', { dew })}
+      </Value>
+      <Choice label={t('debug.setTimeOfDay')}>
+        <button
+          type="button"
+          data-testid="debug-time-real"
+          aria-pressed={!day.held}
+          onClick={() => props.onSet(null)}
+        >
+          {t('debug.timeOfDay.real')}
+        </button>
+        {TIME_OF_DAY_PRESETS.map((preset) => (
+          <button
+            key={preset}
+            type="button"
+            data-testid={`debug-time-${preset}`}
+            onClick={() => props.onSet(preset)}
+          >
+            {t(`debug.timeOfDay.${preset}`)}
+          </button>
+        ))}
       </Choice>
     </Group>
   );

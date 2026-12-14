@@ -106,6 +106,14 @@ export class ColonyLabor implements Hashable {
     this.trips = parts.trips;
   }
 
+  /** How many of the colony's ants are in `region` (the garden, the nest). */
+  countIn(region: RegionId): number {
+    const { agents, moves } = this;
+    let count = 0;
+    for (let i = 0; i < agents.count; i++) if (moves.region[i] === region) count++;
+    return count;
+  }
+
   save(): SavedLabor {
     const { agents, moves, route, jobs, trips } = this;
     const ants: SavedAgent[] = [];

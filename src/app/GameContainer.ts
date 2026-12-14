@@ -1,6 +1,7 @@
 import { ColonyController } from '@application/controllers/ColonyController';
 import { DebugController } from '@application/controllers/DebugController';
 import { SelectionController } from '@application/controllers/SelectionController';
+import { SettingsController } from '@application/controllers/SettingsController';
 import { ViewController } from '@application/controllers/ViewController';
 import { LocalSimulationPort } from '@application/LocalSimulationPort';
 import { DiscardGapPolicy } from '@application/loop/DiscardGapPolicy';
@@ -10,18 +11,21 @@ import { AUTOSAVE_INTERVAL_MS } from '@application/loop/loopTiming';
 import { TimeKeeper } from '@application/loop/TimeKeeper';
 import type { FrameScheduler } from '@application/ports/FrameScheduler';
 import type { SaveProblem, SaveRepository } from '@application/ports/SaveRepository';
+import type { SettingsStore } from '@application/ports/SettingsStore';
 import type { WallClock } from '@application/ports/WallClock';
 import { AntCardPresenter } from '@application/presenters/AntCardPresenter';
 import { DebugPresenter, type StartInfo } from '@application/presenters/DebugPresenter';
 import { DirectivesPresenter } from '@application/presenters/DirectivesPresenter';
 import { HudPresenter } from '@application/presenters/HudPresenter';
 import { PresenterScheduler } from '@application/presenters/PresenterScheduler';
+import { SettingsPresenter } from '@application/presenters/SettingsPresenter';
 import { ViewPresenter } from '@application/presenters/ViewPresenter';
 import { SaveService } from '@application/SaveService';
 import type { SimulationPort } from '@application/SimulationPort';
 import { SnapshotBuffer } from '@application/SnapshotBuffer';
 import { APHID_BALANCE } from '@content/balance/aphids';
 import { STARTING_COLONY } from '@content/balance/colony';
+import { DAY_BALANCE } from '@content/balance/day';
 import { DIRECTIVES_BALANCE } from '@content/balance/directives';
 import { FOOD_BALANCE } from '@content/balance/food';
 import { NEEDS_BALANCE } from '@content/balance/needs';
@@ -64,6 +68,10 @@ import { SoilMaterialTable } from '@domain/soil/SoilMaterial';
 import { soilCommandHandlers } from '@domain/soil/soilCommandHandlers';
 import type { VoxelGrid } from '@domain/soil/VoxelGrid';
 import { SpeciesProfile } from '@domain/species/SpeciesProfile';
+import { type Calendar, FixedOffsetCalendar } from '@domain/time/Calendar';
+import { DayCycle } from '@domain/time/DayCycle';
+import { DaySystem } from '@domain/time/DaySystem';
+import { DAY_COMMAND_HANDLERS } from '@domain/time/dayCommandHandlers';
 import { GameClock } from '@domain/time/GameClock';
 import type { GamePhase } from '@domain/time/GamePhase';
 import { TimeController } from '@domain/time/TimeController';
@@ -78,6 +86,11 @@ import { MarkRegistry } from '@domain/world/MarkRegistry';
 import { markCommandHandlers } from '@domain/world/markCommandHandlers';
 import { SurfaceFood } from '@domain/world/SurfaceFood';
 import { nestZones, type Zone, zoneFor } from '@domain/world/Zone';
+import {
+  type KeyValueStorage,
+  LocalSettingsStore,
+} from '@infrastructure/settings/LocalSettingsStore';
+import { BrowserCalendar } from '@infrastructure/time/BrowserCalendar';
 import { BrowserWallClock } from '@infrastructure/time/BrowserWallClock';
 import { RafFrameScheduler } from '@infrastructure/time/RafFrameScheduler';
 import { type ColonyWork, createColonyLabor } from './colonyLabor';
@@ -108,6 +121,10 @@ export interface Platform {
   readonly frames: FrameScheduler;
   /** Where the game is saved; without one nothing is (tests). */
   readonly saves?: SaveRepository | null;
+  /** The player's time zone (M1-12); without one UTC (tests). */
+  readonly calendar?: Calendar;
+  /** Where the device's settings are kept (M1-12); without one the defaults, unsaved (tests). */
+  readonly settings?: SettingsStore | null;
 }
 
 /** The places of the game: the garden patch and the nest slice under it. */
@@ -140,6 +157,9 @@ export class GameContainer {
   /** The HUD's garden ↔ nest switch; the 3D view attaches its scene to it. */
   readonly views = new ViewController();
   readonly viewPresenter: ViewPresenter;
+  /** The settings panel (M1-12): the ants' following of the day, the device's quality. */
+  readonly settings: SettingsController;
+  readonly settingsPresenter: SettingsPresenter;
   /** The picked ant and its card (M1-03). */
   readonly selection: SelectionController;
   readonly antCard: AntCardPresenter;
@@ -204,6 +224,8 @@ export class GameContainer {
       loaded.moisture && moistureRules.fits(loaded.moisture)
         ? loaded.moisture
         : moistureRules.fresh();
+    // …and before M1-12 no day: the ants follow the time of day (ADR-0030).
+    const day = loaded.day ?? new DayCycle(null, DAY_BALANCE);
     if (resume?.game.world.colony?.stores?.water === null) {
       stockReserve(colony, species, STARTING_COLONY.reserveBioDays, ['water']);
     }
@@ -239,6 +261,7 @@ export class GameContainer {
       marks,
       weather,
       moisture,
+      day,
     };
     const economy = new RuleSystem(
       [
@@ -262,9 +285,16 @@ export class GameContainer {
     });
     const herds = new AphidSystem(APHID_BALANCE, this.work.tending);
     const climate = new ClimateSystem(chain, WEATHER_BALANCE, moistureRules, MOISTURE_BALANCE);
-    // The weather first: the work, the rules and the food read it.
+    const daylight = new DaySystem(
+      platform.calendar ?? new FixedOffsetCalendar(),
+      DAY_BALANCE,
+      species,
+      NEEDS_BALANCE.fullBioDays,
+    );
+    daylight.settle(state);
+    // The weather and the time of day first: the work, the rules and the food read them.
     const scheduler = new SystemScheduler(
-      [climate, ...this.work.systems, economy, garden, herds],
+      [climate, daylight, ...this.work.systems, economy, garden, herds],
       BASE_STEP_MS,
     );
     // A system the save does not know yet starts at the save's clock, not at zero.
@@ -278,6 +308,7 @@ export class GameContainer {
         ...COLONY_COMMAND_HANDLERS,
         ...foodCommandHandlers(spawner, FOOD_BALANCE.slotMs),
         ...WEATHER_COMMAND_HANDLERS,
+        ...DAY_COMMAND_HANDLERS,
         ...WORK_SHARE_COMMAND_HANDLERS,
         ...markCommandHandlers(DIRECTIVES_BALANCE.marks, {
           halfMm: GARDEN_PATCH.sizeMm / 2,
@@ -353,6 +384,9 @@ export class GameContainer {
       DIRECTIVES_BALANCE.marks.maxMarks,
     );
     this.#presenters.add(this.directivesPresenter);
+    this.settings = new SettingsController(port, platform.settings ?? null);
+    this.settingsPresenter = new SettingsPresenter(port, this.settings);
+    this.#presenters.add(this.settingsPresenter);
 
     if (options.debug) {
       const presenter = new DebugPresenter({
@@ -366,7 +400,15 @@ export class GameContainer {
         saves: this.saves,
       });
       this.#presenters.add(presenter);
-      this.debug = { controller: new DebugController(port, this.loop, this.saves), presenter };
+      this.debug = {
+        controller: new DebugController(
+          port,
+          this.loop,
+          this.saves,
+          DAY_BALANCE.debug.morningAfterSunriseMin,
+        ),
+        presenter,
+      };
     } else {
       this.debug = null;
     }
@@ -409,6 +451,7 @@ function newGameState(options: GameOptions): SimState {
     marks: null,
     weather: null,
     moisture: null,
+    day: null,
   };
 }
 
@@ -433,5 +476,20 @@ function newColony(
 
 /** The browser's clocks and frames; `saves` is the repository the boot loaded from. */
 export function browserPlatform(saves: SaveRepository | null = null): Platform {
-  return { wallClock: new BrowserWallClock(), frames: new RafFrameScheduler(), saves };
+  return {
+    wallClock: new BrowserWallClock(),
+    frames: new RafFrameScheduler(),
+    saves,
+    calendar: new BrowserCalendar(),
+    settings: new LocalSettingsStore(browserStorage()),
+  };
+}
+
+/** The browser's local storage, or none where it is refused (some private modes). */
+function browserStorage(): KeyValueStorage | null {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
 }

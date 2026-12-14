@@ -39,6 +39,8 @@ export interface WeatherBadge {
   readonly forced: boolean;
   /** The ants wait it out in the nest. */
   readonly sheltering: boolean;
+  /** The midday rest in drought or heat (M1-12): the ants keep in until the afternoon. */
+  readonly middayRest: boolean;
   /** The coming hours, one per hour. */
   readonly forecast: readonly ForecastHour[];
 }
@@ -87,10 +89,12 @@ export class HudPresenter extends Presenter<HudViewModel> {
   static #weather(port: SimulationPort, previous: WeatherBadge | null): WeatherBadge | null {
     const info = port.query({ type: 'Weather' });
     if (!info) return null;
+    const middayRest = port.query({ type: 'Day' })?.middayRest ?? false;
     const first = info.slotStart + info.slotMs;
     if (
       previous &&
       previous.kind === info.kind &&
+      previous.middayRest === middayRest &&
       previous.since === info.since &&
       previous.forced === (info.forced !== null) &&
       previous.forecast[0]?.at === first &&
@@ -104,6 +108,7 @@ export class HudPresenter extends Presenter<HudViewModel> {
       since: info.since,
       forced: info.forced !== null,
       sheltering: info.sheltering,
+      middayRest,
       forecast: info.forecast.map((kind, k) => ({ at: first + k * info.slotMs, kind })),
     };
   }

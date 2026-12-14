@@ -12,6 +12,7 @@ import { Simulation } from '@domain/sim/Simulation';
 import { SystemScheduler } from '@domain/sim/SystemScheduler';
 import { BASE_STEP_MS } from '@domain/sim/timing';
 import { soilCommandHandlers } from '@domain/soil/soilCommandHandlers';
+import { DAY_COMMAND_HANDLERS } from '@domain/time/dayCommandHandlers';
 import { GameClock } from '@domain/time/GameClock';
 import type { GamePhase } from '@domain/time/GamePhase';
 import { TimeController } from '@domain/time/TimeController';
@@ -44,6 +45,7 @@ export function createState(seed = 1, phase: GamePhase = 'established'): SimStat
     marks: null,
     weather: null,
     moisture: null,
+    day: null,
   };
 }
 
@@ -83,5 +85,6 @@ export function testCommandHandlers() {
     ...WORK_SHARE_COMMAND_HANDLERS,
     ...NO_GARDEN_MARK_HANDLERS,
     ...WEATHER_COMMAND_HANDLERS,
+    ...DAY_COMMAND_HANDLERS,
   };
 }

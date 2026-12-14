@@ -1,0 +1,47 @@
+import {
+  DEFAULT_DEVICE_SETTINGS,
+  type DeviceSettings,
+  isQualityTier,
+  type SettingsStore,
+} from '@application/ports/SettingsStore';
+
+const KEY = 'hangyavilag.settings';
+
+/** The part of the browser's storage the store needs; tests pass a map. */
+export interface KeyValueStorage {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+}
+
+/**
+ * The device's settings in the browser's local storage (M1-12), as JSON under one key. What is
+ * missing or unreadable falls back to the defaults; a storage that refuses to write (private
+ * mode, full) keeps the setting for this session only.
+ */
+export class LocalSettingsStore implements SettingsStore {
+  readonly #storage: KeyValueStorage | null;
+
+  constructor(storage: KeyValueStorage | null) {
+    this.#storage = storage;
+  }
+
+  load(): DeviceSettings {
+    let raw: unknown = null;
+    try {
+      const text = this.#storage?.getItem(KEY) ?? null;
+      raw = text === null ? null : JSON.parse(text);
+    } catch {
+      raw = null;
+    }
+    const quality = (raw as { quality?: unknown } | null)?.quality;
+    return { quality: isQualityTier(quality) ? quality : DEFAULT_DEVICE_SETTINGS.quality };
+  }
+
+  save(settings: DeviceSettings): void {
+    try {
+      this.#storage?.setItem(KEY, JSON.stringify(settings));
+    } catch {
+      // Private mode or a full storage: the setting lasts until the tab closes.
+    }
+  }
+}

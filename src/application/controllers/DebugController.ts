@@ -6,16 +6,47 @@ import type { LoopSpeed } from '../loop/loopTiming';
 import type { SaveService } from '../SaveService';
 import type { SimulationPort } from '../SimulationPort';
 
+/** The debug panel's times of day (M1-12); null: the real one. */
+export const TIME_OF_DAY_PRESETS = ['dawn', 'morning', 'noon', 'dusk', 'midnight'] as const;
+export type TimeOfDayPreset = (typeof TIME_OF_DAY_PRESETS)[number];
+
+const MINUTES_PER_DAY = 1_440;
+
 /** Debug panel actions. Model changes go through commands; loop controls act on the loop. */
 export class DebugController {
   readonly #port: SimulationPort;
   readonly #loop: GameLoop;
   readonly #saves: SaveService | null;
 
-  constructor(port: SimulationPort, loop: GameLoop, saves: SaveService | null = null) {
+  readonly #morningAfterSunriseMin: number;
+
+  constructor(
+    port: SimulationPort,
+    loop: GameLoop,
+    saves: SaveService | null = null,
+    morningAfterSunriseMin = 0,
+  ) {
     this.#port = port;
     this.#loop = loop;
     this.#saves = saves;
+    this.#morningAfterSunriseMin = morningAfterSunriseMin;
+  }
+
+  /**
+   * Holds the garden's time of day (M1-12) at sunrise, a morning hour, noon, sunset or
+   * midnight of today; null lets the real time of day back.
+   */
+  setTimeOfDay(preset: TimeOfDayPreset | null): void {
+    const day = this.#port.query({ type: 'Day' });
+    if (!day) return;
+    let minute: number | null = null;
+    if (preset === 'dawn') minute = day.sunriseMin;
+    else if (preset === 'morning') minute = day.sunriseMin + this.#morningAfterSunriseMin;
+    else if (preset === 'noon') minute = (day.sunriseMin + day.sunsetMin) / 2;
+    else if (preset === 'dusk') minute = day.sunsetMin;
+    else if (preset === 'midnight') minute = 0;
+    if (minute !== null) minute = (Math.round(minute) + MINUTES_PER_DAY) % MINUTES_PER_DAY;
+    this.#port.send({ type: 'DebugSetTimeOfDay', minute });
   }
 
   /** Writes the game now (also while paused). */

@@ -1,5 +1,6 @@
 import type { HudViewModel, NeedMeter, WeatherBadge } from '@application/presenters/HudPresenter';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
+import type { ReactNode } from 'react';
 import { NeedIcon } from '../components/NeedIcon';
 import { Stamp } from '../components/Stamp';
 import { WeatherIcon } from '../components/WeatherIcon';
@@ -10,10 +11,12 @@ import styles from './ColonyHud.module.css';
 
 export interface ColonyHudProps {
   readonly hud: ViewModelSource<HudViewModel>;
+  /** The settings gear and its page (M1-12), at the end of the headline. */
+  readonly tools?: ReactNode;
 }
 
 /** The colony's heads-up display: phase, colony age, tempo, the meters and the weather. */
-export function ColonyHud({ hud }: ColonyHudProps) {
+export function ColonyHud({ hud, tools }: ColonyHudProps) {
   const { phase, colonyDay, accelerated, bioScale, needs, weather } = useViewModel(hud);
   return (
     <section className={styles.card} aria-label={t('hud.label')}>
@@ -30,6 +33,7 @@ export function ColonyHud({ hud }: ColonyHudProps) {
             title={t('hud.acceleratedHint', { scale: formatInteger(bioScale) })}
           />
         )}
+        {tools}
       </div>
       {needs.length > 0 && (
         <ul className={styles.needs} aria-label={t('hud.needs')}>
@@ -62,6 +66,9 @@ function Weather({ weather }: { readonly weather: WeatherBadge }) {
         <span className={styles.weatherName}>{name}</span>
         <span className={styles.since}>{since}</span>
         {weather.forced && <Stamp text={t('weather.forced')} title={t('weather.forcedHint')} />}
+        {weather.middayRest && (
+          <Stamp text={t('weather.middayRest')} title={t('weather.middayRestHint')} />
+        )}
       </span>
       <ol className={styles.forecast} aria-label={t('weather.forecast')}>
         {weather.forecast.map((hour) => {

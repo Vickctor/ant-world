@@ -6,6 +6,7 @@ import type { RngState } from '../core/Rng';
 import type { SavedLabor } from '../labor/ColonyLabor';
 import type { ShareTable } from '../labor/WorkShares';
 import type { SoilMaterialId } from '../soil/SoilMaterial';
+import type { SavedDay } from '../time/DayCycle';
 import type { GamePhase } from '../time/GamePhase';
 import type { SavedAphids } from '../world/AphidColony';
 import type { FoodItemData } from '../world/FoodItem';
@@ -18,7 +19,7 @@ import type { SystemTiming } from './SystemScheduler';
  * refused (ADR-0018). Raising it needs a migration and a golden save of the old version
  * (`tests/golden-saves`).
  */
-export const SAVE_SCHEMA_VERSION = 9;
+export const SAVE_SCHEMA_VERSION = 10;
 
 /**
  * The whole model as plain data: what `serialize` writes and `hydrate` reads. Typed arrays
@@ -91,6 +92,11 @@ export interface SavedWorld {
    * soil starts at the balance's moisture.
    */
   readonly moisture: SavedMoisture | null;
+  /**
+   * The player's day setting and the debug hold (M1-12, schema 10); null without a garden, or
+   * in older saves, whose ants follow the day.
+   */
+  readonly day: SavedDay | null;
 }
 
 export interface SavedFood {
