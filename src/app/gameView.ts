@@ -1,0 +1,39 @@
+import { DIRECTIVES_BALANCE } from '@content/balance/directives';
+import type { RenderBackend } from '@view3d/gfx/RendererFactory';
+import type { GameContainer } from './GameContainer';
+import { GameView } from './scene/GameView';
+
+/** Asked a few times a second by the 3D view: one object, so the frame path allocates nothing. */
+const FOOD_QUERY = { type: 'Food' } as const;
+const APHIDS_QUERY = { type: 'Aphids' } as const;
+const MARKS_QUERY = { type: 'Marks' } as const;
+const WEATHER_QUERY = { type: 'Weather' } as const;
+const MOISTURE_QUERY = { type: 'Moisture' } as const;
+const WASTE_QUERY = { type: 'Waste' } as const;
+const BROOD_QUERY = { type: 'Brood' } as const;
+const DAY_QUERY = { type: 'Day' } as const;
+
+/** The 3D view of `game`: it sees the port's answers and the snapshots, never the model. */
+export function gameView(game: GameContainer, backend: RenderBackend): GameView {
+  return new GameView({
+    ground: game.world.ground,
+    nest: game.world.nest,
+    ants: game.snapshots,
+    antBlend: game.snapshotBlend,
+    food: () => game.port.query(FOOD_QUERY),
+    aphids: () => game.port.query(APHIDS_QUERY),
+    marks: () => game.port.query(MARKS_QUERY),
+    weather: () => game.port.query(WEATHER_QUERY),
+    moisture: () => game.port.query(MOISTURE_QUERY),
+    waste: () => game.port.query(WASTE_QUERY),
+    brood: () => game.port.query(BROOD_QUERY),
+    day: () => game.port.query(DAY_QUERY),
+    quality: game.settings.applied,
+    directives: game.directives,
+    markRadiusMm: DIRECTIVES_BALANCE.marks.defaultRadiusMm,
+    selection: game.selection,
+    views: game.views,
+    onViewChange: () => game.viewPresenter.refresh(),
+    backend,
+  });
+}

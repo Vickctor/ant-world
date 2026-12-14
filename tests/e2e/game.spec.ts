@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { openColony } from './support/newColony';
 
 /**
  * How long the view button may stay locked while the camera moves between the views. The move
@@ -45,7 +46,7 @@ test('the garden draws, and the view button goes down into the nest and back', a
     }
   });
 
-  await page.goto('/?backend=webgl2');
+  await openColony(page, '/?backend=webgl2');
   await expect(page.getByTestId('game-canvas')).toBeVisible();
   const button = page.getByTestId('view-switch');
   // The button appears once the scene is up.
@@ -72,7 +73,7 @@ test('the garden draws, and the view button goes down into the nest and back', a
  * the name can be changed, and Esc lets go of it.
  */
 test('a click on an ant opens its card; it can be renamed, and Esc closes it', async ({ page }) => {
-  await page.goto('/?backend=webgl2&seed=5');
+  await openColony(page, '/?backend=webgl2&seed=5');
   const button = page.getByTestId('view-switch');
   await expect(button).toHaveAttribute('data-view', 'garden', { timeout: 20_000 });
   await button.click();

@@ -52,6 +52,8 @@ export interface LayingFactors {
   care: number;
   /** Room in the colony (COLONY_LIMITS). */
   room: number;
+  /** Her condition (M2-03): a long famine or drought weakens her. */
+  health: number;
   /** Eggs a biological day: the product of them all; 0 without a queen. */
   perDay: number;
 }
@@ -68,6 +70,7 @@ export function emptyLayingFactors(): LayingFactors {
     load: 0,
     care: 0,
     room: 0,
+    health: 0,
     perDay: 0,
   };
 }
@@ -85,8 +88,8 @@ export interface LayingInput {
  * colony's size: a slow constant laying grows towards a ceiling as the workers grow, and it
  * answers to everything a real queen does: her age, the protein, sugar and water in the
  * stores, the brood chamber's humidity and warmth, how many young each worker already has to
- * nurse, how well the nurses keep up and feed her (M2-02), and the room in the colony. The
- * season joins with M4.
+ * nurse, how well the nurses keep up and feed her (M2-02), the room in the colony, and her own
+ * condition after a long famine (M2-03). The season joins with M4.
  *
  * The eggs are counted as an expected value: the fraction of an egg carries over in the
  * brood's laying credit, so many short steps lay what one long one does.
@@ -133,8 +136,10 @@ export class QueenLaying implements Rule {
     const total = population.size + brood.total;
     const from = crowdedFrom * maxAnts;
     out.room = total <= from ? 1 : Math.max(0, (maxAnts - total) / (maxAnts - from));
+    out.health = queen ? queen.condition : 0;
     out.perDay = queen
       ? out.size *
+        out.health *
         out.age *
         out.protein *
         out.sugar *

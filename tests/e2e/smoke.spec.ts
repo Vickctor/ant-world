@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openColony } from './support/newColony';
 
 test('the app boots without errors', async ({ page }) => {
   const errors: string[] = [];
@@ -9,7 +10,7 @@ test('the app boots without errors', async ({ page }) => {
     }
   });
 
-  await page.goto('/');
+  await openColony(page, '/');
 
   await expect(page).toHaveTitle('Hangyavilág');
   await expect(page.getByTestId('app-root')).toBeAttached();

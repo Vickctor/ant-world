@@ -11,6 +11,7 @@ import { useViewModel } from '../hooks/useViewModel';
 import { formatInteger } from '../i18n/format';
 import { t } from '../i18n/t';
 import styles from './AntCard.module.css';
+import { AntLifeStory } from './AntLifeStory';
 
 export interface AntCardProps {
   readonly card: ViewModelSource<AntCardViewModel>;
@@ -20,8 +21,10 @@ export interface AntCardProps {
 const DAYS_PER_YEAR = 365;
 
 /**
- * The picked ant's journal card (M1-03): its name (click to rename), caste, age and what it is
- * doing. Esc or the close mark lets go of it; "Kövesd" follows it again after a drag.
+ * The picked ant's journal card (M1-03): its name (click to rename), caste, age, what it is
+ * doing and its life story (M2-03). Esc or the close mark lets go of it; "Kövesd" follows it
+ * again after a drag. The card of an ant that is gone is its memorial: nothing to rename or
+ * follow.
  */
 export function AntCard({ card: source, selection }: AntCardProps) {
   const { card, following } = useViewModel(source);
@@ -35,7 +38,12 @@ export function AntCard({ card: source, selection }: AntCardProps) {
   }, [card, selection]);
   if (!card) return null;
   return (
-    <section className={styles.card} aria-label={t('antCard.label')} data-testid="ant-card">
+    <section
+      className={styles.card}
+      aria-label={t('antCard.label')}
+      data-testid="ant-card"
+      data-gone={card.gone !== null}
+    >
       <button
         type="button"
         className={styles.close}
@@ -45,26 +53,42 @@ export function AntCard({ card: source, selection }: AntCardProps) {
       >
         ×
       </button>
-      <AntName key={card.id} name={card.name} onRename={(name) => selection.rename(name)} />
+      {card.gone ? (
+        <h2 className={styles.name} data-testid="ant-card-name">
+          {card.name}
+        </h2>
+      ) : (
+        <AntName key={card.id} name={card.name} onRename={(name) => selection.rename(name)} />
+      )}
       <p className={styles.entry} data-testid="ant-card-entry">
-        {entry(card)}
+        {card.gone ? farewell(card, card.gone) : entry(card)}
       </p>
+      <AntLifeStory card={card} />
       <div className={styles.actions}>
-        {following ? (
-          <Stamp text={t('antCard.following')} title={t('antCard.followingHint')} />
-        ) : (
-          <button
-            type="button"
-            className={styles.follow}
-            title={t('antCard.followHint')}
-            data-testid="ant-card-follow"
-            onClick={() => selection.follow()}
-          >
-            {t('antCard.follow')}
-          </button>
-        )}
+        <Actions gone={card.gone !== null} following={following} selection={selection} />
       </div>
     </section>
+  );
+}
+
+/** A memorial's stamp; for a living ant whether the camera follows it, or the button for it. */
+function Actions(props: { gone: boolean; following: boolean; selection: SelectionController }) {
+  if (props.gone) {
+    return <Stamp text={t('antCard.memorial')} title={t('antCard.memorialHint')} />;
+  }
+  if (props.following) {
+    return <Stamp text={t('antCard.following')} title={t('antCard.followingHint')} />;
+  }
+  return (
+    <button
+      type="button"
+      className={styles.follow}
+      title={t('antCard.followHint')}
+      data-testid="ant-card-follow"
+      onClick={() => props.selection.follow()}
+    >
+      {t('antCard.follow')}
+    </button>
   );
 }
 
@@ -132,6 +156,23 @@ function AntName(props: { name: string; onRename: (name: string) => void }) {
       </button>
     </h2>
   );
+}
+
+/** A memorial's line: "dolgozó, 31 napot élt. Megöregedett, és elpusztult (3 napja)." */
+function farewell(card: AntCardModel, gone: NonNullable<AntCardModel['gone']>): string {
+  const lived =
+    card.ageDays < 1
+      ? t('antCard.gone.lived.new')
+      : card.ageDays < DAYS_PER_YEAR
+        ? t('antCard.gone.lived.days', { days: formatInteger(card.ageDays) })
+        : t('antCard.gone.lived.years', {
+            years: formatInteger(Math.floor(card.ageDays / DAYS_PER_YEAR)),
+          });
+  const ago =
+    gone.daysAgo < 1
+      ? t('antCard.gone.ago.today')
+      : t('antCard.gone.ago.days', { days: formatInteger(gone.daysAgo) });
+  return t(`antCard.gone.${gone.cause}`, { caste: t(`antCard.caste.${card.caste}`), lived, ago });
 }
 
 /** "dolgozó, 4 napos, épp pihen a fiókakamrában." */

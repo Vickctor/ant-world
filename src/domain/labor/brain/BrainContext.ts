@@ -72,10 +72,14 @@ export interface BrainContext {
    * M2-02 not those of nursing age.
    */
   resting: boolean;
+  /** How fast the ants walk now, 0 … 1: hunger and thirst slow them (M2-03). */
+  pace: number;
   events: EventSink;
   tick: number;
   /** Motion time now, and since the last tick (ms). */
   simMs: number;
   dtMs: number;
   bioMs: number;
+  /** Biological time since the last tick (ms): the time outside the nest wears an ant (M2-03). */
+  dtBio: number;
 }

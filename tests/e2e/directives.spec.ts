@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openColony } from './support/newColony';
 
 /**
  * The colony's directives (M1-08, ADR-0026): the panel moves the work split, and a tool
@@ -13,7 +14,7 @@ test('the panel splits the work and marks the garden', async ({ page }) => {
   page.on('console', (message) => {
     if (message.type() === 'error') errors.push(message.text());
   });
-  await page.goto('/?backend=webgl2&seed=5');
+  await openColony(page, '/?backend=webgl2&seed=5');
   await expect(page.getByTestId('view-switch')).toHaveAttribute('data-view', 'garden', {
     timeout: 20_000,
   });

@@ -1,5 +1,5 @@
 import { LASIUS_NIGER } from '@content/species/lasiusNiger';
-import { SpeciesProfile } from '@domain/species/SpeciesProfile';
+import { type LifespanData, SpeciesProfile } from '@domain/species/SpeciesProfile';
 import { describe, expect, it } from 'vitest';
 import { testColony } from '../../support/colonyFixtures';
 
@@ -45,5 +45,61 @@ describe('SpeciesProfile', () => {
     expect(() => curve(0)).toThrow(RangeError);
     expect(() => curve(Number.NaN)).toThrow(RangeError);
     expect(() => curve(-8)).not.toThrow();
+  });
+});
+
+describe('SpeciesProfile: how long an ant lives (M2-03)', () => {
+  const species = new SpeciesProfile(LASIUS_NIGER);
+  const { worker, queen, outsideWear } = LASIUS_NIGER.lifespan;
+
+  it('has 63 % of a caste dead by its curve’s scale', () => {
+    const luck = 1 - 1 / Math.E;
+    expect(species.lifespanDays('worker', luck)).toBeCloseTo(worker.scaleDays, 9);
+    expect(species.lifespanDays('queen', luck)).toBeCloseTo(queen.scaleDays, 9);
+  });
+
+  it('follows the Weibull curve: the survivors at a lifespan are those with more luck', () => {
+    for (const luck of [0.05, 0.25, 0.5, 0.9, 0.99]) {
+      const days = species.lifespanDays('worker', luck);
+      expect(1 - Math.exp(-((days / worker.scaleDays) ** worker.shape))).toBeCloseTo(luck, 12);
+    }
+  });
+
+  it('gives a longer life for more luck, and a queen a far longer one than a worker', () => {
+    let last = -1;
+    for (let luck = 0; luck < 1; luck += 0.01) {
+      const days = species.lifespanDays('worker', luck);
+      expect(days).toBeGreaterThan(last);
+      expect(species.lifespanDays('queen', luck)).toBeGreaterThanOrEqual(days);
+      last = days;
+    }
+    expect(species.lifespanDays('queen', 0.5)).toBeGreaterThan(
+      5 * species.lifespanDays('worker', 0.5),
+    );
+  });
+
+  it('keeps the lifespan finite whatever the luck', () => {
+    expect(species.lifespanDays('worker', 0)).toBe(0);
+    expect(species.lifespanDays('worker', -3)).toBe(0);
+    const longest = species.lifespanDays('worker', 1);
+    expect(Number.isFinite(longest)).toBe(true);
+    expect(longest).toBeGreaterThan(worker.scaleDays);
+    expect(species.lifespanDays('worker', 7)).toBe(longest);
+  });
+
+  it('serves how much the time outside wears an ant', () => {
+    expect(species.outsideWear).toBe(outsideWear);
+  });
+
+  it('refuses a lifespan curve without a scale or a shape, and a negative wear', () => {
+    const withLife = (life: Partial<LifespanData>) =>
+      new SpeciesProfile({ ...LASIUS_NIGER, lifespan: { ...LASIUS_NIGER.lifespan, ...life } });
+    expect(() => withLife({ worker: { scaleDays: 0, shape: 3 } })).toThrow(RangeError);
+    expect(() => withLife({ worker: { scaleDays: 800, shape: 0 } })).toThrow(RangeError);
+    expect(() => withLife({ queen: { scaleDays: Number.NaN, shape: 4 } })).toThrow(RangeError);
+    expect(() => withLife({ queen: { scaleDays: 7_000, shape: -1 } })).toThrow(RangeError);
+    expect(() => withLife({ outsideWear: -0.1 })).toThrow(RangeError);
+    expect(() => withLife({ outsideWear: Number.NaN })).toThrow(RangeError);
+    expect(() => withLife({ outsideWear: 0 })).not.toThrow();
   });
 });

@@ -1,3 +1,4 @@
+import type { Corpses } from '../colony/Corpses';
 import type { Resource, Stores } from '../colony/Stores';
 import type { Waste } from '../colony/Waste';
 import type { EventSink } from '../core/DomainEvent';
@@ -33,6 +34,11 @@ export interface WorldOps {
   takeWaste(amount: Mg): number;
   /** A cleaner drops its load on the midden. */
   dumpWaste(amount: Mg): void;
+  /**
+   * Picks up the body of dead ant `id` (M2-03); returns its mass (mg), 0 when it is not
+   * there any more.
+   */
+  takeCorpse(id: number): number;
 }
 
 /** What one kind of food is to the ants: how they carry it and how rich it is. */
@@ -61,8 +67,8 @@ export function foodNatures(
 }
 
 /**
- * The colony's world operations on the garden's food, the plants' aphids, the nest's stores
- * and its waste (M1-06, M1-07, M1-10).
+ * The colony's world operations on the garden's food, the plants' aphids, the nest's stores,
+ * its waste and its dead (M1-06, M1-07, M1-10, M2-03).
  */
 export class ColonyWorldOps implements WorldOps {
   readonly #food: SurfaceFood;
@@ -70,6 +76,7 @@ export class ColonyWorldOps implements WorldOps {
   readonly #stores: Stores;
   readonly #waste: Waste;
   readonly #natures: Readonly<Record<FoodKind, FoodNature>>;
+  readonly #corpses: Corpses | null;
 
   constructor(
     food: SurfaceFood,
@@ -77,12 +84,14 @@ export class ColonyWorldOps implements WorldOps {
     stores: Stores,
     waste: Waste,
     natures: Readonly<Record<FoodKind, FoodNature>>,
+    corpses: Corpses | null = null,
   ) {
     this.#food = food;
     this.#aphids = aphids;
     this.#stores = stores;
     this.#waste = waste;
     this.#natures = natures;
+    this.#corpses = corpses;
   }
 
   milkAphids(plant: number, freshMg: number, load: FoodLoad): number {
@@ -126,5 +135,9 @@ export class ColonyWorldOps implements WorldOps {
 
   dumpWaste(amount: Mg): void {
     if (amount > 0) this.#waste.dump(amount);
+  }
+
+  takeCorpse(id: number): number {
+    return this.#corpses?.remove(id)?.massMg ?? 0;
   }
 }

@@ -1,6 +1,6 @@
 import type { SelectionController } from '@application/controllers/SelectionController';
 import type { SnapshotBuffer } from '@application/SnapshotBuffer';
-import { SNAPSHOT_VISUAL_BYTES } from '@domain/sim/RenderSnapshot';
+import { SNAPSHOT_POSE_FLOATS, SNAPSHOT_VISUAL_BYTES } from '@domain/sim/RenderSnapshot';
 import { REGION_NEST } from '@domain/world/Region';
 import type { RegionCrowd } from '@view3d/crowd/RegionCrowd';
 import { type PerspectiveCamera, Quaternion, Vector3 } from '@view3d/gfx/three';
@@ -42,7 +42,8 @@ export interface SelectionViewParts {
  * The picked ant in the 3D view (M1-03, ADR-0021): picking under the pointer, its ring, and
  * the camera that follows it. Following keeps the ant in the middle, switches the view when
  * it walks through the entrance, and moves in after a pick or a switch. Dragging the view
- * lets go of it; zooming and turning do not.
+ * lets go of it; zooming and turning do not. An ant out of the camera's sight is not drawn
+ * (M1-11): the camera goes after it by the snapshot's word.
  */
 export class SelectionView {
   readonly highlight = new SelectionHighlight();
@@ -102,45 +103,66 @@ export class SelectionView {
   }
 
   /** Per frame, after the crowds are written: the ring, and the camera on the ant. */
-  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: legacy (M2-02b, ADR-0033): split it when you next change it
   update(dtSeconds: number): void {
-    const { selection, switcher, director } = this.#parts;
+    const { selection, director } = this.#parts;
     const id = selection.selected;
     director.following = id !== null && selection.following;
     if (id !== this.#lastPicked) {
       this.#lastPicked = id;
       this.#framing = id === null ? 0 : FRAMING_S;
     }
-    if (id === null) {
+    const slot = id === null ? -1 : this.#slotOf(id);
+    if (id === null || slot < 0) {
       this.highlight.hide();
+      // The ant is gone from the world: one the colony remembers keeps its card (M2-03).
+      if (id !== null) selection.lost();
       return;
     }
-    const region = this.#regionOf(id);
-    if (region < 0) {
-      // The ant is gone.
-      this.highlight.hide();
-      selection.clear();
-      return;
-    }
+    const shown = this.#ring(id, dtSeconds);
+    this.#keepUp(slot, shown, dtSeconds);
+  }
+
+  /** Draws the ring round ant `id` where the visible view shows it; returns whether it does. */
+  #ring(id: number, dtSeconds: number): boolean {
+    const { switcher } = this.#parts;
     let scale = -1;
     for (const crowd of this.#parts.crowds[switcher.visible]) {
       scale = crowd.poseOf(id, this.#position, this.#quaternion);
       if (scale >= 0) break;
     }
-    if (scale < 0) {
-      this.highlight.hide();
-    } else {
-      this.highlight.show(this.#position, this.#quaternion, scale, dtSeconds);
-    }
+    if (scale < 0) this.highlight.hide();
+    else this.highlight.show(this.#position, this.#quaternion, scale, dtSeconds);
+    return scale >= 0;
+  }
+
+  /**
+   * The camera goes with the followed ant (snapshot slot `slot`), through the entrance too.
+   * `shown`: the ring found it drawn, and left its place in `#position`.
+   */
+  #keepUp(slot: number, shown: boolean, dtSeconds: number): void {
+    const { selection, switcher, ants } = this.#parts;
     if (!selection.following || switcher.switching) return;
+    const region = ants.current.antVisual[slot * SNAPSHOT_VISUAL_BYTES];
     const view: SceneView = region === REGION_NEST ? 'slice' : 'garden';
     if (view !== switcher.active) {
       // Through the entrance with the ant; on arrival the camera moves in on it again.
       switcher.show(view);
       this.#framing = FRAMING_S;
-    } else if (scale >= 0) {
-      this.#follow(view, dtSeconds);
+      return;
     }
+    // Not drawn where the camera does not look (after a switch it may look elsewhere).
+    if (!shown && !this.#locate(view, slot)) return;
+    this.#follow(view, dtSeconds);
+  }
+
+  /** The world place of the ant in snapshot slot `slot` into `#position`, undrawn as it is. */
+  #locate(view: SceneView, slot: number): boolean {
+    const crowd = this.#parts.crowds[view][0];
+    if (!crowd) return false;
+    const pose = this.#parts.ants.current.antPose;
+    const p = slot * SNAPSHOT_POSE_FLOATS;
+    crowd.toWorld(pose[p] ?? 0, pose[p + 1] ?? 0, pose[p + 2] ?? 0, this.#position);
+    return true;
   }
 
   dispose(): void {
@@ -167,11 +189,11 @@ export class SelectionView {
     }
   }
 
-  /** The region of ant `id` in the newest snapshot, or −1 when it is not there. */
-  #regionOf(id: number): number {
+  /** The slot of ant `id` in the newest snapshot, or −1 when it is not there. */
+  #slotOf(id: number): number {
     const snapshot = this.#parts.ants.current;
     for (let i = 0; i < snapshot.antCount; i++) {
-      if (snapshot.antId[i] === id) return snapshot.antVisual[i * SNAPSHOT_VISUAL_BYTES] ?? -1;
+      if (snapshot.antId[i] === id) return i;
     }
     return -1;
   }

@@ -50,8 +50,11 @@ assets-src/
   raw/                       az 1. fázis kimenete: *.glb, *.png, *.webp (commitolva)
   previews/                  előnézeti képlapok (commitolva)
 tools/assets/                cli.ts doctor.ts gen.ts build.ts check.ts blender.ts paths.ts
-                             sourceManifest.ts validate.ts optimize.ts codegen.ts bakeAnim.ts
+                             sourceManifest.ts optimize.ts codegen.ts bakeAnim.ts
                              adopt.ts exportAdopted.ts
+                             validate.ts (belépő) contract.ts validateProp.ts validateCreature.ts
+                             creatureSkinning.ts creatureClips.ts creatureFeet.ts gltfChecks.ts
+                             validateImage.ts imageSize.ts
 public/assets/               a 2. fázis kimenete (gitignore): models/ tex/ anim/ manifest.json
 src/view3d/assets/           AssetLoader, GltfAssetLoader, PlaceholderFactory, assetIds.gen.ts (commitolva)
 src/view3d/gfx/              az egyetlen hely, ami a three/webgpu, three/tsl és a three-addonokat importálja
@@ -69,7 +72,7 @@ tests/tools/assets/          a Node-eszközök tesztjei (elavulás, validálás,
 | `meshgen/primitives.py` | `MeshBuilder`: bmesh-alapú ellipszoid, csiszolt kő (`gem`), cső, esztergált forma, vékony lemez körvonalból (`slab`: levelek, hajlítással), keresztmetszeteken átvezetett test (`loft`: almacikk, élenként festve); zajosítás, festés normális szerint, talajra helyezés; háromszögelés rögzített lapsorrenddel |
 | `meshgen/ant.py` | A hangya testrészei szintenként (fej, szem csillanással, tor, potrohnyél, potroh, lábszelvények, csápok, rágók), csontonként festve |
 | `creature/spec.py`, `creature/rig.py`, `creature/build.py` | `AntSpec` (arányok, lábak, járás); `RigBuilder` (csontok az `AntSpec`-ből, nem kapcsolt, mind deformáló) és `rig_from_armature` (a csontváz tényleges nyugalmi pózából); a lény építése, megkeresése egy átvett fájlban, részenkénti újragenerálása és közzététele |
-| `anim/kinematics.py`, `anim/gait.py`, `anim/clips.py` | Analitikus kétcsontos IK és csonttranszformációk, háromtámaszú járás és `idle`, a pózokból action |
+| `anim/kinematics.py`, `anim/gait.py`, `anim/clips.py` | Analitikus kétcsontos IK és csonttranszformációk, az oldalára fordult test talajra fektetése (a `dead` klip); háromtámaszú járás, `idle` és a többi klip; a pózokból action |
 | `fingerprint.py` | A részek ujjlenyomata (háló, csontváz, klip, anyagok) az átvett fájlok őrzéséhez |
 | `anim/writer.py` | Az egyetlen fájl, ami action slotokat és kulcskockákat ír |
 | `materials.py`, `bake.py` | Palettaanyag; a háttér és a nagyobb kellékek procedurális anyaga, sütés és renderelés Cyclesszel CPU-n (`render_pixels`), körbeérő elmosás (`blur_wrapping`), WebP-mentés; csempézhető szemcse- és tereptextúra numpy-val |
@@ -108,7 +111,7 @@ A manifestet, a hash-eket és a részek tulajdonosát a Node-oldal kezeli (`tool
 
 ## Szerződés
 
-Minden exportált assetnek meg kell felelnie az alábbiaknak. Az export előtt a `validate.py`, utána a `validate.ts` ellenőrzi, így a kézi Blender-export is ellenőrzés alá esik.
+Minden exportált assetnek meg kell felelnie az alábbiaknak. Az export előtt a `validate.py`, utána a `validate.ts` (és a mellette lévő `validate*.ts`, `creature*.ts` fájlok) ellenőrzi, így a kézi Blender-export is ellenőrzés alá esik.
 
 | Tétel | Szabály |
 | --- | --- |
@@ -130,7 +133,7 @@ A **csontozott modellekre** (lények, `kind: "creature"`) ezen felül:
 | --- | --- |
 | Csontváz | Egyetlen skin, pontosan a szerződés csontjaival (a lenti lista, a `src/view3d/crowd/antRig.ts` sorrendjében); a csontváz neve `<id>_rig` |
 | Részletességi szintek | Mindhárom szint ugyanahhoz a csontvázhoz kötött, egységnyi transzformációval; a LOD1 egyszerűbb, mint a LOD0, a LOD2, mint a LOD1 |
-| Klipek | Kötelező: `idle`, `walk`, `carry_walk`, `feed`, `tend` (M1-07); 30 fps; az action 0..N képkockán, az utolsó kulcs egyezik az elsővel (1e-4-es tűrés a `.glb`-ben) |
+| Klipek | Kötelező: `idle`, `walk`, `carry_walk`, `feed`, `tend` (M1-07), `rest` (M1-12), `dead` (M2-03); 30 fps; az action 0..N képkockán, az utolsó kulcs egyezik az elsővel (1e-4-es tűrés a `.glb`-ben) |
 | Talajkontaktus | A csonttáblán lejátszva minden képkockán legalább három láb a földön, a talpcsúszás a lépéshossz 2%-a alatt; a talppontokat (`feet`) a manifest adja |
 | Manifest | Csontok, foglalatok, klipek (képkocka, fps, a mért legkevesebb talajon lévő láb és csúszás), lépéshossz, testhossz, talppontok, helyettesítő |
 
@@ -189,7 +192,7 @@ root
 | `dig` | 36 | Három váltakozó elsőláb-kaparás, fejbiccentés és harapás |
 | `feed` | 48 | Felemelt test, csápdobolás (szájtól szájig etetés); az M2-02 óta a dajkák is ezzel etetnek, töltik a begyüket, veszik fel és rakják le a fiókákat |
 | `rest` | 90 | Leeresztett test és fej, hátrahajtott csápok, lassú potroh-„légzés”, a lábak a földön (szundítás éjjel és a déli pihenőben) |
-| `dead` | 1 | Behúzott lábak (tetem; a színét deszaturált palettasor adja) |
+| `dead` | 2 | Tetem (M2-03), állókép: a hangya a jobb oldalán fekszik, kissé a hátára fordulva; behúzott fej, az áll alá hajtott csápok, zárt rágók, aláhajló potroh, a hashoz húzott, behajlított lábak. A fej és a potroh a talajon nyugszik, és az alul lévő három láb talpa is, így a talajkontaktus szabálya erre a klipre is áll. Mindkét képkocka ugyanaz a póz: egyetlen képkockát a pipeline nem fogad el (két egyforma kulcsot az exportáló STEP animációként ír ki, a csonttábla sütése pedig csak LINEAR-t olvas). A színét deszaturált palettasor adja |
 | `lay` | 72 | Csak a királynőnél: a potroh kétszer lefelé hajlik és visszatér (petelerakás); a dolgozó modellje helyette áll |
 | `dealate` | 48 | Csak a királynőnél: a szárnyak letörése a leszállás után |
 | `tend` | 48 | Levéltetű fejése: csápdobolás a levéltetű potrohán |
@@ -210,7 +213,7 @@ root
 - **Földgolyó, hulladék, penészfolt:** csontváz nélküli kellékek a közös `props.glb` fájlban.
 - **Ételek** (a `props.py` kellékei között): mézharmatcsepp, elhullott légy, magvak (három ibolyamag elaioszómával), kekszmorzsa, almaszelet (az M1-05-ben); később tücsök, gyümölcsdarab, süteménydarab. A méretváltozatok a modell nagyítása (0,75 / 1 / 1,3), a romlott darab az anyag sötétebb másolata ([ADR-0023](adr/0023-veletlen-elelem-es-a-kert-ideje.md)). A fogyást a nézet csökkenő mérettel mutatja: a maradék térfogat köbgyöke, legfeljebb az eredeti 30%-áig (M1-06).
 - **Levéltetű:** kis, csontváz nélküli kellék (`garden_props.py`, `aphid`), a növényszár ülőhelyeire egy hálóba sütve (M1-07). Az enyhe csúcsárnyalós mozgás később jön.
-- **Tetem:** a dolgozó hangya `dead` klippel és deszaturált palettasorral, külön modell nélkül.
+- **Tetem:** a hangya saját modellje a `dead` klippel, külön modell nélkül; a klip a dolgozó és a királynő modelljében is megvan (M2-03). A tetem egyelőre az élő hangya színeit viseli; a fakóbb (deszaturált) palettasor a fajok palettasoraival együtt készül el.
 
 ### Asset-ütemezés
 
@@ -339,7 +342,7 @@ A fájlokat egy `AssetSource` adja: a játékban a `HttpAssetSource` (`fetch`, `
 
 ## Előnézet és stílus-jóváhagyás
 
-- Az `assets:gen` legfeljebb kb. 15 másodperc alatt képlapot renderel (`assets-src/previews/<id>.png`): tételenként egy sor elölről, oldalról, felülről és háromnegyedes nézetből, a három részletességi szint a háromszögszámmal, és egy valós méretű bélyegkép (32 pixel 8 mm-re, 1× és 3× nagyítva). Az animált assetek klipenként 8 képkockás filmcsíkot is kapnak (M0-10). Claude ezekből ellenőrzi a saját munkáját, mielőtt neked megmutatja.
+- Az `assets:gen` legfeljebb kb. 15 másodperc alatt képlapot renderel (`assets-src/previews/<id>.png`): tételenként egy sor elölről, oldalról, felülről és háromnegyedes nézetből, a három részletességi szint a háromszögszámmal, és egy valós méretű bélyegkép (32 pixel 8 mm-re, 1× és 3× nagyítva). Az animált assetek klipenként 8 képkockás filmcsíkot is kapnak (M0-10); az állókép (a `dead`) csíkja a pózt járja körbe nyolc nézetből, kicsit magasabbról (M2-03). Claude ezekből ellenőrzi a saját munkáját, mielőtt neked megmutatja.
 - **Asset-nézegető** (`/?viewer=<csoport vagy tétel>`): a játék betöltőjével és fényeivel, milliméteres rácson.
   - `/?viewer=props`: egy recept minden kelléke egymás mellett, LOD-váltóval;
   - `/?viewer=pebble`: egy kellék mindhárom részletességi szinten;

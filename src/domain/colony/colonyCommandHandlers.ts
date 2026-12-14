@@ -1,15 +1,52 @@
+import { MS_PER_DAY } from '../core/units';
 import type { CommandHandlers } from '../sim/CommandHandler';
 import { antId, isAntName } from './Ant';
 import { BROOD_STAGES, type BroodStage } from './Brood';
+import { RESOURCES } from './Stores';
 
 /** Most young the debug panel adds at once. */
 const MAX_DEBUG_BROOD = 100;
+/** Most days the debug panel wears an ant at once. */
+const MAX_DEBUG_AGE_DAYS = 10_000;
 
 /**
- * Handlers of the colony's commands: renaming an ant, and the debug panel's waste (M1-10) and
- * brood (M2-01).
+ * Handlers of the colony's commands: renaming an ant and getting to know one (M2-03), and the
+ * debug panel's waste (M1-10), brood (M2-01), empty stores and ageing (M2-03).
  */
 export const COLONY_COMMAND_HANDLERS = {
+  DebugAgeAnt: {
+    validate(state, command) {
+      const { days } = command;
+      if (!Number.isFinite(days) || days <= 0 || days > MAX_DEBUG_AGE_DAYS) return 'invalid-value';
+      return state.colony?.population.byId(antId(command.antId)) ? null : 'not-found';
+    },
+    apply(state, command) {
+      const ant = state.colony?.population.byId(antId(command.antId));
+      if (ant) ant.life.outsideMs += command.days * MS_PER_DAY;
+    },
+  },
+  DebugEmptyStores: {
+    validate(state) {
+      const stores = state.colony?.stores;
+      if (!stores) return 'no-change';
+      return RESOURCES.some((resource) => stores.amount(resource) > 0) ? null : 'no-change';
+    },
+    apply(state) {
+      const stores = state.colony?.stores;
+      if (!stores) return;
+      for (const resource of RESOURCES) stores.withdraw(resource, stores.amount(resource));
+    },
+  },
+  MeetAnt: {
+    validate(state, command) {
+      const ant = state.colony?.population.byId(antId(command.antId));
+      if (!ant) return 'not-found';
+      return ant.familiar ? 'no-change' : null;
+    },
+    apply(state, command) {
+      state.colony?.population.byId(antId(command.antId))?.meet();
+    },
+  },
   DebugAddBrood: {
     validate(state, command) {
       const stage = BROOD_STAGES.indexOf(command.stage as BroodStage);
@@ -52,4 +89,7 @@ export const COLONY_COMMAND_HANDLERS = {
       state.colony?.population.byId(antId(command.antId))?.rename(command.name);
     },
   },
-} satisfies Pick<CommandHandlers, 'RenameAnt' | 'DebugAddWaste' | 'DebugAddBrood'>;
+} satisfies Pick<
+  CommandHandlers,
+  'RenameAnt' | 'MeetAnt' | 'DebugAddWaste' | 'DebugAddBrood' | 'DebugEmptyStores' | 'DebugAgeAnt'
+>;

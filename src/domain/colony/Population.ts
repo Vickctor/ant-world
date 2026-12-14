@@ -14,6 +14,7 @@ export interface NameRegistry {
 export class Population implements Hashable, NameRegistry {
   readonly #agents: Ant[] = [];
   #nextId: number;
+  #version = 0;
 
   /** `nextId`: the id the next new ant gets (a restored colony continues its count). */
   constructor(nextId = 1) {
@@ -27,6 +28,11 @@ export class Population implements Hashable, NameRegistry {
 
   get size(): number {
     return this.#agents.length;
+  }
+
+  /** Grows whenever an ant joins or leaves: the work looks again then (M2-03). */
+  get version(): number {
+    return this.#version;
   }
 
   /** The id the next new ant gets. */
@@ -48,6 +54,30 @@ export class Population implements Hashable, NameRegistry {
     }
     if (this.byId(ant.id)) throw new RangeError(`Ant ${ant.id} is already here`);
     this.#agents.push(ant);
+    this.#version++;
+  }
+
+  /**
+   * Takes ant `id` out (it died or left, M2-03); the others keep their order, which the work's
+   * slots follow. Returns it, or null when it is not here.
+   */
+  remove(id: number): Ant | null {
+    const at = this.#agents.findIndex((ant) => ant.id === id);
+    if (at < 0) return null;
+    const [ant] = this.#agents.splice(at, 1);
+    this.#version++;
+    return ant ?? null;
+  }
+
+  /** The oldest ant of `caste`, or null: the earliest born, the lowest id among equals. */
+  oldest(caste: Caste): Ant | null {
+    let found: Ant | null = null;
+    for (const ant of this.#agents) {
+      if (ant.caste !== caste) continue;
+      if (!found || ant.bornAt < found.bornAt || (ant.bornAt === found.bornAt && ant.id < found.id))
+        found = ant;
+    }
+    return found;
   }
 
   byId(id: number): Ant | null {

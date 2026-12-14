@@ -1,6 +1,8 @@
+import type { Corpses } from '../../colony/Corpses';
 import { mg } from '../../core/units';
 import { REGION_NEST, REGION_SURFACE } from '../../world/Region';
 import {
+  CARRY_CORPSE_CODE,
   CARRY_STRIDE,
   CARRY_WASTE,
   CARRY_WASTE_CODE,
@@ -8,6 +10,7 @@ import {
   STEP_PICK_WASTE,
   STEP_TO_MIDDEN,
   STEP_TO_WASTE,
+  TASK_CLEAN,
   TASK_NEST,
 } from '../AntAgents';
 import type { LaborAllocator } from '../LaborAllocator';
@@ -21,6 +24,10 @@ import type { Errand } from './Errand';
  * Cleaning the nest (M1-10): to the store chamber, where the waste lies, a load of it out to
  * the midden, and back for another while the nest needs cleaning and the share has room. In
  * rain, or with the midden marked to be avoided, the load goes back into the nest.
+ *
+ * The nest's dead go first (M2-03, ADR-0035): a cleaner walks to a body nobody is going for,
+ * picks it up and carries it out the same way; its mass rides as waste, and joins the midden.
+ * The ant's `item` holds the body's id on the way to it.
  */
 export class Cleaning implements Errand {
   readonly steps = [STEP_TO_WASTE, STEP_PICK_WASTE, STEP_TO_MIDDEN, STEP_DUMP] as const;
@@ -41,10 +48,27 @@ export class Cleaning implements Errand {
     this.#trips = parts.trips;
   }
 
-  /** To the store chamber, where the nest's waste lies. */
-  goToWaste(i: number): void {
+  /** To a body in the nest nobody is going for, or to the store chamber, where the waste lies. */
+  goToWaste(i: number, ctx: BrainContext): void {
     const kit = this.#kit;
-    kit.goTo(i, STEP_TO_WASTE, REGION_NEST, kit.pick(kit.places.store));
+    const body = this.#freeBody(ctx.colony.corpses);
+    kit.agents.item[i] = body ? body.id : -1;
+    if (body) kit.goTo(i, STEP_TO_WASTE, REGION_NEST, body.cell);
+    else kit.goTo(i, STEP_TO_WASTE, REGION_NEST, kit.pick(kit.places.store));
+  }
+
+  /** The first body in the nest no cleaner is on its way to. */
+  #freeBody(corpses: Corpses) {
+    const agents = this.#kit.agents;
+    for (const body of corpses.items) {
+      if (body.region !== REGION_NEST) continue;
+      let taken = false;
+      for (let j = 0; j < agents.count && !taken; j++) {
+        taken = agents.task[j] === TASK_CLEAN && agents.item[j] === body.id;
+      }
+      if (!taken) return body;
+    }
+    return null;
   }
 
   /** Whether the nest still needs it and the midden is not to be avoided; not in rain. */
@@ -87,7 +111,10 @@ export class Cleaning implements Errand {
     else this.#dump(i, ctx);
   }
 
-  /** Picks up a load of waste and takes it out; with none left, it is done. */
+  /**
+   * Picks up the body it came for, or a load of waste, and takes it out; with nothing left,
+   * it is done.
+   */
   #pick(i: number, ctx: BrainContext): void {
     const kit = this.#kit;
     const agents = kit.agents;
@@ -95,13 +122,16 @@ export class Cleaning implements Errand {
       kit.abort(i);
       return;
     }
-    const taken = this.#ops.takeWaste(mg(kit.balance.clean.loadMg));
+    const body = agents.item[i] ?? -1;
+    const taken =
+      body >= 0 ? this.#ops.takeCorpse(body) : this.#ops.takeWaste(mg(kit.balance.clean.loadMg));
     if (taken <= 0) {
       kit.abort(i);
       return;
     }
-    agents.carryKind[i] = CARRY_WASTE_CODE;
+    agents.carryKind[i] = body >= 0 ? CARRY_CORPSE_CODE : CARRY_WASTE_CODE;
     agents.carry[i * CARRY_STRIDE + CARRY_WASTE] = taken;
+    agents.item[i] = -1;
     kit.leavePlace(i);
     this.#toMidden(i);
   }
@@ -129,6 +159,7 @@ export class Cleaning implements Errand {
     agents.dropLoad(i);
     if (load > 0) {
       this.#trips.record('cleanNest', Math.max(0, ctx.simMs - (agents.tripStart[i] ?? 0)));
+      agents.ants[i]?.life.did('cleanings', ctx.bioMs);
     }
     const job = kit.jobs.find('cleanNest', 0);
     if (
@@ -139,7 +170,7 @@ export class Cleaning implements Errand {
     ) {
       agents.job[i] = job.id;
       agents.tripStart[i] = ctx.simMs;
-      this.goToWaste(i);
+      this.goToWaste(i, ctx);
       return;
     }
     kit.leaveJob(i);

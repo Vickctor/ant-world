@@ -1,29 +1,22 @@
-import { DIRECTIVES_BALANCE } from '@content/balance/directives';
+import type { NewGameChoice } from '@application/newGame';
 import { SOIL_MATERIALS } from '@content/soil/soilMaterials';
 import { SoilMaterialTable } from '@domain/soil/SoilMaterial';
 import { WebLocksTabLock } from '@infrastructure/locks/WebLocksTabLock';
 import { IndexedDbSaveRepository } from '@infrastructure/persistence/IndexedDbSaveRepository';
 import { SaveCodec } from '@infrastructure/persistence/SaveCodec';
-import { App } from '@ui/App';
 import { StartNotice } from '@ui/screens/StartNotice';
 import { type ReactNode, StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { APP_VERSION } from './appVersion';
 import { browserPlatform } from './browserPlatform';
-import { DebugPanel } from './debug/DebugPanel';
-import { GameContainer, type ResumedGame } from './GameContainer';
-import { parseLaunchOptions, randomSeed } from './launchOptions';
+import { chooseGame, type Loaded } from './chooseGame';
+import { GameContainer } from './GameContainer';
+import { GameScreen } from './GameScreen';
+import { parseLaunchOptions } from './launchOptions';
+import { nameOffers } from './nameOffers';
+import { leaveNewGameRequest } from './newGameRequest';
 import type { GameView } from './scene/GameView';
-
-/** Asked a few times a second by the 3D view: one object, so the frame path allocates nothing. */
-const FOOD_QUERY = { type: 'Food' } as const;
-const APHIDS_QUERY = { type: 'Aphids' } as const;
-const MARKS_QUERY = { type: 'Marks' } as const;
-const WEATHER_QUERY = { type: 'Weather' } as const;
-const MOISTURE_QUERY = { type: 'Moisture' } as const;
-const WASTE_QUERY = { type: 'Waste' } as const;
-const BROOD_QUERY = { type: 'Brood' } as const;
-const DAY_QUERY = { type: 'Day' } as const;
+import { startScreens } from './startScreens';
 
 /** One colony per browser profile: every tab asks for this lock (ADR-0018). */
 const TAB_LOCK = 'hangyavilag-colony';
@@ -32,21 +25,69 @@ const VIEW_WARM_UP_LIMIT_MS = 8_000;
 
 const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
+type Show = (node: ReactNode) => void;
+
 /**
- * Starts the game: waits for this tab's turn, loads the save, then runs and saves the colony.
- * A save that cannot be loaded stops the start, so it is never overwritten.
+ * Starts the game: waits for this tab's turn, loads the save, asks about a new colony where
+ * there is none (M2-03), then runs and saves the colony. A save that cannot be loaded stops
+ * the start, so it is never overwritten.
  */
-// biome-ignore lint/complexity/noExcessiveLinesPerFunction: legacy (M2-02b, ADR-0033): split it when you next change it
 export async function startGame(root: HTMLElement): Promise<void> {
   const launch = parseLaunchOptions(window.location.search);
-  // The 3D view (three.js) is its own chunk: it downloads while the tab waits for its lock and
-  // the save loads.
+  // The 3D view (three.js) is its own chunk: it downloads while the tab waits for its lock, the
+  // save loads and the player names the colony.
   const scene3d = launch.scene
-    ? Promise.all([import('./scene/GameView'), import('./scene/GameCanvas')])
+    ? Promise.all([import('./gameView'), import('./scene/GameCanvas')])
     : null;
   const ui = createRoot(root);
-  const show = (node: ReactNode) => ui.render(<StrictMode>{node}</StrictMode>);
+  const show: Show = (node) => ui.render(<StrictMode>{node}</StrictMode>);
+  const lease = await tabTurn(show);
 
+  const { repository, loaded } = await loadSave();
+  const options = await chooseGame(launch, loaded, startScreens(show));
+  if (!options) return;
+
+  const game = new GameContainer(options, browserPlatform(repository));
+  let view: GameView | null = null;
+  let scene: ReactNode = null;
+  if (scene3d) {
+    const [{ gameView }, { GameCanvas }] = await scene3d;
+    view = gameView(game, launch.backend);
+    const onFrame = (listener: (monotonicMs: number) => void) => game.loop.onFrame(listener);
+    scene = <GameCanvas view={view} onFrame={onFrame} />;
+  }
+  show(
+    <GameScreen
+      game={game}
+      scene={scene}
+      names={nameOffers()}
+      onNewGame={(choice) => void startOver(game, choice)}
+      onDebugColony={(workers) => window.location.assign(newColonyUrl(workers))}
+      onReload={() => window.location.reload()}
+    />,
+  );
+  const stopSaving = saveOnLeaving(game);
+  // The 3D view warms up first (shaders), so its long first frame is not taken for an
+  // absence; a view that takes too long, or fails, does not hold the colony up.
+  if (view) {
+    await Promise.race([view.ready, delay(VIEW_WARM_UP_LIMIT_MS)]);
+  }
+  game.start();
+
+  import.meta.hot?.dispose(async () => {
+    stopSaving();
+    game.dispose();
+    view?.dispose();
+    await game.saves?.saveNow();
+    game.saves?.stop();
+    await repository.close();
+    lease.release();
+    ui.unmount();
+  });
+}
+
+/** Waits for this tab's turn (ADR-0018), telling the player when another tab has the colony. */
+async function tabTurn(show: Show) {
   show(<StartNotice kind="loading" />);
   let waited = false;
   const lease = await new WebLocksTabLock(TAB_LOCK).acquire(() => {
@@ -56,91 +97,22 @@ export async function startGame(root: HTMLElement): Promise<void> {
   if (waited) {
     show(<StartNotice kind="loading" />);
   }
+  return lease;
+}
 
+/** Opens the save repository and loads the newest good copy, timing it for the debug panel. */
+async function loadSave(): Promise<{ repository: IndexedDbSaveRepository; loaded: Loaded }> {
   const repository = new IndexedDbSaveRepository(
     new SaveCodec(APP_VERSION, new SoilMaterialTable(SOIL_MATERIALS)),
     { onProblem: (error) => console.warn('Hangyavilág: a saved copy did not load', error) },
   );
   const loadStarted = performance.now();
-  const loaded = await repository.load();
-  const loadMs = performance.now() - loadStarted;
-  // A new game asked for in the URL starts even over a save that does not load: the debug
-  // way out. Otherwise a failed save stops the start, so it is never overwritten.
-  if (loaded.kind === 'failed' && !launch.newGame) {
-    show(<StartNotice kind="save-failed" problems={loaded.problems} />);
-    return;
-  }
-  const resume: ResumedGame | null =
-    loaded.kind === 'loaded' && !launch.newGame
-      ? { game: loaded.game, copy: loaded.copy, problems: loaded.problems, loadMs }
-      : null;
+  const result = await repository.load();
+  return { repository, loaded: { result, loadMs: performance.now() - loadStarted } };
+}
 
-  const game = new GameContainer(
-    {
-      debug: launch.debug,
-      seed: launch.seed ?? randomSeed(),
-      // The starting colony is an established one (ADR-0020); the founding comes in M4, and
-      // its ×200 tempo would empty the stores in hours (ADR-0022).
-      phase: launch.phase ?? 'established',
-      ...(launch.ants !== null && { workers: launch.ants }),
-      resume,
-    },
-    browserPlatform(repository),
-  );
-  let view: GameView | null = null;
-  let scene: ReactNode = null;
-  if (scene3d) {
-    const [{ GameView }, { GameCanvas }] = await scene3d;
-    view = new GameView({
-      ground: game.world.ground,
-      nest: game.world.nest,
-      ants: game.snapshots,
-      antBlend: game.snapshotBlend,
-      food: () => game.port.query(FOOD_QUERY),
-      aphids: () => game.port.query(APHIDS_QUERY),
-      marks: () => game.port.query(MARKS_QUERY),
-      weather: () => game.port.query(WEATHER_QUERY),
-      moisture: () => game.port.query(MOISTURE_QUERY),
-      waste: () => game.port.query(WASTE_QUERY),
-      brood: () => game.port.query(BROOD_QUERY),
-      day: () => game.port.query(DAY_QUERY),
-      quality: game.settings.applied,
-      directives: game.directives,
-      markRadiusMm: DIRECTIVES_BALANCE.marks.defaultRadiusMm,
-      selection: game.selection,
-      views: game.views,
-      onViewChange: () => game.viewPresenter.refresh(),
-      backend: launch.backend,
-    });
-    const onFrame = (listener: (monotonicMs: number) => void) => game.loop.onFrame(listener);
-    scene = <GameCanvas view={view} onFrame={onFrame} />;
-  }
-  show(
-    <>
-      <App
-        hud={game.hud}
-        view={view ? { presenter: game.viewPresenter, controller: game.views } : undefined}
-        antCard={view ? { presenter: game.antCard, selection: game.selection } : undefined}
-        directives={
-          view ? { presenter: game.directivesPresenter, controller: game.directives } : undefined
-        }
-        settings={{
-          settings: game.settingsPresenter,
-          controller: game.settings,
-          onReload: () => window.location.reload(),
-        }}
-        scene={scene}
-      />
-      {game.debug && (
-        <DebugPanel
-          controller={game.debug.controller}
-          view={game.debug.presenter}
-          onNewColony={(workers) => window.location.assign(newColonyUrl(workers))}
-        />
-      )}
-    </>,
-  );
-
+/** Saves when the page is hidden or left; returns how to stop. */
+function saveOnLeaving(game: GameContainer): () => void {
   // Hidden: the tab was switched away from or minimised, and may never be seen again.
   const saveWhenHidden = () => {
     if (document.visibilityState === 'hidden') {
@@ -154,25 +126,25 @@ export async function startGame(root: HTMLElement): Promise<void> {
   document.addEventListener('visibilitychange', saveWhenHidden);
   window.addEventListener('beforeunload', saveOnLeave);
   window.addEventListener('pagehide', saveOnLeave);
-  // The 3D view warms up first (shaders), so its long first frame is not taken for an
-  // absence; a view that takes too long, or fails, does not hold the colony up.
-  if (view) {
-    await Promise.race([view.ready, delay(VIEW_WARM_UP_LIMIT_MS)]);
-  }
-  game.start();
-
-  import.meta.hot?.dispose(async () => {
+  return () => {
     document.removeEventListener('visibilitychange', saveWhenHidden);
     window.removeEventListener('beforeunload', saveOnLeave);
     window.removeEventListener('pagehide', saveOnLeave);
-    game.dispose();
-    view?.dispose();
-    await game.saves?.saveNow();
-    game.saves?.stop();
-    await repository.close();
-    lease.release();
-    ui.unmount();
-  });
+  };
+}
+
+/**
+ * A new colony over the running one (M2-03): the old one is saved a last time, and stays an
+ * older copy until the new colony's saves push it out; the page then starts again with the
+ * choice. Without the debug URL's own new-game options, which would start that game instead.
+ */
+async function startOver(game: GameContainer, choice: NewGameChoice): Promise<void> {
+  await game.saves?.saveNow();
+  if (!leaveNewGameRequest(choice)) return;
+  const params = new URLSearchParams(window.location.search);
+  for (const key of ['seed', 'phase', 'ants', 'difficulty']) params.delete(key);
+  const query = params.toString().replace(/=(?=&|$)/g, '');
+  window.location.assign(`${window.location.pathname}${query ? `?${query}` : ''}`);
 }
 
 /**

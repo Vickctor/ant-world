@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { openColony } from './support/newColony';
 
 /** Raw number behind a debug value (the panel refreshes at 4 Hz). */
 async function value(page: Page, testId: string): Promise<number> {
@@ -169,7 +170,7 @@ test.describe('debug panel (/?debug)', () => {
 });
 
 test('the debug panel is hidden without ?debug', async ({ page }) => {
-  await page.goto('/');
+  await openColony(page, '/');
   await expect(page.getByTestId('hud-phase')).toBeVisible();
   await expect(page.getByTestId('debug-panel')).toHaveCount(0);
 });

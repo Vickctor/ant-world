@@ -26,12 +26,30 @@ export class SelectionController {
     return this.#following;
   }
 
-  /** Picks ant `id` and follows it. */
+  /**
+   * Picks ant `id` and follows it. The colony gets to know an ant the player picked (M2-03).
+   * One that is gone and remembered opens its card as a memorial; nothing is there to follow.
+   */
   select(id: number): void {
-    if (this.#selected === id && this.#following) return;
+    const known = this.#meet(id);
+    // A body nobody remembers has no card: there is nothing to pick.
+    if (known === null) return;
+    if (this.#selected === id && this.#following === known) return;
     this.#selected = id;
-    this.#following = true;
+    this.#following = known;
     this.#changed();
+  }
+
+  /**
+   * Tells the model the player looked at ant `id`. Returns whether it is alive; null when the
+   * colony does not know of it (it is gone, and nobody knew it).
+   */
+  #meet(id: number): boolean | null {
+    const ant = this.#port.query({ type: 'Ant', id });
+    if (!ant) return null;
+    if (ant.gone) return false;
+    if (!ant.familiar) this.#port.send({ type: 'MeetAnt', antId: id });
+    return true;
   }
 
   /** Lets go of the picked ant: the card closes, the camera stays where it is. */
@@ -44,6 +62,7 @@ export class SelectionController {
 
   follow(): void {
     if (this.#selected === null || this.#following) return;
+    if (this.#meet(this.#selected) !== true) return;
     this.#following = true;
     this.#changed();
   }
@@ -53,6 +72,16 @@ export class SelectionController {
     if (!this.#following) return;
     this.#following = false;
     this.#changed();
+  }
+
+  /**
+   * The picked ant is no longer in the world (M2-03): one the colony remembers stays picked,
+   * its card a memorial, and the camera lets go of it; any other is let go altogether.
+   */
+  lost(): void {
+    if (this.#selected === null) return;
+    if (this.#port.query({ type: 'Ant', id: this.#selected })) this.stopFollowing();
+    else this.clear();
   }
 
   /** Renames the picked ant; the model checks the name (RenameAnt). */

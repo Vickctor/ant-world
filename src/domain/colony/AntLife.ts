@@ -1,0 +1,120 @@
+import type { Hashable, StateHasher } from '../core/StateHasher';
+
+export const LIFE_DEEDS = ['loads', 'milkings', 'feedings', 'cleanings'] as const;
+/**
+ * What an ant's life story counts (M2-03, ADR-0034): loads of food carried home, trips to the
+ * aphids that brought honeydew, young fed, and loads carried out of the nest.
+ */
+export type LifeDeed = (typeof LIFE_DEEDS)[number];
+
+/** An ant's life story as the save holds it (schema 14). */
+export interface SavedLife {
+  readonly loads: number;
+  readonly milkings: number;
+  readonly feedings: number;
+  readonly cleanings: number;
+  /** Biological time spent outside the nest (ms). */
+  readonly outsideMs: number;
+  /** Biological time of its first trip outside, first load and first milking; null: not yet. */
+  readonly firstOutAt: number | null;
+  readonly firstLoadAt: number | null;
+  readonly firstMilkingAt: number | null;
+}
+
+export const NEW_LIFE: SavedLife = {
+  loads: 0,
+  milkings: 0,
+  feedings: 0,
+  cleanings: 0,
+  outsideMs: 0,
+  firstOutAt: null,
+  firstLoadAt: null,
+  firstMilkingAt: null,
+};
+
+/** "Not yet", as a number the arrays and the hash can hold. */
+const NEVER = Number.NEGATIVE_INFINITY;
+
+/**
+ * What an ant has done so far (M2-03, ADR-0034): its card shows it, and the time it spent
+ * outside wears it (ADR-0035). The work writes it as it happens; plain numbers, nothing
+ * allocated.
+ */
+export class AntLife implements Hashable {
+  loads: number;
+  milkings: number;
+  feedings: number;
+  cleanings: number;
+  /** Biological time spent outside the nest (ms). */
+  outsideMs: number;
+  #firstOutAt: number;
+  #firstLoadAt: number;
+  #firstMilkingAt: number;
+
+  constructor(saved: SavedLife = NEW_LIFE) {
+    for (const deed of LIFE_DEEDS) {
+      if (!Number.isInteger(saved[deed]) || saved[deed] < 0) {
+        throw new RangeError(`Bad ${deed}: ${saved[deed]}`);
+      }
+    }
+    if (!(saved.outsideMs >= 0)) throw new RangeError(`Bad time outside: ${saved.outsideMs}`);
+    this.loads = saved.loads;
+    this.milkings = saved.milkings;
+    this.feedings = saved.feedings;
+    this.cleanings = saved.cleanings;
+    this.outsideMs = saved.outsideMs;
+    this.#firstOutAt = saved.firstOutAt ?? NEVER;
+    this.#firstLoadAt = saved.firstLoadAt ?? NEVER;
+    this.#firstMilkingAt = saved.firstMilkingAt ?? NEVER;
+  }
+
+  get firstOutAt(): number | null {
+    return this.#firstOutAt === NEVER ? null : this.#firstOutAt;
+  }
+
+  get firstLoadAt(): number | null {
+    return this.#firstLoadAt === NEVER ? null : this.#firstLoadAt;
+  }
+
+  get firstMilkingAt(): number | null {
+    return this.#firstMilkingAt === NEVER ? null : this.#firstMilkingAt;
+  }
+
+  /** It was outside for `dtBio` (biological ms), now `now`. */
+  outside(dtBio: number, now: number): void {
+    this.outsideMs += dtBio;
+    if (this.#firstOutAt === NEVER) this.#firstOutAt = now;
+  }
+
+  /** It did `deed` once more, now `now` (biological ms). */
+  did(deed: LifeDeed, now: number): void {
+    this[deed]++;
+    if (deed === 'loads' && this.#firstLoadAt === NEVER) this.#firstLoadAt = now;
+    if (deed === 'milkings' && this.#firstMilkingAt === NEVER) this.#firstMilkingAt = now;
+  }
+
+  data(): SavedLife {
+    return {
+      loads: this.loads,
+      milkings: this.milkings,
+      feedings: this.feedings,
+      cleanings: this.cleanings,
+      outsideMs: this.outsideMs,
+      firstOutAt: this.firstOutAt,
+      firstLoadAt: this.firstLoadAt,
+      firstMilkingAt: this.firstMilkingAt,
+    };
+  }
+
+  hashInto(hasher: StateHasher): void {
+    hasher
+      .uint32(this.loads)
+      .uint32(this.milkings)
+      .uint32(this.feedings)
+      .uint32(this.cleanings)
+      .float64(this.outsideMs)
+      .float64(this.#firstOutAt)
+      .float64(this.#firstLoadAt)
+      .float64(this.#firstMilkingAt);
+  }
+}

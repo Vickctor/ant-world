@@ -3,6 +3,7 @@ import type { WeatherKind } from '../climate/Weather';
 import type { Colony } from '../colony/Colony';
 import type { EventSink } from '../core/DomainEvent';
 import { type BioMs, bioMs } from '../core/units';
+import type { DifficultyPolicy } from '../difficulty/DifficultyPolicy';
 import type { SimSystem, SystemContext } from '../sim/SimSystem';
 import { ECONOMY_PERIOD_MS } from '../sim/timing';
 import type { SpeciesProfile } from '../species/SpeciesProfile';
@@ -12,6 +13,7 @@ import type { ClimateNow, Rule, RuleContext } from './Rule';
 interface MutableContext {
   colony: Colony;
   species: SpeciesProfile;
+  difficulty: DifficultyPolicy;
   climate: ClimateNow | null;
   bioMs: BioMs;
   events: EventSink;
@@ -28,6 +30,7 @@ export class RuleSystem implements SimSystem {
   readonly periodMs = ECONOMY_PERIOD_MS;
   readonly #rules: readonly Rule[];
   readonly #species: SpeciesProfile;
+  readonly #difficulty: DifficultyPolicy;
   readonly #moisture: MoistureRules | null;
   /** Made once per colony, so a run allocates nothing. */
   #context: MutableContext | null = null;
@@ -41,10 +44,12 @@ export class RuleSystem implements SimSystem {
   constructor(
     rules: readonly Rule[],
     species: SpeciesProfile,
+    difficulty: DifficultyPolicy,
     moisture: MoistureRules | null = null,
   ) {
     this.#rules = rules;
     this.#species = species;
+    this.#difficulty = difficulty;
     this.#moisture = moisture;
     this.#climate = {
       weather: 'clear',
@@ -61,6 +66,7 @@ export class RuleSystem implements SimSystem {
       this.#context = {
         colony,
         species: this.#species,
+        difficulty: this.#difficulty,
         climate: null,
         bioMs: bioMs(0),
         events: context.events,

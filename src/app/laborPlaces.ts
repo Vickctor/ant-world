@@ -1,0 +1,160 @@
+import { BROOD_BALANCE } from '@content/balance/brood';
+import { COLONY_WANDER } from '@content/balance/colony';
+import { LABOR_BALANCE } from '@content/balance/labor';
+import type { Colony } from '@domain/colony/Colony';
+import type { Rng } from '@domain/core/Rng';
+import { SeededRng } from '@domain/core/SeededRng';
+import type {
+  BroodPlaces,
+  LaborPlaces,
+  MiddenPlaces,
+  PlantPlaces,
+} from '@domain/labor/brain/LaborPlaces';
+import { ANCHOR_FLOATS } from '@domain/nav/NavGraph';
+import type { NavSpace } from '@domain/nav/NavSpace';
+import type { NestBlueprint } from '@domain/soil/NestBlueprint';
+import { depthToY } from '@domain/soil/NestBlueprint';
+import type { VoxelGrid } from '@domain/soil/VoxelGrid';
+import type { GardenGround } from '@domain/world/GardenGround';
+import type { SurfaceNav } from '@domain/world/SurfaceNav';
+import { type Zone, zoneFor } from '@domain/world/Zone';
+
+/** What the places are worked out from. */
+export interface PlacesInput {
+  readonly ground: GardenGround;
+  readonly blueprint: NestBlueprint;
+  readonly nest: VoxelGrid;
+  readonly colony: Colony;
+  readonly zones: readonly Zone[];
+  readonly seed: number;
+}
+
+/**
+ * Where the colony's ants go: chamber floors, the store chamber, the queen's, the garden, the
+ * plants' aphids, the midden, and the young's piles in the brood chambers (M2-02).
+ */
+export function colonyPlaces(
+  input: PlacesInput,
+  nest: NavSpace,
+  surface: SurfaceNav,
+  plants: readonly PlantPlaces[],
+): LaborPlaces {
+  const { blueprint, nest: grid, colony, zones } = input;
+  const home: number[] = [];
+  for (const { centre, radii } of blueprint.chambers) {
+    home.push(...chamberSpots(nest, grid, centre[0], depthToY(blueprint, centre[1]), radii[0]));
+  }
+  const spotsOf = (zone: Zone | null | undefined) =>
+    zone ? chamberSpots(nest, grid, zone.x, zone.y, zone.radiusX) : home;
+  const queen = colony.queen;
+  const { x: ex, z: ez } = input.ground.blueprint.entrance;
+  // From the seed alone, not the game's streams: the same garden every time it loads.
+  const patrol = ringGoals(surface, ex, ez, new SeededRng(input.seed).fork('patrol'));
+  return {
+    home,
+    store: spotsOf(zoneFor(zones, 'store')),
+    queen: spotsOf(queen ? zones.find((z) => z.id === queen.chamber) : null),
+    patrol,
+    leave: farthest(surface, patrol, ex, ez),
+    plants,
+    midden: middenPlaces(input.ground.blueprint.midden, surface),
+    brood: zones.map((zone) => (zone.purpose === 'brood' ? broodPlaces(nest, grid, zone) : null)),
+  };
+}
+
+/**
+ * A brood chamber's floor by each stage's pile (M2-02): the cells across the pile's middle
+ * (`BROOD_BALANCE.pileAt`), where the nurses feed, pick up and put down the young.
+ */
+function broodPlaces(nest: NavSpace, grid: VoxelGrid, zone: Zone): BroodPlaces {
+  const { pileAt } = BROOD_BALANCE;
+  const pile = (at: number) => {
+    const spots: number[] = [];
+    const middle = zone.x + at * zone.radiusX;
+    for (const dx of BROOD_PILE_CELLS) {
+      for (const cell of chamberSpots(nest, grid, middle + dx, zone.y, 0)) {
+        if (!spots.includes(cell)) spots.push(cell);
+      }
+    }
+    return spots;
+  };
+  return { cells: { egg: pile(pileAt.egg), larva: pile(pileAt.larva), pupa: pile(pileAt.pupa) } };
+}
+
+/** Voxels either side of a pile's middle the nurses stand at. */
+const BROOD_PILE_CELLS = [-1, 0, 1] as const;
+
+/** The garden cells on the midden (M1-10): every walkable cell whose centre lies on it. */
+function middenPlaces(
+  midden: { readonly x: number; readonly z: number; readonly radiusMm: number },
+  surface: SurfaceNav,
+): MiddenPlaces {
+  const cells: number[] = [];
+  const step = surface.cellMm;
+  const anchor = new Float32Array(ANCHOR_FLOATS);
+  const reach = Math.ceil(midden.radiusMm / step);
+  for (let dz = -reach; dz <= reach; dz++) {
+    for (let dx = -reach; dx <= reach; dx++) {
+      const cell = surface.nearestWalkable(midden.x + dx * step, midden.z + dz * step, 0);
+      if (cell < 0 || cells.includes(cell)) continue;
+      surface.anchor(cell, anchor, 0);
+      const x = (anchor[0] ?? 0) - midden.x;
+      const z = (anchor[2] ?? 0) - midden.z;
+      if (Math.hypot(x, z) <= midden.radiusMm) cells.push(cell);
+    }
+  }
+  if (cells.length === 0) {
+    const centre = surface.nearestWalkable(midden.x, midden.z, 3);
+    if (centre >= 0) cells.push(centre);
+  }
+  return { x: midden.x, z: midden.z, cells };
+}
+
+/** Floor cells across a chamber (grid coordinates, y up), nearest the cut face first. */
+function chamberSpots(nest: NavSpace, grid: VoxelGrid, x: number, y: number, rx: number): number[] {
+  const spots: number[] = [];
+  for (const fraction of COLONY_WANDER.chamberSpots) {
+    const sx = Math.round(x + fraction * rx);
+    for (let z = grid.sz - 1; z >= 0; z--) {
+      const cell = nest.floorBelow(sx, Math.round(y), z);
+      if (cell >= 0) {
+        if (!spots.includes(cell)) spots.push(cell);
+        break;
+      }
+    }
+  }
+  return spots;
+}
+
+/** Free garden cells in a ring around the entrance (mm). */
+function ringGoals(surface: SurfaceNav, ex: number, ez: number, rng: Rng): number[] {
+  const { waypoints, waypointRingMm } = LABOR_BALANCE.scout;
+  const [inner, outer] = waypointRingMm;
+  const goals: number[] = [];
+  for (let tries = 0; goals.length < waypoints && tries < 1_000; tries++) {
+    const angle = rng.float() * Math.PI * 2;
+    // Even over the ring's area, not crowded towards the middle.
+    const radius = Math.sqrt(inner * inner + (outer * outer - inner * inner) * rng.float());
+    const cell = surface.nearestWalkable(
+      ex + Math.cos(angle) * radius,
+      ez + Math.sin(angle) * radius,
+      2,
+    );
+    if (cell >= 0 && !goals.includes(cell)) goals.push(cell);
+  }
+  return goals;
+}
+
+/**
+ * The waypoints farthest from the entrance (M2-03): where an ant that leaves for good walks
+ * to. The far share of them, by `LABOR_BALANCE.leave`.
+ */
+function farthest(surface: SurfaceNav, cells: readonly number[], ex: number, ez: number): number[] {
+  const anchor = new Float32Array(ANCHOR_FLOATS);
+  const away = (cell: number) => {
+    surface.anchor(cell, anchor, 0);
+    return Math.hypot((anchor[0] ?? 0) - ex, (anchor[2] ?? 0) - ez);
+  };
+  const sorted = [...cells].sort((a, b) => away(b) - away(a) || a - b);
+  return sorted.slice(0, Math.max(1, Math.round(sorted.length * LABOR_BALANCE.leave.farShare)));
+}

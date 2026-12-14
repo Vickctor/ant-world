@@ -1,4 +1,5 @@
 import type { WeatherKind } from '../climate/Weather';
+import { LACK_THIRST } from '../colony/Hardship';
 import { type BioMs, MS_PER_DAY, mg } from '../core/units';
 import type { Rule, RuleContext } from './Rule';
 
@@ -21,6 +22,8 @@ export interface HydrationBalance {
  *
  * In one step the rate is constant: the store moves linearly towards empty or full and stops
  * there, so the result does not depend on the step size. Without a garden the ants only use.
+ * The use is the difficulty's share of the real one, and what the colony could not drink is
+ * noted in its hardship (M2-03).
  */
 export class Hydration implements Rule {
   readonly id = 'hydration';
@@ -32,20 +35,25 @@ export class Hydration implements Rule {
     this.#balance = balance;
   }
 
-  apply({ colony, species, climate }: RuleContext, dtBio: BioMs): void {
+  apply({ colony, species, climate, difficulty }: RuleContext, dtBio: BioMs): void {
     if (dtBio <= 0) return;
-    const { population, stores } = colony;
+    const { population, stores, hardship } = colony;
+    hardship.short[LACK_THIRST] = 0;
     const daily = species.colonyNeed(population, 'water');
     if (daily <= 0) return;
     const b = this.#balance;
-    const use = climate ? b.useFactor[climate.weather] : 1;
+    // The difficulty's share of the real use (M2-03); the soil gives what it gives.
+    const use = (climate ? b.useFactor[climate.weather] : 1) * difficulty.consumptionScale;
     const wet = climate
       ? (climate.nestMoisture - b.chambers.dry) / (b.chambers.moist - b.chambers.dry)
       : 0;
     const share = Math.max(0, Math.min(1, wet));
-    const net = daily * (b.soilIntake * share - use) * (dtBio / MS_PER_DAY);
+    const days = dtBio / MS_PER_DAY;
+    const net = daily * (b.soilIntake * share - use) * days;
     if (net < 0) {
-      stores.withdraw('water', mg(-net));
+      // What neither the soil nor the store gave is thirst, as a share of the step's use.
+      const missing = -net - stores.withdraw('water', mg(-net));
+      hardship.short[LACK_THIRST] = missing / (daily * use * days);
       return;
     }
     // The soil covers the use; it fills only up to a full meter.

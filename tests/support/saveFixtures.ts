@@ -19,7 +19,7 @@ import { SurfaceFood } from '@domain/world/SurfaceFood';
 import { climateSystem, gameMoistureRules, newWeather } from './climateFixtures';
 import { testColony } from './colonyFixtures';
 import { EVERY_SLOT, GROUND } from './foodFixtures';
-import { SPECIES } from './ruleFixtures';
+import { POLICIES, SPECIES } from './ruleFixtures';
 import { starterNest } from './soilFixtures';
 import { createState, RecordingSink, testCommandHandlers, wallAt } from './testSimulation';
 
@@ -63,6 +63,7 @@ export function saveTestSimulation(options: { seed?: number; save?: SaveGame } =
       }),
     ],
     SPECIES,
+    POLICIES.normal,
     rules,
   );
   const food = new FoodSystem(

@@ -2,36 +2,24 @@ import type { AntActivities } from '@domain/agents/AntActivity';
 import type { MoistureRules } from '@domain/climate/MoistureRules';
 import type { WeatherKind } from '@domain/climate/Weather';
 import type { WeatherChain } from '@domain/climate/WeatherChain';
-import {
-  BROOD_STAGES,
-  type BroodStage,
-  STAGE_EGG,
-  STAGE_LARVA,
-  STAGE_PUPA,
-} from '@domain/colony/Brood';
+import type { Colony } from '@domain/colony/Colony';
 import type { NeedsEvaluator } from '@domain/colony/NeedsEvaluator';
 import type { DomainEventOf, DomainEventType } from '@domain/core/DomainEvent';
 import type { EventBus, Unsubscribe } from '@domain/core/EventBus';
 import type { EpochMs } from '@domain/core/units';
-import { TASK_CLEAN, TASK_HAUL, TASK_SCOUT, TASK_TEND } from '@domain/labor/AntAgents';
 import type { ColonyLabor } from '@domain/labor/ColonyLabor';
-import { JOB_KINDS, type JobKind } from '@domain/labor/WorkKind';
-import type { BroodDevelopment } from '@domain/rules/BroodDevelopment';
-import { emptyLayingFactors, type QueenLaying } from '@domain/rules/QueenLaying';
 import type { Command } from '@domain/sim/Command';
 import type { SaveGame } from '@domain/sim/SaveGame';
 import type { Simulation } from '@domain/sim/Simulation';
+import { BroodAnswers, type BroodParts } from './queries/BroodAnswers';
+import { antDetail, colonyInfo, type LossesParts, lossesInfo } from './queries/colonyAnswers';
+import { aphidsInfo, laborInfo } from './queries/laborAnswers';
 import type { SaveSource } from './SaveService';
 import type { SimulationDriver } from './SimulationDriver';
 import type {
-  AntDetail,
-  AphidsInfo,
-  BroodInfo,
-  ColonyInfo,
   DayInfo,
   DirectivesInfo,
   FoodInfo,
-  LaborInfo,
   MarksInfo,
   MoistureInfo,
   Query,
@@ -39,7 +27,6 @@ import type {
   QueryResults,
   SimulationPort,
   TimeInfo,
-  TripInfo,
   WeatherInfo,
 } from './SimulationPort';
 import type { SnapshotBuffer } from './SnapshotBuffer';
@@ -64,17 +51,10 @@ export interface LocalPortParts {
     readonly nestCellVoxels: number;
   } | null;
   /** The young's rules (M2-01), for the laying and the larvae's food; and the colony's limit. */
-  readonly brood?: {
-    readonly laying: QueenLaying;
-    readonly development: BroodDevelopment;
-    readonly maxAnts: number;
-    /** The brood chambers (M2-02): their zone and depth below the ground (mm). */
-    readonly chambers?: readonly { readonly zone: number; readonly depthMm: number }[];
-  } | null;
+  readonly brood?: BroodParts | null;
+  /** The ants' pace and the colony's patience with hunger and thirst (M2-03). */
+  readonly losses?: LossesParts | null;
 }
-
-/** A plant the port knows no seats of. */
-const NO_SEATS = new Float32Array(0);
 
 /** Runs the simulation on the main thread (enough for ~300 ants; ADR-0001). */
 export class LocalSimulationPort implements SimulationPort, SimulationDriver, SaveSource {
@@ -86,12 +66,8 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
   readonly #labor: ColonyLabor | null;
   readonly #aphidSeats: readonly Float32Array[];
   readonly #weather: LocalPortParts['weather'];
-  readonly #broodParts: LocalPortParts['brood'];
-  /** The cohorts as last given out, while the brood's version stays. */
-  #broodCohorts: {
-    version: number;
-    cohorts: { stage: BroodStage; count: number; progress: number; zone: number }[];
-  } | null = null;
+  readonly #brood: BroodAnswers;
+  readonly #losses: LossesParts | null;
   readonly #moistureParts: LocalPortParts['moisture'];
   #forecast: WeatherKind[] = [];
   #moisture: MoistureInfo | null = null;
@@ -111,7 +87,8 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
     this.#aphidSeats = parts.aphidSeats ?? [];
     this.#weather = parts.weather ?? null;
     this.#moistureParts = parts.moisture ?? null;
-    this.#broodParts = parts.brood ?? null;
+    this.#brood = new BroodAnswers(parts.brood ?? null);
+    this.#losses = parts.losses ?? null;
   }
 
   get stepMs(): number {
@@ -152,25 +129,20 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
   }
 
   #answer(query: Query): QueryResults[Query['type']] {
+    const sim = this.#simulation;
     switch (query.type) {
       case 'Time':
         return this.#timeInfo();
       case 'StateHash':
-        return this.#simulation.stateHash();
-      case 'Colony':
-        return this.#colonyInfo();
-      case 'Ant':
-        return this.#antDetail(query.id);
-      case 'Needs': {
-        const colony = this.#simulation.colony;
-        return colony && this.#needs ? this.#needs.evaluate(colony, this.#broodMoisture()) : null;
-      }
+        return sim.stateHash();
+      case 'Game':
+        return { ...sim.config };
       case 'Food':
         return this.#foodInfo();
       case 'Aphids':
-        return this.#aphidsInfo();
+        return sim.aphids ? aphidsInfo(sim.aphids, this.#aphidSeats) : null;
       case 'Labor':
-        return this.#laborInfo();
+        return this.#labor ? laborInfo(this.#labor, sim.food) : null;
       case 'Directives':
         return this.#directivesInfo();
       case 'Marks':
@@ -179,15 +151,32 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
         return this.#weatherInfo();
       case 'Day':
         return this.#dayInfo();
-      case 'Brood':
-        return this.#broodInfo();
       case 'Moisture':
         return this.#moistureInfo();
+      default:
+        return sim.colony ? this.#aboutColony(query, sim.colony) : null;
+    }
+  }
+
+  /** The answers that need a colony. */
+  #aboutColony(
+    query: Extract<Query, { type: 'Colony' | 'Ant' | 'Needs' | 'Waste' | 'Brood' | 'Losses' }>,
+    colony: Colony,
+  ): QueryResults[Query['type']] {
+    switch (query.type) {
+      case 'Colony':
+        return colonyInfo(colony);
+      case 'Ant':
+        return antDetail(colony, this.#activities, query.id);
+      case 'Needs':
+        return this.#needs ? this.#needs.evaluate(colony, this.#broodMoisture()) : null;
+      case 'Brood':
+        return this.#brood.info(colony, this.#zoneMoisture);
+      case 'Losses':
+        return lossesInfo(colony, this.#losses);
       case 'Waste': {
-        const waste = this.#simulation.colony?.waste;
-        return waste
-          ? { version: waste.version, nestMg: waste.nestMg, middenMg: waste.middenMg }
-          : null;
+        const { waste } = colony;
+        return { version: waste.version, nestMg: waste.nestMg, middenMg: waste.middenMg };
       }
     }
   }
@@ -224,66 +213,12 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
     };
   }
 
-  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: legacy (M2-02b, ADR-0033): split it when you next change it
-  #broodInfo(): BroodInfo | null {
-    const colony = this.#simulation.colony;
-    if (!colony) return null;
-    const { brood } = colony;
-    const parts = this.#broodParts;
-    let known = this.#broodCohorts;
-    if (known?.version !== brood.version) {
-      const cohorts: { stage: BroodStage; count: number; progress: number; zone: number }[] = [];
-      for (let k = 0; k < brood.size; k++) {
-        cohorts.push({
-          stage: BROOD_STAGES[brood.stageAt(k)] ?? 'egg',
-          count: brood.countAt(k),
-          progress: brood.progressAt(k),
-          zone: brood.zoneAt(k),
-        });
-      }
-      known = { version: brood.version, cohorts };
-      this.#broodCohorts = known;
-    } else {
-      // The same cohorts, a little further on.
-      const cohorts = known.cohorts;
-      for (let k = 0; k < cohorts.length; k++) {
-        const cohort = cohorts[k];
-        if (cohort) cohort.progress = brood.progressAt(k);
-      }
-    }
-    return {
-      version: brood.version,
-      eggs: brood.count(STAGE_EGG),
-      larvae: brood.count(STAGE_LARVA),
-      pupae: brood.count(STAGE_PUPA),
-      cohorts: known.cohorts,
-      laying: { ...(parts?.laying.last ?? emptyLayingFactors()) },
-      warmth: parts?.development.report.warmth ?? 1,
-      fed: parts?.development.report.fed ?? 1,
-      ants: colony.population.size,
-      maxAnts: parts?.maxAnts ?? colony.population.size,
-      nurses: brood.nurses,
-      nursesWanted: brood.nursesWanted,
-      care: brood.care,
-      sites: {
-        egg: brood.siteOf(STAGE_EGG),
-        larva: brood.siteOf(STAGE_LARVA),
-        pupa: brood.siteOf(STAGE_PUPA),
-      },
-      chambers: (parts?.chambers ?? []).map(({ zone, depthMm }) => ({
-        zone,
-        depthMm,
-        moisture: this.#zoneMoisture(zone),
-      })),
-    };
-  }
-
   /** A zone's soil moisture, or null without a garden. */
-  #zoneMoisture(zone: number): number | null {
+  readonly #zoneMoisture = (zone: number): number | null => {
     const moisture = this.#simulation.moisture;
     const parts = this.#moistureParts;
     return moisture && parts ? parts.rules.zone(moisture, zone) : null;
-  }
+  };
 
   #dayInfo(): DayInfo | null {
     const day = this.#simulation.day;
@@ -347,68 +282,6 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
     return this.#marks;
   }
 
-  #laborInfo(): LaborInfo | null {
-    const labor = this.#labor;
-    if (!labor) return null;
-    const { agents, jobs, trips } = labor;
-    let carrying = 0;
-    for (let i = 0; i < agents.count; i++) {
-      if (agents.carriedMg(i) > 0) carrying++;
-    }
-    const food = this.#simulation.food;
-    const tripInfo = {} as Record<JobKind, TripInfo>;
-    for (const kind of JOB_KINDS) {
-      tripInfo[kind] = { count: trips.trips(kind), meanMs: trips.meanTripMs(kind) };
-    }
-    return {
-      scouts: agents.countTask(TASK_SCOUT),
-      haulers: agents.countTask(TASK_HAUL),
-      tenders: agents.countTask(TASK_TEND),
-      cleaners: agents.countTask(TASK_CLEAN),
-      carrying,
-      jobs: jobs.jobs.map((job) => ({
-        id: job.id,
-        kind: job.kind,
-        food:
-          job.kind === 'haul'
-            ? (food?.byId(job.target)?.kind ?? null)
-            : job.kind === 'tendAphids'
-              ? 'honeydew'
-              : null,
-        slots: job.slots,
-        taken: job.taken,
-      })),
-      trips: tripInfo,
-    };
-  }
-
-  #aphidsInfo(): AphidsInfo | null {
-    const aphids = this.#simulation.aphids;
-    if (!aphids) return null;
-    return {
-      version: aphids.version,
-      colonies: aphids.colonies.map((colony) => ({
-        plant: colony.plant,
-        count: colony.shown,
-        honeydewMg: colony.honeydewMg,
-        known: colony.known,
-        seats: this.#aphidSeats[colony.plant] ?? NO_SEATS,
-      })),
-    };
-  }
-
-  #antDetail(id: number): AntDetail | null {
-    const ant = this.#simulation.colony?.population.byId(id);
-    if (!ant) return null;
-    return {
-      id: ant.id,
-      caste: ant.caste,
-      name: ant.name,
-      bornAt: ant.bornAt,
-      activity: this.#activities?.activityOf(id) ?? null,
-    };
-  }
-
   #foodInfo(): FoodInfo | null {
     const food = this.#simulation.food;
     if (!food) return null;
@@ -428,19 +301,6 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
       };
     }
     return this.#food;
-  }
-
-  #colonyInfo(): ColonyInfo | null {
-    const colony = this.#simulation.colony;
-    if (!colony) return null;
-    return {
-      ants: colony.population.agents.map(({ id, caste, name, bornAt }) => ({
-        id,
-        caste,
-        name,
-        bornAt,
-      })),
-    };
   }
 
   #timeInfo(): TimeInfo {

@@ -1,13 +1,27 @@
+import { MORTALITY_BALANCE } from '@content/balance/mortality';
+import type { EventSink } from '../core/DomainEvent';
 import type { Hashable, StateHasher } from '../core/StateHasher';
+import type { Ant } from './Ant';
 import { Brood } from './Brood';
+import { Corpses } from './Corpses';
+import { Departed, type DepartureCause } from './Departed';
+import { Hardship } from './Hardship';
 import type { Population } from './Population';
 import { Queen } from './Queen';
 import { Stores } from './Stores';
 import { Waste } from './Waste';
 
+/** The ledgers of dying (M2-03); a colony without them starts with none. */
+export interface ColonyLosses {
+  readonly hardship?: Hardship;
+  readonly corpses?: Corpses;
+  readonly departed?: Departed;
+}
+
 /**
  * The player's colony (docs/ARCHITECTURE.md "Kolónia"): its queen, its ants, its food stores,
- * its waste and its young (M2-01). Statistics join it later.
+ * its waste and its young (M2-01); how long it has gone hungry, its dead, and the ants the
+ * player knew that are gone (M2-03). Statistics join it later.
  */
 export class Colony implements Hashable {
   readonly population: Population;
@@ -17,12 +31,19 @@ export class Colony implements Hashable {
   readonly waste: Waste;
   /** The young: eggs, larvae and pupae, in cohorts (M2-01). */
   readonly brood: Brood;
+  /** Hunger and thirst behind it (M2-03). */
+  readonly hardship: Hardship;
+  /** The bodies not carried out or gone yet (M2-03). */
+  readonly corpses: Corpses;
+  /** The ants the player knew that died or left (M2-03). */
+  readonly departed: Departed;
 
   constructor(
     population: Population,
     stores: Stores = new Stores({ sugar: 0, protein: 0, water: 0 }),
     waste: Waste = new Waste(),
     brood: Brood = new Brood(),
+    losses: ColonyLosses = {},
   ) {
     let queens = 0;
     for (const ant of population.agents) {
@@ -38,6 +59,9 @@ export class Colony implements Hashable {
     this.stores = stores;
     this.waste = waste;
     this.brood = brood;
+    this.hardship = losses.hardship ?? new Hardship();
+    this.corpses = losses.corpses ?? new Corpses();
+    this.departed = losses.departed ?? new Departed(MORTALITY_BALANCE.rememberedAnts);
   }
 
   /** Null once she is gone (and before a founding queen arrives, M4). */
@@ -48,7 +72,50 @@ export class Colony implements Hashable {
     return null;
   }
 
+  /** What lies in the nest to be carried out (mg): the waste and the bodies (M2-03). */
+  get litterMg(): number {
+    return this.waste.nestMg + this.corpses.nestMg;
+  }
+
+  /**
+   * An ant is gone (M2-03, ADR-0035): it leaves the population; one that died leaves a body
+   * of `massMg` for the work to lay down; one the player knew is remembered. Tells it, and
+   * when the last ant is gone, that the colony has ended.
+   */
+  lose(ant: Ant, cause: DepartureCause, now: number, massMg: number, events: EventSink): void {
+    if (!this.population.remove(ant.id)) return;
+    if (cause !== 'farewell') this.corpses.add(ant.id, ant.caste, massMg, now);
+    // Everybody knows the queen.
+    const familiar = ant.familiar || ant.caste === 'queen';
+    if (familiar) {
+      this.departed.remember({
+        id: ant.id,
+        caste: ant.caste,
+        name: ant.name,
+        bornAt: ant.bornAt,
+        leftAt: now,
+        cause,
+        life: ant.life.data(),
+      });
+    }
+    events.emit({
+      type: 'AntDeparted',
+      antId: ant.id,
+      caste: ant.caste,
+      cause,
+      familiar,
+    });
+    if (this.population.size === 0) events.emit({ type: 'ColonyEnded' });
+  }
+
   hashInto(hasher: StateHasher): void {
-    hasher.add(this.population).add(this.stores).add(this.waste).add(this.brood);
+    hasher
+      .add(this.population)
+      .add(this.stores)
+      .add(this.waste)
+      .add(this.brood)
+      .add(this.hardship)
+      .add(this.corpses)
+      .add(this.departed);
   }
 }

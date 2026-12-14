@@ -18,15 +18,23 @@ export interface ColonyHudProps {
   readonly hud: ViewModelSource<HudViewModel>;
   /** The settings gear and its page (M1-12), at the end of the headline. */
   readonly tools?: ReactNode;
+  /** What hangs under the card: the quiet news of the colony (M2-03). */
+  readonly news?: ReactNode;
 }
 
-/** The colony's heads-up display: phase, colony age, tempo, the meters and the weather. */
-export function ColonyHud({ hud, tools }: ColonyHudProps) {
-  const { phase, colonyDay, accelerated, bioScale, needs, weather, census } = useViewModel(hud);
+/** The colony's heads-up display: its name, phase, age, tempo, the meters and the weather. */
+export function ColonyHud({ hud, tools, news }: ColonyHudProps) {
+  const { colonyName, phase, colonyDay, accelerated, bioScale, needs, weather, census } =
+    useViewModel(hud);
   return (
     <section className={styles.card} aria-label={t('hud.label')}>
       <div className={styles.headline}>
-        <span className={styles.phase} data-testid="hud-phase">
+        {colonyName && (
+          <span className={styles.name} title={t('hud.colonyName')} data-testid="hud-colony-name">
+            {colonyName}
+          </span>
+        )}
+        <span className={colonyName ? styles.day : styles.name} data-testid="hud-phase">
           {t(`phase.${phase}`)}
         </span>
         <span className={styles.day} data-testid="hud-day">
@@ -49,6 +57,7 @@ export function ColonyHud({ hud, tools }: ColonyHudProps) {
         </ul>
       )}
       {weather && <Weather weather={weather} />}
+      {news}
     </section>
   );
 }

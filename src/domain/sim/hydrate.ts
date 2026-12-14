@@ -1,10 +1,14 @@
 import { DAY_BALANCE } from '@content/balance/day';
+import { MORTALITY_BALANCE } from '@content/balance/mortality';
 import { WEATHER_BALANCE } from '@content/balance/weather';
 import { Moisture } from '../climate/Moisture';
 import { Weather } from '../climate/Weather';
 import { Ant, antId } from '../colony/Ant';
 import { Brood } from '../colony/Brood';
 import { Colony } from '../colony/Colony';
+import { Corpses } from '../colony/Corpses';
+import { Departed } from '../colony/Departed';
+import { Hardship } from '../colony/Hardship';
 import { Population } from '../colony/Population';
 import { Queen } from '../colony/Queen';
 import { Stores } from '../colony/Stores';
@@ -77,8 +81,11 @@ function restoreColony(saved: SavedColony): Colony {
     const born = bioMs(ant.bornAt);
     population.add(
       ant.caste === 'queen'
-        ? new Queen(id, born, ant.name, ant.chamber ?? 0)
-        : new Ant(id, ant.caste, born, ant.name),
+        ? new Queen(id, born, ant.name, ant.chamber ?? 0, {
+            ...ant,
+            condition: ant.condition ?? 1,
+          })
+        : new Ant(id, ant.caste, born, ant.name, ant),
     );
   }
   // A colony from before M1-04 has no stores, one from before M1-09 no water: the game gives
@@ -91,5 +98,10 @@ function restoreColony(saved: SavedColony): Colony {
     saved.waste ? new Waste(saved.waste) : undefined,
     // One from before M2-01 has no young yet.
     new Brood(saved.brood ?? null),
+    {
+      hardship: new Hardship(saved.hardship),
+      corpses: new Corpses(saved.corpses),
+      departed: new Departed(MORTALITY_BALANCE.rememberedAnts, saved.departed),
+    },
   );
 }

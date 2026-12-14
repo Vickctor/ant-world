@@ -2,6 +2,7 @@ import type { WeatherKind } from '../climate/Weather';
 import type { Colony } from '../colony/Colony';
 import type { EventSink } from '../core/DomainEvent';
 import type { BioMs } from '../core/units';
+import type { DifficultyPolicy } from '../difficulty/DifficultyPolicy';
 import type { SpeciesProfile } from '../species/SpeciesProfile';
 
 /** The weather and the nest's moisture now (M1-09), for the rules that feel them. */
@@ -22,6 +23,8 @@ export interface ClimateNow {
 export interface RuleContext {
   readonly colony: Colony;
   readonly species: SpeciesProfile;
+  /** The game's mode (M2-03): how much the colony uses, and what an empty store does to it. */
+  readonly difficulty: DifficultyPolicy;
   /** Null without a garden (the measurement scene, older tests). */
   readonly climate: ClimateNow | null;
   /** Biological time now (M2-01: when eggs are laid and ants hatch). */

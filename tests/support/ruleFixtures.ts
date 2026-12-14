@@ -1,12 +1,21 @@
+import { DIFFICULTIES } from '@content/balance/difficulty';
 import { LASIUS_NIGER } from '@content/species/lasiusNiger';
 import type { Colony } from '@domain/colony/Colony';
 import type { DomainEvent, EventSink } from '@domain/core/DomainEvent';
 import { type BioMs, bioMs } from '@domain/core/units';
+import { type DifficultyId, DifficultyPolicy } from '@domain/difficulty/DifficultyPolicy';
 import type { ClimateNow, Rule, RuleContext } from '@domain/rules/Rule';
 import { SpeciesProfile } from '@domain/species/SpeciesProfile';
 import { testColony } from './colonyFixtures';
 
 export const SPECIES = new SpeciesProfile(LASIUS_NIGER);
+
+/** The game's three modes. */
+export const POLICIES: Readonly<Record<DifficultyId, DifficultyPolicy>> = {
+  kid: new DifficultyPolicy(DIFFICULTIES.kid),
+  normal: new DifficultyPolicy(DIFFICULTIES.normal),
+  realistic: new DifficultyPolicy(DIFFICULTIES.realistic),
+};
 
 /** A rule context a test moves on itself: the clock and the climate can change. */
 export type TestRuleContext = { -readonly [K in keyof RuleContext]: RuleContext[K] } & {
@@ -14,14 +23,23 @@ export type TestRuleContext = { -readonly [K in keyof RuleContext]: RuleContext[
   readonly told: DomainEvent[];
 };
 
-/** The starting colony with the game's species, ready for a rule. */
+/** The starting colony with the game's species in normal mode, ready for a rule. */
 export function ruleContext(
   colony: Colony = testColony(),
   climate: ClimateNow | null = null,
+  difficulty: DifficultyId = 'normal',
 ): TestRuleContext {
   const told: DomainEvent[] = [];
   const events: EventSink = { emit: (event) => told.push(event) };
-  return { colony, species: SPECIES, climate, bioMs: bioMs(0), events, told };
+  return {
+    colony,
+    species: SPECIES,
+    difficulty: POLICIES[difficulty],
+    climate,
+    bioMs: bioMs(0),
+    events,
+    told,
+  };
 }
 
 /**

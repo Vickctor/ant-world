@@ -1,12 +1,13 @@
 import type { ActivityKind, AntActivity } from '@domain/agents/AntActivity';
 import type { Caste } from '@domain/colony/Ant';
 import type { BroodStage } from '@domain/colony/Brood';
+import type { DepartureCause } from '@domain/colony/Departed';
 import { MS_PER_DAY } from '@domain/core/units';
 import type { FoodKind } from '@domain/world/FoodItem';
 import { REGION_NEST, REGION_PLANT } from '@domain/world/Region';
 import type { ChamberPurpose } from '@domain/world/Zone';
 import type { SelectionController } from '../controllers/SelectionController';
-import type { SimulationPort } from '../SimulationPort';
+import type { AntDetail, SimulationPort } from '../SimulationPort';
 import { Presenter } from './Presenter';
 
 export { ANT_NAME_MAX_LENGTH } from '@domain/colony/Ant';
@@ -31,6 +32,27 @@ export interface AntCardModel {
   readonly food: FoodKind | null;
   /** The young one it carries (M2-02). */
   readonly young: BroodStage | null;
+  /** What it has done so far (M2-03). */
+  readonly life: AntLifeStory;
+  /** On its way out of the garden for good (where nobody dies). */
+  readonly leaving: boolean;
+  /**
+   * An ant that is gone, from the colony's memory: its card is a memorial. `ageDays` is then
+   * its age at the end.
+   */
+  readonly gone: { readonly cause: DepartureCause; readonly daysAgo: number } | null;
+}
+
+/** An ant's life story on its card (M2-03, ADR-0034). */
+export interface AntLifeStory {
+  readonly loads: number;
+  readonly milkings: number;
+  readonly feedings: number;
+  readonly cleanings: number;
+  /** Its age in whole days at its first trip outside, load and milking; null: not yet. */
+  readonly firstOutDay: number | null;
+  readonly firstLoadDay: number | null;
+  readonly firstMilkingDay: number | null;
 }
 
 export interface AntCardViewModel {
@@ -39,7 +61,10 @@ export interface AntCardViewModel {
   readonly following: boolean;
 }
 
-/** The ant card's data (M1-03): who the picked ant is and what it is doing. */
+/**
+ * The ant card's data (M1-03): who the picked ant is and what it is doing, with its life story
+ * (M2-03); for an ant that is gone, its memorial.
+ */
 export class AntCardPresenter extends Presenter<AntCardViewModel> {
   readonly #port: SimulationPort;
   readonly #selection: SelectionController;
@@ -66,19 +91,48 @@ export class AntCardPresenter extends Presenter<AntCardViewModel> {
     if (!ant) return { card: null, following: false };
     const now = port.query({ type: 'Time' }).bioMs;
     const activity = ant.activity;
+    const gone = ant.gone;
+    const days = (from: number, to: number) => Math.max(0, Math.floor((to - from) / MS_PER_DAY));
     const card: AntCardModel = {
       id: ant.id,
       name: ant.name,
       caste: ant.caste,
-      ageDays: Math.max(0, Math.floor((now - ant.bornAt) / MS_PER_DAY)),
+      ageDays: days(ant.bornAt, gone ? gone.at : now),
       activity: activity?.kind ?? null,
       place: placeOf(activity),
       food: activity?.food ?? null,
       young: activity?.young ?? null,
+      life: lifeStory(ant),
+      leaving: ant.leaving,
+      gone: gone ? { cause: gone.cause, daysAgo: days(gone.at, now) } : null,
     };
     // The same object when nothing changed, so the card does not redraw.
-    return { card: sameCard(previous, card) ? previous : card, following: selection.following };
+    return {
+      card: sameCard(previous, card) ? previous : card,
+      following: selection.following && !gone,
+    };
   }
+}
+
+/**
+ * The life story, the firsts as the ant's age then. An ant older than the game (the starting
+ * colony's: born before the game's biological time began) went out and carried before anyone
+ * kept count, so its firsts are not known and are left out.
+ */
+function lifeStory(ant: AntDetail): AntLifeStory {
+  const { life, bornAt } = ant;
+  const countedFromBirth = bornAt >= 0;
+  const ageAt = (at: number | null) =>
+    at === null || !countedFromBirth ? null : Math.max(0, Math.floor((at - bornAt) / MS_PER_DAY));
+  return {
+    loads: life.loads,
+    milkings: life.milkings,
+    feedings: life.feedings,
+    cleanings: life.cleanings,
+    firstOutDay: ageAt(life.firstOutAt),
+    firstLoadDay: ageAt(life.firstLoadAt),
+    firstMilkingDay: ageAt(life.firstMilkingAt),
+  };
 }
 
 function placeOf(activity: AntActivity | null): AntPlace | null {
@@ -97,6 +151,20 @@ function sameCard(a: AntCardModel | null, b: AntCardModel): a is AntCardModel {
     a.activity === b.activity &&
     a.place === b.place &&
     a.food === b.food &&
-    a.young === b.young
+    a.young === b.young &&
+    a.leaving === b.leaving &&
+    a.gone?.cause === b.gone?.cause &&
+    a.gone?.daysAgo === b.gone?.daysAgo &&
+    LIFE_KEYS.every((key) => a.life[key] === b.life[key])
   );
 }
+
+const LIFE_KEYS = [
+  'loads',
+  'milkings',
+  'feedings',
+  'cleanings',
+  'firstOutDay',
+  'firstLoadDay',
+  'firstMilkingDay',
+] as const satisfies readonly (keyof AntLifeStory)[];

@@ -1,7 +1,17 @@
+import { CommandProcessor } from '@domain/sim/CommandProcessor';
+import type { GameConfig } from '@domain/sim/GameConfig';
 import type { SimSystem } from '@domain/sim/SimSystem';
+import { Simulation } from '@domain/sim/Simulation';
+import { SystemScheduler } from '@domain/sim/SystemScheduler';
 import { BASE_STEP_MS } from '@domain/sim/timing';
 import { describe, expect, it } from 'vitest';
-import { createTestSimulation, wallAt } from '../../support/testSimulation';
+import {
+  createState,
+  createTestSimulation,
+  RecordingSink,
+  testCommandHandlers,
+  wallAt,
+} from '../../support/testSimulation';
 
 describe('Simulation', () => {
   it('advances motion time by the base step and biology by the phase scale', () => {
@@ -55,5 +65,50 @@ describe('Simulation', () => {
     expect(simulation.stateHash()).toBe(initial);
     simulation.step(wallAt(1));
     expect(simulation.stateHash()).not.toBe(initial);
+  });
+});
+
+describe('Simulation and what the game was started with (M2-03)', () => {
+  /** A game without systems, started with `config` over the test defaults. */
+  function started(config: Partial<GameConfig> = {}): Simulation {
+    const state = createState(1);
+    return new Simulation({
+      state: { ...state, config: { ...state.config, ...config } },
+      scheduler: new SystemScheduler([], BASE_STEP_MS),
+      commands: new CommandProcessor(testCommandHandlers()),
+      events: new RecordingSink(),
+    });
+  }
+
+  it('serves its config for queries, and writes it into the save', () => {
+    const config = { seed: 1, difficulty: 'realistic', colonyName: 'Kis Hangyavár' } as const;
+    const simulation = started(config);
+    expect(simulation.config).toEqual(config);
+    simulation.step(wallAt(1));
+    expect(simulation.config).toEqual(config);
+    expect(simulation.save().config).toEqual(config);
+    // The save is a copy.
+    expect(simulation.save().config).not.toBe(simulation.config);
+  });
+
+  it('changes its state hash with the difficulty', () => {
+    const hashes = (['kid', 'normal', 'realistic'] as const).map((difficulty) =>
+      started({ difficulty }).stateHash(),
+    );
+    expect(new Set(hashes).size).toBe(3);
+    expect(started({ difficulty: 'kid' }).stateHash()).toBe(hashes[0]);
+  });
+
+  it('changes its state hash with the colony’s name', () => {
+    const unnamed = started().stateHash();
+    const named = started({ colonyName: 'Hangyavár' }).stateHash();
+    expect(named).not.toBe(unnamed);
+    expect(started({ colonyName: 'Hangyavár' }).stateHash()).toBe(named);
+    expect(started({ colonyName: 'Hangyavar' }).stateHash()).not.toBe(named);
+  });
+
+  it('keeps the same hash as the test default when nothing differs', () => {
+    expect(started().stateHash()).toBe(createTestSimulation().simulation.stateHash());
+    expect(started({ seed: 2 }).stateHash()).not.toBe(started().stateHash());
   });
 });

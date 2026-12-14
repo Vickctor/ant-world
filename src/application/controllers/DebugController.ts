@@ -99,6 +99,16 @@ export class DebugController {
     this.#port.send({ type: 'DebugAddBrood', stage, count });
   }
 
+  /** Empties the colony's stores (M2-03), to try hunger and thirst. */
+  emptyStores(): void {
+    this.#port.send({ type: 'DebugEmptyStores' });
+  }
+
+  /** Wears ant `antId` by `days` of work outside (M2-03), to watch old age. */
+  ageAnt(antId: number, days: number): void {
+    this.#port.send({ type: 'DebugAgeAnt', antId, days });
+  }
+
   /** Holds the garden's weather (M1-09); `null` lets it go its own way again. */
   setWeather(kind: WeatherKind | null): void {
     this.#port.send({ type: 'DebugSetWeather', kind });

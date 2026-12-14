@@ -63,3 +63,23 @@ export function uint32(raw: unknown, path: string): number {
   }
   return raw as number;
 }
+
+export function flag(raw: unknown, path: string): boolean {
+  if (typeof raw !== 'boolean') throw new SaveFormatError(path, 'must be true or false');
+  return raw;
+}
+
+/** A share: a number from 0 to 1. */
+export function share(raw: unknown, path: string): number {
+  const value = nonNegative(raw, path);
+  if (value > 1) throw new SaveFormatError(path, 'must be at most 1');
+  return value;
+}
+
+/** One of `values`, the names a list of the model knows. */
+export function oneOf<T extends string>(raw: unknown, values: readonly T[], path: string): T {
+  if (!values.includes(raw as T)) {
+    throw new SaveFormatError(path, `unknown value ${String(raw)}`);
+  }
+  return raw as T;
+}

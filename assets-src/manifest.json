@@ -4,7 +4,7 @@
     "ant_queen": {
       "recipe": "recipes/ant_queen.py",
       "mode": "generated",
-      "sourceHash": "5f5986e3f38f568e60dcf55782df3d5c4ee486a7142ae808495cd063da64d7c5",
+      "sourceHash": "f0c26e25f312b5b6c30fae30e56068d41a729b7946d5713716dccce6e87144ba",
       "outputs": {
         "model": "raw/ant_queen.glb",
         "preview": "previews/ant_queen.png"
@@ -89,6 +89,13 @@
               "minFeetDown": 6,
               "footSlip": 0
             },
+            "dead": {
+              "frames": 2,
+              "fps": 30,
+              "loop": true,
+              "minFeetDown": 3,
+              "footSlip": 0
+            },
             "lay": {
               "frames": 72,
               "fps": 30,
@@ -118,7 +125,7 @@
     "ant_worker": {
       "recipe": "recipes/ant_worker.py",
       "mode": "generated",
-      "sourceHash": "f83345bbe81a2544bff31d94d27b85c1efef96d30cc949cadafef9cb62a23061",
+      "sourceHash": "ca8d7cfbbc604a6dba63fbb21f2c8f563016cc8b7c61d20deb8735860e48a8cd",
       "outputs": {
         "model": "raw/ant_worker.glb",
         "preview": "previews/ant_worker.png"
@@ -202,6 +209,13 @@
               "loop": true,
               "minFeetDown": 6,
               "footSlip": 0
+            },
+            "dead": {
+              "frames": 2,
+              "fps": 30,
+              "loop": true,
+              "minFeetDown": 3,
+              "footSlip": 0
             }
           },
           "strideLength": 2.259,
@@ -225,7 +239,7 @@
     "backdrop": {
       "recipe": "recipes/backdrop.py",
       "mode": "generated",
-      "sourceHash": "3bf55c46904108ae396c094bc22735bbbdfcc2993c01350b2bcfdde825d3b829",
+      "sourceHash": "a2fedf42230c9a72c618a61e471d59762fa9eb0d2500985d6e0ec941f63c0767",
       "outputs": {
         "texture:garden_backdrop": "raw/garden_backdrop.webp"
       },
@@ -240,7 +254,7 @@
     "brood": {
       "recipe": "recipes/brood.py",
       "mode": "generated",
-      "sourceHash": "371c8e583ae17b0171a1f88d02d4e0a196e3b42ebb69ecc978e7cb11862e59fb",
+      "sourceHash": "d0122a3163bc790575869100f037ed149e532cdd04e5f90a405057f1d5290923",
       "outputs": {
         "model": "raw/brood.glb",
         "preview": "previews/brood.png"
@@ -281,7 +295,7 @@
     "garden_props": {
       "recipe": "recipes/garden_props.py",
       "mode": "generated",
-      "sourceHash": "63168a144fcc33848425d9e5f18502e066bcdbd2e289f6dca6664db916b76842",
+      "sourceHash": "f25121886cb8a7c28001c11b9d80d4dd3de82635d2e4db60e102c9580907af2a",
       "outputs": {
         "model": "raw/garden_props.glb",
         "preview": "previews/garden_props.png"
@@ -372,7 +386,7 @@
     "palette": {
       "recipe": "recipes/palette.py",
       "mode": "generated",
-      "sourceHash": "22c1c2a919f3a3d59febb4c1726ffdf1cb01a56ce099497bd20bdd5b8758f417",
+      "sourceHash": "4a4b3fdcb14530511a5f3b6d10f036a74f3322f7dabc6a8641ca78d8bb3d41da",
       "outputs": {
         "texture:palette": "raw/palette.png"
       },
@@ -387,7 +401,7 @@
     "props": {
       "recipe": "recipes/props.py",
       "mode": "generated",
-      "sourceHash": "bfc7f3fa1230c1a25aaa2dced7c7cc61106800b63f7c606750b4d1a462ec240e",
+      "sourceHash": "5d87e97280a8d19927af23ddc075edbd2e08c9723a4aeea0a726b1cc07ac596e",
       "outputs": {
         "model": "raw/props.glb",
         "preview": "previews/props.png"

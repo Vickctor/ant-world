@@ -4,6 +4,8 @@ import type { SaveProblem, SaveRepository } from '@application/ports/SaveReposit
 import type { SettingsStore } from '@application/ports/SettingsStore';
 import type { WallClock } from '@application/ports/WallClock';
 import type { DebugPresenter } from '@application/presenters/DebugPresenter';
+import type { LossesDebugPresenter } from '@application/presenters/LossesDebugPresenter';
+import type { DifficultyId } from '@domain/difficulty/DifficultyPolicy';
 import type { SaveGame } from '@domain/sim/SaveGame';
 import type { VoxelGrid } from '@domain/soil/VoxelGrid';
 import type { Calendar } from '@domain/time/Calendar';
@@ -18,6 +20,11 @@ export interface GameOptions {
   readonly debug: boolean;
   /** A new game's workers (debug, M1-11); the starting colony's by default. */
   readonly workers?: number;
+  /** A new game's difficulty (M2-03); the default one without it. */
+  readonly difficulty?: DifficultyId;
+  /** A new game's names from the new-game dialog (M2-03); without them the offered ones. */
+  readonly colonyName?: string;
+  readonly queenName?: string;
   /** The save to continue, or null (the default) for a new game. */
   readonly resume?: ResumedGame | null;
 }
@@ -54,4 +61,6 @@ export interface GameWorld {
 export interface DebugTools {
   readonly controller: DebugController;
   readonly presenter: DebugPresenter;
+  /** Hunger, thirst and the dead (M2-03): its own presenter, beside the panel's big one. */
+  readonly losses: LossesDebugPresenter;
 }

@@ -47,20 +47,30 @@ export class BroodDevelopment implements Rule {
     this.#hatchery = hatchery;
   }
 
-  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity lint/complexity/noExcessiveLinesPerFunction: legacy (M2-02b, ADR-0033): split it when you next change it
   apply(context: RuleContext, dtBio: BioMs): void {
     if (dtBio <= 0) return;
     const { colony, species, climate } = context;
-    const { brood, stores } = colony;
+    const { brood } = colony;
     const days = dtBio / MS_PER_DAY;
     const warmth = species.thermalRate(nestTemperature(climate, this.#balance.nestTempC, species));
     this.report.warmth = warmth;
     this.report.fed = 1;
     if (!(warmth > 0) || brood.size === 0) return;
+    const fed = this.#feed(context, days, warmth);
+    this.report.fed = fed;
+    for (let k = 0; k < brood.size; ) {
+      if (!this.#grow(context, k, days, warmth, fed)) k++;
+    }
+  }
 
-    // What the larvae would eat in this step at full food: their growth as larvae, counted in
-    // days at the reference temperature (a cold larva grows and eats slower), including the
-    // eggs that hatch into larvae within the step.
+  /**
+   * The larvae eat: what they would at full food in this step, their growth as larvae counted
+   * in days at the reference temperature (a cold larva grows and eats slower), including the
+   * eggs that hatch into larvae within the step. Returns the share they got, 0 … 1.
+   */
+  #feed(context: RuleContext, days: number, warmth: number): number {
+    const { colony, species, difficulty } = context;
+    const { brood, stores } = colony;
     let larvaDays = 0;
     for (let k = 0; k < brood.size; k++) {
       larvaDays +=
@@ -68,49 +78,52 @@ export class BroodDevelopment implements Rule {
         larvaGrowth(species, brood.stageAt(k), brood.progressAt(k), days, warmth);
     }
     let fed = 1;
-    if (larvaDays > 0) {
-      const care = brood.care;
-      for (const resource of LARVA_FOOD) {
-        const need = larvaDays * species.larvaNeed(resource);
-        if (!(need > 0)) continue;
-        // The nurses bring what they can; the stores give what they have.
-        const brought = care > 0 ? stores.withdraw(resource, mg(need * care)) : 0;
-        fed = Math.min(fed, brought / need);
-      }
+    if (!(larvaDays > 0)) return fed;
+    const care = brood.care;
+    for (const resource of LARVA_FOOD) {
+      const need = larvaDays * species.larvaNeed(resource) * difficulty.consumptionScale;
+      if (!(need > 0)) continue;
+      // The nurses bring what they can; the stores give what they have.
+      const brought = care > 0 ? stores.withdraw(resource, mg(need * care)) : 0;
+      fed = Math.min(fed, brought / need);
     }
-    this.report.fed = fed;
+    return fed;
+  }
 
-    for (let k = 0; k < brood.size; ) {
-      let stage = brood.stageAt(k);
-      let progress = brood.progressAt(k);
-      // Days of growth still to spend in this run.
-      let left = days;
-      while (left > 0) {
-        const rate = (warmth * (stage === STAGE_LARVA ? fed : 1)) / species.stageDays(stage);
-        if (!(rate > 0)) break;
-        const toFinish = (1 - progress) / rate;
-        if (toFinish > left) {
-          progress += rate * left;
-          left = 0;
-        } else if (stage < STAGE_PUPA) {
-          left -= toFinish;
-          stage++;
-          progress = 0;
-          brood.promote(k, 0);
-        } else {
-          progress = 1;
-          left = 0;
-        }
+  /**
+   * Cohort `k` grows for `days`, through as many stages as the time allows; a pupa at its end
+   * hatches. Returns true when the whole cohort hatched (cohort `k` is the next one then).
+   */
+  #grow(context: RuleContext, k: number, days: number, warmth: number, fed: number): boolean {
+    const { colony, species } = context;
+    const { brood } = colony;
+    let stage = brood.stageAt(k);
+    let progress = brood.progressAt(k);
+    // Days of growth still to spend in this run.
+    let left = days;
+    while (left > 0) {
+      const rate = (warmth * (stage === STAGE_LARVA ? fed : 1)) / species.stageDays(stage);
+      if (!(rate > 0)) break;
+      const toFinish = (1 - progress) / rate;
+      if (toFinish > left) {
+        progress += rate * left;
+        left = 0;
+      } else if (stage < STAGE_PUPA) {
+        left -= toFinish;
+        stage++;
+        progress = 0;
+        brood.promote(k, 0);
+      } else {
+        progress = 1;
+        left = 0;
       }
-      brood.setProgress(k, progress);
-      if (stage === STAGE_PUPA && progress >= 1) {
-        const count = brood.countAt(k);
-        const hatched = this.#hatchery.hatch(colony, count, context.bioMs, context.events);
-        brood.take(k, hatched);
-        if (hatched === count) continue;
-      }
-      k++;
     }
+    brood.setProgress(k, progress);
+    if (stage !== STAGE_PUPA || progress < 1) return false;
+    const count = brood.countAt(k);
+    const hatched = this.#hatchery.hatch(colony, count, context.bioMs, context.events);
+    brood.take(k, hatched);
+    return hatched === count;
   }
 }
 

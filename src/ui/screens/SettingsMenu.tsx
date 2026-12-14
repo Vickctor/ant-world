@@ -12,13 +12,16 @@ export interface SettingsMenuProps {
   readonly controller: SettingsController;
   /** Loads the page again, so a new quality takes effect. */
   readonly onReload: () => void;
+  /** Opens the new-game dialog (M2-03); without it no new colony can be started from here. */
+  readonly onNewColony?: () => void;
 }
 
 /**
  * The gear on the HUD and the journal page it opens (M1-12): whether the ants follow the time
- * of day, saved with the colony, and the device's quality, which takes effect on a reload.
+ * of day, saved with the colony, the device's quality, which takes effect on a reload, and the
+ * colony with the way to a new one (M2-03).
  */
-export function SettingsMenu({ settings, controller, onReload }: SettingsMenuProps) {
+export function SettingsMenu({ settings, controller, onReload, onNewColony }: SettingsMenuProps) {
   const [open, setOpen] = useState(false);
   const vm = useViewModel(settings);
   const followId = useId();
@@ -68,37 +71,106 @@ export function SettingsMenu({ settings, controller, onReload }: SettingsMenuPro
               <p className={styles.hint}>{t('settings.followDayHint')}</p>
             </div>
           )}
-          <fieldset className={styles.row}>
-            <legend className={styles.legend}>{t('settings.quality')}</legend>
-            <div className={styles.tiers}>
-              {QUALITY_TIERS.map((tier) => (
-                <button
-                  key={tier}
-                  type="button"
-                  className={styles.tier}
-                  aria-pressed={vm.quality === tier}
-                  title={t(`settings.tierHint.${tier}`)}
-                  onClick={() => controller.setQuality(tier)}
-                  data-testid={`settings-quality-${tier}`}
-                >
-                  {t(`settings.tier.${tier}`)}
-                </button>
-              ))}
-            </div>
-            <p className={styles.hint}>
-              {t(`settings.tierHint.${vm.quality}`)} {t('settings.qualityHint')}
-            </p>
-            {vm.quality !== vm.applied && (
-              <p className={styles.reload} data-testid="settings-reload-needed">
-                {t('settings.reloadNeeded')}{' '}
-                <button type="button" className={styles.link} onClick={onReload}>
-                  {t('settings.reload')}
-                </button>
-              </p>
-            )}
-          </fieldset>
+          <Quality vm={vm} controller={controller} onReload={onReload} />
+          <ColonyRow
+            vm={vm}
+            onNewColony={
+              onNewColony &&
+              (() => {
+                setOpen(false);
+                onNewColony();
+              })
+            }
+          />
         </section>
       )}
     </>
+  );
+}
+
+/** The device's quality, which takes effect on a reload. */
+function Quality(props: {
+  vm: SettingsViewModel;
+  controller: SettingsController;
+  onReload: () => void;
+}) {
+  const { vm, controller, onReload } = props;
+  return (
+    <fieldset className={styles.row}>
+      <legend className={styles.legend}>{t('settings.quality')}</legend>
+      <div className={styles.tiers}>
+        {QUALITY_TIERS.map((tier) => (
+          <button
+            key={tier}
+            type="button"
+            className={styles.tier}
+            aria-pressed={vm.quality === tier}
+            title={t(`settings.tierHint.${tier}`)}
+            onClick={() => controller.setQuality(tier)}
+            data-testid={`settings-quality-${tier}`}
+          >
+            {t(`settings.tier.${tier}`)}
+          </button>
+        ))}
+      </div>
+      <p className={styles.hint}>
+        {t(`settings.tierHint.${vm.quality}`)} {t('settings.qualityHint')}
+      </p>
+      {vm.quality !== vm.applied && (
+        <p className={styles.reload} data-testid="settings-reload-needed">
+          {t('settings.reloadNeeded')}{' '}
+          <button type="button" className={styles.link} onClick={onReload}>
+            {t('settings.reload')}
+          </button>
+        </p>
+      )}
+    </fieldset>
+  );
+}
+
+/**
+ * The colony and its mode, which cannot be changed, and the way to a new colony (M2-03): asked
+ * twice, because the running colony ends here.
+ */
+function ColonyRow(props: { vm: SettingsViewModel; onNewColony: (() => void) | undefined }) {
+  const { vm, onNewColony } = props;
+  const [asking, setAsking] = useState(false);
+  return (
+    <div className={styles.row} data-testid="settings-colony" data-difficulty={vm.difficulty}>
+      <h3 className={styles.heading}>{t('settings.colony')}</h3>
+      <p className={styles.colony}>
+        {t('settings.colonyLine', {
+          name: vm.colonyName || t('settings.colonyUnnamed'),
+          mode: t(`difficulty.mode.${vm.difficulty}`),
+        })}
+      </p>
+      <p className={styles.hint}>{t('settings.colonyHint')}</p>
+      {onNewColony && !asking && (
+        <button
+          type="button"
+          className={styles.tier}
+          onClick={() => setAsking(true)}
+          data-testid="settings-new-colony"
+        >
+          {t('settings.newColony')}
+        </button>
+      )}
+      {onNewColony && asking && (
+        <div className={styles.confirm} role="alert">
+          <p className={styles.hint}>{t('settings.newColonyConfirm')}</p>
+          <button
+            type="button"
+            className={styles.tier}
+            onClick={onNewColony}
+            data-testid="settings-new-colony-yes"
+          >
+            {t('settings.newColonyYes')}
+          </button>{' '}
+          <button type="button" className={styles.link} onClick={() => setAsking(false)}>
+            {t('settings.newColonyNo')}
+          </button>
+        </div>
+      )}
+    </div>
   );
 }

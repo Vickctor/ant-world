@@ -1,0 +1,58 @@
+import type { NameOffers, NewGameChoice } from '@application/newGame';
+import { App } from '@ui/App';
+import type { ReactNode } from 'react';
+import { DebugPanel } from './debug/DebugPanel';
+import type { GameContainer } from './GameContainer';
+
+export interface GameScreenProps {
+  readonly game: GameContainer;
+  /** The 3D scene; null where the HUD stands alone (`&scene=off`). */
+  readonly scene: ReactNode;
+  readonly names: NameOffers;
+  /** Starts a new colony over this one (M2-03). */
+  readonly onNewGame: (choice: NewGameChoice) => void;
+  /** The debug panel's new game with this many workers (M1-11). */
+  readonly onDebugColony: (workers: number) => void;
+  readonly onReload: () => void;
+}
+
+/** The running game on the page: the HUD over the scene, and the debug panel with `?debug`. */
+export function GameScreen(props: GameScreenProps) {
+  const { game, scene } = props;
+  const picking = scene !== null;
+  return (
+    <>
+      <App
+        hud={game.hud}
+        view={picking ? { presenter: game.viewPresenter, controller: game.views } : undefined}
+        antCard={picking ? { presenter: game.antCard, selection: game.selection } : undefined}
+        directives={
+          picking ? { presenter: game.directivesPresenter, controller: game.directives } : undefined
+        }
+        settings={{
+          settings: game.settingsPresenter,
+          controller: game.settings,
+          onReload: props.onReload,
+        }}
+        departures={{
+          presenter: game.departures,
+          onDismiss: (key) => game.departures.dismiss(key),
+        }}
+        newGame={{
+          names: props.names,
+          difficulty: game.port.query({ type: 'Game' }).difficulty,
+          onStart: props.onNewGame,
+        }}
+        scene={scene}
+      />
+      {game.debug && (
+        <DebugPanel
+          controller={game.debug.controller}
+          view={game.debug.presenter}
+          losses={game.debug.losses}
+          onNewColony={props.onDebugColony}
+        />
+      )}
+    </>
+  );
+}

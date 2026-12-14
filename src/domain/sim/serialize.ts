@@ -51,12 +51,19 @@ function saveColony(colony: Colony): SavedColony {
     },
     waste: waste.data(),
     brood: colony.brood.data(),
+    hardship: colony.hardship.data(),
+    corpses: colony.corpses.data(),
+    departed: colony.departed.data(),
     ants: population.agents.map((ant) => ({
       id: ant.id,
       caste: ant.caste,
       name: ant.name,
       bornAt: ant.bornAt,
       chamber: ant instanceof Queen ? ant.chamber : null,
+      life: ant.life.data(),
+      familiar: ant.familiar,
+      leaving: ant.leaving,
+      condition: ant instanceof Queen ? ant.condition : null,
     })),
   };
 }

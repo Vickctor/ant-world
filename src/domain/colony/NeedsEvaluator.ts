@@ -32,7 +32,10 @@ export interface NeedLevel {
   /** 0..100: how much of `fullBioDays` the store covers, or how moist the soil is. */
   readonly level: number;
   readonly status: NeedStatus;
-  /** A store meter's store (mg); the waste in the nest for cleanliness; 0 for humidity. */
+  /**
+   * A store meter's store (mg); for cleanliness the waste and the bodies in the nest (M2-03); 0
+   * for humidity.
+   */
   readonly storeMg: number;
   /** What the colony uses per biological day now; 0 for humidity and cleanliness. */
   readonly dailyMg: number;
@@ -52,10 +55,18 @@ export type NeedsReport = Readonly<Record<NeedKind, NeedLevel>>;
 export class NeedsEvaluator {
   readonly #species: SpeciesProfile;
   readonly #scale: NeedsScale;
+  readonly #useScale: number;
 
-  constructor(species: SpeciesProfile, scale: NeedsScale) {
+  /**
+   * `useScale`: what the colony really uses of the species' need (the difficulty's share,
+   * M2-03). The meters stay on the species' scale, so a full one lasts longer where the
+   * colony eats less; the daily use and the days left tell the real use.
+   */
+  constructor(species: SpeciesProfile, scale: NeedsScale, useScale = 1) {
+    if (!(useScale > 0)) throw new RangeError(`Bad use scale ${useScale}`);
     this.#species = species;
     this.#scale = scale;
+    this.#useScale = useScale;
   }
 
   /** The meters; `broodMoisture` is the brood chamber's soil (M1-09), null without a garden. */
@@ -73,7 +84,7 @@ export class NeedsEvaluator {
   cleanlinessOf(colony: Colony): number {
     const dirtyMg = this.#scale.cleanliness.dirtyMgPerAnt * colony.population.agents.length;
     if (!(dirtyMg > 0)) return 100;
-    return Math.max(0, Math.min(100, (1 - colony.waste.nestMg / dirtyMg) * 100));
+    return Math.max(0, Math.min(100, (1 - colony.litterMg / dirtyMg) * 100));
   }
 
   #cleanliness(colony: Colony): NeedLevel {
@@ -81,7 +92,7 @@ export class NeedsEvaluator {
     return {
       level,
       status: this.#status(level),
-      storeMg: colony.waste.nestMg,
+      storeMg: colony.litterMg,
       dailyMg: 0,
       bioDaysLeft: Number.POSITIVE_INFINITY,
       moisture: null,
@@ -122,10 +133,10 @@ export class NeedsEvaluator {
   }
 
   #level(colony: Colony, kind: Resource): NeedLevel {
-    const dailyMg = this.#species.dailyUse(colony.population, colony.brood, kind);
+    const level = this.levelOf(colony, kind);
+    const dailyMg = this.#species.dailyUse(colony.population, colony.brood, kind) * this.#useScale;
     const storeMg = colony.stores.amount(kind);
     const bioDaysLeft = dailyMg > 0 ? storeMg / dailyMg : Number.POSITIVE_INFINITY;
-    const level = Math.max(0, Math.min(100, (bioDaysLeft / this.#scale.fullBioDays) * 100));
     return { level, status: this.#status(level), storeMg, dailyMg, bioDaysLeft, moisture: null };
   }
 }
