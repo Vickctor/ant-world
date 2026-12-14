@@ -28,6 +28,7 @@ export function soilCommandHandlers(materials: SoilMaterialTable) {
           depth < grid.sz;
         return valid ? null : 'invalid-value';
       },
+      // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: legacy (M2-02b, ADR-0033): split it when you next change it
       apply(state, command) {
         const grid = state.nest;
         if (grid === null) return;

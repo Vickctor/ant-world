@@ -169,6 +169,7 @@ export class VoxelGrid implements VoxelGridView, Hashable {
     }
   }
 
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: legacy (M2-02b, ADR-0033): split it when you next change it
   copyWindow(
     x0: number,
     y0: number,

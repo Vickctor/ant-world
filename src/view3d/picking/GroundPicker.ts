@@ -35,6 +35,7 @@ export class GroundPicker {
   }
 
   /** The ground point under (ndcX, ndcY) into `out` ([x, z]); false off the garden. */
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: legacy (M2-02b, ADR-0033): split it when you next change it
   pick(camera: Camera, ndcX: number, ndcY: number, out: Float32Array): boolean {
     const origin = this.#origin.setFromMatrixPosition(camera.matrixWorld);
     const dir = this.#dir.set(ndcX, ndcY, 0.5).unproject(camera).sub(origin).normalize();

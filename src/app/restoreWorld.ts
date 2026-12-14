@@ -1,0 +1,179 @@
+import { APHID_BALANCE } from '@content/balance/aphids';
+import { COLONY_LIMITS, STARTING_COLONY } from '@content/balance/colony';
+import { DAY_BALANCE } from '@content/balance/day';
+import { DIRECTIVES_BALANCE } from '@content/balance/directives';
+import { FOOD_BALANCE } from '@content/balance/food';
+import { NEEDS_BALANCE } from '@content/balance/needs';
+import { MOISTURE_BALANCE, WEATHER_BALANCE } from '@content/balance/weather';
+import { GARDEN_PATCH } from '@content/blueprints/gardenPatch';
+import { NEST_SLICE } from '@content/blueprints/nestSlice';
+import { ANT_NAMES_HU } from '@content/names/antNames';
+import { SOIL_MATERIALS } from '@content/soil/soilMaterials';
+import { LASIUS_NIGER } from '@content/species/lasiusNiger';
+import { MoistureRules, moistureLayout } from '@domain/climate/MoistureRules';
+import { Weather } from '@domain/climate/Weather';
+import { WeatherChain } from '@domain/climate/WeatherChain';
+import type { Colony } from '@domain/colony/Colony';
+import { NameGenerator } from '@domain/colony/NameGenerator';
+import { NeedsEvaluator } from '@domain/colony/NeedsEvaluator';
+import { startingColony, stockReserve } from '@domain/colony/startingColony';
+import { RngStreams } from '@domain/core/RngStreams';
+import { SeededRng } from '@domain/core/SeededRng';
+import { WorkShares } from '@domain/labor/WorkShares';
+import { hydrate } from '@domain/sim/hydrate';
+import type { SimState } from '@domain/sim/SimState';
+import { buildNestGrid } from '@domain/soil/NestBlueprint';
+import { SoilMaterialTable } from '@domain/soil/SoilMaterial';
+import type { VoxelGrid } from '@domain/soil/VoxelGrid';
+import { SpeciesProfile } from '@domain/species/SpeciesProfile';
+import { DayCycle } from '@domain/time/DayCycle';
+import { GameClock } from '@domain/time/GameClock';
+import { TimeController } from '@domain/time/TimeController';
+import { AphidColonies } from '@domain/world/AphidColony';
+import { GardenGround } from '@domain/world/GardenGround';
+import { MarkRegistry } from '@domain/world/MarkRegistry';
+import { SurfaceFood } from '@domain/world/SurfaceFood';
+import { nestZones, type Zone, zoneFor } from '@domain/world/Zone';
+import type { GameOptions } from './gameOptions';
+
+/**
+ * The game's world as a save left it, or a new one (M2-02b: apart from `GameContainer`). A
+ * save from before a part of the world existed gets that part new, as its step decided.
+ */
+export interface RestoredWorld {
+  /** The model's state but the work (`labor` is null): the work needs the rest built. */
+  readonly state: SimState;
+  readonly nest: VoxelGrid;
+  readonly colony: Colony;
+  readonly food: SurfaceFood;
+  readonly aphids: AphidColonies;
+  readonly shares: WorkShares;
+  readonly marks: MarkRegistry;
+  readonly materials: SoilMaterialTable;
+  readonly species: SpeciesProfile;
+  readonly zones: readonly Zone[];
+  readonly ground: GardenGround;
+  readonly needs: NeedsEvaluator;
+  readonly chain: WeatherChain;
+  readonly moistureRules: MoistureRules;
+  /** Room for the colony to grow as workers hatch (M2-01): its ants' arrays are this big. */
+  readonly capacity: number;
+}
+
+export function restoreWorld(options: GameOptions): RestoredWorld {
+  const resume = options.resume ?? null;
+  const materials = new SoilMaterialTable(SOIL_MATERIALS);
+  const species = new SpeciesProfile(LASIUS_NIGER);
+  const loaded = resume ? hydrate(resume.game) : newGameState(options);
+  const zones = nestZones(NEST_SLICE);
+  // A game saved before M1-01 has no nest yet, before M1-02 no colony: it gets the starting
+  // ones (ADR-0019, ADR-0020).
+  const nest = loaded.nest ?? buildNestGrid(NEST_SLICE, materials);
+  const colony =
+    loaded.colony ?? newColony(loaded, zones, species, options.workers ?? STARTING_COLONY.workers);
+  // …and before M1-04 no stores: the colony gets the starting reserve (ADR-0022).
+  if (resume?.game.world.colony?.stores === null) {
+    stockReserve(colony, species, STARTING_COLONY.reserveBioDays);
+  }
+  const garden = restoreGarden(loaded);
+  const ground = new GardenGround(GARDEN_PATCH);
+  const chain = new WeatherChain(loaded.config.seed, WEATHER_BALANCE);
+  const moistureRules = gardenMoisture(ground, zones);
+  const climate = restoreClimate(loaded, moistureRules);
+  // …and before M1-09 no water: the colony gets the starting reserve of water (ADR-0027).
+  if (resume?.game.world.colony?.stores?.water === null) {
+    stockReserve(colony, species, STARTING_COLONY.reserveBioDays, ['water']);
+  }
+  return {
+    state: { ...loaded, ...garden, ...climate, nest, colony, labor: null },
+    ...garden,
+    ...{ nest, colony, materials, species, zones, ground, chain, moistureRules },
+    needs: new NeedsEvaluator(species, NEEDS_BALANCE),
+    capacity: Math.max(COLONY_LIMITS.maxAnts, colony.population.size),
+  };
+}
+
+/** The garden's food, aphids and the player's directives. */
+function restoreGarden(loaded: SimState) {
+  return {
+    // Before M1-05 no garden food: an empty garden, drawing from the slot it is in.
+    food: loaded.food ?? new SurfaceFood(),
+    // …before M1-07 no aphids: every plant gets a new colony (ADR-0025).
+    aphids: loaded.aphids ?? AphidColonies.fresh(GARDEN_PATCH.plants.length, APHID_BALANCE),
+    // …before M1-08 no directives: the even split, no marks (ADR-0026).
+    shares: loaded.shares ?? new WorkShares(DIRECTIVES_BALANCE.defaultShares),
+    marks: loaded.marks ?? new MarkRegistry(null),
+  };
+}
+
+/** The weather, the soil's moisture and the day. */
+function restoreClimate(loaded: SimState, moistureRules: MoistureRules) {
+  return {
+    // Before M1-09 no weather and no moisture: they start afresh (ADR-0027).
+    weather: loaded.weather ?? new Weather(null, WEATHER_BALANCE.historySlots),
+    moisture:
+      loaded.moisture && moistureRules.fits(loaded.moisture)
+        ? loaded.moisture
+        : moistureRules.fresh(),
+    // …before M1-12 no day: the ants follow the time of day (ADR-0030).
+    day: loaded.day ?? new DayCycle(null, DAY_BALANCE),
+  };
+}
+
+/** The moisture of the garden's soil and the nest's chambers (M1-09). */
+function gardenMoisture(ground: GardenGround, zones: readonly Zone[]): MoistureRules {
+  return new MoistureRules(
+    MOISTURE_BALANCE,
+    moistureLayout(
+      {
+        halfMm: ground.halfMm,
+        lawn: (x, z) => ground.lawn(x, z),
+        obstacles: ground.obstacles,
+        leaves: GARDEN_PATCH.leaves,
+        leafRadiusMm: FOOD_BALANCE.placement.leafRadiusMm,
+        entrance: GARDEN_PATCH.entrance,
+      },
+      NEST_SLICE,
+      zones,
+      MOISTURE_BALANCE,
+    ),
+  );
+}
+
+function newGameState(options: GameOptions): SimState {
+  return {
+    config: { seed: options.seed },
+    clock: new GameClock(),
+    time: new TimeController(options.phase),
+    rng: new RngStreams(new SeededRng(options.seed)),
+    nest: null,
+    colony: null,
+    food: null,
+    aphids: null,
+    labor: null,
+    shares: null,
+    marks: null,
+    weather: null,
+    moisture: null,
+    day: null,
+  };
+}
+
+/** The starting colony (M1-02): its queen in the brood chamber, named from the game's streams. */
+function newColony(
+  state: SimState,
+  zones: readonly Zone[],
+  species: SpeciesProfile,
+  workers: number,
+): Colony {
+  const brood = zoneFor(zones, 'brood');
+  if (!brood) throw new Error('The starting nest has no brood chamber');
+  return startingColony(
+    { ...STARTING_COLONY, workers },
+    brood.id,
+    state.clock.bioMs,
+    new NameGenerator(ANT_NAMES_HU, state.rng.stream('names')),
+    state.rng.stream('colony'),
+    species,
+  );
+}

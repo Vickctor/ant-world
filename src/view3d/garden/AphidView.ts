@@ -81,6 +81,7 @@ export class AphidView {
 }
 
 /** One copy of `source` per seated aphid, turned and moved to its seat. */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: legacy (M2-02b, ADR-0033): split it when you next change it
 function bakeSeats(source: BufferGeometry, info: AphidsInfo | null, count: number): BufferGeometry {
   const position = source.getAttribute('position');
   const normal = source.getAttribute('normal');

@@ -44,6 +44,7 @@ Olvasd el munka előtt:
 - Függőségek a konstruktorban; példányosítás csak a `GameContainer`-ben.
 - Mágikus számok helyett `src/content` (fajadatok, egyensúly, tervrajzok).
 - A tick és a képkocka útvonalán nincs allokáció, closure-létrehozás, `map`/`filter`.
+- Méretkorlát (ADR-0033): fájl legfeljebb 400 sor, függvény legfeljebb 50 sor és 15-ös kognitív komplexitás. A Biome és a `tests/arch/sizeLimits.test.ts` őrzi; az adatfájlok (`src/content`, `src/ui/i18n`) és a tesztek kivételek. A régi túllépések listája (`tests/arch/sizeBaseline.ts`) csak fogyhat: amelyikhez hozzányúlsz, azt bontsd szét. Új `biome-ignore` a méretszabályokra nem kerülhet.
 - Formázás és lint: Biome.
 
 ## Assetek

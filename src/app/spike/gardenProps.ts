@@ -104,6 +104,7 @@ function freeSpot(
   return null;
 }
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: legacy (M2-02b, ADR-0033): split it when you next change it
 function addStone(
   mesh: PropMeshBuilder,
   terrain: PropGround,
@@ -198,6 +199,7 @@ function addTallPlant(
   }
 }
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: legacy (M2-02b, ADR-0033): split it when you next change it
 function addDandelion(
   mesh: PropMeshBuilder,
   terrain: PropGround,
@@ -378,6 +380,7 @@ class PropMeshBuilder {
   readonly #normals: number[] = [];
   readonly #colors: number[] = [];
 
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: legacy (M2-02b, ADR-0033): split it when you next change it
   triangle(
     a: readonly number[],
     b: readonly number[],

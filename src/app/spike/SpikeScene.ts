@@ -118,6 +118,7 @@ export class SpikeScene {
   #surfaceShown = 0;
   #sliceShown = 0;
 
+  // biome-ignore lint/complexity/noExcessiveLinesPerFunction: legacy (M2-02b, ADR-0033): split it when you next change it
   constructor(input: SpikeSceneInput) {
     const { options, ground, props, rng } = input;
     this.#snapshots = input.snapshots;

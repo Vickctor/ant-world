@@ -28,6 +28,7 @@ export interface PickTarget {
  * camera are skipped. A few hundred projections per click or pointer move: no spatial index
  * needed at this size.
  */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: legacy (M2-02b, ADR-0033): split it when you next change it
 export function pickInstance(
   instances: Float32Array,
   count: number,

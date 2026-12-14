@@ -1,6 +1,6 @@
 # Hangyavilág – ütemterv az MVP-ig
 
-2026-12-12, a szabadtéri irányhoz igazítva 2026-12-13 · 47 lépés, 6 mérföldkő
+2026-12-12, a szabadtéri irányhoz igazítva 2026-12-13, az M2-02b beszúrva 2026-12-14 · 48 lépés, 6 mérföldkő
 
 Minden lépés egy ülésnyi munka, a végén kipróbálható állapottal. A sorrend kockázat-első:
 
@@ -277,6 +277,15 @@ A kert, a kolónia és az irányítás egy előre kiásott fészekkel készül e
     - **Debug:** „Dajkák” (dajkák / igény, ellátás) és „Fiókakamrák” (mélység, nedvesség, melyik szakasz helye, hány fióka) sor; a petézés tényezői közt a „dajkálás”.
     - **Mentés:** 12-es séma (kohorszonként a kamra, szakaszonként a kijelölt kamra), 11 → 12 migráció és arany mentés egy bábot cipelő dajkával. A futás közbeni mentés–betöltés egy cipelt bábbal is ugyanoda vezet (forgatókönyvteszt).
     - **Mérés** (fej nélkül, 300 dolgozó, 70 fióka, 16 dajka): képkockánként átlag 0,07 ms, p99 0,57 ms (fiókák nélkül 0,05 és 0,50 ms).
+- [x] **M2-02b Rendrakás** · `m2-02b-cleanup`
+  - Beszúrt lépés az M2-02 utáni áttekintés nyomán: a távollét elve, méretkorlát gépi ellenőrzéssel, és a futás közbeni mentés pontossága. A későbbi lépések sorszáma nem változik.
+  - Elfogadás: a játék viselkedése nem változik (az állapot-hash bitre azonos); a futás közbeni mentés–betöltés képkockáról képkockára ugyanoda vezet, szünet és kézi léptetés nélkül is.
+  - Kipróbálás: a játék ugyanúgy néz ki és viselkedik; a debug panelen minden csoport megvan.
+  - Eredmény: [ADR-0033](adr/0033-tavollet-szaballyal-meretkorlat-es-a-hurok-maradeka.md). Az elfogadási feltétel teljesül.
+    - **Távollét:** szabály, ahol a hely nem számít (dajkálás, petézés, fejlődés, fogyasztás: élőben és távollétben ugyanaz a kód), hangyák, ahol a tér számít (gyűjtés, levéltetű-gondozás, takarítás, áthordás: az M2-05 a mért útidőből számol, a kalibrációs teszt veti össze). Minden lépés megnevezi a távolléti párját.
+    - **Méretkorlát:** fájl legfeljebb 400 sor, függvény legfeljebb 50 sor és 15-ös kognitív komplexitás; a Biome és a `tests/arch/sizeLimits.test.ts` őrzi. A régi túllépések (7 hosszú fájl, 63 függvény) listája csak fogyhat.
+    - **Szétbontva:** az `NpcBrain` 1285 sorról 246-ra (munkánként egy megbízásosztály a `labor/brain/` alatt), a `parseSaveGame` 653-ról 196-ra, a `PlantStem` 551-ről 367-re, a `GameContainer` 528-ról 209-re, a `GameScene` 610-ről 338-ra, a `DebugPanel` 665-ről 55-re. Négy forgatókönyv állapot-hashe 101 ellenőrzőponton azonos az átalakítás előtt és után.
+    - **Mentés:** 13-as séma: a hurok még el nem lépett maradéka (`time.pendingMs`), 12 → 13 migráció és arany mentés. A fiókás és a levéltetves betöltési teszt most képkockánként, szünet nélkül fut; a javítás nélkül mindkettő elbukik.
 - [ ] **M2-03 Nehézség és elhullás** · `m2-03-difficulty`
   - Három `DifficultyPolicy`, `Mortality` (öregség, éhezés, szomjazás), a királynő legyengülése (valósághű módban halála), tetemek kihordása (`dead` klip), új játék párbeszéd (kolónia neve, királynő neve, nehézség).
   - Elfogadás: gyerekmódban egy hónapnyi szűkösség után sincs elhullás; normál módban éhezésnél van; a királynő csak valósághű módban pusztulhat el.
@@ -287,6 +296,7 @@ A kert, a kolónia és az irányítás egy előre kiásott fészekkel készül e
   - Kipróbálás: bezárod és megnyitod; exportálsz, majd importálsz.
 - [ ] **M2-05 Távollét** · `m2-05-catch-up`
   - `ThroughputLabor` (gyűjtés, levéltetű-gondozás, dajkálás, takarítás), `CatchUpRun` időszeletelve és a résekhez igazítva, haladásjelző, `AgentReseater`, nehézség szerinti korlát, kalibrációs teszt és `tools/calibrate.ts`.
+  - A távollét elve ([ADR-0033](adr/0033-tavollet-szaballyal-meretkorlat-es-a-hurok-maradeka.md)): a szabályok közösek; távolléti párt csak a térbeli munkák kapnak (gyűjtés, levéltetű-gondozás, takarítás, áthordás), a mért útidőből.
   - Elfogadás: a kalibrációs teszt ±25%-on belül; 72 óra kiszámítása ≤ 150 ms; élőben és távollétben ugyanaz az időjárás és élelem.
   - Kipróbálás: a debug panelen 8 órát ugrasz előre; hihető állapot fogad.
 - [ ] **M2-06 „Amíg távol voltál”** · `m2-06-away-summary`

@@ -25,6 +25,8 @@ interface Expected {
   /** From schema 4 (M1-05); older saves get their wall time and no accelerator. */
   readonly worldMs?: number;
   readonly worldScaleOverride?: number | null;
+  /** From schema 13 (M2-02b); older saves have nothing pending. */
+  readonly pendingMs?: number;
   readonly rngStreams: readonly string[];
   readonly nest: {
     readonly size: readonly number[];
@@ -183,6 +185,7 @@ describe('golden saves', () => {
     });
     expect(game.time.worldMs).toBe(expected.worldMs ?? game.time.wallMs);
     expect(game.time.worldScaleOverride).toBe(expected.worldScaleOverride ?? null);
+    expect(game.time.pendingMs).toBe(expected.pendingMs ?? 0);
     expect(Object.keys(game.rng).sort()).toEqual(expected.rngStreams);
     const nest = game.world.nest;
     expect(nest && [nest.sx, nest.sy, nest.sz]).toEqual(expected.nest.size);

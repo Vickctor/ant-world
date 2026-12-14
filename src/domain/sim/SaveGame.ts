@@ -20,7 +20,7 @@ import type { SystemTiming } from './SystemScheduler';
  * refused (ADR-0018). Raising it needs a migration and a golden save of the old version
  * (`tests/golden-saves`).
  */
-export const SAVE_SCHEMA_VERSION = 12;
+export const SAVE_SCHEMA_VERSION = 13;
 
 /**
  * The whole model as plain data: what `serialize` writes and `hydrate` reads. Typed arrays
@@ -59,6 +59,11 @@ export interface SavedTime {
   readonly bioScaleOverride: number | null;
   /** Debug world accelerator (schema 4). */
   readonly worldScaleOverride: number | null;
+  /**
+   * The loop's time credited but not stepped yet when the game was saved (M2-02b, schema 13;
+   * less than a step): a loaded game takes its next step when the saved one would have.
+   */
+  readonly pendingMs: number;
 }
 
 export interface SavedWorld {

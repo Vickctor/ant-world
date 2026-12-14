@@ -112,11 +112,14 @@ hangyavilag/
       labor/                WorkKind, JobBoard (+ Job), DemandPlanner, LaborAllocator, LaborModel, AgentLabor,
                             AntAgents (a hangyák munkaállapota), NpcBrain, ColonyLabor (a mentett munka),
                             LaborSystems, LaborActivities, TripStats, WorldOps; később ThroughputLabor
+        brain/              az NpcBrain megbízásai (M2-02b): Errand, BrainKit (közös mozdulatok), BrainContext,
+                            LaborPlaces, Lounging, Scouting, Foraging, Delivery, Tending, Cleaning, Nursing,
+                            BroodCarrying
       agents/               Locomotion, RouteFollower (célra vezetés), AntActivity, WanderSystem (csak a
                             mérőjelenet kóborlása); később AntBrain, PlayerBrain
       world/                World, Region (RegionId, Portal), SurfaceTerrain, SurfaceNav, GardenBlueprint,
                             GardenGround (a tervrajzból terep, borítás, akadályok), Zone (kamrák célja → zónák),
-                            Habitat, HabitatBlueprint, PlantStem, Item, FoodItem, SurfaceFood (a kert élelme),
+                            Habitat, HabitatBlueprint, PlantStem (+ PlantWay, aphidSeats), Item, FoodItem, SurfaceFood (a kert élelme),
                             FoodSpawner (résenkénti húzás), FoodSystem, AphidColony, MarkRegistry
       soil/                 VoxelGrid, SoilMaterial, VoxelChangeLog, ChunkLayout, NestBlueprint,
                             soilCommandHandlers, GranularSettler, StabilityRule
@@ -125,7 +128,8 @@ hangyavilag/
       progress/             MilestoneTracker (bélyegzők), ReserveLedger, Upgrades, ColonyTraits
       sim/                  Simulation, SimState, SimSystem, SystemScheduler, timing, Command, CommandHandler,
                             CommandProcessor, CatchUpRun, AwayJournal, AgentReseater, RenderSnapshot,
-                            GameConfig, SaveGame, serialize, hydrate, parseSaveGame
+                            GameConfig, SaveGame, serialize, hydrate, parseSaveGame (+ saveFields,
+                            parseSavedColony, parseSavedWorld, parseSavedLabor)
     application/
       ports/                SaveRepository, WallClock, FrameScheduler, MeshingService, AudioPort, TabLock, ContentRepository,
                             SceneViews (a kert ↔ szelet váltás, ahogy a HUD látja), SettingsStore (a gép beállításai)
@@ -196,13 +200,16 @@ hangyavilag/
       blueprints/           gardenPatch.ts, nestSlice.ts
     app/
       GameContainer.ts  main.tsx (útvonalak)  startGame.tsx (fülzár, betöltés, mentési események)
+      gameOptions.ts  browserPlatform.ts  restoreWorld.ts (a világ a mentésből vagy újonnan)
+      assembleSimulation.ts (rendszerek, szabályok, parancsok, port)  assemblePresenters.ts (M2-02b)
       launchOptions.ts  appVersion.ts  colonyMotion.ts (a kolónia kóborlása: gráfok, szerepek, célpontok)
       scene/                a játék 3D nézete (külön darab): GameView (renderer, assetek, hálózó worker),
-                            GameScene (kert, szelet, váltás), SelectionView (kijelölés, gyűrű, követő kamera),
+                            GameScene (kert, szelet, váltás), GardenLayer, SliceLayer, SceneLight (fény, köd,
+                            háttér), broodLayout, SelectionView (kijelölés, gyűrű, követő kamera),
                             GameCanvas (React-gazda), CameraInput (egér, a mérőjelenet és a nézegető is ezt
                             használja), gardenDecor, grassPlacement
-      debug/                DebugPanel (időfolyam, órák, teljesítmény, állapot, mentés), saveBench (teljes
-                            méretű mentés mérése)
+      debug/                DebugPanel (időfolyam, órák, teljesítmény, állapot, mentés; csoportonként egy fájl),
+                            saveBench (teljes méretű mentés mérése)
       viewer/               asset-nézegető (`/?viewer=props`): ViewerSession, ViewerPresenter, ViewerHost,
                             ViewerPanel, viewerOptions, viewerSlots
       spike/                mérőjelenet (`/?spike=garden`): SpikeSession, SpikeWorld (valódi szelet, navigáció,
@@ -534,6 +541,7 @@ minden képkocka:
 - A szimuláció a **játék fali idejét** kapja (`TimeKeeper.wallNow`), nem a gép óráját. Ami a gép óráján a játék által már megélt idő mögé esik, az nem ad jóváírást: az óra visszaállítása, majd helyreállítása nem nyer időt ([ADR-0018](adr/0018-mentes-es-idougras.md)).
 - A képkockánkénti mérést a `TimeKeeper` végzi, az eredményt mezőkben adja vissza, így a képkocka útvonalán nincs allokáció. A `GameLoop` lépteti a szimulációt a `SimulationDriver`-en keresztül.
 - Egy képkocka minden lépése a képkocka fali idejét kapja. A domain a fali időt csak napszakra és távollétre használja, ehhez ez elég pontos.
+- A mentés a még el nem lépett maradékot is tartja (`time.pendingMs`, 13-as séma, [ADR-0033](adr/0033-tavollet-szaballyal-meretkorlat-es-a-hurok-maradeka.md)). Betöltéskor a `GameLoop.resume` ezzel folytat, így a betöltött játék ugyanazokban a képkockákban lép, mint a meg nem szakított.
 - A rést az M2-05-ig a `DiscardGapPolicy` kezeli: eldobja, de számolja, és a debug panel mutatja. Utána a `CatchUpRun` szimulálja le, a fázis `offline` szabályát és a nehézségi korlátot betartva.
 - **Szünet és sebesség** csak debug célra van: szünetben a képkockák és a HUD futnak tovább, de lépés nem történik. A sorba állított parancsok a következő lépésnél (például „Léptetés”) érvényesülnek.
 - **Hibák:** ha egy szimulációs lépés kivételt dob, a ciklus megáll, és egyszer jelez (`onFatal`), mert az állapot onnantól gyanús. Ha egy eseménykezelő dob kivételt, a ciklus fut tovább (`onHandlerError`).
@@ -642,6 +650,12 @@ Az M1-10 óta (ADR-0028) a harmadik munkafajta a takarítás (`cleanNest`, a `cl
 
 A munka modellállapot (`ColonyLabor`, 5-ös séma; a levéltetvekkel 6-os, az arányokkal és a jelölésekkel 7-es, a takarítással 9-es, a cipelt fiókával 12-es). Az elosztó nem tárol állapotot: minden döntést a modellből számol, amikor egy hangya kér, így a betöltött játék pontosan úgy folytatódik, mint a meg nem szakított. (A korgörbék értékei csak gyorsítótár, a biológiai időből bármikor újraszámolhatók.)
 
+**Szabály, ahol lehet; hangyák, ahol a tér számít** ([ADR-0033](adr/0033-tavollet-szaballyal-meretkorlat-es-a-hurok-maradeka.md)):
+
+- Ahol a hely nem számít (dajkálás, petézés, fejlődés, fogyasztás, párolgás, később az elhullás), a hatás szabály, és a hangyák csak a létszámot adják. Élőben és távollétben ugyanaz a kód fut. A dajkálás hatása például a `Brood.care`.
+- Ahol a tér számít (gyűjtés, levéltetű-gondozás, takarítás, a fiókák áthordása, később az ásás), a hangyák az igazság, és a `ThroughputLabor` a mért útidőkből számol. A kalibrációs teszt ezeket veti össze.
+- Minden lépés megnevezi, melyik fajta munkát vagy szabályt hoz, és mi a távolléti párja.
+
 Az útidő nem hangolt állandó: a `TripStats` a kolónia saját élő játékából méri (mozgóátlag), és ha még nincs adat, a `Pathfinder` távolságából becsül. Egy **kalibrációs teszt** 10, 50, 150 és 300 hangyás kolóniákon fél órát futtat mindkét módban ugyanabból a mentésből, és elvárja, hogy a behordott mennyiség ±25%-on, a mérők és a fiókák ±10%-on belül egyezzenek. A `tools/calibrate.ts` az eltérésből újraszámolja a hatékonysági tényezőket.
 
 ## NPC-hangyák
@@ -659,6 +673,8 @@ Az útidő nem hangolt állandó: a `TripStats` a kolónia saját élő játék�
   - a dajka (`nurse`, M2-02): `toPantry`, `fill`, `toBrood`, `feed`, `toQueen`, `feedQueen`, és az áthordás: `fetchBrood`, `pickBrood`, `carryBrood`, `dropBrood`. A cipelt fióka a teher (`egg`, `larva`, `pupa`), és csak a lerakáskor kerül át a célkamrába.
 
   A célra a `RouteFollower` vezet a `Pathfinder` mezőin. Viselkedésfára nincs szükség. Később jönnek az újabb lépések: `Drink`, `Dig`.
+
+  Az M2-02b óta minden munka egy megbízás (`Errand`, `labor/brain/`): a lépéseit sorolja fel, és megmondja, mi történik útközben (`walk`), megérkezéskor (`arrive`), elakadáskor (`blocked`), munka közben (`face`) és a munka végén (`finish`). Az `NpcBrain` csak dönt (`decide`) és a lépés szerint kikeresi a megbízást; a közös mozdulatok (célba indulás, pihenés, hazaindulás, megszakítás) a `BrainKit`-ben vannak. Új munka új megbízásosztály, az `NpcBrain` nem nő.
 - **Munkahelyek:** a munkáknak férőhelye (`slots`) van, így nem rohan 50 hangya ugyanarra a morzsára.
   - A férőhely a perem körül elférő hangyák, a még hátralévő utak és 12 közül a legkisebb.
   - Aki megrakodott, felszabadítja a helyét; hazaérve újra kér.
@@ -972,7 +988,7 @@ interface StoredSave {
 interface Migration { readonly from: number; readonly to: number; migrate(raw: unknown): unknown }
 ```
 
-- **Modell és tároló:** a `serialize(state, scheduler)` másol, a `hydrate(save)` felépít (a rendszerek utolsó futását a hívó adja vissza a `scheduler.restoreTimings`-szel, mert egyes rendszerek a betöltött kolóniára épülnek), a `parseSaveGame(raw, materials)` ellenőrzi a típusokat és az invariánsokat. Mindhárom tiszta domainkód. A `Simulation.save()` a futó játékból ad mentést. Az anyagazonosítók a formátum részei: új anyag csak a végére kerülhet.
+- **Modell és tároló:** a `serialize(state, scheduler, pendingMs)` másol (a hurok maradékát a `SaveService` kérdezi meg a `GameLoop`-tól, 13-as séma), a `hydrate(save)` felépít (a rendszerek utolsó futását a hívó adja vissza a `scheduler.restoreTimings`-szel, mert egyes rendszerek a betöltött kolóniára épülnek), a `parseSaveGame(raw, materials)` ellenőrzi a típusokat és az invariánsokat. Mindhárom tiszta domainkód. A `Simulation.save()` a futó játékból ad mentést. Az anyagazonosítók a formátum részei: új anyag csak a végére kerülhet.
 - **Tárolás:** IndexedDB (`idb`), `hangyavilag` adatbázis. A rekordok strukturált klónként mennek, a typed array-ek nyersen. Az exportfájl gzip: fejléc, JSON és 8 bájtra igazított typed array-ek (`CompressionStream`).
 - **Betöltés:** boríték → ellenőrzőösszeg → migrációs lánc → `parseSaveGame` → `hydrate`. Hiba esetén a régebbi másolatok következnek. Ha a legújabb mentés újabb az alkalmazásnál, vagy egyik sem tölthető be, a játék egy üzenettel megáll (`StartNotice`). Automatikusan semmit nem törlünk és nem írunk felül. A helyreállító képernyő az M2-04-ben jön.
 - **Automatikus mentés** (`SaveService`):
@@ -1069,6 +1085,9 @@ Reprodukálható munkamenethez: `/?debug&seed=42&phase=established`, az M4-től 
 - A tick és a képkocka útvonalán nincs allokáció, closure-létrehozás vagy `Array.prototype.map/filter`.
 - A felületi szöveg csak az `i18n`-ben él; a modell kódokat ad.
 - Minden modellosztályhoz egységteszt; minden szabályhoz lépésméret-függetlenségi teszt.
+- Méretkorlát ([ADR-0033](adr/0033-tavollet-szaballyal-meretkorlat-es-a-hurok-maradeka.md)): fájl legfeljebb 400 sor, függvény legfeljebb 50 sor és 15-ös kognitív komplexitás.
+  - A függvényeket a Biome, a fájlokat a `tests/arch/sizeLimits.test.ts` őrzi. Az adatfájlok (`src/content`, `src/ui/i18n`) és a tesztek kivételek.
+  - A régi túllépések listája (`tests/arch/sizeBaseline.ts`) csak fogyhat: amelyik fájlhoz egy lépés hozzányúl, azt szétbontja. Új `biome-ignore` a méretszabályokra nem kerülhet.
 - Formázás és lint: Biome; a CI-ban hibára fut.
 - Minden nagyobb döntés ADR a `docs/adr` mappában.
 

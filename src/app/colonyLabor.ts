@@ -17,20 +17,20 @@ import type { Rng } from '@domain/core/Rng';
 import { SeededRng } from '@domain/core/SeededRng';
 import { AgentLabor } from '@domain/labor/AgentLabor';
 import { AntAgents } from '@domain/labor/AntAgents';
+import type { BrainContext } from '@domain/labor/brain/BrainContext';
+import type {
+  BroodPlaces,
+  LaborPlaces,
+  MiddenPlaces,
+  PlantPlaces,
+} from '@domain/labor/brain/LaborPlaces';
 import { ColonyLabor, type SavedLabor } from '@domain/labor/ColonyLabor';
 import { DemandPlanner } from '@domain/labor/DemandPlanner';
 import { JobBoard } from '@domain/labor/JobBoard';
 import { LaborActivities } from '@domain/labor/LaborActivities';
 import { LaborAllocator } from '@domain/labor/LaborAllocator';
 import { LaborPlanSystem, NpcSystem } from '@domain/labor/LaborSystems';
-import {
-  type BrainContext,
-  type BroodPlaces,
-  type LaborPlaces,
-  type MiddenPlaces,
-  NpcBrain,
-  type PlantPlaces,
-} from '@domain/labor/NpcBrain';
+import { NpcBrain } from '@domain/labor/NpcBrain';
 import { TripStats } from '@domain/labor/TripStats';
 import type { WorkShares } from '@domain/labor/WorkShares';
 import { ColonyWorldOps, foodNatures } from '@domain/labor/WorldOps';
@@ -48,12 +48,8 @@ import type { AphidTending } from '@domain/world/AphidSystem';
 import type { GardenGround } from '@domain/world/GardenGround';
 import type { MarkRegistry } from '@domain/world/MarkRegistry';
 import { PlantNav } from '@domain/world/PlantNav';
-import {
-  APHID_SEAT_FLOATS,
-  type PlantShape,
-  PlantStem,
-  pathLeafTip,
-} from '@domain/world/PlantStem';
+import { APHID_SEAT_FLOATS, PlantStem } from '@domain/world/PlantStem';
+import { type PlantShape, pathLeafTip } from '@domain/world/PlantWay';
 import { type Portal, REGION_NEST, REGION_PLANT, REGION_SURFACE } from '@domain/world/Region';
 import type { SurfaceFood } from '@domain/world/SurfaceFood';
 import { SurfaceNav } from '@domain/world/SurfaceNav';
@@ -109,6 +105,7 @@ const SHAPES: Readonly<Record<keyof typeof PLANT_SHAPES, PlantShape>> = PLANT_SH
  * save when there is one. Ants a save does not know start resting in the chambers and decide
  * on their first tick.
  */
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: legacy (M2-02b, ADR-0033): split it when you next change it
 export function createColonyLabor(input: ColonyLaborInput): ColonyWork {
   const { ground, blueprint, nest: grid, colony, food, aphids, snapshots, rng } = input;
   const nest = new NavSpace(grid);

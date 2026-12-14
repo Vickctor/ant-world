@@ -1,5 +1,6 @@
 import { hydrate } from '@domain/sim/hydrate';
-import { parseSaveGame, SaveFormatError } from '@domain/sim/parseSaveGame';
+import { parseSaveGame } from '@domain/sim/parseSaveGame';
+import { SaveFormatError } from '@domain/sim/saveFields';
 import { describe, expect, it } from 'vitest';
 import { runSteps, sampleSave, saveTestSimulation } from '../../support/saveFixtures';
 import { MATERIALS } from '../../support/soilFixtures';
@@ -60,6 +61,9 @@ describe('parseSaveGame', () => {
     ['time.worldScaleOverride', 'time.worldScaleOverride', () => 0.5],
     ['time.worldMs', 'time.worldMs', () => 0],
     ['time.worldMs', 'time.worldMs', () => '1'],
+    ['time.pendingMs', 'time.pendingMs', () => -1],
+    ['time.pendingMs', 'time.pendingMs', () => 20],
+    ['time.pendingMs', 'time.pendingMs', () => undefined],
     ['rng.digger.words', 'rng.digger.words', () => [0, 0, 0, 0]],
     ['rng.digger.words', 'rng.digger.words', () => [1, 2, 3]],
     ['rng.digger.words.0', 'rng.digger.words.0', () => 2 ** 32],

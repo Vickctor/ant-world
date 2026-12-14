@@ -100,6 +100,7 @@ export class LaborActivities implements AntActivities {
     };
   }
 
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: legacy (M2-02b, ADR-0033): split it when you next change it
   #kind(i: number): ActivityKind {
     const { agents } = this.#labor;
     const step = agents.step[i];

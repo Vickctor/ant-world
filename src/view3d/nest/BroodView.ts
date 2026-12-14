@@ -120,6 +120,7 @@ export class BroodView {
   }
 
   /** Shows the brood; does nothing while no pile would look different. */
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: legacy (M2-02b, ADR-0033): split it when you next change it
   sync(brood: BroodInfo | null): void {
     const cohorts = brood?.cohorts ?? NO_COHORTS;
     let key = cohorts.length;

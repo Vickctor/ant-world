@@ -30,6 +30,7 @@ const TOOLS: readonly MarkKind[] = ['gather', 'avoid'];
  * outside work is split, with how many ants do each now, and the marks on the garden. A tool
  * button arms the next click on the garden to place a mark; Esc puts it away.
  */
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: legacy (M2-02b, ADR-0033): split it when you next change it
 export function ColonyPanel({ panel: source, controller }: ColonyPanelProps) {
   const model = useViewModel(source);
   const [open, setOpen] = useState(false);

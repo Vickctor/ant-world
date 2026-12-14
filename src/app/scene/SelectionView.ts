@@ -102,6 +102,7 @@ export class SelectionView {
   }
 
   /** Per frame, after the crowds are written: the ring, and the camera on the ant. */
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: legacy (M2-02b, ADR-0033): split it when you next change it
   update(dtSeconds: number): void {
     const { selection, switcher, director } = this.#parts;
     const id = selection.selected;

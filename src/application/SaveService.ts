@@ -7,7 +7,8 @@ import type { WallClock } from './ports/WallClock';
 export interface SaveSource {
   /** Steps taken so far; a save is only written when it has moved. */
   readonly tick: number;
-  save(): SaveGame;
+  /** `pendingMs`: the loop's time credited but not stepped yet (M2-02b). */
+  save(pendingMs: number): SaveGame;
   stateHash(): number;
 }
 
@@ -30,6 +31,8 @@ export interface SaveStats {
 
 export interface SaveServiceDeps {
   readonly source: SaveSource;
+  /** The loop's time credited but not stepped yet, saved with the game (M2-02b); 0 without. */
+  readonly pendingMs?: () => number;
   readonly repository: SaveRepository;
   readonly clock: WallClock;
   /** Autosave period while the game runs (monotonic time). */
@@ -118,7 +121,7 @@ export class SaveService {
       return; // Nothing has happened since the last write (paused, or hidden and saved).
     }
     const started = clock.monotonicMs();
-    const game = source.save();
+    const game = source.save(this.#deps.pendingMs?.() ?? 0);
     const tick = source.tick;
     const hash = source.stateHash();
     const copied = clock.monotonicMs();

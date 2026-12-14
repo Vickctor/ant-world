@@ -71,6 +71,7 @@ const PART_BODY = part('body');
 const PART_EYE = part('eye');
 const PART_LIMB = part('limb');
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: legacy (M2-02b, ADR-0033): split it when you next change it
 export function buildPlaceholderAnt(): CrowdMeshData {
   const mesh = new MeshWriter();
   const head = boneIndex('head');

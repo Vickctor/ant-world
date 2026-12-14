@@ -114,6 +114,7 @@ export class ColonyLabor implements Hashable {
     return count;
   }
 
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: legacy (M2-02b, ADR-0033): split it when you next change it
   save(): SavedLabor {
     const { agents, moves, route, jobs, trips } = this;
     const ants: SavedAgent[] = [];

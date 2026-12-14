@@ -82,6 +82,7 @@ const MS_PER_HOUR = 3_600_000;
  * garden's x axis under the entrance, so a nest column draws its rain from the surface cell
  * straight above it.
  */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: legacy (M2-02b, ADR-0033): split it when you next change it
 export function moistureLayout(
   ground: MoistureGround,
   slice: MoistureSlice,
@@ -269,6 +270,7 @@ export class MoistureRules {
     }
   }
 
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: legacy (M2-02b, ADR-0033): split it when you next change it
   #nest(values: Float64Array, ground: Float64Array, weather: WeatherKind): void {
     const b = this.#balance.nest;
     const h = this.#hours;

@@ -27,6 +27,7 @@ const PRIMITIVE_TRIANGLES = 4;
 const REQUIRED_ATTRIBUTES = ['POSITION', 'NORMAL', 'TEXCOORD_0'] as const;
 
 /** Problems with one asset's committed output, as readable lines; empty when all is well. */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: legacy (M2-02b, ADR-0033): split it when you next change it
 export async function validateAsset(
   paths: AssetPaths,
   assetId: string,
@@ -75,6 +76,7 @@ export async function validateAsset(
   return problems;
 }
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity lint/complexity/noExcessiveLinesPerFunction: legacy (M2-02b, ADR-0033): split it when you next change it
 export function validatePropDocument(
   document: Document,
   assetId: string,
@@ -163,6 +165,7 @@ export function validatePropDocument(
  * played through the baked bone table at least three feet stay down and planted feet do not
  * slide (the same table the game draws with).
  */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity lint/complexity/noExcessiveLinesPerFunction: legacy (M2-02b, ADR-0033): split it when you next change it
 export function validateCreatureDocument(
   document: Document,
   itemId: string,

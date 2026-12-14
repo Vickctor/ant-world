@@ -1,10 +1,10 @@
 import type { WeatherKind } from '../climate/Weather';
 import type { SimSystem, SystemContext } from '../sim/SimSystem';
 import { ECONOMY_PERIOD_MS, NPC_PERIOD_MS } from '../sim/timing';
+import type { BrainContext } from './brain/BrainContext';
 import type { ColonyLabor } from './ColonyLabor';
 import type { DemandPlanner } from './DemandPlanner';
 import type { LaborModel } from './LaborModel';
-import type { BrainContext } from './NpcBrain';
 
 /**
  * The colony's ants, every NPC period (docs/ARCHITECTURE.md "Ütemező"): the labour model

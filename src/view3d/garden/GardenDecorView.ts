@@ -117,6 +117,7 @@ export function bakePlacements(
   const outUv = uv ? new Float32Array(vertices * placements.length * 2) : null;
   const outIndex = new Uint32Array(indices * placements.length);
 
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: legacy (M2-02b, ADR-0033): split it when you next change it
   placements.forEach((p, k) => {
     const cos = Math.cos(p.yaw);
     const sin = Math.sin(p.yaw);

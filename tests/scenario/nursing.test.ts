@@ -27,6 +27,7 @@ import type { SaveGame } from '@domain/sim/SaveGame';
 import { REGION_NEST } from '@domain/world/Region';
 import { describe, expect, it } from 'vitest';
 import { DAYTIME_CALENDAR, FakeClock, ManualFrames } from '../support/fakePlatform';
+import { resumeAt, stateHash } from '../support/resumeGame';
 
 /**
  * Nursing and the division of labour by age, end to end (M2-02, ADR-0032): the whole game,
@@ -270,35 +271,18 @@ describe('nursing', () => {
       const save = first.saves.saved.at(-1);
       if (!save) throw new Error('a save expected');
       expect(save.game.world.labor?.ants.some((ant) => ant.step === 'carryBrood')).toBe(true);
-      // Both games paused and stepped by hand, one step a frame, from the same wall time: the
-      // loop's time left over between frames is not part of a save, and the clock's state (its
-      // hash too) holds the wall time of each step.
-      first.game.loop.setPaused(true);
-      const secondClock = new FakeClock();
-      secondClock.wall = clock.wall;
-      const secondFrames = new ManualFrames(secondClock);
-      const second = new GameContainer(
-        {
-          seed: 999,
-          phase: 'established',
-          debug: true,
-          resume: { game: save.game, copy: 0, problems: [], loadMs: 0 },
-        },
-        { wallClock: secondClock, frames: secondFrames, calendar: DAYTIME_CALENDAR },
-      );
-      second.start();
-      second.loop.setPaused(true);
-      secondFrames.frame(0);
-      const hash = (game: GameContainer) => game.port.query({ type: 'StateHash' });
-      expect(hash(second)).toBe(hash(first.game));
+      // Loaded at the same wall time and driven frame by frame alongside, unpaused, the garden's
+      // time ×600: the same state, step for step, as the loop's time not stepped yet is saved
+      // too (M2-02b).
+      const resumed = resumeAt(save.game, clock);
+      const second = resumed.game;
+      expect(stateHash(second)).toBe(stateHash(first.game));
       for (let i = 0; i < 30 * FPS; i++) {
         first.frames.frame();
-        secondFrames.frame();
-        first.game.loop.stepOnce();
-        second.loop.stepOnce();
-        if (i % FPS === 0) expect(hash(second)).toBe(hash(first.game));
+        resumed.frames.frame();
+        if (i % 10 === 0) expect(stateHash(second)).toBe(stateHash(first.game));
       }
-      expect(hash(second)).toBe(hash(first.game));
+      expect(stateHash(second)).toBe(stateHash(first.game));
       // The pupa was put down in both, and nursing goes on the same.
       const brood = (game: GameContainer) => game.port.query({ type: 'Brood' });
       expect(brood(second)?.cohorts).toEqual(brood(first.game)?.cohorts);

@@ -153,6 +153,7 @@ export class SnapshotCrowdWriter {
    * Writes the ants of `region` into the arrays of the level `sorter` picks for each (all to
    * the first without one), packed from the start; returns how many in all.
    */
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity lint/complexity/noExcessiveLinesPerFunction: legacy (M2-02b, ADR-0033): split it when you next change it
   writeLevels(
     previous: RenderSnapshot,
     current: RenderSnapshot,

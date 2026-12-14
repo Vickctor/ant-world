@@ -65,6 +65,23 @@ describe('GameLoop', () => {
     expect(loop.alpha).toBeLessThan(1);
   });
 
+  it('tells the time it has not stepped yet, and a loaded game goes on with it (M2-02b)', () => {
+    const saved = setup();
+    saved.frames.frame(33);
+    expect(saved.loop.pendingMs).toBe(13);
+    const loaded = setup();
+    loaded.loop.resume(saved.loop.pendingMs);
+    expect(loaded.loop.pendingMs).toBe(13);
+    // 7 ms more makes a step in both, not only in the game that never stopped.
+    saved.frames.frame(7);
+    loaded.frames.frame(7);
+    expect([saved.driver.steps, loaded.driver.steps]).toEqual([2, 1]);
+    expect([saved.loop.pendingMs, loaded.loop.pendingMs]).toEqual([0, 0]);
+    // Never more than a step, whatever a save says.
+    loaded.loop.resume(1_000);
+    expect(loaded.loop.pendingMs).toBe(20);
+  });
+
   it('stamps every step with the frame wall time and flushes events once per frame', () => {
     const { clock, frames, driver } = setup();
     frames.frame(45);

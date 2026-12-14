@@ -31,10 +31,11 @@ import {
   STEP_TEND,
   STEP_UNLOAD,
 } from './AntAgents';
+import type { BrainContext } from './brain/BrainContext';
 import type { ColonyLabor } from './ColonyLabor';
 import type { DemandPlanner } from './DemandPlanner';
 import type { LaborModel } from './LaborModel';
-import type { BrainContext, NpcBrain } from './NpcBrain';
+import type { NpcBrain } from './NpcBrain';
 
 /** The garden's walking grid, as far as the avoid marks go (`SurfaceNav`). */
 export interface AvoidableGround {

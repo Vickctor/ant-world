@@ -1,0 +1,57 @@
+import type { DebugController } from '@application/controllers/DebugController';
+import type { FrameScheduler } from '@application/ports/FrameScheduler';
+import type { SaveProblem, SaveRepository } from '@application/ports/SaveRepository';
+import type { SettingsStore } from '@application/ports/SettingsStore';
+import type { WallClock } from '@application/ports/WallClock';
+import type { DebugPresenter } from '@application/presenters/DebugPresenter';
+import type { SaveGame } from '@domain/sim/SaveGame';
+import type { VoxelGrid } from '@domain/soil/VoxelGrid';
+import type { Calendar } from '@domain/time/Calendar';
+import type { GamePhase } from '@domain/time/GamePhase';
+import type { GardenGround } from '@domain/world/GardenGround';
+import type { Zone } from '@domain/world/Zone';
+
+export interface GameOptions {
+  /** Seed and phase of a new game; a resumed game takes both from its save. */
+  readonly seed: number;
+  readonly phase: GamePhase;
+  readonly debug: boolean;
+  /** A new game's workers (debug, M1-11); the starting colony's by default. */
+  readonly workers?: number;
+  /** The save to continue, or null (the default) for a new game. */
+  readonly resume?: ResumedGame | null;
+}
+
+/** A save the repository loaded, and how loading went. */
+export interface ResumedGame {
+  readonly game: SaveGame;
+  /** 0: the latest save; 1, 2…: an older copy, because the newer ones failed. */
+  readonly copy: number;
+  readonly problems: readonly SaveProblem[];
+  readonly loadMs: number;
+}
+
+/** Platform services; tests pass fakes, the browser gets the real ones. */
+export interface Platform {
+  readonly wallClock: WallClock;
+  readonly frames: FrameScheduler;
+  /** Where the game is saved; without one nothing is (tests). */
+  readonly saves?: SaveRepository | null;
+  /** The player's time zone (M1-12); without one UTC (tests). */
+  readonly calendar?: Calendar;
+  /** Where the device's settings are kept (M1-12); without one the defaults, unsaved (tests). */
+  readonly settings?: SettingsStore | null;
+}
+
+/** The places of the game: the garden patch and the nest slice under it. */
+export interface GameWorld {
+  readonly ground: GardenGround;
+  readonly nest: VoxelGrid;
+  /** The nest's chambers with a purpose. */
+  readonly zones: readonly Zone[];
+}
+
+export interface DebugTools {
+  readonly controller: DebugController;
+  readonly presenter: DebugPresenter;
+}

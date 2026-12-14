@@ -53,6 +53,7 @@ export class FoodSystem implements SimSystem {
     this.#backlogSlots = Math.ceil((longest * MS_PER_HOUR) / balance.slotMs) + 1;
   }
 
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: legacy (M2-02b, ADR-0033): split it when you next change it
   update(context: SystemContext): void {
     const food = context.state.food;
     if (!food) return;
@@ -105,6 +106,7 @@ export class FoodSystem implements SimSystem {
   }
 
   /** Food spoils at its time, and goes at its time; rain brings both forward. */
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: legacy (M2-02b, ADR-0033): split it when you next change it
   #settle(food: SurfaceFood, weather: Weather | null, now: number, events: EventSink): void {
     const items = food.items;
     for (let i = 0; i < items.length; ) {

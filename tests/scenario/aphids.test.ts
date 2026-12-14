@@ -10,6 +10,7 @@ import type { SaveGame } from '@domain/sim/SaveGame';
 import { REGION_PLANT } from '@domain/world/Region';
 import { describe, expect, it } from 'vitest';
 import { DAYTIME_CALENDAR, FakeClock, ManualFrames } from '../support/fakePlatform';
+import { resumeAt, stateHash } from '../support/resumeGame';
 
 /**
  * Tending aphids, end to end (M1-07, ADR-0025): the whole game, headless. A scout finds the
@@ -105,25 +106,15 @@ describe('tending aphids', () => {
     if (!save) throw new Error('a save expected');
     expect(save.game.world.labor?.ants.some((ant) => ant.region >= REGION_PLANT)).toBe(true);
     expect(save.game.world.aphids?.[0]?.known).toBe(true);
-    const secondClock = new FakeClock();
-    secondClock.wall = clock.wall;
-    const second = boot(
-      { seed: 999, resume: { game: save.game, copy: 0, problems: [], loadMs: 0 } },
-      secondClock,
-    );
-    const tick = (game: GameContainer) => game.port.query({ type: 'Time' }).tick;
-    const lockstep = () => {
-      while (tick(first.game) < tick(second.game)) first.frames.frame();
-      while (tick(second.game) < tick(first.game)) second.frames.frame();
-    };
-    lockstep();
-    for (let i = 0; i < 60; i++) {
-      first.frames.frames(FPS);
-      second.frames.frames(FPS);
-      lockstep();
-      expect(second.game.port.query({ type: 'StateHash' })).toBe(
-        first.game.port.query({ type: 'StateHash' }),
-      );
+    // Loaded at the same wall time and driven frame by frame alongside: the same state, step
+    // for step, as the loop's time not stepped yet is saved too (M2-02b).
+    const second = resumeAt(save.game, clock);
+    expect(stateHash(second.game)).toBe(stateHash(first.game));
+    for (let i = 0; i < 60 * FPS; i++) {
+      first.frames.frame();
+      second.frames.frame();
+      if (i % 10 === 0) expect(stateHash(second.game)).toBe(stateHash(first.game));
     }
+    expect(stateHash(second.game)).toBe(stateHash(first.game));
   });
 });

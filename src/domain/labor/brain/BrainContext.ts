@@ -1,0 +1,81 @@
+import type { BroodStage } from '../../colony/Brood';
+import type { Colony } from '../../colony/Colony';
+import type { EventSink } from '../../core/DomainEvent';
+import type { AphidColonies } from '../../world/AphidColony';
+import type { MarkRegistry } from '../../world/MarkRegistry';
+import type { SurfaceFood } from '../../world/SurfaceFood';
+import type { WorkShares } from '../WorkShares';
+
+/** The brain's numbers (content/balance/labor.ts, colony.ts). */
+export interface BrainBalance {
+  readonly carry: { readonly speedFactor: number; readonly cropMg: number };
+  readonly work: {
+    readonly biteMs: number;
+    readonly drinkMs: number;
+    readonly unloadMs: number;
+  };
+  readonly scout: {
+    readonly detectMm: number;
+    readonly patrolWaypoints: readonly [number, number];
+    readonly restMs: readonly [number, number];
+    readonly markSpread: number;
+    readonly avoidRedraws: number;
+  };
+  readonly tend: {
+    readonly roundMs: number;
+    readonly fullShare: number;
+    readonly maxTripMs: number;
+  };
+  /** Carrying the nest's waste out (M1-10). */
+  readonly clean: {
+    readonly loadMg: number;
+    readonly pickMs: number;
+    readonly dumpMs: number;
+  };
+  /** Nursing the young and the queen (M2-02). */
+  readonly nurse: {
+    readonly queenNurses: number;
+    readonly carryShare: number;
+    readonly fillMs: number;
+    readonly feedMs: number;
+    readonly feedQueenMs: number;
+    readonly pickMs: number;
+    readonly dropMs: number;
+    /** How many young of each stage a nurse carries at once. */
+    readonly carry: Readonly<Record<BroodStage, number>>;
+  };
+  readonly reachMm: number;
+  readonly workerPauseMs: readonly [number, number];
+  readonly queenPauseMs: readonly [number, number];
+  /** A worker's long rest in the nest at night or in the midday rest (M1-12). */
+  readonly dozeMs: readonly [number, number];
+}
+
+/** What the brain needs of the world in one tick (the system reuses one object). */
+export interface BrainContext {
+  colony: Colony;
+  food: SurfaceFood;
+  /** The plants' aphids (M1-07); null where the garden has none. */
+  aphids: AphidColonies | null;
+  /** The player's split of the outside work and marks on the garden (M1-08), if any. */
+  shares: WorkShares | null;
+  marks: MarkRegistry | null;
+  /**
+   * The weather keeps the ants in (rain, M1-09), or the midday rest in drought or heat (M1-12):
+   * those outside go home.
+   */
+  sheltering: boolean;
+  /** Share of the outside workers that go out now: fewer at night (M1-12). */
+  outsideShare: number;
+  /**
+   * Night or the midday rest (M1-12): the workers in the nest doze between their strolls; from
+   * M2-02 not those of nursing age.
+   */
+  resting: boolean;
+  events: EventSink;
+  tick: number;
+  /** Motion time now, and since the last tick (ms). */
+  simMs: number;
+  dtMs: number;
+  bioMs: number;
+}

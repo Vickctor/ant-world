@@ -118,9 +118,12 @@ export class Simulation {
     this.#scheduler.run(state, this.#events);
   }
 
-  /** The whole model as a save. Call it between steps; the result shares nothing with the model. */
-  save(): SaveGame {
-    return serialize(this.#state, this.#scheduler);
+  /**
+   * The whole model as a save. Call it between steps; the result shares nothing with the model.
+   * `pendingMs`: the time the loop has credited but not stepped yet, less than a step.
+   */
+  save(pendingMs = 0): SaveGame {
+    return serialize(this.#state, this.#scheduler, pendingMs);
   }
 
   /** Fingerprint of the whole model state; equal runs give equal hashes. */

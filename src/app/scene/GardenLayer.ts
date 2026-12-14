@@ -1,0 +1,199 @@
+import type {
+  AphidsInfo,
+  FoodInfo,
+  MarksInfo,
+  MoistureInfo,
+  WasteInfo,
+} from '@application/SimulationPort';
+import { WASTE_BALANCE } from '@content/balance/waste';
+import type { WeatherKind } from '@domain/climate/Weather';
+import { SeededRng } from '@domain/core/SeededRng';
+import type { GardenGround } from '@domain/world/GardenGround';
+import type { MarkKind } from '@domain/world/MarkRegistry';
+import type { AssetLoader } from '@view3d/assets/AssetLoader';
+import type { RegionCrowd } from '@view3d/crowd/RegionCrowd';
+import { AphidView } from '@view3d/garden/AphidView';
+import { FoodView } from '@view3d/garden/FoodView';
+import { GardenDecorView } from '@view3d/garden/GardenDecorView';
+import { GrassField } from '@view3d/garden/GrassField';
+import { GRASS_DENSITY_PER_DM2, type GrassLevel } from '@view3d/garden/grassLod';
+import { buildGrassTuft } from '@view3d/garden/grassTuft';
+import { MarkerView } from '@view3d/garden/MarkerView';
+import { MiddenView } from '@view3d/garden/MiddenView';
+import { TerrainView } from '@view3d/garden/TerrainView';
+import { buildTerrainMesh, buildTerrainSkirt } from '@view3d/garden/terrainMesh';
+import { WeatherView } from '@view3d/garden/WeatherView';
+import type { Camera, PerspectiveCamera } from '@view3d/gfx/three';
+import { Group } from '@view3d/gfx/three';
+import { GroundPicker } from '@view3d/picking/GroundPicker';
+import { Backdrop } from '@view3d/scene/Backdrop';
+import type { Rgb } from '@view3d/scene/daylight';
+import { gardenDecor } from './gardenDecor';
+import { placeGrassTufts } from './grassPlacement';
+import { groundWetArea } from './wetAreas';
+
+/** Grass grows beyond the patch edge and thins out until here, so the lawn has no hard edge. */
+const GRASS_EXTENT_MM = 400;
+/**
+ * Where the garden's ground lies (mm, the relief, the lawn and the entrance mound with room
+ * to spare), and the step a pointer's ray is walked in over it to find the ground (M1-08).
+ */
+const GROUND_BAND = { lowMm: -15, highMm: 25, stepMm: 1 } as const;
+/**
+ * The backdrop (`assets-src/recipes/backdrop.py`): 3.6 × 1.8 m of hedge and fence, at about
+ * its real size, wrapped ten times round a circle 6 m from the patch, past the farthest
+ * camera. The lawn reaches out to it, and the fog thickens on the way.
+ */
+const BACKDROP_RADIUS_MM = 6_000;
+const BACKDROP_REPEATS = 10;
+const BACKDROP_ASPECT = 2;
+const BACKDROP_SINK_MM = 20;
+const SKIRT_HALF_MM = BACKDROP_RADIUS_MM + 500;
+
+/** What the garden shows of the model, asked for a few times a second. */
+export interface GardenSources {
+  readonly food: () => FoodInfo | null;
+  readonly aphids: () => AphidsInfo | null;
+  readonly marks: () => MarksInfo | null;
+  /** The colony's waste (M1-10): the midden's pile follows it. */
+  readonly waste: () => WasteInfo | null;
+}
+
+/**
+ * The garden patch's things (M1-01…M1-12; M2-02b: apart from `GameScene`): its ground, grass,
+ * stones, leaves, plant, food, aphids, marks, midden, weather and backdrop, and the ants on it.
+ */
+export class GardenLayer {
+  readonly object = new Group();
+  readonly #terrain: TerrainView;
+  readonly #weather: WeatherView;
+  readonly #decor: GardenDecorView;
+  readonly #food: FoodView;
+  readonly #aphids: AphidView;
+  readonly #marks: MarkerView;
+  readonly #midden: MiddenView;
+  readonly #picker: GroundPicker;
+  readonly #backdrop: Backdrop;
+  readonly #grass: GrassField | null;
+  #windSeconds = 0;
+
+  constructor(
+    ground: GardenGround,
+    loader: AssetLoader,
+    ants: RegionCrowd,
+    options: { readonly grass: GrassLevel; readonly haze: Rgb },
+  ) {
+    const blueprint = ground.blueprint;
+    const heightAt = (x: number, z: number) => ground.terrain.heightAt(x, z);
+    this.#terrain = new TerrainView(
+      buildTerrainMesh(ground),
+      buildTerrainSkirt(ground, SKIRT_HALF_MM, options.haze),
+      groundWetArea(blueprint.sizeMm),
+    );
+    this.#weather = new WeatherView(blueprint.sizeMm / 2);
+    this.#decor = new GardenDecorView(loader, gardenDecor(ground));
+    this.#food = new FoodView(loader, heightAt);
+    this.#aphids = new AphidView(loader);
+    this.#marks = new MarkerView(heightAt);
+    this.#midden = new MiddenView(loader, heightAt, {
+      ...blueprint.midden,
+      mgPerPiece: WASTE_BALANCE.midden.mgPerPiece,
+      maxPieces: WASTE_BALANCE.midden.maxPieces,
+    });
+    this.#picker = new GroundPicker(heightAt, { halfMm: blueprint.sizeMm / 2, ...GROUND_BAND });
+    this.#backdrop = new Backdrop(loader, {
+      radiusMm: BACKDROP_RADIUS_MM,
+      heightMm: (2 * Math.PI * BACKDROP_RADIUS_MM) / BACKDROP_REPEATS / BACKDROP_ASPECT,
+      baseMm: -BACKDROP_SINK_MM,
+      repeats: BACKDROP_REPEATS,
+    });
+    this.#grass = buildGrass(ground, options.grass);
+    this.#assemble(ants);
+  }
+
+  /** The model's food, aphids, marks and waste, as they are now. */
+  sync(sources: GardenSources): void {
+    this.#food.sync(sources.food());
+    this.#aphids.sync(sources.aphids());
+    this.#marks.sync(sources.marks());
+    this.#midden.sync(sources.waste());
+  }
+
+  /** The weather's rain, the morning's dew and the wet ground (M1-09, M1-12). */
+  setClimate(weather: WeatherKind | null, dew: number, moisture: MoistureInfo | null): void {
+    this.#weather.setWeather(weather);
+    this.#grass?.setDew(dew);
+    if (moisture) this.#terrain.setMoisture(moisture.surface, moisture.version);
+  }
+
+  setBackdrop(brightness: number): void {
+    this.#backdrop.setBrightness(brightness);
+  }
+
+  /** Once per frame while the garden is in sight: the rain and the wind in the grass. */
+  update(dt: number, camera: PerspectiveCamera): void {
+    this.#weather.update(dt);
+    if (this.#grass) {
+      this.#windSeconds += dt;
+      this.#grass.setTime(this.#windSeconds);
+      this.#grass.update(camera);
+    }
+  }
+
+  /** The ground under (ndcX, ndcY) as [x, z] mm into `out`; false off the garden. */
+  pickGround(camera: Camera, ndcX: number, ndcY: number, out: Float32Array): boolean {
+    return this.#picker.pick(camera, ndcX, ndcY, out);
+  }
+
+  /** Shows where a `kind` mark of `radiusMm` would go at (x, z); null hides it. */
+  aimMark(kind: MarkKind | null, x = 0, z = 0, radiusMm = 0): void {
+    if (kind) this.#marks.aim(kind, x, z, radiusMm);
+    else this.#marks.aim(null);
+  }
+
+  dispose(): void {
+    this.#terrain.dispose();
+    this.#decor.dispose();
+    this.#food.dispose();
+    this.#aphids.dispose();
+    this.#marks.dispose();
+    this.#midden.dispose();
+    this.#weather.dispose();
+    this.#backdrop.dispose();
+    this.#grass?.dispose();
+  }
+
+  #assemble(ants: RegionCrowd): void {
+    this.object.name = 'Garden';
+    this.object.add(
+      this.#terrain.object,
+      this.#decor.object,
+      this.#food.object,
+      this.#aphids.object,
+      this.#marks.object,
+      this.#midden.object,
+      this.#backdrop.object,
+      ants.object,
+      this.#weather.object,
+    );
+    if (this.#grass) this.object.add(this.#grass.object);
+  }
+}
+
+/** The lawn's tufts, scattered the same way in every game (the blueprint's seed). */
+function buildGrass(ground: GardenGround, level: GrassLevel): GrassField | null {
+  const density = GRASS_DENSITY_PER_DM2[level];
+  if (density <= 0) {
+    return null;
+  }
+  const tufts = placeGrassTufts(
+    ground,
+    ground.obstacles,
+    density,
+    GRASS_EXTENT_MM,
+    new SeededRng(ground.blueprint.grassSeed),
+  );
+  const grass = new GrassField(buildGrassTuft(), tufts.count);
+  grass.setTufts(tufts.data, tufts.rank, tufts.count);
+  return grass;
+}

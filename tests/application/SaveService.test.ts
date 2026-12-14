@@ -14,7 +14,7 @@ const SAVE = sampleSave(10);
 
 class FakeSource implements SaveSource {
   tick = 0;
-  save = vi.fn((): SaveGame => SAVE);
+  save = vi.fn((_pendingMs: number): SaveGame => SAVE);
   stateHash = vi.fn(() => 1_000 + this.tick);
 }
 
@@ -68,6 +68,25 @@ describe('SaveService', () => {
     void service.saveNow();
     expect(source.save).toHaveBeenCalledTimes(1);
     expect(source.stateHash).toHaveBeenCalledTimes(1);
+  });
+
+  it('saves the loop’s time not stepped yet with the model (M2-02b), or none without a loop', () => {
+    const { clock, source, repository } = setup();
+    const onError = vi.fn();
+    const pendingMs = vi.fn(() => 13);
+    source.tick = 4;
+    void new SaveService({
+      source,
+      pendingMs,
+      repository,
+      clock,
+      intervalMs: 1,
+      onError,
+    }).saveNow();
+    expect(source.save).toHaveBeenLastCalledWith(13);
+    source.tick = 5;
+    void new SaveService({ source, repository, clock, intervalMs: 1, onError }).saveNow();
+    expect(source.save).toHaveBeenLastCalledWith(0);
   });
 
   it('never overlaps writes, and follows a busy write with the newest state', async () => {

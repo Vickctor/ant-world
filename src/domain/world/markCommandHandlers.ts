@@ -25,6 +25,7 @@ export function markCommandHandlers(
   const [smallest, largest] = rules.radiusMm;
   return {
     MarkSurface: {
+      // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: legacy (M2-02b, ADR-0033): split it when you next change it
       validate(state, command) {
         const { kind, x, z, radiusMm } = command;
         if (!isMarkKind(kind) || !Number.isFinite(x) || !Number.isFinite(z)) {

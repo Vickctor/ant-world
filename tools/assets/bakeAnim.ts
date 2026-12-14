@@ -48,6 +48,7 @@ export function tableLayout(clips: Readonly<Record<string, SourceClip>>): TableL
  * interpolation (slerp for rotations), and the loop's closing frame is left out. Bone slots
  * past `bones` stay identity.
  */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity lint/complexity/noExcessiveLinesPerFunction: legacy (M2-02b, ADR-0033): split it when you next change it
 export function bakeBoneTable(
   document: Document,
   bones: readonly string[],

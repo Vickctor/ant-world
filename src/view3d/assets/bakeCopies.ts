@@ -16,6 +16,7 @@ export const COPY_FLOATS = 5;
  * (COPY_FLOATS per copy): moved, turned about +y and sized. One draw call for a pile of small
  * props (the midden, M1-10; the brood, M2-01), rebuilt only when the pile changes.
  */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: legacy (M2-02b, ADR-0033): split it when you next change it
 export function bakeCopies(
   source: BufferGeometry,
   placements: Float32Array,

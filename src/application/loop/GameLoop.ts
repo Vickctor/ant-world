@@ -61,6 +61,14 @@ export class GameLoop {
     return this.#speed;
   }
 
+  /**
+   * The time credited but not stepped yet (ms of game time, less than a step), saved with the
+   * game so a loaded one steps when this one would have (M2-02b).
+   */
+  get pendingMs(): number {
+    return this.#accumulatorMs;
+  }
+
   /** Progress between the last two steps (0..1), for render interpolation. */
   get alpha(): number {
     return this.#accumulatorMs / this.#deps.driver.stepMs;
@@ -75,6 +83,11 @@ export class GameLoop {
   stop(): void {
     this.#stop?.();
     this.#stop = null;
+  }
+
+  /** Continues a loaded game: the time its loop had credited but not stepped (M2-02b). */
+  resume(pendingMs: number): void {
+    this.#accumulatorMs = Math.min(Math.max(0, pendingMs), this.#deps.driver.stepMs);
   }
 
   setPaused(paused: boolean): void {

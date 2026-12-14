@@ -72,6 +72,7 @@ export class SpikeWorld {
   readonly frames = new FrameStats();
   readonly entranceCells: { readonly surface: number; readonly nest: number };
 
+  // biome-ignore lint/complexity/noExcessiveLinesPerFunction: legacy (M2-02b, ADR-0033): split it when you next change it
   constructor(input: SpikeWorldInput) {
     this.grid = buildNestGrid(NEST_SLICE, this.materials);
     this.nest = new NavSpace(this.grid);

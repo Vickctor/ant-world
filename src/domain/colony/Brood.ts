@@ -66,6 +66,7 @@ export class Brood implements Hashable {
   #nursesWanted = 0;
   #care = 1;
 
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: legacy (M2-02b, ADR-0033): split it when you next change it
   constructor(saved: SavedBrood | null = null, capacity = DEFAULT_COHORTS) {
     const cohorts = saved?.cohorts ?? [];
     this.capacity = Math.max(capacity, cohorts.length);
@@ -197,6 +198,7 @@ export class Brood implements Hashable {
    * its own in laying order. Returns how many went: fewer when fewer lie there, or when there
    * is no room for another cohort.
    */
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: legacy (M2-02b, ADR-0033): split it when you next change it
   move(stage: number, from: number, to: number, n: number): number {
     if (!Number.isInteger(n) || n < 0) throw new RangeError(`Bad brood move ${n}`);
     checkZone(to);
@@ -274,6 +276,7 @@ export class Brood implements Hashable {
    * cohort there if it was begun less than `batchMs` ago, else into a new one. False when
    * there is no room for another cohort.
    */
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: legacy (M2-02b, ADR-0033): split it when you next change it
   lay(eggs: number, now: number, batchMs: number, zone: number): boolean {
     if (!Number.isInteger(eggs) || eggs < 0) throw new RangeError(`Bad egg count ${eggs}`);
     checkZone(zone);

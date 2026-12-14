@@ -1,4 +1,4 @@
-import type { BrainContext } from './NpcBrain';
+import type { BrainContext } from './brain/BrainContext';
 
 /**
  * How the colony's work is carried out (docs/ARCHITECTURE.md "Munka: élőben és

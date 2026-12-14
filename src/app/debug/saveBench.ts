@@ -30,6 +30,7 @@ const BENCH_DATABASE = 'hangyavilag-save-bench';
  * marks and a journal), written and read through the same layers as the game's save, in a
  * database of its own that is deleted afterwards.
  */
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: legacy (M2-02b, ADR-0033): split it when you next change it
 export async function runSaveBench(runs = 7): Promise<SaveBenchResult> {
   const payload = benchPayload();
   const database = new SaveDatabase(BENCH_DATABASE, 3);
