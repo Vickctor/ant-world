@@ -1,0 +1,233 @@
+{
+  "schemaVersion": 10,
+  "savedAt": 1800001848459.0256,
+  "seed": 42,
+  "tick": 92422,
+  "simMs": 1848440,
+  "bioMs": 36968800,
+  "phase": "established",
+  "bioScaleOverride": null,
+  "worldMs": 1800001848459.0256,
+  "worldScaleOverride": null,
+  "rngStreams": ["colony", "debug", "names", "npc"],
+  "systems": ["aphids", "climate", "day", "economy", "food", "labor", "npc"],
+  "nest": {
+    "size": [150, 100, 6],
+    "voxelMm": 2,
+    "airCells": 2251
+  },
+  "colony": {
+    "nextAntId": 14,
+    "queen": {
+      "id": 1,
+      "name": "Selyem",
+      "chamber": 1
+    },
+    "names": [
+      "Selyem",
+      "Galagonya",
+      "Fűszál",
+      "Fonal",
+      "Ribizli",
+      "Kukorica",
+      "Mézcsepp",
+      "Kakukk",
+      "Borsószem",
+      "Kavics",
+      "Perec",
+      "Gyűszű",
+      "Szöszi"
+    ],
+    "stores": {
+      "sugar": 17.85075133450492,
+      "protein": 4.4747757003632636,
+      "water": 31.768999999998897
+    },
+    "waste": {
+      "nestMg": 1.0202996375476112,
+      "middenMg": 5.04642466208949
+    }
+  },
+  "food": {
+    "lastSlot": 3000002,
+    "items": [
+      {
+        "id": 24000016,
+        "kind": "biscuit",
+        "scale": 0.75,
+        "spoiled": false,
+        "takenMg": 0
+      }
+    ]
+  },
+  "labor": {
+    "nextJobId": 9,
+    "jobs": [
+      {
+        "id": 1,
+        "kind": "tendAphids",
+        "target": 0,
+        "slots": 2
+      },
+      {
+        "id": 8,
+        "kind": "cleanNest",
+        "target": 0,
+        "slots": 2
+      }
+    ],
+    "trips": {
+      "haul": {
+        "meanMs": 55672,
+        "count": 6
+      },
+      "tendAphids": {
+        "meanMs": 549900,
+        "count": 2
+      },
+      "cleanNest": {
+        "meanMs": 38396,
+        "count": 6
+      }
+    },
+    "ants": [
+      {
+        "id": 1,
+        "task": "nest",
+        "step": "wander",
+        "job": null,
+        "item": null
+      },
+      {
+        "id": 2,
+        "task": "scout",
+        "step": "return",
+        "job": null,
+        "item": null
+      },
+      {
+        "id": 3,
+        "task": "nest",
+        "step": "wander",
+        "job": null,
+        "item": null
+      },
+      {
+        "id": 4,
+        "task": "nest",
+        "step": "wander",
+        "job": null,
+        "item": null
+      },
+      {
+        "id": 5,
+        "task": "nest",
+        "step": "wander",
+        "job": null,
+        "item": null
+      },
+      {
+        "id": 6,
+        "task": "nest",
+        "step": "wander",
+        "job": null,
+        "item": null
+      },
+      {
+        "id": 7,
+        "task": "nest",
+        "step": "wander",
+        "job": null,
+        "item": null
+      },
+      {
+        "id": 8,
+        "task": "nest",
+        "step": "doze",
+        "job": null,
+        "item": null
+      },
+      {
+        "id": 9,
+        "task": "tend",
+        "step": "tend",
+        "job": 1,
+        "item": 0
+      },
+      {
+        "id": 10,
+        "task": "nest",
+        "step": "doze",
+        "job": null,
+        "item": null
+      },
+      {
+        "id": 11,
+        "task": "clean",
+        "step": "toMidden",
+        "job": null,
+        "item": 0
+      },
+      {
+        "id": 12,
+        "task": "scout",
+        "step": "patrol",
+        "job": null,
+        "item": null
+      },
+      {
+        "id": 13,
+        "task": "nest",
+        "step": "wander",
+        "job": null,
+        "item": null
+      }
+    ]
+  },
+  "directives": {
+    "workShares": {
+      "forage": 45,
+      "tend": 30,
+      "clean": 25
+    }
+  },
+  "marks": {
+    "nextId": 2,
+    "marks": [
+      {
+        "id": 1,
+        "kind": "gather",
+        "x": 110,
+        "z": -30,
+        "radiusMm": 35
+      }
+    ]
+  },
+  "aphids": [
+    {
+      "plant": 0,
+      "count": 12.072162026299983,
+      "honeydewMg": 0,
+      "known": true,
+      "worldMs": 1800001800000
+    }
+  ],
+  "weather": {
+    "slot": 500000,
+    "kind": "heat",
+    "since": 1800000000000,
+    "history": ["heat"],
+    "forced": null
+  },
+  "day": {
+    "follow": false,
+    "overrideMin": 1380
+  },
+  "moisture": {
+    "lastSlot": 3000002,
+    "surface": [25, 25],
+    "nest": [30, 20],
+    "surfaceSum": 205.89249682025672,
+    "nestSum": 239.3303435158397
+  }
+}

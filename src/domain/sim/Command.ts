@@ -40,6 +40,13 @@ export type Command =
   | { readonly type: 'DebugSetWeather'; readonly kind: WeatherKind | null }
   /** Debug (M1-10): `mg` of waste turns up in the nest, so the cleaning can be tried. */
   | { readonly type: 'DebugAddWaste'; readonly mg: number }
+  /**
+   * Debug (M1-12): holds the garden's time of day at `minute` (local clock, 0 … 1439) for the
+   * light and the ants; null lets the real time of day back.
+   */
+  | { readonly type: 'DebugSetTimeOfDay'; readonly minute: number | null }
+  /** The player's setting (M1-12): whether the ants' behaviour follows the time of day. */
+  | { readonly type: 'SetFollowDay'; readonly follow: boolean }
   /** Gives ant `antId` a new name (M1-03): some visible text, at most 32 characters. */
   | { readonly type: 'RenameAnt'; readonly antId: number; readonly name: string }
   /**

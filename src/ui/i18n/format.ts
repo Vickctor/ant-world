@@ -105,6 +105,13 @@ export function formatHour(epochMs: number): string {
   return hourFormat.format(epochMs);
 }
 
+/** A time of day in minutes since midnight as "05:42". */
+export function formatMinuteOfDay(minute: number): string {
+  const whole = Math.floor(minute);
+  const hours = Math.floor(whole / 60) % 24;
+  return `${String(hours).padStart(2, '0')}:${String(whole % 60).padStart(2, '0')}`;
+}
+
 /** A 32-bit hash as 8 hex digits. */
 export function formatHash(value: number): string {
   return (value >>> 0).toString(16).padStart(8, '0');

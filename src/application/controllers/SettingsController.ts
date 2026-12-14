@@ -1,0 +1,39 @@
+import type { DeviceSettings, QualityTier, SettingsStore } from '../ports/SettingsStore';
+import { DEFAULT_DEVICE_SETTINGS } from '../ports/SettingsStore';
+import type { SimulationPort } from '../SimulationPort';
+
+/**
+ * The settings panel's actions (M1-12): the colony's setting goes to the simulation as a
+ * command (it is saved with the game); the device's quality goes to its store and takes effect
+ * when the page is loaded again.
+ */
+export class SettingsController {
+  readonly #port: SimulationPort;
+  readonly #store: SettingsStore | null;
+  /** The quality the 3D view was built with. */
+  readonly applied: QualityTier;
+  #settings: DeviceSettings;
+
+  constructor(port: SimulationPort, store: SettingsStore | null) {
+    this.#port = port;
+    this.#store = store;
+    this.#settings = store?.load() ?? DEFAULT_DEVICE_SETTINGS;
+    this.applied = this.#settings.quality;
+  }
+
+  /** The quality chosen: the applied one, or one that waits for a reload. */
+  get quality(): QualityTier {
+    return this.#settings.quality;
+  }
+
+  setQuality(quality: QualityTier): void {
+    if (quality === this.#settings.quality) return;
+    this.#settings = { ...this.#settings, quality };
+    this.#store?.save(this.#settings);
+  }
+
+  /** Whether the ants' behaviour follows the time of day (the light always does). */
+  setFollowDay(follow: boolean): void {
+    this.#port.send({ type: 'SetFollowDay', follow });
+  }
+}

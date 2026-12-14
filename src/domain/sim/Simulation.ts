@@ -5,6 +5,7 @@ import type { EventSink } from '../core/DomainEvent';
 import { StateHasher } from '../core/StateHasher';
 import { type EpochMs, simMs } from '../core/units';
 import type { WorkShares } from '../labor/WorkShares';
+import type { DayCycle } from '../time/DayCycle';
 import type { GameClockView } from '../time/GameClock';
 import type { TimeView } from '../time/TimeController';
 import type { AphidColonies } from '../world/AphidColony';
@@ -81,6 +82,11 @@ export class Simulation {
     return this.#state.moisture;
   }
 
+  /** The garden's time of day, for queries (M1-12). */
+  get day(): DayCycle | null {
+    return this.#state.day;
+  }
+
   /** The colony, for queries; change it only through commands. */
   get colony(): Colony | null {
     return this.#state.colony;
@@ -152,6 +158,9 @@ export class Simulation {
     }
     if (state.moisture) {
       hasher.add(state.moisture);
+    }
+    if (state.day) {
+      hasher.add(state.day);
     }
     return hasher.digest();
   }

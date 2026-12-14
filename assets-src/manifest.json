@@ -4,7 +4,7 @@
     "ant_worker": {
       "recipe": "recipes/ant_worker.py",
       "mode": "generated",
-      "sourceHash": "6d5b65a0490b48d21bc835fb84c87c299eb853d979e84a1dd0e0bc6918a68069",
+      "sourceHash": "82631da1cb6550ee06e7c25c09fc644ed0e4a1bfd31144c8214fcc2471287629",
       "outputs": {
         "model": "raw/ant_worker.glb",
         "preview": "previews/ant_worker.png"
@@ -81,6 +81,13 @@
               "loop": true,
               "minFeetDown": 6,
               "footSlip": 0
+            },
+            "rest": {
+              "frames": 90,
+              "fps": 30,
+              "loop": true,
+              "minFeetDown": 6,
+              "footSlip": 0
             }
           },
           "strideLength": 2.259,
@@ -104,7 +111,7 @@
     "backdrop": {
       "recipe": "recipes/backdrop.py",
       "mode": "generated",
-      "sourceHash": "0137d7797f5607c364a381c276f533f895fb45a82160157eb6e8bb39d6f9ee68",
+      "sourceHash": "b04b278a324c0b36cb2ac7acb6f0eae1819bba5f8dedf39d6c560328d04e6aeb",
       "outputs": {
         "texture:garden_backdrop": "raw/garden_backdrop.webp"
       },
@@ -119,7 +126,7 @@
     "garden_props": {
       "recipe": "recipes/garden_props.py",
       "mode": "generated",
-      "sourceHash": "48fcba09ad2d25a12966f4b4e5eab1d53990fceeadc5ef5411947f73c87e79ba",
+      "sourceHash": "171f6d05234857b137f1edc14b8ba5ce5eb3c655a9a25cac670532d8e5e51e66",
       "outputs": {
         "model": "raw/garden_props.glb",
         "preview": "previews/garden_props.png"
@@ -210,7 +217,7 @@
     "palette": {
       "recipe": "recipes/palette.py",
       "mode": "generated",
-      "sourceHash": "9e736b0e40ffd7c00fc886327b4bebba8f4669d9d05c4038a65bfcfcfe44d50e",
+      "sourceHash": "efc638d014b9e0fb22f497d9e3e18a3afc8c81540ae89339c6f1185fd07a3b79",
       "outputs": {
         "texture:palette": "raw/palette.png"
       },
@@ -225,7 +232,7 @@
     "props": {
       "recipe": "recipes/props.py",
       "mode": "generated",
-      "sourceHash": "9d7776ae57f411ff1df20fca96ba7ee110eb929d9caee5b79ed6e977a9e5b720",
+      "sourceHash": "1130ee663aa6968550d0af6a8c01367163f94c6ba5f19d4d5d7364233caf0c93",
       "outputs": {
         "model": "raw/props.glb",
         "preview": "previews/props.png"

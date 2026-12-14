@@ -1,6 +1,7 @@
 import type { SelectionController } from '@application/controllers/SelectionController';
 import type {
   AphidsInfo,
+  DayInfo,
   FoodInfo,
   MarksInfo,
   MoistureInfo,
@@ -30,11 +31,13 @@ import { MiddenView } from '@view3d/garden/MiddenView';
 import { TerrainView } from '@view3d/garden/TerrainView';
 import { buildTerrainMesh, buildTerrainSkirt } from '@view3d/garden/terrainMesh';
 import { WeatherView } from '@view3d/garden/WeatherView';
+import { RENDER_QUALITY, type RenderQuality } from '@view3d/gfx/QualityTier';
 import { Color, Fog, Group } from '@view3d/gfx/three';
 import { GroundPicker } from '@view3d/picking/GroundPicker';
 import { Backdrop } from '@view3d/scene/Backdrop';
 import { CameraDirector } from '@view3d/scene/CameraDirector';
 import type { CameraRig } from '@view3d/scene/CameraRig';
+import { type Daylight, gardenDaylight, type Rgb, sliceDaylight } from '@view3d/scene/daylight';
 import { type GardenCameraPose, GardenCameraRig } from '@view3d/scene/GardenCameraRig';
 import { GardenViewPath } from '@view3d/scene/GardenViewPath';
 import {
@@ -53,10 +56,6 @@ import { placeGrassTufts } from './grassPlacement';
 import { SelectionView } from './SelectionView';
 import { groundWetArea, soilWetArea } from './wetAreas';
 
-/** Medium quality tier (docs/ASSETS.md): 1024 shadow map, redrawn at 30 Hz. */
-const SHADOW_MAP_SIZE = 1_024;
-const SHADOW_EVERY_NTH_FRAME = 2;
-const GRASS_LEVEL: GrassLevel = 'medium';
 /** Grass grows beyond the patch edge and thins out until here, so the lawn has no hard edge. */
 const GRASS_EXTENT_MM = 400;
 const GARDEN_HAZE = new Color(0.36, 0.42, 0.3);
@@ -116,23 +115,23 @@ const GARDEN_START: Omit<GardenCameraPose, 'targetX' | 'targetZ'> = {
 
 const GARDEN_SUN: readonly [number, number, number] = [260, 620, 330];
 const SLICE_SUN: readonly [number, number, number] = [220, 300, 420];
+/** The slice is lit as by a clear day's light from its own side, dimmer at night (M1-12). */
+const SLICE_DAY_ELEVATION_DEG = 35;
+const SLICE_DAY_AZIMUTH_DEG = 180;
+/** Seconds the haze takes to follow the light. */
+const HAZE_S = 2;
+/** The light is worked out again when the sun has moved this far (degrees). */
+const SUN_STEP_DEG = 0.1;
 const SHADOW_SHARE = { garden: 0.6, slice: 0.65 } as const;
 
-/** How each weather lights the garden (M1-09): grey and soft in rain, warm and hard in heat. */
-const WEATHER_MOODS: Readonly<Record<WeatherKind, LightingMood>> = {
-  clear: CLEAR_MOOD,
-  overcast: { sun: 1.1, sunColor: [0.92, 0.94, 0.98], sky: 1.5 },
-  rain: { sun: 0.55, sunColor: [0.8, 0.86, 0.95], sky: 1.25 },
-  drought: { sun: 2.9, sunColor: [1, 0.92, 0.78], sky: 1.05 },
-  heat: { sun: 3.2, sunColor: [1, 0.88, 0.7], sky: 1.0 },
-};
-
 /**
- * The weather and the soil's moisture (M1-09), and the colony's waste (M1-10), asked for as
- * often as the food.
+ * The weather and the soil's moisture (M1-09), the colony's waste (M1-10) and the time of day
+ * (M1-12), asked for as often as the food.
  */
 export interface ClimateSources {
   readonly weather: () => WeatherInfo | null;
+  /** The time of day (M1-12): the light, the haze and the dew follow it. */
+  readonly day: () => DayInfo | null;
   readonly moisture: () => MoistureInfo | null;
   /** The colony's waste (M1-10): the midden's pile follows it. */
   readonly waste: () => WasteInfo | null;
@@ -178,6 +177,15 @@ export class GameScene {
   #foodPollS = FOOD_POLL_S;
   #windSeconds = 0;
   #frame = 0;
+  /** The background and fog colour now, and where it is going (M1-12). */
+  readonly #haze = GARDEN_HAZE.clone();
+  readonly #hazeTarget = GARDEN_HAZE.clone();
+  /** The garden's and the slice's light, worked out again when the sun or the weather moves. */
+  #daylight: Daylight = gardenDaylight(SLICE_DAY_ELEVATION_DEG, SLICE_DAY_AZIMUTH_DEG, null);
+  #gardenMood: LightingMood = CLEAR_MOOD;
+  #sliceMood: LightingMood = CLEAR_MOOD;
+  #lightKey = Number.NaN;
+  #lightWeather: WeatherKind | null = null;
 
   constructor(
     ground: GardenGround,
@@ -188,6 +196,7 @@ export class GameScene {
     aphids: () => AphidsInfo | null,
     marks: () => MarksInfo | null,
     climate: ClimateSources,
+    quality: RenderQuality = RENDER_QUALITY.medium,
   ) {
     const blueprint = ground.blueprint;
     this.#climate = climate;
@@ -212,7 +221,7 @@ export class GameScene {
       shadowHalfExtentMm: blueprint.sizeMm * SHADOW_SHARE.garden,
     };
     this.#lighting = new LightingRig(
-      { shadowMapSize: SHADOW_MAP_SIZE, shadowEveryNthFrame: SHADOW_EVERY_NTH_FRAME },
+      { shadowMapSize: quality.shadowMapSize, shadowEveryNthFrame: quality.shadowEveryNthFrame },
       gardenLight,
     );
 
@@ -243,7 +252,7 @@ export class GameScene {
       baseMm: -BACKDROP_SINK_MM,
       repeats: BACKDROP_REPEATS,
     });
-    this.#grass = buildGrass(ground);
+    this.#grass = buildGrass(ground, quality.grass);
     this.#garden.name = 'Garden';
     this.#garden.add(
       this.#terrain.object,
@@ -287,7 +296,7 @@ export class GameScene {
     const shaftX = (NEST_SLICE.entranceXVoxel + 0.5) * voxel - width / 2;
 
     this.root.add(this.#lighting.object, this.#garden, this.#slice);
-    const fog = new Fog(GARDEN_HAZE, FOG_NEAR_MM, FOG_FAR_MM);
+    const fog = new Fog(this.#haze, FOG_NEAR_MM, FOG_FAR_MM);
     this.#switcher = new ViewSwitcher(
       this.root.camera,
       {
@@ -296,9 +305,12 @@ export class GameScene {
           rig: gardenRig,
           path: new GardenViewPath(gardenRig, entranceX, entranceZ),
           enter: () => {
-            this.root.setBackground(GARDEN_HAZE);
+            this.#haze.copy(this.#hazeTarget);
+            this.root.setBackground(this.#haze);
             this.root.scene.fog = fog;
             this.#lighting.aim(gardenLight);
+            this.#lighting.point(this.#daylight.direction, true);
+            this.#lighting.setMood(this.#gardenMood);
           },
         },
         slice: {
@@ -309,6 +321,7 @@ export class GameScene {
             this.root.setBackground(SLICE_BACKGROUND);
             this.root.scene.fog = null;
             this.#lighting.aim(sliceLight);
+            this.#lighting.setMood(this.#sliceMood);
           },
         },
       },
@@ -411,6 +424,7 @@ export class GameScene {
       this.#syncClimate();
     }
     if (garden) {
+      this.#haze.lerp(this.#hazeTarget, Math.min(1, dt / HAZE_S));
       this.#weather.update(dt);
       if (this.#grass) {
         this.#windSeconds += dt;
@@ -422,15 +436,52 @@ export class GameScene {
     this.#frame++;
   }
 
-  /** The weather's light and rain, and the wet ground and soil (M1-09). */
+  /**
+   * The weather's light and rain, and the wet ground and soil (M1-09); the time of day's light,
+   * haze and dew (M1-12).
+   */
   #syncClimate(): void {
     const weather = this.#climate.weather();
-    this.#weather.setWeather(weather?.kind ?? null);
-    this.#lighting.setMood(WEATHER_MOODS[weather?.kind ?? 'clear']);
+    const kind = weather?.kind ?? null;
+    this.#weather.setWeather(kind);
+    const day = this.#climate.day();
+    this.#syncLight(day, kind);
+    this.#grass?.setDew(day?.dew ?? 0);
     const moisture = this.#climate.moisture();
     if (moisture) {
       this.#terrain.setMoisture(moisture.surface, moisture.version);
       this.#soil.setMoisture(moisture.nest, moisture.version);
+    }
+  }
+
+  /** Works the light out again when the sun or the weather has moved, and passes it on. */
+  #syncLight(day: DayInfo | null, weather: WeatherKind | null): void {
+    const elevation = day?.sunElevationDeg ?? SLICE_DAY_ELEVATION_DEG;
+    const azimuth = day?.sunAzimuthDeg ?? SLICE_DAY_AZIMUTH_DEG;
+    const key = Math.round(elevation / SUN_STEP_DEG) * 7_200 + Math.round(azimuth / SUN_STEP_DEG);
+    if (key !== this.#lightKey || weather !== this.#lightWeather) {
+      this.#lightKey = key;
+      this.#lightWeather = weather;
+      const light = gardenDaylight(elevation, azimuth, weather);
+      this.#daylight = light;
+      this.#gardenMood = light;
+      this.#hazeTarget.setRGB(...light.haze);
+      this.#backdrop.setBrightness(light.backdrop);
+      const noon = gardenDaylight(SLICE_DAY_ELEVATION_DEG, SLICE_DAY_AZIMUTH_DEG, weather);
+      const night = sliceDaylight(day?.nightness ?? 0);
+      this.#sliceMood = {
+        sun: noon.sun * night.scale,
+        sunColor: tint(noon.sunColor, night.tint),
+        sky: noon.sky * night.scale,
+        skyColor: tint(noon.skyColor, night.tint),
+        groundColor: noon.groundColor,
+      };
+    }
+    if (this.#switcher.visible === 'garden') {
+      this.#lighting.setMood(this.#gardenMood);
+      this.#lighting.point(this.#daylight.direction);
+    } else {
+      this.#lighting.setMood(this.#sliceMood);
     }
   }
 
@@ -452,9 +503,13 @@ export class GameScene {
   }
 }
 
+function tint(a: Rgb, b: Rgb): Rgb {
+  return [a[0] * b[0], a[1] * b[1], a[2] * b[2]];
+}
+
 /** The lawn's tufts, scattered the same way in every game (the blueprint's seed). */
-function buildGrass(ground: GardenGround): GrassField | null {
-  const density = GRASS_DENSITY_PER_DM2[GRASS_LEVEL];
+function buildGrass(ground: GardenGround, level: GrassLevel): GrassField | null {
+  const density = GRASS_DENSITY_PER_DM2[level];
   if (density <= 0) {
     return null;
   }

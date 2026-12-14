@@ -95,6 +95,22 @@ describe('LaborAllocator', () => {
     // Food known, a store empty: half.
     expect(allocator.outsideCap(colony(40, 0), jobs)).toBe(6);
     expect(allocator.urgency(colony(20), 'sugar')).toBeCloseTo(0.5, 9);
+    // At night a share of them (M1-12), but always one.
+    expect(allocator.outsideCap(colony(40, 0), jobs, 0.5)).toBe(3);
+    expect(allocator.outsideCap(colony(40, 0), jobs, 0.01)).toBe(1);
+  });
+
+  it('calls the youngest of those outside home at night when no shares split the work', () => {
+    const agents = new AntAgents(colony());
+    const order = oldestFirst(agents);
+    const jobs = new JobBoard();
+    const world = { food: new SurfaceFood(), aphids: null };
+    const young = order[2] ?? 0;
+    expect(allocator.keeps(agents, young, 'forage', colony(), jobs, world)).toBe(true);
+    const night = { ...world, outsideShare: 0.5 };
+    // Three by day, two at night: the third oldest stays in.
+    expect(allocator.keeps(agents, young, 'forage', colony(), jobs, night)).toBe(false);
+    expect(allocator.keeps(agents, order[0] ?? 0, 'forage', colony(), jobs, night)).toBe(true);
   });
 
   it('lets the oldest workers go out, never the queen', () => {
@@ -369,6 +385,29 @@ describe('LaborAllocator', () => {
       expect(directed.keeps(s.agents, s.order[1] ?? 0, 'forage', s.c, s.jobs, rain)).toBe(false);
       // When it stops they go again.
       expect(fill(s).haul + fill(s).tend).toBeGreaterThan(0);
+    });
+
+    it('sends half as many out at night, and calls the rest home after their trip (M1-12)', () => {
+      const s = setup({ forage: 50, tend: 50, clean: 0 });
+      expect(directed.outsideCap(s.c, s.jobs, 0.5)).toBe(3);
+      const night = { ...s.world, outsideShare: 0.5 };
+      let out = 0;
+      for (const i of s.order) {
+        if (directed.choose(s.agents, i, OUTSIDE, s.c, s.jobs, night, LATER) === CHOICE_NEST)
+          continue;
+        out++;
+        s.agents.task[i] = directed.chosen?.kind === 'tendAphids' ? TASK_TEND : TASK_HAUL;
+      }
+      // The scout and two others; by day, six.
+      expect(out).toBe(3);
+      // A forager home from a trip whose place the night took goes no more.
+      const day = setup({ forage: 50, tend: 50, clean: 0 });
+      fill(day);
+      const haulers = day.order.filter((i) => day.agents.task[i] === TASK_HAUL);
+      const last = haulers.at(-1) ?? 0;
+      expect(directed.keeps(day.agents, last, 'forage', day.c, day.jobs, day.world)).toBe(true);
+      const dark = { ...day.world, outsideShare: 0.5 };
+      expect(directed.keeps(day.agents, last, 'forage', day.c, day.jobs, dark)).toBe(false);
     });
 
     it('splits the workers out but the scout, and keeps a share with nothing to do (M1-10)', () => {

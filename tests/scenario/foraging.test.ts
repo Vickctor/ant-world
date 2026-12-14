@@ -9,7 +9,7 @@ import type { EpochMs } from '@domain/core/units';
 import type { SaveGame } from '@domain/sim/SaveGame';
 import type { FoodKind } from '@domain/world/FoodItem';
 import { describe, expect, it } from 'vitest';
-import { FakeClock, ManualFrames } from '../support/fakePlatform';
+import { DAYTIME_CALENDAR, FakeClock, ManualFrames } from '../support/fakePlatform';
 
 /**
  * The colony's work, end to end (M1-06, ADR-0024): the whole game, headless, with food the
@@ -37,7 +37,7 @@ function boot(options: Partial<GameOptions> = {}, clock = new FakeClock()) {
   const saves = new MemoryRepository();
   const game = new GameContainer(
     { seed: 7, phase: 'established', debug: true, ...options },
-    { wallClock: clock, frames, saves },
+    { wallClock: clock, frames, calendar: DAYTIME_CALENDAR, saves },
   );
   game.start();
   frames.frame(0);

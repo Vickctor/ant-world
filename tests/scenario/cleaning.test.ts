@@ -9,7 +9,7 @@ import type { EpochMs } from '@domain/core/units';
 import { CARRY_WASTE_CODE, STEP_TO_MIDDEN } from '@domain/labor/AntAgents';
 import type { SaveGame } from '@domain/sim/SaveGame';
 import { describe, expect, it } from 'vitest';
-import { FakeClock, ManualFrames } from '../support/fakePlatform';
+import { DAYTIME_CALENDAR, FakeClock, ManualFrames } from '../support/fakePlatform';
 
 /**
  * Cleaning the nest, end to end (M1-10, ADR-0028): the whole game, headless. Waste in the nest
@@ -43,7 +43,7 @@ function boot(options: Partial<GameOptions> = {}, clock = new FakeClock(), hold 
   const saves = new MemoryRepository();
   const game = new GameContainer(
     { seed: 7, phase: 'established', debug: true, ...options },
-    { wallClock: clock, frames, saves },
+    { wallClock: clock, frames, calendar: DAYTIME_CALENDAR, saves },
   );
   game.start();
   frames.frame(0);

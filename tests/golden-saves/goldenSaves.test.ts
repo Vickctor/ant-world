@@ -5,7 +5,7 @@ import { SAVE_SCHEMA_VERSION } from '@domain/sim/SaveGame';
 import { AIR } from '@domain/soil/SoilMaterial';
 import { SaveCodec } from '@infrastructure/persistence/SaveCodec';
 import { describe, expect, it } from 'vitest';
-import { FakeClock, ManualFrames } from '../support/fakePlatform';
+import { DAYTIME_CALENDAR, FakeClock, ManualFrames } from '../support/fakePlatform';
 import { MATERIALS } from '../support/soilFixtures';
 
 /**
@@ -97,6 +97,8 @@ interface Expected {
     readonly forced: string | null;
     readonly history: readonly string[];
   };
+  /** From schema 10 (M1-12); older saves have none: the ants follow the real time of day. */
+  readonly day?: { readonly follow: boolean; readonly overrideMin: number | null };
   readonly moisture?: {
     readonly lastSlot: number | null;
     /** Columns and rows of each field, and the sum of its values. */
@@ -123,14 +125,15 @@ function sum(values: readonly number[]): number {
 }
 
 const DIR = new URL('./', import.meta.url);
+const version = (name: string) => Number(/^v(\d+)\.hvsave$/.exec(name)?.[1]);
 const files = readdirSync(DIR)
   .filter((name) => name.endsWith('.hvsave'))
-  .sort();
+  .sort((a, b) => version(a) - version(b));
 const codec = new SaveCodec('test', MATERIALS);
 
 describe('golden saves', () => {
   it('cover every schema version up to the current one', () => {
-    const versions = files.map((name) => Number(/^v(\d+)\.hvsave$/.exec(name)?.[1]));
+    const versions = files.map(version);
     expect(versions).toEqual(Array.from({ length: SAVE_SCHEMA_VERSION }, (_, i) => i + 1));
   });
 
@@ -218,6 +221,7 @@ describe('golden saves', () => {
     );
     expect(game.world.marks).toEqual(expected.marks ?? null);
     expect(game.world.weather ?? null).toEqual(expected.weather ?? null);
+    expect(game.world.day ?? null).toEqual(expected.day ?? null);
     const moisture = game.world.moisture ?? null;
     if (expected.moisture) {
       expect(moisture?.lastSlot).toBe(expected.moisture.lastSlot);
@@ -242,7 +246,7 @@ describe('golden saves', () => {
         debug: false,
         resume: { game, copy: 0, problems: [], loadMs: 0 },
       },
-      { wallClock: clock, frames },
+      { wallClock: clock, frames, calendar: DAYTIME_CALENDAR },
     );
     container.start();
     frames.frames(30);

@@ -32,6 +32,7 @@ export function serialize(state: SimState, scheduler: SystemScheduler): SaveGame
       marks: state.marks ? state.marks.save() : null,
       weather: state.weather ? state.weather.save() : null,
       moisture: state.moisture ? state.moisture.save() : null,
+      day: state.day ? state.day.save() : null,
     },
     directives: state.shares ? { workShares: state.shares.data() } : null,
   };

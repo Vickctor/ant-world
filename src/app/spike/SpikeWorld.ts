@@ -27,6 +27,7 @@ import { buildNestGrid, depthToY } from '@domain/soil/NestBlueprint';
 import { SoilMaterialTable } from '@domain/soil/SoilMaterial';
 import { soilCommandHandlers } from '@domain/soil/soilCommandHandlers';
 import type { VoxelGrid } from '@domain/soil/VoxelGrid';
+import { NO_DAY_HANDLERS } from '@domain/time/dayCommandHandlers';
 import { GameClock } from '@domain/time/GameClock';
 import { TimeController } from '@domain/time/TimeController';
 import { TIME_COMMAND_HANDLERS } from '@domain/time/timeCommandHandlers';
@@ -142,6 +143,7 @@ export class SpikeWorld {
         marks: null,
         weather: null,
         moisture: null,
+        day: null,
       },
       scheduler: new SystemScheduler([this.npc], BASE_STEP_MS),
       commands: new CommandProcessor({
@@ -150,6 +152,7 @@ export class SpikeWorld {
         ...COLONY_COMMAND_HANDLERS,
         ...NO_GARDEN_FOOD_HANDLERS,
         ...NO_WEATHER_HANDLERS,
+        ...NO_DAY_HANDLERS,
         ...WORK_SHARE_COMMAND_HANDLERS,
         ...NO_GARDEN_MARK_HANDLERS,
       }),

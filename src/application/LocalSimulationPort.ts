@@ -18,6 +18,7 @@ import type {
   AntDetail,
   AphidsInfo,
   ColonyInfo,
+  DayInfo,
   DirectivesInfo,
   FoodInfo,
   LaborInfo,
@@ -151,6 +152,8 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
         return this.#marksInfo();
       case 'Weather':
         return this.#weatherInfo();
+      case 'Day':
+        return this.#dayInfo();
       case 'Moisture':
         return this.#moistureInfo();
       case 'Waste': {
@@ -187,6 +190,25 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
       slotStart: weather.slot * slotMs,
       slotMs,
       sheltering: parts.chain.shelters(weather.kind),
+    };
+  }
+
+  #dayInfo(): DayInfo | null {
+    const day = this.#simulation.day;
+    if (!day) return null;
+    return {
+      minuteOfDay: day.minuteOfDay,
+      phase: day.phase,
+      sunElevationDeg: day.sunElevationDeg,
+      sunAzimuthDeg: day.sunAzimuthDeg,
+      nightness: day.nightness,
+      sunriseMin: day.sunriseMin,
+      sunsetMin: day.sunsetMin,
+      dew: day.dew,
+      follow: day.follow,
+      overrideMin: day.overrideMin,
+      outsideShare: day.outsideShare,
+      middayRest: day.middayRest,
     };
   }
 

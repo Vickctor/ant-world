@@ -5,6 +5,7 @@ import type { RngStreams } from '../core/RngStreams';
 import type { ColonyLabor } from '../labor/ColonyLabor';
 import type { WorkShares } from '../labor/WorkShares';
 import type { VoxelGrid } from '../soil/VoxelGrid';
+import type { DayCycle } from '../time/DayCycle';
 import type { GameClock } from '../time/GameClock';
 import type { TimeController } from '../time/TimeController';
 import type { AphidColonies } from '../world/AphidColony';
@@ -44,4 +45,6 @@ export interface SimState {
   readonly weather: Weather | null;
   /** The soil's moisture, ground and nest (M1-09); null where there is no garden. */
   readonly moisture: Moisture | null;
+  /** The garden's time of day and the player's day setting (M1-12); null without a garden. */
+  readonly day: DayCycle | null;
 }

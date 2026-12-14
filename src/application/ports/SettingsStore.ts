@@ -1,0 +1,25 @@
+/** How much the 3D view draws (docs/ASSETS.md "Minőségi fokozatok"). */
+export const QUALITY_TIERS = ['low', 'medium', 'high'] as const;
+export type QualityTier = (typeof QUALITY_TIERS)[number];
+
+export function isQualityTier(value: unknown): value is QualityTier {
+  return typeof value === 'string' && (QUALITY_TIERS as readonly string[]).includes(value);
+}
+
+/**
+ * This device's settings (M1-12): what suits the machine, not the colony, so they stay on the
+ * device and out of the save. The colony's settings (whether the ants follow the time of day)
+ * are commands and go into the save.
+ */
+export interface DeviceSettings {
+  readonly quality: QualityTier;
+}
+
+export const DEFAULT_DEVICE_SETTINGS: DeviceSettings = { quality: 'medium' };
+
+/** Where the device's settings are kept (port; the browser keeps them in its local storage). */
+export interface SettingsStore {
+  /** The saved settings, or the defaults for what is missing or unreadable. */
+  load(): DeviceSettings;
+  save(settings: DeviceSettings): void;
+}

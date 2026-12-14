@@ -33,6 +33,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0027](0027-idojaras-nedvesseg-es-viz.md) | Időjárás Markov-lánccal, nedvességmezők, víz és páratartalom | Elfogadva (M1-09) |
 | [0028](0028-hulladek-es-takaritas.md) | Hulladék a fészekben, takarítás harmadik csúszkával, szemétdomb a kertben | Elfogadva (M1-10) |
 | [0029](0029-tomeg-es-reszletesseg.md) | Cellafoglaltság kitéréssel és sorra kerüléssel, részletességi szint a rajzolt méret szerint | Elfogadva (M1-11) |
+| [0030](0030-napszak-harmat-es-beallitasok.md) | Napszak a nap valódi járásából, harmat és déli pihenő, beállítások két helyen | Elfogadva (M1-12) |
 
 ## Sablon
 

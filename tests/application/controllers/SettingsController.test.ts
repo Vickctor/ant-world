@@ -1,0 +1,64 @@
+import { SettingsController } from '@application/controllers/SettingsController';
+import type { DeviceSettings, SettingsStore } from '@application/ports/SettingsStore';
+import { SettingsPresenter } from '@application/presenters/SettingsPresenter';
+import type { DayInfo, SimulationPort } from '@application/SimulationPort';
+import type { Command } from '@domain/sim/Command';
+import { describe, expect, it } from 'vitest';
+
+function port(day: Partial<DayInfo> | null) {
+  const sent: Command[] = [];
+  const fake = {
+    send: (command: Command) => sent.push(command),
+    query: () => day,
+  } as unknown as SimulationPort;
+  return { fake, sent };
+}
+
+class MemoryStore implements SettingsStore {
+  saved: DeviceSettings[] = [];
+  readonly #start: DeviceSettings;
+
+  constructor(start: DeviceSettings) {
+    this.#start = start;
+  }
+
+  load(): DeviceSettings {
+    return this.saved.at(-1) ?? this.#start;
+  }
+  save(settings: DeviceSettings): void {
+    this.saved.push(settings);
+  }
+}
+
+describe('SettingsController', () => {
+  it('sends the colony’s setting as a command', () => {
+    const { fake, sent } = port({ follow: true });
+    new SettingsController(fake, null).setFollowDay(false);
+    expect(sent).toEqual([{ type: 'SetFollowDay', follow: false }]);
+  });
+
+  it('saves the quality on the device; the view keeps the one it was built with', () => {
+    const { fake } = port({ follow: true });
+    const store = new MemoryStore({ quality: 'high' });
+    const controller = new SettingsController(fake, store);
+    const presenter = new SettingsPresenter(fake, controller);
+    expect(presenter.getSnapshot()).toEqual({ followDay: true, quality: 'high', applied: 'high' });
+    controller.setQuality('high');
+    expect(store.saved).toEqual([]);
+    controller.setQuality('low');
+    expect(store.saved).toEqual([{ quality: 'low' }]);
+    presenter.refresh();
+    expect(presenter.getSnapshot()).toEqual({ followDay: true, quality: 'low', applied: 'high' });
+  });
+
+  it('has nothing to follow without a garden, and works without a store', () => {
+    const { fake } = port(null);
+    const controller = new SettingsController(fake, null);
+    controller.setQuality('low');
+    expect(new SettingsPresenter(fake, controller).getSnapshot()).toEqual({
+      followDay: null,
+      quality: 'low',
+      applied: 'medium',
+    });
+  });
+});

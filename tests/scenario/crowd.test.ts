@@ -11,7 +11,7 @@ import type { SaveGame } from '@domain/sim/SaveGame';
 import type { FoodKind } from '@domain/world/FoodItem';
 import { REGION_SURFACE } from '@domain/world/Region';
 import { describe, expect, it } from 'vitest';
-import { FakeClock, ManualFrames } from '../support/fakePlatform';
+import { DAYTIME_CALENDAR, FakeClock, ManualFrames } from '../support/fakePlatform';
 
 /**
  * A crowd, end to end (M1-11, ADR-0029): a new game with 300 workers, headless, for ten
@@ -45,7 +45,7 @@ function boot(options: Partial<GameOptions> = {}) {
   const frames = new ManualFrames(clock);
   const game = new GameContainer(
     { seed: 11, phase: 'established', debug: true, ...options },
-    { wallClock: clock, frames, saves: new MemoryRepository() },
+    { wallClock: clock, frames, calendar: DAYTIME_CALENDAR, saves: new MemoryRepository() },
   );
   game.start();
   frames.frame(0);

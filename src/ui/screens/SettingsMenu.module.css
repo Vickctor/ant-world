@@ -1,0 +1,134 @@
+.gear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: auto;
+  padding: 2px;
+  color: var(--ink-soft);
+  background: none;
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.gear:hover,
+.gear[aria-expanded="true"] {
+  color: var(--ink);
+}
+
+.panel {
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  left: 0;
+  z-index: 2;
+  width: 19rem;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  background: linear-gradient(var(--paper), var(--paper-deep));
+  border: 1px solid var(--paper-edge);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  transform: rotate(0.3deg);
+}
+
+.close {
+  position: absolute;
+  top: var(--space-1);
+  right: var(--space-2);
+  padding: 0 var(--space-1);
+  font: inherit;
+  font-size: var(--text-lg);
+  line-height: 1;
+  color: var(--ink-soft);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.close:hover {
+  color: var(--ink);
+}
+
+.title {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-md);
+  font-weight: 700;
+}
+
+.row {
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  border: none;
+}
+
+.toggle {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.toggle input {
+  accent-color: var(--leaf);
+}
+
+.legend {
+  padding: 0;
+  font-weight: 700;
+}
+
+.tiers {
+  display: flex;
+  gap: var(--space-2);
+  margin: var(--space-1) 0;
+}
+
+.tier {
+  flex: 1;
+  padding: var(--space-1) var(--space-2);
+  font: inherit;
+  font-size: var(--text-sm);
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--paper-edge);
+  border-radius: var(--radius-card);
+  cursor: pointer;
+}
+
+.tier[aria-pressed="true"] {
+  font-weight: 700;
+  color: var(--paper);
+  background: var(--leaf);
+}
+
+.hint {
+  margin: var(--space-1) 0;
+  font-size: var(--text-xs);
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+.reload {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--stamp);
+}
+
+.link {
+  padding: 0;
+  font: inherit;
+  color: var(--ink);
+  text-decoration: underline;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.gear:focus-visible,
+.close:focus-visible,
+.tier:focus-visible,
+.link:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}

@@ -10,6 +10,7 @@ import type { ReactNode } from 'react';
 import { AntCard } from './screens/AntCard';
 import { ColonyHud } from './screens/ColonyHud';
 import { ColonyPanel } from './screens/ColonyPanel';
+import { SettingsMenu, type SettingsMenuProps } from './screens/SettingsMenu';
 import { ViewSwitch } from './screens/ViewSwitch';
 import './styles/tokens.css';
 import './styles/paper.css';
@@ -32,16 +33,18 @@ export interface AppProps {
     readonly presenter: ViewModelSource<DirectivesViewModel>;
     readonly controller: ColonyController;
   };
+  /** The settings (M1-12); omitted where there is nothing to set. */
+  readonly settings?: SettingsMenuProps;
   /** The 3D scene, drawn behind the HUD. */
   readonly scene?: ReactNode;
 }
 
 /** Root of the game UI: the 3D garden fills the background, the HUD sits on top. */
-export function App({ hud, view, antCard, directives, scene }: AppProps) {
+export function App({ hud, view, antCard, directives, settings, scene }: AppProps) {
   return (
     <main className={styles.app} data-testid="app-root">
       {scene}
-      <ColonyHud hud={hud} />
+      <ColonyHud hud={hud} tools={settings && <SettingsMenu {...settings} />} />
       {view && <ViewSwitch view={view.presenter} controller={view.controller} />}
       {antCard && <AntCard card={antCard.presenter} selection={antCard.selection} />}
       {directives && (

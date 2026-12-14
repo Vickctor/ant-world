@@ -7,6 +7,7 @@ import type { Unsubscribe } from '@domain/core/EventBus';
 import type { BioMs, EpochMs, SimMs } from '@domain/core/units';
 import type { JobKind, WorkKind } from '@domain/labor/WorkKind';
 import type { Command } from '@domain/sim/Command';
+import type { DayPhase } from '@domain/time/DayCycle';
 import type { GamePhase } from '@domain/time/GamePhase';
 import type { TimePolicy } from '@domain/time/TimePolicy';
 import type { FoodKind } from '@domain/world/FoodItem';
@@ -192,6 +193,31 @@ export interface WasteInfo {
   readonly middenMg: number;
 }
 
+/** The garden's time of day (M1-12, ADR-0030). */
+export interface DayInfo {
+  /** The local clock's time of day, minutes since midnight (the debug hold, if any). */
+  readonly minuteOfDay: number;
+  readonly phase: DayPhase;
+  /** The sun's height (degrees; under 0 it has set) and compass bearing (from north). */
+  readonly sunElevationDeg: number;
+  readonly sunAzimuthDeg: number;
+  /** 0 by day, 1 at night. */
+  readonly nightness: number;
+  /** Today's sunrise and sunset on the local clock (minutes since midnight). */
+  readonly sunriseMin: number;
+  readonly sunsetMin: number;
+  /** How much dew lies on the grass, 0 … 1. */
+  readonly dew: number;
+  /** Whether the ants' behaviour follows the time of day (the player's setting). */
+  readonly follow: boolean;
+  /** The time of day the debug panel holds, if any. */
+  readonly overrideMin: number | null;
+  /** Share of the outside workers that go out now. */
+  readonly outsideShare: number;
+  /** The ants keep in for the midday rest (drought or heat). */
+  readonly middayRest: boolean;
+}
+
 /** Serializable read requests, so the simulation can later move to a worker unchanged. */
 export type Query =
   | { readonly type: 'Time' }
@@ -205,6 +231,7 @@ export type Query =
   | { readonly type: 'Directives' }
   | { readonly type: 'Marks' }
   | { readonly type: 'Weather' }
+  | { readonly type: 'Day' }
   | { readonly type: 'Moisture' }
   | { readonly type: 'Waste' };
 
@@ -229,6 +256,8 @@ export interface QueryResults {
   readonly Marks: MarksInfo | null;
   /** A new object every time; null without a garden. */
   readonly Weather: WeatherInfo | null;
+  /** A new object every time; null without a garden. */
+  readonly Day: DayInfo | null;
   /** The same object while the moisture stays; null without a garden. */
   readonly Moisture: MoistureInfo | null;
   /** A new object every time; null without a colony. */

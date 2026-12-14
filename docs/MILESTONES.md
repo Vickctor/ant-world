@@ -234,11 +234,20 @@ A kert, a kolónia és az irányítás egy előre kiásott fészekkel készül e
     - **Részletesség:** a rajzolt hossz szerint 60 és 18 px-nél vált, 15% hiszterézissel; szintenként egy rajzolási hívás, a legegyszerűbb nem vet árnyékot. Csak a látógúlán belüli hangyák kerülnek a pufferbe.
     - **Mérés** (fejlesztői gép, 300 dolgozó): a kert áttekintésében 5,2 ezer, a teljes szeletben 31 ezer háromszög a hangyákra (eddig 60–370 ezer lett volna); a szimuláció ×8-on képkockánként átlag 0,3 ms, csúcs 0,8 ms.
     - **Forgatókönyv:** 10 perc 300 hangyával, a leghosszabb beszorulás 3 s; sorra kerülés nélkül 599 s lett volna.
-- [ ] **M1-12 Napszak** · `m1-12-day-night`
+- [x] **M1-12 Napszak** · `m1-12-day-night` ([ADR-0030](adr/0030-napszak-harmat-es-beallitasok.md))
   - `Calendar` port (napszak), `DayCycle`, `LightingRig` hat kulcsállással (nap, hold), `rest` klip; Beállítások v1: napszakkövetés kapcsoló, minőségi fokozat.
   - Az M1-09-ből: harmat hajnalban (ivás a fűszálakról), déli pihenő szárazságban és kánikulában.
   - Elfogadás: a fények mindig az órát követik; a kapcsoló csak a viselkedésre hat.
   - Kipróbálás: a debug panelen átállítod a napszakot, ki-be kapcsolod a követést.
+  - Eredmény:
+    - **Napszak:** a nap valódi magassága és iránya a gép órájából (a nyári időszámítás nélkül), a kert szélességén és az év napján. Decemberben 7:46 és 16:14 között van nappal, júniusban 5:01 és 20:59 között. A mentés csak a kapcsolót és a debug rögzítést tartja.
+    - **Éjszaka:** a kint dolgozóknak a fele megy ki, hajnalban és alkonyatkor átmenettel. A bent kóborlók 1–3 percre elszundítanak (`rest` klip, a kártyán „szundít”).
+    - **Déli pihenő:** szárazságban és kánikulában 11 és 16 óra között senki nem megy ki; a HUD „déli pihenő” bélyegzővel jelzi.
+    - **Harmat:** derült és borult időben napkelte előtt 1,5 órával kezd, napkelte után 2,5 órára felszárad. A fű csúcsa csillog, és a kint járó hangya óránként 0,3 mg vizet iszik belőle, legfeljebb a tele vízjelzőig.
+    - **Fények:** hat kulcsállás a napmagasság szerint, holdfénnyel és alsó határral. Az időjárás árnyalata rárakódik. A szelet éjjel legfeljebb 35%-kal halványabb.
+    - **Beállítások:** fogaskerék a HUD-on. A napszakkövetés a mentésbe kerül, a minőségi fokozat (alacsony, közepes, magas) a gépen marad, és újratöltés után érvényes.
+    - **Debug:** „Napszak” csoport: óra, fázis, harmat, kiküldhetők aránya; rögzítés hajnalra, reggelre, délre, alkonyra, éjfélre vagy vissza a valósra.
+    - **Mentés:** 10-es séma (`world.day`), 9 → 10 migráció és arany mentés.
 
 ## M2 – Kolónia, idő, fejlődés
 

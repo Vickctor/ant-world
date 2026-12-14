@@ -20,7 +20,7 @@ export interface ViewerPanelProps {
 
 const LODS = [0, 1, 2] as const;
 /** The game's clips (ANT_CLIPS), in the order the panel offers them. */
-const CLIPS: readonly ShowcaseClip[] = ['idle', 'walk', 'carry_walk', 'feed', 'tend'];
+const CLIPS: readonly ShowcaseClip[] = ['idle', 'walk', 'carry_walk', 'feed', 'tend', 'rest'];
 
 /** The asset viewer's panel: what is shown, each asset's status, and the view switches. */
 export function ViewerPanel({

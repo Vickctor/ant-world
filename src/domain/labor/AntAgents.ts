@@ -31,13 +31,15 @@ export const STEPS = [
   'pickWaste',
   'toMidden',
   'dump',
+  'doze',
 ] as const;
 /**
  * Where an ant is in its task: the actions of docs/ARCHITECTURE.md "NPC-hangyák" (`MoveTo`,
  * `PickUp`, `Drop`, `Tend`, `Wait`) as the steps of a trip. Hauling is toFood → approach →
  * take → toStore → unload; tending is toAphids → tend → toStore → unload; cleaning is
  * toWaste → pickWaste → toMidden → dump (M1-10); scouting is patrol (… the steps of a trip,
- * when it finds food or aphids) → return.
+ * when it finds food or aphids) → return. In the nest an ant wanders, and dozes at night
+ * (M1-12).
  */
 export type Step = (typeof STEPS)[number];
 export const STEP_WANDER = 0;
@@ -54,6 +56,8 @@ export const STEP_TO_WASTE = 10;
 export const STEP_PICK_WASTE = 11;
 export const STEP_TO_MIDDEN = 12;
 export const STEP_DUMP = 13;
+/** A long rest in the nest at night or in the midday rest (M1-12). */
+export const STEP_DOZE = 14;
 
 export const AGENT_STATES = ['idle', 'moving', 'working', 'resting'] as const;
 /** The four-state machine that carries out the steps. Idle ants choose what to do next. */

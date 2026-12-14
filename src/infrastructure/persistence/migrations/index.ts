@@ -7,6 +7,7 @@ import { V5_TO_V6 } from './v5ToV6';
 import { V6_TO_V7 } from './v6ToV7';
 import { V7_TO_V8 } from './v7ToV8';
 import { V8_TO_V9 } from './v8ToV9';
+import { V9_TO_V10 } from './v9ToV10';
 
 /**
  * Every migration, oldest first.
@@ -25,4 +26,5 @@ export const MIGRATIONS: readonly Migration[] = [
   V6_TO_V7,
   V7_TO_V8,
   V8_TO_V9,
+  V9_TO_V10,
 ];

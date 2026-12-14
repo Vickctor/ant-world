@@ -12,6 +12,7 @@ import type { SavedTrips, TripRecord } from '../labor/TripStats';
 import { isJobKind, JOB_KINDS, type JobKind } from '../labor/WorkKind';
 import { isShareTable } from '../labor/WorkShares';
 import { AIR, type SoilMaterialTable } from '../soil/SoilMaterial';
+import { MINUTES_PER_DAY, type SavedDay } from '../time/DayCycle';
 import { isGamePhase } from '../time/GamePhase';
 import { isValidBioScaleOverride, isValidWorldScaleOverride } from '../time/TimeController';
 import type { SavedAphids } from '../world/AphidColony';
@@ -67,6 +68,7 @@ export function parseSaveGame(raw: unknown, materials: SoilMaterialTable): SaveG
       marks: parseMarks(world.marks),
       weather: parseWeather(world.weather),
       moisture: parseMoisture(world.moisture),
+      day: parseDay(world.day),
     },
     directives: parseDirectives(save.directives),
   };
@@ -318,6 +320,22 @@ function parseMoisture(raw: unknown): SavedMoisture | null {
     surface: parseMoistureField(moisture.surface, 'world.moisture.surface'),
     nest: parseMoistureField(moisture.nest, 'world.moisture.nest'),
   };
+}
+
+function parseDay(raw: unknown): SavedDay | null {
+  if (raw === null) return null;
+  const day = record(raw, 'world.day');
+  if (typeof day.follow !== 'boolean') {
+    throw new SaveFormatError('world.day.follow', 'must be true or false');
+  }
+  let overrideMin: number | null = null;
+  if (day.overrideMin !== null) {
+    overrideMin = finite(day.overrideMin, 'world.day.overrideMin');
+    if (overrideMin < 0 || overrideMin >= MINUTES_PER_DAY) {
+      throw new SaveFormatError('world.day.overrideMin', 'must be a minute of the day');
+    }
+  }
+  return { follow: day.follow, overrideMin };
 }
 
 function parseMoistureField(raw: unknown, path: string): SavedMoistureField {

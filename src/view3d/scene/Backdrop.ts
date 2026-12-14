@@ -46,6 +46,11 @@ export class Backdrop {
     });
   }
 
+  /** How bright the baked backdrop is drawn (M1-12): 1 by day, less at dusk and night. */
+  setBrightness(brightness: number): void {
+    this.#material.brightness.value = brightness;
+  }
+
   dispose(): void {
     this.#unsubscribe();
     this.object.geometry.dispose();
