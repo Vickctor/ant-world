@@ -5,6 +5,7 @@ import type {
   DebugViewModel as View,
 } from '@application/presenters/DebugPresenter';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
+import { DEBUG_COLONY } from '@content/balance/colony';
 import { TIME_BALANCE } from '@content/balance/time';
 import { WASTE_BALANCE } from '@content/balance/waste';
 import { WEATHER_KINDS } from '@domain/climate/Weather';
@@ -33,10 +34,12 @@ const WORLD_PRESETS = [60, TIME_BALANCE.debug.maxWorldScale] as const;
 export interface DebugPanelProps {
   readonly controller: DebugController;
   readonly view: ViewModelSource<DebugViewModel>;
+  /** Starts a new game with this many workers (M1-11). */
+  readonly onNewColony?: (workers: number) => void;
 }
 
 /** The `/?debug` panel: time controls, clocks, performance and state. */
-export function DebugPanel({ controller, view }: DebugPanelProps) {
+export function DebugPanel({ controller, view, onNewColony }: DebugPanelProps) {
   const vm = useViewModel(view);
   return (
     <aside className={styles.panel} data-testid="debug-panel" aria-label={t('debug.title')}>
@@ -170,7 +173,7 @@ export function DebugPanel({ controller, view }: DebugPanelProps) {
       {vm.climate && (
         <ClimateGroup climate={vm.climate} onSet={(kind) => controller.setWeather(kind)} />
       )}
-      {vm.colony && <ColonyGroup colony={vm.colony} />}
+      {vm.colony && <ColonyGroup colony={vm.colony} onNewColony={onNewColony} />}
       {vm.labor && (
         <LaborGroup
           labor={vm.labor}
@@ -207,8 +210,12 @@ export function DebugPanel({ controller, view }: DebugPanelProps) {
   );
 }
 
-function ColonyGroup(props: { colony: NonNullable<View['colony']> }) {
+function ColonyGroup(props: {
+  colony: NonNullable<View['colony']>;
+  onNewColony: ((workers: number) => void) | undefined;
+}) {
   const { queen, workers, outside } = props.colony;
+  const onNewColony = props.onNewColony;
   return (
     <Group title={t('debug.colony')}>
       <Value label={t('debug.queen')} testId="debug-queen">
@@ -225,6 +232,20 @@ function ColonyGroup(props: { colony: NonNullable<View['colony']> }) {
           {workers.join(', ')}
         </span>
       </Value>
+      {onNewColony && (
+        <Choice label={t('debug.newColony')}>
+          {DEBUG_COLONY.workerChoices.map((count) => (
+            <button
+              key={count}
+              type="button"
+              data-testid={`debug-new-colony-${count}`}
+              onClick={() => onNewColony(count)}
+            >
+              {t('debug.newColonyButton', { count: formatInteger(count) })}
+            </button>
+          ))}
+        </Choice>
+      )}
     </Group>
   );
 }

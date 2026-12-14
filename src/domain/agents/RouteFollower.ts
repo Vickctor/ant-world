@@ -1,4 +1,6 @@
-import { UNREACHABLE } from '../nav/NavGraph';
+import type { DistanceField } from '../nav/DistanceField';
+import { ANCHOR_FLOATS, UNREACHABLE } from '../nav/NavGraph';
+import type { Occupancy } from '../nav/Occupancy';
 import type { Pathfinder } from '../nav/Pathfinder';
 import { REGION_NEST, REGION_SURFACE, type RegionId } from '../world/Region';
 import type { Locomotion } from './Locomotion';
@@ -15,12 +17,29 @@ export type RouteStatus = typeof ROUTE_WALKING | typeof ROUTE_ARRIVED | typeof R
 const MAX_DECISIONS = 4;
 /** Within this much of its stop radius an ant looks only one cell ahead, so it stops near it. */
 const SLOW_DOWN_MM = 15;
+/** Most neighbours of a cell (the nest's 18-neighbourhood; the surface has 8). */
+const MAX_NEIGHBOURS = 32;
+/** Spreads the ants' turns to push through over the patience window (golden ratio). */
+const TURN_SPREAD = 0.618_034;
+
+/** Crowding (M1-11): who counts where, and how long a blocked ant waits before it pushes. */
+export interface RouteCrowding {
+  readonly occupancy: Occupancy;
+  readonly patienceMs: number;
+}
 
 /**
  * Each ant's way to its goal (docs/ARCHITECTURE.md "Navigáció"): down the shared distance
  * field of the goal cell, through the portal when the goal lies in another region, looking a
  * few cells ahead on the surface for straight lines. A goal may have a stop radius around a
  * point (the edge of a piece of food): the ant stops as soon as it is within it.
+ *
+ * In a crowd (M1-11, docs/ARCHITECTURE.md "Torlódás") an ant does not walk into a full cell:
+ * it takes another one that still leads on, keeping right, or steps aside to its right, or
+ * waits. Once per patience window, at a moment of its own, a waiting ant pushes through
+ * anyway, so nobody waits for ever (no deadlock). The window follows the simulation clock, so
+ * a load goes on exactly as before without saving anything. Goal cells (a chamber floor, the
+ * entrance) are never full: everyone may arrive.
  *
  * Per-ant state is typed arrays; walking allocates nothing.
  */
@@ -37,13 +56,25 @@ export class RouteFollower {
   readonly #moves: Locomotion;
   readonly #paths: Pathfinder;
   readonly #lookaheadCells: number;
+  readonly #crowding: RouteCrowding | null;
   readonly #pos = new Float32Array(3);
+  readonly #anchor = new Float32Array(ANCHOR_FLOATS);
+  readonly #neighbours = new Int32Array(MAX_NEIGHBOURS);
+  readonly #costs = new Uint8Array(MAX_NEIGHBOURS);
+  /** May the ant being walked push into a full cell now (its turn this tick)? */
+  #mayPush = true;
 
-  constructor(moves: Locomotion, paths: Pathfinder, lookaheadCells: number) {
+  constructor(
+    moves: Locomotion,
+    paths: Pathfinder,
+    lookaheadCells: number,
+    crowding: RouteCrowding | null = null,
+  ) {
     this.count = moves.count;
     this.#moves = moves;
     this.#paths = paths;
     this.#lookaheadCells = lookaheadCells;
+    this.#crowding = crowding;
     this.goalRegion = new Uint8Array(this.count);
     this.goalCell = new Int32Array(this.count);
     this.stop = new Float32Array(this.count * 3);
@@ -72,21 +103,25 @@ export class RouteFollower {
     this.stop[i * 3 + 1] = z;
     this.stop[i * 3 + 2] = radiusMm;
     this.tieBreak[i] = tieBreak >>> 0;
-    this.#moves.target[i] = -1;
+    this.#moves.clearTarget(i);
   }
 
   /**
    * Walks ant `i` up to `budgetMm` towards its goal. Returns whether it walked (`walked[0]`
-   * is set to 1 when it moved at all) and how the step ended.
+   * is set to 1 when it moved at all) and how the step ended. `nowMs` and `dtMs` (simulation
+   * time at the step and its length) give a blocked ant its turn to push through.
    */
-  walk(i: number, budgetMm: number, walked: Uint8Array): RouteStatus {
+  walk(i: number, budgetMm: number, walked: Uint8Array, nowMs = 0, dtMs = 0): RouteStatus {
     const moves = this.#moves;
     walked[0] = 0;
+    this.#mayPush = this.#turnToPush(i, nowMs, dtMs);
     let budget = budgetMm;
     for (let d = 0; d < MAX_DECISIONS && budget > 0; d++) {
       if (!moves.hasTarget(i)) {
         const status = this.#decide(i);
         if (status !== ROUTE_WALKING) return status;
+        // Waiting for room ahead.
+        if (!moves.hasTarget(i)) return ROUTE_WALKING;
       }
       budget = moves.move(i, budget);
       walked[0] = 1;
@@ -102,7 +137,7 @@ export class RouteFollower {
     const cell = moves.cell[i] ?? 0;
     const target = moves.target[i] ?? -1;
     if (target >= 0 && !graph.isWalkable(target)) {
-      moves.target[i] = -1;
+      moves.clearTarget(i);
     }
     if (graph.isWalkable(cell)) return;
     const portal = this.#paths.portalBetween(REGION_NEST, REGION_SURFACE);
@@ -152,7 +187,8 @@ export class RouteFollower {
       const field = this.#paths.field(region, goal);
       const next = this.#paths.lookahead(region, cell, field, this.tieBreak[i] ?? 0, steps);
       if (next >= 0) {
-        moves.setTarget(i, next);
+        const room = this.#room(i, region, cell, goal, next, field);
+        if (room >= 0) moves.setTarget(i, room);
         return ROUTE_WALKING;
       }
       if (cell === goal) return ROUTE_ARRIVED;
@@ -160,6 +196,83 @@ export class RouteFollower {
       return ROUTE_ARRIVED;
     }
     return ROUTE_WALKING;
+  }
+
+  /**
+   * Where ant `i` may walk instead of `next` when cells are full: `next` itself when it has
+   * room (or is the goal), else the next cell down the field, else a free cell that still
+   * leads on, else one beside it at the same distance (each the farthest to its right); −1
+   * to wait. On its turn it pushes into `next`.
+   */
+  #room(
+    i: number,
+    region: RegionId,
+    cell: number,
+    goal: number,
+    next: number,
+    field: DistanceField,
+  ): number {
+    const crowding = this.#crowding;
+    if (!crowding || next === goal) return next;
+    const occupancy = crowding.occupancy;
+    if (occupancy.free(region, next)) return next;
+    const step = this.#paths.nextStep(region, cell, field, this.tieBreak[i] ?? 0);
+    if (step >= 0 && step !== next && (step === goal || occupancy.free(region, step))) return step;
+    const aside = this.#aside(i, region, cell, field, occupancy);
+    if (aside >= 0) return aside;
+    return this.#mayPush ? next : -1;
+  }
+
+  /** A free neighbour of `cell` that leads on (or, failing that, keeps the distance), rightmost. */
+  #aside(
+    i: number,
+    region: RegionId,
+    cell: number,
+    field: DistanceField,
+    occupancy: Occupancy,
+  ): number {
+    const graph = this.#paths.graph(region);
+    const extra = graph.cellCost;
+    const here = field.get(cell);
+    const n = graph.neighbors(cell, this.#neighbours, this.#costs);
+    let best = -1;
+    let bestLevel = 2;
+    let bestRight = Number.NEGATIVE_INFINITY;
+    for (let k = 0; k < n; k++) {
+      const c = this.#neighbours[k] ?? -1;
+      if (c < 0 || !occupancy.free(region, c)) continue;
+      const left = field.get(c);
+      if (left >= UNREACHABLE) continue;
+      const d = extra ? left + (extra[c] ?? 0) : left;
+      // 0: closer to the goal; 1: as far; others never.
+      const level = d < here ? 0 : d === here ? 1 : 2;
+      if (level > 1 || level > bestLevel) continue;
+      graph.anchor(c, this.#anchor, 0);
+      const right = this.#moves.rightOf(
+        i,
+        this.#anchor[0] ?? 0,
+        this.#anchor[1] ?? 0,
+        this.#anchor[2] ?? 0,
+      );
+      if (level < bestLevel || right > bestRight) {
+        best = c;
+        bestLevel = level;
+        bestRight = right;
+      }
+    }
+    return best;
+  }
+
+  /**
+   * Whether ant `i` may push into a full cell in the step from `nowMs − dtMs` to `nowMs`: once
+   * per patience window, at a moment of its own within it. Without a clock it always may.
+   */
+  #turnToPush(i: number, nowMs: number, dtMs: number): boolean {
+    const crowding = this.#crowding;
+    if (!crowding || !(dtMs > 0)) return true;
+    const span = crowding.patienceMs;
+    const offset = ((i * TURN_SPREAD) % 1) * span;
+    return Math.floor((nowMs + offset) / span) !== Math.floor((nowMs - dtMs + offset) / span);
   }
 
   #stopDistance(i: number): number {

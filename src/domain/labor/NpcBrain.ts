@@ -382,7 +382,7 @@ export class NpcBrain {
       if (!moves.hasTarget(i)) this.#startWork(i, STEP_TAKE, ctx);
       return 1;
     }
-    const status = this.#route.walk(i, budget, this.#walked);
+    const status = this.#route.walk(i, budget, this.#walked, ctx.simMs, ctx.dtMs);
     const walked = this.#walked[0] ?? 0;
     if (step === STEP_PATROL && moves.region[i] === REGION_SURFACE && this.#look(i, ctx)) {
       return walked;
@@ -934,7 +934,7 @@ export class NpcBrain {
     }
     agents.task[i] = TASK_NEST;
     agents.state[i] = STATE_IDLE;
-    this.#moves.target[i] = -1;
+    this.#moves.clearTarget(i);
   }
 
   #leaveJob(i: number): void {

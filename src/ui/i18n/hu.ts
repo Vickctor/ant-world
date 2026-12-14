@@ -249,6 +249,8 @@ export const hu = {
     colony: 'Kolónia',
     queen: 'Királynő',
     workers: 'Dolgozók',
+    newColony: 'Új játék ennyi dolgozóval',
+    newColonyButton: '{count}',
     workersOutside: '{count}, ebből kint {outside}',
     names: 'Nevek',
     labor: 'Gyűjtés',

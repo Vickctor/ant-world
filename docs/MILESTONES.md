@@ -224,10 +224,16 @@ A kert, a kolónia és az irányítás egy előre kiásott fészekkel készül e
     - **Szemétdomb:** a kertben a Blenderből jövő `waste` kellék darabjai, 0,25 mg-onként egy, legfeljebb 120; a kupac nő és magasodik.
     - **Debug:** „Hulladék a fészekbe” gomb (+2 mg), hulladék és takarítóutak a panelen.
     - **Mentés:** 9-es séma (`world.colony.waste`, takarítóutak, cipelt hulladék); 8 → 9 migráció (a takarítás 20%, a régi arányok a maradék 80%-on) és arany mentés.
-- [ ] **M1-11 Tömeg és részletesség** · `m1-11-crowd`
+- [x] **M1-11 Tömeg és részletesség** · `m1-11-crowd` ([ADR-0029](adr/0029-tomeg-es-reszletesseg.md))
   - `Occupancy`, sávtartás, holtpontmentes áthaladás (a bejáratnál is); távolság szerinti részletességi szint hiszterézissel; látható példányok tömörítése; debug-parancs a létszám felhúzására.
   - Elfogadás: 300 hangyánál tartja a teljesítménykeretet; 10 perc alatt nincs beragadt hangya (forgatókönyvteszt).
   - Kipróbálás: a debug panelen 300 hangyára állítod a kolóniát.
+  - Eredmény:
+    - **Foglaltság:** cellánként legfeljebb 2 hangya. Tele cella előtt a hangya másik, továbbvivő cellát vagy kitérést választ, a hangyához képest jobbra; ha nincs hely, áll. 1,5 másodpercenként egyszer, a saját pillanatában akkor is belép, így nincs holtpont. A célcella (kamra, bejárat, raktár) mindenkit befogad. A mentés nem változik.
+    - **300 hangya:** a debug panel „Kolónia” csoportjában új játék 12, 50, 150 vagy 300 dolgozóval (`?debug&ants=N`, legfeljebb 500). Futás közben a kolónia a fiókákkal nő majd (M2-01).
+    - **Részletesség:** a rajzolt hossz szerint 60 és 18 px-nél vált, 15% hiszterézissel; szintenként egy rajzolási hívás, a legegyszerűbb nem vet árnyékot. Csak a látógúlán belüli hangyák kerülnek a pufferbe.
+    - **Mérés** (fejlesztői gép, 300 dolgozó): a kert áttekintésében 5,2 ezer, a teljes szeletben 31 ezer háromszög a hangyákra (eddig 60–370 ezer lett volna); a szimuláció ×8-on képkockánként átlag 0,3 ms, csúcs 0,8 ms.
+    - **Forgatókönyv:** 10 perc 300 hangyával, a leghosszabb beszorulás 3 s; sorra kerülés nélkül 599 s lett volna.
 - [ ] **M1-12 Napszak** · `m1-12-day-night`
   - `Calendar` port (napszak), `DayCycle`, `LightingRig` hat kulcsállással (nap, hold), `rest` klip; Beállítások v1: napszakkövetés kapcsoló, minőségi fokozat.
   - Az M1-09-ből: harmat hajnalban (ivás a fűszálakról), déli pihenő szárazságban és kánikulában.

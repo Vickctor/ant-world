@@ -56,6 +56,40 @@ describe('SnapshotCrowdWriter', () => {
     expect(instances[0]).toBe(50);
   });
 
+  it('sorts the ants into their levels of detail, leaving out the unseen (M1-11)', () => {
+    const buffer = new SnapshotBuffer(2);
+    const writer = new SnapshotCrowdWriter(ANIMATION, 1, 2);
+    const targets = [0, 1].map(() => ({
+      instances: new Float32Array(2 * CROWD_FLOATS_PER_ANT),
+      looks: new Uint8Array(2 * CROWD_LOOK_BYTES),
+    }));
+    // Both ants in region 0: ant 1 (slot 0) near, ant 2 (slot 1) far.
+    for (const simMs of [0, 100]) {
+      const s = buffer.beginWrite();
+      s.simMs = simMs;
+      s.antCount = 2;
+      for (let i = 0; i < 2; i++) {
+        s.antId[i] = i + 1;
+        s.antPose.set([i * 100, 0, 0, 0, 0, 0, 1], i * 7);
+      }
+      s.antVisual.set([0, 0, ANT_CLIP_IDLE, 0, 0, 0, ANT_CLIP_IDLE, 0]);
+      buffer.endWrite();
+    }
+    let seen = true;
+    const sorter = { levelOf: (_slot: number, x: number) => (!seen ? -1 : x < 50 ? 0 : 1) };
+    const { previous, current } = buffer;
+    expect(writer.writeLevels(previous, current, 1, 0, 0.016, targets, sorter)).toBe(2);
+    expect([writer.writtenAt(0), writer.writtenAt(1)]).toEqual([1, 1]);
+    expect(targets[1]?.instances[0]).toBe(100);
+    expect(writer.idAt(0, 1)).toBe(2);
+    // Found on its level: level × capacity + instance.
+    expect(writer.instanceOf(2)).toBe(2);
+    expect(writer.instanceOf(1)).toBe(0);
+    seen = false;
+    expect(writer.writeLevels(previous, current, 1, 0, 0.016, targets, sorter)).toBe(0);
+    expect(writer.instanceOf(2)).toBe(-1);
+  });
+
   it('does not interpolate an ant that changed region or generation', () => {
     const { buffer, writer, instances, looks } = setup();
     publish(buffer, 0, 0, 1);

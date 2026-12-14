@@ -165,8 +165,9 @@ hangyavilag/
                             (a mérőjelenet kellékei), MarkerView (a jelölések, M1-08), PlantView, WeatherView,
                             MiddenView (a szemétdomb, M1-10), SeasonTint
       crowd/                antRig (csontszerződés), antColors (színtábla), placeholderAnt, syntheticClips,
-                            AntCrowdView, SnapshotCrowdWriter (pillanatkép → példányok, kasztonkénti méret),
-                            RegionCrowd (egy régió hangyái az asset-betöltőből), BroodView
+                            AntCrowdView, SnapshotCrowdWriter (pillanatkép → példányok, kasztonkénti méret,
+                            szintenként), CrowdLod (látógúla és részletességi szint hiszterézissel, M1-11),
+                            RegionCrowd (egy régió hangyái az asset-betöltőből, szintenként egy hívás), BroodView
       soil/                 SoilView (a fészekszelet), soilPalette, SlicePicker (képernyőpont → voxel)
       habitat/              PropInstances
       picking/              pickInstance (a rajzolt példányok vetítése, a mutatóhoz legközelebbi), SelectionHighlight,
@@ -760,7 +761,7 @@ interface Pathfinder {
   portalBetween(from: RegionId, to: RegionId): { here: RegionCell; there: RegionCell; field: DistanceField } | null;
   nextStep(r: RegionId, from: CellId, f: DistanceField, tieBreak: number): CellId;   // -1 a célban
   lookahead(r: RegionId, from: CellId, f: DistanceField, tieBreak: number, steps: number): CellId;
-  // később: Occupancy a nextStep-ben, distance(a, b) a TripStats becsléséhez, A* egyedi célra
+  // később: distance(a, b) a TripStats becsléséhez, A* egyedi célra (az Occupancy az M1-11 óta a RouteFollower-ben)
 }
 ```
 
@@ -772,7 +773,11 @@ interface Pathfinder {
 - **Többletköltség** (M1-08, [ADR-0026](adr/0026-munkamegosztas-es-jelolesek.md)): a kerülendő hely cellái a felszínen 40-et kapnak. A `nextStep` a távolság és a belépési költség összegét hasonlítja, a látóvonal nem vág át drágább cellán. Ha a jelölések változnak, a `Pathfinder.forget` eldobja a felszín mezőit.
 - **Érvénytelenítés:** a `NavSpace.sync()` a `VoxelChangeLog`-ból csak a változás körüli dobozt frissíti (járhatóság egy, szomszédsági maszk két voxel sugárban), és növeli a `version`-t; az elavult mezők tickenként legfeljebb kettesével épülnek újra, addig a régi mező vezet. Az „elérhetetlen” önálló érték, mert a beomlásnál szükség lesz rá.
 - **Mozgás:** a `Locomotion` szerkezet-tömbös (SoA) tárban tartja a hangyák régióját, celláját, célját, sebességét és irányát. A haladási irányt legfeljebb 7 rad/s-mal, a „fel” irányt 9/s-os simítással forgatja, így a fordulók és a fal–mennyezet átmenetek simák. A pózt kvaternióként írja a pillanatképbe.
-- **Torlódás:** cellánként legfeljebb 2 hangya (`Occupancy`, M1-11). Ha a következő cella tele van, a hangya egyenlő távolságú szomszédot választ jobbra tartással, így a padló és a mennyezet sávvá válik; N tick várakozás után átfér, így nincs holtpont. Addig az egyenlő távolságú szomszédok közül hangyánként rögzített döntés (`tieBreak`) választ, ami már szétteríti a hangyákat a párhuzamos sávokon.
+- **Torlódás** (M1-11, [ADR-0029](adr/0029-tomeg-es-reszletesseg.md)):
+  - Cellánként legfeljebb 2 hangya (`Occupancy`). A hangya abban a cellában számít, ahová megy, vagy ahol áll; a `Locomotion` tartja karban. A mentés nem tartja, betöltéskor újraszámolódik.
+  - Ha a kiszemelt cella tele van, a `RouteFollower` a mező következő celláját, aztán egy közelebb vivő, végül egy ugyanolyan távolságú szabad szomszédot választ, mindig a hangyához képest legjobbra esőt (előre × fel). Így a szembejövők falon és mennyezeten is két sávra válnak. Ha nincs szabad hely, a hangya áll.
+  - 1,5 másodperces ablakonként egyszer, a saját pillanatában (hangyánként eltolva) a beszorult hangya a tele cellába is belép, így nincs holtpont. Az ablak a szimulációs órához kötött, ezért nincs mit menteni.
+  - A célcella (kamraaljzat, bejárat, raktár) sosem tele. Szabad úton az egyenlő távolságú szomszédok közül továbbra is a hangyánként rögzített `tieBreak` választ.
 
 ## Parancsok és események
 
@@ -854,7 +859,7 @@ interface RenderSnapshot {
 }
 ```
 
-A `SnapshotBuffer` (application) a két utolsó pillanatképet tartja: a szimuláció a régebbire ír, utána a kettő helyet cserél, így nincs másolás és foglalás. A nézet a két utolsó pillanatkép között interpolál, egy NPC-periódussal a szimuláció mögött (`blendNow(loop.alpha, stepMs)`): így mindig két ismert póz között van, és a 100 ms-os tick nem látszik. A `SnapshotCrowdWriter` régiónként csomagolja a tömeg példányait; régióváltásnál vagy új generációnál nem interpolál, a járásciklust a megtett út hajtja. **Kijelölés** ([ADR-0021](adr/0021-kijeloles-es-kovetes.md)): a nézet a látott, interpolált pozíciókon keres. Az előző képkockában rajzolt példányokat vetíti a képernyőre, és a mutatóhoz legközelebbit választja: legalább 14 px sugárban, közelről a hangya rajzolt testén belül. Így azt választod ki, amit látsz. Pár száz hangyánál ez kattintásonként és egérmozdulatonként is olcsó, térbeli index nem kell. A modell semmit nem tud a kameráról.
+A `SnapshotBuffer` (application) a két utolsó pillanatképet tartja: a szimuláció a régebbire ír, utána a kettő helyet cserél, így nincs másolás és foglalás. A nézet a két utolsó pillanatkép között interpolál, egy NPC-periódussal a szimuláció mögött (`blendNow(loop.alpha, stepMs)`): így mindig két ismert póz között van, és a 100 ms-os tick nem látszik. A `SnapshotCrowdWriter` régiónként csomagolja a tömeg példányait; régióváltásnál vagy új generációnál nem interpolál, a járásciklust a megtett út hajtja. Az M1-11 óta ([ADR-0029](adr/0029-tomeg-es-reszletesseg.md)) a `CrowdLod` dönti el hangyánként, hogy látszik-e (látógúla, 4 mm ráhagyással), és melyik részletességi szinten rajzolódik (a rajzolt hossz szerint, 60 és 18 px-nél, 15% hiszterézissel); a writer szintenként elölről tölti a puffereket. **Kijelölés** ([ADR-0021](adr/0021-kijeloles-es-kovetes.md)): a nézet a látott, interpolált pozíciókon keres. Az előző képkockában rajzolt példányokat vetíti a képernyőre, és a mutatóhoz legközelebbit választja: legalább 14 px sugárban, közelről a hangya rajzolt testén belül. Így azt választod ki, amit látsz. Pár száz hangyánál ez kattintásonként és egérmozdulatonként is olcsó, térbeli index nem kell. A modell semmit nem tud a kameráról.
 
 ## A 3D nézet
 

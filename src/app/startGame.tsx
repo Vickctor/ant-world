@@ -78,6 +78,7 @@ export async function startGame(root: HTMLElement): Promise<void> {
       // The starting colony is an established one (ADR-0020); the founding comes in M4, and
       // its ×200 tempo would empty the stores in hours (ADR-0022).
       phase: launch.phase ?? 'established',
+      ...(launch.ants !== null && { workers: launch.ants }),
       resume,
     },
     browserPlatform(repository),
@@ -118,7 +119,13 @@ export async function startGame(root: HTMLElement): Promise<void> {
         }
         scene={scene}
       />
-      {game.debug && <DebugPanel controller={game.debug.controller} view={game.debug.presenter} />}
+      {game.debug && (
+        <DebugPanel
+          controller={game.debug.controller}
+          view={game.debug.presenter}
+          onNewColony={(workers) => window.location.assign(newColonyUrl(workers))}
+        />
+      )}
     </>,
   );
 
@@ -154,4 +161,15 @@ export async function startGame(root: HTMLElement): Promise<void> {
     lease.release();
     ui.unmount();
   });
+}
+
+/**
+ * The debug panel's new game with `workers` (M1-11): the same seed and backend, in the
+ * colony phase. The saved game becomes an older copy (`launchOptions.ts`).
+ */
+function newColonyUrl(workers: number): string {
+  const params = new URLSearchParams(window.location.search);
+  params.set('phase', 'established');
+  params.set('ants', String(workers));
+  return `${window.location.pathname}?${params.toString()}`;
 }

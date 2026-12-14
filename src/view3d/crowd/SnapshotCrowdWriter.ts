@@ -11,6 +11,21 @@ import { isStepping } from './crowdClips';
 const CROSSFADE_S = 0.15;
 const SIZE_VARIATION = 0.07;
 
+/** Most levels of detail a writer sorts into (the creature's LODs). */
+export const MAX_CROWD_LEVELS = 3;
+
+/** One level's instance arrays (an `AntCrowdView`'s). */
+export interface CrowdTarget {
+  readonly instances: Float32Array;
+  readonly looks: Uint8Array;
+}
+
+/** Picks each drawn ant's level of detail, or leaves it out (M1-11; `CrowdLod`). */
+export interface CrowdSorter {
+  /** The level for snapshot slot `slot` at (x, y, z) in the crowd's space, or −1: not seen. */
+  levelOf(slot: number, x: number, y: number, z: number): number;
+}
+
 export interface CrowdAnimation {
   /** The bone table's range of every clip, by its code (ANT_CLIPS; `crowdClips`). */
   readonly clips: readonly ClipRange[];
@@ -29,6 +44,10 @@ export interface CrowdAnimation {
  * Size and colour variation come from each ant's id, so they never change; a caste can be
  * drawn larger (the queen). Per-ant state lives in arrays sized once; nothing is allocated
  * per frame.
+ *
+ * With a `CrowdSorter` (M1-11) each ant goes to the arrays of its level of detail, packed from
+ * the start, and the ones out of sight to none: only what is seen is drawn. Their animation
+ * goes on all the same, so an ant coming into view is where its clip should be.
  */
 export class SnapshotCrowdWriter {
   readonly #animation: CrowdAnimation;
@@ -46,9 +65,13 @@ export class SnapshotCrowdWriter {
   readonly #from: Int8Array;
   readonly #last: Float32Array;
   readonly #lastRegion: Int16Array;
-  /** The ant id of each instance written last. */
+  /** The ant id of each instance written last, level by level (`capacity` per level). */
   readonly #idOf: Uint32Array;
+  readonly #counts = new Int32Array(MAX_CROWD_LEVELS);
+  readonly #capacity: number;
   #written = 0;
+  /** The arrays of the last single-level `write`, so it allocates nothing either. */
+  #single: CrowdTarget[] = [];
 
   constructor(
     animation: CrowdAnimation,
@@ -68,25 +91,42 @@ export class SnapshotCrowdWriter {
     this.#from = new Int8Array(capacity).fill(-1);
     this.#last = new Float32Array(capacity * 3);
     this.#lastRegion = new Int16Array(capacity).fill(-1);
-    this.#idOf = new Uint32Array(capacity);
+    this.#capacity = capacity;
+    this.#idOf = new Uint32Array(capacity * MAX_CROWD_LEVELS);
   }
 
-  /** Instances written by the last `write`. */
+  /** Instances written by the last write, on all levels. */
   get written(): number {
     return this.#written;
   }
 
-  /** The ant id of instance `n` of the last `write`. */
-  idAt(n: number): number {
-    return this.#idOf[n] ?? 0;
+  /** Instances written to `level` by the last write. */
+  writtenAt(level: number): number {
+    return this.#counts[level] ?? 0;
   }
 
-  /** The instance ant `id` was written to last, or −1 (not in this region). */
+  /** The ant id of instance `n` of `level` (the only one of a single-level write). */
+  idAt(n: number, level = 0): number {
+    return this.#idOf[level * this.#capacity + n] ?? 0;
+  }
+
+  /**
+   * Where ant `id` was written last: `level × capacity + instance` (the instance itself on a
+   * single level), or −1 (not drawn).
+   */
   instanceOf(id: number): number {
-    for (let n = 0; n < this.#written; n++) {
-      if (this.#idOf[n] === id) return n;
+    for (let level = 0; level < MAX_CROWD_LEVELS; level++) {
+      const base = level * this.#capacity;
+      const count = this.#counts[level] ?? 0;
+      for (let n = 0; n < count; n++) {
+        if (this.#idOf[base + n] === id) return base + n;
+      }
     }
     return -1;
+  }
+
+  get capacity(): number {
+    return this.#capacity;
   }
 
   /**
@@ -102,13 +142,36 @@ export class SnapshotCrowdWriter {
     instances: Float32Array,
     looks: Uint8Array,
   ): number {
-    const capacity = Math.min(
-      this.#fade.length,
-      instances.length / CROWD_FLOATS_PER_ANT,
-      current.antCount,
-    );
+    const single = this.#single[0];
+    if (!single || single.instances !== instances || single.looks !== looks) {
+      this.#single = [{ instances, looks }];
+    }
+    return this.writeLevels(previous, current, alpha, region, dtSeconds, this.#single, null);
+  }
+
+  /**
+   * Writes the ants of `region` into the arrays of the level `sorter` picks for each (all to
+   * the first without one), packed from the start; returns how many in all.
+   */
+  writeLevels(
+    previous: RenderSnapshot,
+    current: RenderSnapshot,
+    alpha: number,
+    region: number,
+    dtSeconds: number,
+    targets: readonly CrowdTarget[],
+    sorter: CrowdSorter | null,
+  ): number {
+    const levels = Math.min(targets.length, MAX_CROWD_LEVELS);
+    let room = this.#capacity;
+    for (let level = 0; level < levels; level++) {
+      room = Math.min(room, (targets[level]?.instances.length ?? 0) / CROWD_FLOATS_PER_ANT);
+    }
+    const capacity = Math.min(this.#capacity, current.antCount);
+    const counts = this.#counts;
+    counts.fill(0);
     const { clips, strideMm, fps } = this.#animation;
-    let n = 0;
+    let written = 0;
     for (let i = 0; i < capacity; i++) {
       const visual = i * SNAPSHOT_VISUAL_BYTES;
       if (current.antVisual[visual] !== region) {
@@ -122,35 +185,29 @@ export class SnapshotCrowdWriter {
         previous.antGen[i] === current.antGen[i]
           ? alpha
           : 1;
-      const o = n * CROWD_FLOATS_PER_ANT;
       const id = current.antId[i] ?? i;
       const caste = this.#casteScales[current.antVisual[visual + 1] ?? 0] ?? 1;
       const scale = this.#scale * caste * (1 + (unitHash(id, 1) * 2 - 1) * SIZE_VARIATION);
-
-      for (let k = 0; k < 3; k++) {
-        const a = previous.antPose[p + k] ?? 0;
-        const b = current.antPose[p + k] ?? 0;
-        instances[o + k] = a + (b - a) * blend;
-      }
-      instances[o + 3] = scale;
-      writeBlendedQuaternion(previous.antPose, current.antPose, p + 3, blend, instances, o + 4);
+      const x = lerp(previous.antPose[p] ?? 0, current.antPose[p] ?? 0, blend);
+      const y = lerp(previous.antPose[p + 1] ?? 0, current.antPose[p + 1] ?? 0, blend);
+      const z = lerp(previous.antPose[p + 2] ?? 0, current.antPose[p + 2] ?? 0, blend);
 
       // Walk cycle from the distance covered since the last frame.
       const l = i * 3;
       let moved = 0;
       if (this.#lastRegion[i] === region) {
         moved = Math.hypot(
-          (instances[o] ?? 0) - (this.#last[l] ?? 0),
-          (instances[o + 1] ?? 0) - (this.#last[l + 1] ?? 0),
-          (instances[o + 2] ?? 0) - (this.#last[l + 2] ?? 0),
+          x - (this.#last[l] ?? 0),
+          y - (this.#last[l + 1] ?? 0),
+          z - (this.#last[l + 2] ?? 0),
         );
       } else {
         this.#walkPhase[i] = unitHash(id, 2);
         this.#idlePhase[i] = unitHash(id, 3);
       }
-      this.#last[l] = instances[o] ?? 0;
-      this.#last[l + 1] = instances[o + 1] ?? 0;
-      this.#last[l + 2] = instances[o + 2] ?? 0;
+      this.#last[l] = x;
+      this.#last[l + 1] = y;
+      this.#last[l + 2] = z;
       this.#lastRegion[i] = region;
 
       const asked = current.antVisual[visual + 2] ?? ANT_CLIP_IDLE;
@@ -169,6 +226,20 @@ export class SnapshotCrowdWriter {
       this.#walkPhase[i] = ((this.#walkPhase[i] ?? 0) + moved / (strideMm * scale)) % 1;
       this.#idlePhase[i] =
         ((this.#idlePhase[i] ?? 0) + (dtSeconds * fps) / (timed?.frames ?? 1)) % 1;
+
+      // Drawn only where it is seen, at its level of detail.
+      const level = sorter ? sorter.levelOf(i, x, y, z) : 0;
+      const target = level >= 0 && level < levels ? targets[level] : undefined;
+      const n = counts[level] ?? 0;
+      if (!target || n >= room) continue;
+      const instances = target.instances;
+      const looks = target.looks;
+      const o = n * CROWD_FLOATS_PER_ANT;
+      instances[o] = x;
+      instances[o + 1] = y;
+      instances[o + 2] = z;
+      instances[o + 3] = scale;
+      writeBlendedQuaternion(previous.antPose, current.antPose, p + 3, blend, instances, o + 4);
       instances[o + 8] = this.#frame(from, i);
       instances[o + 9] = this.#frame(clip, i);
       instances[o + 10] = this.#fade[i] ?? 1;
@@ -180,11 +251,12 @@ export class SnapshotCrowdWriter {
       // The bite it carries (1 + food kind; 0 none), for the carried-food draw call.
       looks[look + 2] = current.antVisual[visual + 3] ?? 0;
       looks[look + 3] = 0;
-      this.#idOf[n] = id;
-      n++;
+      this.#idOf[level * this.#capacity + n] = id;
+      counts[level] = n + 1;
+      written++;
     }
-    this.#written = n;
-    return n;
+    this.#written = written;
+    return written;
   }
 
   /** The bone table frame of clip `code` for ant slot `i`, at its phase. */
@@ -194,6 +266,10 @@ export class SnapshotCrowdWriter {
     const phase = (isStepping(code) ? this.#walkPhase[i] : this.#idlePhase[i]) ?? 0;
     return range.start + Math.min(range.frames - 1, Math.floor(phase * range.frames));
   }
+}
+
+function lerp(a: number, b: number, t: number): number {
+  return a + (b - a) * t;
 }
 
 /** Normalised lerp of two quaternions on the shorter arc. */

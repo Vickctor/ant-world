@@ -1,5 +1,6 @@
 import { writeQuaternionFromBasis } from '../core/basisQuaternion';
 import { ANCHOR_FLOATS, type NavGraph } from '../nav/NavGraph';
+import type { Occupancy } from '../nav/Occupancy';
 import type { RegionId } from '../world/Region';
 
 /** Turning speed of the body, rad/s: corners of the cell path become smooth turns. */
@@ -16,6 +17,9 @@ export const POSE_STATE_FLOATS = 12 + ANCHOR_FLOATS;
  * at a limited rate and its up direction follows the surface, so floor → wall → ceiling
  * and the cell path's corners read as smooth motion. Structure of arrays; nothing is
  * allocated per tick.
+ *
+ * With an `Occupancy` (M1-11) every ant counts in one cell: the one it walks to, or the one
+ * it stands on. Targets change only through `setTarget` and `clearTarget`, which keep it.
  */
 export class Locomotion {
   readonly count: number;
@@ -33,10 +37,17 @@ export class Locomotion {
   readonly #travel: Float32Array;
   readonly #goalAnchor: Float32Array;
   readonly #scratch = new Float32Array(ANCHOR_FLOATS);
+  readonly #occupancy: Occupancy | null;
+  /** The cell each ant counts in (−1: none yet), and its region. */
+  readonly #countedCell: Int32Array;
+  readonly #countedRegion: Uint8Array;
 
-  constructor(count: number, graphs: readonly NavGraph[]) {
+  constructor(count: number, graphs: readonly NavGraph[], occupancy: Occupancy | null = null) {
     this.count = count;
     this.#graphs = graphs;
+    this.#occupancy = occupancy;
+    this.#countedCell = new Int32Array(count).fill(-1);
+    this.#countedRegion = new Uint8Array(count);
     this.region = new Uint8Array(count);
     this.cell = new Int32Array(count).fill(-1);
     this.target = new Int32Array(count).fill(-1);
@@ -53,6 +64,7 @@ export class Locomotion {
     this.region[i] = region;
     this.cell[i] = cell;
     this.target[i] = -1;
+    this.#count(i, region, cell);
     const a = this.#scratch;
     this.#graph(region).anchor(cell, a, 0);
     const o = i * 3;
@@ -88,7 +100,38 @@ export class Locomotion {
 
   setTarget(i: number, cell: number): void {
     this.target[i] = cell;
-    this.#graph(this.region[i] ?? 0).anchor(cell, this.#goalAnchor, i * ANCHOR_FLOATS);
+    const region = (this.region[i] ?? 0) as RegionId;
+    this.#graph(region).anchor(cell, this.#goalAnchor, i * ANCHOR_FLOATS);
+    this.#count(i, region, cell);
+  }
+
+  /** Ant `i` stops where it is: it counts in its own cell again. */
+  clearTarget(i: number): void {
+    this.target[i] = -1;
+    this.#count(i, (this.region[i] ?? 0) as RegionId, this.cell[i] ?? -1);
+  }
+
+  /**
+   * How far (x, y, z) lies to ant `i`'s right (mm, negative: to its left): to keep right in
+   * a crowd (M1-11).
+   */
+  rightOf(i: number, x: number, y: number, z: number): number {
+    const o = i * 3;
+    const ux = this.#up[o] ?? 0;
+    const uy = this.#up[o + 1] ?? 1;
+    const uz = this.#up[o + 2] ?? 0;
+    const fx = this.#forward[o] ?? 1;
+    const fy = this.#forward[o + 1] ?? 0;
+    const fz = this.#forward[o + 2] ?? 0;
+    // Right = forward × up.
+    const rx = fy * uz - fz * uy;
+    const ry = fz * ux - fx * uz;
+    const rz = fx * uy - fy * ux;
+    return (
+      (x - (this.#pos[o] ?? 0)) * rx +
+      (y - (this.#pos[o + 1] ?? 0)) * ry +
+      (z - (this.#pos[o + 2] ?? 0)) * rz
+    );
   }
 
   /**
@@ -294,6 +337,7 @@ export class Locomotion {
       this.#goalAnchor[i * ANCHOR_FLOATS + k] = pose[12 + k] ?? 0;
     }
     this.target[i] = target;
+    this.#count(i, region, target >= 0 ? target : cell);
   }
 
   /** How many regions the ants can be in. */
@@ -312,6 +356,18 @@ export class Locomotion {
     out[offset] = this.#pos[o] ?? 0;
     out[offset + 1] = this.#pos[o + 1] ?? 0;
     out[offset + 2] = this.#pos[o + 2] ?? 0;
+  }
+
+  /** Ant `i` counts in `cell` of `region` from now on (and no longer where it did). */
+  #count(i: number, region: RegionId, cell: number): void {
+    const occupancy = this.#occupancy;
+    if (!occupancy) return;
+    const was = this.#countedCell[i] ?? -1;
+    if (was === cell && this.#countedRegion[i] === region) return;
+    if (was >= 0) occupancy.leave((this.#countedRegion[i] ?? 0) as RegionId, was);
+    this.#countedCell[i] = cell;
+    this.#countedRegion[i] = region;
+    if (cell >= 0) occupancy.enter(region, cell);
   }
 
   #setForward(o: number, x: number, y: number, z: number): void {

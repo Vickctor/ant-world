@@ -16,6 +16,12 @@ export const NAVIGATION = {
    * the entrance. A garden field is 20 KB, a nest field 180 KB.
    */
   colonyFields: { surface: 40, nest: 16, plant: 16 },
+  /**
+   * Crowding (M1-11): at most this many ants on, or walking to, one cell (a surface cell is
+   * about an ant's width; two side by side still pass). A blocked ant that cannot step aside
+   * pushes through once in this long, so no one waits for ever.
+   */
+  crowd: { cellCapacity: 2, patienceMs: 1_500 },
 } as const;
 
 /**

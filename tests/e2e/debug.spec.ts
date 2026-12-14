@@ -11,6 +11,14 @@ test.describe('debug panel (/?debug)', () => {
     await expect(page.getByTestId('debug-panel')).toBeVisible();
   });
 
+  test('starts a new game with a bigger colony (M1-11)', async ({ page }) => {
+    await page.getByTestId('debug-new-colony-50').click();
+    await expect(page).toHaveURL(/ants=50/);
+    await expect(page).toHaveURL(/seed=42/);
+    await expect(page.getByTestId('debug-panel')).toBeVisible();
+    await expect.poll(() => value(page, 'debug-workers')).toBe(50);
+  });
+
   test('pauses and resumes the simulation', async ({ page }) => {
     await page.getByTestId('debug-pause').click();
     await page.waitForTimeout(400);
