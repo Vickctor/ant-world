@@ -1,6 +1,6 @@
 # ADR-0013: Évszakok a valós naptár szerint, telelés és dátumfüggő kezdés
 
-- **Állapot:** Elfogadva
+- **Állapot:** Elfogadva (a választható kerti évvel kiegészíti: [ADR-0034](0034-fejlesztesek-megfigyelesek-es-kerti-ev.md))
 - **Dátum:** 2026-12-13
 
 ## Kontextus

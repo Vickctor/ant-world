@@ -125,7 +125,9 @@ hangyavilag/
                             soilCommandHandlers, GranularSettler, StabilityRule
       nav/                  NavGraph, NavSpace, Adjacency, DistanceField (+ FieldBuilder), Pathfinder, Occupancy
       nest/                 NestArchitect, DigPlan
-      progress/             MilestoneTracker (bélyegzők), ReserveLedger, Upgrades, ColonyTraits
+      progress/             MilestoneTracker (bélyegzők), ReserveLedger, Upgrades, ColonyTraits; az ADR-0034-gyel:
+                            ColonyProjects (épülő fejlesztések), Observations (megfigyelések), DecisionNotes és
+                            TemporaryDirectives (döntési jegyzetek és az ideiglenes eltolás)
       sim/                  Simulation, SimState, SimSystem, SystemScheduler, timing, Command, CommandHandler,
                             CommandProcessor, CatchUpRun, AwayJournal, AgentReseater, RenderSnapshot,
                             GameConfig, SaveGame, serialize, hydrate, parseSaveGame (+ saveFields,
@@ -195,7 +197,8 @@ hangyavilag/
       soil/                 soilMaterials.ts: levegő, humusz, vályog, homok, agyag, kő (ásható, laza, áthidalás); a színük a nézet palettájában
       balance/              time.ts, navigation.ts, colony.ts (induló kolónia, tartalék, kóborlás), needs.ts
                             (a mérők skálája); később labor.ts, difficulty.ts, climate.ts, food.ts
-      upgrades/             colonyTraits.ts
+      upgrades/             colonyTraits.ts; az M2-08-tól a fejlesztések adatai (anyag, munka, feltétel, hatás, forrás)
+      observations/         a megfigyelési feladatok feltételei tevékenységkódokkal (M2-07b)
       names/                antNames.ts (kedves szavak, nem anyakönyvezhető nevek; ADR-0020)
       blueprints/           gardenPatch.ts, nestSlice.ts
     app/
@@ -426,9 +429,15 @@ interface MarkData {                      // felszíni jelölés (M1-08); a kamr
   readonly x: Mm; readonly z: Mm; readonly radiusMm: Mm;
 }
 
-interface ColonyTraits {                  // a faj alapértékeinek szorzói, a megvett fejlesztésekből számolva
+interface ColonyTraits {                  // a faj alapértékeinek szorzói, a kész fejlesztésekből számolva
   readonly maxPopulation: number; readonly carryScale: number; readonly speedScale: number;
   readonly broodScale: number; readonly forageScale: number; readonly digScale: number;
+}   // a mezők az M2-08-ban a valósághű fejlesztésekhez igazodnak (ADR-0034)
+
+interface ColonyProject {                 // egy épülő fejlesztés (M2-08, ADR-0034); mentett állapot
+  readonly upgrade: UpgradeId;
+  readonly materialLeftMg: Mg;            // amit a tartalékból még fel kell használnia
+  readonly workLeft: number;              // hátralévő munka (hangya-másodperc vagy fuvar)
 }
 
 interface ReserveLedger {
@@ -440,7 +449,13 @@ interface ReserveLedger {
 - **Arányok** (M1-08, [ADR-0026](adr/0026-munkamegosztas-es-jelolesek.md)): a kint dolgozók létszámából minden munkafajta legfeljebb a saját részét kapja (kvóta, legnagyobb maradék). Ami 0%, azt nem végzik; a fel nem használt kvóta a fészekben marad. A felderítésnek nincs aránya. Az egyedi hangya a kvótán belül továbbra is maga választ.
 - **Jelölések:** a „gyűjtsetek itt” jelölésen belüli munkák pontszáma háromszoros, és a felderítők arra is járnak. A „kerüljétek” területre nem kerül munka, és az útkeresés ott cellánkénti többletköltséggel számol (nem fal). A bejárat környéke nem jelölhető kerülendőnek. Legfeljebb 8 jelölés, 15–60 mm sugárral.
 - A mentésben a `directives.workShares` és a `world.marks` tartja (7-es séma).
-- A fejlesztések adatként élnek (`content/upgrades`): ár, feltétel (bélyegző), hatás a `ColonyTraits`-re. A modell a faj értékeit mindig a `ColonyTraits` szorzóival együtt olvassa, így egy új fejlesztés új adatsor, nem új `if`-ág.
+- A fejlesztések adatként élnek (`content/upgrades`): anyag és munka, feltétel (bélyegző), hatás. A modell a faj értékeit mindig a `ColonyTraits` szorzóival együtt olvassa, így egy új fejlesztés új adatsor, nem új `if`-ág.
+- **Valósághű fejlesztések** (M2-08, [ADR-0034](adr/0034-fejlesztesek-megfigyelesek-es-kerti-ev.md)): minden fejlesztés egy valódi hangyaviselkedés vagy építmény, és a hangyák idővel valósítják meg.
+  - A `StartProject` parancs egy `ColonyProject`-et indít: a tartalékból anyagot, a dolgozóktól munkát kér, és halad. Az építés térbeli munka (távollétben a mért útidőből), a biológiai fejlesztés szabály.
+  - A kész fejlesztés a `ColonyTraits`-en át hat, vagy az egyedeken: a bőven etetett lárvákból kikelő dolgozó mérete a kikeléskor dől el, és a hangya adata lesz.
+- **Megfigyelések** (M2-07b): mindig három nyitott feladat a `content/observations` feltételeiből, a kolónia állapota és az évszak szerint. A `RecordObservation` parancsot a modell a tick határán ellenőrzi a hangya tevékenységén; a nézet nem dönt. Az állapot (`progress.observations`) mentve van.
+- **Döntési jegyzetek** (M2-06b): a `DecisionNotes` rendszer egy alkalomnál jegyzetet nyit (legfeljebb egyet). A `ChooseNote` parancs `TemporaryDirectives`-t ad: az arányok és a jelölések eltolása egy lejárati feltétellel. A lejárat szabály, így élőben és távollétben ugyanakkor áll vissza; távollétben nem nyílik jegyzet. Válasz nélkül az állapot nem változik.
+- **Életrajz** (M2-03): a hangya számlálói (falatok, fejőutak, etetett fiókák) és „elsői” az `Ant` adatai, a mentés és a hash része. Távollétben a `ThroughputLabor` arányában nőnek.
 
 ## Idő és szimulációs ciklus
 
@@ -566,6 +581,8 @@ A távollét alatt a szimuláció eseményei nem a felület eseménybuszára men
 ## Évszak, időjárás és a véletlen világ
 
 A világ magától változik: az évszak a valós naptárt követi, az időjárás és az élelem véletlenszerűen jön ([ADR-0012](adr/0012-a-jatekos-szerepe-es-a-fejlodes.md), [ADR-0013](adr/0013-evszakok-es-teles.md)).
+
+**Kerti év** (M4-01, [ADR-0034](adr/0034-fejlesztesek-megfigyelesek-es-kerti-ev.md)): új játéknál a valós naptár helyett választható. Ilyenkor a `SeasonModel` az év napját nem a naptárból, hanem a játék kezdete óta eltelt fali időből és egy szorzóból kapja (egy évszak kb. 1–2 valós hét, a kezdés nyár). A napszak továbbra is a gép órája, és a `bioScale` sem változik. A választás a `config` része, játékonként rögzített; mivel az évszak a fali időből számolódik, élőben és távollétben ugyanaz.
 
 ```ts
 interface SeasonModel {                   // tiszta függvények az év napjából és a napszakból (content/balance/climate.ts)
@@ -855,7 +872,9 @@ type Command =
   | { type: 'SetWorkShares'; shares: ShareTable }      // M1-08: egész százalékok, összegük 100
   | { type: 'MarkSurface'; kind: 'gather' | 'avoid'; x: Mm; z: Mm; radiusMm: Mm }   // M1-08: a kertben
   | { type: 'ClearMark'; markId: MarkId }
-  | { type: 'BuyUpgrade'; upgrade: UpgradeId }          // M2-től
+  | { type: 'ChooseNote'; noteId: NoteId; option: number }   // M2-06b: döntési jegyzet (ADR-0034)
+  | { type: 'RecordObservation'; antId: AntId; task: ObservationId }   // M2-07b: megfigyelés
+  | { type: 'StartProject'; upgrade: UpgradeId }        // M2-08: fejlesztés indítása (a BuyUpgrade helyett)
   | { type: 'MarkChamber'; purpose: ChamberPurpose; cell: CellId }   // M3-tól
   | { type: 'SealEntrance'; sealed: boolean }           // M4-től
   | { type: 'SetRation'; level: RationLevel };          // M4-től
@@ -967,7 +986,7 @@ interface TabLock { acquire(onWaiting: () => void): Promise<TabLease> }
 
 // domain/sim: a modell tartalma, sima adat (typed array-ek nyersen)
 interface SaveGame {                     // v1 (M0-11)
-  config: { seed: number };              // M2-03-tól: species, difficulty, colonyName
+  config: { seed: number };              // M2-03-tól: species, difficulty, colonyName; M4-01-től: calendar ('real' | 'garden')
   time: { tick; simMs; bioMs; wallMs; phase: GamePhase; bioScaleOverride: number | null };
   rng: Record<string, RngState>;
   systems: Record<string, { simMs; bioMs }>;   // az ütemező: mikor futott utoljára
@@ -1099,7 +1118,9 @@ Reprodukálható munkamenethez: `/?debug&seed=42&phase=established`, az M4-től 
 | Játékos-ásás, beomlás | `PlayerDig` → `WorldOps.dig`; a `StabilityRule` élesítése a `VoxelChangeLog`-ra; `GranularSettler` az omladékhoz |
 | Új faj | Új `SpeciesProfile` + adatfájl + palettasor; a csontváz közös |
 | Kertbővítés | Új felszíni régió vagy nagyobb `SurfaceTerrain` + `Portal`; új levéltetű-telep egy új `PlantStem`-en |
-| Ragadozók és védekezés | Új `SimSystem` résekhez kötött megjelenéssel; `guard` munka és arány; védekezési tényezők a `ColonyTraits`-ben |
+| Ragadozók és védekezés | Új `SimSystem` résekhez kötött megjelenéssel; `guard` munka és arány; védekezési tényezők a `ColonyTraits`-ben. Elsőként a hangyaleső: tölcsér a felszíni terepen, a kerülendő jelöléssel kikerülhető (ADR-0034) |
+| Nászrepülés | Új kaszt (szárnyas ivaros egyedek) a `Brood`-ban és a `Population`-ben, évszakhoz kötött esemény, a fejlesztések csúcsa (ADR-0034) |
+| További fejlesztések | Új adatsor a `content/upgrades` alatt; új építményhez új `ColonyProject`-fajta és nézet |
 | Rivális kolónia | Második `Colony` saját fészekkel és portállal, ugyanazzal a `LaborModel`-lel; versengés a közös tárgyakért |
 | Teljes évszakos átalakulás | Évszakos növényváltozatok az `AssetLoader`-ben a `SeasonTint` helyett |
 | Realisztikusabb látvány | Új anyagok és minőségi fokozat a `view3d/gfx` alatt, effektek a `PostPipeline`-ban |
