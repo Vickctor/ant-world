@@ -30,6 +30,8 @@ export function serialize(state: SimState, scheduler: SystemScheduler): SaveGame
       labor: state.labor ? state.labor.save() : null,
       aphids: state.aphids ? state.aphids.save() : null,
       marks: state.marks ? state.marks.save() : null,
+      weather: state.weather ? state.weather.save() : null,
+      moisture: state.moisture ? state.moisture.save() : null,
     },
     directives: state.shares ? { workShares: state.shares.data() } : null,
   };
@@ -39,7 +41,11 @@ function saveColony(colony: Colony): SavedColony {
   const { population, stores } = colony;
   return {
     nextAntId: population.nextId,
-    stores: { sugar: stores.amount('sugar'), protein: stores.amount('protein') },
+    stores: {
+      sugar: stores.amount('sugar'),
+      protein: stores.amount('protein'),
+      water: stores.amount('water'),
+    },
     ants: population.agents.map((ant) => ({
       id: ant.id,
       caste: ant.caste,

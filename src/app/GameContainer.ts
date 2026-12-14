@@ -25,11 +25,17 @@ import { STARTING_COLONY } from '@content/balance/colony';
 import { DIRECTIVES_BALANCE } from '@content/balance/directives';
 import { FOOD_BALANCE } from '@content/balance/food';
 import { NEEDS_BALANCE } from '@content/balance/needs';
+import { MOISTURE_BALANCE, WATER_BALANCE, WEATHER_BALANCE } from '@content/balance/weather';
 import { GARDEN_PATCH } from '@content/blueprints/gardenPatch';
 import { NEST_SLICE } from '@content/blueprints/nestSlice';
 import { ANT_NAMES_HU } from '@content/names/antNames';
 import { SOIL_MATERIALS } from '@content/soil/soilMaterials';
 import { LASIUS_NIGER } from '@content/species/lasiusNiger';
+import { ClimateSystem } from '@domain/climate/ClimateSystem';
+import { MoistureRules, moistureLayout } from '@domain/climate/MoistureRules';
+import { Weather } from '@domain/climate/Weather';
+import { WeatherChain } from '@domain/climate/WeatherChain';
+import { WEATHER_COMMAND_HANDLERS } from '@domain/climate/weatherCommandHandlers';
 import type { Colony } from '@domain/colony/Colony';
 import { COLONY_COMMAND_HANDLERS } from '@domain/colony/colonyCommandHandlers';
 import { NameGenerator } from '@domain/colony/NameGenerator';
@@ -41,6 +47,7 @@ import { SeededRng } from '@domain/core/SeededRng';
 import { epochMs } from '@domain/core/units';
 import { WorkShares } from '@domain/labor/WorkShares';
 import { WORK_SHARE_COMMAND_HANDLERS } from '@domain/labor/workShareCommandHandlers';
+import { Hydration } from '@domain/rules/Hydration';
 import { Metabolism } from '@domain/rules/Metabolism';
 import { RuleSystem } from '@domain/rules/RuleSystem';
 import { CommandProcessor } from '@domain/sim/CommandProcessor';
@@ -165,7 +172,35 @@ export class GameContainer {
     // …and before M1-08 no directives: the even split, no marks (ADR-0026).
     const shares = loaded.shares ?? new WorkShares(DIRECTIVES_BALANCE.defaultShares);
     const marks = loaded.marks ?? new MarkRegistry(null);
-    this.world = { ground: new GardenGround(GARDEN_PATCH), nest, zones };
+    const ground = new GardenGround(GARDEN_PATCH);
+    this.world = { ground, nest, zones };
+    const chain = new WeatherChain(loaded.config.seed, WEATHER_BALANCE);
+    const moistureRules = new MoistureRules(
+      MOISTURE_BALANCE,
+      moistureLayout(
+        {
+          halfMm: ground.halfMm,
+          lawn: (x, z) => ground.lawn(x, z),
+          obstacles: ground.obstacles,
+          leaves: GARDEN_PATCH.leaves,
+          leafRadiusMm: FOOD_BALANCE.placement.leafRadiusMm,
+          entrance: GARDEN_PATCH.entrance,
+        },
+        NEST_SLICE,
+        zones,
+        MOISTURE_BALANCE,
+      ),
+    );
+    // …and before M1-09 no weather, no moisture and no water: the weather and the soil start
+    // afresh, and the colony gets the starting reserve of water (ADR-0027).
+    const weather = loaded.weather ?? new Weather(null, WEATHER_BALANCE.historySlots);
+    const moisture =
+      loaded.moisture && moistureRules.fits(loaded.moisture)
+        ? loaded.moisture
+        : moistureRules.fresh();
+    if (resume?.game.world.colony?.stores?.water === null) {
+      stockReserve(colony, species, STARTING_COLONY.reserveBioDays, ['water']);
+    }
     const needs = new NeedsEvaluator(species, NEEDS_BALANCE);
 
     this.snapshots = new SnapshotBuffer(colony.population.size);
@@ -196,13 +231,32 @@ export class GameContainer {
       labor: this.work.labor,
       shares,
       marks,
+      weather,
+      moisture,
     };
-    const economy = new RuleSystem([new Metabolism()], species);
-    const spawner = new FoodSpawner(state.config.seed, this.world.ground, FOOD_BALANCE);
-    const garden = new FoodSystem(spawner, FOOD_BALANCE);
+    const economy = new RuleSystem(
+      [
+        new Metabolism(['sugar', 'protein']),
+        new Hydration({
+          ...WATER_BALANCE,
+          chambers: MOISTURE_BALANCE.chambers,
+          fullBioDays: NEEDS_BALANCE.fullBioDays,
+        }),
+      ],
+      species,
+      moistureRules,
+    );
+    const spawner = new FoodSpawner(state.config.seed, ground, FOOD_BALANCE, WATER_BALANCE);
+    const garden = new FoodSystem(spawner, FOOD_BALANCE, {
+      ...WATER_BALANCE,
+      weatherSlotMs: WEATHER_BALANCE.slotMs,
+      afterRainHours: WATER_BALANCE.afterRain.hours,
+    });
     const herds = new AphidSystem(APHID_BALANCE, this.work.tending);
+    const climate = new ClimateSystem(chain, WEATHER_BALANCE, moistureRules, MOISTURE_BALANCE);
+    // The weather first: the work, the rules and the food read it.
     const scheduler = new SystemScheduler(
-      [...this.work.systems, economy, garden, herds],
+      [climate, ...this.work.systems, economy, garden, herds],
       BASE_STEP_MS,
     );
     // A system the save does not know yet starts at the save's clock, not at zero.
@@ -215,6 +269,7 @@ export class GameContainer {
         ...soilCommandHandlers(materials),
         ...COLONY_COMMAND_HANDLERS,
         ...foodCommandHandlers(spawner, FOOD_BALANCE.slotMs),
+        ...WEATHER_COMMAND_HANDLERS,
         ...WORK_SHARE_COMMAND_HANDLERS,
         ...markCommandHandlers(DIRECTIVES_BALANCE.marks, {
           halfMm: GARDEN_PATCH.sizeMm / 2,
@@ -229,6 +284,12 @@ export class GameContainer {
       needs,
       labor: this.work.labor,
       aphidSeats: this.work.aphidSeats,
+      weather: { chain, forecastHours: WEATHER_BALANCE.forecastHours },
+      moisture: {
+        rules: moistureRules,
+        surfaceCellMm: MOISTURE_BALANCE.surface.cellMm,
+        nestCellVoxels: MOISTURE_BALANCE.nest.cellVoxels,
+      },
     });
     this.port = port;
     const start: StartInfo = {
@@ -338,6 +399,8 @@ function newGameState(options: GameOptions): SimState {
     labor: null,
     shares: null,
     marks: null,
+    weather: null,
+    moisture: null,
   };
 }
 

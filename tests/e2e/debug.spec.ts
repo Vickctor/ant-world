@@ -66,6 +66,23 @@ test.describe('debug panel (/?debug)', () => {
     await expect.poll(() => value(page, 'debug-jobs'), { timeout: 60_000 }).toBeGreaterThan(0);
     await expect.poll(() => value(page, 'debug-labor'), { timeout: 30_000 }).toBeGreaterThan(0);
   });
+
+  test('holds the rain: the HUD says so, and the ground gets wet', async ({ page }) => {
+    await expect(page.getByTestId('hud-weather')).toBeVisible();
+    await expect(page.getByTestId('hud-need-water')).toBeVisible();
+    await expect(page.getByTestId('hud-need-humidity')).toBeVisible();
+    const dry = await value(page, 'debug-ground-moisture');
+    await page.getByTestId('debug-weather-rain').click();
+    await expect(page.getByTestId('hud-weather')).toHaveAttribute('data-kind', 'rain');
+    await expect(page.getByTestId('hud-weather')).toContainText('rögzítve');
+    // Ten-minute moisture slots, one a second at ×600.
+    await page.getByTestId('debug-world-600').click();
+    await expect
+      .poll(() => value(page, 'debug-ground-moisture'), { timeout: 30_000 })
+      .toBeGreaterThan(dry + 0.1);
+    await page.getByTestId('debug-weather-auto').click();
+    await expect(page.getByTestId('hud-weather')).not.toContainText('rögzítve');
+  });
 });
 
 test('the debug panel is hidden without ?debug', async ({ page }) => {

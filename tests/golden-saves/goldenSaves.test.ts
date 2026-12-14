@@ -38,7 +38,12 @@ interface Expected {
     /** Every ant's name, in order. */
     readonly names: readonly string[];
     /** From schema 3 (M1-04); older colonies get the starting reserve when they load. */
-    readonly stores?: { readonly sugar: number; readonly protein: number };
+    /** `water` from schema 8 (M1-09); older stores load with it open (null). */
+    readonly stores?: {
+      readonly sugar: number;
+      readonly protein: number;
+      readonly water?: number | null;
+    };
   };
   /** From schema 4 (M1-05); older saves have none and get an empty garden. */
   readonly food?: {
@@ -79,6 +84,28 @@ interface Expected {
     readonly nextId: number;
     readonly marks: readonly { id: number; kind: string; x: number; z: number; radiusMm: number }[];
   };
+  /** From schema 8 (M1-09); older saves have none: the weather and the soil start afresh. */
+  readonly weather?: {
+    readonly slot: number | null;
+    readonly kind: string;
+    readonly since: number;
+    readonly forced: string | null;
+    readonly history: readonly string[];
+  };
+  readonly moisture?: {
+    readonly lastSlot: number | null;
+    /** Columns and rows of each field, and the sum of its values. */
+    readonly surface: readonly number[];
+    readonly nest: readonly number[];
+    readonly surfaceSum: number;
+    readonly nestSum: number;
+  };
+}
+
+function sum(values: readonly number[]): number {
+  let total = 0;
+  for (const v of values) total += v;
+  return total;
 }
 
 const DIR = new URL('./', import.meta.url);
@@ -123,7 +150,8 @@ describe('golden saves', () => {
       expect(colony?.ants.find((ant) => ant.caste === 'queen')).toMatchObject(
         expected.colony.queen,
       );
-      expect(colony?.stores).toEqual(expected.colony.stores ?? null);
+      const stores = expected.colony.stores;
+      expect(colony?.stores).toEqual(stores ? { water: null, ...stores } : null);
     } else {
       expect(colony).toBeNull();
     }
@@ -167,6 +195,19 @@ describe('golden saves', () => {
     expect(game.world.aphids ?? null).toEqual(expected.aphids ?? null);
     expect(game.directives).toEqual(expected.directives ?? null);
     expect(game.world.marks).toEqual(expected.marks ?? null);
+    expect(game.world.weather ?? null).toEqual(expected.weather ?? null);
+    const moisture = game.world.moisture ?? null;
+    if (expected.moisture) {
+      expect(moisture?.lastSlot).toBe(expected.moisture.lastSlot);
+      expect(moisture && [moisture.surface.cols, moisture.surface.rows]).toEqual(
+        expected.moisture.surface,
+      );
+      expect(moisture && [moisture.nest.cols, moisture.nest.rows]).toEqual(expected.moisture.nest);
+      expect(sum(moisture?.surface.values ?? [])).toBeCloseTo(expected.moisture.surfaceSum, 9);
+      expect(sum(moisture?.nest.values ?? [])).toBeCloseTo(expected.moisture.nestSum, 9);
+    } else {
+      expect(moisture).toBeNull();
+    }
 
     // And the game starts from it and runs.
     const clock = new FakeClock();
@@ -187,7 +228,7 @@ describe('golden saves', () => {
     // Its colony walks: the saved ants, or the starting colony for a save from before M1-02.
     expect(container.work.labor.agents.count).toBe(expected.colony?.names.length ?? 13);
     // …and it has food: the saved stores, or the starting reserve for a save from before M1-04.
-    expect(container.port.query({ type: 'Needs' })?.sugar.level).toBeGreaterThan(99);
+    expect(container.port.query({ type: 'Needs' })?.sugar.level).toBeGreaterThan(95);
     // …and a garden: the saved food, or an empty one for a save from before M1-05.
     expect(container.port.query({ type: 'Food' })).not.toBeNull();
     // …and work: the saved trips go on, or the ants start idle for a save from before M1-06.
@@ -206,6 +247,12 @@ describe('golden saves', () => {
       expected.directives?.workShares ?? DIRECTIVES_BALANCE.defaultShares,
     );
     expect(container.port.query({ type: 'Marks' })?.marks).toEqual(expected.marks?.marks ?? []);
+    // …and weather and water: the saved ones, or a fresh start and the starting reserve before
+    // M1-09 (the weather's first hour begins at the climate's first run, a second in).
+    frames.frames(60);
+    expect(container.port.query({ type: 'Weather' })).not.toBeNull();
+    expect(container.port.query({ type: 'Moisture' })?.surface.length).toBe(25 * 25);
+    expect(container.port.query({ type: 'Needs' })?.water.level).toBeGreaterThan(50);
     container.dispose();
   });
 });

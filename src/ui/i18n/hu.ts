@@ -20,6 +20,8 @@ export const hu = {
     need: {
       sugar: 'Cukor',
       protein: 'Fehérje',
+      water: 'Víz',
+      humidity: 'Páratartalom',
     },
     needStatus: {
       ok: 'elég',
@@ -29,9 +31,31 @@ export const hu = {
     // "Cukor: 92%, elég. Élelem nélkül kb. 1 nap 20 óra múlva fogy el."
     needHint: '{need}: {level}%, {status}. {left}',
     needLeft: 'Élelem nélkül kb. {time} múlva fogy el.',
+    needLeftWater: 'Eső és nedves föld nélkül kb. {time} múlva fogy el.',
+    // "Páratartalom: 80%, elég. A fiókakamra földjének nedvessége."
+    humidityHint: '{need}: {level}%, {status}. A fiókakamra földjének nedvessége.',
     needLeftSoon: 'Élelem nélkül egy percen belül elfogy.',
     needNotUsed: 'Most senki nem fogyasztja.',
     needEmpty: '{need}: elfogyott.',
+    humidityEmpty: '{need}: a fiókakamra földje kiszáradt.',
+  },
+  weather: {
+    label: 'Időjárás',
+    kind: {
+      clear: 'Derült',
+      overcast: 'Borult',
+      rain: 'Eső',
+      drought: 'Száraz idő',
+      heat: 'Kánikula',
+    },
+    // "Eső 14:00 óta"
+    since: '{time} óta',
+    forced: 'rögzítve',
+    forcedHint: 'A debug panel tartja ezt az időt',
+    sheltering: 'A hangyák a fészekben várják ki.',
+    forecast: 'Előrejelzés',
+    // "15:00: eső"
+    forecastHour: '{time}: {kind}',
   },
   view: {
     label: 'Nézet',
@@ -75,6 +99,7 @@ export const hu = {
       seeds: 'néhány maghoz siet',
       biscuit: 'egy kekszmorzsához siet',
       apple: 'egy almaszelethez siet',
+      water: 'egy esőcsepphez siet',
     },
     gathering: {
       any: 'élelmet gyűjt',
@@ -83,6 +108,7 @@ export const hu = {
       seeds: 'magot emel fel',
       biscuit: 'kekszmorzsát darabol',
       apple: 'almalevet iszik',
+      water: 'esőcseppet iszik',
     },
     carrying: {
       any: 'élelmet visz haza',
@@ -91,6 +117,7 @@ export const hu = {
       seeds: 'magot cipel haza',
       biscuit: 'kekszdarabot cipel haza',
       apple: 'almalevet visz haza a begyében',
+      water: 'vizet visz haza a begyében',
     },
     place: {
       garden: 'a kertben',
@@ -225,12 +252,21 @@ export const hu = {
     aphidsKnown: '{count} tetű, {honeydew} mg mézharmat vár',
     aphidsUnknown: '{count} tetű, még senki nem találta meg',
     dropFood: 'Élelem a bejárat közelébe',
+    weather: 'Időjárás',
+    weatherNow: 'Most',
+    weatherAuto: 'magától',
+    weatherForced: '{kind} (rögzítve)',
+    setWeather: 'Rögzítés',
+    groundMoisture: 'Talaj nedvessége',
+    chamberMoisture: 'Fiókakamra / raktár',
+    moistureValue: '{brood} / {store}',
     foodKind: {
       honeydew: 'mézharmat',
       insect: 'rovar',
       seeds: 'magvak',
       biscuit: 'keksz',
       apple: 'alma',
+      water: 'esőcsepp',
     },
     save: 'Mentés',
     started: 'Indulás',

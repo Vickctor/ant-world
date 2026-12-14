@@ -1,0 +1,82 @@
+import type { EventSink } from '../core/DomainEvent';
+import type { SimSystem, SystemContext } from '../sim/SimSystem';
+import { ECONOMY_PERIOD_MS } from '../sim/timing';
+import type { Moisture } from './Moisture';
+import type { MoistureBalance, MoistureRules } from './MoistureRules';
+import type { Weather } from './Weather';
+import type { WeatherBalance, WeatherChain } from './WeatherChain';
+
+/**
+ * The garden's weather and the soil's moisture (M1-09, ADR-0027), once a second along the
+ * garden's time:
+ * 1. every garden hour that has begun since the last run draws its weather from the chain
+ *    (`WeatherChanged` when it turns);
+ * 2. every ten-minute slot that has ended moves the moisture on with the weather of its hour.
+ *
+ * Both work through their slots in order, whatever the step, so live play, a loaded game
+ * and a long step agree. After a long absence only the latest slots are worked through.
+ * It runs before the food, which reads the weather of its own slots.
+ */
+export class ClimateSystem implements SimSystem {
+  readonly id = 'climate';
+  readonly periodMs = ECONOMY_PERIOD_MS;
+  readonly #chain: WeatherChain;
+  readonly #weather: WeatherBalance;
+  readonly #rules: MoistureRules;
+  readonly #moisture: MoistureBalance;
+
+  constructor(
+    chain: WeatherChain,
+    weather: WeatherBalance,
+    rules: MoistureRules,
+    moisture: MoistureBalance,
+  ) {
+    this.#chain = chain;
+    this.#weather = weather;
+    this.#rules = rules;
+    this.#moisture = moisture;
+  }
+
+  update(context: SystemContext): void {
+    const { weather, moisture, clock } = context.state;
+    if (!weather) return;
+    const now = clock.worldMs;
+    this.#weatherTo(weather, now, context.events);
+    if (moisture) this.#moistureTo(moisture, weather, now);
+  }
+
+  #weatherTo(weather: Weather, now: number, events: EventSink): void {
+    const slotMs = this.#weather.slotMs;
+    const current = Math.floor(now / slotMs);
+    const last = weather.slot;
+    if (last !== null && current <= last) return;
+    const first =
+      last === null ? current : Math.max(last + 1, current - this.#weather.backlogSlots + 1);
+    for (let slot = first; slot <= current; slot++) {
+      const from = weather.kind;
+      const fresh = weather.slot === null || slot > (weather.slot ?? 0) + 1;
+      const kind = fresh ? this.#chain.first(slot) : this.#chain.next(from, slot);
+      if (weather.enter(slot, kind, slot * slotMs) && last !== null) {
+        events.emit({ type: 'WeatherChanged', kind: weather.kind, from });
+      }
+    }
+  }
+
+  #moistureTo(moisture: Moisture, weather: Weather, now: number): void {
+    const { slotMs, backlogSlots } = this.#moisture;
+    const closed = Math.floor(now / slotMs) - 1;
+    const last = moisture.lastSlot;
+    if (last === null) {
+      // A new garden starts with the slot it is in.
+      moisture.doneUpTo(closed);
+      return;
+    }
+    if (closed <= last) return;
+    const weatherMs = this.#weather.slotMs;
+    for (let slot = Math.max(last + 1, closed - backlogSlots + 1); slot <= closed; slot++) {
+      const hour = Math.floor((slot * slotMs) / weatherMs);
+      this.#rules.advance(moisture, weather.kindIn(hour) ?? weather.kind);
+    }
+    moisture.doneUpTo(closed);
+  }
+}

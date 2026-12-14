@@ -1,7 +1,10 @@
 import type { Hashable, StateHasher } from '../core/StateHasher';
 
-export const FOOD_KINDS = ['honeydew', 'insect', 'seeds', 'biscuit', 'apple'] as const;
-/** What lies in the garden (docs/PLAN.md "Élelem és források"). */
+export const FOOD_KINDS = ['honeydew', 'insect', 'seeds', 'biscuit', 'apple', 'water'] as const;
+/**
+ * What lies in the garden (docs/PLAN.md "Élelem és források"); `water` is a rain drop (M1-09),
+ * drunk like honeydew.
+ */
 export type FoodKind = (typeof FOOD_KINDS)[number];
 
 export function isFoodKind(value: unknown): value is FoodKind {
@@ -26,14 +29,17 @@ export interface FoodItemData {
   readonly spoiled: boolean;
   readonly sugarMg: number;
   readonly proteinMg: number;
-  /** Food the ants have taken from it so far (sugar and protein, mg; schema 5). */
+  /** Water in it (mg; a rain drop's, schema 8). */
+  readonly waterMg: number;
+  /** Food the ants have taken from it so far (sugar, protein and water, mg; schema 5). */
   readonly takenMg: number;
 }
 
-/** What an ant takes from a piece of food: its nutrients, in mg. */
+/** What an ant takes from a piece of food: its nutrients and water, in mg. */
 export interface FoodLoad {
   sugarMg: number;
   proteinMg: number;
+  waterMg: number;
 }
 
 /** Below this much food left (mg) a piece is eaten up. */
@@ -56,6 +62,7 @@ export class FoodItem implements Hashable {
   #spoiled: boolean;
   #sugarMg: number;
   #proteinMg: number;
+  #waterMg: number;
   #takenMg: number;
 
   constructor(data: FoodItemData) {
@@ -74,6 +81,7 @@ export class FoodItem implements Hashable {
     this.#spoiled = data.spoiled;
     this.#sugarMg = data.sugarMg;
     this.#proteinMg = data.proteinMg;
+    this.#waterMg = data.waterMg;
     this.#takenMg = data.takenMg;
   }
 
@@ -89,13 +97,17 @@ export class FoodItem implements Hashable {
     return this.#proteinMg;
   }
 
+  get waterMg(): number {
+    return this.#waterMg;
+  }
+
   get takenMg(): number {
     return this.#takenMg;
   }
 
   /** Food left in it, mg. */
   get leftMg(): number {
-    return this.#sugarMg + this.#proteinMg;
+    return this.#sugarMg + this.#proteinMg + this.#waterMg;
   }
 
   /** How much of it is left, 1 when untouched. */
@@ -109,8 +121,8 @@ export class FoodItem implements Hashable {
   }
 
   /**
-   * Takes up to `mg` of its food, sugar and protein in their proportion, into `load`;
-   * returns how much it took.
+   * Takes up to `mg` of what is in it, sugar, protein and water in their proportion, into
+   * `load`; returns how much it took.
    */
   take(mg: number, load: FoodLoad): number {
     if (!Number.isFinite(mg) || mg < 0) throw new RangeError(`Bad bite: ${mg}`);
@@ -119,15 +131,19 @@ export class FoodItem implements Hashable {
     if (taken <= 0) {
       load.sugarMg = 0;
       load.proteinMg = 0;
+      load.waterMg = 0;
       return 0;
     }
     const sugar = (this.#sugarMg * taken) / left;
-    const protein = taken - sugar;
+    const water = (this.#waterMg * taken) / left;
+    const protein = Math.max(0, taken - sugar - water);
     this.#sugarMg = Math.max(0, this.#sugarMg - sugar);
     this.#proteinMg = Math.max(0, this.#proteinMg - protein);
+    this.#waterMg = Math.max(0, this.#waterMg - water);
     this.#takenMg += taken;
     load.sugarMg = sugar;
     load.proteinMg = protein;
+    load.waterMg = water;
     return taken;
   }
 
@@ -150,6 +166,7 @@ export class FoodItem implements Hashable {
       spoiled: this.#spoiled,
       sugarMg: this.#sugarMg,
       proteinMg: this.#proteinMg,
+      waterMg: this.#waterMg,
       takenMg: this.#takenMg,
     };
   }
@@ -168,6 +185,7 @@ export class FoodItem implements Hashable {
       .bool(this.#spoiled)
       .float64(this.#sugarMg)
       .float64(this.#proteinMg)
+      .float64(this.#waterMg)
       .float64(this.#takenMg);
   }
 }

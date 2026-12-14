@@ -12,6 +12,10 @@ import { REGION_NEST, REGION_SURFACE, type RegionId } from '../world/Region';
 import type { SurfaceFood } from '../world/SurfaceFood';
 import {
   type AntAgents,
+  CARRY_PROTEIN,
+  CARRY_STRIDE,
+  CARRY_SUGAR,
+  CARRY_WATER,
   carryCode,
   STATE_IDLE,
   STATE_MOVING,
@@ -112,6 +116,8 @@ export interface BrainContext {
   /** The player's split of the outside work and marks on the garden (M1-08), if any. */
   shares: WorkShares | null;
   marks: MarkRegistry | null;
+  /** The weather keeps the ants in (rain, M1-09): those outside go home. */
+  sheltering: boolean;
   events: EventSink;
   tick: number;
   /** Motion time now, and since the last tick (ms). */
@@ -152,7 +158,7 @@ export class NpcBrain {
   readonly #rng: Rng;
   readonly #walked = new Uint8Array(1);
   readonly #pos = new Float32Array(3);
-  readonly #load: FoodLoad = { sugarMg: 0, proteinMg: 0 };
+  readonly #load: FoodLoad = { sugarMg: 0, proteinMg: 0, waterMg: 0 };
   readonly #where = { outside: false, x: 0, z: 0 };
   readonly #anchor = new Float32Array(ANCHOR_FLOATS);
 
@@ -333,6 +339,10 @@ export class NpcBrain {
       this.#abort(i);
       return 0;
     }
+    if (step === STEP_PATROL && ctx.sheltering) {
+      this.#goHome(i);
+      return 0;
+    }
     if (step === STEP_APPROACH) {
       if (moves.hasTarget(i)) moves.move(i, budget);
       if (!moves.hasTarget(i)) this.#startWork(i, STEP_TAKE, ctx);
@@ -471,16 +481,16 @@ export class NpcBrain {
   #tendRound(i: number, ctx: BrainContext): void {
     const agents = this.#agents;
     const full = this.#planner.tripMg('honeydew');
-    const have = agents.carry[i * 2] ?? 0;
+    const have = agents.carry[i * CARRY_STRIDE + CARRY_SUGAR] ?? 0;
     const want = this.#balance.carry.cropMg * Math.max(0, 1 - have / full);
     if (want > 0) {
       const got = this.#ops.milkAphids(agents.item[i] ?? -1, want, this.#load);
       if (got > 0) {
         agents.carryKind[i] = carryCode('honeydew');
-        agents.carry[i * 2] = have + got;
+        agents.carry[i * CARRY_STRIDE + CARRY_SUGAR] = have + got;
       }
     }
-    const now = agents.carry[i * 2] ?? 0;
+    const now = agents.carry[i * CARRY_STRIDE + CARRY_SUGAR] ?? 0;
     const tend = this.#balance.tend;
     const late = ctx.simMs - (agents.tripStart[i] ?? 0) >= tend.maxTripMs;
     if (now < full * tend.fullShare && !late) {
@@ -599,8 +609,10 @@ export class NpcBrain {
       return;
     }
     agents.carryKind[i] = carryCode(kind);
-    agents.carry[i * 2] = this.#load.sugarMg;
-    agents.carry[i * 2 + 1] = this.#load.proteinMg;
+    const at = i * CARRY_STRIDE;
+    agents.carry[at + CARRY_SUGAR] = this.#load.sugarMg;
+    agents.carry[at + CARRY_PROTEIN] = this.#load.proteinMg;
+    agents.carry[at + CARRY_WATER] = this.#load.waterMg;
     // Loaded, it frees its place at the food; it asks for one again when it is back.
     this.#leavePlace(i);
     this.#toStore(i);
@@ -626,11 +638,14 @@ export class NpcBrain {
   /** Hands the food over: only now does it count in the stores. */
   #unload(i: number, ctx: BrainContext): void {
     const agents = this.#agents;
-    const sugar = agents.carry[i * 2] ?? 0;
-    const protein = agents.carry[i * 2 + 1] ?? 0;
+    const at = i * CARRY_STRIDE;
+    const sugar = agents.carry[at + CARRY_SUGAR] ?? 0;
+    const protein = agents.carry[at + CARRY_PROTEIN] ?? 0;
+    const water = agents.carry[at + CARRY_WATER] ?? 0;
     this.#ops.depositToStore('sugar', mg(sugar));
     this.#ops.depositToStore('protein', mg(protein));
-    const brought = sugar + protein > 0;
+    this.#ops.depositToStore('water', mg(water));
+    const brought = sugar + protein + water > 0;
     agents.dropLoad(i);
     const tending = agents.task[i] === TASK_TEND;
     if (brought) {
@@ -743,9 +758,10 @@ export class NpcBrain {
 
   /**
    * Whether the food or aphids an ant goes for (or works at) are still there, still its job,
-   * and not marked to be avoided.
+   * and not marked to be avoided; nothing is while it rains.
    */
   #stillWanted(i: number, ctx: BrainContext): boolean {
+    if (ctx.sheltering) return false;
     const agents = this.#agents;
     const marks = ctx.marks;
     if (agents.task[i] === TASK_TEND) {

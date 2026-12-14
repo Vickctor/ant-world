@@ -16,16 +16,34 @@ export interface LightingAim {
   readonly shadowHalfExtentMm: number;
 }
 
+/** How the weather lights the scene (M1-09): the sun's strength and tint, the sky's fill. */
+export interface LightingMood {
+  readonly sun: number;
+  readonly sunColor: readonly [number, number, number];
+  readonly sky: number;
+}
+
+/** A clear day. */
+export const CLEAR_MOOD: LightingMood = { sun: 2.6, sunColor: [1, 0.95, 0.86], sky: 1.1 };
+/** Seconds a change of mood takes. */
+const MOOD_S = 2;
+
 /**
  * One shadow-casting key light plus a sky/ground fill (docs/ASSETS.md). Each view aims it at
  * its own area: from high above in the garden, about 30° off the viewing direction in the
- * nest slice. The day cycle (M1-10) will move and tint it; here it is fixed.
+ * nest slice. The weather (M1-09) dims or warms it; the day cycle (M1-12) will move it.
  */
 export class LightingRig {
   readonly object = new Group();
-  readonly #sun = new DirectionalLight(new Color(1, 0.95, 0.86), 2.6);
-  readonly #sky = new HemisphereLight(new Color(0.75, 0.82, 0.95), new Color(0.35, 0.27, 0.2), 1.1);
+  readonly #sun = new DirectionalLight(new Color(...CLEAR_MOOD.sunColor), CLEAR_MOOD.sun);
+  readonly #sky = new HemisphereLight(
+    new Color(0.75, 0.82, 0.95),
+    new Color(0.35, 0.27, 0.2),
+    CLEAR_MOOD.sky,
+  );
   readonly #everyNth: number;
+  readonly #sunTarget = new Color(...CLEAR_MOOD.sunColor);
+  #mood: LightingMood = CLEAR_MOOD;
 
   constructor(options: LightingOptions, aim: LightingAim) {
     this.object.name = 'Lighting';
@@ -63,10 +81,21 @@ export class LightingRig {
     this.#sun.shadow.needsUpdate = true;
   }
 
-  /** Per frame: decides whether the shadow map is redrawn this frame. */
-  update(frame: number): void {
+  /** Eases the light towards `mood` over a couple of seconds. */
+  setMood(mood: LightingMood): void {
+    this.#mood = mood;
+    this.#sunTarget.setRGB(...mood.sunColor);
+  }
+
+  /** Per frame: eases towards the mood, and decides whether the shadow map is redrawn. */
+  update(frame: number, dt = 0): void {
     if (this.#everyNth > 1 && frame % this.#everyNth === 0) {
       this.#sun.shadow.needsUpdate = true;
     }
+    const k = Math.min(1, dt / MOOD_S);
+    if (k <= 0) return;
+    this.#sun.intensity += (this.#mood.sun - this.#sun.intensity) * k;
+    this.#sky.intensity += (this.#mood.sky - this.#sky.intensity) * k;
+    this.#sun.color.lerp(this.#sunTarget, k);
   }
 }

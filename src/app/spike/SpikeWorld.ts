@@ -12,6 +12,7 @@ import { NEST_SLICE } from '@content/blueprints/nestSlice';
 import { SOIL_MATERIALS } from '@content/soil/soilMaterials';
 import { Locomotion } from '@domain/agents/Locomotion';
 import { uniformWalkers, WanderSystem } from '@domain/agents/WanderSystem';
+import { NO_WEATHER_HANDLERS } from '@domain/climate/weatherCommandHandlers';
 import { COLONY_COMMAND_HANDLERS } from '@domain/colony/colonyCommandHandlers';
 import { EventBus } from '@domain/core/EventBus';
 import type { RngStreams } from '@domain/core/RngStreams';
@@ -139,6 +140,8 @@ export class SpikeWorld {
         labor: null,
         shares: null,
         marks: null,
+        weather: null,
+        moisture: null,
       },
       scheduler: new SystemScheduler([this.npc], BASE_STEP_MS),
       commands: new CommandProcessor({
@@ -146,6 +149,7 @@ export class SpikeWorld {
         ...soilCommandHandlers(this.materials),
         ...COLONY_COMMAND_HANDLERS,
         ...NO_GARDEN_FOOD_HANDLERS,
+        ...NO_WEATHER_HANDLERS,
         ...WORK_SHARE_COMMAND_HANDLERS,
         ...NO_GARDEN_MARK_HANDLERS,
       }),

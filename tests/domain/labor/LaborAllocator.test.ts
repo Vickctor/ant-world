@@ -21,7 +21,12 @@ import { describe, expect, it } from 'vitest';
 import { testColony } from '../../support/colonyFixtures';
 import { SPECIES } from '../../support/ruleFixtures';
 
-const SCALE: NeedsScale = { fullBioDays: 40, lowBelow: 35, criticalBelow: 15 };
+const SCALE: NeedsScale = {
+  fullBioDays: 40,
+  lowBelow: 35,
+  criticalBelow: 15,
+  humidity: { dry: 0.15, moist: 0.35 },
+};
 const ENTRANCE = { x: 0, z: 0 };
 const allocator = new LaborAllocator(
   SPECIES,
@@ -33,14 +38,15 @@ const allocator = new LaborAllocator(
 const LATER = 200 * MS_PER_DAY;
 const OUTSIDE = { outside: true, x: 0, z: 0 };
 
-/** The starting colony with `sugarDays` and `proteinDays` of its use in store (40 is full). */
-function colony(sugarDays = 40, proteinDays = sugarDays): Colony {
+/** The starting colony with `sugarDays`, `proteinDays` and `waterDays` of its use in store (40 is full). */
+function colony(sugarDays = 40, proteinDays = sugarDays, waterDays = 40): Colony {
   const { population } = testColony();
   return new Colony(
     population,
     new Stores({
       sugar: SPECIES.colonyNeed(population, 'sugar') * sugarDays,
       protein: SPECIES.colonyNeed(population, 'protein') * proteinDays,
+      water: SPECIES.colonyNeed(population, 'water') * waterDays,
     }),
   );
 }
@@ -60,6 +66,7 @@ function piece(id: number, kind: FoodKind, x: number, z = 0): FoodItem {
     spoiled: false,
     sugarMg: k.sugarMg,
     proteinMg: k.proteinMg,
+    waterMg: k.waterMg,
     takenMg: 0,
   });
 }
@@ -351,5 +358,22 @@ describe('LaborAllocator', () => {
       expect(directed.choose(s.agents, b, OUTSIDE, s.c, s.jobs, s.world, LATER)).toBe(CHOICE_JOB);
       expect(directed.chosen).toBe(far);
     });
+
+    it('sends nobody out, and lets nobody go again, while the rain keeps them in', () => {
+      const s = setup({ forage: 50, tend: 50 });
+      const rain = { ...s.world, sheltering: true };
+      for (const i of s.order) {
+        expect(directed.choose(s.agents, i, OUTSIDE, s.c, s.jobs, rain, LATER)).toBe(CHOICE_NEST);
+      }
+      expect(directed.keeps(s.agents, s.order[1] ?? 0, 'forage', s.c, s.jobs, rain)).toBe(false);
+      // When it stops they go again.
+      expect(fill(s).haul + fill(s).tend).toBeGreaterThan(0);
+    });
+  });
+
+  it('wants rain drops more the emptier the water store', () => {
+    const drop = piece(3, 'water', 40);
+    expect(allocator.demand(colony(40, 40, 40), drop)).toBeCloseTo(1);
+    expect(allocator.demand(colony(40, 40, 0), drop)).toBeCloseTo(2);
   });
 });

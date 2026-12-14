@@ -6,7 +6,7 @@ import { Colony } from './Colony';
 import type { NameGenerator } from './NameGenerator';
 import { Population } from './Population';
 import { Queen } from './Queen';
-import { RESOURCES } from './Stores';
+import { RESOURCES, type Resource } from './Stores';
 
 /** The colony a new game starts with (src/content/balance/colony.ts). */
 export interface StartingColonySettings {
@@ -61,8 +61,13 @@ export function startingColony(
  * Puts `bioDays` of the colony's use of every resource into its stores: the starting
  * reserve of a new colony, and of a colony from a save made before the stores (M1-04).
  */
-export function stockReserve(colony: Colony, species: SpeciesProfile, bioDays: number): void {
-  for (const resource of RESOURCES) {
+export function stockReserve(
+  colony: Colony,
+  species: SpeciesProfile,
+  bioDays: number,
+  resources: readonly Resource[] = RESOURCES,
+): void {
+  for (const resource of resources) {
     colony.stores.deposit(resource, mg(species.colonyNeed(colony.population, resource) * bioDays));
   }
 }

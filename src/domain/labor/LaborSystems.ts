@@ -1,3 +1,4 @@
+import type { WeatherKind } from '../climate/Weather';
 import type { SimSystem, SystemContext } from '../sim/SimSystem';
 import { ECONOMY_PERIOD_MS, NPC_PERIOD_MS } from '../sim/timing';
 import type { ColonyLabor } from './ColonyLabor';
@@ -14,14 +15,17 @@ export class NpcSystem implements SimSystem {
   readonly periodMs = NPC_PERIOD_MS;
   readonly #labor: LaborModel;
   readonly #ctx: BrainContext;
+  /** Weather that keeps the ants in (M1-09). */
+  readonly #shelter: readonly WeatherKind[];
 
-  constructor(labor: LaborModel, ctx: BrainContext) {
+  constructor(labor: LaborModel, ctx: BrainContext, shelter: readonly WeatherKind[] = []) {
     this.#labor = labor;
     this.#ctx = ctx;
+    this.#shelter = shelter;
   }
 
   update(context: SystemContext): void {
-    const { colony, food, aphids, shares, marks } = context.state;
+    const { colony, food, aphids, shares, marks, weather } = context.state;
     if (!colony || !food) return;
     const ctx = this.#ctx;
     ctx.colony = colony;
@@ -29,6 +33,7 @@ export class NpcSystem implements SimSystem {
     ctx.aphids = aphids;
     ctx.shares = shares;
     ctx.marks = marks;
+    ctx.sheltering = weather !== null && this.#shelter.includes(weather.kind);
     ctx.events = context.events;
     ctx.tick = context.tick;
     ctx.simMs = context.simMs;

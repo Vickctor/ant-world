@@ -1,4 +1,5 @@
 import type { AntActivity } from '@domain/agents/AntActivity';
+import type { WeatherKind } from '@domain/climate/Weather';
 import type { Caste } from '@domain/colony/Ant';
 import type { NeedsReport } from '@domain/colony/NeedsEvaluator';
 import type { DomainEventOf, DomainEventType } from '@domain/core/DomainEvent';
@@ -144,6 +145,43 @@ export interface MarksInfo {
   readonly marks: readonly MarkInfo[];
 }
 
+/** The garden's weather (M1-09). */
+export interface WeatherInfo {
+  readonly kind: WeatherKind;
+  /** Garden time (ms) it turned to `kind`, and the garden time now. */
+  readonly since: number;
+  readonly worldMs: number;
+  /** The weather the debug panel holds, if any. */
+  readonly forced: WeatherKind | null;
+  /** The coming hours' weather, one per hour after the current one. */
+  readonly forecast: readonly WeatherKind[];
+  /** When the current hour began, and how long an hour of weather is (ms, garden time). */
+  readonly slotStart: number;
+  readonly slotMs: number;
+  /** Whether it keeps the ants in. */
+  readonly sheltering: boolean;
+}
+
+/**
+ * The soil's moisture (M1-09), 0 … 1 per cell, row by row: the garden's ground (rows along
+ * +z from −half, columns along +x) and the nest slice (rows from the top down). The arrays
+ * are copies, the same ones while `version` stays.
+ */
+export interface MoistureInfo {
+  readonly version: number;
+  readonly surface: Float32Array;
+  readonly surfaceCols: number;
+  readonly surfaceRows: number;
+  readonly surfaceCellMm: number;
+  readonly nest: Float32Array;
+  readonly nestCols: number;
+  readonly nestRows: number;
+  readonly nestCellVoxels: number;
+  /** The brood and store chambers' soil. */
+  readonly brood: number;
+  readonly store: number;
+}
+
 /** Serializable read requests, so the simulation can later move to a worker unchanged. */
 export type Query =
   | { readonly type: 'Time' }
@@ -155,7 +193,9 @@ export type Query =
   | { readonly type: 'Aphids' }
   | { readonly type: 'Labor' }
   | { readonly type: 'Directives' }
-  | { readonly type: 'Marks' };
+  | { readonly type: 'Marks' }
+  | { readonly type: 'Weather' }
+  | { readonly type: 'Moisture' };
 
 export interface QueryResults {
   readonly Time: TimeInfo;
@@ -176,6 +216,10 @@ export interface QueryResults {
   readonly Directives: DirectivesInfo | null;
   /** The same object while the marks stay; null without a garden. */
   readonly Marks: MarksInfo | null;
+  /** A new object every time; null without a garden. */
+  readonly Weather: WeatherInfo | null;
+  /** The same object while the moisture stays; null without a garden. */
+  readonly Moisture: MoistureInfo | null;
 }
 
 export type QueryResult<Q extends Query> = QueryResults[Q['type']];

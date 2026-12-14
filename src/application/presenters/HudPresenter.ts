@@ -1,3 +1,4 @@
+import type { WeatherKind } from '@domain/climate/Weather';
 import type { NeedKind, NeedLevel, NeedStatus } from '@domain/colony/NeedsEvaluator';
 import { MS_PER_DAY, MS_PER_MINUTE } from '@domain/core/units';
 import type { GamePhase } from '@domain/time/GamePhase';
@@ -5,7 +6,7 @@ import { PHASE_TIME_POLICIES } from '@domain/time/TimePolicy';
 import type { SimulationPort } from '../SimulationPort';
 import { Presenter } from './Presenter';
 
-export type { NeedKind, NeedStatus };
+export type { NeedKind, NeedStatus, WeatherKind };
 
 /** One meter on the HUD (M1-04). */
 export interface NeedMeter {
@@ -20,6 +21,26 @@ export interface NeedMeter {
   readonly minutesLeft: number | null;
 }
 
+/** One coming hour of the forecast (M1-09). */
+export interface ForecastHour {
+  /** When the hour begins (epoch ms, the garden's time). */
+  readonly at: number;
+  readonly kind: WeatherKind;
+}
+
+/** The garden's weather on the HUD (M1-09). */
+export interface WeatherBadge {
+  readonly kind: WeatherKind;
+  /** Since when (epoch ms, the garden's time). */
+  readonly since: number;
+  /** The debug panel holds it. */
+  readonly forced: boolean;
+  /** The ants wait it out in the nest. */
+  readonly sheltering: boolean;
+  /** The coming hours, one per hour. */
+  readonly forecast: readonly ForecastHour[];
+}
+
 export interface HudViewModel {
   readonly phase: GamePhase;
   /** The colony's biological age in days, counted from 1. */
@@ -27,8 +48,10 @@ export interface HudViewModel {
   /** Biology runs faster than the normal game tempo (founding, debug accelerator). */
   readonly accelerated: boolean;
   readonly bioScale: number;
-  /** Sugar and protein, in this order; empty without a colony. */
+  /** Sugar, protein, water and humidity, in this order; empty without a colony. */
   readonly needs: readonly NeedMeter[];
+  /** Null without a garden. */
+  readonly weather: WeatherBadge | null;
 }
 
 const NO_NEEDS: readonly NeedMeter[] = [];
@@ -54,6 +77,32 @@ export class HudPresenter extends Presenter<HudViewModel> {
       accelerated: time.bioScale > PHASE_TIME_POLICIES.established.bioScale,
       bioScale: time.bioScale,
       needs: HudPresenter.#needs(port, time.bioScale, previous?.needs ?? NO_NEEDS),
+      weather: HudPresenter.#weather(port, previous?.weather ?? null),
+    };
+  }
+
+  /** The weather; the previous badge while the hour and the weather stay. */
+  static #weather(port: SimulationPort, previous: WeatherBadge | null): WeatherBadge | null {
+    const info = port.query({ type: 'Weather' });
+    if (!info) return null;
+    const first = info.slotStart + info.slotMs;
+    if (
+      previous &&
+      previous.kind === info.kind &&
+      previous.since === info.since &&
+      previous.forced === (info.forced !== null) &&
+      previous.forecast[0]?.at === first &&
+      previous.forecast.length === info.forecast.length &&
+      previous.forecast.every((hour, k) => hour.kind === info.forecast[k])
+    ) {
+      return previous;
+    }
+    return {
+      kind: info.kind,
+      since: info.since,
+      forced: info.forced !== null,
+      sheltering: info.sheltering,
+      forecast: info.forecast.map((kind, k) => ({ at: first + k * info.slotMs, kind })),
     };
   }
 
@@ -68,6 +117,8 @@ export class HudPresenter extends Presenter<HudViewModel> {
     const next = [
       meter('sugar', report.sugar, bioScale),
       meter('protein', report.protein, bioScale),
+      meter('water', report.water, bioScale),
+      meter('humidity', report.humidity, bioScale),
     ];
     const same = next.length === previous.length && next.every((m, i) => sameMeter(m, previous[i]));
     return same ? previous : next;

@@ -1,9 +1,10 @@
-import type { HudViewModel, NeedMeter } from '@application/presenters/HudPresenter';
+import type { HudViewModel, NeedMeter, WeatherBadge } from '@application/presenters/HudPresenter';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
 import { NeedIcon } from '../components/NeedIcon';
 import { Stamp } from '../components/Stamp';
+import { WeatherIcon } from '../components/WeatherIcon';
 import { useViewModel } from '../hooks/useViewModel';
-import { formatInteger, formatRoughDuration } from '../i18n/format';
+import { formatHour, formatInteger, formatRoughDuration } from '../i18n/format';
 import { t } from '../i18n/t';
 import styles from './ColonyHud.module.css';
 
@@ -11,9 +12,9 @@ export interface ColonyHudProps {
   readonly hud: ViewModelSource<HudViewModel>;
 }
 
-/** The colony's heads-up display: phase, colony age, tempo and the stores' meters. */
+/** The colony's heads-up display: phase, colony age, tempo, the meters and the weather. */
 export function ColonyHud({ hud }: ColonyHudProps) {
-  const { phase, colonyDay, accelerated, bioScale, needs } = useViewModel(hud);
+  const { phase, colonyDay, accelerated, bioScale, needs, weather } = useViewModel(hud);
   return (
     <section className={styles.card} aria-label={t('hud.label')}>
       <div className={styles.headline}>
@@ -37,28 +38,72 @@ export function ColonyHud({ hud }: ColonyHudProps) {
           ))}
         </ul>
       )}
+      {weather && <Weather weather={weather} />}
     </section>
   );
 }
 
-function leftText({ minutesLeft }: NeedMeter): string {
+/** The weather now, since when, and the coming hours (M1-09). */
+function Weather({ weather }: { readonly weather: WeatherBadge }) {
+  const name = t(`weather.kind.${weather.kind}`);
+  const since = t('weather.since', { time: formatHour(weather.since) });
+  return (
+    <section
+      className={styles.weather}
+      aria-label={t('weather.label')}
+      data-testid="hud-weather"
+      data-kind={weather.kind}
+    >
+      <span
+        className={styles.now}
+        title={weather.sheltering ? `${since}. ${t('weather.sheltering')}` : since}
+      >
+        <WeatherIcon kind={weather.kind} />
+        <span className={styles.weatherName}>{name}</span>
+        <span className={styles.since}>{since}</span>
+        {weather.forced && <Stamp text={t('weather.forced')} title={t('weather.forcedHint')} />}
+      </span>
+      <ol className={styles.forecast} aria-label={t('weather.forecast')}>
+        {weather.forecast.map((hour) => {
+          const label = t('weather.forecastHour', {
+            time: formatHour(hour.at),
+            kind: t(`weather.kind.${hour.kind}`),
+          });
+          return (
+            <li key={hour.at} className={styles.hour} data-kind={hour.kind} title={label}>
+              <WeatherIcon kind={hour.kind} size={12} />
+              <span className={styles.visuallyHidden}>{label}</span>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}
+
+function leftText({ kind, minutesLeft }: NeedMeter): string {
   if (minutesLeft === null) return t('hud.needNotUsed');
   if (minutesLeft < 1) return t('hud.needLeftSoon');
-  return t('hud.needLeft', { time: formatRoughDuration(minutesLeft) });
+  const time = formatRoughDuration(minutesLeft);
+  return kind === 'water' ? t('hud.needLeftWater', { time }) : t('hud.needLeft', { time });
+}
+
+function hintOf(need: NeedMeter, name: string, level: string): string {
+  const status = t(`hud.needStatus.${need.status}`);
+  if (need.kind === 'humidity') {
+    return need.level === 0
+      ? t('hud.humidityEmpty', { need: name })
+      : t('hud.humidityHint', { need: name, level, status });
+  }
+  return need.level === 0
+    ? t('hud.needEmpty', { need: name })
+    : t('hud.needHint', { need: name, level, status, left: leftText(need) });
 }
 
 function Meter({ need }: { readonly need: NeedMeter }) {
   const name = t(`hud.need.${need.kind}`);
   const level = formatInteger(need.level);
-  const hint =
-    need.level === 0
-      ? t('hud.needEmpty', { need: name })
-      : t('hud.needHint', {
-          need: name,
-          level,
-          status: t(`hud.needStatus.${need.status}`),
-          left: leftText(need),
-        });
+  const hint = hintOf(need, name, level);
   return (
     <li
       className={styles.need}

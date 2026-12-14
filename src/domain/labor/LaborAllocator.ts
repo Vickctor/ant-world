@@ -1,5 +1,6 @@
 import type { Colony } from '../colony/Colony';
 import type { NeedsEvaluator } from '../colony/NeedsEvaluator';
+import type { Resource } from '../colony/Stores';
 import { MS_PER_DAY } from '../core/units';
 import type { SpeciesProfile } from '../species/SpeciesProfile';
 import type { AphidColonies } from '../world/AphidColony';
@@ -50,6 +51,8 @@ export interface LaborWorld {
   readonly shares?: WorkShares | null;
   /** The garden's marks: no job inside an avoid mark, a gather mark's jobs come first. */
   readonly marks?: MarkRegistry | null;
+  /** The weather keeps the ants in (rain, M1-09): nobody goes out, nobody goes again. */
+  readonly sheltering?: boolean;
 }
 
 /** Where a garden plant stands (mm). */
@@ -105,8 +108,8 @@ export class LaborAllocator {
     return this.#chosen;
   }
 
-  /** How empty a meter is, 0 (full) … 1 (empty). */
-  urgency(colony: Colony, kind: 'sugar' | 'protein'): number {
+  /** How empty a store's meter is, 0 (full) … 1 (empty). */
+  urgency(colony: Colony, kind: Resource): number {
     return 1 - this.#needs.levelOf(colony, kind) / 100;
   }
 
@@ -117,7 +120,11 @@ export class LaborAllocator {
     const { baseShare, maxShare, foundFloor } = this.#balance.outside;
     let push = 0;
     if (jobs.jobs.length > 0) {
-      const need = Math.max(this.urgency(colony, 'sugar'), this.urgency(colony, 'protein'));
+      const need = Math.max(
+        this.urgency(colony, 'sugar'),
+        this.urgency(colony, 'protein'),
+        this.urgency(colony, 'water'),
+      );
       push = Math.max(foundFloor, need);
     }
     const share = baseShare + (maxShare - baseShare) * push;
@@ -145,6 +152,7 @@ export class LaborAllocator {
     jobs: JobBoard,
     world: LaborWorld,
   ): boolean {
+    if (world.sheltering) return false;
     const shares = world.shares ?? null;
     if (!shares) return true;
     shares.quotas(this.outsideCap(colony, jobs), this.#quota);
@@ -184,6 +192,7 @@ export class LaborAllocator {
     bioNow: number,
   ): Choice {
     this.#chosen = null;
+    if (world.sheltering) return CHOICE_NEST;
     const cap = this.outsideCap(colony, jobs);
     if (!this.goesOut(agents, i, cap)) return CHOICE_NEST;
     this.#countOut(agents, i);
@@ -264,9 +273,11 @@ export class LaborAllocator {
   demand(colony: Colony, item: FoodItem): number {
     const total = item.leftMg;
     if (total <= 0) return 0;
-    const sugar = item.sugarMg / total;
     return (
-      1 + sugar * this.urgency(colony, 'sugar') + (1 - sugar) * this.urgency(colony, 'protein')
+      1 +
+      (item.sugarMg / total) * this.urgency(colony, 'sugar') +
+      (item.proteinMg / total) * this.urgency(colony, 'protein') +
+      (item.waterMg / total) * this.urgency(colony, 'water')
     );
   }
 

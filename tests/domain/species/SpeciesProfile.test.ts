@@ -17,7 +17,7 @@ describe('SpeciesProfile', () => {
     const bad = (sugar: number) =>
       new SpeciesProfile({
         ...LASIUS_NIGER,
-        dailyFoodMg: { ...LASIUS_NIGER.dailyFoodMg, worker: { sugar, protein: 0 } },
+        dailyFoodMg: { ...LASIUS_NIGER.dailyFoodMg, worker: { sugar, protein: 0, water: 0 } },
       });
     expect(() => bad(-0.1)).toThrow(RangeError);
     expect(() => bad(Number.NaN)).toThrow(RangeError);

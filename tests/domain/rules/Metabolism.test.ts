@@ -8,7 +8,7 @@ import { applyInSteps, ruleContext, SPECIES } from '../../support/ruleFixtures';
 
 /** The starting colony's ants with the given stores. */
 function colonyWith(sugar: number, protein: number): Colony {
-  return new Colony(testColony().population, new Stores({ sugar, protein }));
+  return new Colony(testColony().population, new Stores({ sugar, protein, water: 0 }));
 }
 
 function dailyUse(colony: Colony) {
@@ -70,7 +70,7 @@ describe('Metabolism', () => {
     it('also when the store runs out in between', () => {
       const use = dailyUse(colonyWith(0, 0));
       // Enough for two and a half days; the run lasts four.
-      const start = { sugar: use.sugar * 2.5, protein: use.protein * 2.5 };
+      const start = { sugar: use.sugar * 2.5, protein: use.protein * 2.5, water: 0 };
       const fine = colonyWith(start.sugar, start.protein);
       const coarse = colonyWith(start.sugar, start.protein);
       applyInSteps(new Metabolism(), ruleContext(fine), bioMs(4 * MS_PER_DAY), 96);

@@ -26,7 +26,7 @@ describe('crowd anchors', () => {
 
   it('colours each carried code, none for nothing', () => {
     const colors = carriedColors();
-    expect(colors).toHaveLength(6);
+    expect(colors).toHaveLength(7);
     expect(colors[4]).toBe(CARRIED_BITE.colors.biscuit);
   });
 

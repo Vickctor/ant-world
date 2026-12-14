@@ -28,6 +28,7 @@ function piece(id: number, kind: FoodItemData['kind'], changes: Partial<FoodItem
     spoiled: false,
     sugarMg: k.sugarMg,
     proteinMg: k.proteinMg,
+    waterMg: k.waterMg,
     takenMg: 0,
     ...changes,
   });
@@ -48,7 +49,7 @@ describe('DemandPlanner', () => {
     // A biscuit crumb: three trips, though five ants would fit around it.
     const crumb = piece(1, 'biscuit');
     expect(planner.slotsFor(crumb)).toBe(3);
-    const load: FoodLoad = { sugarMg: 0, proteinMg: 0 };
+    const load: FoodLoad = { sugarMg: 0, proteinMg: 0, waterMg: 0 };
     crumb.take(planner.tripMg('biscuit') * 2, load);
     expect(planner.slotsFor(crumb)).toBe(1);
     // An apple slice: hundreds of trips, but only so many ants fit around it.
@@ -69,7 +70,7 @@ describe('DemandPlanner', () => {
     jobs.post('haul', 30, 2);
     jobs.post('haul', 40, 1);
     apple.spoil();
-    const load: FoodLoad = { sugarMg: 0, proteinMg: 0 };
+    const load: FoodLoad = { sugarMg: 0, proteinMg: 0, waterMg: 0 };
     crumb.take(planner.tripMg('biscuit'), load);
     planner.update(jobs, food, null);
     expect(jobs.jobs.map((job) => job.target)).toEqual([10, 30]);

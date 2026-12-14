@@ -8,6 +8,10 @@ import {
   type AgentState,
   type AntAgents,
   CARRY_NOTHING,
+  CARRY_PROTEIN,
+  CARRY_STRIDE,
+  CARRY_SUGAR,
+  CARRY_WATER,
   carriedKind,
   carryCode,
   STEPS,
@@ -29,11 +33,12 @@ export interface SavedGoal {
   readonly tieBreak: number;
 }
 
-/** What an ant carries home: kind and food (mg). */
+/** What an ant carries home: kind, food and water (mg; water from schema 8). */
 export interface SavedLoad {
   readonly kind: (typeof FOOD_KINDS)[number];
   readonly sugarMg: number;
   readonly proteinMg: number;
+  readonly waterMg: number;
 }
 
 /** One ant at work, as the save holds it (schema 5). */
@@ -125,7 +130,12 @@ export class ColonyLabor implements Hashable {
         job: job >= 0 ? job : null,
         item: item >= 0 ? item : null,
         load: kind
-          ? { kind, sugarMg: agents.carry[i * 2] ?? 0, proteinMg: agents.carry[i * 2 + 1] ?? 0 }
+          ? {
+              kind,
+              sugarMg: agents.carry[i * CARRY_STRIDE + CARRY_SUGAR] ?? 0,
+              proteinMg: agents.carry[i * CARRY_STRIDE + CARRY_PROTEIN] ?? 0,
+              waterMg: agents.carry[i * CARRY_STRIDE + CARRY_WATER] ?? 0,
+            }
           : null,
         tripStartMs: agents.tripStart[i] ?? 0,
         patrolLeft: agents.patrolLeft[i] ?? 0,
@@ -167,8 +177,9 @@ export class ColonyLabor implements Hashable {
       agents.job[i] = ant.job ?? -1;
       agents.item[i] = ant.item ?? -1;
       agents.carryKind[i] = ant.load ? carryCode(ant.load.kind) : CARRY_NOTHING;
-      agents.carry[i * 2] = ant.load?.sugarMg ?? 0;
-      agents.carry[i * 2 + 1] = ant.load?.proteinMg ?? 0;
+      agents.carry[i * CARRY_STRIDE + CARRY_SUGAR] = ant.load?.sugarMg ?? 0;
+      agents.carry[i * CARRY_STRIDE + CARRY_PROTEIN] = ant.load?.proteinMg ?? 0;
+      agents.carry[i * CARRY_STRIDE + CARRY_WATER] = ant.load?.waterMg ?? 0;
       agents.tripStart[i] = ant.tripStartMs;
       agents.patrolLeft[i] = ant.patrolLeft;
       restored++;

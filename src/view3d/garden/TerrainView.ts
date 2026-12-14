@@ -1,4 +1,7 @@
-import { GroundMaterial } from '../gfx/materials/GroundMaterial';
+import { GroundMaterial, type GroundWetArea } from '../gfx/materials/GroundMaterial';
+
+export type { GroundWetArea };
+
 import { BufferAttribute, BufferGeometry, Group, Mesh } from '../gfx/three';
 
 /** An indexed, vertex-coloured mesh: the garden patch or its surrounding skirt. */
@@ -13,15 +16,17 @@ export interface TerrainMesh {
 /**
  * The ground of the garden (docs/ASSETS.md, "Kert, talaj, fények"): the detailed patch and a
  * coarse skirt around it that fades into the backdrop. Same material as the nest soil (vertex
- * colour × tileable grain); it receives shadows and casts none.
+ * colour × tileable grain), darker where it is wet (M1-09); it receives shadows and casts none.
  */
 export class TerrainView {
   readonly object = new Group();
-  readonly #material = new GroundMaterial();
+  readonly #material: GroundMaterial;
   readonly #geometries: BufferGeometry[] = [];
+  #moistureVersion = -1;
 
-  constructor(patch: TerrainMesh, skirt: TerrainMesh) {
+  constructor(patch: TerrainMesh, skirt: TerrainMesh, wet: GroundWetArea) {
     this.object.name = 'Terrain';
+    this.#material = new GroundMaterial(wet);
     this.#add(patch, 'TerrainPatch');
     this.#add(skirt, 'TerrainSkirt');
   }
@@ -32,6 +37,13 @@ export class TerrainView {
       triangles += (geometry.index?.count ?? 0) / 3;
     }
     return triangles;
+  }
+
+  /** The ground's moisture (a cached port answer): uploaded when its version changed. */
+  setMoisture(values: Float32Array, version: number): void {
+    if (version === this.#moistureVersion) return;
+    this.#moistureVersion = version;
+    this.#material.setMoisture(values);
   }
 
   dispose(): void {

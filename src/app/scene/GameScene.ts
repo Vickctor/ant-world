@@ -1,7 +1,14 @@
 import type { SelectionController } from '@application/controllers/SelectionController';
-import type { AphidsInfo, FoodInfo, MarksInfo } from '@application/SimulationPort';
+import type {
+  AphidsInfo,
+  FoodInfo,
+  MarksInfo,
+  MoistureInfo,
+  WeatherInfo,
+} from '@application/SimulationPort';
 import { ANT_CASTE_QUEEN, type SnapshotBuffer } from '@application/SnapshotBuffer';
 import { NEST_SLICE } from '@content/blueprints/nestSlice';
+import type { WeatherKind } from '@domain/climate/Weather';
 import { SeededRng } from '@domain/core/SeededRng';
 import type { GardenGround } from '@domain/world/GardenGround';
 import type { MarkKind } from '@domain/world/MarkRegistry';
@@ -18,6 +25,7 @@ import { buildGrassTuft } from '@view3d/garden/grassTuft';
 import { MarkerView } from '@view3d/garden/MarkerView';
 import { TerrainView } from '@view3d/garden/TerrainView';
 import { buildTerrainMesh, buildTerrainSkirt } from '@view3d/garden/terrainMesh';
+import { WeatherView } from '@view3d/garden/WeatherView';
 import { Color, Fog, Group } from '@view3d/gfx/three';
 import { GroundPicker } from '@view3d/picking/GroundPicker';
 import { Backdrop } from '@view3d/scene/Backdrop';
@@ -25,7 +33,12 @@ import { CameraDirector } from '@view3d/scene/CameraDirector';
 import type { CameraRig } from '@view3d/scene/CameraRig';
 import { type GardenCameraPose, GardenCameraRig } from '@view3d/scene/GardenCameraRig';
 import { GardenViewPath } from '@view3d/scene/GardenViewPath';
-import { type LightingAim, LightingRig } from '@view3d/scene/LightingRig';
+import {
+  CLEAR_MOOD,
+  type LightingAim,
+  type LightingMood,
+  LightingRig,
+} from '@view3d/scene/LightingRig';
 import { SceneRoot } from '@view3d/scene/SceneRoot';
 import { SliceCameraRig } from '@view3d/scene/SliceCameraRig';
 import { SliceViewPath } from '@view3d/scene/SliceViewPath';
@@ -34,6 +47,7 @@ import { type SoilChunkMesh, SoilView } from '@view3d/soil/SoilView';
 import { gardenDecor } from './gardenDecor';
 import { placeGrassTufts } from './grassPlacement';
 import { SelectionView } from './SelectionView';
+import { groundWetArea, soilWetArea } from './wetAreas';
 
 /** Medium quality tier (docs/ASSETS.md): 1024 shadow map, redrawn at 30 Hz. */
 const SHADOW_MAP_SIZE = 1_024;
@@ -89,6 +103,21 @@ const GARDEN_SUN: readonly [number, number, number] = [260, 620, 330];
 const SLICE_SUN: readonly [number, number, number] = [220, 300, 420];
 const SHADOW_SHARE = { garden: 0.6, slice: 0.65 } as const;
 
+/** How each weather lights the garden (M1-09): grey and soft in rain, warm and hard in heat. */
+const WEATHER_MOODS: Readonly<Record<WeatherKind, LightingMood>> = {
+  clear: CLEAR_MOOD,
+  overcast: { sun: 1.1, sunColor: [0.92, 0.94, 0.98], sky: 1.5 },
+  rain: { sun: 0.55, sunColor: [0.8, 0.86, 0.95], sky: 1.25 },
+  drought: { sun: 2.9, sunColor: [1, 0.92, 0.78], sky: 1.05 },
+  heat: { sun: 3.2, sunColor: [1, 0.88, 0.7], sky: 1.0 },
+};
+
+/** The weather and the soil's moisture (M1-09), asked for as often as the food. */
+export interface ClimateSources {
+  readonly weather: () => WeatherInfo | null;
+  readonly moisture: () => MoistureInfo | null;
+}
+
 /**
  * The game's 3D scene (M1-01, ADR-0019): the garden patch with its ground, grass, stones,
  * leaves, plant and backdrop, and the nest slice under it, behind a view switch that moves
@@ -106,7 +135,9 @@ export class GameScene {
   readonly #decor: GardenDecorView;
   readonly #backdrop: Backdrop;
   readonly #grass: GrassField | null;
-  readonly #soil = new SoilView();
+  readonly #soil = new SoilView(soilWetArea());
+  readonly #weather: WeatherView;
+  readonly #climate: ClimateSources;
   readonly #ants: SnapshotBuffer;
   readonly #antColors = createAntColorTable();
   readonly #surfaceAnts: RegionCrowd;
@@ -133,8 +164,10 @@ export class GameScene {
     food: () => FoodInfo | null,
     aphids: () => AphidsInfo | null,
     marks: () => MarksInfo | null,
+    climate: ClimateSources,
   ) {
     const blueprint = ground.blueprint;
+    this.#climate = climate;
     this.#ants = ants;
     const casteScales = Array.from({ length: ANT_CASTE_QUEEN + 1 }, (_, caste) =>
       caste === ANT_CASTE_QUEEN ? QUEEN_SCALE : 1,
@@ -164,7 +197,9 @@ export class GameScene {
     this.#terrain = new TerrainView(
       buildTerrainMesh(ground),
       buildTerrainSkirt(ground, SKIRT_HALF_MM, haze),
+      groundWetArea(blueprint.sizeMm),
     );
+    this.#weather = new WeatherView(blueprint.sizeMm / 2);
     this.#decor = new GardenDecorView(loader, gardenDecor(ground));
     this.#foodSource = food;
     this.#food = new FoodView(loader, (x, z) => ground.terrain.heightAt(x, z));
@@ -190,6 +225,7 @@ export class GameScene {
       this.#marks.object,
       this.#backdrop.object,
       this.#surfaceAnts.object,
+      this.#weather.object,
     );
     if (this.#grass) this.#garden.add(this.#grass.object);
     const { x: entranceX, z: entranceZ } = blueprint.entrance;
@@ -334,16 +370,30 @@ export class GameScene {
       this.#food.sync(this.#foodSource());
       this.#aphids.sync(this.#aphidSource());
       this.#marks.sync(this.#marksSource());
+      this.#syncClimate();
     }
     if (garden) {
+      this.#weather.update(dt);
       if (this.#grass) {
         this.#windSeconds += dt;
         this.#grass.setTime(this.#windSeconds);
         this.#grass.update(this.root.camera);
       }
     }
-    this.#lighting.update(this.#frame);
+    this.#lighting.update(this.#frame, dt);
     this.#frame++;
+  }
+
+  /** The weather's light and rain, and the wet ground and soil (M1-09). */
+  #syncClimate(): void {
+    const weather = this.#climate.weather();
+    this.#weather.setWeather(weather?.kind ?? null);
+    this.#lighting.setMood(WEATHER_MOODS[weather?.kind ?? 'clear']);
+    const moisture = this.#climate.moisture();
+    if (moisture) {
+      this.#terrain.setMoisture(moisture.surface, moisture.version);
+      this.#soil.setMoisture(moisture.nest, moisture.version);
+    }
   }
 
   dispose(): void {
@@ -352,6 +402,7 @@ export class GameScene {
     this.#food.dispose();
     this.#aphids.dispose();
     this.#marks.dispose();
+    this.#weather.dispose();
     this.#backdrop.dispose();
     this.#grass?.dispose();
     this.#soil.dispose();

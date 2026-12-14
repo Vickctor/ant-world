@@ -11,7 +11,14 @@ export const FOOD_MODELS = {
   seeds: 'seeds',
   biscuit: 'biscuit_crumb',
   apple: 'apple_slice',
+  // A rain drop (M1-09): the honeydew drop's shape, in clear water's colour.
+  water: 'honeydew_drop',
 } as const satisfies Record<FoodKind, AssetId<'prop'>>;
+
+/** Kinds drawn in their own colour rather than their model's. */
+const FRESH_COLORS: Partial<Record<FoodKind, Color>> = {
+  water: new Color(0.74, 0.86, 0.93),
+};
 
 /** Spoiled food is drawn darker and browner: dried, rotting or mouldy. */
 const SPOILED_TINT = new Color(0.52, 0.47, 0.4);
@@ -28,6 +35,8 @@ interface Batch {
   readonly spoiled: Mesh;
   /** A darker copy of the asset's material; ours to dispose. */
   spoiledMaterial: Material | null;
+  /** A recoloured copy for a kind with its own colour; ours to dispose. */
+  freshMaterial: Material | null;
   handle: AssetHandle<'prop'>;
   readonly unsubscribe: () => void;
 }
@@ -60,6 +69,7 @@ export class FoodView {
         fresh,
         spoiled,
         spoiledMaterial: null,
+        freshMaterial: null,
         handle: loader.get(id),
         unsubscribe: loader.onChange(id, (handle) => {
           batch.handle = handle;
@@ -90,6 +100,7 @@ export class FoodView {
       batch.fresh.geometry.dispose();
       batch.spoiled.geometry.dispose();
       batch.spoiledMaterial?.dispose();
+      batch.freshMaterial?.dispose();
       this.#loader.release(batch.id);
     }
     this.#batches.clear();
@@ -121,7 +132,12 @@ export class FoodView {
       batch.spoiledMaterial?.dispose();
       batch.spoiledMaterial = darker(data.material);
     }
-    place(batch.fresh, lod.geometry, fresh, data.material);
+    const own = FRESH_COLORS[kind];
+    if (own && batch.freshMaterial?.name !== recolouredName(data.material)) {
+      batch.freshMaterial?.dispose();
+      batch.freshMaterial = recoloured(data.material, own);
+    }
+    place(batch.fresh, lod.geometry, fresh, batch.freshMaterial ?? data.material);
     place(batch.spoiled, lod.geometry, spoiled, batch.spoiledMaterial);
   }
 
@@ -158,6 +174,19 @@ function place(
   // Our own size: placements keep the model's size, times the piece's scale.
   mesh.geometry = mesh.visible ? bakePlacements(source, placements, 1) : new BufferGeometry();
   mesh.material = material;
+}
+
+function recolouredName(material: Material): string {
+  return `${material.name} recoloured`;
+}
+
+/** A copy of `material` in `color`. */
+function recoloured(material: Material, color: Color): Material {
+  const copy = material.clone();
+  copy.name = recolouredName(material);
+  const own = (copy as Material & { color?: Color }).color;
+  if (own instanceof Color) own.copy(color);
+  return copy;
 }
 
 function spoiledName(material: Material): string {

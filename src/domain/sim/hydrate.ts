@@ -1,3 +1,6 @@
+import { WEATHER_BALANCE } from '@content/balance/weather';
+import { Moisture } from '../climate/Moisture';
+import { Weather } from '../climate/Weather';
 import { Ant, antId } from '../colony/Ant';
 import { Colony } from '../colony/Colony';
 import { Population } from '../colony/Population';
@@ -54,6 +57,10 @@ export function hydrate(save: SaveGame): SimState {
     labor: null,
     shares: save.directives ? new WorkShares(save.directives.workShares) : null,
     marks: save.world.marks ? new MarkRegistry(save.world.marks) : null,
+    weather: save.world.weather
+      ? new Weather(save.world.weather, WEATHER_BALANCE.historySlots)
+      : null,
+    moisture: save.world.moisture ? Moisture.restore(save.world.moisture) : null,
   };
 }
 
@@ -68,6 +75,11 @@ function restoreColony(saved: SavedColony): Colony {
         : new Ant(id, ant.caste, born, ant.name),
     );
   }
-  // A colony from before M1-04 has no stores: the game gives it the starting reserve.
-  return new Colony(population, saved.stores ? new Stores(saved.stores) : undefined);
+  // A colony from before M1-04 has no stores, one from before M1-09 no water: the game gives
+  // it the starting reserve.
+  const stores = saved.stores;
+  return new Colony(
+    population,
+    stores ? new Stores({ ...stores, water: stores.water ?? 0 }) : undefined,
+  );
 }

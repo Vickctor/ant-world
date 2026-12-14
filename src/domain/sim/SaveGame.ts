@@ -1,5 +1,6 @@
+import type { SavedMoisture } from '../climate/Moisture';
+import type { SavedWeather } from '../climate/Weather';
 import type { Caste } from '../colony/Ant';
-import type { ResourceAmounts } from '../colony/Stores';
 import type { RngState } from '../core/Rng';
 import type { SavedLabor } from '../labor/ColonyLabor';
 import type { ShareTable } from '../labor/WorkShares';
@@ -16,7 +17,7 @@ import type { SystemTiming } from './SystemScheduler';
  * refused (ADR-0018). Raising it needs a migration and a golden save of the old version
  * (`tests/golden-saves`).
  */
-export const SAVE_SCHEMA_VERSION = 7;
+export const SAVE_SCHEMA_VERSION = 8;
 
 /**
  * The whole model as plain data: what `serialize` writes and `hydrate` reads. Typed arrays
@@ -79,6 +80,16 @@ export interface SavedWorld {
    * saves, which have none.
    */
   readonly marks: SavedMarks | null;
+  /**
+   * The garden's weather (M1-09, schema 8); null without a garden, or in older saves, whose
+   * weather starts afresh.
+   */
+  readonly weather: SavedWeather | null;
+  /**
+   * The soil's moisture (M1-09, schema 8); null without a garden, or in older saves, whose
+   * soil starts at the balance's moisture.
+   */
+  readonly moisture: SavedMoisture | null;
 }
 
 export interface SavedFood {
@@ -95,7 +106,15 @@ export interface SavedColony {
    * The food stores in mg (M1-04, schema 3); null in a schema 2 colony, which gets the
    * starting reserve when the game loads it.
    */
-  readonly stores: ResourceAmounts | null;
+  readonly stores: SavedStores | null;
+}
+
+/** The stores in mg; `water` is null in a save from before M1-09 (schema 8), which gets the
+ * starting reserve of water when the game loads it. */
+export interface SavedStores {
+  readonly sugar: number;
+  readonly protein: number;
+  readonly water: number | null;
 }
 
 export interface SavedAnt {

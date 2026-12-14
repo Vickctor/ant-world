@@ -98,6 +98,13 @@ export function formatClockTime(epochMs: number): string {
   return clockTimeFormat.format(epochMs);
 }
 
+const hourFormat = new Intl.DateTimeFormat(LOCALE, { hour: '2-digit', minute: '2-digit' });
+
+/** A moment as "15:00", in the machine's time zone. */
+export function formatHour(epochMs: number): string {
+  return hourFormat.format(epochMs);
+}
+
 /** A 32-bit hash as 8 hex digits. */
 export function formatHash(value: number): string {
   return (value >>> 0).toString(16).padStart(8, '0');

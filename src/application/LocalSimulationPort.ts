@@ -1,4 +1,7 @@
 import type { AntActivities } from '@domain/agents/AntActivity';
+import type { MoistureRules } from '@domain/climate/MoistureRules';
+import type { WeatherKind } from '@domain/climate/Weather';
+import type { WeatherChain } from '@domain/climate/WeatherChain';
 import type { NeedsEvaluator } from '@domain/colony/NeedsEvaluator';
 import type { DomainEventOf, DomainEventType } from '@domain/core/DomainEvent';
 import type { EventBus, Unsubscribe } from '@domain/core/EventBus';
@@ -19,12 +22,14 @@ import type {
   FoodInfo,
   LaborInfo,
   MarksInfo,
+  MoistureInfo,
   Query,
   QueryResult,
   QueryResults,
   SimulationPort,
   TimeInfo,
   TripInfo,
+  WeatherInfo,
 } from './SimulationPort';
 import type { SnapshotBuffer } from './SnapshotBuffer';
 
@@ -39,6 +44,14 @@ export interface LocalPortParts {
   readonly labor?: ColonyLabor | null;
   /** Where the aphids sit on each garden plant (M1-07), by the plant's index. */
   readonly aphidSeats?: readonly Float32Array[];
+  /** The weather's chain, for the forecast, and how many hours it looks ahead (M1-09). */
+  readonly weather?: { readonly chain: WeatherChain; readonly forecastHours: number } | null;
+  /** The moisture's rules, for the chambers' soil and the fields' layout (M1-09). */
+  readonly moisture?: {
+    readonly rules: MoistureRules;
+    readonly surfaceCellMm: number;
+    readonly nestCellVoxels: number;
+  } | null;
 }
 
 /** A plant the port knows no seats of. */
@@ -53,6 +66,10 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
   readonly #needs: NeedsEvaluator | null;
   readonly #labor: ColonyLabor | null;
   readonly #aphidSeats: readonly Float32Array[];
+  readonly #weather: LocalPortParts['weather'];
+  readonly #moistureParts: LocalPortParts['moisture'];
+  #forecast: WeatherKind[] = [];
+  #moisture: MoistureInfo | null = null;
   /** The last food answer, kept while the garden's version stays the same. */
   #food: FoodInfo | null = null;
   /** The last directives and marks answers, kept while their versions stay the same. */
@@ -67,6 +84,8 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
     this.#needs = parts.needs ?? null;
     this.#labor = parts.labor ?? null;
     this.#aphidSeats = parts.aphidSeats ?? [];
+    this.#weather = parts.weather ?? null;
+    this.#moistureParts = parts.moisture ?? null;
   }
 
   get stepMs(): number {
@@ -118,7 +137,7 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
         return this.#antDetail(query.id);
       case 'Needs': {
         const colony = this.#simulation.colony;
-        return colony && this.#needs ? this.#needs.evaluate(colony) : null;
+        return colony && this.#needs ? this.#needs.evaluate(colony, this.#brood()) : null;
       }
       case 'Food':
         return this.#foodInfo();
@@ -130,7 +149,61 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
         return this.#directivesInfo();
       case 'Marks':
         return this.#marksInfo();
+      case 'Weather':
+        return this.#weatherInfo();
+      case 'Moisture':
+        return this.#moistureInfo();
     }
+  }
+
+  /** The brood chamber's soil moisture, or null without a garden. */
+  #brood(): number | null {
+    const moisture = this.#simulation.moisture;
+    const parts = this.#moistureParts;
+    return moisture && parts ? parts.rules.chamber(moisture, 'brood') : null;
+  }
+
+  #weatherInfo(): WeatherInfo | null {
+    const weather = this.#simulation.weather;
+    const parts = this.#weather;
+    if (!weather || !parts || weather.slot === null) return null;
+    if (this.#forecast.length !== parts.forecastHours) {
+      this.#forecast = new Array<WeatherKind>(parts.forecastHours).fill('clear');
+    }
+    parts.chain.forecast(weather, this.#forecast);
+    const slotMs = parts.chain.slotMs;
+    return {
+      kind: weather.kind,
+      since: weather.since,
+      worldMs: this.#simulation.clock.worldMs,
+      forced: weather.forced,
+      forecast: [...this.#forecast],
+      slotStart: weather.slot * slotMs,
+      slotMs,
+      sheltering: parts.chain.shelters(weather.kind),
+    };
+  }
+
+  #moistureInfo(): MoistureInfo | null {
+    const moisture = this.#simulation.moisture;
+    const parts = this.#moistureParts;
+    if (!moisture || !parts) return null;
+    if (this.#moisture?.version !== moisture.version) {
+      this.#moisture = {
+        version: moisture.version,
+        surface: Float32Array.from(moisture.surface.values),
+        surfaceCols: moisture.surface.cols,
+        surfaceRows: moisture.surface.rows,
+        surfaceCellMm: parts.surfaceCellMm,
+        nest: Float32Array.from(moisture.nest.values),
+        nestCols: moisture.nest.cols,
+        nestRows: moisture.nest.rows,
+        nestCellVoxels: parts.nestCellVoxels,
+        brood: parts.rules.chamber(moisture, 'brood'),
+        store: parts.rules.chamber(moisture, 'store'),
+      };
+    }
+    return this.#moisture;
   }
 
   #directivesInfo(): DirectivesInfo | null {

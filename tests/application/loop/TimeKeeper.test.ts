@@ -25,12 +25,13 @@ describe('TimeKeeper', () => {
     expect(keeper.wallNow).toBe(clock.wall);
   });
 
-  it('treats a long frame as a gap (hidden tab, sleep)', () => {
+  it('treats a long frame as a gap (hidden tab, sleep), but keeps its live share', () => {
     const { clock, keeper } = setup();
     clock.advance(1_501);
     expect(keeper.sample()).toBe('gap');
-    expect(keeper.gapMs).toBe(1_501);
-    expect(keeper.dtMs).toBe(0);
+    // One frame's credit is lived, the rest is the absence: a slow machine still moves on.
+    expect(keeper.dtMs).toBe(250);
+    expect(keeper.gapMs).toBe(1_251);
   });
 
   it('treats wall time running far ahead of monotonic time as a gap', () => {
@@ -38,7 +39,8 @@ describe('TimeKeeper', () => {
     clock.monotonic += 16;
     clock.wall += 60_000;
     expect(keeper.sample()).toBe('gap');
-    expect(keeper.gapMs).toBe(60_000);
+    expect(keeper.dtMs).toBe(16);
+    expect(keeper.gapMs).toBe(60_000 - 16);
   });
 
   it('reports a backwards wall clock as an anomaly and re-anchors', () => {
@@ -89,7 +91,7 @@ describe('TimeKeeper', () => {
     clock.monotonic += 16;
     clock.wall += 7_200_000; // and then two hours ahead: only those are new
     expect(keeper.sample()).toBe('gap');
-    expect(keeper.gapMs).toBe(7_200_000 - 32);
+    expect(keeper.gapMs).toBe(7_200_000 - 32 - 16);
   });
 
   describe('resuming a saved game', () => {
@@ -122,7 +124,17 @@ describe('TimeKeeper', () => {
       expect(keeper.wallNow).toBe(saved);
       clock.advance(3_600_000 + 60_000);
       expect(keeper.sample()).toBe('gap'); // a long frame: only the minute past the save is new
-      expect(keeper.gapMs).toBe(60_000);
+      expect(keeper.dtMs + keeper.gapMs).toBe(60_000);
+    });
+
+    it('never credits a long frame more than the wall time it has not lived', () => {
+      const saved = 1_800_000_000_000 + 3_600_000;
+      const { clock, keeper } = resumed(saved);
+      keeper.sample();
+      clock.advance(3_600_000 + 100);
+      expect(keeper.sample()).toBe('gap');
+      expect(keeper.dtMs).toBe(100);
+      expect(keeper.gapMs).toBe(0);
     });
   });
 });
