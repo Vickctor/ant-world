@@ -9,7 +9,7 @@ Asztali böngészőre szánt, telepíthető (PWA) játék: aranyos low-poly 3D h
 - [Játékterv](docs/PLAN.md): játékmenet, döntések, kockázatok
 - [Architektúra](docs/ARCHITECTURE.md): MVC rétegek, szimuláció, mentés, teljesítménykeret
 - [Assetek és renderelés](docs/ASSETS.md): szkriptelt Blender-pipeline, hangyamodell, tömegrajzolás
-- [Ütemterv](docs/MILESTONES.md): 48 lépés az MVP-ig
+- [Ütemterv](docs/MILESTONES.md): 51 lépés az MVP-ig
 - [Döntésnapló](docs/adr/README.md)
 
 ## Technológia

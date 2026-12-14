@@ -5,6 +5,15 @@ async function value(page: Page, testId: string): Promise<number> {
   return Number(await page.getByTestId(testId).getAttribute('data-value'));
 }
 
+/**
+ * A clear morning, held: the weather and the time of day follow the machine's clock, and in a
+ * drought's midday rest, in the rain or at night the ants stay in.
+ */
+async function holdClearMorning(page: Page): Promise<void> {
+  await page.getByTestId('debug-weather-clear').click();
+  await page.getByTestId('debug-time-morning').click();
+}
+
 test.describe('debug panel (/?debug)', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/?debug&scene=off&seed=42');
@@ -82,6 +91,7 @@ test.describe('debug panel (/?debug)', () => {
   });
 
   test('drops food near the entrance, and the ants go out for it', async ({ page }) => {
+    await holdClearMorning(page);
     await expect(page.getByTestId('debug-labor')).toContainText('felderítő');
     await page.getByTestId('debug-drop-biscuit').click();
     await page.getByTestId('debug-drop-apple').click();
@@ -95,6 +105,7 @@ test.describe('debug panel (/?debug)', () => {
   test('puts waste into the nest, and the cleaners carry it out to the midden', async ({
     page,
   }) => {
+    await holdClearMorning(page);
     await expect(page.getByTestId('hud-need-cleanliness')).toHaveAttribute('data-status', 'ok');
     await page.getByTestId('debug-add-waste').click();
     await page.getByTestId('debug-add-waste').click();

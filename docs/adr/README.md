@@ -15,8 +15,8 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0009](0009-veletlen-es-allapot-hash.md) | Seedelt véletlen és állapot-hash | Elfogadva |
 | [0010](0010-prezenterek-bekotese.md) | A prezenterek bekötése zustand nélkül | Elfogadva |
 | [0011](0011-szabadteri-szinter.md) | Szabadtéri színtér: kertfolt és fészekszelet | Elfogadva (a méreteket rögzíti: 0015) |
-| [0012](0012-a-jatekos-szerepe-es-a-fejlodes.md) | A játékos a kolónia akarata; fejlődés a tartalékból | Elfogadva |
-| [0013](0013-evszakok-es-teles.md) | Évszakok a valós naptár szerint, telelés, dátumfüggő kezdés | Elfogadva |
+| [0012](0012-a-jatekos-szerepe-es-a-fejlodes.md) | A játékos a kolónia akarata; fejlődés a tartalékból | Elfogadva (kiegészíti: 0034) |
+| [0013](0013-evszakok-es-teles.md) | Évszakok a valós naptár szerint, telelés, dátumfüggő kezdés | Elfogadva (kiegészíti: 0034) |
 | [0014](0014-kerti-jelenet-es-fu.md) | Kerti jelenet: példányosított fű, mért keret | Elfogadva (M0-07 mérés) |
 | [0015](0015-voxel-halo-es-navigacio.md) | Fészekszelet, hálózás és navigáció: mért keret | Elfogadva (M0-08 mérés) |
 | [0016](0016-asset-pipeline-megvalositasa.md) | Az asset-pipeline megvalósítása: futtató, frissesség, futásidejű formátum | Elfogadva (M0-09) |
@@ -37,6 +37,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0031](0031-fiokak-es-petezes.md) | Fiókák kohorszokban, petézés sok tényezőből, hőfüggő fejlődés | Elfogadva (M2-01) |
 | [0032](0032-dajkalas-es-munkamegosztas.md) | Dajkálás a korgörbék szerint, fiókák két kamrában, áthordás a nedvesség szerint | Elfogadva (M2-02) |
 | [0033](0033-tavollet-szaballyal-meretkorlat-es-a-hurok-maradeka.md) | Távollét szabállyal, ahol lehet; méretkorlát; a hurok maradéka a mentésben | Elfogadva (M2-02b) |
+| [0034](0034-fejlesztesek-megfigyelesek-es-kerti-ev.md) | Valósághű fejlesztések, megfigyelések, döntési jegyzetek, életrajz és kerti év | Elfogadva |
 
 ## Sablon
 

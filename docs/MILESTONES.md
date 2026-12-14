@@ -1,6 +1,6 @@
 # Hangyavilág – ütemterv az MVP-ig
 
-2026-12-12, a szabadtéri irányhoz igazítva 2026-12-13, az M2-02b beszúrva 2026-12-14 · 48 lépés, 6 mérföldkő
+2026-12-12, a szabadtéri irányhoz igazítva 2026-12-13, az M2-02b és az ADR-0034 lépései beszúrva 2026-12-14 · 51 lépés, 6 mérföldkő
 
 Minden lépés egy ülésnyi munka, a végén kipróbálható állapottal. A sorrend kockázat-első:
 
@@ -288,8 +288,10 @@ A kert, a kolónia és az irányítás egy előre kiásott fészekkel készül e
     - **Mentés:** 13-as séma: a hurok még el nem lépett maradéka (`time.pendingMs`), 12 → 13 migráció és arany mentés. A fiókás és a levéltetves betöltési teszt most képkockánként, szünet nélkül fut; a javítás nélkül mindkettő elbukik.
 - [ ] **M2-03 Nehézség és elhullás** · `m2-03-difficulty`
   - Három `DifficultyPolicy`, `Mortality` (öregség, éhezés, szomjazás), a királynő legyengülése (valósághű módban halála), tetemek kihordása (`dead` klip), új játék párbeszéd (kolónia neve, királynő neve, nehézség).
+  - Életrajz ([ADR-0034](adr/0034-fejlesztesek-megfigyelesek-es-kerti-ev.md)): az adatlapon a kikelés napja, a hordott falatok, a fejőutak, az etetett fiókák és néhány „első”; az ismerős (átnevezett, kijelölt vagy követett) hangya halála esemény, amit az M2-06 naplója csendes sorként mutat.
+  - Távolléti pár: az elhullás szabály (közös kód); az életrajz számlálói távollétben a `ThroughputLabor` arányában nőnek (M2-05).
   - Elfogadás: gyerekmódban egy hónapnyi szűkösség után sincs elhullás; normál módban éhezésnél van; a királynő csak valósághű módban pusztulhat el.
-  - Kipróbálás: új játékot indítasz gyerekmódban és normál módban.
+  - Kipróbálás: új játékot indítasz gyerekmódban és normál módban; egy kijelölt hangya adatlapján látod, mit csinált eddig.
 - [ ] **M2-04 Mentés** · `m2-04-save`
   - A teljes `SaveGame` (kert, szelet, jelölések, levéltetvek, időjárás, utasítások), mentés parancs után, napi másolat, helyreállító képernyő, export és import, `navigator.storage.persist()`. A váz (boríték, ellenőrzés, migrációk, 3 másolatos gyűrű, 60 s-os és elhagyáskori mentés, fülzár) az M0-11-ben elkészült.
   - Elfogadás: a futás közbeni mentés–betöltés ugyanoda vezet, mint a megszakítatlan futás (forgatókönyvteszt).
@@ -302,13 +304,25 @@ A kert, a kolónia és az irányítás egy előre kiásott fészekkel készül e
 - [ ] **M2-06 „Amíg távol voltál”** · `m2-06-away-summary`
   - `AwayJournal`, `AwaySummaryPresenter`, naplóoldal-összefoglaló (időjárás, talált élelem, kikelt, elpusztult, „pihent” idő).
   - Kipróbálás: előreugrasz az időben, és az összefoglaló felsorolja, mi történt.
+- [ ] **M2-06b Döntési jegyzetek** · `m2-06b-decision-notes`
+  - Beszúrt lépés ([ADR-0034](adr/0034-fejlesztesek-megfigyelesek-es-kerti-ev.md)). Ha alkalom adódik (nagy élelem, közelgő eső, sok lárva és kevés fehérje, sok hulladék), a napló csendes jegyzetet ad két-három lehetőséggel; a választás az arányok és a jelölések ideiglenes eltolása (`ChooseNote`, `TemporaryDirectives`) az alkalom végéig. Válasz nélkül a jegyzet lejár, és nem változik semmi. Egyszerre legfeljebb egy jegyzet; a beállításokban kikapcsolható.
+  - Távolléti pár: távollétben nem keletkezik jegyzet; az ideiglenes eltolás lejárata szabály.
+  - Elfogadás: az eltolás az alkalom végén visszaáll, élőben és távollétben ugyanakkor (teszt); válasz nélkül az állapot-hash ugyanaz, mint jegyzet nélkül.
+  - Kipróbálás: almát dobsz a debug panelről, a napló megkérdezi, gyűjtsenek-e többen, és a választásod után többen indulnak.
 - [ ] **M2-07 Bélyegzők** · `m2-07-milestones`
   - `MilestoneTracker`, terepnapló képernyő bélyegzőkkel; a kolónia mérete a létszámkorlát körül lassan telítődik.
   - Kipróbálás: az első dolgozó kikelésekor bélyegzőt kapsz.
+- [ ] **M2-07b Megfigyelések** · `m2-07b-observations`
+  - Beszúrt lépés ([ADR-0034](adr/0034-fejlesztesek-megfigyelesek-es-kerti-ev.md)). „Megfigyelések” oldal a terepnaplóban, mindig 3 nyitott feladattal (`content/observations`), abból, amit a kolónia állapota és az évszak lehetővé tesz. A feladat kattintással teljesül: a játékos rákattint egy hangyára, amelyik épp azt csinálja (`RecordObservation`, a modell a tick határán ellenőrzi). Jutalma egy érdekesség a témáról, két szövegszinten, forrással; a teljesítettek visszaolvashatók.
+  - Távolléti pár: nincs, csak a játékos teljesítheti.
+  - Elfogadás: egy feladat csak akkor teljesül, ha a hangya tényleg azt csinálja (teszt); minden érdekességnek van forrása.
+  - Kipróbálás: megnyitod a terepnaplót, kiválasztasz egy feladatot, megkeresed a hangyát, és elolvasod az érdekességet.
 - [ ] **M2-08 Tartalék és fejlesztések** · `m2-08-upgrades`
-  - `ReserveLedger`, `Upgrades`, `ColonyTraits`, `BuyUpgrade`, `content/upgrades` (létszámkorlát, teherbírás, gyorsaság, fiókafejlődés, gyűjtési és ásási hatékonyság), bélyegzőkapuk, `UpgradesPresenter` és fejlesztési panel.
-  - Elfogadás: csak a szükségleten felüli tartalék költhető (teszt); a fejlesztés a `ColonyTraits`-en át hat, a mentésben megmarad.
-  - Kipróbálás: összegyűlik a tartalék, veszel egy fejlesztést, és a hangyák többet visznek.
+  - `ReserveLedger`, valósághű fejlesztések ([ADR-0034](adr/0034-fejlesztesek-megfigyelesek-es-kerti-ev.md)): mindegyik egy valódi hangyaviselkedés vagy építmény, leírással és forrással. A hangyák idővel valósítják meg őket: a tartalék az anyag és az energia, a munka a dolgozóké (`ColonyProjects`, `StartProject`); a biológiai fejlesztés a következő nemzedékkel hat. Bélyegzőkapuk, `UpgradesPresenter` és fejlesztési panel négy területtel (fészek és építmények, levéltetű-gazdálkodás, dolgozók és fiókák, gyűjtés és útvonalak).
+  - Ebben a lépésben négy fejlesztés (a lista az elején véglegesül): bőven etetett lárvák (nagyobb dolgozók), a királynő kiemelt ellátása, új levéltetű-telep egy másik növényen, erősebb toborzás. A két földből épülő az M3-02b-ben jön.
+  - Távolléti pár: a biológiai fejlesztések szabályok; az áthordás és az építés térbeli munka, a mért útidőből.
+  - Elfogadás: csak a szükségleten felüli tartalék költhető (teszt); egy épülő fejlesztés munkát és anyagot fogyaszt, a kész a mentésben megmarad; a jobban etetett lárvákból nagyobb dolgozók kelnek (teszt).
+  - Kipróbálás: összegyűlik a tartalék, elindítod a bőven etetett lárvákat, és a következő nemzedék dolgozói nagyobbak, többet visznek.
 - [ ] **M2-09 Kiegyensúlyozás I** · `m2-09-balance`
   - Forgatókönyvtesztek módonként egy szimulált nyári hétre; a véletlen élelem, a levéltetvek és a fejlesztések árának hangolása a `content/balance` alatt.
   - Elfogadás: a várt létszám- és tartalékgörbe módonként egy hét alatt a tűréshatáron belül.
@@ -323,6 +337,10 @@ A kert, a kolónia és az irányítás egy előre kiásott fészekkel készül e
   - `NestArchitect`, `DigPlan`, `StabilityRule` mint korlát; `MarkChamber` (fiókakamra, készletkamra); az új járatokból és kamrákból zónák lesznek.
   - Elfogadás: az invariánsok tesztje zöld (összefüggő, stabil, minden üreg a metszetsíkhoz ér); a jelölt kamra a jelöléshez közel készül el.
   - Kipróbálás: kijelölsz egy új kamrát a szeletben, és a kolónia kiássa.
+- [ ] **M3-02b Építmények: tetűistálló és napkamra** · `m3-02b-structures`
+  - Beszúrt lépés ([ADR-0034](adr/0034-fejlesztesek-megfigyelesek-es-kerti-ev.md)): a két földből épülő MVP-fejlesztés. A tetűistálló földgolyókból készülő burok a levéltetvek körül a száron, ami védi őket, és több mézharmatot ad; a napkamra egy napsütötte kő alatti kamra, ahol a fiókák gyorsabban fejlődnek.
+  - Távolléti pár: az építés térbeli munka (a mért útidőből, M3-03); a hatás szabály.
+  - Kipróbálás: elindítod a tetűistállót, és látod, ahogy a hangyák földet hordanak a szárra, és nő a burok.
 - [ ] **M3-03 Távolléti ásás** · `m3-03-away-digging`
   - Az ásás a `ThroughputLabor`-ral a távollét alatt is halad, a kupac is nő.
   - Kipróbálás: egy időugrás után nagyobb a fészek és a kupac.
@@ -334,7 +352,8 @@ A kert, a kolónia és az irányítás egy előre kiásott fészekkel készül e
 
 - [ ] **M4-01 Naptár és évszakos látvány** · `m4-01-seasons`
   - `Calendar.dayOfYear`, `SeasonModel` (nappalhossz, napmagasság, léghőmérséklet, évszakos súlyok), debug dátumeltolás (`&date=`), évszakos palettasorok a terepen és a növényeken, dér- és hóréteg, havazás; az évszak hat az időjárás és az élelem esélyeire.
-  - Kipróbálás: a debug panelen átállítod a dátumot, és a kert ősszel sárgul, télen havas.
+  - Kerti év ([ADR-0034](adr/0034-fejlesztesek-megfigyelesek-es-kerti-ev.md)): az új játék párbeszédében választható a valós naptár (alapértelmezés) vagy a kerti év, ahol egy évszak kb. 1–2 valós hét. A választás játékonként rögzített (`config`); csak az évszak gyorsul, a napszak és a fiókák tempója nem. Az évszak a fali időből számolódik, így élőben és távollétben ugyanaz.
+  - Kipróbálás: a debug panelen átállítod a dátumot, és a kert ősszel sárgul, télen havas; egy kerti éves játékban gyorsítva átmegy az évszakokon.
 - [ ] **M4-02 Hőmérséklet és telelés** · `m4-02-overwintering`
   - `SoilTemperature` (mélység szerint csillapodó hőhullám), `ThermalResponse`; hidegben lassuló, küszöb alatt pihenő hangyák, megálló fiókafejlődés és petézés, csökkenő fogyasztás; a hangyák a melegebb mélységbe húzódnak; a levéltetvek tojásként telelnek.
   - Elfogadás: a szabályok lépésméret-függetlenek; egy szimulált tél forgatókönyvtesztje a várt fogyasztást adja.
@@ -348,7 +367,8 @@ A kert, a kolónia és az irányítás egy előre kiásott fészekkel készül e
 - [ ] **M4-05 Kezdés a dátum szerint** · `m4-05-start`
   - `landing` fázis (a szárnyas királynő leszáll, lehullatja a szárnyait, beássa magát; `dealate` klip), `founding` fázis kb. ×200 `bioScale`-lel és befagyasztott távolléttel, „gyorsítva” jelölés; ősszel és télen telelő kis kolónia (királynő, 5–8 dolgozó, néhány lárva), tavasszal ugyanez ébredéskor.
   - Elfogadás: a nyár végi alapítás 15–20 perc alatt eljut az első dolgozókig (forgatókönyvteszt); mindhárom kezdés érvényes, mentett állapotot ad.
-  - Kipróbálás: a dátumot átállítva háromféle új játékot indítasz.
+  - Kerti évben a játék nyáron indul; hogy az alapítással a nyár végén vagy egy kis kolóniával a nyár elején, azt ez a lépés dönti el.
+  - Kipróbálás: a dátumot átállítva háromféle új játékot indítasz, és egy kerti éveset is.
 - [ ] **M4-06 Vezetett bevezető** · `m4-06-tutorial`
   - Naplójegyzetek lépésenként, a kezdő évszakhoz igazítva (nyáron az alapítás, télen a téli tennivalók, tavasszal az ébredés), két szövegszinten.
   - Kipróbálás: egy új játékban a bevezető végigvezet.
@@ -376,8 +396,8 @@ A kert, a kolónia és az irányítás egy előre kiásott fészekkel készül e
 
 Ezeket akkor bontjuk egy ülésnyi lépésekre, amikor sorra kerülnek.
 
-- **M6 Veszélyek és védekezés:** ragadozók (pók, hangyaleső, madár), őrség és védekezési fejlesztések, rivális kolónia.
+- **M6 Veszélyek és védekezés:** elsőként a hangyaleső ([ADR-0034](adr/0034-fejlesztesek-megfigyelesek-es-kerti-ev.md)): tölcsércsapda a laza, száraz talajban, a felszíni jelölésekkel kerülhető el. Utána a többi ragadozó (pók, madár), őrség és védekezési fejlesztések, rivális kolónia.
 - **M7 Hangya-mód:** `PlayerBrain`, hátmögötti kamera ütközéssel, WASD és kattintásos irányítás, feladatok, feromonnyom és feromon-nézet.
 - **M8 Ásás és beomlás:** játékos-ásás, a `StabilityRule` élesítése, figyelmeztetés, omladék, visszaépítés.
-- **M9 Bővítés:** kertbővítés, kinézet, teljes évszakos átalakulás, nászrepülés mint visszatérő esemény, Messor és Camponotus, lexikon, „Tudtad?” kártyák.
+- **M9 Bővítés:** a fejlesztésbolt többi fejlesztése a négy területen, a nászrepülés mint hosszú távú cél és a fejlesztések csúcsa (szárnyas királynők és hímek nevelése, nyári kirepülés; [ADR-0034](adr/0034-fejlesztesek-megfigyelesek-es-kerti-ev.md)), kertbővítés, kinézet, teljes évszakos átalakulás, Messor és Camponotus, lexikon és „Tudtad?” kártyák (a megfigyelések érdekességeire építve).
 - **M10 Csiszolás:** utóeffektek, realisztikusabb látvány, játékvezérlő, felolvasás, felhős mentés, kiadás a viklab.hu alatt, ezres kolónia háttérszimulációval.
