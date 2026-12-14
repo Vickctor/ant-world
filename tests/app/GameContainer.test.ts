@@ -204,7 +204,8 @@ describe('GameContainer', () => {
   it('keeps the queen in the brood chamber while the workers go in and out', () => {
     const { game, frames } = boot({ phase: 'established' });
     const { moves } = game.work.labor;
-    const countIn = (region: number) => moves.region.filter((r) => r === region).length;
+    const countIn = (region: number) =>
+      moves.region.subarray(0, moves.count).filter((r) => r === region).length;
     const brood = zoneFor(game.world.zones, 'brood');
     if (!brood) throw new Error('a brood chamber expected');
     const voxel = 2;
@@ -239,7 +240,9 @@ describe('GameContainer', () => {
     expect(colony?.queen).toBe(ants[0]?.name);
     expect(colony?.workers).toEqual(ants.slice(1).map((ant) => ant.name));
     expect(colony?.outside).toBe(
-      game.work.labor.moves.region.filter((region) => region === REGION_SURFACE).length,
+      game.work.labor.moves.region
+        .subarray(0, game.work.labor.moves.count)
+        .filter((region) => region === REGION_SURFACE).length,
     );
   });
 

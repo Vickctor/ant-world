@@ -251,10 +251,20 @@ A kert, a kolónia és az irányítás egy előre kiásott fészekkel készül e
 
 ## M2 – Kolónia, idő, fejlődés
 
-- [ ] **M2-01 Fiókák és életciklus** · `m2-01-brood`
+- [x] **M2-01 Fiókák és életciklus** · `m2-01-brood` ([ADR-0031](adr/0031-fiokak-es-petezes.md))
   - `Brood` kohorszokkal, `QueenLaying`, `BroodDevelopment`; pete, lárva, báb kellékek; királynőmodell `lay` klippel; kikeléskor új, névvel ellátott dolgozó.
   - Elfogadás: normál módban petétől dolgozóig 2–3 valós nap (forgatókönyvteszt).
   - Kipróbálás: időgyorsítással nézed, ahogy egy petéből dolgozó lesz.
+  - Eredmény:
+    - **Petétől dolgozóig:** 24 °C-on 12 + 18 + 14 = 44 biológiai nap. A Kolónia fázis normál tempójában (×20), a valódi időjárás-lánccal mérve 2,35–2,67 valós nap.
+    - **Petézés:** a tulajdonos döntése szerint nem a létszám szorzata. Naponta 2–40 pete a dolgozók számának telítődő görbéje szerint, szorozva a királynő korával, a fehérje, a cukor és a víz jelzőjével, a fiókakamra páratartalmával és melegével, a dajkák terhével és a hellyel (300 hangyáig). A 12 dolgozós kezdő kolónia királynője naponta kb. 3 petét rak.
+    - **Fejlődés:** a fiókakamra hőmérséklete az időjárásból jön (19–28 °C), a fejlődés üteme 10 és 36 °C között ehhez igazodik. A lárvák fehérjét és cukrot esznek a készletből, a fejlődésükkel arányosan; kevés élelemnél lassabban nőnek.
+    - **Kikelés:** a kész bábból névvel ellátott dolgozó lesz (`AntHatched` esemény). A fiókakamrában kezd, és a következő döntésétől dolgozik. A munka tömbjei előre 300 hangyára foglaltak.
+    - **Királynő:** saját Blender-modell (8,5 mm, nagy potroh, szárnycsonkok) a `lay` klippel, amelyet minden petézés után pár másodpercig játszik. A kijelölés a dolgozók és a királynő tömegéből is választ.
+    - **Fiókák a szeletben:** pete-, lárva- és bábkellék, szakaszonként egy kupacban a fiókakamra alján; a lárva a fejlődésével nő, a teli kupac dombbá magasodik.
+    - **HUD:** a fejléc alatt a létszám és a fiókák („13 hangya · 30 pete · 0 lárva · 15 báb”).
+    - **Debug:** „Fiókák” csoport: a fiókák, a felnőttek a határhoz képest, a petézés tényezőnként, a fejlődés (meleg, a lárvák ellátottsága); +5 pete, +5 lárva, +5 báb.
+    - **Mentés:** 11-es séma (`world.colony.brood`), 10 → 11 migráció és arany mentés.
 - [ ] **M2-02 Dajkálás és munkamegosztás** · `m2-02-nursing`
   - Lárva- és királynőetetés, fiókák áthordása nedvesebb vagy szárazabb kamrába, a `taskAffinity` korgörbéje a játékos arányaival együtt.
   - Elfogadás: a fiatal dolgozók többnyire bent, az idősebbek többnyire kint dolgoznak (forgatókönyvteszt).

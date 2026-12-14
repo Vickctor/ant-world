@@ -3,6 +3,7 @@ import { WEATHER_BALANCE } from '@content/balance/weather';
 import { Moisture } from '../climate/Moisture';
 import { Weather } from '../climate/Weather';
 import { Ant, antId } from '../colony/Ant';
+import { Brood } from '../colony/Brood';
 import { Colony } from '../colony/Colony';
 import { Population } from '../colony/Population';
 import { Queen } from '../colony/Queen';
@@ -88,5 +89,7 @@ function restoreColony(saved: SavedColony): Colony {
     population,
     stores ? new Stores({ ...stores, water: stores.water ?? 0 }) : undefined,
     saved.waste ? new Waste(saved.waste) : undefined,
+    // One from before M2-01 has no young yet.
+    new Brood(saved.brood ?? null),
   );
 }

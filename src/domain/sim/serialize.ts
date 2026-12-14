@@ -48,6 +48,7 @@ function saveColony(colony: Colony): SavedColony {
       water: stores.amount('water'),
     },
     waste: waste.data(),
+    brood: colony.brood.data(),
     ants: population.agents.map((ant) => ({
       id: ant.id,
       caste: ant.caste,

@@ -30,6 +30,8 @@ const FRAME_S = 1 / 60;
 class FakeCrowd {
   readonly places = new Map<number, readonly [number, number, number]>();
   picks = 0;
+  /** How far from the pointer its ant is drawn. */
+  pickedPx = 4;
 
   pick(): number {
     this.picks++;
@@ -91,13 +93,16 @@ function setup() {
     'garden',
   );
   const director = new CameraDirector(switcher, garden, slice, ENTRANCE);
-  const crowds = { garden: new FakeCrowd(), slice: new FakeCrowd() };
+  const crowds = { garden: new FakeCrowd(), slice: new FakeCrowd(), queen: new FakeCrowd() };
   crowds.garden.places.set(1, [100, 0, 50]);
   crowds.slice.places.set(2, [40, 120, 0]);
   const view = new SelectionView({
     selection,
     ants,
-    crowds: crowds as unknown as Record<'garden' | 'slice', RegionCrowd>,
+    crowds: {
+      garden: [crowds.garden],
+      slice: [crowds.slice, crowds.queen],
+    } as unknown as Record<'garden' | 'slice', readonly RegionCrowd[]>,
     switcher,
     director,
     garden,
@@ -121,6 +126,17 @@ describe('SelectionView', () => {
     expect(crowds.slice.picks).toBe(0);
     switcher.show('slice');
     expect(view.pick(0, 0)).toBe(-1);
+  });
+
+  it('picks the nearest ant of the view’s crowds: the queen has her own (M2-01)', () => {
+    const { view, crowds, switcher, run } = setup();
+    switcher.show('slice');
+    run(3);
+    crowds.queen.places.set(3, [40, 110, 0]);
+    crowds.queen.pickedPx = 2;
+    expect(view.pick(0, 0)).toBe(3);
+    crowds.queen.pickedPx = 9;
+    expect(view.pick(0, 0)).toBe(2);
   });
 
   it('rings the picked ant and moves the camera in on it', () => {

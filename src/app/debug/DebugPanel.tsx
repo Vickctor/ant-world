@@ -9,10 +9,12 @@ import type {
   DebugViewModel as View,
 } from '@application/presenters/DebugPresenter';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
+import { BROOD_BALANCE } from '@content/balance/brood';
 import { DEBUG_COLONY } from '@content/balance/colony';
 import { TIME_BALANCE } from '@content/balance/time';
 import { WASTE_BALANCE } from '@content/balance/waste';
 import { WEATHER_KINDS } from '@domain/climate/Weather';
+import type { BroodStage } from '@domain/colony/Brood';
 import { GAME_PHASES } from '@domain/time/GamePhase';
 import { FOOD_KINDS } from '@domain/world/FoodItem';
 import { useViewModel } from '@ui/hooks/useViewModel';
@@ -180,6 +182,12 @@ export function DebugPanel({ controller, view, onNewColony }: DebugPanelProps) {
       )}
       {vm.day && <DayGroup day={vm.day} onSet={(preset) => controller.setTimeOfDay(preset)} />}
       {vm.colony && <ColonyGroup colony={vm.colony} onNewColony={onNewColony} />}
+      {vm.brood && (
+        <BroodGroup
+          brood={vm.brood}
+          onAdd={(stage) => controller.addBrood(stage, BROOD_BALANCE.debugAdd)}
+        />
+      )}
       {vm.labor && (
         <LaborGroup
           labor={vm.labor}
@@ -326,6 +334,66 @@ function LaborGroup(props: {
         <button type="button" data-testid="debug-add-waste" onClick={props.onAddWaste}>
           {t('debug.addWasteButton', { mg: formatInteger(WASTE_BALANCE.debugAddMg) })}
         </button>
+      </Choice>
+    </Group>
+  );
+}
+
+/** The young and the queen's laying (M2-01); eggs or pupae can be added to watch them hatch. */
+function BroodGroup(props: {
+  brood: NonNullable<View['brood']>;
+  onAdd: (stage: BroodStage) => void;
+}) {
+  const { brood } = props;
+  return (
+    <Group title={t('debug.brood')}>
+      <Value
+        label={t('debug.broodNow')}
+        testId="debug-brood"
+        raw={brood.eggs + brood.larvae + brood.pupae}
+      >
+        {t('debug.broodValue', {
+          eggs: formatInteger(brood.eggs),
+          larvae: formatInteger(brood.larvae),
+          pupae: formatInteger(brood.pupae),
+        })}
+      </Value>
+      <Value label={t('debug.broodAnts')} testId="debug-brood-ants" raw={brood.ants}>
+        {t('debug.broodAntsValue', {
+          ants: formatInteger(brood.ants),
+          max: formatInteger(brood.maxAnts),
+        })}
+      </Value>
+      <Value label={t('debug.laying')} testId="debug-laying" raw={brood.perDay}>
+        {t('debug.layingValue', { perDay: formatDecimal(brood.perDay) })}
+      </Value>
+      <Value label={t('debug.layingFactors')} testId="debug-laying-factors">
+        {brood.factors
+          .map((f) =>
+            t('debug.layingFactor', {
+              name: t(`debug.layingFactorName.${f.key}`),
+              value: f.key === 'size' ? formatDecimal(f.value) : formatPrecise(f.value),
+            }),
+          )
+          .join(' · ')}
+      </Value>
+      <Value label={t('debug.broodGrowth')} testId="debug-brood-growth">
+        {t('debug.broodGrowthValue', {
+          warmth: formatPrecise(brood.warmth),
+          fed: formatInteger(brood.fed * 100),
+        })}
+      </Value>
+      <Choice label={t('debug.addBrood')}>
+        {(['egg', 'larva', 'pupa'] as const).map((stage) => (
+          <button
+            key={stage}
+            type="button"
+            data-testid={`debug-add-${stage}`}
+            onClick={() => props.onAdd(stage)}
+          >
+            {t(`debug.addBroodStage.${stage}`, { count: formatInteger(BROOD_BALANCE.debugAdd) })}
+          </button>
+        ))}
       </Choice>
     </Group>
   );

@@ -22,7 +22,9 @@ export const POSE_STATE_FLOATS = 12 + ANCHOR_FLOATS;
  * it stands on. Targets change only through `setTarget` and `clearTarget`, which keep it.
  */
 export class Locomotion {
-  readonly count: number;
+  /** Ants now; grows with the colony (M2-01), up to `capacity`. */
+  count: number;
+  readonly capacity: number;
   readonly region: Uint8Array;
   /** The last cell reached. */
   readonly cell: Int32Array;
@@ -42,8 +44,16 @@ export class Locomotion {
   readonly #countedCell: Int32Array;
   readonly #countedRegion: Uint8Array;
 
-  constructor(count: number, graphs: readonly NavGraph[], occupancy: Occupancy | null = null) {
+  /** `capacity`: room for the colony to grow into (M2-01); at least `count`. */
+  constructor(
+    count: number,
+    graphs: readonly NavGraph[],
+    occupancy: Occupancy | null = null,
+    capacity = count,
+  ) {
     this.count = count;
+    this.capacity = Math.max(count, capacity);
+    count = this.capacity;
     this.#graphs = graphs;
     this.#occupancy = occupancy;
     this.#countedCell = new Int32Array(count).fill(-1);

@@ -8,11 +8,15 @@ import { SeededRng } from '@domain/core/SeededRng';
 import { bioMs } from '@domain/core/units';
 import { SpeciesProfile } from '@domain/species/SpeciesProfile';
 
-/** The starting colony of the game, its queen in chamber `chamber`. */
-export function testColony(seed = 1, chamber = 1): Colony {
+/** The starting colony of the game, its queen in chamber `chamber`; `workers` to grow it. */
+export function testColony(
+  seed = 1,
+  chamber = 1,
+  workers: number = STARTING_COLONY.workers,
+): Colony {
   const rng = new SeededRng(seed);
   return startingColony(
-    STARTING_COLONY,
+    { ...STARTING_COLONY, workers },
     chamber,
     bioMs(0),
     new NameGenerator(ANT_NAMES_HU, rng.fork('names')),

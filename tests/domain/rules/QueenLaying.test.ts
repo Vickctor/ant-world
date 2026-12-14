@@ -1,0 +1,156 @@
+import { BROOD_BALANCE } from '@content/balance/brood';
+import { COLONY_LIMITS, STARTING_COLONY } from '@content/balance/colony';
+import { NEEDS_BALANCE } from '@content/balance/needs';
+import { LASIUS_NIGER } from '@content/species/lasiusNiger';
+import { STAGE_EGG } from '@domain/colony/Brood';
+import { Colony } from '@domain/colony/Colony';
+import { NeedsEvaluator } from '@domain/colony/NeedsEvaluator';
+import { Population } from '@domain/colony/Population';
+import { bioMs, MS_PER_DAY, mg } from '@domain/core/units';
+import {
+  ageFactor,
+  emptyLayingFactors,
+  type LayingFactors,
+  QueenLaying,
+} from '@domain/rules/QueenLaying';
+import { describe, expect, it } from 'vitest';
+import { testColony } from '../../support/colonyFixtures';
+import { applyInSteps, ruleContext, SPECIES } from '../../support/ruleFixtures';
+
+const LAY = LASIUS_NIGER.brood.laying;
+const needs = new NeedsEvaluator(SPECIES, NEEDS_BALANCE);
+
+function laying(): QueenLaying {
+  return new QueenLaying(BROOD_BALANCE, COLONY_LIMITS, needs);
+}
+
+function factors(colony: Colony, at = 0): LayingFactors {
+  const context = ruleContext(colony);
+  context.bioMs = bioMs(at);
+  return laying().factors(context, emptyLayingFactors());
+}
+
+/** Eggs laid in `days`, in `steps` steps. */
+function eggsIn(colony: Colony, days: number, steps: number): number {
+  applyInSteps(laying(), ruleContext(colony), bioMs(days * MS_PER_DAY), steps);
+  return colony.brood.count(STAGE_EGG) + colony.brood.layCredit;
+}
+
+describe('QueenLaying', () => {
+  it('lays a few eggs a day in the starting colony, fed and in her prime', () => {
+    const f = factors(testColony());
+    const workers = STARTING_COLONY.workers;
+    expect(f.size).toBeCloseTo(
+      LAY.minPerDay + ((LAY.maxPerDay - LAY.minPerDay) * workers) / (workers + LAY.halfWorkers),
+    );
+    expect(f.age).toBe(1);
+    expect([f.protein, f.sugar, f.water, f.humidity, f.warmth, f.load, f.room]).toEqual([
+      1, 1, 1, 1, 1, 1, 1,
+    ]);
+    expect(f.perDay).toBeCloseTo(f.size);
+    expect(f.perDay).toBeGreaterThan(3);
+    expect(f.perDay).toBeLessThan(6);
+  });
+
+  it('lays more as the colony grows, but less than in proportion, towards a ceiling', () => {
+    const small = factors(testColony(1, 1, 12)).size;
+    const big = factors(testColony(1, 1, 200)).size;
+    expect(big).toBeGreaterThan(small * 3);
+    expect(big).toBeLessThan((small * 200) / 12);
+    expect(big).toBeLessThan(LAY.maxPerDay);
+  });
+
+  it('stops without protein, and slows without sugar or water', () => {
+    const colony = testColony();
+    const protein = colony.stores.amount('protein');
+    colony.stores.withdraw('protein', mg(protein));
+    expect(factors(colony).protein).toBe(0);
+    expect(factors(colony).perDay).toBe(0);
+    // A quarter of a full meter: half way to where protein holds her back no more.
+    colony.stores.deposit('protein', mg(protein / 4));
+    expect(factors(colony).protein).toBeCloseTo(0.5);
+
+    const thirsty = testColony();
+    thirsty.stores.withdraw('water', mg(thirsty.stores.amount('water')));
+    thirsty.stores.withdraw('sugar', mg(thirsty.stores.amount('sugar')));
+    const f = factors(thirsty);
+    expect(f.water).toBe(BROOD_BALANCE.laying.water.floor);
+    expect(f.sugar).toBe(BROOD_BALANCE.laying.sugar.floor);
+    expect(f.perDay).toBeCloseTo(f.size * f.water * f.sugar);
+  });
+
+  it('answers to the brood chamber’s humidity and warmth', () => {
+    const colony = testColony();
+    const context = ruleContext(colony, { weather: 'rain', nestMoisture: 0, broodMoisture: 0 });
+    const f = laying().factors(context, emptyLayingFactors());
+    expect(f.humidity).toBe(BROOD_BALANCE.laying.humidity.floor);
+    expect(f.warmth).toBeLessThan(1);
+    expect(f.warmth).toBeGreaterThan(0);
+    const warm = ruleContext(colony, { weather: 'heat', nestMoisture: 1, broodMoisture: 1 });
+    expect(laying().factors(warm, emptyLayingFactors()).warmth).toBe(1);
+  });
+
+  it('lays less while the workers have many young to nurse', () => {
+    const colony = testColony();
+    colony.brood.lay(STARTING_COLONY.workers * BROOD_BALANCE.laying.broodPerWorkerHalf, 0, 1);
+    expect(factors(colony).load).toBeCloseTo(0.5);
+  });
+
+  it('lays less near the colony’s limit and nothing at it', () => {
+    const crowded = COLONY_LIMITS.maxAnts * COLONY_LIMITS.crowdedFrom;
+    const colony = testColony(1, 1, crowded - 1);
+    expect(factors(colony).room).toBe(1);
+    colony.brood.lay(Math.round((COLONY_LIMITS.maxAnts - crowded) / 2), 0, 1);
+    expect(factors(colony).room).toBeCloseTo(0.5);
+    colony.brood.lay(COLONY_LIMITS.maxAnts, 1, 1);
+    expect(factors(colony).room).toBe(0);
+    expect(factors(colony).perDay).toBe(0);
+  });
+
+  it('comes into lay in her first year and lays less in old age', () => {
+    expect(ageFactor(0, LAY)).toBe(LAY.youngShare);
+    expect(ageFactor(LAY.primeDays / 2, LAY)).toBeCloseTo((1 + LAY.youngShare) / 2);
+    expect(ageFactor(LAY.primeDays, LAY)).toBe(1);
+    expect(ageFactor(LAY.declineFromDays, LAY)).toBe(1);
+    expect(ageFactor((LAY.declineFromDays + LAY.declineToDays) / 2, LAY)).toBeCloseTo(
+      (1 + LAY.floor) / 2,
+    );
+    expect(ageFactor(LAY.declineToDays * 2, LAY)).toBe(LAY.floor);
+    // The starting queen is past her first year.
+    const colony = testColony();
+    const queen = colony.queen;
+    expect(queen && factors(colony, queen.bornAt + 30 * MS_PER_DAY).age).toBe(
+      LAY.youngShare + ((1 - LAY.youngShare) * 30) / LAY.primeDays,
+    );
+  });
+
+  it('lays nothing without a queen', () => {
+    const { population, stores } = testColony();
+    const workers = new Population(population.nextId);
+    for (const ant of population.agents) if (ant.caste === 'worker') workers.add(ant);
+    const colony = new Colony(workers, stores);
+    expect(colony.queen).toBeNull();
+    expect(factors(colony).perDay).toBe(0);
+    expect(eggsIn(colony, 3, 3)).toBe(0);
+  });
+
+  it('lays as many eggs in many short steps as in one long one', () => {
+    const one = eggsIn(testColony(), 3, 1);
+    const many = eggsIn(testColony(), 3, 3 * 24 * 60);
+    expect(one).toBeGreaterThan(10);
+    expect(Math.abs(many - one) / one).toBeLessThan(0.02);
+  });
+
+  it('keeps the fraction of an egg for the next step', () => {
+    const colony = testColony();
+    const context = ruleContext(colony);
+    const rule = laying();
+    const perDay = rule.factors(context, emptyLayingFactors()).perDay;
+    rule.apply(context, bioMs((0.5 / perDay) * MS_PER_DAY));
+    expect(colony.brood.total).toBe(0);
+    expect(colony.brood.layCredit).toBeCloseTo(0.5);
+    rule.apply(context, bioMs((0.6 / perDay) * MS_PER_DAY));
+    expect(colony.brood.total).toBe(1);
+    expect(colony.brood.layCredit).toBeCloseTo(0.1);
+  });
+});

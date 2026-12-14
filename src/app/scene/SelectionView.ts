@@ -27,8 +27,8 @@ const FRAME_SLICE_ZOOM = 3;
 export interface SelectionViewParts {
   readonly selection: SelectionController;
   readonly ants: SnapshotBuffer;
-  /** The crowd drawn in each view. */
-  readonly crowds: Readonly<Record<SceneView, RegionCrowd>>;
+  /** The crowds drawn in each view (the slice's queen has her own, M2-01). */
+  readonly crowds: Readonly<Record<SceneView, readonly RegionCrowd[]>>;
   readonly switcher: ViewSwitcher;
   readonly director: CameraDirector;
   readonly garden: GardenCameraRig;
@@ -89,7 +89,16 @@ export class SelectionView {
     target.ndcY = ndcY;
     target.heightPx = viewportHeight();
     target.widthPx = target.heightPx * camera.aspect;
-    return crowds[switcher.visible].pick(camera, target);
+    let best = -1;
+    let bestPx = Number.POSITIVE_INFINITY;
+    for (const crowd of crowds[switcher.visible]) {
+      const id = crowd.pick(camera, target);
+      if (id >= 0 && crowd.pickedPx < bestPx) {
+        best = id;
+        bestPx = crowd.pickedPx;
+      }
+    }
+    return best;
   }
 
   /** Per frame, after the crowds are written: the ring, and the camera on the ant. */
@@ -112,7 +121,11 @@ export class SelectionView {
       selection.clear();
       return;
     }
-    const scale = this.#parts.crowds[switcher.visible].poseOf(id, this.#position, this.#quaternion);
+    let scale = -1;
+    for (const crowd of this.#parts.crowds[switcher.visible]) {
+      scale = crowd.poseOf(id, this.#position, this.#quaternion);
+      if (scale >= 0) break;
+    }
     if (scale < 0) {
       this.highlight.hide();
     } else {

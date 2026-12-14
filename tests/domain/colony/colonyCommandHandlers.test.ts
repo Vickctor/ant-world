@@ -80,3 +80,33 @@ describe('DebugAddWaste', () => {
     );
   });
 });
+
+describe('DebugAddBrood', () => {
+  const { DebugAddBrood } = COLONY_COMMAND_HANDLERS;
+
+  it('puts young at the start of a stage into the brood', () => {
+    const state = withColony();
+    const command = { type: 'DebugAddBrood', stage: 'pupa', count: 5 } as const;
+    expect(DebugAddBrood.validate(state, command)).toBeNull();
+    DebugAddBrood.apply(state, command);
+    expect(state.colony?.brood.data().cohorts).toEqual([
+      { stage: 'pupa', count: 5, progress: 0, laidAt: state.clock.bioMs },
+    ]);
+  });
+
+  it('turns down a bad stage or count, and does nothing without a colony', () => {
+    const state = withColony();
+    const bad = [
+      { stage: 'adult', count: 1 },
+      { stage: 'egg', count: 0 },
+      { stage: 'egg', count: 1.5 },
+      { stage: 'egg', count: 101 },
+    ];
+    for (const { stage, count } of bad) {
+      const command = { type: 'DebugAddBrood', stage, count } as never;
+      expect(DebugAddBrood.validate(state, command)).toBe('invalid-value');
+    }
+    const command = { type: 'DebugAddBrood', stage: 'egg', count: 1 } as const;
+    expect(DebugAddBrood.validate(createState(), command)).toBe('no-change');
+  });
+});

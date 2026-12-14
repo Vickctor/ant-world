@@ -55,6 +55,16 @@ test.describe('debug panel (/?debug)', () => {
     await expect(page.getByTestId('hud-day')).not.toHaveText('1. nap', { timeout: 15_000 });
   });
 
+  test('adds young to the brood chamber, and the census counts them (M2-01)', async ({ page }) => {
+    await page.getByTestId('debug-phase-established').click();
+    await expect(page.getByTestId('hud-census')).toBeVisible();
+    await page.getByTestId('debug-add-larva').click();
+    await page.getByTestId('debug-add-pupa').click();
+    await expect(page.getByTestId('hud-census')).toContainText('5 lárva');
+    await expect(page.getByTestId('hud-census')).toContainText('5 báb');
+    await expect(page.getByTestId('debug-brood')).toContainText('5 báb');
+  });
+
   test('accelerates the garden’s time, and food turns up', async ({ page }) => {
     await expect(page.getByTestId('debug-food')).toHaveAttribute('data-value', '0');
     await page.getByTestId('debug-world-600').click();

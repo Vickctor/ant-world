@@ -23,7 +23,7 @@ from ..meshgen.primitives import MeshBuilder
 from .rig import ANT_BONES, SOCKETS, RigBuilder, rig_from_armature
 from .spec import AntSpec
 
-CLIP_NAMES = tuple(make.__name__ for make in gait.CLIPS)
+WORKER_CLIPS = tuple(make.__name__ for make in gait.CLIPS)
 
 
 @dataclass
@@ -32,6 +32,8 @@ class Creature:
     label: str
     spec: AntSpec
     budget: tuple[int, int, int]
+    clips: tuple[str, ...] = WORKER_CLIPS
+    """Its clips by name (gait.MAKERS); the worker's by default, the queen adds `lay`."""
 
     @property
     def rig_name(self) -> str:
@@ -43,7 +45,7 @@ class Creature:
     def parts(self) -> list[str]:
         """The owner units of an adopted file (docs/ASSETS.md)."""
         return [*(f"mesh.{self.lod_name(level)}" for level in range(validate.LOD_COUNT)), "rig",
-                *(f"action.{name}" for name in CLIP_NAMES), "materials"]
+                *(f"action.{name}" for name in self.clips), "materials"]
 
 
 @dataclass
@@ -62,7 +64,7 @@ def build(creature: Creature) -> Model:
     material = materials.palette_material()
     lods = [_lod(creature, level, armature, collection, material)
             for level in range(validate.LOD_COUNT)]
-    return Model(armature, lods, _write_clips(creature, armature, CLIP_NAMES))
+    return Model(armature, lods, _write_clips(creature, armature, creature.clips))
 
 
 def find(creature: Creature) -> Model:
@@ -76,7 +78,7 @@ def find(creature: Creature) -> Model:
         if obj is None or obj.type != "MESH":
             raise env.PipelineError(f"{creature.item_id}: nincs „{creature.lod_name(level)}” háló")
         lods.append(obj)
-    actions = {name: action for name in CLIP_NAMES
+    actions = {name: action for name in creature.clips
                if (action := bpy.data.actions.get(name)) is not None}
     return Model(armature, lods, actions)
 
@@ -121,7 +123,7 @@ def regenerate(creature: Creature, model: Model, script_parts: set[str]) -> Mode
         for obj in lods:
             obj.data.materials.clear()
             obj.data.materials.append(palette_material)
-    stale = [name for name in CLIP_NAMES if f"action.{name}" in script_parts]
+    stale = [name for name in creature.clips if f"action.{name}" in script_parts]
     actions = {name: action for name, action in model.actions.items() if name not in stale}
     for name in stale:
         if name in model.actions:
@@ -207,9 +209,9 @@ def _write_clips(creature: Creature, armature: bpy.types.Object,
     """Writes the named clips, starting from the armature's actual rest pose."""
     rig = rig_from_armature(armature, creature.spec)
     actions = {}
-    for make in gait.CLIPS:
-        if make.__name__ in names:
-            actions[make.__name__] = write_action(rig, make(rig, creature.spec))
+    for name in creature.clips:
+        if name in names:
+            actions[name] = write_action(rig, gait.MAKERS[name](rig, creature.spec))
     writer.assign(armature, None)
     return actions
 

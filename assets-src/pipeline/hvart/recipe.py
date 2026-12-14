@@ -16,6 +16,7 @@ from pathlib import Path
 import bpy
 
 from . import env, export, fingerprint, materials, palette, preview, validate
+from .anim import gait
 from .creature import build as creature_build
 from .creature.spec import AntSpec
 from .meshgen.primitives import MeshBuilder
@@ -92,12 +93,17 @@ class RecipeContext:
         self._textures.append(_Texture(item_id, label, writer, filter, extension))
 
     def creature(self, item_id: str, label: str, spec: AntSpec,
-                 budget: tuple[int, int, int]) -> None:
+                 budget: tuple[int, int, int],
+                 clips: tuple[str, ...] = creature_build.WORKER_CLIPS) -> None:
         """Declares a rigged creature built from `spec`: skeleton, three levels of detail and
-        the contract clips. One per recipe, and not mixed with props (one .glb per asset)."""
+        its clips (the contract's, and the queen's `lay`). One per recipe, and not mixed with
+        props (one .glb per asset)."""
         if self._creatures or self._props:
             raise env.PipelineError(f"{item_id}: a creature needs a recipe of its own")
-        self._creatures.append(creature_build.Creature(item_id, label, spec, budget))
+        unknown = [name for name in clips if name not in gait.MAKERS]
+        if unknown:
+            raise env.PipelineError(f"{item_id}: ismeretlen klip: {', '.join(unknown)}")
+        self._creatures.append(creature_build.Creature(item_id, label, spec, budget, clips))
 
     # -- the pipeline steps --------------------------------------------------------------------
 

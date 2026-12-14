@@ -1,6 +1,7 @@
 import type { SavedMoisture } from '../climate/Moisture';
 import type { SavedWeather } from '../climate/Weather';
 import type { Caste } from '../colony/Ant';
+import type { SavedBrood } from '../colony/Brood';
 import type { WasteAmounts } from '../colony/Waste';
 import type { RngState } from '../core/Rng';
 import type { SavedLabor } from '../labor/ColonyLabor';
@@ -19,7 +20,7 @@ import type { SystemTiming } from './SystemScheduler';
  * refused (ADR-0018). Raising it needs a migration and a golden save of the old version
  * (`tests/golden-saves`).
  */
-export const SAVE_SCHEMA_VERSION = 10;
+export const SAVE_SCHEMA_VERSION = 11;
 
 /**
  * The whole model as plain data: what `serialize` writes and `hydrate` reads. Typed arrays
@@ -119,6 +120,11 @@ export interface SavedColony {
    * which starts clean.
    */
   readonly waste: WasteAmounts | null;
+  /**
+   * The young in cohorts and the queen's laying credit (M2-01, schema 11); null in an older
+   * save, which starts without brood.
+   */
+  readonly brood: SavedBrood | null;
 }
 
 /** The stores in mg; `water` is null in a save from before M1-09 (schema 8), which gets the

@@ -1,0 +1,42 @@
+import type { EventSink } from '../core/DomainEvent';
+import type { BioMs } from '../core/units';
+import { Ant } from './Ant';
+import type { Colony } from './Colony';
+import type { NameGenerator } from './NameGenerator';
+
+/** Where a finished pupa becomes a worker (M2-01). */
+export interface Hatchery {
+  /**
+   * Makes up to `count` new workers, hatched at `bornAt`; returns how many there was room
+   * for. The rest wait as pupae.
+   */
+  hatch(colony: Colony, count: number, bornAt: BioMs, events: EventSink): number;
+}
+
+/**
+ * New workers with a name each (M2-01): the colony's next ids, a free name from the seeded
+ * name stream, an `AntHatched` event each. The colony holds at most `capacity` ants, the room
+ * its ants' arrays were made with (COLONY_LIMITS); the work takes them up on its next step.
+ */
+export class ColonyHatchery implements Hatchery {
+  readonly #names: NameGenerator;
+  readonly #capacity: number;
+
+  constructor(names: NameGenerator, capacity: number) {
+    if (!Number.isInteger(capacity) || capacity < 1)
+      throw new RangeError(`Bad capacity ${capacity}`);
+    this.#names = names;
+    this.#capacity = capacity;
+  }
+
+  hatch(colony: Colony, count: number, bornAt: BioMs, events: EventSink): number {
+    const { population } = colony;
+    const room = Math.max(0, Math.min(count, this.#capacity - population.size));
+    for (let n = 0; n < room; n++) {
+      const ant = new Ant(population.takeId(), 'worker', bornAt, this.#names.worker(population));
+      population.add(ant);
+      events.emit({ type: 'AntHatched', antId: ant.id });
+    }
+    return room;
+  }
+}

@@ -1,12 +1,13 @@
 import type { Hashable, StateHasher } from '../core/StateHasher';
+import { Brood } from './Brood';
 import type { Population } from './Population';
 import { Queen } from './Queen';
 import { Stores } from './Stores';
 import { Waste } from './Waste';
 
 /**
- * The player's colony (docs/ARCHITECTURE.md "Kolónia"): its queen, its ants, its food stores
- * and its waste. Brood and statistics join it in later steps (M2-01).
+ * The player's colony (docs/ARCHITECTURE.md "Kolónia"): its queen, its ants, its food stores,
+ * its waste and its young (M2-01). Statistics join it later.
  */
 export class Colony implements Hashable {
   readonly population: Population;
@@ -14,11 +15,14 @@ export class Colony implements Hashable {
   readonly stores: Stores;
   /** What is left of the food, in the nest and on the midden (M1-10). */
   readonly waste: Waste;
+  /** The young: eggs, larvae and pupae, in cohorts (M2-01). */
+  readonly brood: Brood;
 
   constructor(
     population: Population,
     stores: Stores = new Stores({ sugar: 0, protein: 0, water: 0 }),
     waste: Waste = new Waste(),
+    brood: Brood = new Brood(),
   ) {
     let queens = 0;
     for (const ant of population.agents) {
@@ -33,6 +37,7 @@ export class Colony implements Hashable {
     this.population = population;
     this.stores = stores;
     this.waste = waste;
+    this.brood = brood;
   }
 
   /** Null once she is gone (and before a founding queen arrives, M4). */
@@ -44,6 +49,6 @@ export class Colony implements Hashable {
   }
 
   hashInto(hasher: StateHasher): void {
-    hasher.add(this.population).add(this.stores).add(this.waste);
+    hasher.add(this.population).add(this.stores).add(this.waste).add(this.brood);
   }
 }

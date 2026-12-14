@@ -1,8 +1,34 @@
 import type { CommandHandlers } from '../sim/CommandHandler';
 import { antId, isAntName } from './Ant';
+import { BROOD_STAGES, type BroodStage } from './Brood';
 
-/** Handlers of the colony's commands: renaming an ant, and the debug panel's waste (M1-10). */
+/** Most young the debug panel adds at once. */
+const MAX_DEBUG_BROOD = 100;
+
+/**
+ * Handlers of the colony's commands: renaming an ant, and the debug panel's waste (M1-10) and
+ * brood (M2-01).
+ */
 export const COLONY_COMMAND_HANDLERS = {
+  DebugAddBrood: {
+    validate(state, command) {
+      const stage = BROOD_STAGES.indexOf(command.stage as BroodStage);
+      const { count } = command;
+      if (stage < 0 || !Number.isInteger(count) || count < 1 || count > MAX_DEBUG_BROOD) {
+        return 'invalid-value';
+      }
+      const brood = state.colony?.brood;
+      if (!brood) return 'no-change';
+      return brood.size < brood.capacity ? null : 'no-change';
+    },
+    apply(state, command) {
+      state.colony?.brood.add(
+        BROOD_STAGES.indexOf(command.stage),
+        command.count,
+        state.clock.bioMs,
+      );
+    },
+  },
   DebugAddWaste: {
     validate(state, command) {
       if (!Number.isFinite(command.mg) || command.mg <= 0) return 'invalid-value';
@@ -23,4 +49,4 @@ export const COLONY_COMMAND_HANDLERS = {
       state.colony?.population.byId(antId(command.antId))?.rename(command.name);
     },
   },
-} satisfies Pick<CommandHandlers, 'RenameAnt' | 'DebugAddWaste'>;
+} satisfies Pick<CommandHandlers, 'RenameAnt' | 'DebugAddWaste' | 'DebugAddBrood'>;

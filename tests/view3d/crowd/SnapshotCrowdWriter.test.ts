@@ -3,6 +3,7 @@ import {
   ANT_CASTE_QUEEN,
   ANT_CLIP_CARRY_WALK,
   ANT_CLIP_IDLE,
+  ANT_CLIP_LAY,
   ANT_CLIP_TEND,
   ANT_CLIP_WALK,
 } from '@domain/sim/RenderSnapshot';
@@ -200,6 +201,8 @@ describe('SnapshotCrowdWriter', () => {
     expect(clips[ANT_CLIP_CARRY_WALK]).toEqual(WALK);
     expect(clips[ANT_CLIP_TEND]).toEqual(IDLE);
     expect(clips[ANT_CLIP_IDLE]).toEqual(IDLE);
+    // Only the queen's model lays (M2-01).
+    expect(clips[ANT_CLIP_LAY]).toEqual(IDLE);
     expect(() => crowdClips({ walk: WALK })).toThrow(/idle/);
   });
 
@@ -214,5 +217,19 @@ describe('SnapshotCrowdWriter', () => {
     const bySize = new SnapshotCrowdWriter(ANIMATION, 1, 2, 0, [1, 1.6]);
     bySize.write(buffer.previous, buffer.current, 1, 1, 0.016, instances, looks);
     expect(instances[3]).toBeCloseTo(worker * 1.6, 5);
+  });
+
+  it('leaves a caste sized 0 to another crowd: the queen has her own model (M2-01)', () => {
+    const { buffer, instances, looks } = setup();
+    publish(buffer, 0, 0);
+    publish(buffer, 100, 1);
+    buffer.current.antVisual[5] = ANT_CASTE_QUEEN;
+    const workers = new SnapshotCrowdWriter(ANIMATION, 1, 2, 0, [1, 0]);
+    workers.write(buffer.previous, buffer.current, 1, 1, 0.016, instances, looks);
+    expect(workers.written).toBe(0);
+    const queen = new SnapshotCrowdWriter(ANIMATION, 1, 2, 0, [0, 1]);
+    queen.write(buffer.previous, buffer.current, 1, 1, 0.016, instances, looks);
+    expect(queen.written).toBe(1);
+    expect(queen.idAt(0, 0)).toBe(2);
   });
 });

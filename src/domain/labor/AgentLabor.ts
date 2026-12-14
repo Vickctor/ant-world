@@ -4,6 +4,7 @@ import {
   ANT_CLIP_CARRY_WALK,
   ANT_CLIP_FEED,
   ANT_CLIP_IDLE,
+  ANT_CLIP_LAY,
   ANT_CLIP_REST,
   ANT_CLIP_TEND,
   ANT_CLIP_WALK,
@@ -47,6 +48,11 @@ export class AgentLabor implements LaborModel {
   readonly #planner: DemandPlanner;
   readonly #sink: RenderSnapshotSink;
   readonly #walking: Uint8Array;
+  readonly #placeNew: ((i: number) => void) | null;
+  readonly #layShowMs: number;
+  /** The brood's layings as last seen (−1: not yet), and until when the queen shows laying. */
+  #layings = -1;
+  #layUntilMs = 0;
   readonly #ground: AvoidableGround | null;
   readonly #avoidCost: number;
   /** The garden's food as of the last step, to tell drinking from biting. */
@@ -64,6 +70,10 @@ export class AgentLabor implements LaborModel {
     /** The garden's grid the avoid marks put their cost on (M1-08), and the cost. */
     readonly ground?: AvoidableGround | null;
     readonly avoidCost?: number;
+    /** Puts a newly hatched ant's slot in the world (M2-01): where it starts, its pace. */
+    readonly placeNew?: (i: number) => void;
+    /** How long the queen shows laying after she laid (simulated ms, M2-01). */
+    readonly layShowMs?: number;
   }) {
     this.#labor = parts.labor;
     this.#brain = parts.brain;
@@ -73,7 +83,9 @@ export class AgentLabor implements LaborModel {
     this.#sink = parts.sink;
     this.#ground = parts.ground ?? null;
     this.#avoidCost = parts.avoidCost ?? 0;
-    this.#walking = new Uint8Array(parts.labor.agents.count);
+    this.#walking = new Uint8Array(parts.labor.agents.capacity);
+    this.#placeNew = parts.placeNew ?? null;
+    this.#layShowMs = parts.layShowMs ?? 0;
   }
 
   /** Whether ant slot `i` walked in the last tick. */
@@ -82,6 +94,12 @@ export class AgentLabor implements LaborModel {
   }
 
   step(ctx: BrainContext): void {
+    this.#adoptHatched(ctx);
+    const layings = ctx.colony.brood.layings;
+    if (layings !== this.#layings) {
+      if (this.#layings >= 0) this.#layUntilMs = ctx.simMs + this.#layShowMs;
+      this.#layings = layings;
+    }
     this.#nest.sync();
     this.#followMarks(ctx);
     this.#paths.beginTick();
@@ -89,6 +107,22 @@ export class AgentLabor implements LaborModel {
     const count = this.#labor.agents.count;
     for (let i = 0; i < count; i++) this.#walking[i] = this.#brain.think(i, ctx);
     this.writeSnapshot(ctx.tick, ctx.simMs);
+  }
+
+  /**
+   * Takes up the workers that hatched since the last step (M2-01): the colony's new ants get
+   * the next slots, in the order the population got them, and start in the brood chamber.
+   */
+  #adoptHatched(ctx: BrainContext): void {
+    const ants = ctx.colony.population.agents;
+    const { agents, moves } = this.#labor;
+    while (agents.count < ants.length && agents.count < agents.capacity) {
+      const ant = ants[agents.count];
+      if (!ant) break;
+      const i = agents.adopt(ant);
+      moves.count = agents.count;
+      this.#placeNew?.(i);
+    }
   }
 
   /**
@@ -124,7 +158,7 @@ export class AgentLabor implements LaborModel {
       snapshot.antVisual[v + 1] = agents.castes[i] ?? 0;
       const code = agents.carryKind[i] ?? CARRY_NOTHING;
       const kind = carriedKind(code);
-      snapshot.antVisual[v + 2] = this.#clip(i, kind !== null && agents.carriedMg(i) > 0);
+      snapshot.antVisual[v + 2] = this.#clip(i, kind !== null && agents.carriedMg(i) > 0, simMs);
       let piece = CARRY_NOTHING;
       let crop = 0;
       // Waste (M1-10) is carried in the mandibles, like a bite.
@@ -139,10 +173,14 @@ export class AgentLabor implements LaborModel {
     this.#sink.endWrite();
   }
 
-  /** What ant `i` looks like it does: walks (loaded or not), hands food over, tends, dozes. */
-  #clip(i: number, loaded: boolean): number {
+  /**
+   * What ant `i` looks like it does: walks (loaded or not), hands food over, tends, dozes; the
+   * queen lays for a while after an egg (M2-01).
+   */
+  #clip(i: number, loaded: boolean, simMs: number): number {
     if (this.#walking[i] === 1) return loaded ? ANT_CLIP_CARRY_WALK : ANT_CLIP_WALK;
     const agents = this.#labor.agents;
+    if (simMs < this.#layUntilMs && agents.caste(i) === 'queen') return ANT_CLIP_LAY;
     const step = agents.step[i];
     if (step === STEP_DOZE) return ANT_CLIP_REST;
     if (agents.state[i] !== STATE_WORKING) return ANT_CLIP_IDLE;

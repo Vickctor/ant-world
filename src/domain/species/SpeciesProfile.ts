@@ -1,4 +1,6 @@
+import { type ThermalCurve, thermalRate } from '../climate/ThermalResponse';
 import { CASTES, type Caste } from '../colony/Ant';
+import { BROOD_STAGES, type BroodStage, STAGE_LARVA } from '../colony/Brood';
 import { RESOURCES, type Resource, type ResourceAmounts } from '../colony/Stores';
 import { WORK_KINDS, type WorkKind } from '../labor/WorkKind';
 
@@ -13,6 +15,38 @@ export interface CasteCounts {
   countBy(caste: Caste): number;
 }
 
+/** Anything that can count its young by stage (the brood: STAGE_* indices). */
+export interface StageCounts {
+  count(stage: number): number;
+}
+
+/**
+ * How a queen's laying grows with her colony (M2-01): a slow constant rate, rising towards a
+ * ceiling as the workers grow, half way at `halfWorkers`; then her age: still coming into lay
+ * until `primeDays`, laying less from `declineFromDays` to `floor` of it at `declineToDays`.
+ */
+export interface LayingData {
+  readonly minPerDay: number;
+  readonly maxPerDay: number;
+  readonly halfWorkers: number;
+  readonly primeDays: number;
+  /** Share of her full laying on her first day. */
+  readonly youngShare: number;
+  readonly declineFromDays: number;
+  readonly declineToDays: number;
+  readonly floor: number;
+}
+
+/** The young's biology (M2-01, ADR-0031). */
+export interface BroodData {
+  /** Biological days a stage takes at the reference temperature, the larvae well fed. */
+  readonly stageDays: Readonly<Record<BroodStage, number>>;
+  /** What one larva eats per biological day (mg); eggs and pupae eat nothing. */
+  readonly larvaDailyMg: ResourceAmounts;
+  readonly thermal: ThermalCurve;
+  readonly laying: LayingData;
+}
+
 /** A species' biology as numbers (content/species); the profile checks and serves them. */
 export interface SpeciesData {
   readonly id: string;
@@ -23,6 +57,7 @@ export interface SpeciesData {
   readonly dailyFoodMg: Readonly<Record<Caste, ResourceAmounts>>;
   /** How keen a worker is on each kind of work by its age (docs/ARCHITECTURE.md "NPC-hangyák"). */
   readonly workAffinity: Readonly<Record<WorkKind, AgeCurve>>;
+  readonly brood: BroodData;
 }
 
 /**
@@ -33,11 +68,41 @@ export interface SpeciesData {
  */
 export class SpeciesProfile {
   readonly id: string;
+  /** How the queen lays (M2-01). */
+  readonly laying: LayingData;
+  readonly thermal: ThermalCurve;
   readonly #daily: Float64Array;
   readonly #affinity: Float64Array;
+  readonly #stageDays: Float64Array;
+  readonly #larvaDaily: Float64Array;
 
   constructor(data: SpeciesData) {
     this.id = data.id;
+    const { brood } = data;
+    this.#stageDays = Float64Array.from(BROOD_STAGES, (stage) => {
+      const days = brood.stageDays[stage];
+      if (!(days > 0)) throw new RangeError(`${data.id}: bad ${stage} duration ${days}`);
+      return days;
+    });
+    this.#larvaDaily = Float64Array.from(RESOURCES, (resource) => {
+      const amount = brood.larvaDailyMg[resource];
+      if (!(amount >= 0)) throw new RangeError(`${data.id}: bad larva ${resource}: ${amount}`);
+      return amount;
+    });
+    const { minC, referenceC, optimumC, maxC } = brood.thermal;
+    if (!(minC < referenceC && referenceC <= optimumC && optimumC < maxC)) {
+      throw new RangeError(`${data.id}: bad thermal curve`);
+    }
+    const lay = brood.laying;
+    if (
+      !(lay.minPerDay >= 0 && lay.maxPerDay >= lay.minPerDay && lay.halfWorkers > 0) ||
+      !(lay.primeDays > 0 && lay.youngShare >= 0 && lay.youngShare <= 1) ||
+      !(lay.declineToDays > lay.declineFromDays && lay.floor >= 0 && lay.floor <= 1)
+    ) {
+      throw new RangeError(`${data.id}: bad laying data`);
+    }
+    this.laying = lay;
+    this.thermal = brood.thermal;
     this.#daily = new Float64Array(CASTES.length * RESOURCES.length);
     for (const caste of CASTES) {
       for (const resource of RESOURCES) {
@@ -77,6 +142,30 @@ export class SpeciesProfile {
     for (const caste of CASTES)
       perDay += population.countBy(caste) * this.dailyNeed(caste, resource);
     return perDay;
+  }
+
+  /**
+   * mg of `resource` the colony uses per biological day, the larvae with the ants (M2-01): what
+   * the meters measure the stores against.
+   */
+  dailyUse(population: CasteCounts, brood: StageCounts | null, resource: Resource): number {
+    const larvae = brood ? brood.count(STAGE_LARVA) : 0;
+    return this.colonyNeed(population, resource) + larvae * this.larvaNeed(resource);
+  }
+
+  /** mg of `resource` one larva eats per biological day. */
+  larvaNeed(resource: Resource): number {
+    return this.#larvaDaily[RESOURCES.indexOf(resource)] ?? 0;
+  }
+
+  /** Biological days `stage` (STAGE_* index) takes at the reference temperature, well fed. */
+  stageDays(stage: number): number {
+    return this.#stageDays[stage] ?? 1;
+  }
+
+  /** The development and laying rate at `tempC`, relative to the reference temperature. */
+  thermalRate(tempC: number): number {
+    return thermalRate(tempC, this.thermal);
   }
 
   /** mg of `resource` one ant of `caste` uses per biological day. */

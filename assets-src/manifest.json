@@ -1,10 +1,124 @@
 {
   "version": 1,
   "assets": {
+    "ant_queen": {
+      "recipe": "recipes/ant_queen.py",
+      "mode": "generated",
+      "sourceHash": "5f5986e3f38f568e60dcf55782df3d5c4ee486a7142ae808495cd063da64d7c5",
+      "outputs": {
+        "model": "raw/ant_queen.glb",
+        "preview": "previews/ant_queen.png"
+      },
+      "items": {
+        "ant_queen": {
+          "kind": "creature",
+          "label": "királynő",
+          "triangles": [1580, 412, 120],
+          "bones": [
+            "root",
+            "mesosoma",
+            "head",
+            "antenna_scape.L",
+            "antenna_scape.R",
+            "antenna_funiculus.L",
+            "antenna_funiculus.R",
+            "mandible.L",
+            "mandible.R",
+            "socket_mouth",
+            "gaster",
+            "leg_front_coxa.L",
+            "leg_front_femur.L",
+            "leg_front_tibia.L",
+            "leg_front_coxa.R",
+            "leg_front_femur.R",
+            "leg_front_tibia.R",
+            "leg_mid_coxa.L",
+            "leg_mid_femur.L",
+            "leg_mid_tibia.L",
+            "leg_mid_coxa.R",
+            "leg_mid_femur.R",
+            "leg_mid_tibia.R",
+            "leg_hind_coxa.L",
+            "leg_hind_femur.L",
+            "leg_hind_tibia.L",
+            "leg_hind_coxa.R",
+            "leg_hind_femur.R",
+            "leg_hind_tibia.R"
+          ],
+          "sockets": ["socket_mouth"],
+          "clips": {
+            "idle": {
+              "frames": 60,
+              "fps": 30,
+              "loop": true,
+              "minFeetDown": 6,
+              "footSlip": 0
+            },
+            "walk": {
+              "frames": 24,
+              "fps": 30,
+              "loop": true,
+              "minFeetDown": 3,
+              "footSlip": 0
+            },
+            "carry_walk": {
+              "frames": 24,
+              "fps": 30,
+              "loop": true,
+              "minFeetDown": 3,
+              "footSlip": 0
+            },
+            "feed": {
+              "frames": 48,
+              "fps": 30,
+              "loop": true,
+              "minFeetDown": 6,
+              "footSlip": 0
+            },
+            "tend": {
+              "frames": 48,
+              "fps": 30,
+              "loop": true,
+              "minFeetDown": 6,
+              "footSlip": 0
+            },
+            "rest": {
+              "frames": 90,
+              "fps": 30,
+              "loop": true,
+              "minFeetDown": 6,
+              "footSlip": 0
+            },
+            "lay": {
+              "frames": 72,
+              "fps": 30,
+              "loop": true,
+              "minFeetDown": 6,
+              "footSlip": 0
+            }
+          },
+          "strideLength": 5.1,
+          "bodyLength": 8.5,
+          "feet": {
+            "leg_front_tibia.L": [1.7838, 0, 2.1941],
+            "leg_front_tibia.R": [-1.7838, 0, 2.1941],
+            "leg_mid_tibia.L": [2.4974, 0, -0.2141],
+            "leg_mid_tibia.R": [-2.4974, 0, -0.2141],
+            "leg_hind_tibia.L": [2.2298, 0, -2.4439],
+            "leg_hind_tibia.R": [-2.2298, 0, -2.4439]
+          },
+          "placeholder": {
+            "shape": "ellipsoid",
+            "size": [5.07, 2.693, 9.919],
+            "color": "#2b211b"
+          }
+        }
+      }
+    },
     "ant_worker": {
       "recipe": "recipes/ant_worker.py",
       "mode": "generated",
-      "sourceHash": "82631da1cb6550ee06e7c25c09fc644ed0e4a1bfd31144c8214fcc2471287629",
+      "sourceHash": "f83345bbe81a2544bff31d94d27b85c1efef96d30cc949cadafef9cb62a23061",
       "outputs": {
         "model": "raw/ant_worker.glb",
         "preview": "previews/ant_worker.png"
@@ -111,7 +225,7 @@
     "backdrop": {
       "recipe": "recipes/backdrop.py",
       "mode": "generated",
-      "sourceHash": "b04b278a324c0b36cb2ac7acb6f0eae1819bba5f8dedf39d6c560328d04e6aeb",
+      "sourceHash": "3bf55c46904108ae396c094bc22735bbbdfcc2993c01350b2bcfdde825d3b829",
       "outputs": {
         "texture:garden_backdrop": "raw/garden_backdrop.webp"
       },
@@ -123,10 +237,51 @@
         }
       }
     },
+    "brood": {
+      "recipe": "recipes/brood.py",
+      "mode": "generated",
+      "sourceHash": "371c8e583ae17b0171a1f88d02d4e0a196e3b42ebb69ecc978e7cb11862e59fb",
+      "outputs": {
+        "model": "raw/brood.glb",
+        "preview": "previews/brood.png"
+      },
+      "items": {
+        "brood_egg": {
+          "kind": "prop",
+          "label": "pete",
+          "triangles": [64, 30, 8],
+          "placeholder": {
+            "shape": "ellipsoid",
+            "size": [0.323, 0.34, 0.495],
+            "color": "#efe7d2"
+          }
+        },
+        "brood_larva": {
+          "kind": "prop",
+          "label": "lárva",
+          "triangles": [212, 92, 20],
+          "placeholder": {
+            "shape": "ellipsoid",
+            "size": [1.813, 0.86, 1.533],
+            "color": "#efe7d2"
+          }
+        },
+        "brood_pupa": {
+          "kind": "prop",
+          "label": "báb (gubóban)",
+          "triangles": [156, 52, 8],
+          "placeholder": {
+            "shape": "ellipsoid",
+            "size": [1.485, 1.411, 4.006],
+            "color": "#d6bb84"
+          }
+        }
+      }
+    },
     "garden_props": {
       "recipe": "recipes/garden_props.py",
       "mode": "generated",
-      "sourceHash": "171f6d05234857b137f1edc14b8ba5ce5eb3c655a9a25cac670532d8e5e51e66",
+      "sourceHash": "63168a144fcc33848425d9e5f18502e066bcdbd2e289f6dca6664db916b76842",
       "outputs": {
         "model": "raw/garden_props.glb",
         "preview": "previews/garden_props.png"
@@ -217,7 +372,7 @@
     "palette": {
       "recipe": "recipes/palette.py",
       "mode": "generated",
-      "sourceHash": "efc638d014b9e0fb22f497d9e3e18a3afc8c81540ae89339c6f1185fd07a3b79",
+      "sourceHash": "22c1c2a919f3a3d59febb4c1726ffdf1cb01a56ce099497bd20bdd5b8758f417",
       "outputs": {
         "texture:palette": "raw/palette.png"
       },
@@ -232,7 +387,7 @@
     "props": {
       "recipe": "recipes/props.py",
       "mode": "generated",
-      "sourceHash": "1130ee663aa6968550d0af6a8c01367163f94c6ba5f19d4d5d7364233caf0c93",
+      "sourceHash": "bfc7f3fa1230c1a25aaa2dced7c7cc61106800b63f7c606750b4d1a462ec240e",
       "outputs": {
         "model": "raw/props.glb",
         "preview": "previews/props.png"

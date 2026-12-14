@@ -14,6 +14,17 @@ export const STARTING_COLONY = {
 } as const;
 
 /**
+ * How big the colony grows for now (M2-01, ADR-0031): the MVP keeps about 300 ants as
+ * individuals. The queen lays less from `crowdedFrom` of it (adults and young together) and
+ * not at all at the limit; a pupa that has no room waits. M2-07 makes this the game's own
+ * population control.
+ */
+export const COLONY_LIMITS = {
+  maxAnts: 300,
+  crowdedFrom: 0.8,
+} as const;
+
+/**
  * Bigger colonies for the debug panel (M1-11): a new game with this many workers, to watch a
  * crowd and measure it. The colony grows on its own once brood hatches (M2-01).
  */

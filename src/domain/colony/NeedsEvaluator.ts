@@ -90,18 +90,22 @@ export class NeedsEvaluator {
 
   /** One store meter's level (0..100), without building the report (the work asks often). */
   levelOf(colony: Colony, kind: Resource): number {
-    const dailyMg = this.#species.colonyNeed(colony.population, kind);
+    const dailyMg = this.#species.dailyUse(colony.population, colony.brood, kind);
     if (dailyMg <= 0) return 100;
     const bioDaysLeft = colony.stores.amount(kind) / dailyMg;
     return Math.max(0, Math.min(100, (bioDaysLeft / this.#scale.fullBioDays) * 100));
   }
 
-  #humidity(moisture: number | null): NeedLevel {
+  /** The humidity meter (0..100) of the brood chamber's moisture; 100 without a garden. */
+  humidityOf(moisture: number | null): number {
     const { dry, moist } = this.#scale.humidity;
-    const level =
-      moisture === null
-        ? 100
-        : Math.max(0, Math.min(100, ((moisture - dry) / (moist - dry)) * 100));
+    return moisture === null
+      ? 100
+      : Math.max(0, Math.min(100, ((moisture - dry) / (moist - dry)) * 100));
+  }
+
+  #humidity(moisture: number | null): NeedLevel {
+    const level = this.humidityOf(moisture);
     return {
       level,
       status: this.#status(level),
@@ -118,7 +122,7 @@ export class NeedsEvaluator {
   }
 
   #level(colony: Colony, kind: Resource): NeedLevel {
-    const dailyMg = this.#species.colonyNeed(colony.population, kind);
+    const dailyMg = this.#species.dailyUse(colony.population, colony.brood, kind);
     const storeMg = colony.stores.amount(kind);
     const bioDaysLeft = dailyMg > 0 ? storeMg / dailyMg : Number.POSITIVE_INFINITY;
     const level = Math.max(0, Math.min(100, (bioDaysLeft / this.#scale.fullBioDays) * 100));

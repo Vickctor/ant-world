@@ -1,4 +1,5 @@
 import type { WeatherKind } from '@domain/climate/Weather';
+import type { BroodStage } from '@domain/colony/Brood';
 import type { GamePhase } from '@domain/time/GamePhase';
 import type { FoodKind } from '@domain/world/FoodItem';
 import type { GameLoop } from '../loop/GameLoop';
@@ -91,6 +92,11 @@ export class DebugController {
   /** Puts `mg` of waste into the nest (M1-10), to try the cleaning. */
   addWaste(mg: number): void {
     this.#port.send({ type: 'DebugAddWaste', mg });
+  }
+
+  /** Puts `count` young at the start of `stage` into the brood (M2-01), to watch them hatch. */
+  addBrood(stage: BroodStage, count: number): void {
+    this.#port.send({ type: 'DebugAddBrood', stage, count });
   }
 
   /** Holds the garden's weather (M1-09); `null` lets it go its own way again. */

@@ -149,9 +149,12 @@ describe('the ant in the game', () => {
       layout.width,
       layout.height,
     ]);
-    // Every clip the game asks for, by its code (ANT_CLIPS), straight from the bone table.
+    // Every clip the game asks for, by its code (ANT_CLIPS), straight from the bone table; a
+    // worker cannot lay, so she stands for it (M2-01).
     expect(handle.data.animation.clips).toEqual(
-      ['idle', 'walk', 'carry_walk', 'feed', 'tend', 'rest'].map((name) => layout.clips[name]),
+      ['idle', 'walk', 'carry_walk', 'feed', 'tend', 'rest', 'idle'].map(
+        (name) => layout.clips[name],
+      ),
     );
     expect(handle.data.animation.strideMm).toBe(item.strideLength);
     loader.dispose();

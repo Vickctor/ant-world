@@ -1,5 +1,6 @@
 import type { SnapshotBuffer } from '@application/SnapshotBuffer';
 import { APHID_BALANCE } from '@content/balance/aphids';
+import { BROOD_BALANCE } from '@content/balance/brood';
 import { COLONY_WANDER } from '@content/balance/colony';
 import { DAY_BALANCE } from '@content/balance/day';
 import { DIRECTIVES_BALANCE } from '@content/balance/directives';
@@ -77,6 +78,8 @@ export interface ColonyLaborInput {
   /** The player's split of the outside work and marks on the garden (M1-08). */
   readonly shares: WorkShares;
   readonly marks: MarkRegistry;
+  /** Slots for the colony's ants: room to grow as workers hatch (M2-01). */
+  readonly capacity: number;
 }
 
 /** The colony at work, and the graphs it walks on. */
@@ -152,12 +155,12 @@ export function createColonyLabor(input: ColonyLaborInput): ColonyWork {
   const paths = new Pathfinder(graphs, portals, fields);
 
   const places = colonyPlaces(input, nest, surface, plantPlaces);
-  const agents = new AntAgents(colony);
+  const agents = new AntAgents(colony, input.capacity);
   const occupancy = new Occupancy(
     graphs.map((graph) => graph.cellCount),
     NAVIGATION.crowd.cellCapacity,
   );
-  const moves = new Locomotion(agents.count, graphs, occupancy);
+  const moves = new Locomotion(agents.count, graphs, occupancy, agents.capacity);
   const route = new RouteFollower(moves, paths, NAVIGATION.lookaheadCells, {
     occupancy,
     patienceMs: NAVIGATION.crowd.patienceMs,
@@ -207,9 +210,11 @@ export function createColonyLabor(input: ColonyLaborInput): ColonyWork {
     rng,
   });
 
-  // A new ant rests on a chamber floor (the queen in hers), facing any way.
+  // A new ant rests on a chamber floor (the queen in hers, a hatchling by the brood),
+  // facing any way.
+  const startCount = agents.count;
   const placeNew = (i: number) => {
-    const spots = agents.caste(i) === 'queen' ? places.queen : places.home;
+    const spots = agents.caste(i) === 'queen' || i >= startCount ? places.queen : places.home;
     moves.place(i, REGION_NEST, spots[rng.int(spots.length)] ?? 0, rng.float() * Math.PI * 2);
     const pace =
       agents.caste(i) === 'queen'
@@ -230,6 +235,8 @@ export function createColonyLabor(input: ColonyLaborInput): ColonyWork {
     sink: snapshots,
     ground: surface,
     avoidCost: DIRECTIVES_BALANCE.marks.avoidStepCost,
+    placeNew,
+    layShowMs: BROOD_BALANCE.layShowMs,
   });
   live.writeSnapshot(0, 0);
   live.writeSnapshot(0, 0);

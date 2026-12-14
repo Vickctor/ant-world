@@ -1,4 +1,4 @@
-import { CASTES, type Caste } from '../colony/Ant';
+import { type Ant, CASTES, type Caste } from '../colony/Ant';
 import type { Colony } from '../colony/Colony';
 import type { Hashable, StateHasher } from '../core/StateHasher';
 import { FOOD_KINDS, type FoodKind } from '../world/FoodItem';
@@ -114,7 +114,10 @@ export function carriedFood(code: number): FoodKind | null {
  * nothing.
  */
 export class AntAgents implements Hashable {
-  readonly count: number;
+  /** Ants now; grows as workers hatch (M2-01), up to `capacity`. */
+  count: number;
+  /** Slots the arrays were made with. */
+  readonly capacity: number;
   readonly ids: Uint32Array;
   /** CASTES index. */
   readonly castes: Uint8Array;
@@ -138,13 +141,15 @@ export class AntAgents implements Hashable {
   /** Waypoints left on a scout's patrol. */
   readonly patrolLeft: Uint8Array;
 
-  constructor(colony: Colony) {
+  /** `capacity`: room for the colony to grow into (M2-01); at least its ants now. */
+  constructor(colony: Colony, capacity = colony.population.size) {
     const ants = colony.population.agents;
-    const count = ants.length;
-    this.count = count;
-    this.ids = Uint32Array.from(ants, (ant) => ant.id);
-    this.castes = Uint8Array.from(ants, (ant) => CASTES.indexOf(ant.caste));
-    this.bornAt = Float64Array.from(ants, (ant) => ant.bornAt);
+    const count = Math.max(ants.length, capacity);
+    this.count = 0;
+    this.capacity = count;
+    this.ids = new Uint32Array(count);
+    this.castes = new Uint8Array(count);
+    this.bornAt = new Float64Array(count);
     this.task = new Uint8Array(count);
     this.step = new Uint8Array(count);
     this.state = new Uint8Array(count);
@@ -155,6 +160,30 @@ export class AntAgents implements Hashable {
     this.carry = new Float64Array(count * CARRY_STRIDE);
     this.tripStart = new Float64Array(count);
     this.patrolLeft = new Uint8Array(count);
+    for (const ant of ants) this.adopt(ant);
+  }
+
+  /**
+   * Gives `ant` the next slot (a newly hatched worker, M2-01): idle, holding nothing. Returns
+   * the slot; throws when the arrays are full.
+   */
+  adopt(ant: Ant): number {
+    const i = this.count;
+    if (i >= this.capacity) throw new RangeError('No slot left for another ant');
+    this.ids[i] = ant.id;
+    this.castes[i] = CASTES.indexOf(ant.caste);
+    this.bornAt[i] = ant.bornAt;
+    this.task[i] = 0;
+    this.step[i] = 0;
+    this.state[i] = 0;
+    this.timerMs[i] = 0;
+    this.job[i] = -1;
+    this.item[i] = -1;
+    this.tripStart[i] = 0;
+    this.patrolLeft[i] = 0;
+    this.dropLoad(i);
+    this.count = i + 1;
+    return i;
   }
 
   caste(i: number): Caste {

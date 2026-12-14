@@ -1,6 +1,7 @@
 import type { SelectionController } from '@application/controllers/SelectionController';
 import type {
   AphidsInfo,
+  BroodInfo,
   DayInfo,
   FoodInfo,
   MarksInfo,
@@ -12,7 +13,11 @@ import { ANT_CASTE_QUEEN, type SnapshotBuffer } from '@application/SnapshotBuffe
 import { WASTE_BALANCE } from '@content/balance/waste';
 import { NEST_SLICE } from '@content/blueprints/nestSlice';
 import type { WeatherKind } from '@domain/climate/Weather';
+import type { BroodStage } from '@domain/colony/Brood';
 import { SeededRng } from '@domain/core/SeededRng';
+import { depthToY } from '@domain/soil/NestBlueprint';
+import { AIR } from '@domain/soil/SoilMaterial';
+import type { VoxelGridView } from '@domain/soil/VoxelGrid';
 import type { GardenGround } from '@domain/world/GardenGround';
 import type { MarkKind } from '@domain/world/MarkRegistry';
 import { REGION_NEST, REGION_SURFACE } from '@domain/world/Region';
@@ -33,6 +38,7 @@ import { buildTerrainMesh, buildTerrainSkirt } from '@view3d/garden/terrainMesh'
 import { WeatherView } from '@view3d/garden/WeatherView';
 import { RENDER_QUALITY, type RenderQuality } from '@view3d/gfx/QualityTier';
 import { Color, Fog, Group } from '@view3d/gfx/three';
+import { type BroodLayout, type BroodPile, BroodView } from '@view3d/nest/BroodView';
 import { GroundPicker } from '@view3d/picking/GroundPicker';
 import { Backdrop } from '@view3d/scene/Backdrop';
 import { CameraDirector } from '@view3d/scene/CameraDirector';
@@ -68,10 +74,20 @@ const SLICE_BACKGROUND = new Color(0.05, 0.035, 0.025);
  */
 const GROUND_BAND = { lowMm: -15, highMm: 25, stepMm: 1 } as const;
 /**
- * A Lasius niger queen is about twice a worker's length; the stylised worker is 6 mm, so she is
- * drawn 1.6 times larger, until her own model (M2-01).
+ * The young's piles on the brood chamber's floor (M2-01): how far each spreads along the floor
+ * (a share of the chamber's half width) and into the slice (mm), how far over the floor they
+ * lie (voxels: the meshing's smoothing rounds the floor up a little), and per stage where its
+ * pile lies (a share of the half width from the middle), the room one takes (mm) and a
+ * layer's height (mm), from the props' sizes (docs/ASSETS.md).
  */
-const QUEEN_SCALE = 1.6;
+const BROOD_PILES = {
+  spreadShare: 0.3,
+  spreadZMm: 1.8,
+  floorLiftVoxels: 0.05,
+  egg: { at: -0.55, spacing: 0.45, layer: 0.3 },
+  larva: { at: 0, spacing: 1.6, layer: 0.7 },
+  pupa: { at: 0.55, spacing: 2.4, layer: 1.2 },
+} as const;
 /**
  * The ants' levels of detail (M1-11, ADR-0029; docs/ASSETS.md): the full model while an ant is
  * drawn longer than 60 px (close up), the middle one down to 18 px (the usual views), the
@@ -135,6 +151,8 @@ export interface ClimateSources {
   readonly moisture: () => MoistureInfo | null;
   /** The colony's waste (M1-10): the midden's pile follows it. */
   readonly waste: () => WasteInfo | null;
+  /** The colony's young (M2-01): the brood chamber's piles follow them. */
+  readonly brood: () => BroodInfo | null;
 }
 
 /**
@@ -161,6 +179,7 @@ export class GameScene {
   readonly #antColors = createAntColorTable();
   readonly #surfaceAnts: RegionCrowd;
   readonly #sliceAnts: RegionCrowd;
+  readonly #sliceQueen: RegionCrowd;
   /** The viewport's height (px), for the ants' levels of detail. */
   #heightPx = 1;
   readonly #selection: SelectionView;
@@ -170,6 +189,7 @@ export class GameScene {
   readonly #aphidSource: () => AphidsInfo | null;
   readonly #marks: MarkerView;
   readonly #midden: MiddenView;
+  readonly #brood: BroodView;
   readonly #marksSource: () => MarksInfo | null;
   readonly #ground: GroundPicker;
   readonly #groundPoint = new Float32Array(2);
@@ -189,6 +209,7 @@ export class GameScene {
 
   constructor(
     ground: GardenGround,
+    nest: VoxelGridView,
     loader: AssetLoader,
     ants: SnapshotBuffer,
     selection: SelectionController,
@@ -201,18 +222,22 @@ export class GameScene {
     const blueprint = ground.blueprint;
     this.#climate = climate;
     this.#ants = ants;
-    const casteScales = Array.from({ length: ANT_CASTE_QUEEN + 1 }, (_, caste) =>
-      caste === ANT_CASTE_QUEEN ? QUEEN_SCALE : 1,
-    );
-    const crowd = (region: number) =>
-      new RegionCrowd(loader, 'ant_worker', this.#antColors, {
+    // The workers' model draws every caste but the queen, who has her own (M2-01): a caste
+    // sized 0 is left to the other crowd.
+    const castes = (queen: boolean) =>
+      Array.from({ length: ANT_CASTE_QUEEN + 1 }, (_, caste) =>
+        (caste === ANT_CASTE_QUEEN) === queen ? 1 : 0,
+      );
+    const crowd = (region: number, queen: boolean) =>
+      new RegionCrowd(loader, queen ? 'ant_queen' : 'ant_worker', this.#antColors, {
         region,
         capacity: ants.current.antId.length,
-        casteScales,
+        casteScales: castes(queen),
         lod: CROWD_LOD,
       });
-    this.#surfaceAnts = crowd(REGION_SURFACE);
-    this.#sliceAnts = crowd(REGION_NEST);
+    this.#surfaceAnts = crowd(REGION_SURFACE, false);
+    this.#sliceAnts = crowd(REGION_NEST, false);
+    this.#sliceQueen = crowd(REGION_NEST, true);
     const haze: readonly [number, number, number] = [GARDEN_HAZE.r, GARDEN_HAZE.g, GARDEN_HAZE.b];
     this.root = new SceneRoot(GARDEN_HAZE);
     const gardenLight: LightingAim = {
@@ -280,7 +305,13 @@ export class GameScene {
     const depth = NEST_SLICE.depthVoxels * voxel;
     this.#slice.name = 'NestSlice';
     this.#slice.position.set(-width / 2, 0, -NEST_SLICE.thicknessVoxels * voxel);
-    this.#slice.add(this.#soil.object, this.#sliceAnts.object);
+    this.#brood = new BroodView(loader, broodLayout(nest));
+    this.#slice.add(
+      this.#soil.object,
+      this.#brood.object,
+      this.#sliceAnts.object,
+      this.#sliceQueen.object,
+    );
     const sliceRig = new SliceCameraRig({
       centreX: 0,
       centreY: depth / 2,
@@ -331,7 +362,7 @@ export class GameScene {
     this.#selection = new SelectionView({
       selection,
       ants,
-      crowds: { garden: this.#surfaceAnts, slice: this.#sliceAnts },
+      crowds: { garden: [this.#surfaceAnts], slice: [this.#sliceAnts, this.#sliceQueen] },
       switcher: this.#switcher,
       director: this.#director,
       garden: gardenRig,
@@ -403,14 +434,12 @@ export class GameScene {
     this.#switcher.update(Math.max(0, dtSeconds));
     const { previous, current } = this.#ants;
     const garden = this.#switcher.visible === 'garden';
-    (garden ? this.#surfaceAnts : this.#sliceAnts).update(
-      previous,
-      current,
-      antBlend,
-      dt,
-      this.root.camera,
-      this.#heightPx,
-    );
+    if (garden) {
+      this.#surfaceAnts.update(previous, current, antBlend, dt, this.root.camera, this.#heightPx);
+    } else {
+      this.#sliceAnts.update(previous, current, antBlend, dt, this.root.camera, this.#heightPx);
+      this.#sliceQueen.update(previous, current, antBlend, dt, this.root.camera, this.#heightPx);
+    }
     // The camera follows the picked ant where it is drawn in this frame.
     this.#selection.update(dt);
     this.#switcher.apply();
@@ -421,6 +450,7 @@ export class GameScene {
       this.#aphids.sync(this.#aphidSource());
       this.#marks.sync(this.#marksSource());
       this.#midden.sync(this.#climate.waste());
+      this.#brood.sync(this.#climate.brood());
       this.#syncClimate();
     }
     if (garden) {
@@ -492,12 +522,14 @@ export class GameScene {
     this.#aphids.dispose();
     this.#marks.dispose();
     this.#midden.dispose();
+    this.#brood.dispose();
     this.#weather.dispose();
     this.#backdrop.dispose();
     this.#grass?.dispose();
     this.#soil.dispose();
     this.#surfaceAnts.dispose();
     this.#sliceAnts.dispose();
+    this.#sliceQueen.dispose();
     this.#selection.dispose();
     this.#antColors.dispose();
   }
@@ -523,4 +555,43 @@ function buildGrass(ground: GardenGround, level: GrassLevel): GrassField | null 
   const grass = new GrassField(buildGrassTuft(), tufts.count);
   grass.setTufts(tufts.data, tufts.rank, tufts.count);
   return grass;
+}
+
+/**
+ * Where the young lie in the slice (M2-01): on the brood chamber's floor, eggs to one side of
+ * the middle, larvae in it, pupae to the other, near the cut face so the player sees them. The
+ * floor is read from the nest's voxels under each spot, as the meshing draws it: between the
+ * last soil voxel and the first air voxel above it.
+ */
+function broodLayout(nest: VoxelGridView): BroodLayout {
+  const { voxelMm: voxel, thicknessVoxels, chamberDepthVoxels } = NEST_SLICE;
+  const chamber = NEST_SLICE.chambers.find((c) => c.purpose === 'brood');
+  if (!chamber) throw new Error('The nest slice has no brood chamber');
+  const [cx, depth] = chamber.centre;
+  const rx = chamber.radii[0];
+  const middle = depthToY(NEST_SLICE, depth);
+  // The chamber's air reaches this far back from the cut face.
+  const front = thicknessVoxels * voxel;
+  const z = front - (chamberDepthVoxels * voxel) / 2;
+  const zVoxel = Math.floor(z / voxel);
+  /** The lowest air voxel under the chamber's middle in column x. */
+  const lowestAir = (x: number) => {
+    let y = middle;
+    while (y > 0 && nest.materialAt(x, y - 1, zVoxel) === AIR) y--;
+    return y;
+  };
+  const floorAt = (x: number) => {
+    const u = x / voxel - 0.5;
+    const i = Math.floor(u);
+    const t = u - i;
+    const y = lowestAir(i) * (1 - t) + lowestAir(i + 1) * t;
+    return (y + BROOD_PILES.floorLiftVoxels) * voxel;
+  };
+  const spreadX = BROOD_PILES.spreadShare * rx * voxel;
+  const spreadZ = BROOD_PILES.spreadZMm;
+  const pile = (stage: BroodStage): BroodPile => {
+    const { at, spacing, layer } = BROOD_PILES[stage];
+    return { x: (cx + 0.5 + at * rx) * voxel, z, spreadX, spreadZ, spacing, layer };
+  };
+  return { floorAt, piles: { egg: pile('egg'), larva: pile('larva'), pupa: pile('pupa') } };
 }

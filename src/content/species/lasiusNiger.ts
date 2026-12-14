@@ -41,4 +41,35 @@ export const LASIUS_NIGER = {
     // Midden workers are older workers too (estimate, ADR-0028); the outside workers clean.
     clean: { midDays: 30, widthDays: 8 },
   },
+  /**
+   * The young (M2-01, ADR-0031). Lasius niger at about 24 °C takes about 6–7 weeks from egg
+   * to worker in the lab: egg about 2 weeks, larva about 2½ weeks, pupa (in a cocoon) about
+   * 2 weeks (estimate from rearing records, e.g. Kipyatkov & Lopatina; the shares are typical
+   * of Lasius). At 72 real minutes a biological day that is 2.2 real days, nearer 2.5–2.9 in a
+   * summer's mix of weather.
+   */
+  brood: {
+    stageDays: { egg: 12, larva: 18, pupa: 14 },
+    // Estimate: a larva grows to about a worker's mass (~1 mg fresh, ~0.3 mg dry) on
+    // protein-rich liquid food from the nurses; about 0.025 mg of protein and 0.02 mg of sugar
+    // a day over its 18 days. Its water comes with the food.
+    larvaDailyMg: { sugar: 0.02, protein: 0.025, water: 0 },
+    // Ant brood develops from about 10–12 °C, fastest near 30 °C, and dies above about
+    // 36 °C (Kipyatkov & Lopatina 2015 for Lasius; estimate for the upper end).
+    thermal: { minC: 10, referenceC: 24, optimumC: 30, maxC: 36 },
+    // The owner's choice (M2-01): a slow constant laying that grows with the colony, not a
+    // plain multiple of it. A young colony's queen lays about 2–4 eggs a day (Teggers et al.
+    // 2021); a mature queen of a large colony dozens (estimate). A queen comes into full lay in
+    // her first year and lays less in old age; Lasius niger queens live up to about 28 years.
+    laying: {
+      minPerDay: 2,
+      maxPerDay: 40,
+      halfWorkers: 200,
+      primeDays: 365,
+      youngShare: 0.3,
+      declineFromDays: 3_650,
+      declineToDays: 9_125,
+      floor: 0.4,
+    },
+  },
 } as const;

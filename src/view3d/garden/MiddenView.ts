@@ -1,14 +1,7 @@
 import type { WasteInfo } from '@application/SimulationPort';
 import type { AssetHandle, AssetId, AssetLoader } from '../assets/AssetLoader';
-import {
-  type BufferAttribute,
-  BufferGeometry,
-  Float32BufferAttribute,
-  Group,
-  type InterleavedBufferAttribute,
-  Mesh,
-  Uint32BufferAttribute,
-} from '../gfx/three';
+import { bakeCopies, COPY_FLOATS, copyHash } from '../assets/bakeCopies';
+import { BufferGeometry, Group, Mesh } from '../gfx/three';
 import type { HeightAt } from '../picking/GroundPicker';
 
 /** The midden's piece (docs/ASSETS.md): a dark clump with a seed husk, about 1.7 mm. */
@@ -34,8 +27,6 @@ const PILE_SHARE = 0.75;
 /** The full pile's height at its centre (mm). */
 const MOUND_MM = 2.4;
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
-
-type Attribute = BufferAttribute | InterleavedBufferAttribute;
 
 /**
  * The colony's midden (M1-10, ADR-0028): the waste the cleaners carried out lies on a pile at
@@ -107,16 +98,7 @@ export class MiddenView {
   /** `count` copies of `source` on the pile, from its centre out. */
   #bake(source: BufferGeometry, count: number): BufferGeometry {
     const { x: cx, z: cz, radiusMm, maxPieces } = this.#layout;
-    const position = source.getAttribute('position');
-    const normal: Attribute | undefined = source.getAttribute('normal');
-    const uv: Attribute | undefined = source.getAttribute('uv');
-    const index = source.getIndex();
-    const vertices = position.count;
-    const indices = index ? index.count : vertices;
-    const outPosition = new Float32Array(vertices * count * 3);
-    const outNormal = new Float32Array(vertices * count * 3);
-    const outUv = uv ? new Float32Array(vertices * count * 2) : null;
-    const outIndex = new Uint32Array(indices * count);
+    const placements = new Float32Array(count * COPY_FLOATS);
     const pile = radiusMm * PILE_SHARE;
     const fill = count / maxPieces;
     for (let k = 0; k < count; k++) {
@@ -124,49 +106,13 @@ export class MiddenView {
       const angle = k * GOLDEN_ANGLE;
       const px = cx + r * Math.cos(angle);
       const pz = cz + r * Math.sin(angle);
-      const py = this.#heightAt(px, pz) + MOUND_MM * fill * (1 - (r / pile) ** 2);
-      const scale = 1 + SIZE_SPREAD * (2 * hash(k, 1) - 1);
-      const yaw = hash(k, 2) * Math.PI * 2;
-      const cos = Math.cos(yaw);
-      const sin = Math.sin(yaw);
-      const base = k * vertices;
-      for (let v = 0; v < vertices; v++) {
-        const o = (base + v) * 3;
-        const x = position.getX(v) * scale;
-        const z = position.getZ(v) * scale;
-        outPosition[o] = px + cos * x + sin * z;
-        outPosition[o + 1] = py + position.getY(v) * scale;
-        outPosition[o + 2] = pz - sin * x + cos * z;
-        if (normal) {
-          const nx = normal.getX(v);
-          const nz = normal.getZ(v);
-          outNormal[o] = cos * nx + sin * nz;
-          outNormal[o + 1] = normal.getY(v);
-          outNormal[o + 2] = -sin * nx + cos * nz;
-        } else {
-          outNormal[o + 1] = 1;
-        }
-        if (uv && outUv) {
-          outUv[(base + v) * 2] = uv.getX(v);
-          outUv[(base + v) * 2 + 1] = uv.getY(v);
-        }
-      }
-      for (let i = 0; i < indices; i++) {
-        outIndex[k * indices + i] = base + (index ? index.getX(i) : i);
-      }
+      const p = k * COPY_FLOATS;
+      placements[p] = px;
+      placements[p + 1] = this.#heightAt(px, pz) + MOUND_MM * fill * (1 - (r / pile) ** 2);
+      placements[p + 2] = pz;
+      placements[p + 3] = copyHash(k, 2) * Math.PI * 2;
+      placements[p + 4] = 1 + SIZE_SPREAD * (2 * copyHash(k, 1) - 1);
     }
-    const geometry = new BufferGeometry();
-    geometry.setAttribute('position', new Float32BufferAttribute(outPosition, 3));
-    geometry.setAttribute('normal', new Float32BufferAttribute(outNormal, 3));
-    if (outUv) geometry.setAttribute('uv', new Float32BufferAttribute(outUv, 2));
-    geometry.setIndex(new Uint32BufferAttribute(outIndex, 1));
-    geometry.computeBoundingSphere();
-    return geometry;
+    return bakeCopies(source, placements, count);
   }
-}
-
-/** A steady 0..1 value per piece and purpose, so the pile looks the same every time. */
-function hash(k: number, salt: number): number {
-  const value = Math.sin(k * 12.9898 + salt * 78.233) * 43758.5453;
-  return value - Math.floor(value);
 }

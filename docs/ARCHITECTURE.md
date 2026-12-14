@@ -100,13 +100,14 @@ hangyavilag/
       time/                 GameClock, TimePolicy, TimeController, GamePhase, timeCommandHandlers,
                             DayCycle, DaySystem, dayCommandHandlers, Calendar (port, FixedOffsetCalendar)
       climate/              Weather, WeatherChain, Moisture, MoistureField, MoistureRules, ClimateSystem,
-                            weatherCommandHandlers (M1-09); később SeasonModel, SoilTemperature, ThermalResponse
+                            weatherCommandHandlers (M1-09), ThermalResponse (M2-01); később SeasonModel,
+                            SoilTemperature
       species/              SpeciesProfile (az adatok a content/species alatt: lasiusNiger)
       difficulty/           DifficultyPolicy, KidMode, NormalMode, RealisticMode
       colony/               Colony, Queen, Ant, Population, NameGenerator, startingColony (M1-02), Stores,
-                            NeedsEvaluator, WorkShares, Waste (M1-10); később Brood, Rationing
-      rules/                Rule, RuleSystem, Metabolism, Hydration (M1-09), Spoilage (M1-10); később QueenLaying,
-                            BroodDevelopment, Mortality, Mold
+                            NeedsEvaluator, WorkShares, Waste (M1-10), Brood, Hatchery (M2-01); később Rationing
+      rules/                Rule, RuleSystem, Metabolism, Hydration (M1-09), Spoilage (M1-10), QueenLaying,
+                            BroodDevelopment, nestTemperature (M2-01); később Mortality, Mold
       labor/                WorkKind, JobBoard (+ Job), DemandPlanner, LaborAllocator, LaborModel, AgentLabor,
                             AntAgents (a hangyák munkaállapota), NpcBrain, ColonyLabor (a mentett munka),
                             LaborSystems, LaborActivities, TripStats, WorldOps; később ThroughputLabor
@@ -169,7 +170,9 @@ hangyavilag/
       crowd/                antRig (csontszerződés), antColors (színtábla), placeholderAnt, syntheticClips,
                             AntCrowdView, SnapshotCrowdWriter (pillanatkép → példányok, kasztonkénti méret,
                             szintenként), CrowdLod (látógúla és részletességi szint hiszterézissel, M1-11),
-                            RegionCrowd (egy régió hangyái az asset-betöltőből, szintenként egy hívás), BroodView
+                            RegionCrowd (egy régió hangyái egy modellel az asset-betöltőből, szintenként egy
+                            hívás; a királynőnek saját, M2-01)
+      nest/                 BroodView (a fiókák kupacai a fiókakamra alján, M2-01)
       soil/                 SoilView (a fészekszelet), soilPalette, SlicePicker (képernyőpont → voxel)
       habitat/              PropInstances
       picking/              pickInstance (a rajzolt példányok vetítése, a mutatóhoz legközelebbi), SelectionHighlight,
@@ -329,6 +332,12 @@ interface NeedsReport { level(k: NeedKind): number; status(k: NeedKind): 'ok' | 
 - A `Colony` része a `Waste`: a fészekben lévő és a szemétdombra kihordott hulladék mg-ban (`nestMg`, `middenMg`). A mentésben a `world.colony.waste` tartja (9-es séma).
 - Az ötödik jelző a `cleanliness`: 100 tiszta fészeknél, 0, ha hangyánként `dirtyMgPerAnt` hulladék van a fészekben (`cleanlinessOf`). Az elosztó ebből számolja a takarítás igényét.
 
+**Az M2-01 óta** ([ADR-0031](adr/0031-fiokak-es-petezes.md)):
+
+- A `Colony` része a `Brood`: legfeljebb 128 kohorsz (`stage`, `count`, `progress`, `startedAt`), a petézés tört részével (`layCredit`). A mentésben a `world.colony.brood` tartja (11-es séma). A fenti terv `fedRatio` és `zoneId` mezője az M2-02-vel, a dajkálással és az áthordással jön.
+- A `Hatchery` (`ColonyHatchery`) csinál a kész bábból dolgozót: a következő azonosítóval, a seedelt névfolyam szabad nevével és `AntHatched` eseménnyel. Legfeljebb a munka tömbjeinek méretéig (`COLONY_LIMITS`, 300); ha nincs hely, a báb vár.
+- A `Population` a kikelt hangyákat a végére fűzi. A munka (`AgentLabor`) minden lépés elején átveszi őket, ezért a tömbök előre a határig foglaltak, és a `count` mutatja a használt részt.
+
 ### Szabályok
 
 A szabályok (`Rule`) rögzített sorrendben futnak, és csak a „főkönyvet” írják: készleteket, fiókákat, népességet, nedvességet, hulladékot. Mindegyik **lépésméret-független**: zárt képlettel vagy kockázati rátával (hazard rate) számol, így 300 db 1 másodperces lépés ugyanazt adja, mint egy 300 másodperces. Ez teszi lehetővé, hogy élőben és a távollét gyors kiszámításakor ugyanaz a kód fusson.
@@ -343,6 +352,13 @@ interface Rule { readonly id: RuleId; apply(ctx: RuleContext, dt: BioMs): void }
 **Az M1-09 óta:** a `RuleContext` új mezője a `climate` (`{ weather, nestMoisture }`, a mérőjelenetben `null`): a `RuleSystem` minden futáskor kitölti a mostani időjárásból és a fiókakamra meg a raktár átlagos nedvességéből. A második szabály a `Hydration`: nettó ütemmel számol (a nedves földből felvehető víz mínusz az időjárás szerinti fogyasztás), így a víz is lépésméret-független. A `Metabolism` most csak a cukrot és a fehérjét viszi.
 
 **Az M1-10 óta:** a harmadik szabály a `Spoilage`: a romló készlet (most csak a fehérje) tele jelzőn felüli része felezési idővel megromlik, és hulladék lesz a fészekben. Egy lépésen belül a tele szint állandó, a fölösleg exponenciálisan csökken, így ez is lépésméret-független.
+
+**Az M2-01 óta** ([ADR-0031](adr/0031-fiokak-es-petezes.md)):
+
+- A negyedik szabály a `QueenLaying`. A napi peteszám a létszám telítődő görbéjének és nyolc 0–1 közötti tényezőnek a szorzata: a királynő kora, a fehérje, a cukor és a víz jelzője, a fiókakamra páratartalma és melege, a dajkák terhe és a hely. A tört pete a `Brood.layCredit`-ben megy tovább.
+- Az ötödik a `BroodDevelopment`. A kohorszok a faj szakaszidejével haladnak a fiókakamra melege szerint (`ThermalResponse`). A lárvák a fejlődésükkel arányosan esznek fehérjét és cukrot, és csak annyit fejlődnek, amennyit ettek. A kész báb a `Hatchery`-n át kel ki.
+- A `RuleContext` új mezői: `bioMs` (a petézés a királynő korához) és `events` (a kikelés eseményeihez). A `ClimateNow` új mezője a `broodMoisture`.
+- A fiókakamra hőmérséklete (`nestTemperature`) az M4-ig az időjárásból jön (`content/balance/brood`), kert nélkül a faj referenciája.
 
 A hőmérséklet minden biológiai ütemre hat (fejlődés, petézés, fogyasztás, aktivitás). Ezt nem minden szabály számolja külön: a `ThermalResponse` tiszta függvény egy közös szorzót ad a helyi hőmérsékletből (lásd [Évszak, időjárás és a véletlen világ](#évszak-időjárás-és-a-véletlen-világ)).
 
@@ -801,6 +817,7 @@ type Command =
   | { type: 'DebugSetWeather'; kind: WeatherKind | null } // M1-09: időjárás rögzítése (null = a lánc szerint)
   | { type: 'DebugAddWaste'; mg: number }                // M1-10: hulladék a fészekbe
   | { type: 'DebugSetTimeOfDay'; minute: number | null } // M1-12: a napszak rögzítése (null = a valós)
+  | { type: 'DebugAddBrood'; stage: BroodStage; count: number } // M2-01: 1–100 fióka egy új kohorszba
   | { type: 'SetFollowDay'; follow: boolean }           // M1-12: a hangyák kövessék-e a napszakot
   | { type: 'RenameAnt'; antId: AntId; name: string }
   | { type: 'SetWorkShares'; shares: ShareTable }      // M1-08: egész százalékok, összegük 100
@@ -837,7 +854,9 @@ interface SimulationPort {
                                                      // Directives és Marks (M1-08, verzió szerint),
                                                      // Weather (M1-09: most, előrejelzés, behúzódás),
                                                      // Moisture (M1-09: a két mező másolata, verzió szerint),
-                                                     // Waste (M1-10: a fészekben és a szemétdombon)
+                                                     // Waste (M1-10: a fészekben és a szemétdombon),
+                                                     // Brood (M2-01: kohorszok, a petézés tényezői,
+                                                     // a fejlődés, a létszám és a határa)
   readonly snapshots: SnapshotBuffer | null;         // M0-08-tól: előző és aktuális pillanatkép az interpolációhoz
   on<K extends DomainEvent['type']>(type: K, h: Handler<K>): Unsubscribe;
 }
@@ -1018,6 +1037,7 @@ A debug panel (`/?debug`) az M0-04-től elérhető, mert többnapos ciklusokat m
 - a ciklus sebességét (×1–×8, a mozgással együtt);
 - a biológiai gyorsítást (`DebugSetBioScale`, ×100–×10 000) és a fázisváltást;
 - az időjárás kényszerítését (`DebugSetWeather`, az M1-től), a napszak rögzítését hajnalra, reggelre, délre, alkonyra vagy éjfélre (`DebugSetTimeOfDay`, M1-12) és a dátumeltolást (az M4-től);
+- a fiókákat (M2-01): a petézés tényezőit, a kamra melegét, a lárvák ellátottságát, és öt pete, lárva vagy báb hozzáadását (`DebugAddBrood`);
 - az órák, a képkockaidő, a szimulációs költség, a seed, az állapot-hash, az eldobott rések, az óra-visszaugrások (és hogy mennyivel jár a játékidő a gép órája előtt), valamint az utolsó elutasított parancs kijelzését;
 - a mentést: honnan indult a játék (új vagy melyik másolat), a betöltött és az utolsó mentett állapot (lépés és hash), a mentés költsége és mérete, „Mentés most” gomb és teljes méretű mentésmérés (M0-11).
 

@@ -3,6 +3,12 @@ import type { SavedMoisture } from '../climate/Moisture';
 import type { SavedMoistureField } from '../climate/MoistureField';
 import { isWeatherKind, type SavedWeather, type WeatherKind } from '../climate/Weather';
 import { CASTES, type Caste, isAntName } from '../colony/Ant';
+import {
+  BROOD_STAGES,
+  type BroodCohortData,
+  type BroodStage,
+  type SavedBrood,
+} from '../colony/Brood';
 import type { WasteAmounts } from '../colony/Waste';
 import type { RngState } from '../core/Rng';
 import { AGENT_STATES, isCarryKind, STEPS, TASKS } from '../labor/AntAgents';
@@ -259,7 +265,34 @@ function parseColony(raw: unknown): SavedColony | null {
     ants,
     stores: parseStores(colony.stores),
     waste: parseWaste(colony.waste),
+    brood: parseBrood(colony.brood),
   };
+}
+
+function parseBrood(raw: unknown): SavedBrood | null {
+  if (raw === null) return null;
+  const brood = record(raw, 'world.colony.brood');
+  const cohorts: BroodCohortData[] = list(brood.cohorts, 'world.colony.brood.cohorts').map(
+    (item, k) => {
+      const path = `world.colony.brood.cohorts[${k}]`;
+      const cohort = record(item, path);
+      const stage = cohort.stage;
+      if (!BROOD_STAGES.includes(stage as BroodStage)) {
+        throw new SaveFormatError(`${path}.stage`, `unknown stage ${String(stage)}`);
+      }
+      const progress = nonNegative(cohort.progress, `${path}.progress`);
+      if (progress > 1) throw new SaveFormatError(`${path}.progress`, 'must be at most 1');
+      return {
+        stage: stage as BroodStage,
+        count: positiveInteger(cohort.count, `${path}.count`),
+        progress,
+        laidAt: finite(cohort.laidAt, `${path}.laidAt`),
+      };
+    },
+  );
+  const layCredit = nonNegative(brood.layCredit, 'world.colony.brood.layCredit');
+  if (layCredit >= 1) throw new SaveFormatError('world.colony.brood.layCredit', 'must be below 1');
+  return { cohorts, layCredit };
 }
 
 function parseWaste(raw: unknown): WasteAmounts | null {

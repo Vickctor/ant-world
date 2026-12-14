@@ -185,8 +185,13 @@ export class SnapshotCrowdWriter {
         previous.antGen[i] === current.antGen[i]
           ? alpha
           : 1;
-      const id = current.antId[i] ?? i;
+      // A caste sized 0 is another crowd's (the queen has her own model, M2-01).
       const caste = this.#casteScales[current.antVisual[visual + 1] ?? 0] ?? 1;
+      if (!(caste > 0)) {
+        this.#lastRegion[i] = -1;
+        continue;
+      }
+      const id = current.antId[i] ?? i;
       const scale = this.#scale * caste * (1 + (unitHash(id, 1) * 2 - 1) * SIZE_VARIATION);
       const x = lerp(previous.antPose[p] ?? 0, current.antPose[p] ?? 0, blend);
       const y = lerp(previous.antPose[p + 1] ?? 0, current.antPose[p + 1] ?? 0, blend);

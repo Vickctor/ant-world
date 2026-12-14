@@ -74,6 +74,16 @@ SLOTS: dict[str, tuple[int, int, str]] = {
     "dandelion": (4, 6, "#f2c522"),
     "dandelion_deep": (5, 6, "#dc9b16"),
     "seed_white": (6, 6, "#ebeae2"),
+    # The young (M2-01): creamy eggs and larvae, a larva's gut showing through its skin, and
+    # Lasius niger's pale tan cocoons with the dark spot of the shed larval gut at one end
+    "brood": (0, 7, "#efe7d2"),
+    "brood_light": (1, 7, "#fbf8ee"),
+    "brood_shade": (2, 7, "#d3c7a8"),
+    "brood_gut": (3, 7, "#a99267"),
+    "cocoon": (4, 7, "#d6bb84"),
+    "cocoon_light": (5, 7, "#ead4a3"),
+    "cocoon_dark": (6, 7, "#b0915e"),
+    "cocoon_spot": (7, 7, "#4f3b28"),
     # Neutral grey for debug shapes
     "neutral": (15, 7, "#bdbdbd"),
     # Ant species rows (8–15): one row per species, one column per body part, in the order of

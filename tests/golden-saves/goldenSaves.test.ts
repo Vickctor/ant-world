@@ -46,6 +46,11 @@ interface Expected {
     };
     /** From schema 9 (M1-10); older colonies load clean (null). */
     readonly waste?: { readonly nestMg: number; readonly middenMg: number };
+    /** From schema 11 (M2-01); older colonies load without young (null). */
+    readonly brood?: {
+      readonly cohorts: readonly { stage: string; count: number; progress: number }[];
+      readonly layCredit: number;
+    };
   };
   /** From schema 4 (M1-05); older saves have none and get an empty garden. */
   readonly food?: {
@@ -170,6 +175,7 @@ describe('golden saves', () => {
       const stores = expected.colony.stores;
       expect(colony?.stores).toEqual(stores ? { water: null, ...stores } : null);
       expect(colony?.waste).toEqual(expected.colony.waste ?? null);
+      expect(colony?.brood).toEqual(expected.colony.brood ?? null);
     } else {
       expect(colony).toBeNull();
     }
@@ -288,6 +294,17 @@ describe('golden saves', () => {
     expect(container.port.query({ type: 'Waste' })?.middenMg).toBe(
       expected.colony?.waste?.middenMg ?? 0,
     );
+    // …and its young: the saved cohorts, or none before M2-01.
+    const young = (stage: string) =>
+      expected.colony?.brood?.cohorts
+        .filter((c) => c.stage === stage)
+        .reduce((n, c) => n + c.count, 0) ?? 0;
+    const brood = container.port.query({ type: 'Brood' });
+    expect(brood && [brood.eggs, brood.larvae, brood.pupae]).toEqual([
+      young('egg'),
+      young('larva'),
+      young('pupa'),
+    ]);
     container.dispose();
   });
 });

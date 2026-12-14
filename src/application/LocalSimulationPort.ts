@@ -2,6 +2,13 @@ import type { AntActivities } from '@domain/agents/AntActivity';
 import type { MoistureRules } from '@domain/climate/MoistureRules';
 import type { WeatherKind } from '@domain/climate/Weather';
 import type { WeatherChain } from '@domain/climate/WeatherChain';
+import {
+  BROOD_STAGES,
+  type BroodStage,
+  STAGE_EGG,
+  STAGE_LARVA,
+  STAGE_PUPA,
+} from '@domain/colony/Brood';
 import type { NeedsEvaluator } from '@domain/colony/NeedsEvaluator';
 import type { DomainEventOf, DomainEventType } from '@domain/core/DomainEvent';
 import type { EventBus, Unsubscribe } from '@domain/core/EventBus';
@@ -9,6 +16,8 @@ import type { EpochMs } from '@domain/core/units';
 import { TASK_CLEAN, TASK_HAUL, TASK_SCOUT, TASK_TEND } from '@domain/labor/AntAgents';
 import type { ColonyLabor } from '@domain/labor/ColonyLabor';
 import { JOB_KINDS, type JobKind } from '@domain/labor/WorkKind';
+import type { BroodDevelopment } from '@domain/rules/BroodDevelopment';
+import { emptyLayingFactors, type QueenLaying } from '@domain/rules/QueenLaying';
 import type { Command } from '@domain/sim/Command';
 import type { SaveGame } from '@domain/sim/SaveGame';
 import type { Simulation } from '@domain/sim/Simulation';
@@ -17,6 +26,7 @@ import type { SimulationDriver } from './SimulationDriver';
 import type {
   AntDetail,
   AphidsInfo,
+  BroodInfo,
   ColonyInfo,
   DayInfo,
   DirectivesInfo,
@@ -53,6 +63,12 @@ export interface LocalPortParts {
     readonly surfaceCellMm: number;
     readonly nestCellVoxels: number;
   } | null;
+  /** The young's rules (M2-01), for the laying and the larvae's food; and the colony's limit. */
+  readonly brood?: {
+    readonly laying: QueenLaying;
+    readonly development: BroodDevelopment;
+    readonly maxAnts: number;
+  } | null;
 }
 
 /** A plant the port knows no seats of. */
@@ -68,6 +84,12 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
   readonly #labor: ColonyLabor | null;
   readonly #aphidSeats: readonly Float32Array[];
   readonly #weather: LocalPortParts['weather'];
+  readonly #broodParts: LocalPortParts['brood'];
+  /** The cohorts as last given out, while the brood's version stays. */
+  #broodCohorts: {
+    version: number;
+    cohorts: { stage: BroodStage; count: number; progress: number }[];
+  } | null = null;
   readonly #moistureParts: LocalPortParts['moisture'];
   #forecast: WeatherKind[] = [];
   #moisture: MoistureInfo | null = null;
@@ -87,6 +109,7 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
     this.#aphidSeats = parts.aphidSeats ?? [];
     this.#weather = parts.weather ?? null;
     this.#moistureParts = parts.moisture ?? null;
+    this.#broodParts = parts.brood ?? null;
   }
 
   get stepMs(): number {
@@ -138,7 +161,7 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
         return this.#antDetail(query.id);
       case 'Needs': {
         const colony = this.#simulation.colony;
-        return colony && this.#needs ? this.#needs.evaluate(colony, this.#brood()) : null;
+        return colony && this.#needs ? this.#needs.evaluate(colony, this.#broodMoisture()) : null;
       }
       case 'Food':
         return this.#foodInfo();
@@ -154,6 +177,8 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
         return this.#weatherInfo();
       case 'Day':
         return this.#dayInfo();
+      case 'Brood':
+        return this.#broodInfo();
       case 'Moisture':
         return this.#moistureInfo();
       case 'Waste': {
@@ -166,7 +191,7 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
   }
 
   /** The brood chamber's soil moisture, or null without a garden. */
-  #brood(): number | null {
+  #broodMoisture(): number | null {
     const moisture = this.#simulation.moisture;
     const parts = this.#moistureParts;
     return moisture && parts ? parts.rules.chamber(moisture, 'brood') : null;
@@ -190,6 +215,45 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
       slotStart: weather.slot * slotMs,
       slotMs,
       sheltering: parts.chain.shelters(weather.kind),
+    };
+  }
+
+  #broodInfo(): BroodInfo | null {
+    const colony = this.#simulation.colony;
+    if (!colony) return null;
+    const { brood } = colony;
+    const parts = this.#broodParts;
+    let known = this.#broodCohorts;
+    if (known?.version !== brood.version) {
+      const cohorts: { stage: BroodStage; count: number; progress: number }[] = [];
+      for (let k = 0; k < brood.size; k++) {
+        cohorts.push({
+          stage: BROOD_STAGES[brood.stageAt(k)] ?? 'egg',
+          count: brood.countAt(k),
+          progress: brood.progressAt(k),
+        });
+      }
+      known = { version: brood.version, cohorts };
+      this.#broodCohorts = known;
+    } else {
+      // The same cohorts, a little further on.
+      const cohorts = known.cohorts;
+      for (let k = 0; k < cohorts.length; k++) {
+        const cohort = cohorts[k];
+        if (cohort) cohort.progress = brood.progressAt(k);
+      }
+    }
+    return {
+      version: brood.version,
+      eggs: brood.count(STAGE_EGG),
+      larvae: brood.count(STAGE_LARVA),
+      pupae: brood.count(STAGE_PUPA),
+      cohorts: known.cohorts,
+      laying: { ...(parts?.laying.last ?? emptyLayingFactors()) },
+      warmth: parts?.development.report.warmth ?? 1,
+      fed: parts?.development.report.fed ?? 1,
+      ants: colony.population.size,
+      maxAnts: parts?.maxAnts ?? colony.population.size,
     };
   }
 

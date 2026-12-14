@@ -1,4 +1,9 @@
-import type { HudViewModel, NeedMeter, WeatherBadge } from '@application/presenters/HudPresenter';
+import type {
+  Census,
+  HudViewModel,
+  NeedMeter,
+  WeatherBadge,
+} from '@application/presenters/HudPresenter';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
 import type { ReactNode } from 'react';
 import { NeedIcon } from '../components/NeedIcon';
@@ -17,7 +22,7 @@ export interface ColonyHudProps {
 
 /** The colony's heads-up display: phase, colony age, tempo, the meters and the weather. */
 export function ColonyHud({ hud, tools }: ColonyHudProps) {
-  const { phase, colonyDay, accelerated, bioScale, needs, weather } = useViewModel(hud);
+  const { phase, colonyDay, accelerated, bioScale, needs, weather, census } = useViewModel(hud);
   return (
     <section className={styles.card} aria-label={t('hud.label')}>
       <div className={styles.headline}>
@@ -35,6 +40,7 @@ export function ColonyHud({ hud, tools }: ColonyHudProps) {
         )}
         {tools}
       </div>
+      {census && <CensusLine census={census} />}
       {needs.length > 0 && (
         <ul className={styles.needs} aria-label={t('hud.needs')}>
           {needs.map((need) => (
@@ -44,6 +50,20 @@ export function ColonyHud({ hud, tools }: ColonyHudProps) {
       )}
       {weather && <Weather weather={weather} />}
     </section>
+  );
+}
+
+/** How many ants the colony has, and its young by stage (M2-01). */
+function CensusLine({ census }: { readonly census: Census }) {
+  return (
+    <p className={styles.census} data-testid="hud-census" data-ants={census.ants}>
+      {t('hud.census', {
+        ants: formatInteger(census.ants),
+        eggs: formatInteger(census.eggs),
+        larvae: formatInteger(census.larvae),
+        pupae: formatInteger(census.pupae),
+      })}
+    </p>
   );
 }
 

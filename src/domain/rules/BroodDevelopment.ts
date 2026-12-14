@@ -1,0 +1,133 @@
+import type { WeatherKind } from '../climate/Weather';
+import { STAGE_LARVA, STAGE_PUPA } from '../colony/Brood';
+import type { Hatchery } from '../colony/Hatchery';
+import type { Resource } from '../colony/Stores';
+import { type BioMs, MS_PER_DAY, mg } from '../core/units';
+import type { SpeciesProfile } from '../species/SpeciesProfile';
+import { nestTemperature } from './nestTemperature';
+import type { Rule, RuleContext } from './Rule';
+
+/** What the young's development answers to (content/balance/brood.ts). */
+export interface DevelopmentBalance {
+  readonly nestTempC: Readonly<Record<WeatherKind, number>>;
+}
+
+/** The larvae eat these; eggs and pupae nothing. */
+const LARVA_FOOD: readonly Resource[] = ['protein', 'sugar'];
+
+/** How the larvae fared in the last run (the debug panel shows it). */
+export interface DevelopmentReport {
+  /** The brood chamber's warmth, relative to the species' reference temperature. */
+  warmth: number;
+  /** The share of their food the larvae got, 0 … 1. */
+  fed: number;
+}
+
+/**
+ * The young grow (M2-01, ADR-0031): every cohort goes through its stage in the species' days
+ * at the reference temperature, faster or slower with the brood chamber's warmth. The larvae
+ * eat protein and sugar from the stores and grow only as far as they got their food; nursing
+ * them by hand comes with M2-02. A larva needs the same food on its way whatever the warmth:
+ * a cold one eats as much slower as it grows. A pupa at the end of its stage hatches into a
+ * worker with a name (`Hatchery`); without room it waits.
+ *
+ * Linear in time within a run, with the food clamped at an empty store like `Metabolism`, so
+ * many short steps give what one long one does; a cohort that finishes a stage mid-step goes
+ * on into the next with the time left over.
+ */
+export class BroodDevelopment implements Rule {
+  readonly id = 'brood';
+  readonly report: DevelopmentReport = { warmth: 1, fed: 1 };
+  readonly #balance: DevelopmentBalance;
+  readonly #hatchery: Hatchery;
+
+  constructor(balance: DevelopmentBalance, hatchery: Hatchery) {
+    this.#balance = balance;
+    this.#hatchery = hatchery;
+  }
+
+  apply(context: RuleContext, dtBio: BioMs): void {
+    if (dtBio <= 0) return;
+    const { colony, species, climate } = context;
+    const { brood, stores } = colony;
+    const days = dtBio / MS_PER_DAY;
+    const warmth = species.thermalRate(nestTemperature(climate, this.#balance.nestTempC, species));
+    this.report.warmth = warmth;
+    this.report.fed = 1;
+    if (!(warmth > 0) || brood.size === 0) return;
+
+    // What the larvae would eat in this step at full food: their growth as larvae, counted in
+    // days at the reference temperature (a cold larva grows and eats slower), including the
+    // eggs that hatch into larvae within the step.
+    let larvaDays = 0;
+    for (let k = 0; k < brood.size; k++) {
+      larvaDays +=
+        brood.countAt(k) *
+        larvaGrowth(species, brood.stageAt(k), brood.progressAt(k), days, warmth);
+    }
+    let fed = 1;
+    if (larvaDays > 0) {
+      for (const resource of LARVA_FOOD) {
+        const need = larvaDays * species.larvaNeed(resource);
+        if (need > 0) fed = Math.min(fed, stores.withdraw(resource, mg(need)) / need);
+      }
+    }
+    this.report.fed = fed;
+
+    for (let k = 0; k < brood.size; ) {
+      let stage = brood.stageAt(k);
+      let progress = brood.progressAt(k);
+      // Days of growth still to spend in this run.
+      let left = days;
+      while (left > 0) {
+        const rate = (warmth * (stage === STAGE_LARVA ? fed : 1)) / species.stageDays(stage);
+        if (!(rate > 0)) break;
+        const toFinish = (1 - progress) / rate;
+        if (toFinish > left) {
+          progress += rate * left;
+          left = 0;
+        } else if (stage < STAGE_PUPA) {
+          left -= toFinish;
+          stage++;
+          progress = 0;
+          brood.promote(k, 0);
+        } else {
+          progress = 1;
+          left = 0;
+        }
+      }
+      brood.setProgress(k, progress);
+      if (stage === STAGE_PUPA && progress >= 1) {
+        const count = brood.countAt(k);
+        const hatched = this.#hatchery.hatch(colony, count, context.bioMs, context.events);
+        brood.take(k, hatched);
+        if (hatched === count) continue;
+      }
+      k++;
+    }
+  }
+}
+
+/**
+ * How much one young ant of `stage`, `progress` through it, grows as a larva in `days` at
+ * full food: days at the reference temperature.
+ */
+function larvaGrowth(
+  species: SpeciesProfile,
+  stage: number,
+  progress: number,
+  days: number,
+  warmth: number,
+): number {
+  let left = days;
+  let p = progress;
+  for (let s = stage; s < STAGE_PUPA && left > 0; s++) {
+    const stageDays = species.stageDays(s);
+    const toFinish = ((1 - p) * stageDays) / warmth;
+    const spent = Math.min(left, toFinish);
+    if (s === STAGE_LARVA) return spent * warmth;
+    left -= spent;
+    p = 0;
+  }
+  return 0;
+}
