@@ -17,6 +17,9 @@ import { describe, expect, it } from 'vitest';
 import { testColony } from '../../support/colonyFixtures';
 import { applyInSteps, ruleContext, SPECIES } from '../../support/ruleFixtures';
 
+/** No zones' moisture: these rules do not ask for it. */
+const ZONES = new Float64Array(0);
+
 const LAY = LASIUS_NIGER.brood.laying;
 const needs = new NeedsEvaluator(SPECIES, NEEDS_BALANCE);
 
@@ -81,28 +84,59 @@ describe('QueenLaying', () => {
 
   it('answers to the brood chamber’s humidity and warmth', () => {
     const colony = testColony();
-    const context = ruleContext(colony, { weather: 'rain', nestMoisture: 0, broodMoisture: 0 });
+    const context = ruleContext(colony, {
+      weather: 'rain',
+      nestMoisture: 0,
+      broodMoisture: 0,
+      zoneMoisture: ZONES,
+    });
     const f = laying().factors(context, emptyLayingFactors());
     expect(f.humidity).toBe(BROOD_BALANCE.laying.humidity.floor);
     expect(f.warmth).toBeLessThan(1);
     expect(f.warmth).toBeGreaterThan(0);
-    const warm = ruleContext(colony, { weather: 'heat', nestMoisture: 1, broodMoisture: 1 });
+    const warm = ruleContext(colony, {
+      weather: 'heat',
+      nestMoisture: 1,
+      broodMoisture: 1,
+      zoneMoisture: ZONES,
+    });
     expect(laying().factors(warm, emptyLayingFactors()).warmth).toBe(1);
   });
 
   it('lays less while the workers have many young to nurse', () => {
     const colony = testColony();
-    colony.brood.lay(STARTING_COLONY.workers * BROOD_BALANCE.laying.broodPerWorkerHalf, 0, 1);
+    colony.brood.lay(STARTING_COLONY.workers * BROOD_BALANCE.laying.broodPerWorkerHalf, 0, 1, 0);
     expect(factors(colony).load).toBeCloseTo(0.5);
+  });
+
+  it('lays less while the nurses do not keep up, a quarter without any (M2-02)', () => {
+    const colony = testColony();
+    expect(factors(colony).care).toBe(1);
+    colony.brood.setNursing(0, 4);
+    expect(factors(colony).care).toBeCloseTo(BROOD_BALANCE.laying.care.floor);
+    colony.brood.setNursing(3, 5);
+    expect(factors(colony).care).toBe(1);
+    colony.brood.setNursing(1, 5);
+    const { floor, fullAt } = BROOD_BALANCE.laying.care;
+    expect(factors(colony).care).toBeCloseTo(floor + ((1 - floor) * 20) / fullAt);
+  });
+
+  it('lays in the queen’s chamber', () => {
+    const colony = testColony();
+    const queen = colony.queen;
+    expect(queen).not.toBeNull();
+    laying().apply(ruleContext(colony), bioMs(5 * MS_PER_DAY));
+    expect(colony.brood.size).toBeGreaterThan(0);
+    expect(colony.brood.zoneAt(0)).toBe(queen?.chamber);
   });
 
   it('lays less near the colony’s limit and nothing at it', () => {
     const crowded = COLONY_LIMITS.maxAnts * COLONY_LIMITS.crowdedFrom;
     const colony = testColony(1, 1, crowded - 1);
     expect(factors(colony).room).toBe(1);
-    colony.brood.lay(Math.round((COLONY_LIMITS.maxAnts - crowded) / 2), 0, 1);
+    colony.brood.lay(Math.round((COLONY_LIMITS.maxAnts - crowded) / 2), 0, 1, 0);
     expect(factors(colony).room).toBeCloseTo(0.5);
-    colony.brood.lay(COLONY_LIMITS.maxAnts, 1, 1);
+    colony.brood.lay(COLONY_LIMITS.maxAnts, 1, 1, 0);
     expect(factors(colony).room).toBe(0);
     expect(factors(colony).perDay).toBe(0);
   });

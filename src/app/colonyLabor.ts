@@ -25,6 +25,7 @@ import { LaborAllocator } from '@domain/labor/LaborAllocator';
 import { LaborPlanSystem, NpcSystem } from '@domain/labor/LaborSystems';
 import {
   type BrainContext,
+  type BroodPlaces,
   type LaborPlaces,
   type MiddenPlaces,
   NpcBrain,
@@ -203,6 +204,7 @@ export function createColonyLabor(input: ColonyLaborInput): ColonyWork {
     surface,
     balance: {
       ...LABOR_BALANCE,
+      nurse: { ...LABOR_BALANCE.nurse, carry: BROOD_BALANCE.carry },
       workerPauseMs: COLONY_WANDER.worker.pauseMs,
       dozeMs: DAY_BALANCE.dozeMs,
       queenPauseMs: COLONY_WANDER.queen.pauseMs,
@@ -303,7 +305,7 @@ const PLANT_FOOT_SEARCH_CELLS = 3;
 
 /**
  * Where the colony's ants go: chamber floors, the store chamber, the queen's, the garden, the
- * plants' aphids, the midden.
+ * plants' aphids, the midden, and the young's piles in the brood chambers (M2-02).
  */
 function colonyPlaces(
   input: ColonyLaborInput,
@@ -328,8 +330,31 @@ function colonyPlaces(
     patrol: ringGoals(surface, ex, ez, new SeededRng(input.seed).fork('patrol')),
     plants,
     midden: middenPlaces(input.ground.blueprint.midden, surface),
+    brood: zones.map((zone) => (zone.purpose === 'brood' ? broodPlaces(nest, grid, zone) : null)),
   };
 }
+
+/**
+ * A brood chamber's floor by each stage's pile (M2-02): the cells across the pile's middle
+ * (`BROOD_BALANCE.pileAt`), where the nurses feed, pick up and put down the young.
+ */
+function broodPlaces(nest: NavSpace, grid: VoxelGrid, zone: Zone): BroodPlaces {
+  const { pileAt } = BROOD_BALANCE;
+  const pile = (at: number) => {
+    const spots: number[] = [];
+    const middle = zone.x + at * zone.radiusX;
+    for (const dx of BROOD_PILE_CELLS) {
+      for (const cell of chamberSpots(nest, grid, middle + dx, zone.y, 0)) {
+        if (!spots.includes(cell)) spots.push(cell);
+      }
+    }
+    return spots;
+  };
+  return { cells: { egg: pile(pileAt.egg), larva: pile(pileAt.larva), pupa: pile(pileAt.pupa) } };
+}
+
+/** Voxels either side of a pile's middle the nurses stand at. */
+const BROOD_PILE_CELLS = [-1, 0, 1] as const;
 
 /** The garden cells on the midden (M1-10): every walkable cell whose centre lies on it. */
 function middenPlaces(

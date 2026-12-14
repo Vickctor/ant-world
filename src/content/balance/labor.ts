@@ -80,6 +80,33 @@ export const LABOR_BALANCE = {
     pickMs: 6_000,
     dumpMs: 4_000,
   },
+  /**
+   * Nursing the young and the queen (M2-02, ADR-0032): the youngest workers do it. How many
+   * larvae a nurse keeps up with, and how long the parts of a round take, are estimates: a
+   * nurse feeds a larva by mouth in a few seconds, and goes round several before it fetches
+   * food again; eggs and cocoons only need licking clean, and the queen has a few nurses of
+   * her own.
+   */
+  nurse: {
+    larvaePerNurse: 3,
+    eggCare: 0.2,
+    pupaCare: 0.3,
+    queenNurses: 2,
+    // The young, half keen on nursing or more (under about a month old, lasiusNiger.ts), work
+    // around the clock: nurses keep no daily rhythm, foragers do (Sharma et al. 2004).
+    awakeFrom: 0.5,
+    /** At most this share of the nurses carries the young at once. */
+    carryShare: 0.5,
+    /** Drawing food from the stores into its crop. */
+    fillMs: 8_000,
+    /** Feeding the larvae, licking the eggs and cocoons. */
+    feedMs: 20_000,
+    /** Feeding and grooming the queen. */
+    feedQueenMs: 15_000,
+    /** Picking a young one up, and putting it down in its new chamber. */
+    pickMs: 3_000,
+    dropMs: 3_000,
+  },
   /** From an ant's centre to the food's edge while it works there. */
   reachMm: 2.5,
   /** One ant fits per this much of the food's rim; a job never has more places. */

@@ -265,10 +265,18 @@ A kert, a kolónia és az irányítás egy előre kiásott fészekkel készül e
     - **HUD:** a fejléc alatt a létszám és a fiókák („13 hangya · 30 pete · 0 lárva · 15 báb”).
     - **Debug:** „Fiókák” csoport: a fiókák, a felnőttek a határhoz képest, a petézés tényezőnként, a fejlődés (meleg, a lárvák ellátottsága); +5 pete, +5 lárva, +5 báb.
     - **Mentés:** 11-es séma (`world.colony.brood`), 10 → 11 migráció és arany mentés.
-- [ ] **M2-02 Dajkálás és munkamegosztás** · `m2-02-nursing`
+- [x] **M2-02 Dajkálás és munkamegosztás** · `m2-02-nursing`
   - Lárva- és királynőetetés, fiókák áthordása nedvesebb vagy szárazabb kamrába, a `taskAffinity` korgörbéje a játékos arányaival együtt.
   - Elfogadás: a fiatal dolgozók többnyire bent, az idősebbek többnyire kint dolgoznak (forgatókönyvteszt).
   - Kipróbálás: az adatlapokon követed, ki mit csinál.
+  - Eredmény: [ADR-0032](adr/0032-dajkalas-es-munkamegosztas.md). Az elfogadási feltétel teljesül.
+    - **Munkamegosztás:** a faj korgörbéi döntenek. Kint a kinti munkára legkészebbek (a legidősebbek) dolgoznak, a játékos arányai szerint. Bent a dajkálásra legkészebbek (a legfiatalabbak) dajkálnak, annyian, amennyit a fiókák és a királynő kívánnak: három lárvánként egy, a pete és a báb kevesebb munka, a királynőnek kettő. A forgatókönyvteszt (40 dolgozó, 5 perc): az idősebb harmad ideje több mint felét kint tölti, a fiatalabb harmad kevesebb mint tizedét, és minden dajka fiatalabb minden kint dolgozónál.
+    - **Dajkák:** a készletkamrában teleszívják a begyüket, aztán etetik a királynőt (ha kettőnél kevesebb dajkája van), a lárvákat, végül tisztogatják a petéket és a bábokat, a `feed` klippel. Kevés dajkánál a lárvák lassabban nőnek (a `care` arányában esznek), és a királynő is kevesebbet rak (új tényező: „dajkálás”). A dajkakorú dolgozók éjjel és a déli pihenőben sem szunyókálnak, ahogy a valóságban.
+    - **Két fiókakamra:** a mély (104 mm, a királynőé) mellé a szelet eddig cél nélküli, sekély kamrája (36 mm) került. A `BroodSiting` szabály a petéknek és a lárváknak a nedvesebbet, a bábnak a szárazabbat választja, hiszterézissel; a dajkák egyenként hordják át őket (a peték hatos csomagban). Tartós szárazságban a sekély kamra kb. 10 kerti óra alatt szárad ki annyira, hogy a bábok helye oda kerüljön; a dajkák ezután egy-két perc alatt felhordják őket.
+    - **Adatlap:** „eteti és tisztogatja a fiókákat”, „eteti a királynőt”, „teleszívja a begyét”, „bábot visz a szárazabb fiókakamrába” és társaik; a cipelt fióka a rágóban látszik, saját színnel.
+    - **Debug:** „Dajkák” (dajkák / igény, ellátás) és „Fiókakamrák” (mélység, nedvesség, melyik szakasz helye, hány fióka) sor; a petézés tényezői közt a „dajkálás”.
+    - **Mentés:** 12-es séma (kohorszonként a kamra, szakaszonként a kijelölt kamra), 11 → 12 migráció és arany mentés egy bábot cipelő dajkával. A futás közbeni mentés–betöltés egy cipelt bábbal is ugyanoda vezet (forgatókönyvteszt).
+    - **Mérés** (fej nélkül, 300 dolgozó, 70 fióka, 16 dajka): képkockánként átlag 0,07 ms, p99 0,57 ms (fiókák nélkül 0,05 és 0,50 ms).
 - [ ] **M2-03 Nehézség és elhullás** · `m2-03-difficulty`
   - Három `DifficultyPolicy`, `Mortality` (öregség, éhezés, szomjazás), a királynő legyengülése (valósághű módban halála), tetemek kihordása (`dead` klip), új játék párbeszéd (kolónia neve, királynő neve, nehézség).
   - Elfogadás: gyerekmódban egy hónapnyi szűkösség után sincs elhullás; normál módban éhezésnél van; a királynő csak valósághű módban pusztulhat el.

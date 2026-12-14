@@ -1,7 +1,10 @@
 import { FOOD_BALANCE } from '@content/balance/food';
 import { LABOR_BALANCE } from '@content/balance/labor';
+import { LASIUS_NIGER } from '@content/species/lasiusNiger';
+import { STAGE_EGG, STAGE_LARVA, STAGE_PUPA } from '@domain/colony/Brood';
 import { Colony } from '@domain/colony/Colony';
 import { NeedsEvaluator, type NeedsScale } from '@domain/colony/NeedsEvaluator';
+import { Population } from '@domain/colony/Population';
 import { Stores } from '@domain/colony/Stores';
 import { MS_PER_DAY } from '@domain/core/units';
 import { AntAgents, TASK_CLEAN, TASK_HAUL, TASK_SCOUT, TASK_TEND } from '@domain/labor/AntAgents';
@@ -9,6 +12,7 @@ import { JobBoard } from '@domain/labor/JobBoard';
 import {
   CHOICE_JOB,
   CHOICE_NEST,
+  CHOICE_NURSE,
   CHOICE_SCOUT,
   LaborAllocator,
 } from '@domain/labor/LaborAllocator';
@@ -380,7 +384,10 @@ describe('LaborAllocator', () => {
       const s = setup({ forage: 50, tend: 50, clean: 0 });
       const rain = { ...s.world, sheltering: true };
       for (const i of s.order) {
-        expect(directed.choose(s.agents, i, OUTSIDE, s.c, s.jobs, rain, LATER)).toBe(CHOICE_NEST);
+        // Inside, the youngest still nurse (M2-02).
+        expect([CHOICE_NEST, CHOICE_NURSE]).toContain(
+          directed.choose(s.agents, i, OUTSIDE, s.c, s.jobs, rain, LATER),
+        );
       }
       expect(directed.keeps(s.agents, s.order[1] ?? 0, 'forage', s.c, s.jobs, rain)).toBe(false);
       // When it stops they go again.
@@ -393,8 +400,8 @@ describe('LaborAllocator', () => {
       const night = { ...s.world, outsideShare: 0.5 };
       let out = 0;
       for (const i of s.order) {
-        if (directed.choose(s.agents, i, OUTSIDE, s.c, s.jobs, night, LATER) === CHOICE_NEST)
-          continue;
+        const choice = directed.choose(s.agents, i, OUTSIDE, s.c, s.jobs, night, LATER);
+        if (choice === CHOICE_NEST || choice === CHOICE_NURSE) continue;
         out++;
         s.agents.task[i] = directed.chosen?.kind === 'tendAphids' ? TASK_TEND : TASK_HAUL;
       }
@@ -514,5 +521,104 @@ describe('LaborAllocator', () => {
     const drop = piece(3, 'water', 40);
     expect(allocator.demand(colony(40, 40, 40), drop)).toBeCloseTo(1);
     expect(allocator.demand(colony(40, 40, 0), drop)).toBeCloseTo(2);
+  });
+
+  describe('nursing (M2-02)', () => {
+    /** At the start: the workers are 4 to 60 days old, the youngest keenest on nursing. */
+    const NOW = 0;
+    const NURSE = LABOR_BALANCE.nurse;
+
+    /** The workers' indices, youngest first (ties: the lower id). */
+    function youngestFirst(agents: AntAgents): number[] {
+      const workers: number[] = [];
+      for (let i = 0; i < agents.count; i++) if (agents.caste(i) === 'worker') workers.push(i);
+      return workers.sort(
+        (a, b) =>
+          (agents.bornAt[b] ?? 0) - (agents.bornAt[a] ?? 0) ||
+          (agents.ids[a] ?? 0) - (agents.ids[b] ?? 0),
+      );
+    }
+
+    it('wants a nurse for every few larvae, eggs and pupae counting less, and the queen’s', () => {
+      const c = colony();
+      expect(allocator.nursesWanted(c)).toBe(NURSE.queenNurses);
+      c.brood.add(STAGE_LARVA, 24, NOW, 1);
+      expect(allocator.nursesWanted(c)).toBe(24 / NURSE.larvaePerNurse + NURSE.queenNurses);
+      // A clutch of eggs is less work than a larva each; one more nurse for the rest.
+      c.brood.add(STAGE_EGG, 10, NOW, 1);
+      c.brood.add(STAGE_PUPA, 5, NOW, 1);
+      const load = 24 + 10 * NURSE.eggCare + 5 * NURSE.pupaCare;
+      expect(allocator.nursesWanted(c)).toBe(
+        Math.ceil(load / NURSE.larvaePerNurse) + NURSE.queenNurses,
+      );
+      // Without a queen, only the young want nurses.
+      const { population } = testColony();
+      const workers = new Population(population.nextId);
+      for (const ant of population.agents) if (ant.caste === 'worker') workers.add(ant);
+      const orphans = new Colony(workers);
+      expect(orphans.queen).toBeNull();
+      expect(allocator.nursesWanted(orphans)).toBe(0);
+    });
+
+    it('makes the youngest workers nurses, as many as wanted, and sends the oldest out', () => {
+      const c = colony();
+      // Three larvae: one nurse for them, two for the queen.
+      c.brood.add(STAGE_LARVA, 3, NOW, 1);
+      const agents = new AntAgents(c);
+      const jobs = new JobBoard();
+      const world = { food: new SurfaceFood(), aphids: null, bioMs: NOW };
+      const young = youngestFirst(agents);
+      const choices = young.map((i) => allocator.choose(agents, i, OUTSIDE, c, jobs, world, NOW));
+      expect(choices.slice(0, 3)).toEqual([CHOICE_NURSE, CHOICE_NURSE, CHOICE_NURSE]);
+      expect(choices.slice(3).includes(CHOICE_NURSE)).toBe(false);
+      // The oldest three go out (a quarter of twelve), the others wait inside.
+      expect(choices.slice(-3).every((choice) => choice !== CHOICE_NEST)).toBe(true);
+      expect(choices.slice(3, -3).every((choice) => choice === CHOICE_NEST)).toBe(true);
+      for (const i of young) {
+        expect(allocator.nurses(agents, i, c, jobs, world)).toBe(young.slice(0, 3).includes(i));
+      }
+    });
+
+    it('keeps the nurses at work in the rain, when the foragers stay in', () => {
+      const c = colony();
+      c.brood.add(STAGE_LARVA, 3, NOW, 1);
+      const agents = new AntAgents(c);
+      const jobs = new JobBoard();
+      const world = { food: new SurfaceFood(), aphids: null, bioMs: NOW, sheltering: true };
+      const young = youngestFirst(agents);
+      const choices = young.map((i) => allocator.choose(agents, i, OUTSIDE, c, jobs, world, NOW));
+      expect(choices.slice(0, 3)).toEqual([CHOICE_NURSE, CHOICE_NURSE, CHOICE_NURSE]);
+      expect(choices.slice(3).every((choice) => choice === CHOICE_NEST)).toBe(true);
+    });
+
+    it('keeps the workers of nursing age awake through the day’s rest, never the queen', () => {
+      const agents = new AntAgents(colony());
+      // Half keen on nursing (LABOR_BALANCE.nurse.awakeFrom) at the nurse curve's middle.
+      const { midDays } = LASIUS_NIGER.workAffinity.nurse;
+      for (let i = 0; i < agents.count; i++) {
+        const age = (NOW - (agents.bornAt[i] ?? 0)) / MS_PER_DAY;
+        const worker = agents.caste(i) === 'worker';
+        expect(allocator.keepsAwake(agents, i, NOW)).toBe(worker && age <= midDays);
+      }
+      // Two months on, every starting worker is of foraging age.
+      for (let i = 0; i < agents.count; i++) {
+        expect(allocator.keepsAwake(agents, i, NOW + 60 * MS_PER_DAY)).toBe(false);
+      }
+    });
+
+    it('ranks by the species’ curves: a nurse turns forager as she ages', () => {
+      const c = colony();
+      c.brood.add(STAGE_LARVA, 3, NOW, 1);
+      const agents = new AntAgents(c);
+      const [youngest] = youngestFirst(agents);
+      if (youngest === undefined) throw new Error('workers expected');
+      const age = (NOW - (agents.bornAt[youngest] ?? 0)) / MS_PER_DAY;
+      expect(SPECIES.workAffinity('nurse', age, 'worker')).toBeGreaterThan(
+        SPECIES.workAffinity('forage', age, 'worker'),
+      );
+      expect(SPECIES.workAffinity('nurse', 90, 'worker')).toBeLessThan(
+        SPECIES.workAffinity('forage', 90, 'worker'),
+      );
+    });
   });
 });

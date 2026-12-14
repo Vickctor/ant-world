@@ -1,3 +1,4 @@
+import { STAGE_EGG, STAGE_LARVA, STAGE_PUPA } from '../colony/Brood';
 import type { Colony } from '../colony/Colony';
 import type { NeedsEvaluator } from '../colony/NeedsEvaluator';
 import type { Resource } from '../colony/Stores';
@@ -13,6 +14,22 @@ import type { Job, JobBoard } from './JobBoard';
 import { WORK_INDEX, WORK_KINDS, WORK_OF_JOB, type WorkKind } from './WorkKind';
 import type { WorkShares } from './WorkShares';
 
+/** How many nurses the young and the queen want (content/balance/labor.ts `nurse`). */
+export interface NursingBalance {
+  /** A nurse keeps up with this many larvae… */
+  readonly larvaePerNurse: number;
+  /** …an egg or a pupa needing this share of a larva's care. */
+  readonly eggCare: number;
+  readonly pupaCare: number;
+  /** The queen's own nurses. */
+  readonly queenNurses: number;
+  /**
+   * Workers at least this keen on nursing (0 … 1: the young) keep no daily rhythm: they do
+   * not doze through the night or the midday rest.
+   */
+  readonly awakeFrom: number;
+}
+
 /** How many of the colony's workers go out, and how a job is weighed (content/balance/labor.ts). */
 export interface AllocationBalance {
   readonly outside: {
@@ -25,13 +42,18 @@ export interface AllocationBalance {
   readonly nestDistanceMm: number;
   /** A job inside a gather mark scores this many times higher (M1-08). */
   readonly gatherBoost: number;
+  /** Nursing (M2-02). */
+  readonly nurse: NursingBalance;
 }
 
 /** What an idle ant should do next. */
 export const CHOICE_NEST = 0;
 export const CHOICE_SCOUT = 1;
 export const CHOICE_JOB = 2;
-export type Choice = typeof CHOICE_NEST | typeof CHOICE_SCOUT | typeof CHOICE_JOB;
+/** Nurse the young and the queen (M2-02). */
+export const CHOICE_NURSE = 3;
+export type Choice =
+  typeof CHOICE_NEST | typeof CHOICE_SCOUT | typeof CHOICE_JOB | typeof CHOICE_NURSE;
 
 /** Where an ant is, for the distance to a job: on the surface (mm), or in the nest. */
 export interface AntWhereabouts {
@@ -58,6 +80,8 @@ export interface LaborWorld {
   readonly sheltering?: boolean;
   /** Share of the outside workers that go out now (M1-12): fewer at night; 1 without it. */
   readonly outsideShare?: number;
+  /** Biological time now (ms), for the workers' ages; 0 without it. */
+  readonly bioMs?: number;
 }
 
 /** Where a garden plant stands (mm). */
@@ -67,9 +91,13 @@ export interface PlantPlace {
 }
 
 /**
- * Who does which work (docs/ARCHITECTURE.md "NPC-hangyák"). The oldest workers go out, as
- * many as the colony needs: a quarter normally, up to half when food is known and the stores
- * run low. Of those, one always scouts; an idle one takes the job with the best score,
+ * Who does which work (docs/ARCHITECTURE.md "NPC-hangyák"). The species' age curves
+ * (`taskAffinity`) order the workers: those keenest on the outside works (the oldest) go out,
+ * as many as the colony needs: a quarter normally, up to half when food is known and the
+ * stores run low. Those keenest on nursing (the youngest) nurse the young and the queen, as
+ * many as they want (M2-02, ADR-0032); the ones between rest in the nest, a reserve the
+ * colony draws on as its needs grow. Of those outside, one always scouts; an idle one takes
+ * the job with the best score,
  * `demand × affinity(age) ÷ (1 + distance)`, while it has free places: hauling food home,
  * tending a plant's aphids (honeydew answers the sugar meter only), or carrying the nest's
  * waste out to the midden (M1-10; the dirtier the nest, the more it is wanted). Without one
@@ -95,6 +123,16 @@ export class LaborAllocator {
   readonly #out = new Int32Array(WORK_KINDS.length);
   #scouts = 0;
   #chosen: Job | null = null;
+  /**
+   * Each worker slot's keenness on the outside works and on nursing at `#keenAt`, so ranking
+   * the workers compares numbers instead of working the curves out for every pair. Worked out
+   * again when the biological time or the workers change; sized once to the slots.
+   */
+  #outKeen = new Float64Array(0);
+  #nurseKeen = new Float64Array(0);
+  #keenAt = Number.NaN;
+  #keenFor: AntAgents | null = null;
+  #keenCount = -1;
 
   constructor(
     species: SpeciesProfile,
@@ -170,28 +208,123 @@ export class LaborAllocator {
     if (world.sheltering) return false;
     const share = world.outsideShare ?? 1;
     const shares = world.shares ?? null;
-    if (!shares) return share >= 1 || this.goesOut(agents, i, this.outsideCap(colony, jobs, share));
+    if (!shares) {
+      return (
+        share >= 1 || this.goesOut(agents, i, this.outsideCap(colony, jobs, share), world.bioMs)
+      );
+    }
     this.#quotas(shares, this.outsideCap(colony, jobs, share));
     this.#countOut(agents, i);
     const k = WORK_INDEX[work];
     return (this.#out[k] ?? 0) < (this.#quota[k] ?? 0);
   }
 
-  /** Whether ant `i` is among the `cap` oldest workers (ties: the lower id). */
-  goesOut(agents: AntAgents, i: number, cap: number): boolean {
+  /**
+   * Whether ant `i` is among the `cap` workers keenest on the outside works at their age
+   * (`bioNow`: biological time): with the species' rising curves, the oldest. Ties: the older,
+   * then the lower id.
+   */
+  goesOut(agents: AntAgents, i: number, cap: number, bioNow = 0): boolean {
+    return this.#among(agents, i, cap, bioNow, false);
+  }
+
+  /**
+   * How many nurses the young and the queen want (M2-02): one per `larvaePerNurse` larvae,
+   * an egg or a pupa counting as a share of one, and the queen's own.
+   */
+  nursesWanted(colony: Colony): number {
+    const { larvaePerNurse, eggCare, pupaCare, queenNurses } = this.#balance.nurse;
+    const brood = colony.brood;
+    const load =
+      brood.count(STAGE_EGG) * eggCare +
+      brood.count(STAGE_LARVA) +
+      brood.count(STAGE_PUPA) * pupaCare;
+    const young = load > 0 ? Math.ceil(load / larvaePerNurse - 1e-9) : 0;
+    return young + (colony.queen ? queenNurses : 0);
+  }
+
+  /**
+   * Whether worker `i` is of nursing age (M2-02): keen on nursing at least `awakeFrom` at its
+   * age. Nurses tend the young around the clock, with no daily rhythm; only the foragers keep
+   * the day's rest (Sharma et al. 2004, Camponotus; the same is known of honeybee nurses).
+   */
+  keepsAwake(agents: AntAgents, i: number, bioNow: number): boolean {
     if (agents.caste(i) !== 'worker') return false;
+    const keen = this.#keenness(agents.bornAt[i] ?? 0, bioNow, true);
+    return keen >= this.#balance.nurse.awakeFrom;
+  }
+
+  /**
+   * Whether ant `i` nurses now (M2-02): a worker that does not go out, among the workers
+   * keenest on nursing at their age (the youngest), as many as are wanted. Nursing goes on in
+   * rain and at night: it is inside work.
+   */
+  nurses(agents: AntAgents, i: number, colony: Colony, jobs: JobBoard, world: LaborWorld): boolean {
+    if (agents.caste(i) !== 'worker') return false;
+    const now = world.bioMs ?? 0;
+    if (!world.sheltering) {
+      const cap = this.outsideCap(colony, jobs, world.outsideShare ?? 1);
+      if (this.goesOut(agents, i, cap, now)) return false;
+    }
+    return this.#among(agents, i, this.nursesWanted(colony), now, true);
+  }
+
+  /**
+   * Whether fewer than `limit` workers come before worker `i` for nursing (`nurse`) or the
+   * outside works: keener at their age, or as keen and of the age the curve favours (the
+   * younger for nursing, the older outside), or of the same age and a lower id. A scan of the
+   * workers, so the order is always the colony's as it is now; allocates nothing.
+   */
+  #among(agents: AntAgents, i: number, limit: number, bioNow: number, nurse: boolean): boolean {
+    if (agents.caste(i) !== 'worker' || limit <= 0) return false;
+    this.#keenNow(agents, bioNow);
+    const keens = nurse ? this.#nurseKeen : this.#outKeen;
     const born = agents.bornAt[i] ?? 0;
     const id = agents.ids[i] ?? 0;
-    let older = 0;
+    const keen = keens[i] ?? 0;
+    const worker = agents.castes[i];
+    let before = 0;
     for (let j = 0; j < agents.count; j++) {
-      if (j === i || agents.castes[j] !== agents.castes[i]) continue;
+      if (j === i || agents.castes[j] !== worker) continue;
       const b = agents.bornAt[j] ?? 0;
-      if (b < born || (b === born && (agents.ids[j] ?? 0) < id)) {
-        older++;
-        if (older >= cap) return false;
-      }
+      const k = keens[j] ?? 0;
+      const ahead =
+        k > keen ||
+        (k === keen &&
+          ((nurse ? b > born : b < born) || (b === born && (agents.ids[j] ?? 0) < id)));
+      if (ahead && ++before >= limit) return false;
     }
     return true;
+  }
+
+  /** Works every worker's keenness out for `bioNow`, unless it already stands for it. */
+  #keenNow(agents: AntAgents, bioNow: number): void {
+    if (bioNow === this.#keenAt && agents === this.#keenFor && agents.count === this.#keenCount) {
+      return;
+    }
+    if (this.#outKeen.length < agents.capacity) {
+      this.#outKeen = new Float64Array(agents.capacity);
+      this.#nurseKeen = new Float64Array(agents.capacity);
+    }
+    for (let j = 0; j < agents.count; j++) {
+      const born = agents.bornAt[j] ?? 0;
+      this.#outKeen[j] = this.#keenness(born, bioNow, false);
+      this.#nurseKeen[j] = this.#keenness(born, bioNow, true);
+    }
+    this.#keenAt = bioNow;
+    this.#keenFor = agents;
+    this.#keenCount = agents.count;
+  }
+
+  /** How keen a worker born at `born` is on nursing, or on the work outside it likes best. */
+  #keenness(born: number, bioNow: number, nurse: boolean): number {
+    const ageDays = (bioNow - born) / MS_PER_DAY;
+    const species = this.#species;
+    if (nurse) return species.workAffinity('nurse', ageDays, 'worker');
+    let best = 0;
+    for (const kind of WORK_KINDS)
+      best = Math.max(best, species.workAffinity(kind, ageDays, 'worker'));
+    return best;
   }
 
   /**
@@ -208,9 +341,13 @@ export class LaborAllocator {
     bioNow: number,
   ): Choice {
     this.#chosen = null;
-    if (world.sheltering) return CHOICE_NEST;
     const cap = this.outsideCap(colony, jobs, world.outsideShare ?? 1);
-    if (!this.goesOut(agents, i, cap)) return CHOICE_NEST;
+    if (world.sheltering || !this.goesOut(agents, i, cap, bioNow)) {
+      // Inside: the youngest nurse while the young and the queen want them (M2-02).
+      return this.#among(agents, i, this.nursesWanted(colony), bioNow, true)
+        ? CHOICE_NURSE
+        : CHOICE_NEST;
+    }
     this.#countOut(agents, i);
     // One keeps scouting even while the others work, so new food and aphids are still found.
     const scouts = this.#scouts;

@@ -383,6 +383,28 @@ function BroodGroup(props: {
           fed: formatInteger(brood.fed * 100),
         })}
       </Value>
+      <Value label={t('debug.nurses')} testId="debug-nurses" raw={brood.nurses}>
+        {t('debug.nursesValue', {
+          nurses: formatInteger(brood.nurses),
+          wanted: formatInteger(brood.nursesWanted),
+          care: formatInteger(brood.care * 100),
+        })}
+      </Value>
+      <Value label={t('debug.broodChambers')} testId="debug-brood-chambers">
+        {brood.chambers
+          .map((chamber) =>
+            t('debug.broodChamber', {
+              depth: formatInteger(chamber.depthMm),
+              moisture: chamber.moisture === null ? '–' : formatPrecise(chamber.moisture),
+              sites:
+                chamber.sites.length > 0
+                  ? chamber.sites.map((stage) => t(`debug.broodSite.${stage}`)).join(', ')
+                  : t('debug.broodSiteNone'),
+              young: formatInteger(chamber.young),
+            }),
+          )
+          .join(' | ')}
+      </Value>
       <Choice label={t('debug.addBrood')}>
         {(['egg', 'larva', 'pupa'] as const).map((stage) => (
           <button

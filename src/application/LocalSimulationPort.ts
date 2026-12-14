@@ -68,6 +68,8 @@ export interface LocalPortParts {
     readonly laying: QueenLaying;
     readonly development: BroodDevelopment;
     readonly maxAnts: number;
+    /** The brood chambers (M2-02): their zone and depth below the ground (mm). */
+    readonly chambers?: readonly { readonly zone: number; readonly depthMm: number }[];
   } | null;
 }
 
@@ -88,7 +90,7 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
   /** The cohorts as last given out, while the brood's version stays. */
   #broodCohorts: {
     version: number;
-    cohorts: { stage: BroodStage; count: number; progress: number }[];
+    cohorts: { stage: BroodStage; count: number; progress: number; zone: number }[];
   } | null = null;
   readonly #moistureParts: LocalPortParts['moisture'];
   #forecast: WeatherKind[] = [];
@@ -190,11 +192,15 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
     }
   }
 
-  /** The brood chamber's soil moisture, or null without a garden. */
+  /** The soil moisture the young feel (M2-02: their chambers'), or null without a garden. */
   #broodMoisture(): number | null {
     const moisture = this.#simulation.moisture;
     const parts = this.#moistureParts;
-    return moisture && parts ? parts.rules.chamber(moisture, 'brood') : null;
+    const colony = this.#simulation.colony;
+    if (!moisture || !parts) return null;
+    return colony
+      ? parts.rules.nursery(moisture, colony.brood, colony.queen?.chamber ?? 0)
+      : parts.rules.chamber(moisture, 'brood');
   }
 
   #weatherInfo(): WeatherInfo | null {
@@ -225,12 +231,13 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
     const parts = this.#broodParts;
     let known = this.#broodCohorts;
     if (known?.version !== brood.version) {
-      const cohorts: { stage: BroodStage; count: number; progress: number }[] = [];
+      const cohorts: { stage: BroodStage; count: number; progress: number; zone: number }[] = [];
       for (let k = 0; k < brood.size; k++) {
         cohorts.push({
           stage: BROOD_STAGES[brood.stageAt(k)] ?? 'egg',
           count: brood.countAt(k),
           progress: brood.progressAt(k),
+          zone: brood.zoneAt(k),
         });
       }
       known = { version: brood.version, cohorts };
@@ -254,7 +261,27 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
       fed: parts?.development.report.fed ?? 1,
       ants: colony.population.size,
       maxAnts: parts?.maxAnts ?? colony.population.size,
+      nurses: brood.nurses,
+      nursesWanted: brood.nursesWanted,
+      care: brood.care,
+      sites: {
+        egg: brood.siteOf(STAGE_EGG),
+        larva: brood.siteOf(STAGE_LARVA),
+        pupa: brood.siteOf(STAGE_PUPA),
+      },
+      chambers: (parts?.chambers ?? []).map(({ zone, depthMm }) => ({
+        zone,
+        depthMm,
+        moisture: this.#zoneMoisture(zone),
+      })),
     };
+  }
+
+  /** A zone's soil moisture, or null without a garden. */
+  #zoneMoisture(zone: number): number | null {
+    const moisture = this.#simulation.moisture;
+    const parts = this.#moistureParts;
+    return moisture && parts ? parts.rules.zone(moisture, zone) : null;
   }
 
   #dayInfo(): DayInfo | null {
@@ -291,7 +318,7 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
         nestCols: moisture.nest.cols,
         nestRows: moisture.nest.rows,
         nestCellVoxels: parts.nestCellVoxels,
-        brood: parts.rules.chamber(moisture, 'brood'),
+        brood: this.#broodMoisture() ?? parts.rules.chamber(moisture, 'brood'),
         store: parts.rules.chamber(moisture, 'store'),
       };
     }

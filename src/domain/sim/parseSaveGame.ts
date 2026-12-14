@@ -7,6 +7,8 @@ import {
   BROOD_STAGES,
   type BroodCohortData,
   type BroodStage,
+  MAX_BROOD_ZONES,
+  NO_SITE,
   type SavedBrood,
 } from '../colony/Brood';
 import type { WasteAmounts } from '../colony/Waste';
@@ -287,12 +289,30 @@ function parseBrood(raw: unknown): SavedBrood | null {
         count: positiveInteger(cohort.count, `${path}.count`),
         progress,
         laidAt: finite(cohort.laidAt, `${path}.laidAt`),
+        zone: broodZone(cohort.zone, `${path}.zone`),
       };
     },
   );
   const layCredit = nonNegative(brood.layCredit, 'world.colony.brood.layCredit');
   if (layCredit >= 1) throw new SaveFormatError('world.colony.brood.layCredit', 'must be below 1');
-  return { cohorts, layCredit };
+  const sites = record(brood.sites, 'world.colony.brood.sites');
+  const site = (stage: BroodStage) => {
+    const path = `world.colony.brood.sites.${stage}`;
+    const value = sites[stage];
+    return value === NO_SITE ? NO_SITE : broodZone(value, path);
+  };
+  return {
+    cohorts,
+    layCredit,
+    sites: { egg: site('egg'), larva: site('larva'), pupa: site('pupa') },
+  };
+}
+
+/** A chamber the young lie in (Zone.id, M2-02). */
+function broodZone(raw: unknown, path: string): number {
+  const zone = nonNegativeInteger(raw, path);
+  if (zone >= MAX_BROOD_ZONES) throw new SaveFormatError(path, `must be below ${MAX_BROOD_ZONES}`);
+  return zone;
 }
 
 function parseWaste(raw: unknown): WasteAmounts | null {

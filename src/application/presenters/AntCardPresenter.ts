@@ -1,5 +1,6 @@
 import type { ActivityKind, AntActivity } from '@domain/agents/AntActivity';
 import type { Caste } from '@domain/colony/Ant';
+import type { BroodStage } from '@domain/colony/Brood';
 import { MS_PER_DAY } from '@domain/core/units';
 import type { FoodKind } from '@domain/world/FoodItem';
 import { REGION_NEST, REGION_PLANT } from '@domain/world/Region';
@@ -28,6 +29,8 @@ export interface AntCardModel {
   readonly place: AntPlace | null;
   /** The food it goes for, works at or carries (M1-06). */
   readonly food: FoodKind | null;
+  /** The young one it carries (M2-02). */
+  readonly young: BroodStage | null;
 }
 
 export interface AntCardViewModel {
@@ -71,6 +74,7 @@ export class AntCardPresenter extends Presenter<AntCardViewModel> {
       activity: activity?.kind ?? null,
       place: placeOf(activity),
       food: activity?.food ?? null,
+      young: activity?.young ?? null,
     };
     // The same object when nothing changed, so the card does not redraw.
     return { card: sameCard(previous, card) ? previous : card, following: selection.following };
@@ -92,6 +96,7 @@ function sameCard(a: AntCardModel | null, b: AntCardModel): a is AntCardModel {
     a.ageDays === b.ageDays &&
     a.activity === b.activity &&
     a.place === b.place &&
-    a.food === b.food
+    a.food === b.food &&
+    a.young === b.young
   );
 }

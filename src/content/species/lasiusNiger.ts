@@ -40,6 +40,9 @@ export const LASIUS_NIGER = {
     tend: { midDays: 30, widthDays: 8 },
     // Midden workers are older workers too (estimate, ADR-0028); the outside workers clean.
     clean: { midDays: 30, widthDays: 8 },
+    // The young nurse (M2-02, ADR-0032): keen while new, less so towards the foraging age;
+    // the falling mirror of foraging (a negative width falls with age).
+    nurse: { midDays: 30, widthDays: -8 },
   },
   /**
    * The young (M2-01, ADR-0031). Lasius niger at about 24 °C takes about 6–7 weeks from egg

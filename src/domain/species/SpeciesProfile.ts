@@ -2,9 +2,12 @@ import { type ThermalCurve, thermalRate } from '../climate/ThermalResponse';
 import { CASTES, type Caste } from '../colony/Ant';
 import { BROOD_STAGES, type BroodStage, STAGE_LARVA } from '../colony/Brood';
 import { RESOURCES, type Resource, type ResourceAmounts } from '../colony/Stores';
-import { WORK_KINDS, type WorkKind } from '../labor/WorkKind';
+import { AGE_WORKS, type AgeWork } from '../labor/WorkKind';
 
-/** A logistic curve over age: half keen at `midDays`, rising over about `widthDays`. */
+/**
+ * A logistic curve over age: half keen at `midDays`, changing over about `widthDays`. A
+ * positive width rises with age (the outside works), a negative one falls (nursing, M2-02).
+ */
 export interface AgeCurve {
   readonly midDays: number;
   readonly widthDays: number;
@@ -55,8 +58,11 @@ export interface SpeciesData {
    * the queen's eggs (and, from M2-01, the larvae's growth).
    */
   readonly dailyFoodMg: Readonly<Record<Caste, ResourceAmounts>>;
-  /** How keen a worker is on each kind of work by its age (docs/ARCHITECTURE.md "NPC-hangyák"). */
-  readonly workAffinity: Readonly<Record<WorkKind, AgeCurve>>;
+  /**
+   * How keen a worker is on each kind of work by its age (docs/ARCHITECTURE.md "NPC-hangyák"):
+   * the outside works and nursing (M2-02).
+   */
+  readonly workAffinity: Readonly<Record<AgeWork, AgeCurve>>;
   readonly brood: BroodData;
 }
 
@@ -113,10 +119,10 @@ export class SpeciesProfile {
         this.#daily[this.#slot(caste, resource)] = amount;
       }
     }
-    this.#affinity = new Float64Array(WORK_KINDS.length * 2);
-    WORK_KINDS.forEach((kind, k) => {
+    this.#affinity = new Float64Array(AGE_WORKS.length * 2);
+    AGE_WORKS.forEach((kind, k) => {
       const { midDays, widthDays } = data.workAffinity[kind];
-      if (!Number.isFinite(midDays) || !(widthDays > 0)) {
+      if (!Number.isFinite(midDays) || !Number.isFinite(widthDays) || widthDays === 0) {
         throw new RangeError(`${data.id}: bad ${kind} affinity curve`);
       }
       this.#affinity[k * 2] = midDays;
@@ -128,9 +134,9 @@ export class SpeciesProfile {
    * How keen a worker of `ageDays` is on `kind` of work, 0..1 (`taskAffinity` of
    * docs/ARCHITECTURE.md): the age curve of the division of labour. Other castes do not work.
    */
-  workAffinity(kind: WorkKind, ageDays: number, caste: Caste): number {
+  workAffinity(kind: AgeWork, ageDays: number, caste: Caste): number {
     if (caste !== 'worker') return 0;
-    const k = WORK_KINDS.indexOf(kind);
+    const k = AGE_WORKS.indexOf(kind);
     const mid = this.#affinity[k * 2] ?? 0;
     const width = this.#affinity[k * 2 + 1] ?? 1;
     return 1 / (1 + Math.exp(-(ageDays - mid) / width));

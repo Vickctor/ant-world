@@ -46,11 +46,11 @@ interface Expected {
     };
     /** From schema 9 (M1-10); older colonies load clean (null). */
     readonly waste?: { readonly nestMg: number; readonly middenMg: number };
-    /** From schema 11 (M2-01); older colonies load without young (null). */
-    readonly brood?: {
-      readonly cohorts: readonly { stage: string; count: number; progress: number }[];
-      readonly layCredit: number;
-    };
+    /**
+     * From schema 11 (M2-01); older colonies load without young (null). Each cohort's chamber
+     * and the stages' sites from schema 12 (M2-02).
+     */
+    readonly brood?: ExpectedBrood;
   };
   /** From schema 4 (M1-05); older saves have none and get an empty garden. */
   readonly food?: {
@@ -111,6 +111,29 @@ interface Expected {
     readonly nest: readonly number[];
     readonly surfaceSum: number;
     readonly nestSum: number;
+  };
+}
+
+interface ExpectedBrood {
+  readonly cohorts: readonly { stage: string; count: number; progress: number; zone?: number }[];
+  readonly layCredit: number;
+  readonly sites?: Readonly<Record<string, number>>;
+}
+
+/**
+ * The brood as the 11 → 12 migration turns it (M2-02): every cohort in the queen's chamber, no
+ * stage's chamber chosen yet. Null before schema 11.
+ */
+function withPlaces(
+  brood: ExpectedBrood | undefined,
+  queen: { readonly chamber: number },
+): ExpectedBrood | null {
+  if (!brood) return null;
+  if (brood.sites) return brood;
+  return {
+    ...brood,
+    cohorts: brood.cohorts.map((cohort) => ({ ...cohort, zone: queen.chamber })),
+    sites: { egg: -1, larva: -1, pupa: -1 },
   };
 }
 
@@ -175,7 +198,7 @@ describe('golden saves', () => {
       const stores = expected.colony.stores;
       expect(colony?.stores).toEqual(stores ? { water: null, ...stores } : null);
       expect(colony?.waste).toEqual(expected.colony.waste ?? null);
-      expect(colony?.brood).toEqual(expected.colony.brood ?? null);
+      expect(colony?.brood).toEqual(withPlaces(expected.colony.brood, expected.colony.queen));
     } else {
       expect(colony).toBeNull();
     }
@@ -260,7 +283,14 @@ describe('golden saves', () => {
     // Its colony walks: the saved ants, or the starting colony for a save from before M1-02.
     expect(container.work.labor.agents.count).toBe(expected.colony?.names.length ?? 13);
     // …and it has food: the saved stores, or the starting reserve for a save from before M1-04.
-    expect(container.port.query({ type: 'Needs' })?.sugar.level).toBeGreaterThan(95);
+    // (The young raise the colony's need, so a save with young shows a lower level: M2-01.)
+    const sugar = container.port.query({ type: 'Needs' })?.sugar;
+    const savedSugar = expected.colony?.stores?.sugar;
+    if (savedSugar === undefined) {
+      expect(sugar?.level).toBeGreaterThan(95);
+    } else {
+      expect(Math.abs((sugar?.storeMg ?? 0) - savedSugar)).toBeLessThan(savedSugar * 0.05);
+    }
     // …and a garden: the saved food, or an empty one for a save from before M1-05.
     expect(container.port.query({ type: 'Food' })).not.toBeNull();
     // …and work: the saved trips go on, or the ants start idle for a save from before M1-06.

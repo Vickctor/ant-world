@@ -1,0 +1,413 @@
+{
+  "schemaVersion": 12,
+  "savedAt": 1800000080700.394,
+  "seed": 42,
+  "tick": 4035,
+  "simMs": 80700,
+  "bioMs": 1614000,
+  "phase": "established",
+  "bioScaleOverride": null,
+  "worldMs": 1800047202263.812,
+  "worldScaleOverride": null,
+  "rngStreams": ["colony", "debug", "names", "npc"],
+  "systems": ["aphids", "climate", "day", "economy", "food", "labor", "npc"],
+  "nest": {
+    "size": [150, 100, 6],
+    "voxelMm": 2,
+    "airCells": 2251
+  },
+  "colony": {
+    "nextAntId": 14,
+    "queen": {
+      "id": 1,
+      "name": "Selyem",
+      "chamber": 1
+    },
+    "names": [
+      "Selyem",
+      "Galagonya",
+      "Fűszál",
+      "Fonal",
+      "Ribizli",
+      "Kukorica",
+      "Mézcsepp",
+      "Kakukk",
+      "Borsószem",
+      "Kavics",
+      "Perec",
+      "Gyűszű",
+      "Szöszi"
+    ],
+    "stores": {
+      "sugar": 18.656920634920745,
+      "protein": 3.831984126984137,
+      "water": 31.99565987815575
+    },
+    "waste": {
+      "nestMg": 0,
+      "middenMg": 0
+    },
+    "brood": {
+      "cohorts": [
+        {
+          "stage": "pupa",
+          "count": 4,
+          "progress": 0.001381802721088437,
+          "laidAt": 40000,
+          "zone": 1
+        },
+        {
+          "stage": "larva",
+          "count": 4,
+          "progress": 0.0009810405643738977,
+          "laidAt": 40000,
+          "zone": 1
+        },
+        {
+          "stage": "egg",
+          "count": 7,
+          "progress": 0.0016121031746031747,
+          "laidAt": 40000,
+          "zone": 1
+        },
+        {
+          "stage": "pupa",
+          "count": 1,
+          "progress": 0.001381802721088437,
+          "laidAt": 40000,
+          "zone": 2
+        }
+      ],
+      "layCredit": 0.06873901607635993,
+      "sites": {
+        "egg": 1,
+        "larva": 1,
+        "pupa": 2
+      }
+    }
+  },
+  "food": {
+    "lastSlot": 3000077,
+    "items": [
+      {
+        "id": 24000056,
+        "kind": "seeds",
+        "scale": 1,
+        "spoiled": true,
+        "takenMg": 0
+      },
+      {
+        "id": 24000104,
+        "kind": "seeds",
+        "scale": 1,
+        "spoiled": true,
+        "takenMg": 0
+      },
+      {
+        "id": 24000168,
+        "kind": "insect",
+        "scale": 1,
+        "spoiled": true,
+        "takenMg": 0
+      },
+      {
+        "id": 24000176,
+        "kind": "seeds",
+        "scale": 0.75,
+        "spoiled": true,
+        "takenMg": 0
+      },
+      {
+        "id": 24000232,
+        "kind": "biscuit",
+        "scale": 1,
+        "spoiled": true,
+        "takenMg": 0
+      },
+      {
+        "id": 24000248,
+        "kind": "seeds",
+        "scale": 0.75,
+        "spoiled": false,
+        "takenMg": 0
+      },
+      {
+        "id": 24000264,
+        "kind": "biscuit",
+        "scale": 1.3,
+        "spoiled": true,
+        "takenMg": 0
+      },
+      {
+        "id": 24000272,
+        "kind": "biscuit",
+        "scale": 1,
+        "spoiled": true,
+        "takenMg": 0
+      },
+      {
+        "id": 24000312,
+        "kind": "seeds",
+        "scale": 1.3,
+        "spoiled": false,
+        "takenMg": 0
+      },
+      {
+        "id": 24000368,
+        "kind": "insect",
+        "scale": 0.75,
+        "spoiled": true,
+        "takenMg": 0
+      },
+      {
+        "id": 24000376,
+        "kind": "apple",
+        "scale": 1,
+        "spoiled": true,
+        "takenMg": 0
+      },
+      {
+        "id": 24000400,
+        "kind": "biscuit",
+        "scale": 0.75,
+        "spoiled": true,
+        "takenMg": 0
+      },
+      {
+        "id": 24000432,
+        "kind": "biscuit",
+        "scale": 1,
+        "spoiled": false,
+        "takenMg": 0
+      },
+      {
+        "id": 24000456,
+        "kind": "apple",
+        "scale": 1,
+        "spoiled": true,
+        "takenMg": 0
+      },
+      {
+        "id": 24000464,
+        "kind": "seeds",
+        "scale": 0.75,
+        "spoiled": false,
+        "takenMg": 0
+      },
+      {
+        "id": 24000472,
+        "kind": "insect",
+        "scale": 0.75,
+        "spoiled": false,
+        "takenMg": 0
+      },
+      {
+        "id": 24000496,
+        "kind": "honeydew",
+        "scale": 0.75,
+        "spoiled": true,
+        "takenMg": 0
+      },
+      {
+        "id": 24000528,
+        "kind": "honeydew",
+        "scale": 0.75,
+        "spoiled": true,
+        "takenMg": 0
+      },
+      {
+        "id": 24000544,
+        "kind": "biscuit",
+        "scale": 0.75,
+        "spoiled": false,
+        "takenMg": 0
+      },
+      {
+        "id": 24000552,
+        "kind": "honeydew",
+        "scale": 1,
+        "spoiled": true,
+        "takenMg": 0
+      },
+      {
+        "id": 24000584,
+        "kind": "insect",
+        "scale": 0.75,
+        "spoiled": false,
+        "takenMg": 0
+      }
+    ]
+  },
+  "labor": {
+    "nextJobId": 2,
+    "jobs": [],
+    "trips": {
+      "haul": {
+        "meanMs": 48950,
+        "count": 2
+      },
+      "tendAphids": {
+        "meanMs": 0,
+        "count": 0
+      },
+      "cleanNest": {
+        "meanMs": 0,
+        "count": 0
+      }
+    },
+    "ants": [
+      {
+        "id": 1,
+        "task": "nest",
+        "step": "wander",
+        "job": null,
+        "item": null
+      },
+      {
+        "id": 2,
+        "task": "nest",
+        "step": "wander",
+        "job": null,
+        "item": null
+      },
+      {
+        "id": 3,
+        "task": "nurse",
+        "step": "feedQueen",
+        "job": null,
+        "item": null
+      },
+      {
+        "id": 4,
+        "task": "nurse",
+        "step": "fetchBrood",
+        "job": null,
+        "item": 1
+      },
+      {
+        "id": 5,
+        "task": "nest",
+        "step": "wander",
+        "job": null,
+        "item": null
+      },
+      {
+        "id": 6,
+        "task": "nurse",
+        "step": "dropBrood",
+        "job": null,
+        "item": 1
+      },
+      {
+        "id": 7,
+        "task": "nurse",
+        "step": "carryBrood",
+        "job": null,
+        "item": 1
+      },
+      {
+        "id": 8,
+        "task": "nurse",
+        "step": "feedQueen",
+        "job": null,
+        "item": null
+      },
+      {
+        "id": 9,
+        "task": "scout",
+        "step": "return",
+        "job": null,
+        "item": null
+      },
+      {
+        "id": 10,
+        "task": "clean",
+        "step": "toMidden",
+        "job": null,
+        "item": 0
+      },
+      {
+        "id": 11,
+        "task": "scout",
+        "step": "take",
+        "job": null,
+        "item": 24000544
+      },
+      {
+        "id": 12,
+        "task": "nest",
+        "step": "wander",
+        "job": null,
+        "item": null
+      },
+      {
+        "id": 13,
+        "task": "nest",
+        "step": "wander",
+        "job": null,
+        "item": null
+      }
+    ]
+  },
+  "directives": {
+    "workShares": {
+      "forage": 50,
+      "tend": 25,
+      "clean": 25
+    }
+  },
+  "marks": {
+    "nextId": 2,
+    "marks": [
+      {
+        "id": 1,
+        "kind": "gather",
+        "x": -90,
+        "z": 40,
+        "radiusMm": 30
+      }
+    ]
+  },
+  "aphids": [
+    {
+      "plant": 0,
+      "count": 13.981651214717557,
+      "honeydewMg": 2,
+      "known": false,
+      "worldMs": 1800046800000
+    }
+  ],
+  "weather": {
+    "slot": 500013,
+    "kind": "drought",
+    "since": 1800000002000.0098,
+    "history": [
+      "drought",
+      "drought",
+      "drought",
+      "drought",
+      "drought",
+      "drought",
+      "drought",
+      "drought",
+      "drought",
+      "drought",
+      "drought",
+      "drought",
+      "drought",
+      "drought"
+    ],
+    "forced": "drought"
+  },
+  "day": {
+    "follow": true,
+    "overrideMin": null
+  },
+  "moisture": {
+    "lastSlot": 3000077,
+    "surface": [25, 25],
+    "nest": [30, 20],
+    "surfaceSum": 72.43822615616857,
+    "nestSum": 229.60813424808316
+  }
+}

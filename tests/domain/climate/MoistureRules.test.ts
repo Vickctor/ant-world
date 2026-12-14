@@ -98,13 +98,19 @@ describe('MoistureRules', () => {
 describe('moistureLayout', () => {
   it('puts the chambers at their depth: the store above the brood', () => {
     const { layout } = gameMoistureRules();
-    const row = (cells: Int32Array) => {
+    const row = (cells: Int32Array | undefined) => {
       let sum = 0;
-      for (const c of cells) sum += Math.floor(c / layout.nestCols);
-      return sum / cells.length;
+      for (const c of cells ?? []) sum += Math.floor(c / layout.nestCols);
+      return sum / (cells?.length ?? 1);
     };
     // The store chamber is 31 voxels deep, the brood chamber 52: rows of 5 from the top.
     expect(row(layout.chambers.store)).toBeCloseTo(31 / 5 - 0.5, 0);
-    expect(row(layout.chambers.brood)).toBeCloseTo(52 / 5 - 0.5, 0);
+    expect(row(layout.zones[0])).toBeCloseTo(31 / 5 - 0.5, 0);
+    expect(row(layout.zones[1])).toBeCloseTo(52 / 5 - 0.5, 0);
+    // The shallow brood chamber (M2-02), 18 deep; both are the brood's.
+    expect(row(layout.zones[2])).toBeCloseTo(18 / 5 - 0.5, 0);
+    expect(layout.chambers.brood.length).toBe(
+      (layout.zones[1]?.length ?? 0) + (layout.zones[2]?.length ?? 0),
+    );
   });
 });

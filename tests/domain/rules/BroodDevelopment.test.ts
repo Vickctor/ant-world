@@ -12,6 +12,9 @@ import { describe, expect, it } from 'vitest';
 import { testColony } from '../../support/colonyFixtures';
 import { applyInSteps, ruleContext, type TestRuleContext } from '../../support/ruleFixtures';
 
+/** No zones' moisture: these rules do not ask for it. */
+const ZONES = new Float64Array(0);
+
 const STAGES = LASIUS_NIGER.brood.stageDays;
 const TOTAL_DAYS = STAGES.egg + STAGES.larva + STAGES.pupa;
 
@@ -27,7 +30,7 @@ function withEggs(eggs: number): { colony: Colony; context: TestRuleContext } {
   const colony = testColony();
   colony.stores.deposit('protein', mg(1000));
   colony.stores.deposit('sugar', mg(1000));
-  colony.brood.lay(eggs, 0, 1);
+  colony.brood.lay(eggs, 0, 1, 0);
   return { colony, context: ruleContext(colony) };
 }
 
@@ -111,7 +114,12 @@ describe('BroodDevelopment', () => {
   it('grows slower in a cold nest and not at all below the species’ minimum', () => {
     const warm = withEggs(1);
     const cold = withEggs(1);
-    cold.context.climate = { weather: 'rain', nestMoisture: 0.5, broodMoisture: 0.5 };
+    cold.context.climate = {
+      weather: 'rain',
+      nestMoisture: 0.5,
+      broodMoisture: 0.5,
+      zoneMoisture: ZONES,
+    };
     applyInSteps(development(), warm.context, days(5), 5);
     applyInSteps(development(), cold.context, days(5), 5);
     expect(cold.colony.brood.progressAt(0)).toBeLessThan(warm.colony.brood.progressAt(0));
@@ -122,7 +130,12 @@ describe('BroodDevelopment', () => {
       { nestTempC: { ...BROOD_BALANCE.nestTempC, rain: 8 } },
       new ColonyHatchery(new NameGenerator(ANT_NAMES_HU, new SeededRng(1).fork('names')), 99),
     );
-    frozen.context.climate = { weather: 'rain', nestMoisture: 0.5, broodMoisture: 0.5 };
+    frozen.context.climate = {
+      weather: 'rain',
+      nestMoisture: 0.5,
+      broodMoisture: 0.5,
+      zoneMoisture: ZONES,
+    };
     applyInSteps(rule, frozen.context, days(5), 5);
     expect(frozen.colony.brood.progressAt(0)).toBe(0);
     expect(rule.report.warmth).toBe(0);

@@ -125,6 +125,22 @@ export const hu = {
       pickingWaste: 'hulladékot szed fel {place}',
       carryingWaste: 'hulladékot visz a szemétdombra',
       dumping: 'lerakja a hulladékot a szemétdombon',
+      toPantry: 'élelemért megy a készletkamrába',
+      filling: 'teleszívja a begyét {place}',
+      toBrood: 'a fiókákhoz siet',
+      feeding: 'eteti és tisztogatja a fiókákat {place}',
+      toQueen: 'a királynőhöz siet',
+      feedingQueen: 'eteti a királynőt {place}',
+      fetchingBrood: 'fiókáért megy, hogy áthordja',
+      pickingBrood: 'felvesz egy fiókát {place}',
+      droppingBrood: 'lerakja a fiókát {place}',
+    },
+    /** "épp lárvát visz a nedvesebb fiókakamrába." (M2-02) */
+    carryingBrood: {
+      any: 'fiókát hord át',
+      egg: 'petecsomót visz a nedvesebb fiókakamrába',
+      larva: 'lárvát visz a nedvesebb fiókakamrába',
+      pupa: 'bábot visz a szárazabb fiókakamrába',
     },
     /** "épp egy kekszmorzsához siet." */
     toFood: {
@@ -321,11 +337,24 @@ export const hu = {
       water: 'víz',
       humidity: 'pára',
       warmth: 'meleg',
-      load: 'dajkák',
+      load: 'terhelés',
+      care: 'dajkálás',
       room: 'hely',
     },
     broodGrowth: 'Fejlődés',
     broodGrowthValue: 'meleg ×{warmth} · lárvák étele {fed}%',
+    nurses: 'Dajkák',
+    // "6 / 8 dajka · ellátás 75%"
+    nursesValue: '{nurses} / {wanted} dajka · ellátás {care}%',
+    broodChambers: 'Fiókakamrák',
+    // "36 mm: nedvesség 0,41 · báb · 3 fióka"
+    broodChamber: '{depth} mm: nedvesség {moisture} · {sites} · {young} fióka',
+    broodSite: {
+      egg: 'pete',
+      larva: 'lárva',
+      pupa: 'báb',
+    },
+    broodSiteNone: 'senkié',
     addBrood: 'Fiókák hozzáadása',
     addBroodStage: {
       egg: '+{count} pete',

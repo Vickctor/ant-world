@@ -22,6 +22,8 @@ export interface LayingBalance {
     readonly sugar: MeterFactor;
     readonly water: MeterFactor;
     readonly humidity: MeterFactor;
+    /** The nurses' care (M2-02), as a meter: the share of the nurses wanted, times 100. */
+    readonly care: MeterFactor;
     readonly broodPerWorkerHalf: number;
   };
 }
@@ -46,6 +48,8 @@ export interface LayingFactors {
   warmth: number;
   /** The nurses' load: eggs and larvae per worker. */
   load: number;
+  /** How well the nurses keep up with the young and feed her (M2-02). */
+  care: number;
   /** Room in the colony (COLONY_LIMITS). */
   room: number;
   /** Eggs a biological day: the product of them all; 0 without a queen. */
@@ -62,6 +66,7 @@ export function emptyLayingFactors(): LayingFactors {
     humidity: 0,
     warmth: 0,
     load: 0,
+    care: 0,
     room: 0,
     perDay: 0,
   };
@@ -80,7 +85,8 @@ export interface LayingInput {
  * colony's size: a slow constant laying grows towards a ceiling as the workers grow, and it
  * answers to everything a real queen does: her age, the protein, sugar and water in the
  * stores, the brood chamber's humidity and warmth, how many young each worker already has to
- * nurse, and the room in the colony. The season joins with M4.
+ * nurse, how well the nurses keep up and feed her (M2-02), and the room in the colony. The
+ * season joins with M4.
  *
  * The eggs are counted as an expected value: the fraction of an egg carries over in the
  * brood's laying credit, so many short steps lay what one long one does.
@@ -122,6 +128,7 @@ export class QueenLaying implements Rule {
     const young = brood.count(STAGE_EGG) + brood.count(STAGE_LARVA);
     const load = young / Math.max(1, workers) / b.broodPerWorkerHalf;
     out.load = 1 / (1 + load * load);
+    out.care = meter(brood.care * 100, b.care);
     const { maxAnts, crowdedFrom } = this.#limits;
     const total = population.size + brood.total;
     const from = crowdedFrom * maxAnts;
@@ -135,6 +142,7 @@ export class QueenLaying implements Rule {
         out.humidity *
         out.warmth *
         out.load *
+        out.care *
         out.room
       : 0;
     return out;
@@ -147,8 +155,11 @@ export class QueenLaying implements Rule {
     if (!(perDay > 0)) return;
     const credit = brood.layCredit + (perDay * dtBio) / MS_PER_DAY;
     const eggs = Math.floor(credit);
-    // With no room for another cohort the eggs are lost (in practice never: ADR-0031).
-    brood.lay(eggs, context.bioMs, this.#balance.batchHours * MS_PER_HOUR);
+    // She lays in her chamber. With no room for another cohort the eggs are lost (in
+    // practice never: ADR-0031).
+    const queen = context.colony.queen;
+    if (queen)
+      brood.lay(eggs, context.bioMs, this.#balance.batchHours * MS_PER_HOUR, queen.chamber);
     brood.layCredit = credit - eggs;
   }
 }

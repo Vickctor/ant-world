@@ -20,7 +20,7 @@ import type { SystemTiming } from './SystemScheduler';
  * refused (ADR-0018). Raising it needs a migration and a golden save of the old version
  * (`tests/golden-saves`).
  */
-export const SAVE_SCHEMA_VERSION = 11;
+export const SAVE_SCHEMA_VERSION = 12;
 
 /**
  * The whole model as plain data: what `serialize` writes and `hydrate` reads. Typed arrays
@@ -122,7 +122,8 @@ export interface SavedColony {
   readonly waste: WasteAmounts | null;
   /**
    * The young in cohorts and the queen's laying credit (M2-01, schema 11); null in an older
-   * save, which starts without brood.
+   * save, which starts without brood. From schema 12 (M2-02) each cohort's chamber and the
+   * chamber each stage belongs in.
    */
   readonly brood: SavedBrood | null;
 }

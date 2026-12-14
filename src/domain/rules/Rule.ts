@@ -9,8 +9,13 @@ export interface ClimateNow {
   readonly weather: WeatherKind;
   /** The mean moisture of the nest's chambers, 0 … 1. */
   readonly nestMoisture: number;
-  /** The brood chamber's moisture, 0 … 1 (M2-01). */
+  /**
+   * The moisture the eggs and larvae feel, 0 … 1 (M2-01): from M2-02 that of the chambers
+   * they lie in (`MoistureRules.nursery`).
+   */
   readonly broodMoisture: number;
+  /** Each zone's moisture, by Zone.id (M2-02: where the young should lie). */
+  readonly zoneMoisture: Float64Array;
 }
 
 /** What a rule reads and writes: the colony's ledger, its species, and the climate. */

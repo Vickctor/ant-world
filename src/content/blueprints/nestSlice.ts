@@ -51,13 +51,17 @@ export const NEST_SLICE = {
   ],
   /**
    * Chambers: centre (x, depth), radii (x, y) and what the colony keeps there. The starting
-   * nest has a brood chamber, deep enough to stay warm, and a store chamber near the entrance.
+   * nest has a brood chamber, deep enough to stay warm, and a store chamber near the entrance;
+   * and from M2-02 a second, shallow brood chamber, where the soil dries and wets sooner, so
+   * the nurses can keep each stage of the young where the moisture suits it (ADR-0032). It
+   * comes last: the chambers with a purpose are the nest's zones in this order, and a save
+   * names the queen's by its place among them.
    */
   chambers: [
-    { centre: [50, 18], radii: [6, 3], purpose: null },
     { centre: [97, 31], radii: [7, 3], purpose: 'store' },
     { centre: [50, 52], radii: [8, 3.5], purpose: 'brood' },
     { centre: [91, 70], radii: [7, 3], purpose: null },
     { centre: [24, 38], radii: [5, 2.5], purpose: null },
+    { centre: [50, 18], radii: [6, 3], purpose: 'brood' },
   ],
 } as const;

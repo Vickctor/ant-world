@@ -55,7 +55,9 @@ test.describe('debug panel (/?debug)', () => {
     await expect(page.getByTestId('hud-day')).not.toHaveText('1. nap', { timeout: 15_000 });
   });
 
-  test('adds young to the brood chamber, and the census counts them (M2-01)', async ({ page }) => {
+  test('adds young to the brood chamber, and nurses take them on (M2-01, M2-02)', async ({
+    page,
+  }) => {
     await page.getByTestId('debug-phase-established').click();
     await expect(page.getByTestId('hud-census')).toBeVisible();
     await page.getByTestId('debug-add-larva').click();
@@ -63,6 +65,11 @@ test.describe('debug panel (/?debug)', () => {
     await expect(page.getByTestId('hud-census')).toContainText('5 lárva');
     await expect(page.getByTestId('hud-census')).toContainText('5 báb');
     await expect(page.getByTestId('debug-brood')).toContainText('5 báb');
+    // Five larvae and five pupae want three nurses, the queen two; the young start at once.
+    await expect(page.getByTestId('debug-nurses')).toContainText('/ 5 dajka');
+    await expect.poll(() => value(page, 'debug-nurses'), { timeout: 20_000 }).toBeGreaterThan(0);
+    await expect(page.getByTestId('debug-brood-chambers')).toContainText('36 mm');
+    await expect(page.getByTestId('debug-brood-chambers')).toContainText('104 mm');
   });
 
   test('accelerates the garden’s time, and food turns up', async ({ page }) => {

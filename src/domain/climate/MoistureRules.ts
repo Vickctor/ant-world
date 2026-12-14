@@ -1,3 +1,4 @@
+import { STAGE_EGG, STAGE_LARVA } from '../colony/Brood';
 import type { ChamberPurpose, Zone } from '../world/Zone';
 import { Moisture } from './Moisture';
 import { MoistureField } from './MoistureField';
@@ -40,6 +41,14 @@ export interface MoistureLayout {
   readonly above: Int32Array;
   /** The nest cells of each chamber. */
   readonly chambers: Readonly<Record<ChamberPurpose, Int32Array>>;
+  /** The nest cells of each zone, by Zone.id (M2-02: the young lie in one or another). */
+  readonly zones: readonly Int32Array[];
+}
+
+/** Where the young lie (the brood, M2-02): how many of a stage in a zone, and their sites. */
+export interface YoungPlaces {
+  countIn(stage: number, zone: number): number;
+  siteOf(stage: number): number;
 }
 
 /** What `moistureLayout` needs of the garden. */
@@ -107,6 +116,7 @@ export function moistureLayout(
     above[col] = surfaceCell(x, ground.entrance.z, ground.halfMm, cellMm, surfaceCols);
   }
   const chambers = { brood: [] as number[], store: [] as number[], wintering: [] as number[] };
+  const perZone: number[][] = zones.map(() => []);
   for (let row = 0; row < nestRows; row++) {
     for (let col = 0; col < nestCols; col++) {
       const x = (col + 0.5) * step;
@@ -116,7 +126,10 @@ export function moistureLayout(
         // The chamber's soil: its walls, a cell around it.
         const dx = (x - zone.x) / (zone.radiusX + step);
         const dy = (depth - (slice.depthVoxels - 1 - zone.y)) / (zone.radiusY + step);
-        if (dx * dx + dy * dy <= 1) chambers[zone.purpose].push(row * nestCols + col);
+        if (dx * dx + dy * dy <= 1) {
+          chambers[zone.purpose].push(row * nestCols + col);
+          perZone[zone.id]?.push(row * nestCols + col);
+        }
       }
     }
   }
@@ -132,6 +145,7 @@ export function moistureLayout(
       store: Int32Array.from(chambers.store),
       wintering: Int32Array.from(chambers.wintering),
     },
+    zones: perZone.map((cells) => Int32Array.from(cells)),
   };
 }
 
@@ -202,9 +216,36 @@ export class MoistureRules {
     );
   }
 
-  /** The mean moisture of a chamber's soil. */
+  /** The mean moisture of the soil of every chamber kept for `purpose`. */
   chamber(moisture: Moisture, purpose: ChamberPurpose): number {
     return moisture.nest.mean(this.#layout.chambers[purpose], this.#balance.nest.start);
+  }
+
+  /** The mean moisture of one zone's soil (Zone.id, M2-02). */
+  zone(moisture: Moisture, zone: number): number {
+    const cells = this.#layout.zones[zone];
+    return cells ? moisture.nest.mean(cells, this.#balance.nest.start) : this.#balance.nest.start;
+  }
+
+  /**
+   * The moisture the colony's eggs and larvae feel (M2-02): their chambers' moisture, weighed
+   * by how many lie in each; with none, that of the chamber the larvae belong in, or `home`
+   * (the queen's). Allocates nothing.
+   */
+  nursery(moisture: Moisture, young: YoungPlaces, home: number): number {
+    const zones = this.#layout.zones;
+    let sum = 0;
+    let count = 0;
+    for (let z = 0; z < zones.length; z++) {
+      const n = young.countIn(STAGE_EGG, z) + young.countIn(STAGE_LARVA, z);
+      if (n > 0) {
+        sum += n * this.zone(moisture, z);
+        count += n;
+      }
+    }
+    if (count > 0) return sum / count;
+    const site = young.siteOf(STAGE_LARVA);
+    return this.zone(moisture, site >= 0 ? site : home);
   }
 
   /** One slot with `weather`. */
