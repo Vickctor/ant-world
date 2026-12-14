@@ -323,7 +323,7 @@ A részletek az [ARCHITECTURE.md](ARCHITECTURE.md) és az [ASSETS.md](ASSETS.md)
 
 ## Ütemterv
 
-A munka 47 egy ülésnyi lépésben halad az MVP-ig, minden lépés végén kipróbálható állapottal. A teljes lista a [MILESTONES.md](MILESTONES.md) fájlban van.
+A munka 48 egy ülésnyi lépésben halad az MVP-ig, minden lépés végén kipróbálható állapottal. A teljes lista a [MILESTONES.md](MILESTONES.md) fájlban van.
 
 ```mermaid
 flowchart LR
