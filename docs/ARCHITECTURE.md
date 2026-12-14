@@ -485,8 +485,10 @@ minden képkocka:
   játékidő = max(előző játékidő + perfDt, a gép órája)          (sosem csökken)
   megéletlen = a gép órája − előző játékidő
   ha megéletlen > 0 és (perfDt > 1,5 s vagy megéletlen − perfDt > 5 s)
-                              → „rés” (rejtett fül, alvó gép, zárt játék): GapPolicy
-  különben acc += min(perfDt, 250 ms) × sebesség
+                              → „rés” (rejtett fül, alvó gép, zárt játék): élő rész =
+                                min(perfDt, 250 ms, megéletlen), a többi a GapPolicy-é
+  különben élő rész = perfDt
+  acc += min(élő rész, 250 ms) × sebesség (a lassan rajzoló gép így lassul, de nem áll meg)
   legfeljebb 3 × sebesség alaplépés; a teljes lépésnyi maradék is rés (GapPolicy), a tört rész marad
   események kézbesítése (EventBus.flush), képkocka-statisztika, prezenterek (≤ 4 Hz)
   renderelés alpha = acc / lépésméret interpolációval
