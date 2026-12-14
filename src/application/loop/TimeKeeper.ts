@@ -1,12 +1,18 @@
 import { type EpochMs, epochMs } from '@domain/core/units';
 import type { WallClock } from '../ports/WallClock';
-import { CLOCK_BACKWARDS_MS, GAP_MONOTONIC_MS, GAP_WALL_SKEW_MS } from './loopTiming';
+import {
+  CLOCK_BACKWARDS_MS,
+  GAP_MONOTONIC_MS,
+  GAP_WALL_SKEW_MS,
+  MAX_FRAME_CREDIT_MS,
+} from './loopTiming';
 
 /**
  * What happened since the previous frame:
  * - `normal`: ordinary frame time (`dtMs`), credited to the loop;
  * - `gap`: the tab was hidden, the machine slept or the game was closed (`gapMs`), handled
- *   by the GapPolicy;
+ *   by the GapPolicy; the frame's own share (`dtMs`, at most one frame's credit) is still
+ *   credited, so a machine that draws slowly slows the game down instead of stopping it;
  * - `anomaly`: the machine's clock jumped backwards; nothing is credited.
  */
 export type FrameKind = 'normal' | 'gap' | 'anomaly';
@@ -44,12 +50,15 @@ export class TimeKeeper {
     return epochMs(this.#wall);
   }
 
-  /** Monotonic time elapsed in a `normal` frame (0 otherwise). */
+  /**
+   * Live time of the frame: the monotonic time elapsed in a `normal` frame, at most one frame's
+   * credit of it in a `gap` frame (the rest is `gapMs`), 0 in an `anomaly`.
+   */
   get dtMs(): number {
     return this.#dtMs;
   }
 
-  /** Length of the absence in a `gap` frame (0 otherwise). */
+  /** Length of the absence in a `gap` frame, beyond its live time (0 otherwise). */
   get gapMs(): number {
     return this.#gapMs;
   }
@@ -121,7 +130,10 @@ export class TimeKeeper {
       unlived > 0 &&
       (monotonicDt > GAP_MONOTONIC_MS || unlived - monotonicDt > GAP_WALL_SKEW_MS)
     ) {
-      this.#gapMs = unlived;
+      // A long frame may also be a slow machine still drawing (software rendering), not an
+      // absence: the frame keeps its live share, or the game would stand still (ADR-0018).
+      this.#dtMs = Math.min(monotonicDt, MAX_FRAME_CREDIT_MS, unlived);
+      this.#gapMs = unlived - this.#dtMs;
       return 'gap';
     }
     this.#dtMs = monotonicDt;

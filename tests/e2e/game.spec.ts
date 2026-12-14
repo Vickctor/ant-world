@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 
 /**
  * How long the view button may stay locked while the camera moves between the views. The move
@@ -9,6 +9,28 @@ const SWITCH_MS = 20_000;
 
 // Both tests wait on the camera, so they get three times the usual time.
 test.slow();
+
+/** A few frames' duration, for the log: in CI it tells how slowly software WebGL draws. */
+async function frameTimes(page: Page): Promise<string> {
+  const times = await page.evaluate(
+    () =>
+      new Promise<number[]>((resolve) => {
+        const out: number[] = [];
+        let last = -1;
+        const tick = (now: number): void => {
+          if (last >= 0) out.push(now - last);
+          last = now;
+          if (out.length < 6) requestAnimationFrame(tick);
+          else resolve(out);
+        };
+        requestAnimationFrame(tick);
+      }),
+  );
+  times.sort((a, b) => a - b);
+  const median = times[times.length >> 1] ?? 0;
+  const max = times[times.length - 1] ?? 0;
+  return `median ${Math.round(median)} ms, max ${Math.round(max)} ms over ${times.length} frames`;
+}
 
 /**
  * The game's 3D view (M1-01, ADR-0019): the garden draws behind the HUD, and the view button
@@ -29,6 +51,10 @@ test('the garden draws, and the view button goes down into the nest and back', a
   // The button appears once the scene is up.
   await expect(button).toHaveAttribute('data-view', 'garden', { timeout: 20_000 });
   await expect(button).toHaveText('Le a fészekbe');
+  // For the CI log (the list reporter prints it) and the HTML report.
+  const frames = `frame time with the garden in view: ${await frameTimes(page)}`;
+  process.stdout.write(`${frames}\n`);
+  test.info().annotations.push({ type: 'frames', description: frames });
 
   await button.click();
   await expect(button).toHaveAttribute('data-view', 'slice');

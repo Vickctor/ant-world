@@ -117,9 +117,18 @@ describe('GameLoop', () => {
   it('hands a hidden-tab absence to the gap policy instead of simulating it live', () => {
     const { frames, driver, gaps } = setup();
     frames.frame(60_000);
-    expect(driver.steps).toBe(0);
-    expect(gaps.count).toBe(1);
-    expect(gaps.lastGapMs).toBe(60_000);
+    // The frame itself is stepped like a slow one (3 steps, 10 ms carried); the rest is the gap.
+    expect(driver.steps).toBe(3);
+    expect(gaps.count).toBe(2);
+    expect(gaps.totalMs).toBe(60_000 - 60 - 10);
+  });
+
+  it('keeps stepping on a machine that takes over 1.5 s a frame', () => {
+    // Software rendering in CI: every frame looks like a short absence. The game slows down,
+    // but goes on, so the player's commands still take effect.
+    const { frames, driver } = setup();
+    frames.frames(4, 1_700);
+    expect(driver.steps).toBe(4 * 3);
   });
 
   it('credits nothing when the wall clock jumps backwards', () => {

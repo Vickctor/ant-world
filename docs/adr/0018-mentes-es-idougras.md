@@ -69,6 +69,7 @@ A teljes mentés (kert, kolónia, levéltetvek, időjárás) az M2-04-ben jön, 
   - A `TimeKeeper` saját fali időt vezet: `max(előző + monoton dt, a gép órája)`. Ez sosem csökken.
   - Ha a gép órája 1 s-nál többet ugrik vissza, a képkocka anomália: számoljuk, jóváírás nincs, és a játékidő a monoton órával halad tovább.
   - Rés (távollét) csak annyi lehet, amennyivel a gép órája a játék által már megélt idő **elé** került. A feltétel: hosszú képkocka (> 1,5 s), vagy több mint 5 s-mal több megéletlen idő, mint amennyit a monoton óra megmagyaráz.
+  - *Megjegyzés (2026-12-14, a #21-ben):* a rés-képkocka is megkapja a saját élő részét, mint egy lassú képkocka: legfeljebb 250 ms-ot, és ebből legfeljebb 3 lépést. Csak a maradék a rés. Enélkül egy lassan rajzoló gépen (a CI szoftveres WebGL-je, kb. 1,5 s-os képkockákkal) minden képkocka rés volt: a szimuláció megállt, és a játékos parancsai sem érvényesültek. Ettől voltak bizonytalanok a füsttesztek. Valódi távollétnél ez a 250 ms nem számít.
   - Ha valaki visszaállítja az órát, egy ideig játszik, majd visszaállítja a helyes időt, az nem ad semmit: azt az időt a játék már megélte. A debug panel mutatja, mennyivel jár a játékidő a gép órája előtt.
   - A hidegindítás ugyanígy működik: a `resumeFrom(mentett fali idő)` után az első képkocka rést, anomáliát vagy rendes képkockát ad.
   - A `GameClock` a modellben is elutasítja a visszafelé haladó fali időt, így a véletlen világ résidői sosem húzódnak kétszer.
