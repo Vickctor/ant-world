@@ -37,6 +37,7 @@ export class BroodSiting implements Rule {
     this.#zones = zones;
   }
 
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: legacy (M2-02b, ADR-0033): split it when you next change it
   apply(context: RuleContext): void {
     const { colony, climate } = context;
     const zones = this.#zones;

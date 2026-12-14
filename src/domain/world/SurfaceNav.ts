@@ -33,6 +33,7 @@ export class SurfaceNav implements NavGraph {
   #version = 0;
 
   /** `clearanceMm`: how far from an obstacle an ant's centre stays (half its width). */
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: legacy (M2-02b, ADR-0033): split it when you next change it
   constructor(
     terrain: SurfaceTerrain,
     cellMm: number,

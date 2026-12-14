@@ -1,11 +1,7 @@
 import { PLANT_SHAPES } from '@content/blueprints/plantShapes';
 import type { GardenPlant } from '@domain/world/GardenBlueprint';
-import {
-  APHID_SEAT_FLOATS,
-  type PlantGround,
-  PlantStem,
-  pathLeafTip,
-} from '@domain/world/PlantStem';
+import { APHID_SEAT_FLOATS, PlantStem } from '@domain/world/PlantStem';
+import { type PlantGround, pathLeafTip } from '@domain/world/PlantWay';
 import { describe, expect, it } from 'vitest';
 
 const SHAPE = PLANT_SHAPES.dandelion;

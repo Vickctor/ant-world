@@ -275,6 +275,7 @@ export class LaborAllocator {
    * younger for nursing, the older outside), or of the same age and a lower id. A scan of the
    * workers, so the order is always the colony's as it is now; allocates nothing.
    */
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: legacy (M2-02b, ADR-0033): split it when you next change it
   #among(agents: AntAgents, i: number, limit: number, bioNow: number, nurse: boolean): boolean {
     if (agents.caste(i) !== 'worker' || limit <= 0) return false;
     this.#keenNow(agents, bioNow);
@@ -331,6 +332,7 @@ export class LaborAllocator {
    * What idle ant `i` does next. On CHOICE_JOB it already holds a place on `chosen`.
    * `bioNow`: biological time, for its age.
    */
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity lint/complexity/noExcessiveLinesPerFunction: legacy (M2-02b, ADR-0033): split it when you next change it
   choose(
     agents: AntAgents,
     i: number,

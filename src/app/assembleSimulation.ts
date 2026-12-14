@@ -1,0 +1,190 @@
+import { LocalSimulationPort } from '@application/LocalSimulationPort';
+import type { SnapshotBuffer } from '@application/SnapshotBuffer';
+import { APHID_BALANCE } from '@content/balance/aphids';
+import { BROOD_BALANCE } from '@content/balance/brood';
+import { COLONY_LIMITS } from '@content/balance/colony';
+import { DAY_BALANCE } from '@content/balance/day';
+import { DIRECTIVES_BALANCE } from '@content/balance/directives';
+import { FOOD_BALANCE } from '@content/balance/food';
+import { NEEDS_BALANCE } from '@content/balance/needs';
+import { WASTE_BALANCE } from '@content/balance/waste';
+import { MOISTURE_BALANCE, WATER_BALANCE, WEATHER_BALANCE } from '@content/balance/weather';
+import { GARDEN_PATCH } from '@content/blueprints/gardenPatch';
+import { NEST_SLICE } from '@content/blueprints/nestSlice';
+import { ANT_NAMES_HU } from '@content/names/antNames';
+import { ClimateSystem } from '@domain/climate/ClimateSystem';
+import { WEATHER_COMMAND_HANDLERS } from '@domain/climate/weatherCommandHandlers';
+import { COLONY_COMMAND_HANDLERS } from '@domain/colony/colonyCommandHandlers';
+import { ColonyHatchery } from '@domain/colony/Hatchery';
+import { NameGenerator } from '@domain/colony/NameGenerator';
+import type { EventBus } from '@domain/core/EventBus';
+import { WORK_SHARE_COMMAND_HANDLERS } from '@domain/labor/workShareCommandHandlers';
+import { BroodDevelopment } from '@domain/rules/BroodDevelopment';
+import { BroodSiting } from '@domain/rules/BroodSiting';
+import { Hydration } from '@domain/rules/Hydration';
+import { Metabolism } from '@domain/rules/Metabolism';
+import { QueenLaying } from '@domain/rules/QueenLaying';
+import { RuleSystem } from '@domain/rules/RuleSystem';
+import { Spoilage } from '@domain/rules/Spoilage';
+import { CommandProcessor } from '@domain/sim/CommandProcessor';
+import type { SaveGame } from '@domain/sim/SaveGame';
+import type { SimState } from '@domain/sim/SimState';
+import { Simulation } from '@domain/sim/Simulation';
+import { SystemScheduler } from '@domain/sim/SystemScheduler';
+import { BASE_STEP_MS } from '@domain/sim/timing';
+import type { SoilMaterialTable } from '@domain/soil/SoilMaterial';
+import { soilCommandHandlers } from '@domain/soil/soilCommandHandlers';
+import { type Calendar, FixedOffsetCalendar } from '@domain/time/Calendar';
+import { DaySystem } from '@domain/time/DaySystem';
+import { DAY_COMMAND_HANDLERS } from '@domain/time/dayCommandHandlers';
+import { TIME_COMMAND_HANDLERS } from '@domain/time/timeCommandHandlers';
+import { AphidSystem } from '@domain/world/AphidSystem';
+import { FoodSpawner } from '@domain/world/FoodSpawner';
+import { FoodSystem } from '@domain/world/FoodSystem';
+import { foodCommandHandlers } from '@domain/world/foodCommandHandlers';
+import { markCommandHandlers } from '@domain/world/markCommandHandlers';
+import type { Zone } from '@domain/world/Zone';
+import type { ColonyWork } from './colonyLabor';
+import type { RestoredWorld } from './restoreWorld';
+
+/** The simulation and its port, put together (M2-02b: apart from `GameContainer`). */
+export interface AssembledSimulation {
+  readonly simulation: Simulation;
+  readonly port: LocalSimulationPort;
+}
+
+export interface SimulationInputs {
+  readonly world: RestoredWorld;
+  readonly work: ColonyWork;
+  readonly snapshots: SnapshotBuffer;
+  readonly events: EventBus;
+  /** The player's time zone (M1-12); without one UTC (tests). */
+  readonly calendar: Calendar | undefined;
+  /** The save the game continues, or null for a new game. */
+  readonly saved: SaveGame | null;
+}
+
+export function assembleSimulation(inputs: SimulationInputs): AssembledSimulation {
+  const { world, work, events, saved } = inputs;
+  const state: SimState = { ...world.state, labor: work.labor };
+  const laying = new QueenLaying(BROOD_BALANCE, COLONY_LIMITS, world.needs);
+  const development = new BroodDevelopment(
+    BROOD_BALANCE,
+    new ColonyHatchery(new NameGenerator(ANT_NAMES_HU, state.rng.stream('names')), world.capacity),
+  );
+  const spawner = new FoodSpawner(state.config.seed, world.ground, FOOD_BALANCE, WATER_BALANCE);
+  const scheduler = new SystemScheduler(
+    gameSystems({ ...inputs, state, spawner, rules: [laying, development] }),
+    BASE_STEP_MS,
+  );
+  // A system the save does not know yet starts at the save's clock, not at zero.
+  if (saved) scheduler.restoreTimings(saved.systems, state.clock);
+  const commands = commandHandlers(world.materials, spawner);
+  const simulation = new Simulation({ state, scheduler, commands, events });
+  const port = new LocalSimulationPort(simulation, events, {
+    snapshots: inputs.snapshots,
+    activities: work.activities,
+    needs: world.needs,
+    labor: work.labor,
+    aphidSeats: work.aphidSeats,
+    brood: { laying, development, maxAnts: COLONY_LIMITS.maxAnts, chambers: broodChambers(world) },
+    weather: { chain: world.chain, forecastHours: WEATHER_BALANCE.forecastHours },
+    moisture: {
+      rules: world.moistureRules,
+      surfaceCellMm: MOISTURE_BALANCE.surface.cellMm,
+      nestCellVoxels: MOISTURE_BALANCE.nest.cellVoxels,
+    },
+  });
+  return { simulation, port };
+}
+
+/**
+ * The model's systems in the order they run: the weather and the time of day first, as the
+ * work, the rules and the food read them.
+ */
+function gameSystems(
+  inputs: SimulationInputs & {
+    readonly state: SimState;
+    readonly spawner: FoodSpawner;
+    readonly rules: readonly [QueenLaying, BroodDevelopment];
+  },
+) {
+  const { world, work, state } = inputs;
+  const garden = new FoodSystem(inputs.spawner, FOOD_BALANCE, {
+    ...WATER_BALANCE,
+    weatherSlotMs: WEATHER_BALANCE.slotMs,
+    afterRainHours: WATER_BALANCE.afterRain.hours,
+  });
+  const herds = new AphidSystem(APHID_BALANCE, work.tending);
+  const climate = new ClimateSystem(
+    world.chain,
+    WEATHER_BALANCE,
+    world.moistureRules,
+    MOISTURE_BALANCE,
+  );
+  const daylight = new DaySystem(
+    inputs.calendar ?? new FixedOffsetCalendar(),
+    DAY_BALANCE,
+    world.species,
+    NEEDS_BALANCE.fullBioDays,
+  );
+  daylight.settle(state);
+  return [climate, daylight, ...work.systems, economy(world, inputs.rules), garden, herds];
+}
+
+/** The rules of the colony's ledger, in their order (docs/ARCHITECTURE.md "Szabályok"). */
+function economy(
+  world: RestoredWorld,
+  [laying, development]: readonly [QueenLaying, BroodDevelopment],
+): RuleSystem {
+  return new RuleSystem(
+    [
+      new Metabolism(['sugar', 'protein']),
+      new Hydration({
+        ...WATER_BALANCE,
+        chambers: MOISTURE_BALANCE.chambers,
+        fullBioDays: NEEDS_BALANCE.fullBioDays,
+      }),
+      // After the colony has eaten: what is left above a full meter spoils (M1-10).
+      new Spoilage({ ...WASTE_BALANCE.spoilage, fullBioDays: NEEDS_BALANCE.fullBioDays }),
+      // The young (M2-01): the queen lays, then the brood grows on what is left. Where each
+      // stage belongs is chosen first (M2-02); the nurses carry the young there.
+      new BroodSiting(BROOD_BALANCE.siting, broodZones(world.zones)),
+      laying,
+      development,
+    ],
+    world.species,
+    world.moistureRules,
+  );
+}
+
+function commandHandlers(materials: SoilMaterialTable, spawner: FoodSpawner): CommandProcessor {
+  return new CommandProcessor({
+    ...TIME_COMMAND_HANDLERS,
+    ...soilCommandHandlers(materials),
+    ...COLONY_COMMAND_HANDLERS,
+    ...foodCommandHandlers(spawner, FOOD_BALANCE.slotMs),
+    ...WEATHER_COMMAND_HANDLERS,
+    ...DAY_COMMAND_HANDLERS,
+    ...WORK_SHARE_COMMAND_HANDLERS,
+    ...markCommandHandlers(DIRECTIVES_BALANCE.marks, {
+      halfMm: GARDEN_PATCH.sizeMm / 2,
+      entrance: GARDEN_PATCH.entrance,
+    }),
+  });
+}
+
+function broodZones(zones: readonly Zone[]): number[] {
+  return zones.filter((zone) => zone.purpose === 'brood').map((zone) => zone.id);
+}
+
+/** The brood chambers by depth, for the debug panel (M2-02). */
+function broodChambers(world: RestoredWorld) {
+  return world.zones
+    .filter((zone) => zone.purpose === 'brood')
+    .map((zone) => ({
+      zone: zone.id,
+      depthMm: (NEST_SLICE.depthVoxels - 1 - zone.y) * NEST_SLICE.voxelMm,
+    }))
+    .sort((a, b) => a.depthMm - b.depthMm);
+}

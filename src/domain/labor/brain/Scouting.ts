@@ -1,0 +1,199 @@
+import { ROUTE_ARRIVED, ROUTE_BLOCKED } from '../../agents/RouteFollower';
+import { ANCHOR_FLOATS } from '../../nav/NavGraph';
+import type { FoodItem } from '../../world/FoodItem';
+import type { MarkRegistry } from '../../world/MarkRegistry';
+import { REGION_SURFACE } from '../../world/Region';
+import { STATE_MOVING, STEP_PATROL, TASK_TEND } from '../AntAgents';
+import type { DemandPlanner } from '../DemandPlanner';
+import type { BrainContext } from './BrainContext';
+import type { BrainKit } from './BrainKit';
+import type { Errand } from './Errand';
+import type { Foraging } from './Foraging';
+import type { SurfaceCells } from './LaborPlaces';
+import type { Tending } from './Tending';
+
+/**
+ * Scouting the garden (M1-06): a patrol of a few waypoints, the first in a gather mark if
+ * there are any (M1-08), none in an avoid mark. A scout that comes near food or aphids nobody
+ * knows of yet takes a sample home; there it posts the job (recruitment).
+ */
+export class Scouting implements Errand {
+  readonly steps = [STEP_PATROL] as const;
+  readonly #kit: BrainKit;
+  readonly #planner: DemandPlanner;
+  readonly #surface: SurfaceCells;
+  readonly #foraging: Foraging;
+  readonly #tending: Tending;
+  readonly #pos = new Float32Array(3);
+  readonly #anchor = new Float32Array(ANCHOR_FLOATS);
+
+  constructor(parts: {
+    readonly kit: BrainKit;
+    readonly planner: DemandPlanner;
+    readonly surface: SurfaceCells;
+    readonly foraging: Foraging;
+    readonly tending: Tending;
+  }) {
+    this.#kit = parts.kit;
+    this.#planner = parts.planner;
+    this.#surface = parts.surface;
+    this.#foraging = parts.foraging;
+    this.#tending = parts.tending;
+  }
+
+  /** Sets off on a patrol of a few waypoints. */
+  start(i: number, ctx: BrainContext): void {
+    const kit = this.#kit;
+    const [least, most] = kit.balance.scout.patrolWaypoints;
+    kit.agents.patrolLeft[i] = least + kit.rng.int(most - least + 1);
+    this.#patrolOn(i, ctx, true);
+  }
+
+  /**
+   * The player changed the garden's marks (M1-08): a scout bound for a waypoint now in an
+   * avoid mark picks another.
+   */
+  marksChanged(ctx: BrainContext): void {
+    const marks = ctx.marks;
+    if (!marks || marks.count('avoid') === 0) return;
+    const { agents, route } = this.#kit;
+    for (let i = 0; i < agents.count; i++) {
+      if (agents.step[i] !== STEP_PATROL || agents.state[i] !== STATE_MOVING) continue;
+      if (route.goalRegion[i] !== REGION_SURFACE) continue;
+      if (this.#avoided(route.goalCell[i] ?? 0, marks)) this.#patrolOn(i, ctx, false);
+    }
+  }
+
+  walk(i: number, step: number, budget: number, ctx: BrainContext): number {
+    const kit = this.#kit;
+    if (ctx.sheltering) {
+      kit.goHome(i);
+      return 0;
+    }
+    const status = kit.walkRoute(i, budget, ctx);
+    const walked = kit.walked;
+    if (kit.moves.region[i] === REGION_SURFACE && this.#look(i, ctx)) return walked;
+    if (status === ROUTE_ARRIVED) this.arrive(i, step, ctx);
+    else if (status === ROUTE_BLOCKED) this.blocked(i, step, ctx);
+    return walked;
+  }
+
+  /** At a waypoint: on to the next, or home after the last. */
+  arrive(i: number, _step: number, ctx: BrainContext): void {
+    const agents = this.#kit.agents;
+    const left = (agents.patrolLeft[i] ?? 1) - 1;
+    agents.patrolLeft[i] = Math.max(0, left);
+    if (left > 0) this.#patrolOn(i, ctx, false);
+    else this.#kit.goHome(i);
+  }
+
+  /** No way to the waypoint: it tries another. */
+  blocked(i: number, _step: number, ctx: BrainContext): void {
+    this.#patrolOn(i, ctx, false);
+  }
+
+  face(): void {}
+
+  finish(): void {}
+
+  /**
+   * Off to the next waypoint: the first of a patrol in a gather mark, if there are any;
+   * otherwise one of the garden's, drawn again while it lies in an avoid mark.
+   */
+  #patrolOn(i: number, ctx: BrainContext, first: boolean): void {
+    const kit = this.#kit;
+    const marks = ctx.marks;
+    let cell = first && marks ? this.#inGatherMark(marks) : -1;
+    if (cell >= 0 && marks && this.#avoided(cell, marks)) cell = -1;
+    if (cell < 0) {
+      cell = kit.pick(kit.places.patrol);
+      for (let k = 0; marks && k < kit.balance.scout.avoidRedraws; k++) {
+        if (!this.#avoided(cell, marks)) break;
+        cell = kit.pick(kit.places.patrol);
+      }
+    }
+    kit.goTo(i, STEP_PATROL, REGION_SURFACE, cell);
+  }
+
+  /** Whether garden cell `cell` lies in an avoid mark. */
+  #avoided(cell: number, marks: MarkRegistry): boolean {
+    this.#surface.anchor(cell, this.#anchor, 0);
+    return marks.covers('avoid', this.#anchor[0] ?? 0, this.#anchor[2] ?? 0);
+  }
+
+  /** A walkable cell at a random point in one of the gather marks, or −1 without one. */
+  #inGatherMark(marks: MarkRegistry): number {
+    const count = marks.count('gather');
+    if (count === 0) return -1;
+    const rng = this.#kit.rng;
+    const mark = marks.nth('gather', rng.int(count));
+    if (!mark) return -1;
+    const angle = rng.float() * 2 * Math.PI;
+    const r = mark.radiusMm * this.#kit.balance.scout.markSpread * Math.sqrt(rng.float());
+    const x = mark.x + Math.cos(angle) * r;
+    const z = mark.z + Math.sin(angle) * r;
+    return this.#surface.nearestWalkable(x, z, Math.ceil(mark.radiusMm / this.#surface.cellMm));
+  }
+
+  /**
+   * A scout on patrol notices food, or a plant's aphids, nobody knows of yet; true when it
+   * turned to them.
+   */
+  #look(i: number, ctx: BrainContext): boolean {
+    this.#kit.moves.position(i, this.#pos, 0);
+    const x = this.#pos[0] ?? 0;
+    const z = this.#pos[2] ?? 0;
+    const found = this.#unknownFood(x, z, ctx);
+    const agents = this.#kit.agents;
+    if (found) {
+      agents.item[i] = found.id;
+      agents.tripStart[i] = ctx.simMs;
+      this.#foraging.goToFood(i, ctx);
+      return true;
+    }
+    const plant = this.#unknownAphids(x, z, ctx);
+    if (plant < 0) return false;
+    // Up to the aphids, to bring home the news with a crop of their honeydew.
+    agents.task[i] = TASK_TEND;
+    agents.job[i] = -1;
+    agents.item[i] = plant;
+    agents.tripStart[i] = ctx.simMs;
+    this.#tending.goToAphids(i);
+    return true;
+  }
+
+  /** The nearest food within sight of (x, z) that nobody fetches and no mark keeps away. */
+  #unknownFood(x: number, z: number, ctx: BrainContext): FoodItem | null {
+    let found: FoodItem | null = null;
+    let nearest = Number.POSITIVE_INFINITY;
+    const detectMm = this.#kit.balance.scout.detectMm;
+    for (const item of ctx.food.items) {
+      if (item.spoiled || item.eaten || this.#kit.jobs.find('haul', item.id)) continue;
+      if (ctx.marks?.covers('avoid', item.x, item.z)) continue;
+      const distance = Math.hypot(item.x - x, item.z - z) - this.#planner.radiusOf(item);
+      if (distance <= detectMm && distance < nearest) {
+        found = item;
+        nearest = distance;
+      }
+    }
+    return found;
+  }
+
+  /** A plant within sight of (x, z) whose aphids nobody knows of or brings news of yet. */
+  #unknownAphids(x: number, z: number, ctx: BrainContext): number {
+    const { places, agents, balance } = this.#kit;
+    const plants = places.plants;
+    for (let p = 0; p < plants.length; p++) {
+      const plant = plants[p];
+      const herd = ctx.aphids?.byPlant(p);
+      if (!plant || !herd || herd.known || ctx.marks?.covers('avoid', plant.x, plant.z)) continue;
+      if (Math.hypot(plant.x - x, plant.z - z) - plant.reachMm > balance.scout.detectMm) {
+        continue;
+      }
+      // One scout brings the news; the others go on looking for food.
+      if (agents.findersAt(p) > 0) continue;
+      return p;
+    }
+    return -1;
+  }
+}

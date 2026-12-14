@@ -1,0 +1,141 @@
+import type { DayInfo } from '@application/SimulationPort';
+import type { WeatherKind } from '@domain/climate/Weather';
+import type { RenderQuality } from '@view3d/gfx/QualityTier';
+import { Color, Fog } from '@view3d/gfx/three';
+import { type Daylight, gardenDaylight, type Rgb, sliceDaylight } from '@view3d/scene/daylight';
+import {
+  CLEAR_MOOD,
+  type LightingAim,
+  type LightingMood,
+  LightingRig,
+} from '@view3d/scene/LightingRig';
+import type { SceneRoot } from '@view3d/scene/SceneRoot';
+
+export const GARDEN_HAZE = new Color(0.36, 0.42, 0.3);
+const FOG_NEAR_MM = 1_500;
+const FOG_FAR_MM = 14_000;
+const SLICE_BACKGROUND = new Color(0.05, 0.035, 0.025);
+/** The slice is lit as by a clear day's light from its own side, dimmer at night (M1-12). */
+const SLICE_DAY_ELEVATION_DEG = 35;
+const SLICE_DAY_AZIMUTH_DEG = 180;
+/** Seconds the haze takes to follow the light. */
+const HAZE_S = 2;
+/** The light is worked out again when the sun has moved this far (degrees). */
+const SUN_STEP_DEG = 0.1;
+
+/**
+ * The scene's light (M1-12; M2-02b: apart from `GameScene`): the key light and the sky's fill,
+ * the background and the fog, following the time of day and the weather in the garden, and a
+ * clear day's light, dimmer at night, in the slice.
+ */
+export class SceneLight {
+  readonly #rig: LightingRig;
+  readonly #gardenAim: LightingAim;
+  readonly #sliceAim: LightingAim;
+  /** The background and fog colour now, and where it is going (M1-12). */
+  readonly #haze = GARDEN_HAZE.clone();
+  readonly #hazeTarget = GARDEN_HAZE.clone();
+  readonly #fog = new Fog(this.#haze, FOG_NEAR_MM, FOG_FAR_MM);
+  /** The garden's and the slice's light, worked out again when the sun or the weather moves. */
+  #daylight: Daylight = gardenDaylight(SLICE_DAY_ELEVATION_DEG, SLICE_DAY_AZIMUTH_DEG, null);
+  #gardenMood: LightingMood = CLEAR_MOOD;
+  #sliceMood: LightingMood = CLEAR_MOOD;
+  #lightKey = Number.NaN;
+  #lightWeather: WeatherKind | null = null;
+  #frame = 0;
+
+  constructor(quality: RenderQuality, garden: LightingAim, slice: LightingAim) {
+    this.#gardenAim = garden;
+    this.#sliceAim = slice;
+    this.#rig = new LightingRig(
+      { shadowMapSize: quality.shadowMapSize, shadowEveryNthFrame: quality.shadowEveryNthFrame },
+      garden,
+    );
+  }
+
+  get object() {
+    return this.#rig.object;
+  }
+
+  /** How bright the garden's backdrop is drawn now. */
+  get backdrop(): number {
+    return this.#daylight.backdrop;
+  }
+
+  /** The garden comes into view: its haze, fog and light at once. */
+  enterGarden(root: SceneRoot): void {
+    this.#haze.copy(this.#hazeTarget);
+    root.setBackground(this.#haze);
+    root.scene.fog = this.#fog;
+    this.#rig.aim(this.#gardenAim);
+    this.#rig.point(this.#daylight.direction, true);
+    this.#rig.setMood(this.#gardenMood);
+  }
+
+  /** The slice comes into view: its dark background, no fog. */
+  enterSlice(root: SceneRoot): void {
+    root.setBackground(SLICE_BACKGROUND);
+    root.scene.fog = null;
+    this.#rig.aim(this.#sliceAim);
+    this.#rig.setMood(this.#sliceMood);
+  }
+
+  /**
+   * Works the light out again when the sun or the weather has moved, and passes it on to the
+   * view in sight. True when it changed (the backdrop's brightness with it).
+   */
+  sync(day: DayInfo | null, weather: WeatherKind | null, garden: boolean): boolean {
+    const elevation = day?.sunElevationDeg ?? SLICE_DAY_ELEVATION_DEG;
+    const azimuth = day?.sunAzimuthDeg ?? SLICE_DAY_AZIMUTH_DEG;
+    const key = Math.round(elevation / SUN_STEP_DEG) * 7_200 + Math.round(azimuth / SUN_STEP_DEG);
+    const changed = key !== this.#lightKey || weather !== this.#lightWeather;
+    if (changed) {
+      this.#lightKey = key;
+      this.#lightWeather = weather;
+      this.#rework(elevation, azimuth, day, weather);
+    }
+    if (garden) {
+      this.#rig.setMood(this.#gardenMood);
+      this.#rig.point(this.#daylight.direction);
+    } else {
+      this.#rig.setMood(this.#sliceMood);
+    }
+    return changed;
+  }
+
+  /** The haze eases towards the light's (the garden in sight). */
+  fadeHaze(dt: number): void {
+    this.#haze.lerp(this.#hazeTarget, Math.min(1, dt / HAZE_S));
+  }
+
+  /** Once per frame: the shadows. */
+  update(dt: number): void {
+    this.#rig.update(this.#frame, dt);
+    this.#frame++;
+  }
+
+  #rework(
+    elevation: number,
+    azimuth: number,
+    day: DayInfo | null,
+    weather: WeatherKind | null,
+  ): void {
+    const light = gardenDaylight(elevation, azimuth, weather);
+    this.#daylight = light;
+    this.#gardenMood = light;
+    this.#hazeTarget.setRGB(...light.haze);
+    const noon = gardenDaylight(SLICE_DAY_ELEVATION_DEG, SLICE_DAY_AZIMUTH_DEG, weather);
+    const night = sliceDaylight(day?.nightness ?? 0);
+    this.#sliceMood = {
+      sun: noon.sun * night.scale,
+      sunColor: tint(noon.sunColor, night.tint),
+      sky: noon.sky * night.scale,
+      skyColor: tint(noon.skyColor, night.tint),
+      groundColor: noon.groundColor,
+    };
+  }
+}
+
+function tint(a: Rgb, b: Rgb): Rgb {
+  return [a[0] * b[0], a[1] * b[1], a[2] * b[2]];
+}

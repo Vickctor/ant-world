@@ -47,6 +47,7 @@ export class BroodDevelopment implements Rule {
     this.#hatchery = hatchery;
   }
 
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity lint/complexity/noExcessiveLinesPerFunction: legacy (M2-02b, ADR-0033): split it when you next change it
   apply(context: RuleContext, dtBio: BioMs): void {
     if (dtBio <= 0) return;
     const { colony, species, climate } = context;

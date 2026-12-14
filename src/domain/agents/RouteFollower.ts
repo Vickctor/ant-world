@@ -163,6 +163,7 @@ export class RouteFollower {
   }
 
   /** Picks ant `i`'s next target cell, or says why it stops. */
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: legacy (M2-02b, ADR-0033): split it when you next change it
   #decide(i: number): RouteStatus {
     const moves = this.#moves;
     for (let attempt = 0; attempt < 2; attempt++) {
@@ -228,6 +229,7 @@ export class RouteFollower {
   }
 
   /** A free neighbour of `cell` that leads on (or, failing that, keeps the distance), rightmost. */
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: legacy (M2-02b, ADR-0033): split it when you next change it
   #aside(
     i: number,
     region: RegionId,

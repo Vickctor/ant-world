@@ -41,6 +41,7 @@ export class PlantNav implements NavGraph {
   readonly aphidCells: readonly number[];
   readonly #anchors: Float32Array;
 
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: legacy (M2-02b, ADR-0033): split it when you next change it
   constructor(stem: PlantStem) {
     this.stem = stem;
     const along: number[] = [];

@@ -119,6 +119,7 @@ export function surfaceNets(
 }
 
 /** [1 2 1] / 4 along one axis (`step` 1 = x, wx = y); the outermost layer is copied. */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: legacy (M2-02b, ADR-0033): split it when you next change it
 function blurAxis(
   from: Float32Array,
   to: Float32Array,
@@ -143,6 +144,7 @@ function blurAxis(
   }
 }
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity lint/complexity/noExcessiveLinesPerFunction: legacy (M2-02b, ADR-0033): split it when you next change it
 function buildVertices(
   input: SurfaceNetsInput,
   scratch: SurfaceNetsScratch,
@@ -278,6 +280,7 @@ function writeNormal(
 }
 
 /** The most common soil among the cell's eight voxels; the nearest soil if all are air. */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: legacy (M2-02b, ADR-0033): split it when you next change it
 function dominantMaterial(material: Uint8Array, base: number, wx: number, slab: number): number {
   let best = 0;
   let bestCount = 0;
@@ -326,6 +329,7 @@ function occlusion(material: Uint8Array, base: number, wx: number, slab: number)
  * One quad per owned voxel edge whose ends differ (soil on one side, air on the other),
  * joining the four dual cells around it, counter-clockwise seen from the air side.
  */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: legacy (M2-02b, ADR-0033): split it when you next change it
 function buildQuads(
   scratch: SurfaceNetsScratch,
   wx: number,

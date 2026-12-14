@@ -176,6 +176,7 @@ export class Locomotion {
    * Walks ant `i` up to `budgetMm` towards its target. Returns the distance left over: more
    * than zero when it reached the target (which then becomes its cell) on the way.
    */
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: legacy (M2-02b, ADR-0033): split it when you next change it
   move(i: number, budgetMm: number): number {
     const target = this.target[i] ?? -1;
     if (target < 0 || budgetMm <= 0) {
@@ -215,6 +216,7 @@ export class Locomotion {
    * Turns the body for `dtS` seconds: up towards the surface ahead (on voxel ground; the
    * ground sets it on the surface), forward towards the direction of travel.
    */
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity lint/complexity/noExcessiveLinesPerFunction: legacy (M2-02b, ADR-0033): split it when you next change it
   orient(i: number, dtS: number, moving: boolean): void {
     const o = i * 3;
     const up = this.#up;

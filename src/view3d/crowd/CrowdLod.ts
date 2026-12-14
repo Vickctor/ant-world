@@ -62,6 +62,7 @@ export class CrowdLod implements CrowdSorter {
     return this.#level[slot] ?? -1;
   }
 
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: legacy (M2-02b, ADR-0033): split it when you next change it
   levelOf(slot: number, x: number, y: number, z: number): number {
     const e = this.#m;
     const w = (e[3] ?? 0) * x + (e[7] ?? 0) * y + (e[11] ?? 0) * z + (e[15] ?? 0);

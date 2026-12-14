@@ -1,0 +1,58 @@
+import type { BroodStage } from '../../colony/Brood';
+import type { RegionId } from '../../world/Region';
+
+/** A garden plant the ants climb to its aphids (M1-07). */
+export interface PlantPlaces {
+  /** Its navigation region. */
+  readonly region: RegionId;
+  /** Its centre on the ground, and how far its rosette reaches (mm). */
+  readonly x: number;
+  readonly z: number;
+  readonly reachMm: number;
+  /** Cells beside the aphids. */
+  readonly aphidCells: readonly number[];
+}
+
+/** The midden on the garden (M1-10): its centre (mm) and the cells the cleaners drop at. */
+export interface MiddenPlaces {
+  readonly x: number;
+  readonly z: number;
+  readonly cells: readonly number[];
+}
+
+/**
+ * A brood chamber's floor where the young lie (M2-02): cells by each stage's pile (its place
+ * along the chamber, `BROOD_BALANCE.pileAt`).
+ */
+export interface BroodPlaces {
+  readonly cells: Readonly<Record<BroodStage, readonly number[]>>;
+}
+
+/** The places the colony's ants walk to (cells of the regions' navigation graphs). */
+export interface LaborPlaces {
+  /** Chamber floors the workers wander between inside. */
+  readonly home: readonly number[];
+  /** The store chamber's floor, where the food goes. */
+  readonly store: readonly number[];
+  /** The queen's chamber. */
+  readonly queen: readonly number[];
+  /** Scouts' waypoints in the garden. */
+  readonly patrol: readonly number[];
+  /** The garden's plants, by their index in the blueprint. */
+  readonly plants: readonly PlantPlaces[];
+  /** Where the waste goes; null without one (the measurement scene, older tests). */
+  readonly midden?: MiddenPlaces | null;
+  /**
+   * The brood chambers' floors by Zone.id, null for the other zones (M2-02); without them
+   * (the measurement scene, older tests) nobody nurses.
+   */
+  readonly brood?: readonly (BroodPlaces | null)[];
+}
+
+/** The garden's cells near a point (the surface navigation grid). */
+export interface SurfaceCells {
+  readonly cellMm: number;
+  nearestWalkable(x: number, z: number, radius: number): number;
+  /** A cell's centre on the ground (mm) into `out` at `offset`, then its up direction. */
+  anchor(cell: number, out: Float32Array, offset: number): void;
+}

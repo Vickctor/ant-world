@@ -19,6 +19,7 @@ export interface SpikePanelProps {
  * The measurement panel of `/?spike=garden`: setup, the view switch, scene size, timings and
  * variant links.
  */
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: legacy (M2-02b, ADR-0033): split it when you next change it
 export function SpikePanel({ view, options, onToggleView }: SpikePanelProps) {
   const vm = useViewModel(view);
   const backend =

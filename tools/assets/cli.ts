@@ -63,6 +63,7 @@ function requireBlender(): BlenderBinary | null {
   return blender;
 }
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity lint/complexity/noExcessiveLinesPerFunction: legacy (M2-02b, ADR-0033): split it when you next change it
 async function main(argv: readonly string[]): Promise<number> {
   const [command, ...rest] = argv;
   const { ids, flags, parts } = parseArguments(rest);

@@ -9,8 +9,9 @@ import { StartNotice } from '@ui/screens/StartNotice';
 import { type ReactNode, StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { APP_VERSION } from './appVersion';
+import { browserPlatform } from './browserPlatform';
 import { DebugPanel } from './debug/DebugPanel';
-import { browserPlatform, GameContainer, type ResumedGame } from './GameContainer';
+import { GameContainer, type ResumedGame } from './GameContainer';
 import { parseLaunchOptions, randomSeed } from './launchOptions';
 import type { GameView } from './scene/GameView';
 
@@ -35,6 +36,7 @@ const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve,
  * Starts the game: waits for this tab's turn, loads the save, then runs and saves the colony.
  * A save that cannot be loaded stops the start, so it is never overwritten.
  */
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: legacy (M2-02b, ADR-0033): split it when you next change it
 export async function startGame(root: HTMLElement): Promise<void> {
   const launch = parseLaunchOptions(window.location.search);
   // The 3D view (three.js) is its own chunk: it downloads while the tab waits for its lock and

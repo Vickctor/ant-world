@@ -122,8 +122,8 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
     return this.#simulation.clock.tick;
   }
 
-  save(): SaveGame {
-    return this.#simulation.save();
+  save(pendingMs = 0): SaveGame {
+    return this.#simulation.save(pendingMs);
   }
 
   stateHash(): number {
@@ -224,6 +224,7 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
     };
   }
 
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: legacy (M2-02b, ADR-0033): split it when you next change it
   #broodInfo(): BroodInfo | null {
     const colony = this.#simulation.colony;
     if (!colony) return null;

@@ -36,6 +36,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0030](0030-napszak-harmat-es-beallitasok.md) | Napszak a nap valódi járásából, harmat és déli pihenő, beállítások két helyen | Elfogadva (M1-12) |
 | [0031](0031-fiokak-es-petezes.md) | Fiókák kohorszokban, petézés sok tényezőből, hőfüggő fejlődés | Elfogadva (M2-01) |
 | [0032](0032-dajkalas-es-munkamegosztas.md) | Dajkálás a korgörbék szerint, fiókák két kamrában, áthordás a nedvesség szerint | Elfogadva (M2-02) |
+| [0033](0033-tavollet-szaballyal-meretkorlat-es-a-hurok-maradeka.md) | Távollét szabállyal, ahol lehet; méretkorlát; a hurok maradéka a mentésben | Elfogadva (M2-02b) |
 
 ## Sablon
 

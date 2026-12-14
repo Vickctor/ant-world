@@ -96,6 +96,7 @@ export class GrassField {
   }
 
   /** Once per frame, after the camera moved: re-packs the visible tufts if needed. */
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: legacy (M2-02b, ADR-0033): split it when you next change it
   update(camera: PerspectiveCamera): void {
     if (!this.object.visible || (!this.#dirty && !this.#cameraMoved(camera))) {
       return;

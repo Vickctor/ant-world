@@ -128,6 +128,7 @@ export class Pathfinder {
   }
 
   /** Breadth-first over the portals from every region: the first portal towards each other. */
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: legacy (M2-02b, ADR-0033): split it when you next change it
   #route(regions: number): void {
     for (let from = 0; from < regions; from++) {
       const first = new Map<number, PortalSides>();
@@ -152,6 +153,7 @@ export class Pathfinder {
    * neighbour whose distance, with what stepping onto it costs (an avoid mark, M1-08), is
    * least. Among equally good neighbours `tieBreak` picks, so ants spread over parallel lanes.
    */
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: legacy (M2-02b, ADR-0033): split it when you next change it
   nextStep(region: RegionId, from: number, field: DistanceField, tieBreak: number): number {
     const graph = this.graph(region);
     const { masks, deltas } = graph.adjacency;

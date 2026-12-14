@@ -7,9 +7,10 @@ import type { SystemScheduler } from './SystemScheduler';
 
 /**
  * The model as a save, taken at a tick boundary. Everything is copied, so the game can step
- * on while the copy is being written.
+ * on while the copy is being written. `pendingMs`: the time its loop has credited but not
+ * stepped yet (M2-02b).
  */
-export function serialize(state: SimState, scheduler: SystemScheduler): SaveGame {
+export function serialize(state: SimState, scheduler: SystemScheduler, pendingMs = 0): SaveGame {
   const clock = state.clock.state();
   return {
     config: { ...state.config },
@@ -18,6 +19,7 @@ export function serialize(state: SimState, scheduler: SystemScheduler): SaveGame
       phase: state.time.phase,
       bioScaleOverride: state.time.bioScaleOverride,
       worldScaleOverride: state.time.worldScaleOverride,
+      pendingMs,
     },
     rng: state.rng.states(),
     systems: scheduler.timings(),

@@ -25,6 +25,7 @@ export interface BuildReport {
  * runtime manifest and the generated asset ids. Runs before `dev` and `build`; unchanged inputs
  * reuse their cached output, so a no-op run takes a moment.
  */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity lint/complexity/noExcessiveLinesPerFunction: legacy (M2-02b, ADR-0033): split it when you next change it
 export async function buildAssets(
   paths: AssetPaths,
   manifest: SourceManifest = readSourceManifest(paths),

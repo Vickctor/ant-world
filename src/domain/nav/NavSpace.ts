@@ -70,6 +70,7 @@ export class NavSpace implements NavGraph {
    * changed. Only the box around the changed voxels is recomputed: walkability one voxel
    * around it, neighbour masks two (a mask depends on its neighbours' walkability).
    */
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: legacy (M2-02b, ADR-0033): split it when you next change it
   sync(): boolean {
     const grid = this.#grid;
     const changes = grid.changes;
@@ -111,6 +112,7 @@ export class NavSpace implements NavGraph {
   }
 
   /** Recomputes walkability around the box (x0…x1, y0…y1, z0…z1), then the masks. */
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: legacy (M2-02b, ADR-0033): split it when you next change it
   #update(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number): void {
     const { sx, sy, sz } = this.#grid;
     const ax = Math.max(0, x0 - 1);
@@ -144,6 +146,7 @@ export class NavSpace implements NavGraph {
   }
 
   /** Which of the 18 directions lead to a walkable neighbour, as bits. */
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: legacy (M2-02b, ADR-0033): split it when you next change it
   #mask(cell: number, x: number, y: number, z: number): number {
     const grid = this.#grid;
     const { sx, sy, sz } = grid;
@@ -170,6 +173,7 @@ export class NavSpace implements NavGraph {
   }
 
   /** The surface point: the voxel centre moved half a voxel against the up direction. */
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: legacy (M2-02b, ADR-0033): split it when you next change it
   anchor(cell: number, out: Float32Array, offset: number): void {
     const grid = this.#grid;
     const { sx, sy, sz, voxelMm } = grid;
@@ -224,6 +228,7 @@ export class NavSpace implements NavGraph {
   }
 
   /** The walkable cell nearest to (x, y, z) within `radius` voxels, or −1. */
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: legacy (M2-02b, ADR-0033): split it when you next change it
   nearestWalkable(x: number, y: number, z: number, radius: number): number {
     const { sx, sy, sz } = this.#grid;
     let best = -1;

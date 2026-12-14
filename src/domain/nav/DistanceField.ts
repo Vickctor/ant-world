@@ -41,6 +41,7 @@ export class FieldBuilder {
     this.#prev = new Int32Array(cellCount);
   }
 
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity lint/complexity/noExcessiveLinesPerFunction: legacy (M2-02b, ADR-0033): split it when you next change it
   build(graph: NavGraph, goal: number, field: DistanceField): void {
     const dist = field.dist;
     dist.fill(UNREACHABLE);

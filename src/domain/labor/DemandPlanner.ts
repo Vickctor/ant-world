@@ -63,6 +63,7 @@ export class DemandPlanner {
     this.#midden = midden;
   }
 
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: legacy (M2-02b, ADR-0033): split it when you next change it
   update(
     jobs: JobBoard,
     food: SurfaceFood,
