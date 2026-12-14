@@ -1,0 +1,141 @@
+import { BROOD_BALANCE } from '@content/balance/brood';
+import { ANT_NAMES_HU } from '@content/names/antNames';
+import { LASIUS_NIGER } from '@content/species/lasiusNiger';
+import { STAGE_EGG, STAGE_LARVA, STAGE_PUPA } from '@domain/colony/Brood';
+import type { Colony } from '@domain/colony/Colony';
+import { ColonyHatchery } from '@domain/colony/Hatchery';
+import { NameGenerator } from '@domain/colony/NameGenerator';
+import { SeededRng } from '@domain/core/SeededRng';
+import { bioMs, MS_PER_DAY, mg } from '@domain/core/units';
+import { BroodDevelopment } from '@domain/rules/BroodDevelopment';
+import { describe, expect, it } from 'vitest';
+import { testColony } from '../../support/colonyFixtures';
+import { applyInSteps, ruleContext, type TestRuleContext } from '../../support/ruleFixtures';
+
+const STAGES = LASIUS_NIGER.brood.stageDays;
+const TOTAL_DAYS = STAGES.egg + STAGES.larva + STAGES.pupa;
+
+function development(capacity = 1000): BroodDevelopment {
+  return new BroodDevelopment(
+    BROOD_BALANCE,
+    new ColonyHatchery(new NameGenerator(ANT_NAMES_HU, new SeededRng(9).fork('names')), capacity),
+  );
+}
+
+/** The starting colony with `eggs` freshly laid, and plenty to eat. */
+function withEggs(eggs: number): { colony: Colony; context: TestRuleContext } {
+  const colony = testColony();
+  colony.stores.deposit('protein', mg(1000));
+  colony.stores.deposit('sugar', mg(1000));
+  colony.brood.lay(eggs, 0, 1);
+  return { colony, context: ruleContext(colony) };
+}
+
+function days(n: number) {
+  return bioMs(n * MS_PER_DAY);
+}
+
+describe('BroodDevelopment', () => {
+  it('takes an egg through larva and pupa to a worker in the species’ days', () => {
+    const { colony, context } = withEggs(3);
+    const rule = development();
+    const workers = colony.population.countBy('worker');
+    applyInSteps(rule, context, days(STAGES.egg - 0.1), 10);
+    expect(colony.brood.count(STAGE_EGG)).toBe(3);
+    applyInSteps(rule, context, days(0.2), 2);
+    expect(colony.brood.count(STAGE_LARVA)).toBe(3);
+    applyInSteps(rule, context, days(STAGES.larva), 10);
+    expect(colony.brood.count(STAGE_PUPA)).toBe(3);
+    applyInSteps(rule, context, days(STAGES.pupa - 0.2), 10);
+    expect(colony.brood.total).toBe(3);
+    applyInSteps(rule, context, days(0.2), 2);
+    expect(colony.brood.total).toBe(0);
+    expect(colony.population.countBy('worker')).toBe(workers + 3);
+  });
+
+  it('gives every new worker an id, a name of its own and an event, born when it hatched', () => {
+    const { colony, context } = withEggs(2);
+    const before = new Set(colony.population.agents.map((ant) => ant.name));
+    applyInSteps(development(), context, days(TOTAL_DAYS + 1), TOTAL_DAYS + 1);
+    const born = colony.population.agents.slice(-2);
+    expect(context.told).toEqual(born.map((ant) => ({ type: 'AntHatched', antId: ant.id })));
+    for (const ant of born) {
+      expect(ant.caste).toBe('worker');
+      expect(before.has(ant.name)).toBe(false);
+      expect(ant.bornAt).toBeGreaterThanOrEqual(TOTAL_DAYS * MS_PER_DAY);
+      expect(ant.bornAt).toBeLessThanOrEqual((TOTAL_DAYS + 1) * MS_PER_DAY);
+    }
+    expect(born[0]?.name).not.toBe(born[1]?.name);
+  });
+
+  it('grows the same in many short steps as in a few long ones', () => {
+    const a = withEggs(4);
+    const b = withEggs(4);
+    applyInSteps(development(), a.context, days(25), 5);
+    applyInSteps(development(), b.context, days(25), 25 * 24);
+    expect(a.colony.brood.stageAt(0)).toBe(b.colony.brood.stageAt(0));
+    expect(a.colony.brood.progressAt(0)).toBeCloseTo(b.colony.brood.progressAt(0), 6);
+    expect(a.colony.stores.amount('protein')).toBeCloseTo(b.colony.stores.amount('protein'), 6);
+  });
+
+  it('carries a stage’s leftover time into the next one', () => {
+    const { colony, context } = withEggs(1);
+    // One long step: the egg stage and a day of the larva's.
+    development().apply(context, days(STAGES.egg + 1));
+    expect(colony.brood.stageAt(0)).toBe(STAGE_LARVA);
+    expect(colony.brood.progressAt(0)).toBeCloseTo(1 / STAGES.larva);
+  });
+
+  it('feeds the larvae protein and sugar from the stores, and they wait while there is none', () => {
+    const { colony, context } = withEggs(10);
+    const rule = development();
+    applyInSteps(rule, context, days(STAGES.egg), 4);
+    expect(colony.brood.count(STAGE_LARVA)).toBe(10);
+    const protein = colony.stores.amount('protein');
+    applyInSteps(rule, context, days(2), 4);
+    const eaten = protein - colony.stores.amount('protein');
+    expect(eaten).toBeCloseTo(10 * LASIUS_NIGER.brood.larvaDailyMg.protein * 2, 6);
+    const grown = colony.brood.progressAt(0);
+    expect(rule.report.fed).toBe(1);
+
+    colony.stores.withdraw('protein', mg(colony.stores.amount('protein')));
+    applyInSteps(rule, context, days(5), 5);
+    expect(colony.brood.progressAt(0)).toBe(grown);
+    expect(rule.report.fed).toBe(0);
+    // Half the food: half the growth.
+    colony.stores.deposit('protein', mg(10 * LASIUS_NIGER.brood.larvaDailyMg.protein * 0.5));
+    rule.apply(context, days(1));
+    expect(colony.brood.progressAt(0) - grown).toBeCloseTo(0.5 / STAGES.larva, 6);
+  });
+
+  it('grows slower in a cold nest and not at all below the species’ minimum', () => {
+    const warm = withEggs(1);
+    const cold = withEggs(1);
+    cold.context.climate = { weather: 'rain', nestMoisture: 0.5, broodMoisture: 0.5 };
+    applyInSteps(development(), warm.context, days(5), 5);
+    applyInSteps(development(), cold.context, days(5), 5);
+    expect(cold.colony.brood.progressAt(0)).toBeLessThan(warm.colony.brood.progressAt(0));
+    expect(cold.colony.brood.progressAt(0)).toBeGreaterThan(0);
+
+    const frozen = withEggs(1);
+    const rule = new BroodDevelopment(
+      { nestTempC: { ...BROOD_BALANCE.nestTempC, rain: 8 } },
+      new ColonyHatchery(new NameGenerator(ANT_NAMES_HU, new SeededRng(1).fork('names')), 99),
+    );
+    frozen.context.climate = { weather: 'rain', nestMoisture: 0.5, broodMoisture: 0.5 };
+    applyInSteps(rule, frozen.context, days(5), 5);
+    expect(frozen.colony.brood.progressAt(0)).toBe(0);
+    expect(rule.report.warmth).toBe(0);
+  });
+
+  it('lets pupae wait while the colony is full, and hatch once there is room', () => {
+    const { colony, context } = withEggs(3);
+    const full = colony.population.size + 1;
+    const rule = development(full);
+    applyInSteps(rule, context, days(TOTAL_DAYS + 1), 20);
+    expect(colony.population.size).toBe(full);
+    expect(colony.brood.count(STAGE_PUPA)).toBe(2);
+    expect(colony.brood.progressAt(0)).toBe(1);
+    expect(context.told).toHaveLength(1);
+  });
+});

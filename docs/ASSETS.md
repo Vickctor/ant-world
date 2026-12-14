@@ -42,7 +42,8 @@ assets-src/
   pipeline/doctor.py         az assets:doctor füsttesztje
   pipeline/hvart/            közös Python-könyvtár
   recipes/                   palette.py props.py (M0-09), ant_worker.py (M0-10), garden_props.py backdrop.py
-                             (M1-01, a levéltetű az M1-07-től); később ant_queen.py brood.py food.py textures.py
+                             (M1-01, a levéltetű az M1-07-től), ant_queen.py brood.py (M2-01); később food.py
+                             textures.py
   blend/generated/           eldobható, mindig újragenerálható (gitignore)
   blend/adopted/             kézzel finomított, átvett fájlok (commitolva)
   blend/backup/              időbélyeges másolatok, mielőtt a pipeline egy átvett fájlt ment (gitignore)
@@ -189,7 +190,7 @@ root
 | `feed` | 48 | Felemelt test, csápdobolás (szájtól szájig etetés) |
 | `rest` | 90 | Leeresztett test és fej, hátrahajtott csápok, lassú potroh-„légzés”, a lábak a földön (szundítás éjjel és a déli pihenőben) |
 | `dead` | 1 | Behúzott lábak (tetem; a színét deszaturált palettasor adja) |
-| `lay` | 72 | Csak a királynőnél: potrohhajlítás, petelerakás |
+| `lay` | 72 | Csak a királynőnél: a potroh kétszer lefelé hajlik és visszatér (petelerakás); a dolgozó modellje helyette áll |
 | `dealate` | 48 | Csak a királynőnél: a szárnyak letörése a leszállás után |
 | `tend` | 48 | Levéltetű fejése: csápdobolás a levéltetű potrohán |
 
@@ -204,8 +205,9 @@ root
 
 ### Királynő, fiókák, tárgyak
 
-- **Királynő:** az `AntSpec` felülírása (kb. kétszeres méret, nagyobb tor és potroh, szárnycsonkok vagy leszálláskor szárnyak), saját csonttáblával, `lay` és `dealate` klippel.
-- **Pete, lárva, báb, földgolyó, hulladék, penészfolt:** csontváz nélküli kellékek egy közös `props.glb` fájlban; a lárva enyhe mozgását a csúcsárnyaló adja.
+- **Királynő (M2-01, `ant_queen.py`):** a dolgozó csontvázán és klipjein, plusz a `lay` klippel, saját csonttáblával. Az `AntSpec` felülírása a dolgozó léptékében: hosszabb és magasabb tor (a repülőizmok helye), két pár szárnycsonk a tor oldalán, nagy, kerek potroh; a fej és a lábak a dolgozóéi maradnak. Ezt a `scaled()` nagyítja 8,5 mm-re (Lasius niger királynő: 8–9 mm). Háromszögkeret 1800 / 450 / 140, mérve 1580 / 412 / 120; lépéshossz 5,1 mm. A szárnycsonkok csak a 0. és az 1. szinten vannak, a torhoz kötve. A szárnyas királynő és a `dealate` az M4-05-ben jön.
+- **Pete, lárva, báb (M2-01, `brood.py`):** csontváz nélküli kellékek a saját `brood.glb` fájljukban, valós méretben egy 4 mm-es dolgozó mellett: a pete kb. 0,5 mm, a kifejlett lárva C alakba görbülve kb. 1,8 mm, a gubó kb. 4 mm, a hátsó végén a lárvakori bél sötét foltjával. A játék szakaszonként egy kupacba sütve rajzolja őket a fiókakamra aljára (`BroodView`), a lárvát a fejlődésével nagyítva ([ADR-0031](adr/0031-fiokak-es-petezes.md)). A lárva enyhe mozgását később a csúcsárnyaló adja.
+- **Földgolyó, hulladék, penészfolt:** csontváz nélküli kellékek a közös `props.glb` fájlban.
 - **Ételek** (a `props.py` kellékei között): mézharmatcsepp, elhullott légy, magvak (három ibolyamag elaioszómával), kekszmorzsa, almaszelet (az M1-05-ben); később tücsök, gyümölcsdarab, süteménydarab. A méretváltozatok a modell nagyítása (0,75 / 1 / 1,3), a romlott darab az anyag sötétebb másolata ([ADR-0023](adr/0023-veletlen-elelem-es-a-kert-ideje.md)). A fogyást a nézet csökkenő mérettel mutatja: a maradék térfogat köbgyöke, legfeljebb az eredeti 30%-áig (M1-06).
 - **Levéltetű:** kis, csontváz nélküli kellék (`garden_props.py`, `aphid`), a növényszár ülőhelyeire egy hálóba sütve (M1-07). Az enyhe csúcsárnyalós mozgás később jön.
 - **Tetem:** a dolgozó hangya `dead` klippel és deszaturált palettasorral, külön modell nélkül.
@@ -232,7 +234,7 @@ root
 
 | Textúra | Forrás | Formátum |
 | --- | --- | --- |
-| Színpaletta | `palette.py` | 128 × 128-as veszteségmentes PNG, 16 × 16 cella (8 px); a 0–7. sor a modelleké, a 8. a hangya testrészeié (a háló UV-ja ide mutat; a Blender-előnézet innen színez, a játék a színtáblából, és egy teszt őrzi, hogy egyezzenek), a 9–15. a futásidejű sorok (évszak) tartaléka. Legközelebbi szomszéd szűrés, mipmap nélkül, `flipY` nélkül (a tömörítés elrontaná a színcellákat) |
+| Színpaletta | `palette.py` | 128 × 128-as veszteségmentes PNG, 16 × 16 cella (8 px); a 0–7. sor a modelleké (a 7. a fiókáké és a gubóé, M2-01), a 8. a hangya testrészeié (a háló UV-ja ide mutat; a Blender-előnézet innen színez, a játék a színtáblából, és egy teszt őrzi, hogy egyezzenek), a 9–15. a futásidejű sorok (évszak) tartaléka. Legközelebbi szomszéd szűrés, mipmap nélkül, `flipY` nélkül (a tömörítés elrontaná a színcellákat) |
 | Kerti háttér (sövény, kerítés, ég) | `backdrop.py`: ortografikus Cycles-render (CPU), x irányban körbeérő elmosás | 1024 × 512-es WebP, 85-ös minőség (19 KB); a sáv 3,6 × 1,8 m-t ábrázol |
 | Talajszemcse | numpy, periodikus zaj (csempézhető) | 256 × 256, egycsatornás |
 | Terepfoltok (föld, fű, avar) | numpy, periodikus zaj (csempézhető) | 256 × 256, keverőmaszk |

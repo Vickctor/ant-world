@@ -1,6 +1,7 @@
 """Procedural clips for the ant (docs/ASSETS.md "A járás generálása"): `idle`, `walk`, and since
 M1-07 `carry_walk` (a load in the mandibles), `feed` (handing food over mouth to mouth) and
-`tend` (drumming an aphid with the antennae).
+`tend` (drumming an aphid with the antennae); `rest` since M1-12, and the queen's `lay` since
+M2-01.
 
 A clip is a list of poses, one per frame at 30 fps; a pose maps every bone to its skinning
 transform (kinematics.py). Bones are posed parent first: a body bone turns about its own joint
@@ -258,5 +259,37 @@ def rest(rig: Rig, spec: AntSpec) -> Clip:
     return _bake(rig, "rest", spec.gait.rest_frames, write)
 
 
+def lay(rig: Rig, spec: AntSpec) -> Clip:
+    """The queen lays (M2-01): she stands still on spread legs, the head a little down, and
+    curls the gaster's tip under and forward once, slowly, the antennae dipping with it."""
+    def write(pose: _Pose, u: float) -> None:
+        a = TAU * u
+        # One push a clip: 0 at the ends, 1 in the middle, with eased starts.
+        push = (1 - math.cos(a)) / 2
+        push *= push
+        pose.lift("root", Vector((0.0, 0.0, 0.02 * push)))
+        pose.turn("mesosoma", turn(X, 0.04 * push))
+        pose.turn("head", turn(X, 0.1 + 0.06 * push), turn(Z, 0.02 * math.sin(a)))
+        for side in ("L", "R"):
+            sign = 1.0 if side == "L" else -1.0
+            pose.turn(f"antenna_scape.{side}", turn(Z, sign * (0.1 + 0.04 * math.sin(a))),
+                      turn(X, 0.08 + 0.14 * push))
+            pose.turn(f"antenna_funiculus.{side}", turn(X, 0.2 + 0.1 * push),
+                      turn(Z, sign * 0.03 * math.sin(2 * a)))
+        _mandibles(pose, 0.02)
+        # Negative about X takes the gaster's tip down: it curls under the body.
+        pose.turn("gaster", turn(X, -0.04 - 0.3 * push), turn(Z, 0.02 * math.sin(a)))
+        for index, leg in enumerate(rig.legs):
+            pose.leg(index, leg.foot.copy())
+
+    return _bake(rig, "lay", spec.gait.lay_frames, write)
+
+
 CLIPS = (idle, walk, carry_walk, feed, tend, rest)
 """The worker's clips in bone-table order (contract: these names are required)."""
+
+QUEEN_CLIPS = (*CLIPS, lay)
+"""The queen's: the worker's and `lay` (M2-01)."""
+
+MAKERS = {make.__name__: make for make in QUEEN_CLIPS}
+"""Every clip maker by its clip's name."""

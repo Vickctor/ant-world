@@ -1,5 +1,6 @@
 import type { WeatherKind } from '../climate/Weather';
 import type { Colony } from '../colony/Colony';
+import type { EventSink } from '../core/DomainEvent';
 import type { BioMs } from '../core/units';
 import type { SpeciesProfile } from '../species/SpeciesProfile';
 
@@ -8,6 +9,8 @@ export interface ClimateNow {
   readonly weather: WeatherKind;
   /** The mean moisture of the nest's chambers, 0 … 1. */
   readonly nestMoisture: number;
+  /** The brood chamber's moisture, 0 … 1 (M2-01). */
+  readonly broodMoisture: number;
 }
 
 /** What a rule reads and writes: the colony's ledger, its species, and the climate. */
@@ -16,6 +19,10 @@ export interface RuleContext {
   readonly species: SpeciesProfile;
   /** Null without a garden (the measurement scene, older tests). */
   readonly climate: ClimateNow | null;
+  /** Biological time now (M2-01: when eggs are laid and ants hatch). */
+  readonly bioMs: BioMs;
+  /** Where the rules tell what happened (M2-01: a worker hatched). */
+  readonly events: EventSink;
 }
 
 /**

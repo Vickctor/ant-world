@@ -10,7 +10,7 @@ A recipe changes the look by passing different values to `AntSpec` (dataclasses.
 by editing the generated .blend.
 """
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields, replace
 
 Vec3 = tuple[float, float, float]
 
@@ -61,6 +61,8 @@ class Gait:
     tend_frames: int = 48
     rest_frames: int = 90
     """Dozing breathes slowly: three seconds a breath."""
+    lay_frames: int = 72
+    """The queen's laying (M2-01): one slow push of the gaster."""
     fps: int = 30
 
 
@@ -98,6 +100,12 @@ class AntSpec:
     )
     coxa_radius: float = 0.09
 
+    mesosoma_lod2_radii: Vec3 = (0.27, 0.62, 0.26)
+    """The lowest level of detail draws the mesosoma as one shape about its joint."""
+    wing_stubs: tuple[Ellipsoid, ...] = ()
+    """A queen's stumps where she shed her wings (M2-01), on the left; the right mirrors
+    them. Bound to the mesosoma; none on a worker."""
+
     gait: Gait = field(default_factory=Gait)
 
     @property
@@ -121,3 +129,27 @@ class AntSpec:
     @property
     def lift(self) -> float:
         return self.gait.lift * self.body_length
+
+
+_UNSCALED = {"tilt_deg", "phase", "pair", "gait"}
+"""Fields that are angles, timings or names: a scaled spec keeps them."""
+
+
+def _scale(value, k: float):
+    if isinstance(value, bool) or isinstance(value, str):
+        return value
+    if isinstance(value, (int, float)):
+        return value * k
+    if isinstance(value, tuple):
+        return tuple(_scale(item, k) for item in value)
+    if hasattr(value, "__dataclass_fields__"):
+        return scaled(value, k)
+    return value
+
+
+def scaled(spec, k: float):
+    """`spec` (an AntSpec, Ellipsoid or LegSpec) grown by `k` in every length; angles, gait
+    phases and timings stay. A queen is built at the worker's scale, then grown to her size."""
+    changes = {f.name: _scale(getattr(spec, f.name), k) for f in fields(spec)
+               if f.name not in _UNSCALED}
+    return replace(spec, **changes)

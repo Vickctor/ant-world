@@ -1,0 +1,171 @@
+import type { WeatherKind } from '../climate/Weather';
+import { STAGE_EGG, STAGE_LARVA } from '../colony/Brood';
+import type { Colony } from '../colony/Colony';
+import type { NeedsEvaluator } from '../colony/NeedsEvaluator';
+import { type BioMs, MS_PER_DAY, MS_PER_HOUR } from '../core/units';
+import type { LayingData, SpeciesProfile } from '../species/SpeciesProfile';
+import { nestTemperature } from './nestTemperature';
+import type { ClimateNow, Rule, RuleContext } from './Rule';
+
+/** A factor that is 1 from `fullAt` up and falls evenly to `floor` at an empty meter. */
+export interface MeterFactor {
+  readonly floor: number;
+  readonly fullAt: number;
+}
+
+/** What the queen's laying answers to (content/balance/brood.ts). */
+export interface LayingBalance {
+  readonly batchHours: number;
+  readonly nestTempC: Readonly<Record<WeatherKind, number>>;
+  readonly laying: {
+    readonly protein: MeterFactor;
+    readonly sugar: MeterFactor;
+    readonly water: MeterFactor;
+    readonly humidity: MeterFactor;
+    readonly broodPerWorkerHalf: number;
+  };
+}
+
+/** How big the colony may grow (content/balance/colony.ts COLONY_LIMITS). */
+export interface ColonyLimits {
+  readonly maxAnts: number;
+  readonly crowdedFrom: number;
+}
+
+/** The laying now and what it is made of; every factor 0 … 1 but `size` (eggs a day). */
+export interface LayingFactors {
+  /** Eggs a day her colony's size calls for. */
+  size: number;
+  /** Her age: coming into lay, in her prime, or old. */
+  age: number;
+  protein: number;
+  sugar: number;
+  water: number;
+  humidity: number;
+  /** The brood chamber's warmth, relative to the species' reference temperature. */
+  warmth: number;
+  /** The nurses' load: eggs and larvae per worker. */
+  load: number;
+  /** Room in the colony (COLONY_LIMITS). */
+  room: number;
+  /** Eggs a biological day: the product of them all; 0 without a queen. */
+  perDay: number;
+}
+
+export function emptyLayingFactors(): LayingFactors {
+  return {
+    size: 0,
+    age: 0,
+    protein: 0,
+    sugar: 0,
+    water: 0,
+    humidity: 0,
+    warmth: 0,
+    load: 0,
+    room: 0,
+    perDay: 0,
+  };
+}
+
+/** What the factors are worked out from. */
+export interface LayingInput {
+  readonly colony: Colony;
+  readonly species: SpeciesProfile;
+  readonly climate: ClimateNow | null;
+  readonly bioMs: BioMs;
+}
+
+/**
+ * The queen lays (M2-01, ADR-0031). As the owner asked, the rate is not a multiple of the
+ * colony's size: a slow constant laying grows towards a ceiling as the workers grow, and it
+ * answers to everything a real queen does: her age, the protein, sugar and water in the
+ * stores, the brood chamber's humidity and warmth, how many young each worker already has to
+ * nurse, and the room in the colony. The season joins with M4.
+ *
+ * The eggs are counted as an expected value: the fraction of an egg carries over in the
+ * brood's laying credit, so many short steps lay what one long one does.
+ */
+export class QueenLaying implements Rule {
+  readonly id = 'laying';
+  readonly #balance: LayingBalance;
+  readonly #limits: ColonyLimits;
+  readonly #needs: NeedsEvaluator;
+  /** The factors of the last run, for the debug panel. */
+  readonly last = emptyLayingFactors();
+
+  constructor(balance: LayingBalance, limits: ColonyLimits, needs: NeedsEvaluator) {
+    this.#balance = balance;
+    this.#limits = limits;
+    this.#needs = needs;
+  }
+
+  /** Works the laying out into `out` (the debug panel shows it). */
+  factors(input: LayingInput, out: LayingFactors): LayingFactors {
+    const { colony, species, climate } = input;
+    const queen = colony.queen;
+    const { population, brood } = colony;
+    const b = this.#balance.laying;
+    const workers = population.countBy('worker');
+    const lay = species.laying;
+    out.size =
+      lay.minPerDay + ((lay.maxPerDay - lay.minPerDay) * workers) / (workers + lay.halfWorkers);
+    out.age = queen ? ageFactor((input.bioMs - queen.bornAt) / MS_PER_DAY, lay) : 0;
+    const needs = this.#needs;
+    out.protein = meter(needs.levelOf(colony, 'protein'), b.protein);
+    out.sugar = meter(needs.levelOf(colony, 'sugar'), b.sugar);
+    out.water = meter(needs.levelOf(colony, 'water'), b.water);
+    out.humidity = meter(needs.humidityOf(climate ? climate.broodMoisture : null), b.humidity);
+    out.warmth = Math.min(
+      1,
+      species.thermalRate(nestTemperature(climate, this.#balance.nestTempC, species)),
+    );
+    const young = brood.count(STAGE_EGG) + brood.count(STAGE_LARVA);
+    const load = young / Math.max(1, workers) / b.broodPerWorkerHalf;
+    out.load = 1 / (1 + load * load);
+    const { maxAnts, crowdedFrom } = this.#limits;
+    const total = population.size + brood.total;
+    const from = crowdedFrom * maxAnts;
+    out.room = total <= from ? 1 : Math.max(0, (maxAnts - total) / (maxAnts - from));
+    out.perDay = queen
+      ? out.size *
+        out.age *
+        out.protein *
+        out.sugar *
+        out.water *
+        out.humidity *
+        out.warmth *
+        out.load *
+        out.room
+      : 0;
+    return out;
+  }
+
+  apply(context: RuleContext, dtBio: BioMs): void {
+    if (dtBio <= 0) return;
+    const { brood } = context.colony;
+    const { perDay } = this.factors(context, this.last);
+    if (!(perDay > 0)) return;
+    const credit = brood.layCredit + (perDay * dtBio) / MS_PER_DAY;
+    const eggs = Math.floor(credit);
+    // With no room for another cohort the eggs are lost (in practice never: ADR-0031).
+    brood.lay(eggs, context.bioMs, this.#balance.batchHours * MS_PER_HOUR);
+    brood.layCredit = credit - eggs;
+  }
+}
+
+/** A meter (0 … 100) as a factor. */
+function meter(level: number, factor: MeterFactor): number {
+  return factor.floor + (1 - factor.floor) * Math.min(1, Math.max(0, level) / factor.fullAt);
+}
+
+/** A queen of `days`: coming into full lay, in her prime, laying less in old age. */
+export function ageFactor(days: number, lay: LayingData): number {
+  if (days < lay.primeDays) {
+    return lay.youngShare + ((1 - lay.youngShare) * Math.max(0, days)) / lay.primeDays;
+  }
+  if (days <= lay.declineFromDays) return 1;
+  if (days >= lay.declineToDays) return lay.floor;
+  return (
+    1 - ((1 - lay.floor) * (days - lay.declineFromDays)) / (lay.declineToDays - lay.declineFromDays)
+  );
+}

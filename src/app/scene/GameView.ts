@@ -4,6 +4,7 @@ import type { ViewController } from '@application/controllers/ViewController';
 import type { QualityTier } from '@application/ports/SettingsStore';
 import type {
   AphidsInfo,
+  BroodInfo,
   DayInfo,
   FoodInfo,
   MarksInfo,
@@ -52,6 +53,8 @@ export interface GameViewInput {
   readonly moisture: () => MoistureInfo | null;
   /** The colony's waste (M1-10): the midden shows it. */
   readonly waste: () => WasteInfo | null;
+  /** The colony's young (M2-01): the brood chamber's piles show them. */
+  readonly brood: () => BroodInfo | null;
   /** The time of day (M1-12): the light, the haze and the dew follow it. */
   readonly day: () => DayInfo | null;
   /** The device's quality tier (M1-12), as it was when the page loaded. */
@@ -131,6 +134,7 @@ export class GameView {
     const loader = new GltfAssetLoader(manifest, this.#assets, new PlaceholderFactory());
     const scene = new GameScene(
       this.#input.ground,
+      this.#input.nest,
       loader,
       this.#input.ants,
       this.#input.selection,
@@ -141,6 +145,7 @@ export class GameView {
         weather: this.#input.weather,
         moisture: this.#input.moisture,
         waste: this.#input.waste,
+        brood: this.#input.brood,
         day: this.#input.day,
       },
       quality,

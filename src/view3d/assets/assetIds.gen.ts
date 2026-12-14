@@ -3,10 +3,14 @@
 
 /** Every asset the game knows, with its kind. */
 export const ASSET_KINDS = {
+  ant_queen: 'creature',
   ant_worker: 'creature',
   aphid: 'prop',
   apple_slice: 'prop',
   biscuit_crumb: 'prop',
+  brood_egg: 'prop',
+  brood_larva: 'prop',
+  brood_pupa: 'prop',
   dandelion: 'prop',
   dead_insect: 'prop',
   garden_backdrop: 'texture',
@@ -26,8 +30,10 @@ export const ASSET_KINDS = {
 
 /** Assets generated together by one recipe, in recipe order (the asset viewer shows them). */
 export const ASSET_GROUPS = {
+  ant_queen: ['ant_queen'],
   ant_worker: ['ant_worker'],
   backdrop: ['garden_backdrop'],
+  brood: ['brood_egg', 'brood_larva', 'brood_pupa'],
   garden_props: [
     'stone_round',
     'stone_flat',

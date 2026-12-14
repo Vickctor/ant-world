@@ -1,4 +1,5 @@
 import type { WeatherKind } from '../climate/Weather';
+import type { BroodStage } from '../colony/Brood';
 import type { ShareTable } from '../labor/WorkShares';
 import type { GamePhase } from '../time/GamePhase';
 import type { FoodKind } from '../world/FoodItem';
@@ -40,6 +41,11 @@ export type Command =
   | { readonly type: 'DebugSetWeather'; readonly kind: WeatherKind | null }
   /** Debug (M1-10): `mg` of waste turns up in the nest, so the cleaning can be tried. */
   | { readonly type: 'DebugAddWaste'; readonly mg: number }
+  /**
+   * Debug (M2-01): `count` young at the start of `stage` turn up in the brood, so hatching can
+   * be watched without waiting for the queen.
+   */
+  | { readonly type: 'DebugAddBrood'; readonly stage: BroodStage; readonly count: number }
   /**
    * Debug (M1-12): holds the garden's time of day at `minute` (local clock, 0 … 1439) for the
    * light and the ants; null lets the real time of day back.

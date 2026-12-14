@@ -24,7 +24,8 @@ import { SaveService } from '@application/SaveService';
 import type { SimulationPort } from '@application/SimulationPort';
 import { SnapshotBuffer } from '@application/SnapshotBuffer';
 import { APHID_BALANCE } from '@content/balance/aphids';
-import { STARTING_COLONY } from '@content/balance/colony';
+import { BROOD_BALANCE } from '@content/balance/brood';
+import { COLONY_LIMITS, STARTING_COLONY } from '@content/balance/colony';
 import { DAY_BALANCE } from '@content/balance/day';
 import { DIRECTIVES_BALANCE } from '@content/balance/directives';
 import { FOOD_BALANCE } from '@content/balance/food';
@@ -43,6 +44,7 @@ import { WeatherChain } from '@domain/climate/WeatherChain';
 import { WEATHER_COMMAND_HANDLERS } from '@domain/climate/weatherCommandHandlers';
 import type { Colony } from '@domain/colony/Colony';
 import { COLONY_COMMAND_HANDLERS } from '@domain/colony/colonyCommandHandlers';
+import { ColonyHatchery } from '@domain/colony/Hatchery';
 import { NameGenerator } from '@domain/colony/NameGenerator';
 import { NeedsEvaluator } from '@domain/colony/NeedsEvaluator';
 import { startingColony, stockReserve } from '@domain/colony/startingColony';
@@ -52,8 +54,10 @@ import { SeededRng } from '@domain/core/SeededRng';
 import { epochMs } from '@domain/core/units';
 import { WorkShares } from '@domain/labor/WorkShares';
 import { WORK_SHARE_COMMAND_HANDLERS } from '@domain/labor/workShareCommandHandlers';
+import { BroodDevelopment } from '@domain/rules/BroodDevelopment';
 import { Hydration } from '@domain/rules/Hydration';
 import { Metabolism } from '@domain/rules/Metabolism';
+import { QueenLaying } from '@domain/rules/QueenLaying';
 import { RuleSystem } from '@domain/rules/RuleSystem';
 import { Spoilage } from '@domain/rules/Spoilage';
 import { CommandProcessor } from '@domain/sim/CommandProcessor';
@@ -230,8 +234,10 @@ export class GameContainer {
       stockReserve(colony, species, STARTING_COLONY.reserveBioDays, ['water']);
     }
     const needs = new NeedsEvaluator(species, NEEDS_BALANCE);
+    // Room for the colony to grow as workers hatch (M2-01): its ants' arrays are this big.
+    const capacity = Math.max(COLONY_LIMITS.maxAnts, colony.population.size);
 
-    this.snapshots = new SnapshotBuffer(colony.population.size);
+    this.snapshots = new SnapshotBuffer(capacity);
     // …and before M1-06 no work: the ants start resting in the chambers (ADR-0024).
     this.work = createColonyLabor({
       ground: this.world.ground,
@@ -249,6 +255,7 @@ export class GameContainer {
       snapshots: this.snapshots,
       shares,
       marks,
+      capacity,
     });
     const state: SimState = {
       ...loaded,
@@ -263,6 +270,11 @@ export class GameContainer {
       moisture,
       day,
     };
+    const laying = new QueenLaying(BROOD_BALANCE, COLONY_LIMITS, needs);
+    const development = new BroodDevelopment(
+      BROOD_BALANCE,
+      new ColonyHatchery(new NameGenerator(ANT_NAMES_HU, loaded.rng.stream('names')), capacity),
+    );
     const economy = new RuleSystem(
       [
         new Metabolism(['sugar', 'protein']),
@@ -273,6 +285,9 @@ export class GameContainer {
         }),
         // After the colony has eaten: what is left above a full meter spoils (M1-10).
         new Spoilage({ ...WASTE_BALANCE.spoilage, fullBioDays: NEEDS_BALANCE.fullBioDays }),
+        // The young (M2-01): the queen lays, then the brood grows on what is left.
+        laying,
+        development,
       ],
       species,
       moistureRules,
@@ -323,6 +338,7 @@ export class GameContainer {
       needs,
       labor: this.work.labor,
       aphidSeats: this.work.aphidSeats,
+      brood: { laying, development, maxAnts: COLONY_LIMITS.maxAnts },
       weather: { chain, forecastHours: WEATHER_BALANCE.forecastHours },
       moisture: {
         rules: moistureRules,

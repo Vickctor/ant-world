@@ -33,7 +33,9 @@ export type DomainEvent =
   /** A scout brought home honeydew from a plant's aphids: the colony tends them (M1-07). */
   | { readonly type: 'AphidsFound'; readonly plant: number }
   /** The garden's weather turned (M1-09). */
-  | { readonly type: 'WeatherChanged'; readonly kind: WeatherKind; readonly from: WeatherKind };
+  | { readonly type: 'WeatherChanged'; readonly kind: WeatherKind; readonly from: WeatherKind }
+  /** A pupa became a worker of the colony (M2-01). */
+  | { readonly type: 'AntHatched'; readonly antId: number };
 
 export type DomainEventType = DomainEvent['type'];
 

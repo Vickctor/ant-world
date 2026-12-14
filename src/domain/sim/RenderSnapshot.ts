@@ -11,9 +11,10 @@ export const SNAPSHOT_VISUAL_BYTES = 4;
 /**
  * Animation clips the model asks for, by their place in ANT_CLIPS; the view maps them to its
  * bone table (docs/ASSETS.md "Klipek"). Walking with a load (M1-07), handing food over in the
- * nest, and tending aphids or drinking from a drop; dozing in the nest (M1-12).
+ * nest, and tending aphids or drinking from a drop; dozing in the nest (M1-12); the queen
+ * laying (M2-01).
  */
-export const ANT_CLIPS = ['idle', 'walk', 'carry_walk', 'feed', 'tend', 'rest'] as const;
+export const ANT_CLIPS = ['idle', 'walk', 'carry_walk', 'feed', 'tend', 'rest', 'lay'] as const;
 export type AntClip = (typeof ANT_CLIPS)[number];
 export const ANT_CLIP_IDLE = 0;
 export const ANT_CLIP_WALK = 1;
@@ -21,6 +22,8 @@ export const ANT_CLIP_CARRY_WALK = 2;
 export const ANT_CLIP_FEED = 3;
 export const ANT_CLIP_TEND = 4;
 export const ANT_CLIP_REST = 5;
+/** The queen lays (M2-01); a model without the clip stands idle. */
+export const ANT_CLIP_LAY = 6;
 
 /** The caste byte of `antVisual`: the caste's place in CASTES. */
 export function snapshotCaste(caste: Caste): number {

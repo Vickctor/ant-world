@@ -1,11 +1,13 @@
 import type { AntActivity } from '@domain/agents/AntActivity';
 import type { WeatherKind } from '@domain/climate/Weather';
 import type { Caste } from '@domain/colony/Ant';
+import type { BroodStage } from '@domain/colony/Brood';
 import type { NeedsReport } from '@domain/colony/NeedsEvaluator';
 import type { DomainEventOf, DomainEventType } from '@domain/core/DomainEvent';
 import type { Unsubscribe } from '@domain/core/EventBus';
 import type { BioMs, EpochMs, SimMs } from '@domain/core/units';
 import type { JobKind, WorkKind } from '@domain/labor/WorkKind';
+import type { LayingFactors } from '@domain/rules/QueenLaying';
 import type { Command } from '@domain/sim/Command';
 import type { DayPhase } from '@domain/time/DayCycle';
 import type { GamePhase } from '@domain/time/GamePhase';
@@ -218,6 +220,33 @@ export interface DayInfo {
   readonly middayRest: boolean;
 }
 
+/** One cohort of the young, as plain data (M2-01). */
+export interface BroodCohortInfo {
+  readonly stage: BroodStage;
+  readonly count: number;
+  /** How far through its stage, 0 … 1 (a larva grows with it). */
+  readonly progress: number;
+}
+
+/** The colony's young and the queen's laying (M2-01, ADR-0031). */
+export interface BroodInfo {
+  /** Grows whenever a cohort comes, goes, grows or moves on (the view rebuilds then). */
+  readonly version: number;
+  readonly eggs: number;
+  readonly larvae: number;
+  readonly pupae: number;
+  /** Oldest first. */
+  readonly cohorts: readonly BroodCohortInfo[];
+  /** The laying of the last economy step and what it is made of. */
+  readonly laying: Readonly<LayingFactors>;
+  /** The brood chamber's warmth (relative to the reference) and the larvae's share of food. */
+  readonly warmth: number;
+  readonly fed: number;
+  /** The colony's adults now, and how many it may have for now (COLONY_LIMITS). */
+  readonly ants: number;
+  readonly maxAnts: number;
+}
+
 /** Serializable read requests, so the simulation can later move to a worker unchanged. */
 export type Query =
   | { readonly type: 'Time' }
@@ -233,7 +262,8 @@ export type Query =
   | { readonly type: 'Weather' }
   | { readonly type: 'Day' }
   | { readonly type: 'Moisture' }
-  | { readonly type: 'Waste' };
+  | { readonly type: 'Waste' }
+  | { readonly type: 'Brood' };
 
 export interface QueryResults {
   readonly Time: TimeInfo;
@@ -262,6 +292,8 @@ export interface QueryResults {
   readonly Moisture: MoistureInfo | null;
   /** A new object every time; null without a colony. */
   readonly Waste: WasteInfo | null;
+  /** The same cohorts while the brood's version stays; null without a colony (M2-01). */
+  readonly Brood: BroodInfo | null;
 }
 
 export type QueryResult<Q extends Query> = QueryResults[Q['type']];

@@ -44,7 +44,6 @@ export interface RouteCrowding {
  * Per-ant state is typed arrays; walking allocates nothing.
  */
 export class RouteFollower {
-  readonly count: number;
   readonly goalRegion: Uint8Array;
   readonly goalCell: Int32Array;
   /** The stop point (x, z in the goal region, mm) and radius; radius 0: the goal cell itself. */
@@ -70,16 +69,21 @@ export class RouteFollower {
     lookaheadCells: number,
     crowding: RouteCrowding | null = null,
   ) {
-    this.count = moves.count;
     this.#moves = moves;
     this.#paths = paths;
     this.#lookaheadCells = lookaheadCells;
     this.#crowding = crowding;
-    this.goalRegion = new Uint8Array(this.count);
-    this.goalCell = new Int32Array(this.count);
-    this.stop = new Float32Array(this.count * 3);
-    this.tieBreak = new Uint32Array(this.count);
-    this.generation = new Uint16Array(this.count);
+    const slots = moves.capacity;
+    this.goalRegion = new Uint8Array(slots);
+    this.goalCell = new Int32Array(slots);
+    this.stop = new Float32Array(slots * 3);
+    this.tieBreak = new Uint32Array(slots);
+    this.generation = new Uint16Array(slots);
+  }
+
+  /** Ants now: the moves' count, which grows with the colony (M2-01). */
+  get count(): number {
+    return this.#moves.count;
   }
 
   /** Sends ant `i` to `cell` of `region`. */

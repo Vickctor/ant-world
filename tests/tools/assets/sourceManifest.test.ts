@@ -36,8 +36,10 @@ function append(file: string, text: string): void {
 }
 
 const ALL_STALE = {
+  ant_queen: 'stale',
   ant_worker: 'stale',
   backdrop: 'stale',
+  brood: 'stale',
   garden_props: 'stale',
   palette: 'stale',
   props: 'stale',
@@ -56,8 +58,10 @@ describe('asset freshness (sourceHash)', () => {
 
   it('finds the committed generations fresh', () => {
     expect(states(paths)).toEqual({
+      ant_queen: 'fresh',
       ant_worker: 'fresh',
       backdrop: 'fresh',
+      brood: 'fresh',
       garden_props: 'fresh',
       palette: 'fresh',
       props: 'fresh',
@@ -67,8 +71,10 @@ describe('asset freshness (sourceHash)', () => {
   it('flags only the asset whose recipe changed', async () => {
     append(join(paths.recipes, 'props.py'), '\n# tweak\n');
     expect(states(paths)).toEqual({
+      ant_queen: 'fresh',
       ant_worker: 'fresh',
       backdrop: 'fresh',
+      brood: 'fresh',
       garden_props: 'fresh',
       palette: 'fresh',
       props: 'stale',
@@ -113,8 +119,10 @@ describe('asset freshness (sourceHash)', () => {
     };
     writeSourceManifest(paths, changed);
     expect(states(paths)).toEqual({
+      ant_queen: 'fresh',
       ant_worker: 'fresh',
       backdrop: 'fresh',
+      brood: 'fresh',
       garden_props: 'fresh',
       leaves: 'missing',
       moss: 'orphan',
@@ -126,8 +134,10 @@ describe('asset freshness (sourceHash)', () => {
   it('skips recipe helpers that start with an underscore', () => {
     writeFileSync(join(paths.recipes, '_shared.py'), 'X = 1\n');
     expect(Object.keys(states(paths))).toEqual([
+      'ant_queen',
       'ant_worker',
       'backdrop',
+      'brood',
       'garden_props',
       'palette',
       'props',

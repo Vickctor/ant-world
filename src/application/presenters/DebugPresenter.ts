@@ -1,4 +1,5 @@
 import type { WeatherKind } from '@domain/climate/Weather';
+import type { LayingFactors } from '@domain/rules/QueenLaying';
 import type { RejectionCode } from '@domain/sim/Command';
 import { SNAPSHOT_VISUAL_BYTES } from '@domain/sim/RenderSnapshot';
 import type { DayPhase } from '@domain/time/DayCycle';
@@ -57,7 +58,40 @@ export interface DebugViewModel {
   readonly climate: ClimateDebugModel | null;
   /** The time of day (M1-12); null without a garden. */
   readonly day: DayDebugModel | null;
+  /** The young and the queen's laying (M2-01); null without a colony. */
+  readonly brood: BroodDebugModel | null;
 }
+
+/** The young and the laying, rounded so the panel changes only when something shows. */
+export interface BroodDebugModel {
+  readonly eggs: number;
+  readonly larvae: number;
+  readonly pupae: number;
+  /** Adults now, and how many the colony may have. */
+  readonly ants: number;
+  readonly maxAnts: number;
+  /** Eggs a biological day, to 0.1. */
+  readonly perDay: number;
+  /** The laying's factors (0 … 1, to 0.01; `size` in eggs a day, to 0.1), in their order. */
+  readonly factors: readonly { readonly key: LayingFactorKey; readonly value: number }[];
+  /** The brood chamber's warmth and the larvae's share of food, to 0.01. */
+  readonly warmth: number;
+  readonly fed: number;
+}
+
+/** The laying's factors the panel lists. */
+export const LAYING_FACTOR_KEYS = [
+  'size',
+  'age',
+  'protein',
+  'sugar',
+  'water',
+  'humidity',
+  'warmth',
+  'load',
+  'room',
+] as const satisfies readonly (keyof LayingFactors)[];
+export type LayingFactorKey = (typeof LAYING_FACTOR_KEYS)[number];
 
 export interface DayDebugModel {
   /** The local clock's time of day, in whole minutes. */
@@ -211,7 +245,41 @@ export class DebugPresenter extends Presenter<DebugViewModel> {
       aphids: DebugPresenter.#aphids(port, previous?.aphids ?? null),
       climate: DebugPresenter.#climate(port, previous?.climate ?? null),
       day: DebugPresenter.#day(port, previous?.day ?? null),
+      brood: DebugPresenter.#brood(port, previous?.brood ?? null),
     };
+  }
+
+  static #brood(port: SimulationPort, previous: BroodDebugModel | null): BroodDebugModel | null {
+    const info = port.query({ type: 'Brood' });
+    if (!info) return null;
+    const round = (v: number, step: number) => Math.round(v / step) * step;
+    const factors = LAYING_FACTOR_KEYS.map((key) => ({
+      key,
+      value: round(info.laying[key], key === 'size' ? 0.1 : 0.01),
+    }));
+    const next: BroodDebugModel = {
+      eggs: info.eggs,
+      larvae: info.larvae,
+      pupae: info.pupae,
+      ants: info.ants,
+      maxAnts: info.maxAnts,
+      perDay: round(info.laying.perDay, 0.1),
+      factors,
+      warmth: round(info.warmth, 0.01),
+      fed: round(info.fed, 0.01),
+    };
+    return previous &&
+      previous.eggs === next.eggs &&
+      previous.larvae === next.larvae &&
+      previous.pupae === next.pupae &&
+      previous.ants === next.ants &&
+      previous.maxAnts === next.maxAnts &&
+      previous.perDay === next.perDay &&
+      previous.warmth === next.warmth &&
+      previous.fed === next.fed &&
+      previous.factors.every((f, i) => f.value === next.factors[i]?.value)
+      ? previous
+      : next;
   }
 
   static #day(port: SimulationPort, previous: DayDebugModel | null): DayDebugModel | null {

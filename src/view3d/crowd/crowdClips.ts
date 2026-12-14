@@ -5,7 +5,7 @@ import type { ClipRange } from './antRig';
 /**
  * The clip drawn for one a model lacks: the placeholder ant has only `idle` and `walk`
  * (docs/ASSETS.md "Klipek"), so it walks with a load as without, and stands to feed, tend or
- * doze.
+ * doze; only the queen's model can lay (M2-01).
  */
 const STAND_INS: Readonly<Record<AntClip, AntClip>> = {
   idle: 'idle',
@@ -14,6 +14,7 @@ const STAND_INS: Readonly<Record<AntClip, AntClip>> = {
   feed: 'idle',
   tend: 'idle',
   rest: 'idle',
+  lay: 'idle',
 };
 
 /**

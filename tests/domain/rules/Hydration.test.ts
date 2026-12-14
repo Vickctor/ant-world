@@ -5,10 +5,14 @@ import { Colony } from '@domain/colony/Colony';
 import { Stores } from '@domain/colony/Stores';
 import { bioMs, MS_PER_DAY } from '@domain/core/units';
 import { Hydration, type HydrationBalance } from '@domain/rules/Hydration';
-import type { RuleContext } from '@domain/rules/Rule';
 import { describe, expect, it } from 'vitest';
 import { testColony } from '../../support/colonyFixtures';
-import { applyInSteps, SPECIES } from '../../support/ruleFixtures';
+import {
+  applyInSteps,
+  ruleContext,
+  SPECIES,
+  type TestRuleContext,
+} from '../../support/ruleFixtures';
 
 const BALANCE: HydrationBalance = {
   ...WATER_BALANCE,
@@ -24,12 +28,11 @@ function colonyWith(days: number): Colony {
   return new Colony(population, new Stores({ sugar: 0, protein: 0, water }));
 }
 
-function context(colony: Colony, weather: WeatherKind | null, nestMoisture = 0): RuleContext {
-  return {
+function context(colony: Colony, weather: WeatherKind | null, nestMoisture = 0): TestRuleContext {
+  return ruleContext(
     colony,
-    species: SPECIES,
-    climate: weather === null ? null : { weather, nestMoisture },
-  };
+    weather === null ? null : { weather, nestMoisture, broodMoisture: nestMoisture },
+  );
 }
 
 function days(colony: Colony): number {

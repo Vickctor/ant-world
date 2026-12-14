@@ -45,7 +45,7 @@ def build_ant(mb: MeshBuilder, spec: AntSpec, lod: int) -> None:
         body(spec.pronotum, "mesosoma", *detail.pick((10, 6), (6, 4), (0, 0)))
         body(spec.propodeum, "mesosoma", *detail.pick((8, 6), (6, 4), (0, 0)))
     else:
-        merged = Ellipsoid(spec.mesosoma_joint, (0.27, 0.62, 0.26))
+        merged = Ellipsoid(spec.mesosoma_joint, spec.mesosoma_lod2_radii)
         body(merged, "mesosoma", 0, 0)
     body(spec.head, "head", *detail.pick((12, 8), (8, 5), (0, 0)))
 
@@ -70,6 +70,15 @@ def build_ant(mb: MeshBuilder, spec: AntSpec, lod: int) -> None:
             mb.assign(faces, bone[f"mandible.{side}"])
 
         _antenna(mb, spec, lod, side, place, bone)
+
+        # A queen's wing stumps (M2-01): small and flat, on the mesosoma.
+        if lod < 2:
+            for stub in spec.wing_stubs:
+                center = place(stub.center)
+                rotation = Matrix.Rotation(math.radians(stub.tilt_deg), 3, "X")
+                faces = (mb.ellipsoid(center, stub.radii, 6, 4, BODY[0], rotation) if lod == 0
+                         else mb.gem(center, stub.radii, 0, BODY[0], rotation))
+                mb.assign(faces, bone["mesosoma"])
 
     for leg in leg_rests(spec):
         _leg(mb, spec, lod, leg, bone)

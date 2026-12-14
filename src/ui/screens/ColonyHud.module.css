@@ -28,6 +28,12 @@
   font-style: italic;
 }
 
+.census {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+
 .needs {
   display: flex;
   gap: var(--space-4);

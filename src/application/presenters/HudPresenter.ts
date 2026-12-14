@@ -45,6 +45,14 @@ export interface WeatherBadge {
   readonly forecast: readonly ForecastHour[];
 }
 
+/** The colony's head count (M2-01): its adults and young. */
+export interface Census {
+  readonly ants: number;
+  readonly eggs: number;
+  readonly larvae: number;
+  readonly pupae: number;
+}
+
 export interface HudViewModel {
   readonly phase: GamePhase;
   /** The colony's biological age in days, counted from 1. */
@@ -56,6 +64,8 @@ export interface HudViewModel {
   readonly needs: readonly NeedMeter[];
   /** Null without a garden. */
   readonly weather: WeatherBadge | null;
+  /** The adults and the young (M2-01); null without a colony. */
+  readonly census: Census | null;
 }
 
 const NO_NEEDS: readonly NeedMeter[] = [];
@@ -82,7 +92,24 @@ export class HudPresenter extends Presenter<HudViewModel> {
       bioScale: time.bioScale,
       needs: HudPresenter.#needs(port, time.bioScale, previous?.needs ?? NO_NEEDS),
       weather: HudPresenter.#weather(port, previous?.weather ?? null),
+      census: HudPresenter.#census(port, previous?.census ?? null),
     };
+  }
+
+  /** The head count; the previous one while nobody came or went. */
+  static #census(port: SimulationPort, previous: Census | null): Census | null {
+    const info = port.query({ type: 'Brood' });
+    if (!info) return null;
+    if (
+      previous &&
+      previous.ants === info.ants &&
+      previous.eggs === info.eggs &&
+      previous.larvae === info.larvae &&
+      previous.pupae === info.pupae
+    ) {
+      return previous;
+    }
+    return { ants: info.ants, eggs: info.eggs, larvae: info.larvae, pupae: info.pupae };
   }
 
   /** The weather; the previous badge while the hour and the weather stay. */

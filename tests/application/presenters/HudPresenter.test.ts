@@ -70,6 +70,7 @@ describe('HudPresenter', () => {
       bioScale: 200,
       needs: [],
       weather: null,
+      census: null,
     });
   });
 
@@ -127,6 +128,22 @@ describe('HudPresenter', () => {
     // Thirteen ants, dirty at 0.4 mg each: 1.26 mg is about a quarter of the way.
     expect(cleanliness).toMatchObject({ kind: 'cleanliness', level: 76, wasteTenthsMg: 13 });
     expect(cleanliness?.minutesLeft).toBeNull();
+  });
+
+  it('counts the colony’s adults and young by stage (M2-01)', () => {
+    const { port, hud } = setup('established', true);
+    expect(hud.getSnapshot().census).toEqual({ ants: 13, eggs: 0, larvae: 0, pupae: 0 });
+    const before = hud.getSnapshot().census;
+    port.send({ type: 'DebugAddBrood', stage: 'pupa', count: 3 });
+    port.send({ type: 'DebugAddBrood', stage: 'egg', count: 2 });
+    port.step(wallAt(1));
+    hud.refresh();
+    expect(hud.getSnapshot().census).toEqual({ ants: 13, eggs: 2, larvae: 0, pupae: 3 });
+    const after = hud.getSnapshot().census;
+    expect(after).not.toBe(before);
+    port.step(wallAt(2));
+    hud.refresh();
+    expect(hud.getSnapshot().census).toBe(after);
   });
 
   it('keeps the meter list while the meters stay the same', () => {

@@ -51,6 +51,7 @@ export class RegionCrowd {
   #writer: SnapshotCrowdWriter | null = null;
   #lod: CrowdLod | null = null;
   #shown = 0;
+  #pickedPx = Number.POSITIVE_INFINITY;
 
   /** `colorTable`: shared by the crowds (antColors.ts); the owner disposes it. */
   constructor(
@@ -90,10 +91,16 @@ export class RegionCrowd {
     return this.#views.length;
   }
 
+  /** How far (px) from the pointer the last `pick` found its ant; ∞ when it found none. */
+  get pickedPx(): number {
+    return this.#pickedPx;
+  }
+
   /**
    * The id of the ant drawn nearest `target` in the last frame (as seen by `camera`), or −1.
    */
   pick(camera: Camera, target: PickTarget): number {
+    this.#pickedPx = Number.POSITIVE_INFINITY;
     const writer = this.#writer;
     if (!writer || writer.written === 0) return -1;
     const toClip = this.#toClip
@@ -118,6 +125,7 @@ export class RegionCrowd {
         bestPx = this.#hit.px;
       }
     }
+    this.#pickedPx = bestPx;
     return best;
   }
 
