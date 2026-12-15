@@ -91,10 +91,10 @@ export const LABOR_BALANCE = {
    * larvae a nurse keeps up with, and how long the parts of a round take, are estimates: a
    * nurse feeds a larva by mouth in a few seconds, and goes round several before it fetches
    * food again; eggs and cocoons only need licking clean, and the queen has a few nurses of
-   * her own.
+   * her own. M2-09 (ADR-0050): four larvae a nurse.
    */
   nurse: {
-    larvaePerNurse: 3,
+    larvaePerNurse: 4,
     eggCare: 0.2,
     pupaCare: 0.3,
     queenNurses: 2,

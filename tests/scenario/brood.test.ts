@@ -117,10 +117,12 @@ describe('brood', () => {
       const hatched: number[] = [];
       game.port.on('AntHatched', (event) => hatched.push(event.antId));
       const before = game.port.query({ type: 'Colony' })?.ants ?? [];
+      // A new nest has young of its own (M2-09); three more pupae join them.
+      const pupae = game.port.query({ type: 'Brood' })?.pupae ?? 0;
       game.port.send({ type: 'DebugAddBrood', stage: 'pupa', count: 3 });
       game.port.send({ type: 'DebugSetBioScale', scale: TIME_BALANCE.debug.maxBioScale });
       frames.frames(5);
-      expect(game.port.query({ type: 'Brood' })?.pupae).toBe(3);
+      expect(game.port.query({ type: 'Brood' })?.pupae).toBe(pupae + 3);
       // A pupa's 14 days at the clear sky's warmth, at ×10 000: a little over two minutes.
       for (let s = 0; s < 6 * 60 && hatched.length < 3; s++) frames.frames(FPS);
       expect(hatched).toHaveLength(3);
@@ -128,12 +130,12 @@ describe('brood', () => {
       frames.frames(FPS);
 
       const ants = game.port.query({ type: 'Colony' })?.ants ?? [];
-      expect(ants).toHaveLength(before.length + 3);
+      expect(ants).toHaveLength(before.length + hatched.length);
       const names = new Set(ants.map((ant) => ant.name));
       expect(names.size).toBe(ants.length);
       const newcomers = ants.filter((ant) => hatched.includes(ant.id));
-      expect(newcomers.map((ant) => ant.caste)).toEqual(['worker', 'worker', 'worker']);
-      expect(game.port.query({ type: 'Brood' })?.pupae).toBe(0);
+      expect(newcomers).toHaveLength(hatched.length);
+      expect(newcomers.every((ant) => ant.caste === 'worker')).toBe(true);
 
       // The work took them up: each has a slot, starts in the nest, and is drawn.
       const { agents, moves } = game.work.labor;

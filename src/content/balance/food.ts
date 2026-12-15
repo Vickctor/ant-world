@@ -5,7 +5,10 @@
  * Every ten minutes of wall time is a slot; a slot brings one piece of food with
  * `chancePerSlot`, so about two or three pieces an hour. Food lying outside spoils, then
  * goes (dries up, rots, other animals take it), so a garden holds about twenty at a time
- * (2.4 an hour times about 9.6 hours on average). There is no cap: a count that depends on
+ * (2.4 an hour times about 9.6 hours on average). The weights since M2-09 (ADR-0050): dead
+ * insects most often, because the garden's protein sets the colony's pace; an apple slice
+ * about every other garden day, a biscuit crumb a few times a day, so sugar does not pile up
+ * beyond any use. There is no cap: a count that depends on
  * what came before would let a long absence end differently from live play.
  */
 export const FOOD_BALANCE = {
@@ -15,7 +18,7 @@ export const FOOD_BALANCE = {
     // A drop of aphid honeydew, about 1.5 µl at 40 µg sugar per µl (Fischer et al. 2005):
     // drunk into the crop.
     honeydew: {
-      weight: 32,
+      weight: 28,
       sugarMg: 0.06,
       proteinMg: 0,
       waterMg: 0,
@@ -27,7 +30,7 @@ export const FOOD_BALANCE = {
     },
     // A small dead fly, about 2 mg, a fifth of it protein: cut up and carried in pieces.
     insect: {
-      weight: 24,
+      weight: 34,
       sugarMg: 0,
       proteinMg: 0.4,
       waterMg: 0,
@@ -39,7 +42,7 @@ export const FOOD_BALANCE = {
     },
     // Three seeds with their oily, protein-rich elaiosomes, the part the ants eat.
     seeds: {
-      weight: 20,
+      weight: 24,
       sugarMg: 0.02,
       proteinMg: 0.15,
       waterMg: 0,
@@ -51,7 +54,7 @@ export const FOOD_BALANCE = {
     },
     // A biscuit crumb of about 3 mg, carried in pieces.
     biscuit: {
-      weight: 18,
+      weight: 12,
       sugarMg: 2,
       proteinMg: 0.2,
       waterMg: 0,
@@ -64,7 +67,7 @@ export const FOOD_BALANCE = {
     // A thin apple slice, about 0.4 g at 10 % sugar: rare, and a feast. The ants drink its
     // juice.
     apple: {
-      weight: 6,
+      weight: 2,
       sugarMg: 40,
       proteinMg: 0.1,
       waterMg: 0,

@@ -154,8 +154,9 @@ describe('nursing', () => {
       expect(seen.has(STEP_FEED_QUEEN)).toBe(true);
       expect(feedClips).toBeGreaterThan(0);
       const brood = game.port.query({ type: 'Brood' });
-      // 24 larvae want 8 nurses, the queen 2; the split's 35% of forty workers is 14.
-      expect(brood?.nursesWanted).toBe(10);
+      // 24 larvae want 6 nurses (M2-09: 4 a nurse), the queen 2; the split's 35% of forty
+      // workers is 14.
+      expect(brood?.nursesWanted).toBe(8);
       expect(brood?.nurses).toBe(14);
       expect(brood?.care).toBe(1);
       expect(brood?.fed).toBe(1);
@@ -183,9 +184,9 @@ describe('nursing', () => {
         frames.frames(FPS);
         seconds++;
       }
-      // 15 larvae want 5 nurses and the queen 2; the split's fourteen are at work within a few
+      // 15 larvae want 4 nurses and the queen 2; the split's fourteen are at work within a few
       // strolls.
-      expect(brood()?.nursesWanted).toBe(7);
+      expect(brood()?.nursesWanted).toBe(6);
       expect(seconds).toBeLessThan(30);
       const { agents } = game.work.labor;
       const now = game.port.query({ type: 'Time' }).bioMs;

@@ -76,9 +76,10 @@ describe('QueenLaying', () => {
     colony.stores.withdraw('protein', mg(protein));
     expect(factors(colony).protein).toBe(0);
     expect(factors(colony).perDay).toBe(0);
-    // A quarter of a full meter: half way to where protein holds her back no more.
+    // A quarter of a full meter: a quarter of the way up to where protein holds her back no
+    // more, as a share of that level (M2-09: 80).
     colony.stores.deposit('protein', mg(protein / 4));
-    expect(factors(colony).protein).toBeCloseTo(0.5);
+    expect(factors(colony).protein).toBeCloseTo(25 / BROOD_BALANCE.laying.protein.fullAt);
 
     const thirsty = testColony();
     thirsty.stores.withdraw('water', mg(thirsty.stores.amount('water')));
@@ -203,10 +204,11 @@ describe('QueenLaying', () => {
   });
 
   it('lays as many eggs in many short steps as in one long one', () => {
-    const one = eggsIn(testColony(), 3, 1);
+    // Hourly steps against minute ones: the nurses' load and the nest's room change with the
+    // eggs laid, which one step of days would not see (the game steps 5 minutes at most).
+    const one = eggsIn(testColony(), 3, 3 * 24);
     const many = eggsIn(testColony(), 3, 3 * 24 * 60);
     expect(one).toBeGreaterThan(10);
-    // The nurses' load and the nest's room change with the eggs laid, so a little apart.
     expect(Math.abs(many - one) / one).toBeLessThan(0.025);
   });
 
@@ -286,8 +288,10 @@ describe('QueenLaying and the queen’s condition (M2-03)', () => {
   it('lays half the eggs over the days with a queen at half her strength', () => {
     const well = eggsIn(testColony(), 3, 72);
     const weak = eggsIn(weakened(0.5), 3, 72);
+    // A little more than half: fewer eggs leave the nurses less to do, and she lays a little
+    // more for that.
     expect(weak / well).toBeGreaterThan(0.48);
-    expect(weak / well).toBeLessThan(0.52);
+    expect(weak / well).toBeLessThan(0.56);
   });
 
   it('has no health to speak of without a queen', () => {

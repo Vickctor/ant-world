@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { GameContainer } from '@app/GameContainer';
+import { STARTING_BROOD } from '@content/balance/colony';
 import { DIRECTIVES_BALANCE } from '@content/balance/directives';
 import { SAVE_SCHEMA_VERSION } from '@domain/sim/SaveGame';
 import { AIR } from '@domain/soil/SoilMaterial';
@@ -506,11 +507,11 @@ describe('golden saves', () => {
     expect(container.port.query({ type: 'Waste' })?.middenMg).toBe(
       expected.colony?.waste?.middenMg ?? 0,
     );
-    // …and its young: the saved cohorts, or none before M2-01.
+    // …and its young: the saved cohorts, none before M2-01, or the starting colony's young
+    // (M2-09) for a save from before M1-02.
+    const cohorts = expected.colony ? (expected.colony.brood?.cohorts ?? []) : STARTING_BROOD;
     const young = (stage: string) =>
-      expected.colony?.brood?.cohorts
-        .filter((c) => c.stage === stage)
-        .reduce((n, c) => n + c.count, 0) ?? 0;
+      cohorts.filter((c) => c.stage === stage).reduce((n, c) => n + c.count, 0);
     const brood = container.port.query({ type: 'Brood' });
     expect(brood && [brood.eggs, brood.larvae, brood.pupae]).toEqual([
       young('egg'),

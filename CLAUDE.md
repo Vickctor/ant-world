@@ -64,6 +64,7 @@ Olvasd el munka előtt:
 | `pnpm test` | Vitest: egység-, forgatókönyv- és architektúra-tesztek (`tests/**/*.test.ts`) |
 | `pnpm test:e2e` | Playwright füstteszt (`tests/e2e`); első futás előtt: `pnpm exec playwright install chromium` |
 | `pnpm calibrate` | A távolléti munka összevetése az élő hangyákkal, 10–300 dolgozóval (`tools/calibrate.ts`, ADR-0037); kb. egy perc |
+| `pnpm balance` | Egy nyári hét módonként, három seeddel, a napi létszám- és fehérjegörbével (`tools/balance.ts`, ADR-0050); kb. egy perc |
 | `pnpm test:perf` | Helyi renderelési mérés a telepített Chrome-mal, valódi GPU-n (`tests/perf`, ADR-0007, ADR-0014); a CI-ban nem fut |
 | `pnpm build` | Éles build |
 | `pnpm check` | Lint + typecheck + test + assets:check + build egyben, PR előtt |

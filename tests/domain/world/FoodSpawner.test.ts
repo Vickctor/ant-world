@@ -40,9 +40,10 @@ describe('FoodSpawner', () => {
     expect(items.length / slots).toBeLessThan(0.43);
     const share = (kind: FoodKind) =>
       items.filter((item) => item.kind === kind).length / items.length;
-    expect(share('honeydew')).toBeGreaterThan(share('insect'));
-    expect(share('apple')).toBeGreaterThan(0.04);
-    expect(share('apple')).toBeLessThan(0.08);
+    // Dead insects most often (M2-09: the garden's protein sets the colony's pace).
+    expect(share('insect')).toBeGreaterThan(share('honeydew'));
+    expect(share('apple')).toBeGreaterThan(0.01);
+    expect(share('apple')).toBeLessThan(0.03);
     // Every kind the garden brings by itself (rain drops come only with rain, M1-09).
     for (const kind of FOOD_KINDS) {
       if (FOOD_BALANCE.kinds[kind].weight > 0) {

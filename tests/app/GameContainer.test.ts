@@ -331,7 +331,8 @@ describe('GameContainer', () => {
     game.debug?.controller.setBioScale(10_000);
     frames.frames(5_200, 1_000 / 60);
     const needs = game.port.query({ type: 'Needs' });
-    expect(needs?.sugar.level).toBeGreaterThan(70);
+    // Ten days of a quarter of the meter, and more: the young hatch and eat too (M2-09).
+    expect(needs?.sugar.level).toBeGreaterThan(50);
     expect(needs?.sugar.level).toBeLessThan(80);
     const shown = game.hud.getSnapshot().needs;
     expect(shown[0]?.level).toBeLessThan(80);
