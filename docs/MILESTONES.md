@@ -337,9 +337,24 @@ A kert, a kolónia és az irányítás egy előre kiásott fészekkel készül e
     - **Mentés:** nincs sémaváltás.
     - **Rendrakás:** a `DebugPresenter` 400 sor alá került (a nézetmodellek a `debugModels`-ben), lekerült a régi túllépések listájáról.
     - **Távolléti pár:** ez a lépés maga a pár. A gyűjtés, a fejés, a takarítás és az áthordás áteresztő munka (`AwayWork`, `AwayNursing`), a többi szabály közös kóddal.
-- [ ] **M2-06 „Amíg távol voltál”** · `m2-06-away-summary`
+- [x] **M2-06 „Amíg távol voltál”** · `m2-06-away-summary`
   - `AwayJournal`, `AwaySummaryPresenter`, naplóoldal-összefoglaló (időjárás, talált élelem, kikelt, elpusztult, „pihent” idő).
   - Kipróbálás: előreugrasz az időben, és az összefoglaló felsorolja, mi történt.
+  - Eredmény: [ADR-0038](adr/0038-tavollet-osszefoglalo-es-lezaro-oldal.md). Forgatókönyvteszt: `tests/scenario/awaySummary.test.ts`; e2e: `tests/e2e/debug.spec.ts`.
+    - **Összefoglaló:** néhány mondat és alatta egy táblázat. A mondatok szólnak:
+      - a távollét hosszáról és az átpihent részről;
+      - a többnyire jellemző időjárásról és az esős órákról;
+      - a megjelent és az elhordott falatokról, a behordott cukorról, fehérjéről és vízről, a mézharmatról, a felfedezett levéltetvekről;
+      - a kikeltekről, az elpusztultakról okonként, az elbúcsúzottakról, az ismerősök számáról, a királynőről és a kihalásról;
+      - a kihordott hulladékról és tetemekről.
+
+      A táblázat előtte és most mutatja a dolgozókat, a fiókákat, a három készletet, a levéltetveket, a tetemeket, a fészek hulladékát és a királynő erejét.
+    - **Mikor:** 2 percig nincs (a visszajátszás élőben szól). Fölötte akkor készül, ha a távollét legalább 15 perc, vagy ha ismerős hangya halt meg vagy ment el, a királynő legyengült (legalább 0,1-del) vagy elpusztult, vagy a kolónia kihalt. Rövid, csendes távollét a korábbit nem írja felül.
+    - **Megjelenés:** a pótlás után magától nyílik (indulás, sokáig rejtett fül, debug ugrás); az olvasatlan újratöltés után is. Bezárva a `SeeAbsence` jelzi az olvasást, és ekkor jönnek az elhunyt ismerősök csendes sorai. A beállításokban „Amíg távol voltál – Újra elolvasom”, a következő összefoglalóig.
+    - **Lezáró oldal:** ha nem maradt hangya: név, a kertben töltött napok, a legtöbb dolgozó egyszerre, a kikeltek száma, akiket ismertél és mi lett velük; „Új kolónia” és „Mentések”. Bezárható; az új kolónia útja a hírsávban marad.
+    - **Mentés:** 15-ös séma (`chronicle.lastAbsence`, `world.colony.record`), 14 → 15 migráció és arany mentés valódi, 8 órás távollét után.
+    - **Rendrakás:** a `GameContainer` konstruktora és a `SettingsMenu` 50 sor alatt maradt (a prezenterek csoportosítva, a fogaskerék külön komponens).
+    - **Távolléti pár:** nincs új szabály; a napló a távolléti lépések eseményeiből és a kolónia előtte–utána állapotából dolgozik.
 - [ ] **M2-06b Döntési jegyzetek** · `m2-06b-decision-notes`
   - Beszúrt lépés ([ADR-0034](adr/0034-fejlesztesek-megfigyelesek-es-kerti-ev.md)). Ha alkalom adódik (nagy élelem, közelgő eső, sok lárva és kevés fehérje, sok hulladék), a napló csendes jegyzetet ad két-három lehetőséggel; a választás az arányok és a jelölések ideiglenes eltolása (`ChooseNote`, `TemporaryDirectives`) az alkalom végéig. Válasz nélkül a jegyzet lejár, és nem változik semmi. Egyszerre legfeljebb egy jegyzet; a beállításokban kikapcsolható.
   - Távolléti pár: távollétben nem keletkezik jegyzet; az ideiglenes eltolás lejárata szabály.

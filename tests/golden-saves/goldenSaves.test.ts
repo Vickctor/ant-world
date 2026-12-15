@@ -72,6 +72,11 @@ interface Expected {
     readonly departed?: readonly unknown[];
     readonly familiar?: readonly number[];
     readonly lives?: readonly unknown[];
+    /**
+     * From schema 15 (M2-06): the most workers it had and how many hatched. An older colony's
+     * record starts with the workers it has, none hatched.
+     */
+    readonly record?: { readonly peakWorkers: number; readonly hatched: number };
   };
   /** From schema 4 (M1-05); older saves have none and get an empty garden. */
   readonly food?: {
@@ -133,6 +138,8 @@ interface Expected {
     readonly surfaceSum: number;
     readonly nestSum: number;
   };
+  /** From schema 15 (M2-06): the latest absence's summary; older games have none. */
+  readonly chronicle?: { readonly lastAbsence: unknown };
 }
 
 interface ExpectedBrood {
@@ -257,6 +264,10 @@ describe('golden saves', () => {
         expected.colony.lives ?? colony?.ants.map(() => NEW_LIFE),
       );
       expect(colony?.ants.some((ant) => ant.leaving)).toBe(false);
+      const workers = colony?.ants.filter((ant) => ant.caste === 'worker').length ?? 0;
+      expect(colony?.record).toEqual(
+        expected.colony.record ?? { peakWorkers: workers, hatched: 0 },
+      );
     } else {
       expect(colony).toBeNull();
     }
@@ -309,6 +320,7 @@ describe('golden saves', () => {
     expect(game.world.marks).toEqual(expected.marks ?? null);
     expect(game.world.weather ?? null).toEqual(expected.weather ?? null);
     expect(game.world.day ?? null).toEqual(expected.day ?? null);
+    expect(game.chronicle).toEqual(expected.chronicle ?? { lastAbsence: null });
     const moisture = game.world.moisture ?? null;
     if (expected.moisture) {
       expect(moisture?.lastSlot).toBe(expected.moisture.lastSlot);
@@ -412,6 +424,14 @@ describe('golden saves', () => {
     expect(losses?.remembered).toBe(expected.colony?.departed?.length ?? 0);
     expect(losses?.bodies).toBeLessThanOrEqual(expected.colony?.corpses?.length ?? 0);
     expect(losses?.hunger.days ?? 0).toBeCloseTo(expected.colony?.hardship?.hungerDays ?? 0, 1);
+    // …and its journal: the latest absence's summary, and the colony's record, or none and a
+    // record that starts now before M2-06.
+    expect(container.port.query({ type: 'Absence' })).toEqual(
+      expected.chronicle?.lastAbsence ?? null,
+    );
+    const life = container.port.query({ type: 'ColonyLife' });
+    expect(life?.hatched).toBe(expected.colony?.record?.hatched ?? 0);
+    expect(life?.peakWorkers).toBeGreaterThanOrEqual(expected.colony?.record?.peakWorkers ?? 0);
     container.dispose();
   });
 });

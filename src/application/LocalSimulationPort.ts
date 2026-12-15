@@ -1,6 +1,6 @@
 import type { AntActivities } from '@domain/agents/AntActivity';
 import type { MoistureRules } from '@domain/climate/MoistureRules';
-import type { WeatherKind } from '@domain/climate/Weather';
+import { WEATHER_KINDS, type Weather, type WeatherKind } from '@domain/climate/Weather';
 import type { WeatherChain } from '@domain/climate/WeatherChain';
 import type { Colony } from '@domain/colony/Colony';
 import type { NeedsEvaluator } from '@domain/colony/NeedsEvaluator';
@@ -13,6 +13,7 @@ import type { SaveGame } from '@domain/sim/SaveGame';
 import type { Simulation } from '@domain/sim/Simulation';
 import { BroodAnswers, type BroodParts } from './queries/BroodAnswers';
 import { antDetail, colonyInfo, type LossesParts, lossesInfo } from './queries/colonyAnswers';
+import { colonyLife } from './queries/journalAnswers';
 import { aphidsInfo, laborInfo } from './queries/laborAnswers';
 import type { SaveSource } from './SaveService';
 import type { SimulationDriver } from './SimulationDriver';
@@ -164,6 +165,8 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
         return this.#dayInfo();
       case 'Moisture':
         return this.#moistureInfo();
+      case 'Absence':
+        return sim.lastAbsence;
       default:
         return sim.colony ? this.#aboutColony(query, sim.colony) : null;
     }
@@ -171,7 +174,10 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
 
   /** The answers that need a colony. */
   #aboutColony(
-    query: Extract<Query, { type: 'Colony' | 'Ant' | 'Needs' | 'Waste' | 'Brood' | 'Losses' }>,
+    query: Extract<
+      Query,
+      { type: 'Colony' | 'Ant' | 'Needs' | 'Waste' | 'Brood' | 'Losses' | 'ColonyLife' }
+    >,
     colony: Colony,
   ): QueryResults[Query['type']] {
     switch (query.type) {
@@ -185,6 +191,8 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
         return this.#brood.info(colony, this.#zoneMoisture);
       case 'Losses':
         return lossesInfo(colony, this.#losses);
+      case 'ColonyLife':
+        return colonyLife(colony, this.#simulation.config.colonyName, this.#simulation.clock.bioMs);
       case 'Waste': {
         const { waste } = colony;
         return { version: waste.version, nestMg: waste.nestMg, middenMg: waste.middenMg };
@@ -218,6 +226,7 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
       worldMs: this.#simulation.clock.worldMs,
       forced: weather.forced,
       forecast: [...this.#forecast],
+      hoursSeen: hoursSeen(weather),
       slotStart: weather.slot * slotMs,
       slotMs,
       sheltering: parts.chain.shelters(weather.kind),
@@ -330,4 +339,11 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
       offline: time.offline,
     };
   }
+}
+
+/** The weather's hours of each kind since the game was made here (M2-06). */
+function hoursSeen(weather: Weather): Record<WeatherKind, number> {
+  const hours = {} as Record<WeatherKind, number>;
+  for (const kind of WEATHER_KINDS) hours[kind] = weather.hoursSeen(kind);
+  return hours;
 }

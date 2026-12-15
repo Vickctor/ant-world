@@ -2,6 +2,7 @@ import type { Moisture } from '../climate/Moisture';
 import type { Weather } from '../climate/Weather';
 import type { Colony } from '../colony/Colony';
 import type { RngStreams } from '../core/RngStreams';
+import type { Chronicle } from '../journal/Chronicle';
 import type { ColonyLabor } from '../labor/ColonyLabor';
 import type { WorkShares } from '../labor/WorkShares';
 import type { VoxelGrid } from '../soil/VoxelGrid';
@@ -47,4 +48,6 @@ export interface SimState {
   readonly moisture: Moisture | null;
   /** The garden's time of day and the player's day setting (M1-12); null without a garden. */
   readonly day: DayCycle | null;
+  /** The colony's journal: the latest absence's summary (M2-06). */
+  readonly chronicle: Chronicle;
 }

@@ -7,6 +7,7 @@ import type { SaveGame } from '@domain/sim/SaveGame';
 import { SaveFormatError } from '@domain/sim/saveFields';
 import { MIGRATIONS } from '@infrastructure/persistence/migrations';
 import { V13_TO_V14 } from '@infrastructure/persistence/migrations/v13ToV14';
+import { V14_TO_V15 } from '@infrastructure/persistence/migrations/v14ToV15';
 import { describe, expect, it } from 'vitest';
 import { runSteps, sampleSave, saveTestSimulation } from '../../../support/saveFixtures';
 import { MATERIALS } from '../../../support/soilFixtures';
@@ -52,8 +53,9 @@ function asVersion13(save: SaveGame): unknown {
     bornAt,
     chamber,
   }));
+  const { chronicle: _schema15, ...older } = save;
   return structuredClone({
-    ...save,
+    ...older,
     config: { seed: save.config.seed },
     world: { ...save.world, colony: { nextAntId, ants, stores, waste, brood } },
   });
@@ -159,7 +161,8 @@ describe('V13_TO_V14', () => {
     // As it is, the new schema refuses it.
     expect(() => parseSaveGame(structuredClone(old), MATERIALS)).toThrow(SaveFormatError);
 
-    const parsed = parseSaveGame(V13_TO_V14.migrate(old), MATERIALS);
+    // Schema 15's additions (M2-06) come from the next step of the chain.
+    const parsed = parseSaveGame(V14_TO_V15.migrate(V13_TO_V14.migrate(old)), MATERIALS);
     const colony = sample.world.colony;
     if (!colony) throw new Error('a colony expected');
     expect(parsed).toEqual({
@@ -179,7 +182,10 @@ describe('V13_TO_V14', () => {
   });
 
   it('loads the old game: the queen is well, nobody has died, and it runs on', () => {
-    const parsed = parseSaveGame(V13_TO_V14.migrate(asVersion13(sampleSave())), MATERIALS);
+    const parsed = parseSaveGame(
+      V14_TO_V15.migrate(V13_TO_V14.migrate(asVersion13(sampleSave()))),
+      MATERIALS,
+    );
     const colony = hydrate(parsed).colony;
     expect(colony?.queen?.condition).toBe(1);
     expect(colony?.population.agents.every((ant) => !ant.familiar && !ant.leaving)).toBe(true);

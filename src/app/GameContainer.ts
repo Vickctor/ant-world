@@ -9,7 +9,7 @@ import { GameLoop } from '@application/loop/GameLoop';
 import { AUTOSAVE_INTERVAL_MS, COMMAND_SAVE_DELAY_MS } from '@application/loop/loopTiming';
 import { TimeKeeper } from '@application/loop/TimeKeeper';
 import type { AntCardPresenter } from '@application/presenters/AntCardPresenter';
-import { CatchUpPresenter } from '@application/presenters/CatchUpPresenter';
+import type { CatchUpPresenter } from '@application/presenters/CatchUpPresenter';
 import type { StartInfo } from '@application/presenters/DebugPresenter';
 import type { DeparturesPresenter } from '@application/presenters/DeparturesPresenter';
 import type { DirectivesPresenter } from '@application/presenters/DirectivesPresenter';
@@ -27,7 +27,7 @@ import { epochMs } from '@domain/core/units';
 import { PrivationPace } from '@domain/rules/PrivationPace';
 import { BASE_STEP_MS } from '@domain/sim/timing';
 import { assembleCatchUp } from './assembleCatchUp';
-import { assembleDebug, assemblePresenters } from './assemblePresenters';
+import { assembleDebug, assemblePresenters, type Presenters } from './assemblePresenters';
 import { assembleSaves, type SavesTools } from './assembleSaves';
 import { assembleSimulation } from './assembleSimulation';
 import { browserPlatform } from './browserPlatform';
@@ -66,6 +66,8 @@ export class GameContainer {
   readonly directivesPresenter: DirectivesPresenter;
   /** The news of the ants the player knew (M2-03). */
   readonly departures: DeparturesPresenter;
+  /** The journal's pages: the latest absence's summary, a colony's closing page (M2-06). */
+  readonly journal: Presenters['journal'];
   readonly debug: DebugTools | null;
   /** The catch-up of an absence (M2-05): the loop's gap policy, and its journal. */
   readonly catchUp: ReturnType<typeof assembleCatchUp>;
@@ -81,7 +83,6 @@ export class GameContainer {
   constructor(options: GameOptions, platform: Platform = browserPlatform()) {
     this.options = options;
     const resume = options.resume ?? null;
-    const events = new EventBus();
     const world = restoreWorld(options);
     this.world = { ground: world.ground, nest: world.nest, zones: world.zones };
     this.snapshots = new SnapshotBuffer(world.capacity);
@@ -91,7 +92,7 @@ export class GameContainer {
       world,
       work: this.work,
       snapshots: this.snapshots,
-      events,
+      events: new EventBus(),
       calendar: platform.calendar,
       saved: resume?.game ?? null,
     });
@@ -99,7 +100,7 @@ export class GameContainer {
     const start = startInfo(resume, simulation.clock.tick, simulation.stateHash());
     this.catchUp = assembleCatchUp({
       simulation,
-      live: port,
+      port,
       difficulty: world.difficulty,
       work: this.work,
       clock: platform.wallClock,
@@ -109,11 +110,10 @@ export class GameContainer {
     const timing = gameLoop(port, platform, resume, this.catchUp.gaps);
     this.loop = timing.loop;
     this.saves = saveService(port, timing, platform);
-    const presenters = assemblePresenters(port, this.views, platform.settings ?? null);
+    const presenters = assemblePresenters(port, this.views, platform, this.catchUp.gaps);
     this.savesPage = savesPage(this.saves, platform, resume);
     if (this.savesPage) presenters.scheduler.add(this.savesPage.presenter);
-    this.catchUpPresenter = new CatchUpPresenter(this.catchUp.gaps);
-    presenters.scheduler.add(this.catchUpPresenter);
+    this.catchUpPresenter = presenters.catchUp;
     this.#presenters = presenters.scheduler;
     this.hud = presenters.hud;
     this.viewPresenter = presenters.viewPresenter;
@@ -124,6 +124,7 @@ export class GameContainer {
     this.settings = presenters.settings;
     this.settingsPresenter = presenters.settingsPresenter;
     this.departures = presenters.departures;
+    this.journal = presenters.journal;
     this.debug = options.debug
       ? assembleDebug(
           { ...timing, seed: world.state.config.seed, port, start, saves: this.saves },

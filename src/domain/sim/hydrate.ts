@@ -6,6 +6,7 @@ import { Weather } from '../climate/Weather';
 import { Ant, antId } from '../colony/Ant';
 import { Brood } from '../colony/Brood';
 import { Colony } from '../colony/Colony';
+import { ColonyRecord } from '../colony/ColonyRecord';
 import { Corpses } from '../colony/Corpses';
 import { Departed } from '../colony/Departed';
 import { Hardship } from '../colony/Hardship';
@@ -16,6 +17,7 @@ import { Waste } from '../colony/Waste';
 import { RngStreams } from '../core/RngStreams';
 import { SeededRng } from '../core/SeededRng';
 import { bioMs } from '../core/units';
+import { Chronicle } from '../journal/Chronicle';
 import { WorkShares } from '../labor/WorkShares';
 import { VoxelGrid } from '../soil/VoxelGrid';
 import { DayCycle } from '../time/DayCycle';
@@ -71,6 +73,7 @@ export function hydrate(save: SaveGame): SimState {
     moisture: save.world.moisture ? Moisture.restore(save.world.moisture) : null,
     // Older saves have no day: the game gives a garden one that follows the time of day.
     day: save.world.day ? new DayCycle(save.world.day, DAY_BALANCE) : null,
+    chronicle: new Chronicle(save.chronicle),
   };
 }
 
@@ -102,6 +105,7 @@ function restoreColony(saved: SavedColony): Colony {
       hardship: new Hardship(saved.hardship),
       corpses: new Corpses(saved.corpses),
       departed: new Departed(MORTALITY_BALANCE.rememberedAnts, saved.departed),
+      record: new ColonyRecord(saved.record),
     },
   );
 }

@@ -14,6 +14,7 @@ import {
   parseDeparted,
   parseHardship,
   parseLife,
+  parseRecord,
 } from './parseSavedLosses';
 import type { SavedAnt, SavedColony, SavedStores } from './SaveGame';
 import {
@@ -63,6 +64,7 @@ export function parseColony(raw: unknown): SavedColony | null {
     hardship: parseHardship(colony.hardship),
     corpses: parseCorpses(colony.corpses, nextAntId),
     departed: parseDeparted(colony.departed, nextAntId),
+    record: parseRecord(colony.record),
   };
 }
 

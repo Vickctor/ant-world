@@ -57,6 +57,24 @@ describe('Weather', () => {
     expect(weather.enter(32, 'clear', 32 * HOUR)).toBe(true);
   });
 
+  it('counts the hours of each kind it has entered, forced ones as forced (not saved)', () => {
+    const weather = new Weather(null, 4);
+    weather.enter(1, 'clear', HOUR);
+    weather.enter(2, 'rain', 2 * HOUR);
+    weather.enter(3, 'rain', 3 * HOUR);
+    weather.force('heat', 3 * HOUR + 5);
+    weather.enter(4, 'clear', 4 * HOUR);
+    // A gap breaks the history, not the count.
+    weather.enter(9, 'overcast', 9 * HOUR);
+    expect(
+      ['clear', 'overcast', 'rain', 'drought', 'heat'].map((k) => weather.hoursSeen(k as never)),
+    ).toEqual([1, 0, 2, 0, 2]);
+    const hash = (w: Weather) => new StateHasher().add(w).digest();
+    const back = new Weather(weather.save(), 4);
+    expect(back.hoursSeen('rain')).toBe(0);
+    expect(hash(back)).toBe(hash(weather));
+  });
+
   it('saves and restores the same weather', () => {
     const weather = new Weather(null, 6);
     const kinds = ['clear', 'overcast', 'rain', 'rain'] as const;

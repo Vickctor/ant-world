@@ -8,6 +8,7 @@ import type { DomainEventOf, DomainEventType } from '@domain/core/DomainEvent';
 import type { Unsubscribe } from '@domain/core/EventBus';
 import type { BioMs, EpochMs, SimMs } from '@domain/core/units';
 import type { DifficultyId } from '@domain/difficulty/DifficultyPolicy';
+import type { AbsenceRecord } from '@domain/journal/AbsenceRecord';
 import type { JobKind, WorkKind } from '@domain/labor/WorkKind';
 import type { LayingFactors } from '@domain/rules/QueenLaying';
 import type { Command } from '@domain/sim/Command';
@@ -16,6 +17,7 @@ import type { GamePhase } from '@domain/time/GamePhase';
 import type { TimePolicy } from '@domain/time/TimePolicy';
 import type { FoodKind } from '@domain/world/FoodItem';
 import type { MarkKind } from '@domain/world/MarkRegistry';
+import type { ColonyLifeInfo } from './queries/journalAnswers';
 import type { SnapshotBuffer } from './SnapshotBuffer';
 
 /** The aphid seats' layout, for the view (which may import only types from the domain). */
@@ -214,6 +216,8 @@ export interface WeatherInfo {
   readonly forced: WeatherKind | null;
   /** The coming hours' weather, one per hour after the current one. */
   readonly forecast: readonly WeatherKind[];
+  /** The hours of each kind since the game was made here (M2-06; not saved). */
+  readonly hoursSeen: Readonly<Record<WeatherKind, number>>;
   /** When the current hour began, and how long an hour of weather is (ms, garden time). */
   readonly slotStart: number;
   readonly slotMs: number;
@@ -337,7 +341,9 @@ export type Query =
   | { readonly type: 'Waste' }
   | { readonly type: 'Brood' }
   | { readonly type: 'Game' }
-  | { readonly type: 'Losses' };
+  | { readonly type: 'Losses' }
+  | { readonly type: 'Absence' }
+  | { readonly type: 'ColonyLife' };
 
 export interface QueryResults {
   readonly Time: TimeInfo;
@@ -371,6 +377,10 @@ export interface QueryResults {
   readonly Game: GameInfo;
   /** A new object every time; null without a colony (M2-03). */
   readonly Losses: LossesInfo | null;
+  /** The latest absence's summary, if one is kept (M2-06). */
+  readonly Absence: AbsenceRecord | null;
+  /** The colony's life in brief; null without a colony (M2-06). */
+  readonly ColonyLife: ColonyLifeInfo | null;
 }
 
 export type QueryResult<Q extends Query> = QueryResults[Q['type']];

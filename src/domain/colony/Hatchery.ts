@@ -37,6 +37,8 @@ export class ColonyHatchery implements Hatchery {
       population.add(ant);
       events.emit({ type: 'AntHatched', antId: ant.id });
     }
+    const workers = room > 0 ? colony.workers : 0;
+    for (let n = 1; n <= room; n++) colony.record.hatch(workers - room + n);
     return room;
   }
 }

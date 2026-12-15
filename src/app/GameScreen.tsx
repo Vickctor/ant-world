@@ -44,6 +44,12 @@ export function GameScreen(props: GameScreenProps) {
             : undefined
         }
         catchUp={game.catchUpPresenter}
+        journal={{
+          summary: game.journal.summary,
+          onCloseSummary: () => game.journal.summary.close(),
+          onReopenSummary: () => game.journal.summary.reopen(),
+          closing: game.journal.closing,
+        }}
         newGame={{
           names: props.names,
           difficulty: game.port.query({ type: 'Game' }).difficulty,

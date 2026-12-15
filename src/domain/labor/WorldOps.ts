@@ -67,6 +67,20 @@ export function foodNatures(
 }
 
 /**
+ * What the colony's work has done since the game was made (not saved): the food it brought
+ * into the stores, the honeydew milked (part of the sugar), the waste carried out and the
+ * bodies taken away. The calibration (M2-05) and an absence's summary (M2-06) take differences.
+ */
+export interface WorkTally {
+  sugarMg: number;
+  proteinMg: number;
+  waterMg: number;
+  honeydewMg: number;
+  dumpedMg: number;
+  bodies: number;
+}
+
+/**
  * The colony's world operations on the garden's food, the plants' aphids, the nest's stores,
  * its waste and its dead (M1-06, M1-07, M1-10, M2-03).
  */
@@ -75,7 +89,14 @@ export class ColonyWorldOps implements WorldOps {
    * What the work brought in and carried out since the game started here (mg; not saved): the
    * walking ants' and the time-away labour's alike (M2-05: the calibration measures by it).
    */
-  readonly tally = { sugarMg: 0, proteinMg: 0, waterMg: 0, dumpedMg: 0 };
+  readonly tally: WorkTally = {
+    sugarMg: 0,
+    proteinMg: 0,
+    waterMg: 0,
+    honeydewMg: 0,
+    dumpedMg: 0,
+    bodies: 0,
+  };
   readonly #food: SurfaceFood;
   readonly #aphids: AphidColonies | null;
   readonly #stores: Stores;
@@ -105,6 +126,7 @@ export class ColonyWorldOps implements WorldOps {
     load.sugarMg = fresh * this.#natures.honeydew.density;
     load.proteinMg = 0;
     load.waterMg = 0;
+    this.tally.honeydewMg += load.sugarMg;
     return load.sugarMg;
   }
 
@@ -150,6 +172,8 @@ export class ColonyWorldOps implements WorldOps {
   }
 
   takeCorpse(id: number): number {
-    return this.#corpses?.remove(id)?.massMg ?? 0;
+    const massMg = this.#corpses?.remove(id)?.massMg ?? 0;
+    if (massMg > 0) this.tally.bodies++;
+    return massMg;
   }
 }

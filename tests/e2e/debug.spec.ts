@@ -40,6 +40,26 @@ test.describe('debug panel (/?debug)', () => {
     await expect.poll(() => value(page, 'debug-tick')).toBeGreaterThan(tick + 10);
   });
 
+  test('tells what happened while the player was away, and again on request (M2-06)', async ({
+    page,
+  }) => {
+    await page.getByTestId('debug-phase-established').click();
+    await expect.poll(() => value(page, 'debug-tick')).toBeGreaterThan(50);
+    await page.getByTestId('debug-away-jump-480').click();
+    const summary = page.getByTestId('away-summary');
+    await expect(summary).toBeVisible();
+    await expect(page.getByTestId('away-summary-text')).toContainText('telt el, amióta itt jártál');
+    await expect(summary.locator('[data-row="workers"] td')).toHaveCount(2);
+    await page.getByTestId('away-summary-close').click();
+    await expect(summary).toBeHidden();
+    // The settings open it again, until the next absence.
+    await page.getByTestId('settings-open').click();
+    await page.getByTestId('settings-away-summary').click();
+    await expect(summary).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(summary).toBeHidden();
+  });
+
   test('starts a new game with a bigger colony (M1-11)', async ({ page }) => {
     await page.getByTestId('debug-new-colony-50').click();
     await expect(page).toHaveURL(/ants=50/);

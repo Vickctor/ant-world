@@ -1,0 +1,89 @@
+import { WEATHER_KINDS, type WeatherKind } from '../climate/Weather';
+import { DEPARTURE_CAUSES, type DepartureCause } from '../colony/Departed';
+import {
+  finite,
+  flag,
+  list,
+  nonNegative,
+  nonNegativeInteger,
+  oneOf,
+  positiveInteger,
+  record,
+} from '../sim/saveFields';
+import type { AbsenceLedger, AbsenceRecord, QueenFate } from './AbsenceRecord';
+import type { SavedChronicle } from './Chronicle';
+
+const QUEEN_FATES: readonly QueenFate[] = ['well', 'weakened', 'died'];
+
+/** The save's chronicle (schema 15, M2-06): the summary of the latest absence, if any. */
+export function parseChronicle(raw: unknown): SavedChronicle {
+  const saved = record(raw, 'chronicle');
+  const last = saved.lastAbsence;
+  return { lastAbsence: last === null ? null : parseAbsence(last, 'chronicle.lastAbsence') };
+}
+
+function parseAbsence(raw: unknown, path: string): AbsenceRecord {
+  const a = record(raw, path);
+  const at = (key: string) => `${path}.${key}`;
+  const count = (key: string) => nonNegativeInteger(a[key], at(key));
+  const amount = (key: string) => nonNegative(a[key], at(key));
+  return {
+    fromWall: finite(a.fromWall, at('fromWall')),
+    toWall: finite(a.toWall, at('toWall')),
+    restedMs: amount('restedMs'),
+    weatherHours: counts(a.weatherHours, WEATHER_KINDS, at('weatherHours')) as Record<
+      WeatherKind,
+      number
+    >,
+    foodAppeared: count('foodAppeared'),
+    foodUsed: count('foodUsed'),
+    sugarMg: amount('sugarMg'),
+    proteinMg: amount('proteinMg'),
+    waterMg: amount('waterMg'),
+    honeydewMg: amount('honeydewMg'),
+    aphidsFound: count('aphidsFound'),
+    hatched: count('hatched'),
+    departed: counts(a.departed, DEPARTURE_CAUSES, at('departed')) as Record<
+      DepartureCause,
+      number
+    >,
+    familiar: list(a.familiar, at('familiar')).map((id, k) =>
+      positiveInteger(id, at(`familiar.${k}`)),
+    ),
+    queen: oneOf(a.queen, QUEEN_FATES, at('queen')),
+    ended: flag(a.ended, at('ended')),
+    carriedOutMg: amount('carriedOutMg'),
+    bodiesCarried: count('bodiesCarried'),
+    before: parseLedger(a.before, at('before')),
+    after: parseLedger(a.after, at('after')),
+    seen: flag(a.seen, at('seen')),
+  };
+}
+
+function counts(raw: unknown, keys: readonly string[], path: string): Record<string, number> {
+  const saved = record(raw, path);
+  const result: Record<string, number> = {};
+  for (const key of keys) result[key] = nonNegativeInteger(saved[key], `${path}.${key}`);
+  return result;
+}
+
+function parseLedger(raw: unknown, path: string): AbsenceLedger {
+  const l = record(raw, path);
+  const at = (key: string) => `${path}.${key}`;
+  const count = (key: string) => nonNegativeInteger(l[key], at(key));
+  const amount = (key: string) => nonNegative(l[key], at(key));
+  const condition = l.queenCondition;
+  return {
+    workers: count('workers'),
+    eggs: count('eggs'),
+    larvae: count('larvae'),
+    pupae: count('pupae'),
+    sugar: amount('sugar'),
+    protein: amount('protein'),
+    water: amount('water'),
+    aphids: count('aphids'),
+    nestWasteMg: amount('nestWasteMg'),
+    bodiesInNest: count('bodiesInNest'),
+    queenCondition: condition === null ? null : nonNegative(condition, at('queenCondition')),
+  };
+}

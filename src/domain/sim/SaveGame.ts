@@ -3,11 +3,13 @@ import type { SavedWeather } from '../climate/Weather';
 import type { Caste } from '../colony/Ant';
 import type { SavedLife } from '../colony/AntLife';
 import type { SavedBrood } from '../colony/Brood';
+import type { SavedRecord } from '../colony/ColonyRecord';
 import type { CorpseData } from '../colony/Corpses';
 import type { DepartedAnt } from '../colony/Departed';
 import type { SavedHardship } from '../colony/Hardship';
 import type { WasteAmounts } from '../colony/Waste';
 import type { RngState } from '../core/Rng';
+import type { SavedChronicle } from '../journal/Chronicle';
 import type { SavedLabor } from '../labor/ColonyLabor';
 import type { ShareTable } from '../labor/WorkShares';
 import type { SoilMaterialId } from '../soil/SoilMaterial';
@@ -24,7 +26,7 @@ import type { SystemTiming } from './SystemScheduler';
  * refused (ADR-0018). Raising it needs a migration and a golden save of the old version
  * (`tests/golden-saves`).
  */
-export const SAVE_SCHEMA_VERSION = 14;
+export const SAVE_SCHEMA_VERSION = 15;
 
 /**
  * The whole model as plain data: what `serialize` writes and `hydrate` reads. Typed arrays
@@ -44,6 +46,8 @@ export interface SaveGame {
    * which get the even split.
    */
   readonly directives: SavedDirectives | null;
+  /** The latest absence's summary (schema 15, M2-06). */
+  readonly chronicle: SavedChronicle;
 }
 
 export interface SavedDirectives {
@@ -142,6 +146,8 @@ export interface SavedColony {
   readonly hardship: SavedHardship;
   readonly corpses: readonly CorpseData[];
   readonly departed: readonly DepartedAnt[];
+  /** The most workers and how many hatched (schema 15, M2-06). */
+  readonly record: SavedRecord;
 }
 
 /** The stores in mg; `water` is null in a save from before M1-09 (schema 8), which gets the

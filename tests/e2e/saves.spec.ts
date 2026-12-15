@@ -38,6 +38,14 @@ async function runOn(page: Page): Promise<void> {
   await expect.poll(() => value(page, 'debug-tick')).toBeGreaterThan(tick + 20);
 }
 
+/** A day went by: the game caught it up, and its summary is read and closed (M2-06). */
+async function readSummary(page: Page): Promise<void> {
+  const summary = page.getByTestId('away-summary');
+  await expect(summary).toBeVisible();
+  await page.getByTestId('away-summary-close').click();
+  await expect(summary).toBeHidden();
+}
+
 async function openSaves(page: Page): Promise<void> {
   await page.getByTestId('settings-open').click();
   await page.getByTestId('settings-open-saves').click();
@@ -137,6 +145,7 @@ test("brings back yesterday's copy, and then the state it replaced", async ({ pa
   const yesterday = await pauseAndSave(page);
   await runOn(page);
   await page.clock.setSystemTime(START.getTime() + DAY);
+  await readSummary(page);
   const today = await pauseAndSave(page);
   expect(today).toBeGreaterThan(yesterday);
 
@@ -147,6 +156,8 @@ test("brings back yesterday's copy, and then the state it replaced", async ({ pa
   await confirmTwice(oldest, 'save-restore-daily');
   await expect(page.getByTestId('debug-started')).toContainText('mentésből');
   expect(await value(page, 'debug-loaded-tick')).toBe(yesterday);
+  // Yesterday's colony has a day to catch up, and tells it.
+  await readSummary(page);
 
   // The state before the restore comes back the same way, and swaps places with it.
   await pauseAndSave(page);

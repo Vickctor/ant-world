@@ -17,6 +17,8 @@ import { NO_WEATHER_HANDLERS } from '@domain/climate/weatherCommandHandlers';
 import { COLONY_COMMAND_HANDLERS } from '@domain/colony/colonyCommandHandlers';
 import { EventBus } from '@domain/core/EventBus';
 import type { RngStreams } from '@domain/core/RngStreams';
+import { Chronicle } from '@domain/journal/Chronicle';
+import { JOURNAL_COMMAND_HANDLERS } from '@domain/journal/journalCommandHandlers';
 import { WORK_SHARE_COMMAND_HANDLERS } from '@domain/labor/workShareCommandHandlers';
 import { NavSpace } from '@domain/nav/NavSpace';
 import { Pathfinder } from '@domain/nav/Pathfinder';
@@ -165,12 +167,14 @@ export class SpikeWorld {
         weather: null,
         moisture: null,
         day: null,
+        chronicle: new Chronicle(),
       },
       scheduler: new SystemScheduler([this.npc], BASE_STEP_MS),
       commands: new CommandProcessor({
         ...TIME_COMMAND_HANDLERS,
         ...soilCommandHandlers(this.materials),
         ...COLONY_COMMAND_HANDLERS,
+        ...JOURNAL_COMMAND_HANDLERS,
         ...NO_GARDEN_FOOD_HANDLERS,
         ...NO_WEATHER_HANDLERS,
         ...NO_DAY_HANDLERS,

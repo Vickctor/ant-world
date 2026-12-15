@@ -2,7 +2,9 @@ import type { ColonyController } from '@application/controllers/ColonyController
 import type { SelectionController } from '@application/controllers/SelectionController';
 import type { ViewController } from '@application/controllers/ViewController';
 import type { AntCardViewModel } from '@application/presenters/AntCardPresenter';
+import type { AwaySummaryViewModel } from '@application/presenters/AwaySummaryPresenter';
 import type { CatchUpViewModel } from '@application/presenters/CatchUpPresenter';
+import type { ColonyClosingViewModel } from '@application/presenters/ColonyClosingPresenter';
 import type { DeparturesViewModel } from '@application/presenters/DeparturesPresenter';
 import type { DirectivesViewModel } from '@application/presenters/DirectivesPresenter';
 import type { HudViewModel } from '@application/presenters/HudPresenter';
@@ -11,11 +13,14 @@ import type { ViewModelSource } from '@application/presenters/ViewModelSource';
 import type { ViewViewModel } from '@application/presenters/ViewPresenter';
 import type { SavesController } from '@application/saves/SavesController';
 import { type ReactNode, useState } from 'react';
+import { useViewModel } from './hooks/useViewModel';
 import { AntCard } from './screens/AntCard';
 import { CatchUpNotice } from './screens/CatchUpNotice';
 import { ColonyHud } from './screens/ColonyHud';
 import { ColonyPanel } from './screens/ColonyPanel';
 import { DepartureNotices } from './screens/DepartureNotices';
+import { AwaySummaryPage } from './screens/journal/AwaySummaryPage';
+import { ColonyClosingPage } from './screens/journal/ColonyClosingPage';
 import { NewGameDialog, type NewGameDialogProps } from './screens/NewGameDialog';
 import { SettingsMenu, type SettingsMenuProps } from './screens/SettingsMenu';
 import { SaveFallbackNotice } from './screens/saves/SaveFallbackNotice';
@@ -43,7 +48,7 @@ export interface AppProps {
     readonly controller: ColonyController;
   };
   /** The settings (M1-12); omitted where there is nothing to set. */
-  readonly settings?: Omit<SettingsMenuProps, 'onNewColony' | 'saves'>;
+  readonly settings?: Omit<SettingsMenuProps, 'onNewColony' | 'saves' | 'away'>;
   /** The saves page (M2-04), opened from the settings; omitted where nothing is saved. */
   readonly saves?: {
     readonly presenter: ViewModelSource<SavesViewModel>;
@@ -53,6 +58,16 @@ export interface AppProps {
   readonly departures?: {
     readonly presenter: ViewModelSource<DeparturesViewModel>;
     readonly onDismiss: (key: number) => void;
+  };
+  /**
+   * The journal's pages (M2-06): the latest absence's summary, opened again from the settings,
+   * and the closing page of a colony that died out.
+   */
+  readonly journal?: {
+    readonly summary: ViewModelSource<AwaySummaryViewModel>;
+    readonly onCloseSummary: () => void;
+    readonly onReopenSummary: () => void;
+    readonly closing: ViewModelSource<ColonyClosingViewModel>;
   };
   /** Catching an absence up (M2-05); omitted where nothing is caught up. */
   readonly catchUp?: ViewModelSource<CatchUpViewModel>;
@@ -65,18 +80,21 @@ export interface AppProps {
 /** Root of the game UI: the 3D garden fills the background, the HUD sits on top. */
 export function App(props: AppProps) {
   const { hud, view, antCard, directives, settings, departures, newGame, saves, scene } = props;
-  const { catchUp } = props;
+  const { catchUp, journal } = props;
   const [asking, setAsking] = useState(false);
   const [savesOpen, setSavesOpen] = useState(false);
   const askNewGame = newGame && (() => setAsking(true));
   const savesStatus = saves && { status: saves.presenter, onOpen: () => setSavesOpen(true) };
+  const away = journal && { summary: journal.summary, onOpen: journal.onReopenSummary };
   return (
     <main className={styles.app} data-testid="app-root">
       {scene}
       <ColonyHud
         hud={hud}
         tools={
-          settings && <SettingsMenu {...settings} onNewColony={askNewGame} saves={savesStatus} />
+          settings && (
+            <SettingsMenu {...settings} onNewColony={askNewGame} saves={savesStatus} away={away} />
+          )
         }
         news={
           departures && (
@@ -96,6 +114,13 @@ export function App(props: AppProps) {
         <ColonyPanel panel={directives.presenter} controller={directives.controller} />
       )}
       {catchUp && <CatchUpNotice catchUp={catchUp} />}
+      {journal && (
+        <JournalPages
+          journal={journal}
+          onNewColony={askNewGame}
+          onSaves={saves && (() => setSavesOpen(true))}
+        />
+      )}
       {newGame && asking && <NewGameDialog {...newGame} onCancel={() => setAsking(false)} />}
       {saves && savesOpen && (
         <SavesPage
@@ -105,5 +130,31 @@ export function App(props: AppProps) {
         />
       )}
     </main>
+  );
+}
+
+/**
+ * The summary first; once it is closed, the closing page of a colony that died out (it can be
+ * closed to look at the garden; the news under the HUD keeps the way to a new colony).
+ */
+function JournalPages(props: {
+  journal: NonNullable<AppProps['journal']>;
+  onNewColony: (() => void) | undefined;
+  onSaves: (() => void) | undefined;
+}) {
+  const { journal, onNewColony, onSaves } = props;
+  const { open } = useViewModel(journal.summary);
+  const [closingShut, setClosingShut] = useState(false);
+  if (open) {
+    return <AwaySummaryPage summary={journal.summary} onClose={journal.onCloseSummary} />;
+  }
+  if (closingShut) return null;
+  return (
+    <ColonyClosingPage
+      closing={journal.closing}
+      onClose={() => setClosingShut(true)}
+      onNewColony={onNewColony}
+      onSaves={onSaves}
+    />
   );
 }

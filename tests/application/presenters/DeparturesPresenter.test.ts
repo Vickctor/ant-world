@@ -10,7 +10,10 @@ const LIMITS = { showMs: 1_000, max: 2 };
 /** A port with a wall clock, the ants the colony remembers, and one listener for the news. */
 function setup() {
   const world = { wallMs: 0, living: 3 };
-  const remembered = new Map<number, { id: number; name: string; caste: string }>();
+  const remembered = new Map<
+    number,
+    { id: number; name: string; caste: string; gone: { at: number; cause: string } }
+  >();
   let handler: ((event: Departure) => void) | null = null;
   const port = {
     query: (query: Query) => {
@@ -29,10 +32,14 @@ function setup() {
   const presenter = new DeparturesPresenter(port, LIMITS);
   /** Ant `id` leaves the colony; the colony remembers the ones the player knew. */
   const depart = (id: number, familiar = true, cause: Departure['cause'] = 'age') => {
-    if (familiar) remembered.set(id, { id, name: `Ant ${id}`, caste: 'worker' });
+    if (familiar) remember(id, cause);
     handler?.({ type: 'AntDeparted', antId: id, caste: 'worker', cause, familiar });
   };
-  return { world, presenter, depart, listening: () => handler !== null };
+  /** The colony remembers ant `id`, gone of `cause` (as when it died while away). */
+  const remember = (id: number, cause: Departure['cause'] = 'age') => {
+    remembered.set(id, { id, name: `Ant ${id}`, caste: 'worker', gone: { at: 0, cause } });
+  };
+  return { world, presenter, depart, remember, listening: () => handler !== null };
 }
 
 describe('DeparturesPresenter', () => {
@@ -44,6 +51,19 @@ describe('DeparturesPresenter', () => {
       { key: 1, antId: 7, name: 'Ant 7', caste: 'worker', cause: 'hunger' },
     ]);
     expect(presenter.getSnapshot().showMs).toBe(LIMITS.showMs);
+  });
+
+  it('tells of the ants that died while the player was away, once their summary is closed', () => {
+    const { presenter, remember } = setup();
+    remember(4, 'thirst');
+    remember(9, 'farewell');
+    presenter.recall([4, 12, 9]);
+
+    // Ant 12 is not remembered: nothing to tell of it.
+    expect(presenter.getSnapshot().notices).toEqual([
+      { key: 1, antId: 4, name: 'Ant 4', caste: 'worker', cause: 'thirst' },
+      { key: 2, antId: 9, name: 'Ant 9', caste: 'worker', cause: 'farewell' },
+    ]);
   });
 
   it('says nothing of an ant the player never met', () => {

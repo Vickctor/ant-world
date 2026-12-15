@@ -37,6 +37,7 @@ export function serialize(state: SimState, scheduler: SystemScheduler, pendingMs
       day: state.day ? state.day.save() : null,
     },
     directives: state.shares ? { workShares: state.shares.data() } : null,
+    chronicle: state.chronicle.data(),
   };
 }
 
@@ -54,6 +55,7 @@ function saveColony(colony: Colony): SavedColony {
     hardship: colony.hardship.data(),
     corpses: colony.corpses.data(),
     departed: colony.departed.data(),
+    record: colony.record.data(),
     ants: population.agents.map((ant) => ({
       id: ant.id,
       caste: ant.caste,
