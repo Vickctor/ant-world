@@ -12,7 +12,7 @@ import { resumeAt } from '../support/resumeGame';
  * ants make it from the surplus, and the save keeps it made.
  */
 const FPS = 60;
-const SLOW_MS = 240_000;
+const SLOW_MS = 30_000;
 
 function boot() {
   const clock = new FakeClock();
