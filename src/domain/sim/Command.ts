@@ -71,6 +71,8 @@ export type Command =
   | { readonly type: 'MeetAnt'; readonly antId: number }
   /** The player closed the latest absence's summary (M2-06): it is not shown by itself again. */
   | { readonly type: 'SeeAbsence' }
+  /** The player looked at the field journal's stamps (M2-07): the new ones are not new any more. */
+  | { readonly type: 'SeeStamps' }
   /**
    * The answer to a decision note (M2-06b): shifts the directives for a while, until the
    * option's occasion is over. Not answering sends nothing.

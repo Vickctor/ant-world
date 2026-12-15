@@ -3,6 +3,7 @@ import { DIFFICULTY_IDS } from '../difficulty/DifficultyPolicy';
 import { parseChronicle } from '../journal/parseSavedChronicle';
 import { isShareTable } from '../labor/WorkShares';
 import { parseShift } from '../notes/parseSavedShift';
+import { parseProgress } from '../progress/parseSavedProgress';
 import { AIR, type SoilMaterialTable } from '../soil/SoilMaterial';
 import { isGamePhase } from '../time/GamePhase';
 import { isValidBioScaleOverride, isValidWorldScaleOverride } from '../time/TimeController';
@@ -56,6 +57,7 @@ export function parseSaveGame(raw: unknown, materials: SoilMaterialTable): SaveG
     },
     directives: parseDirectives(save.directives),
     chronicle: parseChronicle(save.chronicle),
+    progress: parseProgress(save.progress),
   };
 }
 

@@ -54,7 +54,7 @@ function brood(cohorts: readonly BroodCohortInfo[], version = 1): BroodInfo {
     warmth: 1,
     fed: 1,
     ants: 30,
-    maxAnts: 500,
+    room: 500,
     nurses: 4,
     nursesWanted: 4,
     care: 1,

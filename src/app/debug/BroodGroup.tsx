@@ -26,8 +26,8 @@ export function BroodGroup(props: {
       </Value>
       <Value label={t('debug.broodAnts')} testId="debug-brood-ants" raw={brood.ants}>
         {t('debug.broodAntsValue', {
-          ants: formatInteger(brood.ants),
-          max: formatInteger(brood.maxAnts),
+          used: formatInteger(brood.ants + brood.eggs + brood.larvae + brood.pupae),
+          room: formatInteger(brood.room),
         })}
       </Value>
       <Value label={t('debug.laying')} testId="debug-laying" raw={brood.perDay}>

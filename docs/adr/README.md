@@ -44,6 +44,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0038](0038-tavollet-osszefoglalo-es-lezaro-oldal.md) | Az „Amíg távol voltál” összefoglaló a mentésben, a kihalt kolóniának lezáró oldal | Elfogadva (M2-06) |
 | [0039](0039-donesi-jegyzetek-es-ideiglenes-eltolas.md) | Döntési jegyzetek: három alkalom, ideiglenes eltolás a modellben, a jegyzet a felületé | Elfogadva (M2-06b) |
 | [0040](0040-kronika-kiralyno-statisztika-vadaszat-es-kertreszek.md) | Krónika, királynő-oldal és öregedés, kedvencek, statisztika, mérőmagyarázat, kamra-adatlap; vadászat és ködös kertrészek az MVP után | Elfogadva |
+| [0041](0041-belyegzok-terepnaplo-es-a-feszek-helye.md) | Bélyegzők a modellben, terepnapló a HUD-on, a létszámot a fészek helye korlátozza | Elfogadva (M2-07) |
 
 ## Sablon
 

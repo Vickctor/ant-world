@@ -4,20 +4,21 @@ import type { SaveGame } from '@domain/sim/SaveGame';
 import { SaveFormatError } from '@domain/sim/saveFields';
 import { MIGRATIONS } from '@infrastructure/persistence/migrations';
 import { V15_TO_V16 } from '@infrastructure/persistence/migrations/v15ToV16';
+import { V16_TO_V17 } from '@infrastructure/persistence/migrations/v16ToV17';
 import { describe, expect, it } from 'vitest';
 import { runSteps, sampleSave, saveTestSimulation } from '../../../support/saveFixtures';
 import { MATERIALS } from '../../../support/soilFixtures';
 
-/** `save` as version 15 wrote it: directives without a shift. */
+/** `save` as version 15 wrote it: directives without a shift (and the 16 → 17 migration). */
 function asVersion15(save: SaveGame): unknown {
   const directives = save.directives && { workShares: save.directives.workShares };
   return structuredClone({ ...save, directives });
 }
 
 describe('V15_TO_V16', () => {
-  it('is the step from version 15 to 16, and the last of the chain', () => {
+  it('is the step from version 15 to 16', () => {
     expect([V15_TO_V16.from, V15_TO_V16.to]).toEqual([15, 16]);
-    expect(MIGRATIONS.at(-1)).toBe(V15_TO_V16);
+    expect(MIGRATIONS).toContain(V15_TO_V16);
   });
 
   it('gives the directives no running shift, and leaves a game without them alone', () => {
@@ -36,7 +37,7 @@ describe('V15_TO_V16', () => {
   it('turns a real version 15 save into one the schema check accepts, and it runs on', () => {
     const old = asVersion15(sampleSave());
     expect(() => parseSaveGame(structuredClone(old), MATERIALS)).toThrow(SaveFormatError);
-    const parsed = parseSaveGame(V15_TO_V16.migrate(old), MATERIALS);
+    const parsed = parseSaveGame(V16_TO_V17.migrate(V15_TO_V16.migrate(old)), MATERIALS);
     expect(parsed.directives?.shift).toBeNull();
     expect(hydrate(parsed).temporary?.shift).toBeNull();
     const resumed = saveTestSimulation({ save: parsed });

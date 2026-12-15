@@ -1,0 +1,36 @@
+import type { StampId } from '@domain/progress/Stamp';
+import type { ComponentType } from 'react';
+import { FirstEggArt, FirstPupaArt, FirstWorkerArt } from './broodArt';
+import {
+  AphidsArt,
+  AppleArt,
+  BiscuitArt,
+  HoneydewArt,
+  InsectArt,
+  RainArt,
+  SeedsArt,
+} from './gardenArt';
+import { Workers25Art, Workers50Art, Workers100Art, Workers200Art } from './sizeArt';
+import { DayArt, MonthArt, WeekArt, YearArt } from './timeArt';
+
+/** Each stamp's own drawing (M2-07): the owner asked for one per stamp. */
+export const STAMP_ART: Readonly<Record<StampId, ComponentType>> = {
+  firstEgg: FirstEggArt,
+  firstPupa: FirstPupaArt,
+  firstWorker: FirstWorkerArt,
+  workers25: Workers25Art,
+  workers50: Workers50Art,
+  workers100: Workers100Art,
+  workers200: Workers200Art,
+  aphids: AphidsArt,
+  honeydew: HoneydewArt,
+  insect: InsectArt,
+  seeds: SeedsArt,
+  biscuit: BiscuitArt,
+  apple: AppleArt,
+  rain: RainArt,
+  day: DayArt,
+  week: WeekArt,
+  month: MonthArt,
+  year: YearArt,
+};

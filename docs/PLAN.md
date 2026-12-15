@@ -261,7 +261,14 @@ A fajok csak színben, arányokban és adatokban térnek el; mindegyik ugyanarra
 
 ## Jutalmak és fejlődés
 
-- **Bélyegzők:** a terepnaplóba bélyegzők kerülnek mérföldkövekért. Ilyen például az első pete, az első dolgozó, 10/25/50/100/200 hangya, az első saját kamra, az első átvészelt tél és az első levéltetű-telep.
+- **Bélyegzők** (M2-07, [ADR-0041](adr/0041-belyegzok-terepnaplo-es-a-feszek-helye.md)): a terepnaplóba bélyegzők kerülnek mérföldkövekért, négy sorban:
+  - fiókák: az első pete, báb és dolgozó;
+  - létszám: 25, 50, 100 és 200 dolgozó; a 300 az M3 nagyobb fészkével jön;
+  - a kert: levéltetű-telep, mézharmat, az első falat rovarból, magból, kekszből és almából, egy átvészelt eső;
+  - idő a kertben: egy nap, hét, hónap és év.
+
+  Mindegyik postai bélyeg saját rajzzal, a dátummal és egy mondatnyi, forrással ellátott érdekességgel; a hiányzó üres hely, rajta a célja. Az új bélyegzőről csendes kártya szól, a HUD könyvén pötty jelzi. Később jöhet az első saját kamra és az első átvészelt tél.
+- **A fészek helye:** a kolónia létszámát a fészek üregei korlátozzák: a hely a felnőtteké és a fiókáké együtt, és ahogy a fészek telik, a királynő egyre kevesebbet petézik. Az M2 fészkében kb. 300 hely van; az M3 ásása többet ad.
 - **Tartalék:** a készletnek az a része, ami meghaladja a kolónia előre látható szükségletét. Ősszel a teleléshez szükséges mennyiség nem költhető el.
 - **Krónika** (M2-07c, [ADR-0040](adr/0040-kronika-kiralyno-statisztika-vadaszat-es-kertreszek.md)): a kolónia visszanézhető története a terepnaplóban. Ikonos idővonal naponként, a kiemelt és a fontos eseményekkel (bélyegzők, „elsők”, ínség, ismerős hangya búcsúja, nagy eső, lakoma). Kattintásra szöveg nyílik, és megnyitható az érintett hangya adatlapja. Csak azt írja le, ami a szimulációban megtörtént.
 - **Statisztika** (M2-07e, [ADR-0040](adr/0040-kronika-kiralyno-statisztika-vadaszat-es-kertreszek.md)): négy-öt kézzel rajzolt hatású grafikon (létszám, fiókák, készletek, kikelés és elhullás, időjárás) 7 napra, 30 napra és a teljes történetre. Alattuk egy trendmondat és egy becslés („ezzel az ütemmel a fehérje két napra elég”).

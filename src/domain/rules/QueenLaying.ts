@@ -28,10 +28,10 @@ export interface LayingBalance {
   };
 }
 
-/** How big the colony may grow (content/balance/colony.ts COLONY_LIMITS). */
-export interface ColonyLimits {
-  readonly maxAnts: number;
-  readonly crowdedFrom: number;
+/** The room in the nest, as the laying sees it (NestRoom). */
+export interface LayingRoom {
+  /** The laying in a nest with `total` ants and young: 1 when empty, 0 when full. */
+  layingFactor(total: number): number;
 }
 
 /** The laying now and what it is made of; every factor 0 … 1 but `size` (eggs a day). */
@@ -50,7 +50,7 @@ export interface LayingFactors {
   load: number;
   /** How well the nurses keep up with the young and feed her (M2-02). */
   care: number;
-  /** Room in the colony (COLONY_LIMITS). */
+  /** Room in the nest (M2-07: from its cavities, a soft curve). */
   room: number;
   /** Her condition (M2-03): a long famine or drought weakens her. */
   health: number;
@@ -97,14 +97,14 @@ export interface LayingInput {
 export class QueenLaying implements Rule {
   readonly id = 'laying';
   readonly #balance: LayingBalance;
-  readonly #limits: ColonyLimits;
+  readonly #room: LayingRoom;
   readonly #needs: NeedsEvaluator;
   /** The factors of the last run, for the debug panel. */
   readonly last = emptyLayingFactors();
 
-  constructor(balance: LayingBalance, limits: ColonyLimits, needs: NeedsEvaluator) {
+  constructor(balance: LayingBalance, room: LayingRoom, needs: NeedsEvaluator) {
     this.#balance = balance;
-    this.#limits = limits;
+    this.#room = room;
     this.#needs = needs;
   }
 
@@ -132,10 +132,7 @@ export class QueenLaying implements Rule {
     const load = young / Math.max(1, workers) / b.broodPerWorkerHalf;
     out.load = 1 / (1 + load * load);
     out.care = meter(brood.care * 100, b.care);
-    const { maxAnts, crowdedFrom } = this.#limits;
-    const total = population.size + brood.total;
-    const from = crowdedFrom * maxAnts;
-    out.room = total <= from ? 1 : Math.max(0, (maxAnts - total) / (maxAnts - from));
+    out.room = this.#room.layingFactor(population.size + brood.total);
     out.health = queen ? queen.condition : 0;
     out.perDay = queen
       ? out.size *

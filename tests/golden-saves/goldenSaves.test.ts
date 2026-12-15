@@ -148,6 +148,7 @@ interface Expected {
   };
   /** From schema 15 (M2-06): the latest absence's summary; older games have none. */
   readonly chronicle?: { readonly lastAbsence: unknown };
+  readonly progress?: unknown;
 }
 
 interface ExpectedBrood {
@@ -180,6 +181,13 @@ function withClean(shares: Readonly<Record<string, number>>): Readonly<Record<st
   const tend = shares.tend ?? 0;
   const f = Math.floor((forage * 80) / (forage + tend));
   return { forage: f, tend: 80 - f, clean: 20 };
+}
+
+/** The latest absence's summary; before schema 17 (M2-07) it earned no stamps. */
+function absenceOf(expected: Expected): unknown {
+  const last = expected.chronicle?.lastAbsence;
+  if (last === null || last === undefined || typeof last !== 'object') return null;
+  return 'stamps' in last ? last : { ...last, stamps: [] };
 }
 
 /** An ant's life story before anything went into it (the 13 → 14 migration gives it). */
@@ -333,7 +341,9 @@ describe('golden saves', () => {
     expect(game.world.marks).toEqual(expected.marks ?? null);
     expect(game.world.weather ?? null).toEqual(expected.weather ?? null);
     expect(game.world.day ?? null).toEqual(expected.day ?? null);
-    expect(game.chronicle).toEqual(expected.chronicle ?? { lastAbsence: null });
+    expect(game.chronicle).toEqual({ lastAbsence: absenceOf(expected) });
+    // The colony's stamps (schema 17, M2-07); before them none, the journal begins on loading.
+    expect(game.progress).toEqual(expected.progress ?? null);
     const moisture = game.world.moisture ?? null;
     if (expected.moisture) {
       expect(moisture?.lastSlot).toBe(expected.moisture.lastSlot);
@@ -439,9 +449,7 @@ describe('golden saves', () => {
     expect(losses?.hunger.days ?? 0).toBeCloseTo(expected.colony?.hardship?.hungerDays ?? 0, 1);
     // …and its journal: the latest absence's summary, and the colony's record, or none and a
     // record that starts now before M2-06.
-    expect(container.port.query({ type: 'Absence' })).toEqual(
-      expected.chronicle?.lastAbsence ?? null,
-    );
+    expect(container.port.query({ type: 'Absence' })).toEqual(absenceOf(expected));
     const life = container.port.query({ type: 'ColonyLife' });
     expect(life?.hatched).toBe(expected.colony?.record?.hatched ?? 0);
     expect(life?.peakWorkers).toBeGreaterThanOrEqual(expected.colony?.record?.peakWorkers ?? 0);

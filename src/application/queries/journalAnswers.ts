@@ -1,6 +1,8 @@
 import type { Caste } from '@domain/colony/Ant';
 import type { Colony } from '@domain/colony/Colony';
 import type { DepartureCause } from '@domain/colony/Departed';
+import type { MilestoneTracker } from '@domain/progress/MilestoneTracker';
+import type { EarnedStamp } from '@domain/progress/Stamp';
 
 const MS_PER_DAY = 86_400_000;
 
@@ -40,4 +42,37 @@ export function colonyLife(colony: Colony, name: string, bioMs: number): ColonyL
       cause,
     })),
   };
+}
+
+/** The colony's stamps (M2-07), as the field journal reads them. */
+export interface StampsInfo {
+  /** The garden's time the journal began at; null before the colony's first step. */
+  readonly sinceWorldMs: number | null;
+  /** In the order they were earned. */
+  readonly earned: readonly EarnedStamp[];
+  /** How many of them the player has not looked at yet. */
+  readonly unseen: number;
+}
+
+/** The stamps as the port answers them: the same object while nothing changed. */
+export class StampAnswers {
+  #info: StampsInfo | null = null;
+
+  info(tracker: MilestoneTracker): StampsInfo {
+    const last = this.#info;
+    if (
+      last &&
+      last.earned.length === tracker.earned.length &&
+      last.unseen === tracker.unseen &&
+      last.sinceWorldMs === tracker.sinceWorldMs
+    ) {
+      return last;
+    }
+    this.#info = {
+      sinceWorldMs: tracker.sinceWorldMs,
+      earned: [...tracker.earned],
+      unseen: tracker.unseen,
+    };
+    return this.#info;
+  }
 }

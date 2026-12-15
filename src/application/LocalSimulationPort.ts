@@ -14,7 +14,7 @@ import type { SaveGame } from '@domain/sim/SaveGame';
 import type { Simulation } from '@domain/sim/Simulation';
 import { BroodAnswers, type BroodParts } from './queries/BroodAnswers';
 import { antDetail, colonyInfo, type LossesParts, lossesInfo } from './queries/colonyAnswers';
-import { colonyLife } from './queries/journalAnswers';
+import { colonyLife, StampAnswers } from './queries/journalAnswers';
 import { aphidsInfo, laborInfo } from './queries/laborAnswers';
 import type { SaveSource } from './SaveService';
 import type { SimulationDriver } from './SimulationDriver';
@@ -69,6 +69,7 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
   readonly #aphidSeats: readonly Float32Array[];
   readonly #weather: LocalPortParts['weather'];
   readonly #brood: BroodAnswers;
+  readonly #stamps = new StampAnswers();
   readonly #losses: LossesParts | null;
   readonly #moistureParts: LocalPortParts['moisture'];
   #forecast: WeatherKind[] = [];
@@ -170,6 +171,8 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
         return this.#moistureInfo();
       case 'Absence':
         return sim.lastAbsence;
+      case 'Stamps':
+        return sim.progress ? this.#stamps.info(sim.progress) : null;
       default:
         return sim.colony ? this.#aboutColony(query, sim.colony) : null;
     }

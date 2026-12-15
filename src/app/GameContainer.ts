@@ -190,6 +190,7 @@ function colonyWork(
     marks: world.marks,
     capacity: world.capacity,
     pacer: new PrivationPace(MORTALITY_BALANCE, world.difficulty),
+    tasting: world.progress,
   });
 }
 

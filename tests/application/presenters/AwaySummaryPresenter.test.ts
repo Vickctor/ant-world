@@ -66,14 +66,15 @@ describe('AwaySummaryPresenter', () => {
     expect(presenter.getSnapshot()).toEqual({ record: world.record, open: false });
   });
 
-  it('opens the latest one again from the settings, without telling anything twice', () => {
+  it('keeps the read one for the journal’s page, and tells nothing twice', () => {
     const { world, sent, recalled, presenter, tick } = setup();
     world.record = absence();
     presenter.refresh();
     presenter.close();
     tick();
-    presenter.reopen();
-    expect(presenter.getSnapshot()).toEqual({ record: world.record, open: true });
+    presenter.refresh();
+    expect(presenter.getSnapshot()).toEqual({ record: world.record, open: false });
+    sent.length = 0;
     presenter.close();
     expect(presenter.getSnapshot().open).toBe(false);
     expect(sent).toEqual([]);

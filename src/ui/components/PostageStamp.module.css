@@ -1,0 +1,154 @@
+/*
+ * A postage stamp: its paper has round holes along the edges (the perforation), drawn as
+ * transparent circles tiled around a solid middle, so the page shows through them.
+ */
+.stamp,
+.empty {
+  --hole: 2.5px;
+  --w: 5.25rem;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: var(--w);
+  padding: calc(var(--hole) * 2.4);
+  font: inherit;
+  color: var(--ink);
+  text-align: center;
+  border: none;
+  cursor: default;
+}
+
+button.stamp,
+button.empty {
+  cursor: pointer;
+}
+
+.stamp {
+  background:
+    radial-gradient(var(--hole), #0000 96%, #fbf7ec) round calc(var(--hole) * -1.5)
+    calc(var(--hole) * -1.5) / calc(var(--hole) * 3) calc(var(--hole) * 3),
+    linear-gradient(#fbf7ec 0 0) no-repeat 50% / calc(100% - var(--hole) * 3)
+    calc(100% - var(--hole) * 3);
+  filter: drop-shadow(0 1px 1px rgb(30 20 10 / 0.35));
+  transition: transform 120ms ease-out;
+}
+
+button.stamp:hover,
+.stamp.selected {
+  transform: rotate(-2deg) scale(1.04);
+}
+
+.empty {
+  justify-content: center;
+  min-height: calc(var(--w) * 1.28);
+  border: 1.5px dashed var(--paper-edge);
+  border-radius: 2px;
+  background: rgb(255 255 255 / 0.18);
+}
+
+button.empty:hover,
+.empty.selected {
+  border-color: var(--ink-faint);
+}
+
+.large {
+  --w: 8.5rem;
+  --hole: 3.5px;
+}
+
+.picture {
+  position: relative;
+  display: block;
+  line-height: 0;
+  border: 1px solid rgb(44 36 27 / 0.35);
+}
+
+.art {
+  width: 100%;
+  height: auto;
+}
+
+.value {
+  position: absolute;
+  top: 2px;
+  left: 3px;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--paper);
+  text-shadow: 0 1px 1px rgb(30 20 10 / 0.6);
+}
+
+.large .value {
+  font-size: var(--text-lg);
+}
+
+.fresh {
+  position: absolute;
+  right: 2px;
+  bottom: 3px;
+  padding: 0 3px;
+  font-size: 0.6rem;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--stamp);
+  background: rgb(251 247 236 / 0.85);
+  border: 1.5px solid var(--stamp);
+  border-radius: 2px;
+  transform: rotate(-6deg);
+}
+
+.caption {
+  display: block;
+  margin-top: 3px;
+  font-size: 0.62rem;
+  line-height: 1.15;
+  font-variant: small-caps;
+  letter-spacing: 0.02em;
+}
+
+.large .caption {
+  font-size: var(--text-xs);
+}
+
+.goal {
+  font-size: 0.62rem;
+  font-style: italic;
+  line-height: 1.25;
+  color: var(--ink-faint);
+}
+
+.stamp:focus-visible,
+.empty:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* Stamped down onto the page: it drops in large and turned, then settles. */
+.stamping {
+  animation: stampDown 520ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+
+@keyframes stampDown {
+  0% {
+    opacity: 0;
+    transform: scale(1.8) rotate(-14deg);
+  }
+
+  60% {
+    opacity: 1;
+    transform: scale(0.94) rotate(2deg);
+  }
+
+  100% {
+    transform: scale(1) rotate(-3deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stamping {
+    animation: none;
+  }
+}

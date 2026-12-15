@@ -10,11 +10,14 @@ import type { DeparturesViewModel } from '@application/presenters/DeparturesPres
 import type { DirectivesViewModel } from '@application/presenters/DirectivesPresenter';
 import type { HudViewModel } from '@application/presenters/HudPresenter';
 import type { SavesViewModel } from '@application/presenters/SavesPresenter';
+import type { StampNoticeViewModel } from '@application/presenters/StampNoticePresenter';
+import type { StampsViewModel } from '@application/presenters/StampsPresenter';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
 import type { ViewViewModel } from '@application/presenters/ViewPresenter';
 import type { SavesController } from '@application/saves/SavesController';
 import type { NoteOption } from '@domain/notes/NoteOption';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useCallback, useState } from 'react';
+import { useKey } from './hooks/useKey';
 import { useViewModel } from './hooks/useViewModel';
 import { AntCard } from './screens/AntCard';
 import { CatchUpNotice } from './screens/CatchUpNotice';
@@ -22,10 +25,12 @@ import { ColonyHud } from './screens/ColonyHud';
 import { ColonyPanel } from './screens/ColonyPanel';
 import { DecisionNoteCard } from './screens/DecisionNoteCard';
 import { DepartureNotices } from './screens/DepartureNotices';
-import { AwaySummaryPage } from './screens/journal/AwaySummaryPage';
 import { ColonyClosingPage } from './screens/journal/ColonyClosingPage';
+import { BOOK_CLOSED, type BookState, FieldJournal } from './screens/journal/FieldJournal';
+import { JournalButton } from './screens/journal/JournalButton';
 import { NewGameDialog, type NewGameDialogProps } from './screens/NewGameDialog';
 import { SettingsMenu, type SettingsMenuProps } from './screens/SettingsMenu';
+import { StampNoticeCard } from './screens/StampNoticeCard';
 import { SaveFallbackNotice } from './screens/saves/SaveFallbackNotice';
 import { SavesPage } from './screens/saves/SavesPage';
 import { ViewSwitch } from './screens/ViewSwitch';
@@ -51,7 +56,7 @@ export interface AppProps {
     readonly controller: ColonyController;
   };
   /** The settings (M1-12); omitted where there is nothing to set. */
-  readonly settings?: Omit<SettingsMenuProps, 'onNewColony' | 'saves' | 'away'>;
+  readonly settings?: Omit<SettingsMenuProps, 'onNewColony' | 'saves'>;
   /** The saves page (M2-04), opened from the settings; omitted where nothing is saved. */
   readonly saves?: {
     readonly presenter: ViewModelSource<SavesViewModel>;
@@ -63,14 +68,17 @@ export interface AppProps {
     readonly onDismiss: (key: number) => void;
   };
   /**
-   * The journal's pages (M2-06): the latest absence's summary, opened again from the settings,
-   * and the closing page of a colony that died out.
+   * The journal's pages (M2-06): the latest absence's summary and the closing page of a colony
+   * that died out; the field journal's stamps and the card of new ones (M2-07).
    */
   readonly journal?: {
     readonly summary: ViewModelSource<AwaySummaryViewModel>;
     readonly onCloseSummary: () => void;
-    readonly onReopenSummary: () => void;
     readonly closing: ViewModelSource<ColonyClosingViewModel>;
+    readonly stamps: ViewModelSource<StampsViewModel>;
+    readonly onSeeStamps: () => void;
+    readonly stampNotice: ViewModelSource<StampNoticeViewModel>;
+    readonly onDismissStampNotice: () => void;
     /** The decision notes (M2-06b), among the news under the colony's card. */
     readonly notes?: ViewModelSource<DecisionNoteViewModel>;
     readonly onChooseNote?: (option: NoteOption) => void;
@@ -86,45 +94,23 @@ export interface AppProps {
 
 /** Root of the game UI: the 3D garden fills the background, the HUD sits on top. */
 export function App(props: AppProps) {
-  const { hud, view, antCard, directives, settings, departures, newGame, saves, scene } = props;
-  const { catchUp, journal } = props;
+  const { view, antCard, directives, newGame, saves, scene, catchUp, journal } = props;
   const [asking, setAsking] = useState(false);
   const [savesOpen, setSavesOpen] = useState(false);
+  const [book, setBook] = useState<BookState>(BOOK_CLOSED);
+  const toggleBook = useCallback(() => setBook((last) => ({ ...last, open: !last.open })), []);
+  useKey('j', journal ? toggleBook : null);
   const askNewGame = newGame && (() => setAsking(true));
-  const savesStatus = saves && { status: saves.presenter, onOpen: () => setSavesOpen(true) };
-  const away = journal && { summary: journal.summary, onOpen: journal.onReopenSummary };
   return (
     <main className={styles.app} data-testid="app-root">
       {scene}
-      <ColonyHud
-        hud={hud}
-        tools={
-          settings && (
-            <SettingsMenu {...settings} onNewColony={askNewGame} saves={savesStatus} away={away} />
-          )
-        }
-        news={
-          departures && (
-            <DepartureNotices
-              news={departures.presenter}
-              onOpen={(antId) => antCard?.selection.select(antId)}
-              onDismiss={departures.onDismiss}
-              onNewColony={askNewGame}
-              extra={
-                <>
-                  {journal?.notes && (
-                    <DecisionNoteCard
-                      notes={journal.notes}
-                      onChoose={(option) => journal.onChooseNote?.(option)}
-                      onDismiss={() => journal.onDismissNote?.()}
-                    />
-                  )}
-                  {saves && <SaveFallbackNotice saves={saves.presenter} />}
-                </>
-              }
-            />
-          )
-        }
+      <Hud
+        app={props}
+        book={book}
+        onToggleBook={toggleBook}
+        onOpenStamps={() => setBook({ open: true, tab: 'stamps' })}
+        onNewColony={askNewGame}
+        onSaves={() => setSavesOpen(true)}
       />
       {view && <ViewSwitch view={view.presenter} controller={view.controller} />}
       {antCard && <AntCard card={antCard.presenter} selection={antCard.selection} />}
@@ -132,6 +118,16 @@ export function App(props: AppProps) {
         <ColonyPanel panel={directives.presenter} controller={directives.controller} />
       )}
       {catchUp && <CatchUpNotice catchUp={catchUp} />}
+      {journal && (
+        <FieldJournal
+          book={book}
+          onBook={setBook}
+          stamps={journal.stamps}
+          onSeeStamps={journal.onSeeStamps}
+          summary={journal.summary}
+          onReadSummary={journal.onCloseSummary}
+        />
+      )}
       {journal && (
         <JournalPages
           journal={journal}
@@ -151,8 +147,94 @@ export function App(props: AppProps) {
   );
 }
 
+/** The colony's card: the book and the gear in its headline, the quiet news under it. */
+function Hud(props: {
+  app: AppProps;
+  book: BookState;
+  onToggleBook: () => void;
+  onOpenStamps: () => void;
+  onNewColony: (() => void) | undefined;
+  onSaves: () => void;
+}) {
+  const { hud, settings, saves, journal } = props.app;
+  const savesStatus = saves && { status: saves.presenter, onOpen: props.onSaves };
+  return (
+    <ColonyHud
+      hud={hud}
+      tools={
+        <span className={styles.tools}>
+          {journal && (
+            <BookButton
+              stamps={journal.stamps}
+              open={props.book.open}
+              onToggle={props.onToggleBook}
+            />
+          )}
+          {settings && (
+            <SettingsMenu {...settings} onNewColony={props.onNewColony} saves={savesStatus} />
+          )}
+        </span>
+      }
+      news={
+        <HudNews
+          app={props.app}
+          onOpenStamps={props.onOpenStamps}
+          onNewColony={props.onNewColony}
+        />
+      }
+    />
+  );
+}
+
+/** The book, with its dot while new stamps wait. */
+function BookButton(props: {
+  stamps: ViewModelSource<StampsViewModel>;
+  open: boolean;
+  onToggle: () => void;
+}) {
+  const { unseen } = useViewModel(props.stamps);
+  return <JournalButton open={props.open} news={unseen > 0} onToggle={props.onToggle} />;
+}
+
+/** The quiet news under the colony's card: departures, notes, new stamps, the save's fallback. */
+function HudNews(props: {
+  app: AppProps;
+  onOpenStamps: () => void;
+  onNewColony: (() => void) | undefined;
+}) {
+  const { departures, antCard, journal, saves } = props.app;
+  if (!departures) return null;
+  return (
+    <DepartureNotices
+      news={departures.presenter}
+      onOpen={(antId) => antCard?.selection.select(antId)}
+      onDismiss={departures.onDismiss}
+      onNewColony={props.onNewColony}
+      extra={
+        <>
+          {journal?.notes && (
+            <DecisionNoteCard
+              notes={journal.notes}
+              onChoose={(option) => journal.onChooseNote?.(option)}
+              onDismiss={() => journal.onDismissNote?.()}
+            />
+          )}
+          {journal && (
+            <StampNoticeCard
+              notice={journal.stampNotice}
+              onOpen={props.onOpenStamps}
+              onDismiss={journal.onDismissStampNotice}
+            />
+          )}
+          {saves && <SaveFallbackNotice saves={saves.presenter} />}
+        </>
+      }
+    />
+  );
+}
+
 /**
- * The summary first; once it is closed, the closing page of a colony that died out (it can be
+ * After the summary, the closing page of a colony that died out (it can be
  * closed to look at the garden; the news under the HUD keeps the way to a new colony).
  */
 function JournalPages(props: {
@@ -163,10 +245,8 @@ function JournalPages(props: {
   const { journal, onNewColony, onSaves } = props;
   const { open } = useViewModel(journal.summary);
   const [closingShut, setClosingShut] = useState(false);
-  if (open) {
-    return <AwaySummaryPage summary={journal.summary} onClose={journal.onCloseSummary} />;
-  }
-  if (closingShut) return null;
+  // The summary is on its page of the field journal until it is read.
+  if (open || closingShut) return null;
   return (
     <ColonyClosingPage
       closing={journal.closing}

@@ -7,6 +7,7 @@ import { type EpochMs, simMs } from '../core/units';
 import type { AbsenceRecord } from '../journal/AbsenceRecord';
 import type { WorkShares } from '../labor/WorkShares';
 import type { TemporaryDirectives } from '../notes/TemporaryDirectives';
+import type { MilestoneTracker } from '../progress/MilestoneTracker';
 import type { DayCycle } from '../time/DayCycle';
 import type { GameClockView } from '../time/GameClock';
 import type { TimeView } from '../time/TimeController';
@@ -78,6 +79,11 @@ export class Simulation {
   /** The player's split of the outside work, for queries (M1-08). */
   get shares(): WorkShares | null {
     return this.#state.shares;
+  }
+
+  /** The colony's stamps, for queries (M2-07). */
+  get progress(): MilestoneTracker | null {
+    return this.#state.progress;
   }
 
   /** A decision note's shift, for queries (M2-06b). */
@@ -228,6 +234,9 @@ export class Simulation {
     }
     if (state.day) {
       hasher.add(state.day);
+    }
+    if (state.progress) {
+      hasher.add(state.progress);
     }
     return hasher.digest();
   }

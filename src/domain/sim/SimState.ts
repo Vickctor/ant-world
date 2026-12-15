@@ -6,6 +6,7 @@ import type { Chronicle } from '../journal/Chronicle';
 import type { ColonyLabor } from '../labor/ColonyLabor';
 import type { WorkShares } from '../labor/WorkShares';
 import type { TemporaryDirectives } from '../notes/TemporaryDirectives';
+import type { MilestoneTracker } from '../progress/MilestoneTracker';
 import type { VoxelGrid } from '../soil/VoxelGrid';
 import type { DayCycle } from '../time/DayCycle';
 import type { GameClock } from '../time/GameClock';
@@ -53,4 +54,6 @@ export interface SimState {
   readonly day: DayCycle | null;
   /** The colony's journal: the latest absence's summary (M2-06). */
   readonly chronicle: Chronicle;
+  /** The colony's stamps (M2-07); null without a colony. */
+  readonly progress: MilestoneTracker | null;
 }

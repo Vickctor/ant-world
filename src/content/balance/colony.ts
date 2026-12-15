@@ -14,14 +14,26 @@ export const STARTING_COLONY = {
 } as const;
 
 /**
- * How big the colony grows for now (M2-01, ADR-0031): the MVP keeps about 300 ants as
- * individuals. The queen lays less from `crowdedFrom` of it (adults and young together) and
- * not at all at the limit; a pupa that has no room waits. M2-07 makes this the game's own
- * population control.
+ * How many live ants the game keeps (M2-01, ADR-0031): the MVP is made for about 300 ants as
+ * individuals, so their arrays hold this many, and a pupa that has no room waits.
  */
 export const COLONY_LIMITS = {
   maxAnts: 300,
-  crowdedFrom: 0.8,
+} as const;
+
+/**
+ * The room in the nest (M2-07, ADR-0041): the nest's cavities give it, as in life, and the
+ * queen lays less the fuller it is. Estimates: the starting nest's tunnels and chambers are
+ * about 18 cm³ in the slice, room for about 300 ants and young together (a worker's length
+ * cubed is about 60 mm³); the digging of M3 makes more.
+ */
+export const COLONY_ROOM = {
+  cavityMm3PerAnt: 60,
+  /** Laying is `1 − fill²`: three quarters at half full, half at 70%, a fifth at 90%. */
+  crowdingPower: 2,
+  maxAnts: COLONY_LIMITS.maxAnts,
+  /** The colony panel tells that the nest is filling up from this full. */
+  fillingFrom: 0.7,
 } as const;
 
 /**

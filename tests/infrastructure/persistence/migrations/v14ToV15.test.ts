@@ -5,6 +5,7 @@ import { SaveFormatError } from '@domain/sim/saveFields';
 import { MIGRATIONS } from '@infrastructure/persistence/migrations';
 import { V14_TO_V15 } from '@infrastructure/persistence/migrations/v14ToV15';
 import { V15_TO_V16 } from '@infrastructure/persistence/migrations/v15ToV16';
+import { V16_TO_V17 } from '@infrastructure/persistence/migrations/v16ToV17';
 import { describe, expect, it } from 'vitest';
 import { runSteps, sampleSave, saveTestSimulation } from '../../../support/saveFixtures';
 import { MATERIALS } from '../../../support/soilFixtures';
@@ -60,7 +61,10 @@ describe('V14_TO_V15', () => {
     const sample = sampleSave();
     const old = asVersion14(sample);
     expect(() => parseSaveGame(structuredClone(old), MATERIALS)).toThrow(SaveFormatError);
-    const parsed = parseSaveGame(V15_TO_V16.migrate(V14_TO_V15.migrate(old)), MATERIALS);
+    const parsed = parseSaveGame(
+      V16_TO_V17.migrate(V15_TO_V16.migrate(V14_TO_V15.migrate(old))),
+      MATERIALS,
+    );
     const workers = sample.world.colony?.ants.filter((ant) => ant.caste === 'worker').length;
     expect(parsed.world.colony?.record).toEqual({ peakWorkers: workers, hatched: 0 });
     expect(parsed.chronicle).toEqual({ lastAbsence: null });

@@ -40,6 +40,7 @@ export function serialize(state: SimState, scheduler: SystemScheduler, pendingMs
       ? { workShares: state.shares.data(), shift: state.temporary?.data() ?? null }
       : null,
     chronicle: state.chronicle.data(),
+    progress: state.progress ? { stamps: state.progress.data() } : null,
   };
 }
 

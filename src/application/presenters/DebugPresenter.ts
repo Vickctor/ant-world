@@ -171,7 +171,7 @@ export class DebugPresenter extends Presenter<DebugViewModel> {
       larvae: info.larvae,
       pupae: info.pupae,
       ants: info.ants,
-      maxAnts: info.maxAnts,
+      room: info.room,
       perDay: round(info.laying.perDay, 0.1),
       factors,
       warmth: round(info.warmth, 0.01),
@@ -191,7 +191,7 @@ export class DebugPresenter extends Presenter<DebugViewModel> {
       previous.larvae === next.larvae &&
       previous.pupae === next.pupae &&
       previous.ants === next.ants &&
-      previous.maxAnts === next.maxAnts &&
+      previous.room === next.room &&
       previous.perDay === next.perDay &&
       previous.warmth === next.warmth &&
       previous.fed === next.fed &&

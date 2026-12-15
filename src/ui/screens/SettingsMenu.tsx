@@ -1,6 +1,5 @@
 import type { SettingsController } from '@application/controllers/SettingsController';
 import { QUALITY_TIERS } from '@application/ports/SettingsStore';
-import type { AwaySummaryViewModel } from '@application/presenters/AwaySummaryPresenter';
 import type { SavesViewModel } from '@application/presenters/SavesPresenter';
 import type { SettingsViewModel } from '@application/presenters/SettingsPresenter';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
@@ -22,11 +21,6 @@ export interface SettingsMenuProps {
     readonly status: ViewModelSource<SavesViewModel>;
     readonly onOpen: () => void;
   };
-  /** The latest absence's summary, to read again (M2-06); absent where there is none. */
-  readonly away?: {
-    readonly summary: ViewModelSource<AwaySummaryViewModel>;
-    readonly onOpen: () => void;
-  };
 }
 
 /**
@@ -35,7 +29,7 @@ export interface SettingsMenuProps {
  * colony with the way to a new one (M2-03), and the saving with the way to the saves (M2-04).
  */
 export function SettingsMenu(props: SettingsMenuProps) {
-  const { settings, controller, onReload, onNewColony, saves, away } = props;
+  const { settings, controller, onReload, onNewColony, saves } = props;
   const [open, setOpen] = useState(false);
   const vm = useViewModel(settings);
   return (
@@ -80,15 +74,6 @@ export function SettingsMenu(props: SettingsMenuProps) {
               })
             }
           />
-          {away && (
-            <AwayRow
-              summary={away.summary}
-              onOpen={() => {
-                setOpen(false);
-                away.onOpen();
-              }}
-            />
-          )}
           {saves && (
             <SavesStatus
               saves={saves.status}
@@ -213,26 +198,6 @@ function ColonyRow(props: { vm: SettingsViewModel; onNewColony: (() => void) | u
           </button>
         </div>
       )}
-    </div>
-  );
-}
-
-/** The latest absence's summary, while the game keeps one (M2-06). */
-function AwayRow(props: { summary: ViewModelSource<AwaySummaryViewModel>; onOpen: () => void }) {
-  const { record } = useViewModel(props.summary);
-  if (!record) return null;
-  return (
-    <div className={styles.row}>
-      <h3 className={styles.heading}>{t('settings.away')}</h3>
-      <p className={styles.hint}>{t('settings.awayHint')}</p>
-      <button
-        type="button"
-        className={styles.tier}
-        onClick={props.onOpen}
-        data-testid="settings-away-summary"
-      >
-        {t('settings.awayOpen')}
-      </button>
     </div>
   );
 }

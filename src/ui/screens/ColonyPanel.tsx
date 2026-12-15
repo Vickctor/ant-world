@@ -80,6 +80,11 @@ export function ColonyPanel({ panel: source, controller }: ColonyPanelProps) {
       <p className={styles.hint}>{t('directives.sharesHint')}</p>
       <Shares model={model} controller={controller} />
       {model.shift && <ShiftLine shift={model.shift} />}
+      {model.filling && (
+        <p className={styles.filling} data-testid="colony-panel-filling">
+          {t('directives.filling')}
+        </p>
+      )}
       <Marks model={model} controller={controller} />
     </section>
   );

@@ -11,11 +11,12 @@ import type { BroodDevelopment } from '@domain/rules/BroodDevelopment';
 import { emptyLayingFactors, type QueenLaying } from '@domain/rules/QueenLaying';
 import type { BroodInfo } from '../SimulationPort';
 
-/** The young's rules (M2-01), for the laying and the larvae's food; and the colony's limit. */
+/** The young's rules (M2-01), for the laying and the larvae's food; and the nest's room. */
 export interface BroodParts {
   readonly laying: QueenLaying;
   readonly development: BroodDevelopment;
-  readonly maxAnts: number;
+  /** How many ants and young the nest has room for (M2-07, NestRoom). */
+  readonly room: { readonly room: number };
   /** The brood chambers (M2-02): their zone and depth below the ground (mm). */
   readonly chambers?: readonly { readonly zone: number; readonly depthMm: number }[];
 }
@@ -54,7 +55,7 @@ export class BroodAnswers {
       warmth: parts?.development.report.warmth ?? 1,
       fed: parts?.development.report.fed ?? 1,
       ants: colony.population.size,
-      maxAnts: parts?.maxAnts ?? colony.population.size,
+      room: parts?.room.room ?? 0,
       nurses: brood.nurses,
       nursesWanted: brood.nursesWanted,
       care: brood.care,

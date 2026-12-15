@@ -13,6 +13,7 @@ import type { SavedChronicle } from '../journal/Chronicle';
 import type { SavedLabor } from '../labor/ColonyLabor';
 import type { ShareTable } from '../labor/WorkShares';
 import type { SavedShift } from '../notes/TemporaryDirectives';
+import type { SavedStamps } from '../progress/MilestoneTracker';
 import type { SoilMaterialId } from '../soil/SoilMaterial';
 import type { SavedDay } from '../time/DayCycle';
 import type { GamePhase } from '../time/GamePhase';
@@ -27,7 +28,7 @@ import type { SystemTiming } from './SystemScheduler';
  * refused (ADR-0018). Raising it needs a migration and a golden save of the old version
  * (`tests/golden-saves`).
  */
-export const SAVE_SCHEMA_VERSION = 16;
+export const SAVE_SCHEMA_VERSION = 17;
 
 /**
  * The whole model as plain data: what `serialize` writes and `hydrate` reads. Typed arrays
@@ -49,6 +50,13 @@ export interface SaveGame {
   readonly directives: SavedDirectives | null;
   /** The latest absence's summary (schema 15, M2-06). */
   readonly chronicle: SavedChronicle;
+  /** The colony's progress (schema 17, M2-07): its stamps; null without a colony. */
+  readonly progress: SavedProgress | null;
+}
+
+export interface SavedProgress {
+  /** The field journal's stamps. */
+  readonly stamps: SavedStamps;
 }
 
 export interface SavedDirectives {

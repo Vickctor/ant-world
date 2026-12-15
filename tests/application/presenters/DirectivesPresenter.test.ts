@@ -32,7 +32,10 @@ function setup() {
   });
   const port = new LocalSimulationPort(simulation, events);
   const controller = new ColonyController(port, 30);
-  const presenter = new DirectivesPresenter(port, controller, RULES.maxMarks);
+  const presenter = new DirectivesPresenter(port, controller, {
+    maxMarks: RULES.maxMarks,
+    fillingFrom: 0.7,
+  });
   let tick = 0;
   const step = () => {
     port.step(wallAt(++tick));
@@ -84,5 +87,30 @@ describe('DirectivesPresenter', () => {
     expect(presenter.getSnapshot().rejection).toBeNull();
     expect(presenter.getSnapshot().marks).toEqual([{ id: 1, kind: 'avoid' }]);
     presenter.dispose();
+  });
+});
+
+describe('DirectivesPresenter, the nest’s room', () => {
+  it('tells when the ants and young fill the nest from the given share', () => {
+    const { port, controller } = setup();
+    const brood = { ants: 0, eggs: 0, larvae: 0, pupae: 0, room: 100 };
+    const query = port.query.bind(port);
+    port.query = ((q: Parameters<typeof port.query>[0]) =>
+      q.type === 'Brood' ? brood : query(q)) as typeof port.query;
+    const presenter = new DirectivesPresenter(port, controller, { maxMarks: 3, fillingFrom: 0.7 });
+    presenter.refresh();
+    expect(presenter.getSnapshot().filling).toBe(false);
+    Object.assign(brood, { ants: 50, eggs: 10, larvae: 5, pupae: 4 });
+    presenter.refresh();
+    expect(presenter.getSnapshot().filling).toBe(false);
+    brood.pupae = 5;
+    presenter.refresh();
+    expect(presenter.getSnapshot().filling).toBe(true);
+  });
+
+  it('never tells it where the room is not known', () => {
+    const { presenter } = setup();
+    presenter.refresh();
+    expect(presenter.getSnapshot().filling).toBe(false);
   });
 });
