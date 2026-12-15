@@ -1,0 +1,81 @@
+/*
+ * Among the quiet news under the colony's card. It comes in at once and fades in its last
+ * fifth, as its two minutes run out (the durations are set inline: appear, fade).
+ */
+.note {
+  margin: 0;
+  min-width: 0;
+  padding: var(--space-2) var(--space-3) var(--space-3);
+  background: linear-gradient(var(--paper), var(--paper-deep));
+  border: 1px solid var(--paper-edge);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  animation-name: appear, fade;
+  animation-timing-function: ease-out, linear;
+  animation-fill-mode: both;
+}
+
+@keyframes appear {
+  from {
+    transform: translateY(-0.25rem);
+  }
+
+  to {
+    transform: none;
+  }
+}
+
+@keyframes fade {
+  0%,
+  80% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0.4;
+  }
+}
+
+.question {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-sm);
+  font-style: italic;
+  color: var(--ink);
+}
+
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.option,
+.keep {
+  padding: var(--space-1) var(--space-2);
+  font: inherit;
+  font-size: var(--text-sm);
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--paper-edge);
+  border-radius: var(--radius-card);
+  cursor: pointer;
+}
+
+.option {
+  font-weight: 700;
+}
+
+.keep {
+  color: var(--ink-soft);
+}
+
+.option:hover,
+.keep:hover {
+  background: var(--paper-deep);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .note {
+    animation: none;
+  }
+}

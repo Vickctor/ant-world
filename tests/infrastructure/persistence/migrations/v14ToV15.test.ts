@@ -4,13 +4,15 @@ import type { SaveGame } from '@domain/sim/SaveGame';
 import { SaveFormatError } from '@domain/sim/saveFields';
 import { MIGRATIONS } from '@infrastructure/persistence/migrations';
 import { V14_TO_V15 } from '@infrastructure/persistence/migrations/v14ToV15';
+import { V15_TO_V16 } from '@infrastructure/persistence/migrations/v15ToV16';
 import { describe, expect, it } from 'vitest';
 import { runSteps, sampleSave, saveTestSimulation } from '../../../support/saveFixtures';
 import { MATERIALS } from '../../../support/soilFixtures';
 
-/** `save` as version 14 wrote it: without the chronicle and the colony's record. */
+/** `save` as version 14 wrote it: without the chronicle, the colony's record and the shift. */
 function asVersion14(save: SaveGame): unknown {
-  const { chronicle: _chronicle, ...older } = save;
+  const { chronicle: _chronicle, directives, ...rest } = save;
+  const older = { ...rest, directives: directives && { workShares: directives.workShares } };
   const colony = save.world.colony;
   if (!colony) throw new Error('a colony expected');
   const { record: _record, ...colonyOf14 } = colony;
@@ -20,7 +22,7 @@ function asVersion14(save: SaveGame): unknown {
 describe('V14_TO_V15', () => {
   it('is the step from version 14 to 15, and part of the chain', () => {
     expect([V14_TO_V15.from, V14_TO_V15.to]).toEqual([14, 15]);
-    expect(MIGRATIONS.at(-1)).toBe(V14_TO_V15);
+    expect(MIGRATIONS).toContain(V14_TO_V15);
   });
 
   it('gives the game no summary yet, and the colony a record of the workers it has', () => {
@@ -58,7 +60,7 @@ describe('V14_TO_V15', () => {
     const sample = sampleSave();
     const old = asVersion14(sample);
     expect(() => parseSaveGame(structuredClone(old), MATERIALS)).toThrow(SaveFormatError);
-    const parsed = parseSaveGame(V14_TO_V15.migrate(old), MATERIALS);
+    const parsed = parseSaveGame(V15_TO_V16.migrate(V14_TO_V15.migrate(old)), MATERIALS);
     const workers = sample.world.colony?.ants.filter((ant) => ant.caste === 'worker').length;
     expect(parsed.world.colony?.record).toEqual({ peakWorkers: workers, hatched: 0 });
     expect(parsed.chronicle).toEqual({ lastAbsence: null });

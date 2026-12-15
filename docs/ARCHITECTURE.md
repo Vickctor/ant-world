@@ -114,7 +114,8 @@ hangyavilag/
                             PrivationPace, Aging, CorpseDecay (M2-03); később Mold
       labor/                WorkKind, JobBoard (+ Job), DemandPlanner, LaborAllocator, LaborModel, AgentLabor,
                             AntAgents (a hangyák munkaállapota), NpcBrain, ColonyLabor (a mentett munka),
-                            LaborSystems, LaborActivities, TripStats, WorldOps, TendingSwitch (M2-05)
+                            LaborSystems, LaborActivities, TripStats, WorldOps, TendingSwitch (M2-05), laborWorld
+                            (a beosztó világa) és WorkerOrder (a kimenők sorrendje, M2-06b)
         away/               a távolléti munka (M2-05): ThroughputLabor, AwayStep, AwayCrew, AwayRoster,
                             AwayDiscovery, AwayWork, AwayNursing, AwayTrips, DeedTally, AgentReseater
         brain/              az NpcBrain megbízásai (M2-02b): Errand, BrainKit (közös mozdulatok), BrainContext,
@@ -131,8 +132,9 @@ hangyavilag/
       nav/                  NavGraph, NavSpace, Adjacency, DistanceField (+ FieldBuilder), Pathfinder, Occupancy
       nest/                 NestArchitect, DigPlan
       progress/             MilestoneTracker (bélyegzők), ReserveLedger, Upgrades, ColonyTraits; az ADR-0034-gyel:
-                            ColonyProjects (épülő fejlesztések), Observations (megfigyelések), DecisionNotes és
-                            TemporaryDirectives (döntési jegyzetek és az ideiglenes eltolás)
+                            ColonyProjects (épülő fejlesztések), Observations (megfigyelések)
+      notes/                a döntési jegyzetek eltolása (M2-06b, ADR-0039): NoteOption, TemporaryDirectives,
+                            DirectiveLens, NoteOccasions, ShiftSystem, noteCommandHandlers, parseSavedShift
       journal/              a kolónia naplója (M2-06): AbsenceRecord (a legutóbbi távollét összefoglalója),
                             Chronicle, journalCommandHandlers (SeeAbsence), parseSavedChronicle
       sim/                  Simulation, SimState, SimSystem, SystemScheduler, timing, Command, CommandHandler,
@@ -147,7 +149,8 @@ hangyavilag/
       presenters/           Presenter, PresenterScheduler, ViewModelSource, HudPresenter, DebugPresenter, ViewPresenter,
                             SettingsPresenter, AntCardPresenter, DeparturesPresenter (halálhír-sorok, M2-03),
                             LossesDebugPresenter, CatchUpPresenter és AwayDebugPresenter (M2-05),
-                            AwaySummaryPresenter és ColonyClosingPresenter (M2-06), JournalPresenter, UpgradesPresenter,
+                            AwaySummaryPresenter és ColonyClosingPresenter (M2-06), DecisionNotePresenter (M2-06b),
+                            JournalPresenter, UpgradesPresenter,
                             SavesPresenter (M2-04)
       saves/                SavesController (a mentések oldalának műveletei), saveSummary (M2-04)
       queries/              a port válaszai területenként (colonyAnswers, laborAnswers, BroodAnswers; M2-03;
@@ -155,9 +158,11 @@ hangyavilag/
       loop/                 GameLoop, TimeKeeper, GapPolicy, DiscardGapPolicy (a mérőjelenetnek), FrameStats, SampleWindow, loopTiming
       catchup/              a rés pótlása (M2-05): CatchUpGapPolicy, CatchUpPlan, CatchUpRun, AwayDriver,
                             LocalAwayDriver, AwayJournal; AbsenceJournal és AbsenceLedgers (az összefoglaló, M2-06)
+      notes/                noteOccasions (a döntési jegyzetek alkalmai a port válaszaiból, M2-06b)
       sim/                  TimedSystem (egy rendszer futásidejének mérése a panelnek)
       soil/                 SoilMeshSync (a változásnaplóból hálózási kérések, az eredmények a nézetnek)
-      SimulationPort.ts  SimulationDriver.ts  LocalSimulationPort.ts  SnapshotBuffer.ts  SaveService.ts
+      SimulationPort.ts (+ gardenInfo: a kert és a munka válaszai)  SimulationDriver.ts  LocalSimulationPort.ts
+      SnapshotBuffer.ts  SaveService.ts
       AudioDirector.ts  newGame.ts (az új játék választása: nevek és mód, M2-03)
     meshing/                surfaceNets.ts, padding.ts
     infrastructure/
@@ -489,13 +494,16 @@ interface ReserveLedger {
 
 - **Arányok** (M1-08, [ADR-0026](adr/0026-munkamegosztas-es-jelolesek.md)): a kint dolgozók létszámából minden munkafajta legfeljebb a saját részét kapja (kvóta, legnagyobb maradék). Ami 0%, azt nem végzik; a fel nem használt kvóta a fészekben marad. A felderítésnek nincs aránya. Az egyedi hangya a kvótán belül továbbra is maga választ.
 - **Jelölések:** a „gyűjtsetek itt” jelölésen belüli munkák pontszáma háromszoros, és a felderítők arra is járnak. A „kerüljétek” területre nem kerül munka, és az útkeresés ott cellánkénti többletköltséggel számol (nem fal). A bejárat környéke nem jelölhető kerülendőnek. Legfeljebb 8 jelölés, 15–60 mm sugárral.
-- A mentésben a `directives.workShares` és a `world.marks` tartja (7-es séma).
+- A mentésben a `directives.workShares` és a `world.marks` tartja (7-es séma); egy döntési jegyzet futó eltolását a `directives.shift` (16-os séma).
 - A fejlesztések adatként élnek (`content/upgrades`): anyag és munka, feltétel (bélyegző), hatás. A modell a faj értékeit mindig a `ColonyTraits` szorzóival együtt olvassa, így egy új fejlesztés új adatsor, nem új `if`-ág.
 - **Valósághű fejlesztések** (M2-08, [ADR-0034](adr/0034-fejlesztesek-megfigyelesek-es-kerti-ev.md)): minden fejlesztés egy valódi hangyaviselkedés vagy építmény, és a hangyák idővel valósítják meg.
   - A `StartProject` parancs egy `ColonyProject`-et indít: a tartalékból anyagot, a dolgozóktól munkát kér, és halad. Az építés térbeli munka (távollétben a mért útidőből), a biológiai fejlesztés szabály.
   - A kész fejlesztés a `ColonyTraits`-en át hat, vagy az egyedeken: a bőven etetett lárvákból kikelő dolgozó mérete a kikeléskor dől el, és a hangya adata lesz.
 - **Megfigyelések** (M2-07b): mindig három nyitott feladat a `content/observations` feltételeiből, a kolónia állapota és az évszak szerint. A `RecordObservation` parancsot a modell a tick határán ellenőrzi a hangya tevékenységén; a nézet nem dönt. Az állapot (`progress.observations`) mentve van.
-- **Döntési jegyzetek** (M2-06b): a `DecisionNotes` rendszer egy alkalomnál jegyzetet nyit (legfeljebb egyet). A `ChooseNote` parancs `TemporaryDirectives`-t ad: az arányok és a jelölések eltolása egy lejárati feltétellel. A lejárat szabály, így élőben és távollétben ugyanakkor áll vissza; távollétben nem nyílik jegyzet. Válasz nélkül az állapot nem változik.
+- **Döntési jegyzetek** (M2-06b, [ADR-0039](adr/0039-donesi-jegyzetek-es-ideiglenes-eltolas.md)): közelgő esőnél, sok lárvánál és kevés fehérjénél, sok hulladéknál a felület (`DecisionNotePresenter`) egy csendes jegyzetet nyit, legfeljebb egyet, két jegyzet között legalább egy kerti órával; 2 valós perc után válasz nélkül elmegy. A jegyzet nincs a modellben: válasz nélkül az állapot nem változik.
+  - A válasz a `ChooseNote { option }` parancs. A `TemporaryDirectives` tartja az eltolást (kezdet, legkésőbbi vég, kerti időben; mentve, eltolás közben a hash része).
+  - A munka a `DirectiveLens`-en át olvassa az arányt: a választott munka legalább 70%-ot kap (a többi arányosan csökken), a fejés a gyűjtéshez kerülhet, a pihenők kimehetnek (mozgósítás: a kint dolgozók korlátja a legmagasabb), vagy mindenki bent maradhat. A játékos saját aránya közben nem változik; a `SetWorkShares` véget vet az eltolásnak.
+  - A vége szabály (`ShiftSystem`): az eső kezdete, a fehérje vagy a tisztaság mérőjének visszatérése, legkésőbb 3 kerti óra. Élőben és távollétben ugyanaz a lencse és ugyanaz a szabály fut; távollétben nem nyílik jegyzet.
 - **Életrajz** (M2-03): a hangya számlálói (falatok, fejőutak, etetett fiókák) és „elsői” az `Ant` adatai, a mentés és a hash része. Távollétben a `ThroughputLabor` arányában nőnek.
 
 ## Idő és szimulációs ciklus
@@ -932,7 +940,7 @@ type Command =
   | { type: 'SetWorkShares'; shares: ShareTable }      // M1-08: egész százalékok, összegük 100
   | { type: 'MarkSurface'; kind: 'gather' | 'avoid'; x: Mm; z: Mm; radiusMm: Mm }   // M1-08: a kertben
   | { type: 'ClearMark'; markId: MarkId }
-  | { type: 'ChooseNote'; noteId: NoteId; option: number }   // M2-06b: döntési jegyzet (ADR-0034)
+  | { type: 'ChooseNote'; option: NoteOption }          // M2-06b: döntési jegyzet válasza (ADR-0039)
   | { type: 'RecordObservation'; antId: AntId; task: ObservationId }   // M2-07b: megfigyelés
   | { type: 'StartProject'; upgrade: UpgradeId }        // M2-08: fejlesztés indítása (a BuyUpgrade helyett)
   | { type: 'MarkChamber'; purpose: ChamberPurpose; cell: CellId }   // M3-tól
@@ -1027,7 +1035,7 @@ A `SnapshotBuffer` (application) a két utolsó pillanatképet tartja: a szimul�
 - **Akciók:** a komponensek a vezérlőket hívják (`ColonyController.setShare(...)`, `.arm('avoid')`), soha nem a modellt. A vezérlő állapota (melyik jelölőeszköz van bekapcsolva) a felületé, nem a modellé.
 - **Fordítás:** `ui/i18n/hu.ts` típusos kulcsokkal; a `t('needs.sugar.low')` hiányzó kulcsnál fordítási hibát ad. Később egy `en.ts` hozzáadható.
 - **Stílus:** CSS Modules és CSS-változós design tokenek (`styles/tokens.css`) a természetbúvár-napló stílushoz; ikonok SVG-ben.
-- **Beállítások** (M1-12, [ADR-0030](adr/0030-napszak-harmat-es-beallitasok.md)): a HUD fogaskereke nyitja. A `SettingsController` a kolónia beállítását parancsként küldi (napszakkövetés, a mentésben), a gépét a `SettingsStore` porton át menti (minőségi fokozat, `localStorage`). A fokozatot a 3D nézet induláskor olvassa, ezért egy váltás újratöltés után érvényes; a `SettingsPresenter` ezt jelzi.
+- **Beállítások** (M1-12, [ADR-0030](adr/0030-napszak-harmat-es-beallitasok.md)): a HUD fogaskereke nyitja. A `SettingsController` a kolónia beállítását parancsként küldi (napszakkövetés, a mentésben), a gépét a `SettingsStore` porton át menti (minőségi fokozat, és az M2-06b-től a döntési jegyzetek kapcsolója, `localStorage`). A fokozatot a 3D nézet induláskor olvassa, ezért egy váltás újratöltés után érvényes; a `SettingsPresenter` ezt jelzi.
 
 ## Infrastruktúra
 

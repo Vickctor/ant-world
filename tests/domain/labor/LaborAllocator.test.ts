@@ -104,6 +104,12 @@ describe('LaborAllocator', () => {
     expect(allocator.outsideCap(colony(40, 0), jobs, 0.01)).toBe(1);
   });
 
+  it('sends half of the workers out on a decision note’s rally, the night share still kept (M2-06b)', () => {
+    const jobs = new JobBoard();
+    expect(allocator.outsideCap(colony(), jobs, 1, true)).toBe(6);
+    expect(allocator.outsideCap(colony(), jobs, 0.5, true)).toBe(3);
+  });
+
   it('calls the youngest of those outside home at night when no shares split the work', () => {
     const agents = new AntAgents(colony());
     const order = oldestFirst(agents);

@@ -35,13 +35,8 @@ import { Scouting } from './brain/Scouting';
 import { Tending } from './brain/Tending';
 import type { DemandPlanner } from './DemandPlanner';
 import type { JobBoard } from './JobBoard';
-import {
-  type AntWhereabouts,
-  CHOICE_JOB,
-  CHOICE_NURSE,
-  CHOICE_SCOUT,
-  type LaborAllocator,
-} from './LaborAllocator';
+import { CHOICE_JOB, CHOICE_NURSE, CHOICE_SCOUT, type LaborAllocator } from './LaborAllocator';
+import type { AntWhereabouts } from './laborWorld';
 import type { TripStats } from './TripStats';
 import type { WorldOps } from './WorldOps';
 

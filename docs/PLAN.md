@@ -83,7 +83,7 @@ A hangyák önállóak: maguk választanak munkát a kor szerinti munkamegosztá
 | Kamrajelölés | A szeletben: fiókakamra, készletkamra, telelőkamra helye | MVP (az ásással, M3) |
 | Bejárat lezárása | A dolgozók földdel eltömik a bejáratot (télen, nagy esőben) | MVP |
 | Adagolás | Mennyit fogyasszon a kolónia a tartalékból (főleg télen) | MVP |
-| Döntési jegyzet | A napló egy alkalomnál két-három lehetőséget kínál; a választás ideiglenesen eltolja az arányokat és a jelöléseket, válasz nélkül lejár | MVP (M2-06b) |
+| Döntési jegyzet | A napló egy alkalomnál (eső közeleg, sok lárva és kevés fehérje, sok hulladék) két-három lehetőséget kínál; a választás ideiglenesen eltolja a munkamegosztást, kiküldi a pihenőket vagy bent tartja a hangyákat; válasz nélkül lejár | MVP (M2-06b) |
 | Fejlesztések | A tartalékból indított, valósághű fejlesztések, amiket a hangyák idővel megvalósítanak | MVP |
 
 Egy-egy hangyát kijelölhetsz, elnevezhetsz és követhetsz, de nem irányíthatod egyenként. Ez a hangya-mód dolga lesz.
@@ -378,5 +378,5 @@ A sorrend kockázat-első: előbb a technikai mérések, aztán az élő kert eg
 | Zene- és hangforrások | M5-01, a te jóváhagyásoddal |
 | Az MVP 5–6 fejlesztésének végleges listája és forrásai | M2-08 elején |
 | A kerti év évszakhossza és kezdése (alapítás vagy kis kolónia) | M4-01 és M4-05 |
-| A döntési jegyzetek gyakorisága | M2-06b, kipróbálással |
+| A döntési jegyzetek küszöbei (fehérje, hulladék, eső) | M2-09, kipróbálással |
 | Magyarországon védett hangyafajok | A lexikon megírása előtt, hivatalos forrásból |

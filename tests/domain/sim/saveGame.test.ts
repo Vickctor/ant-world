@@ -185,7 +185,10 @@ describe('parseSaveGame', () => {
 
   it('keeps the player’s split of the work and marks on the garden', () => {
     const save = sampleSave();
-    expect(save.directives).toEqual({ workShares: { forage: 60, tend: 40, clean: 0 } });
+    expect(save.directives).toEqual({
+      workShares: { forage: 60, tend: 40, clean: 0 },
+      shift: null,
+    });
     expect(save.world.marks).toEqual({
       nextId: 4,
       marks: [

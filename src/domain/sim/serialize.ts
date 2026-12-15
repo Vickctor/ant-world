@@ -36,7 +36,9 @@ export function serialize(state: SimState, scheduler: SystemScheduler, pendingMs
       moisture: state.moisture ? state.moisture.save() : null,
       day: state.day ? state.day.save() : null,
     },
-    directives: state.shares ? { workShares: state.shares.data() } : null,
+    directives: state.shares
+      ? { workShares: state.shares.data(), shift: state.temporary?.data() ?? null }
+      : null,
     chronicle: state.chronicle.data(),
   };
 }

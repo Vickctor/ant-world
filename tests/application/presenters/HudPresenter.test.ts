@@ -43,6 +43,7 @@ function setup(phase: GamePhase, withColony = false) {
       aphids: null,
       labor: null,
       shares: null,
+      temporary: null,
       marks: null,
       weather: null,
       moisture: null,

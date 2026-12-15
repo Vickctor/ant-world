@@ -1,15 +1,27 @@
 import type { WeatherKind } from '../climate/Weather';
 import type { Colony } from '../colony/Colony';
+import type { SimState } from '../sim/SimState';
 import type { SimSystem, SystemContext } from '../sim/SimSystem';
 import { ECONOMY_PERIOD_MS, NPC_PERIOD_MS } from '../sim/timing';
 import type { BrainContext } from './brain/BrainContext';
 import type { ColonyLabor } from './ColonyLabor';
 import type { DemandPlanner } from './DemandPlanner';
 import type { LaborModel } from './LaborModel';
+import type { WorkShares } from './WorkShares';
 
 /** How fast the colony's ants walk now, 0 … 1 (M2-03: hunger and thirst slow them). */
 export interface Pacer {
   paceOf(colony: Colony): number;
+}
+
+/**
+ * The player's directives as the colony works to them now (M2-06b): a decision note's shift
+ * may move the split, send the reserve out or keep everyone in for a while.
+ */
+export interface DirectiveView {
+  shares(state: SimState): WorkShares | null;
+  rally(state: SimState): boolean;
+  stayIn(state: SimState): boolean;
 }
 
 /**
@@ -24,32 +36,40 @@ export class NpcSystem implements SimSystem {
   /** Weather that keeps the ants in (M1-09). */
   readonly #shelter: readonly WeatherKind[];
   readonly #pacer: Pacer | null;
+  readonly #directives: DirectiveView | null;
 
   constructor(
     labor: LaborModel,
     ctx: BrainContext,
     shelter: readonly WeatherKind[] = [],
     pacer: Pacer | null = null,
+    directives: DirectiveView | null = null,
   ) {
     this.#labor = labor;
     this.#ctx = ctx;
     this.#shelter = shelter;
     this.#pacer = pacer;
+    this.#directives = directives;
   }
 
   update(context: SystemContext): void {
-    const { colony, food, aphids, shares, marks, weather, day } = context.state;
+    const state = context.state;
+    const { colony, food, aphids, shares, marks, weather, day } = state;
     if (!colony || !food) return;
     const ctx = this.#ctx;
+    const directives = this.#directives;
     ctx.colony = colony;
     ctx.food = food;
     ctx.aphids = aphids;
-    ctx.shares = shares;
+    ctx.shares = directives ? directives.shares(state) : shares;
     ctx.marks = marks;
     // Rain keeps the ants in (M1-09); so does the midday rest in drought or heat, and at night
-    // fewer go out, while the ants follow the time of day (M1-12).
+    // fewer go out, while the ants follow the time of day (M1-12); and a note's answer (M2-06b).
     ctx.sheltering =
-      (weather !== null && this.#shelter.includes(weather.kind)) || (day?.middayRest ?? false);
+      (weather !== null && this.#shelter.includes(weather.kind)) ||
+      (day?.middayRest ?? false) ||
+      (directives?.stayIn(state) ?? false);
+    ctx.rally = directives?.rally(state) ?? false;
     ctx.outsideShare = day?.outsideShare ?? 1;
     ctx.resting = day?.resting ?? false;
     ctx.pace = this.#pacer ? this.#pacer.paceOf(colony) : 1;

@@ -13,9 +13,11 @@ export function isQualityTier(value: unknown): value is QualityTier {
  */
 export interface DeviceSettings {
   readonly quality: QualityTier;
+  /** Whether the journal offers decision notes (M2-06b). */
+  readonly notes: boolean;
 }
 
-export const DEFAULT_DEVICE_SETTINGS: DeviceSettings = { quality: 'medium' };
+export const DEFAULT_DEVICE_SETTINGS: DeviceSettings = { quality: 'medium', notes: true };
 
 /** Where the device's settings are kept (port; the browser keeps them in its local storage). */
 export interface SettingsStore {

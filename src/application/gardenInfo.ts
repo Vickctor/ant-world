@@ -1,0 +1,115 @@
+import type { JobKind, WorkKind } from '@domain/labor/WorkKind';
+import type { NoteOption } from '@domain/notes/NoteOption';
+import type { FoodKind } from '@domain/world/FoodItem';
+import type { MarkKind } from '@domain/world/MarkRegistry';
+
+/*
+ * The port's answers about the garden and the colony's work outside (M1-05 … M1-08, M2-06b),
+ * apart from `SimulationPort` (ADR-0033).
+ */
+
+/** A piece of food in the garden, as plain data for the 3D view (M1-05). */
+export interface FoodItemInfo {
+  readonly id: number;
+  readonly kind: FoodKind;
+  readonly scale: number;
+  readonly x: number;
+  readonly z: number;
+  readonly yaw: number;
+  readonly spoiled: boolean;
+  /** How much of it is left, 1 when untouched (the ants take from it, M1-06). */
+  readonly left: number;
+}
+
+/** The garden's food; `version` changes whenever the list or an item's look does. */
+export interface FoodInfo {
+  readonly version: number;
+  readonly items: readonly FoodItemInfo[];
+}
+
+/** One job on the colony's board, as plain data. */
+export interface JobInfo {
+  readonly id: number;
+  readonly kind: JobKind;
+  /** The food it is about, if it still lies there; null for cleaning. */
+  readonly food: FoodKind | null;
+  readonly slots: number;
+  readonly taken: number;
+}
+
+/** One kind of trip: how many brought food home, and their average (ms; null before one). */
+export interface TripInfo {
+  readonly count: number;
+  readonly meanMs: number | null;
+}
+
+/** The colony's work at a glance (M1-06): who is out, the jobs, the trip times. */
+export interface LaborInfo {
+  /** Workers scouting the garden. */
+  readonly scouts: number;
+  /** Workers hauling food (on their way, at the food, carrying, handing over). */
+  readonly haulers: number;
+  /** Workers tending aphids, or on their way to them or home with honeydew (M1-07). */
+  readonly tenders: number;
+  /** Workers taking the nest's waste out to the midden (M1-10). */
+  readonly cleaners: number;
+  /** Workers carrying food home now. */
+  readonly carrying: number;
+  readonly jobs: readonly JobInfo[];
+  readonly trips: Readonly<Record<JobKind, TripInfo>>;
+}
+
+/** The aphids on one garden plant (M1-07), as plain data. */
+export interface AphidColonyInfo {
+  /** The plant's index in the garden's blueprint. */
+  readonly plant: number;
+  /** Whole aphids on it. */
+  readonly count: number;
+  /** Fresh honeydew waiting for the ants (mg). */
+  readonly honeydewMg: number;
+  /** Whether the colony's scouts have found them. */
+  readonly known: boolean;
+  /**
+   * Where they sit on the plant, in the order they fill the seats: position (mm) and
+   * orientation quaternion, `APHID_SEAT_FLOATS` each. The same array every time.
+   */
+  readonly seats: Float32Array;
+}
+
+/** The garden's aphids; `version` changes whenever a colony's look does. */
+export interface AphidsInfo {
+  readonly version: number;
+  readonly colonies: readonly AphidColonyInfo[];
+}
+
+/** A decision note's running shift (M2-06b): its option, and when it began and ends at the latest. */
+export interface ShiftInfo {
+  readonly option: NoteOption;
+  /** Garden time (ms). */
+  readonly sinceMs: number;
+  readonly untilMs: number;
+}
+
+/** The player's split of the colony's outside work (M1-08): whole percent per work kind. */
+export interface DirectivesInfo {
+  /** Changes whenever the split does. */
+  readonly version: number;
+  readonly shares: Readonly<Record<WorkKind, number>>;
+  /** A decision note's shift while it runs (M2-06b); the split above is still the player's. */
+  readonly shift: ShiftInfo | null;
+}
+
+/** One of the player's marks on the garden (M1-08): a circle (mm). */
+export interface MarkInfo {
+  readonly id: number;
+  readonly kind: MarkKind;
+  readonly x: number;
+  readonly z: number;
+  readonly radiusMm: number;
+}
+
+/** The garden's marks, in the order they were made; `version` changes with every change. */
+export interface MarksInfo {
+  readonly version: number;
+  readonly marks: readonly MarkInfo[];
+}

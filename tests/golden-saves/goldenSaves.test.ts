@@ -115,7 +115,15 @@ interface Expected {
    * From schema 7 (M1-08); older saves get the default split and no marks. Cleaning's share
    * from schema 9 (M1-10): an older split gives it 20% and the rest in proportion.
    */
-  readonly directives?: { readonly workShares: Readonly<Record<string, number>> };
+  readonly directives?: {
+    readonly workShares: Readonly<Record<string, number>>;
+    /** From schema 16 (M2-06b): a decision note's running shift; older saves run none. */
+    readonly shift?: {
+      readonly option: string;
+      readonly sinceMs: number;
+      readonly untilMs: number;
+    };
+  };
   readonly marks?: {
     readonly nextId: number;
     readonly marks: readonly { id: number; kind: string; x: number; z: number; radiusMm: number }[];
@@ -315,7 +323,12 @@ describe('golden saves', () => {
     );
     expect(game.world.aphids ?? null).toEqual(expected.aphids ?? null);
     expect(game.directives).toEqual(
-      expected.directives ? { workShares: withClean(expected.directives.workShares) } : null,
+      expected.directives
+        ? {
+            workShares: withClean(expected.directives.workShares),
+            shift: expected.directives.shift ?? null,
+          }
+        : null,
     );
     expect(game.world.marks).toEqual(expected.marks ?? null);
     expect(game.world.weather ?? null).toEqual(expected.weather ?? null);

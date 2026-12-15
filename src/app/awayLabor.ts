@@ -17,7 +17,7 @@ import type { LaborPlaces, SurfaceCells } from '@domain/labor/brain/LaborPlaces'
 import type { ColonyLabor } from '@domain/labor/ColonyLabor';
 import type { DemandPlanner } from '@domain/labor/DemandPlanner';
 import type { LaborAllocator } from '@domain/labor/LaborAllocator';
-import type { Pacer } from '@domain/labor/LaborSystems';
+import type { DirectiveView, Pacer } from '@domain/labor/LaborSystems';
 import type { NpcBrain } from '@domain/labor/NpcBrain';
 import type { WorldOps } from '@domain/labor/WorldOps';
 import type { GardenBlueprint } from '@domain/world/GardenBlueprint';
@@ -40,6 +40,8 @@ export interface AwayLaborInput {
   readonly pacer: Pacer | null;
   readonly live: AgentLabor;
   readonly rng: Rng;
+  /** The directives as a decision note's shift moves them (M2-06b). */
+  readonly directives: DirectiveView;
 }
 
 /** The time-away labour (ADR-0037) on the same jobs, trip times and world operations as the ants. */
@@ -84,6 +86,7 @@ export function createAwayLabor(input: AwayLaborInput): AwayLabor {
     shelter: WEATHER_BALANCE.shelter,
     pacer: input.pacer,
     outsideTimeShare: AWAY_BALANCE.outsideTimeShare,
+    directives: input.directives,
   });
   const reseater = new AgentReseater({
     labor,

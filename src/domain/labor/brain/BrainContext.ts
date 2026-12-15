@@ -67,6 +67,8 @@ export interface BrainContext {
   sheltering: boolean;
   /** Share of the outside workers that go out now: fewer at night (M1-12). */
   outsideShare: number;
+  /** A decision note sent the resting reserve out too (M2-06b). */
+  rally: boolean;
   /**
    * Night or the midday rest (M1-12): the workers in the nest doze between their strolls; from
    * M2-02 not those of nursing age.

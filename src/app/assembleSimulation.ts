@@ -9,6 +9,7 @@ import { DIRECTIVES_BALANCE } from '@content/balance/directives';
 import { FOOD_BALANCE } from '@content/balance/food';
 import { MORTALITY_BALANCE } from '@content/balance/mortality';
 import { NEEDS_BALANCE } from '@content/balance/needs';
+import { NOTES_BALANCE } from '@content/balance/notes';
 import { WASTE_BALANCE } from '@content/balance/waste';
 import { MOISTURE_BALANCE, WATER_BALANCE, WEATHER_BALANCE } from '@content/balance/weather';
 import { GARDEN_PATCH } from '@content/blueprints/gardenPatch';
@@ -23,6 +24,9 @@ import type { EventBus } from '@domain/core/EventBus';
 import type { DifficultyPolicy } from '@domain/difficulty/DifficultyPolicy';
 import { JOURNAL_COMMAND_HANDLERS } from '@domain/journal/journalCommandHandlers';
 import { WORK_SHARE_COMMAND_HANDLERS } from '@domain/labor/workShareCommandHandlers';
+import { NoteOccasions } from '@domain/notes/NoteOccasions';
+import { noteCommandHandlers } from '@domain/notes/noteCommandHandlers';
+import { ShiftSystem } from '@domain/notes/ShiftSystem';
 import { Aging } from '@domain/rules/Aging';
 import { BroodDevelopment } from '@domain/rules/BroodDevelopment';
 import { BroodSiting } from '@domain/rules/BroodSiting';
@@ -81,13 +85,14 @@ export function assembleSimulation(inputs: SimulationInputs): AssembledSimulatio
     new ColonyHatchery(new NameGenerator(ANT_NAMES_HU, state.rng.stream('names')), world.capacity),
   );
   const spawner = new FoodSpawner(state.config.seed, world.ground, FOOD_BALANCE, WATER_BALANCE);
+  const occasions = noteOccasions(world);
   const scheduler = new SystemScheduler(
-    gameSystems({ ...inputs, state, spawner, rules: [laying, development] }),
+    gameSystems({ ...inputs, state, spawner, occasions, rules: [laying, development] }),
     BASE_STEP_MS,
   );
   // A system the save does not know yet starts at the save's clock, not at zero.
   if (saved) scheduler.restoreTimings(saved.systems, state.clock);
-  const commands = commandHandlers(world.materials, spawner);
+  const commands = commandHandlers(world.materials, spawner, occasions);
   // While catching up, the time-away labour stands in for the walking ants (M2-05).
   const away = { npc: work.away.labor };
   const simulation = new Simulation({ state, scheduler, commands, events, away });
@@ -129,6 +134,7 @@ function gameSystems(
   inputs: SimulationInputs & {
     readonly state: SimState;
     readonly spawner: FoodSpawner;
+    readonly occasions: NoteOccasions;
     readonly rules: readonly [QueenLaying, BroodDevelopment];
   },
 ) {
@@ -154,7 +160,9 @@ function gameSystems(
   daylight.settle(state);
   // The ledger's rules before the work (M2-03): an ant a rule took out of the colony frees its
   // slot in the same tick, so the ledger and the work agree at every tick's end (and in a save).
-  return [climate, daylight, economy(world, inputs.rules), ...work.systems, garden, herds];
+  // A note's shift ends before the work reads it (M2-06b).
+  const shift = new ShiftSystem(inputs.occasions);
+  return [climate, daylight, economy(world, inputs.rules), shift, ...work.systems, garden, herds];
 }
 
 /** The rules of the colony's ledger, in their order (docs/ARCHITECTURE.md "Szabályok"). */
@@ -189,7 +197,26 @@ function economy(
   );
 }
 
-function commandHandlers(materials: SoilMaterialTable, spawner: FoodSpawner): CommandProcessor {
+/** When a decision note's occasion holds, as the model sees it (M2-06b). */
+function noteOccasions(world: RestoredWorld): NoteOccasions {
+  return new NoteOccasions(
+    {
+      rainWithinHours: NOTES_BALANCE.rain.withinHours,
+      proteinRecoverAt: NOTES_BALANCE.protein.recoverAt,
+      wasteRecoverAt: NOTES_BALANCE.waste.recoverAt,
+      shelter: WEATHER_BALANCE.shelter,
+      weatherSlotMs: WEATHER_BALANCE.slotMs,
+    },
+    world.chain,
+    world.needs,
+  );
+}
+
+function commandHandlers(
+  materials: SoilMaterialTable,
+  spawner: FoodSpawner,
+  occasions: NoteOccasions,
+): CommandProcessor {
   return new CommandProcessor({
     ...TIME_COMMAND_HANDLERS,
     ...soilCommandHandlers(materials),
@@ -199,6 +226,7 @@ function commandHandlers(materials: SoilMaterialTable, spawner: FoodSpawner): Co
     ...WEATHER_COMMAND_HANDLERS,
     ...DAY_COMMAND_HANDLERS,
     ...WORK_SHARE_COMMAND_HANDLERS,
+    ...noteCommandHandlers(occasions, NOTES_BALANCE.shift.maxMs),
     ...markCommandHandlers(DIRECTIVES_BALANCE.marks, {
       halfMm: GARDEN_PATCH.sizeMm / 2,
       entrance: GARDEN_PATCH.entrance,

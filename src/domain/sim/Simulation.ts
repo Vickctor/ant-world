@@ -6,6 +6,7 @@ import { StateHasher } from '../core/StateHasher';
 import { type EpochMs, simMs } from '../core/units';
 import type { AbsenceRecord } from '../journal/AbsenceRecord';
 import type { WorkShares } from '../labor/WorkShares';
+import type { TemporaryDirectives } from '../notes/TemporaryDirectives';
 import type { DayCycle } from '../time/DayCycle';
 import type { GameClockView } from '../time/GameClock';
 import type { TimeView } from '../time/TimeController';
@@ -77,6 +78,11 @@ export class Simulation {
   /** The player's split of the outside work, for queries (M1-08). */
   get shares(): WorkShares | null {
     return this.#state.shares;
+  }
+
+  /** A decision note's shift, for queries (M2-06b). */
+  get temporary(): TemporaryDirectives | null {
+    return this.#state.temporary;
   }
 
   /** The player's marks on the garden, for queries (M1-08). */
@@ -206,6 +212,10 @@ export class Simulation {
     }
     if (state.shares) {
       hasher.add(state.shares);
+    }
+    // Only a running shift: a game where no note was answered hashes as before (M2-06b).
+    if (state.temporary?.shift) {
+      hasher.add(state.temporary);
     }
     if (state.marks) {
       hasher.add(state.marks);

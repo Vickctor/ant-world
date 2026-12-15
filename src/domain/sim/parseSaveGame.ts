@@ -2,6 +2,7 @@ import type { RngState } from '../core/Rng';
 import { DIFFICULTY_IDS } from '../difficulty/DifficultyPolicy';
 import { parseChronicle } from '../journal/parseSavedChronicle';
 import { isShareTable } from '../labor/WorkShares';
+import { parseShift } from '../notes/parseSavedShift';
 import { AIR, type SoilMaterialTable } from '../soil/SoilMaterial';
 import { isGamePhase } from '../time/GamePhase';
 import { isValidBioScaleOverride, isValidWorldScaleOverride } from '../time/TimeController';
@@ -67,7 +68,7 @@ function parseDirectives(raw: unknown): SavedDirectives | null {
       'must give every work kind whole percent, together 100',
     );
   }
-  return { workShares: { ...directives.workShares } };
+  return { workShares: { ...directives.workShares }, shift: parseShift(directives.shift) };
 }
 
 function parseMarks(raw: unknown): SavedMarks | null {

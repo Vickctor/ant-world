@@ -355,11 +355,21 @@ A kert, a kolónia és az irányítás egy előre kiásott fészekkel készül e
     - **Mentés:** 15-ös séma (`chronicle.lastAbsence`, `world.colony.record`), 14 → 15 migráció és arany mentés valódi, 8 órás távollét után.
     - **Rendrakás:** a `GameContainer` konstruktora és a `SettingsMenu` 50 sor alatt maradt (a prezenterek csoportosítva, a fogaskerék külön komponens).
     - **Távolléti pár:** nincs új szabály; a napló a távolléti lépések eseményeiből és a kolónia előtte–utána állapotából dolgozik.
-- [ ] **M2-06b Döntési jegyzetek** · `m2-06b-decision-notes`
-  - Beszúrt lépés ([ADR-0034](adr/0034-fejlesztesek-megfigyelesek-es-kerti-ev.md)). Ha alkalom adódik (nagy élelem, közelgő eső, sok lárva és kevés fehérje, sok hulladék), a napló csendes jegyzetet ad két-három lehetőséggel; a választás az arányok és a jelölések ideiglenes eltolása (`ChooseNote`, `TemporaryDirectives`) az alkalom végéig. Válasz nélkül a jegyzet lejár, és nem változik semmi. Egyszerre legfeljebb egy jegyzet; a beállításokban kikapcsolható.
+- [x] **M2-06b Döntési jegyzetek** · `m2-06b-decision-notes`
+  - Beszúrt lépés ([ADR-0034](adr/0034-fejlesztesek-megfigyelesek-es-kerti-ev.md)). Ha alkalom adódik (közelgő eső, sok lárva és kevés fehérje, sok hulladék), a napló csendes jegyzetet ad két-három lehetőséggel; a választás a munkamegosztás ideiglenes eltolása (`ChooseNote`, `TemporaryDirectives`) az alkalom végéig. Válasz nélkül a jegyzet lejár, és nem változik semmi. Egyszerre legfeljebb egy jegyzet; a beállításokban kikapcsolható. Az élelemről nincs jegyzet: azt a hangyáknak kell felderíteniük.
   - Távolléti pár: távollétben nem keletkezik jegyzet; az ideiglenes eltolás lejárata szabály.
   - Elfogadás: az eltolás az alkalom végén visszaáll, élőben és távollétben ugyanakkor (teszt); válasz nélkül az állapot-hash ugyanaz, mint jegyzet nélkül.
-  - Kipróbálás: almát dobsz a debug panelről, a napló megkérdezi, gyűjtsenek-e többen, és a választásod után többen indulnak.
+  - Kipróbálás: a debug panelen kiüríted a készleteket és lárvákat adsz hozzá; a napló megkérdezi, keressenek-e fehérjét többen, a választásod után a kolónia paneljén megjelenik az ideiglenes eltolás, és ha mozgatod a csúszkákat, véget ér.
+  - Eredmény: [ADR-0039](adr/0039-donesi-jegyzetek-es-ideiglenes-eltolas.md). Forgatókönyvteszt: `tests/scenario/decisionNotes.test.ts`; e2e: `tests/e2e/notes.spec.ts`.
+    - **Alkalmak és lehetőségek:**
+      - eső a következő 2 órában: „Hordjanak be még gyorsan”, „Jöjjenek haza már most”, „Fejjenek még gyorsan”;
+      - a fehérje mérője 35 alatt, legalább max(5, 0,2 × dolgozó) lárvával: „Keressenek fehérjét többen”, „A levéltetvek várjanak”;
+      - a tisztaság 35 alatt: „Takarítsanak többen”;
+      - mindegyiknél „Maradjon így”.
+    - **Hatás:** a választott munka legalább 70%-ot kap, a többi arányosan csökken, és a pihenők is kimennek (mozgósítás). „A levéltetvek várjanak” a fejés arányát a gyűjtéshez adja; „Jöjjenek haza” bent tartja őket. A játékos csúszkái közben nem változnak; ha mozgatja őket, az eltolás véget ér.
+    - **Vége:** amikor elered az eső, a fehérje mérője eléri az 50-et, vagy a tisztaság a 75-öt; legkésőbb 3 kerti óra után. Szabály, élőben és a pótlásban ugyanúgy.
+    - **Gyakoriság:** egy jegyzet 2 valós percig vár; egy alkalom egyszer kérdez, újra csak ha közben véget ért; két jegyzet között legalább 1 kerti óra; eltolás, pótlás és nyitott összefoglaló alatt nincs jegyzet.
+    - **Mentés:** 16-os séma (`directives.shift`), 15 → 16 migráció, arany mentés futó takarítási eltolással. A jegyzet maga nincs mentve.
 - [ ] **M2-07 Bélyegzők** · `m2-07-milestones`
   - `MilestoneTracker`, terepnapló képernyő bélyegzőkkel; a kolónia mérete a létszámkorlát körül lassan telítődik.
   - Kipróbálás: az első dolgozó kikelésekor bélyegzőt kapsz.

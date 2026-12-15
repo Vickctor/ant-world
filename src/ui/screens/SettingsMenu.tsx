@@ -38,7 +38,6 @@ export function SettingsMenu(props: SettingsMenuProps) {
   const { settings, controller, onReload, onNewColony, saves, away } = props;
   const [open, setOpen] = useState(false);
   const vm = useViewModel(settings);
-  const followId = useId();
   return (
     <>
       <GearButton open={open} onToggle={() => setOpen(!open)} />
@@ -55,20 +54,21 @@ export function SettingsMenu(props: SettingsMenuProps) {
           </button>
           <h2 className={styles.title}>{t('settings.title')}</h2>
           {vm.followDay !== null && (
-            <div className={styles.row}>
-              <label className={styles.toggle} htmlFor={followId}>
-                <input
-                  id={followId}
-                  type="checkbox"
-                  checked={vm.followDay}
-                  onChange={(event) => controller.setFollowDay(event.currentTarget.checked)}
-                  data-testid="settings-follow-day"
-                />
-                {t('settings.followDay')}
-              </label>
-              <p className={styles.hint}>{t('settings.followDayHint')}</p>
-            </div>
+            <ToggleRow
+              checked={vm.followDay}
+              onChange={(on) => controller.setFollowDay(on)}
+              label={t('settings.followDay')}
+              hint={t('settings.followDayHint')}
+              testId="settings-follow-day"
+            />
           )}
+          <ToggleRow
+            checked={vm.notes}
+            onChange={(on) => controller.setNotes(on)}
+            label={t('settings.notes')}
+            hint={t('settings.notesHint')}
+            testId="settings-notes"
+          />
           <Quality vm={vm} controller={controller} onReload={onReload} />
           <ColonyRow
             vm={vm}
@@ -101,6 +101,32 @@ export function SettingsMenu(props: SettingsMenuProps) {
         </section>
       )}
     </>
+  );
+}
+
+/** A setting that is on or off, with a line on what it does. */
+function ToggleRow(props: {
+  checked: boolean;
+  onChange: (on: boolean) => void;
+  label: string;
+  hint: string;
+  testId: string;
+}) {
+  const id = useId();
+  return (
+    <div className={styles.row}>
+      <label className={styles.toggle} htmlFor={id}>
+        <input
+          id={id}
+          type="checkbox"
+          checked={props.checked}
+          onChange={(event) => props.onChange(event.currentTarget.checked)}
+          data-testid={props.testId}
+        />
+        {props.label}
+      </label>
+      <p className={styles.hint}>{props.hint}</p>
+    </div>
   );
 }
 

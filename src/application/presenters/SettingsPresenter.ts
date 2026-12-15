@@ -10,6 +10,8 @@ export interface SettingsViewModel {
   /** The quality chosen, and the one the 3D view runs with until the page is loaded again. */
   readonly quality: QualityTier;
   readonly applied: QualityTier;
+  /** Whether the journal offers decision notes (M2-06b). */
+  readonly notes: boolean;
   /** The colony's name (empty: it has none) and its mode, set for its whole life (M2-03). */
   readonly colonyName: string;
   readonly difficulty: DifficultyId;
@@ -37,6 +39,7 @@ export class SettingsPresenter extends Presenter<SettingsViewModel> {
       followDay: day?.follow ?? null,
       quality: controller.quality,
       applied: controller.applied,
+      notes: controller.notesOn,
       colonyName: game.colonyName,
       difficulty: game.difficulty,
     };

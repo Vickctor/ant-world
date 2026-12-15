@@ -33,8 +33,13 @@ export class LocalSettingsStore implements SettingsStore {
     } catch {
       raw = null;
     }
-    const quality = (raw as { quality?: unknown } | null)?.quality;
-    return { quality: isQualityTier(quality) ? quality : DEFAULT_DEVICE_SETTINGS.quality };
+    const saved = raw as { quality?: unknown; notes?: unknown } | null;
+    const quality = saved?.quality;
+    const notes = saved?.notes;
+    return {
+      quality: isQualityTier(quality) ? quality : DEFAULT_DEVICE_SETTINGS.quality,
+      notes: typeof notes === 'boolean' ? notes : DEFAULT_DEVICE_SETTINGS.notes,
+    };
   }
 
   save(settings: DeviceSettings): void {

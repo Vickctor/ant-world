@@ -1,0 +1,47 @@
+import { hydrate } from '@domain/sim/hydrate';
+import { parseSaveGame } from '@domain/sim/parseSaveGame';
+import type { SaveGame } from '@domain/sim/SaveGame';
+import { SaveFormatError } from '@domain/sim/saveFields';
+import { MIGRATIONS } from '@infrastructure/persistence/migrations';
+import { V15_TO_V16 } from '@infrastructure/persistence/migrations/v15ToV16';
+import { describe, expect, it } from 'vitest';
+import { runSteps, sampleSave, saveTestSimulation } from '../../../support/saveFixtures';
+import { MATERIALS } from '../../../support/soilFixtures';
+
+/** `save` as version 15 wrote it: directives without a shift. */
+function asVersion15(save: SaveGame): unknown {
+  const directives = save.directives && { workShares: save.directives.workShares };
+  return structuredClone({ ...save, directives });
+}
+
+describe('V15_TO_V16', () => {
+  it('is the step from version 15 to 16, and the last of the chain', () => {
+    expect([V15_TO_V16.from, V15_TO_V16.to]).toEqual([15, 16]);
+    expect(MIGRATIONS.at(-1)).toBe(V15_TO_V16);
+  });
+
+  it('gives the directives no running shift, and leaves a game without them alone', () => {
+    const game = { config: { seed: 3 }, directives: { workShares: { forage: 40 } } };
+    const before = structuredClone(game);
+    expect(V15_TO_V16.migrate(game)).toEqual({
+      ...game,
+      directives: { workShares: { forage: 40 }, shift: null },
+    });
+    expect(game).toEqual(before);
+    expect(V15_TO_V16.migrate({ directives: null })).toEqual({ directives: null });
+    expect(V15_TO_V16.migrate(15)).toBe(15);
+    expect(V15_TO_V16.migrate(null)).toBeNull();
+  });
+
+  it('turns a real version 15 save into one the schema check accepts, and it runs on', () => {
+    const old = asVersion15(sampleSave());
+    expect(() => parseSaveGame(structuredClone(old), MATERIALS)).toThrow(SaveFormatError);
+    const parsed = parseSaveGame(V15_TO_V16.migrate(old), MATERIALS);
+    expect(parsed.directives?.shift).toBeNull();
+    expect(hydrate(parsed).temporary?.shift).toBeNull();
+    const resumed = saveTestSimulation({ save: parsed });
+    const before = resumed.stateHash();
+    runSteps(resumed, 100);
+    expect(resumed.stateHash()).not.toBe(before);
+  });
+});

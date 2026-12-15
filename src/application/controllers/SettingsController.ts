@@ -26,6 +26,17 @@ export class SettingsController {
     return this.#settings.quality;
   }
 
+  /** Whether the journal offers decision notes (M2-06b); at once, kept on the device. */
+  get notesOn(): boolean {
+    return this.#settings.notes;
+  }
+
+  setNotes(on: boolean): void {
+    if (on === this.#settings.notes) return;
+    this.#settings = { ...this.#settings, notes: on };
+    this.#store?.save(this.#settings);
+  }
+
   setQuality(quality: QualityTier): void {
     if (quality === this.#settings.quality) return;
     this.#settings = { ...this.#settings, quality };

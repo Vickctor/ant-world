@@ -1,12 +1,13 @@
 import type { WeatherKind } from '../../climate/Weather';
 import type { Colony } from '../../colony/Colony';
+import type { SimState } from '../../sim/SimState';
 import type { SimSystem, SystemContext } from '../../sim/SimSystem';
 import { NPC_PERIOD_MS } from '../../sim/timing';
 import type { AphidTending } from '../../world/AphidSystem';
 import type { SurfaceFood } from '../../world/SurfaceFood';
 import type { ColonyLabor } from '../ColonyLabor';
 import type { LaborAllocator } from '../LaborAllocator';
-import type { Pacer } from '../LaborSystems';
+import type { DirectiveView, Pacer } from '../LaborSystems';
 import { AwayCrew } from './AwayCrew';
 import type { AwayDiscovery } from './AwayDiscovery';
 import type { AwayNursing } from './AwayNursing';
@@ -28,6 +29,8 @@ export interface ThroughputParts {
   readonly pacer: Pacer | null;
   /** Share of their time the outside workers spend outside the nest: it wears them (M2-03). */
   readonly outsideTimeShare: number;
+  /** The directives as a decision note's shift moves them (M2-06b); the player's without it. */
+  readonly directives?: DirectiveView | null;
 }
 
 /**
@@ -80,23 +83,21 @@ export class ThroughputLabor implements SimSystem, AphidTending {
   }
 
   update(context: SystemContext): void {
-    const { colony, food, aphids, shares, marks, weather, day } = context.state;
+    const state = context.state;
+    const { colony, food, aphids, marks } = state;
     if (!colony || !food) return;
-    const { labor, allocator, roster, pacer } = this.#parts;
+    const { allocator, roster, pacer } = this.#parts;
+    const directives = this.#parts.directives ?? null;
+    const shares = directives ? directives.shares(state) : state.shares;
     const step = this.#fill(colony, food, context);
     step.aphids = aphids;
     step.marks = marks;
-    const sheltering =
-      (weather !== null && this.#parts.shelter.includes(weather.kind)) ||
-      (day?.middayRest ?? false);
+    const sheltering = this.#sheltering(state);
     step.pace = pacer ? pacer.paceOf(colony) : 1;
     if (!sheltering) this.#farewells(step);
     const crew = this.#crew;
     crew.rank(colony);
-    const cap =
-      sheltering || crew.count === 0
-        ? 0
-        : allocator.outsideCap(colony, labor.jobs, day?.outsideShare ?? 1);
+    const cap = sheltering || crew.count === 0 ? 0 : this.#cap(state, colony);
     // The scouts' news first: what they find is worked on for the rest of the step.
     const { discovery, work } = this.#parts;
     work.begin();
@@ -112,6 +113,26 @@ export class ThroughputLabor implements SimSystem, AphidTending {
     const wanted = allocator.nursesWanted(colony);
     const feedings = this.#parts.nursing.nurse(colony, available, wanted, step.dtMs);
     this.#tell(step, Math.min(wanted, available), feedings);
+  }
+
+  /**
+   * Whether nobody goes out: rain (M1-09), the midday rest (M1-12), or a decision note's
+   * answer (M2-06b).
+   */
+  #sheltering(state: SimState): boolean {
+    const { weather, day } = state;
+    return (
+      (weather !== null && this.#parts.shelter.includes(weather.kind)) ||
+      (day?.middayRest ?? false) ||
+      (this.#parts.directives?.stayIn(state) ?? false)
+    );
+  }
+
+  /** How many may work outside: fewer at night (M1-12), more on a note's rally (M2-06b). */
+  #cap(state: SimState, colony: Colony): number {
+    const { allocator, labor } = this.#parts;
+    const rally = this.#parts.directives?.rally(state) ?? false;
+    return allocator.outsideCap(colony, labor.jobs, state.day?.outsideShare ?? 1, rally);
   }
 
   /** The step's world, in the one object the parts share. */

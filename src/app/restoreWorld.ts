@@ -23,6 +23,7 @@ import { SeededRng } from '@domain/core/SeededRng';
 import { DifficultyPolicy } from '@domain/difficulty/DifficultyPolicy';
 import { Chronicle } from '@domain/journal/Chronicle';
 import { WorkShares } from '@domain/labor/WorkShares';
+import { TemporaryDirectives } from '@domain/notes/TemporaryDirectives';
 import { hydrate } from '@domain/sim/hydrate';
 import type { SimState } from '@domain/sim/SimState';
 import { buildNestGrid } from '@domain/soil/NestBlueprint';
@@ -108,6 +109,8 @@ function restoreGarden(loaded: SimState) {
     aphids: loaded.aphids ?? AphidColonies.fresh(GARDEN_PATCH.plants.length, APHID_BALANCE),
     // …before M1-08 no directives: the even split, no marks (ADR-0026).
     shares: loaded.shares ?? new WorkShares(DIRECTIVES_BALANCE.defaultShares),
+    // …before M2-06b no decision notes: no shift runs.
+    temporary: loaded.temporary ?? new TemporaryDirectives(null),
     marks: loaded.marks ?? new MarkRegistry(null),
   };
 }
@@ -162,6 +165,7 @@ function newGameState(options: GameOptions): SimState {
     aphids: null,
     labor: null,
     shares: null,
+    temporary: null,
     marks: null,
     weather: null,
     moisture: null,

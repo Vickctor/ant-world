@@ -146,6 +146,23 @@
   font-size: var(--text-sm);
 }
 
+/* A decision note's answer at work (M2-06b). */
+.shift {
+  margin: var(--space-2) 0 var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--ink);
+  background: var(--paper-deep);
+  border-left: 3px solid var(--stamp);
+  border-radius: var(--radius-card);
+}
+
+/* The closed panel's button marks a running shift. */
+.open[data-shift="on"]::after {
+  content: " •";
+  color: var(--stamp);
+}
+
 .rejected {
   margin: var(--space-1) 0;
   font-size: var(--text-sm);
