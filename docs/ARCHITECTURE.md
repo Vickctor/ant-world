@@ -136,7 +136,8 @@ hangyavilag/
       notes/                a döntési jegyzetek eltolása (M2-06b, ADR-0039): NoteOption, TemporaryDirectives,
                             DirectiveLens, NoteOccasions, ShiftSystem, noteCommandHandlers, parseSavedShift
       journal/              a kolónia naplója (M2-06): AbsenceRecord (a legutóbbi távollét összefoglalója),
-                            Chronicle, journalCommandHandlers (SeeAbsence), parseSavedChronicle
+                            Chronicle, journalCommandHandlers (SeeAbsence), parseSavedChronicle; az ADR-0040-nel:
+                            tartós eseménysorok és napi adatsor (M2-07c), kedvencek (M2-07d)
       sim/                  Simulation, SimState, SimSystem, SystemScheduler, timing, Command, CommandHandler,
                             CommandProcessor, RenderSnapshot,
                             GameConfig, SaveGame, serialize, hydrate, parseSaveGame (+ saveFields,
@@ -500,6 +501,8 @@ interface ReserveLedger {
   - A `StartProject` parancs egy `ColonyProject`-et indít: a tartalékból anyagot, a dolgozóktól munkát kér, és halad. Az építés térbeli munka (távollétben a mért útidőből), a biológiai fejlesztés szabály.
   - A kész fejlesztés a `ColonyTraits`-en át hat, vagy az egyedeken: a bőven etetett lárvákból kikelő dolgozó mérete a kikeléskor dől el, és a hangya adata lesz.
 - **Megfigyelések** (M2-07b): mindig három nyitott feladat a `content/observations` feltételeiből, a kolónia állapota és az évszak szerint. A `RecordObservation` parancsot a modell a tick határán ellenőrzi a hangya tevékenységén; a nézet nem dönt. Az állapot (`progress.observations`) mentve van.
+- **Krónika és napi adatsor** (M2-07c, [ADR-0040](adr/0040-kronika-kiralyno-statisztika-vadaszat-es-kertreszek.md)): a `Chronicle` a kiemelt és a fontos eseményeket kóddal és paraméterekkel tartja (szöveg csak az `i18n`-ben), és kerti naponként egy összesített sort ment. Mindkettő a közös eseményekből és a nap határán készül, élőben és távollétben ugyanúgy; a nézetek a `SimulationPort`-on át kérdezik le.
+- **Királynő-oldal, kedvencek, statisztika, mérőmagyarázat** (M2-07d, M2-07e): prezenterek a mentett adatokra. Új szabály csak a királynő öregedése (tényező a petézésben, a fajprofil görbéjéből) és az M3-02c zsúfoltsági tényezője; a mérők szintjei és küszöbei adatként élnek, a magyarázat okkódokat kap, nem kész szöveget.
 - **Döntési jegyzetek** (M2-06b, [ADR-0039](adr/0039-donesi-jegyzetek-es-ideiglenes-eltolas.md)): közelgő esőnél, sok lárvánál és kevés fehérjénél, sok hulladéknál a felület (`DecisionNotePresenter`) egy csendes jegyzetet nyit, legfeljebb egyet, két jegyzet között legalább egy kerti órával; 2 valós perc után válasz nélkül elmegy. A jegyzet nincs a modellben: válasz nélkül az állapot nem változik.
   - A válasz a `ChooseNote { option }` parancs. A `TemporaryDirectives` tartja az eltolást (kezdet, legkésőbbi vég, kerti időben; mentve, eltolás közben a hash része).
   - A munka a `DirectiveLens`-en át olvassa az arányt: a választott munka legalább 70%-ot kap (a többi arányosan csökken), a fejés a gyűjtéshez kerülhet, a pihenők kimehetnek (mozgósítás: a kint dolgozók korlátja a legmagasabb), vagy mindenki bent maradhat. A játékos saját aránya közben nem változik; a `SetWorkShares` véget vet az eltolásnak.
@@ -1198,7 +1201,9 @@ Reprodukálható munkamenethez: `/?debug&seed=42&phase=established`, az M4-től 
 | Hangya-mód | `PlayerBrain` (`AntBrain`), 20 ms-os `PlayerMotion` rendszer, `Player*` parancsok, követő kamera a `view3d`-ben, `InputMapper` műveletek |
 | Játékos-ásás, beomlás | `PlayerDig` → `WorldOps.dig`; a `StabilityRule` élesítése a `VoxelChangeLog`-ra; `GranularSettler` az omladékhoz |
 | Új faj | Új `SpeciesProfile` + adatfájl + palettasor; a csontváz közös |
-| Kertbővítés | Új felszíni régió vagy nagyobb `SurfaceTerrain` + `Portal`; új levéltetű-telep egy új `PlantStem`-en |
+| Kertbővítés | Új felszíni régió vagy nagyobb `SurfaceTerrain` + `Portal`; új levéltetű-telep egy új `PlantStem`-en. A kertrészt egy `ColonyProject` nyitja meg; amíg nem ismert, a nézet köddel takarja (ADR-0040) |
+| Vadászat | Élő zsákmány mint mozgó `Item` résekhez kötött megjelenéssel; `hunt` munka toborzással; sérülés és lábadozás a hangya állapotában, módonkénti kockázat a `DifficultyPolicy`-ben (ADR-0040) |
+| Utódlás | A nászrepülés után új kolónia egy leánykirálynővel; a régi krónika családfaként a mentésben (ADR-0040) |
 | Ragadozók és védekezés | Új `SimSystem` résekhez kötött megjelenéssel; `guard` munka és arány; védekezési tényezők a `ColonyTraits`-ben. Elsőként a hangyaleső: tölcsér a felszíni terepen, a kerülendő jelöléssel kikerülhető (ADR-0034) |
 | Nászrepülés | Új kaszt (szárnyas ivaros egyedek) a `Brood`-ban és a `Population`-ben, évszakhoz kötött esemény, a fejlesztések csúcsa (ADR-0034) |
 | További fejlesztések | Új adatsor a `content/upgrades` alatt; új építményhez új `ColonyProject`-fajta és nézet |
