@@ -16,6 +16,31 @@ export type AgeWork = (typeof AGE_WORKS)[number];
 /** A work kind's place in `WORK_KINDS`, for per-kind arrays. */
 export const WORK_INDEX: Readonly<Record<WorkKind, number>> = { forage: 0, tend: 1, clean: 2 };
 
+export const SHARE_KINDS = ['forage', 'tend', 'clean', 'scout', 'nurse', 'reserve'] as const;
+/**
+ * What the player splits the whole colony's workers into (M2-07f, ADR-0046): the three
+ * outside works, scouting, nursing the young and the queen, and the reserve resting in the
+ * nest. The outside works come first, so a work kind's index is the same in both lists.
+ */
+export type ShareKind = (typeof SHARE_KINDS)[number];
+
+/** A share kind's place in `SHARE_KINDS`, for per-kind arrays. */
+export const SHARE_INDEX: Readonly<Record<ShareKind, number>> = {
+  forage: 0,
+  tend: 1,
+  clean: 2,
+  scout: 3,
+  nurse: 4,
+  reserve: 5,
+};
+
+/** The share kinds of the workers who go out: the three works and scouting. */
+export const OUTSIDE_KINDS = 4;
+
+export function isShareKind(value: unknown): value is ShareKind {
+  return typeof value === 'string' && (SHARE_KINDS as readonly string[]).includes(value);
+}
+
 export function isWorkKind(value: unknown): value is WorkKind {
   return typeof value === 'string' && (WORK_KINDS as readonly string[]).includes(value);
 }

@@ -9,6 +9,7 @@ import type { DomainEventOf, DomainEventType } from '@domain/core/DomainEvent';
 import type { EventBus, Unsubscribe } from '@domain/core/EventBus';
 import type { EpochMs } from '@domain/core/units';
 import type { ColonyLabor } from '@domain/labor/ColonyLabor';
+import { helpOf } from '@domain/labor/helpOf';
 import type { SavedShift } from '@domain/notes/TemporaryDirectives';
 import type { Command } from '@domain/sim/Command';
 import type { SaveGame } from '@domain/sim/SaveGame';
@@ -328,8 +329,10 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
     const shares = this.#simulation.shares;
     if (!shares) return null;
     const shift = this.#simulation.temporary?.shift ?? null;
-    if (this.#directives?.version !== shares.version || this.#directivesShift !== shift) {
-      this.#directives = { version: shares.version, shares: shares.data(), shift };
+    const help = helpOf(this.#simulation.chronicle.gauges);
+    const old = this.#directives;
+    if (old?.version !== shares.version || this.#directivesShift !== shift || old.help !== help) {
+      this.#directives = { version: shares.version, shares: shares.data(), shift, help };
       this.#directivesShift = shift;
     }
     return this.#directives;

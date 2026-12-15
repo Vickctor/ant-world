@@ -20,6 +20,7 @@ import { climateSystem, gameMoistureRules, newWeather } from './climateFixtures'
 import { testColony } from './colonyFixtures';
 import { EVERY_SLOT, GROUND } from './foodFixtures';
 import { POLICIES, SPECIES } from './ruleFixtures';
+import { outsideSplit } from './shares';
 import { starterNest } from './soilFixtures';
 import { createState, RecordingSink, testCommandHandlers, wallAt } from './testSimulation';
 
@@ -82,7 +83,7 @@ export function saveTestSimulation(options: { seed?: number; save?: SaveGame } =
         nest: starterNest(),
         colony: dirtyColony(),
         food: new SurfaceFood(),
-        shares: new WorkShares({ forage: 60, tend: 40, clean: 0 }),
+        shares: new WorkShares(outsideSplit(60, 40, 0)),
         marks: sampleMarks(),
         weather: newWeather(),
         moisture: rules.fresh(),

@@ -6,6 +6,7 @@ import { AIR } from '@domain/soil/SoilMaterial';
 import { SaveCodec } from '@infrastructure/persistence/SaveCodec';
 import { describe, expect, it } from 'vitest';
 import { DAYTIME_CALENDAR, FakeClock, ManualFrames } from '../support/fakePlatform';
+import { outsideSplit } from '../support/shares';
 import { MATERIALS } from '../support/soilFixtures';
 
 /**
@@ -186,6 +187,13 @@ function withClean(shares: Readonly<Record<string, number>>): Readonly<Record<st
   const tend = shares.tend ?? 0;
   const f = Math.floor((forage * 80) / (forage + tend));
   return { forage: f, tend: 80 - f, clean: 20 };
+}
+
+/** A split from before M2-07f as the 21 → 22 migration turns it: the whole colony's. */
+function wholeColony(shares: Readonly<Record<string, number>>): Readonly<Record<string, number>> {
+  if ('nurse' in shares) return shares;
+  const old = withClean(shares);
+  return outsideSplit(old.forage ?? 0, old.tend ?? 0, old.clean ?? 0);
 }
 
 /** The latest absence's summary; before schema 17 (M2-07) it earned no stamps. */
@@ -386,7 +394,7 @@ describe('golden saves', () => {
     expect(game.directives).toEqual(
       expected.directives
         ? {
-            workShares: withClean(expected.directives.workShares),
+            workShares: wholeColony(expected.directives.workShares),
             shift: expected.directives.shift ?? null,
           }
         : null,
@@ -444,7 +452,8 @@ describe('golden saves', () => {
     // …and work: the saved trips go on, or the ants start idle for a save from before M1-06.
     const work = container.port.query({ type: 'Labor' });
     const hauling = expected.labor?.ants.filter((ant) => ant.task === 'haul').length ?? 0;
-    expect(work?.haulers).toBe(hauling);
+    // (At least: the whole colony's split (M2-07f) may send another to a known piece.)
+    expect(work?.haulers).toBeGreaterThanOrEqual(hauling);
     // …and aphids: the saved colonies, or ones nobody knows of yet for a save from before M1-07.
     const aphids = container.port.query({ type: 'Aphids' });
     expect(aphids?.colonies.map((c) => c.known)).toEqual(
@@ -454,11 +463,11 @@ describe('golden saves', () => {
     expect(work?.tenders).toBe(tending);
     // …and cleaners: the saved ones on their way, or nobody for a save from before M1-10.
     const cleaning = expected.labor?.ants.filter((ant) => ant.task === 'clean').length ?? 0;
-    expect(work?.cleaners).toBe(cleaning);
+    expect(work?.cleaners).toBeGreaterThanOrEqual(cleaning);
     // …and directives: the saved split and marks, or the even split and none before M1-08.
     expect(container.port.query({ type: 'Directives' })?.shares).toEqual(
       expected.directives
-        ? withClean(expected.directives.workShares)
+        ? wholeColony(expected.directives.workShares)
         : DIRECTIVES_BALANCE.defaultShares,
     );
     expect(container.port.query({ type: 'Marks' })?.marks).toEqual(expected.marks?.marks ?? []);

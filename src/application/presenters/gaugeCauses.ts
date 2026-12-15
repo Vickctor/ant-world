@@ -47,6 +47,7 @@ export interface CauseFacts {
   /** Food carried home today so far, and on the last whole day (null: none yet). */
   readonly foodsToday: number;
   readonly foodsYesterday: number | null;
+  /** The works' shares of the workers who go out, in percent (M2-07f). */
   readonly shares: { readonly forage: number; readonly tend: number; readonly clean: number };
   readonly workers: number;
   readonly larvae: number;

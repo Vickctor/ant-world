@@ -1,13 +1,12 @@
+import { LABOR_BALANCE } from './labor';
+
 /**
  * The player's directives (M1-08, ADR-0026): how the colony's outside work is split, and
  * the marks on the garden. Percent, millimetres, navigation step costs.
  */
 export const DIRECTIVES_BALANCE = {
-  /**
-   * The split a new colony starts with: foraging and tending even, so the ants' own choices
-   * decide, and a fifth for cleaning (M1-10), which needs few hands.
-   */
-  defaultShares: { forage: 40, tend: 40, clean: 20 },
+  /** The split a new colony starts with: the whole colony's (M2-07f, ADR-0046). */
+  defaultShares: LABOR_BALANCE.crew,
   marks: {
     /** A mark's radius, smallest and largest (mm). */
     radiusMm: [15, 60] as const,

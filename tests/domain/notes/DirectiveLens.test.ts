@@ -1,39 +1,46 @@
 import { NOTES_BALANCE } from '@content/balance/notes';
-import type { WorkKind } from '@domain/labor/WorkKind';
+import type { ShareKind, WorkKind } from '@domain/labor/WorkKind';
 import { DirectiveLens, raise } from '@domain/notes/DirectiveLens';
 import { describe, expect, it } from 'vitest';
 import { at, HOUR, noteState, SLOT } from '../../support/noteFixtures';
 
-function raised(table: Record<WorkKind, number>, kind: WorkKind, atLeast = 70) {
+type Table = Record<ShareKind, number>;
+
+/** A split with the outside works given, and no scouting, nursing or reserve unless asked. */
+const split = (forage: number, tend: number, clean: number, rest: Partial<Table> = {}): Table => ({
+  forage,
+  tend,
+  clean,
+  scout: 0,
+  nurse: 0,
+  reserve: 0,
+  ...rest,
+});
+
+function raised(table: Table, kind: WorkKind, atLeast = 70) {
   const copy = { ...table };
-  raise(copy, kind, atLeast, new Float64Array(3));
+  raise(copy, kind, atLeast, new Float64Array(6));
   return copy;
 }
 
 describe('raise', () => {
-  it('raises a work to at least 70%, the others shrinking in proportion', () => {
-    expect(raised({ forage: 40, tend: 40, clean: 20 }, 'forage')).toEqual({
-      forage: 70,
-      tend: 20,
-      clean: 10,
-    });
-    expect(raised({ forage: 0, tend: 100, clean: 0 }, 'forage')).toEqual({
-      forage: 70,
-      tend: 30,
-      clean: 0,
-    });
+  it('raises a work to at least 70% of the outside shares, the others shrinking in proportion', () => {
+    expect(raised(split(40, 40, 20), 'forage')).toEqual(split(70, 20, 10));
+    expect(raised(split(0, 100, 0), 'forage')).toEqual(split(70, 30, 0));
   });
 
-  it('rounds to whole percent that still add up to 100, the largest remainder first', () => {
+  it('keeps nursing and the reserve as they are (M2-07f)', () => {
+    // The outside shares are 12 + 12 + 6 + 5 = 35: 70% of them is 24.5, so 25.
+    const table = split(12, 12, 6, { scout: 5, nurse: 35, reserve: 30 });
+    expect(raised(table, 'forage')).toEqual(split(25, 5, 3, { scout: 2, nurse: 35, reserve: 30 }));
+  });
+
+  it('rounds to whole percent that still add up, the largest remainder first', () => {
     // 33 and 34 of the 67 others share 30: 14.8 and 15.2.
-    expect(raised({ forage: 33, tend: 33, clean: 34 }, 'tend')).toEqual({
-      forage: 15,
-      tend: 70,
-      clean: 15,
-    });
+    expect(raised(split(33, 33, 34), 'tend')).toEqual(split(15, 70, 15));
     for (let forage = 0; forage <= 100; forage += 7) {
       for (let tend = 0; tend <= 100 - forage; tend += 11) {
-        const table = raised({ forage, tend, clean: 100 - forage - tend }, 'clean');
+        const table = raised(split(forage, tend, 100 - forage - tend), 'clean');
         expect(table.forage + table.tend + table.clean).toBe(100);
         expect(table.clean).toBeGreaterThanOrEqual(70);
       }
@@ -41,7 +48,7 @@ describe('raise', () => {
   });
 
   it('leaves a work that has 70% already as it is', () => {
-    const table = { forage: 80, tend: 10, clean: 10 };
+    const table = split(80, 10, 10);
     expect(raised(table, 'forage')).toEqual(table);
   });
 });
@@ -61,11 +68,12 @@ describe('DirectiveLens', () => {
     const now = state.clock.worldMs;
     state.temporary?.start('seekProtein', now, now + HOUR);
     const moved = lens.shares(state);
-    expect(moved?.data()).toEqual({ forage: 70, tend: 20, clean: 10 });
+    // The player's 12 / 12 / 6 and 5 scouting: gathering to 70% of the 35 outside, 25.
+    expect(moved?.data()).toEqual(split(25, 5, 3, { scout: 2, nurse: 35, reserve: 30 }));
     expect(lens.shares(state)).toBe(moved);
     expect(lens.rally(state)).toBe(true);
     // The player's own split stays.
-    expect(state.shares?.data()).toEqual({ forage: 40, tend: 40, clean: 20 });
+    expect(state.shares?.data()).toEqual(split(12, 12, 6, { scout: 5, nurse: 35, reserve: 30 }));
     at(state, now + HOUR);
     expect(lens.shares(state)).toBe(state.shares);
     expect(lens.rally(state)).toBe(false);
@@ -75,16 +83,22 @@ describe('DirectiveLens', () => {
     const state = noteState();
     const now = state.clock.worldMs;
     state.temporary?.start('cleanMore', now, now + HOUR);
-    expect(lens.shares(state)?.data()).toEqual({ forage: 15, tend: 15, clean: 70 });
-    state.shares?.set({ forage: 100, tend: 0, clean: 0 });
-    expect(lens.shares(state)?.data()).toEqual({ forage: 30, tend: 0, clean: 70 });
+    expect(lens.shares(state)?.data()).toEqual(
+      split(4, 4, 25, { scout: 2, nurse: 35, reserve: 30 }),
+    );
+    state.shares?.set(split(30, 0, 0, { scout: 5, nurse: 35, reserve: 30 }));
+    expect(lens.shares(state)?.data()).toEqual(
+      split(9, 0, 25, { scout: 1, nurse: 35, reserve: 30 }),
+    );
   });
 
   it('gives the tenders’ share to the foragers while the aphids wait, with no rally', () => {
     const state = noteState();
     const now = state.clock.worldMs;
     state.temporary?.start('aphidsWait', now, now + HOUR);
-    expect(lens.shares(state)?.data()).toEqual({ forage: 80, tend: 0, clean: 20 });
+    expect(lens.shares(state)?.data()).toEqual(
+      split(24, 0, 6, { scout: 5, nurse: 35, reserve: 30 }),
+    );
     expect(lens.rally(state)).toBe(false);
   });
 

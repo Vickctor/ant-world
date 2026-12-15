@@ -24,6 +24,7 @@ import { SurfaceFood } from '@domain/world/SurfaceFood';
 import { describe, expect, it } from 'vitest';
 import { testColony } from '../../support/colonyFixtures';
 import { SPECIES } from '../../support/ruleFixtures';
+import { outsideSplit } from '../../support/shares';
 
 const SCALE: NeedsScale = {
   fullBioDays: 40,
@@ -88,37 +89,37 @@ function oldestFirst(agents: AntAgents): number[] {
 }
 
 describe('LaborAllocator', () => {
-  it('sends a quarter of the workers out, up to half once food is known and stores run low', () => {
-    const jobs = new JobBoard();
-    // Twelve workers.
-    expect(allocator.outsideCap(colony(), jobs)).toBe(3);
-    expect(allocator.outsideCap(colony(0), jobs)).toBe(3);
-    jobs.post('haul', 1, 3);
-    // Food known, stores full: at least `foundFloor` of the way.
-    expect(allocator.outsideCap(colony(), jobs)).toBe(4);
-    // Food known, a store empty: half.
-    expect(allocator.outsideCap(colony(40, 0), jobs)).toBe(6);
+  it('splits the whole colony by the default split without directives (M2-07f)', () => {
+    const world = { food: new SurfaceFood(), aphids: null };
+    // Twelve workers by 15 / 10 / 5 / 5 / 35 / 30%: five out, four nurse, three rest.
+    const plan = allocator.crewPlan(colony(), world);
+    expect([plan.outside, plan.work(0), plan.work(1), plan.work(2), plan.scouts]).toEqual([
+      5, 2, 1, 1, 1,
+    ]);
+    expect([plan.nurses, plan.resting, plan.helpers]).toEqual([4, 3, 0]);
     expect(allocator.urgency(colony(20), 'sugar')).toBeCloseTo(0.5, 9);
-    // At night a share of them (M1-12), but always one.
-    expect(allocator.outsideCap(colony(40, 0), jobs, 0.5)).toBe(3);
-    expect(allocator.outsideCap(colony(40, 0), jobs, 0.01)).toBe(1);
   });
 
-  it('sends half of the workers out on a decision note’s rally, the night share still kept (M2-06b)', () => {
-    const jobs = new JobBoard();
-    expect(allocator.outsideCap(colony(), jobs, 1, true)).toBe(6);
-    expect(allocator.outsideCap(colony(), jobs, 0.5, true)).toBe(3);
+  it('sends the reserve out on a decision note’s rally or an urgent meter (M2-06b, M2-07f)', () => {
+    const world = { food: new SurfaceFood(), aphids: null };
+    const rally = allocator.crewPlan(colony(), { ...world, rally: true });
+    expect([rally.outside, rally.work(0), rally.helpers, rally.resting]).toEqual([8, 5, 3, 0]);
+    const clean = allocator.crewPlan(colony(), { ...world, help: 'clean' as const });
+    expect([clean.outside, clean.work(2), clean.helpers]).toEqual([8, 4, 3]);
+    // The night share still holds: half of the eight go out, the rest rest.
+    const night = allocator.crewPlan(colony(), { ...world, rally: true, outsideShare: 0.5 });
+    expect([night.outside, night.resting]).toEqual([4, 4]);
   });
 
-  it('calls the youngest of those outside home at night when no shares split the work', () => {
+  it('calls the youngest of those outside home at night', () => {
     const agents = new AntAgents(colony());
     const order = oldestFirst(agents);
     const jobs = new JobBoard();
     const world = { food: new SurfaceFood(), aphids: null };
-    const young = order[2] ?? 0;
+    const young = order[3] ?? 0;
     expect(allocator.keeps(agents, young, 'forage', colony(), jobs, world)).toBe(true);
     const night = { ...world, outsideShare: 0.5 };
-    // Three by day, two at night: the third oldest stays in.
+    // Five by day, three at night (2.5, rounded): the fourth oldest stays in.
     expect(allocator.keeps(agents, young, 'forage', colony(), jobs, night)).toBe(false);
     expect(allocator.keeps(agents, order[0] ?? 0, 'forage', colony(), jobs, night)).toBe(true);
   });
@@ -139,17 +140,18 @@ describe('LaborAllocator', () => {
     const agents = new AntAgents(c);
     const jobs = new JobBoard();
     const food = new SurfaceFood();
-    const [oldest, , , fourth] = oldestFirst(agents);
-    if (oldest === undefined || fourth === undefined) throw new Error('workers expected');
+    const [oldest, , , , , sixth] = oldestFirst(agents);
+    if (oldest === undefined || sixth === undefined) throw new Error('workers expected');
     expect(allocator.choose(agents, oldest, OUTSIDE, c, jobs, { food, aphids: null }, LATER)).toBe(
       CHOICE_SCOUT,
     );
-    expect(allocator.choose(agents, fourth, OUTSIDE, c, jobs, { food, aphids: null }, LATER)).toBe(
-      CHOICE_NEST,
-    );
-    // Three others scout already (one younger, out from before): the cap is reached by
-    // number, not by age. The ant that asks is never counted.
-    for (const i of oldestFirst(agents).slice(1, 4)) agents.task[i] = TASK_SCOUT;
+    // Five go out: the sixth oldest stays in.
+    expect(
+      allocator.choose(agents, sixth, OUTSIDE, c, jobs, { food, aphids: null }, LATER),
+    ).not.toBe(CHOICE_SCOUT);
+    // The scout, and the two gatherers and the tender with nothing to do, scout already: no
+    // more. The ant that asks is never counted.
+    for (const i of oldestFirst(agents).slice(1, 5)) agents.task[i] = TASK_SCOUT;
     expect(allocator.choose(agents, oldest, OUTSIDE, c, jobs, { food, aphids: null }, LATER)).toBe(
       CHOICE_NEST,
     );
@@ -275,9 +277,21 @@ describe('LaborAllocator', () => {
     const knownAphids = () =>
       new AphidColonies([{ plant: 0, count: 20, honeydewMg: 0, known: true, worldMs: null }]);
 
+    /**
+     * A split with `forage` and `tend` (of 42%) and `clean`: with 8% scouting, a quarter
+     * nursing and the rest resting, six of the twelve go out, one of them to scout.
+     */
+    const outside = (forage: number, tend: number, clean = 0): ShareTable => ({
+      forage,
+      tend,
+      clean,
+      scout: 8,
+      nurse: 25,
+      reserve: 67 - forage - tend - clean,
+    });
+
     /** Food (a large haul job) and known aphids (a tend job), the oldest already scouting. */
     function setup(shares: ShareTable) {
-      // Empty stores: half the workers go out, six of the twelve.
       const c = colony(0);
       const agents = new AntAgents(c);
       const order = oldestFirst(agents);
@@ -318,46 +332,54 @@ describe('LaborAllocator', () => {
     }
 
     it('fills each work up to its share of the workers outside', () => {
-      const known = setup({ forage: 50, tend: 50, clean: 0 });
-      expect(directed.outsideCap(known.c, known.jobs)).toBe(6);
-      // The scout and five others go out; each work takes at most its share of the six.
-      const even = fill(setup({ forage: 50, tend: 50, clean: 0 }));
+      const known = setup(outside(21, 21));
+      expect(directed.crewPlan(known.c, known.world).outside).toBe(6);
+      // The scout and five others go out; each work takes at most its share.
+      const even = fill(setup(outside(21, 21)));
       expect(even.haul + even.tend).toBe(5);
       expect(Math.max(even.haul, even.tend)).toBe(3);
-      const forage = fill(setup({ forage: 80, tend: 20, clean: 0 }));
+      const forage = fill(setup(outside(34, 8)));
       expect(forage.haul + forage.tend).toBe(5);
       expect(forage.tend).toBeLessThanOrEqual(1);
       // A work at 0% is not done at all, however much of it there is.
-      expect(fill(setup({ forage: 100, tend: 0, clean: 0 }))).toEqual({ haul: 5, tend: 0 });
-      expect(fill(setup({ forage: 0, tend: 100, clean: 0 }))).toEqual({ haul: 0, tend: 5 });
+      expect(fill(setup(outside(42, 0)))).toEqual({ haul: 5, tend: 0 });
+      expect(fill(setup(outside(0, 42)))).toEqual({ haul: 0, tend: 5 });
     });
 
     it('lets an ant home from a trip go again only while its share has room', () => {
-      const s = setup({ forage: 50, tend: 50, clean: 0 });
+      const s = setup(outside(21, 21));
       fill(s);
       const hauler = s.order.find((i) => s.agents.task[i] === TASK_HAUL);
       if (hauler === undefined) throw new Error('a hauler');
       // Three haul: without it two, below the three its share allows.
       expect(directed.keeps(s.agents, hauler, 'forage', s.c, s.jobs, s.world)).toBe(true);
-      s.world.shares.set({ forage: 20, tend: 80, clean: 0 });
+      s.world.shares.set(outside(8, 34));
       expect(directed.keeps(s.agents, hauler, 'forage', s.c, s.jobs, s.world)).toBe(false);
-      s.world.shares.set({ forage: 0, tend: 100, clean: 0 });
+      s.world.shares.set(outside(0, 42));
       expect(directed.keeps(s.agents, hauler, 'forage', s.c, s.jobs, s.world)).toBe(false);
-      // Without directives (the measurement scene) it always may.
+      // Without directives (the measurement scene) the default split's two gatherers.
       const free = { food: s.world.food, aphids: s.world.aphids };
-      expect(directed.keeps(s.agents, hauler, 'forage', s.c, s.jobs, free)).toBe(true);
+      expect(directed.keeps(s.agents, hauler, 'forage', s.c, s.jobs, free)).toBe(false);
     });
 
-    it('scouts with every ant it has while its shares allow no posted job', () => {
-      const s = setup({ forage: 0, tend: 100, clean: 0 });
+    it('sends the gatherers and tenders with nothing to do scouting', () => {
+      const s = setup(outside(0, 42));
       s.jobs.cancel(s.tend.id);
-      // Only a haul job is posted, and hauling is at 0%: there is no work, so all scout.
-      expect(directed.scoutsWanted(6, s.jobs, s.world.shares)).toBe(6);
-      expect(directed.scoutsWanted(6, s.jobs, null)).toBe(3);
+      // Only a haul job is posted, and hauling is at 0%: the tenders look for aphids.
+      let scouts = 0;
+      for (const i of s.order.slice(1)) {
+        if (directed.choose(s.agents, i, OUTSIDE, s.c, s.jobs, s.world, LATER) !== CHOICE_SCOUT) {
+          continue;
+        }
+        s.agents.task[i] = TASK_SCOUT;
+        scouts++;
+      }
+      expect(scouts).toBe(5);
+      expect(s.haul.taken).toBe(0);
     });
 
     it('takes no job inside an avoid mark', () => {
-      const s = setup({ forage: 100, tend: 0, clean: 0 });
+      const s = setup(outside(42, 0));
       s.world.marks.add('avoid', 50, 0, 20);
       const [, a] = s.order;
       if (a === undefined) throw new Error('workers');
@@ -366,7 +388,7 @@ describe('LaborAllocator', () => {
       );
       expect(s.haul.taken).toBe(0);
       // The aphids' plant (60, 0) in one: nobody tends them either.
-      s.world.shares.set({ forage: 0, tend: 100, clean: 0 });
+      s.world.shares.set(outside(0, 42));
       expect(directed.choose(s.agents, a, OUTSIDE, s.c, s.jobs, s.world, LATER)).not.toBe(
         CHOICE_JOB,
       );
@@ -374,7 +396,7 @@ describe('LaborAllocator', () => {
     });
 
     it('puts a gather mark’s job first, even farther away', () => {
-      const s = setup({ forage: 100, tend: 0, clean: 0 });
+      const s = setup(outside(42, 0));
       s.world.food.add(piece(11, 'apple', 150));
       const far = s.jobs.post('haul', 11, 3);
       const [, a, b] = s.order;
@@ -387,7 +409,7 @@ describe('LaborAllocator', () => {
     });
 
     it('sends nobody out, and lets nobody go again, while the rain keeps them in', () => {
-      const s = setup({ forage: 50, tend: 50, clean: 0 });
+      const s = setup(outside(21, 21));
       const rain = { ...s.world, sheltering: true };
       for (const i of s.order) {
         // Inside, the youngest still nurse (M2-02).
@@ -401,9 +423,9 @@ describe('LaborAllocator', () => {
     });
 
     it('sends half as many out at night, and calls the rest home after their trip (M1-12)', () => {
-      const s = setup({ forage: 50, tend: 50, clean: 0 });
-      expect(directed.outsideCap(s.c, s.jobs, 0.5)).toBe(3);
+      const s = setup(outside(21, 21));
       const night = { ...s.world, outsideShare: 0.5 };
+      expect(directed.crewPlan(s.c, night).outside).toBe(3);
       let out = 0;
       for (const i of s.order) {
         const choice = directed.choose(s.agents, i, OUTSIDE, s.c, s.jobs, night, LATER);
@@ -414,7 +436,7 @@ describe('LaborAllocator', () => {
       // The scout and two others; by day, six.
       expect(out).toBe(3);
       // A forager home from a trip whose place the night took goes no more.
-      const day = setup({ forage: 50, tend: 50, clean: 0 });
+      const day = setup(outside(21, 21));
       fill(day);
       const haulers = day.order.filter((i) => day.agents.task[i] === TASK_HAUL);
       const last = haulers.at(-1) ?? 0;
@@ -424,9 +446,9 @@ describe('LaborAllocator', () => {
     });
 
     it('splits the workers out but the scout, and keeps a share with nothing to do (M1-10)', () => {
-      // Six out, one of them scouting: five to split, 2 + 2 + 1. No waste, so no cleaning
-      // job: its place stays unused (ADR-0026), and the fifth scouts.
-      const s = setup({ forage: 40, tend: 40, clean: 20 });
+      // Six out, one of them scouting: 2 + 2 + 1 for the works. No waste, so no cleaning job:
+      // its place stays unused (ADR-0026), and the fifth stays in.
+      const s = setup(outside(17, 17, 8));
       expect(fill(s)).toEqual({ haul: 2, tend: 2 });
       const fifth = s.order
         .slice(1, 6)
@@ -461,7 +483,7 @@ describe('LaborAllocator', () => {
     );
 
     /** Full stores, `wasteMg` in the nest, its cleaning job posted, the oldest scouting. */
-    function setup(wasteMg: number, shares = { forage: 40, tend: 40, clean: 20 }) {
+    function setup(wasteMg: number, shares = outsideSplit(40, 40, 20)) {
       const c = colony();
       c.waste.add(wasteMg);
       const agents = new AntAgents(c);
@@ -480,12 +502,14 @@ describe('LaborAllocator', () => {
       return { c, agents, order, jobs, job, world };
     }
 
-    it('sends more workers out the dirtier the nest', () => {
+    it('sends the reserve to clean while the nest’s meter is urgent (M2-07f)', () => {
       // Thirteen ants: the meter is empty at 0.4 mg each.
       const dirty = SCALE.cleanliness.dirtyMgPerAnt * 13;
       expect(cleaning.dirtiness(setup(dirty / 2).c)).toBeCloseTo(0.5, 9);
-      expect(cleaning.outsideCap(setup(0).c, setup(0).jobs)).toBe(4);
-      expect(cleaning.outsideCap(setup(dirty).c, setup(dirty).jobs)).toBe(6);
+      const s = setup(dirty);
+      expect(cleaning.crewPlan(s.c, s.world).work(2)).toBe(1);
+      const urgent = { ...s.world, help: 'clean' as const };
+      expect(cleaning.crewPlan(s.c, urgent).work(2)).toBe(5);
     });
 
     it('sends a worker to clean while its share has room, none at 0%', () => {
@@ -495,15 +519,15 @@ describe('LaborAllocator', () => {
       expect(cleaning.choose(s.agents, a, OUTSIDE, s.c, s.jobs, s.world, LATER)).toBe(CHOICE_JOB);
       expect(cleaning.chosen).toBe(s.job);
       s.agents.task[a] = TASK_CLEAN;
-      // Four out, three of them for the works: cleaning's fifth is one ant, already taken.
-      expect(cleaning.outsideCap(s.c, s.jobs)).toBe(4);
+      // Four out, three of them for the works: cleaning's one ant is taken.
+      expect(cleaning.crewPlan(s.c, s.world).outside).toBe(4);
       expect(cleaning.choose(s.agents, b, OUTSIDE, s.c, s.jobs, s.world, LATER)).not.toBe(
         CHOICE_JOB,
       );
       // All of it cleaning: the next one goes too.
-      s.world.shares.set({ forage: 0, tend: 0, clean: 100 });
+      s.world.shares.set(outsideSplit(0, 0, 100));
       expect(cleaning.choose(s.agents, b, OUTSIDE, s.c, s.jobs, s.world, LATER)).toBe(CHOICE_JOB);
-      const off = setup(2, { forage: 50, tend: 50, clean: 0 });
+      const off = setup(2, outsideSplit(50, 50, 0));
       const [, c] = off.order;
       if (c === undefined) throw new Error('workers');
       expect(cleaning.choose(off.agents, c, OUTSIDE, off.c, off.jobs, off.world, LATER)).not.toBe(
@@ -566,7 +590,7 @@ describe('LaborAllocator', () => {
       expect(allocator.nursesWanted(orphans)).toBe(0);
     });
 
-    it('makes the youngest workers nurses, as many as wanted, and sends the oldest out', () => {
+    it('makes the youngest workers nurses, as many as the split has, and sends the oldest out', () => {
       const c = colony();
       // Three larvae: one nurse for them, two for the queen.
       c.brood.add(STAGE_LARVA, 3, NOW, 1);
@@ -575,13 +599,13 @@ describe('LaborAllocator', () => {
       const world = { food: new SurfaceFood(), aphids: null, bioMs: NOW };
       const young = youngestFirst(agents);
       const choices = young.map((i) => allocator.choose(agents, i, OUTSIDE, c, jobs, world, NOW));
-      expect(choices.slice(0, 3)).toEqual([CHOICE_NURSE, CHOICE_NURSE, CHOICE_NURSE]);
-      expect(choices.slice(3).includes(CHOICE_NURSE)).toBe(false);
-      // The oldest three go out (a quarter of twelve), the others wait inside.
-      expect(choices.slice(-3).every((choice) => choice !== CHOICE_NEST)).toBe(true);
-      expect(choices.slice(3, -3).every((choice) => choice === CHOICE_NEST)).toBe(true);
+      // The default split of twelve: four nurse, five go out, three rest (M2-07f).
+      expect(choices.slice(0, 4).every((choice) => choice === CHOICE_NURSE)).toBe(true);
+      expect(choices.slice(4).includes(CHOICE_NURSE)).toBe(false);
+      expect(choices.slice(-5).every((choice) => choice !== CHOICE_NEST)).toBe(true);
+      expect(choices.slice(4, -5).every((choice) => choice === CHOICE_NEST)).toBe(true);
       for (const i of young) {
-        expect(allocator.nurses(agents, i, c, jobs, world)).toBe(young.slice(0, 3).includes(i));
+        expect(allocator.nurses(agents, i, c, world)).toBe(young.slice(0, 4).includes(i));
       }
     });
 
@@ -593,8 +617,8 @@ describe('LaborAllocator', () => {
       const world = { food: new SurfaceFood(), aphids: null, bioMs: NOW, sheltering: true };
       const young = youngestFirst(agents);
       const choices = young.map((i) => allocator.choose(agents, i, OUTSIDE, c, jobs, world, NOW));
-      expect(choices.slice(0, 3)).toEqual([CHOICE_NURSE, CHOICE_NURSE, CHOICE_NURSE]);
-      expect(choices.slice(3).every((choice) => choice === CHOICE_NEST)).toBe(true);
+      expect(choices.slice(0, 4).every((choice) => choice === CHOICE_NURSE)).toBe(true);
+      expect(choices.slice(4).every((choice) => choice === CHOICE_NEST)).toBe(true);
     });
 
     it('keeps the workers of nursing age awake through the day’s rest, never the queen', () => {

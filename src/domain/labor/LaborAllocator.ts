@@ -7,11 +7,12 @@ import type { SpeciesProfile } from '../species/SpeciesProfile';
 import type { FoodItem } from '../world/FoodItem';
 import type { AntAgents } from './AntAgents';
 import { TASK_CLEAN, TASK_HAUL, TASK_SCOUT, TASK_TEND } from './AntAgents';
+import { CrewPlan } from './CrewPlan';
 import type { Job, JobBoard } from './JobBoard';
 import type { AllocationBalance, AntWhereabouts, LaborWorld, PlantPlace } from './laborWorld';
 import { WorkerOrder } from './WorkerOrder';
 import { WORK_INDEX, WORK_KINDS, WORK_OF_JOB, type WorkKind } from './WorkKind';
-import type { WorkShares } from './WorkShares';
+import { WorkShares } from './WorkShares';
 
 /** What an idle ant should do next. */
 export const CHOICE_NEST = 0;
@@ -23,22 +24,21 @@ export type Choice =
   typeof CHOICE_NEST | typeof CHOICE_SCOUT | typeof CHOICE_JOB | typeof CHOICE_NURSE;
 
 /**
- * Who does which work (docs/ARCHITECTURE.md "NPC-hangyák"). The species' age curves
- * (`taskAffinity`) order the workers: those keenest on the outside works (the oldest) go out,
- * as many as the colony needs: a quarter normally, up to half when food is known and the
- * stores run low. Those keenest on nursing (the youngest) nurse the young and the queen, as
- * many as they want (M2-02, ADR-0032); the ones between rest in the nest, a reserve the
- * colony draws on as its needs grow. Of those outside, one always scouts; an idle one takes
- * the job with the best score,
- * `demand × affinity(age) ÷ (1 + distance)`, while it has free places: hauling food home,
- * tending a plant's aphids (honeydew answers the sugar meter only), or carrying the nest's
- * waste out to the midden (M1-10; the dirtier the nest, the more it is wanted). Without one
- * it scouts, while too few do; otherwise it stays in.
+ * Who does which work (docs/ARCHITECTURE.md "NPC-hangyák"). The player splits the whole
+ * colony (M2-07f, ADR-0046): `CrewPlan` says how many go out to each outside work and to
+ * scout, how many nurse and how many rest; the species' age curves (`taskAffinity`) say who:
+ * those keenest on the outside works (the oldest) go out, those keenest on nursing (the
+ * youngest) nurse the young and the queen, the ones between rest in the nest as the reserve
+ * (M2-02, ADR-0032). At night fewer go out, in rain none (M1-12); when a meter is urgent the
+ * reserve goes out for its work.
  *
- * The player's directives (M1-08, ADR-0026) bound this: of the workers outside, each work
- * takes at most its share (a work at 0% is not done at all); a job inside an avoid mark is
- * not taken, and one inside a gather mark scores `gatherBoost` times higher. Scouting finds
- * both food and aphids, so it is no work of its own and has no share.
+ * Of those outside, the scouting share scouts; an idle one takes the job with the best score,
+ * `demand × affinity(age) ÷ (1 + distance)`, while it has free places and its work's quota is
+ * not full: hauling food home, tending a plant's aphids (honeydew answers the sugar meter
+ * only), or carrying the nest's waste out to the midden (M1-10). Gatherers and tenders with
+ * nothing to do scout, so they find their work sooner; cleaners with none stay in. A job
+ * inside an avoid mark is not taken, and one inside a gather mark scores `gatherBoost` times
+ * higher (M1-08, ADR-0026).
  *
  * Everything is worked out from the model when an ant asks, so a loaded game decides exactly
  * as one that never stopped. Asked a few times a second; allocates nothing.
@@ -50,9 +50,11 @@ export class LaborAllocator {
   readonly #entrance: { readonly x: number; readonly z: number };
   readonly #plants: readonly PlantPlace[];
   readonly #midden: PlantPlace | null;
-  /** Per work kind: the workers outside the shares allow, and those doing it now. */
-  readonly #quota = new Int32Array(WORK_KINDS.length);
+  /** Per work kind: the workers doing it now. */
   readonly #out = new Int32Array(WORK_KINDS.length);
+  readonly #plan = new CrewPlan();
+  /** The split where the game has no directives. */
+  readonly #fallback: WorkShares;
   readonly #order: WorkerOrder;
   #scouts = 0;
   #chosen: Job | null = null;
@@ -71,6 +73,7 @@ export class LaborAllocator {
   ) {
     this.#species = species;
     this.#order = new WorkerOrder(species);
+    this.#fallback = new WorkShares(balance.crew);
     this.#needs = needs;
     this.#balance = balance;
     this.#entrance = entrance;
@@ -94,64 +97,39 @@ export class LaborAllocator {
   }
 
   /**
-   * How many workers may work outside now; `share` of them at night (M1-12). A `rally` (a
-   * decision note's answer, M2-06b) sends out as many as ever may.
+   * How many of the colony's workers do what now (M2-07f): the player's split (or the
+   * default), as the day, the weather, the notes and the meters allow. The returned plan is
+   * the allocator's own and changes with the next call.
    */
-  outsideCap(colony: Colony, jobs: JobBoard, share = 1, rally = false): number {
-    const workers = colony.population.countBy('worker');
-    if (workers === 0) return 0;
-    const { baseShare, maxShare, foundFloor } = this.#balance.outside;
-    let push = 0;
-    if (rally) push = 1;
-    else if (jobs.jobs.length > 0) {
-      const need = Math.max(
-        this.urgency(colony, 'sugar'),
-        this.urgency(colony, 'protein'),
-        this.urgency(colony, 'water'),
-        this.dirtiness(colony),
-      );
-      push = Math.max(foundFloor, need);
-    }
-    const out = baseShare + (maxShare - baseShare) * push;
-    return Math.max(1, Math.round(workers * out * share));
-  }
-
-  /** The outside cap in `world` (night, rally). */
-  #capIn(colony: Colony, jobs: JobBoard, world: LaborWorld): number {
-    return this.outsideCap(colony, jobs, world.outsideShare ?? 1, world.rally ?? false);
+  crewPlan(colony: Colony, world: LaborWorld): CrewPlan {
+    const plan = this.#plan;
+    plan.update(colony.population.countBy('worker'), world.shares ?? this.#fallback, {
+      outsideShare: world.outsideShare ?? 1,
+      sheltering: world.sheltering ?? false,
+      help: world.help ?? null,
+      rally: world.rally ?? false,
+    });
+    return plan;
   }
 
   /**
-   * How many scouts the colony keeps out of `cap` workers outside: all of them while there
-   * is no job its shares let it do.
-   */
-  scoutsWanted(cap: number, jobs: JobBoard, shares: WorkShares | null = null): number {
-    if (!this.#anyWork(jobs, shares)) return cap;
-    return Math.max(1, Math.round(cap * this.#balance.scoutShare));
-  }
-
-  /**
-   * Whether ant `i`, home from a trip of `work`, may go for another: not while that work's
-   * share of the workers outside is full without it (M1-08). Always, without shares.
+   * Whether ant `i`, home from a trip of `work`, may go for another: while it is still among
+   * those who go out, and that work's quota is not full without it (M1-08, M2-07f).
    */
   keeps(
     agents: AntAgents,
     i: number,
     work: WorkKind,
     colony: Colony,
-    jobs: JobBoard,
+    _jobs: JobBoard,
     world: LaborWorld,
   ): boolean {
     if (world.sheltering) return false;
-    const share = world.outsideShare ?? 1;
-    const shares = world.shares ?? null;
-    if (!shares) {
-      return share >= 1 || this.goesOut(agents, i, this.#capIn(colony, jobs, world), world.bioMs);
-    }
-    this.#quotas(shares, this.#capIn(colony, jobs, world));
+    const plan = this.crewPlan(colony, world);
+    if (!this.goesOut(agents, i, plan.outside, world.bioMs)) return false;
     this.#countOut(agents, i);
     const k = WORK_INDEX[work];
-    return (this.#out[k] ?? 0) < (this.#quota[k] ?? 0);
+    return (this.#out[k] ?? 0) < plan.work(k);
   }
 
   /**
@@ -191,16 +169,15 @@ export class LaborAllocator {
 
   /**
    * Whether ant `i` nurses now (M2-02): a worker that does not go out, among the workers
-   * keenest on nursing at their age (the youngest), as many as are wanted. Nursing goes on in
-   * rain and at night: it is inside work.
+   * keenest on nursing at their age (the youngest), as many as the player's split has nurse
+   * (M2-07f). Nursing goes on in rain and at night: it is inside work.
    */
-  nurses(agents: AntAgents, i: number, colony: Colony, jobs: JobBoard, world: LaborWorld): boolean {
+  nurses(agents: AntAgents, i: number, colony: Colony, world: LaborWorld): boolean {
     if (agents.caste(i) !== 'worker') return false;
     const now = world.bioMs ?? 0;
-    if (!world.sheltering && this.goesOut(agents, i, this.#capIn(colony, jobs, world), now)) {
-      return false;
-    }
-    return this.#order.among(agents, i, this.nursesWanted(colony), now, true);
+    const plan = this.crewPlan(colony, world);
+    if (this.goesOut(agents, i, plan.outside, now)) return false;
+    return this.#order.among(agents, i, plan.nurses, now, true);
   }
 
   /**
@@ -217,26 +194,22 @@ export class LaborAllocator {
     bioNow: number,
   ): Choice {
     this.#chosen = null;
-    const cap = this.#capIn(colony, jobs, world);
-    if (world.sheltering || !this.goesOut(agents, i, cap, bioNow)) {
-      // Inside: the youngest nurse while the young and the queen want them (M2-02).
-      return this.#order.among(agents, i, this.nursesWanted(colony), bioNow, true)
-        ? CHOICE_NURSE
-        : CHOICE_NEST;
+    const plan = this.crewPlan(colony, world);
+    if (!this.goesOut(agents, i, plan.outside, bioNow)) {
+      // Inside: the youngest nurse, as many as the split has (M2-02, M2-07f).
+      return this.#order.among(agents, i, plan.nurses, bioNow, true) ? CHOICE_NURSE : CHOICE_NEST;
     }
     this.#countOut(agents, i);
-    // One keeps scouting even while the others work, so new food and aphids are still found.
+    // The scouting share keeps scouting even while the others work.
     const scouts = this.#scouts;
-    if (scouts === 0 && cap > 1) return CHOICE_SCOUT;
-    const shares = world.shares ?? null;
-    if (shares) this.#quotas(shares, cap);
+    if (scouts < plan.scouts) return CHOICE_SCOUT;
     const best = this.#bestJob(agents, i, where, colony, jobs, world, bioNow);
     if (best && jobs.claim(best)) {
       this.#chosen = best;
       return CHOICE_JOB;
     }
-    if (scouts < this.scoutsWanted(cap, jobs, shares)) return CHOICE_SCOUT;
-    return CHOICE_NEST;
+    // Gatherers and tenders with nothing to do look for their work.
+    return scouts < plan.scouts + this.#idle(plan) ? CHOICE_SCOUT : CHOICE_NEST;
   }
 
   /**
@@ -276,7 +249,7 @@ export class LaborAllocator {
   ): number {
     if (job.free <= 0) return 0;
     const work = WORK_INDEX[WORK_OF_JOB[job.kind]];
-    if (world.shares && (this.#out[work] ?? 0) >= (this.#quota[work] ?? 0)) return 0;
+    if ((this.#out[work] ?? 0) >= this.#plan.work(work)) return 0;
     if (!this.#place(job, colony, world)) return 0;
     const x = this.#jobX;
     const z = this.#jobZ;
@@ -312,15 +285,14 @@ export class LaborAllocator {
     return true;
   }
 
-  /**
-   * The shares' quotas of the `cap` workers outside, less the one who always scouts (M1-10,
-   * ADR-0028): the scout does none of the works, so with it counted the quotas would give out
-   * more places than there are ants to go, and the work posted last (cleaning) would wait
-   * for ever behind the ones already busy. A share with nothing to do stays unused
-   * (ADR-0026).
-   */
-  #quotas(shares: WorkShares, cap: number): void {
-    shares.quotas(cap > 1 ? cap - 1 : cap, this.#quota);
+  /** The gathering and tending quotas no ant fills now: they scout for their work. */
+  #idle(plan: CrewPlan): number {
+    const forage = WORK_INDEX.forage;
+    const tend = WORK_INDEX.tend;
+    return (
+      Math.max(0, plan.work(forage) - (this.#out[forage] ?? 0)) +
+      Math.max(0, plan.work(tend) - (this.#out[tend] ?? 0))
+    );
   }
 
   /** Counts the ants working outside but ant `i`: the scouts, and the rest by their work. */
@@ -339,15 +311,6 @@ export class LaborAllocator {
       else if (task === TASK_CLEAN) this.#out[clean] = (this.#out[clean] ?? 0) + 1;
     }
     this.#scouts = scouts;
-  }
-
-  /** Whether a job is posted that the shares let the colony do. */
-  #anyWork(jobs: JobBoard, shares: WorkShares | null): boolean {
-    if (!shares) return jobs.jobs.length > 0;
-    for (const job of jobs.jobs) {
-      if (shares.at(WORK_INDEX[WORK_OF_JOB[job.kind]]) > 0) return true;
-    }
-    return false;
   }
 
   /** How much the colony wants a piece of food: more the emptier the meters it fills. */

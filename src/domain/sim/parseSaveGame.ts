@@ -67,7 +67,7 @@ function parseDirectives(raw: unknown): SavedDirectives | null {
   if (!isShareTable(directives.workShares)) {
     throw new SaveFormatError(
       'directives.workShares',
-      'must give every work kind whole percent, together 100',
+      'must give every share kind whole percent, together 100',
     );
   }
   return { workShares: { ...directives.workShares }, shift: parseShift(directives.shift) };

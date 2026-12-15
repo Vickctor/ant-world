@@ -13,12 +13,10 @@ describe('ColonyController', () => {
   it('sends the rebalanced split', () => {
     const { fake, sent } = port();
     const controller = new ColonyController(fake, 30);
-    expect(controller.setShare({ forage: 50, tend: 50, clean: 0 }, 'tend', 80)).toEqual({
-      forage: 20,
-      tend: 80,
-      clean: 0,
-    });
-    expect(sent).toEqual([{ type: 'SetWorkShares', shares: { forage: 20, tend: 80, clean: 0 } }]);
+    const shares = { forage: 15, tend: 10, clean: 5, scout: 5, nurse: 35, reserve: 30 };
+    const moved = { forage: 3, tend: 80, clean: 1, scout: 1, nurse: 8, reserve: 7 };
+    expect(controller.setShare(shares, 'tend', 80)).toEqual(moved);
+    expect(sent).toEqual([{ type: 'SetWorkShares', shares: moved }]);
   });
 
   it('places a mark where the garden is clicked with the tool armed, then disarms it', () => {

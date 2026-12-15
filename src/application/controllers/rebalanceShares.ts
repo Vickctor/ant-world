@@ -1,4 +1,4 @@
-import { WORK_KINDS, type WorkKind } from '@domain/labor/WorkKind';
+import { SHARE_KINDS, type ShareKind } from '@domain/labor/WorkKind';
 import { SHARE_TOTAL, type ShareTable } from '@domain/labor/WorkShares';
 
 /**
@@ -7,9 +7,9 @@ import { SHARE_TOTAL, type ShareTable } from '@domain/labor/WorkShares';
  * together. When the others are all at 0, they share the rest evenly. Whole percent, the
  * leftover to the largest remainders (the earlier kind on a tie).
  */
-export function rebalanceShares(current: ShareTable, kind: WorkKind, percent: number): ShareTable {
+export function rebalanceShares(current: ShareTable, kind: ShareKind, percent: number): ShareTable {
   const target = Math.max(0, Math.min(SHARE_TOTAL, Math.round(percent)));
-  const others = WORK_KINDS.filter((k) => k !== kind);
+  const others = SHARE_KINDS.filter((k) => k !== kind);
   const rest = SHARE_TOTAL - target;
   const othersNow = others.reduce((sum, k) => sum + current[k], 0);
   const exact = others.map((k) =>

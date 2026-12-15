@@ -16,9 +16,9 @@ function asVersion20(save: SaveGame): unknown {
 }
 
 describe('V20_TO_V21', () => {
-  it('is the step from version 20 to 21, and the last of the chain', () => {
+  it('is the step from version 20 to 21', () => {
     expect([V20_TO_V21.from, V20_TO_V21.to]).toEqual([20, 21]);
-    expect(MIGRATIONS.at(-1)).toBe(V20_TO_V21);
+    expect(MIGRATIONS[19]).toBe(V20_TO_V21);
   });
 
   it('gives the chronicle no gauges yet, and leaves anything else alone', () => {

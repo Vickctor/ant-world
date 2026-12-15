@@ -9,6 +9,7 @@ import {
   STEP_TO_BROOD,
   STEP_TO_PANTRY,
   STEP_TO_QUEEN,
+  STEP_WANDER,
   TASK_NURSE,
 } from '../AntAgents';
 import type { LaborAllocator } from '../LaborAllocator';
@@ -57,13 +58,19 @@ export class Nursing implements Errand {
   /**
    * Starts a nurse's round; false when the nest has no brood chambers. While young lie in the
    * wrong chamber, some nurses carry them; the others fetch food from the store chamber
-   * (while it holds any) and feed the larvae or the queen.
+   * (while it holds any) and feed the larvae or the queen. With enough at work, it waits in a
+   * chamber: the player's split may hold more nurses than the young need (M2-07f).
    */
   start(i: number, ctx: BrainContext): boolean {
     const kit = this.#kit;
     const places = kit.places.brood;
     if (!places || places.length === 0) return false;
     if (this.#carrying.tryStart(i, ctx)) return true;
+    if (!this.#wanted(i, ctx.colony)) {
+      // Enough at work (M2-07f): it waits on the chambers' floors, not crowding the young.
+      kit.wander(i, kit.places.home);
+      return true;
+    }
     const { stores } = ctx.colony;
     if (stores.amount('sugar') + stores.amount('protein') > 0) {
       kit.agents.item[i] = -1;
@@ -116,7 +123,7 @@ export class Nursing implements Errand {
   /**
    * With a crop full of food (or none to be had): to the queen while she has fewer nurses
    * than her own, otherwise to the larvae (the chamber with the most), or the eggs, or the
-   * pupae, to lick them clean.
+   * pupae, to lick them clean. With none of them, the round ends.
    */
   #toFeed(i: number, ctx: BrainContext): void {
     const kit = this.#kit;
@@ -132,10 +139,6 @@ export class Nursing implements Errand {
       if (cell < 0) continue;
       kit.agents.item[i] = zone;
       kit.goTo(i, STEP_TO_BROOD, REGION_NEST, cell);
-      return;
-    }
-    if (queen >= 0) {
-      kit.goTo(i, STEP_TO_QUEEN, REGION_NEST, kit.moves.cell[queen] ?? 0);
       return;
     }
     kit.agents.state[i] = STATE_IDLE;
@@ -155,6 +158,21 @@ export class Nursing implements Errand {
       }
     }
     return best;
+  }
+
+  /**
+   * Whether `i` is wanted at a round: fewer of the others are at one than the young and the
+   * queen want, as the time-away labour counts them (`AwayNursing`).
+   */
+  #wanted(i: number, colony: Colony): boolean {
+    const agents = this.#kit.agents;
+    const wanted = this.#allocator.nursesWanted(colony);
+    let busy = 0;
+    for (let j = 0; j < agents.count; j++) {
+      if (j === i || agents.task[j] !== TASK_NURSE || agents.step[j] === STEP_WANDER) continue;
+      if (++busy >= wanted) return false;
+    }
+    return busy < wanted;
   }
 
   /** Nurses but `i` on their way to the queen or feeding her. */

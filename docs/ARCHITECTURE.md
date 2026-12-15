@@ -113,7 +113,8 @@ hangyavilag/
       rules/                Rule, RuleSystem, Metabolism, Hydration (M1-09), Spoilage (M1-10), QueenLaying,
                             BroodDevelopment, nestTemperature (M2-01), BroodSiting (M2-02), Privation,
                             PrivationPace, Aging, CorpseDecay (M2-03); később Mold
-      labor/                WorkKind, JobBoard (+ Job), DemandPlanner, LaborAllocator, LaborModel, AgentLabor,
+      labor/                WorkKind, JobBoard (+ Job), DemandPlanner, LaborAllocator, CrewPlan, apportion,
+                            helpOf (M2-07f), LaborModel, AgentLabor,
                             AntAgents (a hangyák munkaállapota), NpcBrain, ColonyLabor (a mentett munka),
                             LaborSystems, LaborActivities, TripStats, WorldOps, TendingSwitch (M2-05), laborWorld
                             (a beosztó világa) és WorkerOrder (a kimenők sorrendje, M2-06b)
@@ -476,9 +477,13 @@ interface DifficultyPolicy {                 // M2-03 óta így; az adatok: cont
 A játékos a kolónia akarata ([ADR-0012](adr/0012-a-jatekos-szerepe-es-a-fejlodes.md)): nem tesz le ételt, nem tölt fel semmit, hanem súlyokat és célokat ad, amiket a hangyák a saját döntéseikben vesznek figyelembe.
 
 ```ts
-type ShareTable = Readonly<Record<WorkKind, number>>;   // egész százalékok, összegük 100;
-                                                        // most forage, tend és clean (M1-10), később nurse, dig, guard
-class WorkShares { version: number; of(kind: WorkKind): number; quotas(cap: number, out: Int32Array): void }
+type ShareTable = Readonly<Record<ShareKind, number>>;  // egész százalékok, összegük 100; az M2-07f óta
+                                                        // a teljes kolónia: forage, tend, clean, scout, nurse, reserve
+class WorkShares { version: number; of(kind: ShareKind): number; quotas(cap: number, out: Int32Array): void }
+class CrewPlan {                                        // M2-07f, ADR-0046: a beosztás egész hangyákban
+  outside: number; scouts: number; nurses: number; resting: number; helpers: number; work(k: number): number;
+  update(workers: number, shares: WorkShares, conditions: CrewConditions): void;
+}
 
 interface MarkData {                      // felszíni jelölés (M1-08); a kamrajelölés az M3-ban jön
   readonly id: MarkId;
@@ -515,7 +520,7 @@ interface ReserveLedger {
 - **Királynő-oldal, kedvencek, statisztika, mérőmagyarázat** (M2-07d, M2-07e): prezenterek a mentett adatokra. Új szabály csak a királynő öregedése (tényező a petézésben: valósághű módban a fajprofil görbéjéből, gyerek- és normál módban a mód látható görbéjéből, `DifficultyData.queenAgeing`, [ADR-0044](adr/0044-kiralyno-oldal-lathato-oregedes-es-kedvencek.md)) és az M3-02c zsúfoltsági tényezője; a mérők szintjei és küszöbei adatként élnek, a magyarázat okkódokat kap, nem kész szöveget. Megvalósítás ([ADR-0045](adr/0045-statisztika-es-meromagyarazat.md)): a szinteket a `GaugeWatch` tartja a krónikában (a `GaugeSystem` másodpercenként olvas, élőben és távollétben ugyanúgy), a port `Gauges` lekérdezése adja ki; a `GaugesPresenter` az okokat (`gaugeCauses.ts`), a `StatsPresenter` a grafikonokat, a trendmondatokat és a becsléseket (`statsSentences.ts`) kódként és számként adja.
 - **Döntési jegyzetek** (M2-06b, [ADR-0039](adr/0039-donesi-jegyzetek-es-ideiglenes-eltolas.md)): közelgő esőnél, sok lárvánál és kevés fehérjénél, sok hulladéknál a felület (`DecisionNotePresenter`) egy csendes jegyzetet nyit, legfeljebb egyet, két jegyzet között legalább egy kerti órával; 2 valós perc után válasz nélkül elmegy. A jegyzet nincs a modellben: válasz nélkül az állapot nem változik.
   - A válasz a `ChooseNote { option }` parancs. A `TemporaryDirectives` tartja az eltolást (kezdet, legkésőbbi vég, kerti időben; mentve, eltolás közben a hash része).
-  - A munka a `DirectiveLens`-en át olvassa az arányt: a választott munka legalább 70%-ot kap (a többi arányosan csökken), a fejés a gyűjtéshez kerülhet, a pihenők kimehetnek (mozgósítás: a kint dolgozók korlátja a legmagasabb), vagy mindenki bent maradhat. A játékos saját aránya közben nem változik; a `SetWorkShares` véget vet az eltolásnak.
+  - A munka a `DirectiveLens`-en át olvassa az arányt: a választott munka legalább 70%-ot kap (a többi arányosan csökken), a fejés a gyűjtéshez kerülhet, a pihenők kimehetnek (mozgósítás: az M2-07f óta a teljes tartalék kimegy gyűjteni), vagy mindenki bent maradhat. A játékos saját aránya közben nem változik; a `SetWorkShares` véget vet az eltolásnak.
   - A vége szabály (`ShiftSystem`): az eső kezdete, a fehérje vagy a tisztaság mérőjének visszatérése, legkésőbb 3 kerti óra. Élőben és távollétben ugyanaz a lencse és ugyanaz a szabály fut; távollétben nem nyílik jegyzet.
 - **Életrajz** (M2-03): a hangya számlálói (falatok, fejőutak, etetett fiókák) és „elsői” az `Ant` adatai, a mentés és a hash része. Távollétben a `ThroughputLabor` arányában nőnek.
 
@@ -756,8 +761,8 @@ A **kalibrációs teszt** ugyanabból a mentésből fél órát futtat mindkét 
 ## NPC-hangyák
 
 - **Feladatválasztás:** csak tétlen hangya választ, hasznossági pontszám alapján: `igény(munka) × faj.workAffinity(munka, kor, kaszt) × arány(munka) ÷ (1 + távolság)`, ahol az arány a játékos munkamegosztása (M1-08). Ez egyetlen görbéből adja a kor szerinti munkamegosztást (fiatal dajka → idős gyűjtögető).
-  - Kint csak a legidősebbek dolgoznak: a dolgozók negyede, ismert élelemnél és fogyó készletnél legfeljebb a fele (ADR-0024).
-  - Az M2-02 óta ([ADR-0032](adr/0032-dajkalas-es-munkamegosztas.md)) a sorrendet a faj korgörbéi adják (`AGE_WORKS`: a kinti munkák és a `nurse`, előjeles szélességgel). Kint a kinti munkára legkészebbek, bent a dajkálásra legkészebbek (a legfiatalabbak) dajkálnak, annyian, amennyit a fiókák és a királynő kívánnak (`nursesWanted`). A görbék értékét az elosztó biológiai időpontonként egyszer számolja ki, előre lefoglalt tömbökbe.
+  - Hogy hányan mennek ki, hányan dajkálnak és hányan pihennek, a játékos hat aránya adja (`CrewPlan`, M2-07f, [ADR-0046](adr/0046-a-kolonia-teljes-munkamegosztasa.md)). Éjjel kevesebben mennek ki, esőben senki; sürgős élelem- vagy tisztaságmérőnél a tartalék is kimegy (`helpOf`). Ez váltja az ADR-0024 „negyed-fele” korlátját.
+  - Az M2-02 óta ([ADR-0032](adr/0032-dajkalas-es-munkamegosztas.md)) a sorrendet a faj korgörbéi adják (`AGE_WORKS`: a kinti munkák és a `nurse`, előjeles szélességgel). Kint a kinti munkára legkészebbek, bent a dajkálásra legkészebbek (a legfiatalabbak) dajkálnak, annyian, amennyit a beosztás ad; közülük annyian dolgoznak, amennyit a fiókák és a királynő kívánnak (`nursesWanted`), a többiek a kamrákban várnak. A görbék értékét az elosztó biológiai időpontonként egyszer számolja ki, előre lefoglalt tömbökbe.
   - A dajkakorú dolgozók (`keepsAwake`) éjjel és a déli pihenőben sem szunyókálnak.
   - Mindig van legalább egy felderítő. Ő találja meg az élelmet, mintát visz haza, és kiírja a munkát (toborzás).
 - **Végrehajtás:** az `NpcBrain` egy négyállapotú gép (`idle`, `moving`, `working`, `resting`) feladattal (`nest`, `scout`, `haul`, `tend`) és lépéssel:
@@ -1117,6 +1122,7 @@ interface Migration { readonly from: number; readonly to: number; migrate(raw: u
 - **Indítás** (`app/chooseGame`): a játékos által a futó játékból kért új kolónia (a futó előbb csere előtti állapot lesz), aztán a debug URL új játéka (`&seed=`, `&phase=`, `&ants=`, `&difficulty=`; párbeszéd és kolónianév nélkül), aztán a mentés, és mentés nélkül az új játék párbeszéd (M2-03). Az új kolónia a futó játék fölött újratöltéssel indul: a játék előbb ment, a választás a lap munkamenet-tárolójában várja meg a következő indulást (`app/newGameRequest`).
 - **Tartósság:** minden indulás után, amíg a böngésző meg nem adja, `navigator.storage.persist()` kérés (`BrowserStoragePersistence`); így az első az új kolónia után jön. A beállítások sora mutatja az eredményt, és tartósság nélkül exportot javasol.
 - **Bélyegzők** (17-es séma, M2-07): a `progress.stamps` tartja a megszerzetteket (azonosító és percre kerekített kerti idő), a látottak számát, a megkóstolt élelemfajtákat, az előző lépés esőjét és a napló kezdetét; a `chronicle.lastAbsence.stamps` a távollétben kapottakat. Egy régebbi mentés napló nélkül töltődik be: a napló az első lépéssel kezdődik, és ami bizonyítható (kikelt dolgozó, csúcslétszám, ismert levéltetvek, meglévő fiókák), azonnal jár.
+- **A teljes munkamegosztás** (22-es séma, M2-07f, [ADR-0046](adr/0046-a-kolonia-teljes-munkamegosztasa.md)): a `directives.workShares` hat arányt tart. A `V21_TO_V22` a régi hármat 30%-ra méretezi, mellé felderítés 5, dajkálás 35, tartalék 30.
 - **A mérők szintjei** (21-es séma, M2-07e, [ADR-0045](adr/0045-statisztika-es-meromagyarazat.md)): `chronicle.gauges`, a legelső leolvasás előtt üres. Egy régebbi mentés első lépése leolvassa a mérőket, és a szintjüket ismertnek veszi.
 - **Kedvencek és a királynő a krónikában** (20-as séma, M2-07d, [ADR-0044](adr/0044-kiralyno-oldal-lathato-oregedes-es-kedvencek.md)): a hangyák és az emlékek `favourite` mezője, a `chronicle.watch.queenMark` és `queenWeak`. Egy régebbi mentésben senki sem kedvenc, és a krónika újra találkozik a királynővel.
 - **Krónika** (19-es séma, M2-07c, [ADR-0043](adr/0043-kronika-sorai-es-a-napi-adatsor.md)): a `chronicle.entries` tartja a sorokat (fajta, kategória, percre kerekített kerti idő, kerti nap, hangya, paraméter, szám), a `chronicle.hidden` a napok kimaradt sorainak számát, a `chronicle.series` a napi sorokat, a `chronicle.watch` a futó nap számlálóit. Egy régebbi mentés üres történettel töltődik be.

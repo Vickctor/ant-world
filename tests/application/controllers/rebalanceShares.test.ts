@@ -1,45 +1,48 @@
 import { rebalanceShares } from '@application/controllers/rebalanceShares';
 import { describe, expect, it } from 'vitest';
 
+const DEFAULT = { forage: 15, tend: 10, clean: 5, scout: 5, nurse: 35, reserve: 30 };
+
 describe('rebalanceShares', () => {
-  it('moves the other works the opposite way, in proportion, so the split stays at 100', () => {
-    expect(rebalanceShares({ forage: 40, tend: 40, clean: 20 }, 'forage', 60)).toEqual({
-      forage: 60,
-      tend: 27,
-      clean: 13,
+  it('moves the other kinds the opposite way, in proportion, so the split stays at 100', () => {
+    expect(rebalanceShares(DEFAULT, 'forage', 36)).toEqual({
+      forage: 36,
+      tend: 7,
+      clean: 4,
+      scout: 4,
+      nurse: 26,
+      reserve: 23,
     });
-    expect(rebalanceShares({ forage: 100, tend: 0, clean: 0 }, 'forage', 40)).toEqual({
-      forage: 40,
-      tend: 30,
-      clean: 30,
+    expect(rebalanceShares(DEFAULT, 'reserve', 0)).toEqual({
+      forage: 22,
+      tend: 14,
+      clean: 7,
+      scout: 7,
+      nurse: 50,
+      reserve: 0,
     });
-    expect(rebalanceShares({ forage: 30, tend: 50, clean: 20 }, 'tend', 0)).toEqual({
-      forage: 60,
-      tend: 0,
-      clean: 40,
-    });
-    expect(rebalanceShares({ forage: 40, tend: 40, clean: 20 }, 'clean', 0)).toEqual({
+    const all = { forage: 100, tend: 0, clean: 0, scout: 0, nurse: 0, reserve: 0 };
+    expect(rebalanceShares(all, 'forage', 50)).toEqual({
       forage: 50,
-      tend: 50,
-      clean: 0,
+      tend: 10,
+      clean: 10,
+      scout: 10,
+      nurse: 10,
+      reserve: 10,
     });
   });
 
   it('keeps to whole percent within 0…100', () => {
-    expect(rebalanceShares({ forage: 50, tend: 50, clean: 0 }, 'tend', 62.6)).toEqual({
-      forage: 37,
-      tend: 63,
-      clean: 0,
-    });
-    expect(rebalanceShares({ forage: 40, tend: 40, clean: 20 }, 'clean', 140)).toEqual({
+    expect(rebalanceShares(DEFAULT, 'nurse', 140)).toEqual({
       forage: 0,
       tend: 0,
-      clean: 100,
+      clean: 0,
+      scout: 0,
+      nurse: 100,
+      reserve: 0,
     });
-    expect(rebalanceShares({ forage: 40, tend: 40, clean: 20 }, 'forage', -5)).toEqual({
-      forage: 0,
-      tend: 67,
-      clean: 33,
-    });
+    const moved = rebalanceShares(DEFAULT, 'tend', 12.6);
+    expect(moved.tend).toBe(13);
+    expect(Object.values(moved).reduce((a, b) => a + b, 0)).toBe(100);
   });
 });

@@ -6,8 +6,12 @@ import { NPC_PERIOD_MS } from '../../sim/timing';
 import type { AphidTending } from '../../world/AphidSystem';
 import type { SurfaceFood } from '../../world/SurfaceFood';
 import type { ColonyLabor } from '../ColonyLabor';
+import type { CrewPlan } from '../CrewPlan';
+import { helpOf } from '../helpOf';
 import type { LaborAllocator } from '../LaborAllocator';
 import type { DirectiveView, Pacer } from '../LaborSystems';
+import type { LaborWorld } from '../laborWorld';
+import type { WorkShares } from '../WorkShares';
 import { AwayCrew } from './AwayCrew';
 import type { AwayDiscovery } from './AwayDiscovery';
 import type { AwayNursing } from './AwayNursing';
@@ -53,6 +57,8 @@ export class ThroughputLabor implements SimSystem, AphidTending {
   readonly #deeds = new DeedTally();
   readonly #group = { first: 0, count: 0, fromYoungest: false };
   #step: AwayStep | null = null;
+  /** What the crew plan reads, filled in place each step. */
+  #world: { -readonly [K in keyof LaborWorld]: LaborWorld[K] } | null = null;
 
   constructor(parts: ThroughputParts) {
     this.#parts = parts;
@@ -97,19 +103,21 @@ export class ThroughputLabor implements SimSystem, AphidTending {
     if (!sheltering) this.#farewells(step);
     const crew = this.#crew;
     crew.rank(colony);
-    const cap = sheltering || crew.count === 0 ? 0 : this.#cap(state, colony);
+    const plan = this.#plan(state, colony, shares, sheltering);
+    const cap = crew.count === 0 ? 0 : Math.min(plan.outside, crew.count);
     // The scouts' news first: what they find is worked on for the rest of the step.
     const { discovery, work } = this.#parts;
     work.begin();
-    roster.plan(step, cap, shares);
+    roster.plan(step, cap, plan);
     discovery.search(step, roster.counts.scouts, step.dtMs);
     for (let k = 0; k < discovery.foundCount; k++) work.firstLoad(step, discovery.foundId(k));
     if (discovery.foundCount > 0) {
       discovery.announce(step);
-      roster.plan(step, cap, shares);
+      roster.plan(step, cap, plan);
     }
     work.work(step, roster, discovery);
-    const available = sheltering ? crew.count : Math.max(0, crew.count - cap);
+    // The split's nurses, as many as stay in (M2-07f).
+    const available = Math.min(plan.nurses, Math.max(0, crew.count - cap));
     const wanted = allocator.nursesWanted(colony);
     const feedings = this.#parts.nursing.nurse(colony, available, wanted, step.dtMs);
     this.#tell(step, Math.min(wanted, available), feedings);
@@ -128,11 +136,21 @@ export class ThroughputLabor implements SimSystem, AphidTending {
     );
   }
 
-  /** How many may work outside: fewer at night (M1-12), more on a note's rally (M2-06b). */
-  #cap(state: SimState, colony: Colony): number {
-    const { allocator, labor } = this.#parts;
-    const rally = this.#parts.directives?.rally(state) ?? false;
-    return allocator.outsideCap(colony, labor.jobs, state.day?.outsideShare ?? 1, rally);
+  /**
+   * How many of the workers do what (M2-07f): the split, fewer out at night (M1-12), none in
+   * rain; the reserve out on a note's rally (M2-06b) or while a meter is urgent.
+   */
+  #plan(state: SimState, colony: Colony, shares: WorkShares | null, sheltering: boolean): CrewPlan {
+    if (!state.food) throw new Error('the away labour plans only with a garden');
+    if (this.#world === null) this.#world = { food: state.food, aphids: null };
+    const world = this.#world;
+    world.food = state.food;
+    world.shares = shares;
+    world.sheltering = sheltering;
+    world.outsideShare = state.day?.outsideShare ?? 1;
+    world.rally = this.#parts.directives?.rally(state) ?? false;
+    world.help = helpOf(state.chronicle.gauges);
+    return this.#parts.allocator.crewPlan(colony, world);
   }
 
   /** The step's world, in the one object the parts share. */

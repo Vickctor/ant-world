@@ -2,6 +2,7 @@ import { GaugesPresenter } from '@application/presenters/GaugesPresenter';
 import type { GaugesInfo } from '@application/queries/gaugeAnswers';
 import { describe, expect, it } from 'vitest';
 import { fakePort } from '../../support/fakePort';
+import { outsideSplit } from '../../support/shares';
 
 const fine = (kind: string) => ({ kind, level: 'fine', since: 0, worse: false });
 
@@ -22,7 +23,7 @@ function world(info: GaugesInfo | null) {
     Time: { worldMs: 10_000 },
     Game: { difficulty: 'normal' },
     Chronicle: { series: [], today: { day: 1, hatched: 0, departed: 0, foods: 0, rainMinutes: 0 } },
-    Directives: { shares: { forage: 40, tend: 40, clean: 20 } },
+    Directives: { shares: outsideSplit(40, 40, 20) },
   };
 }
 

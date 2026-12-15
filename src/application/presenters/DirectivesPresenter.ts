@@ -1,6 +1,7 @@
 import type { Unsubscribe } from '@domain/core/EventBus';
 import { MS_PER_MINUTE } from '@domain/core/units';
-import { WORK_KINDS, type WorkKind } from '@domain/labor/WorkKind';
+import type { HelpKind } from '@domain/labor/CrewPlan';
+import { SHARE_KINDS, type ShareKind } from '@domain/labor/WorkKind';
 import type { ShareTable } from '@domain/labor/WorkShares';
 import type { NoteOption } from '@domain/notes/NoteOption';
 import type { RejectionCode } from '@domain/sim/Command';
@@ -11,7 +12,7 @@ import { Presenter } from './Presenter';
 
 /** One work's slider (M1-08). */
 export interface WorkShareRow {
-  readonly kind: WorkKind;
+  readonly kind: ShareKind;
   /** Its share of the outside work, whole percent. */
   readonly percent: number;
   /** How many workers do it now. */
@@ -50,8 +51,10 @@ export interface DirectivesViewModel {
   readonly shift: ShiftRow | null;
   /** Workers scouting now (they find food and aphids for every work). */
   readonly scouts: number;
-  /** Where the colony's workers are now: the sliders split only those outside. */
+  /** Where the colony's workers are now. */
   readonly crew: CrewRow;
+  /** A meter is urgent and the reserve is out for this work (M2-07f); null otherwise. */
+  readonly help: HelpKind | null;
   readonly marks: readonly MarkRow[];
   readonly maxMarks: number;
   /** The armed mark tool. */
@@ -138,6 +141,7 @@ export class DirectivesPresenter extends Presenter<DirectivesViewModel> {
       shift: shiftRow(port, directives?.shift ?? null, previous?.shift ?? null),
       scouts: labor?.scouts ?? 0,
       crew: crew(labor, previous?.crew ?? NO_CREW),
+      help: directives?.help ?? null,
       marks: rows(marks?.marks ?? null, previous?.marks ?? NO_MARKS),
       maxMarks: limits.maxMarks,
       tool: controller.tool,
@@ -154,7 +158,7 @@ function works(
   previous: readonly WorkShareRow[],
 ): readonly WorkShareRow[] {
   if (!shares) return NO_WORKS;
-  const next = WORK_KINDS.map((kind) => ({
+  const next = SHARE_KINDS.map((kind) => ({
     kind,
     percent: shares[kind],
     ants: antsAt(kind, labor),
@@ -193,7 +197,7 @@ function crew(labor: LaborInfo | null, previous: CrewRow): CrewRow {
   if (!labor) return NO_CREW;
   const outside = labor.scouts + labor.haulers + labor.tenders + labor.cleaners;
   const nurses = labor.nurses;
-  const resting = Math.max(0, labor.workers - outside - nurses);
+  const resting = restingOf(labor);
   const same =
     previous.workers === labor.workers &&
     previous.outside === outside &&
@@ -203,11 +207,20 @@ function crew(labor: LaborInfo | null, previous: CrewRow): CrewRow {
 }
 
 /** How many workers do `kind` now. */
-function antsAt(kind: WorkKind, labor: LaborInfo | null): number {
+function antsAt(kind: ShareKind, labor: LaborInfo | null): number {
   if (!labor) return 0;
   if (kind === 'forage') return labor.haulers;
   if (kind === 'tend') return labor.tenders;
-  return labor.cleaners;
+  if (kind === 'clean') return labor.cleaners;
+  if (kind === 'scout') return labor.scouts;
+  if (kind === 'nurse') return labor.nurses;
+  return restingOf(labor);
+}
+
+/** The workers neither out nor nursing: they rest in the nest. */
+function restingOf(labor: LaborInfo): number {
+  const outside = labor.scouts + labor.haulers + labor.tenders + labor.cleaners;
+  return Math.max(0, labor.workers - outside - labor.nurses);
 }
 
 /** The marks' list; the previous one while the marks stay the same. */

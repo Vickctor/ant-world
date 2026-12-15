@@ -1,0 +1,72 @@
+import { type CrewConditions, CrewPlan } from '@domain/labor/CrewPlan';
+import { type ShareTable, WorkShares } from '@domain/labor/WorkShares';
+import { describe, expect, it } from 'vitest';
+
+const DEFAULT: ShareTable = { forage: 15, tend: 10, clean: 5, scout: 5, nurse: 35, reserve: 30 };
+const DAY: CrewConditions = { outsideShare: 1, sheltering: false, help: null, rally: false };
+
+function plan(workers: number, conditions: Partial<CrewConditions> = {}, shares = DEFAULT) {
+  const crew = new CrewPlan();
+  crew.update(workers, new WorkShares(shares), { ...DAY, ...conditions });
+  return crew;
+}
+
+/** [forage, tend, clean, scout], those out, nurses, resting, helpers. */
+const row = (p: CrewPlan) => [
+  [p.work(0), p.work(1), p.work(2), p.scouts],
+  p.outside,
+  p.nurses,
+  p.resting,
+  p.helpers,
+];
+
+describe('CrewPlan', () => {
+  it('splits the whole colony into whole workers by the player’s shares', () => {
+    // 100 workers: the shares themselves.
+    expect(row(plan(100))).toEqual([[15, 10, 5, 5], 35, 35, 30, 0]);
+    // 12 workers: 1.8 / 1.2 / 0.6 / 0.6 / 4.2 / 3.6, every share above 0% gets one.
+    expect(row(plan(12))).toEqual([[2, 1, 1, 1], 5, 4, 3, 0]);
+    // Every worker is somewhere.
+    for (const workers of [1, 7, 12, 40, 150, 301]) {
+      const p = plan(workers);
+      expect(p.outside + p.nurses + p.resting).toBe(workers);
+    }
+  });
+
+  it('sends fewer out at night, always one, and keeps the rest in to rest', () => {
+    const night = plan(100, { outsideShare: 0.5 });
+    expect(night.outside).toBe(18);
+    expect(night.nurses).toBe(35);
+    expect(night.resting).toBe(47);
+    expect(plan(100, { outsideShare: 0.001 }).outside).toBe(1);
+  });
+
+  it('sends nobody out in the rain, and keeps the nurses at work', () => {
+    expect(row(plan(100, { sheltering: true }))).toEqual([[0, 0, 0, 0], 0, 35, 65, 0]);
+  });
+
+  it('sends the reserve out for the urgent work, the split left as it is', () => {
+    const shares = new WorkShares(DEFAULT);
+    const crew = new CrewPlan();
+    crew.update(100, shares, { ...DAY, help: 'forage' });
+    expect(row(crew)).toEqual([[45, 10, 5, 5], 65, 35, 0, 30]);
+    crew.update(100, shares, { ...DAY, help: 'clean' });
+    expect(row(crew)).toEqual([[15, 10, 35, 5], 65, 35, 0, 30]);
+    expect(shares.data()).toEqual(DEFAULT);
+    // A note's rally sends them to forage.
+    expect(row(plan(100, { rally: true }))).toEqual([[45, 10, 5, 5], 65, 35, 0, 30]);
+  });
+
+  it('follows the player’s change of the split', () => {
+    const shares = new WorkShares(DEFAULT);
+    const crew = new CrewPlan();
+    crew.update(100, shares, DAY);
+    shares.set({ forage: 50, tend: 0, clean: 0, scout: 0, nurse: 50, reserve: 0 });
+    crew.update(100, shares, DAY);
+    expect(row(crew)).toEqual([[50, 0, 0, 0], 50, 50, 0, 0]);
+    // Nothing outside: nobody goes out, even at night's one.
+    shares.set({ forage: 0, tend: 0, clean: 0, scout: 0, nurse: 50, reserve: 50 });
+    crew.update(100, shares, { ...DAY, outsideShare: 0.5 });
+    expect(crew.outside).toBe(0);
+  });
+});

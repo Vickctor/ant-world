@@ -1,6 +1,6 @@
 # ADR-0032: Dajkálás a korgörbék szerint, fiókák két kamrában, áthordás a nedvesség szerint
 
-- **Állapot:** Elfogadva (M2-02)
+- **Állapot:** Elfogadva (M2-02); a dajkák számát az M2-07f óta a játékos aránya adja: [ADR-0046](0046-a-kolonia-teljes-munkamegosztasa.md)
 - **Dátum:** 2026-12-14
 
 ## Kontextus
