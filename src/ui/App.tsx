@@ -5,8 +5,10 @@ import type { AntCardViewModel } from '@application/presenters/AntCardPresenter'
 import type { DeparturesViewModel } from '@application/presenters/DeparturesPresenter';
 import type { DirectivesViewModel } from '@application/presenters/DirectivesPresenter';
 import type { HudViewModel } from '@application/presenters/HudPresenter';
+import type { SavesViewModel } from '@application/presenters/SavesPresenter';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
 import type { ViewViewModel } from '@application/presenters/ViewPresenter';
+import type { SavesController } from '@application/saves/SavesController';
 import { type ReactNode, useState } from 'react';
 import { AntCard } from './screens/AntCard';
 import { ColonyHud } from './screens/ColonyHud';
@@ -14,6 +16,8 @@ import { ColonyPanel } from './screens/ColonyPanel';
 import { DepartureNotices } from './screens/DepartureNotices';
 import { NewGameDialog, type NewGameDialogProps } from './screens/NewGameDialog';
 import { SettingsMenu, type SettingsMenuProps } from './screens/SettingsMenu';
+import { SaveFallbackNotice } from './screens/saves/SaveFallbackNotice';
+import { SavesPage } from './screens/saves/SavesPage';
 import { ViewSwitch } from './screens/ViewSwitch';
 import './styles/tokens.css';
 import './styles/paper.css';
@@ -37,7 +41,12 @@ export interface AppProps {
     readonly controller: ColonyController;
   };
   /** The settings (M1-12); omitted where there is nothing to set. */
-  readonly settings?: Omit<SettingsMenuProps, 'onNewColony'>;
+  readonly settings?: Omit<SettingsMenuProps, 'onNewColony' | 'saves'>;
+  /** The saves page (M2-04), opened from the settings; omitted where nothing is saved. */
+  readonly saves?: {
+    readonly presenter: ViewModelSource<SavesViewModel>;
+    readonly controller: SavesController;
+  };
   /** The news of the ants the player knew (M2-03). */
   readonly departures?: {
     readonly presenter: ViewModelSource<DeparturesViewModel>;
@@ -51,15 +60,19 @@ export interface AppProps {
 
 /** Root of the game UI: the 3D garden fills the background, the HUD sits on top. */
 export function App(props: AppProps) {
-  const { hud, view, antCard, directives, settings, departures, newGame, scene } = props;
+  const { hud, view, antCard, directives, settings, departures, newGame, saves, scene } = props;
   const [asking, setAsking] = useState(false);
+  const [savesOpen, setSavesOpen] = useState(false);
   const askNewGame = newGame && (() => setAsking(true));
+  const savesStatus = saves && { status: saves.presenter, onOpen: () => setSavesOpen(true) };
   return (
     <main className={styles.app} data-testid="app-root">
       {scene}
       <ColonyHud
         hud={hud}
-        tools={settings && <SettingsMenu {...settings} onNewColony={askNewGame} />}
+        tools={
+          settings && <SettingsMenu {...settings} onNewColony={askNewGame} saves={savesStatus} />
+        }
         news={
           departures && (
             <DepartureNotices
@@ -67,6 +80,7 @@ export function App(props: AppProps) {
               onOpen={(antId) => antCard?.selection.select(antId)}
               onDismiss={departures.onDismiss}
               onNewColony={askNewGame}
+              extra={saves && <SaveFallbackNotice saves={saves.presenter} />}
             />
           )
         }
@@ -77,6 +91,13 @@ export function App(props: AppProps) {
         <ColonyPanel panel={directives.presenter} controller={directives.controller} />
       )}
       {newGame && asking && <NewGameDialog {...newGame} onCancel={() => setAsking(false)} />}
+      {saves && savesOpen && (
+        <SavesPage
+          saves={saves.presenter}
+          controller={saves.controller}
+          onClose={() => setSavesOpen(false)}
+        />
+      )}
     </main>
   );
 }

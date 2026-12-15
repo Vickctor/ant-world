@@ -3,6 +3,7 @@ import type {
   DeparturesViewModel,
 } from '@application/presenters/DeparturesPresenter';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
+import type { ReactNode } from 'react';
 import { useViewModel } from '../hooks/useViewModel';
 import { t } from '../i18n/t';
 import styles from './DepartureNotices.module.css';
@@ -14,17 +15,21 @@ export interface DepartureNoticesProps {
   readonly onDismiss: (key: number) => void;
   /** Asks for a new colony, when this one has died out. */
   readonly onNewColony?: () => void;
+  /** Another quiet line above the news (M2-04: the game went on from an older save). */
+  readonly extra?: ReactNode;
 }
 
 /**
  * The quiet news under the colony's card (M2-03, ADR-0035): an ant the player knew died, or
  * said goodbye. A line fades by itself; a click opens the ant's card. Until the journal (M2-06).
  */
-export function DepartureNotices({ news, onOpen, onDismiss, onNewColony }: DepartureNoticesProps) {
+export function DepartureNotices(props: DepartureNoticesProps) {
+  const { news, onOpen, onDismiss, onNewColony, extra } = props;
   const { notices, ended, showMs } = useViewModel(news);
-  if (notices.length === 0 && !ended) return null;
+  if (notices.length === 0 && !ended && !extra) return null;
   return (
     <section className={styles.news} aria-label={t('departures.label')} aria-live="polite">
+      {extra}
       {ended && (
         <div className={styles.ended} data-testid="colony-ended">
           <strong>{t('departures.ended.title')}</strong>

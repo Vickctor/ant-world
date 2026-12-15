@@ -303,10 +303,19 @@ A kert, a kolónia és az irányítás egy előre kiásott fészekkel készül e
     - **Mentés:** 14-es séma (nehézség, kolónianév, életrajzok, ismerős és búcsúzó jelző, a királynő erőnléte, ínség, tetemek, emlékek), 13 → 14 migráció és arany mentés. A futás közbeni mentés–betöltés tetemmel és megemlékezett hangyával is ugyanoda vezet.
     - **Távolléti pár:** az elhullás szabály (közös kód); a tetemkihordás a takarítás része, az életrajz számlálói távollétben a `ThroughputLabor` arányában nőnek (M2-05). A távollét módonkénti korlátja is az M2-05-é.
     - **Rendrakás:** szétbontva a `LocalSimulationPort` (462 → 322 sor, a válaszok az `application/queries` alatt), a `colonyLabor` (415 → 254), a `startGame`, a `SelectionView.update`, a `tools/assets/validate.ts` (466 sor → tíz kis fájl) és a `tools/assets/build.ts`; a régi mérettúllépések listája ennyivel rövidebb.
-- [ ] **M2-04 Mentés** · `m2-04-save`
+- [x] **M2-04 Mentés** · `m2-04-save`
   - A teljes `SaveGame` (kert, szelet, jelölések, levéltetvek, időjárás, utasítások), mentés parancs után, napi másolat, helyreállító képernyő, export és import, `navigator.storage.persist()`. A váz (boríték, ellenőrzés, migrációk, 3 másolatos gyűrű, 60 s-os és elhagyáskori mentés, fülzár) az M0-11-ben elkészült.
   - Elfogadás: a futás közbeni mentés–betöltés ugyanoda vezet, mint a megszakítatlan futás (forgatókönyvteszt).
   - Kipróbálás: bezárod és megnyitod; exportálsz, majd importálsz.
+  - Eredmény: [ADR-0036](adr/0036-mentesek-napi-masolat-es-helyreallitas.md). Az elfogadási feltétel teljesül (forgatókönyvteszt: `tests/scenario/saveResume.test.ts`: egy forgalmas kolónia futás közben a tárolón és a fájlon át is mentve, a megszakítatlannal együtt léptetve 90 másodpercig, később kiadott parancsokkal is ugyanazt a hash-t adja).
+    - **Tartalom:** a `SaveGame` a 14-es sémával már teljes volt; sémaváltás nem kellett.
+    - **Másolatok:** az adatbázis 2-es verziója. A gyűrű mellett a nap első mentése az utolsó öt mentett napról, ugyanabban a tranzakcióban, és egy csere előtti állapot. Minden csere (új kolónia, import, visszatöltés) előtt a futó játék ide kerül, az okával; visszahozni csere.
+    - **Mentések oldala:** a beállításokból nyílik („Mentések…”), fölötte egy sor a legutóbbi mentésről és a tartós tárolásról. Export fájlba (`hangyavilag-<kolónia>-<idő>.hvsave`), import fájlból (előbb megmutatja, mi van benne), a napi másolatok és a csere előtti állapot visszatöltése, a gomb után két kérdéssel; a csere újratöltéssel indul.
+    - **Betöltési hiba:** ha csak a gyűrű régebbi másolata tölthető be, a játék abból indul, egy 60 másodperces halk sorral. Ha egyik sem, a helyreállító oldal jön (ugyanez az oldal): napi másolat, csere előtti állapot, import vagy új kolónia; a sérült másolatok nyersen letölthetők. Az újabb buildből származó mentésnél csak újratöltést kér.
+    - **Mentés parancs után:** 1 másodperccel a játékos utolsó parancsa után.
+    - **Tartós tárhely:** minden indulás után kéri, amíg a böngésző meg nem adja; tartósság nélkül a beállítások exportot javasolnak.
+    - **Távollét:** az import és a visszatöltés óta eltelt idő távollét; az M2-05-ig eldobott rés, így a kolónia pótlás nélkül folytatódik.
+    - **Tesztek:** a napi másolatok terve, az archívum (lista, visszatöltés, csere, import, sérült fájl, 1-es adatbázis frissítése), a `SavesController`, a `SavesPresenter`, a parancs utáni mentés; füstteszt az exportra és importra, a csere előtti állapot visszahozására, a régebbi másolatra visszalépésre és a helyreállító oldalra.
 - [ ] **M2-05 Távollét** · `m2-05-catch-up`
   - `ThroughputLabor` (gyűjtés, levéltetű-gondozás, dajkálás, takarítás), `CatchUpRun` időszeletelve és a résekhez igazítva, haladásjelző, `AgentReseater`, nehézség szerinti korlát, kalibrációs teszt és `tools/calibrate.ts`.
   - A távollét elve ([ADR-0033](adr/0033-tavollet-szaballyal-meretkorlat-es-a-hurok-maradeka.md)): a szabályok közösek; távolléti párt csak a térbeli munkák kapnak (gyűjtés, levéltetű-gondozás, takarítás, áthordás), a mért útidőből.

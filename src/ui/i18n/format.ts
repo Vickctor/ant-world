@@ -105,6 +105,27 @@ export function formatHour(epochMs: number): string {
   return hourFormat.format(epochMs);
 }
 
+const dayFormat = new Intl.DateTimeFormat(LOCALE, { month: 'short', day: 'numeric' });
+
+/**
+ * When a save was written, from the player's day (M2-04): "ma 14:02", "tegnap 08:11",
+ * "dec. 12., 18:40"; in the machine's time zone.
+ */
+export function formatSavedAt(epochMs: number | null, nowMs: number = Date.now()): string {
+  if (epochMs === null) return t('saves.when.unknown');
+  const time = formatHour(epochMs);
+  const days = Math.round((startOfDay(nowMs) - startOfDay(epochMs)) / MS_PER_DAY);
+  if (days === 0) return t('saves.when.today', { time });
+  if (days === 1) return t('saves.when.yesterday', { time });
+  return t('saves.when.other', { date: dayFormat.format(epochMs), time });
+}
+
+function startOfDay(epochMs: number): number {
+  const date = new Date(epochMs);
+  date.setHours(0, 0, 0, 0);
+  return date.getTime();
+}
+
 /** A time of day in minutes since midnight as "05:42". */
 export function formatMinuteOfDay(minute: number): string {
   const whole = Math.floor(minute);

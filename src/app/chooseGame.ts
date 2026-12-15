@@ -14,15 +14,19 @@ export interface Loaded {
 export interface StartScreens {
   /** Shows the new-game dialog, and gives what the player chose in it. */
   askNewGame(): Promise<NewGameChoice>;
-  /** Tells that no copy of the save could be read. */
-  saveFailed(problems: readonly SaveProblem[]): void;
+  /**
+   * No copy of the ring loads (M2-04): the restore page. Gives the new colony the player chose
+   * there, or null when a copy or a file was brought back and the page starts again.
+   */
+  restore(problems: readonly SaveProblem[]): Promise<NewGameChoice | null>;
 }
 
 /**
  * Which game starts (M2-03, ADR-0035), in this order: the new colony the player just asked for
  * from a running game; the one the debug URL asks for (no dialog, no name: the same URL gives
- * the same game); the saved one; and with no save the one the new-game dialog decides. Null
- * when the save did not load: the start stops there, so the save is never overwritten.
+ * the same game); the saved one; and with no save the one the new-game dialog decides. When
+ * the save does not load, the restore page decides (M2-04); null when the page starts again
+ * with a copy brought back. Nothing is written before the player chooses.
  */
 export async function chooseGame(
   launch: LaunchOptions,
@@ -39,8 +43,8 @@ export async function chooseGame(
   }
   const { result, loadMs } = loaded;
   if (result.kind === 'failed') {
-    screens.saveFailed(result.problems);
-    return null;
+    const choice = await screens.restore(result.problems);
+    return choice ? newGame(launch, choice) : null;
   }
   if (result.kind === 'loaded') {
     const resume: ResumedGame = {

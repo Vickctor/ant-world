@@ -94,9 +94,99 @@ export const hu = {
     colonyHint: 'A nehézség a kolónia egész életére szól.',
     newColony: 'Új kolónia…',
     newColonyConfirm:
-      'Új kolóniát kezdesz? A mostani kolónia utolsó mentése biztonsági másolatként megmarad, amíg az új kolónia mentései ki nem szorítják.',
+      'Új kolóniát kezdesz? A mostani kolónia a mentések között „csere előtti állapotként” megmarad, és onnan visszahozható, amíg egy újabb csere a helyére nem lép.',
     newColonyYes: 'Igen, új kolónia',
     newColonyNo: 'Mégse',
+    saves: 'Mentés',
+    // "Utoljára mentve: ma 14:02."
+    lastSaved: 'Utoljára mentve: {when}.',
+    notSavedYet: 'Ebben a menetben még nem mentett a játék.',
+    persistent: 'A böngésző tartósan megőrzi a mentéseket.',
+    bestEffort:
+      'A böngésző helyhiány esetén törölheti a mentéseket: érdemes időnként fájlba is exportálni a kolóniát.',
+    openSaves: 'Mentések…',
+  },
+  saves: {
+    title: 'Mentések',
+    close: 'Bezárás',
+    intro:
+      'A játék percenként és minden döntésed után ment. Minden nap első mentéséből napi másolat lesz; az utolsó öt nap marad meg.',
+    working: 'Egy pillanat…',
+    replaceFailed: 'A cserét nem sikerült elmenteni; a mostani kolónia fut tovább.',
+    when: {
+      // "ma 14:02", "tegnap 08:11", "dec. 12., 18:40"
+      today: 'ma {time}',
+      yesterday: 'tegnap {time}',
+      other: '{date}, {time}',
+      unknown: 'ismeretlen időpont',
+    },
+    file: {
+      heading: 'Fájl',
+      export: 'Exportálás fájlba',
+      exportHint:
+        'A kolónia mostani állapota egy fájlban, amit másik gépen vagy böngészőben is betölthetsz.',
+      exportFailed: 'Az exportálás nem sikerült.',
+      import: 'Betöltés fájlból…',
+      importHint: 'Egy korábban exportált kolónia; a mentése óta eltelt idő távollétnek számít.',
+      // "hangyavilag-mohavar-2026-12-15-1402.hvsave"
+      name: 'hangyavilag-{name}-{date}.hvsave',
+      unnamed: 'kolonia',
+      problem: 'Ez a fájl nem tölthető be: {problem}.',
+      found: 'A fájlban:',
+      load: 'Betöltöm',
+    },
+    copies: {
+      heading: 'Korábbi állapotok',
+      allHeading: 'A mentett példányok',
+      loading: 'A mentések olvasása…',
+      listFailed: 'A mentéseket nem sikerült beolvasni.',
+      empty: 'Még nincs korábbi állapot: az első napi másolat a kolónia következő mentéséből lesz.',
+      kind: {
+        latest: 'Legutóbbi mentés',
+        recent: 'Korábbi mentés',
+        daily: 'Napi másolat',
+        previous: 'Csere előtti állapot',
+      },
+      cause: {
+        'new-colony': 'az új kolónia előtt',
+        import: 'a fájl betöltése előtt',
+        restore: 'a visszatöltés előtt',
+      },
+      // "Mohavár, normál mód · 33 dolgozó, 12 fióka"
+      line: '{name}, {mode} · {workers} dolgozó, {brood} fióka',
+      noQueen: 'királynő nélkül',
+      broken: 'nem tölthető be: {problem}',
+      restore: 'Visszatöltöm',
+      bringBack: 'Visszahozom',
+      download: 'Letöltöm',
+      downloadHint: 'A sérült példány, ahogy van, egy hibajelentéshez.',
+    },
+    confirm: {
+      restore:
+        'Visszatöltöd ezt az állapotot? A mostani kolónia csere előtti állapotként megmarad.',
+      restoreNoGame: 'Ezt az állapotot töltöd vissza?',
+      import: 'Betöltöd ezt a kolóniát? A mostani kolónia csere előtti állapotként megmarad.',
+      importNoGame: 'Ezt a kolóniát töltöd be?',
+      second:
+        'Biztosan? A kolónia a mentés pillanatából folytatja, és az azóta eltelt idő távollétnek számít.',
+      yes: 'Igen',
+      yesRestore: 'Igen, visszatöltöm',
+      yesImport: 'Igen, betöltöm',
+      no: 'Mégse',
+    },
+    fellBack: 'A legutóbbi mentés megsérült, ezért egy pár perccel korábbi másolatból folytatom.',
+    dismiss: 'Elrejtés',
+    restore: {
+      title: 'A mentést nem sikerült betölteni',
+      body: 'A kolóniát nem indítom el, hogy a mentés ne íródjon felül, és semmit nem töröltem. Visszatölthetsz egy korábbi állapotot, betölthetsz egy fájlt, vagy kezdhetsz új kolóniát.',
+      problems: 'Ami a mentésekkel történt: {list}.',
+      newer:
+        'A mentést a játék újabb változata írta. Frissítsd az oldalt; addig semmihez nem nyúlok.',
+      reload: 'Frissítés',
+      newColony: 'Új kolónia…',
+      newColonyHint:
+        'A sérült mentések egy ideig még letölthetők, a napi másolatok öt napig megmaradnak.',
+    },
   },
   difficulty: {
     name: {
@@ -288,11 +378,6 @@ export const hu = {
     otherTab: {
       title: 'A kolónia egy másik lapon él',
       body: 'Egyszerre csak egy lapon futhat, hogy a két lap ne írja felül egymás mentését. Zárd be a másikat, és ez a lap ott folytatja, ahol az abbahagyta.',
-    },
-    saveFailed: {
-      title: 'A mentést nem sikerült betölteni',
-      body: 'A kolóniát nem indítom el, hogy a mentés ne íródjon felül. Semmit nem töröltem.',
-      problems: 'Ami a mentésekkel történt: {list}.',
     },
     problem: {
       'not-a-save': 'nem ennek a játéknak a mentése',

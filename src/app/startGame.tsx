@@ -44,7 +44,7 @@ export async function startGame(root: HTMLElement): Promise<void> {
   const lease = await tabTurn(show);
 
   const { repository, loaded } = await loadSave();
-  const options = await chooseGame(launch, loaded, startScreens(show));
+  const options = await chooseGame(launch, loaded, startScreens(show, repository));
   if (!options) return;
 
   const game = new GameContainer(options, browserPlatform(repository));
@@ -62,7 +62,7 @@ export async function startGame(root: HTMLElement): Promise<void> {
       scene={scene}
       names={nameOffers()}
       onNewGame={(choice) => void startOver(game, choice)}
-      onDebugColony={(workers) => window.location.assign(newColonyUrl(workers))}
+      onDebugColony={(workers) => void debugColony(game, workers)}
       onReload={() => window.location.reload()}
     />,
   );
@@ -73,6 +73,8 @@ export async function startGame(root: HTMLElement): Promise<void> {
     await Promise.race([view.ready, delay(VIEW_WARM_UP_LIMIT_MS)]);
   }
   game.start();
+  // Asked after a new colony, and at every start until the browser gives it (M2-04).
+  void game.savesPage?.controller.checkPersistence(true);
 
   import.meta.hot?.dispose(async () => {
     stopSaving();
@@ -134,13 +136,13 @@ function saveOnLeaving(game: GameContainer): () => void {
 }
 
 /**
- * A new colony over the running one (M2-03): the old one is saved a last time, and stays an
- * older copy until the new colony's saves push it out; the page then starts again with the
- * choice. Without the debug URL's own new-game options, which would start that game instead.
+ * A new colony over the running one (M2-03): the old one is saved a last time and kept as the
+ * previous copy (M2-04), and writes no more; the page then starts again with the choice.
+ * Without the debug URL's own new-game options, which would start that game instead.
  */
 async function startOver(game: GameContainer, choice: NewGameChoice): Promise<void> {
-  await game.saves?.saveNow();
   if (!leaveNewGameRequest(choice)) return;
+  await keepRunningGame(game);
   const params = new URLSearchParams(window.location.search);
   for (const key of ['seed', 'phase', 'ants', 'difficulty']) params.delete(key);
   const query = params.toString().replace(/=(?=&|$)/g, '');
@@ -149,11 +151,18 @@ async function startOver(game: GameContainer, choice: NewGameChoice): Promise<vo
 
 /**
  * The debug panel's new game with `workers` (M1-11): the same seed and backend, in the
- * colony phase. The saved game becomes an older copy (`launchOptions.ts`).
+ * colony phase. The running game is kept as the previous copy first (M2-04).
  */
-function newColonyUrl(workers: number): string {
+async function debugColony(game: GameContainer, workers: number): Promise<void> {
+  await keepRunningGame(game);
   const params = new URLSearchParams(window.location.search);
   params.set('phase', 'established');
   params.set('ants', String(workers));
-  return `${window.location.pathname}?${params.toString()}`;
+  window.location.assign(`${window.location.pathname}?${params.toString()}`);
+}
+
+/** Keeps the running game as the previous copy, or at least saves it (no archive). */
+async function keepRunningGame(game: GameContainer): Promise<void> {
+  if (game.savesPage) await game.savesPage.controller.keepForNewColony();
+  else await game.saves?.saveNow();
 }

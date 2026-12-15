@@ -6,7 +6,7 @@ import type { LocalSimulationPort } from '@application/LocalSimulationPort';
 import { DiscardGapPolicy } from '@application/loop/DiscardGapPolicy';
 import { FrameStats } from '@application/loop/FrameStats';
 import { GameLoop } from '@application/loop/GameLoop';
-import { AUTOSAVE_INTERVAL_MS } from '@application/loop/loopTiming';
+import { AUTOSAVE_INTERVAL_MS, COMMAND_SAVE_DELAY_MS } from '@application/loop/loopTiming';
 import { TimeKeeper } from '@application/loop/TimeKeeper';
 import type { AntCardPresenter } from '@application/presenters/AntCardPresenter';
 import type { StartInfo } from '@application/presenters/DebugPresenter';
@@ -26,6 +26,7 @@ import { epochMs } from '@domain/core/units';
 import { PrivationPace } from '@domain/rules/PrivationPace';
 import { BASE_STEP_MS } from '@domain/sim/timing';
 import { assembleDebug, assemblePresenters } from './assemblePresenters';
+import { assembleSaves, type SavesTools } from './assembleSaves';
 import { assembleSimulation } from './assembleSimulation';
 import { browserPlatform } from './browserPlatform';
 import { type ColonyWork, createColonyLabor } from './colonyLabor';
@@ -66,6 +67,8 @@ export class GameContainer {
   readonly debug: DebugTools | null;
   /** Null where nothing is saved. */
   readonly saves: SaveService | null;
+  /** The saves page (M2-04); null where there is no archive of copies. */
+  readonly savesPage: SavesTools | null;
   readonly #presenters: PresenterScheduler;
   readonly #stopRefreshing: Unsubscribe;
 
@@ -92,6 +95,8 @@ export class GameContainer {
     this.loop = timing.loop;
     this.saves = saveService(port, this.loop, platform);
     const presenters = assemblePresenters(port, this.views, platform.settings ?? null);
+    this.savesPage = savesPage(this.saves, platform, resume);
+    if (this.savesPage) presenters.scheduler.add(this.savesPage.presenter);
     this.#presenters = presenters.scheduler;
     this.hud = presenters.hud;
     this.viewPresenter = presenters.viewPresenter;
@@ -109,7 +114,7 @@ export class GameContainer {
           presenters.selection,
         )
       : null;
-    this.#stopRefreshing = this.#refresh();
+    this.#stopRefreshing = this.#refresh(port);
   }
 
   /** How far between the last two snapshots to draw the ants now (docs/ARCHITECTURE.md "Pillanatkép"). */
@@ -126,14 +131,19 @@ export class GameContainer {
     this.departures.dispose();
   }
 
-  /** Refreshes the presenters and saves after every frame; returns how to stop. */
-  #refresh(): Unsubscribe {
+  /**
+   * Refreshes the presenters and saves after every frame, and after the player's commands
+   * (M2-04); returns how to stop.
+   */
+  #refresh(port: LocalSimulationPort): Unsubscribe {
     const stopRefreshing = this.loop.onFrame(this.#presenters.onFrame);
     const saves = this.saves;
     const stopSaving = saves ? this.loop.onFrame(saves.onFrame) : () => {};
+    const stopCommands = saves ? port.onSend(() => saves.commandSent()) : () => {};
     return () => {
       stopRefreshing();
       stopSaving();
+      stopCommands();
     };
   }
 }
@@ -213,6 +223,25 @@ function saveService(
     repository,
     clock: platform.wallClock,
     intervalMs: AUTOSAVE_INTERVAL_MS,
+    commandDelayMs: COMMAND_SAVE_DELAY_MS,
     onError: (error) => console.error('Hangyavilág: saving failed', error),
+  });
+}
+
+/** The saves page of the running game (M2-04), where there is an archive of copies. */
+function savesPage(
+  saves: SaveService | null,
+  platform: Platform,
+  resume: ResumedGame | null,
+): SavesTools | null {
+  const archive = platform.archive ?? null;
+  if (!saves || !archive) return null;
+  return assembleSaves({
+    archive,
+    game: saves,
+    persistence: platform.persistence ?? null,
+    lastSavedAt: () => saves.stats.savedAt,
+    fellBack: (resume?.copy ?? 0) > 0,
+    onReplaced: platform.reload ?? (() => {}),
   });
 }

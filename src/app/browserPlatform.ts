@@ -1,4 +1,6 @@
+import type { SaveArchive } from '@application/ports/SaveArchive';
 import type { SaveRepository } from '@application/ports/SaveRepository';
+import { BrowserStoragePersistence } from '@infrastructure/persistence/BrowserStoragePersistence';
 import {
   type KeyValueStorage,
   LocalSettingsStore,
@@ -8,12 +10,18 @@ import { BrowserWallClock } from '@infrastructure/time/BrowserWallClock';
 import { RafFrameScheduler } from '@infrastructure/time/RafFrameScheduler';
 import type { Platform } from './gameOptions';
 
-/** The browser's clocks and frames; `saves` is the repository the boot loaded from. */
-export function browserPlatform(saves: SaveRepository | null = null): Platform {
+/**
+ * The browser's clocks and frames; `saves` is the repository the boot loaded from, which also
+ * keeps the copies (M2-04).
+ */
+export function browserPlatform(saves: (SaveRepository & SaveArchive) | null = null): Platform {
   return {
     wallClock: new BrowserWallClock(),
     frames: new RafFrameScheduler(),
     saves,
+    archive: saves,
+    persistence: new BrowserStoragePersistence(),
+    reload: () => window.location.reload(),
     calendar: new BrowserCalendar(),
     settings: new LocalSettingsStore(browserStorage()),
   };

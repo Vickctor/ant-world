@@ -129,11 +129,51 @@ describe('SaveService', () => {
     expect(service.stats).toMatchObject({ count: 1, tick: 5 });
   });
 
-  it('writes nothing once stopped', async () => {
+  it('writes nothing once stopped, and writes again when resumed', async () => {
     const { source, repository, service } = setup();
     service.stop();
+    expect(service.running).toBe(false);
     source.tick = 5;
     await service.saveNow();
     expect(repository.writes).toHaveLength(0);
+    service.resume();
+    void service.saveNow();
+    expect(repository.writes).toHaveLength(1);
+  });
+
+  it("saves a second after the player's last command (M2-04)", () => {
+    const clock = new FakeClock();
+    const source = new FakeSource();
+    const repository = new FakeRepository();
+    const service = new SaveService({
+      source,
+      repository,
+      clock,
+      intervalMs: 60_000,
+      commandDelayMs: 1_000,
+      onError: vi.fn(),
+    });
+    service.onFrame(clock.monotonic);
+    source.tick = 3;
+    clock.advance(500);
+    service.commandSent();
+    clock.advance(800);
+    service.commandSent(); // a slider still moving: the save waits for the last one
+    clock.advance(900);
+    service.onFrame(clock.monotonic);
+    expect(repository.writes).toHaveLength(0);
+    clock.advance(100);
+    service.onFrame(clock.monotonic);
+    expect(repository.writes).toHaveLength(1);
+    // Asked once: the next frames do not save again.
+    clock.advance(1_000);
+    service.onFrame(clock.monotonic);
+    expect(repository.writes).toHaveLength(1);
+  });
+
+  it('gives a copy of the game as it is now, at the wall time', () => {
+    const { clock, source, service } = setup();
+    expect(service.current()).toEqual({ game: SAVE, savedAt: clock.wall });
+    expect(source.save).toHaveBeenLastCalledWith(0);
   });
 });

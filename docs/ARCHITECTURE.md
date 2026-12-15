@@ -136,13 +136,15 @@ hangyavilag/
                             GameConfig, SaveGame, serialize, hydrate, parseSaveGame (+ saveFields,
                             parseSavedColony, parseSavedWorld, parseSavedLabor)
     application/
-      ports/                SaveRepository, WallClock, FrameScheduler, MeshingService, AudioPort, TabLock, ContentRepository,
+      ports/                SaveRepository, SaveArchive, StoragePersistence (M2-04), WallClock, FrameScheduler, MeshingService, AudioPort, TabLock, ContentRepository,
                             SceneViews (a kert ↔ szelet váltás, ahogy a HUD látja), SettingsStore (a gép beállításai)
       controllers/          ColonyController, SaveController, SettingsController, DebugController, ViewController,
                             SelectionController (a kijelölt hangya, követés, átnevezés; M1-03)
       presenters/           Presenter, PresenterScheduler, ViewModelSource, HudPresenter, DebugPresenter, ViewPresenter,
                             SettingsPresenter, AntCardPresenter, DeparturesPresenter (halálhír-sorok, M2-03),
-                            LossesDebugPresenter, AwaySummaryPresenter, JournalPresenter, UpgradesPresenter
+                            LossesDebugPresenter, AwaySummaryPresenter, JournalPresenter, UpgradesPresenter,
+                            SavesPresenter (M2-04)
+      saves/                SavesController (a mentések oldalának műveletei), saveSummary (M2-04)
       queries/              a port válaszai területenként (colonyAnswers, laborAnswers, BroodAnswers; M2-03)
       loop/                 GameLoop, TimeKeeper, GapPolicy, DiscardGapPolicy (M2-05-ig), FrameStats, SampleWindow, loopTiming
       sim/                  TimedSystem (egy rendszer futásidejének mérése a panelnek)
@@ -151,7 +153,8 @@ hangyavilag/
       AudioDirector.ts  newGame.ts (az új játék választása: nevek és mód, M2-03)
     meshing/                surfaceNets.ts, padding.ts
     infrastructure/
-      persistence/          IndexedDbSaveRepository, SaveDatabase (a másolatok gyűrűje), SaveCodec (boríték,
+      persistence/          IndexedDbSaveRepository, SaveDatabase (gyűrű, napi másolatok, csere előtti állapot),
+                            dailyCopies, BrowserStoragePersistence, SaveCodec (boríték,
                             migrációk, ellenőrzés), saveChecksum, saveFile (gzip exportfájl),
                             migrations/{Migration,runMigrations,index}
       workers/              meshing.worker.ts, meshJob, WorkerMeshingService, InlineMeshingService (tesztekhez)
@@ -193,8 +196,9 @@ hangyavilag/
       components/           Button, Meter, Card, Stamp, Dialog
       screens/              ColonyHud, ViewSwitch, ColonyPanel (munkamegosztás és jelölések), UpgradesPanel, AntCard, AwaySummary, Journal, Settings,
                             NewGameDialog (M2-03), AntLifeStory (életrajz az adatlapon), DepartureNotices
-                            (csendes sorok a kolónia kártyája alatt), StartNotice (betöltés, másik fül,
-                            nem betölthető mentés)
+                            (csendes sorok a kolónia kártyája alatt), StartNotice (betöltés, másik fül)
+      screens/saves/        SavesPage, RestorePage, SaveCopyList, SaveFileSection, ConfirmTwice, SavesStatus
+                            (a beállítások sora), SaveFallbackNotice, saveFiles (letöltés, fájlnév; M2-04)
       hooks/                useViewModel (a prezenterek bekötése)
       stores/               zustand vanilla store-ok a felület saját állapotához, ha lesz ilyen (ADR-0010)
       i18n/                 hu.ts, t()
@@ -210,9 +214,10 @@ hangyavilag/
       blueprints/           gardenPatch.ts, nestSlice.ts
     app/
       GameContainer.ts  main.tsx (útvonalak)  startGame.tsx (fülzár, betöltés, mentési események)
-      chooseGame.ts (melyik játék indul)  startScreens.tsx (a párbeszéd és az üzenetek)  newGameRequest.ts (új kolónia átadása az újratöltésen át)
+      chooseGame.ts (melyik játék indul)  startScreens.tsx (a párbeszéd, az üzenetek és a helyreállító oldal)  newGameRequest.ts (új kolónia átadása az újratöltésen át)
       nameOffers.ts (ajánlott nevek)  GameScreen.tsx (a felület fája)  gameView.ts  (M2-03)
       gameOptions.ts  browserPlatform.ts  restoreWorld.ts (a világ a mentésből vagy újonnan)
+      assembleSaves.ts (a mentések oldala, M2-04)
       assembleSimulation.ts (rendszerek, szabályok, parancsok, port)  assemblePresenters.ts (M2-02b)
       launchOptions.ts  appVersion.ts  colonyMotion.ts (a kolónia kóborlása: gráfok, szerepek, célpontok)
       scene/                a játék 3D nézete (külön darab): GameView (renderer, assetek, hálózó worker),
@@ -1002,15 +1007,23 @@ A `SnapshotBuffer` (application) a két utolsó pillanatképet tartja: a szimul�
 
 ### Mentés
 
-A váz az M0-11-ben készült el, a döntések az [ADR-0018](adr/0018-mentes-es-idougras.md)-ban vannak. A teljes tartalom az M2-04-ben jön.
+A váz az M0-11-ben készült el, a döntések az [ADR-0018](adr/0018-mentes-es-idougras.md)-ban vannak. A másolatok, a mentések oldala, a fájl és a tartós tárhely az M2-04-ben jött ([ADR-0036](adr/0036-mentesek-napi-masolat-es-helyreallitas.md)).
 
 ```ts
 // application/ports
 interface SaveRepository {
   load(): Promise<LoadResult>;                       // a legújabb betölthető másolat
-  save(game: SaveGame, savedAt: EpochMs): Promise<SaveWriteReport>;  // egy tranzakció a gyűrűben
-  // M2-04: listBackups(), exportFile(), importFile()
+  save(game: SaveGame, savedAt: EpochMs): Promise<SaveWriteReport>;  // egy tranzakció: gyűrű + napi másolat
 }
+// M2-04: a másolatok és a fájl (az IndexedDbSaveRepository mindkettőt megvalósítja)
+interface SaveArchive {
+  list(): Promise<SaveCopy[]>;                       // 'latest' | 'recent' | 'daily' | 'previous'
+  replace(change: Replacement): Promise<void>;       // a futó játék csere előtti állapot lesz, a következő a gyűrű élére kerül
+  exportFile(save: TimedSave): Promise<Uint8Array>;
+  readFile(bytes: Uint8Array): Promise<FileResult>;  // beolvas és ellenőriz, nem ír
+  rawFile(id: string): Promise<Uint8Array | null>;   // egy sérült másolat nyersen
+}
+interface StoragePersistence { persisted(): Promise<boolean>; persist(): Promise<boolean> }
 type SaveProblem = 'not-a-save' | 'newer' | 'corrupt' | 'invalid' | 'unreadable';
 type LoadResult =
   | { kind: 'empty' }
@@ -1026,12 +1039,9 @@ interface SaveGame {                     // v1 (M0-11)
   rng: Record<string, RngState>;
   systems: Record<string, { simMs; bioMs }>;   // az ütemező: mikor futott utoljára
   world: { nest: { sx; sy; sz; voxelMm; outside; materials: Uint8Array } | null };
-  // M2-04-től:
-  // colony: { queen; ants; brood; stores; tripStats; stats }
-  // world: { surface; nest; stems; items; marks; aphids; weather }   (+ mezők, zónák, ásási terv, penész)
-  // directives: { workShares; ration; entranceSealed }
-  // progress: { milestones; upgrades }
-  // journal: DomainEventDTO[]                                          (az utolsó távollét naplója)
+  // a 14-es sémáig hozzájött: world.colony (királynő, hangyák, fiókák, készletek, hulladék, életrajzok,
+  // tetemek), world.food, world.aphids, world.marks, world.weather, world.moisture, world.day,
+  // directives.workShares, time.pendingMs; később: progress (fejlesztések), journal (távollét naplója)
 }
 
 // infrastructure/persistence: a boríték a SaveCodec-é
@@ -1044,16 +1054,17 @@ interface Migration { readonly from: number; readonly to: number; migrate(raw: u
 
 - **Modell és tároló:** a `serialize(state, scheduler, pendingMs)` másol (a hurok maradékát a `SaveService` kérdezi meg a `GameLoop`-tól, 13-as séma), a `hydrate(save)` felépít (a rendszerek utolsó futását a hívó adja vissza a `scheduler.restoreTimings`-szel, mert egyes rendszerek a betöltött kolóniára épülnek), a `parseSaveGame(raw, materials)` ellenőrzi a típusokat és az invariánsokat. Mindhárom tiszta domainkód. A `Simulation.save()` a futó játékból ad mentést. Az anyagazonosítók a formátum részei: új anyag csak a végére kerülhet.
 - **Tárolás:** IndexedDB (`idb`), `hangyavilag` adatbázis. A rekordok strukturált klónként mennek, a typed array-ek nyersen. Az exportfájl gzip: fejléc, JSON és 8 bájtra igazított typed array-ek (`CompressionStream`).
-- **Betöltés:** boríték → ellenőrzőösszeg → migrációs lánc → `parseSaveGame` → `hydrate`. Hiba esetén a régebbi másolatok következnek. Ha a legújabb mentés újabb az alkalmazásnál, vagy egyik sem tölthető be, a játék egy üzenettel megáll (`StartNotice`). Automatikusan semmit nem törlünk és nem írunk felül. A helyreállító képernyő az M2-04-ben jön.
+- **Betöltés:** boríték → ellenőrzőösszeg → migrációs lánc → `parseSaveGame` → `hydrate`. Hiba esetén a régebbi másolatok következnek. Ha egy régebbi másolatból indul, a kolónia kártyája alatt 60 másodpercig egy halk sor szól róla. Ha a gyűrű egyik másolata sem tölthető be, vagy a legújabb újabb az alkalmazásnál, a játék nem indul el, és a helyreállító oldal jön (`RestorePage`). Automatikusan semmit nem törlünk és nem írunk felül.
 - **Automatikus mentés** (`SaveService`):
   - 60 másodpercenként, ha változott a tick;
   - amikor a fül rejtett lesz (`visibilitychange`), és amikor az oldalt elhagyják (`beforeunload`, `pagehide`);
-  - az M2-04-től 1 másodperccel minden játékosparancs után, az M2-05-től a távollét kiszámítása után.
+  - 1 másodperccel a játékos utolsó parancsa után (`COMMAND_SAVE_DELAY_MS`, a `LocalSimulationPort.onSend` szól), az M2-05-től a távollét kiszámítása után.
   - A másolat a tick határán, szinkron készül, az írás aszinkron. Az írások nem fedik egymást.
-- **Másolatok:** az utolsó 3 mentés gyűrűben, egy tranzakcióval; az M2-04-től napi egy is.
+- **Másolatok** (adatbázis 2-es verzió): az utolsó 3 mentés gyűrűben (`saves`, `meta`); a nap első mentése az utolsó öt mentett napról (`daily`, kulcs `ÉÉÉÉ-HH-NN`, ugyanabban a tranzakcióban); a csere előtti állapot az okával (`kept`). Az 1-es verziójú adatbázis gyűrűje megmarad.
+- **Mentések oldala** (`SavesController`, `SavesPresenter`, `ui/screens/saves`): a beállításokból nyílik. Export és import fájlba, a napi másolatok és a csere előtti állapot visszatöltése, kétszeri megerősítéssel. A csere: mentés most → a `SaveService` megáll → a futó játék csere előtti állapot lesz → a következő a gyűrű élére kerül, egy tranzakcióban → újratöltés. Ugyanez az oldal más fejléccel a helyreállító oldal, ahol a gyűrű sérült másolatai nyersen letölthetők.
 - **Több fül:** a `WebLocksTabLock` (`hangyavilag-colony` zár) biztosítja, hogy egyszerre csak egy fül szimuláljon. A második fül üzenetet mutat, és átveszi a játékot, amikor az első bezárul. A zárat nem vesszük el erővel.
-- **Indítás** (`app/chooseGame`): a játékos által a futó játékból kért új kolónia, aztán a debug URL új játéka (`&seed=`, `&phase=`, `&ants=`, `&difficulty=`; párbeszéd és kolónianév nélkül), aztán a mentés, és mentés nélkül az új játék párbeszéd (M2-03). Az új kolónia a futó játék fölött újratöltéssel indul: a játék előbb ment, a választás a lap munkamenet-tárolójában várja meg a következő indulást (`app/newGameRequest`).
-- **Tartósság:** az M2-04-től, az alapítás után `navigator.storage.persist()` kérés.
+- **Indítás** (`app/chooseGame`): a játékos által a futó játékból kért új kolónia (a futó előbb csere előtti állapot lesz), aztán a debug URL új játéka (`&seed=`, `&phase=`, `&ants=`, `&difficulty=`; párbeszéd és kolónianév nélkül), aztán a mentés, és mentés nélkül az új játék párbeszéd (M2-03). Az új kolónia a futó játék fölött újratöltéssel indul: a játék előbb ment, a választás a lap munkamenet-tárolójában várja meg a következő indulást (`app/newGameRequest`).
+- **Tartósság:** minden indulás után, amíg a böngésző meg nem adja, `navigator.storage.persist()` kérés (`BrowserStoragePersistence`); így az első az új kolónia után jön. A beállítások sora mutatja az eredményt, és tartósság nélkül exportot javasol.
 - **Migrációk:** `unknown` → `unknown` függvények a `migrations/index.ts`-ben. A `checkMigrationChain` teszt őrzi a lánc folytonosságát, és minden sémaverzióhoz van arany mentésfájl (`tests/golden-saves`).
 - **Mért költség** (éles build, teljes méretű próbaadat, 487 KB): 0,6 ms másolás, 1,8 ms ellenőrzőösszeg, 0,7 ms írás; az exportfájl 302 KB.
 

@@ -56,6 +56,7 @@ A teljes mentés (kert, kolónia, levéltetvek, időjárás) az M2-04-ben jön, 
   - Három mentésből álló gyűrű: az új mentés a legrégebbi helyére kerül, a sorszámmal együtt egy tranzakcióban, így egy félbeszakadt írás nem rontja el a korábbi másolatokat.
   - Betöltéskor a legújabbal kezdünk, és sérülés esetén a régebbiekre lépünk vissza.
   - Ha a legújabb mentés **újabb** az alkalmazásnál, vagy egyik másolat sem tölthető be, a játék nem indul el. Egy üzenet jelenik meg (`StartNotice`), és nem írunk semmit, így semmi nem vész el. A helyreállító képernyő az M2-04-ben jön.
+  - *Megjegyzés (2026-12-15, M2-04):* ha a gyűrű egyik másolata sem tölthető be, az üzenet helyett a helyreállító oldal jön. A napi másolatok, a csere előtti állapot és az export-import: [ADR-0036](0036-mentesek-napi-masolat-es-helyreallitas.md).
   - Az exportfájl gzip: fejléc, JSON és 8 bájtra igazított nyers typed array-ek (`CompressionStream`).
 - **Mikor ír.**
   - A `SaveService` 60 másodpercenként ír, ha változott a tick. Ezen felül ír, amikor a fül rejtett lesz (`visibilitychange`), és amikor az oldalt elhagyják (`beforeunload`, a többi böngészőnek `pagehide`).

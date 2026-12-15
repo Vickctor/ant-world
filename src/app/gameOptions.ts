@@ -1,7 +1,9 @@
 import type { DebugController } from '@application/controllers/DebugController';
 import type { FrameScheduler } from '@application/ports/FrameScheduler';
+import type { SaveArchive } from '@application/ports/SaveArchive';
 import type { SaveProblem, SaveRepository } from '@application/ports/SaveRepository';
 import type { SettingsStore } from '@application/ports/SettingsStore';
+import type { StoragePersistence } from '@application/ports/StoragePersistence';
 import type { WallClock } from '@application/ports/WallClock';
 import type { DebugPresenter } from '@application/presenters/DebugPresenter';
 import type { LossesDebugPresenter } from '@application/presenters/LossesDebugPresenter';
@@ -44,6 +46,12 @@ export interface Platform {
   readonly frames: FrameScheduler;
   /** Where the game is saved; without one nothing is (tests). */
   readonly saves?: SaveRepository | null;
+  /** The copies beside the latest save, and the save as a file (M2-04); without it no saves page. */
+  readonly archive?: SaveArchive | null;
+  /** Whether the browser keeps the saves for good (M2-04). */
+  readonly persistence?: StoragePersistence | null;
+  /** Starts the page again (M2-04: after a restore or an import). */
+  readonly reload?: () => void;
   /** The player's time zone (M1-12); without one UTC (tests). */
   readonly calendar?: Calendar;
   /** Where the device's settings are kept (M1-12); without one the defaults, unsaved (tests). */

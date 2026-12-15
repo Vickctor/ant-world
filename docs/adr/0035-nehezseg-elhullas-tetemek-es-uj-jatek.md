@@ -74,7 +74,7 @@ A búcsúzó hangya a `Farewell` megbízással a kert egyik legtávolabbi pontj�
 ### 6. Új játék
 
 - Mentés nélkül a játék az **új játék párbeszéddel** indul: a kolónia és a királynő neve (mindkettőhöz kedves szót ajánl, „másik név” gombbal, átírható) és a három mód a leírásával.
-- A beállításokban látszik a kolónia neve és módja, és onnan indítható **új kolónia**, két lépésben megerősítve. A futó játék előbb ment, a választás a lap munkamenet-tárolójában várja meg az újratöltést, és az új játék tiszta lappal indul. A régi kolónia utolsó mentése a háromtagú gyűrű régebbi másolata marad, amíg az új mentések ki nem szorítják (a helyreállító képernyő az M2-04-ben jön).
+- A beállításokban látszik a kolónia neve és módja, és onnan indítható **új kolónia**, két lépésben megerősítve. A futó játék előbb ment, a választás a lap munkamenet-tárolójában várja meg az újratöltést, és az új játék tiszta lappal indul. A régi kolónia utolsó mentése a háromtagú gyűrű régebbi másolata marad, amíg az új mentések ki nem szorítják (a helyreállító képernyő az M2-04-ben jön). *Megjegyzés (2026-12-15, M2-04):* a régi kolónia azóta csere előtti állapotként marad meg, a következő cseréig, és a mentések oldaláról visszahozható ([ADR-0036](0036-mentesek-napi-masolat-es-helyreallitas.md)).
 - A debug URL (`&seed=`, `&phase=`, `&ants=`, új: `&difficulty=`) párbeszéd és név nélkül indít új játékot, hogy ugyanaz az URL ugyanazt a játékot adja.
 - Ha a kolónia kihal (valósághű mód), a kolónia kártyája alatt „A kolónia kihalt” áll, új kolónia gombbal. A napló lezáró oldala az M2-06-ban készül.
 

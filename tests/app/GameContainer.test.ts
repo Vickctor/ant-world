@@ -140,6 +140,25 @@ describe('GameContainer', () => {
     expect(second.game.port.query({ type: 'Time' }).bioScale).toBe(1_000);
   });
 
+  it("saves a second after the player's command, without waiting for the period (M2-04)", async () => {
+    const { game, frames, saves } = boot();
+    frames.frames(2 * 60); // the first autosave is a minute away
+    await settle();
+    expect(saves.saved).toHaveLength(0);
+    game.settings.setFollowDay(false);
+    frames.frames(30);
+    await settle();
+    expect(saves.saved).toHaveLength(0);
+    frames.frames(40);
+    await settle();
+    expect(saves.saved).toHaveLength(1);
+    expect(saves.saved[0]?.game.world.day?.follow).toBe(false);
+  });
+
+  it('has no saves page without an archive of copies', () => {
+    expect(boot().game.savesPage).toBeNull();
+  });
+
   it('counts the time away as a gap, and a clock behind the save as an anomaly', async () => {
     const first = boot();
     first.frames.frames(10);

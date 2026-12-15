@@ -76,6 +76,17 @@ test('a new colony from the settings, asked twice, replaces the running one', as
   await page.reload();
   await expect(page.getByTestId('hud-colony-name')).toHaveText('Második');
   await expect(page.getByTestId('debug-started')).toContainText('mentésből');
+
+  // The first colony waits on the saves page, and comes back after two yeses (M2-04).
+  await page.getByTestId('settings-open').click();
+  await page.getByTestId('settings-open-saves').click();
+  const previous = page.getByTestId('save-copy-previous');
+  await expect(previous).toContainText('az új kolónia előtt');
+  await expect(previous).toContainText('Első, normál mód');
+  await previous.getByTestId('save-restore-previous').click();
+  await previous.getByTestId('save-restore-previous-yes').click();
+  await previous.getByTestId('save-restore-previous-yes').click();
+  await expect(page.getByTestId('hud-colony-name')).toHaveText('Első');
 });
 
 test('the debug URL starts a colony in a mode without asking; its stores can be emptied', async ({

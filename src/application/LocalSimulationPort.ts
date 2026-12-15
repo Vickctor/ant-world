@@ -76,6 +76,8 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
   /** The last directives and marks answers, kept while their versions stay the same. */
   #directives: DirectivesInfo | null = null;
   #marks: MarksInfo | null = null;
+  /** Told of every command sent (M2-04: the save that follows the player's commands). */
+  readonly #sent = new Set<() => void>();
 
   constructor(simulation: Simulation, events: EventBus, parts: LocalPortParts = {}) {
     this.#simulation = simulation;
@@ -109,6 +111,15 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
 
   send(command: Command): void {
     this.#simulation.enqueue(command);
+    for (const listener of this.#sent) listener();
+  }
+
+  /** Calls `listener` after every command sent; returns how to stop. */
+  onSend(listener: () => void): Unsubscribe {
+    this.#sent.add(listener);
+    return () => {
+      this.#sent.delete(listener);
+    };
   }
 
   query<Q extends Query>(query: Q): QueryResult<Q> {

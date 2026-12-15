@@ -48,7 +48,7 @@ Kapcsolódó dokumentumok:
 | Zene | Nyugodt, lassú háttérzene és halk hangeffektek, szabad felhasználású (CC0) forrásból |
 | Platform | Asztali böngésző (Chrome/Edge elsődleges), billentyűzet + egér; játékvezérlő később |
 | Célgép | Átlagos, 4–5 éves integrált grafikás laptop, 60 fps közepes minőségen |
-| Mentés | Helyben (IndexedDB), export/import fájlba; felhő később |
+| Mentés | Helyben (IndexedDB), napi másolat az utolsó öt napról, csere előtti állapot, export/import fájlba ([ADR-0036](adr/0036-mentesek-napi-masolat-es-helyreallitas.md)); felhő később |
 | Futtatás | Az MVP helyben fut; később a viklab.hu alatt |
 | Kód | Publikus GitHub repó, minden jog fenntartva; lépésenként PR |
 | Nyelv | Magyar felület és dokumentáció; angol kód, komment és commit |
@@ -191,7 +191,7 @@ A valóságban a Lasius nigernél a petétől dolgozóig tartó fejlődés 6–8
 | Távollét korlátja (M2-05) | 24 óra | 3 nap | Nincs |
 | A tél veszélye (M4) | Enyhe, nincs veszteség | Kevés veszteség | Rossz telelés után súlyos is lehet |
 
-A nehézséget új játéknál választod, és a kolónia egész életére szól ([ADR-0035](adr/0035-nehezseg-elhullas-tetemek-es-uj-jatek.md)). Új kolóniát a beállításokból indíthatsz; a régi utolsó mentése biztonsági másolatként megmarad.
+A nehézséget új játéknál választod, és a kolónia egész életére szól ([ADR-0035](adr/0035-nehezseg-elhullas-tetemek-es-uj-jatek.md)). Új kolóniát a beállításokból indíthatsz; a régi csere előtti állapotként megmarad, és a mentések oldaláról visszahozható.
 
 ## Kolónia
 
@@ -278,6 +278,7 @@ A fajok csak színben, arányokban és adatokban térnek el; mindegyik ugyanarra
 - **Hangyák:** aranyosak, de anatómiailag helyesek: nagyobb fej és szem, kerek potroh, de valódi testfelépítés (fej, tor, potrohnyél, potroh, hat láb a toron, térdes csáp, rágók).
 - **Felület:** természetbúvár-napló stílus. A jelzők, gombok és kártyák papír- és tintahatásúak, a mérföldkövek bélyegzők. Ikonközpontú, hogy olvasni nem tudó gyerek is eligazodjon; az állapotok színnel és ikonnal is látszanak.
 - **Beállítások (MVP):** napszakkövetés, hangerő (zene és effektek külön), minőségi fokozat, szövegszint (egyszerű vagy részletes).
+- **Mentések:** a beállításokból nyíló naplóoldal: export és import fájlba, az utolsó öt nap első mentése és a csere előtti állapot visszatölthető, kétszeri megerősítéssel. Ha a mentés nem töltődik be, ugyanez az oldal a helyreállító oldal.
 
 ## Hangya-mód (MVP után)
 
