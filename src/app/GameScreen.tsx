@@ -38,6 +38,11 @@ export function GameScreen(props: GameScreenProps) {
           presenter: game.departures,
           onDismiss: (key) => game.departures.dismiss(key),
         }}
+        saves={
+          game.savesPage
+            ? { presenter: game.savesPage.presenter, controller: game.savesPage.controller }
+            : undefined
+        }
         newGame={{
           names: props.names,
           difficulty: game.port.query({ type: 'Game' }).difficulty,

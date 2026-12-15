@@ -1,11 +1,13 @@
 import type { SettingsController } from '@application/controllers/SettingsController';
 import { QUALITY_TIERS } from '@application/ports/SettingsStore';
+import type { SavesViewModel } from '@application/presenters/SavesPresenter';
 import type { SettingsViewModel } from '@application/presenters/SettingsPresenter';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
 import { useId, useState } from 'react';
 import { useViewModel } from '../hooks/useViewModel';
 import { t } from '../i18n/t';
 import styles from './SettingsMenu.module.css';
+import { SavesStatus } from './saves/SavesStatus';
 
 export interface SettingsMenuProps {
   readonly settings: ViewModelSource<SettingsViewModel>;
@@ -14,14 +16,20 @@ export interface SettingsMenuProps {
   readonly onReload: () => void;
   /** Opens the new-game dialog (M2-03); without it no new colony can be started from here. */
   readonly onNewColony?: () => void;
+  /** When the game last saved, and the way to the saves page (M2-04); absent without saving. */
+  readonly saves?: {
+    readonly status: ViewModelSource<SavesViewModel>;
+    readonly onOpen: () => void;
+  };
 }
 
 /**
  * The gear on the HUD and the journal page it opens (M1-12): whether the ants follow the time
- * of day, saved with the colony, the device's quality, which takes effect on a reload, and the
- * colony with the way to a new one (M2-03).
+ * of day, saved with the colony, the device's quality, which takes effect on a reload, the
+ * colony with the way to a new one (M2-03), and the saving with the way to the saves (M2-04).
  */
-export function SettingsMenu({ settings, controller, onReload, onNewColony }: SettingsMenuProps) {
+export function SettingsMenu(props: SettingsMenuProps) {
+  const { settings, controller, onReload, onNewColony, saves } = props;
   const [open, setOpen] = useState(false);
   const vm = useViewModel(settings);
   const followId = useId();
@@ -82,6 +90,15 @@ export function SettingsMenu({ settings, controller, onReload, onNewColony }: Se
               })
             }
           />
+          {saves && (
+            <SavesStatus
+              saves={saves.status}
+              onOpen={() => {
+                setOpen(false);
+                saves.onOpen();
+              }}
+            />
+          )}
         </section>
       )}
     </>

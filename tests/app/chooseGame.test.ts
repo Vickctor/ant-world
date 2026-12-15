@@ -41,8 +41,11 @@ function asked(choice: NewGameChoice): void {
   });
 }
 
-/** The start's screens: the dialog answers with `choice`, and what was shown is kept. */
-function screens(choice: NewGameChoice = CHOICE) {
+/**
+ * The start's screens: the dialog answers with `choice`, the restore page with `restored` (a
+ * new colony, or null for a copy brought back), and what was shown is kept.
+ */
+function screens(choice: NewGameChoice = CHOICE, restored: NewGameChoice | null = null) {
   const shown: string[] = [];
   const failed: SaveProblem[][] = [];
   const start: StartScreens = {
@@ -50,9 +53,10 @@ function screens(choice: NewGameChoice = CHOICE) {
       shown.push('new-game');
       return Promise.resolve(choice);
     },
-    saveFailed: (problems) => {
-      shown.push('save-failed');
+    restore: (problems) => {
+      shown.push('restore');
       failed.push([...problems]);
+      return Promise.resolve(restored);
     },
   };
   return { shown, failed, start };
@@ -106,13 +110,22 @@ describe('chooseGame', () => {
     expect(shown).toEqual([]);
   });
 
-  it('stops when the save cannot be read, so nothing overwrites it', async () => {
+  it('opens the restore page when the save cannot be read, and starts nothing by itself', async () => {
     const { shown, failed, start } = screens();
     const unreadable: Loaded = { result: { kind: 'failed', problems: ['newer'] }, loadMs: 2 };
     const game = await chooseGame(launch(), unreadable, start);
 
     expect(game).toBeNull();
-    expect(shown).toEqual(['save-failed']);
+    expect(shown).toEqual(['restore']);
     expect(failed).toEqual([['newer']]);
+  });
+
+  it('starts the new colony chosen on the restore page', async () => {
+    const { shown, start } = screens(CHOICE, CHOICE);
+    const broken: Loaded = { result: { kind: 'failed', problems: ['corrupt'] }, loadMs: 2 };
+    const game = await chooseGame(launch(), broken, start);
+
+    expect(game).toMatchObject({ ...CHOICE, resume: null });
+    expect(shown).toEqual(['restore']);
   });
 });
