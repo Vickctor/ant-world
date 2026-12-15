@@ -55,6 +55,10 @@ export interface LaborInfo {
   readonly cleaners: number;
   /** Workers carrying food home now. */
   readonly carrying: number;
+  /** All the workers in the garden, inside and out. */
+  readonly workers: number;
+  /** Workers nursing the young and the queen (M2-02). */
+  readonly nurses: number;
   readonly jobs: readonly JobInfo[];
   readonly trips: Readonly<Record<JobKind, TripInfo>>;
 }

@@ -578,7 +578,11 @@ export const hu = {
     close: 'Bezárás',
     shares: 'Munkamegosztás',
     sharesHint:
-      'A kint dolgozók hányad része végezze az egyes munkákat. Amit 0%-ra állítasz, azt nem végzik.',
+      'A kint dolgozók hányad része végezze az egyes munkákat. Amit 0%-ra állítasz, azt nem végzik; amit nem, arra legalább egy hangya jut, ha van elég kint, és van ilyen munka.',
+    // Where the workers are (fix of the labor panel): the sliders split only those outside.
+    crew: '{workers} dolgozóból most {outside} van kint. Bent {nurses} dajkálja a fiókákat és a királynőt, {resting} pihen tartalékként.',
+    crewHint:
+      'A kolónia a dolgozók negyedét-felét küldi ki, a legöregebbeket; több megy, ha fogy a készlet. Éjszaka kevesebb.',
     work: {
       forage: 'Gyűjtés',
       tend: 'Levéltetű-gondozás',

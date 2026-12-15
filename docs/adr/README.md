@@ -29,7 +29,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0023](0023-veletlen-elelem-es-a-kert-ideje.md) | Véletlen élelem tízperces résekben, a kert saját idejében | Elfogadva (M1-05) |
 | [0024](0024-gyujtes-es-behordas.md) | Gyűjtés felderítőkkel, férőhelyes munkákkal, a munka a mentésben | Elfogadva (M1-06) |
 | [0025](0025-leveltetu-telep-es-a-noveny.md) | Levéltetű-telep a pitypang virágszárán, felmászható növény, fejés a begybe | Elfogadva (M1-07) |
-| [0026](0026-munkamegosztas-es-jelolesek.md) | Munkamegosztás kvótákkal, gyűjtő- és kerülendő helyek a kertben | Elfogadva (M1-08) |
+| [0026](0026-munkamegosztas-es-jelolesek.md) | Munkamegosztás kvótákkal, gyűjtő- és kerülendő helyek a kertben | Elfogadva (M1-08), kiegészítve 2026-12-15 |
 | [0027](0027-idojaras-nedvesseg-es-viz.md) | Időjárás Markov-lánccal, nedvességmezők, víz és páratartalom | Elfogadva (M1-09) |
 | [0028](0028-hulladek-es-takaritas.md) | Hulladék a fészekben, takarítás harmadik csúszkával, szemétdomb a kertben | Elfogadva (M1-10) |
 | [0029](0029-tomeg-es-reszletesseg.md) | Cellafoglaltság kitéréssel és sorra kerüléssel, részletességi szint a rajzolt méret szerint | Elfogadva (M1-11) |

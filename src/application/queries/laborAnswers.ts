@@ -1,4 +1,4 @@
-import { TASK_CLEAN, TASK_HAUL, TASK_SCOUT, TASK_TEND } from '@domain/labor/AntAgents';
+import { TASK_CLEAN, TASK_HAUL, TASK_NURSE, TASK_SCOUT, TASK_TEND } from '@domain/labor/AntAgents';
 import type { ColonyLabor } from '@domain/labor/ColonyLabor';
 import { JOB_KINDS, type JobKind } from '@domain/labor/WorkKind';
 import type { AphidColonies } from '@domain/world/AphidColony';
@@ -12,8 +12,10 @@ const NO_SEATS = new Float32Array(0);
 export function laborInfo(labor: ColonyLabor, food: SurfaceFood | null): LaborInfo {
   const { agents, jobs, trips } = labor;
   let carrying = 0;
+  let workers = 0;
   for (let i = 0; i < agents.count; i++) {
     if (agents.carriedMg(i) > 0) carrying++;
+    if (agents.caste(i) === 'worker') workers++;
   }
   const tripInfo = {} as Record<JobKind, TripInfo>;
   for (const kind of JOB_KINDS) {
@@ -25,6 +27,8 @@ export function laborInfo(labor: ColonyLabor, food: SurfaceFood | null): LaborIn
     tenders: agents.countTask(TASK_TEND),
     cleaners: agents.countTask(TASK_CLEAN),
     carrying,
+    workers,
+    nurses: agents.countTask(TASK_NURSE),
     jobs: jobs.jobs.map((job) => ({
       id: job.id,
       kind: job.kind,

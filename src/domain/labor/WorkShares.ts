@@ -23,6 +23,15 @@ export function isShareTable(value: unknown): value is ShareTable {
   return sum === SHARE_TOTAL;
 }
 
+/** The kind with the largest quota in `out` (the earlier one on a tie); -1 when empty. */
+function largestOf(out: Int32Array): number {
+  let best = -1;
+  for (let k = 0; k < out.length; k++) {
+    if (best < 0 || (out[k] ?? 0) > (out[best] ?? 0)) best = k;
+  }
+  return best;
+}
+
 /**
  * The player's split of the colony's outside work (M1-08, ADR-0026). The allocator turns it
  * into quotas of the workers outside; a kind at 0% is not done at all.
@@ -73,7 +82,10 @@ export class WorkShares implements Hashable {
   /**
    * Splits `cap` workers by the shares into whole quotas, written to `out` by kind: each gets
    * the whole part of its share, and the workers left over go to the largest remainders (the
-   * earlier kind on a tie). A kind at 0% gets none. In integers, so it is exact.
+   * earlier kind on a tie). A kind at 0% gets none. In integers, so it is exact. A kind with
+   * a share above 0% gets at least one worker while another kind has two or more to give
+   * (fix of the labor panel, ADR-0026): with few workers outside, a small share would round
+   * to none, and the player reads that as the work not being done.
    */
   quotas(cap: number, out: Int32Array): void {
     const n = WORK_KINDS.length;
@@ -93,6 +105,18 @@ export class WorkShares implements Hashable {
       if (best < 0) break;
       out[best] = (out[best] ?? 0) + 1;
       this.#remainder[best] = -1;
+    }
+    this.#leaveNoneOut(out);
+  }
+
+  /** Moves one worker to every kind with a share but no quota, from the largest quota of 2+. */
+  #leaveNoneOut(out: Int32Array): void {
+    for (let k = 0; k < WORK_KINDS.length; k++) {
+      if (this.at(k) === 0 || (out[k] ?? 0) > 0) continue;
+      const donor = largestOf(out);
+      if (donor < 0 || (out[donor] ?? 0) < 2) return;
+      out[donor] = (out[donor] ?? 0) - 1;
+      out[k] = 1;
     }
   }
 
