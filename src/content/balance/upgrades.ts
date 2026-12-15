@@ -2,21 +2,23 @@
  * The colony's upgrades (M2-08, ADR-0049): each one a real behaviour of the ants, with its
  * source in the ADR and its text in src/ui/i18n. `cost` is the material the colony takes from
  * its surplus as the work goes on, `workerDays` the work in worker-days at the reference
- * temperature; a stamp opens each. The numbers are estimates, tuned in M2-09.
+ * temperature; a stamp opens each. The numbers are estimates; M2-09 (ADR-0050) made the
+ * protein a third of a mg, so a normal colony can make them in its first week.
  */
 export const UPGRADE_BALANCE = {
   /**
    * Biological days of the colony's use it keeps back: only what lies above them, the
-   * surplus („Többlet”), can go into an upgrade. Half of a full meter (NEEDS_BALANCE).
+   * surplus („Többlet”), can go into an upgrade. A quarter of a full meter (NEEDS_BALANCE;
+   * M2-09, ADR-0050: at half of it a normal colony's protein seldom had any to give).
    */
-  keepBioDays: 20,
+  keepBioDays: 10,
   /** The share of the workers' time that goes into the upgrade being made. */
   workShare: 0.1,
   upgrades: {
     larvaFeast: {
       area: 'workers',
       gate: 'firstWorker',
-      cost: { sugar: 2, protein: 1 },
+      cost: { sugar: 2, protein: 0.3 },
       workerDays: 3,
       /**
        * Extra protein the larvae get on top of their ration (estimate). Better fed larvae
@@ -34,7 +36,7 @@ export const UPGRADE_BALANCE = {
     queenCare: {
       area: 'workers',
       gate: 'workers25',
-      cost: { sugar: 2, protein: 1 },
+      cost: { sugar: 2, protein: 0.3 },
       workerDays: 3,
       /** Nurses that stay with the queen besides the usual ones. */
       extraNurses: 2,

@@ -313,8 +313,9 @@ describe('the player’s directives', () => {
       game.port.send({ type: 'SetWorkShares', shares: rest });
       frames.frames(2 * FPS);
       expect(game.port.query({ type: 'Directives' })?.help).toBeNull();
-      // 7 of 12 workers rest at 40% of a worker's food: the colony eats about a quarter less.
-      expect(daysLeft()).toBeGreaterThan(working * 1.2);
+      // 7 of 12 workers rest at 40% of a worker's food: the colony eats about a sixth less (the
+      // queen and the nest's young, M2-09, eat as before).
+      expect(daysLeft()).toBeGreaterThan(working * 1.12);
       const restingUse = game.port.query({ type: 'Needs' })?.sugar.dailyMg ?? 0;
       // An urgent store sends them out: they eat as workers again.
       game.port.send({ type: 'DebugEmptyStores' });
@@ -323,7 +324,7 @@ describe('the player’s directives', () => {
       expect(directives()?.help).toBe('forage');
       // The rules count the resting at the next step's start.
       frames.frames(FPS);
-      expect(game.port.query({ type: 'Needs' })?.sugar.dailyMg).toBeGreaterThan(restingUse * 1.2);
+      expect(game.port.query({ type: 'Needs' })?.sugar.dailyMg).toBeGreaterThan(restingUse * 1.12);
     },
     SLOW_MS,
   );

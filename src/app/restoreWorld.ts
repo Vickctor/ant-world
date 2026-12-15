@@ -1,6 +1,6 @@
 import { APHID_BALANCE } from '@content/balance/aphids';
 import { CHRONICLE_BALANCE } from '@content/balance/chronicle';
-import { COLONY_LIMITS, STARTING_COLONY } from '@content/balance/colony';
+import { COLONY_LIMITS, STARTING_BROOD, STARTING_COLONY } from '@content/balance/colony';
 import { DAY_BALANCE } from '@content/balance/day';
 import { DEFAULT_DIFFICULTY, DIFFICULTIES } from '@content/balance/difficulty';
 import { DIRECTIVES_BALANCE } from '@content/balance/directives';
@@ -196,7 +196,13 @@ function newColony(
   const brood = zoneFor(zones, 'brood');
   if (!brood) throw new Error('The starting nest has no brood chamber');
   const colony = startingColony(
-    { ...STARTING_COLONY, workers: options.workers ?? STARTING_COLONY.workers },
+    {
+      ...STARTING_COLONY,
+      workers: options.workers ?? STARTING_COLONY.workers,
+      // A summer nest's young (M2-09); a debug crowd (`&ants=`, M1-11) starts without them,
+      // as the measurements and the tests of the young expect.
+      brood: options.workers === undefined ? STARTING_BROOD : [],
+    },
     brood.id,
     state.clock.bioMs,
     new NameGenerator(ANT_NAMES_HU, state.rng.stream('names')),

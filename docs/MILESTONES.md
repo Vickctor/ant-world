@@ -459,10 +459,11 @@ A kert, a kolónia és az irányítás egy előre kiásott fészekkel készül e
   - Távolléti pár: az áthordás térbeli munka, a mért útidőből.
   - Elfogadás: a kész telep a mentésben megmarad, és mézharmatot ad; a régi mentés egy üres második növénnyel töltődik be (teszt).
   - Kipróbálás: elindítod az új telepet, és a hangyák tetveket visznek a másik növényre.
-- [ ] **M2-09 Kiegyensúlyozás I** · `m2-09-balance`
+- [x] **M2-09 Kiegyensúlyozás I** · `m2-09-balance`
   - Forgatókönyvtesztek módonként egy szimulált nyári hétre; a véletlen élelem, a levéltetvek és a fejlesztések árának hangolása a `content/balance` alatt.
   - Elfogadás: a várt létszám- és tartalékgörbe módonként egy hét alatt a tűréshatáron belül.
   - Kipróbálás: a debug panelen egy hetet futtatsz, és megnézed a létszámot és a tartalékot.
+  - Eredmény ([ADR-0050](adr/0050-kiegyensulyozas-egy-nyari-het.md)): `tests/scenario/summerWeek.test.ts` és `pnpm balance` (három seed módonként, napi görbe). A hangolás előtt a cukor elszaladt (kb. 300 mg többlet egy hét alatt), a létszám 5–6 napig állt. Most egy új játék vegyes korú fiókákkal indul, ritkább az alma, gyakoribb a rovar, a dolgozó kevesebb fehérjét eszik, és a petézés előbb igazodik a dajkákhoz és a fehérjéhez. Egy hét alatt gyerekmódban kb. 220–230, normál és valósághű módban kb. 150–170 hangya; a fehérje a valódi korlát. Mellékesen: betöltés után a dajkák ellátottsága most azonnal a mentett állapotot követi.
 
 ## M3 – Ásó kolónia
 

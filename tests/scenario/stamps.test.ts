@@ -37,7 +37,8 @@ describe('the stamps', () => {
     game.port.send({ type: 'DebugAddBrood', stage: 'pupa', count: 1 });
     game.port.send({ type: 'DebugSetBioScale', scale: TIME_BALANCE.debug.maxBioScale });
     for (let s = 0; s < 6 * 60 && hatched === 0; s++) frames.frames(FPS);
-    expect(hatched).toBe(1);
+    // The nest's own pupae (M2-09) may hatch in the same second.
+    expect(hatched).toBeGreaterThanOrEqual(1);
     frames.frames(2 * FPS);
     expect(earned(game)).toContain('firstWorker');
     expect(earned(game)).toContain('firstPupa');

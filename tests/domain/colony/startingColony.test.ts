@@ -1,18 +1,23 @@
-import { STARTING_COLONY } from '@content/balance/colony';
+import { STARTING_BROOD, STARTING_COLONY } from '@content/balance/colony';
 import { ANT_NAMES_HU } from '@content/names/antNames';
 import { LASIUS_NIGER } from '@content/species/lasiusNiger';
+import { STAGE_EGG, STAGE_LARVA, STAGE_PUPA } from '@domain/colony/Brood';
 import { Colony } from '@domain/colony/Colony';
 import { NameGenerator } from '@domain/colony/NameGenerator';
-import { startingColony, stockReserve } from '@domain/colony/startingColony';
+import {
+  type StartingColonySettings,
+  startingColony,
+  stockReserve,
+} from '@domain/colony/startingColony';
 import { SeededRng } from '@domain/core/SeededRng';
 import { StateHasher } from '@domain/core/StateHasher';
 import { bioMs, MS_PER_DAY } from '@domain/core/units';
 import { SpeciesProfile } from '@domain/species/SpeciesProfile';
 import { describe, expect, it } from 'vitest';
 
-function colony(seed: number) {
+function colony(seed: number, settings: StartingColonySettings = STARTING_COLONY) {
   return startingColony(
-    STARTING_COLONY,
+    settings,
     2,
     bioMs(0),
     new NameGenerator(ANT_NAMES_HU, new SeededRng(seed).fork('names')),
@@ -63,6 +68,27 @@ describe('startingColony', () => {
     stockReserve(empty, SPECIES, 10);
     expect(empty.stores.amount('sugar')).toBeCloseTo(
       SPECIES.colonyNeed(empty.population, 'sugar') * 10,
+    );
+  });
+
+  it('lays a summer nest’s young in the brood chamber, each cohort as far as it is (M2-09)', () => {
+    const { brood, population, stores } = colony(3, { ...STARTING_COLONY, brood: STARTING_BROOD });
+    const total = (stage: string) =>
+      STARTING_BROOD.filter((c) => c.stage === stage).reduce((n, c) => n + c.count, 0);
+    expect(brood.count(STAGE_EGG)).toBe(total('egg'));
+    expect(brood.count(STAGE_LARVA)).toBe(total('larva'));
+    expect(brood.count(STAGE_PUPA)).toBe(total('pupa'));
+    expect(brood.size).toBe(STARTING_BROOD.length);
+    for (let k = 0; k < brood.size; k++) {
+      expect(brood.zoneAt(k)).toBe(2);
+      const young = STARTING_BROOD.find((c) => -c.ageDays * MS_PER_DAY === brood.laidAtOf(k));
+      expect(brood.progressAt(k)).toBe(young?.progress);
+    }
+    // Oldest first: the pupae nearest to hatching lead.
+    expect(brood.stageAt(0)).toBe(STAGE_PUPA);
+    // The reserve feeds the young too: a full meter.
+    expect(stores.amount('sugar')).toBeCloseTo(
+      SPECIES.dailyUse(population, brood, 'sugar') * STARTING_COLONY.reserveBioDays,
     );
   });
 });

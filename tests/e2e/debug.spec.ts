@@ -90,14 +90,15 @@ test.describe('debug panel (/?debug)', () => {
     await expect(page.getByTestId('journal-stamp')).toHaveCount(21);
     await expect(page.getByTestId('journal-stamps')).toContainText('Létszám');
     // An empty place tells what earns it.
-    await page.locator('[data-testid="journal-stamps"] [data-stamp="firstWorker"]').click();
+    await page.locator('[data-testid="journal-stamp"][data-stamp="firstWorker"]').click();
     await expect(page.getByTestId('journal-stamp-detail')).toContainText('Kikel az első dolgozó.');
     await page.keyboard.press('j');
     await expect(journal).toBeHidden();
     // Pupae, then three days away: the first worker hatches meanwhile, and the summary lists
     // its stamp; once it is read, one card tells of the new stamps.
+    // A new nest has six pupae of its own (M2-09); five more join them.
     await page.getByTestId('debug-add-pupa').click();
-    await expect(page.getByTestId('hud-census')).toContainText('5 báb');
+    await expect(page.getByTestId('hud-census')).toContainText('11 báb');
     await page.getByTestId('debug-away-jump-4320').click();
     await expect(page.getByTestId('away-summary-stamps')).toBeVisible({ timeout: 30_000 });
     await expect(
@@ -110,7 +111,9 @@ test.describe('debug panel (/?debug)', () => {
     await expect(page.getByTestId('journal-open')).toHaveAttribute('data-news', 'true');
     await card.getByRole('button', { name: /naplóban/ }).click();
     await expect(journal).toBeVisible();
-    await page.locator('[data-testid="journal-stamps"] [data-stamp="firstWorker"]').click();
+    // The page still shows the stamp picked before; now earned, its detail tells the source.
+    const first = page.locator('[data-testid="journal-stamp"][data-stamp="firstWorker"]');
+    if ((await first.getAttribute('aria-pressed')) !== 'true') await first.click();
     await expect(page.getByTestId('journal-stamp-detail')).toContainText('Forrás:');
     await expect(page.getByTestId('journal-open')).toHaveAttribute('data-news', 'false');
     await expect(card).toBeHidden();
@@ -118,7 +121,11 @@ test.describe('debug panel (/?debug)', () => {
     await page.getByTestId('field-journal-tab-chronicle').click();
     const lines = page.getByTestId('chronicle-line');
     await expect(lines.first()).toBeVisible();
-    await expect(page.getByTestId('journal-chronicle')).toContainText('Az első dolgozó');
+    // A new nest's young (M2-09) earn several stamps on the first days; the chronicle keeps
+    // five lines a day, so which of them it shows depends on the day.
+    await expect(
+      page.getByTestId('journal-chronicle').locator('[data-kind="stamp"]').first(),
+    ).toBeVisible();
     await page.getByTestId('chronicle-filter-loss').click();
     await expect(lines.locator('[data-kind="stamp"]')).toHaveCount(0);
     await page.getByTestId('chronicle-filter-all').click();
@@ -213,11 +220,12 @@ test.describe('debug panel (/?debug)', () => {
     await expect(page.getByTestId('hud-census')).toBeVisible();
     await page.getByTestId('debug-add-larva').click();
     await page.getByTestId('debug-add-pupa').click();
-    await expect(page.getByTestId('hud-census')).toContainText('5 lárva');
-    await expect(page.getByTestId('hud-census')).toContainText('5 báb');
-    await expect(page.getByTestId('debug-brood')).toContainText('5 báb');
-    // Five larvae and five pupae want three nurses, the queen two; the young start at once.
-    await expect(page.getByTestId('debug-nurses')).toContainText('/ 5 dajka');
+    // Five of each join the nest's own young (M2-09): 6 eggs, 10 larvae and 6 pupae.
+    await expect(page.getByTestId('hud-census')).toContainText('15 lárva');
+    await expect(page.getByTestId('hud-census')).toContainText('11 báb');
+    await expect(page.getByTestId('debug-brood')).toContainText('11 báb');
+    // 6 eggs, 15 larvae and 11 pupae want five nurses, the queen two; they start at once.
+    await expect(page.getByTestId('debug-nurses')).toContainText('/ 7 dajka');
     await expect.poll(() => value(page, 'debug-nurses'), { timeout: 20_000 }).toBeGreaterThan(0);
     await expect(page.getByTestId('debug-brood-chambers')).toContainText('36 mm');
     await expect(page.getByTestId('debug-brood-chambers')).toContainText('104 mm');
@@ -233,6 +241,8 @@ test.describe('debug panel (/?debug)', () => {
   });
 
   test('drops food near the entrance, and the ants go out for it', async ({ page }) => {
+    // The polls below wait up to 90 s: the one scout may take a while to come upon the food.
+    test.setTimeout(120_000);
     await holdClearMorning(page);
     await expect(page.getByTestId('debug-labor')).toContainText('felderítő');
     await page.getByTestId('debug-drop-biscuit').click();

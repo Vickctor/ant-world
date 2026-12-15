@@ -92,6 +92,7 @@ hangyavilag/
                             contract, validateProp, validateCreature (+ creatureSkinning, creatureClips,
                             creatureFeet), gltfChecks, validateImage, imageSize
     calibrate.ts            az élő és a távolléti munka összehangolása
+    balance.ts              egy nyári hét módonként, a napi görbével (M2-09, ADR-0050)
   public/
     assets/                 a 2. asset-fázis kimenete (gitignore)
     icons/                  PWA-ikonok
@@ -768,6 +769,8 @@ A munka modellállapot (`ColonyLabor`, 5-ös séma; a levéltetvekkel 6-os, az a
 Az útidőt fajtánként, a részekből becsüli (`AwayTrips`): út a faj sebességével, harapás vagy ivás, felmászás, lerakás. A `TripStats` mért átlaga ehhez nem jó, mert a fajtákat összemossa (alma kb. 130 s, keksz kb. 50 s). A `TripStats` az élő játéknak megmarad.
 
 A **kalibrációs teszt** ugyanabból a mentésből fél órát futtat mindkét módban. Elvárja, hogy a behordott élelem, a kihordott hulladék és az etetések ±25%-on, a fuvarok ±35%-on, a fiókák ±10%-on belül egyezzenek. A `pnpm test` 10 és 50 dolgozón futtatja. A `pnpm calibrate` (`tools/calibrate.ts`) 10, 50, 150 és 300 dolgozón, három seeddel futtatja, és kiírja, mekkora hatékonyságnál lenne az átlag 1 (`content/balance/away.ts`).
+
+A **nyári hét** (M2-09, [ADR-0050](adr/0050-kiegyensulyozas-egy-nyari-het.md), `tests/scenario/summerWeek.test.ts`) egy új játékot futtat módonként hét napig: naponta negyedóra élőben, a többi távollétként, négyóránként ránézéssel. Elvárja, hogy a létszám a 7. napon a mód sávjában legyen, a fehérje és a cukor ritkán legyen üres, és a cukortöbblet ne szaladjon el. A `pnpm test` egy seedet, a `pnpm balance` (`tools/balance.ts`) hármat futtat, és kiírja a napi görbét. A hangolható számok a `content/balance` alatt vannak.
 
 ## NPC-hangyák
 

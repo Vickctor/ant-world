@@ -14,9 +14,11 @@ export const BROOD_BALANCE = {
   /**
    * What holds the queen's laying back (the owner's choice: protein and everything else, as in
    * life). A factor is 1 from `fullAt` up and falls evenly to `floor` at an empty meter.
+   * M2-09 (ADR-0050): protein holds her back from 80, so she lays less before the store is
+   * empty, not only when it is.
    */
   laying: {
-    protein: { floor: 0, fullAt: 50 },
+    protein: { floor: 0, fullAt: 80 },
     sugar: { floor: 0.4, fullAt: 30 },
     water: { floor: 0.4, fullAt: 30 },
     humidity: { floor: 0.3, fullAt: 50 },
@@ -27,9 +29,10 @@ export const BROOD_BALANCE = {
     care: { floor: 0.25, fullAt: 60 },
     /**
      * The nurses' load: eggs and larvae per worker. Laying is halved at this many, and falls
-     * with its square beyond (1 / (1 + (load / half)²)).
+     * with its square beyond (1 / (1 + (load / half)²)). M2-09 (ADR-0050): 2, so the young
+     * stay about what the split's nurses keep up with (estimate).
      */
-    broodPerWorkerHalf: 4,
+    broodPerWorkerHalf: 2,
   },
   /**
    * Where the young lie (M2-02, ADR-0032), in the soil moisture of the nest (0 … 1; the nest

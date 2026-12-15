@@ -12,9 +12,11 @@ export const LASIUS_NIGER = {
       // (metabolic rate scaled from Mason et al. 2015); foragers burn several times more.
       // About twice the resting rate for the colony's mix.
       sugar: 0.025,
-      // Estimate: adult workers need little protein; a diet of about 1 part protein to 5 parts
-      // carbohydrate keeps them longest (Dussutour et al. 2016).
-      protein: 0.005,
+      // Estimate: adult workers need little protein. They die young on a protein-rich diet
+      // (Dussutour & Simpson 2012), about 1 part protein to 5 parts carbohydrate keeps them
+      // longest (Dussutour et al. 2016), and the colony's protein goes to the queen and the
+      // larvae. M2-09 (ADR-0050): 2 µg a day, from 5.
+      protein: 0.002,
       // Estimate (M1-09, ADR-0027): a 1 mg worker holds about 0.6 mg of water and loses a few
       // per cent of it a day in a moist nest; about 0.05 mg a day for the colony's mix.
       water: 0.05,

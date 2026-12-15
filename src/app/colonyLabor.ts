@@ -115,8 +115,12 @@ export function createColonyLabor(input: ColonyLaborInput): ColonyWork {
   const directives = new DirectiveLens(NOTES_BALANCE.shift);
   const placeNew = newcomerPlacer(input, labor, brain, places);
   const { agents } = labor;
-  if (input.saved) labor.restore(input.saved, placeNew);
-  else for (let i = 0; i < agents.count; i++) placeNew(i);
+  if (input.saved) {
+    labor.restore(input.saved, placeNew);
+    // The nurses' care is not saved: count it from the restored work, as the tick before the
+    // save left it, so the first step's rules see the colony as the saved game did (M2-09).
+    brain.census(colony);
+  } else for (let i = 0; i < agents.count; i++) placeNew(i);
 
   const live = new AgentLabor({
     ...{ labor, brain, nest: world.nest, paths: world.paths, planner, placeNew },

@@ -14,6 +14,19 @@ export const STARTING_COLONY = {
 } as const;
 
 /**
+ * The young of a summer nest (M2-09, ADR-0050): every stage at once, about one and a half
+ * per worker (estimate), so the first workers hatch on the first day and the queen's laying
+ * starts from a nest that already has young to care for.
+ */
+export const STARTING_BROOD = [
+  { stage: 'egg', count: 6, ageDays: 4, progress: 0.5 },
+  { stage: 'larva', count: 5, ageDays: 18, progress: 0.3 },
+  { stage: 'larva', count: 5, ageDays: 28, progress: 0.75 },
+  { stage: 'pupa', count: 3, ageDays: 38, progress: 0.4 },
+  { stage: 'pupa', count: 3, ageDays: 46, progress: 0.85 },
+] as const;
+
+/**
  * How many live ants the game keeps (M2-01, ADR-0031): the MVP is made for about 300 ants as
  * individuals, so their arrays hold this many, and a pupa that has no room waits.
  */
