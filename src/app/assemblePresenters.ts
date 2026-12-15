@@ -15,6 +15,7 @@ import {
 } from '@application/presenters/AwayDebugPresenter';
 import { AwaySummaryPresenter } from '@application/presenters/AwaySummaryPresenter';
 import { CatchUpPresenter } from '@application/presenters/CatchUpPresenter';
+import { ChroniclePresenter } from '@application/presenters/ChroniclePresenter';
 import { ColonyClosingPresenter } from '@application/presenters/ColonyClosingPresenter';
 import { DebugPresenter, type DebugPresenterDeps } from '@application/presenters/DebugPresenter';
 import { DecisionNotePresenter } from '@application/presenters/DecisionNotePresenter';
@@ -67,6 +68,8 @@ export interface Presenters {
     readonly stampNotice: StampNoticePresenter;
     /** The field journal's observations (M2-07b). */
     readonly observations: ObservationsPresenter;
+    /** The field journal's chronicle (M2-07c). */
+    readonly chronicle: ChroniclePresenter;
     readonly notes: DecisionNotePresenter;
   };
 }
@@ -105,6 +108,7 @@ export function assemblePresenters(
     journal.stamps,
     journal.stampNotice,
     journal.observations,
+    journal.chronicle,
     catchUpPresenter,
   ]) {
     scheduler.add(presenter);
@@ -152,8 +156,9 @@ function journalPresenters(
   const stamps = new StampsPresenter(port, STAMP_BOOK);
   const stampNotice = new StampNoticePresenter(port, HUD_BALANCE.stampNotice.showMs, quiet);
   const observations = new ObservationsPresenter(port, OBSERVATION_BOOK.length);
+  const chronicle = new ChroniclePresenter(port);
   const closing = new ColonyClosingPresenter(port);
-  return { summary, closing, notes, stamps, stampNotice, observations };
+  return { summary, closing, notes, stamps, stampNotice, observations, chronicle };
 }
 
 /** What the debug panel shows of the absences (M2-05). */

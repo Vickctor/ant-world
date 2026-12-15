@@ -29,7 +29,7 @@ import type { SystemTiming } from './SystemScheduler';
  * refused (ADR-0018). Raising it needs a migration and a golden save of the old version
  * (`tests/golden-saves`).
  */
-export const SAVE_SCHEMA_VERSION = 18;
+export const SAVE_SCHEMA_VERSION = 19;
 
 /**
  * The whole model as plain data: what `serialize` writes and `hydrate` reads. Typed arrays
@@ -49,7 +49,7 @@ export interface SaveGame {
    * which get the even split.
    */
   readonly directives: SavedDirectives | null;
-  /** The latest absence's summary (schema 15, M2-06). */
+  /** The latest absence's summary (schema 15, M2-06), the colony's story and days (schema 19). */
   readonly chronicle: SavedChronicle;
   /**
    * The colony's progress (schema 17, M2-07): its stamps and (schema 18, M2-07b) its

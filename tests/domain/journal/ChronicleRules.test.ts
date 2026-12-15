@@ -1,0 +1,136 @@
+import { CHRONICLE_BALANCE } from '@content/balance/chronicle';
+import { LACK_HUNGER } from '@domain/colony/Hardship';
+import { ChronicleRecorder } from '@domain/journal/ChronicleRecorder';
+import { ChronicleScribe } from '@domain/journal/ChronicleScribe';
+import { ChronicleSystem } from '@domain/journal/ChronicleSystem';
+import type { SimState } from '@domain/sim/SimState';
+import type { SystemContext } from '@domain/sim/SimSystem';
+import { describe, expect, it } from 'vitest';
+import { testColony } from '../../support/colonyFixtures';
+import { at } from '../../support/noteFixtures';
+import { createState, RecordingSink } from '../../support/testSimulation';
+
+const DAY = 86_400_000;
+const START = 20_000 * DAY + 10 * 3_600_000;
+
+function chronicled(): { state: SimState; scribe: ChronicleScribe } {
+  const state = { ...createState(), colony: testColony() };
+  at(state, START);
+  const scribe = new ChronicleScribe(
+    (worldMs) => Math.floor(worldMs / DAY),
+    (id) => (id === 'workers25' ? 'size' : 'brood'),
+  );
+  return { state, scribe };
+}
+
+function run(system: ChronicleSystem, state: SimState): void {
+  system.update({ state } as unknown as SystemContext);
+}
+
+describe('ChronicleRecorder', () => {
+  it('passes every event on, and writes the lines the chronicle tells', () => {
+    const { state, scribe } = chronicled();
+    const recorder = new ChronicleRecorder(scribe, CHRONICLE_BALANCE.feastFoods);
+    const bus = new RecordingSink();
+    const sink = recorder.through(state, bus);
+    sink.emit({ type: 'StampEarned', id: 'workers25' });
+    sink.emit({ type: 'FoodFound', id: 3, kind: 'apple' });
+    sink.emit({ type: 'FoodEaten', id: 3, kind: 'apple' });
+    sink.emit({ type: 'FoodEaten', id: 4, kind: 'apple' });
+    sink.emit({ type: 'FoodEaten', id: 5, kind: 'water' });
+    sink.emit({ type: 'AntHatched', antId: 40 });
+    expect(bus.events).toHaveLength(6);
+    const lines = state.chronicle.log.entries;
+    // One feast of a kind a garden day; the stamp's filter comes from its group.
+    expect(lines.map((e) => [e.kind, e.category, e.param])).toEqual([
+      ['stamp', 'colony', 'workers25'],
+      ['feast', 'food', 'apple'],
+    ]);
+    expect(lines[0]?.worldMs).toBe(START);
+    expect(lines[0]?.day).toBe(20_000);
+    // The day's counts: rain drops are not food carried home.
+    expect(state.chronicle.watch.foods).toBe(2);
+    expect(state.chronicle.watch.hatched).toBe(1);
+  });
+
+  it('tells of an ant the player knew by its name, and only counts the others', () => {
+    const { state, scribe } = chronicled();
+    const colony = state.colony;
+    const workers = colony?.population.agents.filter((ant) => ant.caste === 'worker') ?? [];
+    const [known, other] = workers;
+    if (!colony || !known || !other) throw new Error('workers expected');
+    known.meet();
+    const sink = new ChronicleRecorder(scribe, []).through(state, new RecordingSink());
+    colony.lose(known, 'hunger', 0, 1, sink);
+    colony.lose(other, 'hunger', 0, 1, sink);
+    expect(state.chronicle.log.entries.map((e) => [e.kind, e.name, e.param])).toEqual([
+      ['farewell', known.name, 'hunger'],
+    ]);
+    expect(state.chronicle.watch.departed).toBe(2);
+  });
+});
+
+describe('ChronicleSystem', () => {
+  it('takes what holds at its first run as known, and tells a new peak later', () => {
+    const { state, scribe } = chronicled();
+    const system = new ChronicleSystem(scribe, CHRONICLE_BALANCE);
+    run(system, state);
+    expect(state.chronicle.log.entries).toEqual([]);
+    expect(state.chronicle.watch.peak).toBe(10);
+    for (let i = 0; i < 40; i++) state.colony?.record.hatch(12 + i + 1);
+    run(system, state);
+    expect(state.chronicle.log.entries.map((e) => [e.kind, e.count])).toEqual([['peak', 40]]);
+  });
+
+  it('writes a row for every garden day that ended, the slept-through ones with no counts', () => {
+    const { state, scribe } = chronicled();
+    const system = new ChronicleSystem(scribe, CHRONICLE_BALANCE);
+    run(system, state);
+    state.chronicle.watch.hatched = 3;
+    at(state, START + 2 * DAY + 1_000);
+    run(system, state);
+    const rows = state.chronicle.series.rows;
+    expect(rows.map((r) => [r.day, r.hatched])).toEqual([
+      [20_000, 3],
+      [20_001, 0],
+    ]);
+    expect(rows[0]?.workers).toBe(state.colony?.workers);
+    expect(state.chronicle.watch.day).toBe(20_002);
+    expect(state.chronicle.watch.hatched).toBe(0);
+  });
+
+  it('counts the minutes of rain by the garden clock, however long the steps', () => {
+    const minutes = (stepMs: number) => {
+      const { state, scribe } = chronicled();
+      const state2 = { ...state, weather: { kind: 'rain' } as SimState['weather'] };
+      const system = new ChronicleSystem(scribe, CHRONICLE_BALANCE);
+      for (let t = 0; t <= 3_600_000; t += stepMs) {
+        at(state2, START + t);
+        run(system, state2);
+      }
+      return state2.chronicle.watch.rainMs / 60_000;
+    };
+    expect(minutes(1_000)).toBe(60);
+    expect(minutes(600_000)).toBe(60);
+  });
+
+  it("tells a famine's start once the colony has gone long enough without, and its end", () => {
+    const { state, scribe } = chronicled();
+    const system = new ChronicleSystem(scribe, CHRONICLE_BALANCE);
+    run(system, state);
+    const days = state.colony?.hardship.days;
+    if (!days) throw new Error('a colony expected');
+    days[LACK_HUNGER] = CHRONICLE_BALANCE.famineBeginDays / 2;
+    run(system, state);
+    expect(state.chronicle.log.entries).toEqual([]);
+    days[LACK_HUNGER] = CHRONICLE_BALANCE.famineBeginDays;
+    run(system, state);
+    run(system, state);
+    days[LACK_HUNGER] = 0;
+    run(system, state);
+    expect(state.chronicle.log.entries.map((e) => [e.kind, e.param])).toEqual([
+      ['famineBegan', 'hunger'],
+      ['famineEnded', 'hunger'],
+    ]);
+  });
+});

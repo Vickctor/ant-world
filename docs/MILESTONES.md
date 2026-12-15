@@ -403,13 +403,14 @@ A kert, a kolónia és az irányítás egy előre kiásott fészekkel készül e
     - **Érdekességek:** mindegyiknek van forrása (`src/ui/i18n/huObservations.ts`, a teszt őrzi); rokon fajnál „Egy rokon fajnál…” kezdetű, és a forrás latinul megnevezi a fajt.
     - **Mentés:** 18-as séma (`progress.observations`), 17 → 18 migráció, arany mentés két megfigyeléssel és egy cserével.
     - **Szövegszint:** most a rövid mondat és a „Bővebben”; a beállítás az M5-tel jön.
-- [ ] **M2-07c Krónika és napi adatsor** · `m2-07c-chronicle`
+- [x] **M2-07c Krónika és napi adatsor** · `m2-07c-chronicle`
   - Beszúrt lépés ([ADR-0040](adr/0040-kronika-kiralyno-statisztika-vadaszat-es-kertreszek.md)). A `Chronicle` tartós eseménysorokkal bővül: a kiemelt és a fontos események (bélyegzők, „elsők”, létszámhatárok, ínség, ismerős hangya halála vagy búcsúja, nagy eső és szárazság, lakoma, a királynő állapotváltozása) kóddal, paraméterekkel, kerti idővel és az érintett hangyákkal. A terepnaplóban ikonos idővonal, naponként; kattintásra szöveg két szövegszinten és ugrás az adatlapra vagy az emlékkártyára; szűrés kategória szerint.
   - Napi adatsor: kerti naponként egy összesített sor (dolgozók, fiókák szakaszonként, a három készlet, kikeltek, elhullottak, behordott élelem, időjárás). A grafikonok az M2-07e-ben jönnek; a gyűjtés azért indul itt, hogy a korai történet megmaradjon.
   - Időbélyegzők: az első hónap és az első évforduló az M2-07 bélyegzői közé kerül.
   - Távolléti pár: nincs külön; a krónika és az adatsor a közös eseményekből és a kerti nap határán készül, élőben és távollétben ugyanúgy.
   - Elfogadás: ugyanaz az esemény egyszer kerül a krónikába; élőben és távollétben ugyanazok a sorok keletkeznek (teszt); a krónika és az adatsor a mentés–betöltés után megmarad; egy szimulált év mentésmérete a PR-ben.
   - Kipróbálás: előreugrasz néhány napot, megnyitod a krónikát, és egy kikelés ikonjáról megnyitod a hangya adatlapját.
+  - Eredmény ([ADR-0043](adr/0043-kronika-sorai-es-a-napi-adatsor.md)): tíz sorfajta (búcsú, ínség kezdete és vége, bélyeg, lakoma, létszámcsúcs, eső, szárazság, kánikula, levéltetvek), kerti naponként legfeljebb 5 sor fontossági sorrendben, a többi „és még N” sorként. Új „Krónika” lap ikonokkal, szűrőkkel, „Bővebben”-nel és „Megnézem” gombbal. Napi sor a teljes történetre, 19-es séma. A kikelés nem kerül a krónikába (túl gyakori; a napi sorban számolva), a hangya kártyájára egy ismerős búcsúsoráról lehet ugrani. A királynő állapotváltozása az M2-07d-ben jön. Egy év a legrosszabb esetben kb. 310 kB.
 - [ ] **M2-07d Királynő-oldal és kedvencek** · `m2-07d-queen-favourites`
   - Beszúrt lépés ([ADR-0040](adr/0040-kronika-kiralyno-statisztika-vadaszat-es-kertreszek.md)). A királynő saját naplóoldala: név, kor, az alapítás óta eltelt idő, állapot szavakkal, a petézés trendje, a legutóbbi fontos esemény és az élettörténete a krónika soraiból.
   - Öregedés: a királynő kora évek alatt lassan csökkenti a petézést, a fajprofil forrással ellátott görbéje szerint. Gyerek- és normál módban ettől nem pusztul el; valósághű módban a kolóniának így természetes vége van.

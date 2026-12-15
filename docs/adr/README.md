@@ -46,6 +46,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0040](0040-kronika-kiralyno-statisztika-vadaszat-es-kertreszek.md) | Krónika, királynő-oldal és öregedés, kedvencek, statisztika, mérőmagyarázat, kamra-adatlap; vadászat és ködös kertrészek az MVP után | Elfogadva |
 | [0041](0041-belyegzok-terepnaplo-es-a-feszek-helye.md) | Bélyegzők a modellben, terepnapló a HUD-on, a létszámot a fészek helye korlátozza | Elfogadva (M2-07) |
 | [0042](0042-megfigyelesek-a-terepnaploban.md) | Megfigyelések a terepnaplóban: kattintás bármelyik hangyára, napi utánpótlás és csere, forrásolt érdekességek | Elfogadva (M2-07b) |
+| [0043](0043-kronika-sorai-es-a-napi-adatsor.md) | A krónika sorai, napi korlátja (5 sor, fontossági sorrend) és a teljes napi adatsor | Elfogadva (M2-07c) |
 
 ## Sablon
 

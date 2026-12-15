@@ -1,5 +1,5 @@
 import { StateHasher } from '@domain/core/StateHasher';
-import { Chronicle } from '@domain/journal/Chronicle';
+import { Chronicle, NO_CHRONICLE } from '@domain/journal/Chronicle';
 import { JOURNAL_COMMAND_HANDLERS } from '@domain/journal/journalCommandHandlers';
 import { parseChronicle } from '@domain/journal/parseSavedChronicle';
 import { SaveFormatError } from '@domain/sim/saveFields';
@@ -36,7 +36,7 @@ describe('Chronicle', () => {
     expect(hash(back)).toBe(hash(chronicle));
     back.seeAbsence();
     expect(hash(back)).not.toBe(hash(chronicle));
-    expect(parseChronicle({ lastAbsence: null })).toEqual({ lastAbsence: null });
+    expect(parseChronicle(JSON.parse(JSON.stringify(NO_CHRONICLE)))).toEqual(NO_CHRONICLE);
   });
 
   it('refuses a summary that does not fit the schema', () => {
@@ -61,5 +61,30 @@ describe('Chronicle', () => {
     SeeAbsence.apply(state, command, { emit: () => {} });
     expect(state.chronicle.lastAbsence?.seen).toBe(true);
     expect(SeeAbsence.validate(state, command)).toBe('no-change');
+  });
+
+  it('refuses a story that does not fit the schema', () => {
+    const line = {
+      kind: 'rain',
+      category: 'garden',
+      worldMs: 60_000,
+      day: 1,
+      antId: null,
+      name: null,
+      param: null,
+      count: null,
+    };
+    const story = (changes: object) => ({ ...structuredClone(NO_CHRONICLE), ...changes });
+    expect(parseChronicle(story({ entries: [line] })).entries).toEqual([line]);
+    const bad = (changes: object) => () => parseChronicle(story(changes));
+    expect(bad({ entries: [{ ...line, kind: 'party' }] })).toThrow(SaveFormatError);
+    expect(bad({ entries: [{ ...line, category: 'fun' }] })).toThrow(SaveFormatError);
+    expect(bad({ entries: [{ ...line, antId: -1 }] })).toThrow(SaveFormatError);
+    expect(bad({ entries: [{ ...line, name: 'x'.repeat(201) }] })).toThrow(SaveFormatError);
+    expect(bad({ entries: [line, { ...line, worldMs: 0 }] })).toThrow(SaveFormatError);
+    expect(bad({ hidden: [{ day: 1, count: 0 }] })).toThrow(SaveFormatError);
+    expect(bad({ series: [{ day: 1 }] })).toThrow(SaveFormatError);
+    expect(bad({ watch: { ...NO_CHRONICLE.watch, hunger: 'no' } })).toThrow(SaveFormatError);
+    expect(bad({ entries: undefined })).toThrow(SaveFormatError);
   });
 });

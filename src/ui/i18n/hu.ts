@@ -1,3 +1,4 @@
+import { HU_CHRONICLE } from './huChronicle';
 import { HU_OBSERVATIONS } from './huObservations';
 import { HU_STAMPS } from './huStamps';
 
@@ -513,6 +514,7 @@ export const hu = {
       tabs: 'A napló lapjai',
       stamps: 'Bélyegzők',
       observations: 'Megfigyelések',
+      chronicle: 'Krónika',
       away: 'Amíg távol voltál',
       close: 'Bezárom',
       awayStamps: 'Közben ezeket a bélyegeket kaptad:',
@@ -541,6 +543,7 @@ export const hu = {
   },
   stamps: HU_STAMPS,
   observations: HU_OBSERVATIONS,
+  chronicle: HU_CHRONICLE,
   units: {
     days: '{count} nap',
     hours: '{count} óra',

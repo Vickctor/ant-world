@@ -1,0 +1,96 @@
+import type { ChronicleKind } from '@domain/journal/ChronicleEntry';
+import type { ReactNode } from 'react';
+import { Ant, INK } from './stampArt/artParts';
+
+/** A star of a stamp, a sun, a drop: small drawings, 48 × 48, in the stamps' inks. */
+const DRAWINGS: Readonly<Record<ChronicleKind, () => ReactNode>> = {
+  stamp: () => (
+    <>
+      <rect x={10} y={8} width={28} height={32} rx={2} fill={INK.paper} stroke={INK.soil} />
+      <path d="M24 14 l3 7 7 1 -5 5 1 7 -6 -3 -6 3 1 -7 -5 -5 7 -1z" fill={INK.sun} />
+    </>
+  ),
+  farewell: () => (
+    <>
+      <path d="M8 40 h32" stroke={INK.soil} strokeWidth={3} strokeLinecap="round" />
+      <Ant x={24} y={28} turn={90} size={1.2} />
+      <path d="M33 12 q4 6 0 10 q-4 -4 0 -10z" fill={INK.leafLight} />
+    </>
+  ),
+  famineBegan: () => (
+    <>
+      <path d="M10 22 h28 l-4 16 h-20z" fill="none" stroke={INK.soilDeep} strokeWidth={3} />
+      <path d="M16 14 l16 0" stroke={INK.apple} strokeWidth={3} strokeLinecap="round" />
+    </>
+  ),
+  famineEnded: () => (
+    <>
+      <path d="M10 22 h28 l-4 16 h-20z" fill={INK.honey} stroke={INK.soilDeep} strokeWidth={3} />
+      <path d="M17 14 l5 5 9 -10" fill="none" stroke={INK.leaf} strokeWidth={3} />
+    </>
+  ),
+  feast: () => (
+    <>
+      <circle cx={24} cy={26} r={13} fill={INK.biscuit} />
+      <circle cx={19} cy={22} r={1.6} fill={INK.soilDeep} />
+      <circle cx={28} cy={29} r={1.6} fill={INK.soilDeep} />
+      <Ant x={10} y={38} turn={20} size={0.9} />
+    </>
+  ),
+  peak: () => (
+    <>
+      <Ant x={14} y={30} size={0.9} />
+      <Ant x={24} y={24} size={0.9} />
+      <Ant x={34} y={30} size={0.9} />
+      <path d="M12 12 h24" stroke={INK.sun} strokeWidth={3} strokeLinecap="round" />
+    </>
+  ),
+  rain: () => (
+    <>
+      <ellipse cx={24} cy={16} rx={14} ry={7} fill={INK.skyDeep} />
+      {[14, 22, 30].map((x) => (
+        <path key={x} d={`M${x} 28 q-2 5 0 7 q2 -2 0 -7z`} fill={INK.rain} />
+      ))}
+    </>
+  ),
+  drought: () => (
+    <>
+      <circle cx={24} cy={18} r={8} fill={INK.sun} />
+      <path d="M8 38 l8 -4 6 5 8 -6 10 5" fill="none" stroke={INK.soil} strokeWidth={2} />
+    </>
+  ),
+  heat: () => (
+    <>
+      <circle cx={24} cy={22} r={9} fill={INK.sun} />
+      {[0, 60, 120, 180, 240, 300].map((a) => (
+        <line
+          key={a}
+          x1={24 + 12 * Math.cos((a * Math.PI) / 180)}
+          y1={22 + 12 * Math.sin((a * Math.PI) / 180)}
+          x2={24 + 17 * Math.cos((a * Math.PI) / 180)}
+          y2={22 + 17 * Math.sin((a * Math.PI) / 180)}
+          stroke={INK.apple}
+          strokeWidth={2.5}
+          strokeLinecap="round"
+        />
+      ))}
+    </>
+  ),
+  aphids: () => (
+    <>
+      <path d="M24 42 v-28" stroke={INK.leaf} strokeWidth={3} />
+      <path d="M24 22 q10 -8 14 -2 q-6 6 -14 2z" fill={INK.leafLight} />
+      <ellipse cx={20} cy={30} rx={3} ry={2} fill={INK.aphid} />
+      <ellipse cx={28} cy={34} rx={3} ry={2} fill={INK.aphid} />
+    </>
+  ),
+};
+
+/** The chronicle line's icon (M2-07c): so a child who cannot read yet sees what happened. */
+export function ChronicleIcon({ kind }: { readonly kind: ChronicleKind }) {
+  return (
+    <svg viewBox="0 0 48 48" width={36} height={36} aria-hidden="true" focusable="false">
+      {DRAWINGS[kind]()}
+    </svg>
+  );
+}

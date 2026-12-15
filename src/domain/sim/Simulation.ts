@@ -5,6 +5,8 @@ import type { EventSink } from '../core/DomainEvent';
 import { StateHasher } from '../core/StateHasher';
 import { type EpochMs, simMs } from '../core/units';
 import type { AbsenceRecord } from '../journal/AbsenceRecord';
+import type { Chronicle } from '../journal/Chronicle';
+import type { ChronicleRecorder } from '../journal/ChronicleRecorder';
 import type { WorkShares } from '../labor/WorkShares';
 import type { TemporaryDirectives } from '../notes/TemporaryDirectives';
 import type { MilestoneTracker } from '../progress/MilestoneTracker';
@@ -34,6 +36,8 @@ export interface SimulationParts {
    * the walking ants. Without it, every system runs itself.
    */
   readonly away?: AwayStandIns;
+  /** Writes the chronicle from the events on their way (M2-07c); without it, none is written. */
+  readonly recorder?: ChronicleRecorder;
 }
 
 /** While the colony rests (M2-05): only the garden goes on; the colony's systems stand still. */
@@ -50,6 +54,7 @@ export class Simulation {
   readonly #commands: CommandProcessor;
   readonly #events: EventSink;
   readonly #away: AwayStandIns;
+  readonly #recorder: ChronicleRecorder | null;
 
   constructor(parts: SimulationParts) {
     this.#state = parts.state;
@@ -57,6 +62,12 @@ export class Simulation {
     this.#commands = parts.commands;
     this.#events = parts.events;
     this.#away = parts.away ?? {};
+    this.#recorder = parts.recorder ?? null;
+  }
+
+  /** Where a step's events go: through the chronicle's recorder, if there is one. */
+  #sink(inner: EventSink): EventSink {
+    return this.#recorder ? this.#recorder.through(this.#state, inner) : inner;
   }
 
   get clock(): GameClockView {
@@ -143,14 +154,15 @@ export class Simulation {
    */
   step(wallMs: EpochMs): void {
     const state = this.#state;
-    this.#commands.applyQueued(state, this.#events);
+    const events = this.#sink(this.#events);
+    this.#commands.applyQueued(state, events);
     state.clock.advance(
       simMs(this.#scheduler.baseStepMs),
       state.time.bioScale,
       wallMs,
       state.time.worldScale,
     );
-    this.#scheduler.run(state, this.#events);
+    this.#scheduler.run(state, events);
   }
 
   /**
@@ -158,8 +170,9 @@ export class Simulation {
    * `wallMs`. Every system runs once with all of it, the walking ants' stand-in does their
    * work; the events go to `events` (the away journal), not to the live bus.
    */
-  stepAway(wallMs: EpochMs, dtMs: number, events: EventSink): void {
+  stepAway(wallMs: EpochMs, dtMs: number, away: EventSink): void {
     const state = this.#state;
+    const events = this.#sink(away);
     this.#commands.applyQueued(state, events);
     state.clock.advance(simMs(dtMs), state.time.bioScale, wallMs, state.time.worldScale);
     this.#scheduler.runAway(state, events, this.#away);
@@ -169,8 +182,9 @@ export class Simulation {
    * The part of an absence beyond the mode's cap (M2-05): the colony rests while the garden's
    * time goes on to `wallMs` (its weather, food and aphids follow it).
    */
-  rest(wallMs: EpochMs, events: EventSink): void {
+  rest(wallMs: EpochMs, away: EventSink): void {
     const state = this.#state;
+    const events = this.#sink(away);
     state.clock.rest(wallMs, state.time.worldScale);
     this.#scheduler.runAway(state, events, RESTING);
   }
@@ -181,6 +195,11 @@ export class Simulation {
    */
   recordAbsence(record: AbsenceRecord): void {
     this.#state.chronicle.recordAbsence(record);
+  }
+
+  /** The colony's story and days (M2-07c), for queries. */
+  get chronicle(): Chronicle {
+    return this.#state.chronicle;
   }
 
   /** The latest absence's summary, if one was kept. */
@@ -206,7 +225,8 @@ export class Simulation {
       .add(state.clock)
       .add(state.time)
       .add(state.rng)
-      .add(this.#scheduler);
+      .add(this.#scheduler)
+      .add(state.chronicle);
     if (state.nest) {
       hasher.add(state.nest);
     }

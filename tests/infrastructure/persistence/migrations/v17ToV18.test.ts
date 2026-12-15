@@ -22,9 +22,9 @@ function asVersion17(save: SaveGame): unknown {
 }
 
 describe('V17_TO_V18', () => {
-  it('is the step from version 17 to 18, and the last of the chain', () => {
+  it('is the step from version 17 to 18, after the one from 16', () => {
     expect([V17_TO_V18.from, V17_TO_V18.to]).toEqual([17, 18]);
-    expect(MIGRATIONS.at(-1)).toBe(V17_TO_V18);
+    expect(MIGRATIONS[16]).toBe(V17_TO_V18);
   });
 
   it('gives a colony no observations yet, and leaves a game without one alone', () => {
