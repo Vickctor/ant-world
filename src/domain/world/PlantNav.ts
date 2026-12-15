@@ -41,29 +41,13 @@ export class PlantNav implements NavGraph {
   readonly aphidCells: readonly number[];
   readonly #anchors: Float32Array;
 
-  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: legacy (M2-02b, ADR-0033): split it when you next change it
   constructor(stem: PlantStem) {
     this.stem = stem;
-    const along: number[] = [];
-    for (let s = 0; s < stem.stalkStartMm; s += ROW_MM) along.push(s);
-    for (let s = stem.stalkStartMm + STALK_ROW_OFFSET_MM; s <= stem.lengthMm; s += ROW_MM) {
-      along.push(s);
-    }
+    const along = rowPositions(stem);
     this.rows = along.length;
     this.cellCount = this.rows * PLANT_LANES;
     this.#anchors = new Float32Array(this.cellCount * ANCHOR_FLOATS);
-    const aphids: number[] = [];
-    for (let row = 0; row < this.rows; row++) {
-      const s = along[row] ?? 0;
-      const stalk = stem.onStalk(s);
-      for (let lane = 0; lane < PLANT_LANES; lane++) {
-        const middle = lane - (PLANT_LANES - 1) / 2;
-        const across = stalk ? (middle * Math.PI * 2) / PLANT_LANES : middle * LANE_MM;
-        const cell = row * PLANT_LANES + lane;
-        stem.surfacePoint(s, across, this.#anchors, cell * ANCHOR_FLOATS);
-        if (stalk && s >= stem.aphidsFromMm && s <= stem.aphidsToMm) aphids.push(cell);
-      }
-    }
+    const aphids = this.#placeAnchors(along);
     if (aphids.length === 0) throw new RangeError('The plant has no room for aphids');
     this.aphidCells = aphids;
     this.footCell = Math.floor(PLANT_LANES / 2);
@@ -77,17 +61,27 @@ export class PlantNav implements NavGraph {
     for (let row = 0; row < this.rows; row++) {
       const stalk = stem.onStalk(along[row] ?? 0);
       for (let lane = 0; lane < PLANT_LANES; lane++) {
-        let mask = 0;
-        if (row < this.rows - 1) mask |= 1 << UP;
-        if (row > 0) mask |= 1 << DOWN;
-        if (lane < PLANT_LANES - 1) mask |= 1 << NEXT;
-        if (lane > 0) mask |= 1 << PREVIOUS;
-        // Around the stalk the last lane meets the first.
-        if (stalk && lane === PLANT_LANES - 1) mask |= 1 << WRAP_NEXT;
-        if (stalk && lane === 0) mask |= 1 << WRAP_PREVIOUS;
-        this.adjacency.masks[row * PLANT_LANES + lane] = mask;
+        this.adjacency.masks[row * PLANT_LANES + lane] = laneMask(row, this.rows, lane, stalk);
       }
     }
+  }
+
+  /** Every cell's anchor on the plant's surface; returns the cells beside the aphids. */
+  #placeAnchors(along: readonly number[]): number[] {
+    const stem = this.stem;
+    const aphids: number[] = [];
+    for (let row = 0; row < this.rows; row++) {
+      const s = along[row] ?? 0;
+      const stalk = stem.onStalk(s);
+      for (let lane = 0; lane < PLANT_LANES; lane++) {
+        const middle = lane - (PLANT_LANES - 1) / 2;
+        const across = stalk ? (middle * Math.PI * 2) / PLANT_LANES : middle * LANE_MM;
+        const cell = row * PLANT_LANES + lane;
+        stem.surfacePoint(s, across, this.#anchors, cell * ANCHOR_FLOATS);
+        if (stalk && s >= stem.aphidsFromMm && s <= stem.aphidsToMm) aphids.push(cell);
+      }
+    }
+    return aphids;
   }
 
   isWalkable(cell: number): boolean {
@@ -117,4 +111,27 @@ export class PlantNav implements NavGraph {
   rowOf(cell: number): number {
     return Math.floor(cell / PLANT_LANES);
   }
+}
+
+/** Distance along the plant of each cell row (mm), from the foot. */
+function rowPositions(stem: PlantStem): number[] {
+  const along: number[] = [];
+  for (let s = 0; s < stem.stalkStartMm; s += ROW_MM) along.push(s);
+  for (let s = stem.stalkStartMm + STALK_ROW_OFFSET_MM; s <= stem.lengthMm; s += ROW_MM) {
+    along.push(s);
+  }
+  return along;
+}
+
+/** The open directions of the cell at (`row`, `lane`) among `rows` rows. */
+function laneMask(row: number, rows: number, lane: number, stalk: boolean): number {
+  let mask = 0;
+  if (row < rows - 1) mask |= 1 << UP;
+  if (row > 0) mask |= 1 << DOWN;
+  if (lane < PLANT_LANES - 1) mask |= 1 << NEXT;
+  if (lane > 0) mask |= 1 << PREVIOUS;
+  // Around the stalk the last lane meets the first.
+  if (stalk && lane === PLANT_LANES - 1) mask |= 1 << WRAP_NEXT;
+  if (stalk && lane === 0) mask |= 1 << WRAP_PREVIOUS;
+  return mask;
 }

@@ -21,6 +21,8 @@ const SLOW_DOWN_MM = 15;
 const MAX_NEIGHBOURS = 32;
 /** Spreads the ants' turns to push through over the patience window (golden ratio). */
 const TURN_SPREAD = 0.618_034;
+/** `#decide` tries again (the ant just crossed a portal). */
+const DECIDE_AGAIN = -1;
 
 /** Crowding (M1-11): who counts where, and how long a blocked ant waits before it pushes. */
 export interface RouteCrowding {
@@ -163,44 +165,60 @@ export class RouteFollower {
   }
 
   /** Picks ant `i`'s next target cell, or says why it stops. */
-  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: legacy (M2-02b, ADR-0033): split it when you next change it
   #decide(i: number): RouteStatus {
-    const moves = this.#moves;
     for (let attempt = 0; attempt < 2; attempt++) {
-      const region = (moves.region[i] ?? REGION_SURFACE) as RegionId;
-      const goalRegion = (this.goalRegion[i] ?? REGION_SURFACE) as RegionId;
-      const cell = moves.cell[i] ?? 0;
-      let goal = this.goalCell[i] ?? 0;
-      let steps = region === REGION_SURFACE ? this.#lookaheadCells : 1;
-      if (region !== goalRegion) {
-        const portal = this.#paths.portalBetween(region, goalRegion);
-        if (!portal) return ROUTE_BLOCKED;
-        if (cell === portal.here.cell) {
-          moves.teleport(i, portal.there.region, portal.there.cell);
-          this.bump(i);
-          continue;
-        }
-        goal = portal.here.cell;
-      } else {
-        const radius = this.stop[i * 3 + 2] ?? 0;
-        if (radius > 0) {
-          const distance = this.#stopDistance(i);
-          if (distance <= radius) return ROUTE_ARRIVED;
-          if (distance <= radius + SLOW_DOWN_MM) steps = 1;
-        }
-      }
-      const field = this.#paths.field(region, goal);
-      const next = this.#paths.lookahead(region, cell, field, this.tieBreak[i] ?? 0, steps);
-      if (next >= 0) {
-        const room = this.#room(i, region, cell, goal, next, field);
-        if (room >= 0) moves.setTarget(i, room);
-        return ROUTE_WALKING;
-      }
-      if (cell === goal) return ROUTE_ARRIVED;
-      if (field.get(cell) >= UNREACHABLE) return ROUTE_BLOCKED;
-      return ROUTE_ARRIVED;
+      const status = this.#decideOnce(i);
+      if (status !== DECIDE_AGAIN) return status;
     }
     return ROUTE_WALKING;
+  }
+
+  /** One try of `#decide`: `DECIDE_AGAIN` when the ant just crossed a portal. */
+  #decideOnce(i: number): RouteStatus | typeof DECIDE_AGAIN {
+    const region = (this.#moves.region[i] ?? REGION_SURFACE) as RegionId;
+    const goalRegion = (this.goalRegion[i] ?? REGION_SURFACE) as RegionId;
+    const cell = this.#moves.cell[i] ?? 0;
+    let steps = region === REGION_SURFACE ? this.#lookaheadCells : 1;
+    if (region !== goalRegion) return this.#towardPortal(i, region, goalRegion, cell, steps);
+    const radius = this.stop[i * 3 + 2] ?? 0;
+    if (radius > 0) {
+      const distance = this.#stopDistance(i);
+      if (distance <= radius) return ROUTE_ARRIVED;
+      if (distance <= radius + SLOW_DOWN_MM) steps = 1;
+    }
+    return this.#stepDown(i, region, cell, this.goalCell[i] ?? 0, steps);
+  }
+
+  /** Ant `i` in another region than its goal: through the portal, or on towards it. */
+  #towardPortal(
+    i: number,
+    region: RegionId,
+    goalRegion: RegionId,
+    cell: number,
+    steps: number,
+  ): RouteStatus | typeof DECIDE_AGAIN {
+    const portal = this.#paths.portalBetween(region, goalRegion);
+    if (!portal) return ROUTE_BLOCKED;
+    if (cell === portal.here.cell) {
+      this.#moves.teleport(i, portal.there.region, portal.there.cell);
+      this.bump(i);
+      return DECIDE_AGAIN;
+    }
+    return this.#stepDown(i, region, cell, portal.here.cell, steps);
+  }
+
+  /** Sets ant `i`'s next target down the field of `goal` (looking `steps` cells ahead). */
+  #stepDown(i: number, region: RegionId, cell: number, goal: number, steps: number): RouteStatus {
+    const field = this.#paths.field(region, goal);
+    const next = this.#paths.lookahead(region, cell, field, this.tieBreak[i] ?? 0, steps);
+    if (next >= 0) {
+      const room = this.#room(i, region, cell, goal, next, field);
+      if (room >= 0) this.#moves.setTarget(i, room);
+      return ROUTE_WALKING;
+    }
+    if (cell === goal) return ROUTE_ARRIVED;
+    if (field.get(cell) >= UNREACHABLE) return ROUTE_BLOCKED;
+    return ROUTE_ARRIVED;
   }
 
   /**
@@ -229,7 +247,6 @@ export class RouteFollower {
   }
 
   /** A free neighbour of `cell` that leads on (or, failing that, keeps the distance), rightmost. */
-  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: legacy (M2-02b, ADR-0033): split it when you next change it
   #aside(
     i: number,
     region: RegionId,
@@ -246,12 +263,7 @@ export class RouteFollower {
     let bestRight = Number.NEGATIVE_INFINITY;
     for (let k = 0; k < n; k++) {
       const c = this.#neighbours[k] ?? -1;
-      if (c < 0 || !occupancy.free(region, c)) continue;
-      const left = field.get(c);
-      if (left >= UNREACHABLE) continue;
-      const d = extra ? left + (extra[c] ?? 0) : left;
-      // 0: closer to the goal; 1: as far; others never.
-      const level = d < here ? 0 : d === here ? 1 : 2;
+      const level = asideLevel(region, c, here, field, extra, occupancy);
       if (level > 1 || level > bestLevel) continue;
       graph.anchor(c, this.#anchor, 0);
       const right = this.#moves.rightOf(
@@ -288,4 +300,23 @@ export class RouteFollower {
       (this.#pos[2] ?? 0) - (this.stop[i * 3 + 1] ?? 0),
     );
   }
+}
+
+/**
+ * How neighbour `c` serves as a way aside from a cell `here` away from the goal: 0 closer to the
+ * goal, 1 as far, 2 not at all (no cell, full, cut off or farther).
+ */
+function asideLevel(
+  region: RegionId,
+  c: number,
+  here: number,
+  field: DistanceField,
+  extra: Uint8Array | null,
+  occupancy: Occupancy,
+): number {
+  if (c < 0 || !occupancy.free(region, c)) return 2;
+  const left = field.get(c);
+  if (left >= UNREACHABLE) return 2;
+  const d = extra ? left + (extra[c] ?? 0) : left;
+  return d < here ? 0 : d === here ? 1 : 2;
 }

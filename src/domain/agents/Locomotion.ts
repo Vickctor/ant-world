@@ -1,6 +1,7 @@
 import { ANCHOR_FLOATS, type NavGraph } from '../nav/NavGraph';
 import type { Occupancy } from '../nav/Occupancy';
 import type { RegionId } from '../world/Region';
+import { aimTravel, easeUp, gapTo, setUnit, stepAlong, turnForward } from './antMotion';
 import { writeAntPose } from './antPose';
 
 /** Turning speed of the body, rad/s: corners of the cell path become smooth turns. */
@@ -179,7 +180,6 @@ export class Locomotion {
    * Walks ant `i` up to `budgetMm` towards its target. Returns the distance left over: more
    * than zero when it reached the target (which then becomes its cell) on the way.
    */
-  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: legacy (M2-02b, ADR-0033): split it when you next change it
   move(i: number, budgetMm: number): number {
     const target = this.target[i] ?? -1;
     if (target < 0 || budgetMm <= 0) {
@@ -188,29 +188,14 @@ export class Locomotion {
     const o = i * 3;
     const g = i * ANCHOR_FLOATS;
     const pos = this.#pos;
-    const dx = (this.#goalAnchor[g] ?? 0) - (pos[o] ?? 0);
-    const dy = (this.#goalAnchor[g + 1] ?? 0) - (pos[o + 1] ?? 0);
-    const dz = (this.#goalAnchor[g + 2] ?? 0) - (pos[o + 2] ?? 0);
-    const length = Math.hypot(dx, dy, dz);
-    if (length > 1e-6) {
-      this.#travel[o] = dx / length;
-      this.#travel[o + 1] = dy / length;
-      this.#travel[o + 2] = dz / length;
-    }
+    const length = aimTravel(pos, this.#goalAnchor, this.#travel, o, g);
     const graph = this.#graph(this.region[i] ?? 0);
     if (length <= budgetMm) return this.#arrive(i, budgetMm - length);
-    const t = budgetMm / length;
-    pos[o] = (pos[o] ?? 0) + dx * t;
-    pos[o + 1] = (pos[o + 1] ?? 0) + dy * t;
-    pos[o + 2] = (pos[o + 2] ?? 0) + dz * t;
+    stepAlong(pos, this.#goalAnchor, o, g, budgetMm / length);
     graph.conform(pos, o, this.#up, o);
     // Where the surface bends (a plant's foot, where the rosette meets the stalk), keeping to it
     // can take a short step back to where it began; then the ant steps onto the next cell.
-    const left = Math.hypot(
-      (this.#goalAnchor[g] ?? 0) - (pos[o] ?? 0),
-      (this.#goalAnchor[g + 1] ?? 0) - (pos[o + 1] ?? 0),
-      (this.#goalAnchor[g + 2] ?? 0) - (pos[o + 2] ?? 0),
-    );
+    const left = gapTo(pos, this.#goalAnchor, o, g);
     return left < length - budgetMm * STUCK_SHARE ? 0 : this.#arrive(i, 0);
   }
 
@@ -232,73 +217,14 @@ export class Locomotion {
    * Turns the body for `dtS` seconds: up towards the surface ahead (on voxel ground; the
    * ground sets it on the surface), forward towards the direction of travel.
    */
-  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity lint/complexity/noExcessiveLinesPerFunction: legacy (M2-02b, ADR-0033): split it when you next change it
   orient(i: number, dtS: number, moving: boolean): void {
     const o = i * 3;
     const up = this.#up;
     if (this.#graph(this.region[i] ?? 0).conform(this.#pos, o, up, o) === false) {
       const g = (this.target[i] ?? -1) >= 0 ? i * ANCHOR_FLOATS : -1;
-      if (g >= 0) {
-        const t = Math.min(1, UP_RATE * dtS);
-        const ux = (up[o] ?? 0) + ((this.#goalAnchor[g + 3] ?? 0) - (up[o] ?? 0)) * t;
-        const uy = (up[o + 1] ?? 0) + ((this.#goalAnchor[g + 4] ?? 0) - (up[o + 1] ?? 0)) * t;
-        const uz = (up[o + 2] ?? 0) + ((this.#goalAnchor[g + 5] ?? 0) - (up[o + 2] ?? 0)) * t;
-        const length = Math.hypot(ux, uy, uz) || 1;
-        up[o] = ux / length;
-        up[o + 1] = uy / length;
-        up[o + 2] = uz / length;
-      }
+      if (g >= 0) easeUp(up, this.#goalAnchor, o, g, Math.min(1, UP_RATE * dtS));
     }
-    const ux = up[o] ?? 0;
-    const uy = up[o + 1] ?? 1;
-    const uz = up[o + 2] ?? 0;
-
-    // Current forward, kept in the plane across up.
-    let fx = this.#forward[o] ?? 1;
-    let fy = this.#forward[o + 1] ?? 0;
-    let fz = this.#forward[o + 2] ?? 0;
-    let along = fx * ux + fy * uy + fz * uz;
-    fx -= along * ux;
-    fy -= along * uy;
-    fz -= along * uz;
-    if (moving) {
-      let wx = this.#travel[o] ?? 0;
-      let wy = this.#travel[o + 1] ?? 0;
-      let wz = this.#travel[o + 2] ?? 0;
-      along = wx * ux + wy * uy + wz * uz;
-      wx -= along * ux;
-      wy -= along * uy;
-      wz -= along * uz;
-      const wanted = Math.hypot(wx, wy, wz);
-      const current = Math.hypot(fx, fy, fz);
-      if (wanted > 1e-6 && current > 1e-6) {
-        wx /= wanted;
-        wy /= wanted;
-        wz /= wanted;
-        fx /= current;
-        fy /= current;
-        fz /= current;
-        const angle = Math.acos(Math.max(-1, Math.min(1, fx * wx + fy * wy + fz * wz)));
-        const step = TURN_RATE * dtS;
-        if (angle <= step) {
-          fx = wx;
-          fy = wy;
-          fz = wz;
-        } else {
-          // Rotate towards the wanted direction about up by `step` (side = up × forward).
-          const sx = uy * fz - uz * fy;
-          const sy = uz * fx - ux * fz;
-          const sz = ux * fy - uy * fx;
-          const sign = sx * wx + sy * wy + sz * wz >= 0 ? 1 : -1;
-          const c = Math.cos(step);
-          const s = Math.sin(step) * sign;
-          fx = fx * c + sx * s;
-          fy = fy * c + sy * s;
-          fz = fz * c + sz * s;
-        }
-      }
-    }
-    this.#setForward(o, fx, fy, fz);
+    turnForward(this.#forward, up, this.#travel, o, TURN_RATE * dtS, moving);
   }
 
   /** Position (mm) and orientation quaternion of ant `i` into `out[offset..offset+6]`. */
@@ -377,13 +303,7 @@ export class Locomotion {
   }
 
   #setForward(o: number, x: number, y: number, z: number): void {
-    const length = Math.hypot(x, y, z);
-    if (length < 1e-6) {
-      return;
-    }
-    this.#forward[o] = x / length;
-    this.#forward[o + 1] = y / length;
-    this.#forward[o + 2] = z / length;
+    setUnit(this.#forward, o, x, y, z);
   }
 
   #graph(region: RegionId): NavGraph {

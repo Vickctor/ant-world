@@ -474,6 +474,11 @@ A kert, a kolónia és az irányítás egy előre kiásott fészekkel készül e
 
 ## M3 – Ásó kolónia
 
+- [x] **M3-00 Rendrakás a navigációban és a talajban** · `m3-00-nav-soil-cleanup`
+  - Beszúrt lépés a tulajdonos kérésére: az ásás erre a kódra épül. A navigáció (`NavSpace`, `Pathfinder`, `DistanceField`, `Locomotion`, `RouteFollower`, `SurfaceNav`, `PlantNav`) és a talaj (`VoxelGrid`, `soilCommandHandlers`, `surfaceNets`) régi túl hosszú vagy túl bonyolult függvényei szétbontva, az ADR-0033 régi listája ennyivel fogy.
+  - Elfogadás: viselkedésváltozás nincs; négy rögzített futás (élő, távollét, 300 hangya, ásás) állapot-hashe és mentése bitre egyezik a lépés előttivel.
+  - Kipróbálás: a játék ugyanúgy fut, mint előtte.
+  - Eredmény: 10 fájlból 21 régi méretkivétel tűnt el (a listán 26 maradt, a navigáción és a talajon kívül). Új kis fájlok: `antMotion.ts` (a hangya mozgásának vektormatekja) és `surfaceNetsCell.ts` (a hálózó cellánkénti része); a `Locomotion` 394 sorról 314-re fogyott. Az állapot-hash, a mentés és a talajháló hashe bitre egyezik a lépés előttivel.
 - [ ] **M3-01 Ásás és földkupac** · `m3-01-digging`
   - `WorldOps.dig` és `deposit`, földgolyó cipelése a felszínre, kráterszerű kupac (`SurfaceTerrain.raise`, `GranularSettler`), `dig` klip, újrahálózás ásás közben.
   - Kipróbálás: debug-paranccsal kijelölsz egy helyet, a hangyák kiássák, és a bejárat körül nő a kupac.

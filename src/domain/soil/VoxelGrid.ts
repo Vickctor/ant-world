@@ -169,7 +169,6 @@ export class VoxelGrid implements VoxelGridView, Hashable {
     }
   }
 
-  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: legacy (M2-02b, ADR-0033): split it when you next change it
   copyWindow(
     x0: number,
     y0: number,
@@ -182,25 +181,35 @@ export class VoxelGrid implements VoxelGridView, Hashable {
     if (out.length < wx * wy * wz) {
       throw new RangeError(`Window buffer holds ${out.length} bytes, needs ${wx * wy * wz}`);
     }
-    const { sx, sy, sz } = this;
-    const data = this.#data;
+    const { sy, sz } = this;
     let o = 0;
     for (let k = 0; k < wz; k++) {
       const z = z0 + k;
       for (let j = 0; j < wy; j++) {
         const y = y0 + j;
         const rowInside = y >= 0 && y < sy && z >= 0 && z < sz;
-        const rowBase = sx * (y + sy * z);
-        for (let i = 0; i < wx; i++) {
-          const x = x0 + i;
-          out[o++] =
-            rowInside && x >= 0 && x < sx
-              ? (data[rowBase + x] ?? AIR)
-              : y >= sy || z >= sz
-                ? AIR
-                : this.#outside;
-        }
+        // Beyond the far edges is air; elsewhere outside the grid, the outside material.
+        const fill = y >= sy || z >= sz ? AIR : this.#outside;
+        this.#copyRow(x0, wx, rowInside ? this.sx * (y + sy * z) : -1, fill, out, o);
+        o += wx;
       }
+    }
+  }
+
+  /** One window row of `copyWindow` from `out[o]`; `rowBase` −1 is a row outside the grid. */
+  #copyRow(
+    x0: number,
+    wx: number,
+    rowBase: number,
+    fill: number,
+    out: Uint8Array,
+    o: number,
+  ): void {
+    const sx = this.sx;
+    const data = this.#data;
+    for (let i = 0; i < wx; i++) {
+      const x = x0 + i;
+      out[o + i] = rowBase >= 0 && x >= 0 && x < sx ? (data[rowBase + x] ?? AIR) : fill;
     }
   }
 }

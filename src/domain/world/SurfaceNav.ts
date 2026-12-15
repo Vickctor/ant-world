@@ -33,7 +33,6 @@ export class SurfaceNav implements NavGraph {
   #version = 0;
 
   /** `clearanceMm`: how far from an obstacle an ant's centre stays (half its width). */
-  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: legacy (M2-02b, ADR-0033): split it when you next change it
   constructor(
     terrain: SurfaceTerrain,
     cellMm: number,
@@ -47,6 +46,12 @@ export class SurfaceNav implements NavGraph {
     this.cellCount = this.side * this.side;
     this.#blocked = new Uint8Array(this.cellCount);
     this.cellCost = new Uint8Array(this.cellCount);
+    this.#markBlocked(obstacles, clearanceMm);
+    this.adjacency = this.#buildAdjacency();
+  }
+
+  /** Blocks the patch edge and every cell whose centre is within an obstacle's reach. */
+  #markBlocked(obstacles: readonly GroundObstacle[], clearanceMm: number): void {
     for (let j = 0; j < this.side; j++) {
       for (let i = 0; i < this.side; i++) {
         const x = this.#centre(i);
@@ -56,6 +61,10 @@ export class SurfaceNav implements NavGraph {
         this.#blocked[i + j * this.side] = edge || inside ? 1 : 0;
       }
     }
+  }
+
+  /** The 8-neighbour adjacency with every walkable cell's open directions. */
+  #buildAdjacency(): Adjacency {
     const side = this.side;
     const deltas: number[] = [];
     const costs: number[] = [];
@@ -63,10 +72,11 @@ export class SurfaceNav implements NavGraph {
       deltas.push((OFFSETS[k * 2] ?? 0) + side * (OFFSETS[k * 2 + 1] ?? 0));
       costs.push(k < 4 ? STEP_STRAIGHT : STEP_DIAGONAL);
     }
-    this.adjacency = new Adjacency(this.cellCount, deltas, costs);
+    const adjacency = new Adjacency(this.cellCount, deltas, costs);
     for (let cell = 0; cell < this.cellCount; cell++) {
-      this.adjacency.masks[cell] = this.#blocked[cell] === 0 ? this.#mask(cell) : 0;
+      adjacency.masks[cell] = this.#blocked[cell] === 0 ? this.#mask(cell) : 0;
     }
+    return adjacency;
   }
 
   get version(): number {

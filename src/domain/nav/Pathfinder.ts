@@ -128,7 +128,6 @@ export class Pathfinder {
   }
 
   /** Breadth-first over the portals from every region: the first portal towards each other. */
-  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: legacy (M2-02b, ADR-0033): split it when you next change it
   #route(regions: number): void {
     for (let from = 0; from < regions; from++) {
       const first = new Map<number, PortalSides>();
@@ -136,15 +135,27 @@ export class Pathfinder {
       const seen = new Set([from]);
       while (queue.length > 0) {
         const here = queue.shift() ?? from;
-        for (let next = 0; next < regions; next++) {
-          const sides = this.#sides.get(sideKey(here, next));
-          if (!sides || seen.has(next)) continue;
-          seen.add(next);
-          first.set(next, here === from ? sides : (first.get(here) ?? sides));
-          queue.push(next);
-        }
+        this.#visit(from, here, regions, first, queue, seen);
       }
       for (const [to, sides] of first) this.#firstHop.set(sideKey(from, to), sides);
+    }
+  }
+
+  /** One breadth-first step from `here`: queues the regions its portals reach first. */
+  #visit(
+    from: RegionId,
+    here: RegionId,
+    regions: number,
+    first: Map<number, PortalSides>,
+    queue: number[],
+    seen: Set<number>,
+  ): void {
+    for (let next = 0; next < regions; next++) {
+      const sides = this.#sides.get(sideKey(here, next));
+      if (!sides || seen.has(next)) continue;
+      seen.add(next);
+      first.set(next, here === from ? sides : (first.get(here) ?? sides));
+      queue.push(next);
     }
   }
 
@@ -153,7 +164,6 @@ export class Pathfinder {
    * neighbour whose distance, with what stepping onto it costs (an avoid mark, M1-08), is
    * least. Among equally good neighbours `tieBreak` picks, so ants spread over parallel lanes.
    */
-  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: legacy (M2-02b, ADR-0033): split it when you next change it
   nextStep(region: RegionId, from: number, field: DistanceField, tieBreak: number): number {
     const graph = this.graph(region);
     const { masks, deltas } = graph.adjacency;
@@ -168,9 +178,7 @@ export class Pathfinder {
       const low = mask & -mask;
       mask ^= low;
       const cell = from + (deltas[31 - Math.clz32(low)] ?? 0);
-      const left = dist[cell] ?? UNREACHABLE;
-      if (left >= UNREACHABLE) continue;
-      const d = extra ? left + (extra[cell] ?? 0) : left;
+      const d = stepDistance(dist, extra, cell);
       if (d >= here) continue;
       if (d < best) {
         best = d;
@@ -211,6 +219,16 @@ export class Pathfinder {
     this.#builders[region]?.build(graph, goal, field);
     this.#builds++;
   }
+}
+
+/**
+ * The distance left from `cell` with what stepping onto it costs, or +∞ when `cell` is cut
+ * off (so it is never better than where the ant stands).
+ */
+function stepDistance(dist: Uint16Array, extra: NavGraph['cellCost'], cell: number): number {
+  const left = dist[cell] ?? UNREACHABLE;
+  if (left >= UNREACHABLE) return Number.POSITIVE_INFINITY;
+  return extra ? left + (extra[cell] ?? 0) : left;
 }
 
 function sideKey(from: RegionId, to: RegionId): number {
