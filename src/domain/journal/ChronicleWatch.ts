@@ -16,6 +16,12 @@ export interface SavedWatch {
   readonly departed: number;
   readonly foods: number;
   readonly rainMs: number;
+  /**
+   * The queen (M2-07d, schema 20): the lowest laying mark of her age told (percent, 100: none)
+   * and whether her weakening was told; null before the first run that saw her.
+   */
+  readonly queenMark: number | null;
+  readonly queenWeak: boolean;
 }
 
 export const NO_WATCH: SavedWatch = {
@@ -28,6 +34,8 @@ export const NO_WATCH: SavedWatch = {
   departed: 0,
   foods: 0,
   rainMs: 0,
+  queenMark: null,
+  queenWeak: false,
 };
 
 /** The chronicle's running counts (M2-07c, ADR-0043); its rules change them. */
@@ -41,6 +49,8 @@ export class ChronicleWatch {
   departed: number;
   foods: number;
   rainMs: number;
+  queenMark: number | null;
+  queenWeak: boolean;
 
   constructor(saved: SavedWatch = NO_WATCH) {
     this.day = saved.day;
@@ -52,6 +62,8 @@ export class ChronicleWatch {
     this.departed = saved.departed;
     this.foods = saved.foods;
     this.rainMs = saved.rainMs;
+    this.queenMark = saved.queenMark;
+    this.queenWeak = saved.queenWeak;
   }
 
   /** A new day: its counts start from nothing. */
@@ -74,6 +86,8 @@ export class ChronicleWatch {
       departed: this.departed,
       foods: this.foods,
       rainMs: this.rainMs,
+      queenMark: this.queenMark,
+      queenWeak: this.queenWeak,
     };
   }
 
@@ -89,6 +103,8 @@ export class ChronicleWatch {
       .uint32(this.peak)
       .uint32(this.hatched)
       .uint32(this.departed)
-      .uint32(this.foods);
+      .uint32(this.foods)
+      .float64(this.queenMark ?? -1)
+      .bool(this.queenWeak);
   }
 }

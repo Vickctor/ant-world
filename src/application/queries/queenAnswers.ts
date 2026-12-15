@@ -1,0 +1,75 @@
+import type { Caste } from '@domain/colony/Ant';
+import type { Colony } from '@domain/colony/Colony';
+import type { DepartureCause } from '@domain/colony/Departed';
+import type { BioMs } from '@domain/core/units';
+import { bioMs } from '@domain/core/units';
+
+/** The colony's queen (M2-07d): her page in the field journal. Alive, or remembered. */
+export interface QueenInfo {
+  readonly id: number;
+  readonly name: string;
+  readonly bornAt: BioMs;
+  /** 0 … 1: how well she is (a long famine wears it down). */
+  readonly condition: number;
+  /** When and how she died; null while she lives. */
+  readonly gone: { readonly at: BioMs; readonly cause: DepartureCause } | null;
+}
+
+/** One of the player's favourites (M2-07d), for the list on the colony's card. */
+export interface FavouriteInfo {
+  readonly id: number;
+  readonly name: string;
+  readonly caste: Caste;
+}
+
+/** The living favourites, in the order they joined, and how many there may be. */
+export interface FavouritesInfo {
+  readonly ants: readonly FavouriteInfo[];
+  readonly max: number;
+}
+
+/** The queen, or her memory once she is gone; null before a colony has one. */
+export function queenInfo(colony: Colony): QueenInfo | null {
+  const queen = colony.queen;
+  if (queen) {
+    const { id, name, bornAt, condition } = queen;
+    return { id, name, bornAt, condition, gone: null };
+  }
+  const items = colony.departed.items;
+  for (let k = items.length - 1; k >= 0; k--) {
+    const memory = items[k];
+    if (memory?.caste !== 'queen') continue;
+    return {
+      id: memory.id,
+      name: memory.name,
+      bornAt: bioMs(memory.bornAt),
+      condition: 0,
+      gone: { at: bioMs(memory.leftAt), cause: memory.cause },
+    };
+  }
+  return null;
+}
+
+/** The favourites as the port answers them: the same object while nothing changed. */
+export class FavouriteAnswers {
+  readonly #max: number;
+  #info: FavouritesInfo | null = null;
+  #key = '';
+
+  constructor(max: number) {
+    this.#max = max;
+  }
+
+  info(colony: Colony): FavouritesInfo {
+    let key = '';
+    for (const ant of colony.population.agents) if (ant.favourite) key += `${ant.id}:${ant.name}|`;
+    if (this.#info && key === this.#key) return this.#info;
+    const ants: FavouriteInfo[] = [];
+    for (const ant of colony.population.agents) {
+      if (ant.favourite) ants.push({ id: ant.id, name: ant.name, caste: ant.caste });
+    }
+    this.#key = key;
+    this.#info = { ants, max: this.#max };
+    return this.#info;
+  }
+}

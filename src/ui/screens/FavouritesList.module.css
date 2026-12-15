@@ -1,0 +1,26 @@
+.list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  align-items: baseline;
+  max-width: 28rem;
+  font-size: var(--text-sm);
+}
+
+.star {
+  color: var(--honey);
+}
+
+.ant {
+  padding: 0;
+  font: inherit;
+  color: var(--ink);
+  text-decoration: underline dotted;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.ant:hover {
+  color: var(--ink-soft);
+}

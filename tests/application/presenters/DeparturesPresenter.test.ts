@@ -33,7 +33,14 @@ function setup() {
   /** Ant `id` leaves the colony; the colony remembers the ones the player knew. */
   const depart = (id: number, familiar = true, cause: Departure['cause'] = 'age') => {
     if (familiar) remember(id, cause);
-    handler?.({ type: 'AntDeparted', antId: id, caste: 'worker', cause, familiar });
+    handler?.({
+      type: 'AntDeparted',
+      antId: id,
+      caste: 'worker',
+      cause,
+      familiar,
+      favourite: false,
+    });
   };
   /** The colony remembers ant `id`, gone of `cause` (as when it died while away). */
   const remember = (id: number, cause: Departure['cause'] = 'age') => {

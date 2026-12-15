@@ -23,6 +23,8 @@ export interface AntStory {
   readonly life?: SavedLife;
   readonly familiar?: boolean;
   readonly leaving?: boolean;
+  /** One of the player's five favourites (M2-07d, schema 20). */
+  readonly favourite?: boolean;
 }
 
 /**
@@ -40,6 +42,7 @@ export class Ant implements Hashable {
   #name: string;
   #familiar: boolean;
   #leaving: boolean;
+  #favourite: boolean;
 
   constructor(id: AntId, caste: Caste, bornAt: BioMs, name: string, story: AntStory = {}) {
     if (!Number.isInteger(id) || id < 1) throw new RangeError(`Bad ant id ${id}`);
@@ -51,6 +54,7 @@ export class Ant implements Hashable {
     this.life = new AntLife(story.life);
     this.#familiar = story.familiar ?? false;
     this.#leaving = story.leaving ?? false;
+    this.#favourite = story.favourite ?? false;
   }
 
   /** Given at birth; the player can change it (M1-03). */
@@ -61,6 +65,17 @@ export class Ant implements Hashable {
   /** The player knows it: renamed, picked or followed (M2-03). Its end is told. */
   get familiar(): boolean {
     return this.#familiar;
+  }
+
+  /** The player starred it (M2-07d): it changes nothing but how it is remembered and told. */
+  get favourite(): boolean {
+    return this.#favourite;
+  }
+
+  /** The player stars it, or takes the star away; a starred ant is a known one. */
+  star(on: boolean): void {
+    this.#favourite = on;
+    if (on) this.#familiar = true;
   }
 
   /** Its time has come where nobody dies (kid mode): it walks away from the garden (M2-03). */
@@ -97,6 +112,7 @@ export class Ant implements Hashable {
       .string(this.#name)
       .bool(this.#familiar)
       .bool(this.#leaving)
+      .bool(this.#favourite)
       .add(this.life);
   }
 }

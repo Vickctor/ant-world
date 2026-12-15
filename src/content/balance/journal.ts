@@ -11,4 +11,6 @@ export const JOURNAL_BALANCE = {
    * condition (0 … 1; a hungry queen loses about a third a day, MORTALITY_BALANCE.queen).
    */
   queenWeakenedBy: 0.1,
+  /** The player's favourites (M2-07d, ADR-0040): at most this many living ants at a time. */
+  favourites: 5,
 } as const;

@@ -50,6 +50,8 @@ export type DomainEvent =
       readonly caste: Caste;
       readonly cause: DepartureCause;
       readonly familiar: boolean;
+      /** It was one of the player's favourites (M2-07d). */
+      readonly favourite: boolean;
     }
   /** The last ant is gone (realistic mode, M2-03). */
   | { readonly type: 'ColonyEnded' }

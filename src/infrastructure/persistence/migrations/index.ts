@@ -17,6 +17,7 @@ import { V15_TO_V16 } from './v15ToV16';
 import { V16_TO_V17 } from './v16ToV17';
 import { V17_TO_V18 } from './v17ToV18';
 import { V18_TO_V19 } from './v18ToV19';
+import { V19_TO_V20 } from './v19ToV20';
 
 /**
  * Every migration, oldest first.
@@ -45,4 +46,5 @@ export const MIGRATIONS: readonly Migration[] = [
   V16_TO_V17,
   V17_TO_V18,
   V18_TO_V19,
+  V19_TO_V20,
 ];

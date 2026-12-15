@@ -18,4 +18,9 @@ export const CHRONICLE_BALANCE = {
   peakMarks: [10, 40, 75, 150, 250, 300],
   /** Carrying one of these home whole is a feast. */
   feastFoods: ['biscuit', 'apple'],
+  /**
+   * The queen (M2-07d, ADR-0044): a line when her laying falls below these shares of her prime
+   * from age (percent), when her condition falls below `weakBelow` and when it is whole again.
+   */
+  queen: { ageMarks: [90, 70, 50], weakBelow: 0.8 },
 } as const;

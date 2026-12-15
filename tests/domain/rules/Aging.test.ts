@@ -156,7 +156,14 @@ describe('Aging in normal mode', () => {
     expect(colony.population.size).toBe(9);
     lookAt(context, span + 0.01);
     expect(context.told).toEqual([
-      { type: 'AntDeparted', antId: first.id, caste: 'worker', cause: 'age', familiar: false },
+      {
+        type: 'AntDeparted',
+        antId: first.id,
+        caste: 'worker',
+        cause: 'age',
+        familiar: false,
+        favourite: false,
+      },
     ]);
     expect(colony.population.byId(first.id)).toBeNull();
     expect(colony.population.size).toBe(8);
@@ -218,7 +225,14 @@ describe('Aging in normal mode', () => {
     first.meet();
     lookAt(context, lifespan(first) + 1);
     expect(context.told).toEqual([
-      { type: 'AntDeparted', antId: first.id, caste: 'worker', cause: 'age', familiar: true },
+      {
+        type: 'AntDeparted',
+        antId: first.id,
+        caste: 'worker',
+        cause: 'age',
+        familiar: true,
+        favourite: false,
+      },
     ]);
     expect(colony.departed.byId(first.id)).toMatchObject({ cause: 'age', leftAt: context.bioMs });
   });
@@ -320,7 +334,14 @@ describe('Aging in realistic mode', () => {
     lookAt(context, span + 0.01);
     expect(colony.queen).toBeNull();
     expect(context.told).toEqual([
-      { type: 'AntDeparted', antId: queen.id, caste: 'queen', cause: 'age', familiar: true },
+      {
+        type: 'AntDeparted',
+        antId: queen.id,
+        caste: 'queen',
+        cause: 'age',
+        familiar: true,
+        favourite: false,
+      },
       { type: 'ColonyEnded' },
     ]);
     expect(colony.corpses.byId(queen.id)).toMatchObject({ caste: 'queen', massMg: MASS.queen });

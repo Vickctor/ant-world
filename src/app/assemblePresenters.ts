@@ -21,10 +21,12 @@ import { DebugPresenter, type DebugPresenterDeps } from '@application/presenters
 import { DecisionNotePresenter } from '@application/presenters/DecisionNotePresenter';
 import { DeparturesPresenter } from '@application/presenters/DeparturesPresenter';
 import { DirectivesPresenter } from '@application/presenters/DirectivesPresenter';
+import { FavouritesPresenter } from '@application/presenters/FavouritesPresenter';
 import { HudPresenter } from '@application/presenters/HudPresenter';
 import { LossesDebugPresenter } from '@application/presenters/LossesDebugPresenter';
 import { ObservationsPresenter } from '@application/presenters/ObservationsPresenter';
 import { PresenterScheduler } from '@application/presenters/PresenterScheduler';
+import { QueenPresenter } from '@application/presenters/QueenPresenter';
 import { SettingsPresenter } from '@application/presenters/SettingsPresenter';
 import { StampNoticePresenter } from '@application/presenters/StampNoticePresenter';
 import { StampsPresenter } from '@application/presenters/StampsPresenter';
@@ -70,6 +72,9 @@ export interface Presenters {
     readonly observations: ObservationsPresenter;
     /** The field journal's chronicle (M2-07c). */
     readonly chronicle: ChroniclePresenter;
+    /** The queen's page and the favourites on the colony's card (M2-07d). */
+    readonly queen: QueenPresenter;
+    readonly favourites: FavouritesPresenter;
     readonly notes: DecisionNotePresenter;
   };
 }
@@ -109,6 +114,8 @@ export function assemblePresenters(
     journal.stampNotice,
     journal.observations,
     journal.chronicle,
+    journal.queen,
+    journal.favourites,
     catchUpPresenter,
   ]) {
     scheduler.add(presenter);
@@ -157,8 +164,20 @@ function journalPresenters(
   const stampNotice = new StampNoticePresenter(port, HUD_BALANCE.stampNotice.showMs, quiet);
   const observations = new ObservationsPresenter(port, OBSERVATION_BOOK.length);
   const chronicle = new ChroniclePresenter(port);
+  const queen = new QueenPresenter(port);
+  const favourites = new FavouritesPresenter(port);
   const closing = new ColonyClosingPresenter(port);
-  return { summary, closing, notes, stamps, stampNotice, observations, chronicle };
+  return {
+    summary,
+    closing,
+    notes,
+    stamps,
+    stampNotice,
+    observations,
+    chronicle,
+    queen,
+    favourites,
+  };
 }
 
 /** What the debug panel shows of the absences (M2-05). */

@@ -29,7 +29,7 @@ import type { SystemTiming } from './SystemScheduler';
  * refused (ADR-0018). Raising it needs a migration and a golden save of the old version
  * (`tests/golden-saves`).
  */
-export const SAVE_SCHEMA_VERSION = 19;
+export const SAVE_SCHEMA_VERSION = 20;
 
 /**
  * The whole model as plain data: what `serialize` writes and `hydrate` reads. Typed arrays
@@ -190,6 +190,8 @@ export interface SavedAnt {
   readonly life: SavedLife;
   readonly familiar: boolean;
   readonly leaving: boolean;
+  /** One of the player's favourites (M2-07d, schema 20). */
+  readonly favourite: boolean;
   /** The queen's condition, 0 … 1 (schema 14); null for every other caste. */
   readonly condition: number | null;
 }

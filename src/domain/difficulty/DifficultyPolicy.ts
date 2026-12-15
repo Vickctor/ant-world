@@ -9,6 +9,16 @@ export function isDifficultyId(value: unknown): value is DifficultyId {
 /** What a very old ant does: it dies in the nest, or walks away from the garden (kid mode). */
 export type OldAgeEnd = 'death' | 'farewell';
 
+/**
+ * How a queen's laying falls with age (M2-07d, ADR-0044), in biological days: 1 until
+ * `declineFromDays`, then evenly down to `floor` at `declineToDays`, and there it stays.
+ */
+export interface QueenAgeing {
+  readonly declineFromDays: number;
+  readonly declineToDays: number;
+  readonly floor: number;
+}
+
 /** A mode as numbers (content/balance/difficulty.ts); the policy checks and serves them. */
 export interface DifficultyData {
   readonly id: DifficultyId;
@@ -31,6 +41,11 @@ export interface DifficultyData {
    * colony rests. Null: all of it.
    */
   readonly maxAwayHours: number | null;
+  /**
+   * The queen's ageing (M2-07d, ADR-0044): a visible decline the owner chose for the gentler
+   * modes; null keeps the species' sourced curve (realistic mode).
+   */
+  readonly queenAgeing: QueenAgeing | null;
 }
 
 /**
@@ -49,6 +64,7 @@ export class DifficultyPolicy implements DifficultyData {
   readonly deathRateScale: number;
   readonly lastWorkers: number;
   readonly maxAwayHours: number | null;
+  readonly queenAgeing: QueenAgeing | null;
 
   constructor(data: DifficultyData) {
     if (!(data.consumptionScale > 0)) throw new RangeError(`${data.id}: bad consumption scale`);
@@ -73,6 +89,7 @@ export class DifficultyPolicy implements DifficultyData {
     this.deathRateScale = data.deathRateScale;
     this.lastWorkers = data.lastWorkers;
     this.maxAwayHours = data.maxAwayHours;
+    this.queenAgeing = checkedAgeing(data);
   }
 
   /** The longest absence the colony lives through (ms; M2-05), or null: all of it. */
@@ -84,4 +101,15 @@ export class DifficultyPolicy implements DifficultyData {
   spares(workers: number): boolean {
     return workers <= this.lastWorkers;
   }
+}
+
+/** The mode's queen ageing, or an error naming what is wrong with it. */
+function checkedAgeing(data: DifficultyData): QueenAgeing | null {
+  const ageing = data.queenAgeing;
+  if (ageing === null) return null;
+  const { declineFromDays: from, declineToDays: to, floor } = ageing;
+  if (!(from >= 0 && to > from && floor > 0 && floor <= 1)) {
+    throw new RangeError(`${data.id}: bad queen ageing`);
+  }
+  return ageing;
 }

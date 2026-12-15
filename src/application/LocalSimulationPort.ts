@@ -1,3 +1,4 @@
+import { JOURNAL_BALANCE } from '@content/balance/journal';
 import type { AntActivities } from '@domain/agents/AntActivity';
 import type { MoistureRules } from '@domain/climate/MoistureRules';
 import { WEATHER_KINDS, type Weather, type WeatherKind } from '@domain/climate/Weather';
@@ -18,6 +19,7 @@ import { antDetail, colonyInfo, type LossesParts, lossesInfo } from './queries/c
 import { colonyLife, StampAnswers } from './queries/journalAnswers';
 import { aphidsInfo, laborInfo } from './queries/laborAnswers';
 import { ObservationAnswers, type ObservationDay } from './queries/observationAnswers';
+import { FavouriteAnswers, queenInfo } from './queries/queenAnswers';
 import type { SaveSource } from './SaveService';
 import type { SimulationDriver } from './SimulationDriver';
 import type {
@@ -76,6 +78,7 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
   readonly #stamps = new StampAnswers();
   readonly #observations: ObservationAnswers;
   readonly #chronicle = new ChronicleAnswers();
+  readonly #favourites = new FavouriteAnswers(JOURNAL_BALANCE.favourites);
   readonly #losses: LossesParts | null;
   readonly #moistureParts: LocalPortParts['moisture'];
   #forecast: WeatherKind[] = [];
@@ -197,7 +200,18 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
   #aboutColony(
     query: Extract<
       Query,
-      { type: 'Colony' | 'Ant' | 'Needs' | 'Waste' | 'Brood' | 'Losses' | 'ColonyLife' }
+      {
+        type:
+          | 'Colony'
+          | 'Ant'
+          | 'Needs'
+          | 'Waste'
+          | 'Brood'
+          | 'Losses'
+          | 'ColonyLife'
+          | 'Queen'
+          | 'Favourites';
+      }
     >,
     colony: Colony,
   ): QueryResults[Query['type']] {
@@ -212,6 +226,10 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
         return this.#brood.info(colony, this.#zoneMoisture);
       case 'Losses':
         return lossesInfo(colony, this.#losses);
+      case 'Queen':
+        return queenInfo(colony);
+      case 'Favourites':
+        return this.#favourites.info(colony);
       case 'ColonyLife':
         return colonyLife(colony, this.#simulation.config.colonyName, this.#simulation.clock.bioMs);
       case 'Waste': {

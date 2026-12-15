@@ -73,7 +73,7 @@ describe('ChronicleRecorder', () => {
 describe('ChronicleSystem', () => {
   it('takes what holds at its first run as known, and tells a new peak later', () => {
     const { state, scribe } = chronicled();
-    const system = new ChronicleSystem(scribe, CHRONICLE_BALANCE);
+    const system = new ChronicleSystem(scribe, CHRONICLE_BALANCE, () => 1);
     run(system, state);
     expect(state.chronicle.log.entries).toEqual([]);
     expect(state.chronicle.watch.peak).toBe(10);
@@ -84,7 +84,7 @@ describe('ChronicleSystem', () => {
 
   it('writes a row for every garden day that ended, the slept-through ones with no counts', () => {
     const { state, scribe } = chronicled();
-    const system = new ChronicleSystem(scribe, CHRONICLE_BALANCE);
+    const system = new ChronicleSystem(scribe, CHRONICLE_BALANCE, () => 1);
     run(system, state);
     state.chronicle.watch.hatched = 3;
     at(state, START + 2 * DAY + 1_000);
@@ -103,7 +103,7 @@ describe('ChronicleSystem', () => {
     const minutes = (stepMs: number) => {
       const { state, scribe } = chronicled();
       const state2 = { ...state, weather: { kind: 'rain' } as SimState['weather'] };
-      const system = new ChronicleSystem(scribe, CHRONICLE_BALANCE);
+      const system = new ChronicleSystem(scribe, CHRONICLE_BALANCE, () => 1);
       for (let t = 0; t <= 3_600_000; t += stepMs) {
         at(state2, START + t);
         run(system, state2);
@@ -116,7 +116,7 @@ describe('ChronicleSystem', () => {
 
   it("tells a famine's start once the colony has gone long enough without, and its end", () => {
     const { state, scribe } = chronicled();
-    const system = new ChronicleSystem(scribe, CHRONICLE_BALANCE);
+    const system = new ChronicleSystem(scribe, CHRONICLE_BALANCE, () => 1);
     run(system, state);
     const days = state.colony?.hardship.days;
     if (!days) throw new Error('a colony expected');
@@ -132,5 +132,54 @@ describe('ChronicleSystem', () => {
       ['famineBegan', 'hunger'],
       ['famineEnded', 'hunger'],
     ]);
+  });
+});
+
+describe('the queen and the favourites in the chronicle (M2-07d)', () => {
+  it('tells a favourite’s end with the days it lived, and a known ant’s plainly', () => {
+    const { state, scribe } = chronicled();
+    const colony = state.colony;
+    const workers = colony?.population.agents.filter((ant) => ant.caste === 'worker') ?? [];
+    const [starred, known] = workers;
+    if (!colony || !starred || !known) throw new Error('workers expected');
+    starred.star(true);
+    known.meet();
+    const sink = new ChronicleRecorder(scribe, []).through(state, new RecordingSink());
+    const now = starred.bornAt + 40 * DAY;
+    colony.lose(starred, 'age', now, 1, sink);
+    colony.lose(known, 'thirst', now, 1, sink);
+    expect(state.chronicle.log.entries.map((e) => [e.kind, e.name, e.param, e.count])).toEqual([
+      ['favourite', starred.name, 'age', 40],
+      ['farewell', known.name, 'thirst', null],
+    ]);
+    expect(colony.departed.byId(starred.id)?.favourite).toBe(true);
+  });
+
+  it('meets the queen silently, then tells her ageing at each mark, and her weakening', () => {
+    const { state, scribe } = chronicled();
+    let share = 0.95;
+    const system = new ChronicleSystem(scribe, CHRONICLE_BALANCE, () => share);
+    const queen = state.colony?.queen;
+    if (!queen) throw new Error('a queen expected');
+    run(system, state);
+    expect(state.chronicle.log.entries).toEqual([]);
+    share = 0.85;
+    run(system, state);
+    run(system, state);
+    share = 0.45;
+    run(system, state);
+    queen.strain(-0.3);
+    run(system, state);
+    queen.strain(0.25);
+    run(system, state);
+    queen.strain(1);
+    run(system, state);
+    expect(state.chronicle.log.entries.map((e) => [e.kind, e.count, e.category])).toEqual([
+      ['queenAgeing', 90, 'queen'],
+      ['queenAgeing', 50, 'queen'],
+      ['queenWeakened', null, 'queen'],
+      ['queenRecovered', null, 'queen'],
+    ]);
+    expect(state.chronicle.log.entries[0]?.antId).toBe(queen.id);
   });
 });

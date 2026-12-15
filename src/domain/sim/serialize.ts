@@ -74,6 +74,7 @@ function saveColony(colony: Colony): SavedColony {
       life: ant.life.data(),
       familiar: ant.familiar,
       leaving: ant.leaving,
+      favourite: ant.favourite,
       condition: ant instanceof Queen ? ant.condition : null,
     })),
   };

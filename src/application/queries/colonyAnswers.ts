@@ -44,6 +44,7 @@ export function antDetail(
       activity: activities?.activityOf(id) ?? null,
       life: lifeInfo(ant.life.data()),
       familiar: ant.familiar,
+      favourite: ant.favourite,
       leaving: ant.leaving,
       gone: null,
     };
@@ -58,6 +59,7 @@ export function antDetail(
     activity: null,
     life: lifeInfo(gone.life),
     familiar: true,
+    favourite: gone.favourite,
     leaving: false,
     gone: { at: bioMs(gone.leftAt), cause: gone.cause },
   };

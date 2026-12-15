@@ -1,4 +1,5 @@
 import type { DomainEvent, EventSink } from '../core/DomainEvent';
+import { MS_PER_DAY } from '../core/units';
 import type { SimState } from '../sim/SimState';
 import type { FoodKind } from '../world/FoodItem';
 import type { ChronicleScribe } from './ChronicleScribe';
@@ -49,7 +50,7 @@ export class ChronicleRecorder implements EventSink {
         return;
       case 'AntDeparted':
         watch.departed++;
-        if (event.familiar) this.#farewell(state, event.antId, event.cause);
+        if (event.familiar) this.#farewell(state, event.antId, event.cause, event.favourite);
         return;
       case 'WeatherChanged':
         for (const kind of TOLD_WEATHER)
@@ -69,12 +70,15 @@ export class ChronicleRecorder implements EventSink {
     }
   }
 
-  #farewell(state: SimState, antId: number, cause: string): void {
-    const name = state.colony?.departed.byId(antId)?.name;
-    this.#scribe.write(state, 'farewell', {
-      antId,
-      param: cause,
-      ...(name === undefined ? {} : { name }),
-    });
+  /** A known ant's end; a favourite's tells how many days it lived (M2-07d). */
+  #farewell(state: SimState, antId: number, cause: string, favourite: boolean): void {
+    const memory = state.colony?.departed.byId(antId);
+    const name = memory ? { name: memory.name } : {};
+    if (favourite && memory) {
+      const days = Math.max(0, Math.floor((memory.leftAt - memory.bornAt) / MS_PER_DAY));
+      this.#scribe.write(state, 'favourite', { antId, param: cause, count: days, ...name });
+      return;
+    }
+    this.#scribe.write(state, 'farewell', { antId, param: cause, ...name });
   }
 }

@@ -1,6 +1,7 @@
 import type { AwaySummaryViewModel } from '@application/presenters/AwaySummaryPresenter';
 import type { ChronicleViewModel } from '@application/presenters/ChroniclePresenter';
 import type { ObservationsViewModel } from '@application/presenters/ObservationsPresenter';
+import type { QueenViewModel } from '@application/presenters/QueenPresenter';
 import type { StampsViewModel } from '@application/presenters/StampsPresenter';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
 import { useEffect, useId, useRef } from 'react';
@@ -11,9 +12,10 @@ import { AwayTab } from './AwayTab';
 import { ChronicleTab } from './ChronicleTab';
 import styles from './FieldJournal.module.css';
 import { ObservationsTab } from './ObservationsTab';
+import { QueenTab } from './QueenTab';
 import { StampsTab } from './StampsTab';
 
-export type JournalTab = 'stamps' | 'observations' | 'chronicle' | 'away';
+export type JournalTab = 'stamps' | 'observations' | 'chronicle' | 'queen' | 'away';
 
 /** Whether the journal is open, and at which page. */
 export interface BookState {
@@ -35,6 +37,8 @@ export interface FieldJournalProps {
   /** The chronicle page (M2-07c), and opening an ant's card from it. */
   readonly chronicle: ViewModelSource<ChronicleViewModel>;
   readonly onShowAnt: (antId: number) => void;
+  /** The queen's page (M2-07d). */
+  readonly queen: ViewModelSource<QueenViewModel>;
   readonly summary: ViewModelSource<AwaySummaryViewModel>;
   /** The player read the latest absence's summary. */
   readonly onReadSummary: () => void;
@@ -75,6 +79,7 @@ export function FieldJournal(props: FieldJournalProps) {
           <TabButton tab="stamps" current={tab} onPick={pick} />
           <TabButton tab="observations" current={tab} onPick={pick} />
           <TabButton tab="chronicle" current={tab} onPick={pick} />
+          <TabButton tab="queen" current={tab} onPick={pick} />
           {record && <TabButton tab="away" current={tab} onPick={pick} />}
         </div>
         <div role="tabpanel" className={styles.page}>
@@ -89,6 +94,7 @@ export function FieldJournal(props: FieldJournalProps) {
           {tab === 'chronicle' && (
             <ChronicleTab chronicle={props.chronicle} onShowAnt={props.onShowAnt} />
           )}
+          {tab === 'queen' && <QueenTab queen={props.queen} />}
           {tab === 'away' && record && <AwayTab record={record} />}
         </div>
         <div className={styles.actions}>

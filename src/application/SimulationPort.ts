@@ -18,6 +18,7 @@ import type { AphidsInfo, DirectivesInfo, FoodInfo, LaborInfo, MarksInfo } from 
 import type { ChronicleInfo } from './queries/chronicleAnswers';
 import type { ColonyLifeInfo, StampsInfo } from './queries/journalAnswers';
 import type { ObservationsInfo } from './queries/observationAnswers';
+import type { FavouritesInfo, QueenInfo } from './queries/queenAnswers';
 import type { SnapshotBuffer } from './SnapshotBuffer';
 
 /** The aphid seats' layout, for the view (which may import only types from the domain). */
@@ -89,6 +90,8 @@ export interface AntDetail extends AntInfo {
   readonly life: LifeInfo;
   /** The player knows it: renamed, picked or followed. */
   readonly familiar: boolean;
+  /** One of the player's favourites (M2-07d); a memory keeps whether it was. */
+  readonly favourite: boolean;
   /** On its way out of the garden for good (where nobody dies). */
   readonly leaving: boolean;
   readonly gone: { readonly at: BioMs; readonly cause: DepartureCause } | null;
@@ -266,7 +269,9 @@ export type Query =
   | { readonly type: 'ColonyLife' }
   | { readonly type: 'Stamps' }
   | { readonly type: 'Observations' }
-  | { readonly type: 'Chronicle' };
+  | { readonly type: 'Chronicle' }
+  | { readonly type: 'Queen' }
+  | { readonly type: 'Favourites' };
 
 export interface QueryResults {
   readonly Time: TimeInfo;
@@ -310,6 +315,10 @@ export interface QueryResults {
   readonly Observations: ObservationsInfo | null;
   /** The colony's story and days, the same object while nothing changed (M2-07c). */
   readonly Chronicle: ChronicleInfo;
+  /** The queen, alive or remembered; null without a colony or before she came (M2-07d). */
+  readonly Queen: QueenInfo | null;
+  /** The living favourites, the same object while nothing changed; null without a colony. */
+  readonly Favourites: FavouritesInfo | null;
 }
 
 export type QueryResult<Q extends Query> = QueryResults[Q['type']];

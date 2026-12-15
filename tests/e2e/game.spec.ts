@@ -72,7 +72,9 @@ test('the garden draws, and the view button goes down into the nest and back', a
  * Picking an ant (M1-03, ADR-0021): a click on an ant opens its card, the camera follows it,
  * the name can be changed, and Esc lets go of it.
  */
-test('a click on an ant opens its card; it can be renamed, and Esc closes it', async ({ page }) => {
+test('a click on an ant opens its card; it can be renamed, starred, and Esc closes it', async ({
+  page,
+}) => {
   await openColony(page, '/?backend=webgl2&seed=5');
   const button = page.getByTestId('view-switch');
   await expect(button).toHaveAttribute('data-view', 'garden', { timeout: 20_000 });
@@ -114,6 +116,18 @@ test('a click on an ant opens its card; it can be renamed, and Esc closes it', a
   await page.keyboard.press('Enter');
   await expect(page.getByTestId('ant-card-name')).toHaveText(/Próbanév/);
 
+  // The star (M2-07d): the ant joins the favourites on the colony's card, and a click there
+  // finds it again.
+  const star = page.getByTestId('ant-card-star');
+  await star.click();
+  await expect(star).toHaveAttribute('aria-pressed', 'true');
+  const favourite = page.getByTestId('favourite');
+  await expect(favourite).toHaveText('Próbanév');
+
   await page.keyboard.press('Escape');
   await expect(card).toBeHidden();
+  await favourite.click();
+  await expect(card).toBeVisible();
+  await expect(page.getByTestId('ant-card-name')).toHaveText(/Próbanév/);
+  await expect(card).toContainText('Követed');
 });

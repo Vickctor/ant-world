@@ -93,6 +93,12 @@ export class SelectionController {
     this.#port.send({ type: 'RenameAnt', antId: this.#selected, name: name.trim() });
   }
 
+  /** Stars the picked ant as a favourite, or takes the star away (SetFavourite, M2-07d). */
+  star(on: boolean): void {
+    if (this.#selected === null) return;
+    this.#port.send({ type: 'SetFavourite', antId: this.#selected, on });
+  }
+
   onChange(listener: () => void): Unsubscribe {
     this.#listeners.add(listener);
     return () => {

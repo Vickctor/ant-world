@@ -200,6 +200,7 @@ describe('Privation in normal mode: hunger and thirst', () => {
         caste: 'worker',
         cause: 'hunger',
         familiar: event.antId === known?.id,
+        favourite: false,
       });
     }
     expect(colony.corpses.items.map((corpse) => corpse.id)).toEqual(dead.map((e) => e.antId));
@@ -385,7 +386,14 @@ describe('Privation in realistic mode', () => {
       pass(context, 2);
       expect(colony.queen).toBeNull();
       expect(departures(context.told).filter((event) => event.caste === 'queen')).toEqual([
-        { type: 'AntDeparted', antId: queen?.id, caste: 'queen', cause, familiar: true },
+        {
+          type: 'AntDeparted',
+          antId: queen?.id,
+          caste: 'queen',
+          cause,
+          familiar: true,
+          favourite: false,
+        },
       ]);
       expect(colony.corpses.byId(queen?.id ?? 0)).toMatchObject({ massMg: MASS.queen });
       expect(colony.departed.byId(queen?.id ?? 0)).toMatchObject({ caste: 'queen', cause });

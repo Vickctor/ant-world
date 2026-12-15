@@ -89,6 +89,8 @@ export type Command =
   | { readonly type: 'ChooseNote'; readonly option: NoteOption }
   /** Gives ant `antId` a new name (M1-03): some visible text, at most 32 characters. */
   | { readonly type: 'RenameAnt'; readonly antId: number; readonly name: string }
+  /** Stars ant `antId` as a favourite, or takes the star away (M2-07d): at most five. */
+  | { readonly type: 'SetFavourite'; readonly antId: number; readonly on: boolean }
   /**
    * How the colony's outside work is split (M1-08): whole percent per work kind, together
    * 100. The allocator fills the kinds to these shares of the workers outside.

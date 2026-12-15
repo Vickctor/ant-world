@@ -11,6 +11,16 @@
  * `maxAwayHours` (M2-05, ADR-0037; docs/PLAN.md "Nehézségi módok"): how much of an absence the
  * colony lives through; beyond it, it rests. Realistic mode lives through all of it.
  */
+/**
+ * The queen's visible ageing (M2-07d, ADR-0044), the owner's choice for kid and normal mode:
+ * a decline the player sees within a few months, not the species' slow sourced curve. At the
+ * game's tempo (20 biological days a real day) a starting queen of about 420 days begins to
+ * lay less after about a month, lays about three quarters at half a year, and half after a
+ * year, where it stays: the colony shrinks a little, but never dies out of it. Realistic mode
+ * keeps the species' curve (content/species/lasiusNiger.ts), and there the queen can die.
+ */
+const VISIBLE_QUEEN_AGEING = { declineFromDays: 1_000, declineToDays: 7_700, floor: 0.5 } as const;
+
 export const DIFFICULTIES = {
   kid: {
     id: 'kid',
@@ -23,6 +33,7 @@ export const DIFFICULTIES = {
     deathRateScale: 0,
     lastWorkers: 3,
     maxAwayHours: 24,
+    queenAgeing: VISIBLE_QUEEN_AGEING,
   },
   normal: {
     id: 'normal',
@@ -35,6 +46,7 @@ export const DIFFICULTIES = {
     deathRateScale: 1,
     lastWorkers: 3,
     maxAwayHours: 72,
+    queenAgeing: VISIBLE_QUEEN_AGEING,
   },
   realistic: {
     id: 'realistic',
@@ -47,6 +59,7 @@ export const DIFFICULTIES = {
     deathRateScale: 1.5,
     lastWorkers: 0,
     maxAwayHours: null,
+    queenAgeing: null,
   },
 } as const;
 

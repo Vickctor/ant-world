@@ -70,6 +70,7 @@ interface Expected {
     readonly hardship?: Readonly<Record<string, number>>;
     readonly corpses?: readonly unknown[];
     readonly departed?: readonly unknown[];
+    readonly favourites?: readonly number[];
     readonly familiar?: readonly number[];
     readonly lives?: readonly unknown[];
     /**
@@ -147,7 +148,11 @@ interface Expected {
     readonly nestSum: number;
   };
   /** From schema 15 (M2-06): the latest absence's summary; older games have none. */
-  readonly chronicle?: { readonly lastAbsence: unknown; readonly entries?: unknown };
+  readonly chronicle?: {
+    readonly lastAbsence: unknown;
+    readonly entries?: unknown;
+    readonly watch?: unknown;
+  };
   readonly progress?: unknown;
 }
 
@@ -194,7 +199,9 @@ function absenceOf(expected: Expected): unknown {
 function chronicleOf(expected: Expected): unknown {
   const chronicle = expected.chronicle;
   if (chronicle && 'entries' in chronicle) {
-    return { ...chronicle, lastAbsence: absenceOf(expected) };
+    // Before schema 20 (M2-07d) the watch had not met the queen.
+    const watch = { queenMark: null, queenWeak: false, ...(chronicle.watch as object) };
+    return { ...chronicle, watch, lastAbsence: absenceOf(expected) };
   }
   return { ...EMPTY_STORY, lastAbsence: absenceOf(expected) };
 }
@@ -213,6 +220,8 @@ const EMPTY_STORY = {
     departed: 0,
     foods: 0,
     rainMs: 0,
+    queenMark: null,
+    queenWeak: false,
   },
 };
 
@@ -306,9 +315,17 @@ describe('golden saves', () => {
       expect(queen?.condition).toBe(expected.colony.queen.condition ?? 1);
       expect(colony?.hardship).toEqual(expected.colony.hardship ?? NO_HARDSHIP);
       expect(colony?.corpses).toEqual(expected.colony.corpses ?? []);
-      expect(colony?.departed).toEqual(expected.colony.departed ?? []);
+      // Before schema 20 (M2-07d) no memory was a favourite's.
+      const remembered = (expected.colony.departed ?? []).map((ant) => ({
+        favourite: false,
+        ...(ant as object),
+      }));
+      expect(colony?.departed).toEqual(remembered);
       expect(colony?.ants.filter((ant) => ant.familiar).map((ant) => ant.id)).toEqual(
         expected.colony.familiar ?? [],
+      );
+      expect(colony?.ants.filter((ant) => ant.favourite).map((ant) => ant.id)).toEqual(
+        expected.colony.favourites ?? [],
       );
       expect(colony?.ants.map((ant) => ant.life)).toEqual(
         expected.colony.lives ?? colony?.ants.map(() => NEW_LIFE),

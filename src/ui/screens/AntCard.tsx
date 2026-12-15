@@ -54,13 +54,16 @@ export function AntCard({ card: source, selection }: AntCardProps) {
       >
         ×
       </button>
-      {card.gone ? (
-        <h2 className={styles.name} data-testid="ant-card-name">
-          {card.name}
-        </h2>
-      ) : (
-        <AntName key={card.id} name={card.name} onRename={(name) => selection.rename(name)} />
-      )}
+      <div className={styles.nameRow}>
+        {card.gone ? (
+          <h2 className={styles.name} data-testid="ant-card-name">
+            {card.name}
+          </h2>
+        ) : (
+          <AntName key={card.id} name={card.name} onRename={(name) => selection.rename(name)} />
+        )}
+        <FavouriteStar card={card} selection={selection} />
+      </div>
       <p className={styles.entry} data-testid="ant-card-entry">
         {card.gone ? farewell(card, card.gone) : entry(card)}
       </p>
@@ -77,6 +80,38 @@ export function AntCard({ card: source, selection }: AntCardProps) {
         <Actions gone={card.gone !== null} following={following} selection={selection} />
       </div>
     </section>
+  );
+}
+
+/** The star (M2-07d): given or taken away; a memory shows the one it had. */
+function FavouriteStar(props: { card: AntCardModel; selection: SelectionController }) {
+  const { card, selection } = props;
+  if (card.gone) {
+    return card.favourite ? (
+      <span className={styles.star} data-on="true" title={t('favourites.memory')}>
+        ★
+      </span>
+    ) : null;
+  }
+  const hint = card.favourite
+    ? t('favourites.unstar')
+    : card.canStar
+      ? t('favourites.star')
+      : t('favourites.full');
+  return (
+    <button
+      type="button"
+      className={styles.star}
+      data-on={card.favourite}
+      aria-pressed={card.favourite}
+      aria-label={hint}
+      title={hint}
+      disabled={!card.canStar}
+      onClick={() => selection.star(!card.favourite)}
+      data-testid="ant-card-star"
+    >
+      {card.favourite ? '★' : '☆'}
+    </button>
   );
 }
 

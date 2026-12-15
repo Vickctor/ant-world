@@ -90,6 +90,7 @@ function parseAnt(value: unknown, path: string): SavedAnt {
     life: parseLife(ant.life, `${path}.life`),
     familiar: flag(ant.familiar, `${path}.familiar`),
     leaving: flag(ant.leaving, `${path}.leaving`),
+    favourite: flag(ant.favourite, `${path}.favourite`),
     condition: queen ? share(ant.condition, `${path}.condition`) : null,
   };
 }

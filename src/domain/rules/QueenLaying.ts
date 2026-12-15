@@ -3,6 +3,7 @@ import { STAGE_EGG, STAGE_LARVA } from '../colony/Brood';
 import type { Colony } from '../colony/Colony';
 import type { NeedsEvaluator } from '../colony/NeedsEvaluator';
 import { type BioMs, MS_PER_DAY, MS_PER_HOUR } from '../core/units';
+import type { QueenAgeing } from '../difficulty/DifficultyPolicy';
 import type { LayingData, SpeciesProfile } from '../species/SpeciesProfile';
 import { nestTemperature } from './nestTemperature';
 import type { ClimateNow, Rule, RuleContext } from './Rule';
@@ -78,6 +79,8 @@ export function emptyLayingFactors(): LayingFactors {
 /** What the factors are worked out from. */
 export interface LayingInput {
   readonly colony: Colony;
+  /** The mode's queen ageing (M2-07d); null: the species' curve. */
+  readonly difficulty: { readonly queenAgeing: QueenAgeing | null };
   readonly species: SpeciesProfile;
   readonly climate: ClimateNow | null;
   readonly bioMs: BioMs;
@@ -118,7 +121,8 @@ export class QueenLaying implements Rule {
     const lay = species.laying;
     out.size =
       lay.minPerDay + ((lay.maxPerDay - lay.minPerDay) * workers) / (workers + lay.halfWorkers);
-    out.age = queen ? ageFactor((input.bioMs - queen.bornAt) / MS_PER_DAY, lay) : 0;
+    const days = queen ? (input.bioMs - queen.bornAt) / MS_PER_DAY : 0;
+    out.age = queen ? ageFactor(days, lay, input.difficulty.queenAgeing ?? lay) : 0;
     const needs = this.#needs;
     out.protein = meter(needs.levelOf(colony, 'protein'), b.protein);
     out.sugar = meter(needs.levelOf(colony, 'sugar'), b.sugar);
@@ -171,14 +175,17 @@ function meter(level: number, factor: MeterFactor): number {
   return factor.floor + (1 - factor.floor) * Math.min(1, Math.max(0, level) / factor.fullAt);
 }
 
-/** A queen of `days`: coming into full lay, in her prime, laying less in old age. */
-export function ageFactor(days: number, lay: LayingData): number {
+/**
+ * A queen of `days`: coming into full lay, in her prime, laying less in old age; `old` is the
+ * decline (the species' curve, or the mode's visible one, M2-07d).
+ */
+export function ageFactor(days: number, lay: LayingData, old: QueenAgeing = lay): number {
   if (days < lay.primeDays) {
     return lay.youngShare + ((1 - lay.youngShare) * Math.max(0, days)) / lay.primeDays;
   }
-  if (days <= lay.declineFromDays) return 1;
-  if (days >= lay.declineToDays) return lay.floor;
+  if (days <= old.declineFromDays) return 1;
+  if (days >= old.declineToDays) return old.floor;
   return (
-    1 - ((1 - lay.floor) * (days - lay.declineFromDays)) / (lay.declineToDays - lay.declineFromDays)
+    1 - ((1 - old.floor) * (days - old.declineFromDays)) / (old.declineToDays - old.declineFromDays)
   );
 }

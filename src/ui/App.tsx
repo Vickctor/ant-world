@@ -9,8 +9,10 @@ import type { ColonyClosingViewModel } from '@application/presenters/ColonyClosi
 import type { DecisionNoteViewModel } from '@application/presenters/DecisionNotePresenter';
 import type { DeparturesViewModel } from '@application/presenters/DeparturesPresenter';
 import type { DirectivesViewModel } from '@application/presenters/DirectivesPresenter';
+import type { FavouritesViewModel } from '@application/presenters/FavouritesPresenter';
 import type { HudViewModel } from '@application/presenters/HudPresenter';
 import type { ObservationsViewModel } from '@application/presenters/ObservationsPresenter';
+import type { QueenViewModel } from '@application/presenters/QueenPresenter';
 import type { SavesViewModel } from '@application/presenters/SavesPresenter';
 import type { StampNoticeViewModel } from '@application/presenters/StampNoticePresenter';
 import type { StampsViewModel } from '@application/presenters/StampsPresenter';
@@ -27,6 +29,7 @@ import { ColonyHud } from './screens/ColonyHud';
 import { ColonyPanel } from './screens/ColonyPanel';
 import { DecisionNoteCard } from './screens/DecisionNoteCard';
 import { DepartureNotices } from './screens/DepartureNotices';
+import { FavouritesList } from './screens/FavouritesList';
 import { ColonyClosingPage } from './screens/journal/ColonyClosingPage';
 import { BOOK_CLOSED, type BookState, FieldJournal } from './screens/journal/FieldJournal';
 import { JournalButton } from './screens/journal/JournalButton';
@@ -83,8 +86,10 @@ export interface AppProps {
     readonly observations: ViewModelSource<ObservationsViewModel>;
     readonly onSeeObservations: () => void;
     readonly onSwapObservation: (slot: number) => void;
-    /** The field journal's chronicle (M2-07c). */
+    /** The field journal's chronicle (M2-07c), the queen's page and the favourites (M2-07d). */
     readonly chronicle: ViewModelSource<ChronicleViewModel>;
+    readonly queen: ViewModelSource<QueenViewModel>;
+    readonly favourites: ViewModelSource<FavouritesViewModel>;
     readonly stampNotice: ViewModelSource<StampNoticeViewModel>;
     readonly onDismissStampNotice: () => void;
     /** The decision notes (M2-06b), among the news under the colony's card. */
@@ -136,6 +141,7 @@ export function App(props: AppProps) {
           onSeeObservations={journal.onSeeObservations}
           onSwapObservation={journal.onSwapObservation}
           chronicle={journal.chronicle}
+          queen={journal.queen}
           onShowAnt={(antId) => {
             setBook({ ...book, open: false });
             antCard?.selection.select(antId);
@@ -193,11 +199,19 @@ function Hud(props: {
         </span>
       }
       news={
-        <HudNews
-          app={props.app}
-          onOpenStamps={props.onOpenStamps}
-          onNewColony={props.onNewColony}
-        />
+        <>
+          {journal && (
+            <FavouritesList
+              favourites={journal.favourites}
+              onFind={(antId) => props.app.antCard?.selection.select(antId)}
+            />
+          )}
+          <HudNews
+            app={props.app}
+            onOpenStamps={props.onOpenStamps}
+            onNewColony={props.onNewColony}
+          />
+        </>
       }
     />
   );

@@ -189,6 +189,7 @@ A valóságban a Lasius nigernél a petétől dolgozóig tartó fejlődés 6–8
 | --- | --- | --- | --- |
 | Dolgozók elpusztulhatnak | Nem; ínségben csak lassulnak, a nagyon öregek elbúcsúznak, és kisétálnak a kertből | Igen: kb. egy valós nap ínség után naponta kb. a negyedük, a legidősebbek előbb; az utolsó három megmarad | Igen: fele türelem, másfélszeres ütem, senki nem marad meg biztosan |
 | A királynő elpusztulhat | Nem | Nem, legfeljebb legyengül (kevesebbet petézik) | Igen; utána a kolónia lassan kihal, és a napló lezáró oldalt kap (M2-06) |
+| A királynő öregedése | Látható: kb. egy hónap után kezd, egy év után a felét petézi, és ott megáll | Mint gyerekmódban | A forrásolt görbe: kb. 5 valós hónap után kezd, és öregségtől elpusztulhat ([ADR-0044](adr/0044-kiralyno-oldal-lathato-oregedes-es-kedvencek.md)) |
 | Fogyasztás | A valós fele | A valós becslés | A valós becslés |
 | Öregség | Búcsú, tetem nélkül | Elhullás, a tetemet kihordják | Elhullás, a tetemet kihordják |
 | Távollét korlátja (M2-05) | 24 óra | 3 nap | Nincs |
@@ -221,12 +222,12 @@ A vezetett bevezető naplójegyzetei a kezdő évszakhoz igazodnak. A valóságb
 - **Életrajz** (M2-03): az adatlap megmutatja a hangya életét: hányadik napon kelt ki, hány falatot hordott, hány fiókát etetett, ő találta-e az almát. Egy ismerős (átnevezett, kijelölt vagy követett) hangya haláláról (gyerekmódban a búcsújáról) csendes sor szól, az adatlapja pedig emlékkártyaként megmarad; a napló (M2-06) ezekből az emlékekből dolgozik.
 - **Egyedi hangyák:** minden hangyának neve, kora, kasztja és aktuális feladata van. Kattintásra naplóstílusú adatlap nyílik („Morzsa, dolgozó, 4 napos, épp levéltetveket fej”), ahol átnevezhető, és a kamera követi a hangyát, a bejáraton át is ([ADR-0021](adr/0021-kijeloles-es-kovetes.md)).
 - **Nevek:** a dolgozók nevét egy magyar szólista adja: kedves szavak (Morzsa, Mákszem, Pitypang), nem emberi nevek ([ADR-0020](adr/0020-kolonia-es-nevek.md)). Az induló királynő is ilyen nevet kap; az új játék párbeszédében (M2-03) a játékos nevezi el őt és a kolóniát.
-- **Kedvencek** (M2-07d, [ADR-0040](adr/0040-kronika-kiralyno-statisztika-vadaszat-es-kertreszek.md)): öt hangya csillaggal megjelölhető. A listáról egy kattintással megtalálod őket, a krónika részletesebben ír róluk, és az emlékkártyájuk végleg megmarad. A jelölés nem ad előnyt.
+- **Kedvencek** (M2-07d, [ADR-0040](adr/0040-kronika-kiralyno-statisztika-vadaszat-es-kertreszek.md)): öt hangya csillaggal megjelölhető a hangyakártyán. A kolónia kártyáján lévő listáról egy kattintással megtalálod és követed őket, a krónika részletesebben ír róluk, és az emlékkártyájuk végleg megmarad. A jelölés nem ad előnyt ([ADR-0044](adr/0044-kiralyno-oldal-lathato-oregedes-es-kedvencek.md)).
 - **Létszám:** az MVP kb. 300 egyszerre élő hangyára van méretezve; a kolónia a fészek bővítésével és a fejlesztésekkel nő. Az ezres nagyságrend később egyszerűsített háttérszimulációval jön.
 
 ### A királynő
 
-A királynőnek saját naplóoldala van (M2-07d, [ADR-0040](adr/0040-kronika-kiralyno-statisztika-vadaszat-es-kertreszek.md)): név, kor, az alapítás óta eltelt idő, az állapota szavakkal, a petézés trendje és az élettörténete idővonalon. Évek alatt öregszik, és egyre kevesebbet petézik; valósághű módban a kolóniának így természetes vége van. Az MVP után, a nászrepüléssel jön az utódlás: egy leánykirálynővel új kolónia indítható, és a régi krónikája családfába kerül.
+A királynőnek saját naplóoldala van (M2-07d, [ADR-0040](adr/0040-kronika-kiralyno-statisztika-vadaszat-es-kertreszek.md)): név, kor, az alapítás óta eltelt idő, az állapota szavakkal, a petézés trendje és az élettörténete idővonalon. Öregszik, és egyre kevesebbet petézik. Gyerek- és normál módban a tulajdonos kérésére ez néhány hónap alatt látszik, de a kolónia nem fogy el miatta. Valósághű módban a fajprofil forrásolt görbéje érvényes, és a kolóniának így természetes vége van ([ADR-0044](adr/0044-kiralyno-oldal-lathato-oregedes-es-kedvencek.md)). Az MVP után, a nászrepüléssel jön az utódlás: egy leánykirálynővel új kolónia indítható, és a régi krónikája családfába kerül.
 
 ### A fészek növekedése
 
@@ -400,7 +401,7 @@ A sorrend kockázat-első: előbb a technikai mérések, aztán az élő kert eg
 | A kerti év évszakhossza és kezdése (alapítás vagy kis kolónia) | M4-01 és M4-05 |
 | A döntési jegyzetek küszöbei (fehérje, hulladék, eső) | M2-09, kipróbálással |
 | A krónika eseménylistája és a mentés mérete egy év után | Eldöntve: tíz sorfajta, naponta legfeljebb 5 sor; egy év a legrosszabb esetben kb. 310 kB ([ADR-0043](adr/0043-kronika-sorai-es-a-napi-adatsor.md)) |
-| A királynő öregedési görbéje és forrása | M2-07d elején |
+| A királynő öregedési görbéje és forrása | Eldöntve: valósághű módban a fajprofil görbéje, gyerek- és normál módban látható görbe ([ADR-0044](adr/0044-kiralyno-oldal-lathato-oregedes-es-kedvencek.md)) |
 | Az élő zsákmány fajtái és forrásai; döntési jegyzet a vadászatnál; a felderítés aránya | M6, a vadászat lépése előtt |
 | A kertrészek listája és jellege, a megnyitás feltételei | M9, a kertbővítés lépése előtt |
 | Magyarországon védett hangyafajok | A lexikon megírása előtt, hivatalos forrásból |

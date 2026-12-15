@@ -10,6 +10,16 @@ export function chronicleSentence(line: ChronicleLine): string {
       return t('chronicle.line.stamp', { stamp: t(`stamps.name.${line.param}` as MessageKey) });
     case 'farewell':
       return t(`chronicle.line.farewell.${line.param ?? 'age'}` as MessageKey, { name });
+    case 'favourite':
+      return t(`chronicle.line.favourite.${line.param ?? 'age'}` as MessageKey, {
+        name,
+        days: formatInteger(line.count ?? 0),
+      });
+    case 'queenAgeing':
+      return t('chronicle.line.queenAgeing', { name, percent: formatInteger(line.count ?? 0) });
+    case 'queenWeakened':
+    case 'queenRecovered':
+      return t(`chronicle.line.${line.kind}`, { name });
     case 'famineBegan':
     case 'famineEnded':
     case 'feast':
