@@ -1,6 +1,6 @@
 # ADR-0012: A játékos a kolónia akarata – irányítás belülről, fejlődés a tartalékból
 
-- **Állapot:** Elfogadva (a fejlesztéseket valósághűre cseréli, és döntési jegyzetekkel, megfigyelésekkel kiegészíti: [ADR-0034](0034-fejlesztesek-megfigyelesek-es-kerti-ev.md))
+- **Állapot:** Elfogadva (a fejlesztéseket valósághűre cseréli, és döntési jegyzetekkel, megfigyelésekkel kiegészíti: [ADR-0034](0034-fejlesztesek-megfigyelesek-es-kerti-ev.md); a szerepet megerősíti, krónikával és statisztikával kiegészíti: [ADR-0040](0040-kronika-kiralyno-statisztika-vadaszat-es-kertreszek.md))
 - **Dátum:** 2026-12-13
 
 ## Kontextus
