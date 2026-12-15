@@ -8,6 +8,7 @@ import { COLONY_ROOM } from '@content/balance/colony';
 import { DAY_BALANCE } from '@content/balance/day';
 import { DIRECTIVES_BALANCE } from '@content/balance/directives';
 import { FOOD_BALANCE } from '@content/balance/food';
+import { GAUGE_BALANCE } from '@content/balance/gauges';
 import { MORTALITY_BALANCE } from '@content/balance/mortality';
 import { NEEDS_BALANCE } from '@content/balance/needs';
 import { NOTES_BALANCE } from '@content/balance/notes';
@@ -31,6 +32,7 @@ import { ChronicleRecorder } from '@domain/journal/ChronicleRecorder';
 import { ChronicleScribe } from '@domain/journal/ChronicleScribe';
 import type { QueenAge } from '@domain/journal/ChronicleSystem';
 import { ChronicleSystem } from '@domain/journal/ChronicleSystem';
+import { type GaugeReading, GaugeSystem } from '@domain/journal/GaugeSystem';
 import { JOURNAL_COMMAND_HANDLERS } from '@domain/journal/journalCommandHandlers';
 import { WORK_SHARE_COMMAND_HANDLERS } from '@domain/labor/workShareCommandHandlers';
 import { NoteOccasions } from '@domain/notes/NoteOccasions';
@@ -202,6 +204,8 @@ function gameSystems(
   const observations = new ObservationSystem(inputs.dealer);
   // The chronicle's days and famines after everything else (M2-07c): the day's row sees it all.
   const chronicle = new ChronicleSystem(inputs.scribe, CHRONICLE_BALANCE, queenAge(world));
+  // The gauges' levels (M2-07e) read what the step left, as the colony card does.
+  const gauges = new GaugeSystem(gaugeReading(world), GAUGE_BALANCE);
   return [
     climate,
     daylight,
@@ -213,6 +217,7 @@ function gameSystems(
     stamps,
     observations,
     chronicle,
+    gauges,
   ];
 }
 
@@ -316,5 +321,19 @@ function queenAge(world: SimulationInputs['world']): QueenAge {
   return (colony, bioMs) => {
     const queen = colony.queen;
     return queen ? ageFactor((bioMs - queen.bornAt) / MS_PER_DAY, lay, old) : 1;
+  };
+}
+
+/** A gauge's value as the colony card shows it (M2-07e): the meters' own arithmetic. */
+function gaugeReading(world: RestoredWorld): GaugeReading {
+  const { needs, moistureRules } = world;
+  return (state, kind) => {
+    const colony = state.colony;
+    if (!colony) return 100;
+    if (kind === 'cleanliness') return needs.cleanlinessOf(colony);
+    if (kind !== 'humidity') return needs.levelOf(colony, kind);
+    const moisture = state.moisture;
+    const home = colony.queen?.chamber ?? 0;
+    return needs.humidityOf(moisture ? moistureRules.nursery(moisture, colony.brood, home) : null);
   };
 }

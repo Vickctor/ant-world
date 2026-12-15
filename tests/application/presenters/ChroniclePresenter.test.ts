@@ -19,6 +19,7 @@ describe('chronicleDays', () => {
       entries: [line(1, 'rain'), line(1, 'aphids'), line(3, 'heat')],
       hidden: [{ day: 1, count: 2 }],
       series: [],
+      today: null,
     });
     expect(days.map((d) => [d.day, d.lines.map((l) => l.kind), d.hidden])).toEqual([
       [3, ['heat'], 0],
@@ -28,6 +29,6 @@ describe('chronicleDays', () => {
   });
 
   it('has no days without lines', () => {
-    expect(chronicleDays({ entries: [], hidden: [], series: [] })).toEqual([]);
+    expect(chronicleDays({ entries: [], hidden: [], series: [], today: null })).toEqual([]);
   });
 });

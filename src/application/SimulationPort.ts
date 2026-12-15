@@ -16,6 +16,7 @@ import type { GamePhase } from '@domain/time/GamePhase';
 import type { TimePolicy } from '@domain/time/TimePolicy';
 import type { AphidsInfo, DirectivesInfo, FoodInfo, LaborInfo, MarksInfo } from './gardenInfo';
 import type { ChronicleInfo } from './queries/chronicleAnswers';
+import type { GaugesInfo } from './queries/gaugeAnswers';
 import type { ColonyLifeInfo, StampsInfo } from './queries/journalAnswers';
 import type { ObservationsInfo } from './queries/observationAnswers';
 import type { FavouritesInfo, QueenInfo } from './queries/queenAnswers';
@@ -271,7 +272,8 @@ export type Query =
   | { readonly type: 'Observations' }
   | { readonly type: 'Chronicle' }
   | { readonly type: 'Queen' }
-  | { readonly type: 'Favourites' };
+  | { readonly type: 'Favourites' }
+  | { readonly type: 'Gauges' };
 
 export interface QueryResults {
   readonly Time: TimeInfo;
@@ -319,6 +321,8 @@ export interface QueryResults {
   readonly Queen: QueenInfo | null;
   /** The living favourites, the same object while nothing changed; null without a colony. */
   readonly Favourites: FavouritesInfo | null;
+  /** The gauges' levels, the same object while none changed; null before they were read. */
+  readonly Gauges: GaugesInfo | null;
 }
 
 export type QueryResult<Q extends Query> = QueryResults[Q['type']];

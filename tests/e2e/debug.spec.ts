@@ -129,6 +129,37 @@ test.describe('debug panel (/?debug)', () => {
     await expect(page.getByTestId('queen-name')).toContainText('királynő');
     await expect(page.getByTestId('queen-condition')).toBeVisible();
     await expect(page.getByTestId('queen-laying')).toContainText('petézés');
+    // The statistics (M2-07e): five charts, today's values, and the spans.
+    await page.getByTestId('field-journal-tab-stats').click();
+    const stats = page.getByTestId('journal-stats');
+    await expect(stats.locator('figure')).toHaveCount(5);
+    // The pointer off the charts: one under it would show that day instead of today.
+    await page.mouse.move(0, 0);
+    await expect(
+      page.getByTestId('stats-chart-population').getByTestId('stats-value'),
+    ).toContainText('ma:');
+    await page.getByTestId('stats-range-month').click();
+    await expect(page.getByTestId('stats-range-month')).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  test('a gauge that gets worse is told once, and its bubble explains it (M2-07e)', async ({
+    page,
+  }) => {
+    await page.getByTestId('debug-phase-established').click();
+    // The gauges are read once before the stores go, so their emptying is news.
+    await expect(page.getByTestId('hud-need-sugar')).toHaveAttribute('data-gauge', 'fine');
+    await page.getByRole('button', { name: 'Készletek kiürítése' }).click();
+    const news = page.getByTestId('gauge-news');
+    await expect(news).toContainText('sürgős');
+    await expect(page.getByTestId('gauge-dot')).toHaveCount(3);
+    await page.getByTestId('hud-need-protein-explain').click();
+    const bubble = page.getByTestId('gauge-bubble');
+    await expect(bubble).toHaveAttribute('data-kind', 'protein');
+    await expect(bubble).toContainText('Mit tehetsz');
+    await expect(page.getByTestId('gauge-advice')).toContainText('gyűjtő');
+    await expect(page.getByTestId('gauge-dot')).toHaveCount(2);
+    await bubble.getByRole('button', { name: 'Bezárom' }).click();
+    await expect(bubble).toBeHidden();
   });
 
   test('starts a new game with a bigger colony (M1-11)', async ({ page }) => {

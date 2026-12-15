@@ -22,6 +22,7 @@ import { DecisionNotePresenter } from '@application/presenters/DecisionNotePrese
 import { DeparturesPresenter } from '@application/presenters/DeparturesPresenter';
 import { DirectivesPresenter } from '@application/presenters/DirectivesPresenter';
 import { FavouritesPresenter } from '@application/presenters/FavouritesPresenter';
+import { GaugesPresenter } from '@application/presenters/GaugesPresenter';
 import { HudPresenter } from '@application/presenters/HudPresenter';
 import { LossesDebugPresenter } from '@application/presenters/LossesDebugPresenter';
 import { ObservationsPresenter } from '@application/presenters/ObservationsPresenter';
@@ -30,6 +31,7 @@ import { QueenPresenter } from '@application/presenters/QueenPresenter';
 import { SettingsPresenter } from '@application/presenters/SettingsPresenter';
 import { StampNoticePresenter } from '@application/presenters/StampNoticePresenter';
 import { StampsPresenter } from '@application/presenters/StampsPresenter';
+import { StatsPresenter } from '@application/presenters/StatsPresenter';
 import { ViewPresenter } from '@application/presenters/ViewPresenter';
 import type { SimulationPort } from '@application/SimulationPort';
 import { COLONY_ROOM } from '@content/balance/colony';
@@ -75,6 +77,9 @@ export interface Presenters {
     /** The queen's page and the favourites on the colony's card (M2-07d). */
     readonly queen: QueenPresenter;
     readonly favourites: FavouritesPresenter;
+    /** The statistics page and the gauges explained (M2-07e). */
+    readonly stats: StatsPresenter;
+    readonly gauges: GaugesPresenter;
     readonly notes: DecisionNotePresenter;
   };
 }
@@ -116,6 +121,8 @@ export function assemblePresenters(
     journal.chronicle,
     journal.queen,
     journal.favourites,
+    journal.stats,
+    journal.gauges,
     catchUpPresenter,
   ]) {
     scheduler.add(presenter);
@@ -166,6 +173,8 @@ function journalPresenters(
   const chronicle = new ChroniclePresenter(port);
   const queen = new QueenPresenter(port);
   const favourites = new FavouritesPresenter(port);
+  const stats = new StatsPresenter(port);
+  const gauges = new GaugesPresenter(port);
   const closing = new ColonyClosingPresenter(port);
   return {
     summary,
@@ -177,6 +186,8 @@ function journalPresenters(
     chronicle,
     queen,
     favourites,
+    stats,
+    gauges,
   };
 }
 
