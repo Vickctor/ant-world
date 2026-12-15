@@ -1,6 +1,6 @@
 # ADR-0051: Új levéltetű-telep a második pitypangon
 
-- **Állapot:** Elfogadva (M2-08b)
+- **Állapot:** Elfogadva (M2-08b); az áthordás módját az [ADR-0052](0052-latszo-levelteto-hordas.md) felülírja
 - **Dátum:** 2026-12-15
 
 ## Kontextus

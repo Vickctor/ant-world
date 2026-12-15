@@ -2,6 +2,7 @@ import { GameContainer } from '@app/GameContainer';
 import type { LocalSimulationPort } from '@application/LocalSimulationPort';
 import { TIME_BALANCE } from '@content/balance/time';
 import type { DomainEvent } from '@domain/core/DomainEvent';
+import { carryCode, STEP_CARRY_APHID } from '@domain/labor/AntAgents';
 import { describe, expect, it } from 'vitest';
 import { DAYTIME_CALENDAR, FakeClock, ManualFrames } from '../support/fakePlatform';
 import { resumeAt } from '../support/resumeGame';
@@ -11,7 +12,7 @@ import { resumeAt } from '../support/resumeGame';
  * ants make it from the surplus, and the save keeps it made.
  */
 const FPS = 60;
-const SLOW_MS = 120_000;
+const SLOW_MS = 30_000;
 
 function boot() {
   const clock = new FakeClock();
@@ -74,33 +75,82 @@ describe('upgrades', () => {
   );
 
   it(
-    'settles a new aphid colony on the second dandelion, which gives honeydew and is saved (M2-08b)',
+    'the tenders carry six aphids to the second dandelion, and the save keeps them (M2-08b, M2-08c)',
     () => {
-      const first = boot();
-      const fresh = (first.game.port as LocalSimulationPort).save(first.game.loop.pendingMs);
-      // An old garden: the second dandelion has no aphids yet.
-      expect(fresh.world.aphids?.map((c) => c.plant)).toEqual([0]);
-      // The scouts have found the first colony (that takes them half an hour of play).
-      const found = fresh.world.aphids?.map((c) => ({ ...c, known: true })) ?? null;
-      const { game, frames } = resumeAt(
-        { ...fresh, world: { ...fresh.world, aphids: found } },
-        first.clock,
-      );
-      const herds = () => game.port.query({ type: 'Aphids' });
-      frames.frames(2 * FPS);
-      expect(stateOf(game, 'aphidColony')).toBe('open');
-      game.port.send({ type: 'StartProject', upgrade: 'aphidColony' });
-      game.port.send({ type: 'DebugSetBioScale', scale: TIME_BALANCE.debug.maxBioScale });
-      for (let s = 0; s < 120 && stateOf(game, 'aphidColony') !== 'done'; s++) frames.frames(FPS);
-      game.port.send({ type: 'DebugSetBioScale', scale: null });
-      expect(stateOf(game, 'aphidColony')).toBe('done');
-      for (let s = 0; s < 10 && herds()?.colonies.length !== 2; s++) frames.frames(FPS);
-      const settled = herds()?.colonies.find((c) => c.plant === 1);
-      expect(settled?.count).toBe(6);
-      expect(settled?.known).toBe(true);
+      const { game, frames, herds } = madeAphidColony();
+      // The first plant's tenders walk six aphids over, one at a time (M2-08c).
+      const { agents } = game.work.labor;
+      const aphidCode = carryCode('aphid');
+      let carriers = 0;
+      let seconds = 0;
+      for (; seconds < 120 * 60 && newColony(herds) < 6; seconds++) {
+        frames.frames(FPS);
+        for (let a = 0; a < agents.count; a++) {
+          if (agents.step[a] === STEP_CARRY_APHID && agents.carryKind[a] === aphidCode) carriers++;
+        }
+      }
+      expect(carriers).toBeGreaterThan(0);
+      expect(newColony(herds)).toBeGreaterThanOrEqual(6);
+      expect(herds()?.colonies.find((c) => c.plant === 1)?.known).toBe(true);
+      // The new colony's tending is posted as work.
+      expect(game.work.labor.jobs.find('tendAphids', 1)).not.toBeNull();
       const save = (game.port as LocalSimulationPort).save(game.loop.pendingMs);
       expect(save.world.aphids?.map((c) => c.plant)).toEqual([0, 1]);
     },
     SLOW_MS,
   );
+
+  it(
+    'away, the tenders’ trips between the plants carry them in about the time the walking ants take (M2-08c)',
+    () => {
+      const { game, frames, herds } = madeAphidColony();
+      let minutes = 0;
+      for (; minutes < 240 && newColony(herds) < 6; minutes += 5) {
+        game.debug?.away.controller.jump(5);
+        frames.frame();
+      }
+      expect(newColony(herds)).toBe(6);
+      // The walking ants take about 10 minutes (the test above).
+      expect(minutes).toBeGreaterThanOrEqual(5);
+      expect(minutes).toBeLessThanOrEqual(20);
+      // One long absence carries them as the short ones do.
+      const once = madeAphidColony();
+      once.game.debug?.away.controller.jump(minutes + 10);
+      once.frames.frame();
+      expect(newColony(once.herds)).toBe(6);
+    },
+    SLOW_MS,
+  );
 });
+
+/** Whole aphids on the second dandelion. */
+function newColony(herds: () => { colonies: readonly { plant: number; count: number }[] } | null) {
+  return herds()?.colonies.find((c) => c.plant === 1)?.count ?? 0;
+}
+
+/**
+ * A garden whose scouts have found the first colony (that takes them half an hour of play), its
+ * second dandelion still empty, and the aphid colony upgrade made.
+ */
+function madeAphidColony() {
+  const first = boot();
+  const fresh = (first.game.port as LocalSimulationPort).save(first.game.loop.pendingMs);
+  expect(fresh.world.aphids?.map((c) => c.plant)).toEqual([0]);
+  const found = fresh.world.aphids?.map((c) => ({ ...c, known: true })) ?? null;
+  const { game, frames } = resumeAt(
+    { ...fresh, world: { ...fresh.world, aphids: found } },
+    first.clock,
+  );
+  const herds = () => game.port.query({ type: 'Aphids' });
+  // A scout that finds them posts their job; the edited save skipped that.
+  const { jobs } = game.work.labor;
+  if (!jobs.find('tendAphids', 0)) jobs.post('tendAphids', 0, 4);
+  frames.frames(2 * FPS);
+  expect(stateOf(game, 'aphidColony')).toBe('open');
+  game.port.send({ type: 'StartProject', upgrade: 'aphidColony' });
+  game.port.send({ type: 'DebugSetBioScale', scale: TIME_BALANCE.debug.maxBioScale });
+  for (let s = 0; s < 120 && stateOf(game, 'aphidColony') !== 'done'; s++) frames.frames(FPS);
+  game.port.send({ type: 'DebugSetBioScale', scale: null });
+  expect(stateOf(game, 'aphidColony')).toBe('done');
+  return { game, frames, herds };
+}

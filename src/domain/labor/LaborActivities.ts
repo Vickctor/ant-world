@@ -13,6 +13,7 @@ import {
   STATE_MOVING,
   STATE_WORKING,
   STEP_APPROACH,
+  STEP_CARRY_APHID,
   STEP_CARRY_BROOD,
   STEP_DOZE,
   STEP_DROP_BROOD,
@@ -25,6 +26,7 @@ import {
   STEP_PATROL,
   STEP_PICK_BROOD,
   STEP_PICK_WASTE,
+  STEP_PLACE_APHID,
   STEP_RETURN,
   STEP_TAKE,
   STEP_TEND,
@@ -151,4 +153,6 @@ const KIND_OF_STEP: Readonly<Partial<Record<number, ActivityKind>>> = {
   [STEP_CARRY_BROOD]: 'carryingBrood',
   [STEP_DROP_BROOD]: 'droppingBrood',
   [STEP_LEAVE]: 'leaving',
+  [STEP_CARRY_APHID]: 'carryingAphid',
+  [STEP_PLACE_APHID]: 'placingAphid',
 };

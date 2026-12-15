@@ -121,6 +121,12 @@ export class AphidColony implements Hashable {
     this.#count -= n;
   }
 
+  /** Ants put `n` more down here (M2-08c). */
+  add(n: number): void {
+    if (!(n > 0) || !Number.isFinite(n)) throw new RangeError(`Cannot add ${n} aphids`);
+    this.#count += n;
+  }
+
   /** A scout found them; false when the colony knew of them already. */
   discover(): boolean {
     if (this.#known) return false;
@@ -200,9 +206,9 @@ export class AphidColonies implements Hashable {
 
   /**
    * Settles `count` aphids the ants carried to empty `plant` (M2-08b), known to the colony from
-   * the start and brought up to garden time `worldMs`.
+   * the start and brought up to garden time `worldMs` (the first colony's).
    */
-  settle(plant: number, count: number, worldMs: number): AphidColony {
+  settle(plant: number, count: number, worldMs: number | null): AphidColony {
     if (this.byPlant(plant)) throw new RangeError(`Plant ${plant} has aphids already`);
     const colony = new AphidColony({ plant, count, honeydewMg: 0, known: true, worldMs });
     this.#colonies.push(colony);

@@ -34,7 +34,7 @@ A faj számainak változását ([ADR-0022](0022-keszletek-es-merok.md)) ez az AD
 
 ### Elfogadási görbék
 
-Ezek a `tests/scenario/summerWeek.test.ts` határai. A `pnpm test` egy seedet futtat módonként, a `pnpm balance` hármat, és kiírja a napi görbét.
+Ezek a `tests/support/summerWeekCheck.ts` határai (módonként külön tesztfájl, hogy párhuzamosan fussanak). A `pnpm test` egy seedet futtat módonként, a `pnpm balance` hármat, és kiírja a napi görbét.
 
 | Mód | Létszám a 7. napon | Üres fehérje (63 ránézésből) | Üres cukor | A cukortöbblet felső határa |
 | --- | --- | --- | --- | --- |

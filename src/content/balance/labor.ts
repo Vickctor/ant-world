@@ -70,6 +70,11 @@ export const LABOR_BALANCE = {
     maxTripMs: 8 * 60_000,
     /** At most this many ants tend one plant's aphids at once. */
     maxSlots: 8,
+    /**
+     * Putting an aphid down on its new plant (M2-08c, estimate): the ant sets it on the stalk
+     * and drums it a moment, as it does at the first plant.
+     */
+    placeAphidMs: 5_000,
   },
   /**
    * Carrying the nest's waste out to the midden (M1-10, ADR-0028). Lasius niger keeps its

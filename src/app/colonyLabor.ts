@@ -45,6 +45,7 @@ import { REGION_NEST } from '@domain/world/Region';
 import type { SurfaceFood } from '@domain/world/SurfaceFood';
 import type { Zone } from '@domain/world/Zone';
 import { type AwayLabor, type AwayLaborInput, createAwayLabor } from './awayLabor';
+import { gardenAphidMove } from './gardenAphidMove';
 import { joinGraphs, type LaborGraphs, seatsOf } from './laborGraphs';
 import { colonyPlaces } from './laborPlaces';
 
@@ -189,6 +190,7 @@ function awayLabor(
     garden: input.ground.blueprint,
     pacer: input.pacer ?? null,
     rng: input.rng,
+    aphidMove: gardenAphidMove(),
   });
 }
 
@@ -263,6 +265,7 @@ function colonyBrain(
       queenPauseMs: COLONY_WANDER.queen.pauseMs,
     },
     rng: input.rng,
+    aphidMove: gardenAphidMove(),
   });
 }
 

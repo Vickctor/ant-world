@@ -459,7 +459,13 @@ A kert, a kolónia és az irányítás egy előre kiásott fészekkel készül e
   - Távolléti pár: az áthordás térbeli munka, a mért útidőből.
   - Elfogadás: a kész telep a mentésben megmarad, és mézharmatot ad; a régi mentés egy üres második növénnyel töltődik be (teszt).
   - Kipróbálás: elindítod az új telepet, és a hangyák tetveket visznek a másik növényre.
-  - Eredmény ([ADR-0051](adr/0051-uj-leveltetu-telep.md)): a kert bal oldalán, a fűben egy második pitypang áll, tetű nélkül. A negyedik fejlesztés („Új levéltetű-telep”, a „Levéltetvek” bélyeg nyitja, 3 mg cukor és 4 dolgozónap) elkészültekor a hangyák 6 tetűt átvisznek rá; az első növényen legalább 4 marad. Az új telep nő, mézharmatot ad, és a mentésben megmarad. 24-es séma; a régi mentés üres második növénnyel töltődik be. Eltérés a tervtől: az áthordás munkáját a fejlesztés dolgozónapjai adják, látható hordók nincsenek, ezért távolléti pár sem kell.
+  - Eredmény ([ADR-0051](adr/0051-uj-leveltetu-telep.md)): a kert bal oldalán, a fűben egy második pitypang áll, tetű nélkül. A negyedik fejlesztés („Új levéltetű-telep”, a „Levéltetvek” bélyeg nyitja, 3 mg cukor és 4 dolgozónap) elkészültekor a hangyák 6 tetűt átvisznek rá; az első növényen legalább 4 marad. Az új telep nő, mézharmatot ad, és a mentésben megmarad. 24-es séma; a régi mentés üres második növénnyel töltődik be. Eltérés a tervtől: az áthordás munkáját a fejlesztés dolgozónapjai adják, látható hordók nincsenek, ezért távolléti pár sem kell. A látható áthordás az M2-08c-be került.
+- [x] **M2-08c Látható levéltetű-hordás** · `m2-08c-aphid-carriers`
+  - Beszúrt lépés (a tulajdonos kérésére az M2-08b után): a hangyák egyesével, láthatóan viszik át a tetveket az új növényre.
+  - Távolléti pár: az első növény fejőinek idejéből, a két növény közti útidővel.
+  - Elfogadás: élőben és távollétben nagyjából ugyanannyi idő alatt ér át a hat tetű (forgatókönyvteszt), és az új telepnek lesznek fejői.
+  - Kipróbálás: elindítod az új telepet, és nézed, ahogy a hangyák rágóval viszik a tetveket a másik pitypangra.
+  - Eredmény ([ADR-0052](adr/0052-latszo-levelteto-hordas.md)): az első telep üres begyű fejője felvesz egy tetvet, átviszi, és leteszi; egyszerre annyian mennek, ahány tetű hiányzik. Élőben és távollétben is kb. 10 perc a hat tetű. Az első letételkor felkerül az új telep fejőmunkája (eddig élőben hiányzott). Mellékesen javult a navigáció: a megrakott hangya eddig elakadhatott egy növény tövében, ahol a tőlevél a szárba fordul. Sémaváltás nincs.
 - [x] **M2-09 Kiegyensúlyozás I** · `m2-09-balance`
   - Forgatókönyvtesztek módonként egy szimulált nyári hétre; a véletlen élelem, a levéltetvek és a fejlesztések árának hangolása a `content/balance` alatt.
   - Elfogadás: a várt létszám- és tartalékgörbe módonként egy hét alatt a tűréshatáron belül.
