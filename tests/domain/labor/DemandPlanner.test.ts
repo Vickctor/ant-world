@@ -1,6 +1,7 @@
 import { APHID_BALANCE } from '@content/balance/aphids';
 import { FOOD_BALANCE } from '@content/balance/food';
 import { LABOR_BALANCE } from '@content/balance/labor';
+import { UPGRADE_BALANCE } from '@content/balance/upgrades';
 import { Waste } from '@domain/colony/Waste';
 import { DemandPlanner } from '@domain/labor/DemandPlanner';
 import { JobBoard } from '@domain/labor/JobBoard';
@@ -10,6 +11,7 @@ import { FoodItem, type FoodItemData, type FoodLoad } from '@domain/world/FoodIt
 import { MarkRegistry } from '@domain/world/MarkRegistry';
 import { SurfaceFood } from '@domain/world/SurfaceFood';
 import { describe, expect, it } from 'vitest';
+import { testColony } from '../../support/colonyFixtures';
 
 const NATURES = foodNatures(FOOD_BALANCE.kinds);
 const planner = new DemandPlanner(NATURES, LABOR_BALANCE, APHID_BALANCE);
@@ -182,5 +184,22 @@ describe('DemandPlanner', () => {
     expect(planner.wasteOf('honeydew', 1)).toBe(0);
     expect(planner.wasteOf('apple', 1)).toBe(0);
     expect(planner.wasteOf('insect', 0)).toBe(0);
+  });
+
+  it('calls more haulers to big food once the stronger recruitment is made (M2-08)', () => {
+    const own = new DemandPlanner(NATURES, LABOR_BALANCE, APHID_BALANCE);
+    const colony = testColony();
+    const apple = piece(4, 'apple', { scale: 3 });
+    own.recruitFor(colony);
+    const before = own.slotsFor(apple);
+    expect(before).toBe(LABOR_BALANCE.maxSlots);
+    colony.projects.start('strongRecruit');
+    colony.projects.advance(1);
+    own.recruitFor(colony);
+    expect(own.slotsFor(apple)).toBe(
+      Math.round(LABOR_BALANCE.maxSlots * UPGRADE_BALANCE.upgrades.strongRecruit.haulBoost),
+    );
+    // A crumb still calls only as many as it has trips.
+    expect(own.slotsFor(piece(5, 'biscuit'))).toBe(3);
   });
 });

@@ -25,6 +25,8 @@ export interface AntStory {
   readonly leaving?: boolean;
   /** One of the player's five favourites (M2-07d, schema 20). */
   readonly favourite?: boolean;
+  /** How much it carries, 1 for the usual size (M2-08, schema 23): well-fed larvae grow bigger. */
+  readonly size?: number;
 }
 
 /**
@@ -39,6 +41,8 @@ export class Ant implements Hashable {
   readonly bornAt: BioMs;
   /** What it has done so far (M2-03): its card shows it. */
   readonly life: AntLife;
+  /** How much it carries, 1 for a worker of the usual size (M2-08). */
+  readonly size: number;
   #name: string;
   #familiar: boolean;
   #leaving: boolean;
@@ -52,6 +56,9 @@ export class Ant implements Hashable {
     this.bornAt = bornAt;
     this.#name = name;
     this.life = new AntLife(story.life);
+    const size = story.size ?? 1;
+    if (!(size > 0 && size < 4)) throw new RangeError(`Bad ant size ${size}`);
+    this.size = size;
     this.#familiar = story.familiar ?? false;
     this.#leaving = story.leaving ?? false;
     this.#favourite = story.favourite ?? false;
@@ -113,6 +120,7 @@ export class Ant implements Hashable {
       .bool(this.#familiar)
       .bool(this.#leaving)
       .bool(this.#favourite)
+      .float64(this.size)
       .add(this.life);
   }
 }

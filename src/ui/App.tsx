@@ -40,6 +40,7 @@ import { SettingsMenu, type SettingsMenuProps } from './screens/SettingsMenu';
 import { StampNoticeCard } from './screens/StampNoticeCard';
 import { SaveFallbackNotice } from './screens/saves/SaveFallbackNotice';
 import { SavesPage } from './screens/saves/SavesPage';
+import { UpgradesSheet, type UpgradesSheetProps } from './screens/upgrades/UpgradesSheet';
 import { ViewSwitch } from './screens/ViewSwitch';
 import './styles/tokens.css';
 import './styles/paper.css';
@@ -102,6 +103,8 @@ export interface AppProps {
     readonly onChooseNote?: (option: NoteOption) => void;
     readonly onDismissNote?: () => void;
   };
+  /** The upgrades (M2-08); omitted where the colony cannot make any. */
+  readonly upgrades?: UpgradesSheetProps['upgrades'];
   /** Catching an absence up (M2-05); omitted where nothing is caught up. */
   readonly catchUp?: ViewModelSource<CatchUpViewModel>;
   /** Starting a new colony over this one (M2-03); omitted where that cannot be done. */
@@ -112,7 +115,7 @@ export interface AppProps {
 
 /** Root of the game UI: the 3D garden fills the background, the HUD sits on top. */
 export function App(props: AppProps) {
-  const { view, antCard, directives, newGame, saves, scene, catchUp, journal } = props;
+  const { view, antCard, directives, upgrades, newGame, saves, scene, catchUp, journal } = props;
   const [asking, setAsking] = useState(false);
   const [savesOpen, setSavesOpen] = useState(false);
   const [book, setBook] = useState<BookState>(BOOK_CLOSED);
@@ -137,6 +140,7 @@ export function App(props: AppProps) {
         {directives && (
           <ColonyPanel panel={directives.presenter} controller={directives.controller} />
         )}
+        {upgrades && <UpgradesSheet upgrades={upgrades} />}
         {journal && (
           <FieldJournal
             book={book}

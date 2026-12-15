@@ -2,6 +2,7 @@ import type { WeatherKind } from '../climate/Weather';
 import type { BroodStage } from '../colony/Brood';
 import type { ShareTable } from '../labor/WorkShares';
 import type { NoteOption } from '../notes/NoteOption';
+import type { UpgradeId } from '../projects/Upgrade';
 import type { GamePhase } from '../time/GamePhase';
 import type { FoodKind } from '../world/FoodItem';
 import type { MarkKind } from '../world/MarkRegistry';
@@ -108,7 +109,9 @@ export type Command =
       readonly radiusMm: number;
     }
   /** Takes mark `markId` away (M1-08). */
-  | { readonly type: 'ClearMark'; readonly markId: number };
+  | { readonly type: 'ClearMark'; readonly markId: number }
+  /** Starts making upgrade `upgrade` (M2-08). */
+  | { readonly type: 'StartProject'; readonly upgrade: UpgradeId };
 
 export type CommandType = Command['type'];
 
@@ -123,6 +126,10 @@ export const REJECTION_CODES = [
   'near-entrance',
   'outside-garden',
   'no-occasion',
+  /** An upgrade's stamp is not earned yet (M2-08). */
+  'locked',
+  /** Another upgrade is under way (M2-08). */
+  'busy',
 ] as const;
 
 /** Why a command was rejected; the UI maps each code to a message. */

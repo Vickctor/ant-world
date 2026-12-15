@@ -38,6 +38,8 @@ export interface AntCardModel {
   readonly life: AntLifeStory;
   /** On its way out of the garden for good (where nobody dies). */
   readonly leaving: boolean;
+  /** How much more it carries than a usual worker, per cent (M2-08: well-fed larvae). */
+  readonly biggerPercent: number;
   /**
    * One of the player's favourites (M2-07d), and whether the star can be given: five are the
    * most, and a memory keeps its star but cannot be given one.
@@ -125,6 +127,7 @@ export class AntCardPresenter extends Presenter<AntCardViewModel> {
       young: activity?.young ?? null,
       life: lifeStory(ant),
       leaving: ant.leaving,
+      biggerPercent: ant.biggerPercent,
       favourite: ant.favourite,
       canStar: !gone && (ant.favourite || starsLeft(port)),
       gone: gone ? { cause: gone.cause, daysAgo: days(gone.at, now) } : null,
@@ -183,6 +186,7 @@ function sameCard(a: AntCardModel | null, b: AntCardModel): a is AntCardModel {
     a.food === b.food &&
     a.young === b.young &&
     a.leaving === b.leaving &&
+    a.biggerPercent === b.biggerPercent &&
     a.favourite === b.favourite &&
     a.canStar === b.canStar &&
     a.gone?.cause === b.gone?.cause &&

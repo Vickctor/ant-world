@@ -32,6 +32,7 @@ import { SettingsPresenter } from '@application/presenters/SettingsPresenter';
 import { StampNoticePresenter } from '@application/presenters/StampNoticePresenter';
 import { StampsPresenter } from '@application/presenters/StampsPresenter';
 import { StatsPresenter } from '@application/presenters/StatsPresenter';
+import { UpgradesPresenter } from '@application/presenters/UpgradesPresenter';
 import { ViewPresenter } from '@application/presenters/ViewPresenter';
 import type { SimulationPort } from '@application/SimulationPort';
 import { COLONY_ROOM } from '@content/balance/colony';
@@ -54,6 +55,8 @@ export interface Presenters {
   readonly antCard: AntCardPresenter;
   readonly directives: ColonyController;
   readonly directivesPresenter: DirectivesPresenter;
+  /** The upgrades panel (M2-08). */
+  readonly upgrades: UpgradesPresenter;
   readonly settings: SettingsController;
   readonly settingsPresenter: SettingsPresenter;
   /** The news of the ants the player knew (M2-03). */
@@ -103,28 +106,11 @@ export function assemblePresenters(
   const settings = new SettingsController(port, platform.settings ?? null);
   const settingsPresenter = new SettingsPresenter(port, settings);
   const departures = new DeparturesPresenter(port, HUD_BALANCE.departureNotice);
+  const upgrades = new UpgradesPresenter(port);
   const journal = journalPresenters(port, catchUp, departures, settings);
   const catchUpPresenter = new CatchUpPresenter(catchUp);
-  for (const presenter of [
-    hud,
-    viewPresenter,
-    antCard,
-    directivesPresenter,
-    settingsPresenter,
-    departures,
-    journal.summary,
-    journal.closing,
-    journal.notes,
-    journal.stamps,
-    journal.stampNotice,
-    journal.observations,
-    journal.chronicle,
-    journal.queen,
-    journal.favourites,
-    journal.stats,
-    journal.gauges,
-    catchUpPresenter,
-  ]) {
+  const screen = [hud, viewPresenter, antCard, directivesPresenter, upgrades, settingsPresenter];
+  for (const presenter of [...screen, departures, ...Object.values(journal), catchUpPresenter]) {
     scheduler.add(presenter);
   }
   return {
@@ -135,6 +121,7 @@ export function assemblePresenters(
     antCard,
     directives,
     directivesPresenter,
+    upgrades,
     settings,
     settingsPresenter,
     departures,

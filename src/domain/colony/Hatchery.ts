@@ -1,3 +1,4 @@
+import { UPGRADE_BALANCE } from '@content/balance/upgrades';
 import type { EventSink } from '../core/DomainEvent';
 import type { BioMs } from '../core/units';
 import { Ant } from './Ant';
@@ -32,8 +33,12 @@ export class ColonyHatchery implements Hatchery {
   hatch(colony: Colony, count: number, bornAt: BioMs, events: EventSink): number {
     const { population } = colony;
     const room = Math.max(0, Math.min(count, this.#capacity - population.size));
+    // As big as the larvae were fed lately (M2-08: the well-fed larvae upgrade).
+    const size = 1 + UPGRADE_BALANCE.upgrades.larvaFeast.sizeGain * colony.projects.richness;
     for (let n = 0; n < room; n++) {
-      const ant = new Ant(population.takeId(), 'worker', bornAt, this.#names.worker(population));
+      const ant = new Ant(population.takeId(), 'worker', bornAt, this.#names.worker(population), {
+        size,
+      });
       population.add(ant);
       events.emit({ type: 'AntHatched', antId: ant.id });
     }

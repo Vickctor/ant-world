@@ -1,0 +1,60 @@
+/**
+ * The colony's upgrades (M2-08, ADR-0049): what each one is, what the real ants do then, and
+ * where that comes from. The numbers behind them are estimates, and the texts say so.
+ */
+export const HU_UPGRADES = {
+  title: 'Fejlesztések',
+  label: 'A kolónia fejlesztései',
+  openHint: 'Mire fordítsa a kolónia a többletét',
+  surplus: 'Többlet: {sugar} mg cukor, {protein} mg fehérje',
+  surplusHint:
+    'A készletnek az a része, ami a kolónia kb. húsz napi szükségletén felül van. Fejlesztés csak ebből épülhet, a kolónia a maga élelmét nem költi el.',
+  intro:
+    'A fejlesztést a hangyák valósítják meg: a dolgozók idejének egy része és a többlet megy rá, amíg el nem készül. Egyszerre egy készül.',
+  area: {
+    nest: 'Fészek és építmények',
+    aphids: 'Levéltetű-gazdálkodás',
+    workers: 'Dolgozók és fiókák',
+    foraging: 'Gyűjtés és útvonalak',
+  },
+  later: {
+    nest: 'A földből épülő kamrák az ásással jönnek.',
+    aphids: 'Az új levéltetű-telep a következő lépésben jön.',
+  },
+  cost: 'Anyag: {sugar} mg cukor, {protein} mg fehérje',
+  state: {
+    locked: 'Nyitja: „{stamp}” bélyeg',
+    open: 'Elkezdhető',
+    waiting: 'Előbb a mostani készül el',
+    building: 'Készül: {percent}%',
+    done: 'Kész',
+  },
+  starving: 'Nincs többlet: a munka áll, amíg a készlet fel nem töltődik.',
+  start: 'Elkezdjük',
+  more: 'Bővebben',
+  less: 'Kevesebb',
+  source: 'Forrás: {source}',
+  item: {
+    larvaFeast: {
+      name: 'Bőven etetett lárvák',
+      short:
+        'A dajkák több fehérjét adnak a lárváknak. Belőlük nagyobb dolgozók kelnek, akik többet visznek.',
+      more: 'A hangyáknál a lárva táplálása dönti el, mekkora dolgozó lesz belőle: a jobban etetett lárvából nagyobb hangya kel. A hatás a következő nemzedéknél látszik, és amíg tart, a lárvák több fehérjét esznek. A mértékek becslések.',
+      source:
+        'Wheeler, D. E. (1986): Developmental and physiological determinants of caste in social Hymenoptera. American Naturalist 128.',
+    },
+    queenCare: {
+      name: 'A királynő kiemelt ellátása',
+      short: 'Több dajka marad a királynő mellett, és több ételt kap. Így többet petézik.',
+      more: 'A királynőt a dolgozók etetik, és hogy hány petét rak, az attól is függ, mennyi és milyen ételt kap, főleg fehérjét. A kiemelt ellátás állandó többletfogyasztással jár: ha a készlet elfogy, a hatás is. A mértékek becslések.',
+      source: 'Hölldobler, B. és Wilson, E. O. (1990): The Ants. Harvard University Press.',
+    },
+    strongRecruit: {
+      name: 'Erősebb toborzás',
+      short: 'Egy nagy ételhez több gyűjtő indul egyszerre, így hamarabb hazakerül.',
+      more: 'A fekete kertihangya illatnyommal toborozza a társait. A jobb és nagyobb ételhez erősebb nyomot húz, és több gyűjtő követi. A játékban egy étel körül több hordó dolgozhat egyszerre. A mérték becslés.',
+      source:
+        'Beckers, R., Deneubourg, J.-L. és Goss, S. (1993): Modulation of trail laying in the ant Lasius niger according to food quality. Journal of Insect Behavior 6; Mailleux, A.-C., Deneubourg, J.-L. és Detrain, C. (2000): How do ants assess food volume? Animal Behaviour 59.',
+    },
+  },
+} as const;

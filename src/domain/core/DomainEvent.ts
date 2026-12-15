@@ -3,6 +3,7 @@ import type { Caste } from '../colony/Ant';
 import type { DepartureCause } from '../colony/Departed';
 import type { ObservationId } from '../progress/Observation';
 import type { StampId } from '../progress/Stamp';
+import type { UpgradeId } from '../projects/Upgrade';
 import type { RejectionCode } from '../sim/Command';
 import type { GamePhase } from '../time/GamePhase';
 import type { FoodKind } from '../world/FoodItem';
@@ -32,6 +33,10 @@ export type DomainEvent =
     }
   /** A scout brought news of it home: the colony goes for it (M1-06). */
   | { readonly type: 'FoodFound'; readonly id: number; readonly kind: FoodKind }
+  /** The colony began making an upgrade (M2-08). */
+  | { readonly type: 'UpgradeStarted'; readonly upgrade: UpgradeId }
+  /** The colony finished an upgrade (M2-08). */
+  | { readonly type: 'UpgradeDone'; readonly upgrade: UpgradeId }
   /** The ants carried all of it home. */
   | { readonly type: 'FoodEaten'; readonly id: number; readonly kind: FoodKind }
   /** A scout brought home honeydew from a plant's aphids: the colony tends them (M1-07). */

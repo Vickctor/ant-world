@@ -24,6 +24,7 @@ import { WorkShares } from '../labor/WorkShares';
 import { TemporaryDirectives } from '../notes/TemporaryDirectives';
 import { MilestoneTracker } from '../progress/MilestoneTracker';
 import { ObservationLog } from '../progress/ObservationLog';
+import { ColonyProjects } from '../projects/ColonyProjects';
 import { VoxelGrid } from '../soil/VoxelGrid';
 import { DayCycle } from '../time/DayCycle';
 import { GameClock } from '../time/GameClock';
@@ -116,6 +117,7 @@ function restoreColony(saved: SavedColony): Colony {
       corpses: new Corpses(saved.corpses),
       departed: new Departed(MORTALITY_BALANCE.rememberedAnts, saved.departed),
       record: new ColonyRecord(saved.record),
+      projects: new ColonyProjects(saved.projects),
     },
   );
 }

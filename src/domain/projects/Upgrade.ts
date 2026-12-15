@@ -1,0 +1,30 @@
+import { UPGRADE_BALANCE } from '@content/balance/upgrades';
+import type { Resource } from '../colony/Stores';
+import type { StampId } from '../progress/Stamp';
+
+/** The colony's upgrades (M2-08, ADR-0049), in the panel's order. */
+export const UPGRADE_IDS = ['larvaFeast', 'queenCare', 'strongRecruit'] as const;
+export type UpgradeId = (typeof UPGRADE_IDS)[number];
+
+/** The four areas of the upgrades panel (ADR-0034); some fill in later steps. */
+export const UPGRADE_AREAS = ['nest', 'aphids', 'workers', 'foraging'] as const;
+export type UpgradeArea = (typeof UPGRADE_AREAS)[number];
+
+/** What an upgrade asks for, as the content gives it. */
+export interface UpgradeCost {
+  readonly area: UpgradeArea;
+  /** The stamp that opens it. */
+  readonly gate: StampId;
+  readonly cost: Readonly<Record<Extract<Resource, 'sugar' | 'protein'>, number>>;
+  readonly workerDays: number;
+}
+
+/** Whether `value` names an upgrade. */
+export function isUpgradeId(value: unknown): value is UpgradeId {
+  return typeof value === 'string' && (UPGRADE_IDS as readonly string[]).includes(value);
+}
+
+/** What upgrade `id` asks for. */
+export function upgradeCost(id: UpgradeId): UpgradeCost {
+  return UPGRADE_BALANCE.upgrades[id];
+}

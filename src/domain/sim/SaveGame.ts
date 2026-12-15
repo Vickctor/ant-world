@@ -15,6 +15,7 @@ import type { ShareTable } from '../labor/WorkShares';
 import type { SavedShift } from '../notes/TemporaryDirectives';
 import type { SavedStamps } from '../progress/MilestoneTracker';
 import type { SavedObservations } from '../progress/ObservationLog';
+import type { SavedProjects } from '../projects/ColonyProjects';
 import type { SoilMaterialId } from '../soil/SoilMaterial';
 import type { SavedDay } from '../time/DayCycle';
 import type { GamePhase } from '../time/GamePhase';
@@ -29,7 +30,7 @@ import type { SystemTiming } from './SystemScheduler';
  * refused (ADR-0018). Raising it needs a migration and a golden save of the old version
  * (`tests/golden-saves`).
  */
-export const SAVE_SCHEMA_VERSION = 22;
+export const SAVE_SCHEMA_VERSION = 23;
 
 /**
  * The whole model as plain data: what `serialize` writes and `hydrate` reads. Typed arrays
@@ -165,6 +166,8 @@ export interface SavedColony {
   readonly departed: readonly DepartedAnt[];
   /** The most workers and how many hatched (schema 15, M2-06). */
   readonly record: SavedRecord;
+  /** Its upgrades, made and under way (schema 23, M2-08). */
+  readonly projects: SavedProjects;
 }
 
 /** The stores in mg; `water` is null in a save from before M1-09 (schema 8), which gets the
@@ -192,6 +195,8 @@ export interface SavedAnt {
   readonly leaving: boolean;
   /** One of the player's favourites (M2-07d, schema 20). */
   readonly favourite: boolean;
+  /** How much it carries, 1 for the usual size (schema 23, M2-08). */
+  readonly size: number;
   /** The queen's condition, 0 … 1 (schema 14); null for every other caste. */
   readonly condition: number | null;
 }

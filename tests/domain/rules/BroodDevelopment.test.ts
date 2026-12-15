@@ -1,4 +1,5 @@
 import { BROOD_BALANCE } from '@content/balance/brood';
+import { UPGRADE_BALANCE } from '@content/balance/upgrades';
 import { ANT_NAMES_HU } from '@content/names/antNames';
 import { LASIUS_NIGER } from '@content/species/lasiusNiger';
 import { STAGE_EGG, STAGE_LARVA, STAGE_PUPA } from '@domain/colony/Brood';
@@ -150,5 +151,26 @@ describe('BroodDevelopment', () => {
     expect(colony.brood.count(STAGE_PUPA)).toBe(2);
     expect(colony.brood.progressAt(0)).toBe(1);
     expect(context.told).toHaveLength(1);
+  });
+
+  it('grows bigger workers from richly fed larvae (M2-08)', () => {
+    const plain = withEggs(4);
+    const rich = withEggs(4);
+    rich.colony.projects.start('larvaFeast');
+    rich.colony.projects.advance(1);
+    const protein = (c: Colony) => c.stores.amount('protein');
+    applyInSteps(development(), plain.context, days(TOTAL_DAYS + 1), 200);
+    applyInSteps(development(), rich.context, days(TOTAL_DAYS + 1), 200);
+    // The well-fed larvae ate more protein.
+    expect(protein(rich.colony)).toBeLessThan(protein(plain.colony));
+    const newest = (c: Colony) =>
+      c.population.agents.filter((ant) => ant.caste === 'worker' && ant.bornAt > 0);
+    expect(newest(plain.colony).map((ant) => ant.size)).toEqual([1, 1, 1, 1]);
+    const sizes = newest(rich.colony).map((ant) => ant.size);
+    expect(sizes).toHaveLength(4);
+    // Fed richly for their whole larval stage: most of the upgrade's size.
+    for (const size of sizes)
+      expect(size).toBeGreaterThan(1 + 0.8 * UPGRADE_BALANCE.upgrades.larvaFeast.sizeGain);
+    expect(rich.colony.workerSize).toBeGreaterThan(plain.colony.workerSize);
   });
 });

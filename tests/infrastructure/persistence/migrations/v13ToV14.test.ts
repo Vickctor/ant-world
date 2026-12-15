@@ -11,6 +11,7 @@ import { V14_TO_V15 } from '@infrastructure/persistence/migrations/v14ToV15';
 import { V18_TO_V19 } from '@infrastructure/persistence/migrations/v18ToV19';
 import { V19_TO_V20 } from '@infrastructure/persistence/migrations/v19ToV20';
 import { V20_TO_V21 } from '@infrastructure/persistence/migrations/v20ToV21';
+import { V22_TO_V23 } from '@infrastructure/persistence/migrations/v22ToV23';
 import { describe, expect, it } from 'vitest';
 import { runSteps, sampleSave, saveTestSimulation } from '../../../support/saveFixtures';
 import { MATERIALS } from '../../../support/soilFixtures';
@@ -166,8 +167,10 @@ describe('V13_TO_V14', () => {
 
     // Schema 15's additions (M2-06) come from the next step of the chain.
     const parsed = parseSaveGame(
-      V20_TO_V21.migrate(
-        V19_TO_V20.migrate(V18_TO_V19.migrate(V14_TO_V15.migrate(V13_TO_V14.migrate(old)))),
+      V22_TO_V23.migrate(
+        V20_TO_V21.migrate(
+          V19_TO_V20.migrate(V18_TO_V19.migrate(V14_TO_V15.migrate(V13_TO_V14.migrate(old)))),
+        ),
       ),
       MATERIALS,
     );
@@ -191,9 +194,11 @@ describe('V13_TO_V14', () => {
 
   it('loads the old game: the queen is well, nobody has died, and it runs on', () => {
     const parsed = parseSaveGame(
-      V20_TO_V21.migrate(
-        V19_TO_V20.migrate(
-          V18_TO_V19.migrate(V14_TO_V15.migrate(V13_TO_V14.migrate(asVersion13(sampleSave())))),
+      V22_TO_V23.migrate(
+        V20_TO_V21.migrate(
+          V19_TO_V20.migrate(
+            V18_TO_V19.migrate(V14_TO_V15.migrate(V13_TO_V14.migrate(asVersion13(sampleSave())))),
+          ),
         ),
       ),
       MATERIALS,

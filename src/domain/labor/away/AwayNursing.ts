@@ -1,5 +1,6 @@
 import { BROOD_STAGES, type BroodStage } from '../../colony/Brood';
 import type { Colony } from '../../colony/Colony';
+import { queenNurses } from '../queenNurses';
 
 /** Nursing while the colony is away (content/balance/labor.ts, away.ts). */
 export interface NursingBalance {
@@ -44,7 +45,7 @@ export class AwayNursing {
     brood.setNursing(nurses, wanted);
     this.#carry(colony, nurses, dtMs);
     if (brood.total <= 0) return 0;
-    const feeding = Math.max(0, nurses - (colony.queen ? this.#balance.queenNurses : 0));
+    const feeding = Math.max(0, nurses - queenNurses(this.#balance.queenNurses, colony));
     return (feeding * dtMs) / this.#balance.roundMs;
   }
 

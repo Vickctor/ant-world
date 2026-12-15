@@ -43,6 +43,7 @@ export function GameScreen(props: GameScreenProps) {
             ? { presenter: game.savesPage.presenter, controller: game.savesPage.controller }
             : undefined
         }
+        upgrades={picking ? game.upgrades : undefined}
         catchUp={game.catchUpPresenter}
         journal={journalProps(game)}
         newGame={{

@@ -135,7 +135,9 @@ export class Foraging implements Errand {
     }
     const kind = item.kind;
     const load = this.#load;
-    const taken = this.#ops.takeFood(item.id, this.#planner.freshLoadMg(kind), load, ctx.events);
+    // A bigger worker carries more (M2-08: the well-fed larvae upgrade).
+    const freshMg = this.#planner.freshLoadMg(kind) * (kit.agents.ants[i]?.size ?? 1);
+    const taken = this.#ops.takeFood(item.id, freshMg, load, ctx.events);
     if (taken <= 0) {
       kit.abort(i);
       return;

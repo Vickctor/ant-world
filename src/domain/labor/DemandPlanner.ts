@@ -1,3 +1,5 @@
+import { UPGRADE_BALANCE } from '@content/balance/upgrades';
+import type { Colony } from '../colony/Colony';
 import type { AphidBalance, AphidColonies, AphidColony } from '../world/AphidColony';
 import type { FoodItem, FoodKind } from '../world/FoodItem';
 import type { CarryMode } from '../world/FoodSpawner';
@@ -48,6 +50,7 @@ export class DemandPlanner {
   readonly #aphids: AphidBalance;
   readonly #plants: readonly PlantPlace[];
   readonly #midden: MiddenPlace | null;
+  #recruit = 1;
 
   constructor(
     natures: Readonly<Record<FoodKind, FoodNature>>,
@@ -61,6 +64,16 @@ export class DemandPlanner {
     this.#aphids = aphids;
     this.#plants = plants;
     this.#midden = midden;
+  }
+
+  /**
+   * How many ants a piece of food calls, from the colony's upgrades (M2-08): the stronger
+   * recruitment raises the limit. Live and away set it before their work.
+   */
+  recruitFor(colony: Colony): void {
+    this.#recruit = colony.projects.done('strongRecruit')
+      ? UPGRADE_BALANCE.upgrades.strongRecruit.haulBoost
+      : 1;
   }
 
   /** `litterMg`: what lies in the nest to carry out, its waste and its dead (mg; M2-03). */
@@ -136,7 +149,7 @@ export class DemandPlanner {
     const radius = this.radiusOf(item);
     const rim = Math.floor((2 * Math.PI * (radius + reachMm)) / rimMmPerAnt);
     const trips = Math.ceil(item.leftMg / this.tripMg(item.kind) - 1e-9);
-    return Math.max(1, Math.min(maxSlots, rim, trips));
+    return Math.max(1, Math.min(Math.round(maxSlots * this.#recruit), rim, trips));
   }
 
   /** The food (mg of sugar and protein) one trip brings home of `kind`. */

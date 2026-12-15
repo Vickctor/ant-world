@@ -1,5 +1,6 @@
 import { LocalSimulationPort } from '@application/LocalSimulationPort';
 import type { LossesParts } from '@application/queries/colonyAnswers';
+import { UpgradeAnswers } from '@application/queries/upgradeAnswers';
 import type { SnapshotBuffer } from '@application/SnapshotBuffer';
 import { APHID_BALANCE } from '@content/balance/aphids';
 import { BROOD_BALANCE } from '@content/balance/brood';
@@ -13,6 +14,7 @@ import { MORTALITY_BALANCE } from '@content/balance/mortality';
 import { NEEDS_BALANCE } from '@content/balance/needs';
 import { NOTES_BALANCE } from '@content/balance/notes';
 import { STAMP_BOOK } from '@content/balance/stamps';
+import { UPGRADE_BALANCE } from '@content/balance/upgrades';
 import { WASTE_BALANCE } from '@content/balance/waste';
 import { MOISTURE_BALANCE, WATER_BALANCE, WEATHER_BALANCE } from '@content/balance/weather';
 import { GARDEN_PATCH } from '@content/blueprints/gardenPatch';
@@ -44,6 +46,8 @@ import { ObservationSystem } from '@domain/progress/ObservationSystem';
 import { observationCommandHandlers } from '@domain/progress/observationCommandHandlers';
 import { PROGRESS_COMMAND_HANDLERS } from '@domain/progress/progressCommandHandlers';
 import type { StampGroup } from '@domain/progress/Stamp';
+import { ProjectWork } from '@domain/projects/ProjectWork';
+import { SurplusLedger } from '@domain/projects/SurplusLedger';
 import { Aging } from '@domain/rules/Aging';
 import { BroodDevelopment } from '@domain/rules/BroodDevelopment';
 import { BroodSiting } from '@domain/rules/BroodSiting';
@@ -143,8 +147,18 @@ export function assembleSimulation(inputs: SimulationInputs): AssembledSimulatio
     },
     losses: lossesParts(world.difficulty),
     observationDay: (worldMs) => dealer.dayOf(worldMs),
+    upgrades: new UpgradeAnswers(surplusLedger(world)),
   });
   return { simulation, port };
+}
+
+/** What the colony keeps back of its stores; only the rest goes into upgrades (M2-08). */
+function surplusLedger(world: RestoredWorld): SurplusLedger {
+  return new SurplusLedger(
+    world.species,
+    UPGRADE_BALANCE.keepBioDays,
+    world.difficulty.consumptionScale,
+  );
 }
 
 /** The ants' pace and the colony's patience in this game, for the port's answers (M2-03). */
@@ -238,6 +252,9 @@ function economy(
       new Privation(MORTALITY_BALANCE),
       // After the colony has eaten: what is left above a full meter spoils (M1-10).
       new Spoilage({ ...WASTE_BALANCE.spoilage, fullBioDays: NEEDS_BALANCE.fullBioDays }),
+      // The upgrade under way takes its material from what is left above the colony's need,
+      // and the queen her extra ration (M2-08).
+      new ProjectWork(surplusLedger(world)),
       // The young (M2-01): the queen lays, then the brood grows on what is left. Where each
       // stage belongs is chosen first (M2-02); the nurses carry the young there.
       new BroodSiting(BROOD_BALANCE.siting, broodZones(world.zones)),

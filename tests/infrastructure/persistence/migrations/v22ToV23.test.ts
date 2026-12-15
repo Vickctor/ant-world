@@ -1,0 +1,41 @@
+import { hydrate } from '@domain/sim/hydrate';
+import { parseSaveGame } from '@domain/sim/parseSaveGame';
+import type { SaveGame } from '@domain/sim/SaveGame';
+import { SaveFormatError } from '@domain/sim/saveFields';
+import { MIGRATIONS } from '@infrastructure/persistence/migrations';
+import { V22_TO_V23 } from '@infrastructure/persistence/migrations/v22ToV23';
+import { describe, expect, it } from 'vitest';
+import { sampleSave } from '../../../support/saveFixtures';
+import { MATERIALS } from '../../../support/soilFixtures';
+
+/** `save` as version 22 wrote it: no upgrades, no ant sizes. */
+function asVersion22(save: SaveGame): unknown {
+  const raw = structuredClone(save) as unknown as {
+    world: { colony: { projects?: unknown; ants: { size?: number }[] } };
+  };
+  delete raw.world.colony.projects;
+  for (const ant of raw.world.colony.ants) delete ant.size;
+  return raw;
+}
+
+describe('V22_TO_V23', () => {
+  it('is the step from version 22 to 23, and the last of the chain', () => {
+    expect([V22_TO_V23.from, V22_TO_V23.to]).toEqual([22, 23]);
+    expect(MIGRATIONS.at(-1)).toBe(V22_TO_V23);
+  });
+
+  it('gives a version 22 colony no upgrades and ants of the usual size', () => {
+    const old = asVersion22(sampleSave());
+    expect(() => parseSaveGame(structuredClone(old), MATERIALS)).toThrow(SaveFormatError);
+    const state = hydrate(parseSaveGame(V22_TO_V23.migrate(old), MATERIALS));
+    const colony = state.colony;
+    expect(colony?.projects.building).toBeNull();
+    expect(colony?.projects.done('larvaFeast')).toBe(false);
+    expect(colony?.population.agents.every((ant) => ant.size === 1)).toBe(true);
+  });
+
+  it('leaves a game without a colony alone', () => {
+    expect(V22_TO_V23.migrate({ world: { colony: null } })).toEqual({ world: { colony: null } });
+    expect(V22_TO_V23.migrate(22)).toBe(22);
+  });
+});

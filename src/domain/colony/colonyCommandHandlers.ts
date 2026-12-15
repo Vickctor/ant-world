@@ -1,4 +1,5 @@
 import { MS_PER_DAY } from '../core/units';
+import { PROJECT_COMMAND_HANDLERS } from '../projects/projectCommandHandlers';
 import type { CommandHandlers } from '../sim/CommandHandler';
 import { antId, isAntName } from './Ant';
 import { BROOD_STAGES, type BroodStage } from './Brood';
@@ -16,6 +17,8 @@ const MAX_DEBUG_AGE_DAYS = 10_000;
  */
 export const COLONY_COMMAND_HANDLERS = {
   ...FAVOURITE_COMMAND_HANDLERS,
+  // The upgrades are the colony's too (M2-08).
+  ...PROJECT_COMMAND_HANDLERS,
   DebugAgeAnt: {
     validate(state, command) {
       const { days } = command;
