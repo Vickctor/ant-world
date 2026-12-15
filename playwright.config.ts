@@ -3,6 +3,21 @@ import { defineConfig, devices } from '@playwright/test';
 const PORT = 4173;
 const isCi = Boolean(process.env.CI);
 
+/**
+ * Every test starts on the low quality tier (M1-12): no shadow, thin grass. CI draws the 3D
+ * scene with software WebGL, where the medium tier made the scene tests take minutes; what
+ * they check does not depend on the tier. The quality test clears it.
+ */
+const LOW_QUALITY = {
+  cookies: [],
+  origins: [
+    {
+      origin: `http://localhost:${PORT}`,
+      localStorage: [{ name: 'hangyavilag.settings', value: JSON.stringify({ quality: 'low' }) }],
+    },
+  ],
+};
+
 export default defineConfig({
   testDir: 'tests/e2e',
   fullyParallel: true,
@@ -16,6 +31,7 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${PORT}`,
     trace: 'retain-on-failure',
+    storageState: LOW_QUALITY,
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
