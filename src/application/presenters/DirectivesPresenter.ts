@@ -31,6 +31,16 @@ export interface MarkRow {
   readonly kind: MarkKind;
 }
 
+/** The colony's workers by where they are: outside, nursing, resting inside as a reserve. */
+export interface CrewRow {
+  readonly workers: number;
+  readonly outside: number;
+  readonly nurses: number;
+  readonly resting: number;
+}
+
+const NO_CREW: CrewRow = { workers: 0, outside: 0, nurses: 0, resting: 0 };
+
 export interface DirectivesViewModel {
   /** False without a colony and a garden (the panel is not shown). */
   readonly available: boolean;
@@ -40,6 +50,8 @@ export interface DirectivesViewModel {
   readonly shift: ShiftRow | null;
   /** Workers scouting now (they find food and aphids for every work). */
   readonly scouts: number;
+  /** Where the colony's workers are now: the sliders split only those outside. */
+  readonly crew: CrewRow;
   readonly marks: readonly MarkRow[];
   readonly maxMarks: number;
   /** The armed mark tool. */
@@ -125,6 +137,7 @@ export class DirectivesPresenter extends Presenter<DirectivesViewModel> {
       works: works(shares, labor, previous?.works ?? NO_WORKS),
       shift: shiftRow(port, directives?.shift ?? null, previous?.shift ?? null),
       scouts: labor?.scouts ?? 0,
+      crew: crew(labor, previous?.crew ?? NO_CREW),
       marks: rows(marks?.marks ?? null, previous?.marks ?? NO_MARKS),
       maxMarks: limits.maxMarks,
       tool: controller.tool,
@@ -173,6 +186,20 @@ function filling(port: SimulationPort, from: number): boolean {
   const brood = port.query({ type: 'Brood' });
   if (!brood || brood.room <= 0) return false;
   return brood.ants + brood.eggs + brood.larvae + brood.pupae >= from * brood.room;
+}
+
+/** Where the workers are; the previous row while it says the same. */
+function crew(labor: LaborInfo | null, previous: CrewRow): CrewRow {
+  if (!labor) return NO_CREW;
+  const outside = labor.scouts + labor.haulers + labor.tenders + labor.cleaners;
+  const nurses = labor.nurses;
+  const resting = Math.max(0, labor.workers - outside - nurses);
+  const same =
+    previous.workers === labor.workers &&
+    previous.outside === outside &&
+    previous.nurses === nurses &&
+    previous.resting === resting;
+  return same ? previous : { workers: labor.workers, outside, nurses, resting };
 }
 
 /** How many workers do `kind` now. */

@@ -232,6 +232,14 @@ function Shares({
       <p className={styles.hint}>
         {t('directives.scouts', { count: formatInteger(model.scouts) })}
       </p>
+      <p className={styles.hint} data-testid="directives-crew" title={t('directives.crewHint')}>
+        {t('directives.crew', {
+          workers: formatInteger(model.crew.workers),
+          outside: formatInteger(model.crew.outside),
+          nurses: formatInteger(model.crew.nurses),
+          resting: formatInteger(model.crew.resting),
+        })}
+      </p>
     </>
   );
 }

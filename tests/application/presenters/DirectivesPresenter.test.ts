@@ -10,6 +10,7 @@ import { BASE_STEP_MS } from '@domain/sim/timing';
 import { MarkRegistry } from '@domain/world/MarkRegistry';
 import { markCommandHandlers } from '@domain/world/markCommandHandlers';
 import { describe, expect, it } from 'vitest';
+import { fakePort } from '../../support/fakePort';
 import { createState, testCommandHandlers, wallAt } from '../../support/testSimulation';
 
 const RULES = { radiusMm: [15, 60] as const, maxMarks: 3, entranceClearMm: 40 };
@@ -112,5 +113,34 @@ describe('DirectivesPresenter, the nest’s room', () => {
     const { presenter } = setup();
     presenter.refresh();
     expect(presenter.getSnapshot().filling).toBe(false);
+  });
+
+  it('tells where the workers are: outside, nursing and resting in the nest', () => {
+    const labor = {
+      scouts: 1,
+      haulers: 0,
+      tenders: 1,
+      cleaners: 1,
+      carrying: 0,
+      workers: 12,
+      nurses: 3,
+      jobs: [],
+      trips: {},
+    };
+    const answers: Record<string, unknown> = {
+      Labor: labor,
+      Time: { worldMs: 0 },
+      Directives: { shares: { forage: 12, tend: 43, clean: 45 }, shift: null },
+    };
+    const port = fakePort(answers);
+    const presenter = new DirectivesPresenter(port, new ColonyController(port, 30), {
+      maxMarks: 3,
+      fillingFrom: 0.7,
+    });
+    const crew = presenter.getSnapshot().crew;
+    expect(crew).toEqual({ workers: 12, outside: 3, nurses: 3, resting: 6 });
+    answers.Labor = { ...labor };
+    presenter.refresh();
+    expect(presenter.getSnapshot().crew).toBe(crew);
   });
 });

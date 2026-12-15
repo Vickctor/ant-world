@@ -98,3 +98,11 @@ A tulajdonos döntései:
 - **Fal a kerülendő hely körül:** bezárhatná a hangyákat, és elvághatná a bejáratot.
 - **Cellánkénti jelölés a mentésben:** a kör elég, és a cellák belőle számolhatók.
 - **Egyedi A\* minden hangyának:** a távolságmező a költséggel együtt is elég, és olcsóbb.
+
+## Kiegészítés (2026-12-15): kis arány is kap egy hangyát, és látszik, hol a többi dolgozó
+
+- **A gond:** kevés kinti hangyánál egy kis arány nullára kerekedett. 12 dolgozóból kb. 4 jár ki, egy felderít, így a csúszkák 3 hangyát osztanak. A 12%-os gyűjtésre 0 hangya jutott, pedig a panel szerint csak a 0%-ot nem végzik. A tulajdonos ezt hibának látta, és azt is kérdezte, miért csak 1–2 hangya dolgozik a 12-ből.
+- **Új szabály:** a nem nulla arányú munka legalább egy hangyát kap, amíg egy másik munkának kettő vagy több jutna. Attól vesz el, amelyiknek a legtöbb jut. Ha ennyi hangya sincs kint, a nagyobb arányok kapják meg a helyeket, mint eddig. Megvalósítás: `WorkShares.quotas`.
+- **Következmény:** kevés kinti hangyánál a 90% és az 50% közel ugyanazt adja (pl. 3 helyből 2 + 1). A „senki” csak a 0%. A fenti mért táblázat a régi szabályhoz készült; 10%-os gyűjtésnél most egy hangya hord.
+- **A panel megmutatja, hol vannak a dolgozók:** „12 dolgozóból most 4 van kint. Bent 3 dajkálja a fiókákat és a királynőt, 5 pihen tartalékként.” A port `Labor` válasza ehhez a dolgozók és a dajkák számát is adja. Hogy hányan mennek ki, azt továbbra is az ADR-0024 és az ADR-0032 szabálya adja: a dolgozók negyede-fele, éjszaka kevesebb.
+

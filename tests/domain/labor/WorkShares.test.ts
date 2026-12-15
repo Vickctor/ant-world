@@ -29,7 +29,8 @@ describe('WorkShares', () => {
     expect(quotas(new WorkShares({ forage: 50, tend: 50, clean: 0 }), 3)).toEqual([2, 1, 0]);
     expect(quotas(new WorkShares({ forage: 40, tend: 40, clean: 20 }), 10)).toEqual([4, 4, 2]);
     expect(quotas(new WorkShares({ forage: 40, tend: 40, clean: 20 }), 3)).toEqual([1, 1, 1]);
-    expect(quotas(new WorkShares({ forage: 90, tend: 10, clean: 0 }), 3)).toEqual([3, 0, 0]);
+    // 2.7 and 0.3: the small share still gets one, from the kind that has two or more.
+    expect(quotas(new WorkShares({ forage: 90, tend: 10, clean: 0 }), 3)).toEqual([2, 1, 0]);
     expect(quotas(new WorkShares({ forage: 0, tend: 0, clean: 100 }), 7)).toEqual([0, 0, 7]);
     expect(quotas(new WorkShares({ forage: 33, tend: 47, clean: 20 }), 0)).toEqual([0, 0, 0]);
     for (let cap = 0; cap < 40; cap++) {
@@ -39,6 +40,16 @@ describe('WorkShares', () => {
       );
       expect(a + b + c).toBe(cap);
     }
+  });
+
+  it('gives every kind with a share at least one worker while another can spare one', () => {
+    // The owner's panel: 3 workers outside but the scout, 12 / 43 / 45%.
+    expect(quotas(new WorkShares({ forage: 12, tend: 43, clean: 45 }), 3)).toEqual([1, 1, 1]);
+    expect(quotas(new WorkShares({ forage: 12, tend: 43, clean: 45 }), 4)).toEqual([1, 1, 2]);
+    // Too few to go round: the largest shares keep theirs.
+    expect(quotas(new WorkShares({ forage: 12, tend: 43, clean: 45 }), 2)).toEqual([0, 1, 1]);
+    expect(quotas(new WorkShares({ forage: 2, tend: 2, clean: 96 }), 5)).toEqual([1, 1, 3]);
+    expect(quotas(new WorkShares({ forage: 1, tend: 0, clean: 99 }), 1)).toEqual([0, 0, 1]);
   });
 
   it('changes, compares, saves and hashes its split', () => {

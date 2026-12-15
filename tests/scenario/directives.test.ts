@@ -87,16 +87,17 @@ describe('the player’s directives', () => {
   it(
     'moves the outside work with its split',
     () => {
-      const foraging = workMix(90);
+      const foraging = workMix(100);
       const even = workMix(50);
       const tending = workMix(10);
-      // 90% gathering: the few ants outside haul; 10%: they tend, and nobody hauls.
+      // 100% gathering: the few ants outside haul, and nobody tends; 10%: most tend, but the
+      // small share still gets an ant of its own (fix of the labor panel).
       expect(foraging.haul).toBeGreaterThan(even.haul);
       expect(even.haul).toBeGreaterThan(tending.haul);
-      expect(tending.haul).toBe(0);
+      expect(tending.haul).toBeGreaterThan(0);
       expect(tending.tend).toBeGreaterThan(even.tend);
       expect(even.tend).toBeGreaterThan(foraging.tend);
-      expect(foraging.tend).toBeLessThan(0.2);
+      expect(foraging.tend).toBe(0);
     },
     SLOW_MS,
   );
