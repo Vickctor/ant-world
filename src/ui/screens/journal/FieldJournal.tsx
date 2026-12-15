@@ -5,7 +5,8 @@ import type { QueenViewModel } from '@application/presenters/QueenPresenter';
 import type { StampsViewModel } from '@application/presenters/StampsPresenter';
 import type { StatsPresenter, StatsViewModel } from '@application/presenters/StatsPresenter';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useRef } from 'react';
+import { BottomSheet } from '../../components/BottomSheet';
 import { useEscape } from '../../hooks/useEscape';
 import { useViewModel } from '../../hooks/useViewModel';
 import { t } from '../../i18n/t';
@@ -49,36 +50,34 @@ export interface FieldJournalProps {
 }
 
 /**
- * The field journal (M2-07, ADR-0041), opened with the book on the HUD or the J key: its
- * stamps, the observations (M2-07b), the chronicle (M2-07c), and „Amíg távol voltál”, the latest long absence's summary. A new summary opens the
- * journal at its page by itself; leaving that page or closing the journal reads it.
+ * The field journal (M2-07, ADR-0041), a page rising from the bottom edge (ADR-0047): its tab,
+ * the book on the HUD or the J key opens it. Its stamps, the observations (M2-07b), the
+ * chronicle (M2-07c), the queen (M2-07d), the statistics (M2-07e), and „Amíg távol voltál”,
+ * the latest long absence's summary. A new summary opens the journal at its page by itself;
+ * leaving that page or closing the journal reads it.
  */
 export function FieldJournal(props: FieldJournalProps) {
   const { book, onBook, summary, onReadSummary } = props;
   const { record, open: unread } = useViewModel(summary);
-  const titleId = useId();
+  const news = useViewModel(props.stamps).unseen + useViewModel(props.observations).unseen > 0;
   useReadOnLeave(unread, book, onBook, onReadSummary);
   const visible = book.open || unread;
   const tab = book.open && (book.tab !== 'away' || record) ? book.tab : 'away';
   const pick = (next: JournalTab) => onBook({ open: true, tab: next });
   const close = () => onBook({ ...book, open: false });
   useEscape(visible ? close : null);
-  if (!visible) return null;
   return (
-    <div className={styles.backdrop}>
-      <section className={styles.card} aria-labelledby={titleId} data-testid="field-journal">
-        <button
-          type="button"
-          className={styles.close}
-          aria-label={t('journal.book.close')}
-          title={t('journal.book.close')}
-          onClick={close}
-        >
-          ×
-        </button>
-        <h1 id={titleId} className={styles.title}>
-          {t('journal.book.title')}
-        </h1>
+    <BottomSheet
+      title={t('journal.book.title')}
+      open={visible}
+      onToggle={visible ? close : () => onBook({ ...book, open: true })}
+      hint={t('journal.book.open')}
+      news={news ? t('journal.book.newStamps') : null}
+      width="wide"
+      label={t('journal.book.title')}
+      tabTestId="field-journal-sheet"
+    >
+      <div className={styles.journal} data-testid="field-journal">
         <div className={styles.tabs} role="tablist" aria-label={t('journal.book.tabs')}>
           <TabButton tab="stamps" current={tab} onPick={pick} />
           <TabButton tab="observations" current={tab} onPick={pick} />
@@ -87,22 +86,7 @@ export function FieldJournal(props: FieldJournalProps) {
           <TabButton tab="stats" current={tab} onPick={pick} />
           {record && <TabButton tab="away" current={tab} onPick={pick} />}
         </div>
-        <div role="tabpanel" className={styles.page}>
-          {tab === 'stamps' && <StampsTab stamps={props.stamps} onSee={props.onSeeStamps} />}
-          {tab === 'observations' && (
-            <ObservationsTab
-              observations={props.observations}
-              onSee={props.onSeeObservations}
-              onSwap={props.onSwapObservation}
-            />
-          )}
-          {tab === 'chronicle' && (
-            <ChronicleTab chronicle={props.chronicle} onShowAnt={props.onShowAnt} />
-          )}
-          {tab === 'queen' && <QueenTab queen={props.queen} />}
-          {tab === 'stats' && <StatsTab stats={props.stats} />}
-          {tab === 'away' && record && <AwayTab record={record} />}
-        </div>
+        <JournalPage props={props} tab={tab} record={record} />
         <div className={styles.actions}>
           <button
             type="button"
@@ -113,7 +97,33 @@ export function FieldJournal(props: FieldJournalProps) {
             {t('journal.book.close')}
           </button>
         </div>
-      </section>
+      </div>
+    </BottomSheet>
+  );
+}
+
+/** The page of the open tab. */
+function JournalPage(props: {
+  props: FieldJournalProps;
+  tab: JournalTab;
+  record: AwaySummaryViewModel['record'];
+}) {
+  const { tab, record } = props;
+  const p = props.props;
+  return (
+    <div role="tabpanel" className={styles.page}>
+      {tab === 'stamps' && <StampsTab stamps={p.stamps} onSee={p.onSeeStamps} />}
+      {tab === 'observations' && (
+        <ObservationsTab
+          observations={p.observations}
+          onSee={p.onSeeObservations}
+          onSwap={p.onSwapObservation}
+        />
+      )}
+      {tab === 'chronicle' && <ChronicleTab chronicle={p.chronicle} onShowAnt={p.onShowAnt} />}
+      {tab === 'queen' && <QueenTab queen={p.queen} />}
+      {tab === 'stats' && <StatsTab stats={p.stats} />}
+      {tab === 'away' && record && <AwayTab record={record} />}
     </div>
   );
 }

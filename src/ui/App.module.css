@@ -12,3 +12,18 @@
   gap: var(--space-1);
   margin-left: auto;
 }
+
+/*
+ * The pages rising from the bottom edge (ADR-0047): the colony's directives and the field
+ * journal, side by side, clear of the view switch in the lower right.
+ */
+.dock {
+  position: absolute;
+  left: var(--space-4);
+  right: 13rem;
+  bottom: 0;
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-3);
+  pointer-events: none;
+}

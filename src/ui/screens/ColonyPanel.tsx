@@ -9,6 +9,7 @@ import type { ShareKind } from '@domain/labor/WorkKind';
 import type { ShareTable } from '@domain/labor/WorkShares';
 import type { MarkKind } from '@domain/world/MarkRegistry';
 import { useEffect, useState } from 'react';
+import { BottomSheet } from '../components/BottomSheet';
 import { useViewModel } from '../hooks/useViewModel';
 import { formatInteger, formatRoughDuration } from '../i18n/format';
 import { t } from '../i18n/t';
@@ -28,7 +29,7 @@ const SHARE_STEP = 1;
 const TOOLS: readonly MarkKind[] = ['gather', 'avoid'];
 
 /**
- * The colony's directives (M1-08, ADR-0026), a journal page in the lower left: how the whole
+ * The colony's directives (M1-08, ADR-0026), a page rising from the lower left edge (ADR-0047): how the whole
  * colony's workers are split (M2-07f, ADR-0046), with where they are and how many do each now, a decision note's shift while it
  * runs (M2-06b), and the marks on the garden. A tool button arms the next click on the garden
  * to place a mark; Esc puts it away.
@@ -49,58 +50,46 @@ export function ColonyPanel({ panel: source, controller }: ColonyPanelProps) {
     return () => window.removeEventListener('keydown', onKey, true);
   }, [tool, controller]);
   if (!model.available) return null;
-  if (!open) {
-    return (
-      <button
-        type="button"
-        className={styles.open}
-        title={t('directives.openHint')}
-        data-testid="colony-panel-open"
-        data-shift={model.shift ? 'on' : undefined}
-        onClick={() => setOpen(true)}
-      >
-        {t('directives.open')}
-      </button>
-    );
-  }
+  const toggle = () => {
+    if (open) controller.arm(null);
+    setOpen(!open);
+  };
   return (
-    <section className={styles.panel} aria-label={t('directives.label')} data-testid="colony-panel">
-      <button
-        type="button"
-        className={styles.close}
-        aria-label={t('directives.close')}
-        title={t('directives.close')}
-        onClick={() => {
-          controller.arm(null);
-          setOpen(false);
-        }}
-      >
-        ×
-      </button>
-      <h2 className={styles.heading}>{t('directives.shares')}</h2>
-      <p className={styles.crew} data-testid="directives-crew" title={t('directives.crewHint')}>
-        {t('directives.crew', {
-          workers: formatInteger(model.crew.workers),
-          outside: formatInteger(model.crew.outside),
-          nurses: formatInteger(model.crew.nurses),
-          resting: formatInteger(model.crew.resting),
-        })}
-      </p>
-      {model.help && (
-        <p className={styles.help} role="status" data-testid="colony-panel-help">
-          {t(`directives.help.${model.help}`)}
+    <BottomSheet
+      title={t('directives.shares')}
+      open={open}
+      onToggle={toggle}
+      hint={t('directives.openHint')}
+      marked={model.shift !== null}
+      width="narrow"
+      label={t('directives.label')}
+      tabTestId="colony-panel-open"
+    >
+      <div className={styles.panel} data-testid="colony-panel">
+        <p className={styles.crew} data-testid="directives-crew" title={t('directives.crewHint')}>
+          {t('directives.crew', {
+            workers: formatInteger(model.crew.workers),
+            outside: formatInteger(model.crew.outside),
+            nurses: formatInteger(model.crew.nurses),
+            resting: formatInteger(model.crew.resting),
+          })}
         </p>
-      )}
-      <p className={styles.hint}>{t('directives.sharesHint')}</p>
-      <Shares model={model} controller={controller} />
-      {model.shift && <ShiftLine shift={model.shift} />}
-      {model.filling && (
-        <p className={styles.filling} data-testid="colony-panel-filling">
-          {t('directives.filling')}
-        </p>
-      )}
-      <Marks model={model} controller={controller} />
-    </section>
+        {model.help && (
+          <p className={styles.help} role="status" data-testid="colony-panel-help">
+            {t(`directives.help.${model.help}`)}
+          </p>
+        )}
+        <p className={styles.hint}>{t('directives.sharesHint')}</p>
+        <Shares model={model} controller={controller} />
+        {model.shift && <ShiftLine shift={model.shift} />}
+        {model.filling && (
+          <p className={styles.filling} data-testid="colony-panel-filling">
+            {t('directives.filling')}
+          </p>
+        )}
+        <Marks model={model} controller={controller} />
+      </div>
+    </BottomSheet>
   );
 }
 
