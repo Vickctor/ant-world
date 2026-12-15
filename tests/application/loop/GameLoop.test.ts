@@ -241,4 +241,44 @@ describe('GameLoop', () => {
     expect([driver.steps, slices]).toEqual([2, 3]);
     expect(listener).toHaveBeenCalledTimes(6);
   });
+
+  it('runs a catch-up to its end while paused, and takes no single step meanwhile', () => {
+    const clock = new FakeClock();
+    const frames = new ManualFrames(clock);
+    const driver = new FakeDriver();
+    let slices = 0;
+    const handled: number[] = [];
+    const gaps: GapPolicy = {
+      get busy() {
+        return handled.length > 0 && slices < 3;
+      },
+      handle: (gapMs) => handled.push(gapMs),
+      drop: () => {},
+      work: () => {
+        slices++;
+      },
+    };
+    const loop = new GameLoop({
+      driver,
+      timeKeeper: new TimeKeeper(clock),
+      frames,
+      clock,
+      gaps,
+      stats: new FrameStats(),
+      onFatal: vi.fn(),
+      onHandlerError: vi.fn(),
+    });
+    loop.start();
+    frames.frame(0);
+    frames.frame(60_000);
+    expect(slices).toBe(1);
+    loop.setPaused(true);
+    loop.stepOnce();
+    expect(driver.steps).toBe(0);
+    frames.frames(3, 20);
+    // Caught up, and still paused: no live steps.
+    expect([driver.steps, slices, gaps.busy]).toEqual([0, 3, false]);
+    loop.stepOnce();
+    expect(driver.steps).toBe(1);
+  });
 });
