@@ -736,7 +736,7 @@ export const hu = {
     addWaste: 'Hulladék a fészekbe',
     addWasteButton: '+{mg} mg',
     aphids: 'Levéltetvek',
-    aphidsKnown: '{count} tetű, {honeydew} mg mézharmat vár',
+    aphidsKnown: '{count} tetű {plants} növényen, {honeydew} mg mézharmat vár',
     aphidsUnknown: '{count} tetű, még senki nem találta meg',
     dropFood: 'Élelem a bejárat közelébe',
     weather: 'Időjárás',

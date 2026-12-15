@@ -112,7 +112,13 @@ function restoreGarden(loaded: SimState) {
     // Before M1-05 no garden food: an empty garden, drawing from the slot it is in.
     food: loaded.food ?? new SurfaceFood(),
     // …before M1-07 no aphids: every plant gets a new colony (ADR-0025).
-    aphids: loaded.aphids ?? AphidColonies.fresh(GARDEN_PATCH.plants.length, APHID_BALANCE),
+    aphids:
+      loaded.aphids ??
+      AphidColonies.fresh(
+        GARDEN_PATCH.plants.length,
+        APHID_BALANCE,
+        APHID_BALANCE.plantsWithAphids,
+      ),
     // …before M1-08 no directives: the even split, no marks (ADR-0026).
     shares: loaded.shares ?? new WorkShares(DIRECTIVES_BALANCE.defaultShares),
     // …before M2-06b no decision notes: no shift runs.

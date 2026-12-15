@@ -128,6 +128,33 @@ describe('AphidColonies', () => {
     expect(new AphidColonies(aphids.save()).save()).toEqual(aphids.save());
   });
 
+  it('leaves the plants past `withAphids` empty, and settles a known colony there (M2-08b)', () => {
+    const aphids = AphidColonies.fresh(2, B, 1);
+    expect(aphids.byPlant(1)).toBeNull();
+    const version = aphids.version;
+    const settled = aphids.settle(1, 6, 1_000);
+    expect(settled.data()).toEqual({
+      plant: 1,
+      count: 6,
+      honeydewMg: 0,
+      known: true,
+      worldMs: 1_000,
+    });
+    expect(aphids.byPlant(1)).toBe(settled);
+    expect(aphids.version).toBeGreaterThan(version);
+    expect(() => aphids.settle(1, 6, 1_000)).toThrow(RangeError);
+    // The save keeps it, and a garden saved without it loads with the plant empty.
+    expect(new AphidColonies(aphids.save()).byPlant(1)?.count).toBe(6);
+  });
+
+  it('gives some aphids away, never all (M2-08b)', () => {
+    const colony = AphidColonies.fresh(1, B).byPlant(0);
+    colony?.give(5);
+    expect(colony?.count).toBe(B.start - 5);
+    expect(() => colony?.give(B.start)).toThrow(RangeError);
+    expect(() => colony?.give(-1)).toThrow(RangeError);
+  });
+
   it('keeps one colony per plant', () => {
     const one = { plant: 0, count: 1, honeydewMg: 0, known: false, worldMs: null };
     expect(() => new AphidColonies([one, one])).toThrow(RangeError);

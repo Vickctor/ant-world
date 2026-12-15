@@ -454,11 +454,12 @@ A kert, a kolónia és az irányítás egy előre kiásott fészekkel készül e
   - Elfogadás: csak a szükségleten felüli tartalék költhető (teszt); egy épülő fejlesztés munkát és anyagot fogyaszt, a kész a mentésben megmarad; a jobban etetett lárvákból nagyobb dolgozók kelnek (teszt).
   - Kipróbálás: összegyűlik a tartalék, elindítod a bőven etetett lárvákat, és a következő nemzedék dolgozói nagyobbak, többet visznek.
   - Eredmény ([ADR-0049](adr/0049-tobblet-es-fejlesztesek.md)): a tulajdonos döntése szerint a szükségleten felüli készlet neve „Többlet” (20 napi fogyasztás fölött). Három fejlesztés készült el, az új levéltetű-telep a második növénnyel együtt az M2-08b-be került. Egyszerre egy készül, a dolgozók idejének 10%-ából és a Többletből; a „Fejlesztések” a harmadik alsó lap. A bőven etetett lárvákból legfeljebb 25%-kal többet vivő dolgozók kelnek, a királynő két dajkával többet és napi plusz adagot kap (30%-kal több pete), az erősebb toborzásnál egy ételhez másfélszer annyi hordó jut. 23-as séma.
-- [ ] **M2-08b Új levéltetű-telep** · `m2-08b-aphid-colony`
+- [x] **M2-08b Új levéltetű-telep** · `m2-08b-aphid-colony`
   - Beszúrt lépés (az M2-08-ból bontva): egy második növény a kertben (navigáció, rajzolás, a levéltetvek mentésének bővítése), és a negyedik fejlesztés: a hangyák levéltetveket hordanak át rá.
   - Távolléti pár: az áthordás térbeli munka, a mért útidőből.
   - Elfogadás: a kész telep a mentésben megmarad, és mézharmatot ad; a régi mentés egy üres második növénnyel töltődik be (teszt).
   - Kipróbálás: elindítod az új telepet, és a hangyák tetveket visznek a másik növényre.
+  - Eredmény ([ADR-0051](adr/0051-uj-leveltetu-telep.md)): a kert bal oldalán, a fűben egy második pitypang áll, tetű nélkül. A negyedik fejlesztés („Új levéltetű-telep”, a „Levéltetvek” bélyeg nyitja, 3 mg cukor és 4 dolgozónap) elkészültekor a hangyák 6 tetűt átvisznek rá; az első növényen legalább 4 marad. Az új telep nő, mézharmatot ad, és a mentésben megmarad. 24-es séma; a régi mentés üres második növénnyel töltődik be. Eltérés a tervtől: az áthordás munkáját a fejlesztés dolgozónapjai adják, látható hordók nincsenek, ezért távolléti pár sem kell.
 - [x] **M2-09 Kiegyensúlyozás I** · `m2-09-balance`
   - Forgatókönyvtesztek módonként egy szimulált nyári hétre; a véletlen élelem, a levéltetvek és a fejlesztések árának hangolása a `content/balance` alatt.
   - Elfogadás: a várt létszám- és tartalékgörbe módonként egy hét alatt a tűréshatáron belül.

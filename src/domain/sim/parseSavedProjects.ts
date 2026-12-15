@@ -2,7 +2,7 @@ import type { SavedProjects } from '../projects/ColonyProjects';
 import { UPGRADE_IDS, type UpgradeId } from '../projects/Upgrade';
 import { oneOf, record, share } from './saveFields';
 
-/** The colony's upgrades (schema 23, M2-08). */
+/** The colony's upgrades (schema 23, M2-08; the aphid colony schema 24, M2-08b). */
 export function parseProjects(raw: unknown): SavedProjects {
   const path = 'world.colony.projects';
   const saved = record(raw, path);

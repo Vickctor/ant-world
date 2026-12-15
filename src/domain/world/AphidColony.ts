@@ -115,6 +115,12 @@ export class AphidColony implements Hashable {
     return taken;
   }
 
+  /** Ants carry `n` of them away (M2-08b): the colony keeps the rest. */
+  give(n: number): void {
+    if (!(n >= 0 && n < this.#count)) throw new RangeError(`Cannot give ${n} of ${this.#count}`);
+    this.#count -= n;
+  }
+
   /** A scout found them; false when the colony knew of them already. */
   discover(): boolean {
     if (this.#known) return false;
@@ -149,7 +155,7 @@ export class AphidColony implements Hashable {
 
 /** The garden's aphid colonies, one per plant that has them. */
 export class AphidColonies implements Hashable {
-  readonly colonies: readonly AphidColony[];
+  readonly #colonies: AphidColony[];
   #version = 0;
 
   constructor(saved: readonly SavedAphids[]) {
@@ -160,13 +166,21 @@ export class AphidColonies implements Hashable {
       }
       colonies.push(new AphidColony(data));
     }
-    this.colonies = colonies;
+    this.#colonies = colonies;
   }
 
-  /** A new garden: `start` aphids on every plant. */
-  static fresh(plants: number, balance: AphidBalance): AphidColonies {
+  /** The colonies, one per plant that has aphids. */
+  get colonies(): readonly AphidColony[] {
+    return this.#colonies;
+  }
+
+  /**
+   * A new garden: `start` aphids on the first `withAphids` plants; the others wait empty until
+   * the ants settle aphids on them (M2-08b).
+   */
+  static fresh(plants: number, balance: AphidBalance, withAphids = plants): AphidColonies {
     const saved: SavedAphids[] = [];
-    for (let plant = 0; plant < plants; plant++) {
+    for (let plant = 0; plant < Math.min(plants, withAphids); plant++) {
       saved.push({ plant, count: balance.start, honeydewMg: 0, known: false, worldMs: null });
     }
     return new AphidColonies(saved);
@@ -182,6 +196,18 @@ export class AphidColonies implements Hashable {
       if (colony.plant === plant) return colony;
     }
     return null;
+  }
+
+  /**
+   * Settles `count` aphids the ants carried to empty `plant` (M2-08b), known to the colony from
+   * the start and brought up to garden time `worldMs`.
+   */
+  settle(plant: number, count: number, worldMs: number): AphidColony {
+    if (this.byPlant(plant)) throw new RangeError(`Plant ${plant} has aphids already`);
+    const colony = new AphidColony({ plant, count, honeydewMg: 0, known: true, worldMs });
+    this.#colonies.push(colony);
+    this.#version++;
+    return colony;
   }
 
   /** Marks a change the view shows. */
