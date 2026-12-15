@@ -132,30 +132,32 @@ export function App(props: AppProps) {
       />
       {view && <ViewSwitch view={view.presenter} controller={view.controller} />}
       {antCard && <AntCard card={antCard.presenter} selection={antCard.selection} />}
-      {directives && (
-        <ColonyPanel panel={directives.presenter} controller={directives.controller} />
-      )}
       {catchUp && <CatchUpNotice catchUp={catchUp} />}
-      {journal && (
-        <FieldJournal
-          book={book}
-          onBook={setBook}
-          stamps={journal.stamps}
-          onSeeStamps={journal.onSeeStamps}
-          observations={journal.observations}
-          onSeeObservations={journal.onSeeObservations}
-          onSwapObservation={journal.onSwapObservation}
-          chronicle={journal.chronicle}
-          queen={journal.queen}
-          stats={journal.stats}
-          onShowAnt={(antId) => {
-            setBook({ ...book, open: false });
-            antCard?.selection.select(antId);
-          }}
-          summary={journal.summary}
-          onReadSummary={journal.onCloseSummary}
-        />
-      )}
+      <div className={styles.dock}>
+        {directives && (
+          <ColonyPanel panel={directives.presenter} controller={directives.controller} />
+        )}
+        {journal && (
+          <FieldJournal
+            book={book}
+            onBook={setBook}
+            stamps={journal.stamps}
+            onSeeStamps={journal.onSeeStamps}
+            observations={journal.observations}
+            onSeeObservations={journal.onSeeObservations}
+            onSwapObservation={journal.onSwapObservation}
+            chronicle={journal.chronicle}
+            queen={journal.queen}
+            stats={journal.stats}
+            onShowAnt={(antId) => {
+              setBook({ ...book, open: false });
+              antCard?.selection.select(antId);
+            }}
+            summary={journal.summary}
+            onReadSummary={journal.onCloseSummary}
+          />
+        )}
+      </div>
       {journal && (
         <JournalPages
           journal={journal}

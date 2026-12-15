@@ -438,6 +438,12 @@ A kert, a kolónia és az irányítás egy előre kiásott fészekkel készül e
   - Távolléti pár: a fogyasztás szabálya közös kód; a mérők előrejelzése (ADR-0045) a kisebb fogyasztással számol.
   - Elfogadás: azonos létszámnál nagyobb tartalékkal lassabban fogy a készlet (teszt); az előrejelzés ezt követi.
   - Kipróbálás: feljebb húzod a pihenést, és a készletek becsült kifogyása későbbre tolódik.
+- [x] **M2-07h Alulról felnyíló lapok** · `m2-07h-sheets`
+  - Beszúrt lépés a tulajdonos kérésére: a munkamegosztás és a terepnapló alulról felnyíló lap, becsukva csak a fejlécük látszik, kattintásra felúsznak.
+  - Távolléti pár: nincs, csak felület.
+  - Elfogadás: a füstteszt a fülről és a HUD könyv-gombjáról is kinyitja a lapokat; becsukva a tartalom nem rajzolódik ki.
+  - Kipróbálás: a képernyő alján a két fülre kattintasz, és a lapok felúsznak; újabb kattintásra visszacsúsznak.
+  - Eredmény ([ADR-0047](adr/0047-alulrol-felnyilo-lapok.md)): közös `BottomSheet` (260 ms csúszás, kevesebb mozgásnál nélküle); a két lap egymás mellett a bal alsó részen, a nézetváltó szabadon marad. A napló nem sötétíti el a kertet; az új bélyeg pöttye a fülön is látszik, a futó eltolást a munkamegosztás fülének piros címe jelzi.
 - [ ] **M2-08 Tartalék és fejlesztések** · `m2-08-upgrades`
   - `ReserveLedger`, valósághű fejlesztések ([ADR-0034](adr/0034-fejlesztesek-megfigyelesek-es-kerti-ev.md)): mindegyik egy valódi hangyaviselkedés vagy építmény, leírással és forrással. A hangyák idővel valósítják meg őket: a tartalék az anyag és az energia, a munka a dolgozóké (`ColonyProjects`, `StartProject`); a biológiai fejlesztés a következő nemzedékkel hat. Bélyegzőkapuk, `UpgradesPresenter` és fejlesztési panel négy területtel (fészek és építmények, levéltetű-gazdálkodás, dolgozók és fiókák, gyűjtés és útvonalak).
   - Ebben a lépésben négy fejlesztés (a lista az elején véglegesül): bőven etetett lárvák (nagyobb dolgozók), a királynő kiemelt ellátása, új levéltetű-telep egy másik növényen, erősebb toborzás. A két földből épülő az M3-02b-ben jön.

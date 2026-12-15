@@ -214,7 +214,8 @@ hangyavilag/
       picking/              pickInstance (a rajzolt példányok vetítése, a mutatóhoz legközelebbi), SelectionHighlight,
                             GroundPicker (képernyőpont → kerti talajpont, M1-08)
     ui/
-      components/           Button, Meter, Card, Stamp, Dialog, PostageStamp (M2-07)
+      components/           Button, Meter, Card, Stamp, Dialog, PostageStamp (M2-07), BottomSheet (alulról felnyíló lap,
+                            M2-07h, ADR-0047: a munkamegosztás és a terepnapló)
       components/stampArt/  a bélyegek rajzai SVG-komponensként (M2-07): artParts, broodArt, sizeArt, gardenArt, timeArt
       screens/              ColonyHud, ViewSwitch, ColonyPanel (munkamegosztás és jelölések), UpgradesPanel, AntCard, AwaySummary, Journal, Settings,
                             NewGameDialog (M2-03), AntLifeStory (életrajz az adatlapon), DepartureNotices

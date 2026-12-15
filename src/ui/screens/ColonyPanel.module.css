@@ -1,54 +1,7 @@
-.open,
 .panel {
-  position: absolute;
-  left: var(--space-4);
-  bottom: var(--space-4);
-}
-
-.open {
-  padding: var(--space-2) var(--space-4);
-  font: inherit;
-  font-weight: 700;
-  color: var(--ink);
-  background: linear-gradient(var(--paper), var(--paper-deep));
-  border: 1px solid var(--paper-edge);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
-  cursor: pointer;
-}
-
-.open:hover {
-  background: var(--paper);
-}
-
-.panel {
-  width: 19rem;
-  max-height: calc(100% - 8rem);
+  min-height: 0;
   overflow-y: auto;
-  padding: var(--space-3) var(--space-4) var(--space-4);
-  background: linear-gradient(var(--paper), var(--paper-deep));
-  border: 1px solid var(--paper-edge);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
-  transform: rotate(-0.4deg);
-}
-
-.close {
-  position: absolute;
-  top: var(--space-1);
-  right: var(--space-2);
-  padding: 0 var(--space-1);
-  font: inherit;
-  font-size: var(--text-lg);
-  line-height: 1;
-  color: var(--ink-soft);
-  background: none;
-  border: none;
-  cursor: pointer;
-}
-
-.close:hover {
-  color: var(--ink);
+  padding: 0 var(--space-4) var(--space-4);
 }
 
 .heading {
@@ -163,12 +116,6 @@
   font-size: var(--text-sm);
   font-style: italic;
   color: var(--ink-soft);
-}
-
-/* The closed panel's button marks a running shift. */
-.open[data-shift="on"]::after {
-  content: " •";
-  color: var(--stamp);
 }
 
 .rejected {

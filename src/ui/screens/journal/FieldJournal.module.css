@@ -1,48 +1,10 @@
-.backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 9;
-  display: grid;
-  place-items: center;
-  padding: var(--space-4);
-  overflow-y: auto;
-  background: rgb(30 20 10 / 0.35);
-}
-
-.card {
-  position: relative;
-  width: 100%;
-  max-width: 44rem;
-  max-height: calc(100vh - 2 * var(--space-4));
+/* The journal's column inside its sheet: the bookmarks, the page (it scrolls), the button. */
+.journal {
   display: flex;
   flex-direction: column;
-  padding: var(--space-4) var(--space-6) var(--space-4);
-  background: linear-gradient(var(--paper), var(--paper-deep));
-  border: 1px solid var(--paper-edge);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
-}
-
-.close {
-  position: absolute;
-  top: var(--space-2);
-  right: var(--space-3);
-  padding: 0 var(--space-1);
-  font-size: var(--text-lg);
-  line-height: 1;
-  color: var(--ink-soft);
-  background: none;
-  border: none;
-  cursor: pointer;
-}
-
-.close:hover {
-  color: var(--ink);
-}
-
-.title {
-  margin: 0 0 var(--space-2);
-  font-size: 1.6rem;
+  min-height: 0;
+  height: min(36rem, calc(100vh - 12rem));
+  padding: 0 var(--space-6) var(--space-3);
 }
 
 /* Tabs as the journal's bookmarks, on its top edge. */
@@ -171,7 +133,6 @@
   border-color: var(--ink-soft);
 }
 
-.close:focus-visible,
 .tab:focus-visible,
 .button:focus-visible {
   outline: 2px solid var(--ink);
