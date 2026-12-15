@@ -1,5 +1,6 @@
 import { CASTES, type Caste, isAntName } from '../colony/Ant';
 import { LIFE_DEEDS, type SavedLife } from '../colony/AntLife';
+import type { SavedRecord } from '../colony/ColonyRecord';
 import { CORPSE_POSE_FLOATS, type CorpseData, UNPLACED } from '../colony/Corpses';
 import { DEPARTURE_CAUSES, type DepartedAnt } from '../colony/Departed';
 import type { SavedHardship } from '../colony/Hardship';
@@ -116,4 +117,13 @@ function pastAntId(raw: unknown, nextAntId: number, path: string): number {
   const id = positiveInteger(raw, path);
   if (id >= nextAntId) throw new SaveFormatError(path, 'must be below nextAntId');
   return id;
+}
+
+/** The colony's record (schema 15, M2-06). */
+export function parseRecord(raw: unknown): SavedRecord {
+  const saved = record(raw, 'world.colony.record');
+  return {
+    peakWorkers: nonNegativeInteger(saved.peakWorkers, 'world.colony.record.peakWorkers'),
+    hatched: nonNegativeInteger(saved.hatched, 'world.colony.record.hatched'),
+  };
 }

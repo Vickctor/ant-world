@@ -68,6 +68,8 @@ export type Command =
    * end when it comes, and remembers it.
    */
   | { readonly type: 'MeetAnt'; readonly antId: number }
+  /** The player closed the latest absence's summary (M2-06): it is not shown by itself again. */
+  | { readonly type: 'SeeAbsence' }
   /** Gives ant `antId` a new name (M1-03): some visible text, at most 32 characters. */
   | { readonly type: 'RenameAnt'; readonly antId: number; readonly name: string }
   /**

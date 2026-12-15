@@ -108,7 +108,7 @@ hangyavilag/
       difficulty/           DifficultyPolicy (M2-03; a három mód adata a content/balance/difficulty alatt)
       colony/               Colony, Queen, Ant, Population, NameGenerator, startingColony (M1-02), Stores,
                             NeedsEvaluator, WorkShares, Waste (M1-10), Brood, Hatchery (M2-01), AntLife,
-                            Hardship, Corpses, Departed (M2-03); később Rationing
+                            Hardship, Corpses, Departed (M2-03), ColonyRecord (M2-06); később Rationing
       rules/                Rule, RuleSystem, Metabolism, Hydration (M1-09), Spoilage (M1-10), QueenLaying,
                             BroodDevelopment, nestTemperature (M2-01), BroodSiting (M2-02), Privation,
                             PrivationPace, Aging, CorpseDecay (M2-03); később Mold
@@ -133,6 +133,8 @@ hangyavilag/
       progress/             MilestoneTracker (bélyegzők), ReserveLedger, Upgrades, ColonyTraits; az ADR-0034-gyel:
                             ColonyProjects (épülő fejlesztések), Observations (megfigyelések), DecisionNotes és
                             TemporaryDirectives (döntési jegyzetek és az ideiglenes eltolás)
+      journal/              a kolónia naplója (M2-06): AbsenceRecord (a legutóbbi távollét összefoglalója),
+                            Chronicle, journalCommandHandlers (SeeAbsence), parseSavedChronicle
       sim/                  Simulation, SimState, SimSystem, SystemScheduler, timing, Command, CommandHandler,
                             CommandProcessor, RenderSnapshot,
                             GameConfig, SaveGame, serialize, hydrate, parseSaveGame (+ saveFields,
@@ -145,13 +147,14 @@ hangyavilag/
       presenters/           Presenter, PresenterScheduler, ViewModelSource, HudPresenter, DebugPresenter, ViewPresenter,
                             SettingsPresenter, AntCardPresenter, DeparturesPresenter (halálhír-sorok, M2-03),
                             LossesDebugPresenter, CatchUpPresenter és AwayDebugPresenter (M2-05),
-                            AwaySummaryPresenter, JournalPresenter, UpgradesPresenter,
+                            AwaySummaryPresenter és ColonyClosingPresenter (M2-06), JournalPresenter, UpgradesPresenter,
                             SavesPresenter (M2-04)
       saves/                SavesController (a mentések oldalának műveletei), saveSummary (M2-04)
-      queries/              a port válaszai területenként (colonyAnswers, laborAnswers, BroodAnswers; M2-03)
+      queries/              a port válaszai területenként (colonyAnswers, laborAnswers, BroodAnswers; M2-03;
+                            journalAnswers: a kolónia élete a lezáró oldalnak, M2-06)
       loop/                 GameLoop, TimeKeeper, GapPolicy, DiscardGapPolicy (a mérőjelenetnek), FrameStats, SampleWindow, loopTiming
       catchup/              a rés pótlása (M2-05): CatchUpGapPolicy, CatchUpPlan, CatchUpRun, AwayDriver,
-                            LocalAwayDriver, AwayJournal, AwayTally
+                            LocalAwayDriver, AwayJournal; AbsenceJournal és AbsenceLedgers (az összefoglaló, M2-06)
       sim/                  TimedSystem (egy rendszer futásidejének mérése a panelnek)
       soil/                 SoilMeshSync (a változásnaplóból hálózási kérések, az eredmények a nézetnek)
       SimulationPort.ts  SimulationDriver.ts  LocalSimulationPort.ts  SnapshotBuffer.ts  SaveService.ts
@@ -204,7 +207,9 @@ hangyavilag/
                             (csendes sorok a kolónia kártyája alatt), StartNotice (betöltés, másik fül)
       screens/saves/        SavesPage, RestorePage, SaveCopyList, SaveFileSection, ConfirmTwice, SavesStatus
                             (a beállítások sora), SaveFallbackNotice, saveFiles (letöltés, fájlnév; M2-04)
-      hooks/                useViewModel (a prezenterek bekötése)
+      screens/journal/      AwaySummaryPage („Amíg távol voltál”), ColonyClosingPage (lezáró oldal),
+                            absenceSentences, absenceNumbers (M2-06)
+      hooks/                useViewModel (a prezenterek bekötése), useEscape
       stores/               zustand vanilla store-ok a felület saját állapotához, ha lesz ilyen (ADR-0010)
       i18n/                 hu.ts, t()
       styles/               tokens.css, paper.css
@@ -611,7 +616,13 @@ A hidegindítás, a háttérből visszatérő fül és a debug panel előreugrá
 
 A leszállás és az alapítás alatt a távolléti idő **nem telik** (`offline: 'frozen'`): a bevezető megvárja a játékost, a rés elvész.
 
-Távollétben a szimuláció eseményei nem a felület eseménybuszára mennek (nincs hang, nincs felugró ablak), hanem egy `AwayJournal`-ba. Az M2-05-ben ez még csak fajtánként számlál (`AwayTally`, a debug panel mutatja). Az M2-06 ebből és a főkönyv előtte–utána különbségéből készíti az „Amíg távol voltál…” összefoglalót, kódok és paraméterek formájában (időjárás, talált élelem, kikelt és elhullott hangyák, telelés). Az összefoglaló 15 percnél hosszabb távollét vagy fontos esemény után jelenik meg.
+Távollétben a szimuláció eseményei nem a felület eseménybuszára mennek (nincs hang, nincs felugró ablak), hanem egy `AwayJournal`-ba (M2-06, [ADR-0038](adr/0038-tavollet-osszefoglalo-es-lezaro-oldal.md)).
+
+**A napló:** az `AbsenceJournal` a távollét elején a porton át rögzíti a kolónia állapotát (dolgozók, fiókák, a három készlet, az ismert levéltetvek, a fészek hulladéka és tetemei, a királynő ereje), a munka számlálóját (`WorkTally`) és az időjárás óráit (`Weather.hoursSeen`). Közben gyűjti az eseményeket: megjelent és elvitt falatok, felfedezett levéltetvek, kikeltek, elhullottak okonként, ismerősök, kihalás.
+
+**Az összefoglaló:** a végén ezekből kódok és számok lesznek (`AbsenceRecord`). Akkor kerül a modellbe (`Simulation.recordAbsence`, `Chronicle`, a mentés része), ha a távollét legalább 15 perc, vagy ha fontos dolog történt: ismerős halála, a királynő gyengülése vagy halála, kihalás. A 2 percig tartó visszajátszásnak nincs összefoglalója; egy rövid, csendes távollét a korábbit érintetlenül hagyja.
+
+**A lap:** az `AwaySummaryPresenter` a pótlás után megnyitja az olvasatlant, néhány mondattal (`ui/screens/journal/absenceSentences`) és az előtte–most számokkal. Bezáráskor a `SeeAbsence` parancs jelzi az olvasást, és a távollétben elhunyt ismerősök csendes sorai ekkor jönnek (`DeparturesPresenter.recall`). A legutóbbi a beállításokból újra megnyitható, a következő összefoglalóig. Ha a kolónia kihalt, utána a lezáró oldal következik (`ColonyClosingPresenter`, `ColonyLife` lekérdezés, `ColonyRecord`).
 
 **Szünet:** a megalapozott kolóniánál nincs valódi szünet, a megnyitott ablakok sem állítják meg az időt; csak a „befagyasztott” fázisok és a debug panel.
 
@@ -1056,7 +1067,8 @@ interface SaveGame {                     // v1 (M0-11)
   world: { nest: { sx; sy; sz; voxelMm; outside; materials: Uint8Array } | null };
   // a 14-es sémáig hozzájött: world.colony (királynő, hangyák, fiókák, készletek, hulladék, életrajzok,
   // tetemek), world.food, world.aphids, world.marks, world.weather, world.moisture, world.day,
-  // directives.workShares, time.pendingMs; később: progress (fejlesztések), journal (távollét naplója)
+  // directives.workShares, time.pendingMs; a 15-ös sémától chronicle.lastAbsence (a legutóbbi távollét
+  // összefoglalója) és world.colony.record (a legtöbb dolgozó, a kikeltek); később: progress (fejlesztések)
 }
 
 // infrastructure/persistence: a boríték a SaveCodec-é

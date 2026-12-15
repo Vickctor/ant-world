@@ -1,0 +1,92 @@
+import { absenceNumbers } from '@ui/screens/journal/absenceNumbers';
+import { absenceSentences } from '@ui/screens/journal/absenceSentences';
+import { describe, expect, it } from 'vitest';
+import { absence } from '../../../support/absenceFixtures';
+
+describe('absenceSentences', () => {
+  it('tells an absence in a few sentences', () => {
+    expect(absenceSentences(absence())).toEqual([
+      '8 óra telt el, amióta itt jártál.',
+      'Az idő többnyire derült volt.',
+      '2 órán át esett.',
+      'A kertben 4 falat élelem bukkant fel, a gyűjtők 3 falatból hordtak haza.',
+      'A fészekbe 21 mg cukor, 3 mg fehérje és 1 mg víz került.',
+      'A felderítők 1 növényen levéltetveket találtak.',
+      '2 új hangya kelt ki.',
+      '1 hangya pusztult el: 1 öregségben.',
+      'Köztük 1 olyan is volt, akit ismertél; a lap bezárása után olvashatsz róluk.',
+      'A takarítók 12 mg hulladékot és 1 tetemet vittek ki.',
+    ]);
+  });
+
+  it('tells the rested part, the losses and the end, and leaves out what did not happen', () => {
+    const record = absence({
+      fromWall: 0,
+      toWall: 5 * 24 * 3_600_000,
+      restedMs: 2 * 24 * 3_600_000,
+      weatherHours: { clear: 0, overcast: 0, rain: 0, drought: 0, heat: 0 },
+      foodAppeared: 0,
+      foodUsed: 0,
+      sugarMg: 0,
+      proteinMg: 0,
+      waterMg: 0,
+      honeydewMg: 0,
+      aphidsFound: 0,
+      hatched: 0,
+      departed: { age: 2, hunger: 5, thirst: 0, farewell: 1 },
+      familiar: [1],
+      queen: 'died',
+      ended: true,
+      carriedOutMg: 0,
+      bodiesCarried: 0,
+    });
+    expect(absenceSentences(record)).toEqual([
+      '5 nap telt el, amióta itt jártál.',
+      'Ebből 2 nap átpihent a kolónia: ebben a módban legfeljebb 3 nap távollétet élnek meg.',
+      'A kertben nem bukkant fel élelem, és a gyűjtők sem hordtak haza.',
+      'Új hangya nem kelt ki.',
+      '7 hangya pusztult el: 2 öregségben, 5 éhen.',
+      '1 hangya elbúcsúzott, és kisétált a kertből.',
+      'A királynő elpusztult.',
+      'A kolónia kihalt.',
+    ]);
+  });
+
+  it('tells food that came but was not reached, or reached but not new', () => {
+    const untouched = absenceSentences(absence({ foodAppeared: 5, foodUsed: 0 }));
+    expect(untouched).toContain(
+      'A kertben 5 falat élelem bukkant fel, de a gyűjtők egyikhez sem jutottak el.',
+    );
+    const old = absenceSentences(absence({ foodAppeared: 0, foodUsed: 2 }));
+    expect(old).toContain('A gyűjtők 2 falatból hordtak haza.');
+  });
+
+  it('names only what the ants brought in', () => {
+    const sentences = absenceSentences(absence({ sugarMg: 16.2, proteinMg: 3, waterMg: 0.2 }));
+    expect(sentences).toContain('A fészekbe 16 mg cukor és 3 mg fehérje került.');
+    const water = absenceSentences(absence({ sugarMg: 0, proteinMg: 0, waterMg: 4 }));
+    expect(water).toContain('A fészekbe 4 mg víz került.');
+  });
+
+  it('shows the colony before and now in numbers', () => {
+    const rows = absenceNumbers(absence().before, absence().after);
+    expect(rows.map((row) => [row.key, row.before, row.now])).toEqual([
+      ['workers', '12', '13'],
+      ['eggs', '3', '3'],
+      ['larvae', '2', '2'],
+      ['pupae', '1', '1'],
+      ['sugar', '80%', '80%'],
+      ['protein', '61%', '61%'],
+      ['water', '90%', '90%'],
+      ['aphids', '13', '13'],
+      ['bodies', '0', '0'],
+      ['nestWaste', '0 mg', '0 mg'],
+      ['queen', '100%', '–'],
+    ]);
+    expect(rows.every((row) => row.label.length > 0)).toBe(true);
+    // A colony with no ant left needs nothing: its stores show none.
+    const gone = { ...absence().after, workers: 0, queenCondition: null, sugar: 100 };
+    const after = absenceNumbers(absence().before, gone);
+    expect(after.find((row) => row.key === 'sugar')?.now).toBe('–');
+  });
+});

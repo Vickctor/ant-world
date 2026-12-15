@@ -33,6 +33,11 @@ const NO_KIND = 255;
  */
 export class Weather implements Hashable {
   readonly #history: Uint8Array;
+  /**
+   * The hours of each kind entered since the model was made (M2-06): a catch-up's summary
+   * takes the difference. Not saved, nor part of the state's hash.
+   */
+  readonly #hoursSeen = new Float64Array(WEATHER_KINDS.length);
   #slot: number | null;
   #kind: WeatherKind;
   #since: number;
@@ -71,6 +76,11 @@ export class Weather implements Hashable {
 
   get forced(): WeatherKind | null {
     return this.#forced;
+  }
+
+  /** Hours of `kind` entered since the model was made (not saved). */
+  hoursSeen(kind: WeatherKind): number {
+    return this.#hoursSeen[kindIndex(kind)] ?? 0;
   }
 
   get historySlots(): number {
@@ -126,6 +136,7 @@ export class Weather implements Hashable {
     const next = this.#forced ?? kind;
     this.#slot = slot;
     this.#history[this.#ring(slot)] = kindIndex(next);
+    this.#hoursSeen[kindIndex(next)] = (this.#hoursSeen[kindIndex(next)] ?? 0) + 1;
     if (current !== null && next === this.#kind) return false;
     this.#kind = next;
     this.#since = at;

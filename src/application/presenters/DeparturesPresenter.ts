@@ -2,6 +2,7 @@ import type { Caste } from '@domain/colony/Ant';
 import type { DepartureCause } from '@domain/colony/Departed';
 import type { Unsubscribe } from '@domain/core/EventBus';
 import type { SimulationPort } from '../SimulationPort';
+import type { FamiliarNews } from './AwaySummaryPresenter';
 import { Presenter } from './Presenter';
 
 /** A quiet line about an ant the player knew: it died, or walked away. */
@@ -37,7 +38,7 @@ const NONE: readonly DepartureNotice[] = [];
  * and a click opens the ant's card as a memorial. The colony remembers them; the lines
  * themselves are the view's, and are not saved.
  */
-export class DeparturesPresenter extends Presenter<DeparturesViewModel> {
+export class DeparturesPresenter extends Presenter<DeparturesViewModel> implements FamiliarNews {
   readonly #port: SimulationPort;
   readonly #limits: NoticeLimits;
   readonly #stop: Unsubscribe;
@@ -51,19 +52,33 @@ export class DeparturesPresenter extends Presenter<DeparturesViewModel> {
     this.#limits = limits;
     this.#stop = port.on('AntDeparted', (event) => {
       if (!event.familiar) return;
-      const ant = port.query({ type: 'Ant', id: event.antId });
-      if (!ant) return;
-      const notice = {
-        key: this.#nextKey++,
-        antId: ant.id,
-        name: ant.name,
-        caste: ant.caste,
-        cause: event.cause,
-      };
-      this.#shown.push({ notice, at: port.query({ type: 'Time' }).wallMs });
-      if (this.#shown.length > limits.max) this.#shown.shift();
+      this.#tell(event.antId);
       this.refresh();
     });
+  }
+
+  /**
+   * Tells of the ants the player knew that died or left while the player was away (M2-06):
+   * after the absence's summary is closed, the same quiet lines as live.
+   */
+  recall(antIds: readonly number[]): void {
+    for (const id of antIds) this.#tell(id);
+    this.refresh();
+  }
+
+  /** A line about remembered ant `id`, if the colony remembers it. */
+  #tell(id: number): void {
+    const ant = this.#port.query({ type: 'Ant', id });
+    if (!ant?.gone) return;
+    const notice = {
+      key: this.#nextKey++,
+      antId: ant.id,
+      name: ant.name,
+      caste: ant.caste,
+      cause: ant.gone.cause,
+    };
+    this.#shown.push({ notice, at: this.#port.query({ type: 'Time' }).wallMs });
+    if (this.#shown.length > this.#limits.max) this.#shown.shift();
   }
 
   /** Takes line `key` away before it fades. */

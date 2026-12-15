@@ -4,6 +4,8 @@ import type { DomainEvent, EventSink } from '@domain/core/DomainEvent';
 import { RngStreams } from '@domain/core/RngStreams';
 import { SeededRng } from '@domain/core/SeededRng';
 import { type EpochMs, epochMs } from '@domain/core/units';
+import { Chronicle } from '@domain/journal/Chronicle';
+import { JOURNAL_COMMAND_HANDLERS } from '@domain/journal/journalCommandHandlers';
 import { WORK_SHARE_COMMAND_HANDLERS } from '@domain/labor/workShareCommandHandlers';
 import { CommandProcessor } from '@domain/sim/CommandProcessor';
 import type { SimState } from '@domain/sim/SimState';
@@ -46,6 +48,7 @@ export function createState(seed = 1, phase: GamePhase = 'established'): SimStat
     weather: null,
     moisture: null,
     day: null,
+    chronicle: new Chronicle(),
   };
 }
 
@@ -81,6 +84,7 @@ export function testCommandHandlers() {
     ...TIME_COMMAND_HANDLERS,
     ...soilCommandHandlers(MATERIALS),
     ...COLONY_COMMAND_HANDLERS,
+    ...JOURNAL_COMMAND_HANDLERS,
     ...NO_GARDEN_FOOD_HANDLERS,
     ...WORK_SHARE_COMMAND_HANDLERS,
     ...NO_GARDEN_MARK_HANDLERS,

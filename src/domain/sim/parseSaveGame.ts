@@ -1,5 +1,6 @@
 import type { RngState } from '../core/Rng';
 import { DIFFICULTY_IDS } from '../difficulty/DifficultyPolicy';
+import { parseChronicle } from '../journal/parseSavedChronicle';
 import { isShareTable } from '../labor/WorkShares';
 import { AIR, type SoilMaterialTable } from '../soil/SoilMaterial';
 import { isGamePhase } from '../time/GamePhase';
@@ -53,6 +54,7 @@ export function parseSaveGame(raw: unknown, materials: SoilMaterialTable): SaveG
       day: parseDay(world.day),
     },
     directives: parseDirectives(save.directives),
+    chronicle: parseChronicle(save.chronicle),
   };
 }
 

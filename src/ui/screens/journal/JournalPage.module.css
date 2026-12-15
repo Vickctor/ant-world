@@ -1,0 +1,136 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+  overflow-y: auto;
+  background: rgb(30 20 10 / 0.35);
+}
+
+.card {
+  position: relative;
+  width: 100%;
+  max-width: 34rem;
+  padding: var(--space-4) var(--space-6) var(--space-6);
+  background: linear-gradient(var(--paper), var(--paper-deep));
+  border: 1px solid var(--paper-edge);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+.close {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-3);
+  padding: 0 var(--space-1);
+  font-size: var(--text-lg);
+  line-height: 1;
+  color: var(--ink-soft);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.close:hover {
+  color: var(--ink);
+}
+
+.title {
+  margin: 0 0 var(--space-3);
+  font-size: 1.6rem;
+}
+
+.prose {
+  margin: 0 0 var(--space-3);
+}
+
+.prose p {
+  margin: 0 0 var(--space-1);
+}
+
+.heading {
+  margin: var(--space-4) 0 var(--space-2);
+  font-size: var(--text-md);
+  font-weight: 700;
+  border-bottom: 1px solid var(--paper-edge);
+}
+
+.numbers {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.numbers th,
+.numbers td {
+  padding: 2px var(--space-2);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.numbers thead th {
+  font-weight: 400;
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+.numbers th:first-child,
+.numbers td:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+
+.numbers tbody tr + tr {
+  border-top: 1px dotted var(--paper-edge);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px var(--space-4);
+  margin: 0;
+}
+
+.facts dt {
+  color: var(--ink-soft);
+}
+
+.facts dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.remembered {
+  margin: 0;
+  padding-left: var(--space-4);
+}
+
+.hint {
+  margin: 0;
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.button {
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--paper-edge);
+  border-radius: var(--radius-card);
+  cursor: pointer;
+}
+
+.button:hover {
+  border-color: var(--ink-soft);
+}

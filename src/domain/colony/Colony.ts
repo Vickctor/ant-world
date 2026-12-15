@@ -3,6 +3,7 @@ import type { EventSink } from '../core/DomainEvent';
 import type { Hashable, StateHasher } from '../core/StateHasher';
 import type { Ant } from './Ant';
 import { Brood } from './Brood';
+import { ColonyRecord } from './ColonyRecord';
 import { Corpses } from './Corpses';
 import { Departed, type DepartureCause } from './Departed';
 import { Hardship } from './Hardship';
@@ -11,17 +12,21 @@ import { Queen } from './Queen';
 import { Stores } from './Stores';
 import { Waste } from './Waste';
 
-/** The ledgers of dying (M2-03); a colony without them starts with none. */
+/**
+ * The ledgers of dying (M2-03) and of its life (M2-06); a colony without them starts with
+ * none, its record with the workers it has.
+ */
 export interface ColonyLosses {
   readonly hardship?: Hardship;
   readonly corpses?: Corpses;
   readonly departed?: Departed;
+  readonly record?: ColonyRecord;
 }
 
 /**
  * The player's colony (docs/ARCHITECTURE.md "Kolónia"): its queen, its ants, its food stores,
  * its waste and its young (M2-01); how long it has gone hungry, its dead, and the ants the
- * player knew that are gone (M2-03). Statistics join it later.
+ * player knew that are gone (M2-03); the most workers it had and how many hatched (M2-06).
  */
 export class Colony implements Hashable {
   readonly population: Population;
@@ -37,6 +42,8 @@ export class Colony implements Hashable {
   readonly corpses: Corpses;
   /** The ants the player knew that died or left (M2-03). */
   readonly departed: Departed;
+  /** Its life in numbers, for the closing page (M2-06). */
+  readonly record: ColonyRecord;
 
   constructor(
     population: Population,
@@ -62,6 +69,15 @@ export class Colony implements Hashable {
     this.hardship = losses.hardship ?? new Hardship();
     this.corpses = losses.corpses ?? new Corpses();
     this.departed = losses.departed ?? new Departed(MORTALITY_BALANCE.rememberedAnts);
+    this.record = losses.record ?? new ColonyRecord({ peakWorkers: 0, hatched: 0 });
+    this.record.see(this.workers);
+  }
+
+  /** How many workers it has. */
+  get workers(): number {
+    let n = 0;
+    for (const ant of this.population.agents) if (ant.caste === 'worker') n++;
+    return n;
   }
 
   /** Null once she is gone (and before a founding queen arrives, M4). */
@@ -116,6 +132,7 @@ export class Colony implements Hashable {
       .add(this.brood)
       .add(this.hardship)
       .add(this.corpses)
-      .add(this.departed);
+      .add(this.departed)
+      .add(this.record);
   }
 }

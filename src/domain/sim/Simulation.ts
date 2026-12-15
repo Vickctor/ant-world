@@ -4,6 +4,7 @@ import type { Colony } from '../colony/Colony';
 import type { EventSink } from '../core/DomainEvent';
 import { StateHasher } from '../core/StateHasher';
 import { type EpochMs, simMs } from '../core/units';
+import type { AbsenceRecord } from '../journal/AbsenceRecord';
 import type { WorkShares } from '../labor/WorkShares';
 import type { DayCycle } from '../time/DayCycle';
 import type { GameClockView } from '../time/GameClock';
@@ -154,6 +155,19 @@ export class Simulation {
     const state = this.#state;
     state.clock.rest(wallMs, state.time.worldScale);
     this.#scheduler.runAway(state, events, RESTING);
+  }
+
+  /**
+   * A long absence has been caught up (M2-06): its summary, made from the steps' events, is
+   * kept until the next one. Call it between steps.
+   */
+  recordAbsence(record: AbsenceRecord): void {
+    this.#state.chronicle.recordAbsence(record);
+  }
+
+  /** The latest absence's summary, if one was kept. */
+  get lastAbsence(): AbsenceRecord | null {
+    return this.#state.chronicle.lastAbsence;
   }
 
   /**

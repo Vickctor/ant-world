@@ -1,5 +1,6 @@
 import type { SettingsController } from '@application/controllers/SettingsController';
 import { QUALITY_TIERS } from '@application/ports/SettingsStore';
+import type { AwaySummaryViewModel } from '@application/presenters/AwaySummaryPresenter';
 import type { SavesViewModel } from '@application/presenters/SavesPresenter';
 import type { SettingsViewModel } from '@application/presenters/SettingsPresenter';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
@@ -21,6 +22,11 @@ export interface SettingsMenuProps {
     readonly status: ViewModelSource<SavesViewModel>;
     readonly onOpen: () => void;
   };
+  /** The latest absence's summary, to read again (M2-06); absent where there is none. */
+  readonly away?: {
+    readonly summary: ViewModelSource<AwaySummaryViewModel>;
+    readonly onOpen: () => void;
+  };
 }
 
 /**
@@ -29,29 +35,13 @@ export interface SettingsMenuProps {
  * colony with the way to a new one (M2-03), and the saving with the way to the saves (M2-04).
  */
 export function SettingsMenu(props: SettingsMenuProps) {
-  const { settings, controller, onReload, onNewColony, saves } = props;
+  const { settings, controller, onReload, onNewColony, saves, away } = props;
   const [open, setOpen] = useState(false);
   const vm = useViewModel(settings);
   const followId = useId();
   return (
     <>
-      <button
-        type="button"
-        className={styles.gear}
-        aria-label={t('settings.open')}
-        title={t('settings.open')}
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
-        data-testid="settings-open"
-      >
-        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-          <path
-            fill="currentColor"
-            d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.4 7.4 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 1.7 1l.4 2.5h4l.4-2.5a7.4 7.4 0 0 0 1.7-1l2.4 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"
-            transform="translate(-1 0)"
-          />
-        </svg>
-      </button>
+      <GearButton open={open} onToggle={() => setOpen(!open)} />
       {open && (
         <section className={styles.panel} aria-label={t('settings.title')} data-testid="settings">
           <button
@@ -90,6 +80,15 @@ export function SettingsMenu(props: SettingsMenuProps) {
               })
             }
           />
+          {away && (
+            <AwayRow
+              summary={away.summary}
+              onOpen={() => {
+                setOpen(false);
+                away.onOpen();
+              }}
+            />
+          )}
           {saves && (
             <SavesStatus
               saves={saves.status}
@@ -189,5 +188,48 @@ function ColonyRow(props: { vm: SettingsViewModel; onNewColony: (() => void) | u
         </div>
       )}
     </div>
+  );
+}
+
+/** The latest absence's summary, while the game keeps one (M2-06). */
+function AwayRow(props: { summary: ViewModelSource<AwaySummaryViewModel>; onOpen: () => void }) {
+  const { record } = useViewModel(props.summary);
+  if (!record) return null;
+  return (
+    <div className={styles.row}>
+      <h3 className={styles.heading}>{t('settings.away')}</h3>
+      <p className={styles.hint}>{t('settings.awayHint')}</p>
+      <button
+        type="button"
+        className={styles.tier}
+        onClick={props.onOpen}
+        data-testid="settings-away-summary"
+      >
+        {t('settings.awayOpen')}
+      </button>
+    </div>
+  );
+}
+
+/** The gear on the HUD that opens and closes the settings. */
+function GearButton(props: { open: boolean; onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      className={styles.gear}
+      aria-label={t('settings.open')}
+      title={t('settings.open')}
+      aria-expanded={props.open}
+      onClick={props.onToggle}
+      data-testid="settings-open"
+    >
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+        <path
+          fill="currentColor"
+          d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.4 7.4 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 1.7 1l.4 2.5h4l.4-2.5a7.4 7.4 0 0 0 1.7-1l2.4 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"
+          transform="translate(-1 0)"
+        />
+      </svg>
+    </button>
   );
 }

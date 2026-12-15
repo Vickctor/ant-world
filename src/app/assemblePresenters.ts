@@ -1,3 +1,4 @@
+import type { CatchUpRun } from '@application/catchup/CatchUpRun';
 import { AwayDebugController } from '@application/controllers/AwayDebugController';
 import { ColonyController } from '@application/controllers/ColonyController';
 import { DebugController } from '@application/controllers/DebugController';
@@ -12,6 +13,9 @@ import {
   AwayDebugPresenter,
   type AwayDebugSource,
 } from '@application/presenters/AwayDebugPresenter';
+import { AwaySummaryPresenter } from '@application/presenters/AwaySummaryPresenter';
+import { CatchUpPresenter } from '@application/presenters/CatchUpPresenter';
+import { ColonyClosingPresenter } from '@application/presenters/ColonyClosingPresenter';
 import { DebugPresenter, type DebugPresenterDeps } from '@application/presenters/DebugPresenter';
 import { DeparturesPresenter } from '@application/presenters/DeparturesPresenter';
 import { DirectivesPresenter } from '@application/presenters/DirectivesPresenter';
@@ -40,12 +44,20 @@ export interface Presenters {
   readonly settingsPresenter: SettingsPresenter;
   /** The news of the ants the player knew (M2-03). */
   readonly departures: DeparturesPresenter;
+  /** Catching an absence up, while it takes a while (M2-05). */
+  readonly catchUp: CatchUpPresenter;
+  /** The latest absence's summary, and a colony's closing page (M2-06). */
+  readonly journal: {
+    readonly summary: AwaySummaryPresenter;
+    readonly closing: ColonyClosingPresenter;
+  };
 }
 
 export function assemblePresenters(
   port: SimulationPort,
   views: ViewController,
-  settingsStore: SettingsStore | null,
+  platform: { readonly settings?: SettingsStore | null },
+  catchUp: { readonly busy: boolean; readonly showing: CatchUpRun | null },
 ): Presenters {
   const scheduler = new PresenterScheduler();
   const hud = new HudPresenter(port);
@@ -58,9 +70,14 @@ export function assemblePresenters(
     directives,
     DIRECTIVES_BALANCE.marks.maxMarks,
   );
-  const settings = new SettingsController(port, settingsStore);
+  const settings = new SettingsController(port, platform.settings ?? null);
   const settingsPresenter = new SettingsPresenter(port, settings);
   const departures = new DeparturesPresenter(port, HUD_BALANCE.departureNotice);
+  const journal = {
+    summary: new AwaySummaryPresenter(port, catchUp, departures),
+    closing: new ColonyClosingPresenter(port),
+  };
+  const catchUpPresenter = new CatchUpPresenter(catchUp);
   for (const presenter of [
     hud,
     viewPresenter,
@@ -68,6 +85,9 @@ export function assemblePresenters(
     directivesPresenter,
     settingsPresenter,
     departures,
+    journal.summary,
+    journal.closing,
+    catchUpPresenter,
   ]) {
     scheduler.add(presenter);
   }
@@ -82,6 +102,8 @@ export function assemblePresenters(
     settings,
     settingsPresenter,
     departures,
+    catchUp: catchUpPresenter,
+    journal,
   };
 }
 

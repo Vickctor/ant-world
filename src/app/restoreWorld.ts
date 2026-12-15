@@ -21,6 +21,7 @@ import { startingColony, stockReserve } from '@domain/colony/startingColony';
 import { RngStreams } from '@domain/core/RngStreams';
 import { SeededRng } from '@domain/core/SeededRng';
 import { DifficultyPolicy } from '@domain/difficulty/DifficultyPolicy';
+import { Chronicle } from '@domain/journal/Chronicle';
 import { WorkShares } from '@domain/labor/WorkShares';
 import { hydrate } from '@domain/sim/hydrate';
 import type { SimState } from '@domain/sim/SimState';
@@ -165,6 +166,7 @@ function newGameState(options: GameOptions): SimState {
     weather: null,
     moisture: null,
     day: null,
+    chronicle: new Chronicle(),
   };
 }
 

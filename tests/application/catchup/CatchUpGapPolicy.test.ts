@@ -1,5 +1,5 @@
 import type { AwayDriver } from '@application/catchup/AwayDriver';
-import { AwayTally } from '@application/catchup/AwayTally';
+import type { AwayJournal } from '@application/catchup/AwayJournal';
 import { CatchUpGapPolicy } from '@application/catchup/CatchUpGapPolicy';
 import type { CatchUpPlan } from '@application/catchup/CatchUpPlan';
 import type { EventSink } from '@domain/core/DomainEvent';
@@ -53,10 +53,29 @@ class FakeDriver implements AwayDriver {
   }
 }
 
+/** Counts the events of the long absences, as the debug panel's journal did. */
+class CountingJournal implements AwayJournal {
+  readonly #counts = new Map<string, number>();
+
+  count(type: string): number {
+    return this.#counts.get(type) ?? 0;
+  }
+
+  open(): void {
+    this.#counts.clear();
+  }
+
+  emit(event: { readonly type: string }): void {
+    this.#counts.set(event.type, this.count(event.type) + 1);
+  }
+
+  close(): void {}
+}
+
 function setup() {
   const clock = new FakeClock();
   const driver = new FakeDriver(clock);
-  const journal = new AwayTally();
+  const journal = new CountingJournal();
   const done: CatchUpPlan[] = [];
   const gaps = new CatchUpGapPolicy({
     driver,

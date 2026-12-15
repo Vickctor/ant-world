@@ -5,6 +5,7 @@ import { EventBus } from '@domain/core/EventBus';
 import { RngStreams } from '@domain/core/RngStreams';
 import { SeededRng } from '@domain/core/SeededRng';
 import { MS_PER_DAY } from '@domain/core/units';
+import { Chronicle } from '@domain/journal/Chronicle';
 import { Metabolism } from '@domain/rules/Metabolism';
 import { RuleSystem } from '@domain/rules/RuleSystem';
 import { CommandProcessor } from '@domain/sim/CommandProcessor';
@@ -46,6 +47,7 @@ function setup(phase: GamePhase, withColony = false) {
       weather: null,
       moisture: null,
       day: null,
+      chronicle: new Chronicle(),
     },
     scheduler: new SystemScheduler(
       withColony ? [new RuleSystem([new Metabolism()], SPECIES, POLICIES.normal)] : [],
