@@ -17,11 +17,14 @@ export interface DepartedAnt {
   readonly leftAt: number;
   readonly cause: DepartureCause;
   readonly life: SavedLife;
+  /** It was a favourite (M2-07d, schema 20): its memory is kept for good. */
+  readonly favourite: boolean;
 }
 
 /**
  * The ants the player knew and that are gone (M2-03, ADR-0034): their card stays readable as a
- * memorial, and the journal (M2-06) tells of them. The oldest are forgotten beyond `capacity`.
+ * memorial, and the journal (M2-06) tells of them. The oldest are forgotten beyond `capacity`,
+ * but never a favourite (M2-07d, ADR-0044): those are kept on top of it.
  */
 export class Departed implements Hashable {
   readonly #items: DepartedAnt[];
@@ -32,7 +35,8 @@ export class Departed implements Hashable {
       throw new RangeError(`Bad capacity ${capacity}`);
     }
     this.#capacity = capacity;
-    this.#items = saved.slice(-capacity).map((ant) => ({ ...ant, life: { ...ant.life } }));
+    this.#items = saved.map((ant) => ({ ...ant, life: { ...ant.life } }));
+    this.#forget();
   }
 
   get items(): readonly DepartedAnt[] {
@@ -48,7 +52,20 @@ export class Departed implements Hashable {
 
   remember(ant: DepartedAnt): void {
     this.#items.push(ant);
-    if (this.#items.length > this.#capacity) this.#items.shift();
+    this.#forget();
+  }
+
+  /** Forgets the oldest of the others until they fit the capacity again. */
+  #forget(): void {
+    let others = 0;
+    for (const ant of this.#items) if (!ant.favourite) others++;
+    for (let k = 0; others > this.#capacity && k < this.#items.length; ) {
+      if (this.#items[k]?.favourite) k++;
+      else {
+        this.#items.splice(k, 1);
+        others--;
+      }
+    }
   }
 
   data(): DepartedAnt[] {
@@ -64,7 +81,8 @@ export class Departed implements Hashable {
         .string(ant.name)
         .float64(ant.bornAt)
         .float64(ant.leftAt)
-        .uint32(DEPARTURE_CAUSES.indexOf(ant.cause));
+        .uint32(DEPARTURE_CAUSES.indexOf(ant.cause))
+        .bool(ant.favourite);
       new AntLife(ant.life).hashInto(hasher);
     }
   }

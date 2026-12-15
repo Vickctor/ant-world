@@ -39,6 +39,12 @@ export interface AntCardModel {
   /** On its way out of the garden for good (where nobody dies). */
   readonly leaving: boolean;
   /**
+   * One of the player's favourites (M2-07d), and whether the star can be given: five are the
+   * most, and a memory keeps its star but cannot be given one.
+   */
+  readonly favourite: boolean;
+  readonly canStar: boolean;
+  /**
    * An ant that is gone, from the colony's memory: its card is a memorial. `ageDays` is then
    * its age at the end.
    */
@@ -119,6 +125,8 @@ export class AntCardPresenter extends Presenter<AntCardViewModel> {
       young: activity?.young ?? null,
       life: lifeStory(ant),
       leaving: ant.leaving,
+      favourite: ant.favourite,
+      canStar: !gone && (ant.favourite || starsLeft(port)),
       gone: gone ? { cause: gone.cause, daysAgo: days(gone.at, now) } : null,
     };
     // The same object when nothing changed, so the card does not redraw.
@@ -151,6 +159,12 @@ function lifeStory(ant: AntDetail): AntLifeStory {
   };
 }
 
+/** Whether another ant can be starred: fewer than five are. */
+function starsLeft(port: SimulationPort): boolean {
+  const favourites = port.query({ type: 'Favourites' });
+  return favourites !== null && favourites.ants.length < favourites.max;
+}
+
 function placeOf(activity: AntActivity | null): AntPlace | null {
   if (!activity) return null;
   if (activity.region === REGION_NEST) return activity.chamber ?? 'tunnel';
@@ -169,6 +183,8 @@ function sameCard(a: AntCardModel | null, b: AntCardModel): a is AntCardModel {
     a.food === b.food &&
     a.young === b.young &&
     a.leaving === b.leaving &&
+    a.favourite === b.favourite &&
+    a.canStar === b.canStar &&
     a.gone?.cause === b.gone?.cause &&
     a.gone?.daysAgo === b.gone?.daysAgo &&
     LIFE_KEYS.every((key) => a.life[key] === b.life[key])

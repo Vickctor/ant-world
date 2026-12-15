@@ -16,6 +16,7 @@ function gone(id: number, change: Partial<DepartedAnt> = {}): DepartedAnt {
     leftAt: 5_000 + id,
     cause: 'age',
     life: { ...NEW_LIFE, loads: id },
+    favourite: false,
     ...change,
   };
 }
@@ -40,6 +41,18 @@ describe('Departed', () => {
     for (const id of [1, 2, 3, 4, 5]) departed.remember(gone(id));
     expect(departed.items.map((ant) => ant.id)).toEqual([3, 4, 5]);
     expect(departed.byId(1)).toBeNull();
+  });
+
+  it('never forgets a favourite: those are kept on top of the capacity (M2-07d)', () => {
+    const departed = new Departed(2);
+    departed.remember(gone(1, { favourite: true }));
+    for (const id of [2, 3, 4]) departed.remember(gone(id));
+    departed.remember(gone(5, { favourite: true }));
+    departed.remember(gone(6));
+    expect(departed.items.map((ant) => ant.id)).toEqual([1, 4, 5, 6]);
+    const saved = new Departed(2, departed.data());
+    expect(saved.items.map((ant) => ant.id)).toEqual([1, 4, 5, 6]);
+    expect(hash(saved)).toBe(hash(departed));
   });
 
   it('keeps only the newest of a saved list longer than its capacity', () => {

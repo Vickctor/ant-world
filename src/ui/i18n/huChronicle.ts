@@ -17,6 +17,7 @@ export const HU_CHRONICLE = {
     food: 'Élelem',
     loss: 'Veszteség',
     season: 'Évszak és idő',
+    queen: 'Királynő',
   },
   day: '{date}',
   hidden: 'és még {count} kisebb esemény ezen a napon',
@@ -26,6 +27,15 @@ export const HU_CHRONICLE = {
   someone: 'Egy ismerős hangya',
   line: {
     stamp: 'Új bélyeg a naplóban: {stamp}.',
+    favourite: {
+      age: 'Elment {name}, az egyik kedvenced: {days} napot élt, és megöregedett.',
+      hunger: 'Elment {name}, az egyik kedvenced: {days} napot élt, és éhen pusztult.',
+      thirst: 'Elment {name}, az egyik kedvenced: {days} napot élt, és szomjan pusztult.',
+      farewell: '{name}, az egyik kedvenced, {days} nap után elbúcsúzott, és kisétált a kertből.',
+    },
+    queenWeakened: '{name} királynő legyengült: kevesebb petét rak.',
+    queenRecovered: '{name} királynő felépült, újra teljes erővel petézik.',
+    queenAgeing: '{name} királynő öregszik: már csak fiatalkori petéi {percent}%-át rakja.',
     farewell: {
       age: '{name} megöregedett, és elpusztult.',
       hunger: '{name} éhen pusztult.',
@@ -51,6 +61,14 @@ export const HU_CHRONICLE = {
     aphids: 'A felderítők levéltetű-telepet találtak.',
   },
   long: {
+    favourite:
+      'Az emlékkártyája végleg megmarad: a „Megnézem” gomb megnyitja, és elolvashatod, mit csinált életében. A kedvencek listáján a helye felszabadult.',
+    queenWeakened:
+      'Tartós éhség vagy szomjúság gyengíti a királynőt. Ha a készlet újra megtelik, lassan felépül.',
+    queenRecovered:
+      'A királynő ereje helyreállt, a petézését már csak a kora és a készletek szabják meg.',
+    queenAgeing:
+      'Ahogy a királynő öregszik, egyre kevesebb petét rak. A kolónia ettől nem fogy el, de lassabban nő. A királynő oldalán a terepnaplóban látod, hogy van.',
     stamp: 'A bélyeget a terepnapló Bélyegzők lapján is megtalálod, egy érdekességgel.',
     farewell:
       'A hangya kártyája emlékként megmarad: a „Megnézem” gomb megnyitja, és elolvashatod, mit csinált életében.',

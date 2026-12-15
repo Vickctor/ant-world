@@ -1,0 +1,55 @@
+/**
+ * The queen's page and the favourites (M2-07d, ADR-0040, ADR-0044). What she does is told
+ * from what the model counts; her feelings are not guessed at.
+ */
+export const HU_QUEEN = {
+  label: 'Királynő',
+  none: 'A kolóniának még nincs királynője.',
+  title: '{name} királynő',
+  age: {
+    days: '{days} napos',
+    years: '{years} év {days} napos',
+    yearsOnly: '{years} éves',
+  },
+  colonyDay: 'A kolónia {day}. napja',
+  condition: {
+    label: 'Állapota',
+    well: 'Jó erőben van.',
+    tired: 'Elfáradt: kevesebbet petézik, amíg a készletek nem pótolják a hiányt.',
+    weak: 'Legyengült: alig petézik. Élelem és víz kell neki, hogy felépüljön.',
+  },
+  laying: {
+    label: 'Petézés',
+    perDay: 'Most kb. {eggs} petét rak naponta.',
+    none: 'Most nem rak petét.',
+    ageing: {
+      young: 'Fiatal királynő: még erősödik, a petézése az első évében nő.',
+      prime: 'Ereje teljében van: a kora még nem lassítja.',
+      slowing: 'Öregszik: fiatalkori petéi {percent}%-át rakja.',
+      old: 'Idős királynő: már csak fiatalkori petéi {percent}%-át rakja.',
+    },
+    hint: 'A petézés a dolgozók számától, a készletektől, a melegtől, a dajkáktól, a fészek helyétől és a királynő korától függ.',
+  },
+  gone: {
+    age: '{name} királynő megöregedett, és elpusztult ({ago}).',
+    hunger: '{name} királynő éhen pusztult ({ago}).',
+    thirst: '{name} királynő szomjan pusztult ({ago}).',
+    farewell: '{name} királynő elbúcsúzott ({ago}).',
+    today: 'ma',
+    daysAgo: '{days} napja',
+  },
+  story: 'Élettörténet',
+  storyEmpty: 'A krónika még nem írt róla.',
+  latest: 'Legutóbb',
+} as const;
+
+/** The favourites: the star on the ant card, and the list on the colony's card. */
+export const HU_FAVOURITES = {
+  label: 'Kedvencek',
+  star: 'Kedvencnek jelölöm',
+  unstar: 'Leveszem a kedvencek közül',
+  full: 'Már öt kedvenced van; előbb vegyél le egyet a listáról.',
+  memory: 'Kedvenc volt',
+  find: 'Megkeresem és követem: {name}',
+  queen: '{name} királynő',
+} as const;

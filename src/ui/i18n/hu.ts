@@ -1,5 +1,6 @@
 import { HU_CHRONICLE } from './huChronicle';
 import { HU_OBSERVATIONS } from './huObservations';
+import { HU_FAVOURITES, HU_QUEEN } from './huQueen';
 import { HU_STAMPS } from './huStamps';
 
 /**
@@ -515,6 +516,7 @@ export const hu = {
       stamps: 'Bélyegzők',
       observations: 'Megfigyelések',
       chronicle: 'Krónika',
+      queen: 'Királynő',
       away: 'Amíg távol voltál',
       close: 'Bezárom',
       awayStamps: 'Közben ezeket a bélyegeket kaptad:',
@@ -544,6 +546,8 @@ export const hu = {
   stamps: HU_STAMPS,
   observations: HU_OBSERVATIONS,
   chronicle: HU_CHRONICLE,
+  queen: HU_QUEEN,
+  favourites: HU_FAVOURITES,
   units: {
     days: '{count} nap',
     hours: '{count} óra',

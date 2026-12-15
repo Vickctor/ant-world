@@ -12,12 +12,16 @@ import type { ChronicleWatch } from './ChronicleWatch';
 export interface ChronicleRules {
   readonly famineBeginDays: number;
   readonly peakMarks: readonly number[];
+  readonly queen: { readonly ageMarks: readonly number[]; readonly weakBelow: number };
 }
+
+/** The share of her prime the queen lays at from her age alone, 0 … 1 (QueenLaying.ageFactor). */
+export type QueenAge = (colony: Colony, bioMs: number) => number;
 
 /**
  * The chronicle's rules that are not events (M2-07c, ADR-0043), every second and in every step
  * of a catch-up alike: when a garden day ends, its row of numbers; a famine's start and end;
- * a new peak of workers; the rain's minutes. The garden's time decides, so a long step gives
+ * a new peak of workers; the rain's minutes; the queen's ageing and weakening (M2-07d). The garden's time decides, so a long step gives
  * the same rows as many short ones.
  */
 export class ChronicleSystem implements SimSystem {
@@ -25,10 +29,12 @@ export class ChronicleSystem implements SimSystem {
   readonly periodMs = ECONOMY_PERIOD_MS;
   readonly #scribe: ChronicleScribe;
   readonly #rules: ChronicleRules;
+  readonly #queenAge: QueenAge;
 
-  constructor(scribe: ChronicleScribe, rules: ChronicleRules) {
+  constructor(scribe: ChronicleScribe, rules: ChronicleRules, queenAge: QueenAge) {
     this.#scribe = scribe;
     this.#rules = rules;
+    this.#queenAge = queenAge;
   }
 
   update({ state }: SystemContext): void {
@@ -45,6 +51,7 @@ export class ChronicleSystem implements SimSystem {
     if (watch.day !== null && today > watch.day) this.#closeDays(colony, watch, today, state);
     this.#famine(state, colony, watch);
     this.#peak(state, colony, watch);
+    this.#queen(state, colony, watch);
   }
 
   /**
@@ -108,5 +115,33 @@ export class ChronicleSystem implements SimSystem {
     if (mark === 0) return;
     watch.peak = mark;
     this.#scribe.write(state, 'peak', { count: mark });
+  }
+
+  /**
+   * The queen (M2-07d, ADR-0044): a line as her age takes her laying below a mark, when she
+   * weakens and when she is well again. Her first sight is taken as known.
+   */
+  #queen(state: SimState, colony: Colony, watch: ChronicleWatch): void {
+    const queen = colony.queen;
+    if (!queen) return;
+    const { ageMarks, weakBelow } = this.#rules.queen;
+    const share = Math.round(this.#queenAge(colony, state.clock.bioMs) * 100);
+    let mark = 100;
+    for (const at of ageMarks) if (share < at) mark = Math.min(mark, at);
+    const weak = queen.condition < weakBelow || (watch.queenWeak && queen.condition < 1);
+    if (watch.queenMark === null) {
+      watch.queenMark = mark;
+      watch.queenWeak = weak;
+      return;
+    }
+    const about = { antId: queen.id, name: queen.name };
+    if (mark < watch.queenMark) {
+      watch.queenMark = mark;
+      this.#scribe.write(state, 'queenAgeing', { ...about, count: mark });
+    }
+    if (weak !== watch.queenWeak) {
+      watch.queenWeak = weak;
+      this.#scribe.write(state, weak ? 'queenWeakened' : 'queenRecovered', about);
+    }
   }
 }

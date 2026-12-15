@@ -93,6 +93,8 @@ function parseWatch(raw: unknown, path: string): SavedWatch {
     departed: count('departed'),
     foods: count('foods'),
     rainMs: nonNegative(w.rainMs, at('rainMs')),
+    queenMark: w.queenMark === null ? null : nonNegativeInteger(w.queenMark, at('queenMark')),
+    queenWeak: flag(w.queenWeak, at('queenWeak')),
   };
 }
 

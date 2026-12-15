@@ -112,6 +112,7 @@ export class Colony implements Hashable {
         leftAt: now,
         cause,
         life: ant.life.data(),
+        favourite: ant.favourite,
       });
     }
     events.emit({
@@ -120,6 +121,7 @@ export class Colony implements Hashable {
       caste: ant.caste,
       cause,
       familiar,
+      favourite: ant.favourite,
     });
     if (this.population.size === 0) events.emit({ type: 'ColonyEnded' });
   }

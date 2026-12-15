@@ -7,6 +7,7 @@ import type { SavedHardship } from '../colony/Hardship';
 import {
   finite,
   finiteInteger,
+  flag,
   list,
   nonNegative,
   nonNegativeInteger,
@@ -108,6 +109,7 @@ export function parseDeparted(raw: unknown, nextAntId: number): DepartedAnt[] {
       leftAt: finite(ant.leftAt, `${path}.leftAt`),
       cause: oneOf(ant.cause, DEPARTURE_CAUSES, `${path}.cause`),
       life: parseLife(ant.life, `${path}.life`),
+      favourite: flag(ant.favourite, `${path}.favourite`),
     };
   });
 }

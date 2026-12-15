@@ -5,6 +5,7 @@ import { SaveFormatError } from '@domain/sim/saveFields';
 import { MIGRATIONS } from '@infrastructure/persistence/migrations';
 import { V16_TO_V17 } from '@infrastructure/persistence/migrations/v16ToV17';
 import { V18_TO_V19 } from '@infrastructure/persistence/migrations/v18ToV19';
+import { V19_TO_V20 } from '@infrastructure/persistence/migrations/v19ToV20';
 import { describe, expect, it } from 'vitest';
 import { absence } from '../../../support/absenceFixtures';
 import { runSteps, sampleSave, saveTestSimulation } from '../../../support/saveFixtures';
@@ -43,7 +44,10 @@ describe('V16_TO_V17', () => {
   it('turns a real version 16 save into one the schema check accepts, and it runs on', () => {
     const old = asVersion16(sampleSave());
     expect(() => parseSaveGame(structuredClone(old), MATERIALS)).toThrow(SaveFormatError);
-    const parsed = parseSaveGame(V18_TO_V19.migrate(V16_TO_V17.migrate(old)), MATERIALS);
+    const parsed = parseSaveGame(
+      V19_TO_V20.migrate(V18_TO_V19.migrate(V16_TO_V17.migrate(old))),
+      MATERIALS,
+    );
     expect(parsed.progress).toBeNull();
     expect(parsed.chronicle.lastAbsence?.stamps).toEqual([]);
     expect(hydrate(parsed).progress).toBeNull();

@@ -124,6 +124,11 @@ test.describe('debug panel (/?debug)', () => {
     await page.getByTestId('chronicle-filter-all').click();
     await lines.first().getByRole('button', { name: 'Bővebben' }).click();
     await expect(lines.first().getByRole('button', { name: 'Kevesebbet' })).toBeVisible();
+    // The queen's page (M2-07d): her name, how she is and her laying.
+    await page.getByTestId('field-journal-tab-queen').click();
+    await expect(page.getByTestId('queen-name')).toContainText('királynő');
+    await expect(page.getByTestId('queen-condition')).toBeVisible();
+    await expect(page.getByTestId('queen-laying')).toContainText('petézés');
   });
 
   test('starts a new game with a bigger colony (M1-11)', async ({ page }) => {

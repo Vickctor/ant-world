@@ -2,6 +2,7 @@ import { MS_PER_DAY } from '../core/units';
 import type { CommandHandlers } from '../sim/CommandHandler';
 import { antId, isAntName } from './Ant';
 import { BROOD_STAGES, type BroodStage } from './Brood';
+import { FAVOURITE_COMMAND_HANDLERS } from './favouriteCommandHandlers';
 import { RESOURCES } from './Stores';
 
 /** Most young the debug panel adds at once. */
@@ -14,6 +15,7 @@ const MAX_DEBUG_AGE_DAYS = 10_000;
  * debug panel's waste (M1-10), brood (M2-01), empty stores and ageing (M2-03).
  */
 export const COLONY_COMMAND_HANDLERS = {
+  ...FAVOURITE_COMMAND_HANDLERS,
   DebugAgeAnt: {
     validate(state, command) {
       const { days } = command;
@@ -91,5 +93,11 @@ export const COLONY_COMMAND_HANDLERS = {
   },
 } satisfies Pick<
   CommandHandlers,
-  'RenameAnt' | 'MeetAnt' | 'DebugAddWaste' | 'DebugAddBrood' | 'DebugEmptyStores' | 'DebugAgeAnt'
+  | 'RenameAnt'
+  | 'MeetAnt'
+  | 'SetFavourite'
+  | 'DebugAddWaste'
+  | 'DebugAddBrood'
+  | 'DebugEmptyStores'
+  | 'DebugAgeAnt'
 >;

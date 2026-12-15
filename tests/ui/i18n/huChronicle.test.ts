@@ -49,6 +49,19 @@ describe('the chronicle’s texts', () => {
       expect(filled(chronicleSentence(line({ kind: 'feast', param: food })))).toBe(true);
     }
     expect(chronicleSentence(line({ kind: 'peak', count: 40 }))).toContain('40');
+    for (const cause of DEPARTURE_CAUSES) {
+      const text = chronicleSentence(
+        line({ kind: 'favourite', param: cause, name: 'Morzsa', count: 77 }),
+      );
+      expect(text).toContain('Morzsa');
+      expect(text).toContain('77');
+      expect(filled(text)).toBe(true);
+    }
+    const queen = { name: 'Csillagvirág' };
+    expect(chronicleSentence(line({ kind: 'queenAgeing', count: 70, ...queen }))).toContain('70%');
+    for (const kind of ['queenWeakened', 'queenRecovered'] as const) {
+      expect(chronicleSentence(line({ kind, ...queen }))).toContain('Csillagvirág');
+    }
     expect(chronicleSentence(line({ kind: 'farewell', param: 'age' }))).toContain('ismerős');
   });
 });

@@ -25,9 +25,11 @@ import { ColonyHatchery } from '@domain/colony/Hatchery';
 import { NameGenerator } from '@domain/colony/NameGenerator';
 import { NestRoom } from '@domain/colony/NestRoom';
 import type { EventBus } from '@domain/core/EventBus';
+import { MS_PER_DAY } from '@domain/core/units';
 import type { DifficultyPolicy } from '@domain/difficulty/DifficultyPolicy';
 import { ChronicleRecorder } from '@domain/journal/ChronicleRecorder';
 import { ChronicleScribe } from '@domain/journal/ChronicleScribe';
+import type { QueenAge } from '@domain/journal/ChronicleSystem';
 import { ChronicleSystem } from '@domain/journal/ChronicleSystem';
 import { JOURNAL_COMMAND_HANDLERS } from '@domain/journal/journalCommandHandlers';
 import { WORK_SHARE_COMMAND_HANDLERS } from '@domain/labor/workShareCommandHandlers';
@@ -48,7 +50,7 @@ import { Hydration } from '@domain/rules/Hydration';
 import { Metabolism } from '@domain/rules/Metabolism';
 import { Privation } from '@domain/rules/Privation';
 import { PrivationPace } from '@domain/rules/PrivationPace';
-import { QueenLaying } from '@domain/rules/QueenLaying';
+import { ageFactor, QueenLaying } from '@domain/rules/QueenLaying';
 import { RuleSystem } from '@domain/rules/RuleSystem';
 import { Spoilage } from '@domain/rules/Spoilage';
 import { CommandProcessor } from '@domain/sim/CommandProcessor';
@@ -199,7 +201,7 @@ function gameSystems(
   // The observations' places are dealt after the step, from what it left (M2-07b).
   const observations = new ObservationSystem(inputs.dealer);
   // The chronicle's days and famines after everything else (M2-07c): the day's row sees it all.
-  const chronicle = new ChronicleSystem(inputs.scribe, CHRONICLE_BALANCE);
+  const chronicle = new ChronicleSystem(inputs.scribe, CHRONICLE_BALANCE, queenAge(world));
   return [
     climate,
     daylight,
@@ -305,4 +307,14 @@ function broodChambers(world: RestoredWorld) {
 function stampGroup(id: string): StampGroup {
   for (const stamp of STAMP_BOOK) if (stamp.id === id) return stamp.group;
   return 'brood';
+}
+
+/** The queen's laying from her age alone, by the game's mode (M2-07d): for the chronicle. */
+function queenAge(world: SimulationInputs['world']): QueenAge {
+  const lay = world.species.laying;
+  const old = world.difficulty.queenAgeing ?? lay;
+  return (colony, bioMs) => {
+    const queen = colony.queen;
+    return queen ? ageFactor((bioMs - queen.bornAt) / MS_PER_DAY, lay, old) : 1;
+  };
 }

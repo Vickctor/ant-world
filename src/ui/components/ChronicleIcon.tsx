@@ -10,6 +10,19 @@ const DRAWINGS: Readonly<Record<ChronicleKind, () => ReactNode>> = {
       <path d="M24 14 l3 7 7 1 -5 5 1 7 -6 -3 -6 3 1 -7 -5 -5 7 -1z" fill={INK.sun} />
     </>
   ),
+  favourite: () => (
+    <>
+      <path d="M8 40 h32" stroke={INK.soil} strokeWidth={3} strokeLinecap="round" />
+      <Ant x={20} y={30} turn={90} size={1.1} />
+      <path
+        d="M34 8 l2.5 5.5 6 .6 -4.5 4 1.3 6 -5.3 -3 -5.3 3 1.3 -6 -4.5 -4 6 -.6z"
+        fill={INK.sun}
+      />
+    </>
+  ),
+  queenWeakened: () => <Queen fill={INK.callow} mark={INK.apple} />,
+  queenRecovered: () => <Queen fill={INK.ant} mark={INK.leaf} />,
+  queenAgeing: () => <Queen fill={INK.ant} mark={INK.chamberLight} />,
   farewell: () => (
     <>
       <path d="M8 40 h32" stroke={INK.soil} strokeWidth={3} strokeLinecap="round" />
@@ -85,6 +98,17 @@ const DRAWINGS: Readonly<Record<ChronicleKind, () => ReactNode>> = {
     </>
   ),
 };
+
+/** The queen: a long body in her chamber, with a mark of how she is. */
+function Queen({ fill, mark }: { readonly fill: string; readonly mark: string }) {
+  return (
+    <>
+      <ellipse cx={24} cy={28} rx={18} ry={13} fill={INK.chamberLight} />
+      <Ant x={24} y={28} size={1.8} fill={fill} />
+      <circle cx={38} cy={12} r={5} fill={mark} />
+    </>
+  );
+}
 
 /** The chronicle line's icon (M2-07c): so a child who cannot read yet sees what happened. */
 export function ChronicleIcon({ kind }: { readonly kind: ChronicleKind }) {

@@ -1,5 +1,6 @@
 import { BROOD_BALANCE } from '@content/balance/brood';
 import { COLONY_ROOM, STARTING_COLONY } from '@content/balance/colony';
+import { DIFFICULTIES } from '@content/balance/difficulty';
 import { NEEDS_BALANCE } from '@content/balance/needs';
 import { LASIUS_NIGER } from '@content/species/lasiusNiger';
 import { STAGE_EGG } from '@domain/colony/Brood';
@@ -162,6 +163,31 @@ describe('QueenLaying', () => {
     expect(queen && factors(colony, queen.bornAt + 30 * MS_PER_DAY).age).toBe(
       LAY.youngShare + ((1 - LAY.youngShare) * 30) / LAY.primeDays,
     );
+  });
+
+  it('ages visibly in kid and normal mode, and on the species’ curve in realistic mode', () => {
+    const visible = DIFFICULTIES.normal.queenAgeing;
+    expect(DIFFICULTIES.kid.queenAgeing).toEqual(visible);
+    expect(DIFFICULTIES.realistic.queenAgeing).toBeNull();
+    const colony = testColony();
+    const queen = colony.queen;
+    if (!queen) throw new Error('a queen expected');
+    // The game's tempo: 20 biological days a real one (content/balance/time.ts).
+    const realDays = (days: number) => queen.bornAt + (420 + days * 20) * MS_PER_DAY;
+    const age = (mode: 'normal' | 'realistic', days: number) => {
+      const context = ruleContext(colony, null, mode);
+      context.bioMs = bioMs(realDays(days));
+      return laying().factors(context, emptyLayingFactors()).age;
+    };
+    // A month in, she lays as she did; half a year, about three quarters; a year, half.
+    expect(age('normal', 25)).toBe(1);
+    expect(age('normal', 182)).toBeCloseTo(0.75, 1);
+    expect(age('normal', 365)).toBeCloseTo(0.5, 1);
+    expect(age('normal', 2 * 365)).toBe(visible?.floor);
+    // Realistic mode keeps the sourced curve: still in her prime after a month and half a year.
+    expect(age('realistic', 25)).toBe(1);
+    expect(age('realistic', 120)).toBe(1);
+    expect(age('realistic', 2 * 365)).toBeLessThan(1);
   });
 
   it('lays nothing without a queen', () => {

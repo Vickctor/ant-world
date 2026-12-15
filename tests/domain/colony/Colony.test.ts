@@ -51,7 +51,14 @@ describe('Colony.lose', () => {
     const events = listener();
     colony.lose(ant, cause, NOW, MASS.worker, events);
     expect(events.told).toEqual([
-      { type: 'AntDeparted', antId: ant.id, caste: 'worker', cause, familiar: false },
+      {
+        type: 'AntDeparted',
+        antId: ant.id,
+        caste: 'worker',
+        cause,
+        familiar: false,
+        favourite: false,
+      },
     ]);
     expect(colony.corpses.byId(ant.id)).not.toBeNull();
   });
@@ -64,7 +71,14 @@ describe('Colony.lose', () => {
     expect(colony.population.byId(ant.id)).toBeNull();
     expect(colony.corpses.items).toEqual([]);
     expect(events.told).toEqual([
-      { type: 'AntDeparted', antId: ant.id, caste: 'worker', cause: 'farewell', familiar: false },
+      {
+        type: 'AntDeparted',
+        antId: ant.id,
+        caste: 'worker',
+        cause: 'farewell',
+        familiar: false,
+        favourite: false,
+      },
     ]);
   });
 
@@ -85,11 +99,19 @@ describe('Colony.lose', () => {
         leftAt: NOW,
         cause: 'age',
         life: ant.life.data(),
+        favourite: false,
       },
     ]);
     expect(colony.departed.byId(ant.id)?.life).toMatchObject({ loads: 1, firstOutAt: 400 });
     expect(events.told).toEqual([
-      { type: 'AntDeparted', antId: ant.id, caste: 'worker', cause: 'age', familiar: true },
+      {
+        type: 'AntDeparted',
+        antId: ant.id,
+        caste: 'worker',
+        cause: 'age',
+        familiar: true,
+        favourite: false,
+      },
     ]);
   });
 
@@ -118,7 +140,14 @@ describe('Colony.lose', () => {
     expect(colony.departed.byId(queen.id)).toMatchObject({ caste: 'queen', name: queen.name });
     expect(colony.corpses.byId(queen.id)).toMatchObject({ caste: 'queen', massMg: MASS.queen });
     expect(events.told).toEqual([
-      { type: 'AntDeparted', antId: queen.id, caste: 'queen', cause: 'hunger', familiar: true },
+      {
+        type: 'AntDeparted',
+        antId: queen.id,
+        caste: 'queen',
+        cause: 'hunger',
+        familiar: true,
+        favourite: false,
+      },
     ]);
   });
 
