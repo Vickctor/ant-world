@@ -3,11 +3,28 @@ import { defineConfig, devices } from '@playwright/test';
 const PORT = 4173;
 const isCi = Boolean(process.env.CI);
 
+/**
+ * Every test starts on the low quality tier (M1-12): no shadow, thin grass. CI draws the 3D
+ * scene with software WebGL, where the medium tier made the scene tests take minutes; what
+ * they check does not depend on the tier. The quality test clears it.
+ */
+const LOW_QUALITY = {
+  cookies: [],
+  origins: [
+    {
+      origin: `http://localhost:${PORT}`,
+      localStorage: [{ name: 'hangyavilag.settings', value: JSON.stringify({ quality: 'low' }) }],
+    },
+  ],
+};
+
 export default defineConfig({
   testDir: 'tests/e2e',
   fullyParallel: true,
   forbidOnly: isCi,
   retries: isCi ? 1 : 0,
+  // The runner has four cores; software WebGL keeps each busy, so one worker a core.
+  workers: isCi ? 4 : undefined,
   // The list reporter puts every test's time (and the smoke test's frame time) in the CI log.
   reporter: isCi ? [['list'], ['github'], ['html', { open: 'never' }]] : 'list',
   // CI draws the 3D scene with software WebGL, slowly: a click needs a few frames before the
@@ -16,6 +33,7 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${PORT}`,
     trace: 'retain-on-failure',
+    storageState: LOW_QUALITY,
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {

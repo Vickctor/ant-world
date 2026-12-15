@@ -306,6 +306,9 @@ test.describe('debug panel (/?debug)', () => {
   test('keeps the quality on the device; it takes effect after a reload (M1-12)', async ({
     page,
   }) => {
+    // The other tests start on the low tier (playwright.config.ts); this one from the default.
+    await page.evaluate(() => localStorage.removeItem('hangyavilag.settings'));
+    await page.reload();
     await page.getByTestId('settings-open').click();
     await expect(page.getByTestId('settings-quality-medium')).toHaveAttribute(
       'aria-pressed',
