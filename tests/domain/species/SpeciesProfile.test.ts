@@ -102,4 +102,28 @@ describe('SpeciesProfile: how long an ant lives (M2-03)', () => {
     expect(() => withLife({ outsideWear: Number.NaN })).toThrow(RangeError);
     expect(() => withLife({ outsideWear: 0 })).not.toThrow();
   });
+
+  describe('the resting reserve’s appetite (M2-07g)', () => {
+    const species = new SpeciesProfile(LASIUS_NIGER);
+    const { population } = testColony();
+
+    it('takes 60% off a resting worker’s food, never more workers than there are', () => {
+      expect(species.restingAppetite).toBe(0.4);
+      const worker = species.dailyNeed('worker', 'sugar');
+      const all = species.colonyNeed(population, 'sugar');
+      expect(species.colonyNeed(population, 'sugar', 3)).toBeCloseTo(all - 3 * worker * 0.6, 12);
+      const workers = population.countBy('worker');
+      expect(species.colonyNeed(population, 'sugar', 999)).toBeCloseTo(
+        all - workers * worker * 0.6,
+        12,
+      );
+      expect(species.colonyNeed(population, 'sugar', -5)).toBe(all);
+    });
+
+    it('turns down an appetite that is not a share', () => {
+      expect(() => new SpeciesProfile({ ...LASIUS_NIGER, restingAppetite: 1.5 })).toThrow(
+        RangeError,
+      );
+    });
+  });
 });

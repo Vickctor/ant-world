@@ -439,6 +439,8 @@ interface Rule { readonly id: RuleId; apply(ctx: RuleContext, dt: BioMs): void }
 
 **Az M2-07 óta** ([ADR-0041](adr/0041-belyegzok-terepnaplo-es-a-feszek-helye.md)): a `QueenLaying` helytényezője a fészek üregeiből jön (`NestRoom`). A hely az üregek térfogata hangyánként 60 mm³-rel (a kezdő fészekben 300), legfeljebb a technikai korlát (`COLONY_LIMITS.maxAnts`). A tényező 1 − telítettség², ahol a telítettség a felnőttek és a fiókák együtt a helyhez mérve. A `NestRoom` a `VoxelGrid.version` változásakor számol újra, így az M3 ásása több helyet ad.
 
+**Az M2-07g óta** ([ADR-0048](adr/0048-a-pihenok-kisebb-etvagya.md)): a `RuleSystem` a szabályok előtt a `RestingCount`-tól (`labor/ReserveCount`) megkérdezi, hány dolgozó pihen tartalékként, és a kolónián hagyja (`colony.restingWorkers`, nem mentett). A `SpeciesProfile.colonyNeed` és `dailyUse` ennyi dolgozó adagjából levonja a pihenők megtakarítását (`restingAppetite`, 0,4); a `Metabolism`, a `Hydration` és a mérők kifogyásbecslése így számol, a mérők szintje a teljes fogyasztáshoz mér.
+
 A hőmérséklet minden biológiai ütemre hat (fejlődés, petézés, fogyasztás, aktivitás). Ezt nem minden szabály számolja külön: a `ThermalResponse` tiszta függvény egy közös szorzót ad a helyi hőmérsékletből (lásd [Évszak, időjárás és a véletlen világ](#évszak-időjárás-és-a-véletlen-világ)).
 
 ### Stratégiák

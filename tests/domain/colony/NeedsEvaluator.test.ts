@@ -173,4 +173,13 @@ describe('NeedsEvaluator and the dead (M2-03)', () => {
     colony.waste.add(0.5);
     expect(evaluator.evaluate(colony).cleanliness.storeMg).toBeCloseTo(mass + 0.5, 12);
   });
+
+  it('tells a longer time left while the reserve rests, the level unmoved (M2-07g)', () => {
+    const working = evaluator.evaluate(stocked(20)).sugar;
+    const colony = stocked(20);
+    colony.restingWorkers = 6;
+    const resting = evaluator.evaluate(colony).sugar;
+    expect(resting.level).toBeCloseTo(working.level, 9);
+    expect(resting.bioDaysLeft).toBeGreaterThan(working.bioDaysLeft);
+  });
 });

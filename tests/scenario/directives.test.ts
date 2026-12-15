@@ -299,4 +299,32 @@ describe('the player’s directives', () => {
     },
     SLOW_MS,
   );
+
+  it(
+    'stretches the stores while the reserve rests, and not while it helps (M2-07g)',
+    () => {
+      const { game, frames } = boot();
+      const daysLeft = () => game.port.query({ type: 'Needs' })?.sugar.bioDaysLeft ?? 0;
+      const rest = { forage: 10, tend: 5, clean: 5, scout: 5, nurse: 15, reserve: 60 };
+      const none = { forage: 30, tend: 20, clean: 10, scout: 5, nurse: 35, reserve: 0 };
+      game.port.send({ type: 'SetWorkShares', shares: none });
+      frames.frames(2 * FPS);
+      const working = daysLeft();
+      game.port.send({ type: 'SetWorkShares', shares: rest });
+      frames.frames(2 * FPS);
+      expect(game.port.query({ type: 'Directives' })?.help).toBeNull();
+      // 7 of 12 workers rest at 40% of a worker's food: the colony eats about a quarter less.
+      expect(daysLeft()).toBeGreaterThan(working * 1.2);
+      const restingUse = game.port.query({ type: 'Needs' })?.sugar.dailyMg ?? 0;
+      // An urgent store sends them out: they eat as workers again.
+      game.port.send({ type: 'DebugEmptyStores' });
+      const directives = () => game.port.query({ type: 'Directives' });
+      for (let s = 0; s < 120 && directives()?.help !== 'forage'; s++) frames.frames(FPS);
+      expect(directives()?.help).toBe('forage');
+      // The rules count the resting at the next step's start.
+      frames.frames(FPS);
+      expect(game.port.query({ type: 'Needs' })?.sugar.dailyMg).toBeGreaterThan(restingUse * 1.2);
+    },
+    SLOW_MS,
+  );
 });

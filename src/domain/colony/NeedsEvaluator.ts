@@ -134,7 +134,15 @@ export class NeedsEvaluator {
 
   #level(colony: Colony, kind: Resource): NeedLevel {
     const level = this.levelOf(colony, kind);
-    const dailyMg = this.#species.dailyUse(colony.population, colony.brood, kind) * this.#useScale;
+    // What the colony really eats, the resting reserve less (M2-07g); the level stays
+    // measured against a working colony's use, so moving the sliders does not move it.
+    const use = this.#species.dailyUse(
+      colony.population,
+      colony.brood,
+      kind,
+      colony.restingWorkers,
+    );
+    const dailyMg = use * this.#useScale;
     const storeMg = colony.stores.amount(kind);
     const bioDaysLeft = dailyMg > 0 ? storeMg / dailyMg : Number.POSITIVE_INFINITY;
     return { level, status: this.#status(level), storeMg, dailyMg, bioDaysLeft, moisture: null };

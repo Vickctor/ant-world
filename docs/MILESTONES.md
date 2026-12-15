@@ -433,11 +433,12 @@ A kert, a kolónia és az irányítás egy előre kiásott fészekkel készül e
   - Elfogadás: a beosztás minden dolgozót elhelyez, éjjel kevesebben, esőben senki nem megy ki (teszt); sürgős mérőnél a tartalék kimegy, és a játékos aránya változatlan (teszt); a 21-es mentés átíródik (teszt); a kalibráció a tűrésen belül.
   - Kipróbálás: megnyitod a kolónia panelt, látod a hat csúszkát és fent, hányan vannak kint, bent és pihenőn; feljebb húzod a gyűjtést, és többen mennek ki.
   - Eredmény ([ADR-0046](adr/0046-a-kolonia-teljes-munkamegosztasa.md)): alapbeosztás 15/10/5/5/35/30. A munka nélküli gyűjtők és fejők felderítenek, a takarítók pihennek; a fiókák igényén felüli dajkák a kamrákban várnak (élőben és távollétben egyformán). A döntési jegyzet emelése a kinti hangyákon belül hat, a mozgósítás a tartalékot küldi ki. A panel fent egy összegző sort, alatta „Kint” és „Bent” csoportot mutat, soronként a hangyák számával és egy magyarázó mondattal. 22-es séma: a régi három arány 30%-ra méretezve, mellé felderítés 5, dajkálás 35, tartalék 30. A tartalék tovább él, mert a kinti idő koptat; a kisebb étvágy az M2-07g-ben jön.
-- [ ] **M2-07g Tartalék kisebb étvággyal** · `m2-07g-reserve-appetite`
+- [x] **M2-07g Tartalék kisebb étvággyal** · `m2-07g-reserve-appetite`
   - A pihenő tartalék kevesebbet eszik, mint a dolgozó hangyák. Előbb a forrás: a kolóniaszintű légzésmérések vegyesek, ezért a mérték becslés lesz, és az ADR-ben így áll.
   - Távolléti pár: a fogyasztás szabálya közös kód; a mérők előrejelzése (ADR-0045) a kisebb fogyasztással számol.
   - Elfogadás: azonos létszámnál nagyobb tartalékkal lassabban fogy a készlet (teszt); az előrejelzés ezt követi.
   - Kipróbálás: feljebb húzod a pihenést, és a készletek becsült kifogyása későbbre tolódik.
+  - Eredmény ([ADR-0048](adr/0048-a-pihenok-kisebb-etvagya.md)): a pihenő a rendes adag 40%-át eszi (cukor, fehérje, víz; becslés). A pihenők száma a beosztás tartalék-aránya, egész hangyákban; ha a tartalék kint segít vagy mozgósítják, senki nem pihen. Minden lépés elején a `RuleSystem` számolja az állapotból, így élőben és távollétben ugyanaz. A mérő szintje nem mozdul, a kifogyás becslése a kisebb fogyasztással számol.
 - [x] **M2-07h Alulról felnyíló lapok** · `m2-07h-sheets`
   - Beszúrt lépés a tulajdonos kérésére: a munkamegosztás és a terepnapló alulról felnyíló lap, becsukva csak a fejlécük látszik, kattintásra felúsznak.
   - Távolléti pár: nincs, csak felület.
