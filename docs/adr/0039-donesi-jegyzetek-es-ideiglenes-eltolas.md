@@ -1,6 +1,6 @@
 # ADR-0039: Döntési jegyzetek: három alkalom, ideiglenes eltolás a modellben, a jegyzet a felületé
 
-- **Állapot:** Elfogadva
+- **Állapot:** Elfogadva (M2-06b); az emelés a kinti hangyákon belül hat, a mozgósítás a tartalékot küldi ki: [ADR-0046](0046-a-kolonia-teljes-munkamegosztasa.md)
 - **Dátum:** 2026-12-15
 
 ## Kontextus

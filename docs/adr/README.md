@@ -27,28 +27,29 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0021](0021-kijeloles-es-kovetes.md) | Kijelölés a látott hangyán, azonnali követés, adatlap a modell tevékenységéből | Elfogadva (M1-03) |
 | [0022](0022-keszletek-es-merok.md) | Készletek, anyagcsere és a cukor- és fehérjejelző | Elfogadva (M1-04) |
 | [0023](0023-veletlen-elelem-es-a-kert-ideje.md) | Véletlen élelem tízperces résekben, a kert saját idejében | Elfogadva (M1-05) |
-| [0024](0024-gyujtes-es-behordas.md) | Gyűjtés felderítőkkel, férőhelyes munkákkal, a munka a mentésben | Elfogadva (M1-06) |
+| [0024](0024-gyujtes-es-behordas.md) | Gyűjtés felderítőkkel, férőhelyes munkákkal, a munka a mentésben | Elfogadva (M1-06); a kinti korlátot felülírta: ADR-0046 |
 | [0025](0025-leveltetu-telep-es-a-noveny.md) | Levéltetű-telep a pitypang virágszárán, felmászható növény, fejés a begybe | Elfogadva (M1-07) |
-| [0026](0026-munkamegosztas-es-jelolesek.md) | Munkamegosztás kvótákkal, gyűjtő- és kerülendő helyek a kertben | Elfogadva (M1-08), kiegészítve 2026-12-15 |
+| [0026](0026-munkamegosztas-es-jelolesek.md) | Munkamegosztás kvótákkal, gyűjtő- és kerülendő helyek a kertben | Elfogadva (M1-08), kiegészítve 2026-12-15; módosította: ADR-0046 |
 | [0027](0027-idojaras-nedvesseg-es-viz.md) | Időjárás Markov-lánccal, nedvességmezők, víz és páratartalom | Elfogadva (M1-09) |
 | [0028](0028-hulladek-es-takaritas.md) | Hulladék a fészekben, takarítás harmadik csúszkával, szemétdomb a kertben | Elfogadva (M1-10) |
 | [0029](0029-tomeg-es-reszletesseg.md) | Cellafoglaltság kitéréssel és sorra kerüléssel, részletességi szint a rajzolt méret szerint | Elfogadva (M1-11) |
 | [0030](0030-napszak-harmat-es-beallitasok.md) | Napszak a nap valódi járásából, harmat és déli pihenő, beállítások két helyen | Elfogadva (M1-12) |
 | [0031](0031-fiokak-es-petezes.md) | Fiókák kohorszokban, petézés sok tényezőből, hőfüggő fejlődés | Elfogadva (M2-01) |
-| [0032](0032-dajkalas-es-munkamegosztas.md) | Dajkálás a korgörbék szerint, fiókák két kamrában, áthordás a nedvesség szerint | Elfogadva (M2-02) |
+| [0032](0032-dajkalas-es-munkamegosztas.md) | Dajkálás a korgörbék szerint, fiókák két kamrában, áthordás a nedvesség szerint | Elfogadva (M2-02); a dajkák számát módosította: ADR-0046 |
 | [0033](0033-tavollet-szaballyal-meretkorlat-es-a-hurok-maradeka.md) | Távollét szabállyal, ahol lehet; méretkorlát; a hurok maradéka a mentésben | Elfogadva (M2-02b) |
 | [0034](0034-fejlesztesek-megfigyelesek-es-kerti-ev.md) | Valósághű fejlesztések, megfigyelések, döntési jegyzetek, életrajz és kerti év | Elfogadva |
 | [0035](0035-nehezseg-elhullas-tetemek-es-uj-jatek.md) | Nehézség adatként, elhullás szabályokkal, tetemek, búcsú, életrajz és új játék | Elfogadva (M2-03) |
 | [0036](0036-mentesek-napi-masolat-es-helyreallitas.md) | Mentések: napi másolat, csere előtti állapot, helyreállító oldal, export és import, tartós tárhely | Elfogadva (M2-04) |
 | [0037](0037-tavollet-visszajatszas-es-atereszto-munka.md) | Távollét: rövid résnél élő visszajátszás, hosszúnál áteresztő munka fajtánként becsült útidővel | Elfogadva (M2-05) |
 | [0038](0038-tavollet-osszefoglalo-es-lezaro-oldal.md) | Az „Amíg távol voltál” összefoglaló a mentésben, a kihalt kolóniának lezáró oldal | Elfogadva (M2-06) |
-| [0039](0039-donesi-jegyzetek-es-ideiglenes-eltolas.md) | Döntési jegyzetek: három alkalom, ideiglenes eltolás a modellben, a jegyzet a felületé | Elfogadva (M2-06b) |
+| [0039](0039-donesi-jegyzetek-es-ideiglenes-eltolas.md) | Döntési jegyzetek: három alkalom, ideiglenes eltolás a modellben, a jegyzet a felületé | Elfogadva (M2-06b); az emelést és a mozgósítást módosította: ADR-0046 |
 | [0040](0040-kronika-kiralyno-statisztika-vadaszat-es-kertreszek.md) | Krónika, királynő-oldal és öregedés, kedvencek, statisztika, mérőmagyarázat, kamra-adatlap; vadászat és ködös kertrészek az MVP után | Elfogadva |
 | [0041](0041-belyegzok-terepnaplo-es-a-feszek-helye.md) | Bélyegzők a modellben, terepnapló a HUD-on, a létszámot a fészek helye korlátozza | Elfogadva (M2-07) |
 | [0042](0042-megfigyelesek-a-terepnaploban.md) | Megfigyelések a terepnaplóban: kattintás bármelyik hangyára, napi utánpótlás és csere, forrásolt érdekességek | Elfogadva (M2-07b) |
 | [0043](0043-kronika-sorai-es-a-napi-adatsor.md) | A krónika sorai, napi korlátja (5 sor, fontossági sorrend) és a teljes napi adatsor | Elfogadva (M2-07c) |
 | [0044](0044-kiralyno-oldal-lathato-oregedes-es-kedvencek.md) | Királynő-oldal, látható öregedés gyerek- és normál módban, öt kedvenc és végleges emlékük | Elfogadva (M2-07d) |
 | [0045](0045-statisztika-es-meromagyarazat.md) | Statisztika öt grafikonnal, trendmondattal és becsléssel; a mérők négy szintje a modellben, buborékos magyarázattal | Elfogadva (M2-07e) |
+| [0046](0046-a-kolonia-teljes-munkamegosztasa.md) | A kolónia teljes munkamegosztása hat csúszkával, vészhelyzetben a tartalék segít | Elfogadva (M2-07f) |
 
 ## Sablon
 

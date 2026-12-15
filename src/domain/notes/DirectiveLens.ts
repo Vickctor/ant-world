@@ -1,5 +1,5 @@
-import { WORK_INDEX, WORK_KINDS, type WorkKind } from '../labor/WorkKind';
-import { SHARE_TOTAL, WorkShares } from '../labor/WorkShares';
+import { OUTSIDE_KINDS, SHARE_KINDS, type ShareKind, type WorkKind } from '../labor/WorkKind';
+import { WorkShares } from '../labor/WorkShares';
 import type { SimState } from '../sim/SimState';
 import type { ShiftEffect, ShiftRules } from './NoteOption';
 import type { SavedShift } from './TemporaryDirectives';
@@ -13,8 +13,15 @@ import type { SavedShift } from './TemporaryDirectives';
  */
 export class DirectiveLens {
   readonly #rules: ShiftRules;
-  readonly #table: Record<WorkKind, number> = { forage: 0, tend: 0, clean: 0 };
-  readonly #remainder = new Float64Array(WORK_KINDS.length);
+  readonly #table: Record<ShareKind, number> = {
+    forage: 0,
+    tend: 0,
+    clean: 0,
+    scout: 0,
+    nurse: 0,
+    reserve: 0,
+  };
+  readonly #remainder = new Float64Array(SHARE_KINDS.length);
   #moved: WorkShares | null = null;
   #base: WorkShares | null = null;
   #baseVersion = -1;
@@ -60,7 +67,7 @@ export class DirectiveLens {
 
   #move(base: WorkShares, effect: ShiftEffect): void {
     const table = this.#table;
-    for (const kind of WORK_KINDS) table[kind] = base.of(kind);
+    for (const kind of SHARE_KINDS) table[kind] = base.of(kind);
     if (effect.raise) raise(table, effect.raise, this.#rules.atLeastPercent, this.#remainder);
     if (effect.pause) {
       table[effect.pause.into] += table[effect.pause.kind];
@@ -72,47 +79,53 @@ export class DirectiveLens {
 }
 
 /**
- * Raises `kind` to at least `atLeast` percent; the others share what is left in proportion to
- * their own shares, in whole percent (the largest remainders get the leftover, the earlier
- * kind on a tie), so the table still adds up to 100.
+ * Raises `kind` to at least `atLeast` percent of the outside workers' shares (the works and
+ * scouting; M2-07f); the other outside kinds share what is left of them in proportion to their
+ * own, in whole percent (the largest remainders get the leftover, the earlier kind on a tie).
+ * Nursing and the reserve keep theirs, so the table still adds up to 100.
  */
 export function raise(
-  table: Record<WorkKind, number>,
+  table: Record<ShareKind, number>,
   kind: WorkKind,
   atLeast: number,
   remainder: Float64Array,
 ): void {
+  let outside = 0;
+  for (let k = 0; k < OUTSIDE_KINDS; k++) outside += table[SHARE_KINDS[k] ?? 'forage'];
   const own = table[kind];
-  if (own >= atLeast) return;
-  const others = SHARE_TOTAL - own;
-  const left = SHARE_TOTAL - atLeast;
-  let given = atLeast;
-  for (const other of WORK_KINDS) {
+  const target = Math.min(outside, Math.ceil((outside * atLeast) / 100 - 1e-9));
+  if (own >= target) return;
+  const others = outside - own;
+  const left = outside - target;
+  let given = target;
+  for (let k = 0; k < OUTSIDE_KINDS; k++) {
+    const other = SHARE_KINDS[k] ?? 'forage';
+    remainder[k] = -1;
     if (other === kind) continue;
-    const exact = (table[other] * left) / others;
+    const exact = others > 0 ? (table[other] * left) / others : 0;
     table[other] = Math.floor(exact);
-    remainder[WORK_INDEX[other]] = exact - table[other];
+    remainder[k] = exact - table[other];
     given += table[other];
   }
-  table[kind] = atLeast;
-  for (let spare = SHARE_TOTAL - given; spare > 0; spare--) {
-    const best = largestRemainder(kind, remainder);
-    if (best === null) {
+  table[kind] = target;
+  for (let spare = outside - given; spare > 0; spare--) {
+    const best = largestRemainder(remainder);
+    if (best < 0) {
       table[kind] += spare;
       return;
     }
-    table[best] += 1;
-    remainder[WORK_INDEX[best]] = -1;
+    const other = SHARE_KINDS[best] ?? 'forage';
+    table[other] += 1;
+    remainder[best] = -1;
   }
 }
 
-/** The other work with the largest remainder still to round up (the earlier on a tie). */
-function largestRemainder(kind: WorkKind, remainder: Float64Array): WorkKind | null {
-  let best: WorkKind | null = null;
-  for (const other of WORK_KINDS) {
-    if (other === kind) continue;
-    const r = remainder[WORK_INDEX[other]] ?? -1;
-    if (r > 0 && (best === null || r > (remainder[WORK_INDEX[best]] ?? -1))) best = other;
+/** The outside kind with the largest remainder still to round up (the earlier on a tie). */
+function largestRemainder(remainder: Float64Array): number {
+  let best = -1;
+  for (let k = 0; k < OUTSIDE_KINDS; k++) {
+    const r = remainder[k] ?? -1;
+    if (r > 0 && (best < 0 || r > (remainder[best] ?? -1))) best = k;
   }
   return best;
 }

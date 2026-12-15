@@ -4,6 +4,7 @@ import type { EventSink } from '../../core/DomainEvent';
 import type { AphidColonies } from '../../world/AphidColony';
 import type { MarkRegistry } from '../../world/MarkRegistry';
 import type { SurfaceFood } from '../../world/SurfaceFood';
+import type { HelpKind } from '../CrewPlan';
 import type { WorkShares } from '../WorkShares';
 
 /** The brain's numbers (content/balance/labor.ts, colony.ts). */
@@ -69,6 +70,8 @@ export interface BrainContext {
   outsideShare: number;
   /** A decision note sent the resting reserve out too (M2-06b). */
   rally: boolean;
+  /** A meter is urgent: the reserve goes out for this work (M2-07f). */
+  help: HelpKind | null;
   /**
    * Night or the midday rest (M1-12): the workers in the nest doze between their strolls; from
    * M2-02 not those of nursing age.

@@ -37,7 +37,7 @@ test('a note asks, an answer shifts the work, and a slider ends it', async ({ pa
   await expect(shift).toContainText('Legfeljebb még');
   // The sliders still show the player's own split; moving one ends the shift.
   const forage = page.getByTestId('work-share-forage');
-  await expect(forage).toHaveValue('40');
+  await expect(forage).toHaveValue('15');
   await forage.focus();
   await page.keyboard.press('PageUp');
   await expect(shift).toHaveCount(0);

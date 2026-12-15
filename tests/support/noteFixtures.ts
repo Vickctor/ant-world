@@ -11,6 +11,7 @@ import type { SimState } from '@domain/sim/SimState';
 import { gameChain } from './climateFixtures';
 import { testColony } from './colonyFixtures';
 import { SPECIES } from './ruleFixtures';
+import { outsideSplit } from './shares';
 import { createState } from './testSimulation';
 
 export const HOUR = WEATHER_BALANCE.slotMs;
@@ -24,7 +25,7 @@ export function noteState(
   const state: SimState = {
     ...createState(),
     colony: testColony(1, 1, options.workers ?? 12),
-    shares: new WorkShares({ forage: 40, tend: 40, clean: 20 }),
+    shares: new WorkShares(outsideSplit(40, 40, 20)),
     temporary: new TemporaryDirectives(null),
     weather: new Weather(
       {

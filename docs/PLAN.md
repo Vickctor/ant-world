@@ -214,7 +214,7 @@ A vezetett bevezető naplójegyzetei a kezdő évszakhoz igazodnak. A valóságb
 ### Életciklus és munkamegosztás
 
 - **Életciklus:** királynő → pete → lárva → báb → dolgozó. A királynő akkor petézik, ha meleg van és jól van ellátva. A lárvák fehérjét, a dolgozók cukrot igényelnek.
-- **Munkamegosztás:** a dolgozók kor szerint osztják meg a munkát, ahogy a valóságban: a fiatalok bent dajkálnak, a középkorúak ásnak és takarítanak, az idősebbek gyűjtögetnek. A munkamegosztás arányai ezt tolják el.
+- **Munkamegosztás:** a dolgozók kor szerint osztják meg a munkát, ahogy a valóságban: a fiatalok bent dajkálnak, a középkorúak ásnak és takarítanak, az idősebbek gyűjtögetnek. Az M2-07f óta a játékos a teljes kolóniát osztja fel hat aránnyal (gyűjtés, fejés, takarítás, felderítés, dajkálás, pihenés/tartalék); a kor csak azt dönti el, ki melyik helyre kerül. Sürgős élelem- vagy tisztaságmérőnél a tartalék magától segít, a játékos aránya változatlan ([ADR-0046](adr/0046-a-kolonia-teljes-munkamegosztasa.md)).
 - **Kasztok:** az MVP-ben dolgozó és királynő. A nagyobb fajoknál később katona (major), még később szárnyas ivaros egyedek, nászrepüléses eseménnyel.
 
 ### Egyedek

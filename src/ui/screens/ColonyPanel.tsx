@@ -5,6 +5,7 @@ import type {
   WorkShareRow,
 } from '@application/presenters/DirectivesPresenter';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
+import type { ShareKind } from '@domain/labor/WorkKind';
 import type { ShareTable } from '@domain/labor/WorkShares';
 import type { MarkKind } from '@domain/world/MarkRegistry';
 import { useEffect, useState } from 'react';
@@ -20,15 +21,15 @@ export interface ColonyPanelProps {
 
 /**
  * A slider moves in steps of this many percent (the arrow keys too; Page Up and Down by ten).
- * Whole percent: with three works the others move in proportion and leave any whole number,
+ * Whole percent: with six kinds the others move in proportion and leave any whole number,
  * which a coarser slider would show rounded (M1-10).
  */
 const SHARE_STEP = 1;
 const TOOLS: readonly MarkKind[] = ['gather', 'avoid'];
 
 /**
- * The colony's directives (M1-08, ADR-0026), a journal page in the lower left: how the
- * outside work is split, with how many ants do each now, a decision note's shift while it
+ * The colony's directives (M1-08, ADR-0026), a journal page in the lower left: how the whole
+ * colony's workers are split (M2-07f, ADR-0046), with where they are and how many do each now, a decision note's shift while it
  * runs (M2-06b), and the marks on the garden. A tool button arms the next click on the garden
  * to place a mark; Esc puts it away.
  */
@@ -77,6 +78,19 @@ export function ColonyPanel({ panel: source, controller }: ColonyPanelProps) {
         ×
       </button>
       <h2 className={styles.heading}>{t('directives.shares')}</h2>
+      <p className={styles.crew} data-testid="directives-crew" title={t('directives.crewHint')}>
+        {t('directives.crew', {
+          workers: formatInteger(model.crew.workers),
+          outside: formatInteger(model.crew.outside),
+          nurses: formatInteger(model.crew.nurses),
+          resting: formatInteger(model.crew.resting),
+        })}
+      </p>
+      {model.help && (
+        <p className={styles.help} role="status" data-testid="colony-panel-help">
+          {t(`directives.help.${model.help}`)}
+        </p>
+      )}
       <p className={styles.hint}>{t('directives.sharesHint')}</p>
       <Shares model={model} controller={controller} />
       {model.shift && <ShiftLine shift={model.shift} />}
@@ -196,51 +210,61 @@ function Shares({
   }, [asked, shares]);
   if (!shares) return null;
   const shown = asked ?? shares;
+  const row = (r: WorkShareRow) => (
+    <ShareSlider
+      key={r.kind}
+      row={r}
+      percent={shown[r.kind]}
+      onChange={(percent) => setAsked(controller.setShare(shown, r.kind, percent))}
+    />
+  );
   return (
     <>
-      <ul className={styles.works}>
-        {model.works.map((row: WorkShareRow) => {
-          const id = `work-share-${row.kind}`;
-          const percent = shown[row.kind];
-          return (
-            <li key={row.kind} className={styles.work}>
-              <label htmlFor={id} className={styles.workLabel}>
-                {t(`directives.work.${row.kind}`)}
-              </label>
-              <input
-                id={id}
-                className={styles.slider}
-                type="range"
-                min={0}
-                max={100}
-                step={SHARE_STEP}
-                value={percent}
-                aria-valuetext={t('units.percent', { value: percent })}
-                data-testid={id}
-                onChange={(event) =>
-                  setAsked(controller.setShare(shown, row.kind, Number(event.target.value)))
-                }
-              />
-              <span className={styles.percent}>{t('units.percent', { value: percent })}</span>
-              <span className={styles.ants}>
-                {t('directives.ants', { count: formatInteger(row.ants) })}
-              </span>
-            </li>
-          );
-        })}
-      </ul>
-      <p className={styles.hint}>
-        {t('directives.scouts', { count: formatInteger(model.scouts) })}
-      </p>
-      <p className={styles.hint} data-testid="directives-crew" title={t('directives.crewHint')}>
-        {t('directives.crew', {
-          workers: formatInteger(model.crew.workers),
-          outside: formatInteger(model.crew.outside),
-          nurses: formatInteger(model.crew.nurses),
-          resting: formatInteger(model.crew.resting),
-        })}
-      </p>
+      <h3 className={styles.group}>{t('directives.group.outside')}</h3>
+      <ul className={styles.works}>{model.works.filter((r) => isOutside(r.kind)).map(row)}</ul>
+      <h3 className={styles.group}>{t('directives.group.inside')}</h3>
+      <ul className={styles.works}>{model.works.filter((r) => !isOutside(r.kind)).map(row)}</ul>
     </>
+  );
+}
+
+function isOutside(kind: ShareKind): boolean {
+  return kind !== 'nurse' && kind !== 'reserve';
+}
+
+/** One kind's slider, its percent and how many ants do it now. */
+function ShareSlider({
+  row,
+  percent,
+  onChange,
+}: {
+  row: WorkShareRow;
+  percent: number;
+  onChange: (percent: number) => void;
+}) {
+  const id = `work-share-${row.kind}`;
+  return (
+    <li className={styles.work} title={t(`directives.workHint.${row.kind}`)}>
+      <label htmlFor={id} className={styles.workLabel}>
+        {t(`directives.work.${row.kind}`)}
+      </label>
+      <input
+        id={id}
+        className={styles.slider}
+        type="range"
+        min={0}
+        max={100}
+        step={SHARE_STEP}
+        value={percent}
+        aria-valuetext={t('units.percent', { value: percent })}
+        data-testid={id}
+        onChange={(event) => onChange(Number(event.target.value))}
+      />
+      <span className={styles.percent}>{t('units.percent', { value: percent })}</span>
+      <span className={styles.ants}>
+        {t('directives.ants', { count: formatInteger(row.ants) })}
+      </span>
+    </li>
   );
 }
 

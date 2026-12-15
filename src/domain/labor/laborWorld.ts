@@ -1,7 +1,8 @@
 import type { AphidColonies } from '../world/AphidColony';
 import type { MarkRegistry } from '../world/MarkRegistry';
 import type { SurfaceFood } from '../world/SurfaceFood';
-import type { WorkShares } from './WorkShares';
+import type { HelpKind } from './CrewPlan';
+import type { ShareTable, WorkShares } from './WorkShares';
 
 /*
  * The allocator's balance and its view of the world (docs/ARCHITECTURE.md "NPC-hangyák"),
@@ -24,14 +25,10 @@ export interface NursingBalance {
   readonly awakeFrom: number;
 }
 
-/** How many of the colony's workers go out, and how a job is weighed (content/balance/labor.ts). */
+/** The colony's split without the player's, and how a job is weighed (content/balance/labor.ts). */
 export interface AllocationBalance {
-  readonly outside: {
-    readonly baseShare: number;
-    readonly maxShare: number;
-    readonly foundFloor: number;
-  };
-  readonly scoutShare: number;
+  /** The split where the game has no directives (the measurement scene, tests; M2-07f). */
+  readonly crew: ShareTable;
   readonly distanceScaleMm: number;
   readonly nestDistanceMm: number;
   /** A job inside a gather mark scores this many times higher (M1-08). */
@@ -54,7 +51,7 @@ export interface AntWhereabouts {
 export interface LaborWorld {
   readonly food: SurfaceFood;
   readonly aphids: AphidColonies | null;
-  /** How the outside work is split; without it every work may take any place outside. */
+  /** How the colony's workers are split (M2-07f); without it, the balance's default split. */
   readonly shares?: WorkShares | null;
   /** The garden's marks: no job inside an avoid mark, a gather mark's jobs come first. */
   readonly marks?: MarkRegistry | null;
@@ -70,6 +67,8 @@ export interface LaborWorld {
    * may, whatever the colony's needs.
    */
   readonly rally?: boolean;
+  /** A meter is urgent (M2-07f): the reserve goes out for this work. */
+  readonly help?: HelpKind | null;
   /** Biological time now (ms), for the workers' ages; 0 without it. */
   readonly bioMs?: number;
 }

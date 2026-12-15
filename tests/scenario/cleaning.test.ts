@@ -10,6 +10,7 @@ import { CARRY_WASTE_CODE, STEP_TO_MIDDEN } from '@domain/labor/AntAgents';
 import type { SaveGame } from '@domain/sim/SaveGame';
 import { describe, expect, it } from 'vitest';
 import { DAYTIME_CALENDAR, FakeClock, ManualFrames } from '../support/fakePlatform';
+import { outsideSplit } from '../support/shares';
 
 /**
  * Cleaning the nest, end to end (M1-10, ADR-0028): the whole game, headless. Waste in the nest
@@ -128,7 +129,7 @@ describe('cleaning the nest', () => {
     'leaves the waste in the nest while cleaning is at 0%',
     () => {
       const { game, frames } = boot();
-      game.port.send({ type: 'SetWorkShares', shares: { forage: 50, tend: 50, clean: 0 } });
+      game.port.send({ type: 'SetWorkShares', shares: outsideSplit(50, 50, 0) });
       game.port.send({ type: 'DebugAddWaste', mg: 3 });
       for (let s = 0; s < 5 * 60; s++) {
         frames.frames(FPS);
@@ -137,7 +138,7 @@ describe('cleaning the nest', () => {
       expect(waste(game).nestMg).toBeGreaterThanOrEqual(3);
       expect(waste(game).middenMg).toBe(0);
       // Turned back on, they clean.
-      game.port.send({ type: 'SetWorkShares', shares: { forage: 40, tend: 40, clean: 20 } });
+      game.port.send({ type: 'SetWorkShares', shares: outsideSplit(40, 40, 20) });
       until(frames, () => waste(game).middenMg > 0, 5);
       game.dispose();
     },

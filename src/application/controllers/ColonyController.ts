@@ -1,5 +1,5 @@
 import type { Unsubscribe } from '@domain/core/EventBus';
-import type { WorkKind } from '@domain/labor/WorkKind';
+import type { ShareKind } from '@domain/labor/WorkKind';
 import type { ShareTable } from '@domain/labor/WorkShares';
 import type { MarkKind } from '@domain/world/MarkRegistry';
 import type { SimulationPort } from '../SimulationPort';
@@ -39,7 +39,7 @@ export class ColonyController {
    * Moves work `kind` to `percent` of the outside work, the others proportionally the other
    * way; returns the split it asked for (it holds from the next tick).
    */
-  setShare(current: ShareTable, kind: WorkKind, percent: number): ShareTable {
+  setShare(current: ShareTable, kind: ShareKind, percent: number): ShareTable {
     const shares = rebalanceShares(current, kind, percent);
     this.#port.send({ type: 'SetWorkShares', shares });
     return shares;

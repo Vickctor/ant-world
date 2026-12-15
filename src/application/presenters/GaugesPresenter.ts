@@ -1,6 +1,7 @@
 import { GAUGE_BALANCE } from '@content/balance/gauges';
 import type { NeedKind } from '@domain/colony/NeedsEvaluator';
 import { MS_PER_HOUR } from '@domain/core/units';
+import type { ShareKind } from '@domain/labor/WorkKind';
 import type { GaugeInfo, GaugeLevel } from '../queries/gaugeAnswers';
 import type { SimulationPort } from '../SimulationPort';
 import {
@@ -99,7 +100,7 @@ export class GaugesPresenter extends Presenter<GaugesViewModel> {
     const brood = port.query({ type: 'Brood' });
     const { series, today } = port.query({ type: 'Chronicle' });
     const last = series.at(-1) ?? null;
-    const shares = port.query({ type: 'Directives' })?.shares ?? { forage: 0, tend: 0, clean: 0 };
+    const shares = outsideShares(port.query({ type: 'Directives' })?.shares ?? null);
     const kind = weather?.kind;
     return {
       sheltering: weather?.sheltering ?? false,
@@ -136,4 +137,16 @@ function newsOf(notes: readonly GaugeNote[]): GaugeNews | null {
   let newest: GaugeNote | null = null;
   for (const n of notes) if (n.dot && (!newest || n.since > newest.since)) newest = n;
   return newest ? { kind: newest.kind, level: newest.level } : null;
+}
+
+/**
+ * The works' shares of those who go out, in percent (M2-07f): the player splits the whole
+ * colony, and a cause such as few gatherers is about the workers outside.
+ */
+function outsideShares(shares: Readonly<Record<ShareKind, number>> | null): CauseFacts['shares'] {
+  if (!shares) return { forage: 0, tend: 0, clean: 0 };
+  const outside = shares.forage + shares.tend + shares.clean + shares.scout;
+  if (outside <= 0) return { forage: 0, tend: 0, clean: 0 };
+  const of = (share: number) => (share * 100) / outside;
+  return { forage: of(shares.forage), tend: of(shares.tend), clean: of(shares.clean) };
 }

@@ -93,6 +93,8 @@ describe('the observations', () => {
     // The place waits for tomorrow; the book shows its dot until the page is read.
     const places = game.port.query({ type: 'Observations' })?.places ?? [];
     expect(places.filter((place) => place.waits)).toHaveLength(1);
+    // The journal asks at most four times a second.
+    frames.frames(FPS / 2);
     expect(game.journal.observations.getSnapshot().unseen).toBe(1);
     game.journal.observations.see();
     frames.frames(FPS);

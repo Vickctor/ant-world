@@ -5,13 +5,14 @@
  */
 export const LABOR_BALANCE = {
   /**
-   * The share of the workers that work outside: a quarter normally (the oldest ones; about
-   * a fifth foraged in a starved subcolony, Planckaert et al. 2019); once food is known, up
-   * to half as the stores run low, and at least `foundFloor` of the way there.
+   * The split of the whole colony a new game starts with (M2-07f, ADR-0046; the owner's
+   * choice): about a third go out, as the colony did before the player split it all (a
+   * quarter to a half outside, the oldest; about a fifth foraged in a starved subcolony,
+   * Planckaert et al. 2019); a third nurse; and a reserve rests (often more than half of a
+   * colony's workers are inactive at a time, and they stand in for the active ones:
+   * Charbonneau et al. 2017).
    */
-  outside: { baseShare: 0.25, maxShare: 0.5, foundFloor: 0.3 },
-  /** Of the ants outside, at most this share scouts while there is work to do (at least one). */
-  scoutShare: 0.5,
+  crew: { forage: 15, tend: 10, clean: 5, scout: 5, nurse: 35, reserve: 30 },
   scout: {
     /**
      * How near a scout comes to food before it notices it (antennae and smell). Scouts find

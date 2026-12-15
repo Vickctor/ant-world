@@ -1,6 +1,6 @@
 # ADR-0026: Munkamegosztás kvótákkal, gyűjtő- és kerülendő helyek a kertben
 
-- **Állapot:** Elfogadva (M1-08)
+- **Állapot:** Elfogadva (M1-08); a csúszkák az M2-07f óta a teljes kolóniát osztják fel: [ADR-0046](0046-a-kolonia-teljes-munkamegosztasa.md)
 - **Dátum:** 2026-12-13
 
 ## Kontextus

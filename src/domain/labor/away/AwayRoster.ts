@@ -1,8 +1,8 @@
+import type { CrewPlan } from '../CrewPlan';
 import type { DemandPlanner } from '../DemandPlanner';
 import type { Job } from '../JobBoard';
 import type { LaborAllocator } from '../LaborAllocator';
 import { WORK_INDEX, WORK_KINDS, WORK_OF_JOB } from '../WorkKind';
-import type { WorkShares } from '../WorkShares';
 import { type AwayStep, type Spot, WorkCounts } from './AwayStep';
 import type { AwayTrips } from './AwayTrips';
 
@@ -22,11 +22,11 @@ export interface RosterPlaces {
 
 /**
  * Who works where while the colony is away (M2-05, ADR-0037), as the allocator would send them:
- * of the `cap` workers outside, one always scouts; the player's shares bound each work
- * (ADR-0026); a job takes as many as its places keep busy (an ant holds its place going there
+ * of the `cap` workers outside, the split's scouts scout (M2-07f, ADR-0046); its quotas bound
+ * each work; a job takes as many as its places keep busy (an ant holds its place going there
  * and working, not carrying home: `slots × trip ÷ hold`), the best scoring food first
- * (`demand ÷ (1 + distance)`, more in a gather mark); the rest scout while the colony wants
- * more scouts. The numbers are expected values, not whole ants.
+ * (`demand ÷ (1 + distance)`, more in a gather mark); gatherers and tenders with nothing to do
+ * scout too. The numbers are expected values, not whole ants.
  */
 export class AwayRoster {
   readonly counts = new WorkCounts();
@@ -34,7 +34,6 @@ export class AwayRoster {
   #perJob = new Float64Array(16);
   /** Workers a top-up gave each job: those whose food ran out early in the step. */
   #extra = new Float64Array(16);
-  readonly #quota = new Int32Array(WORK_KINDS.length);
   readonly #left = new Float64Array(WORK_KINDS.length);
   #order = new Int32Array(16);
   #score = new Float64Array(16);
@@ -74,8 +73,8 @@ export class AwayRoster {
     return Math.hypot(spot.x - entrance.x, spot.z - entrance.z);
   }
 
-  /** Sends `cap` workers out to the board's jobs, as the shares let them. */
-  plan(step: AwayStep, cap: number, shares: WorkShares | null): void {
+  /** Sends `cap` workers out to the board's jobs, as the crew plan lets them. */
+  plan(step: AwayStep, cap: number, crew: CrewPlan): void {
     const counts = this.counts;
     counts.clear();
     const jobs = step.jobs.jobs;
@@ -83,11 +82,9 @@ export class AwayRoster {
     this.#perJob.fill(0);
     this.#extra.fill(0);
     if (cap <= 0) return;
-    const room = cap > 1 ? cap - 1 : cap;
-    if (shares) shares.quotas(room, this.#quota);
-    else this.#quota.fill(room);
-    for (let k = 0; k < WORK_KINDS.length; k++) this.#left[k] = this.#quota[k] ?? 0;
-    let free = room;
+    const scouts = Math.min(crew.scouts, cap);
+    for (let k = 0; k < WORK_KINDS.length; k++) this.#left[k] = crew.work(k);
+    let free = cap - scouts;
     const ranked = this.#byScore(step);
     for (let r = 0; r < ranked; r++) {
       const j = this.#order[r] ?? 0;
@@ -101,9 +98,9 @@ export class AwayRoster {
       free -= busy;
       counts.set(job.kind, counts.of(job.kind) + busy);
     }
-    const working = room - free;
-    const wanted = this.#allocator.scoutsWanted(cap, step.jobs, shares);
-    counts.scouts = Math.max(Math.min(1, cap), Math.min(wanted, cap - working));
+    // Gatherers and tenders with nothing to do look for their work.
+    const idle = (this.#left[WORK_INDEX.forage] ?? 0) + (this.#left[WORK_INDEX.tend] ?? 0);
+    counts.scouts = scouts + Math.min(free, idle);
   }
 
   /**

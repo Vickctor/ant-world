@@ -16,6 +16,7 @@ import {
   proteinTo,
   SLOT,
 } from '../../support/noteFixtures';
+import { outsideSplit } from '../../support/shares';
 import { RecordingSink, testCommandHandlers } from '../../support/testSimulation';
 
 const occasions = noteOccasions();
@@ -120,7 +121,7 @@ describe('ChooseNote', () => {
     proteinTo(state, 10);
     const choose = chooser(state);
     expect(choose({ type: 'ChooseNote', option: 'seekProtein' })).toBeNull();
-    const shares = { forage: 50, tend: 50, clean: 0 };
+    const shares = outsideSplit(50, 50, 0);
     expect(choose({ type: 'SetWorkShares', shares })).toBeNull();
     expect(state.temporary?.shift).toBeNull();
     expect(state.shares).toEqual(new WorkShares(shares));

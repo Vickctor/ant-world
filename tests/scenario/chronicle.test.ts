@@ -37,7 +37,7 @@ describe('the chronicle', () => {
   it('writes a stamp earned live, and shows it on the journal’s page', () => {
     const { game, frames } = boot();
     game.port.send({ type: 'DebugDropFood', kind: 'insect' });
-    frames.frames(60 * FPS);
+    frames.frames(90 * FPS);
     const earned = game.port.query({ type: 'Stamps' })?.earned.map((stamp) => stamp.id) ?? [];
     expect(earned.length).toBeGreaterThan(0);
     expect(stampLines(game)).toEqual(earned);
@@ -76,7 +76,7 @@ describe('the chronicle', () => {
   it('keeps the chronicle in the save, and a loaded game goes on alike', () => {
     const { game, frames, clock } = boot();
     game.port.send({ type: 'DebugDropFood', kind: 'insect' });
-    frames.frames(60 * FPS);
+    frames.frames(90 * FPS);
     const save = (game.port as LocalSimulationPort).save(game.loop.pendingMs);
     const again = resumeAt(save, clock);
     expect(chronicle(again.game)).toEqual(chronicle(game));

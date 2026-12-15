@@ -298,6 +298,7 @@ function brainContext(input: ColonyLaborInput): BrainContext {
     sheltering: false,
     outsideShare: 1,
     rally: false,
+    help: null,
     resting: false,
     pace: 1,
     events: { emit: () => {} },

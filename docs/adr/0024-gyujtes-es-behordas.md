@@ -1,6 +1,6 @@
 # ADR-0024: Gyűjtés felderítőkkel, férőhelyes munkákkal, a munka a mentésben
 
-- **Állapot:** Elfogadva (M1-06)
+- **Állapot:** Elfogadva (M1-06); a kint dolgozók korlátját (negyed-fele) felülírta az [ADR-0046](0046-a-kolonia-teljes-munkamegosztasa.md)
 - **Dátum:** 2026-12-13
 
 ## Kontextus

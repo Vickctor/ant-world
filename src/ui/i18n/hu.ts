@@ -577,20 +577,40 @@ export const hu = {
     openHint: 'Munkamegosztás és jelölések a kertben',
     close: 'Bezárás',
     shares: 'Munkamegosztás',
+    // The whole colony's split (M2-07f, ADR-0046).
     sharesHint:
-      'A kint dolgozók hányad része végezze az egyes munkákat. Amit 0%-ra állítasz, azt nem végzik; amit nem, arra legalább egy hangya jut, ha van elég kint, és van ilyen munka.',
-    // Where the workers are (fix of the labor panel): the sliders split only those outside.
-    crew: '{workers} dolgozóból most {outside} van kint. Bent {nurses} dajkálja a fiókákat és a királynőt, {resting} pihen tartalékként.',
+      'A kolónia összes dolgozója: ki melyik munkát végezze. Hogy ki legyen az, azt a koruk dönti el: a legöregebbek járnak ki, a legfiatalabbak dajkálnak. Amit 0%-ra állítasz, azt senki sem végzi.',
+    crew: '{workers} dolgozó: most {outside} van kint, {nurses} dajkál, {resting} pihen.',
     crewHint:
-      'A kolónia a dolgozók negyedét-felét küldi ki, a legöregebbeket; több megy, ha fogy a készlet. Éjszaka kevesebb.',
+      'Éjszaka kevesebben mennek ki, esőben és a déli pihenőben senki: ők addig bent pihennek. Akinek nincs élelem a gyűjtéshez vagy levéltetű a fejéshez, felderít.',
+    group: {
+      outside: 'Kint',
+      inside: 'Bent',
+    },
     work: {
       forage: 'Gyűjtés',
       tend: 'Levéltetű-gondozás',
       clean: 'Takarítás',
+      scout: 'Felderítés',
+      nurse: 'Dajkálás',
+      reserve: 'Pihenés, tartalék',
+    },
+    workHint: {
+      forage: 'Élelmet hordanak haza a kertből. Amíg nincs talált élelem, felderítenek.',
+      tend: 'A levéltetveket fejik mézharmatért. Amíg nincs ismert telep, felderítenek.',
+      clean: 'A hulladékot és a holtakat kiviszik a szemétdombra. Ha nincs mit, bent pihennek.',
+      scout: 'Élelmet és levéltetveket keresnek.',
+      nurse: 'Etetik a lárvákat, gondozzák a petéket és a bábokat, ellátják a királynőt.',
+      reserve:
+        'Bent pihennek, és tovább élnek, mert nem koptatja őket a kinti munka. Ha egy készlet vagy a tisztaság sürgős lesz, kimennek segíteni.',
+    },
+    // A meter is urgent: the reserve goes out for its work (M2-07f).
+    help: {
+      forage: 'Sürgős az élelem: a pihenők is kimentek gyűjteni.',
+      clean: 'Sürgős a takarítás: a pihenők is hordják a hulladékot.',
     },
     /** "12 hangya" */
     ants: '{count} hangya',
-    scouts: 'Közben {count} felderítő keresi az élelmet és a levéltetveket.',
     // The ants and young fill the nest's room from COLONY_ROOM.fillingFrom on (M2-07).
     filling: 'A fészek kezd megtelni: a királynő kevesebbet petézik.',
     marks: 'Jelölések a kertben',

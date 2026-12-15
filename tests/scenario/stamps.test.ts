@@ -76,7 +76,7 @@ describe('the stamps', () => {
   it('keeps the stamps in the save, and a loaded game goes on alike', () => {
     const { game, frames, clock } = boot();
     game.port.send({ type: 'DebugDropFood', kind: 'insect' });
-    frames.frames(60 * FPS);
+    frames.frames(90 * FPS);
     expect(earned(game).length).toBeGreaterThan(0);
     const save = (game.port as LocalSimulationPort).save(game.loop.pendingMs);
     const again = resumeAt(save, clock);

@@ -11,6 +11,7 @@ import { MarkRegistry } from '@domain/world/MarkRegistry';
 import { markCommandHandlers } from '@domain/world/markCommandHandlers';
 import { describe, expect, it } from 'vitest';
 import { fakePort } from '../../support/fakePort';
+import { outsideSplit } from '../../support/shares';
 import { createState, testCommandHandlers, wallAt } from '../../support/testSimulation';
 
 const RULES = { radiusMm: [15, 60] as const, maxMarks: 3, entranceClearMm: 40 };
@@ -21,7 +22,7 @@ function setup() {
   const simulation = new Simulation({
     state: {
       ...createState(),
-      shares: new WorkShares({ forage: 50, tend: 50, clean: 0 }),
+      shares: new WorkShares(outsideSplit(50, 50, 0)),
       marks: new MarkRegistry(null),
     },
     scheduler: new SystemScheduler([], BASE_STEP_MS),
@@ -52,19 +53,23 @@ describe('DirectivesPresenter', () => {
     const first = presenter.getSnapshot();
     expect(first.available).toBe(true);
     expect(first.works.map((w) => [w.kind, w.percent, w.ants])).toEqual([
-      ['forage', 50, 0],
-      ['tend', 50, 0],
+      ['forage', 15, 0],
+      ['tend', 15, 0],
       ['clean', 0, 0],
+      ['scout', 5, 0],
+      ['nurse', 35, 0],
+      ['reserve', 30, 0],
     ]);
     expect(first.marks).toEqual([]);
-    controller.setShare(first.shares ?? { forage: 50, tend: 50, clean: 0 }, 'forage', 70);
+    controller.setShare(first.shares ?? outsideSplit(50, 50, 0), 'forage', 70);
     controller.arm('gather');
     expect(presenter.getSnapshot().tool).toBe('gather');
     controller.placeMark(100, 100);
     step();
     const next = presenter.getSnapshot();
-    expect(next.shares).toEqual({ forage: 70, tend: 30, clean: 0 });
-    expect(next.works.map((w) => w.percent)).toEqual([70, 30, 0]);
+    const moved = { forage: 70, tend: 5, clean: 0, scout: 2, nurse: 12, reserve: 11 };
+    expect(next.shares).toEqual(moved);
+    expect(next.works.map((w) => w.percent)).toEqual([70, 5, 0, 2, 12, 11]);
     expect(next.marks).toEqual([{ id: 1, kind: 'gather' }]);
     expect(next.tool).toBeNull();
     // The same answers while nothing changed: the panel does not re-render.
@@ -130,7 +135,7 @@ describe('DirectivesPresenter, the nest’s room', () => {
     const answers: Record<string, unknown> = {
       Labor: labor,
       Time: { worldMs: 0 },
-      Directives: { shares: { forage: 12, tend: 43, clean: 45 }, shift: null },
+      Directives: { shares: outsideSplit(12, 43, 45), shift: null },
     };
     const port = fakePort(answers);
     const presenter = new DirectivesPresenter(port, new ColonyController(port, 30), {

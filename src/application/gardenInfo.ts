@@ -1,4 +1,5 @@
-import type { JobKind, WorkKind } from '@domain/labor/WorkKind';
+import type { HelpKind } from '@domain/labor/CrewPlan';
+import type { JobKind, ShareKind } from '@domain/labor/WorkKind';
 import type { NoteOption } from '@domain/notes/NoteOption';
 import type { FoodKind } from '@domain/world/FoodItem';
 import type { MarkKind } from '@domain/world/MarkRegistry';
@@ -98,9 +99,12 @@ export interface ShiftInfo {
 export interface DirectivesInfo {
   /** Changes whenever the split does. */
   readonly version: number;
-  readonly shares: Readonly<Record<WorkKind, number>>;
+  /** The player's split of the whole colony (M2-07f). */
+  readonly shares: Readonly<Record<ShareKind, number>>;
   /** A decision note's shift while it runs (M2-06b); the split above is still the player's. */
   readonly shift: ShiftInfo | null;
+  /** A meter is urgent, and the reserve is out for this work (M2-07f); null otherwise. */
+  readonly help: HelpKind | null;
 }
 
 /** One of the player's marks on the garden (M1-08): a circle (mm). */

@@ -6,6 +6,7 @@ import { ECONOMY_PERIOD_MS, NPC_PERIOD_MS } from '../sim/timing';
 import type { BrainContext } from './brain/BrainContext';
 import type { ColonyLabor } from './ColonyLabor';
 import type { DemandPlanner } from './DemandPlanner';
+import { helpOf } from './helpOf';
 import type { LaborModel } from './LaborModel';
 import type { WorkShares } from './WorkShares';
 
@@ -70,6 +71,8 @@ export class NpcSystem implements SimSystem {
       (day?.middayRest ?? false) ||
       (directives?.stayIn(state) ?? false);
     ctx.rally = directives?.rally(state) ?? false;
+    // An urgent meter sends the reserve out for its work (M2-07f).
+    ctx.help = helpOf(state.chronicle.gauges);
     ctx.outsideShare = day?.outsideShare ?? 1;
     ctx.resting = day?.resting ?? false;
     ctx.pace = this.#pacer ? this.#pacer.paceOf(colony) : 1;

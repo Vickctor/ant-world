@@ -9,6 +9,7 @@ import { REGION_NEST } from '@domain/world/Region';
 import { describe, expect, it } from 'vitest';
 import { gameWithLosses, refusedField } from '../../support/mortalityFixtures';
 import { runSteps, sampleSave, saveTestSimulation } from '../../support/saveFixtures';
+import { outsideSplit } from '../../support/shares';
 import { MATERIALS } from '../../support/soilFixtures';
 
 describe('serialize and hydrate', () => {
@@ -186,7 +187,7 @@ describe('parseSaveGame', () => {
   it('keeps the player’s split of the work and marks on the garden', () => {
     const save = sampleSave();
     expect(save.directives).toEqual({
-      workShares: { forage: 60, tend: 40, clean: 0 },
+      workShares: outsideSplit(60, 40, 0),
       shift: null,
     });
     expect(save.world.marks).toEqual({
@@ -197,7 +198,7 @@ describe('parseSaveGame', () => {
       ],
     });
     const state = hydrate(parseSaveGame(save, MATERIALS));
-    expect(state.shares?.data()).toEqual({ forage: 60, tend: 40, clean: 0 });
+    expect(state.shares?.data()).toEqual(outsideSplit(60, 40, 0));
     expect(state.marks?.save()).toEqual(save.world.marks);
     // A game without a colony has no split.
     expect(parseSaveGame({ ...save, directives: null }, MATERIALS).directives).toBeNull();
