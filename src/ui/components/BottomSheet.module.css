@@ -7,6 +7,8 @@
 
   position: relative;
   display: flex;
+  /* Closed, only as wide as its tab's headline. */
+  flex: 0 0 auto;
   flex-direction: column;
   min-width: 0;
   max-height: calc(100vh - 9rem);
@@ -18,12 +20,13 @@
   box-shadow: var(--shadow-card);
 }
 
-.sheet[data-width="narrow"] {
-  flex: 0 0 19rem;
+/* Open (and while it slides down again), as wide as its page reads well. */
+.sheet[data-shown][data-width="narrow"] {
+  flex: 0 1 19rem;
 }
 
-.sheet[data-width="wide"] {
-  flex: 0 1 44rem;
+.sheet[data-shown][data-width="wide"] {
+  flex: 0 1 32rem;
 }
 
 .tab {
