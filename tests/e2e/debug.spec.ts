@@ -121,7 +121,11 @@ test.describe('debug panel (/?debug)', () => {
     await page.getByTestId('field-journal-tab-chronicle').click();
     const lines = page.getByTestId('chronicle-line');
     await expect(lines.first()).toBeVisible();
-    await expect(page.getByTestId('journal-chronicle')).toContainText('Az első dolgozó');
+    // A new nest's young (M2-09) earn several stamps on the first days; the chronicle keeps
+    // five lines a day, so which of them it shows depends on the day.
+    await expect(
+      page.getByTestId('journal-chronicle').locator('[data-kind="stamp"]').first(),
+    ).toBeVisible();
     await page.getByTestId('chronicle-filter-loss').click();
     await expect(lines.locator('[data-kind="stamp"]')).toHaveCount(0);
     await page.getByTestId('chronicle-filter-all').click();
