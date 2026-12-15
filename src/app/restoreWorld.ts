@@ -9,6 +9,7 @@ import { MOISTURE_BALANCE, WEATHER_BALANCE } from '@content/balance/weather';
 import { GARDEN_PATCH } from '@content/blueprints/gardenPatch';
 import { NEST_SLICE } from '@content/blueprints/nestSlice';
 import { ANT_NAMES_HU } from '@content/names/antNames';
+import { OBSERVATION_BALANCE } from '@content/observations/observationBook';
 import { SOIL_MATERIALS } from '@content/soil/soilMaterials';
 import { LASIUS_NIGER } from '@content/species/lasiusNiger';
 import { MoistureRules, moistureLayout } from '@domain/climate/MoistureRules';
@@ -25,6 +26,7 @@ import { Chronicle } from '@domain/journal/Chronicle';
 import { WorkShares } from '@domain/labor/WorkShares';
 import { TemporaryDirectives } from '@domain/notes/TemporaryDirectives';
 import { MilestoneTracker } from '@domain/progress/MilestoneTracker';
+import { ObservationLog } from '@domain/progress/ObservationLog';
 import { hydrate } from '@domain/sim/hydrate';
 import type { SimState } from '@domain/sim/SimState';
 import { buildNestGrid } from '@domain/soil/NestBlueprint';
@@ -116,6 +118,8 @@ function restoreGarden(loaded: SimState) {
     temporary: loaded.temporary ?? new TemporaryDirectives(null),
     // …before M2-07 no stamps: the journal begins at the first step (ADR-0041).
     progress: loaded.progress ?? new MilestoneTracker(null),
+    // …before M2-07b no observations: the first three are dealt at the first step (ADR-0042).
+    observations: loaded.observations ?? new ObservationLog(null, OBSERVATION_BALANCE.places),
     marks: loaded.marks ?? new MarkRegistry(null),
   };
 }
@@ -177,6 +181,7 @@ function newGameState(options: GameOptions): SimState {
     day: null,
     chronicle: new Chronicle(),
     progress: null,
+    observations: null,
   };
 }
 

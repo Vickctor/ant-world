@@ -8,6 +8,7 @@ import type { AbsenceRecord } from '../journal/AbsenceRecord';
 import type { WorkShares } from '../labor/WorkShares';
 import type { TemporaryDirectives } from '../notes/TemporaryDirectives';
 import type { MilestoneTracker } from '../progress/MilestoneTracker';
+import type { ObservationLog } from '../progress/ObservationLog';
 import type { DayCycle } from '../time/DayCycle';
 import type { GameClockView } from '../time/GameClock';
 import type { TimeView } from '../time/TimeController';
@@ -84,6 +85,11 @@ export class Simulation {
   /** The colony's stamps, for queries (M2-07). */
   get progress(): MilestoneTracker | null {
     return this.#state.progress;
+  }
+
+  /** The field journal's observations, for queries (M2-07b). */
+  get observations(): ObservationLog | null {
+    return this.#state.observations;
   }
 
   /** A decision note's shift, for queries (M2-06b). */
@@ -237,6 +243,9 @@ export class Simulation {
     }
     if (state.progress) {
       hasher.add(state.progress);
+    }
+    if (state.observations) {
+      hasher.add(state.observations);
     }
     return hasher.digest();
   }

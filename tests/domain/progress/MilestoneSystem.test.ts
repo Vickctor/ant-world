@@ -6,6 +6,7 @@ import { STAGE_PUPA } from '@domain/colony/Brood';
 import { bioMs, epochMs, MS_PER_DAY, simMs } from '@domain/core/units';
 import { MilestoneSystem } from '@domain/progress/MilestoneSystem';
 import { MilestoneTracker } from '@domain/progress/MilestoneTracker';
+import { ObservationLog } from '@domain/progress/ObservationLog';
 import { STAMP_IDS, type StampId } from '@domain/progress/Stamp';
 import type { SimState } from '@domain/sim/SimState';
 import type { SystemContext } from '@domain/sim/SimSystem';
@@ -144,5 +145,22 @@ describe('MilestoneSystem', () => {
     run();
     const seeds = state.progress?.earned.find((stamp) => stamp.id === ('seeds' as StampId));
     expect(seeds?.worldMs).toBe(Math.floor(state.clock.worldMs / 60_000) * 60_000);
+  });
+
+  it('stamps the player’s first, fifth and fifteenth observation (M2-07b)', () => {
+    const { state, run, earned } = setup();
+    const log = new ObservationLog(null, 3);
+    (state as { observations: ObservationLog | null }).observations = log;
+    run();
+    expect(earned()).not.toContain('observed1');
+    const ids = ['rest', 'doze', 'scout', 'feedQueen', 'tendAphids'] as const;
+    ids.forEach((id, k) => {
+      log.open(0, id);
+      log.make(0, k * 60_000, 0, new RecordingSink(), 1);
+      run();
+      if (k === 0) expect(earned()).toContain('observed1');
+    });
+    expect(earned()).toContain('observed5');
+    expect(earned()).not.toContain('observed15');
   });
 });

@@ -133,8 +133,10 @@ hangyavilag/
       nav/                  NavGraph, NavSpace, Adjacency, DistanceField (+ FieldBuilder), Pathfinder, Occupancy
       nest/                 NestArchitect, DigPlan
       progress/             a bélyegzők (M2-07, ADR-0041): Stamp, MilestoneTracker, MilestoneSystem,
-                            progressCommandHandlers (SeeStamps), parseSavedProgress; később ReserveLedger, Upgrades,
-                            ColonyTraits, az ADR-0034-gyel ColonyProjects (épülő fejlesztések), Observations (megfigyelések)
+                            progressCommandHandlers (SeeStamps), parseSavedProgress; a megfigyelések (M2-07b,
+                            ADR-0042): Observation, ObservationLog, ObservationDealer, ObservationSystem,
+                            observationCommandHandlers, parseSavedObservations; később ReserveLedger, Upgrades,
+                            ColonyTraits, az ADR-0034-gyel ColonyProjects (épülő fejlesztések)
       notes/                a döntési jegyzetek eltolása (M2-06b, ADR-0039): NoteOption, TemporaryDirectives,
                             DirectiveLens, NoteOccasions, ShiftSystem, noteCommandHandlers, parseSavedShift
       journal/              a kolónia naplója (M2-06): AbsenceRecord (a legutóbbi távollét összefoglalója),
@@ -228,7 +230,7 @@ hangyavilag/
       balance/              time.ts, navigation.ts, colony.ts (induló kolónia, tartalék, kóborlás), needs.ts
                             (a mérők skálája), difficulty.ts, mortality.ts, hud.ts (M2-03); később climate.ts, food.ts
       upgrades/             colonyTraits.ts; az M2-08-tól a fejlesztések adatai (anyag, munka, feltétel, hatás, forrás)
-      observations/         a megfigyelési feladatok feltételei tevékenységkódokkal (M2-07b)
+      observations/         observationBook.ts: a 15 megfigyelési feladat tevékenységkódokkal és feltételekkel (M2-07b)
       names/                antNames.ts (kedves szavak, nem anyakönyvezhető nevek; ADR-0020), colonyNames.ts (M2-03)
       blueprints/           gardenPatch.ts, nestSlice.ts
     app/
@@ -505,7 +507,7 @@ interface ReserveLedger {
 - **Valósághű fejlesztések** (M2-08, [ADR-0034](adr/0034-fejlesztesek-megfigyelesek-es-kerti-ev.md)): minden fejlesztés egy valódi hangyaviselkedés vagy építmény, és a hangyák idővel valósítják meg.
   - A `StartProject` parancs egy `ColonyProject`-et indít: a tartalékból anyagot, a dolgozóktól munkát kér, és halad. Az építés térbeli munka (távollétben a mért útidőből), a biológiai fejlesztés szabály.
   - A kész fejlesztés a `ColonyTraits`-en át hat, vagy az egyedeken: a bőven etetett lárvákból kikelő dolgozó mérete a kikeléskor dől el, és a hangya adata lesz.
-- **Megfigyelések** (M2-07b): mindig három nyitott feladat a `content/observations` feltételeiből, a kolónia állapota és az évszak szerint. A `RecordObservation` parancsot a modell a tick határán ellenőrzi a hangya tevékenységén; a nézet nem dönt. Az állapot (`progress.observations`) mentve van.
+- **Megfigyelések** (M2-07b, [ADR-0042](adr/0042-megfigyelesek-a-terepnaploban.md)): három hely a `ObservationLog`-ban, mindegyikben egy nyitott feladat a `content/observations` könyvéből. Az `ObservationSystem` (másodpercenként) az `ObservationDealer`-rel a seedelt `observations` folyamból osztja ki azt, ami most lehetséges (fióka, levéltetű, tetem, hulladék, étel a kertben). A teljesített hely a következő kerti napon (helyi éjfél, `Calendar`) kap újat. A `RecordObservation { antId }` parancsot a modell a tick határán ellenőrzi a hangya tevékenységén (`AntActivities`); a nézet csak elküldi a kattintást. `SwapObservation { slot }`: kerti naponta egy csere; `SeeObservations`: a pötty eltűnik. Esemény: `ObservationMade`. Az `ObservationsPresenter` a napló lapját, az `AntCardPresenter` a kártya „Megfigyelted” sávját adja.
 - **Döntési jegyzetek** (M2-06b, [ADR-0039](adr/0039-donesi-jegyzetek-es-ideiglenes-eltolas.md)): közelgő esőnél, sok lárvánál és kevés fehérjénél, sok hulladéknál a felület (`DecisionNotePresenter`) egy csendes jegyzetet nyit, legfeljebb egyet, két jegyzet között legalább egy kerti órával; 2 valós perc után válasz nélkül elmegy. A jegyzet nincs a modellben: válasz nélkül az állapot nem változik.
   - A válasz a `ChooseNote { option }` parancs. A `TemporaryDirectives` tartja az eltolást (kezdet, legkésőbbi vég, kerti időben; mentve, eltolás közben a hash része).
   - A munka a `DirectiveLens`-en át olvassa az arányt: a választott munka legalább 70%-ot kap (a többi arányosan csökken), a fejés a gyűjtéshez kerülhet, a pihenők kimehetnek (mozgósítás: a kint dolgozók korlátja a legmagasabb), vagy mindenki bent maradhat. A játékos saját aránya közben nem változik; a `SetWorkShares` véget vet az eltolásnak.
@@ -948,7 +950,9 @@ type Command =
   | { type: 'ClearMark'; markId: MarkId }
   | { type: 'ChooseNote'; option: NoteOption }          // M2-06b: döntési jegyzet válasza (ADR-0039)
   | { type: 'SeeStamps' }                               // M2-07: a játékos megnézte a bélyegzőket (ADR-0041)
-  | { type: 'RecordObservation'; antId: AntId; task: ObservationId }   // M2-07b: megfigyelés
+  | { type: 'RecordObservation'; antId: AntId }         // M2-07b: kattintás egy hangyára (ADR-0042)
+  | { type: 'SwapObservation'; slot: number }           // M2-07b: kerti naponta egy csere
+  | { type: 'SeeObservations' }                         // M2-07b: a játékos elolvasta az újakat
   | { type: 'StartProject'; upgrade: UpgradeId }        // M2-08: fejlesztés indítása (a BuyUpgrade helyett)
   | { type: 'MarkChamber'; purpose: ChamberPurpose; cell: CellId }   // M3-tól
   | { type: 'SealEntrance'; sealed: boolean }           // M4-től
@@ -1108,6 +1112,7 @@ interface Migration { readonly from: number; readonly to: number; migrate(raw: u
 - **Indítás** (`app/chooseGame`): a játékos által a futó játékból kért új kolónia (a futó előbb csere előtti állapot lesz), aztán a debug URL új játéka (`&seed=`, `&phase=`, `&ants=`, `&difficulty=`; párbeszéd és kolónianév nélkül), aztán a mentés, és mentés nélkül az új játék párbeszéd (M2-03). Az új kolónia a futó játék fölött újratöltéssel indul: a játék előbb ment, a választás a lap munkamenet-tárolójában várja meg a következő indulást (`app/newGameRequest`).
 - **Tartósság:** minden indulás után, amíg a böngésző meg nem adja, `navigator.storage.persist()` kérés (`BrowserStoragePersistence`); így az első az új kolónia után jön. A beállítások sora mutatja az eredményt, és tartósság nélkül exportot javasol.
 - **Bélyegzők** (17-es séma, M2-07): a `progress.stamps` tartja a megszerzetteket (azonosító és percre kerekített kerti idő), a látottak számát, a megkóstolt élelemfajtákat, az előző lépés esőjét és a napló kezdetét; a `chronicle.lastAbsence.stamps` a távollétben kapottakat. Egy régebbi mentés napló nélkül töltődik be: a napló az első lépéssel kezdődik, és ami bizonyítható (kikelt dolgozó, csúcslétszám, ismert levéltetvek, meglévő fiókák), azonnal jár.
+- **Megfigyelések** (18-as séma, M2-07b): a `progress.observations` tartja a három helyet (feladat vagy üres, és a nap, amelytől újra osztható), a teljesítetteket (azonosító és percre kerekített kerti idő), a látottak számát és a csere napját. Egy régebbi mentés üres naplóval töltődik be; az első lépés kiosztja a feladatokat.
 - **Migrációk:** `unknown` → `unknown` függvények a `migrations/index.ts`-ben. A `checkMigrationChain` teszt őrzi a lánc folytonosságát, és minden sémaverzióhoz van arany mentésfájl (`tests/golden-saves`).
 - **Mért költség** (éles build, teljes méretű próbaadat, 487 KB): 0,6 ms másolás, 1,8 ms ellenőrzőösszeg, 0,7 ms írás; az exportfájl 302 KB.
 

@@ -2,7 +2,9 @@ import type { ActivityKind, AntActivity } from '@domain/agents/AntActivity';
 import type { Caste } from '@domain/colony/Ant';
 import type { BroodStage } from '@domain/colony/Brood';
 import type { DepartureCause } from '@domain/colony/Departed';
+import type { DomainEventOf } from '@domain/core/DomainEvent';
 import { MS_PER_DAY } from '@domain/core/units';
+import type { ObservationId } from '@domain/progress/Observation';
 import type { FoodKind } from '@domain/world/FoodItem';
 import { REGION_NEST, REGION_PLANT } from '@domain/world/Region';
 import type { ChamberPurpose } from '@domain/world/Zone';
@@ -59,6 +61,8 @@ export interface AntCardViewModel {
   /** Null when no ant is picked, or the picked one is gone. */
   readonly card: AntCardModel | null;
   readonly following: boolean;
+  /** The journal's observation the player just made on this ant (M2-07b), else null. */
+  readonly observed: ObservationId | null;
 }
 
 /**
@@ -68,27 +72,38 @@ export interface AntCardViewModel {
 export class AntCardPresenter extends Presenter<AntCardViewModel> {
   readonly #port: SimulationPort;
   readonly #selection: SelectionController;
+  /** The latest observation made, and on which ant; it shows while that ant's card is open. */
+  #observed: DomainEventOf<'ObservationMade'> | null = null;
 
   constructor(port: SimulationPort, selection: SelectionController) {
-    super(AntCardPresenter.#build(port, selection, null));
+    super(AntCardPresenter.#build(port, selection, null, null));
     this.#port = port;
     this.#selection = selection;
     // Picking an ant opens its card at once, not at the next refresh.
-    selection.onChange(() => this.refresh());
+    selection.onChange(() => {
+      if (this.#observed && this.#observed.antId !== selection.selected) this.#observed = null;
+      this.refresh();
+    });
+    port.on('ObservationMade', (event) => {
+      this.#observed = event;
+      this.refresh();
+    });
   }
 
   protected compute(previous: AntCardViewModel): AntCardViewModel {
-    return AntCardPresenter.#build(this.#port, this.#selection, previous.card);
+    const observed = this.#observed?.id ?? null;
+    return AntCardPresenter.#build(this.#port, this.#selection, previous.card, observed);
   }
 
   static #build(
     port: SimulationPort,
     selection: SelectionController,
     previous: AntCardModel | null,
+    observed: ObservationId | null,
   ): AntCardViewModel {
     const id = selection.selected;
     const ant = id === null ? null : port.query({ type: 'Ant', id });
-    if (!ant) return { card: null, following: false };
+    if (!ant) return { card: null, following: false, observed: null };
     const now = port.query({ type: 'Time' }).bioMs;
     const activity = ant.activity;
     const gone = ant.gone;
@@ -110,6 +125,7 @@ export class AntCardPresenter extends Presenter<AntCardViewModel> {
     return {
       card: sameCard(previous, card) ? previous : card,
       following: selection.following && !gone,
+      observed,
     };
   }
 }

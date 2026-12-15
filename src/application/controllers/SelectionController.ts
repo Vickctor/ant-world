@@ -29,11 +29,14 @@ export class SelectionController {
   /**
    * Picks ant `id` and follows it. The colony gets to know an ant the player picked (M2-03).
    * One that is gone and remembered opens its card as a memorial; nothing is there to follow.
+   * A click on a living ant also tries the field journal's open observations (M2-07b): the
+   * model checks what the ant is doing at the tick's boundary.
    */
   select(id: number): void {
     const known = this.#meet(id);
     // A body nobody remembers has no card: there is nothing to pick.
     if (known === null) return;
+    if (known) this.#port.send({ type: 'RecordObservation', antId: id });
     if (this.#selected === id && this.#following === known) return;
     this.#selected = id;
     this.#following = known;

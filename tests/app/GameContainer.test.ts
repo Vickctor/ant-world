@@ -292,7 +292,7 @@ describe('GameContainer', () => {
     expect(game.port.query({ type: 'Ant', id: 5 })?.name).toBe('Kis Bors');
 
     game.selection.clear();
-    expect(game.antCard.getSnapshot()).toEqual({ card: null, following: false });
+    expect(game.antCard.getSnapshot()).toEqual({ card: null, following: false, observed: null });
   });
 
   it('resumes with the saved colony, names and all', async () => {

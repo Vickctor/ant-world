@@ -1,0 +1,55 @@
+import { hydrate } from '@domain/sim/hydrate';
+import { parseSaveGame } from '@domain/sim/parseSaveGame';
+import type { SaveGame } from '@domain/sim/SaveGame';
+import { SaveFormatError } from '@domain/sim/saveFields';
+import { MIGRATIONS } from '@infrastructure/persistence/migrations';
+import { V17_TO_V18 } from '@infrastructure/persistence/migrations/v17ToV18';
+import { describe, expect, it } from 'vitest';
+import { sampleSave } from '../../../support/saveFixtures';
+import { MATERIALS } from '../../../support/soilFixtures';
+
+const STAMPS = {
+  sinceWorldMs: 1_000,
+  earned: [{ id: 'firstEgg', worldMs: 60_000 }],
+  seen: 1,
+  tasted: ['honeydew'],
+  raining: false,
+};
+
+/** `save` as version 17 wrote it: stamps, and no observations. */
+function asVersion17(save: SaveGame): unknown {
+  return structuredClone({ ...save, progress: { stamps: STAMPS } });
+}
+
+describe('V17_TO_V18', () => {
+  it('is the step from version 17 to 18, and the last of the chain', () => {
+    expect([V17_TO_V18.from, V17_TO_V18.to]).toEqual([17, 18]);
+    expect(MIGRATIONS.at(-1)).toBe(V17_TO_V18);
+  });
+
+  it('gives a colony no observations yet, and leaves a game without one alone', () => {
+    const game = { config: { seed: 3 }, progress: { stamps: STAMPS } };
+    const before = structuredClone(game);
+    expect(V17_TO_V18.migrate(game)).toEqual({
+      config: { seed: 3 },
+      progress: { stamps: STAMPS, observations: { slots: [], made: [], seen: 0, swapDay: null } },
+    });
+    expect(game).toEqual(before);
+    expect(V17_TO_V18.migrate({ progress: null })).toEqual({ progress: null });
+    expect(V17_TO_V18.migrate(17)).toBe(17);
+  });
+
+  it('turns a version 17 save into one the schema check accepts, with three places to deal', () => {
+    const old = asVersion17(sampleSave());
+    expect(() => parseSaveGame(structuredClone(old), MATERIALS)).toThrow(SaveFormatError);
+    const parsed = parseSaveGame(V17_TO_V18.migrate(old), MATERIALS);
+    expect(parsed.progress?.stamps).toEqual(STAMPS);
+    const observations = hydrate(parsed).observations;
+    expect(observations?.slots).toEqual([
+      { id: null, fromDay: 0 },
+      { id: null, fromDay: 0 },
+      { id: null, fromDay: 0 },
+    ]);
+    expect(observations?.made).toEqual([]);
+  });
+});

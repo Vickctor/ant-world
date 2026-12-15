@@ -1,6 +1,7 @@
 import { DAY_BALANCE } from '@content/balance/day';
 import { MORTALITY_BALANCE } from '@content/balance/mortality';
 import { WEATHER_BALANCE } from '@content/balance/weather';
+import { OBSERVATION_BALANCE } from '@content/observations/observationBook';
 import { Moisture } from '../climate/Moisture';
 import { Weather } from '../climate/Weather';
 import { Ant, antId } from '../colony/Ant';
@@ -21,6 +22,7 @@ import { Chronicle } from '../journal/Chronicle';
 import { WorkShares } from '../labor/WorkShares';
 import { TemporaryDirectives } from '../notes/TemporaryDirectives';
 import { MilestoneTracker } from '../progress/MilestoneTracker';
+import { ObservationLog } from '../progress/ObservationLog';
 import { VoxelGrid } from '../soil/VoxelGrid';
 import { DayCycle } from '../time/DayCycle';
 import { GameClock } from '../time/GameClock';
@@ -78,6 +80,9 @@ export function hydrate(save: SaveGame): SimState {
     day: save.world.day ? new DayCycle(save.world.day, DAY_BALANCE) : null,
     chronicle: new Chronicle(save.chronicle),
     progress: save.progress ? new MilestoneTracker(save.progress.stamps) : null,
+    observations: save.progress
+      ? new ObservationLog(save.progress.observations, OBSERVATION_BALANCE.places)
+      : null,
   };
 }
 

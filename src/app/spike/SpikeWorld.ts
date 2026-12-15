@@ -23,6 +23,7 @@ import { WORK_SHARE_COMMAND_HANDLERS } from '@domain/labor/workShareCommandHandl
 import { NavSpace } from '@domain/nav/NavSpace';
 import { Pathfinder } from '@domain/nav/Pathfinder';
 import { NO_NOTE_HANDLERS } from '@domain/notes/noteCommandHandlers';
+import { NO_OBSERVATION_HANDLERS } from '@domain/progress/observationCommandHandlers';
 import { PROGRESS_COMMAND_HANDLERS } from '@domain/progress/progressCommandHandlers';
 import { CommandProcessor } from '@domain/sim/CommandProcessor';
 import { Simulation } from '@domain/sim/Simulation';
@@ -172,6 +173,7 @@ export class SpikeWorld {
         day: null,
         chronicle: new Chronicle(),
         progress: null,
+        observations: null,
       },
       scheduler: new SystemScheduler([this.npc], BASE_STEP_MS),
       commands: new CommandProcessor({
@@ -186,6 +188,7 @@ export class SpikeWorld {
         ...NO_GARDEN_MARK_HANDLERS,
         ...NO_NOTE_HANDLERS,
         ...PROGRESS_COMMAND_HANDLERS,
+        ...NO_OBSERVATION_HANDLERS,
       }),
       events,
     });

@@ -60,6 +60,25 @@ test.describe('debug panel (/?debug)', () => {
     await expect(page.getByTestId('field-journal')).toBeHidden();
   });
 
+  test('shows three observation tasks in the journal, and swaps one a day (M2-07b)', async ({
+    page,
+  }) => {
+    await page.getByTestId('debug-phase-established').click();
+    await expect.poll(() => value(page, 'debug-tick')).toBeGreaterThan(50);
+    await page.keyboard.press('j');
+    await page.getByTestId('field-journal-tab-observations').click();
+    const tasks = page.getByTestId('observation-task');
+    await expect(tasks).toHaveCount(3);
+    await expect(tasks.first()).toContainText('Keress egy hangyát, amelyik');
+    await expect(tasks.first()).toContainText('Hol:');
+    const before = await tasks.first().getAttribute('data-observation');
+    await tasks.first().getByTestId('observation-swap').click();
+    await expect(tasks.first()).not.toHaveAttribute('data-observation', before ?? '');
+    // One swap a day: the buttons rest until tomorrow.
+    await expect(tasks.nth(1).getByTestId('observation-swap')).toBeDisabled();
+    await expect(page.getByTestId('journal-observations')).toContainText('0 / 15 megfigyelés');
+  });
+
   test('opens the field journal with the book and J, and a new stamp comes (M2-07)', async ({
     page,
   }) => {
@@ -68,7 +87,7 @@ test.describe('debug panel (/?debug)', () => {
     await page.keyboard.press('j');
     const journal = page.getByTestId('field-journal');
     await expect(journal).toBeVisible();
-    await expect(page.getByTestId('journal-stamp')).toHaveCount(18);
+    await expect(page.getByTestId('journal-stamp')).toHaveCount(21);
     await expect(page.getByTestId('journal-stamps')).toContainText('Létszám');
     // An empty place tells what earns it.
     await page.locator('[data-testid="journal-stamps"] [data-stamp="firstWorker"]').click();

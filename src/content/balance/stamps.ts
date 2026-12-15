@@ -28,4 +28,8 @@ export const STAMP_BOOK = [
   { id: 'month', group: 'time', when: { kind: 'gardenDays', days: 30 } },
   // The first anniversary: ADR-0040 adds it to the time stamps.
   { id: 'year', group: 'time', when: { kind: 'gardenDays', days: 365 } },
+  // The player's observations (M2-07b, ADR-0042): the first, five, and all fifteen.
+  { id: 'observed1', group: 'observer', when: { kind: 'observed', count: 1 } },
+  { id: 'observed5', group: 'observer', when: { kind: 'observed', count: 5 } },
+  { id: 'observed15', group: 'observer', when: { kind: 'observed', count: 15 } },
 ] as const;

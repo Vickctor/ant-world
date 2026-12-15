@@ -101,3 +101,17 @@
 .follow:hover {
   background: var(--paper-deep);
 }
+
+.observed {
+  margin: var(--space-2) 0;
+  padding: var(--space-2) var(--space-3);
+  background: rgb(255 255 255 / 0.3);
+  border: 1px solid var(--paper-edge);
+  border-left: 3px solid var(--ink-soft);
+  border-radius: var(--radius-card);
+}
+
+.observedTitle {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-md);
+}

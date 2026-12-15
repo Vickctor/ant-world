@@ -50,6 +50,7 @@ function setup(phase: GamePhase, withColony = false) {
       day: null,
       chronicle: new Chronicle(),
       progress: null,
+      observations: null,
     },
     scheduler: new SystemScheduler(
       withColony ? [new RuleSystem([new Metabolism()], SPECIES, POLICIES.normal)] : [],

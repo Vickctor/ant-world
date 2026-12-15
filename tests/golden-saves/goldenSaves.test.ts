@@ -190,6 +190,14 @@ function absenceOf(expected: Expected): unknown {
   return 'stamps' in last ? last : { ...last, stamps: [] };
 }
 
+/** The colony's progress; before schema 18 (M2-07b) it had made no observations. */
+function progressOf(expected: Expected): unknown {
+  const progress = expected.progress;
+  if (progress === null || progress === undefined || typeof progress !== 'object') return null;
+  if ('observations' in progress) return progress;
+  return { ...progress, observations: { slots: [], made: [], seen: 0, swapDay: null } };
+}
+
 /** An ant's life story before anything went into it (the 13 → 14 migration gives it). */
 const NEW_LIFE = {
   loads: 0,
@@ -343,7 +351,8 @@ describe('golden saves', () => {
     expect(game.world.day ?? null).toEqual(expected.day ?? null);
     expect(game.chronicle).toEqual({ lastAbsence: absenceOf(expected) });
     // The colony's stamps (schema 17, M2-07); before them none, the journal begins on loading.
-    expect(game.progress).toEqual(expected.progress ?? null);
+    // Its observations (schema 18, M2-07b); before them none, the first are dealt on loading.
+    expect(game.progress).toEqual(progressOf(expected));
     const moisture = game.world.moisture ?? null;
     if (expected.moisture) {
       expect(moisture?.lastSlot).toBe(expected.moisture.lastSlot);

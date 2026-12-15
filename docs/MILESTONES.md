@@ -389,11 +389,20 @@ A kert, a kolónia és az irányítás egy előre kiásott fészekkel készül e
     - **Érdekességek:** mindegyik a megnevezett cikkel összevetve (`src/ui/i18n/huStamps.ts`); a királynő 28¾ évét és a 40 000-es kolóniát a cikkek számai váltották.
     - **Mentés:** 17-es séma (`progress.stamps`, `chronicle.lastAbsence.stamps`), 16 → 17 migráció, arany mentés 26 órás távollét után.
     - **Távolléti pár:** nincs külön; a bélyegzők szabályból és a közös kóstolási kapuból (`FoodTasting`) járnak.
-- [ ] **M2-07b Megfigyelések** · `m2-07b-observations`
+- [x] **M2-07b Megfigyelések** · `m2-07b-observations`
   - Beszúrt lépés ([ADR-0034](adr/0034-fejlesztesek-megfigyelesek-es-kerti-ev.md)). „Megfigyelések” oldal a terepnaplóban, mindig 3 nyitott feladattal (`content/observations`), abból, amit a kolónia állapota és az évszak lehetővé tesz. A feladat kattintással teljesül: a játékos rákattint egy hangyára, amelyik épp azt csinálja (`RecordObservation`, a modell a tick határán ellenőrzi). Jutalma egy érdekesség a témáról, két szövegszinten, forrással; a teljesítettek visszaolvashatók.
   - Távolléti pár: nincs, csak a játékos teljesítheti.
   - Elfogadás: egy feladat csak akkor teljesül, ha a hangya tényleg azt csinálja (teszt); minden érdekességnek van forrása.
   - Kipróbálás: megnyitod a terepnaplót, kiválasztasz egy feladatot, megkeresed a hangyát, és elolvasod az érdekességet.
+  - Eredmény: [ADR-0042](adr/0042-megfigyelesek-a-terepnaploban.md). Forgatókönyvteszt: `tests/scenario/observations.test.ts`; e2e: `tests/e2e/debug.spec.ts`.
+    - **Feladatok** (15, `content/observations/observationBook.ts`): lárva- és királynőetetés, pete- és bábcipelés, a készletből merítés, pihenés, szunyókálás, hulladék- és tetemhordás, felderítés a kertben, levéltetű-fejés, mézharmat, rovar és mag hazavitele, ivás az esőből. Csak az kerül elő, ami most lehetséges (fióka, levéltetű, tetem, hulladék, étel a kertben); a nyitott feladat megmarad.
+    - **Teljesítés:** bármelyik kattintás egy élő hangyára `RecordObservation`; ha a hangya épp azt csinálja, amit egy nyitott feladat kér, teljesül. Előbb nem kell feladatot választani; a feladat szövege megnevezi a helyet.
+    - **Utánpótlás és csere:** a teljesített helyére a következő kerti napon (helyi éjfélkor) jön új; kerti naponta egy csere („Másikat kérek”), a cserélt később visszajöhet. Az osztás seedelt (`observations` folyam), élőben és távollétben ugyanúgy.
+    - **Jutalom:** a hangyakártyán „Megfigyelted: …” sáv a rövid érdekességgel, „Bővebben” a hosszabbal, forrással; a napló gombján pötty; a „Megfigyelések” lapon a teljesítettek, a legújabb elöl.
+    - **Bélyegzők:** új „Megfigyelő” sor: 1, 5 és 15 megfigyelés (összesen 21 bélyeg).
+    - **Érdekességek:** mindegyiknek van forrása (`src/ui/i18n/huObservations.ts`, a teszt őrzi); rokon fajnál „Egy rokon fajnál…” kezdetű, és a forrás latinul megnevezi a fajt.
+    - **Mentés:** 18-as séma (`progress.observations`), 17 → 18 migráció, arany mentés két megfigyeléssel és egy cserével.
+    - **Szövegszint:** most a rövid mondat és a „Bővebben”; a beállítás az M5-tel jön.
 - [ ] **M2-08 Tartalék és fejlesztések** · `m2-08-upgrades`
   - `ReserveLedger`, valósághű fejlesztések ([ADR-0034](adr/0034-fejlesztesek-megfigyelesek-es-kerti-ev.md)): mindegyik egy valódi hangyaviselkedés vagy építmény, leírással és forrással. A hangyák idővel valósítják meg őket: a tartalék az anyag és az energia, a munka a dolgozóké (`ColonyProjects`, `StartProject`); a biológiai fejlesztés a következő nemzedékkel hat. Bélyegzőkapuk, `UpgradesPresenter` és fejlesztési panel négy területtel (fészek és építmények, levéltetű-gazdálkodás, dolgozók és fiókák, gyűjtés és útvonalak).
   - Ebben a lépésben négy fejlesztés (a lista az elején véglegesül): bőven etetett lárvák (nagyobb dolgozók), a királynő kiemelt ellátása, új levéltetű-telep egy másik növényen, erősebb toborzás. A két földből épülő az M3-02b-ben jön.

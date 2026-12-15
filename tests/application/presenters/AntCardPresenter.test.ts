@@ -1,6 +1,7 @@
 import { SelectionController } from '@application/controllers/SelectionController';
 import { AntCardPresenter } from '@application/presenters/AntCardPresenter';
 import type { AntDetail, Query, SimulationPort } from '@application/SimulationPort';
+import type { DomainEventOf } from '@domain/core/DomainEvent';
 import { bioMs, MS_PER_DAY } from '@domain/core/units';
 import { describe, expect, it } from 'vitest';
 
@@ -34,8 +35,13 @@ function ant(over: Partial<AntDetail>): AntDetail {
 function setup(ants: readonly AntDetail[], nowDays = 40) {
   const world = { bioMs: nowDays * DAY };
   const known = new Map(ants.map((one) => [one.id, one]));
+  const observed: ((event: DomainEventOf<'ObservationMade'>) => void)[] = [];
   const port = {
     send: () => {},
+    on: (type: string, handler: (event: DomainEventOf<'ObservationMade'>) => void) => {
+      if (type === 'ObservationMade') observed.push(handler);
+      return () => {};
+    },
     query: (query: Query) => {
       if (query.type === 'Time') return { bioMs: world.bioMs };
       if (query.type === 'Ant') return known.get(query.id) ?? null;
@@ -44,7 +50,11 @@ function setup(ants: readonly AntDetail[], nowDays = 40) {
   } as unknown as SimulationPort;
   const selection = new SelectionController(port);
   const presenter = new AntCardPresenter(port, selection);
-  return { world, known, selection, card: () => presenter.getSnapshot().card, presenter };
+  const observe = (event: DomainEventOf<'ObservationMade'>) => {
+    for (const handler of observed) handler(event);
+  };
+  const card = () => presenter.getSnapshot().card;
+  return { world, known, selection, card, presenter, observe };
 }
 
 describe('AntCardPresenter', () => {
@@ -115,5 +125,14 @@ describe('AntCardPresenter', () => {
     known.clear();
     presenter.refresh();
     expect(card()).toBeNull();
+  });
+
+  it('shows the observation just made on the picked ant, until another ant is picked (M2-07b)', () => {
+    const { selection, presenter, observe } = setup([ant({ id: 1 }), ant({ id: 2 })]);
+    selection.select(1);
+    observe({ type: 'ObservationMade', id: 'feedLarva', antId: 1 });
+    expect(presenter.getSnapshot().observed).toBe('feedLarva');
+    selection.select(2);
+    expect(presenter.getSnapshot().observed).toBeNull();
   });
 });

@@ -10,13 +10,14 @@ import {
 } from '../sim/saveFields';
 import { FOOD_KINDS } from '../world/FoodItem';
 import type { SavedStamps } from './MilestoneTracker';
+import { parseObservations } from './parseSavedObservations';
 import { STAMP_IDS } from './Stamp';
 
-/** The save's progress (schema 17, M2-07); null without a colony. */
+/** The save's progress (schema 17, M2-07; observations: schema 18); null without a colony. */
 export function parseProgress(raw: unknown): SavedProgress | null {
   if (raw === null) return null;
   const saved = record(raw, 'progress');
-  return { stamps: parseStamps(saved.stamps) };
+  return { stamps: parseStamps(saved.stamps), observations: parseObservations(saved.observations) };
 }
 
 /** The colony's stamps. */

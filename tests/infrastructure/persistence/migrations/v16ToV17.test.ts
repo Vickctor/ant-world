@@ -17,9 +17,9 @@ function asVersion16(save: SaveGame): unknown {
 }
 
 describe('V16_TO_V17', () => {
-  it('is the step from version 16 to 17, and the last of the chain', () => {
+  it('is the step from version 16 to 17, in its place in the chain', () => {
     expect([V16_TO_V17.from, V16_TO_V17.to]).toEqual([16, 17]);
-    expect(MIGRATIONS.at(-1)).toBe(V16_TO_V17);
+    expect(MIGRATIONS[15]).toBe(V16_TO_V17);
   });
 
   it('gives the game no progress yet, and the latest absence no stamps', () => {

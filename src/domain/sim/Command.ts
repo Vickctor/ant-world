@@ -74,6 +74,15 @@ export type Command =
   /** The player looked at the field journal's stamps (M2-07): the new ones are not new any more. */
   | { readonly type: 'SeeStamps' }
   /**
+   * The player clicked ant `antId` (M2-07b): if it is doing an open observation of the field
+   * journal now, the observation is made. Otherwise refused quietly.
+   */
+  | { readonly type: 'RecordObservation'; readonly antId: number }
+  /** The player asked for another observation in place `slot` (M2-07b): once a garden day. */
+  | { readonly type: 'SwapObservation'; readonly slot: number }
+  /** The player read the journal's observations (M2-07b): the new ones are not new any more. */
+  | { readonly type: 'SeeObservations' }
+  /**
    * The answer to a decision note (M2-06b): shifts the directives for a while, until the
    * option's occasion is over. Not answering sends nothing.
    */
