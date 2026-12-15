@@ -8,7 +8,7 @@ export const HU_UPGRADES = {
   openHint: 'Mire fordítsa a kolónia a többletét',
   surplus: 'Többlet: {sugar} mg cukor, {protein} mg fehérje',
   surplusHint:
-    'A készletnek az a része, ami a kolónia kb. húsz napi szükségletén felül van. Fejlesztés csak ebből épülhet, a kolónia a maga élelmét nem költi el.',
+    'A készletnek az a része, ami a kolónia kb. tíz napi szükségletén felül van. Fejlesztés csak ebből épülhet, a kolónia a maga élelmét nem költi el.',
   intro:
     'A fejlesztést a hangyák valósítják meg: a dolgozók idejének egy része és a többlet megy rá, amíg el nem készül. Egyszerre egy készül.',
   area: {
@@ -19,7 +19,6 @@ export const HU_UPGRADES = {
   },
   later: {
     nest: 'A földből épülő kamrák az ásással jönnek.',
-    aphids: 'Az új levéltetű-telep a következő lépésben jön.',
   },
   cost: 'Anyag: {sugar} mg cukor, {protein} mg fehérje',
   state: {
@@ -48,6 +47,14 @@ export const HU_UPGRADES = {
       short: 'Több dajka marad a királynő mellett, és több ételt kap. Így többet petézik.',
       more: 'A királynőt a dolgozók etetik, és hogy hány petét rak, az attól is függ, mennyi és milyen ételt kap, főleg fehérjét. A kiemelt ellátás állandó többletfogyasztással jár: ha a készlet elfogy, a hatás is. A mértékek becslések.',
       source: 'Hölldobler, B. és Wilson, E. O. (1990): The Ants. Harvard University Press.',
+    },
+    aphidColony: {
+      name: 'Új levéltetű-telep',
+      short:
+        'A hangyák néhány levéltetvet átvisznek a másik pitypangra. Ott új telep nő, és az is mézharmatot ad.',
+      more: 'A levéltetveket gondozó hangyák a tetveket a növény új részeire, sőt új növényekre is áthordják, és ott is gondozzák őket. Az új telep kicsiben kezd, és nő, amíg a növény eltartja. Ha az első telepen kevés a tetű, a hangyák megvárják, amíg elég lesz. A mértékek becslések.',
+      source:
+        'Way, M. J. (1963): Mutualism between ants and honeydew-producing Homoptera. Annual Review of Entomology 8; Hölldobler, B. és Wilson, E. O. (1990): The Ants. Harvard University Press.',
     },
     strongRecruit: {
       name: 'Erősebb toborzás',

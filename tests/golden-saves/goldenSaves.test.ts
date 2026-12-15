@@ -356,6 +356,8 @@ describe('golden saves', () => {
       const projects = expected.projects;
       expect(colony?.projects.building ?? null).toBe(projects?.building ?? null);
       expect(colony?.projects.progress.larvaFeast).toBe(projects?.larvaFeast ?? 0);
+      // Schema 24 (M2-08b): no older colony has begun the new aphid colony.
+      expect(colony?.projects.progress.aphidColony).toBe(0);
       expect(colony?.projects.richness).toBe(projects?.richness ?? 0);
       for (const ant of colony?.ants ?? []) {
         expect(ant.size).toBe(ant.id === projects?.bigWorker ? projects.size : 1);

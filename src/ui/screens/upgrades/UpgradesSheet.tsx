@@ -66,7 +66,7 @@ function Area({ row, onStart }: { row: UpgradeAreaRow; onStart: (id: UpgradeInfo
   return (
     <section className={styles.area}>
       <h3 className={styles.heading}>{t(`upgrades.area.${area}`)}</h3>
-      {row.items.length === 0 && (area === 'nest' || area === 'aphids') && (
+      {row.items.length === 0 && area === 'nest' && (
         <p className={styles.hint}>{t(`upgrades.later.${area}`)}</p>
       )}
       <ul className={styles.items}>

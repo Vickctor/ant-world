@@ -2,8 +2,8 @@ import { UPGRADE_BALANCE } from '@content/balance/upgrades';
 import type { Resource } from '../colony/Stores';
 import type { StampId } from '../progress/Stamp';
 
-/** The colony's upgrades (M2-08, ADR-0049), in the panel's order. */
-export const UPGRADE_IDS = ['larvaFeast', 'queenCare', 'strongRecruit'] as const;
+/** The colony's upgrades (M2-08, ADR-0049; the aphid colony M2-08b, ADR-0051). */
+export const UPGRADE_IDS = ['larvaFeast', 'queenCare', 'strongRecruit', 'aphidColony'] as const;
 export type UpgradeId = (typeof UPGRADE_IDS)[number];
 
 /** The four areas of the upgrades panel (ADR-0034); some fill in later steps. */

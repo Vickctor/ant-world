@@ -16,7 +16,7 @@ export interface SavedProjects {
 
 export const NO_PROJECTS: SavedProjects = {
   building: null,
-  progress: { larvaFeast: 0, queenCare: 0, strongRecruit: 0 },
+  progress: { larvaFeast: 0, queenCare: 0, strongRecruit: 0, aphidColony: 0 },
   richness: 0,
 };
 
@@ -95,6 +95,7 @@ export class ColonyProjects implements Hashable {
         larvaFeast: this.progressOf('larvaFeast'),
         queenCare: this.progressOf('queenCare'),
         strongRecruit: this.progressOf('strongRecruit'),
+        aphidColony: this.progressOf('aphidColony'),
       },
       richness: this.#richness,
     };

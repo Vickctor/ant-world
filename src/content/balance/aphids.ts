@@ -13,6 +13,11 @@ export const APHID_BALANCE = {
   capacity: 60,
   /** The colony a new garden's plant has, so the ants find something from the first day. */
   start: 12,
+  /**
+   * How many of the garden's plants have aphids when it begins (M2-08b, ADR-0051): the second
+   * dandelion waits empty until the ants settle aphids on it.
+   */
+  plantsWithAphids: 1,
   /** Fresh honeydew per aphid and hour, untended: 55–150 µg (Fischer et al. 2005). */
   honeydewMgPerHour: 0.1,
   /** Ant-tended aphids give about twice as much (Banks & Nixon 1958). */

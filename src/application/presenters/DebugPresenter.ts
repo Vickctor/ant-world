@@ -271,11 +271,13 @@ export class DebugPresenter extends Presenter<DebugViewModel> {
       count,
       honeydewMg: Math.round(honeydew * 100) / 100,
       known,
+      plants: info.colonies.length,
     };
     return previous &&
       previous.count === next.count &&
       previous.honeydewMg === next.honeydewMg &&
-      previous.known === next.known
+      previous.known === next.known &&
+      previous.plants === next.plants
       ? previous
       : next;
   }

@@ -109,6 +109,7 @@ function AphidsValue({ aphids }: { aphids: NonNullable<View['aphids']> }) {
     <Value label={t('debug.aphids')} testId="debug-aphids" raw={aphids.count}>
       {t(aphids.known > 0 ? 'debug.aphidsKnown' : 'debug.aphidsUnknown', {
         count: formatInteger(aphids.count),
+        plants: formatInteger(aphids.plants),
         honeydew: formatPrecise(aphids.honeydewMg),
       })}
     </Value>

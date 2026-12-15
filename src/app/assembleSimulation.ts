@@ -198,7 +198,11 @@ function gameSystems(
     weatherSlotMs: WEATHER_BALANCE.slotMs,
     afterRainHours: WATER_BALANCE.afterRain.hours,
   });
-  const herds = new AphidSystem(APHID_BALANCE, work.tending);
+  const herds = new AphidSystem(APHID_BALANCE, work.tending, {
+    plants: GARDEN_PATCH.plants.length,
+    moveAphids: UPGRADE_BALANCE.upgrades.aphidColony.moveAphids,
+    keepAphids: UPGRADE_BALANCE.upgrades.aphidColony.keepAphids,
+  });
   const climate = new ClimateSystem(
     world.chain,
     WEATHER_BALANCE,

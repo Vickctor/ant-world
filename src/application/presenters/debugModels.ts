@@ -100,6 +100,8 @@ export interface AphidsDebugModel {
   readonly honeydewMg: number;
   /** Colonies the scouts have found. */
   readonly known: number;
+  /** Plants with aphids on them (M2-08b). */
+  readonly plants: number;
 }
 
 /** Who is in the colony, until the ant card arrives (M1-03). */

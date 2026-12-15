@@ -45,6 +45,19 @@ export const UPGRADE_BALANCE = {
       /** Her extra ration, mg per biological day (estimate). */
       upkeep: { sugar: 0.05, protein: 0.02 },
     },
+    aphidColony: {
+      area: 'aphids',
+      gate: 'aphids',
+      cost: { sugar: 3, protein: 0 },
+      workerDays: 4,
+      /**
+       * Aphids the ants carry over to the empty plant, and how many stay on the first one at
+       * least (estimate). Ants that tend aphids carry them to new parts of their plants and to
+       * new host plants (Way 1963; Hölldobler & Wilson 1990).
+       */
+      moveAphids: 6,
+      keepAphids: 4,
+    },
     strongRecruit: {
       area: 'foraging',
       gate: 'insect',
