@@ -31,6 +31,8 @@ export const ACTIVITY_KINDS = [
   'toCorpse',
   'carryingCorpse',
   'leaving',
+  'carryingAphid',
+  'placingAphid',
 ] as const;
 /**
  * What an ant is doing now: walking about or resting inside, scouting the garden, or on a
@@ -39,7 +41,8 @@ export const ACTIVITY_KINDS = [
  * nest's waste out to the midden (M1-10); dozing in the nest at night (M1-12); nursing
  * (M2-02): fetching food from the stores, feeding the young or the queen, carrying the young
  * to another chamber; going for a dead nestmate and carrying it out, or leaving the garden for
- * good (M2-03). Digging joins with its steps.
+ * good (M2-03); carrying an aphid to a new plant and putting it down there (M2-08c). Digging
+ * joins with its steps.
  */
 export type ActivityKind = (typeof ACTIVITY_KINDS)[number];
 

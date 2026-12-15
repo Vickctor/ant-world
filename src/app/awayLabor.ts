@@ -20,6 +20,7 @@ import type { LaborAllocator } from '@domain/labor/LaborAllocator';
 import type { DirectiveView, Pacer } from '@domain/labor/LaborSystems';
 import type { NpcBrain } from '@domain/labor/NpcBrain';
 import type { WorldOps } from '@domain/labor/WorldOps';
+import type { AphidMove } from '@domain/world/AphidMove';
 import type { GardenBlueprint } from '@domain/world/GardenBlueprint';
 
 /** The colony's work while it is away (M2-05): the labour that stands in for the ants, and the reseater. */
@@ -42,6 +43,8 @@ export interface AwayLaborInput {
   readonly rng: Rng;
   /** The directives as a decision note's shift moves them (M2-06b). */
   readonly directives: DirectiveView;
+  /** The aphids the tenders carry to a new plant (M2-08c). */
+  readonly aphidMove: AphidMove;
 }
 
 /** The time-away labour (ADR-0037) on the same jobs, trip times and world operations as the ants. */
@@ -71,6 +74,7 @@ export function createAwayLabor(input: AwayLaborInput): AwayLabor {
       balance: workBalance(),
       plants,
       midden,
+      aphidMove: input.aphidMove,
     }),
     nursing: new AwayNursing({
       ...AWAY_BALANCE.nursing,
@@ -106,6 +110,7 @@ function workBalance() {
   return {
     efficiency: AWAY_BALANCE.efficiency,
     tendStandShare: AWAY_BALANCE.tendStandShare,
+    carryAphidShare: AWAY_BALANCE.carryAphidShare,
     cropMg: LABOR_BALANCE.carry.cropMg,
     cropFullShare: LABOR_BALANCE.tend.fullShare,
     cleanLoadMg: LABOR_BALANCE.clean.loadMg,

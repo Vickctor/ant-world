@@ -54,7 +54,8 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0048](0048-a-pihenok-kisebb-etvagya.md) | A pihenő tartalék a rendes adag 40%-át eszi | Elfogadva (M2-07g) |
 | [0049](0049-tobblet-es-fejlesztesek.md) | A Többlet és az első három fejlesztés: egyszerre egy, a dolgozók idejéből és a többletből | Elfogadva (M2-08) |
 | [0050](0050-kiegyensulyozas-egy-nyari-het.md) | Egy nyári hét kiegyensúlyozása: kezdő fiókák, ritkább alma, a fehérje mint korlát, módonkénti görbék | Elfogadva (M2-09) |
-| [0051](0051-uj-leveltetu-telep.md) | Új levéltetű-telep: második pitypang, a negyedik fejlesztés hat tetűt hord át, 24-es séma | Elfogadva (M2-08b) |
+| [0051](0051-uj-leveltetu-telep.md) | Új levéltetű-telep: második pitypang, a negyedik fejlesztés hat tetűt hord át, 24-es séma | Elfogadva (M2-08b), az áthordás: ADR-0052 |
+| [0052](0052-latszo-levelteto-hordas.md) | Látható levéltetű-hordás: a fejők egyenként viszik át a tetveket, távollétben útidőből, mentett állapot nélkül | Elfogadva (M2-08c) |
 
 ## Sablon
 

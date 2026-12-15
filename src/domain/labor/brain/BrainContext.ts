@@ -26,6 +26,8 @@ export interface BrainBalance {
     readonly roundMs: number;
     readonly fullShare: number;
     readonly maxTripMs: number;
+    /** Putting an aphid down on a new plant (M2-08c). */
+    readonly placeAphidMs: number;
   };
   /** Carrying the nest's waste out (M1-10). */
   readonly clean: {

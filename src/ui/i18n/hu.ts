@@ -370,6 +370,8 @@ export const hu = {
       toCorpse: 'egy elhullt társáért megy',
       carryingCorpse: 'elhullt társát viszi ki a szemétdombra',
       leaving: 'búcsút vesz, és kisétál a kertből',
+      carryingAphid: 'egy levéltetvet visz a másik pitypangra',
+      placingAphid: 'leteszi a levéltetvet az új szárra {place}',
     },
     /** "épp lárvát visz a nedvesebb fiókakamrába." (M2-02) */
     carryingBrood: {

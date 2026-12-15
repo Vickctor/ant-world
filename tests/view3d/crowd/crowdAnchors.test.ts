@@ -26,13 +26,14 @@ describe('crowd anchors', () => {
 
   it('colours each carried code, none for nothing', () => {
     const colors = carriedColors();
-    // Nothing, six foods, the nest's waste (M1-10), a dead nestmate (M2-03) and the three
-    // stages of the young (M2-02).
-    expect(colors).toHaveLength(12);
+    // Nothing, six foods, the nest's waste (M1-10), a dead nestmate (M2-03), an aphid (M2-08c)
+    // and the three stages of the young (M2-02).
+    expect(colors).toHaveLength(13);
     expect(colors[4]).toBe(CARRIED_BITE.colors.biscuit);
     expect(colors[7]).toBe(CARRIED_BITE.colors.waste);
     expect(colors[8]).toBe(CARRIED_BITE.colors.corpse);
-    expect(colors[11]).toBe(CARRIED_BITE.colors.pupa);
+    expect(colors[9]).toBe(CARRIED_BITE.colors.aphid);
+    expect(colors[12]).toBe(CARRIED_BITE.colors.pupa);
   });
 
   it('falls back to the head, or the whole mesh, on a coarse level without the parts', () => {

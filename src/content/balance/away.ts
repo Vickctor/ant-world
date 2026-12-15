@@ -55,6 +55,12 @@ export const AWAY_BALANCE = {
   efficiency: { haul: 0.95, tendAphids: 1, cleanNest: 1 },
   /** Share of a tender's trip spent at the aphids, tending them. */
   tendStandShare: 0.6,
+  /**
+   * Share of the first plant's tenders' time that carries aphids to the new plant while some are
+   * wanted (M2-08c): only a tender with an empty crop picks one up. Calibrated in
+   * `tests/scenario/upgrades.test.ts`: six aphids take the walking ants and this 10 minutes each.
+   */
+  carryAphidShare: 0.75,
   /** Share of their time the outside workers spend outside the nest (wear, M2-03). */
   outsideTimeShare: 0.7,
   nursing: {

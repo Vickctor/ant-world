@@ -1,7 +1,7 @@
-import { writeQuaternionFromBasis } from '../core/basisQuaternion';
 import { ANCHOR_FLOATS, type NavGraph } from '../nav/NavGraph';
 import type { Occupancy } from '../nav/Occupancy';
 import type { RegionId } from '../world/Region';
+import { writeAntPose } from './antPose';
 
 /** Turning speed of the body, rad/s: corners of the cell path become smooth turns. */
 const TURN_RATE = 7;
@@ -21,6 +21,9 @@ export const POSE_STATE_FLOATS = 12 + ANCHOR_FLOATS;
  * With an `Occupancy` (M1-11) every ant counts in one cell: the one it walks to, or the one
  * it stands on. Targets change only through `setTarget` and `clearTarget`, which keep it.
  */
+/** A step that brings an ant less than this share of its length nearer is a step back. */
+const STUCK_SHARE = 0.1;
+
 export class Locomotion {
   /** Ants now; grows with the colony (M2-01), up to `capacity`. */
   count: number;
@@ -195,21 +198,34 @@ export class Locomotion {
       this.#travel[o + 2] = dz / length;
     }
     const graph = this.#graph(this.region[i] ?? 0);
-    if (length <= budgetMm) {
-      pos[o] = this.#goalAnchor[g] ?? 0;
-      pos[o + 1] = this.#goalAnchor[g + 1] ?? 0;
-      pos[o + 2] = this.#goalAnchor[g + 2] ?? 0;
-      this.cell[i] = target;
-      this.target[i] = -1;
-      graph.conform(pos, o, this.#up, o);
-      return budgetMm - length;
-    }
+    if (length <= budgetMm) return this.#arrive(i, budgetMm - length);
     const t = budgetMm / length;
     pos[o] = (pos[o] ?? 0) + dx * t;
     pos[o + 1] = (pos[o + 1] ?? 0) + dy * t;
     pos[o + 2] = (pos[o + 2] ?? 0) + dz * t;
     graph.conform(pos, o, this.#up, o);
-    return 0;
+    // Where the surface bends (a plant's foot, where the rosette meets the stalk), keeping to it
+    // can take a short step back to where it began; then the ant steps onto the next cell.
+    const left = Math.hypot(
+      (this.#goalAnchor[g] ?? 0) - (pos[o] ?? 0),
+      (this.#goalAnchor[g + 1] ?? 0) - (pos[o + 1] ?? 0),
+      (this.#goalAnchor[g + 2] ?? 0) - (pos[o + 2] ?? 0),
+    );
+    return left < length - budgetMm * STUCK_SHARE ? 0 : this.#arrive(i, 0);
+  }
+
+  /** Ant `i` reaches its target cell with `budgetMm` left. */
+  #arrive(i: number, budgetMm: number): number {
+    const o = i * 3;
+    const g = i * ANCHOR_FLOATS;
+    const pos = this.#pos;
+    pos[o] = this.#goalAnchor[g] ?? 0;
+    pos[o + 1] = this.#goalAnchor[g + 1] ?? 0;
+    pos[o + 2] = this.#goalAnchor[g + 2] ?? 0;
+    this.cell[i] = this.target[i] ?? -1;
+    this.target[i] = -1;
+    this.#graph(this.region[i] ?? 0).conform(pos, o, this.#up, o);
+    return budgetMm;
   }
 
   /**
@@ -287,29 +303,7 @@ export class Locomotion {
 
   /** Position (mm) and orientation quaternion of ant `i` into `out[offset..offset+6]`. */
   writePose(i: number, out: Float32Array, offset: number): void {
-    const o = i * 3;
-    out[offset] = this.#pos[o] ?? 0;
-    out[offset + 1] = this.#pos[o + 1] ?? 0;
-    out[offset + 2] = this.#pos[o + 2] ?? 0;
-    const ux = this.#up[o] ?? 0;
-    const uy = this.#up[o + 1] ?? 1;
-    const uz = this.#up[o + 2] ?? 0;
-    let fx = this.#forward[o] ?? 1;
-    let fy = this.#forward[o + 1] ?? 0;
-    let fz = this.#forward[o + 2] ?? 0;
-    const along = fx * ux + fy * uy + fz * uz;
-    fx -= along * ux;
-    fy -= along * uy;
-    fz -= along * uz;
-    const length = Math.hypot(fx, fy, fz) || 1;
-    fx /= length;
-    fy /= length;
-    fz /= length;
-    // Columns: X = left = up × forward, Y = up, Z = forward.
-    const lx = uy * fz - uz * fy;
-    const ly = uz * fx - ux * fz;
-    const lz = ux * fy - uy * fx;
-    writeQuaternionFromBasis(out, offset + 3, lx, ly, lz, ux, uy, uz, fx, fy, fz);
+    writeAntPose(out, offset, this.#pos, this.#up, this.#forward, i * 3);
   }
 
   /**

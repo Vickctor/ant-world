@@ -1,5 +1,6 @@
 import { UNPLACED } from '../../colony/Corpses';
 import { mg } from '../../core/units';
+import { APHID_SOURCE, type AphidMove } from '../../world/AphidMove';
 import type { FoodLoad } from '../../world/FoodItem';
 import { REGION_NEST } from '../../world/Region';
 import type { DemandPlanner } from '../DemandPlanner';
@@ -18,6 +19,11 @@ export interface WorkBalance {
   readonly efficiency: Readonly<Record<JobKind, number>>;
   /** Share of a tender's trip spent at the aphids (`AphidTending`: they are tended then). */
   readonly tendStandShare: number;
+  /**
+   * Share of the first plant's tenders' time that goes into carrying aphids to the new plant
+   * while some are wanted (M2-08c, calibrated against the walking ants).
+   */
+  readonly carryAphidShare: number;
   /** A full crop, the share of it a tender goes home with, and a cleaner's load (mg). */
   readonly cropMg: number;
   readonly cropFullShare: number;
@@ -54,11 +60,17 @@ export class AwayWork {
   readonly #balance: WorkBalance;
   readonly #plants: readonly Spot[];
   readonly #midden: Spot | null;
+  readonly #aphidMove: AphidMove;
   readonly #load: FoodLoad = { sugarMg: 0, proteinMg: 0, waterMg: 0 };
   /** Ants standing at each plant's aphids (for the aphids' own system, `AphidTending`). */
   readonly tenders: Float64Array;
   /** A cleaner's capacity left over for the next step (less than a body). */
   #cleanOwed = 0;
+  /**
+   * The share of an aphid the tenders have carried towards the new plant (M2-08c); kept from one
+   * absence to the next, so short absences add up as one long one does.
+   */
+  #aphidOwed = 0;
 
   constructor(parts: {
     readonly ops: WorldOps;
@@ -67,6 +79,7 @@ export class AwayWork {
     readonly balance: WorkBalance;
     readonly plants: readonly Spot[];
     readonly midden: Spot | null;
+    readonly aphidMove: AphidMove;
   }) {
     this.#ops = parts.ops;
     this.#planner = parts.planner;
@@ -74,6 +87,7 @@ export class AwayWork {
     this.#balance = parts.balance;
     this.#plants = parts.plants;
     this.#midden = parts.midden;
+    this.#aphidMove = parts.aphidMove;
     this.tenders = new Float64Array(parts.plants.length);
   }
 
@@ -177,6 +191,7 @@ export class AwayWork {
     if (!spot || !(busy > 0)) return;
     const b = this.#balance;
     this.tenders[plant] = busy * b.tendStandShare;
+    if (plant === APHID_SOURCE) this.#carryAphids(step, busy);
     const tripMs = this.#trips.tendMs(roster.distance(spot), step.pace);
     const full = b.cropMg * b.cropFullShare;
     const want = (busy * step.dtMs * b.efficiency.tendAphids * full) / tripMs;
@@ -190,6 +205,28 @@ export class AwayWork {
     const there = this.#trips.holdMs - b.tendRoundMs;
     const outMs = Math.min(b.tendMaxTripMs, there + Math.max(b.tendRoundMs, fullSugar / perMs));
     this.done.milkings += (busy * step.dtMs) / (outMs + tripMs - this.#trips.holdMs);
+  }
+
+  /**
+   * The new aphid colony (M2-08c, ADR-0052): while aphids are wanted on the new plant, the first
+   * plant's tenders walk them over one at a time, a trip between the plants each, as the
+   * walking tenders do; what is less than a whole aphid waits for the next step.
+   */
+  #carryAphids(step: AwayStep, busy: number): void {
+    const move = this.#aphidMove;
+    const projects = step.colony.projects;
+    const target = move.target(step.aphids, projects);
+    const from = this.#plants[APHID_SOURCE];
+    const to = this.#plants[target];
+    if (!from || !to || move.wanted(step.aphids, projects) < 1) {
+      this.#aphidOwed = 0;
+      return;
+    }
+    const b = this.#balance;
+    const tripMs = this.#trips.tendMs(Math.hypot(to.x - from.x, to.z - from.z), step.pace);
+    this.#aphidOwed += (busy * step.dtMs * b.carryAphidShare) / tripMs;
+    while (this.#aphidOwed >= 1 && move.carry(step.aphids, projects)) this.#aphidOwed -= 1;
+    if (move.wanted(step.aphids, projects) < 1) this.#aphidOwed = 0;
   }
 
   /** `busy` cleaners: the bodies in the nest go out first, then its waste, to the midden. */

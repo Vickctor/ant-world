@@ -3,6 +3,7 @@ import type { RouteFollower } from '../agents/RouteFollower';
 import type { Colony } from '../colony/Colony';
 import type { Rng } from '../core/Rng';
 import { mg } from '../core/units';
+import type { AphidMove } from '../world/AphidMove';
 import { REGION_NEST, type RegionId } from '../world/Region';
 import {
   type AntAgents,
@@ -20,6 +21,7 @@ import {
   TASK_SCOUT,
   TASK_TEND,
 } from './AntAgents';
+import { AphidCarrying } from './brain/AphidCarrying';
 import type { BrainBalance, BrainContext } from './brain/BrainContext';
 import { BrainKit } from './brain/BrainKit';
 import { BroodCarrying } from './brain/BroodCarrying';
@@ -53,6 +55,8 @@ export interface NpcBrainParts {
   readonly surface: SurfaceCells;
   readonly balance: BrainBalance;
   readonly rng: Rng;
+  /** The aphids the tenders carry to a new plant (M2-08c). */
+  readonly aphidMove: AphidMove;
 }
 
 /**
@@ -89,7 +93,8 @@ export class NpcBrain {
     this.#allocator = allocator;
     this.#lounging = new Lounging(kit, allocator);
     this.#foraging = new Foraging({ kit, allocator, planner, ops, surface });
-    this.#tending = new Tending({ kit, allocator, planner, ops });
+    const aphidCarrying = new AphidCarrying(kit, parts.aphidMove, planner);
+    this.#tending = new Tending({ kit, allocator, planner, ops, carrying: aphidCarrying });
     this.#cleaning = new Cleaning({ kit, allocator, ops, trips });
     const carrying = new BroodCarrying(kit);
     this.#nursing = new Nursing(kit, allocator, carrying);
@@ -115,6 +120,7 @@ export class NpcBrain {
       this.#foraging,
       delivery,
       this.#tending,
+      aphidCarrying,
       this.#cleaning,
       this.#nursing,
       carrying,

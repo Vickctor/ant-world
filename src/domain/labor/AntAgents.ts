@@ -47,6 +47,8 @@ export const STEPS = [
   'carryBrood',
   'dropBrood',
   'leave',
+  'carryAphid',
+  'placeAphid',
 ] as const;
 /**
  * Where an ant is in its task: the actions of docs/ARCHITECTURE.md "NPC-hangyák" (`MoveTo`,
@@ -57,7 +59,8 @@ export const STEPS = [
  * (M1-12). A nurse (M2-02) fills its crop in the store chamber and feeds the larvae or the
  * queen: toPantry → fill → toBrood → feed, or toQueen → feedQueen; or it carries the young to
  * the chamber that suits them: fetchBrood → pickBrood → carryBrood → dropBrood. An ant that
- * leaves for good walks to the garden's edge (leave, M2-03).
+ * leaves for good walks to the garden's edge (leave, M2-03). A tender carries an aphid to a new
+ * plant: carryAphid → placeAphid (M2-08c).
  */
 export type Step = (typeof STEPS)[number];
 export const STEP_WANDER = 0;
@@ -92,6 +95,9 @@ export const STEP_CARRY_BROOD = 23;
 export const STEP_DROP_BROOD = 24;
 /** On its way out of the garden for good (M2-03). */
 export const STEP_LEAVE = 25;
+/** Carrying an aphid to a new plant, and putting it down there (M2-08c). */
+export const STEP_CARRY_APHID = 26;
+export const STEP_PLACE_APHID = 27;
 
 export const AGENT_STATES = ['idle', 'moving', 'working', 'resting'] as const;
 /** The four-state machine that carries out the steps. Idle ants choose what to do next. */
@@ -115,11 +121,12 @@ export const CARRY_WASTE = 3;
 export const CARRY_NOTHING = 0;
 
 /**
- * What an ant can carry: a kind of food, the nest's waste (M1-10), a dead nestmate (M2-03), or
+ * What an ant can carry: a kind of food, the nest's waste (M1-10), a dead nestmate (M2-03), an
+ * aphid on its way to a new plant (M2-08c), or
  * a young ant of a stage (M2-02: a nurse carries eggs in a packet, a larva or a pupa one at a
  * time). The young stay last (`broodCarryCode`); the save holds the kind by name.
  */
-export const CARRY_KINDS = [...FOOD_KINDS, 'waste', 'corpse', ...BROOD_STAGES] as const;
+export const CARRY_KINDS = [...FOOD_KINDS, 'waste', 'corpse', 'aphid', ...BROOD_STAGES] as const;
 export type CarryKind = (typeof CARRY_KINDS)[number];
 
 export function isCarryKind(value: unknown): value is CarryKind {
@@ -286,6 +293,16 @@ export class AntAgents implements Hashable {
     let n = 0;
     for (let i = 0; i < this.count; i++) {
       if (this.task[i] === task) n++;
+    }
+    return n;
+  }
+
+  /** How many ants are at step `step`, or `also` (M2-08c: the aphids on their way). */
+  countSteps(step: number, also: number): number {
+    let n = 0;
+    for (let i = 0; i < this.count; i++) {
+      const at = this.step[i];
+      if (at === step || at === also) n++;
     }
     return n;
   }

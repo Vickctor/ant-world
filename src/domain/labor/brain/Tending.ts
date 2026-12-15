@@ -12,6 +12,7 @@ import {
 import type { DemandPlanner } from '../DemandPlanner';
 import type { LaborAllocator } from '../LaborAllocator';
 import type { WorldOps } from '../WorldOps';
+import type { AphidCarrying } from './AphidCarrying';
 import type { BrainContext } from './BrainContext';
 import type { BrainKit } from './BrainKit';
 import type { Errand } from './Errand';
@@ -27,6 +28,7 @@ export class Tending implements Errand {
   readonly #allocator: LaborAllocator;
   readonly #planner: DemandPlanner;
   readonly #ops: WorldOps;
+  readonly #carrying: AphidCarrying;
   readonly #load: FoodLoad = { sugarMg: 0, proteinMg: 0, waterMg: 0 };
 
   constructor(parts: {
@@ -34,11 +36,13 @@ export class Tending implements Errand {
     readonly allocator: LaborAllocator;
     readonly planner: DemandPlanner;
     readonly ops: WorldOps;
+    readonly carrying: AphidCarrying;
   }) {
     this.#kit = parts.kit;
     this.#allocator = parts.allocator;
     this.#planner = parts.planner;
     this.#ops = parts.ops;
+    this.#carrying = parts.carrying;
   }
 
   /** Up to the aphids of plant `agents.item[i]`. */
@@ -131,13 +135,15 @@ export class Tending implements Errand {
 
   /**
    * After a round of tending: it drinks what honeydew waits, up to a full crop. A full crop
-   * (or a long enough wait) sends it home; otherwise it tends another round.
+   * (or a long enough wait) sends it home; otherwise it tends another round. With its crop
+   * still empty it may carry an aphid to a new plant instead (M2-08c).
    */
   #round(i: number, ctx: BrainContext): void {
     const kit = this.#kit;
     const agents = kit.agents;
     const full = this.#planner.tripMg('honeydew');
     const have = agents.carry[i * CARRY_STRIDE + CARRY_SUGAR] ?? 0;
+    if (have <= 0 && this.#carrying.pickUp(i, agents.item[i] ?? -1, ctx)) return;
     const want = kit.balance.carry.cropMg * Math.max(0, 1 - have / full);
     if (want > 0) {
       const got = this.#ops.milkAphids(agents.item[i] ?? -1, want, this.#load);
