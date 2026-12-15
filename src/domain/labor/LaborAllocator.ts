@@ -10,6 +10,7 @@ import { TASK_CLEAN, TASK_HAUL, TASK_SCOUT, TASK_TEND } from './AntAgents';
 import { CrewPlan } from './CrewPlan';
 import type { Job, JobBoard } from './JobBoard';
 import type { AllocationBalance, AntWhereabouts, LaborWorld, PlantPlace } from './laborWorld';
+import { queenNurses as queenNursesOf } from './queenNurses';
 import { WorkerOrder } from './WorkerOrder';
 import { WORK_INDEX, WORK_KINDS, WORK_OF_JOB, type WorkKind } from './WorkKind';
 import { WorkShares } from './WorkShares';
@@ -153,7 +154,7 @@ export class LaborAllocator {
       brood.count(STAGE_LARVA) +
       brood.count(STAGE_PUPA) * pupaCare;
     const young = load > 0 ? Math.ceil(load / larvaePerNurse - 1e-9) : 0;
-    return young + (colony.queen ? queenNurses : 0);
+    return young + queenNursesOf(queenNurses, colony);
   }
 
   /**

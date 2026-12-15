@@ -101,6 +101,7 @@ export class LaborPlanSystem implements SimSystem {
   update(context: SystemContext): void {
     const { food, aphids, marks, colony } = context.state;
     // What lies in the nest to carry out: its waste and its dead (M2-03).
+    if (colony) this.#planner.recruitFor(colony);
     if (food) this.#planner.update(this.#labor.jobs, food, aphids, marks, colony?.litterMg ?? 0);
   }
 }

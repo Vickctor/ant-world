@@ -25,9 +25,9 @@ const shares = (forage: number, tend: number, clean: number) =>
   ).directives.workShares;
 
 describe('V21_TO_V22', () => {
-  it('is the step from version 21 to 22, and the last of the chain', () => {
+  it('is the step from version 21 to 22', () => {
     expect([V21_TO_V22.from, V21_TO_V22.to]).toEqual([21, 22]);
-    expect(MIGRATIONS.at(-1)).toBe(V21_TO_V22);
+    expect(MIGRATIONS).toContain(V21_TO_V22);
   });
 
   it('keeps the outside works’ ratio within 30%, and gives the rest a new game’s shares', () => {

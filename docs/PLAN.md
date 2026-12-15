@@ -85,7 +85,7 @@ A hangyák önállóak: maguk választanak munkát a kor szerinti munkamegosztá
 | Bejárat lezárása | A dolgozók földdel eltömik a bejáratot (télen, nagy esőben) | MVP |
 | Adagolás | Mennyit fogyasszon a kolónia a tartalékból (főleg télen) | MVP |
 | Döntési jegyzet | A napló egy alkalomnál (eső közeleg, sok lárva és kevés fehérje, sok hulladék) két-három lehetőséget kínál; a választás ideiglenesen eltolja a munkamegosztást, kiküldi a pihenőket vagy bent tartja a hangyákat; válasz nélkül lejár | MVP (M2-06b) |
-| Fejlesztések | A tartalékból indított, valósághű fejlesztések, amiket a hangyák idővel megvalósítanak | MVP |
+| Fejlesztések | A Többletből indított, valósághű fejlesztések, amiket a hangyák idővel megvalósítanak ([ADR-0049](adr/0049-tobblet-es-fejlesztesek.md)) | MVP |
 
 Egy-egy hangyát kijelölhetsz, elnevezhetsz és követhetsz, de nem irányíthatod egyenként. Ez a hangya-mód dolga lesz.
 
@@ -270,7 +270,7 @@ A fajok csak színben, arányokban és adatokban térnek el; mindegyik ugyanarra
 
   Mindegyik postai bélyeg saját rajzzal, a dátummal és egy mondatnyi, forrással ellátott érdekességgel; a hiányzó üres hely, rajta a célja. Az új bélyegzőről csendes kártya szól, a HUD könyvén pötty jelzi. Később jöhet az első saját kamra és az első átvészelt tél.
 - **A fészek helye:** a kolónia létszámát a fészek üregei korlátozzák: a hely a felnőtteké és a fiókáké együtt, és ahogy a fészek telik, a királynő egyre kevesebbet petézik. Az M2 fészkében kb. 300 hely van; az M3 ásása többet ad.
-- **Tartalék:** a készletnek az a része, ami meghaladja a kolónia előre látható szükségletét. Ősszel a teleléshez szükséges mennyiség nem költhető el.
+- **Többlet:** a készletnek az a része, ami meghaladja a kolónia előre látható szükségletét (az M2-08 óta a 20 napi fogyasztás fölötti rész; korábbi neve „tartalék”, de ez a szó az M2-07f óta a pihenő dolgozóké). Ősszel a teleléshez szükséges mennyiség nem költhető el.
 - **Krónika** (M2-07c, [ADR-0040](adr/0040-kronika-kiralyno-statisztika-vadaszat-es-kertreszek.md)): a kolónia visszanézhető története a terepnaplóban. Ikonos idővonal naponként, a kiemelt és a fontos eseményekkel (bélyegzők, „elsők”, ínség, ismerős hangya búcsúja, nagy eső, lakoma). Kattintásra szöveg nyílik, és megnyitható az érintett hangya adatlapja. Csak azt írja le, ami a szimulációban megtörtént. Kerti naponként legfeljebb öt sor a legfontosabbakból; a napok összesített adatai a teljes történetre megmaradnak ([ADR-0043](adr/0043-kronika-sorai-es-a-napi-adatsor.md)).
 - **Statisztika** (M2-07e, [ADR-0040](adr/0040-kronika-kiralyno-statisztika-vadaszat-es-kertreszek.md)): négy-öt kézzel rajzolt hatású grafikon (létszám, fiókák, készletek, kikelés és elhullás, időjárás) 7 napra, 30 napra és a teljes történetre. Alattuk egy trendmondat és egy becslés („ezzel az ütemmel a fehérje két napra elég”): a létszám 30 nap múlva, a kikelés a következő napokban, a készletek kifogyása és az eső. Gyerekmódban ugyanazok a grafikonok, rövidebb mondatokkal ([ADR-0045](adr/0045-statisztika-es-meromagyarazat.md)).
 - **Megfigyelések** (M2-07b, [ADR-0042](adr/0042-megfigyelesek-a-terepnaploban.md)): a terepnapló külön oldalán három nyitott feladat van, például „keress egy hangyát, amelyik bábot cipel”, a hely megnevezésével. Rákattintasz egy hangyára, amelyik épp azt csinálja, és a hangyakártyán megjelenik egy érdekesség a témáról, forrással. A teljesített helyére a következő kerti napon jön új, és naponta egy feladat lecserélhető. A teljesítettek gyűjteményként visszaolvashatók; az 1., 5. és 15. megfigyelés bélyeget ad.

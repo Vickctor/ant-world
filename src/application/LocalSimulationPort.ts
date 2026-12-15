@@ -1,8 +1,6 @@
 import { JOURNAL_BALANCE } from '@content/balance/journal';
 import type { AntActivities } from '@domain/agents/AntActivity';
 import type { MoistureRules } from '@domain/climate/MoistureRules';
-import { WEATHER_KINDS, type Weather, type WeatherKind } from '@domain/climate/Weather';
-import type { WeatherChain } from '@domain/climate/WeatherChain';
 import type { Colony } from '@domain/colony/Colony';
 import type { NeedsEvaluator } from '@domain/colony/NeedsEvaluator';
 import type { DomainEventOf, DomainEventType } from '@domain/core/DomainEvent';
@@ -16,12 +14,20 @@ import type { SaveGame } from '@domain/sim/SaveGame';
 import type { Simulation } from '@domain/sim/Simulation';
 import { BroodAnswers, type BroodParts } from './queries/BroodAnswers';
 import { ChronicleAnswers } from './queries/chronicleAnswers';
-import { antDetail, colonyInfo, type LossesParts, lossesInfo } from './queries/colonyAnswers';
+import {
+  antDetail,
+  colonyInfo,
+  type LossesParts,
+  lossesInfo,
+  wasteInfo,
+} from './queries/colonyAnswers';
 import { GaugeAnswers } from './queries/gaugeAnswers';
 import { colonyLife, StampAnswers } from './queries/journalAnswers';
 import { aphidsInfo, laborInfo } from './queries/laborAnswers';
 import { ObservationAnswers, type ObservationDay } from './queries/observationAnswers';
 import { FavouriteAnswers, queenInfo } from './queries/queenAnswers';
+import type { UpgradeAnswers } from './queries/upgradeAnswers';
+import { WeatherAnswers, type WeatherParts } from './queries/weatherAnswers';
 import type { SaveSource } from './SaveService';
 import type { SimulationDriver } from './SimulationDriver';
 import type {
@@ -35,7 +41,6 @@ import type {
   QueryResults,
   SimulationPort,
   TimeInfo,
-  WeatherInfo,
 } from './SimulationPort';
 import type { SnapshotBuffer } from './SnapshotBuffer';
 
@@ -51,7 +56,7 @@ export interface LocalPortParts {
   /** Where the aphids sit on each garden plant (M1-07), by the plant's index. */
   readonly aphidSeats?: readonly Float32Array[];
   /** The weather's chain, for the forecast, and how many hours it looks ahead (M1-09). */
-  readonly weather?: { readonly chain: WeatherChain; readonly forecastHours: number } | null;
+  readonly weather?: WeatherParts | null;
   /** The moisture's rules, for the chambers' soil and the fields' layout (M1-09). */
   readonly moisture?: {
     readonly rules: MoistureRules;
@@ -64,6 +69,8 @@ export interface LocalPortParts {
   readonly losses?: LossesParts | null;
   /** The garden day of a garden time, for the journal's observations (M2-07b); else UTC days. */
   readonly observationDay?: ObservationDay | null;
+  /** The upgrades and the surplus (M2-08). */
+  readonly upgrades?: UpgradeAnswers | null;
 }
 
 /** Runs the simulation on the main thread (enough for ~300 ants; ADR-0001). */
@@ -75,16 +82,16 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
   readonly #needs: NeedsEvaluator | null;
   readonly #labor: ColonyLabor | null;
   readonly #aphidSeats: readonly Float32Array[];
-  readonly #weather: LocalPortParts['weather'];
+  readonly #weather: WeatherAnswers | null;
   readonly #brood: BroodAnswers;
   readonly #stamps = new StampAnswers();
   readonly #observations: ObservationAnswers;
   readonly #chronicle = new ChronicleAnswers();
   readonly #gauges = new GaugeAnswers();
   readonly #favourites = new FavouriteAnswers(JOURNAL_BALANCE.favourites);
+  readonly #upgrades: UpgradeAnswers | null;
   readonly #losses: LossesParts | null;
   readonly #moistureParts: LocalPortParts['moisture'];
-  #forecast: WeatherKind[] = [];
   #moisture: MoistureInfo | null = null;
   /** The last food answer, kept while the garden's version stays the same. */
   #food: FoodInfo | null = null;
@@ -104,10 +111,11 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
     this.#needs = parts.needs ?? null;
     this.#labor = parts.labor ?? null;
     this.#aphidSeats = parts.aphidSeats ?? [];
-    this.#weather = parts.weather ?? null;
+    this.#weather = parts.weather ? new WeatherAnswers(parts.weather) : null;
     this.#moistureParts = parts.moisture ?? null;
     this.#brood = new BroodAnswers(parts.brood ?? null);
     this.#losses = parts.losses ?? null;
+    this.#upgrades = parts.upgrades ?? null;
     this.#observations = new ObservationAnswers(
       parts.observationDay ?? ((worldMs) => Math.floor(worldMs / 86_400_000)),
     );
@@ -179,7 +187,9 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
       case 'Marks':
         return this.#marksInfo();
       case 'Weather':
-        return this.#weatherInfo();
+        return sim.weather && this.#weather
+          ? this.#weather.info(sim.weather, sim.clock.worldMs)
+          : null;
       case 'Day':
         return this.#dayInfo();
       case 'Moisture':
@@ -215,7 +225,8 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
           | 'Losses'
           | 'ColonyLife'
           | 'Queen'
-          | 'Favourites';
+          | 'Favourites'
+          | 'Upgrades';
       }
     >,
     colony: Colony,
@@ -235,12 +246,12 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
         return queenInfo(colony);
       case 'Favourites':
         return this.#favourites.info(colony);
+      case 'Upgrades':
+        return this.#upgrades?.info(colony, this.#simulation.progress) ?? null;
       case 'ColonyLife':
         return colonyLife(colony, this.#simulation.config.colonyName, this.#simulation.clock.bioMs);
-      case 'Waste': {
-        const { waste } = colony;
-        return { version: waste.version, nestMg: waste.nestMg, middenMg: waste.middenMg };
-      }
+      case 'Waste':
+        return wasteInfo(colony);
     }
   }
 
@@ -253,28 +264,6 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
     return colony
       ? parts.rules.nursery(moisture, colony.brood, colony.queen?.chamber ?? 0)
       : parts.rules.chamber(moisture, 'brood');
-  }
-
-  #weatherInfo(): WeatherInfo | null {
-    const weather = this.#simulation.weather;
-    const parts = this.#weather;
-    if (!weather || !parts || weather.slot === null) return null;
-    if (this.#forecast.length !== parts.forecastHours) {
-      this.#forecast = new Array<WeatherKind>(parts.forecastHours).fill('clear');
-    }
-    parts.chain.forecast(weather, this.#forecast);
-    const slotMs = parts.chain.slotMs;
-    return {
-      kind: weather.kind,
-      since: weather.since,
-      worldMs: this.#simulation.clock.worldMs,
-      forced: weather.forced,
-      forecast: [...this.#forecast],
-      hoursSeen: hoursSeen(weather),
-      slotStart: weather.slot * slotMs,
-      slotMs,
-      sheltering: parts.chain.shelters(weather.kind),
-    };
   }
 
   /** A zone's soil moisture, or null without a garden. */
@@ -390,8 +379,3 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
 }
 
 /** The weather's hours of each kind since the game was made here (M2-06). */
-function hoursSeen(weather: Weather): Record<WeatherKind, number> {
-  const hours = {} as Record<WeatherKind, number>;
-  for (const kind of WEATHER_KINDS) hours[kind] = weather.hoursSeen(kind);
-  return hours;
-}

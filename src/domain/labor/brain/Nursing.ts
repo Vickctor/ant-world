@@ -13,6 +13,7 @@ import {
   TASK_NURSE,
 } from '../AntAgents';
 import type { LaborAllocator } from '../LaborAllocator';
+import { queenNurses } from '../queenNurses';
 import type { BrainContext } from './BrainContext';
 import type { BrainKit } from './BrainKit';
 import type { BroodCarrying } from './BroodCarrying';
@@ -128,7 +129,7 @@ export class Nursing implements Errand {
   #toFeed(i: number, ctx: BrainContext): void {
     const kit = this.#kit;
     const queen = this.#queenSlot();
-    if (queen >= 0 && this.#withQueen(i) < kit.balance.nurse.queenNurses) {
+    if (queen >= 0 && this.#withQueen(i) < queenNurses(kit.balance.nurse.queenNurses, ctx.colony)) {
       kit.goTo(i, STEP_TO_QUEEN, REGION_NEST, kit.moves.cell[queen] ?? 0);
       return;
     }

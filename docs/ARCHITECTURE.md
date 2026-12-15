@@ -136,8 +136,11 @@ hangyavilag/
       progress/             a bélyegzők (M2-07, ADR-0041): Stamp, MilestoneTracker, MilestoneSystem,
                             progressCommandHandlers (SeeStamps), parseSavedProgress; a megfigyelések (M2-07b,
                             ADR-0042): Observation, ObservationLog, ObservationDealer, ObservationSystem,
-                            observationCommandHandlers, parseSavedObservations; később ReserveLedger, Upgrades,
-                            ColonyTraits, az ADR-0034-gyel ColonyProjects (épülő fejlesztések)
+                            observationCommandHandlers, parseSavedObservations
+      projects/             a fejlesztések (M2-08, ADR-0049): Upgrade (azonosítók, területek, árak a
+                            content/balance/upgrades-ből), ColonyProjects (épülő és kész fejlesztések, a lárvák
+                            táplálása; a kolónián, mentve), SurplusLedger (a Többlet), ProjectWork (szabály),
+                            projectCommandHandlers (StartProject)
       notes/                a döntési jegyzetek eltolása (M2-06b, ADR-0039): NoteOption, TemporaryDirectives,
                             DirectiveLens, NoteOccasions, ShiftSystem, noteCommandHandlers, parseSavedShift
       journal/              a kolónia naplója (M2-06): AbsenceRecord (a legutóbbi távollét összefoglalója),
@@ -162,7 +165,8 @@ hangyavilag/
                             SavesPresenter (M2-04)
       saves/                SavesController (a mentések oldalának műveletei), saveSummary (M2-04)
       queries/              a port válaszai területenként (colonyAnswers, laborAnswers, BroodAnswers; M2-03;
-                            journalAnswers: a kolónia élete a lezáró oldalnak, M2-06)
+                            journalAnswers: a kolónia élete a lezáró oldalnak, M2-06; weatherAnswers;
+                            upgradeAnswers: a Többlet és a fejlesztések, M2-08)
       loop/                 GameLoop, TimeKeeper, GapPolicy, DiscardGapPolicy (a mérőjelenetnek), FrameStats, SampleWindow, loopTiming
       catchup/              a rés pótlása (M2-05): CatchUpGapPolicy, CatchUpPlan, CatchUpRun, AwayDriver,
                             LocalAwayDriver, AwayJournal; AbsenceJournal és AbsenceLedgers (az összefoglaló, M2-06)
@@ -222,6 +226,7 @@ hangyavilag/
                             (csendes sorok a kolónia kártyája alatt), StartNotice (betöltés, másik fül)
       screens/saves/        SavesPage, RestorePage, SaveCopyList, SaveFileSection, ConfirmTwice, SavesStatus
                             (a beállítások sora), SaveFallbackNotice, saveFiles (letöltés, fájlnév; M2-04)
+      screens/upgrades/     UpgradesSheet (a harmadik alsó lap, M2-08)
       screens/journal/      FieldJournal (a terepnapló lapokkal), JournalButton (a könyv a HUD-on), StampsTab,
                             AwayTab („Amíg távol voltál”; M2-07), ColonyClosingPage (lezáró oldal),
                             absenceSentences, absenceNumbers (M2-06)
@@ -441,6 +446,8 @@ interface Rule { readonly id: RuleId; apply(ctx: RuleContext, dt: BioMs): void }
 
 **Az M2-07g óta** ([ADR-0048](adr/0048-a-pihenok-kisebb-etvagya.md)): a `RuleSystem` a szabályok előtt a `RestingCount`-tól (`labor/ReserveCount`) megkérdezi, hány dolgozó pihen tartalékként, és a kolónián hagyja (`colony.restingWorkers`, nem mentett). A `SpeciesProfile.colonyNeed` és `dailyUse` ennyi dolgozó adagjából levonja a pihenők megtakarítását (`restingAppetite`, 0,4); a `Metabolism`, a `Hydration` és a mérők kifogyásbecslése így számol, a mérők szintje a teljes fogyasztáshoz mér.
 
+**Az M2-08 óta** ([ADR-0049](adr/0049-tobblet-es-fejlesztesek.md)): a `ProjectWork` a `Spoilage` után fut. A készülő fejlesztés a dolgozók idejének egy részéből halad, az anyagát a Többletből veszi (`SurplusLedger`, 20 napi teljes fogyasztás fölött), és a kész fejlesztés után a királynő plusz adagját is kiadja. A `BroodDevelopment` a bőven etetett lárváknak több fehérjét ad, és vezeti a táplálás mozgóátlagát; a `ColonyHatchery` ebből adja a kikelő dolgozó méretét (`Ant.size`). A méret a teherbírás szorzója: élőben hangyánként, távollétben a dolgozók átlagával (`Colony.workerSize`).
+
 A hőmérséklet minden biológiai ütemre hat (fejlődés, petézés, fogyasztás, aktivitás). Ezt nem minden szabály számolja külön: a `ThermalResponse` tiszta függvény egy közös szorzót ad a helyi hőmérsékletből (lásd [Évszak, időjárás és a véletlen világ](#évszak-időjárás-és-a-véletlen-világ)).
 
 ### Stratégiák
@@ -516,6 +523,7 @@ interface ReserveLedger {
 - A mentésben a `directives.workShares` és a `world.marks` tartja (7-es séma); egy döntési jegyzet futó eltolását a `directives.shift` (16-os séma).
 - A fejlesztések adatként élnek (`content/upgrades`): anyag és munka, feltétel (bélyegző), hatás. A modell a faj értékeit mindig a `ColonyTraits` szorzóival együtt olvassa, így egy új fejlesztés új adatsor, nem új `if`-ág.
 - **Valósághű fejlesztések** (M2-08, [ADR-0034](adr/0034-fejlesztesek-megfigyelesek-es-kerti-ev.md)): minden fejlesztés egy valódi hangyaviselkedés vagy építmény, és a hangyák idővel valósítják meg.
+  - Megvalósítás ([ADR-0049](adr/0049-tobblet-es-fejlesztesek.md)): a fenti `ColonyProject` és `ReserveLedger` helyett `ColonyProjects` (haladás fejlesztésenként, 0 … 1) és `SurplusLedger` (`surplusMg`). Egyelőre nincs `ColonyTraits`: a három hatás a saját helyén kérdezi meg, kész-e a fejlesztés (`BroodDevelopment`, `QueenLaying` és `queenNurses`, `DemandPlanner.recruitFor`). Az építés most szabály; a térbeli munka az M2-08b-ben jön.
   - A `StartProject` parancs egy `ColonyProject`-et indít: a tartalékból anyagot, a dolgozóktól munkát kér, és halad. Az építés térbeli munka (távollétben a mért útidőből), a biológiai fejlesztés szabály.
   - A kész fejlesztés a `ColonyTraits`-en át hat, vagy az egyedeken: a bőven etetett lárvákból kikelő dolgozó mérete a kikeléskor dől el, és a hangya adata lesz.
 - **Megfigyelések** (M2-07b, [ADR-0042](adr/0042-megfigyelesek-a-terepnaploban.md)): három hely a `ObservationLog`-ban, mindegyikben egy nyitott feladat a `content/observations` könyvéből. Az `ObservationSystem` (másodpercenként) az `ObservationDealer`-rel a seedelt `observations` folyamból osztja ki azt, ami most lehetséges (fióka, levéltetű, tetem, hulladék, étel a kertben). A teljesített hely a következő kerti napon (helyi éjfél, `Calendar`) kap újat. A `RecordObservation { antId }` parancsot a modell a tick határán ellenőrzi a hangya tevékenységén (`AntActivities`); a nézet csak elküldi a kattintást. `SwapObservation { slot }`: kerti naponta egy csere; `SeeObservations`: a pötty eltűnik. Esemény: `ObservationMade`. Az `ObservationsPresenter` a napló lapját, az `AntCardPresenter` a kártya „Megfigyelted” sávját adja.

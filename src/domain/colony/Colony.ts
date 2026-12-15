@@ -1,6 +1,7 @@
 import { MORTALITY_BALANCE } from '@content/balance/mortality';
 import type { EventSink } from '../core/DomainEvent';
 import type { Hashable, StateHasher } from '../core/StateHasher';
+import { ColonyProjects } from '../projects/ColonyProjects';
 import type { Ant } from './Ant';
 import { Brood } from './Brood';
 import { ColonyRecord } from './ColonyRecord';
@@ -21,6 +22,8 @@ export interface ColonyLosses {
   readonly corpses?: Corpses;
   readonly departed?: Departed;
   readonly record?: ColonyRecord;
+  /** Its upgrades (M2-08). */
+  readonly projects?: ColonyProjects;
 }
 
 /**
@@ -44,6 +47,10 @@ export class Colony implements Hashable {
   readonly departed: Departed;
   /** Its life in numbers, for the closing page (M2-06). */
   readonly record: ColonyRecord;
+  /** Its upgrades, made and under way (M2-08). */
+  readonly projects: ColonyProjects;
+  #sizeVersion = -1;
+  #workerSize = 1;
   /**
    * Workers resting as the reserve now, who eat less (M2-07g, ADR-0048). Not saved: the rules
    * work it out from the split at the start of every step (`RestingCount`).
@@ -76,6 +83,27 @@ export class Colony implements Hashable {
     this.departed = losses.departed ?? new Departed(MORTALITY_BALANCE.rememberedAnts);
     this.record = losses.record ?? new ColonyRecord({ peakWorkers: 0, hatched: 0 });
     this.record.see(this.workers);
+    this.projects = losses.projects ?? new ColonyProjects();
+  }
+
+  /**
+   * How much its workers carry on average, 1 for workers of the usual size (M2-08): the time
+   * away's hauling counts with it, as each live ant counts with its own.
+   */
+  get workerSize(): number {
+    const population = this.population;
+    if (population.version !== this.#sizeVersion) {
+      this.#sizeVersion = population.version;
+      let sum = 0;
+      let n = 0;
+      for (const ant of population.agents) {
+        if (ant.caste !== 'worker') continue;
+        sum += ant.size;
+        n++;
+      }
+      this.#workerSize = n > 0 ? sum / n : 1;
+    }
+    return this.#workerSize;
   }
 
   /** How many workers it has. */
@@ -140,6 +168,7 @@ export class Colony implements Hashable {
       .add(this.hardship)
       .add(this.corpses)
       .add(this.departed)
-      .add(this.record);
+      .add(this.record)
+      .add(this.projects);
   }
 }

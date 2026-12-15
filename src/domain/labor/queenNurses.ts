@@ -1,0 +1,14 @@
+import { UPGRADE_BALANCE } from '@content/balance/upgrades';
+import type { Colony } from '../colony/Colony';
+
+/**
+ * How many nurses stay with `colony`'s queen: `base`, and more once the colony gives her its
+ * special care (M2-08); none without a queen. Live and away alike.
+ */
+export function queenNurses(base: number, colony: Colony): number {
+  if (!colony.queen) return 0;
+  const extra = colony.projects.done('queenCare')
+    ? UPGRADE_BALANCE.upgrades.queenCare.extraNurses
+    : 0;
+  return base + extra;
+}

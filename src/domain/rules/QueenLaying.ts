@@ -1,3 +1,4 @@
+import { UPGRADE_BALANCE } from '@content/balance/upgrades';
 import type { WeatherKind } from '../climate/Weather';
 import { STAGE_EGG, STAGE_LARVA } from '../colony/Brood';
 import type { Colony } from '../colony/Colony';
@@ -55,6 +56,8 @@ export interface LayingFactors {
   room: number;
   /** Her condition (M2-03): a long famine or drought weakens her. */
   health: number;
+  /** Her extra ration, once the colony gives her it (M2-08): 1 without. */
+  favour: number;
   /** Eggs a biological day: the product of them all; 0 without a queen. */
   perDay: number;
 }
@@ -72,6 +75,7 @@ export function emptyLayingFactors(): LayingFactors {
     care: 0,
     room: 0,
     health: 0,
+    favour: 1,
     perDay: 0,
   };
 }
@@ -138,6 +142,7 @@ export class QueenLaying implements Rule {
     out.care = meter(brood.care * 100, b.care);
     out.room = this.#room.layingFactor(population.size + brood.total);
     out.health = queen ? queen.condition : 0;
+    out.favour = 1 + UPGRADE_BALANCE.upgrades.queenCare.layBoost * colony.projects.queenFed;
     out.perDay = queen
       ? out.size *
         out.health *
@@ -149,7 +154,8 @@ export class QueenLaying implements Rule {
         out.warmth *
         out.load *
         out.care *
-        out.room
+        out.room *
+        out.favour
       : 0;
     return out;
   }

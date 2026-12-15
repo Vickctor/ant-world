@@ -67,6 +67,11 @@ export function AntCard({ card: source, selection }: AntCardProps) {
       <p className={styles.entry} data-testid="ant-card-entry">
         {card.gone ? farewell(card, card.gone) : entry(card)}
       </p>
+      {!card.gone && card.biggerPercent > 0 && (
+        <p className={styles.entry} data-testid="ant-card-bigger">
+          {t('antCard.bigger', { percent: formatInteger(card.biggerPercent) })}
+        </p>
+      )}
       {observed && (
         <section className={styles.observed} aria-live="polite" data-testid="ant-card-observed">
           <h3 className={styles.observedTitle}>

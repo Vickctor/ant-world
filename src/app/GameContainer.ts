@@ -16,6 +16,7 @@ import type { DirectivesPresenter } from '@application/presenters/DirectivesPres
 import type { HudPresenter } from '@application/presenters/HudPresenter';
 import type { PresenterScheduler } from '@application/presenters/PresenterScheduler';
 import type { SettingsPresenter } from '@application/presenters/SettingsPresenter';
+import type { UpgradesPresenter } from '@application/presenters/UpgradesPresenter';
 import type { ViewPresenter } from '@application/presenters/ViewPresenter';
 import { SaveService } from '@application/SaveService';
 import type { SimulationPort } from '@application/SimulationPort';
@@ -64,6 +65,8 @@ export class GameContainer {
   /** The player's directives: the work split and the garden's marks (M1-08). */
   readonly directives: ColonyController;
   readonly directivesPresenter: DirectivesPresenter;
+  /** The upgrades panel (M2-08). */
+  readonly upgrades: UpgradesPresenter;
   /** The news of the ants the player knew (M2-03). */
   readonly departures: DeparturesPresenter;
   /** The journal's pages: the latest absence's summary, a colony's closing page (M2-06). */
@@ -121,6 +124,7 @@ export class GameContainer {
     this.antCard = presenters.antCard;
     this.directives = presenters.directives;
     this.directivesPresenter = presenters.directivesPresenter;
+    this.upgrades = presenters.upgrades;
     this.settings = presenters.settings;
     this.settingsPresenter = presenters.settingsPresenter;
     this.departures = presenters.departures;

@@ -155,6 +155,17 @@ interface Expected {
     readonly watch?: unknown;
   };
   readonly progress?: unknown;
+  /**
+   * From schema 23 (M2-08): the upgrade under way, a done one, the larvae's richness and one
+   * bigger worker. An older colony has made none, and its ants are of the usual size.
+   */
+  readonly projects?: {
+    readonly building: string;
+    readonly larvaFeast: number;
+    readonly richness: number;
+    readonly bigWorker: number;
+    readonly size: number;
+  };
 }
 
 interface ExpectedBrood {
@@ -341,6 +352,13 @@ describe('golden saves', () => {
         expected.colony.lives ?? colony?.ants.map(() => NEW_LIFE),
       );
       expect(colony?.ants.some((ant) => ant.leaving)).toBe(false);
+      const projects = expected.projects;
+      expect(colony?.projects.building ?? null).toBe(projects?.building ?? null);
+      expect(colony?.projects.progress.larvaFeast).toBe(projects?.larvaFeast ?? 0);
+      expect(colony?.projects.richness).toBe(projects?.richness ?? 0);
+      for (const ant of colony?.ants ?? []) {
+        expect(ant.size).toBe(ant.id === projects?.bigWorker ? projects.size : 1);
+      }
       const workers = colony?.ants.filter((ant) => ant.caste === 'worker').length ?? 0;
       expect(colony?.record).toEqual(
         expected.colony.record ?? { peakWorkers: workers, hatched: 0 },

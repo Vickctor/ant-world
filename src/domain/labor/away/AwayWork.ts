@@ -142,7 +142,9 @@ export class AwayWork {
     const kind = item.kind;
     const tripMs = this.#trips.haulMs(planner.carryOf(kind), roster.distance(item), step.pace);
     const working = busy * known.shareLeft(id);
-    const trips = (working * step.dtMs * this.#balance.efficiency.haul) / tripMs;
+    // Bigger workers carry more (M2-08), as each live ant carries by its size.
+    const trips =
+      (working * step.dtMs * this.#balance.efficiency.haul * step.colony.workerSize) / tripMs;
     const wanted = trips * planner.tripMg(kind);
     const taken = this.#bring(step, id, trips * planner.freshLoadMg(kind));
     return wanted > 0 && taken < wanted ? working * (1 - taken / wanted) : 0;

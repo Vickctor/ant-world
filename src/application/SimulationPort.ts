@@ -20,6 +20,7 @@ import type { GaugesInfo } from './queries/gaugeAnswers';
 import type { ColonyLifeInfo, StampsInfo } from './queries/journalAnswers';
 import type { ObservationsInfo } from './queries/observationAnswers';
 import type { FavouritesInfo, QueenInfo } from './queries/queenAnswers';
+import type { UpgradesInfo } from './queries/upgradeAnswers';
 import type { SnapshotBuffer } from './SnapshotBuffer';
 
 /** The aphid seats' layout, for the view (which may import only types from the domain). */
@@ -95,6 +96,8 @@ export interface AntDetail extends AntInfo {
   readonly favourite: boolean;
   /** On its way out of the garden for good (where nobody dies). */
   readonly leaving: boolean;
+  /** How much more than a usual worker it carries, in per cent (M2-08); 0 for a memory. */
+  readonly biggerPercent: number;
   readonly gone: { readonly at: BioMs; readonly cause: DepartureCause } | null;
 }
 
@@ -273,6 +276,7 @@ export type Query =
   | { readonly type: 'Chronicle' }
   | { readonly type: 'Queen' }
   | { readonly type: 'Favourites' }
+  | { readonly type: 'Upgrades' }
   | { readonly type: 'Gauges' };
 
 export interface QueryResults {
@@ -321,6 +325,8 @@ export interface QueryResults {
   readonly Queen: QueenInfo | null;
   /** The living favourites, the same object while nothing changed; null without a colony. */
   readonly Favourites: FavouritesInfo | null;
+  /** The upgrades and the surplus, the same object while nothing changed; null without one. */
+  readonly Upgrades: UpgradesInfo | null;
   /** The gauges' levels, the same object while none changed; null before they were read. */
   readonly Gauges: GaugesInfo | null;
 }

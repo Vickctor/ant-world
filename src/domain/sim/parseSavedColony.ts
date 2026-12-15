@@ -16,6 +16,7 @@ import {
   parseLife,
   parseRecord,
 } from './parseSavedLosses';
+import { parseProjects } from './parseSavedProjects';
 import type { SavedAnt, SavedColony, SavedStores } from './SaveGame';
 import {
   finite,
@@ -65,6 +66,7 @@ export function parseColony(raw: unknown): SavedColony | null {
     corpses: parseCorpses(colony.corpses, nextAntId),
     departed: parseDeparted(colony.departed, nextAntId),
     record: parseRecord(colony.record),
+    projects: parseProjects(colony.projects),
   };
 }
 
@@ -91,6 +93,7 @@ function parseAnt(value: unknown, path: string): SavedAnt {
     familiar: flag(ant.familiar, `${path}.familiar`),
     leaving: flag(ant.leaving, `${path}.leaving`),
     favourite: flag(ant.favourite, `${path}.favourite`),
+    size: sizeOf(ant.size, `${path}.size`),
     condition: queen ? share(ant.condition, `${path}.condition`) : null,
   };
 }
@@ -156,4 +159,11 @@ function parseStores(raw: unknown): SavedStores | null {
     protein: nonNegative(stores.protein, 'world.colony.stores.protein'),
     water: stores.water === null ? null : nonNegative(stores.water, 'world.colony.stores.water'),
   };
+}
+
+/** How much an ant carries (schema 23, M2-08): above 0 and below 4. */
+function sizeOf(raw: unknown, path: string): number {
+  const size = finite(raw, path);
+  if (!(size > 0 && size < 4)) throw new SaveFormatError(path, 'must be above 0 and below 4');
+  return size;
 }

@@ -1,3 +1,4 @@
+import { UPGRADE_BALANCE } from '@content/balance/upgrades';
 import type { WeatherKind } from '../climate/Weather';
 import { STAGE_LARVA, STAGE_PUPA } from '../colony/Brood';
 import type { Hatchery } from '../colony/Hatchery';
@@ -80,14 +81,28 @@ export class BroodDevelopment implements Rule {
     let fed = 1;
     if (!(larvaDays > 0)) return fed;
     const care = brood.care;
+    // Well-fed larvae (M2-08): extra protein on top of their ration, once that upgrade is made.
+    const extra = colony.projects.done('larvaFeast')
+      ? UPGRADE_BALANCE.upgrades.larvaFeast.proteinExtra
+      : 0;
+    let rich = 0;
     for (const resource of LARVA_FOOD) {
+      const more = resource === 'protein' ? 1 + extra : 1;
       const need = larvaDays * species.larvaNeed(resource) * difficulty.consumptionScale;
       if (!(need > 0)) continue;
       // The nurses bring what they can; the stores give what they have.
-      const brought = care > 0 ? stores.withdraw(resource, mg(need * care)) : 0;
+      const brought = care > 0 ? stores.withdraw(resource, mg(need * more * care)) : 0;
       fed = Math.min(fed, brought / need);
+      if (extra > 0 && resource === 'protein')
+        rich = Math.max(0, Math.min(1, (brought / need - 1) / extra));
     }
-    return fed;
+    // The workers they grow into are as big as they were fed over a larva's days.
+    const settle = UPGRADE_BALANCE.upgrades.larvaFeast.settlePerStage;
+    colony.projects.feed(
+      rich,
+      1 - Math.exp((-days * warmth * settle) / species.stageDays(STAGE_LARVA)),
+    );
+    return Math.min(1, fed);
   }
 
   /**

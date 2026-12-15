@@ -65,6 +65,7 @@ function saveColony(colony: Colony): SavedColony {
     corpses: colony.corpses.data(),
     departed: colony.departed.data(),
     record: colony.record.data(),
+    projects: colony.projects.data(),
     ants: population.agents.map((ant) => ({
       id: ant.id,
       caste: ant.caste,
@@ -75,6 +76,7 @@ function saveColony(colony: Colony): SavedColony {
       familiar: ant.familiar,
       leaving: ant.leaving,
       favourite: ant.favourite,
+      size: ant.size,
       condition: ant instanceof Queen ? ant.condition : null,
     })),
   };

@@ -3,7 +3,7 @@ import type { SavedLife } from '@domain/colony/AntLife';
 import type { Colony } from '@domain/colony/Colony';
 import { LACK_HUNGER, LACK_THIRST } from '@domain/colony/Hardship';
 import { bioMs } from '@domain/core/units';
-import type { AntDetail, ColonyInfo, LifeInfo, LossesInfo } from '../SimulationPort';
+import type { AntDetail, ColonyInfo, LifeInfo, LossesInfo, WasteInfo } from '../SimulationPort';
 
 /** What the losses' answer needs besides the colony (M2-03). */
 export interface LossesParts {
@@ -11,6 +11,12 @@ export interface LossesParts {
   readonly paceOf: (colony: Colony) => number;
   /** The colony's patience with hunger and thirst in this game (biological days). */
   readonly graceDays: { readonly hunger: number; readonly thirst: number };
+}
+
+/** The waste in the nest and on the midden (M1-10). */
+export function wasteInfo(colony: Colony): WasteInfo {
+  const { waste } = colony;
+  return { version: waste.version, nestMg: waste.nestMg, middenMg: waste.middenMg };
 }
 
 /** The colony's ants, in the order they joined. */
@@ -46,6 +52,7 @@ export function antDetail(
       familiar: ant.familiar,
       favourite: ant.favourite,
       leaving: ant.leaving,
+      biggerPercent: Math.round((ant.size - 1) * 100),
       gone: null,
     };
   }
@@ -61,6 +68,7 @@ export function antDetail(
     familiar: true,
     favourite: gone.favourite,
     leaving: false,
+    biggerPercent: 0,
     gone: { at: bioMs(gone.leftAt), cause: gone.cause },
   };
 }

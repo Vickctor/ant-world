@@ -4,6 +4,7 @@ import { HU_OBSERVATIONS } from './huObservations';
 import { HU_FAVOURITES, HU_QUEEN } from './huQueen';
 import { HU_STAMPS } from './huStamps';
 import { HU_STATS } from './huStats';
+import { HU_UPGRADES } from './huUpgrades';
 
 /**
  * Hungarian UI text. Every visible string lives here; the model only sends codes.
@@ -303,6 +304,7 @@ export const hu = {
       queen: 'királynő',
     },
     ageNew: 'frissen kelt',
+    bigger: 'Bőven etetett lárvából kelt: kb. {percent}%-kal többet visz.',
     ageDays: '{days} napos',
     ageYears: '{years} éves',
     memorial: 'emlék',
@@ -547,6 +549,7 @@ export const hu = {
     },
   },
   stamps: HU_STAMPS,
+  upgrades: HU_UPGRADES,
   observations: HU_OBSERVATIONS,
   chronicle: HU_CHRONICLE,
   queen: HU_QUEEN,
@@ -570,6 +573,8 @@ export const hu = {
     'near-entrance': 'túl közel van a bejárathoz',
     'outside-garden': 'a kerten kívül van',
     'no-occasion': 'az alkalom már elmúlt',
+    locked: 'még nincs meg hozzá a bélyeg',
+    busy: 'egy másik fejlesztés épp készül',
   },
   directives: {
     label: 'A kolónia irányítása',

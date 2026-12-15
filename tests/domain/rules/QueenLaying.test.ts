@@ -2,6 +2,7 @@ import { BROOD_BALANCE } from '@content/balance/brood';
 import { COLONY_ROOM, STARTING_COLONY } from '@content/balance/colony';
 import { DIFFICULTIES } from '@content/balance/difficulty';
 import { NEEDS_BALANCE } from '@content/balance/needs';
+import { UPGRADE_BALANCE } from '@content/balance/upgrades';
 import { LASIUS_NIGER } from '@content/species/lasiusNiger';
 import { STAGE_EGG } from '@domain/colony/Brood';
 import { Colony } from '@domain/colony/Colony';
@@ -9,6 +10,7 @@ import { NeedsEvaluator } from '@domain/colony/NeedsEvaluator';
 import { NestRoom } from '@domain/colony/NestRoom';
 import { Population } from '@domain/colony/Population';
 import { bioMs, MS_PER_DAY, mg } from '@domain/core/units';
+import { queenNurses } from '@domain/labor/queenNurses';
 import {
   ageFactor,
   emptyLayingFactors,
@@ -219,6 +221,25 @@ describe('QueenLaying', () => {
     rule.apply(context, bioMs((0.6 / perDay) * MS_PER_DAY));
     expect(colony.brood.total).toBe(1);
     expect(colony.brood.layCredit).toBeCloseTo(0.1);
+  });
+});
+
+describe('QueenLaying and the queen’s special care (M2-08)', () => {
+  it('lays more while she gets her extra ration, and more nurses stay with her', () => {
+    const plain = testColony();
+    const cared = testColony();
+    cared.projects.start('queenCare');
+    cared.projects.advance(1);
+    expect(factors(cared).favour).toBe(1);
+    cared.projects.queenFed = 1;
+    const boost = UPGRADE_BALANCE.upgrades.queenCare;
+    expect(factors(cared).favour).toBeCloseTo(1 + boost.layBoost);
+    expect(factors(cared).perDay).toBeCloseTo(factors(plain).perDay * (1 + boost.layBoost));
+    // Half her ration, half the boost.
+    cared.projects.queenFed = 0.5;
+    expect(factors(cared).favour).toBeCloseTo(1 + boost.layBoost / 2);
+    expect(queenNurses(2, plain)).toBe(2);
+    expect(queenNurses(2, cared)).toBe(2 + boost.extraNurses);
   });
 });
 
