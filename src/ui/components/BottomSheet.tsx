@@ -35,6 +35,7 @@ export function BottomSheet(props: BottomSheetProps) {
       className={styles.sheet}
       data-width={props.width}
       data-open={open || undefined}
+      data-shown={drawn || undefined}
       aria-label={props.label}
     >
       <button
