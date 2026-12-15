@@ -90,6 +90,21 @@ export class GameClock implements GameClockView, Hashable {
     this.#wallMs = wallMs;
   }
 
+  /**
+   * Time the colony rested through (M2-05, ADR-0037): the wall and the world's time move on to
+   * `wallMs`, motion and biological time stand still, and no step is counted.
+   */
+  rest(wallMs: EpochMs, worldScale = 1): void {
+    if (!Number.isFinite(wallMs) || wallMs < this.#wallMs) {
+      throw new RangeError(`Wall time must not run backwards: ${wallMs} < ${this.#wallMs}`);
+    }
+    if (!(worldScale >= 1) || !Number.isFinite(worldScale)) {
+      throw new RangeError(`worldScale must be at least 1 and finite, got ${worldScale}`);
+    }
+    if (this.#worldMs !== 0) this.#worldMs += (wallMs - this.#wallMs) * worldScale;
+    this.#wallMs = wallMs;
+  }
+
   state(): GameClockState {
     return {
       tick: this.#tick,

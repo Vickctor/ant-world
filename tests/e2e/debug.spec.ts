@@ -21,6 +21,25 @@ test.describe('debug panel (/?debug)', () => {
     await expect(page.getByTestId('debug-panel')).toBeVisible();
   });
 
+  test('jumps eight hours ahead, and the colony has lived them (M2-05)', async ({ page }) => {
+    await page.getByTestId('debug-phase-established').click();
+    await expect(page.getByTestId('hud-phase')).toHaveText('Kolónia');
+    await expect.poll(() => value(page, 'debug-tick')).toBeGreaterThan(50);
+    const bio = await value(page, 'debug-bio-ms');
+    const world = await value(page, 'debug-world-ms');
+    await page.getByTestId('debug-away-jump-480').click();
+    await expect.poll(() => value(page, 'debug-away-gaps')).toBe(1);
+    expect(await value(page, 'debug-away-span')).toBeGreaterThanOrEqual(8 * 3_600_000);
+    expect(await value(page, 'debug-away-steps')).toBeGreaterThanOrEqual(96);
+    expect(await value(page, 'debug-away-rested')).toBe(0);
+    // The garden's time went on eight hours, the colony's biology six days and more (×20).
+    expect((await value(page, 'debug-world-ms')) - world).toBeGreaterThanOrEqual(8 * 3_600_000);
+    expect((await value(page, 'debug-bio-ms')) - bio).toBeGreaterThan(6 * 86_400_000);
+    // …and it lives on.
+    const tick = await value(page, 'debug-tick');
+    await expect.poll(() => value(page, 'debug-tick')).toBeGreaterThan(tick + 10);
+  });
+
   test('starts a new game with a bigger colony (M1-11)', async ({ page }) => {
     await page.getByTestId('debug-new-colony-50').click();
     await expect(page).toHaveURL(/ants=50/);

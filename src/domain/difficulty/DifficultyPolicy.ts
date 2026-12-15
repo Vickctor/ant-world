@@ -26,6 +26,11 @@ export interface DifficultyData {
   readonly deathRateScale: number;
   /** Workers that hold on whatever happens, so the colony can always recover; 0: it can die out. */
   readonly lastWorkers: number;
+  /**
+   * How much of an absence the colony lives through (M2-05, ADR-0037), in hours; beyond it the
+   * colony rests. Null: all of it.
+   */
+  readonly maxAwayHours: number | null;
 }
 
 /**
@@ -43,6 +48,7 @@ export class DifficultyPolicy implements DifficultyData {
   readonly graceScale: number;
   readonly deathRateScale: number;
   readonly lastWorkers: number;
+  readonly maxAwayHours: number | null;
 
   constructor(data: DifficultyData) {
     if (!(data.consumptionScale > 0)) throw new RangeError(`${data.id}: bad consumption scale`);
@@ -50,6 +56,9 @@ export class DifficultyPolicy implements DifficultyData {
     if (!(data.deathRateScale >= 0)) throw new RangeError(`${data.id}: bad death rate scale`);
     if (!Number.isInteger(data.lastWorkers) || data.lastWorkers < 0) {
       throw new RangeError(`${data.id}: bad last workers`);
+    }
+    if (data.maxAwayHours !== null && !(data.maxAwayHours > 0)) {
+      throw new RangeError(`${data.id}: bad absence cap`);
     }
     if (data.queenDies && !data.queenWeakens) {
       throw new RangeError(`${data.id}: a queen that can die weakens first`);
@@ -63,6 +72,12 @@ export class DifficultyPolicy implements DifficultyData {
     this.graceScale = data.graceScale;
     this.deathRateScale = data.deathRateScale;
     this.lastWorkers = data.lastWorkers;
+    this.maxAwayHours = data.maxAwayHours;
+  }
+
+  /** The longest absence the colony lives through (ms; M2-05), or null: all of it. */
+  get maxAwayMs(): number | null {
+    return this.maxAwayHours === null ? null : this.maxAwayHours * 3_600_000;
   }
 
   /** Whether the last workers are spared: with only `workers` left, none of them dies or leaves. */

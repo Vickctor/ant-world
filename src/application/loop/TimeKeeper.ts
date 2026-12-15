@@ -87,6 +87,15 @@ export class TimeKeeper {
     this.#anchored = false;
   }
 
+  /**
+   * Debug (M2-05): the game's wall time jumps `ms` ahead, as if the player had been away that
+   * long; it stays ahead of the machine's clock until the clock catches up (`clockOffsetMs`).
+   */
+  jump(ms: number): void {
+    if (!(ms > 0)) throw new RangeError(`A jump must be forward: ${ms}`);
+    this.#wall += ms;
+  }
+
   sample(): FrameKind {
     const machineWall = this.#clock.nowEpochMs();
     const monotonic = this.#clock.monotonicMs();

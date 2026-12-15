@@ -43,6 +43,11 @@ export interface SaveServiceDeps {
    * wait for the period.
    */
   readonly commandDelayMs?: number;
+  /**
+   * A catch-up runs (M2-05): nothing is written until it is done, so a save never holds an
+   * absence half caught up. A game closed meanwhile catches the whole absence up next time.
+   */
+  readonly busy?: () => boolean;
   readonly onError: (error: unknown) => void;
 }
 
@@ -106,6 +111,7 @@ export class SaveService {
 
   /** A frame listener: saves when the period is over and the game has moved on. */
   readonly onFrame = (monotonicMs: number): void => {
+    if (this.#deps.busy?.()) return;
     if (Number.isNaN(this.#lastAttemptMs)) {
       this.#lastAttemptMs = monotonicMs;
       return;
@@ -127,7 +133,7 @@ export class SaveService {
 
   /** Saves the current state now; resolves when it (and any write before it) is stored. */
   saveNow(): Promise<void> {
-    if (this.#stopped) {
+    if (this.#stopped || this.#deps.busy?.()) {
       return Promise.resolve();
     }
     if (this.#writing !== null) {

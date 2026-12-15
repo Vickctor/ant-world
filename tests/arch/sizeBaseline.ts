@@ -6,7 +6,6 @@
 /** Source files longer than the limit then, at their length then (lines). */
 export const LONG_FILES: Readonly<Record<string, number>> = {
   'src/app/spike/gardenProps.ts': 417,
-  'src/application/presenters/DebugPresenter.ts': 483,
   'src/domain/colony/Brood.ts': 433,
   'src/domain/labor/LaborAllocator.ts': 462,
 };

@@ -1,0 +1,210 @@
+import type { DemandPlanner } from '../DemandPlanner';
+import type { Job } from '../JobBoard';
+import type { LaborAllocator } from '../LaborAllocator';
+import { WORK_INDEX, WORK_KINDS, WORK_OF_JOB } from '../WorkKind';
+import type { WorkShares } from '../WorkShares';
+import { type AwayStep, type Spot, WorkCounts } from './AwayStep';
+import type { AwayTrips } from './AwayTrips';
+
+/** How the jobs are chosen (content/balance/labor.ts). */
+export interface RosterBalance {
+  /** Job choice: how much distance counts, and a gather mark's pull (M1-08). */
+  readonly distanceScaleMm: number;
+  readonly gatherBoost: number;
+}
+
+/** The garden's places the jobs are about. */
+export interface RosterPlaces {
+  readonly entrance: Spot;
+  readonly plants: readonly Spot[];
+  readonly midden: Spot | null;
+}
+
+/**
+ * Who works where while the colony is away (M2-05, ADR-0037), as the allocator would send them:
+ * of the `cap` workers outside, one always scouts; the player's shares bound each work
+ * (ADR-0026); a job takes as many as its places keep busy (an ant holds its place going there
+ * and working, not carrying home: `slots × trip ÷ hold`), the best scoring food first
+ * (`demand ÷ (1 + distance)`, more in a gather mark); the rest scout while the colony wants
+ * more scouts. The numbers are expected values, not whole ants.
+ */
+export class AwayRoster {
+  readonly counts = new WorkCounts();
+  /** Workers on each job of the board this step, by its place in `jobs.jobs`. */
+  #perJob = new Float64Array(16);
+  /** Workers a top-up gave each job: those whose food ran out early in the step. */
+  #extra = new Float64Array(16);
+  readonly #quota = new Int32Array(WORK_KINDS.length);
+  readonly #left = new Float64Array(WORK_KINDS.length);
+  #order = new Int32Array(16);
+  #score = new Float64Array(16);
+  readonly #allocator: LaborAllocator;
+  readonly #planner: DemandPlanner;
+  readonly #trips: AwayTrips;
+  readonly #balance: RosterBalance;
+  readonly #places: RosterPlaces;
+
+  constructor(parts: {
+    readonly allocator: LaborAllocator;
+    readonly planner: DemandPlanner;
+    readonly trips: AwayTrips;
+    readonly balance: RosterBalance;
+    readonly places: RosterPlaces;
+  }) {
+    this.#allocator = parts.allocator;
+    this.#planner = parts.planner;
+    this.#trips = parts.trips;
+    this.#balance = parts.balance;
+    this.#places = parts.places;
+  }
+
+  /** Workers on job number `j` of the board. */
+  onJob(j: number): number {
+    return this.#perJob[j] ?? 0;
+  }
+
+  /** Workers a top-up gave job number `j` (`topUp`). */
+  extraOn(j: number): number {
+    return this.#extra[j] ?? 0;
+  }
+
+  /** How far a place lies from the entrance (mm). */
+  distance(spot: Spot): number {
+    const entrance = this.#places.entrance;
+    return Math.hypot(spot.x - entrance.x, spot.z - entrance.z);
+  }
+
+  /** Sends `cap` workers out to the board's jobs, as the shares let them. */
+  plan(step: AwayStep, cap: number, shares: WorkShares | null): void {
+    const counts = this.counts;
+    counts.clear();
+    const jobs = step.jobs.jobs;
+    this.#fit(jobs.length);
+    this.#perJob.fill(0);
+    this.#extra.fill(0);
+    if (cap <= 0) return;
+    const room = cap > 1 ? cap - 1 : cap;
+    if (shares) shares.quotas(room, this.#quota);
+    else this.#quota.fill(room);
+    for (let k = 0; k < WORK_KINDS.length; k++) this.#left[k] = this.#quota[k] ?? 0;
+    let free = room;
+    const ranked = this.#byScore(step);
+    for (let r = 0; r < ranked; r++) {
+      const j = this.#order[r] ?? 0;
+      const job = jobs[j];
+      if (!job) continue;
+      const k = WORK_INDEX[WORK_OF_JOB[job.kind]];
+      const busy = Math.min(free, this.#left[k] ?? 0, this.#keepsBusy(job, step));
+      if (!(busy > 0)) continue;
+      this.#perJob[j] = busy;
+      this.#left[k] = (this.#left[k] ?? 0) - busy;
+      free -= busy;
+      counts.set(job.kind, counts.of(job.kind) + busy);
+    }
+    const working = room - free;
+    const wanted = this.#allocator.scoutsWanted(cap, step.jobs, shares);
+    counts.scouts = Math.max(Math.min(1, cap), Math.min(wanted, cap - working));
+  }
+
+  /**
+   * `spare` haulers' time freed when their food ran out early in the step: like the walking
+   * ants, they go on to the next best food that has room for them.
+   */
+  topUp(step: AwayStep, spare: number): void {
+    this.#extra.fill(0);
+    const jobs = step.jobs.jobs;
+    const ranked = this.#byScore(step);
+    let left = spare;
+    for (let r = 0; r < ranked && left > 0; r++) {
+      const j = this.#order[r] ?? 0;
+      const job = jobs[j];
+      if (job?.kind !== 'haul') continue;
+      const add = Math.min(left, this.#keepsBusy(job, step) - (this.#perJob[j] ?? 0));
+      if (!(add > 0)) continue;
+      this.#extra[j] = add;
+      this.#perJob[j] = (this.#perJob[j] ?? 0) + add;
+      left -= add;
+    }
+  }
+
+  /**
+   * Ranks the board's usable jobs into `#order`, best first: how much the colony wants each,
+   * over its distance. Returns how many there are.
+   */
+  #byScore(step: AwayStep): number {
+    const jobs = step.jobs.jobs;
+    let n = 0;
+    for (let j = 0; j < jobs.length; j++) {
+      const job = jobs[j];
+      const score = job ? this.#worth(job, step) : 0;
+      if (!(score > 0)) continue;
+      // Insertion: the board holds a few jobs.
+      let at = n;
+      while (at > 0 && (this.#score[at - 1] ?? 0) < score) {
+        this.#score[at] = this.#score[at - 1] ?? 0;
+        this.#order[at] = this.#order[at - 1] ?? 0;
+        at--;
+      }
+      this.#score[at] = score;
+      this.#order[at] = j;
+      n++;
+    }
+    return n;
+  }
+
+  /** How much the colony wants `job` now, over its distance; 0: it cannot be done. */
+  #worth(job: Job, step: AwayStep): number {
+    const spot = this.#spotOf(job, step);
+    if (!spot || step.marks?.covers('avoid', spot.x, spot.z)) return 0;
+    const demand = this.#demand(job, step);
+    if (!(demand > 0)) return 0;
+    const pull = step.marks?.covers('gather', spot.x, spot.z) ? this.#balance.gatherBoost : 1;
+    return (demand * pull) / (1 + this.distance(spot) / this.#balance.distanceScaleMm);
+  }
+
+  /** How many ants the places on `job` keep busy: its places × trip ÷ the part held. */
+  #keepsBusy(job: Job, step: AwayStep): number {
+    const spot = this.#spotOf(job, step);
+    if (!spot) return 0;
+    const trips = this.#trips;
+    const d = this.distance(spot);
+    let tripMs = 0;
+    if (job.kind === 'tendAphids') tripMs = trips.tendMs(d, step.pace);
+    else if (job.kind === 'cleanNest') tripMs = trips.cleanMs(d, step.pace);
+    else {
+      const item = step.food.byId(job.target);
+      if (!item) return 0;
+      tripMs = trips.haulMs(this.#planner.carryOf(item.kind), d, step.pace);
+    }
+    return trips.holdMs > 0 ? (job.slots * tripMs) / trips.holdMs : 0;
+  }
+
+  #demand(job: Job, step: AwayStep): number {
+    const allocator = this.#allocator;
+    if (job.kind === 'tendAphids') return 1 + allocator.urgency(step.colony, 'sugar');
+    if (job.kind === 'cleanNest') return 1 + allocator.dirtiness(step.colony);
+    const item = step.food.byId(job.target);
+    if (!item || item.spoiled || item.eaten) return 0;
+    return allocator.demand(step.colony, item);
+  }
+
+  /** Where `job` takes its ants: its food, its plant, or the midden. */
+  #spotOf(job: Job, step: AwayStep): Spot | null {
+    if (job.kind === 'tendAphids') {
+      return step.aphids?.byPlant(job.target)?.known
+        ? (this.#places.plants[job.target] ?? null)
+        : null;
+    }
+    if (job.kind === 'cleanNest') return this.#places.midden;
+    return step.food.byId(job.target);
+  }
+
+  #fit(jobs: number): void {
+    if (jobs <= this.#perJob.length) return;
+    const size = Math.max(jobs, this.#perJob.length * 2);
+    this.#perJob = new Float64Array(size);
+    this.#extra = new Float64Array(size);
+    this.#order = new Int32Array(size);
+    this.#score = new Float64Array(size);
+  }
+}

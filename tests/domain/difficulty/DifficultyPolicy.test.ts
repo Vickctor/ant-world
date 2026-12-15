@@ -52,6 +52,12 @@ describe('the game’s three modes (content/balance/difficulty.ts)', () => {
     expect(realistic.oldAge).toBe('death');
     expect(realistic.lastWorkers).toBe(0);
   });
+
+  it('caps an absence the colony lives through: a day for kids, three days, none (M2-05)', () => {
+    expect(POLICIES.kid.maxAwayMs).toBe(24 * 3_600_000);
+    expect(POLICIES.normal.maxAwayMs).toBe(72 * 3_600_000);
+    expect(POLICIES.realistic.maxAwayMs).toBeNull();
+  });
 });
 
 describe('DifficultyPolicy', () => {

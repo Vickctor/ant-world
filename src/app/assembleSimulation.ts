@@ -87,7 +87,9 @@ export function assembleSimulation(inputs: SimulationInputs): AssembledSimulatio
   // A system the save does not know yet starts at the save's clock, not at zero.
   if (saved) scheduler.restoreTimings(saved.systems, state.clock);
   const commands = commandHandlers(world.materials, spawner);
-  const simulation = new Simulation({ state, scheduler, commands, events });
+  // While catching up, the time-away labour stands in for the walking ants (M2-05).
+  const away = { npc: work.away.labor };
+  const simulation = new Simulation({ state, scheduler, commands, events, away });
   const port = new LocalSimulationPort(simulation, events, {
     snapshots: inputs.snapshots,
     activities: work.activities,

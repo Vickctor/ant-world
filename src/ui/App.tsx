@@ -2,6 +2,7 @@ import type { ColonyController } from '@application/controllers/ColonyController
 import type { SelectionController } from '@application/controllers/SelectionController';
 import type { ViewController } from '@application/controllers/ViewController';
 import type { AntCardViewModel } from '@application/presenters/AntCardPresenter';
+import type { CatchUpViewModel } from '@application/presenters/CatchUpPresenter';
 import type { DeparturesViewModel } from '@application/presenters/DeparturesPresenter';
 import type { DirectivesViewModel } from '@application/presenters/DirectivesPresenter';
 import type { HudViewModel } from '@application/presenters/HudPresenter';
@@ -11,6 +12,7 @@ import type { ViewViewModel } from '@application/presenters/ViewPresenter';
 import type { SavesController } from '@application/saves/SavesController';
 import { type ReactNode, useState } from 'react';
 import { AntCard } from './screens/AntCard';
+import { CatchUpNotice } from './screens/CatchUpNotice';
 import { ColonyHud } from './screens/ColonyHud';
 import { ColonyPanel } from './screens/ColonyPanel';
 import { DepartureNotices } from './screens/DepartureNotices';
@@ -52,6 +54,8 @@ export interface AppProps {
     readonly presenter: ViewModelSource<DeparturesViewModel>;
     readonly onDismiss: (key: number) => void;
   };
+  /** Catching an absence up (M2-05); omitted where nothing is caught up. */
+  readonly catchUp?: ViewModelSource<CatchUpViewModel>;
   /** Starting a new colony over this one (M2-03); omitted where that cannot be done. */
   readonly newGame?: Omit<NewGameDialogProps, 'onCancel'>;
   /** The 3D scene, drawn behind the HUD. */
@@ -61,6 +65,7 @@ export interface AppProps {
 /** Root of the game UI: the 3D garden fills the background, the HUD sits on top. */
 export function App(props: AppProps) {
   const { hud, view, antCard, directives, settings, departures, newGame, saves, scene } = props;
+  const { catchUp } = props;
   const [asking, setAsking] = useState(false);
   const [savesOpen, setSavesOpen] = useState(false);
   const askNewGame = newGame && (() => setAsking(true));
@@ -90,6 +95,7 @@ export function App(props: AppProps) {
       {directives && (
         <ColonyPanel panel={directives.presenter} controller={directives.controller} />
       )}
+      {catchUp && <CatchUpNotice catchUp={catchUp} />}
       {newGame && asking && <NewGameDialog {...newGame} onCancel={() => setAsking(false)} />}
       {saves && savesOpen && (
         <SavesPage

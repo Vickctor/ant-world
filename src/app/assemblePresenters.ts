@@ -1,10 +1,17 @@
+import { AwayDebugController } from '@application/controllers/AwayDebugController';
 import { ColonyController } from '@application/controllers/ColonyController';
 import { DebugController } from '@application/controllers/DebugController';
 import { SelectionController } from '@application/controllers/SelectionController';
 import { SettingsController } from '@application/controllers/SettingsController';
 import type { ViewController } from '@application/controllers/ViewController';
+import type { GapPolicy } from '@application/loop/GapPolicy';
+import type { TimeKeeper } from '@application/loop/TimeKeeper';
 import type { SettingsStore } from '@application/ports/SettingsStore';
 import { AntCardPresenter } from '@application/presenters/AntCardPresenter';
+import {
+  AwayDebugPresenter,
+  type AwayDebugSource,
+} from '@application/presenters/AwayDebugPresenter';
 import { DebugPresenter, type DebugPresenterDeps } from '@application/presenters/DebugPresenter';
 import { DeparturesPresenter } from '@application/presenters/DeparturesPresenter';
 import { DirectivesPresenter } from '@application/presenters/DirectivesPresenter';
@@ -78,9 +85,17 @@ export function assemblePresenters(
   };
 }
 
+/** What the debug panel shows of the absences (M2-05). */
+export interface AwayDebugInputs {
+  readonly time: TimeKeeper;
+  readonly gaps: AwayDebugSource['gaps'] & GapPolicy;
+  readonly journal: AwayDebugSource['journal'];
+}
+
 /** The debug panel's controller and presenter (`/?debug`); it refreshes with the others. */
 export function assembleDebug(
   inputs: DebugPresenterDeps,
+  away: AwayDebugInputs,
   scheduler: PresenterScheduler,
   selection: SelectionController,
 ): DebugTools {
@@ -88,11 +103,21 @@ export function assembleDebug(
   scheduler.add(presenter);
   const losses = new LossesDebugPresenter(inputs.port, selection);
   scheduler.add(losses);
+  const awayPresenter = new AwayDebugPresenter(away);
+  scheduler.add(awayPresenter);
   const controller = new DebugController(
     inputs.port,
     inputs.loop,
     inputs.saves,
     DAY_BALANCE.debug.morningAfterSunriseMin,
   );
-  return { controller, presenter, losses };
+  return {
+    controller,
+    presenter,
+    losses,
+    away: {
+      controller: new AwayDebugController(away.time, away.gaps),
+      presenter: awayPresenter,
+    },
+  };
 }

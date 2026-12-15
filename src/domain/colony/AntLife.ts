@@ -86,9 +86,10 @@ export class AntLife implements Hashable {
     if (this.#firstOutAt === NEVER) this.#firstOutAt = now;
   }
 
-  /** It did `deed` once more, now `now` (biological ms). */
-  did(deed: LifeDeed, now: number): void {
-    this[deed]++;
+  /** It did `deed` `times` more (once, live), now `now` (biological ms). */
+  did(deed: LifeDeed, now: number, times = 1): void {
+    if (!Number.isInteger(times) || times < 1) throw new RangeError(`Bad count ${times}`);
+    this[deed] += times;
     if (deed === 'loads' && this.#firstLoadAt === NEVER) this.#firstLoadAt = now;
     if (deed === 'milkings' && this.#firstMilkingAt === NEVER) this.#firstMilkingAt = now;
   }

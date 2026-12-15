@@ -7,6 +7,9 @@
  * - Normal: the real use; hunger and thirst kill slowly, the queen only weakens, and the last
  *   few workers hold on, so the colony can always recover.
  * - Realistic: half the patience, a faster dying, and the queen and the colony can die.
+ *
+ * `maxAwayHours` (M2-05, ADR-0037; docs/PLAN.md "Nehézségi módok"): how much of an absence the
+ * colony lives through; beyond it, it rests. Realistic mode lives through all of it.
  */
 export const DIFFICULTIES = {
   kid: {
@@ -19,6 +22,7 @@ export const DIFFICULTIES = {
     graceScale: 1,
     deathRateScale: 0,
     lastWorkers: 3,
+    maxAwayHours: 24,
   },
   normal: {
     id: 'normal',
@@ -30,6 +34,7 @@ export const DIFFICULTIES = {
     graceScale: 1,
     deathRateScale: 1,
     lastWorkers: 3,
+    maxAwayHours: 72,
   },
   realistic: {
     id: 'realistic',
@@ -41,6 +46,7 @@ export const DIFFICULTIES = {
     graceScale: 0.5,
     deathRateScale: 1.5,
     lastWorkers: 0,
+    maxAwayHours: null,
   },
 } as const;
 

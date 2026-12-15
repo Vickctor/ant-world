@@ -40,6 +40,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0034](0034-fejlesztesek-megfigyelesek-es-kerti-ev.md) | Valósághű fejlesztések, megfigyelések, döntési jegyzetek, életrajz és kerti év | Elfogadva |
 | [0035](0035-nehezseg-elhullas-tetemek-es-uj-jatek.md) | Nehézség adatként, elhullás szabályokkal, tetemek, búcsú, életrajz és új játék | Elfogadva (M2-03) |
 | [0036](0036-mentesek-napi-masolat-es-helyreallitas.md) | Mentések: napi másolat, csere előtti állapot, helyreállító oldal, export és import, tartós tárhely | Elfogadva (M2-04) |
+| [0037](0037-tavollet-visszajatszas-es-atereszto-munka.md) | Távollét: rövid résnél élő visszajátszás, hosszúnál áteresztő munka fajtánként becsült útidővel | Elfogadva (M2-05) |
 
 ## Sablon
 

@@ -21,6 +21,7 @@
     "test:e2e": "playwright test",
     "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm assets:check && pnpm build",
     "test:perf": "playwright test --config playwright.perf.config.ts",
+    "calibrate": "node tools/calibrate.ts",
     "assets:doctor": "node tools/assets/cli.ts doctor",
     "assets:gen": "node tools/assets/cli.ts gen",
     "assets:adopt": "node tools/assets/cli.ts adopt",

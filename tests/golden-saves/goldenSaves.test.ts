@@ -322,9 +322,10 @@ describe('golden saves', () => {
       expect(moisture).toBeNull();
     }
 
-    // And the game starts from it and runs.
+    // And the game starts from it and runs, a moment after it was saved (a longer absence would
+    // be caught up from M2-05, and change what is checked here: tests/scenario/catchUp.test.ts).
     const clock = new FakeClock();
-    clock.wall = expected.savedAt + 60_000;
+    clock.wall = expected.savedAt + 1_000;
     const frames = new ManualFrames(clock);
     const container = new GameContainer(
       {

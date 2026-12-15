@@ -16,7 +16,7 @@ import type { CommandProcessor } from './CommandProcessor';
 import type { GameConfig } from './GameConfig';
 import type { SaveGame } from './SaveGame';
 import type { SimState } from './SimState';
-import type { SystemScheduler } from './SystemScheduler';
+import type { AwayStandIns, SystemScheduler } from './SystemScheduler';
 import { serialize } from './serialize';
 
 export interface SimulationParts {
@@ -25,7 +25,15 @@ export interface SimulationParts {
   readonly commands: CommandProcessor;
   /** Receives the model's events: the live event bus, or a journal during catch-up. */
   readonly events: EventSink;
+  /**
+   * What runs in place of a system during a catch-up (M2-05): the time-away labour instead of
+   * the walking ants. Without it, every system runs itself.
+   */
+  readonly away?: AwayStandIns;
 }
+
+/** While the colony rests (M2-05): only the garden goes on; the colony's systems stand still. */
+const RESTING: AwayStandIns = { economy: null, npc: null, labor: null };
 
 /**
  * The headless game model. It is stepped from outside (the GameLoop live, a catch-up run
@@ -37,12 +45,14 @@ export class Simulation {
   readonly #scheduler: SystemScheduler;
   readonly #commands: CommandProcessor;
   readonly #events: EventSink;
+  readonly #away: AwayStandIns;
 
   constructor(parts: SimulationParts) {
     this.#state = parts.state;
     this.#scheduler = parts.scheduler;
     this.#commands = parts.commands;
     this.#events = parts.events;
+    this.#away = parts.away ?? {};
   }
 
   get clock(): GameClockView {
@@ -122,6 +132,28 @@ export class Simulation {
       state.time.worldScale,
     );
     this.#scheduler.run(state, this.#events);
+  }
+
+  /**
+   * One catch-up step after an absence (M2-05, ADR-0037): `dtMs` of time at once, ending at
+   * `wallMs`. Every system runs once with all of it, the walking ants' stand-in does their
+   * work; the events go to `events` (the away journal), not to the live bus.
+   */
+  stepAway(wallMs: EpochMs, dtMs: number, events: EventSink): void {
+    const state = this.#state;
+    this.#commands.applyQueued(state, events);
+    state.clock.advance(simMs(dtMs), state.time.bioScale, wallMs, state.time.worldScale);
+    this.#scheduler.runAway(state, events, this.#away);
+  }
+
+  /**
+   * The part of an absence beyond the mode's cap (M2-05): the colony rests while the garden's
+   * time goes on to `wallMs` (its weather, food and aphids follow it).
+   */
+  rest(wallMs: EpochMs, events: EventSink): void {
+    const state = this.#state;
+    state.clock.rest(wallMs, state.time.worldScale);
+    this.#scheduler.runAway(state, events, RESTING);
   }
 
   /**

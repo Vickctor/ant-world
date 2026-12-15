@@ -43,6 +43,7 @@ export function GameScreen(props: GameScreenProps) {
             ? { presenter: game.savesPage.presenter, controller: game.savesPage.controller }
             : undefined
         }
+        catchUp={game.catchUpPresenter}
         newGame={{
           names: props.names,
           difficulty: game.port.query({ type: 'Game' }).difficulty,
@@ -55,6 +56,7 @@ export function GameScreen(props: GameScreenProps) {
           controller={game.debug.controller}
           view={game.debug.presenter}
           losses={game.debug.losses}
+          away={game.debug.away}
           onNewColony={props.onDebugColony}
         />
       )}

@@ -176,4 +176,28 @@ describe('SaveService', () => {
     expect(service.current()).toEqual({ game: SAVE, savedAt: clock.wall });
     expect(source.save).toHaveBeenLastCalledWith(0);
   });
+
+  it('waits while an absence is being caught up (M2-05)', () => {
+    const clock = new FakeClock();
+    const source = new FakeSource();
+    const repository = new FakeRepository();
+    let busy = false;
+    const service = new SaveService({
+      source,
+      repository,
+      clock,
+      intervalMs: 60_000,
+      onError: vi.fn(),
+      busy: () => busy,
+    });
+    service.onFrame(0);
+    busy = true;
+    source.tick = 10;
+    service.onFrame(60_000);
+    void service.saveNow();
+    expect(repository.writes).toHaveLength(0);
+    busy = false;
+    service.onFrame(60_016);
+    expect(repository.writes).toHaveLength(1);
+  });
 });

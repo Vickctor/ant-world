@@ -31,7 +31,9 @@ export interface GameLoopDeps {
 /**
  * Fixed-step game loop with an accumulator (docs/ARCHITECTURE.md "Képkocka"):
  * real frame time is credited (capped), whole 20 ms steps are taken (at most a few per
- * frame), and what is left over is either kept for the next frame or treated as a gap.
+ * frame), and what is left over is either kept for the next frame or let go. An absence goes
+ * to the gap policy; while it catches one up (M2-05), the frames give it a slice each instead
+ * of live steps, and the frame listeners (presenters, saving, the view) still run.
  *
  * The frame path allocates nothing: listeners are stored in an array and called by index.
  */
@@ -122,49 +124,65 @@ export class GameLoop {
 
   /** One display frame. Public so tests and a manual scheduler can drive the loop. */
   readonly frame = (): void => {
-    const { timeKeeper, driver, clock, gaps, stats } = this.#deps;
-    const kind = timeKeeper.sample();
-    const stepMs = driver.stepMs;
-
-    if (this.#paused) {
-      this.#accumulatorMs = 0;
-    } else if (kind === 'anomaly') {
-      this.#accumulatorMs = 0;
-    } else {
-      if (kind === 'gap') {
-        // The absence goes to the policy; the frame's own live share is stepped below.
-        gaps.handle(timeKeeper.gapMs, timeKeeper.wallNow);
-      }
-      this.#accumulatorMs += Math.min(timeKeeper.dtMs, MAX_FRAME_CREDIT_MS) * this.#speed;
-    }
-
-    const maxSteps = MAX_STEPS_PER_FRAME * this.#speed;
+    const { clock, stats } = this.#deps;
+    this.#credit();
     const before = clock.monotonicMs();
-    let steps = 0;
-    while (this.#accumulatorMs >= stepMs && steps < maxSteps) {
-      if (!this.#guarded(this.#stepNow)) {
-        return;
-      }
-      this.#accumulatorMs -= stepMs;
-      steps++;
-    }
-    if (this.#accumulatorMs >= stepMs) {
-      // Too far behind to catch up live: the excess is a gap, the fraction is kept.
-      const excess = this.#accumulatorMs - (this.#accumulatorMs % stepMs);
-      this.#accumulatorMs -= excess;
-      gaps.handle(excess, timeKeeper.wallNow);
-    }
+    const steps = this.#deps.gaps.busy ? this.#catchUp() : this.#stepLive();
+    if (steps < 0) return;
     const after = clock.monotonicMs();
-    if (steps > 0) {
-      this.#flush();
-    }
-
     const frameMs = Number.isNaN(this.#lastMonotonic) ? 0 : before - this.#lastMonotonic;
     this.#lastMonotonic = before;
     stats.record(frameMs, after - before, steps);
     for (let i = 0; i < this.#listeners.length; i++) {
       this.#listeners[i]?.(after);
     }
+  };
+
+  /** Credits the frame's time; an absence goes to the gap policy. */
+  #credit(): void {
+    const { timeKeeper, gaps } = this.#deps;
+    const kind = timeKeeper.sample();
+    if (this.#paused || kind === 'anomaly') {
+      this.#accumulatorMs = 0;
+      return;
+    }
+    // The absence goes to the policy; the frame's own live share is stepped, unless the
+    // policy catches the absence up (from where the model stands to now, the frame included).
+    if (kind === 'gap') gaps.handle(timeKeeper.gapMs, timeKeeper.wallNow);
+    if (gaps.busy) this.#accumulatorMs = 0;
+    else this.#accumulatorMs += Math.min(timeKeeper.dtMs, MAX_FRAME_CREDIT_MS) * this.#speed;
+  }
+
+  /** The credited steps, a few at most; returns how many, or -1 when the model failed. */
+  #stepLive(): number {
+    const { driver, gaps } = this.#deps;
+    const stepMs = driver.stepMs;
+    const maxSteps = MAX_STEPS_PER_FRAME * this.#speed;
+    let steps = 0;
+    while (this.#accumulatorMs >= stepMs && steps < maxSteps) {
+      if (!this.#guarded(this.#stepNow)) return -1;
+      this.#accumulatorMs -= stepMs;
+      steps++;
+    }
+    if (this.#accumulatorMs >= stepMs) {
+      // Too far behind to catch up live: the excess is let go, the fraction is kept.
+      const excess = this.#accumulatorMs - (this.#accumulatorMs % stepMs);
+      this.#accumulatorMs -= excess;
+      gaps.drop(excess);
+    }
+    if (steps > 0) this.#flush();
+    return steps;
+  }
+
+  /** A slice of the running catch-up instead of live steps; -1 when the model failed. */
+  #catchUp(): number {
+    this.#accumulatorMs = 0;
+    if (this.#paused) return 0;
+    return this.#guarded(this.#work) ? 0 : -1;
+  }
+
+  readonly #work = (): void => {
+    this.#deps.gaps.work();
   };
 
   readonly #stepNow = (): void => {

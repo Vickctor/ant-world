@@ -1,4 +1,6 @@
+import type { AwayDebugController } from '@application/controllers/AwayDebugController';
 import type { DebugController } from '@application/controllers/DebugController';
+import type { AwayDebugViewModel } from '@application/presenters/AwayDebugPresenter';
 import type { DebugViewModel } from '@application/presenters/DebugPresenter';
 import type { LossesDebugViewModel } from '@application/presenters/LossesDebugPresenter';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
@@ -6,6 +8,7 @@ import { BROOD_BALANCE } from '@content/balance/brood';
 import { WASTE_BALANCE } from '@content/balance/waste';
 import { useViewModel } from '@ui/hooks/useViewModel';
 import { t } from '@ui/i18n/t';
+import { AwayGroup } from './AwayGroup';
 import { BroodGroup } from './BroodGroup';
 import { ColonyGroup, LaborGroup } from './ColonyGroups';
 import styles from './DebugPanel.module.css';
@@ -22,16 +25,22 @@ export interface DebugPanelProps {
   readonly losses?: ViewModelSource<LossesDebugViewModel>;
   /** Starts a new game with this many workers (M1-11). */
   readonly onNewColony?: (workers: number) => void;
+  /** The absences (M2-05). */
+  readonly away?: {
+    readonly presenter: ViewModelSource<AwayDebugViewModel>;
+    readonly controller: AwayDebugController;
+  };
 }
 
 /** The `/?debug` panel: time controls, clocks, performance and state. */
-export function DebugPanel({ controller, view, losses, onNewColony }: DebugPanelProps) {
+export function DebugPanel({ controller, view, losses, onNewColony, away }: DebugPanelProps) {
   const vm = useViewModel(view);
   return (
     <aside className={styles.panel} data-testid="debug-panel" aria-label={t('debug.title')}>
       <h2 className={styles.title}>{t('debug.title')}</h2>
       <LoopGroup controller={controller} vm={vm} />
       <ClocksGroup vm={vm} />
+      {away && <AwayGroup view={away.presenter} controller={away.controller} />}
       <PerformanceGroup vm={vm} />
       {vm.climate && (
         <ClimateGroup climate={vm.climate} onSet={(kind) => controller.setWeather(kind)} />

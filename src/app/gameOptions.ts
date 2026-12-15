@@ -1,3 +1,4 @@
+import type { AwayDebugController } from '@application/controllers/AwayDebugController';
 import type { DebugController } from '@application/controllers/DebugController';
 import type { FrameScheduler } from '@application/ports/FrameScheduler';
 import type { SaveArchive } from '@application/ports/SaveArchive';
@@ -5,6 +6,7 @@ import type { SaveProblem, SaveRepository } from '@application/ports/SaveReposit
 import type { SettingsStore } from '@application/ports/SettingsStore';
 import type { StoragePersistence } from '@application/ports/StoragePersistence';
 import type { WallClock } from '@application/ports/WallClock';
+import type { AwayDebugPresenter } from '@application/presenters/AwayDebugPresenter';
 import type { DebugPresenter } from '@application/presenters/DebugPresenter';
 import type { LossesDebugPresenter } from '@application/presenters/LossesDebugPresenter';
 import type { DifficultyId } from '@domain/difficulty/DifficultyPolicy';
@@ -71,4 +73,9 @@ export interface DebugTools {
   readonly presenter: DebugPresenter;
   /** Hunger, thirst and the dead (M2-03): its own presenter, beside the panel's big one. */
   readonly losses: LossesDebugPresenter;
+  /** The absences (M2-05): a jump forward in time, and the last catch-up. */
+  readonly away: {
+    readonly controller: AwayDebugController;
+    readonly presenter: AwayDebugPresenter;
+  };
 }
