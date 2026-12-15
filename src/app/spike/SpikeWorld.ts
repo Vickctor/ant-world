@@ -22,6 +22,7 @@ import { JOURNAL_COMMAND_HANDLERS } from '@domain/journal/journalCommandHandlers
 import { WORK_SHARE_COMMAND_HANDLERS } from '@domain/labor/workShareCommandHandlers';
 import { NavSpace } from '@domain/nav/NavSpace';
 import { Pathfinder } from '@domain/nav/Pathfinder';
+import { NO_NOTE_HANDLERS } from '@domain/notes/noteCommandHandlers';
 import { CommandProcessor } from '@domain/sim/CommandProcessor';
 import { Simulation } from '@domain/sim/Simulation';
 import { SystemScheduler } from '@domain/sim/SystemScheduler';
@@ -163,6 +164,7 @@ export class SpikeWorld {
         aphids: null,
         labor: null,
         shares: null,
+        temporary: null,
         marks: null,
         weather: null,
         moisture: null,
@@ -180,6 +182,7 @@ export class SpikeWorld {
         ...NO_DAY_HANDLERS,
         ...WORK_SHARE_COMMAND_HANDLERS,
         ...NO_GARDEN_MARK_HANDLERS,
+        ...NO_NOTE_HANDLERS,
       }),
       events,
     });

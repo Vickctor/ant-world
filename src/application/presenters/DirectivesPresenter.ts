@@ -1,10 +1,12 @@
 import type { Unsubscribe } from '@domain/core/EventBus';
+import { MS_PER_MINUTE } from '@domain/core/units';
 import { WORK_KINDS, type WorkKind } from '@domain/labor/WorkKind';
 import type { ShareTable } from '@domain/labor/WorkShares';
+import type { NoteOption } from '@domain/notes/NoteOption';
 import type { RejectionCode } from '@domain/sim/Command';
 import type { MarkKind } from '@domain/world/MarkRegistry';
 import type { ColonyController } from '../controllers/ColonyController';
-import type { LaborInfo, MarkInfo, SimulationPort } from '../SimulationPort';
+import type { LaborInfo, MarkInfo, ShiftInfo, SimulationPort } from '../SimulationPort';
 import { Presenter } from './Presenter';
 
 /** One work's slider (M1-08). */
@@ -14,6 +16,13 @@ export interface WorkShareRow {
   readonly percent: number;
   /** How many workers do it now. */
   readonly ants: number;
+}
+
+/** A decision note's shift while it runs (M2-06b): what it does, and how long at most. */
+export interface ShiftRow {
+  readonly option: NoteOption;
+  /** Garden minutes until it ends at the latest (at least 1). */
+  readonly leftMinutes: number;
 }
 
 /** One mark in the panel's list. */
@@ -27,6 +36,8 @@ export interface DirectivesViewModel {
   readonly available: boolean;
   readonly shares: ShareTable | null;
   readonly works: readonly WorkShareRow[];
+  /** A decision note's shift on top of the split, while it runs (M2-06b). */
+  readonly shift: ShiftRow | null;
   /** Workers scouting now (they find food and aphids for every work). */
   readonly scouts: number;
   readonly marks: readonly MarkRow[];
@@ -103,6 +114,7 @@ export class DirectivesPresenter extends Presenter<DirectivesViewModel> {
       available: shares !== null && marks !== null,
       shares,
       works: works(shares, labor, previous?.works ?? NO_WORKS),
+      shift: shiftRow(port, directives?.shift ?? null, previous?.shift ?? null),
       scouts: labor?.scouts ?? 0,
       marks: rows(marks?.marks ?? null, previous?.marks ?? NO_MARKS),
       maxMarks,
@@ -131,6 +143,19 @@ function works(
       return old?.kind === row.kind && old.percent === row.percent && old.ants === row.ants;
     });
   return same ? previous : next;
+}
+
+/** The running shift; the previous row while it says the same. */
+function shiftRow(
+  port: SimulationPort,
+  shift: ShiftInfo | null,
+  previous: ShiftRow | null,
+): ShiftRow | null {
+  if (!shift) return null;
+  const left = shift.untilMs - port.query({ type: 'Time' }).worldMs;
+  const leftMinutes = Math.max(1, Math.ceil(left / MS_PER_MINUTE));
+  const same = previous?.option === shift.option && previous.leftMinutes === leftMinutes;
+  return same ? previous : { option: shift.option, leftMinutes };
 }
 
 /** How many workers do `kind` now. */

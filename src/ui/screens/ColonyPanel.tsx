@@ -1,6 +1,7 @@
 import type { ColonyController } from '@application/controllers/ColonyController';
 import type {
   DirectivesViewModel,
+  ShiftRow,
   WorkShareRow,
 } from '@application/presenters/DirectivesPresenter';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
@@ -8,7 +9,7 @@ import type { ShareTable } from '@domain/labor/WorkShares';
 import type { MarkKind } from '@domain/world/MarkRegistry';
 import { useEffect, useState } from 'react';
 import { useViewModel } from '../hooks/useViewModel';
-import { formatInteger } from '../i18n/format';
+import { formatInteger, formatRoughDuration } from '../i18n/format';
 import { t } from '../i18n/t';
 import styles from './ColonyPanel.module.css';
 
@@ -27,10 +28,10 @@ const TOOLS: readonly MarkKind[] = ['gather', 'avoid'];
 
 /**
  * The colony's directives (M1-08, ADR-0026), a journal page in the lower left: how the
- * outside work is split, with how many ants do each now, and the marks on the garden. A tool
- * button arms the next click on the garden to place a mark; Esc puts it away.
+ * outside work is split, with how many ants do each now, a decision note's shift while it
+ * runs (M2-06b), and the marks on the garden. A tool button arms the next click on the garden
+ * to place a mark; Esc puts it away.
  */
-// biome-ignore lint/complexity/noExcessiveLinesPerFunction: legacy (M2-02b, ADR-0033): split it when you next change it
 export function ColonyPanel({ panel: source, controller }: ColonyPanelProps) {
   const model = useViewModel(source);
   const [open, setOpen] = useState(false);
@@ -54,6 +55,7 @@ export function ColonyPanel({ panel: source, controller }: ColonyPanelProps) {
         className={styles.open}
         title={t('directives.openHint')}
         data-testid="colony-panel-open"
+        data-shift={model.shift ? 'on' : undefined}
         onClick={() => setOpen(true)}
       >
         {t('directives.open')}
@@ -77,6 +79,33 @@ export function ColonyPanel({ panel: source, controller }: ColonyPanelProps) {
       <h2 className={styles.heading}>{t('directives.shares')}</h2>
       <p className={styles.hint}>{t('directives.sharesHint')}</p>
       <Shares model={model} controller={controller} />
+      {model.shift && <ShiftLine shift={model.shift} />}
+      <Marks model={model} controller={controller} />
+    </section>
+  );
+}
+
+/** A decision note's answer at work (M2-06b): what it does, and how long at most. */
+function ShiftLine({ shift }: { shift: ShiftRow }) {
+  return (
+    <p className={styles.shift} role="status" data-testid="colony-panel-shift">
+      {t(`directives.shift.${shift.option}`)}{' '}
+      {t('directives.shiftLeft', { time: formatRoughDuration(shift.leftMinutes) })}
+    </p>
+  );
+}
+
+/** The marks on the garden: the two tools, the armed one's hint, the list. */
+function Marks({
+  model,
+  controller,
+}: {
+  model: DirectivesViewModel;
+  controller: ColonyController;
+}) {
+  const { tool } = model;
+  return (
+    <>
       <h2 className={styles.heading}>{t('directives.marks')}</h2>
       <div className={styles.tools}>
         {TOOLS.map((kind) => (
@@ -107,29 +136,40 @@ export function ColonyPanel({ panel: source, controller }: ColonyPanelProps) {
           {t('directives.rejected', { reason: t(`rejection.${model.rejection}`) })}
         </p>
       )}
-      {model.marks.length === 0 ? (
-        <p className={styles.hint}>{t('directives.noMarks')}</p>
-      ) : (
-        <ol className={styles.marks} data-testid="colony-panel-marks">
-          {model.marks.map((mark) => (
-            <li key={mark.id} className={styles.mark} data-kind={mark.kind}>
-              <span>{t(`directives.kind.${mark.kind}`)}</span>
-              <button
-                type="button"
-                className={styles.link}
-                title={t('directives.clearHint')}
-                onClick={() => controller.clearMark(mark.id)}
-              >
-                {t('directives.clear')}
-              </button>
-            </li>
-          ))}
-        </ol>
-      )}
+      <MarkList model={model} controller={controller} />
+    </>
+  );
+}
+
+function MarkList({
+  model,
+  controller,
+}: {
+  model: DirectivesViewModel;
+  controller: ColonyController;
+}) {
+  if (model.marks.length === 0) return <p className={styles.hint}>{t('directives.noMarks')}</p>;
+  return (
+    <>
+      <ol className={styles.marks} data-testid="colony-panel-marks">
+        {model.marks.map((mark) => (
+          <li key={mark.id} className={styles.mark} data-kind={mark.kind}>
+            <span>{t(`directives.kind.${mark.kind}`)}</span>
+            <button
+              type="button"
+              className={styles.link}
+              title={t('directives.clearHint')}
+              onClick={() => controller.clearMark(mark.id)}
+            >
+              {t('directives.clear')}
+            </button>
+          </li>
+        ))}
+      </ol>
       {model.marks.length >= model.maxMarks && (
         <p className={styles.hint}>{t('directives.limit', { count: model.maxMarks })}</p>
       )}
-    </section>
+    </>
   );
 }
 

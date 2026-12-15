@@ -1,6 +1,7 @@
 import type { WeatherKind } from '../climate/Weather';
 import type { BroodStage } from '../colony/Brood';
 import type { ShareTable } from '../labor/WorkShares';
+import type { NoteOption } from '../notes/NoteOption';
 import type { GamePhase } from '../time/GamePhase';
 import type { FoodKind } from '../world/FoodItem';
 import type { MarkKind } from '../world/MarkRegistry';
@@ -70,6 +71,11 @@ export type Command =
   | { readonly type: 'MeetAnt'; readonly antId: number }
   /** The player closed the latest absence's summary (M2-06): it is not shown by itself again. */
   | { readonly type: 'SeeAbsence' }
+  /**
+   * The answer to a decision note (M2-06b): shifts the directives for a while, until the
+   * option's occasion is over. Not answering sends nothing.
+   */
+  | { readonly type: 'ChooseNote'; readonly option: NoteOption }
   /** Gives ant `antId` a new name (M1-03): some visible text, at most 32 characters. */
   | { readonly type: 'RenameAnt'; readonly antId: number; readonly name: string }
   /**
@@ -103,6 +109,7 @@ export const REJECTION_CODES = [
   'too-many',
   'near-entrance',
   'outside-garden',
+  'no-occasion',
 ] as const;
 
 /** Why a command was rejected; the UI maps each code to a message. */

@@ -73,6 +73,9 @@ export const hu = {
     followDay: 'A hangyák követik a napszakot',
     followDayHint:
       'A fények mindig az órát követik. Ha ez be van kapcsolva, éjjel kevesebb hangya jár kint, a többi a fészekben szundít, száraz időben és kánikulában pedig délben behúzódnak.',
+    notes: 'Döntési jegyzetek',
+    notesHint:
+      'A napló néha megkérdezi, mit tegyenek a hangyák, ha eső közeleg, kevés a fehérje vagy sok a hulladék. Ehhez a géphez tartozik.',
     quality: 'Minőség',
     qualityHint: 'Ehhez a géphez tartozik, nem a kolóniához.',
     tier: {
@@ -243,6 +246,33 @@ export const hu = {
       body: 'Nem maradt egyetlen hangya sem. Kezdhetsz új kolóniát; ennek az utolsó mentése biztonsági másolatként megmarad.',
       newColony: 'Új kolónia',
     },
+  },
+  notes: {
+    label: 'Döntési jegyzet',
+    occasion: {
+      rain: 'Eső közeleg. Mit tegyenek addig a hangyák?',
+      protein: 'Sok a lárva, és fogy a fehérje. Mit tegyenek a hangyák?',
+      waste: 'Sok a hulladék a fészekben. Mit tegyenek a hangyák?',
+    },
+    option: {
+      gatherBeforeRain: 'Hordjanak be még gyorsan',
+      homeBeforeRain: 'Jöjjenek haza már most',
+      tendBeforeRain: 'Fejjenek még gyorsan',
+      seekProtein: 'Keressenek fehérjét többen',
+      aphidsWait: 'A levéltetvek várjanak',
+      cleanMore: 'Takarítsanak többen',
+    },
+    optionHint: {
+      gatherBeforeRain: 'Az eső kezdetéig legalább 70% gyűjt, és a pihenők is kimennek.',
+      homeBeforeRain: 'Az eső kezdetéig senki nem megy ki.',
+      tendBeforeRain: 'Az eső kezdetéig legalább 70% fej, és a pihenők is kimennek.',
+      seekProtein:
+        'Amíg a fehérje vissza nem töltődik, legalább 70% gyűjt, és a pihenők is kimennek.',
+      aphidsWait: 'Amíg a fehérje vissza nem töltődik, a fejők is gyűjtenek.',
+      cleanMore: 'Amíg a fészek ki nem tisztul, legalább 70% takarít, és a pihenők is kimennek.',
+    },
+    keep: 'Maradjon így',
+    keepHint: 'Nem változik semmi; a kolónia a mostani beállításokkal boldogul.',
   },
   view: {
     label: 'Nézet',
@@ -510,6 +540,7 @@ export const hu = {
     'too-many': 'elérted a legtöbbet, amennyi lehet',
     'near-entrance': 'túl közel van a bejárathoz',
     'outside-garden': 'a kerten kívül van',
+    'no-occasion': 'az alkalom már elmúlt',
   },
   directives: {
     label: 'A kolónia irányítása',
@@ -549,6 +580,21 @@ export const hu = {
     limit: 'Legfeljebb {count} jelölés lehet.',
     /** "Nem tettem le a jelölést: túl közel van a bejárathoz." */
     rejected: 'Nem sikerült: {reason}.',
+    /** A decision note's answer, while it lasts (M2-06b). */
+    shift: {
+      gatherBeforeRain:
+        'Ideiglenesen: többen gyűjtenek, a pihenők is kint vannak, amíg el nem ered az eső.',
+      homeBeforeRain: 'Ideiglenesen: senki nem megy ki, amíg el nem ered az eső.',
+      tendBeforeRain:
+        'Ideiglenesen: többen fejnek, a pihenők is kint vannak, amíg el nem ered az eső.',
+      seekProtein:
+        'Ideiglenesen: többen gyűjtenek, a pihenők is kint vannak, amíg a fehérje vissza nem töltődik.',
+      aphidsWait: 'Ideiglenesen: a fejők is gyűjtenek, amíg a fehérje vissza nem töltődik.',
+      cleanMore:
+        'Ideiglenesen: többen takarítanak, a pihenők is kint vannak, amíg a fészek ki nem tisztul.',
+    },
+    /** "legfeljebb még 2 óra 40 perc. Ha a csúszkákat mozgatod, véget ér." */
+    shiftLeft: 'Legfeljebb még {time}. Ha a csúszkákat mozgatod, véget ér.',
   },
   debug: {
     title: 'Debug',

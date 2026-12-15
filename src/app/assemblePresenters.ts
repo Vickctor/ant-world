@@ -17,6 +17,7 @@ import { AwaySummaryPresenter } from '@application/presenters/AwaySummaryPresent
 import { CatchUpPresenter } from '@application/presenters/CatchUpPresenter';
 import { ColonyClosingPresenter } from '@application/presenters/ColonyClosingPresenter';
 import { DebugPresenter, type DebugPresenterDeps } from '@application/presenters/DebugPresenter';
+import { DecisionNotePresenter } from '@application/presenters/DecisionNotePresenter';
 import { DeparturesPresenter } from '@application/presenters/DeparturesPresenter';
 import { DirectivesPresenter } from '@application/presenters/DirectivesPresenter';
 import { HudPresenter } from '@application/presenters/HudPresenter';
@@ -28,6 +29,8 @@ import type { SimulationPort } from '@application/SimulationPort';
 import { DAY_BALANCE } from '@content/balance/day';
 import { DIRECTIVES_BALANCE } from '@content/balance/directives';
 import { HUD_BALANCE } from '@content/balance/hud';
+import { NOTES_BALANCE } from '@content/balance/notes';
+import { WEATHER_BALANCE } from '@content/balance/weather';
 import type { DebugTools } from './gameOptions';
 
 /** The HUD's controllers and presenters (M2-02b: apart from `GameContainer`). */
@@ -46,10 +49,14 @@ export interface Presenters {
   readonly departures: DeparturesPresenter;
   /** Catching an absence up, while it takes a while (M2-05). */
   readonly catchUp: CatchUpPresenter;
-  /** The latest absence's summary, and a colony's closing page (M2-06). */
+  /**
+   * The latest absence's summary, a colony's closing page (M2-06), and the decision notes
+   * (M2-06b).
+   */
   readonly journal: {
     readonly summary: AwaySummaryPresenter;
     readonly closing: ColonyClosingPresenter;
+    readonly notes: DecisionNotePresenter;
   };
 }
 
@@ -73,10 +80,7 @@ export function assemblePresenters(
   const settings = new SettingsController(port, platform.settings ?? null);
   const settingsPresenter = new SettingsPresenter(port, settings);
   const departures = new DeparturesPresenter(port, HUD_BALANCE.departureNotice);
-  const journal = {
-    summary: new AwaySummaryPresenter(port, catchUp, departures),
-    closing: new ColonyClosingPresenter(port),
-  };
+  const journal = journalPresenters(port, catchUp, departures, settings);
   const catchUpPresenter = new CatchUpPresenter(catchUp);
   for (const presenter of [
     hud,
@@ -87,6 +91,7 @@ export function assemblePresenters(
     departures,
     journal.summary,
     journal.closing,
+    journal.notes,
     catchUpPresenter,
   ]) {
     scheduler.add(presenter);
@@ -105,6 +110,33 @@ export function assemblePresenters(
     catchUp: catchUpPresenter,
     journal,
   };
+}
+
+/** The journal's pages (M2-06) and its decision notes (M2-06b). */
+function journalPresenters(
+  port: SimulationPort,
+  catchUp: { readonly busy: boolean },
+  departures: DeparturesPresenter,
+  settings: SettingsController,
+): Presenters['journal'] {
+  const summary = new AwaySummaryPresenter(port, catchUp, departures);
+  const { showMs, gapMs, rain, protein, waste } = NOTES_BALANCE;
+  const quiet = {
+    get notesOn() {
+      return settings.notesOn;
+    },
+    // Not while an absence is caught up, nor over its summary.
+    get busy() {
+      return catchUp.busy || summary.getSnapshot().open;
+    },
+  };
+  const notes = new DecisionNotePresenter(
+    port,
+    { rain, protein, waste, shelter: WEATHER_BALANCE.shelter },
+    { showMs, gapMs },
+    quiet,
+  );
+  return { summary, closing: new ColonyClosingPresenter(port), notes };
 }
 
 /** What the debug panel shows of the absences (M2-05). */

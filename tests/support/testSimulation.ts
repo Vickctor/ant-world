@@ -7,6 +7,7 @@ import { type EpochMs, epochMs } from '@domain/core/units';
 import { Chronicle } from '@domain/journal/Chronicle';
 import { JOURNAL_COMMAND_HANDLERS } from '@domain/journal/journalCommandHandlers';
 import { WORK_SHARE_COMMAND_HANDLERS } from '@domain/labor/workShareCommandHandlers';
+import { NO_NOTE_HANDLERS } from '@domain/notes/noteCommandHandlers';
 import { CommandProcessor } from '@domain/sim/CommandProcessor';
 import type { SimState } from '@domain/sim/SimState';
 import type { SimSystem } from '@domain/sim/SimSystem';
@@ -44,6 +45,7 @@ export function createState(seed = 1, phase: GamePhase = 'established'): SimStat
     aphids: null,
     labor: null,
     shares: null,
+    temporary: null,
     marks: null,
     weather: null,
     moisture: null,
@@ -90,5 +92,6 @@ export function testCommandHandlers() {
     ...NO_GARDEN_MARK_HANDLERS,
     ...WEATHER_COMMAND_HANDLERS,
     ...DAY_COMMAND_HANDLERS,
+    ...NO_NOTE_HANDLERS,
   };
 }

@@ -7,7 +7,6 @@
 export const LONG_FILES: Readonly<Record<string, number>> = {
   'src/app/spike/gardenProps.ts': 417,
   'src/domain/colony/Brood.ts': 433,
-  'src/domain/labor/LaborAllocator.ts': 462,
 };
 
 /**
@@ -24,7 +23,6 @@ export const SIZE_SUPPRESSIONS: Readonly<Record<string, number>> = {
   'src/domain/climate/MoistureRules.ts': 2,
   'src/domain/colony/Brood.ts': 3,
   'src/domain/labor/ColonyLabor.ts': 1,
-  'src/domain/labor/LaborAllocator.ts': 2,
   'src/domain/nav/DistanceField.ts': 1,
   'src/domain/nav/NavSpace.ts': 5,
   'src/domain/nav/Pathfinder.ts': 2,
@@ -36,7 +34,6 @@ export const SIZE_SUPPRESSIONS: Readonly<Record<string, number>> = {
   'src/domain/world/SurfaceNav.ts': 1,
   'src/domain/world/markCommandHandlers.ts': 1,
   'src/meshing/surfaceNets.ts': 4,
-  'src/ui/screens/ColonyPanel.tsx': 1,
   'src/view3d/assets/bakeCopies.ts': 1,
   'src/view3d/crowd/CrowdLod.ts': 1,
   'src/view3d/crowd/SnapshotCrowdWriter.ts': 1,

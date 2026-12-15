@@ -13,21 +13,27 @@ function storage(initial: Record<string, string> = {}) {
 }
 
 describe('LocalSettingsStore', () => {
-  it('keeps the quality on the device, and starts from medium', () => {
+  it('keeps the quality and the notes on the device, and starts from medium with notes', () => {
     const local = storage();
     const store = new LocalSettingsStore(local);
-    expect(store.load()).toEqual({ quality: 'medium' });
-    store.save({ quality: 'low' });
-    expect(new LocalSettingsStore(local).load()).toEqual({ quality: 'low' });
+    expect(store.load()).toEqual({ quality: 'medium', notes: true });
+    store.save({ quality: 'low', notes: false });
+    expect(new LocalSettingsStore(local).load()).toEqual({ quality: 'low', notes: false });
+  });
+
+  it('gives a setting saved before the notes (M1-12) the notes on', () => {
+    const local = storage({ 'hangyavilag.settings': '{"quality":"high"}' });
+    expect(new LocalSettingsStore(local).load()).toEqual({ quality: 'high', notes: true });
   });
 
   it('falls back to the defaults on what it cannot read', () => {
-    for (const text of ['{', '"high"', '{"quality":"ultra"}', 'null']) {
+    for (const text of ['{', '"high"', '{"quality":"ultra","notes":"no"}', 'null']) {
       expect(new LocalSettingsStore(storage({ 'hangyavilag.settings': text })).load()).toEqual({
         quality: 'medium',
+        notes: true,
       });
     }
-    expect(new LocalSettingsStore(null).load()).toEqual({ quality: 'medium' });
+    expect(new LocalSettingsStore(null).load()).toEqual({ quality: 'medium', notes: true });
   });
 
   it('lives with a storage that refuses to read or write', () => {
@@ -40,7 +46,7 @@ describe('LocalSettingsStore', () => {
       },
     };
     const store = new LocalSettingsStore(refusing);
-    expect(store.load()).toEqual({ quality: 'medium' });
-    expect(() => store.save({ quality: 'high' })).not.toThrow();
+    expect(store.load()).toEqual({ quality: 'medium', notes: true });
+    expect(() => store.save({ quality: 'high', notes: true })).not.toThrow();
   });
 });

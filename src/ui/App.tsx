@@ -5,6 +5,7 @@ import type { AntCardViewModel } from '@application/presenters/AntCardPresenter'
 import type { AwaySummaryViewModel } from '@application/presenters/AwaySummaryPresenter';
 import type { CatchUpViewModel } from '@application/presenters/CatchUpPresenter';
 import type { ColonyClosingViewModel } from '@application/presenters/ColonyClosingPresenter';
+import type { DecisionNoteViewModel } from '@application/presenters/DecisionNotePresenter';
 import type { DeparturesViewModel } from '@application/presenters/DeparturesPresenter';
 import type { DirectivesViewModel } from '@application/presenters/DirectivesPresenter';
 import type { HudViewModel } from '@application/presenters/HudPresenter';
@@ -12,12 +13,14 @@ import type { SavesViewModel } from '@application/presenters/SavesPresenter';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
 import type { ViewViewModel } from '@application/presenters/ViewPresenter';
 import type { SavesController } from '@application/saves/SavesController';
+import type { NoteOption } from '@domain/notes/NoteOption';
 import { type ReactNode, useState } from 'react';
 import { useViewModel } from './hooks/useViewModel';
 import { AntCard } from './screens/AntCard';
 import { CatchUpNotice } from './screens/CatchUpNotice';
 import { ColonyHud } from './screens/ColonyHud';
 import { ColonyPanel } from './screens/ColonyPanel';
+import { DecisionNoteCard } from './screens/DecisionNoteCard';
 import { DepartureNotices } from './screens/DepartureNotices';
 import { AwaySummaryPage } from './screens/journal/AwaySummaryPage';
 import { ColonyClosingPage } from './screens/journal/ColonyClosingPage';
@@ -68,6 +71,10 @@ export interface AppProps {
     readonly onCloseSummary: () => void;
     readonly onReopenSummary: () => void;
     readonly closing: ViewModelSource<ColonyClosingViewModel>;
+    /** The decision notes (M2-06b), among the news under the colony's card. */
+    readonly notes?: ViewModelSource<DecisionNoteViewModel>;
+    readonly onChooseNote?: (option: NoteOption) => void;
+    readonly onDismissNote?: () => void;
   };
   /** Catching an absence up (M2-05); omitted where nothing is caught up. */
   readonly catchUp?: ViewModelSource<CatchUpViewModel>;
@@ -103,7 +110,18 @@ export function App(props: AppProps) {
               onOpen={(antId) => antCard?.selection.select(antId)}
               onDismiss={departures.onDismiss}
               onNewColony={askNewGame}
-              extra={saves && <SaveFallbackNotice saves={saves.presenter} />}
+              extra={
+                <>
+                  {journal?.notes && (
+                    <DecisionNoteCard
+                      notes={journal.notes}
+                      onChoose={(option) => journal.onChooseNote?.(option)}
+                      onDismiss={() => journal.onDismissNote?.()}
+                    />
+                  )}
+                  {saves && <SaveFallbackNotice saves={saves.presenter} />}
+                </>
+              }
             />
           )
         }

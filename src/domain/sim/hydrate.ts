@@ -19,6 +19,7 @@ import { SeededRng } from '../core/SeededRng';
 import { bioMs } from '../core/units';
 import { Chronicle } from '../journal/Chronicle';
 import { WorkShares } from '../labor/WorkShares';
+import { TemporaryDirectives } from '../notes/TemporaryDirectives';
 import { VoxelGrid } from '../soil/VoxelGrid';
 import { DayCycle } from '../time/DayCycle';
 import { GameClock } from '../time/GameClock';
@@ -66,6 +67,7 @@ export function hydrate(save: SaveGame): SimState {
     // Needs the navigation graphs: the game restores it from `save.world.labor`.
     labor: null,
     shares: save.directives ? new WorkShares(save.directives.workShares) : null,
+    temporary: save.directives ? new TemporaryDirectives(save.directives.shift) : null,
     marks: save.world.marks ? new MarkRegistry(save.world.marks) : null,
     weather: save.world.weather
       ? new Weather(save.world.weather, WEATHER_BALANCE.historySlots)

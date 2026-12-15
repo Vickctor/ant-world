@@ -49,6 +49,9 @@ export function GameScreen(props: GameScreenProps) {
           onCloseSummary: () => game.journal.summary.close(),
           onReopenSummary: () => game.journal.summary.reopen(),
           closing: game.journal.closing,
+          notes: game.journal.notes,
+          onChooseNote: (option) => game.journal.notes.choose(option),
+          onDismissNote: () => game.journal.notes.dismiss(),
         }}
         newGame={{
           names: props.names,

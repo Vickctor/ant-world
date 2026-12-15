@@ -12,6 +12,7 @@ import type { RngState } from '../core/Rng';
 import type { SavedChronicle } from '../journal/Chronicle';
 import type { SavedLabor } from '../labor/ColonyLabor';
 import type { ShareTable } from '../labor/WorkShares';
+import type { SavedShift } from '../notes/TemporaryDirectives';
 import type { SoilMaterialId } from '../soil/SoilMaterial';
 import type { SavedDay } from '../time/DayCycle';
 import type { GamePhase } from '../time/GamePhase';
@@ -26,7 +27,7 @@ import type { SystemTiming } from './SystemScheduler';
  * refused (ADR-0018). Raising it needs a migration and a golden save of the old version
  * (`tests/golden-saves`).
  */
-export const SAVE_SCHEMA_VERSION = 15;
+export const SAVE_SCHEMA_VERSION = 16;
 
 /**
  * The whole model as plain data: what `serialize` writes and `hydrate` reads. Typed arrays
@@ -53,6 +54,8 @@ export interface SaveGame {
 export interface SavedDirectives {
   /** The split of the outside work, in whole percent per kind. */
   readonly workShares: ShareTable;
+  /** A decision note's shift while it lasts (schema 16, M2-06b). */
+  readonly shift: SavedShift | null;
 }
 
 export interface SavedTime {

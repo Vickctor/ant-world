@@ -5,6 +5,7 @@ import type { RngStreams } from '../core/RngStreams';
 import type { Chronicle } from '../journal/Chronicle';
 import type { ColonyLabor } from '../labor/ColonyLabor';
 import type { WorkShares } from '../labor/WorkShares';
+import type { TemporaryDirectives } from '../notes/TemporaryDirectives';
 import type { VoxelGrid } from '../soil/VoxelGrid';
 import type { DayCycle } from '../time/DayCycle';
 import type { GameClock } from '../time/GameClock';
@@ -40,6 +41,8 @@ export interface SimState {
   readonly labor: ColonyLabor | null;
   /** The player's split of the outside work (M1-08); null without a colony. */
   readonly shares: WorkShares | null;
+  /** The shift a decision note's answer set going (M2-06b); null without a colony. */
+  readonly temporary: TemporaryDirectives | null;
   /** The player's marks on the garden (M1-08); null where there is no garden. */
   readonly marks: MarkRegistry | null;
   /** The garden's weather (M1-09); null where there is no garden. */

@@ -8,6 +8,7 @@ import type { DomainEventOf, DomainEventType } from '@domain/core/DomainEvent';
 import type { EventBus, Unsubscribe } from '@domain/core/EventBus';
 import type { EpochMs } from '@domain/core/units';
 import type { ColonyLabor } from '@domain/labor/ColonyLabor';
+import type { SavedShift } from '@domain/notes/TemporaryDirectives';
 import type { Command } from '@domain/sim/Command';
 import type { SaveGame } from '@domain/sim/SaveGame';
 import type { Simulation } from '@domain/sim/Simulation';
@@ -76,6 +77,8 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
   #food: FoodInfo | null = null;
   /** The last directives and marks answers, kept while their versions stay the same. */
   #directives: DirectivesInfo | null = null;
+  /** The shift `#directives` was made with (M2-06b). */
+  #directivesShift: SavedShift | null = null;
   #marks: MarksInfo | null = null;
   /** Told of every command sent (M2-04: the save that follows the player's commands). */
   readonly #sent = new Set<() => void>();
@@ -284,8 +287,10 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
   #directivesInfo(): DirectivesInfo | null {
     const shares = this.#simulation.shares;
     if (!shares) return null;
-    if (this.#directives?.version !== shares.version) {
-      this.#directives = { version: shares.version, shares: shares.data() };
+    const shift = this.#simulation.temporary?.shift ?? null;
+    if (this.#directives?.version !== shares.version || this.#directivesShift !== shift) {
+      this.#directives = { version: shares.version, shares: shares.data(), shift };
+      this.#directivesShift = shift;
     }
     return this.#directives;
   }

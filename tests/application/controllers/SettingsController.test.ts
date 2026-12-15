@@ -43,24 +43,26 @@ describe('SettingsController', () => {
 
   it('saves the quality on the device; the view keeps the one it was built with', () => {
     const { fake } = port({ follow: true });
-    const store = new MemoryStore({ quality: 'high' });
+    const store = new MemoryStore({ quality: 'high', notes: true });
     const controller = new SettingsController(fake, store);
     const presenter = new SettingsPresenter(fake, controller);
     expect(presenter.getSnapshot()).toEqual({
       followDay: true,
       quality: 'high',
       applied: 'high',
+      notes: true,
       ...GAME,
     });
     controller.setQuality('high');
     expect(store.saved).toEqual([]);
     controller.setQuality('low');
-    expect(store.saved).toEqual([{ quality: 'low' }]);
+    expect(store.saved).toEqual([{ quality: 'low', notes: true }]);
     presenter.refresh();
     expect(presenter.getSnapshot()).toEqual({
       followDay: true,
       quality: 'low',
       applied: 'high',
+      notes: true,
       ...GAME,
     });
   });
@@ -73,7 +75,20 @@ describe('SettingsController', () => {
       followDay: null,
       quality: 'low',
       applied: 'medium',
+      notes: true,
       ...GAME,
     });
+  });
+
+  it('switches the decision notes off and on, on the device (M2-06b)', () => {
+    const { fake } = port({ follow: true });
+    const store = new MemoryStore({ quality: 'medium', notes: true });
+    const controller = new SettingsController(fake, store);
+    controller.setNotes(true);
+    expect(store.saved).toEqual([]);
+    controller.setNotes(false);
+    expect(controller.notesOn).toBe(false);
+    expect(store.saved).toEqual([{ quality: 'medium', notes: false }]);
+    expect(new SettingsPresenter(fake, controller).getSnapshot().notes).toBe(false);
   });
 });

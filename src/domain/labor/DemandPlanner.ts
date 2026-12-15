@@ -4,7 +4,7 @@ import type { CarryMode } from '../world/FoodSpawner';
 import type { MarkRegistry } from '../world/MarkRegistry';
 import type { SurfaceFood } from '../world/SurfaceFood';
 import type { Job, JobBoard } from './JobBoard';
-import type { PlantPlace } from './LaborAllocator';
+import type { PlantPlace } from './laborWorld';
 import type { FoodNature } from './WorldOps';
 
 /** What an ant carries and how many fit around a piece of food (content/balance/labor.ts). */

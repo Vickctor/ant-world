@@ -7,6 +7,7 @@ import { DIRECTIVES_BALANCE } from '@content/balance/directives';
 import { FOOD_BALANCE } from '@content/balance/food';
 import { LABOR_BALANCE } from '@content/balance/labor';
 import { NAVIGATION } from '@content/balance/navigation';
+import { NOTES_BALANCE } from '@content/balance/notes';
 import { WEATHER_BALANCE } from '@content/balance/weather';
 import { Locomotion } from '@domain/agents/Locomotion';
 import { RouteFollower } from '@domain/agents/RouteFollower';
@@ -30,6 +31,7 @@ import type { WorkShares } from '@domain/labor/WorkShares';
 import { ColonyWorldOps, foodNatures, type WorldOps } from '@domain/labor/WorldOps';
 import { Occupancy } from '@domain/nav/Occupancy';
 import type { Pathfinder } from '@domain/nav/Pathfinder';
+import { DirectiveLens } from '@domain/notes/DirectiveLens';
 import type { SimSystem } from '@domain/sim/SimSystem';
 import type { NestBlueprint } from '@domain/soil/NestBlueprint';
 import type { VoxelGrid } from '@domain/soil/VoxelGrid';
@@ -106,21 +108,18 @@ export function createColonyLabor(input: ColonyLaborInput): ColonyWork {
   const allocator = laborAllocator(input);
   const ops = worldOps(input);
   const brain = colonyBrain(input, world, labor, { planner, places, allocator, ops });
+  // The live and the time-away labour see a decision note's shift alike (M2-06b).
+  const directives = new DirectiveLens(NOTES_BALANCE.shift);
   const placeNew = newcomerPlacer(input, labor, brain, places);
   const { agents } = labor;
   if (input.saved) labor.restore(input.saved, placeNew);
   else for (let i = 0; i < agents.count; i++) placeNew(i);
 
   const live = new AgentLabor({
-    labor,
-    brain,
-    nest: world.nest,
-    paths: world.paths,
-    planner,
+    ...{ labor, brain, nest: world.nest, paths: world.paths, planner, placeNew },
     sink: snapshots,
     ground: world.surface,
     avoidCost: DIRECTIVES_BALANCE.marks.avoidStepCost,
-    placeNew,
     layShowMs: BROOD_BALANCE.layShowMs,
   });
   live.writeSnapshot(0, 0, colony.corpses);
@@ -133,10 +132,14 @@ export function createColonyLabor(input: ColonyLaborInput): ColonyWork {
     plants: world.plants,
     tending: new TendingSwitch(agents),
     tally: ops.tally,
-    away: awayLabor(input, { labor, allocator, planner, ops, brain, places, live }, world),
+    away: awayLabor(
+      input,
+      { labor, allocator, planner, ops, brain, places, live, directives },
+      world,
+    ),
     aphidSeats: world.plants.map((nav) => seatsOf(nav.stem)),
     systems: [
-      new NpcSystem(live, brainContext(input), WEATHER_BALANCE.shelter, input.pacer ?? null),
+      new NpcSystem(live, brainContext(input), WEATHER_BALANCE.shelter, input.pacer, directives),
       new LaborPlanSystem(labor, planner),
     ],
   };
@@ -169,7 +172,7 @@ function awayLabor(
   input: ColonyLaborInput,
   shared: Pick<
     AwayLaborInput,
-    'labor' | 'allocator' | 'planner' | 'ops' | 'brain' | 'places' | 'live'
+    'labor' | 'allocator' | 'planner' | 'ops' | 'brain' | 'places' | 'live' | 'directives'
   >,
   world: LaborGraphs,
 ): AwayLabor {
@@ -290,6 +293,7 @@ function brainContext(input: ColonyLaborInput): BrainContext {
     marks: input.marks,
     sheltering: false,
     outsideShare: 1,
+    rally: false,
     resting: false,
     pace: 1,
     events: { emit: () => {} },

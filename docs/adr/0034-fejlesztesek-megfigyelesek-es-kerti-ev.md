@@ -68,6 +68,7 @@ Egy érett kolónia szárnyas királynőket és hímeket nevel, és nyáron kire
 - **Válasz nélkül nem történik semmi:** a jegyzet lejár, és a kolónia a mostani beállításokkal, magától boldogul. Távollétben nem keletkezik jegyzet.
 - **Javasolt korlátok** (a lépésben hangoljuk): egyszerre legfeljebb egy nyitott jegyzet, néhány kerti óránként legfeljebb egy új, és a beállításokban kikapcsolható.
 - Az ideiglenes eltolás modellállapot (`TemporaryDirectives`, a lejárat feltételével), a mentés és a hash része. A lejárat szabályként fut, élőben és távollétben ugyanúgy.
+- Az M2-06b pontosította ([ADR-0039](0039-donesi-jegyzetek-es-ideiglenes-eltolas.md)): három alkalom (eső, fehérje, hulladék), az élelemről nincs jegyzet, a jelölések nem tolódnak el, és a jegyzet a felületé, nem a modellé.
 
 ### 5. Életrajz és halálhír (M2-03)
 
