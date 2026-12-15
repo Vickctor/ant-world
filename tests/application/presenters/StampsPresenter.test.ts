@@ -46,7 +46,13 @@ describe('StampsPresenter', () => {
     const presenter = new StampsPresenter(port, STAMP_BOOK);
     presenter.refresh();
     const vm = presenter.getSnapshot();
-    expect(vm.rows.map((row) => row.group)).toEqual(['brood', 'size', 'garden', 'time']);
+    expect(vm.rows.map((row) => row.group)).toEqual([
+      'brood',
+      'size',
+      'garden',
+      'time',
+      'observer',
+    ]);
     expect(vm.total).toBe(STAMP_BOOK.length);
     expect(vm.earned).toBe(0);
     expect(vm.rows.flatMap((row) => row.stamps).every((cell) => cell.earned === null)).toBe(true);

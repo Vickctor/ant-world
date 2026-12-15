@@ -16,6 +16,7 @@ import type { GamePhase } from '@domain/time/GamePhase';
 import type { TimePolicy } from '@domain/time/TimePolicy';
 import type { AphidsInfo, DirectivesInfo, FoodInfo, LaborInfo, MarksInfo } from './gardenInfo';
 import type { ColonyLifeInfo, StampsInfo } from './queries/journalAnswers';
+import type { ObservationsInfo } from './queries/observationAnswers';
 import type { SnapshotBuffer } from './SnapshotBuffer';
 
 /** The aphid seats' layout, for the view (which may import only types from the domain). */
@@ -262,7 +263,8 @@ export type Query =
   | { readonly type: 'Losses' }
   | { readonly type: 'Absence' }
   | { readonly type: 'ColonyLife' }
-  | { readonly type: 'Stamps' };
+  | { readonly type: 'Stamps' }
+  | { readonly type: 'Observations' };
 
 export interface QueryResults {
   readonly Time: TimeInfo;
@@ -302,6 +304,8 @@ export interface QueryResults {
   readonly ColonyLife: ColonyLifeInfo | null;
   /** The same object while nothing changed; null without a colony (M2-07). */
   readonly Stamps: StampsInfo | null;
+  /** The same object while nothing changed; null without a colony (M2-07b). */
+  readonly Observations: ObservationsInfo | null;
 }
 
 export type QueryResult<Q extends Query> = QueryResults[Q['type']];

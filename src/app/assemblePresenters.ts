@@ -22,6 +22,7 @@ import { DeparturesPresenter } from '@application/presenters/DeparturesPresenter
 import { DirectivesPresenter } from '@application/presenters/DirectivesPresenter';
 import { HudPresenter } from '@application/presenters/HudPresenter';
 import { LossesDebugPresenter } from '@application/presenters/LossesDebugPresenter';
+import { ObservationsPresenter } from '@application/presenters/ObservationsPresenter';
 import { PresenterScheduler } from '@application/presenters/PresenterScheduler';
 import { SettingsPresenter } from '@application/presenters/SettingsPresenter';
 import { StampNoticePresenter } from '@application/presenters/StampNoticePresenter';
@@ -35,6 +36,7 @@ import { HUD_BALANCE } from '@content/balance/hud';
 import { NOTES_BALANCE } from '@content/balance/notes';
 import { STAMP_BOOK } from '@content/balance/stamps';
 import { WEATHER_BALANCE } from '@content/balance/weather';
+import { OBSERVATION_BOOK } from '@content/observations/observationBook';
 import type { DebugTools } from './gameOptions';
 
 /** The HUD's controllers and presenters (M2-02b: apart from `GameContainer`). */
@@ -63,6 +65,8 @@ export interface Presenters {
     /** The field journal's stamps and the card of new ones (M2-07). */
     readonly stamps: StampsPresenter;
     readonly stampNotice: StampNoticePresenter;
+    /** The field journal's observations (M2-07b). */
+    readonly observations: ObservationsPresenter;
     readonly notes: DecisionNotePresenter;
   };
 }
@@ -100,6 +104,7 @@ export function assemblePresenters(
     journal.notes,
     journal.stamps,
     journal.stampNotice,
+    journal.observations,
     catchUpPresenter,
   ]) {
     scheduler.add(presenter);
@@ -146,7 +151,9 @@ function journalPresenters(
   );
   const stamps = new StampsPresenter(port, STAMP_BOOK);
   const stampNotice = new StampNoticePresenter(port, HUD_BALANCE.stampNotice.showMs, quiet);
-  return { summary, closing: new ColonyClosingPresenter(port), notes, stamps, stampNotice };
+  const observations = new ObservationsPresenter(port, OBSERVATION_BOOK.length);
+  const closing = new ColonyClosingPresenter(port);
+  return { summary, closing, notes, stamps, stampNotice, observations };
 }
 
 /** What the debug panel shows of the absences (M2-05). */

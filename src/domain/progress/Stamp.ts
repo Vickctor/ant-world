@@ -26,12 +26,18 @@ export const STAMP_IDS = [
   'week',
   'month',
   'year',
+  'observed1',
+  'observed5',
+  'observed15',
 ] as const;
 
 export type StampId = (typeof STAMP_IDS)[number];
 
-/** The journal's rows: the young, the colony's size, the garden, the time in the garden. */
-export const STAMP_GROUPS = ['brood', 'size', 'garden', 'time'] as const;
+/**
+ * The journal's rows: the young, the colony's size, the garden, the time in the garden, and
+ * the player's observations (M2-07b).
+ */
+export const STAMP_GROUPS = ['brood', 'size', 'garden', 'time', 'observer'] as const;
 
 export type StampGroup = (typeof STAMP_GROUPS)[number];
 
@@ -52,7 +58,9 @@ export type StampCondition =
   /** A rain the colony lived through ended. */
   | { readonly kind: 'rainOver' }
   /** The colony has lived this many days of the garden's time. */
-  | { readonly kind: 'gardenDays'; readonly days: number };
+  | { readonly kind: 'gardenDays'; readonly days: number }
+  /** The player has made this many of the journal's observations (M2-07b). */
+  | { readonly kind: 'observed'; readonly count: number };
 
 /** One stamp of the journal (content/balance/stamps.ts). */
 export interface StampDefinition {

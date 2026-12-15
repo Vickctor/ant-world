@@ -6,6 +6,7 @@ import {
 } from '@application/presenters/AntCardPresenter';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
 import { type FormEvent, type KeyboardEvent, useEffect, useState } from 'react';
+import { ObservationFact } from '../components/ObservationFact';
 import { Stamp } from '../components/Stamp';
 import { useViewModel } from '../hooks/useViewModel';
 import { formatInteger } from '../i18n/format';
@@ -27,7 +28,7 @@ const DAYS_PER_YEAR = 365;
  * follow.
  */
 export function AntCard({ card: source, selection }: AntCardProps) {
-  const { card, following } = useViewModel(source);
+  const { card, following, observed } = useViewModel(source);
   useEffect(() => {
     if (!card) return;
     const onKey = (event: globalThis.KeyboardEvent) => {
@@ -63,6 +64,14 @@ export function AntCard({ card: source, selection }: AntCardProps) {
       <p className={styles.entry} data-testid="ant-card-entry">
         {card.gone ? farewell(card, card.gone) : entry(card)}
       </p>
+      {observed && (
+        <section className={styles.observed} aria-live="polite" data-testid="ant-card-observed">
+          <h3 className={styles.observedTitle}>
+            {t('observations.card.title')} {t(`observations.what.${observed}`)}
+          </h3>
+          <ObservationFact id={observed} />
+        </section>
+      )}
       <AntLifeStory card={card} />
       <div className={styles.actions}>
         <Actions gone={card.gone !== null} following={following} selection={selection} />

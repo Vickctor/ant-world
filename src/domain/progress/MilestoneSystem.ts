@@ -88,6 +88,8 @@ export function stampHolds(when: StampCondition, facts: StampFacts): boolean {
       const since = facts.tracker.sinceWorldMs;
       return since !== null && facts.state.clock.worldMs - since >= when.days * MS_PER_DAY;
     }
+    case 'observed':
+      return (facts.state.observations?.made.length ?? 0) >= when.count;
   }
 }
 

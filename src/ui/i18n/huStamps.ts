@@ -14,6 +14,7 @@ export const HU_STAMPS = {
     size: 'Létszám',
     garden: 'A kert',
     time: 'Idő a kertben',
+    observer: 'Megfigyelő',
   },
   name: {
     firstEgg: 'Az első pete',
@@ -34,6 +35,9 @@ export const HU_STAMPS = {
     week: 'Egy hét',
     month: 'Egy hónap',
     year: 'Egy év',
+    observed1: 'Első megfigyelés',
+    observed5: 'Öt megfigyelés',
+    observed15: 'Minden megfigyelés',
   },
   goal: {
     firstEgg: 'A királynő lerakja az első petét.',
@@ -54,6 +58,9 @@ export const HU_STAMPS = {
     week: 'Egy hét telik el a kertben.',
     month: 'Egy hónap telik el a kertben.',
     year: 'Egy év telik el a kertben.',
+    observed1: 'Elkészül az első megfigyelésed.',
+    observed5: 'Öt megfigyelésed készül el.',
+    observed15: 'Mind a 15 megfigyelésed elkészül.',
   },
   fact: {
     firstEgg:
@@ -88,6 +95,12 @@ export const HU_STAMPS = {
     month:
       'Laborban a dolgozók átlagosan nagyjából egy évig éltek, a legidősebbek csaknem három évig.',
     year: 'Télen a királynő abbahagyja a petézést, és a kolónia csak lárvákkal telel át.',
+    observed1:
+      'A hangya az első lábán lévő kis fésűvel tisztogatja a csápjait: egy rokon fajnál, ha a fésűt eltávolították, a csáp elpiszkolódott, és a hangya rosszabbul érezte a szagokat.',
+    observed5:
+      'Pierre Huber genfi természettudós már 1810-ben könyvet írt a hangyák szokásairól: üveglapot illesztett a fészek oldalához, hogy belásson.',
+    observed15:
+      'Egy fekete kerti hangya már egyetlen út után jobban bízik a saját emlékezetében, mint a társai illatnyomában.',
   },
   source: {
     firstEgg: 'Konu, Kulmuni és Viljakainen (2023), Insect Molecular Biology 32: 11–25',
@@ -111,6 +124,10 @@ export const HU_STAMPS = {
     week: 'Kutter és Stumper (1969), Jaimes-Nino és Oettler (2025) nyomán, Biological Reviews 100: 2071–2083',
     month: 'Kramer, Schaible és Scheuerlein (2016), Experimental Gerontology 85: 18–23',
     year: 'Kramer, Schaible és Scheuerlein (2016), Experimental Gerontology 85: 18–23',
+    observed1: 'Mizutani és mtsai (2021), Insects 12: 773, egy rokon fajon (Camponotus japonicus)',
+    observed5: 'Huber (1810): Recherches sur les mœurs des fourmis indigènes. J. J. Paschoud',
+    observed15:
+      'Grüter, Czaczkes és Ratnieks (2011), Behavioral Ecology and Sociobiology 65: 141–148',
   },
   detail: {
     // "Megszerezve: 2026. december 15., a napló 3. napján"

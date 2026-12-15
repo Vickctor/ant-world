@@ -16,6 +16,7 @@ import { BroodAnswers, type BroodParts } from './queries/BroodAnswers';
 import { antDetail, colonyInfo, type LossesParts, lossesInfo } from './queries/colonyAnswers';
 import { colonyLife, StampAnswers } from './queries/journalAnswers';
 import { aphidsInfo, laborInfo } from './queries/laborAnswers';
+import { ObservationAnswers, type ObservationDay } from './queries/observationAnswers';
 import type { SaveSource } from './SaveService';
 import type { SimulationDriver } from './SimulationDriver';
 import type {
@@ -56,6 +57,8 @@ export interface LocalPortParts {
   readonly brood?: BroodParts | null;
   /** The ants' pace and the colony's patience with hunger and thirst (M2-03). */
   readonly losses?: LossesParts | null;
+  /** The garden day of a garden time, for the journal's observations (M2-07b); else UTC days. */
+  readonly observationDay?: ObservationDay | null;
 }
 
 /** Runs the simulation on the main thread (enough for ~300 ants; ADR-0001). */
@@ -70,6 +73,7 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
   readonly #weather: LocalPortParts['weather'];
   readonly #brood: BroodAnswers;
   readonly #stamps = new StampAnswers();
+  readonly #observations: ObservationAnswers;
   readonly #losses: LossesParts | null;
   readonly #moistureParts: LocalPortParts['moisture'];
   #forecast: WeatherKind[] = [];
@@ -96,6 +100,9 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
     this.#moistureParts = parts.moisture ?? null;
     this.#brood = new BroodAnswers(parts.brood ?? null);
     this.#losses = parts.losses ?? null;
+    this.#observations = new ObservationAnswers(
+      parts.observationDay ?? ((worldMs) => Math.floor(worldMs / 86_400_000)),
+    );
   }
 
   get stepMs(): number {
@@ -173,6 +180,10 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
         return sim.lastAbsence;
       case 'Stamps':
         return sim.progress ? this.#stamps.info(sim.progress) : null;
+      case 'Observations':
+        return sim.observations
+          ? this.#observations.info(sim.observations, sim.clock.worldMs)
+          : null;
       default:
         return sim.colony ? this.#aboutColony(query, sim.colony) : null;
     }

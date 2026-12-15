@@ -268,13 +268,28 @@ describe('SelectionView', () => {
 
   it('tells the colony about an ant the player picked, once (M2-03)', () => {
     const { selection, sent, known } = setup();
+    const met = () => sent.filter((command) => command.type === 'MeetAnt');
     selection.select(1);
-    expect(sent).toEqual([{ type: 'MeetAnt', antId: 1 }]);
+    expect(met()).toEqual([{ type: 'MeetAnt', antId: 1 }]);
     known.set(1, { familiar: true, gone: null });
     selection.stopFollowing();
     selection.follow();
     selection.select(1);
-    expect(sent).toHaveLength(1);
+    expect(met()).toHaveLength(1);
+  });
+
+  it("tries the journal's observations with every click on a living ant (M2-07b)", () => {
+    const { selection, sent, known } = setup();
+    const recorded = () => sent.filter((command) => command.type === 'RecordObservation');
+    selection.select(1);
+    selection.select(1);
+    expect(recorded()).toEqual([
+      { type: 'RecordObservation', antId: 1 },
+      { type: 'RecordObservation', antId: 1 },
+    ]);
+    known.set(7, { familiar: true, gone: { at: 0, cause: 'farewell' } });
+    selection.select(7);
+    expect(recorded()).toHaveLength(2);
   });
 
   it('renames the picked ant through a command, trimmed', () => {

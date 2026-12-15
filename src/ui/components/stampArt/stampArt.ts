@@ -10,6 +10,7 @@ import {
   RainArt,
   SeedsArt,
 } from './gardenArt';
+import { Observed1Art, Observed5Art, Observed15Art } from './observerArt';
 import { Workers25Art, Workers50Art, Workers100Art, Workers200Art } from './sizeArt';
 import { DayArt, MonthArt, WeekArt, YearArt } from './timeArt';
 
@@ -33,4 +34,7 @@ export const STAMP_ART: Readonly<Record<StampId, ComponentType>> = {
   week: WeekArt,
   month: MonthArt,
   year: YearArt,
+  observed1: Observed1Art,
+  observed5: Observed5Art,
+  observed15: Observed15Art,
 };

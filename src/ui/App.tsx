@@ -9,6 +9,7 @@ import type { DecisionNoteViewModel } from '@application/presenters/DecisionNote
 import type { DeparturesViewModel } from '@application/presenters/DeparturesPresenter';
 import type { DirectivesViewModel } from '@application/presenters/DirectivesPresenter';
 import type { HudViewModel } from '@application/presenters/HudPresenter';
+import type { ObservationsViewModel } from '@application/presenters/ObservationsPresenter';
 import type { SavesViewModel } from '@application/presenters/SavesPresenter';
 import type { StampNoticeViewModel } from '@application/presenters/StampNoticePresenter';
 import type { StampsViewModel } from '@application/presenters/StampsPresenter';
@@ -77,6 +78,10 @@ export interface AppProps {
     readonly closing: ViewModelSource<ColonyClosingViewModel>;
     readonly stamps: ViewModelSource<StampsViewModel>;
     readonly onSeeStamps: () => void;
+    /** The field journal's observations (M2-07b). */
+    readonly observations: ViewModelSource<ObservationsViewModel>;
+    readonly onSeeObservations: () => void;
+    readonly onSwapObservation: (slot: number) => void;
     readonly stampNotice: ViewModelSource<StampNoticeViewModel>;
     readonly onDismissStampNotice: () => void;
     /** The decision notes (M2-06b), among the news under the colony's card. */
@@ -124,6 +129,9 @@ export function App(props: AppProps) {
           onBook={setBook}
           stamps={journal.stamps}
           onSeeStamps={journal.onSeeStamps}
+          observations={journal.observations}
+          onSeeObservations={journal.onSeeObservations}
+          onSwapObservation={journal.onSwapObservation}
           summary={journal.summary}
           onReadSummary={journal.onCloseSummary}
         />
@@ -166,6 +174,7 @@ function Hud(props: {
           {journal && (
             <BookButton
               stamps={journal.stamps}
+              observations={journal.observations}
               open={props.book.open}
               onToggle={props.onToggleBook}
             />
@@ -186,14 +195,17 @@ function Hud(props: {
   );
 }
 
-/** The book, with its dot while new stamps wait. */
+/** The book, with its dot while new stamps or observations wait. */
 function BookButton(props: {
   stamps: ViewModelSource<StampsViewModel>;
+  observations: ViewModelSource<ObservationsViewModel>;
   open: boolean;
   onToggle: () => void;
 }) {
-  const { unseen } = useViewModel(props.stamps);
-  return <JournalButton open={props.open} news={unseen > 0} onToggle={props.onToggle} />;
+  const stamps = useViewModel(props.stamps).unseen;
+  const observations = useViewModel(props.observations).unseen;
+  const news = stamps + observations > 0;
+  return <JournalButton open={props.open} news={news} onToggle={props.onToggle} />;
 }
 
 /** The quiet news under the colony's card: departures, notes, new stamps, the save's fallback. */

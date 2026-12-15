@@ -1,4 +1,5 @@
 import type { AwaySummaryViewModel } from '@application/presenters/AwaySummaryPresenter';
+import type { ObservationsViewModel } from '@application/presenters/ObservationsPresenter';
 import type { StampsViewModel } from '@application/presenters/StampsPresenter';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
 import { useEffect, useId, useRef } from 'react';
@@ -7,9 +8,10 @@ import { useViewModel } from '../../hooks/useViewModel';
 import { t } from '../../i18n/t';
 import { AwayTab } from './AwayTab';
 import styles from './FieldJournal.module.css';
+import { ObservationsTab } from './ObservationsTab';
 import { StampsTab } from './StampsTab';
 
-export type JournalTab = 'stamps' | 'away';
+export type JournalTab = 'stamps' | 'observations' | 'away';
 
 /** Whether the journal is open, and at which page. */
 export interface BookState {
@@ -24,6 +26,10 @@ export interface FieldJournalProps {
   readonly onBook: (book: BookState) => void;
   readonly stamps: ViewModelSource<StampsViewModel>;
   readonly onSeeStamps: () => void;
+  /** The observations page (M2-07b). */
+  readonly observations: ViewModelSource<ObservationsViewModel>;
+  readonly onSeeObservations: () => void;
+  readonly onSwapObservation: (slot: number) => void;
   readonly summary: ViewModelSource<AwaySummaryViewModel>;
   /** The player read the latest absence's summary. */
   readonly onReadSummary: () => void;
@@ -31,7 +37,7 @@ export interface FieldJournalProps {
 
 /**
  * The field journal (M2-07, ADR-0041), opened with the book on the HUD or the J key: its
- * stamps, and „Amíg távol voltál”, the latest long absence's summary. A new summary opens the
+ * stamps, the observations (M2-07b), and „Amíg távol voltál”, the latest long absence's summary. A new summary opens the
  * journal at its page by itself; leaving that page or closing the journal reads it.
  */
 export function FieldJournal(props: FieldJournalProps) {
@@ -40,7 +46,7 @@ export function FieldJournal(props: FieldJournalProps) {
   const titleId = useId();
   useReadOnLeave(unread, book, onBook, onReadSummary);
   const visible = book.open || unread;
-  const tab = book.open && (book.tab === 'stamps' || record) ? book.tab : 'away';
+  const tab = book.open && (book.tab !== 'away' || record) ? book.tab : 'away';
   const pick = (next: JournalTab) => onBook({ open: true, tab: next });
   const close = () => onBook({ ...book, open: false });
   useEscape(visible ? close : null);
@@ -62,10 +68,18 @@ export function FieldJournal(props: FieldJournalProps) {
         </h1>
         <div className={styles.tabs} role="tablist" aria-label={t('journal.book.tabs')}>
           <TabButton tab="stamps" current={tab} onPick={pick} />
+          <TabButton tab="observations" current={tab} onPick={pick} />
           {record && <TabButton tab="away" current={tab} onPick={pick} />}
         </div>
         <div role="tabpanel" className={styles.page}>
           {tab === 'stamps' && <StampsTab stamps={props.stamps} onSee={props.onSeeStamps} />}
+          {tab === 'observations' && (
+            <ObservationsTab
+              observations={props.observations}
+              onSee={props.onSeeObservations}
+              onSwap={props.onSwapObservation}
+            />
+          )}
           {tab === 'away' && record && <AwayTab record={record} />}
         </div>
         <div className={styles.actions}>

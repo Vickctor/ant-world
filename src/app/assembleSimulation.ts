@@ -16,6 +16,7 @@ import { MOISTURE_BALANCE, WATER_BALANCE, WEATHER_BALANCE } from '@content/balan
 import { GARDEN_PATCH } from '@content/blueprints/gardenPatch';
 import { NEST_SLICE } from '@content/blueprints/nestSlice';
 import { ANT_NAMES_HU } from '@content/names/antNames';
+import { OBSERVATION_BOOK } from '@content/observations/observationBook';
 import { ClimateSystem } from '@domain/climate/ClimateSystem';
 import { WEATHER_COMMAND_HANDLERS } from '@domain/climate/weatherCommandHandlers';
 import { COLONY_COMMAND_HANDLERS } from '@domain/colony/colonyCommandHandlers';
@@ -30,6 +31,9 @@ import { NoteOccasions } from '@domain/notes/NoteOccasions';
 import { noteCommandHandlers } from '@domain/notes/noteCommandHandlers';
 import { ShiftSystem } from '@domain/notes/ShiftSystem';
 import { MilestoneSystem } from '@domain/progress/MilestoneSystem';
+import { ObservationDealer } from '@domain/progress/ObservationDealer';
+import { ObservationSystem } from '@domain/progress/ObservationSystem';
+import { observationCommandHandlers } from '@domain/progress/observationCommandHandlers';
 import { PROGRESS_COMMAND_HANDLERS } from '@domain/progress/progressCommandHandlers';
 import { Aging } from '@domain/rules/Aging';
 import { BroodDevelopment } from '@domain/rules/BroodDevelopment';
@@ -91,13 +95,24 @@ export function assembleSimulation(inputs: SimulationInputs): AssembledSimulatio
   );
   const spawner = new FoodSpawner(state.config.seed, world.ground, FOOD_BALANCE, WATER_BALANCE);
   const occasions = noteOccasions(world);
+  const calendar = inputs.calendar ?? new FixedOffsetCalendar();
+  const dealer = new ObservationDealer(OBSERVATION_BOOK, calendar);
   const scheduler = new SystemScheduler(
-    gameSystems({ ...inputs, state, spawner, occasions, rules: [laying, development] }),
+    gameSystems({
+      ...inputs,
+      calendar,
+      state,
+      spawner,
+      occasions,
+      dealer,
+      rules: [laying, development],
+    }),
     BASE_STEP_MS,
   );
   // A system the save does not know yet starts at the save's clock, not at zero.
   if (saved) scheduler.restoreTimings(saved.systems, state.clock);
-  const commands = commandHandlers(world.materials, spawner, occasions);
+  const observing = observationCommandHandlers(dealer, work.activities);
+  const commands = commandHandlers(world.materials, spawner, occasions, observing);
   // While catching up, the time-away labour stands in for the walking ants (M2-05).
   const away = { npc: work.away.labor };
   const simulation = new Simulation({ state, scheduler, commands, events, away });
@@ -115,6 +130,7 @@ export function assembleSimulation(inputs: SimulationInputs): AssembledSimulatio
       nestCellVoxels: MOISTURE_BALANCE.nest.cellVoxels,
     },
     losses: lossesParts(world.difficulty),
+    observationDay: (worldMs) => dealer.dayOf(worldMs),
   });
   return { simulation, port };
 }
@@ -137,9 +153,11 @@ function lossesParts(difficulty: DifficultyPolicy): LossesParts {
  */
 function gameSystems(
   inputs: SimulationInputs & {
+    readonly calendar: Calendar;
     readonly state: SimState;
     readonly spawner: FoodSpawner;
     readonly occasions: NoteOccasions;
+    readonly dealer: ObservationDealer;
     readonly rules: readonly [QueenLaying, BroodDevelopment];
   },
 ) {
@@ -157,7 +175,7 @@ function gameSystems(
     MOISTURE_BALANCE,
   );
   const daylight = new DaySystem(
-    inputs.calendar ?? new FixedOffsetCalendar(),
+    inputs.calendar,
     DAY_BALANCE,
     world.species,
     NEEDS_BALANCE.fullBioDays,
@@ -169,6 +187,8 @@ function gameSystems(
   const shift = new ShiftSystem(inputs.occasions);
   // The stamps last (M2-07): they see what the step has done.
   const stamps = new MilestoneSystem(STAMP_BOOK);
+  // The observations' places are dealt after the step, from what it left (M2-07b).
+  const observations = new ObservationSystem(inputs.dealer);
   return [
     climate,
     daylight,
@@ -178,6 +198,7 @@ function gameSystems(
     garden,
     herds,
     stamps,
+    observations,
   ];
 }
 
@@ -232,6 +253,7 @@ function commandHandlers(
   materials: SoilMaterialTable,
   spawner: FoodSpawner,
   occasions: NoteOccasions,
+  observing: ReturnType<typeof observationCommandHandlers>,
 ): CommandProcessor {
   return new CommandProcessor({
     ...TIME_COMMAND_HANDLERS,
@@ -239,6 +261,7 @@ function commandHandlers(
     ...COLONY_COMMAND_HANDLERS,
     ...JOURNAL_COMMAND_HANDLERS,
     ...PROGRESS_COMMAND_HANDLERS,
+    ...observing,
     ...foodCommandHandlers(spawner, FOOD_BALANCE.slotMs),
     ...WEATHER_COMMAND_HANDLERS,
     ...DAY_COMMAND_HANDLERS,

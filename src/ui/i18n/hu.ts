@@ -1,3 +1,4 @@
+import { HU_OBSERVATIONS } from './huObservations';
 import { HU_STAMPS } from './huStamps';
 
 /**
@@ -507,10 +508,11 @@ export const hu = {
     },
     book: {
       open: 'Terepnapló (J)',
-      newStamps: 'Új bélyeg a naplóban',
+      newStamps: 'Újdonság a naplóban',
       title: 'Terepnapló',
       tabs: 'A napló lapjai',
       stamps: 'Bélyegzők',
+      observations: 'Megfigyelések',
       away: 'Amíg távol voltál',
       close: 'Bezárom',
       awayStamps: 'Közben ezeket a bélyegeket kaptad:',
@@ -538,6 +540,7 @@ export const hu = {
     },
   },
   stamps: HU_STAMPS,
+  observations: HU_OBSERVATIONS,
   units: {
     days: '{count} nap',
     hours: '{count} óra',
