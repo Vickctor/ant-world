@@ -72,6 +72,8 @@ export interface SpeciesData {
    * the queen's eggs (and, from M2-01, the larvae's growth).
    */
   readonly dailyFoodMg: Readonly<Record<Caste, ResourceAmounts>>;
+  /** The share of a worker's daily food a worker of the resting reserve eats, 0 … 1 (M2-07g). */
+  readonly restingAppetite: number;
   /**
    * How keen a worker is on each kind of work by its age (docs/ARCHITECTURE.md "NPC-hangyák"):
    * the outside works and nursing (M2-02).
@@ -94,6 +96,8 @@ export class SpeciesProfile {
   readonly thermal: ThermalCurve;
   /** Days of wear a day outside the nest adds to an ant's age (M2-03). */
   readonly outsideWear: number;
+  /** The share of a worker's food a resting reserve worker eats (M2-07g, ADR-0048). */
+  readonly restingAppetite: number;
   readonly #lifespan: LifespanData;
   readonly #daily: Float64Array;
   readonly #affinity: Float64Array;
@@ -129,6 +133,7 @@ export class SpeciesProfile {
     this.thermal = brood.thermal;
     this.#lifespan = checkedLifespan(data);
     this.outsideWear = data.lifespan.outsideWear;
+    this.restingAppetite = checkedShare(data.id, 'resting appetite', data.restingAppetite);
     this.#daily = new Float64Array(CASTES.length * RESOURCES.length);
     for (const caste of CASTES) {
       for (const resource of RESOURCES) {
@@ -162,21 +167,30 @@ export class SpeciesProfile {
     return 1 / (1 + Math.exp(-(ageDays - mid) / width));
   }
 
-  /** mg of `resource` a whole population uses per biological day. */
-  colonyNeed(population: CasteCounts, resource: Resource): number {
+  /**
+   * mg of `resource` a whole population uses per biological day; `resting` of its workers
+   * rest as the reserve and eat only `restingAppetite` of a worker's share (M2-07g).
+   */
+  colonyNeed(population: CasteCounts, resource: Resource, resting = 0): number {
     let perDay = 0;
     for (const caste of CASTES)
       perDay += population.countBy(caste) * this.dailyNeed(caste, resource);
-    return perDay;
+    const idle = Math.min(Math.max(0, resting), population.countBy('worker'));
+    return perDay - idle * this.dailyNeed('worker', resource) * (1 - this.restingAppetite);
   }
 
   /**
    * mg of `resource` the colony uses per biological day, the larvae with the ants (M2-01): what
    * the meters measure the stores against.
    */
-  dailyUse(population: CasteCounts, brood: StageCounts | null, resource: Resource): number {
+  dailyUse(
+    population: CasteCounts,
+    brood: StageCounts | null,
+    resource: Resource,
+    resting = 0,
+  ): number {
     const larvae = brood ? brood.count(STAGE_LARVA) : 0;
-    return this.colonyNeed(population, resource) + larvae * this.larvaNeed(resource);
+    return this.colonyNeed(population, resource, resting) + larvae * this.larvaNeed(resource);
   }
 
   /** mg of `resource` one larva eats per biological day. */
@@ -223,4 +237,10 @@ function checkedLifespan(data: SpeciesData): LifespanData {
   }
   if (!(life.outsideWear >= 0)) throw new RangeError(`${data.id}: bad outside wear`);
   return life;
+}
+
+/** `value` if it is a share, 0 … 1; otherwise the species' data is wrong. */
+function checkedShare(id: string, what: string, value: number): number {
+  if (!(value >= 0 && value <= 1)) throw new RangeError(`${id}: bad ${what} ${value}`);
+  return value;
 }
