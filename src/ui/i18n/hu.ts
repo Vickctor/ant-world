@@ -387,6 +387,19 @@ export const hu = {
       unreadable: 'a böngésző tárhelye nem olvasható',
     },
   },
+  catchUp: {
+    title: {
+      replay: 'Utolérjük a kertet',
+      away: 'Amíg távol voltál',
+    },
+    body: {
+      replay: '{span} telt el. A hangyák most behozzák, amit közben tettek volna.',
+      away: '{span} telt el, amióta itt jártál. Most utánaszámolunk, mi történt a kertben és a fészekben.',
+    },
+    rested:
+      'Ebben a módban a kolónia legfeljebb {lived} távollétet él meg; a többi időt átpihente.',
+    progress: 'Az utánaszámolás állása',
+  },
   units: {
     days: '{count} nap',
     hours: '{count} óra',
@@ -471,7 +484,31 @@ export const hu = {
     state: 'Állapot',
     seed: 'Seed',
     hash: 'Állapot-hash',
-    gaps: 'Rések (eldobva)',
+    gaps: 'Rések',
+    away: {
+      title: 'Távollét',
+      jump: 'Előreugrás',
+      gaps: 'Rések',
+      discarded: 'Eldobva / lemaradt',
+      last: 'Legutóbbi',
+      mode: {
+        replay: '{span}, élőben',
+        away: '{span}, távollétben',
+      },
+      rested: 'Pihent (a korláton túl)',
+      steps: 'Lépések',
+      stepsOf: '{steps} × {step}',
+      cost: 'Számítás',
+      costIn: '{ms}, {slices} szeletben',
+      event: {
+        WeatherChanged: 'Időjárás-váltás',
+        FoodAppeared: 'Megjelent élelem',
+        FoodFound: 'Megtalált élelem',
+        AphidsFound: 'Megtalált levéltetvek',
+        AntHatched: 'Kikelt',
+        AntDeparted: 'Elment / elpusztult',
+      },
+    },
     clockBack: 'Óra-visszaugrás',
     clockAhead: 'Játékidő a gép órája előtt',
     lastRejection: 'Utolsó elutasítás',

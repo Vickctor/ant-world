@@ -114,7 +114,9 @@ hangyavilag/
                             PrivationPace, Aging, CorpseDecay (M2-03); később Mold
       labor/                WorkKind, JobBoard (+ Job), DemandPlanner, LaborAllocator, LaborModel, AgentLabor,
                             AntAgents (a hangyák munkaállapota), NpcBrain, ColonyLabor (a mentett munka),
-                            LaborSystems, LaborActivities, TripStats, WorldOps; később ThroughputLabor
+                            LaborSystems, LaborActivities, TripStats, WorldOps, TendingSwitch (M2-05)
+        away/               a távolléti munka (M2-05): ThroughputLabor, AwayStep, AwayCrew, AwayRoster,
+                            AwayDiscovery, AwayWork, AwayNursing, AwayTrips, DeedTally, AgentReseater
         brain/              az NpcBrain megbízásai (M2-02b): Errand, BrainKit (közös mozdulatok), BrainContext,
                             LaborPlaces, Lounging, Scouting, Foraging, Delivery, Tending, Cleaning, Nursing,
                             BroodCarrying
@@ -132,7 +134,7 @@ hangyavilag/
                             ColonyProjects (épülő fejlesztések), Observations (megfigyelések), DecisionNotes és
                             TemporaryDirectives (döntési jegyzetek és az ideiglenes eltolás)
       sim/                  Simulation, SimState, SimSystem, SystemScheduler, timing, Command, CommandHandler,
-                            CommandProcessor, CatchUpRun, AwayJournal, AgentReseater, RenderSnapshot,
+                            CommandProcessor, RenderSnapshot,
                             GameConfig, SaveGame, serialize, hydrate, parseSaveGame (+ saveFields,
                             parseSavedColony, parseSavedWorld, parseSavedLabor)
     application/
@@ -142,11 +144,14 @@ hangyavilag/
                             SelectionController (a kijelölt hangya, követés, átnevezés; M1-03)
       presenters/           Presenter, PresenterScheduler, ViewModelSource, HudPresenter, DebugPresenter, ViewPresenter,
                             SettingsPresenter, AntCardPresenter, DeparturesPresenter (halálhír-sorok, M2-03),
-                            LossesDebugPresenter, AwaySummaryPresenter, JournalPresenter, UpgradesPresenter,
+                            LossesDebugPresenter, CatchUpPresenter és AwayDebugPresenter (M2-05),
+                            AwaySummaryPresenter, JournalPresenter, UpgradesPresenter,
                             SavesPresenter (M2-04)
       saves/                SavesController (a mentések oldalának műveletei), saveSummary (M2-04)
       queries/              a port válaszai területenként (colonyAnswers, laborAnswers, BroodAnswers; M2-03)
-      loop/                 GameLoop, TimeKeeper, GapPolicy, DiscardGapPolicy (M2-05-ig), FrameStats, SampleWindow, loopTiming
+      loop/                 GameLoop, TimeKeeper, GapPolicy, DiscardGapPolicy (a mérőjelenetnek), FrameStats, SampleWindow, loopTiming
+      catchup/              a rés pótlása (M2-05): CatchUpGapPolicy, CatchUpPlan, CatchUpRun, AwayDriver,
+                            LocalAwayDriver, AwayJournal, AwayTally
       sim/                  TimedSystem (egy rendszer futásidejének mérése a panelnek)
       soil/                 SoilMeshSync (a változásnaplóból hálózási kérések, az eredmények a nézetnek)
       SimulationPort.ts  SimulationDriver.ts  LocalSimulationPort.ts  SnapshotBuffer.ts  SaveService.ts
@@ -588,24 +593,25 @@ minden képkocka:
 - A képkockánkénti mérést a `TimeKeeper` végzi, az eredményt mezőkben adja vissza, így a képkocka útvonalán nincs allokáció. A `GameLoop` lépteti a szimulációt a `SimulationDriver`-en keresztül.
 - Egy képkocka minden lépése a képkocka fali idejét kapja. A domain a fali időt csak napszakra és távollétre használja, ehhez ez elég pontos.
 - A mentés a még el nem lépett maradékot is tartja (`time.pendingMs`, 13-as séma, [ADR-0033](adr/0033-tavollet-szaballyal-meretkorlat-es-a-hurok-maradeka.md)). Betöltéskor a `GameLoop.resume` ezzel folytat, így a betöltött játék ugyanazokban a képkockákban lép, mint a meg nem szakított.
-- A rést az M2-05-ig a `DiscardGapPolicy` kezeli: eldobja, de számolja, és a debug panel mutatja. Utána a `CatchUpRun` szimulálja le, a fázis `offline` szabályát és a nehézségi korlátot betartva.
+- A rést az M2-05 óta a `CatchUpGapPolicy` pótolja (lásd lent), a fázis `offline` szabályát és a nehézségi korlátot betartva. A `DiscardGapPolicy` (eldobja, de számolja) a mérőjeleneté maradt.
 - **Szünet és sebesség** csak debug célra van: szünetben a képkockák és a HUD futnak tovább, de lépés nem történik. A sorba állított parancsok a következő lépésnél (például „Léptetés”) érvényesülnek.
 - **Hibák:** ha egy szimulációs lépés kivételt dob, a ciklus megáll, és egyszer jelez (`onFatal`), mert az állapot onnantól gyanús. Ha egy eseménykezelő dob kivételt, a ciklus fut tovább (`onHandlerError`).
 
 ### Réskezelés és távollét
 
-A hidegindítás és a háttérből visszatérő fül ugyanazt az ágat használja:
+A hidegindítás, a háttérből visszatérő fül és a debug panel előreugrása ugyanazt az ágat használja (M2-05, [ADR-0037](adr/0037-tavollet-visszajatszas-es-atereszto-munka.md)):
 
-1. `gap = max(0, a gép órája − a játék fali ideje)`. Hidegindításnál a `TimeKeeper.resumeFrom(a mentés fali ideje)` után az első képkocka adja, így a betöltés és a háttérből visszatérő fül ugyanaz az ág.
-2. `effective = min(gap, difficulty.maxAwayMs)`; a maradék „pihenés”, és az összefoglaló ezt ki is mondja.
-3. `stepMs = max(5 perc, effective / 8640)`, így a lépésszám még egy hónapnyi távollétnél is korlátos.
-4. Minden lépés megkapja a saját fali időbélyegét, így az éjszakai lassulás, az évszak és a hőmérséklet helyesen összegződik. A `CatchUpRun` a lépéshatárokat a véletlen világ réseihez igazítja (lásd lent).
-5. A futás időszeletekben történik (6 ms-os szeletek, 100 ms felett haladásjelzővel); kihalásnál korán megáll.
-6. Utána az `AgentReseater` a munkaelosztás szerint újra elhelyezi a hangyákat, a `DemandPlanner` pedig újra kiírja a feladatokat.
+1. A `TimeKeeper` résnek látja a hosszú képkockát, és a `GameLoop` átadja a `GapPolicy`-nak (`CatchUpGapPolicy`). Hidegindításnál a `TimeKeeper.resumeFrom(a mentés fali ideje)` után az első képkocka adja a rést, így a betöltés és a visszatérő fül ugyanaz az ág.
+2. A pótlandó idő a modell fali idejétől a gép órájáig tart. A `planCatchUp` dönt:
+   - **2 percig visszajátszás:** élő, 20 ms-os lépések, az események a felület buszára mennek.
+   - **Fölötte távollét:** a `DifficultyPolicy.maxAwayMs` korlátján túli részt a kolónia az elején pihenve tölti (`Simulation.rest`: csak a kert ideje, időjárása, élelme és levéltetvei mennek). A többi `max(5 perc, idő / 8640)` hosszú lépésekben fut (`Simulation.stepAway`), a `ThroughputLabor`-ral a sétáló hangyák helyett.
+3. Minden lépés megkapja a saját fali időbélyegét, így az éjszakai lassulás, az évszak és a hőmérséklet helyesen összegződik. A véletlen világ résekhez kötött húzása miatt a lépéshatárt nem kell a résekhez igazítani: az 5 perces lépés ugyanazt kapja, mint a 20 ms-os.
+4. A `CatchUpRun` 8 ms-os szeletekben fut, képkockánként egyben. 100 ms felett haladásjelző jelenik meg. Amíg tart, a hurok nem lép élőben, és a mentés vár.
+5. Utána a levéltetvek gondozása visszakerül a sétáló hangyákra (`TendingSwitch`), az `AgentReseater` a munkájuk helyére teszi a hangyákat, és a játék azonnal ment.
 
-A leszállás és az alapítás alatt a távolléti idő **nem telik** (`offline: 'frozen'`): a bevezető megvárja a játékost.
+A leszállás és az alapítás alatt a távolléti idő **nem telik** (`offline: 'frozen'`): a bevezető megvárja a játékost, a rés elvész.
 
-A távollét alatt a szimuláció eseményei nem a felület eseménybuszára mennek (nincs hang, nincs felugró ablak), hanem egy `AwayJournal`-ba. Ebből és a főkönyv előtte–utána különbségéből készül az „Amíg távol voltál…” összefoglaló, kódok és paraméterek formájában (időjárás, talált élelem, kikelt és elhullott hangyák, telelés). 15 percnél hosszabb távollét vagy fontos esemény esetén jelenik meg.
+Távollétben a szimuláció eseményei nem a felület eseménybuszára mennek (nincs hang, nincs felugró ablak), hanem egy `AwayJournal`-ba. Az M2-05-ben ez még csak fajtánként számlál (`AwayTally`, a debug panel mutatja). Az M2-06 ebből és a főkönyv előtte–utána különbségéből készíti az „Amíg távol voltál…” összefoglalót, kódok és paraméterek formájában (időjárás, talált élelem, kikelt és elhullott hangyák, telelés). Az összefoglaló 15 percnél hosszabb távollét vagy fontos esemény után jelenik meg.
 
 **Szünet:** a megalapozott kolóniánál nincs valódi szünet, a megnyitott ablakok sem állítják meg az időt; csak a „befagyasztott” fázisok és a debug panel.
 
@@ -661,7 +667,7 @@ A legkényesebb kérdés, hogy a távollét gyors kiszámítása ugyanoda vezess
 | `DemandPlanner`: milyen munka kell (behordás, levéltetű-gondozás, etetés, takarítás, ásás) | közös | közös |
 | `LaborAllocator`: hány dolgozó melyik munkára, a játékos arányaival súlyozva | közös | közös |
 | `WorldOps`: a fizikai hatások egyetlen kapuja | közös | közös |
-| **`LaborModel`: a munka végrehajtása** | `AgentLabor`: a hangyák tényleg odasétálnak | `ThroughputLabor`: dolgozók × teher ÷ útidő |
+| **`LaborModel`: a munka végrehajtása** | `AgentLabor`: a hangyák tényleg odasétálnak | `ThroughputLabor`: dolgozók × teher ÷ fajtánként becsült útidő |
 
 ```ts
 interface LaborModel { step(ctx: BrainContext): void }   // colony, food, events, tick, simMs, dtMs, bioMs
@@ -701,10 +707,19 @@ A munka modellállapot (`ColonyLabor`, 5-ös séma; a levéltetvekkel 6-os, az a
 **Szabály, ahol lehet; hangyák, ahol a tér számít** ([ADR-0033](adr/0033-tavollet-szaballyal-meretkorlat-es-a-hurok-maradeka.md)):
 
 - Ahol a hely nem számít (dajkálás, petézés, fejlődés, fogyasztás, párolgás, később az elhullás), a hatás szabály, és a hangyák csak a létszámot adják. Élőben és távollétben ugyanaz a kód fut. A dajkálás hatása például a `Brood.care`.
-- Ahol a tér számít (gyűjtés, levéltetű-gondozás, takarítás, a fiókák áthordása, később az ásás), a hangyák az igazság, és a `ThroughputLabor` a mért útidőkből számol. A kalibrációs teszt ezeket veti össze.
+- Ahol a tér számít (gyűjtés, levéltetű-gondozás, takarítás, a fiókák áthordása, később az ásás), a hangyák az igazság, és a `ThroughputLabor` a fajtánként becsült útidőkből számol (ADR-0037 pontosítja). A kalibrációs teszt ezeket veti össze.
 - Minden lépés megnevezi, melyik fajta munkát vagy szabályt hoz, és mi a távolléti párja.
 
-Az útidő nem hangolt állandó: a `TripStats` a kolónia saját élő játékából méri (mozgóátlag), és ha még nincs adat, a `Pathfinder` távolságából becsül. Egy **kalibrációs teszt** 10, 50, 150 és 300 hangyás kolóniákon fél órát futtat mindkét módban ugyanabból a mentésből, és elvárja, hogy a behordott mennyiség ±25%-on, a mérők és a fiókák ±10%-on belül egyezzenek. A `tools/calibrate.ts` az eltérésből újraszámolja a hatékonysági tényezőket.
+**A távolléti munka** (M2-05, [ADR-0037](adr/0037-tavollet-visszajatszas-es-atereszto-munka.md), `domain/labor/away`): a `ThroughputLabor` lépésenként:
+
+- rangsorolja a dolgozókat (`AwayCrew`), és az elosztó felső határáig kiküldi őket;
+- beosztja őket a munkákra a játékos arányai és az élő pontszám szerint (`AwayRoster`);
+- a felderítők idejéből megtalálja az élelmet és a levéltetveket (`AwayDiscovery`);
+- elvégzi a behordást, a fejést és a takarítást (`AwayWork`), a dajkálást (`AwayNursing`), és az életrajzokba írja a tetteket (`DeedTally`).
+
+Az útidőt fajtánként, a részekből becsüli (`AwayTrips`): út a faj sebességével, harapás vagy ivás, felmászás, lerakás. A `TripStats` mért átlaga ehhez nem jó, mert a fajtákat összemossa (alma kb. 130 s, keksz kb. 50 s). A `TripStats` az élő játéknak megmarad.
+
+A **kalibrációs teszt** ugyanabból a mentésből fél órát futtat mindkét módban. Elvárja, hogy a behordott élelem, a kihordott hulladék és az etetések ±25%-on, a fuvarok ±35%-on, a fiókák ±10%-on belül egyezzenek. A `pnpm test` 10 és 50 dolgozón futtatja. A `pnpm calibrate` (`tools/calibrate.ts`) 10, 50, 150 és 300 dolgozón, három seeddel futtatja, és kiírja, mekkora hatékonyságnál lenne az átlag 1 (`content/balance/away.ts`).
 
 ## NPC-hangyák
 
@@ -953,7 +968,7 @@ interface SimulationPort {
 }
 type Query = { type: 'Time' } | { type: 'StateHash' };  // szerializálható kérések
 
-interface SimulationDriver {                          // csak a GameLoop (és később a CatchUpRun) látja
+interface SimulationDriver {                          // csak a GameLoop és a CatchUpRun látja
   readonly stepMs: number; step(wall: EpochMs): void; flushEvents(): void;
 }
 ```
@@ -1104,7 +1119,7 @@ Célértékek közepes minőségen, integrált grafikás laptopon, kb. 1080p fel
 | Rajzolási hívás | ≤ 60–80, nézetenként: felszínen terep kb. 4, fű 2–4, növények és kövek kb. 10, háttér 2–3, csapadék 1; szeletben talaj kb. 20; mindkettőben hangyák 1–2, fiókák és tárgyak 3–5 |
 | Háromszög | ≤ 300 ezer (300 hangya × kb. 350, közeli részletes szint a legközelebbi kb. 30-nak; szelet ≤ 70 ezer; terep, fű és növények ≤ 120 ezer) |
 | NPC-tick | átlag ≤ 2 ms, p99 ≤ 4 ms 300 hangyánál; gazdaság ≤ 0,3 ms |
-| Távollét | 72 óra kiszámítása ≤ 150 ms |
+| Távollét | 72 óra kiszámítása ≤ 150 ms (M2-05: 300 dolgozóval kb. 60 ms; `tests/scenario/catchUpPerf.test.ts`) |
 | Hálózás | ≤ 1,5 ms / chunk a workerben; képkockánként legfeljebb 2 chunk feltöltése |
 | Felbontás | DPR-plafon fokozatonként 1,0 / 1,25 / 1,5; dinamikus felbontás 0,7–1,0 a képkockaidő mozgóátlaga alapján |
 | Memória | heap < 120 MB; a tick és a képkocka útvonalán nincs allokáció (előre lefoglalt pufferek, objektumkészletek) |

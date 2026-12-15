@@ -24,9 +24,10 @@ import { LaborActivities } from '@domain/labor/LaborActivities';
 import { LaborAllocator } from '@domain/labor/LaborAllocator';
 import { LaborPlanSystem, NpcSystem, type Pacer } from '@domain/labor/LaborSystems';
 import { NpcBrain } from '@domain/labor/NpcBrain';
+import { TendingSwitch } from '@domain/labor/TendingSwitch';
 import { TripStats } from '@domain/labor/TripStats';
 import type { WorkShares } from '@domain/labor/WorkShares';
-import { ColonyWorldOps, foodNatures } from '@domain/labor/WorldOps';
+import { ColonyWorldOps, foodNatures, type WorldOps } from '@domain/labor/WorldOps';
 import { Occupancy } from '@domain/nav/Occupancy';
 import type { Pathfinder } from '@domain/nav/Pathfinder';
 import type { SimSystem } from '@domain/sim/SimSystem';
@@ -34,13 +35,13 @@ import type { NestBlueprint } from '@domain/soil/NestBlueprint';
 import type { VoxelGrid } from '@domain/soil/VoxelGrid';
 import type { SpeciesProfile } from '@domain/species/SpeciesProfile';
 import type { AphidColonies } from '@domain/world/AphidColony';
-import type { AphidTending } from '@domain/world/AphidSystem';
 import type { GardenGround } from '@domain/world/GardenGround';
 import type { MarkRegistry } from '@domain/world/MarkRegistry';
 import type { PlantNav } from '@domain/world/PlantNav';
 import { REGION_NEST } from '@domain/world/Region';
 import type { SurfaceFood } from '@domain/world/SurfaceFood';
 import type { Zone } from '@domain/world/Zone';
+import { type AwayLabor, type AwayLaborInput, createAwayLabor } from './awayLabor';
 import { joinGraphs, type LaborGraphs, seatsOf } from './laborGraphs';
 import { colonyPlaces } from './laborPlaces';
 
@@ -78,8 +79,12 @@ export interface ColonyWork {
   readonly activities: LaborActivities;
   /** The garden's plants the ants climb, by their index in the blueprint (M1-07). */
   readonly plants: readonly PlantNav[];
-  /** How many ants tend each plant's aphids now. */
-  readonly tending: AphidTending;
+  /** How many ants tend each plant's aphids now: the walking ants, or the time-away labour. */
+  readonly tending: TendingSwitch;
+  /** The work while the colony is away (M2-05): the labour that stands in for the ants. */
+  readonly away: AwayLabor;
+  /** What the work brought in and carried out (not saved; the calibration's measure). */
+  readonly tally: ColonyWorldOps['tally'];
   /** Where the aphids sit on each plant, for the view (`AphidColonyInfo.seats`). */
   readonly aphidSeats: readonly Float32Array[];
   /** The ants (every NPC period) and the demand planner (every second). */
@@ -97,14 +102,10 @@ export function createColonyLabor(input: ColonyLaborInput): ColonyWork {
   const world = joinGraphs(ground, input.blueprint, input.nest);
   const places = colonyPlaces(input, world.nest, world.surface, world.plantPlaces);
   const labor = laborState(input, world);
-  const planner = new DemandPlanner(
-    foodNatures(FOOD_BALANCE.kinds),
-    LABOR_BALANCE,
-    APHID_BALANCE,
-    ground.blueprint.plants,
-    ground.blueprint.midden,
-  );
-  const brain = colonyBrain(input, world, labor, planner, places);
+  const planner = demandPlanner(input);
+  const allocator = laborAllocator(input);
+  const ops = worldOps(input);
+  const brain = colonyBrain(input, world, labor, { planner, places, allocator, ops });
   const placeNew = newcomerPlacer(input, labor, brain, places);
   const { agents } = labor;
   if (input.saved) labor.restore(input.saved, placeNew);
@@ -130,7 +131,9 @@ export function createColonyLabor(input: ColonyLaborInput): ColonyWork {
     paths: world.paths,
     activities: new LaborActivities(labor, live, food, input.nest, input.zones),
     plants: world.plants,
-    tending: agents,
+    tending: new TendingSwitch(agents),
+    tally: ops.tally,
+    away: awayLabor(input, { labor, allocator, planner, ops, brain, places, live }, world),
     aphidSeats: world.plants.map((nav) => seatsOf(nav.stem)),
     systems: [
       new NpcSystem(live, brainContext(input), WEATHER_BALANCE.shelter, input.pacer ?? null),
@@ -161,40 +164,85 @@ function laborState(input: ColonyLaborInput, world: LaborGraphs): ColonyLabor {
   });
 }
 
+/** The time-away labour on the colony's own jobs, trip parts and world operations (M2-05). */
+function awayLabor(
+  input: ColonyLaborInput,
+  shared: Pick<
+    AwayLaborInput,
+    'labor' | 'allocator' | 'planner' | 'ops' | 'brain' | 'places' | 'live'
+  >,
+  world: LaborGraphs,
+): AwayLabor {
+  return createAwayLabor({
+    ...shared,
+    surface: world.surface,
+    garden: input.ground.blueprint,
+    pacer: input.pacer ?? null,
+    rng: input.rng,
+  });
+}
+
+/** What the colony wants of the garden's work. */
+function demandPlanner(input: ColonyLaborInput): DemandPlanner {
+  const { blueprint } = input.ground;
+  return new DemandPlanner(
+    foodNatures(FOOD_BALANCE.kinds),
+    LABOR_BALANCE,
+    APHID_BALANCE,
+    blueprint.plants,
+    blueprint.midden,
+  );
+}
+
+/** Who works where (shared by the walking ants and the time-away labour, M2-05). */
+function laborAllocator(input: ColonyLaborInput): LaborAllocator {
+  const { ground } = input;
+  return new LaborAllocator(
+    input.species,
+    input.needs,
+    LABOR_BALANCE,
+    { x: ground.blueprint.entrance.x, z: ground.blueprint.entrance.z },
+    ground.blueprint.plants,
+    ground.blueprint.midden,
+  );
+}
+
+/** The one gate the colony's work changes the world through, live and away. */
+function worldOps(input: ColonyLaborInput): ColonyWorldOps {
+  const { colony } = input;
+  return new ColonyWorldOps(
+    input.food,
+    input.aphids,
+    colony.stores,
+    colony.waste,
+    foodNatures(FOOD_BALANCE.kinds),
+    colony.corpses,
+  );
+}
+
 /** The ants' minds, acting on the colony's world. */
 function colonyBrain(
   input: ColonyLaborInput,
   world: LaborGraphs,
   labor: ColonyLabor,
-  planner: DemandPlanner,
-  places: LaborPlaces,
+  shared: {
+    readonly planner: DemandPlanner;
+    readonly places: LaborPlaces;
+    readonly allocator: LaborAllocator;
+    readonly ops: WorldOps;
+  },
 ): NpcBrain {
-  const { ground, colony } = input;
   const { agents, moves, route } = labor;
   return new NpcBrain({
     agents,
     moves,
     route,
-    allocator: new LaborAllocator(
-      input.species,
-      input.needs,
-      LABOR_BALANCE,
-      { x: ground.blueprint.entrance.x, z: ground.blueprint.entrance.z },
-      ground.blueprint.plants,
-      ground.blueprint.midden,
-    ),
-    planner,
+    allocator: shared.allocator,
+    planner: shared.planner,
     jobs: labor.jobs,
     trips: labor.trips,
-    ops: new ColonyWorldOps(
-      input.food,
-      input.aphids,
-      colony.stores,
-      colony.waste,
-      foodNatures(FOOD_BALANCE.kinds),
-      colony.corpses,
-    ),
-    places,
+    ops: shared.ops,
+    places: shared.places,
     surface: world.surface,
     balance: {
       ...LABOR_BALANCE,

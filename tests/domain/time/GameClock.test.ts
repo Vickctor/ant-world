@@ -82,4 +82,20 @@ describe('GameClock', () => {
     expect(clock.worldMs).toBe(50_100 + 100 * 600 + 10_000);
     expect(() => clock.advance(simMs(100), 1, epochMs(60_300), 0.5)).toThrow(RangeError);
   });
+
+  it('lets the wall and the garden’s time go on while the colony rests (M2-05)', () => {
+    const clock = new GameClock();
+    clock.advance(simMs(20), 20, epochMs(60_000), 2);
+    const before = clock.state();
+    clock.rest(epochMs(3_660_000), 2);
+    expect([clock.tick, clock.simMs, clock.bioMs]).toEqual([
+      before.tick,
+      before.simMs,
+      before.bioMs,
+    ]);
+    expect(clock.wallMs).toBe(3_660_000);
+    expect(clock.worldMs).toBe(before.worldMs + 3_600_000 * 2);
+    expect(() => clock.rest(epochMs(1_000))).toThrow(RangeError);
+    expect(() => clock.rest(epochMs(3_700_000), 0)).toThrow(RangeError);
+  });
 });

@@ -127,7 +127,7 @@ export class AgentLabor implements LaborModel {
   }
 
   step(ctx: BrainContext): void {
-    this.#followPopulation(ctx);
+    this.settle(ctx.colony);
     const layings = ctx.colony.brood.layings;
     if (layings !== this.#layings) {
       if (this.#layings >= 0) this.#layUntilMs = ctx.simMs + this.#layShowMs;
@@ -145,7 +145,7 @@ export class AgentLabor implements LaborModel {
       if (moves.region[i] !== REGION_NEST) agents.ants[i]?.life.outside(ctx.dtBio, ctx.bioMs);
     }
     // An ant that walked off for good in this step frees its slot at once.
-    this.#followPopulation(ctx);
+    this.settle(ctx.colony);
     this.#brain.census(ctx.colony);
     this.writeSnapshot(ctx.tick, ctx.simMs, ctx.colony.corpses);
   }
@@ -153,13 +153,14 @@ export class AgentLabor implements LaborModel {
   /**
    * Matches the slots to the colony's ants when the population changed (M2-01, M2-03): the
    * ants that are gone free their slots, the new ones get the next slots, in the population's
-   * order, and start in the brood chamber.
+   * order, and start in the brood chamber. Also after a catch-up (M2-05), before the ants are
+   * put back to work.
    */
-  #followPopulation(ctx: BrainContext): void {
-    const { population } = ctx.colony;
+  settle(colony: Colony): void {
+    const { population } = colony;
     if (population.version === this.#population) return;
     this.#population = population.version;
-    this.#freeGone(ctx.colony);
+    this.#freeGone(colony);
     const { agents, moves, jobs } = this.#labor;
     jobs.recount(agents.job, agents.count);
     const ants = population.agents;

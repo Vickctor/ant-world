@@ -6,6 +6,13 @@ import type { SimSystem, SystemContext } from './SimSystem';
 
 type MutableContext = { -readonly [K in keyof SystemContext]: SystemContext[K] };
 
+/**
+ * What runs in place of a system during a catch-up step (M2-05, ADR-0037), by system id: another
+ * system (the time-away labour for the walking ants), or null for nothing. A system without a
+ * stand-in runs itself.
+ */
+export type AwayStandIns = Readonly<Record<string, SimSystem | null>>;
+
 /** When a system last ran, in motion and biological time; part of the save. */
 export interface SystemTiming {
   readonly simMs: number;
@@ -70,6 +77,35 @@ export class SystemScheduler implements Hashable {
       context.dtSim = simMs(now - (this.#lastSimMs[i] ?? 0));
       context.dtBio = bioMs(nowBio - (this.#lastBioMs[i] ?? 0));
       system.update(context);
+      this.#lastSimMs[i] = now;
+      this.#lastBioMs[i] = nowBio;
+    }
+  }
+
+  /**
+   * One catch-up step (M2-05, ADR-0037): every system runs once, in its order, with the time
+   * since its last run, or its stand-in does, or (null) nothing; either way it counts as run
+   * now, so live play goes on from here with an ordinary step.
+   */
+  runAway(state: SimState, events: EventSink, standIns: AwayStandIns): void {
+    const clock = state.clock;
+    const now = clock.simMs;
+    const nowBio = clock.bioMs;
+    const context = this.#contextFor(state, events);
+    context.tick = clock.tick;
+    context.simMs = now;
+    context.bioMs = nowBio;
+    context.wallMs = clock.wallMs;
+    for (let i = 0; i < this.#systems.length; i++) {
+      const system = this.#systems[i];
+      if (system === undefined) continue;
+      const standIn = standIns[system.id];
+      const runner = standIn === undefined ? system : standIn;
+      if (runner) {
+        context.dtSim = simMs(now - (this.#lastSimMs[i] ?? 0));
+        context.dtBio = bioMs(nowBio - (this.#lastBioMs[i] ?? 0));
+        runner.update(context);
+      }
       this.#lastSimMs[i] = now;
       this.#lastBioMs[i] = nowBio;
     }

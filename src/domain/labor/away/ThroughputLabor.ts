@@ -1,0 +1,190 @@
+import type { WeatherKind } from '../../climate/Weather';
+import type { Colony } from '../../colony/Colony';
+import type { SimSystem, SystemContext } from '../../sim/SimSystem';
+import { NPC_PERIOD_MS } from '../../sim/timing';
+import type { AphidTending } from '../../world/AphidSystem';
+import type { SurfaceFood } from '../../world/SurfaceFood';
+import type { ColonyLabor } from '../ColonyLabor';
+import type { LaborAllocator } from '../LaborAllocator';
+import type { Pacer } from '../LaborSystems';
+import { AwayCrew } from './AwayCrew';
+import type { AwayDiscovery } from './AwayDiscovery';
+import type { AwayNursing } from './AwayNursing';
+import type { AwayRoster } from './AwayRoster';
+import type { AwayStep } from './AwayStep';
+import type { AwayWork } from './AwayWork';
+import { DeedTally } from './DeedTally';
+
+export interface ThroughputParts {
+  readonly labor: ColonyLabor;
+  readonly allocator: LaborAllocator;
+  readonly roster: AwayRoster;
+  readonly work: AwayWork;
+  readonly nursing: AwayNursing;
+  readonly discovery: AwayDiscovery;
+  /** Weather that keeps the ants in (M1-09). */
+  readonly shelter: readonly WeatherKind[];
+  /** How fast the hungry or thirsty ants walk (M2-03). */
+  readonly pacer: Pacer | null;
+  /** Share of their time the outside workers spend outside the nest: it wears them (M2-03). */
+  readonly outsideTimeShare: number;
+}
+
+/**
+ * The time-away labour (docs/ARCHITECTURE.md "Munka: élőben és távollétben", ADR-0033,
+ * ADR-0037): it stands in for the walking ants during a catch-up step. The shared allocator
+ * says how many go out (fewer at night, none in rain or the midday rest) and how many nurse;
+ * the roster puts the outside workers on the jobs as the player's shares and marks allow;
+ * the scouts find food and aphids; the works bring in what workers × load ÷ trip time gives;
+ * the nurses' count sets the brood's care. Everything acts through the same `WorldOps`, posts
+ * the same jobs and tells the same events as live play.
+ *
+ * The ants' own stories follow (M2-03): the deeds go to the ants of each work in turn, and
+ * the time outside wears the ones that went out. A very old ant of kid mode leaves at once.
+ */
+export class ThroughputLabor implements SimSystem, AphidTending {
+  readonly id = 'npc';
+  readonly periodMs = NPC_PERIOD_MS;
+  readonly #parts: ThroughputParts;
+  readonly #crew = new AwayCrew();
+  readonly #deeds = new DeedTally();
+  readonly #group = { first: 0, count: 0, fromYoungest: false };
+  #step: AwayStep | null = null;
+
+  constructor(parts: ThroughputParts) {
+    this.#parts = parts;
+  }
+
+  /** Starts a catch-up afresh: nothing found, carried or owed yet. */
+  begin(): void {
+    const { discovery, work, nursing } = this.#parts;
+    discovery.reset();
+    work.reset();
+    nursing.reset();
+    this.#deeds.reset();
+  }
+
+  /** The workers in the allocator's order, as the last step ranked them (the reseater's). */
+  get crew(): AwayCrew {
+    return this.#crew;
+  }
+
+  /** Who worked where in the last step (the reseater puts the ants there). */
+  get roster(): AwayRoster {
+    return this.#parts.roster;
+  }
+
+  /** How many stand tending plant `plant`'s aphids (`AphidSystem`, while catching up). */
+  tendersAt(plant: number): number {
+    return this.#parts.work.tenders[plant] ?? 0;
+  }
+
+  update(context: SystemContext): void {
+    const { colony, food, aphids, shares, marks, weather, day } = context.state;
+    if (!colony || !food) return;
+    const { labor, allocator, roster, pacer } = this.#parts;
+    const step = this.#fill(colony, food, context);
+    step.aphids = aphids;
+    step.marks = marks;
+    const sheltering =
+      (weather !== null && this.#parts.shelter.includes(weather.kind)) ||
+      (day?.middayRest ?? false);
+    step.pace = pacer ? pacer.paceOf(colony) : 1;
+    if (!sheltering) this.#farewells(step);
+    const crew = this.#crew;
+    crew.rank(colony);
+    const cap =
+      sheltering || crew.count === 0
+        ? 0
+        : allocator.outsideCap(colony, labor.jobs, day?.outsideShare ?? 1);
+    // The scouts' news first: what they find is worked on for the rest of the step.
+    const { discovery, work } = this.#parts;
+    work.begin();
+    roster.plan(step, cap, shares);
+    discovery.search(step, roster.counts.scouts, step.dtMs);
+    for (let k = 0; k < discovery.foundCount; k++) work.firstLoad(step, discovery.foundId(k));
+    if (discovery.foundCount > 0) {
+      discovery.announce(step);
+      roster.plan(step, cap, shares);
+    }
+    work.work(step, roster, discovery);
+    const available = sheltering ? crew.count : Math.max(0, crew.count - cap);
+    const wanted = allocator.nursesWanted(colony);
+    const feedings = this.#parts.nursing.nurse(colony, available, wanted, step.dtMs);
+    this.#tell(step, Math.min(wanted, available), feedings);
+  }
+
+  /** The step's world, in the one object the parts share. */
+  #fill(colony: Colony, food: SurfaceFood, context: SystemContext): AwayStep {
+    const labor = this.#parts.labor;
+    if (this.#step === null) {
+      this.#step = {
+        colony,
+        food,
+        aphids: null,
+        marks: null,
+        jobs: labor.jobs,
+        events: context.events,
+        dtMs: 0,
+        bioMs: 0,
+        dtBio: 0,
+        pace: 1,
+      };
+    }
+    const step = this.#step;
+    step.colony = colony;
+    step.food = food;
+    step.jobs = labor.jobs;
+    step.events = context.events;
+    step.dtMs = context.dtSim;
+    step.bioMs = context.bioMs;
+    step.dtBio = context.dtBio;
+    return step;
+  }
+
+  /** Kid mode's very old ants leave (M2-03): the weather lets them out, so they go. */
+  #farewells(step: AwayStep): void {
+    const { colony } = step;
+    const ants = colony.population.agents;
+    for (let i = ants.length - 1; i >= 0; i--) {
+      const ant = ants[i];
+      if (ant?.leaving) colony.lose(ant, 'farewell', step.bioMs, 0, step.events);
+    }
+  }
+
+  /**
+   * The life stories (M2-03): the deeds to the ants of each work, the oldest out first as the
+   * roster sent them, the youngest nursing; the time outside to those that went out.
+   */
+  #tell(step: AwayStep, nurses: number, feedings: number): void {
+    const counts = this.#parts.roster.counts;
+    const done = this.#parts.work.done;
+    const haulers = Math.round(counts.of('haul'));
+    const tenders = Math.round(counts.of('tendAphids'));
+    const cleaners = Math.round(counts.of('cleanNest'));
+    this.#deed('loads', done.loads, 0, haulers, false, step.bioMs);
+    this.#deed('milkings', done.milkings, haulers, tenders, false, step.bioMs);
+    this.#deed('cleanings', done.cleanings, haulers + tenders, cleaners, false, step.bioMs);
+    this.#deed('feedings', feedings, 0, Math.round(nurses), true, step.bioMs);
+    const crew = this.#crew;
+    const out = Math.min(crew.count, Math.round(counts.outside));
+    const wear = step.dtBio * this.#parts.outsideTimeShare;
+    if (!(wear > 0)) return;
+    for (let r = 0; r < out; r++) crew.at(r)?.life.outside(wear, step.bioMs);
+  }
+
+  #deed(
+    deed: 'loads' | 'milkings' | 'cleanings' | 'feedings',
+    amount: number,
+    first: number,
+    count: number,
+    fromYoungest: boolean,
+    bioMs: number,
+  ): void {
+    const group = this.#group;
+    group.first = first;
+    group.count = Math.min(count, Math.max(0, this.#crew.count - first));
+    group.fromYoungest = fromYoungest;
+    this.#deeds.add(deed, amount, group, this.#crew, bioMs);
+  }
+}

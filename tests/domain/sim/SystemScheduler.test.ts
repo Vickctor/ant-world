@@ -112,4 +112,29 @@ describe('SystemScheduler', () => {
     scheduler.restoreTimings({}, { simMs: 4_000, bioMs: 80_000 });
     expect(scheduler.timings()).toEqual({ new: { simMs: 4_000, bioMs: 80_000 } });
   });
+
+  it('runs every system once with all the time of a catch-up step, or its stand-in (M2-05)', () => {
+    const every = probe('every-step', BASE_STEP_MS);
+    const npc = probe('npc', NPC_PERIOD_MS);
+    const economy = probe('economy', ECONOMY_PERIOD_MS);
+    const standIn = probe('npc', NPC_PERIOD_MS);
+    const scheduler = new SystemScheduler([every, npc, economy], BASE_STEP_MS);
+    const state = runTicks(scheduler, createState(), 3, 20);
+    every.calls.length = 0;
+    npc.calls.length = 0;
+    economy.calls.length = 0;
+    state.clock.advance(simMs(300_000), 20, epochMs(300_000));
+    scheduler.runAway(state, new RecordingSink(), { npc: standIn, economy: null });
+    expect(every.calls).toEqual([{ tick: 4, dtSim: 300_000, dtBio: 6_000_000 }]);
+    // The walking ants' system did not run, its stand-in did, with the time since the ants'
+    // last run; the economy stood still, and counts as run now.
+    expect(npc.calls).toEqual([]);
+    expect(standIn.calls).toEqual([{ tick: 4, dtSim: 300_060, dtBio: 6_001_200 }]);
+    expect(economy.calls).toEqual([]);
+    expect(scheduler.timings()).toEqual({
+      'every-step': { simMs: 300_060, bioMs: 6_001_200 },
+      npc: { simMs: 300_060, bioMs: 6_001_200 },
+      economy: { simMs: 300_060, bioMs: 6_001_200 },
+    });
+  });
 });

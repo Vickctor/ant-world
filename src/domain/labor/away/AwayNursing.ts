@@ -1,0 +1,73 @@
+import { BROOD_STAGES, type BroodStage } from '../../colony/Brood';
+import type { Colony } from '../../colony/Colony';
+
+/** Nursing while the colony is away (content/balance/labor.ts, away.ts). */
+export interface NursingBalance {
+  /** A nurse's round: filling its crop, walking to the young, feeding (ms). */
+  readonly roundMs: number;
+  /** Carrying young to the other brood chamber and coming back (ms). */
+  readonly carryTripMs: number;
+  /** At most this share of the nurses carries young at once (at least one). */
+  readonly carryShare: number;
+  /** How many young of each stage a nurse carries at once. */
+  readonly carry: Readonly<Record<BroodStage, number>>;
+  /** The queen's own nurses: they feed her, not the young. */
+  readonly queenNurses: number;
+}
+
+/**
+ * Nursing while the colony is away (M2-02, M2-05; ADR-0033): its effect is a rule already
+ * (`Brood.care`, the nurses ÷ those wanted, as live), so only the count is told here, and the
+ * feedings for the life stories. Carrying the young to their chamber is spatial work: the
+ * carriers move packets of them at the pace of their trips, oldest cohort first, as live.
+ */
+export class AwayNursing {
+  readonly #balance: NursingBalance;
+  /** Packets carried in part, for the next step. */
+  #carryOwed = 0;
+
+  constructor(balance: NursingBalance) {
+    this.#balance = balance;
+  }
+
+  reset(): void {
+    this.#carryOwed = 0;
+  }
+
+  /**
+   * Tells the brood how many nurse (`available` workers stay in; the youngest nurse, as many as
+   * wanted) and carries the young for `dtMs`. Returns the feedings done (a fraction).
+   */
+  nurse(colony: Colony, available: number, wanted: number, dtMs: number): number {
+    const nurses = Math.max(0, Math.min(wanted, available));
+    const brood = colony.brood;
+    brood.setNursing(nurses, wanted);
+    this.#carry(colony, nurses, dtMs);
+    if (brood.total <= 0) return 0;
+    const feeding = Math.max(0, nurses - (colony.queen ? this.#balance.queenNurses : 0));
+    return (feeding * dtMs) / this.#balance.roundMs;
+  }
+
+  /** The nurses that carry move packets of young lying in the wrong chamber. */
+  #carry(colony: Colony, nurses: number, dtMs: number): void {
+    const brood = colony.brood;
+    const b = this.#balance;
+    if (nurses <= 0 || brood.misplaced() < 0) {
+      this.#carryOwed = 0;
+      return;
+    }
+    const carriers = Math.min(nurses, Math.max(1, Math.ceil(nurses * b.carryShare)));
+    let packets = this.#carryOwed + (carriers * dtMs) / b.carryTripMs;
+    while (packets >= 1) {
+      const k = brood.misplaced();
+      if (k < 0) break;
+      const stage = brood.stageAt(k);
+      const per = b.carry[BROOD_STAGES[stage] ?? 'egg'];
+      const wanted = Math.floor(packets) * per;
+      const moved = brood.move(stage, brood.zoneAt(k), brood.siteOf(stage), wanted);
+      if (moved <= 0) break;
+      packets -= Math.ceil(moved / per);
+    }
+    this.#carryOwed = brood.misplaced() >= 0 ? Math.max(0, Math.min(packets, 1)) : 0;
+  }
+}

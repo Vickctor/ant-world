@@ -316,11 +316,27 @@ A kert, a kolónia és az irányítás egy előre kiásott fészekkel készül e
     - **Tartós tárhely:** minden indulás után kéri, amíg a böngésző meg nem adja; tartósság nélkül a beállítások exportot javasolnak.
     - **Távollét:** az import és a visszatöltés óta eltelt idő távollét; az M2-05-ig eldobott rés, így a kolónia pótlás nélkül folytatódik.
     - **Tesztek:** a napi másolatok terve, az archívum (lista, visszatöltés, csere, import, sérült fájl, 1-es adatbázis frissítése), a `SavesController`, a `SavesPresenter`, a parancs utáni mentés; füstteszt az exportra és importra, a csere előtti állapot visszahozására, a régebbi másolatra visszalépésre és a helyreállító oldalra.
-- [ ] **M2-05 Távollét** · `m2-05-catch-up`
+- [x] **M2-05 Távollét** · `m2-05-catch-up`
   - `ThroughputLabor` (gyűjtés, levéltetű-gondozás, dajkálás, takarítás), `CatchUpRun` időszeletelve és a résekhez igazítva, haladásjelző, `AgentReseater`, nehézség szerinti korlát, kalibrációs teszt és `tools/calibrate.ts`.
   - A távollét elve ([ADR-0033](adr/0033-tavollet-szaballyal-meretkorlat-es-a-hurok-maradeka.md)): a szabályok közösek; távolléti párt csak a térbeli munkák kapnak (gyűjtés, levéltetű-gondozás, takarítás, áthordás), a mért útidőből.
   - Elfogadás: a kalibrációs teszt ±25%-on belül; 72 óra kiszámítása ≤ 150 ms; élőben és távollétben ugyanaz az időjárás és élelem.
   - Kipróbálás: a debug panelen 8 órát ugrasz előre; hihető állapot fogad.
+  - Eredmény: [ADR-0037](adr/0037-tavollet-visszajatszas-es-atereszto-munka.md). Az elfogadási feltételek teljesülnek:
+    - kalibráció: `tests/scenario/calibration.test.ts`; a teljes táblázat a `pnpm calibrate`-tel, az élelem 0,92–1,09;
+    - 72 óra 300 dolgozóval kb. 60 ms: `tests/scenario/catchUpPerf.test.ts`;
+    - ugyanaz az időjárás és élelem: `tests/scenario/catchUp.test.ts`.
+    - **A rés:**
+      - 2 percig élő visszajátszás, fölötte távollét 5 perces (legfeljebb 8640) lépésekben;
+      - a módonkénti korláton túli részt a kolónia az elején átpihenti, közben a kert ideje megy (gyerek 24 óra, normál 3 nap, valósághű nincs korlát);
+      - a leszállás és az alapítás alatt a rés elvész.
+    - **Futás:** 8 ms-os szeletek, 100 ms után haladásjelző („Utolérjük a kertet”). Közben nincs élő lépés és mentés, a végén azonnal ment. Az események távollétben a naplóba mennek, nem a felületre.
+    - **Távolléti munka** (`domain/labor/away`): beosztás a játékos arányai és az élő pontszám szerint; felderítés a mért távolsággörbével; behordás, fejés, takarítás (előbb a tetemek); dajkálás szabállyal és áthordás csomagokban; az életrajzok tettei sorban a munka hangyáihoz.
+    - **Útidő:** fajtánként, a részekből (út, harapás vagy ivás, felmászás, lerakás), nem a `TripStats` kevert átlagából; ez az ADR-0033 pontosítása.
+    - **Visszahelyezés:** a pótlás után a gyűjtők a bejárat és a munkájuk között, a fejők a növénynél, a felderítők a járőrpontokon, a dajkák a fiókakamrában állnak.
+    - **Debug:** „Távollét” csoport: előreugrás 2 perccel, 1 és 8 órával, 1 és 3 nappal; a rések, az eldobott idő, a legutóbbi pótlás módja, lépései, költsége és eseményei.
+    - **Mentés:** nincs sémaváltás.
+    - **Rendrakás:** a `DebugPresenter` 400 sor alá került (a nézetmodellek a `debugModels`-ben), lekerült a régi túllépések listájáról.
+    - **Távolléti pár:** ez a lépés maga a pár. A gyűjtés, a fejés, a takarítás és az áthordás áteresztő munka (`AwayWork`, `AwayNursing`), a többi szabály közös kóddal.
 - [ ] **M2-06 „Amíg távol voltál”** · `m2-06-away-summary`
   - `AwayJournal`, `AwaySummaryPresenter`, naplóoldal-összefoglaló (időjárás, talált élelem, kikelt, elpusztult, „pihent” idő).
   - Kipróbálás: előreugrasz az időben, és az összefoglaló felsorolja, mi történt.

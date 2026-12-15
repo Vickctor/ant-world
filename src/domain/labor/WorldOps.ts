@@ -71,6 +71,11 @@ export function foodNatures(
  * its waste and its dead (M1-06, M1-07, M1-10, M2-03).
  */
 export class ColonyWorldOps implements WorldOps {
+  /**
+   * What the work brought in and carried out since the game started here (mg; not saved): the
+   * walking ants' and the time-away labour's alike (M2-05: the calibration measures by it).
+   */
+  readonly tally = { sugarMg: 0, proteinMg: 0, waterMg: 0, dumpedMg: 0 };
   readonly #food: SurfaceFood;
   readonly #aphids: AphidColonies | null;
   readonly #stores: Stores;
@@ -122,7 +127,12 @@ export class ColonyWorldOps implements WorldOps {
   }
 
   depositToStore(resource: Resource, amount: Mg): void {
-    if (amount > 0) this.#stores.deposit(resource, mg(amount));
+    if (!(amount > 0)) return;
+    this.#stores.deposit(resource, mg(amount));
+    const tally = this.tally;
+    if (resource === 'sugar') tally.sugarMg += amount;
+    else if (resource === 'protein') tally.proteinMg += amount;
+    else tally.waterMg += amount;
   }
 
   depositWaste(amount: Mg): void {
@@ -134,7 +144,9 @@ export class ColonyWorldOps implements WorldOps {
   }
 
   dumpWaste(amount: Mg): void {
-    if (amount > 0) this.#waste.dump(amount);
+    if (!(amount > 0)) return;
+    this.#waste.dump(amount);
+    this.tally.dumpedMg += amount;
   }
 
   takeCorpse(id: number): number {

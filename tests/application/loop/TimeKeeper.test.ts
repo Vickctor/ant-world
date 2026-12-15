@@ -137,4 +137,15 @@ describe('TimeKeeper', () => {
       expect(keeper.gapMs).toBe(0);
     });
   });
+
+  it('jumps the game’s wall time ahead for the debug panel, and keeps it ahead (M2-05)', () => {
+    const { clock, keeper } = setup();
+    keeper.jump(3_600_000);
+    expect(keeper.wallNow).toBe(clock.wall + 3_600_000);
+    clock.advance(16);
+    expect(keeper.sample()).toBe('normal');
+    expect(keeper.wallNow).toBe(clock.wall + 3_600_000);
+    expect(keeper.clockOffsetMs).toBe(3_600_000);
+    expect(() => keeper.jump(0)).toThrow(RangeError);
+  });
 });

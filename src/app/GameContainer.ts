@@ -1,14 +1,15 @@
+import type { CatchUpGapPolicy } from '@application/catchup/CatchUpGapPolicy';
 import type { ColonyController } from '@application/controllers/ColonyController';
 import type { SelectionController } from '@application/controllers/SelectionController';
 import type { SettingsController } from '@application/controllers/SettingsController';
 import { ViewController } from '@application/controllers/ViewController';
 import type { LocalSimulationPort } from '@application/LocalSimulationPort';
-import { DiscardGapPolicy } from '@application/loop/DiscardGapPolicy';
 import { FrameStats } from '@application/loop/FrameStats';
 import { GameLoop } from '@application/loop/GameLoop';
 import { AUTOSAVE_INTERVAL_MS, COMMAND_SAVE_DELAY_MS } from '@application/loop/loopTiming';
 import { TimeKeeper } from '@application/loop/TimeKeeper';
 import type { AntCardPresenter } from '@application/presenters/AntCardPresenter';
+import { CatchUpPresenter } from '@application/presenters/CatchUpPresenter';
 import type { StartInfo } from '@application/presenters/DebugPresenter';
 import type { DeparturesPresenter } from '@application/presenters/DeparturesPresenter';
 import type { DirectivesPresenter } from '@application/presenters/DirectivesPresenter';
@@ -25,6 +26,7 @@ import { EventBus, type Unsubscribe } from '@domain/core/EventBus';
 import { epochMs } from '@domain/core/units';
 import { PrivationPace } from '@domain/rules/PrivationPace';
 import { BASE_STEP_MS } from '@domain/sim/timing';
+import { assembleCatchUp } from './assembleCatchUp';
 import { assembleDebug, assemblePresenters } from './assemblePresenters';
 import { assembleSaves, type SavesTools } from './assembleSaves';
 import { assembleSimulation } from './assembleSimulation';
@@ -65,6 +67,10 @@ export class GameContainer {
   /** The news of the ants the player knew (M2-03). */
   readonly departures: DeparturesPresenter;
   readonly debug: DebugTools | null;
+  /** The catch-up of an absence (M2-05): the loop's gap policy, and its journal. */
+  readonly catchUp: ReturnType<typeof assembleCatchUp>;
+  /** Its progress, shown while it takes a while. */
+  readonly catchUpPresenter: CatchUpPresenter;
   /** Null where nothing is saved. */
   readonly saves: SaveService | null;
   /** The saves page (M2-04); null where there is no archive of copies. */
@@ -91,12 +97,23 @@ export class GameContainer {
     });
     this.port = port;
     const start = startInfo(resume, simulation.clock.tick, simulation.stateHash());
-    const timing = gameLoop(port, platform, resume);
+    this.catchUp = assembleCatchUp({
+      simulation,
+      live: port,
+      difficulty: world.difficulty,
+      work: this.work,
+      clock: platform.wallClock,
+      // The game is saved as soon as an absence is caught up.
+      onDone: () => void this.saves?.saveNow(),
+    });
+    const timing = gameLoop(port, platform, resume, this.catchUp.gaps);
     this.loop = timing.loop;
-    this.saves = saveService(port, this.loop, platform);
+    this.saves = saveService(port, timing, platform);
     const presenters = assemblePresenters(port, this.views, platform.settings ?? null);
     this.savesPage = savesPage(this.saves, platform, resume);
     if (this.savesPage) presenters.scheduler.add(this.savesPage.presenter);
+    this.catchUpPresenter = new CatchUpPresenter(this.catchUp.gaps);
+    presenters.scheduler.add(this.catchUpPresenter);
     this.#presenters = presenters.scheduler;
     this.hud = presenters.hud;
     this.viewPresenter = presenters.viewPresenter;
@@ -110,6 +127,7 @@ export class GameContainer {
     this.debug = options.debug
       ? assembleDebug(
           { ...timing, seed: world.state.config.seed, port, start, saves: this.saves },
+          { time: timing.time, gaps: timing.gaps, journal: this.catchUp.journal },
           presenters.scheduler,
           presenters.selection,
         )
@@ -187,10 +205,14 @@ function startInfo(resume: ResumedGame | null, tick: number, hash: number): Star
 }
 
 /** The frame loop, with its clock, gap policy and frame statistics. */
-function gameLoop(port: LocalSimulationPort, platform: Platform, resume: ResumedGame | null) {
+function gameLoop(
+  port: LocalSimulationPort,
+  platform: Platform,
+  resume: ResumedGame | null,
+  gaps: CatchUpGapPolicy,
+) {
   const time = new TimeKeeper(platform.wallClock);
   const stats = new FrameStats();
-  const gaps = new DiscardGapPolicy();
   const loop = new GameLoop({
     driver: port,
     timeKeeper: time,
@@ -212,14 +234,16 @@ function gameLoop(port: LocalSimulationPort, platform: Platform, resume: Resumed
 
 function saveService(
   port: LocalSimulationPort,
-  loop: GameLoop,
+  timing: { readonly loop: GameLoop; readonly gaps: CatchUpGapPolicy },
   platform: Platform,
 ): SaveService | null {
   const repository = platform.saves ?? null;
   if (!repository) return null;
+  const { loop, gaps } = timing;
   return new SaveService({
     source: port,
     pendingMs: () => loop.pendingMs,
+    busy: () => gaps.busy,
     repository,
     clock: platform.wallClock,
     intervalMs: AUTOSAVE_INTERVAL_MS,

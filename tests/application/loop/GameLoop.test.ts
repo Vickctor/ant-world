@@ -1,6 +1,7 @@
 import { DiscardGapPolicy } from '@application/loop/DiscardGapPolicy';
 import { FrameStats } from '@application/loop/FrameStats';
 import { GameLoop } from '@application/loop/GameLoop';
+import type { GapPolicy } from '@application/loop/GapPolicy';
 import type { LoopSpeed } from '@application/loop/loopTiming';
 import { TimeKeeper } from '@application/loop/TimeKeeper';
 import type { SimulationDriver } from '@application/SimulationDriver';
@@ -114,12 +115,12 @@ describe('GameLoop', () => {
     expect(driver.steps).toBe(1 + 5);
   });
 
-  it('caps the steps of one frame and counts the excess as a gap', () => {
+  it('caps the steps of one frame and lets the excess go', () => {
     const { frames, driver, gaps } = setup();
     frames.frame(200); // 10 steps due, at most 3 per frame
     expect(driver.steps).toBe(3);
-    expect(gaps.count).toBe(1);
-    expect(gaps.lastGapMs).toBe(140);
+    expect(gaps.count).toBe(0);
+    expect(gaps.droppedMs).toBe(140);
   });
 
   it('credits at most 250 ms of a slow frame', () => {
@@ -128,16 +129,18 @@ describe('GameLoop', () => {
     frames.frame(1_000);
     // Credit: min(1000, 250) × 8 = 2000 ms. Steps: at most 3 × 8 = 24 (480 ms). Excess: 1520 ms.
     expect(driver.steps).toBe(24);
-    expect(gaps.lastGapMs).toBe(1_520);
+    expect(gaps.droppedMs).toBe(1_520);
   });
 
   it('hands a hidden-tab absence to the gap policy instead of simulating it live', () => {
     const { frames, driver, gaps } = setup();
     frames.frame(60_000);
-    // The frame itself is stepped like a slow one (3 steps, 10 ms carried); the rest is the gap.
+    // The frame itself is stepped like a slow one (3 steps, 10 ms carried, 180 ms let go); the
+    // rest is the gap.
     expect(driver.steps).toBe(3);
-    expect(gaps.count).toBe(2);
-    expect(gaps.totalMs).toBe(60_000 - 60 - 10);
+    expect(gaps.count).toBe(1);
+    expect(gaps.totalMs).toBe(60_000 - 250);
+    expect(gaps.droppedMs).toBe(250 - 60 - 10);
   });
 
   it('keeps stepping on a machine that takes over 1.5 s a frame', () => {
@@ -194,5 +197,88 @@ describe('GameLoop', () => {
     loop.stop();
     expect(frames.running).toBe(false);
     expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it('takes no live steps while a catch-up runs, and gives it a slice of every frame (M2-05)', () => {
+    const clock = new FakeClock();
+    const frames = new ManualFrames(clock);
+    const driver = new FakeDriver();
+    let slices = 0;
+    const handled: number[] = [];
+    const gaps: GapPolicy = {
+      get busy() {
+        return handled.length > 0 && slices < 3;
+      },
+      handle: (gapMs) => handled.push(gapMs),
+      drop: () => {},
+      work: () => {
+        slices++;
+      },
+    };
+    const listener = vi.fn();
+    const loop = new GameLoop({
+      driver,
+      timeKeeper: new TimeKeeper(clock),
+      frames,
+      clock,
+      gaps,
+      stats: new FrameStats(),
+      onFatal: vi.fn(),
+      onHandlerError: vi.fn(),
+    });
+    loop.onFrame(listener);
+    loop.start();
+    frames.frame(0);
+    frames.frame(60_000);
+    expect(handled).toEqual([60_000 - 250]);
+    // The gap frame's own share goes to the catch-up too: no step yet, a slice taken.
+    expect(driver.steps).toBe(0);
+    expect(slices).toBe(1);
+    frames.frames(2, 20);
+    expect([driver.steps, slices]).toEqual([0, 3]);
+    // Done: live steps again, from the frame after, nothing owed.
+    frames.frames(2, 20);
+    expect([driver.steps, slices]).toEqual([2, 3]);
+    expect(listener).toHaveBeenCalledTimes(6);
+  });
+
+  it('runs a catch-up to its end while paused, and takes no single step meanwhile', () => {
+    const clock = new FakeClock();
+    const frames = new ManualFrames(clock);
+    const driver = new FakeDriver();
+    let slices = 0;
+    const handled: number[] = [];
+    const gaps: GapPolicy = {
+      get busy() {
+        return handled.length > 0 && slices < 3;
+      },
+      handle: (gapMs) => handled.push(gapMs),
+      drop: () => {},
+      work: () => {
+        slices++;
+      },
+    };
+    const loop = new GameLoop({
+      driver,
+      timeKeeper: new TimeKeeper(clock),
+      frames,
+      clock,
+      gaps,
+      stats: new FrameStats(),
+      onFatal: vi.fn(),
+      onHandlerError: vi.fn(),
+    });
+    loop.start();
+    frames.frame(0);
+    frames.frame(60_000);
+    expect(slices).toBe(1);
+    loop.setPaused(true);
+    loop.stepOnce();
+    expect(driver.steps).toBe(0);
+    frames.frames(3, 20);
+    // Caught up, and still paused: no live steps.
+    expect([driver.steps, slices, gaps.busy]).toEqual([0, 3, false]);
+    loop.stepOnce();
+    expect(driver.steps).toBe(1);
   });
 });
