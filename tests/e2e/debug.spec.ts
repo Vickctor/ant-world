@@ -133,6 +133,8 @@ test.describe('debug panel (/?debug)', () => {
     await page.getByTestId('field-journal-tab-stats').click();
     const stats = page.getByTestId('journal-stats');
     await expect(stats.locator('figure')).toHaveCount(5);
+    // The pointer off the charts: one under it would show that day instead of today.
+    await page.mouse.move(0, 0);
     await expect(
       page.getByTestId('stats-chart-population').getByTestId('stats-value'),
     ).toContainText('ma:');
