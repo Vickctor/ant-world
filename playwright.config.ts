@@ -24,7 +24,7 @@ export default defineConfig({
   forbidOnly: isCi,
   retries: isCi ? 1 : 0,
   // The runner has four cores; software WebGL keeps each busy, so one worker a core.
-  workers: isCi ? 4 : undefined,
+  workers: isCi ? 2 : undefined,
   // The list reporter puts every test's time (and the smoke test's frame time) in the CI log.
   reporter: isCi ? [['list'], ['github'], ['html', { open: 'never' }]] : 'list',
   // CI draws the 3D scene with software WebGL, slowly: a click needs a few frames before the
