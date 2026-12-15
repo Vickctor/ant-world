@@ -1,10 +1,11 @@
 import { BROOD_BALANCE } from '@content/balance/brood';
-import { COLONY_LIMITS, STARTING_COLONY } from '@content/balance/colony';
+import { COLONY_ROOM, STARTING_COLONY } from '@content/balance/colony';
 import { NEEDS_BALANCE } from '@content/balance/needs';
 import { LASIUS_NIGER } from '@content/species/lasiusNiger';
 import { STAGE_EGG } from '@domain/colony/Brood';
 import { Colony } from '@domain/colony/Colony';
 import { NeedsEvaluator } from '@domain/colony/NeedsEvaluator';
+import { NestRoom } from '@domain/colony/NestRoom';
 import { Population } from '@domain/colony/Population';
 import { bioMs, MS_PER_DAY, mg } from '@domain/core/units';
 import {
@@ -23,8 +24,11 @@ const ZONES = new Float64Array(0);
 const LAY = LASIUS_NIGER.brood.laying;
 const needs = new NeedsEvaluator(SPECIES, NEEDS_BALANCE);
 
+/** A nest with room for the game's limit, as the starting nest about has (M2-07). */
+const ROOM = new NestRoom(null, COLONY_ROOM);
+
 function laying(): QueenLaying {
-  return new QueenLaying(BROOD_BALANCE, COLONY_LIMITS, needs);
+  return new QueenLaying(BROOD_BALANCE, ROOM, needs);
 }
 
 function factors(colony: Colony, at = 0): LayingFactors {
@@ -47,10 +51,10 @@ describe('QueenLaying', () => {
       LAY.minPerDay + ((LAY.maxPerDay - LAY.minPerDay) * workers) / (workers + LAY.halfWorkers),
     );
     expect(f.age).toBe(1);
-    expect([f.protein, f.sugar, f.water, f.humidity, f.warmth, f.load, f.room]).toEqual([
-      1, 1, 1, 1, 1, 1, 1,
-    ]);
-    expect(f.perDay).toBeCloseTo(f.size);
+    expect([f.protein, f.sugar, f.water, f.humidity, f.warmth, f.load]).toEqual([1, 1, 1, 1, 1, 1]);
+    // Thirteen ants in a nest for 300 hardly crowd it (M2-07).
+    expect(f.room).toBeCloseTo(1 - (13 / ROOM.room) ** 2, 12);
+    expect(f.perDay).toBeCloseTo(f.size * f.room);
     expect(f.perDay).toBeGreaterThan(3);
     expect(f.perDay).toBeLessThan(6);
   });
@@ -130,13 +134,15 @@ describe('QueenLaying', () => {
     expect(colony.brood.zoneAt(0)).toBe(queen?.chamber);
   });
 
-  it('lays less near the colony’s limit and nothing at it', () => {
-    const crowded = COLONY_LIMITS.maxAnts * COLONY_LIMITS.crowdedFrom;
-    const colony = testColony(1, 1, crowded - 1);
-    expect(factors(colony).room).toBe(1);
-    colony.brood.lay(Math.round((COLONY_LIMITS.maxAnts - crowded) / 2), 0, 1, 0);
-    expect(factors(colony).room).toBeCloseTo(0.5);
-    colony.brood.lay(COLONY_LIMITS.maxAnts, 1, 1, 0);
+  it('lays less as the nest fills, softly from the start, and nothing when it is full', () => {
+    const room = ROOM.room;
+    // The queen and a tenth of the room in workers.
+    const colony = testColony(1, 1, room / 10 - 1);
+    expect(factors(colony).room).toBeCloseTo(0.99);
+    // Half full (the young count as the adults do): three quarters.
+    colony.brood.lay(room / 2 - room / 10, 0, 1, 0);
+    expect(factors(colony).room).toBeCloseTo(0.75);
+    colony.brood.lay(room / 2, 1, 1, 0);
     expect(factors(colony).room).toBe(0);
     expect(factors(colony).perDay).toBe(0);
   });
@@ -172,7 +178,8 @@ describe('QueenLaying', () => {
     const one = eggsIn(testColony(), 3, 1);
     const many = eggsIn(testColony(), 3, 3 * 24 * 60);
     expect(one).toBeGreaterThan(10);
-    expect(Math.abs(many - one) / one).toBeLessThan(0.02);
+    // The nurses' load and the nest's room change with the eggs laid, so a little apart.
+    expect(Math.abs(many - one) / one).toBeLessThan(0.025);
   });
 
   it('keeps the fraction of an egg for the next step', () => {
@@ -200,7 +207,7 @@ describe('QueenLaying and the queen’s condition (M2-03)', () => {
   it('is not held back by a queen who is well', () => {
     const f = factors(testColony());
     expect(f.health).toBe(1);
-    expect(f.perDay).toBeCloseTo(f.size);
+    expect(f.perDay).toBeCloseTo(f.size * f.room);
   });
 
   it('lays in proportion to her condition: a weakened queen lays less', () => {
@@ -226,7 +233,7 @@ describe('QueenLaying and the queen’s condition (M2-03)', () => {
     colony.stores.withdraw('sugar', mg(colony.stores.amount('sugar')));
     const f = factors(colony);
     expect(f.sugar).toBe(BROOD_BALANCE.laying.sugar.floor);
-    expect(f.perDay).toBeCloseTo(f.size * 0.5 * f.sugar, 9);
+    expect(f.perDay).toBeCloseTo(f.size * 0.5 * f.sugar * f.room, 9);
   });
 
   it('lays half the eggs over the days with a queen at half her strength', () => {

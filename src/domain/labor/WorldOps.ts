@@ -3,6 +3,7 @@ import type { Resource, Stores } from '../colony/Stores';
 import type { Waste } from '../colony/Waste';
 import type { EventSink } from '../core/DomainEvent';
 import { type Mg, mg } from '../core/units';
+import type { FoodTasting } from '../progress/MilestoneTracker';
 import type { AphidColonies } from '../world/AphidColony';
 import { FOOD_KINDS, type FoodKind, type FoodLoad } from '../world/FoodItem';
 import type { CarryMode, FoodKindBalance } from '../world/FoodSpawner';
@@ -103,6 +104,8 @@ export class ColonyWorldOps implements WorldOps {
   readonly #waste: Waste;
   readonly #natures: Readonly<Record<FoodKind, FoodNature>>;
   readonly #corpses: Corpses | null;
+  /** The field journal's note of the foods the colony has tasted (M2-07). */
+  readonly #tasting: FoodTasting | null;
 
   constructor(
     food: SurfaceFood,
@@ -111,6 +114,7 @@ export class ColonyWorldOps implements WorldOps {
     waste: Waste,
     natures: Readonly<Record<FoodKind, FoodNature>>,
     corpses: Corpses | null = null,
+    tasting: FoodTasting | null = null,
   ) {
     this.#food = food;
     this.#aphids = aphids;
@@ -118,6 +122,7 @@ export class ColonyWorldOps implements WorldOps {
     this.#waste = waste;
     this.#natures = natures;
     this.#corpses = corpses;
+    this.#tasting = tasting;
   }
 
   milkAphids(plant: number, freshMg: number, load: FoodLoad): number {
@@ -127,6 +132,7 @@ export class ColonyWorldOps implements WorldOps {
     load.proteinMg = 0;
     load.waterMg = 0;
     this.tally.honeydewMg += load.sugarMg;
+    if (load.sugarMg > 0) this.#tasting?.taste('honeydew');
     return load.sugarMg;
   }
 
@@ -139,6 +145,7 @@ export class ColonyWorldOps implements WorldOps {
       return 0;
     }
     const taken = piece.take(freshMg * this.#natures[piece.kind].density, load);
+    if (taken > 0) this.#tasting?.taste(piece.kind);
     if (piece.eaten) {
       this.#food.removeById(item);
       events.emit({ type: 'FoodEaten', id: piece.id, kind: piece.kind });

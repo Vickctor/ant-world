@@ -42,7 +42,7 @@ async function runOn(page: Page): Promise<void> {
 async function readSummary(page: Page): Promise<void> {
   const summary = page.getByTestId('away-summary');
   await expect(summary).toBeVisible();
-  await page.getByTestId('away-summary-close').click();
+  await page.getByTestId('field-journal-close').click();
   await expect(summary).toBeHidden();
 }
 

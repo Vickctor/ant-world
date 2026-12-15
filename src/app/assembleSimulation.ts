@@ -3,13 +3,14 @@ import type { LossesParts } from '@application/queries/colonyAnswers';
 import type { SnapshotBuffer } from '@application/SnapshotBuffer';
 import { APHID_BALANCE } from '@content/balance/aphids';
 import { BROOD_BALANCE } from '@content/balance/brood';
-import { COLONY_LIMITS } from '@content/balance/colony';
+import { COLONY_ROOM } from '@content/balance/colony';
 import { DAY_BALANCE } from '@content/balance/day';
 import { DIRECTIVES_BALANCE } from '@content/balance/directives';
 import { FOOD_BALANCE } from '@content/balance/food';
 import { MORTALITY_BALANCE } from '@content/balance/mortality';
 import { NEEDS_BALANCE } from '@content/balance/needs';
 import { NOTES_BALANCE } from '@content/balance/notes';
+import { STAMP_BOOK } from '@content/balance/stamps';
 import { WASTE_BALANCE } from '@content/balance/waste';
 import { MOISTURE_BALANCE, WATER_BALANCE, WEATHER_BALANCE } from '@content/balance/weather';
 import { GARDEN_PATCH } from '@content/blueprints/gardenPatch';
@@ -20,6 +21,7 @@ import { WEATHER_COMMAND_HANDLERS } from '@domain/climate/weatherCommandHandlers
 import { COLONY_COMMAND_HANDLERS } from '@domain/colony/colonyCommandHandlers';
 import { ColonyHatchery } from '@domain/colony/Hatchery';
 import { NameGenerator } from '@domain/colony/NameGenerator';
+import { NestRoom } from '@domain/colony/NestRoom';
 import type { EventBus } from '@domain/core/EventBus';
 import type { DifficultyPolicy } from '@domain/difficulty/DifficultyPolicy';
 import { JOURNAL_COMMAND_HANDLERS } from '@domain/journal/journalCommandHandlers';
@@ -27,6 +29,8 @@ import { WORK_SHARE_COMMAND_HANDLERS } from '@domain/labor/workShareCommandHandl
 import { NoteOccasions } from '@domain/notes/NoteOccasions';
 import { noteCommandHandlers } from '@domain/notes/noteCommandHandlers';
 import { ShiftSystem } from '@domain/notes/ShiftSystem';
+import { MilestoneSystem } from '@domain/progress/MilestoneSystem';
+import { PROGRESS_COMMAND_HANDLERS } from '@domain/progress/progressCommandHandlers';
 import { Aging } from '@domain/rules/Aging';
 import { BroodDevelopment } from '@domain/rules/BroodDevelopment';
 import { BroodSiting } from '@domain/rules/BroodSiting';
@@ -79,7 +83,8 @@ export interface SimulationInputs {
 export function assembleSimulation(inputs: SimulationInputs): AssembledSimulation {
   const { world, work, events, saved } = inputs;
   const state: SimState = { ...world.state, labor: work.labor };
-  const laying = new QueenLaying(BROOD_BALANCE, COLONY_LIMITS, world.needs);
+  const room = new NestRoom(world.nest, COLONY_ROOM);
+  const laying = new QueenLaying(BROOD_BALANCE, room, world.needs);
   const development = new BroodDevelopment(
     BROOD_BALANCE,
     new ColonyHatchery(new NameGenerator(ANT_NAMES_HU, state.rng.stream('names')), world.capacity),
@@ -102,7 +107,7 @@ export function assembleSimulation(inputs: SimulationInputs): AssembledSimulatio
     needs: world.needs,
     labor: work.labor,
     aphidSeats: work.aphidSeats,
-    brood: { laying, development, maxAnts: COLONY_LIMITS.maxAnts, chambers: broodChambers(world) },
+    brood: { laying, development, room, chambers: broodChambers(world) },
     weather: { chain: world.chain, forecastHours: WEATHER_BALANCE.forecastHours },
     moisture: {
       rules: world.moistureRules,
@@ -162,7 +167,18 @@ function gameSystems(
   // slot in the same tick, so the ledger and the work agree at every tick's end (and in a save).
   // A note's shift ends before the work reads it (M2-06b).
   const shift = new ShiftSystem(inputs.occasions);
-  return [climate, daylight, economy(world, inputs.rules), shift, ...work.systems, garden, herds];
+  // The stamps last (M2-07): they see what the step has done.
+  const stamps = new MilestoneSystem(STAMP_BOOK);
+  return [
+    climate,
+    daylight,
+    economy(world, inputs.rules),
+    shift,
+    ...work.systems,
+    garden,
+    herds,
+    stamps,
+  ];
 }
 
 /** The rules of the colony's ledger, in their order (docs/ARCHITECTURE.md "Szabályok"). */
@@ -222,6 +238,7 @@ function commandHandlers(
     ...soilCommandHandlers(materials),
     ...COLONY_COMMAND_HANDLERS,
     ...JOURNAL_COMMAND_HANDLERS,
+    ...PROGRESS_COMMAND_HANDLERS,
     ...foodCommandHandlers(spawner, FOOD_BALANCE.slotMs),
     ...WEATHER_COMMAND_HANDLERS,
     ...DAY_COMMAND_HANDLERS,

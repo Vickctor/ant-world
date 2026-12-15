@@ -9,9 +9,9 @@ export interface BroodDebugModel {
   readonly eggs: number;
   readonly larvae: number;
   readonly pupae: number;
-  /** Adults now, and how many the colony may have. */
+  /** Adults now, and how many ants and young the nest has room for (M2-07). */
   readonly ants: number;
-  readonly maxAnts: number;
+  readonly room: number;
   /** Eggs a biological day, to 0.1. */
   readonly perDay: number;
   /** The laying's factors (0 … 1, to 0.01; `size` in eggs a day, to 0.1), in their order. */

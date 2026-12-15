@@ -157,6 +157,14 @@
   border-radius: var(--radius-card);
 }
 
+/* The nest is filling up (M2-07). */
+.filling {
+  margin: var(--space-2) 0 var(--space-1);
+  font-size: var(--text-sm);
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
 /* The closed panel's button marks a running shift. */
 .open[data-shift="on"]::after {
   content: " •";

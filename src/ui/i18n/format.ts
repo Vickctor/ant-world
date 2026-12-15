@@ -98,6 +98,17 @@ export function formatClockTime(epochMs: number): string {
   return clockTimeFormat.format(epochMs);
 }
 
+const dateFormat = new Intl.DateTimeFormat(LOCALE, {
+  year: 'numeric',
+  month: 'long',
+  day: 'numeric',
+});
+
+/** A day as "2026. december 15.", in the machine's time zone. */
+export function formatDate(epochMs: number): string {
+  return dateFormat.format(epochMs);
+}
+
 const hourFormat = new Intl.DateTimeFormat(LOCALE, { hour: '2-digit', minute: '2-digit' });
 
 /** A moment as "15:00", in the machine's time zone. */
@@ -118,6 +129,14 @@ export function formatSavedAt(epochMs: number | null, nowMs: number = Date.now()
   if (days === 0) return t('saves.when.today', { time });
   if (days === 1) return t('saves.when.yesterday', { time });
   return t('saves.when.other', { date: dayFormat.format(epochMs), time });
+}
+
+/**
+ * The day `epochMs` falls on, counted from the day of `fromMs` as the first (M2-07: the
+ * journal's day a stamp came on), by the calendar in the machine's time zone.
+ */
+export function dayCount(fromMs: number, epochMs: number): number {
+  return Math.max(1, Math.round((startOfDay(epochMs) - startOfDay(fromMs)) / MS_PER_DAY) + 1);
 }
 
 function startOfDay(epochMs: number): number {

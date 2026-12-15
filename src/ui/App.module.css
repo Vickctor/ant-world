@@ -4,3 +4,11 @@
   height: 100%;
   overflow: hidden;
 }
+
+/* The book and the gear, at the end of the colony card's headline. */
+.tools {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-left: auto;
+}

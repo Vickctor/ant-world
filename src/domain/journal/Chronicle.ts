@@ -50,6 +50,7 @@ export class Chronicle implements Hashable {
       .uint32(last.hatched)
       .uint32(last.foodUsed)
       .bool(last.ended)
-      .bool(last.seen);
+      .bool(last.seen)
+      .uint32(last.stamps.length);
   }
 }

@@ -50,14 +50,51 @@ test.describe('debug panel (/?debug)', () => {
     await expect(summary).toBeVisible();
     await expect(page.getByTestId('away-summary-text')).toContainText('telt el, amióta itt jártál');
     await expect(summary.locator('[data-row="workers"] td')).toHaveCount(2);
-    await page.getByTestId('away-summary-close').click();
+    await page.getByTestId('field-journal-close').click();
     await expect(summary).toBeHidden();
-    // The settings open it again, until the next absence.
-    await page.getByTestId('settings-open').click();
-    await page.getByTestId('settings-away-summary').click();
+    // Its page in the field journal keeps it, until the next absence (M2-07).
+    await page.getByTestId('journal-open').click();
+    await page.getByTestId('field-journal-tab-away').click();
     await expect(summary).toBeVisible();
     await page.keyboard.press('Escape');
-    await expect(summary).toBeHidden();
+    await expect(page.getByTestId('field-journal')).toBeHidden();
+  });
+
+  test('opens the field journal with the book and J, and a new stamp comes (M2-07)', async ({
+    page,
+  }) => {
+    await page.getByTestId('debug-phase-established').click();
+    await expect.poll(() => value(page, 'debug-tick')).toBeGreaterThan(50);
+    await page.keyboard.press('j');
+    const journal = page.getByTestId('field-journal');
+    await expect(journal).toBeVisible();
+    await expect(page.getByTestId('journal-stamp')).toHaveCount(18);
+    await expect(page.getByTestId('journal-stamps')).toContainText('Létszám');
+    // An empty place tells what earns it.
+    await page.locator('[data-testid="journal-stamps"] [data-stamp="firstWorker"]').click();
+    await expect(page.getByTestId('journal-stamp-detail')).toContainText('Kikel az első dolgozó.');
+    await page.keyboard.press('j');
+    await expect(journal).toBeHidden();
+    // Pupae, then three days away: the first worker hatches meanwhile, and the summary lists
+    // its stamp; once it is read, one card tells of the new stamps.
+    await page.getByTestId('debug-add-pupa').click();
+    await expect(page.getByTestId('hud-census')).toContainText('5 báb');
+    await page.getByTestId('debug-away-jump-4320').click();
+    await expect(page.getByTestId('away-summary-stamps')).toBeVisible({ timeout: 30_000 });
+    await expect(
+      page.locator('[data-testid="away-summary-stamps"] [data-stamp="firstWorker"]'),
+    ).toBeVisible();
+    await page.getByTestId('field-journal-close').click();
+    const card = page.getByTestId('stamp-notice');
+    await expect(card).toHaveAttribute('data-stamps', /firstWorker/);
+    await expect(card).toContainText(/új bélyeg a naplóban/i);
+    await expect(page.getByTestId('journal-open')).toHaveAttribute('data-news', 'true');
+    await card.getByRole('button', { name: /naplóban/ }).click();
+    await expect(journal).toBeVisible();
+    await page.locator('[data-testid="journal-stamps"] [data-stamp="firstWorker"]').click();
+    await expect(page.getByTestId('journal-stamp-detail')).toContainText('Forrás:');
+    await expect(page.getByTestId('journal-open')).toHaveAttribute('data-news', 'false');
+    await expect(card).toBeHidden();
   });
 
   test('starts a new game with a bigger colony (M1-11)', async ({ page }) => {

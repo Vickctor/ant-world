@@ -1,6 +1,7 @@
 import type { WeatherKind } from '../climate/Weather';
 import type { Caste } from '../colony/Ant';
 import type { DepartureCause } from '../colony/Departed';
+import type { StampId } from '../progress/Stamp';
 import type { RejectionCode } from '../sim/Command';
 import type { GamePhase } from '../time/GamePhase';
 import type { FoodKind } from '../world/FoodItem';
@@ -50,7 +51,9 @@ export type DomainEvent =
       readonly familiar: boolean;
     }
   /** The last ant is gone (realistic mode, M2-03). */
-  | { readonly type: 'ColonyEnded' };
+  | { readonly type: 'ColonyEnded' }
+  /** The colony earned a stamp of the field journal (M2-07). */
+  | { readonly type: 'StampEarned'; readonly id: StampId };
 
 export type DomainEventType = DomainEvent['type'];
 

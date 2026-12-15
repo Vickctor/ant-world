@@ -370,9 +370,25 @@ A kert, a kolónia és az irányítás egy előre kiásott fészekkel készül e
     - **Vége:** amikor elered az eső, a fehérje mérője eléri az 50-et, vagy a tisztaság a 75-öt; legkésőbb 3 kerti óra után. Szabály, élőben és a pótlásban ugyanúgy.
     - **Gyakoriság:** egy jegyzet 2 valós percig vár; egy alkalom egyszer kérdez, újra csak ha közben véget ért; két jegyzet között legalább 1 kerti óra; eltolás, pótlás és nyitott összefoglaló alatt nincs jegyzet.
     - **Mentés:** 16-os séma (`directives.shift`), 15 → 16 migráció, arany mentés futó takarítási eltolással. A jegyzet maga nincs mentve.
-- [ ] **M2-07 Bélyegzők** · `m2-07-milestones`
+- [x] **M2-07 Bélyegzők** · `m2-07-milestones`
   - `MilestoneTracker`, terepnapló képernyő bélyegzőkkel; a kolónia mérete a létszámkorlát körül lassan telítődik.
   - Kipróbálás: az első dolgozó kikelésekor bélyegzőt kapsz.
+  - Eredmény: [ADR-0041](adr/0041-belyegzok-terepnaplo-es-a-feszek-helye.md). Forgatókönyvteszt: `tests/scenario/stamps.test.ts`; e2e: `tests/e2e/debug.spec.ts`.
+    - **Bélyegzők** (18, `content/balance/stamps.ts`):
+      - fiókák: az első pete, báb és dolgozó;
+      - létszám: 25, 50, 100 és 200 dolgozó;
+      - a kert: levéltetű-telep, mézharmat, az első falat rovarból, magból, kekszből és almából, átvészelt eső;
+      - idő a kertben: 1, 7, 30 és 365 nap.
+
+      A 300-as az M3 nagyobb fészkével jön. A `MilestoneSystem` szabály: élőben és a pótlásban ugyanúgy jár, a bélyegző ideje percre kerekített kerti idő.
+    - **Terepnapló:** könyv a HUD-on a fogaskerék mellett, pöttyel, és a J billentyű. Két lapja van:
+      - „Bélyegzők”: négy sor, postai bélyegek saját rajzzal; a hiányzó szaggatott üres hely a céljával. Egy bélyegre kattintva a dátum, a napló napja, egy mondatnyi érdekesség és a forrása.
+      - „Amíg távol voltál”: ide költözött a beállításokból; az új összefoglaló itt nyitja meg a naplót, és felsorolja a közben kapott bélyegzőket.
+    - **Kártya:** élőben azonnal, pecsételő animációval; 45 másodperc alatt elhalványul, kattintásra megnyitja a naplót. A pótlás bélyegzői az összefoglaló után egy kártyán jönnek („N új bélyeg a naplóban”).
+    - **A fészek helye** (`NestRoom`): az üregek térfogata hangyánként 60 mm³-rel, a kezdő fészekben 300 hely felnőtteknek és fiókáknak együtt. A petézés tényezője 1 − telítettség²: félig telve 0,75, 90%-nál 0,19. A HUD-on „13 / 300 hangya”, 70% fölött a kolónia paneljén: „A fészek kezd megtelni”.
+    - **Érdekességek:** mindegyik a megnevezett cikkel összevetve (`src/ui/i18n/huStamps.ts`); a királynő 28¾ évét és a 40 000-es kolóniát a cikkek számai váltották.
+    - **Mentés:** 17-es séma (`progress.stamps`, `chronicle.lastAbsence.stamps`), 16 → 17 migráció, arany mentés 26 órás távollét után.
+    - **Távolléti pár:** nincs külön; a bélyegzők szabályból és a közös kóstolási kapuból (`FoodTasting`) járnak.
 - [ ] **M2-07b Megfigyelések** · `m2-07b-observations`
   - Beszúrt lépés ([ADR-0034](adr/0034-fejlesztesek-megfigyelesek-es-kerti-ev.md)). „Megfigyelések” oldal a terepnaplóban, mindig 3 nyitott feladattal (`content/observations`), abból, amit a kolónia állapota és az évszak lehetővé tesz. A feladat kattintással teljesül: a játékos rákattint egy hangyára, amelyik épp azt csinálja (`RecordObservation`, a modell a tick határán ellenőrzi). Jutalma egy érdekesség a témáról, két szövegszinten, forrással; a teljesítettek visszaolvashatók.
   - Távolléti pár: nincs, csak a játékos teljesítheti.

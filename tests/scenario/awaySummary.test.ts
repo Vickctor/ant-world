@@ -88,7 +88,7 @@ describe('the summary of an absence', () => {
     expect(saves.saved.at(-1)?.game.chronicle.lastAbsence).toEqual(record);
   });
 
-  it('is read once: closed, it stays closed after a reload, and opens again on request', () => {
+  it('is read once: closed, it stays closed after a reload, and is kept for the journal', () => {
     const { game, frames, clock } = boot();
     away(game, frames, 8 * 60);
     game.journal.summary.close();
@@ -99,8 +99,6 @@ describe('the summary of an absence', () => {
     const again = resumeAt(save, clock);
     again.frames.frames(FPS);
     expect(summary(again.game)).toMatchObject({ open: false, record: absence(game) });
-    again.game.journal.summary.reopen();
-    expect(summary(again.game).open).toBe(true);
   });
 
   it('is not written for a quiet absence under fifteen minutes, which keeps the last one', () => {

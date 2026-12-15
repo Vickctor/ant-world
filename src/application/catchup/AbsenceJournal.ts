@@ -3,6 +3,7 @@ import { DEPARTURE_CAUSES, type DepartureCause } from '@domain/colony/Departed';
 import type { DomainEvent, DomainEventType } from '@domain/core/DomainEvent';
 import type { AbsenceLedger, AbsenceRecord, QueenFate } from '@domain/journal/AbsenceRecord';
 import type { WorkTally } from '@domain/labor/WorldOps';
+import type { StampId } from '@domain/progress/Stamp';
 import type { SimulationPort } from '../SimulationPort';
 import { ledgerNow, weatherHoursNow, weatherHoursSince } from './AbsenceLedgers';
 import type { AwayJournal } from './AwayJournal';
@@ -44,6 +45,7 @@ export class AbsenceJournal implements AwayJournal {
   readonly #appeared = new Set<number>();
   readonly #used = new Set<number>();
   readonly #familiar: number[] = [];
+  readonly #stamps: StampId[] = [];
   #departed = noDepartures();
   #before: AbsenceLedger | null = null;
   #weather: Record<WeatherKind, number> | null = null;
@@ -67,6 +69,7 @@ export class AbsenceJournal implements AwayJournal {
     this.#appeared.clear();
     this.#used.clear();
     this.#familiar.length = 0;
+    this.#stamps.length = 0;
     this.#departed = noDepartures();
     this.#aphidsFound = 0;
     this.#hatched = 0;
@@ -98,6 +101,9 @@ export class AbsenceJournal implements AwayJournal {
         return;
       case 'ColonyEnded':
         this.#ended = true;
+        return;
+      case 'StampEarned':
+        this.#stamps.push(event.id);
         return;
       default:
         return;
@@ -137,6 +143,7 @@ export class AbsenceJournal implements AwayJournal {
       hatched: this.#hatched,
       departed: { ...this.#departed },
       familiar: [...this.#familiar],
+      stamps: [...this.#stamps],
       queen: this.#queenFate(before, after),
       ended: this.#ended,
       carriedOutMg: tally.dumpedMg - then.dumpedMg,

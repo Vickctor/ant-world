@@ -52,6 +52,8 @@ export interface Census {
   readonly eggs: number;
   readonly larvae: number;
   readonly pupae: number;
+  /** How many ants and young the nest has room for (M2-07). */
+  readonly room: number;
 }
 
 export interface HudViewModel {
@@ -112,11 +114,13 @@ export class HudPresenter extends Presenter<HudViewModel> {
       previous.ants === info.ants &&
       previous.eggs === info.eggs &&
       previous.larvae === info.larvae &&
-      previous.pupae === info.pupae
+      previous.pupae === info.pupae &&
+      previous.room === info.room
     ) {
       return previous;
     }
-    return { ants: info.ants, eggs: info.eggs, larvae: info.larvae, pupae: info.pupae };
+    const { ants, eggs, larvae, pupae, room } = info;
+    return { ants, eggs, larvae, pupae, room };
   }
 
   /** The weather; the previous badge while the hour and the weather stay. */

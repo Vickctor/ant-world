@@ -32,6 +32,7 @@ import { ColonyWorldOps, foodNatures, type WorldOps } from '@domain/labor/WorldO
 import { Occupancy } from '@domain/nav/Occupancy';
 import type { Pathfinder } from '@domain/nav/Pathfinder';
 import { DirectiveLens } from '@domain/notes/DirectiveLens';
+import type { FoodTasting } from '@domain/progress/MilestoneTracker';
 import type { SimSystem } from '@domain/sim/SimSystem';
 import type { NestBlueprint } from '@domain/soil/NestBlueprint';
 import type { VoxelGrid } from '@domain/soil/VoxelGrid';
@@ -71,6 +72,8 @@ export interface ColonyLaborInput {
   readonly capacity: number;
   /** How fast the hungry or thirsty ants walk (M2-03); without one, as ever. */
   readonly pacer?: Pacer | null;
+  /** The field journal's note of the foods tasted (M2-07); without one, none is noted. */
+  readonly tasting?: FoodTasting | null;
 }
 
 /** The colony at work, and the graphs it walks on. */
@@ -220,6 +223,7 @@ function worldOps(input: ColonyLaborInput): ColonyWorldOps {
     colony.waste,
     foodNatures(FOOD_BALANCE.kinds),
     colony.corpses,
+    input.tasting ?? null,
   );
 }
 

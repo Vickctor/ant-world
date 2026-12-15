@@ -49,6 +49,7 @@ function setup(phase: GamePhase, withColony = false) {
       moisture: null,
       day: null,
       chronicle: new Chronicle(),
+      progress: null,
     },
     scheduler: new SystemScheduler(
       withColony ? [new RuleSystem([new Metabolism()], SPECIES, POLICIES.normal)] : [],
@@ -137,13 +138,13 @@ describe('HudPresenter', () => {
 
   it('counts the colony’s adults and young by stage (M2-01)', () => {
     const { port, hud } = setup('established', true);
-    expect(hud.getSnapshot().census).toEqual({ ants: 13, eggs: 0, larvae: 0, pupae: 0 });
+    expect(hud.getSnapshot().census).toMatchObject({ ants: 13, eggs: 0, larvae: 0, pupae: 0 });
     const before = hud.getSnapshot().census;
     port.send({ type: 'DebugAddBrood', stage: 'pupa', count: 3 });
     port.send({ type: 'DebugAddBrood', stage: 'egg', count: 2 });
     port.step(wallAt(1));
     hud.refresh();
-    expect(hud.getSnapshot().census).toEqual({ ants: 13, eggs: 2, larvae: 0, pupae: 3 });
+    expect(hud.getSnapshot().census).toMatchObject({ ants: 13, eggs: 2, larvae: 0, pupae: 3 });
     const after = hud.getSnapshot().census;
     expect(after).not.toBe(before);
     port.step(wallAt(2));

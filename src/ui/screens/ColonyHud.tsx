@@ -62,12 +62,28 @@ export function ColonyHud({ hud, tools, news }: ColonyHudProps) {
   );
 }
 
-/** How many ants the colony has, and its young by stage (M2-01). */
+/**
+ * How many ants the colony has, and its young by stage (M2-01); after the ants, the room of
+ * the nest for ants and young together (M2-07).
+ */
 function CensusLine({ census }: { readonly census: Census }) {
+  const known = census.room > 0;
+  const room = known ? ` ${t('hud.room', { room: formatInteger(census.room) })}` : '';
+  const used = census.ants + census.eggs + census.larvae + census.pupae;
+  const hint = known
+    ? t('hud.roomHint', { room: formatInteger(census.room), used: formatInteger(used) })
+    : undefined;
   return (
-    <p className={styles.census} data-testid="hud-census" data-ants={census.ants}>
+    <p
+      className={styles.census}
+      title={hint}
+      data-testid="hud-census"
+      data-ants={census.ants}
+      data-room={census.room}
+    >
       {t('hud.census', {
         ants: formatInteger(census.ants),
+        room,
         eggs: formatInteger(census.eggs),
         larvae: formatInteger(census.larvae),
         pupae: formatInteger(census.pupae),

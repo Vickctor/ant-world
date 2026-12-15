@@ -1,5 +1,6 @@
 import type { WeatherKind } from '../climate/Weather';
 import type { DepartureCause } from '../colony/Departed';
+import type { StampId } from '../progress/Stamp';
 
 /** The colony as it stood when an absence began, and when it was caught up. */
 export interface AbsenceLedger {
@@ -54,6 +55,8 @@ export interface AbsenceRecord {
   /** Waste and bodies the cleaners carried out. */
   readonly carriedOutMg: number;
   readonly bodiesCarried: number;
+  /** The stamps the colony earned meanwhile, in order (schema 17, M2-07). */
+  readonly stamps: readonly StampId[];
   readonly before: AbsenceLedger;
   readonly after: AbsenceLedger;
   /** The player has closed its page. */

@@ -108,7 +108,8 @@ hangyavilag/
       difficulty/           DifficultyPolicy (M2-03; a három mód adata a content/balance/difficulty alatt)
       colony/               Colony, Queen, Ant, Population, NameGenerator, startingColony (M1-02), Stores,
                             NeedsEvaluator, WorkShares, Waste (M1-10), Brood, Hatchery (M2-01), AntLife,
-                            Hardship, Corpses, Departed (M2-03), ColonyRecord (M2-06); később Rationing
+                            Hardship, Corpses, Departed (M2-03), ColonyRecord (M2-06), NestRoom (a fészek helye,
+                            M2-07); később Rationing
       rules/                Rule, RuleSystem, Metabolism, Hydration (M1-09), Spoilage (M1-10), QueenLaying,
                             BroodDevelopment, nestTemperature (M2-01), BroodSiting (M2-02), Privation,
                             PrivationPace, Aging, CorpseDecay (M2-03); később Mold
@@ -131,8 +132,9 @@ hangyavilag/
                             soilCommandHandlers, GranularSettler, StabilityRule
       nav/                  NavGraph, NavSpace, Adjacency, DistanceField (+ FieldBuilder), Pathfinder, Occupancy
       nest/                 NestArchitect, DigPlan
-      progress/             MilestoneTracker (bélyegzők), ReserveLedger, Upgrades, ColonyTraits; az ADR-0034-gyel:
-                            ColonyProjects (épülő fejlesztések), Observations (megfigyelések)
+      progress/             a bélyegzők (M2-07, ADR-0041): Stamp, MilestoneTracker, MilestoneSystem,
+                            progressCommandHandlers (SeeStamps), parseSavedProgress; később ReserveLedger, Upgrades,
+                            ColonyTraits, az ADR-0034-gyel ColonyProjects (épülő fejlesztések), Observations (megfigyelések)
       notes/                a döntési jegyzetek eltolása (M2-06b, ADR-0039): NoteOption, TemporaryDirectives,
                             DirectiveLens, NoteOccasions, ShiftSystem, noteCommandHandlers, parseSavedShift
       journal/              a kolónia naplója (M2-06): AbsenceRecord (a legutóbbi távollét összefoglalója),
@@ -150,7 +152,7 @@ hangyavilag/
                             SettingsPresenter, AntCardPresenter, DeparturesPresenter (halálhír-sorok, M2-03),
                             LossesDebugPresenter, CatchUpPresenter és AwayDebugPresenter (M2-05),
                             AwaySummaryPresenter és ColonyClosingPresenter (M2-06), DecisionNotePresenter (M2-06b),
-                            JournalPresenter, UpgradesPresenter,
+                            StampsPresenter és StampNoticePresenter (M2-07), UpgradesPresenter,
                             SavesPresenter (M2-04)
       saves/                SavesController (a mentések oldalának műveletei), saveSummary (M2-04)
       queries/              a port válaszai területenként (colonyAnswers, laborAnswers, BroodAnswers; M2-03;
@@ -206,15 +208,17 @@ hangyavilag/
       picking/              pickInstance (a rajzolt példányok vetítése, a mutatóhoz legközelebbi), SelectionHighlight,
                             GroundPicker (képernyőpont → kerti talajpont, M1-08)
     ui/
-      components/           Button, Meter, Card, Stamp, Dialog
+      components/           Button, Meter, Card, Stamp, Dialog, PostageStamp (M2-07)
+      components/stampArt/  a bélyegek rajzai SVG-komponensként (M2-07): artParts, broodArt, sizeArt, gardenArt, timeArt
       screens/              ColonyHud, ViewSwitch, ColonyPanel (munkamegosztás és jelölések), UpgradesPanel, AntCard, AwaySummary, Journal, Settings,
                             NewGameDialog (M2-03), AntLifeStory (életrajz az adatlapon), DepartureNotices
                             (csendes sorok a kolónia kártyája alatt), StartNotice (betöltés, másik fül)
       screens/saves/        SavesPage, RestorePage, SaveCopyList, SaveFileSection, ConfirmTwice, SavesStatus
                             (a beállítások sora), SaveFallbackNotice, saveFiles (letöltés, fájlnév; M2-04)
-      screens/journal/      AwaySummaryPage („Amíg távol voltál”), ColonyClosingPage (lezáró oldal),
+      screens/journal/      FieldJournal (a terepnapló lapokkal), JournalButton (a könyv a HUD-on), StampsTab,
+                            AwayTab („Amíg távol voltál”; M2-07), ColonyClosingPage (lezáró oldal),
                             absenceSentences, absenceNumbers (M2-06)
-      hooks/                useViewModel (a prezenterek bekötése), useEscape
+      hooks/                useViewModel (a prezenterek bekötése), useEscape, useKey (M2-07: J)
       stores/               zustand vanilla store-ok a felület saját állapotához, ha lesz ilyen (ADR-0010)
       i18n/                 hu.ts, t()
       styles/               tokens.css, paper.css
@@ -426,6 +430,8 @@ interface Rule { readonly id: RuleId; apply(ctx: RuleContext, dt: BioMs): void }
 - Az `Aging` hangyánként élettartamot számol a faj Weibull-görbéjéből és egy seedelt szerencséből (nem tárolt érték), a kopott kor a kor plusz a kint töltött idő. A `CorpseDecay` a kerti tetemeket tünteti el, a fészek tetemkorlátját tartja.
 - **A halál egyetlen kapuja a `Colony.lose`.** A szabályok a főkönyvből vesznek el (`Population`, `Corpses`, `Departed`); a hangyák tömbjeit az `AgentLabor` igazítja utána a `Population` verziószáma alapján (`removeSlot`), a tick elején és a döntések után. A `QueenLaying` tizedik tényezője a királynő erőnléte (`Queen.condition`).
 
+**Az M2-07 óta** ([ADR-0041](adr/0041-belyegzok-terepnaplo-es-a-feszek-helye.md)): a `QueenLaying` helytényezője a fészek üregeiből jön (`NestRoom`). A hely az üregek térfogata hangyánként 60 mm³-rel (a kezdő fészekben 300), legfeljebb a technikai korlát (`COLONY_LIMITS.maxAnts`). A tényező 1 − telítettség², ahol a telítettség a felnőttek és a fiókák együtt a helyhez mérve. A `NestRoom` a `VoxelGrid.version` változásakor számol újra, így az M3 ásása több helyet ad.
+
 A hőmérséklet minden biológiai ütemre hat (fejlődés, petézés, fogyasztás, aktivitás). Ezt nem minden szabály számolja külön: a `ThermalResponse` tiszta függvény egy közös szorzót ad a helyi hőmérsékletből (lásd [Évszak, időjárás és a véletlen világ](#évszak-időjárás-és-a-véletlen-világ)).
 
 ### Stratégiák
@@ -630,7 +636,7 @@ Távollétben a szimuláció eseményei nem a felület eseménybuszára mennek (
 
 **Az összefoglaló:** a végén ezekből kódok és számok lesznek (`AbsenceRecord`). Akkor kerül a modellbe (`Simulation.recordAbsence`, `Chronicle`, a mentés része), ha a távollét legalább 15 perc, vagy ha fontos dolog történt: ismerős halála, a királynő gyengülése vagy halála, kihalás. A 2 percig tartó visszajátszásnak nincs összefoglalója; egy rövid, csendes távollét a korábbit érintetlenül hagyja.
 
-**A lap:** az `AwaySummaryPresenter` a pótlás után megnyitja az olvasatlant, néhány mondattal (`ui/screens/journal/absenceSentences`) és az előtte–most számokkal. Bezáráskor a `SeeAbsence` parancs jelzi az olvasást, és a távollétben elhunyt ismerősök csendes sorai ekkor jönnek (`DeparturesPresenter.recall`). A legutóbbi a beállításokból újra megnyitható, a következő összefoglalóig. Ha a kolónia kihalt, utána a lezáró oldal következik (`ColonyClosingPresenter`, `ColonyLife` lekérdezés, `ColonyRecord`).
+**A lap:** az `AwaySummaryPresenter` a pótlás után megnyitja az olvasatlant, néhány mondattal (`ui/screens/journal/absenceSentences`) és az előtte–most számokkal. Bezáráskor a `SeeAbsence` parancs jelzi az olvasást, és a távollétben elhunyt ismerősök csendes sorai ekkor jönnek (`DeparturesPresenter.recall`). Az M2-07 óta a lap a terepnapló „Amíg távol voltál” lapja: az új összefoglaló ott nyitja meg a naplót, és a lap elhagyása vagy a napló bezárása az olvasás. A legutóbbi a következő összefoglalóig ott marad. Ha a kolónia kihalt, utána a lezáró oldal következik (`ColonyClosingPresenter`, `ColonyLife` lekérdezés, `ColonyRecord`).
 
 **Szünet:** a megalapozott kolóniánál nincs valódi szünet, a megnyitott ablakok sem állítják meg az időt; csak a „befagyasztott” fázisok és a debug panel.
 
@@ -941,6 +947,7 @@ type Command =
   | { type: 'MarkSurface'; kind: 'gather' | 'avoid'; x: Mm; z: Mm; radiusMm: Mm }   // M1-08: a kertben
   | { type: 'ClearMark'; markId: MarkId }
   | { type: 'ChooseNote'; option: NoteOption }          // M2-06b: döntési jegyzet válasza (ADR-0039)
+  | { type: 'SeeStamps' }                               // M2-07: a játékos megnézte a bélyegzőket (ADR-0041)
   | { type: 'RecordObservation'; antId: AntId; task: ObservationId }   // M2-07b: megfigyelés
   | { type: 'StartProject'; upgrade: UpgradeId }        // M2-08: fejlesztés indítása (a BuyUpgrade helyett)
   | { type: 'MarkChamber'; purpose: ChamberPurpose; cell: CellId }   // M3-tól
@@ -960,7 +967,7 @@ type CommandHandlers = { [K in Command['type']]: CommandHandler<CommandOf<K>> };
 
 A kezelők a saját területük mellett élnek (`time/timeCommandHandlers.ts`), a `GameContainer` fűzi össze őket egy `CommandHandlers` táblává. Egy ismeretlen típusú parancs `unknown-command` okkal utasítódik el, mert visszajátszásból vagy mentett naplóból is érkezhet parancs. Ez az `Object.prototype` kulcsaira (`constructor`, `toString`) is igaz.
 
-Az M2-03 eseményei: `AntDeparted { antId, caste, cause, familiar }` (`cause`: `age`, `hunger`, `thirst`, `farewell`) és `ColonyEnded`.
+Az M2-03 eseményei: `AntDeparted { antId, caste, cause, familiar }` (`cause`: `age`, `hunger`, `thirst`, `farewell`) és `ColonyEnded`. Az M2-07-é a `StampEarned { id }`: a felület kártyája és a távollét naplója ebből tud az új bélyegzőről.
 
 Az **eseménybusz csak diszkrét tényeket** visz (kikelt, elpusztult, új élelem, időjárás-váltás, új kamra, penész, bélyegző). A folytonos értékeket (mérők, létszám) a prezenterek kérdezik le legfeljebb 4 Hz-en; így nem lehet eseményfolyammal „elcsúszott” állapot a felületen.
 
@@ -1100,6 +1107,7 @@ interface Migration { readonly from: number; readonly to: number; migrate(raw: u
 - **Több fül:** a `WebLocksTabLock` (`hangyavilag-colony` zár) biztosítja, hogy egyszerre csak egy fül szimuláljon. A második fül üzenetet mutat, és átveszi a játékot, amikor az első bezárul. A zárat nem vesszük el erővel.
 - **Indítás** (`app/chooseGame`): a játékos által a futó játékból kért új kolónia (a futó előbb csere előtti állapot lesz), aztán a debug URL új játéka (`&seed=`, `&phase=`, `&ants=`, `&difficulty=`; párbeszéd és kolónianév nélkül), aztán a mentés, és mentés nélkül az új játék párbeszéd (M2-03). Az új kolónia a futó játék fölött újratöltéssel indul: a játék előbb ment, a választás a lap munkamenet-tárolójában várja meg a következő indulást (`app/newGameRequest`).
 - **Tartósság:** minden indulás után, amíg a böngésző meg nem adja, `navigator.storage.persist()` kérés (`BrowserStoragePersistence`); így az első az új kolónia után jön. A beállítások sora mutatja az eredményt, és tartósság nélkül exportot javasol.
+- **Bélyegzők** (17-es séma, M2-07): a `progress.stamps` tartja a megszerzetteket (azonosító és percre kerekített kerti idő), a látottak számát, a megkóstolt élelemfajtákat, az előző lépés esőjét és a napló kezdetét; a `chronicle.lastAbsence.stamps` a távollétben kapottakat. Egy régebbi mentés napló nélkül töltődik be: a napló az első lépéssel kezdődik, és ami bizonyítható (kikelt dolgozó, csúcslétszám, ismert levéltetvek, meglévő fiókák), azonnal jár.
 - **Migrációk:** `unknown` → `unknown` függvények a `migrations/index.ts`-ben. A `checkMigrationChain` teszt őrzi a lánc folytonosságát, és minden sémaverzióhoz van arany mentésfájl (`tests/golden-saves`).
 - **Mért költség** (éles build, teljes méretű próbaadat, 487 KB): 0,6 ms másolás, 1,8 ms ellenőrzőösszeg, 0,7 ms írás; az exportfájl 302 KB.
 

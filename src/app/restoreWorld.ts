@@ -24,6 +24,7 @@ import { DifficultyPolicy } from '@domain/difficulty/DifficultyPolicy';
 import { Chronicle } from '@domain/journal/Chronicle';
 import { WorkShares } from '@domain/labor/WorkShares';
 import { TemporaryDirectives } from '@domain/notes/TemporaryDirectives';
+import { MilestoneTracker } from '@domain/progress/MilestoneTracker';
 import { hydrate } from '@domain/sim/hydrate';
 import type { SimState } from '@domain/sim/SimState';
 import { buildNestGrid } from '@domain/soil/NestBlueprint';
@@ -53,6 +54,8 @@ export interface RestoredWorld {
   readonly aphids: AphidColonies;
   readonly shares: WorkShares;
   readonly marks: MarkRegistry;
+  /** The colony's stamps (M2-07). */
+  readonly progress: MilestoneTracker;
   readonly materials: SoilMaterialTable;
   readonly species: SpeciesProfile;
   /** The game's difficulty, for its whole life (M2-03). */
@@ -111,6 +114,8 @@ function restoreGarden(loaded: SimState) {
     shares: loaded.shares ?? new WorkShares(DIRECTIVES_BALANCE.defaultShares),
     // …before M2-06b no decision notes: no shift runs.
     temporary: loaded.temporary ?? new TemporaryDirectives(null),
+    // …before M2-07 no stamps: the journal begins at the first step (ADR-0041).
+    progress: loaded.progress ?? new MilestoneTracker(null),
     marks: loaded.marks ?? new MarkRegistry(null),
   };
 }
@@ -171,6 +176,7 @@ function newGameState(options: GameOptions): SimState {
     moisture: null,
     day: null,
     chronicle: new Chronicle(),
+    progress: null,
   };
 }
 

@@ -24,12 +24,16 @@ import { HudPresenter } from '@application/presenters/HudPresenter';
 import { LossesDebugPresenter } from '@application/presenters/LossesDebugPresenter';
 import { PresenterScheduler } from '@application/presenters/PresenterScheduler';
 import { SettingsPresenter } from '@application/presenters/SettingsPresenter';
+import { StampNoticePresenter } from '@application/presenters/StampNoticePresenter';
+import { StampsPresenter } from '@application/presenters/StampsPresenter';
 import { ViewPresenter } from '@application/presenters/ViewPresenter';
 import type { SimulationPort } from '@application/SimulationPort';
+import { COLONY_ROOM } from '@content/balance/colony';
 import { DAY_BALANCE } from '@content/balance/day';
 import { DIRECTIVES_BALANCE } from '@content/balance/directives';
 import { HUD_BALANCE } from '@content/balance/hud';
 import { NOTES_BALANCE } from '@content/balance/notes';
+import { STAMP_BOOK } from '@content/balance/stamps';
 import { WEATHER_BALANCE } from '@content/balance/weather';
 import type { DebugTools } from './gameOptions';
 
@@ -56,6 +60,9 @@ export interface Presenters {
   readonly journal: {
     readonly summary: AwaySummaryPresenter;
     readonly closing: ColonyClosingPresenter;
+    /** The field journal's stamps and the card of new ones (M2-07). */
+    readonly stamps: StampsPresenter;
+    readonly stampNotice: StampNoticePresenter;
     readonly notes: DecisionNotePresenter;
   };
 }
@@ -72,11 +79,10 @@ export function assemblePresenters(
   const selection = new SelectionController(port);
   const antCard = new AntCardPresenter(port, selection);
   const directives = new ColonyController(port, DIRECTIVES_BALANCE.marks.defaultRadiusMm);
-  const directivesPresenter = new DirectivesPresenter(
-    port,
-    directives,
-    DIRECTIVES_BALANCE.marks.maxMarks,
-  );
+  const directivesPresenter = new DirectivesPresenter(port, directives, {
+    maxMarks: DIRECTIVES_BALANCE.marks.maxMarks,
+    fillingFrom: COLONY_ROOM.fillingFrom,
+  });
   const settings = new SettingsController(port, platform.settings ?? null);
   const settingsPresenter = new SettingsPresenter(port, settings);
   const departures = new DeparturesPresenter(port, HUD_BALANCE.departureNotice);
@@ -92,6 +98,8 @@ export function assemblePresenters(
     journal.summary,
     journal.closing,
     journal.notes,
+    journal.stamps,
+    journal.stampNotice,
     catchUpPresenter,
   ]) {
     scheduler.add(presenter);
@@ -136,7 +144,9 @@ function journalPresenters(
     { showMs, gapMs },
     quiet,
   );
-  return { summary, closing: new ColonyClosingPresenter(port), notes };
+  const stamps = new StampsPresenter(port, STAMP_BOOK);
+  const stampNotice = new StampNoticePresenter(port, HUD_BALANCE.stampNotice.showMs, quiet);
+  return { summary, closing: new ColonyClosingPresenter(port), notes, stamps, stampNotice };
 }
 
 /** What the debug panel shows of the absences (M2-05). */

@@ -1,6 +1,6 @@
 import { GameContainer } from '@app/GameContainer';
 import { BROOD_BALANCE } from '@content/balance/brood';
-import { COLONY_LIMITS } from '@content/balance/colony';
+import { COLONY_ROOM } from '@content/balance/colony';
 import { NEEDS_BALANCE } from '@content/balance/needs';
 import { TIME_BALANCE } from '@content/balance/time';
 import { WEATHER_BALANCE } from '@content/balance/weather';
@@ -12,6 +12,7 @@ import type { Colony } from '@domain/colony/Colony';
 import { ColonyHatchery } from '@domain/colony/Hatchery';
 import { NameGenerator } from '@domain/colony/NameGenerator';
 import { NeedsEvaluator } from '@domain/colony/NeedsEvaluator';
+import { NestRoom } from '@domain/colony/NestRoom';
 import { SeededRng } from '@domain/core/SeededRng';
 import { bioMs, MS_PER_DAY, mg } from '@domain/core/units';
 import { BroodDevelopment } from '@domain/rules/BroodDevelopment';
@@ -43,7 +44,7 @@ function eggToWorker(seed: number): number {
   const needs = new NeedsEvaluator(SPECIES, NEEDS_BALANCE);
   const rules = [
     new Metabolism(),
-    new QueenLaying(BROOD_BALANCE, COLONY_LIMITS, needs),
+    new QueenLaying(BROOD_BALANCE, new NestRoom(null, COLONY_ROOM), needs),
     new BroodDevelopment(
       BROOD_BALANCE,
       new ColonyHatchery(new NameGenerator(ANT_NAMES_HU, new SeededRng(seed)), 1000),

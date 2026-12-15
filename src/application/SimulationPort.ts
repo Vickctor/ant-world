@@ -15,7 +15,7 @@ import type { DayPhase } from '@domain/time/DayCycle';
 import type { GamePhase } from '@domain/time/GamePhase';
 import type { TimePolicy } from '@domain/time/TimePolicy';
 import type { AphidsInfo, DirectivesInfo, FoodInfo, LaborInfo, MarksInfo } from './gardenInfo';
-import type { ColonyLifeInfo } from './queries/journalAnswers';
+import type { ColonyLifeInfo, StampsInfo } from './queries/journalAnswers';
 import type { SnapshotBuffer } from './SnapshotBuffer';
 
 /** The aphid seats' layout, for the view (which may import only types from the domain). */
@@ -225,9 +225,12 @@ export interface BroodInfo {
   /** The brood chamber's warmth (relative to the reference) and the larvae's share of food. */
   readonly warmth: number;
   readonly fed: number;
-  /** The colony's adults now, and how many it may have for now (COLONY_LIMITS). */
+  /**
+   * The colony's adults now, and how many ants and young its nest has room for (M2-07); the
+   * room is 0 where the young have no rules (the measurement scene).
+   */
   readonly ants: number;
-  readonly maxAnts: number;
+  readonly room: number;
   /** Nurses at work and those wanted, and how well they keep up, 0 … 1 (M2-02). */
   readonly nurses: number;
   readonly nursesWanted: number;
@@ -258,7 +261,8 @@ export type Query =
   | { readonly type: 'Game' }
   | { readonly type: 'Losses' }
   | { readonly type: 'Absence' }
-  | { readonly type: 'ColonyLife' };
+  | { readonly type: 'ColonyLife' }
+  | { readonly type: 'Stamps' };
 
 export interface QueryResults {
   readonly Time: TimeInfo;
@@ -296,6 +300,8 @@ export interface QueryResults {
   readonly Absence: AbsenceRecord | null;
   /** The colony's life in brief; null without a colony (M2-06). */
   readonly ColonyLife: ColonyLifeInfo | null;
+  /** The same object while nothing changed; null without a colony (M2-07). */
+  readonly Stamps: StampsInfo | null;
 }
 
 export type QueryResult<Q extends Query> = QueryResults[Q['type']];

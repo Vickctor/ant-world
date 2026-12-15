@@ -1,5 +1,6 @@
 import { WEATHER_KINDS, type WeatherKind } from '../climate/Weather';
 import { DEPARTURE_CAUSES, type DepartureCause } from '../colony/Departed';
+import { STAMP_IDS } from '../progress/Stamp';
 import {
   finite,
   flag,
@@ -54,6 +55,7 @@ function parseAbsence(raw: unknown, path: string): AbsenceRecord {
     ended: flag(a.ended, at('ended')),
     carriedOutMg: amount('carriedOutMg'),
     bodiesCarried: count('bodiesCarried'),
+    stamps: list(a.stamps, at('stamps')).map((id, k) => oneOf(id, STAMP_IDS, at(`stamps.${k}`))),
     before: parseLedger(a.before, at('before')),
     after: parseLedger(a.after, at('after')),
     seen: flag(a.seen, at('seen')),

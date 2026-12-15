@@ -1,3 +1,5 @@
+import { HU_STAMPS } from './huStamps';
+
 /**
  * Hungarian UI text. Every visible string lives here; the model only sends codes.
  * Placeholders: `{name}`, filled by `t(key, { name })`.
@@ -15,7 +17,11 @@ export const hu = {
     label: 'Kolónia állapota',
     colonyName: 'A kolónia neve',
     colonyDay: '{day}. nap',
-    census: '{ants} hangya · {eggs} pete · {larvae} lárva · {pupae} báb',
+    // "13 / 300 hangya · …": the room, when the nest has one, follows the ants (M2-07).
+    census: '{ants}{room} hangya · {eggs} pete · {larvae} lárva · {pupae} báb',
+    room: '/ {room}',
+    roomHint:
+      'A fészekben {room} hangyának és fiókának van hely; most {used} lakja. Ahogy megtelik, a királynő egyre kevesebbet petézik.',
     accelerated: 'gyorsítva',
     acceleratedHint: 'A biológiai idő ×{scale} sebességgel telik',
     needs: 'Készletek',
@@ -95,9 +101,6 @@ export const hu = {
     colonyLine: '{name}, {mode}',
     colonyUnnamed: 'Névtelen kolónia',
     colonyHint: 'A nehézség a kolónia egész életére szól.',
-    away: 'Amíg távol voltál',
-    awayHint: 'A legutóbbi hosszabb távollét összefoglalója; a következő távollétig olvasható.',
-    awayOpen: 'Újra elolvasom',
     newColony: 'Új kolónia…',
     newColonyConfirm:
       'Új kolóniát kezdesz? A mostani kolónia a mentések között „csere előtti állapotként” megmarad, és onnan visszahozható, amíg egy újabb csere a helyére nem lép.',
@@ -502,6 +505,16 @@ export const hu = {
       none: '–',
       close: 'Bezárom',
     },
+    book: {
+      open: 'Terepnapló (J)',
+      newStamps: 'Új bélyeg a naplóban',
+      title: 'Terepnapló',
+      tabs: 'A napló lapjai',
+      stamps: 'Bélyegzők',
+      away: 'Amíg távol voltál',
+      close: 'Bezárom',
+      awayStamps: 'Közben ezeket a bélyegeket kaptad:',
+    },
     closing: {
       title: '{name} története véget ért',
       titleUnnamed: 'A kolónia története véget ért',
@@ -524,6 +537,7 @@ export const hu = {
       close: 'Bezárás',
     },
   },
+  stamps: HU_STAMPS,
   units: {
     days: '{count} nap',
     hours: '{count} óra',
@@ -558,6 +572,8 @@ export const hu = {
     /** "12 hangya" */
     ants: '{count} hangya',
     scouts: 'Közben {count} felderítő keresi az élelmet és a levéltetveket.',
+    // The ants and young fill the nest's room from COLONY_ROOM.fillingFrom on (M2-07).
+    filling: 'A fészek kezd megtelni: a királynő kevesebbet petézik.',
     marks: 'Jelölések a kertben',
     tool: {
       gather: 'Gyűjtsetek itt',
@@ -689,8 +705,8 @@ export const hu = {
     brood: 'Fiókák',
     broodNow: 'Most',
     broodValue: '{eggs} pete · {larvae} lárva · {pupae} báb',
-    broodAnts: 'Felnőttek',
-    broodAntsValue: '{ants} / {max}',
+    broodAnts: 'Hely a fészekben',
+    broodAntsValue: '{used} / {room}',
     laying: 'Petézés',
     layingValue: '{perDay} pete naponta',
     layingFactors: 'Tényezők',

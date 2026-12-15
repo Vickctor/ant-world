@@ -46,6 +46,15 @@ export interface DirectivesViewModel {
   readonly tool: MarkKind | null;
   /** Why the player's last directive was turned down, until the next one. */
   readonly rejection: RejectionCode | null;
+  /** The nest is filling up, and the queen lays less (M2-07). */
+  readonly filling: boolean;
+}
+
+/** The panel's limits: the marks the garden takes, and when the nest counts as filling up. */
+export interface PanelLimits {
+  readonly maxMarks: number;
+  /** Ants and young at this share of the nest's room or more (COLONY_ROOM.fillingFrom). */
+  readonly fillingFrom: number;
 }
 
 /** The commands the panel sends, whose rejections it shows. */
@@ -60,15 +69,15 @@ const NO_MARKS: readonly MarkRow[] = [];
 export class DirectivesPresenter extends Presenter<DirectivesViewModel> {
   readonly #port: SimulationPort;
   readonly #controller: ColonyController;
-  readonly #maxMarks: number;
+  readonly #limits: PanelLimits;
   readonly #stop: Unsubscribe;
   #rejection: RejectionCode | null = null;
 
-  constructor(port: SimulationPort, controller: ColonyController, maxMarks: number) {
-    super(DirectivesPresenter.#build(port, controller, maxMarks, null, null));
+  constructor(port: SimulationPort, controller: ColonyController, limits: PanelLimits) {
+    super(DirectivesPresenter.#build(port, controller, limits, null, null));
     this.#port = port;
     this.#controller = controller;
-    this.#maxMarks = maxMarks;
+    this.#limits = limits;
     const stopRejections = port.on('CommandRejected', (event) => {
       if (!DIRECTIVE_COMMANDS.includes(event.command)) return;
       this.#rejection = event.reason;
@@ -93,7 +102,7 @@ export class DirectivesPresenter extends Presenter<DirectivesViewModel> {
     return DirectivesPresenter.#build(
       this.#port,
       this.#controller,
-      this.#maxMarks,
+      this.#limits,
       this.#rejection,
       previous,
     );
@@ -102,7 +111,7 @@ export class DirectivesPresenter extends Presenter<DirectivesViewModel> {
   static #build(
     port: SimulationPort,
     controller: ColonyController,
-    maxMarks: number,
+    limits: PanelLimits,
     rejection: RejectionCode | null,
     previous: DirectivesViewModel | null,
   ): DirectivesViewModel {
@@ -117,9 +126,10 @@ export class DirectivesPresenter extends Presenter<DirectivesViewModel> {
       shift: shiftRow(port, directives?.shift ?? null, previous?.shift ?? null),
       scouts: labor?.scouts ?? 0,
       marks: rows(marks?.marks ?? null, previous?.marks ?? NO_MARKS),
-      maxMarks,
+      maxMarks: limits.maxMarks,
       tool: controller.tool,
       rejection,
+      filling: filling(port, limits.fillingFrom),
     };
   }
 }
@@ -156,6 +166,13 @@ function shiftRow(
   const leftMinutes = Math.max(1, Math.ceil(left / MS_PER_MINUTE));
   const same = previous?.option === shift.option && previous.leftMinutes === leftMinutes;
   return same ? previous : { option: shift.option, leftMinutes };
+}
+
+/** Whether the ants and young fill `from` of the nest's room or more. */
+function filling(port: SimulationPort, from: number): boolean {
+  const brood = port.query({ type: 'Brood' });
+  if (!brood || brood.room <= 0) return false;
+  return brood.ants + brood.eggs + brood.larvae + brood.pupae >= from * brood.room;
 }
 
 /** How many workers do `kind` now. */
