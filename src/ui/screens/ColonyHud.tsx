@@ -1,11 +1,16 @@
 import type {
+  GaugeNote,
+  GaugesPresenter,
+  GaugesViewModel,
+} from '@application/presenters/GaugesPresenter';
+import type {
   Census,
   HudViewModel,
   NeedMeter,
   WeatherBadge,
 } from '@application/presenters/HudPresenter';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import { NeedIcon } from '../components/NeedIcon';
 import { Stamp } from '../components/Stamp';
 import { WeatherIcon } from '../components/WeatherIcon';
@@ -13,6 +18,7 @@ import { useViewModel } from '../hooks/useViewModel';
 import { formatDecimal, formatHour, formatInteger, formatRoughDuration } from '../i18n/format';
 import { t } from '../i18n/t';
 import styles from './ColonyHud.module.css';
+import { GaugeBubble } from './GaugeBubble';
 
 export interface ColonyHudProps {
   readonly hud: ViewModelSource<HudViewModel>;
@@ -20,12 +26,28 @@ export interface ColonyHudProps {
   readonly tools?: ReactNode;
   /** What hangs under the card: the quiet news of the colony (M2-03). */
   readonly news?: ReactNode;
+  /** The gauges explained (M2-07e): a click on a meter opens its bubble. */
+  readonly gauges?: ViewModelSource<GaugesViewModel> & Pick<GaugesPresenter, 'open'>;
 }
 
+const NO_GAUGES: GaugesViewModel = { notes: [], news: null, kid: false };
+const NO_SOURCE: ViewModelSource<GaugesViewModel> = {
+  subscribe: () => () => {},
+  getSnapshot: () => NO_GAUGES,
+};
+
 /** The colony's heads-up display: its name, phase, age, tempo, the meters and the weather. */
-export function ColonyHud({ hud, tools, news }: ColonyHudProps) {
+export function ColonyHud({ hud, tools, news, gauges }: ColonyHudProps) {
   const { colonyName, phase, colonyDay, accelerated, bioScale, needs, weather, census } =
     useViewModel(hud);
+  const explained = useViewModel(gauges ?? NO_SOURCE);
+  const [open, setOpen] = useState<NeedMeter['kind'] | null>(null);
+  const toggle = (kind: NeedMeter['kind']) => {
+    setOpen((current) => (current === kind ? null : kind));
+    gauges?.open(kind);
+  };
+  const openNeed = needs.find((need) => need.kind === open);
+  const openNote = explained.notes.find((note) => note.kind === open);
   return (
     <section className={styles.card} aria-label={t('hud.label')}>
       <div className={styles.headline}>
@@ -52,9 +74,29 @@ export function ColonyHud({ hud, tools, news }: ColonyHudProps) {
       {needs.length > 0 && (
         <ul className={styles.needs} aria-label={t('hud.needs')}>
           {needs.map((need) => (
-            <Meter key={need.kind} need={need} />
+            <Meter
+              key={need.kind}
+              need={need}
+              note={explained.notes.find((note) => note.kind === need.kind)}
+              onToggle={gauges ? () => toggle(need.kind) : undefined}
+            />
           ))}
         </ul>
+      )}
+      {explained.news && open !== explained.news.kind && (
+        <GaugeNews
+          kind={explained.news.kind}
+          level={explained.news.level}
+          onOpen={() => toggle(explained.news?.kind ?? 'sugar')}
+        />
+      )}
+      {openNeed && openNote && (
+        <GaugeBubble
+          note={openNote}
+          hint={hintOf(openNeed, t(`hud.need.${openNeed.kind}`), formatInteger(openNeed.level))}
+          kid={explained.kid}
+          onClose={() => setOpen(null)}
+        />
       )}
       {weather && <Weather weather={weather} />}
       {news}
@@ -158,7 +200,34 @@ function hintOf(need: NeedMeter, name: string, level: string): string {
     : t('hud.needHint', { need: name, level, status, left: leftText(need) });
 }
 
-function Meter({ need }: { readonly need: NeedMeter }) {
+/** A gauge's new, worse level, once (M2-07e): a click opens its bubble. */
+function GaugeNews(props: {
+  kind: NeedMeter['kind'];
+  level: GaugeNote['level'];
+  onOpen: () => void;
+}) {
+  const text = t('gauges.news', {
+    need: t(`hud.need.${props.kind}`),
+    level: t(`gauges.level.${props.level}`).toLowerCase(),
+  });
+  return (
+    <button
+      type="button"
+      className={styles.gaugeNews}
+      onClick={props.onOpen}
+      data-testid="gauge-news"
+    >
+      {text}
+    </button>
+  );
+}
+
+function Meter(props: {
+  readonly need: NeedMeter;
+  readonly note: GaugeNote | undefined;
+  readonly onToggle: (() => void) | undefined;
+}) {
+  const { need, note, onToggle } = props;
   const name = t(`hud.need.${need.kind}`);
   const level = formatInteger(need.level);
   const hint = hintOf(need, name, level);
@@ -166,9 +235,22 @@ function Meter({ need }: { readonly need: NeedMeter }) {
     <li
       className={styles.need}
       data-status={need.status}
+      data-gauge={note?.level}
       data-testid={`hud-need-${need.kind}`}
       title={hint}
     >
+      {onToggle && (
+        <button
+          type="button"
+          className={styles.explain}
+          onClick={onToggle}
+          aria-label={t('gauges.open', { need: name })}
+          data-testid={`hud-need-${need.kind}-explain`}
+        />
+      )}
+      {note?.dot && (
+        <span className={styles.dot} title={t('gauges.newLevel')} data-testid="gauge-dot" />
+      )}
       <NeedIcon kind={need.kind} />
       <meter
         className={styles.bar}

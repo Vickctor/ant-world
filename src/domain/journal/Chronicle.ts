@@ -4,6 +4,7 @@ import type { ChronicleEntry } from './ChronicleEntry';
 import { ChronicleLog, type HiddenLines } from './ChronicleLog';
 import { ChronicleWatch, NO_WATCH, type SavedWatch } from './ChronicleWatch';
 import { type DailyRow, DailySeries } from './DailySeries';
+import { GaugeWatch, type SavedGauge } from './GaugeWatch';
 
 /** The chronicle as plain data, for the save (schema 19). */
 export interface SavedChronicle {
@@ -14,6 +15,8 @@ export interface SavedChronicle {
   /** The colony's days in numbers, oldest first. */
   readonly series: readonly DailyRow[];
   readonly watch: SavedWatch;
+  /** The gauges' levels (M2-07e, schema 21); empty before the first reading. */
+  readonly gauges: readonly SavedGauge[];
 }
 
 export const NO_CHRONICLE: SavedChronicle = {
@@ -22,6 +25,7 @@ export const NO_CHRONICLE: SavedChronicle = {
   hidden: [],
   series: [],
   watch: NO_WATCH,
+  gauges: [],
 };
 
 /**
@@ -34,6 +38,7 @@ export class Chronicle implements Hashable {
   readonly log: ChronicleLog;
   readonly series: DailySeries;
   readonly watch: ChronicleWatch;
+  readonly gauges: GaugeWatch;
 
   constructor(saved: SavedChronicle | null = null, perDay = 5) {
     const data = saved ?? NO_CHRONICLE;
@@ -41,6 +46,7 @@ export class Chronicle implements Hashable {
     this.log = new ChronicleLog(perDay, data.entries, data.hidden);
     this.series = new DailySeries(data.series);
     this.watch = new ChronicleWatch(data.watch);
+    this.gauges = new GaugeWatch(data.gauges);
   }
 
   get lastAbsence(): AbsenceRecord | null {
@@ -67,6 +73,7 @@ export class Chronicle implements Hashable {
       hidden: this.log.hidden.slice(),
       series: this.series.rows.slice(),
       watch: this.watch.data(),
+      gauges: this.gauges.data(),
     };
   }
 
@@ -87,5 +94,6 @@ export class Chronicle implements Hashable {
     this.log.hashInto(hasher);
     this.series.hashInto(hasher);
     this.watch.hashInto(hasher);
+    this.gauges.hashInto(hasher);
   }
 }

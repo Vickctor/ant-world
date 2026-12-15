@@ -201,12 +201,14 @@ function chronicleOf(expected: Expected): unknown {
   if (chronicle && 'entries' in chronicle) {
     // Before schema 20 (M2-07d) the watch had not met the queen.
     const watch = { queenMark: null, queenWeak: false, ...(chronicle.watch as object) };
-    return { ...chronicle, watch, lastAbsence: absenceOf(expected) };
+    // Before schema 21 (M2-07e) the gauges had not been read.
+    return { gauges: [], ...chronicle, watch, lastAbsence: absenceOf(expected) };
   }
   return { ...EMPTY_STORY, lastAbsence: absenceOf(expected) };
 }
 
 const EMPTY_STORY = {
+  gauges: [],
   entries: [],
   hidden: [],
   series: [],

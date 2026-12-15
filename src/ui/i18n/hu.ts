@@ -1,7 +1,9 @@
 import { HU_CHRONICLE } from './huChronicle';
+import { HU_GAUGES } from './huGauges';
 import { HU_OBSERVATIONS } from './huObservations';
 import { HU_FAVOURITES, HU_QUEEN } from './huQueen';
 import { HU_STAMPS } from './huStamps';
+import { HU_STATS } from './huStats';
 
 /**
  * Hungarian UI text. Every visible string lives here; the model only sends codes.
@@ -517,6 +519,7 @@ export const hu = {
       observations: 'Megfigyelések',
       chronicle: 'Krónika',
       queen: 'Királynő',
+      stats: 'Statisztika',
       away: 'Amíg távol voltál',
       close: 'Bezárom',
       awayStamps: 'Közben ezeket a bélyegeket kaptad:',
@@ -548,6 +551,8 @@ export const hu = {
   chronicle: HU_CHRONICLE,
   queen: HU_QUEEN,
   favourites: HU_FAVOURITES,
+  gauges: HU_GAUGES,
+  stats: HU_STATS,
   units: {
     days: '{count} nap',
     hours: '{count} óra',

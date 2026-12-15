@@ -10,12 +10,14 @@ import type { DecisionNoteViewModel } from '@application/presenters/DecisionNote
 import type { DeparturesViewModel } from '@application/presenters/DeparturesPresenter';
 import type { DirectivesViewModel } from '@application/presenters/DirectivesPresenter';
 import type { FavouritesViewModel } from '@application/presenters/FavouritesPresenter';
+import type { GaugesPresenter, GaugesViewModel } from '@application/presenters/GaugesPresenter';
 import type { HudViewModel } from '@application/presenters/HudPresenter';
 import type { ObservationsViewModel } from '@application/presenters/ObservationsPresenter';
 import type { QueenViewModel } from '@application/presenters/QueenPresenter';
 import type { SavesViewModel } from '@application/presenters/SavesPresenter';
 import type { StampNoticeViewModel } from '@application/presenters/StampNoticePresenter';
 import type { StampsViewModel } from '@application/presenters/StampsPresenter';
+import type { StatsPresenter, StatsViewModel } from '@application/presenters/StatsPresenter';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
 import type { ViewViewModel } from '@application/presenters/ViewPresenter';
 import type { SavesController } from '@application/saves/SavesController';
@@ -90,6 +92,9 @@ export interface AppProps {
     readonly chronicle: ViewModelSource<ChronicleViewModel>;
     readonly queen: ViewModelSource<QueenViewModel>;
     readonly favourites: ViewModelSource<FavouritesViewModel>;
+    /** The statistics page and the gauges explained (M2-07e). */
+    readonly stats: ViewModelSource<StatsViewModel> & Pick<StatsPresenter, 'show'>;
+    readonly gauges: ViewModelSource<GaugesViewModel> & Pick<GaugesPresenter, 'open'>;
     readonly stampNotice: ViewModelSource<StampNoticeViewModel>;
     readonly onDismissStampNotice: () => void;
     /** The decision notes (M2-06b), among the news under the colony's card. */
@@ -142,6 +147,7 @@ export function App(props: AppProps) {
           onSwapObservation={journal.onSwapObservation}
           chronicle={journal.chronicle}
           queen={journal.queen}
+          stats={journal.stats}
           onShowAnt={(antId) => {
             setBook({ ...book, open: false });
             antCard?.selection.select(antId);
@@ -183,6 +189,7 @@ function Hud(props: {
   return (
     <ColonyHud
       hud={hud}
+      gauges={journal?.gauges}
       tools={
         <span className={styles.tools}>
           {journal && (

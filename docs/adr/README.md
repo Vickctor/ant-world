@@ -48,6 +48,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0042](0042-megfigyelesek-a-terepnaploban.md) | Megfigyelések a terepnaplóban: kattintás bármelyik hangyára, napi utánpótlás és csere, forrásolt érdekességek | Elfogadva (M2-07b) |
 | [0043](0043-kronika-sorai-es-a-napi-adatsor.md) | A krónika sorai, napi korlátja (5 sor, fontossági sorrend) és a teljes napi adatsor | Elfogadva (M2-07c) |
 | [0044](0044-kiralyno-oldal-lathato-oregedes-es-kedvencek.md) | Királynő-oldal, látható öregedés gyerek- és normál módban, öt kedvenc és végleges emlékük | Elfogadva (M2-07d) |
+| [0045](0045-statisztika-es-meromagyarazat.md) | Statisztika öt grafikonnal, trendmondattal és becsléssel; a mérők négy szintje a modellben, buborékos magyarázattal | Elfogadva (M2-07e) |
 
 ## Sablon
 

@@ -79,6 +79,8 @@ function journalProps(game: GameContainer): NonNullable<AppProps['journal']> {
     chronicle: game.journal.chronicle,
     queen: game.journal.queen,
     favourites: game.journal.favourites,
+    stats: game.journal.stats,
+    gauges: game.journal.gauges,
     stampNotice: game.journal.stampNotice,
     onDismissStampNotice: () => game.journal.stampNotice.dismiss(),
     notes: game.journal.notes,

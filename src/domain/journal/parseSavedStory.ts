@@ -15,8 +15,9 @@ import { CHRONICLE_CATEGORIES, CHRONICLE_KINDS, type ChronicleEntry } from './Ch
 import type { HiddenLines } from './ChronicleLog';
 import type { SavedWatch } from './ChronicleWatch';
 import { DAILY_FIELDS, type DailyRow } from './DailySeries';
+import { parseGauges } from './GaugeWatch';
 
-type Story = Pick<SavedChronicle, 'entries' | 'hidden' | 'series' | 'watch'>;
+type Story = Pick<SavedChronicle, 'entries' | 'hidden' | 'series' | 'watch' | 'gauges'>;
 
 /** The chronicle's story, days and counts (schema 19, M2-07c). */
 export function parseStory(saved: Record<string, unknown>): Story {
@@ -39,6 +40,7 @@ export function parseStory(saved: Record<string, unknown>): Story {
       parseRow(raw, `chronicle.series.${k}`),
     ),
     watch: parseWatch(saved.watch, 'chronicle.watch'),
+    gauges: parseGauges(saved.gauges, 'chronicle.gauges'),
   };
 }
 

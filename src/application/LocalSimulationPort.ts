@@ -16,6 +16,7 @@ import type { Simulation } from '@domain/sim/Simulation';
 import { BroodAnswers, type BroodParts } from './queries/BroodAnswers';
 import { ChronicleAnswers } from './queries/chronicleAnswers';
 import { antDetail, colonyInfo, type LossesParts, lossesInfo } from './queries/colonyAnswers';
+import { GaugeAnswers } from './queries/gaugeAnswers';
 import { colonyLife, StampAnswers } from './queries/journalAnswers';
 import { aphidsInfo, laborInfo } from './queries/laborAnswers';
 import { ObservationAnswers, type ObservationDay } from './queries/observationAnswers';
@@ -78,6 +79,7 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
   readonly #stamps = new StampAnswers();
   readonly #observations: ObservationAnswers;
   readonly #chronicle = new ChronicleAnswers();
+  readonly #gauges = new GaugeAnswers();
   readonly #favourites = new FavouriteAnswers(JOURNAL_BALANCE.favourites);
   readonly #losses: LossesParts | null;
   readonly #moistureParts: LocalPortParts['moisture'];
@@ -191,6 +193,8 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
           : null;
       case 'Chronicle':
         return this.#chronicle.info(sim.chronicle);
+      case 'Gauges':
+        return this.#gauges.info(sim.chronicle.gauges);
       default:
         return sim.colony ? this.#aboutColony(query, sim.colony) : null;
     }
