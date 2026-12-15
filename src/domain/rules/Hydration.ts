@@ -39,7 +39,7 @@ export class Hydration implements Rule {
     if (dtBio <= 0) return;
     const { population, stores, hardship } = colony;
     hardship.short[LACK_THIRST] = 0;
-    const daily = species.colonyNeed(population, 'water');
+    const daily = species.colonyNeed(population, 'water', colony.restingWorkers);
     if (daily <= 0) return;
     const b = this.#balance;
     // The difficulty's share of the real use (M2-03); the soil gives what it gives.

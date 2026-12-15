@@ -4,6 +4,7 @@ import type { Colony } from '../colony/Colony';
 import type { EventSink } from '../core/DomainEvent';
 import { type BioMs, bioMs } from '../core/units';
 import type { DifficultyPolicy } from '../difficulty/DifficultyPolicy';
+import type { SimState } from '../sim/SimState';
 import type { SimSystem, SystemContext } from '../sim/SimSystem';
 import { ECONOMY_PERIOD_MS } from '../sim/timing';
 import type { SpeciesProfile } from '../species/SpeciesProfile';
@@ -25,6 +26,11 @@ interface MutableContext {
  * (M1-09), the rules see it and the moisture of the nest's chambers: where the young lie, the
  * store chamber, and every zone (M2-02).
  */
+/** How many of the colony's workers rest as the reserve now, and eat less (M2-07g). */
+export interface RestingCount {
+  of(state: SimState): number;
+}
+
 export class RuleSystem implements SimSystem {
   readonly id = 'economy';
   readonly periodMs = ECONOMY_PERIOD_MS;
@@ -32,6 +38,7 @@ export class RuleSystem implements SimSystem {
   readonly #species: SpeciesProfile;
   readonly #difficulty: DifficultyPolicy;
   readonly #moisture: MoistureRules | null;
+  readonly #resting: RestingCount | null;
   /** Made once per colony, so a run allocates nothing. */
   #context: MutableContext | null = null;
   readonly #climate: {
@@ -46,8 +53,10 @@ export class RuleSystem implements SimSystem {
     species: SpeciesProfile,
     difficulty: DifficultyPolicy,
     moisture: MoistureRules | null = null,
+    resting: RestingCount | null = null,
   ) {
     this.#rules = rules;
+    this.#resting = resting;
     this.#species = species;
     this.#difficulty = difficulty;
     this.#moisture = moisture;
@@ -73,6 +82,8 @@ export class RuleSystem implements SimSystem {
       };
     }
     const ctx = this.#context;
+    // Before the rules eat: who rests as the reserve, from the split as it is now (M2-07g).
+    colony.restingWorkers = this.#resting ? this.#resting.of(context.state) : 0;
     ctx.bioMs = context.bioMs;
     ctx.events = context.events;
     if (weather) {

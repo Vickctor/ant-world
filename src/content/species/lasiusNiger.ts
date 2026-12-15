@@ -31,6 +31,14 @@ export const LASIUS_NIGER = {
     },
   },
   /**
+   * The share of a worker's daily food a worker of the resting reserve eats (M2-07g,
+   * ADR-0048). Estimate: the figures above are the colony's mix, about twice the resting rate
+   * (Mason et al. 2015); the owner set 60% less. Idle workers are a reserve that stands in for
+   * lost active ones (Charbonneau, Sasaki and Dornhaus 2017, Temnothorax rugatulus); whether
+   * they burn less than active ones the colony-level respirometry leaves open.
+   */
+  restingAppetite: 0.4,
+  /**
    * How keen a worker is on each kind of work by its age (M1-06): a logistic curve, half
    * keen at `midDays`. Lasius niger workers nurse while young and forage from about a month
    * of age (estimate, ADR-0024); aphid tenders are foragers of the same age (ADR-0025).

@@ -44,6 +44,11 @@ export class Colony implements Hashable {
   readonly departed: Departed;
   /** Its life in numbers, for the closing page (M2-06). */
   readonly record: ColonyRecord;
+  /**
+   * Workers resting as the reserve now, who eat less (M2-07g, ADR-0048). Not saved: the rules
+   * work it out from the split at the start of every step (`RestingCount`).
+   */
+  restingWorkers = 0;
 
   constructor(
     population: Population,

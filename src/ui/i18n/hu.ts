@@ -602,7 +602,7 @@ export const hu = {
       scout: 'Élelmet és levéltetveket keresnek.',
       nurse: 'Etetik a lárvákat, gondozzák a petéket és a bábokat, ellátják a királynőt.',
       reserve:
-        'Bent pihennek, és tovább élnek, mert nem koptatja őket a kinti munka. Ha egy készlet vagy a tisztaság sürgős lesz, kimennek segíteni.',
+        'Bent pihennek: kevesebbet esznek, és tovább élnek, mert nem koptatja őket a kinti munka. Ha egy készlet vagy a tisztaság sürgős lesz, kimennek segíteni.',
     },
     // A meter is urgent: the reserve goes out for its work (M2-07f).
     help: {

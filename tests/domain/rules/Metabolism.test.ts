@@ -194,4 +194,14 @@ describe('Metabolism’s note of what the colony went without (M2-03)', () => {
     expect([...colony.hardship.days]).toEqual([0, 0, 0]);
     expect(colony.population.size).toBe(testColony().population.size);
   });
+
+  it('feeds the resting reserve less, at the same rate whatever the step (M2-07g)', () => {
+    const working = colonyWith(100, 100);
+    const resting = colonyWith(100, 100);
+    resting.restingWorkers = 4;
+    applyInSteps(new Metabolism(), ruleContext(working), bioMs(MS_PER_DAY), 1);
+    applyInSteps(new Metabolism(), ruleContext(resting), bioMs(MS_PER_DAY), 24);
+    const saved = 4 * SPECIES.dailyNeed('worker', 'sugar') * (1 - SPECIES.restingAppetite);
+    expect(resting.stores.amount('sugar') - working.stores.amount('sugar')).toBeCloseTo(saved, 9);
+  });
 });

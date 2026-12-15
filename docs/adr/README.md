@@ -51,6 +51,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0045](0045-statisztika-es-meromagyarazat.md) | Statisztika öt grafikonnal, trendmondattal és becsléssel; a mérők négy szintje a modellben, buborékos magyarázattal | Elfogadva (M2-07e) |
 | [0046](0046-a-kolonia-teljes-munkamegosztasa.md) | A kolónia teljes munkamegosztása hat csúszkával, vészhelyzetben a tartalék segít | Elfogadva (M2-07f) |
 | [0047](0047-alulrol-felnyilo-lapok.md) | A munkamegosztás és a terepnapló alulról felnyíló lap, becsukva csak a fülük látszik | Elfogadva (M2-07h) |
+| [0048](0048-a-pihenok-kisebb-etvagya.md) | A pihenő tartalék a rendes adag 40%-át eszi | Elfogadva (M2-07g) |
 
 ## Sablon
 

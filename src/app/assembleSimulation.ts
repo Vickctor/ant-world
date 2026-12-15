@@ -9,6 +9,7 @@ import { DAY_BALANCE } from '@content/balance/day';
 import { DIRECTIVES_BALANCE } from '@content/balance/directives';
 import { FOOD_BALANCE } from '@content/balance/food';
 import { GAUGE_BALANCE } from '@content/balance/gauges';
+import { LABOR_BALANCE } from '@content/balance/labor';
 import { MORTALITY_BALANCE } from '@content/balance/mortality';
 import { NEEDS_BALANCE } from '@content/balance/needs';
 import { NOTES_BALANCE } from '@content/balance/notes';
@@ -34,7 +35,10 @@ import type { QueenAge } from '@domain/journal/ChronicleSystem';
 import { ChronicleSystem } from '@domain/journal/ChronicleSystem';
 import { type GaugeReading, GaugeSystem } from '@domain/journal/GaugeSystem';
 import { JOURNAL_COMMAND_HANDLERS } from '@domain/journal/journalCommandHandlers';
+import { ReserveCount } from '@domain/labor/ReserveCount';
+import { WorkShares } from '@domain/labor/WorkShares';
 import { WORK_SHARE_COMMAND_HANDLERS } from '@domain/labor/workShareCommandHandlers';
+import { DirectiveLens } from '@domain/notes/DirectiveLens';
 import { NoteOccasions } from '@domain/notes/NoteOccasions';
 import { noteCommandHandlers } from '@domain/notes/noteCommandHandlers';
 import { ShiftSystem } from '@domain/notes/ShiftSystem';
@@ -250,6 +254,8 @@ function economy(
     world.species,
     world.difficulty,
     world.moistureRules,
+    // The resting reserve eats less (M2-07g): counted from the split the colony works to.
+    new ReserveCount(new DirectiveLens(NOTES_BALANCE.shift), new WorkShares(LABOR_BALANCE.crew)),
   );
 }
 
