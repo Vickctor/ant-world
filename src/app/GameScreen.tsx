@@ -1,5 +1,5 @@
 import type { NameOffers, NewGameChoice } from '@application/newGame';
-import { App } from '@ui/App';
+import { App, type AppProps } from '@ui/App';
 import type { ReactNode } from 'react';
 import { DebugPanel } from './debug/DebugPanel';
 import type { GameContainer } from './GameContainer';
@@ -44,21 +44,7 @@ export function GameScreen(props: GameScreenProps) {
             : undefined
         }
         catchUp={game.catchUpPresenter}
-        journal={{
-          summary: game.journal.summary,
-          onCloseSummary: () => game.journal.summary.close(),
-          closing: game.journal.closing,
-          stamps: game.journal.stamps,
-          onSeeStamps: () => game.journal.stamps.see(),
-          observations: game.journal.observations,
-          onSeeObservations: () => game.journal.observations.see(),
-          onSwapObservation: (slot) => game.journal.observations.swap(slot),
-          stampNotice: game.journal.stampNotice,
-          onDismissStampNotice: () => game.journal.stampNotice.dismiss(),
-          notes: game.journal.notes,
-          onChooseNote: (option) => game.journal.notes.choose(option),
-          onDismissNote: () => game.journal.notes.dismiss(),
-        }}
+        journal={journalProps(game)}
         newGame={{
           names: props.names,
           difficulty: game.port.query({ type: 'Game' }).difficulty,
@@ -77,4 +63,24 @@ export function GameScreen(props: GameScreenProps) {
       )}
     </>
   );
+}
+
+/** The journal's pages and the field journal, from the game's presenters. */
+function journalProps(game: GameContainer): NonNullable<AppProps['journal']> {
+  return {
+    summary: game.journal.summary,
+    onCloseSummary: () => game.journal.summary.close(),
+    closing: game.journal.closing,
+    stamps: game.journal.stamps,
+    onSeeStamps: () => game.journal.stamps.see(),
+    observations: game.journal.observations,
+    onSeeObservations: () => game.journal.observations.see(),
+    onSwapObservation: (slot) => game.journal.observations.swap(slot),
+    chronicle: game.journal.chronicle,
+    stampNotice: game.journal.stampNotice,
+    onDismissStampNotice: () => game.journal.stampNotice.dismiss(),
+    notes: game.journal.notes,
+    onChooseNote: (option) => game.journal.notes.choose(option),
+    onDismissNote: () => game.journal.notes.dismiss(),
+  };
 }

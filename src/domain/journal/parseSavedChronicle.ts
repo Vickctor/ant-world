@@ -13,14 +13,21 @@ import {
 } from '../sim/saveFields';
 import type { AbsenceLedger, AbsenceRecord, QueenFate } from './AbsenceRecord';
 import type { SavedChronicle } from './Chronicle';
+import { parseStory } from './parseSavedStory';
 
 const QUEEN_FATES: readonly QueenFate[] = ['well', 'weakened', 'died'];
 
-/** The save's chronicle (schema 15, M2-06): the summary of the latest absence, if any. */
+/**
+ * The save's chronicle: the summary of the latest absence, if any (schema 15, M2-06), and the
+ * colony's story and days (schema 19, M2-07c).
+ */
 export function parseChronicle(raw: unknown): SavedChronicle {
   const saved = record(raw, 'chronicle');
   const last = saved.lastAbsence;
-  return { lastAbsence: last === null ? null : parseAbsence(last, 'chronicle.lastAbsence') };
+  return {
+    lastAbsence: last === null ? null : parseAbsence(last, 'chronicle.lastAbsence'),
+    ...parseStory(saved),
+  };
 }
 
 function parseAbsence(raw: unknown, path: string): AbsenceRecord {

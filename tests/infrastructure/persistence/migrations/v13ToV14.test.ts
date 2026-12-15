@@ -8,6 +8,7 @@ import { SaveFormatError } from '@domain/sim/saveFields';
 import { MIGRATIONS } from '@infrastructure/persistence/migrations';
 import { V13_TO_V14 } from '@infrastructure/persistence/migrations/v13ToV14';
 import { V14_TO_V15 } from '@infrastructure/persistence/migrations/v14ToV15';
+import { V18_TO_V19 } from '@infrastructure/persistence/migrations/v18ToV19';
 import { describe, expect, it } from 'vitest';
 import { runSteps, sampleSave, saveTestSimulation } from '../../../support/saveFixtures';
 import { MATERIALS } from '../../../support/soilFixtures';
@@ -162,7 +163,10 @@ describe('V13_TO_V14', () => {
     expect(() => parseSaveGame(structuredClone(old), MATERIALS)).toThrow(SaveFormatError);
 
     // Schema 15's additions (M2-06) come from the next step of the chain.
-    const parsed = parseSaveGame(V14_TO_V15.migrate(V13_TO_V14.migrate(old)), MATERIALS);
+    const parsed = parseSaveGame(
+      V18_TO_V19.migrate(V14_TO_V15.migrate(V13_TO_V14.migrate(old))),
+      MATERIALS,
+    );
     const colony = sample.world.colony;
     if (!colony) throw new Error('a colony expected');
     expect(parsed).toEqual({
@@ -183,7 +187,7 @@ describe('V13_TO_V14', () => {
 
   it('loads the old game: the queen is well, nobody has died, and it runs on', () => {
     const parsed = parseSaveGame(
-      V14_TO_V15.migrate(V13_TO_V14.migrate(asVersion13(sampleSave()))),
+      V18_TO_V19.migrate(V14_TO_V15.migrate(V13_TO_V14.migrate(asVersion13(sampleSave())))),
       MATERIALS,
     );
     const colony = hydrate(parsed).colony;

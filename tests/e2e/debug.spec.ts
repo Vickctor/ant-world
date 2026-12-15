@@ -79,7 +79,7 @@ test.describe('debug panel (/?debug)', () => {
     await expect(page.getByTestId('journal-observations')).toContainText('0 / 15 megfigyelés');
   });
 
-  test('opens the field journal with the book and J, and a new stamp comes (M2-07)', async ({
+  test('opens the field journal with the book and J, a new stamp comes, and the chronicle tells it (M2-07, M2-07c)', async ({
     page,
   }) => {
     await page.getByTestId('debug-phase-established').click();
@@ -114,6 +114,16 @@ test.describe('debug panel (/?debug)', () => {
     await expect(page.getByTestId('journal-stamp-detail')).toContainText('Forrás:');
     await expect(page.getByTestId('journal-open')).toHaveAttribute('data-news', 'false');
     await expect(card).toBeHidden();
+    // The chronicle tells the same stamps, by garden day, with filters (M2-07c).
+    await page.getByTestId('field-journal-tab-chronicle').click();
+    const lines = page.getByTestId('chronicle-line');
+    await expect(lines.first()).toBeVisible();
+    await expect(page.getByTestId('journal-chronicle')).toContainText('Az első dolgozó');
+    await page.getByTestId('chronicle-filter-loss').click();
+    await expect(lines.locator('[data-kind="stamp"]')).toHaveCount(0);
+    await page.getByTestId('chronicle-filter-all').click();
+    await lines.first().getByRole('button', { name: 'Bővebben' }).click();
+    await expect(lines.first().getByRole('button', { name: 'Kevesebbet' })).toBeVisible();
   });
 
   test('starts a new game with a bigger colony (M1-11)', async ({ page }) => {

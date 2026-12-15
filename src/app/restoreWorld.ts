@@ -1,4 +1,5 @@
 import { APHID_BALANCE } from '@content/balance/aphids';
+import { CHRONICLE_BALANCE } from '@content/balance/chronicle';
 import { COLONY_LIMITS, STARTING_COLONY } from '@content/balance/colony';
 import { DAY_BALANCE } from '@content/balance/day';
 import { DEFAULT_DIFFICULTY, DIFFICULTIES } from '@content/balance/difficulty';
@@ -179,7 +180,7 @@ function newGameState(options: GameOptions): SimState {
     weather: null,
     moisture: null,
     day: null,
-    chronicle: new Chronicle(),
+    chronicle: new Chronicle(null, CHRONICLE_BALANCE.perDay),
     progress: null,
     observations: null,
   };

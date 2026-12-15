@@ -3,6 +3,7 @@ import type { LossesParts } from '@application/queries/colonyAnswers';
 import type { SnapshotBuffer } from '@application/SnapshotBuffer';
 import { APHID_BALANCE } from '@content/balance/aphids';
 import { BROOD_BALANCE } from '@content/balance/brood';
+import { CHRONICLE_BALANCE } from '@content/balance/chronicle';
 import { COLONY_ROOM } from '@content/balance/colony';
 import { DAY_BALANCE } from '@content/balance/day';
 import { DIRECTIVES_BALANCE } from '@content/balance/directives';
@@ -25,6 +26,9 @@ import { NameGenerator } from '@domain/colony/NameGenerator';
 import { NestRoom } from '@domain/colony/NestRoom';
 import type { EventBus } from '@domain/core/EventBus';
 import type { DifficultyPolicy } from '@domain/difficulty/DifficultyPolicy';
+import { ChronicleRecorder } from '@domain/journal/ChronicleRecorder';
+import { ChronicleScribe } from '@domain/journal/ChronicleScribe';
+import { ChronicleSystem } from '@domain/journal/ChronicleSystem';
 import { JOURNAL_COMMAND_HANDLERS } from '@domain/journal/journalCommandHandlers';
 import { WORK_SHARE_COMMAND_HANDLERS } from '@domain/labor/workShareCommandHandlers';
 import { NoteOccasions } from '@domain/notes/NoteOccasions';
@@ -35,6 +39,7 @@ import { ObservationDealer } from '@domain/progress/ObservationDealer';
 import { ObservationSystem } from '@domain/progress/ObservationSystem';
 import { observationCommandHandlers } from '@domain/progress/observationCommandHandlers';
 import { PROGRESS_COMMAND_HANDLERS } from '@domain/progress/progressCommandHandlers';
+import type { StampGroup } from '@domain/progress/Stamp';
 import { Aging } from '@domain/rules/Aging';
 import { BroodDevelopment } from '@domain/rules/BroodDevelopment';
 import { BroodSiting } from '@domain/rules/BroodSiting';
@@ -97,6 +102,7 @@ export function assembleSimulation(inputs: SimulationInputs): AssembledSimulatio
   const occasions = noteOccasions(world);
   const calendar = inputs.calendar ?? new FixedOffsetCalendar();
   const dealer = new ObservationDealer(OBSERVATION_BOOK, calendar);
+  const scribe = new ChronicleScribe((worldMs) => dealer.dayOf(worldMs), stampGroup);
   const scheduler = new SystemScheduler(
     gameSystems({
       ...inputs,
@@ -105,6 +111,7 @@ export function assembleSimulation(inputs: SimulationInputs): AssembledSimulatio
       spawner,
       occasions,
       dealer,
+      scribe,
       rules: [laying, development],
     }),
     BASE_STEP_MS,
@@ -115,7 +122,8 @@ export function assembleSimulation(inputs: SimulationInputs): AssembledSimulatio
   const commands = commandHandlers(world.materials, spawner, occasions, observing);
   // While catching up, the time-away labour stands in for the walking ants (M2-05).
   const away = { npc: work.away.labor };
-  const simulation = new Simulation({ state, scheduler, commands, events, away });
+  const recorder = new ChronicleRecorder(scribe, CHRONICLE_BALANCE.feastFoods);
+  const simulation = new Simulation({ state, scheduler, commands, events, away, recorder });
   const port = new LocalSimulationPort(simulation, events, {
     snapshots: inputs.snapshots,
     activities: work.activities,
@@ -158,6 +166,7 @@ function gameSystems(
     readonly spawner: FoodSpawner;
     readonly occasions: NoteOccasions;
     readonly dealer: ObservationDealer;
+    readonly scribe: ChronicleScribe;
     readonly rules: readonly [QueenLaying, BroodDevelopment];
   },
 ) {
@@ -189,6 +198,8 @@ function gameSystems(
   const stamps = new MilestoneSystem(STAMP_BOOK);
   // The observations' places are dealt after the step, from what it left (M2-07b).
   const observations = new ObservationSystem(inputs.dealer);
+  // The chronicle's days and famines after everything else (M2-07c): the day's row sees it all.
+  const chronicle = new ChronicleSystem(inputs.scribe, CHRONICLE_BALANCE);
   return [
     climate,
     daylight,
@@ -199,6 +210,7 @@ function gameSystems(
     herds,
     stamps,
     observations,
+    chronicle,
   ];
 }
 
@@ -287,4 +299,10 @@ function broodChambers(world: RestoredWorld) {
       depthMm: (NEST_SLICE.depthVoxels - 1 - zone.y) * NEST_SLICE.voxelMm,
     }))
     .sort((a, b) => a.depthMm - b.depthMm);
+}
+
+/** The group of stamp `id`, for its chronicle line's filter. */
+function stampGroup(id: string): StampGroup {
+  for (const stamp of STAMP_BOOK) if (stamp.id === id) return stamp.group;
+  return 'brood';
 }

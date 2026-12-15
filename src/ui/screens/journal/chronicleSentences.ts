@@ -1,0 +1,27 @@
+import type { ChronicleLine } from '@application/presenters/ChroniclePresenter';
+import { formatInteger } from '../../i18n/format';
+import { type MessageKey, t } from '../../i18n/t';
+
+/** The line's short sentence, from its code and parameters (M2-07c). */
+export function chronicleSentence(line: ChronicleLine): string {
+  const name = line.name ?? t('chronicle.someone');
+  switch (line.kind) {
+    case 'stamp':
+      return t('chronicle.line.stamp', { stamp: t(`stamps.name.${line.param}` as MessageKey) });
+    case 'farewell':
+      return t(`chronicle.line.farewell.${line.param ?? 'age'}` as MessageKey, { name });
+    case 'famineBegan':
+    case 'famineEnded':
+    case 'feast':
+      return t(`chronicle.line.${line.kind}.${line.param}` as MessageKey);
+    case 'peak':
+      return t('chronicle.line.peak', { count: formatInteger(line.count ?? 0) });
+    default:
+      return t(`chronicle.line.${line.kind}`);
+  }
+}
+
+/** The longer sentence behind „Bővebben”. */
+export function chronicleDetail(line: ChronicleLine): string {
+  return t(`chronicle.long.${line.kind}`);
+}

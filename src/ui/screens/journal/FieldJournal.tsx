@@ -1,4 +1,5 @@
 import type { AwaySummaryViewModel } from '@application/presenters/AwaySummaryPresenter';
+import type { ChronicleViewModel } from '@application/presenters/ChroniclePresenter';
 import type { ObservationsViewModel } from '@application/presenters/ObservationsPresenter';
 import type { StampsViewModel } from '@application/presenters/StampsPresenter';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
@@ -7,11 +8,12 @@ import { useEscape } from '../../hooks/useEscape';
 import { useViewModel } from '../../hooks/useViewModel';
 import { t } from '../../i18n/t';
 import { AwayTab } from './AwayTab';
+import { ChronicleTab } from './ChronicleTab';
 import styles from './FieldJournal.module.css';
 import { ObservationsTab } from './ObservationsTab';
 import { StampsTab } from './StampsTab';
 
-export type JournalTab = 'stamps' | 'observations' | 'away';
+export type JournalTab = 'stamps' | 'observations' | 'chronicle' | 'away';
 
 /** Whether the journal is open, and at which page. */
 export interface BookState {
@@ -30,6 +32,9 @@ export interface FieldJournalProps {
   readonly observations: ViewModelSource<ObservationsViewModel>;
   readonly onSeeObservations: () => void;
   readonly onSwapObservation: (slot: number) => void;
+  /** The chronicle page (M2-07c), and opening an ant's card from it. */
+  readonly chronicle: ViewModelSource<ChronicleViewModel>;
+  readonly onShowAnt: (antId: number) => void;
   readonly summary: ViewModelSource<AwaySummaryViewModel>;
   /** The player read the latest absence's summary. */
   readonly onReadSummary: () => void;
@@ -37,7 +42,7 @@ export interface FieldJournalProps {
 
 /**
  * The field journal (M2-07, ADR-0041), opened with the book on the HUD or the J key: its
- * stamps, the observations (M2-07b), and „Amíg távol voltál”, the latest long absence's summary. A new summary opens the
+ * stamps, the observations (M2-07b), the chronicle (M2-07c), and „Amíg távol voltál”, the latest long absence's summary. A new summary opens the
  * journal at its page by itself; leaving that page or closing the journal reads it.
  */
 export function FieldJournal(props: FieldJournalProps) {
@@ -69,6 +74,7 @@ export function FieldJournal(props: FieldJournalProps) {
         <div className={styles.tabs} role="tablist" aria-label={t('journal.book.tabs')}>
           <TabButton tab="stamps" current={tab} onPick={pick} />
           <TabButton tab="observations" current={tab} onPick={pick} />
+          <TabButton tab="chronicle" current={tab} onPick={pick} />
           {record && <TabButton tab="away" current={tab} onPick={pick} />}
         </div>
         <div role="tabpanel" className={styles.page}>
@@ -79,6 +85,9 @@ export function FieldJournal(props: FieldJournalProps) {
               onSee={props.onSeeObservations}
               onSwap={props.onSwapObservation}
             />
+          )}
+          {tab === 'chronicle' && (
+            <ChronicleTab chronicle={props.chronicle} onShowAnt={props.onShowAnt} />
           )}
           {tab === 'away' && record && <AwayTab record={record} />}
         </div>

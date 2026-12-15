@@ -1,0 +1,21 @@
+/**
+ * The colony's chronicle (M2-07c, ADR-0040, ADR-0043). The owner chose the kinds of lines and
+ * the five a day (2026-12-15); the thresholds are proposals, to be tuned by playing.
+ */
+export const CHRONICLE_BALANCE = {
+  /** At most this many lines a garden day; the rest are counted as hidden. */
+  perDay: 5,
+  /**
+   * A famine is told once the colony has gone without food (or water) for this many biological
+   * days (MORTALITY_BALANCE's patience is counted the same way), and its end once the lack is
+   * fully recovered.
+   */
+  famineBeginDays: 0.5,
+  /**
+   * New peaks of workers worth a line. The stamps already mark 25, 50, 100 and 200, so these
+   * fall between them.
+   */
+  peakMarks: [10, 40, 75, 150, 250, 300],
+  /** Carrying one of these home whole is a feast. */
+  feastFoods: ['biscuit', 'apple'],
+} as const;

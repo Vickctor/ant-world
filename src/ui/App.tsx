@@ -4,6 +4,7 @@ import type { ViewController } from '@application/controllers/ViewController';
 import type { AntCardViewModel } from '@application/presenters/AntCardPresenter';
 import type { AwaySummaryViewModel } from '@application/presenters/AwaySummaryPresenter';
 import type { CatchUpViewModel } from '@application/presenters/CatchUpPresenter';
+import type { ChronicleViewModel } from '@application/presenters/ChroniclePresenter';
 import type { ColonyClosingViewModel } from '@application/presenters/ColonyClosingPresenter';
 import type { DecisionNoteViewModel } from '@application/presenters/DecisionNotePresenter';
 import type { DeparturesViewModel } from '@application/presenters/DeparturesPresenter';
@@ -82,6 +83,8 @@ export interface AppProps {
     readonly observations: ViewModelSource<ObservationsViewModel>;
     readonly onSeeObservations: () => void;
     readonly onSwapObservation: (slot: number) => void;
+    /** The field journal's chronicle (M2-07c). */
+    readonly chronicle: ViewModelSource<ChronicleViewModel>;
     readonly stampNotice: ViewModelSource<StampNoticeViewModel>;
     readonly onDismissStampNotice: () => void;
     /** The decision notes (M2-06b), among the news under the colony's card. */
@@ -132,6 +135,11 @@ export function App(props: AppProps) {
           observations={journal.observations}
           onSeeObservations={journal.onSeeObservations}
           onSwapObservation={journal.onSwapObservation}
+          chronicle={journal.chronicle}
+          onShowAnt={(antId) => {
+            setBook({ ...book, open: false });
+            antCard?.selection.select(antId);
+          }}
           summary={journal.summary}
           onReadSummary={journal.onCloseSummary}
         />

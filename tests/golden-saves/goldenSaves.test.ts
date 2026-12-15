@@ -147,7 +147,7 @@ interface Expected {
     readonly nestSum: number;
   };
   /** From schema 15 (M2-06): the latest absence's summary; older games have none. */
-  readonly chronicle?: { readonly lastAbsence: unknown };
+  readonly chronicle?: { readonly lastAbsence: unknown; readonly entries?: unknown };
   readonly progress?: unknown;
 }
 
@@ -189,6 +189,32 @@ function absenceOf(expected: Expected): unknown {
   if (last === null || last === undefined || typeof last !== 'object') return null;
   return 'stamps' in last ? last : { ...last, stamps: [] };
 }
+
+/** The chronicle; before schema 19 (M2-07c) it had no story, days or counts. */
+function chronicleOf(expected: Expected): unknown {
+  const chronicle = expected.chronicle;
+  if (chronicle && 'entries' in chronicle) {
+    return { ...chronicle, lastAbsence: absenceOf(expected) };
+  }
+  return { ...EMPTY_STORY, lastAbsence: absenceOf(expected) };
+}
+
+const EMPTY_STORY = {
+  entries: [],
+  hidden: [],
+  series: [],
+  watch: {
+    day: null,
+    worldMs: null,
+    hunger: false,
+    thirst: false,
+    peak: 0,
+    hatched: 0,
+    departed: 0,
+    foods: 0,
+    rainMs: 0,
+  },
+};
 
 /** The colony's progress; before schema 18 (M2-07b) it had made no observations. */
 function progressOf(expected: Expected): unknown {
@@ -349,7 +375,7 @@ describe('golden saves', () => {
     expect(game.world.marks).toEqual(expected.marks ?? null);
     expect(game.world.weather ?? null).toEqual(expected.weather ?? null);
     expect(game.world.day ?? null).toEqual(expected.day ?? null);
-    expect(game.chronicle).toEqual({ lastAbsence: absenceOf(expected) });
+    expect(game.chronicle).toEqual(chronicleOf(expected));
     // The colony's stamps (schema 17, M2-07); before them none, the journal begins on loading.
     // Its observations (schema 18, M2-07b); before them none, the first are dealt on loading.
     expect(game.progress).toEqual(progressOf(expected));

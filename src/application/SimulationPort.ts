@@ -15,6 +15,7 @@ import type { DayPhase } from '@domain/time/DayCycle';
 import type { GamePhase } from '@domain/time/GamePhase';
 import type { TimePolicy } from '@domain/time/TimePolicy';
 import type { AphidsInfo, DirectivesInfo, FoodInfo, LaborInfo, MarksInfo } from './gardenInfo';
+import type { ChronicleInfo } from './queries/chronicleAnswers';
 import type { ColonyLifeInfo, StampsInfo } from './queries/journalAnswers';
 import type { ObservationsInfo } from './queries/observationAnswers';
 import type { SnapshotBuffer } from './SnapshotBuffer';
@@ -264,7 +265,8 @@ export type Query =
   | { readonly type: 'Absence' }
   | { readonly type: 'ColonyLife' }
   | { readonly type: 'Stamps' }
-  | { readonly type: 'Observations' };
+  | { readonly type: 'Observations' }
+  | { readonly type: 'Chronicle' };
 
 export interface QueryResults {
   readonly Time: TimeInfo;
@@ -306,6 +308,8 @@ export interface QueryResults {
   readonly Stamps: StampsInfo | null;
   /** The same object while nothing changed; null without a colony (M2-07b). */
   readonly Observations: ObservationsInfo | null;
+  /** The colony's story and days, the same object while nothing changed (M2-07c). */
+  readonly Chronicle: ChronicleInfo;
 }
 
 export type QueryResult<Q extends Query> = QueryResults[Q['type']];

@@ -13,6 +13,7 @@ import type { Command } from '@domain/sim/Command';
 import type { SaveGame } from '@domain/sim/SaveGame';
 import type { Simulation } from '@domain/sim/Simulation';
 import { BroodAnswers, type BroodParts } from './queries/BroodAnswers';
+import { ChronicleAnswers } from './queries/chronicleAnswers';
 import { antDetail, colonyInfo, type LossesParts, lossesInfo } from './queries/colonyAnswers';
 import { colonyLife, StampAnswers } from './queries/journalAnswers';
 import { aphidsInfo, laborInfo } from './queries/laborAnswers';
@@ -74,6 +75,7 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
   readonly #brood: BroodAnswers;
   readonly #stamps = new StampAnswers();
   readonly #observations: ObservationAnswers;
+  readonly #chronicle = new ChronicleAnswers();
   readonly #losses: LossesParts | null;
   readonly #moistureParts: LocalPortParts['moisture'];
   #forecast: WeatherKind[] = [];
@@ -184,6 +186,8 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
         return sim.observations
           ? this.#observations.info(sim.observations, sim.clock.worldMs)
           : null;
+      case 'Chronicle':
+        return this.#chronicle.info(sim.chronicle);
       default:
         return sim.colony ? this.#aboutColony(query, sim.colony) : null;
     }
