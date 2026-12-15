@@ -104,8 +104,9 @@ export class GameLoop {
     this.#speed = speed;
   }
 
-  /** Takes exactly one step (debug, while paused). */
+  /** Takes exactly one step (debug, while paused); none while an absence is caught up. */
   stepOnce(): void {
+    if (this.#deps.gaps.busy) return;
     this.#guarded(() => {
       this.#deps.driver.step(this.#deps.timeKeeper.wallNow);
     });
@@ -174,10 +175,13 @@ export class GameLoop {
     return steps;
   }
 
-  /** A slice of the running catch-up instead of live steps; -1 when the model failed. */
+  /**
+   * A slice of the running catch-up instead of live steps; -1 when the model failed. It runs
+   * on while paused: the pause holds the live time, and a half-caught-up absence would leave
+   * the model between its two kinds of work (and the saving waiting for it).
+   */
   #catchUp(): number {
     this.#accumulatorMs = 0;
-    if (this.#paused) return 0;
     return this.#guarded(this.#work) ? 0 : -1;
   }
 
