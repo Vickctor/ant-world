@@ -1,6 +1,6 @@
 # Hangyavilág – ütemterv az MVP-ig
 
-2026-12-12, a szabadtéri irányhoz igazítva 2026-12-13, az M2-02b és az ADR-0034 lépései beszúrva 2026-12-14, az ADR-0040 lépései 2026-12-15, az MS mérföldkő (ADR-0060) 2026-12-16 · 92 lépés, 7 mérföldkő
+2026-12-12, a szabadtéri irányhoz igazítva 2026-12-13, az M2-02b és az ADR-0034 lépései beszúrva 2026-12-14, az ADR-0040 lépései 2026-12-15, az MS mérföldkő (ADR-0060) 2026-12-16; az állapot frissítve 2026-12-16
 
 Minden lépés egy ülésnyi munka, a végén kipróbálható állapottal. A sorrend kockázat-első:
 
@@ -11,6 +11,35 @@ Minden lépés egy ülésnyi munka, a végén kipróbálható állapottal. A sor
 5. az évszakok, a telelés és a dátumfüggő alapítás, mert ezek a legtöbb rendszerre épülnek.
 
 Dátumot nem rendelünk hozzá, mert hobbiprojekt.
+
+## Hol tartunk
+
+**58 lépés kész a 97-ből, 39 van hátra az MVP-ig.** A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
+
+| Mérföldkő | Kész | Hátra | Állapot |
+| --- | --- | --- | --- |
+| [M0 Alapok és mérések](#m0--alapok-és-kockázatcsökkentő-mérések) | 11 | 0 | kész |
+| [M1 Élő kert](#m1--élő-kert-kész-fészekkel) | 12 | 0 | kész |
+| [M2 Kolónia, idő, fejlődés](#m2--kolónia-idő-fejlődés) | 21 | 0 | kész |
+| [M3 Ásó kolónia](#m3--ásó-kolónia) | 7 | 2 | a maradék az MS után jön |
+| [MS Stratégia](#ms--stratégia) | 7 | 26 | **folyamatban** |
+| [M4 Évszakok és alapítás](#m4--évszakok-és-alapítás) | 0 | 6 | az M3 maradéka után |
+| [M5 Hang, PWA, csiszolás → MVP](#m5--hang-pwa-csiszolás--mvp) | 0 | 5 | az utolsó |
+
+### A hátralévő út, a készítés sorrendjében
+
+| # | Szakasz | Lépések | Mit ad a játékhoz |
+| --- | --- | --- | --- |
+| 1 | MS: Vadászat és első veszély **(következik)** | MS-09, MS-11, MS-22a | zsákmány elejtése, portyázó pók és „Mindenki haza”, rövid küldetések |
+| 2 | MS: Felderítés, utak, őrség | MS-04, MS-06, MS-10, MS-07 | rejtett élelem, feromonút, őrhelyek, riadók |
+| 3 | MS: Nagyobb kert | MS-02, MS-03 | mérés, majd nagyobb kertfolt |
+| 4 | MS: További veszélyek és csapatok | MS-12, MS-13, MS-14 | hálószövő pók, nagy dolgozók, csapatvezetők |
+| 5 | MS: Építés és terjeszkedés | MS-15 – MS-20 | fedett út, sánc és raktár, második bejárat, tetűfarmok, kertrészek |
+| 6 | MS: Célok és győzelem | MS-21 – MS-26 | fejlesztési ágak, küldetések, nagy események, nászrepülés, a királynő elvesztése |
+| 7 | MS: Hangya-mód és lezárás | MS-27, MS-28 | egy hangya irányítása, kiegyensúlyozás |
+| 8 | M3 maradéka | M3-03, M3-04 | távolléti ásás, indulás érintetlen talajból |
+| 9 | M4 | M4-01 – M4-06 | évszakok, telelés, kezdés a dátum szerint, bevezető |
+| 10 | M5 | M5-01 – M5-05 | hang, telepíthető változat, csiszolás, teljesítménykapu, MVP-átvétel |
 
 ## Munkamód
 
@@ -27,7 +56,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 - [ ] Claude a beépített böngészőben futtatta, és képernyőképpel igazolta.
 - [ ] Új felületi szöveg csak az `i18n`-ben van.
 - [ ] Ha döntés született, van róla ADR; ha a terv változott, a doksik frissültek.
-- [ ] Ebben a fájlban a lépés ki van pipálva.
+- [ ] Ebben a fájlban a lépés ki van pipálva, és a „Hol tartunk” táblázata frissült.
 
 ### Régi lépésszámok
 
@@ -555,29 +584,29 @@ A sorrend 2026-12-16-án változott ([ADR-0063](adr/0063-gyulekezo-a-szabad-hang
 - [x] **MS-01c Nyilak vagy csúszka** · `ms-01c-crew-control` (a tulajdonos pontosítása, 2026-12-16)
   - A beállítás a vezérlést váltja: nyilak darabszámmal, vagy csúszka százalékkal; egyszerre csak az egyik látszik. A darabszám be is írható.
   - Kipróbálás: Beállítások → A munkamegosztás állítása → csúszka, százalék.
+- [x] **MS-01d A mérők magyarázata: mit tehetsz** · `ms-01d-gauge-advice` (a tulajdonos kérése, 2026-12-16)
+  - Minden mérő buboréka elmondja, mitől változik, és hogyan hat rá a játékos, akkor is, ha a mérő rendben van. A víznél az esőre várás helyett valódi teendők ([ADR-0045](adr/0045-statisztika-es-meromagyarazat.md)).
+  - Kipróbálás: kattints a Víz mérőre derült időben, majd a debug panelen rögzített szárazságban: a harmat helyett a pihentetést ajánlja.
 - [x] **MS-05 Gyülekező** · `ms-05-rally`
   - Szabad hangyák egy helyre vagy egy falat élelemre, pontos létszámmal (csúszka). Addig maradnak, amíg kész, de legfeljebb egy kerti óráig; visszahívhatók, és eső előtt hazajönnek. Más munkától senkit nem vesz el.
   - Távolléti pár: távollétben nincs gyülekező, az első távolléti lépés lezárja.
   - Kipróbálás: nagy csapatot küldesz egy almaszeletre, és gyorsabban hordják be.
   - Eredmény ([ADR-0063](adr/0063-gyulekezo-a-szabad-hangyakbol.md)): `RallyCall`, `RallyCrew`, `RallySystem`, `Rallying`, `RallyPanel`; séma 30. Egy almaszelet 15 hangyával kb. 50 kerti perc alatt elfogy, nélküle 90 perc alatt sem.
-
-### Vadászat és első veszély
-
-- [x] **MS-01d A mérők magyarázata: mit tehetsz** · `ms-01d-gauge-advice` (a tulajdonos kérése, 2026-12-16)
-  - Minden mérő buboréka elmondja, mitől változik, és hogyan hat rá a játékos, akkor is, ha a mérő rendben van. A víznél az esőre várás helyett valódi teendők ([ADR-0045](adr/0045-statisztika-es-meromagyarazat.md)).
-  - Kipróbálás: kattints a Víz mérőre derült időben, majd a debug panelen rögzített szárazságban: a harmat helyett a pihentetést ajánlja.
 - [x] **MS-05b Osztagok** · `ms-05b-squads` (a tulajdonos kérése, 2026-12-16)
   - Legfeljebb három osztag szabad hangyákból, saját színnel; kijelölhető egy tagjára, a zászlójára vagy a kártyájára kattintva, és a következő kattintás a célja. Addig él, amíg fel nem oszlatják, vagy el nem fogy, amiért küldték. Puszta helyen őriz; esőben és éjjel a fészekben pihen, együtt.
   - Távolléti pár: az osztag együtt marad, de távollétben nem hord.
   - Kész, ha: két osztag külön célra küldhető, az egyik menet közben átirányítható, és mentés, eső, éjszaka és távollét után is együtt van.
   - Eredmény ([ADR-0064](adr/0064-osztagok-a-szabad-hangyakbol.md)): `Squads`, `SquadSystem`, `SquadRecruits`, `SquadController`, `SquadPanel`, `SquadPointer`, `SquadFlags`, `SquadRings`; séma 31.
+
+### Vadászat és első veszély
+
 - [x] **MS-08 Élő zsákmány** · `ms-08-prey`
   - Négy kis élő rovar (hernyó, poloskalárva, katicalárva, kis futóbogár; a forrás nélküli párosítást az ADR egyszerűsítésként jelöli), saját modellel és mozgással. Egyszerre 2–3 van kint, néhány kerti óráig. A hangyákra fajtánként másképp felelnek; a katicalárva lassan eszi a levéltetveket. Amíg nincs felderítés (MS-04), mindig látszanak.
   - Távolléti pár: ugyanazok a rovarok jönnek és mennek, és a levéltetvek távollétben is fogynak.
   - Kipróbálás: a kertben mászkál egy hernyó, és a hangyák még nem bántják; rákattintasz, és kártya nyílik.
   - Eredmény ([ADR-0065](adr/0065-elo-zsakmany-a-kertben.md)): `PreyVisits`, `PreyMotion`, `AphidHunt`, `PreyLayer`, `PreyCard`; négy recept; séma 32.
 - [ ] **MS-09 Vadászat** · `ms-09-hunt`
-  - Gyülekező a zsákmányra: az összecsapást a csapat mérete, a nagy dolgozók aránya és a zsákmány ereje dönti el (siker, részleges siker, menekülés). Normál módban valódi veszteség, valósághűben több; a zsákmányt darabonként hordják haza.
+  - Osztag a zsákmányra: az összecsapást a csapat mérete, a nagy dolgozók aránya és a zsákmány ereje dönti el (siker, részleges siker, menekülés). Normál módban valódi veszteség, valósághűben több; a zsákmányt darabonként hordják haza.
   - Távolléti pár: távollétben a kolónia nem vadászik.
   - Elfogadás: az összecsapás szabálya lépésméret-független (teszt); a `pnpm balance` görbéi a vadászattal is értelmesek.
   - Kipróbálás: kis csapattal kudarcot vallasz egy hernyón, nagy csapattal elejted.
@@ -587,7 +616,7 @@ A sorrend 2026-12-16-án változott ([ADR-0063](adr/0063-gyulekezo-a-szabad-hang
   - Kipróbálás: megjelenik a pók, hazahívod a gyűjtőket, majd nagy csapattal elűzöd.
   - Az MS-07-ből ide kerül a „Mindenki haza” riadó, mert a pók ad neki értelmet.
 - [ ] **MS-22a Rövid küldetések** · `ms-22a-short-missions` (az MS-22-ből kiemelve)
-  - Egyszerre 2–3 rövid cél (vadászat, gyülekező, védekezés) Többlettel jutalmazva; az alapítástól a nászrepülésig vezető sor az MS-22-ben marad.
+  - Egyszerre 2–3 rövid cél (vadászat, osztag, védekezés) Többlettel jutalmazva; az alapítástól a nászrepülésig vezető sor az MS-22-ben marad.
   - Kipróbálás: elejtesz egy hernyót, teljesül a célod, és új kerül a helyére.
 
 ### Felderítés, utak, őrség
@@ -601,7 +630,7 @@ A sorrend 2026-12-16-án változott ([ADR-0063](adr/0063-gyulekezo-a-szabad-hang
   - Távolléti pár: az út az útidőt rövidíti, amíg él.
   - Kipróbálás: utat rajzolsz a levéltetvekhez, és a fejők arra járnak; eső után eltűnik.
 - [ ] **MS-10 Őrség és őrhelyek** · `ms-10-guards`
-  - Nyolcadik arány, az „Őrség”; kijelölhető őrhelyek (bejárat, tetűtelep, út). Az őrök jeleznek, feltartanak és a gyülekezőhöz elsőként csatlakoznak.
+  - Nyolcadik arány, az „Őrség”; kijelölhető őrhelyek (bejárat, tetűtelep, út). Az őrök jeleznek, feltartanak, és az osztagokhoz elsőként csatlakoznak.
   - Kipróbálás: őrhelyet teszel a pitypanghoz, és az őrök ott állnak.
 - [ ] **MS-07 Riadók** · `ms-07-alarms`
   - A „Mindenki haza” az MS-11-ben készül el. Itt: „Bejárat lezárása” (földdel eltömik, a kupackészletből; ez az M4-03 `SealEntrance` parancsa, ide előrehozva) és „Fiókák mentése” (a legmélyebb fiókakamrába); mindegyik lehűlési idővel és látható költséggel (áll a munka).
@@ -626,7 +655,7 @@ A sorrend 2026-12-16-án változott ([ADR-0063](adr/0063-gyulekezo-a-szabad-hang
   - Állítható, mennyi fehérje megy a lárvákra: sok kis dolgozó gyorsan, vagy kevesebb nagy (erősebb a harcban, többet cipel, többet eszik). A „bőven etetett lárvák” fejlesztés ezt a beállítást nyitja meg. A nagy dolgozó látszik a modellen.
   - Kipróbálás: bő etetésre állítasz, és a következő nemzedék nagyobb.
 - [ ] **MS-14 Csapatvezetők** · `ms-14-leaders`
-  - Egy kedvenc hangya egy gyülekező élére állítható; tapasztalatot gyűjt (mentve), a csapata jobban teljesít; elveszhet, és a krónika megemlékezik róla.
+  - Egy kedvenc hangya egy osztag élére állítható; tapasztalatot gyűjt (mentve), a csapata jobban teljesít; elveszhet, és a krónika megemlékezik róla.
   - Kipróbálás: a kedvenced vezet egy vadászatot, és a kártyáján nő a tapasztalata.
 
 ### Építés és terjeszkedés
@@ -676,7 +705,7 @@ A sorrend 2026-12-16-án változott ([ADR-0063](adr/0063-gyulekezo-a-szabad-hang
 ### Hangya-mód és lezárás
 
 - [ ] **MS-27 Egyszerű hangya-mód** · `ms-27-ant-mode`
-  - Egy kiválasztott hangya kattintással irányítható, követő kamerával: falatot cipel, levéltetvet fej, csatlakozik egy gyülekezőhöz. Ásás, WASD és falon járó kamera nincs; azok az M7-ben maradnak.
+  - Egy kiválasztott hangya kattintással irányítható, követő kamerával: falatot cipel, levéltetvet fej, csatlakozik egy osztaghoz. Ásás, WASD és falon járó kamera nincs; azok az M7-ben maradnak.
   - Kipróbálás: átveszed egy gyűjtő irányítását, és behordasz egy magot.
 - [ ] **MS-28 Kiegyensúlyozás III** · `ms-28-balance`
   - Egy teljes játék az alapítástól a nászrepülésig, módonként, gyorsítva (`pnpm balance` kibővítve): mennyi aktív játék a győzelem, hol unalmas, hol igazságtalan.
