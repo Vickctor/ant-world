@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { liveThrough } from './support/liveThrough';
 import { openColony } from './support/newColony';
 import { openPreyCard } from './support/openPreyCard';
 import { startAt } from './support/startAt';
@@ -18,9 +19,7 @@ test('opens the card of an insect in the garden', async ({ page }) => {
     (panel as HTMLElement).style.display = 'none';
   });
   // They walk in from the garden's edge; slow ones are easy to click.
-  await page.getByTestId('speed-20').click();
-  await page.waitForTimeout(4_000);
-  await page.getByTestId('speed-pause').click();
+  await liveThrough(page, 4_500);
 
   expect(await openPreyCard(page)).toBe(true);
   const card = page.getByTestId('prey-card');
