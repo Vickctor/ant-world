@@ -15,8 +15,9 @@ import type { BrainKit } from './BrainKit';
 import type { Errand } from './Errand';
 
 /**
- * Carrying the young to their stage's brood chamber (M2-02): a nurse fetches a packet of eggs,
- * or one larva or pupa, from the wrong chamber and puts it down in the right one. The young
+ * Carrying the young to their stage's brood chamber (M2-02), or to the nearest with room when
+ * that is full (M3-02c, `BroodChambers`): a nurse fetches a packet of eggs, or one larva or
+ * pupa, from the wrong chamber and puts it down in the right one. The young
  * still count where they were until they are put down, so nothing is lost if it gives up.
  */
 export class BroodCarrying implements Errand {
@@ -39,7 +40,7 @@ export class BroodCarrying implements Errand {
   tryStart(i: number, ctx: BrainContext): boolean {
     const kit = this.#kit;
     const brood = ctx.colony.brood;
-    const k = brood.misplaced();
+    const k = kit.chambers.next(brood);
     const most = Math.max(1, Math.ceil(brood.nurses * kit.balance.nurse.carryShare));
     if (k < 0 || this.#carriers(i) >= most) return false;
     const zone = brood.zoneAt(k);
@@ -77,12 +78,9 @@ export class BroodCarrying implements Errand {
     const agents = kit.agents;
     const brood = ctx.colony.brood;
     const from = agents.item[i] ?? -1;
-    let stage = -1;
-    for (let k = 0; k < brood.size && stage < 0; k++) {
-      const site = brood.siteOf(brood.stageAt(k));
-      if (brood.zoneAt(k) === from && site >= 0 && site !== from) stage = brood.stageAt(k);
-    }
-    const cell = stage >= 0 ? kit.broodCell(brood.siteOf(stage), stage) : -1;
+    const k = from >= 0 ? kit.chambers.next(brood, from) : -1;
+    const stage = k >= 0 ? brood.stageAt(k) : -1;
+    const cell = stage >= 0 ? kit.broodCell(kit.chambers.to, stage) : -1;
     if (cell < 0) {
       agents.state[i] = STATE_IDLE;
       return;

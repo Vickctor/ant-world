@@ -26,6 +26,11 @@ export function GameScreen(props: GameScreenProps) {
         hud={game.hud}
         view={picking ? { presenter: game.viewPresenter, controller: game.views } : undefined}
         antCard={picking ? { presenter: game.antCard, selection: game.selection } : undefined}
+        chamber={
+          picking
+            ? { card: game.chamber.presenter, controller: game.chamber.controller }
+            : undefined
+        }
         directives={
           picking
             ? {

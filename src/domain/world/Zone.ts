@@ -48,6 +48,18 @@ export function zoneAt(zones: readonly Zone[], x: number, y: number, margin = 1.
   return null;
 }
 
+/** The voxels' size and how deep the chambers reach back, for their room (M3-02c). */
+export interface ZoneScale {
+  readonly voxelMm: number;
+  readonly depthVoxels: number;
+}
+
+/** A chamber's room (mm³): its ellipse's voxels on the cut face, back to the chambers' depth. */
+export function chamberMm3(zone: Zone, scale: ZoneScale): number {
+  const face = Math.PI * (zone.radiusX + 0.5) * (zone.radiusY + 0.5);
+  return face * scale.depthVoxels * scale.voxelMm ** 3;
+}
+
 /** The first zone kept for `purpose`, or null. */
 export function zoneFor(zones: readonly Zone[], purpose: ChamberPurpose): Zone | null {
   return zones.find((z) => z.purpose === purpose) ?? null;

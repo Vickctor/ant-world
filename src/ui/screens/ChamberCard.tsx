@@ -1,0 +1,129 @@
+import type { ChamberController } from '@application/controllers/ChamberController';
+import type { ChamberCardModel, ChamberViewModel } from '@application/presenters/ChamberPresenter';
+import type { ViewModelSource } from '@application/presenters/ViewModelSource';
+import { useCallback } from 'react';
+import { useKey } from '../hooks/useKey';
+import { useViewModel } from '../hooks/useViewModel';
+import { formatInteger } from '../i18n/format';
+import { t } from '../i18n/t';
+import styles from './ChamberCard.module.css';
+
+export interface ChamberCardProps {
+  readonly card: ViewModelSource<ChamberViewModel>;
+  readonly controller: ChamberController;
+}
+
+/**
+ * A nest chamber's card (M3-02c, ADR-0056), opened by a click on it in the slice: what it is
+ * for, how full it is, how moist and warm. Esc or the close mark closes it.
+ */
+export function ChamberCard({ card: source, controller }: ChamberCardProps) {
+  const { card } = useViewModel(source);
+  const close = useCallback(() => controller.close(), [controller]);
+  useKey('Escape', card ? close : null);
+  if (!card) return null;
+  return (
+    <section
+      className={styles.card}
+      aria-label={t('chamber.label')}
+      data-testid="chamber-card"
+      data-use={card.use}
+      data-state={card.state}
+    >
+      <button
+        type="button"
+        className={styles.close}
+        aria-label={t('chamber.close')}
+        title={t('chamber.close')}
+        onClick={close}
+      >
+        ×
+      </button>
+      <h2 className={styles.name}>{t(`chamber.name.${card.use}`)}</h2>
+      <p className={styles.about}>
+        {t(`chamber.about.${card.use}`)} {card.queen && t('chamber.queen')}
+      </p>
+      <dl className={styles.facts}>
+        <Contents card={card} />
+        {card.moisturePercent !== null && (
+          <Fact
+            name={t('chamber.moisture')}
+            value={t('chamber.percent', { percent: formatInteger(card.moisturePercent) })}
+          />
+        )}
+        {card.tempC !== null && (
+          <Fact
+            name={t('chamber.temp')}
+            value={t('chamber.degrees', { degrees: formatInteger(card.tempC) })}
+          />
+        )}
+        <Fact
+          name={t('chamber.depth')}
+          value={t('chamber.cm', { cm: formatInteger(card.depthCm) })}
+        />
+      </dl>
+      {(card.use === 'brood' || card.use === 'store') && (
+        <p className={styles.state} data-testid="chamber-card-state">
+          {t(`chamber.state.${card.use}.${card.state}`)}
+        </p>
+      )}
+    </section>
+  );
+}
+
+/** What lies in the chamber, against what fits. */
+function Contents({ card }: { readonly card: ChamberCardModel }) {
+  const { young, food } = card;
+  if (young) {
+    const used = young.egg + young.larva + young.pupa;
+    return (
+      <>
+        <Fact
+          name={t('chamber.young')}
+          value={t('chamber.used', { used: formatInteger(used), room: formatInteger(young.room) })}
+          share={used / young.room}
+        />
+        <dd className={styles.stages}>
+          {t('chamber.stages', {
+            egg: formatInteger(young.egg),
+            larva: formatInteger(young.larva),
+            pupa: formatInteger(young.pupa),
+          })}
+        </dd>
+      </>
+    );
+  }
+  if (!food) return null;
+  const mg = (used: number, room: number) =>
+    t('chamber.mg', { used: formatInteger(used), room: formatInteger(room) });
+  return (
+    <>
+      <Fact
+        name={t('chamber.sugar')}
+        value={mg(food.sugarMg, food.sugarRoomMg)}
+        share={food.sugarMg / food.sugarRoomMg}
+      />
+      <Fact
+        name={t('chamber.protein')}
+        value={mg(food.proteinMg, food.proteinRoomMg)}
+        share={food.proteinMg / food.proteinRoomMg}
+      />
+    </>
+  );
+}
+
+/** A line of the card; `share` (0 … 1) draws a bar under it. */
+function Fact(props: { readonly name: string; readonly value: string; readonly share?: number }) {
+  const { name, value, share } = props;
+  return (
+    <div className={styles.fact}>
+      <dt>{name}</dt>
+      <dd>{value}</dd>
+      {share !== undefined && (
+        <span className={styles.bar} aria-hidden="true">
+          <span style={{ width: `${Math.min(100, Math.round(share * 100))}%` }} />
+        </span>
+      )}
+    </div>
+  );
+}

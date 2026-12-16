@@ -1,6 +1,10 @@
+import { BROOD_BALANCE } from '@content/balance/brood';
 import { LABOR_BALANCE } from '@content/balance/labor';
+import { STORE_ROOM } from '@content/balance/needs';
 import { NEST_SLICE } from '@content/blueprints/nestSlice';
 import { addZoneCells, type MoistureRules } from '@domain/climate/MoistureRules';
+import { BroodChambers } from '@domain/colony/BroodChambers';
+import { StoreRoom } from '@domain/colony/StoreRoom';
 import { NestArchitect } from '@domain/nest/NestArchitect';
 import type { SoilMaterialTable } from '@domain/soil/SoilMaterial';
 import type { VoxelGridView } from '@domain/soil/VoxelGrid';
@@ -44,6 +48,23 @@ export function liveBroodChambers(zones: NestZones): BroodChamberDepth[] {
 /** A dug chamber's soil joins the moisture fields' zones (M3-02). */
 export function followMoisture(zones: NestZones, rules: MoistureRules): void {
   zones.listen((zone) => addZoneCells(rules.layout, zone));
+}
+
+/** The chambers' room, as they are dug (M3-02c). */
+export interface ChamberRooms {
+  readonly brood: BroodChambers;
+  readonly store: StoreRoom;
+}
+
+/** What the nest's chambers hold: the young, and the food (M3-02c, ADR-0056). */
+export function chamberRooms(zones: readonly Zone[]): ChamberRooms {
+  const { voxelMm, chamberDepthVoxels, entranceXVoxel, depthVoxels } = NEST_SLICE;
+  const scale = { voxelMm, depthVoxels: chamberDepthVoxels };
+  const entrance = { x: entranceXVoxel, y: depthVoxels - 1 };
+  return {
+    brood: new BroodChambers(zones, scale, BROOD_BALANCE.room),
+    store: new StoreRoom(zones, scale, STORE_ROOM, entrance),
+  };
 }
 
 /** The nest architect that sizes and checks the player's chambers (M3-02). */

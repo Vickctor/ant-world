@@ -2,7 +2,7 @@ import type { VoxelGrid } from '../soil/VoxelGrid';
 
 /** How much room the nest gives (content/balance/colony.ts COLONY_ROOM). */
 export interface RoomBalance {
-  /** Cavity of the nest per ant, adults and young alike (mm³). */
+  /** Cavity of the nest per grown ant (mm³); the young have the brood chambers (M3-02c). */
   readonly cavityMm3PerAnt: number;
   /** The queen lays `1 − fill^power` of her eggs in a nest `fill` full. */
   readonly crowdingPower: number;
@@ -32,7 +32,7 @@ export class NestRoom {
     this.#balance = balance;
   }
 
-  /** How many ants and young the nest has room for. */
+  /** How many grown ants the nest has room for. */
   get room(): number {
     const grid = this.#grid;
     if (!grid) return this.#balance.maxAnts;
@@ -47,13 +47,13 @@ export class NestRoom {
     return this.#room;
   }
 
-  /** How full the nest is with `total` ants and young (1: full; more when overfull). */
+  /** How full the nest is with `total` grown ants (1: full; more when overfull). */
   fill(total: number): number {
     const room = this.room;
     return room > 0 ? total / room : 1;
   }
 
-  /** The queen's laying in a nest with `total` ants and young: 1 when empty, 0 when full. */
+  /** The queen's laying in a nest with `total` grown ants: 1 when empty, 0 when full. */
   layingFactor(total: number): number {
     const fill = Math.min(1, Math.max(0, this.fill(total)));
     return 1 - fill ** this.#balance.crowdingPower;

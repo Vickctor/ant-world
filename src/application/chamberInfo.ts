@@ -1,0 +1,44 @@
+import type { BroodStage } from '@domain/colony/Brood';
+import type { ChamberPurpose } from '@domain/world/Zone';
+
+/** What a chamber is used for: its purpose, or just resting (the starting nest's other ones). */
+export type ChamberUse = ChamberPurpose | 'rest';
+export type ChamberState = 'ok' | 'filling' | 'full';
+
+/** One food in a store chamber, and how much of it fits there (mg). */
+export interface ChamberFood {
+  readonly mg: number;
+  readonly roomMg: number;
+}
+
+/** A chamber of the nest for its card (M3-02c), in nest grid coordinates. */
+export interface ChamberInfo {
+  /** Its Zone.id; below zero for a chamber without a purpose. */
+  readonly id: number;
+  readonly use: ChamberUse;
+  readonly x: number;
+  readonly y: number;
+  readonly radiusX: number;
+  readonly radiusY: number;
+  readonly depthMm: number;
+  /** The queen lives here. */
+  readonly queen: boolean;
+  /** A brood chamber's young by stage, and how many fit there. */
+  readonly young: (Readonly<Record<BroodStage, number>> & { readonly room: number }) | null;
+  readonly food: { readonly sugar: ChamberFood; readonly protein: ChamberFood } | null;
+  /** The soil's moisture, 0 … 1; null where it is not followed. */
+  readonly moisture: number | null;
+  readonly tempC: number | null;
+  readonly state: ChamberState;
+}
+
+export interface ChambersInfo {
+  readonly chambers: readonly ChamberInfo[];
+  /** The young in all the brood chambers, and how many fit; 0 without a brood chamber. */
+  readonly young: number;
+  readonly youngRoom: number;
+  /** The queen lays less for want of room for the young. */
+  readonly crowded: boolean;
+  /** The store chambers have no room for more of it. */
+  readonly full: { readonly sugar: boolean; readonly protein: boolean };
+}

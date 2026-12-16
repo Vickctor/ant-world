@@ -1,0 +1,84 @@
+import type { ChamberInfo, ChamberState, ChamberUse } from '../chamberInfo';
+import type { ChamberController } from '../controllers/ChamberController';
+import type { SimulationPort } from '../SimulationPort';
+import { Presenter } from './Presenter';
+
+/** The open chamber's card, in the whole numbers it shows. */
+export interface ChamberCardModel {
+  readonly id: number;
+  readonly use: ChamberUse;
+  readonly queen: boolean;
+  readonly depthCm: number;
+  readonly state: ChamberState;
+  readonly young: {
+    readonly egg: number;
+    readonly larva: number;
+    readonly pupa: number;
+    readonly room: number;
+  } | null;
+  readonly food: {
+    readonly sugarMg: number;
+    readonly sugarRoomMg: number;
+    readonly proteinMg: number;
+    readonly proteinRoomMg: number;
+  } | null;
+  readonly moisturePercent: number | null;
+  readonly tempC: number | null;
+}
+
+export interface ChamberViewModel {
+  readonly card: ChamberCardModel | null;
+}
+
+const NONE: ChamberViewModel = { card: null };
+
+/** The card of the chamber the player clicked in the slice (M3-02c, ADR-0056). */
+export class ChamberPresenter extends Presenter<ChamberViewModel> {
+  readonly #port: SimulationPort;
+  readonly #controller: ChamberController;
+  readonly #stop: () => void;
+  #key = '';
+
+  constructor(port: SimulationPort, controller: ChamberController) {
+    super(NONE);
+    this.#port = port;
+    this.#controller = controller;
+    this.#stop = controller.onChange(() => this.refresh());
+  }
+
+  dispose(): void {
+    this.#stop();
+  }
+
+  protected compute(previous: ChamberViewModel): ChamberViewModel {
+    const id = this.#controller.opened;
+    const chambers = id === null ? null : this.#port.query({ type: 'Chambers' });
+    const chamber = chambers?.chambers.find((c) => c.id === id);
+    if (!chamber) return NONE;
+    const card = cardOf(chamber);
+    const key = JSON.stringify(card);
+    if (key === this.#key && previous.card) return previous;
+    this.#key = key;
+    return { card };
+  }
+}
+
+function cardOf(chamber: ChamberInfo): ChamberCardModel {
+  const { id, use, queen, state, young, food, moisture, tempC } = chamber;
+  return {
+    id,
+    use,
+    queen,
+    state,
+    depthCm: Math.round(chamber.depthMm / 10),
+    young,
+    food: food && {
+      sugarMg: Math.round(food.sugar.mg),
+      sugarRoomMg: Math.round(food.sugar.roomMg),
+      proteinMg: Math.round(food.protein.mg),
+      proteinRoomMg: Math.round(food.protein.roomMg),
+    },
+    moisturePercent: moisture === null ? null : Math.round(moisture * 100),
+    tempC,
+  };
+}

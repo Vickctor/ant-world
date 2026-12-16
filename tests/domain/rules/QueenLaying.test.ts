@@ -143,12 +143,35 @@ describe('QueenLaying', () => {
     // The queen and a tenth of the room in workers.
     const colony = testColony(1, 1, room / 10 - 1);
     expect(factors(colony).room).toBeCloseTo(0.99);
-    // Half full (the young count as the adults do): three quarters.
-    colony.brood.lay(room / 2 - room / 10, 0, 1, 0);
-    expect(factors(colony).room).toBeCloseTo(0.75);
-    colony.brood.lay(room / 2, 1, 1, 0);
-    expect(factors(colony).room).toBe(0);
-    expect(factors(colony).perDay).toBe(0);
+    // Half full: three quarters. The young have the brood chambers, they take no room here.
+    const half = testColony(1, 1, room / 2 - 1);
+    expect(factors(half).room).toBeCloseTo(0.75);
+    half.brood.lay(room / 2, 0, 1, 0);
+    expect(factors(half).room).toBeCloseTo(0.75);
+    const full = testColony(1, 1, room - 1);
+    expect(factors(full).room).toBe(0);
+    expect(factors(full).perDay).toBe(0);
+  });
+
+  it('lays less in crowded brood chambers, alike in one step and in many (M3-02c)', () => {
+    const crowded = {
+      layingFactor: (brood: { total: number }) => Math.max(0, 1 - brood.total / 40),
+    };
+    const rule = new QueenLaying(BROOD_BALANCE, ROOM, needs, crowded);
+    const at = (young: number) => {
+      const colony = testColony();
+      if (young > 0) colony.brood.add(STAGE_EGG, young, 0, 1);
+      return rule.factors(ruleContext(colony), emptyLayingFactors());
+    };
+    expect(at(0).crowding).toBe(1);
+    expect(at(10).perDay).toBeCloseTo(at(10).crowding * (at(0).perDay / at(0).load) * at(10).load);
+    expect(at(40).perDay).toBe(0);
+    const laid = (steps: number) => {
+      const colony = testColony();
+      applyInSteps(rule, ruleContext(colony), bioMs(5 * MS_PER_DAY), steps);
+      return colony.brood.total + colony.brood.layCredit;
+    };
+    expect(Math.abs(laid(60) - laid(600))).toBeLessThan(0.5);
   });
 
   it('comes into lay in her first year and lays less in old age', () => {

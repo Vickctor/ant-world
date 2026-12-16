@@ -21,6 +21,7 @@ export const HU_GAUGES = {
   advice: 'Mit tehetsz',
   fine: 'A mérő rendben van, nincs teendőd vele.',
   causes: {
+    storeFull: 'Megtelt a készletkamra: a hangyák nem tudnak többet eltenni.',
     rain: 'Esik: a gyűjtők a fészekben várják ki.',
     heat: 'Déli pihenő: kánikulában és szárazságban a hangyák délutánig bent maradnak.',
     night: 'Éjszaka van: kevesebb hangya jár ki.',
@@ -48,6 +49,7 @@ export const HU_GAUGES = {
     cleanliness: 'A szemét gyűlik a fészekben, és a takarítóknak sok lesz a dolguk.',
   },
   tips: {
+    digStore: 'Jelölj ki új készletkamrát a fészekben.',
     raiseForage: 'Állíts nagyobb gyűjtő-részt a munkamegosztásban.',
     raiseTend: 'Több levéltetű-gondozó több mézharmatot hoz.',
     gatherMark: 'Jelölj meg gyűjtőhelyet a kertben, ahol élelmet látsz.',

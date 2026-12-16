@@ -1,6 +1,7 @@
 import type { Locomotion } from '../../agents/Locomotion';
 import { ROUTE_ARRIVED, ROUTE_BLOCKED, type RouteFollower } from '../../agents/RouteFollower';
 import { BROOD_STAGES } from '../../colony/Brood';
+import { BroodChambers } from '../../colony/BroodChambers';
 import type { Rng } from '../../core/Rng';
 import { REGION_NEST, type RegionId } from '../../world/Region';
 import {
@@ -22,6 +23,7 @@ import type { JobBoard } from '../JobBoard';
 import type { BrainBalance, BrainContext } from './BrainContext';
 import type { Errand } from './Errand';
 import type { LaborPlaces } from './LaborPlaces';
+import type { Pantry } from './Pantry';
 
 export interface BrainKitParts {
   readonly agents: AntAgents;
@@ -31,6 +33,10 @@ export interface BrainKitParts {
   readonly places: LaborPlaces;
   readonly balance: BrainBalance;
   readonly rng: Rng;
+  /** The brood chambers' room (M3-02c); none: no limit. */
+  readonly chambers?: BroodChambers | null;
+  /** The store chamber the loads go to (M3-02c); none: any of them. */
+  readonly pantry?: Pantry | null;
 }
 
 /**
@@ -46,6 +52,8 @@ export class BrainKit {
   readonly places: LaborPlaces;
   readonly balance: BrainBalance;
   readonly rng: Rng;
+  readonly chambers: BroodChambers;
+  readonly #pantry: Pantry | null;
   readonly #walked = new Uint8Array(1);
 
   constructor(parts: BrainKitParts) {
@@ -60,6 +68,8 @@ export class BrainKit {
     this.places = parts.places;
     this.balance = parts.balance;
     this.rng = parts.rng;
+    this.chambers = parts.chambers ?? BroodChambers.unlimited();
+    this.#pantry = parts.pantry ?? null;
   }
 
   /** One of `list`, drawn at random. */
@@ -79,9 +89,10 @@ export class BrainKit {
     this.goTo(i, STEP_WANDER, REGION_NEST, this.pick(spots));
   }
 
-  /** Home to the store chamber with what it carries. */
+  /** Home with what it carries, to the nearest store chamber with room. */
   toStore(i: number): void {
-    this.goTo(i, STEP_TO_STORE, REGION_NEST, this.pick(this.places.store));
+    const floor = this.#pantry?.floor() ?? this.places.store;
+    this.goTo(i, STEP_TO_STORE, REGION_NEST, this.pick(floor));
   }
 
   /** Home with nothing to hand over (a scout's patrol ends, the rain). */

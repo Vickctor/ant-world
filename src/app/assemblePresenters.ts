@@ -1,5 +1,6 @@
 import type { CatchUpRun } from '@application/catchup/CatchUpRun';
 import { AwayDebugController } from '@application/controllers/AwayDebugController';
+import { ChamberController } from '@application/controllers/ChamberController';
 import { ColonyController } from '@application/controllers/ColonyController';
 import { DebugController } from '@application/controllers/DebugController';
 import { DigController } from '@application/controllers/DigController';
@@ -16,6 +17,7 @@ import {
 } from '@application/presenters/AwayDebugPresenter';
 import { AwaySummaryPresenter } from '@application/presenters/AwaySummaryPresenter';
 import { CatchUpPresenter } from '@application/presenters/CatchUpPresenter';
+import { ChamberPresenter } from '@application/presenters/ChamberPresenter';
 import { ChroniclePresenter } from '@application/presenters/ChroniclePresenter';
 import { ColonyClosingPresenter } from '@application/presenters/ColonyClosingPresenter';
 import { DebugPresenter, type DebugPresenterDeps } from '@application/presenters/DebugPresenter';
@@ -57,6 +59,11 @@ export interface Presenters {
   readonly viewPresenter: ViewPresenter;
   readonly selection: SelectionController;
   readonly antCard: AntCardPresenter;
+  /** The card of the nest chamber the player clicked (M3-02c). */
+  readonly chamber: {
+    readonly controller: ChamberController;
+    readonly presenter: ChamberPresenter;
+  };
   readonly directives: ColonyController;
   readonly directivesPresenter: DirectivesPresenter;
   /** The dig tool and the marks dug (M3-01). */
@@ -104,6 +111,8 @@ export function assemblePresenters(
   const viewPresenter = new ViewPresenter(views);
   const selection = new SelectionController(port);
   const antCard = new AntCardPresenter(port, selection);
+  const chambers = new ChamberController(port);
+  const chamberPresenter = new ChamberPresenter(port, chambers);
   const directives = new ColonyController(port, DIRECTIVES_BALANCE.marks.defaultRadiusMm);
   const directivesPresenter = new DirectivesPresenter(port, directives, {
     maxMarks: DIRECTIVES_BALANCE.marks.maxMarks,
@@ -119,7 +128,7 @@ export function assemblePresenters(
   const catchUpPresenter = new CatchUpPresenter(catchUp);
   const screen: readonly Refreshable[] = [
     ...[hud, viewPresenter, antCard, directivesPresenter, digPresenter, upgrades],
-    settingsPresenter,
+    ...[settingsPresenter, chamberPresenter],
   ];
   for (const presenter of [...screen, departures, ...Object.values(journal), catchUpPresenter]) {
     scheduler.add(presenter);
@@ -130,6 +139,7 @@ export function assemblePresenters(
     viewPresenter,
     selection,
     antCard,
+    chamber: { controller: chambers, presenter: chamberPresenter },
     directives,
     directivesPresenter,
     digging: { controller: dig, presenter: digPresenter },

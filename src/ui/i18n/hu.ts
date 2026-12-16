@@ -1,3 +1,4 @@
+import { HU_CHAMBERS } from './huChambers';
 import { HU_CHRONICLE } from './huChronicle';
 import { HU_GAUGES } from './huGauges';
 import { HU_OBSERVATIONS } from './huObservations';
@@ -27,7 +28,7 @@ export const hu = {
     census: '{ants}{room} hangya · {eggs} pete · {larvae} lárva · {pupae} báb',
     room: '/ {room}',
     roomHint:
-      'A fészekben {room} hangyának és fiókának van hely; most {used} lakja. Ahogy megtelik, a királynő egyre kevesebbet petézik.',
+      'A fészekben {room} kifejlett hangyának van hely; most {used} lakja. A fiókakamrákban {youngRoom} fiókának van hely; most {young} van bennük. Ahogy megtelnek, a királynő egyre kevesebbet petézik.',
     accelerated: 'gyorsítva',
     acceleratedHint: 'A biológiai idő ×{scale} sebességgel telik',
     needs: 'Készletek',
@@ -561,6 +562,7 @@ export const hu = {
   queen: HU_QUEEN,
   favourites: HU_FAVOURITES,
   gauges: HU_GAUGES,
+  chamber: HU_CHAMBERS,
   stats: HU_STATS,
   units: {
     days: '{count} nap',
@@ -629,8 +631,11 @@ export const hu = {
     },
     /** "12 hangya" */
     ants: '{count} hangya',
-    // The ants and young fill the nest's room from COLONY_ROOM.fillingFrom on (M2-07).
-    filling: 'A fészek kezd megtelni: a királynő kevesebbet petézik.',
+    // The young fill the brood chambers (M3-02c), or the ants the nest (M2-07).
+    filling: {
+      brood: 'Zsúfoltak a fiókakamrák: a királynő kevesebbet petézik. Jelölj ki új fiókakamrát.',
+      nest: 'A fészek kezd megtelni: a királynő kevesebbet petézik.',
+    },
     // Digging the player's marks in the nest slice (M3-01, ADR-0053).
     digMarks: {
       heading: 'Új kamra a fészekben',
@@ -808,6 +813,7 @@ export const hu = {
       load: 'terhelés',
       care: 'dajkálás',
       room: 'hely',
+      crowding: 'fiókahely',
     },
     losses: 'Elhullás',
     lossesMode: 'Mód',

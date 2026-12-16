@@ -2,7 +2,9 @@ import { APHID_BALANCE } from '@content/balance/aphids';
 import { FOOD_BALANCE } from '@content/balance/food';
 import { LABOR_BALANCE } from '@content/balance/labor';
 import { UPGRADE_BALANCE } from '@content/balance/upgrades';
+import { StoreRoom } from '@domain/colony/StoreRoom';
 import { Waste } from '@domain/colony/Waste';
+import { mg } from '@domain/core/units';
 import { DemandPlanner } from '@domain/labor/DemandPlanner';
 import { JobBoard } from '@domain/labor/JobBoard';
 import { foodNatures } from '@domain/labor/WorldOps';
@@ -10,6 +12,7 @@ import { AphidColonies } from '@domain/world/AphidColony';
 import { FoodItem, type FoodItemData, type FoodLoad } from '@domain/world/FoodItem';
 import { MarkRegistry } from '@domain/world/MarkRegistry';
 import { SurfaceFood } from '@domain/world/SurfaceFood';
+import type { Zone } from '@domain/world/Zone';
 import { describe, expect, it } from 'vitest';
 import { testColony } from '../../support/colonyFixtures';
 
@@ -190,16 +193,55 @@ describe('DemandPlanner', () => {
     const own = new DemandPlanner(NATURES, LABOR_BALANCE, APHID_BALANCE);
     const colony = testColony();
     const apple = piece(4, 'apple', { scale: 3 });
-    own.recruitFor(colony);
+    own.lookAt(colony);
     const before = own.slotsFor(apple);
     expect(before).toBe(LABOR_BALANCE.maxSlots);
     colony.projects.start('strongRecruit');
     colony.projects.advance(1);
-    own.recruitFor(colony);
+    own.lookAt(colony);
     expect(own.slotsFor(apple)).toBe(
       Math.round(LABOR_BALANCE.maxSlots * UPGRADE_BALANCE.upgrades.strongRecruit.haulBoost),
     );
     // A crumb still calls only as many as it has trips.
     expect(own.slotsFor(piece(5, 'biscuit'))).toBe(3);
+  });
+
+  it('lets food wait while the store chambers are full of it, and keeps its job (M3-02c)', () => {
+    const zones: Zone[] = [{ id: 0, purpose: 'store', x: 0, y: 0, radiusX: 2, radiusY: 2 }];
+    const room = new StoreRoom(
+      zones,
+      { voxelMm: 1, depthVoxels: 1 },
+      { mgPerMm3: { sugar: 1, protein: 1 }, closedFrom: 0.95 },
+      { x: 0, y: 0 },
+    );
+    const own = new DemandPlanner(NATURES, LABOR_BALANCE, APHID_BALANCE, undefined, null, room);
+    const colony = testColony();
+    const food = new SurfaceFood();
+    const apple = piece(1, 'apple');
+    const fly = piece(2, 'insect');
+    food.add(apple);
+    food.add(fly);
+    const jobs = new JobBoard();
+    jobs.post('haul', 1, 2);
+    jobs.post('haul', 2, 2);
+    const missing = room.capacity('sugar') - colony.stores.amount('sugar');
+    colony.stores.deposit('sugar', mg(missing));
+    own.lookAt(colony);
+    own.update(jobs, food, null);
+    expect(jobs.find('haul', 1)?.slots).toBe(0);
+    expect(jobs.find('haul', 2)?.slots).toBeGreaterThan(0);
+    expect(own.freshRoomMg(apple)).toBeCloseTo(0);
+    expect(own.freshRoomMg(fly)).toBeGreaterThan(0);
+    // A save keeps the waiting job, and a new chamber calls the ants again.
+    expect(
+      () =>
+        new JobBoard(
+          jobs.jobs.map((job) => job.data()),
+          9,
+        ),
+    ).not.toThrow();
+    zones.push({ id: 1, purpose: 'store', x: 9, y: 0, radiusX: 2, radiusY: 2 });
+    own.update(jobs, food, null);
+    expect(jobs.find('haul', 1)?.slots).toBeGreaterThan(0);
   });
 });

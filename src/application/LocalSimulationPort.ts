@@ -13,7 +13,9 @@ import type { Command } from '@domain/sim/Command';
 import type { SaveGame } from '@domain/sim/SaveGame';
 import type { Simulation } from '@domain/sim/Simulation';
 import { BroodAnswers, type BroodParts } from './queries/BroodAnswers';
+import type { ChamberAnswers } from './queries/ChamberAnswers';
 import { ChronicleAnswers } from './queries/chronicleAnswers';
+import { dayInfo, timeInfo } from './queries/clockAnswers';
 import {
   antDetail,
   colonyInfo,
@@ -33,7 +35,6 @@ import { WeatherAnswers, type WeatherParts } from './queries/weatherAnswers';
 import type { SaveSource } from './SaveService';
 import type { SimulationDriver } from './SimulationDriver';
 import type {
-  DayInfo,
   DirectivesInfo,
   FoodInfo,
   MarksInfo,
@@ -42,7 +43,6 @@ import type {
   QueryResult,
   QueryResults,
   SimulationPort,
-  TimeInfo,
 } from './SimulationPort';
 import type { SnapshotBuffer } from './SnapshotBuffer';
 
@@ -75,6 +75,8 @@ export interface LocalPortParts {
   readonly upgrades?: UpgradeAnswers | null;
   /** The player's marked digging (M3-01). */
   readonly digging?: DiggingAnswers | null;
+  /** The nest's chambers and their room (M3-02c). */
+  readonly chambers?: ChamberAnswers | null;
   /** The mound's raised ground (M3-01b). */
   readonly mound?: MoundAnswers | null;
 }
@@ -108,6 +110,7 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
   #marks: MarksInfo | null = null;
   readonly #digging: DiggingAnswers | null;
   readonly #mound: MoundAnswers | null;
+  readonly #chambers: ChamberAnswers | null;
   /** Told of every command sent (M2-04: the save that follows the player's commands). */
   readonly #sent = new Set<() => void>();
 
@@ -126,6 +129,7 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
     this.#upgrades = parts.upgrades ?? null;
     this.#digging = parts.digging ?? null;
     this.#mound = parts.mound ?? null;
+    this.#chambers = parts.chambers ?? null;
     this.#observations = new ObservationAnswers(
       parts.observationDay ?? ((worldMs) => Math.floor(worldMs / 86_400_000)),
     );
@@ -181,7 +185,7 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
     const sim = this.#simulation;
     switch (query.type) {
       case 'Time':
-        return this.#timeInfo();
+        return timeInfo(sim);
       case 'StateHash':
         return sim.stateHash();
       case 'Game':
@@ -204,7 +208,7 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
           ? this.#weather.info(sim.weather, sim.clock.worldMs)
           : null;
       case 'Day':
-        return this.#dayInfo();
+        return dayInfo(sim.day);
       case 'Moisture':
         return this.#moistureInfo();
       case 'Absence':
@@ -244,7 +248,8 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
           | 'ColonyLife'
           | 'Queen'
           | 'Favourites'
-          | 'Upgrades';
+          | 'Upgrades'
+          | 'Chambers';
       }
     >,
     colony: Colony,
@@ -258,6 +263,10 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
         return this.#needs ? this.#needs.evaluate(colony, this.#broodMoisture()) : null;
       case 'Brood':
         return this.#brood.info(colony, this.#zoneMoisture);
+      case 'Chambers': {
+        const weather = this.#simulation.weather?.kind ?? null;
+        return this.#chambers?.info(colony, weather, this.#zoneMoisture) ?? null;
+      }
       case 'Losses':
         return lossesInfo(colony, this.#losses);
       case 'Queen':
@@ -290,25 +299,6 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
     const parts = this.#moistureParts;
     return moisture && parts ? parts.rules.zone(moisture, zone) : null;
   };
-
-  #dayInfo(): DayInfo | null {
-    const day = this.#simulation.day;
-    if (!day) return null;
-    return {
-      minuteOfDay: day.minuteOfDay,
-      phase: day.phase,
-      sunElevationDeg: day.sunElevationDeg,
-      sunAzimuthDeg: day.sunAzimuthDeg,
-      nightness: day.nightness,
-      sunriseMin: day.sunriseMin,
-      sunsetMin: day.sunsetMin,
-      dew: day.dew,
-      follow: day.follow,
-      overrideMin: day.overrideMin,
-      outsideShare: day.outsideShare,
-      middayRest: day.middayRest,
-    };
-  }
 
   #moistureInfo(): MoistureInfo | null {
     const moisture = this.#simulation.moisture;
@@ -377,23 +367,4 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
     }
     return this.#food;
   }
-
-  #timeInfo(): TimeInfo {
-    const { clock, time } = this.#simulation;
-    return {
-      tick: clock.tick,
-      simMs: clock.simMs,
-      bioMs: clock.bioMs,
-      wallMs: clock.wallMs,
-      worldMs: clock.worldMs,
-      phase: time.phase,
-      bioScale: time.bioScale,
-      bioScaleOverride: time.bioScaleOverride,
-      worldScale: time.worldScale,
-      worldScaleOverride: time.worldScaleOverride,
-      offline: time.offline,
-    };
-  }
 }
-
-/** The weather's hours of each kind since the game was made here (M2-06). */

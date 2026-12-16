@@ -25,6 +25,7 @@ import { useKey } from './hooks/useKey';
 import { useViewModel } from './hooks/useViewModel';
 import { AntCard } from './screens/AntCard';
 import { CatchUpNotice } from './screens/CatchUpNotice';
+import { ChamberCard, type ChamberCardProps } from './screens/ChamberCard';
 import { ColonyHud } from './screens/ColonyHud';
 import { ColonyPanel, type ColonyPanelProps } from './screens/ColonyPanel';
 import { DecisionNoteCard } from './screens/DecisionNoteCard';
@@ -56,6 +57,8 @@ export interface AppProps {
     readonly presenter: ViewModelSource<AntCardViewModel>;
     readonly selection: SelectionController;
   };
+  /** The card of the nest chamber the player clicked (M3-02c). */
+  readonly chamber?: ChamberCardProps;
   /** The work split and the garden's marks (M1-08); omitted where nothing can be marked. */
   readonly directives?: ColonyPanelProps;
   /** The settings (M1-12); omitted where there is nothing to set. */
@@ -130,6 +133,7 @@ export function App(props: AppProps) {
       />
       {view && <ViewSwitch view={view.presenter} controller={view.controller} />}
       {antCard && <AntCard card={antCard.presenter} selection={antCard.selection} />}
+      {props.chamber && <ChamberCard {...props.chamber} />}
       {catchUp && <CatchUpNotice catchUp={catchUp} />}
       <div className={styles.dock}>
         {directives && <ColonyPanel {...directives} />}

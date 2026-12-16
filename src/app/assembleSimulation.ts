@@ -1,7 +1,5 @@
 import { LocalSimulationPort } from '@application/LocalSimulationPort';
 import type { LossesParts } from '@application/queries/colonyAnswers';
-import { DiggingAnswers } from '@application/queries/DiggingAnswers';
-import { MoundAnswers } from '@application/queries/MoundAnswers';
 import { UpgradeAnswers } from '@application/queries/upgradeAnswers';
 import type { SnapshotBuffer } from '@application/SnapshotBuffer';
 import { APHID_BALANCE } from '@content/balance/aphids';
@@ -21,7 +19,6 @@ import { UPGRADE_BALANCE } from '@content/balance/upgrades';
 import { WASTE_BALANCE } from '@content/balance/waste';
 import { MOISTURE_BALANCE, WATER_BALANCE, WEATHER_BALANCE } from '@content/balance/weather';
 import { GARDEN_PATCH } from '@content/blueprints/gardenPatch';
-import { NEST_SLICE } from '@content/blueprints/nestSlice';
 import { ANT_NAMES_HU } from '@content/names/antNames';
 import { OBSERVATION_BOOK } from '@content/observations/observationBook';
 import { ClimateSystem } from '@domain/climate/ClimateSystem';
@@ -85,6 +82,7 @@ import { FoodSystem } from '@domain/world/FoodSystem';
 import { foodCommandHandlers } from '@domain/world/foodCommandHandlers';
 import { markCommandHandlers } from '@domain/world/markCommandHandlers';
 import { type ColonyWork, PELLET_MM3 } from './colonyLabor';
+import { nestAnswers } from './nestAnswers';
 import type { RestoredWorld } from './restoreWorld';
 import { liveBroodChambers, liveBroodZones, nestArchitect } from './zoneFollowers';
 
@@ -109,7 +107,7 @@ export function assembleSimulation(inputs: SimulationInputs): AssembledSimulatio
   const { world, work, events, saved } = inputs;
   const state: SimState = { ...world.state, labor: work.labor };
   const room = new NestRoom(world.nest, COLONY_ROOM);
-  const laying = new QueenLaying(BROOD_BALANCE, room, world.needs);
+  const laying = new QueenLaying(BROOD_BALANCE, room, world.needs, world.rooms.brood);
   const development = new BroodDevelopment(
     BROOD_BALANCE,
     new ColonyHatchery(new NameGenerator(ANT_NAMES_HU, state.rng.stream('names')), world.capacity),
@@ -154,8 +152,7 @@ export function assembleSimulation(inputs: SimulationInputs): AssembledSimulatio
     losses: lossesParts(world.difficulty),
     observationDay: (worldMs) => dealer.dayOf(worldMs),
     upgrades: new UpgradeAnswers(surplusLedger(world)),
-    digging: diggingAnswers(world, work),
-    mound: new MoundAnswers(world.mound),
+    ...nestAnswers(world, work),
   });
   return { simulation, port };
 }
@@ -177,17 +174,6 @@ function moistureParts(world: RestoredWorld) {
     surfaceCellMm: MOISTURE_BALANCE.surface.cellMm,
     nestCellVoxels: MOISTURE_BALANCE.nest.cellVoxels,
   };
-}
-
-/** The player's marked digging, for the panel and the slice's outlines (M3-01). */
-function diggingAnswers(world: RestoredWorld, work: ColonyWork): DiggingAnswers {
-  return new DiggingAnswers({
-    digging: world.digging,
-    plan: work.dig,
-    grid: world.nest,
-    depthVoxels: NEST_SLICE.chamberDepthVoxels,
-    pelletMm3: PELLET_MM3,
-  });
 }
 
 /** What the colony keeps back of its stores; only the rest goes into upgrades (M2-08). */

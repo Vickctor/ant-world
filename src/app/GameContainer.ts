@@ -53,7 +53,10 @@ export class GameContainer {
   readonly loop: GameLoop;
   readonly hud: HudPresenter;
   readonly world: GameWorld;
-  /** The colony at work: its ants, jobs and the graphs they walk on (M1-06). */
+  /**
+   * The colony at work: its ants, jobs and the graphs they walk on (M1-06). Ants a save from
+   * before that does not know start resting in the chambers (ADR-0024).
+   */
   readonly work: ColonyWork;
   /** The ants' poses for the 3D view: the last two snapshots. */
   readonly snapshots: SnapshotBuffer;
@@ -66,6 +69,8 @@ export class GameContainer {
   /** The picked ant and its card (M1-03). */
   readonly selection: SelectionController;
   readonly antCard: AntCardPresenter;
+  /** The card of the nest chamber the player clicked (M3-02c). */
+  readonly chamber: Presenters['chamber'];
   /** The player's directives: the work split and the garden's marks (M1-08). */
   readonly directives: ColonyController;
   readonly directivesPresenter: DirectivesPresenter;
@@ -95,7 +100,6 @@ export class GameContainer {
     const world = restoreWorld(options);
     this.world = gameWorld(world);
     this.snapshots = new SnapshotBuffer(world.capacity);
-    // …and before M1-06 no work: the ants start resting in the chambers (ADR-0024).
     this.work = colonyWork(world, this.snapshots, resume);
     const { simulation, port } = assembleSimulation({
       world,
@@ -127,6 +131,7 @@ export class GameContainer {
     this.viewPresenter = presenters.viewPresenter;
     this.selection = presenters.selection;
     this.antCard = presenters.antCard;
+    this.chamber = presenters.chamber;
     this.directives = presenters.directives;
     this.directivesPresenter = presenters.directivesPresenter;
     this.digging = presenters.digging;
@@ -201,6 +206,7 @@ function colonyWork(
     colony: world.colony,
     zones: world.zones,
     nestZones: world.nestZones,
+    rooms: world.rooms,
     food: world.food,
     aphids: world.aphids,
     species: world.species,

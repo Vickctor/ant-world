@@ -500,11 +500,12 @@ A kert, a kolónia és az irányítás egy előre kiásott fészekkel készül e
   - Beszúrt lépés ([ADR-0034](adr/0034-fejlesztesek-megfigyelesek-es-kerti-ev.md)): a két földből épülő MVP-fejlesztés. A tetűistálló földgolyókból készülő burok a levéltetvek körül a száron, ami védi őket, és több mézharmatot ad; a napkamra egy napsütötte kő alatti kamra, ahol a fiókák gyorsabban fejlődnek.
   - Távolléti pár: az építés térbeli munka (a mért útidőből, M3-03); a hatás szabály.
   - Kipróbálás: elindítod a tetűistállót, és látod, ahogy a hangyák földet hordanak a szárra, és nő a burok.
-- [ ] **M3-02c Kamra-adatlap és zsúfoltság** · `m3-02c-chambers`
+- [x] **M3-02c Kamra-adatlap és zsúfoltság** · `m3-02c-chambers`
   - Beszúrt lépés ([ADR-0040](adr/0040-kronika-kiralyno-statisztika-vadaszat-es-kertreszek.md)). A szeletben egy kamrára kattintva adatlap nyílik: mire használja a kolónia, férőhely, foglaltság, nedvesség, meleg, állapot. A zsúfolt fiókakamra fokozatosan lassítja a petézést (új tényező a szorzatban); a mérőmagyarázat megnevezi.
   - Távolléti pár: a zsúfoltság szabály (közös kód).
   - Elfogadás: a foglaltság a fiókák tényleges számából jön; a zsúfoltság tényezője lépésméret-független (teszt); egy új fiókakamra kiásása után a petézés visszaáll (forgatókönyvteszt).
   - Kipróbálás: sok fiókát adsz hozzá, a kamra adatlapja zsúfoltat mutat, kijelölsz egy új kamrát, és a kiásása után a jelzés megszűnik.
+  - Eredmény ([ADR-0056](adr/0056-kamrak-ferohelye-es-adatlapja.md)): `BroodChambers` (94 + 63 hely a kezdő fészekben, 70%-tól lassuló petézés), `StoreRoom` (119 mg cukor, 48 mg fehérje, külön-külön; teli raktárnál a munka vár), `ChamberCard`. A fészek 300 helye csak a kifejlett hangyákat számolja. Séma marad 27.
 - [ ] **M3-02d Javaslat új kamrára** · `m3-02d-suggest`
   - Beszúrt lépés (a tulajdonos döntése, 2026-12-16): ha egy fiókakamra vagy a raktár megtelik (az M3-02c férőhelyéből és zsúfoltságából), egy hírsor javasolja, hogy a kolónia új kamrát ásna; a helyet a játékos választja. A kolónia magától nem ás.
   - Kipróbálás: sok fiókát adsz hozzá, megjelenik a hírsor, és egy új fiókakamra kijelölése után nem jön újra.

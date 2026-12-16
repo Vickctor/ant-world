@@ -71,7 +71,7 @@ describe('JobBoard', () => {
           2,
         ),
     ).toThrow(RangeError);
-    expect(() => new JobBoard([{ id: 1, kind: 'haul', target: 1, slots: 0 }], 2)).toThrow(
+    expect(() => new JobBoard([{ id: 1, kind: 'haul', target: 1, slots: -1 }], 2)).toThrow(
       RangeError,
     );
     expect(() => new JobBoard([], 0)).toThrow(RangeError);

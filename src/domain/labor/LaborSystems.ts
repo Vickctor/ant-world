@@ -122,7 +122,7 @@ export class LaborPlanSystem implements SimSystem {
   update(context: SystemContext): void {
     const { food, aphids, marks, colony } = context.state;
     // What lies in the nest to carry out: its waste and its dead (M2-03).
-    if (colony) this.#planner.recruitFor(colony);
+    if (colony) this.#planner.lookAt(colony);
     const dig = this.#dig;
     if (dig && dig.retireDone() > 0) context.events.emit({ type: 'DigMarkDone' });
     this.#growth?.update();

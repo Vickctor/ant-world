@@ -1,6 +1,6 @@
 import { UPGRADE_BALANCE } from '@content/balance/upgrades';
 import type { WeatherKind } from '../climate/Weather';
-import { STAGE_EGG, STAGE_LARVA } from '../colony/Brood';
+import { type Brood, STAGE_EGG, STAGE_LARVA } from '../colony/Brood';
 import type { Colony } from '../colony/Colony';
 import type { NeedsEvaluator } from '../colony/NeedsEvaluator';
 import { type BioMs, MS_PER_DAY, MS_PER_HOUR } from '../core/units';
@@ -32,8 +32,14 @@ export interface LayingBalance {
 
 /** The room in the nest, as the laying sees it (NestRoom). */
 export interface LayingRoom {
-  /** The laying in a nest with `total` ants and young: 1 when empty, 0 when full. */
-  layingFactor(total: number): number;
+  /** The laying in a nest with `ants` grown ants: 1 when empty, 0 when full. */
+  layingFactor(ants: number): number;
+}
+
+/** The room for the young, as the laying sees it (BroodChambers). */
+export interface NurseryRoom {
+  /** The laying with `brood` in the brood chambers: 1 until they get crowded, 0 when full. */
+  layingFactor(brood: Brood): number;
 }
 
 /** The laying now and what it is made of; every factor 0 … 1 but `size` (eggs a day). */
@@ -52,8 +58,10 @@ export interface LayingFactors {
   load: number;
   /** How well the nurses keep up with the young and feed her (M2-02). */
   care: number;
-  /** Room in the nest (M2-07: from its cavities, a soft curve). */
+  /** Room in the nest for the grown ants (M2-07: from its cavities, a soft curve). */
   room: number;
+  /** Room for the young in the brood chambers (M3-02c). */
+  crowding: number;
   /** Her condition (M2-03): a long famine or drought weakens her. */
   health: number;
   /** Her extra ration, once the colony gives her it (M2-08): 1 without. */
@@ -74,6 +82,7 @@ export function emptyLayingFactors(): LayingFactors {
     load: 0,
     care: 0,
     room: 0,
+    crowding: 0,
     health: 0,
     favour: 1,
     perDay: 0,
@@ -95,8 +104,8 @@ export interface LayingInput {
  * colony's size: a slow constant laying grows towards a ceiling as the workers grow, and it
  * answers to everything a real queen does: her age, the protein, sugar and water in the
  * stores, the brood chamber's humidity and warmth, how many young each worker already has to
- * nurse, how well the nurses keep up and feed her (M2-02), the room in the colony, and her own
- * condition after a long famine (M2-03). The season joins with M4.
+ * nurse, how well the nurses keep up and feed her (M2-02), the room in the nest and in the
+ * brood chambers (M3-02c), and her own condition after a long famine (M2-03). The season joins with M4.
  *
  * The eggs are counted as an expected value: the fraction of an egg carries over in the
  * brood's laying credit, so many short steps lay what one long one does.
@@ -106,13 +115,21 @@ export class QueenLaying implements Rule {
   readonly #balance: LayingBalance;
   readonly #room: LayingRoom;
   readonly #needs: NeedsEvaluator;
+  readonly #nursery: NurseryRoom | null;
   /** The factors of the last run, for the debug panel. */
   readonly last = emptyLayingFactors();
 
-  constructor(balance: LayingBalance, room: LayingRoom, needs: NeedsEvaluator) {
+  /** `nursery` null: the young always have room (the rules' tests). */
+  constructor(
+    balance: LayingBalance,
+    room: LayingRoom,
+    needs: NeedsEvaluator,
+    nursery: NurseryRoom | null = null,
+  ) {
     this.#balance = balance;
     this.#room = room;
     this.#needs = needs;
+    this.#nursery = nursery;
   }
 
   /** Works the laying out into `out` (the debug panel shows it). */
@@ -140,7 +157,8 @@ export class QueenLaying implements Rule {
     const load = young / Math.max(1, workers) / b.broodPerWorkerHalf;
     out.load = 1 / (1 + load * load);
     out.care = meter(brood.care * 100, b.care);
-    out.room = this.#room.layingFactor(population.size + brood.total);
+    out.room = this.#room.layingFactor(population.size);
+    out.crowding = this.#nursery?.layingFactor(brood) ?? 1;
     out.health = queen ? queen.condition : 0;
     out.favour = 1 + UPGRADE_BALANCE.upgrades.queenCare.layBoost * colony.projects.queenFed;
     out.perDay = queen
@@ -155,6 +173,7 @@ export class QueenLaying implements Rule {
         out.load *
         out.care *
         out.room *
+        out.crowding *
         out.favour
       : 0;
     return out;

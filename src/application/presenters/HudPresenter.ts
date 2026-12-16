@@ -52,8 +52,10 @@ export interface Census {
   readonly eggs: number;
   readonly larvae: number;
   readonly pupae: number;
-  /** How many ants and young the nest has room for (M2-07). */
+  /** How many grown ants the nest has room for (M2-07). */
   readonly room: number;
+  /** How many young the brood chambers have room for (M3-02c). */
+  readonly youngRoom: number;
 }
 
 export interface HudViewModel {
@@ -109,18 +111,20 @@ export class HudPresenter extends Presenter<HudViewModel> {
   static #census(port: SimulationPort, previous: Census | null): Census | null {
     const info = port.query({ type: 'Brood' });
     if (!info) return null;
+    const youngRoom = port.query({ type: 'Chambers' })?.youngRoom ?? 0;
     if (
       previous &&
       previous.ants === info.ants &&
       previous.eggs === info.eggs &&
       previous.larvae === info.larvae &&
       previous.pupae === info.pupae &&
-      previous.room === info.room
+      previous.room === info.room &&
+      previous.youngRoom === youngRoom
     ) {
       return previous;
     }
     const { ants, eggs, larvae, pupae, room } = info;
-    return { ants, eggs, larvae, pupae, room };
+    return { ants, eggs, larvae, pupae, room, youngRoom };
   }
 
   /** The weather; the previous badge while the hour and the weather stay. */

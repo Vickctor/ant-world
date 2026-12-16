@@ -19,6 +19,7 @@ import { AgentLabor } from '@domain/labor/AgentLabor';
 import { AntAgents } from '@domain/labor/AntAgents';
 import type { BrainContext } from '@domain/labor/brain/BrainContext';
 import type { LaborPlaces } from '@domain/labor/brain/LaborPlaces';
+import { Pantry } from '@domain/labor/brain/Pantry';
 import { ColonyLabor, type SavedLabor } from '@domain/labor/ColonyLabor';
 import { DemandPlanner } from '@domain/labor/DemandPlanner';
 import { JobBoard } from '@domain/labor/JobBoard';
@@ -53,8 +54,9 @@ import type { Zone } from '@domain/world/Zone';
 import { type AwayLabor, type AwayLaborInput, createAwayLabor } from './awayLabor';
 import { gardenAphidMove } from './gardenAphidMove';
 import { joinGraphs, type LaborGraphs, seatsOf } from './laborGraphs';
-import { colonyPlaces } from './laborPlaces';
+import { colonyPlaces, type GrowingPlaces } from './laborPlaces';
 import { ZoneGrowth } from './ZoneGrowth';
+import type { ChamberRooms } from './zoneFollowers';
 
 export interface ColonyLaborInput {
   readonly ground: GardenGround;
@@ -64,6 +66,8 @@ export interface ColonyLaborInput {
   readonly zones: readonly Zone[];
   /** The zones as they grow (M3-02): a dug chamber's floor joins the places; none in tests. */
   readonly nestZones?: NestZones | null;
+  /** How much the chambers hold (M3-02c); none in tests: no limit. */
+  readonly rooms?: ChamberRooms | null;
   readonly food: SurfaceFood;
   /** The aphids on the garden's plants (M1-07). */
   readonly aphids: AphidColonies;
@@ -214,6 +218,7 @@ function awayLabor(
     pacer: input.pacer ?? null,
     rng: input.rng,
     aphidMove: gardenAphidMove(),
+    chambers: input.rooms?.brood ?? null,
   });
 }
 
@@ -226,6 +231,7 @@ function demandPlanner(input: ColonyLaborInput): DemandPlanner {
     APHID_BALANCE,
     blueprint.plants,
     blueprint.midden,
+    input.rooms?.store ?? null,
   );
 }
 
@@ -263,6 +269,7 @@ function worldOps(input: ColonyLaborInput, mound: EntranceMound): ColonyWorldOps
       pelletsPerVoxel: PELLETS_PER_VOXEL,
       mound,
     },
+    input.rooms?.store ?? null,
   );
 }
 
@@ -302,13 +309,14 @@ function colonyBrain(
   labor: ColonyLabor,
   shared: {
     readonly planner: DemandPlanner;
-    readonly places: LaborPlaces;
+    readonly places: LaborPlaces & GrowingPlaces;
     readonly allocator: LaborAllocator;
     readonly ops: WorldOps;
     readonly dig: DigPlan;
   },
 ): NpcBrain {
   const { agents, moves, route } = labor;
+  const rooms = input.rooms ?? null;
   return new NpcBrain({
     agents,
     moves,
@@ -319,6 +327,8 @@ function colonyBrain(
     trips: labor.trips,
     ops: shared.ops,
     places: shared.places,
+    pantry: rooms ? new Pantry(rooms.store, input.colony.stores, shared.places.pantries) : null,
+    chambers: rooms?.brood ?? null,
     surface: world.surface,
     balance: {
       ...LABOR_BALANCE,

@@ -1,7 +1,9 @@
 import { GameContainer } from '@app/GameContainer';
 import type { LocalSimulationPort } from '@application/LocalSimulationPort';
 import { LABOR_BALANCE } from '@content/balance/labor';
+import { NEST_SLICE } from '@content/blueprints/nestSlice';
 import type { DomainEvent } from '@domain/core/DomainEvent';
+import type { SaveGame } from '@domain/sim/SaveGame';
 import { AIR } from '@domain/soil/SoilMaterial';
 import { describe, expect, it } from 'vitest';
 import { DAYTIME_CALENDAR, FakeClock, ManualFrames } from '../support/fakePlatform';
@@ -13,11 +15,41 @@ import { DAYTIME_CALENDAR, FakeClock, ManualFrames } from '../support/fakePlatfo
  */
 const FPS = 60;
 
-function boot() {
+/** Takes the soil of a chamber marked at (x, y) out at once, as the diggers would. */
+function hollow(game: GameContainer, purpose: 'brood' | 'store', cx: number, cy: number): void {
+  const grid = game.world.nest;
+  const [rx, ry] = LABOR_BALANCE.dig.chambers.radii[purpose];
+  for (let z = grid.sz - NEST_SLICE.chamberDepthVoxels; z < grid.sz; z++) {
+    for (let y = cy - ry; y <= cy + ry; y++) {
+      for (let x = cx - rx; x <= cx + rx; x++) {
+        const dx = (x - cx) / (rx + 0.5);
+        const dy = (y - cy) / (ry + 0.5);
+        if (dx * dx + dy * dy <= 1) grid.set(grid.index(x, y, z), AIR);
+      }
+    }
+  }
+}
+
+/** The way from the nest to the chamber, as the diggers would have left it. */
+function passage(game: GameContainer, x0: number, y0: number, x1: number, y1: number): void {
+  const grid = game.world.nest;
+  for (let z = grid.sz - NEST_SLICE.chamberDepthVoxels; z < grid.sz; z++) {
+    for (let y = y0; y <= y1; y++) {
+      for (let x = x0; x <= x1; x++) grid.set(grid.index(x, y, z), AIR);
+    }
+  }
+}
+
+function boot(resume?: SaveGame) {
   const clock = new FakeClock();
   const frames = new ManualFrames(clock);
   const game = new GameContainer(
-    { seed: 5, phase: 'established', debug: true },
+    {
+      seed: 5,
+      phase: 'established',
+      debug: true,
+      resume: resume ? { game: resume, copy: 0, problems: [], loadMs: 0 } : null,
+    },
     { wallClock: clock, frames, calendar: DAYTIME_CALENDAR },
   );
   game.start();
@@ -40,17 +72,8 @@ describe('chambers', () => {
     const zonesBefore = game.world.zones.length;
 
     // Dig it out at once: the chamber's ellipse, back to the chambers' depth.
-    const grid = game.world.nest;
     const [rx, ry] = LABOR_BALANCE.dig.chambers.radii.brood;
-    for (let z = grid.sz - 4; z < grid.sz; z++) {
-      for (let y = 11 - ry; y <= 11 + ry; y++) {
-        for (let x = 120 - rx; x <= 120 + rx; x++) {
-          const dx = (x - 120) / (rx + 0.5);
-          const dy = (y - 11) / (ry + 0.5);
-          if (dx * dx + dy * dy <= 1) grid.set(grid.index(x, y, z), AIR);
-        }
-      }
-    }
+    hollow(game, 'brood', 120, 11);
     frames.frames(3 * FPS);
     expect(game.port.query({ type: 'Digging' })?.marks).toEqual([]);
     expect(game.world.zones).toHaveLength(zonesBefore + 1);
@@ -64,4 +87,73 @@ describe('chambers', () => {
       { purpose: 'brood', x: 120, y: 11, radiusX: rx, radiusY: ry },
     ]);
   }, 120_000);
+
+  it('a dug brood chamber gives the laying back, and the nurses carry the young too many there', () => {
+    const { game, frames } = boot();
+    const chambers = () => game.port.query({ type: 'Chambers' });
+    const crowding = () => game.port.query({ type: 'Brood' })?.laying.crowding ?? 0;
+    const room = chambers()?.youngRoom ?? 0;
+    const young = chambers()?.young ?? 0;
+    const addEggs = (count: number) => {
+      for (let eggs = 0; eggs < count; eggs += 10) {
+        game.port.send({ type: 'DebugAddBrood', stage: 'egg', count: 10 });
+      }
+    };
+    addEggs(room * 0.92 - young);
+    frames.frames(3 * FPS);
+    const crowded = crowding();
+    expect(chambers()?.crowded).toBe(true);
+    expect(crowded).toBeLessThan(0.4);
+    // In the clay under the deep brood chamber, with a shaft to it.
+    game.port.send({ type: 'MarkChamber', purpose: 'brood', x: 50, y: 12 });
+    frames.frames(2);
+    passage(game, 49, 14, 51, 45);
+    hollow(game, 'brood', 50, 12);
+    frames.frames(3 * FPS);
+    expect(chambers()?.youngRoom).toBeGreaterThan(room);
+    expect(crowding()).toBeGreaterThan(crowded + 0.2);
+    const dug = game.world.zones.length - 1;
+    expect(game.world.zones[dug]).toMatchObject({ purpose: 'brood', x: 50, y: 12 });
+    const there = () => {
+      const lying = chambers()?.chambers.find((chamber) => chamber.id === dug)?.young;
+      return lying ? lying.egg + lying.larva + lying.pupa : 0;
+    };
+    // More than the two old chambers hold: the last ones go to the new one.
+    addEggs(50);
+    for (let minute = 0; minute < 20 && there() === 0; minute++) frames.frames(60 * FPS);
+    expect(there()).toBeGreaterThan(0);
+  }, 300_000);
+
+  it('never keeps more food than the store chambers hold, live or away, until one is dug', () => {
+    const first = boot();
+    const save = (first.game.port as LocalSimulationPort).save(0);
+    const colony = save.world.colony;
+    if (!colony) throw new Error('No colony in the save');
+    const sugar = first.game.port.query({ type: 'Chambers' })?.chambers.find((c) => c.food)?.food;
+    const room = sugar?.sugar.roomMg ?? 0;
+    const stores = { sugar: room, protein: 1, water: 20 };
+    const full: SaveGame = { ...save, world: { ...save.world, colony: { ...colony, stores } } };
+    const { game, frames } = boot(full);
+    const stored = () =>
+      (game.port as LocalSimulationPort).save(0).world.colony?.stores?.sugar ??
+      Number.POSITIVE_INFINITY;
+    const closed = () => game.port.query({ type: 'Chambers' })?.full.sugar;
+    expect(closed()).toBe(true);
+    for (let minute = 0; minute < 3; minute++) {
+      frames.frames(60 * FPS);
+      expect(stored()).toBeLessThanOrEqual(room + 1e-6);
+    }
+    for (let hour = 0; hour < 6; hour++) {
+      game.debug?.away.controller.jump(60);
+      frames.frame();
+      expect(stored()).toBeLessThanOrEqual(room + 1e-6);
+    }
+    // Beside the store chamber, open to it: there is room again.
+    game.port.send({ type: 'MarkChamber', purpose: 'store', x: 114, y: 68 });
+    frames.frames(2);
+    passage(game, 102, 66, 110, 68);
+    hollow(game, 'store', 114, 68);
+    frames.frames(3 * FPS);
+    expect(closed()).toBe(false);
+  }, 300_000);
 });

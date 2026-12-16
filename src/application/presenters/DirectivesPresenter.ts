@@ -61,14 +61,14 @@ export interface DirectivesViewModel {
   readonly tool: MarkKind | null;
   /** Why the player's last directive was turned down, until the next one. */
   readonly rejection: RejectionCode | null;
-  /** The nest is filling up, and the queen lays less (M2-07). */
-  readonly filling: boolean;
+  /** What fills up, so that the queen lays less: the brood chambers (M3-02c) or the nest. */
+  readonly filling: 'brood' | 'nest' | null;
 }
 
 /** The panel's limits: the marks the garden takes, and when the nest counts as filling up. */
 export interface PanelLimits {
   readonly maxMarks: number;
-  /** Ants and young at this share of the nest's room or more (COLONY_ROOM.fillingFrom). */
+  /** Grown ants at this share of the nest's room or more (COLONY_ROOM.fillingFrom). */
   readonly fillingFrom: number;
 }
 
@@ -185,11 +185,11 @@ function shiftRow(
   return same ? previous : { option: shift.option, leftMinutes };
 }
 
-/** Whether the ants and young fill `from` of the nest's room or more. */
-function filling(port: SimulationPort, from: number): boolean {
+/** What slows the laying for want of room: the young's first, then the grown ants'. */
+function filling(port: SimulationPort, from: number): DirectivesViewModel['filling'] {
+  if (port.query({ type: 'Chambers' })?.crowded) return 'brood';
   const brood = port.query({ type: 'Brood' });
-  if (!brood || brood.room <= 0) return false;
-  return brood.ants + brood.eggs + brood.larvae + brood.pupae >= from * brood.room;
+  return brood && brood.room > 0 && brood.ants >= from * brood.room ? 'nest' : null;
 }
 
 /** Where the workers are; the previous row while it says the same. */

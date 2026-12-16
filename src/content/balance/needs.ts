@@ -20,3 +20,14 @@ export const NEEDS_BALANCE = {
   /** Cleanliness (M1-10): empty with this much waste in the nest per ant. */
   cleanliness: { dirtyMgPerAnt: WASTE_BALANCE.dirtyMgPerAnt },
 } as const;
+
+/**
+ * The store chambers' room (M3-02c, ADR-0056; estimate): the starting one holds about 119 mg
+ * of sugar and 48 mg of protein, about what a colony of 150 stores; a dug one adds two thirds.
+ * A new colony's reserve never takes more than `startShare` of it (a debug crowd's would).
+ */
+export const STORE_ROOM = {
+  mgPerMm3: { sugar: 0.045, protein: 0.018 },
+  closedFrom: 0.95,
+  startShare: 0.9,
+} as const;

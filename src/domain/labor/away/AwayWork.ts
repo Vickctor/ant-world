@@ -174,7 +174,9 @@ export class AwayWork {
     const planner = this.#planner;
     const kind = item.kind;
     const load = this.#load;
-    const taken = this.#ops.takeFood(id, freshMg, load, step.events);
+    // No more than the store chambers have room for (M3-02c).
+    const fits = Math.min(freshMg, planner.freshRoomMg(item));
+    const taken = this.#ops.takeFood(id, fits, load, step.events);
     if (!(taken > 0)) return 0;
     const ops = this.#ops;
     ops.depositToStore('sugar', mg(load.sugarMg));
@@ -195,7 +197,8 @@ export class AwayWork {
     const tripMs = this.#trips.tendMs(roster.distance(spot), step.pace);
     const full = b.cropMg * b.cropFullShare;
     const want = (busy * step.dtMs * b.efficiency.tendAphids * full) / tripMs;
-    const got = this.#ops.milkAphids(plant, want, this.#load);
+    const fits = Math.min(want, this.#planner.honeydewRoomMg());
+    const got = this.#ops.milkAphids(plant, fits, this.#load);
     if (!(got > 0)) return;
     this.#ops.depositToStore('sugar', mg(got));
     // A tender stays by the aphids until its crop is full, or its trip (from setting out) has

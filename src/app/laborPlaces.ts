@@ -33,6 +33,8 @@ export interface PlacesInput {
 export interface GrowingPlaces {
   readonly home: number[];
   readonly store: number[];
+  /** The store chambers' floors by Zone.id, null for the others (M3-02c). */
+  readonly pantries: (readonly number[] | null)[];
   readonly brood: (BroodPlaces | null)[];
 }
 
@@ -50,10 +52,10 @@ export function colonyPlaces(
   const { blueprint, nest: grid, colony, zones } = input;
   const home: number[] = [];
   for (const { centre, radii } of blueprint.chambers) {
-    home.push(...chamberSpots(nest, grid, centre[0], depthToY(blueprint, centre[1]), radii[0]));
+    const chamber = { y: depthToY(blueprint, centre[1]), radiusY: radii[1] };
+    home.push(...chamberSpots(nest, grid, chamber, centre[0], radii[0]));
   }
-  const spotsOf = (zone: Zone | null | undefined) =>
-    zone ? chamberSpots(nest, grid, zone.x, zone.y, zone.radiusX) : home;
+  const spotsOf = (zone: Zone | null | undefined) => (zone ? zoneSpots(nest, grid, zone) : home);
   const queen = colony.queen;
   const { x: ex, z: ez } = input.ground.blueprint.entrance;
   // From the seed alone, not the game's streams: the same garden every time it loads.
@@ -61,6 +63,7 @@ export function colonyPlaces(
   return {
     home,
     store: storeSpots(nest, grid, zones, home),
+    pantries: zones.map((zone) => (zone.purpose === 'store' ? zoneSpots(nest, grid, zone) : null)),
     queen: spotsOf(queen ? zones.find((z) => z.id === queen.chamber) : null),
     patrol,
     leave: farthest(surface, patrol, ex, ez),
@@ -82,7 +85,7 @@ function storeSpots(nest: NavSpace, grid: VoxelGrid, zones: readonly Zone[], hom
 
 /** A zone's floor cells across its middle. */
 export function zoneSpots(nest: NavSpace, grid: VoxelGrid, zone: Zone): number[] {
-  return chamberSpots(nest, grid, zone.x, zone.y, zone.radiusX);
+  return chamberSpots(nest, grid, zone, zone.x, zone.radiusX);
 }
 
 /**
@@ -95,14 +98,18 @@ export function broodPlaces(nest: NavSpace, grid: VoxelGrid, zone: Zone): BroodP
     const spots: number[] = [];
     const middle = zone.x + at * zone.radiusX;
     for (const dx of BROOD_PILE_CELLS) {
-      for (const cell of chamberSpots(nest, grid, middle + dx, zone.y, 0)) {
+      for (const cell of chamberSpots(nest, grid, zone, middle + dx, 0)) {
         if (!spots.includes(cell)) spots.push(cell);
       }
     }
-    return spots;
+    // Dug away under the pile (M3-02c): anywhere else on the chamber's floor.
+    return spots.length > 0 ? spots : zoneSpots(nest, grid, zone);
   };
   return { cells: { egg: pile(pileAt.egg), larva: pile(pileAt.larva), pupa: pile(pileAt.pupa) } };
 }
+
+/** A chamber's floor lies at most this far under its ellipse (voxels). */
+const FLOOR_SLACK = 2;
 
 /** Voxels either side of a pile's middle the nurses stand at. */
 const BROOD_PILE_CELLS = [-1, 0, 1] as const;
@@ -133,14 +140,24 @@ function middenPlaces(
   return { x: midden.x, z: midden.z, cells };
 }
 
-/** Floor cells across a chamber (grid coordinates, y up), nearest the cut face first. */
-function chamberSpots(nest: NavSpace, grid: VoxelGrid, x: number, y: number, rx: number): number[] {
+/**
+ * Floor cells across a chamber from `x`, `rx` to both sides, nearest the cut face first. Where a
+ * way was dug through the floor there is none: its bottom is not the chamber's.
+ */
+function chamberSpots(
+  nest: NavSpace,
+  grid: VoxelGrid,
+  chamber: Pick<Zone, 'y' | 'radiusY'>,
+  x: number,
+  rx: number,
+): number[] {
+  const lowest = chamber.y - chamber.radiusY - FLOOR_SLACK;
   const spots: number[] = [];
   for (const fraction of COLONY_WANDER.chamberSpots) {
     const sx = Math.round(x + fraction * rx);
     for (let z = grid.sz - 1; z >= 0; z--) {
-      const cell = nest.floorBelow(sx, Math.round(y), z);
-      if (cell >= 0) {
+      const cell = nest.floorBelow(sx, Math.round(chamber.y), z);
+      if (cell >= 0 && Math.floor(cell / grid.sx) % grid.sy >= lowest) {
         if (!spots.includes(cell)) spots.push(cell);
         break;
       }
