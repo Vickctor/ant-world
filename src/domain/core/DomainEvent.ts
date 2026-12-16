@@ -65,6 +65,18 @@ export type DomainEvent =
       readonly outcome: HuntOutcome;
       readonly lost: number;
     }
+  /**
+   * Guard post `slot` (0: the entrance's) saw the spider near and sends word home: its `guards`
+   * are too few to drive it off (MS-10).
+   */
+  | { readonly type: 'GuardsWarned'; readonly slot: number; readonly guards: number }
+  /** The guards of post `slot` fought the spider, and `lost` so many (MS-10). */
+  | {
+      readonly type: 'GuardsFought';
+      readonly slot: number;
+      readonly outcome: HuntOutcome;
+      readonly lost: number;
+    }
   /** The day's wolf spider has come into the garden (MS-11). */
   | { readonly type: 'SpiderCame'; readonly id: number }
   /** It reached ant `antId`: ate it, or, where nobody dies, frightened it home. */

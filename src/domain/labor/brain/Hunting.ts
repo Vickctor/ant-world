@@ -1,8 +1,16 @@
+import { isWatch } from '../../guard/Post';
 import type { HuntBalance } from '../../hunt/HuntBalance';
 import type { Prey } from '../../prey/Prey';
 import type { Squad } from '../../squad/Squad';
 import { REGION_SURFACE } from '../../world/Region';
-import { STATE_MOVING, STEP_FIGHT, STEP_SEIZE, STEP_STALK, TASK_RALLY } from '../AntAgents';
+import {
+  STATE_MOVING,
+  STEP_FIGHT,
+  STEP_SEIZE,
+  STEP_STALK,
+  TASK_GUARD,
+  TASK_RALLY,
+} from '../AntAgents';
 import type { BrainContext } from './BrainContext';
 import type { BrainKit } from './BrainKit';
 import type { Errand } from './Errand';
@@ -52,7 +60,7 @@ export class Hunting implements Errand {
     const prey = ctx.prey?.byId(squad.order.prey ?? -1);
     if (!prey) return false;
     const { agents } = this.#kit;
-    agents.task[i] = TASK_RALLY;
+    agents.task[i] = isWatch(squad) ? TASK_GUARD : TASK_RALLY;
     agents.item[i] = prey.id;
     this.#head(i, squad, prey, ctx);
     return true;

@@ -176,4 +176,4 @@ function same(a: ShareTable, b: ShareTable): boolean {
   return KINDS.every((kind) => a[kind] === b[kind]);
 }
 
-const KINDS: readonly CrewKind[] = ['forage', 'tend', 'clean', 'dig', 'scout', 'nurse'];
+const KINDS: readonly CrewKind[] = ['forage', 'tend', 'clean', 'dig', 'scout', 'nurse', 'guard'];

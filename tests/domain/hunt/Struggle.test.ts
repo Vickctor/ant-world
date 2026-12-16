@@ -75,7 +75,7 @@ describe('Struggle', () => {
   });
 
   it('a spider runs from a big squad, is rarely killed, and shrugs a small one off (MS-11)', () => {
-    const small = many('spider', 8);
+    const small = many('spider', 5);
     const big = many('spider', 30);
     const huge = many('spider', 55);
     expect(small.killed).toBe(0);
@@ -85,6 +85,16 @@ describe('Struggle', () => {
     expect(huge.killed).toBeGreaterThan(big.killed);
     expect(huge.killed).toBeLessThan(0.5);
     expect(big.lost).toBeLessThan(small.lost);
+  });
+
+  it('eight ants are enough to scare a spider off, five never are (MS-10)', () => {
+    const scared = (ants: number) => {
+      const fights = Array.from({ length: 400 }, (_, seed) => fight('spider', ants, seed));
+      return fights.filter(({ end }) => end === 'free').length / fights.length;
+    };
+    expect(scared(5)).toBe(0);
+    expect(scared(8)).toBeGreaterThan(0.8);
+    expect(scared(16)).toBeGreaterThan(0.97);
   });
 
   it('costs about twice as much in the realistic mode', () => {
@@ -108,10 +118,10 @@ describe('Struggle', () => {
 
 describe('huntOdds', () => {
   it('speaks of driving the spider off, not of killing it (MS-11)', () => {
-    expect(huntOdds('spider', 8, HUNT_BALANCE)).toBe('few');
-    expect(huntOdds('spider', 14, HUNT_BALANCE)).toBe('risky');
-    expect(huntOdds('spider', 20, HUNT_BALANCE)).toBe('good');
-    expect(huntOdds('spider', 30, HUNT_BALANCE)).toBe('sure');
+    expect(huntOdds('spider', 7, HUNT_BALANCE)).toBe('few');
+    expect(huntOdds('spider', 8, HUNT_BALANCE)).toBe('risky');
+    expect(huntOdds('spider', 12, HUNT_BALANCE)).toBe('good');
+    expect(huntOdds('spider', 16, HUNT_BALANCE)).toBe('sure');
   });
 
   it('goes through its words as the squad grows, and keeps what it says', () => {

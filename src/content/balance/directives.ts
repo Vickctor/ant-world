@@ -59,6 +59,17 @@ export const DIRECTIVES_BALANCE = {
     offTrailStepCost: 6,
     detour: 1.3,
   },
+  /**
+   * The guard posts (MS-10, ADR-0071). The owner chose the even share and the eight guards a
+   * spider fears; the distances are the game's own.
+   */
+  guards: {
+    most: 3,
+    radiusMm: 25,
+    alertMm: 100,
+    strong: 8,
+    leashMm: 220,
+  },
   marks: {
     /** A mark's radius, smallest and largest (mm). */
     radiusMm: [15, 60] as const,

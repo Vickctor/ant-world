@@ -15,6 +15,7 @@ import type {
   WeatherInfo,
 } from '@application/SimulationPort';
 import type { SnapshotBuffer } from '@application/SnapshotBuffer';
+import type { PostInfo } from '@application/squadsInfo';
 import type { VoxelGridView } from '@domain/soil/VoxelGrid';
 import type { GardenGround } from '@domain/world/GardenGround';
 import { REGION_NEST, REGION_SURFACE } from '@domain/world/Region';
@@ -80,6 +81,8 @@ export interface ClimateSources {
   readonly brood: () => BroodInfo | null;
   /** The player's squads, and the one planned (MS-05b). */
   readonly squads?: () => SquadsShown;
+  /** The guard posts (MS-10). */
+  readonly posts?: () => readonly PostInfo[];
   /** The player's pheromone trails (MS-06). */
   readonly trails?: () => TrailsInfo | null;
   /** The player's dig marks (M3-01): their outlines on the cut face follow them. */
@@ -149,6 +152,7 @@ export class GameScene {
       ...(climate.sight ? { sight: climate.sight } : {}),
       waste: () => climate.waste(),
       trails: () => climate.trails?.() ?? null,
+      posts: () => climate.posts?.() ?? [],
       squads: () => climate.squads?.() ?? NO_SQUADS,
     };
     this.#ants = ants;

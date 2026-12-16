@@ -11,6 +11,7 @@ const DEFAULT: ShareTable = {
   dig: 0,
   scout: 5,
   nurse: 35,
+  guard: 0,
   reserve: 30,
 };
 
@@ -22,7 +23,7 @@ const crew = (
   scout: number,
   nurse: number,
   reserve: number,
-): ShareTable => ({ forage, tend, clean, dig, scout, nurse, reserve });
+): ShareTable => ({ forage, tend, clean, dig, scout, nurse, guard: 0, reserve });
 const NOBODY = crew(0, 0, 0, 0, 0, 0, 0);
 
 const quotas = (shares: WorkShares, cap: number) => {
@@ -83,8 +84,8 @@ describe('WorkShares', () => {
 
   it('splits the whole colony’s workers by its shares', () => {
     // 12 workers by this split: 1.8, 1.2, 0.6, 0, 0.6, 4.2, 3.6.
-    expect(quotas(new WorkShares(DEFAULT), 12)).toEqual([2, 1, 1, 0, 1, 4, 3]);
-    expect(quotas(new WorkShares(DEFAULT), 100)).toEqual([15, 10, 5, 0, 5, 35, 30]);
+    expect(quotas(new WorkShares(DEFAULT), 12)).toEqual([2, 1, 1, 0, 1, 4, 0, 3]);
+    expect(quotas(new WorkShares(DEFAULT), 100)).toEqual([15, 10, 5, 0, 5, 35, 0, 30]);
     for (let cap = 0; cap < 60; cap++) {
       expect(quotas(new WorkShares(DEFAULT), cap).reduce((a, b) => a + b, 0)).toBe(cap);
     }
@@ -181,8 +182,8 @@ describe('WorkShares.quotasIdleDig', () => {
   it('rests the diggers with the reserve, the other works as they are (M3-01)', () => {
     const split = new WorkShares({ ...DEFAULT, dig: 5, reserve: 25 });
     const idle = new Int32Array(SHARE_KINDS.length);
-    expect(quotas(split, 12)).toEqual([2, 1, 1, 1, 1, 4, 2]);
+    expect(quotas(split, 12)).toEqual([2, 1, 1, 1, 1, 4, 0, 2]);
     split.quotasIdleDig(12, idle);
-    expect([...idle]).toEqual([2, 1, 1, 0, 1, 4, 3]);
+    expect([...idle]).toEqual([2, 1, 1, 0, 1, 4, 0, 3]);
   });
 });

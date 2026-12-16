@@ -8,7 +8,7 @@ import type {
   SightInfo,
   WasteInfo,
 } from '@application/SimulationPort';
-import type { SquadInfo } from '@application/squadsInfo';
+import type { PostInfo, SquadInfo } from '@application/squadsInfo';
 import { LABOR_BALANCE } from '@content/balance/labor';
 import { SIGHT_BALANCE } from '@content/balance/sight';
 import { WASTE_BALANCE } from '@content/balance/waste';
@@ -27,6 +27,7 @@ import { buildGrassTuft } from '@view3d/garden/grassTuft';
 import { type Circle, MarkerView, type ShownKind } from '@view3d/garden/MarkerView';
 import { MiddenView } from '@view3d/garden/MiddenView';
 import { type FlagAt, SquadFlags, type ViewportPx } from '@view3d/garden/SquadFlags';
+import { POST_COLORS, SQUAD_COLORS } from '@view3d/garden/squadColors';
 import { TerrainView } from '@view3d/garden/TerrainView';
 import { TrailView } from '@view3d/garden/TrailView';
 import { buildTerrainMesh, buildTerrainSkirt } from '@view3d/garden/terrainMesh';
@@ -83,6 +84,8 @@ export interface GardenSources {
   readonly marks: () => MarksInfo | null;
   /** The player's squads, and the one planned (MS-05b). */
   readonly squads: () => SquadsShown;
+  /** The guard posts (MS-10). */
+  readonly posts: () => readonly PostInfo[];
   /** The player's pheromone trails (MS-06). */
   readonly trails: () => TrailsInfo | null;
   /** How lately ants walked the ground (MS-04): the veil follows it. */
@@ -106,6 +109,7 @@ export class GardenLayer {
   readonly #barn = new BarnView();
   readonly #marks: MarkerView;
   readonly #flags: SquadFlags;
+  readonly #posts: SquadFlags;
   readonly #trails: TrailView;
   readonly #midden: MiddenView;
   readonly #picker: GroundPicker;
@@ -139,7 +143,8 @@ export class GardenLayer {
     this.#food = new FoodView(loader, heightAt);
     this.#aphids = new AphidView(loader);
     this.#marks = new MarkerView(heightAt);
-    this.#flags = new SquadFlags(heightAt);
+    this.#flags = new SquadFlags(heightAt, SQUAD_COLORS);
+    this.#posts = new SquadFlags(heightAt, POST_COLORS);
     this.#trails = new TrailView(heightAt);
     this.#midden = new MiddenView(loader, heightAt, {
       ...blueprint.midden,
@@ -168,6 +173,9 @@ export class GardenLayer {
     const { plan, squads, selected } = sources.squads();
     this.#marks.syncSquads(plan, squads.filter(isCalm));
     this.#flags.sync(squads.map(flagOf), selected);
+    const posts = sources.posts().filter(({ slot }) => slot > 0);
+    this.#marks.syncPosts(posts);
+    this.#posts.sync(posts, null);
     this.#trails.sync(sources.trails());
     this.#midden.sync(sources.waste());
   }
@@ -237,6 +245,7 @@ export class GardenLayer {
     this.#barn.dispose();
     this.#marks.dispose();
     this.#flags.dispose();
+    this.#posts.dispose();
     this.#trails.dispose();
     this.#midden.dispose();
     this.#weather.dispose();
@@ -256,6 +265,7 @@ export class GardenLayer {
       this.#barn.object,
       this.#marks.object,
       this.#flags.object,
+      this.#posts.object,
       this.#trails.object,
       this.#midden.object,
       this.#mound.pellets.object,

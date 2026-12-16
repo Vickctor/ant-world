@@ -10,7 +10,7 @@ import {
   MeshBasicNodeMaterial,
 } from '../gfx/three';
 import type { HeightAt } from '../picking/GroundPicker';
-import { squadColor } from './squadColors';
+import { POST_COLOR, squadColor } from './squadColors';
 
 /** Points round a mark's rim, and rings from its centre out (the fill follows the ground). */
 const SEGMENTS = 64;
@@ -23,8 +23,8 @@ const LIFT_MM = 0.4;
 const SQUAD_KINDS = ['squad1', 'squad2', 'squad3'] as const;
 type SquadKind = (typeof SQUAD_KINDS)[number];
 /** What is drawn: the player's marks, a planned squad's place, and the squads' places. */
-export type ShownKind = MarkKind | 'plan' | SquadKind;
-const KINDS = ['gather', 'avoid', 'plan', ...SQUAD_KINDS] as const;
+export type ShownKind = MarkKind | 'plan' | 'post' | SquadKind;
+const KINDS = ['gather', 'avoid', 'plan', 'post', ...SQUAD_KINDS] as const;
 
 /** The kind squad `slot`'s place is drawn as. */
 export const squadKind = (slot: number): ShownKind =>
@@ -41,6 +41,7 @@ const STYLE: Readonly<Record<ShownKind, { readonly color: Color }>> = {
   gather: { color: new Color(0.42, 0.78, 0.3) },
   avoid: { color: new Color(0.86, 0.26, 0.2) },
   plan: { color: new Color(0.98, 0.94, 0.8) },
+  post: { color: POST_COLOR },
   squad1: { color: squadColor(1) },
   squad2: { color: squadColor(2) },
   squad3: { color: squadColor(3) },
@@ -60,7 +61,7 @@ interface KindMeshes {
  * The player's marks on the garden (M1-08): a soft disc and a bright rim for each, laid on
  * the ground, green to gather, red to avoid, and the squads' places in their colours (MS-05b);
  * and, while a tool is armed, the ring it would place under the pointer. Rebuilt when they
- * change; one fill and one rim mesh per kind, so at most twelve draws however many marks.
+ * change; one fill and one rim mesh per kind, so at most fourteen draws however many marks.
  */
 export class MarkerView {
   readonly object = new Group();
@@ -69,6 +70,7 @@ export class MarkerView {
   readonly #aim: Mesh;
   readonly #aimMaterials: Readonly<Record<ShownKind, MeshBasicNodeMaterial>>;
   #version = -1;
+  #postsKey = '';
   readonly #places = new Map<ShownKind, Circle>();
 
   constructor(heightAt: HeightAt) {
@@ -117,6 +119,14 @@ export class MarkerView {
     SQUAD_KINDS.forEach((kind, k) => {
       this.#place(kind, squads.find(({ slot }) => slot === k + 1) ?? null);
     });
+  }
+
+  /** The guard posts' places (MS-10): redrawn when one is marked or taken away. */
+  syncPosts(posts: readonly Circle[]): void {
+    const key = posts.map(({ x, z }) => `${x} ${z}`).join();
+    if (key === this.#postsKey) return;
+    this.#postsKey = key;
+    this.#draw('post', posts);
   }
 
   #place(kind: ShownKind, circle: Circle | null): void {

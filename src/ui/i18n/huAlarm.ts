@@ -13,7 +13,7 @@ export const HU_ALARM = {
     caught: 'Már {count} hangyát elkapott.',
     scared: 'Már {count} hangyát megijesztett.',
     show: 'Megmutatom',
-    advice: 'Hívd haza a hangyákat, vagy űzd el egy nagy osztaggal.',
+    advice: 'Hívd haza a hangyákat, vagy űzd el legalább 8 hangyával.',
   },
   left: {
     none: 'A pók elment, egyetlen hangyát sem kapott el.',

@@ -85,6 +85,8 @@ export class GameContainer {
   readonly digging: Presenters['digging'];
   /** The player's squads (MS-05b). */
   readonly squads: Presenters['squads'];
+  /** The guard posts (MS-10). */
+  readonly guards: Presenters['guards'];
   /** The player's pheromone trails (MS-06). */
   readonly trails: Presenters['trails'];
   /** The upgrades panel (M2-08). */
@@ -149,6 +151,7 @@ export class GameContainer {
     this.digging = presenters.digging;
     this.squads = presenters.squads;
     this.trails = presenters.trails;
+    this.guards = presenters.guards;
     this.upgrades = presenters.upgrades;
     this.settings = presenters.settings;
     this.settingsPresenter = presenters.settingsPresenter;
@@ -178,6 +181,7 @@ export class GameContainer {
     this.digging.presenter.dispose();
     this.squads.presenter.dispose();
     this.trails.presenter.dispose();
+    this.guards.presenter.dispose();
     this.squads.alarm.dispose();
     this.departures.dispose();
     this.speed.dispose();

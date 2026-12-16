@@ -102,9 +102,13 @@ export class SpiderSystem implements SimSystem {
     if (ant) this.#take(context, prey, ant, context.state.clock.worldMs);
   }
 
-  /** Time nobody watched: it took its ants at their times, if any were outside. */
+  /**
+   * Time nobody watched: it took its ants at their times, if any were outside. A guard post
+   * strong enough for it keeps them all safe (MS-10; live only those near the post).
+   */
   #takeUnseen(context: SystemContext, prey: Prey): void {
     const { state } = context;
+    if (state.squads?.guards?.strong) return;
     const { visits, shelter, balance, difficulty } = this.#parts;
     const most = Math.min(
       this.#appetite(prey),

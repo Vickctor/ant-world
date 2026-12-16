@@ -21,7 +21,7 @@ export class SpiderBite {
     if (!colony) return;
     const kills = this.#difficulty.huntKills && !this.#difficulty.spares(colony.workers);
     if (kills) {
-      squads?.drop(ant.id);
+      squads?.lose(ant.id);
       colony.lose(ant, 'spider', bioMs, 0, events);
       // Nothing is left of it to carry to the midden.
       colony.corpses.remove(ant.id);

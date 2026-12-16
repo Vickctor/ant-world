@@ -25,6 +25,7 @@ import { Waste } from '../colony/Waste';
 import { RngStreams } from '../core/RngStreams';
 import { SeededRng } from '../core/SeededRng';
 import { bioMs } from '../core/units';
+import { Guards } from '../guard/Guards';
 import { Chronicle } from '../journal/Chronicle';
 import { WorkShares } from '../labor/WorkShares';
 import { MissionLog } from '../missions/MissionLog';
@@ -124,7 +125,11 @@ function restoreDirectives(saved: SaveGame['directives']) {
   return {
     shares: new WorkShares(saved.workShares, saved.crew),
     temporary: new TemporaryDirectives(saved.shift, saved.alarm),
-    squads: new Squads(saved.squads, saved.hurt),
+    squads: new Squads(
+      saved.squads,
+      saved.hurt,
+      new Guards(saved.guard, DIRECTIVES_BALANCE.guards),
+    ),
     trails: new Trails(saved.trails, DIRECTIVES_BALANCE.trails),
   };
 }

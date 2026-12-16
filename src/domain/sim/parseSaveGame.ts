@@ -1,5 +1,6 @@
 import type { RngState } from '../core/Rng';
 import { DIFFICULTY_IDS } from '../difficulty/DifficultyPolicy';
+import { parseGuard } from '../guard/parseSavedGuard';
 import { parseChronicle } from '../journal/parseSavedChronicle';
 import { isCrewTable, isShareTable } from '../labor/WorkShares';
 import { parseDigging } from '../nest/parseSavedDigging';
@@ -94,6 +95,7 @@ function parseDirectives(raw: unknown): SavedDirectives | null {
     squads: parseSquads(directives.squads),
     hurt: parseHurt(directives.hurt),
     trails: parseTrails(directives.trails),
+    guard: parseGuard(directives.guard),
   };
 }
 

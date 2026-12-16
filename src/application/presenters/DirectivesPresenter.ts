@@ -253,6 +253,7 @@ function workingAt(kind: CrewKind, labor: LaborInfo | null, assigned: number): n
   if (kind === 'clean') return labor.cleaners;
   if (kind === 'dig') return labor.diggers ?? 0;
   if (kind === 'scout') return Math.min(labor.scouts, assigned);
+  if (kind === 'guard') return labor.guards ?? 0;
   return labor.nurses;
 }
 
@@ -273,6 +274,6 @@ function rows(marks: readonly MarkInfo[] | null, previous: readonly MarkRow[]): 
 
 /** The workers out of the nest. */
 function outsideOf(labor: LaborInfo): number {
-  const { scouts, searchers = 0, haulers, tenders, cleaners, diggers = 0 } = labor;
-  return scouts + searchers + haulers + tenders + cleaners + diggers;
+  const { scouts, searchers = 0, haulers, tenders, cleaners, diggers = 0, guards = 0 } = labor;
+  return scouts + searchers + haulers + tenders + cleaners + diggers + guards;
 }

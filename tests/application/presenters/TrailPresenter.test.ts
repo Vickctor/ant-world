@@ -13,7 +13,7 @@ const FOOD = { id: 4, kind: 'apple', x: 60, z: 50, left: 1 };
 function setup(...trails: TrailInfo[]) {
   const answers = {
     Trails: { waiting: false, trails },
-    Squads: { free: 4 },
+    Squads: { idle: 4 },
     Food: { items: [FOOD] },
     Aphids: { colonies: [{ plant: 0, known: true }] },
     Time: { wallMs: 0 },

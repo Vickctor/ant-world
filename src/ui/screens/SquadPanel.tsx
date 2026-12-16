@@ -14,6 +14,7 @@ import { useViewModel } from '../hooks/useViewModel';
 import { formatInteger } from '../i18n/format';
 import { t } from '../i18n/t';
 import { AlarmSection, type AlarmSectionProps } from './AlarmSection';
+import { PostSection, type PostSectionProps } from './PostSection';
 import styles from './SquadPanel.module.css';
 import { TrailSection, type TrailSectionProps } from './TrailSection';
 
@@ -25,6 +26,8 @@ export interface SquadPanelProps {
   /** The spider's news and the alarm (MS-11). */
   readonly alarm: AlarmSectionProps['alarm'];
   readonly onShowSpider: (id: number) => void;
+  /** The guard posts (MS-10). */
+  readonly posts: Omit<PostSectionProps, 'onArm'>;
   /** The pheromone trails (MS-06). */
   readonly trails: Omit<TrailSectionProps, 'onArm'>;
 }
@@ -54,6 +57,7 @@ export function SquadPanel(props: SquadPanelProps) {
   return (
     <section className={styles.panel} aria-label={t('squads.label')} data-testid="squad-panel">
       <AlarmSection alarm={props.alarm} onShow={props.onShowSpider} />
+      <PostSection {...props.posts} onArm={onArm} />
       <TrailSection {...props.trails} onArm={onArm} />
       {model.squads.map((squad) => (
         <Card
@@ -214,7 +218,12 @@ function Plan(props: {
       {full && <p className={styles.warning}>{t('squads.full')}</p>}
       {!full && free === 0 && <p className={styles.warning}>{t('squads.none')}</p>}
       {!full && free > 0 && (
-        <Count free={free} count={count} onCount={(n) => controller.setCount(n)} />
+        <Count
+          free={free}
+          guards={model.guards}
+          count={count}
+          onCount={(n) => controller.setCount(n)}
+        />
       )}
       {!full && free > 0 && odds !== null && (
         <p className={styles.odds} data-testid="squad-odds" data-odds={odds}>
@@ -237,8 +246,13 @@ function Plan(props: {
   );
 }
 
-function Count(props: { free: number; count: number; onCount: (count: number) => void }) {
-  const { free, count, onCount } = props;
+function Count(props: {
+  free: number;
+  guards: number;
+  count: number;
+  onCount: (count: number) => void;
+}) {
+  const { free, guards, count, onCount } = props;
   const text = t('squads.count', { count: formatInteger(count) });
   return (
     <>
@@ -276,7 +290,10 @@ function Count(props: { free: number; count: number; onCount: (count: number) =>
         data-testid="squad-slider"
         onChange={(event) => onCount(Number(event.target.value))}
       />
-      <p className={styles.hint}>{t('squads.free', { free: formatInteger(free) })}</p>
+      <p className={styles.hint}>
+        {t('squads.free', { free: formatInteger(free - guards) })}
+        {guards > 0 && ` ${t('squads.guards', { guards: formatInteger(guards) })}`}
+      </p>
     </>
   );
 }

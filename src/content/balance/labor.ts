@@ -13,7 +13,7 @@ export const LABOR_BALANCE = {
    * Charbonneau et al. 2017).
    */
   // Digging (M3-01, the owner's choice): 5% from the reserve; with nothing marked they rest.
-  crew: { forage: 15, tend: 10, clean: 5, dig: 5, scout: 5, nurse: 35, reserve: 25 },
+  crew: { forage: 15, tend: 10, clean: 5, dig: 5, scout: 5, nurse: 35, guard: 0, reserve: 25 },
   scout: {
     /**
      * How near a scout comes to food before it notices it (antennae and smell). Scouts find

@@ -13,9 +13,23 @@ describe('ColonyController', () => {
   it('assigns workers from the free ones, the other works as they were (MS-01b)', () => {
     const { fake, sent } = port();
     const controller = new ColonyController(fake, 30);
-    const shares = { forage: 3, tend: 2, clean: 1, dig: 1, scout: 1, nurse: 4, reserve: 3 };
+    const shares = {
+      forage: 3,
+      tend: 2,
+      clean: 1,
+      dig: 1,
+      scout: 1,
+      nurse: 4,
+      guard: 0,
+      reserve: 3,
+    };
     expect(controller.assign(shares, 'tend', 4)).toEqual({ ...shares, tend: 4, reserve: 1 });
-    expect(controller.assign(shares, 'nurse', -6)).toEqual({ ...shares, nurse: 0, reserve: 7 });
+    expect(controller.assign(shares, 'nurse', -6)).toEqual({
+      ...shares,
+      nurse: 0,
+      guard: 0,
+      reserve: 7,
+    });
     expect(controller.assign(shares, 'forage', 90)).toEqual({ ...shares, forage: 6, reserve: 0 });
     expect(sent).toEqual([
       { type: 'AssignWorkers', kind: 'tend', count: 4 },

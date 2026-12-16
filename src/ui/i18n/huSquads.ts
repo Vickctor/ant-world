@@ -35,7 +35,7 @@ export const HU_SQUADS = {
   aboutLarva:
     'Elűzni kevés hangya is elég, és a levéltetvek megmenekülnek. Megölni nehéz: keserű nedvet ereszt magából.',
   aboutSpider:
-    'Egy nagy csapat elűzi, és utána napokig nem jön vissza. A kis csapatot csak megtizedeli. Megölni nagyon sok hangya is ritkán tudja, de akkor rengeteg fehérjét ad.',
+    'Legalább 8 hangya többnyire elűzi, és utána napokig nem jön vissza. A kisebb csapatot csak megtizedeli. Megölni nagyon sok hangya is ritkán tudja, de akkor rengeteg fehérjét ad.',
   /** Beside the slider and on the hunting squad's card. */
   odds: {
     label: 'Esély: {odds}',
@@ -46,6 +46,7 @@ export const HU_SQUADS = {
   },
   count: '{count} hangya',
   free: '{free} szabad hangyád van',
+  guards: 'és {guards} őröd; az őrök mennek elsőnek.',
   fewer: 'Kevesebb hangya',
   more: 'Több hangya',
   none: 'Nincs szabad hangyád: a Munkamegosztásnál vegyél el néhányat valamelyik munkától, vagy oszlass fel egy osztagot.',

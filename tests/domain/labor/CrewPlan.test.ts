@@ -9,6 +9,7 @@ const DEFAULT: ShareTable = {
   dig: 0,
   scout: 5,
   nurse: 35,
+  guard: 0,
   reserve: 30,
 };
 const DAY: CrewConditions = { outsideShare: 1, sheltering: false, help: null, rally: false };
@@ -75,11 +76,29 @@ describe('CrewPlan', () => {
     const shares = new WorkShares(DEFAULT);
     const crew = new CrewPlan();
     crew.update(100, shares, DAY);
-    shares.set({ forage: 50, tend: 0, clean: 0, dig: 0, scout: 0, nurse: 50, reserve: 0 });
+    shares.set({
+      forage: 50,
+      tend: 0,
+      clean: 0,
+      dig: 0,
+      scout: 0,
+      nurse: 50,
+      guard: 0,
+      reserve: 0,
+    });
     crew.update(100, shares, DAY);
     expect(row(crew)).toEqual([[50, 0, 0, 0], 50, 50, 0, 0]);
     // Nothing outside: nobody goes out, even at night's one.
-    shares.set({ forage: 0, tend: 0, clean: 0, dig: 0, scout: 0, nurse: 50, reserve: 50 });
+    shares.set({
+      forage: 0,
+      tend: 0,
+      clean: 0,
+      dig: 0,
+      scout: 0,
+      nurse: 50,
+      guard: 0,
+      reserve: 50,
+    });
     crew.update(100, shares, { ...DAY, outsideShare: 0.5 });
     expect(crew.outside).toBe(0);
   });

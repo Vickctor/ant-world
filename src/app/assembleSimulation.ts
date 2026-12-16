@@ -38,6 +38,7 @@ import { GaugeSystem } from '@domain/journal/GaugeSystem';
 import { JOURNAL_COMMAND_HANDLERS } from '@domain/journal/journalCommandHandlers';
 import { CrewSystem } from '@domain/labor/CrewSystem';
 import { ReserveCount } from '@domain/labor/ReserveCount';
+import { Shelter } from '@domain/labor/Shelter';
 import { WorkShares } from '@domain/labor/WorkShares';
 import { WORK_SHARE_COMMAND_HANDLERS } from '@domain/labor/workShareCommandHandlers';
 import { digCommandHandlers, type SoilDrop } from '@domain/nest/digCommandHandlers';
@@ -280,7 +281,7 @@ function gameSystems(
     new CrewSystem(),
     shift,
     // The squads that are over end, and the trails fade, before the work reads them.
-    ...freeAntSystems(world.species),
+    ...freeAntSystems(world.species, outdoorShelter()),
     // The hunts before the work: an ant lost in one frees its slot in the same tick (MS-09); so
     // does one the spider catches (MS-11).
     inputs.prey.hunting,
@@ -301,6 +302,11 @@ function gameSystems(
     chronicle,
     gauges,
   ];
+}
+
+/** What keeps the guards in: what keeps everyone in. */
+function outdoorShelter(): Shelter {
+  return new Shelter(WEATHER_BALANCE.shelter, new DirectiveLens(NOTES_BALANCE.shift));
 }
 
 /** The time of day, set for the first step. */

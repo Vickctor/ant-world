@@ -46,6 +46,8 @@ export class LoneAnts {
       const gap = Math.hypot(ax - x, az - z);
       if (gap >= best || this.#sheltered(ax, az) || !this.#alone(i, ax, az)) continue;
       if (squads?.isHurt(agents.ids[i] ?? 0)) continue;
+      // Near a strong guard post it dares not (MS-10).
+      if (squads?.guards?.covers(ax, az)) continue;
       best = gap;
       found = i;
       this.x = ax;

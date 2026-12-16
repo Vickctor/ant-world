@@ -38,6 +38,7 @@ describe('ReserveCount', () => {
       dig: 0,
       scout: 5,
       nurse: 25,
+      guard: 0,
       reserve: 50,
     });
     expect(new ReserveCount(null, CREW).of(state(half))).toBe(6);
@@ -53,6 +54,7 @@ describe('ReserveCount', () => {
       dig: 0,
       scout: 5,
       nurse: 15,
+      guard: 0,
       reserve: 0,
     });
     expect(new ReserveCount(lens(false, shifted), CREW).of(state(CREW))).toBe(0);

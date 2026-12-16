@@ -47,7 +47,16 @@ const MARK = {
   y1: cy + 2,
 } as const;
 
-const SPLIT = { forage: 15, tend: 10, clean: 5, dig: 20, scout: 5, nurse: 35, reserve: 10 };
+const SPLIT = {
+  forage: 15,
+  tend: 10,
+  clean: 5,
+  dig: 20,
+  scout: 5,
+  nurse: 35,
+  guard: 0,
+  reserve: 10,
+};
 
 const digging = (game: GameContainer) => {
   const info = game.port.query({ type: 'Digging' });

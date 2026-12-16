@@ -41,6 +41,7 @@ export const ACTIVITY_KINDS = [
   'carryingBarnSoil',
   'buildingBarn',
   'rallying',
+  'guarding',
   'hunting',
   'fighting',
   'layingTrail',

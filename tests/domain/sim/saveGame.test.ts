@@ -192,6 +192,7 @@ describe('parseSaveGame', () => {
       squads: [],
       hurt: [],
       trails: [],
+      guard: { posts: [], called: [] },
       shift: null,
       alarm: null,
     });

@@ -54,6 +54,7 @@ import {
   STEP_TO_WASTE,
   STEP_UNLOAD,
   TASK_CLEAN,
+  TASK_GUARD,
   TASK_NURSE,
   TASK_TEND,
 } from './AntAgents';
@@ -97,19 +98,8 @@ export class LaborActivities implements AntActivities {
       carriedFood(agents.carryKind[i] ?? 0) ??
       (tending ? null : (this.#food.byId(agents.item[i] ?? -1)?.kind ?? null));
     const kind = this.#kind(i);
-    if (
-      kind === 'walking' ||
-      kind === 'resting' ||
-      kind === 'dozing' ||
-      kind === 'scouting' ||
-      kind === 'rallying' ||
-      kind === 'hunting' ||
-      kind === 'fighting' ||
-      agents.task[i] === TASK_CLEAN ||
-      agents.task[i] === TASK_NURSE
-    ) {
-      food = null;
-    }
+    const task = agents.task[i];
+    if (FOODLESS.has(kind) || task === TASK_CLEAN || task === TASK_NURSE) food = null;
     const stage = carriedStage(agents.carryKind[i] ?? 0);
     return {
       kind,
@@ -129,6 +119,7 @@ export class LaborActivities implements AntActivities {
       return 'carryingCorpse';
     }
     const known = KIND_OF_STEP[step];
+    if (known === 'rallying') return this.#rallying(i);
     if (known) return known;
     if (looksForFood(agents.task[i]) && (step === STEP_PATROL || step === STEP_RETURN)) {
       const state = agents.state[i];
@@ -137,12 +128,29 @@ export class LaborActivities implements AntActivities {
     return this.#live.isWalking(i) ? 'walking' : 'resting';
   }
 
+  /** At its place: with the player's squad, or on guard (MS-10). */
+  #rallying(i: number): ActivityKind {
+    return this.#labor.agents.task[i] === TASK_GUARD ? 'guarding' : 'rallying';
+  }
+
   #chamberAt(cell: number): Zone['purpose'] | null {
     if (cell < 0) return null;
     const { sx, sy } = this.#nest;
     return zoneAt(this.#zones, cell % sx, Math.floor(cell / sx) % sy)?.purpose ?? null;
   }
 }
+
+/** What has nothing to do with the food an ant last went for. */
+const FOODLESS: ReadonlySet<ActivityKind> = new Set<ActivityKind>([
+  'walking',
+  'resting',
+  'dozing',
+  'scouting',
+  'rallying',
+  'guarding',
+  'hunting',
+  'fighting',
+]);
 
 /** What an ant on each step of a trip is doing; the steps of staying in and scouting are not here. */
 const KIND_OF_STEP: Readonly<Partial<Record<number, ActivityKind>>> = {

@@ -28,6 +28,7 @@ import { RngStreams } from '@domain/core/RngStreams';
 import { SeededRng } from '@domain/core/SeededRng';
 import { mg } from '@domain/core/units';
 import { DifficultyPolicy } from '@domain/difficulty/DifficultyPolicy';
+import { Guards, NO_GUARD } from '@domain/guard/Guards';
 import { Chronicle } from '@domain/journal/Chronicle';
 import { WorkShares } from '@domain/labor/WorkShares';
 import { MissionLog, NO_MISSIONS } from '@domain/missions/MissionLog';
@@ -164,7 +165,7 @@ function restoreGarden(loaded: SimState) {
     // …before M2-06b no decision notes: no shift runs.
     temporary: loaded.temporary ?? new TemporaryDirectives(null),
     // …before MS-05 no squads.
-    squads: loaded.squads ?? new Squads([]),
+    squads: loaded.squads ?? new Squads([], [], new Guards(NO_GUARD, DIRECTIVES_BALANCE.guards)),
     trails: loaded.trails ?? new Trails([], DIRECTIVES_BALANCE.trails),
     // …before M2-07 no stamps: the journal begins at the first step (ADR-0041).
     progress: loaded.progress ?? new MilestoneTracker(null),

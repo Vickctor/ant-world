@@ -2,6 +2,7 @@ import type { Colony } from '@domain/colony/Colony';
 import {
   TASK_CLEAN,
   TASK_DIG,
+  TASK_GUARD,
   TASK_HAUL,
   TASK_NURSE,
   TASK_SCOUT,
@@ -38,6 +39,7 @@ export function laborInfo(labor: ColonyLabor, food: SurfaceFood | null): LaborIn
     tenders: agents.countTask(TASK_TEND),
     cleaners: agents.countTask(TASK_CLEAN),
     diggers: agents.countTask(TASK_DIG),
+    guards: agents.countTask(TASK_GUARD),
     carrying,
     workers,
     nurses: agents.countTask(TASK_NURSE),

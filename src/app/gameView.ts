@@ -7,6 +7,7 @@ import { GameView } from './scene/GameView';
 const FOOD_QUERY = { type: 'Food' } as const;
 const SIGHT_QUERY = { type: 'Sight' } as const;
 const APHIDS_QUERY = { type: 'Aphids' } as const;
+const SQUADS_QUERY = { type: 'Squads' } as const;
 const TRAILS_QUERY = { type: 'Trails' } as const;
 const MARKS_QUERY = { type: 'Marks' } as const;
 const WEATHER_QUERY = { type: 'Weather' } as const;
@@ -37,6 +38,8 @@ export function gameView(game: GameContainer, backend: RenderBackend): GameView 
     quality: game.settings.applied,
     directives: game.directives,
     squads: game.squads.controller,
+    guards: game.guards.controller,
+    posts: () => game.port.query(SQUADS_QUERY)?.posts ?? [],
     drawing: game.trails.controller,
     trails: () => game.port.query(TRAILS_QUERY),
     dig: game.digging.controller,

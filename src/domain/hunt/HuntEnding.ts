@@ -42,8 +42,8 @@ export class HuntEnding {
     const item = this.#meat(context, prey, 1);
     state.prey?.remove(prey);
     if (prey.kind === 'spider') this.#peace(context, this.#parts.peaceDays.killed);
-    for (const squad of state.squads?.list ?? []) {
-      if (squad.order.prey !== prey.id) continue;
+    for (const squad of state.squads?.hunting(prey.id) ?? []) {
+      if (this.#watchBack(context, squad, prey, 'killed')) continue;
       const lost = squad.sent - squad.size;
       tell(context, squad, prey, 'killed', lost);
       const { x, z } = squad.order;
@@ -65,13 +65,14 @@ export class HuntEnding {
     const escaped: HuntOutcome = spider || prey.kind === 'larva' ? 'drivenOff' : 'escaped';
     const now = state.clock.worldMs;
     prey.bolt(Math.ceil((now + leaveMs) / MINUTE_MS) * MINUTE_MS);
-    for (const squad of state.squads?.list ?? []) {
-      if (squad.order.prey === prey.id) this.end(context, squad, prey, torn ? 'torn' : escaped);
+    for (const squad of state.squads?.hunting(prey.id) ?? []) {
+      this.end(context, squad, prey, torn ? 'torn' : escaped);
     }
   }
 
   /** `squad` hunts no more: it stays together, at the place, or drawn back when it gave up. */
   end(context: SystemContext, squad: Squad, prey: Prey | null, outcome: HuntOutcome): void {
+    if (this.#watchBack(context, squad, prey, outcome)) return;
     tell(context, squad, prey, outcome, squad.sent - squad.size);
     let { x, z } = squad.order;
     if (outcome === 'gaveUp') {
@@ -95,8 +96,25 @@ export class HuntEnding {
       squads?.hurt(id, state.clock.worldMs + balance.healMs);
       return;
     }
-    squads?.drop(id);
+    squads?.lose(id);
     colony.lose(ant, 'fight', bioMs, corpseMg, events);
+  }
+
+  /** A guard post's watch goes back to its post (MS-10); false for a player's squad. */
+  #watchBack(
+    { state, events }: SystemContext,
+    squad: Squad,
+    prey: Prey | null,
+    outcome: HuntOutcome,
+  ): boolean {
+    const post = state.squads?.guards?.keptBy(squad);
+    if (!post) return false;
+    const lost = Math.max(0, squad.sent - squad.size);
+    const fought = squad.attacking;
+    if (outcome === 'gaveUp') post.gaveUp = prey?.id ?? null;
+    post.standDown();
+    if (fought) events.emit({ type: 'GuardsFought', slot: post.slot, outcome, lost });
+    return true;
   }
 
   /** No spider comes for `days` days after today's. */

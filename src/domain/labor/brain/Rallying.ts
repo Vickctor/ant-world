@@ -1,7 +1,8 @@
+import { isWatch } from '../../guard/Post';
 import type { SquadOrder } from '../../squad/Squad';
 import type { FoodItem } from '../../world/FoodItem';
 import { REGION_SURFACE } from '../../world/Region';
-import { STATE_IDLE, STEP_TO_RALLY, TASK_NEST, TASK_RALLY } from '../AntAgents';
+import { STATE_IDLE, STEP_TO_RALLY, TASK_GUARD, TASK_NEST, TASK_RALLY } from '../AntAgents';
 import type { DemandPlanner } from '../DemandPlanner';
 import type { BrainContext } from './BrainContext';
 import type { BrainKit } from './BrainKit';
@@ -54,7 +55,7 @@ export class Rallying implements Errand {
     if (!squad) return false;
     const { order } = squad;
     if (order.prey !== null && this.#hunting.setOut(i, squad, ctx)) return true;
-    agents.task[i] = TASK_RALLY;
+    agents.task[i] = isWatch(squad) ? TASK_GUARD : TASK_RALLY;
     const item = order.item === null ? null : ctx.food.byId(order.item);
     if (!(item && usable(item, ctx) && this.#claim(i, item, ctx))) this.#toPlace(i, order);
     if (agents.state[i] !== STATE_IDLE) return true;

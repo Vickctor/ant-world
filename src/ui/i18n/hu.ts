@@ -2,6 +2,7 @@ import { HU_ALARM } from './huAlarm';
 import { HU_CHAMBERS } from './huChambers';
 import { HU_CHRONICLE } from './huChronicle';
 import { HU_GAUGES } from './huGauges';
+import { HU_GUARDS } from './huGuards';
 import { HU_MISSIONS } from './huMissions';
 import { HU_OBSERVATIONS } from './huObservations';
 import { HU_PREY } from './huPrey';
@@ -370,6 +371,7 @@ export const hu = {
       dozing: 'szundít {place}',
       scouting: 'élelmet keres {place}',
       rallying: 'az osztagával van {place}',
+      guarding: 'őrködik {place}',
       hunting: 'zsákmányt cserkész az osztagával',
       fighting: 'a zsákmányt fogja',
       layingTrail: 'feromonutat rak le {place}',
@@ -611,6 +613,7 @@ export const hu = {
   prey: HU_PREY,
   time: HU_TIME,
   squads: HU_SQUADS,
+  guards: HU_GUARDS,
   trails: HU_TRAILS,
   alarm: HU_ALARM,
   stats: HU_STATS,
@@ -665,6 +668,7 @@ export const hu = {
       dig: 'Ásás',
       scout: 'Felderítés',
       nurse: 'Dajkálás',
+      guard: 'Őrség',
     },
     workHint: {
       forage:
@@ -675,6 +679,8 @@ export const hu = {
       scout:
         'Az egész kertben élelmet és levéltetveket keresnek. Ami 10 cm-nél messzebb van a fészektől, azt csak ők találják meg.',
       nurse: 'Etetik a lárvákat, gondozzák a petéket és a bábokat, ellátják a királynőt.',
+      guard:
+        'Éjjel-nappal az őrhelyeken állnak, egyenlően elosztva; őrhely nélkül a bejáratnál. 8 őr már elriasztja a pókot, kevesebb csak hazaüzen.',
     },
     // The workers assigned to nothing (MS-01b): they rest as the colony's reserve.
     free: {

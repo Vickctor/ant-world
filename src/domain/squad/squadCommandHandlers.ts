@@ -46,7 +46,7 @@ export function squadCommandHandlers(
         const { squads } = state;
         const slot = squads?.freeSlot(rules.most) ?? null;
         const order = orderOf(state, command, rules.radiusMm);
-        const ants = recruits.pick(state, command.count);
+        const ants = order ? recruits.pickSquad(state, command.count, order.x, order.z) : [];
         if (!squads || slot === null || !order || ants.length === 0) return;
         const pursuit = { sent: ants.length, attacking: false, waitedMs: 0 };
         squads.form({ slot, ...order, ...pursuit, ants, loads: 0 });
@@ -144,7 +144,7 @@ function badTarget(state: SimState, target: Target, halfMm: number): RejectionCo
 function noSquad(state: SimState, most: number, recruits: SquadRecruits): RejectionCode | null {
   if (!state.squads) return 'no-change';
   if (state.squads.freeSlot(most) === null) return 'too-many';
-  return recruits.free(state) === 0 ? 'no-free-ants' : null;
+  return recruits.forSquad(state) === 0 ? 'no-free-ants' : null;
 }
 
 /** Where there is no colony (the measurement scene): nobody to send. */

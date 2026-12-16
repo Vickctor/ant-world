@@ -4,6 +4,7 @@ import { ChamberController } from '@application/controllers/ChamberController';
 import { ColonyController } from '@application/controllers/ColonyController';
 import { DebugController } from '@application/controllers/DebugController';
 import { DigController } from '@application/controllers/DigController';
+import { GuardController } from '@application/controllers/GuardController';
 import { PreyController } from '@application/controllers/PreyController';
 import { SelectionController } from '@application/controllers/SelectionController';
 import { SettingsController } from '@application/controllers/SettingsController';
@@ -36,6 +37,7 @@ import { HudPresenter } from '@application/presenters/HudPresenter';
 import { LossesDebugPresenter } from '@application/presenters/LossesDebugPresenter';
 import { MissionsPresenter } from '@application/presenters/MissionsPresenter';
 import { ObservationsPresenter } from '@application/presenters/ObservationsPresenter';
+import { PostPresenter } from '@application/presenters/PostPresenter';
 import { PresenterScheduler } from '@application/presenters/PresenterScheduler';
 import { PreyPresenter } from '@application/presenters/PreyPresenter';
 import { QueenPresenter } from '@application/presenters/QueenPresenter';
@@ -89,6 +91,8 @@ export interface Presenters {
     /** The spider's news and the alarm, shown above them (MS-11). */
     readonly alarm: AlarmPresenter;
   };
+  /** The guard posts (MS-10). */
+  readonly guards: { readonly controller: GuardController; readonly presenter: PostPresenter };
   /** The player's pheromone trails (MS-06). */
   readonly trails: { readonly controller: TrailController; readonly presenter: TrailPresenter };
   /** The upgrades panel (M2-08). */
@@ -151,7 +155,8 @@ export function assemblePresenters(
   const digPresenter = new DigPresenter(port, dig, LABOR_BALANCE.dig.marks.maxMarks);
   const squads = squadPresenters(port);
   const trails = trailPresenters(port);
-  oneToolAtATime(directives, dig, squads.controller, trails.controller);
+  const guards = guardPresenters(port);
+  oneToolAtATime(directives, dig, squads.controller, trails.controller, guards.controller);
   const settingsPresenter = new SettingsPresenter(port, settings);
   const departures = new DeparturesPresenter(port, HUD_BALANCE.departureNotice);
   const upgrades = new UpgradesPresenter(port);
@@ -160,7 +165,7 @@ export function assemblePresenters(
   const screen: readonly Refreshable[] = [
     ...[hud, viewPresenter, antCard, directivesPresenter, digPresenter, upgrades],
     ...[settingsPresenter, chamberPresenter, squads.presenter, squads.alarm, prey.presenter],
-    trails.presenter,
+    ...[trails.presenter, guards.presenter],
   ];
   for (const presenter of [...screen, departures, ...Object.values(journal), catchUpPresenter]) {
     scheduler.add(presenter);
@@ -177,7 +182,7 @@ export function assemblePresenters(
     directivesPresenter,
     digging: { controller: dig, presenter: digPresenter },
     squads,
-    trails,
+    ...{ trails, guards },
     upgrades,
     settings,
     settingsPresenter,
@@ -301,11 +306,20 @@ function oneToolAtATime(
   dig: DigController,
   squads: SquadController,
   trails: TrailController,
+  guards: GuardController,
 ): void {
   squads.onChange(() => {
     if (!squads.armed && squads.selected === null) return;
     directives.arm(null);
     dig.arm(null);
+    trails.putAway();
+    guards.putAway();
+  });
+  guards.onChange(() => {
+    if (!guards.armed) return;
+    directives.arm(null);
+    dig.arm(null);
+    squads.putAway();
     trails.putAway();
   });
   trails.onChange(() => {
@@ -313,13 +327,24 @@ function oneToolAtATime(
     directives.arm(null);
     dig.arm(null);
     squads.putAway();
+    guards.putAway();
   });
   const putAway = () => {
     squads.putAway();
     trails.putAway();
+    guards.putAway();
   };
   directives.onChange(() => directives.tool && putAway());
   dig.onChange(() => dig.armed && putAway());
+}
+
+/** The guard posts' tool and cards (MS-10). */
+function guardPresenters(port: SimulationPort): Presenters['guards'] {
+  const { radiusMm, most, strong, alertMm } = DIRECTIVES_BALANCE.guards;
+  const controller = new GuardController(port, radiusMm);
+  const { toldMs } = HUD_BALANCE.squadEnded;
+  const rules = { most, strong, nearMm: alertMm, plants: GARDEN_PATCH.plants, toldMs };
+  return { controller, presenter: new PostPresenter(port, controller, rules) };
 }
 
 /** The pheromone trails' drawing tool and cards (MS-06). */
