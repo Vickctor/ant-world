@@ -1,3 +1,4 @@
+import { parseMissions } from '../missions/parseSavedMissions';
 import type { SavedProgress } from '../sim/SaveGame';
 import {
   flag,
@@ -13,11 +14,15 @@ import type { SavedStamps } from './MilestoneTracker';
 import { parseObservations } from './parseSavedObservations';
 import { STAMP_IDS } from './Stamp';
 
-/** The save's progress (schema 17, M2-07; observations: schema 18); null without a colony. */
+/** The save's progress (schema 17, M2-07; observations: schema 18; missions: 35); null without a colony. */
 export function parseProgress(raw: unknown): SavedProgress | null {
   if (raw === null) return null;
   const saved = record(raw, 'progress');
-  return { stamps: parseStamps(saved.stamps), observations: parseObservations(saved.observations) };
+  return {
+    stamps: parseStamps(saved.stamps),
+    observations: parseObservations(saved.observations),
+    missions: parseMissions(saved.missions),
+  };
 }
 
 /** The colony's stamps. */

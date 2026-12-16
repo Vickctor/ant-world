@@ -1,0 +1,90 @@
+import type { DomainEvent, DomainEventOf, EventSink, EventTap } from '../core/DomainEvent';
+import type { SimState } from '../sim/SimState';
+import type { MissionTask } from './Mission';
+import type { MissionDealer } from './MissionDealer';
+import type { MissionLog } from './MissionLog';
+
+const NOWHERE: EventSink = { emit: () => {} };
+
+/**
+ * Counts the model's events towards the open missions on their way (MS-22a, ADR-0068), as the
+ * chronicle's recorder does: so a hunt counts the same live and in a catch-up. The mission
+ * itself is finished by the `MissionSystem` at its next look.
+ */
+export class MissionCounter implements EventTap, EventSink {
+  readonly #dealer: MissionDealer;
+  readonly #next: EventTap;
+  #inner: EventSink = NOWHERE;
+  #state: SimState | null = null;
+
+  /** `next`: where the events go on to (the chronicle's recorder). */
+  constructor(dealer: MissionDealer, next: EventTap) {
+    this.#dealer = dealer;
+    this.#next = next;
+  }
+
+  through(state: SimState, inner: EventSink): EventSink {
+    this.#state = state;
+    this.#inner = this.#next.through(state, inner);
+    return this;
+  }
+
+  emit(event: DomainEvent): void {
+    const state = this.#state;
+    if (state?.missions) this.#count(state.missions, event, state.temporary?.alarmUntil != null);
+    this.#inner.emit(event);
+  }
+
+  #count(log: MissionLog, event: DomainEvent, alarm: boolean): void {
+    if (event.type !== 'HuntEnded' && event.type !== 'SquadEnded' && event.type !== 'SpiderLeft') {
+      return;
+    }
+    for (let slot = 0; slot < log.slots.length; slot++) {
+      const place = log.slots[slot];
+      if (!place || place.id === null) continue;
+      const { task, goal } = this.#dealer.definition(place.id);
+      const more = counted(task, event, alarm);
+      if (more > 0) log.move(slot, Math.min(goal, place.count + more), place.since);
+    }
+  }
+}
+
+type Counted = DomainEventOf<'HuntEnded' | 'SquadEnded' | 'SpiderLeft'>;
+
+/** How much `event` moves `task` on; `alarm`: the player has everyone called home. */
+function counted(task: MissionTask, event: Counted, alarm: boolean): number {
+  switch (event.type) {
+    case 'SquadEnded':
+      return task.by === 'loads' ? event.loads : 0;
+    case 'SpiderLeft':
+      return visitCounts(task, event, alarm) ? 1 : 0;
+    case 'HuntEnded':
+      return huntCounts(task, event) ? 1 : 0;
+  }
+}
+
+function visitCounts(
+  task: MissionTask,
+  { caught, driven }: DomainEventOf<'SpiderLeft'>,
+  alarm: boolean,
+): boolean {
+  if (task.by !== 'spider') return false;
+  return task.end === 'driven' ? driven : caught === 0 && (alarm || driven);
+}
+
+function huntCounts(task: MissionTask, event: DomainEventOf<'HuntEnded'>): boolean {
+  const { prey, outcome, lost } = event;
+  if (prey === null) return false;
+  switch (task.by) {
+    case 'kills':
+      if (outcome !== 'killed' || (task.clean && lost > 0)) return false;
+      return task.prey === null || task.prey === prey;
+    case 'chased':
+      if (task.prey !== prey) return false;
+      return outcome === 'killed' || outcome === 'torn' || outcome === 'drivenOff';
+    case 'spider':
+      return prey === 'spider' && outcome === 'killed';
+    default:
+      return false;
+  }
+}

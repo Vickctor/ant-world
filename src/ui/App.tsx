@@ -10,6 +10,10 @@ import type { DeparturesViewModel } from '@application/presenters/DeparturesPres
 import type { FavouritesViewModel } from '@application/presenters/FavouritesPresenter';
 import type { GaugesPresenter, GaugesViewModel } from '@application/presenters/GaugesPresenter';
 import type { HudViewModel } from '@application/presenters/HudPresenter';
+import type {
+  MissionsPresenter,
+  MissionsViewModel,
+} from '@application/presenters/MissionsPresenter';
 import type { ObservationsViewModel } from '@application/presenters/ObservationsPresenter';
 import type { QueenViewModel } from '@application/presenters/QueenPresenter';
 import type { SavesViewModel } from '@application/presenters/SavesPresenter';
@@ -98,6 +102,8 @@ export interface AppProps {
     readonly closing: ViewModelSource<ColonyClosingViewModel>;
     readonly stamps: ViewModelSource<StampsViewModel>;
     readonly onSeeStamps: () => void;
+    /** The short missions (MS-22a). */
+    readonly missions: ViewModelSource<MissionsViewModel> & Pick<MissionsPresenter, 'see' | 'swap'>;
     /** The field journal's observations (M2-07b). */
     readonly observations: ViewModelSource<ObservationsViewModel>;
     readonly onSeeObservations: () => void;
@@ -161,6 +167,7 @@ export function App(props: AppProps) {
             onBook={setBook}
             stamps={journal.stamps}
             onSeeStamps={journal.onSeeStamps}
+            missions={journal.missions}
             observations={journal.observations}
             onSeeObservations={journal.onSeeObservations}
             onSwapObservation={journal.onSwapObservation}
@@ -216,6 +223,7 @@ function Hud(props: {
           {journal && (
             <BookButton
               stamps={journal.stamps}
+              missions={journal.missions}
               observations={journal.observations}
               open={props.book.open}
               onToggle={props.onToggleBook}
@@ -245,16 +253,18 @@ function Hud(props: {
   );
 }
 
-/** The book, with its dot while new stamps or observations wait. */
+/** The book, with its dot while new stamps, observations or done missions wait. */
 function BookButton(props: {
   stamps: ViewModelSource<StampsViewModel>;
+  missions: ViewModelSource<MissionsViewModel>;
   observations: ViewModelSource<ObservationsViewModel>;
   open: boolean;
   onToggle: () => void;
 }) {
   const stamps = useViewModel(props.stamps).unseen;
   const observations = useViewModel(props.observations).unseen;
-  const news = stamps + observations > 0;
+  const missions = useViewModel(props.missions).unseen;
+  const news = stamps + observations + missions > 0;
   return <JournalButton open={props.open} news={news} onToggle={props.onToggle} />;
 }
 

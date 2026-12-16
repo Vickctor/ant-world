@@ -23,6 +23,7 @@ import type { PreyInfo } from './preyInfo';
 import type { ChronicleInfo } from './queries/chronicleAnswers';
 import type { GaugesInfo } from './queries/gaugeAnswers';
 import type { ColonyLifeInfo, StampsInfo } from './queries/journalAnswers';
+import type { MissionsInfo } from './queries/missionAnswers';
 import type { ObservationsInfo } from './queries/observationAnswers';
 import type { FavouritesInfo, QueenInfo } from './queries/queenAnswers';
 import type { UpgradesInfo } from './queries/upgradeAnswers';
@@ -283,6 +284,7 @@ export type Query =
   | { readonly type: 'ColonyLife' }
   | { readonly type: 'Stamps' }
   | { readonly type: 'Observations' }
+  | { readonly type: 'Missions' }
   | { readonly type: 'Chronicle' }
   | { readonly type: 'Queen' }
   | { readonly type: 'Favourites' }
@@ -342,6 +344,8 @@ export interface QueryResults {
   readonly Stamps: StampsInfo | null;
   /** The same object while nothing changed; null without a colony (M2-07b). */
   readonly Observations: ObservationsInfo | null;
+  /** The same object while nothing changed; null without a colony (MS-22a). */
+  readonly Missions: MissionsInfo | null;
   /** The colony's story and days, the same object while nothing changed (M2-07c). */
   readonly Chronicle: ChronicleInfo;
   /** The queen, alive or remembered; null without a colony or before she came (M2-07d). */

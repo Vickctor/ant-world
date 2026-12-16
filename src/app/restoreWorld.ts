@@ -10,6 +10,7 @@ import { NEEDS_BALANCE, STORE_ROOM } from '@content/balance/needs';
 import { MOISTURE_BALANCE, WEATHER_BALANCE } from '@content/balance/weather';
 import { GARDEN_PATCH } from '@content/blueprints/gardenPatch';
 import { NEST_SLICE } from '@content/blueprints/nestSlice';
+import { MISSION_BALANCE } from '@content/missions/missionBook';
 import { ANT_NAMES_HU } from '@content/names/antNames';
 import { OBSERVATION_BALANCE } from '@content/observations/observationBook';
 import { SOIL_MATERIALS } from '@content/soil/soilMaterials';
@@ -28,6 +29,7 @@ import { mg } from '@domain/core/units';
 import { DifficultyPolicy } from '@domain/difficulty/DifficultyPolicy';
 import { Chronicle } from '@domain/journal/Chronicle';
 import { WorkShares } from '@domain/labor/WorkShares';
+import { MissionLog, NO_MISSIONS } from '@domain/missions/MissionLog';
 import { NestDigging, NO_DIGGING } from '@domain/nest/NestDigging';
 import { TemporaryDirectives } from '@domain/notes/TemporaryDirectives';
 import { MilestoneTracker } from '@domain/progress/MilestoneTracker';
@@ -162,6 +164,8 @@ function restoreGarden(loaded: SimState) {
     progress: loaded.progress ?? new MilestoneTracker(null),
     // …before M2-07b no observations: the first three are dealt at the first step (ADR-0042).
     observations: loaded.observations ?? new ObservationLog(null, OBSERVATION_BALANCE.places),
+    // …before MS-22a no missions: the first three are dealt at the first step (ADR-0068).
+    missions: loaded.missions ?? new MissionLog(NO_MISSIONS, MISSION_BALANCE.remembered),
     marks: loaded.marks ?? new MarkRegistry(null),
     // …before M3-01 no digging: nothing marked, nothing begun, no mound.
     digging: loaded.digging ?? new NestDigging(NO_DIGGING),
@@ -238,6 +242,7 @@ function newGameState(options: GameOptions): SimState {
     chronicle: new Chronicle(null, CHRONICLE_BALANCE.perDay),
     progress: null,
     observations: null,
+    missions: null,
   };
 }
 

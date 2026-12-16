@@ -45,7 +45,7 @@ import type { NestArchitect } from '@domain/nest/NestArchitect';
 import { SunChamber } from '@domain/nest/SunChamber';
 import { SunChamberWorks } from '@domain/nest/SunChamberWorks';
 import { DirectiveLens } from '@domain/notes/DirectiveLens';
-import { NoteOccasions } from '@domain/notes/NoteOccasions';
+import type { NoteOccasions } from '@domain/notes/NoteOccasions';
 import { noteCommandHandlers } from '@domain/notes/noteCommandHandlers';
 import { ShiftSystem } from '@domain/notes/ShiftSystem';
 import { MilestoneSystem } from '@domain/progress/MilestoneSystem';
@@ -89,7 +89,9 @@ import { markCommandHandlers } from '@domain/world/markCommandHandlers';
 import { barnLumps } from './barnLumps';
 import { type ColonyWork, PELLET_MM3 } from './colonyLabor';
 import { gaugeReading, queenAge } from './journalReadings';
+import { type MissionParts, missionParts } from './missionParts';
 import { nestAnswers } from './nestAnswers';
+import { noteOccasions } from './noteOccasions';
 import { type PreyParts, preyParts } from './preyParts';
 import type { RestoredWorld } from './restoreWorld';
 import { squadCommands } from './squadParts';
@@ -126,10 +128,12 @@ export function assembleSimulation(inputs: SimulationInputs): AssembledSimulatio
   const occasions = noteOccasions(world);
   const dealer = new ObservationDealer(OBSERVATION_BOOK, calendar);
   const scribe = new ChronicleScribe((worldMs) => dealer.dayOf(worldMs), stampGroup);
+  const missions = missionParts(world, spawner);
   const scheduler = new SystemScheduler(
     gameSystems({
       ...inputs,
       prey,
+      missions,
       calendar,
       state,
       spawner,
@@ -145,11 +149,12 @@ export function assembleSimulation(inputs: SimulationInputs): AssembledSimulatio
   const architect = nestArchitect(world.nest, world.materials);
   const dig = { soil: soilDrop(world, work), architect };
   const observing = observationCommandHandlers(dealer, work.activities);
-  const own = { ...observing, ...squadCommands(world.species), ...prey.commands };
+  const squads = squadCommands(world.species);
+  const own = { ...observing, ...squads, ...prey.commands, ...missions.commands };
   const commands = commandHandlers(world.materials, spawner, occasions, own, dig);
   // While catching up, the time-away labour stands in for the walking ants (M2-05).
   const away = { npc: work.away.labor };
-  const recorder = new ChronicleRecorder(scribe, CHRONICLE_BALANCE.feastFoods);
+  const recorder = missions.counting(new ChronicleRecorder(scribe, CHRONICLE_BALANCE.feastFoods));
   const simulation = new Simulation({ state, scheduler, commands, events, away, recorder });
   const rules = { laying, development, room };
   const parts = portParts(inputs, rules, (worldMs) => dealer.dayOf(worldMs));
@@ -236,6 +241,7 @@ function gameSystems(
     readonly calendar: Calendar;
     readonly state: SimState;
     readonly prey: PreyParts;
+    readonly missions: MissionParts;
     readonly spawner: FoodSpawner;
     readonly occasions: NoteOccasions;
     readonly dealer: ObservationDealer;
@@ -261,10 +267,6 @@ function gameSystems(
   // slot in the same tick, so the ledger and the work agree at every tick's end (and in a save).
   // A note's shift ends before the work reads it (M2-06b).
   const shift = new ShiftSystem(inputs.occasions);
-  // The stamps last (M2-07): they see what the step has done.
-  const stamps = new MilestoneSystem(STAMP_BOOK);
-  // The observations' places are dealt after the step, from what it left (M2-07b).
-  const observations = new ObservationSystem(inputs.dealer);
   // The chronicle's days and famines after everything else (M2-07c): the day's row sees it all.
   const chronicle = new ChronicleSystem(inputs.scribe, CHRONICLE_BALANCE, queenAge(world));
   // The gauges' levels (M2-07e) read what the step left, as the colony card does.
@@ -289,8 +291,11 @@ function gameSystems(
     inputs.prey.arrivals,
     herds,
     inputs.prey.system,
-    stamps,
-    observations,
+    // The stamps last (M2-07): they see what the step has done.
+    new MilestoneSystem(STAMP_BOOK),
+    // The observations (M2-07b) and the missions (MS-22a) are dealt from what the step left.
+    new ObservationSystem(inputs.dealer),
+    inputs.missions.system,
     chronicle,
     gauges,
   ];
@@ -344,28 +349,14 @@ function economy(
   );
 }
 
-/** When a decision note's occasion holds, as the model sees it (M2-06b). */
-function noteOccasions(world: RestoredWorld): NoteOccasions {
-  return new NoteOccasions(
-    {
-      rainWithinHours: NOTES_BALANCE.rain.withinHours,
-      proteinRecoverAt: NOTES_BALANCE.protein.recoverAt,
-      wasteRecoverAt: NOTES_BALANCE.waste.recoverAt,
-      shelter: WEATHER_BALANCE.shelter,
-      weatherSlotMs: WEATHER_BALANCE.slotMs,
-    },
-    world.chain,
-    world.needs,
-  );
-}
-
 function commandHandlers(
   materials: SoilMaterialTable,
   spawner: FoodSpawner,
   occasions: NoteOccasions,
   own: ReturnType<typeof observationCommandHandlers> &
     ReturnType<typeof squadCommands> &
-    PreyParts['commands'],
+    PreyParts['commands'] &
+    MissionParts['commands'],
   dig: { readonly soil: SoilDrop; readonly architect: NestArchitect },
 ): CommandProcessor {
   return new CommandProcessor({

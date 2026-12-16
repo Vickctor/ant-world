@@ -20,6 +20,7 @@ import type { RngStreams } from '@domain/core/RngStreams';
 import { Chronicle } from '@domain/journal/Chronicle';
 import { JOURNAL_COMMAND_HANDLERS } from '@domain/journal/journalCommandHandlers';
 import { WORK_SHARE_COMMAND_HANDLERS } from '@domain/labor/workShareCommandHandlers';
+import { NO_MISSION_HANDLERS } from '@domain/missions/missionCommandHandlers';
 import { NavSpace } from '@domain/nav/NavSpace';
 import { Pathfinder } from '@domain/nav/Pathfinder';
 import { NO_DIG_HANDLERS } from '@domain/nest/digCommandHandlers';
@@ -182,6 +183,7 @@ export class SpikeWorld {
         chronicle: new Chronicle(),
         progress: null,
         observations: null,
+        missions: null,
       },
       scheduler: new SystemScheduler([this.npc], BASE_STEP_MS),
       commands: new CommandProcessor({
@@ -200,6 +202,7 @@ export class SpikeWorld {
         ...NO_NOTE_HANDLERS,
         ...PROGRESS_COMMAND_HANDLERS,
         ...NO_OBSERVATION_HANDLERS,
+        ...NO_MISSION_HANDLERS,
       }),
       events,
     });

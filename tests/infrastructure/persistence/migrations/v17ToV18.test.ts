@@ -4,6 +4,7 @@ import type { SaveGame } from '@domain/sim/SaveGame';
 import { SaveFormatError } from '@domain/sim/saveFields';
 import { MIGRATIONS } from '@infrastructure/persistence/migrations';
 import { V17_TO_V18 } from '@infrastructure/persistence/migrations/v17ToV18';
+import { V34_TO_V35 } from '@infrastructure/persistence/migrations/v34ToV35';
 import { describe, expect, it } from 'vitest';
 import { sampleSave } from '../../../support/saveFixtures';
 import { MATERIALS } from '../../../support/soilFixtures';
@@ -42,7 +43,7 @@ describe('V17_TO_V18', () => {
   it('turns a version 17 save into one the schema check accepts, with three places to deal', () => {
     const old = asVersion17(sampleSave());
     expect(() => parseSaveGame(structuredClone(old), MATERIALS)).toThrow(SaveFormatError);
-    const parsed = parseSaveGame(V17_TO_V18.migrate(old), MATERIALS);
+    const parsed = parseSaveGame(V34_TO_V35.migrate(V17_TO_V18.migrate(old)), MATERIALS);
     expect(parsed.progress?.stamps).toEqual(STAMPS);
     const observations = hydrate(parsed).observations;
     expect(observations?.slots).toEqual([

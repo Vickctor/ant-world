@@ -1,13 +1,13 @@
 import type { Moisture } from '../climate/Moisture';
 import type { Weather } from '../climate/Weather';
 import type { Colony } from '../colony/Colony';
-import type { EventSink } from '../core/DomainEvent';
+import type { EventSink, EventTap } from '../core/DomainEvent';
 import { StateHasher } from '../core/StateHasher';
 import { type EpochMs, simMs } from '../core/units';
 import type { AbsenceRecord } from '../journal/AbsenceRecord';
 import type { Chronicle } from '../journal/Chronicle';
-import type { ChronicleRecorder } from '../journal/ChronicleRecorder';
 import type { WorkShares } from '../labor/WorkShares';
+import type { MissionLog } from '../missions/MissionLog';
 import type { TemporaryDirectives } from '../notes/TemporaryDirectives';
 import type { PreyHerd } from '../prey/PreyHerd';
 import type { MilestoneTracker } from '../progress/MilestoneTracker';
@@ -38,8 +38,11 @@ export interface SimulationParts {
    * the walking ants. Without it, every system runs itself.
    */
   readonly away?: AwayStandIns;
-  /** Writes the chronicle from the events on their way (M2-07c); without it, none is written. */
-  readonly recorder?: ChronicleRecorder;
+  /**
+   * Reads the events on their way: writes the chronicle (M2-07c) and counts for the missions
+   * (MS-22a); without it, neither.
+   */
+  readonly recorder?: EventTap;
 }
 
 /** While the colony rests (M2-05): only the garden goes on; the colony's systems stand still. */
@@ -56,7 +59,7 @@ export class Simulation {
   readonly #commands: CommandProcessor;
   readonly #events: EventSink;
   readonly #away: AwayStandIns;
-  readonly #recorder: ChronicleRecorder | null;
+  readonly #recorder: EventTap | null;
 
   constructor(parts: SimulationParts) {
     this.#state = parts.state;
@@ -98,6 +101,11 @@ export class Simulation {
   /** The colony's stamps, for queries (M2-07). */
   get progress(): MilestoneTracker | null {
     return this.#state.progress;
+  }
+
+  /** The short missions, for queries (MS-22a). */
+  get missions(): MissionLog | null {
+    return this.#state.missions;
   }
 
   /** The field journal's observations, for queries (M2-07b). */
@@ -286,14 +294,8 @@ export class Simulation {
     if (state.moisture) {
       hasher.add(state.moisture);
     }
-    if (state.day) {
-      hasher.add(state.day);
-    }
-    if (state.progress) {
-      hasher.add(state.progress);
-    }
-    if (state.observations) {
-      hasher.add(state.observations);
+    for (const part of [state.day, state.progress, state.observations, state.missions]) {
+      if (part) hasher.add(part);
     }
     return hasher.digest();
   }

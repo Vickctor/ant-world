@@ -14,7 +14,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 
 ## Hol tartunk
 
-**60 lépés kész a 97-ből, 37 van hátra az MVP-ig.** A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
+**61 lépés kész a 97-ből, 36 van hátra az MVP-ig.** A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
 
 | Mérföldkő | Kész | Hátra | Állapot |
 | --- | --- | --- | --- |
@@ -22,7 +22,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 | [M1 Élő kert](#m1--élő-kert-kész-fészekkel) | 12 | 0 | kész |
 | [M2 Kolónia, idő, fejlődés](#m2--kolónia-idő-fejlődés) | 21 | 0 | kész |
 | [M3 Ásó kolónia](#m3--ásó-kolónia) | 7 | 2 | a maradék az MS után jön |
-| [MS Stratégia](#ms--stratégia) | 9 | 24 | **folyamatban** |
+| [MS Stratégia](#ms--stratégia) | 10 | 23 | **folyamatban** |
 | [M4 Évszakok és alapítás](#m4--évszakok-és-alapítás) | 0 | 6 | az M3 maradéka után |
 | [M5 Hang, PWA, csiszolás → MVP](#m5--hang-pwa-csiszolás--mvp) | 0 | 5 | az utolsó |
 
@@ -30,16 +30,15 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 
 | # | Szakasz | Lépések | Mit ad a játékhoz |
 | --- | --- | --- | --- |
-| 1 | MS: Vadászat és első veszély **(következik)** | MS-22a (az MS-09 és az MS-11 kész) | rövid küldetések |
-| 2 | MS: Felderítés, utak, őrség | MS-04, MS-06, MS-10, MS-07 | rejtett élelem, feromonút, őrhelyek, riadók |
-| 3 | MS: Nagyobb kert | MS-02, MS-03 | mérés, majd nagyobb kertfolt |
-| 4 | MS: További veszélyek és csapatok | MS-12, MS-13, MS-14 | hálószövő pók, nagy dolgozók, csapatvezetők |
-| 5 | MS: Építés és terjeszkedés | MS-15 – MS-20 | fedett út, sánc és raktár, második bejárat, tetűfarmok, kertrészek |
-| 6 | MS: Célok és győzelem | MS-21 – MS-26 | fejlesztési ágak, küldetések, nagy események, nászrepülés, a királynő elvesztése |
-| 7 | MS: Hangya-mód és lezárás | MS-27, MS-28 | egy hangya irányítása, kiegyensúlyozás |
-| 8 | M3 maradéka | M3-03, M3-04 | távolléti ásás, indulás érintetlen talajból |
-| 9 | M4 | M4-01 – M4-06 | évszakok, telelés, kezdés a dátum szerint, bevezető |
-| 10 | M5 | M5-01 – M5-05 | hang, telepíthető változat, csiszolás, teljesítménykapu, MVP-átvétel |
+| 1 | MS: Felderítés, utak, őrség **(következik)** | MS-04, MS-06, MS-10, MS-07 | rejtett élelem, feromonút, őrhelyek, riadók |
+| 2 | MS: Nagyobb kert | MS-02, MS-03 | mérés, majd nagyobb kertfolt |
+| 3 | MS: További veszélyek és csapatok | MS-12, MS-13, MS-14 | hálószövő pók, nagy dolgozók, csapatvezetők |
+| 4 | MS: Építés és terjeszkedés | MS-15 – MS-20 | fedett út, sánc és raktár, második bejárat, tetűfarmok, kertrészek |
+| 5 | MS: Célok és győzelem | MS-21 – MS-26 | fejlesztési ágak, küldetések, nagy események, nászrepülés, a királynő elvesztése |
+| 6 | MS: Hangya-mód és lezárás | MS-27, MS-28 | egy hangya irányítása, kiegyensúlyozás |
+| 7 | M3 maradéka | M3-03, M3-04 | távolléti ásás, indulás érintetlen talajból |
+| 8 | M4 | M4-01 – M4-06 | évszakok, telelés, kezdés a dátum szerint, bevezető |
+| 9 | M5 | M5-01 – M5-05 | hang, telepíthető változat, csiszolás, teljesítménykapu, MVP-átvétel |
 
 ## Munkamód
 
@@ -617,9 +616,11 @@ A sorrend 2026-12-16-án változott ([ADR-0063](adr/0063-gyulekezo-a-szabad-hang
   - Kipróbálás: megjelenik a pók, hazahívod a gyűjtőket, majd nagy csapattal elűzöd.
   - Az MS-07-ből ide kerül a „Mindenki haza” riadó, mert a pók ad neki értelmet.
   - Eredmény ([ADR-0067](adr/0067-portyazo-pok-es-riado.md)): `SpiderSystem`, `SpiderVisits`, `LoneAnts`, `SpiderBite`; `SetAlarm`, `AlarmPresenter`, `AlarmSection`; nyolclábú csontváz és modell; séma 34.
-- [ ] **MS-22a Rövid küldetések** · `ms-22a-short-missions` (az MS-22-ből kiemelve)
-  - Egyszerre 2–3 rövid cél (vadászat, osztag, védekezés) Többlettel jutalmazva; az alapítástól a nászrepülésig vezető sor az MS-22-ben marad.
-  - Kipróbálás: elejtesz egy hernyót, teljesül a célod, és új kerül a helyére.
+- [x] **MS-22a Rövid küldetések** · `ms-22a-short-missions` (az MS-22-ből kiemelve)
+  - Egyszerre három rövid cél (vadászat, osztag, védekezés). A jutalom a fajtájától függ: a fészek közelében heverő élelem, amit haza kell hordani, vagy fejlesztési pont; az alapítástól a nászrepülésig vezető sor az MS-22-ben marad.
+  - Távolléti pár: a kihelyezett őrség ideje és az új küldetésig hátralévő idő távollétben is telik; vadászni a kolónia magától nem megy.
+  - Kipróbálás: elejtesz egy hernyót, teljesül a célod, és fél kerti óra múlva új kerül a helyére.
+  - Eredmény ([ADR-0068](adr/0068-rovid-kuldetesek.md)): `MissionLog`, `MissionDealer`, `MissionCounter`, `MissionSystem`; „Küldetések” lap a terepnaplóban, pontok a Fejlesztéseknél; séma 35.
 
 ### Felderítés, utak, őrség
 
