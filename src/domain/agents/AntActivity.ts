@@ -40,6 +40,7 @@ export const ACTIVITY_KINDS = [
   'toBarnSoil',
   'carryingBarnSoil',
   'buildingBarn',
+  'rallying',
 ] as const;
 /**
  * What an ant is doing now: walking about or resting inside, scouting the garden, or on a
@@ -51,7 +52,7 @@ export const ACTIVITY_KINDS = [
  * good (M2-03); carrying an aphid to a new plant and putting it down there (M2-08c); digging
  * a marked place: on its way to it, loosening a pellet, carrying it out and dropping it by
  * the entrance (M3-01); building the aphids' barn of soil: going for a pellet, carrying it up
- * and putting it on (M3-02b).
+ * and putting it on (M3-02b); answering the player's rally (MS-05).
  */
 export type ActivityKind = (typeof ACTIVITY_KINDS)[number];
 

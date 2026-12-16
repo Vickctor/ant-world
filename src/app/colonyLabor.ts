@@ -27,6 +27,7 @@ import { LaborActivities } from '@domain/labor/LaborActivities';
 import { LaborAllocator } from '@domain/labor/LaborAllocator';
 import { LaborPlanSystem, NpcSystem, type Pacer } from '@domain/labor/LaborSystems';
 import { NpcBrain } from '@domain/labor/NpcBrain';
+import { Shelter } from '@domain/labor/Shelter';
 import { TendingSwitch } from '@domain/labor/TendingSwitch';
 import { TripStats } from '@domain/labor/TripStats';
 import type { WorkShares } from '@domain/labor/WorkShares';
@@ -173,11 +174,14 @@ export function createColonyLabor(input: ColonyLaborInput): ColonyWork {
     aphidSeats: world.plants.map((nav) => seatsOf(nav.stem)),
     dig,
     mound,
-    systems: [
-      new NpcSystem(live, brainContext(input), WEATHER_BALANCE.shelter, input.pacer, directives),
-      new LaborPlanSystem(labor, planner, dig, growth),
-    ],
+    systems: [npcSystem(input, live, directives), new LaborPlanSystem(labor, planner, dig, growth)],
   };
+}
+
+/** The walking ants' system: what keeps them in, their pace and the notes' shifts. */
+function npcSystem(input: ColonyLaborInput, live: AgentLabor, directives: DirectiveLens) {
+  const shelter = new Shelter(WEATHER_BALANCE.shelter, directives);
+  return new NpcSystem(live, brainContext(input), shelter, input.pacer, directives);
 }
 
 /** The ants' slots, their movement on the joined graphs, the jobs and the trip times. */
@@ -376,6 +380,7 @@ function brainContext(input: ColonyLaborInput): BrainContext {
     aphids: input.aphids,
     shares: input.shares,
     marks: input.marks,
+    call: null,
     sheltering: false,
     outsideShare: 1,
     rally: false,

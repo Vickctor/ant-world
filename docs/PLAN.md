@@ -95,7 +95,7 @@ A stratégiai parancsok ([ADR-0060](adr/0060-strategiai-irany-a-kert-mint-ellenf
 | --- | --- |
 | Sebesség | Szünet, 1×, 5×, 20×; szünetben is adhatsz parancsot, nagy eseménynél a játék 1×-re lassít |
 | Felderítés | Az élelem, a zsákmány és a ragadozó csak akkor látszik, ha felderítő megtalálta; a felderítők aránya ezért valódi döntés |
-| Gyülekező | Egy helyre vagy célpontra kattintasz, megadod a csapat méretét (kicsi, közepes, nagy); a hangyákat a kolónia választja ki. Egy kedvenc hangya a csapat élére állítható |
+| Gyülekező | Egy helyre vagy élelemre kattintasz, és megadod, hány szabad hangya menjen (MS-05, [ADR-0063](adr/0063-gyulekezo-a-szabad-hangyakbol.md)); hogy melyik, azt a kolónia választja ki. Legfeljebb egy kerti óráig maradnak, és visszahívhatók. Egy kedvenc hangya a csapat élére állítható |
 | Feromonút | A felszínre rajzolt út, amit a hangyák követnek; elhalványul, ha nem járnak rajta, és az eső elmossa |
 | Riadók | Mindenki haza; mindenki ide; a bejárat lezárása; a fiókák mentése. Mindegyik lehűlési idővel |
 | Őrség | Új munkakör a munkamegosztásban, kijelölhető őrhelyekkel (bejárat, tetűtelep, út) |
@@ -431,7 +431,8 @@ A sorrend kockázat-első: előbb a technikai mérések, aztán az élő kert eg
 | A döntési jegyzetek küszöbei (fehérje, hulladék, eső) | M2-09, kipróbálással |
 | A krónika eseménylistája és a mentés mérete egy év után | Eldöntve: tíz sorfajta, naponta legfeljebb 5 sor; egy év a legrosszabb esetben kb. 310 kB ([ADR-0043](adr/0043-kronika-sorai-es-a-napi-adatsor.md)) |
 | A királynő öregedési görbéje és forrása | Eldöntve: valósághű módban a fajprofil görbéje, gyerek- és normál módban látható görbe ([ADR-0044](adr/0044-kiralyno-oldal-lathato-oregedes-es-kedvencek.md)) |
-| Az élő zsákmány fajtái és forrásai; az összecsapás szabálya és a veszteség mértéke | MS-08 és MS-09 elején |
+| Az élő zsákmány fajtái | Eldöntve: hernyó, poloskalárva, katicalárva, termesz vagy kis bogár ([ADR-0063](adr/0063-gyulekezo-a-szabad-hangyakbol.md)) |
+| Az összecsapás szabálya, a veszteség és a jutalom mértéke | MS-09 elején |
 | A gyorsított kerti óra és a fali időhöz kötött véletlen világ viszonya | Eldöntve: az élelem és az időjárás a kert órájához kötött, ami gyorsításkor előrefut, szünetben áll ([ADR-0061](adr/0061-sebesseg-szunet-es-a-kert-oraja.md)) |
 | A kert végleges mérete | MS-02, méréssel |
 | A pókok fajai, viselkedése és forrásai | MS-11 és MS-12 elején |

@@ -39,6 +39,7 @@ import { ColonyClosingPage } from './screens/journal/ColonyClosingPage';
 import { BOOK_CLOSED, type BookState, FieldJournal } from './screens/journal/FieldJournal';
 import { JournalButton } from './screens/journal/JournalButton';
 import { NewGameDialog, type NewGameDialogProps } from './screens/NewGameDialog';
+import { RallyPanel, type RallyPanelProps } from './screens/RallyPanel';
 import { SettingsMenu, type SettingsMenuProps } from './screens/SettingsMenu';
 import { SpeedControl, type SpeedControlProps } from './screens/SpeedControl';
 import { StampNoticeCard } from './screens/StampNoticeCard';
@@ -70,6 +71,8 @@ export interface AppProps {
   readonly suggestion?: ChamberSuggestionCardProps;
   /** The work split and the garden's marks (M1-08); omitted where nothing can be marked. */
   readonly directives?: ColonyPanelProps;
+  /** Calling a rally (MS-05); omitted where nothing can be picked. */
+  readonly rally?: RallyPanelProps;
   /** The settings (M1-12); omitted where there is nothing to set. */
   readonly settings?: Omit<SettingsMenuProps, 'onNewColony' | 'saves'>;
   /** The saves page (M2-04), opened from the settings; omitted where nothing is saved. */
@@ -143,6 +146,7 @@ export function App(props: AppProps) {
       {view && <ViewSwitch view={view.presenter} controller={view.controller} />}
       {antCard && <AntCard card={antCard.presenter} selection={antCard.selection} />}
       {props.chamber && <ChamberCard {...props.chamber} />}
+      {props.rally && <RallyPanel {...props.rally} />}
       {catchUp && <CatchUpNotice catchUp={catchUp} />}
       <div className={styles.dock}>
         {directives && <ColonyPanel {...directives} />}

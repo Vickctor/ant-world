@@ -4,6 +4,7 @@ import type { DepartureCause } from '../colony/Departed';
 import type { ObservationId } from '../progress/Observation';
 import type { StampId } from '../progress/Stamp';
 import type { UpgradeId } from '../projects/Upgrade';
+import type { RallyEndReason } from '../rally/RallyCall';
 import type { RejectionCode } from '../sim/Command';
 import type { GamePhase } from '../time/GamePhase';
 import type { FoodKind } from '../world/FoodItem';
@@ -39,6 +40,8 @@ export type DomainEvent =
   | { readonly type: 'UpgradeDone'; readonly upgrade: UpgradeId }
   /** The ants carried all of it home. */
   | { readonly type: 'FoodEaten'; readonly id: number; readonly kind: FoodKind }
+  /** The player's rally is over (MS-05), its ants having taken `loads` bites. */
+  | { readonly type: 'RallyEnded'; readonly reason: RallyEndReason; readonly loads: number }
   /** A place the player marked has been dug out (M3-01). */
   | { readonly type: 'DigMarkDone' }
   /** A scout brought home honeydew from a plant's aphids: the colony tends them (M1-07). */

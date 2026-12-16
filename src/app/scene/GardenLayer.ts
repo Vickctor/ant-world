@@ -11,7 +11,6 @@ import { WASTE_BALANCE } from '@content/balance/waste';
 import type { WeatherKind } from '@domain/climate/Weather';
 import { SeededRng } from '@domain/core/SeededRng';
 import type { GardenGround } from '@domain/world/GardenGround';
-import type { MarkKind } from '@domain/world/MarkRegistry';
 import type { AssetLoader } from '@view3d/assets/AssetLoader';
 import type { RegionCrowd } from '@view3d/crowd/RegionCrowd';
 import { AphidView } from '@view3d/garden/AphidView';
@@ -21,7 +20,7 @@ import { GardenDecorView } from '@view3d/garden/GardenDecorView';
 import { GrassField } from '@view3d/garden/GrassField';
 import { GRASS_DENSITY_PER_DM2, type GrassLevel } from '@view3d/garden/grassLod';
 import { buildGrassTuft } from '@view3d/garden/grassTuft';
-import { MarkerView } from '@view3d/garden/MarkerView';
+import { type Circle, MarkerView, type ShownKind } from '@view3d/garden/MarkerView';
 import { MiddenView } from '@view3d/garden/MiddenView';
 import { TerrainView } from '@view3d/garden/TerrainView';
 import { buildTerrainMesh, buildTerrainSkirt } from '@view3d/garden/terrainMesh';
@@ -59,6 +58,8 @@ export interface GardenSources {
   readonly food: () => FoodInfo | null;
   readonly aphids: () => AphidsInfo | null;
   readonly marks: () => MarksInfo | null;
+  /** The place of the rally planned or running (MS-05). */
+  readonly rally: () => Circle | null;
   /** The colony's waste (M1-10): the midden's pile follows it. */
   readonly waste: () => WasteInfo | null;
 }
@@ -129,6 +130,7 @@ export class GardenLayer {
     this.#aphids.sync(aphids);
     this.#barn.sync(aphids?.barn ?? null);
     this.#marks.sync(sources.marks());
+    this.#marks.syncRally(sources.rally());
     this.#midden.sync(sources.waste());
   }
 
@@ -174,7 +176,7 @@ export class GardenLayer {
   }
 
   /** Shows where a `kind` mark of `radiusMm` would go at (x, z); null hides it. */
-  aimMark(kind: MarkKind | null, x = 0, z = 0, radiusMm = 0): void {
+  aimMark(kind: ShownKind | null, x = 0, z = 0, radiusMm = 0): void {
     if (kind) this.#marks.aim(kind, x, z, radiusMm);
     else this.#marks.aim(null);
   }

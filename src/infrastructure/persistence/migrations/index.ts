@@ -27,6 +27,7 @@ import { V25_TO_V26 } from './v25ToV26';
 import { V26_TO_V27 } from './v26ToV27';
 import { V27_TO_V28 } from './v27ToV28';
 import { V28_TO_V29 } from './v28ToV29';
+import { V29_TO_V30 } from './v29ToV30';
 
 /**
  * Every migration, oldest first.
@@ -65,4 +66,5 @@ export const MIGRATIONS: readonly Migration[] = [
   V26_TO_V27,
   V27_TO_V28,
   V28_TO_V29,
+  V29_TO_V30,
 ];

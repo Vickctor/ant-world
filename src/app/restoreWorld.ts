@@ -32,6 +32,7 @@ import { NestDigging, NO_DIGGING } from '@domain/nest/NestDigging';
 import { TemporaryDirectives } from '@domain/notes/TemporaryDirectives';
 import { MilestoneTracker } from '@domain/progress/MilestoneTracker';
 import { ObservationLog } from '@domain/progress/ObservationLog';
+import { RallyCall } from '@domain/rally/RallyCall';
 import { hydrate } from '@domain/sim/hydrate';
 import type { SimState } from '@domain/sim/SimState';
 import { buildNestGrid } from '@domain/soil/NestBlueprint';
@@ -155,6 +156,8 @@ function restoreGarden(loaded: SimState) {
     shares: loaded.shares ?? new WorkShares(DIRECTIVES_BALANCE.defaultShares),
     // …before M2-06b no decision notes: no shift runs.
     temporary: loaded.temporary ?? new TemporaryDirectives(null),
+    // …before MS-05 no rally.
+    rally: loaded.rally ?? new RallyCall(null),
     // …before M2-07 no stamps: the journal begins at the first step (ADR-0041).
     progress: loaded.progress ?? new MilestoneTracker(null),
     // …before M2-07b no observations: the first three are dealt at the first step (ADR-0042).
@@ -223,6 +226,7 @@ function newGameState(options: GameOptions): SimState {
     labor: null,
     shares: null,
     temporary: null,
+    rally: null,
     marks: null,
     digging: null,
     mound: null,

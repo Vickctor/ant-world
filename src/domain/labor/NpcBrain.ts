@@ -38,6 +38,7 @@ import type { LaborPlaces, SurfaceCells } from './brain/LaborPlaces';
 import { Lounging } from './brain/Lounging';
 import { Nursing } from './brain/Nursing';
 import type { Pantry } from './brain/Pantry';
+import { Rallying } from './brain/Rallying';
 import { Scouting } from './brain/Scouting';
 import { Tending } from './brain/Tending';
 import type { DemandPlanner } from './DemandPlanner';
@@ -96,6 +97,7 @@ export class NpcBrain {
   readonly #digging: Digging | null;
   readonly #nursing: Nursing;
   readonly #farewell: Farewell;
+  readonly #rallying: Rallying;
   readonly #ops: WorldOps;
   /** The errand that carries out each step, by `STEP_*`. */
   readonly #byStep: Errand[];
@@ -118,6 +120,9 @@ export class NpcBrain {
     const carrying = new BroodCarrying(kit);
     this.#nursing = new Nursing(kit, allocator, carrying);
     this.#farewell = new Farewell(kit);
+    const foraging = this.#foraging;
+    const waitMs = kit.balance.rally.waitMs;
+    this.#rallying = new Rallying({ kit, planner, surface, foraging, waitMs });
     this.#ops = ops;
     this.#scouting = new Scouting({
       kit,
@@ -146,6 +151,7 @@ export class NpcBrain {
       this.#nursing,
       carrying,
       this.#farewell,
+      this.#rallying,
     ]);
   }
 
@@ -153,6 +159,8 @@ export class NpcBrain {
   think(i: number, ctx: BrainContext): number {
     const agents = this.#kit.agents;
     this.#kit.route.keepOnGround(i);
+    // The player's call stirs the ants resting in the nest at once (MS-05).
+    if (agents.task[i] === TASK_NEST && this.#rallying.called(i, ctx)) agents.state[i] = STATE_IDLE;
     let walking = 0;
     const step = agents.step[i] ?? STEP_WANDER;
     switch (agents.state[i]) {
@@ -218,6 +226,7 @@ export class NpcBrain {
     }
     // Its time has come where nobody dies (M2-03): it leaves, once the weather lets it out.
     if (agents.ants[i]?.leaving && this.#farewell.setOut(i, ctx)) return;
+    if (this.#rallying.called(i, ctx) && this.#rallying.setOut(i, ctx)) return;
     const where = this.#whereabouts(i);
     const choice = this.#allocator.choose(agents, i, where, ctx.colony, kit.jobs, ctx, ctx.bioMs);
     const job = this.#allocator.chosen;

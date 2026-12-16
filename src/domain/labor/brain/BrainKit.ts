@@ -17,6 +17,7 @@ import {
   TASK_CLEAN,
   TASK_HAUL,
   TASK_NEST,
+  TASK_RALLY,
   TASK_TEND,
 } from '../AntAgents';
 import type { JobBoard } from '../JobBoard';
@@ -166,7 +167,8 @@ export class BrainKit {
     if (carriedStage(agents.carryKind[i] ?? 0) >= 0) agents.dropLoad(i);
     if (agents.carriedMg(i) > 0) {
       const task = agents.task[i];
-      if (task !== TASK_TEND && task !== TASK_CLEAN) agents.task[i] = TASK_HAUL;
+      const own = task === TASK_TEND || task === TASK_CLEAN || task === TASK_RALLY;
+      if (!own) agents.task[i] = TASK_HAUL;
       this.toStore(i);
       return;
     }

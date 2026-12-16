@@ -1,4 +1,3 @@
-import type { WeatherKind } from '../climate/Weather';
 import type { Colony } from '../colony/Colony';
 import type { DigPlan } from '../nest/DigPlan';
 import type { SimState } from '../sim/SimState';
@@ -10,6 +9,7 @@ import type { DemandPlanner } from './DemandPlanner';
 import { hasDigWork } from './digWork';
 import { helpOf } from './helpOf';
 import type { LaborModel } from './LaborModel';
+import type { Shelter } from './Shelter';
 import type { WorkShares } from './WorkShares';
 
 /** How fast the colony's ants walk now, 0 … 1 (M2-03: hunger and thirst slow them). */
@@ -36,15 +36,15 @@ export class NpcSystem implements SimSystem {
   readonly periodMs = NPC_PERIOD_MS;
   readonly #labor: LaborModel;
   readonly #ctx: BrainContext;
-  /** Weather that keeps the ants in (M1-09). */
-  readonly #shelter: readonly WeatherKind[];
+  /** What keeps the ants in (M1-09). */
+  readonly #shelter: Shelter | null;
   readonly #pacer: Pacer | null;
   readonly #directives: DirectiveView | null;
 
   constructor(
     labor: LaborModel,
     ctx: BrainContext,
-    shelter: readonly WeatherKind[] = [],
+    shelter: Shelter | null = null,
     pacer: Pacer | null = null,
     directives: DirectiveView | null = null,
   ) {
@@ -57,7 +57,7 @@ export class NpcSystem implements SimSystem {
 
   update(context: SystemContext): void {
     const state = context.state;
-    const { colony, food, aphids, shares, marks, weather, day } = state;
+    const { colony, food, aphids, shares, marks, day } = state;
     if (!colony || !food) return;
     const ctx = this.#ctx;
     const directives = this.#directives;
@@ -68,10 +68,8 @@ export class NpcSystem implements SimSystem {
     ctx.marks = marks;
     // Rain keeps the ants in (M1-09); so does the midday rest in drought or heat, and at night
     // fewer go out, while the ants follow the time of day (M1-12); and a note's answer (M2-06b).
-    ctx.sheltering =
-      (weather !== null && this.#shelter.includes(weather.kind)) ||
-      (day?.middayRest ?? false) ||
-      (directives?.stayIn(state) ?? false);
+    ctx.sheltering = this.#shelter?.keepsIn(state) ?? false;
+    ctx.call = state.rally;
     ctx.rally = directives?.rally(state) ?? false;
     // Without a marked place to dig the diggers rest in the nest (M3-01).
     ctx.digging = hasDigWork(state);
@@ -120,7 +118,7 @@ export class LaborPlanSystem implements SimSystem {
   }
 
   update(context: SystemContext): void {
-    const { food, aphids, marks, colony } = context.state;
+    const { food, aphids, marks, colony, rally } = context.state;
     // What lies in the nest to carry out: its waste and its dead (M2-03).
     if (colony) this.#planner.lookAt(colony);
     const dig = this.#dig;
@@ -128,7 +126,8 @@ export class LaborPlanSystem implements SimSystem {
     this.#growth?.update();
     const front = dig ? dig.frontCount : 0;
     if (food) {
-      this.#planner.update(this.#labor.jobs, food, aphids, marks, colony?.litterMg ?? 0, front);
+      const litterMg = colony?.litterMg ?? 0;
+      this.#planner.update(this.#labor.jobs, food, aphids, marks, litterMg, front, rally);
     }
   }
 }

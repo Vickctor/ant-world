@@ -4,6 +4,7 @@ import { ChamberController } from '@application/controllers/ChamberController';
 import { ColonyController } from '@application/controllers/ColonyController';
 import { DebugController } from '@application/controllers/DebugController';
 import { DigController } from '@application/controllers/DigController';
+import { RallyController } from '@application/controllers/RallyController';
 import { SelectionController } from '@application/controllers/SelectionController';
 import { SettingsController } from '@application/controllers/SettingsController';
 import type { ViewController } from '@application/controllers/ViewController';
@@ -33,6 +34,7 @@ import { LossesDebugPresenter } from '@application/presenters/LossesDebugPresent
 import { ObservationsPresenter } from '@application/presenters/ObservationsPresenter';
 import { PresenterScheduler } from '@application/presenters/PresenterScheduler';
 import { QueenPresenter } from '@application/presenters/QueenPresenter';
+import { RallyPresenter } from '@application/presenters/RallyPresenter';
 import { SettingsPresenter } from '@application/presenters/SettingsPresenter';
 import { StampNoticePresenter } from '@application/presenters/StampNoticePresenter';
 import { StampsPresenter } from '@application/presenters/StampsPresenter';
@@ -69,6 +71,8 @@ export interface Presenters {
   readonly directivesPresenter: DirectivesPresenter;
   /** The dig tool and the marks dug (M3-01). */
   readonly digging: { readonly controller: DigController; readonly presenter: DigPresenter };
+  /** Calling a rally (MS-05). */
+  readonly rally: { readonly controller: RallyController; readonly presenter: RallyPresenter };
   /** The upgrades panel (M2-08). */
   readonly upgrades: UpgradesPresenter;
   readonly settings: SettingsController;
@@ -124,6 +128,9 @@ export function assemblePresenters(
   });
   const dig = new DigController(port, LABOR_BALANCE.dig.chambers.radii);
   const digPresenter = new DigPresenter(port, dig, LABOR_BALANCE.dig.marks.maxMarks);
+  const rallies = new RallyController(port, DIRECTIVES_BALANCE.rally);
+  oneToolAtATime(directives, dig, rallies);
+  const rally = new RallyPresenter(port, rallies, HUD_BALANCE.rallyEnded.toldMs);
   const settingsPresenter = new SettingsPresenter(port, settings);
   const departures = new DeparturesPresenter(port, HUD_BALANCE.departureNotice);
   const upgrades = new UpgradesPresenter(port);
@@ -131,7 +138,7 @@ export function assemblePresenters(
   const catchUpPresenter = new CatchUpPresenter(catchUp);
   const screen: readonly Refreshable[] = [
     ...[hud, viewPresenter, antCard, directivesPresenter, digPresenter, upgrades],
-    ...[settingsPresenter, chamberPresenter],
+    ...[settingsPresenter, chamberPresenter, rally],
   ];
   for (const presenter of [...screen, departures, ...Object.values(journal), catchUpPresenter]) {
     scheduler.add(presenter);
@@ -146,6 +153,7 @@ export function assemblePresenters(
     directives,
     directivesPresenter,
     digging: { controller: dig, presenter: digPresenter },
+    rally: { controller: rallies, presenter: rally },
     upgrades,
     settings,
     settingsPresenter,
@@ -250,4 +258,19 @@ export function assembleDebug(
       presenter: awayPresenter,
     },
   };
+}
+
+/** Taking up the rally's tool puts the marks' and the chamber tool away, and the other way. */
+function oneToolAtATime(
+  directives: ColonyController,
+  dig: DigController,
+  rallies: RallyController,
+): void {
+  rallies.onChange(() => {
+    if (!rallies.armed) return;
+    directives.arm(null);
+    dig.arm(null);
+  });
+  directives.onChange(() => directives.tool && rallies.cancel());
+  dig.onChange(() => dig.armed && rallies.cancel());
 }

@@ -137,6 +137,8 @@ export class LaborAllocator {
     world: LaborWorld,
   ): boolean {
     if (world.sheltering) return false;
+    // A helper from the reserve the player called leaves for the rally (MS-05).
+    if (world.call?.has(agents.ids[i] ?? 0)) return false;
     const plan = this.crewPlan(colony, world);
     if (!this.goesOut(agents, i, plan.outside, world.bioMs)) return false;
     this.#countOut(agents, i);

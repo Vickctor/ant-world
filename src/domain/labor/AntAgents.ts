@@ -4,13 +4,24 @@ import type { Colony } from '../colony/Colony';
 import type { Hashable, StateHasher } from '../core/StateHasher';
 import { FOOD_KINDS, type FoodKind, isFoodKind } from '../world/FoodItem';
 
-export const TASKS = ['nest', 'scout', 'haul', 'tend', 'clean', 'nurse', 'leave', 'dig'] as const;
+export const TASKS = [
+  'nest',
+  'scout',
+  'haul',
+  'tend',
+  'clean',
+  'nurse',
+  'leave',
+  'dig',
+  'rally',
+] as const;
 /**
  * What an ant works at (docs/ARCHITECTURE.md "NPC-hangyák"): inside, scouting, hauling a
  * piece of food home, tending a plant's aphids for honeydew (M1-07), carrying the nest's
  * waste and its dead out to the midden (M1-10, M2-03), or nursing the young and the queen
  * (M2-02). A very old ant of a game where nobody dies leaves the garden for good (M2-03). A
- * digger digs the places the player marked and carries the soil out (M3-01).
+ * digger digs the places the player marked and carries the soil out (M3-01). An ant the player
+ * called to a rally goes there, and hauls the food it finds there (MS-05).
  */
 export type Task = (typeof TASKS)[number];
 export const TASK_NEST = 0;
@@ -21,6 +32,7 @@ export const TASK_CLEAN = 4;
 export const TASK_NURSE = 5;
 export const TASK_LEAVE = 6;
 export const TASK_DIG = 7;
+export const TASK_RALLY = 8;
 
 export const STEPS = [
   'wander',
@@ -59,6 +71,7 @@ export const STEPS = [
   'takeBarnSoil',
   'carryBarnSoil',
   'placeBarnSoil',
+  'toRally',
 ] as const;
 /**
  * Where an ant is in its task: the actions of docs/ARCHITECTURE.md "NPC-hangyák" (`MoveTo`,
@@ -72,6 +85,7 @@ export const STEPS = [
  * leaves for good walks to the garden's edge (leave, M2-03). A tender carries an aphid to a new
  * plant: carryAphid → placeAphid (M2-08c). One on its way out takes a pellet along for the
  * aphids' barn: toBarnSoil → takeBarnSoil → carryBarnSoil → placeBarnSoil → tend (M3-02b).
+ * One called to a rally walks to its place: toRally (MS-05).
  */
 export type Step = (typeof STEPS)[number];
 export const STEP_WANDER = 0;
@@ -119,6 +133,7 @@ export const STEP_TO_BARN_SOIL = 32;
 export const STEP_TAKE_BARN_SOIL = 33;
 export const STEP_CARRY_BARN_SOIL = 34;
 export const STEP_PLACE_BARN_SOIL = 35;
+export const STEP_TO_RALLY = 36;
 
 export const AGENT_STATES = ['idle', 'moving', 'working', 'resting'] as const;
 /** The four-state machine that carries out the steps. Idle ants choose what to do next. */

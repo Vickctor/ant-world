@@ -1,4 +1,4 @@
-import type { MarkInfo, MarksInfo } from '@application/SimulationPort';
+import type { MarksInfo } from '@application/SimulationPort';
 import type { MarkKind } from '@domain/world/MarkRegistry';
 import {
   BufferAttribute,
@@ -18,9 +18,21 @@ const RINGS = 6;
 const RIM_SHARE = 0.12;
 /** Lifted off the ground, so neither sinks into it (mm). */
 const LIFT_MM = 0.4;
-const STYLE: Readonly<Record<MarkKind, { readonly color: Color }>> = {
+/** What is drawn: the player's marks, and the rally's place (MS-05). */
+export type ShownKind = MarkKind | 'rally';
+const KINDS = ['gather', 'avoid', 'rally'] as const;
+
+/** A circle on the garden (mm). */
+export interface Circle {
+  readonly x: number;
+  readonly z: number;
+  readonly radiusMm: number;
+}
+
+const STYLE: Readonly<Record<ShownKind, { readonly color: Color }>> = {
   gather: { color: new Color(0.42, 0.78, 0.3) },
   avoid: { color: new Color(0.86, 0.26, 0.2) },
+  rally: { color: new Color(0.98, 0.72, 0.2) },
 };
 const FILL_OPACITY = 0.2;
 const RIM_OPACITY = 0.85;
@@ -35,22 +47,23 @@ interface KindMeshes {
 
 /**
  * The player's marks on the garden (M1-08): a soft disc and a bright rim for each, laid on
- * the ground, green to gather, red to avoid; and, while a mark tool is armed, the ring it
+ * the ground, green to gather, red to avoid, amber for the rally (MS-05); and, while a mark tool is armed, the ring it
  * would place under the pointer. Rebuilt when the marks change; one fill and one rim mesh
- * per kind, so at most four draws however many marks there are.
+ * per kind, so at most six draws however many marks there are.
  */
 export class MarkerView {
   readonly object = new Group();
   readonly #heightAt: HeightAt;
-  readonly #meshes: Readonly<Record<MarkKind, KindMeshes>>;
+  readonly #meshes: Readonly<Record<ShownKind, KindMeshes>>;
   readonly #aim: Mesh;
-  readonly #aimMaterials: Readonly<Record<MarkKind, MeshBasicNodeMaterial>>;
+  readonly #aimMaterials: Readonly<Record<ShownKind, MeshBasicNodeMaterial>>;
   #version = -1;
+  #rally: Circle | null = null;
 
   constructor(heightAt: HeightAt) {
     this.#heightAt = heightAt;
     this.object.name = 'Marks';
-    const meshes = (kind: MarkKind): KindMeshes => {
+    const meshes = (kind: ShownKind): KindMeshes => {
       const fill = new Mesh(new BufferGeometry(), material(kind, FILL_OPACITY, true));
       const rim = new Mesh(new BufferGeometry(), material(kind, RIM_OPACITY, false));
       for (const mesh of [fill, rim]) {
@@ -61,10 +74,11 @@ export class MarkerView {
       }
       return { fill, rim };
     };
-    this.#meshes = { gather: meshes('gather'), avoid: meshes('avoid') };
+    this.#meshes = { gather: meshes('gather'), avoid: meshes('avoid'), rally: meshes('rally') };
     this.#aimMaterials = {
       gather: material('gather', AIM_OPACITY, false),
       avoid: material('avoid', AIM_OPACITY, false),
+      rally: material('rally', AIM_OPACITY, false),
     };
     const aim = new BufferGeometry();
     aim.setAttribute('position', new BufferAttribute(new Float32Array(SEGMENTS * 2 * 3), 3));
@@ -83,19 +97,33 @@ export class MarkerView {
     this.#version = version;
     const marks = info?.marks ?? [];
     for (const kind of ['gather', 'avoid'] as const) {
-      const own = marks.filter((mark) => mark.kind === kind);
-      const { fill, rim } = this.#meshes[kind];
-      fill.geometry.dispose();
-      rim.geometry.dispose();
-      fill.geometry = this.#fill(own);
-      rim.geometry = this.#rim(own);
-      fill.visible = own.length > 0;
-      rim.visible = own.length > 0;
+      this.#draw(
+        kind,
+        marks.filter((mark) => mark.kind === kind),
+      );
     }
   }
 
+  /** The place of the rally planned or running; null for none (MS-05). */
+  syncRally(circle: Circle | null): void {
+    const last = this.#rally;
+    if (circle?.x === last?.x && circle?.z === last?.z) return;
+    this.#rally = circle;
+    this.#draw('rally', circle ? [circle] : []);
+  }
+
+  #draw(kind: ShownKind, circles: readonly Circle[]): void {
+    const { fill, rim } = this.#meshes[kind];
+    fill.geometry.dispose();
+    rim.geometry.dispose();
+    fill.geometry = this.#fill(circles);
+    rim.geometry = this.#rim(circles);
+    fill.visible = circles.length > 0;
+    rim.visible = circles.length > 0;
+  }
+
   /** The ring a `kind` mark of `radiusMm` would make at (x, z); null hides it. */
-  aim(kind: MarkKind | null, x = 0, z = 0, radiusMm = 0): void {
+  aim(kind: ShownKind | null, x = 0, z = 0, radiusMm = 0): void {
     if (!kind) {
       this.#aim.visible = false;
       return;
@@ -108,7 +136,7 @@ export class MarkerView {
   }
 
   dispose(): void {
-    for (const kind of ['gather', 'avoid'] as const) {
+    for (const kind of KINDS) {
       const { fill, rim } = this.#meshes[kind];
       for (const mesh of [fill, rim]) {
         mesh.geometry.dispose();
@@ -120,7 +148,7 @@ export class MarkerView {
   }
 
   /** Discs: a centre and RINGS rings of SEGMENTS points each, on the ground. */
-  #fill(marks: readonly MarkInfo[]): BufferGeometry {
+  #fill(marks: readonly Circle[]): BufferGeometry {
     const perMark = 1 + RINGS * SEGMENTS;
     const positions = new Float32Array(marks.length * perMark * 3);
     const index: number[] = [];
@@ -150,7 +178,7 @@ export class MarkerView {
   }
 
   /** Rims: a band of two rings, inner and outer, per mark. */
-  #rim(marks: readonly MarkInfo[]): BufferGeometry {
+  #rim(marks: readonly Circle[]): BufferGeometry {
     const positions = new Float32Array(marks.length * SEGMENTS * 2 * 3);
     marks.forEach((mark, m) => {
       this.#writeRim(positions, m * SEGMENTS * 2, mark.x, mark.z, mark.radiusMm);
@@ -180,7 +208,7 @@ export class MarkerView {
   }
 }
 
-function material(kind: MarkKind, opacity: number, onGround: boolean): MeshBasicNodeMaterial {
+function material(kind: ShownKind, opacity: number, onGround: boolean): MeshBasicNodeMaterial {
   const made = new MeshBasicNodeMaterial();
   made.color = STYLE[kind].color;
   made.transparent = true;

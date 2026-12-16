@@ -28,6 +28,7 @@ import { TemporaryDirectives } from '../notes/TemporaryDirectives';
 import { MilestoneTracker } from '../progress/MilestoneTracker';
 import { ObservationLog } from '../progress/ObservationLog';
 import { ColonyProjects } from '../projects/ColonyProjects';
+import { RallyCall } from '../rally/RallyCall';
 import { VoxelGrid } from '../soil/VoxelGrid';
 import { DayCycle } from '../time/DayCycle';
 import { GameClock } from '../time/GameClock';
@@ -77,10 +78,7 @@ export function hydrate(save: SaveGame): SimState {
     aphids: save.world.aphids ? new AphidColonies(save.world.aphids) : null,
     // Needs the navigation graphs: the game restores it from `save.world.labor`.
     labor: null,
-    shares: save.directives
-      ? new WorkShares(save.directives.workShares, save.directives.crew)
-      : null,
-    temporary: save.directives ? new TemporaryDirectives(save.directives.shift) : null,
+    ...restoreDirectives(save.directives),
     marks: save.world.marks ? new MarkRegistry(save.world.marks) : null,
     digging: save.world.digging ? new NestDigging(save.world.digging) : null,
     mound: save.world.mound
@@ -98,6 +96,16 @@ export function hydrate(save: SaveGame): SimState {
     observations: save.progress
       ? new ObservationLog(save.progress.observations, OBSERVATION_BALANCE.places)
       : null,
+  };
+}
+
+/** The player's split, a note's shift and the rally; none without a colony. */
+function restoreDirectives(saved: SaveGame['directives']) {
+  if (!saved) return { shares: null, temporary: null, rally: null };
+  return {
+    shares: new WorkShares(saved.workShares, saved.crew),
+    temporary: new TemporaryDirectives(saved.shift),
+    rally: new RallyCall(saved.rally),
   };
 }
 

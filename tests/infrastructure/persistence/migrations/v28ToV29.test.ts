@@ -4,9 +4,9 @@ import { describe, expect, it } from 'vitest';
 import { outsideSplit } from '../../../support/shares';
 
 describe('V28_TO_V29', () => {
-  it('is the step from version 28 to 29, and the last of the chain', () => {
+  it('is the step from version 28 to 29', () => {
     expect([V28_TO_V29.from, V28_TO_V29.to]).toEqual([28, 29]);
-    expect(MIGRATIONS.at(-1)).toBe(V28_TO_V29);
+    expect(MIGRATIONS).toContain(V28_TO_V29);
   });
 
   it('keeps the percents as the ratio; the workers are counted at the first step', () => {

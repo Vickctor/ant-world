@@ -14,6 +14,7 @@ import {
   STEP_TO_FOOD,
   TASK_HAUL,
   TASK_NEST,
+  TASK_RALLY,
   TASK_SCOUT,
 } from '../AntAgents';
 import type { DemandPlanner } from '../DemandPlanner';
@@ -95,7 +96,11 @@ export class Foraging implements Errand {
     const item = ctx.food.byId(agents.item[i] ?? -1);
     if (!item || item.spoiled || item.eaten) return false;
     if (ctx.marks?.covers('avoid', item.x, item.z)) return false;
-    return agents.task[i] !== TASK_HAUL || this.#kit.jobs.byId(agents.job[i] ?? -1) !== null;
+    const task = agents.task[i];
+    // A rally's ant comes away when the rally is over (MS-05).
+    if (task === TASK_RALLY && !ctx.call?.has(agents.ids[i] ?? 0)) return false;
+    const onJob = task === TASK_HAUL || task === TASK_RALLY;
+    return !onJob || this.#kit.jobs.byId(agents.job[i] ?? -1) !== null;
   }
 
   walk(i: number, step: number, budget: number, ctx: BrainContext): number {
@@ -115,7 +120,10 @@ export class Foraging implements Errand {
     this.#approach(i, ctx);
   }
 
-  blocked(i: number): void {
+  /** No way there; a rally's ant gives the rally up, or it would try for ever (MS-05). */
+  blocked(i: number, _step: number, ctx: BrainContext): void {
+    const agents = this.#kit.agents;
+    if (agents.task[i] === TASK_RALLY) ctx.call?.drop(agents.ids[i] ?? 0);
     this.#kit.abort(i);
   }
 
@@ -142,6 +150,7 @@ export class Foraging implements Errand {
       kit.abort(i);
       return;
     }
+    if (agents.task[i] === TASK_RALLY) ctx.call?.took();
     agents.carryKind[i] = carryCode(kind);
     const at = i * CARRY_STRIDE;
     agents.carry[at + CARRY_SUGAR] = load.sugarMg;

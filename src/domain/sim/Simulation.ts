@@ -11,6 +11,7 @@ import type { WorkShares } from '../labor/WorkShares';
 import type { TemporaryDirectives } from '../notes/TemporaryDirectives';
 import type { MilestoneTracker } from '../progress/MilestoneTracker';
 import type { ObservationLog } from '../progress/ObservationLog';
+import type { RallyCall } from '../rally/RallyCall';
 import type { DayCycle } from '../time/DayCycle';
 import type { GameClockView } from '../time/GameClock';
 import type { TimeView } from '../time/TimeController';
@@ -106,6 +107,11 @@ export class Simulation {
   /** A decision note's shift, for queries (M2-06b). */
   get temporary(): TemporaryDirectives | null {
     return this.#state.temporary;
+  }
+
+  /** The player's rally, for queries (MS-05). */
+  get rally(): RallyCall | null {
+    return this.#state.rally;
   }
 
   /** The player's marks on the garden, for queries (M1-08). */
@@ -263,6 +269,8 @@ export class Simulation {
     if (state.marks) {
       hasher.add(state.marks);
     }
+    // Only a running rally, as with the shift (MS-05).
+    if (state.rally?.active) hasher.add(state.rally);
     hashDigging(hasher, state);
     if (state.weather) {
       hasher.add(state.weather);
