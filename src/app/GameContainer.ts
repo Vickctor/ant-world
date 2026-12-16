@@ -21,12 +21,16 @@ import type { ViewPresenter } from '@application/presenters/ViewPresenter';
 import { SaveService } from '@application/SaveService';
 import type { SimulationPort } from '@application/SimulationPort';
 import { SnapshotBuffer } from '@application/SnapshotBuffer';
+import { LABOR_BALANCE } from '@content/balance/labor';
 import { MORTALITY_BALANCE } from '@content/balance/mortality';
+import { GARDEN_PATCH } from '@content/blueprints/gardenPatch';
 import { NEST_SLICE } from '@content/blueprints/nestSlice';
 import { EventBus, type Unsubscribe } from '@domain/core/EventBus';
 import { epochMs } from '@domain/core/units';
 import { PrivationPace } from '@domain/rules/PrivationPace';
 import { BASE_STEP_MS } from '@domain/sim/timing';
+import { GardenGround } from '@domain/world/GardenGround';
+import { SurfaceRaise } from '@domain/world/SurfaceRaise';
 import { assembleCatchUp } from './assembleCatchUp';
 import { assembleDebug, assemblePresenters, type Presenters } from './assemblePresenters';
 import { assembleSaves, type SavesTools } from './assembleSaves';
@@ -89,7 +93,7 @@ export class GameContainer {
     this.options = options;
     const resume = options.resume ?? null;
     const world = restoreWorld(options);
-    this.world = { ground: world.ground, nest: world.nest, zones: world.zones };
+    this.world = gameWorld(world);
     this.snapshots = new SnapshotBuffer(world.capacity);
     // …and before M1-06 no work: the ants start resting in the chambers (ADR-0024).
     this.work = colonyWork(world, this.snapshots, resume);
@@ -172,6 +176,17 @@ export class GameContainer {
       stopCommands();
     };
   }
+}
+
+/** The world as the game shows it; the 3D view gets its own copy of the ground (M3-01b). */
+function gameWorld(world: RestoredWorld): GameWorld {
+  const raise = SurfaceRaise.flat(world.mound.side, LABOR_BALANCE.dig.mound.recentPellets);
+  return {
+    ground: world.ground,
+    sceneGround: new GardenGround(GARDEN_PATCH, raise),
+    nest: world.nest,
+    zones: world.zones,
+  };
 }
 
 function colonyWork(

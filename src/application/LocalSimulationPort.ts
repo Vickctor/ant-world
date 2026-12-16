@@ -25,6 +25,7 @@ import type { DiggingAnswers } from './queries/DiggingAnswers';
 import { GaugeAnswers } from './queries/gaugeAnswers';
 import { colonyLife, StampAnswers } from './queries/journalAnswers';
 import { aphidsInfo, laborInfo } from './queries/laborAnswers';
+import type { MoundAnswers } from './queries/MoundAnswers';
 import { ObservationAnswers, type ObservationDay } from './queries/observationAnswers';
 import { FavouriteAnswers, queenInfo } from './queries/queenAnswers';
 import type { UpgradeAnswers } from './queries/upgradeAnswers';
@@ -74,6 +75,8 @@ export interface LocalPortParts {
   readonly upgrades?: UpgradeAnswers | null;
   /** The player's marked digging (M3-01). */
   readonly digging?: DiggingAnswers | null;
+  /** The mound's raised ground (M3-01b). */
+  readonly mound?: MoundAnswers | null;
 }
 
 /** Runs the simulation on the main thread (enough for ~300 ants; ADR-0001). */
@@ -104,6 +107,7 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
   #directivesShift: SavedShift | null = null;
   #marks: MarksInfo | null = null;
   readonly #digging: DiggingAnswers | null;
+  readonly #mound: MoundAnswers | null;
   /** Told of every command sent (M2-04: the save that follows the player's commands). */
   readonly #sent = new Set<() => void>();
 
@@ -121,6 +125,7 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
     this.#losses = parts.losses ?? null;
     this.#upgrades = parts.upgrades ?? null;
     this.#digging = parts.digging ?? null;
+    this.#mound = parts.mound ?? null;
     this.#observations = new ObservationAnswers(
       parts.observationDay ?? ((worldMs) => Math.floor(worldMs / 86_400_000)),
     );
@@ -192,7 +197,8 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
       case 'Marks':
         return this.#marksInfo();
       case 'Digging':
-        return this.#digging?.info() ?? null;
+      case 'Mound':
+        return this.#soilInfo(query.type);
       case 'Weather':
         return sim.weather && this.#weather
           ? this.#weather.info(sim.weather, sim.clock.worldMs)
@@ -216,6 +222,11 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
       default:
         return sim.colony ? this.#aboutColony(query, sim.colony) : null;
     }
+  }
+
+  /** The marked digging (M3-01) and the mound it raises (M3-01b). */
+  #soilInfo(type: 'Digging' | 'Mound'): QueryResults['Digging' | 'Mound'] {
+    return (type === 'Digging' ? this.#digging?.info() : this.#mound?.info()) ?? null;
   }
 
   /** The answers that need a colony. */

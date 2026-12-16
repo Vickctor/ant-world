@@ -39,6 +39,25 @@ export class TerrainView {
     return triangles;
   }
 
+  /**
+   * The patch's new shape (M3-01b: the mound grew): heights, normals and colours of the same
+   * grid, copied into the drawn mesh.
+   */
+  updatePatch(patch: TerrainMesh): void {
+    const geometry = this.#geometries[0];
+    if (!geometry) return;
+    for (const [name, values] of [
+      ['position', patch.positions],
+      ['normal', patch.normals],
+      ['color', patch.colors],
+    ] as const) {
+      const attribute = geometry.getAttribute(name) as BufferAttribute;
+      (attribute.array as Float32Array | Uint8Array).set(values);
+      attribute.needsUpdate = true;
+    }
+    geometry.computeBoundingSphere();
+  }
+
   /** The ground's moisture (a cached port answer): uploaded when its version changed. */
   setMoisture(values: Float32Array, version: number): void {
     if (version === this.#moistureVersion) return;

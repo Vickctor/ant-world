@@ -46,6 +46,7 @@ function setup(phase: GamePhase, withColony = false) {
       temporary: null,
       marks: null,
       digging: null,
+      mound: null,
       weather: null,
       moisture: null,
       day: null,

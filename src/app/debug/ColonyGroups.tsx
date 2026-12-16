@@ -61,6 +61,7 @@ export function LaborGroup(props: {
   aphids: View['aphids'];
   onDrop: (kind: (typeof FOOD_KINDS)[number]) => void;
   onAddWaste: () => void;
+  onAddSoil?: () => void;
 }) {
   const { haulers, jobs, trips, meanTripMs } = props.labor;
   const { tendTrips, meanTendTripMs, cleanTrips, meanCleanTripMs } = props.labor;
@@ -89,7 +90,11 @@ export function LaborGroup(props: {
         })}
       </Value>
       {props.aphids && <AphidsValue aphids={props.aphids} />}
-      <LaborActions onDrop={props.onDrop} onAddWaste={props.onAddWaste} />
+      <LaborActions
+        onDrop={props.onDrop}
+        onAddWaste={props.onAddWaste}
+        {...(props.onAddSoil ? { onAddSoil: props.onAddSoil } : {})}
+      />
     </Group>
   );
 }
@@ -120,6 +125,7 @@ function AphidsValue({ aphids }: { aphids: NonNullable<View['aphids']> }) {
 function LaborActions(props: {
   onDrop: (kind: (typeof FOOD_KINDS)[number]) => void;
   onAddWaste: () => void;
+  onAddSoil?: () => void;
 }) {
   return (
     <>
@@ -140,6 +146,13 @@ function LaborActions(props: {
           {t('debug.addWasteButton', { mg: formatInteger(WASTE_BALANCE.debugAddMg) })}
         </button>
       </Choice>
+      {props.onAddSoil && (
+        <Choice label={t('debug.addSoil')}>
+          <button type="button" data-testid="debug-add-soil" onClick={props.onAddSoil}>
+            {t('debug.addSoilButton')}
+          </button>
+        </Choice>
+      )}
     </>
   );
 }

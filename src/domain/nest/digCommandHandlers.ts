@@ -1,6 +1,7 @@
 import type { CommandOf, RejectionCode } from '../sim/Command';
 import type { CommandHandlers } from '../sim/CommandHandler';
 import type { SimState } from '../sim/SimState';
+import type { EntranceMound } from '../world/EntranceMound';
 
 /** What a dig mark may be (content/balance/labor.ts `dig.marks`), in voxels. */
 export interface DigMarkRules {
@@ -11,6 +12,25 @@ export interface DigMarkRules {
   readonly roofVoxels: number;
 }
 
+/** Where the debug panel's soil goes (M3-01b): the mound, a pellet's size, the drop ring. */
+export interface SoilDrop {
+  readonly mound: EntranceMound;
+  readonly pelletMm3: number;
+  readonly entrance: { readonly x: number; readonly z: number };
+  /** The ring around the entrance the pellets are dropped on (mm). */
+  readonly ringMm: readonly [number, number];
+}
+
+/** The golden angle (rad): pellets spread evenly round the ring, the same in every game. */
+const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
+/**
+ * The ring's radius steps by the plastic number's fraction: unlike the golden one it does not
+ * follow the angle, so the pellets spread over the ring instead of lying on one spiral.
+ */
+const PLASTIC_STEP = 0.754_877_666;
+/** The most pellets one debug command drops. */
+const MAX_DEBUG_PELLETS = 50_000;
+
 /**
  * Handlers of the player's dig marks (M3-01, ADR-0053): a rectangle of the slice in grid
  * voxels (x across, y up), inside the nest and under its roof, not too big; the marks are dug
@@ -18,8 +38,21 @@ export interface DigMarkRules {
  */
 export function digCommandHandlers(
   rules: DigMarkRules,
-): Pick<CommandHandlers, 'MarkDig' | 'ClearDigMark'> {
+  drop: SoilDrop | null = null,
+): Pick<CommandHandlers, 'MarkDig' | 'ClearDigMark' | 'DebugAddSoil'> {
   return {
+    DebugAddSoil: {
+      validate(state, command) {
+        const { pellets } = command;
+        if (!Number.isInteger(pellets) || pellets < 1 || pellets > MAX_DEBUG_PELLETS) {
+          return 'invalid-value';
+        }
+        return drop && state.digging ? null : 'not-found';
+      },
+      apply(state, command) {
+        if (drop) addSoil(state, drop, command.pellets);
+      },
+    },
     MarkDig: {
       validate: (state, command) => validMark(state, command, rules),
       apply(state, command) {
@@ -57,7 +90,23 @@ function validMark(
 }
 
 /** Where there is no nest to dig (the measurement scene). */
-export const NO_DIG_HANDLERS: Pick<CommandHandlers, 'MarkDig' | 'ClearDigMark'> = {
+export const NO_DIG_HANDLERS: Pick<CommandHandlers, 'MarkDig' | 'ClearDigMark' | 'DebugAddSoil'> = {
+  DebugAddSoil: { validate: () => 'not-found', apply: () => {} },
   MarkDig: { validate: () => 'no-change', apply: () => {} },
   ClearDigMark: { validate: () => 'not-found', apply: () => {} },
 };
+
+/** Drops `pellets` around the entrance as diggers would, counted with the soil carried out. */
+function addSoil(state: SimState, drop: SoilDrop, pellets: number): void {
+  const [inner, outer] = drop.ringMm;
+  for (let p = 0; p < pellets; p++) {
+    const angle = p * GOLDEN_ANGLE;
+    const r = inner + (outer - inner) * ((p * PLASTIC_STEP) % 1);
+    state.digging?.deposit(drop.pelletMm3);
+    drop.mound.deposit(
+      drop.pelletMm3,
+      drop.entrance.x + Math.cos(angle) * r,
+      drop.entrance.z + Math.sin(angle) * r,
+    );
+  }
+}

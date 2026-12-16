@@ -16,6 +16,7 @@ import type { TimeController } from '../time/TimeController';
 import type { AphidColonies } from '../world/AphidColony';
 import type { MarkRegistry } from '../world/MarkRegistry';
 import type { SurfaceFood } from '../world/SurfaceFood';
+import type { SurfaceRaise } from '../world/SurfaceRaise';
 import type { GameConfig } from './GameConfig';
 
 /**
@@ -50,6 +51,8 @@ export interface SimState {
   readonly marks: MarkRegistry | null;
   /** The player's marked digging and the soil carried out (M3-01); null without a colony. */
   readonly digging: NestDigging | null;
+  /** The garden's ground raised by the mound (M3-01b); null before the world is restored. */
+  readonly mound: SurfaceRaise | null;
   /** The garden's weather (M1-09); null where there is no garden. */
   readonly weather: Weather | null;
   /** The soil's moisture, ground and nest (M1-09); null where there is no garden. */

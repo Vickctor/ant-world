@@ -1,3 +1,4 @@
+import type { MoundInfo } from '@application/moundInfo';
 import type {
   AphidsInfo,
   FoodInfo,
@@ -5,6 +6,7 @@ import type {
   MoistureInfo,
   WasteInfo,
 } from '@application/SimulationPort';
+import { LABOR_BALANCE } from '@content/balance/labor';
 import { WASTE_BALANCE } from '@content/balance/waste';
 import type { WeatherKind } from '@domain/climate/Weather';
 import { SeededRng } from '@domain/core/SeededRng';
@@ -30,6 +32,7 @@ import { Backdrop } from '@view3d/scene/Backdrop';
 import type { Rgb } from '@view3d/scene/daylight';
 import { gardenDecor } from './gardenDecor';
 import { placeGrassTufts } from './grassPlacement';
+import { MOUND_GRASS, MOUND_SAME, MoundMirror } from './MoundMirror';
 import { groundWetArea } from './wetAreas';
 
 /** Grass grows beyond the patch edge and thins out until here, so the lawn has no hard edge. */
@@ -74,7 +77,10 @@ export class GardenLayer {
   readonly #midden: MiddenView;
   readonly #picker: GroundPicker;
   readonly #backdrop: Backdrop;
-  readonly #grass: GrassField | null;
+  #grass: GrassField | null;
+  readonly #ground: GardenGround;
+  readonly #grassLevel: GrassLevel;
+  readonly #mound: MoundMirror;
   #windSeconds = 0;
 
   constructor(
@@ -84,6 +90,9 @@ export class GardenLayer {
     options: { readonly grass: GrassLevel; readonly haze: Rgb },
   ) {
     const blueprint = ground.blueprint;
+    this.#ground = ground;
+    this.#grassLevel = options.grass;
+    this.#mound = new MoundMirror(ground, LABOR_BALANCE.dig.mound.recentPellets);
     const heightAt = (x: number, z: number) => ground.terrain.heightAt(x, z);
     this.#terrain = new TerrainView(
       buildTerrainMesh(ground),
@@ -117,6 +126,21 @@ export class GardenLayer {
     this.#aphids.sync(sources.aphids());
     this.#marks.sync(sources.marks());
     this.#midden.sync(sources.waste());
+  }
+
+  /**
+   * The mound the diggers raise (M3-01b): the ground takes the model's shape, the latest
+   * pellets lie on it, and the grass gives way where it went bare.
+   */
+  syncMound(info: MoundInfo | null): void {
+    const change = this.#mound.apply(info);
+    if (change === MOUND_SAME) return;
+    this.#terrain.updatePatch(buildTerrainMesh(this.#ground));
+    if (change !== MOUND_GRASS || !this.#grass) return;
+    this.object.remove(this.#grass.object);
+    this.#grass.dispose();
+    this.#grass = buildGrass(this.#ground, this.#grassLevel);
+    if (this.#grass) this.object.add(this.#grass.object);
   }
 
   /** The weather's rain, the morning's dew and the wet ground (M1-09, M1-12). */
@@ -161,6 +185,7 @@ export class GardenLayer {
     this.#weather.dispose();
     this.#backdrop.dispose();
     this.#grass?.dispose();
+    this.#mound.dispose();
   }
 
   #assemble(ants: RegionCrowd): void {
@@ -172,6 +197,7 @@ export class GardenLayer {
       this.#aphids.object,
       this.#marks.object,
       this.#midden.object,
+      this.#mound.pellets.object,
       this.#backdrop.object,
       ants.object,
       this.#weather.object,

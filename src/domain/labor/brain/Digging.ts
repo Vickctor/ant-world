@@ -43,6 +43,9 @@ export class Digging implements Errand {
   readonly #site: DigSite;
   /** The volume of a pellet (mm³). */
   readonly #pelletMm3: number;
+  /** The entrance as a position (x, y, z mm), and a reused one for where an ant stands. */
+  readonly #entrance: Float32Array;
+  readonly #at = new Float32Array(3);
 
   constructor(parts: {
     readonly kit: BrainKit;
@@ -51,6 +54,8 @@ export class Digging implements Errand {
     readonly trips: TripStats;
     readonly site: DigSite;
     readonly pelletMm3: number;
+    /** Where a pellet goes that is dropped before the ant is out (mm). */
+    readonly entrance: { readonly x: number; readonly z: number };
   }) {
     this.#kit = parts.kit;
     this.#allocator = parts.allocator;
@@ -58,6 +63,7 @@ export class Digging implements Errand {
     this.#trips = parts.trips;
     this.#site = parts.site;
     this.#pelletMm3 = parts.pelletMm3;
+    this.#entrance = Float32Array.of(parts.entrance.x, 0, parts.entrance.z);
   }
 
   /** To a voxel of the front no other digger is at; false when there is none to reach. */
@@ -146,12 +152,21 @@ export class Digging implements Errand {
     kit.goTo(i, STEP_TO_MOUND, REGION_SURFACE, kit.pick(ring));
   }
 
+  /** The pellet lies where the ant stands; one still in the nest goes by the entrance. */
+  #dropSoil(i: number): void {
+    const moves = this.#kit.moves;
+    const at = this.#at;
+    if (moves.region[i] === REGION_SURFACE) moves.position(i, at, 0);
+    else at.set(this.#entrance);
+    this.#ops.deposit(this.#pelletMm3, at[0] ?? 0, at[2] ?? 0);
+  }
+
   /** Drops the pellet on the mound; then back for another, or home. */
   #drop(i: number, ctx: BrainContext): void {
     const kit = this.#kit;
     const agents = kit.agents;
     if (agents.carryKind[i] === CARRY_SOIL_CODE) {
-      this.#ops.deposit(this.#pelletMm3);
+      this.#dropSoil(i);
       this.#trips.record('dig', Math.max(0, ctx.simMs - (agents.tripStart[i] ?? 0)));
     }
     agents.dropLoad(i);
@@ -171,7 +186,7 @@ export class Digging implements Errand {
   /** Gives the digging up, a pellet it holds still going to the mound. */
   #giveUp(i: number): void {
     const agents = this.#kit.agents;
-    if (agents.carryKind[i] === CARRY_SOIL_CODE) this.#ops.deposit(this.#pelletMm3);
+    if (agents.carryKind[i] === CARRY_SOIL_CODE) this.#dropSoil(i);
     agents.dropLoad(i);
     this.#kit.abort(i);
   }

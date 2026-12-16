@@ -1,5 +1,6 @@
 import type { SelectionController } from '@application/controllers/SelectionController';
 import type { DiggingInfo } from '@application/diggingInfo';
+import type { MoundInfo } from '@application/moundInfo';
 import type {
   AphidsInfo,
   BroodInfo,
@@ -84,6 +85,8 @@ export interface ClimateSources {
   readonly brood: () => BroodInfo | null;
   /** The player's dig marks (M3-01): their outlines on the cut face follow them. */
   readonly digging?: () => DiggingInfo | null;
+  /** The mound the diggers raise (M3-01b): the garden's ground follows it. */
+  readonly mound?: () => MoundInfo | null;
 }
 
 /**
@@ -283,6 +286,7 @@ export class GameScene {
     this.#garden.sync(this.#sources);
     this.#slice.syncBrood(this.#climate.brood());
     this.#slice.syncDigging(this.#climate.digging?.() ?? null);
+    this.#garden.syncMound(this.#climate.mound?.() ?? null);
     const kind = this.#climate.weather()?.kind ?? null;
     const day = this.#climate.day();
     if (this.#light.sync(day, kind, this.#switcher.visible === 'garden')) {

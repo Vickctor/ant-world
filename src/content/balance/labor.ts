@@ -109,6 +109,18 @@ export const LABOR_BALANCE = {
     ringMm: [6, 16],
     /** The player's marks: how many, how big, and the rows of roof they leave (voxels). */
     marks: { maxMarks: 6, maxAreaVoxels: 1_200, roofVoxels: 3 },
+    /**
+     * The mound (M3-01b): loose dry soil lies at about 37° (tangent 0.75); the hole's
+     * samples stay clear; the latest 300 pellets show as balls.
+     */
+    mound: {
+      reposeSlope: 0.75,
+      clearRadiusMm: 6,
+      settleSteps: 256,
+      recentPellets: 300,
+      /** The debug panel's soil: a small chamber's worth (800 voxels × 15 pellets). */
+      debugPellets: 12_000,
+    },
   },
   /**
    * Nursing the young and the queen (M2-02, ADR-0032): the youngest workers do it. How many

@@ -10,6 +10,8 @@ export interface GroundShape {
     readonly cells: number;
     readonly cellMm: number;
     heightAt(x: number, z: number): number;
+    /** The soil raised on the shape (M3-01b); none: nothing is. */
+    raisedAt?(x: number, z: number): number;
   };
   /** The continuous shape the grid samples, for smooth normals. */
   shapeHeight(x: number, z: number): number;
@@ -58,8 +60,12 @@ export function buildTerrainMesh(ground: GroundShape): TerrainMesh {
       positions[v * 3 + 1] = ground.terrain.heightAt(x, z);
       positions[v * 3 + 2] = z;
 
-      const hx = (ground.shapeHeight(x + e, z) - ground.shapeHeight(x - e, z)) / (2 * e);
-      const hz = (ground.shapeHeight(x, z + e) - ground.shapeHeight(x, z - e)) / (2 * e);
+      const hx =
+        (ground.shapeHeight(x + e, z) - ground.shapeHeight(x - e, z)) / (2 * e) +
+        raisedSlope(ground, x, z, cellMm, 0);
+      const hz =
+        (ground.shapeHeight(x, z + e) - ground.shapeHeight(x, z - e)) / (2 * e) +
+        raisedSlope(ground, x, z, cellMm, 1);
       const length = Math.hypot(hx, 1, hz);
       normals[v * 3] = -hx / length;
       normals[v * 3 + 1] = 1 / length;
@@ -70,6 +76,18 @@ export function buildTerrainMesh(ground: GroundShape): TerrainMesh {
     }
   }
   return { positions, normals, colors, indices: gridIndices(cells, cells, () => true) };
+}
+
+/** The raised soil's slope at (x, z) along x (`axis` 0) or z (1), over a cell each way. */
+function raisedSlope(ground: GroundShape, x: number, z: number, step: number, axis: 0 | 1): number {
+  const raisedAt = ground.terrain.raisedAt;
+  if (!raisedAt) return 0;
+  const terrain = ground.terrain;
+  const dx = axis === 0 ? step : 0;
+  const dz = axis === 1 ? step : 0;
+  return (
+    (raisedAt.call(terrain, x + dx, z + dz) - raisedAt.call(terrain, x - dx, z - dz)) / (2 * step)
+  );
 }
 
 /**

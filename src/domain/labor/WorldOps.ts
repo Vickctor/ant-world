@@ -8,6 +8,7 @@ import type { FoodTasting } from '../progress/MilestoneTracker';
 import { AIR, type SoilMaterialTable } from '../soil/SoilMaterial';
 import type { VoxelGrid } from '../soil/VoxelGrid';
 import type { AphidColonies } from '../world/AphidColony';
+import type { EntranceMound } from '../world/EntranceMound';
 import { FOOD_KINDS, type FoodKind, type FoodLoad } from '../world/FoodItem';
 import type { CarryMode, FoodKindBalance } from '../world/FoodSpawner';
 import type { SurfaceFood } from '../world/SurfaceFood';
@@ -49,8 +50,8 @@ export interface WorldOps {
    * the voxel is no soil that can be dug. Its last pellet takes the voxel out of the grid.
    */
   dig(cell: number): number;
-  /** Soil carried out drops on the mound by the entrance (mm³). */
-  deposit(mm3: number): void;
+  /** Soil carried out drops on the mound by the entrance (mm³), at (x, z) mm (M3-01b). */
+  deposit(mm3: number, x: number, z: number): void;
 }
 
 /** The nest's soil the diggers take (M3-01): the grid, the digging, how big a pellet is. */
@@ -60,6 +61,8 @@ export interface DigSoil {
   readonly digging: NestDigging;
   /** Pellets in one voxel. */
   readonly pelletsPerVoxel: number;
+  /** The mound the pellets raise (M3-01b); none: only counted. */
+  readonly mound?: EntranceMound | null;
 }
 
 /** What one kind of food is to the ants: how they carry it and how rich it is. */
@@ -224,9 +227,10 @@ export class ColonyWorldOps implements WorldOps {
     return (grid.voxelMm * grid.voxelMm * grid.voxelMm) / pelletsPerVoxel;
   }
 
-  deposit(mm3: number): void {
+  deposit(mm3: number, x: number, z: number): void {
     if (!(mm3 > 0)) return;
     this.#soil?.digging.deposit(mm3);
+    this.#soil?.mound?.deposit(mm3, x, z);
     this.tally.soilMm3 += mm3;
   }
 }

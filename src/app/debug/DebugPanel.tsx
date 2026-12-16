@@ -5,6 +5,7 @@ import type { DebugViewModel } from '@application/presenters/DebugPresenter';
 import type { LossesDebugViewModel } from '@application/presenters/LossesDebugPresenter';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
 import { BROOD_BALANCE } from '@content/balance/brood';
+import { LABOR_BALANCE } from '@content/balance/labor';
 import { WASTE_BALANCE } from '@content/balance/waste';
 import { useViewModel } from '@ui/hooks/useViewModel';
 import { t } from '@ui/i18n/t';
@@ -66,6 +67,7 @@ export function DebugPanel({ controller, view, losses, onNewColony, away }: Debu
           aphids={vm.aphids}
           onDrop={(kind) => controller.dropFood(kind)}
           onAddWaste={() => controller.addWaste(WASTE_BALANCE.debugAddMg)}
+          onAddSoil={() => controller.addSoil(LABOR_BALANCE.dig.mound.debugPellets)}
         />
       )}
       <StateGroup vm={vm} />

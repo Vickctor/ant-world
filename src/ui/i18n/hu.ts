@@ -756,6 +756,8 @@ export const hu = {
     wasteAmounts: 'a fészekben {nest} mg, a szemétdombon {midden} mg',
     addWaste: 'Hulladék a fészekbe',
     addWasteButton: '+{mg} mg',
+    addSoil: 'Föld a kupacra',
+    addSoilButton: 'Egy kis kamrányi',
     aphids: 'Levéltetvek',
     aphidsKnown: '{count} tetű {plants} növényen, {honeydew} mg mézharmat vár',
     aphidsUnknown: '{count} tetű, még senki nem találta meg',

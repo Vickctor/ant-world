@@ -60,7 +60,11 @@ export interface NpcBrainParts {
   /** The aphids the tenders carry to a new plant (M2-08c). */
   readonly aphidMove: AphidMove;
   /** The front of the player's marked digging, and a pellet's volume (M3-01); null: none. */
-  readonly dig?: { readonly site: DigSite; readonly pelletMm3: number } | null;
+  readonly dig?: {
+    readonly site: DigSite;
+    readonly pelletMm3: number;
+    readonly entrance: { readonly x: number; readonly z: number };
+  } | null;
 }
 
 /**
@@ -103,9 +107,7 @@ export class NpcBrain {
     this.#tending = new Tending({ kit, allocator, planner, ops, carrying: aphidCarrying });
     this.#cleaning = new Cleaning({ kit, allocator, ops, trips });
     const dig = parts.dig ?? null;
-    this.#digging = dig
-      ? new Digging({ kit, allocator, ops, trips, site: dig.site, pelletMm3: dig.pelletMm3 })
-      : null;
+    this.#digging = dig ? new Digging({ kit, allocator, ops, trips, ...dig }) : null;
     const carrying = new BroodCarrying(kit);
     this.#nursing = new Nursing(kit, allocator, carrying);
     this.#farewell = new Farewell(kit);

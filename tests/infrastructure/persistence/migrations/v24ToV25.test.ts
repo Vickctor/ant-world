@@ -23,9 +23,9 @@ function asVersion24(save: SaveGame): unknown {
 }
 
 describe('V24_TO_V25', () => {
-  it('is the step from version 24 to 25, and the last of the chain', () => {
+  it('is the step from version 24 to 25, in the chain', () => {
     expect([V24_TO_V25.from, V24_TO_V25.to]).toEqual([24, 25]);
-    expect(MIGRATIONS.at(-1)).toBe(V24_TO_V25);
+    expect(MIGRATIONS).toContain(V24_TO_V25);
   });
 
   it('gives a version 24 colony no digging share, no digging trips and nothing marked', () => {

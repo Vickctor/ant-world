@@ -60,6 +60,8 @@ export type Command =
    * tried without waiting.
    */
   | { readonly type: 'DebugEmptyStores' }
+  /** Drops `pellets` of soil on the mound around the entrance (M3-01b), to watch it grow. */
+  | { readonly type: 'DebugAddSoil'; readonly pellets: number }
   /**
    * Debug (M2-03): wears ant `antId` as `days` biological days of work outside the nest would,
    * so old age can be watched.

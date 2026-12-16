@@ -42,6 +42,7 @@ import type { SoilMaterialTable } from '@domain/soil/SoilMaterial';
 import type { VoxelGrid } from '@domain/soil/VoxelGrid';
 import type { SpeciesProfile } from '@domain/species/SpeciesProfile';
 import type { AphidColonies } from '@domain/world/AphidColony';
+import { EntranceMound } from '@domain/world/EntranceMound';
 import type { GardenGround } from '@domain/world/GardenGround';
 import type { MarkRegistry } from '@domain/world/MarkRegistry';
 import type { PlantNav } from '@domain/world/PlantNav';
@@ -102,6 +103,8 @@ export interface ColonyWork {
   readonly aphidSeats: readonly Float32Array[];
   /** Where the diggers dig next (M3-01). */
   readonly dig: DigPlan;
+  /** The mound the soil carried out raises (M3-01b). */
+  readonly mound: EntranceMound;
   /** The ants (every NPC period) and the demand planner (every second). */
   readonly systems: readonly SimSystem[];
 }
@@ -119,7 +122,8 @@ export function createColonyLabor(input: ColonyLaborInput): ColonyWork {
   const labor = laborState(input, world);
   const planner = demandPlanner(input);
   const allocator = laborAllocator(input);
-  const ops = worldOps(input);
+  const mound = new EntranceMound(ground.terrain, ground.blueprint.entrance, MOUND);
+  const ops = worldOps(input, mound);
   const dig = digPlan(input, world.nest);
   const brain = colonyBrain(input, world, labor, { planner, places, allocator, ops, dig });
   // The live and the time-away labour see a decision note's shift alike (M2-06b).
@@ -157,6 +161,7 @@ export function createColonyLabor(input: ColonyLaborInput): ColonyWork {
     ),
     aphidSeats: world.plants.map((nav) => seatsOf(nav.stem)),
     dig,
+    mound,
     systems: [
       new NpcSystem(live, brainContext(input), WEATHER_BALANCE.shelter, input.pacer, directives),
       new LaborPlanSystem(labor, planner, dig),
@@ -230,8 +235,11 @@ function laborAllocator(input: ColonyLaborInput): LaborAllocator {
   );
 }
 
+/** How the mound around the entrance grows (M3-01b). */
+const MOUND = LABOR_BALANCE.dig.mound;
+
 /** The one gate the colony's work changes the world through, live and away. */
-function worldOps(input: ColonyLaborInput): ColonyWorldOps {
+function worldOps(input: ColonyLaborInput, mound: EntranceMound): ColonyWorldOps {
   const { colony } = input;
   return new ColonyWorldOps(
     input.food,
@@ -246,6 +254,7 @@ function worldOps(input: ColonyLaborInput): ColonyWorldOps {
       materials: input.materials,
       digging: input.digging,
       pelletsPerVoxel: PELLETS_PER_VOXEL,
+      mound,
     },
   );
 }
@@ -312,7 +321,7 @@ function colonyBrain(
     },
     rng: input.rng,
     aphidMove: gardenAphidMove(),
-    dig: { site: shared.dig, pelletMm3: PELLET_MM3 },
+    dig: { site: shared.dig, pelletMm3: PELLET_MM3, entrance: input.ground.blueprint.entrance },
   });
 }
 
