@@ -26,24 +26,7 @@ export function GameScreen(props: GameScreenProps) {
         hud={game.hud}
         view={picking ? { presenter: game.viewPresenter, controller: game.views } : undefined}
         antCard={picking ? { presenter: game.antCard, selection: game.selection } : undefined}
-        chamber={
-          picking
-            ? { card: game.chamber.presenter, controller: game.chamber.controller }
-            : undefined
-        }
-        directives={
-          picking
-            ? {
-                panel: game.directivesPresenter,
-                controller: game.directives,
-                dig: {
-                  panel: game.digging.presenter,
-                  controller: game.digging.controller,
-                  onArm: () => game.views.show('slice'),
-                },
-              }
-            : undefined
-        }
+        {...(picking && nestProps(game))}
         settings={{
           settings: game.settingsPresenter,
           controller: game.settings,
@@ -79,6 +62,20 @@ export function GameScreen(props: GameScreenProps) {
       )}
     </>
   );
+}
+
+/** What is picked and marked in the 3D view: the chambers, the work split, the digging. */
+function nestProps(game: GameContainer): Pick<AppProps, 'chamber' | 'suggestion' | 'directives'> {
+  const dig = {
+    panel: game.digging.presenter,
+    controller: game.digging.controller,
+    onArm: () => game.views.show('slice'),
+  };
+  return {
+    chamber: { card: game.chamber.presenter, controller: game.chamber.controller },
+    suggestion: { source: game.journal.chamberSuggestion, ...dig },
+    directives: { panel: game.directivesPresenter, controller: game.directives, dig },
+  };
 }
 
 /** The journal's pages and the field journal, from the game's presenters. */

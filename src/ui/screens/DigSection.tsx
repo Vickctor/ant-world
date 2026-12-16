@@ -2,7 +2,7 @@ import type { DigController } from '@application/controllers/DigController';
 import type { DigViewModel } from '@application/presenters/DigPresenter';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
 import type { ChamberPurpose } from '@domain/world/Zone';
-import { useEffect } from 'react';
+import { useDisarm } from '../hooks/useDisarm';
 import { useViewModel } from '../hooks/useViewModel';
 import { formatInteger } from '../i18n/format';
 import { t } from '../i18n/t';
@@ -28,16 +28,7 @@ export interface DigSectionProps {
 export function DigSection({ panel, controller, onArm, idle }: DigSectionProps) {
   const model = useViewModel(panel);
   const { armed } = model;
-  useEffect(() => {
-    if (!armed) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      event.preventDefault();
-      controller.arm(null);
-    };
-    window.addEventListener('keydown', onKey, true);
-    return () => window.removeEventListener('keydown', onKey, true);
-  }, [armed, controller]);
+  useDisarm(armed !== null, controller);
   if (!model.available) return null;
   const arm = (purpose: ChamberPurpose) => {
     if (armed === purpose) {

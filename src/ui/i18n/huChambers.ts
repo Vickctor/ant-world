@@ -42,4 +42,17 @@ export const HU_CHAMBERS = {
       full: 'Tele van. Ha minden készletkamra megtelik, a hangyák nem hoznak többet belőle.',
     },
   },
+  /** The line suggesting a new chamber (M3-02d). */
+  suggest: {
+    label: 'Javaslat új kamrára',
+    reason: {
+      brood:
+        'Zsúfoltak a fiókakamrák, ezért a királynő kevesebbet petézik. Jól jönne egy új fiókakamra.',
+      sugar: 'Megtelt a készletkamra, több cukor nem fér el. Jól jönne egy új készletkamra.',
+      protein: 'Megtelt a készletkamra, több fehérje nem fér el. Jól jönne egy új készletkamra.',
+    },
+    mark: 'Kijelölöm a helyét',
+    notNow: 'Most nem',
+    notNowHint: 'Csak akkor szólunk újra, ha közben felszabadult a hely, és megint elfogyott.',
+  },
 } as const;

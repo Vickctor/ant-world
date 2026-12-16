@@ -508,9 +508,10 @@ A kert, a kolónia és az irányítás egy előre kiásott fészekkel készül e
   - Elfogadás: a foglaltság a fiókák tényleges számából jön; a zsúfoltság tényezője lépésméret-független (teszt); egy új fiókakamra kiásása után a petézés visszaáll (forgatókönyvteszt).
   - Kipróbálás: sok fiókát adsz hozzá, a kamra adatlapja zsúfoltat mutat, kijelölsz egy új kamrát, és a kiásása után a jelzés megszűnik.
   - Eredmény ([ADR-0056](adr/0056-kamrak-ferohelye-es-adatlapja.md)): `BroodChambers` (94 + 63 hely a kezdő fészekben, 70%-tól lassuló petézés), `StoreRoom` (119 mg cukor, 48 mg fehérje, külön-külön; teli raktárnál a munka vár), `ChamberCard`. A fészek 300 helye csak a kifejlett hangyákat számolja. Séma marad 27.
-- [ ] **M3-02d Javaslat új kamrára** · `m3-02d-suggest`
+- [x] **M3-02d Javaslat új kamrára** · `m3-02d-suggest`
   - Beszúrt lépés (a tulajdonos döntése, 2026-12-16): ha egy fiókakamra vagy a raktár megtelik (az M3-02c férőhelyéből és zsúfoltságából), egy hírsor javasolja, hogy a kolónia új kamrát ásna; a helyet a játékos választja. A kolónia magától nem ás.
   - Kipróbálás: sok fiókát adsz hozzá, megjelenik a hírsor, és egy új fiókakamra kijelölése után nem jön újra.
+  - Eredmény ([ADR-0059](adr/0059-javaslat-uj-kamrara.md)): `ChamberSuggestionPresenter` és `ChamberSuggestionCard`. A sor gombja a szeletre vált és elindítja a kijelölést; a „Most nem” a következő megtelésig elhallgattatja. Séma marad 28.
 - [ ] **M3-03 Távolléti ásás** · `m3-03-away-digging`
   - Az ásás a `ThroughputLabor`-ral a távollét alatt is halad, a kupac is nő.
   - Kipróbálás: egy időugrás után nagyobb a fészek és a kupac.

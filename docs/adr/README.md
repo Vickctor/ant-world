@@ -62,6 +62,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0056](0056-kamrak-ferohelye-es-adatlapja.md) | A kamrák férőhelye és adatlapja: zsúfolt fiókakamra lassítja a petézést, a készletkamra valódi korlát, a közelebbi kamra telik előbb | Elfogadva (M3-02c) |
 | [0057](0057-tetuistallo-es-napkamra.md) | Tetűistálló és napkamra: az eső lemossa a tetvek egy részét, a burok véd; a bábok a lapos kő alatt gyorsabban fejlődnek | Elfogadva (M3-02b) |
 | [0058](0058-kozzetetel-github-pagesen.md) | Közzététel GitHub Pagesen: a `main` zöld CI-ja után magától, visszaállás helyett javított verzióval | Elfogadva |
+| [0059](0059-javaslat-uj-kamrara.md) | Hírsor javasol új kamrát, ha a fiókák vagy az élelem helye elfogy; a helyet a játékos választja | Elfogadva (M3-02d) |
 
 ## Sablon
 

@@ -234,7 +234,7 @@ A királynőnek saját naplóoldala van (M2-07d, [ADR-0040](adr/0040-kronika-kir
 - **Talaj:** a fészekszelet talaja apró kockákból (voxelekből) áll, de simított, low-poly felületként látszik.
 - **Ásás:** a kolónia növekedésével a dolgozók maguk ássák az új járatokat és kamrákat. A kijelölt kamrahelyeket előnyben részesítik. A kiásott földet golyókban hordják ki, és az a bejárat körül kráterszerű kupacot képez.
 - **Láthatóság:** a fészek mindig a metszetsíkhoz ér, hogy látható legyen.
-- **Kamra-adatlap** (M3-02c, [ADR-0040](adr/0040-kronika-kiralyno-statisztika-vadaszat-es-kertreszek.md)): egy kamrára kattintva látszik, mire használja a kolónia, mennyi a férőhely és a foglaltság, milyen nedves és meleg. A zsúfolt fiókakamra lassítja a petézést, ezért az ásás és a kamrajelölés valódi döntés.
+- **Kamra-adatlap** (M3-02c, [ADR-0040](adr/0040-kronika-kiralyno-statisztika-vadaszat-es-kertreszek.md)): egy kamrára kattintva látszik, mire használja a kolónia, mennyi a férőhely és a foglaltság, milyen nedves és meleg. A zsúfolt fiókakamra lassítja a petézést, ezért az ásás és a kamrajelölés valódi döntés. Ha elfogy a hely, egy hírsor új kamrát javasol, a helyét a játékos választja (M3-02d, [ADR-0059](adr/0059-javaslat-uj-kamrara.md)).
 - **Stabilitás:** a tervezés már számol a talaj stabilitásával, hogy a későbbi beomlás-szabály ne tegye tönkre a meglévő fészkeket.
 
 ### Fajok
