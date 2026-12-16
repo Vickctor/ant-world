@@ -22,11 +22,20 @@ export const WORK_INDEX: Readonly<Record<WorkKind, number>> = {
   dig: 3,
 };
 
-export const SHARE_KINDS = ['forage', 'tend', 'clean', 'dig', 'scout', 'nurse', 'reserve'] as const;
+export const SHARE_KINDS = [
+  'forage',
+  'tend',
+  'clean',
+  'dig',
+  'scout',
+  'nurse',
+  'guard',
+  'reserve',
+] as const;
 /**
  * What the player splits the whole colony's workers into (M2-07f, ADR-0046): the four
- * works that take the ants out (digging since M3-01: its pellets go out), scouting, nursing the young and the queen, and the reserve resting in the
- * nest. The outside works come first, so a work kind's index is the same in both lists.
+ * works that take the ants out (digging since M3-01: its pellets go out), scouting, nursing the young and the queen, guarding the
+ * posts (MS-10), and the reserve resting in the nest. The outside works come first, so a work kind's index is the same in both lists.
  */
 export type ShareKind = (typeof SHARE_KINDS)[number];
 
@@ -38,7 +47,8 @@ export const SHARE_INDEX: Readonly<Record<ShareKind, number>> = {
   dig: 3,
   scout: 4,
   nurse: 5,
-  reserve: 6,
+  guard: 6,
+  reserve: 7,
 };
 
 /** The share kinds of the workers who go out: the four works and scouting. */

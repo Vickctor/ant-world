@@ -69,7 +69,7 @@ export const HU_CHRONICLE = {
       none: 'Farkaspók járt a kertben, de egyetlen hangyát sem kapott el.',
       caught: 'Farkaspók járt a kertben: {count} hangyát kapott el.',
       scared: 'Farkaspók járt a kertben: {count} hangyát ijesztett haza.',
-      driven: 'Az osztagod elűzött egy farkaspókot.',
+      driven: 'A hangyáid elűztek egy farkaspókot.',
     },
     peak: 'A kolóniában először él egyszerre {count} dolgozó.',
     rain: 'Eleredt az eső.',
@@ -96,7 +96,7 @@ export const HU_CHRONICLE = {
       'Egy nagy falat egészen elfogyott: a gyűjtők darabonként hordták haza, és a készletbe került.',
     hunt: 'A hangyák együtt erősebbek: körülvették, lefogták, és darabonként hordták haza. Egy élő rovar többszörösét adja annak a fehérjének, amit egy elhullott légy.',
     spider:
-      'A pók a magányos hangyákra vadászik; a csapatban járókat és a bejárat környékét elkerüli. A „Mindenki haza” riadó véd ellene, egy nagy osztag pedig el is űzheti.',
+      'A pók a magányos hangyákra vadászik; a csapatban járókat és a bejárat környékét elkerüli. A „Mindenki haza” riadó véd ellene, egy legalább 8 fős osztag vagy őrhely pedig el is űzheti.',
     peak: 'Ennyi dolgozó még sosem élt egyszerre a kolóniában. A létszám a fészek helyéig nőhet.',
     rain: 'Eső idején a hangyák a fészekben maradnak; az esőcseppekből ihatnak, és a föld nedvesebb lesz.',
     drought: 'Száraz időben a föld kiszárad, és a víz hamarabb fogyhat.',

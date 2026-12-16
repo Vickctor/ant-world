@@ -1,3 +1,4 @@
+import { isWatch } from '../guard/Post';
 import { STEP_FIGHT } from '../labor/AntAgents';
 import type { ColonyLabor } from '../labor/ColonyLabor';
 import { dropWork } from '../labor/dropWork';
@@ -63,6 +64,9 @@ export class HuntSystem implements SimSystem {
     for (const squad of squads.list) {
       if (squad.order.prey !== null && squad.size > 0) this.#hunt(context, squad, herd, labor);
     }
+    for (const { watch } of squads.guards?.posts ?? []) {
+      if (watch.order.prey !== null) this.#hunt(context, watch, herd, labor);
+    }
     // Backwards: a killed insect leaves the herd.
     for (let k = herd.items.length - 1; k >= 0; k--) {
       const prey = herd.items[k];
@@ -105,7 +109,10 @@ export class HuntSystem implements SimSystem {
       const { nearShare, mostWaitMs } = this.#balance;
       if (near < squad.size * nearShare && squad.waitedMs < mostWaitMs) return;
       squad.attacking = true;
-      context.events.emit({ type: 'HuntBegan', slot: squad.slot, prey: prey.kind });
+      // A guard post's fight is told when it is over (MS-10).
+      if (!isWatch(squad)) {
+        context.events.emit({ type: 'HuntBegan', slot: squad.slot, prey: prey.kind });
+      }
     }
     prey.harried = true;
     prey.ringed += near;

@@ -317,6 +317,7 @@ describe('LaborAllocator', () => {
       dig: 0,
       scout: 8,
       nurse: 25,
+      guard: 0,
       reserve: 67 - forage - tend - clean,
     });
 

@@ -14,7 +14,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 
 ## Hol tartunk
 
-**63 lépés kész a 97-ből, 34 van hátra az MVP-ig.** A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
+**65 lépés kész a 98-ból, 33 van hátra az MVP-ig.** A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
 
 | Mérföldkő | Kész | Hátra | Állapot |
 | --- | --- | --- | --- |
@@ -22,7 +22,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 | [M1 Élő kert](#m1--élő-kert-kész-fészekkel) | 12 | 0 | kész |
 | [M2 Kolónia, idő, fejlődés](#m2--kolónia-idő-fejlődés) | 21 | 0 | kész |
 | [M3 Ásó kolónia](#m3--ásó-kolónia) | 7 | 2 | a maradék az MS után jön |
-| [MS Stratégia](#ms--stratégia) | 12 | 21 | **folyamatban** |
+| [MS Stratégia](#ms--stratégia) | 14 | 20 | **folyamatban** |
 | [M4 Évszakok és alapítás](#m4--évszakok-és-alapítás) | 0 | 6 | az M3 maradéka után |
 | [M5 Hang, PWA, csiszolás → MVP](#m5--hang-pwa-csiszolás--mvp) | 0 | 5 | az utolsó |
 
@@ -30,7 +30,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 
 | # | Szakasz | Lépések | Mit ad a játékhoz |
 | --- | --- | --- | --- |
-| 1 | MS: Felderítés, utak, őrség **(következik)** | MS-10, MS-07 (az MS-04 és az MS-06 kész) | őrhelyek, riadók |
+| 1 | MS: Felderítés, utak, őrség **(következik)** | MS-07 (az MS-04, az MS-06 és az MS-10 kész) | riadók |
 | 2 | MS: Nagyobb kert | MS-02, MS-03 | mérés, majd nagyobb kertfolt |
 | 3 | MS: További veszélyek és csapatok | MS-12, MS-13, MS-14 | hálószövő pók, nagy dolgozók, csapatvezetők |
 | 4 | MS: Építés és terjeszkedés | MS-15 – MS-20 | fedett út, sánc és raktár, második bejárat, tetűfarmok, kertrészek |
@@ -638,9 +638,10 @@ A sorrend 2026-12-16-án változott ([ADR-0063](adr/0063-gyulekezo-a-szabad-hang
   - Távolléti pár: az út az útidőt rövidíti, amíg él.
   - Kipróbálás: utat rajzolsz a levéltetvekhez, és a fejők arra járnak; eső után eltűnik.
   - Eredmény ([ADR-0070](adr/0070-feromonut.md)): `Trail`, `TrailSystem`, `TrailLaying`, `awayTrails`, `TrailController`, `TrailSection`, `TrailView`; rajzolás húzással (U), szabad hangyák rakják le, a teherrel járók erősítik; séma 37.
-- [ ] **MS-10 Őrség és őrhelyek** · `ms-10-guards`
+- [x] **MS-10 Őrség és őrhelyek** · `ms-10-guards`
   - Nyolcadik arány, az „Őrség”; kijelölhető őrhelyek (bejárat, tetűtelep, út). Az őrök jeleznek, feltartanak, és az osztagokhoz elsőként csatlakoznak.
   - Kipróbálás: őrhelyet teszel a pitypanghoz, és az őrök ott állnak.
+  - Eredmény ([ADR-0071](adr/0071-orseg-es-orhelyek.md)): `Post`, `Guards`, `GuardSystem`, `GuardController`, `PostPresenter`, `PostSection`, `PostPointer`; közös létszám egyenlően elosztva, a pók küszöbe 12 helyett 8 hangya, a gyenge őrhely hazaüzen, az őrök elsőként mennek osztagba; séma 38.
 - [ ] **MS-07 Riadók** · `ms-07-alarms`
   - A „Mindenki haza” az MS-11-ben készül el. Itt: „Bejárat lezárása” (földdel eltömik, a kupackészletből; ez az M4-03 `SealEntrance` parancsa, ide előrehozva) és „Fiókák mentése” (a legmélyebb fiókakamrába); mindegyik lehűlési idővel és látható költséggel (áll a munka).
   - Kipróbálás: eső előtt lezáratod a bejáratot.

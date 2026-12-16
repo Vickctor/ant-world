@@ -136,6 +136,8 @@ interface Expected {
     readonly alarm?: number | null;
     /** From schema 37 (MS-06): the player's pheromone trails. */
     readonly trails?: unknown;
+    /** From schema 38 (MS-10): the guard posts and their guards. */
+    readonly guard?: unknown;
   };
   readonly marks?: {
     readonly nextId: number;
@@ -224,11 +226,14 @@ function withClean(shares: Readonly<Record<string, number>>): Readonly<Record<st
 
 /** A split from before M2-07f as the 21 → 22 migration turns it: the whole colony's. */
 function wholeColony(shares: Readonly<Record<string, number>>): Readonly<Record<string, number>> {
-  // From schema 25 (M3-01): an older split gets the digging share at 0%.
-  if ('nurse' in shares) return 'dig' in shares ? shares : { ...shares, dig: 0 };
+  // From schema 25 (M3-01) and 38 (MS-10): an older split digs and guards with 0%.
+  if ('nurse' in shares) return { dig: 0, guard: 0, ...shares };
   const old = withClean(shares);
   return outsideSplit(old.forage ?? 0, old.tend ?? 0, old.clean ?? 0);
 }
+
+/** The counted crew; before schema 38 (MS-10) without guards. */
+const withGuard = (crew: ShareTable): ShareTable => ({ ...crew, guard: crew.guard ?? 0 });
 
 /** The latest absence's summary; before schema 17 (M2-07) it earned no stamps. */
 function absenceOf(expected: Expected): unknown {
@@ -460,7 +465,7 @@ describe('golden saves', () => {
         ? {
             workShares: wholeColony(expected.directives.workShares),
             // From schema 29 (MS-01b); older splits are counted out at the first step.
-            crew: expected.directives.crew ?? null,
+            crew: expected.directives.crew ? withGuard(expected.directives.crew) : null,
             shift: expected.directives.shift ?? null,
             // From schema 30 (MS-05), where it was one rally.
             // Before schema 33 (MS-09) no squad hunted and nobody was hurt.
@@ -472,6 +477,8 @@ describe('golden saves', () => {
             alarm: expected.directives.alarm ?? null,
             // Before schema 37 (MS-06) there were no pheromone trails.
             trails: expected.directives.trails ?? [],
+            // Before schema 38 (MS-10) nobody stood guard.
+            guard: expected.directives.guard ?? { posts: [], called: [] },
           }
         : null,
     );
@@ -554,7 +561,7 @@ describe('golden saves', () => {
         .length ?? 0;
     const crew = expected.directives?.crew;
     expect(container.port.query({ type: 'Directives' })?.shares).toEqual(
-      new WorkShares(ratio as ShareTable, crew ?? null).crewOf(grown),
+      new WorkShares(ratio as ShareTable, crew ? withGuard(crew) : null).crewOf(grown),
     );
     expect(container.port.query({ type: 'Marks' })?.marks).toEqual(expected.marks?.marks ?? []);
     // …and weather and water: the saved ones, or a fresh start and the starting reserve before

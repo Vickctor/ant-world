@@ -63,6 +63,8 @@ export interface SquadsViewModel {
   readonly odds: HuntOdds | null;
   /** How many ants are free, and how many would go. */
   readonly free: number;
+  /** How many of those are guards at their posts: they are the first to go (MS-10). */
+  readonly guards: number;
   readonly count: number;
   /** The ants hurt in a hunt, resting in the nest. */
   readonly resting: number;
@@ -82,6 +84,7 @@ const NOTHING: SquadsViewModel = {
   planned: null,
   odds: null,
   free: 0,
+  guards: 0,
   count: 0,
   resting: 0,
   hunt: null,
@@ -154,6 +157,7 @@ export class SquadPresenter extends Presenter<SquadsViewModel> {
       planned: draft && (draft.prey ?? draft.food ?? 'place'),
       odds: draft?.prey ? oddsOf(draft.prey, going) : null,
       free: info.free,
+      guards: info.guards,
       count: going,
       resting: info.resting,
       hunt: this.#hunt?.news ?? null,

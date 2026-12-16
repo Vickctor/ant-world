@@ -116,7 +116,7 @@ export class TrailPresenter extends Presenter<TrailsViewModel> {
       trails: this.#cards,
       full: info.trails.length >= this.#rules.most,
       armed: this.#controller.armed,
-      free: (this.#port.query({ type: 'Squads' })?.free ?? 0) > 0,
+      free: (this.#port.query({ type: 'Squads' })?.idle ?? 0) > 0,
       news: this.#news?.news ?? null,
       rejection: this.#rejected?.reason ?? null,
     };

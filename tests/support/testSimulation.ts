@@ -4,6 +4,7 @@ import type { DomainEvent, EventSink } from '@domain/core/DomainEvent';
 import { RngStreams } from '@domain/core/RngStreams';
 import { SeededRng } from '@domain/core/SeededRng';
 import { type EpochMs, epochMs } from '@domain/core/units';
+import { NO_GUARD_HANDLERS } from '@domain/guard/guardCommandHandlers';
 import { Chronicle } from '@domain/journal/Chronicle';
 import { JOURNAL_COMMAND_HANDLERS } from '@domain/journal/journalCommandHandlers';
 import { WORK_SHARE_COMMAND_HANDLERS } from '@domain/labor/workShareCommandHandlers';
@@ -110,6 +111,7 @@ export function testCommandHandlers() {
     ...NO_GARDEN_MARK_HANDLERS,
     ...NO_SQUAD_HANDLERS,
     ...NO_TRAIL_HANDLERS,
+    ...NO_GUARD_HANDLERS,
     ...NO_PREY_HANDLERS,
     ...SIGHT_COMMAND_HANDLERS,
     ...NO_DIG_HANDLERS,

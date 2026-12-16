@@ -1,4 +1,5 @@
 import { distancePx, SquadFlags } from '@view3d/garden/SquadFlags';
+import { SQUAD_COLORS } from '@view3d/garden/squadColors';
 import { PerspectiveCamera, Vector3 } from '@view3d/gfx/three';
 import { describe, expect, it } from 'vitest';
 
@@ -14,7 +15,7 @@ describe('SquadFlags', () => {
   });
 
   it('is picked by its pole, and only while its squad is there', () => {
-    const flags = new SquadFlags(() => 0);
+    const flags = new SquadFlags(() => 0, SQUAD_COLORS);
     const camera = new PerspectiveCamera(40, 2, 1, 5_000);
     camera.position.set(0, 200, 300);
     camera.lookAt(0, 0, 0);

@@ -1,5 +1,6 @@
 import type { Colony } from '../colony/Colony';
 import { Queen } from '../colony/Queen';
+import { NO_GUARD } from '../guard/Guards';
 import { NO_MISSIONS } from '../missions/MissionLog';
 import { NO_OBSERVATIONS } from '../progress/ObservationLog';
 import type { VoxelGrid } from '../soil/VoxelGrid';
@@ -64,6 +65,7 @@ function saveDirectives({ shares, temporary, squads, trails }: SimState): SaveGa
     squads: squads?.data() ?? [],
     hurt: squads?.hurtAnts() ?? [],
     trails: trails?.data() ?? [],
+    guard: squads?.guards?.data() ?? NO_GUARD,
   };
 }
 

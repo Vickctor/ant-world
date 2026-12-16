@@ -1,6 +1,7 @@
 import type { ChamberController } from '@application/controllers/ChamberController';
 import type { ColonyController } from '@application/controllers/ColonyController';
 import type { DigController } from '@application/controllers/DigController';
+import type { GuardController } from '@application/controllers/GuardController';
 import type { SelectionController } from '@application/controllers/SelectionController';
 import type { SquadController } from '@application/controllers/SquadController';
 import type { TrailController } from '@application/controllers/TrailController';
@@ -22,6 +23,7 @@ import type {
 } from '@application/SimulationPort';
 import type { SnapshotBuffer } from '@application/SnapshotBuffer';
 import { SoilMeshSync } from '@application/soil/SoilMeshSync';
+import type { PostInfo } from '@application/squadsInfo';
 import { NEST_SLICE } from '@content/blueprints/nestSlice';
 import type { Unsubscribe } from '@domain/core/EventBus';
 import { ChunkLayout } from '@domain/soil/ChunkLayout';
@@ -39,8 +41,10 @@ import { RENDER_QUALITY } from '@view3d/gfx/QualityTier';
 import { type RenderBackend, RendererFactory } from '@view3d/gfx/RendererFactory';
 import type { WebGPURenderer } from '@view3d/gfx/three';
 import { type DragTool, firstTool } from './CameraInput';
+import { DigPointer } from './DigPointer';
 import { FoePointer } from './FoePointer';
 import { GameScene, type PreySources } from './GameScene';
+import { PostPointer } from './PostPointer';
 import { SquadPointer } from './SquadPointer';
 import { TrailPointer } from './TrailPointer';
 
@@ -80,6 +84,9 @@ export interface GameViewInput {
   readonly directives: ColonyController;
   /** The squads (MS-05b): a click on food plans one, on a flag or a member commands it. */
   readonly squads: SquadController;
+  /** The guard posts (MS-10): armed, a click on the garden marks one. */
+  readonly guards: GuardController;
+  readonly posts: () => readonly PostInfo[];
   /** The pheromone trails (MS-06): armed, a drag across the garden draws one. */
   readonly drawing: TrailController;
   readonly trails: () => TrailsInfo | null;
@@ -124,7 +131,10 @@ export class GameView {
   #stopTool: Unsubscribe = () => {};
   #stopDig: Unsubscribe = () => {};
   #stopSquads: Unsubscribe = () => {};
+  #stopGuards: Unsubscribe = () => {};
+  readonly #digPointer: DigPointer;
   readonly #squadPointer: SquadPointer;
+  readonly #postPointer: PostPointer;
   readonly #trailPointer: TrailPointer;
   readonly #foePointer: FoePointer;
   #settle: () => void = () => {};
@@ -138,10 +148,12 @@ export class GameView {
 
   constructor(input: GameViewInput) {
     this.#input = input;
+    this.#digPointer = new DigPointer(input.dig, () => this.#scene);
     this.#squadPointer = new SquadPointer(input.squads, input.selection);
+    this.#postPointer = new PostPointer(input.guards);
     this.#trailPointer = new TrailPointer(input.drawing, () => this.#scene);
     this.#foePointer = new FoePointer(input.prey.foes, input.squads, () => this.#scene);
-    this.dragTool = firstTool(this.#trailPointer, this.#digTool);
+    this.dragTool = firstTool(this.#trailPointer, this.#digPointer);
     this.#soil = new SoilMeshSync(
       input.nest,
       new ChunkLayout(input.nest, NEST_SLICE.chunkVoxels),
@@ -196,6 +208,7 @@ export class GameView {
         zones: this.#input.zones,
         squads: () => this.#squadsShown(),
         trails: this.#input.trails,
+        posts: this.#input.posts,
       },
       quality,
       this.#input.prey,
@@ -208,6 +221,9 @@ export class GameView {
     this.#stopSquads = this.#input.squads.onChange(() => {
       const { armed, selected } = this.#input.squads;
       if (!armed && selected === null) scene.aimMark(null);
+    });
+    this.#stopGuards = this.#input.guards.onChange(() => {
+      if (!this.#input.guards.armed) scene.aimMark(null);
     });
     this.#stopDig = this.#input.dig.onChange(() => {
       if (!this.#input.dig.armed) scene.aimDig(null);
@@ -255,6 +271,7 @@ export class GameView {
       if (point) directives.placeMark(point[0] ?? 0, point[1] ?? 0);
       return;
     }
+    if (this.#postPointer.tap(scene, ndcX, ndcY)) return;
     if (this.#squadPointer.tap(scene, ndcX, ndcY)) return;
     this.#open(scene, ndcX, ndcY);
   };
@@ -287,15 +304,15 @@ export class GameView {
     const scene = this.#scene;
     if (!scene) return '';
     this.#foePointer.hover(ndcX, ndcY);
-    if (this.#input.dig.armed) return this.#aimDig(scene, ndcX, ndcY);
-    const drawing = this.#trailPointer.hover(ndcX, ndcY);
-    if (drawing) return drawing;
+    const tooled = this.#digPointer.hover(ndcX, ndcY) ?? this.#trailPointer.hover(ndcX, ndcY);
+    if (tooled) return tooled;
     const { tool } = this.#input.directives;
     if (tool) {
       scene.aimMark(tool, ndcX, ndcY, this.#input.markRadiusMm);
       return scene.pickGround(ndcX, ndcY) ? 'crosshair' : 'not-allowed';
     }
-    const aiming = this.#squadPointer.hover(scene, ndcX, ndcY);
+    const aiming =
+      this.#postPointer.hover(scene, ndcX, ndcY) ?? this.#squadPointer.hover(scene, ndcX, ndcY);
     if (aiming) return aiming;
     const over =
       scene.pick(ndcX, ndcY) >= 0 ||
@@ -305,12 +322,6 @@ export class GameView {
       this.#overFood(scene, ndcX, ndcY);
     return over ? 'pointer' : '';
   };
-
-  #aimDig(scene: GameScene, ndcX: number, ndcY: number): HoverCursor {
-    const voxel = scene.pickVoxel(ndcX, ndcY);
-    scene.aimDig(voxel ? this.#input.dig.aimAt(voxel[0] ?? 0, voxel[1] ?? 0) : null);
-    return voxel ? 'crosshair' : 'not-allowed';
-  }
 
   #overFood(scene: GameScene, ndcX: number, ndcY: number): boolean {
     const point = scene.pickGround(ndcX, ndcY);
@@ -322,32 +333,6 @@ export class GameView {
     if (!voxel) return false;
     return (this.#input.chambers?.at(voxel[0] ?? 0, voxel[1] ?? 0) ?? null) !== null;
   }
-
-  /**
-   * The chamber tool (M3-02): armed, the chamber's outline follows the pointer over the slice's
-   * cut face, and letting go of a press marks it there.
-   */
-  readonly #digTool: DragTool = {
-    begin: (ndcX, ndcY) => {
-      const scene = this.#scene;
-      const voxel = scene?.pickVoxel(ndcX, ndcY);
-      if (!scene || !voxel || !this.#input.dig.begin(voxel[0] ?? 0, voxel[1] ?? 0)) return false;
-      scene.aimDig(this.#input.dig.draft);
-      return true;
-    },
-    move: (ndcX, ndcY) => {
-      const scene = this.#scene;
-      const voxel = scene?.pickVoxel(ndcX, ndcY);
-      if (!scene || !voxel) return;
-      this.#input.dig.drag(voxel[0] ?? 0, voxel[1] ?? 0);
-      scene.aimDig(this.#input.dig.draft);
-    },
-    end: (ndcX, ndcY) => {
-      this.#digTool.move(ndcX, ndcY);
-      this.#input.dig.finish();
-      this.#scene?.aimDig(null);
-    },
-  };
 
   /** The pointer left the scene: no mark preview. */
   readonly leave = (): void => {
@@ -375,6 +360,7 @@ export class GameView {
     this.#stopTool();
     this.#stopDig();
     this.#stopSquads();
+    this.#stopGuards();
     this.#input.views.attach(null);
     this.#soil.dispose();
     this.#meshing.dispose();

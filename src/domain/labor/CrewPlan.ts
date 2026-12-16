@@ -69,7 +69,7 @@ export class CrewPlan {
     return this.#crew[SHARE_INDEX.nurse] ?? 0;
   }
 
-  /** Workers resting in the nest: the reserve left in, and the outside workers held in. */
+  /** Workers resting in the nest: the reserve left in, and the outside workers and guards held in. */
   get resting(): number {
     return (this.#crew[SHARE_INDEX.reserve] ?? 0) - this.#helpers + this.#held;
   }
@@ -113,8 +113,13 @@ export class CrewPlan {
     this.#weights[into] = (this.#weights[into] ?? 0) + this.#helpers;
     total += this.#helpers;
     this.#outside = sheltering || total === 0 ? 0 : Math.max(1, Math.round(total * outsideShare));
-    this.#held = total - this.#outside;
+    this.#held = total - this.#outside + this.#guardsIn(sheltering);
     apportion(this.#outside, this.#weights, OUTSIDE_KINDS, this.#out, this.#scratch);
+  }
+
+  /** The guards keep to their posts at night too, but not in rain (MS-10). */
+  #guardsIn(sheltering: boolean): number {
+    return sheltering ? (this.#crew[SHARE_INDEX.guard] ?? 0) : 0;
   }
 
   #same(workers: number, shares: WorkShares, c: CrewConditions): boolean {

@@ -11,7 +11,6 @@ import {
   Vector3,
 } from '../gfx/three';
 import type { HeightAt } from '../picking/GroundPicker';
-import { SQUAD_COLORS } from './squadColors';
 
 /** The pole and the pennant (mm): over the grass, and seen from the garden's far view. */
 const POLE_MM = 46;
@@ -38,7 +37,8 @@ export interface ViewportPx {
 }
 
 /**
- * A flag where each of the player's squads was sent (MS-05b, ADR-0064), in the squad's colour.
+ * A flag where each of the player's squads was sent (MS-05b, ADR-0064), in the squad's colour, and
+ * where a guard post is (MS-10).
  * Drawn over the grass, so it always shows; a click on it picks the squad. Two draws each.
  */
 export class SquadFlags {
@@ -51,12 +51,13 @@ export class SquadFlags {
   readonly #a = new Vector3();
   readonly #b = new Vector3();
 
-  constructor(heightAt: HeightAt) {
+  /** `colors`: a flag for each slot, from 1. */
+  constructor(heightAt: HeightAt, colors: readonly Color[]) {
     this.#heightAt = heightAt;
     this.object.name = 'SquadFlags';
     this.#pole.translate(0, POLE_MM / 2, 0);
     const wood = material(new Color(POLE_COLOR));
-    const cloths = SQUAD_COLORS.map(material);
+    const cloths = colors.map(material);
     this.#materials = [wood, ...cloths];
     this.#flags = cloths.map((cloth) => {
       const flag = new Group();

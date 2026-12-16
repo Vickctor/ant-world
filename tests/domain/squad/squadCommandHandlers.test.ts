@@ -14,8 +14,8 @@ function setup(crew = 5) {
   const squads = new Squads([]);
   const free = () => crew - squads.size;
   const recruits = {
-    free,
-    pick: (_: unknown, count: number) =>
+    forSquad: free,
+    pickSquad: (_: unknown, count: number) =>
       [11, 12, 13, 14, 15].filter((id) => !squads.has(id)).slice(0, Math.min(count, free())),
   } as unknown as SquadRecruits;
   const food = { byId: (id: number) => (id === 7 ? { id, x: 30, z: 40 } : null) };

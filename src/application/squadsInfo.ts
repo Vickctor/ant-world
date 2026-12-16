@@ -41,11 +41,35 @@ export interface SquadInfo {
 export interface SquadsInfo {
   /** Changes when a squad is formed, sent elsewhere or ends, and when it loses an ant. */
   readonly version: number;
-  /** The ants in no work, in no squad and laying no trail: those a new squad can have. */
+  /** The ants in no work, in no squad and laying no trail. */
+  readonly idle: number;
+  /** The guards at their posts, who can be called into a squad (MS-10). */
+  readonly guards: number;
+  /** Those a new squad can have: the idle ones and the guards. */
   readonly free: number;
   /** The ants hurt in a hunt, resting in the nest (MS-09): in no squad, but not free. */
   readonly resting: number;
   readonly squads: readonly SquadInfo[];
+  /** The guard posts (MS-10), the entrance's too while none is marked. */
+  readonly posts: readonly PostInfo[];
+}
+
+/** A guard post (MS-10): where it is and who keeps it. */
+export interface PostInfo {
+  /** 1 … the most the player may mark; 0: the entrance's. */
+  readonly slot: number;
+  readonly x: number;
+  readonly z: number;
+  readonly radiusMm: number;
+  readonly guards: number;
+  /** How many of them are in its circle now. */
+  readonly arrived: number;
+  /** Its guards now in a squad of the player's. */
+  readonly called: number;
+  /** Its guards go for the spider. */
+  readonly fighting: boolean;
+  /** Why they rest in the nest now; null when they are out. */
+  readonly rest: SquadRest | null;
 }
 
 /** A squad's ant at most this far outside the circle is there (mm): it stands where it can. */
@@ -77,12 +101,28 @@ export class SquadAnswers {
     }
     this.#count(squads);
     const reserve = shares.crewOf(colony.population.countBy('worker')).reserve;
+    const idle = Math.max(0, reserve - squads.size - (trails?.size ?? 0));
+    const guards = squads.guards ? squads.guards.size - squads.guards.called : 0;
     return {
       version: squads.version,
       resting: squads.resting,
-      free: Math.max(0, reserve - squads.size - (trails?.size ?? 0)),
+      ...{ idle, guards, free: idle + guards },
       squads: squads.list.map((squad) => this.#squad(squad, squads.sheltering)),
+      posts: this.#posts(squads),
     };
+  }
+
+  #posts({ guards, sheltering }: Squads): readonly PostInfo[] {
+    return (guards?.posts ?? []).map((post) => {
+      const { slot, x, z, watch } = post;
+      return {
+        ...{ slot, x, z, radiusMm: guards?.rules.radiusMm ?? 0, guards: watch.size },
+        arrived: this.#there.get(watch.slot) ?? 0,
+        called: (guards?.belonging(post) ?? 0) - watch.size,
+        fighting: watch.order.prey !== null,
+        rest: this.#rest(watch, sheltering),
+      };
+    });
   }
 
   #squad(squad: Squad, sheltering: boolean): SquadInfo {
@@ -117,7 +157,7 @@ export class SquadAnswers {
   /** Counts the ants in their squads' circles. */
   #count(squads: Squads): void {
     this.#there.clear();
-    if (squads.size === 0) return;
+    if (squads.list.length === 0 && !squads.guards?.size) return;
     const { agents, moves } = this.#labor;
     for (let i = 0; i < agents.count; i++) {
       const squad = squads.of(agents.ids[i] ?? 0);

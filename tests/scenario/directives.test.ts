@@ -310,8 +310,26 @@ describe('the player’s directives', () => {
     () => {
       const { game, frames } = boot();
       const daysLeft = () => game.port.query({ type: 'Needs' })?.sugar.bioDaysLeft ?? 0;
-      const rest = { forage: 10, tend: 5, clean: 5, dig: 0, scout: 5, nurse: 15, reserve: 60 };
-      const none = { forage: 30, tend: 20, clean: 10, dig: 0, scout: 5, nurse: 35, reserve: 0 };
+      const rest = {
+        forage: 10,
+        tend: 5,
+        clean: 5,
+        dig: 0,
+        scout: 5,
+        nurse: 15,
+        guard: 0,
+        reserve: 60,
+      };
+      const none = {
+        forage: 30,
+        tend: 20,
+        clean: 10,
+        dig: 0,
+        scout: 5,
+        nurse: 35,
+        guard: 0,
+        reserve: 0,
+      };
       assignSplit(game.port, none);
       frames.frames(2 * FPS);
       const working = daysLeft();

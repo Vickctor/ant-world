@@ -99,6 +99,17 @@ export class Squad {
     if (this.#order.awake) this.#order = { ...this.#order, awake: false };
   }
 
+  /** One more ant, for a guard post's watch (MS-10). */
+  add(antId: number): void {
+    this.#ants.add(antId);
+    this.#sent++;
+  }
+
+  /** An ant leaves for elsewhere: it is not lost. */
+  leave(antId: number): void {
+    if (this.#ants.delete(antId)) this.#sent--;
+  }
+
   remove(antId: number): void {
     this.#ants.delete(antId);
   }

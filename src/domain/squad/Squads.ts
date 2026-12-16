@@ -1,4 +1,5 @@
 import type { Hashable, StateHasher } from '../core/StateHasher';
+import type { Guards } from '../guard/Guards';
 import { Squad, type SquadData, type SquadOrder } from './Squad';
 
 export const SQUAD_END_REASONS = ['done', 'disbanded', 'lost'] as const;
@@ -24,6 +25,8 @@ export interface HurtAnt {
 export class Squads implements Hashable {
   /** In the order of their slots. */
   readonly #list: Squad[] = [];
+  /** The guard posts (MS-10): their watches are squads of the colony's own. */
+  readonly guards: Guards | null;
   readonly #byAnt = new Map<number, Squad>();
   /** The hurt ants (MS-09), by when they are well again: in no squad, but not free either. */
   readonly #hurt = new Map<number, number>();
@@ -34,7 +37,12 @@ export class Squads implements Hashable {
    */
   sheltering = false;
 
-  constructor(saved: readonly SquadData[], hurt: readonly HurtAnt[] = []) {
+  constructor(
+    saved: readonly SquadData[],
+    hurt: readonly HurtAnt[] = [],
+    guards: Guards | null = null,
+  ) {
+    this.guards = guards;
     for (const data of saved) this.form(data);
     for (const { ant, until } of hurt) this.hurt(ant, until);
     this.#version = 0;
@@ -49,9 +57,12 @@ export class Squads implements Hashable {
     return this.#list;
   }
 
-  /** The ants in all squads, and the hurt ones resting in the nest: none of them is free. */
+  /**
+   * The ants in all squads, and the hurt ones resting in the nest: none of them is free. The
+   * guards called into squads are not of these: they were not free before either (MS-10).
+   */
   get size(): number {
-    return this.#byAnt.size + this.#hurt.size;
+    return this.#byAnt.size + this.#hurt.size - (this.guards?.called ?? 0);
   }
 
   /** The hurt ants resting in the nest (MS-09). */
@@ -59,9 +70,9 @@ export class Squads implements Hashable {
     return this.#hurt.size;
   }
 
-  /** Whether ant `antId` is in a squad, or rests hurt: it does no work of the colony's. */
+  /** Whether ant `antId` is in a squad, stands guard, or rests hurt: it does no other work. */
   has(antId: number): boolean {
-    return this.#byAnt.has(antId) || this.#hurt.has(antId);
+    return this.#byAnt.has(antId) || this.#hurt.has(antId) || (this.guards?.has(antId) ?? false);
   }
 
   /** Whether ant `antId` rests hurt, or frightened by the spider (MS-11). */
@@ -69,9 +80,20 @@ export class Squads implements Hashable {
     return this.#hurt.has(antId);
   }
 
-  /** The squad ant `antId` is in. */
+  /** The squad ant `antId` is in, or its guard post's watch. */
   of(antId: number): Squad | null {
+    return this.#byAnt.get(antId) ?? this.guards?.of(antId) ?? null;
+  }
+
+  /** The player's squad ant `antId` is in: a called guard's too. */
+  player(antId: number): Squad | null {
     return this.#byAnt.get(antId) ?? null;
+  }
+
+  /** The player's squads and the watches after insect `prey`. */
+  hunting(prey: number): Squad[] {
+    const watches = this.guards?.posts.map((post) => post.watch) ?? [];
+    return [...this.#list, ...watches].filter(({ order }) => order.prey === prey);
   }
 
   bySlot(slot: number): Squad | null {
@@ -94,12 +116,17 @@ export class Squads implements Hashable {
   form(data: SquadData): void {
     if (this.bySlot(data.slot)) throw new RangeError(`Squad ${data.slot} is there already`);
     for (const id of data.ants) {
-      if (this.has(id)) throw new RangeError(`Ant ${id} is in a squad already`);
+      if (this.#byAnt.has(id) || this.#hurt.has(id)) {
+        throw new RangeError(`Ant ${id} is in a squad already`);
+      }
     }
     const squad = new Squad(data);
     this.#list.push(squad);
     this.#list.sort((a, b) => a.slot - b.slot);
-    for (const id of data.ants) this.#byAnt.set(id, squad);
+    for (const id of data.ants) {
+      this.#byAnt.set(id, squad);
+      this.guards?.call(id);
+    }
     this.#version++;
   }
 
@@ -115,21 +142,32 @@ export class Squads implements Hashable {
     if (at < 0) return;
     this.#list.splice(at, 1);
     for (const id of squad.ants) this.#byAnt.delete(id);
+    this.#release();
     this.#version++;
   }
 
-  /** Ant `antId` is out of its squad: it died, or found no way there. */
+  /** Ant `antId` found no way there: out of its squad, or of its post's watch. */
   drop(antId: number): void {
     const squad = this.#byAnt.get(antId);
-    if (!squad) return;
+    if (!squad) {
+      this.guards?.drop(antId);
+      return;
+    }
     squad.remove(antId);
     this.#byAnt.delete(antId);
+    this.#release();
     this.#version++;
+  }
+
+  /** Ant `antId` is dead, or unfit for it: in no squad, and no guard. */
+  lose(antId: number): void {
+    this.guards?.drop(antId);
+    if (this.#byAnt.has(antId)) this.drop(antId);
   }
 
   /** Ant `antId` was hurt (MS-09): out of its squad, it rests until garden time `until`. */
   hurt(antId: number, until: number): void {
-    this.drop(antId);
+    this.lose(antId);
     this.#hurt.set(antId, until);
     this.#version++;
   }
@@ -141,8 +179,13 @@ export class Squads implements Hashable {
 
   /** Drops the ants that `alive` says are gone. */
   keep(alive: (antId: number) => boolean): void {
-    for (const id of this.#byAnt.keys()) if (!alive(id)) this.drop(id);
+    for (const id of this.#byAnt.keys()) if (!alive(id)) this.lose(id);
     for (const id of this.#hurt.keys()) if (!alive(id)) this.#unhurt(id);
+  }
+
+  /** The called guards no squad has any more go back to their posts. */
+  #release(): void {
+    this.guards?.comeBack((ant) => this.#byAnt.has(ant));
   }
 
   #unhurt(antId: number): void {

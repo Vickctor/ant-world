@@ -9,6 +9,7 @@ import type { DepartedAnt } from '../colony/Departed';
 import type { SavedHardship } from '../colony/Hardship';
 import type { WasteAmounts } from '../colony/Waste';
 import type { RngState } from '../core/Rng';
+import type { GuardData } from '../guard/Guards';
 import type { SavedChronicle } from '../journal/Chronicle';
 import type { SavedLabor } from '../labor/ColonyLabor';
 import type { ShareTable } from '../labor/WorkShares';
@@ -39,7 +40,7 @@ import type { SystemTiming } from './SystemScheduler';
  * refused (ADR-0018). Raising it needs a migration and a golden save of the old version
  * (`tests/golden-saves`).
  */
-export const SAVE_SCHEMA_VERSION = 37;
+export const SAVE_SCHEMA_VERSION = 38;
 
 /**
  * The whole model as plain data: what `serialize` writes and `hydrate` reads. Typed arrays
@@ -92,6 +93,8 @@ export interface SavedDirectives {
   readonly hurt: readonly HurtAnt[];
   /** The player's pheromone trails (schema 37, MS-06). */
   readonly trails: readonly TrailData[];
+  /** The guard posts and their guards (schema 38, MS-10). */
+  readonly guard: GuardData;
 }
 
 export interface SavedTime {

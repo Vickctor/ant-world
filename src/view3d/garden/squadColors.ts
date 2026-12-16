@@ -10,5 +10,9 @@ export const SQUAD_COLORS: readonly Color[] = [
   new Color(0xfa8c1f),
 ];
 
+/** The guard posts' colour, apart from the squads' and the trails', one for each post there can be (MS-10, ADR-0071). */
+export const POST_COLOR = new Color(0xf2e04a);
+export const POST_COLORS: readonly Color[] = [POST_COLOR, POST_COLOR, POST_COLOR];
+
 export const squadColor = (slot: number): Color =>
   SQUAD_COLORS[(slot - 1) % SQUAD_COLORS.length] ?? new Color(1, 1, 1);

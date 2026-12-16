@@ -19,6 +19,7 @@ export class DirectiveLens {
     clean: 0,
     dig: 0,
     scout: 0,
+    guard: 0,
     nurse: 0,
     reserve: 0,
   };

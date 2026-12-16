@@ -144,9 +144,17 @@ export class WorkShares implements Hashable {
   }
 
   hashInto(hasher: StateHasher): void {
-    for (let k = 0; k < KINDS; k++) hasher.uint32(this.#ratio[k] ?? 0);
+    for (let k = 0; k < KINDS; k++) if (this.#hashes(k)) hasher.uint32(this.#ratio[k] ?? 0);
     hasher.uint32(this.#counted ? 1 : 0);
-    for (let k = 0; k < KINDS; k++) hasher.uint32(this.#counted ? (this.#crew[k] ?? 0) : 0);
+    for (let k = 0; k < KINDS; k++) {
+      if (this.#hashes(k)) hasher.uint32(this.#counted ? (this.#crew[k] ?? 0) : 0);
+    }
+  }
+
+  /** A colony without guards hashes as before there were any (MS-10). */
+  #hashes(k: number): boolean {
+    const guard = SHARE_INDEX.guard;
+    return k !== guard || (this.#ratio[guard] ?? 0) + (this.#crew[guard] ?? 0) > 0;
   }
 }
 

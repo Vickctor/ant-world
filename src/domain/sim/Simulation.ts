@@ -314,6 +314,8 @@ export class Simulation {
 /** The squads and the trails, only where there are any: a game without hashes as before. */
 function hashOrders(hasher: StateHasher, { squads, trails }: SimState): void {
   if (squads && squads.list.length + squads.resting > 0) hasher.add(squads);
+  const guards = squads?.guards;
+  if (guards && guards.posts.length + guards.called > 0) hasher.add(guards);
   if (trails && trails.list.length > 0) hasher.add(trails);
 }
 

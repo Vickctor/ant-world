@@ -81,7 +81,7 @@ A hangyák önállóak: maguk választanak munkát a kor szerinti munkamegosztá
 
 | Eszköz | Mire jó | Mikortól |
 | --- | --- | --- |
-| Munkamegosztás | Egész hangyákat osztasz be a szabadok közül: gyűjtés, levéltetű-gondozás, takarítás, ásás, felderítés, dajkálás; a szabadok pihennek, és sürgős helyzetben segítenek (MS-01b, [ADR-0062](adr/0062-munkamegosztas-egesz-hangyakkal.md)). Később az őrség is ide kerül | MVP |
+| Munkamegosztás | Egész hangyákat osztasz be a szabadok közül: gyűjtés, levéltetű-gondozás, takarítás, ásás, felderítés, dajkálás, őrség; a szabadok pihennek, és sürgős helyzetben segítenek (MS-01b, [ADR-0062](adr/0062-munkamegosztas-egesz-hangyakkal.md)). | MVP |
 | Felszíni jelölés | „Innen gyűjtsetek” (kiemelt cél) és „ezt kerüljétek” (oda nem kerül munka, és kikerülik) | MVP |
 | Kamrajelölés | A szeletben: fiókakamra, készletkamra, telelőkamra helye | MVP (az ásással, M3) |
 | Bejárat lezárása | A dolgozók földdel eltömik a bejáratot (télen, nagy esőben) | MVP |
@@ -97,11 +97,11 @@ A stratégiai parancsok ([ADR-0060](adr/0060-strategiai-irany-a-kert-mint-ellenf
 | Felderítés | Az élelem csak akkor látszik, ha egy kereső hangya meglátta: a fészek 10 cm-es körében a munka nélküli gyűjtők is keresnek, azon túl csak a felderítők. Az élő rovart bármelyik kint járó hangya észreveszi; a pók mindig látszik. Ahol rég nem járt hangya, halvány fátyol fekszik a terepen (MS-04, [ADR-0069](adr/0069-felderites-es-rejtett-elelem.md)) |
 | Osztagok | Egy helyre vagy élelemre kattintasz, és megadod, hány szabad hangya menjen; hogy melyik, azt a kolónia választja ki. Legfeljebb három osztagod lehet: kijelölöd (tag, zászló vagy kártya), és a következő kattintás a célja. Addig él, amíg fel nem oszlatod, vagy el nem fogy, amiért küldted (MS-05, MS-05b, [ADR-0064](adr/0064-osztagok-a-szabad-hangyakbol.md)). Egy kedvenc hangya az osztag élére állítható |
 | Élő zsákmány | Egyszerre 2–3 rovar mászkál a kertben (MS-08, [ADR-0065](adr/0065-elo-zsakmany-a-kertben.md)); a katicalárva a levéltetveket eszi. Osztaggal vadászhatsz rájuk (MS-09, [ADR-0066](adr/0066-vadaszat-osztagokkal.md)): a létszám dönt, az esélyt egy szó mutatja, a jutalom fehérje. Kijelölt osztaggal a rovarra mutatva az esély és a tanácsolt létszám látszik, kattintásra pedig 1–4 rágó jelzi, milyen kemény ellenfél (MS-09b, [ADR-0072](adr/0072-ellenfelek-jelolese-es-eselye.md)) |
-| Portyázó pók | Naponta egyszer farkaspók jár a kertben, és a magányos hangyákat kapja el (MS-11, [ADR-0067](adr/0067-portyazo-pok-es-riado.md)). Hazahívod a hangyákat, vagy egy nagy osztaggal elűzöd |
+| Portyázó pók | Naponta egyszer farkaspók jár a kertben, és a magányos hangyákat kapja el (MS-11, [ADR-0067](adr/0067-portyazo-pok-es-riado.md)). Hazahívod a hangyákat, vagy legalább 8 hangyával elűzöd (osztag vagy őrhely) |
 | Rövid küldetések | A terepnaplóban mindig három cél vár: egy vadászat, egy osztagfeladat és egy védelem (MS-22a, [ADR-0068](adr/0068-rovid-kuldetesek.md)). Nem járnak le, kerti óránként egyet lecserélhetsz. A jutalom a fészek mellett heverő élelem vagy fejlesztési pont |
 | Feromonút | A bejárattól húzott vonal, amit szabad hangyák raknak le; egyszerre három lehet. Az úton járók legfeljebb 25%-kal gyorsabbak, erre kerülnek, és a végénél lévő munkára szívesebben mennek. Az élelmet hazavivők erősítik; nélkülük két óra alatt elhalványul, és az eső elmossa (MS-06, [ADR-0070](adr/0070-feromonut.md)) |
 | Riadók | Mindenki haza (kész, MS-11: amíg le nem fújod, legfeljebb egy kerti óráig); mindenki ide; a bejárat lezárása; a fiókák mentése. Mindegyik lehűlési idővel |
-| Őrség | Új munkakör a munkamegosztásban, kijelölhető őrhelyekkel (bejárat, tetűtelep, út) |
+| Őrség | Új munkakör a munkamegosztásban. Az őrök egyenlően oszlanak el legfeljebb három kijelölt őrhely között, őrhely nélkül a bejáratnál állnak, éjjel is. 8 őr elűzi a pókot, a kevesebb hazaüzen; új osztagba ők mennek elsőnek (MS-10, [ADR-0071](adr/0071-orseg-es-orhelyek.md)) |
 | Lárvaetetés | Sok kis dolgozó gyorsan, vagy kevesebb nagy és erős; később ugyanígy indul a szárnyasok nevelése |
 | Felszíni építés | Fedett út, előretolt raktár, második bejárat, védősánc, tetűistállók több növényen; az anyag a kiásott föld |
 

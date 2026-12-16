@@ -32,11 +32,33 @@ export class SquadRecruits {
     );
   }
 
+  /** How many ants a new squad can have: the free ones, and the guards at their posts (MS-10). */
+  forSquad(state: SimState): number {
+    const guards = state.squads?.guards;
+    return this.free(state) + (guards ? guards.size - guards.called : 0);
+  }
+
+  /** At most `count` ants for a squad bound for (x, z): the guards of the nearest posts first. */
+  pickSquad(state: SimState, count: number, x: number, z: number): number[] {
+    const posts = [...(state.squads?.guards?.posts ?? [])];
+    posts.sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z));
+    const guards = posts.flatMap(({ watch }) => [...watch.ants]).slice(0, count);
+    return [...guards, ...this.pick(state, count - guards.length)];
+  }
+
   /** The ids of at most `count` free ants, the first to go first. */
   pick(state: SimState, count: number): number[] {
+    return this.pickAny(state, Math.min(count, this.free(state)));
+  }
+
+  /**
+   * As `pick`, for work the split already counts (the guard, MS-10): however many the split
+   * leaves free.
+   */
+  pickAny(state: SimState, count: number): number[] {
     const labor = state.labor;
-    const free = this.free(state);
-    if (!labor || free === 0) return [];
+    if (!labor || count <= 0) return [];
+    this.free(state);
     const { agents, moves } = labor;
     const candidates: { id: number; out: boolean; born: number }[] = [];
     for (let i = 0; i < agents.count; i++) {
@@ -48,7 +70,7 @@ export class SquadRecruits {
       });
     }
     candidates.sort((a, b) => Number(b.out) - Number(a.out) || a.born - b.born || a.id - b.id);
-    return candidates.slice(0, Math.min(count, free)).map((ant) => ant.id);
+    return candidates.slice(0, count).map((ant) => ant.id);
   }
 
   /** Whether ant `i` is neither of the oldest, who work outside, nor of the nurses; by `free`'s quotas. */

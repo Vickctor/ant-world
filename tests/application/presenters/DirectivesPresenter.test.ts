@@ -64,6 +64,7 @@ describe('DirectivesPresenter', () => {
       ['dig', 0, 0],
       ['scout', 1, 0],
       ['nurse', 4, 0],
+      ['guard', 0, 0],
     ]);
     expect(first.shares?.reserve).toBe(3);
     expect(first.marks).toEqual([]);
@@ -75,7 +76,7 @@ describe('DirectivesPresenter', () => {
     const next = presenter.getSnapshot();
     // Only the free ones are fewer.
     expect(next.shares).toEqual({ ...first.shares, forage: 4, reserve: 1 });
-    expect(next.works.map((w) => w.assigned)).toEqual([4, 2, 0, 0, 1, 4]);
+    expect(next.works.map((w) => w.assigned)).toEqual([4, 2, 0, 0, 1, 4, 0]);
     expect(next.marks).toEqual([{ id: 1, kind: 'gather' }]);
     expect(next.tool).toBeNull();
     // The same answers while nothing changed: the panel does not re-render.
@@ -169,7 +170,16 @@ describe('DirectivesPresenter, the nest’s room', () => {
   });
 
   it('counts the foragers who found nothing with their own work, not with the scouts', () => {
-    const shares = { forage: 3, tend: 2, clean: 1, dig: 0, scout: 2, nurse: 3, reserve: 1 };
+    const shares = {
+      forage: 3,
+      tend: 2,
+      clean: 1,
+      dig: 0,
+      scout: 2,
+      nurse: 3,
+      guard: 0,
+      reserve: 1,
+    };
     const idle = { haulers: 0, tenders: 1, cleaners: 0, diggers: 0, nurses: 3, workers: 12 };
     const port = fakePort({
       Labor: { scouts: 2, searchers: 4, carrying: 0, jobs: [], trips: {}, ...idle },
@@ -188,6 +198,7 @@ describe('DirectivesPresenter, the nest’s room', () => {
       ['dig', 0, 0, 0],
       ['scout', 2, 2, 0],
       ['nurse', 3, 3, 0],
+      ['guard', 0, 0, 0],
     ]);
   });
 });

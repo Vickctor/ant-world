@@ -60,6 +60,8 @@ export interface LaborInfo {
   readonly cleaners: number;
   /** Workers digging at a marked place, or carrying its soil out (M3-01). */
   readonly diggers?: number;
+  /** Workers on guard outside (MS-10). */
+  readonly guards?: number;
   /** Workers carrying food home now. */
   readonly carrying: number;
   /** All the workers in the garden, inside and out. */

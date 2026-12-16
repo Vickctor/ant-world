@@ -1,12 +1,20 @@
-/* Above the view switch, in the lower right corner. */
+/*
+ * Above the view switch, in the lower right corner: the buttons side by side, then
+ * the cards under each other. With many cards (MS-10) these scroll rather than leave the screen.
+ * The buttons stay first, so the alarm is always at hand.
+ */
 .panel {
   position: absolute;
   right: var(--space-4);
   bottom: calc(var(--space-4) + 3.25rem);
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: var(--space-2);
+  width: 17rem;
+  max-height: calc(100vh - 2 * var(--space-4) - 3.25rem);
+  overflow-y: auto;
+  scrollbar-width: thin;
   pointer-events: none;
 }
 
@@ -39,7 +47,9 @@
   cursor: pointer;
 }
 
+/* The buttons come before the cards. */
 .open {
+  order: -1;
   box-shadow: var(--shadow-card);
 }
 
@@ -213,6 +223,12 @@
   --squad-colour: #5fd6c6;
 }
 
+/* A guard post (MS-10), as its flag in the garden. */
+.post {
+  --squad-colour: #f2e04a;
+}
+
+.post .select,
 .trail .select {
   cursor: default;
 }

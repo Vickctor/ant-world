@@ -23,14 +23,14 @@ export const HUNT_BALANCE = {
     /** Soft and slow; it thrashes about. */
     caterpillar: { rank: 'easy', need: 8, killMs: 40_000, danger: 0.55, slip: 2.2, tireMs: 30_000 },
     /**
-     * The wolf spider (MS-11): a few ants do not frighten it, and it bites them. From `nerve` on
-     * it makes off, the sooner the more they are; only a crowd (`holdAt`) holds it long enough
+     * The wolf spider (MS-11): a few ants do not frighten it, and it bites them. Eight do (the
+     * owner's choice, MS-10), even after they have lost one: from `nerve` on it makes off, the sooner the more they are; only a crowd (`holdAt`) holds it long enough
      * to kill it. The estimate is about driving it off.
      */
     spider: {
       rank: 'fearsome',
       ...{ need: 30, killMs: 60_000, danger: 1.2, slip: 1.2, tireMs: 60_000 },
-      ...{ holdAt: 3, nerve: 0.4, odds: { few: 0.4, risky: 0.55, good: 0.85 } },
+      ...{ holdAt: 3, nerve: 0.233, odds: { few: 0.26, risky: 0.32, good: 0.5 } },
     },
   },
   /** With this many times the ants it needs, an insect no longer gets away. */
