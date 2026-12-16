@@ -143,6 +143,8 @@ interface Expected {
     readonly forced: string | null;
     readonly history: readonly string[];
   };
+  /** From schema 32 (MS-08): the garden's insects; older gardens get theirs on loading. */
+  readonly prey?: unknown;
   /** From schema 10 (M1-12); older saves have none: the ants follow the real time of day. */
   readonly day?: { readonly follow: boolean; readonly overrideMin: number | null };
   readonly moisture?: {
@@ -438,6 +440,7 @@ describe('golden saves', () => {
     expect(game.world.marks).toEqual(expected.marks ?? null);
     expect(game.world.weather ?? null).toEqual(expected.weather ?? null);
     expect(game.world.day ?? null).toEqual(expected.day ?? null);
+    expect(game.world.prey).toEqual(expected.prey ?? null);
     expect(game.chronicle).toEqual(chronicleOf(expected));
     // The colony's stamps (schema 17, M2-07); before them none, the journal begins on loading.
     // Its observations (schema 18, M2-07b); before them none, the first are dealt on loading.

@@ -1,0 +1,62 @@
+import type { PreyController } from '@application/controllers/PreyController';
+import type { PreyViewModel } from '@application/presenters/PreyPresenter';
+import type { ViewModelSource } from '@application/presenters/ViewModelSource';
+import { useCallback } from 'react';
+import { useKey } from '../hooks/useKey';
+import { useViewModel } from '../hooks/useViewModel';
+import { formatInteger } from '../i18n/format';
+import { t } from '../i18n/t';
+import styles from './ChamberCard.module.css';
+
+export interface PreyCardProps {
+  readonly card: ViewModelSource<PreyViewModel>;
+  readonly controller: PreyController;
+}
+
+/**
+ * The card of a living insect of the garden (MS-08, ADR-0065), opened by a click on it: what it
+ * is, what it is doing, how long it stays. Esc or the close mark closes it. Looks like a
+ * chamber's card.
+ */
+export function PreyCard({ card: source, controller }: PreyCardProps) {
+  const { card } = useViewModel(source);
+  const close = useCallback(() => controller.close(), [controller]);
+  useKey('Escape', card ? close : null);
+  if (!card) return null;
+  const { kind, doing, leavesInHours } = card;
+  return (
+    <section
+      className={styles.card}
+      aria-label={t('prey.label')}
+      data-testid="prey-card"
+      data-kind={kind}
+    >
+      <button
+        type="button"
+        className={styles.close}
+        aria-label={t('prey.close')}
+        title={t('prey.close')}
+        onClick={close}
+      >
+        ×
+      </button>
+      <h2 className={styles.name}>{t(`prey.name.${kind}`)}</h2>
+      <p className={styles.about}>{t(`prey.about.${kind}`)}</p>
+      <dl className={styles.facts}>
+        <div className={styles.fact}>
+          <dt>{t('prey.now')}</dt>
+          <dd data-testid="prey-card-doing">{t(`prey.doing.${doing}`)}</dd>
+        </div>
+        <div className={styles.fact}>
+          <dt>{t('prey.leaves')}</dt>
+          <dd>
+            {leavesInHours === 0
+              ? t('prey.soon')
+              : t('prey.hours', { hours: formatInteger(leavesInHours) })}
+          </dd>
+        </div>
+      </dl>
+      <p className={styles.state}>{t(`prey.fact.${kind}`)}</p>
+    </section>
+  );
+}

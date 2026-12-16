@@ -68,6 +68,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0062](0062-munkamegosztas-egesz-hangyakkal.md) | Munkamegosztás egész hangyákkal: a szabad hangyákból osztasz be, a többi munka nem változik, az újak az arányt követik (séma 29) | Elfogadva (MS-01b) |
 | [0063](0063-gyulekezo-a-szabad-hangyakbol.md) | Gyülekező a szabad hangyákból, pontos létszámmal, legfeljebb egy kerti óráig; a vadászat előre kerül (séma 30) | Elfogadva (MS-05); az egyórás gyülekezőt felülírja: 0064 |
 | [0064](0064-osztagok-a-szabad-hangyakbol.md) | Osztagok: legfeljebb három kijelölhető és irányítható csapat a szabad hangyákból, amíg fel nem oszlatod, vagy el nem végzik a dolgukat (séma 31) | Elfogadva (MS-05b) |
+| [0065](0065-elo-zsakmany-a-kertben.md) | Élő zsákmány a kertben: négy rovar időrésekhez kötve, a katicalárva eszi a levéltetveket (séma 32) | Elfogadva (MS-08) |
 
 ## Sablon
 

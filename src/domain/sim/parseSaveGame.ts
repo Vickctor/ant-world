@@ -4,6 +4,7 @@ import { parseChronicle } from '../journal/parseSavedChronicle';
 import { isCrewTable, isShareTable } from '../labor/WorkShares';
 import { parseDigging } from '../nest/parseSavedDigging';
 import { parseShift } from '../notes/parseSavedShift';
+import { parsePrey } from '../prey/parseSavedPrey';
 import { parseProgress } from '../progress/parseSavedProgress';
 import { AIR, type SoilMaterialTable } from '../soil/SoilMaterial';
 import { parseSquads } from '../squad/parseSavedSquads';
@@ -61,6 +62,7 @@ export function parseSaveGame(raw: unknown, materials: SoilMaterialTable): SaveG
       weather: parseWeather(world.weather),
       moisture: parseMoisture(world.moisture),
       day: parseDay(world.day),
+      prey: parsePrey(world.prey ?? null),
     },
     directives: parseDirectives(save.directives),
     chronicle: parseChronicle(save.chronicle),

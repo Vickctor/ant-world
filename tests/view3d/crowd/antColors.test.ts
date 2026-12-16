@@ -1,10 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { PREY_KINDS } from '@domain/prey/PreyBalance';
 import {
   ANT_LOOKS,
   ANT_PALETTE_ROW,
   ANT_PARTS,
+  type AntLook,
   createAntColorTable,
+  lookRowOf,
   PALETTE_GRID,
   partOfUv,
 } from '@view3d/crowd/antColors';
@@ -30,7 +33,29 @@ function blenderPalette(): Map<string, [number, number, string]> {
   return slots;
 }
 
+/** The prey's rows of hvart/palette.py (PREY_ROWS): insect → [row, colours in part order]. */
+function preyRows(): [string, number, string[]][] {
+  const source = readFileSync(join(assetPaths().hvart, 'palette.py'), 'utf8');
+  const block = source.slice(source.indexOf('PREY_ROWS:'), source.indexOf('for _insect'));
+  return [...block.matchAll(/"([a-z]+)": \((\d+), \(([^)]+)\)/g)].map((match) => [
+    match[1] ?? '',
+    Number(match[2]),
+    [...(match[3] ?? '').matchAll(/#[0-9a-f]{6}/g)].map(([hex]) => hex),
+  ]);
+}
+
 describe('ant colours', () => {
+  it('the prey have the rows and colours of their Blender palette (MS-08)', () => {
+    const rows = preyRows();
+    expect(rows.map(([insect]) => insect)).toEqual([...PREY_KINDS]);
+    for (const [insect, row, colours] of rows) {
+      const look = `prey_${insect}` as AntLook;
+      expect(lookRowOf(look)).toBe(row - ANT_PALETTE_ROW);
+      expect(ANT_PARTS.map((part) => ANT_LOOKS[look][part])).toEqual(colours);
+    }
+    expect(lookRowOf('ant_queen')).toBe(0);
+  });
+
   it('row 0 matches the ant row of the Blender palette (the previews)', () => {
     const palette = blenderPalette();
     expect([...palette.keys()].sort()).toEqual([...ANT_PARTS].sort());
@@ -50,7 +75,7 @@ describe('ant colours', () => {
     const body = new Color(ANT_LOOKS.lasiusNigerWorker.body);
     expect(DataUtils.fromHalfFloat(data[0] ?? 0)).toBeCloseTo(body.r, 3);
     expect(DataUtils.fromHalfFloat(data[1] ?? 0)).toBeCloseTo(body.g, 3);
-    const unused = ANT_PARTS.length * 4;
+    const unused = ANT_PARTS.length * 4 * Object.keys(ANT_LOOKS).length;
     expect(
       [data[unused], data[unused + 1], data[unused + 2]].map((v) =>
         DataUtils.fromHalfFloat(v ?? 0),
@@ -65,6 +90,8 @@ describe('ant colours', () => {
     expect(partOfUv(...cell(ANT_PARTS.indexOf('eye'), ANT_PALETTE_ROW))).toBe(
       ANT_PARTS.indexOf('eye'),
     );
+    // The prey's rows hold the same parts.
+    expect(partOfUv(...cell(ANT_PARTS.indexOf('eye'), 12))).toBe(ANT_PARTS.indexOf('eye'));
     expect(partOfUv(...cell(ANT_PARTS.indexOf('limb'), 3))).toBe(ANT_PARTS.indexOf('body'));
     expect(partOfUv(...cell(12, ANT_PALETTE_ROW))).toBe(ANT_PARTS.indexOf('body'));
   });

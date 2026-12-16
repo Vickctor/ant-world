@@ -1,4 +1,4 @@
-"""Builds a rigged creature (the worker ant): rig, three levels of detail, clips, checks,
+"""Builds a rigged creature (the ants, and since MS-08 their prey): rig, three levels of detail, clips, checks,
 export, preview sheet with filmstrips, and the manifest entry.
 
 The model is posed and checked inside Blender before export; tools/assets repeats the
@@ -9,9 +9,10 @@ script regenerates only its script-owned parts, and the clips always start from 
 armature's actual rest pose.
 """
 
-from collections.abc import Callable
-from dataclasses import dataclass
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 import bpy
 
@@ -20,20 +21,32 @@ from ..anim import gait, writer
 from ..anim.clips import write_action
 from ..meshgen.ant import build_ant
 from ..meshgen.primitives import MeshBuilder
-from .rig import ANT_BONES, SOCKETS, RigBuilder, rig_from_armature
-from .spec import AntSpec
+from .rig import ANT, Rig, RigBuilder, Skeleton, rig_from_armature
 
 WORKER_CLIPS = tuple(make.__name__ for make in gait.CLIPS)
+
+
+@dataclass(frozen=True)
+class Anatomy:
+    """What kind of body a creature has: its skeleton, its mesh and the clips it can play."""
+
+    skeleton: Skeleton = ANT
+    mesher: Callable[[MeshBuilder, Any, int], None] = build_ant
+    makers: Mapping[str, Callable[[Rig, Any], gait.Clip]] = field(default_factory=lambda: gait.MAKERS)
+    colour: str = "ant_body"
+    """The palette slot of its placeholder."""
 
 
 @dataclass
 class Creature:
     item_id: str
     label: str
-    spec: AntSpec
+    spec: Any
+    """An `AntSpec` for six-legged bodies; the caterpillar has a spec of its own."""
     budget: tuple[int, int, int]
     clips: tuple[str, ...] = WORKER_CLIPS
-    """Its clips by name (gait.MAKERS); the worker's by default, the queen adds `lay`."""
+    """Its clips by name; the worker's by default, the queen adds `lay`."""
+    anatomy: Anatomy = field(default_factory=Anatomy)
 
     @property
     def rig_name(self) -> str:
@@ -60,7 +73,7 @@ class Model:
 def build(creature: Creature) -> Model:
     """Everything from the spec, in an empty scene (assets:gen)."""
     collection = env.new_collection(creature.item_id)
-    armature = RigBuilder(creature.spec).build(creature.rig_name, collection)
+    armature = RigBuilder(creature.spec, creature.anatomy.skeleton).build(creature.rig_name, collection)
     material = materials.palette_material()
     lods = [_lod(creature, level, armature, collection, material)
             for level in range(validate.LOD_COUNT)]
@@ -99,7 +112,7 @@ def regenerate(creature: Creature, model: Model, script_parts: set[str]) -> Mode
     """Rebuilds the script-owned parts of an adopted creature in place."""
     collection = model.armature.users_collection[0]
     if "rig" in script_parts:
-        RigBuilder(creature.spec).shape(model.armature)
+        RigBuilder(creature.spec, creature.anatomy.skeleton).shape(model.armature)
     palette_material = materials.palette_material()
     lods = []
     for level, old in enumerate(model.lods):
@@ -137,13 +150,14 @@ def publish(asset_id: str, creature: Creature, model: Model, paths,
     """Checks, exports, saves (`save`) and renders the preview; returns the outputs and the
     manifest item."""
     spec = creature.spec
-    rig = rig_from_armature(model.armature, spec)
-    triangles = validate.check_creature(creature.item_id, model.lods, model.armature, ANT_BONES,
-                                        SOCKETS, creature.budget)
+    skeleton = creature.anatomy.skeleton
+    rig = rig_from_armature(model.armature, spec, skeleton)
+    triangles = validate.check_creature(creature.item_id, model.lods, model.armature,
+                                        skeleton.bones, skeleton.sockets, creature.budget)
     env.log(f"{creature.item_id}: {' / '.join(str(t) for t in triangles)} háromszög, "
-            f"{len(ANT_BONES)} csont")
+            f"{len(skeleton.bones)} csont")
 
-    feet = [leg.bone("tibia") for leg in rig.legs]
+    feet = skeleton.feet
     clips: dict[str, dict] = {}
     for name, action in model.actions.items():
         frames = writer.frame_count(action)
@@ -173,16 +187,16 @@ def publish(asset_id: str, creature: Creature, model: Model, paths,
         "kind": "creature",
         "label": creature.label,
         "triangles": triangles,
-        "bones": list(ANT_BONES),
-        "sockets": list(SOCKETS),
+        "bones": list(skeleton.bones),
+        "sockets": list(skeleton.sockets),
         "clips": clips,
         "strideLength": round(spec.stride_length, 4),
         "bodyLength": round(spec.body_length, 4),
-        "feet": {leg.bone("tibia"): _gltf(leg.foot) for leg in rig.legs},
+        "feet": {foot: _gltf(rig.tails[foot]) for foot in feet},
         "placeholder": {
             "shape": "ellipsoid",
             "size": [round(x, 3), round(z, 3), round(y, 3)],
-            "color": palette.hex_of("ant_body"),
+            "color": palette.hex_of(creature.anatomy.colour),
         },
     }
     outputs = {"model": str(model_path), "preview": str(sheet)}
@@ -195,9 +209,9 @@ def _lod(creature: Creature, level: int, armature: bpy.types.Object,
          collection: bpy.types.Collection, material: bpy.types.Material,
          name: str | None = None) -> bpy.types.Object:
     builder = MeshBuilder()
-    build_ant(builder, creature.spec, level)
+    creature.anatomy.mesher(builder, creature.spec, level)
     obj = builder.to_object(name or creature.lod_name(level), material, collection,
-                            bones=ANT_BONES)
+                            bones=creature.anatomy.skeleton.bones)
     obj.parent = armature
     modifier = obj.modifiers.new("rig", "ARMATURE")
     modifier.object = armature
@@ -207,11 +221,11 @@ def _lod(creature: Creature, level: int, armature: bpy.types.Object,
 def _write_clips(creature: Creature, armature: bpy.types.Object,
                  names: tuple[str, ...] | list[str]) -> dict[str, bpy.types.Action]:
     """Writes the named clips, starting from the armature's actual rest pose."""
-    rig = rig_from_armature(armature, creature.spec)
+    rig = rig_from_armature(armature, creature.spec, creature.anatomy.skeleton)
     actions = {}
     for name in creature.clips:
         if name in names:
-            actions[name] = write_action(rig, gait.MAKERS[name](rig, creature.spec))
+            actions[name] = write_action(rig, creature.anatomy.makers[name](rig, creature.spec))
     writer.assign(armature, None)
     return actions
 

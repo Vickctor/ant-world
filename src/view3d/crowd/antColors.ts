@@ -11,7 +11,7 @@ import {
  * Ant colours (docs/ASSETS.md "Stílus"): one column per body part, one row per species or
  * look. The mesh says which part a vertex is (its palette column in row 8, or the
  * placeholder's part), the instance says which row; so a new species is a new row here, with
- * no Blender work. Row 0 must match palette row 8 (assets-src/pipeline/hvart/palette.py), which
+ * no Blender work. Row n must match palette row 8 + n (assets-src/pipeline/hvart/palette.py), which
  * the Blender previews use; tests/assets checks that.
  */
 export const ANT_PARTS = [
@@ -23,11 +23,16 @@ export const ANT_PARTS = [
   'glint',
   'mandible',
   'joint',
+  // The ants have none: the prey's spots and stripes (MS-08).
+  'marking',
 ] as const;
 
 export type AntPart = (typeof ANT_PARTS)[number];
 
-/** The palette row of the generated ant's UVs (rows 8–15 are for runtime rows). */
+/**
+ * The palette row of the generated ant's UVs. Rows 8–15 are the creatures': each model points at
+ * its own (the Blender previews show it so), and the game reads only the column.
+ */
 export const ANT_PALETTE_ROW = 8;
 export const PALETTE_GRID = 16;
 
@@ -42,13 +47,70 @@ export const ANT_LOOKS = {
     glint: '#f3efe4',
     mandible: '#6b4a2f',
     joint: '#3b2d23',
+    marking: '#2b211b',
+  },
+  // The garden's living insects (MS-08), by their asset's id.
+  prey_beetle: {
+    body: '#26312e',
+    bodyLight: '#3b5548',
+    belly: '#171a1b',
+    limb: '#9a6533',
+    eye: '#0c0c0d',
+    glint: '#f3efe4',
+    mandible: '#7a4a26',
+    joint: '#5f3d20',
+    marking: '#d0a04a',
+  },
+  prey_nymph: {
+    body: '#4a3426',
+    bodyLight: '#775238',
+    belly: '#b5653a',
+    limb: '#2b1e19',
+    eye: '#6e1f18',
+    glint: '#f0e4cb',
+    mandible: '#8a5a38',
+    joint: '#3a2a22',
+    marking: '#e08a3a',
+  },
+  prey_larva: {
+    body: '#46546b',
+    bodyLight: '#667897',
+    belly: '#8d9099',
+    limb: '#23262d',
+    eye: '#0c0c0d',
+    glint: '#f3efe4',
+    mandible: '#1c1f26',
+    joint: '#2b303a',
+    marking: '#f08a2a',
+  },
+  prey_caterpillar: {
+    body: '#6b9130',
+    bodyLight: '#86aa45',
+    belly: '#a9b878',
+    limb: '#9a7440',
+    eye: '#17130f',
+    glint: '#f7f3e2',
+    mandible: '#6b4a2a',
+    joint: '#8f5f2a',
+    marking: '#dcdc9a',
   },
 } as const satisfies Record<string, Record<AntPart, string>>;
 
 export type AntLook = keyof typeof ANT_LOOKS;
 
 /** Row of each look in the colour table (the instance's `iLook.x` byte). */
-export const ANT_LOOK_ROWS: Readonly<Record<AntLook, number>> = { lasiusNigerWorker: 0 };
+export const ANT_LOOK_ROWS: Readonly<Record<AntLook, number>> = {
+  lasiusNigerWorker: 0,
+  prey_beetle: 1,
+  prey_nymph: 2,
+  prey_larva: 3,
+  prey_caterpillar: 4,
+};
+
+/** The row of the creature asset `id`: the prey have their own, the ants share the first. */
+export function lookRowOf(id: string): number {
+  return (ANT_LOOK_ROWS as Readonly<Record<string, number>>)[id] ?? 0;
+}
 
 const TABLE_ROWS = 8;
 
@@ -84,7 +146,7 @@ export function createAntColorTable(): DataTexture {
 export function partOfUv(u: number, v: number): number {
   const column = Math.floor(u * PALETTE_GRID);
   const row = Math.floor(v * PALETTE_GRID);
-  if (row !== ANT_PALETTE_ROW || column < 0 || column >= ANT_PARTS.length) {
+  if (row < ANT_PALETTE_ROW || row >= PALETTE_GRID || column < 0 || column >= ANT_PARTS.length) {
     return ANT_PARTS.indexOf('body');
   }
   return column;

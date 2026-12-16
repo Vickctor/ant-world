@@ -96,6 +96,7 @@ A stratégiai parancsok ([ADR-0060](adr/0060-strategiai-irany-a-kert-mint-ellenf
 | Sebesség | Szünet, 1×, 5×, 20×; szünetben is adhatsz parancsot, nagy eseménynél a játék 1×-re lassít |
 | Felderítés | Az élelem, a zsákmány és a ragadozó csak akkor látszik, ha felderítő megtalálta; a felderítők aránya ezért valódi döntés |
 | Osztagok | Egy helyre vagy élelemre kattintasz, és megadod, hány szabad hangya menjen; hogy melyik, azt a kolónia választja ki. Legfeljebb három osztagod lehet: kijelölöd (tag, zászló vagy kártya), és a következő kattintás a célja. Addig él, amíg fel nem oszlatod, vagy el nem fogy, amiért küldted (MS-05, MS-05b, [ADR-0064](adr/0064-osztagok-a-szabad-hangyakbol.md)). Egy kedvenc hangya az osztag élére állítható |
+| Élő zsákmány | Egyszerre 2–3 rovar mászkál a kertben (MS-08, [ADR-0065](adr/0065-elo-zsakmany-a-kertben.md)); a katicalárva a levéltetveket eszi. Vadászni rájuk az MS-09-től lehet |
 | Feromonút | A felszínre rajzolt út, amit a hangyák követnek; elhalványul, ha nem járnak rajta, és az eső elmossa |
 | Riadók | Mindenki haza; mindenki ide; a bejárat lezárása; a fiókák mentése. Mindegyik lehűlési idővel |
 | Őrség | Új munkakör a munkamegosztásban, kijelölhető őrhelyekkel (bejárat, tetűtelep, út) |
@@ -431,7 +432,7 @@ A sorrend kockázat-első: előbb a technikai mérések, aztán az élő kert eg
 | A döntési jegyzetek küszöbei (fehérje, hulladék, eső) | M2-09, kipróbálással |
 | A krónika eseménylistája és a mentés mérete egy év után | Eldöntve: tíz sorfajta, naponta legfeljebb 5 sor; egy év a legrosszabb esetben kb. 310 kB ([ADR-0043](adr/0043-kronika-sorai-es-a-napi-adatsor.md)) |
 | A királynő öregedési görbéje és forrása | Eldöntve: valósághű módban a fajprofil görbéje, gyerek- és normál módban látható görbe ([ADR-0044](adr/0044-kiralyno-oldal-lathato-oregedes-es-kedvencek.md)) |
-| Az élő zsákmány fajtái | Eldöntve: hernyó, poloskalárva, katicalárva, termesz vagy kis bogár ([ADR-0063](adr/0063-gyulekezo-a-szabad-hangyakbol.md)) |
+| Az élő zsákmány fajtái | Eldöntve: hernyó, poloskalárva, katicalárva, kis futóbogár ([ADR-0065](adr/0065-elo-zsakmany-a-kertben.md)) |
 | Az összecsapás szabálya, a veszteség és a jutalom mértéke | MS-09 elején |
 | A gyorsított kerti óra és a fali időhöz kötött véletlen világ viszonya | Eldöntve: az élelem és az időjárás a kert órájához kötött, ami gyorsításkor előrefut, szünetben áll ([ADR-0061](adr/0061-sebesseg-szunet-es-a-kert-oraja.md)) |
 | A kert végleges mérete | MS-02, méréssel |

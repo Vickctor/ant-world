@@ -1,12 +1,15 @@
 """The ant skeleton (docs/ASSETS.md "Csontváz"): bone names, parents and rest joints.
 
 `ANT_BONES` is the contract shared with the game (src/view3d/crowd/antRig.ts, checked by
-tests/assets): the order is the bone table's row order. `RigBuilder` makes the Blender armature
-from an `AntSpec`; every bone deforms (the socket too, so the exporter keeps it) and none is
+tests/assets): the order is the bone table's row order. A `Skeleton` gathers what the pipeline
+needs of one: the ant's (`ANT`, shared by every six-legged insect) or the caterpillar's chain of
+segments (caterpillar.py, MS-08). `RigBuilder` makes the Blender armature from a spec; every bone deforms (the socket too, so the exporter keeps it) and none is
 connected, so the procedural clips may rotate each bone about its own head.
 """
 
+from collections.abc import Callable
 from dataclasses import dataclass
+from typing import Any
 
 import bpy
 from mathutils import Matrix, Vector
@@ -72,6 +75,25 @@ class LegRest:
         return self.name.format(segment)
 
 
+Joints = tuple[dict[str, Vector], dict[str, Vector]]
+"""Rest head and tail of every bone."""
+
+
+@dataclass(frozen=True)
+class Skeleton:
+    """One kind of body: its bones in bone-table order, how they hang together, and where its
+    feet are."""
+
+    bones: tuple[str, ...]
+    sockets: tuple[str, ...]
+    feet: tuple[str, ...]
+    """The bones whose tail is a foot point on the ground."""
+    parent_of: Callable[[str], str | None]
+    joints: Callable[[Any], Joints]
+    legs: Callable[[Any], list[LegRest]]
+    """The jointed legs solved by inverse kinematics; none on a caterpillar."""
+
+
 @dataclass
 class Rig:
     armature: bpy.types.Object
@@ -80,9 +102,7 @@ class Rig:
     rest: dict[str, Matrix]
     """Bone rest matrices in armature space (Blender's bone.matrix_local)."""
     legs: list[LegRest]
-
-    def index(self, name: str) -> int:
-        return ANT_BONES.index(name)
+    skeleton: Skeleton
 
 
 def leg_rests(spec: AntSpec) -> list[LegRest]:
@@ -105,7 +125,7 @@ def _leg_rest(leg: LegSpec, side: str) -> LegRest:
                    leg.tibia, phase)
 
 
-def joints(spec: AntSpec) -> tuple[dict[str, Vector], dict[str, Vector]]:
+def joints(spec: AntSpec) -> Joints:
     """Rest head and tail of every bone."""
     heads: dict[str, Vector] = {}
     tails: dict[str, Vector] = {}
@@ -139,12 +159,23 @@ def joints(spec: AntSpec) -> tuple[dict[str, Vector], dict[str, Vector]]:
     return heads, tails
 
 
+ANT = Skeleton(
+    bones=ANT_BONES,
+    sockets=SOCKETS,
+    feet=tuple(f"leg_{pair}_tibia.{side}" for pair in PAIRS for side in SIDES),
+    parent_of=parent_of,
+    joints=joints,
+    legs=leg_rests,
+)
+
+
 class RigBuilder:
-    """Builds the armature object for an `AntSpec`, or reshapes an existing one in place (a
+    """Builds the armature object for a spec, or reshapes an existing one in place (a
     script-owned rig in an adopted file: the meshes keep their skin, bound by bone name)."""
 
-    def __init__(self, spec: AntSpec) -> None:
+    def __init__(self, spec: Any, skeleton: Skeleton = ANT) -> None:
         self.spec = spec
+        self.skeleton = skeleton
 
     def build(self, name: str, collection: bpy.types.Collection) -> bpy.types.Object:
         armature = bpy.data.objects.new(name, bpy.data.armatures.new(name))
@@ -154,7 +185,7 @@ class RigBuilder:
 
     def shape(self, armature: bpy.types.Object) -> None:
         """Replaces every bone of `armature` with the spec's skeleton."""
-        heads, tails = joints(self.spec)
+        heads, tails = self.skeleton.joints(self.spec)
         view_layer = bpy.context.view_layer
         for obj in view_layer.objects:
             obj.select_set(False)
@@ -164,15 +195,15 @@ class RigBuilder:
         edit_bones = armature.data.edit_bones
         for bone in list(edit_bones):
             edit_bones.remove(bone)
-        for bone_name in ANT_BONES:
+        for bone_name in self.skeleton.bones:
             bone = edit_bones.new(bone_name)
             bone.head = heads[bone_name]
             bone.tail = tails[bone_name]
             bone.roll = 0.0
             bone.use_deform = True
             bone.use_connect = False
-        for bone_name in ANT_BONES:
-            parent = parent_of(bone_name)
+        for bone_name in self.skeleton.bones:
+            parent = self.skeleton.parent_of(bone_name)
             if parent is not None:
                 edit_bones[bone_name].parent = edit_bones[parent]
         bpy.ops.object.mode_set(mode="OBJECT")
@@ -180,22 +211,23 @@ class RigBuilder:
             pose_bone.rotation_mode = "QUATERNION"
 
 
-def rig_from_armature(armature: bpy.types.Object, spec: AntSpec) -> Rig:
+def rig_from_armature(armature: bpy.types.Object, spec: Any, skeleton: Skeleton = ANT) -> Rig:
     """The rig as the armature actually is: the clips start from its rest pose, so they follow
     a hand-edited skeleton (docs/ASSETS.md). Gait timing (leg phases) comes from the spec."""
     bones = armature.data.bones
-    missing = [name for name in ANT_BONES if bones.get(name) is None]
+    names = skeleton.bones
+    missing = [name for name in names if bones.get(name) is None]
     if missing:
         raise env.PipelineError(f"{armature.name}: hiányzó csontok: {', '.join(missing)}")
-    heads = {name: bones[name].head_local.copy() for name in ANT_BONES}
-    tails = {name: bones[name].tail_local.copy() for name in ANT_BONES}
-    rest = {name: bones[name].matrix_local.copy() for name in ANT_BONES}
+    heads = {name: bones[name].head_local.copy() for name in names}
+    tails = {name: bones[name].tail_local.copy() for name in names}
+    rest = {name: bones[name].matrix_local.copy() for name in names}
     legs = []
-    for planned in leg_rests(spec):
+    for planned in skeleton.legs(spec):
         hip = heads[planned.bone("coxa")]
         trochanter = heads[planned.bone("femur")]
         knee = tails[planned.bone("femur")]
         foot = tails[planned.bone("tibia")]
         legs.append(LegRest(planned.name, hip, trochanter, knee, foot,
                             (knee - trochanter).length, (foot - knee).length, planned.phase))
-    return Rig(armature, heads, tails, rest, legs)
+    return Rig(armature, heads, tails, rest, legs, skeleton)

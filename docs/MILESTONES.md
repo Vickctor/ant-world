@@ -571,9 +571,11 @@ A sorrend 2026-12-16-án változott ([ADR-0063](adr/0063-gyulekezo-a-szabad-hang
   - Távolléti pár: az osztag együtt marad, de távollétben nem hord.
   - Kész, ha: két osztag külön célra küldhető, az egyik menet közben átirányítható, és mentés, eső, éjszaka és távollét után is együtt van.
   - Eredmény ([ADR-0064](adr/0064-osztagok-a-szabad-hangyakbol.md)): `Squads`, `SquadSystem`, `SquadRecruits`, `SquadController`, `SquadPanel`, `SquadPointer`, `SquadFlags`, `SquadRings`; séma 31.
-- [ ] **MS-08 Élő zsákmány** · `ms-08-prey`
-  - Négy kis élő rovar (a tulajdonos választása: hernyó, poloskalárva, katicalárva, termesz vagy kis bogár; a forrás nélküli párosítást egyszerűsítésként jelöljük), saját mozgással és meneküléssel; modell és animáció; amíg nincs felderítés (MS-04), mindig látszik.
-  - Kipróbálás: a kertben mászkál egy hernyó, és a hangyák még nem bántják.
+- [x] **MS-08 Élő zsákmány** · `ms-08-prey`
+  - Négy kis élő rovar (hernyó, poloskalárva, katicalárva, kis futóbogár; a forrás nélküli párosítást az ADR egyszerűsítésként jelöli), saját modellel és mozgással. Egyszerre 2–3 van kint, néhány kerti óráig. A hangyákra fajtánként másképp felelnek; a katicalárva lassan eszi a levéltetveket. Amíg nincs felderítés (MS-04), mindig látszanak.
+  - Távolléti pár: ugyanazok a rovarok jönnek és mennek, és a levéltetvek távollétben is fogynak.
+  - Kipróbálás: a kertben mászkál egy hernyó, és a hangyák még nem bántják; rákattintasz, és kártya nyílik.
+  - Eredmény ([ADR-0065](adr/0065-elo-zsakmany-a-kertben.md)): `PreyVisits`, `PreyMotion`, `AphidHunt`, `PreyLayer`, `PreyCard`; négy recept; séma 32.
 - [ ] **MS-09 Vadászat** · `ms-09-hunt`
   - Gyülekező a zsákmányra: az összecsapást a csapat mérete, a nagy dolgozók aránya és a zsákmány ereje dönti el (siker, részleges siker, menekülés). Normál módban valódi veszteség, valósághűben több; a zsákmányt darabonként hordják haza.
   - Távolléti pár: távollétben a kolónia nem vadászik.

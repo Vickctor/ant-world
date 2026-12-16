@@ -2,6 +2,7 @@ import { HU_CHAMBERS } from './huChambers';
 import { HU_CHRONICLE } from './huChronicle';
 import { HU_GAUGES } from './huGauges';
 import { HU_OBSERVATIONS } from './huObservations';
+import { HU_PREY } from './huPrey';
 import { HU_FAVOURITES, HU_QUEEN } from './huQueen';
 import { HU_SQUADS } from './huSquads';
 import { HU_STAMPS } from './huStamps';
@@ -576,6 +577,7 @@ export const hu = {
   favourites: HU_FAVOURITES,
   gauges: HU_GAUGES,
   chamber: HU_CHAMBERS,
+  prey: HU_PREY,
   time: HU_TIME,
   squads: HU_SQUADS,
   stats: HU_STATS,
@@ -813,6 +815,7 @@ export const hu = {
     aphidsKnown: '{count} tetű {plants} növényen, {honeydew} mg mézharmat vár',
     aphidsUnknown: '{count} tetű, még senki nem találta meg',
     dropFood: 'Élelem a bejárat közelébe',
+    callPrey: 'Rovar a kertbe',
     weather: 'Időjárás',
     weatherNow: 'Most',
     weatherAuto: 'magától',
@@ -1001,6 +1004,7 @@ export const hu = {
       rest: 'szundít',
       dead: 'elhullt',
       lay: 'petézik',
+      curl: 'összegömbölyödik',
     },
     items: 'Elemek',
     status: { placeholder: 'helyettesítő', ready: 'kész', failed: 'hiba, helyettesítő' },
@@ -1022,6 +1026,10 @@ export const hu = {
     palette: 'színpaletta',
     ant_worker: 'dolgozó hangya',
     ant_queen: 'királynő',
+    prey_beetle: 'kis futóbogár',
+    prey_nymph: 'poloskalárva',
+    prey_larva: 'katicalárva',
+    prey_caterpillar: 'hernyó',
     brood_egg: 'pete',
     brood_larva: 'lárva',
     brood_pupa: 'báb (gubóban)',

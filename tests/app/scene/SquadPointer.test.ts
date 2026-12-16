@@ -22,15 +22,16 @@ function setup() {
   const looked: number[] = [];
   const selection = { clear: () => {}, look: (id: number) => looked.push(id) };
   const pointer = new SquadPointer(squads, selection as unknown as SelectionController);
-  const at = { ant: -1, flag: null as number | null, ground: [0, 0] as number[] | null };
+  const at = { ant: -1, flag: null as number | null, prey: -1, ground: [0, 0] as number[] | null };
   const scene = {
     pick: () => at.ant,
     pickFlag: () => at.flag,
+    pickPrey: () => at.prey,
     pickGround: () => at.ground && new Float32Array(at.ground),
     aimMark: () => {},
   };
   const tap = (over: Partial<typeof at>) => {
-    Object.assign(at, { ant: -1, flag: null, ground: [0, 0] }, over);
+    Object.assign(at, { ant: -1, flag: null, prey: -1, ground: [0, 0] }, over);
     return pointer.tap(scene, 0, 0);
   };
   return { squads, sent, looked, tap };
@@ -55,6 +56,15 @@ describe('SquadPointer', () => {
       { type: 'SendSquad', slot: 1, x: 10, z: 20, foodId: null },
       { type: 'SendSquad', slot: 1, x: 50, z: 50, foodId: 4 },
     ]);
+  });
+
+  it('leaves an insect to its card, even beside food; a selected squad goes there (MS-08)', () => {
+    const { squads, sent, tap } = setup();
+    expect(tap({ prey: 48, ground: [50, 48] })).toBe(false);
+    expect(squads.draft).toBeNull();
+    tap({ flag: 1 });
+    expect(tap({ prey: 48, ground: [10, 20] })).toBe(true);
+    expect(sent).toEqual([{ type: 'SendSquad', slot: 1, x: 10, z: 20, foodId: null }]);
   });
 
   it('leaves its own ant clicked again to the ant’s card', () => {

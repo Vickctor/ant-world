@@ -14,6 +14,7 @@ import type { SavedLabor } from '../labor/ColonyLabor';
 import type { ShareTable } from '../labor/WorkShares';
 import type { SavedDigging } from '../nest/NestDigging';
 import type { SavedShift } from '../notes/TemporaryDirectives';
+import type { SavedPrey } from '../prey/PreyHerd';
 import type { SavedStamps } from '../progress/MilestoneTracker';
 import type { SavedObservations } from '../progress/ObservationLog';
 import type { SavedProjects } from '../projects/ColonyProjects';
@@ -34,7 +35,7 @@ import type { SystemTiming } from './SystemScheduler';
  * refused (ADR-0018). Raising it needs a migration and a golden save of the old version
  * (`tests/golden-saves`).
  */
-export const SAVE_SCHEMA_VERSION = 31;
+export const SAVE_SCHEMA_VERSION = 32;
 
 /**
  * The whole model as plain data: what `serialize` writes and `hydrate` reads. Typed arrays
@@ -152,6 +153,11 @@ export interface SavedWorld {
    * in older saves, whose ants follow the day.
    */
   readonly day: SavedDay | null;
+  /**
+   * The garden's living insects (MS-08, schema 32); null without a garden, or in older saves,
+   * which get those that would be about by now.
+   */
+  readonly prey: SavedPrey | null;
 }
 
 export interface SavedFood {

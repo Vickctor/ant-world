@@ -2,6 +2,7 @@ import type { WeatherKind } from '../climate/Weather';
 import type { BroodStage } from '../colony/Brood';
 import type { ShareKind } from '../labor/WorkKind';
 import type { NoteOption } from '../notes/NoteOption';
+import type { PreyKind } from '../prey/PreyBalance';
 import type { UpgradeId } from '../projects/Upgrade';
 import type { GamePhase } from '../time/GamePhase';
 import type { FoodKind } from '../world/FoodItem';
@@ -37,6 +38,8 @@ export type Command =
    * the ants' work can be tried without waiting for the garden.
    */
   | { readonly type: 'DebugDropFood'; readonly kind: FoodKind }
+  /** Debug (MS-08): an insect of `kind` comes in at the garden's edge. */
+  | { readonly type: 'DebugCallPrey'; readonly kind: PreyKind }
   /**
    * Debug (M1-09): holds the garden's weather at `kind` from now on; null lets the weather
    * go its own way again.

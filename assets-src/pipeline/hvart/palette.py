@@ -87,7 +87,7 @@ SLOTS: dict[str, tuple[int, int, str]] = {
     # Neutral grey for debug shapes
     "neutral": (15, 7, "#bdbdbd"),
     # Ant species rows (8–15): one row per species, one column per body part, in the order of
-    # ANT_PARTS (src/view3d/crowd/antRig.ts). The game takes the part from the column and the
+    # ANT_PARTS (src/view3d/crowd/antColors.ts). The game takes the part from the column and the
     # species from the instance, so a new species is a new row. Row 8: Lasius niger, the
     # owner's choice of 2026-12-13: blackish brown, slightly lighter legs and antennae.
     "ant_body": (0, 8, "#2b211b"),
@@ -98,13 +98,34 @@ SLOTS: dict[str, tuple[int, int, str]] = {
     "ant_glint": (5, 8, "#f3efe4"),
     "ant_mandible": (6, 8, "#6b4a2f"),
     "ant_joint": (7, 8, "#3b2d23"),
+    "ant_marking": (8, 8, "#2b211b"),
 }
 
 ANT_PARTS = ("ant_body", "ant_body_light", "ant_belly", "ant_limb", "ant_eye", "ant_glint",
-             "ant_mandible", "ant_joint")
-"""Ant body parts in column order; the ant's UVs point at row 8, the game reads the column."""
+             "ant_mandible", "ant_joint", "ant_marking")
+"""Body parts in column order; the ant's UVs point at row 8, the game reads the column. An ant
+has no markings: that column is the prey's (MS-08)."""
 
 ANT_SPECIES_ROW = 8
+
+PREY_ROWS: dict[str, tuple[int, tuple[str, ...]]] = {
+    # The ants' prey (MS-08): a row per insect, the same columns as the ant's. Rows must match
+    # ANT_LOOKS (src/view3d/crowd/antColors.ts).
+    "beetle": (9, ("#26312e", "#3b5548", "#171a1b", "#9a6533", "#0c0c0d", "#f3efe4",
+                   "#7a4a26", "#5f3d20", "#d0a04a")),
+    "nymph": (10, ("#4a3426", "#775238", "#b5653a", "#2b1e19", "#6e1f18", "#f0e4cb",
+                   "#8a5a38", "#3a2a22", "#e08a3a")),
+    "larva": (11, ("#46546b", "#667897", "#8d9099", "#23262d", "#0c0c0d", "#f3efe4",
+                   "#1c1f26", "#2b303a", "#f08a2a")),
+    "caterpillar": (12, ("#6b9130", "#86aa45", "#a9b878", "#9a7440", "#17130f", "#f7f3e2",
+                         "#6b4a2a", "#8f5f2a", "#dcdc9a")),
+}
+"""Insect: (row, colours in ANT_PARTS order)."""
+
+for _insect, (_row, _colours) in PREY_ROWS.items():
+    for _part, _colour in zip(ANT_PARTS, _colours, strict=True):
+        _column = SLOTS[_part][0]
+        SLOTS[f"{_insect}_{_part.removeprefix('ant_')}"] = (_column, _row, _colour)
 
 
 def _check_slots() -> None:

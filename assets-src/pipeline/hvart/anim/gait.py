@@ -20,7 +20,7 @@ from dataclasses import dataclass
 
 from mathutils import Matrix, Quaternion, Vector
 
-from ..creature.rig import ANT_BONES, Rig, parent_of
+from ..creature.rig import Rig
 from ..creature.spec import AntSpec
 from .kinematics import about, knee_point, laid, segment_transform, turn, yaw_towards
 
@@ -40,7 +40,7 @@ class Clip:
     """One pose per frame 0..frames-1: bone name → skinning transform."""
 
 
-class _Pose:
+class Pose:
     def __init__(self, rig: Rig) -> None:
         self.rig = rig
         self.world: dict[str, Matrix] = {}
@@ -50,7 +50,7 @@ class _Pose:
         rotation = Quaternion()
         for item in rotations:
             rotation = rotation @ item
-        parent = parent_of(name)
+        parent = self.rig.skeleton.parent_of(name)
         base = self.world[parent] if parent is not None else Matrix.Identity(4)
         self.world[name] = base @ about(self.rig.heads[name], rotation)
 
@@ -100,25 +100,25 @@ class _Pose:
             start = start + reach
 
     def done(self) -> dict[str, Matrix]:
-        missing = [name for name in ANT_BONES if name not in self.world]
+        missing = [name for name in self.rig.skeleton.bones if name not in self.world]
         if missing:
             raise ValueError(f"pose misses bones {missing}")
         return dict(self.world)
 
 
-PoseWriter = Callable[[_Pose, float], None]
+PoseWriter = Callable[[Pose, float], None]
 
 
-def _bake(rig: Rig, name: str, frames: int, write: PoseWriter) -> Clip:
+def bake(rig: Rig, name: str, frames: int, write: PoseWriter) -> Clip:
     poses = []
     for frame in range(frames):
-        pose = _Pose(rig)
+        pose = Pose(rig)
         write(pose, frame / frames)
         poses.append(pose.done())
     return Clip(name, frames, poses)
 
 
-def _antennae(pose: _Pose, u: float, sweep: float, nod: float, harmonic: int) -> None:
+def _antennae(pose: Pose, u: float, sweep: float, nod: float, harmonic: int) -> None:
     for side, phase in (("L", 0.0), ("R", 2.1)):
         sign = 1.0 if side == "L" else -1.0
         a = TAU * harmonic * u + phase
@@ -130,7 +130,7 @@ def _antennae(pose: _Pose, u: float, sweep: float, nod: float, harmonic: int) ->
                   turn(Z, sign * 0.5 * sweep * math.sin(a + 1.3)))
 
 
-def _stride(pose: _Pose, rig: Rig, spec: AntSpec, u: float) -> None:
+def _stride(pose: Pose, rig: Rig, spec: AntSpec, u: float) -> None:
     """The legs of a walk cycle: alternating tripods, feet sliding back on the ground."""
     stance = spec.gait.stance
     sweep = spec.sweep
@@ -149,14 +149,14 @@ def _stride(pose: _Pose, rig: Rig, spec: AntSpec, u: float) -> None:
         pose.leg(index, target)
 
 
-def _mandibles(pose: _Pose, open_: float) -> None:
+def _mandibles(pose: Pose, open_: float) -> None:
     pose.turn("mandible.L", turn(Z, open_))
     pose.turn("mandible.R", turn(Z, -open_))
     pose.follow("socket_mouth")
 
 
 def walk(rig: Rig, spec: AntSpec) -> Clip:
-    def write(pose: _Pose, u: float) -> None:
+    def write(pose: Pose, u: float) -> None:
         a = TAU * u
         pose.lift("root", Vector((0.0, 0.0, 0.012 * math.cos(2 * a))))
         pose.turn("mesosoma", turn(Z, 0.035 * math.sin(a)), turn(Y, 0.025 * math.sin(a)))
@@ -169,13 +169,13 @@ def walk(rig: Rig, spec: AntSpec) -> Clip:
                   turn(X, 0.035 * math.sin(2 * a + 0.5)))
         _stride(pose, rig, spec, u)
 
-    return _bake(rig, "walk", spec.gait.walk_frames, write)
+    return bake(rig, "walk", spec.gait.walk_frames, write)
 
 
 def carry_walk(rig: Rig, spec: AntSpec) -> Clip:
     """Walking with a load: the head held up, the mandibles open around the bite, the
     antennae swept back out of its way. The legs keep the walk's stride."""
-    def write(pose: _Pose, u: float) -> None:
+    def write(pose: Pose, u: float) -> None:
         a = TAU * u
         pose.lift("root", Vector((0.0, 0.0, 0.03 + 0.01 * math.cos(2 * a))))
         pose.turn("mesosoma", turn(X, -0.05), turn(Z, 0.025 * math.sin(a)),
@@ -193,13 +193,13 @@ def carry_walk(rig: Rig, spec: AntSpec) -> Clip:
                   turn(Z, -0.03 * math.sin(a + 0.6)))
         _stride(pose, rig, spec, u)
 
-    return _bake(rig, "carry_walk", spec.gait.walk_frames, write)
+    return bake(rig, "carry_walk", spec.gait.walk_frames, write)
 
 
 def feed(rig: Rig, spec: AntSpec) -> Clip:
     """Handing food over mouth to mouth (trophallaxis): the body raised on straightened legs,
     the head up and forward, the antennae drumming quickly, the mandibles a little open."""
-    def write(pose: _Pose, u: float) -> None:
+    def write(pose: Pose, u: float) -> None:
         a = TAU * u
         pose.lift("root", Vector((0.0, 0.0, 0.12 + 0.015 * math.sin(2 * a))))
         pose.turn("mesosoma", turn(X, -0.09 + 0.01 * math.sin(2 * a)))
@@ -216,13 +216,13 @@ def feed(rig: Rig, spec: AntSpec) -> Clip:
         for index, leg in enumerate(rig.legs):
             pose.leg(index, leg.foot.copy())
 
-    return _bake(rig, "feed", spec.gait.feed_frames, write)
+    return bake(rig, "feed", spec.gait.feed_frames, write)
 
 
 def tend(rig: Rig, spec: AntSpec) -> Clip:
     """Milking an aphid (also drinking at a drop): the head lowered to it, the antennae
     drumming down on it in turn, the mandibles still."""
-    def write(pose: _Pose, u: float) -> None:
+    def write(pose: Pose, u: float) -> None:
         a = TAU * u
         pose.follow("root")
         pose.turn("mesosoma", turn(X, 0.06 + 0.01 * math.sin(2 * a)), turn(Z, 0.02 * math.sin(a)))
@@ -239,11 +239,11 @@ def tend(rig: Rig, spec: AntSpec) -> Clip:
         for index, leg in enumerate(rig.legs):
             pose.leg(index, leg.foot.copy())
 
-    return _bake(rig, "tend", spec.gait.tend_frames, write)
+    return bake(rig, "tend", spec.gait.tend_frames, write)
 
 
 def idle(rig: Rig, spec: AntSpec) -> Clip:
-    def write(pose: _Pose, u: float) -> None:
+    def write(pose: Pose, u: float) -> None:
         a = TAU * u
         pose.follow("root")
         pose.turn("mesosoma", turn(Z, 0.02 * math.sin(a)), turn(Y, 0.015 * math.sin(a + 1.0)))
@@ -254,13 +254,13 @@ def idle(rig: Rig, spec: AntSpec) -> Clip:
         for index, leg in enumerate(rig.legs):
             pose.leg(index, leg.foot.copy())
 
-    return _bake(rig, "idle", spec.gait.idle_frames, write)
+    return bake(rig, "idle", spec.gait.idle_frames, write)
 
 
 def rest(rig: Rig, spec: AntSpec) -> Clip:
     """Dozing in the nest (M1-12): the body lowered on bent legs, the head down, the antennae
     folded back and still but for a twitch, the gaster breathing slowly."""
-    def write(pose: _Pose, u: float) -> None:
+    def write(pose: Pose, u: float) -> None:
         a = TAU * u
         breath = math.sin(a)
         pose.lift("root", Vector((0.0, 0.0, -0.07 + 0.006 * breath)))
@@ -279,13 +279,13 @@ def rest(rig: Rig, spec: AntSpec) -> Clip:
         for index, leg in enumerate(rig.legs):
             pose.leg(index, leg.foot.copy())
 
-    return _bake(rig, "rest", spec.gait.rest_frames, write)
+    return bake(rig, "rest", spec.gait.rest_frames, write)
 
 
 def lay(rig: Rig, spec: AntSpec) -> Clip:
     """The queen lays (M2-01): she stands still on spread legs, the head a little down, and
     curls the gaster's tip under and forward once, slowly, the antennae dipping with it."""
-    def write(pose: _Pose, u: float) -> None:
+    def write(pose: Pose, u: float) -> None:
         a = TAU * u
         # One push a clip: 0 at the ends, 1 in the middle, with eased starts.
         push = (1 - math.cos(a)) / 2
@@ -305,7 +305,7 @@ def lay(rig: Rig, spec: AntSpec) -> Clip:
         for index, leg in enumerate(rig.legs):
             pose.leg(index, leg.foot.copy())
 
-    return _bake(rig, "lay", spec.gait.lay_frames, write)
+    return bake(rig, "lay", spec.gait.lay_frames, write)
 
 
 DEAD_ROLL = -1.75
@@ -336,14 +336,14 @@ def dead(rig: Rig, spec: AntSpec) -> Clip:
     the antennae folded down, the mandibles shut, the gaster curled under and the legs drawn
     up to the belly. Head and gaster rest on the ground; the three legs under the body lie on
     it too (three feet down, as the contract asks of every clip), the three above hang."""
-    def body(pose: _Pose, root: Matrix) -> None:
+    def body(pose: Pose, root: Matrix) -> None:
         pose.place("root", root)
         pose.turn("mesosoma", turn(X, 0.04))
         pose.turn("head", turn(X, 0.55), turn(Z, 0.08))
         _mandibles(pose, 0.0)
         pose.turn("gaster", turn(X, -0.55))
 
-    def write(pose: _Pose, u: float) -> None:
+    def write(pose: Pose, u: float) -> None:
         # Posed once with the root at rest to find how the body settles, then laid down.
         body(pose, Matrix.Identity(4))
         body(pose, laid(pose.world, spec, rig.heads["mesosoma"], DEAD_ROLL))
@@ -356,7 +356,7 @@ def dead(rig: Rig, spec: AntSpec) -> Clip:
             pose.limp("mesosoma", (leg.bone("femur"), leg.bone("tibia")),
                       [Vector(d) for d in directions], grounded=leg.name.endswith(".R"))
 
-    return _bake(rig, "dead", spec.gait.dead_frames, write)
+    return bake(rig, "dead", spec.gait.dead_frames, write)
 
 
 CLIPS = (idle, walk, carry_walk, feed, tend, rest, dead)

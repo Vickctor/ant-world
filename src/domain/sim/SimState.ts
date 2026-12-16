@@ -7,6 +7,7 @@ import type { ColonyLabor } from '../labor/ColonyLabor';
 import type { WorkShares } from '../labor/WorkShares';
 import type { NestDigging } from '../nest/NestDigging';
 import type { TemporaryDirectives } from '../notes/TemporaryDirectives';
+import type { PreyHerd } from '../prey/PreyHerd';
 import type { MilestoneTracker } from '../progress/MilestoneTracker';
 import type { ObservationLog } from '../progress/ObservationLog';
 import type { VoxelGrid } from '../soil/VoxelGrid';
@@ -45,6 +46,11 @@ export interface SimState {
    * puts it back from the save; null without a colony.
    */
   readonly labor: ColonyLabor | null;
+  /**
+   * The garden's living insects (MS-08). They walk the navigation graphs too, so `hydrate`
+   * leaves them null and the game puts them back from the save; null without a garden.
+   */
+  readonly prey: PreyHerd | null;
   /** The player's split of the outside work (M1-08); null without a colony. */
   readonly shares: WorkShares | null;
   /** The shift a decision note's answer set going (M2-06b); null without a colony. */

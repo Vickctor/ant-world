@@ -212,6 +212,7 @@ describe('parseSaveGame', () => {
       colony: null,
       food: null,
       labor: null,
+      prey: null,
       aphids: null,
       marks: null,
       digging: null,

@@ -34,6 +34,16 @@ export const ANT_BONES = [
   'leg_hind_tibia.R',
 ] as const;
 
+/** The caterpillar's skeleton (MS-08): no legs of its own, a chain of segments. */
+export const CATERPILLAR_BONES = [
+  'root',
+  'head',
+  ...([1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const).map((n) => `segment_${n}`),
+];
+
+/** Every skeleton a creature may have: the ant's fits all six-legged ones. */
+export const CREATURE_SKELETONS: readonly (readonly string[])[] = [ANT_BONES, CATERPILLAR_BONES];
+
 export type AntBone = (typeof ANT_BONES)[number];
 
 /** Parent of each bone (index into ANT_BONES); -1 for the root. */

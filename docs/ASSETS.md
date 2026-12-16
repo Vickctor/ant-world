@@ -42,7 +42,7 @@ assets-src/
   pipeline/doctor.py         az assets:doctor füsttesztje
   pipeline/hvart/            közös Python-könyvtár
   recipes/                   palette.py props.py (M0-09), ant_worker.py (M0-10), garden_props.py backdrop.py
-                             (M1-01, a levéltetű az M1-07-től), ant_queen.py brood.py (M2-01); később food.py
+                             (M1-01, a levéltetű az M1-07-től), ant_queen.py brood.py (M2-01), prey_*.py (MS-08); később food.py
                              textures.py
   blend/generated/           eldobható, mindig újragenerálható (gitignore)
   blend/adopted/             kézzel finomított, átvett fájlok (commitolva)
@@ -133,7 +133,7 @@ A **csontozott modellekre** (lények, `kind: "creature"`) ezen felül:
 | --- | --- |
 | Csontváz | Egyetlen skin, pontosan a szerződés csontjaival (a lenti lista, a `src/view3d/crowd/antRig.ts` sorrendjében); a csontváz neve `<id>_rig` |
 | Részletességi szintek | Mindhárom szint ugyanahhoz a csontvázhoz kötött, egységnyi transzformációval; a LOD1 egyszerűbb, mint a LOD0, a LOD2, mint a LOD1 |
-| Klipek | Kötelező: `idle`, `walk`, `carry_walk`, `feed`, `tend` (M1-07), `rest` (M1-12), `dead` (M2-03); 30 fps; az action 0..N képkockán, az utolsó kulcs egyezik az elsővel (1e-4-es tűrés a `.glb`-ben) |
+| Klipek | Kötelező: `idle`, `walk`, `carry_walk`, `feed`, `tend` (M1-07), `rest` (M1-12), `dead` (M2-03); az élő zsákmánynál csak amit csinál (`preyClips`: `idle`, `walk`, a katicalárvánál `tend`, a hernyónál `curl`); 30 fps; az action 0..N képkockán, az utolsó kulcs egyezik az elsővel (1e-4-es tűrés a `.glb`-ben) |
 | Talajkontaktus | A csonttáblán lejátszva minden képkockán legalább három láb a földön, a talpcsúszás a lépéshossz 2%-a alatt; a talppontokat (`feet`) a manifest adja |
 | Manifest | Csontok, foglalatok, klipek (képkocka, fps, a mért legkevesebb talajon lévő láb és csúszás), lépéshossz, testhossz, talppontok, helyettesítő |
 
@@ -210,6 +210,7 @@ root
 
 - **Királynő (M2-01, `ant_queen.py`):** a dolgozó csontvázán és klipjein, plusz a `lay` klippel, saját csonttáblával. Az `AntSpec` felülírása a dolgozó léptékében: hosszabb és magasabb tor (a repülőizmok helye), két pár szárnycsonk a tor oldalán, nagy, kerek potroh; a fej és a lábak a dolgozóéi maradnak. Ezt a `scaled()` nagyítja 8,5 mm-re (Lasius niger királynő: 8–9 mm). Háromszögkeret 1800 / 450 / 140, mérve 1580 / 412 / 120; lépéshossz 5,1 mm. A szárnycsonkok csak a 0. és az 1. szinten vannak, a torhoz kötve. A szárnyas királynő és a `dealate` az M4-05-ben jön.
 - **Pete, lárva, báb (M2-01, `brood.py`):** csontváz nélküli kellékek a saját `brood.glb` fájljukban, valós méretben egy 4 mm-es dolgozó mellett: a pete kb. 0,5 mm, a kifejlett lárva C alakba görbülve kb. 1,8 mm, a gubó kb. 4 mm, a hátsó végén a lárvakori bél sötét foltjával. A játék szakaszonként egy kupacba sütve rajzolja őket a fiókakamra aljára (`BroodView`), a lárvát a fejlődésével nagyítva ([ADR-0031](adr/0031-fiokak-es-petezes.md)). A lárva enyhe mozgását később a csúcsárnyaló adja.
+- **Élő zsákmány (MS-08, `prey_beetle.py`, `prey_nymph.py`, `prey_larva.py`, `prey_caterpillar.py`):** az első három a hangya csontvázán áll, más arányokkal és testtel (`meshgen/insects.py`); a hernyónak saját csontváza, hullámzó járása (`anim/crawl.py`) és `curl` klipje van. Színeik a közös színtábla `prey_*` sorai ([ADR-0065](adr/0065-elo-zsakmany-a-kertben.md)).
 - **Földgolyó, hulladék, penészfolt:** csontváz nélküli kellékek a közös `props.glb` fájlban.
 - **Ételek** (a `props.py` kellékei között): mézharmatcsepp, elhullott légy, magvak (három ibolyamag elaioszómával), kekszmorzsa, almaszelet (az M1-05-ben); később tücsök, gyümölcsdarab, süteménydarab. A méretváltozatok a modell nagyítása (0,75 / 1 / 1,3), a romlott darab az anyag sötétebb másolata ([ADR-0023](adr/0023-veletlen-elelem-es-a-kert-ideje.md)). A fogyást a nézet csökkenő mérettel mutatja: a maradék térfogat köbgyöke, legfeljebb az eredeti 30%-áig (M1-06).
 - **Levéltetű:** kis, csontváz nélküli kellék (`garden_props.py`, `aphid`), a növényszár ülőhelyeire egy hálóba sütve (M1-07). Az enyhe csúcsárnyalós mozgás később jön.

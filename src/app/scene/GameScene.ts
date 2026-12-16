@@ -1,3 +1,4 @@
+import type { PreyController } from '@application/controllers/PreyController';
 import type { SelectionController } from '@application/controllers/SelectionController';
 import type { DiggingInfo } from '@application/diggingInfo';
 import type { MoundInfo } from '@application/moundInfo';
@@ -11,18 +12,16 @@ import type {
   WasteInfo,
   WeatherInfo,
 } from '@application/SimulationPort';
-import { ANT_CASTE_QUEEN, type SnapshotBuffer } from '@application/SnapshotBuffer';
+import type { SnapshotBuffer } from '@application/SnapshotBuffer';
 import type { VoxelGridView } from '@domain/soil/VoxelGrid';
 import type { GardenGround } from '@domain/world/GardenGround';
 import { REGION_NEST, REGION_SURFACE } from '@domain/world/Region';
 import type { Zone } from '@domain/world/Zone';
 import type { AssetLoader } from '@view3d/assets/AssetLoader';
 import { createAntColorTable } from '@view3d/crowd/antColors';
-import type { CrowdLodOptions } from '@view3d/crowd/CrowdLod';
-import { RegionCrowd } from '@view3d/crowd/RegionCrowd';
+import type { RegionCrowd } from '@view3d/crowd/RegionCrowd';
 import type { ShownKind } from '@view3d/garden/MarkerView';
 import { RENDER_QUALITY, type RenderQuality } from '@view3d/gfx/QualityTier';
-import type { DataTexture } from '@view3d/gfx/three';
 import type { DigRect } from '@view3d/nest/DigMarkView';
 import { type SquadMembersShown, SquadRings } from '@view3d/picking/SquadRings';
 import { CameraDirector } from '@view3d/scene/CameraDirector';
@@ -34,21 +33,12 @@ import { SceneRoot } from '@view3d/scene/SceneRoot';
 import { type SceneView, ViewSwitcher } from '@view3d/scene/ViewSwitcher';
 import type { SoilChunkMesh } from '@view3d/soil/SoilView';
 import { GardenLayer, type GardenSources, type SquadsShown } from './GardenLayer';
+import { PreyLayer } from './PreyLayer';
+import { CROWD_LOD, regionCrowd } from './regionCrowds';
 import { GARDEN_HAZE, SceneLight } from './SceneLight';
 import { SelectionView } from './SelectionView';
 import { SliceLayer } from './SliceLayer';
 
-/**
- * The ants' levels of detail (M1-11, ADR-0029; docs/ASSETS.md): the full model while an ant is
- * drawn longer than 60 px (close up), the middle one down to 18 px (the usual views), the
- * simplest below; 15 % hysteresis. A worker is about 4 mm long.
- */
-const CROWD_LOD: CrowdLodOptions = {
-  handoverPx: [60, 18],
-  hysteresis: 0.15,
-  bodyMm: 4,
-  marginMm: 4,
-};
 /** Frames longer than this (s) count as this long: a stalled tab does not jump the camera. */
 const MAX_FRAME_S = 0.1;
 /** The garden's food is asked for at most this often (s): it changes a few times an hour. */
@@ -95,6 +85,12 @@ export interface ClimateSources {
   readonly zones?: readonly Zone[];
 }
 
+/** The garden's living insects (MS-08): their snapshots and the one whose card is open. */
+export interface PreySources {
+  readonly snapshots: SnapshotBuffer;
+  readonly picked: PreyController;
+}
+
 /**
  * The game's 3D scene (M1-01, ADR-0019): the garden patch with its ground, grass, stones,
  * leaves, plant and backdrop, and the nest slice under it, behind a view switch that moves
@@ -115,6 +111,7 @@ export class GameScene {
   readonly #surfaceAnts: RegionCrowd;
   readonly #sliceAnts: RegionCrowd;
   readonly #sliceQueen: RegionCrowd;
+  readonly #prey: PreyLayer | null;
   /** The crowds drawn in each view. */
   readonly #crowdsIn: Readonly<Record<SceneView, readonly RegionCrowd[]>>;
   /** The viewport's height (px), for the ants' levels of detail. */
@@ -136,6 +133,7 @@ export class GameScene {
     marks: () => MarksInfo | null,
     climate: ClimateSources,
     quality: RenderQuality = RENDER_QUALITY.medium,
+    prey: PreySources | null = null,
   ) {
     this.#climate = climate;
     this.#sources = {
@@ -154,6 +152,10 @@ export class GameScene {
       grass: quality.grass,
       haze: [GARDEN_HAZE.r, GARDEN_HAZE.g, GARDEN_HAZE.b],
     });
+    this.#prey = prey
+      ? new PreyLayer(loader, this.#antColors, prey.snapshots, prey.picked, CROWD_LOD)
+      : null;
+    if (this.#prey) this.#garden.object.add(this.#prey.object);
     const crowds = [this.#sliceAnts, this.#sliceQueen];
     this.#slice = new SliceLayer(nest, loader, crowds, climate.zones);
     this.#light = new SceneLight(quality, gardenAim(ground), this.#slice.aim);
@@ -195,6 +197,12 @@ export class GameScene {
   /** The id of the ant drawn at (ndcX, ndcY), or −1. */
   pick(ndcX: number, ndcY: number): number {
     return this.#selection.pick(ndcX, ndcY);
+  }
+
+  /** The id of the insect drawn at (ndcX, ndcY) in the garden, or −1 (MS-08). */
+  pickPrey(ndcX: number, ndcY: number): number {
+    if (this.#switcher.switching || this.#switcher.visible !== 'garden') return -1;
+    return this.#prey?.pick(this.root.camera, ndcX, ndcY, this.#heightPx) ?? -1;
   }
 
   /**
@@ -287,6 +295,7 @@ export class GameScene {
     this.#sliceAnts.dispose();
     this.#sliceQueen.dispose();
     this.#selection.dispose();
+    this.#prey?.dispose();
     this.#squadRings.dispose();
     this.#antColors.dispose();
   }
@@ -297,6 +306,7 @@ export class GameScene {
     const camera = this.root.camera;
     if (garden) {
       this.#surfaceAnts.update(previous, current, antBlend, dt, camera, this.#heightPx);
+      this.#prey?.update(antBlend, dt, camera, this.#heightPx);
       this.#squadRings.update(this.#crowdsIn.garden);
     } else {
       this.#sliceAnts.update(previous, current, antBlend, dt, camera, this.#heightPx);
@@ -354,28 +364,6 @@ function membersShown({ squads, selected }: SquadsShown): SquadMembersShown {
   const slotOf = new Map<number, number>();
   for (const { slot, members } of squads) for (const id of members) slotOf.set(id, slot);
   return { slotOf, selected };
-}
-
-/**
- * The colony's ants in one region, drawn with the workers' model or the queen's (M2-01): a
- * caste sized 0 is left to the other crowd.
- */
-function regionCrowd(
-  loader: AssetLoader,
-  colors: DataTexture,
-  capacity: number,
-  region: number,
-  queen: boolean,
-): RegionCrowd {
-  const casteScales = Array.from({ length: ANT_CASTE_QUEEN + 1 }, (_, caste) =>
-    (caste === ANT_CASTE_QUEEN) === queen ? 1 : 0,
-  );
-  return new RegionCrowd(loader, queen ? 'ant_queen' : 'ant_worker', colors, {
-    region,
-    capacity,
-    casteScales,
-    lod: CROWD_LOD,
-  });
 }
 
 /** The garden's light: over the whole patch. */

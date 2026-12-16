@@ -1,0 +1,37 @@
+/** The garden's living insects (MS-08, ADR-0065). The facts' sources are in the ADR. */
+export const HU_PREY = {
+  label: 'A kiválasztott rovar',
+  close: 'Bezárom',
+  name: {
+    beetle: 'Kis futóbogár',
+    nymph: 'Poloskalárva',
+    larva: 'Katicalárva',
+    caterpillar: 'Hernyó',
+  },
+  about: {
+    beetle: 'Gyors és kemény páncélú. Ha hangya kerül a közelébe, elszalad.',
+    nymph: 'Fiatal poloska. A hangyák elől lassan hátrál.',
+    larva: 'A levéltetveket eszi. A hangyákkal nem törődik.',
+    caterpillar: 'Lassú és puha. Ha hangya ér a közelébe, összegömbölyödik.',
+  },
+  now: 'Most',
+  doing: {
+    walking: 'sétál',
+    resting: 'pihen',
+    fleeing: 'menekül',
+    curled: 'összegömbölyödött',
+    climbing: 'a levéltetvekhez tart',
+    eating: 'levéltetveket eszik',
+    leaving: 'elindult kifelé',
+  },
+  leaves: 'Elmegy',
+  hours: '{hours} órán belül',
+  soon: 'hamarosan',
+  fact: {
+    beetle: 'A futóbogarak többsége a talajon vadászik, és repülés helyett futva menekül.',
+    nymph:
+      'Egy kísérletben fekete kertihangyák mellett kevesebb mint feleannyi fiatal ázsiai márványospoloska maradt életben.',
+    larva: 'A hétpettyes katica lárvája a levél szélén gyorsabban halad, mint a közepén.',
+    caterpillar: 'A hernyó hátulról előre futó hullámokkal lépked: egyszerre csak pár lába mozdul.',
+  },
+} as const;

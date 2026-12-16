@@ -37,6 +37,7 @@ export function serialize(state: SimState, scheduler: SystemScheduler, pendingMs
       weather: state.weather ? state.weather.save() : null,
       moisture: state.moisture ? state.moisture.save() : null,
       day: state.day ? state.day.save() : null,
+      prey: state.prey ? state.prey.save() : null,
     },
     directives: state.shares
       ? {

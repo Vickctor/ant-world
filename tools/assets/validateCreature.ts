@@ -1,5 +1,5 @@
 import type { Document, Node as GltfNode, Mesh, Root } from '@gltf-transform/core';
-import { ANT_BONES } from '../../src/view3d/crowd/antRig.ts';
+import { CREATURE_SKELETONS } from '../../src/view3d/crowd/antRig.ts';
 import { CONTRACT } from './contract.ts';
 import { checkClips } from './creatureClips.ts';
 import { checkFeet } from './creatureFeet.ts';
@@ -53,7 +53,7 @@ function checkSkeleton(
   joints: readonly string[],
 ): string[] {
   const problems: string[] = [];
-  if (item.bones.join() !== ANT_BONES.join()) {
+  if (!CREATURE_SKELETONS.some((bones) => bones.join() === item.bones.join())) {
     problems.push(`${itemId}: a csontlista eltér a szerződéstől (src/view3d/crowd/antRig.ts)`);
   }
   const skins = root.listSkins().length;

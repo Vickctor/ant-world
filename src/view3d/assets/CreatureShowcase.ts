@@ -1,7 +1,7 @@
 import { ANT_CLIPS } from '@application/SnapshotBuffer';
 import type { AntClip } from '@domain/sim/RenderSnapshot';
 import { AntCrowdView } from '../crowd/AntCrowdView';
-import { createAntColorTable } from '../crowd/antColors';
+import { createAntColorTable, lookRowOf } from '../crowd/antColors';
 import { isStepping } from '../crowd/crowdClips';
 import { Group } from '../gfx/three';
 import type { AssetHandle, AssetId, AssetLoader, CreatureData } from './AssetLoader';
@@ -155,7 +155,7 @@ export class CreatureShowcase {
       if (!mesh) continue;
       const view = new AntCrowdView(mesh, data.boneTable, this.#colorTable, 1);
       view.object.name = `${this.#id}_LOD${lod}`;
-      view.looks.set([0, MID_BRIGHTNESS, 0, 0]);
+      view.looks.set([lookRowOf(this.#id), MID_BRIGHTNESS, 0, 0]);
       view.commitLooks();
       this.#views.push(view);
       this.object.add(view.object);

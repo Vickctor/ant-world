@@ -4,7 +4,10 @@ import { squadKind } from '@view3d/garden/MarkerView';
 import type { GameScene } from './GameScene';
 
 /** What the scene tells about a point of it. */
-export type SquadScene = Pick<GameScene, 'pick' | 'pickFlag' | 'pickGround' | 'aimMark'>;
+export type SquadScene = Pick<
+  GameScene,
+  'pick' | 'pickFlag' | 'pickPrey' | 'pickGround' | 'aimMark'
+>;
 
 /**
  * Clicks on the scene for the player's squads (MS-05b, ADR-0064). A squad's flag or one of its
@@ -41,13 +44,16 @@ export class SquadPointer {
       squads.select(null);
       return false;
     }
-    const point = scene.pickGround(ndcX, ndcY);
-    return point !== null && this.#aim(point[0] ?? 0, point[1] ?? 0, ant >= 0);
+    // An insect opens its own card (MS-08), even beside a piece of food.
+    return this.#aim(scene, ndcX, ndcY, ant >= 0 || scene.pickPrey(ndcX, ndcY) >= 0);
   }
 
-  /** A click on the garden: the selected squad's target, or food for a new one (not `onAnt`). */
-  #aim(x: number, z: number, onAnt: boolean): boolean {
-    return this.#squads.sendTo(x, z) || (!onAnt && this.#squads.aimAtFood(x, z));
+  /** A click on the garden: the selected squad's target, or food for a new one (not `onCreature`). */
+  #aim(scene: SquadScene, ndcX: number, ndcY: number, onCreature: boolean): boolean {
+    const point = scene.pickGround(ndcX, ndcY);
+    if (point === null) return false;
+    const [x = 0, z = 0] = point;
+    return this.#squads.sendTo(x, z) || (!onCreature && this.#squads.aimAtFood(x, z));
   }
 
   /** The tool's ring under the pointer, and whether one is up; its colour says whose. */

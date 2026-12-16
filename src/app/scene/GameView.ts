@@ -36,7 +36,7 @@ import { RENDER_QUALITY } from '@view3d/gfx/QualityTier';
 import { type RenderBackend, RendererFactory } from '@view3d/gfx/RendererFactory';
 import type { WebGPURenderer } from '@view3d/gfx/three';
 import type { DragTool } from './CameraInput';
-import { GameScene } from './GameScene';
+import { GameScene, type PreySources } from './GameScene';
 import { SquadPointer } from './SquadPointer';
 
 /** The cursor over the scene: a hand over an ant, a crosshair to place a mark. */
@@ -48,6 +48,8 @@ export interface GameViewInput {
   readonly nest: VoxelGrid;
   /** The ants' poses, written by the simulation. */
   readonly ants: SnapshotBuffer;
+  /** The garden's living insects and the picked one (MS-08). */
+  readonly prey: PreySources;
   /** How far between the last two snapshots to draw them now. */
   readonly antBlend: () => number;
   /** The garden's food (a cached port query): the scene asks for it a few times a second. */
@@ -177,6 +179,7 @@ export class GameView {
         squads: () => this.#squadsShown(),
       },
       quality,
+      this.#input.prey,
     );
     this.#scene = scene;
     // A tool put away (placed, or cancelled in the panel) takes its preview with it.
@@ -234,13 +237,22 @@ export class GameView {
       return;
     }
     if (this.#squadPointer.tap(scene, ndcX, ndcY)) return;
-    const id = scene.pick(ndcX, ndcY);
-    const voxel = id < 0 ? scene.pickVoxel(ndcX, ndcY) : null;
-    if (id >= 0) this.#input.selection.select(id);
-    else this.#input.selection.clear();
-    if (voxel) this.#input.chambers?.openAt(voxel[0] ?? 0, voxel[1] ?? 0);
-    else this.#input.chambers?.close();
+    this.#open(scene, ndcX, ndcY);
   };
+
+  /** The card of what is under the pointer: an ant, an insect (MS-08) or a chamber; or none. */
+  #open(scene: GameScene, ndcX: number, ndcY: number): void {
+    const { selection, prey, chambers } = this.#input;
+    const id = scene.pick(ndcX, ndcY);
+    const insect = id < 0 ? scene.pickPrey(ndcX, ndcY) : -1;
+    const voxel = id < 0 ? scene.pickVoxel(ndcX, ndcY) : null;
+    if (id >= 0) selection.select(id);
+    else selection.clear();
+    if (insect >= 0) prey.picked.open(insect);
+    else prey.picked.close();
+    if (voxel) chambers?.openAt(voxel[0] ?? 0, voxel[1] ?? 0);
+    else chambers?.close();
+  }
 
   /** The squads, and the one planned, as the garden shows them (MS-05b). */
   #squadsShown() {
@@ -265,6 +277,7 @@ export class GameView {
     if (aiming) return aiming;
     const over =
       scene.pick(ndcX, ndcY) >= 0 ||
+      scene.pickPrey(ndcX, ndcY) >= 0 ||
       this.#squadPointer.overFlag(scene, ndcX, ndcY) ||
       this.#overChamber(scene, ndcX, ndcY) ||
       this.#overFood(scene, ndcX, ndcY);

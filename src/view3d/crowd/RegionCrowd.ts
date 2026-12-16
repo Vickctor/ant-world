@@ -22,6 +22,8 @@ export interface RegionCrowdOptions {
   readonly capacity: number;
   /** Size per caste byte (the queen larger). */
   readonly casteScales: readonly number[];
+  /** The colour table's row (antColors.ts); the ants' when left out. */
+  readonly lookRow?: number;
   /** When the levels of detail hand over (M1-11). */
   readonly lod: CrowdLodOptions;
 }
@@ -218,7 +220,7 @@ export class RegionCrowd {
   #build(handle: AssetHandle<'creature'>): void {
     this.#disposeView();
     const { lods, boneTable, animation } = handle.data;
-    const { capacity, casteScales, lod } = this.#options;
+    const { capacity, casteScales, lookRow = 0, lod } = this.#options;
     const levels = Math.min(lods.length, MAX_CROWD_LEVELS);
     for (let level = 0; level < levels; level++) {
       const mesh = lods[level];
@@ -235,7 +237,7 @@ export class RegionCrowd {
     }
     if (this.#views.length === 0) return;
     this.#targets = this.#views.map((view) => ({ instances: view.instances, looks: view.looks }));
-    this.#writer = new SnapshotCrowdWriter(animation, 1, capacity, 0, casteScales);
+    this.#writer = new SnapshotCrowdWriter(animation, 1, capacity, lookRow, casteScales);
     this.#lod = new CrowdLod(lod, this.#views.length, capacity);
   }
 

@@ -26,7 +26,7 @@ import { LABOR_BALANCE } from '@content/balance/labor';
 import { MORTALITY_BALANCE } from '@content/balance/mortality';
 import { GARDEN_PATCH } from '@content/blueprints/gardenPatch';
 import { NEST_SLICE } from '@content/blueprints/nestSlice';
-import { EventBus, type Unsubscribe } from '@domain/core/EventBus';
+import type { Unsubscribe } from '@domain/core/EventBus';
 import { epochMs } from '@domain/core/units';
 import { PrivationPace } from '@domain/rules/PrivationPace';
 import { BASE_STEP_MS } from '@domain/sim/timing';
@@ -40,6 +40,7 @@ import { assembleSpeed } from './assembleSpeed';
 import { browserPlatform } from './browserPlatform';
 import { type ColonyWork, createColonyLabor } from './colonyLabor';
 import type { DebugTools, GameOptions, GameWorld, Platform, ResumedGame } from './gameOptions';
+import type { PreyParts } from './preyParts';
 import { type RestoredWorld, restoreWorld } from './restoreWorld';
 
 export type { DebugTools, GameOptions, GameWorld, Platform, ResumedGame };
@@ -60,6 +61,8 @@ export class GameContainer {
    * before that does not know start resting in the chambers (ADR-0024).
    */
   readonly work: ColonyWork;
+  /** The living insects' poses for the 3D view (MS-08), the one clicked and its card. */
+  readonly prey: Presenters['prey'] & Pick<PreyParts, 'snapshots'>;
   /** Pause and the speeds on the HUD (MS-01). */
   readonly speed: SpeedPresenter;
   /** The ants' poses for the 3D view: the last two snapshots. */
@@ -110,11 +113,10 @@ export class GameContainer {
     this.world = gameWorld(world);
     this.snapshots = new SnapshotBuffer(world.capacity);
     this.work = colonyWork(world, this.snapshots, resume);
-    const { simulation, port } = assembleSimulation({
+    const { simulation, port, prey } = assembleSimulation({
       world,
       work: this.work,
       snapshots: this.snapshots,
-      events: new EventBus(),
       calendar: platform.calendar,
       saved: resume?.game ?? null,
     });
@@ -141,6 +143,7 @@ export class GameContainer {
     this.selection = presenters.selection;
     this.antCard = presenters.antCard;
     this.chamber = presenters.chamber;
+    this.prey = { ...presenters.prey, snapshots: prey.snapshots };
     this.directives = presenters.directives;
     this.directivesPresenter = presenters.directivesPresenter;
     this.digging = presenters.digging;

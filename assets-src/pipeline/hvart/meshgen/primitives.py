@@ -213,6 +213,18 @@ class MeshBuilder:
             for loop in face.loops:
                 loop[self.uv].uv = (u, v)
 
+    def recolour(self, colours: dict[str, str]) -> None:
+        """Moves every loop painted with a key of `colours` to its value's cell (an insect
+        built from the ant's parts takes its own palette row)."""
+        targets = {tuple(round(c, 4) for c in palette.uv_for(old)): palette.uv_for(new)
+                   for old, new in colours.items()}
+        for face in self.bm.faces:
+            for loop in face.loops:
+                uv = loop[self.uv].uv
+                target = targets.get((round(uv.x, 4), round(uv.y, 4)))
+                if target is not None:
+                    loop[self.uv].uv = target
+
     def paint_by_normal(self, faces: Iterable[bmesh.types.BMFace], up: str, side: str, down: str,
                         up_above: float = 0.55, down_below: float = -0.35) -> None:
         """Lighter slot on upward faces, darker on downward ones (a cheap baked shading)."""
