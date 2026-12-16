@@ -36,7 +36,7 @@ export interface SquadInfo {
 export interface SquadsInfo {
   /** Changes when a squad is formed, sent elsewhere or ends, and when it loses an ant. */
   readonly version: number;
-  /** The ants in no work and in no squad: those a new squad can have. */
+  /** The ants in no work, in no squad and laying no trail: those a new squad can have. */
   readonly free: number;
   /** The ants hurt in a hunt, resting in the nest (MS-09): in no squad, but not free. */
   readonly resting: number;
@@ -63,7 +63,7 @@ export class SquadAnswers {
   }
 
   info(): SquadsInfo | null {
-    const { squads, colony, shares } = this.#simulation;
+    const { squads, colony, shares, trails } = this.#simulation;
     if (!squads || !colony || !shares) return null;
     if (squads.version !== this.#version) {
       this.#version = squads.version;
@@ -75,7 +75,7 @@ export class SquadAnswers {
     return {
       version: squads.version,
       resting: squads.resting,
-      free: Math.max(0, reserve - squads.size),
+      free: Math.max(0, reserve - squads.size - (trails?.size ?? 0)),
       squads: squads.list.map((squad) => this.#squad(squad, squads.sheltering)),
     };
   }

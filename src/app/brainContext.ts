@@ -10,6 +10,7 @@ export function brainContext(input: ColonyLaborInput): BrainContext {
     shares: input.shares,
     marks: input.marks,
     squads: null,
+    trails: null,
     prey: null,
     sheltering: false,
     outsideShare: 1,

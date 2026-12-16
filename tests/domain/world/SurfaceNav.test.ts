@@ -104,6 +104,23 @@ describe('SurfaceNav', () => {
     expect([...nav.cellCost].every((c) => c === 0)).toBe(true);
   });
 
+  it('makes the cells off a laid trail cost a little more, till it is gone', () => {
+    const ground = { halfWidthMm: 4, offTrailStepCost: 3 };
+    const nav = new SurfaceNav(slope(), 5, [], 0, ground);
+    const line = { slot: 2, points: [-30, 2, 0, 2, 0, 30] };
+    const cost = (x: number, z: number) => nav.cellCost[nav.cellAt(x, z)];
+    nav.setTrails([{ ...line, laid: false }]);
+    nav.setAvoided([], 40);
+    expect([cost(-20, 2), cost(20, -20)]).toEqual([0, 0]);
+    nav.setTrails([{ ...line, laid: true }]);
+    nav.setAvoided([{ id: 1, kind: 'avoid', x: 0, z: 25, radiusMm: 8 }], 40);
+    expect([cost(-20, 2), cost(1, 12), cost(20, -20), cost(1, 25)]).toEqual([0, 0, 3, 40]);
+    expect([nav.trailAt(nav.cellAt(-20, 2)), nav.trailAt(nav.cellAt(20, -20))]).toEqual([2, 0]);
+    nav.setTrails([]);
+    nav.setAvoided([], 40);
+    expect([cost(20, -20), nav.trailAt(nav.cellAt(-20, 2))]).toEqual([0, 0]);
+  });
+
   it('sees no short cut through an avoid mark, but out of one', () => {
     const nav = new SurfaceNav(slope(), 5, [], 0);
     nav.setAvoided([{ id: 1, kind: 'avoid', x: 0, z: 0, radiusMm: 10 }], 40);

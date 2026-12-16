@@ -53,8 +53,8 @@ export function serialize(state: SimState, scheduler: SystemScheduler, pendingMs
   };
 }
 
-/** What the player asked of the colony: the split, a note's shift, the squads. */
-function saveDirectives({ shares, temporary, squads }: SimState): SaveGame['directives'] {
+/** What the player asked of the colony: the split, a note's shift, the squads, the trails. */
+function saveDirectives({ shares, temporary, squads, trails }: SimState): SaveGame['directives'] {
   if (!shares) return null;
   return {
     workShares: shares.ratio(),
@@ -63,6 +63,7 @@ function saveDirectives({ shares, temporary, squads }: SimState): SaveGame['dire
     alarm: temporary?.alarmUntil ?? null,
     squads: squads?.data() ?? [],
     hurt: squads?.hurtAnts() ?? [],
+    trails: trails?.data() ?? [],
   };
 }
 

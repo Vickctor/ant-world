@@ -10,6 +10,7 @@ import { AIR, type SoilMaterialTable } from '../soil/SoilMaterial';
 import { parseHurt, parseSquads } from '../squad/parseSavedSquads';
 import { isGamePhase } from '../time/GamePhase';
 import { isValidBioScaleOverride, isValidWorldScaleOverride } from '../time/TimeController';
+import { parseTrails } from '../trail/parseSavedTrails';
 import { isMarkKind, type MarkData, type SavedMarks } from '../world/MarkRegistry';
 import { parseRaise } from '../world/parseRaise';
 import { parseSight } from '../world/parseSight';
@@ -92,6 +93,7 @@ function parseDirectives(raw: unknown): SavedDirectives | null {
     alarm: directives.alarm === null ? null : finite(directives.alarm, 'directives.alarm'),
     squads: parseSquads(directives.squads),
     hurt: parseHurt(directives.hurt),
+    trails: parseTrails(directives.trails),
   };
 }
 

@@ -298,7 +298,9 @@ export class LaborAllocator {
     if (marks?.covers('avoid', x, z)) return 0;
     const affinity = this.#species.workAffinity(WORK_OF_JOB[job.kind], ageDays, 'worker');
     const distance = this.#distance(where, x, z);
-    const score = (this.#jobDemand * affinity) / (1 + distance / this.#balance.distanceScaleMm);
+    const pull = world.trails?.leadingTo(x, z)?.pull ?? 1;
+    const score =
+      (pull * this.#jobDemand * affinity) / (1 + distance / this.#balance.distanceScaleMm);
     return marks?.covers('gather', x, z) ? score * this.#balance.gatherBoost : score;
   }
 

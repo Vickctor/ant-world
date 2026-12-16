@@ -43,6 +43,7 @@ export const ACTIVITY_KINDS = [
   'rallying',
   'hunting',
   'fighting',
+  'layingTrail',
 ] as const;
 /**
  * What an ant is doing now: walking about or resting inside, scouting the garden, or on a
@@ -55,7 +56,7 @@ export const ACTIVITY_KINDS = [
  * a marked place: on its way to it, loosening a pellet, carrying it out and dropping it by
  * the entrance (M3-01); building the aphids' barn of soil: going for a pellet, carrying it up
  * and putting it on (M3-02b); out with the player's squad (MS-05b),
- * after a living insect with it, or holding on to it (MS-09).
+ * after a living insect with it, or holding on to it (MS-09); laying a pheromone trail (MS-06).
  */
 export type ActivityKind = (typeof ACTIVITY_KINDS)[number];
 

@@ -16,6 +16,7 @@ import type { Squads } from '../squad/Squads';
 import type { DayCycle } from '../time/DayCycle';
 import type { GameClock } from '../time/GameClock';
 import type { TimeController } from '../time/TimeController';
+import type { Trails } from '../trail/Trails';
 import type { AphidColonies } from '../world/AphidColony';
 import type { GardenSight } from '../world/GardenSight';
 import type { MarkRegistry } from '../world/MarkRegistry';
@@ -61,6 +62,8 @@ export interface SimState {
   readonly temporary: TemporaryDirectives | null;
   /** The player's squads (MS-05b); null without a colony. */
   readonly squads: Squads | null;
+  /** The player's pheromone trails (MS-06); null without a colony. */
+  readonly trails: Trails | null;
   /** The player's marks on the garden (M1-08); null where there is no garden. */
   readonly marks: MarkRegistry | null;
   /** The player's marked digging and the soil carried out (M3-01); null without a colony. */

@@ -1,5 +1,6 @@
 import type { Colony } from '../../colony/Colony';
 import type { EventSink } from '../../core/DomainEvent';
+import type { Trails } from '../../trail/Trails';
 import type { AphidColonies } from '../../world/AphidColony';
 import type { MarkRegistry } from '../../world/MarkRegistry';
 import type { SurfaceFood } from '../../world/SurfaceFood';
@@ -21,6 +22,8 @@ export interface AwayStep {
   food: SurfaceFood;
   aphids: AphidColonies | null;
   marks: MarkRegistry | null;
+  /** The player's pheromone trails (MS-06). */
+  trails: Trails | null;
   jobs: JobBoard;
   events: EventSink;
   /** The step's motion time (ms): what the trips take. */

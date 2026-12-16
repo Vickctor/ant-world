@@ -46,6 +46,7 @@ import { Squads } from '@domain/squad/Squads';
 import { DayCycle } from '@domain/time/DayCycle';
 import { GameClock } from '@domain/time/GameClock';
 import { TimeController } from '@domain/time/TimeController';
+import { Trails } from '@domain/trail/Trails';
 import { AphidColonies } from '@domain/world/AphidColony';
 import { GardenGround } from '@domain/world/GardenGround';
 import { GardenSight } from '@domain/world/GardenSight';
@@ -164,6 +165,7 @@ function restoreGarden(loaded: SimState) {
     temporary: loaded.temporary ?? new TemporaryDirectives(null),
     // …before MS-05 no squads.
     squads: loaded.squads ?? new Squads([]),
+    trails: loaded.trails ?? new Trails([], DIRECTIVES_BALANCE.trails),
     // …before M2-07 no stamps: the journal begins at the first step (ADR-0041).
     progress: loaded.progress ?? new MilestoneTracker(null),
     // …before M2-07b no observations: the first three are dealt at the first step (ADR-0042).
@@ -250,6 +252,7 @@ function newGameState(options: GameOptions): SimState {
     shares: null,
     temporary: null,
     squads: null,
+    trails: null,
     prey: null,
     sight: null,
     marks: null,

@@ -10,6 +10,7 @@ import type { RejectionCode } from '../sim/Command';
 import type { SimState } from '../sim/SimState';
 import type { SquadEndReason } from '../squad/Squads';
 import type { GamePhase } from '../time/GamePhase';
+import type { TrailEndReason } from '../trail/Trails';
 import type { FoodKind } from '../world/FoodItem';
 
 /**
@@ -50,6 +51,10 @@ export type DomainEvent =
       readonly reason: SquadEndReason;
       readonly loads: number;
     }
+  /** The free ants laid a trail the player drew, and the others follow it (MS-06). */
+  | { readonly type: 'TrailLaid'; readonly slot: number }
+  /** A trail is no more (MS-06). */
+  | { readonly type: 'TrailEnded'; readonly slot: number; readonly reason: TrailEndReason }
   /** A squad has gathered round the insect it hunts, and sets on it (MS-09). */
   | { readonly type: 'HuntBegan'; readonly slot: number; readonly prey: PreyKind }
   /** A squad's hunt is over, `lost` of its ants later (MS-09); `prey` is null when it had left. */

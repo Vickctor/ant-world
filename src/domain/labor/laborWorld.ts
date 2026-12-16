@@ -1,3 +1,4 @@
+import type { Trails } from '../trail/Trails';
 import type { AphidColonies } from '../world/AphidColony';
 import type { MarkRegistry } from '../world/MarkRegistry';
 import type { SurfaceFood } from '../world/SurfaceFood';
@@ -58,6 +59,8 @@ export interface LaborWorld {
   readonly shares?: WorkShares | null;
   /** The garden's marks: no job inside an avoid mark, a gather mark's jobs come first. */
   readonly marks?: MarkRegistry | null;
+  /** The pheromone trails: the jobs at their ends are wanted more (MS-06). */
+  readonly trails?: Trails | null;
   /**
    * The weather keeps the ants in (rain, M1-09), or the midday rest (M1-12): nobody goes out,
    * nobody goes again.

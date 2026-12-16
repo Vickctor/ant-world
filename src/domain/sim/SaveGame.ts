@@ -24,6 +24,7 @@ import type { SquadData } from '../squad/Squad';
 import type { HurtAnt } from '../squad/Squads';
 import type { SavedDay } from '../time/DayCycle';
 import type { GamePhase } from '../time/GamePhase';
+import type { TrailData } from '../trail/Trail';
 import type { SavedAphids } from '../world/AphidColony';
 import type { FoodItemData } from '../world/FoodItem';
 import type { SavedSight } from '../world/GardenSight';
@@ -38,7 +39,7 @@ import type { SystemTiming } from './SystemScheduler';
  * refused (ADR-0018). Raising it needs a migration and a golden save of the old version
  * (`tests/golden-saves`).
  */
-export const SAVE_SCHEMA_VERSION = 36;
+export const SAVE_SCHEMA_VERSION = 37;
 
 /**
  * The whole model as plain data: what `serialize` writes and `hydrate` reads. Typed arrays
@@ -89,6 +90,8 @@ export interface SavedDirectives {
   readonly squads: readonly SquadData[];
   /** The ants hurt in a hunt, resting in the nest (schema 33, MS-09). */
   readonly hurt: readonly HurtAnt[];
+  /** The player's pheromone trails (schema 37, MS-06). */
+  readonly trails: readonly TrailData[];
 }
 
 export interface SavedTime {

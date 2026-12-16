@@ -70,6 +70,7 @@ export class NpcSystem implements SimSystem {
     // fewer go out, while the ants follow the time of day (M1-12); and a note's answer (M2-06b).
     ctx.sheltering = this.#shelter?.keepsIn(state) ?? false;
     ctx.squads = state.squads;
+    ctx.trails = state.trails;
     ctx.prey = state.prey;
     if (state.squads) state.squads.sheltering = ctx.sheltering;
     ctx.rally = directives?.rally(state) ?? false;

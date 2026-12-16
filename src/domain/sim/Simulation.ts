@@ -16,6 +16,7 @@ import type { Squads } from '../squad/Squads';
 import type { DayCycle } from '../time/DayCycle';
 import type { GameClockView } from '../time/GameClock';
 import type { TimeView } from '../time/TimeController';
+import type { Trails } from '../trail/Trails';
 import type { AphidColonies } from '../world/AphidColony';
 import type { GardenSight } from '../world/GardenSight';
 import type { MarkRegistry } from '../world/MarkRegistry';
@@ -122,6 +123,11 @@ export class Simulation {
   /** The player's squads, for queries (MS-05b). */
   get squads(): Squads | null {
     return this.#state.squads;
+  }
+
+  /** The player's pheromone trails, for queries (MS-06). */
+  get trails(): Trails | null {
+    return this.#state.trails;
   }
 
   /** The garden's living insects, for queries (MS-08). */
@@ -289,9 +295,7 @@ export class Simulation {
     if (state.marks) {
       hasher.add(state.marks);
     }
-    // Only where there are any, as with the shift (MS-05b).
-    if (state.squads && state.squads.list.length + state.squads.resting > 0)
-      hasher.add(state.squads);
+    hashOrders(hasher, state);
     hashPrey(hasher, state);
     hashDigging(hasher, state);
     if (state.weather) {
@@ -305,6 +309,12 @@ export class Simulation {
     }
     return hasher.digest();
   }
+}
+
+/** The squads and the trails, only where there are any: a game without hashes as before. */
+function hashOrders(hasher: StateHasher, { squads, trails }: SimState): void {
+  if (squads && squads.list.length + squads.resting > 0) hasher.add(squads);
+  if (trails && trails.list.length > 0) hasher.add(trails);
 }
 
 /**

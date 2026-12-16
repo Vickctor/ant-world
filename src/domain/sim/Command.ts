@@ -145,6 +145,13 @@ export type Command =
     }
   /** Squad `slot` is no more: its ants go home and are free again (MS-05b). */
   | { readonly type: 'DisbandSquad'; readonly slot: number }
+  /**
+   * A pheromone trail from the nest entrance along the line drawn (MS-06, ADR-0070): x, z, x, z …
+   * on the garden (mm). Up to three free ants lay it.
+   */
+  | { readonly type: 'DrawTrail'; readonly points: readonly number[] }
+  /** Trail `slot` is no more (MS-06). */
+  | { readonly type: 'ClearTrail'; readonly slot: number }
   /** Takes mark `markId` away (M1-08). */
   | { readonly type: 'ClearMark'; readonly markId: number }
   /**

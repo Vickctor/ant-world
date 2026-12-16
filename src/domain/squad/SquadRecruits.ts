@@ -19,12 +19,17 @@ export class SquadRecruits {
     this.#order = new WorkerOrder(species);
   }
 
-  /** How many ants are free: in no work and in no squad. */
+  /** How many ants are free: in no work, in no squad, and laying no trail (MS-06). */
   free(state: SimState): number {
     const { colony, shares } = state;
     if (!colony || !shares) return 0;
     shares.quotas(colony.population.countBy('worker'), this.#quotas);
-    return Math.max(0, (this.#quotas[SHARE_INDEX.reserve] ?? 0) - (state.squads?.size ?? 0));
+    return Math.max(
+      0,
+      (this.#quotas[SHARE_INDEX.reserve] ?? 0) -
+        (state.squads?.size ?? 0) -
+        (state.trails?.size ?? 0),
+    );
   }
 
   /** The ids of at most `count` free ants, the first to go first. */
@@ -50,7 +55,8 @@ export class SquadRecruits {
   #isFree(state: SimState, agents: AntAgents, i: number): boolean {
     const { squads } = state;
     if (agents.caste(i) !== 'worker' || agents.ants[i]?.leaving) return false;
-    if (squads?.has(agents.ids[i] ?? 0)) return false;
+    const id = agents.ids[i] ?? 0;
+    if (squads?.has(id) || state.trails?.has(id)) return false;
     let outside = 0;
     for (let k = 0; k < OUTSIDE_KINDS; k++) outside += this.#quotas[k] ?? 0;
     const nurses = this.#quotas[SHARE_INDEX.nurse] ?? 0;

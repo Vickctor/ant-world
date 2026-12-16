@@ -155,13 +155,14 @@ export class AwayWork {
     if (!item || item.spoiled || item.eaten || !(busy > 0)) return 0;
     const planner = this.#planner;
     const kind = item.kind;
-    const tripMs = this.#trips.haulMs(planner.carryOf(kind), roster.distance(item), step.pace);
+    const tripMs = this.#trips.haulMs(planner.carryOf(kind), roster.reach(item, step), step.pace);
     const working = busy * known.shareLeft(id);
     // Bigger workers carry more (M2-08), as each live ant carries by its size.
     const trips =
       (working * step.dtMs * this.#balance.efficiency.haul * step.colony.workerSize) / tripMs;
     const wanted = trips * planner.tripMg(kind);
     const taken = this.#bring(step, id, trips * planner.freshLoadMg(kind));
+    roster.tread(item, step, taken / planner.tripMg(kind));
     return wanted > 0 && taken < wanted ? working * (1 - taken / wanted) : 0;
   }
 
@@ -195,7 +196,7 @@ export class AwayWork {
     const b = this.#balance;
     this.tenders[plant] = busy * b.tendStandShare;
     if (plant === APHID_SOURCE) this.#carryAphids(step, busy);
-    const tripMs = this.#trips.tendMs(roster.distance(spot), step.pace);
+    const tripMs = this.#trips.tendMs(roster.reach(spot, step), step.pace);
     const full = b.cropMg * b.cropFullShare;
     const want = (busy * step.dtMs * b.efficiency.tendAphids * full) / tripMs;
     const fits = Math.min(want, this.#planner.honeydewRoomMg());
@@ -210,6 +211,7 @@ export class AwayWork {
     const outMs = Math.min(b.tendMaxTripMs, there + Math.max(b.tendRoundMs, fullSugar / perMs));
     const trips = (busy * step.dtMs) / (outMs + tripMs - this.#trips.holdMs);
     this.done.milkings += trips;
+    roster.tread(spot, step, trips);
     // Each trip out takes a pellet along for the barn (M3-02b).
     if (plant === BARN_PLANT) addBarnSoil(step.colony.projects, trips, step.events);
   }
@@ -241,7 +243,7 @@ export class AwayWork {
     const midden = this.#midden;
     if (!midden) return;
     const b = this.#balance;
-    const tripMs = this.#trips.cleanMs(roster.distance(midden), step.pace);
+    const tripMs = this.#trips.cleanMs(roster.reach(midden, step), step.pace);
     let budget =
       this.#cleanOwed + (busy * step.dtMs * b.efficiency.cleanNest * b.cleanLoadMg) / tripMs;
     let carried = 0;

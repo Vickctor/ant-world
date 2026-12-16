@@ -10,6 +10,19 @@ export interface GroundObstacle {
   readonly radius: number;
 }
 
+/** How the pheromone trails lie on the grid (content/balance/directives.ts, MS-06). */
+export interface TrailGround {
+  readonly halfWidthMm: number;
+  readonly offTrailStepCost: number;
+}
+
+/** A trail's line: x, z, x, z … (mm); on the grid only once it is laid. */
+export interface TrailLine {
+  readonly slot: number;
+  readonly laid: boolean;
+  readonly points: readonly number[];
+}
+
 // biome-ignore format: a table
 const OFFSETS = Int8Array.of(1, 0, -1, 0, 0, 1, 0, -1, 1, 1, 1, -1, -1, 1, -1, -1);
 
@@ -25,11 +38,15 @@ export class SurfaceNav implements NavGraph {
   readonly side: number;
   readonly cellMm: number;
   readonly adjacency: Adjacency;
-  /** What stepping onto a cell adds: the avoid marks (M1-08). */
+  /** What stepping onto a cell adds: the avoid marks (M1-08), being off the trails (MS-06). */
   readonly cellCost: Uint8Array;
   readonly #terrain: SurfaceTerrain;
   readonly #blocked: Uint8Array;
   readonly #half: number;
+  readonly #trails: TrailGround | null;
+  /** The slot of the trail over each cell; 0: none. */
+  readonly #trail: Uint8Array;
+  #anyTrail = false;
   #version = 0;
 
   /** `clearanceMm`: how far from an obstacle an ant's centre stays (half its width). */
@@ -38,6 +55,7 @@ export class SurfaceNav implements NavGraph {
     cellMm: number,
     obstacles: readonly GroundObstacle[],
     clearanceMm: number,
+    trails: TrailGround | null = null,
   ) {
     this.#terrain = terrain;
     this.side = Math.max(2, Math.round(terrain.sizeMm / cellMm));
@@ -46,6 +64,8 @@ export class SurfaceNav implements NavGraph {
     this.cellCount = this.side * this.side;
     this.#blocked = new Uint8Array(this.cellCount);
     this.cellCost = new Uint8Array(this.cellCount);
+    this.#trails = trails;
+    this.#trail = new Uint8Array(this.cellCount);
     this.#markBlocked(obstacles, clearanceMm);
     this.adjacency = this.#buildAdjacency();
   }
@@ -91,13 +111,49 @@ export class SurfaceNav implements NavGraph {
     return n;
   }
 
+  /** The slot of the trail over `cell`, or 0 (MS-06). */
+  trailAt(cell: number): number {
+    return this.#trail[cell] ?? 0;
+  }
+
+  /** Takes over the laid trails (MS-06); `setAvoided` then draws the ways. */
+  setTrails(trails: readonly TrailLine[]): void {
+    this.#trail.fill(0);
+    this.#anyTrail = false;
+    const half = this.#trails?.halfWidthMm ?? 0;
+    for (const { slot, laid, points } of trails) {
+      if (!laid || half <= 0) continue;
+      this.#anyTrail = true;
+      for (let k = 2; k < points.length; k += 2) this.#drawTrail(slot, points, k, half);
+    }
+  }
+
+  /** The cells within `half` mm of the line from the point before `k` to the one at `k`. */
+  #drawTrail(slot: number, points: readonly number[], k: number, half: number): void {
+    const [ax = 0, az = 0, bx = 0, bz = 0] = points.slice(k - 2, k + 2);
+    const lo = this.cellAt(Math.min(ax, bx) - half, Math.min(az, bz) - half);
+    const hi = this.cellAt(Math.max(ax, bx) + half, Math.max(az, bz) + half);
+    const length2 = (bx - ax) ** 2 + (bz - az) ** 2;
+    for (let j = Math.floor(lo / this.side); j <= Math.floor(hi / this.side); j++) {
+      for (let i = lo % this.side; i <= hi % this.side; i++) {
+        const x = this.#centre(i) - ax;
+        const z = this.#centre(j) - az;
+        const along = length2 > 0 ? (x * (bx - ax) + z * (bz - az)) / length2 : 0;
+        const t = Math.max(0, Math.min(1, along));
+        if (Math.hypot(x - (bx - ax) * t, z - (bz - az) * t) > half) continue;
+        this.#trail[i + j * this.side] = slot;
+      }
+    }
+  }
+
   /**
    * Puts `cost` (at most `MAX_CELL_COST`) on every cell whose centre lies in an avoid mark,
-   * nothing on the others: the ants' ways go round the marks (M1-08, ADR-0026).
+   * nothing on the others: the ants' ways go round the marks (M1-08, ADR-0026). While there is
+   * a trail, a little on those off it too: the ways follow the trails (MS-06).
    */
   setAvoided(marks: readonly MarkData[], cost: number): void {
     const costs = this.cellCost;
-    costs.fill(0);
+    this.#drawOffTrails(costs);
     const value = Math.max(0, Math.min(MAX_CELL_COST, Math.round(cost)));
     for (const mark of marks) {
       if (mark.kind !== 'avoid') continue;
@@ -113,6 +169,11 @@ export class SurfaceNav implements NavGraph {
       }
     }
     this.#version++;
+  }
+
+  #drawOffTrails(costs: Uint8Array): void {
+    const off = this.#anyTrail ? (this.#trails?.offTrailStepCost ?? 0) : 0;
+    for (let cell = 0; cell < costs.length; cell++) costs[cell] = this.#trail[cell] === 0 ? off : 0;
   }
 
   /** The cell under (x, z), clamped to the patch. */

@@ -371,6 +371,7 @@ export const hu = {
       rallying: 'az osztagával van {place}',
       hunting: 'zsákmányt cserkész az osztagával',
       fighting: 'a zsákmányt fogja',
+      layingTrail: 'feromonutat rak le {place}',
       unloading: 'leadja, amit hozott, {place}',
       toAphids: 'a levéltetvekhez igyekszik',
       tending: 'levéltetveket fej {place}',

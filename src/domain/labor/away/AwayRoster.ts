@@ -5,12 +5,15 @@ import type { LaborAllocator } from '../LaborAllocator';
 import { WORK_INDEX, WORK_KINDS, WORK_OF_JOB } from '../WorkKind';
 import { type AwayStep, type Spot, WorkCounts } from './AwayStep';
 import type { AwayTrips } from './AwayTrips';
+import { reachAlong } from './awayTrails';
 
 /** How the jobs are chosen (content/balance/labor.ts). */
 export interface RosterBalance {
   /** Job choice: how much distance counts, and a gather mark's pull (M1-08). */
   readonly distanceScaleMm: number;
   readonly gatherBoost: number;
+  /** How much longer the ants' ways are than the straight line (`AwayTrips`). */
+  readonly detour: number;
 }
 
 /** The garden's places the jobs are about. */
@@ -25,8 +28,8 @@ export interface RosterPlaces {
  * of the `cap` workers outside, the split's scouts scout (M2-07f, ADR-0046); its quotas bound
  * each work; a job takes as many as its places keep busy (an ant holds its place going there
  * and working, not carrying home: `slots × trip ÷ hold`), the best scoring food first
- * (`demand ÷ (1 + distance)`, more in a gather mark); gatherers and tenders with nothing to do
- * look round the nest (MS-04). The numbers are expected values, not whole ants.
+ * (`demand ÷ (1 + distance)`, more in a gather mark or at a trail's end); gatherers and tenders
+ * with nothing to do look round the nest (MS-04). The numbers are expected values, not whole ants.
  */
 export class AwayRoster {
   readonly counts = new WorkCounts();
@@ -71,6 +74,19 @@ export class AwayRoster {
   distance(spot: Spot): number {
     const entrance = this.#places.entrance;
     return Math.hypot(spot.x - entrance.x, spot.z - entrance.z);
+  }
+
+  /** How far a place is to walk: along the trail there, if the ants take one (MS-06). */
+  reach(spot: Spot, step: AwayStep): number {
+    const straight = this.distance(spot);
+    const trail = step.trails?.takenTo(spot.x, spot.z, straight);
+    return trail ? reachAlong(trail, spot, this.#balance.detour) : straight;
+  }
+
+  /** Food was carried home `trips` times from `spot`: the trail there grows stronger (MS-06). */
+  tread(spot: Spot, step: AwayStep, trips: number): void {
+    const trail = step.trails?.takenTo(spot.x, spot.z, this.distance(spot));
+    trail?.tread(trips * trail.lengthMm);
   }
 
   /** Sends `cap` workers out to the board's jobs, as the crew plan lets them. */
@@ -156,7 +172,8 @@ export class AwayRoster {
     if (!spot || step.marks?.covers('avoid', spot.x, spot.z)) return 0;
     const demand = this.#demand(job, step);
     if (!(demand > 0)) return 0;
-    const pull = step.marks?.covers('gather', spot.x, spot.z) ? this.#balance.gatherBoost : 1;
+    const gather = step.marks?.covers('gather', spot.x, spot.z) ? this.#balance.gatherBoost : 1;
+    const pull = gather * (step.trails?.leadingTo(spot.x, spot.z)?.pull ?? 1);
     return (demand * pull) / (1 + this.distance(spot) / this.#balance.distanceScaleMm);
   }
 
@@ -165,7 +182,7 @@ export class AwayRoster {
     const spot = this.#spotOf(job, step);
     if (!spot) return 0;
     const trips = this.#trips;
-    const d = this.distance(spot);
+    const d = this.reach(spot, step);
     let tripMs = 0;
     if (job.kind === 'tendAphids') tripMs = trips.tendMs(d, step.pace);
     else if (job.kind === 'cleanNest') tripMs = trips.cleanMs(d, step.pace);

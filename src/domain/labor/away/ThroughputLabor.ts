@@ -19,6 +19,7 @@ import type { AwayNursing } from './AwayNursing';
 import type { AwayRoster } from './AwayRoster';
 import type { AwayStep } from './AwayStep';
 import type { AwayWork } from './AwayWork';
+import { layTrails } from './awayTrails';
 import { DeedTally } from './DeedTally';
 
 export interface ThroughputParts {
@@ -34,6 +35,8 @@ export interface ThroughputParts {
   readonly pacer: Pacer | null;
   /** Share of their time the outside workers spend outside the nest: it wears them (M2-03). */
   readonly outsideTimeShare: number;
+  /** How fast the ants walk that lay a trail (mm/s, MS-06). */
+  readonly layingMmPerS: number;
   /** The directives as a decision note's shift moves them (M2-06b); the player's without it. */
   readonly directives?: DirectiveView | null;
 }
@@ -99,9 +102,13 @@ export class ThroughputLabor implements SimSystem, AphidTending {
     const step = this.#fill(colony, food, context);
     step.aphids = aphids;
     step.marks = marks;
+    step.trails = state.trails;
     const sheltering = this.#sheltering(state);
     step.pace = pacer ? pacer.paceOf(colony) : 1;
-    if (!sheltering) this.#farewells(step);
+    if (!sheltering) {
+      this.#farewells(step);
+      layTrails(step, this.#parts.layingMmPerS);
+    }
     const crew = this.#crew;
     crew.rank(colony);
     const plan = this.#plan(state, colony, shares, sheltering);
@@ -166,6 +173,7 @@ export class ThroughputLabor implements SimSystem, AphidTending {
         food,
         aphids: null,
         marks: null,
+        trails: null,
         jobs: labor.jobs,
         events: context.events,
         dtMs: 0,

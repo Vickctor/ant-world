@@ -5,6 +5,7 @@ import type { HuntBalance } from '../../hunt/HuntBalance';
 import type { PreyKind } from '../../prey/PreyBalance';
 import type { PreyHerd } from '../../prey/PreyHerd';
 import type { Squads } from '../../squad/Squads';
+import type { Trails } from '../../trail/Trails';
 import type { AphidColonies } from '../../world/AphidColony';
 import type { MarkRegistry } from '../../world/MarkRegistry';
 import type { SurfaceFood } from '../../world/SurfaceFood';
@@ -79,6 +80,8 @@ export interface BrainContext {
   marks: MarkRegistry | null;
   /** The player's squads (MS-05b): their ants go where they are sent before anything else. */
   squads: Squads | null;
+  /** The player's pheromone trails (MS-06). */
+  trails: Trails | null;
   /** The garden's living insects, which a squad may hunt (MS-09). */
   prey: PreyHerd | null;
   /**

@@ -10,6 +10,7 @@ import {
   type AntAgents,
   CARRY_STRIDE,
   CARRY_WASTE,
+  carriedFood,
   STATE_IDLE,
   STATE_RESTING,
   STATE_WORKING,
@@ -44,6 +45,8 @@ import type { Pantry } from './brain/Pantry';
 import { Rallying } from './brain/Rallying';
 import { Scouting } from './brain/Scouting';
 import { Tending } from './brain/Tending';
+import { TrailLaying } from './brain/TrailLaying';
+import type { TrailCells } from './brain/TrailWalk';
 import type { DemandPlanner } from './DemandPlanner';
 import type { Job, JobBoard } from './JobBoard';
 import {
@@ -67,7 +70,7 @@ export interface NpcBrainParts {
   readonly trips: TripStats;
   readonly ops: WorldOps;
   readonly places: LaborPlaces;
-  readonly surface: SurfaceCells;
+  readonly surface: SurfaceCells & TrailCells;
   readonly balance: BrainBalance;
   readonly rng: Rng;
   /** The chambers' room for the young and for the food (M3-02c); none: no limit. */
@@ -107,6 +110,7 @@ export class NpcBrain {
   readonly #nursing: Nursing;
   readonly #farewell: Farewell;
   readonly #rallying: Rallying;
+  readonly #laying: TrailLaying;
   readonly #ops: WorldOps;
   /** The errand that carries out each step, by `STEP_*`. */
   readonly #byStep: Errand[];
@@ -133,6 +137,7 @@ export class NpcBrain {
     const waitMs = kit.balance.rally.waitMs;
     const hunting = new Hunting(kit, surface, kit.balance.hunt, kit.balance.preyRadiusMm);
     this.#rallying = new Rallying({ kit, planner, surface, foraging, hunting, waitMs });
+    this.#laying = new TrailLaying(kit, surface);
     this.#ops = ops;
     this.#scouting = new Scouting({
       kit,
@@ -163,6 +168,7 @@ export class NpcBrain {
       this.#farewell,
       this.#rallying,
       hunting,
+      this.#laying,
     ]);
   }
 
@@ -170,8 +176,7 @@ export class NpcBrain {
   think(i: number, ctx: BrainContext): number {
     const agents = this.#kit.agents;
     this.#kit.route.keepOnGround(i);
-    // A squad's new order stirs its ants resting in the nest at once (MS-05b).
-    if (agents.task[i] === TASK_NEST && this.#rallying.called(i, ctx)) agents.state[i] = STATE_IDLE;
+    if (agents.task[i] === TASK_NEST && this.#called(i, ctx)) agents.state[i] = STATE_IDLE;
     if (this.#frightened(i, ctx)) this.#kit.abort(i);
     let walking = 0;
     const step = agents.step[i] ?? STEP_WANDER;
@@ -229,6 +234,11 @@ export class NpcBrain {
     this.#nursing.census(colony);
   }
 
+  /** The player's new order stirs an ant resting in the nest at once (MS-05b, MS-06). */
+  #called(i: number, ctx: BrainContext): boolean {
+    return this.#rallying.called(i, ctx) || this.#laying.called(i, ctx);
+  }
+
   /** Hurt or frightened while at the colony's work (MS-11): it drops it and goes home. */
   #frightened(i: number, { squads }: BrainContext): boolean {
     if (!squads || squads.resting === 0) return false;
@@ -247,6 +257,7 @@ export class NpcBrain {
     // Its time has come where nobody dies (M2-03): it leaves, once the weather lets it out.
     if (agents.ants[i]?.leaving && this.#farewell.setOut(i, ctx)) return;
     if (this.#rallying.called(i, ctx) && this.#rallying.setOut(i, ctx)) return;
+    if (this.#laying.setOut(i, ctx)) return;
     const where = this.#whereabouts(i);
     const choice = this.#allocator.choose(agents, i, where, ctx.colony, kit.jobs, ctx, ctx.bioMs);
     const job = this.#allocator.chosen;
@@ -285,13 +296,20 @@ export class NpcBrain {
     }
   }
 
-  /** One tick on the way: the carried load slows it down, and so do hunger and thirst (M2-03). */
+  /**
+   * One tick on the way: the carried load slows it down, and so do hunger and thirst (M2-03); a
+   * pheromone trail speeds it up, and food carried along one strengthens it (MS-06).
+   */
   #walk(i: number, step: number, ctx: BrainContext): number {
-    const agents = this.#kit.agents;
+    const { agents, moves } = this.#kit;
     const loaded = (agents.carryKind[i] ?? 0) !== 0 || agents.carriedMg(i) > 0;
-    const speed = (this.#kit.moves.speed[i] ?? 0) * ctx.pace;
+    const speed = (moves.speed[i] ?? 0) * ctx.pace;
     const factor = loaded ? this.#kit.balance.carry.speedFactor : 1;
-    return this.#errand(step).walk(i, step, speed * factor * (ctx.dtMs / 1_000), ctx);
+    const trail = this.#laying.under(i, ctx.trails);
+    const budget = speed * factor * (trail?.boost ?? 1) * (ctx.dtMs / 1_000);
+    const walked = this.#errand(step).walk(i, step, budget, ctx);
+    if (trail && walked && carriedFood(agents.carryKind[i] ?? 0)) trail.tread(budget);
+    return walked;
   }
 
   #errand(step: number): Errand {
