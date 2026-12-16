@@ -13,7 +13,8 @@ export interface GaugeBubbleProps {
 
 /**
  * A gauge explained (M2-07e, ADR-0045), under the colony card's meters: what the journal sees
- * and since when, what it may lead to, what may cause it, and what the player can do.
+ * and since when, what moves it, what it may lead to, what may cause it, and what the player
+ * can do. A fine gauge tells what moves it and how the player can act on it too (MS-01d).
  */
 export function GaugeBubble({ note, hint, kid, onClose }: GaugeBubbleProps) {
   const need = t(`hud.need.${note.kind}`);
@@ -42,9 +43,10 @@ export function GaugeBubble({ note, hint, kid, onClose }: GaugeBubbleProps) {
       </header>
       <h3 className={styles.heading}>{t('gauges.sees')}</h3>
       <p className={styles.text}>{hint}</p>
-      {fine ? (
-        <p className={styles.text}>{t('gauges.fine')}</p>
-      ) : (
+      {fine && <p className={styles.text}>{t('gauges.fine')}</p>}
+      <h3 className={styles.heading}>{t('gauges.moves')}</h3>
+      <p className={styles.text}>{t(`gauges.movedBy.${note.kind}`)}</p>
+      {!fine && (
         <>
           <h3 className={styles.heading}>{t('gauges.risk')}</h3>
           <p className={styles.text}>
@@ -60,14 +62,14 @@ export function GaugeBubble({ note, hint, kid, onClose }: GaugeBubbleProps) {
               </li>
             ))}
           </ul>
-          <h3 className={styles.heading}>{t('gauges.advice')}</h3>
-          <ul className={styles.list} data-testid="gauge-advice">
-            {note.advice.map((tip) => (
-              <li key={tip}>{t(`gauges.tips.${tip}`)}</li>
-            ))}
-          </ul>
         </>
       )}
+      <h3 className={styles.heading}>{t('gauges.advice')}</h3>
+      <ul className={styles.list} data-testid="gauge-advice">
+        {note.advice.map((tip) => (
+          <li key={tip}>{t(`gauges.tips.${tip}`)}</li>
+        ))}
+      </ul>
     </section>
   );
 }

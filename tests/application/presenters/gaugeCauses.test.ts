@@ -1,4 +1,10 @@
-import { type CauseFacts, causeMask, causesOf } from '@application/presenters/gaugeCauses';
+import {
+  adviceFor,
+  type CauseFacts,
+  causeMask,
+  causesOf,
+  GAUGE_CAUSES,
+} from '@application/presenters/gaugeCauses';
 import { GAUGE_BALANCE } from '@content/balance/gauges';
 import { describe, expect, it } from 'vitest';
 
@@ -18,6 +24,21 @@ const CALM: CauseFacts = {
 
 const causes = (kind: Parameters<typeof causeMask>[0], facts: Partial<CauseFacts>) =>
   causesOf(causeMask(kind, { ...CALM, ...facts }, GAUGE_BALANCE.causes));
+
+describe('gauge advice (MS-01d)', () => {
+  it('sends the ants out for the dew, but has them rest in a drought, when none falls', () => {
+    expect(adviceFor('water', 0, false, false)).toEqual(['digDeeper', 'dewWalk', 'gatherDrops']);
+    expect(adviceFor('water', 0, true, false)).toEqual(['digDeeper', 'restMore', 'gatherDrops']);
+    // Once urgent, the free ants go out to help: nobody rests.
+    expect(adviceFor('water', 0, true, true)).toEqual(['digDeeper', 'gatherDrops']);
+  });
+
+  it('asks for a new store chamber only where the old ones are full', () => {
+    const full = 1 << GAUGE_CAUSES.indexOf('storeFull');
+    expect(adviceFor('sugar', full, false, false)).toContain('digStore');
+    expect(adviceFor('sugar', 0, false, false)).not.toContain('digStore');
+  });
+});
 
 describe('gauge causes', () => {
   it('tells a full store chamber only of the food that has no room (M3-02c)', () => {
