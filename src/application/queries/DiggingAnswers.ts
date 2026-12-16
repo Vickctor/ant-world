@@ -1,5 +1,5 @@
 import type { DigPlan } from '@domain/nest/DigPlan';
-import type { NestDigging } from '@domain/nest/NestDigging';
+import { type DigMarkData, inMark, type NestDigging } from '@domain/nest/NestDigging';
 import type { VoxelGrid } from '@domain/soil/VoxelGrid';
 import type { DiggingInfo, DigMarkInfo } from '../diggingInfo';
 
@@ -46,7 +46,7 @@ export class DiggingAnswers {
       (mark): DigMarkInfo => ({
         ...mark,
         leftVoxels: this.#plan.leftIn(mark),
-        totalVoxels: (mark.x1 - mark.x0 + 1) * (mark.y1 - mark.y0 + 1) * this.#depth,
+        totalVoxels: markArea(mark) * this.#depth,
       }),
     );
     return this.#keep(this.#withMound({ version: (info?.version ?? 0) + 1, marks }));
@@ -61,4 +61,13 @@ export class DiggingAnswers {
     this.#info = info;
     return info;
   }
+}
+
+/** The voxels of a mark's face: its rectangle, or a chamber's ellipse in it. */
+function markArea(mark: DigMarkData): number {
+  let area = 0;
+  for (let y = mark.y0; y <= mark.y1; y++) {
+    for (let x = mark.x0; x <= mark.x1; x++) if (inMark(mark, x, y)) area++;
+  }
+  return area;
 }

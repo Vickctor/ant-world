@@ -6,6 +6,7 @@ import type { UpgradeId } from '../projects/Upgrade';
 import type { GamePhase } from '../time/GamePhase';
 import type { FoodKind } from '../world/FoodItem';
 import type { MarkKind } from '../world/MarkRegistry';
+import type { ChamberPurpose } from '../world/Zone';
 
 /**
  * Every player action is serializable data. Controllers queue commands, and the
@@ -123,6 +124,16 @@ export type Command =
       readonly x1: number;
       readonly y1: number;
     }
+  /**
+   * A chamber for `purpose` centred on grid voxel (x, y) of the slice (M3-02): the nest
+   * architect gives it its size, and refuses a place it cannot go.
+   */
+  | {
+      readonly type: 'MarkChamber';
+      readonly purpose: ChamberPurpose;
+      readonly x: number;
+      readonly y: number;
+    }
   /** Takes dig mark `markId` away (M3-01); what is dug stays dug. */
   | { readonly type: 'ClearDigMark'; readonly markId: number }
   /** Starts making upgrade `upgrade` (M2-08). */
@@ -142,6 +153,14 @@ export const REJECTION_CODES = [
   'outside-garden',
   /** A dig mark outside the nest or through its roof (M3-01). */
   'outside-nest',
+  /** A chamber with too little soil above it (M3-02). */
+  'too-shallow',
+  /** A chamber too near a hollow or another mark (M3-02). */
+  'too-close',
+  /** A chamber mostly in stone (M3-02). */
+  'stony',
+  /** A chamber whose roof would not hold (M3-02, `StabilityRule`). */
+  'unstable',
   'no-occasion',
   /** An upgrade's stamp is not earned yet (M2-08). */
   'locked',

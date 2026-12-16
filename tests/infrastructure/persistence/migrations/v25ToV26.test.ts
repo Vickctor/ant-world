@@ -7,9 +7,9 @@ import { sampleSave } from '../../../support/saveFixtures';
 import { MATERIALS } from '../../../support/soilFixtures';
 
 describe('V25_TO_V26', () => {
-  it('is the step from version 25 to 26, and the last of the chain', () => {
+  it('is the step from version 25 to 26, in the chain', () => {
     expect([V25_TO_V26.from, V25_TO_V26.to]).toEqual([25, 26]);
-    expect(MIGRATIONS.at(-1)).toBe(V25_TO_V26);
+    expect(MIGRATIONS).toContain(V25_TO_V26);
   });
 
   it('gives a version 25 garden the blueprint’s ground, raised nowhere', () => {

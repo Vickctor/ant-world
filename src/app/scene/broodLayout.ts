@@ -29,9 +29,12 @@ const BROOD_PILES = {
  * them. The floor is read from the nest's voxels under each spot, as the meshing draws it:
  * between the last soil voxel and the first air voxel above it.
  */
-export function broodLayout(nest: VoxelGridView): BroodLayout {
+export function broodLayout(
+  nest: VoxelGridView,
+  all: readonly Zone[] = nestZones(NEST_SLICE),
+): BroodLayout {
   const { voxelMm: voxel, thicknessVoxels, chamberDepthVoxels } = NEST_SLICE;
-  const zones = nestZones(NEST_SLICE).filter((zone) => zone.purpose === 'brood');
+  const zones = all.filter((zone) => zone.purpose === 'brood');
   if (zones.length === 0) throw new Error('The nest slice has no brood chamber');
   // The chambers' air reaches this far back from the cut face.
   const front = thicknessVoxels * voxel;

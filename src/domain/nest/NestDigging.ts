@@ -1,9 +1,11 @@
 import type { Hashable, StateHasher } from '../core/StateHasher';
+import { CHAMBER_PURPOSES, type ChamberPurpose } from '../world/Zone';
 
 /**
  * A place the player marked to be dug (M3-01): a rectangle on the nest slice's cut face, in
  * voxels of the nest grid (x across, y up), both corners inside. The ants dig it back from
- * the cut face as deep as a chamber reaches, so it stays in sight.
+ * the cut face as deep as a chamber reaches, so it stays in sight. A chamber (M3-02, with a
+ * purpose) is the ellipse inside its rectangle, and becomes one of the nest's zones when dug.
  */
 export interface DigMarkData {
   readonly id: number;
@@ -11,9 +13,20 @@ export interface DigMarkData {
   readonly y0: number;
   readonly x1: number;
   readonly y1: number;
+  /** What the chamber is for; null for a plain rectangle (M3-01). */
+  readonly purpose: ChamberPurpose | null;
 }
 
-/** The digging as the save holds it (schema 25). */
+/** Whether grid point (x, y) lies in `mark`: its rectangle, or a chamber's ellipse in it. */
+export function inMark(mark: DigMarkData, x: number, y: number): boolean {
+  if (x < mark.x0 || x > mark.x1 || y < mark.y0 || y > mark.y1) return false;
+  if (mark.purpose === null) return true;
+  const dx = (2 * x - mark.x0 - mark.x1) / (mark.x1 - mark.x0 + 1);
+  const dy = (2 * y - mark.y0 - mark.y1) / (mark.y1 - mark.y0 + 1);
+  return dx * dx + dy * dy <= 1;
+}
+
+/** The digging as the save holds it (schema 25; chambers' purposes from schema 27). */
 export interface SavedDigging {
   /** The id the next mark gets; ids are never reused. */
   readonly nextId: number;
@@ -85,8 +98,14 @@ export class NestDigging implements Hashable {
     return null;
   }
 
-  add(x0: number, y0: number, x1: number, y1: number): DigMarkData {
-    const mark = { id: this.#nextId++, x0, y0, x1, y1 };
+  add(
+    x0: number,
+    y0: number,
+    x1: number,
+    y1: number,
+    purpose: ChamberPurpose | null = null,
+  ): DigMarkData {
+    const mark = { id: this.#nextId++, x0, y0, x1, y1, purpose };
     this.#marks.push(mark);
     this.#version++;
     return mark;
@@ -142,8 +161,10 @@ export class NestDigging implements Hashable {
 
   hashInto(hasher: StateHasher): void {
     hasher.uint32(this.#nextId).uint32(this.#marks.length);
-    for (const m of this.#marks)
+    for (const m of this.#marks) {
       hasher.uint32(m.id).uint32(m.x0).uint32(m.y0).uint32(m.x1).uint32(m.y1);
+      hasher.uint32(m.purpose === null ? 0 : CHAMBER_PURPOSES.indexOf(m.purpose) + 1);
+    }
     const cells = [...this.#begun.keys()].sort((a, b) => a - b);
     hasher.uint32(cells.length);
     for (const cell of cells) hasher.uint32(cell).uint32(this.#begun.get(cell) ?? 0);

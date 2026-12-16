@@ -58,7 +58,7 @@ describe('NestDigging', () => {
   });
 
   it('refuses a broken save', () => {
-    const mark = { id: 1, x0: 0, y0: 0, x1: 1, y1: 1 };
+    const mark = { id: 1, x0: 0, y0: 0, x1: 1, y1: 1, purpose: null };
     expect(() => new NestDigging({ ...NO_DIGGING, marks: [mark] })).toThrow(RangeError);
     expect(() => new NestDigging({ ...NO_DIGGING, nextId: 3, marks: [mark, { ...mark }] })).toThrow(
       RangeError,

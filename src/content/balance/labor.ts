@@ -110,6 +110,20 @@ export const LABOR_BALANCE = {
     /** The player's marks: how many, how big, and the rows of roof they leave (voxels). */
     marks: { maxMarks: 6, maxAreaVoxels: 1_200, roofVoxels: 3 },
     /**
+     * The chambers the player marks (M3-02, ADR-0055): half widths and half heights by purpose
+     * (whole voxels of 2 mm, so a chamber lies on the grid), about the starting nest's; the
+     * soil they keep from every hollow and from the other marks; the share of stone a chamber
+     * may hold; how far an arched roof carries beyond its soil's flat span
+     * (`SoilMaterial.maxSpanDry`); and the most chambers the nest keeps. A brood chamber is 26 mm across: in loam or clay it holds, in sand not.
+     */
+    chambers: {
+      radii: { brood: [6, 3], store: [6, 2], wintering: [5, 2] },
+      wallVoxels: 2,
+      maxStoneShare: 0.25,
+      vaultFactor: 2.5,
+      maxZones: 16,
+    },
+    /**
      * The mound (M3-01b): loose dry soil lies at about 37° (tangent 0.75); the hole's
      * samples stay clear; the latest 300 pellets show as balls.
      */

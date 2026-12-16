@@ -1,3 +1,5 @@
+import type { ChamberPurpose } from '@domain/world/Zone';
+
 /** A place of the slice the player marked to dig (M3-01), in grid voxels: x across, y up. */
 export interface DigMarkInfo {
   readonly id: number;
@@ -5,6 +7,8 @@ export interface DigMarkInfo {
   readonly y0: number;
   readonly x1: number;
   readonly y1: number;
+  /** A chamber's purpose (M3-02, the ellipse in the rectangle); null for a plain rectangle. */
+  readonly purpose: ChamberPurpose | null;
   /** Its voxels still to dig, and all of them, over the chambers' depth. */
   readonly leftVoxels: number;
   readonly totalVoxels: number;

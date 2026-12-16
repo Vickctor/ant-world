@@ -171,6 +171,7 @@ export class SpikeWorld {
         marks: null,
         digging: null,
         mound: null,
+        zones: null,
         weather: null,
         moisture: null,
         day: null,

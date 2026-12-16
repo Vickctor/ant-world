@@ -35,6 +35,7 @@ export function gameView(game: GameContainer, backend: RenderBackend): GameView 
     dig: game.digging.controller,
     digging: () => game.port.query(DIGGING_QUERY),
     mound: () => game.port.query(MOUND_QUERY),
+    zones: game.world.zones,
     markRadiusMm: DIRECTIVES_BALANCE.marks.defaultRadiusMm,
     selection: game.selection,
     views: game.views,

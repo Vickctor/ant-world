@@ -23,6 +23,7 @@ import type { GamePhase } from '../time/GamePhase';
 import type { SavedAphids } from '../world/AphidColony';
 import type { FoodItemData } from '../world/FoodItem';
 import type { SavedMarks } from '../world/MarkRegistry';
+import type { SavedZone } from '../world/NestZones';
 import type { SavedRaise } from '../world/SurfaceRaise';
 import type { GameConfig } from './GameConfig';
 import type { SystemTiming } from './SystemScheduler';
@@ -32,7 +33,7 @@ import type { SystemTiming } from './SystemScheduler';
  * refused (ADR-0018). Raising it needs a migration and a golden save of the old version
  * (`tests/golden-saves`).
  */
-export const SAVE_SCHEMA_VERSION = 26;
+export const SAVE_SCHEMA_VERSION = 27;
 
 /**
  * The whole model as plain data: what `serialize` writes and `hydrate` reads. Typed arrays
@@ -126,6 +127,11 @@ export interface SavedWorld {
    * ground starts at the blueprint's.
    */
   readonly mound: SavedRaise | null;
+  /**
+   * The chambers the colony dug where the player marked them (M3-02, schema 27), after the
+   * starting nest's; null without a colony. Older saves have none.
+   */
+  readonly zones: readonly SavedZone[] | null;
   /**
    * The garden's weather (M1-09, schema 8); null without a garden, or in older saves, whose
    * weather starts afresh.

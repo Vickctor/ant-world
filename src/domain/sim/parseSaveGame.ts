@@ -10,6 +10,7 @@ import { isGamePhase } from '../time/GamePhase';
 import { isValidBioScaleOverride, isValidWorldScaleOverride } from '../time/TimeController';
 import { isMarkKind, type MarkData, type SavedMarks } from '../world/MarkRegistry';
 import { parseRaise } from '../world/parseRaise';
+import { parseZones } from '../world/parseZones';
 import { isColonyName } from './GameConfig';
 import { parseColony } from './parseSavedColony';
 import { parseLabor } from './parseSavedLabor';
@@ -55,6 +56,7 @@ export function parseSaveGame(raw: unknown, materials: SoilMaterialTable): SaveG
       marks: parseMarks(world.marks),
       digging: parseDigging(world.digging),
       mound: parseRaise(world.mound ?? null),
+      zones: parseZones(world.zones ?? null),
       weather: parseWeather(world.weather),
       moisture: parseMoisture(world.moisture),
       day: parseDay(world.day),

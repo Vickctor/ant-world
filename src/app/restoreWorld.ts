@@ -42,10 +42,12 @@ import { TimeController } from '@domain/time/TimeController';
 import { AphidColonies } from '@domain/world/AphidColony';
 import { GardenGround } from '@domain/world/GardenGround';
 import { MarkRegistry } from '@domain/world/MarkRegistry';
+import { NestZones } from '@domain/world/NestZones';
 import { SurfaceFood } from '@domain/world/SurfaceFood';
 import { SurfaceRaise } from '@domain/world/SurfaceRaise';
 import { nestZones, type Zone, zoneFor } from '@domain/world/Zone';
 import type { GameOptions } from './gameOptions';
+import { followMoisture } from './zoneFollowers';
 
 /**
  * The game's world as a save left it, or a new one (M2-02b: apart from `GameContainer`). A
@@ -68,7 +70,10 @@ export interface RestoredWorld {
   readonly species: SpeciesProfile;
   /** The game's difficulty, for its whole life (M2-03). */
   readonly difficulty: DifficultyPolicy;
+  /** The nest's zones by id: `nestZones.list`, the same array as chambers are dug. */
   readonly zones: readonly Zone[];
+  /** The nest's chambers with a purpose (M3-02): the starting nest's and the dug ones. */
+  readonly nestZones: NestZones;
   readonly ground: GardenGround;
   /** The garden's ground raised by the mound (M3-01b): the part of `ground` that changes. */
   readonly mound: SurfaceRaise;
@@ -85,7 +90,9 @@ export function restoreWorld(options: GameOptions): RestoredWorld {
   const species = new SpeciesProfile(LASIUS_NIGER);
   const loaded = resume ? hydrate(resume.game) : newGameState(options);
   const difficulty = new DifficultyPolicy(DIFFICULTIES[loaded.config.difficulty]);
-  const zones = nestZones(NEST_SLICE);
+  // …before M3-02 no dug chambers: the starting nest's zones.
+  const nestZoneList = loaded.zones ?? new NestZones(nestZones(NEST_SLICE), []);
+  const zones = nestZoneList.list;
   // A game saved before M1-01 has no nest yet, before M1-02 no colony: it gets the starting
   // ones (ADR-0019, ADR-0020).
   const nest = loaded.nest ?? buildNestGrid(NEST_SLICE, materials);
@@ -99,15 +106,26 @@ export function restoreWorld(options: GameOptions): RestoredWorld {
   const ground = new GardenGround(GARDEN_PATCH, mound);
   const chain = new WeatherChain(loaded.config.seed, WEATHER_BALANCE);
   const moistureRules = gardenMoisture(ground, zones);
+  followMoisture(nestZoneList, moistureRules);
   const climate = restoreClimate(loaded, moistureRules);
   // …and before M1-09 no water: the colony gets the starting reserve of water (ADR-0027).
   if (resume?.game.world.colony?.stores?.water === null) {
     stockReserve(colony, species, STARTING_COLONY.reserveBioDays, ['water']);
   }
   return {
-    state: { ...loaded, ...garden, ...climate, nest, colony, mound, labor: null },
+    state: {
+      ...loaded,
+      ...garden,
+      ...climate,
+      nest,
+      colony,
+      mound,
+      zones: nestZoneList,
+      labor: null,
+    },
     ...garden,
     ...{ nest, colony, materials, species, zones, ground, mound, chain, moistureRules },
+    nestZones: nestZoneList,
     difficulty,
     needs: new NeedsEvaluator(species, NEEDS_BALANCE, difficulty.consumptionScale),
     capacity: Math.max(COLONY_LIMITS.maxAnts, colony.population.size),
@@ -202,6 +220,7 @@ function newGameState(options: GameOptions): SimState {
     marks: null,
     digging: null,
     mound: null,
+    zones: null,
     weather: null,
     moisture: null,
     day: null,

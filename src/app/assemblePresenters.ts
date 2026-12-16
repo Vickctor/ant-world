@@ -109,7 +109,7 @@ export function assemblePresenters(
     maxMarks: DIRECTIVES_BALANCE.marks.maxMarks,
     fillingFrom: COLONY_ROOM.fillingFrom,
   });
-  const dig = new DigController(port);
+  const dig = new DigController(port, LABOR_BALANCE.dig.chambers.radii);
   const digPresenter = new DigPresenter(port, dig, LABOR_BALANCE.dig.marks.maxMarks);
   const settings = new SettingsController(port, platform.settings ?? null);
   const settingsPresenter = new SettingsPresenter(port, settings);

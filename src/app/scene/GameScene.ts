@@ -16,6 +16,7 @@ import type { VoxelGridView } from '@domain/soil/VoxelGrid';
 import type { GardenGround } from '@domain/world/GardenGround';
 import type { MarkKind } from '@domain/world/MarkRegistry';
 import { REGION_NEST, REGION_SURFACE } from '@domain/world/Region';
+import type { Zone } from '@domain/world/Zone';
 import type { AssetLoader } from '@view3d/assets/AssetLoader';
 import { createAntColorTable } from '@view3d/crowd/antColors';
 import type { CrowdLodOptions } from '@view3d/crowd/CrowdLod';
@@ -87,6 +88,8 @@ export interface ClimateSources {
   readonly digging?: () => DiggingInfo | null;
   /** The mound the diggers raise (M3-01b): the garden's ground follows it. */
   readonly mound?: () => MoundInfo | null;
+  /** The nest's zones by id (M3-02): a dug brood chamber gets its piles of young. */
+  readonly zones?: readonly Zone[];
 }
 
 /**
@@ -140,7 +143,8 @@ export class GameScene {
       grass: quality.grass,
       haze: [GARDEN_HAZE.r, GARDEN_HAZE.g, GARDEN_HAZE.b],
     });
-    this.#slice = new SliceLayer(nest, loader, [this.#sliceAnts, this.#sliceQueen]);
+    const crowds = [this.#sliceAnts, this.#sliceQueen];
+    this.#slice = new SliceLayer(nest, loader, crowds, climate.zones);
     this.#light = new SceneLight(quality, gardenAim(ground), this.#slice.aim);
     this.root.add(this.#light.object, this.#garden.object, this.#slice.object);
     const gardenRig = gardenCameraRig(ground);

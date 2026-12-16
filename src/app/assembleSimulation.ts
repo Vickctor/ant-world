@@ -43,6 +43,7 @@ import { ReserveCount } from '@domain/labor/ReserveCount';
 import { WorkShares } from '@domain/labor/WorkShares';
 import { WORK_SHARE_COMMAND_HANDLERS } from '@domain/labor/workShareCommandHandlers';
 import { digCommandHandlers, type SoilDrop } from '@domain/nest/digCommandHandlers';
+import type { NestArchitect } from '@domain/nest/NestArchitect';
 import { DirectiveLens } from '@domain/notes/DirectiveLens';
 import { NoteOccasions } from '@domain/notes/NoteOccasions';
 import { noteCommandHandlers } from '@domain/notes/noteCommandHandlers';
@@ -83,9 +84,9 @@ import { FoodSpawner } from '@domain/world/FoodSpawner';
 import { FoodSystem } from '@domain/world/FoodSystem';
 import { foodCommandHandlers } from '@domain/world/foodCommandHandlers';
 import { markCommandHandlers } from '@domain/world/markCommandHandlers';
-import type { Zone } from '@domain/world/Zone';
 import { type ColonyWork, PELLET_MM3 } from './colonyLabor';
 import type { RestoredWorld } from './restoreWorld';
+import { liveBroodChambers, liveBroodZones, nestArchitect } from './zoneFollowers';
 
 /** The simulation and its port, put together (M2-02b: apart from `GameContainer`). */
 export interface AssembledSimulation {
@@ -134,8 +135,9 @@ export function assembleSimulation(inputs: SimulationInputs): AssembledSimulatio
   // A system the save does not know yet starts at the save's clock, not at zero.
   if (saved) scheduler.restoreTimings(saved.systems, state.clock);
   const observing = observationCommandHandlers(dealer, work.activities);
-  const soil = soilDrop(world, work);
-  const commands = commandHandlers(world.materials, spawner, occasions, observing, soil);
+  const architect = nestArchitect(world.nest, world.materials);
+  const dig = { soil: soilDrop(world, work), architect };
+  const commands = commandHandlers(world.materials, spawner, occasions, observing, dig);
   // While catching up, the time-away labour stands in for the walking ants (M2-05).
   const away = { npc: work.away.labor };
   const recorder = new ChronicleRecorder(scribe, CHRONICLE_BALANCE.feastFoods);
@@ -146,7 +148,7 @@ export function assembleSimulation(inputs: SimulationInputs): AssembledSimulatio
     needs: world.needs,
     labor: work.labor,
     aphidSeats: work.aphidSeats,
-    brood: { laying, development, room, chambers: broodChambers(world) },
+    brood: { laying, development, room, chambers: liveBroodChambers(world.nestZones) },
     weather: { chain: world.chain, forecastHours: WEATHER_BALANCE.forecastHours },
     moisture: moistureParts(world),
     losses: lossesParts(world.difficulty),
@@ -293,7 +295,7 @@ function economy(
       new ProjectWork(surplusLedger(world)),
       // The young (M2-01): the queen lays, then the brood grows on what is left. Where each
       // stage belongs is chosen first (M2-02); the nurses carry the young there.
-      new BroodSiting(BROOD_BALANCE.siting, broodZones(world.zones)),
+      new BroodSiting(BROOD_BALANCE.siting, liveBroodZones(world.nestZones)),
       laying,
       development,
       // Old age, and what becomes of the dead (M2-03).
@@ -328,7 +330,7 @@ function commandHandlers(
   spawner: FoodSpawner,
   occasions: NoteOccasions,
   observing: ReturnType<typeof observationCommandHandlers>,
-  soil: SoilDrop,
+  dig: { readonly soil: SoilDrop; readonly architect: NestArchitect },
 ): CommandProcessor {
   return new CommandProcessor({
     ...TIME_COMMAND_HANDLERS,
@@ -342,27 +344,12 @@ function commandHandlers(
     ...DAY_COMMAND_HANDLERS,
     ...WORK_SHARE_COMMAND_HANDLERS,
     ...noteCommandHandlers(occasions, NOTES_BALANCE.shift.maxMs),
-    ...digCommandHandlers(LABOR_BALANCE.dig.marks, soil),
+    ...digCommandHandlers(LABOR_BALANCE.dig.marks, dig.soil, dig.architect),
     ...markCommandHandlers(DIRECTIVES_BALANCE.marks, {
       halfMm: GARDEN_PATCH.sizeMm / 2,
       entrance: GARDEN_PATCH.entrance,
     }),
   });
-}
-
-function broodZones(zones: readonly Zone[]): number[] {
-  return zones.filter((zone) => zone.purpose === 'brood').map((zone) => zone.id);
-}
-
-/** The brood chambers by depth, for the debug panel (M2-02). */
-function broodChambers(world: RestoredWorld) {
-  return world.zones
-    .filter((zone) => zone.purpose === 'brood')
-    .map((zone) => ({
-      zone: zone.id,
-      depthMm: (NEST_SLICE.depthVoxels - 1 - zone.y) * NEST_SLICE.voxelMm,
-    }))
-    .sort((a, b) => a.depthMm - b.depthMm);
 }
 
 /** The group of stamp `id`, for its chronicle line's filter. */

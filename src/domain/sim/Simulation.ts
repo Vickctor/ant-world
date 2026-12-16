@@ -252,12 +252,7 @@ export class Simulation {
     if (state.marks) {
       hasher.add(state.marks);
     }
-    if (state.digging) {
-      hasher.add(state.digging);
-    }
-    if (state.mound) {
-      hasher.add(state.mound);
-    }
+    hashDigging(hasher, state);
     if (state.weather) {
       hasher.add(state.weather);
     }
@@ -275,4 +270,11 @@ export class Simulation {
     }
     return hasher.digest();
   }
+}
+
+/** The digging, the dug chambers and the mound, where the game has them (M3-01 … M3-02). */
+function hashDigging(hasher: StateHasher, state: SimState): void {
+  if (state.digging) hasher.add(state.digging);
+  if (state.zones) hasher.add(state.zones);
+  if (state.mound) hasher.add(state.mound);
 }

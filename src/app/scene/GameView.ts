@@ -22,6 +22,7 @@ import type { Unsubscribe } from '@domain/core/EventBus';
 import { ChunkLayout } from '@domain/soil/ChunkLayout';
 import type { VoxelGrid } from '@domain/soil/VoxelGrid';
 import type { GardenGround } from '@domain/world/GardenGround';
+import type { Zone } from '@domain/world/Zone';
 import { WorkerMeshingService } from '@infrastructure/workers/WorkerMeshingService';
 import { MESH_PAD } from '@meshing/surfaceNets';
 import { GltfAssetLoader } from '@view3d/assets/GltfAssetLoader';
@@ -71,6 +72,8 @@ export interface GameViewInput {
   readonly digging: () => DiggingInfo | null;
   /** The mound's raised ground (M3-01b). */
   readonly mound?: () => MoundInfo | null;
+  /** The nest's zones by id, the same array as chambers are dug (M3-02). */
+  readonly zones?: readonly Zone[];
   /** The size of a mark the tool places (mm), for its preview under the pointer. */
   readonly markRadiusMm: number;
   /** The picked ant: the scene draws its ring and follows it. */
@@ -160,6 +163,7 @@ export class GameView {
         day: this.#input.day,
         digging: this.#input.digging,
         mound: this.#input.mound,
+        zones: this.#input.zones,
       },
       quality,
     );
@@ -228,7 +232,11 @@ export class GameView {
   readonly hover = (ndcX: number, ndcY: number): HoverCursor => {
     const scene = this.#scene;
     if (!scene) return '';
-    if (this.#input.dig.armed) return scene.pickVoxel(ndcX, ndcY) ? 'crosshair' : 'not-allowed';
+    if (this.#input.dig.armed) {
+      const voxel = scene.pickVoxel(ndcX, ndcY);
+      scene.aimDig(voxel ? this.#input.dig.aimAt(voxel[0] ?? 0, voxel[1] ?? 0) : null);
+      return voxel ? 'crosshair' : 'not-allowed';
+    }
     const tool = this.#input.directives.tool;
     if (tool) {
       scene.aimMark(tool, ndcX, ndcY, this.#input.markRadiusMm);
@@ -238,8 +246,8 @@ export class GameView {
   };
 
   /**
-   * The dig tool's drag (M3-01): armed, a press on the slice's cut face starts the place to
-   * dig, the drag draws it, and letting go marks it.
+   * The chamber tool (M3-02): armed, the chamber's outline follows the pointer over the slice's
+   * cut face, and letting go of a press marks it there.
    */
   readonly dragTool: DragTool = {
     begin: (ndcX, ndcY) => {
@@ -266,6 +274,7 @@ export class GameView {
   /** The pointer left the scene: no mark preview. */
   readonly leave = (): void => {
     this.#scene?.aimMark(null);
+    this.#scene?.aimDig(null);
   };
 
   /** One frame: re-mesh changed soil, move the camera, draw. */
