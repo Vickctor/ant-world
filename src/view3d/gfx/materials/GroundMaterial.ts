@@ -9,6 +9,7 @@ import {
   vertexColor,
 } from 'three/tsl';
 import { type DataTexture, MeshStandardNodeMaterial } from 'three/webgpu';
+import type { GardenVeil } from '../GardenVeil';
 import { createGrainTexture, GRAIN_SCALE_PER_MM } from '../grainTexture';
 import { createMoistureTexture, writeMoisture } from '../moistureTexture';
 
@@ -34,13 +35,13 @@ export interface GroundWetArea {
 /**
  * The garden ground (docs/ASSETS.md "Kert, talaj, fények"): vertex colour (ground colour,
  * occlusion in alpha) times the tileable soil grain mapped triplanar (±12%). Wet ground (the
- * moisture field, M1-09) is darker and smoother. Lit, receives shadows.
+ * moisture field, M1-09) is darker and smoother; where no ant walked lately `veil` pales it (MS-04). Lit, receives shadows.
  */
 export class GroundMaterial extends MeshStandardNodeMaterial {
   readonly #grain: DataTexture;
   readonly #wet: DataTexture;
 
-  constructor(area: GroundWetArea) {
+  constructor(area: GroundWetArea, veil: GardenVeil | null = null) {
     super();
     this.#grain = createGrainTexture();
     this.#wet = createMoistureTexture(area.cols, area.rows, area.start);
@@ -51,10 +52,11 @@ export class GroundMaterial extends MeshStandardNodeMaterial {
       .add(area.halfMm)
       .div(2 * area.halfMm);
     const wet = smoothstep(float(WET_FROM), float(SOAKED), texture(this.#wet, uv).r);
-    this.colorNode = color.rgb
+    const ground = color.rgb
       .mul(grain.mul(0.24).add(0.88))
       .mul(occlusion)
       .mul(mix(float(1), float(WET_SHADE), wet));
+    this.colorNode = veil ? veil.over(ground, positionWorld.x, positionWorld.z) : ground;
     this.roughnessNode = mix(float(DRY_ROUGHNESS), float(WET_ROUGHNESS), wet);
     this.metalness = 0;
   }

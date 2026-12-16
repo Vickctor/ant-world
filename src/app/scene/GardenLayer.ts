@@ -4,10 +4,12 @@ import type {
   FoodInfo,
   MarksInfo,
   MoistureInfo,
+  SightInfo,
   WasteInfo,
 } from '@application/SimulationPort';
 import type { SquadInfo } from '@application/squadsInfo';
 import { LABOR_BALANCE } from '@content/balance/labor';
+import { SIGHT_BALANCE } from '@content/balance/sight';
 import { WASTE_BALANCE } from '@content/balance/waste';
 import type { WeatherKind } from '@domain/climate/Weather';
 import { SeededRng } from '@domain/core/SeededRng';
@@ -27,6 +29,7 @@ import { type FlagAt, SquadFlags, type ViewportPx } from '@view3d/garden/SquadFl
 import { TerrainView } from '@view3d/garden/TerrainView';
 import { buildTerrainMesh, buildTerrainSkirt } from '@view3d/garden/terrainMesh';
 import { WeatherView } from '@view3d/garden/WeatherView';
+import { GardenVeil } from '@view3d/gfx/GardenVeil';
 import type { Camera, PerspectiveCamera } from '@view3d/gfx/three';
 import { Group } from '@view3d/gfx/three';
 import { GroundPicker } from '@view3d/picking/GroundPicker';
@@ -78,6 +81,8 @@ export interface GardenSources {
   readonly marks: () => MarksInfo | null;
   /** The player's squads, and the one planned (MS-05b). */
   readonly squads: () => SquadsShown;
+  /** How lately ants walked the ground (MS-04): the veil follows it. */
+  readonly sight?: () => SightInfo | null;
   /** The colony's waste (M1-10): the midden's pile follows it. */
   readonly waste: () => WasteInfo | null;
 }
@@ -88,6 +93,7 @@ export interface GardenSources {
  */
 export class GardenLayer {
   readonly object = new Group();
+  readonly #veil: GardenVeil;
   readonly #terrain: TerrainView;
   readonly #weather: WeatherView;
   readonly #decor: GardenDecorView;
@@ -116,10 +122,12 @@ export class GardenLayer {
     this.#grassLevel = options.grass;
     this.#mound = new MoundMirror(ground, LABOR_BALANCE.dig.mound.recentPellets);
     const heightAt = (x: number, z: number) => ground.terrain.heightAt(x, z);
+    this.#veil = new GardenVeil(blueprint.sizeMm / 2, SIGHT_BALANCE.cellMm);
     this.#terrain = new TerrainView(
       buildTerrainMesh(ground),
       buildTerrainSkirt(ground, SKIRT_HALF_MM, options.haze),
       groundWetArea(blueprint.sizeMm),
+      this.#veil,
     );
     this.#weather = new WeatherView(blueprint.sizeMm / 2);
     this.#decor = new GardenDecorView(loader, gardenDecor(ground));
@@ -139,12 +147,13 @@ export class GardenLayer {
       baseMm: -BACKDROP_SINK_MM,
       repeats: BACKDROP_REPEATS,
     });
-    this.#grass = buildGrass(ground, options.grass);
+    this.#grass = buildGrass(ground, options.grass, this.#veil);
     this.#assemble(ants);
   }
 
   /** The model's food, aphids, marks and waste, as they are now. */
   sync(sources: GardenSources): void {
+    this.#veil.sync(sources.sight?.() ?? null);
     this.#food.sync(sources.food());
     const aphids = sources.aphids();
     this.#aphids.sync(aphids);
@@ -167,7 +176,7 @@ export class GardenLayer {
     if (change !== MOUND_GRASS || !this.#grass) return;
     this.object.remove(this.#grass.object);
     this.#grass.dispose();
-    this.#grass = buildGrass(this.#ground, this.#grassLevel);
+    this.#grass = buildGrass(this.#ground, this.#grassLevel, this.#veil);
     if (this.#grass) this.object.add(this.#grass.object);
   }
 
@@ -221,6 +230,7 @@ export class GardenLayer {
     this.#backdrop.dispose();
     this.#grass?.dispose();
     this.#mound.dispose();
+    this.#veil.dispose();
   }
 
   #assemble(ants: RegionCrowd): void {
@@ -244,7 +254,7 @@ export class GardenLayer {
 }
 
 /** The lawn's tufts, scattered the same way in every game (the blueprint's seed). */
-function buildGrass(ground: GardenGround, level: GrassLevel): GrassField | null {
+function buildGrass(ground: GardenGround, level: GrassLevel, veil: GardenVeil): GrassField | null {
   const density = GRASS_DENSITY_PER_DM2[level];
   if (density <= 0) {
     return null;
@@ -256,7 +266,7 @@ function buildGrass(ground: GardenGround, level: GrassLevel): GrassField | null 
     GRASS_EXTENT_MM,
     new SeededRng(ground.blueprint.grassSeed),
   );
-  const grass = new GrassField(buildGrassTuft(), tufts.count);
+  const grass = new GrassField(buildGrassTuft(), tufts.count, veil);
   grass.setTufts(tufts.data, tufts.rank, tufts.count);
   return grass;
 }

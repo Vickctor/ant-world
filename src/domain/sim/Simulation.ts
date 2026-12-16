@@ -17,6 +17,7 @@ import type { DayCycle } from '../time/DayCycle';
 import type { GameClockView } from '../time/GameClock';
 import type { TimeView } from '../time/TimeController';
 import type { AphidColonies } from '../world/AphidColony';
+import type { GardenSight } from '../world/GardenSight';
 import type { MarkRegistry } from '../world/MarkRegistry';
 import type { SurfaceFood } from '../world/SurfaceFood';
 import type { Command } from './Command';
@@ -46,7 +47,7 @@ export interface SimulationParts {
 }
 
 /** While the colony rests (M2-05): only the garden goes on; the colony's systems stand still. */
-const RESTING: AwayStandIns = { economy: null, npc: null, labor: null };
+const RESTING: AwayStandIns = { economy: null, npc: null, labor: null, sight: null };
 
 /**
  * The headless game model. It is stepped from outside (the GameLoop live, a catch-up run
@@ -146,6 +147,11 @@ export class Simulation {
   /** The garden's time of day, for queries (M1-12). */
   get day(): DayCycle | null {
     return this.#state.day;
+  }
+
+  /** What the colony has seen of the garden (MS-04), for queries. */
+  get sight(): GardenSight | null {
+    return this.#state.sight;
   }
 
   /** What the game was started with, for queries (M2-03). */
@@ -301,9 +307,13 @@ export class Simulation {
   }
 }
 
-/** The insects, once the garden has been looked at: older saves hash as before (MS-08). */
+/**
+ * The insects, once the garden has been looked at: older saves hash as before (MS-08); and what
+ * the colony has seen of them and the garden (MS-04).
+ */
 function hashPrey(hasher: StateHasher, state: SimState): void {
   if (state.prey && state.prey.lastSlot !== null) hasher.add(state.prey);
+  if (state.sight) hasher.add(state.sight);
 }
 
 /** The digging, the dug chambers and the mound, where the game has them (M3-01 … M3-02). */

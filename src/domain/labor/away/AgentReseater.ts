@@ -103,10 +103,15 @@ export class AgentReseater {
       // The tenders stand at their plant, the others anywhere on their way.
       if (spot) this.#along(plan, n, spot, job?.kind === 'tendAphids' ? 1 : 0);
     }
-    const scouts = Math.round(roster.counts.scouts);
-    const patrol = this.#parts.places.patrol;
-    for (let s = 0; s < scouts && patrol.length > 0; s++) {
-      this.#put(plan, REGION_SURFACE, patrol[this.#parts.rng.int(patrol.length)] ?? 0);
+    const { patrol, near } = this.#parts.places;
+    this.#looking(plan, roster.counts.scouts, patrol);
+    this.#looking(plan, roster.counts.searchers, near?.cells ?? patrol);
+  }
+
+  /** About `n` workers looking for food, each at one of the waypoints `cells`. */
+  #looking(plan: ReseatPlan, n: number, cells: readonly number[]): void {
+    for (let s = 0; s < Math.round(n) && cells.length > 0; s++) {
+      this.#put(plan, REGION_SURFACE, cells[this.#parts.rng.int(cells.length)] ?? 0);
     }
   }
 

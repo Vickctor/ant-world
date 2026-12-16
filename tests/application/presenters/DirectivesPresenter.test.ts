@@ -172,7 +172,7 @@ describe('DirectivesPresenter, the nest’s room', () => {
     const shares = { forage: 3, tend: 2, clean: 1, dig: 0, scout: 2, nurse: 3, reserve: 1 };
     const idle = { haulers: 0, tenders: 1, cleaners: 0, diggers: 0, nurses: 3, workers: 12 };
     const port = fakePort({
-      Labor: { scouts: 6, carrying: 0, jobs: [], trips: {}, ...idle },
+      Labor: { scouts: 2, searchers: 4, carrying: 0, jobs: [], trips: {}, ...idle },
       Time: { worldMs: 0 },
       Directives: { shares, shift: null },
     });

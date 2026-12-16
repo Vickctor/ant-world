@@ -15,12 +15,14 @@ import type { PreyHerd } from './PreyHerd';
 /**
  * Publishes the insects (MS-08) in a render snapshot of their own, laid out like the ants', so
  * the same crowd renderer draws them: the caste byte holds the kind (its place in PREY_KINDS).
+ * `shows`: whether the player sees it (MS-04).
  */
 export function writePreySnapshot(
   sink: RenderSnapshotSink,
   herd: PreyHerd,
   tick: number,
   simMs: number,
+  shows: (prey: Prey) => boolean = () => true,
 ): void {
   const snapshot = sink.beginWrite();
   const { moves, route } = herd;
@@ -32,6 +34,7 @@ export function writePreySnapshot(
     snapshot.antVisual[slot * SNAPSHOT_VISUAL_BYTES] = NOWHERE;
   }
   for (const prey of herd.items) {
+    if (!shows(prey)) continue;
     const { slot } = prey;
     const v = slot * SNAPSHOT_VISUAL_BYTES;
     snapshot.antId[slot] = prey.id;

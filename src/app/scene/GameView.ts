@@ -14,6 +14,7 @@ import type {
   FoodInfo,
   MarksInfo,
   MoistureInfo,
+  SightInfo,
   WasteInfo,
   WeatherInfo,
 } from '@application/SimulationPort';
@@ -54,6 +55,8 @@ export interface GameViewInput {
   readonly antBlend: () => number;
   /** The garden's food (a cached port query): the scene asks for it a few times a second. */
   readonly food: () => FoodInfo | null;
+  /** How lately ants walked the ground (MS-04). */
+  readonly sight?: () => SightInfo | null;
   /** The garden's aphids (M1-07), asked for as often as the food. */
   readonly aphids: () => AphidsInfo | null;
   /** The player's marks on the garden (M1-08), asked for as often as the food. */
@@ -175,6 +178,7 @@ export class GameView {
         day: this.#input.day,
         digging: this.#input.digging,
         mound: this.#input.mound,
+        sight: this.#input.sight,
         zones: this.#input.zones,
         squads: () => this.#squadsShown(),
       },

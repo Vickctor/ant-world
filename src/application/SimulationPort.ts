@@ -17,7 +17,14 @@ import type { TimePolicy } from '@domain/time/TimePolicy';
 import type { AlarmInfo } from './alarmInfo';
 import type { ChambersInfo } from './chamberInfo';
 import type { DiggingInfo } from './diggingInfo';
-import type { AphidsInfo, DirectivesInfo, FoodInfo, LaborInfo, MarksInfo } from './gardenInfo';
+import type {
+  AphidsInfo,
+  DirectivesInfo,
+  FoodInfo,
+  LaborInfo,
+  MarksInfo,
+  SightInfo,
+} from './gardenInfo';
 import type { MoundInfo } from './moundInfo';
 import type { PreyInfo } from './preyInfo';
 import type { ChronicleInfo } from './queries/chronicleAnswers';
@@ -44,6 +51,7 @@ export type {
   MarkInfo,
   MarksInfo,
   ShiftInfo,
+  SightInfo,
   TripInfo,
 } from './gardenInfo';
 
@@ -266,6 +274,7 @@ export type Query =
   | { readonly type: 'Ant'; readonly id: number }
   | { readonly type: 'Needs' }
   | { readonly type: 'Food' }
+  | { readonly type: 'Sight' }
   | { readonly type: 'Aphids' }
   | { readonly type: 'Labor' }
   | { readonly type: 'Directives' }
@@ -305,6 +314,8 @@ export interface QueryResults {
   readonly Needs: NeedsReport | null;
   /** The same object while nothing changed; null without a garden. */
   readonly Food: FoodInfo | null;
+  /** How lately ants walked the ground (MS-04); null where everything is seen. */
+  readonly Sight: SightInfo | null;
   /** A new object every time (the honeydew flows); null without a garden. */
   readonly Aphids: AphidsInfo | null;
   /** Null where the ants do not work (the measurement scene). */

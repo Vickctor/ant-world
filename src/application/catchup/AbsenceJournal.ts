@@ -43,7 +43,7 @@ const NO_TALLY: Readonly<WorkTally> = {
 export class AbsenceJournal implements AwayJournal {
   readonly #parts: AbsenceJournalParts;
   readonly #counts = new Map<DomainEventType, number>();
-  readonly #appeared = new Set<number>();
+  readonly #found = new Set<number>();
   readonly #used = new Set<number>();
   readonly #familiar: number[] = [];
   readonly #stamps: StampId[] = [];
@@ -67,7 +67,7 @@ export class AbsenceJournal implements AwayJournal {
   open(_plan: CatchUpPlan): void {
     const { port, tally } = this.#parts;
     this.#counts.clear();
-    this.#appeared.clear();
+    this.#found.clear();
     this.#used.clear();
     this.#familiar.length = 0;
     this.#stamps.length = 0;
@@ -83,10 +83,11 @@ export class AbsenceJournal implements AwayJournal {
   emit(event: DomainEvent): void {
     this.#counts.set(event.type, (this.#counts.get(event.type) ?? 0) + 1);
     switch (event.type) {
-      case 'FoodAppeared':
-        this.#appeared.add(event.id);
-        return;
       case 'FoodFound':
+        // Only what the colony knows of (MS-04): not the food nobody came upon.
+        this.#found.add(event.id);
+        this.#used.add(event.id);
+        return;
       case 'FoodEaten':
         this.#used.add(event.id);
         return;
@@ -134,7 +135,7 @@ export class AbsenceJournal implements AwayJournal {
       toWall: plan.toWall,
       restedMs: plan.liveFrom - plan.fromWall,
       weatherHours: weatherHoursSince(weather, weatherHoursNow(port)),
-      foodAppeared: this.#appeared.size,
+      foodAppeared: this.#found.size,
       foodUsed: this.#used.size,
       sugarMg: tally.sugarMg - then.sugarMg,
       proteinMg: tally.proteinMg - then.proteinMg,

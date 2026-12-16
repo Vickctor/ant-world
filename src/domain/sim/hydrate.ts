@@ -2,7 +2,9 @@ import { CHRONICLE_BALANCE } from '@content/balance/chronicle';
 import { DAY_BALANCE } from '@content/balance/day';
 import { LABOR_BALANCE } from '@content/balance/labor';
 import { MORTALITY_BALANCE } from '@content/balance/mortality';
+import { SIGHT_BALANCE } from '@content/balance/sight';
 import { WEATHER_BALANCE } from '@content/balance/weather';
+import { GARDEN_PATCH } from '@content/blueprints/gardenPatch';
 import { NEST_SLICE } from '@content/blueprints/nestSlice';
 import { MISSION_BALANCE } from '@content/missions/missionBook';
 import { OBSERVATION_BALANCE } from '@content/observations/observationBook';
@@ -37,6 +39,7 @@ import { GameClock } from '../time/GameClock';
 import { TimeController } from '../time/TimeController';
 import { AphidColonies } from '../world/AphidColony';
 import { FoodItem } from '../world/FoodItem';
+import { GardenSight } from '../world/GardenSight';
 import { MarkRegistry } from '../world/MarkRegistry';
 import { NestZones } from '../world/NestZones';
 import { SurfaceFood } from '../world/SurfaceFood';
@@ -82,6 +85,9 @@ export function hydrate(save: SaveGame): SimState {
     labor: null,
     // …and so do the garden's insects (`save.world.prey`, MS-08).
     prey: null,
+    sight: save.world.sight
+      ? new GardenSight(GARDEN_PATCH.sizeMm / 2, SIGHT_BALANCE, save.world.sight)
+      : null,
     ...restoreDirectives(save.directives),
     marks: save.world.marks ? new MarkRegistry(save.world.marks) : null,
     digging: save.world.digging ? new NestDigging(save.world.digging) : null,

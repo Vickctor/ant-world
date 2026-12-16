@@ -49,6 +49,7 @@ function boot(workers = 60) {
 function drop(game: GameContainer, frames: ManualFrames) {
   const before = new Set(game.port.query({ type: 'Food' })?.items.map((item) => item.id));
   game.port.send({ type: 'DebugDropFood', kind: 'apple' });
+  game.port.send({ type: 'DebugSeeGarden' });
   frames.frames(2);
   const item = game.port.query({ type: 'Food' })?.items.find((it) => !before.has(it.id));
   if (!item) throw new Error('the food was dropped');

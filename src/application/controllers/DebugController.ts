@@ -95,6 +95,11 @@ export class DebugController {
     this.#port.send({ type: 'DebugCallPrey', kind });
   }
 
+  /** Shows all that is in the garden (MS-04), seen by an ant or not. */
+  seeGarden(): void {
+    this.#port.send({ type: 'DebugSeeGarden' });
+  }
+
   /** Puts `mg` of waste into the nest (M1-10), to try the cleaning. */
   addWaste(mg: number): void {
     this.#port.send({ type: 'DebugAddWaste', mg });

@@ -110,7 +110,7 @@ export class ThroughputLabor implements SimSystem, AphidTending {
     const { discovery, work } = this.#parts;
     work.begin();
     roster.plan(step, cap, plan);
-    discovery.search(step, roster.counts.scouts, step.dtMs);
+    discovery.search(step, roster.counts, step.dtMs);
     for (let k = 0; k < discovery.foundCount; k++) work.firstLoad(step, discovery.foundId(k));
     if (discovery.foundCount > 0) {
       discovery.announce(step);

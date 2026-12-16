@@ -1,4 +1,8 @@
-import { APHID_SEAT_FLOATS, type AphidsInfo } from '@application/SimulationPort';
+import {
+  APHID_SEAT_FLOATS,
+  type AphidColonyInfo,
+  type AphidsInfo,
+} from '@application/SimulationPort';
 import type { AssetHandle, AssetId, AssetLoader } from '../assets/AssetLoader';
 import {
   BufferGeometry,
@@ -70,7 +74,7 @@ export class AphidView {
     this.#mesh.geometry.dispose();
     this.#mesh.material = data.material;
     let count = 0;
-    for (const colony of this.#info?.colonies ?? []) {
+    for (const colony of shownColonies(this.#info)) {
       count += Math.min(colony.count, Math.floor(colony.seats.length / APHID_SEAT_FLOATS));
     }
     this.#count = source ? count : 0;
@@ -78,6 +82,11 @@ export class AphidView {
     this.#mesh.geometry =
       source && this.#count > 0 ? bakeSeats(source, this.#info, this.#count) : new BufferGeometry();
   }
+}
+
+/** The colonies the ants have found (MS-04); the others are there, but nobody has seen them. */
+function shownColonies(info: AphidsInfo | null): readonly AphidColonyInfo[] {
+  return info?.colonies.filter((colony) => colony.known) ?? [];
 }
 
 /** One copy of `source` per seated aphid, turned and moved to its seat. */
@@ -95,7 +104,7 @@ function bakeSeats(source: BufferGeometry, info: AphidsInfo | null, count: numbe
   const outIndex = new Uint32Array(indices * count);
   const rotated = new Float32Array(3);
   let k = 0;
-  for (const colony of info?.colonies ?? []) {
+  for (const colony of shownColonies(info)) {
     const seats = colony.seats;
     const shown = Math.min(colony.count, Math.floor(seats.length / APHID_SEAT_FLOATS));
     for (let a = 0; a < shown && k < count; a++, k++) {

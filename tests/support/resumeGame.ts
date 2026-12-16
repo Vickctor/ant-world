@@ -24,7 +24,7 @@ export function resumeAt(save: SaveGame, at: FakeClock) {
   );
   game.start();
   frames.frame(0);
-  return { game, frames };
+  return { game, frames, clock };
 }
 
 /** The whole model's fingerprint. */

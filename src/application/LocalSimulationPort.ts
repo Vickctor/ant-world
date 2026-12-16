@@ -26,7 +26,6 @@ import {
   wasteInfo,
 } from './queries/colonyAnswers';
 import type { DiggingAnswers } from './queries/DiggingAnswers';
-import { foodItemInfo } from './queries/foodItemInfo';
 import { GaugeAnswers } from './queries/gaugeAnswers';
 import { colonyLife, StampAnswers } from './queries/journalAnswers';
 import { JournalTaskAnswers } from './queries/journalTaskAnswers';
@@ -34,13 +33,13 @@ import { aphidsInfo, barnInfo, laborInfo } from './queries/laborAnswers';
 import type { MoundAnswers } from './queries/MoundAnswers';
 import type { ObservationDay } from './queries/observationAnswers';
 import { FavouriteAnswers, queenInfo } from './queries/queenAnswers';
+import { SightAnswers } from './queries/sightAnswers';
 import type { UpgradeAnswers } from './queries/upgradeAnswers';
 import { WeatherAnswers, type WeatherParts } from './queries/weatherAnswers';
 import type { SaveSource } from './SaveService';
 import type { SimulationDriver } from './SimulationDriver';
 import type {
   DirectivesInfo,
-  FoodInfo,
   MarksInfo,
   MoistureInfo,
   Query,
@@ -110,8 +109,7 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
   readonly #losses: LossesParts | null;
   readonly #moistureParts: LocalPortParts['moisture'];
   #moisture: MoistureInfo | null = null;
-  /** The last food answer, kept while the garden's version stays the same. */
-  #food: FoodInfo | null = null;
+  readonly #sight = new SightAnswers();
   /** The last directives and marks answers, kept while their versions stay the same. */
   #directives: DirectivesInfo | null = null;
   /** The shift `#directives` was made with (M2-06b). */
@@ -205,7 +203,8 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
       case 'Game':
         return { ...sim.config };
       case 'Food':
-        return this.#foodInfo();
+      case 'Sight':
+        return this.#sight.info(query.type, sim);
       case 'Aphids':
         return sim.aphids
           ? aphidsInfo(sim.aphids, this.#aphidSeats, barnInfo(sim.colony, this.#barnLumps))
@@ -378,17 +377,5 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
       };
     }
     return this.#marks;
-  }
-
-  #foodInfo(): FoodInfo | null {
-    const food = this.#simulation.food;
-    if (!food) return null;
-    if (this.#food?.version !== food.version) {
-      this.#food = {
-        version: food.version,
-        items: food.items.map(foodItemInfo),
-      };
-    }
-    return this.#food;
   }
 }

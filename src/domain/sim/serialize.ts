@@ -39,6 +39,7 @@ export function serialize(state: SimState, scheduler: SystemScheduler, pendingMs
       moisture: state.moisture ? state.moisture.save() : null,
       day: state.day ? state.day.save() : null,
       prey: state.prey ? state.prey.save() : null,
+      sight: state.sight ? state.sight.data() : null,
     },
     directives: saveDirectives(state),
     chronicle: state.chronicle.data(),

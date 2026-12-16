@@ -20,6 +20,7 @@ import {
   TASK_HAUL,
   TASK_NURSE,
   TASK_SCOUT,
+  TASK_SEARCH,
   TASK_TEND,
 } from '@domain/labor/AntAgents';
 import { ANT_CLIP_FEED, SNAPSHOT_VISUAL_BYTES } from '@domain/sim/RenderSnapshot';
@@ -67,7 +68,13 @@ function boot(seed = 11, options: Partial<GameOptions> = {}, clock = new FakeClo
   return { game, frames, saves, clock };
 }
 
-const OUTSIDE_TASKS: readonly number[] = [TASK_SCOUT, TASK_HAUL, TASK_TEND, TASK_CLEAN];
+const OUTSIDE_TASKS: readonly number[] = [
+  TASK_SCOUT,
+  TASK_SEARCH,
+  TASK_HAUL,
+  TASK_TEND,
+  TASK_CLEAN,
+];
 
 describe('nursing', () => {
   it(

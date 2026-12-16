@@ -1,0 +1,128 @@
+import { looksForFood } from '../labor/AntAgents';
+import type { Searching } from '../labor/away/AwayDiscovery';
+import type { AntsNear } from '../prey/AntsNear';
+import type { SimState } from '../sim/SimState';
+import type { SimSystem, SystemContext } from '../sim/SimSystem';
+import { ECONOMY_PERIOD_MS } from '../sim/timing';
+import type { GardenSight } from './GardenSight';
+import { REGION_SURFACE } from './Region';
+
+/** How often the ground is passed while the colony is away (content/balance/away.ts `find`). */
+export interface PassingBalance {
+  readonly nearMs: number;
+  readonly farMm: number;
+  readonly farPower: number;
+  /** How far from the entrance the idle gatherers look (mm). */
+  readonly nearMm: number;
+  /** A longer step than this is a catch-up's. */
+  readonly awayStepMs: number;
+}
+
+export interface SightParts {
+  readonly balance: PassingBalance;
+  readonly entrance: { readonly x: number; readonly z: number };
+  readonly ants: AntsNear;
+  /** Who looked for food in the last catch-up step. */
+  readonly away: Searching;
+}
+
+/**
+ * Follows what the colony's ants see of the garden (MS-04, ADR-0069), once a second: the ground
+ * under them, the food a scout turns to, the insects any ant outside meets. Runs after the
+ * insects, so it sees where everyone stands. Away, the searching ants pass each square as often
+ * as they come upon things there; insects are not met, since nobody could hunt them.
+ */
+export class SightSystem implements SimSystem {
+  readonly id = 'sight';
+  readonly periodMs = ECONOMY_PERIOD_MS;
+  readonly #parts: SightParts;
+  readonly #at = new Float32Array(3);
+  /** From the first catch-up on. */
+  #passing: Passing | null = null;
+
+  constructor(parts: SightParts) {
+    this.#parts = parts;
+  }
+
+  update({ state, dtSim }: SystemContext): void {
+    const { sight, clock } = state;
+    if (!sight) return;
+    const { entrance, balance } = this.#parts;
+    if (!sight.begun) sight.begin(entrance.x, entrance.z, clock.worldMs);
+    if (dtSim > balance.awayStepMs) this.#passAway(sight, dtSim, clock.worldMs);
+    else this.#lookRound(state, sight, clock.worldMs);
+    // What the colony knows of, however it came to: the news is home, or a squad is at it.
+    for (const job of state.labor?.jobs.jobs ?? []) {
+      if (job.kind === 'haul') sight.seeFood(job.target);
+    }
+    for (const { order } of state.squads?.list ?? []) {
+      if (order.item !== null) sight.seeFood(order.item);
+    }
+    sight.forget(
+      (id) => (state.food?.byId(id) ?? null) !== null,
+      (id) => (state.prey?.byId(id) ?? null) !== null,
+    );
+  }
+
+  #lookRound(state: SimState, sight: GardenSight, now: number): void {
+    const { labor, food } = state;
+    if (labor) {
+      const { agents, moves } = labor;
+      for (let i = 0; i < agents.count; i++) {
+        if (moves.region[i] !== REGION_SURFACE) continue;
+        moves.position(i, this.#at, 0);
+        sight.walk(this.#at[0] ?? 0, this.#at[2] ?? 0, now);
+        // A scout on its way to a piece of food, or home from it with the news.
+        const item = agents.item[i] ?? -1;
+        if (item >= 0 && looksForFood(agents.task[i]) && food?.byId(item)) sight.seeFood(item);
+      }
+    }
+    this.#meetPrey(state, sight, now);
+  }
+
+  #meetPrey({ prey, squads }: SimState, sight: GardenSight, now: number): void {
+    if (!prey) return;
+    const { seeMm } = sight.balance.prey;
+    for (const insect of prey.items) {
+      prey.spot(insect, this.#at);
+      const hunted = squads?.list.some(({ order }) => order.prey === insect.id) ?? false;
+      const x = this.#at[0] ?? 0;
+      const z = this.#at[1] ?? 0;
+      if (hunted || this.#parts.ants.nearest(x, z, seeMm, this.#at)) sight.seePrey(insect.id, now);
+    }
+  }
+
+  #passAway(sight: GardenSight, dtMs: number, now: number): void {
+    const { away } = this.#parts;
+    const far = Math.sqrt(away.scouts);
+    const near = Math.sqrt(away.scouts + away.searchers);
+    this.#passing ??= passing(sight, this.#parts);
+    for (let k = 0; k < this.#passing.needs.length; k++) {
+      const search = this.#passing.isNear[k] ? near : far;
+      if (search > 0) sight.passAway(k, (this.#passing.needs[k] ?? 0) / search, dtMs, now);
+    }
+  }
+}
+
+interface Passing {
+  /** Whether the idle gatherers look there too. */
+  readonly isNear: readonly boolean[];
+  /** The mean search (ms × √ants) between two passings. */
+  readonly needs: Float64Array;
+}
+
+/** How often each square is passed, by how far its middle is from the entrance. */
+function passing(sight: GardenSight, { balance, entrance }: SightParts): Passing {
+  const { side } = sight;
+  const { nearMs, nearMm, farMm, farPower } = balance;
+  const away = Array.from({ length: side * side }, (_, k) =>
+    Math.hypot(
+      sight.middle(k % side) - entrance.x,
+      sight.middle(Math.floor(k / side)) - entrance.z,
+    ),
+  );
+  return {
+    isNear: away.map((d) => d <= nearMm),
+    needs: Float64Array.from(away, (d) => nearMs * (1 + (d / farMm) ** farPower)),
+  };
+}

@@ -5,6 +5,7 @@ import type { HuntSystem } from '@domain/hunt/HuntSystem';
 import type { NavGraph } from '@domain/nav/NavGraph';
 import { ColonyAntsNear } from '@domain/prey/AntsNear';
 import { AphidHunt } from '@domain/prey/AphidHunt';
+import type { Prey } from '@domain/prey/Prey';
 import type { PreyKind } from '@domain/prey/PreyBalance';
 import { PreyHerd } from '@domain/prey/PreyHerd';
 import { PreyMotion, type PreyPlaces } from '@domain/prey/PreyMotion';
@@ -14,6 +15,7 @@ import { preyCommandHandlers } from '@domain/prey/preyCommandHandlers';
 import { writePreySnapshot } from '@domain/prey/preySnapshot';
 import type { SaveGame } from '@domain/sim/SaveGame';
 import type { GardenDays, SpiderSystem } from '@domain/spider/SpiderSystem';
+import { isShown } from '@domain/world/GardenSight';
 import { REGION_PLANT, REGION_SURFACE } from '@domain/world/Region';
 import type { SurfaceNav } from '@domain/world/SurfaceNav';
 import type { ColonyWork } from './colonyLabor';
@@ -60,15 +62,17 @@ export function preyParts(
   const motion = new PreyMotion(seed, herd, places, PREY_BALANCE, ants, tireMs());
   const visits = new PreyVisits(seed, surface, world.ground.halfMm, PREY_BALANCE);
   const snapshots = new SnapshotBuffer(PREY_BALANCE.capacity);
+  const { sight, clock } = world.state;
+  const shows = (prey: Prey) => isShown(sight, prey, clock.worldMs);
   // Both of the view's snapshots, so the first frame shows the insects where they stand.
-  for (let k = 0; k < 2; k++) writePreySnapshot(snapshots, herd, 0, 0);
+  for (let k = 0; k < 2; k++) writePreySnapshot(snapshots, herd, 0, 0, shows);
   return {
     herd,
     hunting: huntSystem(world, motion),
     spider: spiderSystem(world, work, { motion, visits, days }),
     arrivals: new PreyArrivals(visits, motion, PREY_BALANCE),
-    system: new PreySystem(motion, PREY_BALANCE, ({ clock }) =>
-      writePreySnapshot(snapshots, herd, clock.tick, clock.simMs),
+    system: new PreySystem(motion, PREY_BALANCE, () =>
+      writePreySnapshot(snapshots, herd, clock.tick, clock.simMs, shows),
     ),
     hunt: new AphidHunt(PREY_BALANCE),
     commands: preyCommandHandlers(visits),

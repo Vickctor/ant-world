@@ -9,7 +9,7 @@ describe('absenceSentences', () => {
       '8 óra telt el, amióta itt jártál.',
       'Az idő többnyire derült volt.',
       '2 órán át esett.',
-      'A kertben 4 falat élelem bukkant fel, a gyűjtők 3 falatból hordtak haza.',
+      'A hangyák 4 falat új élelmet találtak a kertben, és 3 falatból hordtak haza.',
       'A fészekbe 21 mg cukor, 3 mg fehérje és 1 mg víz került.',
       'A felderítők 1 növényen levéltetveket találtak.',
       '2 új hangya kelt ki.',
@@ -43,7 +43,7 @@ describe('absenceSentences', () => {
     expect(absenceSentences(record)).toEqual([
       '5 nap telt el, amióta itt jártál.',
       'Ebből 2 nap átpihent a kolónia: ebben a módban legfeljebb 3 nap távollétet élnek meg.',
-      'A kertben nem bukkant fel élelem, és a gyűjtők sem hordtak haza.',
+      'A hangyák nem találtak új élelmet a kertben, és nem is hordtak haza.',
       'Új hangya nem kelt ki.',
       '7 hangya pusztult el: 2 öregségben, 5 éhen.',
       '1 hangya elbúcsúzott, és kisétált a kertből.',
@@ -55,7 +55,7 @@ describe('absenceSentences', () => {
   it('tells food that came but was not reached, or reached but not new', () => {
     const untouched = absenceSentences(absence({ foodAppeared: 5, foodUsed: 0 }));
     expect(untouched).toContain(
-      'A kertben 5 falat élelem bukkant fel, de a gyűjtők egyikhez sem jutottak el.',
+      'A hangyák 5 falat új élelmet találtak a kertben, de egyikből sem hordtak haza.',
     );
     const old = absenceSentences(absence({ foodAppeared: 0, foodUsed: 2 }));
     expect(old).toContain('A gyűjtők 2 falatból hordtak haza.');

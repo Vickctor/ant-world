@@ -6,7 +6,7 @@ import type {
 } from '@application/ports/SaveRepository';
 import { DIRECTIVES_BALANCE } from '@content/balance/directives';
 import type { EpochMs } from '@domain/core/units';
-import { TASK_CLEAN, TASK_HAUL, TASK_SCOUT, TASK_TEND } from '@domain/labor/AntAgents';
+import { TASK_CLEAN, TASK_HAUL, TASK_SCOUT, TASK_SEARCH, TASK_TEND } from '@domain/labor/AntAgents';
 import type { SaveGame } from '@domain/sim/SaveGame';
 import { REGION_SURFACE } from '@domain/world/Region';
 import { describe, expect, it } from 'vitest';
@@ -56,6 +56,7 @@ function boot(options: Partial<GameOptions> = {}, clock = new FakeClock()) {
 function drop(game: GameContainer, frames: ManualFrames, kind: 'apple' | 'biscuit') {
   const before = new Set(game.port.query({ type: 'Food' })?.items.map((item) => item.id));
   game.port.send({ type: 'DebugDropFood', kind });
+  game.port.send({ type: 'DebugSeeGarden' });
   frames.frames(2);
   const item = game.port.query({ type: 'Food' })?.items.find((it) => !before.has(it.id));
   if (!item) throw new Error('the food was dropped');
@@ -286,7 +287,8 @@ describe('the player’s directives', () => {
         agents.countTask(TASK_HAUL) +
         agents.countTask(TASK_TEND) +
         agents.countTask(TASK_CLEAN) +
-        agents.countTask(TASK_SCOUT);
+        agents.countTask(TASK_SCOUT) +
+        agents.countTask(TASK_SEARCH);
       const directives = () => game.port.query({ type: 'Directives' });
       frames.frames(MINUTE);
       const calm = out();

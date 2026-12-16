@@ -1,4 +1,5 @@
 import type { Simulation } from '@domain/sim/Simulation';
+import { isShown } from '@domain/world/GardenSight';
 import { type PreyInfo, preyInfo } from './preyInfo';
 import type { Query } from './SimulationPort';
 
@@ -24,6 +25,9 @@ export function gardenGuest(
   leaveAheadMs: number,
 ): PreyInfo | AlarmInfo | null {
   if (query.type === 'Alarm') return alarmInfo(sim);
+  const { prey, sight, clock } = sim;
+  const asked = prey?.byId(query.id);
+  if (!asked || !isShown(sight, asked, clock.worldMs)) return null;
   return preyInfo(sim.prey, query.id, sim.clock, leaveAheadMs);
 }
 

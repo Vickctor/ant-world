@@ -59,13 +59,19 @@ export function colonyPlaces(
   const queen = colony.queen;
   const { x: ex, z: ez } = input.ground.blueprint.entrance;
   // From the seed alone, not the game's streams: the same garden every time it loads.
-  const patrol = ringGoals(surface, ex, ez, new SeededRng(input.seed).fork('patrol'));
+  const { scout } = LABOR_BALANCE;
+  const rng = new SeededRng(input.seed);
+  const { waypoints, waypointRingMm: ring, nearMm, nearWaypoints } = scout;
+  const patrol = ringGoals(surface, ex, ez, rng.fork('patrol'), waypoints, ring);
+  const nearRing = [ring[0], nearMm] as const;
+  const near = ringGoals(surface, ex, ez, rng.fork('near'), nearWaypoints, nearRing);
   return {
     home,
     store: storeSpots(nest, grid, zones, home),
     pantries: zones.map((zone) => (zone.purpose === 'store' ? zoneSpots(nest, grid, zone) : null)),
     queen: spotsOf(queen ? zones.find((z) => z.id === queen.chamber) : null),
     patrol,
+    near: { x: ex, z: ez, radiusMm: nearMm, cells: near },
     leave: farthest(surface, patrol, ex, ez),
     plants,
     midden: middenPlaces(input.ground.blueprint.midden, surface),
@@ -190,9 +196,14 @@ function ringCells(
 }
 
 /** Free garden cells in a ring around the entrance (mm). */
-function ringGoals(surface: SurfaceNav, ex: number, ez: number, rng: Rng): number[] {
-  const { waypoints, waypointRingMm } = LABOR_BALANCE.scout;
-  const [inner, outer] = waypointRingMm;
+function ringGoals(
+  surface: SurfaceNav,
+  ex: number,
+  ez: number,
+  rng: Rng,
+  waypoints: number,
+  [inner, outer]: readonly [number, number],
+): number[] {
   const goals: number[] = [];
   for (let tries = 0; goals.length < waypoints && tries < 1_000; tries++) {
     const angle = rng.float() * Math.PI * 2;

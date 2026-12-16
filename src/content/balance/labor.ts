@@ -27,6 +27,12 @@ export const LABOR_BALANCE = {
     waypoints: 24,
     waypointRingMm: [30, 230],
     /**
+     * Gatherers and tenders with nothing to do look only this near the nest (MS-04, the owner's
+     * choice); what lies farther only a scout finds.
+     */
+    nearMm: 100,
+    nearWaypoints: 12,
+    /**
      * With gather marks on the garden (M1-08), a patrol's first waypoint falls in one of them,
      * at most this share of its radius from its centre.
      */

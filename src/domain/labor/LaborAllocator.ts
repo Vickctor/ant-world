@@ -6,7 +6,15 @@ import { MS_PER_DAY } from '../core/units';
 import type { SpeciesProfile } from '../species/SpeciesProfile';
 import type { FoodItem } from '../world/FoodItem';
 import type { AntAgents } from './AntAgents';
-import { TASK_CLEAN, TASK_DIG, TASK_HAUL, TASK_SCOUT, TASK_TEND, TASKS } from './AntAgents';
+import {
+  TASK_CLEAN,
+  TASK_DIG,
+  TASK_HAUL,
+  TASK_SCOUT,
+  TASK_SEARCH,
+  TASK_TEND,
+  TASKS,
+} from './AntAgents';
 import { CrewPlan } from './CrewPlan';
 import type { Job, JobBoard } from './JobBoard';
 import type { AllocationBalance, AntWhereabouts, LaborWorld, PlantPlace } from './laborWorld';
@@ -21,6 +29,8 @@ export const CHOICE_SCOUT = 1;
 export const CHOICE_JOB = 2;
 /** Nurse the young and the queen (M2-02). */
 export const CHOICE_NURSE = 3;
+/** Look for food and aphids round the nest: a gatherer or tender with nothing to do (MS-04). */
+export const CHOICE_SEARCH = 4;
 
 /** The work an ant out on each task counts for, by task code; −1 for none (scouts apart). */
 const WORK_OF_TASK = ((): Int8Array => {
@@ -32,7 +42,11 @@ const WORK_OF_TASK = ((): Int8Array => {
   return table;
 })();
 export type Choice =
-  typeof CHOICE_NEST | typeof CHOICE_SCOUT | typeof CHOICE_JOB | typeof CHOICE_NURSE;
+  | typeof CHOICE_NEST
+  | typeof CHOICE_SCOUT
+  | typeof CHOICE_JOB
+  | typeof CHOICE_NURSE
+  | typeof CHOICE_SEARCH;
 
 /**
  * Who does which work (docs/ARCHITECTURE.md "NPC-hangyák"). The player splits the whole
@@ -47,7 +61,7 @@ export type Choice =
  * `demand × affinity(age) ÷ (1 + distance)`, while it has free places and its work's quota is
  * not full: hauling food home, tending a plant's aphids (honeydew answers the sugar meter
  * only), or carrying the nest's waste out to the midden (M1-10). Gatherers and tenders with
- * nothing to do scout, so they find their work sooner; cleaners with none stay in. A job
+ * nothing to do look round the nest, no farther (MS-04); cleaners with none stay in. A job
  * inside an avoid mark is not taken, and one inside a gather mark scores `gatherBoost` times
  * higher (M1-08, ADR-0026).
  *
@@ -68,6 +82,7 @@ export class LaborAllocator {
   readonly #fallback: WorkShares;
   readonly #order: WorkerOrder;
   #scouts = 0;
+  #searchers = 0;
   #chosen: Job | null = null;
   /** Where the job `#place` looked at is (mm), and how much the colony wants it. */
   #jobX = 0;
@@ -234,8 +249,8 @@ export class LaborAllocator {
       this.#chosen = best;
       return CHOICE_JOB;
     }
-    // Gatherers and tenders with nothing to do look for their work.
-    return scouts < plan.scouts + this.#idle(plan) ? CHOICE_SCOUT : CHOICE_NEST;
+    // Gatherers and tenders with nothing to do look for their work round the nest (MS-04).
+    return this.#searchers < this.#idle(plan) ? CHOICE_SEARCH : CHOICE_NEST;
   }
 
   /**
@@ -315,7 +330,7 @@ export class LaborAllocator {
     return true;
   }
 
-  /** The gathering and tending quotas no ant fills now: they scout for their work. */
+  /** The gathering and tending quotas no ant fills now: they search for it near the nest. */
   #idle(plan: CrewPlan): number {
     const forage = WORK_INDEX.forage;
     const tend = WORK_INDEX.tend;
@@ -329,14 +344,17 @@ export class LaborAllocator {
   #countOut(agents: AntAgents, i: number): void {
     this.#out.fill(0);
     let scouts = 0;
+    let searchers = 0;
     for (let j = 0; j < agents.count; j++) {
       if (j === i) continue;
       const task = agents.task[j] ?? -1;
       if (task === TASK_SCOUT) scouts++;
+      else if (task === TASK_SEARCH) searchers++;
       const work = WORK_OF_TASK[task] ?? -1;
       if (work >= 0) this.#out[work] = (this.#out[work] ?? 0) + 1;
     }
     this.#scouts = scouts;
+    this.#searchers = searchers;
   }
 
   /** How much the colony wants a piece of food: more the emptier the meters it fills. */

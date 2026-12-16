@@ -10,6 +10,7 @@ import {
   CARRY_CORPSE_CODE,
   carriedFood,
   carriedStage,
+  looksForFood,
   STATE_MOVING,
   STATE_WORKING,
   STEP_APPROACH,
@@ -53,7 +54,6 @@ import {
   STEP_UNLOAD,
   TASK_CLEAN,
   TASK_NURSE,
-  TASK_SCOUT,
   TASK_TEND,
 } from './AntAgents';
 import type { ColonyLabor } from './ColonyLabor';
@@ -129,7 +129,7 @@ export class LaborActivities implements AntActivities {
     }
     const known = KIND_OF_STEP[step];
     if (known) return known;
-    if (agents.task[i] === TASK_SCOUT && (step === STEP_PATROL || step === STEP_RETURN)) {
+    if (looksForFood(agents.task[i]) && (step === STEP_PATROL || step === STEP_RETURN)) {
       const state = agents.state[i];
       return state === STATE_MOVING || state === STATE_WORKING ? 'scouting' : 'resting';
     }

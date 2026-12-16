@@ -28,6 +28,7 @@ import { TimeController } from '@domain/time/TimeController';
 import { TIME_COMMAND_HANDLERS } from '@domain/time/timeCommandHandlers';
 import { NO_GARDEN_FOOD_HANDLERS } from '@domain/world/foodCommandHandlers';
 import { NO_GARDEN_MARK_HANDLERS } from '@domain/world/markCommandHandlers';
+import { SIGHT_COMMAND_HANDLERS } from '@domain/world/sightCommandHandlers';
 import { MATERIALS } from './soilFixtures';
 
 /** An event sink that keeps everything, for assertions. */
@@ -54,6 +55,7 @@ export function createState(seed = 1, phase: GamePhase = 'established'): SimStat
     temporary: null,
     squads: null,
     prey: null,
+    sight: null,
     marks: null,
     digging: null,
     mound: null,
@@ -106,6 +108,7 @@ export function testCommandHandlers() {
     ...NO_GARDEN_MARK_HANDLERS,
     ...NO_SQUAD_HANDLERS,
     ...NO_PREY_HANDLERS,
+    ...SIGHT_COMMAND_HANDLERS,
     ...NO_DIG_HANDLERS,
     ...WEATHER_COMMAND_HANDLERS,
     ...DAY_COMMAND_HANDLERS,

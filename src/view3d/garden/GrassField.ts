@@ -1,3 +1,4 @@
+import type { GardenVeil } from '../gfx/GardenVeil';
 import { GrassMaterial } from '../gfx/materials/GrassMaterial';
 import {
   BufferAttribute,
@@ -31,7 +32,7 @@ export class GrassField {
   readonly #instances: Float32Array;
   readonly #buffer: InstancedInterleavedBuffer;
   readonly #geometry: InstancedBufferGeometry;
-  readonly #material = new GrassMaterial();
+  readonly #material: GrassMaterial;
   readonly #frustum = new Frustum();
   readonly #viewProjection = new Matrix4();
   readonly #lastCamera = new Float64Array(32);
@@ -39,7 +40,8 @@ export class GrassField {
   #visible = 0;
   #dirty = true;
 
-  constructor(tuft: GrassTuftMesh, capacity: number) {
+  constructor(tuft: GrassTuftMesh, capacity: number, veil: GardenVeil | null = null) {
+    this.#material = new GrassMaterial(veil);
     this.capacity = capacity;
     this.#trianglesPerTuft = tuft.positions.length / 9;
     this.#source = new Float32Array(capacity * GRASS_FLOATS_PER_TUFT);

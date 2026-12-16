@@ -1,11 +1,9 @@
-import { MIGRATIONS } from '@infrastructure/persistence/migrations';
 import { V34_TO_V35 } from '@infrastructure/persistence/migrations/v34ToV35';
 import { describe, expect, it } from 'vitest';
 
 describe('V34_TO_V35', () => {
-  it('is the step from version 34 to 35, and the last of the chain', () => {
+  it('is the step from version 34 to 35', () => {
     expect([V34_TO_V35.from, V34_TO_V35.to]).toEqual([34, 35]);
-    expect(MIGRATIONS.at(-1)).toBe(V34_TO_V35);
   });
 
   it('gives an older colony no mission yet, and no point', () => {

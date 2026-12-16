@@ -7,6 +7,7 @@ import {
   CARRY_WASTE,
   CARRY_WATER,
   carryCode,
+  looksForFood,
   STATE_IDLE,
   STATE_MOVING,
   STEP_APPROACH,
@@ -174,7 +175,7 @@ export class Foraging implements Errand {
     const agents = kit.agents;
     const item = ctx.food.byId(agents.item[i] ?? -1);
     const usable = item !== null && !item.spoiled && !item.eaten;
-    if (agents.task[i] === TASK_SCOUT && item && usable) {
+    if (looksForFood(agents.task[i]) && item && usable) {
       this.#recruit(i, item, ctx);
       return;
     }

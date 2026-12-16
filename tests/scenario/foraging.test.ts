@@ -70,6 +70,7 @@ describe('foraging', () => {
     // forage. With its default fifth, cleaning would keep one of them for itself (ADR-0028).
     assignSplit(game.port, outsideSplit(50, 50, 0));
     drop(game, 'biscuit');
+    game.port.send({ type: 'DebugSeeGarden' });
     frames.frame();
     const crumb = game.port.query({ type: 'Food' })?.items[0]?.id;
     expect(crumb).toBeDefined();
