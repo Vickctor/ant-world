@@ -1,14 +1,14 @@
 # Hangyavilág – játékterv
 
-2026-12-15 · Viktor · 3. változat (szabadtéri irány), az ADR-0034 és az ADR-0040 döntéseivel
+2026-12-16 · Viktor · 4. változat (stratégiai irány, ADR-0059), a szabadtéri irány, az ADR-0034 és az ADR-0040 döntéseire építve
 
 ## Összefoglaló
 
-A Hangyavilág asztali böngészőre szánt, telepíthető PWA játék. Egy aranyos, low-poly 3D hangyakolónia él benne egy kertfoltban, a gyep szélén. A játékos nem gondozza kívülről: ő a kolónia akarata. Ő dönti el, mire fordítsák az erejüket a hangyák, hol gyűjtsenek, hova ássanak kamrát, mire költsék a tartalékot, és hogyan vészeljék át a telet.
+A Hangyavilág asztali böngészőre szánt, telepíthető PWA játék. Egy aranyos, low-poly 3D hangyakolónia él benne egy kertfoltban, a gyep szélén. A játékos nem gondozza kívülről: ő a kolónia akarata. Ő dönti el, mire fordítsák az erejüket a hangyák, hova küldjenek csapatot, mit építsenek, mire vadásszanak, hogyan védekezzenek a póktól, és mikor induljon a nászrepülés. A kert az ellenfél: a játéknak tétje, győzelme és veresége van ([ADR-0059](adr/0059-strategiai-irany-a-kert-mint-ellenfel.md)).
 
 - **A világ magától él:** a felszínen véletlenszerűen jelenik meg az élelem, esik az eső, jön a szárazság, és az évszakok a valós naptárt követik.
 - **A fészek is látszik:** a föld alatti fészek egy függőleges metszetben nézhető meg.
-- **Hangya-mód:** az MVP után hangyaként is bejárhatod a kertet és a járatokat.
+- **Hangya-mód:** egy hangyát kattintással magad is irányíthatsz; a teljes, hátmögötti kamerás változat az MVP után jön.
 
 A játék magyar nyelvű, és erős ismeretterjesztő réteget kap. Hobbi- és tanulóprojekt: a kódot és a Blender-szkripteket Claude írja, a modelleket te finomíthatod.
 
@@ -16,29 +16,29 @@ Kapcsolódó dokumentumok:
 
 - [ARCHITECTURE.md](ARCHITECTURE.md): kódszerkezet, rétegek, interfészek, szimuláció, teljesítménykeret
 - [ASSETS.md](ASSETS.md): Blender-pipeline, modellek, animációk, renderelés
-- [MILESTONES.md](MILESTONES.md): az 55 lépéses ütemterv az MVP-ig
-- [adr/](adr/): döntésnapló; a szabadtéri irány: [ADR-0011](adr/0011-szabadteri-szinter.md), [ADR-0012](adr/0012-a-jatekos-szerepe-es-a-fejlodes.md), [ADR-0013](adr/0013-evszakok-es-teles.md); fejlesztések, megfigyelések, döntési jegyzetek és kerti év: [ADR-0034](adr/0034-fejlesztesek-megfigyelesek-es-kerti-ev.md); krónika, királynő-oldal, statisztika, vadászat és kertrészek: [ADR-0040](adr/0040-kronika-kiralyno-statisztika-vadaszat-es-kertreszek.md)
+- [MILESTONES.md](MILESTONES.md): a 92 lépéses ütemterv az MVP-ig
+- [adr/](adr/): döntésnapló; a szabadtéri irány: [ADR-0011](adr/0011-szabadteri-szinter.md), [ADR-0012](adr/0012-a-jatekos-szerepe-es-a-fejlodes.md), [ADR-0013](adr/0013-evszakok-es-teles.md); fejlesztések, megfigyelések, döntési jegyzetek és kerti év: [ADR-0034](adr/0034-fejlesztesek-megfigyelesek-es-kerti-ev.md); krónika, királynő-oldal, statisztika, vadászat és kertrészek: [ADR-0040](adr/0040-kronika-kiralyno-statisztika-vadaszat-es-kertreszek.md); a stratégiai irány: [ADR-0059](adr/0059-strategiai-irany-a-kert-mint-ellenfel.md)
 
 ### Döntések
 
 | Kérdés | Döntés |
 | --- | --- |
-| Műfaj | Kolóniaszimulátor, gondozással és fejlődési réteggel |
+| Műfaj | Stratégiai kolóniaépítő: a kert az ellenfél (ragadozók és a természet), célokkal, győzelemmel és vereséggel; rivális kolónia nincs ([ADR-0059](adr/0059-strategiai-irany-a-kert-mint-ellenfel.md)) |
 | Közönség | Gyerekek, casual játékosok, hangyák iránt érdeklődők; 3–6 évestől felfelé, nem gyerekes, de érthető szövegekkel |
-| MVP | Élő kert és fészek, kolónia-életciklus, irányítás, fejlesztések, időjárás, valós évszakok és telelés, valós idő, mentés, alap hangok. Ragadozók, rivális kolónia, hangya-mód és játékos-ásás az MVP után, de az architektúra előkészíti |
-| Színtér | Kb. 50 × 50 cm-es kertfolt a gyep szélén; felszíni fő nézet és váltható függőleges fészekszelet |
-| A játékos szerepe | A kolónia akarata: munkamegosztás, felszíni jelölések, kamrajelölés, téli utasítások, fejlesztések. Kívülről nem avatkozik be |
-| Világ | Az élelem, az időjárás és a téli események maguktól, véletlenszerűen jönnek; állandó forrás egy levéltetű-telep |
-| Fejlődés | Valósághű fejlesztések négy területen: mindegyik egy valódi hangyaviselkedés vagy építmény, amit a hangyák a tartalékból, idővel valósítanak meg. A nagyobbakat bélyegzők nyitják meg; az MVP-ben 5–6 |
-| Hosszú távú cél | A nászrepülés: egy érett kolónia szárnyas királynőket és hímeket nevel, és nyáron kirepülnek (MVP után) |
-| Időkezelés | Valós idő, a játék zárva is telik; távollét-összefoglaló |
-| Évszakok | Új játéknál választható: a valós naptár szerint (alapértelmezés), vagy „kerti év”, ahol egy évszak kb. 1–2 valós hét; télen telelés, tennivalókkal |
+| MVP | Élő kert és fészek, kolónia-életciklus, irányítás, gyorsítható idő, felderítés, csapatparancsok, vadászat, pókok, felszíni építés, kertrészek, fejlesztési ágak, küldetések, nászrepülés, egyszerű hangya-mód, időjárás, évszakok és telelés, mentés, alap hangok. A többi ragadozó, a teljes hangya-mód és a játékos-ásás az MVP után |
+| Színtér | Kb. 1 × 1 m-es kertfolt a gyep szélén (a méretet az MS-02 mérése véglegesíti), körülötte megnyitható kertrészek; felszíni fő nézet és váltható függőleges fészekszelet |
+| A játékos szerepe | A kolónia akarata, közvetlen parancsokkal: munkamegosztás, gyülekező, feromonút, riadók, őrhelyek, kamra- és építményjelölés, lárvaetetés, fejlesztések. Kívülről nem avatkozik be |
+| Világ | Az élelem, a zsákmány, az időjárás, a ragadozók és a nagy események maguktól, véletlenszerűen jönnek; az élelem és a veszély csak felderítve látszik; állandó forrás a levéltetű-telepek |
+| Fejlődés | 15–20 valósághű fejlesztés négy ágban (gazdaság, védelem, vadászat, fészek): mindegyik egy valódi hangyaviselkedés vagy építmény, amit a hangyák a Többletből, idővel valósítanak meg; egy ágban haladva a többi drágul. Küldetések vezetnek végig |
+| Cél és tét | Győzelem a nászrepülés, feltételekhez kötve (létszám és érett királynő, tartós készletbőség, fejlesztések és nevelőkamra, megfelelő időjárás), nem a naptárhoz; utána a kolónia tovább játszható. Vereség a királynő elvesztése |
+| Időkezelés | Ülés közben szünet, 1×, 5×, 20×; zárva valós időben telik, távollét-összefoglalóval; távollétben a veszély kisebb |
+| Évszakok | Új játéknál választható: „kerti év”, ahol egy évszak kb. 1–2 valós hét (alapértelmezés), vagy a valós naptár; télen telelés, tennivalókkal |
 | Kezdés | Valós naptárnál a dátum szerint: nyár végén leszálló királynő és gyorsított alapítás; ősszel és télen kis telelő kolónia; tavasszal ugyanez ébredéskor. Kerti évben nyáron |
 | Tempó | Normál módban petétől dolgozóig 2–3 valós nap (a meleg évszakban) |
 | Talaj | Voxelrács a fészekszeletben; a járatokat és kamrákat az NPC hangyák ássák, a kiásott föld kupacként a felszínre kerül |
 | Hangyák | Egyedi, kattintható egyedek névvel, korral, kaszttal, feladattal; az MVP kb. 300 élő hangyára méretezett |
 | Napszak | A fények mindig a gép óráját követik; beállítás dönti el, hogy a hangyák viselkedése is kövesse-e |
-| Nehézség | Gyerekmód (nincs halál), normál, valósághű; a királynő csak valósághű módban pusztulhat el |
+| Nehézség | Gyerekmód (békés: nincs halál, a veszély senkit nem öl meg), normál (valódi veszteségek; az elveszett királynő pótolható), valósághű (a királynő elvesztése végleges) |
 | Jutalom | Naplóbélyegzők mérföldkövekért (ezek nyitják a nagyobb fejlesztéseket), és megfigyelések a terepnaplóban, érdekességgel |
 | Történet | Krónika ikonos idővonallal, a királynő saját oldala, öt kedvenc hangya, néhány rajzolt grafikon előrejelzéssel |
 | Nevek | A királynőt és a kolóniát a játékos nevezi el; a dolgozók átírható magyar nevet kapnak |
@@ -64,11 +64,13 @@ Belépsz, és egy „Amíg távol voltál…” naplóoldal összefoglalja a tö
 
 A felszínen megjelölöd, honnan gyűjtsenek és mit kerüljenek. A fészekszeletben kijelölöd az új kamrákat. Ha összegyűlt a tartalék, fejlesztést indítasz, és a hangyák megvalósítják. Ha alkalom adódik (almaszelet esett, eső közeledik), a napló megkérdezi, mit tegyen a kolónia. A terepnapló három megfigyelési feladatot ad: megkeresel egy hangyát, amelyik épp bábot cipel vagy levéltetvet fej, és megtudsz róla valami érdekeset. Közben nézed, ahogy a hangyák ellepik az ételt, darabonként hordják be, gondozzák a levéltetveket, ássák a járatokat, és behúzódnak az eső elől. Rákattinthatsz bármelyik hangyára, hogy megtudd, ki ő és mit csinál.
 
+Az [ADR-0059](adr/0059-strategiai-irany-a-kert-mint-ellenfel.md) óta ehhez jön a stratégiai réteg. Felgyorsítod az időt, amíg nincs tennivaló, és megállítod, ha dönteni kell. Felderítőket küldesz, hogy lásd, mi van a kertben; csapatot gyűjtesz egy élő hernyóra vagy egy almaszeletre; feromonutat rajzolsz, fedett utat és raktárat építtetsz a kiásott földből; őrhelyet jelölsz a levéltetvekhez. Ritkán, de nagy téttel jön a baj: pók portyázik a kertben, felhőszakadás önti el a bejáratot, és ilyenkor riadót fújsz. A küldetések lépésenként a nászrepülésig vezetnek.
+
 Ősszel felkészülsz a télre, télen pedig a fészek klímájára, a tartalék adagolására és a téli meglepetésekre figyelsz.
 
 ## A kert
 
-- **Kertfolt:** kb. 50 × 50 cm a gyep szélén, a fészekbejárat körül: fűcsomók, kövek, lehullott levelek, csupasz földfoltok, egy-két kerti növény. A bejárat körül kráterszerű földkupac nő, ahogy a kolónia ás.
+- **Kertfolt:** most kb. 50 × 50 cm, az MS-03-tól kb. 1 × 1 m (a méretet az MS-02 mérése véglegesíti) a gyep szélén, a fészekbejárat körül: fűcsomók, kövek, lehullott levelek, csupasz földfoltok, egy-két kerti növény. A bejárat körül kráterszerű földkupac nő, ahogy a kolónia ás.
 - **Felszíni nézet:** a kamera a kertfolt fölött mozgatható, nagyítható és korlátozottan forgatható. Közelről minden hangya külön látszik. A kertfolt szélét háttérnövényzet és elmosott kerti háttér zárja le, így nem lehet „elveszni”.
 - **Fészekszelet:** egy vékony, függőleges talajszelet a bejárat alatt, szemből nézve, mint egy üveg nélküli hangyafarm. Itt látszanak a kamrák, a fiókák, a királynő, a készletek és az ásás. Gombbal vagy a bejáratra nagyítva lehet átváltani; az átmenet kameramozgás.
 - **Szemétdomb:** a fekete kertihangya a hulladékot a fészken kívülre hordja; a szemétdomb a felszínen, a bejárat közelében van.
@@ -87,7 +89,20 @@ A hangyák önállóak: maguk választanak munkát a kor szerinti munkamegosztá
 | Döntési jegyzet | A napló egy alkalomnál (eső közeleg, sok lárva és kevés fehérje, sok hulladék) két-három lehetőséget kínál; a választás ideiglenesen eltolja a munkamegosztást, kiküldi a pihenőket vagy bent tartja a hangyákat; válasz nélkül lejár | MVP (M2-06b) |
 | Fejlesztések | A Többletből indított, valósághű fejlesztések, amiket a hangyák idővel megvalósítanak ([ADR-0049](adr/0049-tobblet-es-fejlesztesek.md)) | MVP |
 
-Egy-egy hangyát kijelölhetsz, elnevezhetsz és követhetsz, de nem irányíthatod egyenként. Ez a hangya-mód dolga lesz.
+A stratégiai parancsok ([ADR-0059](adr/0059-strategiai-irany-a-kert-mint-ellenfel.md), MS mérföldkő):
+
+| Eszköz | Mire jó |
+| --- | --- |
+| Sebesség | Szünet, 1×, 5×, 20×; szünetben is adhatsz parancsot, nagy eseménynél a játék 1×-re lassít |
+| Felderítés | Az élelem, a zsákmány és a ragadozó csak akkor látszik, ha felderítő megtalálta; a felderítők aránya ezért valódi döntés |
+| Gyülekező | Egy helyre vagy célpontra kattintasz, megadod a csapat méretét (kicsi, közepes, nagy); a hangyákat a kolónia választja ki. Egy kedvenc hangya a csapat élére állítható |
+| Feromonút | A felszínre rajzolt út, amit a hangyák követnek; elhalványul, ha nem járnak rajta, és az eső elmossa |
+| Riadók | Mindenki haza; mindenki ide; a bejárat lezárása; a fiókák mentése. Mindegyik lehűlési idővel |
+| Őrség | Új munkakör a munkamegosztásban, kijelölhető őrhelyekkel (bejárat, tetűtelep, út) |
+| Lárvaetetés | Sok kis dolgozó gyorsan, vagy kevesebb nagy és erős; később ugyanígy indul a szárnyasok nevelése |
+| Felszíni építés | Fedett út, előretolt raktár, második bejárat, védősánc, tetűistállók több növényen; az anyag a kiásott föld |
+
+Egy-egy hangyát kijelölhetsz, elnevezhetsz és követhetsz. Egyenként nem parancsolsz nekik; az egyszerű hangya-módban viszont egy hangyát kattintással magad vezethetsz.
 
 ## Élelem és források
 
@@ -125,7 +140,7 @@ A jelzők a saját rendszerükkel érkeznek: a cukor és a fehérje az M1-04-ben
 - **Szárazság és hőség:** a víz- és a páratartalom-jelző csökken, és a hangyák délben pihennek (a pihenő a napszakkal jön, M1-12).
 - **Megvalósítva (M1-09, [ADR-0027](adr/0027-idojaras-nedvesseg-es-viz.md)):** nyári átlag a lánc szerint (kb. minden harmadik napon egy zápor, hetente egy-egy száraz és forró időszak), a HUD-on hat óra előrejelzéssel. Esőben a hangyák hazamennek, cseppeket hordanak a begyükben, és a nedves fészekföldből isznak.
 - **Hatás a fészekre:** a beszivárgó eső és az olvadékvíz a szelet felső részét nedvesíti. A fiókákat a hangyák a megfelelő kamrába viszik, ha van ilyen.
-- **MVP után:** elsőként a hangyaleső (tölcsércsapda a laza, száraz talajban), utána a többi ragadozó (pók, madár) és a rivális kolónia.
+- **Ragadozók** ([ADR-0059](adr/0059-strategiai-irany-a-kert-mint-ellenfel.md)): az MVP-ben a pók, két fajtában (portyázó és hálószövő). Utána a hangyaleső (tölcsércsapda a laza, száraz talajban), a madár, a katica és a fátyolka; rivális kolónia nem készül.
 
 ## Idő
 
@@ -188,12 +203,14 @@ A valóságban a Lasius nigernél a petétől dolgozóig tartó fejlődés 6–8
 |  | Gyerekmód | Normál | Valósághű |
 | --- | --- | --- | --- |
 | Dolgozók elpusztulhatnak | Nem; ínségben csak lassulnak, a nagyon öregek elbúcsúznak, és kisétálnak a kertből | Igen: kb. egy valós nap ínség után naponta kb. a negyedük, a legidősebbek előbb; az utolsó három megmarad | Igen: fele türelem, másfélszeres ütem, senki nem marad meg biztosan |
-| A királynő elpusztulhat | Nem | Nem, legfeljebb legyengül (kevesebbet petézik) | Igen; utána a kolónia lassan kihal, és a napló lezáró oldalt kap (M2-06) |
+| A királynő elpusztulhat | Nem | Igen (ragadozó, beázás, ínség); a kolónia új királynőt nevelhet, ha van elég fiókája és készlete. Ez egyszerűsítés: a fekete kertihangya kolóniája a valóságban a királynő nélkül kihal ([ADR-0059](adr/0059-strategiai-irany-a-kert-mint-ellenfel.md)) | Igen; utána a kolónia lassan kihal, és a napló lezáró oldalt kap (M2-06) |
 | A királynő öregedése | Látható: kb. egy hónap után kezd, egy év után a felét petézi, és ott megáll | Mint gyerekmódban | A forrásolt görbe: kb. 5 valós hónap után kezd, és öregségtől elpusztulhat ([ADR-0044](adr/0044-kiralyno-oldal-lathato-oregedes-es-kedvencek.md)) |
 | Fogyasztás | A valós fele | A valós becslés | A valós becslés |
 | Öregség | Búcsú, tetem nélkül | Elhullás, a tetemet kihordják | Elhullás, a tetemet kihordják |
 | Távollét korlátja (M2-05) | 24 óra | 3 nap | Nincs |
 | A tél veszélye (M4) | Enyhe, nincs veszteség | Kevés veszteség | Rossz telelés után súlyos is lehet |
+| Vadászat és ragadozó (MS) | Senki nem sérül; a pók csak elűz és feltart | Valódi veszteségek: egy rosszul méretezett csapat hangyákba kerül | Több veszteség |
+| Veszély távollétben (MS) | Nincs | Legfeljebb néhány dolgozó; a királynő nem | Legfeljebb néhány dolgozó; a királynő nem |
 
 A nehézséget új játéknál választod, és a kolónia egész életére szól ([ADR-0035](adr/0035-nehezseg-elhullas-tetemek-es-uj-jatek.md)). Új kolóniát a beállításokból indíthatsz; a régi csere előtti állapotként megmarad, és a mentések oldaláról visszahozható.
 
@@ -253,11 +270,13 @@ A fajok csak színben, arányokban és adatokban térnek el; mindegyik ugyanarra
   - időjárás: eső, szárazság, hőség, fagy, havazás;
   - téli események: olvadásos nap, fagyhullám, beszivárgó olvadékvíz;
   - penész: túl nedves fészekben vagy romló készletnél látható penészfolt nő, terjed és rontja a tisztaságot. A dolgozók kihordják a fertőzött anyagot, ha jut rá ember. Te ezt munkamegosztással és a fiókák áthelyezésével segíted.
+  - vadászat ([ADR-0059](adr/0059-strategiai-irany-a-kert-mint-ellenfel.md), [ADR-0040](adr/0040-kronika-kiralyno-statisztika-vadaszat-es-kertreszek.md)): kis élő rovar jár a kertben, a játékos csapatot küld rá. Az összecsapást a csapat mérete, a nagy dolgozók aránya és a zsákmány ereje dönti el: sikerülhet, részben sikerülhet, vagy a zsákmány elmenekül. A zsákmány fajtáit forrásból ellenőrizzük;
+  - pókok: a portyázó pók bejárja a kertet, és magányos hangyákat kap el, nagy csapat elűzi; a hálószövő pók hálója elzár egy útvonalat, amit kerülni vagy lebontani kell;
+  - nagy események: ritkák, de nagy tétűek (felhőszakadás, nagy lakoma, amire a pók is jön). Előjelük van, a játék 1×-re lassít, és a következmény a krónikába kerül. Köztük az építés, a felderítés, a vadászat és a gazdaság hangolása adja a tennivalót;
+  - a nászrepülés mint győzelem.
 - **MVP után:**
-  - ragadozók: elsőként a hangyaleső, utána pók és madár;
-  - vadászat ([ADR-0040](adr/0040-kronika-kiralyno-statisztika-vadaszat-es-kertreszek.md)): kis élő rovar jár a kertben, a hangyák társakat toboroznak, együtt elejtik és hazacipelik. Sikerülhet, részben sikerülhet, vagy a zsákmány elmenekül. Gyerekmódban senki nem sérül; normál módban a dolgozó megsérülhet és bent lábadozik, ritkán elpusztul; valósághű módban gyakoribb a veszteség. A zsákmány fajtáit forrásból ellenőrizzük;
-  - ritka, veszélytelen kerti látogatók és lakomák (javaslat);
-  - rivális kolónia: verseny az élelemforrásokért, határvillongások;
+  - további ragadozók: hangyaleső, madár, katica és fátyolka a tetűtelepeken;
+  - ritka, veszélytelen kerti látogatók (javaslat);
   - atka, nagy vihar, a nászrepülés mint visszatérő nyári esemény.
 
 ## Jutalmak és fejlődés
@@ -278,13 +297,16 @@ A fajok csak színben, arányokban és adatokban térnek el; mindegyik ugyanarra
   - Mindegyik egy valódi hangyaviselkedés vagy építmény, leírással és forrással; „+10% gyorsaság” nincs.
   - A hangyák idővel valósítják meg: a tartalék az anyag és az energia, a munka a dolgozóké. A tetűistállót és a napkamrát órák alatt építik fel, földből (M3-02b, [ADR-0057](adr/0057-tetuistallo-es-napkamra.md)): az istálló az esőtől védi a tetveket, a napkamrában napsütésben gyorsabban fejlődnek a bábok; a bőven etetett lárvákból a következő nemzedékben kelnek nagyobb dolgozók.
   - Négy terület: fészek és építmények; levéltetű-gazdálkodás; dolgozók és fiókák; gyűjtés és útvonalak.
-  - Az MVP-ben 5–6 (javaslat): bőven etetett lárvák, a királynő kiemelt ellátása, új levéltetű-telep, erősebb toborzás, tetűistálló, napkamra egy kő alatt. A többi az MVP után jön.
+  - Az első hat (M2-08 – M3-02b): bőven etetett lárvák, a királynő kiemelt ellátása, új levéltetű-telep, erősebb toborzás, tetűistálló, napkamra egy kő alatt.
+  - Az MVP-ben 15–20 lesz, négy ágban (gazdaság, védelem, vadászat, fészek); egy ágban haladva a többi drágul, így választani kell ([ADR-0059](adr/0059-strategiai-irany-a-kert-mint-ellenfel.md), MS-21).
   - A nagyobbakat bélyegzők nyitják meg.
-- **Hosszú távú cél** (MVP után): a nászrepülés. Egy érett kolónia szárnyas királynőket és hímeket nevel, és nyáron kirepülnek.
+- **Küldetések** ([ADR-0059](adr/0059-strategiai-irany-a-kert-mint-ellenfel.md), MS-22): egyszerre 2–3 nyitott cél a terepnaplóban („ejts el egy hernyót”, „építs fedett utat a tetvekhez”), Többlettel vagy megnyíló fejlesztéssel jutalmazva. A sor az alapítástól a nászrepülésig vezet.
+- **Győzelem: a nászrepülés** ([ADR-0059](adr/0059-strategiai-irany-a-kert-mint-ellenfel.md), MS-24 és MS-25). Egy érett kolónia szárnyas királynőket és hímeket nevel, ha teljesül négy feltétel: létszám és érett királynő; tartós készletbőség; a szükséges fejlesztések és a nevelőkamra; megfelelő időjárás (meleg, párás, szélcsendes nap eső után). A kirepülés napját te választod, és a szárnyasokat a felszínen meg kell védeni. Nem a naptárhoz kötött, így nem kell rá egy valós évet várni; utána a kolónia tovább játszható.
+- **Kertrészek** ([ADR-0059](adr/0059-strategiai-irany-a-kert-mint-ellenfel.md), [ADR-0040](adr/0040-kronika-kiralyno-statisztika-vadaszat-es-kertreszek.md); MS-19, MS-20): a kertfolt szélén túl kertrészek vannak (virágcserép alja, komposzt széle), mindegyik saját talajjal, élelemmel és veszéllyel. Egy kertrész megnyitásához három dolog kell: a felderítők megtalálják az átjárót, a hangyák utat építenek oda, és a kolónia elindít egy fejlesztési projektet.
 - **MVP után:**
-  - a bolt többi fejlesztése a négy területen;
-  - védekezés: erősebb dolgozók, őrség, hangyasavas védekezés;
-  - kertbővítés ([ADR-0040](adr/0040-kronika-kiralyno-statisztika-vadaszat-es-kertreszek.md)): a kertfolt szélén túl ködös kertrészek vannak (virágcserép alja, komposzt széle), mindegyik saját talajjal, élelemmel és veszéllyel. Egy kertrészt egy fejlesztési projekt nyit meg: a hangyák utat taposnak oda, és a köd az útjuk mentén oszlik. A kezdő kertfolt végig látszik;
+  - további fejlesztések a négy ágban;
+  - további védekezési fejlesztések (hangyasavas védekezés);
+  - további kertrészek;
   - kinézet: dekorációk, színváltozatok, napló-témák;
   - új fajok.
 
@@ -301,7 +323,11 @@ A fajok csak színben, arányokban és adatokban térnek el; mindegyik ugyanarra
 - **Beállítások (MVP):** napszakkövetés, hangerő (zene és effektek külön), minőségi fokozat, szövegszint (egyszerű vagy részletes).
 - **Mentések:** a beállításokból nyíló naplóoldal: export és import fájlba, az utolsó öt nap első mentése és a csere előtti állapot visszatölthető, kétszeri megerősítéssel. Ha a mentés nem töltődik be, ugyanez az oldal a helyreállító oldal.
 
-## Hangya-mód (MVP után)
+## Hangya-mód
+
+**Egyszerű változat az MVP-ben** ([ADR-0059](adr/0059-strategiai-irany-a-kert-mint-ellenfel.md), MS-27): egy kiválasztott hangyát kattintással irányítasz, követő kamerával. Falatot cipel, levéltetvet fej, csatlakozik egy gyülekezőhöz. Ásás, WASD és a falon járó kamera nincs benne.
+
+**A teljes változat (MVP után):**
 
 A játékos egy gombbal átvált a kert vagy a szelet nézetéről egy saját hangya hátmögötti kamerájára. Ez a játék leglátványosabb és technikailag legnehezebb része, ezért az MVP után, lépcsőzetesen épül. Az MVP architektúrája már úgy készül, hogy ne kelljen újraírni.
 
@@ -363,11 +389,12 @@ flowchart LR
   M1["M1 · Élő kert<br/>kert és szelet, kolónia, kijelölés,<br/>állapot, élelem, gyűjtés, irányítás,<br/>időjárás, napszak"]
   M2["M2 · Kolónia, idő, fejlődés<br/>életciklus, dajkálás, nehézség,<br/>mentés, távollét, döntési jegyzetek,<br/>bélyegzők, megfigyelések, krónika,<br/>királynő-oldal, statisztika, fejlesztések"]
   M3["M3 · Ásó kolónia<br/>ásás, kamrajelölés,<br/>fészeképítész, építmények,<br/>kamra-adatlap, földkupac"]
+  MS["MS · Stratégia<br/>sebesség, nagyobb kert, felderítés,<br/>gyülekező, feromonút, riadók,<br/>vadászat, pókok, őrség,<br/>felszíni építés, kertrészek,<br/>fejlesztési ágak, küldetések,<br/>nászrepülés, egyszerű hangya-mód"]
   M4["M4 · Évszakok és alapítás<br/>valós naptár, telelés, téli tennivalók,<br/>kezdés a dátum szerint, bevezető"]
   M5["M5 · MVP-csiszolás<br/>hang, PWA, felület,<br/>teljesítménykapu"]
   MVP{{"MVP · v0.1.0"}}
-  NEXT["Később<br/>hangyaleső, vadászat, más ragadozók, rivális kolónia,<br/>hangya-mód, beomlás, nászrepülés, utódlás,<br/>ködös kertrészek, fajok, lexikon"]
-  M0 --> M1 --> M2 --> M3 --> M4 --> M5 --> MVP --> NEXT
+  NEXT["Később<br/>hangyaleső és más ragadozók,<br/>teljes hangya-mód, beomlás, utódlás,<br/>további kertrészek, fajok, lexikon"]
+  M0 --> M1 --> M2 --> M3 --> MS --> M4 --> M5 --> MVP --> NEXT
 ```
 
 A sorrend kockázat-első: előbb a technikai mérések, aztán az élő kert egy előre kiásott fészekkel, és csak utána az ásás, az évszakok és a dátumfüggő alapítás, mert ezek a legtöbb rendszerre épülnek.
@@ -381,7 +408,9 @@ A sorrend kockázat-első: előbb a technikai mérések, aztán az élő kert eg
 | Nincs gyenge tesztgép | A fejlesztőgép minden lassúságot elrejt | Az M0 mérései szigorúbb küszöbbel becsülnek; a valódi ellenőrzés a kiadás előtti teljesítménykapunál |
 | Voxel + fészeképítés + NPC-k + évszakok túlnövik az MVP-t | Elakadhat félúton | Az élő kert előre kiásott fészekkel készül el először; az ásás és az évszakok külön szakasz; a ragadozók és a rivális kolónia az MVP után |
 | Csendes tél, lassú téli kezdés | A valós tél hónapokig tart; aki télen kezd, sokáig nem lát nyári kolóniát | Téli tennivalók és események; a kiegyensúlyozás külön figyeli; új játéknál választható a rövidebb kerti év (ADR-0034) |
-| Az irányítás nem ad elég döntést, vagy a fejlesztés darálássá válik | A játék unalmas vagy kényszeres lesz | Döntési jegyzetek és megfigyelések adnak tennivalót egy rövid alkalomra; a fejlesztések valódi viselkedések, amiket a hangyák időben valósítanak meg; a tartalékot csak a szükségleten felüli rész adja; mérföldkő-kapuk; kiegyensúlyozás |
+| Az irányítás nem ad elég döntést, vagy a fejlesztés darálássá válik | A játék unalmas vagy kényszeres lesz | Bekövetkezett: a döntési jegyzetek és a megfigyelések nem adtak elég tennivalót. A válasz a stratégiai irány ([ADR-0059](adr/0059-strategiai-irany-a-kert-mint-ellenfel.md)): gyorsítható idő, közvetlen parancsok, vadászat, ragadozók, építés, küldetések és győzelem; az MS-28 méri, mennyi aktív játék egy kolónia |
+| A stratégiai réteg túlnő a kereten | A 20× sebesség és a négyszer akkora kert túllépheti a tick- és a képkockakeretet; az MVP 28 lépéssel nő | Mérés az elején (MS-01, MS-02), és a fokozat vagy a méret a mért számhoz igazodik; a lépések önállóan kipróbálhatók, így a sor bármikor megállítható |
+| A tét elrontja a nyugodt hangulatot | A gyerekeknek és a casual játékosoknak sok lehet | A gyerekmód békés marad; az események ritkák; távollétben a veszély kisebb |
 | A távollét igazságtalannak érződik | A játékos nem érti, mi történt | Ugyanazok a szabályok és véletlen események élőben és távollétben; kalibrációs teszt; részletes összefoglaló |
 | A szkriptelt hangya helyes, de nem elég bájos | A játék varázsa ezen múlik | Stílus-jóváhagyás valós képernyőméretben; kézi finomítás lehetősége |
 | Többnapos és évszakos játékmenet hangolása | Napokig, hónapokig tartó tesztelés kellene | Időgyorsító és dátumeltoló debug panel, gyorsított forgatókönyvtesztek kézi naptárral, adatvezérelt egyensúly |
@@ -402,6 +431,11 @@ A sorrend kockázat-első: előbb a technikai mérések, aztán az élő kert eg
 | A döntési jegyzetek küszöbei (fehérje, hulladék, eső) | M2-09, kipróbálással |
 | A krónika eseménylistája és a mentés mérete egy év után | Eldöntve: tíz sorfajta, naponta legfeljebb 5 sor; egy év a legrosszabb esetben kb. 310 kB ([ADR-0043](adr/0043-kronika-sorai-es-a-napi-adatsor.md)) |
 | A királynő öregedési görbéje és forrása | Eldöntve: valósághű módban a fajprofil görbéje, gyerek- és normál módban látható görbe ([ADR-0044](adr/0044-kiralyno-oldal-lathato-oregedes-es-kedvencek.md)) |
-| Az élő zsákmány fajtái és forrásai; döntési jegyzet a vadászatnál; a felderítés aránya | M6, a vadászat lépése előtt |
-| A kertrészek listája és jellege, a megnyitás feltételei | M9, a kertbővítés lépése előtt |
+| Az élő zsákmány fajtái és forrásai; az összecsapás szabálya és a veszteség mértéke | MS-08 és MS-09 elején |
+| A gyorsított kerti óra és a fali időhöz kötött véletlen világ viszonya | MS-01, külön ADR-rel |
+| A kert végleges mérete | MS-02, méréssel |
+| A pókok fajai, viselkedése és forrásai | MS-11 és MS-12 elején |
+| A 15–20 fejlesztés listája, az ágak és a drágulás mértéke | MS-21 elején |
+| A nászrepülés feltételeinek számai (létszám, készlet, a királynő kora) | MS-24 elején |
+| A kertrészek listája és jellege | MS-19 elején |
 | Magyarországon védett hangyafajok | A lexikon megírása előtt, hivatalos forrásból |
