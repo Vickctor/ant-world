@@ -73,6 +73,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0067](0067-portyazo-pok-es-riado.md) | Portyázó pók naponta egyszer, magányos hangyákra; nagy osztag elűzi; „Mindenki haza” riadó (séma 34) | Elfogadva (MS-11) |
 | [0068](0068-rovid-kuldetesek.md) | Rövid küldetések a terepnaplóban: vadászat, osztag, védelem; jutalom elhordandó élelem vagy fejlesztési pont (séma 35) | Elfogadva (MS-22a) |
 | [0069](0069-felderites-es-rejtett-elelem.md) | Felderítés és rejtett élelem: a gyűjtők csak a fészek közelében keresnek, a rovar és az élelem látszásig rejtve, visszatérő fátyol (séma 36) | Elfogadva (MS-04) |
+| [0070](0070-feromonut.md) | Feromonút: rajzolt út a bejárattól, amit szabad hangyák raknak le; a teherrel járók erősítik, gyorsít és vonz, az eső elmossa (séma 37) | Elfogadva (MS-06) |
 
 ## Sablon
 

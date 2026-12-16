@@ -85,6 +85,8 @@ export class GameContainer {
   readonly digging: Presenters['digging'];
   /** The player's squads (MS-05b). */
   readonly squads: Presenters['squads'];
+  /** The player's pheromone trails (MS-06). */
+  readonly trails: Presenters['trails'];
   /** The upgrades panel (M2-08). */
   readonly upgrades: UpgradesPresenter;
   /** The news of the ants the player knew (M2-03). */
@@ -114,9 +116,7 @@ export class GameContainer {
     this.snapshots = new SnapshotBuffer(world.capacity);
     this.work = colonyWork(world, this.snapshots, resume);
     const { simulation, port, prey } = assembleSimulation({
-      world,
-      work: this.work,
-      snapshots: this.snapshots,
+      ...{ world, work: this.work, snapshots: this.snapshots },
       calendar: platform.calendar,
       saved: resume?.game ?? null,
     });
@@ -148,6 +148,7 @@ export class GameContainer {
     this.directivesPresenter = presenters.directivesPresenter;
     this.digging = presenters.digging;
     this.squads = presenters.squads;
+    this.trails = presenters.trails;
     this.upgrades = presenters.upgrades;
     this.settings = presenters.settings;
     this.settingsPresenter = presenters.settingsPresenter;
@@ -176,6 +177,7 @@ export class GameContainer {
     this.directivesPresenter.dispose();
     this.digging.presenter.dispose();
     this.squads.presenter.dispose();
+    this.trails.presenter.dispose();
     this.squads.alarm.dispose();
     this.departures.dispose();
     this.speed.dispose();

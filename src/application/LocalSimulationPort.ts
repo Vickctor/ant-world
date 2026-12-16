@@ -34,6 +34,7 @@ import type { MoundAnswers } from './queries/MoundAnswers';
 import type { ObservationDay } from './queries/observationAnswers';
 import { FavouriteAnswers, queenInfo } from './queries/queenAnswers';
 import { SightAnswers } from './queries/sightAnswers';
+import { trailsInfo } from './queries/trailAnswers';
 import type { UpgradeAnswers } from './queries/upgradeAnswers';
 import { WeatherAnswers, type WeatherParts } from './queries/weatherAnswers';
 import type { SaveSource } from './SaveService';
@@ -216,7 +217,8 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
       case 'Marks':
         return this.#marksInfo();
       case 'Squads':
-        return this.#squads?.info() ?? null;
+      case 'Trails':
+        return this.#ordersInfo(query.type);
       case 'Prey':
       case 'Alarm':
         return gardenGuest(query, sim, PREY_BALANCE.leaveAheadMs);
@@ -224,9 +226,7 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
       case 'Mound':
         return this.#soilInfo(query.type);
       case 'Weather':
-        return sim.weather && this.#weather
-          ? this.#weather.info(sim.weather, sim.clock.worldMs)
-          : null;
+        return this.#weatherInfo();
       case 'Day':
         return dayInfo(sim.day);
       case 'Moisture':
@@ -245,6 +245,16 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
       default:
         return sim.colony ? this.#aboutColony(query, sim.colony) : null;
     }
+  }
+
+  #weatherInfo(): QueryResults['Weather'] {
+    const { weather, clock } = this.#simulation;
+    return weather && this.#weather ? this.#weather.info(weather, clock.worldMs) : null;
+  }
+
+  /** What the free ants are sent to do: the squads (MS-05b) and the trails (MS-06). */
+  #ordersInfo(type: 'Squads' | 'Trails'): QueryResults['Squads' | 'Trails'] {
+    return type === 'Squads' ? (this.#squads?.info() ?? null) : trailsInfo(this.#simulation);
   }
 
   /** The marked digging (M3-01) and the mound it raises (M3-01b). */

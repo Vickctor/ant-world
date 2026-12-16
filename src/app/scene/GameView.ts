@@ -3,8 +3,10 @@ import type { ColonyController } from '@application/controllers/ColonyController
 import type { DigController } from '@application/controllers/DigController';
 import type { SelectionController } from '@application/controllers/SelectionController';
 import type { SquadController } from '@application/controllers/SquadController';
+import type { TrailController } from '@application/controllers/TrailController';
 import type { ViewController } from '@application/controllers/ViewController';
 import type { DiggingInfo } from '@application/diggingInfo';
+import type { TrailsInfo } from '@application/gardenInfo';
 import type { MoundInfo } from '@application/moundInfo';
 import type { QualityTier } from '@application/ports/SettingsStore';
 import type {
@@ -36,9 +38,10 @@ import { NullPostPipeline, type PostPipeline } from '@view3d/gfx/PostPipeline';
 import { RENDER_QUALITY } from '@view3d/gfx/QualityTier';
 import { type RenderBackend, RendererFactory } from '@view3d/gfx/RendererFactory';
 import type { WebGPURenderer } from '@view3d/gfx/three';
-import type { DragTool } from './CameraInput';
+import { type DragTool, firstTool } from './CameraInput';
 import { GameScene, type PreySources } from './GameScene';
 import { SquadPointer } from './SquadPointer';
+import { TrailPointer } from './TrailPointer';
 
 /** The cursor over the scene: a hand over an ant, a crosshair to place a mark. */
 export type HoverCursor = 'pointer' | 'crosshair' | 'not-allowed' | '';
@@ -76,6 +79,9 @@ export interface GameViewInput {
   readonly directives: ColonyController;
   /** The squads (MS-05b): a click on food plans one, on a flag or a member commands it. */
   readonly squads: SquadController;
+  /** The pheromone trails (MS-06): armed, a drag across the garden draws one. */
+  readonly drawing: TrailController;
+  readonly trails: () => TrailsInfo | null;
   /** The dig tool (M3-01): armed, a drag across the slice's cut face marks a place to dig. */
   readonly dig: DigController;
   /** The player's dig marks, asked for as often as the food (M3-01). */
@@ -109,6 +115,8 @@ export class GameView {
   readonly #meshing = new WorkerMeshingService();
   readonly #soil: SoilMeshSync;
   readonly #assets = new HttpAssetSource(`${import.meta.env.BASE_URL}assets/`);
+  /** What a left drag does instead of moving the camera: drawing a trail or marking a dig. */
+  readonly dragTool: DragTool;
   #renderer: WebGPURenderer | null = null;
   #scene: GameScene | null = null;
   #lastFrameMs = -1;
@@ -116,6 +124,7 @@ export class GameView {
   #stopDig: Unsubscribe = () => {};
   #stopSquads: Unsubscribe = () => {};
   readonly #squadPointer: SquadPointer;
+  readonly #trailPointer: TrailPointer;
   #settle: () => void = () => {};
   /**
    * Settles once the first frame is drawn (shaders compiled), or the view failed: the game
@@ -128,6 +137,8 @@ export class GameView {
   constructor(input: GameViewInput) {
     this.#input = input;
     this.#squadPointer = new SquadPointer(input.squads, input.selection);
+    this.#trailPointer = new TrailPointer(input.drawing, () => this.#scene);
+    this.dragTool = firstTool(this.#trailPointer, this.#digTool);
     this.#soil = new SoilMeshSync(
       input.nest,
       new ChunkLayout(input.nest, NEST_SLICE.chunkVoxels),
@@ -181,6 +192,7 @@ export class GameView {
         sight: this.#input.sight,
         zones: this.#input.zones,
         squads: () => this.#squadsShown(),
+        trails: this.#input.trails,
       },
       quality,
       this.#input.prey,
@@ -272,6 +284,8 @@ export class GameView {
     const scene = this.#scene;
     if (!scene) return '';
     if (this.#input.dig.armed) return this.#aimDig(scene, ndcX, ndcY);
+    const drawing = this.#trailPointer.hover(ndcX, ndcY);
+    if (drawing) return drawing;
     const { tool } = this.#input.directives;
     if (tool) {
       scene.aimMark(tool, ndcX, ndcY, this.#input.markRadiusMm);
@@ -309,7 +323,7 @@ export class GameView {
    * The chamber tool (M3-02): armed, the chamber's outline follows the pointer over the slice's
    * cut face, and letting go of a press marks it there.
    */
-  readonly dragTool: DragTool = {
+  readonly #digTool: DragTool = {
     begin: (ndcX, ndcY) => {
       const scene = this.#scene;
       const voxel = scene?.pickVoxel(ndcX, ndcY);
@@ -325,7 +339,7 @@ export class GameView {
       scene.aimDig(this.#input.dig.draft);
     },
     end: (ndcX, ndcY) => {
-      this.dragTool.move(ndcX, ndcY);
+      this.#digTool.move(ndcX, ndcY);
       this.#input.dig.finish();
       this.#scene?.aimDig(null);
     },

@@ -140,6 +140,25 @@ export interface MarksInfo {
   readonly marks: readonly MarkInfo[];
 }
 
+/** One of the player's pheromone trails (MS-06). */
+export interface TrailInfo {
+  readonly slot: number;
+  /** Its line from the nest entrance: x, z, x, z … (mm); the same array while it lives. */
+  readonly points: readonly number[];
+  /** How strong it smells, 0 … 1; 0 while it is only planned. */
+  readonly strength: number;
+  /** How much of its length the ants have laid, 0 … 1. */
+  readonly laid: number;
+  /** How many ants lay it now. */
+  readonly layers: number;
+}
+
+export interface TrailsInfo {
+  /** The weather or the alarm keeps the ants in: the plans wait. */
+  readonly waiting: boolean;
+  readonly trails: readonly TrailInfo[];
+}
+
 /** How lately the colony's ants walked the ground (MS-04), for the veil over the garden. */
 export interface SightInfo {
   /** Changes when it was worked out anew. */

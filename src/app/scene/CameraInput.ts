@@ -24,6 +24,22 @@ export interface DragTool {
   end(ndcX: number, ndcY: number): void;
 }
 
+/** Several drag tools as one: the first that takes the press gets the drag. */
+export function firstTool(...tools: readonly DragTool[]): DragTool {
+  let active: DragTool | null = null;
+  return {
+    begin(ndcX, ndcY) {
+      active = tools.find((tool) => tool.begin(ndcX, ndcY)) ?? null;
+      return active !== null;
+    },
+    move: (ndcX, ndcY) => active?.move(ndcX, ndcY),
+    end(ndcX, ndcY) {
+      active?.end(ndcX, ndcY);
+      active = null;
+    },
+  };
+}
+
 /**
  * Mouse control of the camera, shared by the game, the measurement scene and the asset
  * viewer: wheel zooms, left drag pans, right drag (or Shift + left drag) turns; a left click
