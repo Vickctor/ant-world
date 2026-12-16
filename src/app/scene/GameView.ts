@@ -1,6 +1,7 @@
 import type { ChamberController } from '@application/controllers/ChamberController';
 import type { ColonyController } from '@application/controllers/ColonyController';
 import type { DigController } from '@application/controllers/DigController';
+import type { RallyController } from '@application/controllers/RallyController';
 import type { SelectionController } from '@application/controllers/SelectionController';
 import type { ViewController } from '@application/controllers/ViewController';
 import type { DiggingInfo } from '@application/diggingInfo';
@@ -67,6 +68,8 @@ export interface GameViewInput {
   readonly quality: QualityTier;
   /** The directives: with a mark tool armed, a click on the garden places a mark. */
   readonly directives: ColonyController;
+  /** The rally (MS-05): a click on food plans one; its tool armed, a click on any place. */
+  readonly rally: RallyController;
   /** The dig tool (M3-01): armed, a drag across the slice's cut face marks a place to dig. */
   readonly dig: DigController;
   /** The player's dig marks, asked for as often as the food (M3-01). */
@@ -105,6 +108,7 @@ export class GameView {
   #lastFrameMs = -1;
   #stopTool: Unsubscribe = () => {};
   #stopDig: Unsubscribe = () => {};
+  #stopRally: Unsubscribe = () => {};
   #settle: () => void = () => {};
   /**
    * Settles once the first frame is drawn (shaders compiled), or the view failed: the game
@@ -167,6 +171,7 @@ export class GameView {
         digging: this.#input.digging,
         mound: this.#input.mound,
         zones: this.#input.zones,
+        rally: () => this.#input.rally.circle,
       },
       quality,
     );
@@ -174,6 +179,9 @@ export class GameView {
     // A tool put away (placed, or cancelled in the panel) takes its preview with it.
     this.#stopTool = this.#input.directives.onChange(() => {
       if (!this.#input.directives.tool) scene.aimMark(null);
+    });
+    this.#stopRally = this.#input.rally.onChange(() => {
+      if (!this.#input.rally.armed) scene.aimMark(null);
     });
     this.#stopDig = this.#input.dig.onChange(() => {
       if (!this.#input.dig.armed) scene.aimDig(null);
@@ -221,6 +229,7 @@ export class GameView {
       if (point) directives.placeMark(point[0] ?? 0, point[1] ?? 0);
       return;
     }
+    if (this.#tapRally(scene, ndcX, ndcY)) return;
     const id = scene.pick(ndcX, ndcY);
     const voxel = id < 0 ? scene.pickVoxel(ndcX, ndcY) : null;
     if (id >= 0) this.#input.selection.select(id);
@@ -230,24 +239,52 @@ export class GameView {
   };
 
   /**
+   * A click for the rally (MS-05): its place with the tool armed, or a piece of food, unless an
+   * ant is under the pointer.
+   */
+  #tapRally(scene: GameScene, ndcX: number, ndcY: number): boolean {
+    const rally = this.#input.rally;
+    const point = scene.pickGround(ndcX, ndcY);
+    if (rally.armed) {
+      if (point) rally.aimAt(point[0] ?? 0, point[1] ?? 0);
+      return true;
+    }
+    if (!point || scene.pick(ndcX, ndcY) >= 0) return false;
+    return rally.aimAtFood(point[0] ?? 0, point[1] ?? 0);
+  }
+
+  /**
    * The pointer moved: the cursor to show. With a mark tool armed, the mark's preview follows
-   * it over the garden (a crosshair); otherwise a hand over an ant or a chamber.
+   * it over the garden (a crosshair); otherwise a hand over an ant, a chamber or food.
    */
   readonly hover = (ndcX: number, ndcY: number): HoverCursor => {
     const scene = this.#scene;
     if (!scene) return '';
-    if (this.#input.dig.armed) {
-      const voxel = scene.pickVoxel(ndcX, ndcY);
-      scene.aimDig(voxel ? this.#input.dig.aimAt(voxel[0] ?? 0, voxel[1] ?? 0) : null);
-      return voxel ? 'crosshair' : 'not-allowed';
-    }
-    const tool = this.#input.directives.tool;
+    if (this.#input.dig.armed) return this.#aimDig(scene, ndcX, ndcY);
+    const { directives, rally } = this.#input;
+    const tool = directives.tool ?? (rally.armed ? 'rally' : null);
     if (tool) {
-      scene.aimMark(tool, ndcX, ndcY, this.#input.markRadiusMm);
+      const radius = tool === 'rally' ? rally.radiusMm : this.#input.markRadiusMm;
+      scene.aimMark(tool, ndcX, ndcY, radius);
       return scene.pickGround(ndcX, ndcY) ? 'crosshair' : 'not-allowed';
     }
-    return scene.pick(ndcX, ndcY) >= 0 || this.#overChamber(scene, ndcX, ndcY) ? 'pointer' : '';
+    const over =
+      scene.pick(ndcX, ndcY) >= 0 ||
+      this.#overChamber(scene, ndcX, ndcY) ||
+      this.#overFood(scene, ndcX, ndcY);
+    return over ? 'pointer' : '';
   };
+
+  #aimDig(scene: GameScene, ndcX: number, ndcY: number): HoverCursor {
+    const voxel = scene.pickVoxel(ndcX, ndcY);
+    scene.aimDig(voxel ? this.#input.dig.aimAt(voxel[0] ?? 0, voxel[1] ?? 0) : null);
+    return voxel ? 'crosshair' : 'not-allowed';
+  }
+
+  #overFood(scene: GameScene, ndcX: number, ndcY: number): boolean {
+    const point = scene.pickGround(ndcX, ndcY);
+    return point !== null && this.#input.rally.overFood(point[0] ?? 0, point[1] ?? 0);
+  }
 
   #overChamber(scene: GameScene, ndcX: number, ndcY: number): boolean {
     const voxel = scene.pickVoxel(ndcX, ndcY);
@@ -304,6 +341,7 @@ export class GameView {
   dispose(): void {
     this.#stopTool();
     this.#stopDig();
+    this.#stopRally();
     this.#input.views.attach(null);
     this.#soil.dispose();
     this.#meshing.dispose();

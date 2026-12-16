@@ -1,0 +1,115 @@
+/* Above the view switch, in the lower right corner. */
+.panel {
+  position: absolute;
+  right: var(--space-4);
+  bottom: calc(var(--space-4) + 3.25rem);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-2);
+  pointer-events: none;
+}
+
+.panel > * {
+  pointer-events: auto;
+}
+
+.card {
+  box-sizing: border-box;
+  width: 17rem;
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--text-sm);
+  background: linear-gradient(var(--paper), var(--paper-deep));
+  border: 1px solid var(--paper-edge);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+.open,
+.send,
+.plain {
+  padding: var(--space-2) var(--space-4);
+  font: inherit;
+  font-weight: 700;
+  color: var(--ink);
+  background: linear-gradient(var(--paper), var(--paper-deep));
+  border: 1px solid var(--paper-edge);
+  border-radius: var(--radius-card);
+  cursor: pointer;
+}
+
+.open {
+  box-shadow: var(--shadow-card);
+}
+
+.send {
+  color: var(--paper);
+  background: var(--leaf);
+  border-color: var(--leaf);
+}
+
+.open:hover,
+.plain:hover {
+  background: var(--paper);
+}
+
+.panel button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--text-md);
+}
+
+.line,
+.hint,
+.warning {
+  margin: var(--space-1) 0 var(--space-2);
+  color: var(--ink-soft);
+}
+
+.warning {
+  color: var(--stamp);
+}
+
+.count {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  font-size: var(--text-md);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.arrow {
+  width: 2rem;
+  height: 2rem;
+  font: inherit;
+  font-size: var(--text-lg);
+  line-height: 1;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--paper-edge);
+  border-radius: var(--radius-card);
+  cursor: pointer;
+}
+
+.send:disabled,
+.arrow:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.slider {
+  width: 100%;
+  accent-color: var(--leaf);
+}
+
+.actions {
+  display: flex;
+  gap: var(--space-2);
+}

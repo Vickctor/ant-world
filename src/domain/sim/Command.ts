@@ -111,6 +111,19 @@ export type Command =
       readonly z: number;
       readonly radiusMm: number;
     }
+  /**
+   * Calls `count` free ants (MS-05, ADR-0063) to the garden's (x, z), or to the food `foodId`
+   * there. More than there are free is taken as all of them; a running rally gives way.
+   */
+  | {
+      readonly type: 'CallRally';
+      readonly x: number;
+      readonly z: number;
+      readonly foodId: number | null;
+      readonly count: number;
+    }
+  /** Calls the rally's ants back (MS-05). */
+  | { readonly type: 'EndRally' }
   /** Takes mark `markId` away (M1-08). */
   | { readonly type: 'ClearMark'; readonly markId: number }
   /**
@@ -166,6 +179,12 @@ export const REJECTION_CODES = [
   'locked',
   /** Another upgrade is under way (M2-08). */
   'busy',
+  /** A rally inside an avoid mark (MS-05). */
+  'avoided',
+  /** The weather or the midday rest keeps the ants in (MS-05). */
+  'sheltering',
+  /** Every ant is assigned to a work (MS-05). */
+  'no-free-ants',
 ] as const;
 
 /** Why a command was rejected; the UI maps each code to a message. */

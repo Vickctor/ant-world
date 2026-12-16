@@ -34,6 +34,8 @@ export const LABOR_BALANCE = {
     /** A waypoint in an avoid mark is drawn again, at most this many times. */
     avoidRedraws: 4,
   },
+  /** A rally's ant that finds no place at the food waits this long, then looks again (MS-05). */
+  rally: { waitMs: [2_000, 6_000] },
   /**
    * Leaving for good (M2-03, ADR-0035): an ant of a game where nobody dies walks to one of the
    * farthest waypoints, this share of them.

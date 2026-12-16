@@ -3,6 +3,7 @@ import { HU_CHRONICLE } from './huChronicle';
 import { HU_GAUGES } from './huGauges';
 import { HU_OBSERVATIONS } from './huObservations';
 import { HU_FAVOURITES, HU_QUEEN } from './huQueen';
+import { HU_RALLY } from './huRally';
 import { HU_STAMPS } from './huStamps';
 import { HU_STATS } from './huStats';
 import { HU_TIME } from './huTime';
@@ -360,6 +361,7 @@ export const hu = {
       resting: 'pihen {place}',
       dozing: 'szundít {place}',
       scouting: 'élelmet keres {place}',
+      rallying: 'a gyülekezőhöz tart {place}',
       unloading: 'leadja, amit hozott, {place}',
       toAphids: 'a levéltetvekhez igyekszik',
       tending: 'levéltetveket fej {place}',
@@ -575,6 +577,7 @@ export const hu = {
   gauges: HU_GAUGES,
   chamber: HU_CHAMBERS,
   time: HU_TIME,
+  rally: HU_RALLY,
   stats: HU_STATS,
   units: {
     days: '{count} nap',
@@ -600,6 +603,9 @@ export const hu = {
     'no-occasion': 'az alkalom már elmúlt',
     locked: 'még nincs meg hozzá a bélyeg',
     busy: 'egy másik fejlesztés épp készül',
+    avoided: 'azt a helyet elkerülésre jelölted',
+    sheltering: 'most senki nem megy ki: esik, vagy pihennek a hőségben',
+    'no-free-ants': 'nincs szabad hangya',
   },
   directives: {
     label: 'A kolónia irányítása',

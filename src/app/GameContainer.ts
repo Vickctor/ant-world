@@ -80,6 +80,8 @@ export class GameContainer {
   readonly directivesPresenter: DirectivesPresenter;
   /** The dig tool and the marks dug (M3-01). */
   readonly digging: Presenters['digging'];
+  /** Calling a rally (MS-05). */
+  readonly rally: Presenters['rally'];
   /** The upgrades panel (M2-08). */
   readonly upgrades: UpgradesPresenter;
   /** The news of the ants the player knew (M2-03). */
@@ -142,6 +144,7 @@ export class GameContainer {
     this.directives = presenters.directives;
     this.directivesPresenter = presenters.directivesPresenter;
     this.digging = presenters.digging;
+    this.rally = presenters.rally;
     this.upgrades = presenters.upgrades;
     this.settings = presenters.settings;
     this.settingsPresenter = presenters.settingsPresenter;
@@ -151,8 +154,7 @@ export class GameContainer {
       ? assembleDebug(
           { ...timing, seed: world.state.config.seed, port, start, saves: this.saves },
           { time: timing.time, gaps: timing.gaps, journal: this.catchUp.journal },
-          presenters.scheduler,
-          presenters.selection,
+          ...([presenters.scheduler, presenters.selection] as const),
         )
       : null;
     this.#stopRefreshing = this.#refresh(port);
@@ -170,6 +172,7 @@ export class GameContainer {
     this.#stopRefreshing();
     this.directivesPresenter.dispose();
     this.digging.presenter.dispose();
+    this.rally.presenter.dispose();
     this.departures.dispose();
     this.speed.dispose();
   }

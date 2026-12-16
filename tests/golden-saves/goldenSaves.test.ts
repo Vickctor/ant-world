@@ -128,6 +128,8 @@ interface Expected {
       readonly sinceMs: number;
       readonly untilMs: number;
     };
+    /** From schema 30 (MS-05): the player's rally; older saves run none. */
+    readonly rally?: unknown;
   };
   readonly marks?: {
     readonly nextId: number;
@@ -428,6 +430,8 @@ describe('golden saves', () => {
             // From schema 29 (MS-01b); older splits are counted out at the first step.
             crew: expected.directives.crew ?? null,
             shift: expected.directives.shift ?? null,
+            // From schema 30 (MS-05).
+            rally: expected.directives.rally ?? null,
           }
         : null,
     );

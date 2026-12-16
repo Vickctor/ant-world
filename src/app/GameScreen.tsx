@@ -66,7 +66,9 @@ export function GameScreen(props: GameScreenProps) {
 }
 
 /** What is picked and marked in the 3D view: the chambers, the work split, the digging. */
-function nestProps(game: GameContainer): Pick<AppProps, 'chamber' | 'suggestion' | 'directives'> {
+function nestProps(
+  game: GameContainer,
+): Pick<AppProps, 'chamber' | 'suggestion' | 'directives' | 'rally'> {
   const dig = {
     panel: game.digging.presenter,
     controller: game.digging.controller,
@@ -75,6 +77,11 @@ function nestProps(game: GameContainer): Pick<AppProps, 'chamber' | 'suggestion'
   return {
     chamber: { card: game.chamber.presenter, controller: game.chamber.controller },
     suggestion: { source: game.journal.chamberSuggestion, ...dig },
+    rally: {
+      rally: game.rally.presenter,
+      controller: game.rally.controller,
+      onArm: () => game.views.show('garden'),
+    },
     directives: { panel: game.directivesPresenter, controller: game.directives, dig },
   };
 }

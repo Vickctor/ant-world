@@ -546,24 +546,53 @@ Minden lépésre igaz:
 
 ### Parancsok
 
+A sorrend 2026-12-16-án változott ([ADR-0063](adr/0063-gyulekezo-a-szabad-hangyakbol.md)): a vadászat előre került, hogy 20×-on 5–10 percenként legyen valódi döntés. Minden csomag után ugyanazzal a méréssel ellenőrizzük.
+
 - [x] **MS-01b Munkamegosztás egész hangyákkal** · `ms-01b-crew-counts` (beszúrva a tulajdonos visszajelzésére, 2026-12-16)
   - Soronként nyilak és csúszka, csak az elérhető hangyákkal; a többi munka magától nem változik. A be nem osztott hangyák szabadok és pihennek. A beállításokban a kijelzés darabszám vagy százalék.
   - Kipróbálás: a Gyűjtés nyilára kattintasz, és eggyel kevesebb a szabad hangya; ha elfogytak, a nyilak megállnak.
   - Eredmény ([ADR-0062](adr/0062-munkamegosztas-egesz-hangyakkal.md)): `AssignWorkers`, `CrewSystem`, `fitCrew`, `CrewSection`; séma 29.
-- [ ] **MS-05 Gyülekező** · `ms-05-rally`
-  - `Rally` parancs: kattintás egy helyre vagy célpontra, három csapatméret; a kolónia választ hangyákat (kor és közelség szerint), a gyülekező lejár vagy visszavonható. A „mindenki ide” riadó ennek a legnagyobb fokozata, a tartalékot is kiküldi.
+- [x] **MS-05 Gyülekező** · `ms-05-rally`
+  - Szabad hangyák egy helyre vagy egy falat élelemre, pontos létszámmal (csúszka). Addig maradnak, amíg kész, de legfeljebb egy kerti óráig; visszahívhatók, és eső előtt hazajönnek. Más munkától senkit nem vesz el.
+  - Távolléti pár: távollétben nincs gyülekező, az első távolléti lépés lezárja.
   - Kipróbálás: nagy csapatot küldesz egy almaszeletre, és gyorsabban hordják be.
+  - Eredmény ([ADR-0063](adr/0063-gyulekezo-a-szabad-hangyakbol.md)): `RallyCall`, `RallyCrew`, `RallySystem`, `Rallying`, `RallyPanel`; séma 30. Egy almaszelet 15 hangyával kb. 50 kerti perc alatt elfogy, nélküle 90 perc alatt sem.
+
+### Vadászat és első veszély
+
+- [ ] **MS-08 Élő zsákmány** · `ms-08-prey`
+  - Négy kis élő rovar (a tulajdonos választása: hernyó, poloskalárva, katicalárva, termesz vagy kis bogár; a forrás nélküli párosítást egyszerűsítésként jelöljük), saját mozgással és meneküléssel; modell és animáció; amíg nincs felderítés (MS-04), mindig látszik.
+  - Kipróbálás: a kertben mászkál egy hernyó, és a hangyák még nem bántják.
+- [ ] **MS-09 Vadászat** · `ms-09-hunt`
+  - Gyülekező a zsákmányra: az összecsapást a csapat mérete, a nagy dolgozók aránya és a zsákmány ereje dönti el (siker, részleges siker, menekülés). Normál módban valódi veszteség, valósághűben több; a zsákmányt darabonként hordják haza.
+  - Távolléti pár: távollétben a kolónia nem vadászik.
+  - Elfogadás: az összecsapás szabálya lépésméret-független (teszt); a `pnpm balance` görbéi a vadászattal is értelmesek.
+  - Kipróbálás: kis csapattal kudarcot vallasz egy hernyón, nagy csapattal elejted.
+- [ ] **MS-11 Portyázó pók** · `ms-11-wolf-spider`
+  - Ritka, nagy tétű esemény: a pók bejárja a kertet, és magányos hangyákat kap el. A kinti hangyák, az MS-10 után az őrök észreveszik (a játék 1×-re lassít, hírsor szól); nagy csapat elűzi. Modell, animáció, forrás.
+  - Távolléti pár: távollétben legfeljebb néhány dolgozó vész el, a királynő soha.
+  - Kipróbálás: megjelenik a pók, hazahívod a gyűjtőket, majd nagy csapattal elűzöd.
+  - Az MS-07-ből ide kerül a „Mindenki haza” riadó, mert a pók ad neki értelmet.
+- [ ] **MS-22a Rövid küldetések** · `ms-22a-short-missions` (az MS-22-ből kiemelve)
+  - Egyszerre 2–3 rövid cél (vadászat, gyülekező, védekezés) Többlettel jutalmazva; az alapítástól a nászrepülésig vezető sor az MS-22-ben marad.
+  - Kipróbálás: elejtesz egy hernyót, teljesül a célod, és új kerül a helyére.
+
+### Felderítés, utak, őrség
+
 - [ ] **MS-04 Felderítés és rejtett élelem** · `ms-04-scouting`
   - A terep látszik, de az élelem csak akkor, ha felderítő megtalálta; a megtalált dolgok ismerete mentett. A felderítés aránya (már van a csúszkán) valódi döntés lesz; az ismeretlen területet halvány jelölés mutatja.
   - Távolléti pár: a megtalálás esélye a felderítők számából (szabály).
   - Kipróbálás: nullára húzod a felderítést, és nem jelenik meg új élelem; felhúzod, és sorra előkerülnek.
-- [ ] **MS-07 Riadók** · `ms-07-alarms`
-  - „Mindenki haza”, „Bejárat lezárása” (földdel eltömik, a kupackészletből; ez az M4-03 `SealEntrance` parancsa, ide előrehozva) és „Fiókák mentése” (a legmélyebb fiókakamrába); mindegyik lehűlési idővel és látható költséggel (áll a munka).
-  - Kipróbálás: eső előtt hazahívod a kolóniát, és lezáratod a bejáratot.
 - [ ] **MS-06 Feromonút** · `ms-06-trails`
   - A felszínre húzással rajzolt út: a rajta járó hangya gyorsabb, és ezt az utat választja. Használat nélkül halványul, az eső elmossa; az erőssége látszik.
   - Távolléti pár: az út az útidőt rövidíti, amíg él.
   - Kipróbálás: utat rajzolsz a levéltetvekhez, és a fejők arra járnak; eső után eltűnik.
+- [ ] **MS-10 Őrség és őrhelyek** · `ms-10-guards`
+  - Nyolcadik arány, az „Őrség”; kijelölhető őrhelyek (bejárat, tetűtelep, út). Az őrök jeleznek, feltartanak és a gyülekezőhöz elsőként csatlakoznak.
+  - Kipróbálás: őrhelyet teszel a pitypanghoz, és az őrök ott állnak.
+- [ ] **MS-07 Riadók** · `ms-07-alarms`
+  - A „Mindenki haza” az MS-11-ben készül el. Itt: „Bejárat lezárása” (földdel eltömik, a kupackészletből; ez az M4-03 `SealEntrance` parancsa, ide előrehozva) és „Fiókák mentése” (a legmélyebb fiókakamrába); mindegyik lehűlési idővel és látható költséggel (áll a munka).
+  - Kipróbálás: eső előtt lezáratod a bejáratot.
 
 ### Nagyobb kert
 
@@ -575,23 +604,8 @@ Minden lépésre igaz:
   - A játék kertje az MS-02 mérete szerint: terep, kellékek, növények, az élelem szórása, a kamera határai; a régi mentések kertje a közepére kerül.
   - Kipróbálás: a kamera messzebbre mozog, és a távoli élelemért hosszabb az út.
 
-### Vadászat és veszély
+### További veszélyek és csapatok
 
-- [ ] **MS-08 Élő zsákmány** · `ms-08-prey`
-  - Két-három kis élő rovar (a fajtákat forrásból ellenőrizzük), saját mozgással és meneküléssel; modell és animáció; csak felderítve látszik.
-  - Kipróbálás: a kertben mászkál egy hernyó, és a hangyák még nem bántják.
-- [ ] **MS-09 Vadászat** · `ms-09-hunt`
-  - Gyülekező a zsákmányra: az összecsapást a csapat mérete, a nagy dolgozók aránya és a zsákmány ereje dönti el (siker, részleges siker, menekülés). Normál módban valódi veszteség, valósághűben több; a zsákmányt darabonként hordják haza.
-  - Távolléti pár: távollétben a kolónia nem vadászik.
-  - Elfogadás: az összecsapás szabálya lépésméret-független (teszt); a `pnpm balance` görbéi a vadászattal is értelmesek.
-  - Kipróbálás: kis csapattal kudarcot vallasz egy hernyón, nagy csapattal elejted.
-- [ ] **MS-10 Őrség és őrhelyek** · `ms-10-guards`
-  - Nyolcadik arány, az „Őrség”; kijelölhető őrhelyek (bejárat, tetűtelep, út). Az őrök jeleznek, feltartanak és a gyülekezőhöz elsőként csatlakoznak.
-  - Kipróbálás: őrhelyet teszel a pitypanghoz, és az őrök ott állnak.
-- [ ] **MS-11 Portyázó pók** · `ms-11-wolf-spider`
-  - Ritka, nagy tétű esemény: a pók bejárja a kertet, és magányos hangyákat kap el. Az őrök észreveszik (a játék 1×-re lassít, hírsor szól); nagy csapat elűzi. Modell, animáció, forrás.
-  - Távolléti pár: távollétben legfeljebb néhány dolgozó vész el, a királynő soha.
-  - Kipróbálás: megjelenik a pók, hazahívod a gyűjtőket, majd nagy csapattal elűzöd.
 - [ ] **MS-12 Hálószövő pók** · `ms-12-web-spider`
   - Egy helyen ül, a hálója elzár egy útvonalat; kerülni kell (feromonút, „ezt kerüljétek”), vagy csapattal lebontani a hálót.
   - Kipróbálás: háló kerül a levéltetvekhez vezető útra, és másik utat rajzolsz.

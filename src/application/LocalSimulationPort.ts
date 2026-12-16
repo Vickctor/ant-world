@@ -32,6 +32,7 @@ import { ObservationAnswers, type ObservationDay } from './queries/observationAn
 import { FavouriteAnswers, queenInfo } from './queries/queenAnswers';
 import type { UpgradeAnswers } from './queries/upgradeAnswers';
 import { WeatherAnswers, type WeatherParts } from './queries/weatherAnswers';
+import { type RallyInfo, rallyInfo } from './rallyInfo';
 import type { SaveSource } from './SaveService';
 import type { SimulationDriver } from './SimulationDriver';
 import type {
@@ -211,6 +212,8 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
         return this.#directivesInfo();
       case 'Marks':
         return this.#marksInfo();
+      case 'Rally':
+        return this.#rallyInfo();
       case 'Digging':
       case 'Mound':
         return this.#soilInfo(query.type);
@@ -359,6 +362,13 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
       };
     }
     return this.#marks;
+  }
+
+  #rallyInfo(): RallyInfo | null {
+    const { rally, colony, shares, food, clock } = this.#simulation;
+    if (!rally || !colony || !shares) return null;
+    const free = shares.crewOf(colony.population.countBy('worker')).reserve;
+    return rallyInfo(rally, free, food, clock.worldMs);
   }
 
   #foodInfo(): FoodInfo | null {

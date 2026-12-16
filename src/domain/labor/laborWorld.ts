@@ -49,6 +49,8 @@ export interface AntWhereabouts {
  * directives (M1-08), where there are any.
  */
 export interface LaborWorld {
+  /** The player's rally (MS-05). */
+  readonly call?: { has(antId: number): boolean } | null;
   readonly food: SurfaceFood;
   readonly aphids: AphidColonies | null;
   /** How the colony's workers are split (M2-07f); without it, the balance's default split. */

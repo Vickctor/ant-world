@@ -43,6 +43,7 @@ export function serialize(state: SimState, scheduler: SystemScheduler, pendingMs
           workShares: state.shares.ratio(),
           crew: state.shares.crew(),
           shift: state.temporary?.data() ?? null,
+          rally: state.rally?.data() ?? null,
         }
       : null,
     chronicle: state.chronicle.data(),

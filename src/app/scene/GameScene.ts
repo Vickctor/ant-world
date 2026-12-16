@@ -14,13 +14,13 @@ import type {
 import { ANT_CASTE_QUEEN, type SnapshotBuffer } from '@application/SnapshotBuffer';
 import type { VoxelGridView } from '@domain/soil/VoxelGrid';
 import type { GardenGround } from '@domain/world/GardenGround';
-import type { MarkKind } from '@domain/world/MarkRegistry';
 import { REGION_NEST, REGION_SURFACE } from '@domain/world/Region';
 import type { Zone } from '@domain/world/Zone';
 import type { AssetLoader } from '@view3d/assets/AssetLoader';
 import { createAntColorTable } from '@view3d/crowd/antColors';
 import type { CrowdLodOptions } from '@view3d/crowd/CrowdLod';
 import { RegionCrowd } from '@view3d/crowd/RegionCrowd';
+import type { Circle, ShownKind } from '@view3d/garden/MarkerView';
 import { RENDER_QUALITY, type RenderQuality } from '@view3d/gfx/QualityTier';
 import type { DataTexture } from '@view3d/gfx/three';
 import type { DigRect } from '@view3d/nest/DigMarkView';
@@ -84,6 +84,8 @@ export interface ClimateSources {
   readonly waste: () => WasteInfo | null;
   /** The colony's young (M2-01): the brood chamber's piles follow them. */
   readonly brood: () => BroodInfo | null;
+  /** The place of the rally planned or running (MS-05). */
+  readonly rally?: () => Circle | null;
   /** The player's dig marks (M3-01): their outlines on the cut face follow them. */
   readonly digging?: () => DiggingInfo | null;
   /** The mound the diggers raise (M3-01b): the garden's ground follows it. */
@@ -132,7 +134,11 @@ export class GameScene {
     quality: RenderQuality = RENDER_QUALITY.medium,
   ) {
     this.#climate = climate;
-    this.#sources = { food, aphids, marks, waste: () => climate.waste() };
+    this.#sources = {
+      ...{ food, aphids, marks },
+      waste: () => climate.waste(),
+      rally: () => climate.rally?.() ?? null,
+    };
     this.#ants = ants;
     const capacity = ants.current.antId.length;
     this.#surfaceAnts = regionCrowd(loader, this.#antColors, capacity, REGION_SURFACE, false);
@@ -196,7 +202,7 @@ export class GameScene {
   }
 
   /** Shows where a `kind` mark of `radiusMm` would go under the pointer; null hides it. */
-  aimMark(kind: MarkKind | null, ndcX = 0, ndcY = 0, radiusMm = 0): void {
+  aimMark(kind: ShownKind | null, ndcX = 0, ndcY = 0, radiusMm = 0): void {
     const point = kind ? this.pickGround(ndcX, ndcY) : null;
     if (!kind || !point) {
       this.#garden.aimMark(null);

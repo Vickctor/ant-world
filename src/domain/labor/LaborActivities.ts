@@ -44,6 +44,7 @@ import {
   STEP_TO_MOUND,
   STEP_TO_PANTRY,
   STEP_TO_QUEEN,
+  STEP_TO_RALLY,
   STEP_TO_STORE,
   STEP_TO_WASTE,
   STEP_UNLOAD,
@@ -97,6 +98,7 @@ export class LaborActivities implements AntActivities {
       kind === 'resting' ||
       kind === 'dozing' ||
       kind === 'scouting' ||
+      kind === 'rallying' ||
       agents.task[i] === TASK_CLEAN ||
       agents.task[i] === TASK_NURSE
     ) {
@@ -171,4 +173,5 @@ const KIND_OF_STEP: Readonly<Partial<Record<number, ActivityKind>>> = {
   [STEP_TAKE_BARN_SOIL]: 'toBarnSoil',
   [STEP_CARRY_BARN_SOIL]: 'carryingBarnSoil',
   [STEP_PLACE_BARN_SOIL]: 'buildingBarn',
+  [STEP_TO_RALLY]: 'rallying',
 };
