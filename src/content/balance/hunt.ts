@@ -8,26 +8,27 @@ export const HUNT_BALANCE = {
    * Per kind: `need` ants of the usual size overcome it in `killMs`; with fewer it takes longer,
    * costs more and it more easily tears itself free. `danger`: the ants it costs in a fight of
    * that length with just enough of them. `slip`: how easily it gets away. `tireMs`: how long it
-   * can run before it is worn out.
+   * can run before it is worn out. `rank`: how tough it is called, in step with `need`.
    */
   kinds: {
     /** Hard-shelled and fast, with strong jaws. */
-    beetle: { need: 12, killMs: 45_000, danger: 0.85, slip: 2.2, tireMs: 7_000 },
+    beetle: { rank: 'medium', need: 12, killMs: 45_000, danger: 0.85, slip: 2.2, tireMs: 7_000 },
     /** Soft, slow, but it sprays a stinking fluid. */
-    nymph: { need: 9, killMs: 40_000, danger: 0.65, slip: 2.2, tireMs: 25_000 },
+    nymph: { rank: 'easy', need: 9, killMs: 40_000, danger: 0.65, slip: 2.2, tireMs: 25_000 },
     /**
      * Easy to drive off the aphids, hard to kill: it bleeds a sticky, bitter fluid when seized
      * (reflex bleeding), so it soon gets away from a few ants.
      */
-    larva: { need: 18, killMs: 60_000, danger: 1.2, slip: 5, tireMs: 20_000 },
+    larva: { rank: 'hard', need: 18, killMs: 60_000, danger: 1.2, slip: 5, tireMs: 20_000 },
     /** Soft and slow; it thrashes about. */
-    caterpillar: { need: 8, killMs: 40_000, danger: 0.55, slip: 2.2, tireMs: 30_000 },
+    caterpillar: { rank: 'easy', need: 8, killMs: 40_000, danger: 0.55, slip: 2.2, tireMs: 30_000 },
     /**
      * The wolf spider (MS-11): a few ants do not frighten it, and it bites them. Eight do (the
      * owner's choice, MS-10), even after they have lost one: from `nerve` on it makes off, the sooner the more they are; only a crowd (`holdAt`) holds it long enough
      * to kill it. The estimate is about driving it off.
      */
     spider: {
+      rank: 'fearsome',
       ...{ need: 30, killMs: 60_000, danger: 1.2, slip: 1.2, tireMs: 60_000 },
       ...{ holdAt: 3, nerve: 0.233, odds: { few: 0.26, risky: 0.32, good: 0.5 } },
     },

@@ -85,7 +85,7 @@ export interface GardenSources {
   /** The player's squads, and the one planned (MS-05b). */
   readonly squads: () => SquadsShown;
   /** The guard posts (MS-10). */
-  readonly posts: () => readonly PostInfo[];
+  readonly posts?: () => readonly PostInfo[];
   /** The player's pheromone trails (MS-06). */
   readonly trails: () => TrailsInfo | null;
   /** How lately ants walked the ground (MS-04): the veil follows it. */
@@ -173,7 +173,7 @@ export class GardenLayer {
     const { plan, squads, selected } = sources.squads();
     this.#marks.syncSquads(plan, squads.filter(isCalm));
     this.#flags.sync(squads.map(flagOf), selected);
-    const posts = sources.posts().filter(({ slot }) => slot > 0);
+    const posts = (sources.posts?.() ?? []).filter(({ slot }) => slot > 0);
     this.#marks.syncPosts(posts);
     this.#posts.sync(posts, null);
     this.#trails.sync(sources.trails());

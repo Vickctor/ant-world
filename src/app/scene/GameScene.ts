@@ -1,3 +1,4 @@
+import type { FoeController } from '@application/controllers/FoeController';
 import type { PreyController } from '@application/controllers/PreyController';
 import type { SelectionController } from '@application/controllers/SelectionController';
 import type { DiggingInfo } from '@application/diggingInfo';
@@ -99,6 +100,8 @@ export interface ClimateSources {
 export interface PreySources {
   readonly snapshots: SnapshotBuffer;
   readonly picked: PreyController;
+  /** The marks over the insects clicked and pointed at. */
+  readonly foes?: FoeController;
 }
 
 /**
@@ -148,11 +151,8 @@ export class GameScene {
   ) {
     this.#climate = climate;
     this.#sources = {
-      ...{ food, aphids, marks },
-      ...(climate.sight ? { sight: climate.sight } : {}),
-      waste: () => climate.waste(),
+      ...{ ...climate, food, aphids, marks },
       trails: () => climate.trails?.() ?? null,
-      posts: () => climate.posts?.() ?? [],
       squads: () => climate.squads?.() ?? NO_SQUADS,
     };
     this.#ants = ants;
@@ -167,7 +167,7 @@ export class GameScene {
       haze: [GARDEN_HAZE.r, GARDEN_HAZE.g, GARDEN_HAZE.b],
     });
     this.#prey = prey
-      ? new PreyLayer(loader, this.#antColors, prey.snapshots, prey.picked, CROWD_LOD)
+      ? new PreyLayer(loader, this.#antColors, prey.snapshots, prey.picked, CROWD_LOD, prey.foes)
       : null;
     if (this.#prey) this.#garden.object.add(this.#prey.object);
     const crowds = [this.#sliceAnts, this.#sliceQueen];
@@ -214,10 +214,10 @@ export class GameScene {
     return this.#selection.pick(ndcX, ndcY);
   }
 
-  /** The id of the insect drawn at (ndcX, ndcY) in the garden, or −1 (MS-08). */
-  pickPrey(ndcX: number, ndcY: number): number {
+  /** The id of the garden's insect at (ndcX, ndcY), or −1; `aiming` a squad reaches farther. */
+  pickPrey(ndcX: number, ndcY: number, aiming = false): number {
     if (this.#switcher.switching || this.#switcher.visible !== 'garden') return -1;
-    return this.#prey?.pick(this.root.camera, ndcX, ndcY, this.#heightPx) ?? -1;
+    return this.#prey?.pick(this.root.camera, ndcX, ndcY, this.#heightPx, aiming) ?? -1;
   }
 
   /**
@@ -297,6 +297,7 @@ export class GameScene {
     this.#selection.update(dt);
     if (garden) this.#prey?.lead(this.#gardenRig, dt);
     this.#switcher.apply();
+    this.#prey?.placeSigns(garden ? this.root.camera : null, this.#heightPx);
     this.#foodPollS += dt;
     if (this.#foodPollS >= FOOD_POLL_S) {
       this.#foodPollS = 0;

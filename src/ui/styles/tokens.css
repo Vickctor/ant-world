@@ -11,11 +11,12 @@
   --ink-soft: #5c4f3f;
   --ink-faint: #8a7b66;
 
-  /* Accents: stamp red, leaf green, water blue, honey */
+  /* Accents: stamp red, leaf green, water blue, honey, ember */
   --stamp: #a33b2b;
   --leaf: #4f6b3a;
   --water: #3f6f8f;
   --honey: #c7902e;
+  --ember: #b8602a;
 
   /* Dark backdrop (placeholder until the 3D scene) */
   --desk: #6b4f36;

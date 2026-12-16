@@ -14,6 +14,7 @@ import { useViewModel } from '../hooks/useViewModel';
 import { formatInteger } from '../i18n/format';
 import { t } from '../i18n/t';
 import { AlarmSection, type AlarmSectionProps } from './AlarmSection';
+import { HuntProgress } from './HuntProgress';
 import { PostSection, type PostSectionProps } from './PostSection';
 import styles from './SquadPanel.module.css';
 import { TrailSection, type TrailSectionProps } from './TrailSection';
@@ -137,7 +138,10 @@ function Card(props: { squad: SquadCard; onSelect: () => void; onDisband: () => 
           })}
         </span>
         {squad.odds !== null && <span className={styles.doing}>{oddsText(squad.odds)}</span>}
-        {squad.selected && <span className={styles.order}>{t('squads.selected')}</span>}
+        {squad.stage !== null && <HuntProgress squad={squad} stage={squad.stage} />}
+        {squad.selected && squad.doing !== 'fighting' && (
+          <span className={styles.order}>{t('squads.selected')}</span>
+        )}
       </button>
       <button
         type="button"

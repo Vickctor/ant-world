@@ -14,7 +14,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 
 ## Hol tartunk
 
-**64 lépés kész a 97-ből, 33 van hátra az MVP-ig.** A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
+**65 lépés kész a 98-ból, 33 van hátra az MVP-ig.** A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
 
 | Mérföldkő | Kész | Hátra | Állapot |
 | --- | --- | --- | --- |
@@ -22,7 +22,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 | [M1 Élő kert](#m1--élő-kert-kész-fészekkel) | 12 | 0 | kész |
 | [M2 Kolónia, idő, fejlődés](#m2--kolónia-idő-fejlődés) | 21 | 0 | kész |
 | [M3 Ásó kolónia](#m3--ásó-kolónia) | 7 | 2 | a maradék az MS után jön |
-| [MS Stratégia](#ms--stratégia) | 13 | 20 | **folyamatban** |
+| [MS Stratégia](#ms--stratégia) | 14 | 20 | **folyamatban** |
 | [M4 Évszakok és alapítás](#m4--évszakok-és-alapítás) | 0 | 6 | az M3 maradéka után |
 | [M5 Hang, PWA, csiszolás → MVP](#m5--hang-pwa-csiszolás--mvp) | 0 | 5 | az utolsó |
 
@@ -610,6 +610,10 @@ A sorrend 2026-12-16-án változott ([ADR-0063](adr/0063-gyulekezo-a-szabad-hang
   - Elfogadás: az összecsapás szabálya lépésméret-független (teszt); a `pnpm balance` görbéi a vadászattal is értelmesek.
   - Kipróbálás: kis csapattal kudarcot vallasz egy hernyón, nagy csapattal elejted.
   - Eredmény ([ADR-0066](adr/0066-vadaszat-osztagokkal.md)): `HuntSystem`, `Struggle`, `HuntEnding`, `Hunting`; esélybecslés a csúszka mellett; négy tetemmodell; séma 33.
+- [x] **MS-09b Az ellenfelek jelölése és az osztag esélye** · `ms-09b-foe-odds` (a tulajdonos kérésére beszúrva)
+  - Kijelölt osztaggal egy rovarra mutatva mondat jelenik meg az esélyről, és ha kevesen vannak, a tanácsolt létszám. Kattintásra 1–4 hangyarágó és egy becenév jelzi, milyen kemény ellenfél. A rovar kártyájáról bármelyik meglévő osztag támadhat; az osztag kártyája mutatja a harc szakaszait, a rovar erejét és a kiesetteket.
+  - Kipróbálás: kis osztaggal egy rovarra mutatsz, és „Szinte esélytelen” áll fölötte; rákattintasz egy rovarra osztag nélkül, és látszik a nehézsége.
+  - Eredmény ([ADR-0072](adr/0072-ellenfelek-jelolese-es-eselye.md)): `FoePresenter`, `FoeController`, `ScreenAnchor`, `FoePointer`, `FoeSigns`, `FoeJaws`, `Attackers`, `HuntProgress`; a séma nem változik.
 - [x] **MS-11 Portyázó pók** · `ms-11-wolf-spider`
   - Ritka, nagy tétű esemény: a pók bejárja a kertet, és magányos hangyákat kap el. A kinti hangyák, az MS-10 után az őrök észreveszik (a játék 1×-re lassít, hírsor szól); nagy csapat elűzi. Modell, animáció, forrás.
   - Távolléti pár: távollétben legfeljebb néhány dolgozó vész el, a királynő soha.

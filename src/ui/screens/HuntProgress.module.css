@@ -1,0 +1,49 @@
+.progress {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: var(--space-1) 0;
+}
+
+.stages {
+  display: flex;
+  gap: 3px;
+}
+
+.stage {
+  flex: auto;
+  padding-top: 3px;
+  font-size: 0.68rem;
+  text-align: center;
+  color: var(--ink-faint);
+  border-top: 3px solid var(--paper-edge);
+}
+
+.stage[data-at="past"] {
+  color: var(--ink-soft);
+  border-color: var(--leaf);
+}
+
+.stage[data-at="now"] {
+  font-weight: 700;
+  color: var(--stamp);
+  border-color: var(--stamp);
+}
+
+.strength {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-xs);
+}
+
+.strength meter {
+  flex: 1;
+  height: 0.6rem;
+}
+
+.lost {
+  font-size: var(--text-xs);
+  font-weight: 700;
+  color: var(--stamp);
+}

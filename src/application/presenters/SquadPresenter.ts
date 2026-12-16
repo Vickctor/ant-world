@@ -19,6 +19,10 @@ export type SquadTarget = FoodKind | PreyKind | 'place';
  */
 export type SquadDoing = 'going' | 'guarding' | 'hauling' | 'stalking' | 'fighting' | SquadRest;
 
+/** The stages of a hunt, in order: on its way, closing in, the fight, carrying the meat home. */
+export const HUNT_STAGES = ['going', 'stalking', 'fighting', 'hauling'] as const;
+export type HuntStage = (typeof HUNT_STAGES)[number];
+
 /** A squad's card. */
 export interface SquadCard {
   readonly slot: number;
@@ -29,6 +33,12 @@ export interface SquadCard {
   readonly doing: SquadDoing;
   /** What it can expect of the insect it hunts; null when it hunts none. */
   readonly odds: HuntOdds | null;
+  /** How far its hunt is; null when it hunts none, or rests. */
+  readonly stage: HuntStage | null;
+  /** The strength the insect has left (whole %); null when it hunts none. */
+  readonly strength: number | null;
+  /** The ants lost in this hunt. */
+  readonly lost: number;
   readonly selected: boolean;
 }
 
@@ -187,7 +197,17 @@ function cardOf(squad: SquadInfo, selected: boolean, oddsOf: OddsOf): SquadCard 
   const ants = members.length;
   const target = prey ?? food ?? 'place';
   const odds = prey ? oddsOf(prey, ants) : null;
-  return { slot, target, ants, arrived, loads, doing: doingOf(squad), odds, selected };
+  const doing = doingOf(squad);
+  const strength = squad.vigour === null ? null : Math.ceil(squad.vigour * 100);
+  const hunt = { stage: stageOf(squad, doing), strength, lost: squad.lost };
+  return { slot, target, ants, arrived, loads, doing, odds, ...hunt, selected };
+}
+
+/** Carrying a hunted insect's meat is the hunt's last stage. */
+function stageOf({ prey, food }: SquadInfo, doing: SquadDoing): HuntStage | null {
+  const meat = food?.startsWith('prey') ?? false;
+  if (meat && (doing === 'going' || doing === 'hauling')) return 'hauling';
+  return prey ? (HUNT_STAGES.find((stage) => stage === doing) ?? null) : null;
 }
 
 function doingOf({ rest, food, prey, attacking, arrived, loads, members }: SquadInfo): SquadDoing {

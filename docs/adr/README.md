@@ -75,6 +75,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0069](0069-felderites-es-rejtett-elelem.md) | Felderítés és rejtett élelem: a gyűjtők csak a fészek közelében keresnek, a rovar és az élelem látszásig rejtve, visszatérő fátyol (séma 36) | Elfogadva (MS-04) |
 | [0070](0070-feromonut.md) | Feromonút: rajzolt út a bejárattól, amit szabad hangyák raknak le; a teherrel járók erősítik, gyorsít és vonz, az eső elmossa (séma 37) | Elfogadva (MS-06) |
 | [0071](0071-orseg-es-orhelyek.md) | Őrség és őrhelyek: közös létszám egyenlően elosztva, 8 őr elűzi a pókot, a kevesebb hazaüzen; osztagba hívhatók (séma 38) | Elfogadva (MS-10) |
+| [0072](0072-ellenfelek-jelolese-es-eselye.md) | Az ellenfelek nehézsége rágókkal és becenévvel, kattintásra; az osztag esélye rámutatva; támadás a rovar kártyájáról, a harc szakaszai az osztag kártyáján | Elfogadva (MS-09b) |
 
 ## Sablon
 

@@ -1,7 +1,12 @@
 import type { PreyKind } from '../prey/PreyBalance';
 
+export const FOE_RANKS = ['easy', 'medium', 'hard', 'fearsome'] as const;
+/** How tough an opponent an insect is, whoever goes against it; shown with one to four jaws. */
+export type FoeRank = (typeof FOE_RANKS)[number];
+
 /** How hard an insect is to hunt (content/balance/hunt.ts explains each number). */
 export interface QuarryBalance {
+  readonly rank: FoeRank;
   readonly need: number;
   readonly killMs: number;
   readonly danger: number;
@@ -53,6 +58,12 @@ export function huntOdds(kind: PreyKind, ants: number, balance: HuntBalance): Hu
   if (strength < few) return 'few';
   if (strength < risky) return 'risky';
   return strength < good ? 'good' : 'sure';
+}
+
+/** The fewest ants of the usual size with a good chance against an insect of `kind`. */
+export function antsForGoodOdds(kind: PreyKind, balance: HuntBalance): number {
+  const quarry = balance.kinds[kind];
+  return Math.ceil(quarry.need * (quarry.odds ?? balance.odds).risky);
 }
 
 export const HUNT_OUTCOMES = [

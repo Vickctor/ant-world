@@ -41,6 +41,8 @@ import { RENDER_QUALITY } from '@view3d/gfx/QualityTier';
 import { type RenderBackend, RendererFactory } from '@view3d/gfx/RendererFactory';
 import type { WebGPURenderer } from '@view3d/gfx/three';
 import { type DragTool, firstTool } from './CameraInput';
+import { DigPointer } from './DigPointer';
+import { FoePointer } from './FoePointer';
 import { GameScene, type PreySources } from './GameScene';
 import { PostPointer } from './PostPointer';
 import { SquadPointer } from './SquadPointer';
@@ -130,9 +132,11 @@ export class GameView {
   #stopDig: Unsubscribe = () => {};
   #stopSquads: Unsubscribe = () => {};
   #stopGuards: Unsubscribe = () => {};
+  readonly #digPointer: DigPointer;
   readonly #squadPointer: SquadPointer;
   readonly #postPointer: PostPointer;
   readonly #trailPointer: TrailPointer;
+  readonly #foePointer: FoePointer;
   #settle: () => void = () => {};
   /**
    * Settles once the first frame is drawn (shaders compiled), or the view failed: the game
@@ -144,10 +148,12 @@ export class GameView {
 
   constructor(input: GameViewInput) {
     this.#input = input;
+    this.#digPointer = new DigPointer(input.dig, () => this.#scene);
     this.#squadPointer = new SquadPointer(input.squads, input.selection);
     this.#postPointer = new PostPointer(input.guards);
     this.#trailPointer = new TrailPointer(input.drawing, () => this.#scene);
-    this.dragTool = firstTool(this.#trailPointer, this.#digTool);
+    this.#foePointer = new FoePointer(input.prey.foes, input.squads, () => this.#scene);
+    this.dragTool = firstTool(this.#trailPointer, this.#digPointer);
     this.#soil = new SoilMeshSync(
       input.nest,
       new ChunkLayout(input.nest, NEST_SLICE.chunkVoxels),
@@ -297,9 +303,9 @@ export class GameView {
   readonly hover = (ndcX: number, ndcY: number): HoverCursor => {
     const scene = this.#scene;
     if (!scene) return '';
-    if (this.#input.dig.armed) return this.#aimDig(scene, ndcX, ndcY);
-    const drawing = this.#trailPointer.hover(ndcX, ndcY);
-    if (drawing) return drawing;
+    this.#foePointer.hover(ndcX, ndcY);
+    const tooled = this.#digPointer.hover(ndcX, ndcY) ?? this.#trailPointer.hover(ndcX, ndcY);
+    if (tooled) return tooled;
     const { tool } = this.#input.directives;
     if (tool) {
       scene.aimMark(tool, ndcX, ndcY, this.#input.markRadiusMm);
@@ -317,12 +323,6 @@ export class GameView {
     return over ? 'pointer' : '';
   };
 
-  #aimDig(scene: GameScene, ndcX: number, ndcY: number): HoverCursor {
-    const voxel = scene.pickVoxel(ndcX, ndcY);
-    scene.aimDig(voxel ? this.#input.dig.aimAt(voxel[0] ?? 0, voxel[1] ?? 0) : null);
-    return voxel ? 'crosshair' : 'not-allowed';
-  }
-
   #overFood(scene: GameScene, ndcX: number, ndcY: number): boolean {
     const point = scene.pickGround(ndcX, ndcY);
     return point !== null && this.#input.squads.overFood(point[0] ?? 0, point[1] ?? 0);
@@ -334,34 +334,9 @@ export class GameView {
     return (this.#input.chambers?.at(voxel[0] ?? 0, voxel[1] ?? 0) ?? null) !== null;
   }
 
-  /**
-   * The chamber tool (M3-02): armed, the chamber's outline follows the pointer over the slice's
-   * cut face, and letting go of a press marks it there.
-   */
-  readonly #digTool: DragTool = {
-    begin: (ndcX, ndcY) => {
-      const scene = this.#scene;
-      const voxel = scene?.pickVoxel(ndcX, ndcY);
-      if (!scene || !voxel || !this.#input.dig.begin(voxel[0] ?? 0, voxel[1] ?? 0)) return false;
-      scene.aimDig(this.#input.dig.draft);
-      return true;
-    },
-    move: (ndcX, ndcY) => {
-      const scene = this.#scene;
-      const voxel = scene?.pickVoxel(ndcX, ndcY);
-      if (!scene || !voxel) return;
-      this.#input.dig.drag(voxel[0] ?? 0, voxel[1] ?? 0);
-      scene.aimDig(this.#input.dig.draft);
-    },
-    end: (ndcX, ndcY) => {
-      this.#digTool.move(ndcX, ndcY);
-      this.#input.dig.finish();
-      this.#scene?.aimDig(null);
-    },
-  };
-
   /** The pointer left the scene: no mark preview. */
   readonly leave = (): void => {
+    this.#foePointer.leave();
     this.#scene?.aimMark(null);
     this.#scene?.aimDig(null);
   };
@@ -376,6 +351,7 @@ export class GameView {
     const dt = this.#lastFrameMs < 0 ? 0 : (nowMs - this.#lastFrameMs) / 1_000;
     this.#lastFrameMs = nowMs;
     this.#soil.update();
+    this.#foePointer.frame(dt);
     scene.update(dt, this.#input.antBlend());
     this.#post.render(renderer, scene.root.scene, scene.root.camera);
   };

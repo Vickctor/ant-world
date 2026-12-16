@@ -17,7 +17,10 @@ const SQUAD: SquadInfo = {
   radiusMm: 25,
   food: null,
   prey: null,
+  preyId: null,
   attacking: false,
+  vigour: null,
+  lost: 0,
   members: [7, 8, 9],
   arrived: 1,
   loads: 0,
@@ -182,5 +185,28 @@ describe('the squads’ news', () => {
     expect(model().rejection).toBe('avoided');
     controller.aimAtFood(50, 50);
     expect(model().rejection).toBeNull();
+  });
+});
+
+describe('a hunt on the squad’s card', () => {
+  const stageOf = (changes: Partial<SquadInfo>) => {
+    const { model } = setup(20, [{ ...SQUAD, prey: 'beetle', preyId: 48, vigour: 1, ...changes }]);
+    return model().squads[0];
+  };
+
+  it('goes from the way there to the meat carried home', () => {
+    expect(stageOf({ arrived: 0 })?.stage).toBe('going');
+    expect(stageOf({ arrived: 1 })?.stage).toBe('stalking');
+    const fight = stageOf({ attacking: true, vigour: 0.414, lost: 2 });
+    expect(fight).toMatchObject({ stage: 'fighting', strength: 42, lost: 2 });
+    const meat = { prey: null, preyId: null, vigour: null, food: 'preyBeetle' } as const;
+    expect(stageOf({ ...meat, arrived: 0 })).toMatchObject({ stage: 'hauling', strength: null });
+  });
+
+  it('has no stage in the nest, for other food, or at a bare place', () => {
+    expect(stageOf({ rest: 'weather' })?.stage).toBeNull();
+    const none = { prey: null, preyId: null, vigour: null };
+    expect(stageOf({ ...none, food: 'apple' })?.stage).toBeNull();
+    expect(stageOf(none)?.stage).toBeNull();
   });
 });

@@ -1,5 +1,6 @@
 import type { NameOffers, NewGameChoice } from '@application/newGame';
 import { App, type AppProps } from '@ui/App';
+import { FoeSigns } from '@ui/screens/FoeSigns';
 import type { ReactNode } from 'react';
 import { DebugPanel } from './debug/DebugPanel';
 import type { GameContainer } from './GameContainer';
@@ -50,7 +51,14 @@ export function GameScreen(props: GameScreenProps) {
           difficulty: game.port.query({ type: 'Game' }).difficulty,
           onStart: props.onNewGame,
         }}
-        scene={scene}
+        scene={
+          picking && (
+            <>
+              {scene}
+              <FoeSigns signs={game.foes.presenter} controller={game.foes.controller} />
+            </>
+          )
+        }
       />
       {game.debug && (
         <DebugPanel
@@ -82,6 +90,10 @@ function nestProps(
       onHunt: (id) => {
         game.prey.controller.close();
         game.squads.controller.aimAtPrey(id);
+      },
+      onAttack: (slot, id) => {
+        game.prey.controller.close();
+        game.squads.controller.attack(slot, id);
       },
     },
     suggestion: { source: game.journal.chamberSuggestion, ...dig },
