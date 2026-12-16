@@ -1,7 +1,7 @@
 /**
  * The colony card's gauges explained (M2-07e, ADR-0045): what the journal sees, since when,
- * what it may lead to, what may cause it ("lehetséges ok" where the model only suspects it),
- * and what the player can do.
+ * what moves it (MS-01d), what it may lead to, what may cause it ("lehetséges ok" where the
+ * model only suspects it), and what the player can do.
  */
 export const HU_GAUGES = {
   open: '{need}: mit jelent?',
@@ -19,7 +19,18 @@ export const HU_GAUGES = {
   cause: 'Mi lehet az oka',
   possible: 'lehetséges ok',
   advice: 'Mit tehetsz',
-  fine: 'A mérő rendben van, nincs teendőd vele.',
+  fine: 'A mérő rendben van, most nincs teendőd vele.',
+  moves: 'Mitől változik',
+  movedBy: {
+    sugar:
+      'A mézharmat, a gyümölcs és a morzsa tölti. Minden hangya fogyasztja; aki pihen, kevesebbet.',
+    protein: 'Főleg az elhullott rovarok töltik. A lárvák és a petéző királynő fogyasztják.',
+    water:
+      'A hangyák a kamrák nedves földjéből isznak, a többit a harmat és az esőcseppek adják. Ha kevés az eső, a föld kiszárad. Szárazságban és kánikulában többet isznak, és harmat sincs.',
+    humidity:
+      'Azt mutatja, milyen nedves a föld a petéknél és a lárváknál. Az eső nedvesíti, aztán lassan szárad; mélyebben tovább nedves marad.',
+    cleanliness: 'Az ételmaradék, a romlott fehérje és a holtak rontják, a takarítók javítják.',
+  },
   causes: {
     storeFull: 'Megtelt a készletkamra: a hangyák nem tudnak többet eltenni.',
     rain: 'Esik: a gyűjtők a fészekben várják ki.',
@@ -50,12 +61,22 @@ export const HU_GAUGES = {
   },
   tips: {
     digStore: 'Jelölj ki új készletkamrát a fészekben.',
-    raiseForage: 'Állíts nagyobb gyűjtő-részt a munkamegosztásban.',
-    raiseTend: 'Több levéltetű-gondozó több mézharmatot hoz.',
+    raiseForage: 'Ossz be több hangyát gyűjtésre a munkamegosztásban.',
+    raiseTend: 'Ossz be több hangyát levéltetű-gondozásra: ők hozzák a mézharmatot.',
     gatherMark: 'Jelölj meg gyűjtőhelyet a kertben, ahol élelmet látsz.',
-    waitRain:
-      'Vizet az eső és a harmat hoz; addig a kolónia magától a nedvesebb kamrába viszi a fiókákat.',
-    raiseClean: 'Állíts nagyobb takarító-részt a munkamegosztásban.',
+    rally: 'Küldj gyülekezőt egy nagy falathoz: a szabad hangyák gyorsabban behordják.',
+    digDeeper:
+      'Jelölj ki mélyebb készlet- vagy fiókakamrát, még a szárazság előtt: lent nedvesebb a föld, így tovább tart a víz.',
+    dewWalk:
+      'Napkelte körül a kint járó hangyák harmatot isznak. Ha többen járnak kint, kicsit több víz jut haza.',
+    restMore:
+      'Hagyj több hangyát szabadon: aki pihen, kevesebbet iszik. Ez csak kicsit lassítja a fogyást.',
+    gatherDrops:
+      'Eső után pár óráig vízcseppek vannak a kertben: küldj értük gyűjtőket vagy gyülekezőt.',
+    digDeepBrood:
+      'Jelölj ki mélyebb fiókakamrát: a dajkák maguktól a nedvesebb kamrába viszik a petéket és a lárvákat.',
+    waitRain: 'A talajt csak az eső nedvesíti át; az előrejelzés hat órára előre mutatja.',
+    raiseClean: 'Ossz be több hangyát takarításra a munkamegosztásban.',
   },
   news: '{need}: {level}. Kattints a mérőre, hogy lásd, mi lehet az oka.',
   dismiss: 'Rendben',

@@ -563,6 +563,9 @@ A sorrend 2026-12-16-án változott ([ADR-0063](adr/0063-gyulekezo-a-szabad-hang
 
 ### Vadászat és első veszély
 
+- [x] **MS-01d A mérők magyarázata: mit tehetsz** · `ms-01d-gauge-advice` (a tulajdonos kérése, 2026-12-16)
+  - Minden mérő buboréka elmondja, mitől változik, és hogyan hat rá a játékos, akkor is, ha a mérő rendben van. A víznél az esőre várás helyett valódi teendők ([ADR-0045](adr/0045-statisztika-es-meromagyarazat.md)).
+  - Kipróbálás: kattints a Víz mérőre derült időben, majd a debug panelen rögzített szárazságban: a harmat helyett a pihentetést ajánlja.
 - [ ] **MS-08 Élő zsákmány** · `ms-08-prey`
   - Négy kis élő rovar (a tulajdonos választása: hernyó, poloskalárva, katicalárva, termesz vagy kis bogár; a forrás nélküli párosítást egyszerűsítésként jelöljük), saját mozgással és meneküléssel; modell és animáció; amíg nincs felderítés (MS-04), mindig látszik.
   - Kipróbálás: a kertben mászkál egy hernyó, és a hangyák még nem bántják.

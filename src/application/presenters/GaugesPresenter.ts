@@ -5,11 +5,11 @@ import type { ShareKind } from '@domain/labor/WorkKind';
 import type { GaugeInfo, GaugeLevel } from '../queries/gaugeAnswers';
 import type { SimulationPort } from '../SimulationPort';
 import {
+  adviceFor,
   type CauseFacts,
   CERTAIN_CAUSES,
   causeMask,
   causesOf,
-  GAUGE_ADVICE,
   type GaugeAdvice,
   type GaugeCause,
 } from './gaugeCauses';
@@ -29,6 +29,7 @@ export interface GaugeNote {
   readonly dot: boolean;
   /** The causes that hold now; `certain` where the model itself makes them. */
   readonly causes: readonly { readonly cause: GaugeCause; readonly certain: boolean }[];
+  /** What the player can do about it; a fine gauge has it too (MS-01d). */
   readonly advice: readonly GaugeAdvice[];
 }
 
@@ -82,10 +83,14 @@ export class GaugesPresenter extends Presenter<GaugesViewModel> {
     const masks = info.gauges.map((g) => causeMask(g.kind, facts, GAUGE_BALANCE.causes));
     const dots = info.gauges.map((g) => this.#dot(g));
     const ago = info.gauges.map((g) => now - g.since > LONG_AGO_MS);
-    const key = `${info.version}|${masks.join()}|${dots.join()}|${ago.join()}|${kid}`;
+    const key = `${info.version}|${masks.join()}|${dots.join()}|${ago.join()}|${kid}|${facts.dryNow}`;
     if (key === this.#key) return previous;
     this.#key = key;
-    const notes = info.gauges.map((g, k) => note(g, masks[k] ?? 0, dots[k] ?? false, ago[k]));
+    const notes = info.gauges.map((g, k) => {
+      const mask = masks[k] ?? 0;
+      const advice = adviceFor(g.kind, mask, facts.dryNow, g.level === 'urgent');
+      return note(g, mask, advice, dots[k] ?? false, ago[k]);
+    });
     return { notes, news: newsOf(notes), kid };
   }
 
@@ -119,10 +124,14 @@ export class GaugesPresenter extends Presenter<GaugesViewModel> {
   }
 }
 
-function note(gauge: GaugeInfo, mask: number, dot: boolean, longAgo = false): GaugeNote {
-  const fine = gauge.level === 'fine';
-  const causes = fine ? [] : causesOf(mask);
-  const advice: readonly GaugeAdvice[] = fine ? [] : GAUGE_ADVICE[gauge.kind];
+function note(
+  gauge: GaugeInfo,
+  mask: number,
+  advice: readonly GaugeAdvice[],
+  dot: boolean,
+  longAgo = false,
+): GaugeNote {
+  const causes = gauge.level === 'fine' ? [] : causesOf(mask);
   return {
     kind: gauge.kind,
     level: gauge.level,
@@ -130,8 +139,7 @@ function note(gauge: GaugeInfo, mask: number, dot: boolean, longAgo = false): Ga
     longAgo,
     dot,
     causes: causes.map((cause) => ({ cause, certain: CERTAIN_CAUSES.has(cause) })),
-    // A new store chamber only helps where the ones there are full (M3-02c).
-    advice: advice.filter((tip) => tip !== 'digStore' || causes.includes('storeFull')),
+    advice,
   };
 }
 
