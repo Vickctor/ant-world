@@ -1,6 +1,6 @@
 # ADR-0040: Krónika, királynő-oldal, statisztika, mérőmagyarázat, kamra-adatlap, vadászat és ködös kertrészek
 
-- **Állapot:** Elfogadva
+- **Állapot:** Elfogadva (részben felülírja: [ADR-0060](0060-strategiai-irany-a-kert-mint-ellenfel.md))
 - **Dátum:** 2026-12-15
 
 ## Kontextus

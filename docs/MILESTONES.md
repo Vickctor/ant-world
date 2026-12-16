@@ -1,13 +1,14 @@
 # Hangyavilág – ütemterv az MVP-ig
 
-2026-12-12, a szabadtéri irányhoz igazítva 2026-12-13, az M2-02b és az ADR-0034 lépései beszúrva 2026-12-14, az ADR-0040 lépései 2026-12-15 · 55 lépés, 6 mérföldkő
+2026-12-12, a szabadtéri irányhoz igazítva 2026-12-13, az M2-02b és az ADR-0034 lépései beszúrva 2026-12-14, az ADR-0040 lépései 2026-12-15, az MS mérföldkő (ADR-0060) 2026-12-16 · 92 lépés, 7 mérföldkő
 
 Minden lépés egy ülésnyi munka, a végén kipróbálható állapottal. A sorrend kockázat-első:
 
 1. a technikai mérések és az alapok;
 2. az élő kert egy előre kiásott fészekkel;
 3. az ásás;
-4. az évszakok, a telelés és a dátumfüggő alapítás, mert ezek a legtöbb rendszerre épülnek.
+4. a stratégiai réteg (MS), mert enélkül a játékban nincs elég tennivaló ([ADR-0060](adr/0060-strategiai-irany-a-kert-mint-ellenfel.md)); ez az M3 hátralévő két lépése elé került;
+5. az évszakok, a telelés és a dátumfüggő alapítás, mert ezek a legtöbb rendszerre épülnek.
 
 Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 
@@ -512,6 +513,9 @@ A kert, a kolónia és az irányítás egy előre kiásott fészekkel készül e
   - Beszúrt lépés (a tulajdonos döntése, 2026-12-16): ha egy fiókakamra vagy a raktár megtelik (az M3-02c férőhelyéből és zsúfoltságából), egy hírsor javasolja, hogy a kolónia új kamrát ásna; a helyet a játékos választja. A kolónia magától nem ás.
   - Kipróbálás: sok fiókát adsz hozzá, megjelenik a hírsor, és egy új fiókakamra kijelölése után nem jön újra.
   - Eredmény ([ADR-0059](adr/0059-javaslat-uj-kamrara.md)): `ChamberSuggestionPresenter` és `ChamberSuggestionCard`. A sor gombja a szeletre vált és elindítja a kijelölést; a „Most nem” a következő megtelésig elhallgattatja. Séma marad 28.
+
+A hátralévő két lépés az MS mérföldkő után következik ([ADR-0060](adr/0060-strategiai-irany-a-kert-mint-ellenfel.md)).
+
 - [ ] **M3-03 Távolléti ásás** · `m3-03-away-digging`
   - Az ásás a `ThroughputLabor`-ral a távollét alatt is halad, a kupac is nő.
   - Kipróbálás: egy időugrás után nagyobb a fészek és a kupac.
@@ -519,18 +523,147 @@ A kert, a kolónia és az irányítás egy előre kiásott fészekkel készül e
   - A kolónia maga ássa ki az első kamráját érintetlen talajban; a kész fészkes indulás debug-opció marad.
   - Kipróbálás: új játék érintetlen talajjal.
 
+## MS – Stratégia
+
+Beszúrt mérföldkő a tulajdonos döntése szerint (2026-12-16, [ADR-0060](adr/0060-strategiai-irany-a-kert-mint-ellenfel.md)): a játék stratégiai irányt kap, a kert az ellenfél. Az M3 hátralévő lépései és az M4 elé kerül. Ágnév: `ms-<sorszám>-<rövid-név>`.
+
+A lépések a lenti sorrendben készülnek; a sorszám csak azonosító. A tulajdonos döntése (2026-12-16) szerint a parancsok a nagyobb kert elé kerültek, mert a mostani kertben is működnek.
+
+Minden lépésre igaz:
+
+- a számokat, küszöböket és a valós biológiai forrásokat a lépés elején, a tulajdonos döntéseivel rögzítjük;
+- gyerekmódban senki nem pusztul el, a veszély csak elűz vagy feltart;
+- az új szabálynak távolléti párja van; ahol a távollét szándékosan enyhébb (ragadozó, harc), azt külön teszt és az összefoglaló egy mondata mutatja.
+
+### Idő
+
+- [ ] **MS-01 Sebesség és szünet** · `ms-01-speed`
+  - A HUD-on szünet, 1×, 5×, 20×; szünetben is adható parancs (a tick határán érvényesül). A debug panel sebessége erre épül.
+  - Döntés ebben a lépésben (ADR): hogyan viszonyul a gyorsított kerti óra a fali időhöz, és hogyan marad a véletlen világ (élelem, időjárás) azonos élőben és távollétben.
+  - Elfogadás: 20×-on 300 hangyával a tick a kereten belül marad, vagy a legnagyobb fokozat a mért számhoz igazodik; a gyorsított és a normál futás állapot-hashe azonos kerti időpontban egyezik.
+  - Kipróbálás: 20×-ra kapcsolsz, és percek alatt kikel egy dolgozó; szünetben kijelölsz egy kamrát.
+
+### Parancsok
+
+- [ ] **MS-05 Gyülekező** · `ms-05-rally`
+  - `Rally` parancs: kattintás egy helyre vagy célpontra, három csapatméret; a kolónia választ hangyákat (kor és közelség szerint), a gyülekező lejár vagy visszavonható. A „mindenki ide” riadó ennek a legnagyobb fokozata, a tartalékot is kiküldi.
+  - Kipróbálás: nagy csapatot küldesz egy almaszeletre, és gyorsabban hordják be.
+- [ ] **MS-04 Felderítés és rejtett élelem** · `ms-04-scouting`
+  - A terep látszik, de az élelem csak akkor, ha felderítő megtalálta; a megtalált dolgok ismerete mentett. A felderítés aránya (már van a csúszkán) valódi döntés lesz; az ismeretlen területet halvány jelölés mutatja.
+  - Távolléti pár: a megtalálás esélye a felderítők számából (szabály).
+  - Kipróbálás: nullára húzod a felderítést, és nem jelenik meg új élelem; felhúzod, és sorra előkerülnek.
+- [ ] **MS-07 Riadók** · `ms-07-alarms`
+  - „Mindenki haza”, „Bejárat lezárása” (földdel eltömik, a kupackészletből; ez az M4-03 `SealEntrance` parancsa, ide előrehozva) és „Fiókák mentése” (a legmélyebb fiókakamrába); mindegyik lehűlési idővel és látható költséggel (áll a munka).
+  - Kipróbálás: eső előtt hazahívod a kolóniát, és lezáratod a bejáratot.
+- [ ] **MS-06 Feromonút** · `ms-06-trails`
+  - A felszínre húzással rajzolt út: a rajta járó hangya gyorsabb, és ezt az utat választja. Használat nélkül halványul, az eső elmossa; az erőssége látszik.
+  - Távolléti pár: az út az útidőt rövidíti, amíg él.
+  - Kipróbálás: utat rajzolsz a levéltetvekhez, és a fejők arra járnak; eső után eltűnik.
+
+### Nagyobb kert
+
+- [ ] **MS-02 Mérés: nagyobb kert** · `ms-02-garden-size-spike`
+  - A `/?spike=garden` mérőjelenet kb. 1 × 1 m-es kerttel: képkockaidő, navigációs rács (200 × 200 cella), útkeresés, fű, mentésméret; mindkét háttérrel.
+  - Eredmény: ADR a kert végleges méretéről és a fokozatokról; ha az 1 × 1 m nem fér a keretbe, kisebb méret.
+  - Kipróbálás: megnyitod a mérőjelenetet, és visszajelzed a kijelző számait.
+- [ ] **MS-03 Nagyobb kertfolt** · `ms-03-larger-garden`
+  - A játék kertje az MS-02 mérete szerint: terep, kellékek, növények, az élelem szórása, a kamera határai; a régi mentések kertje a közepére kerül.
+  - Kipróbálás: a kamera messzebbre mozog, és a távoli élelemért hosszabb az út.
+
+### Vadászat és veszély
+
+- [ ] **MS-08 Élő zsákmány** · `ms-08-prey`
+  - Két-három kis élő rovar (a fajtákat forrásból ellenőrizzük), saját mozgással és meneküléssel; modell és animáció; csak felderítve látszik.
+  - Kipróbálás: a kertben mászkál egy hernyó, és a hangyák még nem bántják.
+- [ ] **MS-09 Vadászat** · `ms-09-hunt`
+  - Gyülekező a zsákmányra: az összecsapást a csapat mérete, a nagy dolgozók aránya és a zsákmány ereje dönti el (siker, részleges siker, menekülés). Normál módban valódi veszteség, valósághűben több; a zsákmányt darabonként hordják haza.
+  - Távolléti pár: távollétben a kolónia nem vadászik.
+  - Elfogadás: az összecsapás szabálya lépésméret-független (teszt); a `pnpm balance` görbéi a vadászattal is értelmesek.
+  - Kipróbálás: kis csapattal kudarcot vallasz egy hernyón, nagy csapattal elejted.
+- [ ] **MS-10 Őrség és őrhelyek** · `ms-10-guards`
+  - Nyolcadik arány, az „Őrség”; kijelölhető őrhelyek (bejárat, tetűtelep, út). Az őrök jeleznek, feltartanak és a gyülekezőhöz elsőként csatlakoznak.
+  - Kipróbálás: őrhelyet teszel a pitypanghoz, és az őrök ott állnak.
+- [ ] **MS-11 Portyázó pók** · `ms-11-wolf-spider`
+  - Ritka, nagy tétű esemény: a pók bejárja a kertet, és magányos hangyákat kap el. Az őrök észreveszik (a játék 1×-re lassít, hírsor szól); nagy csapat elűzi. Modell, animáció, forrás.
+  - Távolléti pár: távollétben legfeljebb néhány dolgozó vész el, a királynő soha.
+  - Kipróbálás: megjelenik a pók, hazahívod a gyűjtőket, majd nagy csapattal elűzöd.
+- [ ] **MS-12 Hálószövő pók** · `ms-12-web-spider`
+  - Egy helyen ül, a hálója elzár egy útvonalat; kerülni kell (feromonút, „ezt kerüljétek”), vagy csapattal lebontani a hálót.
+  - Kipróbálás: háló kerül a levéltetvekhez vezető útra, és másik utat rajzolsz.
+- [ ] **MS-13 Lárvaetetés és nagy dolgozók** · `ms-13-larva-feeding`
+  - Állítható, mennyi fehérje megy a lárvákra: sok kis dolgozó gyorsan, vagy kevesebb nagy (erősebb a harcban, többet cipel, többet eszik). A „bőven etetett lárvák” fejlesztés ezt a beállítást nyitja meg. A nagy dolgozó látszik a modellen.
+  - Kipróbálás: bő etetésre állítasz, és a következő nemzedék nagyobb.
+- [ ] **MS-14 Csapatvezetők** · `ms-14-leaders`
+  - Egy kedvenc hangya egy gyülekező élére állítható; tapasztalatot gyűjt (mentve), a csapata jobban teljesít; elveszhet, és a krónika megemlékezik róla.
+  - Kipróbálás: a kedvenced vezet egy vadászatot, és a kártyáján nő a tapasztalata.
+
+### Építés és terjeszkedés
+
+- [ ] **MS-15 Fedett út** · `ms-15-covered-trail`
+  - Földből épített védett folyosó egy feromonút fölé: véd az esőtől és a póktól, nem mosódik el. Az anyag a kupackészlet; az építés a meglévő építkezési munkával (`BarnBuilding` mintájára) halad, távollétben is.
+  - Kipróbálás: fedett utat kérsz a pitypanghoz, és a fejők esőben is járnak.
+- [ ] **MS-16 Védősánc és előretolt raktár** · `ms-16-rampart-depot`
+  - A sánc a bejárat körül magasított kráter eső és behatoló ellen; az előretolt raktár lerakóhely a kertben, ahonnan a falat később kerül a fészekbe (rövidebb forduló, de romolhat és el is rabolhatják).
+  - Kipróbálás: raktárat teszel egy távoli almaszelet mellé, és gyorsabban fogy.
+- [ ] **MS-17 Második bejárat** · `ms-17-second-entrance`
+  - A szeletből a felszínre ásott új kijárat a kert egy másik pontján; a navigáció és a kupac mindkettőt kezeli.
+  - Kockázat: a szelet vékony (12 mm), ezért a bejárat csak a szelet vonalában lehet; ha ez túl szűk, a lépés elején újratervezzük.
+  - Kipróbálás: második bejáratot jelölsz, és a hangyák a közelebbin járnak ki.
+- [ ] **MS-18 Tetűfarmok** · `ms-18-aphid-farms`
+  - Több növény, több telep (az M2-08b áthordásával), mindegyik saját istállóval és őrhellyel; a telepek adatlapja és hozama.
+  - Kipróbálás: három telepet tartasz fenn, és a cukor már nem szűk.
+- [ ] **MS-19 Kertrészek I** · `ms-19-garden-areas`
+  - Az első kertrész a kertfolt szélén túl: a felderítők megtalálják az átjárót, utat kell odavezetni, és egy fejlesztési projekt nyitja meg. Saját talaj, élelem és veszély; a jellegét a lépés elején döntjük el.
+  - Kipróbálás: megnyitod az első kertrészt, és új fajta élelmet találsz.
+- [ ] **MS-20 Kertrészek II** · `ms-20-garden-areas-2`
+  - A második és a harmadik kertrész, mindegyik más kockázattal és jutalommal.
+  - Kipróbálás: választanod kell, melyik kertrészt nyitod meg előbb.
+
+### Célok és győzelem
+
+- [ ] **MS-21 Fejlesztési ágak** · `ms-21-upgrade-tree`
+  - 15–20 valósághű fejlesztés négy ágban (gazdaság, védelem, vadászat, fészek); egy ágban haladva a többi drágul. A lista és a források a lépés elején; ha a tartalom túl sok, kettébontjuk.
+  - Kipróbálás: két játékban két különböző ágat építesz ki.
+- [ ] **MS-22 Küldetések** · `ms-22-missions`
+  - Egyszerre 2–3 nyitott cél a terepnaplóban, Többlettel vagy megnyíló fejlesztéssel jutalmazva; a sor az alapítástól a nászrepülésig vezet. A megfigyelések megmaradnak mellette.
+  - Kipróbálás: teljesítesz egy küldetést, és megnyílik egy fejlesztés.
+- [ ] **MS-23 Nagy események** · `ms-23-events`
+  - Ritka, nagy tétű kerti események közös kerete: előjel, lassítás 1×-re, döntés, következmény a krónikában. Az első kettő: felhőszakadás (elönti a bejáratot) és nagy lakoma (lehullott gyümölcs, amire a pók is jön).
+  - Távolléti pár: távollétben enyhített változat.
+  - Kipróbálás: felhőszakadás jön, és a sánc megvédi a fészket.
+- [ ] **MS-24 Szárnyasok nevelése** · `ms-24-alates`
+  - A nászrepülés feltételei (létszám és érett királynő, tartós készletbőség, a szükséges fejlesztések és a nevelőkamra) a királynő oldalán követhetők; ha teljesülnek, a kolónia szárnyas királynőket és hímeket nevel. Modell és animáció.
+  - Kipróbálás: a debug panelen teljesíted a feltételeket, és megjelennek a szárnyas bábok.
+- [ ] **MS-25 Nászrepülés** · `ms-25-nuptial-flight`
+  - Megfelelő időben (meleg, párás, szélcsendes nap eső után) a játékos indítja a kirepülést; a szárnyasokat a felszínen meg kell védeni. Győzelmi naplóoldal, bélyeg, és a kolónia tovább játszható.
+  - Kipróbálás: kivárod a jó időt, elindítod a kirepülést, és megkapod a győzelmi oldalt.
+- [ ] **MS-26 A királynő elvesztése** · `ms-26-queen-loss`
+  - A királynő ragadozótól, beázástól vagy ínségtől is elveszhet. Normál módban a kolónia új királynőt nevelhet, ha van elég fiókája és készlete („egyszerűsítés” jelöléssel és a valós tényállással); valósághű módban a lezáró oldal jön; gyerekmódban a királynő nem veszhet el.
+  - Kipróbálás: a debug panelen elveszted a királynőt, és a kolónia utódot nevel.
+
+### Hangya-mód és lezárás
+
+- [ ] **MS-27 Egyszerű hangya-mód** · `ms-27-ant-mode`
+  - Egy kiválasztott hangya kattintással irányítható, követő kamerával: falatot cipel, levéltetvet fej, csatlakozik egy gyülekezőhöz. Ásás, WASD és falon járó kamera nincs; azok az M7-ben maradnak.
+  - Kipróbálás: átveszed egy gyűjtő irányítását, és behordasz egy magot.
+- [ ] **MS-28 Kiegyensúlyozás III** · `ms-28-balance`
+  - Egy teljes játék az alapítástól a nászrepülésig, módonként, gyorsítva (`pnpm balance` kibővítve): mennyi aktív játék a győzelem, hol unalmas, hol igazságtalan.
+  - Kipróbálás: végigjátszol egy kolóniát a nászrepülésig.
+
 ## M4 – Évszakok és alapítás
+
+Az [ADR-0060](adr/0060-strategiai-irany-a-kert-mint-ellenfel.md) óta a kerti év az alapértelmezés, a valós naptár választható; a bejárat lezárása az MS-07-ben már elkészül.
 
 - [ ] **M4-01 Naptár és évszakos látvány** · `m4-01-seasons`
   - `Calendar.dayOfYear`, `SeasonModel` (nappalhossz, napmagasság, léghőmérséklet, évszakos súlyok), debug dátumeltolás (`&date=`), évszakos palettasorok a terepen és a növényeken, dér- és hóréteg, havazás; az évszak hat az időjárás és az élelem esélyeire.
-  - Kerti év ([ADR-0034](adr/0034-fejlesztesek-megfigyelesek-es-kerti-ev.md)): az új játék párbeszédében választható a valós naptár (alapértelmezés) vagy a kerti év, ahol egy évszak kb. 1–2 valós hét. A választás játékonként rögzített (`config`); csak az évszak gyorsul, a napszak és a fiókák tempója nem. Az évszak a fali időből számolódik, így élőben és távollétben ugyanaz.
+  - Kerti év ([ADR-0034](adr/0034-fejlesztesek-megfigyelesek-es-kerti-ev.md)): az új játék párbeszédében választható a kerti év (alapértelmezés az [ADR-0060](adr/0060-strategiai-irany-a-kert-mint-ellenfel.md) óta), ahol egy évszak kb. 1–2 valós hét, vagy a valós naptár. A választás játékonként rögzített (`config`); csak az évszak gyorsul, a napszak és a fiókák tempója nem. Az évszak a fali időből számolódik, így élőben és távollétben ugyanaz.
   - Kipróbálás: a debug panelen átállítod a dátumot, és a kert ősszel sárgul, télen havas; egy kerti éves játékban gyorsítva átmegy az évszakokon.
 - [ ] **M4-02 Hőmérséklet és telelés** · `m4-02-overwintering`
   - `SoilTemperature` (mélység szerint csillapodó hőhullám), `ThermalResponse`; hidegben lassuló, küszöb alatt pihenő hangyák, megálló fiókafejlődés és petézés, csökkenő fogyasztás; a hangyák a melegebb mélységbe húzódnak; a levéltetvek tojásként telelnek.
   - Elfogadás: a szabályok lépésméret-függetlenek; egy szimulált tél forgatókönyvtesztje a várt fogyasztást adja.
   - Kipróbálás: télre állítod a dátumot, és a kolónia lent, mozdulatlanul telel.
 - [ ] **M4-03 Téli tennivalók** · `m4-03-winter-directives`
-  - Telelőkamra-jelölés, a királynő és a fiókák átköltöztetése; `SealEntrance` (a bejárat eltömése földdel); `Rationing` és `SetRation`; a tartalék ősszel a teleléshez szükséges részt zárolja.
+  - Telelőkamra-jelölés, a királynő és a fiókák átköltöztetése; a bejárat lezárása télre (az MS-07 `SealEntrance` parancsával); `Rationing` és `SetRation`; a tartalék ősszel a teleléshez szükséges részt zárolja.
   - Kipróbálás: ősszel kijelölöd a telelőkamrát, lezáratod a bejáratot, és beállítod az adagolást.
 - [ ] **M4-04 Téli események és penész** · `m4-04-winter-events`
   - Olvadásos nap, fagyhullám, beszivárgó olvadékvíz; `Mold` szabály (túl nedves talaj, romló készlet), foltok és terjedés, a fertőzött anyag kihordása; penészfolt-asset.
@@ -567,8 +700,8 @@ A kert, a kolónia és az irányítás egy előre kiásott fészekkel készül e
 
 Ezeket akkor bontjuk egy ülésnyi lépésekre, amikor sorra kerülnek.
 
-- **M6 Veszélyek és védekezés:** elsőként a hangyaleső ([ADR-0034](adr/0034-fejlesztesek-megfigyelesek-es-kerti-ev.md)): tölcsércsapda a laza, száraz talajban, a felszíni jelölésekkel kerülhető el. Mellé a vadászat ([ADR-0040](adr/0040-kronika-kiralyno-statisztika-vadaszat-es-kertreszek.md)): kis élő zsákmány csoportos elejtése, módonkénti kockázattal (sérülés, lábadozás, veszteség), forrással ellenőrizve; és a ragadozók előtt ritka, veszélytelen kerti látogatók. Utána a többi ragadozó (pók, madár), őrség és védekezési fejlesztések, rivális kolónia.
-- **M7 Hangya-mód:** `PlayerBrain`, hátmögötti kamera ütközéssel, WASD és kattintásos irányítás, feladatok, feromonnyom és feromon-nézet.
+- **M6 Több veszély:** a hangyaleső (tölcsércsapda a laza, száraz talajban), a madár, a katica és a fátyolka a tetűtelepeken, védekezési fejlesztések, ritka, veszélytelen kerti látogatók. A pók, a vadászat és az őrség az MS-ben már elkészül ([ADR-0060](adr/0060-strategiai-irany-a-kert-mint-ellenfel.md)); rivális kolónia nem készül.
+- **M7 Teljes hangya-mód:** az MS-27 egyszerű változatára építve `PlayerBrain`, hátmögötti kamera ütközéssel, WASD, a falon és a mennyezeten járó kamera, feromon-nézet.
 - **M8 Ásás és beomlás:** játékos-ásás, a `StabilityRule` élesítése, figyelmeztetés, omladék, visszaépítés.
-- **M9 Bővítés:** a fejlesztésbolt többi fejlesztése a négy területen, a nászrepülés mint hosszú távú cél és a fejlesztések csúcsa (szárnyas királynők és hímek nevelése, nyári kirepülés; [ADR-0034](adr/0034-fejlesztesek-megfigyelesek-es-kerti-ev.md)), kertbővítés ködös, saját jellegű kertrészekkel, amiket egy-egy fejlesztési projekt nyit meg, és az utódlás a nászrepülés után (új kolónia egy leánykirálynővel, családfa; [ADR-0040](adr/0040-kronika-kiralyno-statisztika-vadaszat-es-kertreszek.md)), kinézet, teljes évszakos átalakulás, Messor és Camponotus, lexikon és „Tudtad?” kártyák (a megfigyelések érdekességeire építve).
+- **M9 Bővítés:** a fejlesztési ágak további fejlesztései, további kertrészek, az utódlás a nászrepülés után (új kolónia egy leánykirálynővel, családfa; [ADR-0040](adr/0040-kronika-kiralyno-statisztika-vadaszat-es-kertreszek.md)), kinézet, teljes évszakos átalakulás, Messor és Camponotus, lexikon és „Tudtad?” kártyák (a megfigyelések érdekességeire építve).
 - **M10 Csiszolás:** utóeffektek, realisztikusabb látvány, játékvezérlő, felolvasás, felhős mentés, kiadás a viklab.hu alatt, ezres kolónia háttérszimulációval.
