@@ -16,7 +16,7 @@ Kapcsolódó dokumentumok:
 
 - [ARCHITECTURE.md](ARCHITECTURE.md): kódszerkezet, rétegek, interfészek, szimuláció, teljesítménykeret
 - [ASSETS.md](ASSETS.md): Blender-pipeline, modellek, animációk, renderelés
-- [MILESTONES.md](MILESTONES.md): a 92 lépéses ütemterv az MVP-ig
+- [MILESTONES.md](MILESTONES.md): az ütemterv az MVP-ig, és hogy hol tartunk
 - [adr/](adr/): döntésnapló; a szabadtéri irány: [ADR-0011](adr/0011-szabadteri-szinter.md), [ADR-0012](adr/0012-a-jatekos-szerepe-es-a-fejlodes.md), [ADR-0013](adr/0013-evszakok-es-teles.md); fejlesztések, megfigyelések, döntési jegyzetek és kerti év: [ADR-0034](adr/0034-fejlesztesek-megfigyelesek-es-kerti-ev.md); krónika, királynő-oldal, statisztika, vadászat és kertrészek: [ADR-0040](adr/0040-kronika-kiralyno-statisztika-vadaszat-es-kertreszek.md); a stratégiai irány: [ADR-0060](adr/0060-strategiai-irany-a-kert-mint-ellenfel.md)
 
 ### Döntések
@@ -382,7 +382,7 @@ A részletek az [ARCHITECTURE.md](ARCHITECTURE.md) és az [ASSETS.md](ASSETS.md)
 
 ## Ütemterv
 
-A munka 55 egy ülésnyi lépésben halad az MVP-ig, minden lépés végén kipróbálható állapottal. A teljes lista a [MILESTONES.md](MILESTONES.md) fájlban van.
+A munka egy ülésnyi lépésekben halad az MVP-ig, minden lépés végén kipróbálható állapottal. A teljes lista a [MILESTONES.md](MILESTONES.md) fájlban van.
 
 ```mermaid
 flowchart LR
