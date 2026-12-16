@@ -11,11 +11,15 @@ const FIRST: SquadData = {
   z: -20,
   radiusMm: 25,
   item: null,
+  prey: null,
+  sent: 3,
+  attacking: false,
+  waitedMs: 0,
   awake: false,
   ants: [4, 9, 7],
   loads: 0,
 };
-const THIRD: SquadData = { ...FIRST, slot: 3, item: 5, ants: [2, 1] };
+const THIRD: SquadData = { ...FIRST, slot: 3, item: 5, ants: [2, 1], sent: 2 };
 
 const hash = (squads: Squads) => {
   const hasher = new StateHasher();
@@ -91,6 +95,9 @@ describe('Squads', () => {
       [{ ...FIRST, x: Number.NaN }],
       [{ ...FIRST, loads: -1 }],
       [{ ...FIRST, awake: 1 }],
+      [{ ...FIRST, attacking: 1 }],
+      [{ ...FIRST, waitedMs: -1 }],
+      [{ ...FIRST, prey: 0.5 }],
     ]) {
       expect(() => parseSquads(broken)).toThrow(SaveFormatError);
     }

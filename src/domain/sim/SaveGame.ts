@@ -20,6 +20,7 @@ import type { SavedObservations } from '../progress/ObservationLog';
 import type { SavedProjects } from '../projects/ColonyProjects';
 import type { SoilMaterialId } from '../soil/SoilMaterial';
 import type { SquadData } from '../squad/Squad';
+import type { HurtAnt } from '../squad/Squads';
 import type { SavedDay } from '../time/DayCycle';
 import type { GamePhase } from '../time/GamePhase';
 import type { SavedAphids } from '../world/AphidColony';
@@ -35,7 +36,7 @@ import type { SystemTiming } from './SystemScheduler';
  * refused (ADR-0018). Raising it needs a migration and a golden save of the old version
  * (`tests/golden-saves`).
  */
-export const SAVE_SCHEMA_VERSION = 32;
+export const SAVE_SCHEMA_VERSION = 33;
 
 /**
  * The whole model as plain data: what `serialize` writes and `hydrate` reads. Typed arrays
@@ -80,6 +81,8 @@ export interface SavedDirectives {
   readonly shift: SavedShift | null;
   /** The player's squads (schema 31, MS-05b; one rally in schema 30). */
   readonly squads: readonly SquadData[];
+  /** The ants hurt in a hunt, resting in the nest (schema 33, MS-09). */
+  readonly hurt: readonly HurtAnt[];
 }
 
 export interface SavedTime {
@@ -154,7 +157,7 @@ export interface SavedWorld {
    */
   readonly day: SavedDay | null;
   /**
-   * The garden's living insects (MS-08, schema 32); null without a garden, or in older saves,
+   * The garden's living insects (MS-08, schema 32; their shape after a hunt since 33); null without a garden, or in older saves,
    * which get those that would be about by now.
    */
   readonly prey: SavedPrey | null;

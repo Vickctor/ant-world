@@ -7,7 +7,7 @@ import { parseShift } from '../notes/parseSavedShift';
 import { parsePrey } from '../prey/parseSavedPrey';
 import { parseProgress } from '../progress/parseSavedProgress';
 import { AIR, type SoilMaterialTable } from '../soil/SoilMaterial';
-import { parseSquads } from '../squad/parseSavedSquads';
+import { parseHurt, parseSquads } from '../squad/parseSavedSquads';
 import { isGamePhase } from '../time/GamePhase';
 import { isValidBioScaleOverride, isValidWorldScaleOverride } from '../time/TimeController';
 import { isMarkKind, type MarkData, type SavedMarks } from '../world/MarkRegistry';
@@ -88,6 +88,7 @@ function parseDirectives(raw: unknown): SavedDirectives | null {
     crew: crew && { ...crew },
     shift: parseShift(directives.shift),
     squads: parseSquads(directives.squads),
+    hurt: parseHurt(directives.hurt),
   };
 }
 

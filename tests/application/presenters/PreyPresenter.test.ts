@@ -6,7 +6,7 @@ import { fakePort } from '../../support/fakePort';
 
 const HOUR = 3_600_000;
 const prey = (changes: Partial<PreyInfo> = {}): PreyInfo => ({
-  ...{ id: 48, kind: 'nymph', doing: 'walking', leftMs: 1.4 * HOUR },
+  ...{ id: 48, kind: 'nymph', doing: 'walking', x: 0, z: 0, leftMs: 1.4 * HOUR },
   ...changes,
 });
 

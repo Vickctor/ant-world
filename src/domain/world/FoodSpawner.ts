@@ -154,6 +154,20 @@ export class FoodSpawner {
     return null;
   }
 
+  /**
+   * `share` of a killed insect of `kind` (MS-09), lying at (x, z) from garden time `now`: a piece
+   * torn off is the smaller for it.
+   */
+  leave(
+    kind: FoodKind,
+    id: number,
+    { x, z, yaw }: { readonly x: number; readonly z: number; readonly yaw: number },
+    now: number,
+    share: number,
+  ): FoodItem {
+    return this.#make(kind, Math.cbrt(share), x, z, yaw, id, now);
+  }
+
   #make(
     kind: FoodKind,
     size: number,

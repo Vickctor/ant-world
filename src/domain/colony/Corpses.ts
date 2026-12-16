@@ -2,8 +2,8 @@ import type { Hashable, StateHasher } from '../core/StateHasher';
 import { REGION_NEST } from '../world/Region';
 import { CASTES, type Caste } from './Ant';
 
-export const DEATH_CAUSES = ['age', 'hunger', 'thirst'] as const;
-/** What an ant died of (M2-03, ADR-0035). */
+export const DEATH_CAUSES = ['age', 'hunger', 'thirst', 'fight'] as const;
+/** What an ant died of (M2-03, ADR-0035); in a fight with an insect since MS-09. */
 export type DeathCause = (typeof DEATH_CAUSES)[number];
 
 /** Floats of a body's pose: position (mm, region space) and orientation quaternion. */

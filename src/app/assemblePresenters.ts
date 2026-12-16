@@ -49,11 +49,13 @@ import { COLONY_ROOM } from '@content/balance/colony';
 import { DAY_BALANCE } from '@content/balance/day';
 import { DIRECTIVES_BALANCE } from '@content/balance/directives';
 import { HUD_BALANCE } from '@content/balance/hud';
+import { HUNT_BALANCE } from '@content/balance/hunt';
 import { LABOR_BALANCE } from '@content/balance/labor';
 import { NOTES_BALANCE } from '@content/balance/notes';
 import { STAMP_BOOK } from '@content/balance/stamps';
 import { WEATHER_BALANCE } from '@content/balance/weather';
 import { OBSERVATION_BOOK } from '@content/observations/observationBook';
+import { huntOdds } from '@domain/hunt/HuntBalance';
 import type { DebugTools } from './gameOptions';
 
 /** The HUD's controllers and presenters (M2-02b: apart from `GameContainer`). */
@@ -138,6 +140,7 @@ export function assemblePresenters(
   const squadPanel = new SquadPresenter(port, squads, {
     most: DIRECTIVES_BALANCE.squads.most,
     toldMs: HUD_BALANCE.squadEnded.toldMs,
+    oddsOf: (kind, ants) => huntOdds(kind, ants, HUNT_BALANCE),
   });
   const settingsPresenter = new SettingsPresenter(port, settings);
   const departures = new DeparturesPresenter(port, HUD_BALANCE.departureNotice);

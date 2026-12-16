@@ -34,6 +34,7 @@ export const HU_QUEEN = {
     age: '{name} királynő megöregedett, és elpusztult ({ago}).',
     hunger: '{name} királynő éhen pusztult ({ago}).',
     thirst: '{name} királynő szomjan pusztult ({ago}).',
+    fight: '{name} királynő elesett ({ago}).',
     farewell: '{name} királynő elbúcsúzott ({ago}).',
     today: 'ma',
     daysAgo: '{days} napja',

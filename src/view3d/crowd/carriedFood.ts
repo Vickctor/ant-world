@@ -16,6 +16,11 @@ export const CARRIED_BITE = {
     biscuit: '#d4a35b',
     apple: '#e7d79a',
     water: '#bfe0ee',
+    // A piece of a killed insect (MS-09): what is under its shell.
+    preyBeetle: '#6d5a3a',
+    preyNymph: '#8a6f45',
+    preyLarva: '#5c5560',
+    preyCaterpillar: '#8fa658',
     // The nest's waste (M1-10): a dark crumbly clump, like the midden's.
     waste: '#4a3b2c',
     // A dead nestmate on its way to the midden (M2-03): dark as a worker.

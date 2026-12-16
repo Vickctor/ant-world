@@ -11,6 +11,8 @@ import styles from './ChamberCard.module.css';
 export interface PreyCardProps {
   readonly card: ViewModelSource<PreyViewModel>;
   readonly controller: PreyController;
+  /** Plans a squad to hunt the insect (MS-09); omitted where there are no squads. */
+  readonly onHunt?: (id: number) => void;
 }
 
 /**
@@ -18,12 +20,12 @@ export interface PreyCardProps {
  * is, what it is doing, how long it stays. Esc or the close mark closes it. Looks like a
  * chamber's card.
  */
-export function PreyCard({ card: source, controller }: PreyCardProps) {
+export function PreyCard({ card: source, controller, onHunt }: PreyCardProps) {
   const { card } = useViewModel(source);
   const close = useCallback(() => controller.close(), [controller]);
   useKey('Escape', card ? close : null);
   if (!card) return null;
-  const { kind, doing, leavesInHours } = card;
+  const { id, kind, doing, leavesInHours } = card;
   return (
     <section
       className={styles.card}
@@ -57,6 +59,17 @@ export function PreyCard({ card: source, controller }: PreyCardProps) {
         </div>
       </dl>
       <p className={styles.state}>{t(`prey.fact.${kind}`)}</p>
+      {onHunt && (
+        <button
+          type="button"
+          className={styles.action}
+          title={t('prey.huntHint')}
+          data-testid="prey-hunt"
+          onClick={() => onHunt(id)}
+        >
+          {t('prey.hunt')}
+        </button>
+      )}
     </section>
   );
 }

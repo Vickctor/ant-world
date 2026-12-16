@@ -1,6 +1,9 @@
 import type { BroodStage } from '../../colony/Brood';
 import type { Colony } from '../../colony/Colony';
 import type { EventSink } from '../../core/DomainEvent';
+import type { HuntBalance } from '../../hunt/HuntBalance';
+import type { PreyKind } from '../../prey/PreyBalance';
+import type { PreyHerd } from '../../prey/PreyHerd';
 import type { Squads } from '../../squad/Squads';
 import type { AphidColonies } from '../../world/AphidColony';
 import type { MarkRegistry } from '../../world/MarkRegistry';
@@ -25,6 +28,9 @@ export interface BrainBalance {
   };
   /** At a squad's place, how long an ant waits before it looks again (ms, MS-05). */
   readonly rally: { readonly waitMs: readonly [number, number] };
+  /** The hunt, and each insect's body as a circle (mm, MS-09). */
+  readonly hunt: HuntBalance;
+  readonly preyRadiusMm: Readonly<Record<PreyKind, number>>;
   readonly tend: {
     readonly roundMs: number;
     readonly fullShare: number;
@@ -73,6 +79,8 @@ export interface BrainContext {
   marks: MarkRegistry | null;
   /** The player's squads (MS-05b): their ants go where they are sent before anything else. */
   squads: Squads | null;
+  /** The garden's living insects, which a squad may hunt (MS-09). */
+  prey: PreyHerd | null;
   /**
    * The weather keeps the ants in (rain, M1-09), or the midday rest in drought or heat (M1-12):
    * those outside go home.

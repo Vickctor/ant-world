@@ -1,4 +1,5 @@
 import type { ColonyLabor } from '@domain/labor/ColonyLabor';
+import type { PreyKind } from '@domain/prey/PreyBalance';
 import type { Simulation } from '@domain/sim/Simulation';
 import type { Squad } from '@domain/squad/Squad';
 import type { Squads } from '@domain/squad/Squads';
@@ -16,6 +17,9 @@ export interface SquadInfo {
   readonly radiusMm: number;
   /** The food it was sent for; null for a place. */
   readonly food: FoodKind | null;
+  /** The living insect it hunts (MS-09), and whether it has set on it; null and false if none. */
+  readonly prey: PreyKind | null;
+  readonly attacking: boolean;
   /** Its ants' ids; the same array while they are the same. */
   readonly members: readonly number[];
   /** How many of them are in its circle now. */
@@ -31,6 +35,8 @@ export interface SquadsInfo {
   readonly version: number;
   /** The ants in no work and in no squad: those a new squad can have. */
   readonly free: number;
+  /** The ants hurt in a hunt, resting in the nest (MS-09): in no squad, but not free. */
+  readonly resting: number;
   readonly squads: readonly SquadInfo[];
 }
 
@@ -65,13 +71,14 @@ export class SquadAnswers {
     const reserve = shares.crewOf(colony.population.countBy('worker')).reserve;
     return {
       version: squads.version,
+      resting: squads.resting,
       free: Math.max(0, reserve - squads.size),
       squads: squads.list.map((squad) => this.#squad(squad, squads.sheltering)),
     };
   }
 
   #squad(squad: Squad, sheltering: boolean): SquadInfo {
-    const { x, z, radiusMm, item } = squad.order;
+    const { x, z, radiusMm, item, prey } = squad.order;
     const members = this.#members.get(squad.slot) ?? [];
     return {
       slot: squad.slot,
@@ -79,6 +86,8 @@ export class SquadAnswers {
       z,
       radiusMm,
       food: item === null ? null : (this.#simulation.food?.byId(item)?.kind ?? null),
+      prey: prey === null ? null : (this.#simulation.prey?.byId(prey)?.kind ?? null),
+      attacking: squad.attacking,
       members,
       arrived: this.#there.get(squad.slot) ?? 0,
       loads: squad.loads,

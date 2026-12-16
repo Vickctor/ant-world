@@ -13,7 +13,7 @@ export type SquadScene = Pick<
  * Clicks on the scene for the player's squads (MS-05b, ADR-0064). A squad's flag or one of its
  * ants takes command of it; the next clicks on the garden are its target, until the selection
  * is let go. One of its own ants clicked again opens that ant's card. With none selected, a
- * piece of food plans a new squad.
+ * piece of food plans a new squad; an insect opens its card, where a hunt can be planned (MS-09).
  */
 export class SquadPointer {
   readonly #squads: SquadController;
@@ -27,11 +27,10 @@ export class SquadPointer {
   /** Handles the click at (ndcX, ndcY); false when it is not for the squads. */
   tap(scene: SquadScene, ndcX: number, ndcY: number): boolean {
     const squads = this.#squads;
-    if (squads.armed) {
-      const point = scene.pickGround(ndcX, ndcY);
-      if (point) squads.aimAt(point[0] ?? 0, point[1] ?? 0);
-      return true;
-    }
+    const insect = scene.pickPrey(ndcX, ndcY);
+    if (squads.armed) return this.#plan(scene, ndcX, ndcY, insect);
+    // The selected squad hunts the insect clicked (MS-09), also with ants all over it.
+    if (insect >= 0 && squads.sendToPrey(insect)) return true;
     const ant = scene.pick(ndcX, ndcY);
     const antSquad = ant < 0 ? null : squads.squadOf(ant);
     const slot = antSquad ?? scene.pickFlag(ndcX, ndcY);
@@ -45,7 +44,15 @@ export class SquadPointer {
       return false;
     }
     // An insect opens its own card (MS-08), even beside a piece of food.
-    return this.#aim(scene, ndcX, ndcY, ant >= 0 || scene.pickPrey(ndcX, ndcY) >= 0);
+    return this.#aim(scene, ndcX, ndcY, ant >= 0 || insect >= 0);
+  }
+
+  /** The armed tool's click: the new squad's insect, food or place. */
+  #plan(scene: SquadScene, ndcX: number, ndcY: number, insect: number): boolean {
+    if (insect >= 0 && this.#squads.aimAtPrey(insect)) return true;
+    const point = scene.pickGround(ndcX, ndcY);
+    if (point) this.#squads.aimAt(point[0] ?? 0, point[1] ?? 0);
+    return true;
   }
 
   /** A click on the garden: the selected squad's target, or food for a new one (not `onCreature`). */

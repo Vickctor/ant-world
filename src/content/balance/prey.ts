@@ -63,6 +63,8 @@ export const PREY_BALANCE = {
       reaction: { kind: 'curl', radiusMm: 7, calmMs: 12_000, speedMmPerS: 0 },
     },
   },
+  /** Each one's body as a circle (mm): how near an ant gets to it (MS-09). */
+  bodyRadiusMm: { beetle: 1.8, nymph: 1.8, larva: 1.9, caterpillar: 2 },
   /** How often an insect looks for ants near it. */
   lookMs: 500,
   /** Where they walk: off the patch's edge, and away from the nest's entrance. */

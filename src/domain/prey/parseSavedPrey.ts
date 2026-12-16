@@ -8,11 +8,11 @@ import {
   record,
   SaveFormatError,
 } from '../sim/saveFields';
-import { PREY_ERRANDS } from './Prey';
+import { PREY_ERRANDS, type PreyShape } from './Prey';
 import { PREY_KINDS } from './PreyBalance';
 import type { SavedPrey, SavedPreyItem } from './PreyHerd';
 
-/** The garden's living insects in a save (schema 32, MS-08), or null in older ones. */
+/** The garden's living insects in a save (schema 32, MS-08; their shape after a hunt since 33), or null in older ones. */
 export function parsePrey(raw: unknown): SavedPrey | null {
   if (raw === null) return null;
   const saved = record(raw, 'world.prey');
@@ -48,10 +48,28 @@ function parseItem(raw: unknown, k: number): SavedPreyItem {
     startledUntil: nonNegative(item.startledUntil, `${path}.startledUntil`),
     restUntil: nonNegative(item.restUntil, `${path}.restUntil`),
     turns: nonNegativeInteger(item.turns, `${path}.turns`),
+    ...parseShape(item, path),
     region: nonNegativeInteger(item.region, `${path}.region`),
     cell: nonNegativeInteger(item.cell, `${path}.cell`),
     target: wholeFrom(-1, item.target, `${path}.target`),
     pose,
+  };
+}
+
+function parseShape(item: Record<string, unknown>, path: string): PreyShape {
+  const vigour = nonNegative(item.vigour, `${path}.vigour`);
+  if (vigour > 1) throw new SaveFormatError(`${path}.vigour`, 'must be at most 1');
+  if (typeof item.bolting !== 'boolean') {
+    throw new SaveFormatError(`${path}.bolting`, 'must be true or false');
+  }
+  return {
+    vigour,
+    tiredMs: nonNegative(item.tiredMs, `${path}.tiredMs`),
+    harm: nonNegative(item.harm, `${path}.harm`),
+    strain: nonNegative(item.strain, `${path}.strain`),
+    hurts: nonNegativeInteger(item.hurts, `${path}.hurts`),
+    escapes: nonNegativeInteger(item.escapes, `${path}.escapes`),
+    bolting: item.bolting,
   };
 }
 

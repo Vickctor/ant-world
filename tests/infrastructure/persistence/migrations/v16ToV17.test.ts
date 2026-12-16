@@ -7,6 +7,7 @@ import { V16_TO_V17 } from '@infrastructure/persistence/migrations/v16ToV17';
 import { V18_TO_V19 } from '@infrastructure/persistence/migrations/v18ToV19';
 import { V19_TO_V20 } from '@infrastructure/persistence/migrations/v19ToV20';
 import { V20_TO_V21 } from '@infrastructure/persistence/migrations/v20ToV21';
+import { V32_TO_V33 } from '@infrastructure/persistence/migrations/v32ToV33';
 import { describe, expect, it } from 'vitest';
 import { absence } from '../../../support/absenceFixtures';
 import { runSteps, sampleSave, saveTestSimulation } from '../../../support/saveFixtures';
@@ -46,7 +47,9 @@ describe('V16_TO_V17', () => {
     const old = asVersion16(sampleSave());
     expect(() => parseSaveGame(structuredClone(old), MATERIALS)).toThrow(SaveFormatError);
     const parsed = parseSaveGame(
-      V20_TO_V21.migrate(V19_TO_V20.migrate(V18_TO_V19.migrate(V16_TO_V17.migrate(old)))),
+      V32_TO_V33.migrate(
+        V20_TO_V21.migrate(V19_TO_V20.migrate(V18_TO_V19.migrate(V16_TO_V17.migrate(old)))),
+      ),
       MATERIALS,
     );
     expect(parsed.progress).toBeNull();

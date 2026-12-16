@@ -34,6 +34,10 @@ export interface DifficultyData {
   readonly graceScale: number;
   /** How fast the workers then die, against the balance's rate. */
   readonly deathRateScale: number;
+  /** Whether a hunt kills (MS-09); where not, a hurt ant goes home to rest. */
+  readonly huntKills: boolean;
+  /** How dear the fights are, against the balance's. */
+  readonly huntToll: number;
   /** Workers that hold on whatever happens, so the colony can always recover; 0: it can die out. */
   readonly lastWorkers: number;
   /**
@@ -62,6 +66,8 @@ export class DifficultyPolicy implements DifficultyData {
   readonly queenDies: boolean;
   readonly graceScale: number;
   readonly deathRateScale: number;
+  readonly huntKills: boolean;
+  readonly huntToll: number;
   readonly lastWorkers: number;
   readonly maxAwayHours: number | null;
   readonly queenAgeing: QueenAgeing | null;
@@ -70,6 +76,7 @@ export class DifficultyPolicy implements DifficultyData {
     if (!(data.consumptionScale > 0)) throw new RangeError(`${data.id}: bad consumption scale`);
     if (!(data.graceScale > 0)) throw new RangeError(`${data.id}: bad grace scale`);
     if (!(data.deathRateScale >= 0)) throw new RangeError(`${data.id}: bad death rate scale`);
+    if (!(data.huntToll >= 0)) throw new RangeError(`${data.id}: bad hunt toll`);
     if (!Number.isInteger(data.lastWorkers) || data.lastWorkers < 0) {
       throw new RangeError(`${data.id}: bad last workers`);
     }
@@ -87,6 +94,8 @@ export class DifficultyPolicy implements DifficultyData {
     this.queenDies = data.queenDies;
     this.graceScale = data.graceScale;
     this.deathRateScale = data.deathRateScale;
+    this.huntKills = data.huntKills;
+    this.huntToll = data.huntToll;
     this.lastWorkers = data.lastWorkers;
     this.maxAwayHours = data.maxAwayHours;
     this.queenAgeing = checkedAgeing(data);

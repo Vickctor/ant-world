@@ -1,5 +1,6 @@
 import { SquadController } from '@application/controllers/SquadController';
 import { SquadPresenter } from '@application/presenters/SquadPresenter';
+import type { PreyInfo } from '@application/preyInfo';
 import type { SimulationPort } from '@application/SimulationPort';
 import type { SquadInfo } from '@application/squadsInfo';
 import type { DomainEvent } from '@domain/core/DomainEvent';
@@ -15,6 +16,8 @@ const SQUAD: SquadInfo = {
   z: 2,
   radiusMm: 25,
   food: null,
+  prey: null,
+  attacking: false,
   members: [7, 8, 9],
   arrived: 1,
   loads: 0,
@@ -23,7 +26,8 @@ const SQUAD: SquadInfo = {
 
 function setup(free = 20, squads: SquadInfo[] = []) {
   const answers = {
-    Squads: { version: 0, free, squads },
+    Squads: { version: 0, free, resting: 0, squads },
+    Prey: { id: 48, kind: 'beetle', doing: 'walking', x: -40, z: 12, leftMs: 1 } as PreyInfo | null,
     Food: { items: [APPLE, { ...APPLE, id: 5, x: 0, spoiled: true }] },
     Time: { wallMs: 0 },
   };
@@ -38,7 +42,11 @@ function setup(free = 20, squads: SquadInfo[] = []) {
     },
   } as unknown as SimulationPort;
   const controller = new SquadController(port, AIM);
-  const presenter = new SquadPresenter(port, controller, { most: 3, toldMs: 15_000 });
+  const presenter = new SquadPresenter(port, controller, {
+    most: 3,
+    toldMs: 15_000,
+    oddsOf: (_, ants) => (ants < 10 ? 'few' : 'sure'),
+  });
   presenter.refresh();
   const emit = (event: DomainEvent) => {
     listeners.get(event.type)?.(event);
@@ -55,7 +63,7 @@ describe('forming a squad', () => {
     expect(model()).toMatchObject({ planned: 'apple', free: 20, count: 15 });
     controller.setCount(7);
     controller.form(model().count);
-    expect(sent).toEqual([{ type: 'FormSquad', x: 50, z: 50, foodId: 4, count: 7 }]);
+    expect(sent).toEqual([{ type: 'FormSquad', x: 50, z: 50, foodId: 4, preyId: null, count: 7 }]);
     expect(model().planned).toBeNull();
   });
 
@@ -68,6 +76,24 @@ describe('forming a squad', () => {
     controller.putAway();
     expect(model().planned).toBeNull();
     expect(sent).toEqual([]);
+  });
+
+  it('plans a hunt that follows the insect, with the odds of as many ants as would go', () => {
+    const { answers, controller, presenter, sent, model } = setup();
+    expect(controller.aimAtPrey(48)).toBe(true);
+    expect(model()).toMatchObject({ planned: 'beetle', count: 15, odds: 'sure' });
+    controller.setCount(4);
+    expect(model().odds).toBe('few');
+    answers.Prey = answers.Prey && { ...answers.Prey, x: -10 };
+    expect(controller.draft).toMatchObject({ x: -10, z: 12, radiusMm: 25 });
+    controller.form(4);
+    expect(sent).toEqual([
+      { type: 'FormSquad', x: -10, z: 12, foodId: null, preyId: 48, count: 4 },
+    ]);
+    answers.Prey = null;
+    expect(controller.aimAtPrey(48)).toBe(false);
+    presenter.refresh();
+    expect(model()).toMatchObject({ planned: null, odds: null });
   });
 
   it('never offers more ants than are free, and says when there can be no more squads', () => {
@@ -89,11 +115,14 @@ describe('commanding a squad', () => {
     expect(controller.sendTo(-30, 10)).toBe(true);
     expect(controller.sendTo(52, 50)).toBe(true);
     expect(sent).toEqual([
-      { type: 'SendSquad', slot: 2, x: -30, z: 10, foodId: null },
-      { type: 'SendSquad', slot: 2, x: 50, z: 50, foodId: 4 },
+      { type: 'SendSquad', slot: 2, x: -30, z: 10, foodId: null, preyId: null },
+      { type: 'SendSquad', slot: 2, x: 50, z: 50, foodId: 4, preyId: null },
     ]);
+    expect(controller.sendToPrey(48)).toBe(true);
+    expect(sent.at(-1)).toMatchObject({ slot: 2, preyId: 48, foodId: null });
     controller.putAway();
     expect(controller.sendTo(5, 5)).toBe(false);
+    expect(controller.sendToPrey(48)).toBe(false);
   });
 
   it('lets go of one that is no more', () => {
@@ -113,6 +142,11 @@ describe('commanding a squad', () => {
     expect(doing({ food: 'apple', arrived: 0 })).toBe('going');
     expect(doing({ food: 'apple' })).toBe('hauling');
     expect(doing({ arrived: 3, rest: 'night' })).toBe('night');
+    expect(doing({ prey: 'nymph', arrived: 0 })).toBe('going');
+    expect(doing({ prey: 'nymph' })).toBe('stalking');
+    expect(doing({ prey: 'nymph', attacking: true })).toBe('fighting');
+    const card = setup(1, [{ ...SQUAD, prey: 'nymph' }]).model().squads[0];
+    expect(card).toMatchObject({ target: 'nymph', odds: 'few' });
   });
 
   it('keeps the cards while nothing changes', () => {
@@ -132,6 +166,14 @@ describe('the squads’ news', () => {
     answers.Time.wallMs = 15_000;
     presenter.refresh();
     expect(model().ended).toBeNull();
+  });
+
+  it('tells how a hunt ended and what it cost, until the next plan', () => {
+    const { emit, controller, model } = setup();
+    emit({ type: 'HuntEnded', slot: 1, prey: 'beetle', outcome: 'escaped', lost: 2 });
+    expect(model().hunt).toEqual({ slot: 1, prey: 'beetle', outcome: 'escaped', lost: 2 });
+    controller.arm();
+    expect(model().hunt).toBeNull();
   });
 
   it('says why an order was refused, until the next plan', () => {

@@ -7,6 +7,7 @@ import { MarkRegistry } from '@domain/world/MarkRegistry';
 import { describe, expect, it } from 'vitest';
 import { createState, RecordingSink, testCommandHandlers } from '../../support/testSimulation';
 
+const NO_HUNT = { prey: null, sent: 2, attacking: false, waitedMs: 0 };
 const RULES = { most: 2, radiusMm: 25 };
 
 function setup(crew = 5) {
@@ -70,11 +71,22 @@ describe('squad commands', () => {
         z: 50,
         radiusMm: 25,
         item: null,
+        ...NO_HUNT,
         awake: false,
         ants: [11, 12],
         loads: 0,
       },
-      { slot: 2, x: 30, z: 40, radiusMm: 25, item: 7, awake: false, ants: [13, 14], loads: 0 },
+      {
+        slot: 2,
+        x: 30,
+        z: 40,
+        radiusMm: 25,
+        item: 7,
+        ...NO_HUNT,
+        awake: false,
+        ants: [13, 14],
+        loads: 0,
+      },
     ]);
     expect(run(form())).toBe('too-many');
   });

@@ -31,6 +31,7 @@ import {
   STEP_DROP_BROOD,
   STEP_FEED,
   STEP_FEED_QUEEN,
+  STEP_FIGHT,
   STEP_FILL,
   STEP_PICK_BROOD,
   STEP_TAKE,
@@ -273,9 +274,10 @@ export class AgentLabor implements LaborModel {
     if (step === STEP_DOZE) return ANT_CLIP_REST;
     if (agents.state[i] !== STATE_WORKING) return ANT_CLIP_IDLE;
     // Handing food over, and the nurses' work (M2-02): feeding by mouth, drawing food from
-    // the stores, picking the young up and putting them down, all with the head down.
+    // the stores, picking the young up and putting them down, biting an insect (MS-09), all with the head down.
     if (
       step === STEP_UNLOAD ||
+      step === STEP_FIGHT ||
       step === STEP_FILL ||
       step === STEP_FEED ||
       step === STEP_FEED_QUEEN ||

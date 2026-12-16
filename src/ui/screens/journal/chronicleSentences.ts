@@ -23,6 +23,7 @@ export function chronicleSentence(line: ChronicleLine): string {
     case 'famineBegan':
     case 'famineEnded':
     case 'feast':
+    case 'hunt':
       return t(`chronicle.line.${line.kind}.${line.param}` as MessageKey);
     case 'peak':
       return t('chronicle.line.peak', { count: formatInteger(line.count ?? 0) });

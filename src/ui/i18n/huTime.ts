@@ -14,5 +14,6 @@ export const HU_TIME = {
     room: 'fogytán a hely a fészekben',
     dug: 'elkészült, amit kijelöltél',
     famine: 'éhen halt egy hangya',
+    hunt: 'az osztagod rátámadt a zsákmányra',
   },
 } as const;

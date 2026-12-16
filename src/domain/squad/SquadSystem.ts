@@ -15,9 +15,10 @@ export class SquadSystem implements SimSystem {
 
   update({ state, events }: SystemContext): void {
     const squads = state.squads;
-    if (!squads || squads.list.length === 0) return;
+    if (!squads || (squads.list.length === 0 && squads.resting === 0)) return;
     const population = state.colony?.population;
     squads.keep((id) => (population?.byId(id) ?? null) !== null);
+    squads.heal(state.clock.worldMs);
     const night = state.day?.nightRest ?? false;
     for (let k = squads.list.length - 1; k >= 0; k--) {
       const squad = squads.list[k];

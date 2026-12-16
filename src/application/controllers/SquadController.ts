@@ -1,4 +1,5 @@
 import type { Unsubscribe } from '@domain/core/EventBus';
+import type { PreyKind } from '@domain/prey/PreyBalance';
 import type { FoodKind } from '@domain/world/FoodItem';
 import type { SimulationPort } from '../SimulationPort';
 import type { SquadInfo } from '../squadsInfo';
@@ -23,9 +24,15 @@ export interface GardenCircle {
 export interface SquadDraft extends GardenCircle {
   readonly foodId: number | null;
   readonly food: FoodKind | null;
+  /** The living insect it would hunt (MS-09); the place is then where that is. */
+  readonly preyId: number | null;
+  readonly prey: PreyKind | null;
 }
 
 type Target = Omit<SquadDraft, 'radiusMm'>;
+
+const NO_FOOD = { foodId: null, food: null } as const;
+const NO_PREY = { preyId: null, prey: null } as const;
 
 /**
  * The player's squads (MS-05b, ADR-0064). Forming one: the player clicks a piece of food, or
@@ -55,6 +62,12 @@ export class SquadController {
   }
 
   get draft(): SquadDraft | null {
+    const draft = this.#draft;
+    const prey = draft?.preyId == null ? null : this.#preyAt(draft.preyId);
+    // The planned hunt's place goes with the insect.
+    if (draft && prey && (prey.x !== draft.x || prey.z !== draft.z)) {
+      this.#draft = { ...draft, x: prey.x, z: prey.z };
+    }
     return this.#draft;
   }
 
@@ -132,6 +145,15 @@ export class SquadController {
     this.#plan({ ...this.#targetAt(x, z), radiusMm: this.#aim.radiusMm });
   }
 
+  /** Plans a squad to hunt insect `id` (MS-09); false when it is gone. */
+  aimAtPrey(id: number): boolean {
+    const target = this.#preyAt(id);
+    if (!target) return false;
+    this.#selected = null;
+    this.#plan({ ...target, radiusMm: this.#aim.radiusMm });
+    return true;
+  }
+
   setCount(count: number): void {
     this.#count = Math.max(1, Math.round(count));
     this.#changed();
@@ -141,18 +163,20 @@ export class SquadController {
   form(count: number): void {
     const draft = this.#draft;
     if (!draft || count < 1) return;
-    const { x, z, foodId } = draft;
-    this.#port.send({ type: 'FormSquad', x, z, foodId, count });
+    const { x, z, foodId, preyId } = draft;
+    this.#port.send({ type: 'FormSquad', x, z, foodId, preyId, count });
     this.cancel();
   }
 
   /** Sends the selected squad to (x, z), or to the food there; false with none selected. */
   sendTo(x: number, z: number): boolean {
-    const slot = this.selected;
-    if (slot === null) return false;
-    const { food: _, ...target } = this.#targetAt(x, z);
-    this.#port.send({ type: 'SendSquad', slot, ...target });
-    return true;
+    return this.#send(this.#targetAt(x, z));
+  }
+
+  /** Sends the selected squad to hunt insect `id` (MS-09); false with none selected. */
+  sendToPrey(id: number): boolean {
+    const target = this.#preyAt(id);
+    return target !== null && this.#send(target);
   }
 
   disband(slot: number): void {
@@ -167,6 +191,13 @@ export class SquadController {
     };
   }
 
+  #send({ x, z, foodId, preyId }: Target): boolean {
+    const slot = this.selected;
+    if (slot === null) return false;
+    this.#port.send({ type: 'SendSquad', slot, x, z, foodId, preyId });
+    return true;
+  }
+
   #plan(draft: SquadDraft): void {
     this.#armed = false;
     this.#draft = draft;
@@ -174,7 +205,12 @@ export class SquadController {
   }
 
   #targetAt(x: number, z: number): Target {
-    return this.#foodAt(x, z) ?? { x, z, foodId: null, food: null };
+    return this.#foodAt(x, z) ?? { x, z, ...NO_FOOD, ...NO_PREY };
+  }
+
+  #preyAt(id: number): Target | null {
+    const prey = this.#port.query({ type: 'Prey', id });
+    return prey && { x: prey.x, z: prey.z, ...NO_FOOD, preyId: id, prey: prey.kind };
   }
 
   #foodAt(x: number, z: number): Target | null {
@@ -183,7 +219,7 @@ export class SquadController {
     for (const item of this.#port.query({ type: 'Food' })?.items ?? []) {
       const away = Math.hypot(item.x - x, item.z - z);
       if (item.spoiled || item.left <= 0 || away > nearest) continue;
-      best = { x: item.x, z: item.z, foodId: item.id, food: item.kind };
+      best = { x: item.x, z: item.z, foodId: item.id, food: item.kind, ...NO_PREY };
       nearest = away;
     }
     return best;

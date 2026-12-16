@@ -2,6 +2,7 @@ import {
   STATE_IDLE,
   STATE_MOVING,
   STATE_RESTING,
+  STEP_STALK,
   STEP_TO_RALLY,
   TASK_RALLY,
 } from '../labor/AntAgents';
@@ -19,8 +20,11 @@ export interface SquadRules {
   readonly radiusMm: number;
 }
 
+/** The steps an ant leaves at once for a new order. */
+const ON_THE_WAY: readonly number[] = [STEP_TO_RALLY, STEP_STALK];
+
 type SquadCommands = Pick<CommandHandlers, 'FormSquad' | 'SendSquad' | 'DisbandSquad'>;
-type Target = Pick<CommandOf<'SendSquad'>, 'x' | 'z' | 'foodId'>;
+type Target = Pick<CommandOf<'SendSquad'>, 'x' | 'z' | 'foodId' | 'preyId'>;
 
 /**
  * Handlers of the player's squads (MS-05b, ADR-0064): forming one from free ants, sending it to
@@ -44,7 +48,8 @@ export function squadCommandHandlers(
         const order = orderOf(state, command, rules.radiusMm);
         const ants = recruits.pick(state, command.count);
         if (!squads || slot === null || !order || ants.length === 0) return;
-        squads.form({ slot, ...order, ants, loads: 0 });
+        const pursuit = { sent: ants.length, attacking: false, waitedMs: 0 };
+        squads.form({ slot, ...order, ...pursuit, ants, loads: 0 });
       },
     },
     SendSquad: {
@@ -72,6 +77,11 @@ export function squadCommandHandlers(
 }
 
 function orderOf(state: SimState, target: Target, radiusMm: number): SquadOrder | null {
+  const awake = state.day?.nightRest ?? false;
+  if (isHunt(target)) {
+    const prey = preySpot(state, target.preyId);
+    return prey && { ...prey, radiusMm, item: null, awake };
+  }
   const item = target.foodId === null ? null : state.food?.byId(target.foodId);
   if (item === undefined) return null;
   return {
@@ -79,8 +89,22 @@ function orderOf(state: SimState, target: Target, radiusMm: number): SquadOrder 
     z: item?.z ?? target.z,
     radiusMm,
     item: item?.id ?? null,
-    awake: state.day?.nightRest ?? false,
+    prey: null,
+    awake,
   };
+}
+
+function isHunt(target: Target): target is Target & { readonly preyId: number } {
+  return target.preyId !== undefined && target.preyId !== null;
+}
+
+/** The insect `id` and where it is hunted; null when it is not in the garden. */
+function preySpot(state: SimState, id: number) {
+  const prey = state.prey?.byId(id);
+  if (!prey) return null;
+  const at = new Float32Array(3);
+  state.prey?.spot(prey, at);
+  return { prey: id, x: at[0] ?? 0, z: at[1] ?? 0 };
 }
 
 /** The squad's ants on the way to the old place, or waiting there, decide anew at once. */
@@ -89,7 +113,8 @@ function turnRound(state: SimState, squad: Squad): void {
   if (!agents) return;
   for (const id of squad.ants) {
     const i = agents.indexOf(id);
-    if (i < 0 || agents.task[i] !== TASK_RALLY || agents.step[i] !== STEP_TO_RALLY) continue;
+    if (i < 0 || agents.task[i] !== TASK_RALLY || !ON_THE_WAY.includes(agents.step[i] ?? -1))
+      continue;
     const doing = agents.state[i];
     if (doing === STATE_MOVING || doing === STATE_RESTING) agents.state[i] = STATE_IDLE;
   }
@@ -99,11 +124,15 @@ function badCount(count: number): RejectionCode | null {
   return Number.isInteger(count) && count >= 1 ? null : 'invalid-value';
 }
 
-function badTarget(
-  state: SimState,
-  { x, z, foodId }: Target,
-  halfMm: number,
-): RejectionCode | null {
+function badQuarry(state: SimState, preyId: number): RejectionCode | null {
+  const spot = preySpot(state, preyId);
+  if (!spot) return 'not-found';
+  return state.marks?.covers('avoid', spot.x, spot.z) ? 'avoided' : null;
+}
+
+function badTarget(state: SimState, target: Target, halfMm: number): RejectionCode | null {
+  if (isHunt(target)) return badQuarry(state, target.preyId);
+  const { x, z, foodId } = target;
   const food = foodId === null || Number.isInteger(foodId);
   if (!food || !Number.isFinite(x) || !Number.isFinite(z)) return 'invalid-value';
   if (Math.abs(x) > halfMm || Math.abs(z) > halfMm) return 'outside-garden';

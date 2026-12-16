@@ -29,7 +29,7 @@ export function absence(changes: Partial<AbsenceRecord> = {}): AbsenceRecord {
     honeydewMg: 0.5,
     aphidsFound: 1,
     hatched: 2,
-    departed: { age: 1, hunger: 0, thirst: 0, farewell: 0 },
+    departed: { age: 1, hunger: 0, thirst: 0, fight: 0, farewell: 0 },
     familiar: [7],
     queen: 'well',
     ended: false,

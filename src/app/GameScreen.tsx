@@ -76,7 +76,14 @@ function nestProps(
   };
   return {
     chamber: { card: game.chamber.presenter, controller: game.chamber.controller },
-    prey: { card: game.prey.presenter, controller: game.prey.controller },
+    prey: {
+      card: game.prey.presenter,
+      controller: game.prey.controller,
+      onHunt: (id) => {
+        game.prey.controller.close();
+        game.squads.controller.aimAtPrey(id);
+      },
+    },
     suggestion: { source: game.journal.chamberSuggestion, ...dig },
     squads: {
       squads: game.squads.presenter,

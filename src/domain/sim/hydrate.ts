@@ -107,7 +107,7 @@ function restoreDirectives(saved: SaveGame['directives']) {
   return {
     shares: new WorkShares(saved.workShares, saved.crew),
     temporary: new TemporaryDirectives(saved.shift),
-    squads: new Squads(saved.squads),
+    squads: new Squads(saved.squads, saved.hurt),
   };
 }
 

@@ -277,6 +277,8 @@ function gameSystems(
     shift,
     // The squads that are over end before the work reads them (MS-05b).
     new SquadSystem(),
+    // The hunts before the work: an ant lost in one frees its slot in the same tick (MS-09).
+    inputs.prey.hunting,
     new SunChamberWorks(work.dig),
     ...work.systems,
     garden,

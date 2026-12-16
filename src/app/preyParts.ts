@@ -1,8 +1,11 @@
 import { SnapshotBuffer } from '@application/SnapshotBuffer';
+import { HUNT_BALANCE } from '@content/balance/hunt';
 import { PREY_BALANCE } from '@content/balance/prey';
+import type { HuntSystem } from '@domain/hunt/HuntSystem';
 import type { NavGraph } from '@domain/nav/NavGraph';
 import { ColonyAntsNear } from '@domain/prey/AntsNear';
 import { AphidHunt } from '@domain/prey/AphidHunt';
+import type { PreyKind } from '@domain/prey/PreyBalance';
 import { PreyHerd } from '@domain/prey/PreyHerd';
 import { PreyMotion, type PreyPlaces } from '@domain/prey/PreyMotion';
 import { PreyArrivals, PreySystem } from '@domain/prey/PreySystems';
@@ -13,12 +16,15 @@ import type { SaveGame } from '@domain/sim/SaveGame';
 import { REGION_PLANT, REGION_SURFACE } from '@domain/world/Region';
 import type { SurfaceNav } from '@domain/world/SurfaceNav';
 import type { ColonyWork } from './colonyLabor';
+import { huntSystem } from './huntParts';
 import type { RestoredWorld } from './restoreWorld';
 
 /** The garden's living prey (MS-08), put together on the ants' own ground. */
 export interface PreyParts {
   readonly herd: PreyHerd;
   readonly arrivals: PreyArrivals;
+  /** The squads' hunt for them (MS-09). */
+  readonly hunting: HuntSystem;
   readonly system: PreySystem;
   /** What the ladybird larvae take of the aphids. */
   readonly hunt: AphidHunt;
@@ -39,16 +45,21 @@ export function preyParts(
   for (let region = 0; region < REGION_PLANT + work.plants.length; region++) {
     graphs.push(paths.graph(region));
   }
-  const herd = new PreyHerd({ graphs, paths }, PREY_BALANCE.capacity, saved?.world.prey ?? null);
   const places = preyPlaces(world, work, surface);
+  const herd = new PreyHerd(
+    { graphs, paths, feet: places.plants.map(({ footCell }) => surface.centreOf(footCell)) },
+    PREY_BALANCE.capacity,
+    saved?.world.prey ?? null,
+  );
   const ants = new ColonyAntsNear(work.labor);
-  const motion = new PreyMotion(seed, herd, places, PREY_BALANCE, ants);
+  const motion = new PreyMotion(seed, herd, places, PREY_BALANCE, ants, tireMs());
   const visits = new PreyVisits(seed, surface, world.ground.halfMm, PREY_BALANCE);
   const snapshots = new SnapshotBuffer(PREY_BALANCE.capacity);
   // Both of the view's snapshots, so the first frame shows the insects where they stand.
   for (let k = 0; k < 2; k++) writePreySnapshot(snapshots, herd, 0, 0);
   return {
     herd,
+    hunting: huntSystem(world, motion),
     arrivals: new PreyArrivals(visits, motion, PREY_BALANCE),
     system: new PreySystem(motion, PREY_BALANCE, ({ clock }) =>
       writePreySnapshot(snapshots, herd, clock.tick, clock.simMs),
@@ -56,6 +67,17 @@ export function preyParts(
     hunt: new AphidHunt(PREY_BALANCE),
     commands: preyCommandHandlers(visits),
     snapshots,
+  };
+}
+
+/** How long each insect can run before it is worn out (MS-09). */
+function tireMs(): Record<PreyKind, number> {
+  const { beetle, nymph, larva, caterpillar } = HUNT_BALANCE.kinds;
+  return {
+    beetle: beetle.tireMs,
+    nymph: nymph.tireMs,
+    larva: larva.tireMs,
+    caterpillar: caterpillar.tireMs,
   };
 }
 

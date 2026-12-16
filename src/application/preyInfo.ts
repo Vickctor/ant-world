@@ -4,12 +4,15 @@ import type { PreyHerd } from '@domain/prey/PreyHerd';
 
 /** What a living insect of the garden is doing (MS-08). */
 export type PreyDoing =
-  'walking' | 'resting' | 'fleeing' | 'curled' | 'climbing' | 'eating' | 'leaving';
+  'walking' | 'resting' | 'fleeing' | 'curled' | 'climbing' | 'eating' | 'leaving' | 'struggling';
 
 export interface PreyInfo {
   readonly id: number;
   readonly kind: PreyKind;
   readonly doing: PreyDoing;
+  /** Where a squad would hunt it (mm, MS-09). */
+  readonly x: number;
+  readonly z: number;
   /** Garden time until it is gone (ms). */
   readonly leftMs: number;
 }
@@ -24,10 +27,15 @@ export function preyInfo(
   const prey = herd?.byId(id);
   if (!prey) return null;
   const leftMs = Math.max(0, prey.leavesAt - worldMs);
-  return { id, kind: prey.kind, doing: doingOf(prey, simMs, leftMs <= leaveAheadMs), leftMs };
+  const at = new Float32Array(3);
+  herd?.spot(prey, at);
+  const doing = doingOf(prey, simMs, leftMs <= leaveAheadMs);
+  return { id, kind: prey.kind, doing, x: at[0] ?? 0, z: at[1] ?? 0, leftMs };
 }
 
 function doingOf(prey: Prey, simMs: number, leaving: boolean): PreyDoing {
+  if (prey.held) return 'struggling';
+  if (prey.bolting) return 'fleeing';
   if (simMs < prey.startledUntil) return prey.kind === 'caterpillar' ? 'curled' : 'fleeing';
   if (prey.eating) return 'eating';
   if (leaving) return 'leaving';
