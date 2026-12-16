@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { GameContainer } from '@app/GameContainer';
 import { STARTING_BROOD } from '@content/balance/colony';
 import { DIRECTIVES_BALANCE } from '@content/balance/directives';
+import { type ShareTable, WorkShares } from '@domain/labor/WorkShares';
 import { SAVE_SCHEMA_VERSION } from '@domain/sim/SaveGame';
 import { AIR } from '@domain/soil/SoilMaterial';
 import { SaveCodec } from '@infrastructure/persistence/SaveCodec';
@@ -120,6 +121,7 @@ interface Expected {
    */
   readonly directives?: {
     readonly workShares: Readonly<Record<string, number>>;
+    readonly crew?: ShareTable;
     /** From schema 16 (M2-06b): a decision note's running shift; older saves run none. */
     readonly shift?: {
       readonly option: string;
@@ -423,6 +425,8 @@ describe('golden saves', () => {
       expected.directives
         ? {
             workShares: wholeColony(expected.directives.workShares),
+            // From schema 29 (MS-01b); older splits are counted out at the first step.
+            crew: expected.directives.crew ?? null,
             shift: expected.directives.shift ?? null,
           }
         : null,
@@ -488,15 +492,22 @@ describe('golden saves', () => {
       expected.aphids?.map((c) => c.known) ?? [false],
     );
     const tending = expected.labor?.ants.filter((ant) => ant.task === 'tend').length ?? 0;
-    expect(work?.tenders).toBe(tending);
+    // (At least: the split of schema 29 may want more of them than were on their way.)
+    expect(work?.tenders).toBeGreaterThanOrEqual(tending);
     // …and cleaners: the saved ones on their way, or nobody for a save from before M1-10.
     const cleaning = expected.labor?.ants.filter((ant) => ant.task === 'clean').length ?? 0;
     expect(work?.cleaners).toBeGreaterThanOrEqual(cleaning);
     // …and directives: the saved split and marks, or the even split and none before M1-08.
+    // The workers of the loaded colony, counted out by it.
+    const ratio = expected.directives
+      ? wholeColony(expected.directives.workShares)
+      : DIRECTIVES_BALANCE.defaultShares;
+    const grown =
+      container.port.query({ type: 'Colony' })?.ants.filter((ant) => ant.caste === 'worker')
+        .length ?? 0;
+    const crew = expected.directives?.crew;
     expect(container.port.query({ type: 'Directives' })?.shares).toEqual(
-      expected.directives
-        ? wholeColony(expected.directives.workShares)
-        : DIRECTIVES_BALANCE.defaultShares,
+      new WorkShares(ratio as ShareTable, crew ?? null).crewOf(grown),
     );
     expect(container.port.query({ type: 'Marks' })?.marks).toEqual(expected.marks?.marks ?? []);
     // …and weather and water: the saved ones, or a fresh start and the starting reserve before

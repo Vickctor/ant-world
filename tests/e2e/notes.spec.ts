@@ -35,11 +35,9 @@ test('a note asks, an answer shifts the work, and a slider ends it', async ({ pa
   const shift = page.getByTestId('colony-panel-shift');
   await expect(shift).toContainText('Ideiglenesen: többen gyűjtenek');
   await expect(shift).toContainText('Legfeljebb még');
-  // The sliders still show the player's own split; moving one ends the shift.
-  const forage = page.getByTestId('work-share-forage');
-  await expect(forage).toHaveValue('15');
-  await forage.focus();
-  await page.keyboard.press('PageUp');
+  // The rows still show the player's own split; changing one ends the shift.
+  await expect(page.getByTestId('crew-count-forage')).toHaveText('2');
+  await page.getByTestId('crew-less-forage').click();
   await expect(shift).toHaveCount(0);
   expect(errors).toEqual([]);
 });

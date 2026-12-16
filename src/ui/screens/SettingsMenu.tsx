@@ -1,5 +1,5 @@
 import type { SettingsController } from '@application/controllers/SettingsController';
-import { QUALITY_TIERS } from '@application/ports/SettingsStore';
+import { CREW_UNITS, QUALITY_TIERS } from '@application/ports/SettingsStore';
 import type { SavesViewModel } from '@application/presenters/SavesPresenter';
 import type { SettingsViewModel } from '@application/presenters/SettingsPresenter';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
@@ -63,6 +63,7 @@ export function SettingsMenu(props: SettingsMenuProps) {
             hint={t('settings.notesHint')}
             testId="settings-notes"
           />
+          <CrewUnitRow vm={vm} controller={controller} />
           <Quality vm={vm} controller={controller} onReload={onReload} />
           <ColonyRow
             vm={vm}
@@ -112,6 +113,36 @@ function ToggleRow(props: {
       </label>
       <p className={styles.hint}>{props.hint}</p>
     </div>
+  );
+}
+
+/** Whether the work split is written in workers or in percent (MS-01b). */
+function CrewUnitRow({
+  vm,
+  controller,
+}: {
+  vm: SettingsViewModel;
+  controller: SettingsController;
+}) {
+  return (
+    <fieldset className={styles.row}>
+      <legend className={styles.legend}>{t('settings.crewUnit')}</legend>
+      <div className={styles.tiers}>
+        {CREW_UNITS.map((unit) => (
+          <button
+            key={unit}
+            type="button"
+            className={styles.tier}
+            aria-pressed={vm.crewUnit === unit}
+            onClick={() => controller.setCrewUnit(unit)}
+            data-testid={`settings-crew-unit-${unit}`}
+          >
+            {t(`settings.crewUnitName.${unit}`)}
+          </button>
+        ))}
+      </div>
+      <p className={styles.hint}>{t('settings.crewUnitHint')}</p>
+    </fieldset>
   );
 }
 

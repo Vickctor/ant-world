@@ -29,7 +29,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0023](0023-veletlen-elelem-es-a-kert-ideje.md) | Véletlen élelem tízperces résekben, a kert saját idejében | Elfogadva (M1-05) |
 | [0024](0024-gyujtes-es-behordas.md) | Gyűjtés felderítőkkel, férőhelyes munkákkal, a munka a mentésben | Elfogadva (M1-06); a kinti korlátot felülírta: ADR-0046 |
 | [0025](0025-leveltetu-telep-es-a-noveny.md) | Levéltetű-telep a pitypang virágszárán, felmászható növény, fejés a begybe | Elfogadva (M1-07) |
-| [0026](0026-munkamegosztas-es-jelolesek.md) | Munkamegosztás kvótákkal, gyűjtő- és kerülendő helyek a kertben | Elfogadva (M1-08), kiegészítve 2026-12-15; módosította: ADR-0046 |
+| [0026](0026-munkamegosztas-es-jelolesek.md) | Munkamegosztás kvótákkal, gyűjtő- és kerülendő helyek a kertben | Elfogadva (M1-08), kiegészítve 2026-12-15; módosította: ADR-0046, ADR-0062 |
 | [0027](0027-idojaras-nedvesseg-es-viz.md) | Időjárás Markov-lánccal, nedvességmezők, víz és páratartalom | Elfogadva (M1-09) |
 | [0028](0028-hulladek-es-takaritas.md) | Hulladék a fészekben, takarítás harmadik csúszkával, szemétdomb a kertben | Elfogadva (M1-10) |
 | [0029](0029-tomeg-es-reszletesseg.md) | Cellafoglaltság kitéréssel és sorra kerüléssel, részletességi szint a rajzolt méret szerint | Elfogadva (M1-11) |
@@ -49,7 +49,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0043](0043-kronika-sorai-es-a-napi-adatsor.md) | A krónika sorai, napi korlátja (5 sor, fontossági sorrend) és a teljes napi adatsor | Elfogadva (M2-07c) |
 | [0044](0044-kiralyno-oldal-lathato-oregedes-es-kedvencek.md) | Királynő-oldal, látható öregedés gyerek- és normál módban, öt kedvenc és végleges emlékük | Elfogadva (M2-07d) |
 | [0045](0045-statisztika-es-meromagyarazat.md) | Statisztika öt grafikonnal, trendmondattal és becsléssel; a mérők négy szintje a modellben, buborékos magyarázattal | Elfogadva (M2-07e) |
-| [0046](0046-a-kolonia-teljes-munkamegosztasa.md) | A kolónia teljes munkamegosztása hat csúszkával, vészhelyzetben a tartalék segít | Elfogadva (M2-07f) |
+| [0046](0046-a-kolonia-teljes-munkamegosztasa.md) | A kolónia teljes munkamegosztása hat csúszkával, vészhelyzetben a tartalék segít | Elfogadva (M2-07f); módosította: ADR-0062 |
 | [0047](0047-alulrol-felnyilo-lapok.md) | A munkamegosztás és a terepnapló alulról felnyíló lap, becsukva csak a fülük látszik | Elfogadva (M2-07h) |
 | [0048](0048-a-pihenok-kisebb-etvagya.md) | A pihenő tartalék a rendes adag 40%-át eszi | Elfogadva (M2-07g) |
 | [0049](0049-tobblet-es-fejlesztesek.md) | A Többlet és az első három fejlesztés: egyszerre egy, a dolgozók idejéből és a többletből | Elfogadva (M2-08) |
@@ -65,6 +65,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0059](0059-javaslat-uj-kamrara.md) | Hírsor javasol új kamrát, ha a fiókák vagy az élelem helye elfogy; a helyet a játékos választja | Elfogadva (M3-02d) |
 | [0060](0060-strategiai-irany-a-kert-mint-ellenfel.md) | Stratégiai irány: a kert az ellenfél, közvetlenebb parancsok, gyorsítható idő, vadászat és pókok, felszíni építés, feltételes nászrepülés mint győzelem | Elfogadva |
 | [0061](0061-sebesseg-szunet-es-a-kert-oraja.md) | Szünet, 1×, 5×, 20×: a kert saját órája előrefut vagy áll, a játék magától lassít | Elfogadva (MS-01) |
+| [0062](0062-munkamegosztas-egesz-hangyakkal.md) | Munkamegosztás egész hangyákkal: a szabad hangyákból osztasz be, a többi munka nem változik, az újak az arányt követik (séma 29) | Elfogadva (MS-01b) |
 
 ## Sablon
 

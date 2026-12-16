@@ -19,9 +19,9 @@ function asVersion27(save: SaveGame): unknown {
 }
 
 describe('V27_TO_V28', () => {
-  it('is the step from version 27 to 28, and the last of the chain', () => {
+  it('is the step from version 27 to 28', () => {
     expect([V27_TO_V28.from, V27_TO_V28.to]).toEqual([27, 28]);
-    expect(MIGRATIONS.at(-1)).toBe(V27_TO_V28);
+    expect(MIGRATIONS).toContain(V27_TO_V28);
   });
 
   it('gives a version 27 colony the barn and the sun chamber not begun, its other upgrades kept', () => {

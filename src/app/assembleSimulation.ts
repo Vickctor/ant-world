@@ -36,6 +36,7 @@ import type { QueenAge } from '@domain/journal/ChronicleSystem';
 import { ChronicleSystem } from '@domain/journal/ChronicleSystem';
 import { type GaugeReading, GaugeSystem } from '@domain/journal/GaugeSystem';
 import { JOURNAL_COMMAND_HANDLERS } from '@domain/journal/journalCommandHandlers';
+import { CrewSystem } from '@domain/labor/CrewSystem';
 import { ReserveCount } from '@domain/labor/ReserveCount';
 import { WorkShares } from '@domain/labor/WorkShares';
 import { WORK_SHARE_COMMAND_HANDLERS } from '@domain/labor/workShareCommandHandlers';
@@ -256,6 +257,8 @@ function gameSystems(
     climate,
     daylight,
     economy(world, inputs.rules),
+    // The split at the headcount the rules left, before the work reads it (MS-01b).
+    new CrewSystem(),
     shift,
     new SunChamberWorks(work.dig),
     ...work.systems,

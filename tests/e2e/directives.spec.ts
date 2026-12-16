@@ -22,19 +22,25 @@ test('the panel splits the work and marks the garden', async ({ page }) => {
   const panel = page.getByTestId('colony-panel');
   await expect(panel).toBeVisible();
 
-  // The sliders move together: more gathering, every other share less, in proportion.
-  const forage = page.getByTestId('work-share-forage');
-  const tend = page.getByTestId('work-share-tend');
-  const clean = page.getByTestId('work-share-clean');
-  await expect(forage).toHaveValue('15');
-  await expect(clean).toHaveValue('5');
-  await forage.focus();
-  // Page Up: ten percent a press, the others moved in proportion each time (15 → 25 → 35).
-  for (let k = 0; k < 2; k++) await page.keyboard.press('PageUp');
-  await expect(forage).toHaveValue('35');
-  await expect(tend).toHaveValue('8');
-  await expect(clean).toHaveValue('4');
-  await expect(page.getByTestId('work-share-nurse')).toHaveValue('27');
+  // A row takes from the free workers and gives back to them; the others stay (MS-01b).
+  const count = (kind: string) => page.getByTestId(`crew-count-${kind}`);
+  const free = page.getByTestId('crew-free');
+  await expect(free).toHaveAttribute('data-count', '2');
+  await expect(count('forage')).toHaveText('2');
+  await page.getByTestId('crew-more-forage').click();
+  await expect(count('forage')).toHaveText('3');
+  await expect(free).toHaveAttribute('data-count', '1');
+  // The slider stops where the free ones run out, and the arrows with it.
+  await page.getByTestId('work-share-forage').focus();
+  await page.keyboard.press('End');
+  await expect(count('forage')).toHaveText('4');
+  await expect(free).toHaveAttribute('data-count', '0');
+  await expect(page.getByTestId('crew-more-tend')).toBeDisabled();
+  await expect(count('tend')).toHaveText('1');
+  await expect(count('nurse')).toHaveText('4');
+  await page.getByTestId('crew-less-nurse').click();
+  await expect(count('nurse')).toHaveText('3');
+  await expect(free).toHaveAttribute('data-count', '1');
 
   // A gather mark where the garden is clicked, in the middle of the view.
   await page.getByTestId('mark-tool-gather').click();

@@ -188,6 +188,7 @@ describe('parseSaveGame', () => {
     const save = sampleSave();
     expect(save.directives).toEqual({
       workShares: outsideSplit(60, 40, 0),
+      crew: null,
       shift: null,
     });
     expect(save.world.marks).toEqual({
@@ -198,7 +199,7 @@ describe('parseSaveGame', () => {
       ],
     });
     const state = hydrate(parseSaveGame(save, MATERIALS));
-    expect(state.shares?.data()).toEqual(outsideSplit(60, 40, 0));
+    expect(state.shares?.ratio()).toEqual(outsideSplit(60, 40, 0));
     expect(state.marks?.save()).toEqual(save.world.marks);
     // A game without a colony has no split.
     expect(parseSaveGame({ ...save, directives: null }, MATERIALS).directives).toBeNull();

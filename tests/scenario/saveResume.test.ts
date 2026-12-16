@@ -14,7 +14,7 @@ import { SaveCodec } from '@infrastructure/persistence/SaveCodec';
 import { describe, expect, it } from 'vitest';
 import { DAYTIME_CALENDAR, FakeClock, ManualFrames } from '../support/fakePlatform';
 import { resumeAt, stateHash } from '../support/resumeGame';
-import { outsideSplit } from '../support/shares';
+import { assignments, outsideSplit } from '../support/shares';
 
 /**
  * The whole save, end to end (M2-04, acceptance): a busy colony is saved in the middle of its
@@ -61,7 +61,7 @@ function busyColony() {
   if (known === undefined || old === undefined) throw new Error('workers expected');
   const setUp: Command[] = [
     { type: 'DebugSetWeather', kind: 'clear' },
-    { type: 'SetWorkShares', shares: outsideSplit(60, 25, 15) },
+    ...assignments(outsideSplit(60, 25, 15), 30),
     { type: 'MarkSurface', kind: 'avoid', x: -60, z: 120, radiusMm: 30 },
     { type: 'MarkSurface', kind: 'gather', x: 120, z: -20, radiusMm: 40 },
     { type: 'DebugDropFood', kind: 'apple' },
@@ -89,7 +89,7 @@ const LATER: readonly Command[] = [
   { type: 'DebugDropFood', kind: 'biscuit' },
   { type: 'MarkSurface', kind: 'gather', x: -100, z: -80, radiusMm: 35 },
   { type: 'ClearMark', markId: 1 },
-  { type: 'SetWorkShares', shares: outsideSplit(30, 40, 30) },
+  ...assignments(outsideSplit(30, 40, 30), 30),
   { type: 'DebugSetWeather', kind: 'rain' },
 ];
 

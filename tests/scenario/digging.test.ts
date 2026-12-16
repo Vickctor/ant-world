@@ -6,6 +6,7 @@ import { CARRY_SOIL_CODE, STEP_DIG_SOIL, STEP_TO_MOUND, TASK_DIG } from '@domain
 import { describe, expect, it } from 'vitest';
 import { DAYTIME_CALENDAR, FakeClock, ManualFrames } from '../support/fakePlatform';
 import { resumeAt } from '../support/resumeGame';
+import { assignSplit } from '../support/shares';
 
 /**
  * Digging the player's marks, end to end (M3-01, ADR-0053): the whole game, headless. A mark
@@ -68,7 +69,7 @@ describe('digging', () => {
       const { game, frames, clock } = boot();
       const told: DomainEvent[] = [];
       game.port.on('CommandRejected', (event) => told.push(event));
-      game.port.send({ type: 'SetWorkShares', shares: SPLIT });
+      assignSplit(game.port, SPLIT);
       game.port.send(MARK);
       frames.frames(2);
       expect(told).toEqual([]);
@@ -139,7 +140,9 @@ describe('digging', () => {
       const { game, frames } = boot();
       const told: DomainEvent[] = [];
       game.port.on('CommandRejected', (event) => told.push(event));
-      game.port.send({ type: 'SetWorkShares', shares: { ...SPLIT, dig: 0, reserve: 30 } });
+      assignSplit(game.port, { ...SPLIT, dig: 0, reserve: 30 });
+      frames.frames(1);
+      told.length = 0;
       game.port.send(MARK);
       // Through the roof, and outside the nest: refused.
       game.port.send({ ...MARK, y1: NEST_SLICE.depthVoxels - 1 });

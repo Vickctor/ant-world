@@ -43,7 +43,7 @@ describe('SettingsController', () => {
 
   it('saves the quality on the device; the view keeps the one it was built with', () => {
     const { fake } = port({ follow: true });
-    const store = new MemoryStore({ quality: 'high', notes: true });
+    const store = new MemoryStore({ quality: 'high', notes: true, crewUnit: 'count' });
     const controller = new SettingsController(fake, store);
     const presenter = new SettingsPresenter(fake, controller);
     expect(presenter.getSnapshot()).toEqual({
@@ -51,18 +51,20 @@ describe('SettingsController', () => {
       quality: 'high',
       applied: 'high',
       notes: true,
+      crewUnit: 'count',
       ...GAME,
     });
     controller.setQuality('high');
     expect(store.saved).toEqual([]);
     controller.setQuality('low');
-    expect(store.saved).toEqual([{ quality: 'low', notes: true }]);
+    expect(store.saved).toEqual([{ quality: 'low', notes: true, crewUnit: 'count' }]);
     presenter.refresh();
     expect(presenter.getSnapshot()).toEqual({
       followDay: true,
       quality: 'low',
       applied: 'high',
       notes: true,
+      crewUnit: 'count',
       ...GAME,
     });
   });
@@ -76,19 +78,31 @@ describe('SettingsController', () => {
       quality: 'low',
       applied: 'medium',
       notes: true,
+      crewUnit: 'count',
       ...GAME,
     });
   });
 
   it('switches the decision notes off and on, on the device (M2-06b)', () => {
     const { fake } = port({ follow: true });
-    const store = new MemoryStore({ quality: 'medium', notes: true });
+    const store = new MemoryStore({ quality: 'medium', notes: true, crewUnit: 'count' });
     const controller = new SettingsController(fake, store);
     controller.setNotes(true);
     expect(store.saved).toEqual([]);
     controller.setNotes(false);
     expect(controller.notesOn).toBe(false);
-    expect(store.saved).toEqual([{ quality: 'medium', notes: false }]);
+    expect(store.saved).toEqual([{ quality: 'medium', notes: false, crewUnit: 'count' }]);
     expect(new SettingsPresenter(fake, controller).getSnapshot().notes).toBe(false);
+  });
+
+  it('keeps how the work split is written on the device (MS-01b)', () => {
+    const { fake } = port({ follow: true });
+    const store = new MemoryStore({ quality: 'medium', notes: true, crewUnit: 'count' });
+    const controller = new SettingsController(fake, store);
+    controller.setCrewUnit('count');
+    expect(store.saved).toEqual([]);
+    controller.setCrewUnit('percent');
+    expect(store.saved).toEqual([{ quality: 'medium', notes: true, crewUnit: 'percent' }]);
+    expect(new SettingsPresenter(fake, controller).getSnapshot().crewUnit).toBe('percent');
   });
 });

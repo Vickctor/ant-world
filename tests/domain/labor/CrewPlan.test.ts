@@ -60,7 +60,7 @@ describe('CrewPlan', () => {
     expect(row(crew)).toEqual([[45, 10, 5, 5], 65, 35, 0, 30]);
     crew.update(100, shares, { ...DAY, help: 'clean' });
     expect(row(crew)).toEqual([[15, 10, 35, 5], 65, 35, 0, 30]);
-    expect(shares.data()).toEqual(DEFAULT);
+    expect(shares.ratio()).toEqual(DEFAULT);
     // A note's rally sends them to forage.
     expect(row(plan(100, { rally: true }))).toEqual([[45, 10, 5, 5], 65, 35, 0, 30]);
   });

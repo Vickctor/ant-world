@@ -1,6 +1,6 @@
 # ADR-0046: A kolónia teljes munkamegosztása hat csúszkával, vészhelyzetben a tartalék segít
 
-- **Állapot:** Elfogadva (M2-07f)
+- **Állapot:** Elfogadva (M2-07f); a százalékok helyett egész hangyák: [ADR-0062](0062-munkamegosztas-egesz-hangyakkal.md)
 - **Dátum:** 2026-12-15
 
 ## Kontextus

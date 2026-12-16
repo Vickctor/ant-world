@@ -10,11 +10,13 @@ import { BASE_STEP_MS } from '@domain/sim/timing';
 import { MarkRegistry } from '@domain/world/MarkRegistry';
 import { markCommandHandlers } from '@domain/world/markCommandHandlers';
 import { describe, expect, it } from 'vitest';
+import { testColony } from '../../support/colonyFixtures';
 import { fakePort } from '../../support/fakePort';
 import { outsideSplit } from '../../support/shares';
 import { createState, testCommandHandlers, wallAt } from '../../support/testSimulation';
 
 const RULES = { radiusMm: [15, 60] as const, maxMarks: 3, entranceClearMm: 40 };
+const UNIT = { crewUnit: 'count' } as const;
 const GARDEN = { halfMm: 250, entrance: { x: 0, z: 0 } };
 
 function setup() {
@@ -22,6 +24,7 @@ function setup() {
   const simulation = new Simulation({
     state: {
       ...createState(),
+      colony: testColony(),
       shares: new WorkShares(outsideSplit(50, 50, 0)),
       marks: new MarkRegistry(null),
     },
@@ -34,7 +37,7 @@ function setup() {
   });
   const port = new LocalSimulationPort(simulation, events);
   const controller = new ColonyController(port, 30);
-  const presenter = new DirectivesPresenter(port, controller, {
+  const presenter = new DirectivesPresenter(port, controller, UNIT, {
     maxMarks: RULES.maxMarks,
     fillingFrom: 0.7,
   });
@@ -52,25 +55,27 @@ describe('DirectivesPresenter', () => {
     const { port, controller, presenter, step } = setup();
     const first = presenter.getSnapshot();
     expect(first.available).toBe(true);
-    expect(first.works.map((w) => [w.kind, w.percent, w.ants])).toEqual([
-      ['forage', 15, 0],
-      ['tend', 15, 0],
+    expect(first.unit).toBe('count');
+    // Twelve workers by 15 : 15 : 5 : 35, the rest free.
+    expect(first.works.map((w) => [w.kind, w.assigned, w.working])).toEqual([
+      ['forage', 2, 0],
+      ['tend', 2, 0],
       ['clean', 0, 0],
       ['dig', 0, 0],
-      ['scout', 5, 0],
-      ['nurse', 35, 0],
-      ['reserve', 30, 0],
+      ['scout', 1, 0],
+      ['nurse', 4, 0],
     ]);
+    expect(first.shares?.reserve).toBe(3);
     expect(first.marks).toEqual([]);
-    controller.setShare(first.shares ?? outsideSplit(50, 50, 0), 'forage', 70);
+    controller.assign(first.shares ?? outsideSplit(50, 50, 0), 'forage', 4);
     controller.arm('gather');
     expect(presenter.getSnapshot().tool).toBe('gather');
     controller.placeMark(100, 100);
     step();
     const next = presenter.getSnapshot();
-    const moved = { forage: 70, tend: 5, clean: 0, dig: 0, scout: 2, nurse: 12, reserve: 11 };
-    expect(next.shares).toEqual(moved);
-    expect(next.works.map((w) => w.percent)).toEqual([70, 5, 0, 0, 2, 12, 11]);
+    // Only the free ones are fewer.
+    expect(next.shares).toEqual({ ...first.shares, forage: 4, reserve: 1 });
+    expect(next.works.map((w) => w.assigned)).toEqual([4, 2, 0, 0, 1, 4]);
     expect(next.marks).toEqual([{ id: 1, kind: 'gather' }]);
     expect(next.tool).toBeNull();
     // The same answers while nothing changed: the panel does not re-render.
@@ -107,7 +112,10 @@ describe('DirectivesPresenter, the nest’s room', () => {
       if (q.type === 'Chambers') return chambers;
       return q.type === 'Brood' ? brood : query(q);
     }) as typeof port.query;
-    const presenter = new DirectivesPresenter(port, controller, { maxMarks: 3, fillingFrom: 0.7 });
+    const presenter = new DirectivesPresenter(port, controller, UNIT, {
+      maxMarks: 3,
+      fillingFrom: 0.7,
+    });
     presenter.refresh();
     expect(presenter.getSnapshot().filling).toBeNull();
     Object.assign(brood, { ants: 69, eggs: 10, larvae: 5, pupae: 4 });
@@ -146,7 +154,7 @@ describe('DirectivesPresenter, the nest’s room', () => {
       Directives: { shares: outsideSplit(12, 43, 45), shift: null },
     };
     const port = fakePort(answers);
-    const presenter = new DirectivesPresenter(port, new ColonyController(port, 30), {
+    const presenter = new DirectivesPresenter(port, new ColonyController(port, 30), UNIT, {
       maxMarks: 3,
       fillingFrom: 0.7,
     });
@@ -154,10 +162,32 @@ describe('DirectivesPresenter, the nest’s room', () => {
     // The digger works in the nest, but counts with the outside works (M3-01).
     expect(crew).toEqual({ workers: 12, outside: 4, nurses: 3, resting: 5 });
     const works = presenter.getSnapshot().works;
-    expect(works.find((row) => row.kind === 'dig')?.ants).toBe(1);
-    expect(works.find((row) => row.kind === 'reserve')?.ants).toBe(5);
+    expect(works.find((row) => row.kind === 'dig')?.working).toBe(1);
     answers.Labor = { ...labor };
     presenter.refresh();
     expect(presenter.getSnapshot().crew).toBe(crew);
+  });
+
+  it('counts the foragers who found nothing with their own work, not with the scouts', () => {
+    const shares = { forage: 3, tend: 2, clean: 1, dig: 0, scout: 2, nurse: 3, reserve: 1 };
+    const idle = { haulers: 0, tenders: 1, cleaners: 0, diggers: 0, nurses: 3, workers: 12 };
+    const port = fakePort({
+      Labor: { scouts: 6, carrying: 0, jobs: [], trips: {}, ...idle },
+      Time: { worldMs: 0 },
+      Directives: { shares, shift: null },
+    });
+    const presenter = new DirectivesPresenter(port, new ColonyController(port, 30), UNIT, {
+      maxMarks: 3,
+      fillingFrom: 0.7,
+    });
+    const rows = presenter.getSnapshot().works;
+    expect(rows.map((w) => [w.kind, w.assigned, w.working, w.searching])).toEqual([
+      ['forage', 3, 0, 3],
+      ['tend', 2, 1, 1],
+      ['clean', 1, 0, 0],
+      ['dig', 0, 0, 0],
+      ['scout', 2, 2, 0],
+      ['nurse', 3, 3, 0],
+    ]);
   });
 });

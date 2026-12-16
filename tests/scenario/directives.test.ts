@@ -11,7 +11,7 @@ import type { SaveGame } from '@domain/sim/SaveGame';
 import { REGION_SURFACE } from '@domain/world/Region';
 import { describe, expect, it } from 'vitest';
 import { DAYTIME_CALENDAR, FakeClock, ManualFrames } from '../support/fakePlatform';
-import { outsideSplit } from '../support/shares';
+import { assignSplit, outsideSplit } from '../support/shares';
 
 /**
  * The player's directives, end to end (M1-08, ADR-0026): the whole game, headless. The split
@@ -65,7 +65,7 @@ function drop(game: GameContainer, frames: ManualFrames, kind: 'apple' | 'biscui
 /** Average haulers and tenders over minutes 15–40, with food dropped every five minutes. */
 function workMix(forage: number) {
   const { game, frames } = boot();
-  game.port.send({ type: 'SetWorkShares', shares: outsideSplit(forage, 100 - forage, 0) });
+  assignSplit(game.port, outsideSplit(forage, 100 - forage, 0));
   const { agents } = game.work.labor;
   let haul = 0;
   let tend = 0;
@@ -233,14 +233,17 @@ describe('the player’s directives', () => {
     async () => {
       const clock = new FakeClock();
       const first = boot({ seed: 7 }, clock);
-      first.game.port.send({ type: 'SetWorkShares', shares: outsideSplit(70, 30, 0) });
+      assignSplit(first.game.port, outsideSplit(70, 30, 0));
       first.game.port.send({ type: 'MarkSurface', kind: 'avoid', x: -60, z: 120, radiusMm: 30 });
       first.game.port.send({ type: 'MarkSurface', kind: 'gather', x: 120, z: -20, radiusMm: 40 });
       first.frames.frames(14 * MINUTE);
       await first.game.saves?.saveNow();
       const save = first.saves.saved.at(-1);
       if (!save) throw new Error('a save expected');
-      expect(save.game.directives?.workShares).toEqual(outsideSplit(70, 30, 0));
+      expect(save.game.directives?.crew).toEqual(
+        first.game.port.query({ type: 'Directives' })?.shares,
+      );
+      expect(save.game.directives?.workShares).not.toEqual(DIRECTIVES_BALANCE.defaultShares);
       expect(save.game.world.marks?.marks.map((m) => m.kind)).toEqual(['avoid', 'gather']);
       const secondClock = new FakeClock();
       secondClock.wall = clock.wall;
@@ -259,7 +262,7 @@ describe('the player’s directives', () => {
         if (i === 45) {
           for (const { game } of [first, second]) {
             game.port.send({ type: 'ClearMark', markId: 1 });
-            game.port.send({ type: 'SetWorkShares', shares: outsideSplit(20, 80, 0) });
+            assignSplit(game.port, outsideSplit(20, 80, 0));
           }
         }
         first.frames.frames(FPS);
@@ -307,10 +310,10 @@ describe('the player’s directives', () => {
       const daysLeft = () => game.port.query({ type: 'Needs' })?.sugar.bioDaysLeft ?? 0;
       const rest = { forage: 10, tend: 5, clean: 5, dig: 0, scout: 5, nurse: 15, reserve: 60 };
       const none = { forage: 30, tend: 20, clean: 10, dig: 0, scout: 5, nurse: 35, reserve: 0 };
-      game.port.send({ type: 'SetWorkShares', shares: none });
+      assignSplit(game.port, none);
       frames.frames(2 * FPS);
       const working = daysLeft();
-      game.port.send({ type: 'SetWorkShares', shares: rest });
+      assignSplit(game.port, rest);
       frames.frames(2 * FPS);
       expect(game.port.query({ type: 'Directives' })?.help).toBeNull();
       // 7 of 12 workers rest at 40% of a worker's food: the colony eats about a sixth less (the

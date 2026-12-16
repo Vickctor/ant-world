@@ -546,6 +546,10 @@ Minden lépésre igaz:
 
 ### Parancsok
 
+- [x] **MS-01b Munkamegosztás egész hangyákkal** · `ms-01b-crew-counts` (beszúrva a tulajdonos visszajelzésére, 2026-12-16)
+  - Soronként nyilak és csúszka, csak az elérhető hangyákkal; a többi munka magától nem változik. A be nem osztott hangyák szabadok és pihennek. A beállításokban a kijelzés darabszám vagy százalék.
+  - Kipróbálás: a Gyűjtés nyilára kattintasz, és eggyel kevesebb a szabad hangya; ha elfogytak, a nyilak megállnak.
+  - Eredmény ([ADR-0062](adr/0062-munkamegosztas-egesz-hangyakkal.md)): `AssignWorkers`, `CrewSystem`, `fitCrew`, `CrewSection`; séma 29.
 - [ ] **MS-05 Gyülekező** · `ms-05-rally`
   - `Rally` parancs: kattintás egy helyre vagy célpontra, három csapatméret; a kolónia választ hangyákat (kor és közelség szerint), a gyülekező lejár vagy visszavonható. A „mindenki ide” riadó ennek a legnagyobb fokozata, a tartalékot is kiküldi.
   - Kipróbálás: nagy csapatot küldesz egy almaszeletre, és gyorsabban hordják be.

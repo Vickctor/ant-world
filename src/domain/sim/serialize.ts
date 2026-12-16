@@ -39,7 +39,11 @@ export function serialize(state: SimState, scheduler: SystemScheduler, pendingMs
       day: state.day ? state.day.save() : null,
     },
     directives: state.shares
-      ? { workShares: state.shares.data(), shift: state.temporary?.data() ?? null }
+      ? {
+          workShares: state.shares.ratio(),
+          crew: state.shares.crew(),
+          shift: state.temporary?.data() ?? null,
+        }
       : null,
     chronicle: state.chronicle.data(),
     progress: state.progress

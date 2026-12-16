@@ -1,6 +1,6 @@
 import type { DifficultyId } from '@domain/difficulty/DifficultyPolicy';
 import type { SettingsController } from '../controllers/SettingsController';
-import type { QualityTier } from '../ports/SettingsStore';
+import type { CrewUnit, QualityTier } from '../ports/SettingsStore';
 import type { SimulationPort } from '../SimulationPort';
 import { Presenter } from './Presenter';
 
@@ -12,6 +12,8 @@ export interface SettingsViewModel {
   readonly applied: QualityTier;
   /** Whether the journal offers decision notes (M2-06b). */
   readonly notes: boolean;
+  /** How the work split is written (MS-01b). */
+  readonly crewUnit: CrewUnit;
   /** The colony's name (empty: it has none) and its mode, set for its whole life (M2-03). */
   readonly colonyName: string;
   readonly difficulty: DifficultyId;
@@ -40,6 +42,7 @@ export class SettingsPresenter extends Presenter<SettingsViewModel> {
       quality: controller.quality,
       applied: controller.applied,
       notes: controller.notesOn,
+      crewUnit: controller.crewUnit,
       colonyName: game.colonyName,
       difficulty: game.difficulty,
     };

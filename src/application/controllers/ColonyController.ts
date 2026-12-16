@@ -3,7 +3,6 @@ import type { ShareKind } from '@domain/labor/WorkKind';
 import type { ShareTable } from '@domain/labor/WorkShares';
 import type { MarkKind } from '@domain/world/MarkRegistry';
 import type { SimulationPort } from '../SimulationPort';
-import { rebalanceShares } from './rebalanceShares';
 
 /**
  * The player's directives to the colony (M1-08, ADR-0026): the split of the outside work, and
@@ -36,13 +35,16 @@ export class ColonyController {
   }
 
   /**
-   * Moves work `kind` to `percent` of the outside work, the others proportionally the other
-   * way; returns the split it asked for (it holds from the next tick).
+   * Assigns `count` workers to `kind`, from the free ones of `current` or back to them (MS-01b):
+   * no other work changes, and no more are taken than there are free. Returns the split it
+   * asked for (it holds from the next tick); `current` itself when nothing changes.
    */
-  setShare(current: ShareTable, kind: ShareKind, percent: number): ShareTable {
-    const shares = rebalanceShares(current, kind, percent);
-    this.#port.send({ type: 'SetWorkShares', shares });
-    return shares;
+  assign(current: ShareTable, kind: ShareKind, count: number): ShareTable {
+    const now = current[kind];
+    const next = Math.max(0, Math.min(now + current.reserve, Math.round(count)));
+    if (kind === 'reserve' || next === now) return current;
+    this.#port.send({ type: 'AssignWorkers', kind, count: next });
+    return { ...current, [kind]: next, reserve: current.reserve + now - next };
   }
 
   /**

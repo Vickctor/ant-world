@@ -488,9 +488,13 @@ interface DifficultyPolicy {                 // M2-03 óta így; az adatok: cont
 A játékos a kolónia akarata ([ADR-0012](adr/0012-a-jatekos-szerepe-es-a-fejlodes.md)): nem tesz le ételt, nem tölt fel semmit, hanem súlyokat és célokat ad, amiket a hangyák a saját döntéseikben vesznek figyelembe.
 
 ```ts
-type ShareTable = Readonly<Record<ShareKind, number>>;  // egész százalékok, összegük 100; az M2-07f óta
-                                                        // a teljes kolónia: forage, tend, clean, scout, nurse, reserve
-class WorkShares { version: number; of(kind: ShareKind): number; quotas(cap: number, out: Int32Array): void }
+type ShareTable = Readonly<Record<ShareKind, number>>;  // egész számok a teljes kolóniára: forage, tend, clean,
+                                                        // dig, scout, nurse, reserve (= a szabad hangyák)
+class WorkShares {                                      // MS-01b, ADR-0062: ratio (az arány) + crew (egész hangyák)
+  version: number; of(kind: ShareKind): number; quotas(cap: number, out: Int32Array): void;
+  assign(kind: ShareKind, count: number, workers: number): boolean;  // a szabadokból, legfeljebb amennyi van
+  fit(workers: number): void;                           // a CrewSystem hívja, ha változik a létszám
+}
 class CrewPlan {                                        // M2-07f, ADR-0046: a beosztás egész hangyákban
   outside: number; scouts: number; nurses: number; resting: number; helpers: number; work(k: number): number;
   update(workers: number, shares: WorkShares, conditions: CrewConditions): void;
@@ -532,7 +536,7 @@ interface ReserveLedger {
 - **Királynő-oldal, kedvencek, statisztika, mérőmagyarázat** (M2-07d, M2-07e): prezenterek a mentett adatokra. Új szabály csak a királynő öregedése (tényező a petézésben: valósághű módban a fajprofil görbéjéből, gyerek- és normál módban a mód látható görbéjéből, `DifficultyData.queenAgeing`, [ADR-0044](adr/0044-kiralyno-oldal-lathato-oregedes-es-kedvencek.md)) és az M3-02c zsúfoltsági tényezője; a mérők szintjei és küszöbei adatként élnek, a magyarázat okkódokat kap, nem kész szöveget. Megvalósítás ([ADR-0045](adr/0045-statisztika-es-meromagyarazat.md)): a szinteket a `GaugeWatch` tartja a krónikában (a `GaugeSystem` másodpercenként olvas, élőben és távollétben ugyanúgy), a port `Gauges` lekérdezése adja ki; a `GaugesPresenter` az okokat (`gaugeCauses.ts`), a `StatsPresenter` a grafikonokat, a trendmondatokat és a becsléseket (`statsSentences.ts`) kódként és számként adja.
 - **Döntési jegyzetek** (M2-06b, [ADR-0039](adr/0039-donesi-jegyzetek-es-ideiglenes-eltolas.md)): közelgő esőnél, sok lárvánál és kevés fehérjénél, sok hulladéknál a felület (`DecisionNotePresenter`) egy csendes jegyzetet nyit, legfeljebb egyet, két jegyzet között legalább egy kerti órával; 2 valós perc után válasz nélkül elmegy. A jegyzet nincs a modellben: válasz nélkül az állapot nem változik.
   - A válasz a `ChooseNote { option }` parancs. A `TemporaryDirectives` tartja az eltolást (kezdet, legkésőbbi vég, kerti időben; mentve, eltolás közben a hash része).
-  - A munka a `DirectiveLens`-en át olvassa az arányt: a választott munka legalább 70%-ot kap (a többi arányosan csökken), a fejés a gyűjtéshez kerülhet, a pihenők kimehetnek (mozgósítás: az M2-07f óta a teljes tartalék kimegy gyűjteni), vagy mindenki bent maradhat. A játékos saját aránya közben nem változik; a `SetWorkShares` véget vet az eltolásnak.
+  - A munka a `DirectiveLens`-en át olvassa az arányt: a választott munka legalább 70%-ot kap (a többi arányosan csökken), a fejés a gyűjtéshez kerülhet, a pihenők kimehetnek (mozgósítás: az M2-07f óta a teljes tartalék kimegy gyűjteni), vagy mindenki bent maradhat. A játékos saját aránya közben nem változik; az `AssignWorkers` véget vet az eltolásnak.
   - A vége szabály (`ShiftSystem`): az eső kezdete, a fehérje vagy a tisztaság mérőjének visszatérése, legkésőbb 3 kerti óra. Élőben és távollétben ugyanaz a lencse és ugyanaz a szabály fut; távollétben nem nyílik jegyzet.
 - **Életrajz** (M2-03): a hangya számlálói (falatok, fejőutak, etetett fiókák) és „elsői” az `Ant` adatai, a mentés és a hash része. Távollétben a `ThroughputLabor` arányában nőnek.
 
@@ -973,7 +977,7 @@ type Command =
   | { type: 'MeetAnt'; antId: AntId }                    // M2-03: a játékos kijelölte: ismerős lesz
   | { type: 'SetFollowDay'; follow: boolean }           // M1-12: a hangyák kövessék-e a napszakot
   | { type: 'RenameAnt'; antId: AntId; name: string }
-  | { type: 'SetWorkShares'; shares: ShareTable }      // M1-08: egész százalékok, összegük 100
+  | { type: 'AssignWorkers'; kind: ShareKind; count: number }  // MS-01b: egész hangyák, a szabadokból
   | { type: 'MarkSurface'; kind: 'gather' | 'avoid'; x: Mm; z: Mm; radiusMm: Mm }   // M1-08: a kertben
   | { type: 'ClearMark'; markId: MarkId }
   | { type: 'ChooseNote'; option: NoteOption }          // M2-06b: döntési jegyzet válasza (ADR-0039)
@@ -1145,6 +1149,7 @@ interface Migration { readonly from: number; readonly to: number; migrate(raw: u
 - **Földkupac** (26-os séma, M3-01b, [ADR-0054](adr/0054-foldkupac.md)): a `world.mound` a hordott föld nem nulla mintáit tartja (`[minta, mm]` párok), `null` = még semmi. A `V25_TO_V26` `null`-t ír; a régi `moundMm3` nem kerül a talajra.
 - **Ásás** (25-ös séma, M3-01, [ADR-0053](adr/0053-asas-a-kijelolt-helyen.md)): a `world.digging` tartja a kijelölt helyeket, a félig kiásott voxeleket és a kupackészletet; a munkamegosztás hetedik aránya a `dig`, és a `labor.trips` is kap egy `dig` sort. A `V24_TO_V25` az ásást 0%-ra teszi, hogy a régi felosztás ne változzon.
 - **A teljes munkamegosztás** (22-es séma, M2-07f, [ADR-0046](adr/0046-a-kolonia-teljes-munkamegosztasa.md)): a `directives.workShares` hat arányt tart. A `V21_TO_V22` a régi hármat 30%-ra méretezi, mellé felderítés 5, dajkálás 35, tartalék 30.
+- **Beosztás egész hangyákban** (29-es séma, MS-01b, [ADR-0062](adr/0062-munkamegosztas-egesz-hangyakkal.md)): a `directives.crew` munkánként a beosztott hangyák száma, a `workShares` az arány, amelyet a növekedés követ. A `V28_TO_V29` `null`-t ír; az első lépés számolja ki.
 - **Tetűistálló és napkamra** (28-as séma, M3-02b, [ADR-0057](adr/0057-tetuistallo-es-napkamra.md)): a `projects.progress` két új mezője; egy régebbi mentésben mindkettő 0.
 - **A mérők szintjei** (21-es séma, M2-07e, [ADR-0045](adr/0045-statisztika-es-meromagyarazat.md)): `chronicle.gauges`, a legelső leolvasás előtt üres. Egy régebbi mentés első lépése leolvassa a mérőket, és a szintjüket ismertnek veszi.
 - **Kedvencek és a királynő a krónikában** (20-as séma, M2-07d, [ADR-0044](adr/0044-kiralyno-oldal-lathato-oregedes-es-kedvencek.md)): a hangyák és az emlékek `favourite` mezője, a `chronicle.watch.queenMark` és `queenWeak`. Egy régebbi mentésben senki sem kedvenc, és a krónika újra találkozik a királynővel.

@@ -5,6 +5,7 @@ import { SaveFormatError } from '@domain/sim/saveFields';
 import { MIGRATIONS } from '@infrastructure/persistence/migrations';
 import { V21_TO_V22 } from '@infrastructure/persistence/migrations/v21ToV22';
 import { V24_TO_V25 } from '@infrastructure/persistence/migrations/v24ToV25';
+import { V28_TO_V29 } from '@infrastructure/persistence/migrations/v28ToV29';
 import { describe, expect, it } from 'vitest';
 import { sampleSave } from '../../../support/saveFixtures';
 import { MATERIALS } from '../../../support/soilFixtures';
@@ -49,7 +50,9 @@ describe('V21_TO_V22', () => {
     const old = asVersion21(sampleSave(), 60, 40, 0);
     expect(() => parseSaveGame(structuredClone(old), MATERIALS)).toThrow(SaveFormatError);
     // Digging came later (schema 25, M3-01): the save gets it at 0%.
-    const state = hydrate(parseSaveGame(V24_TO_V25.migrate(V21_TO_V22.migrate(old)), MATERIALS));
-    expect(state.shares?.data()).toEqual({ forage: 18, tend: 12, clean: 0, dig: 0, ...REST });
+    const state = hydrate(
+      parseSaveGame(V28_TO_V29.migrate(V24_TO_V25.migrate(V21_TO_V22.migrate(old))), MATERIALS),
+    );
+    expect(state.shares?.ratio()).toEqual({ forage: 18, tend: 12, clean: 0, dig: 0, ...REST });
   });
 });

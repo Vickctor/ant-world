@@ -67,12 +67,15 @@ export class AphidCarrying implements Errand {
   face(): void {}
 
   /**
-   * It puts the aphid down; the new colony's tending is then posted as work, as a scout posts
-   * the first one's when it brings the news.
+   * It puts the aphid down. Once no more are to be carried, the new colony's tending is posted
+   * as work, as a scout posts the first one's when it brings the news; not before, or a lone
+   * tender would stay with the first aphid it carried and never go back for the rest (MS-01b).
    */
   finish(i: number, _step: number, ctx: BrainContext): void {
     const plant = this.#kit.agents.item[i] ?? -1;
-    if (this.#move.carry(ctx.aphids, ctx.colony.projects)) this.#postTending(plant, ctx);
+    const { projects } = ctx.colony;
+    this.#move.carry(ctx.aphids, projects);
+    if (this.#move.wanted(ctx.aphids, projects) < 1) this.#postTending(plant, ctx);
     this.#giveUp(i);
   }
 

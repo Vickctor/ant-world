@@ -1,6 +1,6 @@
 import type { WeatherKind } from '../climate/Weather';
 import type { BroodStage } from '../colony/Brood';
-import type { ShareTable } from '../labor/WorkShares';
+import type { ShareKind } from '../labor/WorkKind';
 import type { NoteOption } from '../notes/NoteOption';
 import type { UpgradeId } from '../projects/Upgrade';
 import type { GamePhase } from '../time/GamePhase';
@@ -96,10 +96,10 @@ export type Command =
   /** Stars ant `antId` as a favourite, or takes the star away (M2-07d): at most five. */
   | { readonly type: 'SetFavourite'; readonly antId: number; readonly on: boolean }
   /**
-   * How the colony's outside work is split (M1-08): whole percent per work kind, together
-   * 100. The allocator fills the kinds to these shares of the workers outside.
+   * Assigns `count` workers to a work (MS-01b, ADR-0062), from the free ones or back to them:
+   * no other work changes. More than there are free is taken as all of them.
    */
-  | { readonly type: 'SetWorkShares'; readonly shares: ShareTable }
+  | { readonly type: 'AssignWorkers'; readonly kind: ShareKind; readonly count: number }
   /**
    * A circle on the garden (mm, M1-08): gather here, or avoid. An avoid mark may not come
    * near the entrance.

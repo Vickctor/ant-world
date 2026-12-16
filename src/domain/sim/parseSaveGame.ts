@@ -1,7 +1,7 @@
 import type { RngState } from '../core/Rng';
 import { DIFFICULTY_IDS } from '../difficulty/DifficultyPolicy';
 import { parseChronicle } from '../journal/parseSavedChronicle';
-import { isShareTable } from '../labor/WorkShares';
+import { isCrewTable, isShareTable } from '../labor/WorkShares';
 import { parseDigging } from '../nest/parseSavedDigging';
 import { parseShift } from '../notes/parseSavedShift';
 import { parseProgress } from '../progress/parseSavedProgress';
@@ -73,10 +73,18 @@ function parseDirectives(raw: unknown): SavedDirectives | null {
   if (!isShareTable(directives.workShares)) {
     throw new SaveFormatError(
       'directives.workShares',
-      'must give every share kind whole percent, together 100',
+      'must give every share kind a whole number, not all 0',
     );
   }
-  return { workShares: { ...directives.workShares }, shift: parseShift(directives.shift) };
+  const { crew } = directives;
+  if (crew !== null && !isCrewTable(crew)) {
+    throw new SaveFormatError('directives.crew', 'must give every share kind a whole number');
+  }
+  return {
+    workShares: { ...directives.workShares },
+    crew: crew && { ...crew },
+    shift: parseShift(directives.shift),
+  };
 }
 
 function parseMarks(raw: unknown): SavedMarks | null {

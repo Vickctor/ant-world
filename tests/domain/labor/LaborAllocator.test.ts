@@ -101,7 +101,7 @@ describe('LaborAllocator', () => {
     // A marked place: by 15 / 10 / 5 / 5 / 5 / 35 / 25%, one digs, so six go out.
     const digging = allocator.crewPlan(colony(), { ...world, digging: true });
     expect([digging.outside, digging.work(3), digging.nurses, digging.resting]).toEqual([
-      6, 1, 3, 3,
+      6, 1, 4, 2,
     ]);
     expect(allocator.urgency(colony(20), 'sugar')).toBeCloseTo(0.5, 9);
   });

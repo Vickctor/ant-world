@@ -1,5 +1,4 @@
 import { GameContainer, type GameOptions } from '@app/GameContainer';
-import { DIRECTIVES_BALANCE } from '@content/balance/directives';
 import { NEEDS_BALANCE } from '@content/balance/needs';
 import { NOTES_BALANCE } from '@content/balance/notes';
 import { TASK_CLEAN } from '@domain/labor/AntAgents';
@@ -7,7 +6,7 @@ import type { NoteOption } from '@domain/notes/NoteOption';
 import { describe, expect, it } from 'vitest';
 import { DAYTIME_CALENDAR, FakeClock, ManualFrames } from '../support/fakePlatform';
 import { stateHash } from '../support/resumeGame';
-import { outsideSplit } from '../support/shares';
+import { assignSplit, outsideSplit } from '../support/shares';
 
 /**
  * Decision notes, end to end (M2-06b, ADR-0039): the whole game, headless. The journal asks
@@ -63,6 +62,7 @@ describe('decision notes', () => {
     litter(game, frames);
     expect(note(game)?.options).toEqual(['cleanMore']);
     const before = game.port.query({ type: 'Time' }).worldMs;
+    const own = game.port.query({ type: 'Directives' })?.shares;
     answer(game, frames, 'cleanMore');
     expect(note(game)).toBeNull();
     expect(shift(game)).toEqual({
@@ -74,9 +74,7 @@ describe('decision notes', () => {
     expect((running?.untilMs ?? 0) - (running?.sinceMs ?? 0)).toBe(NOTES_BALANCE.shift.maxMs);
     expect(running?.sinceMs).toBeGreaterThanOrEqual(before);
     // The player's own split is kept.
-    expect(game.port.query({ type: 'Directives' })?.shares).toEqual(
-      DIRECTIVES_BALANCE.defaultShares,
-    );
+    expect(game.port.query({ type: 'Directives' })?.shares).toEqual(own);
   });
 
   it('sends more ants to clean on an answer, and the nest is clean sooner; then it ends', () => {
@@ -123,6 +121,7 @@ describe('decision notes', () => {
   it('keeps a shift through a short absence, and ends it in a long one', () => {
     const { game, frames } = boot();
     hungryLarvae(game, frames);
+    const own = game.port.query({ type: 'Directives' })?.shares;
     answer(game, frames, 'seekProtein');
     const running = shift(game);
     expect(running?.option).toBe('seekProtein');
@@ -137,9 +136,7 @@ describe('decision notes', () => {
     frames.frames(FPS);
     expect(shift(game)).toBeNull();
     // The sliders are the player's own again.
-    expect(game.port.query({ type: 'Directives' })?.shares).toEqual(
-      DIRECTIVES_BALANCE.defaultShares,
-    );
+    expect(game.port.query({ type: 'Directives' })?.shares).toEqual(own);
   });
 
   it('ends a shift when the player moves the sliders', () => {
@@ -147,7 +144,7 @@ describe('decision notes', () => {
     hungryLarvae(game, frames);
     answer(game, frames, 'aphidsWait');
     expect(shift(game)?.option).toBe('aphidsWait');
-    game.port.send({ type: 'SetWorkShares', shares: outsideSplit(50, 50, 0) });
+    assignSplit(game.port, outsideSplit(50, 50, 0));
     frames.frames(2);
     expect(shift(game)).toBeNull();
   });

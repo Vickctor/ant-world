@@ -110,6 +110,7 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
   #directives: DirectivesInfo | null = null;
   /** The shift `#directives` was made with (M2-06b). */
   #directivesShift: SavedShift | null = null;
+  #directivesWorkers = -1;
   #marks: MarksInfo | null = null;
   readonly #digging: DiggingAnswers | null;
   readonly #mound: MoundAnswers | null;
@@ -337,9 +338,12 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
     if (!shares) return null;
     const shift = this.#simulation.temporary?.shift ?? null;
     const help = helpOf(this.#simulation.chronicle.gauges);
+    const workers = this.#simulation.colony?.population.countBy('worker') ?? 0;
     const old = this.#directives;
-    if (old?.version !== shares.version || this.#directivesShift !== shift || old.help !== help) {
-      this.#directives = { version: shares.version, shares: shares.data(), shift, help };
+    const same = old?.version === shares.version && this.#directivesWorkers === workers;
+    if (!same || this.#directivesShift !== shift || old.help !== help) {
+      this.#directives = { version: shares.version, shares: shares.crewOf(workers), shift, help };
+      this.#directivesWorkers = workers;
       this.#directivesShift = shift;
     }
     return this.#directives;

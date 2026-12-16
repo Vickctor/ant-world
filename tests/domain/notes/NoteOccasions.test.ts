@@ -1,6 +1,5 @@
 import { NOTES_BALANCE } from '@content/balance/notes';
 import { bioMs, epochMs, simMs } from '@domain/core/units';
-import { WorkShares } from '@domain/labor/WorkShares';
 import { noteCommandHandlers } from '@domain/notes/noteCommandHandlers';
 import { ShiftSystem } from '@domain/notes/ShiftSystem';
 import type { Command, RejectionCode } from '@domain/sim/Command';
@@ -16,7 +15,6 @@ import {
   proteinTo,
   SLOT,
 } from '../../support/noteFixtures';
-import { outsideSplit } from '../../support/shares';
 import { RecordingSink, testCommandHandlers } from '../../support/testSimulation';
 
 const occasions = noteOccasions();
@@ -121,10 +119,9 @@ describe('ChooseNote', () => {
     proteinTo(state, 10);
     const choose = chooser(state);
     expect(choose({ type: 'ChooseNote', option: 'seekProtein' })).toBeNull();
-    const shares = outsideSplit(50, 50, 0);
-    expect(choose({ type: 'SetWorkShares', shares })).toBeNull();
+    expect(choose({ type: 'AssignWorkers', kind: 'forage', count: 0 })).toBeNull();
     expect(state.temporary?.shift).toBeNull();
-    expect(state.shares).toEqual(new WorkShares(shares));
+    expect(state.shares?.of('forage')).toBe(0);
   });
 });
 
