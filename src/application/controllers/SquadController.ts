@@ -179,6 +179,12 @@ export class SquadController {
     return target !== null && this.#send(target);
   }
 
+  /** Takes command of squad `slot` and sends it to hunt insect `id`, from the insect's card. */
+  attack(slot: number, id: number): void {
+    this.select(slot);
+    this.sendToPrey(id);
+  }
+
   disband(slot: number): void {
     this.#port.send({ type: 'DisbandSquad', slot });
     if (this.#selected === slot) this.select(null);
@@ -209,6 +215,7 @@ export class SquadController {
   }
 
   #preyAt(id: number): Target | null {
+    if (id < 0) return null;
     const prey = this.#port.query({ type: 'Prey', id });
     return prey && { x: prey.x, z: prey.z, ...NO_FOOD, preyId: id, prey: prey.kind };
   }

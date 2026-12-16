@@ -25,6 +25,9 @@ test('hunts an insect from its card', async ({ page }) => {
   await liveThrough(page, 4_500);
 
   expect(await openPreyCard(page)).toBe(true);
+  // Its toughness, on the card and over the insect (ADR-0072).
+  await expect(page.getByTestId('prey-card-rank')).toHaveAttribute('data-rank', /./);
+  await expect(page.getByTestId('foe-sign')).toBeVisible();
   await page.getByTestId('prey-hunt').click();
   await expect(page.getByTestId('prey-card')).toBeHidden();
   const plan = page.getByTestId('squad-plan');
@@ -44,4 +47,93 @@ test('hunts an insect from its card', async ({ page }) => {
   await expect(page.getByTestId('squad-hunt')).toBeVisible({ timeout: 180_000 });
   await expect(page.getByTestId('squad-hunt')).toHaveAttribute('data-outcome', /./);
   expect(errors).toEqual([]);
+});
+
+/** A selected squad pointed at an insect tells its chances before it is sent (ADR-0072). */
+test("tells the selected squad's chances over an insect", async ({ page }) => {
+  test.setTimeout(300_000);
+  await startAt(page, '2026-07-01T10:00:00Z');
+  await openColony(page, '/?backend=webgl2&seed=5&ants=120&debug');
+  await page.getByTestId('debug-weather-clear').evaluate((b) => (b as HTMLElement).click());
+  for (let k = 0; k < 10; k++) {
+    await page.getByTestId('debug-prey-nymph').evaluate((b) => (b as HTMLElement).click());
+  }
+  await page.getByTestId('debug-panel').evaluate((panel) => {
+    (panel as HTMLElement).style.display = 'none';
+  });
+  await liveThrough(page, 4_500);
+
+  // Where an insect is: its sign stands over it.
+  expect(await openPreyCard(page)).toBe(true);
+  const sign = page.getByTestId('foe-sign');
+  await expect(sign).toBeVisible();
+  const place = await sign.evaluate((element) => {
+    const at = element.parentElement?.getBoundingClientRect();
+    return { x: at?.x ?? 0, y: at?.y ?? 0 };
+  });
+  await page.keyboard.press('Escape');
+  await expect(sign).toBeHidden();
+
+  // A squad of three, to a bare place.
+  await page.getByTestId('squad-open').click();
+  const box = await page.getByTestId('game-canvas').boundingBox();
+  if (!box) throw new Error('the canvas is laid out');
+  await page.mouse.click(box.x + box.width * 0.35, box.y + box.height * 0.6);
+  await page.getByTestId('squad-slider').fill('3');
+  await page.getByTestId('squad-form').click();
+  await page.getByTestId('squad-select-1').click();
+
+  // Beside the insect is enough: it is small.
+  await page.mouse.move(place.x + 20, place.y);
+  const odds = page.getByTestId('foe-odds');
+  await expect(odds).toHaveAttribute('data-odds', 'few');
+  await expect(odds).toContainText('hangya kellene');
+  await expect(sign).toBeHidden();
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/hover.png` });
+
+  // Sent: the insect is marked, and its sign and the chances are one.
+  await page.mouse.down();
+  await page.mouse.up();
+  await expect(sign).toBeVisible();
+  await expect(sign.getByTestId('foe-odds')).toBeVisible();
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/sent.png` });
+  await page.keyboard.press('Escape');
+  await expect(odds).toBeHidden();
+});
+
+/** A squad the player has attacks from the insect's card, and its card tells the hunt's stages. */
+test('sends a standing squad from the card, and follows the hunt', async ({ page }) => {
+  test.setTimeout(300_000);
+  await startAt(page, '2026-07-01T10:00:00Z');
+  await openColony(page, '/?backend=webgl2&seed=5&ants=120&debug');
+  await page.getByTestId('debug-weather-clear').evaluate((b) => (b as HTMLElement).click());
+  for (let k = 0; k < 10; k++) {
+    await page.getByTestId('debug-prey-nymph').evaluate((b) => (b as HTMLElement).click());
+  }
+  await page.getByTestId('debug-panel').evaluate((panel) => {
+    (panel as HTMLElement).style.display = 'none';
+  });
+  await liveThrough(page, 4_500);
+  await page.getByTestId('squad-open').click();
+  const box = await page.getByTestId('game-canvas').boundingBox();
+  if (!box) throw new Error('the canvas is laid out');
+  await page.mouse.click(box.x + box.width * 0.35, box.y + box.height * 0.6);
+  await page.getByTestId('squad-slider').fill('14');
+  await page.getByTestId('squad-form').click();
+  const card = page.getByTestId('squad-1');
+  await expect(card).toHaveAttribute('data-selected', 'false');
+
+  expect(await openPreyCard(page)).toBe(true);
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/attackers.png` });
+  await page.getByTestId('prey-attack-1').click();
+  await expect(page.getByTestId('prey-card')).toBeHidden();
+  // The same squad goes, not a new one, and is under command.
+  await expect(card).toHaveAttribute('data-selected', 'true');
+  await expect(page.getByTestId('squad-2')).toBeHidden();
+  const stage = page.getByTestId('squad-stage-1');
+  await expect(stage).toHaveAttribute('data-stage', /^(going|stalking)$/);
+  await setSpeed(page, '5');
+  await expect(stage).toHaveAttribute('data-stage', 'fighting', { timeout: 180_000 });
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/fight.png` });
+  await expect(page.getByTestId('squad-hunt')).toBeVisible({ timeout: 180_000 });
 });

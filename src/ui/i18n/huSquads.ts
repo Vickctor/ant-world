@@ -52,7 +52,7 @@ export const HU_SQUADS = {
   form: 'Indulás',
   select: '{name} kijelölése: utána a kertben minden kattintás a célja',
   letGo: 'A kijelölés megszüntetése (Esc)',
-  selected: 'Kattints, hová menjen (Esc: vége)',
+  selected: 'Kattints egy rovarra, élelemre vagy helyre (Esc: vége)',
   disband: 'Feloszlatás',
   size: '{count} hangya · {target}',
   doing: {
@@ -66,6 +66,14 @@ export const HU_SQUADS = {
     midday: 'Bent pihen a déli hőségben',
     night: 'Éjjel pihen; ha küldöd, elindul',
   },
+  stage: {
+    going: 'Úton',
+    stalking: 'Körülveszik',
+    fighting: 'Támadás',
+    hauling: 'Hazahordás',
+  },
+  strength: 'A rovar ereje',
+  lost: 'Kiesett: {count}',
   resting: {
     one: 'Egy megsérült vagy megijedt hangya a fészekben pihen.',
     many: '{count} megsérült vagy megijedt hangya a fészekben pihen.',

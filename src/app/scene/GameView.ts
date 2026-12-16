@@ -39,6 +39,7 @@ import { RENDER_QUALITY } from '@view3d/gfx/QualityTier';
 import { type RenderBackend, RendererFactory } from '@view3d/gfx/RendererFactory';
 import type { WebGPURenderer } from '@view3d/gfx/three';
 import { type DragTool, firstTool } from './CameraInput';
+import { FoePointer } from './FoePointer';
 import { GameScene, type PreySources } from './GameScene';
 import { SquadPointer } from './SquadPointer';
 import { TrailPointer } from './TrailPointer';
@@ -125,6 +126,7 @@ export class GameView {
   #stopSquads: Unsubscribe = () => {};
   readonly #squadPointer: SquadPointer;
   readonly #trailPointer: TrailPointer;
+  readonly #foePointer: FoePointer;
   #settle: () => void = () => {};
   /**
    * Settles once the first frame is drawn (shaders compiled), or the view failed: the game
@@ -138,6 +140,7 @@ export class GameView {
     this.#input = input;
     this.#squadPointer = new SquadPointer(input.squads, input.selection);
     this.#trailPointer = new TrailPointer(input.drawing, () => this.#scene);
+    this.#foePointer = new FoePointer(input.prey.foes, input.squads, () => this.#scene);
     this.dragTool = firstTool(this.#trailPointer, this.#digTool);
     this.#soil = new SoilMeshSync(
       input.nest,
@@ -283,6 +286,7 @@ export class GameView {
   readonly hover = (ndcX: number, ndcY: number): HoverCursor => {
     const scene = this.#scene;
     if (!scene) return '';
+    this.#foePointer.hover(ndcX, ndcY);
     if (this.#input.dig.armed) return this.#aimDig(scene, ndcX, ndcY);
     const drawing = this.#trailPointer.hover(ndcX, ndcY);
     if (drawing) return drawing;
@@ -347,6 +351,7 @@ export class GameView {
 
   /** The pointer left the scene: no mark preview. */
   readonly leave = (): void => {
+    this.#foePointer.leave();
     this.#scene?.aimMark(null);
     this.#scene?.aimDig(null);
   };
@@ -361,6 +366,7 @@ export class GameView {
     const dt = this.#lastFrameMs < 0 ? 0 : (nowMs - this.#lastFrameMs) / 1_000;
     this.#lastFrameMs = nowMs;
     this.#soil.update();
+    this.#foePointer.frame(dt);
     scene.update(dt, this.#input.antBlend());
     this.#post.render(renderer, scene.root.scene, scene.root.camera);
   };

@@ -22,7 +22,12 @@ export interface SquadInfo {
   readonly food: FoodKind | null;
   /** The living insect it hunts (MS-09), and whether it has set on it; null and false if none. */
   readonly prey: PreyKind | null;
+  readonly preyId: number | null;
   readonly attacking: boolean;
+  /** The strength that insect has left, 0–1; null when it hunts none. */
+  readonly vigour: number | null;
+  /** The ants it lost since it was last sent. */
+  readonly lost: number;
   /** Its ants' ids; the same array while they are the same. */
   readonly members: readonly number[];
   /** How many of them are in its circle now. */
@@ -83,14 +88,18 @@ export class SquadAnswers {
   #squad(squad: Squad, sheltering: boolean): SquadInfo {
     const { x, z, radiusMm, item, prey } = squad.order;
     const members = this.#members.get(squad.slot) ?? [];
+    const hunted = prey === null ? null : (this.#simulation.prey?.byId(prey) ?? null);
     return {
       slot: squad.slot,
       x,
       z,
       radiusMm,
       food: item === null ? null : (this.#simulation.food?.byId(item)?.kind ?? null),
-      prey: prey === null ? null : (this.#simulation.prey?.byId(prey)?.kind ?? null),
+      prey: hunted?.kind ?? null,
+      preyId: prey,
       attacking: squad.attacking,
+      vigour: hunted?.vigour ?? null,
+      lost: Math.max(0, squad.sent - squad.size),
       members,
       arrived: this.#there.get(squad.slot) ?? 0,
       loads: squad.loads,

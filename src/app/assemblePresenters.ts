@@ -53,14 +53,13 @@ import { COLONY_ROOM } from '@content/balance/colony';
 import { DAY_BALANCE } from '@content/balance/day';
 import { DIRECTIVES_BALANCE } from '@content/balance/directives';
 import { HUD_BALANCE } from '@content/balance/hud';
-import { HUNT_BALANCE } from '@content/balance/hunt';
 import { LABOR_BALANCE } from '@content/balance/labor';
 import { NOTES_BALANCE } from '@content/balance/notes';
 import { STAMP_BOOK } from '@content/balance/stamps';
 import { WEATHER_BALANCE } from '@content/balance/weather';
 import { GARDEN_PATCH } from '@content/blueprints/gardenPatch';
 import { OBSERVATION_BOOK } from '@content/observations/observationBook';
-import { huntOdds } from '@domain/hunt/HuntBalance';
+import { FOE_RULES, type FoeParts, foeParts } from './foeParts';
 import type { DebugTools } from './gameOptions';
 
 /** The HUD's controllers and presenters (M2-02b: apart from `GameContainer`). */
@@ -89,6 +88,8 @@ export interface Presenters {
     /** The spider's news and the alarm, shown above them (MS-11). */
     readonly alarm: AlarmPresenter;
   };
+  /** The insects as opponents: their toughness and the squad's chances. */
+  readonly foes: FoeParts;
   /** The player's pheromone trails (MS-06). */
   readonly trails: { readonly controller: TrailController; readonly presenter: TrailPresenter };
   /** The upgrades panel (M2-08). */
@@ -138,8 +139,7 @@ export function assemblePresenters(
   const viewPresenter = new ViewPresenter(views);
   const selection = new SelectionController(port);
   const antCard = new AntCardPresenter(port, selection);
-  const chambers = new ChamberController(port);
-  const chamberPresenter = new ChamberPresenter(port, chambers);
+  const chamber = chamberCard(port);
   const prey = preyCard(port);
   const directives = new ColonyController(port, DIRECTIVES_BALANCE.marks.defaultRadiusMm);
   const settings = new SettingsController(port, platform.settings ?? null);
@@ -150,6 +150,7 @@ export function assemblePresenters(
   const dig = new DigController(port, LABOR_BALANCE.dig.chambers.radii);
   const digPresenter = new DigPresenter(port, dig, LABOR_BALANCE.dig.marks.maxMarks);
   const squads = squadPresenters(port);
+  const foes = foeParts(port, prey.controller, squads.controller);
   const trails = trailPresenters(port);
   oneToolAtATime(directives, dig, squads.controller, trails.controller);
   const settingsPresenter = new SettingsPresenter(port, settings);
@@ -159,8 +160,8 @@ export function assemblePresenters(
   const catchUpPresenter = new CatchUpPresenter(catchUp);
   const screen: readonly Refreshable[] = [
     ...[hud, viewPresenter, antCard, directivesPresenter, digPresenter, upgrades],
-    ...[settingsPresenter, chamberPresenter, squads.presenter, squads.alarm, prey.presenter],
-    trails.presenter,
+    ...[settingsPresenter, chamber.presenter, squads.presenter, squads.alarm, prey.presenter],
+    ...[trails.presenter, foes.presenter],
   ];
   for (const presenter of [...screen, departures, ...Object.values(journal), catchUpPresenter]) {
     scheduler.add(presenter);
@@ -171,8 +172,9 @@ export function assemblePresenters(
     viewPresenter,
     selection,
     antCard,
-    chamber: { controller: chambers, presenter: chamberPresenter },
+    chamber,
     prey,
+    foes,
     directives,
     directivesPresenter,
     digging: { controller: dig, presenter: digPresenter },
@@ -187,10 +189,16 @@ export function assemblePresenters(
   };
 }
 
+/** The card of the nest's chambers (M3-02c). */
+function chamberCard(port: SimulationPort): Presenters['chamber'] {
+  const controller = new ChamberController(port);
+  return { controller, presenter: new ChamberPresenter(port, controller) };
+}
+
 /** The card of the garden's living insects (MS-08). */
 function preyCard(port: SimulationPort): Presenters['prey'] {
   const controller = new PreyController();
-  return { controller, presenter: new PreyPresenter(port, controller) };
+  return { controller, presenter: new PreyPresenter(port, controller, FOE_RULES) };
 }
 
 /** The journal's pages (M2-06) and its decision notes (M2-06b). */
@@ -340,7 +348,7 @@ function squadPresenters(port: SimulationPort): Presenters['squads'] {
   const presenter = new SquadPresenter(port, controller, {
     most: DIRECTIVES_BALANCE.squads.most,
     toldMs,
-    oddsOf: (kind, ants) => huntOdds(kind, ants, HUNT_BALANCE),
+    oddsOf: FOE_RULES.oddsOf,
   });
   return { controller, presenter, alarm: new AlarmPresenter(port, toldMs) };
 }
