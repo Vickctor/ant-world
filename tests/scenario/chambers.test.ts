@@ -104,14 +104,19 @@ describe('chambers', () => {
     const crowded = crowding();
     expect(chambers()?.crowded).toBe(true);
     expect(crowded).toBeLessThan(0.4);
+    const suggested = () => game.journal.chamberSuggestion.getSnapshot().suggestion?.reason ?? null;
+    expect(suggested()).toBe('brood');
     // In the clay under the deep brood chamber, with a shaft to it.
     game.port.send({ type: 'MarkChamber', purpose: 'brood', x: 50, y: 12 });
-    frames.frames(2);
+    frames.frames(FPS);
+    // Once marked, it is not suggested, nor when it is dug (M3-02d).
+    expect(suggested()).toBeNull();
     passage(game, 49, 14, 51, 45);
     hollow(game, 'brood', 50, 12);
     frames.frames(3 * FPS);
     expect(chambers()?.youngRoom).toBeGreaterThan(room);
     expect(crowding()).toBeGreaterThan(crowded + 0.2);
+    expect(suggested()).toBeNull();
     const dug = game.world.zones.length - 1;
     expect(game.world.zones[dug]).toMatchObject({ purpose: 'brood', x: 50, y: 12 });
     const there = () => {
@@ -139,6 +144,8 @@ describe('chambers', () => {
       Number.POSITIVE_INFINITY;
     const closed = () => game.port.query({ type: 'Chambers' })?.full.sugar;
     expect(closed()).toBe(true);
+    frames.frames(FPS);
+    expect(game.journal.chamberSuggestion.getSnapshot().suggestion?.reason).toBe('sugar');
     for (let minute = 0; minute < 3; minute++) {
       frames.frames(60 * FPS);
       expect(stored()).toBeLessThanOrEqual(room + 1e-6);

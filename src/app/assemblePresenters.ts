@@ -18,6 +18,7 @@ import {
 import { AwaySummaryPresenter } from '@application/presenters/AwaySummaryPresenter';
 import { CatchUpPresenter } from '@application/presenters/CatchUpPresenter';
 import { ChamberPresenter } from '@application/presenters/ChamberPresenter';
+import { ChamberSuggestionPresenter } from '@application/presenters/ChamberSuggestionPresenter';
 import { ChroniclePresenter } from '@application/presenters/ChroniclePresenter';
 import { ColonyClosingPresenter } from '@application/presenters/ColonyClosingPresenter';
 import { DebugPresenter, type DebugPresenterDeps } from '@application/presenters/DebugPresenter';
@@ -97,6 +98,8 @@ export interface Presenters {
     readonly stats: StatsPresenter;
     readonly gauges: GaugesPresenter;
     readonly notes: DecisionNotePresenter;
+    /** The line suggesting a new chamber (M3-02d). */
+    readonly chamberSuggestion: ChamberSuggestionPresenter;
   };
 }
 
@@ -161,15 +164,7 @@ function journalPresenters(
 ): Presenters['journal'] {
   const summary = new AwaySummaryPresenter(port, catchUp, departures);
   const { showMs, gapMs, rain, protein, waste } = NOTES_BALANCE;
-  const quiet = {
-    get notesOn() {
-      return settings.notesOn;
-    },
-    // Not while an absence is caught up, nor over its summary.
-    get busy() {
-      return catchUp.busy || summary.getSnapshot().open;
-    },
-  };
+  const quiet = quietOf(catchUp, summary, settings);
   const notes = new DecisionNotePresenter(
     port,
     { rain, protein, waste, shelter: WEATHER_BALANCE.shelter },
@@ -185,6 +180,9 @@ function journalPresenters(
   const stats = new StatsPresenter(port);
   const gauges = new GaugesPresenter(port);
   const closing = new ColonyClosingPresenter(port);
+  const { clearsBelow } = HUD_BALANCE.chamberSuggestion;
+  const { maxMarks } = LABOR_BALANCE.dig.marks;
+  const chamberSuggestion = new ChamberSuggestionPresenter(port, { clearsBelow, maxMarks }, quiet);
   return {
     summary,
     closing,
@@ -197,6 +195,23 @@ function journalPresenters(
     favourites,
     stats,
     gauges,
+    chamberSuggestion,
+  };
+}
+
+/** When the news keep still: not while an absence is caught up, nor over its summary. */
+function quietOf(
+  catchUp: { readonly busy: boolean },
+  summary: AwaySummaryPresenter,
+  settings: SettingsController,
+) {
+  return {
+    get notesOn() {
+      return settings.notesOn;
+    },
+    get busy() {
+      return catchUp.busy || summary.getSnapshot().open;
+    },
   };
 }
 
