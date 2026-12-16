@@ -18,7 +18,7 @@ export const SIZE_SUPPRESSIONS: Readonly<Record<string, number>> = {
   'src/app/spike/SpikePanel.tsx': 1,
   'src/app/spike/SpikeScene.ts': 1,
   'src/app/spike/gardenProps.ts': 3,
-  'src/domain/climate/MoistureRules.ts': 2,
+  'src/domain/climate/MoistureRules.ts': 1,
   'src/domain/colony/Brood.ts': 3,
   'src/domain/labor/ColonyLabor.ts': 1,
   'src/domain/rules/BroodSiting.ts': 1,

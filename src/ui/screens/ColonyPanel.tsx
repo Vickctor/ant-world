@@ -56,7 +56,7 @@ export function ColonyPanel({ panel: source, controller, dig }: ColonyPanelProps
   const toggle = () => {
     if (open) {
       controller.arm(null);
-      dig?.controller.arm(false);
+      dig?.controller.arm(null);
     }
     setOpen(!open);
   };

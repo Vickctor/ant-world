@@ -2,6 +2,8 @@ import type { CommandOf, RejectionCode } from '../sim/Command';
 import type { CommandHandlers } from '../sim/CommandHandler';
 import type { SimState } from '../sim/SimState';
 import type { EntranceMound } from '../world/EntranceMound';
+import { CHAMBER_PURPOSES } from '../world/Zone';
+import type { NestArchitect } from './NestArchitect';
 
 /** What a dig mark may be (content/balance/labor.ts `dig.marks`), in voxels. */
 export interface DigMarkRules {
@@ -39,8 +41,10 @@ const MAX_DEBUG_PELLETS = 50_000;
 export function digCommandHandlers(
   rules: DigMarkRules,
   drop: SoilDrop | null = null,
-): Pick<CommandHandlers, 'MarkDig' | 'ClearDigMark' | 'DebugAddSoil'> {
+  architect: NestArchitect | null = null,
+): Pick<CommandHandlers, DigCommand> {
   return {
+    MarkChamber: chamberHandler(architect),
     DebugAddSoil: {
       validate(state, command) {
         const { pellets } = command;
@@ -90,11 +94,36 @@ function validMark(
 }
 
 /** Where there is no nest to dig (the measurement scene). */
-export const NO_DIG_HANDLERS: Pick<CommandHandlers, 'MarkDig' | 'ClearDigMark' | 'DebugAddSoil'> = {
+export const NO_DIG_HANDLERS: Pick<CommandHandlers, DigCommand> = {
+  MarkChamber: { validate: () => 'no-change', apply: () => {} },
   DebugAddSoil: { validate: () => 'not-found', apply: () => {} },
   MarkDig: { validate: () => 'no-change', apply: () => {} },
   ClearDigMark: { validate: () => 'not-found', apply: () => {} },
 };
+
+type DigCommand = 'MarkDig' | 'MarkChamber' | 'ClearDigMark' | 'DebugAddSoil';
+
+/**
+ * A chamber where the player clicked (M3-02, ADR-0055): the architect sizes it and says why
+ * it cannot go there; a chamber is dug like any mark, in turn.
+ */
+function chamberHandler(architect: NestArchitect | null): CommandHandlers['MarkChamber'] {
+  return {
+    validate(state, command) {
+      const { purpose, x, y } = command;
+      if (!CHAMBER_PURPOSES.includes(purpose)) return 'invalid-value';
+      if (!Number.isInteger(x) || !Number.isInteger(y)) return 'invalid-value';
+      const { digging, zones } = state;
+      if (!architect || !digging || !zones) return 'no-change';
+      return architect.check(digging, zones, purpose, x, y);
+    },
+    apply(state, command) {
+      if (!architect) return;
+      const box = architect.box(command.purpose, command.x, command.y);
+      state.digging?.add(box.x0, box.y0, box.x1, box.y1, command.purpose);
+    },
+  };
+}
 
 /** Drops `pellets` around the entrance as diggers would, counted with the soil carried out. */
 function addSoil(state: SimState, drop: SoilDrop, pellets: number): void {

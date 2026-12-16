@@ -58,6 +58,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0052](0052-latszo-levelteto-hordas.md) | Látható levéltetű-hordás: a fejők egyenként viszik át a tetveket, távollétben útidőből, mentett állapot nélkül | Elfogadva (M2-08c) |
 | [0053](0053-asas-a-kijelolt-helyen.md) | Ásás a kijelölt helyen: húzott helyek sorban, hetedik arány (5%), valódi 1 mm-es golyók, kijelölés nélkül pihennek | Elfogadva (M3-01) |
 | [0054](0054-foldkupac.md) | Földkupac: a hordott föld emeli a felszínt (mentve, séma 26), a lejtő a nyugalmi szög alatt, kráter a bejárat körül, a friss golyók egyenként látszanak | Elfogadva (M3-01b) |
+| [0055](0055-feszekepitesz-es-kamrajeloles.md) | Fészeképítész és kamrajelölés: cél + kattintás, indokolt elutasítás (stabilitás a talaj fesztávából), a kiásott kamra zóna lesz (séma 27) | Elfogadva (M3-02) |
 
 ## Sablon
 

@@ -15,6 +15,7 @@ import type { GameClock } from '../time/GameClock';
 import type { TimeController } from '../time/TimeController';
 import type { AphidColonies } from '../world/AphidColony';
 import type { MarkRegistry } from '../world/MarkRegistry';
+import type { NestZones } from '../world/NestZones';
 import type { SurfaceFood } from '../world/SurfaceFood';
 import type { SurfaceRaise } from '../world/SurfaceRaise';
 import type { GameConfig } from './GameConfig';
@@ -53,6 +54,8 @@ export interface SimState {
   readonly digging: NestDigging | null;
   /** The garden's ground raised by the mound (M3-01b); null before the world is restored. */
   readonly mound: SurfaceRaise | null;
+  /** The nest's chambers with a purpose, the dug ones too (M3-02); null before restoring. */
+  readonly zones: NestZones | null;
   /** The garden's weather (M1-09); null where there is no garden. */
   readonly weather: Weather | null;
   /** The soil's moisture, ground and nest (M1-09); null where there is no garden. */

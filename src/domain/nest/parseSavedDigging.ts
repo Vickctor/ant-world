@@ -6,7 +6,16 @@ import {
   record,
   SaveFormatError,
 } from '../sim/saveFields';
+import { CHAMBER_PURPOSES, type ChamberPurpose } from '../world/Zone';
 import type { DigMarkData, SavedDigging } from './NestDigging';
+
+/** A chamber's purpose, or null for a plain rectangle (M3-02). */
+function purposeOf(raw: unknown, path: string): ChamberPurpose | null {
+  if (raw === null) return null;
+  const purpose = CHAMBER_PURPOSES.find((p) => p === raw);
+  if (!purpose) throw new SaveFormatError(path, 'must be a chamber purpose or null');
+  return purpose;
+}
 
 /** The digging of a save (M3-01, schema 25); null where the game has no colony. */
 export function parseDigging(raw: unknown): SavedDigging | null {
@@ -23,7 +32,7 @@ export function parseDigging(raw: unknown): SavedDigging | null {
     const x1 = nonNegativeInteger(mark.x1, `${path}.x1`);
     const y1 = nonNegativeInteger(mark.y1, `${path}.y1`);
     if (x1 < x0 || y1 < y0) throw new SaveFormatError(path, 'must not be empty');
-    return { id, x0, y0, x1, y1 };
+    return { id, x0, y0, x1, y1, purpose: purposeOf(mark.purpose, `${path}.purpose`) };
   });
   if (new Set(marks.map((mark) => mark.id)).size !== marks.length) {
     throw new SaveFormatError('world.digging.marks', 'one mark per id');

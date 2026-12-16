@@ -1,5 +1,6 @@
 import type { Unsubscribe } from '@domain/core/EventBus';
 import type { RejectionCode } from '@domain/sim/Command';
+import type { ChamberPurpose } from '@domain/world/Zone';
 import type { DigController } from '../controllers/DigController';
 import type { DiggingInfo } from '../diggingInfo';
 import type { SimulationPort } from '../SimulationPort';
@@ -12,12 +13,15 @@ export interface DigMarkRow {
   readonly order: number;
   /** Whole percent of its soil dug out. */
   readonly percentDug: number;
+  /** What the chamber is for (M3-02); null for a plain place (an older save's). */
+  readonly purpose: ChamberPurpose | null;
 }
 
 export interface DigViewModel {
   /** False without a nest to dig: the section stays away. */
   readonly available: boolean;
-  readonly armed: boolean;
+  /** The purpose the chamber tool is armed for, or null. */
+  readonly armed: ChamberPurpose | null;
   readonly marks: readonly DigMarkRow[];
   readonly maxMarks: number;
   /** The soil carried out to the mound: pellets, and whole mm³. */
@@ -27,7 +31,7 @@ export interface DigViewModel {
   readonly rejection: RejectionCode | null;
 }
 
-const DIG_COMMANDS: readonly string[] = ['MarkDig', 'ClearDigMark'];
+const DIG_COMMANDS: readonly string[] = ['MarkDig', 'MarkChamber', 'ClearDigMark'];
 
 /**
  * The colony panel's digging (M3-01, ADR-0053): the dig tool, the marks in the order they are
@@ -44,7 +48,7 @@ export class DigPresenter extends Presenter<DigViewModel> {
   constructor(port: SimulationPort, controller: DigController, maxMarks: number) {
     super({
       available: false,
-      armed: false,
+      armed: null,
       marks: [],
       maxMarks,
       pellets: 0,
@@ -100,5 +104,6 @@ export class DigPresenter extends Presenter<DigViewModel> {
 
 function row(mark: DiggingInfo['marks'][number], k: number): DigMarkRow {
   const dug = mark.totalVoxels > 0 ? 1 - mark.leftVoxels / mark.totalVoxels : 1;
-  return { id: mark.id, order: k + 1, percentDug: Math.floor(Math.max(0, dug) * 100) };
+  const percentDug = Math.floor(Math.max(0, dug) * 100);
+  return { id: mark.id, order: k + 1, percentDug, purpose: mark.purpose };
 }

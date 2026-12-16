@@ -902,10 +902,10 @@ interface MoistureField {   // a vékony szeletben és a felszínen 2D mező, m�
 ### Ásás és földkupac
 
 - **Az M3-01 óta** (ADR-0053) a játékos jelöli ki az ásnivaló helyeket (`MarkDig`, `ClearDigMark`); a `NestDigging` tartja őket sorrendben, a félig kiásott voxelekkel és a kupackészlettel együtt (mentve). A `DigPlan` ezekből és a rácsból adja a frontot: az első hely azon voxeleit, amelyek már üreggel érintkeznek. A `DemandPlanner` a front szerint ír ki `dig` munkát, a `Digging` errand ássa ki golyónként (egy voxel 15 golyó). Kijelölt hely nélkül az ásók a tartalékkal pihennek (`WorkShares.quotasIdleDig`).
-- Az M3-02-től a `NestArchitect` a kolónia állapotából is készít rendezett ásási tervet a `DigPlan`-be.
+- **Az M3-02 óta** (ADR-0055) a játékos célt választ, és egy pontra kattint (`MarkChamber`). A `NestArchitect` adja a kamra méretét, és indokolva elutasítja a rossz helyet. A kiásott kamra zóna lesz (`NestZones`, mentve), amit a nedvesség, a fiókák helye, a hangyák helyei (`ZoneGrowth`) és a nézet is követ. A kolónia magától nem ás; javaslatot az M3-02d-től ad.
 - A `WorldOps.dig` egy golyót vesz ki (az utolsónál a voxel levegővé válik), és a hangya a felszínre viszi. Az M3-01b óta (ADR-0054) a `WorldOps.deposit(mm3, x, z)` ott teszi le, ahol a hangya áll: az `EntranceMound` a négy szomszédos mintára osztja (a bejárat 6 mm-es körére nem), a `SurfaceTerrain.raise` emeli a magasságmezőt, a `GranularSettler` a lejtőt a nyugalmi szög alatt tartja, a lyuk fölé csúszó földet kifelé viszi; a térfogat megmarad. A hordott földet a `SurfaceRaise` tartja (mentve); a `raise` és a `slide` az egyetlen írási kapu.
 - A nézet saját `GardenGround`-ba tükrözi a `Mound` lekérdezést (`MoundMirror`): a felszíni háló helyben frissül, a fű a kupac alól eltűnik, a legutóbbi 300 golyó kis gömbként látszik (`MoundPelletsView`).
-- A játékos kamrajelölései a terv kiindulópontjai: az építész a jelöléshez legközelebbi, a szabályoknak megfelelő helyre tervezi a kamrát.
+- A kamra oda kerül, ahová a játékos kattintott; ahol nem lehet, ott nem jön létre jelölés (a tulajdonos döntése, ADR-0055).
 - Az építész invariánsai (tesztelve): a fészek összefüggő, a `StabilityRule` szerint stabil, és **minden üreg a metszetsíkhoz ér**, különben a játékos nem látná.
 - A `StabilityRule` tiszta függvény, amit az MVP-ben csak az építész használ korlátként. A beomlás bekapcsolásakor (MVP után) ezért a meglévő mentések fészkei nem omlanak össze.
 
@@ -980,7 +980,7 @@ type Command =
   | { type: 'SwapObservation'; slot: number }           // M2-07b: kerti naponta egy csere
   | { type: 'SeeObservations' }                         // M2-07b: a játékos elolvasta az újakat
   | { type: 'StartProject'; upgrade: UpgradeId }        // M2-08: fejlesztés indítása (a BuyUpgrade helyett)
-  | { type: 'MarkChamber'; purpose: ChamberPurpose; cell: CellId }   // M3-tól
+  | { type: 'MarkChamber'; purpose: ChamberPurpose; x: number; y: number }   // M3-tól
   | { type: 'SealEntrance'; sealed: boolean }           // M4-től
   | { type: 'SetRation'; level: RationLevel };          // M4-től
   // hangya-mód: PlayerMove | PlayerDig | PlayerPlaceSoil | PlayerInteract
@@ -1138,6 +1138,7 @@ interface Migration { readonly from: number; readonly to: number; migrate(raw: u
 - **Indítás** (`app/chooseGame`): a játékos által a futó játékból kért új kolónia (a futó előbb csere előtti állapot lesz), aztán a debug URL új játéka (`&seed=`, `&phase=`, `&ants=`, `&difficulty=`; párbeszéd és kolónianév nélkül), aztán a mentés, és mentés nélkül az új játék párbeszéd (M2-03). Az új kolónia a futó játék fölött újratöltéssel indul: a játék előbb ment, a választás a lap munkamenet-tárolójában várja meg a következő indulást (`app/newGameRequest`).
 - **Tartósság:** minden indulás után, amíg a böngésző meg nem adja, `navigator.storage.persist()` kérés (`BrowserStoragePersistence`); így az első az új kolónia után jön. A beállítások sora mutatja az eredményt, és tartósság nélkül exportot javasol.
 - **Bélyegzők** (17-es séma, M2-07): a `progress.stamps` tartja a megszerzetteket (azonosító és percre kerekített kerti idő), a látottak számát, a megkóstolt élelemfajtákat, az előző lépés esőjét és a napló kezdetét; a `chronicle.lastAbsence.stamps` a távollétben kapottakat. Egy régebbi mentés napló nélkül töltődik be: a napló az első lépéssel kezdődik, és ami bizonyítható (kikelt dolgozó, csúcslétszám, ismert levéltetvek, meglévő fiókák), azonnal jár.
+- **Kamrák** (27-es séma, M3-02, [ADR-0055](adr/0055-feszekepitesz-es-kamrajeloles.md)): a jelölések `purpose` mezőt kapnak, a `world.zones` a kiásott kamrák listája a tervrajzéi után. A `V26_TO_V27` a régi jelöléseket cél nélküli téglalapnak veszi.
 - **Földkupac** (26-os séma, M3-01b, [ADR-0054](adr/0054-foldkupac.md)): a `world.mound` a hordott föld nem nulla mintáit tartja (`[minta, mm]` párok), `null` = még semmi. A `V25_TO_V26` `null`-t ír; a régi `moundMm3` nem kerül a talajra.
 - **Ásás** (25-ös séma, M3-01, [ADR-0053](adr/0053-asas-a-kijelolt-helyen.md)): a `world.digging` tartja a kijelölt helyeket, a félig kiásott voxeleket és a kupackészletet; a munkamegosztás hetedik aránya a `dig`, és a `labor.trips` is kap egy `dig` sort. A `V24_TO_V25` az ásást 0%-ra teszi, hogy a régi felosztás ne változzon.
 - **A teljes munkamegosztás** (22-es séma, M2-07f, [ADR-0046](adr/0046-a-kolonia-teljes-munkamegosztasa.md)): a `directives.workShares` hat arányt tart. A `V21_TO_V22` a régi hármat 30%-ra méretezi, mellé felderítés 5, dajkálás 35, tartalék 30.

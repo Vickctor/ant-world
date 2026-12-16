@@ -2,7 +2,8 @@ import type { DigSite } from '../labor/brain/Digging';
 import type { SoilMaterialTable } from '../soil/SoilMaterial';
 import { AIR } from '../soil/SoilMaterial';
 import type { VoxelGrid } from '../soil/VoxelGrid';
-import type { DigMarkData, NestDigging } from './NestDigging';
+import type { NestZones } from '../world/NestZones';
+import { type DigMarkData, inMark, type NestDigging } from './NestDigging';
 
 /** The nest's walkable hollows (`NavSpace`), where the diggers stand. */
 export interface DigFloor {
@@ -39,6 +40,7 @@ export class DigPlan implements DigSite {
   readonly #digging: NestDigging;
   readonly #shape: DigShape;
   readonly #floor: DigFloor;
+  readonly #zones: NestZones | null;
   #front = new Int32Array(64);
   #frontCount = 0;
   #left = 0;
@@ -51,7 +53,10 @@ export class DigPlan implements DigSite {
     readonly digging: NestDigging;
     readonly shape: DigShape;
     readonly floor: DigFloor;
+    /** Where a dug chamber becomes a zone (M3-02); null where there are none (tests). */
+    readonly zones?: NestZones | null;
   }) {
+    this.#zones = parts.zones ?? null;
     const { grid, materials, digging, shape } = parts;
     this.#floor = parts.floor;
     this.#grid = grid;
@@ -80,7 +85,7 @@ export class DigPlan implements DigSite {
 
   /**
    * Takes the marks dug out away, in order, so the next one is dug; returns how many went.
-   * A mark whose soil is all gone (or all stone) is done.
+   * A mark whose soil is all gone (or all stone) is done; a chamber's becomes a zone.
    */
   retireDone(): number {
     let done = 0;
@@ -88,6 +93,7 @@ export class DigPlan implements DigSite {
       this.#update();
       if (this.#left > 0) break;
       this.#digging.remove(mark.id);
+      if (mark.purpose !== null) this.#zones?.addChamber(mark.purpose, mark);
       done++;
     }
     return done;
@@ -106,7 +112,8 @@ export class DigPlan implements DigSite {
     for (let z = grid.sz - this.#shape.chamberDepthVoxels; z < grid.sz; z++) {
       for (let y = mark.y0; y <= mark.y1; y++) {
         for (let x = mark.x0; x <= mark.x1; x++) {
-          if (grid.contains(x, y, z) && this.diggable(grid.index(x, y, z))) left++;
+          if (!inMark(mark, x, y) || !grid.contains(x, y, z)) continue;
+          if (this.diggable(grid.index(x, y, z))) left++;
         }
       }
     }
@@ -141,7 +148,8 @@ export class DigPlan implements DigSite {
     const mark = this.#digging.first;
     if (!mark) return;
     const touches = this.#scanMark(mark);
-    if (!touches) this.#scanWay(mark);
+    // A mark dug out needs no way to it any more (it is taken off at the next plan).
+    if (!touches && this.#left > 0) this.#scanWay(mark);
     this.#sortFront(mark);
   }
 
@@ -152,17 +160,21 @@ export class DigPlan implements DigSite {
     for (let z = sz - this.#shape.chamberDepthVoxels; z < sz; z++) {
       for (let y = mark.y0; y <= mark.y1; y++) {
         for (let x = mark.x0; x <= mark.x1; x++) {
-          const cell = this.#grid.index(x, y, z);
-          if (!this.diggable(cell)) continue;
-          this.#left++;
-          if (this.#nextToHollow(x, y, z)) {
-            touches = true;
-            this.#push(cell);
-          }
+          if (inMark(mark, x, y) && this.#scanVoxel(x, y, z)) touches = true;
         }
       }
     }
     return touches;
+  }
+
+  /** One voxel of the mark: counted when soil, put in the front by a hollow (then true). */
+  #scanVoxel(x: number, y: number, z: number): boolean {
+    const cell = this.#grid.index(x, y, z);
+    if (!this.diggable(cell)) return false;
+    this.#left++;
+    if (!this.#nextToHollow(x, y, z)) return false;
+    this.#push(cell);
+    return true;
   }
 
   /** The way from the nearest hollow on the cut face to the mark: its soil next to a hollow. */

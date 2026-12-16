@@ -45,6 +45,7 @@ import type { AphidColonies } from '@domain/world/AphidColony';
 import { EntranceMound } from '@domain/world/EntranceMound';
 import type { GardenGround } from '@domain/world/GardenGround';
 import type { MarkRegistry } from '@domain/world/MarkRegistry';
+import type { NestZones } from '@domain/world/NestZones';
 import type { PlantNav } from '@domain/world/PlantNav';
 import { REGION_NEST } from '@domain/world/Region';
 import type { SurfaceFood } from '@domain/world/SurfaceFood';
@@ -53,6 +54,7 @@ import { type AwayLabor, type AwayLaborInput, createAwayLabor } from './awayLabo
 import { gardenAphidMove } from './gardenAphidMove';
 import { joinGraphs, type LaborGraphs, seatsOf } from './laborGraphs';
 import { colonyPlaces } from './laborPlaces';
+import { ZoneGrowth } from './ZoneGrowth';
 
 export interface ColonyLaborInput {
   readonly ground: GardenGround;
@@ -60,6 +62,8 @@ export interface ColonyLaborInput {
   readonly nest: VoxelGrid;
   readonly colony: Colony;
   readonly zones: readonly Zone[];
+  /** The zones as they grow (M3-02): a dug chamber's floor joins the places; none in tests. */
+  readonly nestZones?: NestZones | null;
   readonly food: SurfaceFood;
   /** The aphids on the garden's plants (M1-07). */
   readonly aphids: AphidColonies;
@@ -125,6 +129,9 @@ export function createColonyLabor(input: ColonyLaborInput): ColonyWork {
   const mound = new EntranceMound(ground.terrain, ground.blueprint.entrance, MOUND);
   const ops = worldOps(input, mound);
   const dig = digPlan(input, world.nest);
+  const growth = input.nestZones
+    ? new ZoneGrowth(input.nestZones, places, world.nest, input.nest)
+    : null;
   const brain = colonyBrain(input, world, labor, { planner, places, allocator, ops, dig });
   // The live and the time-away labour see a decision note's shift alike (M2-06b).
   const directives = new DirectiveLens(NOTES_BALANCE.shift);
@@ -164,7 +171,7 @@ export function createColonyLabor(input: ColonyLaborInput): ColonyWork {
     mound,
     systems: [
       new NpcSystem(live, brainContext(input), WEATHER_BALANCE.shelter, input.pacer, directives),
-      new LaborPlanSystem(labor, planner, dig),
+      new LaborPlanSystem(labor, planner, dig, growth),
     ],
   };
 }
@@ -281,6 +288,7 @@ function digPlan(input: ColonyLaborInput, floor: LaborGraphs['nest']): DigPlan {
       tunnelRadiusVoxels: DIG_TUNNEL_RADIUS_VOXELS,
     },
     floor,
+    zones: input.nestZones ?? null,
   });
 }
 

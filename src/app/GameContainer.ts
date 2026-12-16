@@ -200,6 +200,7 @@ function colonyWork(
     nest: world.nest,
     colony: world.colony,
     zones: world.zones,
+    nestZones: world.nestZones,
     food: world.food,
     aphids: world.aphids,
     species: world.species,

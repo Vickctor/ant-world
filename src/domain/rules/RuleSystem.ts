@@ -1,3 +1,4 @@
+import type { Moisture } from '../climate/Moisture';
 import type { MoistureRules } from '../climate/MoistureRules';
 import type { WeatherKind } from '../climate/Weather';
 import type { Colony } from '../colony/Colony';
@@ -45,7 +46,7 @@ export class RuleSystem implements SimSystem {
     weather: WeatherKind;
     nestMoisture: number;
     broodMoisture: number;
-    readonly zoneMoisture: Float64Array;
+    zoneMoisture: Float64Array;
   };
 
   constructor(
@@ -86,27 +87,32 @@ export class RuleSystem implements SimSystem {
     colony.restingWorkers = this.#resting ? this.#resting.of(context.state) : 0;
     ctx.bioMs = context.bioMs;
     ctx.events = context.events;
-    if (weather) {
-      const climate = this.#climate;
-      climate.weather = weather.kind;
-      const rules = this.#moisture;
-      let brood = 1;
-      let store = 1;
-      if (moisture && rules) {
-        brood = rules.nursery(moisture, colony.brood, colony.queen?.chamber ?? 0);
-        store = rules.chamber(moisture, 'store');
-        const zones = climate.zoneMoisture;
-        for (let z = 0; z < zones.length; z++) zones[z] = rules.zone(moisture, z);
-      } else {
-        climate.zoneMoisture.fill(1);
-      }
-      climate.nestMoisture = (brood + store) / 2;
-      climate.broodMoisture = brood;
-      ctx.climate = climate;
-    } else {
-      ctx.climate = null;
-    }
+    ctx.climate = weather ? this.#readClimate(weather.kind, moisture, colony) : null;
     const ruleContext: RuleContext = ctx;
     for (const rule of this.#rules) rule.apply(ruleContext, context.dtBio);
+  }
+
+  /** The weather and the soil's moisture the rules see: the nest's, the brood's, by zone. */
+  #readClimate(kind: WeatherKind, moisture: Moisture | null, colony: Colony) {
+    const climate = this.#climate;
+    climate.weather = kind;
+    const rules = this.#moisture;
+    let brood = 1;
+    let store = 1;
+    if (moisture && rules) {
+      brood = rules.nursery(moisture, colony.brood, colony.queen?.chamber ?? 0);
+      store = rules.chamber(moisture, 'store');
+      // A chamber dug (M3-02) is one zone more: rare, so the array grows then.
+      if (climate.zoneMoisture.length !== rules.layout.zones.length) {
+        climate.zoneMoisture = new Float64Array(rules.layout.zones.length);
+      }
+      const zones = climate.zoneMoisture;
+      for (let z = 0; z < zones.length; z++) zones[z] = rules.zone(moisture, z);
+    } else {
+      climate.zoneMoisture.fill(1);
+    }
+    climate.nestMoisture = (brood + store) / 2;
+    climate.broodMoisture = brood;
+    return climate;
   }
 }

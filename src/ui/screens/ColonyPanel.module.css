@@ -56,6 +56,7 @@
 
 .tools {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
   margin: var(--space-2) 0;
 }
@@ -82,6 +83,11 @@
 .tool[data-kind="avoid"],
 .mark[data-kind="avoid"] {
   --mark-colour: var(--stamp);
+}
+
+.tool[data-kind="dig"],
+.mark[data-kind="dig"] {
+  --mark-colour: var(--desk);
 }
 
 .tool[aria-pressed="true"] {

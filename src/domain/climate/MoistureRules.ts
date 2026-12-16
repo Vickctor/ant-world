@@ -39,10 +39,13 @@ export interface MoistureLayout {
   readonly nestRows: number;
   /** Per nest column, the surface cell above it. */
   readonly above: Int32Array;
-  /** The nest cells of each chamber. */
-  readonly chambers: Readonly<Record<ChamberPurpose, Int32Array>>;
+  /** The nest field's square, and the slice's depth (voxels): where a zone's cells lie. */
+  readonly cellVoxels: number;
+  readonly depthVoxels: number;
+  /** The nest cells of each purpose's chambers; they grow as chambers are dug (M3-02). */
+  readonly chambers: Record<ChamberPurpose, Int32Array>;
   /** The nest cells of each zone, by Zone.id (M2-02: the young lie in one or another). */
-  readonly zones: readonly Int32Array[];
+  readonly zones: Int32Array[];
 }
 
 /** Where the young lie (the brood, M2-02): how many of a stage in a zone, and their sites. */
@@ -82,32 +85,14 @@ const MS_PER_HOUR = 3_600_000;
  * garden's x axis under the entrance, so a nest column draws its rain from the surface cell
  * straight above it.
  */
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: legacy (M2-02b, ADR-0033): split it when you next change it
 export function moistureLayout(
   ground: MoistureGround,
   slice: MoistureSlice,
   zones: readonly Zone[],
   balance: MoistureBalance,
 ): MoistureLayout {
-  const { cellMm, shelter: cover } = balance.surface;
+  const { cellMm } = balance.surface;
   const surfaceCols = Math.max(1, Math.ceil((2 * ground.halfMm) / cellMm));
-  const shelter = new Float64Array(surfaceCols * surfaceCols);
-  for (let row = 0; row < surfaceCols; row++) {
-    for (let col = 0; col < surfaceCols; col++) {
-      const x = -ground.halfMm + (col + 0.5) * cellMm;
-      const z = -ground.halfMm + (row + 0.5) * cellMm;
-      let s = cover.lawn * Math.max(0, Math.min(1, ground.lawn(x, z)));
-      for (const o of ground.obstacles) {
-        if (Math.hypot(x - o.x, z - o.z) < o.radius) s = Math.max(s, cover.stone);
-      }
-      for (const leaf of ground.leaves) {
-        if (Math.hypot(x - leaf.x, z - leaf.z) < ground.leafRadiusMm * leaf.scale) {
-          s = Math.max(s, cover.leaf);
-        }
-      }
-      shelter[row * surfaceCols + col] = s;
-    }
-  }
   const step = balance.nest.cellVoxels;
   const nestCols = Math.max(1, Math.ceil(slice.widthVoxels / step));
   const nestRows = Math.max(1, Math.ceil(slice.depthVoxels / step));
@@ -116,38 +101,74 @@ export function moistureLayout(
     const x = ground.entrance.x + ((col + 0.5) * step - slice.entranceXVoxel) * slice.voxelMm;
     above[col] = surfaceCell(x, ground.entrance.z, ground.halfMm, cellMm, surfaceCols);
   }
-  const chambers = { brood: [] as number[], store: [] as number[], wintering: [] as number[] };
-  const perZone: number[][] = zones.map(() => []);
-  for (let row = 0; row < nestRows; row++) {
-    for (let col = 0; col < nestCols; col++) {
-      const x = (col + 0.5) * step;
-      // Rows go down from the ground; a zone's grid y grows upwards.
-      const depth = (row + 0.5) * step;
-      for (const zone of zones) {
-        // The chamber's soil: its walls, a cell around it.
-        const dx = (x - zone.x) / (zone.radiusX + step);
-        const dy = (depth - (slice.depthVoxels - 1 - zone.y)) / (zone.radiusY + step);
-        if (dx * dx + dy * dy <= 1) {
-          chambers[zone.purpose].push(row * nestCols + col);
-          perZone[zone.id]?.push(row * nestCols + col);
-        }
-      }
-    }
-  }
-  return {
+  const layout: MoistureLayout = {
     surfaceCols,
     surfaceRows: surfaceCols,
-    shelter,
+    shelter: surfaceShelter(ground, balance, surfaceCols),
     nestCols,
     nestRows,
     above,
-    chambers: {
-      brood: Int32Array.from(chambers.brood),
-      store: Int32Array.from(chambers.store),
-      wintering: Int32Array.from(chambers.wintering),
-    },
-    zones: perZone.map((cells) => Int32Array.from(cells)),
+    cellVoxels: step,
+    depthVoxels: slice.depthVoxels,
+    chambers: { brood: new Int32Array(0), store: new Int32Array(0), wintering: new Int32Array(0) },
+    zones: [],
   };
+  for (const zone of zones) addZoneCells(layout, zone);
+  return layout;
+}
+
+/** Per surface cell, what keeps the rain off it: the lawn, stones and leaves. */
+function surfaceShelter(ground: MoistureGround, balance: MoistureBalance, cols: number) {
+  const { cellMm, shelter: cover } = balance.surface;
+  const shelter = new Float64Array(cols * cols);
+  for (let row = 0; row < cols; row++) {
+    for (let col = 0; col < cols; col++) {
+      const x = -ground.halfMm + (col + 0.5) * cellMm;
+      const z = -ground.halfMm + (row + 0.5) * cellMm;
+      shelter[row * cols + col] = coverAt(ground, cover, x, z);
+    }
+  }
+  return shelter;
+}
+
+/** What keeps the rain off ground point (x, z): the lawn, a stone or a leaf over it. */
+function coverAt(
+  ground: MoistureGround,
+  cover: MoistureBalance['surface']['shelter'],
+  x: number,
+  z: number,
+): number {
+  let s = cover.lawn * Math.max(0, Math.min(1, ground.lawn(x, z)));
+  for (const o of ground.obstacles) {
+    if (Math.hypot(x - o.x, z - o.z) < o.radius) s = Math.max(s, cover.stone);
+  }
+  for (const leaf of ground.leaves) {
+    if (Math.hypot(x - leaf.x, z - leaf.z) < ground.leafRadiusMm * leaf.scale) {
+      s = Math.max(s, cover.leaf);
+    }
+  }
+  return s;
+}
+
+/**
+ * Puts zone's soil (its chamber and a cell of wall around it) into the layout: its own cells
+ * by Zone.id, and its purpose's. The nest's first zones, and every chamber dug (M3-02).
+ */
+export function addZoneCells(layout: MoistureLayout, zone: Zone): void {
+  const step = layout.cellVoxels;
+  const cells: number[] = [];
+  for (let row = 0; row < layout.nestRows; row++) {
+    for (let col = 0; col < layout.nestCols; col++) {
+      // Rows go down from the ground; a zone's grid y grows upwards.
+      const dx = ((col + 0.5) * step - zone.x) / (zone.radiusX + step);
+      const dy = ((row + 0.5) * step - (layout.depthVoxels - 1 - zone.y)) / (zone.radiusY + step);
+      if (dx * dx + dy * dy <= 1) cells.push(row * layout.nestCols + col);
+    }
+  }
+  while (layout.zones.length < zone.id) layout.zones.push(new Int32Array(0));
+  layout.zones[zone.id] = Int32Array.from(cells);
+  const chambers = layout.chambers;
+  chambers[zone.purpose] = Int32Array.from([...chambers[zone.purpose], ...cells]);
 }
 
 function surfaceCell(x: number, z: number, half: number, cellMm: number, cols: number): number {

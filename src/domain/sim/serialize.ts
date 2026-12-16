@@ -33,8 +33,7 @@ export function serialize(state: SimState, scheduler: SystemScheduler, pendingMs
       labor: state.labor ? state.labor.save() : null,
       aphids: state.aphids ? state.aphids.save() : null,
       marks: state.marks ? state.marks.save() : null,
-      digging: state.digging ? state.digging.save() : null,
-      mound: state.mound ? state.mound.save() : null,
+      ...digWorld(state),
       weather: state.weather ? state.weather.save() : null,
       moisture: state.moisture ? state.moisture.save() : null,
       day: state.day ? state.day.save() : null,
@@ -49,6 +48,15 @@ export function serialize(state: SimState, scheduler: SystemScheduler, pendingMs
           observations: state.observations?.data() ?? NO_OBSERVATIONS,
         }
       : null,
+  };
+}
+
+/** The digging, the mound and the dug chambers (M3-01 … M3-02). */
+function digWorld(state: SimState) {
+  return {
+    digging: state.digging ? state.digging.save() : null,
+    mound: state.mound ? state.mound.save() : null,
+    zones: state.zones ? state.zones.save() : null,
   };
 }
 

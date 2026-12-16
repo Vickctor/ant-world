@@ -8,16 +8,22 @@ import {
   LineSegments,
 } from '../gfx/three';
 
-/** A rectangle of the slice in grid voxels (x across, y up), corners inclusive. */
+/**
+ * A rectangle of the slice in grid voxels (x across, y up), corners inclusive; a chamber's
+ * (M3-02, with a purpose) is the ellipse inside it.
+ */
 export interface DigRect {
   readonly x0: number;
   readonly y0: number;
   readonly x1: number;
   readonly y1: number;
+  readonly purpose?: string | null;
 }
 
-/** Four edges of two points of three floats. */
-const FLOATS_PER_RECT = 24;
+/** Line segments round one outline: four edges of a rectangle, or an ellipse's arcs. */
+const SEGMENTS = 24;
+/** Two points of three floats per segment. */
+const FLOATS_PER_RECT = SEGMENTS * 6;
 /** Off the cut face towards the camera, so the soil never hides a line (mm). */
 const LIFT_MM = 0.3;
 /** The mark dug now, the ones waiting, and the one being drawn. */
@@ -82,7 +88,7 @@ export class DigMarkView {
       }
     }
     const geometry = this.#marks.geometry;
-    geometry.setDrawRange(0, count * 8);
+    geometry.setDrawRange(0, count * SEGMENTS * 2);
     markUpdated(geometry);
   }
 
@@ -101,24 +107,51 @@ export class DigMarkView {
     }
   }
 
-  /** The rectangle's four edges, round the outside of its voxels. */
+  /** The outline round the outside of the mark's voxels: its rectangle, or its ellipse. */
   #outline(rect: DigRect, out: Float32Array, at: number): void {
     const v = this.#voxelMm;
     const left = Math.min(rect.x0, rect.x1) * v;
     const right = (Math.max(rect.x0, rect.x1) + 1) * v;
     const bottom = Math.min(rect.y0, rect.y1) * v;
     const top = (Math.max(rect.y0, rect.y1) + 1) * v;
-    const z = this.#faceZ;
-    out.set(
-      [
-        ...[left, bottom, z, right, bottom, z],
-        ...[right, bottom, z, right, top, z],
-        ...[right, top, z, left, top, z],
-        ...[left, top, z, left, bottom, z],
-      ],
-      at,
-    );
+    const round = rect.purpose != null;
+    for (let k = 0; k < SEGMENTS; k++) {
+      const o = at + k * 6;
+      outlinePoint(round, left, right, bottom, top, k / SEGMENTS, out, o);
+      outlinePoint(round, left, right, bottom, top, (k + 1) / SEGMENTS, out, o + 3);
+      out[o + 2] = this.#faceZ;
+      out[o + 5] = this.#faceZ;
+    }
   }
+}
+
+/** The point at `t` (0 … 1) round a rectangle's edges or round the ellipse inside it. */
+function outlinePoint(
+  round: boolean,
+  left: number,
+  right: number,
+  bottom: number,
+  top: number,
+  t: number,
+  out: Float32Array,
+  o: number,
+): void {
+  const cx = (left + right) / 2;
+  const cy = (bottom + top) / 2;
+  const rx = (right - left) / 2;
+  const ry = (top - bottom) / 2;
+  if (round) {
+    out[o] = cx + rx * Math.cos(t * 2 * Math.PI);
+    out[o + 1] = cy + ry * Math.sin(t * 2 * Math.PI);
+    return;
+  }
+  // Round the rectangle's four edges, a quarter of `t` each.
+  const side = Math.min(3, Math.floor(t * 4));
+  const f = t * 4 - side;
+  const xs = [left + f * 2 * rx, right, right - f * 2 * rx, left];
+  const ys = [bottom, bottom + f * 2 * ry, top, top - f * 2 * ry];
+  out[o] = xs[side] ?? left;
+  out[o + 1] = ys[side] ?? bottom;
 }
 
 function lineMaterial(color: Color | null): LineBasicNodeMaterial {

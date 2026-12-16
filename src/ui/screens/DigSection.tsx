@@ -1,11 +1,15 @@
 import type { DigController } from '@application/controllers/DigController';
 import type { DigViewModel } from '@application/presenters/DigPresenter';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
+import type { ChamberPurpose } from '@domain/world/Zone';
 import { useEffect } from 'react';
 import { useViewModel } from '../hooks/useViewModel';
 import { formatInteger } from '../i18n/format';
 import { t } from '../i18n/t';
 import styles from './ColonyPanel.module.css';
+
+/** The chamber tools, in the panel's order. */
+const PURPOSES: readonly ChamberPurpose[] = ['brood', 'store', 'wintering'];
 
 export interface DigSectionProps {
   readonly panel: ViewModelSource<DigViewModel>;
@@ -17,9 +21,9 @@ export interface DigSectionProps {
 }
 
 /**
- * The colony panel's digging (M3-01, ADR-0053): the tool that marks a place of the slice to
- * dig by a drag, the marks in the order they are dug with how far each is, and the soil
- * carried out. Esc puts the tool away.
+ * The colony panel's digging (M3-01, ADR-0053; M3-02, ADR-0055): a tool for each kind of
+ * chamber, armed, then a click on the slice marks the chamber there; the marks in the order
+ * they are dug with how far each is, and the soil carried out. Esc puts the tool away.
  */
 export function DigSection({ panel, controller, onArm, idle }: DigSectionProps) {
   const model = useViewModel(panel);
@@ -29,40 +33,45 @@ export function DigSection({ panel, controller, onArm, idle }: DigSectionProps) 
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       event.preventDefault();
-      controller.arm(false);
+      controller.arm(null);
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
   }, [armed, controller]);
   if (!model.available) return null;
-  const arm = () => {
-    if (armed) {
-      controller.arm(false);
+  const arm = (purpose: ChamberPurpose) => {
+    if (armed === purpose) {
+      controller.arm(null);
       return;
     }
-    controller.arm(true);
+    controller.arm(purpose);
     onArm();
   };
+  const full = model.marks.length >= model.maxMarks;
   return (
     <section data-testid="dig-section">
       <h2 className={styles.heading}>{t('directives.digMarks.heading')}</h2>
       <div className={styles.tools}>
-        <button
-          type="button"
-          className={styles.tool}
-          data-kind="dig"
-          aria-pressed={armed}
-          data-testid="dig-tool"
-          disabled={!armed && model.marks.length >= model.maxMarks}
-          onClick={arm}
-        >
-          {t('directives.digMarks.tool')}
-        </button>
+        {PURPOSES.map((purpose) => (
+          <button
+            key={purpose}
+            type="button"
+            className={styles.tool}
+            data-kind="dig"
+            aria-pressed={armed === purpose}
+            data-testid={`dig-tool-${purpose}`}
+            title={t(`directives.digMarks.about.${purpose}`)}
+            disabled={armed !== purpose && full}
+            onClick={() => arm(purpose)}
+          >
+            {t(`directives.digMarks.tool.${purpose}`)}
+          </button>
+        ))}
       </div>
       {armed && (
         <p className={styles.armed} role="status">
-          {t('directives.digMarks.toolHint')}{' '}
-          <button type="button" className={styles.link} onClick={() => controller.arm(false)}>
+          {t(`directives.digMarks.about.${armed}`)} {t('directives.digMarks.toolHint')}{' '}
+          <button type="button" className={styles.link} onClick={() => controller.arm(null)}>
             {t('directives.cancel')}
           </button>
         </p>
@@ -91,7 +100,7 @@ function DigList({ model, controller }: { model: DigViewModel; controller: DigCo
           <li key={mark.id} className={styles.mark} data-kind="dig">
             <span>
               {t(mark.order === 1 ? 'directives.digMarks.now' : 'directives.digMarks.waiting', {
-                order: formatInteger(mark.order),
+                place: t(`directives.digMarks.place.${mark.purpose ?? 'plain'}`),
                 percent: formatInteger(mark.percentDug),
               })}
             </span>

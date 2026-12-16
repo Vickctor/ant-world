@@ -17,7 +17,7 @@ import { depthToY } from '@domain/soil/NestBlueprint';
 import type { VoxelGrid } from '@domain/soil/VoxelGrid';
 import type { GardenGround } from '@domain/world/GardenGround';
 import type { SurfaceNav } from '@domain/world/SurfaceNav';
-import { type Zone, zoneFor } from '@domain/world/Zone';
+import type { Zone } from '@domain/world/Zone';
 
 /** What the places are worked out from. */
 export interface PlacesInput {
@@ -27,6 +27,13 @@ export interface PlacesInput {
   readonly colony: Colony;
   readonly zones: readonly Zone[];
   readonly seed: number;
+}
+
+/** The places that grow as the colony digs chambers (M3-02): mutable, shared with the ants. */
+export interface GrowingPlaces {
+  readonly home: number[];
+  readonly store: number[];
+  readonly brood: (BroodPlaces | null)[];
 }
 
 /**
@@ -39,7 +46,7 @@ export function colonyPlaces(
   nest: NavSpace,
   surface: SurfaceNav,
   plants: readonly PlantPlaces[],
-): LaborPlaces {
+): LaborPlaces & GrowingPlaces {
   const { blueprint, nest: grid, colony, zones } = input;
   const home: number[] = [];
   for (const { centre, radii } of blueprint.chambers) {
@@ -53,7 +60,7 @@ export function colonyPlaces(
   const patrol = ringGoals(surface, ex, ez, new SeededRng(input.seed).fork('patrol'));
   return {
     home,
-    store: spotsOf(zoneFor(zones, 'store')),
+    store: storeSpots(nest, grid, zones, home),
     queen: spotsOf(queen ? zones.find((z) => z.id === queen.chamber) : null),
     patrol,
     leave: farthest(surface, patrol, ex, ez),
@@ -64,11 +71,25 @@ export function colonyPlaces(
   };
 }
 
+/** Every store chamber's floor (M3-02: the dug ones too); without one, the chambers'. */
+function storeSpots(nest: NavSpace, grid: VoxelGrid, zones: readonly Zone[], home: number[]) {
+  const spots: number[] = [];
+  for (const zone of zones) {
+    if (zone.purpose === 'store') spots.push(...zoneSpots(nest, grid, zone));
+  }
+  return spots.length > 0 ? spots : [...home];
+}
+
+/** A zone's floor cells across its middle. */
+export function zoneSpots(nest: NavSpace, grid: VoxelGrid, zone: Zone): number[] {
+  return chamberSpots(nest, grid, zone.x, zone.y, zone.radiusX);
+}
+
 /**
  * A brood chamber's floor by each stage's pile (M2-02): the cells across the pile's middle
  * (`BROOD_BALANCE.pileAt`), where the nurses feed, pick up and put down the young.
  */
-function broodPlaces(nest: NavSpace, grid: VoxelGrid, zone: Zone): BroodPlaces {
+export function broodPlaces(nest: NavSpace, grid: VoxelGrid, zone: Zone): BroodPlaces {
   const { pileAt } = BROOD_BALANCE;
   const pile = (at: number) => {
     const spots: number[] = [];

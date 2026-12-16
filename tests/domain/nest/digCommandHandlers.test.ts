@@ -30,7 +30,7 @@ describe('digCommandHandlers', () => {
     const events = { emit: () => {} };
     expect(handlers.MarkDig.validate(state, mark(5, 6, 2, 4))).toBeNull();
     handlers.MarkDig.apply(state, mark(5, 6, 2, 4), events);
-    expect(digging.marks).toEqual([{ id: 1, x0: 2, y0: 4, x1: 5, y1: 6 }]);
+    expect(digging.marks).toEqual([{ id: 1, x0: 2, y0: 4, x1: 5, y1: 6, purpose: null }]);
   });
 
   it('refuses a mark outside the nest, through the roof, too big, or one too many', () => {

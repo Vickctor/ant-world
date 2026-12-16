@@ -3,6 +3,7 @@ import type { BroodInfo } from '@application/SimulationPort';
 import { LABOR_BALANCE } from '@content/balance/labor';
 import { NEST_SLICE } from '@content/blueprints/nestSlice';
 import type { VoxelGridView } from '@domain/soil/VoxelGrid';
+import type { Zone } from '@domain/world/Zone';
 import type { AssetLoader } from '@view3d/assets/AssetLoader';
 import type { RegionCrowd } from '@view3d/crowd/RegionCrowd';
 import { Group, type PerspectiveCamera } from '@view3d/gfx/three';
@@ -33,19 +34,35 @@ export class SliceLayer {
   readonly path: SliceViewPath;
   readonly aim: LightingAim;
   readonly #soil = new SoilView(soilWetArea());
-  readonly #brood: BroodView;
+  readonly #nest: VoxelGridView;
+  readonly #loader: AssetLoader;
+  readonly #zones: readonly Zone[] | null;
+  #brood: BroodView;
+  /** The brood chambers the piles are laid out for. */
+  #broodChambers: number;
   readonly #digMarks: DigMarkView;
   readonly #picker = new SlicePicker();
   readonly #picked = new Float32Array(2);
   readonly #voxel = new Int32Array(2);
 
-  constructor(nest: VoxelGridView, loader: AssetLoader, ants: readonly RegionCrowd[]) {
+  /** `zones`: the nest's zones, as chambers are dug (M3-02); without them the starting ones. */
+  constructor(
+    nest: VoxelGridView,
+    loader: AssetLoader,
+    ants: readonly RegionCrowd[],
+    zones: readonly Zone[] | null = null,
+  ) {
+    this.#nest = nest;
+    this.#loader = loader;
+    this.#zones = zones;
     const voxel = NEST_SLICE.voxelMm;
     const width = NEST_SLICE.widthVoxels * voxel;
     const depth = NEST_SLICE.depthVoxels * voxel;
     this.object.name = 'NestSlice';
     this.object.position.set(-width / 2, 0, -NEST_SLICE.thicknessVoxels * voxel);
-    this.#brood = new BroodView(loader, broodLayout(nest));
+    const layout = zones ? broodLayout(nest, zones) : broodLayout(nest);
+    this.#brood = new BroodView(loader, layout);
+    this.#broodChambers = layout.chambers.length;
     this.#digMarks = new DigMarkView(
       voxel,
       NEST_SLICE.thicknessVoxels * voxel,
@@ -81,7 +98,22 @@ export class SliceLayer {
 
   /** The colony's young (M2-01): the brood chambers' piles follow them. */
   syncBrood(brood: BroodInfo | null): void {
+    this.#followChambers();
     this.#brood.sync(brood);
+  }
+
+  /** A brood chamber dug (M3-02): the piles are laid out again, with its own. */
+  #followChambers(): void {
+    const zones = this.#zones;
+    if (!zones) return;
+    let chambers = 0;
+    for (const zone of zones) if (zone.purpose === 'brood') chambers++;
+    if (chambers === this.#broodChambers) return;
+    this.object.remove(this.#brood.object);
+    this.#brood.dispose();
+    this.#brood = new BroodView(this.#loader, broodLayout(this.#nest, zones));
+    this.#broodChambers = chambers;
+    this.object.add(this.#brood.object);
   }
 
   /** The player's dig marks (M3-01): their outlines follow them. */

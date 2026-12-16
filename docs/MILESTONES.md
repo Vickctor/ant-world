@@ -490,10 +490,12 @@ A kert, a kolónia és az irányítás egy előre kiásott fészekkel készül e
   - A kupackészletből kráterszerű kupac a bejárat körül: `SurfaceTerrain.raise`, `GranularSettler` (a lejtő a nyugalmi szög alatt, a térfogat megmarad), a felszín magassága mentve, a felszíni háló helyben frissül, a fű eltűnik a kupac alól, a hangyák a kupacon járnak.
   - Kipróbálás: ásás után a bejárat körül nő a kupac, és a hangyák átmásznak rajta.
   - Eredmény (ADR-0054): `SurfaceRaise` (mentve, séma 26), `EntranceMound`, `GranularSettler`, a golyó ott kerül le, ahol a hangya áll; a nézetben `MoundMirror` (háló és fű) és `MoundPelletsView` (a legutóbbi 300 golyó). Kráter lesz: a lyuk tölcsére nyitva marad, mert a lyuk fölé csúszó föld kifelé kerül. Kipróbálás egy kattintással: `/?debug`, „Föld a kupacra” → „Egy kis kamrányi” (12 000 golyó). A régi mentések kupackészlete nem kerül a talajra; a friss golyók helye nem mentett.
-- [ ] **M3-02 Fészeképítész és kamrajelölés** · `m3-02-architect`
+- [x] **M3-02 Fészeképítész és kamrajelölés** · `m3-02-architect`
   - `NestArchitect`, `DigPlan`, `StabilityRule` mint korlát; `MarkChamber` (fiókakamra, készletkamra); az új járatokból és kamrákból zónák lesznek.
   - Elfogadás: az invariánsok tesztje zöld (összefüggő, stabil, minden üreg a metszetsíkhoz ér); a jelölt kamra a jelöléshez közel készül el.
   - Kipróbálás: kijelölsz egy új kamrát a szeletben, és a kolónia kiássa.
+  - A tulajdonos döntései (2026-12-16): a játékos kiválasztja a célt (fiókakamra, készletkamra, telelőkamra), és egy pontra kattint; az építész tervezi a kamra alakját (célonként rögzített méret) és a járatot a legközelebbi meglévő üregtől. Rossz helyre (instabil, túl sekély, túl közel egy üreghez) rövid indoklással nem jön létre jelölés. Az M3-01 szabad ásási téglalapja beolvad: a felületről eltűnik, a mentett téglalapokat még kiássák. Több azonos célú kamránál a hangyák a közelebbi, még nem teli kamrát töltik. A telelőkamra az M4-ig csak jelölt kamra; a felület egy rövid mondattal mondja meg, mire való.
+  - Eredmény (ADR-0055): `NestArchitect`, `StabilityRule`, `NestZones` (mentve, séma 27), `MarkChamber`; a kiásott kamrát a fiókák, a raktár, a nedvesség és a nézet is használja. Homokba a fesztáv miatt nem ásható kamra. A férőhely szerinti töltés az M3-02c-ben jön: addig a fiókák a nedvesség szerint választanak, az élelem minden készletkamrába megy.
 - [ ] **M3-02b Építmények: tetűistálló és napkamra** · `m3-02b-structures`
   - Beszúrt lépés ([ADR-0034](adr/0034-fejlesztesek-megfigyelesek-es-kerti-ev.md)): a két földből épülő MVP-fejlesztés. A tetűistálló földgolyókból készülő burok a levéltetvek körül a száron, ami védi őket, és több mézharmatot ad; a napkamra egy napsütötte kő alatti kamra, ahol a fiókák gyorsabban fejlődnek.
   - Távolléti pár: az építés térbeli munka (a mért útidőből, M3-03); a hatás szabály.
@@ -503,6 +505,9 @@ A kert, a kolónia és az irányítás egy előre kiásott fészekkel készül e
   - Távolléti pár: a zsúfoltság szabály (közös kód).
   - Elfogadás: a foglaltság a fiókák tényleges számából jön; a zsúfoltság tényezője lépésméret-független (teszt); egy új fiókakamra kiásása után a petézés visszaáll (forgatókönyvteszt).
   - Kipróbálás: sok fiókát adsz hozzá, a kamra adatlapja zsúfoltat mutat, kijelölsz egy új kamrát, és a kiásása után a jelzés megszűnik.
+- [ ] **M3-02d Javaslat új kamrára** · `m3-02d-suggest`
+  - Beszúrt lépés (a tulajdonos döntése, 2026-12-16): ha egy fiókakamra vagy a raktár megtelik (az M3-02c férőhelyéből és zsúfoltságából), egy hírsor javasolja, hogy a kolónia új kamrát ásna; a helyet a játékos választja. A kolónia magától nem ás.
+  - Kipróbálás: sok fiókát adsz hozzá, megjelenik a hírsor, és egy új fiókakamra kijelölése után nem jön újra.
 - [ ] **M3-03 Távolléti ásás** · `m3-03-away-digging`
   - Az ásás a `ThroughputLabor`-ral a távollét alatt is halad, a kupac is nő.
   - Kipróbálás: egy időugrás után nagyobb a fészek és a kupac.

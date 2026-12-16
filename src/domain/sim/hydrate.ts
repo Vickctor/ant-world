@@ -3,6 +3,7 @@ import { DAY_BALANCE } from '@content/balance/day';
 import { LABOR_BALANCE } from '@content/balance/labor';
 import { MORTALITY_BALANCE } from '@content/balance/mortality';
 import { WEATHER_BALANCE } from '@content/balance/weather';
+import { NEST_SLICE } from '@content/blueprints/nestSlice';
 import { OBSERVATION_BALANCE } from '@content/observations/observationBook';
 import { Moisture } from '../climate/Moisture';
 import { Weather } from '../climate/Weather';
@@ -34,8 +35,10 @@ import { TimeController } from '../time/TimeController';
 import { AphidColonies } from '../world/AphidColony';
 import { FoodItem } from '../world/FoodItem';
 import { MarkRegistry } from '../world/MarkRegistry';
+import { NestZones } from '../world/NestZones';
 import { SurfaceFood } from '../world/SurfaceFood';
 import { SurfaceRaise } from '../world/SurfaceRaise';
+import { nestZones } from '../world/Zone';
 import type { SavedColony, SaveGame } from './SaveGame';
 import type { SimState } from './SimState';
 
@@ -81,6 +84,7 @@ export function hydrate(save: SaveGame): SimState {
     mound: save.world.mound
       ? new SurfaceRaise(save.world.mound, LABOR_BALANCE.dig.mound.recentPellets)
       : null,
+    zones: save.world.zones ? new NestZones(nestZones(NEST_SLICE), save.world.zones) : null,
     weather: save.world.weather
       ? new Weather(save.world.weather, WEATHER_BALANCE.historySlots)
       : null,

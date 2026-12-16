@@ -94,17 +94,29 @@ export class NpcSystem implements SimSystem {
  * Once a second the demand planner looks over the colony's jobs. The marked places dug out
  * are taken off first, so the next one is dug (M3-01).
  */
+/** What follows the dug chambers into the places the ants go (M3-02, `ZoneGrowth`). */
+export interface PlaceGrowth {
+  update(): void;
+}
+
 export class LaborPlanSystem implements SimSystem {
   readonly id = 'labor';
   readonly periodMs = ECONOMY_PERIOD_MS;
   readonly #labor: ColonyLabor;
   readonly #planner: DemandPlanner;
   readonly #dig: DigPlan | null;
+  readonly #growth: PlaceGrowth | null;
 
-  constructor(labor: ColonyLabor, planner: DemandPlanner, dig: DigPlan | null = null) {
+  constructor(
+    labor: ColonyLabor,
+    planner: DemandPlanner,
+    dig: DigPlan | null = null,
+    growth: PlaceGrowth | null = null,
+  ) {
     this.#labor = labor;
     this.#planner = planner;
     this.#dig = dig;
+    this.#growth = growth;
   }
 
   update(context: SystemContext): void {
@@ -113,6 +125,7 @@ export class LaborPlanSystem implements SimSystem {
     if (colony) this.#planner.recruitFor(colony);
     const dig = this.#dig;
     if (dig && dig.retireDone() > 0) context.events.emit({ type: 'DigMarkDone' });
+    this.#growth?.update();
     const front = dig ? dig.frontCount : 0;
     if (food) {
       this.#planner.update(this.#labor.jobs, food, aphids, marks, colony?.litterMg ?? 0, front);
