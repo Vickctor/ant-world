@@ -374,6 +374,8 @@ describe('GameContainer', () => {
     // Twenty seconds at ×600: twenty ten-minute slots, about eight pieces.
     game.debug?.controller.setWorldScale(600);
     frames.frames(1_200);
+    game.port.send({ type: 'DebugSeeGarden' });
+    frames.frames(2);
     const food = game.port.query({ type: 'Food' });
     expect(food?.items.length).toBeGreaterThan(2);
     expect(food).not.toBe(empty);

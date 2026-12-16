@@ -326,7 +326,7 @@ export class DebugPresenter extends Presenter<DebugViewModel> {
     if (!info) return null;
     let spoiled = 0;
     for (const item of info.items) if (item.spoiled) spoiled++;
-    const count = info.items.length;
+    const count = info.total ?? info.items.length;
     return previous?.count === count && previous.spoiled === spoiled
       ? previous
       : { count, spoiled };

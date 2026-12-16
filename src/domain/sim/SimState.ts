@@ -17,6 +17,7 @@ import type { DayCycle } from '../time/DayCycle';
 import type { GameClock } from '../time/GameClock';
 import type { TimeController } from '../time/TimeController';
 import type { AphidColonies } from '../world/AphidColony';
+import type { GardenSight } from '../world/GardenSight';
 import type { MarkRegistry } from '../world/MarkRegistry';
 import type { NestZones } from '../world/NestZones';
 import type { SurfaceFood } from '../world/SurfaceFood';
@@ -52,6 +53,8 @@ export interface SimState {
    * leaves them null and the game puts them back from the save; null without a garden.
    */
   readonly prey: PreyHerd | null;
+  /** What the colony's ants have seen of the garden (MS-04); null: everything is seen. */
+  readonly sight: GardenSight | null;
   /** The player's split of the outside work (M1-08); null without a colony. */
   readonly shares: WorkShares | null;
   /** The shift a decision note's answer set going (M2-06b); null without a colony. */

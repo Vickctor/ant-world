@@ -22,9 +22,11 @@ export interface FoodItemInfo {
   readonly left: number;
 }
 
-/** The garden's food; `version` changes whenever the list or an item's look does. */
+/** The garden's food the colony's ants have seen (MS-04); `version` changes whenever the list or an item's look does. */
 export interface FoodInfo {
   readonly version: number;
+  /** All the food lying there, what nobody has seen yet too: for the debug panel (MS-04). */
+  readonly total?: number;
   readonly items: readonly FoodItemInfo[];
 }
 
@@ -48,6 +50,8 @@ export interface TripInfo {
 export interface LaborInfo {
   /** Workers scouting the garden. */
   readonly scouts: number;
+  /** Gatherers and tenders with nothing to do, looking round the nest (MS-04). */
+  readonly searchers?: number;
   /** Workers hauling food (on their way, at the food, carrying, handing over). */
   readonly haulers: number;
   /** Workers tending aphids, or on their way to them or home with honeydew (M1-07). */
@@ -134,4 +138,14 @@ export interface MarkInfo {
 export interface MarksInfo {
   readonly version: number;
   readonly marks: readonly MarkInfo[];
+}
+
+/** How lately the colony's ants walked the ground (MS-04), for the veil over the garden. */
+export interface SightInfo {
+  /** Changes when it was worked out anew. */
+  readonly version: number;
+  /** Squares along a side of the garden. */
+  readonly side: number;
+  /** By square, row by row: 1 walked lately … 0 not for long. The same array every time. */
+  readonly clear: Float32Array;
 }

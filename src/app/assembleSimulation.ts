@@ -86,6 +86,7 @@ import { FoodSpawner } from '@domain/world/FoodSpawner';
 import { FoodSystem } from '@domain/world/FoodSystem';
 import { foodCommandHandlers } from '@domain/world/foodCommandHandlers';
 import { markCommandHandlers } from '@domain/world/markCommandHandlers';
+import { SIGHT_COMMAND_HANDLERS } from '@domain/world/sightCommandHandlers';
 import { barnLumps } from './barnLumps';
 import { type ColonyWork, PELLET_MM3 } from './colonyLabor';
 import { gaugeReading, queenAge } from './journalReadings';
@@ -94,6 +95,7 @@ import { nestAnswers } from './nestAnswers';
 import { noteOccasions } from './noteOccasions';
 import { type PreyParts, preyParts } from './preyParts';
 import type { RestoredWorld } from './restoreWorld';
+import { sightSystem } from './sightParts';
 import { squadCommands } from './squadParts';
 import { liveBroodChambers, liveBroodZones, nestArchitect } from './zoneFollowers';
 
@@ -291,6 +293,7 @@ function gameSystems(
     inputs.prey.arrivals,
     herds,
     inputs.prey.system,
+    sightSystem(world, work),
     // The stamps last (M2-07): they see what the step has done.
     new MilestoneSystem(STAMP_BOOK),
     // The observations (M2-07b) and the missions (MS-22a) are dealt from what the step left.
@@ -366,6 +369,7 @@ function commandHandlers(
     ...JOURNAL_COMMAND_HANDLERS,
     ...PROGRESS_COMMAND_HANDLERS,
     ...own,
+    ...SIGHT_COMMAND_HANDLERS,
     ...foodCommandHandlers(spawner, FOOD_BALANCE.slotMs),
     ...WEATHER_COMMAND_HANDLERS,
     ...DAY_COMMAND_HANDLERS,

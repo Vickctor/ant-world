@@ -63,7 +63,8 @@ describe('tending aphids', () => {
     let trips = 0;
     let rises = 0;
     let before = sugar(game);
-    for (let i = 0; i < (30 * 60 * FPS) / STRIDE; i++) {
+    // Only a scout comes this far from the nest (MS-04), and the colony has one.
+    for (let i = 0; i < (45 * 60 * FPS) / STRIDE; i++) {
       frames.frames(STRIDE);
       for (let a = 0; a < agents.count; a++) {
         if ((moves.region[a] ?? 0) < REGION_PLANT) continue;

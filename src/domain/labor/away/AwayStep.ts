@@ -36,6 +36,8 @@ export interface AwayStep {
 export class WorkCounts {
   readonly byJob = new Float64Array(JOB_KINDS.length);
   scouts = 0;
+  /** Gatherers and tenders with nothing to do, looking round the nest (MS-04). */
+  searchers = 0;
 
   of(kind: JobKind): number {
     return this.byJob[JOB_KINDS.indexOf(kind)] ?? 0;
@@ -47,7 +49,7 @@ export class WorkCounts {
 
   /** The workers busy outside, scouts and all. */
   get outside(): number {
-    let n = this.scouts;
+    let n = this.scouts + this.searchers;
     for (let k = 0; k < this.byJob.length; k++) n += this.byJob[k] ?? 0;
     return n;
   }
@@ -55,5 +57,6 @@ export class WorkCounts {
   clear(): void {
     this.byJob.fill(0);
     this.scouts = 0;
+    this.searchers = 0;
   }
 }

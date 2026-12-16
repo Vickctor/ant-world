@@ -9,6 +9,7 @@ import type {
   FoodInfo,
   MarksInfo,
   MoistureInfo,
+  SightInfo,
   WasteInfo,
   WeatherInfo,
 } from '@application/SimulationPort';
@@ -81,6 +82,8 @@ export interface ClimateSources {
   readonly digging?: () => DiggingInfo | null;
   /** The mound the diggers raise (M3-01b): the garden's ground follows it. */
   readonly mound?: () => MoundInfo | null;
+  /** How lately ants walked the ground (MS-04). */
+  readonly sight?: () => SightInfo | null;
   /** The nest's zones by id (M3-02): a dug brood chamber gets its piles of young. */
   readonly zones?: readonly Zone[];
 }
@@ -139,6 +142,7 @@ export class GameScene {
     this.#climate = climate;
     this.#sources = {
       ...{ food, aphids, marks },
+      ...(climate.sight ? { sight: climate.sight } : {}),
       waste: () => climate.waste(),
       squads: () => climate.squads?.() ?? NO_SQUADS,
     };

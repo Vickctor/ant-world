@@ -33,6 +33,7 @@ import { V31_TO_V32 } from './v31ToV32';
 import { V32_TO_V33 } from './v32ToV33';
 import { V33_TO_V34 } from './v33ToV34';
 import { V34_TO_V35 } from './v34ToV35';
+import { V35_TO_V36 } from './v35ToV36';
 
 /**
  * Every migration, oldest first.
@@ -77,4 +78,5 @@ export const MIGRATIONS: readonly Migration[] = [
   V32_TO_V33,
   V33_TO_V34,
   V34_TO_V35,
+  V35_TO_V36,
 ];

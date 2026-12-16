@@ -6,7 +6,7 @@ import { FoodItem } from '@domain/world/FoodItem';
 import { SurfaceFood } from '@domain/world/SurfaceFood';
 import { describe, expect, it } from 'vitest';
 
-const BALANCE = { nearMs: 150_000, farMm: 150, farPower: 6, gatherBoost: 3 };
+const BALANCE = { nearMs: 150_000, farMm: 150, farPower: 6, gatherBoost: 3, nearMm: 100 };
 const PLANNER = { slotsFor: () => 2, tendSlotsFor: () => 2 } as unknown as DemandPlanner;
 const MINUTE = 60_000;
 
@@ -47,12 +47,17 @@ function world(distances: readonly number[]) {
 }
 
 /** Searches with `scouts` in one-minute steps for `minutes`; when each piece was found. */
-function foundAfter(distances: readonly number[], scouts: number, minutes: number): number[] {
+function foundAfter(
+  distances: readonly number[],
+  scouts: number,
+  minutes: number,
+  searchers = 0,
+): number[] {
   const discovery = new AwayDiscovery(BALANCE, PLANNER, { plants: [], entrance: { x: 0, z: 0 } });
   const garden = world(distances);
   const when = distances.map(() => Number.POSITIVE_INFINITY);
   for (let m = 1; m <= minutes; m++) {
-    discovery.search(garden.world, scouts, MINUTE);
+    discovery.search(garden.world, { scouts, searchers }, MINUTE);
     for (let k = 0; k < discovery.foundCount; k++) {
       const id = discovery.foundId(k);
       when[id - 1] = Math.min(when[id - 1] ?? Number.POSITIVE_INFINITY, m);
@@ -84,6 +89,15 @@ describe('AwayDiscovery (M2-05)', () => {
     expect(many).toBeGreaterThanOrEqual(few / 6);
   });
 
+  it('finds things near the nest with the idle gatherers, the far ones only with scouts (MS-04)', () => {
+    const pieces = [60, 95, 105, 200];
+    const [a, b, c, d] = foundAfter(pieces, 0, 600, 4);
+    expect(Math.max(a ?? 0, b ?? 0)).toBeLessThan(60);
+    expect([c, d]).toEqual([Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY]);
+    // With scouts too, the gatherers only quicken the near ones.
+    expect(foundAfter(pieces, 4, 600, 5).slice(2)).toEqual(foundAfter(pieces, 4, 600).slice(2));
+  });
+
   it('finds the same piece as soon every time: its luck comes from its id', () => {
     expect(foundAfter([90, 140, 180], 3, 300)).toEqual(foundAfter([90, 140, 180], 3, 300));
   });
@@ -91,7 +105,7 @@ describe('AwayDiscovery (M2-05)', () => {
   it('tells the find once the finder is home, and only if some of the piece is left', () => {
     const discovery = new AwayDiscovery(BALANCE, PLANNER, { plants: [], entrance: { x: 0, z: 0 } });
     const garden = world([50, 50]);
-    discovery.search(garden.world, 4, 60 * MINUTE);
+    discovery.search(garden.world, { scouts: 4, searchers: 0 }, 60 * MINUTE);
     expect(discovery.foundCount).toBe(2);
     expect(garden.told).toEqual([]);
     // The first finder took its piece whole.
@@ -105,7 +119,7 @@ describe('AwayDiscovery (M2-05)', () => {
   it('knows how much of the step a piece was known for', () => {
     const discovery = new AwayDiscovery(BALANCE, PLANNER, { plants: [], entrance: { x: 0, z: 0 } });
     const garden = world([60]);
-    discovery.search(garden.world, 4, 60 * MINUTE);
+    discovery.search(garden.world, { scouts: 4, searchers: 0 }, 60 * MINUTE);
     const left = discovery.shareLeft(1);
     expect(left).toBeGreaterThan(0.5);
     expect(left).toBeLessThan(1);

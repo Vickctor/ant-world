@@ -35,7 +35,10 @@ export interface AbsenceRecord {
   readonly restedMs: number;
   /** The garden's hours of each weather. */
   readonly weatherHours: Readonly<Record<WeatherKind, number>>;
-  /** Pieces of food that turned up in the garden, and the ones the colony took from. */
+  /**
+   * Pieces of food the colony found (before MS-04: that turned up in the garden), and the ones
+   * it took from.
+   */
   readonly foodAppeared: number;
   readonly foodUsed: number;
   /** What the foragers and the tenders brought into the stores (mg); the honeydew is sugar. */

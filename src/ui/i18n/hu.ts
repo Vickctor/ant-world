@@ -503,11 +503,11 @@ export const hu = {
         drought: 'száraz',
         heat: 'kánikulai',
       },
-      food: 'A kertben {appeared} falat élelem bukkant fel, a gyűjtők {used} falatból hordtak haza.',
+      food: 'A hangyák {appeared} falat új élelmet találtak a kertben, és {used} falatból hordtak haza.',
       foodUntouched:
-        'A kertben {appeared} falat élelem bukkant fel, de a gyűjtők egyikhez sem jutottak el.',
+        'A hangyák {appeared} falat új élelmet találtak a kertben, de egyikből sem hordtak haza.',
       foodUsed: 'A gyűjtők {used} falatból hordtak haza.',
-      noFood: 'A kertben nem bukkant fel élelem, és a gyűjtők sem hordtak haza.',
+      noFood: 'A hangyák nem találtak új élelmet a kertben, és nem is hordtak haza.',
       // "A fészekbe 16 mg cukor és 3 mg fehérje került."
       brought: 'A fészekbe {items} került.',
       item: {
@@ -650,7 +650,7 @@ export const hu = {
       'Oszd be a szabad hangyákat a munkákra. Hogy ki melyiket végzi, azt a koruk dönti el: a legöregebbek járnak ki, a legfiatalabbak dajkálnak. Az újonnan kikelt dolgozók a beosztásod arányában állnak be.',
     crew: '{workers} dolgozó: most {outside} van kint, {nurses} dajkál, {resting} pihen.',
     crewHint:
-      'Éjszaka kevesebben mennek ki, esőben és a déli pihenőben senki: ők addig bent pihennek. Akinek nincs élelem a gyűjtéshez vagy levéltetű a fejéshez, felderít.',
+      'Éjszaka kevesebben mennek ki, esőben és a déli pihenőben senki: ők addig bent pihennek. Akinek nincs élelem a gyűjtéshez vagy levéltetű a fejéshez, a fészek körül keresgél.',
     group: {
       outside: 'Kint',
       inside: 'Bent',
@@ -664,11 +664,13 @@ export const hu = {
       nurse: 'Dajkálás',
     },
     workHint: {
-      forage: 'Élelmet hordanak haza a kertből. Amíg nincs talált élelem, felderítenek.',
-      tend: 'A levéltetveket fejik mézharmatért. Amíg nincs ismert telep, felderítenek.',
+      forage:
+        'Élelmet hordanak haza a kertből. Amíg nincs talált élelem, a fészek körül, 10 cm-en belül keresgélnek.',
+      tend: 'A levéltetveket fejik mézharmatért. Amíg nincs ismert telep, a fészek körül, 10 cm-en belül keresgélnek.',
       clean: 'A hulladékot és a holtakat kiviszik a szemétdombra. Ha nincs mit, bent pihennek.',
       dig: 'Kiássák a szeletben kijelölt helyeket, és a földet golyónként kihordják a bejárat elé. Ha nincs kijelölt hely, bent pihennek.',
-      scout: 'Élelmet és levéltetveket keresnek.',
+      scout:
+        'Az egész kertben élelmet és levéltetveket keresnek. Ami 10 cm-nél messzebb van a fészektől, azt csak ők találják meg.',
       nurse: 'Etetik a lárvákat, gondozzák a petéket és a bábokat, ellátják a királynőt.',
     },
     // The workers assigned to nothing (MS-01b): they rest as the colony's reserve.
@@ -846,6 +848,8 @@ export const hu = {
     aphidsUnknown: '{count} tetű, még senki nem találta meg',
     dropFood: 'Élelem a bejárat közelébe',
     callPrey: 'Rovar a kertbe',
+    seeGarden: 'Rejtett dolgok',
+    seeGardenButton: 'Minden látszik',
     weather: 'Időjárás',
     weatherNow: 'Most',
     weatherAuto: 'magától',

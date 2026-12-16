@@ -67,6 +67,7 @@ export function DebugPanel({ controller, view, losses, onNewColony, away }: Debu
           aphids={vm.aphids}
           onDrop={(kind) => controller.dropFood(kind)}
           onCallPrey={(kind) => controller.callPrey(kind)}
+          onSeeGarden={() => controller.seeGarden()}
           onAddWaste={() => controller.addWaste(WASTE_BALANCE.debugAddMg)}
           onAddSoil={() => controller.addSoil(LABOR_BALANCE.dig.mound.debugPellets)}
         />

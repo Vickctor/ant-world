@@ -5,6 +5,7 @@ import { GameView } from './scene/GameView';
 
 /** Asked a few times a second by the 3D view: one object, so the frame path allocates nothing. */
 const FOOD_QUERY = { type: 'Food' } as const;
+const SIGHT_QUERY = { type: 'Sight' } as const;
 const APHIDS_QUERY = { type: 'Aphids' } as const;
 const MARKS_QUERY = { type: 'Marks' } as const;
 const WEATHER_QUERY = { type: 'Weather' } as const;
@@ -24,6 +25,7 @@ export function gameView(game: GameContainer, backend: RenderBackend): GameView 
     antBlend: game.snapshotBlend,
     prey: { snapshots: game.prey.snapshots, picked: game.prey.controller },
     food: () => game.port.query(FOOD_QUERY),
+    sight: () => game.port.query(SIGHT_QUERY),
     aphids: () => game.port.query(APHIDS_QUERY),
     marks: () => game.port.query(MARKS_QUERY),
     weather: () => game.port.query(WEATHER_QUERY),

@@ -14,7 +14,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 
 ## Hol tartunk
 
-**61 lépés kész a 97-ből, 36 van hátra az MVP-ig.** A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
+**62 lépés kész a 97-ből, 35 van hátra az MVP-ig.** A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
 
 | Mérföldkő | Kész | Hátra | Állapot |
 | --- | --- | --- | --- |
@@ -22,7 +22,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 | [M1 Élő kert](#m1--élő-kert-kész-fészekkel) | 12 | 0 | kész |
 | [M2 Kolónia, idő, fejlődés](#m2--kolónia-idő-fejlődés) | 21 | 0 | kész |
 | [M3 Ásó kolónia](#m3--ásó-kolónia) | 7 | 2 | a maradék az MS után jön |
-| [MS Stratégia](#ms--stratégia) | 10 | 23 | **folyamatban** |
+| [MS Stratégia](#ms--stratégia) | 11 | 22 | **folyamatban** |
 | [M4 Évszakok és alapítás](#m4--évszakok-és-alapítás) | 0 | 6 | az M3 maradéka után |
 | [M5 Hang, PWA, csiszolás → MVP](#m5--hang-pwa-csiszolás--mvp) | 0 | 5 | az utolsó |
 
@@ -30,7 +30,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 
 | # | Szakasz | Lépések | Mit ad a játékhoz |
 | --- | --- | --- | --- |
-| 1 | MS: Felderítés, utak, őrség **(következik)** | MS-04, MS-06, MS-10, MS-07 | rejtett élelem, feromonút, őrhelyek, riadók |
+| 1 | MS: Felderítés, utak, őrség **(következik)** | MS-06, MS-10, MS-07 (az MS-04 kész) | feromonút, őrhelyek, riadók |
 | 2 | MS: Nagyobb kert | MS-02, MS-03 | mérés, majd nagyobb kertfolt |
 | 3 | MS: További veszélyek és csapatok | MS-12, MS-13, MS-14 | hálószövő pók, nagy dolgozók, csapatvezetők |
 | 4 | MS: Építés és terjeszkedés | MS-15 – MS-20 | fedett út, sánc és raktár, második bejárat, tetűfarmok, kertrészek |
@@ -624,10 +624,11 @@ A sorrend 2026-12-16-án változott ([ADR-0063](adr/0063-gyulekezo-a-szabad-hang
 
 ### Felderítés, utak, őrség
 
-- [ ] **MS-04 Felderítés és rejtett élelem** · `ms-04-scouting`
-  - A terep látszik, de az élelem csak akkor, ha felderítő megtalálta; a megtalált dolgok ismerete mentett. A felderítés aránya (már van a csúszkán) valódi döntés lesz; az ismeretlen területet halvány jelölés mutatja.
+- [x] **MS-04 Felderítés és rejtett élelem** · `ms-04-scouting`
+  - A terep látszik, de az élelem csak akkor, ha egy kereső hangya meglátta; a fészek 10 cm-es körében a munka nélküli gyűjtők is keresnek, azon túl csak felderítők. Az élő rovart bármelyik kint járó hangya észreveszi. A látottak mentettek. A felderítés aránya (már van a csúszkán) valódi döntés lesz; az ismeretlen területet halvány jelölés mutatja.
   - Távolléti pár: a megtalálás esélye a felderítők számából (szabály).
-  - Kipróbálás: nullára húzod a felderítést, és nem jelenik meg új élelem; felhúzod, és sorra előkerülnek.
+  - Kipróbálás: nullára veszed a felderítést, és a fészektől 10 cm-nél messzebb nem jelenik meg új élelem; megemeled, és sorra előkerülnek.
+  - Eredmény ([ADR-0069](adr/0069-felderites-es-rejtett-elelem.md)): `GardenSight`, `SightSystem`, `TASK_SEARCH`, `SightAnswers`, `GardenVeil`; halvány fátyol a rég nem járt terepen; „Minden látszik” debug gomb; séma 36.
 - [ ] **MS-06 Feromonút** · `ms-06-trails`
   - A felszínre húzással rajzolt út: a rajta járó hangya gyorsabb, és ezt az utat választja. Használat nélkül halványul, az eső elmossa; az erőssége látszik.
   - Távolléti pár: az út az útidőt rövidíti, amíg él.

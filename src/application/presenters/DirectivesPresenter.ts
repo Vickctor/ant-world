@@ -186,9 +186,9 @@ function works(
   previous: readonly WorkShareRow[],
 ): readonly WorkShareRow[] {
   if (!shares) return NO_WORKS;
-  // Foragers and tenders without work scout (M2-07f): counted with their own work, not with
-  // the scouts, so that a row's numbers are about the workers assigned to it.
-  let extra = Math.max(0, (labor?.scouts ?? 0) - shares.scout);
+  // Foragers and tenders without work look round the nest (MS-04): counted with their own work,
+  // so that a row's numbers are about the workers assigned to it.
+  let extra = labor?.searchers ?? 0;
   const next = CREW_KINDS.map((kind): WorkShareRow => {
     const assigned = shares[kind];
     const working = workingAt(kind, labor, assigned);
@@ -234,8 +234,7 @@ function filling(port: SimulationPort, from: number): DirectivesViewModel['filli
 /** Where the workers are; the previous row while it says the same. */
 function crew(labor: LaborInfo | null, previous: CrewRow): CrewRow {
   if (!labor) return NO_CREW;
-  const outside =
-    labor.scouts + labor.haulers + labor.tenders + labor.cleaners + (labor.diggers ?? 0);
+  const outside = outsideOf(labor);
   const nurses = labor.nurses;
   const resting = restingOf(labor);
   const same =
@@ -259,8 +258,7 @@ function workingAt(kind: CrewKind, labor: LaborInfo | null, assigned: number): n
 
 /** The workers neither out nor nursing: they rest in the nest. */
 function restingOf(labor: LaborInfo): number {
-  const outside =
-    labor.scouts + labor.haulers + labor.tenders + labor.cleaners + (labor.diggers ?? 0);
+  const outside = outsideOf(labor);
   return Math.max(0, labor.workers - outside - labor.nurses);
 }
 
@@ -271,4 +269,10 @@ function rows(marks: readonly MarkInfo[] | null, previous: readonly MarkRow[]): 
     marks.length === previous.length &&
     marks.every((mark, k) => previous[k]?.id === mark.id && previous[k]?.kind === mark.kind);
   return same ? previous : marks.map((mark) => ({ id: mark.id, kind: mark.kind }));
+}
+
+/** The workers out of the nest. */
+function outsideOf(labor: LaborInfo): number {
+  const { scouts, searchers = 0, haulers, tenders, cleaners, diggers = 0 } = labor;
+  return scouts + searchers + haulers + tenders + cleaners + diggers;
 }

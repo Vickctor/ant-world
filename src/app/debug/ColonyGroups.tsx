@@ -62,6 +62,7 @@ export function LaborGroup(props: {
   aphids: View['aphids'];
   onDrop: (kind: (typeof FOOD_KINDS)[number]) => void;
   onCallPrey: (kind: PreyKind) => void;
+  onSeeGarden: () => void;
   onAddWaste: () => void;
   onAddSoil?: () => void;
 }) {
@@ -95,6 +96,7 @@ export function LaborGroup(props: {
       <LaborActions
         onDrop={props.onDrop}
         onCallPrey={props.onCallPrey}
+        onSeeGarden={props.onSeeGarden}
         onAddWaste={props.onAddWaste}
         {...(props.onAddSoil ? { onAddSoil: props.onAddSoil } : {})}
       />
@@ -128,6 +130,7 @@ function AphidsValue({ aphids }: { aphids: NonNullable<View['aphids']> }) {
 function LaborActions(props: {
   onDrop: (kind: (typeof FOOD_KINDS)[number]) => void;
   onCallPrey: (kind: PreyKind) => void;
+  onSeeGarden: () => void;
   onAddWaste: () => void;
   onAddSoil?: () => void;
 }) {
@@ -156,6 +159,11 @@ function LaborActions(props: {
             {t(`prey.name.${kind}`)}
           </button>
         ))}
+      </Choice>
+      <Choice label={t('debug.seeGarden')}>
+        <button type="button" data-testid="debug-see-garden" onClick={props.onSeeGarden}>
+          {t('debug.seeGardenButton')}
+        </button>
       </Choice>
       <Choice label={t('debug.addWaste')}>
         <button type="button" data-testid="debug-add-waste" onClick={props.onAddWaste}>

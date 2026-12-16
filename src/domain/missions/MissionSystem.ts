@@ -118,6 +118,8 @@ export class MissionSystem implements SimSystem {
     const item = spawner.drop(kind, id, clock.worldMs, state.rng.stream(MISSION_STREAM));
     if (!item) return false;
     food.add(item);
+    // The reward is the player's: shown at once, though the ants have yet to find it (MS-04).
+    state.sight?.seeFood(id);
     events.emit({ type: 'FoodAppeared', id, kind });
     return true;
   }

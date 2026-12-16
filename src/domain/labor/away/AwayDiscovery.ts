@@ -21,6 +21,14 @@ export interface DiscoveryBalance {
   readonly farPower: number;
   /** A gather mark draws the scouts' patrols (M1-08): things in one are found this much sooner. */
   readonly gatherBoost: number;
+  /** How far from the entrance the idle gatherers look (mm, MS-04). */
+  readonly nearMm: number;
+}
+
+/** Who looks: the scouts everywhere, the searching gatherers only near the nest (MS-04). */
+export interface Searching {
+  readonly scouts: number;
+  readonly searchers: number;
 }
 
 /** What the scouts look through and post their news on. */
@@ -63,6 +71,9 @@ export class AwayDiscovery {
   readonly #foundIds = new Float64Array(TRACKED);
   readonly #foundAt = new Float64Array(TRACKED);
   #found = 0;
+  /** The step's search (ms × √ants) far from the nest and near it. */
+  #far = 0;
+  #near = 0;
   /** When in the last step each plant's aphids were found; 0: known before it. */
   readonly #plantFoundAt: Float64Array;
 
@@ -109,25 +120,27 @@ export class AwayDiscovery {
   }
 
   /**
-   * `scouts` searched for `dtMs`: what they found (the aphids are told at once; the food when
+   * `who` searched for `dtMs`: what they found (the aphids are told at once; the food when
    * the finders are home, `announce`).
    */
-  search(world: DiscoveryWorld, scouts: number, dtMs: number): void {
+  search(world: DiscoveryWorld, { scouts, searchers }: Searching, dtMs: number): void {
     this.#forget(world.food);
     this.#found = 0;
     this.#plantFoundAt.fill(0);
-    const search = dtMs * Math.sqrt(scouts);
-    if (!(search > 0)) return;
-    this.#searchFood(world, search);
-    this.#searchAphids(world, search);
+    this.#far = dtMs * Math.sqrt(scouts);
+    this.#near = dtMs * Math.sqrt(scouts + searchers);
+    if (!(this.#near > 0)) return;
+    this.#searchFood(world);
+    this.#searchAphids(world);
   }
 
-  #searchFood(world: DiscoveryWorld, search: number): void {
+  #searchFood(world: DiscoveryWorld): void {
     const { food, marks, jobs } = world;
     for (const item of food.items) {
       if (item.spoiled || item.eaten || jobs.find('haul', item.id)) continue;
       if (marks?.covers('avoid', item.x, item.z)) continue;
-      const gained = search * (marks?.covers('gather', item.x, item.z) ? this.#gather : 1);
+      const gained = this.#searched(item, marks);
+      if (!(gained > 0)) continue;
       const effort = this.#gain(item.id, gained);
       const need = this.#need(item.x, item.z, mix32(item.id));
       if (effort < need) continue;
@@ -153,14 +166,15 @@ export class AwayDiscovery {
     }
   }
 
-  #searchAphids(world: DiscoveryWorld, search: number): void {
+  #searchAphids(world: DiscoveryWorld): void {
     const { aphids, marks, jobs, events } = world;
     if (!aphids) return;
     for (let p = 0; p < this.#plants.length; p++) {
       const spot = this.#plants[p];
       const herd = aphids.byPlant(p);
       if (!spot || !herd || herd.known || marks?.covers('avoid', spot.x, spot.z)) continue;
-      const gained = search * (marks?.covers('gather', spot.x, spot.z) ? this.#gather : 1);
+      const gained = this.#searched(spot, marks);
+      if (!(gained > 0)) continue;
       const effort = (this.#plantEffort[p] ?? 0) + gained;
       this.#plantEffort[p] = effort;
       const need = this.#need(spot.x, spot.z, mix32(p ^ PLANT_SALT));
@@ -170,6 +184,13 @@ export class AwayDiscovery {
       if (!jobs.find('tendAphids', p)) jobs.post('tendAphids', p, this.#planner.tendSlotsFor(herd));
       events.emit({ type: 'AphidsFound', plant: p });
     }
+  }
+
+  /** The search the place `at` got in this step: more near the nest, and in a gather mark. */
+  #searched(at: PlantSpot, marks: MarkRegistry | null): number {
+    const d = Math.hypot(at.x - this.#entrance.x, at.z - this.#entrance.z);
+    const search = d <= this.#balance.nearMm ? this.#near : this.#far;
+    return marks?.covers('gather', at.x, at.z) ? search * this.#balance.gatherBoost : search;
   }
 
   /** The search a thing at (x, z) needs: the mean for its distance, times its luck. */
@@ -184,10 +205,6 @@ export class AwayDiscovery {
   #when(effort: number, gained: number, need: number): number {
     const before = effort - gained;
     return Math.max(0, Math.min(1, (need - before) / gained));
-  }
-
-  get #gather(): number {
-    return this.#balance.gatherBoost;
   }
 
   /** Adds scouting time to piece `id`; returns its total. */

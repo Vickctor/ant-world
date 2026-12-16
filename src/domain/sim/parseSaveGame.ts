@@ -12,6 +12,7 @@ import { isGamePhase } from '../time/GamePhase';
 import { isValidBioScaleOverride, isValidWorldScaleOverride } from '../time/TimeController';
 import { isMarkKind, type MarkData, type SavedMarks } from '../world/MarkRegistry';
 import { parseRaise } from '../world/parseRaise';
+import { parseSight } from '../world/parseSight';
 import { parseZones } from '../world/parseZones';
 import { isColonyName } from './GameConfig';
 import { parseColony } from './parseSavedColony';
@@ -63,6 +64,7 @@ export function parseSaveGame(raw: unknown, materials: SoilMaterialTable): SaveG
       moisture: parseMoisture(world.moisture),
       day: parseDay(world.day),
       prey: parsePrey(world.prey ?? null),
+      sight: parseSight(world.sight ?? null),
     },
     directives: parseDirectives(save.directives),
     chronicle: parseChronicle(save.chronicle),

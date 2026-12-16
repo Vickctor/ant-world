@@ -79,7 +79,9 @@ describe('the weather', () => {
         expect(outside(game)).toBe(0);
       }
       expect(groundMoisture(game)).toBeGreaterThan(dry + 0.1);
-      // Rain drops lie about.
+      // Rain drops lie about, though nobody has seen them yet (MS-04).
+      game.port.send({ type: 'DebugSeeGarden' });
+      frames.frames(2);
       const food = game.port.query({ type: 'Food' })?.items ?? [];
       expect(food.some((item) => item.kind === 'water')).toBe(true);
 

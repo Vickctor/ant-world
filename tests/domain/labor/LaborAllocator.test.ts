@@ -7,13 +7,21 @@ import { NeedsEvaluator, type NeedsScale } from '@domain/colony/NeedsEvaluator';
 import { Population } from '@domain/colony/Population';
 import { Stores } from '@domain/colony/Stores';
 import { MS_PER_DAY } from '@domain/core/units';
-import { AntAgents, TASK_CLEAN, TASK_HAUL, TASK_SCOUT, TASK_TEND } from '@domain/labor/AntAgents';
+import {
+  AntAgents,
+  TASK_CLEAN,
+  TASK_HAUL,
+  TASK_SCOUT,
+  TASK_SEARCH,
+  TASK_TEND,
+} from '@domain/labor/AntAgents';
 import { JobBoard } from '@domain/labor/JobBoard';
 import {
   CHOICE_JOB,
   CHOICE_NEST,
   CHOICE_NURSE,
   CHOICE_SCOUT,
+  CHOICE_SEARCH,
   LaborAllocator,
 } from '@domain/labor/LaborAllocator';
 import { type ShareTable, WorkShares } from '@domain/labor/WorkShares';
@@ -165,15 +173,20 @@ describe('LaborAllocator', () => {
     expect(
       allocator.choose(agents, seventh, OUTSIDE, c, jobs, { food, aphids: null }, LATER),
     ).not.toBe(CHOICE_SCOUT);
-    // The scout, and the two gatherers and the tender with nothing to do, scout already: no
-    // more. The ant that asks is never counted.
-    for (const i of oldestFirst(agents).slice(1, 5)) agents.task[i] = TASK_SCOUT;
+    // With the scout out, the two gatherers and the tender with nothing to do look round the
+    // nest (MS-04); once all do, no more. The ant that asks is never counted.
+    const [scout, ...idle] = oldestFirst(agents).slice(1, 5);
+    agents.task[scout ?? 0] = TASK_SCOUT;
+    expect(allocator.choose(agents, oldest, OUTSIDE, c, jobs, { food, aphids: null }, LATER)).toBe(
+      CHOICE_SEARCH,
+    );
+    for (const i of idle) agents.task[i] = TASK_SEARCH;
     expect(allocator.choose(agents, oldest, OUTSIDE, c, jobs, { food, aphids: null }, LATER)).toBe(
       CHOICE_NEST,
     );
   });
 
-  it('takes a place on the best job while it has one, and scouts or stays in when full', () => {
+  it('takes a place on the best job while it has one, and searches or stays in when full', () => {
     const c = colony();
     const agents = new AntAgents(c);
     const jobs = new JobBoard();
@@ -188,9 +201,9 @@ describe('LaborAllocator', () => {
     );
     expect(allocator.chosen).toBe(job);
     expect(job.taken).toBe(1);
-    // The job is full; with one scout out of four, and two wanted, it scouts.
+    // The job is full: it looks for more round the nest.
     expect(allocator.choose(agents, b, OUTSIDE, c, jobs, { food, aphids: null }, LATER)).toBe(
-      CHOICE_SCOUT,
+      CHOICE_SEARCH,
     );
     expect(allocator.chosen).toBeNull();
     expect(job.taken).toBe(1);
@@ -379,19 +392,19 @@ describe('LaborAllocator', () => {
       expect(directed.keeps(s.agents, hauler, 'forage', s.c, s.jobs, free)).toBe(false);
     });
 
-    it('sends the gatherers and tenders with nothing to do scouting', () => {
+    it('sends the gatherers and tenders with nothing to do searching near the nest', () => {
       const s = setup(outside(0, 42));
       s.jobs.cancel(s.tend.id);
       // Only a haul job is posted, and hauling is at 0%: the tenders look for aphids.
-      let scouts = 0;
+      let searching = 0;
       for (const i of s.order.slice(1)) {
-        if (directed.choose(s.agents, i, OUTSIDE, s.c, s.jobs, s.world, LATER) !== CHOICE_SCOUT) {
+        if (directed.choose(s.agents, i, OUTSIDE, s.c, s.jobs, s.world, LATER) !== CHOICE_SEARCH) {
           continue;
         }
-        s.agents.task[i] = TASK_SCOUT;
-        scouts++;
+        s.agents.task[i] = TASK_SEARCH;
+        searching++;
       }
-      expect(scouts).toBe(5);
+      expect(searching).toBe(5);
       expect(s.haul.taken).toBe(0);
     });
 

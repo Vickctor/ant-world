@@ -26,7 +26,7 @@ export interface RosterPlaces {
  * each work; a job takes as many as its places keep busy (an ant holds its place going there
  * and working, not carrying home: `slots × trip ÷ hold`), the best scoring food first
  * (`demand ÷ (1 + distance)`, more in a gather mark); gatherers and tenders with nothing to do
- * scout too. The numbers are expected values, not whole ants.
+ * look round the nest (MS-04). The numbers are expected values, not whole ants.
  */
 export class AwayRoster {
   readonly counts = new WorkCounts();
@@ -98,9 +98,10 @@ export class AwayRoster {
       free -= busy;
       counts.set(job.kind, counts.of(job.kind) + busy);
     }
-    // Gatherers and tenders with nothing to do look for their work.
+    // Gatherers and tenders with nothing to do look for their work round the nest (MS-04).
     const idle = (this.#left[WORK_INDEX.forage] ?? 0) + (this.#left[WORK_INDEX.tend] ?? 0);
-    counts.scouts = scouts + Math.min(free, idle);
+    counts.scouts = scouts;
+    counts.searchers = Math.min(free, idle);
   }
 
   /**

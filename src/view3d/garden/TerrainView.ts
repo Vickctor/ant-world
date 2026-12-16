@@ -1,3 +1,4 @@
+import type { GardenVeil } from '../gfx/GardenVeil';
 import { GroundMaterial, type GroundWetArea } from '../gfx/materials/GroundMaterial';
 
 export type { GroundWetArea };
@@ -24,9 +25,14 @@ export class TerrainView {
   readonly #geometries: BufferGeometry[] = [];
   #moistureVersion = -1;
 
-  constructor(patch: TerrainMesh, skirt: TerrainMesh, wet: GroundWetArea) {
+  constructor(
+    patch: TerrainMesh,
+    skirt: TerrainMesh,
+    wet: GroundWetArea,
+    veil: GardenVeil | null = null,
+  ) {
     this.object.name = 'Terrain';
-    this.#material = new GroundMaterial(wet);
+    this.#material = new GroundMaterial(wet, veil);
     this.#add(patch, 'TerrainPatch');
     this.#add(skirt, 'TerrainSkirt');
   }

@@ -28,6 +28,14 @@ export interface BroodPlaces {
   readonly cells: Readonly<Record<BroodStage, readonly number[]>>;
 }
 
+/** The ground round the nest (MS-04): the entrance, how far it reaches (mm), its waypoints. */
+export interface NearGround {
+  readonly x: number;
+  readonly z: number;
+  readonly radiusMm: number;
+  readonly cells: readonly number[];
+}
+
 /** The places the colony's ants walk to (cells of the regions' navigation graphs). */
 export interface LaborPlaces {
   /** Chamber floors the workers wander between inside. */
@@ -38,6 +46,8 @@ export interface LaborPlaces {
   readonly queen: readonly number[];
   /** Scouts' waypoints in the garden. */
   readonly patrol: readonly number[];
+  /** Where the gatherers with nothing to do look (MS-04); without it, wherever scouts do. */
+  readonly near?: NearGround;
   /**
    * Where an ant that leaves for good walks to (M2-03): the waypoints farthest from the nest;
    * without them any waypoint.

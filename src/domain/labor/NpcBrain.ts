@@ -22,6 +22,7 @@ import {
   TASK_NEST,
   TASK_NURSE,
   TASK_SCOUT,
+  TASK_SEARCH,
   TASK_TEND,
 } from './AntAgents';
 import { AphidCarrying } from './brain/AphidCarrying';
@@ -45,7 +46,13 @@ import { Scouting } from './brain/Scouting';
 import { Tending } from './brain/Tending';
 import type { DemandPlanner } from './DemandPlanner';
 import type { Job, JobBoard } from './JobBoard';
-import { CHOICE_JOB, CHOICE_NURSE, CHOICE_SCOUT, type LaborAllocator } from './LaborAllocator';
+import {
+  CHOICE_JOB,
+  CHOICE_NURSE,
+  CHOICE_SCOUT,
+  CHOICE_SEARCH,
+  type LaborAllocator,
+} from './LaborAllocator';
 import type { AntWhereabouts } from './laborWorld';
 import type { TripStats } from './TripStats';
 import type { WorldOps } from './WorldOps';
@@ -247,8 +254,8 @@ export class NpcBrain {
       this.#takeJob(i, job, ctx);
     } else if (choice === CHOICE_NURSE && this.#nursing.start(i, ctx)) {
       agents.task[i] = TASK_NURSE;
-    } else if (choice === CHOICE_SCOUT) {
-      agents.task[i] = TASK_SCOUT;
+    } else if (choice === CHOICE_SCOUT || choice === CHOICE_SEARCH) {
+      agents.task[i] = choice === CHOICE_SCOUT ? TASK_SCOUT : TASK_SEARCH;
       this.#scouting.start(i, ctx);
     } else {
       agents.task[i] = TASK_NEST;

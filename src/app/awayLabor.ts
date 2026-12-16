@@ -81,7 +81,11 @@ export function createAwayLabor(input: AwayLaborInput): AwayLabor {
     }),
     nursing: new AwayNursing(nursingBalance(), input.chambers ?? BroodChambers.unlimited()),
     discovery: new AwayDiscovery(
-      { ...AWAY_BALANCE.find, gatherBoost: LABOR_BALANCE.gatherBoost },
+      {
+        ...AWAY_BALANCE.find,
+        gatherBoost: LABOR_BALANCE.gatherBoost,
+        nearMm: LABOR_BALANCE.scout.nearMm,
+      },
       input.planner,
       { plants, entrance },
     ),

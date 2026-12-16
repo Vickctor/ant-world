@@ -215,6 +215,7 @@ describe('parseSaveGame', () => {
       food: null,
       labor: null,
       prey: null,
+      sight: null,
       aphids: null,
       marks: null,
       digging: null,

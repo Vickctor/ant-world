@@ -26,6 +26,7 @@ import type { SavedDay } from '../time/DayCycle';
 import type { GamePhase } from '../time/GamePhase';
 import type { SavedAphids } from '../world/AphidColony';
 import type { FoodItemData } from '../world/FoodItem';
+import type { SavedSight } from '../world/GardenSight';
 import type { SavedMarks } from '../world/MarkRegistry';
 import type { SavedZone } from '../world/NestZones';
 import type { SavedRaise } from '../world/SurfaceRaise';
@@ -37,7 +38,7 @@ import type { SystemTiming } from './SystemScheduler';
  * refused (ADR-0018). Raising it needs a migration and a golden save of the old version
  * (`tests/golden-saves`).
  */
-export const SAVE_SCHEMA_VERSION = 35;
+export const SAVE_SCHEMA_VERSION = 36;
 
 /**
  * The whole model as plain data: what `serialize` writes and `hydrate` reads. Typed arrays
@@ -166,6 +167,8 @@ export interface SavedWorld {
    * which get those that would be about by now.
    */
   readonly prey: SavedPrey | null;
+  /** What the colony has seen of the garden (schema 36, MS-04); null: all of it. */
+  readonly sight: SavedSight | null;
 }
 
 export interface SavedFood {

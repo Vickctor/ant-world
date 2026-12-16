@@ -46,6 +46,7 @@ import { NO_GARDEN_MARK_HANDLERS } from '@domain/world/markCommandHandlers';
 import { REGION_NEST, REGION_SURFACE } from '@domain/world/Region';
 import { SurfaceNav } from '@domain/world/SurfaceNav';
 import type { SurfaceTerrain } from '@domain/world/SurfaceTerrain';
+import { SIGHT_COMMAND_HANDLERS } from '@domain/world/sightCommandHandlers';
 import type { GroundCircle } from './gardenProps';
 
 /** The scene draws its own frames: the loop is stepped by hand from the host's frame. */
@@ -173,6 +174,7 @@ export class SpikeWorld {
         temporary: null,
         squads: null,
         prey: null,
+        sight: null,
         marks: null,
         digging: null,
         mound: null,
@@ -198,6 +200,7 @@ export class SpikeWorld {
         ...NO_GARDEN_MARK_HANDLERS,
         ...NO_SQUAD_HANDLERS,
         ...NO_PREY_HANDLERS,
+        ...SIGHT_COMMAND_HANDLERS,
         ...NO_DIG_HANDLERS,
         ...NO_NOTE_HANDLERS,
         ...PROGRESS_COMMAND_HANDLERS,

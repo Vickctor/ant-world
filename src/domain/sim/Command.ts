@@ -40,6 +40,8 @@ export type Command =
   | { readonly type: 'DebugDropFood'; readonly kind: FoodKind }
   /** Debug (MS-08): an insect of `kind` comes in at the garden's edge. */
   | { readonly type: 'DebugCallPrey'; readonly kind: PreyKind }
+  /** Debug (MS-04): shows all that is in the garden, as if an ant had just seen it. */
+  | { readonly type: 'DebugSeeGarden' }
   /**
    * Debug (M1-09): holds the garden's weather at `kind` from now on; null lets the weather
    * go its own way again.

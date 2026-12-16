@@ -7,6 +7,7 @@ import { DIRECTIVES_BALANCE } from '@content/balance/directives';
 import { FOOD_BALANCE } from '@content/balance/food';
 import { LABOR_BALANCE } from '@content/balance/labor';
 import { NEEDS_BALANCE, STORE_ROOM } from '@content/balance/needs';
+import { SIGHT_BALANCE } from '@content/balance/sight';
 import { MOISTURE_BALANCE, WEATHER_BALANCE } from '@content/balance/weather';
 import { GARDEN_PATCH } from '@content/blueprints/gardenPatch';
 import { NEST_SLICE } from '@content/blueprints/nestSlice';
@@ -35,6 +36,7 @@ import { TemporaryDirectives } from '@domain/notes/TemporaryDirectives';
 import { MilestoneTracker } from '@domain/progress/MilestoneTracker';
 import { ObservationLog } from '@domain/progress/ObservationLog';
 import { hydrate } from '@domain/sim/hydrate';
+import type { SaveGame } from '@domain/sim/SaveGame';
 import type { SimState } from '@domain/sim/SimState';
 import { buildNestGrid } from '@domain/soil/NestBlueprint';
 import { SoilMaterialTable } from '@domain/soil/SoilMaterial';
@@ -46,6 +48,7 @@ import { GameClock } from '@domain/time/GameClock';
 import { TimeController } from '@domain/time/TimeController';
 import { AphidColonies } from '@domain/world/AphidColony';
 import { GardenGround } from '@domain/world/GardenGround';
+import { GardenSight } from '@domain/world/GardenSight';
 import { MarkRegistry } from '@domain/world/MarkRegistry';
 import { NestZones } from '@domain/world/NestZones';
 import { SurfaceFood } from '@domain/world/SurfaceFood';
@@ -130,6 +133,7 @@ export function restoreWorld(options: GameOptions): RestoredWorld {
       mound,
       zones: nestZoneList,
       labor: null,
+      sight: restoreSight(loaded, garden.food, resume?.game ?? null),
     },
     ...garden,
     ...{ nest, colony, materials, species, zones, ground, mound, chain, moistureRules },
@@ -213,6 +217,21 @@ function gardenMoisture(ground: GardenGround, zones: readonly Zone[]): MoistureR
   );
 }
 
+/**
+ * What the colony has seen (MS-04): a new one nothing yet; one saved before the sight was kept
+ * all that its player saw, the whole garden (ADR-0069).
+ */
+function restoreSight(loaded: SimState, food: SurfaceFood, resumed: SaveGame | null): GardenSight {
+  if (loaded.sight) return loaded.sight;
+  const sight = new GardenSight(GARDEN_PATCH.sizeMm / 2, SIGHT_BALANCE);
+  if (!resumed) return sight;
+  const now = loaded.clock.worldMs;
+  sight.walkAll(now);
+  for (const { id } of food.items) sight.seeFood(id);
+  for (const { id } of resumed.world.prey?.items ?? []) sight.seePrey(id, now);
+  return sight;
+}
+
 function newGameState(options: GameOptions): SimState {
   return {
     config: {
@@ -232,6 +251,7 @@ function newGameState(options: GameOptions): SimState {
     temporary: null,
     squads: null,
     prey: null,
+    sight: null,
     marks: null,
     digging: null,
     mound: null,

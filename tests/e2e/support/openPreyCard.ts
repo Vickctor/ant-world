@@ -6,11 +6,13 @@ const ROUNDS = 8;
 
 /**
  * Clicks whatever can be clicked in the garden until an insect's card opens. While none is in
- * view the garden runs on. The game is to be paused, and is when this returns. Needs `?debug`.
+ * view the garden runs on; all are shown, though no ant has met them (MS-04). The game is to be paused, and is when this returns. Needs `?debug`.
  */
 export async function openPreyCard(page: Page): Promise<boolean> {
   const card = page.getByTestId('prey-card');
   for (let round = 0; round < ROUNDS; round++) {
+    await page.getByTestId('debug-see-garden').evaluate((b) => (b as HTMLElement).click());
+    await liveThrough(page, 20);
     for (let from = 0; from >= 0; ) {
       from = await clickNext(page, from);
       if (from < 0) break;

@@ -3,18 +3,19 @@ import { ANCHOR_FLOATS } from '../../nav/NavGraph';
 import type { FoodItem } from '../../world/FoodItem';
 import type { MarkRegistry } from '../../world/MarkRegistry';
 import { REGION_SURFACE } from '../../world/Region';
-import { STATE_MOVING, STEP_PATROL, TASK_TEND } from '../AntAgents';
+import { STATE_MOVING, STEP_PATROL, TASK_SEARCH, TASK_TEND } from '../AntAgents';
 import type { DemandPlanner } from '../DemandPlanner';
 import type { BrainContext } from './BrainContext';
 import type { BrainKit } from './BrainKit';
 import type { Errand } from './Errand';
 import type { Foraging } from './Foraging';
-import type { SurfaceCells } from './LaborPlaces';
+import type { NearGround, SurfaceCells } from './LaborPlaces';
 import type { Tending } from './Tending';
 
 /**
  * Scouting the garden (M1-06): a patrol of a few waypoints, the first in a gather mark if
- * there are any (M1-08), none in an avoid mark. A scout that comes near food or aphids nobody
+ * there are any (M1-08), none in an avoid mark. A gatherer with nothing to do looks in the same
+ * way, but only near the nest (MS-04). A scout that comes near food or aphids nobody
  * knows of yet takes a sample home; there it posts the job (recruitment).
  */
 export class Scouting implements Errand {
@@ -103,16 +104,30 @@ export class Scouting implements Errand {
   #patrolOn(i: number, ctx: BrainContext, first: boolean): void {
     const kit = this.#kit;
     const marks = ctx.marks;
+    const near = this.#nearOf(i);
+    const cells = near?.cells.length ? near.cells : kit.places.patrol;
     let cell = first && marks ? this.#inGatherMark(marks) : -1;
-    if (cell >= 0 && marks && this.#avoided(cell, marks)) cell = -1;
+    if (cell >= 0 && ((marks && this.#avoided(cell, marks)) || !this.#reaches(near, cell)))
+      cell = -1;
     if (cell < 0) {
-      cell = kit.pick(kit.places.patrol);
+      cell = kit.pick(cells);
       for (let k = 0; marks && k < kit.balance.scout.avoidRedraws; k++) {
         if (!this.#avoided(cell, marks)) break;
-        cell = kit.pick(kit.places.patrol);
+        cell = kit.pick(cells);
       }
     }
     kit.goTo(i, STEP_PATROL, REGION_SURFACE, cell);
+  }
+
+  /** The ground ant `i` keeps to: near the nest for a searching gatherer, null for a scout. */
+  #nearOf(i: number): NearGround | null {
+    const { agents, places } = this.#kit;
+    return agents.task[i] === TASK_SEARCH ? (places.near ?? null) : null;
+  }
+
+  #reaches(near: NearGround | null, cell: number): boolean {
+    this.#surface.anchor(cell, this.#anchor, 0);
+    return within(near, this.#anchor[0] ?? 0, this.#anchor[2] ?? 0);
   }
 
   /** Whether garden cell `cell` lies in an avoid mark. */
@@ -143,7 +158,8 @@ export class Scouting implements Errand {
     this.#kit.moves.position(i, this.#pos, 0);
     const x = this.#pos[0] ?? 0;
     const z = this.#pos[2] ?? 0;
-    const found = this.#unknownFood(x, z, ctx);
+    const near = this.#nearOf(i);
+    const found = this.#unknownFood(x, z, near, ctx);
     const agents = this.#kit.agents;
     if (found) {
       agents.item[i] = found.id;
@@ -151,7 +167,7 @@ export class Scouting implements Errand {
       this.#foraging.goToFood(i, ctx);
       return true;
     }
-    const plant = this.#unknownAphids(x, z, ctx);
+    const plant = this.#unknownAphids(x, z, near, ctx);
     if (plant < 0) return false;
     // Up to the aphids, to bring home the news with a crop of their honeydew.
     agents.task[i] = TASK_TEND;
@@ -163,12 +179,13 @@ export class Scouting implements Errand {
   }
 
   /** The nearest food within sight of (x, z) that nobody fetches and no mark keeps away. */
-  #unknownFood(x: number, z: number, ctx: BrainContext): FoodItem | null {
+  #unknownFood(x: number, z: number, near: NearGround | null, ctx: BrainContext): FoodItem | null {
     let found: FoodItem | null = null;
     let nearest = Number.POSITIVE_INFINITY;
     const detectMm = this.#kit.balance.scout.detectMm;
     for (const item of ctx.food.items) {
       if (item.spoiled || item.eaten || this.#kit.jobs.find('haul', item.id)) continue;
+      if (!within(near, item.x, item.z)) continue;
       if (ctx.marks?.covers('avoid', item.x, item.z)) continue;
       const distance = Math.hypot(item.x - x, item.z - z) - this.#planner.radiusOf(item);
       if (distance <= detectMm && distance < nearest) {
@@ -180,13 +197,14 @@ export class Scouting implements Errand {
   }
 
   /** A plant within sight of (x, z) whose aphids nobody knows of or brings news of yet. */
-  #unknownAphids(x: number, z: number, ctx: BrainContext): number {
+  #unknownAphids(x: number, z: number, near: NearGround | null, ctx: BrainContext): number {
     const { places, agents, balance } = this.#kit;
     const plants = places.plants;
     for (let p = 0; p < plants.length; p++) {
       const plant = plants[p];
       const herd = ctx.aphids?.byPlant(p);
       if (!plant || !herd || herd.known || ctx.marks?.covers('avoid', plant.x, plant.z)) continue;
+      if (!within(near, plant.x, plant.z)) continue;
       if (Math.hypot(plant.x - x, plant.z - z) - plant.reachMm > balance.scout.detectMm) {
         continue;
       }
@@ -196,4 +214,9 @@ export class Scouting implements Errand {
     }
     return -1;
   }
+}
+
+/** Whether (x, z) is on the ground searched: anywhere for a scout. */
+function within(near: NearGround | null, x: number, z: number): boolean {
+  return near === null || Math.hypot(x - near.x, z - near.z) <= near.radiusMm;
 }
