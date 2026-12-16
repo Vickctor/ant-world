@@ -176,9 +176,13 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
     return this.#events.on(type, handler);
   }
 
-  step(wallMs: EpochMs): void {
-    this.#simulation.step(wallMs);
+  step(wallMs: EpochMs, aheadMs = 0): void {
+    this.#simulation.step(wallMs, aheadMs);
     this.snapshots?.advanceClock(this.#simulation.clock.simMs);
+  }
+
+  hold(wallMs: EpochMs): void {
+    this.#simulation.hold(wallMs);
   }
 
   flushEvents(): void {

@@ -40,6 +40,7 @@ import { BOOK_CLOSED, type BookState, FieldJournal } from './screens/journal/Fie
 import { JournalButton } from './screens/journal/JournalButton';
 import { NewGameDialog, type NewGameDialogProps } from './screens/NewGameDialog';
 import { SettingsMenu, type SettingsMenuProps } from './screens/SettingsMenu';
+import { SpeedControl, type SpeedControlProps } from './screens/SpeedControl';
 import { StampNoticeCard } from './screens/StampNoticeCard';
 import { SaveFallbackNotice } from './screens/saves/SaveFallbackNotice';
 import { SavesPage } from './screens/saves/SavesPage';
@@ -63,6 +64,8 @@ export interface AppProps {
   };
   /** The card of the nest chamber the player clicked (M3-02c). */
   readonly chamber?: ChamberCardProps;
+  /** Pause and the game's speeds (MS-01). */
+  readonly speed?: SpeedControlProps['speed'];
   /** The line suggesting a new chamber (M3-02d); omitted where none can be marked. */
   readonly suggestion?: ChamberSuggestionCardProps;
   /** The work split and the garden's marks (M1-08); omitted where nothing can be marked. */
@@ -199,6 +202,7 @@ function Hud(props: {
     <ColonyHud
       hud={hud}
       gauges={journal?.gauges}
+      time={props.app.speed && <SpeedControl speed={props.app.speed} />}
       tools={
         <span className={styles.tools}>
           {journal && (

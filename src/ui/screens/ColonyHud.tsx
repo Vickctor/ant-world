@@ -24,6 +24,8 @@ export interface ColonyHudProps {
   readonly hud: ViewModelSource<HudViewModel>;
   /** The settings gear and its page (M1-12), at the end of the headline. */
   readonly tools?: ReactNode;
+  /** Pause and the speeds (MS-01), under the headline. */
+  readonly time?: ReactNode;
   /** What hangs under the card: the quiet news of the colony (M2-03). */
   readonly news?: ReactNode;
   /** The gauges explained (M2-07e): a click on a meter opens its bubble. */
@@ -37,7 +39,7 @@ const NO_SOURCE: ViewModelSource<GaugesViewModel> = {
 };
 
 /** The colony's heads-up display: its name, phase, age, tempo, the meters and the weather. */
-export function ColonyHud({ hud, tools, news, gauges }: ColonyHudProps) {
+export function ColonyHud({ hud, tools, time, news, gauges }: ColonyHudProps) {
   const { colonyName, phase, colonyDay, accelerated, bioScale, needs, weather, census } =
     useViewModel(hud);
   const explained = useViewModel(gauges ?? NO_SOURCE);
@@ -70,6 +72,7 @@ export function ColonyHud({ hud, tools, news, gauges }: ColonyHudProps) {
         )}
         {tools}
       </div>
+      {time}
       {census && <CensusLine census={census} />}
       {needs.length > 0 && (
         <ul className={styles.needs} aria-label={t('hud.needs')}>

@@ -11,7 +11,7 @@ export interface AwayDriver {
   /** How much of an absence the colony lives (the difficulty's cap, ms); null: all of it. */
   readonly maxAwayMs: number | null;
   /** Live steps, for a short absence: every ant goes on where it would have been. */
-  readonly live: SimulationDriver;
+  readonly live: Omit<SimulationDriver, 'hold'>;
   /** A long absence begins: the time-away labour stands in for the walking ants. */
   begin(): void;
   /** The part beyond the cap, up to `wallMs`: the colony rests, the garden goes on. */

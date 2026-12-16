@@ -150,9 +150,10 @@ export class Simulation {
 
   /**
    * One base step: apply the queued commands, advance the clock, run the due systems.
-   * `wallMs` is the wall-clock time this step stands for (day/night, absence).
+   * `wallMs` is the wall-clock time this step stands for (absence); `aheadMs`: how much
+   * further the garden's clock runs in it, when the game is played faster (MS-01).
    */
-  step(wallMs: EpochMs): void {
+  step(wallMs: EpochMs, aheadMs = 0): void {
     const state = this.#state;
     const events = this.#sink(this.#events);
     this.#commands.applyQueued(state, events);
@@ -161,8 +162,18 @@ export class Simulation {
       state.time.bioScale,
       wallMs,
       state.time.worldScale,
+      aheadMs,
     );
     this.#scheduler.run(state, events);
+  }
+
+  /**
+   * The player paused the game (MS-01): the queued commands take effect as they would at the
+   * next step, and the wall time goes on to `wallMs` while the garden's clock stands.
+   */
+  hold(wallMs: EpochMs): void {
+    this.#commands.applyQueued(this.#state, this.#sink(this.#events));
+    this.#state.clock.hold(wallMs);
   }
 
   /**

@@ -127,9 +127,6 @@ function parseTime(raw: unknown): SavedTime {
   }
   const wallMs = nonNegative(time.wallMs, 'time.wallMs');
   const worldMs = nonNegative(time.worldMs, 'time.worldMs');
-  if (worldMs < wallMs) {
-    throw new SaveFormatError('time.worldMs', 'must not be behind the wall time');
-  }
   return {
     tick: tick as number,
     simMs: nonNegative(time.simMs, 'time.simMs'),

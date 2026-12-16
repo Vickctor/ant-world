@@ -1,6 +1,6 @@
 # ADR-0002: Időmodell – biológiai gyorsítás és távollét
 
-- **Állapot:** Elfogadva (az évszakokkal, a fázisokkal és a dátumfüggő kezdéssel kiegészíti: [ADR-0013](0013-evszakok-es-teles.md))
+- **Állapot:** Elfogadva (az évszakokkal, a fázisokkal és a dátumfüggő kezdéssel kiegészíti: [ADR-0013](0013-evszakok-es-teles.md); a teljes szimulációt ülés közben 5×-re és 20×-ra gyorsítja: [ADR-0061](0061-sebesseg-szunet-es-a-kert-oraja.md))
 - **Dátum:** 2026-12-12
 
 ## Kontextus

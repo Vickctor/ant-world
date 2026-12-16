@@ -537,11 +537,12 @@ Minden lépésre igaz:
 
 ### Idő
 
-- [ ] **MS-01 Sebesség és szünet** · `ms-01-speed`
+- [x] **MS-01 Sebesség és szünet** · `ms-01-speed`
   - A HUD-on szünet, 1×, 5×, 20×; szünetben is adható parancs (a tick határán érvényesül). A debug panel sebessége erre épül.
   - Döntés ebben a lépésben (ADR): hogyan viszonyul a gyorsított kerti óra a fali időhöz, és hogyan marad a véletlen világ (élelem, időjárás) azonos élőben és távollétben.
   - Elfogadás: 20×-on 300 hangyával a tick a kereten belül marad, vagy a legnagyobb fokozat a mért számhoz igazodik; a gyorsított és a normál futás állapot-hashe azonos kerti időpontban egyezik.
   - Kipróbálás: 20×-ra kapcsolsz, és percek alatt kikel egy dolgozó; szünetben kijelölsz egy kamrát.
+  - Eredmény ([ADR-0061](adr/0061-sebesseg-szunet-es-a-kert-oraja.md)): `SpeedPresenter`, `SpeedControl`; a kert órája előrefut vagy áll, az állapot-hash 1×, 5× és 20× mellett egyezik. 300 hangyával a 20× 60 képkocka/mp, 1,3 ms szimuláció (`tests/perf/gameSpeed.perf.ts`). Séma marad 28.
 
 ### Parancsok
 
