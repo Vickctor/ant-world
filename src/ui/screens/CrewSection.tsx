@@ -8,6 +8,7 @@ import type { ShareTable } from '@domain/labor/WorkShares';
 import { type MouseEvent, useEffect, useState } from 'react';
 import { formatInteger } from '../i18n/format';
 import { t } from '../i18n/t';
+import { CountField } from './CountField';
 import styles from './CrewSection.module.css';
 
 /** An arrow moves one worker, with Shift this many. */
@@ -15,7 +16,8 @@ const BIG_STEP = 10;
 
 /**
  * The colony's workers by work, in whole ants (MS-01b, ADR-0062): the free ones first, then a
- * row for each work with arrows and a slider. A row takes only from the free ones and gives
+ * row for each work. The device's setting says what sets a row: arrows by the ant, or a slider
+ * in percent (MS-01c). A row takes only from the free ones and gives
  * back to them; the others never move. While the model catches up (the next tick) the section
  * shows the split it asked for.
  */
@@ -39,8 +41,9 @@ export function CrewSection({
     model.unit === 'percent'
       ? t('units.percent', { value: workers > 0 ? Math.round((count * 100) / workers) : 0 })
       : formatInteger(count);
+  const Row = model.unit === 'percent' ? PercentRow : CountRow;
   const row = (r: WorkShareRow) => (
-    <CrewRow
+    <Row
       key={r.kind}
       row={r}
       assigned={shown[r.kind]}
@@ -67,40 +70,25 @@ export function CrewSection({
   );
 }
 
-/** One work: its name and how many do it now, the arrows with the number, the slider. */
-function CrewRow(props: {
+interface CrewRowProps {
   row: WorkShareRow;
   assigned: number;
   free: number;
   workers: number;
   write: (count: number) => string;
   onAssign: (count: number) => void;
-}) {
-  const { row, assigned, free, workers, write, onAssign } = props;
-  const id = `work-share-${row.kind}`;
+}
+
+/** One work set by arrows, in ants: its name, how many do it now, the number to type between them. */
+function CountRow({ row, assigned, free, onAssign }: CrewRowProps) {
   const work = t(`directives.work.${row.kind}`);
   const step = (event: MouseEvent) => (event.shiftKey ? BIG_STEP : 1);
   return (
-    <li className={styles.work} title={t(`directives.workHint.${row.kind}`)}>
-      <label htmlFor={id} className={styles.name}>
-        {work}
-      </label>
+    <li className={styles.countWork} title={t(`directives.workHint.${row.kind}`)}>
+      <span className={styles.name}>{work}</span>
       <span className={styles.now} data-testid={`crew-now-${row.kind}`}>
         {nowText(row)}
       </span>
-      {/* The whole colony's scale, so the rows compare; it stops where the free ones run out. */}
-      <input
-        id={id}
-        className={styles.slider}
-        type="range"
-        min={0}
-        max={workers}
-        step={1}
-        value={assigned}
-        aria-valuetext={write(assigned)}
-        data-testid={id}
-        onChange={(event) => onAssign(Number(event.target.value))}
-      />
       <span className={styles.stepper}>
         <button
           type="button"
@@ -113,9 +101,13 @@ function CrewRow(props: {
         >
           ‹
         </button>
-        <output htmlFor={id} className={styles.count} data-testid={`crew-count-${row.kind}`}>
-          {write(assigned)}
-        </output>
+        <CountField
+          value={assigned}
+          label={t('directives.count', { work })}
+          className={styles.field}
+          testId={`crew-count-${row.kind}`}
+          onCount={onAssign}
+        />
         <button
           type="button"
           className={styles.arrow}
@@ -128,6 +120,40 @@ function CrewRow(props: {
           ›
         </button>
       </span>
+    </li>
+  );
+}
+
+/**
+ * One work set by a slider, in percent of the whole colony. A notch is one ant, so it only
+ * stands where whole ants are; every row has the same scale, and stops where the free ones
+ * run out.
+ */
+function PercentRow({ row, assigned, workers, write, onAssign }: CrewRowProps) {
+  const id = `work-share-${row.kind}`;
+  return (
+    <li className={styles.percentWork} title={t(`directives.workHint.${row.kind}`)}>
+      <label htmlFor={id} className={styles.name}>
+        {t(`directives.work.${row.kind}`)}
+      </label>
+      <span className={styles.now} data-testid={`crew-now-${row.kind}`}>
+        {nowText(row)}
+      </span>
+      <input
+        id={id}
+        className={styles.slider}
+        type="range"
+        min={0}
+        max={workers}
+        step={1}
+        value={assigned}
+        aria-valuetext={write(assigned)}
+        data-testid={id}
+        onChange={(event) => onAssign(Number(event.target.value))}
+      />
+      <output htmlFor={id} className={styles.count} data-testid={`crew-count-${row.kind}`}>
+        {write(assigned)}
+      </output>
     </li>
   );
 }
