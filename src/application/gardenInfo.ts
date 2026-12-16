@@ -113,6 +113,8 @@ export interface DirectivesInfo {
   readonly version: number;
   /** How many workers the player's split gives each kind (MS-01b); the reserve is free. */
   readonly shares: Readonly<Record<ShareKind, number>>;
+  /** How many of the reserve are in the player's squads (MS-05b): not free while they are. */
+  readonly inSquads: number;
   /** A decision note's shift while it runs (M2-06b); the split above is still the player's. */
   readonly shift: ShiftInfo | null;
   /** A meter is urgent, and the reserve is out for this work (M2-07f); null otherwise. */

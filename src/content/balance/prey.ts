@@ -1,5 +1,5 @@
 /**
- * The living prey of the garden (MS-08, ADR-0064): who comes, how it walks and what it does when
+ * The living prey of the garden (MS-08, ADR-0065): who comes, how it walks and what it does when
  * an ant comes near. Times of coming and going are the garden's time; distances mm, speeds mm/s.
  *
  * Each slot brings exactly one insect, at a drawn moment within it, so two or three are about at

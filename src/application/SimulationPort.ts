@@ -25,8 +25,8 @@ import type { ColonyLifeInfo, StampsInfo } from './queries/journalAnswers';
 import type { ObservationsInfo } from './queries/observationAnswers';
 import type { FavouritesInfo, QueenInfo } from './queries/queenAnswers';
 import type { UpgradesInfo } from './queries/upgradeAnswers';
-import type { RallyInfo } from './rallyInfo';
 import type { SnapshotBuffer } from './SnapshotBuffer';
+import type { SquadsInfo } from './squadsInfo';
 
 /** The aphid seats' layout, for the view (which may import only types from the domain). */
 export { APHID_SEAT_FLOATS } from '@domain/world/PlantStem';
@@ -268,7 +268,7 @@ export type Query =
   | { readonly type: 'Labor' }
   | { readonly type: 'Directives' }
   | { readonly type: 'Marks' }
-  | { readonly type: 'Rally' }
+  | { readonly type: 'Squads' }
   | { readonly type: 'Prey'; readonly id: number }
   | { readonly type: 'Weather' }
   | { readonly type: 'Day' }
@@ -309,8 +309,8 @@ export interface QueryResults {
   readonly Directives: DirectivesInfo | null;
   /** The same object while the marks stay; null without a garden. */
   readonly Marks: MarksInfo | null;
-  /** A new object every time; null without a colony (MS-05). */
-  readonly Rally: RallyInfo | null;
+  /** The player's squads (MS-05b); a new object every time; null without a colony. */
+  readonly Squads: SquadsInfo | null;
   /** One of the garden's living insects (MS-08), a new object every time; null when it is gone. */
   readonly Prey: PreyInfo | null;
   /** The player's marked digging (M3-01); the same object while nothing changed; null without one. */

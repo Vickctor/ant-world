@@ -44,7 +44,7 @@ function setup(phase: GamePhase, withColony = false) {
       labor: null,
       shares: null,
       temporary: null,
-      rally: null,
+      squads: null,
       prey: null,
       marks: null,
       digging: null,

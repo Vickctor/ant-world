@@ -21,7 +21,7 @@ export interface PreyViewModel {
 const NONE: PreyViewModel = { card: null };
 const SOON_MS = MS_PER_HOUR / 2;
 
-/** The card of the insect the player clicked in the garden (MS-08, ADR-0064). */
+/** The card of the insect the player clicked in the garden (MS-08, ADR-0065). */
 export class PreyPresenter extends Presenter<PreyViewModel> {
   readonly #port: SimulationPort;
   readonly #controller: PreyController;

@@ -14,7 +14,7 @@ export interface PreyCardProps {
 }
 
 /**
- * The card of a living insect of the garden (MS-08, ADR-0064), opened by a click on it: what it
+ * The card of a living insect of the garden (MS-08, ADR-0065), opened by a click on it: what it
  * is, what it is doing, how long it stays. Esc or the close mark closes it. Looks like a
  * chamber's card.
  */

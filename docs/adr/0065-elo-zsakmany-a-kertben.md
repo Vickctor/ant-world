@@ -1,4 +1,4 @@
-# ADR-0064: Élő zsákmány a kertben: négy rovar, időrésekhez kötve
+# ADR-0065: Élő zsákmány a kertben: négy rovar, időrésekhez kötve
 
 - **Állapot:** Elfogadva (MS-08)
 - **Dátum:** 2026-12-16
@@ -23,7 +23,7 @@ A tulajdonos döntései (2026-12-16):
 - **Távolléti pár:** ugyanazok a rovarok jönnek és mennek. Öt másodpercnél hosszabb lépésnél nem sétálnak, hanem oda kerülnek, ahol akkor lehetnének. A levéltetvek távollétben is fogynak.
 - **Felület:** a rovarra kattintva kártya nyílik (mit csinál, mikor megy el, egy tény). Amíg nincs felderítés (MS-04), mindig látszanak.
 - **Modellek:** négy recept (`prey_*.py`). A bogár, a poloskalárva és a katicalárva a hangya csontvázát használja más arányokkal, a hernyónak saját csontváza van. Fajtánként egy tömegrajzoló dolgozik.
-- **Mentés:** 31-es séma, `world.prey`. A `V30_TO_V31` `null`-t ír, és az első lépés feltölti a kertet.
+- **Mentés:** 32-es séma, `world.prey`. A `V31_TO_V32` `null`-t ír, és az első lépés feltölti a kertet.
 
 ## Mérés
 

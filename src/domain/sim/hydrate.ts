@@ -28,8 +28,8 @@ import { TemporaryDirectives } from '../notes/TemporaryDirectives';
 import { MilestoneTracker } from '../progress/MilestoneTracker';
 import { ObservationLog } from '../progress/ObservationLog';
 import { ColonyProjects } from '../projects/ColonyProjects';
-import { RallyCall } from '../rally/RallyCall';
 import { VoxelGrid } from '../soil/VoxelGrid';
+import { Squads } from '../squad/Squads';
 import { DayCycle } from '../time/DayCycle';
 import { GameClock } from '../time/GameClock';
 import { TimeController } from '../time/TimeController';
@@ -101,13 +101,13 @@ export function hydrate(save: SaveGame): SimState {
   };
 }
 
-/** The player's split, a note's shift and the rally; none without a colony. */
+/** The player's split, a note's shift and the squads; none without a colony. */
 function restoreDirectives(saved: SaveGame['directives']) {
-  if (!saved) return { shares: null, temporary: null, rally: null };
+  if (!saved) return { shares: null, temporary: null, squads: null };
   return {
     shares: new WorkShares(saved.workShares, saved.crew),
     temporary: new TemporaryDirectives(saved.shift),
-    rally: new RallyCall(saved.rally),
+    squads: new Squads(saved.squads),
   };
 }
 

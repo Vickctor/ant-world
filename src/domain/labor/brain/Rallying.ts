@@ -1,3 +1,4 @@
+import type { SquadOrder } from '../../squad/Squad';
 import type { FoodItem } from '../../world/FoodItem';
 import { REGION_SURFACE } from '../../world/Region';
 import { STATE_IDLE, STEP_TO_RALLY, TASK_NEST, TASK_RALLY } from '../AntAgents';
@@ -7,12 +8,13 @@ import type { BrainKit } from './BrainKit';
 import type { Errand } from './Errand';
 import type { Foraging } from './Foraging';
 import type { SurfaceCells } from './LaborPlaces';
+import { onDuty } from './onDuty';
 
 /**
- * Answering the player's rally (MS-05, ADR-0063): an ant of it goes for the rally's food while
- * there is a place free around it, again and again; otherwise it walks about the place and
- * looks again. Called to a place, its ants take the food they find in its circle. The trips
- * are the foragers' own (`Foraging`), on the same job. When the rally is over it goes home.
+ * A squad's ant on duty (MS-05b, ADR-0064). Sent for food, it goes for it while there is a
+ * place free around it, again and again, and otherwise walks about the place and looks again;
+ * the trips are the foragers' own (`Foraging`), on the same job. Sent to a place, it stays in
+ * its circle and guards it. When the squad rests, or is no more, it goes home.
  */
 export class Rallying implements Errand {
   readonly steps = [STEP_TO_RALLY] as const;
@@ -21,7 +23,6 @@ export class Rallying implements Errand {
   readonly #foraging: Foraging;
   readonly #surface: SurfaceCells;
   readonly #waitMs: readonly [number, number];
-  readonly #pos = new Float32Array(3);
 
   constructor(parts: {
     readonly kit: BrainKit;
@@ -37,17 +38,19 @@ export class Rallying implements Errand {
     this.#waitMs = parts.waitMs;
   }
 
-  /** Whether ant `i` is called now. */
+  /** Whether ant `i` is out with its squad now. */
   called(i: number, ctx: BrainContext): boolean {
-    return !ctx.sheltering && (ctx.call?.has(this.#kit.agents.ids[i] ?? 0) ?? false);
+    return onDuty(this.#kit.agents.ids[i] ?? 0, ctx) !== null;
   }
 
-  /** Sends called ant `i` for the food, or to the place; false when it found no way there. */
+  /** Sends ant `i` for its squad's food, or to the place; false when it found no way there. */
   setOut(i: number, ctx: BrainContext): boolean {
     const { agents } = this.#kit;
+    const order = onDuty(agents.ids[i] ?? 0, ctx)?.order;
+    if (!order) return false;
     agents.task[i] = TASK_RALLY;
-    const item = this.#food(i, ctx);
-    if (!(item && this.#claim(i, item, ctx))) this.#toPlace(i, ctx);
+    const item = order.item === null ? null : ctx.food.byId(order.item);
+    if (!(item && usable(item, ctx) && this.#claim(i, item, ctx))) this.#toPlace(i, order);
     if (agents.state[i] !== STATE_IDLE) return true;
     this.#leave(i, ctx);
     return false;
@@ -77,40 +80,10 @@ export class Rallying implements Errand {
   finish(): void {}
 
   #leave(i: number, ctx: BrainContext): void {
-    ctx.call?.drop(this.#kit.agents.ids[i] ?? 0);
+    ctx.squads?.drop(this.#kit.agents.ids[i] ?? 0);
   }
 
-  /** The food the rally is for, or, at its place, the nearest to its middle in the circle. */
-  #food(i: number, ctx: BrainContext): FoodItem | null {
-    const call = ctx.call?.call;
-    if (!call) return null;
-    if (call.item !== null) {
-      const item = ctx.food.byId(call.item);
-      return item && usable(item, ctx) ? item : null;
-    }
-    const there = this.#isThere(i, call);
-    let best: FoodItem | null = null;
-    let nearest = Number.POSITIVE_INFINITY;
-    for (const item of ctx.food.items) {
-      const away = Math.hypot(item.x - call.x, item.z - call.z);
-      if (away >= nearest || !ctx.call?.wants(item) || !usable(item, ctx)) continue;
-      // Food nobody knows of yet is found by an ant that has got there.
-      if (!there && !this.#kit.jobs.find('haul', item.id)) continue;
-      best = item;
-      nearest = away;
-    }
-    return best;
-  }
-
-  #isThere(i: number, call: { readonly x: number; readonly z: number; readonly radiusMm: number }) {
-    const { moves } = this.#kit;
-    if (moves.region[i] !== REGION_SURFACE) return false;
-    moves.position(i, this.#pos, 0);
-    const away = Math.hypot((this.#pos[0] ?? 0) - call.x, (this.#pos[2] ?? 0) - call.z);
-    return away <= call.radiusMm;
-  }
-
-  /** Takes a place at `item` (the player or the ant found it: the colony knows it now). */
+  /** Takes a place at `item` (the player found it: the colony knows it now). */
   #claim(i: number, item: FoodItem, ctx: BrainContext): boolean {
     const { agents, jobs } = this.#kit;
     let job = jobs.find('haul', item.id);
@@ -127,16 +100,14 @@ export class Rallying implements Errand {
   }
 
   /** Off to a spot of its own in the circle. */
-  #toPlace(i: number, ctx: BrainContext): void {
+  #toPlace(i: number, { x, z, radiusMm }: SquadOrder): void {
     const kit = this.#kit;
-    const call = ctx.call?.call;
-    if (!call) return;
     const angle = kit.rng.float() * 2 * Math.PI;
-    const r = call.radiusMm * Math.sqrt(kit.rng.float());
+    const r = radiusMm * Math.sqrt(kit.rng.float());
     const cell = this.#surface.nearestWalkable(
-      call.x + Math.cos(angle) * r,
-      call.z + Math.sin(angle) * r,
-      Math.ceil(call.radiusMm / this.#surface.cellMm),
+      x + Math.cos(angle) * r,
+      z + Math.sin(angle) * r,
+      Math.ceil(radiusMm / this.#surface.cellMm),
     );
     if (cell < 0) kit.abort(i);
     else kit.goTo(i, STEP_TO_RALLY, REGION_SURFACE, cell);

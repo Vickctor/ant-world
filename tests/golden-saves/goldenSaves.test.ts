@@ -128,8 +128,8 @@ interface Expected {
       readonly sinceMs: number;
       readonly untilMs: number;
     };
-    /** From schema 30 (MS-05): the player's rally; older saves run none. */
-    readonly rally?: unknown;
+    /** From schema 30 (MS-05) the player's rally, from 31 (MS-05b) the squads; older: none. */
+    readonly squads?: unknown;
   };
   readonly marks?: {
     readonly nextId: number;
@@ -143,7 +143,7 @@ interface Expected {
     readonly forced: string | null;
     readonly history: readonly string[];
   };
-  /** From schema 31 (MS-08): the garden's insects; older gardens get theirs on loading. */
+  /** From schema 32 (MS-08): the garden's insects; older gardens get theirs on loading. */
   readonly prey?: unknown;
   /** From schema 10 (M1-12); older saves have none: the ants follow the real time of day. */
   readonly day?: { readonly follow: boolean; readonly overrideMin: number | null };
@@ -432,8 +432,8 @@ describe('golden saves', () => {
             // From schema 29 (MS-01b); older splits are counted out at the first step.
             crew: expected.directives.crew ?? null,
             shift: expected.directives.shift ?? null,
-            // From schema 30 (MS-05).
-            rally: expected.directives.rally ?? null,
+            // From schema 30 (MS-05), where it was one rally.
+            squads: expected.directives.squads ?? [],
           }
         : null,
     );

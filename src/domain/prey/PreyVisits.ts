@@ -14,7 +14,7 @@ const MINUTE_MS = 60_000;
 const EDGE_SEARCH_CELLS = 6;
 
 /**
- * Which insect each time slot brings (MS-08, ADR-0064), like the garden's food: every slot
+ * Which insect each time slot brings (MS-08, ADR-0065), like the garden's food: every slot
  * draws from its own stream, seeded from the game's seed and the slot's index, so the same ones
  * come whether the player is there or not. Moments are whole minutes of garden time, as the
  * aphids are brought up to whole minutes too.

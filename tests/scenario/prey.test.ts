@@ -13,7 +13,7 @@ import { describe, expect, it } from 'vitest';
 import { DAYTIME_CALENDAR, FakeClock, ManualFrames } from '../support/fakePlatform';
 import { resumeAt, stateHash } from '../support/resumeGame';
 
-/** The garden's living insects, end to end (MS-08, ADR-0064): the whole game, headless. */
+/** The garden's living insects, end to end (MS-08, ADR-0065): the whole game, headless. */
 const FPS = 60;
 const SLOW_MS = 120_000;
 

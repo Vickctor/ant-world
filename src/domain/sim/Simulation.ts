@@ -12,7 +12,7 @@ import type { TemporaryDirectives } from '../notes/TemporaryDirectives';
 import type { PreyHerd } from '../prey/PreyHerd';
 import type { MilestoneTracker } from '../progress/MilestoneTracker';
 import type { ObservationLog } from '../progress/ObservationLog';
-import type { RallyCall } from '../rally/RallyCall';
+import type { Squads } from '../squad/Squads';
 import type { DayCycle } from '../time/DayCycle';
 import type { GameClockView } from '../time/GameClock';
 import type { TimeView } from '../time/TimeController';
@@ -110,9 +110,9 @@ export class Simulation {
     return this.#state.temporary;
   }
 
-  /** The player's rally, for queries (MS-05). */
-  get rally(): RallyCall | null {
-    return this.#state.rally;
+  /** The player's squads, for queries (MS-05b). */
+  get squads(): Squads | null {
+    return this.#state.squads;
   }
 
   /** The garden's living insects, for queries (MS-08). */
@@ -275,8 +275,8 @@ export class Simulation {
     if (state.marks) {
       hasher.add(state.marks);
     }
-    // Only a running rally, as with the shift (MS-05).
-    if (state.rally?.active) hasher.add(state.rally);
+    // Only where there are any, as with the shift (MS-05b).
+    if (state.squads && state.squads.list.length > 0) hasher.add(state.squads);
     hashPrey(hasher, state);
     hashDigging(hasher, state);
     if (state.weather) {

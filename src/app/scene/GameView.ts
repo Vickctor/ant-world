@@ -1,8 +1,8 @@
 import type { ChamberController } from '@application/controllers/ChamberController';
 import type { ColonyController } from '@application/controllers/ColonyController';
 import type { DigController } from '@application/controllers/DigController';
-import type { RallyController } from '@application/controllers/RallyController';
 import type { SelectionController } from '@application/controllers/SelectionController';
+import type { SquadController } from '@application/controllers/SquadController';
 import type { ViewController } from '@application/controllers/ViewController';
 import type { DiggingInfo } from '@application/diggingInfo';
 import type { MoundInfo } from '@application/moundInfo';
@@ -37,6 +37,7 @@ import { type RenderBackend, RendererFactory } from '@view3d/gfx/RendererFactory
 import type { WebGPURenderer } from '@view3d/gfx/three';
 import type { DragTool } from './CameraInput';
 import { GameScene, type PreySources } from './GameScene';
+import { SquadPointer } from './SquadPointer';
 
 /** The cursor over the scene: a hand over an ant, a crosshair to place a mark. */
 export type HoverCursor = 'pointer' | 'crosshair' | 'not-allowed' | '';
@@ -70,8 +71,8 @@ export interface GameViewInput {
   readonly quality: QualityTier;
   /** The directives: with a mark tool armed, a click on the garden places a mark. */
   readonly directives: ColonyController;
-  /** The rally (MS-05): a click on food plans one; its tool armed, a click on any place. */
-  readonly rally: RallyController;
+  /** The squads (MS-05b): a click on food plans one, on a flag or a member commands it. */
+  readonly squads: SquadController;
   /** The dig tool (M3-01): armed, a drag across the slice's cut face marks a place to dig. */
   readonly dig: DigController;
   /** The player's dig marks, asked for as often as the food (M3-01). */
@@ -110,7 +111,8 @@ export class GameView {
   #lastFrameMs = -1;
   #stopTool: Unsubscribe = () => {};
   #stopDig: Unsubscribe = () => {};
-  #stopRally: Unsubscribe = () => {};
+  #stopSquads: Unsubscribe = () => {};
+  readonly #squadPointer: SquadPointer;
   #settle: () => void = () => {};
   /**
    * Settles once the first frame is drawn (shaders compiled), or the view failed: the game
@@ -122,6 +124,7 @@ export class GameView {
 
   constructor(input: GameViewInput) {
     this.#input = input;
+    this.#squadPointer = new SquadPointer(input.squads, input.selection);
     this.#soil = new SoilMeshSync(
       input.nest,
       new ChunkLayout(input.nest, NEST_SLICE.chunkVoxels),
@@ -173,7 +176,7 @@ export class GameView {
         digging: this.#input.digging,
         mound: this.#input.mound,
         zones: this.#input.zones,
-        rally: () => this.#input.rally.circle,
+        squads: () => this.#squadsShown(),
       },
       quality,
       this.#input.prey,
@@ -183,8 +186,9 @@ export class GameView {
     this.#stopTool = this.#input.directives.onChange(() => {
       if (!this.#input.directives.tool) scene.aimMark(null);
     });
-    this.#stopRally = this.#input.rally.onChange(() => {
-      if (!this.#input.rally.armed) scene.aimMark(null);
+    this.#stopSquads = this.#input.squads.onChange(() => {
+      const { armed, selected } = this.#input.squads;
+      if (!armed && selected === null) scene.aimMark(null);
     });
     this.#stopDig = this.#input.dig.onChange(() => {
       if (!this.#input.dig.armed) scene.aimDig(null);
@@ -232,7 +236,7 @@ export class GameView {
       if (point) directives.placeMark(point[0] ?? 0, point[1] ?? 0);
       return;
     }
-    if (this.#tapRally(scene, ndcX, ndcY)) return;
+    if (this.#squadPointer.tap(scene, ndcX, ndcY)) return;
     this.#open(scene, ndcX, ndcY);
   };
 
@@ -250,19 +254,10 @@ export class GameView {
     else chambers?.close();
   }
 
-  /**
-   * A click for the rally (MS-05): its place with the tool armed, or a piece of food, unless an
-   * ant is under the pointer.
-   */
-  #tapRally(scene: GameScene, ndcX: number, ndcY: number): boolean {
-    const rally = this.#input.rally;
-    const point = scene.pickGround(ndcX, ndcY);
-    if (rally.armed) {
-      if (point) rally.aimAt(point[0] ?? 0, point[1] ?? 0);
-      return true;
-    }
-    if (!point || scene.pick(ndcX, ndcY) >= 0 || scene.pickPrey(ndcX, ndcY) >= 0) return false;
-    return rally.aimAtFood(point[0] ?? 0, point[1] ?? 0);
+  /** The squads, and the one planned, as the garden shows them (MS-05b). */
+  #squadsShown() {
+    const { draft, squads, selected } = this.#input.squads;
+    return { plan: draft, squads, selected };
   }
 
   /**
@@ -273,16 +268,17 @@ export class GameView {
     const scene = this.#scene;
     if (!scene) return '';
     if (this.#input.dig.armed) return this.#aimDig(scene, ndcX, ndcY);
-    const { directives, rally } = this.#input;
-    const tool = directives.tool ?? (rally.armed ? 'rally' : null);
+    const { tool } = this.#input.directives;
     if (tool) {
-      const radius = tool === 'rally' ? rally.radiusMm : this.#input.markRadiusMm;
-      scene.aimMark(tool, ndcX, ndcY, radius);
+      scene.aimMark(tool, ndcX, ndcY, this.#input.markRadiusMm);
       return scene.pickGround(ndcX, ndcY) ? 'crosshair' : 'not-allowed';
     }
+    const aiming = this.#squadPointer.hover(scene, ndcX, ndcY);
+    if (aiming) return aiming;
     const over =
       scene.pick(ndcX, ndcY) >= 0 ||
       scene.pickPrey(ndcX, ndcY) >= 0 ||
+      this.#squadPointer.overFlag(scene, ndcX, ndcY) ||
       this.#overChamber(scene, ndcX, ndcY) ||
       this.#overFood(scene, ndcX, ndcY);
     return over ? 'pointer' : '';
@@ -296,7 +292,7 @@ export class GameView {
 
   #overFood(scene: GameScene, ndcX: number, ndcY: number): boolean {
     const point = scene.pickGround(ndcX, ndcY);
-    return point !== null && this.#input.rally.overFood(point[0] ?? 0, point[1] ?? 0);
+    return point !== null && this.#input.squads.overFood(point[0] ?? 0, point[1] ?? 0);
   }
 
   #overChamber(scene: GameScene, ndcX: number, ndcY: number): boolean {
@@ -354,7 +350,7 @@ export class GameView {
   dispose(): void {
     this.#stopTool();
     this.#stopDig();
-    this.#stopRally();
+    this.#stopSquads();
     this.#input.views.attach(null);
     this.#soil.dispose();
     this.#meshing.dispose();

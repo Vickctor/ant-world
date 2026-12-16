@@ -1,3 +1,4 @@
+import { MIGRATIONS } from '@infrastructure/persistence/migrations';
 import { V29_TO_V30 } from '@infrastructure/persistence/migrations/v29ToV30';
 import { describe, expect, it } from 'vitest';
 import { outsideSplit } from '../../../support/shares';
@@ -5,6 +6,7 @@ import { outsideSplit } from '../../../support/shares';
 describe('V29_TO_V30', () => {
   it('is the step from version 29 to 30', () => {
     expect([V29_TO_V30.from, V29_TO_V30.to]).toEqual([29, 30]);
+    expect(MIGRATIONS).toContain(V29_TO_V30);
   });
 
   it('runs no rally in an older game, and keeps the rest', () => {

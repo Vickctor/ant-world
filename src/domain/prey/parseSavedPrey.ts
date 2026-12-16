@@ -12,7 +12,7 @@ import { PREY_ERRANDS } from './Prey';
 import { PREY_KINDS } from './PreyBalance';
 import type { SavedPrey, SavedPreyItem } from './PreyHerd';
 
-/** The garden's living insects in a save (schema 31, MS-08), or null in older ones. */
+/** The garden's living insects in a save (schema 32, MS-08), or null in older ones. */
 export function parsePrey(raw: unknown): SavedPrey | null {
   if (raw === null) return null;
   const saved = record(raw, 'world.prey');

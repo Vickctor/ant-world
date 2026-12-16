@@ -40,9 +40,9 @@ import { BOOK_CLOSED, type BookState, FieldJournal } from './screens/journal/Fie
 import { JournalButton } from './screens/journal/JournalButton';
 import { NewGameDialog, type NewGameDialogProps } from './screens/NewGameDialog';
 import { PreyCard, type PreyCardProps } from './screens/PreyCard';
-import { RallyPanel, type RallyPanelProps } from './screens/RallyPanel';
 import { SettingsMenu, type SettingsMenuProps } from './screens/SettingsMenu';
 import { SpeedControl, type SpeedControlProps } from './screens/SpeedControl';
+import { SquadPanel, type SquadPanelProps } from './screens/SquadPanel';
 import { StampNoticeCard } from './screens/StampNoticeCard';
 import { SaveFallbackNotice } from './screens/saves/SaveFallbackNotice';
 import { SavesPage } from './screens/saves/SavesPage';
@@ -74,8 +74,8 @@ export interface AppProps {
   readonly suggestion?: ChamberSuggestionCardProps;
   /** The work split and the garden's marks (M1-08); omitted where nothing can be marked. */
   readonly directives?: ColonyPanelProps;
-  /** Calling a rally (MS-05); omitted where nothing can be picked. */
-  readonly rally?: RallyPanelProps;
+  /** The player's squads (MS-05b); omitted where nothing can be picked. */
+  readonly squads?: SquadPanelProps;
   /** The settings (M1-12); omitted where there is nothing to set. */
   readonly settings?: Omit<SettingsMenuProps, 'onNewColony' | 'saves'>;
   /** The saves page (M2-04), opened from the settings; omitted where nothing is saved. */
@@ -150,7 +150,7 @@ export function App(props: AppProps) {
       {antCard && <AntCard card={antCard.presenter} selection={antCard.selection} />}
       {props.chamber && <ChamberCard {...props.chamber} />}
       {props.prey && <PreyCard {...props.prey} />}
-      {props.rally && <RallyPanel {...props.rally} />}
+      {props.squads && <SquadPanel {...props.squads} />}
       {catchUp && <CatchUpNotice catchUp={catchUp} />}
       <div className={styles.dock}>
         {directives && <ColonyPanel {...directives} />}

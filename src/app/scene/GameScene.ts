@@ -20,9 +20,10 @@ import type { Zone } from '@domain/world/Zone';
 import type { AssetLoader } from '@view3d/assets/AssetLoader';
 import { createAntColorTable } from '@view3d/crowd/antColors';
 import type { RegionCrowd } from '@view3d/crowd/RegionCrowd';
-import type { Circle, ShownKind } from '@view3d/garden/MarkerView';
+import type { ShownKind } from '@view3d/garden/MarkerView';
 import { RENDER_QUALITY, type RenderQuality } from '@view3d/gfx/QualityTier';
 import type { DigRect } from '@view3d/nest/DigMarkView';
+import { type SquadMembersShown, SquadRings } from '@view3d/picking/SquadRings';
 import { CameraDirector } from '@view3d/scene/CameraDirector';
 import type { CameraRig } from '@view3d/scene/CameraRig';
 import { type GardenCameraPose, GardenCameraRig } from '@view3d/scene/GardenCameraRig';
@@ -31,7 +32,7 @@ import type { LightingAim } from '@view3d/scene/LightingRig';
 import { SceneRoot } from '@view3d/scene/SceneRoot';
 import { type SceneView, ViewSwitcher } from '@view3d/scene/ViewSwitcher';
 import type { SoilChunkMesh } from '@view3d/soil/SoilView';
-import { GardenLayer, type GardenSources } from './GardenLayer';
+import { GardenLayer, type GardenSources, type SquadsShown } from './GardenLayer';
 import { PreyLayer } from './PreyLayer';
 import { CROWD_LOD, regionCrowd } from './regionCrowds';
 import { GARDEN_HAZE, SceneLight } from './SceneLight';
@@ -74,8 +75,8 @@ export interface ClimateSources {
   readonly waste: () => WasteInfo | null;
   /** The colony's young (M2-01): the brood chamber's piles follow them. */
   readonly brood: () => BroodInfo | null;
-  /** The place of the rally planned or running (MS-05). */
-  readonly rally?: () => Circle | null;
+  /** The player's squads, and the one planned (MS-05b). */
+  readonly squads?: () => SquadsShown;
   /** The player's dig marks (M3-01): their outlines on the cut face follow them. */
   readonly digging?: () => DiggingInfo | null;
   /** The mound the diggers raise (M3-01b): the garden's ground follows it. */
@@ -111,9 +112,12 @@ export class GameScene {
   readonly #sliceAnts: RegionCrowd;
   readonly #sliceQueen: RegionCrowd;
   readonly #prey: PreyLayer | null;
+  /** The crowds drawn in each view. */
+  readonly #crowdsIn: Readonly<Record<SceneView, readonly RegionCrowd[]>>;
   /** The viewport's height (px), for the ants' levels of detail. */
   #heightPx = 1;
   readonly #selection: SelectionView;
+  readonly #squadRings: SquadRings;
   readonly #groundPoint = new Float32Array(2);
   /** Starts due, so the first frame shows the food. */
   #foodPollS = FOOD_POLL_S;
@@ -135,13 +139,14 @@ export class GameScene {
     this.#sources = {
       ...{ food, aphids, marks },
       waste: () => climate.waste(),
-      rally: () => climate.rally?.() ?? null,
+      squads: () => climate.squads?.() ?? NO_SQUADS,
     };
     this.#ants = ants;
     const capacity = ants.current.antId.length;
     this.#surfaceAnts = regionCrowd(loader, this.#antColors, capacity, REGION_SURFACE, false);
     this.#sliceAnts = regionCrowd(loader, this.#antColors, capacity, REGION_NEST, false);
     this.#sliceQueen = regionCrowd(loader, this.#antColors, capacity, REGION_NEST, true);
+    this.#crowdsIn = { garden: [this.#surfaceAnts], slice: [this.#sliceAnts, this.#sliceQueen] };
     this.root = new SceneRoot(GARDEN_HAZE);
     this.#garden = new GardenLayer(ground, loader, this.#surfaceAnts, {
       grass: quality.grass,
@@ -167,7 +172,7 @@ export class GameScene {
     this.#selection = new SelectionView({
       selection,
       ants,
-      crowds: { garden: [this.#surfaceAnts], slice: [this.#sliceAnts, this.#sliceQueen] },
+      crowds: this.#crowdsIn,
       switcher: this.#switcher,
       director: this.#director,
       garden: gardenRig,
@@ -175,7 +180,8 @@ export class GameScene {
       camera: this.root.camera,
       viewportHeight: () => this.root.viewportHeight,
     });
-    this.root.add(this.#selection.highlight.object);
+    this.#squadRings = new SquadRings(capacity);
+    this.root.add(this.#selection.highlight.object, this.#squadRings.object);
   }
 
   /** The garden ↔ nest switch, for the HUD. */
@@ -207,6 +213,14 @@ export class GameScene {
     if (this.#switcher.switching || this.#switcher.visible !== 'garden') return null;
     const point = this.#groundPoint;
     return this.#garden.pickGround(this.root.camera, ndcX, ndcY, point) ? point : null;
+  }
+
+  /** The slot of the squad whose flag is at (ndcX, ndcY), or null (MS-05b). */
+  pickFlag(ndcX: number, ndcY: number): number | null {
+    if (this.#switcher.switching || this.#switcher.visible !== 'garden') return null;
+    const heightPx = this.root.viewportHeight;
+    const view = { heightPx, widthPx: heightPx * this.root.camera.aspect };
+    return this.#garden.pickFlag(this.root.camera, ndcX, ndcY, view);
   }
 
   /** Shows where a `kind` mark of `radiusMm` would go under the pointer; null hides it. */
@@ -282,6 +296,7 @@ export class GameScene {
     this.#sliceQueen.dispose();
     this.#selection.dispose();
     this.#prey?.dispose();
+    this.#squadRings.dispose();
     this.#antColors.dispose();
   }
 
@@ -292,9 +307,11 @@ export class GameScene {
     if (garden) {
       this.#surfaceAnts.update(previous, current, antBlend, dt, camera, this.#heightPx);
       this.#prey?.update(antBlend, dt, camera, this.#heightPx);
+      this.#squadRings.update(this.#crowdsIn.garden);
     } else {
       this.#sliceAnts.update(previous, current, antBlend, dt, camera, this.#heightPx);
       this.#sliceQueen.update(previous, current, antBlend, dt, camera, this.#heightPx);
+      this.#squadRings.update(this.#crowdsIn.slice);
     }
   }
 
@@ -304,6 +321,7 @@ export class GameScene {
    */
   #sync(): void {
     this.#garden.sync(this.#sources);
+    this.#squadRings.sync(membersShown(this.#sources.squads()));
     this.#slice.syncBrood(this.#climate.brood());
     this.#slice.syncDigging(this.#climate.digging?.() ?? null);
     this.#garden.syncMound(this.#climate.mound?.() ?? null);
@@ -337,6 +355,15 @@ export class GameScene {
       'garden',
     );
   }
+}
+
+const NO_SQUADS: SquadsShown = { plan: null, squads: [], selected: null };
+
+/** Which ants have a ring, and whose (MS-05b). */
+function membersShown({ squads, selected }: SquadsShown): SquadMembersShown {
+  const slotOf = new Map<number, number>();
+  for (const { slot, members } of squads) for (const id of members) slotOf.set(id, slot);
+  return { slotOf, selected };
 }
 
 /** The garden's light: over the whole patch. */

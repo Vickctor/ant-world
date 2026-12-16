@@ -5,9 +5,9 @@ import { ColonyController } from '@application/controllers/ColonyController';
 import { DebugController } from '@application/controllers/DebugController';
 import { DigController } from '@application/controllers/DigController';
 import { PreyController } from '@application/controllers/PreyController';
-import { RallyController } from '@application/controllers/RallyController';
 import { SelectionController } from '@application/controllers/SelectionController';
 import { SettingsController } from '@application/controllers/SettingsController';
+import { SquadController } from '@application/controllers/SquadController';
 import type { ViewController } from '@application/controllers/ViewController';
 import type { GapPolicy } from '@application/loop/GapPolicy';
 import type { TimeKeeper } from '@application/loop/TimeKeeper';
@@ -36,8 +36,8 @@ import { ObservationsPresenter } from '@application/presenters/ObservationsPrese
 import { PresenterScheduler } from '@application/presenters/PresenterScheduler';
 import { PreyPresenter } from '@application/presenters/PreyPresenter';
 import { QueenPresenter } from '@application/presenters/QueenPresenter';
-import { RallyPresenter } from '@application/presenters/RallyPresenter';
 import { SettingsPresenter } from '@application/presenters/SettingsPresenter';
+import { SquadPresenter } from '@application/presenters/SquadPresenter';
 import { StampNoticePresenter } from '@application/presenters/StampNoticePresenter';
 import { StampsPresenter } from '@application/presenters/StampsPresenter';
 import { StatsPresenter } from '@application/presenters/StatsPresenter';
@@ -75,8 +75,8 @@ export interface Presenters {
   readonly directivesPresenter: DirectivesPresenter;
   /** The dig tool and the marks dug (M3-01). */
   readonly digging: { readonly controller: DigController; readonly presenter: DigPresenter };
-  /** Calling a rally (MS-05). */
-  readonly rally: { readonly controller: RallyController; readonly presenter: RallyPresenter };
+  /** The player's squads (MS-05b). */
+  readonly squads: { readonly controller: SquadController; readonly presenter: SquadPresenter };
   /** The upgrades panel (M2-08). */
   readonly upgrades: UpgradesPresenter;
   readonly settings: SettingsController;
@@ -133,9 +133,12 @@ export function assemblePresenters(
   });
   const dig = new DigController(port, LABOR_BALANCE.dig.chambers.radii);
   const digPresenter = new DigPresenter(port, dig, LABOR_BALANCE.dig.marks.maxMarks);
-  const rallies = new RallyController(port, DIRECTIVES_BALANCE.rally);
-  oneToolAtATime(directives, dig, rallies);
-  const rally = new RallyPresenter(port, rallies, HUD_BALANCE.rallyEnded.toldMs);
+  const squads = new SquadController(port, DIRECTIVES_BALANCE.squads);
+  oneToolAtATime(directives, dig, squads);
+  const squadPanel = new SquadPresenter(port, squads, {
+    most: DIRECTIVES_BALANCE.squads.most,
+    toldMs: HUD_BALANCE.squadEnded.toldMs,
+  });
   const settingsPresenter = new SettingsPresenter(port, settings);
   const departures = new DeparturesPresenter(port, HUD_BALANCE.departureNotice);
   const upgrades = new UpgradesPresenter(port);
@@ -143,7 +146,7 @@ export function assemblePresenters(
   const catchUpPresenter = new CatchUpPresenter(catchUp);
   const screen: readonly Refreshable[] = [
     ...[hud, viewPresenter, antCard, directivesPresenter, digPresenter, upgrades],
-    ...[settingsPresenter, chamberPresenter, rally, prey.presenter],
+    ...[settingsPresenter, chamberPresenter, squadPanel, prey.presenter],
   ];
   for (const presenter of [...screen, departures, ...Object.values(journal), catchUpPresenter]) {
     scheduler.add(presenter);
@@ -159,7 +162,7 @@ export function assemblePresenters(
     directives,
     directivesPresenter,
     digging: { controller: dig, presenter: digPresenter },
-    rally: { controller: rallies, presenter: rally },
+    squads: { controller: squads, presenter: squadPanel },
     upgrades,
     settings,
     settingsPresenter,
@@ -272,17 +275,20 @@ export function assembleDebug(
   };
 }
 
-/** Taking up the rally's tool puts the marks' and the chamber tool away, and the other way. */
+/**
+ * Planning or commanding a squad puts the marks' and the chamber tool away, and the other way:
+ * a click on the garden means one thing.
+ */
 function oneToolAtATime(
   directives: ColonyController,
   dig: DigController,
-  rallies: RallyController,
+  squads: SquadController,
 ): void {
-  rallies.onChange(() => {
-    if (!rallies.armed) return;
+  squads.onChange(() => {
+    if (!squads.armed && squads.selected === null) return;
     directives.arm(null);
     dig.arm(null);
   });
-  directives.onChange(() => directives.tool && rallies.cancel());
-  dig.onChange(() => dig.armed && rallies.cancel());
+  directives.onChange(() => directives.tool && squads.putAway());
+  dig.onChange(() => dig.armed && squads.putAway());
 }

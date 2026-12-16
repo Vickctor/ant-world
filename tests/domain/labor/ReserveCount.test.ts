@@ -58,6 +58,11 @@ describe('ReserveCount', () => {
     expect(new ReserveCount(lens(false, shifted), CREW).of(state(CREW))).toBe(0);
   });
 
+  it('does not count the ants in the player’s squads', () => {
+    const withSquads = { ...state(CREW), squads: { size: 2 } } as unknown as SimState;
+    expect(new ReserveCount(null, CREW).of(withSquads)).toBe(1);
+  });
+
   it('counts none while the reserve is out on an urgent meter or a rally', () => {
     expect(new ReserveCount(null, CREW).of(state(CREW, 'sugar'))).toBe(0);
     expect(new ReserveCount(null, CREW).of(state(CREW, 'cleanliness'))).toBe(0);

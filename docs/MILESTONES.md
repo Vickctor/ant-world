@@ -552,6 +552,9 @@ A sorrend 2026-12-16-án változott ([ADR-0063](adr/0063-gyulekezo-a-szabad-hang
   - Soronként nyilak és csúszka, csak az elérhető hangyákkal; a többi munka magától nem változik. A be nem osztott hangyák szabadok és pihennek. A beállításokban a kijelzés darabszám vagy százalék.
   - Kipróbálás: a Gyűjtés nyilára kattintasz, és eggyel kevesebb a szabad hangya; ha elfogytak, a nyilak megállnak.
   - Eredmény ([ADR-0062](adr/0062-munkamegosztas-egesz-hangyakkal.md)): `AssignWorkers`, `CrewSystem`, `fitCrew`, `CrewSection`; séma 29.
+- [x] **MS-01c Nyilak vagy csúszka** · `ms-01c-crew-control` (a tulajdonos pontosítása, 2026-12-16)
+  - A beállítás a vezérlést váltja: nyilak darabszámmal, vagy csúszka százalékkal; egyszerre csak az egyik látszik. A darabszám be is írható.
+  - Kipróbálás: Beállítások → A munkamegosztás állítása → csúszka, százalék.
 - [x] **MS-05 Gyülekező** · `ms-05-rally`
   - Szabad hangyák egy helyre vagy egy falat élelemre, pontos létszámmal (csúszka). Addig maradnak, amíg kész, de legfeljebb egy kerti óráig; visszahívhatók, és eső előtt hazajönnek. Más munkától senkit nem vesz el.
   - Távolléti pár: távollétben nincs gyülekező, az első távolléti lépés lezárja.
@@ -560,11 +563,19 @@ A sorrend 2026-12-16-án változott ([ADR-0063](adr/0063-gyulekezo-a-szabad-hang
 
 ### Vadászat és első veszély
 
+- [x] **MS-01d A mérők magyarázata: mit tehetsz** · `ms-01d-gauge-advice` (a tulajdonos kérése, 2026-12-16)
+  - Minden mérő buboréka elmondja, mitől változik, és hogyan hat rá a játékos, akkor is, ha a mérő rendben van. A víznél az esőre várás helyett valódi teendők ([ADR-0045](adr/0045-statisztika-es-meromagyarazat.md)).
+  - Kipróbálás: kattints a Víz mérőre derült időben, majd a debug panelen rögzített szárazságban: a harmat helyett a pihentetést ajánlja.
+- [x] **MS-05b Osztagok** · `ms-05b-squads` (a tulajdonos kérése, 2026-12-16)
+  - Legfeljebb három osztag szabad hangyákból, saját színnel; kijelölhető egy tagjára, a zászlójára vagy a kártyájára kattintva, és a következő kattintás a célja. Addig él, amíg fel nem oszlatják, vagy el nem fogy, amiért küldték. Puszta helyen őriz; esőben és éjjel a fészekben pihen, együtt.
+  - Távolléti pár: az osztag együtt marad, de távollétben nem hord.
+  - Kész, ha: két osztag külön célra küldhető, az egyik menet közben átirányítható, és mentés, eső, éjszaka és távollét után is együtt van.
+  - Eredmény ([ADR-0064](adr/0064-osztagok-a-szabad-hangyakbol.md)): `Squads`, `SquadSystem`, `SquadRecruits`, `SquadController`, `SquadPanel`, `SquadPointer`, `SquadFlags`, `SquadRings`; séma 31.
 - [x] **MS-08 Élő zsákmány** · `ms-08-prey`
   - Négy kis élő rovar (hernyó, poloskalárva, katicalárva, kis futóbogár; a forrás nélküli párosítást az ADR egyszerűsítésként jelöli), saját modellel és mozgással. Egyszerre 2–3 van kint, néhány kerti óráig. A hangyákra fajtánként másképp felelnek; a katicalárva lassan eszi a levéltetveket. Amíg nincs felderítés (MS-04), mindig látszanak.
   - Távolléti pár: ugyanazok a rovarok jönnek és mennek, és a levéltetvek távollétben is fogynak.
   - Kipróbálás: a kertben mászkál egy hernyó, és a hangyák még nem bántják; rákattintasz, és kártya nyílik.
-  - Eredmény ([ADR-0064](adr/0064-elo-zsakmany-a-kertben.md)): `PreyVisits`, `PreyMotion`, `AphidHunt`, `PreyLayer`, `PreyCard`; négy recept; séma 31.
+  - Eredmény ([ADR-0065](adr/0065-elo-zsakmany-a-kertben.md)): `PreyVisits`, `PreyMotion`, `AphidHunt`, `PreyLayer`, `PreyCard`; négy recept; séma 32.
 - [ ] **MS-09 Vadászat** · `ms-09-hunt`
   - Gyülekező a zsákmányra: az összecsapást a csapat mérete, a nagy dolgozók aránya és a zsákmány ereje dönti el (siker, részleges siker, menekülés). Normál módban valódi veszteség, valósághűben több; a zsákmányt darabonként hordják haza.
   - Távolléti pár: távollétben a kolónia nem vadászik.

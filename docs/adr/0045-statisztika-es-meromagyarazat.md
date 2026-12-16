@@ -57,6 +57,9 @@ A tulajdonos döntései (2026-12-15):
   - száraz idő.
   - Az első három az, amit a modell maga csinál; a többi „lehetséges ok” jelölést kap. A határok a `GAUGE_BALANCE.causes` adatai.
 - **Tanácsok:** mérőnként rögzített lista, csak olyasmi, amit a játékos tényleg megtehet: munkamegosztás, gyűjtőhely kijelölése, és vízből a várakozás.
+- **Kiegészítés (MS-01d, 2026-12-16):** a buborék rendben lévő mérőnél is elmondja, mitől változik a mérő, és hogyan hathat rá a játékos.
+  - A víznél és a páratartalomnál sem csak a várakozás a tanács: a mélyebb kamrában nedvesebb a föld; derült és borult időben a kint járók harmatot isznak; szárazságban és kánikulában (ilyenkor nincs harmat) a pihenők kevesebbet isznak; eső után vízcseppek gyűjthetők.
+  - Öt esőmentes nap mérve (egy seed, távolléti munkával, alapbeosztással): végig derült időben az új kolónia vízjelzője 22-re csökken, mélyebb készlet- és fiókakamrával 35-re. Végig tartó szárazságban a harmadik napra kiürül; a mélyebb kamrák ezt csak késleltetik. A harmat és a pihenés hatása néhány pont, ezért a szöveg is „kicsit” segítséget ígér.
 - **„Mivel járhat”:** mérőnként egy mondat. Gyerekmódban külön mondat, mert ott senki nem pusztul el.
 - **Megjelenés:**
   - Az egész mérő gomb; a buborék a kártyán, a mérők alatt nyílik.

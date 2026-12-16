@@ -83,8 +83,8 @@ export class GameContainer {
   readonly directivesPresenter: DirectivesPresenter;
   /** The dig tool and the marks dug (M3-01). */
   readonly digging: Presenters['digging'];
-  /** Calling a rally (MS-05). */
-  readonly rally: Presenters['rally'];
+  /** The player's squads (MS-05b). */
+  readonly squads: Presenters['squads'];
   /** The upgrades panel (M2-08). */
   readonly upgrades: UpgradesPresenter;
   /** The news of the ants the player knew (M2-03). */
@@ -147,7 +147,7 @@ export class GameContainer {
     this.directives = presenters.directives;
     this.directivesPresenter = presenters.directivesPresenter;
     this.digging = presenters.digging;
-    this.rally = presenters.rally;
+    this.squads = presenters.squads;
     this.upgrades = presenters.upgrades;
     this.settings = presenters.settings;
     this.settingsPresenter = presenters.settingsPresenter;
@@ -175,7 +175,7 @@ export class GameContainer {
     this.#stopRefreshing();
     this.directivesPresenter.dispose();
     this.digging.presenter.dispose();
-    this.rally.presenter.dispose();
+    this.squads.presenter.dispose();
     this.departures.dispose();
     this.speed.dispose();
   }

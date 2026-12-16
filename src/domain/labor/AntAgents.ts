@@ -21,7 +21,7 @@ export const TASKS = [
  * waste and its dead out to the midden (M1-10, M2-03), or nursing the young and the queen
  * (M2-02). A very old ant of a game where nobody dies leaves the garden for good (M2-03). A
  * digger digs the places the player marked and carries the soil out (M3-01). An ant the player
- * called to a rally goes there, and hauls the food it finds there (MS-05).
+ * in a squad is out with it, and hauls the food the squad was sent for (MS-05b).
  */
 export type Task = (typeof TASKS)[number];
 export const TASK_NEST = 0;
@@ -85,7 +85,7 @@ export const STEPS = [
  * leaves for good walks to the garden's edge (leave, M2-03). A tender carries an aphid to a new
  * plant: carryAphid → placeAphid (M2-08c). One on its way out takes a pellet along for the
  * aphids' barn: toBarnSoil → takeBarnSoil → carryBarnSoil → placeBarnSoil → tend (M3-02b).
- * One called to a rally walks to its place: toRally (MS-05).
+ * One in a squad walks to its place: toRally (MS-05).
  */
 export type Step = (typeof STEPS)[number];
 export const STEP_WANDER = 0;

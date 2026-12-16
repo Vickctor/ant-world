@@ -33,7 +33,7 @@ const MAX_LEGS = 3;
 const TURN_SALT = hashString('prey-turn');
 
 /**
- * How the insects walk (MS-08, ADR-0064): straight from place to place over open ground, with a
+ * How the insects walk (MS-08, ADR-0065): straight from place to place over open ground, with a
  * rest at each; away from ants or rolled up, as their kind does; a ladybird larva up the plant
  * to the aphids; and towards the garden's edge when their time is up. Each decision draws from a
  * stream of its own (the insect's id and the number of its decision), so a saved game goes on

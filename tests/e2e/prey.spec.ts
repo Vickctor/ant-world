@@ -20,7 +20,7 @@ async function openCard(page: Page): Promise<boolean> {
   return false;
 }
 
-/** The garden's living insects (MS-08, ADR-0064): one is clicked, and its card opens. */
+/** The garden's living insects (MS-08, ADR-0065): one is clicked, and its card opens. */
 test('opens the card of an insect in the garden', async ({ page }) => {
   test.setTimeout(300_000);
   const errors: string[] = [];

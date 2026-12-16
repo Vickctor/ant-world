@@ -23,7 +23,7 @@ const PICK_RADIUS_PX = 14;
 const BODY_RADIUS_MM = 3;
 
 /**
- * The garden's living insects (MS-08, ADR-0064): a crowd for each kind, drawn like the ants
+ * The garden's living insects (MS-08, ADR-0065): a crowd for each kind, drawn like the ants
  * from a snapshot of their own, and the ring round the picked one.
  */
 export class PreyLayer {

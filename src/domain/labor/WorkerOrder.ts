@@ -3,6 +3,12 @@ import type { SpeciesProfile } from '../species/SpeciesProfile';
 import type { AntAgents } from './AntAgents';
 import { WORK_KINDS } from './WorkKind';
 
+/** The ants the player keeps in squads (MS-05b, `Squads`). */
+export interface SquadMembers {
+  readonly size: number;
+  has(antId: number): boolean;
+}
+
 /**
  * The order of the colony's workers for the outside works and for nursing (M2-02, ADR-0032):
  * by how keen each is on the work at its age (the species' `taskAffinity` curves): the oldest
@@ -27,16 +33,26 @@ export class WorkerOrder {
    * Whether fewer than `limit` workers come before worker `i` for nursing (`nurse`) or the
    * outside works: keener at their age, or as keen and of the age the curve favours (the
    * younger for nursing, the older outside), or of the same age and a lower id. A scan of the
-   * workers, so the order is always the colony's as it is now.
+   * workers, so the order is always the colony's as it is now. Those in a squad (MS-05b) are
+   * not in the order: the others do the works.
    */
-  among(agents: AntAgents, i: number, limit: number, bioNow: number, nurse: boolean): boolean {
+  among(
+    agents: AntAgents,
+    i: number,
+    limit: number,
+    bioNow: number,
+    nurse: boolean,
+    squads: SquadMembers | null = null,
+  ): boolean {
     if (agents.caste(i) !== 'worker' || limit <= 0) return false;
+    if (squads?.has(agents.ids[i] ?? 0)) return false;
     this.#keenNow(agents, bioNow);
     const worker = agents.castes[i];
     let before = 0;
     for (let j = 0; j < agents.count; j++) {
       if (j === i || agents.castes[j] !== worker) continue;
-      if (this.#ahead(agents, j, i, nurse) && ++before >= limit) return false;
+      if (!this.#ahead(agents, j, i, nurse) || squads?.has(agents.ids[j] ?? 0)) continue;
+      if (++before >= limit) return false;
     }
     return true;
   }

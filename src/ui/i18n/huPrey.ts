@@ -1,4 +1,4 @@
-/** The garden's living insects (MS-08, ADR-0064). The facts' sources are in the ADR. */
+/** The garden's living insects (MS-08, ADR-0065). The facts' sources are in the ADR. */
 export const HU_PREY = {
   label: 'A kiválasztott rovar',
   close: 'Bezárom',

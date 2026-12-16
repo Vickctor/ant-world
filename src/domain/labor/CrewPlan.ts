@@ -20,6 +20,8 @@ export interface CrewConditions {
    * nobody goes out in their place. Optional: false when not given.
    */
   readonly digging?: boolean;
+  /** Workers in the player's squads (MS-05b): not the reserve's while they are. 0 if not given. */
+  readonly squads?: number;
 }
 
 /**
@@ -50,6 +52,7 @@ export class CrewPlan {
   #lastHelp: HelpKind | null = null;
   #lastRally = false;
   #lastDigging = false;
+  #lastSquads = 0;
 
   /** Workers who go out now. */
   get outside(): number {
@@ -94,10 +97,12 @@ export class CrewPlan {
     this.#lastHelp = help;
     this.#lastRally = rally;
     this.#lastDigging = digging;
+    this.#lastSquads = conditions.squads ?? 0;
     // With nothing marked to dig, the diggers rest with the reserve (M3-01).
     if (digging) shares.quotas(workers, this.#crew);
     else shares.quotasIdleDig(workers, this.#crew);
-    const reserve = this.#crew[SHARE_INDEX.reserve] ?? 0;
+    const reserve = Math.max(0, (this.#crew[SHARE_INDEX.reserve] ?? 0) - this.#lastSquads);
+    this.#crew[SHARE_INDEX.reserve] = reserve;
     this.#helpers = help !== null || rally ? reserve : 0;
     let total = 0;
     for (let k = 0; k < OUTSIDE_KINDS; k++) {
@@ -121,7 +126,8 @@ export class CrewPlan {
       c.sheltering === this.#lastSheltering &&
       c.help === this.#lastHelp &&
       c.rally === this.#lastRally &&
-      (c.digging ?? false) === this.#lastDigging
+      (c.digging ?? false) === this.#lastDigging &&
+      (c.squads ?? 0) === this.#lastSquads
     );
   }
 }

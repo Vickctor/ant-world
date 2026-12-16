@@ -4,7 +4,7 @@ import { HU_GAUGES } from './huGauges';
 import { HU_OBSERVATIONS } from './huObservations';
 import { HU_PREY } from './huPrey';
 import { HU_FAVOURITES, HU_QUEEN } from './huQueen';
-import { HU_RALLY } from './huRally';
+import { HU_SQUADS } from './huSquads';
 import { HU_STAMPS } from './huStamps';
 import { HU_STATS } from './huStats';
 import { HU_TIME } from './huTime';
@@ -92,13 +92,13 @@ export const hu = {
     notes: 'Döntési jegyzetek',
     notesHint:
       'A napló néha megkérdezi, mit tegyenek a hangyák, ha eső közeleg, kevés a fehérje vagy sok a hulladék. Ehhez a géphez tartozik.',
-    crewUnit: 'A munkamegosztás kijelzése',
+    crewUnit: 'A munkamegosztás állítása',
     crewUnitName: {
-      count: 'darabszám',
-      percent: 'százalék',
+      count: 'nyilak, darabszám',
+      percent: 'csúszka, százalék',
     },
     crewUnitHint:
-      'Beosztani mindig egész hangyákat lehet; a százalék azt mutatja, a kolónia hányad része végzi a munkát. Ehhez a géphez tartozik.',
+      'Nyilakkal hangyánként osztasz be, csúszkával a kolónia százalékában. Mindkettő csak a szabad hangyákból vesz el. Ehhez a géphez tartozik.',
     quality: 'Minőség',
     qualityHint: 'Ehhez a géphez tartozik, nem a kolóniához.',
     tier: {
@@ -362,7 +362,7 @@ export const hu = {
       resting: 'pihen {place}',
       dozing: 'szundít {place}',
       scouting: 'élelmet keres {place}',
-      rallying: 'a gyülekezőhöz tart {place}',
+      rallying: 'az osztagával van {place}',
       unloading: 'leadja, amit hozott, {place}',
       toAphids: 'a levéltetvekhez igyekszik',
       tending: 'levéltetveket fej {place}',
@@ -579,7 +579,7 @@ export const hu = {
   chamber: HU_CHAMBERS,
   prey: HU_PREY,
   time: HU_TIME,
-  rally: HU_RALLY,
+  squads: HU_SQUADS,
   stats: HU_STATS,
   units: {
     days: '{count} nap',
@@ -646,12 +646,14 @@ export const hu = {
       title: 'Szabad hangyák',
       hint: 'Bent pihennek, kevesebbet esznek, és tovább élnek. Ha egy készlet vagy a tisztaság sürgős lesz, kimennek segíteni.',
       none: 'Nincs szabad hangya: előbb vegyél el valamelyik munkától.',
+      inSquads: 'Rajtuk kívül {count} hangya van osztagban.',
     },
     /** "3 · 1 dolgozik most, 2 keres" */
     working: '{count} dolgozik most',
     searching: '{working} dolgozik, {searching} keres',
     less: '{work}: kevesebb hangya (Shift: tízzel)',
     more: '{work}: több hangya (Shift: tízzel)',
+    count: '{work}: hangyák száma (kattints rá, és írd be)',
     // A meter is urgent: the reserve goes out for its work (M2-07f).
     help: {
       forage: 'Sürgős az élelem: a pihenők is kimentek gyűjteni.',

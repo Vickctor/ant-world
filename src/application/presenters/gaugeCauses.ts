@@ -28,13 +28,32 @@ export const CERTAIN_CAUSES: ReadonlySet<GaugeCause> = new Set([
 
 /** What the player can do about each gauge, in the order the bubble lists it. */
 export const GAUGE_ADVICE = {
-  sugar: ['digStore', 'raiseForage', 'raiseTend', 'gatherMark'],
-  protein: ['digStore', 'raiseForage', 'gatherMark'],
-  water: ['waitRain'],
-  humidity: ['waitRain'],
+  sugar: ['digStore', 'raiseForage', 'raiseTend', 'gatherMark', 'squad'],
+  protein: ['digStore', 'raiseForage', 'gatherMark', 'squad'],
+  water: ['digDeeper', 'dewWalk', 'restMore', 'gatherDrops'],
+  humidity: ['digDeepBrood', 'waitRain'],
   cleanliness: ['raiseClean'],
 } as const satisfies Record<NeedKind, readonly string[]>;
 export type GaugeAdvice = (typeof GAUGE_ADVICE)[NeedKind][number];
+
+/** The advice for gauge `kind` that can help now, of `GAUGE_ADVICE`. */
+export function adviceFor(
+  kind: NeedKind,
+  mask: number,
+  dryNow: boolean,
+  urgent: boolean,
+): GaugeAdvice[] {
+  const all: readonly GaugeAdvice[] = GAUGE_ADVICE[kind];
+  return all.filter((tip) => {
+    // A new store chamber only helps where the ones there are full (M3-02c).
+    if (tip === 'digStore') return causesOf(mask).includes('storeFull');
+    // No dew falls in a drought or a heat wave (DAY_BALANCE.dew); then resting saves more.
+    if (tip === 'dewWalk') return !dryNow;
+    // At the urgent level the free ants go out to help (`helpOf`), so they do not rest.
+    if (tip === 'restMore') return dryNow && !urgent;
+    return true;
+  });
+}
 
 /** Which causes can stand behind which gauge. */
 const CAUSES_OF: Record<NeedKind, readonly GaugeCause[]> = {

@@ -6,6 +6,7 @@ import type {
   MoistureInfo,
   WasteInfo,
 } from '@application/SimulationPort';
+import type { SquadInfo } from '@application/squadsInfo';
 import { LABOR_BALANCE } from '@content/balance/labor';
 import { WASTE_BALANCE } from '@content/balance/waste';
 import type { WeatherKind } from '@domain/climate/Weather';
@@ -22,6 +23,7 @@ import { GRASS_DENSITY_PER_DM2, type GrassLevel } from '@view3d/garden/grassLod'
 import { buildGrassTuft } from '@view3d/garden/grassTuft';
 import { type Circle, MarkerView, type ShownKind } from '@view3d/garden/MarkerView';
 import { MiddenView } from '@view3d/garden/MiddenView';
+import { SquadFlags, type ViewportPx } from '@view3d/garden/SquadFlags';
 import { TerrainView } from '@view3d/garden/TerrainView';
 import { buildTerrainMesh, buildTerrainSkirt } from '@view3d/garden/terrainMesh';
 import { WeatherView } from '@view3d/garden/WeatherView';
@@ -53,13 +55,20 @@ const BACKDROP_ASPECT = 2;
 const BACKDROP_SINK_MM = 20;
 const SKIRT_HALF_MM = BACKDROP_RADIUS_MM + 500;
 
+/** The squads as the garden shows them (MS-05b). */
+export interface SquadsShown {
+  readonly plan: Circle | null;
+  readonly squads: readonly SquadInfo[];
+  readonly selected: number | null;
+}
+
 /** What the garden shows of the model, asked for a few times a second. */
 export interface GardenSources {
   readonly food: () => FoodInfo | null;
   readonly aphids: () => AphidsInfo | null;
   readonly marks: () => MarksInfo | null;
-  /** The place of the rally planned or running (MS-05). */
-  readonly rally: () => Circle | null;
+  /** The player's squads, and the one planned (MS-05b). */
+  readonly squads: () => SquadsShown;
   /** The colony's waste (M1-10): the midden's pile follows it. */
   readonly waste: () => WasteInfo | null;
 }
@@ -77,6 +86,7 @@ export class GardenLayer {
   readonly #aphids: AphidView;
   readonly #barn = new BarnView();
   readonly #marks: MarkerView;
+  readonly #flags: SquadFlags;
   readonly #midden: MiddenView;
   readonly #picker: GroundPicker;
   readonly #backdrop: Backdrop;
@@ -107,6 +117,7 @@ export class GardenLayer {
     this.#food = new FoodView(loader, heightAt);
     this.#aphids = new AphidView(loader);
     this.#marks = new MarkerView(heightAt);
+    this.#flags = new SquadFlags(heightAt);
     this.#midden = new MiddenView(loader, heightAt, {
       ...blueprint.midden,
       mgPerPiece: WASTE_BALANCE.midden.mgPerPiece,
@@ -130,7 +141,9 @@ export class GardenLayer {
     this.#aphids.sync(aphids);
     this.#barn.sync(aphids?.barn ?? null);
     this.#marks.sync(sources.marks());
-    this.#marks.syncRally(sources.rally());
+    const { plan, squads, selected } = sources.squads();
+    this.#marks.syncSquads(plan, squads);
+    this.#flags.sync(squads, selected);
     this.#midden.sync(sources.waste());
   }
 
@@ -175,6 +188,11 @@ export class GardenLayer {
     return this.#picker.pick(camera, ndcX, ndcY, out);
   }
 
+  /** The slot of the squad whose flag is at (ndcX, ndcY), or null (MS-05b). */
+  pickFlag(camera: Camera, ndcX: number, ndcY: number, view: ViewportPx): number | null {
+    return this.#flags.pick(camera, ndcX, ndcY, view);
+  }
+
   /** Shows where a `kind` mark of `radiusMm` would go at (x, z); null hides it. */
   aimMark(kind: ShownKind | null, x = 0, z = 0, radiusMm = 0): void {
     if (kind) this.#marks.aim(kind, x, z, radiusMm);
@@ -188,6 +206,7 @@ export class GardenLayer {
     this.#aphids.dispose();
     this.#barn.dispose();
     this.#marks.dispose();
+    this.#flags.dispose();
     this.#midden.dispose();
     this.#weather.dispose();
     this.#backdrop.dispose();
@@ -204,6 +223,7 @@ export class GardenLayer {
       this.#aphids.object,
       this.#barn.object,
       this.#marks.object,
+      this.#flags.object,
       this.#midden.object,
       this.#mound.pellets.object,
       this.#backdrop.object,

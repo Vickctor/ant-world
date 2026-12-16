@@ -6,7 +6,7 @@ export function isQualityTier(value: unknown): value is QualityTier {
   return typeof value === 'string' && (QUALITY_TIERS as readonly string[]).includes(value);
 }
 
-/** How the colony's page writes the workers of a work (MS-01b): a number, or percent of all. */
+/** How the work split is set (MS-01c): by the ant with arrows, or in percent with sliders. */
 export const CREW_UNITS = ['count', 'percent'] as const;
 export type CrewUnit = (typeof CREW_UNITS)[number];
 
@@ -19,7 +19,7 @@ export interface DeviceSettings {
   readonly quality: QualityTier;
   /** Whether the journal offers decision notes (M2-06b). */
   readonly notes: boolean;
-  /** How the work split is written (MS-01b); it is set in whole workers either way. */
+  /** What sets the work split (MS-01c); the model counts whole workers either way. */
   readonly crewUnit: CrewUnit;
 }
 

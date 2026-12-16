@@ -5,7 +5,7 @@ import type { NavGraph } from '../nav/NavGraph';
 import type { Pathfinder } from '../nav/Pathfinder';
 import { Prey, type PreyMood, type PreyVisit } from './Prey';
 
-/** An insect as the save holds it (schema 31): its visit, what it is at and where it stands. */
+/** An insect as the save holds it (schema 32): its visit, what it is at and where it stands. */
 export interface SavedPreyItem extends PreyVisit, PreyMood {
   readonly region: number;
   readonly cell: number;

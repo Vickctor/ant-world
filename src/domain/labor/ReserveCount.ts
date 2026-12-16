@@ -33,7 +33,7 @@ export class ReserveCount implements RestingCount {
     const workers = colony.population.countBy('worker');
     if (hasDigWork(state)) shares.quotas(workers, this.#quotas);
     else shares.quotasIdleDig(workers, this.#quotas);
-    // The ones out on the player's rally do not rest (MS-05).
-    return Math.max(0, (this.#quotas[SHARE_INDEX.reserve] ?? 0) - (state.rally?.size ?? 0));
+    // The ones in the player's squads are not of the reserve (MS-05b).
+    return Math.max(0, (this.#quotas[SHARE_INDEX.reserve] ?? 0) - (state.squads?.size ?? 0));
   }
 }

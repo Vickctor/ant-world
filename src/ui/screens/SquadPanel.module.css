@@ -113,3 +113,81 @@
   display: flex;
   gap: var(--space-2);
 }
+
+.open:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* A squad's card: its colour down the left edge, as its flag and rings in the garden
+   (view3d/garden/squadColors.ts). */
+.squad {
+  --squad-colour: #3f8cf2;
+
+  box-sizing: border-box;
+  position: relative;
+  width: 17rem;
+  font-size: var(--text-sm);
+  background: linear-gradient(var(--paper), var(--paper-deep));
+  border: 1px solid var(--paper-edge);
+  border-left: 0.5rem solid var(--squad-colour);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+.squad[data-slot="2"] {
+  --squad-colour: #d957d9;
+}
+
+.squad[data-slot="3"] {
+  --squad-colour: #fa8c1f;
+}
+
+.squad[data-selected="true"] {
+  outline: 3px solid var(--squad-colour);
+}
+
+.select,
+.disband {
+  font: inherit;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-card);
+  cursor: pointer;
+}
+
+.select {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  text-align: left;
+}
+
+.select .title {
+  font-weight: 700;
+}
+
+.doing {
+  color: var(--ink-soft);
+}
+
+.order {
+  font-weight: 700;
+}
+
+/* In the corner, beside the name: the lines under it have the whole width. */
+.disband {
+  position: absolute;
+  top: 0;
+  right: 0;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-xs);
+  text-decoration: underline;
+}
+
+.squad:hover {
+  background: var(--paper);
+}

@@ -1,6 +1,6 @@
 # ADR-0062: Munkamegosztás egész hangyákkal, szabad hangyákból
 
-- **Állapot:** Elfogadva (MS-01b; részben felülírja: [ADR-0026](0026-munkamegosztas-es-jelolesek.md), [ADR-0046](0046-a-kolonia-teljes-munkamegosztasa.md))
+- **Állapot:** Elfogadva (MS-01b, pontosítva: MS-01c; részben felülírja: [ADR-0026](0026-munkamegosztas-es-jelolesek.md), [ADR-0046](0046-a-kolonia-teljes-munkamegosztasa.md))
 - **Dátum:** 2026-12-16
 
 ## Kontextus
@@ -14,8 +14,7 @@ A tulajdonos döntései (2026-12-16):
 
 - a hangyák darabszámmal oszthatók be, csak az elérhető létszámból; a többi munka magától nem változik;
 - a be nem osztott hangyák szabadok: pihennek, és belőlük lehet beosztani;
-- soronként nyilak (Shift: tízzel) és csúszka is van;
-- a százalék a beállításokban választható, de csak kijelzés;
+- a beállítás dönti el, mivel osztasz: nyilakkal vagy beírva darabszámot (Shift: tízzel), vagy csúszkával százalékot; egyszerre csak az egyik látszik (pontosítva az MS-01c-ben: az MS-01b-ben mindkettő ott volt minden sorban, és a százalék csak a kijelzést váltotta);
 - az újonnan kikelt dolgozók a beosztás arányában állnak be, a szabadokat is beleértve;
 - ha dolgozók pusztulnak el, előbb a szabadok pótolják őket, utána a legnagyobb csoport fogy.
 
@@ -25,6 +24,7 @@ A tulajdonos döntései (2026-12-16):
 - **`AssignWorkers {kind, count}`** váltja a `SetWorkShares` parancsot. A modell a beosztott és a szabad hangyák összegénél vágja le a számot. A különbözet a szabadokhoz kerül vagy tőlük jön.
 - **`CrewSystem`** másodpercenként a létszámhoz igazítja a beosztást (`fitCrew`). Növekedéskor egyesével, a Sainte-Laguë-osztók szerint oszt, így egy kikelt dolgozó soha nem vesz el hangyát más munkától. A hosszú távolléti lépés ugyanoda jut, mint a sok rövid. Veszteség után a `ratio` megmarad, ezért a visszanövő kolónia visszakapja a beosztását.
 - **Az első kiosztás** (új játék, régi mentés) a legnagyobb maradék szerint történik. Az ásók a szabadok részéből kerülnek ki, legalább egy, hogy a többi munka létszáma ne függjön az ásástól.
+- **Két vezérlés, egy modell.** A csúszka egy foka egy hangya, a felirata a kolónia százaléka. Így százalékban is csak olyan érték állítható be, amelyhez van egész hangya, és a csúszka is megáll a szabadok számánál.
 - **A panel** nagy számmal a beosztottakat mutatja, mellette kicsiben, hogy most hányan dolgoznak. A munka nélküli gyűjtők és gondozók a saját sorukban „keres” felirattal látszanak.
 - **Egyetlen gondozó is átviszi a tetveket.** Az új telep fejése csak akkor lesz munka, ha már nem kell több tetvet átvinni. Korábban az egyetlen gondozó az első áttett tetű mellett maradt.
 - **Mentés:** 29-es séma, `directives.crew`. A `V28_TO_V29` `null`-t ír, és a betöltött kolónia az első lépésben számolja ki a létszámot.
@@ -39,7 +39,7 @@ Az alapág (MS-01) és ez a lépés, az alapértelmezett beosztással:
 ## Következmények
 
 - Egy 0-ra állított munka 0 marad, akármekkorára nő a kolónia.
-- Nagy kolóniában a csúszka egy képpontja több hangyát jelent; a pontos szám a nyilakkal állítható.
+- Nagy kolóniában a csúszka egy képpontja több hangyát jelent; a pontos szám a nyilas módban állítható.
 - A sürgős helyzetben segítő hangyák ezentúl a szabadok; ha nincs szabad hangya, nincs, aki kimenjen.
 
 ## Elvetett lehetőségek
