@@ -39,9 +39,10 @@ export class ColonyController {
    * no other work changes, and no more are taken than there are free. Returns the split it
    * asked for (it holds from the next tick); `current` itself when nothing changes.
    */
-  assign(current: ShareTable, kind: ShareKind, count: number): ShareTable {
+  assign(current: ShareTable, kind: ShareKind, count: number, inSquads = 0): ShareTable {
     const now = current[kind];
-    const next = Math.max(0, Math.min(now + current.reserve, Math.round(count)));
+    const free = Math.max(0, current.reserve - inSquads);
+    const next = Math.max(0, Math.min(now + free, Math.round(count)));
     if (kind === 'reserve' || next === now) return current;
     this.#port.send({ type: 'AssignWorkers', kind, count: next });
     return { ...current, [kind]: next, reserve: current.reserve + now - next };

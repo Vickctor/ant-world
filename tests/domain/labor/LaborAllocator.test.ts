@@ -136,6 +136,16 @@ describe('LaborAllocator', () => {
     for (let i = 0; i < agents.count; i++) {
       expect(allocator.goesOut(agents, i, 3)).toBe(order.slice(0, 3).includes(i));
     }
+    // Those in a squad are passed over: the next three go out (MS-05b).
+    const [first = 0, second = 0] = order;
+    const squads = {
+      size: 2,
+      has: (id: number) => [first, second].some((i) => agents.ids[i] === id),
+    };
+    for (let i = 0; i < agents.count; i++) {
+      const out = allocator.goesOut(agents, i, 3, 0, squads);
+      expect(out).toBe(order.slice(2, 5).includes(i));
+    }
     const queen = agents.ids.indexOf(1);
     expect(agents.caste(queen)).toBe('queen');
     expect(allocator.goesOut(agents, queen, 99)).toBe(false);

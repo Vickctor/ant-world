@@ -11,7 +11,7 @@ import { CrewPlan } from './CrewPlan';
 import type { Job, JobBoard } from './JobBoard';
 import type { AllocationBalance, AntWhereabouts, LaborWorld, PlantPlace } from './laborWorld';
 import { queenNurses as queenNursesOf } from './queenNurses';
-import { WorkerOrder } from './WorkerOrder';
+import { type SquadMembers, WorkerOrder } from './WorkerOrder';
 import { WORK_INDEX, WORK_KINDS, WORK_OF_JOB, type WorkKind } from './WorkKind';
 import { WorkShares } from './WorkShares';
 
@@ -120,6 +120,7 @@ export class LaborAllocator {
       help: world.help ?? null,
       rally: world.rally ?? false,
       digging: world.digging ?? false,
+      squads: world.squads?.size ?? 0,
     });
     return plan;
   }
@@ -137,10 +138,10 @@ export class LaborAllocator {
     world: LaborWorld,
   ): boolean {
     if (world.sheltering) return false;
-    // A helper from the reserve the player called leaves for the rally (MS-05).
-    if (world.call?.has(agents.ids[i] ?? 0)) return false;
+    // A helper from the reserve the player put in a squad leaves for it (MS-05b).
+    if (world.squads?.has(agents.ids[i] ?? 0)) return false;
     const plan = this.crewPlan(colony, world);
-    if (!this.goesOut(agents, i, plan.outside, world.bioMs)) return false;
+    if (!this.goesOut(agents, i, plan.outside, world.bioMs, world.squads)) return false;
     this.#countOut(agents, i);
     const k = WORK_INDEX[work];
     return (this.#out[k] ?? 0) < plan.work(k);
@@ -151,8 +152,14 @@ export class LaborAllocator {
    * (`bioNow`: biological time): with the species' rising curves, the oldest. Ties: the older,
    * then the lower id.
    */
-  goesOut(agents: AntAgents, i: number, cap: number, bioNow = 0): boolean {
-    return this.#order.among(agents, i, cap, bioNow, false);
+  goesOut(
+    agents: AntAgents,
+    i: number,
+    cap: number,
+    bioNow = 0,
+    squads: SquadMembers | null = null,
+  ): boolean {
+    return this.#order.among(agents, i, cap, bioNow, false, squads);
   }
 
   /**
@@ -190,8 +197,8 @@ export class LaborAllocator {
     if (agents.caste(i) !== 'worker') return false;
     const now = world.bioMs ?? 0;
     const plan = this.crewPlan(colony, world);
-    if (this.goesOut(agents, i, plan.outside, now)) return false;
-    return this.#order.among(agents, i, plan.nurses, now, true);
+    if (this.goesOut(agents, i, plan.outside, now, world.squads)) return false;
+    return this.#order.among(agents, i, plan.nurses, now, true, world.squads);
   }
 
   /**
@@ -209,9 +216,14 @@ export class LaborAllocator {
   ): Choice {
     this.#chosen = null;
     const plan = this.crewPlan(colony, world);
-    if (!this.goesOut(agents, i, plan.outside, bioNow)) {
+    const { squads } = world;
+    // A squad rests in the nest, whoever is the oldest or the youngest in it (MS-05b).
+    if (squads?.has(agents.ids[i] ?? 0)) return CHOICE_NEST;
+    if (!this.goesOut(agents, i, plan.outside, bioNow, squads)) {
       // Inside: the youngest nurse, as many as the split has (M2-02, M2-07f).
-      return this.#order.among(agents, i, plan.nurses, bioNow, true) ? CHOICE_NURSE : CHOICE_NEST;
+      return this.#order.among(agents, i, plan.nurses, bioNow, true, squads)
+        ? CHOICE_NURSE
+        : CHOICE_NEST;
     }
     this.#countOut(agents, i);
     // The scouting share keeps scouting even while the others work.

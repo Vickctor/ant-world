@@ -1,0 +1,144 @@
+import { SquadController } from '@application/controllers/SquadController';
+import { SquadPresenter } from '@application/presenters/SquadPresenter';
+import type { SimulationPort } from '@application/SimulationPort';
+import type { SquadInfo } from '@application/squadsInfo';
+import type { DomainEvent } from '@domain/core/DomainEvent';
+import type { Command } from '@domain/sim/Command';
+import { describe, expect, it } from 'vitest';
+import { fakePort } from '../../support/fakePort';
+
+const AIM = { radiusMm: 25, foodReachMm: 12, startCount: 15 };
+const APPLE = { id: 4, kind: 'apple', x: 50, z: 50, spoiled: false, left: 1 };
+const SQUAD: SquadInfo = {
+  slot: 1,
+  x: 1,
+  z: 2,
+  radiusMm: 25,
+  food: null,
+  members: [7, 8, 9],
+  arrived: 1,
+  loads: 0,
+  rest: null,
+};
+
+function setup(free = 20, squads: SquadInfo[] = []) {
+  const answers = {
+    Squads: { version: 0, free, squads },
+    Food: { items: [APPLE, { ...APPLE, id: 5, x: 0, spoiled: true }] },
+    Time: { wallMs: 0 },
+  };
+  const sent: Command[] = [];
+  const listeners = new Map<string, (event: DomainEvent) => void>();
+  const port = {
+    ...fakePort(answers),
+    send: (command: Command) => void sent.push(command),
+    on: (type: string, listener: (event: DomainEvent) => void) => {
+      listeners.set(type, listener);
+      return () => {};
+    },
+  } as unknown as SimulationPort;
+  const controller = new SquadController(port, AIM);
+  const presenter = new SquadPresenter(port, controller, { most: 3, toldMs: 15_000 });
+  presenter.refresh();
+  const emit = (event: DomainEvent) => {
+    listeners.get(event.type)?.(event);
+    presenter.refresh();
+  };
+  return { answers, sent, controller, presenter, emit, model: () => presenter.getSnapshot() };
+}
+
+describe('forming a squad', () => {
+  it('plans one to the food clicked, and sends as many ants as the player said', () => {
+    const { controller, sent, model } = setup();
+    expect(controller.aimAtFood(0, 50)).toBe(false);
+    expect(controller.aimAtFood(58, 50)).toBe(true);
+    expect(model()).toMatchObject({ planned: 'apple', free: 20, count: 15 });
+    controller.setCount(7);
+    controller.form(model().count);
+    expect(sent).toEqual([{ type: 'FormSquad', x: 50, z: 50, foodId: 4, count: 7 }]);
+    expect(model().planned).toBeNull();
+  });
+
+  it('plans one to a bare place with the tool, and can be given up', () => {
+    const { controller, sent, model } = setup();
+    controller.arm();
+    expect(model().armed).toBe(true);
+    controller.aimAt(-30, 10);
+    expect(model()).toMatchObject({ armed: false, planned: 'place' });
+    controller.putAway();
+    expect(model().planned).toBeNull();
+    expect(sent).toEqual([]);
+  });
+
+  it('never offers more ants than are free, and says when there can be no more squads', () => {
+    const few = setup(3);
+    few.controller.aimAtFood(50, 50);
+    expect(few.model()).toMatchObject({ count: 3, full: false });
+    const all = [1, 2, 3].map((slot) => ({ ...SQUAD, slot }));
+    expect(setup(3, all).model().full).toBe(true);
+  });
+});
+
+describe('commanding a squad', () => {
+  it('sends the selected one to every place clicked, until it is let go', () => {
+    const { controller, sent, model } = setup(20, [SQUAD, { ...SQUAD, slot: 2, members: [4] }]);
+    expect(controller.squadOf(4)).toBe(2);
+    expect(controller.sendTo(5, 5)).toBe(false);
+    controller.select(2);
+    expect(model().squads.map(({ selected }) => selected)).toEqual([false, true]);
+    expect(controller.sendTo(-30, 10)).toBe(true);
+    expect(controller.sendTo(52, 50)).toBe(true);
+    expect(sent).toEqual([
+      { type: 'SendSquad', slot: 2, x: -30, z: 10, foodId: null },
+      { type: 'SendSquad', slot: 2, x: 50, z: 50, foodId: 4 },
+    ]);
+    controller.putAway();
+    expect(controller.sendTo(5, 5)).toBe(false);
+  });
+
+  it('lets go of one that is no more', () => {
+    const { controller, answers, sent } = setup(20, [SQUAD]);
+    controller.select(1);
+    answers.Squads = { ...answers.Squads, squads: [] };
+    expect(controller.selected).toBeNull();
+    expect(controller.sendTo(5, 5)).toBe(false);
+    expect(sent).toEqual([]);
+  });
+
+  it('says what each does', () => {
+    const doing = (over: Partial<SquadInfo>) =>
+      setup(1, [{ ...SQUAD, ...over }]).model().squads[0]?.doing;
+    expect(doing({})).toBe('going');
+    expect(doing({ arrived: 3 })).toBe('guarding');
+    expect(doing({ food: 'apple', arrived: 0 })).toBe('going');
+    expect(doing({ food: 'apple' })).toBe('hauling');
+    expect(doing({ arrived: 3, rest: 'night' })).toBe('night');
+  });
+
+  it('keeps the cards while nothing changes', () => {
+    const { answers, presenter, model } = setup(1, [SQUAD]);
+    const before = model().squads;
+    answers.Squads = { ...answers.Squads, squads: [{ ...SQUAD }] };
+    presenter.refresh();
+    expect(model().squads).toBe(before);
+  });
+});
+
+describe('the squads’ news', () => {
+  it('tells how one ended for a while, then goes quiet', () => {
+    const { answers, emit, presenter, model } = setup();
+    emit({ type: 'SquadEnded', slot: 2, reason: 'done', loads: 12 });
+    expect(model().ended).toEqual({ slot: 2, reason: 'done', loads: 12 });
+    answers.Time.wallMs = 15_000;
+    presenter.refresh();
+    expect(model().ended).toBeNull();
+  });
+
+  it('says why an order was refused, until the next plan', () => {
+    const { emit, controller, model } = setup();
+    emit({ type: 'CommandRejected', command: 'SendSquad', reason: 'avoided' } as DomainEvent);
+    expect(model().rejection).toBe('avoided');
+    controller.aimAtFood(50, 50);
+    expect(model().rejection).toBeNull();
+  });
+});

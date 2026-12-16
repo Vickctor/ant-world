@@ -32,7 +32,6 @@ import { ObservationAnswers, type ObservationDay } from './queries/observationAn
 import { FavouriteAnswers, queenInfo } from './queries/queenAnswers';
 import type { UpgradeAnswers } from './queries/upgradeAnswers';
 import { WeatherAnswers, type WeatherParts } from './queries/weatherAnswers';
-import { type RallyInfo, rallyInfo } from './rallyInfo';
 import type { SaveSource } from './SaveService';
 import type { SimulationDriver } from './SimulationDriver';
 import type {
@@ -46,6 +45,7 @@ import type {
   SimulationPort,
 } from './SimulationPort';
 import type { SnapshotBuffer } from './SnapshotBuffer';
+import { type SquadAnswers, squadAnswers } from './squadsInfo';
 
 /** What the port answers from besides the simulation; the measurement scene has fewer. */
 export interface LocalPortParts {
@@ -102,6 +102,7 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
   readonly #gauges = new GaugeAnswers();
   readonly #favourites = new FavouriteAnswers(JOURNAL_BALANCE.favourites);
   readonly #upgrades: UpgradeAnswers | null;
+  readonly #squads: SquadAnswers | null;
   readonly #losses: LossesParts | null;
   readonly #moistureParts: LocalPortParts['moisture'];
   #moisture: MoistureInfo | null = null;
@@ -133,6 +134,7 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
     this.#brood = new BroodAnswers(parts.brood ?? null);
     this.#losses = parts.losses ?? null;
     this.#upgrades = parts.upgrades ?? null;
+    this.#squads = squadAnswers(simulation, parts.labor);
     this.#digging = parts.digging ?? null;
     this.#mound = parts.mound ?? null;
     this.#chambers = parts.chambers ?? null;
@@ -212,8 +214,8 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
         return this.#directivesInfo();
       case 'Marks':
         return this.#marksInfo();
-      case 'Rally':
-        return this.#rallyInfo();
+      case 'Squads':
+        return this.#squads?.info() ?? null;
       case 'Digging':
       case 'Mound':
         return this.#soilInfo(query.type);
@@ -343,9 +345,19 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
     const help = helpOf(this.#simulation.chronicle.gauges);
     const workers = this.#simulation.colony?.population.countBy('worker') ?? 0;
     const old = this.#directives;
-    const same = old?.version === shares.version && this.#directivesWorkers === workers;
+    const inSquads = this.#simulation.squads?.size ?? 0;
+    const same =
+      old?.version === shares.version &&
+      old.inSquads === inSquads &&
+      this.#directivesWorkers === workers;
     if (!same || this.#directivesShift !== shift || old.help !== help) {
-      this.#directives = { version: shares.version, shares: shares.crewOf(workers), shift, help };
+      this.#directives = {
+        version: shares.version,
+        shares: shares.crewOf(workers),
+        inSquads,
+        shift,
+        help,
+      };
       this.#directivesWorkers = workers;
       this.#directivesShift = shift;
     }
@@ -362,13 +374,6 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
       };
     }
     return this.#marks;
-  }
-
-  #rallyInfo(): RallyInfo | null {
-    const { rally, colony, shares, food, clock } = this.#simulation;
-    if (!rally || !colony || !shares) return null;
-    const free = shares.crewOf(colony.population.countBy('worker')).reserve;
-    return rallyInfo(rally, free, food, clock.worldMs);
   }
 
   #foodInfo(): FoodInfo | null {

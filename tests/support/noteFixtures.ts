@@ -27,7 +27,7 @@ export function noteState(
     colony: testColony(1, 1, options.workers ?? 12),
     shares: new WorkShares(outsideSplit(40, 40, 20)),
     temporary: new TemporaryDirectives(null),
-    rally: null,
+    squads: null,
     weather: new Weather(
       {
         slot: SLOT,

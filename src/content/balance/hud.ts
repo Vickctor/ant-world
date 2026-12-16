@@ -20,6 +20,6 @@ export const HUD_BALANCE = {
    * slows it once, and again only after a garden day without one.
    */
   slowDown: { toldMs: 12_000, famineOverMs: 86_400_000 },
-  /** How a rally ended is told this long (MS-05). */
-  rallyEnded: { toldMs: 15_000 },
+  /** How a squad ended is told this long (MS-05b). */
+  squadEnded: { toldMs: 15_000 },
 } as const;

@@ -27,7 +27,7 @@ Kapcsolódó dokumentumok:
 | Közönség | Gyerekek, casual játékosok, hangyák iránt érdeklődők; 3–6 évestől felfelé, nem gyerekes, de érthető szövegekkel |
 | MVP | Élő kert és fészek, kolónia-életciklus, irányítás, gyorsítható idő, felderítés, csapatparancsok, vadászat, pókok, felszíni építés, kertrészek, fejlesztési ágak, küldetések, nászrepülés, egyszerű hangya-mód, időjárás, évszakok és telelés, mentés, alap hangok. A többi ragadozó, a teljes hangya-mód és a játékos-ásás az MVP után |
 | Színtér | Kb. 1 × 1 m-es kertfolt a gyep szélén (a méretet az MS-02 mérése véglegesíti), körülötte megnyitható kertrészek; felszíni fő nézet és váltható függőleges fészekszelet |
-| A játékos szerepe | A kolónia akarata, közvetlen parancsokkal: munkamegosztás, gyülekező, feromonút, riadók, őrhelyek, kamra- és építményjelölés, lárvaetetés, fejlesztések. Kívülről nem avatkozik be |
+| A játékos szerepe | A kolónia akarata, közvetlen parancsokkal: munkamegosztás, osztagok, feromonút, riadók, őrhelyek, kamra- és építményjelölés, lárvaetetés, fejlesztések. Kívülről nem avatkozik be |
 | Világ | Az élelem, a zsákmány, az időjárás, a ragadozók és a nagy események maguktól, véletlenszerűen jönnek; az élelem és a veszély csak felderítve látszik; állandó forrás a levéltetű-telepek |
 | Fejlődés | 15–20 valósághű fejlesztés négy ágban (gazdaság, védelem, vadászat, fészek): mindegyik egy valódi hangyaviselkedés vagy építmény, amit a hangyák a Többletből, idővel valósítanak meg; egy ágban haladva a többi drágul. Küldetések vezetnek végig |
 | Cél és tét | Győzelem a nászrepülés, feltételekhez kötve (létszám és érett királynő, tartós készletbőség, fejlesztések és nevelőkamra, megfelelő időjárás), nem a naptárhoz; utána a kolónia tovább játszható. Vereség a királynő elvesztése |
@@ -95,7 +95,7 @@ A stratégiai parancsok ([ADR-0060](adr/0060-strategiai-irany-a-kert-mint-ellenf
 | --- | --- |
 | Sebesség | Szünet, 1×, 5×, 20×; szünetben is adhatsz parancsot, nagy eseménynél a játék 1×-re lassít |
 | Felderítés | Az élelem, a zsákmány és a ragadozó csak akkor látszik, ha felderítő megtalálta; a felderítők aránya ezért valódi döntés |
-| Gyülekező | Egy helyre vagy élelemre kattintasz, és megadod, hány szabad hangya menjen (MS-05, [ADR-0063](adr/0063-gyulekezo-a-szabad-hangyakbol.md)); hogy melyik, azt a kolónia választja ki. Legfeljebb egy kerti óráig maradnak, és visszahívhatók. Egy kedvenc hangya a csapat élére állítható |
+| Osztagok | Egy helyre vagy élelemre kattintasz, és megadod, hány szabad hangya menjen; hogy melyik, azt a kolónia választja ki. Legfeljebb három osztagod lehet: kijelölöd (tag, zászló vagy kártya), és a következő kattintás a célja. Addig él, amíg fel nem oszlatod, vagy el nem fogy, amiért küldted (MS-05, MS-05b, [ADR-0064](adr/0064-osztagok-a-szabad-hangyakbol.md)). Egy kedvenc hangya az osztag élére állítható |
 | Feromonút | A felszínre rajzolt út, amit a hangyák követnek; elhalványul, ha nem járnak rajta, és az eső elmossa |
 | Riadók | Mindenki haza; mindenki ide; a bejárat lezárása; a fiókák mentése. Mindegyik lehűlési idővel |
 | Őrség | Új munkakör a munkamegosztásban, kijelölhető őrhelyekkel (bejárat, tetűtelep, út) |
@@ -325,7 +325,7 @@ A fajok csak színben, arányokban és adatokban térnek el; mindegyik ugyanarra
 
 ## Hangya-mód
 
-**Egyszerű változat az MVP-ben** ([ADR-0060](adr/0060-strategiai-irany-a-kert-mint-ellenfel.md), MS-27): egy kiválasztott hangyát kattintással irányítasz, követő kamerával. Falatot cipel, levéltetvet fej, csatlakozik egy gyülekezőhöz. Ásás, WASD és a falon járó kamera nincs benne.
+**Egyszerű változat az MVP-ben** ([ADR-0060](adr/0060-strategiai-irany-a-kert-mint-ellenfel.md), MS-27): egy kiválasztott hangyát kattintással irányítasz, követő kamerával. Falatot cipel, levéltetvet fej, csatlakozik egy osztaghoz. Ásás, WASD és a falon járó kamera nincs benne.
 
 **A teljes változat (MVP után):**
 
@@ -389,7 +389,7 @@ flowchart LR
   M1["M1 · Élő kert<br/>kert és szelet, kolónia, kijelölés,<br/>állapot, élelem, gyűjtés, irányítás,<br/>időjárás, napszak"]
   M2["M2 · Kolónia, idő, fejlődés<br/>életciklus, dajkálás, nehézség,<br/>mentés, távollét, döntési jegyzetek,<br/>bélyegzők, megfigyelések, krónika,<br/>királynő-oldal, statisztika, fejlesztések"]
   M3["M3 · Ásó kolónia<br/>ásás, kamrajelölés,<br/>fészeképítész, építmények,<br/>kamra-adatlap, földkupac"]
-  MS["MS · Stratégia<br/>sebesség, nagyobb kert, felderítés,<br/>gyülekező, feromonút, riadók,<br/>vadászat, pókok, őrség,<br/>felszíni építés, kertrészek,<br/>fejlesztési ágak, küldetések,<br/>nászrepülés, egyszerű hangya-mód"]
+  MS["MS · Stratégia<br/>sebesség, nagyobb kert, felderítés,<br/>osztagok, feromonút, riadók,<br/>vadászat, pókok, őrség,<br/>felszíni építés, kertrészek,<br/>fejlesztési ágak, küldetések,<br/>nászrepülés, egyszerű hangya-mód"]
   M4["M4 · Évszakok és alapítás<br/>valós naptár, telelés, téli tennivalók,<br/>kezdés a dátum szerint, bevezető"]
   M5["M5 · MVP-csiszolás<br/>hang, PWA, felület,<br/>teljesítménykapu"]
   MVP{{"MVP · v0.1.0"}}

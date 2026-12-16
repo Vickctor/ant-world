@@ -17,8 +17,8 @@ import type { SavedShift } from '../notes/TemporaryDirectives';
 import type { SavedStamps } from '../progress/MilestoneTracker';
 import type { SavedObservations } from '../progress/ObservationLog';
 import type { SavedProjects } from '../projects/ColonyProjects';
-import type { RallyData } from '../rally/RallyCall';
 import type { SoilMaterialId } from '../soil/SoilMaterial';
+import type { SquadData } from '../squad/Squad';
 import type { SavedDay } from '../time/DayCycle';
 import type { GamePhase } from '../time/GamePhase';
 import type { SavedAphids } from '../world/AphidColony';
@@ -34,7 +34,7 @@ import type { SystemTiming } from './SystemScheduler';
  * refused (ADR-0018). Raising it needs a migration and a golden save of the old version
  * (`tests/golden-saves`).
  */
-export const SAVE_SCHEMA_VERSION = 30;
+export const SAVE_SCHEMA_VERSION = 31;
 
 /**
  * The whole model as plain data: what `serialize` writes and `hydrate` reads. Typed arrays
@@ -77,8 +77,8 @@ export interface SavedDirectives {
   readonly crew: ShareTable | null;
   /** A decision note's shift while it lasts (schema 16, M2-06b). */
   readonly shift: SavedShift | null;
-  /** The player's rally while it runs (schema 30, MS-05). */
-  readonly rally: RallyData | null;
+  /** The player's squads (schema 31, MS-05b; one rally in schema 30). */
+  readonly squads: readonly SquadData[];
 }
 
 export interface SavedTime {

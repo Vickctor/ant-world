@@ -1,0 +1,43 @@
+import type { SimState } from '../sim/SimState';
+import type { SimSystem, SystemContext } from '../sim/SimSystem';
+import { ECONOMY_PERIOD_MS } from '../sim/timing';
+import type { Squad, SquadOrder } from './Squad';
+import type { SquadEndReason } from './Squads';
+
+/**
+ * Ends the player's squads (MS-05b, ADR-0064) whose food is gone or who have no ant left; the
+ * ants then go home with what they carry. The others stay together, in rain, at night and
+ * while the player is away too. Runs before the work, which reads them.
+ */
+export class SquadSystem implements SimSystem {
+  readonly id = 'squads';
+  readonly periodMs = ECONOMY_PERIOD_MS;
+
+  update({ state, events }: SystemContext): void {
+    const squads = state.squads;
+    if (!squads || squads.list.length === 0) return;
+    const population = state.colony?.population;
+    squads.keep((id) => (population?.byId(id) ?? null) !== null);
+    const night = state.day?.nightRest ?? false;
+    for (let k = squads.list.length - 1; k >= 0; k--) {
+      const squad = squads.list[k];
+      if (!squad) continue;
+      if (!night) squad.nightOver();
+      const reason = over(state, squad);
+      if (!reason) continue;
+      events.emit({ type: 'SquadEnded', slot: squad.slot, reason, loads: squad.loads });
+      squads.end(squad);
+    }
+  }
+}
+
+function over(state: SimState, squad: Squad): SquadEndReason | null {
+  if (squad.size === 0) return 'lost';
+  return foodGone(state, squad.order) ? 'done' : null;
+}
+
+function foodGone(state: SimState, { item }: SquadOrder): boolean {
+  if (item === null) return false;
+  const food = state.food?.byId(item) ?? null;
+  return !food || food.eaten || food.spoiled;
+}

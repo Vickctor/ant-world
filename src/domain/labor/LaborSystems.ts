@@ -69,7 +69,8 @@ export class NpcSystem implements SimSystem {
     // Rain keeps the ants in (M1-09); so does the midday rest in drought or heat, and at night
     // fewer go out, while the ants follow the time of day (M1-12); and a note's answer (M2-06b).
     ctx.sheltering = this.#shelter?.keepsIn(state) ?? false;
-    ctx.call = state.rally;
+    ctx.squads = state.squads;
+    if (state.squads) state.squads.sheltering = ctx.sheltering;
     ctx.rally = directives?.rally(state) ?? false;
     // Without a marked place to dig the diggers rest in the nest (M3-01).
     ctx.digging = hasDigWork(state);
@@ -118,7 +119,7 @@ export class LaborPlanSystem implements SimSystem {
   }
 
   update(context: SystemContext): void {
-    const { food, aphids, marks, colony, rally } = context.state;
+    const { food, aphids, marks, colony, squads } = context.state;
     // What lies in the nest to carry out: its waste and its dead (M2-03).
     if (colony) this.#planner.lookAt(colony);
     const dig = this.#dig;
@@ -127,7 +128,7 @@ export class LaborPlanSystem implements SimSystem {
     const front = dig ? dig.frontCount : 0;
     if (food) {
       const litterMg = colony?.litterMg ?? 0;
-      this.#planner.update(this.#labor.jobs, food, aphids, marks, litterMg, front, rally);
+      this.#planner.update(this.#labor.jobs, food, aphids, marks, litterMg, front, squads);
     }
   }
 }

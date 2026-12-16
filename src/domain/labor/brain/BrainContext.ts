@@ -1,7 +1,7 @@
 import type { BroodStage } from '../../colony/Brood';
 import type { Colony } from '../../colony/Colony';
 import type { EventSink } from '../../core/DomainEvent';
-import type { RallyCall } from '../../rally/RallyCall';
+import type { Squads } from '../../squad/Squads';
 import type { AphidColonies } from '../../world/AphidColony';
 import type { MarkRegistry } from '../../world/MarkRegistry';
 import type { SurfaceFood } from '../../world/SurfaceFood';
@@ -23,7 +23,7 @@ export interface BrainBalance {
     readonly markSpread: number;
     readonly avoidRedraws: number;
   };
-  /** At a rally's place, how long an ant waits before it looks again (ms, MS-05). */
+  /** At a squad's place, how long an ant waits before it looks again (ms, MS-05). */
   readonly rally: { readonly waitMs: readonly [number, number] };
   readonly tend: {
     readonly roundMs: number;
@@ -71,8 +71,8 @@ export interface BrainContext {
   /** The player's split of the outside work and marks on the garden (M1-08), if any. */
   shares: WorkShares | null;
   marks: MarkRegistry | null;
-  /** The player's rally (MS-05): its ants go there before anything else. */
-  call: RallyCall | null;
+  /** The player's squads (MS-05b): their ants go where they are sent before anything else. */
+  squads: Squads | null;
   /**
    * The weather keeps the ants in (rain, M1-09), or the midday rest in drought or heat (M1-12):
    * those outside go home.

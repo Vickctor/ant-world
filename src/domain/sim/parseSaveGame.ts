@@ -5,8 +5,8 @@ import { isCrewTable, isShareTable } from '../labor/WorkShares';
 import { parseDigging } from '../nest/parseSavedDigging';
 import { parseShift } from '../notes/parseSavedShift';
 import { parseProgress } from '../progress/parseSavedProgress';
-import { parseRally } from '../rally/parseSavedRally';
 import { AIR, type SoilMaterialTable } from '../soil/SoilMaterial';
+import { parseSquads } from '../squad/parseSavedSquads';
 import { isGamePhase } from '../time/GamePhase';
 import { isValidBioScaleOverride, isValidWorldScaleOverride } from '../time/TimeController';
 import { isMarkKind, type MarkData, type SavedMarks } from '../world/MarkRegistry';
@@ -85,7 +85,7 @@ function parseDirectives(raw: unknown): SavedDirectives | null {
     workShares: { ...directives.workShares },
     crew: crew && { ...crew },
     shift: parseShift(directives.shift),
-    rally: parseRally(directives.rally),
+    squads: parseSquads(directives.squads),
   };
 }
 

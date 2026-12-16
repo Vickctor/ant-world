@@ -9,8 +9,8 @@ import type { NestDigging } from '../nest/NestDigging';
 import type { TemporaryDirectives } from '../notes/TemporaryDirectives';
 import type { MilestoneTracker } from '../progress/MilestoneTracker';
 import type { ObservationLog } from '../progress/ObservationLog';
-import type { RallyCall } from '../rally/RallyCall';
 import type { VoxelGrid } from '../soil/VoxelGrid';
+import type { Squads } from '../squad/Squads';
 import type { DayCycle } from '../time/DayCycle';
 import type { GameClock } from '../time/GameClock';
 import type { TimeController } from '../time/TimeController';
@@ -49,8 +49,8 @@ export interface SimState {
   readonly shares: WorkShares | null;
   /** The shift a decision note's answer set going (M2-06b); null without a colony. */
   readonly temporary: TemporaryDirectives | null;
-  /** The player's rally (MS-05); null without a colony. */
-  readonly rally: RallyCall | null;
+  /** The player's squads (MS-05b); null without a colony. */
+  readonly squads: Squads | null;
   /** The player's marks on the garden (M1-08); null where there is no garden. */
   readonly marks: MarkRegistry | null;
   /** The player's marked digging and the soil carried out (M3-01); null without a colony. */

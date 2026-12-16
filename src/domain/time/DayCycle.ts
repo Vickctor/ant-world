@@ -181,6 +181,11 @@ export class DayCycle implements Hashable {
     return this.#middayRest;
   }
 
+  /** Whether the ants rest for the night (MS-05b), not for the midday heat. */
+  get nightRest(): boolean {
+    return this.#resting && !this.#middayRest;
+  }
+
   /** Whether the ants in the nest doze between their strolls (night or the midday rest). */
   get resting(): boolean {
     return this.#resting;

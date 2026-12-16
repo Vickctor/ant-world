@@ -26,7 +26,6 @@ import { NO_DIG_HANDLERS } from '@domain/nest/digCommandHandlers';
 import { NO_NOTE_HANDLERS } from '@domain/notes/noteCommandHandlers';
 import { NO_OBSERVATION_HANDLERS } from '@domain/progress/observationCommandHandlers';
 import { PROGRESS_COMMAND_HANDLERS } from '@domain/progress/progressCommandHandlers';
-import { NO_RALLY_HANDLERS } from '@domain/rally/rallyCommandHandlers';
 import { CommandProcessor } from '@domain/sim/CommandProcessor';
 import { Simulation } from '@domain/sim/Simulation';
 import { SystemScheduler } from '@domain/sim/SystemScheduler';
@@ -35,6 +34,7 @@ import { buildNestGrid, depthToY } from '@domain/soil/NestBlueprint';
 import { SoilMaterialTable } from '@domain/soil/SoilMaterial';
 import { soilCommandHandlers } from '@domain/soil/soilCommandHandlers';
 import type { VoxelGrid } from '@domain/soil/VoxelGrid';
+import { NO_SQUAD_HANDLERS } from '@domain/squad/squadCommandHandlers';
 import { NO_DAY_HANDLERS } from '@domain/time/dayCommandHandlers';
 import { GameClock } from '@domain/time/GameClock';
 import { TimeController } from '@domain/time/TimeController';
@@ -169,7 +169,7 @@ export class SpikeWorld {
         labor: null,
         shares: null,
         temporary: null,
-        rally: null,
+        squads: null,
         marks: null,
         digging: null,
         mound: null,
@@ -192,7 +192,7 @@ export class SpikeWorld {
         ...NO_DAY_HANDLERS,
         ...WORK_SHARE_COMMAND_HANDLERS,
         ...NO_GARDEN_MARK_HANDLERS,
-        ...NO_RALLY_HANDLERS,
+        ...NO_SQUAD_HANDLERS,
         ...NO_DIG_HANDLERS,
         ...NO_NOTE_HANDLERS,
         ...PROGRESS_COMMAND_HANDLERS,

@@ -33,14 +33,23 @@ export class SelectionController {
    * model checks what the ant is doing at the tick's boundary.
    */
   select(id: number): void {
-    const known = this.#meet(id);
+    const known = this.look(id);
     // A body nobody remembers has no card: there is nothing to pick.
     if (known === null) return;
-    if (known) this.#port.send({ type: 'RecordObservation', antId: id });
     if (this.#selected === id && this.#following === known) return;
     this.#selected = id;
     this.#following = known;
     this.#changed();
+  }
+
+  /**
+   * A click on ant `id` that does not pick it (MS-05b: it takes command of its squad). The
+   * colony gets to know the ant and tries the open observations as with any click.
+   */
+  look(id: number): boolean | null {
+    const known = this.#meet(id);
+    if (known) this.#port.send({ type: 'RecordObservation', antId: id });
+    return known;
   }
 
   /**

@@ -1,6 +1,6 @@
 # ADR-0063: Gyülekező a szabad hangyákból, és a vadászat előrehozása
 
-- **Állapot:** Elfogadva (MS-05; részben felülírja: [ADR-0060](0060-strategiai-irany-a-kert-mint-ellenfel.md), a lépések sorrendje és a csapatméret)
+- **Állapot:** Elfogadva (MS-05; részben felülírja: [ADR-0060](0060-strategiai-irany-a-kert-mint-ellenfel.md), a lépések sorrendje és a csapatméret; az egyetlen, egyórás gyülekezőt felülírja: [ADR-0064](0064-osztagok-a-szabad-hangyakbol.md))
 - **Dátum:** 2026-12-16
 
 ## Kontextus
