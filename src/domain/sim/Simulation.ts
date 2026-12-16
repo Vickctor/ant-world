@@ -9,6 +9,7 @@ import type { Chronicle } from '../journal/Chronicle';
 import type { ChronicleRecorder } from '../journal/ChronicleRecorder';
 import type { WorkShares } from '../labor/WorkShares';
 import type { TemporaryDirectives } from '../notes/TemporaryDirectives';
+import type { PreyHerd } from '../prey/PreyHerd';
 import type { MilestoneTracker } from '../progress/MilestoneTracker';
 import type { ObservationLog } from '../progress/ObservationLog';
 import type { RallyCall } from '../rally/RallyCall';
@@ -112,6 +113,11 @@ export class Simulation {
   /** The player's rally, for queries (MS-05). */
   get rally(): RallyCall | null {
     return this.#state.rally;
+  }
+
+  /** The garden's living insects, for queries (MS-08). */
+  get prey(): PreyHerd | null {
+    return this.#state.prey;
   }
 
   /** The player's marks on the garden, for queries (M1-08). */
@@ -271,6 +277,7 @@ export class Simulation {
     }
     // Only a running rally, as with the shift (MS-05).
     if (state.rally?.active) hasher.add(state.rally);
+    hashPrey(hasher, state);
     hashDigging(hasher, state);
     if (state.weather) {
       hasher.add(state.weather);
@@ -289,6 +296,11 @@ export class Simulation {
     }
     return hasher.digest();
   }
+}
+
+/** The insects, once the garden has been looked at: older saves hash as before (MS-08). */
+function hashPrey(hasher: StateHasher, state: SimState): void {
+  if (state.prey && state.prey.lastSlot !== null) hasher.add(state.prey);
 }
 
 /** The digging, the dug chambers and the mound, where the game has them (M3-01 … M3-02). */

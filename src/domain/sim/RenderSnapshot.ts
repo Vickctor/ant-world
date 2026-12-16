@@ -12,7 +12,7 @@ export const SNAPSHOT_VISUAL_BYTES = 4;
  * Animation clips the model asks for, by their place in ANT_CLIPS; the view maps them to its
  * bone table (docs/ASSETS.md "Klipek"). Walking with a load (M1-07), handing food over in the
  * nest, and tending aphids or drinking from a drop; dozing in the nest (M1-12); the queen
- * laying (M2-01); a dead ant's body (M2-03).
+ * laying (M2-01); a dead ant's body (M2-03); a caterpillar rolled up (MS-08).
  */
 export const ANT_CLIPS = [
   'idle',
@@ -23,6 +23,7 @@ export const ANT_CLIPS = [
   'rest',
   'lay',
   'dead',
+  'curl',
 ] as const;
 export type AntClip = (typeof ANT_CLIPS)[number];
 export const ANT_CLIP_IDLE = 0;
@@ -35,6 +36,8 @@ export const ANT_CLIP_REST = 5;
 export const ANT_CLIP_LAY = 6;
 /** A body lying still (M2-03); a model without the clip shows it dozing. */
 export const ANT_CLIP_DEAD = 7;
+/** A startled caterpillar (MS-08); a model without the clip rests. */
+export const ANT_CLIP_CURL = 8;
 
 /** The caste byte of `antVisual`: the caste's place in CASTES. */
 export function snapshotCaste(caste: Caste): number {

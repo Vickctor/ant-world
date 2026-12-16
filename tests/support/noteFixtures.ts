@@ -28,6 +28,7 @@ export function noteState(
     shares: new WorkShares(outsideSplit(40, 40, 20)),
     temporary: new TemporaryDirectives(null),
     rally: null,
+    prey: null,
     weather: new Weather(
       {
         slot: SLOT,

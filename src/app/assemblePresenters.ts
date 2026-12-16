@@ -4,6 +4,7 @@ import { ChamberController } from '@application/controllers/ChamberController';
 import { ColonyController } from '@application/controllers/ColonyController';
 import { DebugController } from '@application/controllers/DebugController';
 import { DigController } from '@application/controllers/DigController';
+import { PreyController } from '@application/controllers/PreyController';
 import { RallyController } from '@application/controllers/RallyController';
 import { SelectionController } from '@application/controllers/SelectionController';
 import { SettingsController } from '@application/controllers/SettingsController';
@@ -33,6 +34,7 @@ import { HudPresenter } from '@application/presenters/HudPresenter';
 import { LossesDebugPresenter } from '@application/presenters/LossesDebugPresenter';
 import { ObservationsPresenter } from '@application/presenters/ObservationsPresenter';
 import { PresenterScheduler } from '@application/presenters/PresenterScheduler';
+import { PreyPresenter } from '@application/presenters/PreyPresenter';
 import { QueenPresenter } from '@application/presenters/QueenPresenter';
 import { RallyPresenter } from '@application/presenters/RallyPresenter';
 import { SettingsPresenter } from '@application/presenters/SettingsPresenter';
@@ -62,6 +64,8 @@ export interface Presenters {
   readonly viewPresenter: ViewPresenter;
   readonly selection: SelectionController;
   readonly antCard: AntCardPresenter;
+  /** The card of the insect the player clicked (MS-08). */
+  readonly prey: { readonly controller: PreyController; readonly presenter: PreyPresenter };
   /** The card of the nest chamber the player clicked (M3-02c). */
   readonly chamber: {
     readonly controller: ChamberController;
@@ -120,6 +124,7 @@ export function assemblePresenters(
   const antCard = new AntCardPresenter(port, selection);
   const chambers = new ChamberController(port);
   const chamberPresenter = new ChamberPresenter(port, chambers);
+  const prey = preyCard(port);
   const directives = new ColonyController(port, DIRECTIVES_BALANCE.marks.defaultRadiusMm);
   const settings = new SettingsController(port, platform.settings ?? null);
   const directivesPresenter = new DirectivesPresenter(port, directives, settings, {
@@ -138,7 +143,7 @@ export function assemblePresenters(
   const catchUpPresenter = new CatchUpPresenter(catchUp);
   const screen: readonly Refreshable[] = [
     ...[hud, viewPresenter, antCard, directivesPresenter, digPresenter, upgrades],
-    ...[settingsPresenter, chamberPresenter, rally],
+    ...[settingsPresenter, chamberPresenter, rally, prey.presenter],
   ];
   for (const presenter of [...screen, departures, ...Object.values(journal), catchUpPresenter]) {
     scheduler.add(presenter);
@@ -150,6 +155,7 @@ export function assemblePresenters(
     selection,
     antCard,
     chamber: { controller: chambers, presenter: chamberPresenter },
+    prey,
     directives,
     directivesPresenter,
     digging: { controller: dig, presenter: digPresenter },
@@ -161,6 +167,12 @@ export function assemblePresenters(
     catchUp: catchUpPresenter,
     journal,
   };
+}
+
+/** The card of the garden's living insects (MS-08). */
+function preyCard(port: SimulationPort): Presenters['prey'] {
+  const controller = new PreyController();
+  return { controller, presenter: new PreyPresenter(port, controller) };
 }
 
 /** The journal's pages (M2-06) and its decision notes (M2-06b). */

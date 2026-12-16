@@ -1,0 +1,87 @@
+/**
+ * The living prey of the garden (MS-08, ADR-0064): who comes, how it walks and what it does when
+ * an ant comes near. Times of coming and going are the garden's time; distances mm, speeds mm/s.
+ *
+ * Each slot brings exactly one insect, at a drawn moment within it, so two or three are about at
+ * a time (a stay of three hours over a slot of an hour and a quarter) without a cap on their
+ * number: a count that depends on the past would let an absence end differently from live play.
+ */
+export const PREY_BALANCE = {
+  slotMs: 75 * 60_000,
+  /** How long one stays, from coming in at the garden's edge to leaving by it (ms). */
+  stayMs: [150 * 60_000, 210 * 60_000],
+  /** It sets off for the edge this long before its stay is over. */
+  leaveAheadMs: 20 * 60_000,
+  kinds: {
+    /**
+     * A small ground beetle, about 4.5 mm: fast, and runs from ants (speed: estimate, well
+     * above a worker's 10–16 mm/s). That Lasius niger hunts it is a simplification.
+     */
+    beetle: {
+      weight: 32,
+      speedMmPerS: 18,
+      turnRadPerS: 7,
+      reachMm: [40, 130],
+      pauseMs: [1_500, 9_000],
+      reaction: { kind: 'flee', radiusMm: 14, calmMs: 4_000, speedMmPerS: 34 },
+    },
+    /**
+     * A young nymph of the brown marmorated stink bug; Lasius niger cuts the survival of the
+     * second and third instars by more than half (Bulgarini et al. 2021). Speed: estimate.
+     */
+    nymph: {
+      weight: 32,
+      speedMmPerS: 3,
+      turnRadPerS: 2,
+      reachMm: [20, 70],
+      pauseMs: [4_000, 20_000],
+      reaction: { kind: 'flee', radiusMm: 9, calmMs: 6_000, speedMmPerS: 5 },
+    },
+    /**
+     * A seven-spot ladybird's larva: about 1.5 mm/s on a leaf's blade, 4–5 mm/s along an edge
+     * (Marks 1977). It takes no notice of the ants, and eats the aphids; about one a day, so
+     * the plant's aphids hold out (36 instead of 60 in the long run, if nobody drives it off).
+     */
+    larva: {
+      weight: 5,
+      speedMmPerS: 3.5,
+      turnRadPerS: 2,
+      reachMm: [20, 80],
+      pauseMs: [2_000, 8_000],
+      reaction: null,
+    },
+    /**
+     * A young moth caterpillar. A larger one walks 10 mm/s; this one is a third as long and
+     * takes its time (estimate). Touched, it rolls up and lies still.
+     */
+    caterpillar: {
+      weight: 32,
+      speedMmPerS: 1.8,
+      turnRadPerS: 0.8,
+      reachMm: [15, 50],
+      pauseMs: [6_000, 30_000],
+      reaction: { kind: 'curl', radiusMm: 7, calmMs: 12_000, speedMmPerS: 0 },
+    },
+  },
+  /** How often an insect looks for ants near it. */
+  lookMs: 500,
+  /** Where they walk: off the patch's edge, and away from the nest's entrance. */
+  ground: { edgeMarginMm: 35, entranceClearMm: 45, attempts: 10 },
+  /**
+   * The ladybird larva at the aphids: it takes a share of them, so the fewer there are the
+   * longer it looks for the next, and no colony dies out of it.
+   */
+  aphids: {
+    /** It is on the plant and eating this long after it came. */
+    settleMs: 20 * 60_000,
+    /**
+     * The share of the aphids it eats in an hour (estimate from a few dozen aphids a day): about
+     * one in eight over a visit.
+     */
+    sharePerHour: 0.06,
+  },
+  /** A time step longer than this is an absence's: the insects are put where they may be by then. */
+  awayStepMs: 5_000,
+  /** Room for this many at once (the garden's own and the debug panel's). */
+  capacity: 16,
+} as const;

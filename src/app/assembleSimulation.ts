@@ -1,5 +1,7 @@
-import { LocalSimulationPort } from '@application/LocalSimulationPort';
+import { type LocalPortParts, LocalSimulationPort } from '@application/LocalSimulationPort';
+import type { BroodParts } from '@application/queries/BroodAnswers';
 import type { LossesParts } from '@application/queries/colonyAnswers';
+import type { ObservationDay } from '@application/queries/observationAnswers';
 import { UpgradeAnswers } from '@application/queries/upgradeAnswers';
 import type { SnapshotBuffer } from '@application/SnapshotBuffer';
 import { APHID_BALANCE } from '@content/balance/aphids';
@@ -27,14 +29,12 @@ import { COLONY_COMMAND_HANDLERS } from '@domain/colony/colonyCommandHandlers';
 import { ColonyHatchery } from '@domain/colony/Hatchery';
 import { NameGenerator } from '@domain/colony/NameGenerator';
 import { NestRoom } from '@domain/colony/NestRoom';
-import type { EventBus } from '@domain/core/EventBus';
-import { MS_PER_DAY } from '@domain/core/units';
+import { EventBus } from '@domain/core/EventBus';
 import type { DifficultyPolicy } from '@domain/difficulty/DifficultyPolicy';
 import { ChronicleRecorder } from '@domain/journal/ChronicleRecorder';
 import { ChronicleScribe } from '@domain/journal/ChronicleScribe';
-import type { QueenAge } from '@domain/journal/ChronicleSystem';
 import { ChronicleSystem } from '@domain/journal/ChronicleSystem';
-import { type GaugeReading, GaugeSystem } from '@domain/journal/GaugeSystem';
+import { GaugeSystem } from '@domain/journal/GaugeSystem';
 import { JOURNAL_COMMAND_HANDLERS } from '@domain/journal/journalCommandHandlers';
 import { CrewSystem } from '@domain/labor/CrewSystem';
 import { ReserveCount } from '@domain/labor/ReserveCount';
@@ -65,7 +65,7 @@ import { Hydration } from '@domain/rules/Hydration';
 import { Metabolism } from '@domain/rules/Metabolism';
 import { Privation } from '@domain/rules/Privation';
 import { PrivationPace } from '@domain/rules/PrivationPace';
-import { ageFactor, QueenLaying } from '@domain/rules/QueenLaying';
+import { QueenLaying } from '@domain/rules/QueenLaying';
 import { RuleSystem } from '@domain/rules/RuleSystem';
 import { Spoilage } from '@domain/rules/Spoilage';
 import { CommandProcessor } from '@domain/sim/CommandProcessor';
@@ -87,7 +87,9 @@ import { foodCommandHandlers } from '@domain/world/foodCommandHandlers';
 import { markCommandHandlers } from '@domain/world/markCommandHandlers';
 import { barnLumps } from './barnLumps';
 import { type ColonyWork, PELLET_MM3 } from './colonyLabor';
+import { gaugeReading, queenAge } from './journalReadings';
 import { nestAnswers } from './nestAnswers';
+import { type PreyParts, preyParts } from './preyParts';
 import { rallyCommands, rallySystem } from './rallyParts';
 import type { RestoredWorld } from './restoreWorld';
 import { liveBroodChambers, liveBroodZones, nestArchitect } from './zoneFollowers';
@@ -96,13 +98,14 @@ import { liveBroodChambers, liveBroodZones, nestArchitect } from './zoneFollower
 export interface AssembledSimulation {
   readonly simulation: Simulation;
   readonly port: LocalSimulationPort;
+  /** The garden's living insects (MS-08). */
+  readonly prey: PreyParts;
 }
 
 export interface SimulationInputs {
   readonly world: RestoredWorld;
   readonly work: ColonyWork;
   readonly snapshots: SnapshotBuffer;
-  readonly events: EventBus;
   /** The player's time zone (M1-12); without one UTC (tests). */
   readonly calendar: Calendar | undefined;
   /** The save the game continues, or null for a new game. */
@@ -110,8 +113,10 @@ export interface SimulationInputs {
 }
 
 export function assembleSimulation(inputs: SimulationInputs): AssembledSimulation {
-  const { world, work, events, saved } = inputs;
-  const state: SimState = { ...world.state, labor: work.labor };
+  const { world, work, saved } = inputs;
+  const events = new EventBus();
+  const prey = preyParts(world, work, saved);
+  const state: SimState = { ...world.state, labor: work.labor, prey: prey.herd };
   const room = new NestRoom(world.nest, COLONY_ROOM);
   const laying = new QueenLaying(BROOD_BALANCE, room, world.needs, world.rooms.brood);
   const development = broodDevelopment(world, state);
@@ -123,6 +128,7 @@ export function assembleSimulation(inputs: SimulationInputs): AssembledSimulatio
   const scheduler = new SystemScheduler(
     gameSystems({
       ...inputs,
+      prey,
       calendar,
       state,
       spawner,
@@ -135,31 +141,45 @@ export function assembleSimulation(inputs: SimulationInputs): AssembledSimulatio
   );
   // A system the save does not know yet starts at the save's clock, not at zero.
   if (saved) scheduler.restoreTimings(saved.systems, state.clock);
-  const observing = observationCommandHandlers(dealer, work.activities);
   const architect = nestArchitect(world.nest, world.materials);
   const dig = { soil: soilDrop(world, work), architect };
-  const own = { ...observing, ...rallyCommands(world.species) };
+  const own = {
+    ...observationCommandHandlers(dealer, work.activities),
+    ...rallyCommands(world.species),
+    ...prey.commands,
+  };
   const commands = commandHandlers(world.materials, spawner, occasions, own, dig);
   // While catching up, the time-away labour stands in for the walking ants (M2-05).
   const away = { npc: work.away.labor, rally: RALLY_AWAY };
   const recorder = new ChronicleRecorder(scribe, CHRONICLE_BALANCE.feastFoods);
   const simulation = new Simulation({ state, scheduler, commands, events, away, recorder });
-  const port = new LocalSimulationPort(simulation, events, {
-    snapshots: inputs.snapshots,
+  const rules = { laying, development, room };
+  const parts = portParts(inputs, rules, (worldMs) => dealer.dayOf(worldMs));
+  const port = new LocalSimulationPort(simulation, events, parts);
+  return { simulation, port, prey };
+}
+
+/** What the port answers from besides the simulation. */
+function portParts(
+  { world, work, snapshots }: SimulationInputs,
+  rules: Pick<BroodParts, 'laying' | 'development' | 'room'>,
+  observationDay: ObservationDay,
+): LocalPortParts {
+  return {
+    snapshots: snapshots,
     activities: work.activities,
     needs: world.needs,
     labor: work.labor,
     aphidSeats: work.aphidSeats,
     barnLumps: barnLumps(work.plants),
-    brood: { laying, development, room, chambers: liveBroodChambers(world.nestZones) },
+    brood: { ...rules, chambers: liveBroodChambers(world.nestZones) },
     weather: { chain: world.chain, forecastHours: WEATHER_BALANCE.forecastHours },
     moisture: moistureParts(world),
     losses: lossesParts(world.difficulty),
-    observationDay: (worldMs) => dealer.dayOf(worldMs),
+    observationDay,
     upgrades: new UpgradeAnswers(surplusLedger(world)),
     ...nestAnswers(world, work),
-  });
-  return { simulation, port };
+  };
 }
 
 /** How the young grow and hatch, faster in the sun chamber (M3-02b). */
@@ -217,6 +237,7 @@ function gameSystems(
   inputs: SimulationInputs & {
     readonly calendar: Calendar;
     readonly state: SimState;
+    readonly prey: PreyParts;
     readonly spawner: FoodSpawner;
     readonly occasions: NoteOccasions;
     readonly dealer: ObservationDealer;
@@ -230,20 +251,14 @@ function gameSystems(
     weatherSlotMs: WEATHER_BALANCE.slotMs,
     afterRainHours: WATER_BALANCE.afterRain.hours,
   });
-  const herds = new AphidSystem(APHID_BALANCE, work.tending);
+  const herds = new AphidSystem(APHID_BALANCE, work.tending, inputs.prey.hunt);
   const climate = new ClimateSystem(
     world.chain,
     WEATHER_BALANCE,
     world.moistureRules,
     MOISTURE_BALANCE,
   );
-  const daylight = new DaySystem(
-    inputs.calendar,
-    DAY_BALANCE,
-    world.species,
-    NEEDS_BALANCE.fullBioDays,
-  );
-  daylight.settle(state);
+  const daylight = daySystem(world, inputs.calendar, state);
   // The ledger's rules before the work (M2-03): an ant a rule took out of the colony frees its
   // slot in the same tick, so the ledger and the work agree at every tick's end (and in a save).
   // A note's shift ends before the work reads it (M2-06b).
@@ -268,12 +283,22 @@ function gameSystems(
     new SunChamberWorks(work.dig),
     ...work.systems,
     garden,
+    // The insects come before the aphids they eat, and walk off after (MS-08).
+    inputs.prey.arrivals,
     herds,
+    inputs.prey.system,
     stamps,
     observations,
     chronicle,
     gauges,
   ];
+}
+
+/** The time of day, set for the first step. */
+function daySystem(world: RestoredWorld, calendar: Calendar, state: SimState): DaySystem {
+  const daylight = new DaySystem(calendar, DAY_BALANCE, world.species, NEEDS_BALANCE.fullBioDays);
+  daylight.settle(state);
+  return daylight;
 }
 
 /** The rules of the colony's ledger, in their order (docs/ARCHITECTURE.md "Szabályok"). */
@@ -336,7 +361,9 @@ function commandHandlers(
   materials: SoilMaterialTable,
   spawner: FoodSpawner,
   occasions: NoteOccasions,
-  own: ReturnType<typeof observationCommandHandlers> & ReturnType<typeof rallyCommands>,
+  own: ReturnType<typeof observationCommandHandlers> &
+    ReturnType<typeof rallyCommands> &
+    PreyParts['commands'],
   dig: { readonly soil: SoilDrop; readonly architect: NestArchitect },
 ): CommandProcessor {
   return new CommandProcessor({
@@ -363,28 +390,4 @@ function commandHandlers(
 function stampGroup(id: string): StampGroup {
   for (const stamp of STAMP_BOOK) if (stamp.id === id) return stamp.group;
   return 'brood';
-}
-
-/** The queen's laying from her age alone, by the game's mode (M2-07d): for the chronicle. */
-function queenAge(world: SimulationInputs['world']): QueenAge {
-  const lay = world.species.laying;
-  const old = world.difficulty.queenAgeing ?? lay;
-  return (colony, bioMs) => {
-    const queen = colony.queen;
-    return queen ? ageFactor((bioMs - queen.bornAt) / MS_PER_DAY, lay, old) : 1;
-  };
-}
-
-/** A gauge's value as the colony card shows it (M2-07e): the meters' own arithmetic. */
-function gaugeReading(world: RestoredWorld): GaugeReading {
-  const { needs, moistureRules } = world;
-  return (state, kind) => {
-    const colony = state.colony;
-    if (!colony) return 100;
-    if (kind === 'cleanliness') return needs.cleanlinessOf(colony);
-    if (kind !== 'humidity') return needs.levelOf(colony, kind);
-    const moisture = state.moisture;
-    const home = colony.queen?.chamber ?? 0;
-    return needs.humidityOf(moisture ? moistureRules.nursery(moisture, colony.brood, home) : null);
-  };
 }

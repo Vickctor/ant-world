@@ -9,6 +9,7 @@ import { JOURNAL_COMMAND_HANDLERS } from '@domain/journal/journalCommandHandlers
 import { WORK_SHARE_COMMAND_HANDLERS } from '@domain/labor/workShareCommandHandlers';
 import { NO_DIG_HANDLERS } from '@domain/nest/digCommandHandlers';
 import { NO_NOTE_HANDLERS } from '@domain/notes/noteCommandHandlers';
+import { NO_PREY_HANDLERS } from '@domain/prey/preyCommandHandlers';
 import { NO_OBSERVATION_HANDLERS } from '@domain/progress/observationCommandHandlers';
 import { PROGRESS_COMMAND_HANDLERS } from '@domain/progress/progressCommandHandlers';
 import { NO_RALLY_HANDLERS } from '@domain/rally/rallyCommandHandlers';
@@ -51,6 +52,7 @@ export function createState(seed = 1, phase: GamePhase = 'established'): SimStat
     shares: null,
     temporary: null,
     rally: null,
+    prey: null,
     marks: null,
     digging: null,
     mound: null,
@@ -101,6 +103,7 @@ export function testCommandHandlers() {
     ...WORK_SHARE_COMMAND_HANDLERS,
     ...NO_GARDEN_MARK_HANDLERS,
     ...NO_RALLY_HANDLERS,
+    ...NO_PREY_HANDLERS,
     ...NO_DIG_HANDLERS,
     ...WEATHER_COMMAND_HANDLERS,
     ...DAY_COMMAND_HANDLERS,

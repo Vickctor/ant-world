@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { NodeIO } from '@gltf-transform/core';
-import { ANT_BONES } from '@view3d/crowd/antRig';
+import { ANT_BONES, CATERPILLAR_BONES } from '@view3d/crowd/antRig';
 import { describe, expect, it } from 'vitest';
 import { assetPaths } from '../../../tools/assets/paths.ts';
 import {
@@ -19,6 +19,15 @@ describe('validateCreatureDocument', () => {
   it('accepts the committed ant, whose skeleton is the game’s contract', async () => {
     expect(item.bones).toEqual([...ANT_BONES]);
     expect(validateCreatureDocument(await ant(), 'ant_worker', item)).toEqual([]);
+  });
+
+  it('accepts the caterpillar’s own skeleton (MS-08)', async () => {
+    const own = readSourceManifest(paths).assets.prey_caterpillar?.items
+      .prey_caterpillar as SourceCreatureItem;
+    expect(own.bones).toEqual([...CATERPILLAR_BONES]);
+    const bytes = new Uint8Array(readFileSync(join(paths.raw, 'prey_caterpillar.glb')));
+    const document = await new NodeIO().readBinary(bytes);
+    expect(validateCreatureDocument(document, 'prey_caterpillar', own)).toEqual([]);
   });
 
   it('wants the required clips and the contract skeleton', async () => {

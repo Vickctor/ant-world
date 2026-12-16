@@ -12,13 +12,12 @@ import random
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 import bpy
 
 from . import env, export, fingerprint, materials, palette, preview, validate
-from .anim import gait
 from .creature import build as creature_build
-from .creature.spec import AntSpec
 from .meshgen.primitives import MeshBuilder
 
 PropBuilder = Callable[[MeshBuilder, int, random.Random], None]
@@ -92,18 +91,22 @@ class RecipeContext:
             raise env.PipelineError(f"{item_id}: extension must be one of {TEXTURE_EXTENSIONS}")
         self._textures.append(_Texture(item_id, label, writer, filter, extension))
 
-    def creature(self, item_id: str, label: str, spec: AntSpec,
+    def creature(self, item_id: str, label: str, spec: Any,
                  budget: tuple[int, int, int],
-                 clips: tuple[str, ...] = creature_build.WORKER_CLIPS) -> None:
+                 clips: tuple[str, ...] = creature_build.WORKER_CLIPS,
+                 anatomy: creature_build.Anatomy | None = None) -> None:
         """Declares a rigged creature built from `spec`: skeleton, three levels of detail and
-        its clips (the contract's, and the queen's `lay`). One per recipe, and not mixed with
+        its clips (the contract's, and the queen's `lay`); `anatomy` for another body than an
+        ant's (MS-08). One per recipe, and not mixed with
         props (one .glb per asset)."""
         if self._creatures or self._props:
             raise env.PipelineError(f"{item_id}: a creature needs a recipe of its own")
-        unknown = [name for name in clips if name not in gait.MAKERS]
+        anatomy = anatomy or creature_build.Anatomy()
+        unknown = [name for name in clips if name not in anatomy.makers]
         if unknown:
             raise env.PipelineError(f"{item_id}: ismeretlen klip: {', '.join(unknown)}")
-        self._creatures.append(creature_build.Creature(item_id, label, spec, budget, clips))
+        self._creatures.append(creature_build.Creature(item_id, label, spec, budget, clips,
+                                                        anatomy))
 
     # -- the pipeline steps --------------------------------------------------------------------
 

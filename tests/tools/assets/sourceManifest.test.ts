@@ -42,6 +42,10 @@ const ALL_STALE = {
   brood: 'stale',
   garden_props: 'stale',
   palette: 'stale',
+  prey_beetle: 'stale',
+  prey_caterpillar: 'stale',
+  prey_larva: 'stale',
+  prey_nymph: 'stale',
   props: 'stale',
 };
 
@@ -64,6 +68,10 @@ describe('asset freshness (sourceHash)', () => {
       brood: 'fresh',
       garden_props: 'fresh',
       palette: 'fresh',
+      prey_beetle: 'fresh',
+      prey_caterpillar: 'fresh',
+      prey_larva: 'fresh',
+      prey_nymph: 'fresh',
       props: 'fresh',
     });
   });
@@ -77,6 +85,10 @@ describe('asset freshness (sourceHash)', () => {
       brood: 'fresh',
       garden_props: 'fresh',
       palette: 'fresh',
+      prey_beetle: 'fresh',
+      prey_caterpillar: 'fresh',
+      prey_larva: 'fresh',
+      prey_nymph: 'fresh',
       props: 'stale',
     });
     const problems = await checkAssets(paths);
@@ -127,6 +139,10 @@ describe('asset freshness (sourceHash)', () => {
       leaves: 'missing',
       moss: 'orphan',
       palette: 'fresh',
+      prey_beetle: 'fresh',
+      prey_caterpillar: 'fresh',
+      prey_larva: 'fresh',
+      prey_nymph: 'fresh',
       props: 'adopted',
     });
   });
@@ -140,6 +156,10 @@ describe('asset freshness (sourceHash)', () => {
       'brood',
       'garden_props',
       'palette',
+      'prey_beetle',
+      'prey_caterpillar',
+      'prey_larva',
+      'prey_nymph',
       'props',
     ]);
   });

@@ -39,6 +39,7 @@ import { ColonyClosingPage } from './screens/journal/ColonyClosingPage';
 import { BOOK_CLOSED, type BookState, FieldJournal } from './screens/journal/FieldJournal';
 import { JournalButton } from './screens/journal/JournalButton';
 import { NewGameDialog, type NewGameDialogProps } from './screens/NewGameDialog';
+import { PreyCard, type PreyCardProps } from './screens/PreyCard';
 import { RallyPanel, type RallyPanelProps } from './screens/RallyPanel';
 import { SettingsMenu, type SettingsMenuProps } from './screens/SettingsMenu';
 import { SpeedControl, type SpeedControlProps } from './screens/SpeedControl';
@@ -65,6 +66,8 @@ export interface AppProps {
   };
   /** The card of the nest chamber the player clicked (M3-02c). */
   readonly chamber?: ChamberCardProps;
+  /** The card of the garden insect the player clicked (MS-08). */
+  readonly prey?: PreyCardProps;
   /** Pause and the game's speeds (MS-01). */
   readonly speed?: SpeedControlProps['speed'];
   /** The line suggesting a new chamber (M3-02d); omitted where none can be marked. */
@@ -146,6 +149,7 @@ export function App(props: AppProps) {
       {view && <ViewSwitch view={view.presenter} controller={view.controller} />}
       {antCard && <AntCard card={antCard.presenter} selection={antCard.selection} />}
       {props.chamber && <ChamberCard {...props.chamber} />}
+      {props.prey && <PreyCard {...props.prey} />}
       {props.rally && <RallyPanel {...props.rally} />}
       {catchUp && <CatchUpNotice catchUp={catchUp} />}
       <div className={styles.dock}>

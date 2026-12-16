@@ -1,5 +1,6 @@
 import type { WeatherKind } from '@domain/climate/Weather';
 import type { BroodStage } from '@domain/colony/Brood';
+import type { PreyKind } from '@domain/prey/PreyBalance';
 import type { GamePhase } from '@domain/time/GamePhase';
 import type { FoodKind } from '@domain/world/FoodItem';
 import type { GameLoop } from '../loop/GameLoop';
@@ -87,6 +88,11 @@ export class DebugController {
   /** Drops a piece of food near the entrance (M1-06), to try the ants' work. */
   dropFood(kind: FoodKind): void {
     this.#port.send({ type: 'DebugDropFood', kind });
+  }
+
+  /** Lets in an insect of `kind` at the garden's edge (MS-08). */
+  callPrey(kind: PreyKind): void {
+    this.#port.send({ type: 'DebugCallPrey', kind });
   }
 
   /** Puts `mg` of waste into the nest (M1-10), to try the cleaning. */

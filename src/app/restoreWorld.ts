@@ -227,6 +227,7 @@ function newGameState(options: GameOptions): SimState {
     shares: null,
     temporary: null,
     rally: null,
+    prey: null,
     marks: null,
     digging: null,
     mound: null,

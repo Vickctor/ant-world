@@ -1,4 +1,5 @@
 import { JOURNAL_BALANCE } from '@content/balance/journal';
+import { PREY_BALANCE } from '@content/balance/prey';
 import type { AntActivities } from '@domain/agents/AntActivity';
 import type { MoistureRules } from '@domain/climate/MoistureRules';
 import type { Colony } from '@domain/colony/Colony';
@@ -12,6 +13,7 @@ import type { SavedShift } from '@domain/notes/TemporaryDirectives';
 import type { Command } from '@domain/sim/Command';
 import type { SaveGame } from '@domain/sim/SaveGame';
 import type { Simulation } from '@domain/sim/Simulation';
+import { preyInfo } from './preyInfo';
 import { BroodAnswers, type BroodParts } from './queries/BroodAnswers';
 import type { ChamberAnswers } from './queries/ChamberAnswers';
 import { ChronicleAnswers } from './queries/chronicleAnswers';
@@ -214,6 +216,8 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
         return this.#marksInfo();
       case 'Rally':
         return this.#rallyInfo();
+      case 'Prey':
+        return preyInfo(sim.prey, query.id, sim.clock, PREY_BALANCE.leaveAheadMs);
       case 'Digging':
       case 'Mound':
         return this.#soilInfo(query.type);

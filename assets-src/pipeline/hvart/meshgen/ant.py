@@ -50,36 +50,45 @@ def build_ant(mb: MeshBuilder, spec: AntSpec, lod: int) -> None:
     body(spec.head, "head", *detail.pick((12, 8), (8, 5), (0, 0)))
 
     for side in SIDES:
-        def place(point: Vec3) -> Vec3:
-            return point if side == "L" else mirror(point)
+        build_side(mb, spec, lod, side, bone)
+    build_legs(mb, spec, lod, bone)
 
-        if lod < 2:
-            eye = spec.eye
-            center = place(eye.center)
-            if lod == 0:
-                faces = mb.ellipsoid(center, eye.radii, 8, 6, "ant_eye")
-                glint = mb.gem(place(spec.glint.center), spec.glint.radii, 0, "ant_glint")
-                mb.assign(glint, bone["head"])
-            else:
-                faces = mb.gem(center, eye.radii, 0, "ant_eye")
-            mb.assign(faces, bone["head"])
 
-            mandible = [place(p) for p in spec.mandible]
-            faces = mb.tube(_thin(mandible, lod), _thin(spec.mandible_radii, lod),
-                            detail.pick(4, 3, 3), "ant_mandible")
-            mb.assign(faces, bone[f"mandible.{side}"])
+def build_side(mb: MeshBuilder, spec: AntSpec, lod: int, side: str,
+               bone: dict[str, int]) -> None:
+    """One side's eye, mandible, antenna and wing stumps."""
+    def place(point: Vec3) -> Vec3:
+        return point if side == "L" else mirror(point)
 
-        _antenna(mb, spec, lod, side, place, bone)
+    if lod < 2:
+        eye = spec.eye
+        center = place(eye.center)
+        if lod == 0:
+            faces = mb.ellipsoid(center, eye.radii, 8, 6, "ant_eye")
+            glint = mb.gem(place(spec.glint.center), spec.glint.radii, 0, "ant_glint")
+            mb.assign(glint, bone["head"])
+        else:
+            faces = mb.gem(center, eye.radii, 0, "ant_eye")
+        mb.assign(faces, bone["head"])
 
-        # A queen's wing stumps (M2-01): small and flat, on the mesosoma.
-        if lod < 2:
-            for stub in spec.wing_stubs:
-                center = place(stub.center)
-                rotation = Matrix.Rotation(math.radians(stub.tilt_deg), 3, "X")
-                faces = (mb.ellipsoid(center, stub.radii, 6, 4, BODY[0], rotation) if lod == 0
-                         else mb.gem(center, stub.radii, 0, BODY[0], rotation))
-                mb.assign(faces, bone["mesosoma"])
+        mandible = [place(p) for p in spec.mandible]
+        faces = mb.tube(_thin(mandible, lod), _thin(spec.mandible_radii, lod),
+                        (4, 3, 3)[lod], "ant_mandible")
+        mb.assign(faces, bone[f"mandible.{side}"])
 
+    _antenna(mb, spec, lod, side, place, bone)
+
+    # A queen's wing stumps (M2-01): small and flat, on the mesosoma.
+    if lod < 2:
+        for stub in spec.wing_stubs:
+            center = place(stub.center)
+            rotation = Matrix.Rotation(math.radians(stub.tilt_deg), 3, "X")
+            faces = (mb.ellipsoid(center, stub.radii, 6, 4, BODY[0], rotation) if lod == 0
+                     else mb.gem(center, stub.radii, 0, BODY[0], rotation))
+            mb.assign(faces, bone["mesosoma"])
+
+
+def build_legs(mb: MeshBuilder, spec: AntSpec, lod: int, bone: dict[str, int]) -> None:
     for leg in leg_rests(spec):
         _leg(mb, spec, lod, leg, bone)
 

@@ -187,8 +187,24 @@ export class SurfaceNav implements NavGraph {
    * more than the one it starts on (no short cuts through an avoid mark, but out of one).
    */
   lineOfSight(from: number, to: number): boolean {
+    return this.#clear(from, to, this.cellCost[from] ?? 0);
+  }
+
+  /** The same, for those the colony's avoid marks mean nothing to (the insects, MS-08). */
+  clearLine(from: number, to: number): boolean {
+    return this.#clear(from, to, MAX_CELL_COST);
+  }
+
+  /** The middle of `cell` (mm). */
+  centreOf(cell: number): { readonly x: number; readonly z: number } {
+    return {
+      x: this.#centre(cell % this.side),
+      z: this.#centre(Math.floor(cell / this.side)),
+    };
+  }
+
+  #clear(from: number, to: number, most: number): boolean {
     const side = this.side;
-    const start = this.cellCost[from] ?? 0;
     const ax = this.#centre(from % side);
     const az = this.#centre(Math.floor(from / side));
     const bx = this.#centre(to % side);
@@ -197,7 +213,7 @@ export class SurfaceNav implements NavGraph {
     for (let s = 1; s < steps; s++) {
       const t = s / steps;
       const cell = this.cellAt(ax + (bx - ax) * t, az + (bz - az) * t);
-      if (this.#blocked[cell] !== 0 || (this.cellCost[cell] ?? 0) > start) return false;
+      if (this.#blocked[cell] !== 0 || (this.cellCost[cell] ?? 0) > most) return false;
     }
     return true;
   }

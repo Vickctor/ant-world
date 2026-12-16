@@ -215,16 +215,17 @@ export class Locomotion {
 
   /**
    * Turns the body for `dtS` seconds: up towards the surface ahead (on voxel ground; the
-   * ground sets it on the surface), forward towards the direction of travel.
+   * ground sets it on the surface), forward towards the direction of travel, at most
+   * `turnRate` rad/s.
    */
-  orient(i: number, dtS: number, moving: boolean): void {
+  orient(i: number, dtS: number, moving: boolean, turnRate = TURN_RATE): void {
     const o = i * 3;
     const up = this.#up;
     if (this.#graph(this.region[i] ?? 0).conform(this.#pos, o, up, o) === false) {
       const g = (this.target[i] ?? -1) >= 0 ? i * ANCHOR_FLOATS : -1;
       if (g >= 0) easeUp(up, this.#goalAnchor, o, g, Math.min(1, UP_RATE * dtS));
     }
-    turnForward(this.#forward, up, this.#travel, o, TURN_RATE * dtS, moving);
+    turnForward(this.#forward, up, this.#travel, o, turnRate * dtS, moving);
   }
 
   /** Position (mm) and orientation quaternion of ant `i` into `out[offset..offset+6]`. */

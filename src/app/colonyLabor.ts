@@ -51,6 +51,7 @@ import type { NestZones } from '@domain/world/NestZones';
 import type { PlantNav } from '@domain/world/PlantNav';
 import { REGION_NEST } from '@domain/world/Region';
 import type { SurfaceFood } from '@domain/world/SurfaceFood';
+import type { SurfaceNav } from '@domain/world/SurfaceNav';
 import type { Zone } from '@domain/world/Zone';
 import { type AwayLabor, type AwayLaborInput, createAwayLabor } from './awayLabor';
 import { gardenAphidMove } from './gardenAphidMove';
@@ -99,6 +100,7 @@ export interface ColonyWork {
   readonly labor: ColonyLabor;
   readonly live: AgentLabor;
   readonly paths: Pathfinder;
+  readonly surface: SurfaceNav;
   readonly activities: LaborActivities;
   /** The garden's plants the ants climb, by their index in the blueprint (M1-07). */
   readonly plants: readonly PlantNav[];
@@ -161,7 +163,7 @@ export function createColonyLabor(input: ColonyLaborInput): ColonyWork {
   return {
     labor,
     live,
-    paths: world.paths,
+    ...{ paths: world.paths, surface: world.surface },
     activities: new LaborActivities(labor, live, food, input.nest, input.zones),
     plants: world.plants,
     tending: new TendingSwitch(agents),

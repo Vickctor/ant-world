@@ -1,6 +1,7 @@
 import type { DebugViewModel as View } from '@application/presenters/DebugPresenter';
 import { DEBUG_COLONY } from '@content/balance/colony';
 import { WASTE_BALANCE } from '@content/balance/waste';
+import { PREY_KINDS, type PreyKind } from '@domain/prey/PreyBalance';
 import { FOOD_KINDS } from '@domain/world/FoodItem';
 import { formatDuration, formatInteger, formatPrecise } from '@ui/i18n/format';
 import { t } from '@ui/i18n/t';
@@ -60,6 +61,7 @@ export function LaborGroup(props: {
   labor: NonNullable<View['labor']>;
   aphids: View['aphids'];
   onDrop: (kind: (typeof FOOD_KINDS)[number]) => void;
+  onCallPrey: (kind: PreyKind) => void;
   onAddWaste: () => void;
   onAddSoil?: () => void;
 }) {
@@ -92,6 +94,7 @@ export function LaborGroup(props: {
       {props.aphids && <AphidsValue aphids={props.aphids} />}
       <LaborActions
         onDrop={props.onDrop}
+        onCallPrey={props.onCallPrey}
         onAddWaste={props.onAddWaste}
         {...(props.onAddSoil ? { onAddSoil: props.onAddSoil } : {})}
       />
@@ -124,6 +127,7 @@ function AphidsValue({ aphids }: { aphids: NonNullable<View['aphids']> }) {
 /** Food dropped in the garden, waste added to the nest. */
 function LaborActions(props: {
   onDrop: (kind: (typeof FOOD_KINDS)[number]) => void;
+  onCallPrey: (kind: PreyKind) => void;
   onAddWaste: () => void;
   onAddSoil?: () => void;
 }) {
@@ -138,6 +142,18 @@ function LaborActions(props: {
             onClick={() => props.onDrop(kind)}
           >
             {t(`debug.foodKind.${kind}`)}
+          </button>
+        ))}
+      </Choice>
+      <Choice label={t('debug.callPrey')}>
+        {PREY_KINDS.map((kind) => (
+          <button
+            key={kind}
+            type="button"
+            data-testid={`debug-prey-${kind}`}
+            onClick={() => props.onCallPrey(kind)}
+          >
+            {t(`prey.name.${kind}`)}
           </button>
         ))}
       </Choice>

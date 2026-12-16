@@ -9,17 +9,18 @@ pure rotation; only the root moves.
 import bpy
 from mathutils import Matrix, Quaternion
 
-from ..creature.rig import ANT_BONES, Rig, parent_of
+from ..creature.rig import Rig
 from . import writer
 from .gait import Clip
 
 
 def write_action(rig: Rig, clip: Clip) -> bpy.types.Action:
-    rotations: dict[str, list[Quaternion]] = {name: [] for name in ANT_BONES}
-    locations: dict[str, list[tuple[float, float, float]]] = {name: [] for name in ANT_BONES}
+    names = rig.skeleton.bones
+    rotations: dict[str, list[Quaternion]] = {name: [] for name in names}
+    locations: dict[str, list[tuple[float, float, float]]] = {name: [] for name in names}
     for pose in clip.poses:
-        for name in ANT_BONES:
-            parent = parent_of(name)
+        for name in names:
+            parent = rig.skeleton.parent_of(name)
             parent_world = pose[parent] if parent is not None else Matrix.Identity(4)
             rest = rig.rest[name]
             basis = rest.inverted() @ parent_world.inverted() @ pose[name] @ rest
@@ -31,7 +32,7 @@ def write_action(rig: Rig, clip: Clip) -> bpy.types.Action:
             locations[name].append(tuple(basis.to_translation()))
 
     channels = []
-    for name in ANT_BONES:
+    for name in names:
         quaternions = rotations[name] + [rotations[name][0]]
         positions = locations[name] + [locations[name][0]]
         path = f'pose.bones["{name}"]'

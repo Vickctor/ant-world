@@ -125,6 +125,8 @@ hangyavilag/
                             LaborPlaces, Lounging, Scouting, Foraging, Delivery, Tending, Cleaning, Nursing,
                             BroodCarrying, Rallying (MS-05)
       rally/                RallyCall, RallyCrew, RallySystem, rallyCommandHandlers (a gyülekező, MS-05)
+      prey/                 PreyVisits (ki mikor jön), PreyHerd, PreyMotion, PreyArrivals, PreySystem,
+                            AphidHunt, AntsNear, preySnapshot (az élő rovarok, MS-08)
       agents/               Locomotion, RouteFollower (célra vezetés), AntActivity, WanderSystem (csak a
                             mérőjelenet kóborlása); később AntBrain, PlayerBrain
       world/                World, Region (RegionId, Portal), SurfaceTerrain, SurfaceNav, GardenBlueprint,
@@ -527,6 +529,7 @@ interface ReserveLedger {
 - **Arányok** (M1-08, [ADR-0026](adr/0026-munkamegosztas-es-jelolesek.md)): a kint dolgozók létszámából minden munkafajta legfeljebb a saját részét kapja (kvóta, legnagyobb maradék). Ami 0%, azt nem végzik; a fel nem használt kvóta a fészekben marad. A felderítésnek nincs aránya. Az egyedi hangya a kvótán belül továbbra is maga választ.
 - **Jelölések:** a „gyűjtsetek itt” jelölésen belüli munkák pontszáma háromszoros, és a felderítők arra is járnak. A „kerüljétek” területre nem kerül munka, és az útkeresés ott cellánkénti többletköltséggel számol (nem fal). A bejárat környéke nem jelölhető kerülendőnek. Legfeljebb 8 jelölés, 15–60 mm sugárral.
 - **Gyülekező** (MS-05, [ADR-0063](adr/0063-gyulekezo-a-szabad-hangyakbol.md)): egyszerre egy `RallyCall` fut, tagjai névvel ismertek, és csak a szabad hangyák közül kerülnek ki (`RallyCrew`). Az `NpcBrain` a tagokat az elosztó előtt a `Rallying` megbízáshoz küldi; a forduló a gyűjtőké. A `RallySystem` a munka előtt zárja le. Hogy mi tartja bent a hangyákat, azt a közös `Shelter` mondja meg.
+- **Élő zsákmány** (MS-08, [ADR-0064](adr/0064-elo-zsakmany-a-kertben.md)): a kert órájának minden 75 perces rése egy rovart hoz (`PreyVisits`), darabszám-korlát nélkül, ezért élőben és távollétben ugyanazok jönnek. A `PreyMotion` a hangyák `Locomotion` és `RouteFollower` osztályával járatja őket; a hangyákat az `AntsNear` kapun át látja. A nézet külön `SnapshotBuffer`-ből rajzol. Az `AphidSystem` a katicalárvák fogyasztását az `AphidHunt`-tól kérdezi, és a lépést az érkezésüknél és távozásuknál kettéosztja.
 - A mentésben a `directives.workShares` és a `world.marks` tartja (7-es séma); egy döntési jegyzet futó eltolását a `directives.shift` (16-os séma).
 - A fejlesztések adatként élnek (`content/upgrades`): anyag és munka, feltétel (bélyegző), hatás. A modell a faj értékeit mindig a `ColonyTraits` szorzóival együtt olvassa, így egy új fejlesztés új adatsor, nem új `if`-ág.
 - **Valósághű fejlesztések** (M2-08, [ADR-0034](adr/0034-fejlesztesek-megfigyelesek-es-kerti-ev.md)): minden fejlesztés egy valódi hangyaviselkedés vagy építmény, és a hangyák idővel valósítják meg.
@@ -984,6 +987,7 @@ type Command =
   | { type: 'ClearMark'; markId: MarkId }
   | { type: 'CallRally'; x: Mm; z: Mm; foodId: number | null; count: number }   // MS-05: szabad hangyák egy helyre
   | { type: 'EndRally' }                                // MS-05: visszahívás
+  | { type: 'DebugCallPrey'; kind: PreyKind }           // MS-08: csak a debug panelről
   | { type: 'ChooseNote'; option: NoteOption }          // M2-06b: döntési jegyzet válasza (ADR-0039)
   | { type: 'SeeStamps' }                               // M2-07: a játékos megnézte a bélyegzőket (ADR-0041)
   | { type: 'RecordObservation'; antId: AntId }         // M2-07b: kattintás egy hangyára (ADR-0042)
@@ -1154,6 +1158,7 @@ interface Migration { readonly from: number; readonly to: number; migrate(raw: u
 - **Ásás** (25-ös séma, M3-01, [ADR-0053](adr/0053-asas-a-kijelolt-helyen.md)): a `world.digging` tartja a kijelölt helyeket, a félig kiásott voxeleket és a kupackészletet; a munkamegosztás hetedik aránya a `dig`, és a `labor.trips` is kap egy `dig` sort. A `V24_TO_V25` az ásást 0%-ra teszi, hogy a régi felosztás ne változzon.
 - **A teljes munkamegosztás** (22-es séma, M2-07f, [ADR-0046](adr/0046-a-kolonia-teljes-munkamegosztasa.md)): a `directives.workShares` hat arányt tart. A `V21_TO_V22` a régi hármat 30%-ra méretezi, mellé felderítés 5, dajkálás 35, tartalék 30.
 - **Beosztás egész hangyákban** (29-es séma, MS-01b, [ADR-0062](adr/0062-munkamegosztas-egesz-hangyakkal.md)): a `directives.crew` munkánként a beosztott hangyák száma, a `workShares` az arány, amelyet a növekedés követ. A `V28_TO_V29` `null`-t ír; az első lépés számolja ki.
+- **Élő zsákmány** (31-es séma, MS-08, [ADR-0064](adr/0064-elo-zsakmany-a-kertben.md)): `world.prey`, az utolsó feldolgozott időrés és a kint lévő rovarok (látogatás, helyzet, útvonal, ijedtség). A `V30_TO_V31` `null`-t ír; az első lépés feltölti a kertet.
 - **Gyülekező** (30-as séma, MS-05, [ADR-0063](adr/0063-gyulekezo-a-szabad-hangyakbol.md)): `directives.rally`, a futó gyülekező helye, célja, határideje, tagjai és az eddigi terhek száma; egy régebbi mentésben `null`. Az állapot-hashbe csak futó gyülekező kerül.
 - **Tetűistálló és napkamra** (28-as séma, M3-02b, [ADR-0057](adr/0057-tetuistallo-es-napkamra.md)): a `projects.progress` két új mezője; egy régebbi mentésben mindkettő 0.
 - **A mérők szintjei** (21-es séma, M2-07e, [ADR-0045](adr/0045-statisztika-es-meromagyarazat.md)): `chronicle.gauges`, a legelső leolvasás előtt üres. Egy régebbi mentés első lépése leolvassa a mérőket, és a szintjüket ismertnek veszi.

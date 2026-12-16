@@ -67,6 +67,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0061](0061-sebesseg-szunet-es-a-kert-oraja.md) | Szünet, 1×, 5×, 20×: a kert saját órája előrefut vagy áll, a játék magától lassít | Elfogadva (MS-01) |
 | [0062](0062-munkamegosztas-egesz-hangyakkal.md) | Munkamegosztás egész hangyákkal: a szabad hangyákból osztasz be, a többi munka nem változik, az újak az arányt követik (séma 29) | Elfogadva (MS-01b) |
 | [0063](0063-gyulekezo-a-szabad-hangyakbol.md) | Gyülekező a szabad hangyákból, pontos létszámmal, legfeljebb egy kerti óráig; a vadászat előre kerül (séma 30) | Elfogadva (MS-05) |
+| [0064](0064-elo-zsakmany-a-kertben.md) | Élő zsákmány a kertben: négy rovar időrésekhez kötve, a katicalárva eszi a levéltetveket (séma 31) | Elfogadva (MS-08) |
 
 ## Sablon
 

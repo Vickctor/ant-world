@@ -8,6 +8,13 @@ export const CONTRACT = {
   paletteSizePx: 128,
   /** Rigged models (docs/ASSETS.md "A hangya"). */
   requiredClips: ['idle', 'walk', 'carry_walk', 'feed', 'tend', 'rest', 'dead'],
+  /** The garden's living insects (MS-08) need fewer: each what it does. */
+  preyClips: {
+    prey_beetle: ['idle', 'walk'],
+    prey_nymph: ['idle', 'walk'],
+    prey_larva: ['idle', 'walk', 'tend'],
+    prey_caterpillar: ['idle', 'walk', 'curl'],
+  } as Readonly<Record<string, readonly string[]>>,
   clipFps: 30,
   loopTolerance: 1e-4,
   footGroundMm: 0.01,
