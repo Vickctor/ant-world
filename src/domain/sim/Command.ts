@@ -169,7 +169,13 @@ export type Command =
   /** Takes dig mark `markId` away (M3-01); what is dug stays dug. */
   | { readonly type: 'ClearDigMark'; readonly markId: number }
   /** Starts making upgrade `upgrade` (M2-08). */
-  | { readonly type: 'StartProject'; readonly upgrade: UpgradeId };
+  | { readonly type: 'StartProject'; readonly upgrade: UpgradeId }
+  /** The player asked for another mission in place `slot` (MS-22a): once a garden hour. */
+  | { readonly type: 'SwapMission'; readonly slot: number }
+  /** The player read the journal's missions (MS-22a): the done ones are not new any more. */
+  | { readonly type: 'SeeMissions' }
+  /** Puts an upgrade point into the upgrade under way (MS-22a). */
+  | { readonly type: 'SpendPoint' };
 
 export type CommandType = Command['type'];
 

@@ -284,8 +284,10 @@ const EMPTY_STORY = {
 function progressOf(expected: Expected): unknown {
   const progress = expected.progress;
   if (progress === null || progress === undefined || typeof progress !== 'object') return null;
-  if ('observations' in progress) return progress;
-  return { ...progress, observations: { slots: [], made: [], seen: 0, swapDay: null } };
+  // Before schema 35 (MS-22a) it had no missions.
+  const missions = { slots: [], recent: [], done: 0, seen: 0, swappedAt: null, points: 0 };
+  const observations = { slots: [], made: [], seen: 0, swapDay: null };
+  return { observations, missions, ...progress };
 }
 
 /** An ant's life story before anything went into it (the 13 → 14 migration gives it). */

@@ -1,5 +1,6 @@
 import type { Colony } from '../colony/Colony';
 import { Queen } from '../colony/Queen';
+import { NO_MISSIONS } from '../missions/MissionLog';
 import { NO_OBSERVATIONS } from '../progress/ObservationLog';
 import type { VoxelGrid } from '../soil/VoxelGrid';
 import type { SavedColony, SavedVoxelGrid, SaveGame } from './SaveGame';
@@ -45,6 +46,7 @@ export function serialize(state: SimState, scheduler: SystemScheduler, pendingMs
       ? {
           stamps: state.progress.data(),
           observations: state.observations?.data() ?? NO_OBSERVATIONS,
+          missions: state.missions?.data() ?? NO_MISSIONS,
         }
       : null,
   };

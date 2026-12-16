@@ -4,6 +4,7 @@ import { LABOR_BALANCE } from '@content/balance/labor';
 import { MORTALITY_BALANCE } from '@content/balance/mortality';
 import { WEATHER_BALANCE } from '@content/balance/weather';
 import { NEST_SLICE } from '@content/blueprints/nestSlice';
+import { MISSION_BALANCE } from '@content/missions/missionBook';
 import { OBSERVATION_BALANCE } from '@content/observations/observationBook';
 import { Moisture } from '../climate/Moisture';
 import { Weather } from '../climate/Weather';
@@ -23,6 +24,7 @@ import { SeededRng } from '../core/SeededRng';
 import { bioMs } from '../core/units';
 import { Chronicle } from '../journal/Chronicle';
 import { WorkShares } from '../labor/WorkShares';
+import { MissionLog } from '../missions/MissionLog';
 import { NestDigging } from '../nest/NestDigging';
 import { TemporaryDirectives } from '../notes/TemporaryDirectives';
 import { MilestoneTracker } from '../progress/MilestoneTracker';
@@ -94,10 +96,17 @@ export function hydrate(save: SaveGame): SimState {
     // Older saves have no day: the game gives a garden one that follows the time of day.
     day: save.world.day ? new DayCycle(save.world.day, DAY_BALANCE) : null,
     chronicle: new Chronicle(save.chronicle, CHRONICLE_BALANCE.perDay),
-    progress: save.progress ? new MilestoneTracker(save.progress.stamps) : null,
-    observations: save.progress
-      ? new ObservationLog(save.progress.observations, OBSERVATION_BALANCE.places)
-      : null,
+    ...restoreProgress(save.progress),
+  };
+}
+
+/** The stamps, the observations and the missions; none without a colony. */
+function restoreProgress(saved: SaveGame['progress']) {
+  if (!saved) return { progress: null, observations: null, missions: null };
+  return {
+    progress: new MilestoneTracker(saved.stamps),
+    observations: new ObservationLog(saved.observations, OBSERVATION_BALANCE.places),
+    missions: new MissionLog(saved.missions, MISSION_BALANCE.remembered),
   };
 }
 

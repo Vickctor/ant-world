@@ -1,0 +1,82 @@
+import { MISSION_BALANCE, MISSION_BOOK } from '@content/missions/missionBook';
+import {
+  type MissionDefinition,
+  type MissionId,
+  type MissionReward,
+  pointsUseful,
+  rewardOf,
+} from '@domain/missions/Mission';
+import type { DoneMission, MissionLog } from '@domain/missions/MissionLog';
+import type { ColonyProjects } from '@domain/projects/ColonyProjects';
+
+/** The mission open in a place, with how far it is. */
+export interface OpenMission {
+  readonly id: MissionId;
+  readonly count: number;
+  readonly goal: number;
+  readonly reward: MissionReward;
+}
+
+/** One place of the journal's missions page (MS-22a). */
+export interface MissionPlaceInfo {
+  readonly open: OpenMission | null;
+  /** Whole minutes of garden time until an empty place gets a new mission; 0: as soon as one fits. */
+  readonly waitMin: number;
+}
+
+export interface MissionsInfo {
+  readonly places: readonly MissionPlaceInfo[];
+  /** The latest done ones, oldest first. */
+  readonly recent: readonly DoneMission[];
+  readonly done: number;
+  readonly unseen: number;
+  /** Whole minutes of garden time until the next swap; 0: one is free now. */
+  readonly swapMin: number;
+  /** Upgrade points to spend. */
+  readonly points: number;
+  /** Whether an upgrade is left that a point can go into. */
+  readonly pointsUseful: boolean;
+}
+
+const BOOK: ReadonlyMap<MissionId, MissionDefinition> = new Map(
+  MISSION_BOOK.map((entry) => [entry.id, entry]),
+);
+
+/** The missions as the port answers them: the same object while nothing changed. */
+export class MissionAnswers {
+  #info: MissionsInfo | null = null;
+  #key = '';
+
+  info(log: MissionLog, projects: ColonyProjects, worldMs: number): MissionsInfo {
+    const useful = pointsUseful(projects);
+    const swapMin =
+      log.swappedAt === null ? 0 : minutes(log.swappedAt + MISSION_BALANCE.swapMs - worldMs);
+    let key = `${log.done}|${log.unseen}|${log.points}|${swapMin}|${useful}`;
+    for (const { id, count, fromMs } of log.slots) {
+      key += `|${id}:${count}:${id === null ? minutes(fromMs - worldMs) : 0}`;
+    }
+    if (this.#info && key === this.#key) return this.#info;
+    this.#key = key;
+    this.#info = {
+      places: log.slots.map(({ id, count, fromMs }) => ({
+        open: id === null ? null : opened(id, count, projects),
+        waitMin: id === null ? minutes(fromMs - worldMs) : 0,
+      })),
+      recent: [...log.recent],
+      done: log.done,
+      unseen: log.unseen,
+      swapMin,
+      points: log.points,
+      pointsUseful: useful,
+    };
+    return this.#info;
+  }
+}
+
+function opened(id: MissionId, count: number, projects: ColonyProjects): OpenMission | null {
+  const entry = BOOK.get(id);
+  if (!entry) return null;
+  return { id, count, goal: entry.goal, reward: rewardOf(entry, projects, MISSION_BALANCE) };
+}
+
+const minutes = (ms: number) => Math.max(0, Math.ceil(ms / 60_000));

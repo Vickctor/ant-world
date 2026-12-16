@@ -29,9 +29,10 @@ import type { DiggingAnswers } from './queries/DiggingAnswers';
 import { foodItemInfo } from './queries/foodItemInfo';
 import { GaugeAnswers } from './queries/gaugeAnswers';
 import { colonyLife, StampAnswers } from './queries/journalAnswers';
+import { JournalTaskAnswers } from './queries/journalTaskAnswers';
 import { aphidsInfo, barnInfo, laborInfo } from './queries/laborAnswers';
 import type { MoundAnswers } from './queries/MoundAnswers';
-import { ObservationAnswers, type ObservationDay } from './queries/observationAnswers';
+import type { ObservationDay } from './queries/observationAnswers';
 import { FavouriteAnswers, queenInfo } from './queries/queenAnswers';
 import type { UpgradeAnswers } from './queries/upgradeAnswers';
 import { WeatherAnswers, type WeatherParts } from './queries/weatherAnswers';
@@ -100,7 +101,7 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
   readonly #weather: WeatherAnswers | null;
   readonly #brood: BroodAnswers;
   readonly #stamps = new StampAnswers();
-  readonly #observations: ObservationAnswers;
+  readonly #tasks: JournalTaskAnswers;
   readonly #chronicle = new ChronicleAnswers();
   readonly #gauges = new GaugeAnswers();
   readonly #favourites = new FavouriteAnswers(JOURNAL_BALANCE.favourites);
@@ -141,9 +142,7 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
     this.#digging = parts.digging ?? null;
     this.#mound = parts.mound ?? null;
     this.#chambers = parts.chambers ?? null;
-    this.#observations = new ObservationAnswers(
-      parts.observationDay ?? ((worldMs) => Math.floor(worldMs / 86_400_000)),
-    );
+    this.#tasks = new JournalTaskAnswers(parts.observationDay ?? null);
   }
 
   get stepMs(): number {
@@ -238,9 +237,8 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
       case 'Stamps':
         return sim.progress ? this.#stamps.info(sim.progress) : null;
       case 'Observations':
-        return sim.observations
-          ? this.#observations.info(sim.observations, sim.clock.worldMs)
-          : null;
+      case 'Missions':
+        return this.#tasks.info(query.type, sim);
       case 'Chronicle':
         return this.#chronicle.info(sim.chronicle);
       case 'Gauges':

@@ -5,6 +5,7 @@ import type { RngStreams } from '../core/RngStreams';
 import type { Chronicle } from '../journal/Chronicle';
 import type { ColonyLabor } from '../labor/ColonyLabor';
 import type { WorkShares } from '../labor/WorkShares';
+import type { MissionLog } from '../missions/MissionLog';
 import type { NestDigging } from '../nest/NestDigging';
 import type { TemporaryDirectives } from '../notes/TemporaryDirectives';
 import type { PreyHerd } from '../prey/PreyHerd';
@@ -77,4 +78,6 @@ export interface SimState {
   readonly progress: MilestoneTracker | null;
   /** The field journal's observations (M2-07b); null without a colony. */
   readonly observations: ObservationLog | null;
+  /** The short missions (MS-22a); null without a colony. */
+  readonly missions: MissionLog | null;
 }

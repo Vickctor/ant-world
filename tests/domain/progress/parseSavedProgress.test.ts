@@ -20,6 +20,19 @@ const OBSERVATIONS = {
   swapDay: 20_499,
 };
 
+const MISSIONS = {
+  slots: [
+    { id: 'killTwo', count: 1, since: null, fromMs: 0 },
+    { id: null, count: 0, since: null, fromMs: 90_000 },
+    { id: 'guardAphids', count: 3, since: 5_000, fromMs: 0 },
+  ],
+  recent: [{ id: 'haulLoads', worldMs: 60_000 }],
+  done: 4,
+  seen: 3,
+  swappedAt: 2_000,
+  points: 2,
+};
+
 /** The field the parser refused, or null. */
 function refused(raw: unknown): string | null {
   try {
@@ -33,9 +46,13 @@ function refused(raw: unknown): string | null {
 
 describe('parseProgress', () => {
   it('reads the stamps, and none without a colony', () => {
-    const progress = { stamps: STAMPS, observations: OBSERVATIONS };
+    const progress = { stamps: STAMPS, observations: OBSERVATIONS, missions: MISSIONS };
     expect(parseProgress(progress)).toEqual(progress);
-    const later = { stamps: { ...STAMPS, sinceWorldMs: null }, observations: OBSERVATIONS };
+    const later = {
+      stamps: { ...STAMPS, sinceWorldMs: null },
+      observations: OBSERVATIONS,
+      missions: MISSIONS,
+    };
     expect(parseProgress(later)?.stamps.sinceWorldMs).toBeNull();
     expect(parseProgress(null)).toBeNull();
   });
@@ -44,6 +61,7 @@ describe('parseProgress', () => {
     const stamps = (changes: object) => ({
       stamps: { ...STAMPS, ...changes },
       observations: OBSERVATIONS,
+      missions: MISSIONS,
     });
     expect(refused({})).toBe('progress.stamps');
     expect(refused(stamps({ earned: [{ id: 'gold', worldMs: 0 }] }))).toBe(
@@ -68,6 +86,7 @@ describe('parseProgress', () => {
     const observations = (changes: object) => ({
       stamps: STAMPS,
       observations: { ...OBSERVATIONS, ...changes },
+      missions: MISSIONS,
     });
     expect(parseProgress(observations({ swapDay: null }))?.observations.swapDay).toBeNull();
     expect(refused({ stamps: STAMPS })).toBe('progress.observations');
@@ -79,5 +98,21 @@ describe('parseProgress', () => {
     );
     expect(refused(observations({ seen: 2 }))).toBe('progress.observations.seen');
     expect(refused(observations({ swapDay: 1.5 }))).toBe('progress.observations.swapDay');
+  });
+
+  it('reads the missions, and names the field it refuses (MS-22a)', () => {
+    const missions = (changes: object) => ({
+      stamps: STAMPS,
+      observations: OBSERVATIONS,
+      missions: { ...MISSIONS, ...changes },
+    });
+    expect(parseProgress(missions({ swappedAt: null }))?.missions.swappedAt).toBeNull();
+    expect(refused(missions({ seen: 5 }))).toBe('progress.missions.seen');
+    expect(refused(missions({ points: -1 }))).toBe('progress.missions.points');
+    expect(refused(missions({ recent: [{ id: 'nap', worldMs: 0 }] }))).toBe(
+      'progress.missions.recent.0.id',
+    );
+    const slot = { id: null, count: 0, since: null, fromMs: 0 };
+    expect(refused(missions({ slots: [slot, slot, slot, slot] }))).toBe('progress.missions.slots');
   });
 });

@@ -74,4 +74,27 @@ describe('UpgradesPresenter', () => {
     new UpgradesPresenter(port(INFO, sent)).start('larvaFeast');
     expect(sent).toEqual([{ type: 'StartProject', upgrade: 'larvaFeast' }]);
   });
+
+  it('offers the missions’ points for an upgrade made from the surplus (MS-22a)', () => {
+    const sent: Command[] = [];
+    let points = 2;
+    let info = INFO;
+    const upgrades = new UpgradesPresenter({
+      query: ({ type }: Query) =>
+        type === 'Upgrades' ? info : type === 'Missions' ? { points } : null,
+      send: (command: Command) => sent.push(command),
+    } as unknown as SimulationPort);
+    const model = () => {
+      upgrades.refresh();
+      return upgrades.getSnapshot();
+    };
+    expect(model()).toMatchObject({ points: 2, canSpend: true });
+    upgrades.spend();
+    expect(sent).toEqual([{ type: 'SpendPoint' }]);
+    points = 0;
+    expect(model()).toMatchObject({ points: 0, canSpend: false });
+    points = 1;
+    info = { ...INFO, building: null, items: [] };
+    expect(model()).toMatchObject({ points: 1, canSpend: false });
+  });
 });

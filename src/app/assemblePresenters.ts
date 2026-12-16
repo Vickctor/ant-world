@@ -33,6 +33,7 @@ import { FavouritesPresenter } from '@application/presenters/FavouritesPresenter
 import { GaugesPresenter } from '@application/presenters/GaugesPresenter';
 import { HudPresenter } from '@application/presenters/HudPresenter';
 import { LossesDebugPresenter } from '@application/presenters/LossesDebugPresenter';
+import { MissionsPresenter } from '@application/presenters/MissionsPresenter';
 import { ObservationsPresenter } from '@application/presenters/ObservationsPresenter';
 import { PresenterScheduler } from '@application/presenters/PresenterScheduler';
 import { PreyPresenter } from '@application/presenters/PreyPresenter';
@@ -105,6 +106,8 @@ export interface Presenters {
     readonly stampNotice: StampNoticePresenter;
     /** The field journal's observations (M2-07b). */
     readonly observations: ObservationsPresenter;
+    /** The short missions (MS-22a). */
+    readonly missions: MissionsPresenter;
     /** The field journal's chronicle (M2-07c). */
     readonly chronicle: ChroniclePresenter;
     /** The queen's page and the favourites on the colony's card (M2-07d). */
@@ -201,6 +204,7 @@ function journalPresenters(
   const stamps = new StampsPresenter(port, STAMP_BOOK);
   const stampNotice = new StampNoticePresenter(port, HUD_BALANCE.stampNotice.showMs, quiet);
   const observations = new ObservationsPresenter(port, OBSERVATION_BOOK.length);
+  const missions = new MissionsPresenter(port);
   const chronicle = new ChroniclePresenter(port);
   const queen = new QueenPresenter(port);
   const favourites = new FavouritesPresenter(port);
@@ -217,6 +221,7 @@ function journalPresenters(
     stamps,
     stampNotice,
     observations,
+    missions,
     chronicle,
     queen,
     favourites,

@@ -127,3 +127,8 @@
   font-weight: 700;
   cursor: pointer;
 }
+
+.start:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

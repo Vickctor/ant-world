@@ -13,7 +13,8 @@ import { t } from '../../i18n/t';
 import styles from './UpgradesSheet.module.css';
 
 export interface UpgradesSheetProps {
-  readonly upgrades: ViewModelSource<UpgradesViewModel> & Pick<UpgradesPresenter, 'start'>;
+  readonly upgrades: ViewModelSource<UpgradesViewModel> &
+    Pick<UpgradesPresenter, 'start' | 'spend'>;
 }
 
 /**
@@ -49,6 +50,13 @@ export function UpgradesSheet({ upgrades }: UpgradesSheetProps) {
             protein: formatDecimal(model.surplusProteinMg),
           })}
         </p>
+        {model.points > 0 && (
+          <Points
+            points={model.points}
+            canSpend={model.canSpend}
+            onSpend={() => upgrades.spend()}
+          />
+        )}
         {starving && (
           <p className={styles.note} role="status">
             {t('upgrades.starving')}
@@ -60,6 +68,27 @@ export function UpgradesSheet({ upgrades }: UpgradesSheetProps) {
         ))}
       </div>
     </BottomSheet>
+  );
+}
+
+/** The missions' points (MS-22a), and putting one into the upgrade under way. */
+function Points(props: { points: number; canSpend: boolean; onSpend: () => void }) {
+  return (
+    <div className={styles.actions}>
+      <span title={t('upgrades.pointsHint')} data-testid="upgrades-points">
+        {t('upgrades.points', { points: formatInteger(props.points) })}
+      </span>
+      <button
+        type="button"
+        className={styles.start}
+        disabled={!props.canSpend}
+        title={t('upgrades.pointsHint')}
+        onClick={props.onSpend}
+        data-testid="upgrades-spend"
+      >
+        {t('upgrades.spend')}
+      </button>
+    </div>
   );
 }
 

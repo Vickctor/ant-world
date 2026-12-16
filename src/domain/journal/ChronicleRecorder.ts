@@ -1,4 +1,4 @@
-import type { DomainEvent, DomainEventOf, EventSink } from '../core/DomainEvent';
+import type { DomainEvent, DomainEventOf, EventSink, EventTap } from '../core/DomainEvent';
 import { MS_PER_DAY } from '../core/units';
 import type { SimState } from '../sim/SimState';
 import type { FoodKind } from '../world/FoodItem';
@@ -15,7 +15,7 @@ const NOWHERE: EventSink = { emit: () => {} };
  * story is the same live and away, and an event is told once. It also counts the day's
  * hatchings, losses and foods for the daily row.
  */
-export class ChronicleRecorder implements EventSink {
+export class ChronicleRecorder implements EventTap, EventSink {
   readonly #scribe: ChronicleScribe;
   readonly #feasts: readonly FoodKind[];
   #inner: EventSink = NOWHERE;

@@ -110,6 +110,7 @@ function journalProps(game: GameContainer): NonNullable<AppProps['journal']> {
     observations: game.journal.observations,
     onSeeObservations: () => game.journal.observations.see(),
     onSwapObservation: (slot) => game.journal.observations.swap(slot),
+    missions: game.journal.missions,
     chronicle: game.journal.chronicle,
     queen: game.journal.queen,
     favourites: game.journal.favourites,

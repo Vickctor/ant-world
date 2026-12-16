@@ -12,6 +12,7 @@ import type { RngState } from '../core/Rng';
 import type { SavedChronicle } from '../journal/Chronicle';
 import type { SavedLabor } from '../labor/ColonyLabor';
 import type { ShareTable } from '../labor/WorkShares';
+import type { SavedMissions } from '../missions/MissionLog';
 import type { SavedDigging } from '../nest/NestDigging';
 import type { SavedShift } from '../notes/TemporaryDirectives';
 import type { SavedPrey } from '../prey/PreyHerd';
@@ -36,7 +37,7 @@ import type { SystemTiming } from './SystemScheduler';
  * refused (ADR-0018). Raising it needs a migration and a golden save of the old version
  * (`tests/golden-saves`).
  */
-export const SAVE_SCHEMA_VERSION = 34;
+export const SAVE_SCHEMA_VERSION = 35;
 
 /**
  * The whole model as plain data: what `serialize` writes and `hydrate` reads. Typed arrays
@@ -70,6 +71,8 @@ export interface SavedProgress {
   readonly stamps: SavedStamps;
   /** The field journal's observations (schema 18). */
   readonly observations: SavedObservations;
+  /** The short missions and the upgrade points (schema 35, MS-22a). */
+  readonly missions: SavedMissions;
 }
 
 export interface SavedDirectives {

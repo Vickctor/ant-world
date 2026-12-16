@@ -1,5 +1,9 @@
 import type { AwaySummaryViewModel } from '@application/presenters/AwaySummaryPresenter';
 import type { ChronicleViewModel } from '@application/presenters/ChroniclePresenter';
+import type {
+  MissionsPresenter,
+  MissionsViewModel,
+} from '@application/presenters/MissionsPresenter';
 import type { ObservationsViewModel } from '@application/presenters/ObservationsPresenter';
 import type { QueenViewModel } from '@application/presenters/QueenPresenter';
 import type { StampsViewModel } from '@application/presenters/StampsPresenter';
@@ -13,12 +17,14 @@ import { t } from '../../i18n/t';
 import { AwayTab } from './AwayTab';
 import { ChronicleTab } from './ChronicleTab';
 import styles from './FieldJournal.module.css';
+import { MissionsTab } from './MissionsTab';
 import { ObservationsTab } from './ObservationsTab';
 import { QueenTab } from './QueenTab';
 import { StampsTab } from './StampsTab';
 import { StatsTab } from './StatsTab';
 
-export type JournalTab = 'stamps' | 'observations' | 'chronicle' | 'queen' | 'stats' | 'away';
+export type JournalTab =
+  'stamps' | 'missions' | 'observations' | 'chronicle' | 'queen' | 'stats' | 'away';
 
 /** Whether the journal is open, and at which page. */
 export interface BookState {
@@ -33,6 +39,8 @@ export interface FieldJournalProps {
   readonly onBook: (book: BookState) => void;
   readonly stamps: ViewModelSource<StampsViewModel>;
   readonly onSeeStamps: () => void;
+  /** The short missions' page (MS-22a). */
+  readonly missions: ViewModelSource<MissionsViewModel> & Pick<MissionsPresenter, 'see' | 'swap'>;
   /** The observations page (M2-07b). */
   readonly observations: ViewModelSource<ObservationsViewModel>;
   readonly onSeeObservations: () => void;
@@ -51,7 +59,7 @@ export interface FieldJournalProps {
 
 /**
  * The field journal (M2-07, ADR-0041), a page rising from the bottom edge (ADR-0047): its tab,
- * the book on the HUD or the J key opens it. Its stamps, the observations (M2-07b), the
+ * the book on the HUD or the J key opens it. Its stamps, the missions (MS-22a), the observations (M2-07b), the
  * chronicle (M2-07c), the queen (M2-07d), the statistics (M2-07e), and „Amíg távol voltál”,
  * the latest long absence's summary. A new summary opens the journal at its page by itself;
  * leaving that page or closing the journal reads it.
@@ -59,7 +67,12 @@ export interface FieldJournalProps {
 export function FieldJournal(props: FieldJournalProps) {
   const { book, onBook, summary, onReadSummary } = props;
   const { record, open: unread } = useViewModel(summary);
-  const news = useViewModel(props.stamps).unseen + useViewModel(props.observations).unseen > 0;
+  const news = {
+    stamps: useViewModel(props.stamps).unseen > 0,
+    missions: useViewModel(props.missions).unseen > 0,
+    observations: useViewModel(props.observations).unseen > 0,
+  };
+  const anyNews = news.stamps || news.missions || news.observations;
   useReadOnLeave(unread, book, onBook, onReadSummary);
   const visible = book.open || unread;
   const tab = book.open && (book.tab !== 'away' || record) ? book.tab : 'away';
@@ -72,15 +85,16 @@ export function FieldJournal(props: FieldJournalProps) {
       open={visible}
       onToggle={visible ? close : () => onBook({ ...book, open: true })}
       hint={t('journal.book.open')}
-      news={news ? t('journal.book.newStamps') : null}
+      news={anyNews ? t('journal.book.newStamps') : null}
       width="wide"
       label={t('journal.book.title')}
       tabTestId="field-journal-sheet"
     >
       <div className={styles.journal} data-testid="field-journal">
         <div className={styles.tabs} role="tablist" aria-label={t('journal.book.tabs')}>
-          <TabButton tab="stamps" current={tab} onPick={pick} />
-          <TabButton tab="observations" current={tab} onPick={pick} />
+          <TabButton tab="stamps" current={tab} onPick={pick} news={news.stamps} />
+          <TabButton tab="missions" current={tab} onPick={pick} news={news.missions} />
+          <TabButton tab="observations" current={tab} onPick={pick} news={news.observations} />
           <TabButton tab="chronicle" current={tab} onPick={pick} />
           <TabButton tab="queen" current={tab} onPick={pick} />
           <TabButton tab="stats" current={tab} onPick={pick} />
@@ -113,6 +127,13 @@ function JournalPage(props: {
   return (
     <div role="tabpanel" className={styles.page}>
       {tab === 'stamps' && <StampsTab stamps={p.stamps} onSee={p.onSeeStamps} />}
+      {tab === 'missions' && (
+        <MissionsTab
+          missions={p.missions}
+          onSee={() => p.missions.see()}
+          onSwap={(slot) => p.missions.swap(slot)}
+        />
+      )}
       {tab === 'observations' && (
         <ObservationsTab
           observations={p.observations}
@@ -158,6 +179,8 @@ function TabButton(props: {
   tab: JournalTab;
   current: JournalTab;
   onPick: (tab: JournalTab) => void;
+  /** Something new waits on its page: a dot. */
+  news?: boolean;
 }) {
   const selected = props.tab === props.current;
   return (
@@ -170,6 +193,7 @@ function TabButton(props: {
       data-testid={`field-journal-tab-${props.tab}`}
     >
       {t(`journal.book.${props.tab}`)}
+      {props.news && <span className={styles.dot} title={t('journal.book.newStamps')} />}
     </button>
   );
 }

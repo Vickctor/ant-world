@@ -2,6 +2,7 @@ import { HU_ALARM } from './huAlarm';
 import { HU_CHAMBERS } from './huChambers';
 import { HU_CHRONICLE } from './huChronicle';
 import { HU_GAUGES } from './huGauges';
+import { HU_MISSIONS } from './huMissions';
 import { HU_OBSERVATIONS } from './huObservations';
 import { HU_PREY } from './huPrey';
 import { HU_FAVOURITES, HU_QUEEN } from './huQueen';
@@ -563,6 +564,7 @@ export const hu = {
       title: 'Terepnapló',
       tabs: 'A napló lapjai',
       stamps: 'Bélyegzők',
+      missions: 'Küldetések',
       observations: 'Megfigyelések',
       chronicle: 'Krónika',
       queen: 'Királynő',
@@ -598,6 +600,7 @@ export const hu = {
   stamps: HU_STAMPS,
   upgrades: HU_UPGRADES,
   observations: HU_OBSERVATIONS,
+  missions: HU_MISSIONS,
   chronicle: HU_CHRONICLE,
   queen: HU_QUEEN,
   favourites: HU_FAVOURITES,

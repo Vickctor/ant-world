@@ -7,6 +7,7 @@ import { type EpochMs, epochMs } from '@domain/core/units';
 import { Chronicle } from '@domain/journal/Chronicle';
 import { JOURNAL_COMMAND_HANDLERS } from '@domain/journal/journalCommandHandlers';
 import { WORK_SHARE_COMMAND_HANDLERS } from '@domain/labor/workShareCommandHandlers';
+import { NO_MISSION_HANDLERS } from '@domain/missions/missionCommandHandlers';
 import { NO_DIG_HANDLERS } from '@domain/nest/digCommandHandlers';
 import { NO_NOTE_HANDLERS } from '@domain/notes/noteCommandHandlers';
 import { NO_PREY_HANDLERS } from '@domain/prey/preyCommandHandlers';
@@ -63,6 +64,7 @@ export function createState(seed = 1, phase: GamePhase = 'established'): SimStat
     chronicle: new Chronicle(),
     progress: null,
     observations: null,
+    missions: null,
   };
 }
 
@@ -110,5 +112,6 @@ export function testCommandHandlers() {
     ...NO_NOTE_HANDLERS,
     ...PROGRESS_COMMAND_HANDLERS,
     ...NO_OBSERVATION_HANDLERS,
+    ...NO_MISSION_HANDLERS,
   };
 }

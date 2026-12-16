@@ -3,9 +3,9 @@ import { V33_TO_V34 } from '@infrastructure/persistence/migrations/v33ToV34';
 import { describe, expect, it } from 'vitest';
 
 describe('V33_TO_V34', () => {
-  it('is the step from version 33 to 34, and the last of the chain', () => {
+  it('is the step from version 33 to 34, and part of the chain', () => {
     expect([V33_TO_V34.from, V33_TO_V34.to]).toEqual([33, 34]);
-    expect(MIGRATIONS.at(-1)).toBe(V33_TO_V34);
+    expect(MIGRATIONS).toContain(V33_TO_V34);
   });
 
   it('gives the older garden a spider yet to come, and no alarm', () => {

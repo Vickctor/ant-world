@@ -1,0 +1,141 @@
+.tab {
+  display: flex;
+  flex-direction: column;
+}
+
+.title {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-md);
+  font-weight: 700;
+  border-bottom: 1px solid var(--paper-edge);
+}
+
+.hint,
+.points {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-sm);
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+.points {
+  margin-bottom: var(--space-3);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+
+.place,
+.waiting {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--paper-edge);
+  border-radius: var(--radius-card);
+}
+
+.place {
+  background: rgb(255 255 255 / 0.25);
+}
+
+.waiting {
+  font-size: var(--text-sm);
+  font-style: italic;
+  color: var(--ink-soft);
+  border-style: dashed;
+}
+
+.head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.kind {
+  display: block;
+  font-size: var(--text-xs);
+  font-style: normal;
+  color: var(--ink-soft);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.name {
+  margin: 0;
+  font-weight: 700;
+}
+
+.how,
+.reward {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--ink-soft);
+}
+
+.reward {
+  color: var(--ink);
+}
+
+.progress {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-sm);
+}
+
+.bar {
+  flex: 1;
+  height: 6px;
+  overflow: hidden;
+  border: 1px solid var(--paper-edge);
+  border-radius: 3px;
+}
+
+.fill {
+  height: 100%;
+  background: var(--ink-soft);
+}
+
+.doneRow {
+  display: flex;
+  gap: var(--space-2);
+  justify-content: space-between;
+  font-size: var(--text-sm);
+}
+
+.when {
+  color: var(--ink-soft);
+}
+
+.fresh {
+  margin-left: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--ink-soft);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.swap {
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--paper-edge);
+  border-radius: var(--radius-card);
+  cursor: pointer;
+}
+
+.swap:disabled {
+  color: var(--ink-faint);
+  cursor: default;
+}
+
+.swap:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}

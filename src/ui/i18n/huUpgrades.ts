@@ -29,6 +29,11 @@ export const HU_UPGRADES = {
     building: 'Készül: {percent}%',
     done: 'Kész',
   },
+  // The missions' points (MS-22a, ADR-0068).
+  points: 'Fejlesztési pont: {points}',
+  pointsHint:
+    'Küldetésekért kapod. Egy pont a többletből készülő fejlesztés negyedét adja: anyagot és munkát is.',
+  spend: 'Egy pontot ráadok (+25%)',
   starving: 'Nincs többlet: a munka áll, amíg a készlet fel nem töltődik.',
   start: 'Elkezdjük',
   more: 'Bővebben',
