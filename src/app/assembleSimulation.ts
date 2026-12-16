@@ -75,7 +75,6 @@ import { SystemScheduler } from '@domain/sim/SystemScheduler';
 import { BASE_STEP_MS } from '@domain/sim/timing';
 import type { SoilMaterialTable } from '@domain/soil/SoilMaterial';
 import { soilCommandHandlers } from '@domain/soil/soilCommandHandlers';
-import { SquadSystem } from '@domain/squad/SquadSystem';
 import { type Calendar, FixedOffsetCalendar } from '@domain/time/Calendar';
 import { CalendarDays } from '@domain/time/CalendarDays';
 import { DaySystem } from '@domain/time/DaySystem';
@@ -96,7 +95,7 @@ import { noteOccasions } from './noteOccasions';
 import { type PreyParts, preyParts } from './preyParts';
 import type { RestoredWorld } from './restoreWorld';
 import { sightSystem } from './sightParts';
-import { squadCommands } from './squadParts';
+import { freeAntCommands, freeAntSystems } from './squadParts';
 import { liveBroodChambers, liveBroodZones, nestArchitect } from './zoneFollowers';
 
 /** The simulation and its port, put together (M2-02b: apart from `GameContainer`). */
@@ -151,7 +150,7 @@ export function assembleSimulation(inputs: SimulationInputs): AssembledSimulatio
   const architect = nestArchitect(world.nest, world.materials);
   const dig = { soil: soilDrop(world, work), architect };
   const observing = observationCommandHandlers(dealer, work.activities);
-  const squads = squadCommands(world.species);
+  const squads = freeAntCommands(world.species);
   const own = { ...observing, ...squads, ...prey.commands, ...missions.commands };
   const commands = commandHandlers(world.materials, spawner, occasions, own, dig);
   // While catching up, the time-away labour stands in for the walking ants (M2-05).
@@ -280,8 +279,8 @@ function gameSystems(
     // The split at the headcount the rules left, before the work reads it (MS-01b).
     new CrewSystem(),
     shift,
-    // The squads that are over end before the work reads them (MS-05b).
-    new SquadSystem(),
+    // The squads that are over end, and the trails fade, before the work reads them.
+    ...freeAntSystems(world.species),
     // The hunts before the work: an ant lost in one frees its slot in the same tick (MS-09); so
     // does one the spider catches (MS-11).
     inputs.prey.hunting,
@@ -357,7 +356,7 @@ function commandHandlers(
   spawner: FoodSpawner,
   occasions: NoteOccasions,
   own: ReturnType<typeof observationCommandHandlers> &
-    ReturnType<typeof squadCommands> &
+    ReturnType<typeof freeAntCommands> &
     PreyParts['commands'] &
     MissionParts['commands'],
   dig: { readonly soil: SoilDrop; readonly architect: NestArchitect },

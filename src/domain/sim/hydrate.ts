@@ -1,5 +1,6 @@
 import { CHRONICLE_BALANCE } from '@content/balance/chronicle';
 import { DAY_BALANCE } from '@content/balance/day';
+import { DIRECTIVES_BALANCE } from '@content/balance/directives';
 import { LABOR_BALANCE } from '@content/balance/labor';
 import { MORTALITY_BALANCE } from '@content/balance/mortality';
 import { SIGHT_BALANCE } from '@content/balance/sight';
@@ -37,6 +38,7 @@ import { Squads } from '../squad/Squads';
 import { DayCycle } from '../time/DayCycle';
 import { GameClock } from '../time/GameClock';
 import { TimeController } from '../time/TimeController';
+import { Trails } from '../trail/Trails';
 import { AphidColonies } from '../world/AphidColony';
 import { FoodItem } from '../world/FoodItem';
 import { GardenSight } from '../world/GardenSight';
@@ -116,13 +118,14 @@ function restoreProgress(saved: SaveGame['progress']) {
   };
 }
 
-/** The player's split, a note's shift and the squads; none without a colony. */
+/** The player's split, a note's shift, the squads and the trails; none without a colony. */
 function restoreDirectives(saved: SaveGame['directives']) {
-  if (!saved) return { shares: null, temporary: null, squads: null };
+  if (!saved) return { shares: null, temporary: null, squads: null, trails: null };
   return {
     shares: new WorkShares(saved.workShares, saved.crew),
     temporary: new TemporaryDirectives(saved.shift, saved.alarm),
     squads: new Squads(saved.squads, saved.hurt),
+    trails: new Trails(saved.trails, DIRECTIVES_BALANCE.trails),
   };
 }
 

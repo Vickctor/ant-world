@@ -26,6 +26,7 @@ import { GameClock } from '@domain/time/GameClock';
 import type { GamePhase } from '@domain/time/GamePhase';
 import { TimeController } from '@domain/time/TimeController';
 import { TIME_COMMAND_HANDLERS } from '@domain/time/timeCommandHandlers';
+import { NO_TRAIL_HANDLERS } from '@domain/trail/trailCommandHandlers';
 import { NO_GARDEN_FOOD_HANDLERS } from '@domain/world/foodCommandHandlers';
 import { NO_GARDEN_MARK_HANDLERS } from '@domain/world/markCommandHandlers';
 import { SIGHT_COMMAND_HANDLERS } from '@domain/world/sightCommandHandlers';
@@ -54,6 +55,7 @@ export function createState(seed = 1, phase: GamePhase = 'established'): SimStat
     shares: null,
     temporary: null,
     squads: null,
+    trails: null,
     prey: null,
     sight: null,
     marks: null,
@@ -107,6 +109,7 @@ export function testCommandHandlers() {
     ...WORK_SHARE_COMMAND_HANDLERS,
     ...NO_GARDEN_MARK_HANDLERS,
     ...NO_SQUAD_HANDLERS,
+    ...NO_TRAIL_HANDLERS,
     ...NO_PREY_HANDLERS,
     ...SIGHT_COMMAND_HANDLERS,
     ...NO_DIG_HANDLERS,

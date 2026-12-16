@@ -67,6 +67,7 @@ export function createAwayLabor(input: AwayLaborInput): AwayLabor {
       balance: {
         distanceScaleMm: LABOR_BALANCE.distanceScaleMm,
         gatherBoost: LABOR_BALANCE.gatherBoost,
+        detour: AWAY_BALANCE.trips.detour,
       },
       places: { entrance, plants, midden },
     }),
@@ -92,6 +93,7 @@ export function createAwayLabor(input: AwayLaborInput): AwayLabor {
     shelter: WEATHER_BALANCE.shelter,
     pacer: input.pacer,
     outsideTimeShare: AWAY_BALANCE.outsideTimeShare,
+    layingMmPerS: tripBalance().speedMmPerS,
     directives: input.directives,
   });
   const reseater = new AgentReseater({

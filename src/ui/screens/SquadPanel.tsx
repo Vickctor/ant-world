@@ -15,6 +15,7 @@ import { formatInteger } from '../i18n/format';
 import { t } from '../i18n/t';
 import { AlarmSection, type AlarmSectionProps } from './AlarmSection';
 import styles from './SquadPanel.module.css';
+import { TrailSection, type TrailSectionProps } from './TrailSection';
 
 export interface SquadPanelProps {
   readonly squads: ViewModelSource<SquadsViewModel>;
@@ -24,6 +25,8 @@ export interface SquadPanelProps {
   /** The spider's news and the alarm (MS-11). */
   readonly alarm: AlarmSectionProps['alarm'];
   readonly onShowSpider: (id: number) => void;
+  /** The pheromone trails (MS-06). */
+  readonly trails: Omit<TrailSectionProps, 'onArm'>;
 }
 
 /**
@@ -51,6 +54,7 @@ export function SquadPanel(props: SquadPanelProps) {
   return (
     <section className={styles.panel} aria-label={t('squads.label')} data-testid="squad-panel">
       <AlarmSection alarm={props.alarm} onShow={props.onShowSpider} />
+      <TrailSection {...props.trails} onArm={onArm} />
       {model.squads.map((squad) => (
         <Card
           key={squad.slot}

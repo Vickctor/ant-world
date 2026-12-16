@@ -18,6 +18,7 @@ import {
   SNAPSHOT_VISUAL_BYTES,
   snapshotCaste,
 } from '../sim/RenderSnapshot';
+import type { Trail } from '../trail/Trail';
 import { isFoodKind } from '../world/FoodItem';
 import type { MarkData } from '../world/MarkRegistry';
 import { REGION_NEST, REGION_PLANT, REGION_SURFACE, shownRegion } from '../world/Region';
@@ -45,8 +46,9 @@ import type { LaborModel } from './LaborModel';
 import type { NpcBrain } from './NpcBrain';
 import { removeSlot } from './removeSlot';
 
-/** The garden's walking grid, as far as the avoid marks go (`SurfaceNav`). */
+/** The garden's walking grid, as far as the avoid marks and the trails go (`SurfaceNav`). */
 export interface AvoidableGround {
+  setTrails(trails: readonly Trail[]): void;
   setAvoided(marks: readonly MarkData[], cost: number): void;
 }
 
@@ -90,6 +92,7 @@ export class AgentLabor implements LaborModel {
   #food: SurfaceFood | null = null;
   /** The marks' version the garden's ways were last laid for. */
   #marksVersion = -1;
+  #trailsVersion = -1;
   /** The population's version the slots were last matched to. */
   #population = -1;
   readonly #pose = new Float32Array(SNAPSHOT_POSE_FLOATS);
@@ -206,16 +209,21 @@ export class AgentLabor implements LaborModel {
   }
 
   /**
-   * Lays the garden's ways round the avoid marks when they changed (M1-08). Every garden way
+   * Lays the garden's ways round the avoid marks (M1-08) and along the pheromone trails (MS-06)
+   * when they changed. Every garden way
    * is drawn afresh from here on, as in a game loaded now, so both go the same way. A change
    * (not the first look, as after a load) also turns scouts away from waypoints in them.
    */
   #followMarks(ctx: BrainContext): void {
-    const marks = ctx.marks;
+    const { marks, trails } = ctx;
     const ground = this.#ground;
-    if (!marks || !ground || marks.version === this.#marksVersion) return;
+    if (!marks || !ground) return;
+    const trailsVersion = trails?.version ?? -1;
+    if (marks.version === this.#marksVersion && trailsVersion === this.#trailsVersion) return;
     const changed = this.#marksVersion >= 0;
     this.#marksVersion = marks.version;
+    this.#trailsVersion = trailsVersion;
+    ground.setTrails(trails?.list ?? []);
     ground.setAvoided(marks.marks, this.#avoidCost);
     this.#paths.forget(REGION_SURFACE);
     if (changed) this.#brain.marksChanged(ctx);

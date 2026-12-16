@@ -94,6 +94,7 @@ function nestProps(
         game.prey.controller.show(id);
       },
       onArm: () => game.views.show('garden'),
+      trails: { trails: game.trails.presenter, controller: game.trails.controller },
     },
     directives: { panel: game.directivesPresenter, controller: game.directives, dig },
   };

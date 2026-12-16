@@ -134,6 +134,8 @@ interface Expected {
     readonly hurt?: unknown;
     /** From schema 34 (MS-11): until when the player's alarm lasts. */
     readonly alarm?: number | null;
+    /** From schema 37 (MS-06): the player's pheromone trails. */
+    readonly trails?: unknown;
   };
   readonly marks?: {
     readonly nextId: number;
@@ -468,6 +470,8 @@ describe('golden saves', () => {
             })),
             hurt: expected.directives.hurt ?? [],
             alarm: expected.directives.alarm ?? null,
+            // Before schema 37 (MS-06) there were no pheromone trails.
+            trails: expected.directives.trails ?? [],
           }
         : null,
     );

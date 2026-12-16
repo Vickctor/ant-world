@@ -99,7 +99,7 @@ A stratégiai parancsok ([ADR-0060](adr/0060-strategiai-irany-a-kert-mint-ellenf
 | Élő zsákmány | Egyszerre 2–3 rovar mászkál a kertben (MS-08, [ADR-0065](adr/0065-elo-zsakmany-a-kertben.md)); a katicalárva a levéltetveket eszi. Osztaggal vadászhatsz rájuk (MS-09, [ADR-0066](adr/0066-vadaszat-osztagokkal.md)): a létszám dönt, az esélyt egy szó mutatja, a jutalom fehérje |
 | Portyázó pók | Naponta egyszer farkaspók jár a kertben, és a magányos hangyákat kapja el (MS-11, [ADR-0067](adr/0067-portyazo-pok-es-riado.md)). Hazahívod a hangyákat, vagy egy nagy osztaggal elűzöd |
 | Rövid küldetések | A terepnaplóban mindig három cél vár: egy vadászat, egy osztagfeladat és egy védelem (MS-22a, [ADR-0068](adr/0068-rovid-kuldetesek.md)). Nem járnak le, kerti óránként egyet lecserélhetsz. A jutalom a fészek mellett heverő élelem vagy fejlesztési pont |
-| Feromonút | A felszínre rajzolt út, amit a hangyák követnek; elhalványul, ha nem járnak rajta, és az eső elmossa |
+| Feromonút | A bejárattól húzott vonal, amit szabad hangyák raknak le; egyszerre három lehet. Az úton járók legfeljebb 25%-kal gyorsabbak, erre kerülnek, és a végénél lévő munkára szívesebben mennek. Az élelmet hazavivők erősítik; nélkülük két óra alatt elhalványul, és az eső elmossa (MS-06, [ADR-0070](adr/0070-feromonut.md)) |
 | Riadók | Mindenki haza (kész, MS-11: amíg le nem fújod, legfeljebb egy kerti óráig); mindenki ide; a bejárat lezárása; a fiókák mentése. Mindegyik lehűlési idővel |
 | Őrség | Új munkakör a munkamegosztásban, kijelölhető őrhelyekkel (bejárat, tetűtelep, út) |
 | Lárvaetetés | Sok kis dolgozó gyorsan, vagy kevesebb nagy és erős; később ugyanígy indul a szárnyasok nevelése |

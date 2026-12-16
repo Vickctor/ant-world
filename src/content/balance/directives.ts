@@ -19,6 +19,46 @@ export const DIRECTIVES_BALANCE = {
     /** The number of ants a plan starts at, if so many are free. */
     startCount: 15,
   },
+  /**
+   * The player's pheromone trails (MS-06, ADR-0070; the owner's choices): so many at a time,
+   * each from the nest entrance, laid by up to three free ants.
+   */
+  trails: {
+    most: 3,
+    layers: 3,
+    spacingMm: 20,
+    lengthMm: [60, 900] as const,
+    /** The most points a drawn line may have. */
+    mostDrawn: 512,
+    /** One ant's laying: alone a weak trail (0.45), the three of them a strong one (0.83). */
+    laidShare: 0.45,
+    /**
+     * A loaded ant's passing (estimate): five loads an hour keep a trail at about half its
+     * strength, twenty at four fifths.
+     */
+    passShare: 0.22,
+    /** The mean lifetime of a Lasius niger trail, 47 min (Beckers et al. 1992). */
+    lifeMs: 47 * 60_000,
+    /** In rain it washes off within about twenty minutes (estimate). */
+    rainLifeMs: 8 * 60_000,
+    goneAt: 0.07,
+    /**
+     * Ants that know the way walk 25% faster on a trail (Lasius niger; Czaczkes et al. 2011).
+     * Here every ant on it does (simplification).
+     */
+    speedGain: 0.25,
+    /** Jobs at the end of the strongest trail are wanted twice as much (estimate). */
+    pull: 1,
+    endReachMm: 60,
+    /** The trail's cells reach this far from its line (mm). */
+    halfWidthMm: 6,
+    /**
+     * Off the trails a step costs this much more while there is one (a straight step costs 10, a
+     * diagonal 14): a trail 30% longer than the straight way is still taken from any side.
+     */
+    offTrailStepCost: 6,
+    detour: 1.3,
+  },
   marks: {
     /** A mark's radius, smallest and largest (mm). */
     radiusMm: [15, 60] as const,

@@ -207,3 +207,17 @@
 .odds[data-odds="sure"] {
   color: var(--leaf);
 }
+
+/* A pheromone trail's card: the colour it has in the garden (view3d/garden/TrailView.ts). */
+.trail {
+  --squad-colour: #5fd6c6;
+}
+
+.trail .select {
+  cursor: default;
+}
+
+.strength {
+  width: 100%;
+  height: 0.6rem;
+}

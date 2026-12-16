@@ -22,4 +22,6 @@ export const HUD_BALANCE = {
   slowDown: { toldMs: 12_000, famineOverMs: 86_400_000 },
   /** How a squad ended is told this long (MS-05b). */
   squadEnded: { toldMs: 15_000 },
+  /** A pheromone trail weaker than the first is told as faint, above the second as strong (MS-06). */
+  trails: { grades: [0.3, 0.65] as const },
 } as const;

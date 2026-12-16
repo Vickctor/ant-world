@@ -10,6 +10,7 @@ import { HU_SQUADS } from './huSquads';
 import { HU_STAMPS } from './huStamps';
 import { HU_STATS } from './huStats';
 import { HU_TIME } from './huTime';
+import { HU_TRAILS } from './huTrails';
 import { HU_UPGRADES } from './huUpgrades';
 
 /**
@@ -371,6 +372,7 @@ export const hu = {
       rallying: 'az osztagával van {place}',
       hunting: 'zsákmányt cserkész az osztagával',
       fighting: 'a zsákmányt fogja',
+      layingTrail: 'feromonutat rak le {place}',
       unloading: 'leadja, amit hozott, {place}',
       toAphids: 'a levéltetvekhez igyekszik',
       tending: 'levéltetveket fej {place}',
@@ -609,6 +611,7 @@ export const hu = {
   prey: HU_PREY,
   time: HU_TIME,
   squads: HU_SQUADS,
+  trails: HU_TRAILS,
   alarm: HU_ALARM,
   stats: HU_STATS,
   units: {

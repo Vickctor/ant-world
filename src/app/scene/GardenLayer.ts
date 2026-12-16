@@ -1,3 +1,4 @@
+import type { TrailsInfo } from '@application/gardenInfo';
 import type { MoundInfo } from '@application/moundInfo';
 import type {
   AphidsInfo,
@@ -27,6 +28,7 @@ import { type Circle, MarkerView, type ShownKind } from '@view3d/garden/MarkerVi
 import { MiddenView } from '@view3d/garden/MiddenView';
 import { type FlagAt, SquadFlags, type ViewportPx } from '@view3d/garden/SquadFlags';
 import { TerrainView } from '@view3d/garden/TerrainView';
+import { TrailView } from '@view3d/garden/TrailView';
 import { buildTerrainMesh, buildTerrainSkirt } from '@view3d/garden/terrainMesh';
 import { WeatherView } from '@view3d/garden/WeatherView';
 import { GardenVeil } from '@view3d/gfx/GardenVeil';
@@ -81,6 +83,8 @@ export interface GardenSources {
   readonly marks: () => MarksInfo | null;
   /** The player's squads, and the one planned (MS-05b). */
   readonly squads: () => SquadsShown;
+  /** The player's pheromone trails (MS-06). */
+  readonly trails: () => TrailsInfo | null;
   /** How lately ants walked the ground (MS-04): the veil follows it. */
   readonly sight?: () => SightInfo | null;
   /** The colony's waste (M1-10): the midden's pile follows it. */
@@ -102,6 +106,7 @@ export class GardenLayer {
   readonly #barn = new BarnView();
   readonly #marks: MarkerView;
   readonly #flags: SquadFlags;
+  readonly #trails: TrailView;
   readonly #midden: MiddenView;
   readonly #picker: GroundPicker;
   readonly #backdrop: Backdrop;
@@ -135,6 +140,7 @@ export class GardenLayer {
     this.#aphids = new AphidView(loader);
     this.#marks = new MarkerView(heightAt);
     this.#flags = new SquadFlags(heightAt);
+    this.#trails = new TrailView(heightAt);
     this.#midden = new MiddenView(loader, heightAt, {
       ...blueprint.midden,
       mgPerPiece: WASTE_BALANCE.midden.mgPerPiece,
@@ -162,6 +168,7 @@ export class GardenLayer {
     const { plan, squads, selected } = sources.squads();
     this.#marks.syncSquads(plan, squads.filter(isCalm));
     this.#flags.sync(squads.map(flagOf), selected);
+    this.#trails.sync(sources.trails());
     this.#midden.sync(sources.waste());
   }
 
@@ -217,6 +224,11 @@ export class GardenLayer {
     else this.#marks.aim(null);
   }
 
+  /** The pheromone trail being drawn (MS-06); null hides it. */
+  aimTrail(points: readonly number[] | null): void {
+    this.#trails.aim(points);
+  }
+
   dispose(): void {
     this.#terrain.dispose();
     this.#decor.dispose();
@@ -225,6 +237,7 @@ export class GardenLayer {
     this.#barn.dispose();
     this.#marks.dispose();
     this.#flags.dispose();
+    this.#trails.dispose();
     this.#midden.dispose();
     this.#weather.dispose();
     this.#backdrop.dispose();
@@ -243,6 +256,7 @@ export class GardenLayer {
       this.#barn.object,
       this.#marks.object,
       this.#flags.object,
+      this.#trails.object,
       this.#midden.object,
       this.#mound.pellets.object,
       this.#backdrop.object,

@@ -1,6 +1,7 @@
 import type { PreyController } from '@application/controllers/PreyController';
 import type { SelectionController } from '@application/controllers/SelectionController';
 import type { DiggingInfo } from '@application/diggingInfo';
+import type { TrailsInfo } from '@application/gardenInfo';
 import type { MoundInfo } from '@application/moundInfo';
 import type {
   AphidsInfo,
@@ -24,7 +25,7 @@ import type { RegionCrowd } from '@view3d/crowd/RegionCrowd';
 import type { ShownKind } from '@view3d/garden/MarkerView';
 import { RENDER_QUALITY, type RenderQuality } from '@view3d/gfx/QualityTier';
 import type { DigRect } from '@view3d/nest/DigMarkView';
-import { type SquadMembersShown, SquadRings } from '@view3d/picking/SquadRings';
+import { SquadRings } from '@view3d/picking/SquadRings';
 import { CameraDirector } from '@view3d/scene/CameraDirector';
 import type { CameraRig } from '@view3d/scene/CameraRig';
 import { type GardenCameraPose, GardenCameraRig } from '@view3d/scene/GardenCameraRig';
@@ -33,12 +34,13 @@ import type { LightingAim } from '@view3d/scene/LightingRig';
 import { SceneRoot } from '@view3d/scene/SceneRoot';
 import { type SceneView, ViewSwitcher } from '@view3d/scene/ViewSwitcher';
 import type { SoilChunkMesh } from '@view3d/soil/SoilView';
-import { GardenLayer, type GardenSources, isCalm, type SquadsShown } from './GardenLayer';
+import { GardenLayer, type GardenSources, type SquadsShown } from './GardenLayer';
 import { PreyLayer } from './PreyLayer';
 import { CROWD_LOD, regionCrowd } from './regionCrowds';
 import { GARDEN_HAZE, SceneLight } from './SceneLight';
 import { SelectionView } from './SelectionView';
 import { SliceLayer } from './SliceLayer';
+import { membersShown, NO_SQUADS } from './squadsShown';
 
 /** Frames longer than this (s) count as this long: a stalled tab does not jump the camera. */
 const MAX_FRAME_S = 0.1;
@@ -78,6 +80,8 @@ export interface ClimateSources {
   readonly brood: () => BroodInfo | null;
   /** The player's squads, and the one planned (MS-05b). */
   readonly squads?: () => SquadsShown;
+  /** The player's pheromone trails (MS-06). */
+  readonly trails?: () => TrailsInfo | null;
   /** The player's dig marks (M3-01): their outlines on the cut face follow them. */
   readonly digging?: () => DiggingInfo | null;
   /** The mound the diggers raise (M3-01b): the garden's ground follows it. */
@@ -144,6 +148,7 @@ export class GameScene {
       ...{ food, aphids, marks },
       ...(climate.sight ? { sight: climate.sight } : {}),
       waste: () => climate.waste(),
+      trails: () => climate.trails?.() ?? null,
       squads: () => climate.squads?.() ?? NO_SQUADS,
     };
     this.#ants = ants;
@@ -237,6 +242,11 @@ export class GameScene {
       return;
     }
     this.#garden.aimMark(kind, point[0], point[1], radiusMm);
+  }
+
+  /** The pheromone trail being drawn (MS-06); null hides it. */
+  aimTrail(points: readonly number[] | null): void {
+    this.#garden.aimTrail(points);
   }
 
   /**
@@ -362,17 +372,6 @@ export class GameScene {
       'garden',
     );
   }
-}
-
-const NO_SQUADS: SquadsShown = { plan: null, squads: [], selected: null };
-
-/** Which ants have a ring, and whose (MS-05b); none in a fight, they would hide it (MS-09). */
-function membersShown({ squads, selected }: SquadsShown): SquadMembersShown {
-  const slotOf = new Map<number, number>();
-  for (const squad of squads) {
-    if (isCalm(squad)) for (const id of squad.members) slotOf.set(id, squad.slot);
-  }
-  return { slotOf, selected };
 }
 
 /** The garden's light: over the whole patch. */

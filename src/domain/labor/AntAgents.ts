@@ -49,6 +49,7 @@ export const STEPS = [
   'stalk',
   'seize',
   'fight',
+  'layTrail',
 ] as const;
 /**
  * Where an ant is in its task: the actions of docs/ARCHITECTURE.md "NPC-hangyák" (`MoveTo`,
@@ -110,6 +111,8 @@ export const STEP_TO_RALLY = 36;
 export const STEP_STALK = 37;
 export const STEP_SEIZE = 38;
 export const STEP_FIGHT = 39;
+/** Along the player's line, laying the trail (MS-06). */
+export const STEP_LAY_TRAIL = 40;
 
 export const AGENT_STATES = ['idle', 'moving', 'working', 'resting'] as const;
 /** The four-state machine that carries out the steps. Idle ants choose what to do next. */

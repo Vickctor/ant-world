@@ -8,6 +8,7 @@ import { PreyController } from '@application/controllers/PreyController';
 import { SelectionController } from '@application/controllers/SelectionController';
 import { SettingsController } from '@application/controllers/SettingsController';
 import { SquadController } from '@application/controllers/SquadController';
+import { TrailController } from '@application/controllers/TrailController';
 import type { ViewController } from '@application/controllers/ViewController';
 import type { GapPolicy } from '@application/loop/GapPolicy';
 import type { TimeKeeper } from '@application/loop/TimeKeeper';
@@ -43,6 +44,7 @@ import { SquadPresenter } from '@application/presenters/SquadPresenter';
 import { StampNoticePresenter } from '@application/presenters/StampNoticePresenter';
 import { StampsPresenter } from '@application/presenters/StampsPresenter';
 import { StatsPresenter } from '@application/presenters/StatsPresenter';
+import { TrailPresenter } from '@application/presenters/TrailPresenter';
 import { UpgradesPresenter } from '@application/presenters/UpgradesPresenter';
 import type { Refreshable } from '@application/presenters/ViewModelSource';
 import { ViewPresenter } from '@application/presenters/ViewPresenter';
@@ -56,6 +58,7 @@ import { LABOR_BALANCE } from '@content/balance/labor';
 import { NOTES_BALANCE } from '@content/balance/notes';
 import { STAMP_BOOK } from '@content/balance/stamps';
 import { WEATHER_BALANCE } from '@content/balance/weather';
+import { GARDEN_PATCH } from '@content/blueprints/gardenPatch';
 import { OBSERVATION_BOOK } from '@content/observations/observationBook';
 import { huntOdds } from '@domain/hunt/HuntBalance';
 import type { DebugTools } from './gameOptions';
@@ -86,6 +89,8 @@ export interface Presenters {
     /** The spider's news and the alarm, shown above them (MS-11). */
     readonly alarm: AlarmPresenter;
   };
+  /** The player's pheromone trails (MS-06). */
+  readonly trails: { readonly controller: TrailController; readonly presenter: TrailPresenter };
   /** The upgrades panel (M2-08). */
   readonly upgrades: UpgradesPresenter;
   readonly settings: SettingsController;
@@ -145,7 +150,8 @@ export function assemblePresenters(
   const dig = new DigController(port, LABOR_BALANCE.dig.chambers.radii);
   const digPresenter = new DigPresenter(port, dig, LABOR_BALANCE.dig.marks.maxMarks);
   const squads = squadPresenters(port);
-  oneToolAtATime(directives, dig, squads.controller);
+  const trails = trailPresenters(port);
+  oneToolAtATime(directives, dig, squads.controller, trails.controller);
   const settingsPresenter = new SettingsPresenter(port, settings);
   const departures = new DeparturesPresenter(port, HUD_BALANCE.departureNotice);
   const upgrades = new UpgradesPresenter(port);
@@ -154,6 +160,7 @@ export function assemblePresenters(
   const screen: readonly Refreshable[] = [
     ...[hud, viewPresenter, antCard, directivesPresenter, digPresenter, upgrades],
     ...[settingsPresenter, chamberPresenter, squads.presenter, squads.alarm, prey.presenter],
+    trails.presenter,
   ];
   for (const presenter of [...screen, departures, ...Object.values(journal), catchUpPresenter]) {
     scheduler.add(presenter);
@@ -170,6 +177,7 @@ export function assemblePresenters(
     directivesPresenter,
     digging: { controller: dig, presenter: digPresenter },
     squads,
+    trails,
     upgrades,
     settings,
     settingsPresenter,
@@ -285,21 +293,44 @@ export function assembleDebug(
 }
 
 /**
- * Planning or commanding a squad puts the marks' and the chamber tool away, and the other way:
- * a click on the garden means one thing.
+ * Planning or commanding a squad puts the marks', the chamber and the trail tool away, and so
+ * does each of those the others: a click or a drag on the garden means one thing.
  */
 function oneToolAtATime(
   directives: ColonyController,
   dig: DigController,
   squads: SquadController,
+  trails: TrailController,
 ): void {
   squads.onChange(() => {
     if (!squads.armed && squads.selected === null) return;
     directives.arm(null);
     dig.arm(null);
+    trails.putAway();
   });
-  directives.onChange(() => directives.tool && squads.putAway());
-  dig.onChange(() => dig.armed && squads.putAway());
+  trails.onChange(() => {
+    if (!trails.armed) return;
+    directives.arm(null);
+    dig.arm(null);
+    squads.putAway();
+  });
+  const putAway = () => {
+    squads.putAway();
+    trails.putAway();
+  };
+  directives.onChange(() => directives.tool && putAway());
+  dig.onChange(() => dig.armed && putAway());
+}
+
+/** The pheromone trails' drawing tool and cards (MS-06). */
+function trailPresenters(port: SimulationPort): Presenters['trails'] {
+  const { lengthMm, mostDrawn, most, endReachMm } = DIRECTIVES_BALANCE.trails;
+  const { entrance, plants } = GARDEN_PATCH;
+  const controller = new TrailController(port, { shortestMm: lengthMm[0], mostDrawn, entrance });
+  const { grades } = HUD_BALANCE.trails;
+  const { toldMs } = HUD_BALANCE.squadEnded;
+  const rules = { most, endReachMm, grades, plants, toldMs };
+  return { controller, presenter: new TrailPresenter(port, controller, rules) };
 }
 
 /** The squads' panel, with the spider's news and the alarm above it (MS-05b, MS-11). */

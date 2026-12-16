@@ -27,6 +27,7 @@ import {
   STEP_FETCH_BROOD,
   STEP_FIGHT,
   STEP_FILL,
+  STEP_LAY_TRAIL,
   STEP_LEAVE,
   STEP_PATROL,
   STEP_PICK_BROOD,
@@ -182,4 +183,5 @@ const KIND_OF_STEP: Readonly<Partial<Record<number, ActivityKind>>> = {
   [STEP_STALK]: 'hunting',
   [STEP_SEIZE]: 'hunting',
   [STEP_FIGHT]: 'fighting',
+  [STEP_LAY_TRAIL]: 'layingTrail',
 };

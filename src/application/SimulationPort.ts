@@ -24,6 +24,7 @@ import type {
   LaborInfo,
   MarksInfo,
   SightInfo,
+  TrailsInfo,
 } from './gardenInfo';
 import type { MoundInfo } from './moundInfo';
 import type { PreyInfo } from './preyInfo';
@@ -280,6 +281,7 @@ export type Query =
   | { readonly type: 'Directives' }
   | { readonly type: 'Marks' }
   | { readonly type: 'Squads' }
+  | { readonly type: 'Trails' }
   | { readonly type: 'Prey'; readonly id: number }
   | { readonly type: 'Alarm' }
   | { readonly type: 'Weather' }
@@ -326,6 +328,8 @@ export interface QueryResults {
   readonly Marks: MarksInfo | null;
   /** The player's squads (MS-05b); a new object every time; null without a colony. */
   readonly Squads: SquadsInfo | null;
+  /** The player's pheromone trails (MS-06); a new object every time; null without a colony. */
+  readonly Trails: TrailsInfo | null;
   /** One of the garden's living insects (MS-08), a new object every time; null when it is gone. */
   readonly Prey: PreyInfo | null;
   /** The alarm and the spider (MS-11), a new object every time; null without a colony. */

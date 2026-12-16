@@ -9,6 +9,7 @@ export const TASKS = [
   'dig',
   'rally',
   'search',
+  'trail',
 ] as const;
 /**
  * What an ant works at (docs/ARCHITECTURE.md "NPC-hangyák"): inside, scouting, hauling a
@@ -30,6 +31,8 @@ export const TASK_DIG = 7;
 export const TASK_RALLY = 8;
 /** A gatherer or tender with nothing to do looks round the nest (MS-04). */
 export const TASK_SEARCH = 9;
+/** A free ant lays the player's pheromone trail (MS-06). */
+export const TASK_TRAIL = 10;
 
 /** Whether `task` brings news of food: a scout's, or a searching gatherer's (MS-04). */
 export function looksForFood(task: number | undefined): boolean {

@@ -1,3 +1,4 @@
+import { DIRECTIVES_BALANCE } from '@content/balance/directives';
 import { NAVIGATION } from '@content/balance/navigation';
 import { PLANT_SHAPES } from '@content/blueprints/plantShapes';
 import type { PlantPlaces } from '@domain/labor/brain/LaborPlaces';
@@ -43,6 +44,7 @@ export function joinGraphs(
     NAVIGATION.surfaceCellMm,
     ground.obstacles,
     NAVIGATION.antClearanceMm,
+    DIRECTIVES_BALANCE.trails,
   );
   const { x: ex, z: ez } = ground.blueprint.entrance;
   const surfaceEntrance = surface.nearestWalkable(ex, ez, 3);
