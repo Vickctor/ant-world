@@ -176,6 +176,7 @@ export class GameContainer {
     this.directivesPresenter.dispose();
     this.digging.presenter.dispose();
     this.squads.presenter.dispose();
+    this.squads.alarm.dispose();
     this.departures.dispose();
     this.speed.dispose();
   }

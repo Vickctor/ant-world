@@ -29,6 +29,7 @@ const KIND_CATEGORY: Readonly<Record<Exclude<ChronicleKind, 'stamp'>, ChronicleC
   famineBegan: 'food',
   famineEnded: 'food',
   feast: 'food',
+  spider: 'garden',
   hunt: 'food',
   peak: 'colony',
   rain: 'garden',

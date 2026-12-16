@@ -41,8 +41,22 @@ export const CATERPILLAR_BONES = [
   ...([1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const).map((n) => `segment_${n}`),
 ];
 
+/** The spider's skeleton (MS-11): two body parts, the palps and eight legs. */
+export const SPIDER_BONES = [
+  ...['root', 'prosoma', 'abdomen', 'palp.L', 'palp.R'],
+  ...['first', 'second', 'third', 'fourth'].flatMap((pair) =>
+    ['L', 'R'].flatMap((side) =>
+      ['coxa', 'femur', 'tibia'].map((part) => `leg_${pair}_${part}.${side}`),
+    ),
+  ),
+];
+
 /** Every skeleton a creature may have: the ant's fits all six-legged ones. */
-export const CREATURE_SKELETONS: readonly (readonly string[])[] = [ANT_BONES, CATERPILLAR_BONES];
+export const CREATURE_SKELETONS: readonly (readonly string[])[] = [
+  ANT_BONES,
+  CATERPILLAR_BONES,
+  SPIDER_BONES,
+];
 
 export type AntBone = (typeof ANT_BONES)[number];
 

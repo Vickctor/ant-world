@@ -2,6 +2,7 @@ import { FOOD_BALANCE } from '@content/balance/food';
 import { HUNT_BALANCE } from '@content/balance/hunt';
 import { MORTALITY_BALANCE } from '@content/balance/mortality';
 import { PREY_BALANCE } from '@content/balance/prey';
+import { SPIDER_BALANCE } from '@content/balance/spider';
 import { WATER_BALANCE } from '@content/balance/weather';
 import { HuntEnding } from '@domain/hunt/HuntEnding';
 import { HuntSystem, type PreyDrop } from '@domain/hunt/HuntSystem';
@@ -23,6 +24,7 @@ export function huntSystem(world: RestoredWorld, drop: PreyDrop): HuntSystem {
       corpseMg: MORTALITY_BALANCE.corpses.massMg.worker,
       entrance: ground.blueprint.entrance,
       leaveMs: PREY_BALANCE.leaveAheadMs,
+      peaceDays: SPIDER_BALANCE.peaceDays,
     }),
     balance: HUNT_BALANCE,
     drop,

@@ -13,11 +13,13 @@ import { PreyVisits } from '@domain/prey/PreyVisits';
 import { preyCommandHandlers } from '@domain/prey/preyCommandHandlers';
 import { writePreySnapshot } from '@domain/prey/preySnapshot';
 import type { SaveGame } from '@domain/sim/SaveGame';
+import type { GardenDays, SpiderSystem } from '@domain/spider/SpiderSystem';
 import { REGION_PLANT, REGION_SURFACE } from '@domain/world/Region';
 import type { SurfaceNav } from '@domain/world/SurfaceNav';
 import type { ColonyWork } from './colonyLabor';
 import { huntSystem } from './huntParts';
 import type { RestoredWorld } from './restoreWorld';
+import { spiderSystem } from './spiderParts';
 
 /** The garden's living prey (MS-08), put together on the ants' own ground. */
 export interface PreyParts {
@@ -25,6 +27,8 @@ export interface PreyParts {
   readonly arrivals: PreyArrivals;
   /** The squads' hunt for them (MS-09). */
   readonly hunting: HuntSystem;
+  /** The spider that hunts the ants (MS-11). */
+  readonly spider: SpiderSystem;
   readonly system: PreySystem;
   /** What the ladybird larvae take of the aphids. */
   readonly hunt: AphidHunt;
@@ -37,6 +41,7 @@ export function preyParts(
   world: RestoredWorld,
   work: ColonyWork,
   saved: SaveGame | null,
+  days: GardenDays,
 ): PreyParts {
   const { paths } = work;
   const { seed } = world.state.config;
@@ -60,6 +65,7 @@ export function preyParts(
   return {
     herd,
     hunting: huntSystem(world, motion),
+    spider: spiderSystem(world, work, { motion, visits, days }),
     arrivals: new PreyArrivals(visits, motion, PREY_BALANCE),
     system: new PreySystem(motion, PREY_BALANCE, ({ clock }) =>
       writePreySnapshot(snapshots, herd, clock.tick, clock.simMs),
@@ -72,12 +78,13 @@ export function preyParts(
 
 /** How long each insect can run before it is worn out (MS-09). */
 function tireMs(): Record<PreyKind, number> {
-  const { beetle, nymph, larva, caterpillar } = HUNT_BALANCE.kinds;
+  const { beetle, nymph, larva, caterpillar, spider } = HUNT_BALANCE.kinds;
   return {
     beetle: beetle.tireMs,
     nymph: nymph.tireMs,
     larva: larva.tireMs,
     caterpillar: caterpillar.tireMs,
+    spider: spider.tireMs,
   };
 }
 

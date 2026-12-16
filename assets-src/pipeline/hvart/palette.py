@@ -119,6 +119,9 @@ PREY_ROWS: dict[str, tuple[int, tuple[str, ...]]] = {
                    "#1c1f26", "#2b303a", "#f08a2a")),
     "caterpillar": (12, ("#6b9130", "#86aa45", "#a9b878", "#9a7440", "#17130f", "#f7f3e2",
                          "#6b4a2a", "#8f5f2a", "#dcdc9a")),
+    # The wolf spider (MS-11), which hunts the ants: dark brown, a pale band down the back.
+    "spider": (13, ("#4b3a2b", "#6b543d", "#8a7558", "#7b6142", "#0b0a0a", "#f3efe4",
+                    "#2e2119", "#3a2c20", "#ad9064")),
 }
 """Insect: (row, colours in ANT_PARTS order)."""
 

@@ -62,9 +62,24 @@ export const PREY_BALANCE = {
       pauseMs: [6_000, 30_000],
       reaction: { kind: 'curl', radiusMm: 7, calmMs: 12_000, speedMmPerS: 0 },
     },
+    /**
+     * A wolf spider of about 6 mm (MS-11, ADR-0067): it waits, walks a little, waits again, and
+     * darts at an ant. It comes once a day by a draw of its own, so not in the slots' (weight 0).
+     * Speeds: estimates.
+     */
+    spider: {
+      weight: 0,
+      speedMmPerS: 16,
+      rushMmPerS: 80,
+      turnRadPerS: 9,
+      reachMm: [30, 90],
+      pauseMs: [5_000, 25_000],
+      reaction: null,
+      stayMs: [80 * 60_000, 120 * 60_000],
+    },
   },
   /** Each one's body as a circle (mm): how near an ant gets to it (MS-09). */
-  bodyRadiusMm: { beetle: 1.8, nymph: 1.8, larva: 1.9, caterpillar: 2 },
+  bodyRadiusMm: { beetle: 1.8, nymph: 1.8, larva: 1.9, caterpillar: 2, spider: 2.4 },
   /** How often an insect looks for ants near it. */
   lookMs: 500,
   /** Where they walk: off the patch's edge, and away from the nest's entrance. */

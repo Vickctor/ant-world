@@ -22,6 +22,8 @@ const FPS = 60;
 const MINUTE = 60 * FPS;
 const STRIDE = 10;
 const SLOW_MS = 180_000;
+const HOUR_MS = 3_600_000;
+const DAY_MS = 24 * HOUR_MS;
 /** 15 June. */
 const JUNE = 165;
 
@@ -102,8 +104,10 @@ describe('the time of day', () => {
       });
 
       // The setting off: the night plays move for move as the day (neither has dew).
-      const free = boot(23 * 60 + 30, {}, undefined, false);
-      const freeDay = boot(10 * 60 + 30, {}, undefined, false);
+      // Both within the same garden day: at 17:00 UTC neither clock is past a midnight.
+      const wall = Math.floor(new FakeClock().wall / DAY_MS) * DAY_MS + 17 * HOUR_MS;
+      const free = boot(23 * 60 + 30, {}, wall, false);
+      const freeDay = boot(10 * 60 + 30, {}, wall, false);
       play(free.game, free.frames, 5, 'clear');
       play(freeDay.game, freeDay.frames, 5, 'clear');
       expect(free.game.port.query({ type: 'Day' })?.phase).toBe('night');

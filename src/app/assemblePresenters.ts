@@ -12,6 +12,7 @@ import type { ViewController } from '@application/controllers/ViewController';
 import type { GapPolicy } from '@application/loop/GapPolicy';
 import type { TimeKeeper } from '@application/loop/TimeKeeper';
 import type { SettingsStore } from '@application/ports/SettingsStore';
+import { AlarmPresenter } from '@application/presenters/AlarmPresenter';
 import { AntCardPresenter } from '@application/presenters/AntCardPresenter';
 import {
   AwayDebugPresenter,
@@ -78,7 +79,12 @@ export interface Presenters {
   /** The dig tool and the marks dug (M3-01). */
   readonly digging: { readonly controller: DigController; readonly presenter: DigPresenter };
   /** The player's squads (MS-05b). */
-  readonly squads: { readonly controller: SquadController; readonly presenter: SquadPresenter };
+  readonly squads: {
+    readonly controller: SquadController;
+    readonly presenter: SquadPresenter;
+    /** The spider's news and the alarm, shown above them (MS-11). */
+    readonly alarm: AlarmPresenter;
+  };
   /** The upgrades panel (M2-08). */
   readonly upgrades: UpgradesPresenter;
   readonly settings: SettingsController;
@@ -135,13 +141,8 @@ export function assemblePresenters(
   });
   const dig = new DigController(port, LABOR_BALANCE.dig.chambers.radii);
   const digPresenter = new DigPresenter(port, dig, LABOR_BALANCE.dig.marks.maxMarks);
-  const squads = new SquadController(port, DIRECTIVES_BALANCE.squads);
-  oneToolAtATime(directives, dig, squads);
-  const squadPanel = new SquadPresenter(port, squads, {
-    most: DIRECTIVES_BALANCE.squads.most,
-    toldMs: HUD_BALANCE.squadEnded.toldMs,
-    oddsOf: (kind, ants) => huntOdds(kind, ants, HUNT_BALANCE),
-  });
+  const squads = squadPresenters(port);
+  oneToolAtATime(directives, dig, squads.controller);
   const settingsPresenter = new SettingsPresenter(port, settings);
   const departures = new DeparturesPresenter(port, HUD_BALANCE.departureNotice);
   const upgrades = new UpgradesPresenter(port);
@@ -149,7 +150,7 @@ export function assemblePresenters(
   const catchUpPresenter = new CatchUpPresenter(catchUp);
   const screen: readonly Refreshable[] = [
     ...[hud, viewPresenter, antCard, directivesPresenter, digPresenter, upgrades],
-    ...[settingsPresenter, chamberPresenter, squadPanel, prey.presenter],
+    ...[settingsPresenter, chamberPresenter, squads.presenter, squads.alarm, prey.presenter],
   ];
   for (const presenter of [...screen, departures, ...Object.values(journal), catchUpPresenter]) {
     scheduler.add(presenter);
@@ -165,7 +166,7 @@ export function assemblePresenters(
     directives,
     directivesPresenter,
     digging: { controller: dig, presenter: digPresenter },
-    squads: { controller: squads, presenter: squadPanel },
+    squads,
     upgrades,
     settings,
     settingsPresenter,
@@ -294,4 +295,16 @@ function oneToolAtATime(
   });
   directives.onChange(() => directives.tool && squads.putAway());
   dig.onChange(() => dig.armed && squads.putAway());
+}
+
+/** The squads' panel, with the spider's news and the alarm above it (MS-05b, MS-11). */
+function squadPresenters(port: SimulationPort): Presenters['squads'] {
+  const { toldMs } = HUD_BALANCE.squadEnded;
+  const controller = new SquadController(port, DIRECTIVES_BALANCE.squads);
+  const presenter = new SquadPresenter(port, controller, {
+    most: DIRECTIVES_BALANCE.squads.most,
+    toldMs,
+    oddsOf: (kind, ants) => huntOdds(kind, ants, HUNT_BALANCE),
+  });
+  return { controller, presenter, alarm: new AlarmPresenter(port, toldMs) };
 }

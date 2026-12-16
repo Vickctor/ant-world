@@ -6,9 +6,11 @@ left of it look the same.
 
 from hvart.creature.caterpillar import CaterpillarSpec
 from hvart.creature.prey import BEETLE, LARVA, NYMPH
+from hvart.creature.spider import SPIDER
 from hvart.meshgen.carcass import limp, on_back
 from hvart.meshgen.caterpillar import build_caterpillar
 from hvart.meshgen.insects import beetle_body, insect, larva_body, nymph_body
+from hvart.meshgen.spider import build_spider
 
 
 def build(ctx) -> None:
@@ -21,3 +23,5 @@ def build(ctx) -> None:
     ctx.prop("dead_caterpillar", "elejtett hernyó",
              limp(build_caterpillar, CaterpillarSpec(), 3.6),
              "ellipsoid", "caterpillar_body", budget=(1600, 520, 130))
+    ctx.prop("dead_spider", "elejtett farkaspók", on_back(build_spider, SPIDER),
+             "ellipsoid", "spider_body", budget=(2600, 800, 200))

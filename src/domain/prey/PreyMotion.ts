@@ -75,8 +75,10 @@ export class PreyMotion {
     prey.walking = false;
     prey.eating = false;
     const worn = prey.tiredMs >= (this.#tireMs?.[prey.kind] ?? Number.POSITIVE_INFINITY);
-    if (prey.held) this.#halt(prey);
-    else {
+    if (prey.held || stands(prey, worldMs)) {
+      this.#halt(prey);
+      prey.eating = !prey.held && worldMs < prey.mealUntil;
+    } else {
       const heedless = worn || prey.bolting;
       if (kind.reaction && !heedless && looksNow(prey, simMs, dtMs, this.#balance.lookMs)) {
         this.#look(prey, kind.reaction, simMs);
@@ -90,7 +92,8 @@ export class PreyMotion {
 
   /** How fast it goes now (mm/s): startled or getting away faster, worn out slower. */
   #pace(prey: Prey, simMs: number, worn: boolean): number {
-    const { speedMmPerS, reaction } = this.#balance.kinds[prey.kind];
+    const { speedMmPerS, reaction, rushMmPerS } = this.#balance.kinds[prey.kind];
+    if (prey.rushing) return rushMmPerS ?? speedMmPerS;
     if (worn && !prey.bolting) return speedMmPerS * WORN_PACE;
     const fast = Math.max(speedMmPerS, reaction?.speedMmPerS ?? 0);
     if (prey.bolting) return fast * (fast > speedMmPerS ? 1 : BOLT_PACE);
@@ -145,6 +148,18 @@ export class PreyMotion {
     moves.place(prey.slot, REGION_SURFACE, plant.footCell, this.#turn(prey).float() * 2 * Math.PI);
     route.bump(prey.slot);
     prey.errand = 'roam';
+  }
+
+  /** It goes straight for (x, z), an ant there (the spider, MS-11); false when it cannot. */
+  rush(prey: Prey, x: number, z: number): boolean {
+    const { surface } = this.#places;
+    const to = surface.cellAt(x, z);
+    this.#halt(prey);
+    const from = this.#herd.moves.cell[prey.slot] ?? 0;
+    if (to === from || !surface.isWalkable(to) || !surface.clearLine(from, to)) return false;
+    this.#herd.moves.setTarget(prey.slot, to);
+    prey.rushing = true;
+    return true;
   }
 
   #hunting(prey: Prey, worldMs: number): boolean {
@@ -318,6 +333,12 @@ export class PreyMotion {
     const seed = fnvWord(fnvWord(FNV_START ^ TURN_SALT, this.#seed), prey.id);
     return new SeededRng(mix32(fnvWord(seed, prey.turns++)));
   }
+}
+
+/** The spider stands at its meal, and its ground when a squad sets on it (MS-11). */
+function stands(prey: Prey, worldMs: number): boolean {
+  if (prey.kind !== 'spider' || prey.bolting) return false;
+  return prey.harried || worldMs < prey.mealUntil;
 }
 
 /** The garden's middle: where an insect at the edge turns to. */

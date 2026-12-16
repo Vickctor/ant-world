@@ -13,6 +13,7 @@ import { useKey } from '../hooks/useKey';
 import { useViewModel } from '../hooks/useViewModel';
 import { formatInteger } from '../i18n/format';
 import { t } from '../i18n/t';
+import { AlarmSection, type AlarmSectionProps } from './AlarmSection';
 import styles from './SquadPanel.module.css';
 
 export interface SquadPanelProps {
@@ -20,13 +21,17 @@ export interface SquadPanelProps {
   readonly controller: SquadController;
   /** A squad's place is in the garden: the view turns there. */
   readonly onArm: () => void;
+  /** The spider's news and the alarm (MS-11). */
+  readonly alarm: AlarmSectionProps['alarm'];
+  readonly onShowSpider: (id: number) => void;
 }
 
 /**
  * The player's squads (MS-05b, ADR-0064), above the view switch: a card for each, which takes
  * command of it; the plan of a new one with the number of ants; and how the last one ended.
  */
-export function SquadPanel({ squads, controller, onArm }: SquadPanelProps) {
+export function SquadPanel(props: SquadPanelProps) {
+  const { squads, controller, onArm } = props;
   const model = useViewModel(squads);
   const planning = model.armed || model.planned !== null;
   const commanding = model.squads.some((squad) => squad.selected);
@@ -45,6 +50,7 @@ export function SquadPanel({ squads, controller, onArm }: SquadPanelProps) {
   };
   return (
     <section className={styles.panel} aria-label={t('squads.label')} data-testid="squad-panel">
+      <AlarmSection alarm={props.alarm} onShow={props.onShowSpider} />
       {model.squads.map((squad) => (
         <Card
           key={squad.slot}
@@ -157,9 +163,10 @@ function News({ model: { rejection, ended, hunt } }: { model: SquadsViewModel })
 
 /** How a hunt ended, and what it cost (MS-09). */
 function Hunt({ hunt: { slot, prey, outcome, lost } }: { hunt: HuntNews }) {
+  const spider = prey === 'spider' && outcome === 'drivenOff';
   return (
     <p className={styles.card} role="status" data-testid="squad-hunt" data-outcome={outcome}>
-      {t(`squads.hunt.${outcome}`, {
+      {t(spider ? 'squads.hunt.drivenOffSpider' : `squads.hunt.${outcome}`, {
         name: nameOf(slot),
         prey: prey === null ? '' : t(`squads.food.${prey}`),
       })}{' '}
@@ -181,6 +188,7 @@ function Ended({ ended: { slot, reason, loads } }: { ended: EndedSquad }) {
 function aboutKey(planned: SquadTarget, hunting: boolean) {
   if (planned === 'place') return 'squads.aboutPlace';
   if (planned === 'larva') return 'squads.aboutLarva';
+  if (planned === 'spider') return 'squads.aboutSpider';
   return hunting ? 'squads.aboutHunt' : 'squads.aboutFood';
 }
 

@@ -12,7 +12,10 @@ import { PREY_ERRANDS, type PreyShape } from './Prey';
 import { PREY_KINDS } from './PreyBalance';
 import type { SavedPrey, SavedPreyItem } from './PreyHerd';
 
-/** The garden's living insects in a save (schema 32, MS-08; their shape after a hunt since 33), or null in older ones. */
+/**
+ * The garden's living insects in a save (schema 32, MS-08; their shape after a hunt since 33, the
+ * spider's meals since 34), or null in older ones.
+ */
 export function parsePrey(raw: unknown): SavedPrey | null {
   if (raw === null) return null;
   const saved = record(raw, 'world.prey');
@@ -25,6 +28,7 @@ export function parsePrey(raw: unknown): SavedPrey | null {
   return {
     lastSlot:
       saved.lastSlot === null ? null : nonNegativeInteger(saved.lastSlot, 'world.prey.lastSlot'),
+    spiderDay: saved.spiderDay === null ? null : finite(saved.spiderDay, 'world.prey.spiderDay'),
     items,
   };
 }
@@ -49,6 +53,9 @@ function parseItem(raw: unknown, k: number): SavedPreyItem {
     restUntil: nonNegative(item.restUntil, `${path}.restUntil`),
     turns: nonNegativeInteger(item.turns, `${path}.turns`),
     ...parseShape(item, path),
+    meals: nonNegativeInteger(item.meals, `${path}.meals`),
+    mealUntil: finite(item.mealUntil, `${path}.mealUntil`),
+    hungryAt: finite(item.hungryAt, `${path}.hungryAt`),
     region: nonNegativeInteger(item.region, `${path}.region`),
     cell: nonNegativeInteger(item.cell, `${path}.cell`),
     target: wholeFrom(-1, item.target, `${path}.target`),

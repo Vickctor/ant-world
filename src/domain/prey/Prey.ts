@@ -43,6 +43,15 @@ export interface PreyShape {
   readonly bolting: boolean;
 }
 
+/** How the spider's hunt stands (MS-11); the other insects never catch any. */
+export interface PreyMeals {
+  /** The ants it has caught on this visit. */
+  readonly meals: number;
+  /** It eats until then, and is hungry again from then on (garden time, ms). */
+  readonly mealUntil: number;
+  readonly hungryAt: number;
+}
+
 export const WHOLE: PreyShape = {
   vigour: 1,
   tiredMs: 0,
@@ -56,7 +65,7 @@ export const WHOLE: PreyShape = {
 const FRESH: PreyMood = { errand: 'roam', startledUntil: 0, restUntil: 0, turns: 0 };
 
 /** One living insect of the garden (MS-08). Where it stands is the herd's (`PreyHerd`). */
-export class Prey implements PreyVisit, PreyShape {
+export class Prey implements PreyVisit, PreyShape, PreyMeals {
   readonly id: number;
   readonly kind: PreyKind;
   readonly arrivesAt: number;
@@ -75,11 +84,16 @@ export class Prey implements PreyVisit, PreyShape {
   hurts: number;
   escapes: number;
   bolting: boolean;
+  #meals: number;
+  #mealUntil: number;
+  #hungryAt: number;
   /** Ants hold it now, or a squad is setting on it (MS-09); told anew in every step. */
   held = false;
   harried = false;
   /** The ants of the squads set on it, near it now: holding it or in its way. Not saved. */
   ringed = 0;
+  /** It goes for an ant now (the spider); told anew in every step. Not saved. */
+  rushing = false;
   /** Its place in the herd's movement arrays; −1 until it has one. */
   slot = -1;
   /** Whether it walked in the last step (for its animation). */
@@ -87,7 +101,12 @@ export class Prey implements PreyVisit, PreyShape {
   /** Whether it stands at the aphids, eating. */
   eating = false;
 
-  constructor(visit: PreyVisit, mood: PreyMood = FRESH, shape: PreyShape = WHOLE) {
+  constructor(
+    visit: PreyVisit,
+    mood: PreyMood = FRESH,
+    shape: PreyShape = WHOLE,
+    meals: PreyMeals = { meals: 0, mealUntil: visit.arrivesAt, hungryAt: visit.arrivesAt },
+  ) {
     this.id = visit.id;
     this.kind = visit.kind;
     this.arrivesAt = visit.arrivesAt;
@@ -106,6 +125,28 @@ export class Prey implements PreyVisit, PreyShape {
     this.hurts = shape.hurts;
     this.escapes = shape.escapes;
     this.bolting = shape.bolting;
+    this.#meals = meals.meals;
+    this.#mealUntil = meals.mealUntil;
+    this.#hungryAt = meals.hungryAt;
+  }
+
+  get meals(): number {
+    return this.#meals;
+  }
+
+  get mealUntil(): number {
+    return this.#mealUntil;
+  }
+
+  get hungryAt(): number {
+    return this.#hungryAt;
+  }
+
+  /** It caught an ant (MS-11): eats until `mealUntil`, hunts again from `hungryAt`. */
+  caught(mealUntil: number, hungryAt: number): void {
+    this.#meals++;
+    this.#mealUntil = mealUntil;
+    this.#hungryAt = hungryAt;
   }
 
   get leavesAt(): number {
@@ -120,7 +161,7 @@ export class Prey implements PreyVisit, PreyShape {
     this.#leavesAt = Math.min(this.#leavesAt, at);
   }
 
-  data(): PreyVisit & PreyMood & PreyShape {
+  data(): PreyVisit & PreyMood & PreyShape & PreyMeals {
     return {
       ...{ id: this.id, kind: this.kind, arrivesAt: this.arrivesAt, leavesAt: this.leavesAt },
       ...{ entryCell: this.entryCell, exitCell: this.exitCell, plant: this.plant },
@@ -128,6 +169,7 @@ export class Prey implements PreyVisit, PreyShape {
       ...{ startledUntil: this.startledUntil, restUntil: this.restUntil },
       ...{ vigour: this.vigour, tiredMs: this.tiredMs, bolting: this.bolting },
       ...{ harm: this.harm, strain: this.strain, hurts: this.hurts, escapes: this.escapes },
+      ...{ meals: this.#meals, mealUntil: this.#mealUntil, hungryAt: this.#hungryAt },
     };
   }
 
@@ -147,6 +189,9 @@ export class Prey implements PreyVisit, PreyShape {
       .float64(this.strain)
       .uint32(this.hurts)
       .uint32(this.escapes)
-      .bool(this.bolting);
+      .bool(this.bolting)
+      .uint32(this.#meals)
+      .float64(this.#mealUntil)
+      .float64(this.#hungryAt);
   }
 }

@@ -1,5 +1,6 @@
-import { STATE_IDLE, STEP_FIGHT, STEP_WANDER, TASK_NEST } from '../labor/AntAgents';
+import { STEP_FIGHT } from '../labor/AntAgents';
 import type { ColonyLabor } from '../labor/ColonyLabor';
+import { dropWork } from '../labor/dropWork';
 import type { Prey } from '../prey/Prey';
 import type { PreyHerd } from '../prey/PreyHerd';
 import type { SimState } from '../sim/SimState';
@@ -155,10 +156,7 @@ export class HuntSystem implements SimSystem {
     let nth = this.#struggle.victim(prey, holders(prey, agents));
     for (let i = 0; i < agents.count; i++) {
       if (!holds(prey, agents, i) || nth-- > 0) continue;
-      agents.step[i] = STEP_WANDER;
-      agents.state[i] = STATE_IDLE;
-      agents.task[i] = TASK_NEST;
-      agents.item[i] = -1;
+      dropWork(agents, i);
       this.#ending.hurt(context, agents.ids[i] ?? 0);
       return;
     }

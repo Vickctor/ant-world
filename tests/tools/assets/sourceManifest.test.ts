@@ -47,6 +47,7 @@ const ALL_STALE = {
   prey_dead: 'stale',
   prey_larva: 'stale',
   prey_nymph: 'stale',
+  prey_spider: 'stale',
   props: 'stale',
 };
 
@@ -74,6 +75,7 @@ describe('asset freshness (sourceHash)', () => {
       prey_dead: 'fresh',
       prey_larva: 'fresh',
       prey_nymph: 'fresh',
+      prey_spider: 'fresh',
       props: 'fresh',
     });
   });
@@ -92,6 +94,7 @@ describe('asset freshness (sourceHash)', () => {
       prey_dead: 'fresh',
       prey_larva: 'fresh',
       prey_nymph: 'fresh',
+      prey_spider: 'fresh',
       props: 'stale',
     });
     const problems = await checkAssets(paths);
@@ -147,6 +150,7 @@ describe('asset freshness (sourceHash)', () => {
       prey_dead: 'fresh',
       prey_larva: 'fresh',
       prey_nymph: 'fresh',
+      prey_spider: 'fresh',
       props: 'adopted',
     });
   });
@@ -165,6 +169,7 @@ describe('asset freshness (sourceHash)', () => {
       'prey_dead',
       'prey_larva',
       'prey_nymph',
+      'prey_spider',
       'props',
     ]);
   });

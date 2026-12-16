@@ -4,7 +4,7 @@
     "ant_queen": {
       "recipe": "recipes/ant_queen.py",
       "mode": "generated",
-      "sourceHash": "cb059c2d742cbb25ecfb5006081d5ece5562bc365adfc69bac752635c4d6b951",
+      "sourceHash": "21f0088d6cfe6b39da06ea026e89a1a8afd161054f28fda9f80fd6b0f6fbc4f6",
       "outputs": {
         "model": "raw/ant_queen.glb",
         "preview": "previews/ant_queen.png"
@@ -125,7 +125,7 @@
     "ant_worker": {
       "recipe": "recipes/ant_worker.py",
       "mode": "generated",
-      "sourceHash": "cdfb5482734e9bd7bf6d1778e6836d92e3e80d93040f1f52e981203833ac1b88",
+      "sourceHash": "d06392c9044a23f2982583a9bcceb630f949cb057bdb2f9ec76119ac326d05e8",
       "outputs": {
         "model": "raw/ant_worker.glb",
         "preview": "previews/ant_worker.png"
@@ -239,7 +239,7 @@
     "backdrop": {
       "recipe": "recipes/backdrop.py",
       "mode": "generated",
-      "sourceHash": "0e4c440e136e6c5bc5b8323ff375e208f861426d2235b265e55433e1472b5b5c",
+      "sourceHash": "f74ec02ae646996a1fc00b2e4ca9498af28477d70c652d70d9b7a806e0910928",
       "outputs": {
         "texture:garden_backdrop": "raw/garden_backdrop.webp"
       },
@@ -254,7 +254,7 @@
     "brood": {
       "recipe": "recipes/brood.py",
       "mode": "generated",
-      "sourceHash": "b316e57a92d3719f8a19f45aef87b0d6629ff680111a7786d144c79931f55d6e",
+      "sourceHash": "30b5fe3cbb8bd1c5619e80daafb8b9dfb755af4a26bbc8db05de7ab16e280a05",
       "outputs": {
         "model": "raw/brood.glb",
         "preview": "previews/brood.png"
@@ -295,7 +295,7 @@
     "garden_props": {
       "recipe": "recipes/garden_props.py",
       "mode": "generated",
-      "sourceHash": "5183ce0c07afdabd11ea4345b802ec5dc0ba7579165499c091456c2b796be060",
+      "sourceHash": "cdd88162c4ccb0dd700443832553bfc3d01d66bc90a48fa114ee279bdb73d531",
       "outputs": {
         "model": "raw/garden_props.glb",
         "preview": "previews/garden_props.png"
@@ -386,7 +386,7 @@
     "palette": {
       "recipe": "recipes/palette.py",
       "mode": "generated",
-      "sourceHash": "da7c889f8d1f7e5638d58653409e8714c06ced6fc8e0a55022c198665c5358ac",
+      "sourceHash": "51781360a3fb58d74a6d4d987520df83581aee5e83a626a49a4eef48501aad09",
       "outputs": {
         "texture:palette": "raw/palette.png"
       },
@@ -401,7 +401,7 @@
     "prey_beetle": {
       "recipe": "recipes/prey_beetle.py",
       "mode": "generated",
-      "sourceHash": "0810daac69074ba75a6f905849bf426bf45555fea9f3b778e03fb60d70e476aa",
+      "sourceHash": "b88a93efa4104cbb9014487480b11dd79d382936fe3f427fc62be514d6ca9965",
       "outputs": {
         "model": "raw/prey_beetle.glb",
         "preview": "previews/prey_beetle.png"
@@ -480,7 +480,7 @@
     "prey_caterpillar": {
       "recipe": "recipes/prey_caterpillar.py",
       "mode": "generated",
-      "sourceHash": "35ba913dd48fcf7c5420d7ef78f1077818597ef6d08dfc2d790b75e8cd8bb17e",
+      "sourceHash": "4543b4d55992b874d08b125bb7f8a1b72130372559a1027c1ba780e4eb30d4cb",
       "outputs": {
         "model": "raw/prey_caterpillar.glb",
         "preview": "previews/prey_caterpillar.png"
@@ -553,7 +553,7 @@
     "prey_dead": {
       "recipe": "recipes/prey_dead.py",
       "mode": "generated",
-      "sourceHash": "1997828aaeee34e183bfe1d5a31ceba1994fc0885ae9ddad26e91a1729ebb4a3",
+      "sourceHash": "37688a66e42ce7bd8560b7e0e9a7dd6315884b9a220b0ac48636a7a341ccce4a",
       "outputs": {
         "model": "raw/prey_dead.glb",
         "preview": "previews/prey_dead.png"
@@ -598,13 +598,23 @@
             "size": [4.5, 1.413, 8.168],
             "color": "#6b9130"
           }
+        },
+        "dead_spider": {
+          "kind": "prop",
+          "label": "elejtett farkaspók",
+          "triangles": [1652, 332, 112],
+          "placeholder": {
+            "shape": "ellipsoid",
+            "size": [4.242, 2.898, 6.71],
+            "color": "#4b3a2b"
+          }
         }
       }
     },
     "prey_larva": {
       "recipe": "recipes/prey_larva.py",
       "mode": "generated",
-      "sourceHash": "5147f357c3ea701ea91bae664f820816421628dff88fcb4869300483516ccdeb",
+      "sourceHash": "0f9131c840a343febb36e142d9d84e41d2cb1069751b789b414ed93b16b89f86",
       "outputs": {
         "model": "raw/prey_larva.glb",
         "preview": "previews/prey_larva.png"
@@ -690,7 +700,7 @@
     "prey_nymph": {
       "recipe": "recipes/prey_nymph.py",
       "mode": "generated",
-      "sourceHash": "16e610665cc854cd3339cd179c97b9080e59b15462d34e0ced08246202faf3ed",
+      "sourceHash": "0389958664ab32eef419d0defa82bd543b98b5b4a170b89bd979abdc863f74d5",
       "outputs": {
         "model": "raw/prey_nymph.glb",
         "preview": "previews/prey_nymph.png"
@@ -766,10 +776,98 @@
         }
       }
     },
+    "prey_spider": {
+      "recipe": "recipes/prey_spider.py",
+      "mode": "generated",
+      "sourceHash": "ec00eca48d2eed161608c67eea9fd09e2e813d6f33891dfad4b6db4c9bed5d54",
+      "outputs": {
+        "model": "raw/prey_spider.glb",
+        "preview": "previews/prey_spider.png"
+      },
+      "items": {
+        "prey_spider": {
+          "kind": "creature",
+          "label": "farkaspók",
+          "triangles": [1652, 332, 112],
+          "bones": [
+            "root",
+            "prosoma",
+            "abdomen",
+            "palp.L",
+            "palp.R",
+            "leg_first_coxa.L",
+            "leg_first_femur.L",
+            "leg_first_tibia.L",
+            "leg_first_coxa.R",
+            "leg_first_femur.R",
+            "leg_first_tibia.R",
+            "leg_second_coxa.L",
+            "leg_second_femur.L",
+            "leg_second_tibia.L",
+            "leg_second_coxa.R",
+            "leg_second_femur.R",
+            "leg_second_tibia.R",
+            "leg_third_coxa.L",
+            "leg_third_femur.L",
+            "leg_third_tibia.L",
+            "leg_third_coxa.R",
+            "leg_third_femur.R",
+            "leg_third_tibia.R",
+            "leg_fourth_coxa.L",
+            "leg_fourth_femur.L",
+            "leg_fourth_tibia.L",
+            "leg_fourth_coxa.R",
+            "leg_fourth_femur.R",
+            "leg_fourth_tibia.R"
+          ],
+          "sockets": [],
+          "clips": {
+            "idle": {
+              "frames": 60,
+              "fps": 30,
+              "loop": true,
+              "minFeetDown": 8,
+              "footSlip": 0
+            },
+            "walk": {
+              "frames": 18,
+              "fps": 30,
+              "loop": true,
+              "minFeetDown": 4,
+              "footSlip": 0
+            },
+            "tend": {
+              "frames": 48,
+              "fps": 30,
+              "loop": true,
+              "minFeetDown": 8,
+              "footSlip": 0
+            }
+          },
+          "strideLength": 3.441,
+          "bodyLength": 5.55,
+          "feet": {
+            "leg_first_tibia.L": [2.35, 0, 4.1],
+            "leg_first_tibia.R": [-2.35, 0, 4.1],
+            "leg_second_tibia.L": [3.35, 0, 2.2],
+            "leg_second_tibia.R": [-3.35, 0, 2.2],
+            "leg_third_tibia.L": [3.3, 0, -0.4],
+            "leg_third_tibia.R": [-3.3, 0, -0.4],
+            "leg_fourth_tibia.L": [3, 0, -3.1],
+            "leg_fourth_tibia.R": [-3, 0, -3.1]
+          },
+          "placeholder": {
+            "shape": "ellipsoid",
+            "size": [6.775, 2.215, 7.449],
+            "color": "#4b3a2b"
+          }
+        }
+      }
+    },
     "props": {
       "recipe": "recipes/props.py",
       "mode": "generated",
-      "sourceHash": "38f5ee61b7883ab838a0bc1afcef24e8de418cc5f5f4a3ad70c0fb31cce65516",
+      "sourceHash": "9237e64d42f80b3f66aef109b1cc42eae699dcdb09dcc2427d2b5788a0d9ca44",
       "outputs": {
         "model": "raw/props.glb",
         "preview": "previews/props.png"

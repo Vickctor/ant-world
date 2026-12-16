@@ -97,8 +97,9 @@ A stratégiai parancsok ([ADR-0060](adr/0060-strategiai-irany-a-kert-mint-ellenf
 | Felderítés | Az élelem, a zsákmány és a ragadozó csak akkor látszik, ha felderítő megtalálta; a felderítők aránya ezért valódi döntés |
 | Osztagok | Egy helyre vagy élelemre kattintasz, és megadod, hány szabad hangya menjen; hogy melyik, azt a kolónia választja ki. Legfeljebb három osztagod lehet: kijelölöd (tag, zászló vagy kártya), és a következő kattintás a célja. Addig él, amíg fel nem oszlatod, vagy el nem fogy, amiért küldted (MS-05, MS-05b, [ADR-0064](adr/0064-osztagok-a-szabad-hangyakbol.md)). Egy kedvenc hangya az osztag élére állítható |
 | Élő zsákmány | Egyszerre 2–3 rovar mászkál a kertben (MS-08, [ADR-0065](adr/0065-elo-zsakmany-a-kertben.md)); a katicalárva a levéltetveket eszi. Osztaggal vadászhatsz rájuk (MS-09, [ADR-0066](adr/0066-vadaszat-osztagokkal.md)): a létszám dönt, az esélyt egy szó mutatja, a jutalom fehérje |
+| Portyázó pók | Naponta egyszer farkaspók jár a kertben, és a magányos hangyákat kapja el (MS-11, [ADR-0067](adr/0067-portyazo-pok-es-riado.md)). Hazahívod a hangyákat, vagy egy nagy osztaggal elűzöd |
 | Feromonút | A felszínre rajzolt út, amit a hangyák követnek; elhalványul, ha nem járnak rajta, és az eső elmossa |
-| Riadók | Mindenki haza; mindenki ide; a bejárat lezárása; a fiókák mentése. Mindegyik lehűlési idővel |
+| Riadók | Mindenki haza (kész, MS-11: amíg le nem fújod, legfeljebb egy kerti óráig); mindenki ide; a bejárat lezárása; a fiókák mentése. Mindegyik lehűlési idővel |
 | Őrség | Új munkakör a munkamegosztásban, kijelölhető őrhelyekkel (bejárat, tetűtelep, út) |
 | Lárvaetetés | Sok kis dolgozó gyorsan, vagy kevesebb nagy és erős; később ugyanígy indul a szárnyasok nevelése |
 | Felszíni építés | Fedett út, előretolt raktár, második bejárat, védősánc, tetűistállók több növényen; az anyag a kiásott föld |
@@ -436,7 +437,7 @@ A sorrend kockázat-első: előbb a technikai mérések, aztán az élő kert eg
 | Az összecsapás szabálya, a veszteség és a jutalom mértéke | Eldöntve ([ADR-0066](adr/0066-vadaszat-osztagokkal.md)) |
 | A gyorsított kerti óra és a fali időhöz kötött véletlen világ viszonya | Eldöntve: az élelem és az időjárás a kert órájához kötött, ami gyorsításkor előrefut, szünetben áll ([ADR-0061](adr/0061-sebesseg-szunet-es-a-kert-oraja.md)) |
 | A kert végleges mérete | MS-02, méréssel |
-| A pókok fajai, viselkedése és forrásai | MS-11 és MS-12 elején |
+| A pókok fajai, viselkedése és forrásai | A portyázó pók eldöntve: farkaspók ([ADR-0067](adr/0067-portyazo-pok-es-riado.md)); a hálószövő az MS-12 elején |
 | A 15–20 fejlesztés listája, az ágak és a drágulás mértéke | MS-21 elején |
 | A nászrepülés feltételeinek számai (létszám, készlet, a királynő kora) | MS-24 elején |
 | A kertrészek listája és jellege | MS-19 elején |

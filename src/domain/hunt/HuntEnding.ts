@@ -17,6 +17,8 @@ export interface HuntEndingParts {
   readonly entrance: { readonly x: number; readonly z: number };
   /** How long an insect that got away takes to leave the garden at most (garden ms). */
   readonly leaveMs: number;
+  /** Days without a spider after one was driven off, or killed (MS-11). */
+  readonly peaceDays: { readonly drivenOff: number; readonly killed: number };
 }
 
 const MINUTE_MS = 60_000;
@@ -39,6 +41,7 @@ export class HuntEnding {
     const { state } = context;
     const item = this.#meat(context, prey, 1);
     state.prey?.remove(prey);
+    if (prey.kind === 'spider') this.#peace(context, this.#parts.peaceDays.killed);
     for (const squad of state.squads?.list ?? []) {
       if (squad.order.prey !== prey.id) continue;
       const lost = squad.sent - squad.size;
@@ -48,13 +51,18 @@ export class HuntEnding {
     }
   }
 
-  /** It tore itself free. A ladybird larva is driven off the aphids with it. */
+  /**
+   * It tore itself free. A ladybird larva is driven off the aphids with it, and the spider out
+   * of the garden (MS-11).
+   */
   free(context: SystemContext, prey: Prey): void {
     const { balance, leaveMs } = this.#parts;
     const { state } = context;
-    const torn = prey.vigour < balance.tornBelow;
+    const spider = prey.kind === 'spider';
+    if (spider) this.#peace(context, this.#parts.peaceDays.drivenOff);
+    const torn = !spider && prey.vigour < balance.tornBelow;
     if (torn) this.#meat(context, prey, balance.tornShare);
-    const escaped: HuntOutcome = prey.kind === 'larva' ? 'drivenOff' : 'escaped';
+    const escaped: HuntOutcome = spider || prey.kind === 'larva' ? 'drivenOff' : 'escaped';
     const now = state.clock.worldMs;
     prey.bolt(Math.ceil((now + leaveMs) / MINUTE_MS) * MINUTE_MS);
     for (const squad of state.squads?.list ?? []) {
@@ -89,6 +97,12 @@ export class HuntEnding {
     }
     squads?.drop(id);
     colony.lose(ant, 'fight', bioMs, corpseMg, events);
+  }
+
+  /** No spider comes for `days` days after today's. */
+  #peace({ state }: SystemContext, days: number): void {
+    const herd = state.prey;
+    if (herd && herd.spiderDay !== null) herd.spiderDay += days;
   }
 
   /** `share` of the insect's meat lies where it was; the piece's id, or null with no room. */

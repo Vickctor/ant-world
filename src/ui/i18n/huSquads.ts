@@ -20,10 +20,12 @@ export const HU_SQUADS = {
     preyNymph: 'elejtett poloskalárva',
     preyLarva: 'elejtett katicalárva',
     preyCaterpillar: 'elejtett hernyó',
+    preySpider: 'elejtett farkaspók',
     beetle: 'futóbogár',
     nymph: 'poloskalárva',
     larva: 'katicalárva',
     caterpillar: 'hernyó',
+    spider: 'farkaspók',
     place: 'kijelölt hely',
   },
   aboutFood: 'Addig hordják haza, amíg el nem fogy; utána az osztag feloszlik.',
@@ -32,6 +34,8 @@ export const HU_SQUADS = {
     'Körülveszik, együtt rátámadnak, és ha legyőzik, hazahordják; utána az osztag feloszlik. Ha a hangyák harmada kiesik, maguktól visszavonulnak.',
   aboutLarva:
     'Elűzni kevés hangya is elég, és a levéltetvek megmenekülnek. Megölni nehéz: keserű nedvet ereszt magából.',
+  aboutSpider:
+    'Egy nagy csapat elűzi, és utána napokig nem jön vissza. A kis csapatot csak megtizedeli. Megölni nagyon sok hangya is ritkán tudja, de akkor rengeteg fehérjét ad.',
   /** Beside the slider and on the hunting squad's card. */
   odds: {
     label: 'Esély: {odds}',
@@ -57,19 +61,21 @@ export const HU_SQUADS = {
     hauling: 'Hordja az élelmet · {loads} falat',
     stalking: 'Gyülekezik a zsákmány körül: {arrived} ért oda',
     fighting: 'Támad! Kattints máshová, ha visszahívnád',
+    alarm: 'A riadó miatt a fészekben van',
     weather: 'A fészekben várja a jobb időt',
     midday: 'Bent pihen a déli hőségben',
     night: 'Éjjel pihen; ha küldöd, elindul',
   },
   resting: {
-    one: 'Egy megsérült hangya a fészekben pihen.',
-    many: '{count} megsérült hangya a fészekben pihen.',
+    one: 'Egy megsérült vagy megijedt hangya a fészekben pihen.',
+    many: '{count} megsérült vagy megijedt hangya a fészekben pihen.',
   },
   hunt: {
     killed: '{name}: elejtette a zsákmányt ({prey}), most hazahordja.',
     torn: '{name}: a zsákmány ({prey}) kitépte magát, de egy darabja ott maradt.',
     escaped: '{name}: a zsákmány ({prey}) elmenekült.',
     drivenOff: '{name}: elűzte a katicalárvát a levéltetvektől.',
+    drivenOffSpider: '{name}: elűzte a farkaspókot! Egy ideig nem jön vissza.',
     gaveUp: '{name}: túl sok hangyát veszített, visszavonult. Várja a parancsodat.',
     gone: '{name}: a zsákmány közben elment a kertből.',
     calledOff: '{name}: amíg nem voltál itt, nem vadászott.',

@@ -1,5 +1,8 @@
-/** The garden's living prey (MS-08), in the colour table's and the snapshot's order. */
-export const PREY_KINDS = ['beetle', 'nymph', 'larva', 'caterpillar'] as const;
+/**
+ * The garden's living prey (MS-08), in the colour table's and the snapshot's order; the last one,
+ * the wolf spider (MS-11), hunts the ants, and squads can set on it as on the others.
+ */
+export const PREY_KINDS = ['beetle', 'nymph', 'larva', 'caterpillar', 'spider'] as const;
 export type PreyKind = (typeof PREY_KINDS)[number];
 
 export function isPreyKind(value: unknown): value is PreyKind {
@@ -16,15 +19,19 @@ export interface PreyReaction {
 }
 
 export interface PreyKindBalance {
-  /** How often this kind comes, against the others' weights. */
+  /** How often this kind comes, against the others' weights; 0: never by itself (the spider). */
   readonly weight: number;
   readonly speedMmPerS: number;
+  /** Its pace when it goes for an ant (the spider); none for the others. */
+  readonly rushMmPerS?: number;
   readonly turnRadPerS: number;
   /** How far it walks in one go, and how long it rests after. */
   readonly reachMm: readonly [number, number];
   readonly pauseMs: readonly [number, number];
   /** Null: it takes no notice of the ants. */
   readonly reaction: PreyReaction | null;
+  /** How long one stays, where it differs from the others' (garden ms). */
+  readonly stayMs?: readonly [number, number];
 }
 
 /** The prey's numbers (content/balance/prey.ts). */

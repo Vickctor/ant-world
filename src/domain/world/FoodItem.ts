@@ -11,6 +11,7 @@ export const FOOD_KINDS = [
   'preyNymph',
   'preyLarva',
   'preyCaterpillar',
+  'preySpider',
 ] as const;
 /**
  * What lies in the garden (docs/PLAN.md "Élelem és források"); `water` is a rain drop (M1-09),

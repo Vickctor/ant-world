@@ -50,6 +50,19 @@ const DRAWINGS: Readonly<Record<ChronicleKind, () => ReactNode>> = {
       <Ant x={10} y={38} turn={20} size={0.9} />
     </>
   ),
+  spider: () => (
+    <>
+      <path
+        d="M20 22 L8 14 M19 25 L5 24 M19 28 L6 34 M21 30 L12 41 M28 22 L40 14 M29 25 L43 24 M29 28 L42 34 M27 30 L36 41"
+        stroke={INK.soilDeep}
+        strokeWidth={2}
+        strokeLinecap="round"
+      />
+      <ellipse cx={24} cy={20} rx={5} ry={5.5} fill={INK.soil} />
+      <ellipse cx={24} cy={31} rx={7} ry={8.5} fill={INK.soilDeep} />
+      <path d="M24 25 v10" stroke={INK.biscuit} strokeWidth={2} strokeLinecap="round" />
+    </>
+  ),
   hunt: () => (
     <>
       <ellipse cx={24} cy={25} rx={12} ry={8} fill={INK.soilDeep} />

@@ -88,6 +88,11 @@ function nestProps(
     squads: {
       squads: game.squads.presenter,
       controller: game.squads.controller,
+      alarm: game.squads.alarm,
+      onShowSpider: (id) => {
+        game.views.show('garden');
+        game.prey.controller.show(id);
+      },
       onArm: () => game.views.show('garden'),
     },
     directives: { panel: game.directivesPresenter, controller: game.directives, dig },

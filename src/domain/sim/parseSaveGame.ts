@@ -87,6 +87,7 @@ function parseDirectives(raw: unknown): SavedDirectives | null {
     workShares: { ...directives.workShares },
     crew: crew && { ...crew },
     shift: parseShift(directives.shift),
+    alarm: directives.alarm === null ? null : finite(directives.alarm, 'directives.alarm'),
     squads: parseSquads(directives.squads),
     hurt: parseHurt(directives.hurt),
   };

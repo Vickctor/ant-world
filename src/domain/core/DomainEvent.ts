@@ -59,6 +59,19 @@ export type DomainEvent =
       readonly outcome: HuntOutcome;
       readonly lost: number;
     }
+  /** The day's wolf spider has come into the garden (MS-11). */
+  | { readonly type: 'SpiderCame'; readonly id: number }
+  /** It reached ant `antId`: ate it, or, where nobody dies, frightened it home. */
+  | { readonly type: 'SpiderStruck'; readonly antId: number; readonly killed: boolean }
+  /** It left the garden, `caught` ants later; `driven`: a squad drove it off. */
+  | {
+      readonly type: 'SpiderLeft';
+      readonly caught: number;
+      readonly killed: boolean;
+      readonly driven: boolean;
+    }
+  /** The player's alarm ran out by itself: the ants go out again (MS-11). */
+  | { readonly type: 'AlarmOver' }
   /** A place the player marked has been dug out (M3-01). */
   | { readonly type: 'DigMarkDone' }
   /** A scout brought home honeydew from a plant's aphids: the colony tends them (M1-07). */

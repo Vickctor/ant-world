@@ -1,3 +1,4 @@
+import { HU_ALARM } from './huAlarm';
 import { HU_CHAMBERS } from './huChambers';
 import { HU_CHRONICLE } from './huChronicle';
 import { HU_GAUGES } from './huGauges';
@@ -257,7 +258,8 @@ export const hu = {
       age: '{who} megöregedett, és elpusztult.',
       hunger: '{who} éhen pusztult.',
       thirst: '{who} szomjan pusztult.',
-      fight: '{who} elesett a vadászaton.',
+      fight: '{who} elesett a harcban.',
+      spider: '{who} a pók áldozata lett.',
       farewell: '{who} elbúcsúzott, és kisétált a kertből.',
     },
     open: 'Megnyitja az emlékkártyáját',
@@ -335,7 +337,8 @@ export const hu = {
       age: '{caste}, {lived}. Megöregedett, és elpusztult ({ago}).',
       hunger: '{caste}, {lived}. Éhen pusztult ({ago}).',
       thirst: '{caste}, {lived}. Szomjan pusztult ({ago}).',
-      fight: '{caste}, {lived}. A vadászaton esett el ({ago}).',
+      fight: '{caste}, {lived}. Harcban esett el ({ago}).',
+      spider: '{caste}, {lived}. Elkapta egy pók ({ago}).',
       farewell: '{caste}, {lived}. Elbúcsúzott, és kisétált a kertből ({ago}).',
     },
     life: {
@@ -416,6 +419,7 @@ export const hu = {
       preyNymph: 'az elejtett poloskalárvához siet',
       preyLarva: 'az elejtett katicalárvához siet',
       preyCaterpillar: 'az elejtett hernyóhoz siet',
+      preySpider: 'az elejtett pókhoz siet',
     },
     gathering: {
       any: 'élelmet gyűjt',
@@ -429,6 +433,7 @@ export const hu = {
       preyNymph: 'az elejtett poloskalárvát darabolja',
       preyLarva: 'az elejtett katicalárvát darabolja',
       preyCaterpillar: 'az elejtett hernyót darabolja',
+      preySpider: 'az elejtett pókot darabolja',
     },
     carrying: {
       any: 'élelmet visz haza',
@@ -442,6 +447,7 @@ export const hu = {
       preyNymph: 'poloskadarabot cipel haza',
       preyLarva: 'katicalárva-darabot cipel haza',
       preyCaterpillar: 'hernyódarabot cipel haza',
+      preySpider: 'pókdarabot cipel haza',
     },
     place: {
       garden: 'a kertben',
@@ -520,6 +526,7 @@ export const hu = {
         hunger: '{count} éhen',
         thirst: '{count} szomjan',
         fight: '{count} harcban',
+        spider: '{count} pók áldozataként',
       },
       farewell: '{count} hangya elbúcsúzott, és kisétált a kertből.',
       familiar:
@@ -577,7 +584,8 @@ export const hu = {
         age: 'megöregedett',
         hunger: 'éhen pusztult',
         thirst: 'szomjan pusztult',
-        fight: 'elesett a vadászaton',
+        fight: 'elesett a harcban',
+        spider: 'elkapta egy pók',
         farewell: 'elbúcsúzott',
       },
       // "Mák – megöregedett"
@@ -598,6 +606,7 @@ export const hu = {
   prey: HU_PREY,
   time: HU_TIME,
   squads: HU_SQUADS,
+  alarm: HU_ALARM,
   stats: HU_STATS,
   units: {
     days: '{count} nap',
@@ -936,6 +945,7 @@ export const hu = {
       preyNymph: 'elejtett poloska',
       preyLarva: 'elejtett katicalárva',
       preyCaterpillar: 'elejtett hernyó',
+      preySpider: 'elejtett pók',
     },
     save: 'Mentés',
     started: 'Indulás',
@@ -1052,10 +1062,12 @@ export const hu = {
     prey_nymph: 'poloskalárva',
     prey_larva: 'katicalárva',
     prey_caterpillar: 'hernyó',
+    prey_spider: 'farkaspók',
     dead_beetle: 'elejtett futóbogár',
     dead_nymph: 'elejtett poloskalárva',
     dead_larva: 'elejtett katicalárva',
     dead_caterpillar: 'elejtett hernyó',
+    dead_spider: 'elejtett farkaspók',
     brood_egg: 'pete',
     brood_larva: 'lárva',
     brood_pupa: 'báb (gubóban)',

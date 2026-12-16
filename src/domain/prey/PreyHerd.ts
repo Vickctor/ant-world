@@ -4,10 +4,10 @@ import type { Hashable, StateHasher } from '../core/StateHasher';
 import type { NavGraph } from '../nav/NavGraph';
 import type { Pathfinder } from '../nav/Pathfinder';
 import { REGION_PLANT } from '../world/Region';
-import { Prey, type PreyMood, type PreyShape, type PreyVisit } from './Prey';
+import { Prey, type PreyMeals, type PreyMood, type PreyShape, type PreyVisit } from './Prey';
 
-/** An insect as the save holds it (schema 33): its visit, what it is at and where it stands. */
-export interface SavedPreyItem extends PreyVisit, PreyMood, PreyShape {
+/** An insect as the save holds it (schema 34): its visit, what it is at and where it stands. */
+export interface SavedPreyItem extends PreyVisit, PreyMood, PreyShape, PreyMeals {
   readonly region: number;
   readonly cell: number;
   readonly target: number;
@@ -17,6 +17,8 @@ export interface SavedPreyItem extends PreyVisit, PreyMood, PreyShape {
 export interface SavedPrey {
   /** The last slot whose insect has come; null before the first. */
   readonly lastSlot: number | null;
+  /** The last garden day whose spider has come (MS-11, schema 34); null before the first look. */
+  readonly spiderDay: number | null;
   readonly items: readonly SavedPreyItem[];
 }
 
@@ -40,6 +42,8 @@ export class PreyHerd implements Hashable {
   readonly #free: number[] = [];
   readonly #feet: readonly { readonly x: number; readonly z: number }[];
   #lastSlot: number | null;
+  /** The last garden day whose spider has come; later than today while one keeps away (MS-11). */
+  spiderDay: number | null;
 
   constructor(world: PreyWorld, capacity: number, saved: SavedPrey | null = null) {
     this.moves = new Locomotion(capacity, world.graphs);
@@ -47,6 +51,7 @@ export class PreyHerd implements Hashable {
     this.#feet = world.feet ?? [];
     for (let slot = capacity - 1; slot >= 0; slot--) this.#free.push(slot);
     this.#lastSlot = saved?.lastSlot ?? null;
+    this.spiderDay = saved?.spiderDay ?? null;
     for (const item of saved?.items ?? []) this.#restore(item);
   }
 
@@ -105,6 +110,7 @@ export class PreyHerd implements Hashable {
     const { moves } = this;
     return {
       lastSlot: this.#lastSlot,
+      spiderDay: this.spiderDay,
       items: this.#items.map((prey) => ({
         ...prey.data(),
         region: moves.region[prey.slot] ?? 0,
@@ -117,7 +123,8 @@ export class PreyHerd implements Hashable {
 
   hashInto(hasher: StateHasher): void {
     const { moves } = this;
-    hasher.float64(this.#lastSlot ?? -1).uint32(this.#items.length);
+    hasher.float64(this.#lastSlot ?? -1).float64(this.spiderDay ?? -1);
+    hasher.uint32(this.#items.length);
     for (const prey of this.#items) {
       hasher.add(prey);
       hasher.uint32(moves.region[prey.slot] ?? 0).uint32(moves.cell[prey.slot] ?? 0);
@@ -139,7 +146,7 @@ export class PreyHerd implements Hashable {
   #restore(item: SavedPreyItem): void {
     const slot = this.#free.pop();
     if (slot === undefined) throw new RangeError('More insects saved than there is room for');
-    this.#insert(new Prey(item, item, item), slot);
+    this.#insert(new Prey(item, item, item, item), slot);
     this.moves.restore(slot, item.region, item.cell, item.target, 0, item.pose);
   }
 }

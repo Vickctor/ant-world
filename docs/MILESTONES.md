@@ -14,7 +14,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 
 ## Hol tartunk
 
-**59 lépés kész a 97-ből, 38 van hátra az MVP-ig.** A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
+**60 lépés kész a 97-ből, 37 van hátra az MVP-ig.** A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
 
 | Mérföldkő | Kész | Hátra | Állapot |
 | --- | --- | --- | --- |
@@ -22,7 +22,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 | [M1 Élő kert](#m1--élő-kert-kész-fészekkel) | 12 | 0 | kész |
 | [M2 Kolónia, idő, fejlődés](#m2--kolónia-idő-fejlődés) | 21 | 0 | kész |
 | [M3 Ásó kolónia](#m3--ásó-kolónia) | 7 | 2 | a maradék az MS után jön |
-| [MS Stratégia](#ms--stratégia) | 8 | 25 | **folyamatban** |
+| [MS Stratégia](#ms--stratégia) | 9 | 24 | **folyamatban** |
 | [M4 Évszakok és alapítás](#m4--évszakok-és-alapítás) | 0 | 6 | az M3 maradéka után |
 | [M5 Hang, PWA, csiszolás → MVP](#m5--hang-pwa-csiszolás--mvp) | 0 | 5 | az utolsó |
 
@@ -30,7 +30,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 
 | # | Szakasz | Lépések | Mit ad a játékhoz |
 | --- | --- | --- | --- |
-| 1 | MS: Vadászat és első veszély **(következik)** | MS-11, MS-22a (az MS-09 kész) | portyázó pók és „Mindenki haza”, rövid küldetések |
+| 1 | MS: Vadászat és első veszély **(következik)** | MS-22a (az MS-09 és az MS-11 kész) | rövid küldetések |
 | 2 | MS: Felderítés, utak, őrség | MS-04, MS-06, MS-10, MS-07 | rejtett élelem, feromonút, őrhelyek, riadók |
 | 3 | MS: Nagyobb kert | MS-02, MS-03 | mérés, majd nagyobb kertfolt |
 | 4 | MS: További veszélyek és csapatok | MS-12, MS-13, MS-14 | hálószövő pók, nagy dolgozók, csapatvezetők |
@@ -611,11 +611,12 @@ A sorrend 2026-12-16-án változott ([ADR-0063](adr/0063-gyulekezo-a-szabad-hang
   - Elfogadás: az összecsapás szabálya lépésméret-független (teszt); a `pnpm balance` görbéi a vadászattal is értelmesek.
   - Kipróbálás: kis csapattal kudarcot vallasz egy hernyón, nagy csapattal elejted.
   - Eredmény ([ADR-0066](adr/0066-vadaszat-osztagokkal.md)): `HuntSystem`, `Struggle`, `HuntEnding`, `Hunting`; esélybecslés a csúszka mellett; négy tetemmodell; séma 33.
-- [ ] **MS-11 Portyázó pók** · `ms-11-wolf-spider`
+- [x] **MS-11 Portyázó pók** · `ms-11-wolf-spider`
   - Ritka, nagy tétű esemény: a pók bejárja a kertet, és magányos hangyákat kap el. A kinti hangyák, az MS-10 után az őrök észreveszik (a játék 1×-re lassít, hírsor szól); nagy csapat elűzi. Modell, animáció, forrás.
   - Távolléti pár: távollétben legfeljebb néhány dolgozó vész el, a királynő soha.
   - Kipróbálás: megjelenik a pók, hazahívod a gyűjtőket, majd nagy csapattal elűzöd.
   - Az MS-07-ből ide kerül a „Mindenki haza” riadó, mert a pók ad neki értelmet.
+  - Eredmény ([ADR-0067](adr/0067-portyazo-pok-es-riado.md)): `SpiderSystem`, `SpiderVisits`, `LoneAnts`, `SpiderBite`; `SetAlarm`, `AlarmPresenter`, `AlarmSection`; nyolclábú csontváz és modell; séma 34.
 - [ ] **MS-22a Rövid küldetések** · `ms-22a-short-missions` (az MS-22-ből kiemelve)
   - Egyszerre 2–3 rövid cél (vadászat, osztag, védekezés) Többlettel jutalmazva; az alapítástól a nászrepülésig vezető sor az MS-22-ben marad.
   - Kipróbálás: elejtesz egy hernyót, teljesül a célod, és új kerül a helyére.

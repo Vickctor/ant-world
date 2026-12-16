@@ -94,6 +94,11 @@ export type Command =
    * option's occasion is over. Not answering sends nothing.
    */
   | { readonly type: 'ChooseNote'; readonly option: NoteOption }
+  /**
+   * Calls everyone home, the squads too, or lets them out again (MS-11, ADR-0067): they wait in
+   * the nest until it is called off, an hour of the garden's time at most.
+   */
+  | { readonly type: 'SetAlarm'; readonly on: boolean }
   /** Gives ant `antId` a new name (M1-03): some visible text, at most 32 characters. */
   | { readonly type: 'RenameAnt'; readonly antId: number; readonly name: string }
   /** Stars ant `antId` as a favourite, or takes the star away (M2-07d): at most five. */

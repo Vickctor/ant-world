@@ -5,6 +5,9 @@ import { Prey } from '@domain/prey/Prey';
 import { PREY_KINDS, type PreyKind } from '@domain/prey/PreyBalance';
 import { describe, expect, it } from 'vitest';
 
+/** The spider hunts back: it has rules of its own (MS-11). */
+const INSECTS = PREY_KINDS.filter((kind) => kind !== 'spider');
+
 const insect = (kind: PreyKind, id = 32) =>
   new Prey({
     ...{ id, kind, arrivesAt: 0, leavesAt: 1e9 },
@@ -57,22 +60,32 @@ describe('Struggle', () => {
     }
   });
 
-  it.each(PREY_KINDS)(
-    'the more ants hold a %s, the surer its end and the fewer are lost',
-    (kind) => {
-      const { need } = HUNT_BALANCE.kinds[kind];
-      const few = many(kind, Math.round(need * 0.5));
-      const enough = many(kind, need);
-      const plenty = many(kind, Math.round(need * 1.5));
-      expect(few.killed).toBeLessThan(0.3);
-      expect(enough.killed).toBeGreaterThan(0.5);
-      expect(plenty.killed).toBeGreaterThan(0.97);
-      expect(few.lost).toBeGreaterThan(enough.lost);
-      expect(enough.lost).toBeGreaterThan(plenty.lost);
-      // A well sized squad loses an ant at most now and then.
-      expect(plenty.lost).toBeLessThan(0.7);
-    },
-  );
+  it.each(INSECTS)('the more ants hold a %s, the surer its end and the fewer are lost', (kind) => {
+    const { need } = HUNT_BALANCE.kinds[kind];
+    const few = many(kind, Math.round(need * 0.5));
+    const enough = many(kind, need);
+    const plenty = many(kind, Math.round(need * 1.5));
+    expect(few.killed).toBeLessThan(0.3);
+    expect(enough.killed).toBeGreaterThan(0.5);
+    expect(plenty.killed).toBeGreaterThan(0.97);
+    expect(few.lost).toBeGreaterThan(enough.lost);
+    expect(enough.lost).toBeGreaterThan(plenty.lost);
+    // A well sized squad loses an ant at most now and then.
+    expect(plenty.lost).toBeLessThan(0.7);
+  });
+
+  it('a spider runs from a big squad, is rarely killed, and shrugs a small one off (MS-11)', () => {
+    const small = many('spider', 8);
+    const big = many('spider', 30);
+    const huge = many('spider', 55);
+    expect(small.killed).toBe(0);
+    expect(small.lost).toBeGreaterThan(2);
+    expect(big.killed).toBeLessThan(0.2);
+    expect(big.lost).toBeLessThan(1);
+    expect(huge.killed).toBeGreaterThan(big.killed);
+    expect(huge.killed).toBeLessThan(0.5);
+    expect(big.lost).toBeLessThan(small.lost);
+  });
 
   it('costs about twice as much in the realistic mode', () => {
     const normal = many('beetle', 17);
@@ -94,8 +107,15 @@ describe('Struggle', () => {
 });
 
 describe('huntOdds', () => {
+  it('speaks of driving the spider off, not of killing it (MS-11)', () => {
+    expect(huntOdds('spider', 8, HUNT_BALANCE)).toBe('few');
+    expect(huntOdds('spider', 14, HUNT_BALANCE)).toBe('risky');
+    expect(huntOdds('spider', 20, HUNT_BALANCE)).toBe('good');
+    expect(huntOdds('spider', 30, HUNT_BALANCE)).toBe('sure');
+  });
+
   it('goes through its words as the squad grows, and keeps what it says', () => {
-    for (const kind of PREY_KINDS) {
+    for (const kind of INSECTS) {
       const words = Array.from({ length: 40 }, (_, k) => huntOdds(kind, k + 1, HUNT_BALANCE));
       expect([...new Set(words)]).toEqual([...HUNT_ODDS]);
       const first = (word: string) => words.indexOf(word as never) + 1;

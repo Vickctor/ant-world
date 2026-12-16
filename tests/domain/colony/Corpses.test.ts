@@ -30,7 +30,7 @@ function body(id: number, change: Partial<CorpseData> = {}): CorpseData {
 
 describe('Corpses', () => {
   it('knows what an ant can die of', () => {
-    expect(DEATH_CAUSES).toEqual(['age', 'hunger', 'thirst', 'fight']);
+    expect(DEATH_CAUSES).toEqual(['age', 'hunger', 'thirst', 'fight', 'spider']);
   });
 
   it('takes a body without a place: the work lays it down later', () => {

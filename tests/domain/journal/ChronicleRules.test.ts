@@ -70,6 +70,25 @@ describe('ChronicleRecorder', () => {
   });
 });
 
+describe('the spider in the chronicle (MS-11)', () => {
+  it('tells what its visit came to', () => {
+    const { state, scribe } = chronicled();
+    const sink = new ChronicleRecorder(scribe, []).through(state, new RecordingSink());
+    const left = (caught: number, killed: boolean, driven: boolean) =>
+      sink.emit({ type: 'SpiderLeft', caught, killed, driven });
+    left(0, true, false);
+    left(2, true, false);
+    left(1, false, false);
+    left(1, true, true);
+    expect(state.chronicle.log.entries.map((e) => [e.kind, e.param, e.count])).toEqual([
+      ['spider', 'none', 0],
+      ['spider', 'caught', 2],
+      ['spider', 'scared', 1],
+      ['spider', 'driven', null],
+    ]);
+  });
+});
+
 describe('ChronicleSystem', () => {
   it('takes what holds at its first run as known, and tells a new peak later', () => {
     const { state, scribe } = chronicled();

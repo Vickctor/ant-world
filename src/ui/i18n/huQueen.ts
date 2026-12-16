@@ -35,6 +35,7 @@ export const HU_QUEEN = {
     hunger: '{name} királynő éhen pusztult ({ago}).',
     thirst: '{name} királynő szomjan pusztult ({ago}).',
     fight: '{name} királynő elesett ({ago}).',
+    spider: '{name} királynőt elkapta egy pók ({ago}).',
     farewell: '{name} királynő elbúcsúzott ({ago}).',
     today: 'ma',
     daysAgo: '{days} napja',

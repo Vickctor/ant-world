@@ -13,7 +13,7 @@ import type { SavedShift } from '@domain/notes/TemporaryDirectives';
 import type { Command } from '@domain/sim/Command';
 import type { SaveGame } from '@domain/sim/SaveGame';
 import type { Simulation } from '@domain/sim/Simulation';
-import { preyInfo } from './preyInfo';
+import { gardenGuest } from './alarmInfo';
 import { BroodAnswers, type BroodParts } from './queries/BroodAnswers';
 import type { ChamberAnswers } from './queries/ChamberAnswers';
 import { ChronicleAnswers } from './queries/chronicleAnswers';
@@ -220,7 +220,8 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
       case 'Squads':
         return this.#squads?.info() ?? null;
       case 'Prey':
-        return preyInfo(sim.prey, query.id, sim.clock, PREY_BALANCE.leaveAheadMs);
+      case 'Alarm':
+        return gardenGuest(query, sim, PREY_BALANCE.leaveAheadMs);
       case 'Digging':
       case 'Mound':
         return this.#soilInfo(query.type);

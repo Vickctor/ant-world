@@ -1,0 +1,73 @@
+import type { ColonyLabor } from '../labor/ColonyLabor';
+import type { Squads } from '../squad/Squads';
+import { REGION_SURFACE } from '../world/Region';
+import type { SpiderBalance } from './SpiderBalance';
+
+/**
+ * The ants a spider may go for (MS-11): those walking the garden without company, off the
+ * nest's entrance, where the colony is thick. Looks through them all; allocates nothing.
+ */
+export class LoneAnts {
+  readonly #labor: ColonyLabor;
+  readonly #entrance: { readonly x: number; readonly z: number };
+  readonly #clearMm: number;
+  readonly #balance: Pick<SpiderBalance, 'sightMm' | 'company'>;
+  readonly #at = new Float32Array(3);
+  /** Where the last one found is. */
+  x = 0;
+  z = 0;
+
+  /** `clearMm`: nobody is taken this near the `entrance`. */
+  constructor(
+    labor: ColonyLabor,
+    entrance: { readonly x: number; readonly z: number },
+    clearMm: number,
+    balance: Pick<SpiderBalance, 'sightMm' | 'company'>,
+  ) {
+    this.#labor = labor;
+    this.#entrance = entrance;
+    this.#clearMm = clearMm;
+    this.#balance = balance;
+  }
+
+  /**
+   * The slot of the nearest lone ant in sight of (x, z), or −1; `x`, `z` tell where it is. One
+   * on its way home to rest is on its guard: it is not caught.
+   */
+  nearest(x: number, z: number, squads: Squads | null): number {
+    const { agents, moves } = this.#labor;
+    const at = this.#at;
+    let best = this.#balance.sightMm;
+    let found = -1;
+    for (let i = 0; i < agents.count; i++) {
+      if (moves.region[i] !== REGION_SURFACE || agents.ants[i]?.caste !== 'worker') continue;
+      moves.position(i, at, 0);
+      const [ax = 0, , az = 0] = at;
+      const gap = Math.hypot(ax - x, az - z);
+      if (gap >= best || this.#sheltered(ax, az) || !this.#alone(i, ax, az)) continue;
+      if (squads?.isHurt(agents.ids[i] ?? 0)) continue;
+      best = gap;
+      found = i;
+      this.x = ax;
+      this.z = az;
+    }
+    return found;
+  }
+
+  #sheltered(x: number, z: number): boolean {
+    return Math.hypot(x - this.#entrance.x, z - this.#entrance.z) < this.#clearMm;
+  }
+
+  #alone(ant: number, x: number, z: number): boolean {
+    const { agents, moves } = this.#labor;
+    const { radiusMm, ants } = this.#balance.company;
+    let others = 0;
+    for (let i = 0; i < agents.count; i++) {
+      if (i === ant || moves.region[i] !== REGION_SURFACE) continue;
+      moves.position(i, this.#at, 0);
+      const [ax = 0, , az = 0] = this.#at;
+      if (Math.hypot(ax - x, az - z) <= radiusMm && ++others > ants) return false;
+    }
+    return true;
+  }
+}

@@ -1,0 +1,151 @@
+import type { Ant } from '../colony/Ant';
+import type { DifficultyPolicy } from '../difficulty/DifficultyPolicy';
+import type { Shelter } from '../labor/Shelter';
+import type { Prey } from '../prey/Prey';
+import type { PreyHerd } from '../prey/PreyHerd';
+import type { PreyMotion } from '../prey/PreyMotion';
+import type { SimState } from '../sim/SimState';
+import type { SimSystem, SystemContext } from '../sim/SimSystem';
+import { NPC_PERIOD_MS } from '../sim/timing';
+import type { LoneAnts } from './LoneAnts';
+import type { SpiderBalance } from './SpiderBalance';
+import type { SpiderBite } from './SpiderBite';
+import type { SpiderVisits } from './SpiderVisits';
+
+const MS_PER_MINUTE = 60_000;
+
+/** The garden's clock, in the player's time zone. */
+export interface GardenDays {
+  dayOf(worldMs: number): number;
+  minuteOfDay(worldMs: number): number;
+}
+
+export interface SpiderParts {
+  readonly visits: SpiderVisits;
+  readonly motion: PreyMotion;
+  readonly lone: LoneAnts;
+  readonly bite: SpiderBite;
+  readonly days: GardenDays;
+  readonly shelter: Shelter;
+  readonly difficulty: DifficultyPolicy;
+  readonly balance: SpiderBalance;
+  /** A spider begins to leave this long before its stay is over. */
+  readonly leaveAheadMs: number;
+  /** A time step longer than this is an absence's. */
+  readonly awayStepMs: number;
+}
+
+/**
+ * The wolf spider that comes by once a day and catches lone ants (MS-11, ADR-0067). It walks and
+ * is hunted as the garden's other insects are (`PreyHerd`, `HuntSystem`); this says when it comes
+ * and whom it goes for. It leaves the ants in company alone, has only so much appetite, and eats
+ * each catch on the spot. While the player is away it takes one ant or so from those outside.
+ * Runs with the hunts, before the work: an ant lost frees its slot in the same tick.
+ */
+export class SpiderSystem implements SimSystem {
+  readonly id = 'spider';
+  readonly periodMs = NPC_PERIOD_MS;
+  readonly #parts: SpiderParts;
+  readonly #at = new Float32Array(3);
+
+  constructor(parts: SpiderParts) {
+    this.#parts = parts;
+  }
+
+  update(context: SystemContext): void {
+    const { state, dtSim } = context;
+    const herd = state.prey;
+    if (!herd || !state.colony) return;
+    this.#arrive(context, herd);
+    const now = state.clock.worldMs;
+    const away = dtSim > this.#parts.awayStepMs;
+    for (const prey of herd.items) {
+      if (prey.kind !== 'spider') continue;
+      prey.rushing = false;
+      if (this.#parts.motion.gone(prey, now)) this.#tellLeft(context, prey);
+      else if (away) this.#takeUnseen(context, prey);
+      else this.#stalk(context, herd, prey);
+    }
+  }
+
+  /** The day's spider comes in at its minute; a new garden's first one the next day. */
+  #arrive({ state, events }: SystemContext, herd: PreyHerd): void {
+    const { days, visits } = this.#parts;
+    const now = state.clock.worldMs;
+    const today = days.dayOf(now);
+    if (herd.spiderDay === null) herd.spiderDay = today;
+    if (herd.spiderDay >= today) return;
+    const late = days.minuteOfDay(now) - visits.minuteOf(today);
+    if (late < 0) return;
+    herd.spiderDay = today;
+    const visit = visits.from(now - late * MS_PER_MINUTE);
+    if (visit.leavesAt <= now || herd.full || herd.byId(visit.id)) return;
+    herd.add(visit);
+    events.emit({ type: 'SpiderCame', id: visit.id });
+  }
+
+  /** Awake and hungry: it goes for the nearest lone ant in sight, and has it once close. */
+  #stalk(context: SystemContext, herd: PreyHerd, prey: Prey): void {
+    if (prey.held || prey.harried || !this.#hungry(context.state, prey, this.#appetite(prey))) {
+      return;
+    }
+    const { lone, motion, balance } = this.#parts;
+    herd.spot(prey, this.#at);
+    const [x = 0, z = 0] = this.#at;
+    const i = lone.nearest(x, z, context.state.squads);
+    if (i < 0) return;
+    if (Math.hypot(lone.x - x, lone.z - z) > balance.strikeMm) {
+      motion.rush(prey, lone.x, lone.z);
+      return;
+    }
+    const ant = context.state.labor?.agents.ants[i];
+    if (ant) this.#take(context, prey, ant, context.state.clock.worldMs);
+  }
+
+  /** Time nobody watched: it took its ants at their times, if any were outside. */
+  #takeUnseen(context: SystemContext, prey: Prey): void {
+    const { state } = context;
+    const { visits, shelter, balance, difficulty } = this.#parts;
+    const most = Math.min(
+      this.#appetite(prey),
+      Math.ceil(balance.awayAppetite * difficulty.huntToll),
+    );
+    while (!shelter.keepsIn(state) && this.#hungry(state, prey, most)) {
+      const workers = state.colony?.population.agents.filter(({ caste }) => caste === 'worker');
+      const ant = workers?.[visits.victim(prey.id, prey.meals, workers.length)];
+      if (!ant) return;
+      this.#take(context, prey, ant, this.#due(prey));
+    }
+  }
+
+  #take(context: SystemContext, prey: Prey, ant: Ant, at: number): void {
+    const { bite, balance } = this.#parts;
+    prey.caught(at + balance.mealMs, at + balance.hungryAgainMs);
+    bite.strike(context, ant);
+  }
+
+  /** Whether it hunts now: not yet full, hungry again, and not on its way out. */
+  #hungry({ clock, colony }: SimState, prey: Prey, appetite: number): boolean {
+    const { balance, leaveAheadMs, difficulty } = this.#parts;
+    const share = balance.atMostShare * difficulty.huntToll;
+    const most = Math.min(appetite, Math.floor((colony?.workers ?? 0) * share));
+    const due = this.#due(prey);
+    const leaving = prey.leavesAt - leaveAheadMs;
+    return !prey.bolting && prey.meals < most && clock.worldMs >= due && due < leaving;
+  }
+
+  /** When it hunts next: it looks round for a while before its first catch. */
+  #due(prey: Prey): number {
+    return prey.hungryAt + (prey.meals === 0 ? this.#parts.balance.settleMs : 0);
+  }
+
+  #appetite(prey: Prey): number {
+    return Math.round(this.#parts.visits.appetite(prey.id) * this.#parts.difficulty.huntToll);
+  }
+
+  /** It walks out of the garden now (the `PreySystem` takes it away in this same tick). */
+  #tellLeft({ events }: SystemContext, prey: Prey): void {
+    const killed = this.#parts.difficulty.huntKills;
+    events.emit({ type: 'SpiderLeft', caught: prey.meals, killed, driven: prey.bolting });
+  }
+}

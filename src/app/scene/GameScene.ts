@@ -112,6 +112,7 @@ export class GameScene {
   readonly #sliceAnts: RegionCrowd;
   readonly #sliceQueen: RegionCrowd;
   readonly #prey: PreyLayer | null;
+  readonly #gardenRig: GardenCameraRig;
   /** The crowds drawn in each view. */
   readonly #crowdsIn: Readonly<Record<SceneView, readonly RegionCrowd[]>>;
   /** The viewport's height (px), for the ants' levels of detail. */
@@ -161,6 +162,7 @@ export class GameScene {
     this.#light = new SceneLight(quality, gardenAim(ground), this.#slice.aim);
     this.root.add(this.#light.object, this.#garden.object, this.#slice.object);
     const gardenRig = gardenCameraRig(ground);
+    this.#gardenRig = gardenRig;
     this.#switcher = this.#viewSwitcher(gardenRig, ground.blueprint.entrance);
     const slice = this.#slice.rig;
     this.#director = new CameraDirector(
@@ -275,6 +277,7 @@ export class GameScene {
     this.#updateAnts(garden, antBlend, dt);
     // The camera follows the picked ant where it is drawn in this frame.
     this.#selection.update(dt);
+    if (garden) this.#prey?.lead(this.#gardenRig, dt);
     this.#switcher.apply();
     this.#foodPollS += dt;
     if (this.#foodPollS >= FOOD_POLL_S) {

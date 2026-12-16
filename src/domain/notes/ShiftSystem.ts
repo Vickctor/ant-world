@@ -9,7 +9,8 @@ import type { SavedShift } from './TemporaryDirectives';
  * Ends a decision note's shift (M2-06b, ADR-0039) once its occasion is over: its rain has
  * begun, the protein meter or the nest's cleanliness is back, the colony has no worker left;
  * at the latest at `untilMs`. A rule, so it runs live (every second) and in every step of a
- * catch-up alike; the directives then are the player's own again.
+ * catch-up alike; the directives then are the player's own again. The player's alarm ends here
+ * too, when nobody called it off in time (MS-11).
  */
 export class ShiftSystem implements SimSystem {
   readonly id = 'shift';
@@ -22,6 +23,11 @@ export class ShiftSystem implements SimSystem {
 
   update(context: SystemContext): void {
     const temporary = context.state.temporary;
+    const alarmUntil = temporary?.alarmUntil ?? null;
+    if (temporary && alarmUntil !== null && context.state.clock.worldMs >= alarmUntil) {
+      temporary.alarm(null);
+      context.events.emit({ type: 'AlarmOver' });
+    }
     const shift = temporary?.shift;
     if (temporary && shift && this.over(context.state, shift)) temporary.end();
   }

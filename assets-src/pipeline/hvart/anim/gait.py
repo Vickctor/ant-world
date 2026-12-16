@@ -17,6 +17,7 @@ harmonics of the cycle, so the last frame equals the first and the clip loops.
 import math
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from typing import Any
 
 from mathutils import Matrix, Quaternion, Vector
 
@@ -68,7 +69,7 @@ class Pose:
     def leg(self, index: int, target: Vector) -> None:
         """Solves one leg towards `target` (armature space, the foot point)."""
         leg = self.rig.legs[index]
-        meso = self.world["mesosoma"]
+        meso = self.world[self.rig.skeleton.trunk]
         local = meso.inverted() @ target
         yaw = yaw_towards(leg.hip, leg.foot, local)
         coxa = about(leg.hip, yaw)
@@ -130,7 +131,7 @@ def _antennae(pose: Pose, u: float, sweep: float, nod: float, harmonic: int) -> 
                   turn(Z, sign * 0.5 * sweep * math.sin(a + 1.3)))
 
 
-def _stride(pose: Pose, rig: Rig, spec: AntSpec, u: float) -> None:
+def stride(pose: Pose, rig: Rig, spec: Any, u: float) -> None:
     """The legs of a walk cycle: alternating tripods, feet sliding back on the ground."""
     stance = spec.gait.stance
     sweep = spec.sweep
@@ -167,7 +168,7 @@ def walk(rig: Rig, spec: AntSpec) -> Clip:
         pose.follow("socket_mouth")
         pose.turn("gaster", turn(Z, -0.05 * math.sin(a + 0.6)),
                   turn(X, 0.035 * math.sin(2 * a + 0.5)))
-        _stride(pose, rig, spec, u)
+        stride(pose, rig, spec, u)
 
     return bake(rig, "walk", spec.gait.walk_frames, write)
 
@@ -191,7 +192,7 @@ def carry_walk(rig: Rig, spec: AntSpec) -> Clip:
         _mandibles(pose, 0.28)
         pose.turn("gaster", turn(X, -0.06 + 0.025 * math.sin(2 * a + 0.5)),
                   turn(Z, -0.03 * math.sin(a + 0.6)))
-        _stride(pose, rig, spec, u)
+        stride(pose, rig, spec, u)
 
     return bake(rig, "carry_walk", spec.gait.walk_frames, write)
 

@@ -5,7 +5,10 @@ import type { SurfaceNav } from '../world/SurfaceNav';
 import type { PreyVisit } from './Prey';
 import { PREY_KINDS, type PreyBalance, type PreyKind } from './PreyBalance';
 
-/** Prey ids: a slot's index times this; the debug panel's take the slot's spare ones. */
+/**
+ * Prey ids: a slot's index times this; the debug panel's take the slot's spare ones, the spider
+ * its last (MS-11).
+ */
 export const PREY_IDS_PER_SLOT = 16;
 
 const SALT = hashString('prey-slot');
@@ -45,7 +48,7 @@ export class PreyVisits {
     return this.#visit(slot * PREY_IDS_PER_SLOT, kind, arrivesAt, plants, rng);
   }
 
-  /** The debug panel's insect of `kind`, coming in now; −1 ids never happen here. */
+  /** An insect of `kind` coming in at `worldMs`: the spider's, or the debug panel's. */
   call(id: number, kind: PreyKind, worldMs: number, plants: readonly number[]): PreyVisit {
     const rng = new SeededRng(mix32(fnvWord(fnvWord(FNV_START ^ SALT, this.#seed), id)));
     return this.#visit(id, kind, wholeMinute(worldMs), plants, rng);
@@ -58,7 +61,7 @@ export class PreyVisits {
     plants: readonly number[],
     rng: Rng,
   ): PreyVisit {
-    const [shortest, longest] = this.#balance.stayMs;
+    const [shortest, longest] = this.#balance.kinds[kind].stayMs ?? this.#balance.stayMs;
     const stay = shortest + (longest - shortest) * rng.float();
     const entryCell = this.#edgeCell(rng);
     const exitCell = this.#edgeCell(rng);
