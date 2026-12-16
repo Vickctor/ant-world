@@ -5,6 +5,7 @@ import { HU_OBSERVATIONS } from './huObservations';
 import { HU_FAVOURITES, HU_QUEEN } from './huQueen';
 import { HU_STAMPS } from './huStamps';
 import { HU_STATS } from './huStats';
+import { HU_TIME } from './huTime';
 import { HU_UPGRADES } from './huUpgrades';
 
 /**
@@ -566,6 +567,7 @@ export const hu = {
   favourites: HU_FAVOURITES,
   gauges: HU_GAUGES,
   chamber: HU_CHAMBERS,
+  time: HU_TIME,
   stats: HU_STATS,
   units: {
     days: '{count} nap',

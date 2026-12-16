@@ -543,7 +543,7 @@ interface ReserveLedger {
 | Óra | Forrás | Mire való |
 | --- | --- | --- |
 | Fali óra | `WallClock.nowEpochMs()` (infrastruktúra) | Távollét mérése, napszak, évszak |
-| A kert ideje (`worldMs`) | `GameClock`, `worldMs += worldScale × Δfali` | A véletlen világ résidői (élelem, az M1-09-től időjárás); a fali időt követi, csak a debug világgyorsító viszi előre ([ADR-0023](adr/0023-veletlen-elelem-es-a-kert-ideje.md)) |
+| A kert ideje (`worldMs`) | `GameClock`, `worldMs += worldScale × (Δfali + előny)` | A véletlen világ résidői (élelem, az M1-09-től időjárás); 1×-en a fali idővel halad, gyorsításkor előrefut, szünetben áll ([ADR-0061](adr/0061-sebesseg-szunet-es-a-kert-oraja.md)); a debug világgyorsító is előreviszi ([ADR-0023](adr/0023-veletlen-elelem-es-a-kert-ideje.md)) |
 | Monoton óra | `WallClock.monotonicMs()` | Képkockák közötti idő |
 | Szimulációs idő (`simMs`) | `GameClock` | Mozgás; élőben 1:1 a valós idővel |
 | Biológiai idő (`bioMs`) | `GameClock`, `bioMs += bioScale × dt` | Minden szabály (fejlődés, fogyasztás, elhullás) |
@@ -634,10 +634,10 @@ minden képkocka:
 
 - A szimuláció a **játék fali idejét** kapja (`TimeKeeper.wallNow`), nem a gép óráját. Ami a gép óráján a játék által már megélt idő mögé esik, az nem ad jóváírást: az óra visszaállítása, majd helyreállítása nem nyer időt ([ADR-0018](adr/0018-mentes-es-idougras.md)).
 - A képkockánkénti mérést a `TimeKeeper` végzi, az eredményt mezőkben adja vissza, így a képkocka útvonalán nincs allokáció. A `GameLoop` lépteti a szimulációt a `SimulationDriver`-en keresztül.
-- Egy képkocka minden lépése a képkocka fali idejét kapja. A domain a fali időt csak napszakra és távollétre használja, ehhez ez elég pontos.
+- 1×-en egy képkocka minden lépése a képkocka fali idejét kapja. Gyorsításkor mindegyik a sajátját, és a kert órája a lépés többi részével előrébb lép, így a lépések az 1×-esekkel azonosak.
 - A mentés a még el nem lépett maradékot is tartja (`time.pendingMs`, 13-as séma, [ADR-0033](adr/0033-tavollet-szaballyal-meretkorlat-es-a-hurok-maradeka.md)). Betöltéskor a `GameLoop.resume` ezzel folytat, így a betöltött játék ugyanazokban a képkockákban lép, mint a meg nem szakított.
 - A rést az M2-05 óta a `CatchUpGapPolicy` pótolja (lásd lent), a fázis `offline` szabályát és a nehézségi korlátot betartva. A `DiscardGapPolicy` (eldobja, de számolja) a mérőjeleneté maradt.
-- **Szünet és sebesség** csak debug célra van: szünetben a képkockák és a HUD futnak tovább, de lépés nem történik. A sorba állított parancsok a következő lépésnél (például „Léptetés”) érvényesülnek.
+- **Szünet és sebesség** (MS-01, [ADR-0061](adr/0061-sebesseg-szunet-es-a-kert-oraja.md)): a HUD-ról állítható (`SpeedPresenter`), 1×, 5× vagy 20×. Szünetben a képkockák és a HUD futnak tovább, és a `SimulationDriver.hold` végrehajtja a parancsokat; a fali idő továbbmegy, minden más áll. 1× felett egy képkocka legfeljebb 10 ms-ig léptet. A sebesség nem mentett, és az állapot-hash a fali időt nem tartalmazza.
 - **Hibák:** ha egy szimulációs lépés kivételt dob, a ciklus megáll, és egyszer jelez (`onFatal`), mert az állapot onnantól gyanús. Ha egy eseménykezelő dob kivételt, a ciklus fut tovább (`onHandlerError`).
 
 ### Réskezelés és távollét
@@ -1027,7 +1027,8 @@ interface SimulationPort {
 type Query = { type: 'Time' } | { type: 'StateHash' };  // szerializálható kérések
 
 interface SimulationDriver {                          // csak a GameLoop és a CatchUpRun látja
-  readonly stepMs: number; step(wall: EpochMs): void; flushEvents(): void;
+  readonly stepMs: number; step(wall: EpochMs, aheadMs?: number): void;
+  hold(wall: EpochMs): void; flushEvents(): void;   // hold: szünet, csak a parancsok
 }
 ```
 
@@ -1215,7 +1216,7 @@ Ami a legtöbbet számít:
 
 A debug panel (`/?debug`) az M0-04-től elérhető, mert többnapos ciklusokat másként nem lehet átvenni. Tudja:
 - a szünetet és az egylépéses léptetést;
-- a ciklus sebességét (×1–×8, a mozgással együtt);
+- a ciklus sebességét (1×, 5×, 20×, ugyanaz, mint a HUD-on);
 - a biológiai gyorsítást (`DebugSetBioScale`, ×100–×10 000) és a fázisváltást;
 - az időjárás kényszerítését (`DebugSetWeather`, az M1-től), a napszak rögzítését hajnalra, reggelre, délre, alkonyra vagy éjfélre (`DebugSetTimeOfDay`, M1-12) és a dátumeltolást (az M4-től);
 - a fiókákat (M2-01): a petézés tényezőit, a kamra melegét, a lárvák ellátottságát, és öt pete, lárva vagy báb hozzáadását (`DebugAddBrood`);

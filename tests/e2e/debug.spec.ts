@@ -192,14 +192,14 @@ test.describe('debug panel (/?debug)', () => {
   });
 
   test('speeds up the simulation clock', async ({ page }) => {
-    await page.getByTestId('debug-speed-8').click();
+    await page.getByTestId('debug-speed-20').click();
     await page.waitForTimeout(400);
     const start = await value(page, 'debug-sim-ms');
     const startedAt = Date.now();
     await page.waitForTimeout(1_500);
     const simulated = (await value(page, 'debug-sim-ms')) - start;
     const real = Date.now() - startedAt;
-    // ×8 nominally; generous margin for a slow CI machine.
+    // ×20 nominally; generous margin for a slow CI machine.
     expect(simulated / real).toBeGreaterThan(3);
   });
 
@@ -248,7 +248,7 @@ test.describe('debug panel (/?debug)', () => {
     await page.getByTestId('debug-drop-biscuit').click();
     await page.getByTestId('debug-drop-apple').click();
     await expect.poll(() => value(page, 'debug-food')).toBe(2);
-    await page.getByTestId('debug-speed-8').click();
+    await page.getByTestId('debug-speed-20').click();
     // Scouts find it and others go for it: a job, then hauling ants.
     await expect.poll(() => value(page, 'debug-jobs'), { timeout: 60_000 }).toBeGreaterThan(0);
     await expect.poll(() => value(page, 'debug-labor'), { timeout: 30_000 }).toBeGreaterThan(0);
@@ -263,7 +263,7 @@ test.describe('debug panel (/?debug)', () => {
     await page.getByTestId('debug-add-waste').click();
     await expect.poll(() => value(page, 'debug-waste')).toBeGreaterThanOrEqual(4);
     await expect(page.getByTestId('hud-need-cleanliness')).toHaveAttribute('data-status', 'low');
-    await page.getByTestId('debug-speed-8').click();
+    await page.getByTestId('debug-speed-20').click();
     await expect
       .poll(() => value(page, 'debug-clean-trips'), { timeout: 60_000 })
       .toBeGreaterThan(0);

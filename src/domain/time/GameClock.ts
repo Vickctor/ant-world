@@ -12,8 +12,9 @@ export interface GameClockView {
   /** Wall-clock timestamp of the last simulated step (0 before the first step). */
   readonly wallMs: EpochMs;
   /**
-   * The garden's time (M1-05): the wall time, unless the debug panel runs the world faster.
-   * The random world's slots (food, later weather) and food spoiling follow it.
+   * The garden's time (M1-05): it goes with the wall time, runs ahead of it while the game is
+   * played faster, and stands while it is paused (MS-01, ADR-0061), so it may be ahead of the
+   * wall or behind it. Food, weather, day and night, and the journal's dates follow it.
    */
   readonly worldMs: EpochMs;
 }
@@ -64,9 +65,10 @@ export class GameClock implements GameClockView, Hashable {
 
   /**
    * One step: motion time by `dtSim`, biological time by `dtSim × bioScale`, and the world's
-   * time by the wall time since the last step × `worldScale` (it starts at the first wall time).
+   * time by the wall time since the last step and `aheadMs` more, × `worldScale` (it starts at
+   * the first wall time).
    */
-  advance(dtSim: SimMs, bioScale: number, wallMs: EpochMs, worldScale = 1): void {
+  advance(dtSim: SimMs, bioScale: number, wallMs: EpochMs, worldScale = 1, aheadMs = 0): void {
     if (!(dtSim > 0) || !Number.isFinite(dtSim)) {
       throw new RangeError(`Step length must be positive and finite, got ${dtSim}`);
     }
@@ -82,8 +84,11 @@ export class GameClock implements GameClockView, Hashable {
     if (!(worldScale >= 1) || !Number.isFinite(worldScale)) {
       throw new RangeError(`worldScale must be at least 1 and finite, got ${worldScale}`);
     }
+    if (!(aheadMs >= 0) || !Number.isFinite(aheadMs)) {
+      throw new RangeError(`aheadMs must be non-negative and finite, got ${aheadMs}`);
+    }
     this.#worldMs =
-      this.#worldMs === 0 ? wallMs : this.#worldMs + (wallMs - this.#wallMs) * worldScale;
+      this.#worldMs === 0 ? wallMs : this.#worldMs + (wallMs - this.#wallMs + aheadMs) * worldScale;
     this.#tick += 1;
     this.#simMs += dtSim;
     this.#bioMs += dtSim * bioScale;
@@ -105,6 +110,18 @@ export class GameClock implements GameClockView, Hashable {
     this.#wallMs = wallMs;
   }
 
+  /**
+   * The game is paused (MS-01): the wall time moves on to `wallMs`, all the others stand, so the
+   * pause is never made up for, neither live nor as an absence.
+   */
+  hold(wallMs: EpochMs): void {
+    if (!Number.isFinite(wallMs) || wallMs < this.#wallMs) {
+      throw new RangeError(`Wall time must not run backwards: ${wallMs} < ${this.#wallMs}`);
+    }
+    // Before the first step there is no time to hold: the garden's clock starts with it.
+    if (this.#worldMs !== 0) this.#wallMs = wallMs;
+  }
+
   state(): GameClockState {
     return {
       tick: this.#tick,
@@ -124,7 +141,6 @@ export class GameClock implements GameClockView, Hashable {
     if (![simMs, bioMs, wallMs, worldMs].every((value) => Number.isFinite(value) && value >= 0)) {
       throw new RangeError('Clock times must be finite and non-negative');
     }
-    if (worldMs < wallMs) throw new RangeError('The world cannot be behind the wall time');
     this.#tick = tick;
     this.#simMs = simMs;
     this.#bioMs = bioMs;
@@ -132,12 +148,11 @@ export class GameClock implements GameClockView, Hashable {
     this.#worldMs = worldMs;
   }
 
+  /**
+   * The wall time is left out: it only says when the player was here, and no rule reads it, so
+   * a game played faster has the same hash at the same garden time (MS-01).
+   */
   hashInto(hasher: StateHasher): void {
-    hasher
-      .float64(this.#tick)
-      .float64(this.#simMs)
-      .float64(this.#bioMs)
-      .float64(this.#wallMs)
-      .float64(this.#worldMs);
+    hasher.float64(this.#tick).float64(this.#simMs).float64(this.#bioMs).float64(this.#worldMs);
   }
 }

@@ -15,4 +15,9 @@ export const HUD_BALANCE = {
    * used: a little below where it begins (70% and 95%), so it does not flicker.
    */
   chamberSuggestion: { clearsBelow: { brood: 0.6, store: 0.85 } },
+  /**
+   * The game slows down by itself (MS-01, ADR-0061): why is told for 12 s; a death of hunger
+   * slows it once, and again only after a garden day without one.
+   */
+  slowDown: { toldMs: 12_000, famineOverMs: 86_400_000 },
 } as const;

@@ -65,7 +65,25 @@ describe('GameClock', () => {
     const state = { tick: 1, simMs: 0, bioMs: 0, wallMs: 0, worldMs: 0 };
     expect(() => clock.restore({ ...state, tick: -1 })).toThrow(RangeError);
     expect(() => clock.restore({ ...state, simMs: Number.NaN })).toThrow(RangeError);
-    expect(() => clock.restore({ ...state, wallMs: 10, worldMs: 5 })).toThrow(RangeError);
+    expect(() => clock.restore({ ...state, worldMs: Number.NaN })).toThrow(RangeError);
+  });
+
+  it('runs the world ahead of the wall by what a step adds, and holds it in a pause (MS-01)', () => {
+    const clock = new GameClock();
+    clock.hold(epochMs(5)); // nothing to hold before the first step
+    clock.advance(simMs(20), 1, epochMs(50_000));
+    clock.advance(simMs(20), 1, epochMs(50_001), 1, 19);
+    expect([clock.wallMs, clock.worldMs]).toEqual([50_001, 50_020]);
+    clock.hold(epochMs(60_000));
+    expect([clock.tick, clock.wallMs, clock.worldMs]).toEqual([2, 60_000, 50_020]);
+    clock.advance(simMs(20), 1, epochMs(60_020));
+    expect(clock.worldMs).toBe(50_040);
+    // A world behind the wall is a sound save.
+    const back = new GameClock();
+    back.restore(clock.state());
+    expect(back.state()).toEqual(clock.state());
+    expect(() => clock.hold(epochMs(1))).toThrow(RangeError);
+    expect(() => clock.advance(simMs(20), 1, epochMs(60_040), 1, -1)).toThrow(RangeError);
   });
 
   it('runs the garden’s time with the wall time, faster when the world is accelerated', () => {

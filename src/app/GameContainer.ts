@@ -16,6 +16,7 @@ import type { DirectivesPresenter } from '@application/presenters/DirectivesPres
 import type { HudPresenter } from '@application/presenters/HudPresenter';
 import type { PresenterScheduler } from '@application/presenters/PresenterScheduler';
 import type { SettingsPresenter } from '@application/presenters/SettingsPresenter';
+import type { SpeedPresenter } from '@application/presenters/SpeedPresenter';
 import type { UpgradesPresenter } from '@application/presenters/UpgradesPresenter';
 import type { ViewPresenter } from '@application/presenters/ViewPresenter';
 import { SaveService } from '@application/SaveService';
@@ -35,6 +36,7 @@ import { assembleCatchUp } from './assembleCatchUp';
 import { assembleDebug, assemblePresenters, type Presenters } from './assemblePresenters';
 import { assembleSaves, type SavesTools } from './assembleSaves';
 import { assembleSimulation } from './assembleSimulation';
+import { assembleSpeed } from './assembleSpeed';
 import { browserPlatform } from './browserPlatform';
 import { type ColonyWork, createColonyLabor } from './colonyLabor';
 import type { DebugTools, GameOptions, GameWorld, Platform, ResumedGame } from './gameOptions';
@@ -58,6 +60,8 @@ export class GameContainer {
    * before that does not know start resting in the chambers (ADR-0024).
    */
   readonly work: ColonyWork;
+  /** Pause and the speeds on the HUD (MS-01). */
+  readonly speed: SpeedPresenter;
   /** The ants' poses for the 3D view: the last two snapshots. */
   readonly snapshots: SnapshotBuffer;
   /** The HUD's garden ↔ nest switch; the 3D view attaches its scene to it. */
@@ -94,6 +98,9 @@ export class GameContainer {
   readonly #presenters: PresenterScheduler;
   readonly #stopRefreshing: Unsubscribe;
 
+  /** The game is saved as soon as an absence is caught up. */
+  readonly #saveNow = (): void => void this.saves?.saveNow();
+
   constructor(options: GameOptions, platform: Platform = browserPlatform()) {
     this.options = options;
     const resume = options.resume ?? null;
@@ -117,13 +124,13 @@ export class GameContainer {
       difficulty: world.difficulty,
       work: this.work,
       clock: platform.wallClock,
-      // The game is saved as soon as an absence is caught up.
-      onDone: () => void this.saves?.saveNow(),
+      onDone: this.#saveNow,
     });
     const timing = gameLoop(port, platform, resume, this.catchUp.gaps);
     this.loop = timing.loop;
     this.saves = saveService(port, timing, platform);
     const presenters = assemblePresenters(port, this.views, platform, this.catchUp.gaps);
+    this.speed = assembleSpeed(port, this.loop, presenters);
     this.savesPage = savesPage(this.saves, platform, resume, presenters.scheduler);
     this.catchUpPresenter = presenters.catchUp;
     this.#presenters = presenters.scheduler;
@@ -164,6 +171,7 @@ export class GameContainer {
     this.directivesPresenter.dispose();
     this.digging.presenter.dispose();
     this.departures.dispose();
+    this.speed.dispose();
   }
 
   /**

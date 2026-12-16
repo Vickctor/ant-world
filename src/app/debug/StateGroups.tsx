@@ -49,7 +49,9 @@ export function PerformanceGroup({ vm }: { vm: View }) {
     <Group title={t('debug.performance')}>
       <Value label={t('debug.fps')}>{formatDecimal(vm.fps)}</Value>
       <Value label={t('debug.frame')}>{formatMs(vm.frameMs)}</Value>
-      <Value label={t('debug.simCost')}>{formatMs(vm.simCostMs)}</Value>
+      <Value label={t('debug.simCost')} testId="debug-sim-work">
+        {formatMs(vm.simCostMs)}
+      </Value>
       <Value label={t('debug.simCostMax')}>{formatMs(vm.simCostMaxMs)}</Value>
       <Value label={t('debug.steps')}>{formatDecimal(vm.stepsPerFrame)}</Value>
     </Group>

@@ -78,10 +78,10 @@ describe('GameContainer', () => {
     expect(tick()).toBe(paused + 1);
     debug.controller.togglePause();
 
-    debug.controller.setSpeed(4);
+    debug.controller.setSpeed(5);
     const before = tick();
     frames.frames(50, 20);
-    expect(tick() - before).toBe(200);
+    expect(tick() - before).toBe(250);
 
     debug.controller.setBioScale(10_000);
     frames.frames(1);

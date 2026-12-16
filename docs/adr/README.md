@@ -64,6 +64,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0058](0058-kozzetetel-github-pagesen.md) | Közzététel GitHub Pagesen: a `main` zöld CI-ja után magától, visszaállás helyett javított verzióval | Elfogadva |
 | [0059](0059-javaslat-uj-kamrara.md) | Hírsor javasol új kamrát, ha a fiókák vagy az élelem helye elfogy; a helyet a játékos választja | Elfogadva (M3-02d) |
 | [0060](0060-strategiai-irany-a-kert-mint-ellenfel.md) | Stratégiai irány: a kert az ellenfél, közvetlenebb parancsok, gyorsítható idő, vadászat és pókok, felszíni építés, feltételes nászrepülés mint győzelem | Elfogadva |
+| [0061](0061-sebesseg-szunet-es-a-kert-oraja.md) | Szünet, 1×, 5×, 20×: a kert saját órája előrefut vagy áll, a játék magától lassít | Elfogadva (MS-01) |
 
 ## Sablon
 

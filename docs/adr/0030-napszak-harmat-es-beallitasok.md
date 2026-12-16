@@ -1,6 +1,6 @@
 # ADR-0030: Napszak a nap valódi járásából, harmat és déli pihenő, beállítások két helyen
 
-- **Állapot:** Elfogadva (M1-12)
+- **Állapot:** Elfogadva (M1-12; a fény a kert óráját követi, ami gyorsításkor elszakad a gépétől: [ADR-0061](0061-sebesseg-szunet-es-a-kert-oraja.md))
 - **Dátum:** 2026-12-14
 
 ## Kontextus

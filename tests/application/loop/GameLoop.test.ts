@@ -12,14 +12,21 @@ import { FakeClock, ManualFrames } from '../../support/fakePlatform';
 class FakeDriver implements SimulationDriver {
   readonly stepMs = 20;
   readonly walls: EpochMs[] = [];
+  readonly aheads: number[] = [];
+  readonly holds: EpochMs[] = [];
   flushes = 0;
   failAt = -1;
 
-  step(wallMs: EpochMs): void {
+  step(wallMs: EpochMs, aheadMs = 0): void {
     if (this.walls.length === this.failAt) {
       throw new Error('boom');
     }
     this.walls.push(wallMs);
+    this.aheads.push(aheadMs);
+  }
+
+  hold(wallMs: EpochMs): void {
+    this.holds.push(wallMs);
   }
 
   flushEvents(): void {
@@ -90,11 +97,11 @@ describe('GameLoop', () => {
     expect(driver.flushes).toBe(1);
   });
 
-  it('runs faster at debug speeds', () => {
+  it('runs faster at the higher speeds', () => {
     const { frames, driver, loop } = setup();
-    loop.setSpeed(4);
+    loop.setSpeed(5);
     frames.frames(50, 20);
-    expect(driver.steps).toBe(200);
+    expect(driver.steps).toBe(250);
     expect(() => loop.setSpeed(3 as LoopSpeed)).toThrow(RangeError);
   });
 
@@ -115,6 +122,45 @@ describe('GameLoop', () => {
     expect(driver.steps).toBe(1 + 5);
   });
 
+  it('runs the garden ahead of the wall by what the speed adds (MS-01)', () => {
+    const { clock, frames, driver, loop } = setup();
+    frames.frame(20);
+    expect(driver.aheads).toEqual([0]);
+    loop.setSpeed(20);
+    frames.frame(20);
+    // One step's time comes with the wall, nineteen more with the steps.
+    expect(driver.aheads).toHaveLength(21);
+    expect(driver.aheads.slice(1)).toEqual(Array(20).fill(19));
+    const walls = driver.walls.slice(1).map((wall) => clock.wall - wall);
+    expect(walls).toEqual(Array.from({ length: 20 }, (_, k) => 19 - k));
+  });
+
+  it('holds the model at the wall time while paused, and flushes what commands did (MS-01)', () => {
+    const { clock, frames, driver, loop } = setup();
+    loop.setPaused(true);
+    const before = driver.flushes;
+    frames.frame(20);
+    expect(driver.holds).toEqual([clock.wall]);
+    expect(driver.flushes).toBe(before + 1);
+    // A hidden tab while paused is part of the pause.
+    frames.frame(600_000);
+    expect(driver.holds.at(-1)).toBe(clock.wall);
+    expect(driver.steps).toBe(0);
+  });
+
+  it('plays slower when the machine cannot keep the speed up (MS-01)', () => {
+    const { clock, frames, driver, gaps, loop } = setup();
+    loop.setSpeed(20);
+    const step = driver.step.bind(driver);
+    driver.step = (wall, ahead) => {
+      step(wall, ahead);
+      clock.monotonic += 3;
+    };
+    frames.frame(20);
+    expect(driver.steps).toBe(4);
+    expect(gaps.droppedMs).toBe(400 - 80);
+  });
+
   it('caps the steps of one frame and lets the excess go', () => {
     const { frames, driver, gaps } = setup();
     frames.frame(200); // 10 steps due, at most 3 per frame
@@ -125,11 +171,11 @@ describe('GameLoop', () => {
 
   it('credits at most 250 ms of a slow frame', () => {
     const { frames, driver, loop, gaps } = setup();
-    loop.setSpeed(8);
+    loop.setSpeed(20);
     frames.frame(1_000);
-    // Credit: min(1000, 250) × 8 = 2000 ms. Steps: at most 3 × 8 = 24 (480 ms). Excess: 1520 ms.
-    expect(driver.steps).toBe(24);
-    expect(gaps.droppedMs).toBe(1_520);
+    // Credit: min(1000, 250) × 20 = 5000 ms. Steps: at most 3 × 20 = 60 (1200 ms). Excess: 3800 ms.
+    expect(driver.steps).toBe(60);
+    expect(gaps.droppedMs).toBe(3_800);
   });
 
   it('hands a hidden-tab absence to the gap policy instead of simulating it live', () => {

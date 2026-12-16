@@ -1,4 +1,5 @@
 import type { Unsubscribe } from '@domain/core/EventBus';
+import { epochMs } from '@domain/core/units';
 import type { FrameScheduler } from '../ports/FrameScheduler';
 import type { WallClock } from '../ports/WallClock';
 import type { SimulationDriver } from '../SimulationDriver';
@@ -7,6 +8,7 @@ import type { GapPolicy } from './GapPolicy';
 import {
   LOOP_SPEEDS,
   type LoopSpeed,
+  MAX_FAST_WORK_MS,
   MAX_FRAME_CREDIT_MS,
   MAX_STEPS_PER_FRAME,
 } from './loopTiming';
@@ -45,6 +47,8 @@ export class GameLoop {
   #paused = false;
   #speed: LoopSpeed = 1;
   #lastMonotonic = Number.NaN;
+  /** Steps of this frame still to come after the one being taken. */
+  #stepsLeft = 0;
 
   constructor(deps: GameLoopDeps) {
     this.#deps = deps;
@@ -54,7 +58,10 @@ export class GameLoop {
     return this.#stop !== null;
   }
 
-  /** Debug pause: no steps are taken, but frames (and the HUD) keep running. */
+  /**
+   * Paused (MS-01): no steps are taken and the garden's clock stands, but the frames, the HUD
+   * and the player's commands keep working.
+   */
   get paused(): boolean {
     return this.#paused;
   }
@@ -108,7 +115,9 @@ export class GameLoop {
   stepOnce(): void {
     if (this.#deps.gaps.busy) return;
     this.#guarded(() => {
-      this.#deps.driver.step(this.#deps.timeKeeper.wallNow);
+      const { driver, timeKeeper } = this.#deps;
+      // The pause moved the wall on already: the step brings the garden's time itself.
+      driver.step(timeKeeper.wallNow, driver.stepMs);
     });
     this.#flush();
   }
@@ -156,11 +165,16 @@ export class GameLoop {
 
   /** The credited steps, a few at most; returns how many, or -1 when the model failed. */
   #stepLive(): number {
-    const { driver, gaps } = this.#deps;
+    const { driver, gaps, clock } = this.#deps;
     const stepMs = driver.stepMs;
+    if (this.#paused) return this.#hold();
     const maxSteps = MAX_STEPS_PER_FRAME * this.#speed;
+    const startedAt = clock.monotonicMs();
+    const due = Math.min(maxSteps, Math.floor(this.#accumulatorMs / stepMs));
     let steps = 0;
     while (this.#accumulatorMs >= stepMs && steps < maxSteps) {
+      if (this.#speed > 1 && clock.monotonicMs() - startedAt >= MAX_FAST_WORK_MS) break;
+      this.#stepsLeft = due - steps - 1;
       if (!this.#guarded(this.#stepNow)) return -1;
       this.#accumulatorMs -= stepMs;
       steps++;
@@ -174,6 +188,17 @@ export class GameLoop {
     if (steps > 0) this.#flush();
     return steps;
   }
+
+  /** A paused frame: the commands take effect, and no time passes. */
+  #hold(): number {
+    if (!this.#guarded(this.#holdNow)) return -1;
+    this.#flush();
+    return 0;
+  }
+
+  readonly #holdNow = (): void => {
+    this.#deps.driver.hold(this.#deps.timeKeeper.wallNow);
+  };
 
   /**
    * A slice of the running catch-up instead of live steps; -1 when the model failed. It runs
@@ -190,7 +215,16 @@ export class GameLoop {
   };
 
   readonly #stepNow = (): void => {
-    this.#deps.driver.step(this.#deps.timeKeeper.wallNow);
+    const { driver, timeKeeper } = this.#deps;
+    const wallNow = timeKeeper.wallNow;
+    if (this.#speed === 1) {
+      driver.step(wallNow);
+      return;
+    }
+    // Faster: every step has its own share of the frame's wall time, and the garden's clock
+    // runs the rest of the step ahead, so the steps are the same as at the normal speed.
+    const shareMs = driver.stepMs / this.#speed;
+    driver.step(epochMs(wallNow - this.#stepsLeft * shareMs), driver.stepMs - shareMs);
   };
 
   /** Runs a simulation step; on failure stops the loop and reports once. */

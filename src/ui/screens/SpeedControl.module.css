@@ -1,0 +1,49 @@
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+}
+
+.button {
+  min-width: 2.5em;
+  padding: 1px var(--space-2);
+  font: inherit;
+  font-size: var(--text-sm);
+  color: var(--ink-soft);
+  background: var(--paper);
+  border: 1px solid var(--paper-edge);
+  border-radius: var(--radius-card);
+  cursor: pointer;
+}
+
+.button:hover {
+  background: var(--paper-deep);
+}
+
+.button[aria-pressed="true"] {
+  font-weight: 700;
+  color: var(--paper);
+  background: var(--ink-soft);
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.clock {
+  margin-left: var(--space-2);
+  font-size: var(--text-sm);
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+.slowed {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: var(--text-sm);
+  font-style: italic;
+  color: var(--ink);
+}

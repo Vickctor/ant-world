@@ -24,6 +24,7 @@ export function GameScreen(props: GameScreenProps) {
     <>
       <App
         hud={game.hud}
+        speed={game.speed}
         view={picking ? { presenter: game.viewPresenter, controller: game.views } : undefined}
         antCard={picking ? { presenter: game.antCard, selection: game.selection } : undefined}
         {...(picking && nestProps(game))}

@@ -37,7 +37,7 @@ Kapcsolódó dokumentumok:
 | Tempó | Normál módban petétől dolgozóig 2–3 valós nap (a meleg évszakban) |
 | Talaj | Voxelrács a fészekszeletben; a járatokat és kamrákat az NPC hangyák ássák, a kiásott föld kupacként a felszínre kerül |
 | Hangyák | Egyedi, kattintható egyedek névvel, korral, kaszttal, feladattal; az MVP kb. 300 élő hangyára méretezett |
-| Napszak | A fények mindig a gép óráját követik; beállítás dönti el, hogy a hangyák viselkedése is kövesse-e |
+| Napszak | A fények a kert óráját követik, ami 1×-en a gépével együtt halad, gyorsításkor előreszalad ([ADR-0061](adr/0061-sebesseg-szunet-es-a-kert-oraja.md)); beállítás dönti el, hogy a hangyák viselkedése is kövesse-e |
 | Nehézség | Gyerekmód (békés: nincs halál, a veszély senkit nem öl meg), normál (valódi veszteségek; az elveszett királynő pótolható), valósághű (a királynő elvesztése végleges) |
 | Jutalom | Naplóbélyegzők mérföldkövekért (ezek nyitják a nagyobb fejlesztéseket), és megfigyelések a terepnaplóban, érdekességgel |
 | Történet | Krónika ikonos idővonallal, a királynő saját oldala, öt kedvenc hangya, néhány rajzolt grafikon előrejelzéssel |
@@ -153,7 +153,7 @@ A jelzők a saját rendszerükkel érkeznek: a cukor és a fehérje az M1-04-ben
 
 ### Napszak
 
-- **Fények:** a kert fénye mindig a gép órája szerinti napszakot követi (reggeli, déli és esti napfény, éjjel holdfény), az évszak szerinti napmagassággal.
+- **Fények:** a kert fénye a kert órája szerinti napszakot követi (reggeli, déli és esti napfény, éjjel holdfény), az évszak szerinti napmagassággal.
 - **Viselkedés:** a beállításokban kapcsolható, hogy a hangyák viselkedése is kövesse-e a napszakot.
   - **Bekapcsolva:** éjjel kb. 20–30%-kal lassabbak, és többen pihennek a fészekben.
   - **Kikapcsolva:** a fények ugyanúgy változnak, de a hangyák éjjel is nappali tempóban dolgoznak.
@@ -432,7 +432,7 @@ A sorrend kockázat-első: előbb a technikai mérések, aztán az élő kert eg
 | A krónika eseménylistája és a mentés mérete egy év után | Eldöntve: tíz sorfajta, naponta legfeljebb 5 sor; egy év a legrosszabb esetben kb. 310 kB ([ADR-0043](adr/0043-kronika-sorai-es-a-napi-adatsor.md)) |
 | A királynő öregedési görbéje és forrása | Eldöntve: valósághű módban a fajprofil görbéje, gyerek- és normál módban látható görbe ([ADR-0044](adr/0044-kiralyno-oldal-lathato-oregedes-es-kedvencek.md)) |
 | Az élő zsákmány fajtái és forrásai; az összecsapás szabálya és a veszteség mértéke | MS-08 és MS-09 elején |
-| A gyorsított kerti óra és a fali időhöz kötött véletlen világ viszonya | MS-01, külön ADR-rel |
+| A gyorsított kerti óra és a fali időhöz kötött véletlen világ viszonya | Eldöntve: az élelem és az időjárás a kert órájához kötött, ami gyorsításkor előrefut, szünetben áll ([ADR-0061](adr/0061-sebesseg-szunet-es-a-kert-oraja.md)) |
 | A kert végleges mérete | MS-02, méréssel |
 | A pókok fajai, viselkedése és forrásai | MS-11 és MS-12 elején |
 | A 15–20 fejlesztés listája, az ágak és a drágulás mértéke | MS-21 elején |
