@@ -2,19 +2,22 @@ import { WorkShares } from '@domain/labor/WorkShares';
 import type { Command, RejectionCode } from '@domain/sim/Command';
 import { CommandProcessor } from '@domain/sim/CommandProcessor';
 import { describe, expect, it } from 'vitest';
+import { testColony } from '../../support/colonyFixtures';
 import { outsideSplit } from '../../support/shares';
 import { createState, RecordingSink, testCommandHandlers } from '../../support/testSimulation';
 
+/** The starting colony: twelve workers. */
 function setup(withColony = true) {
   const state = {
     ...createState(),
+    colony: withColony ? testColony() : null,
     shares: withColony ? new WorkShares(outsideSplit(50, 50, 0)) : null,
   };
   const sink = new RecordingSink();
   const processor = new CommandProcessor(testCommandHandlers());
-  const run = (shares: unknown): RejectionCode | null => {
+  const run = (kind: unknown, count: unknown): RejectionCode | null => {
     const before = sink.events.length;
-    processor.enqueue({ type: 'SetWorkShares', shares } as Command);
+    processor.enqueue({ type: 'AssignWorkers', kind, count } as Command);
     processor.applyQueued(state, sink);
     const event = sink.events[before];
     return event?.type === 'CommandRejected' ? event.reason : null;
@@ -22,24 +25,36 @@ function setup(withColony = true) {
   return { state, run };
 }
 
-describe('SetWorkShares', () => {
-  it('sets the split of the outside work', () => {
+describe('AssignWorkers', () => {
+  it('assigns from the free workers, and no more than there are', () => {
     const { state, run } = setup();
-    expect(run(outsideSplit(80, 20, 0))).toBeNull();
-    expect(state.shares?.data()).toEqual(outsideSplit(80, 20, 0));
-    expect(run(outsideSplit(80, 20, 0))).toBe('no-change');
+    const before = state.shares?.crewOf(12);
+    if (!before) throw new Error('a split expected');
+    const free = before.reserve;
+    expect(free).toBeGreaterThan(1);
+    expect(run('forage', before.forage + 1)).toBeNull();
+    expect(state.shares?.crew()).toEqual({
+      ...before,
+      forage: before.forage + 1,
+      reserve: free - 1,
+    });
+    expect(run('forage', before.forage + 1)).toBe('no-change');
+    expect(run('clean', 500)).toBeNull();
+    expect(state.shares?.crew()).toMatchObject({ clean: free - 1, reserve: 0 });
+    expect(run('tend', 12)).toBe('no-change');
   });
 
-  it('turns down a split that is not whole percent together 100', () => {
+  it('turns down what is no work or no whole number', () => {
     const { state, run } = setup();
-    expect(run({ ...outsideSplit(80, 20, 0), forage: 80 })).toBe('invalid-value');
-    expect(run({ forage: 80 })).toBe('invalid-value');
-    expect(run({ forage: 79.5, tend: 20.5 })).toBe('invalid-value');
-    expect(run('half')).toBe('invalid-value');
-    expect(state.shares?.data()).toEqual(outsideSplit(50, 50, 0));
+    expect(run('reserve', 1)).toBe('invalid-value');
+    expect(run('sleep', 1)).toBe('invalid-value');
+    expect(run('forage', -1)).toBe('invalid-value');
+    expect(run('forage', 1.5)).toBe('invalid-value');
+    expect(run('forage', '3')).toBe('invalid-value');
+    expect(state.shares?.crew()).toBeNull();
   });
 
   it('has nothing to split without a colony', () => {
-    expect(setup(false).run(outsideSplit(80, 20, 0))).toBe('no-change');
+    expect(setup(false).run('forage', 2)).toBe('no-change');
   });
 });

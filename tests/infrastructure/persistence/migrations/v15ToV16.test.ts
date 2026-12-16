@@ -5,6 +5,7 @@ import { SaveFormatError } from '@domain/sim/saveFields';
 import { MIGRATIONS } from '@infrastructure/persistence/migrations';
 import { V15_TO_V16 } from '@infrastructure/persistence/migrations/v15ToV16';
 import { V16_TO_V17 } from '@infrastructure/persistence/migrations/v16ToV17';
+import { V28_TO_V29 } from '@infrastructure/persistence/migrations/v28ToV29';
 import { describe, expect, it } from 'vitest';
 import { runSteps, sampleSave, saveTestSimulation } from '../../../support/saveFixtures';
 import { MATERIALS } from '../../../support/soilFixtures';
@@ -37,7 +38,10 @@ describe('V15_TO_V16', () => {
   it('turns a real version 15 save into one the schema check accepts, and it runs on', () => {
     const old = asVersion15(sampleSave());
     expect(() => parseSaveGame(structuredClone(old), MATERIALS)).toThrow(SaveFormatError);
-    const parsed = parseSaveGame(V16_TO_V17.migrate(V15_TO_V16.migrate(old)), MATERIALS);
+    const parsed = parseSaveGame(
+      V28_TO_V29.migrate(V16_TO_V17.migrate(V15_TO_V16.migrate(old))),
+      MATERIALS,
+    );
     expect(parsed.directives?.shift).toBeNull();
     expect(hydrate(parsed).temporary?.shift).toBeNull();
     const resumed = saveTestSimulation({ save: parsed });

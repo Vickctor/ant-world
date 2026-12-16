@@ -117,13 +117,13 @@ export function assemblePresenters(
   const chambers = new ChamberController(port);
   const chamberPresenter = new ChamberPresenter(port, chambers);
   const directives = new ColonyController(port, DIRECTIVES_BALANCE.marks.defaultRadiusMm);
-  const directivesPresenter = new DirectivesPresenter(port, directives, {
+  const settings = new SettingsController(port, platform.settings ?? null);
+  const directivesPresenter = new DirectivesPresenter(port, directives, settings, {
     maxMarks: DIRECTIVES_BALANCE.marks.maxMarks,
     fillingFrom: COLONY_ROOM.fillingFrom,
   });
   const dig = new DigController(port, LABOR_BALANCE.dig.chambers.radii);
   const digPresenter = new DigPresenter(port, dig, LABOR_BALANCE.dig.marks.maxMarks);
-  const settings = new SettingsController(port, platform.settings ?? null);
   const settingsPresenter = new SettingsPresenter(port, settings);
   const departures = new DeparturesPresenter(port, HUD_BALANCE.departureNotice);
   const upgrades = new UpgradesPresenter(port);

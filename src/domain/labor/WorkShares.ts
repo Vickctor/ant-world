@@ -1,42 +1,55 @@
 import type { Hashable, StateHasher } from '../core/StateHasher';
-import { apportion } from './apportion';
+import { countOut, fitCrew } from './fitCrew';
 import { SHARE_INDEX, SHARE_KINDS, type ShareKind } from './WorkKind';
 
-/** The whole colony's workers, in percent. */
-export const SHARE_TOTAL = 100;
-
-/** How the player splits the colony's workers: whole percent per kind, together 100. */
+/** A whole number per kind: the ratio new workers follow, or the workers assigned (MS-01b). */
 export type ShareTable = Readonly<Record<ShareKind, number>>;
 
-/** Whether `value` is a full share table: every kind, whole percent, together 100. */
-export function isShareTable(value: unknown): value is ShareTable {
+/** More than any colony has; a saved or asked number above it is an error. */
+const MAX_SHARE = 1_000_000;
+const KINDS = SHARE_KINDS.length;
+
+/** Whether `value` has a whole number from 0 up for every kind. */
+export function isCrewTable(value: unknown): value is ShareTable {
   if (typeof value !== 'object' || value === null) return false;
   const table = value as Record<string, unknown>;
-  if (Object.keys(table).length !== SHARE_KINDS.length) return false;
-  let sum = 0;
-  for (const kind of SHARE_KINDS) {
+  if (Object.keys(table).length !== KINDS) return false;
+  return SHARE_KINDS.every((kind) => {
     const share = table[kind];
-    if (!Number.isInteger(share) || (share as number) < 0 || (share as number) > SHARE_TOTAL) {
-      return false;
-    }
-    sum += share as number;
-  }
-  return sum === SHARE_TOTAL;
+    return Number.isInteger(share) && (share as number) >= 0 && (share as number) <= MAX_SHARE;
+  });
+}
+
+/** Whether `value` is a ratio to split by: a whole table, not all 0. */
+export function isShareTable(value: unknown): value is ShareTable {
+  return isCrewTable(value) && SHARE_KINDS.some((kind) => value[kind] > 0);
 }
 
 /**
- * The player's split of the whole colony's workers (M1-08, ADR-0026; M2-07f, ADR-0046): the
- * outside works, scouting, nursing and the reserve. `CrewPlan` turns it into how many do each;
- * a kind at 0% is not done at all.
+ * The player's split of the whole colony's workers (M1-08, ADR-0026; M2-07f, ADR-0046), in
+ * whole workers since MS-01b (ADR-0062): how many are assigned to each work, the rest free,
+ * resting as the reserve. Beside it the ratio the player last set, which new workers follow.
+ *
+ * A new game, and a save from before the workers were counted, has only the ratio; the first
+ * `fit` counts the workers out by it. From then on the numbers change only by the player's
+ * hand, and as workers hatch and die (`fitCrew`).
  */
 export class WorkShares implements Hashable {
-  readonly #percent = new Uint8Array(SHARE_KINDS.length);
-  readonly #remainder = new Int32Array(SHARE_KINDS.length);
-  readonly #idle = new Int32Array(SHARE_KINDS.length);
+  readonly #ratio = new Int32Array(KINDS);
+  readonly #crew = new Int32Array(KINDS);
+  readonly #weights = new Int32Array(KINDS);
+  readonly #remainder = new Int32Array(KINDS);
+  readonly #scratch = new Int32Array(KINDS);
+  #counted = false;
   #version = 0;
 
-  constructor(shares: ShareTable) {
-    this.set(shares);
+  constructor(ratio: ShareTable, crew: ShareTable | null = null) {
+    this.set(ratio);
+    if (crew) {
+      if (!isCrewTable(crew)) throw new RangeError('Assigned workers must be whole numbers');
+      read(crew, this.#crew);
+      this.#counted = true;
+    }
     this.#version = 0;
   }
 
@@ -45,70 +58,115 @@ export class WorkShares implements Hashable {
     return this.#version;
   }
 
-  /** The shares by their index in `SHARE_KINDS`, in percent. */
-  get percent(): Readonly<Uint8Array> {
-    return this.#percent;
-  }
-
-  /** Kind `k`'s share (its index in `SHARE_KINDS`), in percent. */
+  /** Kind `k`'s workers (its index in `SHARE_KINDS`); its ratio while they are not counted. */
   at(k: number): number {
-    return this.#percent[k] ?? 0;
+    return (this.#counted ? this.#crew[k] : this.#ratio[k]) ?? 0;
   }
 
   of(kind: ShareKind): number {
-    return this.at(SHARE_KINDS.indexOf(kind));
+    return this.at(SHARE_INDEX[kind]);
   }
 
-  equals(shares: ShareTable): boolean {
-    for (let k = 0; k < SHARE_KINDS.length; k++) {
-      const kind = SHARE_KINDS[k];
-      if (kind === undefined || shares[kind] !== this.at(k)) return false;
+  /** Splits anew by `ratio`; the workers are counted out by it at the next `fit`. */
+  set(ratio: ShareTable): void {
+    if (!isShareTable(ratio)) {
+      throw new RangeError('A split must give every kind a whole number, not all 0');
     }
-    return true;
+    read(ratio, this.#ratio);
+    this.#counted = false;
+    this.#version++;
   }
 
-  set(shares: ShareTable): void {
-    if (!isShareTable(shares)) {
-      throw new RangeError('Work shares must be whole percent for every kind, together 100');
-    }
-    for (let k = 0; k < SHARE_KINDS.length; k++) {
-      const kind = SHARE_KINDS[k];
-      if (kind !== undefined) this.#percent[k] = shares[kind];
-    }
+  /** Brings the numbers to the colony's `workers`: newcomers by the ratio, losses `fitCrew`'s way. */
+  fit(workers: number): void {
+    const next = this.#scratch;
+    this.quotas(workers, next);
+    if (this.#counted && same(next, this.#crew)) return;
+    this.#crew.set(next);
+    this.#counted = true;
     this.#version++;
   }
 
   /**
-   * Splits `cap` workers by the shares into whole quotas, written to `out` by kind (`apportion`:
-   * the largest remainders, and at least one for a kind above 0% while another can spare one).
+   * Assigns `count` of the colony's `workers` to `kind`, from the free ones or back to them: no
+   * other work changes. No more than there are free. The split so made is the ratio new workers
+   * follow. False when nothing changes.
    */
+  assign(kind: ShareKind, count: number, workers: number): boolean {
+    this.fit(workers);
+    const crew = this.#crew;
+    const k = SHARE_INDEX[kind];
+    const now = crew[k] ?? 0;
+    const free = crew[SHARE_INDEX.reserve] ?? 0;
+    const next = Math.min(count, now + free);
+    if (kind === 'reserve' || next === now) return false;
+    crew[k] = next;
+    crew[SHARE_INDEX.reserve] = free + now - next;
+    this.#ratio.set(crew);
+    this.#version++;
+    return true;
+  }
+
+  /** How many of `cap` workers do each kind, written to `out`: as `fit` would count them. */
   quotas(cap: number, out: Int32Array): void {
-    apportion(cap, this.#percent, SHARE_KINDS.length, out, this.#remainder);
+    if (!this.#counted) {
+      countOut(this.#ratio, cap, out, this.#weights, this.#remainder);
+      return;
+    }
+    out.set(this.#crew);
+    fitCrew(out, this.#ratio, cap);
   }
 
   /**
-   * As `quotas`, with the digging share resting in the reserve (M3-01): with nothing marked
-   * to dig, the diggers rest with it, and the other works keep their quotas as without it.
+   * As `quotas`, with the diggers resting in the reserve (M3-01): with nothing marked to dig
+   * they rest with it, and the other works keep their numbers.
    */
   quotasIdleDig(cap: number, out: Int32Array): void {
-    const weights = this.#idle;
-    weights.set(this.#percent);
-    weights[SHARE_INDEX.reserve] =
-      (weights[SHARE_INDEX.reserve] ?? 0) + (weights[SHARE_INDEX.dig] ?? 0);
-    weights[SHARE_INDEX.dig] = 0;
-    apportion(cap, weights, SHARE_KINDS.length, out, this.#remainder);
+    this.quotas(cap, out);
+    out[SHARE_INDEX.reserve] = (out[SHARE_INDEX.reserve] ?? 0) + (out[SHARE_INDEX.dig] ?? 0);
+    out[SHARE_INDEX.dig] = 0;
   }
 
-  data(): ShareTable {
-    const table: Record<string, number> = {};
-    for (let k = 0; k < SHARE_KINDS.length; k++) {
-      const kind = SHARE_KINDS[k];
-      if (kind !== undefined) table[kind] = this.at(k);
-    }
-    return table as ShareTable;
+  /** The ratio new workers follow. */
+  ratio(): ShareTable {
+    return table(this.#ratio);
+  }
+
+  /** The workers assigned to each kind; null until they are first counted. */
+  crew(): ShareTable | null {
+    return this.#counted ? table(this.#crew) : null;
+  }
+
+  /** The workers of a colony of `workers` by kind, counted or not (for queries). */
+  crewOf(workers: number): ShareTable {
+    this.quotas(workers, this.#scratch);
+    return table(this.#scratch);
   }
 
   hashInto(hasher: StateHasher): void {
-    for (let k = 0; k < SHARE_KINDS.length; k++) hasher.uint32(this.at(k));
+    for (let k = 0; k < KINDS; k++) hasher.uint32(this.#ratio[k] ?? 0);
+    hasher.uint32(this.#counted ? 1 : 0);
+    for (let k = 0; k < KINDS; k++) hasher.uint32(this.#counted ? (this.#crew[k] ?? 0) : 0);
   }
+}
+
+function read(from: ShareTable, into: Int32Array): void {
+  for (let k = 0; k < KINDS; k++) {
+    const kind = SHARE_KINDS[k];
+    if (kind !== undefined) into[k] = from[kind];
+  }
+}
+
+function table(values: Int32Array): ShareTable {
+  const result: Record<string, number> = {};
+  for (let k = 0; k < KINDS; k++) {
+    const kind = SHARE_KINDS[k];
+    if (kind !== undefined) result[kind] = values[k] ?? 0;
+  }
+  return result as ShareTable;
+}
+
+function same(a: Int32Array, b: Int32Array): boolean {
+  for (let k = 0; k < a.length; k++) if (a[k] !== b[k]) return false;
+  return true;
 }

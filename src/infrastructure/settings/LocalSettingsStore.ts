@@ -1,4 +1,5 @@
 import {
+  CREW_UNITS,
   DEFAULT_DEVICE_SETTINGS,
   type DeviceSettings,
   isQualityTier,
@@ -33,12 +34,14 @@ export class LocalSettingsStore implements SettingsStore {
     } catch {
       raw = null;
     }
-    const saved = raw as { quality?: unknown; notes?: unknown } | null;
+    const saved = raw as Partial<Record<keyof DeviceSettings, unknown>> | null;
     const quality = saved?.quality;
     const notes = saved?.notes;
     return {
       quality: isQualityTier(quality) ? quality : DEFAULT_DEVICE_SETTINGS.quality,
       notes: typeof notes === 'boolean' ? notes : DEFAULT_DEVICE_SETTINGS.notes,
+      crewUnit:
+        CREW_UNITS.find((unit) => unit === saved?.crewUnit) ?? DEFAULT_DEVICE_SETTINGS.crewUnit,
     };
   }
 

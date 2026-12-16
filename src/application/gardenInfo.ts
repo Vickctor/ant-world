@@ -107,11 +107,11 @@ export interface ShiftInfo {
   readonly untilMs: number;
 }
 
-/** The player's split of the colony's outside work (M1-08): whole percent per work kind. */
+/** The player's directives on the colony's work (M1-08). */
 export interface DirectivesInfo {
-  /** Changes whenever the split does. */
+  /** Changes whenever the player's split does. */
   readonly version: number;
-  /** The player's split of the whole colony (M2-07f). */
+  /** How many workers the player's split gives each kind (MS-01b); the reserve is free. */
   readonly shares: Readonly<Record<ShareKind, number>>;
   /** A decision note's shift while it runs (M2-06b); the split above is still the player's. */
   readonly shift: ShiftInfo | null;

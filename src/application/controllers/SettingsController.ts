@@ -1,4 +1,4 @@
-import type { DeviceSettings, QualityTier, SettingsStore } from '../ports/SettingsStore';
+import type { CrewUnit, DeviceSettings, QualityTier, SettingsStore } from '../ports/SettingsStore';
 import { DEFAULT_DEVICE_SETTINGS } from '../ports/SettingsStore';
 import type { SimulationPort } from '../SimulationPort';
 
@@ -34,6 +34,17 @@ export class SettingsController {
   setNotes(on: boolean): void {
     if (on === this.#settings.notes) return;
     this.#settings = { ...this.#settings, notes: on };
+    this.#store?.save(this.#settings);
+  }
+
+  /** How the colony's page writes the work split (MS-01b); at once, kept on the device. */
+  get crewUnit(): CrewUnit {
+    return this.#settings.crewUnit;
+  }
+
+  setCrewUnit(crewUnit: CrewUnit): void {
+    if (crewUnit === this.#settings.crewUnit) return;
+    this.#settings = { ...this.#settings, crewUnit };
     this.#store?.save(this.#settings);
   }
 

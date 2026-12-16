@@ -7,17 +7,23 @@ import type { NoteOption } from '@domain/notes/NoteOption';
 import type { RejectionCode } from '@domain/sim/Command';
 import type { MarkKind } from '@domain/world/MarkRegistry';
 import type { ColonyController } from '../controllers/ColonyController';
+import type { CrewUnit } from '../ports/SettingsStore';
 import type { LaborInfo, MarkInfo, ShiftInfo, SimulationPort } from '../SimulationPort';
 import { Presenter } from './Presenter';
 
-/** One work's slider (M1-08). */
+/** One work's row (M1-08; in whole workers since MS-01b). The free workers have none. */
 export interface WorkShareRow {
-  readonly kind: ShareKind;
-  /** Its share of the outside work, whole percent. */
-  readonly percent: number;
-  /** How many workers do it now. */
-  readonly ants: number;
+  readonly kind: CrewKind;
+  /** How many workers the player assigned to it. */
+  readonly assigned: number;
+  /** How many do it now. */
+  readonly working: number;
+  /** How many of its workers found none, and scout for it (foragers and tenders). */
+  readonly searching: number;
 }
+
+/** The works the player assigns workers to: every share kind but the free ones. */
+export type CrewKind = Exclude<ShareKind, 'reserve'>;
 
 /** A decision note's shift while it runs (M2-06b): what it does, and how long at most. */
 export interface ShiftRow {
@@ -45,7 +51,10 @@ const NO_CREW: CrewRow = { workers: 0, outside: 0, nurses: 0, resting: 0 };
 export interface DirectivesViewModel {
   /** False without a colony and a garden (the panel is not shown). */
   readonly available: boolean;
+  /** The player's split in whole workers; the reserve is the free ones. */
   readonly shares: ShareTable | null;
+  /** How the numbers are written: workers, or percent of them all. */
+  readonly unit: CrewUnit;
   readonly works: readonly WorkShareRow[];
   /** A decision note's shift on top of the split, while it runs (M2-06b). */
   readonly shift: ShiftRow | null;
@@ -65,6 +74,11 @@ export interface DirectivesViewModel {
   readonly filling: 'brood' | 'nest' | null;
 }
 
+/** Where the way of writing the split comes from (the device's settings). */
+export interface UnitSetting {
+  readonly crewUnit: CrewUnit;
+}
+
 /** The panel's limits: the marks the garden takes, and when the nest counts as filling up. */
 export interface PanelLimits {
   readonly maxMarks: number;
@@ -73,7 +87,8 @@ export interface PanelLimits {
 }
 
 /** The commands the panel sends, whose rejections it shows. */
-const DIRECTIVE_COMMANDS: readonly string[] = ['SetWorkShares', 'MarkSurface', 'ClearMark'];
+const DIRECTIVE_COMMANDS: readonly string[] = ['AssignWorkers', 'MarkSurface', 'ClearMark'];
+const CREW_KINDS = SHARE_KINDS.filter((kind): kind is CrewKind => kind !== 'reserve');
 const NO_WORKS: readonly WorkShareRow[] = [];
 const NO_MARKS: readonly MarkRow[] = [];
 
@@ -84,14 +99,21 @@ const NO_MARKS: readonly MarkRow[] = [];
 export class DirectivesPresenter extends Presenter<DirectivesViewModel> {
   readonly #port: SimulationPort;
   readonly #controller: ColonyController;
+  readonly #settings: UnitSetting;
   readonly #limits: PanelLimits;
   readonly #stop: Unsubscribe;
   #rejection: RejectionCode | null = null;
 
-  constructor(port: SimulationPort, controller: ColonyController, limits: PanelLimits) {
-    super(DirectivesPresenter.#build(port, controller, limits, null, null));
+  constructor(
+    port: SimulationPort,
+    controller: ColonyController,
+    settings: UnitSetting,
+    limits: PanelLimits,
+  ) {
+    super(DirectivesPresenter.#build(port, controller, settings, limits, null, null));
     this.#port = port;
     this.#controller = controller;
+    this.#settings = settings;
     this.#limits = limits;
     const stopRejections = port.on('CommandRejected', (event) => {
       if (!DIRECTIVE_COMMANDS.includes(event.command)) return;
@@ -117,6 +139,7 @@ export class DirectivesPresenter extends Presenter<DirectivesViewModel> {
     return DirectivesPresenter.#build(
       this.#port,
       this.#controller,
+      this.#settings,
       this.#limits,
       this.#rejection,
       previous,
@@ -126,6 +149,7 @@ export class DirectivesPresenter extends Presenter<DirectivesViewModel> {
   static #build(
     port: SimulationPort,
     controller: ColonyController,
+    settings: UnitSetting,
     limits: PanelLimits,
     rejection: RejectionCode | null,
     previous: DirectivesViewModel | null,
@@ -137,6 +161,7 @@ export class DirectivesPresenter extends Presenter<DirectivesViewModel> {
     return {
       available: shares !== null && marks !== null,
       shares,
+      unit: settings.crewUnit,
       works: works(shares, labor, previous?.works ?? NO_WORKS),
       shift: shiftRow(port, directives?.shift ?? null, previous?.shift ?? null),
       scouts: labor?.scouts ?? 0,
@@ -151,23 +176,34 @@ export class DirectivesPresenter extends Presenter<DirectivesViewModel> {
   }
 }
 
-/** The sliders; the previous list when none changed, so the panel does not re-render. */
+/** The rows; the previous list when none changed, so the panel does not re-render. */
 function works(
   shares: ShareTable | null,
   labor: LaborInfo | null,
   previous: readonly WorkShareRow[],
 ): readonly WorkShareRow[] {
   if (!shares) return NO_WORKS;
-  const next = SHARE_KINDS.map((kind) => ({
-    kind,
-    percent: shares[kind],
-    ants: antsAt(kind, labor),
-  }));
+  // Foragers and tenders without work scout (M2-07f): counted with their own work, not with
+  // the scouts, so that a row's numbers are about the workers assigned to it.
+  let extra = Math.max(0, (labor?.scouts ?? 0) - shares.scout);
+  const next = CREW_KINDS.map((kind): WorkShareRow => {
+    const assigned = shares[kind];
+    const working = workingAt(kind, labor, assigned);
+    const searches = kind === 'forage' || kind === 'tend';
+    const searching = searches ? Math.min(extra, Math.max(0, assigned - working)) : 0;
+    extra -= searching;
+    return { kind, assigned, working, searching };
+  });
   const same =
     next.length === previous.length &&
     next.every((row, k) => {
       const old = previous[k];
-      return old?.kind === row.kind && old.percent === row.percent && old.ants === row.ants;
+      return (
+        old?.kind === row.kind &&
+        old.assigned === row.assigned &&
+        old.working === row.working &&
+        old.searching === row.searching
+      );
     });
   return same ? previous : next;
 }
@@ -207,16 +243,15 @@ function crew(labor: LaborInfo | null, previous: CrewRow): CrewRow {
   return same ? previous : { workers: labor.workers, outside, nurses, resting };
 }
 
-/** How many workers do `kind` now. */
-function antsAt(kind: ShareKind, labor: LaborInfo | null): number {
+/** How many workers do `kind` now; of the scouts, those assigned to it. */
+function workingAt(kind: CrewKind, labor: LaborInfo | null, assigned: number): number {
   if (!labor) return 0;
   if (kind === 'forage') return labor.haulers;
   if (kind === 'tend') return labor.tenders;
   if (kind === 'clean') return labor.cleaners;
   if (kind === 'dig') return labor.diggers ?? 0;
-  if (kind === 'scout') return labor.scouts;
-  if (kind === 'nurse') return labor.nurses;
-  return restingOf(labor);
+  if (kind === 'scout') return Math.min(labor.scouts, assigned);
+  return labor.nurses;
 }
 
 /** The workers neither out nor nursing: they rest in the nest. */

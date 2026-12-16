@@ -33,7 +33,7 @@ import type { SystemTiming } from './SystemScheduler';
  * refused (ADR-0018). Raising it needs a migration and a golden save of the old version
  * (`tests/golden-saves`).
  */
-export const SAVE_SCHEMA_VERSION = 28;
+export const SAVE_SCHEMA_VERSION = 29;
 
 /**
  * The whole model as plain data: what `serialize` writes and `hydrate` reads. Typed arrays
@@ -70,8 +70,10 @@ export interface SavedProgress {
 }
 
 export interface SavedDirectives {
-  /** The split of the outside work, in whole percent per kind. */
+  /** The ratio of the workers by kind that newcomers follow (percent before schema 29). */
   readonly workShares: ShareTable;
+  /** The workers assigned to each kind (schema 29, MS-01b); null until they are counted. */
+  readonly crew: ShareTable | null;
   /** A decision note's shift while it lasts (schema 16, M2-06b). */
   readonly shift: SavedShift | null;
 }

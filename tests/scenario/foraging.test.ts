@@ -10,7 +10,7 @@ import type { SaveGame } from '@domain/sim/SaveGame';
 import type { FoodKind } from '@domain/world/FoodItem';
 import { describe, expect, it } from 'vitest';
 import { DAYTIME_CALENDAR, FakeClock, ManualFrames } from '../support/fakePlatform';
-import { outsideSplit } from '../support/shares';
+import { assignSplit, outsideSplit } from '../support/shares';
 
 /**
  * The colony's work, end to end (M1-06, ADR-0024): the whole game, headless, with food the
@@ -68,7 +68,7 @@ describe('foraging', () => {
     const { agents } = game.work.labor;
     // Cleaning off, as before M1-10: of the three workers out besides the scout, two may
     // forage. With its default fifth, cleaning would keep one of them for itself (ADR-0028).
-    game.port.send({ type: 'SetWorkShares', shares: outsideSplit(50, 50, 0) });
+    assignSplit(game.port, outsideSplit(50, 50, 0));
     drop(game, 'biscuit');
     frames.frame();
     const crumb = game.port.query({ type: 'Food' })?.items[0]?.id;

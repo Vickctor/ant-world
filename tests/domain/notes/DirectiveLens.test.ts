@@ -70,11 +70,11 @@ describe('DirectiveLens', () => {
     state.temporary?.start('seekProtein', now, now + HOUR);
     const moved = lens.shares(state);
     // The player's 12 / 12 / 6 and 5 scouting: gathering to 70% of the 35 outside, 25.
-    expect(moved?.data()).toEqual(split(25, 5, 3, { scout: 2, nurse: 35, reserve: 30 }));
+    expect(moved?.ratio()).toEqual(split(25, 5, 3, { scout: 2, nurse: 35, reserve: 30 }));
     expect(lens.shares(state)).toBe(moved);
     expect(lens.rally(state)).toBe(true);
     // The player's own split stays.
-    expect(state.shares?.data()).toEqual(split(12, 12, 6, { scout: 5, nurse: 35, reserve: 30 }));
+    expect(state.shares?.ratio()).toEqual(split(12, 12, 6, { scout: 5, nurse: 35, reserve: 30 }));
     at(state, now + HOUR);
     expect(lens.shares(state)).toBe(state.shares);
     expect(lens.rally(state)).toBe(false);
@@ -84,20 +84,34 @@ describe('DirectiveLens', () => {
     const state = noteState();
     const now = state.clock.worldMs;
     state.temporary?.start('cleanMore', now, now + HOUR);
-    expect(lens.shares(state)?.data()).toEqual(
+    expect(lens.shares(state)?.ratio()).toEqual(
       split(4, 4, 25, { scout: 2, nurse: 35, reserve: 30 }),
     );
     state.shares?.set(split(30, 0, 0, { scout: 5, nurse: 35, reserve: 30 }));
-    expect(lens.shares(state)?.data()).toEqual(
+    expect(lens.shares(state)?.ratio()).toEqual(
       split(9, 0, 25, { scout: 1, nurse: 35, reserve: 30 }),
     );
+  });
+
+  it('moves whole workers once they are counted (MS-01b)', () => {
+    const state = noteState();
+    const now = state.clock.worldMs;
+    state.shares?.fit(12);
+    state.temporary?.start('aphidsWait', now, now + HOUR);
+    const own = state.shares?.crewOf(12);
+    if (!own) throw new Error('a split expected');
+    expect(lens.shares(state)?.crewOf(12)).toEqual({
+      ...own,
+      forage: own.forage + own.tend,
+      tend: 0,
+    });
   });
 
   it('gives the tenders’ share to the foragers while the aphids wait, with no rally', () => {
     const state = noteState();
     const now = state.clock.worldMs;
     state.temporary?.start('aphidsWait', now, now + HOUR);
-    expect(lens.shares(state)?.data()).toEqual(
+    expect(lens.shares(state)?.ratio()).toEqual(
       split(24, 0, 6, { scout: 5, nurse: 35, reserve: 30 }),
     );
     expect(lens.rally(state)).toBe(false);

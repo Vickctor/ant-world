@@ -81,7 +81,7 @@ A hangyák önállóak: maguk választanak munkát a kor szerinti munkamegosztá
 
 | Eszköz | Mire jó | Mikortól |
 | --- | --- | --- |
-| Munkamegosztás | Arányok a kint végzett munkák között: gyűjtés, levéltetű-gondozás (M1-08) és takarítás (M1-10). A dajkák számát a fiókák igénye és a dolgozók kora szabja meg (M2-02, ADR-0032); az ásás a saját lépésével kerül mellé, később az őrség is | MVP |
+| Munkamegosztás | Egész hangyákat osztasz be a szabadok közül: gyűjtés, levéltetű-gondozás, takarítás, ásás, felderítés, dajkálás; a szabadok pihennek, és sürgős helyzetben segítenek (MS-01b, [ADR-0062](adr/0062-munkamegosztas-egesz-hangyakkal.md)). Később az őrség is ide kerül | MVP |
 | Felszíni jelölés | „Innen gyűjtsetek” (kiemelt cél) és „ezt kerüljétek” (oda nem kerül munka, és kikerülik) | MVP |
 | Kamrajelölés | A szeletben: fiókakamra, készletkamra, telelőkamra helye | MVP (az ásással, M3) |
 | Bejárat lezárása | A dolgozók földdel eltömik a bejáratot (télen, nagy esőben) | MVP |

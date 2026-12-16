@@ -1,12 +1,6 @@
 import type { ColonyController } from '@application/controllers/ColonyController';
-import type {
-  DirectivesViewModel,
-  ShiftRow,
-  WorkShareRow,
-} from '@application/presenters/DirectivesPresenter';
+import type { DirectivesViewModel, ShiftRow } from '@application/presenters/DirectivesPresenter';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
-import type { ShareKind } from '@domain/labor/WorkKind';
-import type { ShareTable } from '@domain/labor/WorkShares';
 import type { MarkKind } from '@domain/world/MarkRegistry';
 import { useEffect, useState } from 'react';
 import { BottomSheet } from '../components/BottomSheet';
@@ -14,6 +8,7 @@ import { useViewModel } from '../hooks/useViewModel';
 import { formatInteger, formatRoughDuration } from '../i18n/format';
 import { t } from '../i18n/t';
 import styles from './ColonyPanel.module.css';
+import { CrewSection } from './CrewSection';
 import { DigSection, type DigSectionProps } from './DigSection';
 
 export interface ColonyPanelProps {
@@ -23,12 +18,6 @@ export interface ColonyPanelProps {
   readonly dig?: Omit<DigSectionProps, 'idle'>;
 }
 
-/**
- * A slider moves in steps of this many percent (the arrow keys too; Page Up and Down by ten).
- * Whole percent: with six kinds the others move in proportion and leave any whole number,
- * which a coarser slider would show rounded (M1-10).
- */
-const SHARE_STEP = 1;
 const TOOLS: readonly MarkKind[] = ['gather', 'avoid'];
 
 /**
@@ -86,7 +75,7 @@ export function ColonyPanel({ panel: source, controller, dig }: ColonyPanelProps
           </p>
         )}
         <p className={styles.hint}>{t('directives.sharesHint')}</p>
-        <Shares model={model} controller={controller} />
+        <CrewSection model={model} controller={controller} />
         {model.shift && <ShiftLine shift={model.shift} />}
         {model.filling && (
           <p className={styles.filling} data-testid="colony-panel-filling">
@@ -185,87 +174,5 @@ function MarkList({
         <p className={styles.hint}>{t('directives.limit', { count: model.maxMarks })}</p>
       )}
     </>
-  );
-}
-
-/**
- * The sliders. While one is dragged the panel shows the split it asked for, until the model's
- * split catches up (the next tick).
- */
-function Shares({
-  model,
-  controller,
-}: {
-  model: DirectivesViewModel;
-  controller: ColonyController;
-}) {
-  const [asked, setAsked] = useState<ShareTable | null>(null);
-  const shares = model.shares;
-  useEffect(() => {
-    if (asked && shares && sameShares(asked, shares)) setAsked(null);
-  }, [asked, shares]);
-  if (!shares) return null;
-  const shown = asked ?? shares;
-  const row = (r: WorkShareRow) => (
-    <ShareSlider
-      key={r.kind}
-      row={r}
-      percent={shown[r.kind]}
-      onChange={(percent) => setAsked(controller.setShare(shown, r.kind, percent))}
-    />
-  );
-  return (
-    <>
-      <h3 className={styles.group}>{t('directives.group.outside')}</h3>
-      <ul className={styles.works}>{model.works.filter((r) => isOutside(r.kind)).map(row)}</ul>
-      <h3 className={styles.group}>{t('directives.group.inside')}</h3>
-      <ul className={styles.works}>{model.works.filter((r) => !isOutside(r.kind)).map(row)}</ul>
-    </>
-  );
-}
-
-function isOutside(kind: ShareKind): boolean {
-  return kind !== 'nurse' && kind !== 'reserve';
-}
-
-/** One kind's slider, its percent and how many ants do it now. */
-function ShareSlider({
-  row,
-  percent,
-  onChange,
-}: {
-  row: WorkShareRow;
-  percent: number;
-  onChange: (percent: number) => void;
-}) {
-  const id = `work-share-${row.kind}`;
-  return (
-    <li className={styles.work} title={t(`directives.workHint.${row.kind}`)}>
-      <label htmlFor={id} className={styles.workLabel}>
-        {t(`directives.work.${row.kind}`)}
-      </label>
-      <input
-        id={id}
-        className={styles.slider}
-        type="range"
-        min={0}
-        max={100}
-        step={SHARE_STEP}
-        value={percent}
-        aria-valuetext={t('units.percent', { value: percent })}
-        data-testid={id}
-        onChange={(event) => onChange(Number(event.target.value))}
-      />
-      <span className={styles.percent}>{t('units.percent', { value: percent })}</span>
-      <span className={styles.ants}>
-        {t('directives.ants', { count: formatInteger(row.ants) })}
-      </span>
-    </li>
-  );
-}
-
-function sameShares(a: ShareTable, b: ShareTable): boolean {
-  return Object.keys(a).every(
-    (kind) => a[kind as keyof ShareTable] === b[kind as keyof ShareTable],
   );
 }

@@ -16,14 +16,22 @@ describe('LocalSettingsStore', () => {
   it('keeps the quality and the notes on the device, and starts from medium with notes', () => {
     const local = storage();
     const store = new LocalSettingsStore(local);
-    expect(store.load()).toEqual({ quality: 'medium', notes: true });
-    store.save({ quality: 'low', notes: false });
-    expect(new LocalSettingsStore(local).load()).toEqual({ quality: 'low', notes: false });
+    expect(store.load()).toEqual({ quality: 'medium', notes: true, crewUnit: 'count' });
+    store.save({ quality: 'low', notes: false, crewUnit: 'count' });
+    expect(new LocalSettingsStore(local).load()).toEqual({
+      quality: 'low',
+      notes: false,
+      crewUnit: 'count',
+    });
   });
 
   it('gives a setting saved before the notes (M1-12) the notes on', () => {
     const local = storage({ 'hangyavilag.settings': '{"quality":"high"}' });
-    expect(new LocalSettingsStore(local).load()).toEqual({ quality: 'high', notes: true });
+    expect(new LocalSettingsStore(local).load()).toEqual({
+      quality: 'high',
+      notes: true,
+      crewUnit: 'count',
+    });
   });
 
   it('falls back to the defaults on what it cannot read', () => {
@@ -31,9 +39,14 @@ describe('LocalSettingsStore', () => {
       expect(new LocalSettingsStore(storage({ 'hangyavilag.settings': text })).load()).toEqual({
         quality: 'medium',
         notes: true,
+        crewUnit: 'count',
       });
     }
-    expect(new LocalSettingsStore(null).load()).toEqual({ quality: 'medium', notes: true });
+    expect(new LocalSettingsStore(null).load()).toEqual({
+      quality: 'medium',
+      notes: true,
+      crewUnit: 'count',
+    });
   });
 
   it('lives with a storage that refuses to read or write', () => {
@@ -46,7 +59,7 @@ describe('LocalSettingsStore', () => {
       },
     };
     const store = new LocalSettingsStore(refusing);
-    expect(store.load()).toEqual({ quality: 'medium', notes: true });
-    expect(() => store.save({ quality: 'high', notes: true })).not.toThrow();
+    expect(store.load()).toEqual({ quality: 'medium', notes: true, crewUnit: 'count' });
+    expect(() => store.save({ quality: 'high', notes: true, crewUnit: 'count' })).not.toThrow();
   });
 });

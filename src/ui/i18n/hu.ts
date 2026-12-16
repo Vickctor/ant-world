@@ -90,6 +90,13 @@ export const hu = {
     notes: 'Döntési jegyzetek',
     notesHint:
       'A napló néha megkérdezi, mit tegyenek a hangyák, ha eső közeleg, kevés a fehérje vagy sok a hulladék. Ehhez a géphez tartozik.',
+    crewUnit: 'A munkamegosztás kijelzése',
+    crewUnitName: {
+      count: 'darabszám',
+      percent: 'százalék',
+    },
+    crewUnitHint:
+      'Beosztani mindig egész hangyákat lehet; a százalék azt mutatja, a kolónia hányad része végzi a munkát. Ehhez a géphez tartozik.',
     quality: 'Minőség',
     qualityHint: 'Ehhez a géphez tartozik, nem a kolóniához.',
     tier: {
@@ -602,7 +609,7 @@ export const hu = {
     shares: 'Munkamegosztás',
     // The whole colony's split (M2-07f, ADR-0046).
     sharesHint:
-      'A kolónia összes dolgozója: ki melyik munkát végezze. Hogy ki legyen az, azt a koruk dönti el: a legöregebbek járnak ki, a legfiatalabbak dajkálnak. Amit 0%-ra állítasz, azt senki sem végzi.',
+      'Oszd be a szabad hangyákat a munkákra. Hogy ki melyiket végzi, azt a koruk dönti el: a legöregebbek járnak ki, a legfiatalabbak dajkálnak. Az újonnan kikelt dolgozók a beosztásod arányában állnak be.',
     crew: '{workers} dolgozó: most {outside} van kint, {nurses} dajkál, {resting} pihen.',
     crewHint:
       'Éjszaka kevesebben mennek ki, esőben és a déli pihenőben senki: ők addig bent pihennek. Akinek nincs élelem a gyűjtéshez vagy levéltetű a fejéshez, felderít.',
@@ -617,7 +624,6 @@ export const hu = {
       dig: 'Ásás',
       scout: 'Felderítés',
       nurse: 'Dajkálás',
-      reserve: 'Pihenés, tartalék',
     },
     workHint: {
       forage: 'Élelmet hordanak haza a kertből. Amíg nincs talált élelem, felderítenek.',
@@ -626,16 +632,23 @@ export const hu = {
       dig: 'Kiássák a szeletben kijelölt helyeket, és a földet golyónként kihordják a bejárat elé. Ha nincs kijelölt hely, bent pihennek.',
       scout: 'Élelmet és levéltetveket keresnek.',
       nurse: 'Etetik a lárvákat, gondozzák a petéket és a bábokat, ellátják a királynőt.',
-      reserve:
-        'Bent pihennek: kevesebbet esznek, és tovább élnek, mert nem koptatja őket a kinti munka. Ha egy készlet vagy a tisztaság sürgős lesz, kimennek segíteni.',
     },
+    // The workers assigned to nothing (MS-01b): they rest as the colony's reserve.
+    free: {
+      title: 'Szabad hangyák',
+      hint: 'Bent pihennek, kevesebbet esznek, és tovább élnek. Ha egy készlet vagy a tisztaság sürgős lesz, kimennek segíteni.',
+      none: 'Nincs szabad hangya: előbb vegyél el valamelyik munkától.',
+    },
+    /** "3 · 1 dolgozik most, 2 keres" */
+    working: '{count} dolgozik most',
+    searching: '{working} dolgozik, {searching} keres',
+    less: '{work}: kevesebb hangya (Shift: tízzel)',
+    more: '{work}: több hangya (Shift: tízzel)',
     // A meter is urgent: the reserve goes out for its work (M2-07f).
     help: {
       forage: 'Sürgős az élelem: a pihenők is kimentek gyűjteni.',
       clean: 'Sürgős a takarítás: a pihenők is hordják a hulladékot.',
     },
-    /** "12 hangya" */
-    ants: '{count} hangya',
     // The young fill the brood chambers (M3-02c), or the ants the nest (M2-07).
     filling: {
       brood: 'Zsúfoltak a fiókakamrák: a királynő kevesebbet petézik. Jelölj ki új fiókakamrát.',
@@ -667,7 +680,7 @@ export const hu = {
       now: '{place}: most ássák, {percent}% kész',
       waiting: '{place}: sorra vár, {percent}% kész',
       mound: 'A bejárat elé eddig {pellets} földgolyót hordtak ki, kb. {volume} mm³ földet.',
-      noShare: 'Az ásás most 0%: állítsd feljebb a csúszkán, hogy ássanak.',
+      noShare: 'Most senki nem ás: ossz be hangyát az ásáshoz.',
     },
     marks: 'Jelölések a kertben',
     tool: {
@@ -705,7 +718,7 @@ export const hu = {
         'Ideiglenesen: többen takarítanak, a pihenők is kint vannak, amíg a fészek ki nem tisztul.',
     },
     /** "legfeljebb még 2 óra 40 perc. Ha a csúszkákat mozgatod, véget ér." */
-    shiftLeft: 'Legfeljebb még {time}. Ha a csúszkákat mozgatod, véget ér.',
+    shiftLeft: 'Legfeljebb még {time}. Ha a beosztáson állítasz, véget ér.',
   },
   debug: {
     title: 'Debug',

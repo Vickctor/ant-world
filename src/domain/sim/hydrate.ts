@@ -77,7 +77,9 @@ export function hydrate(save: SaveGame): SimState {
     aphids: save.world.aphids ? new AphidColonies(save.world.aphids) : null,
     // Needs the navigation graphs: the game restores it from `save.world.labor`.
     labor: null,
-    shares: save.directives ? new WorkShares(save.directives.workShares) : null,
+    shares: save.directives
+      ? new WorkShares(save.directives.workShares, save.directives.crew)
+      : null,
     temporary: save.directives ? new TemporaryDirectives(save.directives.shift) : null,
     marks: save.world.marks ? new MarkRegistry(save.world.marks) : null,
     digging: save.world.digging ? new NestDigging(save.world.digging) : null,
