@@ -1,4 +1,6 @@
 import { GameContainer } from '@app/GameContainer';
+import type { LocalSimulationPort } from '@application/LocalSimulationPort';
+import { HUNT_BALANCE } from '@content/balance/hunt';
 import type { DifficultyId } from '@domain/difficulty/DifficultyPolicy';
 import type { UpgradeId } from '@domain/projects/Upgrade';
 import type { Calendar } from '@domain/time/Calendar';
@@ -12,6 +14,8 @@ const MIDSUMMER_DAY = 172;
 /** A live visit a day: a quarter of an hour, in 20 ms steps. */
 const VISIT_FRAMES = (15 * MS_PER_MINUTE) / 20;
 const LOOK_EVERY_HOURS = 4;
+/** How often a hunting player looks for prey: so many times in a third of a visit. */
+const VISIT_PARTS = 30;
 
 /** A midsummer calendar whose day and night follow the wall clock, as the browser's does. */
 export class MidsummerCalendar implements Calendar {
@@ -45,18 +49,22 @@ export interface SummerWeek {
   readonly emptyProtein: number;
   readonly emptyWater: number;
   readonly upgrades: Readonly<Record<string, string>>;
+  /** Insects killed by the player's squads (MS-09). */
+  readonly kills: number;
   readonly game: GameContainer;
 }
 
 /**
  * A summer week of a new game (M2-09): the player visits every morning for a quarter of an
  * hour and leaves the colony with its default split; the rest of the day is caught up as an
- * absence, looked at every four hours. `build` asks for these upgrades every morning.
+ * absence, looked at every four hours. `build` asks for these upgrades every morning; a
+ * `hunter` hunts all through the visits, whenever enough ants are free (MS-09).
  */
 export function summerWeek(
   difficulty: DifficultyId,
   seed: number,
   build: readonly UpgradeId[] = [],
+  hunter = false,
 ): SummerWeek {
   const clock = new FakeClock();
   clock.wall = Date.UTC(2027, 5, 21, 5, 0);
@@ -75,11 +83,18 @@ export function summerWeek(
     if ((needs?.protein.level ?? 0) < 5) tally.emptyProtein++;
     if ((needs?.water.level ?? 0) < 5) tally.emptyWater++;
   };
+  let kills = 0;
+  game.port.on('HuntEnded', ({ outcome }) => {
+    if (outcome === 'killed') kills++;
+  });
   const days: WeekDay[] = [];
   for (let day = 1; day <= 7; day++) {
     for (const upgrade of build) game.port.send({ type: 'StartProject', upgrade });
     for (let quarter = 0; quarter < 3; quarter++) {
-      frames.frames(VISIT_FRAMES / 3);
+      for (let part = 0; part < VISIT_PARTS; part++) {
+        if (hunter) hunt(game);
+        frames.frames(VISIT_FRAMES / 3 / VISIT_PARTS);
+      }
       look();
     }
     let left = MINUTES_PER_DAY - 15;
@@ -96,7 +111,19 @@ export function summerWeek(
   for (const item of game.port.query({ type: 'Upgrades' })?.items ?? []) {
     upgrades[item.id] = item.state;
   }
-  return { days, ...tally, upgrades, game };
+  return { days, ...tally, upgrades, kills, game };
+}
+
+/** Sends a squad of a sure size after an insect, if none is out and enough ants are free. */
+function hunt(game: GameContainer): void {
+  const squads = game.port.query({ type: 'Squads' });
+  if (!squads || squads.squads.length > 0) return;
+  for (const { id, kind } of (game.port as LocalSimulationPort).save().world.prey?.items ?? []) {
+    const count = Math.ceil(HUNT_BALANCE.kinds[kind].need * HUNT_BALANCE.odds.good);
+    if (count > squads.free) continue;
+    game.port.send({ type: 'FormSquad', x: 0, z: 0, foodId: null, preyId: id, count });
+    return;
+  }
 }
 
 function dayOf(game: GameContainer): WeekDay {

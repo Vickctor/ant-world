@@ -23,7 +23,7 @@ import { GRASS_DENSITY_PER_DM2, type GrassLevel } from '@view3d/garden/grassLod'
 import { buildGrassTuft } from '@view3d/garden/grassTuft';
 import { type Circle, MarkerView, type ShownKind } from '@view3d/garden/MarkerView';
 import { MiddenView } from '@view3d/garden/MiddenView';
-import { SquadFlags, type ViewportPx } from '@view3d/garden/SquadFlags';
+import { type FlagAt, SquadFlags, type ViewportPx } from '@view3d/garden/SquadFlags';
 import { TerrainView } from '@view3d/garden/TerrainView';
 import { buildTerrainMesh, buildTerrainSkirt } from '@view3d/garden/terrainMesh';
 import { WeatherView } from '@view3d/garden/WeatherView';
@@ -54,6 +54,15 @@ const BACKDROP_REPEATS = 10;
 const BACKDROP_ASPECT = 2;
 const BACKDROP_SINK_MM = 20;
 const SKIRT_HALF_MM = BACKDROP_RADIUS_MM + 500;
+
+/** How far beside a fight the squad's flag stands (mm), so it hides neither side (MS-09). */
+const FLAG_ASIDE_MM = 14;
+
+/** Not in a fight: its place is drawn, and its ants have their rings. A fight stays clear. */
+export const isCalm = ({ attacking }: SquadInfo): boolean => !attacking;
+
+const flagOf = (squad: SquadInfo): FlagAt =>
+  squad.attacking ? { slot: squad.slot, x: squad.x + FLAG_ASIDE_MM, z: squad.z } : squad;
 
 /** The squads as the garden shows them (MS-05b). */
 export interface SquadsShown {
@@ -142,8 +151,8 @@ export class GardenLayer {
     this.#barn.sync(aphids?.barn ?? null);
     this.#marks.sync(sources.marks());
     const { plan, squads, selected } = sources.squads();
-    this.#marks.syncSquads(plan, squads);
-    this.#flags.sync(squads, selected);
+    this.#marks.syncSquads(plan, squads.filter(isCalm));
+    this.#flags.sync(squads.map(flagOf), selected);
     this.#midden.sync(sources.waste());
   }
 

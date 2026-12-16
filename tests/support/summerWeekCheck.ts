@@ -24,14 +24,14 @@ export const TARGETS = {
 export type WeekMode = keyof typeof TARGETS;
 
 /** Plays `mode`'s week with `seed` and checks it against the mode's bounds. */
-export function checkSummerWeek(mode: WeekMode, seed: number): void {
+export function checkSummerWeek(mode: WeekMode, seed: number, hunter = false): void {
   const target = TARGETS[mode];
-  const week = summerWeek(mode, seed);
+  const week = summerWeek(mode, seed, [], hunter);
   const ants = week.days.map((d) => d.ants);
   if (FULL) {
     const curve = week.days.map((d) => `${d.ants}/${d.protein}%`).join(' ');
     process.stdout.write(
-      `${mode}\t${seed}\tants/protein ${curve}\tempty protein ${week.emptyProtein}, sugar ${week.emptySugar}, water ${week.emptyWater} of ${week.looks}\n`,
+      `${mode}${hunter ? ` hunting (${week.kills} killed)` : ''}\t${seed}\tants/protein ${curve}\tempty protein ${week.emptyProtein}, sugar ${week.emptySugar}, water ${week.emptyWater} of ${week.looks}\n`,
     );
   }
   // The nest's young hatch from the first day, and the colony keeps growing.

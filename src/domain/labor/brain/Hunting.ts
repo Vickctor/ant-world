@@ -13,8 +13,8 @@ import { onDuty } from './onDuty';
 const GOLDEN_RAD = 2.399963;
 /** It sets off anew once the insect has moved this far from where it was bound (mm). */
 const RETARGET_MM = 8;
-/** How far off the line from the insect an ant settles at its side (radians, either way). */
-const SPREAD_RAD = 1.3;
+/** How far round the insect an ant settles from where it came (radians, either way): nearly all round. */
+const SPREAD_RAD = 2.8;
 /** Room (mm) to step to a place of its own at the insect's side. */
 const STEP_IN_MM = 5;
 /** How long an ant on the ring waits before it looks again (ms). */

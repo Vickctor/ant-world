@@ -1,24 +1,6 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { openColony } from './support/newColony';
-
-/** Clicks whatever can be clicked in the garden until an insect's card opens. */
-async function openCard(page: Page): Promise<boolean> {
-  const canvas = page.getByTestId('game-canvas');
-  const box = await canvas.boundingBox();
-  if (!box) throw new Error('the canvas is laid out');
-  for (let y = box.height * 0.25; y < box.height * 0.85; y += 12) {
-    for (let x = 20; x < box.width * 0.75; x += 14) {
-      await page.mouse.move(box.x + x, box.y + y);
-      const cursor = await canvas.evaluate((element) => (element as HTMLElement).style.cursor);
-      if (cursor !== 'pointer') continue;
-      await page.mouse.down();
-      await page.mouse.up();
-      if (await page.getByTestId('prey-card').count()) return true;
-      await page.keyboard.press('Escape');
-    }
-  }
-  return false;
-}
+import { openPreyCard } from './support/openPreyCard';
 
 /** The garden's living insects (MS-08, ADR-0065): one is clicked, and its card opens. */
 test('opens the card of an insect in the garden', async ({ page }) => {
@@ -37,7 +19,7 @@ test('opens the card of an insect in the garden', async ({ page }) => {
   await page.waitForTimeout(12_000);
   await page.getByTestId('speed-pause').click();
 
-  expect(await openCard(page)).toBe(true);
+  expect(await openPreyCard(page)).toBe(true);
   const card = page.getByTestId('prey-card');
   await expect(card).toHaveAttribute('data-kind', /^(beetle|nymph|larva|caterpillar)$/);
   await expect(page.getByTestId('prey-card-doing')).not.toBeEmpty();
