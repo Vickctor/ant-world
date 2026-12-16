@@ -14,7 +14,7 @@ A tulajdonos döntései (2026-12-16):
 
 - a hangyák darabszámmal oszthatók be, csak az elérhető létszámból; a többi munka magától nem változik;
 - a be nem osztott hangyák szabadok: pihennek, és belőlük lehet beosztani;
-- a beállítás dönti el, mivel osztasz: nyilakkal darabszámot (Shift: tízzel), vagy csúszkával százalékot; egyszerre csak az egyik látszik (pontosítva az MS-01c-ben: az MS-01b-ben mindkettő ott volt minden sorban, és a százalék csak a kijelzést váltotta);
+- a beállítás dönti el, mivel osztasz: nyilakkal vagy beírva darabszámot (Shift: tízzel), vagy csúszkával százalékot; egyszerre csak az egyik látszik (pontosítva az MS-01c-ben: az MS-01b-ben mindkettő ott volt minden sorban, és a százalék csak a kijelzést váltotta);
 - az újonnan kikelt dolgozók a beosztás arányában állnak be, a szabadokat is beleértve;
 - ha dolgozók pusztulnak el, előbb a szabadok pótolják őket, utána a legnagyobb csoport fogy.
 

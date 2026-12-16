@@ -106,8 +106,29 @@
   text-align: left;
 }
 
-.countWork .count {
-  min-width: 1.8em;
+.field {
+  box-sizing: border-box;
+  width: 2.4em;
+  padding: 0;
+  font: inherit;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-card);
+  cursor: text;
+}
+
+.field:hover,
+.field:focus {
+  background: var(--paper);
+  border-color: var(--paper-edge);
+}
+
+.field:focus-visible {
+  outline: 2px solid var(--ink);
 }
 
 /* The numbers have a column of their own, so every slider is as long. */

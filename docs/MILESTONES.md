@@ -553,7 +553,7 @@ A sorrend 2026-12-16-án változott ([ADR-0063](adr/0063-gyulekezo-a-szabad-hang
   - Kipróbálás: a Gyűjtés nyilára kattintasz, és eggyel kevesebb a szabad hangya; ha elfogytak, a nyilak megállnak.
   - Eredmény ([ADR-0062](adr/0062-munkamegosztas-egesz-hangyakkal.md)): `AssignWorkers`, `CrewSystem`, `fitCrew`, `CrewSection`; séma 29.
 - [x] **MS-01c Nyilak vagy csúszka** · `ms-01c-crew-control` (a tulajdonos pontosítása, 2026-12-16)
-  - A beállítás a vezérlést váltja: nyilak darabszámmal, vagy csúszka százalékkal; egyszerre csak az egyik látszik.
+  - A beállítás a vezérlést váltja: nyilak darabszámmal, vagy csúszka százalékkal; egyszerre csak az egyik látszik. A darabszám be is írható.
   - Kipróbálás: Beállítások → A munkamegosztás állítása → csúszka, százalék.
 - [x] **MS-05 Gyülekező** · `ms-05-rally`
   - Szabad hangyák egy helyre vagy egy falat élelemre, pontos létszámmal (csúszka). Addig maradnak, amíg kész, de legfeljebb egy kerti óráig; visszahívhatók, és eső előtt hazajönnek. Más munkától senkit nem vesz el.

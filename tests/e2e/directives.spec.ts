@@ -26,20 +26,38 @@ test('the panel splits the work and marks the garden', async ({ page }) => {
   const count = (kind: string) => page.getByTestId(`crew-count-${kind}`);
   const free = page.getByTestId('crew-free');
   await expect(free).toHaveAttribute('data-count', '2');
-  await expect(count('forage')).toHaveText('2');
+  await expect(count('forage')).toHaveValue('2');
   await page.getByTestId('crew-more-forage').click();
-  await expect(count('forage')).toHaveText('3');
+  await expect(count('forage')).toHaveValue('3');
   await expect(free).toHaveAttribute('data-count', '1');
   // The arrows stop where the free ones run out; there is no slider beside them.
   await expect(page.getByTestId('work-share-forage')).toHaveCount(0);
   await page.getByTestId('crew-more-forage').click({ modifiers: ['Shift'] });
-  await expect(count('forage')).toHaveText('4');
+  await expect(count('forage')).toHaveValue('4');
   await expect(free).toHaveAttribute('data-count', '0');
   await expect(page.getByTestId('crew-more-tend')).toBeDisabled();
-  await expect(count('tend')).toHaveText('1');
-  await expect(count('nurse')).toHaveText('4');
+  await expect(count('tend')).toHaveValue('1');
+  await expect(count('nurse')).toHaveValue('4');
   await page.getByTestId('crew-less-nurse').click();
-  await expect(count('nurse')).toHaveText('3');
+  await expect(count('nurse')).toHaveValue('3');
+  await expect(free).toHaveAttribute('data-count', '1');
+
+  // The number can be typed: more than there are free is taken as all of them; Esc drops it.
+  await count('forage').click();
+  await page.keyboard.type('1');
+  await page.keyboard.press('Enter');
+  await expect(count('forage')).toHaveValue('1');
+  await expect(free).toHaveAttribute('data-count', '4');
+  await count('forage').fill('99');
+  await count('forage').blur();
+  await expect(count('forage')).toHaveValue('5');
+  await expect(free).toHaveAttribute('data-count', '0');
+  await count('forage').fill('0');
+  await page.keyboard.press('Escape');
+  await expect(count('forage')).toHaveValue('5');
+  await expect(panel).toBeVisible();
+  await count('forage').fill('4');
+  await page.keyboard.press('Enter');
   await expect(free).toHaveAttribute('data-count', '1');
 
   // The other way, from the settings (MS-01c): sliders in percent, without arrows.

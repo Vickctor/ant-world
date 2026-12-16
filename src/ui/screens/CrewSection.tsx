@@ -8,6 +8,7 @@ import type { ShareTable } from '@domain/labor/WorkShares';
 import { type MouseEvent, useEffect, useState } from 'react';
 import { formatInteger } from '../i18n/format';
 import { t } from '../i18n/t';
+import { CountField } from './CountField';
 import styles from './CrewSection.module.css';
 
 /** An arrow moves one worker, with Shift this many. */
@@ -78,8 +79,8 @@ interface CrewRowProps {
   onAssign: (count: number) => void;
 }
 
-/** One work set by arrows, in ants: its name, how many do it now, the number between them. */
-function CountRow({ row, assigned, free, write, onAssign }: CrewRowProps) {
+/** One work set by arrows, in ants: its name, how many do it now, the number to type between them. */
+function CountRow({ row, assigned, free, onAssign }: CrewRowProps) {
   const work = t(`directives.work.${row.kind}`);
   const step = (event: MouseEvent) => (event.shiftKey ? BIG_STEP : 1);
   return (
@@ -100,9 +101,13 @@ function CountRow({ row, assigned, free, write, onAssign }: CrewRowProps) {
         >
           ‹
         </button>
-        <output className={styles.count} data-testid={`crew-count-${row.kind}`}>
-          {write(assigned)}
-        </output>
+        <CountField
+          value={assigned}
+          label={t('directives.count', { work })}
+          className={styles.field}
+          testId={`crew-count-${row.kind}`}
+          onCount={onAssign}
+        />
         <button
           type="button"
           className={styles.arrow}

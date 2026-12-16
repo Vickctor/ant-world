@@ -650,6 +650,7 @@ export const hu = {
     searching: '{working} dolgozik, {searching} keres',
     less: '{work}: kevesebb hangya (Shift: tízzel)',
     more: '{work}: több hangya (Shift: tízzel)',
+    count: '{work}: hangyák száma (kattints rá, és írd be)',
     // A meter is urgent: the reserve goes out for its work (M2-07f).
     help: {
       forage: 'Sürgős az élelem: a pihenők is kimentek gyűjteni.',
