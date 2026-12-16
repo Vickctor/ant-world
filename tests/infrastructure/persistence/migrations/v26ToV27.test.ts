@@ -9,9 +9,9 @@ import { MATERIALS } from '../../../support/soilFixtures';
 type RawSave = { world: Record<string, unknown> };
 
 describe('V26_TO_V27', () => {
-  it('is the step from version 26 to 27, and the last of the chain', () => {
+  it('is the step from version 26 to 27, in the chain', () => {
     expect([V26_TO_V27.from, V26_TO_V27.to]).toEqual([26, 27]);
-    expect(MIGRATIONS.at(-1)).toBe(V26_TO_V27);
+    expect(MIGRATIONS).toContain(V26_TO_V27);
   });
 
   it('keeps a version 26 game’s marks as plain rectangles, and no chamber dug', () => {

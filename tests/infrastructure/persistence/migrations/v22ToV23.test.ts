@@ -5,6 +5,7 @@ import { SaveFormatError } from '@domain/sim/saveFields';
 import { MIGRATIONS } from '@infrastructure/persistence/migrations';
 import { V22_TO_V23 } from '@infrastructure/persistence/migrations/v22ToV23';
 import { V23_TO_V24 } from '@infrastructure/persistence/migrations/v23ToV24';
+import { V27_TO_V28 } from '@infrastructure/persistence/migrations/v27ToV28';
 import { describe, expect, it } from 'vitest';
 import { sampleSave } from '../../../support/saveFixtures';
 import { MATERIALS } from '../../../support/soilFixtures';
@@ -19,6 +20,9 @@ function asVersion22(save: SaveGame): unknown {
   return raw;
 }
 
+/** The upgrades' later additions (M2-08b, M3-02b). */
+const lastSteps = (raw: unknown) => V27_TO_V28.migrate(V23_TO_V24.migrate(raw));
+
 describe('V22_TO_V23', () => {
   it('is the step from version 22 to 23', () => {
     expect([V22_TO_V23.from, V22_TO_V23.to]).toEqual([22, 23]);
@@ -28,7 +32,7 @@ describe('V22_TO_V23', () => {
   it('gives a version 22 colony no upgrades and ants of the usual size', () => {
     const old = asVersion22(sampleSave());
     expect(() => parseSaveGame(structuredClone(old), MATERIALS)).toThrow(SaveFormatError);
-    const state = hydrate(parseSaveGame(V23_TO_V24.migrate(V22_TO_V23.migrate(old)), MATERIALS));
+    const state = hydrate(parseSaveGame(lastSteps(V22_TO_V23.migrate(old)), MATERIALS));
     const colony = state.colony;
     expect(colony?.projects.building).toBeNull();
     expect(colony?.projects.done('larvaFeast')).toBe(false);

@@ -45,6 +45,15 @@ describe('NestArchitect', () => {
     expect(architect.check(digging, zones, 'brood', 30, 20)).toBeNull();
   });
 
+  it('keeps the sun chamber’s place free (M3-02b)', () => {
+    const { grid, digging, zones } = nest();
+    const reserved = { x0: 40, y0: 18, x1: 50, y1: 22 };
+    const parts = { grid, materials: MATERIALS, rules: RULES, limits: LIMITS, reserved };
+    const architect = new NestArchitect(parts);
+    expect(architect.check(digging, zones, 'brood', 42, 20)).toBe('too-close');
+    expect(architect.check(digging, zones, 'brood', 20, 20)).toBeNull();
+  });
+
   it('refuses a place outside the nest, too shallow, near a hollow or a mark, or too many', () => {
     const { architect, digging, zones } = nest((x, y) => x === 30 && y === 25);
     expect(architect.check(digging, zones, 'brood', 3, 20)).toBe('outside-nest');

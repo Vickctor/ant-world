@@ -24,7 +24,9 @@ export function UpgradesSheet({ upgrades }: UpgradesSheetProps) {
   const model = useViewModel(upgrades);
   const [open, setOpen] = useState(false);
   if (!model.ready) return null;
-  const empty = model.surplusSugarMg <= 0 && model.surplusProteinMg <= 0;
+  const building = model.areas.flatMap((row) => row.items).find((i) => i.state === 'building');
+  const starving =
+    building?.by === 'surplus' && model.surplusSugarMg <= 0 && model.surplusProteinMg <= 0;
   return (
     <BottomSheet
       title={t('upgrades.title')}
@@ -47,7 +49,7 @@ export function UpgradesSheet({ upgrades }: UpgradesSheetProps) {
             protein: formatDecimal(model.surplusProteinMg),
           })}
         </p>
-        {empty && model.building !== null && (
+        {starving && (
           <p className={styles.note} role="status">
             {t('upgrades.starving')}
           </p>
@@ -66,9 +68,6 @@ function Area({ row, onStart }: { row: UpgradeAreaRow; onStart: (id: UpgradeInfo
   return (
     <section className={styles.area}>
       <h3 className={styles.heading}>{t(`upgrades.area.${area}`)}</h3>
-      {row.items.length === 0 && area === 'nest' && (
-        <p className={styles.hint}>{t(`upgrades.later.${area}`)}</p>
-      )}
       <ul className={styles.items}>
         {row.items.map((item) => (
           <Upgrade key={item.id} item={item} onStart={() => onStart(item.id)} />
@@ -106,10 +105,12 @@ function Upgrade({ item, onStart }: { item: UpgradeInfo; onStart: () => void }) 
       <div className={styles.actions}>
         {item.state !== 'done' && (
           <span className={styles.cost}>
-            {t('upgrades.cost', {
-              sugar: formatDecimal(item.sugarMg),
-              protein: formatDecimal(item.proteinMg),
-            })}
+            {item.by === 'surplus'
+              ? t('upgrades.cost', {
+                  sugar: formatDecimal(item.sugarMg),
+                  protein: formatDecimal(item.proteinMg),
+                })
+              : t(`upgrades.soil.${item.by}`)}
           </span>
         )}
         <button type="button" className={styles.link} onClick={() => setMore(!more)}>

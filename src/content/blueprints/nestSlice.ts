@@ -64,4 +64,10 @@ export const NEST_SLICE = {
     { centre: [24, 38], radii: [5, 2.5], purpose: null },
     { centre: [50, 18], radii: [6, 3], purpose: 'brood' },
   ],
+  /**
+   * The sun chamber (M3-02b, ADR-0057), dug once the colony makes that upgrade: centre
+   * (x, depth) and radii, just under the flat stone of the garden (`GARDEN_PATCH.stones`),
+   * beside the entrance shaft.
+   */
+  sunChamber: { centre: [97, 8], radii: [5, 2] },
 } as const;

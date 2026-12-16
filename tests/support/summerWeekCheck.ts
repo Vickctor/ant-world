@@ -14,9 +14,10 @@ export const TARGETS = {
   // Plenty: the colony nearly fills its nest, and its stores never run dry.
   kid: { antsOnDay7: [160, 280], emptyProtein: 4, emptySugar: 0, surplusSugarMg: 220 },
   // The garden's protein sets the pace: the queen lays less while it is short, and the
-  // default split's few foragers start to feel the larger colony's sugar at the week's end.
-  normal: { antsOnDay7: [90, 210], emptyProtein: 26, emptySugar: 8, surplusSugarMg: 220 },
-  realistic: { antsOnDay7: [90, 210], emptyProtein: 26, emptySugar: 8, surplusSugarMg: 220 },
+  // default split's few foragers start to feel the larger colony's sugar at the week's end;
+  // rain washing aphids off costs a wet week 3 more empty looks (6 → 9, ADR-0057).
+  normal: { antsOnDay7: [90, 210], emptyProtein: 26, emptySugar: 10, surplusSugarMg: 220 },
+  realistic: { antsOnDay7: [90, 210], emptyProtein: 26, emptySugar: 10, surplusSugarMg: 220 },
 } as const;
 
 export type WeekMode = keyof typeof TARGETS;

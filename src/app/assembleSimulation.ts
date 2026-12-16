@@ -41,6 +41,8 @@ import { WorkShares } from '@domain/labor/WorkShares';
 import { WORK_SHARE_COMMAND_HANDLERS } from '@domain/labor/workShareCommandHandlers';
 import { digCommandHandlers, type SoilDrop } from '@domain/nest/digCommandHandlers';
 import type { NestArchitect } from '@domain/nest/NestArchitect';
+import { SunChamber } from '@domain/nest/SunChamber';
+import { SunChamberWorks } from '@domain/nest/SunChamberWorks';
 import { DirectiveLens } from '@domain/notes/DirectiveLens';
 import { NoteOccasions } from '@domain/notes/NoteOccasions';
 import { noteCommandHandlers } from '@domain/notes/noteCommandHandlers';
@@ -81,6 +83,7 @@ import { FoodSpawner } from '@domain/world/FoodSpawner';
 import { FoodSystem } from '@domain/world/FoodSystem';
 import { foodCommandHandlers } from '@domain/world/foodCommandHandlers';
 import { markCommandHandlers } from '@domain/world/markCommandHandlers';
+import { barnLumps } from './barnLumps';
 import { type ColonyWork, PELLET_MM3 } from './colonyLabor';
 import { nestAnswers } from './nestAnswers';
 import type { RestoredWorld } from './restoreWorld';
@@ -108,10 +111,7 @@ export function assembleSimulation(inputs: SimulationInputs): AssembledSimulatio
   const state: SimState = { ...world.state, labor: work.labor };
   const room = new NestRoom(world.nest, COLONY_ROOM);
   const laying = new QueenLaying(BROOD_BALANCE, room, world.needs, world.rooms.brood);
-  const development = new BroodDevelopment(
-    BROOD_BALANCE,
-    new ColonyHatchery(new NameGenerator(ANT_NAMES_HU, state.rng.stream('names')), world.capacity),
-  );
+  const development = broodDevelopment(world, state);
   const spawner = new FoodSpawner(state.config.seed, world.ground, FOOD_BALANCE, WATER_BALANCE);
   const occasions = noteOccasions(world);
   const calendar = inputs.calendar ?? new FixedOffsetCalendar();
@@ -146,6 +146,7 @@ export function assembleSimulation(inputs: SimulationInputs): AssembledSimulatio
     needs: world.needs,
     labor: work.labor,
     aphidSeats: work.aphidSeats,
+    barnLumps: barnLumps(work.plants),
     brood: { laying, development, room, chambers: liveBroodChambers(world.nestZones) },
     weather: { chain: world.chain, forecastHours: WEATHER_BALANCE.forecastHours },
     moisture: moistureParts(world),
@@ -155,6 +156,13 @@ export function assembleSimulation(inputs: SimulationInputs): AssembledSimulatio
     ...nestAnswers(world, work),
   });
   return { simulation, port };
+}
+
+/** How the young grow and hatch, faster in the sun chamber (M3-02b). */
+function broodDevelopment(world: RestoredWorld, state: SimState): BroodDevelopment {
+  const names = new NameGenerator(ANT_NAMES_HU, state.rng.stream('names'));
+  const hatchery = new ColonyHatchery(names, world.capacity);
+  return new BroodDevelopment(BROOD_BALANCE, hatchery, new SunChamber(world.zones));
 }
 
 /** Where the debug panel's soil goes: the mound around the entrance (M3-01b). */
@@ -249,6 +257,7 @@ function gameSystems(
     daylight,
     economy(world, inputs.rules),
     shift,
+    new SunChamberWorks(work.dig),
     ...work.systems,
     garden,
     herds,
@@ -281,7 +290,11 @@ function economy(
       new ProjectWork(surplusLedger(world)),
       // The young (M2-01): the queen lays, then the brood grows on what is left. Where each
       // stage belongs is chosen first (M2-02); the nurses carry the young there.
-      new BroodSiting(BROOD_BALANCE.siting, liveBroodZones(world.nestZones)),
+      new BroodSiting(
+        BROOD_BALANCE.siting,
+        liveBroodZones(world.nestZones),
+        new SunChamber(world.zones),
+      ),
       laying,
       development,
       // Old age, and what becomes of the dead (M2-03).

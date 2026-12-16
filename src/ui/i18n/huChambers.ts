@@ -7,12 +7,14 @@ export const HU_CHAMBERS = {
     store: 'Készletkamra',
     wintering: 'Telelőkamra',
     rest: 'Pihenőkamra',
+    sun: 'Napkamra',
   },
   about: {
     brood: 'Itt nőnek a peték, a lárvák és a bábok.',
     store: 'Itt tartja a kolónia az élelmét.',
     wintering: 'Télen ide húzódik a kolónia. Addig a dolgozók pihennek benne.',
     rest: 'Itt pihennek a dolgozók.',
+    sun: 'A lapos kő alatt van. Napos időben a kő felmelegszik, és itt gyorsabban fejlődnek a bábok. Hőségben a dajkák lejjebb viszik őket.',
   },
   queen: 'Itt él a királynő.',
   // "Fiókák: 42 / 95 (12 pete, 20 lárva, 10 báb)"

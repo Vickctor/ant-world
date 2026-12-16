@@ -276,7 +276,7 @@ A fajok csak színben, arányokban és adatokban térnek el; mindegyik ugyanarra
 - **Megfigyelések** (M2-07b, [ADR-0042](adr/0042-megfigyelesek-a-terepnaploban.md)): a terepnapló külön oldalán három nyitott feladat van, például „keress egy hangyát, amelyik bábot cipel”, a hely megnevezésével. Rákattintasz egy hangyára, amelyik épp azt csinálja, és a hangyakártyán megjelenik egy érdekesség a témáról, forrással. A teljesített helyére a következő kerti napon jön új, és naponta egy feladat lecserélhető. A teljesítettek gyűjteményként visszaolvashatók; az 1., 5. és 15. megfigyelés bélyeget ad.
 - **Fejlesztések** ([ADR-0034](adr/0034-fejlesztesek-megfigyelesek-es-kerti-ev.md)): részletes bolt, sok fejlesztéssel, de valósághűen.
   - Mindegyik egy valódi hangyaviselkedés vagy építmény, leírással és forrással; „+10% gyorsaság” nincs.
-  - A hangyák idővel valósítják meg: a tartalék az anyag és az energia, a munka a dolgozóké. A tetűistállót órák alatt építik fel, a bőven etetett lárvákból a következő nemzedékben kelnek nagyobb dolgozók.
+  - A hangyák idővel valósítják meg: a tartalék az anyag és az energia, a munka a dolgozóké. A tetűistállót és a napkamrát órák alatt építik fel, földből (M3-02b, [ADR-0057](adr/0057-tetuistallo-es-napkamra.md)): az istálló az esőtől védi a tetveket, a napkamrában napsütésben gyorsabban fejlődnek a bábok; a bőven etetett lárvákból a következő nemzedékben kelnek nagyobb dolgozók.
   - Négy terület: fészek és építmények; levéltetű-gazdálkodás; dolgozók és fiókák; gyűjtés és útvonalak.
   - Az MVP-ben 5–6 (javaslat): bőven etetett lárvák, a királynő kiemelt ellátása, új levéltetű-telep, erősebb toborzás, tetűistálló, napkamra egy kő alatt. A többi az MVP után jön.
   - A nagyobbakat bélyegzők nyitják meg.

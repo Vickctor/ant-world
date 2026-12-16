@@ -16,13 +16,20 @@ export interface SavedProjects {
 
 export const NO_PROJECTS: SavedProjects = {
   building: null,
-  progress: { larvaFeast: 0, queenCare: 0, strongRecruit: 0, aphidColony: 0 },
+  progress: {
+    larvaFeast: 0,
+    queenCare: 0,
+    strongRecruit: 0,
+    aphidColony: 0,
+    aphidBarn: 0,
+    sunChamber: 0,
+  },
   richness: 0,
 };
 
 /**
  * The colony's upgrades (M2-08, ADR-0049): one at a time is made, from the surplus and the
- * workers' time (`ProjectWork`); a done one stays done. Also how well the larvae have been fed
+ * workers' time (`ProjectWork`) or of soil by the ants' trips (M3-02b); a done one stays done. Also how well the larvae have been fed
  * lately, which the well-fed larvae upgrade raises and the hatching workers' size follows.
  */
 export class ColonyProjects implements Hashable {
@@ -96,6 +103,8 @@ export class ColonyProjects implements Hashable {
         queenCare: this.progressOf('queenCare'),
         strongRecruit: this.progressOf('strongRecruit'),
         aphidColony: this.progressOf('aphidColony'),
+        aphidBarn: this.progressOf('aphidBarn'),
+        sunChamber: this.progressOf('sunChamber'),
       },
       richness: this.#richness,
     };

@@ -26,6 +26,15 @@ export function inMark(mark: DigMarkData, x: number, y: number): boolean {
   return dx * dx + dy * dy <= 1;
 }
 
+/** The voxels of a mark's face: its rectangle, or a chamber's ellipse in it. */
+export function markArea(mark: DigMarkData): number {
+  let area = 0;
+  for (let y = mark.y0; y <= mark.y1; y++) {
+    for (let x = mark.x0; x <= mark.x1; x++) if (inMark(mark, x, y)) area++;
+  }
+  return area;
+}
+
 /** The digging as the save holds it (schema 25; chambers' purposes from schema 27). */
 export interface SavedDigging {
   /** The id the next mark gets; ids are never reused. */

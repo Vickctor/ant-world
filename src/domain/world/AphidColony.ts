@@ -19,7 +19,19 @@ export interface AphidBalance {
   readonly antsPerAphid: number;
   /** They are brought up to whole slots of garden time (ms). */
   readonly slotMs: number;
+  /** The share of the aphids an hour of rain washes off (M3-02b). */
+  readonly rainWashPerHour: number;
 }
+
+/** What the weather and the ants' barn do to a colony meanwhile (M3-02b, ADR-0057). */
+export interface AphidLot {
+  /** The rate aphids are washed off at, per ms. */
+  lossPerMs: number;
+  /** How many times as much honeydew they give. */
+  honeydewFactor: number;
+}
+
+const FAIR: AphidLot = { lossPerMs: 0, honeydewFactor: 1 };
 
 /** An aphid colony as the save holds it (schema 6). */
 export interface SavedAphids {
@@ -88,22 +100,27 @@ export class AphidColony implements Hashable {
 
   /**
    * Brings the colony up to garden time `now`: growth, and the honeydew of the aphid-hours
-   * since, `tended` (0…1) of it tended. A clock set back only moves the mark.
+   * since, `tended` (0…1) of it tended; in rain, less what it washes off (`lot`): growth less
+   * a steady loss is a logistic too, of another rate. A clock set back only moves the mark.
    */
-  advance(now: number, tended: number, balance: AphidBalance): void {
+  advance(now: number, tended: number, balance: AphidBalance, lot: AphidLot = FAIR): void {
     const last = this.#worldMs;
     this.#worldMs = now;
     if (last === null || now <= last) return;
     const dt = now - last;
-    const k = balance.capacity;
     const r = balance.growthPerDay / MS_PER_DAY;
     const n0 = this.#count;
-    const n1 = k / (1 + (k / n0 - 1) * Math.exp(-r * dt));
-    // ∫ N dt of the logistic over the step, in aphid-milliseconds.
-    const aphidMs = k * dt + (k / r) * Math.log(n0 / n1);
+    // dN/dt = net · N − (r / K) · N²: crowding is what the capacity K takes.
+    const net = r - lot.lossPerMs;
+    const crowding = r / balance.capacity;
+    const n1 = logistic(n0, net, crowding, dt);
+    // ∫ N dt over the step, in aphid-milliseconds.
+    const aphidMs = (net * dt + Math.log(n0 / n1)) / crowding;
     const share = Math.max(0, Math.min(1, tended));
     const perMs =
-      (balance.honeydewMgPerHour / MS_PER_HOUR) * (1 + (balance.tendedFactor - 1) * share);
+      (balance.honeydewMgPerHour / MS_PER_HOUR) *
+      (1 + (balance.tendedFactor - 1) * share) *
+      lot.honeydewFactor;
     this.#honeydewMg = Math.min(balance.poolMaxMg, this.#honeydewMg + perMs * aphidMs);
     this.#count = n1;
   }
@@ -157,6 +174,14 @@ export class AphidColony implements Hashable {
       .uint32(this.#known ? 1 : 0)
       .float64(this.#worldMs ?? -1);
   }
+}
+
+/** N after `dt` of dN/dt = net · N − crowding · N², from `n0`. */
+function logistic(n0: number, net: number, crowding: number, dt: number): number {
+  const x = net * dt;
+  // (e^x − 1) / net, which is dt when growth and loss are even.
+  const spread = Math.abs(x) < 1e-12 ? dt : Math.expm1(x) / net;
+  return (n0 * Math.exp(x)) / (1 + crowding * n0 * spread);
 }
 
 /** The garden's aphid colonies, one per plant that has them. */

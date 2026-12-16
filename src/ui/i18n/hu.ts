@@ -377,6 +377,9 @@ export const hu = {
       digging: 'földgolyót kapar ki a falból {place}',
       carryingSoil: 'egy földgolyót visz ki a bejárat elé',
       droppingSoil: 'lerakja a földgolyót a bejárat mellett',
+      toBarnSoil: 'földgolyóért megy a tetűistállóhoz',
+      carryingBarnSoil: 'földgolyót visz a tetűistállóhoz',
+      buildingBarn: 'a tetűistálló falát építi {place}',
     },
     /** "épp lárvát visz a nedvesebb fiókakamrába." (M2-02) */
     carryingBrood: {
@@ -656,6 +659,7 @@ export const hu = {
         store: 'Készletkamra',
         wintering: 'Telelőkamra',
         plain: 'Kijelölt hely',
+        sunChamber: 'Napkamra (fejlesztés)',
       },
       noMarks: 'Nincs kijelölt kamra: az ásók addig bent pihennek.',
       now: '{place}: most ássák, {percent}% kész',

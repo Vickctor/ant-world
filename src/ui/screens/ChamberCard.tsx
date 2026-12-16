@@ -22,12 +22,13 @@ export function ChamberCard({ card: source, controller }: ChamberCardProps) {
   const close = useCallback(() => controller.close(), [controller]);
   useKey('Escape', card ? close : null);
   if (!card) return null;
+  const kind = card.sunny ? 'sun' : card.use;
   return (
     <section
       className={styles.card}
       aria-label={t('chamber.label')}
       data-testid="chamber-card"
-      data-use={card.use}
+      data-use={kind}
       data-state={card.state}
     >
       <button
@@ -39,9 +40,9 @@ export function ChamberCard({ card: source, controller }: ChamberCardProps) {
       >
         ×
       </button>
-      <h2 className={styles.name}>{t(`chamber.name.${card.use}`)}</h2>
+      <h2 className={styles.name}>{t(`chamber.name.${kind}`)}</h2>
       <p className={styles.about}>
-        {t(`chamber.about.${card.use}`)} {card.queen && t('chamber.queen')}
+        {t(`chamber.about.${kind}`)} {card.queen && t('chamber.queen')}
       </p>
       <dl className={styles.facts}>
         <Contents card={card} />

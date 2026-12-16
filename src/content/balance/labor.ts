@@ -76,6 +76,9 @@ export const LABOR_BALANCE = {
      * and drums it a moment, as it does at the first plant.
      */
     placeAphidMs: 5_000,
+    /** Taking a pellet for the aphids' barn, and pressing it on the shell (M3-02b, estimate). */
+    takeSoilMs: 3_000,
+    placeSoilMs: 6_000,
   },
   /**
    * Carrying the nest's waste out to the midden (M1-10, ADR-0028). Lasius niger keeps its

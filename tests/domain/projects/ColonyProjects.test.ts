@@ -24,7 +24,7 @@ describe('ColonyProjects', () => {
     expect(copy.data()).toEqual(projects.data());
     expect(copy.data()).toEqual({
       building: 'strongRecruit',
-      progress: { larvaFeast: 0, queenCare: 0, strongRecruit: 0.25, aphidColony: 0 },
+      progress: { ...NO_PROJECTS.progress, strongRecruit: 0.25 },
       richness: 0.5,
     });
   });

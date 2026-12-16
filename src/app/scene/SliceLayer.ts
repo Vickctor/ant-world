@@ -6,6 +6,7 @@ import type { VoxelGridView } from '@domain/soil/VoxelGrid';
 import type { Zone } from '@domain/world/Zone';
 import type { AssetLoader } from '@view3d/assets/AssetLoader';
 import type { RegionCrowd } from '@view3d/crowd/RegionCrowd';
+import { type DecorPlacement, GardenDecorView } from '@view3d/garden/GardenDecorView';
 import { Group, type PerspectiveCamera } from '@view3d/gfx/three';
 import { BroodView } from '@view3d/nest/BroodView';
 import { DigMarkView, type DigRect } from '@view3d/nest/DigMarkView';
@@ -18,6 +19,8 @@ import { broodLayout } from './broodLayout';
 import { soilWetArea } from './wetAreas';
 
 const SLICE_SUN: readonly [number, number, number] = [220, 300, 420];
+/** The flat stone as wide as in the garden (`GARDEN_PATCH.stones`), a little sunk in. */
+const SUN_STONE = { widthMm: 26, sinkMm: 2 } as const;
 /** The share of the slice's width the shadows cover. */
 const SLICE_SHADOW_SHARE = 0.65;
 
@@ -41,6 +44,8 @@ export class SliceLayer {
   /** The brood chambers the piles are laid out for. */
   #broodChambers: number;
   readonly #digMarks: DigMarkView;
+  /** The garden's flat stone over the sun chamber (M3-02b). */
+  readonly #stone: GardenDecorView;
   readonly #picker = new SlicePicker();
   readonly #picked = new Float32Array(2);
   readonly #voxel = new Int32Array(2);
@@ -68,7 +73,13 @@ export class SliceLayer {
       NEST_SLICE.thicknessVoxels * voxel,
       LABOR_BALANCE.dig.marks.maxMarks,
     );
-    this.object.add(this.#soil.object, this.#brood.object, this.#digMarks.object);
+    this.#stone = new GardenDecorView(loader, [sunStone()]);
+    this.object.add(
+      this.#soil.object,
+      this.#brood.object,
+      this.#digMarks.object,
+      this.#stone.object,
+    );
     for (const crowd of ants) this.object.add(crowd.object);
     this.rig = new SliceCameraRig({
       centreX: 0,
@@ -144,7 +155,22 @@ export class SliceLayer {
 
   dispose(): void {
     this.#digMarks.dispose();
+    this.#stone.dispose();
     this.#brood.dispose();
     this.#soil.dispose();
   }
+}
+
+/** The flat stone on the slice's top, over the sun chamber's place, in slice mm. */
+function sunStone(): DecorPlacement {
+  const { voxelMm, depthVoxels, thicknessVoxels, sunChamber } = NEST_SLICE;
+  return {
+    id: 'stone_flat',
+    x: (sunChamber.centre[0] + 0.5) * voxelMm,
+    y: depthVoxels * voxelMm - SUN_STONE.sinkMm,
+    z: (thicknessVoxels * voxelMm) / 2,
+    yaw: 0.2,
+    widthMm: SUN_STONE.widthMm,
+    scale: 1,
+  };
 }

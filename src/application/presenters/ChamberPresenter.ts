@@ -7,6 +7,8 @@ import { Presenter } from './Presenter';
 export interface ChamberCardModel {
   readonly id: number;
   readonly use: ChamberUse;
+  /** The sun chamber (M3-02b). */
+  readonly sunny: boolean;
   readonly queen: boolean;
   readonly depthCm: number;
   readonly state: ChamberState;
@@ -64,10 +66,11 @@ export class ChamberPresenter extends Presenter<ChamberViewModel> {
 }
 
 function cardOf(chamber: ChamberInfo): ChamberCardModel {
-  const { id, use, queen, state, young, food, moisture, tempC } = chamber;
+  const { id, use, sunny, queen, state, young, food, moisture, tempC } = chamber;
   return {
     id,
     use,
+    sunny,
     queen,
     state,
     depthCm: Math.round(chamber.depthMm / 10),

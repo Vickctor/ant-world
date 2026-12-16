@@ -26,7 +26,7 @@ import {
 import type { DiggingAnswers } from './queries/DiggingAnswers';
 import { GaugeAnswers } from './queries/gaugeAnswers';
 import { colonyLife, StampAnswers } from './queries/journalAnswers';
-import { aphidsInfo, laborInfo } from './queries/laborAnswers';
+import { aphidsInfo, barnInfo, laborInfo } from './queries/laborAnswers';
 import type { MoundAnswers } from './queries/MoundAnswers';
 import { ObservationAnswers, type ObservationDay } from './queries/observationAnswers';
 import { FavouriteAnswers, queenInfo } from './queries/queenAnswers';
@@ -57,6 +57,8 @@ export interface LocalPortParts {
   readonly labor?: ColonyLabor | null;
   /** Where the aphids sit on each garden plant (M1-07), by the plant's index. */
   readonly aphidSeats?: readonly Float32Array[];
+  /** Where the aphid barn's lumps of soil lie (M3-02b). */
+  readonly barnLumps?: Float32Array;
   /** The weather's chain, for the forecast, and how many hours it looks ahead (M1-09). */
   readonly weather?: WeatherParts | null;
   /** The moisture's rules, for the chambers' soil and the fields' layout (M1-09). */
@@ -90,6 +92,7 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
   readonly #needs: NeedsEvaluator | null;
   readonly #labor: ColonyLabor | null;
   readonly #aphidSeats: readonly Float32Array[];
+  readonly #barnLumps: Float32Array;
   readonly #weather: WeatherAnswers | null;
   readonly #brood: BroodAnswers;
   readonly #stamps = new StampAnswers();
@@ -122,6 +125,7 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
     this.#needs = parts.needs ?? null;
     this.#labor = parts.labor ?? null;
     this.#aphidSeats = parts.aphidSeats ?? [];
+    this.#barnLumps = parts.barnLumps ?? new Float32Array(0);
     this.#weather = parts.weather ? new WeatherAnswers(parts.weather) : null;
     this.#moistureParts = parts.moisture ?? null;
     this.#brood = new BroodAnswers(parts.brood ?? null);
@@ -193,7 +197,9 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
       case 'Food':
         return this.#foodInfo();
       case 'Aphids':
-        return sim.aphids ? aphidsInfo(sim.aphids, this.#aphidSeats) : null;
+        return sim.aphids
+          ? aphidsInfo(sim.aphids, this.#aphidSeats, barnInfo(sim.colony, this.#barnLumps))
+          : null;
       case 'Labor':
         return this.#labor ? laborInfo(this.#labor, sim.food) : null;
       case 'Directives':

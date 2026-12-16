@@ -16,6 +16,8 @@ export interface ChamberInfo {
   /** Its Zone.id; below zero for a chamber without a purpose. */
   readonly id: number;
   readonly use: ChamberUse;
+  /** The sun chamber (M3-02b): a brood chamber under the garden's flat stone. */
+  readonly sunny: boolean;
   readonly x: number;
   readonly y: number;
   readonly radiusX: number;

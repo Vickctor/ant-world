@@ -13,6 +13,7 @@ import { V19_TO_V20 } from '@infrastructure/persistence/migrations/v19ToV20';
 import { V20_TO_V21 } from '@infrastructure/persistence/migrations/v20ToV21';
 import { V22_TO_V23 } from '@infrastructure/persistence/migrations/v22ToV23';
 import { V23_TO_V24 } from '@infrastructure/persistence/migrations/v23ToV24';
+import { V27_TO_V28 } from '@infrastructure/persistence/migrations/v27ToV28';
 import { describe, expect, it } from 'vitest';
 import { runSteps, sampleSave, saveTestSimulation } from '../../../support/saveFixtures';
 import { MATERIALS } from '../../../support/soilFixtures';
@@ -65,6 +66,9 @@ function asVersion13(save: SaveGame): unknown {
     world: { ...save.world, colony: { nextAntId, ants, stores, waste, brood } },
   });
 }
+
+/** The upgrades' later additions (M2-08b, M3-02b). */
+const lastSteps = (raw: unknown) => V27_TO_V28.migrate(V23_TO_V24.migrate(raw));
 
 describe('V13_TO_V14', () => {
   it('is the step from version 13 to 14, and part of the chain', () => {
@@ -168,7 +172,7 @@ describe('V13_TO_V14', () => {
 
     // Schema 15's additions (M2-06) come from the next step of the chain.
     const parsed = parseSaveGame(
-      V23_TO_V24.migrate(
+      lastSteps(
         V22_TO_V23.migrate(
           V20_TO_V21.migrate(
             V19_TO_V20.migrate(V18_TO_V19.migrate(V14_TO_V15.migrate(V13_TO_V14.migrate(old)))),
@@ -197,7 +201,7 @@ describe('V13_TO_V14', () => {
 
   it('loads the old game: the queen is well, nobody has died, and it runs on', () => {
     const parsed = parseSaveGame(
-      V23_TO_V24.migrate(
+      lastSteps(
         V22_TO_V23.migrate(
           V20_TO_V21.migrate(
             V19_TO_V20.migrate(

@@ -100,18 +100,20 @@ function DigList({ model, controller }: { model: DigViewModel; controller: DigCo
           <li key={mark.id} className={styles.mark} data-kind="dig">
             <span>
               {t(mark.order === 1 ? 'directives.digMarks.now' : 'directives.digMarks.waiting', {
-                place: t(`directives.digMarks.place.${mark.purpose ?? 'plain'}`),
+                place: t(`directives.digMarks.place.${mark.upgrade ?? mark.purpose ?? 'plain'}`),
                 percent: formatInteger(mark.percentDug),
               })}
             </span>
-            <button
-              type="button"
-              className={styles.link}
-              title={t('directives.clearHint')}
-              onClick={() => controller.clear(mark.id)}
-            >
-              {t('directives.clear')}
-            </button>
+            {mark.upgrade === null && (
+              <button
+                type="button"
+                className={styles.link}
+                title={t('directives.clearHint')}
+                onClick={() => controller.clear(mark.id)}
+              >
+                {t('directives.clear')}
+              </button>
+            )}
           </li>
         ))}
       </ol>

@@ -35,6 +35,8 @@ export class ProjectWork implements Rule {
     const id = projects.building;
     if (id === null) return;
     const cost = upgradeCost(id);
+    // What is built of soil moves on with the ants' own trips (M3-02b).
+    if (cost.by !== 'surplus') return;
     // How far the workers' time would take it.
     let step = (colony.workers * UPGRADE_BALANCE.workShare * days) / cost.workerDays;
     step = Math.min(step, 1 - projects.progressOf(id));

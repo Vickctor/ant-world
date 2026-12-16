@@ -10,17 +10,18 @@ export const HU_UPGRADES = {
   surplusHint:
     'A készletnek az a része, ami a kolónia kb. tíz napi szükségletén felül van. Fejlesztés csak ebből épülhet, a kolónia a maga élelmét nem költi el.',
   intro:
-    'A fejlesztést a hangyák valósítják meg: a dolgozók idejének egy része és a többlet megy rá, amíg el nem készül. Egyszerre egy készül.',
+    'A fejlesztést a hangyák valósítják meg: a legtöbbre a dolgozók idejének egy része és a többlet megy rá, a földből épülőkre a fordulóik. Egyszerre egy készül.',
   area: {
     nest: 'Fészek és építmények',
     aphids: 'Levéltetű-gazdálkodás',
     workers: 'Dolgozók és fiókák',
     foraging: 'Gyűjtés és útvonalak',
   },
-  later: {
-    nest: 'A földből épülő kamrák az ásással jönnek.',
-  },
   cost: 'Anyag: {sugar} mg cukor, {protein} mg fehérje',
+  soil: {
+    carrying: 'Földből épül: a tetvekhez járó hangyák viszik, fordulónként egy golyót.',
+    digging: 'Az ásók ássák ki, a kijelölt kamrák után. Amíg nem játszol, az ásás áll.',
+  },
   state: {
     locked: 'Nyitja: „{stamp}” bélyeg',
     open: 'Elkezdhető',
@@ -55,6 +56,22 @@ export const HU_UPGRADES = {
       more: 'A levéltetveket gondozó hangyák a tetveket a növény új részeire, sőt új növényekre is áthordják, és ott is gondozzák őket. Az új telep kicsiben kezd, és nő, amíg a növény eltartja. Ha az első telepen kevés a tetű, a hangyák megvárják, amíg elég lesz. A mértékek becslések.',
       source:
         'Way, M. J. (1963): Mutualism between ants and honeydew-producing Homoptera. Annual Review of Entomology 8; Hölldobler, B. és Wilson, E. O. (1990): The Ants. Harvard University Press.',
+    },
+    aphidBarn: {
+      name: 'Tetűistálló',
+      short:
+        'A hangyák földből burkot építenek a pitypang szárán a levéltetvek köré. Az eső kevesebbet mos le közülük, és több mézharmat jut a kolóniának.',
+      more: 'A nagy esők a levéltetvek egy részét lemossák a növényről. Vannak hangyák, amelyek földből sátrat építenek a gondozott tetvek köré; a játékban a fekete kertihangya is megteszi. A burok minden fordulóval nő, és már félkészen is véd valamennyit. A mértékek becslések.',
+      source:
+        'Way, M. J. (1963): Mutualism between ants and honeydew-producing Homoptera. Annual Review of Entomology 8; von Berg, K. és mtsai (2008): Impact of abiotic factors on predator-prey interactions. Bulletin of Entomological Research 98.',
+    },
+    sunChamber: {
+      name: 'Napkamra',
+      short:
+        'A hangyák sekély kamrát ásnak a bejárat melletti lapos kő alá. Napos időben ott melegebb van, és gyorsabban kikelnek a bábok.',
+      more: 'A lapos kő napsütésben gyorsan felmelegszik, ezért a hangyák szívesen fészkelnek alatta. Egy kutatásban, ahol a fekete kertihangya is szerepelt, a fiókák a napsütötte kövek alatt fejlődtek a leggyorsabban. Nagy hőségben a túlmelegedett kő alól elköltöznek. Felhős időben a kamra olyan, mint a többi. A mértékek becslések.',
+      source:
+        'Characteristics of thermal processes in ant nests built under stones. Fragmenta entomologica (2021).',
     },
     strongRecruit: {
       name: 'Erősebb toborzás',

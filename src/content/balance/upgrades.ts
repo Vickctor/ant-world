@@ -4,6 +4,10 @@
  * its surplus as the work goes on, `workerDays` the work in worker-days at the reference
  * temperature; a stamp opens each. The numbers are estimates; M2-09 (ADR-0050) made the
  * protein a third of a mg, so a normal colony can make them in its first week.
+ *
+ * `by` says how it is made: from the `surplus` and the workers' time (`ProjectWork`), or of
+ * soil by the ants' own trips (M3-02b, ADR-0057): the aphids' tenders `carrying` it, or the
+ * diggers `digging`; those take no food.
  */
 export const UPGRADE_BALANCE = {
   /**
@@ -17,6 +21,7 @@ export const UPGRADE_BALANCE = {
   upgrades: {
     larvaFeast: {
       area: 'workers',
+      by: 'surplus',
       gate: 'firstWorker',
       cost: { sugar: 2, protein: 0.3 },
       workerDays: 3,
@@ -35,6 +40,7 @@ export const UPGRADE_BALANCE = {
     },
     queenCare: {
       area: 'workers',
+      by: 'surplus',
       gate: 'workers25',
       cost: { sugar: 2, protein: 0.3 },
       workerDays: 3,
@@ -47,6 +53,7 @@ export const UPGRADE_BALANCE = {
     },
     aphidColony: {
       area: 'aphids',
+      by: 'surplus',
       gate: 'aphids',
       cost: { sugar: 3, protein: 0 },
       workerDays: 4,
@@ -58,8 +65,42 @@ export const UPGRADE_BALANCE = {
       moveAphids: 6,
       keepAphids: 4,
     },
+    aphidBarn: {
+      area: 'aphids',
+      by: 'carrying',
+      gate: 'honeydew',
+      cost: { sugar: 0, protein: 0 },
+      workerDays: 0,
+      /**
+       * The loads of soil in the finished shell (estimate): a tender brings one on every trip
+       * out: 6–7 an hour from the starting colony, about 40 from fifty workers (40 aphids).
+       */
+      pellets: 60,
+      /** The share of the rain's loss (APHID_BALANCE.rainWashPerHour) it keeps off. */
+      shelter: 0.9,
+      /** How much more honeydew the sheltered aphids give (estimate). */
+      honeydewGain: 0.25,
+    },
+    sunChamber: {
+      area: 'nest',
+      by: 'digging',
+      gate: 'firstPupa',
+      cost: { sugar: 0, protein: 0 },
+      workerDays: 0,
+      /**
+       * How much warmer than the rest of the nest the chamber under the stone is, by the
+       * weather (°C, estimate): the rocks over ant nests were about 5 °C above the air at
+       * midday. In a heat wave the ants leave an overheated stone, so it gives nothing then.
+       */
+      warmerC: { clear: 5, overcast: 0, rain: 0, drought: 4, heat: 0 },
+      /** The weather in which the pupae do not lie there. */
+      leftIn: 'heat',
+      /** The way dug to it from the entrance shaft: its length and its soil (voxels). */
+      way: { gapVoxels: 17, voxels: 150 },
+    },
     strongRecruit: {
       area: 'foraging',
+      by: 'surplus',
       gate: 'insect',
       cost: { sugar: 4, protein: 0 },
       workerDays: 4,

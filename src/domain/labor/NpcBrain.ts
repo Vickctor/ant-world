@@ -24,6 +24,7 @@ import {
   TASK_TEND,
 } from './AntAgents';
 import { AphidCarrying } from './brain/AphidCarrying';
+import { BarnBuilding } from './brain/BarnBuilding';
 import type { BrainBalance, BrainContext } from './brain/BrainContext';
 import { BrainKit } from './brain/BrainKit';
 import { BroodCarrying } from './brain/BroodCarrying';
@@ -109,7 +110,8 @@ export class NpcBrain {
     this.#lounging = new Lounging(kit, allocator);
     this.#foraging = new Foraging({ kit, allocator, planner, ops, surface });
     const aphidCarrying = new AphidCarrying(kit, parts.aphidMove, planner);
-    this.#tending = new Tending({ kit, allocator, planner, ops, carrying: aphidCarrying });
+    const barn = new BarnBuilding(kit);
+    this.#tending = new Tending({ kit, allocator, planner, ops, carrying: aphidCarrying, barn });
     this.#cleaning = new Cleaning({ kit, allocator, ops, trips });
     const dig = parts.dig ?? null;
     this.#digging = dig ? new Digging({ kit, allocator, ops, trips, ...dig }) : null;
@@ -138,6 +140,7 @@ export class NpcBrain {
       delivery,
       this.#tending,
       aphidCarrying,
+      barn,
       this.#cleaning,
       ...(this.#digging ? [this.#digging] : []),
       this.#nursing,
@@ -240,7 +243,7 @@ export class NpcBrain {
     agents.tripStart[i] = ctx.simMs;
     if (job.kind === 'tendAphids') {
       agents.task[i] = TASK_TEND;
-      this.#tending.goToAphids(i);
+      this.#tending.setOut(i, ctx);
     } else if (job.kind === 'cleanNest') {
       agents.task[i] = TASK_CLEAN;
       this.#cleaning.goToWaste(i, ctx);

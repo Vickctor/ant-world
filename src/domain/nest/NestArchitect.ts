@@ -40,13 +40,17 @@ export class NestArchitect {
   readonly #materials: SoilMaterialTable;
   readonly #rules: ChamberRules;
   readonly #limits: ArchitectLimits;
+  readonly #reserved: ChamberBox | null;
 
   constructor(parts: {
     readonly grid: VoxelGridView;
     readonly materials: SoilMaterialTable;
     readonly rules: ChamberRules;
     readonly limits: ArchitectLimits;
+    /** A place kept free for an upgrade's chamber (M3-02b). */
+    readonly reserved?: ChamberBox | null;
   }) {
+    this.#reserved = parts.reserved ?? null;
     this.#grid = parts.grid;
     this.#materials = parts.materials;
     this.#rules = parts.rules;
@@ -82,14 +86,8 @@ export class NestArchitect {
   /** Whether another mark lies within the wall of `box`. */
   #nearMark(digging: NestDigging, box: ChamberBox): boolean {
     const wall = this.#rules.wallVoxels;
-    for (const mark of digging.marks) {
-      const apart =
-        mark.x0 > box.x1 + wall ||
-        mark.x1 < box.x0 - wall ||
-        mark.y0 > box.y1 + wall ||
-        mark.y1 < box.y0 - wall;
-      if (!apart) return true;
-    }
+    if (this.#reserved && !apart(this.#reserved, box, wall)) return true;
+    for (const mark of digging.marks) if (!apart(mark, box, wall)) return true;
     return false;
   }
 
@@ -130,6 +128,11 @@ export class NestArchitect {
     }
     return cells > 0 ? stone / cells : 1;
   }
+}
+
+/** Whether at least `wall` voxels of soil lie between the two rectangles. */
+function apart(a: ChamberBox, b: ChamberBox, wall: number): boolean {
+  return a.x0 > b.x1 + wall || a.x1 < b.x0 - wall || a.y0 > b.y1 + wall || a.y1 < b.y0 - wall;
 }
 
 /** Chambers marked and not dug yet: each will be a zone. */

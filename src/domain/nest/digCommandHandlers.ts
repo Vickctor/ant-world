@@ -4,6 +4,7 @@ import type { SimState } from '../sim/SimState';
 import type { EntranceMound } from '../world/EntranceMound';
 import { CHAMBER_PURPOSES } from '../world/Zone';
 import type { NestArchitect } from './NestArchitect';
+import { isSunBox } from './SunChamber';
 
 /** What a dig mark may be (content/balance/labor.ts `dig.marks`), in voxels. */
 export interface DigMarkRules {
@@ -67,7 +68,10 @@ export function digCommandHandlers(
     ClearDigMark: {
       validate(state, command) {
         if (!Number.isInteger(command.markId)) return 'invalid-value';
-        return state.digging?.byId(command.markId) ? null : 'not-found';
+        const mark = state.digging?.byId(command.markId);
+        if (!mark) return 'not-found';
+        // The sun chamber belongs to its upgrade (M3-02b): it is not the player's to take away.
+        return isSunBox(mark) ? 'no-change' : null;
       },
       apply(state, command) {
         state.digging?.remove(command.markId);

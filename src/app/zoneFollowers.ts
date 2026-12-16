@@ -6,6 +6,7 @@ import { addZoneCells, type MoistureRules } from '@domain/climate/MoistureRules'
 import { BroodChambers } from '@domain/colony/BroodChambers';
 import { StoreRoom } from '@domain/colony/StoreRoom';
 import { NestArchitect } from '@domain/nest/NestArchitect';
+import { SUN_BOX } from '@domain/nest/SunChamber';
 import type { SoilMaterialTable } from '@domain/soil/SoilMaterial';
 import type { VoxelGridView } from '@domain/soil/VoxelGrid';
 import type { NestZones } from '@domain/world/NestZones';
@@ -79,5 +80,6 @@ export function nestArchitect(grid: VoxelGridView, materials: SoilMaterialTable)
       roofVoxels: marks.roofVoxels,
       depthVoxels: NEST_SLICE.chamberDepthVoxels,
     },
+    reserved: SUN_BOX,
   });
 }

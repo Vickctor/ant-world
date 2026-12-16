@@ -27,6 +27,12 @@ export const APHID_BALANCE = {
   /** Tending ants per aphid: 0.09–0.19 at Lasius niger's aphid colonies. */
   antsPerAphid: 0.15,
   /**
+   * The share of the aphids an hour of rain washes off their stalk (M3-02b, ADR-0057,
+   * estimate): a shower of two hours, as the garden's are, takes about 28% of them. Rain
+   * knocked 57% of the aphids off wheat shoots and 25% off the ears (von Berg et al. 2008).
+   */
+  rainWashPerHour: 0.15,
+  /**
    * The aphids are brought up to whole slots of garden time, like the garden's food: the
    * same garden whatever moment within a slot a step falls on.
    */
