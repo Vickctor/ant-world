@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="260" height="64" viewBox="0 0 260 64" role="img" aria-label="Játék indítása">
+  <rect x="1.5" y="1.5" width="257" height="61" rx="10" fill="#4f6b3a" stroke="#2c241b" stroke-width="3"/>
+  <path d="M30 18v28l24-14z" fill="#f4ecd8"/>
+  <text x="70" y="40" font-family="Georgia, 'Times New Roman', serif" font-size="23" font-weight="700" fill="#f4ecd8">Játék indítása</text>
+</svg>

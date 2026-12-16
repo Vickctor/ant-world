@@ -67,6 +67,7 @@ Olvasd el munka előtt:
 | `pnpm balance` | Egy nyári hét módonként, három seeddel, a napi létszám- és fehérjegörbével (`tools/balance.ts`, ADR-0050); kb. egy perc |
 | `pnpm test:perf` | Helyi renderelési mérés a telepített Chrome-mal, valódi GPU-n (`tests/perf`, ADR-0007, ADR-0014); a CI-ban nem fut |
 | `pnpm build` | Éles build |
+| `pnpm build:pages` | Build a GitHub Pages alcímére (`/ant-world/`); a közzététel a `main` zöld CI-ja után magától fut (ADR-0058) |
 | `pnpm check` | Lint + typecheck + test + assets:check + build egyben, PR előtt |
 | `pnpm assets:doctor` | A Blender és a pipeline füsttesztje (Blender 5.3: `brew install --cask blender`) |
 | `pnpm assets:gen [id…]` | Recept → nyers kimenet, előnézet, manifest (Blenderrel); azonosító nélkül az elavultak |

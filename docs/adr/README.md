@@ -60,6 +60,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0054](0054-foldkupac.md) | Földkupac: a hordott föld emeli a felszínt (mentve, séma 26), a lejtő a nyugalmi szög alatt, kráter a bejárat körül, a friss golyók egyenként látszanak | Elfogadva (M3-01b) |
 | [0055](0055-feszekepitesz-es-kamrajeloles.md) | Fészeképítész és kamrajelölés: cél + kattintás, indokolt elutasítás (stabilitás a talaj fesztávából), a kiásott kamra zóna lesz (séma 27) | Elfogadva (M3-02) |
 | [0056](0056-kamrak-ferohelye-es-adatlapja.md) | A kamrák férőhelye és adatlapja: zsúfolt fiókakamra lassítja a petézést, a készletkamra valódi korlát, a közelebbi kamra telik előbb | Elfogadva (M3-02c) |
+| [0058](0058-kozzetetel-github-pagesen.md) | Közzététel GitHub Pagesen: a `main` zöld CI-ja után magától, visszaállás helyett javított verzióval | Elfogadva |
 
 ## Sablon
 
