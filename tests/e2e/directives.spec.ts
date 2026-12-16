@@ -30,9 +30,9 @@ test('the panel splits the work and marks the garden', async ({ page }) => {
   await page.getByTestId('crew-more-forage').click();
   await expect(count('forage')).toHaveText('3');
   await expect(free).toHaveAttribute('data-count', '1');
-  // The slider stops where the free ones run out, and the arrows with it.
-  await page.getByTestId('work-share-forage').focus();
-  await page.keyboard.press('End');
+  // The arrows stop where the free ones run out; there is no slider beside them.
+  await expect(page.getByTestId('work-share-forage')).toHaveCount(0);
+  await page.getByTestId('crew-more-forage').click({ modifiers: ['Shift'] });
   await expect(count('forage')).toHaveText('4');
   await expect(free).toHaveAttribute('data-count', '0');
   await expect(page.getByTestId('crew-more-tend')).toBeDisabled();
@@ -41,6 +41,18 @@ test('the panel splits the work and marks the garden', async ({ page }) => {
   await page.getByTestId('crew-less-nurse').click();
   await expect(count('nurse')).toHaveText('3');
   await expect(free).toHaveAttribute('data-count', '1');
+
+  // The other way, from the settings (MS-01c): sliders in percent, without arrows.
+  await page.getByTestId('settings-open').click();
+  await page.getByTestId('settings-crew-unit-percent').click();
+  await page.getByTestId('settings-open').click();
+  await expect(page.getByTestId('crew-more-forage')).toHaveCount(0);
+  await expect(count('forage')).toHaveText('33%');
+  await page.getByTestId('work-share-forage').focus();
+  await page.keyboard.press('End');
+  await expect(count('forage')).toHaveText('42%');
+  await expect(free).toHaveAttribute('data-count', '0');
+  await expect(count('nurse')).toHaveText('25%');
 
   // A gather mark where the garden is clicked, in the middle of the view.
   await page.getByTestId('mark-tool-gather').click();

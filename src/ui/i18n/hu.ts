@@ -91,13 +91,13 @@ export const hu = {
     notes: 'Döntési jegyzetek',
     notesHint:
       'A napló néha megkérdezi, mit tegyenek a hangyák, ha eső közeleg, kevés a fehérje vagy sok a hulladék. Ehhez a géphez tartozik.',
-    crewUnit: 'A munkamegosztás kijelzése',
+    crewUnit: 'A munkamegosztás állítása',
     crewUnitName: {
-      count: 'darabszám',
-      percent: 'százalék',
+      count: 'nyilak, darabszám',
+      percent: 'csúszka, százalék',
     },
     crewUnitHint:
-      'Beosztani mindig egész hangyákat lehet; a százalék azt mutatja, a kolónia hányad része végzi a munkát. Ehhez a géphez tartozik.',
+      'Nyilakkal hangyánként osztasz be, csúszkával a kolónia százalékában. Mindkettő csak a szabad hangyákból vesz el. Ehhez a géphez tartozik.',
     quality: 'Minőség',
     qualityHint: 'Ehhez a géphez tartozik, nem a kolóniához.',
     tier: {
