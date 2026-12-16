@@ -69,6 +69,8 @@ export interface LaborWorld {
   readonly rally?: boolean;
   /** A meter is urgent (M2-07f): the reserve goes out for this work. */
   readonly help?: HelpKind | null;
+  /** There is a marked place to dig (M3-01): without one the diggers rest in the nest. */
+  readonly digging?: boolean;
   /** Biological time now (ms), for the workers' ages; 0 without it. */
   readonly bioMs?: number;
 }

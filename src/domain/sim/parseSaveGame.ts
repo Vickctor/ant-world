@@ -2,6 +2,7 @@ import type { RngState } from '../core/Rng';
 import { DIFFICULTY_IDS } from '../difficulty/DifficultyPolicy';
 import { parseChronicle } from '../journal/parseSavedChronicle';
 import { isShareTable } from '../labor/WorkShares';
+import { parseDigging } from '../nest/parseSavedDigging';
 import { parseShift } from '../notes/parseSavedShift';
 import { parseProgress } from '../progress/parseSavedProgress';
 import { AIR, type SoilMaterialTable } from '../soil/SoilMaterial';
@@ -51,6 +52,7 @@ export function parseSaveGame(raw: unknown, materials: SoilMaterialTable): SaveG
       labor: parseLabor(world.labor),
       aphids: parseAphids(world.aphids),
       marks: parseMarks(world.marks),
+      digging: parseDigging(world.digging),
       weather: parseWeather(world.weather),
       moisture: parseMoisture(world.moisture),
       day: parseDay(world.day),

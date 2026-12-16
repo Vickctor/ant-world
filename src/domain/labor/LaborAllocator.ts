@@ -6,7 +6,7 @@ import { MS_PER_DAY } from '../core/units';
 import type { SpeciesProfile } from '../species/SpeciesProfile';
 import type { FoodItem } from '../world/FoodItem';
 import type { AntAgents } from './AntAgents';
-import { TASK_CLEAN, TASK_HAUL, TASK_SCOUT, TASK_TEND } from './AntAgents';
+import { TASK_CLEAN, TASK_DIG, TASK_HAUL, TASK_SCOUT, TASK_TEND, TASKS } from './AntAgents';
 import { CrewPlan } from './CrewPlan';
 import type { Job, JobBoard } from './JobBoard';
 import type { AllocationBalance, AntWhereabouts, LaborWorld, PlantPlace } from './laborWorld';
@@ -21,6 +21,16 @@ export const CHOICE_SCOUT = 1;
 export const CHOICE_JOB = 2;
 /** Nurse the young and the queen (M2-02). */
 export const CHOICE_NURSE = 3;
+
+/** The work an ant out on each task counts for, by task code; −1 for none (scouts apart). */
+const WORK_OF_TASK = ((): Int8Array => {
+  const table = new Int8Array(TASKS.length).fill(-1);
+  table[TASK_HAUL] = WORK_INDEX.forage;
+  table[TASK_TEND] = WORK_INDEX.tend;
+  table[TASK_CLEAN] = WORK_INDEX.clean;
+  table[TASK_DIG] = WORK_INDEX.dig;
+  return table;
+})();
 export type Choice =
   typeof CHOICE_NEST | typeof CHOICE_SCOUT | typeof CHOICE_JOB | typeof CHOICE_NURSE;
 
@@ -109,6 +119,7 @@ export class LaborAllocator {
       sheltering: world.sheltering ?? false,
       help: world.help ?? null,
       rally: world.rally ?? false,
+      digging: world.digging ?? false,
     });
     return plan;
   }
@@ -275,6 +286,10 @@ export class LaborAllocator {
     } else if (job.kind === 'cleanNest') {
       at = this.#midden;
       this.#jobDemand = 1 + this.dirtiness(colony);
+    } else if (job.kind === 'dig') {
+      // In the nest, its soil carried out to the entrance (M3-01).
+      at = this.#entrance;
+      this.#jobDemand = 1;
     } else {
       const item = world.food.byId(job.target);
       at = item && !item.spoiled && !item.eaten ? item : null;
@@ -300,16 +315,12 @@ export class LaborAllocator {
   #countOut(agents: AntAgents, i: number): void {
     this.#out.fill(0);
     let scouts = 0;
-    const forage = WORK_INDEX.forage;
-    const tend = WORK_INDEX.tend;
-    const clean = WORK_INDEX.clean;
     for (let j = 0; j < agents.count; j++) {
       if (j === i) continue;
-      const task = agents.task[j];
+      const task = agents.task[j] ?? -1;
       if (task === TASK_SCOUT) scouts++;
-      else if (task === TASK_HAUL) this.#out[forage] = (this.#out[forage] ?? 0) + 1;
-      else if (task === TASK_TEND) this.#out[tend] = (this.#out[tend] ?? 0) + 1;
-      else if (task === TASK_CLEAN) this.#out[clean] = (this.#out[clean] ?? 0) + 1;
+      const work = WORK_OF_TASK[task] ?? -1;
+      if (work >= 0) this.#out[work] = (this.#out[work] ?? 0) + 1;
     }
     this.#scouts = scouts;
   }

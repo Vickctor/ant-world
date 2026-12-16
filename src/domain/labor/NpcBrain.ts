@@ -15,6 +15,7 @@ import {
   STEP_WANDER,
   STEPS,
   TASK_CLEAN,
+  TASK_DIG,
   TASK_HAUL,
   TASK_NEST,
   TASK_NURSE,
@@ -27,6 +28,7 @@ import { BrainKit } from './brain/BrainKit';
 import { BroodCarrying } from './brain/BroodCarrying';
 import { Cleaning } from './brain/Cleaning';
 import { Delivery } from './brain/Delivery';
+import { Digging, type DigSite } from './brain/Digging';
 import type { Errand } from './brain/Errand';
 import { Farewell } from './brain/Farewell';
 import { Foraging } from './brain/Foraging';
@@ -36,7 +38,7 @@ import { Nursing } from './brain/Nursing';
 import { Scouting } from './brain/Scouting';
 import { Tending } from './brain/Tending';
 import type { DemandPlanner } from './DemandPlanner';
-import type { JobBoard } from './JobBoard';
+import type { Job, JobBoard } from './JobBoard';
 import { CHOICE_JOB, CHOICE_NURSE, CHOICE_SCOUT, type LaborAllocator } from './LaborAllocator';
 import type { AntWhereabouts } from './laborWorld';
 import type { TripStats } from './TripStats';
@@ -57,13 +59,16 @@ export interface NpcBrainParts {
   readonly rng: Rng;
   /** The aphids the tenders carry to a new plant (M2-08c). */
   readonly aphidMove: AphidMove;
+  /** The front of the player's marked digging, and a pellet's volume (M3-01); null: none. */
+  readonly dig?: { readonly site: DigSite; readonly pelletMm3: number } | null;
 }
 
 /**
  * The colony's ants' minds (docs/ARCHITECTURE.md "NPC-hangyák", the `NpcBrain` strategy): a
  * four-state machine (idle, moving, working, resting) that hands each step to its task's
  * errand (`brain/`, M2-02b). An idle ant asks the allocator what to do: stay in and wander the
- * chambers, scout the garden, haul a job's food home, tend aphids, clean the nest or nurse.
+ * chambers, scout the garden, haul a job's food home, tend aphids, clean the nest, dig the
+ * player's marks (M3-01) or nurse.
  * The ants change the world only through `WorldOps`, and keep to the player's directives
  * (M1-08). A very old ant of a game where nobody dies leaves the garden instead (M2-03).
  *
@@ -78,6 +83,7 @@ export class NpcBrain {
   readonly #foraging: Foraging;
   readonly #tending: Tending;
   readonly #cleaning: Cleaning;
+  readonly #digging: Digging | null;
   readonly #nursing: Nursing;
   readonly #farewell: Farewell;
   readonly #ops: WorldOps;
@@ -96,6 +102,10 @@ export class NpcBrain {
     const aphidCarrying = new AphidCarrying(kit, parts.aphidMove, planner);
     this.#tending = new Tending({ kit, allocator, planner, ops, carrying: aphidCarrying });
     this.#cleaning = new Cleaning({ kit, allocator, ops, trips });
+    const dig = parts.dig ?? null;
+    this.#digging = dig
+      ? new Digging({ kit, allocator, ops, trips, site: dig.site, pelletMm3: dig.pelletMm3 })
+      : null;
     const carrying = new BroodCarrying(kit);
     this.#nursing = new Nursing(kit, allocator, carrying);
     this.#farewell = new Farewell(kit);
@@ -122,6 +132,7 @@ export class NpcBrain {
       this.#tending,
       aphidCarrying,
       this.#cleaning,
+      ...(this.#digging ? [this.#digging] : []),
       this.#nursing,
       carrying,
       this.#farewell,
@@ -201,19 +212,7 @@ export class NpcBrain {
     const choice = this.#allocator.choose(agents, i, where, ctx.colony, kit.jobs, ctx, ctx.bioMs);
     const job = this.#allocator.chosen;
     if (choice === CHOICE_JOB && job) {
-      agents.job[i] = job.id;
-      agents.item[i] = job.target;
-      agents.tripStart[i] = ctx.simMs;
-      if (job.kind === 'tendAphids') {
-        agents.task[i] = TASK_TEND;
-        this.#tending.goToAphids(i);
-      } else if (job.kind === 'cleanNest') {
-        agents.task[i] = TASK_CLEAN;
-        this.#cleaning.goToWaste(i, ctx);
-      } else {
-        agents.task[i] = TASK_HAUL;
-        this.#foraging.goToFood(i, ctx);
-      }
+      this.#takeJob(i, job, ctx);
     } else if (choice === CHOICE_NURSE && this.#nursing.start(i, ctx)) {
       agents.task[i] = TASK_NURSE;
     } else if (choice === CHOICE_SCOUT) {
@@ -222,6 +221,28 @@ export class NpcBrain {
     } else {
       agents.task[i] = TASK_NEST;
       kit.wander(i, kit.places.home);
+    }
+  }
+
+  /** Ant `i` takes a place on `job` and sets off on its errand. */
+  #takeJob(i: number, job: Job, ctx: BrainContext): void {
+    const kit = this.#kit;
+    const agents = kit.agents;
+    agents.job[i] = job.id;
+    agents.item[i] = job.target;
+    agents.tripStart[i] = ctx.simMs;
+    if (job.kind === 'tendAphids') {
+      agents.task[i] = TASK_TEND;
+      this.#tending.goToAphids(i);
+    } else if (job.kind === 'cleanNest') {
+      agents.task[i] = TASK_CLEAN;
+      this.#cleaning.goToWaste(i, ctx);
+    } else if (job.kind === 'dig') {
+      agents.task[i] = TASK_DIG;
+      if (!this.#digging?.goToFront(i)) kit.abort(i);
+    } else {
+      agents.task[i] = TASK_HAUL;
+      this.#foraging.goToFood(i, ctx);
     }
   }
 

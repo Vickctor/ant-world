@@ -7,6 +7,7 @@ import type { AphidTending } from '../../world/AphidSystem';
 import type { SurfaceFood } from '../../world/SurfaceFood';
 import type { ColonyLabor } from '../ColonyLabor';
 import type { CrewPlan } from '../CrewPlan';
+import { hasDigWork } from '../digWork';
 import { helpOf } from '../helpOf';
 import type { LaborAllocator } from '../LaborAllocator';
 import type { DirectiveView, Pacer } from '../LaborSystems';
@@ -150,6 +151,7 @@ export class ThroughputLabor implements SimSystem, AphidTending {
     world.outsideShare = state.day?.outsideShare ?? 1;
     world.rally = this.#parts.directives?.rally(state) ?? false;
     world.help = helpOf(state.chronicle.gauges);
+    world.digging = hasDigWork(state);
     return this.#parts.allocator.crewPlan(colony, world);
   }
 

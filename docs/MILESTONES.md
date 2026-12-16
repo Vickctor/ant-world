@@ -479,9 +479,15 @@ A kert, a kolónia és az irányítás egy előre kiásott fészekkel készül e
   - Elfogadás: viselkedésváltozás nincs; négy rögzített futás (élő, távollét, 300 hangya, ásás) állapot-hashe és mentése bitre egyezik a lépés előttivel.
   - Kipróbálás: a játék ugyanúgy fut, mint előtte.
   - Eredmény: 10 fájlból 21 régi méretkivétel tűnt el (a listán 26 maradt, a navigáción és a talajon kívül). Új kis fájlok: `antMotion.ts` (a hangya mozgásának vektormatekja) és `surfaceNetsCell.ts` (a hálózó cellánkénti része); a `Locomotion` 394 sorról 314-re fogyott. Az állapot-hash, a mentés és a talajháló hashe bitre egyezik a lépés előttivel.
-- [ ] **M3-01 Ásás és földkupac** · `m3-01-digging`
-  - `WorldOps.dig` és `deposit`, földgolyó cipelése a felszínre, kráterszerű kupac (`SurfaceTerrain.raise`, `GranularSettler`), `dig` klip, újrahálózás ásás közben.
-  - Kipróbálás: debug-paranccsal kijelölsz egy helyet, a hangyák kiássák, és a bejárat körül nő a kupac.
+- [x] **M3-01 Ásás a kijelölt helyen** · `m3-01-digging`
+  - A tulajdonos döntései (2026-12-16) szerint kettébontva. A játékos a szeletben húzással jelöl ki ásnivaló területeket (több is lehet, sorban ássák, a listából törölhetők); egy új, hetedik arány, az „Ásás” (alapértéke 5%) adja meg, a kolónia mekkora része ás. Kijelölt hely nélkül az ásók pihennek.
+  - `WorldOps.dig`: valódi, kb. 1 mm-es földgolyók, egy 2 mm-es voxel sok forduló; a golyó a rágóban látszik; `dig` klip. A tempó valósághű: egy kb. 20 × 10 voxeles kamra 3–5 ásóval 1–2 nap. A terület a legközelebbi meglévő üregtől halad, és a metszetsíkhoz ér. Újrahálózás és helyi navigációs frissítés ásás közben.
+  - A golyókat a bejárathoz viszik; a térfogatuk mentett kupackészletbe kerül (`WorldOps.deposit`), amiből az M3-01b emeli a talajt.
+  - Kipróbálás: a szeletben kihúzol egy területet, felhúzod az ásás arányát, és a hangyák golyónként kiássák; a kártyájukon látszik, hogy ásnak, illetve földet visznek.
+  - Eredmény (ADR-0053): `NestDigging` (mentve, séma 25), `DigPlan`, `Digging` errand, `MarkDig` / `ClearDigMark`, az „Ásás a fészekben” panelrész és a `DigMarkView` keret. Mért tempó: egy ásó kb. 34 s-onként hoz ki egy golyót, így egy 20 × 10 × 4 voxeles kamra 4 ásóval kb. 28 óra. Kijelölés nélkül az ásók a tartalékkal pihennek (`WorkShares.quotasIdleDig`), így a játék és a kalibráció ugyanaz, mint előtte. Külön `dig` animációs klip nem készült: a hangya a meglévő mozdulatokkal ás, a golyó földszínű a rágójában.
+- [ ] **M3-01b Földkupac** · `m3-01b-mound`
+  - A kupackészletből kráterszerű kupac a bejárat körül: `SurfaceTerrain.raise`, `GranularSettler` (a lejtő a nyugalmi szög alatt, a térfogat megmarad), a felszín magassága mentve, a felszíni háló helyben frissül, a fű eltűnik a kupac alól, a hangyák a kupacon járnak.
+  - Kipróbálás: ásás után a bejárat körül nő a kupac, és a hangyák átmásznak rajta.
 - [ ] **M3-02 Fészeképítész és kamrajelölés** · `m3-02-architect`
   - `NestArchitect`, `DigPlan`, `StabilityRule` mint korlát; `MarkChamber` (fiókakamra, készletkamra); az új járatokból és kamrákból zónák lesznek.
   - Elfogadás: az invariánsok tesztje zöld (összefüggő, stabil, minden üreg a metszetsíkhoz ér); a jelölt kamra a jelöléshez közel készül el.

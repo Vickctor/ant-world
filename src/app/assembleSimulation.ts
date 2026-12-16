@@ -1,5 +1,6 @@
 import { LocalSimulationPort } from '@application/LocalSimulationPort';
 import type { LossesParts } from '@application/queries/colonyAnswers';
+import { DiggingAnswers } from '@application/queries/DiggingAnswers';
 import { UpgradeAnswers } from '@application/queries/upgradeAnswers';
 import type { SnapshotBuffer } from '@application/SnapshotBuffer';
 import { APHID_BALANCE } from '@content/balance/aphids';
@@ -40,6 +41,7 @@ import { JOURNAL_COMMAND_HANDLERS } from '@domain/journal/journalCommandHandlers
 import { ReserveCount } from '@domain/labor/ReserveCount';
 import { WorkShares } from '@domain/labor/WorkShares';
 import { WORK_SHARE_COMMAND_HANDLERS } from '@domain/labor/workShareCommandHandlers';
+import { digCommandHandlers } from '@domain/nest/digCommandHandlers';
 import { DirectiveLens } from '@domain/notes/DirectiveLens';
 import { NoteOccasions } from '@domain/notes/NoteOccasions';
 import { noteCommandHandlers } from '@domain/notes/noteCommandHandlers';
@@ -81,7 +83,7 @@ import { FoodSystem } from '@domain/world/FoodSystem';
 import { foodCommandHandlers } from '@domain/world/foodCommandHandlers';
 import { markCommandHandlers } from '@domain/world/markCommandHandlers';
 import type { Zone } from '@domain/world/Zone';
-import type { ColonyWork } from './colonyLabor';
+import { type ColonyWork, PELLET_MM3 } from './colonyLabor';
 import type { RestoredWorld } from './restoreWorld';
 
 /** The simulation and its port, put together (M2-02b: apart from `GameContainer`). */
@@ -152,8 +154,20 @@ export function assembleSimulation(inputs: SimulationInputs): AssembledSimulatio
     losses: lossesParts(world.difficulty),
     observationDay: (worldMs) => dealer.dayOf(worldMs),
     upgrades: new UpgradeAnswers(surplusLedger(world)),
+    digging: diggingAnswers(world, work),
   });
   return { simulation, port };
+}
+
+/** The player's marked digging, for the panel and the slice's outlines (M3-01). */
+function diggingAnswers(world: RestoredWorld, work: ColonyWork): DiggingAnswers {
+  return new DiggingAnswers({
+    digging: world.digging,
+    plan: work.dig,
+    grid: world.nest,
+    depthVoxels: NEST_SLICE.chamberDepthVoxels,
+    pelletMm3: PELLET_MM3,
+  });
 }
 
 /** What the colony keeps back of its stores; only the rest goes into upgrades (M2-08). */
@@ -309,6 +323,7 @@ function commandHandlers(
     ...DAY_COMMAND_HANDLERS,
     ...WORK_SHARE_COMMAND_HANDLERS,
     ...noteCommandHandlers(occasions, NOTES_BALANCE.shift.maxMs),
+    ...digCommandHandlers(LABOR_BALANCE.dig.marks),
     ...markCommandHandlers(DIRECTIVES_BALANCE.marks, {
       halfMm: GARDEN_PATCH.sizeMm / 2,
       entrance: GARDEN_PATCH.entrance,

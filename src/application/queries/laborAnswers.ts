@@ -1,4 +1,11 @@
-import { TASK_CLEAN, TASK_HAUL, TASK_NURSE, TASK_SCOUT, TASK_TEND } from '@domain/labor/AntAgents';
+import {
+  TASK_CLEAN,
+  TASK_DIG,
+  TASK_HAUL,
+  TASK_NURSE,
+  TASK_SCOUT,
+  TASK_TEND,
+} from '@domain/labor/AntAgents';
 import type { ColonyLabor } from '@domain/labor/ColonyLabor';
 import { JOB_KINDS, type JobKind } from '@domain/labor/WorkKind';
 import type { AphidColonies } from '@domain/world/AphidColony';
@@ -26,6 +33,7 @@ export function laborInfo(labor: ColonyLabor, food: SurfaceFood | null): LaborIn
     haulers: agents.countTask(TASK_HAUL),
     tenders: agents.countTask(TASK_TEND),
     cleaners: agents.countTask(TASK_CLEAN),
+    diggers: agents.countTask(TASK_DIG),
     carrying,
     workers,
     nurses: agents.countTask(TASK_NURSE),

@@ -12,7 +12,8 @@ export const LABOR_BALANCE = {
    * colony's workers are inactive at a time, and they stand in for the active ones:
    * Charbonneau et al. 2017).
    */
-  crew: { forage: 15, tend: 10, clean: 5, scout: 5, nurse: 35, reserve: 30 },
+  // Digging (M3-01, the owner's choice): 5% from the reserve; with nothing marked they rest.
+  crew: { forage: 15, tend: 10, clean: 5, dig: 5, scout: 5, nurse: 35, reserve: 25 },
   scout: {
     /**
      * How near a scout comes to food before it notices it (antennae and smell). Scouts find
@@ -90,6 +91,24 @@ export const LABOR_BALANCE = {
     /** Picking a load up in the store chamber, and dropping it on the midden. */
     pickMs: 6_000,
     dumpMs: 4_000,
+  },
+  /**
+   * Digging the player's marks (M3-01, the owner's choices): real pellets, about 1 mm across
+   * (Lasius workers carry soil pellets about the size of their head; estimate), so a 2 mm voxel
+   * is about 15 of them; each is carried out to the entrance. The tempo is the real one: a
+   * chamber of about 20 × 10 voxels takes 3–5 diggers 1–2 days (the scenario test measures it).
+   */
+  dig: {
+    pelletMm: 1,
+    /** At most this many dig at once. */
+    maxSlots: 12,
+    /** Loosening one pellet at the front, and dropping it by the entrance. */
+    digMs: 12_000,
+    dropMs: 2_000,
+    /** The pellets fall in a ring around the entrance (mm). */
+    ringMm: [6, 16],
+    /** The player's marks: how many, how big, and the rows of roof they leave (voxels). */
+    marks: { maxMarks: 6, maxAreaVoxels: 1_200, roofVoxels: 3 },
   },
   /**
    * Nursing the young and the queen (M2-02, ADR-0032): the youngest workers do it. How many

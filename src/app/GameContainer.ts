@@ -65,6 +65,8 @@ export class GameContainer {
   /** The player's directives: the work split and the garden's marks (M1-08). */
   readonly directives: ColonyController;
   readonly directivesPresenter: DirectivesPresenter;
+  /** The dig tool and the marks dug (M3-01). */
+  readonly digging: Presenters['digging'];
   /** The upgrades panel (M2-08). */
   readonly upgrades: UpgradesPresenter;
   /** The news of the ants the player knew (M2-03). */
@@ -114,8 +116,7 @@ export class GameContainer {
     this.loop = timing.loop;
     this.saves = saveService(port, timing, platform);
     const presenters = assemblePresenters(port, this.views, platform, this.catchUp.gaps);
-    this.savesPage = savesPage(this.saves, platform, resume);
-    if (this.savesPage) presenters.scheduler.add(this.savesPage.presenter);
+    this.savesPage = savesPage(this.saves, platform, resume, presenters.scheduler);
     this.catchUpPresenter = presenters.catchUp;
     this.#presenters = presenters.scheduler;
     this.hud = presenters.hud;
@@ -124,6 +125,7 @@ export class GameContainer {
     this.antCard = presenters.antCard;
     this.directives = presenters.directives;
     this.directivesPresenter = presenters.directivesPresenter;
+    this.digging = presenters.digging;
     this.upgrades = presenters.upgrades;
     this.settings = presenters.settings;
     this.settingsPresenter = presenters.settingsPresenter;
@@ -151,6 +153,7 @@ export class GameContainer {
     this.loop.stop();
     this.#stopRefreshing();
     this.directivesPresenter.dispose();
+    this.digging.presenter.dispose();
     this.departures.dispose();
   }
 
@@ -192,6 +195,8 @@ function colonyWork(
     snapshots,
     shares: world.shares,
     marks: world.marks,
+    digging: world.digging,
+    materials: world.materials,
     capacity: world.capacity,
     pacer: new PrivationPace(MORTALITY_BALANCE, world.difficulty),
     tasting: world.progress,
@@ -263,10 +268,11 @@ function savesPage(
   saves: SaveService | null,
   platform: Platform,
   resume: ResumedGame | null,
+  scheduler: PresenterScheduler,
 ): SavesTools | null {
   const archive = platform.archive ?? null;
   if (!saves || !archive) return null;
-  return assembleSaves({
+  const tools = assembleSaves({
     archive,
     game: saves,
     persistence: platform.persistence ?? null,
@@ -274,4 +280,6 @@ function savesPage(
     fellBack: (resume?.copy ?? 0) > 0,
     onReplaced: platform.reload ?? (() => {}),
   });
+  scheduler.add(tools.presenter);
+  return tools;
 }

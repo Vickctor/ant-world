@@ -12,6 +12,7 @@ import type { RngState } from '../core/Rng';
 import type { SavedChronicle } from '../journal/Chronicle';
 import type { SavedLabor } from '../labor/ColonyLabor';
 import type { ShareTable } from '../labor/WorkShares';
+import type { SavedDigging } from '../nest/NestDigging';
 import type { SavedShift } from '../notes/TemporaryDirectives';
 import type { SavedStamps } from '../progress/MilestoneTracker';
 import type { SavedObservations } from '../progress/ObservationLog';
@@ -30,7 +31,7 @@ import type { SystemTiming } from './SystemScheduler';
  * refused (ADR-0018). Raising it needs a migration and a golden save of the old version
  * (`tests/golden-saves`).
  */
-export const SAVE_SCHEMA_VERSION = 24;
+export const SAVE_SCHEMA_VERSION = 25;
 
 /**
  * The whole model as plain data: what `serialize` writes and `hydrate` reads. Typed arrays
@@ -114,6 +115,11 @@ export interface SavedWorld {
    * saves, which have none.
    */
   readonly marks: SavedMarks | null;
+  /**
+   * The player's marked digging, the voxels begun and the soil carried out (M3-01, schema
+   * 25); null without a colony. Older saves have none begun and no mound.
+   */
+  readonly digging: SavedDigging | null;
   /**
    * The garden's weather (M1-09, schema 8); null without a garden, or in older saves, whose
    * weather starts afresh.

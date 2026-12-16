@@ -17,6 +17,7 @@ export class DirectiveLens {
     forage: 0,
     tend: 0,
     clean: 0,
+    dig: 0,
     scout: 0,
     nurse: 0,
     reserve: 0,

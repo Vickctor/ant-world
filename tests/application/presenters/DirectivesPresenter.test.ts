@@ -56,6 +56,7 @@ describe('DirectivesPresenter', () => {
       ['forage', 15, 0],
       ['tend', 15, 0],
       ['clean', 0, 0],
+      ['dig', 0, 0],
       ['scout', 5, 0],
       ['nurse', 35, 0],
       ['reserve', 30, 0],
@@ -67,9 +68,9 @@ describe('DirectivesPresenter', () => {
     controller.placeMark(100, 100);
     step();
     const next = presenter.getSnapshot();
-    const moved = { forage: 70, tend: 5, clean: 0, scout: 2, nurse: 12, reserve: 11 };
+    const moved = { forage: 70, tend: 5, clean: 0, dig: 0, scout: 2, nurse: 12, reserve: 11 };
     expect(next.shares).toEqual(moved);
-    expect(next.works.map((w) => w.percent)).toEqual([70, 5, 0, 2, 12, 11]);
+    expect(next.works.map((w) => w.percent)).toEqual([70, 5, 0, 0, 2, 12, 11]);
     expect(next.marks).toEqual([{ id: 1, kind: 'gather' }]);
     expect(next.tool).toBeNull();
     // The same answers while nothing changed: the panel does not re-render.
@@ -126,6 +127,7 @@ describe('DirectivesPresenter, the nest’s room', () => {
       haulers: 0,
       tenders: 1,
       cleaners: 1,
+      diggers: 1,
       carrying: 0,
       workers: 12,
       nurses: 3,
@@ -143,7 +145,11 @@ describe('DirectivesPresenter, the nest’s room', () => {
       fillingFrom: 0.7,
     });
     const crew = presenter.getSnapshot().crew;
-    expect(crew).toEqual({ workers: 12, outside: 3, nurses: 3, resting: 6 });
+    // The digger works in the nest, but counts with the outside works (M3-01).
+    expect(crew).toEqual({ workers: 12, outside: 4, nurses: 3, resting: 5 });
+    const works = presenter.getSnapshot().works;
+    expect(works.find((row) => row.kind === 'dig')?.ants).toBe(1);
+    expect(works.find((row) => row.kind === 'reserve')?.ants).toBe(5);
     answers.Labor = { ...labor };
     presenter.refresh();
     expect(presenter.getSnapshot().crew).toBe(crew);

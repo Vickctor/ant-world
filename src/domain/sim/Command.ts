@@ -110,6 +110,19 @@ export type Command =
     }
   /** Takes mark `markId` away (M1-08). */
   | { readonly type: 'ClearMark'; readonly markId: number }
+  /**
+   * A place of the slice to dig out (M3-01): a rectangle in grid voxels, x across and y up,
+   * corners in any order. The marks are dug in the order they were made.
+   */
+  | {
+      readonly type: 'MarkDig';
+      readonly x0: number;
+      readonly y0: number;
+      readonly x1: number;
+      readonly y1: number;
+    }
+  /** Takes dig mark `markId` away (M3-01); what is dug stays dug. */
+  | { readonly type: 'ClearDigMark'; readonly markId: number }
   /** Starts making upgrade `upgrade` (M2-08). */
   | { readonly type: 'StartProject'; readonly upgrade: UpgradeId };
 
@@ -125,6 +138,8 @@ export const REJECTION_CODES = [
   'too-many',
   'near-entrance',
   'outside-garden',
+  /** A dig mark outside the nest or through its roof (M3-01). */
+  'outside-nest',
   'no-occasion',
   /** An upgrade's stamp is not earned yet (M2-08). */
   'locked',

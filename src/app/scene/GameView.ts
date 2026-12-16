@@ -1,6 +1,8 @@
 import type { ColonyController } from '@application/controllers/ColonyController';
+import type { DigController } from '@application/controllers/DigController';
 import type { SelectionController } from '@application/controllers/SelectionController';
 import type { ViewController } from '@application/controllers/ViewController';
+import type { DiggingInfo } from '@application/diggingInfo';
 import type { QualityTier } from '@application/ports/SettingsStore';
 import type {
   AphidsInfo,
@@ -29,6 +31,7 @@ import { NullPostPipeline, type PostPipeline } from '@view3d/gfx/PostPipeline';
 import { RENDER_QUALITY } from '@view3d/gfx/QualityTier';
 import { type RenderBackend, RendererFactory } from '@view3d/gfx/RendererFactory';
 import type { WebGPURenderer } from '@view3d/gfx/three';
+import type { DragTool } from './CameraInput';
 import { GameScene } from './GameScene';
 
 /** The cursor over the scene: a hand over an ant, a crosshair to place a mark. */
@@ -61,6 +64,10 @@ export interface GameViewInput {
   readonly quality: QualityTier;
   /** The directives: with a mark tool armed, a click on the garden places a mark. */
   readonly directives: ColonyController;
+  /** The dig tool (M3-01): armed, a drag across the slice's cut face marks a place to dig. */
+  readonly dig: DigController;
+  /** The player's dig marks, asked for as often as the food (M3-01). */
+  readonly digging: () => DiggingInfo | null;
   /** The size of a mark the tool places (mm), for its preview under the pointer. */
   readonly markRadiusMm: number;
   /** The picked ant: the scene draws its ring and follows it. */
@@ -88,6 +95,7 @@ export class GameView {
   #scene: GameScene | null = null;
   #lastFrameMs = -1;
   #stopTool: Unsubscribe = () => {};
+  #stopDig: Unsubscribe = () => {};
   #settle: () => void = () => {};
   /**
    * Settles once the first frame is drawn (shaders compiled), or the view failed: the game
@@ -147,6 +155,7 @@ export class GameView {
         waste: this.#input.waste,
         brood: this.#input.brood,
         day: this.#input.day,
+        digging: this.#input.digging,
       },
       quality,
     );
@@ -154,6 +163,9 @@ export class GameView {
     // A tool put away (placed, or cancelled in the panel) takes its preview with it.
     this.#stopTool = this.#input.directives.onChange(() => {
       if (!this.#input.directives.tool) scene.aimMark(null);
+    });
+    this.#stopDig = this.#input.dig.onChange(() => {
+      if (!this.#input.dig.armed) scene.aimDig(null);
     });
     this.#soil.requestAll();
     scene.views.onChange(this.#input.onViewChange);
@@ -212,12 +224,39 @@ export class GameView {
   readonly hover = (ndcX: number, ndcY: number): HoverCursor => {
     const scene = this.#scene;
     if (!scene) return '';
+    if (this.#input.dig.armed) return scene.pickVoxel(ndcX, ndcY) ? 'crosshair' : 'not-allowed';
     const tool = this.#input.directives.tool;
     if (tool) {
       scene.aimMark(tool, ndcX, ndcY, this.#input.markRadiusMm);
       return scene.pickGround(ndcX, ndcY) ? 'crosshair' : 'not-allowed';
     }
     return scene.pick(ndcX, ndcY) >= 0 ? 'pointer' : '';
+  };
+
+  /**
+   * The dig tool's drag (M3-01): armed, a press on the slice's cut face starts the place to
+   * dig, the drag draws it, and letting go marks it.
+   */
+  readonly dragTool: DragTool = {
+    begin: (ndcX, ndcY) => {
+      const scene = this.#scene;
+      const voxel = scene?.pickVoxel(ndcX, ndcY);
+      if (!scene || !voxel || !this.#input.dig.begin(voxel[0] ?? 0, voxel[1] ?? 0)) return false;
+      scene.aimDig(this.#input.dig.draft);
+      return true;
+    },
+    move: (ndcX, ndcY) => {
+      const scene = this.#scene;
+      const voxel = scene?.pickVoxel(ndcX, ndcY);
+      if (!scene || !voxel) return;
+      this.#input.dig.drag(voxel[0] ?? 0, voxel[1] ?? 0);
+      scene.aimDig(this.#input.dig.draft);
+    },
+    end: (ndcX, ndcY) => {
+      this.dragTool.move(ndcX, ndcY);
+      this.#input.dig.finish();
+      this.#scene?.aimDig(null);
+    },
   };
 
   /** The pointer left the scene: no mark preview. */
@@ -241,6 +280,7 @@ export class GameView {
 
   dispose(): void {
     this.#stopTool();
+    this.#stopDig();
     this.#input.views.attach(null);
     this.#soil.dispose();
     this.#meshing.dispose();

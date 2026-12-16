@@ -14,6 +14,7 @@ import type { Command } from '@domain/sim/Command';
 import type { DayPhase } from '@domain/time/DayCycle';
 import type { GamePhase } from '@domain/time/GamePhase';
 import type { TimePolicy } from '@domain/time/TimePolicy';
+import type { DiggingInfo } from './diggingInfo';
 import type { AphidsInfo, DirectivesInfo, FoodInfo, LaborInfo, MarksInfo } from './gardenInfo';
 import type { ChronicleInfo } from './queries/chronicleAnswers';
 import type { GaugesInfo } from './queries/gaugeAnswers';
@@ -277,7 +278,8 @@ export type Query =
   | { readonly type: 'Queen' }
   | { readonly type: 'Favourites' }
   | { readonly type: 'Upgrades' }
-  | { readonly type: 'Gauges' };
+  | { readonly type: 'Gauges' }
+  | { readonly type: 'Digging' };
 
 export interface QueryResults {
   readonly Time: TimeInfo;
@@ -298,6 +300,8 @@ export interface QueryResults {
   readonly Directives: DirectivesInfo | null;
   /** The same object while the marks stay; null without a garden. */
   readonly Marks: MarksInfo | null;
+  /** The player's marked digging (M3-01); the same object while nothing changed; null without one. */
+  readonly Digging: DiggingInfo | null;
   /** A new object every time; null without a garden. */
   readonly Weather: WeatherInfo | null;
   /** A new object every time; null without a garden. */

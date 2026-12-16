@@ -14,10 +14,13 @@ import { useViewModel } from '../hooks/useViewModel';
 import { formatInteger, formatRoughDuration } from '../i18n/format';
 import { t } from '../i18n/t';
 import styles from './ColonyPanel.module.css';
+import { DigSection, type DigSectionProps } from './DigSection';
 
 export interface ColonyPanelProps {
   readonly panel: ViewModelSource<DirectivesViewModel>;
   readonly controller: ColonyController;
+  /** Digging the marked places of the slice (M3-01); omitted where nothing is dug. */
+  readonly dig?: Omit<DigSectionProps, 'idle'>;
 }
 
 /**
@@ -34,7 +37,7 @@ const TOOLS: readonly MarkKind[] = ['gather', 'avoid'];
  * runs (M2-06b), and the marks on the garden. A tool button arms the next click on the garden
  * to place a mark; Esc puts it away.
  */
-export function ColonyPanel({ panel: source, controller }: ColonyPanelProps) {
+export function ColonyPanel({ panel: source, controller, dig }: ColonyPanelProps) {
   const model = useViewModel(source);
   const [open, setOpen] = useState(false);
   const { tool } = model;
@@ -51,7 +54,10 @@ export function ColonyPanel({ panel: source, controller }: ColonyPanelProps) {
   }, [tool, controller]);
   if (!model.available) return null;
   const toggle = () => {
-    if (open) controller.arm(null);
+    if (open) {
+      controller.arm(null);
+      dig?.controller.arm(false);
+    }
     setOpen(!open);
   };
   return (
@@ -87,6 +93,7 @@ export function ColonyPanel({ panel: source, controller }: ColonyPanelProps) {
             {t('directives.filling')}
           </p>
         )}
+        {dig && <DigSection {...dig} idle={model.shares?.dig === 0} />}
         <Marks model={model} controller={controller} />
       </div>
     </BottomSheet>

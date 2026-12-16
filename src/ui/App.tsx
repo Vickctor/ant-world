@@ -1,4 +1,3 @@
-import type { ColonyController } from '@application/controllers/ColonyController';
 import type { SelectionController } from '@application/controllers/SelectionController';
 import type { ViewController } from '@application/controllers/ViewController';
 import type { AntCardViewModel } from '@application/presenters/AntCardPresenter';
@@ -8,7 +7,6 @@ import type { ChronicleViewModel } from '@application/presenters/ChroniclePresen
 import type { ColonyClosingViewModel } from '@application/presenters/ColonyClosingPresenter';
 import type { DecisionNoteViewModel } from '@application/presenters/DecisionNotePresenter';
 import type { DeparturesViewModel } from '@application/presenters/DeparturesPresenter';
-import type { DirectivesViewModel } from '@application/presenters/DirectivesPresenter';
 import type { FavouritesViewModel } from '@application/presenters/FavouritesPresenter';
 import type { GaugesPresenter, GaugesViewModel } from '@application/presenters/GaugesPresenter';
 import type { HudViewModel } from '@application/presenters/HudPresenter';
@@ -28,7 +26,7 @@ import { useViewModel } from './hooks/useViewModel';
 import { AntCard } from './screens/AntCard';
 import { CatchUpNotice } from './screens/CatchUpNotice';
 import { ColonyHud } from './screens/ColonyHud';
-import { ColonyPanel } from './screens/ColonyPanel';
+import { ColonyPanel, type ColonyPanelProps } from './screens/ColonyPanel';
 import { DecisionNoteCard } from './screens/DecisionNoteCard';
 import { DepartureNotices } from './screens/DepartureNotices';
 import { FavouritesList } from './screens/FavouritesList';
@@ -59,10 +57,7 @@ export interface AppProps {
     readonly selection: SelectionController;
   };
   /** The work split and the garden's marks (M1-08); omitted where nothing can be marked. */
-  readonly directives?: {
-    readonly presenter: ViewModelSource<DirectivesViewModel>;
-    readonly controller: ColonyController;
-  };
+  readonly directives?: ColonyPanelProps;
   /** The settings (M1-12); omitted where there is nothing to set. */
   readonly settings?: Omit<SettingsMenuProps, 'onNewColony' | 'saves'>;
   /** The saves page (M2-04), opened from the settings; omitted where nothing is saved. */
@@ -137,9 +132,7 @@ export function App(props: AppProps) {
       {antCard && <AntCard card={antCard.presenter} selection={antCard.selection} />}
       {catchUp && <CatchUpNotice catchUp={catchUp} />}
       <div className={styles.dock}>
-        {directives && (
-          <ColonyPanel panel={directives.presenter} controller={directives.controller} />
-        )}
+        {directives && <ColonyPanel {...directives} />}
         {upgrades && <UpgradesSheet upgrades={upgrades} />}
         {journal && (
           <FieldJournal

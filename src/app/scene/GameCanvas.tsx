@@ -50,7 +50,7 @@ export function GameCanvas({ view, onFrame }: GameCanvasProps) {
         resize();
         observer = new ResizeObserver(resize);
         observer.observe(canvas);
-        input = new CameraInput(canvas, scene, view.tap);
+        input = new CameraInput(canvas, scene, view.tap, view.dragTool);
         canvas.addEventListener('pointermove', hover);
         canvas.addEventListener('pointerleave', view.leave);
         return view.warmUp().then(() => {

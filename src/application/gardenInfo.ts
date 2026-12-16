@@ -54,6 +54,8 @@ export interface LaborInfo {
   readonly tenders: number;
   /** Workers taking the nest's waste out to the midden (M1-10). */
   readonly cleaners: number;
+  /** Workers digging at a marked place, or carrying its soil out (M3-01). */
+  readonly diggers?: number;
   /** Workers carrying food home now. */
   readonly carrying: number;
   /** All the workers in the garden, inside and out. */

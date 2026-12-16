@@ -12,6 +12,7 @@ const MOISTURE_QUERY = { type: 'Moisture' } as const;
 const WASTE_QUERY = { type: 'Waste' } as const;
 const BROOD_QUERY = { type: 'Brood' } as const;
 const DAY_QUERY = { type: 'Day' } as const;
+const DIGGING_QUERY = { type: 'Digging' } as const;
 
 /** The 3D view of `game`: it sees the port's answers and the snapshots, never the model. */
 export function gameView(game: GameContainer, backend: RenderBackend): GameView {
@@ -30,6 +31,8 @@ export function gameView(game: GameContainer, backend: RenderBackend): GameView 
     day: () => game.port.query(DAY_QUERY),
     quality: game.settings.applied,
     directives: game.directives,
+    dig: game.digging.controller,
+    digging: () => game.port.query(DIGGING_QUERY),
     markRadiusMm: DIRECTIVES_BALANCE.marks.defaultRadiusMm,
     selection: game.selection,
     views: game.views,

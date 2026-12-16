@@ -1,6 +1,6 @@
 import type { Hashable, StateHasher } from '../core/StateHasher';
 import { apportion } from './apportion';
-import { SHARE_KINDS, type ShareKind } from './WorkKind';
+import { SHARE_INDEX, SHARE_KINDS, type ShareKind } from './WorkKind';
 
 /** The whole colony's workers, in percent. */
 export const SHARE_TOTAL = 100;
@@ -32,6 +32,7 @@ export function isShareTable(value: unknown): value is ShareTable {
 export class WorkShares implements Hashable {
   readonly #percent = new Uint8Array(SHARE_KINDS.length);
   readonly #remainder = new Int32Array(SHARE_KINDS.length);
+  readonly #idle = new Int32Array(SHARE_KINDS.length);
   #version = 0;
 
   constructor(shares: ShareTable) {
@@ -83,6 +84,19 @@ export class WorkShares implements Hashable {
    */
   quotas(cap: number, out: Int32Array): void {
     apportion(cap, this.#percent, SHARE_KINDS.length, out, this.#remainder);
+  }
+
+  /**
+   * As `quotas`, with the digging share resting in the reserve (M3-01): with nothing marked
+   * to dig, the diggers rest with it, and the other works keep their quotas as without it.
+   */
+  quotasIdleDig(cap: number, out: Int32Array): void {
+    const weights = this.#idle;
+    weights.set(this.#percent);
+    weights[SHARE_INDEX.reserve] =
+      (weights[SHARE_INDEX.reserve] ?? 0) + (weights[SHARE_INDEX.dig] ?? 0);
+    weights[SHARE_INDEX.dig] = 0;
+    apportion(cap, weights, SHARE_KINDS.length, out, this.#remainder);
   }
 
   data(): ShareTable {

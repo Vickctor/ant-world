@@ -33,6 +33,7 @@ export function serialize(state: SimState, scheduler: SystemScheduler, pendingMs
       labor: state.labor ? state.labor.save() : null,
       aphids: state.aphids ? state.aphids.save() : null,
       marks: state.marks ? state.marks.save() : null,
+      digging: state.digging ? state.digging.save() : null,
       weather: state.weather ? state.weather.save() : null,
       moisture: state.moisture ? state.moisture.save() : null,
       day: state.day ? state.day.save() : null,

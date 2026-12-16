@@ -22,6 +22,8 @@ export const CARRIED_BITE = {
     corpse: '#2a2019',
     // An aphid on its way to a new plant (M2-08c), as dark as the ones on the stalk.
     aphid: '#6b3a2a',
+    // A pellet of humus and loam (M3-01).
+    soil: '#5a4632',
     // The young a nurse carries (M2-02), in their models' colours: pearly eggs, a creamy
     // larva, a straw-coloured cocoon.
     egg: '#f3efe2',

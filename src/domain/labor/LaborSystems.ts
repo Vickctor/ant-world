@@ -1,11 +1,13 @@
 import type { WeatherKind } from '../climate/Weather';
 import type { Colony } from '../colony/Colony';
+import type { DigPlan } from '../nest/DigPlan';
 import type { SimState } from '../sim/SimState';
 import type { SimSystem, SystemContext } from '../sim/SimSystem';
 import { ECONOMY_PERIOD_MS, NPC_PERIOD_MS } from '../sim/timing';
 import type { BrainContext } from './brain/BrainContext';
 import type { ColonyLabor } from './ColonyLabor';
 import type { DemandPlanner } from './DemandPlanner';
+import { hasDigWork } from './digWork';
 import { helpOf } from './helpOf';
 import type { LaborModel } from './LaborModel';
 import type { WorkShares } from './WorkShares';
@@ -71,6 +73,8 @@ export class NpcSystem implements SimSystem {
       (day?.middayRest ?? false) ||
       (directives?.stayIn(state) ?? false);
     ctx.rally = directives?.rally(state) ?? false;
+    // Without a marked place to dig the diggers rest in the nest (M3-01).
+    ctx.digging = hasDigWork(state);
     // An urgent meter sends the reserve out for its work (M2-07f).
     ctx.help = helpOf(state.chronicle.gauges);
     ctx.outsideShare = day?.outsideShare ?? 1;
@@ -86,22 +90,32 @@ export class NpcSystem implements SimSystem {
   }
 }
 
-/** Once a second the demand planner looks over the colony's jobs. */
+/**
+ * Once a second the demand planner looks over the colony's jobs. The marked places dug out
+ * are taken off first, so the next one is dug (M3-01).
+ */
 export class LaborPlanSystem implements SimSystem {
   readonly id = 'labor';
   readonly periodMs = ECONOMY_PERIOD_MS;
   readonly #labor: ColonyLabor;
   readonly #planner: DemandPlanner;
+  readonly #dig: DigPlan | null;
 
-  constructor(labor: ColonyLabor, planner: DemandPlanner) {
+  constructor(labor: ColonyLabor, planner: DemandPlanner, dig: DigPlan | null = null) {
     this.#labor = labor;
     this.#planner = planner;
+    this.#dig = dig;
   }
 
   update(context: SystemContext): void {
     const { food, aphids, marks, colony } = context.state;
     // What lies in the nest to carry out: its waste and its dead (M2-03).
     if (colony) this.#planner.recruitFor(colony);
-    if (food) this.#planner.update(this.#labor.jobs, food, aphids, marks, colony?.litterMg ?? 0);
+    const dig = this.#dig;
+    if (dig && dig.retireDone() > 0) context.events.emit({ type: 'DigMarkDone' });
+    const front = dig ? dig.frontCount : 0;
+    if (food) {
+      this.#planner.update(this.#labor.jobs, food, aphids, marks, colony?.litterMg ?? 0, front);
+    }
   }
 }

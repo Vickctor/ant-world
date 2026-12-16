@@ -372,6 +372,10 @@ export const hu = {
       leaving: 'búcsút vesz, és kisétál a kertből',
       carryingAphid: 'egy levéltetvet visz a másik pitypangra',
       placingAphid: 'leteszi a levéltetvet az új szárra {place}',
+      toDig: 'ásni megy a kijelölt helyre',
+      digging: 'földgolyót kapar ki a falból {place}',
+      carryingSoil: 'egy földgolyót visz ki a bejárat elé',
+      droppingSoil: 'lerakja a földgolyót a bejárat mellett',
     },
     /** "épp lárvát visz a nedvesebb fiókakamrába." (M2-02) */
     carryingBrood: {
@@ -574,6 +578,7 @@ export const hu = {
     'too-many': 'elérted a legtöbbet, amennyi lehet',
     'near-entrance': 'túl közel van a bejárathoz',
     'outside-garden': 'a kerten kívül van',
+    'outside-nest': 'a fészken kívül vagy túl közel a felszínhez van',
     'no-occasion': 'az alkalom már elmúlt',
     locked: 'még nincs meg hozzá a bélyeg',
     busy: 'egy másik fejlesztés épp készül',
@@ -598,6 +603,7 @@ export const hu = {
       forage: 'Gyűjtés',
       tend: 'Levéltetű-gondozás',
       clean: 'Takarítás',
+      dig: 'Ásás',
       scout: 'Felderítés',
       nurse: 'Dajkálás',
       reserve: 'Pihenés, tartalék',
@@ -606,6 +612,7 @@ export const hu = {
       forage: 'Élelmet hordanak haza a kertből. Amíg nincs talált élelem, felderítenek.',
       tend: 'A levéltetveket fejik mézharmatért. Amíg nincs ismert telep, felderítenek.',
       clean: 'A hulladékot és a holtakat kiviszik a szemétdombra. Ha nincs mit, bent pihennek.',
+      dig: 'Kiássák a szeletben kijelölt helyeket, és a földet golyónként kihordják a bejárat elé. Ha nincs kijelölt hely, bent pihennek.',
       scout: 'Élelmet és levéltetveket keresnek.',
       nurse: 'Etetik a lárvákat, gondozzák a petéket és a bábokat, ellátják a királynőt.',
       reserve:
@@ -620,6 +627,18 @@ export const hu = {
     ants: '{count} hangya',
     // The ants and young fill the nest's room from COLONY_ROOM.fillingFrom on (M2-07).
     filling: 'A fészek kezd megtelni: a királynő kevesebbet petézik.',
+    // Digging the player's marks in the nest slice (M3-01, ADR-0053).
+    digMarks: {
+      heading: 'Ásás a fészekben',
+      tool: 'Hely kijelölése',
+      toolHint:
+        'Húzz egy téglalapot a fészekszelet falán, ott, ahol ássanak. A hely mellé, egy üreg mellé érdemes: onnan kezdik.',
+      noMarks: 'Nincs kijelölt hely: az ásók addig bent pihennek.',
+      now: '{order}. hely: most ássák, {percent}% kész',
+      waiting: '{order}. hely: sorra vár, {percent}% kész',
+      mound: 'A bejárat elé eddig {pellets} földgolyót hordtak ki, kb. {volume} mm³ földet.',
+      noShare: 'Az ásás most 0%: állítsd feljebb a csúszkán, hogy ássanak.',
+    },
     marks: 'Jelölések a kertben',
     tool: {
       gather: 'Gyűjtsetek itt',

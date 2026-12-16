@@ -15,6 +15,11 @@ export interface CrewConditions {
   readonly help: HelpKind | null;
   /** A decision note's rally (M2-06b): the reserve goes out to forage. */
   readonly rally: boolean;
+  /**
+   * There is a marked place to dig (M3-01); without one the diggers rest in the nest, and
+   * nobody goes out in their place. Optional: false when not given.
+   */
+  readonly digging?: boolean;
 }
 
 /**
@@ -22,7 +27,8 @@ export interface CrewConditions {
  * whole colony, as whole workers. The outside works and scouting go out, as many as the time
  * of day lets (fewer at night, none in rain); those held in rest in the nest. Nursing does not
  * stop. When a meter is urgent, or on a note's rally, the reserve goes out too, for that work;
- * the player's split is not changed. Who does which is the ants' ages' business
+ * the player's split is not changed. With nothing marked to dig, the diggers rest with the
+ * reserve, and eat as little as it does (M3-01). Who does which is the ants' ages' business
  * (`WorkerOrder`): the oldest go out, the youngest nurse.
  *
  * The same plan serves the walking ants and the time-away labour. Worked out again only when
@@ -43,6 +49,7 @@ export class CrewPlan {
   #lastSheltering = false;
   #lastHelp: HelpKind | null = null;
   #lastRally = false;
+  #lastDigging = false;
 
   /** Workers who go out now. */
   get outside(): number {
@@ -78,6 +85,7 @@ export class CrewPlan {
   update(workers: number, shares: WorkShares, conditions: CrewConditions): void {
     if (this.#same(workers, shares, conditions)) return;
     const { outsideShare, sheltering, help, rally } = conditions;
+    const digging = conditions.digging ?? false;
     this.#lastWorkers = workers;
     this.#lastShares = shares;
     this.#lastVersion = shares.version;
@@ -85,7 +93,10 @@ export class CrewPlan {
     this.#lastSheltering = sheltering;
     this.#lastHelp = help;
     this.#lastRally = rally;
-    shares.quotas(workers, this.#crew);
+    this.#lastDigging = digging;
+    // With nothing marked to dig, the diggers rest with the reserve (M3-01).
+    if (digging) shares.quotas(workers, this.#crew);
+    else shares.quotasIdleDig(workers, this.#crew);
     const reserve = this.#crew[SHARE_INDEX.reserve] ?? 0;
     this.#helpers = help !== null || rally ? reserve : 0;
     let total = 0;
@@ -109,7 +120,8 @@ export class CrewPlan {
       c.outsideShare === this.#lastOutsideShare &&
       c.sheltering === this.#lastSheltering &&
       c.help === this.#lastHelp &&
-      c.rally === this.#lastRally
+      c.rally === this.#lastRally &&
+      (c.digging ?? false) === this.#lastDigging
     );
   }
 }

@@ -1,4 +1,5 @@
 import type { SelectionController } from '@application/controllers/SelectionController';
+import type { DiggingInfo } from '@application/diggingInfo';
 import type {
   AphidsInfo,
   BroodInfo,
@@ -20,6 +21,7 @@ import type { CrowdLodOptions } from '@view3d/crowd/CrowdLod';
 import { RegionCrowd } from '@view3d/crowd/RegionCrowd';
 import { RENDER_QUALITY, type RenderQuality } from '@view3d/gfx/QualityTier';
 import type { DataTexture } from '@view3d/gfx/three';
+import type { DigRect } from '@view3d/nest/DigMarkView';
 import { CameraDirector } from '@view3d/scene/CameraDirector';
 import type { CameraRig } from '@view3d/scene/CameraRig';
 import { type GardenCameraPose, GardenCameraRig } from '@view3d/scene/GardenCameraRig';
@@ -80,6 +82,8 @@ export interface ClimateSources {
   readonly waste: () => WasteInfo | null;
   /** The colony's young (M2-01): the brood chamber's piles follow them. */
   readonly brood: () => BroodInfo | null;
+  /** The player's dig marks (M3-01): their outlines on the cut face follow them. */
+  readonly digging?: () => DiggingInfo | null;
 }
 
 /**
@@ -194,6 +198,20 @@ export class GameScene {
     this.#garden.aimMark(kind, point[0], point[1], radiusMm);
   }
 
+  /**
+   * The voxel of the slice's cut face under (ndcX, ndcY), as [x, y] grid voxels in a reused
+   * array; null in the garden, while the view switches, or off the slice (M3-01).
+   */
+  pickVoxel(ndcX: number, ndcY: number): Int32Array | null {
+    if (this.#switcher.switching || this.#switcher.visible !== 'slice') return null;
+    return this.#slice.pickVoxel(this.root.camera, ndcX, ndcY);
+  }
+
+  /** The outline of the dig mark being drawn; null hides it (M3-01). */
+  aimDig(rect: DigRect | null): void {
+    this.#slice.aimDig(rect);
+  }
+
   get view(): SceneView {
     return this.#switcher.active;
   }
@@ -264,6 +282,7 @@ export class GameScene {
   #sync(): void {
     this.#garden.sync(this.#sources);
     this.#slice.syncBrood(this.#climate.brood());
+    this.#slice.syncDigging(this.#climate.digging?.() ?? null);
     const kind = this.#climate.weather()?.kind ?? null;
     const day = this.#climate.day();
     if (this.#light.sync(day, kind, this.#switcher.visible === 'garden')) {

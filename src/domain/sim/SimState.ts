@@ -5,6 +5,7 @@ import type { RngStreams } from '../core/RngStreams';
 import type { Chronicle } from '../journal/Chronicle';
 import type { ColonyLabor } from '../labor/ColonyLabor';
 import type { WorkShares } from '../labor/WorkShares';
+import type { NestDigging } from '../nest/NestDigging';
 import type { TemporaryDirectives } from '../notes/TemporaryDirectives';
 import type { MilestoneTracker } from '../progress/MilestoneTracker';
 import type { ObservationLog } from '../progress/ObservationLog';
@@ -47,6 +48,8 @@ export interface SimState {
   readonly temporary: TemporaryDirectives | null;
   /** The player's marks on the garden (M1-08); null where there is no garden. */
   readonly marks: MarkRegistry | null;
+  /** The player's marked digging and the soil carried out (M3-01); null without a colony. */
+  readonly digging: NestDigging | null;
   /** The garden's weather (M1-09); null where there is no garden. */
   readonly weather: Weather | null;
   /** The soil's moisture, ground and nest (M1-09); null where there is no garden. */

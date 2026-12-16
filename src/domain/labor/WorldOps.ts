@@ -3,7 +3,10 @@ import type { Resource, Stores } from '../colony/Stores';
 import type { Waste } from '../colony/Waste';
 import type { EventSink } from '../core/DomainEvent';
 import { type Mg, mg } from '../core/units';
+import type { NestDigging } from '../nest/NestDigging';
 import type { FoodTasting } from '../progress/MilestoneTracker';
+import { AIR, type SoilMaterialTable } from '../soil/SoilMaterial';
+import type { VoxelGrid } from '../soil/VoxelGrid';
 import type { AphidColonies } from '../world/AphidColony';
 import { FOOD_KINDS, type FoodKind, type FoodLoad } from '../world/FoodItem';
 import type { CarryMode, FoodKindBalance } from '../world/FoodSpawner';
@@ -12,7 +15,8 @@ import type { SurfaceFood } from '../world/SurfaceFood';
 /**
  * The only way the colony's work changes the world (docs/ARCHITECTURE.md "Munka: élőben és
  * távollétben"): the walking ants (M1-06), the time-away labour (M2-05) and later the
- * player's own ant all act through it. More operations (digging) join with their steps.
+ * player's own ant all act through it. Digging (M3-01) takes the nest's soil a pellet at a time
+ * and carries it out to the entrance, where the mound grows.
  * The nest's waste (M1-10) comes in with the food and goes out to the midden.
  */
 export interface WorldOps {
@@ -40,6 +44,22 @@ export interface WorldOps {
    * there any more.
    */
   takeCorpse(id: number): number;
+  /**
+   * Takes one pellet of soil from nest voxel `cell` (M3-01); returns its volume (mm³), 0 when
+   * the voxel is no soil that can be dug. Its last pellet takes the voxel out of the grid.
+   */
+  dig(cell: number): number;
+  /** Soil carried out drops on the mound by the entrance (mm³). */
+  deposit(mm3: number): void;
+}
+
+/** The nest's soil the diggers take (M3-01): the grid, the digging, how big a pellet is. */
+export interface DigSoil {
+  readonly grid: VoxelGrid;
+  readonly materials: SoilMaterialTable;
+  readonly digging: NestDigging;
+  /** Pellets in one voxel. */
+  readonly pelletsPerVoxel: number;
 }
 
 /** What one kind of food is to the ants: how they carry it and how rich it is. */
@@ -79,6 +99,8 @@ export interface WorkTally {
   honeydewMg: number;
   dumpedMg: number;
   bodies: number;
+  /** Soil carried out to the mound (mm³; M3-01). */
+  soilMm3: number;
 }
 
 /**
@@ -97,6 +119,7 @@ export class ColonyWorldOps implements WorldOps {
     honeydewMg: 0,
     dumpedMg: 0,
     bodies: 0,
+    soilMm3: 0,
   };
   readonly #food: SurfaceFood;
   readonly #aphids: AphidColonies | null;
@@ -106,6 +129,8 @@ export class ColonyWorldOps implements WorldOps {
   readonly #corpses: Corpses | null;
   /** The field journal's note of the foods the colony has tasted (M2-07). */
   readonly #tasting: FoodTasting | null;
+  /** The nest's soil, where there is digging (M3-01). */
+  readonly #soil: DigSoil | null;
 
   constructor(
     food: SurfaceFood,
@@ -115,6 +140,7 @@ export class ColonyWorldOps implements WorldOps {
     natures: Readonly<Record<FoodKind, FoodNature>>,
     corpses: Corpses | null = null,
     tasting: FoodTasting | null = null,
+    soil: DigSoil | null = null,
   ) {
     this.#food = food;
     this.#aphids = aphids;
@@ -123,6 +149,7 @@ export class ColonyWorldOps implements WorldOps {
     this.#natures = natures;
     this.#corpses = corpses;
     this.#tasting = tasting;
+    this.#soil = soil;
   }
 
   milkAphids(plant: number, freshMg: number, load: FoodLoad): number {
@@ -182,5 +209,24 @@ export class ColonyWorldOps implements WorldOps {
     const massMg = this.#corpses?.remove(id)?.massMg ?? 0;
     if (massMg > 0) this.tally.bodies++;
     return massMg;
+  }
+
+  dig(cell: number): number {
+    const soil = this.#soil;
+    if (!soil) return 0;
+    const { grid, digging, pelletsPerVoxel } = soil;
+    const material = grid.material(cell);
+    if (material === AIR || !soil.materials.get(material).diggable) {
+      digging.forget(cell);
+      return 0;
+    }
+    if (digging.takePellet(cell, pelletsPerVoxel)) grid.set(cell, AIR);
+    return (grid.voxelMm * grid.voxelMm * grid.voxelMm) / pelletsPerVoxel;
+  }
+
+  deposit(mm3: number): void {
+    if (!(mm3 > 0)) return;
+    this.#soil?.digging.deposit(mm3);
+    this.tally.soilMm3 += mm3;
   }
 }
