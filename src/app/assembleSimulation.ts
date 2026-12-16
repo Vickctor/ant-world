@@ -56,7 +56,6 @@ import { PROGRESS_COMMAND_HANDLERS } from '@domain/progress/progressCommandHandl
 import type { StampGroup } from '@domain/progress/Stamp';
 import { ProjectWork } from '@domain/projects/ProjectWork';
 import { SurplusLedger } from '@domain/projects/SurplusLedger';
-import { RALLY_AWAY } from '@domain/rally/RallySystem';
 import { Aging } from '@domain/rules/Aging';
 import { BroodDevelopment } from '@domain/rules/BroodDevelopment';
 import { BroodSiting } from '@domain/rules/BroodSiting';
@@ -76,6 +75,7 @@ import { SystemScheduler } from '@domain/sim/SystemScheduler';
 import { BASE_STEP_MS } from '@domain/sim/timing';
 import type { SoilMaterialTable } from '@domain/soil/SoilMaterial';
 import { soilCommandHandlers } from '@domain/soil/soilCommandHandlers';
+import { SquadSystem } from '@domain/squad/SquadSystem';
 import { type Calendar, FixedOffsetCalendar } from '@domain/time/Calendar';
 import { DaySystem } from '@domain/time/DaySystem';
 import { DAY_COMMAND_HANDLERS } from '@domain/time/dayCommandHandlers';
@@ -88,8 +88,8 @@ import { markCommandHandlers } from '@domain/world/markCommandHandlers';
 import { barnLumps } from './barnLumps';
 import { type ColonyWork, PELLET_MM3 } from './colonyLabor';
 import { nestAnswers } from './nestAnswers';
-import { rallyCommands, rallySystem } from './rallyParts';
 import type { RestoredWorld } from './restoreWorld';
+import { squadCommands } from './squadParts';
 import { liveBroodChambers, liveBroodZones, nestArchitect } from './zoneFollowers';
 
 /** The simulation and its port, put together (M2-02b: apart from `GameContainer`). */
@@ -138,10 +138,10 @@ export function assembleSimulation(inputs: SimulationInputs): AssembledSimulatio
   const observing = observationCommandHandlers(dealer, work.activities);
   const architect = nestArchitect(world.nest, world.materials);
   const dig = { soil: soilDrop(world, work), architect };
-  const own = { ...observing, ...rallyCommands(world.species) };
+  const own = { ...observing, ...squadCommands(world.species) };
   const commands = commandHandlers(world.materials, spawner, occasions, own, dig);
   // While catching up, the time-away labour stands in for the walking ants (M2-05).
-  const away = { npc: work.away.labor, rally: RALLY_AWAY };
+  const away = { npc: work.away.labor };
   const recorder = new ChronicleRecorder(scribe, CHRONICLE_BALANCE.feastFoods);
   const simulation = new Simulation({ state, scheduler, commands, events, away, recorder });
   const port = new LocalSimulationPort(simulation, events, {
@@ -263,8 +263,8 @@ function gameSystems(
     // The split at the headcount the rules left, before the work reads it (MS-01b).
     new CrewSystem(),
     shift,
-    // The rally that is over ends before the work reads it (MS-05).
-    rallySystem(),
+    // The squads that are over end before the work reads them (MS-05b).
+    new SquadSystem(),
     new SunChamberWorks(work.dig),
     ...work.systems,
     garden,
@@ -336,7 +336,7 @@ function commandHandlers(
   materials: SoilMaterialTable,
   spawner: FoodSpawner,
   occasions: NoteOccasions,
-  own: ReturnType<typeof observationCommandHandlers> & ReturnType<typeof rallyCommands>,
+  own: ReturnType<typeof observationCommandHandlers> & ReturnType<typeof squadCommands>,
   dig: { readonly soil: SoilDrop; readonly architect: NestArchitect },
 ): CommandProcessor {
   return new CommandProcessor({

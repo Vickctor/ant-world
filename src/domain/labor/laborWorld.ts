@@ -2,6 +2,7 @@ import type { AphidColonies } from '../world/AphidColony';
 import type { MarkRegistry } from '../world/MarkRegistry';
 import type { SurfaceFood } from '../world/SurfaceFood';
 import type { HelpKind } from './CrewPlan';
+import type { SquadMembers } from './WorkerOrder';
 import type { ShareTable, WorkShares } from './WorkShares';
 
 /*
@@ -49,8 +50,8 @@ export interface AntWhereabouts {
  * directives (M1-08), where there are any.
  */
 export interface LaborWorld {
-  /** The player's rally (MS-05). */
-  readonly call?: { has(antId: number): boolean } | null;
+  /** The ants in the player's squads (MS-05b): the works are the others'. */
+  readonly squads?: SquadMembers | null;
   readonly food: SurfaceFood;
   readonly aphids: AphidColonies | null;
   /** How the colony's workers are split (M2-07f); without it, the balance's default split. */

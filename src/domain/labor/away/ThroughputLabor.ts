@@ -152,6 +152,8 @@ export class ThroughputLabor implements SimSystem, AphidTending {
     world.rally = this.#parts.directives?.rally(state) ?? false;
     world.help = helpOf(state.chronicle.gauges);
     world.digging = hasDigWork(state);
+    // The player's squads do no work of the colony's (MS-05b), here as live.
+    world.squads = state.squads;
     return this.#parts.allocator.crewPlan(colony, world);
   }
 

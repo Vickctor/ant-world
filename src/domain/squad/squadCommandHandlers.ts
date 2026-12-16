@@ -1,0 +1,126 @@
+import {
+  STATE_IDLE,
+  STATE_MOVING,
+  STATE_RESTING,
+  STEP_TO_RALLY,
+  TASK_RALLY,
+} from '../labor/AntAgents';
+import type { CommandOf, RejectionCode } from '../sim/Command';
+import type { CommandHandlers } from '../sim/CommandHandler';
+import type { SimState } from '../sim/SimState';
+import type { Squad, SquadOrder } from './Squad';
+import type { SquadRecruits } from './SquadRecruits';
+
+/** The squads' numbers (content/balance/directives.ts). */
+export interface SquadRules {
+  /** The most squads at a time. */
+  readonly most: number;
+  /** The circle around its place a squad keeps to (mm). */
+  readonly radiusMm: number;
+}
+
+type SquadCommands = Pick<CommandHandlers, 'FormSquad' | 'SendSquad' | 'DisbandSquad'>;
+type Target = Pick<CommandOf<'SendSquad'>, 'x' | 'z' | 'foodId'>;
+
+/**
+ * Handlers of the player's squads (MS-05b, ADR-0064): forming one from free ants, sending it to
+ * a place of the garden or a piece of food, and disbanding it. An order in rain is kept until
+ * the rain stops; one at night sets the squad off at once.
+ */
+export function squadCommandHandlers(
+  rules: SquadRules,
+  garden: { readonly halfMm: number },
+  recruits: SquadRecruits,
+): SquadCommands {
+  return {
+    FormSquad: {
+      validate: (state, command) =>
+        badCount(command.count) ??
+        badTarget(state, command, garden.halfMm) ??
+        noSquad(state, rules.most, recruits),
+      apply(state, command) {
+        const { squads } = state;
+        const slot = squads?.freeSlot(rules.most) ?? null;
+        const order = orderOf(state, command, rules.radiusMm);
+        const ants = recruits.pick(state, command.count);
+        if (!squads || slot === null || !order || ants.length === 0) return;
+        squads.form({ slot, ...order, ants, loads: 0 });
+      },
+    },
+    SendSquad: {
+      validate: (state, command) =>
+        badTarget(state, command, garden.halfMm) ??
+        (state.squads?.bySlot(command.slot) ? null : 'not-found'),
+      apply(state, command) {
+        const squad = state.squads?.bySlot(command.slot);
+        const order = orderOf(state, command, rules.radiusMm);
+        if (!squad || !order) return;
+        state.squads?.send(command.slot, order);
+        turnRound(state, squad);
+      },
+    },
+    DisbandSquad: {
+      validate: (state, { slot }) => (state.squads?.bySlot(slot) ? null : 'no-change'),
+      apply(state, { slot }, events) {
+        const squad = state.squads?.bySlot(slot);
+        if (!squad) return;
+        events.emit({ type: 'SquadEnded', slot, reason: 'disbanded', loads: squad.loads });
+        state.squads?.end(squad);
+      },
+    },
+  };
+}
+
+function orderOf(state: SimState, target: Target, radiusMm: number): SquadOrder | null {
+  const item = target.foodId === null ? null : state.food?.byId(target.foodId);
+  if (item === undefined) return null;
+  return {
+    x: item?.x ?? target.x,
+    z: item?.z ?? target.z,
+    radiusMm,
+    item: item?.id ?? null,
+    awake: state.day?.nightRest ?? false,
+  };
+}
+
+/** The squad's ants on the way to the old place, or waiting there, decide anew at once. */
+function turnRound(state: SimState, squad: Squad): void {
+  const agents = state.labor?.agents;
+  if (!agents) return;
+  for (const id of squad.ants) {
+    const i = agents.indexOf(id);
+    if (i < 0 || agents.task[i] !== TASK_RALLY || agents.step[i] !== STEP_TO_RALLY) continue;
+    const doing = agents.state[i];
+    if (doing === STATE_MOVING || doing === STATE_RESTING) agents.state[i] = STATE_IDLE;
+  }
+}
+
+function badCount(count: number): RejectionCode | null {
+  return Number.isInteger(count) && count >= 1 ? null : 'invalid-value';
+}
+
+function badTarget(
+  state: SimState,
+  { x, z, foodId }: Target,
+  halfMm: number,
+): RejectionCode | null {
+  const food = foodId === null || Number.isInteger(foodId);
+  if (!food || !Number.isFinite(x) || !Number.isFinite(z)) return 'invalid-value';
+  if (Math.abs(x) > halfMm || Math.abs(z) > halfMm) return 'outside-garden';
+  const item = foodId === null ? null : (state.food?.byId(foodId) ?? null);
+  if (foodId !== null && (!item || item.spoiled || item.eaten)) return 'not-found';
+  return state.marks?.covers('avoid', item?.x ?? x, item?.z ?? z) ? 'avoided' : null;
+}
+
+function noSquad(state: SimState, most: number, recruits: SquadRecruits): RejectionCode | null {
+  if (!state.squads) return 'no-change';
+  if (state.squads.freeSlot(most) === null) return 'too-many';
+  return recruits.free(state) === 0 ? 'no-free-ants' : null;
+}
+
+/** Where there is no colony (the measurement scene): nobody to send. */
+export const NO_SQUAD_HANDLERS: SquadCommands = {
+  FormSquad: { validate: () => 'no-change', apply: () => {} },
+  SendSquad: { validate: () => 'no-change', apply: () => {} },
+  DisbandSquad: { validate: () => 'no-change', apply: () => {} },
+};

@@ -32,7 +32,7 @@ export function gameView(game: GameContainer, backend: RenderBackend): GameView 
     day: () => game.port.query(DAY_QUERY),
     quality: game.settings.applied,
     directives: game.directives,
-    rally: game.rally.controller,
+    squads: game.squads.controller,
     dig: game.digging.controller,
     digging: () => game.port.query(DIGGING_QUERY),
     mound: () => game.port.query(MOUND_QUERY),

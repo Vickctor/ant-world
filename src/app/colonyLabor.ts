@@ -380,7 +380,7 @@ function brainContext(input: ColonyLaborInput): BrainContext {
     aphids: input.aphids,
     shares: input.shares,
     marks: input.marks,
-    call: null,
+    squads: null,
     sheltering: false,
     outsideShare: 1,
     rally: false,

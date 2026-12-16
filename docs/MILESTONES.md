@@ -566,6 +566,11 @@ A sorrend 2026-12-16-án változott ([ADR-0063](adr/0063-gyulekezo-a-szabad-hang
 - [x] **MS-01d A mérők magyarázata: mit tehetsz** · `ms-01d-gauge-advice` (a tulajdonos kérése, 2026-12-16)
   - Minden mérő buboréka elmondja, mitől változik, és hogyan hat rá a játékos, akkor is, ha a mérő rendben van. A víznél az esőre várás helyett valódi teendők ([ADR-0045](adr/0045-statisztika-es-meromagyarazat.md)).
   - Kipróbálás: kattints a Víz mérőre derült időben, majd a debug panelen rögzített szárazságban: a harmat helyett a pihentetést ajánlja.
+- [x] **MS-05b Osztagok** · `ms-05b-squads` (a tulajdonos kérése, 2026-12-16)
+  - Legfeljebb három osztag szabad hangyákból, saját színnel; kijelölhető egy tagjára, a zászlójára vagy a kártyájára kattintva, és a következő kattintás a célja. Addig él, amíg fel nem oszlatják, vagy el nem fogy, amiért küldték. Puszta helyen őriz; esőben és éjjel a fészekben pihen, együtt.
+  - Távolléti pár: az osztag együtt marad, de távollétben nem hord.
+  - Kész, ha: két osztag külön célra küldhető, az egyik menet közben átirányítható, és mentés, eső, éjszaka és távollét után is együtt van.
+  - Eredmény ([ADR-0064](adr/0064-osztagok-a-szabad-hangyakbol.md)): `Squads`, `SquadSystem`, `SquadRecruits`, `SquadController`, `SquadPanel`, `SquadPointer`, `SquadFlags`, `SquadRings`; séma 31.
 - [ ] **MS-08 Élő zsákmány** · `ms-08-prey`
   - Négy kis élő rovar (a tulajdonos választása: hernyó, poloskalárva, katicalárva, termesz vagy kis bogár; a forrás nélküli párosítást egyszerűsítésként jelöljük), saját mozgással és meneküléssel; modell és animáció; amíg nincs felderítés (MS-04), mindig látszik.
   - Kipróbálás: a kertben mászkál egy hernyó, és a hangyák még nem bántják.

@@ -28,8 +28,8 @@ export const CERTAIN_CAUSES: ReadonlySet<GaugeCause> = new Set([
 
 /** What the player can do about each gauge, in the order the bubble lists it. */
 export const GAUGE_ADVICE = {
-  sugar: ['digStore', 'raiseForage', 'raiseTend', 'gatherMark', 'rally'],
-  protein: ['digStore', 'raiseForage', 'gatherMark', 'rally'],
+  sugar: ['digStore', 'raiseForage', 'raiseTend', 'gatherMark', 'squad'],
+  protein: ['digStore', 'raiseForage', 'gatherMark', 'squad'],
   water: ['digDeeper', 'dewWalk', 'restMore', 'gatherDrops'],
   humidity: ['digDeepBrood', 'waitRain'],
   cleanliness: ['raiseClean'],

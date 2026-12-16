@@ -37,6 +37,8 @@ export function CrewSection({
   if (!shares) return null;
   const shown = asked ?? shares;
   const workers = total(shown);
+  const { inSquads } = model;
+  const free = Math.max(0, shown.reserve - inSquads);
   const write = (count: number) =>
     model.unit === 'percent'
       ? t('units.percent', { value: workers > 0 ? Math.round((count * 100) / workers) : 0 })
@@ -47,19 +49,20 @@ export function CrewSection({
       key={r.kind}
       row={r}
       assigned={shown[r.kind]}
-      free={shown.reserve}
+      free={free}
       workers={workers}
       write={write}
-      onAssign={(count) => setAsked(controller.assign(shown, r.kind, count))}
+      onAssign={(count) => setAsked(controller.assign(shown, r.kind, count, inSquads))}
     />
   );
   return (
     <>
-      <div className={styles.free} data-testid="crew-free" data-count={shown.reserve}>
+      <div className={styles.free} data-testid="crew-free" data-count={free}>
         <span className={styles.name}>{t('directives.free.title')}</span>
-        <span className={styles.freeCount}>{write(shown.reserve)}</span>
+        <span className={styles.freeCount}>{write(free)}</span>
         <p className={styles.hint}>
-          {t(shown.reserve > 0 ? 'directives.free.hint' : 'directives.free.none')}
+          {t(free > 0 ? 'directives.free.hint' : 'directives.free.none')}
+          {inSquads > 0 && ` ${t('directives.free.inSquads', { count: formatInteger(inSquads) })}`}
         </p>
       </div>
       <h3 className={styles.group}>{t('directives.group.outside')}</h3>

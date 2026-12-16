@@ -2,7 +2,7 @@ import { UPGRADE_BALANCE } from '@content/balance/upgrades';
 import type { Colony } from '../colony/Colony';
 import type { StoreRoom } from '../colony/StoreRoom';
 import type { Resource, Stores } from '../colony/Stores';
-import type { RallyCall } from '../rally/RallyCall';
+import type { Squads } from '../squad/Squads';
 import type { AphidBalance, AphidColonies, AphidColony } from '../world/AphidColony';
 import type { FoodItem, FoodKind } from '../world/FoodItem';
 import type { CarryMode } from '../world/FoodSpawner';
@@ -92,7 +92,7 @@ export class DemandPlanner {
   /**
    * `litterMg`: what lies in the nest to carry out, its waste and its dead (mg; M2-03).
    * `digFront`: the soil voxels the diggers can reach now at the first marked place (M3-01).
-   * `rally`: the player's rally, which wants more ants at its food (MS-05).
+   * `squads`: the player's, which want more ants at their food (MS-05b).
    */
   update(
     jobs: JobBoard,
@@ -101,7 +101,7 @@ export class DemandPlanner {
     marks: MarkRegistry | null = null,
     litterMg = 0,
     digFront = 0,
-    rally: RallyCall | null = null,
+    squads: Squads | null = null,
   ): void {
     const list = jobs.jobs;
     for (let j = list.length - 1; j >= 0; j--) {
@@ -109,7 +109,7 @@ export class DemandPlanner {
       if (!job) continue;
       const slots =
         this.#nestSlots(job, litterMg, marks, digFront) ??
-        this.#gardenSlots(job, food, aphids, marks, rally);
+        this.#gardenSlots(job, food, aphids, marks, squads);
       if (slots === 0) jobs.cancel(job.id);
       else this.#offer(job, this.#waits(job, food) ? 0 : slots);
     }
@@ -182,11 +182,11 @@ export class DemandPlanner {
     food: SurfaceFood,
     aphids: AphidColonies | null,
     marks: MarkRegistry | null,
-    rally: RallyCall | null,
+    squads: Squads | null,
   ): number {
     return job.kind === 'tendAphids'
       ? this.#tendSlots(job, aphids, marks)
-      : this.#haulSlots(job, food, marks, rally);
+      : this.#haulSlots(job, food, marks, squads);
   }
 
   /** Places at a plant's aphids now; 0: the job goes (unknown, or marked to be avoided). */
@@ -202,11 +202,11 @@ export class DemandPlanner {
     job: Job,
     food: SurfaceFood,
     marks: MarkRegistry | null,
-    rally: RallyCall | null,
+    squads: Squads | null,
   ): number {
     const item = food.byId(job.target);
     if (!item || item.spoiled || item.eaten || marks?.covers('avoid', item.x, item.z)) return 0;
-    return this.slotsFor(item, rally?.wants(item) ?? false);
+    return this.slotsFor(item, squads?.wants(item.id) ?? false);
   }
 
   /**
@@ -238,7 +238,7 @@ export class DemandPlanner {
 
   /**
    * Places on a piece of food's job: the ants that fit around it, the trips left in it. For a
-   * rally (`rallied`, MS-05) as many as fit, however few the colony would send by itself.
+   * squad (`rallied`, MS-05) as many as fit, however few the colony would send by itself.
    */
   slotsFor(item: FoodItem, rallied = false): number {
     const { reachMm, rimMmPerAnt, maxSlots } = this.#balance;

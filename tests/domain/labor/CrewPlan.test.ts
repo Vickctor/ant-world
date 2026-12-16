@@ -65,6 +65,12 @@ describe('CrewPlan', () => {
     expect(row(plan(100, { rally: true }))).toEqual([[45, 10, 5, 5], 65, 35, 0, 30]);
   });
 
+  it('leaves the squads’ ants out of the reserve, also when it goes out to help', () => {
+    expect(row(plan(100, { squads: 12 }))).toEqual([[15, 10, 5, 5], 35, 35, 18, 0]);
+    expect(row(plan(100, { squads: 12, help: 'forage' }))).toEqual([[33, 10, 5, 5], 53, 35, 0, 18]);
+    expect(plan(100, { squads: 50 }).resting).toBe(0);
+  });
+
   it('follows the player’s change of the split', () => {
     const shares = new WorkShares(DEFAULT);
     const crew = new CrewPlan();

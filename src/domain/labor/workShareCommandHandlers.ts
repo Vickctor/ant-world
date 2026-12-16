@@ -13,15 +13,21 @@ export const WORK_SHARE_COMMAND_HANDLERS = {
       if (!Number.isInteger(count) || count < 0) return 'invalid-value';
       if (!state.shares) return 'no-change';
       const crew = state.shares.crewOf(workersOf(state));
-      return Math.min(count, crew[kind] + crew.reserve) === crew[kind] ? 'no-change' : null;
+      const free = Math.max(0, crew.reserve - squadsOf(state));
+      return Math.min(count, crew[kind] + free) === crew[kind] ? 'no-change' : null;
     },
     apply(state, { kind, count }) {
-      state.shares?.assign(kind, count, workersOf(state));
+      state.shares?.assign(kind, count, workersOf(state), squadsOf(state));
       // The player's own split takes over from a decision note's shift (M2-06b).
       state.temporary?.end();
     },
   },
 } satisfies Pick<CommandHandlers, 'AssignWorkers'>;
+
+/** The ants in the player's squads are not free to work (MS-05b). */
+function squadsOf(state: SimState): number {
+  return state.squads?.size ?? 0;
+}
 
 function workersOf(state: SimState): number {
   return state.colony?.population.countBy('worker') ?? 0;

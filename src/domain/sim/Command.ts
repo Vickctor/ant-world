@@ -112,18 +112,26 @@ export type Command =
       readonly radiusMm: number;
     }
   /**
-   * Calls `count` free ants (MS-05, ADR-0063) to the garden's (x, z), or to the food `foodId`
-   * there. More than there are free is taken as all of them; a running rally gives way.
+   * Makes a squad of `count` free ants (MS-05b, ADR-0064) and sends it to the garden's (x, z),
+   * or to the food `foodId` there. More than there are free is taken as all of them.
    */
   | {
-      readonly type: 'CallRally';
+      readonly type: 'FormSquad';
       readonly x: number;
       readonly z: number;
       readonly foodId: number | null;
       readonly count: number;
     }
-  /** Calls the rally's ants back (MS-05). */
-  | { readonly type: 'EndRally' }
+  /** Sends squad `slot` elsewhere: to (x, z), or to the food `foodId` there (MS-05b). */
+  | {
+      readonly type: 'SendSquad';
+      readonly slot: number;
+      readonly x: number;
+      readonly z: number;
+      readonly foodId: number | null;
+    }
+  /** Squad `slot` is no more: its ants go home and are free again (MS-05b). */
+  | { readonly type: 'DisbandSquad'; readonly slot: number }
   /** Takes mark `markId` away (M1-08). */
   | { readonly type: 'ClearMark'; readonly markId: number }
   /**
@@ -179,11 +187,9 @@ export const REJECTION_CODES = [
   'locked',
   /** Another upgrade is under way (M2-08). */
   'busy',
-  /** A rally inside an avoid mark (MS-05). */
+  /** A squad sent inside an avoid mark (MS-05). */
   'avoided',
-  /** The weather or the midday rest keeps the ants in (MS-05). */
-  'sheltering',
-  /** Every ant is assigned to a work (MS-05). */
+  /** Every ant is assigned to a work or in a squad (MS-05). */
   'no-free-ants',
 ] as const;
 

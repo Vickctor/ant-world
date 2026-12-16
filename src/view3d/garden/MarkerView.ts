@@ -10,6 +10,7 @@ import {
   MeshBasicNodeMaterial,
 } from '../gfx/three';
 import type { HeightAt } from '../picking/GroundPicker';
+import { squadColor } from './squadColors';
 
 /** Points round a mark's rim, and rings from its centre out (the fill follows the ground). */
 const SEGMENTS = 64;
@@ -18,9 +19,16 @@ const RINGS = 6;
 const RIM_SHARE = 0.12;
 /** Lifted off the ground, so neither sinks into it (mm). */
 const LIFT_MM = 0.4;
-/** What is drawn: the player's marks, and the rally's place (MS-05). */
-export type ShownKind = MarkKind | 'rally';
-const KINDS = ['gather', 'avoid', 'rally'] as const;
+/** The squads' places by slot (MS-05b). */
+const SQUAD_KINDS = ['squad1', 'squad2', 'squad3'] as const;
+type SquadKind = (typeof SQUAD_KINDS)[number];
+/** What is drawn: the player's marks, a planned squad's place, and the squads' places. */
+export type ShownKind = MarkKind | 'plan' | SquadKind;
+const KINDS = ['gather', 'avoid', 'plan', ...SQUAD_KINDS] as const;
+
+/** The kind squad `slot`'s place is drawn as. */
+export const squadKind = (slot: number): ShownKind =>
+  SQUAD_KINDS[(slot - 1) % SQUAD_KINDS.length] ?? 'plan';
 
 /** A circle on the garden (mm). */
 export interface Circle {
@@ -32,7 +40,10 @@ export interface Circle {
 const STYLE: Readonly<Record<ShownKind, { readonly color: Color }>> = {
   gather: { color: new Color(0.42, 0.78, 0.3) },
   avoid: { color: new Color(0.86, 0.26, 0.2) },
-  rally: { color: new Color(0.98, 0.72, 0.2) },
+  plan: { color: new Color(0.98, 0.94, 0.8) },
+  squad1: { color: squadColor(1) },
+  squad2: { color: squadColor(2) },
+  squad3: { color: squadColor(3) },
 };
 const FILL_OPACITY = 0.2;
 const RIM_OPACITY = 0.85;
@@ -47,9 +58,9 @@ interface KindMeshes {
 
 /**
  * The player's marks on the garden (M1-08): a soft disc and a bright rim for each, laid on
- * the ground, green to gather, red to avoid, amber for the rally (MS-05); and, while a mark tool is armed, the ring it
- * would place under the pointer. Rebuilt when the marks change; one fill and one rim mesh
- * per kind, so at most six draws however many marks there are.
+ * the ground, green to gather, red to avoid, and the squads' places in their colours (MS-05b);
+ * and, while a tool is armed, the ring it would place under the pointer. Rebuilt when they
+ * change; one fill and one rim mesh per kind, so at most twelve draws however many marks.
  */
 export class MarkerView {
   readonly object = new Group();
@@ -58,7 +69,7 @@ export class MarkerView {
   readonly #aim: Mesh;
   readonly #aimMaterials: Readonly<Record<ShownKind, MeshBasicNodeMaterial>>;
   #version = -1;
-  #rally: Circle | null = null;
+  readonly #places = new Map<ShownKind, Circle>();
 
   constructor(heightAt: HeightAt) {
     this.#heightAt = heightAt;
@@ -74,12 +85,8 @@ export class MarkerView {
       }
       return { fill, rim };
     };
-    this.#meshes = { gather: meshes('gather'), avoid: meshes('avoid'), rally: meshes('rally') };
-    this.#aimMaterials = {
-      gather: material('gather', AIM_OPACITY, false),
-      avoid: material('avoid', AIM_OPACITY, false),
-      rally: material('rally', AIM_OPACITY, false),
-    };
+    this.#meshes = byKind(meshes);
+    this.#aimMaterials = byKind((kind) => material(kind, AIM_OPACITY, false));
     const aim = new BufferGeometry();
     aim.setAttribute('position', new BufferAttribute(new Float32Array(SEGMENTS * 2 * 3), 3));
     aim.setIndex(new BufferAttribute(rimIndex(1), 1));
@@ -104,12 +111,20 @@ export class MarkerView {
     }
   }
 
-  /** The place of the rally planned or running; null for none (MS-05). */
-  syncRally(circle: Circle | null): void {
-    const last = this.#rally;
+  /** The places of the planned squad and of the squads, where there are any (MS-05b). */
+  syncSquads(plan: Circle | null, squads: readonly (Circle & { readonly slot: number })[]): void {
+    this.#place('plan', plan);
+    SQUAD_KINDS.forEach((kind, k) => {
+      this.#place(kind, squads.find(({ slot }) => slot === k + 1) ?? null);
+    });
+  }
+
+  #place(kind: ShownKind, circle: Circle | null): void {
+    const last = this.#places.get(kind);
     if (circle?.x === last?.x && circle?.z === last?.z) return;
-    this.#rally = circle;
-    this.#draw('rally', circle ? [circle] : []);
+    if (circle) this.#places.set(kind, circle);
+    else this.#places.delete(kind);
+    this.#draw(kind, circle ? [circle] : []);
   }
 
   #draw(kind: ShownKind, circles: readonly Circle[]): void {
@@ -206,6 +221,10 @@ export class MarkerView {
     positions[vertex * 3 + 1] = this.#heightAt(x, z) + LIFT_MM;
     positions[vertex * 3 + 2] = z;
   }
+}
+
+function byKind<T>(make: (kind: ShownKind) => T): Readonly<Record<ShownKind, T>> {
+  return Object.fromEntries(KINDS.map((kind) => [kind, make(kind)])) as Record<ShownKind, T>;
 }
 
 function material(kind: ShownKind, opacity: number, onGround: boolean): MeshBasicNodeMaterial {

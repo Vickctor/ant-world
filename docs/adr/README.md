@@ -63,10 +63,11 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0057](0057-tetuistallo-es-napkamra.md) | Tetűistálló és napkamra: az eső lemossa a tetvek egy részét, a burok véd; a bábok a lapos kő alatt gyorsabban fejlődnek | Elfogadva (M3-02b) |
 | [0058](0058-kozzetetel-github-pagesen.md) | Közzététel GitHub Pagesen: a `main` zöld CI-ja után magától, visszaállás helyett javított verzióval | Elfogadva |
 | [0059](0059-javaslat-uj-kamrara.md) | Hírsor javasol új kamrát, ha a fiókák vagy az élelem helye elfogy; a helyet a játékos választja | Elfogadva (M3-02d) |
-| [0060](0060-strategiai-irany-a-kert-mint-ellenfel.md) | Stratégiai irány: a kert az ellenfél, közvetlenebb parancsok, gyorsítható idő, vadászat és pókok, felszíni építés, feltételes nászrepülés mint győzelem | Elfogadva (részben felülírja: 0063) |
+| [0060](0060-strategiai-irany-a-kert-mint-ellenfel.md) | Stratégiai irány: a kert az ellenfél, közvetlenebb parancsok, gyorsítható idő, vadászat és pókok, felszíni építés, feltételes nászrepülés mint győzelem | Elfogadva (részben felülírja: 0063; pontosítja: 0064) |
 | [0061](0061-sebesseg-szunet-es-a-kert-oraja.md) | Szünet, 1×, 5×, 20×: a kert saját órája előrefut vagy áll, a játék magától lassít | Elfogadva (MS-01) |
 | [0062](0062-munkamegosztas-egesz-hangyakkal.md) | Munkamegosztás egész hangyákkal: a szabad hangyákból osztasz be, a többi munka nem változik, az újak az arányt követik (séma 29) | Elfogadva (MS-01b) |
-| [0063](0063-gyulekezo-a-szabad-hangyakbol.md) | Gyülekező a szabad hangyákból, pontos létszámmal, legfeljebb egy kerti óráig; a vadászat előre kerül (séma 30) | Elfogadva (MS-05) |
+| [0063](0063-gyulekezo-a-szabad-hangyakbol.md) | Gyülekező a szabad hangyákból, pontos létszámmal, legfeljebb egy kerti óráig; a vadászat előre kerül (séma 30) | Elfogadva (MS-05); az egyórás gyülekezőt felülírja: 0064 |
+| [0064](0064-osztagok-a-szabad-hangyakbol.md) | Osztagok: legfeljebb három kijelölhető és irányítható csapat a szabad hangyákból, amíg fel nem oszlatod, vagy el nem végzik a dolgukat (séma 31) | Elfogadva (MS-05b) |
 
 ## Sablon
 

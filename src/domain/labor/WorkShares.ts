@@ -89,16 +89,16 @@ export class WorkShares implements Hashable {
 
   /**
    * Assigns `count` of the colony's `workers` to `kind`, from the free ones or back to them: no
-   * other work changes. No more than there are free. The split so made is the ratio new workers
+   * other work changes. No more than there are free, `kept` of them staying so (in the squads, MS-05b). The split so made is the ratio new workers
    * follow. False when nothing changes.
    */
-  assign(kind: ShareKind, count: number, workers: number): boolean {
+  assign(kind: ShareKind, count: number, workers: number, kept = 0): boolean {
     this.fit(workers);
     const crew = this.#crew;
     const k = SHARE_INDEX[kind];
     const now = crew[k] ?? 0;
     const free = crew[SHARE_INDEX.reserve] ?? 0;
-    const next = Math.min(count, now + free);
+    const next = Math.min(count, now + Math.max(0, free - kept));
     if (kind === 'reserve' || next === now) return false;
     crew[k] = next;
     crew[SHARE_INDEX.reserve] = free + now - next;

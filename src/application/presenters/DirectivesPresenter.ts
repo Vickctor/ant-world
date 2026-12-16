@@ -53,6 +53,8 @@ export interface DirectivesViewModel {
   readonly available: boolean;
   /** The player's split in whole workers; the reserve is the free ones. */
   readonly shares: ShareTable | null;
+  /** How many of the reserve are in squads (MS-05b): no work can have them. */
+  readonly inSquads: number;
   /** How the numbers are written: workers, or percent of them all. */
   readonly unit: CrewUnit;
   readonly works: readonly WorkShareRow[];
@@ -161,6 +163,7 @@ export class DirectivesPresenter extends Presenter<DirectivesViewModel> {
     return {
       available: shares !== null && marks !== null,
       shares,
+      inSquads: directives?.inSquads ?? 0,
       unit: settings.crewUnit,
       works: works(shares, labor, previous?.works ?? NO_WORKS),
       shift: shiftRow(port, directives?.shift ?? null, previous?.shift ?? null),

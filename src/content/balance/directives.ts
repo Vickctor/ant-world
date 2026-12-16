@@ -8,12 +8,12 @@ export const DIRECTIVES_BALANCE = {
   /** The split a new colony starts with: the whole colony's (M2-07f, ADR-0046). */
   defaultShares: LABOR_BALANCE.crew,
   /**
-   * The player's rally (MS-05, ADR-0063; the owner's choices): its ants keep to a circle around
-   * the place, and go home after an hour of the garden's time at the latest.
+   * The player's squads (MS-05b, ADR-0064; the owner's choices): so many at a time, and their
+   * ants keep to a circle around the place.
    */
-  rally: {
+  squads: {
+    most: 3,
     radiusMm: 25,
-    lastsMs: 60 * 60_000,
     /** A click this near a piece of food means the food (mm). */
     foodReachMm: 12,
     /** The number of ants a plan starts at, if so many are free. */

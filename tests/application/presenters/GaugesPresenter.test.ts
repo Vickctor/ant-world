@@ -45,7 +45,7 @@ describe('GaugesPresenter', () => {
     expect(model.news).toEqual({ kind: 'protein', level: 'trouble' });
     const protein = model.notes[1];
     expect(protein?.causes).toContainEqual({ cause: 'noFood', certain: false });
-    expect(protein?.advice).toEqual(['raiseForage', 'gatherMark', 'rally']);
+    expect(protein?.advice).toEqual(['raiseForage', 'gatherMark', 'squad']);
     // A fine gauge tells what the player can do as well (MS-01d), but no cause.
     const clean = model.notes[4];
     expect(clean).toMatchObject({ level: 'fine', causes: [], advice: ['raiseClean'] });

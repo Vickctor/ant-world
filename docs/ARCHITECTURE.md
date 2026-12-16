@@ -124,7 +124,7 @@ hangyavilag/
         brain/              az NpcBrain megbízásai (M2-02b): Errand, BrainKit (közös mozdulatok), BrainContext,
                             LaborPlaces, Lounging, Scouting, Foraging, Delivery, Tending, Cleaning, Nursing,
                             BroodCarrying, Rallying (MS-05)
-      rally/                RallyCall, RallyCrew, RallySystem, rallyCommandHandlers (a gyülekező, MS-05)
+      squad/                Squad, Squads, SquadRecruits, SquadSystem, squadCommandHandlers (az osztagok, MS-05b)
       agents/               Locomotion, RouteFollower (célra vezetés), AntActivity, WanderSystem (csak a
                             mérőjelenet kóborlása); később AntBrain, PlayerBrain
       world/                World, Region (RegionId, Portal), SurfaceTerrain, SurfaceNav, GardenBlueprint,
@@ -526,7 +526,7 @@ interface ReserveLedger {
 
 - **Arányok** (M1-08, [ADR-0026](adr/0026-munkamegosztas-es-jelolesek.md)): a kint dolgozók létszámából minden munkafajta legfeljebb a saját részét kapja (kvóta, legnagyobb maradék). Ami 0%, azt nem végzik; a fel nem használt kvóta a fészekben marad. A felderítésnek nincs aránya. Az egyedi hangya a kvótán belül továbbra is maga választ.
 - **Jelölések:** a „gyűjtsetek itt” jelölésen belüli munkák pontszáma háromszoros, és a felderítők arra is járnak. A „kerüljétek” területre nem kerül munka, és az útkeresés ott cellánkénti többletköltséggel számol (nem fal). A bejárat környéke nem jelölhető kerülendőnek. Legfeljebb 8 jelölés, 15–60 mm sugárral.
-- **Gyülekező** (MS-05, [ADR-0063](adr/0063-gyulekezo-a-szabad-hangyakbol.md)): egyszerre egy `RallyCall` fut, tagjai névvel ismertek, és csak a szabad hangyák közül kerülnek ki (`RallyCrew`). Az `NpcBrain` a tagokat az elosztó előtt a `Rallying` megbízáshoz küldi; a forduló a gyűjtőké. A `RallySystem` a munka előtt zárja le. Hogy mi tartja bent a hangyákat, azt a közös `Shelter` mondja meg.
+- **Osztagok** (MS-05b, [ADR-0064](adr/0064-osztagok-a-szabad-hangyakbol.md)): legfeljebb három `Squad`, tagjaik névvel ismertek, és csak a szabad hangyák közül kerülnek ki (`SquadRecruits`). Az `NpcBrain` a tagokat az elosztó előtt a `Rallying` megbízáshoz küldi, ha az osztag szolgálatban van (`onDuty`: nem esőben, éjjel csak éjjeli parancsra); a forduló a gyűjtőké. A `WorkerOrder` és a `CrewPlan` a tagokat kihagyja, élőben és távollétben ugyanúgy. A `SquadSystem` a munka előtt zárja le, amelyik véget ért. Hogy mi tartja bent a hangyákat, azt a közös `Shelter` mondja meg.
 - A mentésben a `directives.workShares` és a `world.marks` tartja (7-es séma); egy döntési jegyzet futó eltolását a `directives.shift` (16-os séma).
 - A fejlesztések adatként élnek (`content/upgrades`): anyag és munka, feltétel (bélyegző), hatás. A modell a faj értékeit mindig a `ColonyTraits` szorzóival együtt olvassa, így egy új fejlesztés új adatsor, nem új `if`-ág.
 - **Valósághű fejlesztések** (M2-08, [ADR-0034](adr/0034-fejlesztesek-megfigyelesek-es-kerti-ev.md)): minden fejlesztés egy valódi hangyaviselkedés vagy építmény, és a hangyák idővel valósítják meg.
@@ -982,8 +982,9 @@ type Command =
   | { type: 'AssignWorkers'; kind: ShareKind; count: number }  // MS-01b: egész hangyák, a szabadokból
   | { type: 'MarkSurface'; kind: 'gather' | 'avoid'; x: Mm; z: Mm; radiusMm: Mm }   // M1-08: a kertben
   | { type: 'ClearMark'; markId: MarkId }
-  | { type: 'CallRally'; x: Mm; z: Mm; foodId: number | null; count: number }   // MS-05: szabad hangyák egy helyre
-  | { type: 'EndRally' }                                // MS-05: visszahívás
+  | { type: 'FormSquad'; x: Mm; z: Mm; foodId: number | null; count: number }   // MS-05b: osztag szabad hangyákból
+  | { type: 'SendSquad'; slot: number; x: Mm; z: Mm; foodId: number | null }    // MS-05b: új cél
+  | { type: 'DisbandSquad'; slot: number }             // MS-05b: feloszlatás
   | { type: 'ChooseNote'; option: NoteOption }          // M2-06b: döntési jegyzet válasza (ADR-0039)
   | { type: 'SeeStamps' }                               // M2-07: a játékos megnézte a bélyegzőket (ADR-0041)
   | { type: 'RecordObservation'; antId: AntId }         // M2-07b: kattintás egy hangyára (ADR-0042)
@@ -1154,7 +1155,7 @@ interface Migration { readonly from: number; readonly to: number; migrate(raw: u
 - **Ásás** (25-ös séma, M3-01, [ADR-0053](adr/0053-asas-a-kijelolt-helyen.md)): a `world.digging` tartja a kijelölt helyeket, a félig kiásott voxeleket és a kupackészletet; a munkamegosztás hetedik aránya a `dig`, és a `labor.trips` is kap egy `dig` sort. A `V24_TO_V25` az ásást 0%-ra teszi, hogy a régi felosztás ne változzon.
 - **A teljes munkamegosztás** (22-es séma, M2-07f, [ADR-0046](adr/0046-a-kolonia-teljes-munkamegosztasa.md)): a `directives.workShares` hat arányt tart. A `V21_TO_V22` a régi hármat 30%-ra méretezi, mellé felderítés 5, dajkálás 35, tartalék 30.
 - **Beosztás egész hangyákban** (29-es séma, MS-01b, [ADR-0062](adr/0062-munkamegosztas-egesz-hangyakkal.md)): a `directives.crew` munkánként a beosztott hangyák száma, a `workShares` az arány, amelyet a növekedés követ. A `V28_TO_V29` `null`-t ír; az első lépés számolja ki.
-- **Gyülekező** (30-as séma, MS-05, [ADR-0063](adr/0063-gyulekezo-a-szabad-hangyakbol.md)): `directives.rally`, a futó gyülekező helye, célja, határideje, tagjai és az eddigi terhek száma; egy régebbi mentésben `null`. Az állapot-hashbe csak futó gyülekező kerül.
+- **Osztagok** (31-es séma, MS-05b, [ADR-0064](adr/0064-osztagok-a-szabad-hangyakbol.md)): `directives.squads`, osztagonként a hely száma, a cél, a tagok, az éjjeli parancs jele és a terhek száma. A 30-as séma egyetlen gyülekezőjéből (`directives.rally`) a `V30_TO_V31` az 1. osztagot csinálja. Az állapot-hashbe csak akkor kerül, ha van osztag.
 - **Tetűistálló és napkamra** (28-as séma, M3-02b, [ADR-0057](adr/0057-tetuistallo-es-napkamra.md)): a `projects.progress` két új mezője; egy régebbi mentésben mindkettő 0.
 - **A mérők szintjei** (21-es séma, M2-07e, [ADR-0045](adr/0045-statisztika-es-meromagyarazat.md)): `chronicle.gauges`, a legelső leolvasás előtt üres. Egy régebbi mentés első lépése leolvassa a mérőket, és a szintjüket ismertnek veszi.
 - **Kedvencek és a királynő a krónikában** (20-as séma, M2-07d, [ADR-0044](adr/0044-kiralyno-oldal-lathato-oregedes-es-kedvencek.md)): a hangyák és az emlékek `favourite` mezője, a `chronicle.watch.queenMark` és `queenWeak`. Egy régebbi mentésben senki sem kedvenc, és a krónika újra találkozik a királynővel.

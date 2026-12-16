@@ -1,13 +1,6 @@
 import type { RenderSnapshot } from '@domain/sim/RenderSnapshot';
 import type { AssetHandle, AssetId, AssetLoader } from '../assets/AssetLoader';
-import {
-  type Camera,
-  type DataTexture,
-  Group,
-  Matrix4,
-  type Quaternion,
-  type Vector3,
-} from '../gfx/three';
+import { type Camera, type DataTexture, Group, Matrix4, Quaternion, Vector3 } from '../gfx/three';
 import { type InstanceLayout, type PickTarget, pickInstance } from '../picking/pickInstance';
 import { AntCrowdView, CROWD_FLOATS_PER_ANT } from './AntCrowdView';
 import { CrowdLod, type CrowdLodOptions } from './CrowdLod';
@@ -15,6 +8,11 @@ import { type CrowdTarget, MAX_CROWD_LEVELS, SnapshotCrowdWriter } from './Snaps
 
 /** Position first, then the scale (AntCrowdView's instance layout). */
 const INSTANCE_LAYOUT: InstanceLayout = { stride: CROWD_FLOATS_PER_ANT, scaleAt: 3 };
+
+/** Takes the drawn ants a caller asked for (`posesOf`); what it is given is reused. */
+export interface CrowdPoseSink {
+  pose(tag: number, position: Vector3, quaternion: Quaternion, scale: number): void;
+}
 
 /** Which ants a crowd draws and how. */
 export interface RegionCrowdOptions {
@@ -46,6 +44,8 @@ export class RegionCrowd {
   readonly #unsubscribe: () => void;
   readonly #toClip = new Matrix4();
   readonly #hit = { px: 0 };
+  readonly #at = new Vector3();
+  readonly #turn = new Quaternion();
   #views: AntCrowdView[] = [];
   #targets: CrowdTarget[] = [];
   #writer: SnapshotCrowdWriter | null = null;
@@ -139,7 +139,28 @@ export class RegionCrowd {
     if (!writer || at < 0) return -1;
     const view = this.#views[Math.floor(at / writer.capacity)];
     if (!view) return -1;
-    const o = (at % writer.capacity) * CROWD_FLOATS_PER_ANT;
+    return this.#poseAt(view, at % writer.capacity, position, quaternion);
+  }
+
+  /** Tells `sink` where each ant of `tagOf` (by id) was drawn in the last frame, with its tag. */
+  posesOf(tagOf: ReadonlyMap<number, number>, sink: CrowdPoseSink): void {
+    const writer = this.#writer;
+    if (!writer) return;
+    for (let level = 0; level < this.#views.length; level++) {
+      const view = this.#views[level];
+      if (!view) continue;
+      const written = writer.writtenAt(level);
+      for (let n = 0; n < written; n++) {
+        const tag = tagOf.get(writer.idAt(n, level));
+        if (tag === undefined) continue;
+        const scale = this.#poseAt(view, n, this.#at, this.#turn);
+        sink.pose(tag, this.#at, this.#turn, scale);
+      }
+    }
+  }
+
+  #poseAt(view: AntCrowdView, n: number, position: Vector3, quaternion: Quaternion): number {
+    const o = n * CROWD_FLOATS_PER_ANT;
     const f = view.instances;
     position.set(f[o] ?? 0, f[o + 1] ?? 0, f[o + 2] ?? 0).applyMatrix4(this.object.matrixWorld);
     quaternion.set(f[o + 4] ?? 0, f[o + 5] ?? 0, f[o + 6] ?? 0, f[o + 7] ?? 1);

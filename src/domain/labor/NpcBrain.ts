@@ -159,7 +159,7 @@ export class NpcBrain {
   think(i: number, ctx: BrainContext): number {
     const agents = this.#kit.agents;
     this.#kit.route.keepOnGround(i);
-    // The player's call stirs the ants resting in the nest at once (MS-05).
+    // A squad's new order stirs its ants resting in the nest at once (MS-05b).
     if (agents.task[i] === TASK_NEST && this.#rallying.called(i, ctx)) agents.state[i] = STATE_IDLE;
     let walking = 0;
     const step = agents.step[i] ?? STEP_WANDER;

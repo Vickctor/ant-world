@@ -24,6 +24,7 @@ import type { BrainContext } from './BrainContext';
 import type { BrainKit } from './BrainKit';
 import type { Errand } from './Errand';
 import type { SurfaceCells } from './LaborPlaces';
+import { onDuty } from './onDuty';
 
 /** How far off the line from the food a worker settles at its edge (radians, either way). */
 const SPREAD_RAD = 0.75;
@@ -97,8 +98,9 @@ export class Foraging implements Errand {
     if (!item || item.spoiled || item.eaten) return false;
     if (ctx.marks?.covers('avoid', item.x, item.z)) return false;
     const task = agents.task[i];
-    // A rally's ant comes away when the rally is over (MS-05).
-    if (task === TASK_RALLY && !ctx.call?.has(agents.ids[i] ?? 0)) return false;
+    // A squad's ant comes away when it is sent elsewhere, rests or is no more (MS-05b).
+    if (task === TASK_RALLY && onDuty(agents.ids[i] ?? 0, ctx)?.order.item !== item.id)
+      return false;
     const onJob = task === TASK_HAUL || task === TASK_RALLY;
     return !onJob || this.#kit.jobs.byId(agents.job[i] ?? -1) !== null;
   }
@@ -120,10 +122,10 @@ export class Foraging implements Errand {
     this.#approach(i, ctx);
   }
 
-  /** No way there; a rally's ant gives the rally up, or it would try for ever (MS-05). */
+  /** No way there; a squad's ant leaves the squad, or it would try for ever (MS-05). */
   blocked(i: number, _step: number, ctx: BrainContext): void {
     const agents = this.#kit.agents;
-    if (agents.task[i] === TASK_RALLY) ctx.call?.drop(agents.ids[i] ?? 0);
+    if (agents.task[i] === TASK_RALLY) ctx.squads?.drop(agents.ids[i] ?? 0);
     this.#kit.abort(i);
   }
 
@@ -150,7 +152,7 @@ export class Foraging implements Errand {
       kit.abort(i);
       return;
     }
-    if (agents.task[i] === TASK_RALLY) ctx.call?.took();
+    if (agents.task[i] === TASK_RALLY) ctx.squads?.of(agents.ids[i] ?? 0)?.took();
     agents.carryKind[i] = carryCode(kind);
     const at = i * CARRY_STRIDE;
     agents.carry[at + CARRY_SUGAR] = load.sugarMg;

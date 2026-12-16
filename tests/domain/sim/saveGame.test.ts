@@ -189,7 +189,7 @@ describe('parseSaveGame', () => {
     expect(save.directives).toEqual({
       workShares: outsideSplit(60, 40, 0),
       crew: null,
-      rally: null,
+      squads: [],
       shift: null,
     });
     expect(save.world.marks).toEqual({

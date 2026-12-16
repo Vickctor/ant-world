@@ -11,7 +11,6 @@ import { NO_DIG_HANDLERS } from '@domain/nest/digCommandHandlers';
 import { NO_NOTE_HANDLERS } from '@domain/notes/noteCommandHandlers';
 import { NO_OBSERVATION_HANDLERS } from '@domain/progress/observationCommandHandlers';
 import { PROGRESS_COMMAND_HANDLERS } from '@domain/progress/progressCommandHandlers';
-import { NO_RALLY_HANDLERS } from '@domain/rally/rallyCommandHandlers';
 import { CommandProcessor } from '@domain/sim/CommandProcessor';
 import type { SimState } from '@domain/sim/SimState';
 import type { SimSystem } from '@domain/sim/SimSystem';
@@ -19,6 +18,7 @@ import { Simulation } from '@domain/sim/Simulation';
 import { SystemScheduler } from '@domain/sim/SystemScheduler';
 import { BASE_STEP_MS } from '@domain/sim/timing';
 import { soilCommandHandlers } from '@domain/soil/soilCommandHandlers';
+import { NO_SQUAD_HANDLERS } from '@domain/squad/squadCommandHandlers';
 import { DAY_COMMAND_HANDLERS } from '@domain/time/dayCommandHandlers';
 import { GameClock } from '@domain/time/GameClock';
 import type { GamePhase } from '@domain/time/GamePhase';
@@ -50,7 +50,7 @@ export function createState(seed = 1, phase: GamePhase = 'established'): SimStat
     labor: null,
     shares: null,
     temporary: null,
-    rally: null,
+    squads: null,
     marks: null,
     digging: null,
     mound: null,
@@ -100,7 +100,7 @@ export function testCommandHandlers() {
     ...NO_GARDEN_FOOD_HANDLERS,
     ...WORK_SHARE_COMMAND_HANDLERS,
     ...NO_GARDEN_MARK_HANDLERS,
-    ...NO_RALLY_HANDLERS,
+    ...NO_SQUAD_HANDLERS,
     ...NO_DIG_HANDLERS,
     ...WEATHER_COMMAND_HANDLERS,
     ...DAY_COMMAND_HANDLERS,
