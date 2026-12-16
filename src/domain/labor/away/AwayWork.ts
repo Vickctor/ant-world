@@ -1,6 +1,7 @@
 import { UNPLACED } from '../../colony/Corpses';
 import { mg } from '../../core/units';
 import { APHID_SOURCE, type AphidMove } from '../../world/AphidMove';
+import { addBarnSoil, BARN_PLANT } from '../../world/aphidBarn';
 import type { FoodLoad } from '../../world/FoodItem';
 import { REGION_NEST } from '../../world/Region';
 import type { DemandPlanner } from '../DemandPlanner';
@@ -207,7 +208,10 @@ export class AwayWork {
     const perMs = got / (busy * step.dtMs);
     const there = this.#trips.holdMs - b.tendRoundMs;
     const outMs = Math.min(b.tendMaxTripMs, there + Math.max(b.tendRoundMs, fullSugar / perMs));
-    this.done.milkings += (busy * step.dtMs) / (outMs + tripMs - this.#trips.holdMs);
+    const trips = (busy * step.dtMs) / (outMs + tripMs - this.#trips.holdMs);
+    this.done.milkings += trips;
+    // Each trip out takes a pellet along for the barn (M3-02b).
+    if (plant === BARN_PLANT) addBarnSoil(step.colony.projects, trips, step.events);
   }
 
   /**

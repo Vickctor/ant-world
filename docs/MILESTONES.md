@@ -496,10 +496,12 @@ A kert, a kolónia és az irányítás egy előre kiásott fészekkel készül e
   - Kipróbálás: kijelölsz egy új kamrát a szeletben, és a kolónia kiássa.
   - A tulajdonos döntései (2026-12-16): a játékos kiválasztja a célt (fiókakamra, készletkamra, telelőkamra), és egy pontra kattint; az építész tervezi a kamra alakját (célonként rögzített méret) és a járatot a legközelebbi meglévő üregtől. Rossz helyre (instabil, túl sekély, túl közel egy üreghez) rövid indoklással nem jön létre jelölés. Az M3-01 szabad ásási téglalapja beolvad: a felületről eltűnik, a mentett téglalapokat még kiássák. Több azonos célú kamránál a hangyák a közelebbi, még nem teli kamrát töltik. A telelőkamra az M4-ig csak jelölt kamra; a felület egy rövid mondattal mondja meg, mire való.
   - Eredmény (ADR-0055): `NestArchitect`, `StabilityRule`, `NestZones` (mentve, séma 27), `MarkChamber`; a kiásott kamrát a fiókák, a raktár, a nedvesség és a nézet is használja. Homokba a fesztáv miatt nem ásható kamra. A férőhely szerinti töltés az M3-02c-ben jön: addig a fiókák a nedvesség szerint választanak, az élelem minden készletkamrába megy.
-- [ ] **M3-02b Építmények: tetűistálló és napkamra** · `m3-02b-structures`
+- [x] **M3-02b Építmények: tetűistálló és napkamra** · `m3-02b-structures`
   - Beszúrt lépés ([ADR-0034](adr/0034-fejlesztesek-megfigyelesek-es-kerti-ev.md)): a két földből épülő MVP-fejlesztés. A tetűistálló földgolyókból készülő burok a levéltetvek körül a száron, ami védi őket, és több mézharmatot ad; a napkamra egy napsütötte kő alatti kamra, ahol a fiókák gyorsabban fejlődnek.
   - Távolléti pár: az építés térbeli munka (a mért útidőből, M3-03); a hatás szabály.
   - Kipróbálás: elindítod a tetűistállót, és látod, ahogy a hangyák földet hordanak a szárra, és nő a burok.
+  - A tulajdonos döntései (2026-12-16): az istálló az esőtől véd; a napkamra egy kijelölt lapos kő alá kerül, és a hangyák maguktól kiássák.
+  - Eredmény ([ADR-0057](adr/0057-tetuistallo-es-napkamra.md)): az eső óránként a tetvek 15%-át lemossa; `BarnBuilding` (60 golyó, élőben és távollétben is a gondozók fordulóival), `SunChamberWorks` és `SunChamber` (napos időben 5 fokkal melegebb, ide viszik a bábokat), séma 28. A napkamra ásása távollétben az M3-03-ig áll.
 - [x] **M3-02c Kamra-adatlap és zsúfoltság** · `m3-02c-chambers`
   - Beszúrt lépés ([ADR-0040](adr/0040-kronika-kiralyno-statisztika-vadaszat-es-kertreszek.md)). A szeletben egy kamrára kattintva adatlap nyílik: mire használja a kolónia, férőhely, foglaltság, nedvesség, meleg, állapot. A zsúfolt fiókakamra fokozatosan lassítja a petézést (új tényező a szorzatban); a mérőmagyarázat megnevezi.
   - Távolléti pár: a zsúfoltság szabály (közös kód).

@@ -1,3 +1,4 @@
+import type { Colony } from '@domain/colony/Colony';
 import {
   TASK_CLEAN,
   TASK_DIG,
@@ -9,8 +10,9 @@ import {
 import type { ColonyLabor } from '@domain/labor/ColonyLabor';
 import { JOB_KINDS, type JobKind } from '@domain/labor/WorkKind';
 import type { AphidColonies } from '@domain/world/AphidColony';
+import { BARN_PLANT, barnShare } from '@domain/world/aphidBarn';
 import type { SurfaceFood } from '@domain/world/SurfaceFood';
-import type { AphidsInfo, LaborInfo, TripInfo } from '../SimulationPort';
+import type { AphidsInfo, BarnInfo, LaborInfo, TripInfo } from '../SimulationPort';
 
 /** A plant the port knows no seats of. */
 const NO_SEATS = new Float32Array(0);
@@ -53,9 +55,20 @@ export function laborInfo(labor: ColonyLabor, food: SurfaceFood | null): LaborIn
   };
 }
 
+/** The shell of soil round the first plant's aphids, once the ants build it (M3-02b). */
+export function barnInfo(colony: Colony | null, lumps: Float32Array): BarnInfo | null {
+  const share = barnShare(colony?.projects ?? null, BARN_PLANT);
+  return share > 0 ? { share, lumps } : null;
+}
+
 /** The aphids on the garden's plants, with where they sit (M1-07). */
-export function aphidsInfo(aphids: AphidColonies, seats: readonly Float32Array[]): AphidsInfo {
+export function aphidsInfo(
+  aphids: AphidColonies,
+  seats: readonly Float32Array[],
+  barn: BarnInfo | null = null,
+): AphidsInfo {
   return {
+    barn,
     version: aphids.version,
     colonies: aphids.colonies.map((colony) => ({
       plant: colony.plant,

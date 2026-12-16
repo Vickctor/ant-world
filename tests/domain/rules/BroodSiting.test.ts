@@ -1,5 +1,6 @@
 import { BROOD_BALANCE } from '@content/balance/brood';
 import { NO_SITE, STAGE_EGG, STAGE_LARVA, STAGE_PUPA } from '@domain/colony/Brood';
+import { SUN_BOX, SunChamber } from '@domain/nest/SunChamber';
 import { BroodSiting } from '@domain/rules/BroodSiting';
 import type { ClimateNow } from '@domain/rules/Rule';
 import { describe, expect, it } from 'vitest';
@@ -93,5 +94,40 @@ describe('BroodSiting', () => {
 
   it('rejects a balance whose dry floor is above its wet ceiling', () => {
     expect(() => new BroodSiting({ wetMax: 0.3, dryMin: 0.5, margin: 0 }, [1])).toThrow(RangeError);
+  });
+
+  it('takes the pupae to the sun chamber, but not in a heat wave or when it is too dry (M3-02b)', () => {
+    const SUN = 3;
+    const box = {
+      purpose: 'brood' as const,
+      x: (SUN_BOX.x0 + SUN_BOX.x1) / 2,
+      y: (SUN_BOX.y0 + SUN_BOX.y1) / 2,
+      radiusX: (SUN_BOX.x1 - SUN_BOX.x0) / 2,
+      radiusY: (SUN_BOX.y1 - SUN_BOX.y0) / 2,
+    };
+    const other = { purpose: 'store' as const, x: 0, y: 0, radiusX: 1, radiusY: 1 };
+    const zones = [other, other, other, box].map((zone, id) => ({ ...zone, id }));
+    const now = (weather: ClimateNow['weather'], sun: number): ClimateNow => ({
+      weather,
+      nestMoisture: 0.4,
+      broodMoisture: 0.4,
+      zoneMoisture: Float64Array.of(0.4, 0.42, 0.4, sun),
+    });
+    const context = ruleContext(testColony(1, DEEP), now('clear', 0.55));
+    const rule = new BroodSiting(BALANCE, [DEEP, SHALLOW, SUN], new SunChamber(zones));
+    const sites = () =>
+      [STAGE_EGG, STAGE_LARVA, STAGE_PUPA].map((s) => context.colony.brood.siteOf(s));
+    rule.apply(context);
+    // It is the wettest too, but the eggs and larvae are not taken there.
+    expect(sites()).toEqual([DEEP, DEEP, SUN]);
+    context.climate = now('overcast', 0.5);
+    rule.apply(context);
+    expect(sites()[STAGE_PUPA]).toBe(SUN);
+    context.climate = now('heat', 0.5);
+    rule.apply(context);
+    expect(sites()[STAGE_PUPA]).toBe(SHALLOW);
+    context.climate = now('clear', BALANCE.dryMin - 0.05);
+    rule.apply(context);
+    expect(sites()[STAGE_PUPA]).toBe(SHALLOW);
   });
 });

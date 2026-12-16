@@ -8,12 +8,15 @@ import { calibrationRun, type WorkSample } from '../support/calibration';
  * (10–300 workers, several seeds) comes from `node tools/calibrate.ts`.
  */
 const FULL = process.env.HV_CALIBRATE === 'full';
-const CASES: readonly (readonly [workers: number, seed: number])[] = FULL
-  ? [10, 50, 150, 300].flatMap((workers) => [7, 11, 23].map((seed) => [workers, seed] as const))
-  : [
-      [10, 7],
-      [50, 11],
-    ];
+const SEEDS = [7, 11, 23];
+/**
+ * Ten workers bring so few loads in half an hour that one run alone strays by 30–50% either way
+ * (16 seeds, M3-02b); their three seeds are added up, against the same tolerance.
+ */
+const SMALL: readonly [workers: number, seeds: readonly number[]] = [10, SEEDS];
+const CASES: readonly (readonly [workers: number, seeds: readonly number[]])[] = FULL
+  ? [SMALL, ...[50, 150, 300].flatMap((n) => SEEDS.map((seed) => [n, [seed]] as const))]
+  : [SMALL, [50, [11]]];
 const WARM_MINUTES = 10;
 const MINUTES = 30;
 /** The colony's state within 25%; the life stories' count of loads, a looser 35%. */
@@ -24,6 +27,14 @@ const LOADS_TOLERANCE = 0.35;
 const food = (s: WorkSample) => s.sugarMg + s.proteinMg + s.waterMg;
 const young = (s: WorkSample) => s.eggs + s.larvae + s.pupae;
 
+function total(samples: readonly WorkSample[]): WorkSample {
+  const sum = { ...samples[0] } as Record<keyof WorkSample, number>;
+  for (const sample of samples.slice(1)) {
+    for (const key of Object.keys(sum) as (keyof WorkSample)[]) sum[key] += sample[key];
+  }
+  return sum;
+}
+
 function ratio(away: number, live: number): number {
   return live === 0 ? (away === 0 ? 1 : Number.POSITIVE_INFINITY) : away / live;
 }
@@ -31,9 +42,11 @@ function ratio(away: number, live: number): number {
 describe('the time-away labour against the walking ants', () => {
   const ratios: number[] = [];
 
-  for (const [workers, seed] of CASES) {
-    it(`brings in and carries out what they do: ${workers} workers, seed ${seed}`, () => {
-      const { live, away } = calibrationRun(workers, seed, WARM_MINUTES, MINUTES);
+  for (const [workers, seeds] of CASES) {
+    it(`brings in and carries out what they do: ${workers} workers, seed ${seeds.join(' + ')}`, () => {
+      const runs = seeds.map((seed) => calibrationRun(workers, seed, WARM_MINUTES, MINUTES));
+      const live = total(runs.map((run) => run.live));
+      const away = total(runs.map((run) => run.away));
       const r = {
         food: ratio(food(away), food(live)),
         sugar: ratio(away.sugarMg, live.sugarMg),
@@ -45,7 +58,7 @@ describe('the time-away labour against the walking ants', () => {
       ratios.push(r.food);
       if (FULL) {
         const row = Object.entries(r).map(([key, value]) => `${key} ${value.toFixed(2)}`);
-        process.stdout.write(`${workers}\t${seed}\t${row.join('\t')}\n`);
+        process.stdout.write(`${workers}\t${seeds.join('+')}\t${row.join('\t')}\n`);
       }
       expect(Math.abs(r.food - 1)).toBeLessThanOrEqual(TOLERANCE);
       expect(Math.abs(r.waste - 1)).toBeLessThanOrEqual(TOLERANCE);

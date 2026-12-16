@@ -65,6 +65,27 @@ describe('AphidColony', () => {
     expect(often.honeydewMg).toBe(B.poolMaxMg);
   });
 
+  it('loses some to the rain, the same in one long step as in many short ones', () => {
+    // Washed off faster than they grow, as fast, and slower.
+    const r = B.growthPerDay / MS_PER_DAY;
+    for (const lossPerMs of [10 * r, r, 0.5 * r]) {
+      const lot = { lossPerMs, honeydewFactor: 1.2 };
+      const once = colony();
+      const often = colony();
+      once.advance(START + MS_PER_DAY, 0.5, OPEN, lot);
+      for (let t = 1; t <= 24 * 60; t++) often.advance(START + t * 60_000, 0.5, OPEN, lot);
+      expect(often.count).toBeCloseTo(once.count, 8);
+      expect(often.honeydewMg / once.honeydewMg).toBeCloseTo(1, 8);
+      expect(once.count).toBeGreaterThan(0);
+    }
+    const fair = colony();
+    const washed = colony();
+    fair.advance(START + MS_PER_DAY, 0, B);
+    washed.advance(START + MS_PER_DAY, 0, B, { lossPerMs: 10 * r, honeydewFactor: 1 });
+    expect(washed.count).toBeLessThan(12);
+    expect(fair.count).toBeGreaterThan(12);
+  });
+
   it('gives an ant what waits, up to what it can drink', () => {
     const aphids = colony({ honeydewMg: 0.5 });
     expect(aphids.milk(0.3)).toBeCloseTo(0.3, 12);

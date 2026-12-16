@@ -1,5 +1,6 @@
 import type { DigPlan } from '@domain/nest/DigPlan';
-import { type DigMarkData, inMark, type NestDigging } from '@domain/nest/NestDigging';
+import { markArea, type NestDigging } from '@domain/nest/NestDigging';
+import { isSunBox } from '@domain/nest/SunChamber';
 import type { VoxelGrid } from '@domain/soil/VoxelGrid';
 import type { DiggingInfo, DigMarkInfo } from '../diggingInfo';
 
@@ -45,6 +46,7 @@ export class DiggingAnswers {
     const marks = digging.marks.map(
       (mark): DigMarkInfo => ({
         ...mark,
+        upgrade: isSunBox(mark) ? 'sunChamber' : null,
         leftVoxels: this.#plan.leftIn(mark),
         totalVoxels: markArea(mark) * this.#depth,
       }),
@@ -61,13 +63,4 @@ export class DiggingAnswers {
     this.#info = info;
     return info;
   }
-}
-
-/** The voxels of a mark's face: its rectangle, or a chamber's ellipse in it. */
-function markArea(mark: DigMarkData): number {
-  let area = 0;
-  for (let y = mark.y0; y <= mark.y1; y++) {
-    for (let x = mark.x0; x <= mark.x1; x++) if (inMark(mark, x, y)) area++;
-  }
-  return area;
 }

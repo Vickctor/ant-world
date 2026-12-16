@@ -83,10 +83,20 @@ export interface AphidColonyInfo {
   readonly seats: Float32Array;
 }
 
+/** The barn round the first plant's aphids (M3-02b). */
+export interface BarnInfo {
+  /** How much of it stands, 0 … 1. */
+  readonly share: number;
+  /** Its lumps of soil (x, y, z mm), in the order they are put on; the same array every time. */
+  readonly lumps: Float32Array;
+}
+
 /** The garden's aphids; `version` changes whenever a colony's look does. */
 export interface AphidsInfo {
   readonly version: number;
   readonly colonies: readonly AphidColonyInfo[];
+  /** Null until the ants begin it. */
+  readonly barn: BarnInfo | null;
 }
 
 /** A decision note's running shift (M2-06b): its option, and when it began and ends at the latest. */

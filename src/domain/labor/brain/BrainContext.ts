@@ -28,6 +28,9 @@ export interface BrainBalance {
     readonly maxTripMs: number;
     /** Putting an aphid down on a new plant (M2-08c). */
     readonly placeAphidMs: number;
+    /** Taking a pellet from the mound for the aphids' barn, and putting it on (M3-02b). */
+    readonly takeSoilMs: number;
+    readonly placeSoilMs: number;
   };
   /** Carrying the nest's waste out (M1-10). */
   /** Digging (M3-01). */

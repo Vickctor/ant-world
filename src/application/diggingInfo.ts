@@ -9,6 +9,8 @@ export interface DigMarkInfo {
   readonly y1: number;
   /** A chamber's purpose (M3-02, the ellipse in the rectangle); null for a plain rectangle. */
   readonly purpose: ChamberPurpose | null;
+  /** The upgrade it is dug for (M3-02b): the player cannot take it away; null for a mark. */
+  readonly upgrade: 'sunChamber' | null;
   /** Its voxels still to dig, and all of them, over the chambers' depth. */
   readonly leftVoxels: number;
   readonly totalVoxels: number;

@@ -41,6 +41,8 @@ export const GARDEN_PATCH = {
     { x: -42, z: -152, radiusMm: 11, variant: 2, yaw: 0.9 },
     { x: 66, z: -172, radiusMm: 8, variant: 0, yaw: 4.4 },
     { x: -22, z: 98, radiusMm: 6, variant: 1, yaw: 2.8 },
+    // The flat stone over the sun chamber (M3-02b, NEST_SLICE.sunChamber), in the slice's plane.
+    { x: 74, z: 35, radiusMm: 13, variant: 1, yaw: 0.2 },
   ],
   leaves: [
     { x: -62, z: 42, variant: 0, yaw: 0.6, scale: 1 },

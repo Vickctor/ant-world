@@ -15,6 +15,8 @@ export interface DigMarkRow {
   readonly percentDug: number;
   /** What the chamber is for (M3-02); null for a plain place (an older save's). */
   readonly purpose: ChamberPurpose | null;
+  /** The upgrade it is dug for (M3-02b): it cannot be taken away. */
+  readonly upgrade: 'sunChamber' | null;
 }
 
 export interface DigViewModel {
@@ -105,5 +107,6 @@ export class DigPresenter extends Presenter<DigViewModel> {
 function row(mark: DiggingInfo['marks'][number], k: number): DigMarkRow {
   const dug = mark.totalVoxels > 0 ? 1 - mark.leftVoxels / mark.totalVoxels : 1;
   const percentDug = Math.floor(Math.max(0, dug) * 100);
-  return { id: mark.id, order: k + 1, percentDug, purpose: mark.purpose };
+  const { id, purpose, upgrade } = mark;
+  return { id, order: k + 1, percentDug, purpose, upgrade };
 }

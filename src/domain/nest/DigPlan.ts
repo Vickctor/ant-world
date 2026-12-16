@@ -3,7 +3,7 @@ import type { SoilMaterialTable } from '../soil/SoilMaterial';
 import { AIR } from '../soil/SoilMaterial';
 import type { VoxelGrid } from '../soil/VoxelGrid';
 import type { NestZones } from '../world/NestZones';
-import { type DigMarkData, inMark, type NestDigging } from './NestDigging';
+import { type DigMarkData, inMark, markArea, type NestDigging } from './NestDigging';
 
 /** The nest's walkable hollows (`NavSpace`), where the diggers stand. */
 export interface DigFloor {
@@ -19,6 +19,15 @@ export interface DigShape {
   readonly tunnelDepthVoxels: number;
   /** The way's half width across the cut face. */
   readonly tunnelRadiusVoxels: number;
+}
+
+/** How a mark's digging stands (M3-02b). */
+export interface DigStanding {
+  /** Its soil voxels still there, and all of them at the start. */
+  left: number;
+  total: number;
+  /** Voxels from the nearest hollow on the cut face to its rectangle; 0 once it is open. */
+  gap: number;
 }
 
 /** Face neighbours, as (dx, dy, dz). */
@@ -46,6 +55,12 @@ export class DigPlan implements DigSite {
   #left = 0;
   #gridVersion = -1;
   #marksVersion = -1;
+  /** The hollow on the cut face `#nearestHollow` found last. */
+  #hollowX = -1;
+  #hollowY = -1;
+  readonly #standing: DigStanding = { left: 0, total: 0, gap: 0 };
+  #standingOf = -1;
+  #standingAt = -1;
 
   constructor(parts: {
     readonly grid: VoxelGrid;
@@ -103,6 +118,18 @@ export class DigPlan implements DigSite {
   diggable(cell: number): boolean {
     const material = this.#grid.material(cell);
     return material !== AIR && this.#materials.get(material).diggable;
+  }
+
+  /** How `mark`'s digging stands, in a reused object; worked out again when the nest changes. */
+  standing(mark: DigMarkData): DigStanding {
+    const out = this.#standing;
+    if (this.#standingOf === mark.id && this.#standingAt === this.#grid.version) return out;
+    this.#standingOf = mark.id;
+    this.#standingAt = this.#grid.version;
+    out.left = this.leftIn(mark);
+    out.total = markArea(mark) * this.#shape.chamberDepthVoxels;
+    out.gap = Math.sqrt(this.#nearestHollow(mark));
+    return out;
   }
 
   /** The voxels of `mark` still to dig, over the chambers' depth (for the list of marks). */
@@ -179,6 +206,17 @@ export class DigPlan implements DigSite {
 
   /** The way from the nearest hollow on the cut face to the mark: its soil next to a hollow. */
   #scanWay(mark: DigMarkData): void {
+    this.#nearestHollow(mark);
+    const ax = this.#hollowX;
+    const ay = this.#hollowY;
+    if (ax < 0) return;
+    const px = Math.min(Math.max(ax, mark.x0), mark.x1);
+    const py = Math.min(Math.max(ay, mark.y0), mark.y1);
+    this.#scanBand(ax, ay, px, py);
+  }
+
+  /** Finds the hollow on the cut face nearest to the mark; returns its squared distance. */
+  #nearestHollow(mark: DigMarkData): number {
     const grid = this.#grid;
     const { sx, sy, sz } = grid;
     const face = sz - 1;
@@ -196,10 +234,9 @@ export class DigPlan implements DigSite {
         }
       }
     }
-    if (ax < 0) return;
-    const px = Math.min(Math.max(ax, mark.x0), mark.x1);
-    const py = Math.min(Math.max(ay, mark.y0), mark.y1);
-    this.#scanBand(ax, ay, px, py);
+    this.#hollowX = ax;
+    this.#hollowY = ay;
+    return best;
   }
 
   /** Puts in the soil next to a hollow within the way's width of the segment a → p. */

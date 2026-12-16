@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 const chamber = (id: number, x: number, changes: Partial<ChamberInfo> = {}): ChamberInfo => ({
   id,
   use: 'rest',
+  sunny: false,
   x,
   y: 10,
   radiusX: 5,

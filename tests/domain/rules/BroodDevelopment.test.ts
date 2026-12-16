@@ -8,6 +8,7 @@ import { ColonyHatchery } from '@domain/colony/Hatchery';
 import { NameGenerator } from '@domain/colony/NameGenerator';
 import { SeededRng } from '@domain/core/SeededRng';
 import { bioMs, MS_PER_DAY, mg } from '@domain/core/units';
+import { SUN_BOX, SunChamber } from '@domain/nest/SunChamber';
 import { BroodDevelopment } from '@domain/rules/BroodDevelopment';
 import { describe, expect, it } from 'vitest';
 import { testColony } from '../../support/colonyFixtures';
@@ -172,5 +173,48 @@ describe('BroodDevelopment', () => {
     for (const size of sizes)
       expect(size).toBeGreaterThan(1 + 0.8 * UPGRADE_BALANCE.upgrades.larvaFeast.sizeGain);
     expect(rich.colony.workerSize).toBeGreaterThan(plain.colony.workerSize);
+  });
+
+  it('brings the pupae in the sun chamber on faster in sunshine, in any steps (M3-02b)', () => {
+    const SUN = 1;
+    const zone = {
+      purpose: 'brood' as const,
+      x: (SUN_BOX.x0 + SUN_BOX.x1) / 2,
+      y: (SUN_BOX.y0 + SUN_BOX.y1) / 2,
+      radiusX: (SUN_BOX.x1 - SUN_BOX.x0) / 2,
+      radiusY: (SUN_BOX.y1 - SUN_BOX.y0) / 2,
+    };
+    const zones = [
+      { ...zone, x: 0, id: 0 },
+      { ...zone, id: SUN },
+    ];
+    const grown = (weather: 'clear' | 'overcast', steps: number) => {
+      const colony = testColony();
+      colony.brood.add(STAGE_PUPA, 3, 0, 0);
+      colony.brood.add(STAGE_PUPA, 3, 0, SUN);
+      const context = ruleContext(colony, {
+        weather,
+        nestMoisture: 0.4,
+        broodMoisture: 0.4,
+        zoneMoisture: ZONES,
+      });
+      const rule = new BroodDevelopment(
+        BROOD_BALANCE,
+        new ColonyHatchery(new NameGenerator(ANT_NAMES_HU, new SeededRng(9).fork('names')), 1000),
+        new SunChamber(zones),
+      );
+      applyInSteps(rule, context, days(2), steps);
+      const progress = [0, 0];
+      for (let k = 0; k < colony.brood.size; k++) {
+        progress[colony.brood.zoneAt(k)] = colony.brood.progressAt(k);
+      }
+      return { nest: progress[0] ?? 0, sun: progress[SUN] ?? 0 };
+    };
+    const sunny = grown('clear', 1);
+    expect(sunny.nest).toBeGreaterThan(0);
+    expect(sunny.sun / sunny.nest).toBeGreaterThan(1.2);
+    expect(grown('clear', 200).sun).toBeCloseTo(sunny.sun, 9);
+    const dull = grown('overcast', 1);
+    expect(dull.sun).toBeCloseTo(dull.nest, 9);
   });
 });

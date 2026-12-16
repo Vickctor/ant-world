@@ -31,6 +31,7 @@ export { APHID_SEAT_FLOATS } from '@domain/world/PlantStem';
 export type {
   AphidColonyInfo,
   AphidsInfo,
+  BarnInfo,
   DirectivesInfo,
   FoodInfo,
   FoodItemInfo,

@@ -13,6 +13,8 @@ import type { DemandPlanner } from '../DemandPlanner';
 import type { LaborAllocator } from '../LaborAllocator';
 import type { WorldOps } from '../WorldOps';
 import type { AphidCarrying } from './AphidCarrying';
+import { aphidsWanted } from './aphidTrip';
+import type { BarnBuilding } from './BarnBuilding';
 import type { BrainContext } from './BrainContext';
 import type { BrainKit } from './BrainKit';
 import type { Errand } from './Errand';
@@ -29,6 +31,7 @@ export class Tending implements Errand {
   readonly #planner: DemandPlanner;
   readonly #ops: WorldOps;
   readonly #carrying: AphidCarrying;
+  readonly #barn: BarnBuilding;
   readonly #load: FoodLoad = { sugarMg: 0, proteinMg: 0, waterMg: 0 };
 
   constructor(parts: {
@@ -37,12 +40,14 @@ export class Tending implements Errand {
     readonly planner: DemandPlanner;
     readonly ops: WorldOps;
     readonly carrying: AphidCarrying;
+    readonly barn: BarnBuilding;
   }) {
     this.#kit = parts.kit;
     this.#allocator = parts.allocator;
     this.#planner = parts.planner;
     this.#ops = parts.ops;
     this.#carrying = parts.carrying;
+    this.#barn = parts.barn;
   }
 
   /** Up to the aphids of plant `agents.item[i]`. */
@@ -57,23 +62,15 @@ export class Tending implements Errand {
   }
 
   /**
-   * Whether the aphids it goes for (or tends) are still there, still its job, and not marked
-   * to be avoided. Nothing is while it rains.
+   * Off to the aphids of plant `agents.item[i]` to work there: with a pellet for their barn
+   * while the colony builds it (M3-02b).
    */
-  wanted(i: number, ctx: BrainContext): boolean {
-    if (ctx.sheltering) return false;
-    const kit = this.#kit;
-    const plant = kit.agents.item[i] ?? -1;
-    if (!ctx.aphids?.byPlant(plant)) return false;
-    const place = kit.places.plants[plant];
-    if (place && ctx.marks?.covers('avoid', place.x, place.z)) return false;
-    // A finder has no job yet.
-    const job = kit.agents.job[i] ?? -1;
-    return job < 0 || kit.jobs.byId(job) !== null;
+  setOut(i: number, ctx: BrainContext): void {
+    if (!this.#barn.setOut(i, ctx)) this.goToAphids(i);
   }
 
   walk(i: number, _step: number, budget: number, ctx: BrainContext): number {
-    if (this.wanted(i, ctx)) return this.#kit.follow(i, budget, ctx, this);
+    if (aphidsWanted(this.#kit, i, ctx)) return this.#kit.follow(i, budget, ctx, this);
     this.#kit.abort(i);
     return 0;
   }
@@ -89,7 +86,7 @@ export class Tending implements Errand {
   face(): void {}
 
   finish(i: number, _step: number, ctx: BrainContext): void {
-    if (this.wanted(i, ctx)) this.#round(i, ctx);
+    if (aphidsWanted(this.#kit, i, ctx)) this.#round(i, ctx);
     else this.#kit.abort(i);
   }
 
@@ -125,7 +122,7 @@ export class Tending implements Errand {
     ) {
       agents.job[i] = job.id;
       agents.tripStart[i] = ctx.simMs;
-      this.goToAphids(i);
+      this.setOut(i, ctx);
       return;
     }
     kit.leaveJob(i);

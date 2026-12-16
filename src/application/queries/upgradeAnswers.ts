@@ -6,6 +6,7 @@ import {
   UPGRADE_IDS,
   type UpgradeArea,
   type UpgradeId,
+  type UpgradeMaking,
   upgradeCost,
 } from '@domain/projects/Upgrade';
 
@@ -24,6 +25,8 @@ export interface UpgradeInfo {
   /** How far it is, 0 … 1. */
   readonly progress: number;
   readonly gate: StampId;
+  /** Made from the surplus, or of soil by the ants' trips (M3-02b). */
+  readonly by: UpgradeMaking;
   /** The material it takes, mg. */
   readonly sugarMg: number;
   readonly proteinMg: number;
@@ -84,6 +87,7 @@ export class UpgradeAnswers {
       state,
       progress: projects.progressOf(id),
       gate: cost.gate,
+      by: cost.by,
       sugarMg: cost.cost.sugar,
       proteinMg: cost.cost.protein,
       workerDays: cost.workerDays,

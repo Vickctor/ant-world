@@ -163,6 +163,8 @@ interface Expected {
   readonly projects?: {
     readonly building: string;
     readonly larvaFeast: number;
+    /** From schema 28 (M3-02b). */
+    readonly aphidBarn?: number;
     readonly richness: number;
     readonly bigWorker: number;
     readonly size: number;
@@ -359,6 +361,9 @@ describe('golden saves', () => {
       expect(colony?.projects.progress.larvaFeast).toBe(projects?.larvaFeast ?? 0);
       // Schema 24 (M2-08b): no older colony has begun the new aphid colony.
       expect(colony?.projects.progress.aphidColony).toBe(0);
+      // Schema 28 (M3-02b): nor the barn; the 28 save has it half built.
+      expect(colony?.projects.progress.aphidBarn).toBe(projects?.aphidBarn ?? 0);
+      expect(colony?.projects.progress.sunChamber).toBe(0);
       expect(colony?.projects.richness).toBe(projects?.richness ?? 0);
       for (const ant of colony?.ants ?? []) {
         expect(ant.size).toBe(ant.id === projects?.bigWorker ? projects.size : 1);

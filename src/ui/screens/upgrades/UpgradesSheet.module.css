@@ -99,8 +99,9 @@
   margin-top: var(--space-1);
 }
 
+/* A line of its own above the buttons: beside them it was squeezed into a narrow column. */
 .cost {
-  flex: 1;
+  flex: 1 0 100%;
   font-size: var(--text-xs);
   color: var(--ink-soft);
 }

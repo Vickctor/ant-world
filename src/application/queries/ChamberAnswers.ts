@@ -3,6 +3,7 @@ import { STAGE_EGG, STAGE_LARVA, STAGE_PUPA } from '@domain/colony/Brood';
 import type { BroodChambers } from '@domain/colony/BroodChambers';
 import type { Colony } from '@domain/colony/Colony';
 import type { StoreRoom } from '@domain/colony/StoreRoom';
+import { isSunZone, SUN_WARMER_C } from '@domain/nest/SunChamber';
 import type { Zone } from '@domain/world/Zone';
 import type { ChamberInfo, ChamberState, ChambersInfo } from '../chamberInfo';
 
@@ -39,7 +40,7 @@ export class ChamberAnswers {
   ): ChambersInfo {
     const { zones, resting, brood, store } = this.#parts;
     const tempC = weather ? this.#parts.tempC[weather] : null;
-    const chambers = zones.map((zone) => this.#zone(zone, colony, zoneMoisture(zone.id), tempC));
+    const chambers = zones.map((zone) => this.#zone(zone, colony, zoneMoisture(zone.id), weather));
     resting.forEach((chamber, k) => {
       chambers.push(this.#chamber({ ...chamber, id: -1 - k }, 'rest', null, tempC));
     });
@@ -56,7 +57,13 @@ export class ChamberAnswers {
     };
   }
 
-  #zone(zone: Zone, colony: Colony, moisture: number | null, tempC: number | null): ChamberInfo {
+  #zone(
+    zone: Zone,
+    colony: Colony,
+    moisture: number | null,
+    weather: WeatherKind | null,
+  ): ChamberInfo {
+    const tempC = weather ? this.#parts.tempC[weather] : null;
     const base = this.#chamber(zone, zone.purpose, moisture, tempC);
     const queen = colony.queen?.chamber === zone.id;
     if (zone.purpose === 'brood') {
@@ -67,7 +74,10 @@ export class ChamberAnswers {
         room: this.#parts.brood.capacityOf(zone.id),
       };
       const share = (young.egg + young.larva + young.pupa) / young.room;
-      return { ...base, queen, young, state: this.#state(share) };
+      const sunny = isSunZone(zone);
+      const warmerC = sunny && weather ? SUN_WARMER_C[weather] : 0;
+      const warm = tempC === null ? null : tempC + warmerC;
+      return { ...base, queen, young, sunny, tempC: warm, state: this.#state(share) };
     }
     if (zone.purpose !== 'store') return { ...base, queen };
     const food = {
@@ -98,7 +108,16 @@ export class ChamberAnswers {
     const { id, x, y, radiusX, radiusY } = place;
     const depthMm = (this.#parts.topVoxel - y) * this.#parts.voxelMm;
     const shape = { id, use, x, y, radiusX, radiusY, depthMm };
-    return { ...shape, queen: false, young: null, food: null, moisture, tempC, state: 'ok' };
+    return {
+      ...shape,
+      sunny: false,
+      queen: false,
+      young: null,
+      food: null,
+      moisture,
+      tempC,
+      state: 'ok',
+    };
   }
 
   #state(share: number): ChamberState {

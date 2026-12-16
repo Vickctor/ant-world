@@ -15,6 +15,7 @@ import type { MarkKind } from '@domain/world/MarkRegistry';
 import type { AssetLoader } from '@view3d/assets/AssetLoader';
 import type { RegionCrowd } from '@view3d/crowd/RegionCrowd';
 import { AphidView } from '@view3d/garden/AphidView';
+import { BarnView } from '@view3d/garden/BarnView';
 import { FoodView } from '@view3d/garden/FoodView';
 import { GardenDecorView } from '@view3d/garden/GardenDecorView';
 import { GrassField } from '@view3d/garden/GrassField';
@@ -73,6 +74,7 @@ export class GardenLayer {
   readonly #decor: GardenDecorView;
   readonly #food: FoodView;
   readonly #aphids: AphidView;
+  readonly #barn = new BarnView();
   readonly #marks: MarkerView;
   readonly #midden: MiddenView;
   readonly #picker: GroundPicker;
@@ -123,7 +125,9 @@ export class GardenLayer {
   /** The model's food, aphids, marks and waste, as they are now. */
   sync(sources: GardenSources): void {
     this.#food.sync(sources.food());
-    this.#aphids.sync(sources.aphids());
+    const aphids = sources.aphids();
+    this.#aphids.sync(aphids);
+    this.#barn.sync(aphids?.barn ?? null);
     this.#marks.sync(sources.marks());
     this.#midden.sync(sources.waste());
   }
@@ -180,6 +184,7 @@ export class GardenLayer {
     this.#decor.dispose();
     this.#food.dispose();
     this.#aphids.dispose();
+    this.#barn.dispose();
     this.#marks.dispose();
     this.#midden.dispose();
     this.#weather.dispose();
@@ -195,6 +200,7 @@ export class GardenLayer {
       this.#decor.object,
       this.#food.object,
       this.#aphids.object,
+      this.#barn.object,
       this.#marks.object,
       this.#midden.object,
       this.#mound.pellets.object,

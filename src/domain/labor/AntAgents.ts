@@ -55,6 +55,10 @@ export const STEPS = [
   'digSoil',
   'toMound',
   'dropSoil',
+  'toBarnSoil',
+  'takeBarnSoil',
+  'carryBarnSoil',
+  'placeBarnSoil',
 ] as const;
 /**
  * Where an ant is in its task: the actions of docs/ARCHITECTURE.md "NPC-hangyák" (`MoveTo`,
@@ -66,7 +70,8 @@ export const STEPS = [
  * queen: toPantry → fill → toBrood → feed, or toQueen → feedQueen; or it carries the young to
  * the chamber that suits them: fetchBrood → pickBrood → carryBrood → dropBrood. An ant that
  * leaves for good walks to the garden's edge (leave, M2-03). A tender carries an aphid to a new
- * plant: carryAphid → placeAphid (M2-08c).
+ * plant: carryAphid → placeAphid (M2-08c). One on its way out takes a pellet along for the
+ * aphids' barn: toBarnSoil → takeBarnSoil → carryBarnSoil → placeBarnSoil → tend (M3-02b).
  */
 export type Step = (typeof STEPS)[number];
 export const STEP_WANDER = 0;
@@ -109,6 +114,11 @@ export const STEP_TO_DIG = 28;
 export const STEP_DIG_SOIL = 29;
 export const STEP_TO_MOUND = 30;
 export const STEP_DROP_SOIL = 31;
+/** The aphid barn (M3-02b): to the mound for a pellet, up to the aphids with it, put on. */
+export const STEP_TO_BARN_SOIL = 32;
+export const STEP_TAKE_BARN_SOIL = 33;
+export const STEP_CARRY_BARN_SOIL = 34;
+export const STEP_PLACE_BARN_SOIL = 35;
 
 export const AGENT_STATES = ['idle', 'moving', 'working', 'resting'] as const;
 /** The four-state machine that carries out the steps. Idle ants choose what to do next. */
