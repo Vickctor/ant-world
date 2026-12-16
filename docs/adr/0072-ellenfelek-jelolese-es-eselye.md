@@ -1,4 +1,4 @@
-# ADR-0072: Az ellenfelek nehézsége és az osztag esélye a kertben
+# ADR-0072: Az ellenfelek nehézsége, az osztag esélye és a harc indítása
 
 - **Állapot:** Elfogadva (MS-09b)
 - **Dátum:** 2026-12-16
@@ -11,7 +11,10 @@ A tulajdonos döntései (2026-12-16):
 
 - kijelölt osztaggal egy rovarra mutatva **mondat és tanács** jelenik meg: mekkora az esély, és ha kevés, hány hangya kellene;
 - a nehézséget **hangyarágók és egy becenév** jelölik, négy szinten;
-- a jelölés **kattintásra** látszik, osztaggal és anélkül is; a kert egyébként nyugodt marad.
+- a jelölés **kattintásra** látszik, osztaggal és anélkül is; a kert egyébként nyugodt marad;
+- a rovar kártyáján **minden meglévő osztagnak saját „Támadás” gombja** van az esélyével, alatta az „Új osztag ellene” (a kártya addig csak új osztagot tudott indítani);
+- a harc menete **csak az osztag kártyáján** látszik;
+- esélytelen támadás is **azonnal indul**, megerősítés nélkül.
 
 ## Döntés
 
@@ -28,6 +31,10 @@ A tulajdonos döntései (2026-12-16):
 - **A címke a rovarral mozog.** A `FoePresenter` mondja meg, mi áll rajta (legfeljebb 4 Hz, és azonnal, ha a mutató vagy a kijelölés változik). A helyét a `PreyLayer` képkockánként egy `ScreenAnchor`-on át adja, React-renderelés nélkül. A kattintást átengedi.
 - **Álló egér:** a rovar elmegy az egér alól, ezért a `FoePointer` 0,2 másodpercenként újra megnézi, mi van alatta.
 
+- **Nagyobb kattintási kör:** kijelölt osztaggal a rovar 32 képpontról is célpont (egyébként 14-ről), mert kicsi és mozog. A pontos találat, majd a zászlók és az osztagok hangyái elsőbbséget kapnak. A rovar fölött a célkör eltűnik, a kurzor kéz, a címke kiírja: „Kattints, és támadnak”.
+- **Támadás a kártyáról:** az osztag kijelölt lesz és indul (`SendSquad`), a kártya bezárul. Új parancs nincs.
+- **A harc menete** az osztag kártyáján négy szakasz: úton, körülveszik, támadás, hazahordás. Alatta a rovar ereje sávként és a kiesett hangyák száma. A `SquadInfo` ehhez a `preyId`, `vigour` és `lost` mezőket kapta.
+
 ## Következmények
 
 - Mentés, szimuláció és távollét nem változik; a séma marad.
@@ -36,6 +43,8 @@ A tulajdonos döntései (2026-12-16):
 
 ## Elvetett lehetőségek
 
+- **A harc adatai a rovar fölött:** eltakarnák a harcot; a tulajdonos a kártyát választotta.
+- **Megerősítés esélytelen támadásnál:** az esély a kattintás előtt látszik, és az osztag útközben visszahívható.
 - **Állandó jelölés minden rovaron**, és jelölés puszta rámutatásra: a tulajdonos a kattintást választotta.
 - **Viaszpecsét vagy színes gyűrű a földön:** a tulajdonos a rágókat választotta; a gyűrű csak színnel különböztetne.
 - **Az osztaghoz mért nehézség:** ugyanaz a rovar hol könnyű, hol nehéz lenne; ezt már az esély mondja meg.

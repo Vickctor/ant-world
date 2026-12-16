@@ -45,7 +45,7 @@ export class FoePointer {
   #look(): void {
     this.#waitS = 0;
     const commanding = this.#squads.selected !== null;
-    const id = commanding ? (this.#scene()?.pickPrey(this.#x, this.#y) ?? -1) : -1;
+    const id = commanding ? (this.#scene()?.pickPrey(this.#x, this.#y, true) ?? -1) : -1;
     this.#foes?.point(id < 0 ? null : id);
   }
 }

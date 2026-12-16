@@ -91,6 +91,10 @@ function nestProps(
         game.prey.controller.close();
         game.squads.controller.aimAtPrey(id);
       },
+      onAttack: (slot, id) => {
+        game.prey.controller.close();
+        game.squads.controller.attack(slot, id);
+      },
     },
     suggestion: { source: game.journal.chamberSuggestion, ...dig },
     squads: {

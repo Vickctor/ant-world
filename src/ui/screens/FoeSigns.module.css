@@ -54,6 +54,12 @@
   color: var(--ink-soft);
 }
 
+.odds .action {
+  margin-top: var(--space-1);
+  font-size: var(--text-xs);
+  font-style: italic;
+}
+
 .chance {
   font-weight: 700;
   color: var(--leaf);

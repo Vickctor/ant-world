@@ -1,5 +1,5 @@
 import { PreyController } from '@application/controllers/PreyController';
-import { PreyPresenter } from '@application/presenters/PreyPresenter';
+import { type PreyCardRules, PreyPresenter } from '@application/presenters/PreyPresenter';
 import type { PreyInfo } from '@application/preyInfo';
 import { describe, expect, it } from 'vitest';
 import { fakePort } from '../../support/fakePort';
@@ -10,11 +10,16 @@ const prey = (changes: Partial<PreyInfo> = {}): PreyInfo => ({
   ...changes,
 });
 
+const RULES: PreyCardRules = {
+  rankOf: () => 'easy',
+  oddsOf: (_, ants) => (ants < 9 ? 'few' : 'good'),
+};
+
 describe('the insect card', () => {
   it('opens on the picked insect, in whole hours, and closes', () => {
     const answers: { Prey: PreyInfo | null } = { Prey: prey() };
     const controller = new PreyController();
-    const presenter = new PreyPresenter(fakePort(answers), controller, () => 'easy');
+    const presenter = new PreyPresenter(fakePort(answers), controller, RULES);
     expect(presenter.getSnapshot().card).toBeNull();
     controller.open(48);
     const first = presenter.getSnapshot();
@@ -39,10 +44,36 @@ describe('the insect card', () => {
   it('closes when the insect has left the garden', () => {
     const answers: { Prey: PreyInfo | null } = { Prey: prey() };
     const controller = new PreyController();
-    const presenter = new PreyPresenter(fakePort(answers), controller, () => 'easy');
+    const presenter = new PreyPresenter(fakePort(answers), controller, RULES);
     controller.open(48);
     answers.Prey = null;
     presenter.refresh();
     expect(presenter.getSnapshot().card).toBeNull();
+  });
+
+  it("lists the player's squads with their chances, the same list while nothing changes", () => {
+    const squad = (slot: number, ants: number, preyId: number | null) => ({
+      slot,
+      preyId,
+      members: Array.from({ length: ants }, (_, k) => k),
+    });
+    const answers: { Prey: PreyInfo; Squads: unknown } = {
+      Prey: prey(),
+      Squads: { squads: [squad(1, 12, null), squad(3, 2, 48)] },
+    };
+    const controller = new PreyController();
+    const presenter = new PreyPresenter(fakePort(answers), controller, RULES);
+    controller.open(48);
+    const { attackers } = presenter.getSnapshot();
+    expect(attackers).toEqual([
+      { slot: 1, ants: 12, odds: 'good', hunting: false },
+      { slot: 3, ants: 2, odds: 'few', hunting: true },
+    ]);
+    answers.Prey = prey({ doing: 'resting' });
+    presenter.refresh();
+    expect(presenter.getSnapshot().attackers).toBe(attackers);
+    answers.Squads = { squads: [squad(1, 12, null)] };
+    presenter.refresh();
+    expect(presenter.getSnapshot().attackers).toHaveLength(1);
   });
 });

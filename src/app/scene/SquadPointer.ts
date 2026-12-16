@@ -9,6 +9,8 @@ export type SquadScene = Pick<
   'pick' | 'pickFlag' | 'pickPrey' | 'pickGround' | 'aimMark'
 >;
 
+type SquadCursor = 'pointer' | 'crosshair' | 'not-allowed';
+
 /**
  * Clicks on the scene for the player's squads (MS-05b, ADR-0064). A squad's flag or one of its
  * ants takes command of it; the next clicks on the garden are its target, until the selection
@@ -43,6 +45,9 @@ export class SquadPointer {
       squads.select(null);
       return false;
     }
+    // Near an insect is meant for it: it is small, and walks (ADR-0072).
+    if (squads.selected !== null && squads.sendToPrey(scene.pickPrey(ndcX, ndcY, true)))
+      return true;
     // An insect opens its own card (MS-08), even beside a piece of food.
     return this.#aim(scene, ndcX, ndcY, ant >= 0 || insect >= 0);
   }
@@ -64,12 +69,17 @@ export class SquadPointer {
   }
 
   /** The tool's ring under the pointer, and whether one is up; its colour says whose. */
-  hover(scene: SquadScene, ndcX: number, ndcY: number): 'crosshair' | 'not-allowed' | null {
+  hover(scene: SquadScene, ndcX: number, ndcY: number): SquadCursor | null {
     const { armed, selected, radiusMm } = this.#squads;
     if (!armed && selected === null) return null;
     if (!armed && this.#over(scene, ndcX, ndcY)) {
       scene.aimMark(null);
       return null;
+    }
+    // An insect to hunt: its own sign says so, not the ring.
+    if (!armed && scene.pickPrey(ndcX, ndcY, true) >= 0) {
+      scene.aimMark(null);
+      return 'pointer';
     }
     scene.aimMark(selected === null ? 'plan' : squadKind(selected), ndcX, ndcY, radiusMm);
     if (scene.pickGround(ndcX, ndcY)) return 'crosshair';

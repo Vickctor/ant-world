@@ -23,16 +23,22 @@ function setup() {
   const looked: number[] = [];
   const selection = { clear: () => {}, look: (id: number) => looked.push(id) };
   const pointer = new SquadPointer(squads, selection as unknown as SelectionController);
-  const at = { ant: -1, flag: null as number | null, prey: -1, ground: [0, 0] as number[] | null };
+  const at = {
+    ant: -1,
+    flag: null as number | null,
+    prey: -1,
+    near: -1,
+    ground: [0, 0] as number[] | null,
+  };
   const scene = {
     pick: () => at.ant,
     pickFlag: () => at.flag,
-    pickPrey: () => at.prey,
+    pickPrey: (_x: number, _y: number, aiming = false) => (aiming ? at.near : at.prey),
     pickGround: () => at.ground && new Float32Array(at.ground),
     aimMark: () => {},
   };
   const tap = (over: Partial<typeof at>) => {
-    Object.assign(at, { ant: -1, flag: null, prey: -1, ground: [0, 0] }, over);
+    Object.assign(at, { ant: -1, flag: null, prey: -1, near: -1, ground: [0, 0] }, over);
     return pointer.tap(scene, 0, 0);
   };
   return { squads, sent, looked, tap };
@@ -70,6 +76,17 @@ describe('SquadPointer', () => {
     squads.arm();
     expect(tap({ prey: 48, ant: 99 })).toBe(true);
     expect(squads.draft).toMatchObject({ prey: 'nymph', preyId: 48 });
+  });
+
+  it('means the insect with a click near it, once a squad is selected', () => {
+    const { sent, tap } = setup();
+    expect(tap({ near: 48, ground: [10, 20] })).toBe(false);
+    expect(sent).toEqual([]);
+    // Another squad's flag beside it still takes command.
+    tap({ flag: 1, near: 48 });
+    expect(sent).toEqual([]);
+    expect(tap({ near: 48, ground: [10, 20] })).toBe(true);
+    expect(sent).toEqual([{ type: 'SendSquad', slot: 1, x: 7, z: 8, foodId: null, preyId: 48 }]);
   });
 
   it('leaves its own ant clicked again to the ant’s card', () => {

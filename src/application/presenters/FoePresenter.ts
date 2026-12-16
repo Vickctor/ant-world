@@ -6,6 +6,7 @@ import type { PreyController } from '../controllers/PreyController';
 import type { SquadController } from '../controllers/SquadController';
 import type { OddsOf } from '../huntInfo';
 import type { SimulationPort } from '../SimulationPort';
+import type { SquadInfo } from '../squadsInfo';
 import { Presenter } from './Presenter';
 
 /** What the selected squad can expect of an insect. */
@@ -16,6 +17,8 @@ export interface FoeOdds {
   readonly ants: number;
   /** How many ants would have a good chance; null when the squad has as many. */
   readonly advised: number | null;
+  /** It hunts this insect already: a click changes nothing. */
+  readonly hunting: boolean;
 }
 
 export interface FoeViewModel {
@@ -79,7 +82,7 @@ export class FoePresenter extends Presenter<FoeViewModel> {
       rank: markedKind && this.#rules.rankOf(markedKind),
       odds:
         squad && underKind
-          ? this.#odds(underKind, squad.slot, squad.members.length, previous.odds)
+          ? this.#odds(underKind, squad, squad.preyId === under, previous.odds)
           : null,
       together,
     };
@@ -90,10 +93,14 @@ export class FoePresenter extends Presenter<FoeViewModel> {
   }
 
   /** The same object while nothing in it changes, so the mark does not re-render. */
-  #odds(kind: PreyKind, slot: number, ants: number, old: FoeOdds | null): FoeOdds {
-    if (old && old.kind === kind && old.slot === slot && old.ants === ants) return old;
+  #odds(kind: PreyKind, squad: SquadInfo, hunting: boolean, old: FoeOdds | null): FoeOdds {
+    const { slot } = squad;
+    const ants = squad.members.length;
+    const same = old?.kind === kind && old.slot === slot && old.ants === ants;
+    if (same && old.hunting === hunting) return old;
     const odds = this.#rules.oddsOf(kind, ants);
     const weak = odds === 'few' || odds === 'risky';
-    return { kind, odds, slot, ants, advised: weak ? this.#rules.antsForGoodOdds(kind) : null };
+    const advised = weak ? this.#rules.antsForGoodOdds(kind) : null;
+    return { kind, odds, slot, ants, advised, hunting };
   }
 }

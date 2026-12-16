@@ -213,10 +213,10 @@ export class GameScene {
     return this.#selection.pick(ndcX, ndcY);
   }
 
-  /** The id of the insect drawn at (ndcX, ndcY) in the garden, or −1 (MS-08). */
-  pickPrey(ndcX: number, ndcY: number): number {
+  /** The id of the garden's insect at (ndcX, ndcY), or −1; `aiming` a squad reaches farther. */
+  pickPrey(ndcX: number, ndcY: number, aiming = false): number {
     if (this.#switcher.switching || this.#switcher.visible !== 'garden') return -1;
-    return this.#prey?.pick(this.root.camera, ndcX, ndcY, this.#heightPx) ?? -1;
+    return this.#prey?.pick(this.root.camera, ndcX, ndcY, this.#heightPx, aiming) ?? -1;
   }
 
   /**

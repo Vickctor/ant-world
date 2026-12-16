@@ -10,7 +10,15 @@ import { fakePort } from '../../support/fakePort';
 const BEETLE: PreyInfo = { id: 48, kind: 'beetle', doing: 'walking', x: 0, z: 0, leftMs: 1 };
 const SQUAD: SquadInfo = {
   ...{ slot: 2, x: 0, z: 0, radiusMm: 25, food: null, prey: null, preyId: null },
-  ...{ attacking: false, members: [1, 2, 3], arrived: 0, loads: 0, rest: null },
+  ...{
+    attacking: false,
+    vigour: null,
+    lost: 0,
+    members: [1, 2, 3],
+    arrived: 0,
+    loads: 0,
+    rest: null,
+  },
 };
 
 function setup() {
@@ -61,7 +69,14 @@ describe('the signs over the insects', () => {
     squads.select(2);
     foes.point(48);
     expect(model().rank).toBeNull();
-    expect(model().odds).toEqual({ kind: 'beetle', odds: 'few', slot: 2, ants: 3, advised: 11 });
+    expect(model().odds).toEqual({
+      kind: 'beetle',
+      odds: 'few',
+      slot: 2,
+      ants: 3,
+      advised: 11,
+      hunting: false,
+    });
     expect(foes.pointed.id).toBe(48);
     squadIs({ members: Array.from({ length: 12 }, (_, k) => k) });
     expect(model().odds).toMatchObject({ odds: 'good', ants: 12, advised: null });
@@ -76,6 +91,7 @@ describe('the signs over the insects', () => {
     foes.point(48);
     squadIs({ prey: 'beetle', preyId: 48 });
     expect(model()).toMatchObject({ rank: 'medium', together: true });
+    expect(model().odds?.hunting).toBe(true);
     expect([foes.marked.id, foes.pointed.id]).toEqual([48, null]);
     squads.select(null);
     expect(model()).toEqual({ rank: null, odds: null, together: false });

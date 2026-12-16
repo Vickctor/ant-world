@@ -7,6 +7,7 @@ import { type ReactNode, useEffect, useRef } from 'react';
 import { FoeJaws } from '../components/FoeJaws';
 import { useViewModel } from '../hooks/useViewModel';
 import { formatInteger } from '../i18n/format';
+import { oddsSentence } from '../i18n/oddsSentence';
 import { t } from '../i18n/t';
 import styles from './FoeSigns.module.css';
 
@@ -79,23 +80,17 @@ function Rank({ rank }: { rank: FoeRank }) {
   );
 }
 
-function Odds({ odds: { kind, odds, slot, ants, advised } }: { odds: FoeOdds }) {
+function Odds({ odds: { kind, odds, slot, ants, advised, hunting } }: { odds: FoeOdds }) {
   return (
     <div className={styles.odds} data-testid="foe-odds" data-odds={odds}>
       <p className={styles.squad}>
         {t('prey.odds.squad', { slot: formatInteger(slot), count: formatInteger(ants) })}
       </p>
-      <p className={styles.chance}>{t(`prey.odds.${sentenceOf(kind === 'spider', odds)}`)}</p>
+      <p className={styles.chance}>{oddsSentence(kind, odds)}</p>
       {advised !== null && (
         <p className={styles.advice}>{t('prey.odds.advice', { count: formatInteger(advised) })}</p>
       )}
+      <p className={styles.action}>{t(hunting ? 'prey.odds.hunting' : 'prey.odds.attack')}</p>
     </div>
   );
-}
-
-/** The spider is mostly driven off, not killed (MS-11): its good odds are about that. */
-function sentenceOf(spider: boolean, odds: FoeOdds['odds']) {
-  if (spider && odds === 'good') return 'spiderGood';
-  if (spider && odds === 'sure') return 'spiderSure';
-  return odds;
 }

@@ -35,8 +35,10 @@ const PREY_ASSETS = [
   'prey_spider',
 ] as const;
 
-/** An insect is hit within this many pixels of its centre, or on its drawn body (mm). */
+/** An insect is hit within this many pixels of its centre, or on its drawn body (mm)… */
 const PICK_RADIUS_PX = 14;
+/** …and from this far while a squad is commanded: it is small, and walks. */
+const AIM_RADIUS_PX = 32;
 const BODY_RADIUS_MM = 3;
 
 /**
@@ -88,9 +90,16 @@ export class PreyLayer {
     this.object.add(...this.#crowds.map((crowd) => crowd.object), this.#ring.object);
   }
 
-  /** The id of the insect drawn under (ndcX, ndcY), or −1. */
-  pick(camera: PerspectiveCamera, ndcX: number, ndcY: number, heightPx: number): number {
+  /** The id of the insect drawn nearest (ndcX, ndcY), or −1; `aiming` reaches farther. */
+  pick(
+    camera: PerspectiveCamera,
+    ndcX: number,
+    ndcY: number,
+    heightPx: number,
+    aiming: boolean,
+  ): number {
     const target = this.#target;
+    target.minRadiusPx = aiming ? AIM_RADIUS_PX : PICK_RADIUS_PX;
     target.ndcX = ndcX;
     target.ndcY = ndcY;
     target.heightPx = heightPx;

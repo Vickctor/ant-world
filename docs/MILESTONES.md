@@ -611,9 +611,9 @@ A sorrend 2026-12-16-án változott ([ADR-0063](adr/0063-gyulekezo-a-szabad-hang
   - Kipróbálás: kis csapattal kudarcot vallasz egy hernyón, nagy csapattal elejted.
   - Eredmény ([ADR-0066](adr/0066-vadaszat-osztagokkal.md)): `HuntSystem`, `Struggle`, `HuntEnding`, `Hunting`; esélybecslés a csúszka mellett; négy tetemmodell; séma 33.
 - [x] **MS-09b Az ellenfelek jelölése és az osztag esélye** · `ms-09b-foe-odds` (a tulajdonos kérésére beszúrva)
-  - Kijelölt osztaggal egy rovarra mutatva mondat jelenik meg az esélyről, és ha kevesen vannak, a tanácsolt létszám. Kattintásra 1–4 hangyarágó és egy becenév jelzi, milyen kemény ellenfél.
+  - Kijelölt osztaggal egy rovarra mutatva mondat jelenik meg az esélyről, és ha kevesen vannak, a tanácsolt létszám. Kattintásra 1–4 hangyarágó és egy becenév jelzi, milyen kemény ellenfél. A rovar kártyájáról bármelyik meglévő osztag támadhat; az osztag kártyája mutatja a harc szakaszait, a rovar erejét és a kiesetteket.
   - Kipróbálás: kis osztaggal egy rovarra mutatsz, és „Szinte esélytelen” áll fölötte; rákattintasz egy rovarra osztag nélkül, és látszik a nehézsége.
-  - Eredmény ([ADR-0072](adr/0072-ellenfelek-jelolese-es-eselye.md)): `FoePresenter`, `FoeController`, `ScreenAnchor`, `FoePointer`, `FoeSigns`, `FoeJaws`; a séma nem változik.
+  - Eredmény ([ADR-0072](adr/0072-ellenfelek-jelolese-es-eselye.md)): `FoePresenter`, `FoeController`, `ScreenAnchor`, `FoePointer`, `FoeSigns`, `FoeJaws`, `Attackers`, `HuntProgress`; a séma nem változik.
 - [x] **MS-11 Portyázó pók** · `ms-11-wolf-spider`
   - Ritka, nagy tétű esemény: a pók bejárja a kertet, és magányos hangyákat kap el. A kinti hangyák, az MS-10 után az őrök észreveszik (a játék 1×-re lassít, hírsor szól); nagy csapat elűzi. Modell, animáció, forrás.
   - Távolléti pár: távollétben legfeljebb néhány dolgozó vész el, a királynő soha.

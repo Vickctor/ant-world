@@ -1,8 +1,9 @@
 import { MS_PER_HOUR } from '@domain/core/units';
-import type { FoeRank } from '@domain/hunt/HuntBalance';
+import type { FoeRank, HuntOdds } from '@domain/hunt/HuntBalance';
 import type { PreyKind } from '@domain/prey/PreyBalance';
 import type { PreyController } from '../controllers/PreyController';
-import type { PreyDoing } from '../preyInfo';
+import type { OddsOf } from '../huntInfo';
+import type { PreyDoing, PreyInfo } from '../preyInfo';
 import type { SimulationPort } from '../SimulationPort';
 import { Presenter } from './Presenter';
 
@@ -17,29 +18,42 @@ export interface PreyCardModel {
   readonly leavesInHours: number;
 }
 
-export interface PreyViewModel {
-  readonly card: PreyCardModel | null;
+/** One of the player's squads, as it could be sent against the insect. */
+export interface Attacker {
+  readonly slot: number;
+  readonly ants: number;
+  readonly odds: HuntOdds;
+  /** It hunts this insect already. */
+  readonly hunting: boolean;
 }
 
-const NONE: PreyViewModel = { card: null };
+export interface PreyViewModel {
+  readonly card: PreyCardModel | null;
+  /** The player's squads; the same array while nothing in it changes. */
+  readonly attackers: readonly Attacker[];
+}
+
+const NO_ATTACKERS: readonly Attacker[] = [];
+const NONE: PreyViewModel = { card: null, attackers: NO_ATTACKERS };
+export interface PreyCardRules {
+  readonly rankOf: (kind: PreyKind) => FoeRank;
+  readonly oddsOf: OddsOf;
+}
+
 const SOON_MS = MS_PER_HOUR / 2;
 
 /** The card of the insect the player clicked in the garden (MS-08, ADR-0065). */
 export class PreyPresenter extends Presenter<PreyViewModel> {
   readonly #port: SimulationPort;
   readonly #controller: PreyController;
-  readonly #rankOf: (kind: PreyKind) => FoeRank;
+  readonly #rules: PreyCardRules;
   readonly #stop: () => void;
 
-  constructor(
-    port: SimulationPort,
-    controller: PreyController,
-    rankOf: (kind: PreyKind) => FoeRank,
-  ) {
+  constructor(port: SimulationPort, controller: PreyController, rules: PreyCardRules) {
     super(NONE);
     this.#port = port;
     this.#controller = controller;
-    this.#rankOf = rankOf;
+    this.#rules = rules;
     this.#stop = controller.onChange(() => this.refresh());
   }
 
@@ -54,9 +68,26 @@ export class PreyPresenter extends Presenter<PreyViewModel> {
     const { kind, doing, leftMs } = prey;
     const leavesInHours = leftMs <= SOON_MS ? 0 : Math.ceil(leftMs / MS_PER_HOUR);
     const old = previous.card;
-    if (old?.id === id && old.doing === doing && old.leavesInHours === leavesInHours) {
-      return previous;
-    }
-    return { card: { id: prey.id, kind, rank: this.#rankOf(kind), doing, leavesInHours } };
+    const same = old?.id === id && old.doing === doing && old.leavesInHours === leavesInHours;
+    const rank = this.#rules.rankOf(kind);
+    return {
+      card: same ? old : { id: prey.id, kind, rank, doing, leavesInHours },
+      attackers: this.#attackers(prey, previous.attackers),
+    };
   }
+
+  #attackers({ id, kind }: PreyInfo, previous: readonly Attacker[]): readonly Attacker[] {
+    const squads = this.#port.query({ type: 'Squads' })?.squads ?? [];
+    const next = squads.map(({ slot, members, preyId }): Attacker => {
+      const ants = members.length;
+      return { slot, ants, odds: this.#rules.oddsOf(kind, ants), hunting: preyId === id };
+    });
+    const unchanged =
+      next.length === previous.length && next.every((one, k) => sameAttacker(one, previous[k]));
+    return unchanged ? previous : next;
+  }
+}
+
+function sameAttacker(a: Attacker, b: Attacker | undefined): boolean {
+  return a.slot === b?.slot && a.ants === b.ants && a.odds === b.odds && a.hunting === b.hunting;
 }
