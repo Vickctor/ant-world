@@ -51,6 +51,7 @@ export function createState(seed = 1, phase: GamePhase = 'established'): SimStat
     temporary: null,
     marks: null,
     digging: null,
+    mound: null,
     weather: null,
     moisture: null,
     day: null,

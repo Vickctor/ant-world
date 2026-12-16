@@ -13,11 +13,12 @@ const WASTE_QUERY = { type: 'Waste' } as const;
 const BROOD_QUERY = { type: 'Brood' } as const;
 const DAY_QUERY = { type: 'Day' } as const;
 const DIGGING_QUERY = { type: 'Digging' } as const;
+const MOUND_QUERY = { type: 'Mound' } as const;
 
 /** The 3D view of `game`: it sees the port's answers and the snapshots, never the model. */
 export function gameView(game: GameContainer, backend: RenderBackend): GameView {
   return new GameView({
-    ground: game.world.ground,
+    ground: game.world.sceneGround,
     nest: game.world.nest,
     ants: game.snapshots,
     antBlend: game.snapshotBlend,
@@ -33,6 +34,7 @@ export function gameView(game: GameContainer, backend: RenderBackend): GameView 
     directives: game.directives,
     dig: game.digging.controller,
     digging: () => game.port.query(DIGGING_QUERY),
+    mound: () => game.port.query(MOUND_QUERY),
     markRadiusMm: DIRECTIVES_BALANCE.marks.defaultRadiusMm,
     selection: game.selection,
     views: game.views,

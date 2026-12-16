@@ -485,9 +485,11 @@ A kert, a kolónia és az irányítás egy előre kiásott fészekkel készül e
   - A golyókat a bejárathoz viszik; a térfogatuk mentett kupackészletbe kerül (`WorldOps.deposit`), amiből az M3-01b emeli a talajt.
   - Kipróbálás: a szeletben kihúzol egy területet, felhúzod az ásás arányát, és a hangyák golyónként kiássák; a kártyájukon látszik, hogy ásnak, illetve földet visznek.
   - Eredmény (ADR-0053): `NestDigging` (mentve, séma 25), `DigPlan`, `Digging` errand, `MarkDig` / `ClearDigMark`, az „Ásás a fészekben” panelrész és a `DigMarkView` keret. Mért tempó: egy ásó kb. 34 s-onként hoz ki egy golyót, így egy 20 × 10 × 4 voxeles kamra 4 ásóval kb. 28 óra. Kijelölés nélkül az ásók a tartalékkal pihennek (`WorkShares.quotasIdleDig`), így a játék és a kalibráció ugyanaz, mint előtte. Külön `dig` animációs klip nem készült: a hangya a meglévő mozdulatokkal ás, a golyó földszínű a rágójában.
-- [ ] **M3-01b Földkupac** · `m3-01b-mound`
+- [x] **M3-01b Földkupac** · `m3-01b-mound`
+  - A tulajdonos döntései (2026-12-16): a kert meglévő, 6 mm-es bejárati kupaca marad, és arra nő az új föld; a felszín rácsa marad 5 mm-es; a legutóbb letett néhány száz golyó egyenként látszik, aztán beleolvad a kupacba; az eső okozta lapulás később, külön lépésben.
   - A kupackészletből kráterszerű kupac a bejárat körül: `SurfaceTerrain.raise`, `GranularSettler` (a lejtő a nyugalmi szög alatt, a térfogat megmarad), a felszín magassága mentve, a felszíni háló helyben frissül, a fű eltűnik a kupac alól, a hangyák a kupacon járnak.
   - Kipróbálás: ásás után a bejárat körül nő a kupac, és a hangyák átmásznak rajta.
+  - Eredmény (ADR-0054): `SurfaceRaise` (mentve, séma 26), `EntranceMound`, `GranularSettler`, a golyó ott kerül le, ahol a hangya áll; a nézetben `MoundMirror` (háló és fű) és `MoundPelletsView` (a legutóbbi 300 golyó). Kráter lesz: a lyuk tölcsére nyitva marad, mert a lyuk fölé csúszó föld kifelé kerül. Kipróbálás egy kattintással: `/?debug`, „Föld a kupacra” → „Egy kis kamrányi” (12 000 golyó). A régi mentések kupackészlete nem kerül a talajra; a friss golyók helye nem mentett.
 - [ ] **M3-02 Fészeképítész és kamrajelölés** · `m3-02-architect`
   - `NestArchitect`, `DigPlan`, `StabilityRule` mint korlát; `MarkChamber` (fiókakamra, készletkamra); az új járatokból és kamrákból zónák lesznek.
   - Elfogadás: az invariánsok tesztje zöld (összefüggő, stabil, minden üreg a metszetsíkhoz ér); a jelölt kamra a jelöléshez közel készül el.

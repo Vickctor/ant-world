@@ -1,5 +1,6 @@
 import type { GardenBlueprint, GardenPlant } from './GardenBlueprint';
 import type { GroundObstacle } from './SurfaceNav';
+import type { SurfaceRaise } from './SurfaceRaise';
 import { SurfaceTerrain } from './SurfaceTerrain';
 
 /** How far the hole's darkening and the mound's colour reach, relative to their radii. */
@@ -9,6 +10,8 @@ const MOUND_COVER_FALLOFF = 1.4;
 const FOOTPRINT_SAMPLES = 8;
 /** A plant stands on the lowest ground under this share of its rosette. */
 const PLANT_FOOTING = 0.5;
+/** Raised soil this deep (mm) covers the ground fully: no grass, the mound's colour. */
+const RAISED_COVER_MM = 0.6;
 
 /**
  * The garden's ground built from its blueprint (docs/ARCHITECTURE.md "Élőhelyek"): a rolling
@@ -16,6 +19,7 @@ const PLANT_FOOTING = 0.5;
  * mound around the nest entrance. The shape is a pure function of the blueprint, so every game
  * has the same garden. `terrain` samples it on the blueprint's grid; that is the ground the ants
  * walk on and the one that is drawn. The cover functions tell the view what grows where.
+ * The soil the diggers carry out lies on top (`raise`, M3-01b) and counts as mound.
  */
 export class GardenGround {
   readonly blueprint: GardenBlueprint;
@@ -23,9 +27,10 @@ export class GardenGround {
   /** Stones and plant rosettes: the surface navigation walks around them. */
   readonly obstacles: readonly GroundObstacle[];
 
-  constructor(blueprint: GardenBlueprint) {
+  /** `raise`: the ground raised on the blueprint's (M3-01b); none: it never changes. */
+  constructor(blueprint: GardenBlueprint, raise: SurfaceRaise | null = null) {
     this.blueprint = blueprint;
-    const cells = Math.max(2, Math.round(blueprint.sizeMm / blueprint.cellMm));
+    const cells = GardenGround.side(blueprint) - 1;
     const cellMm = blueprint.sizeMm / cells;
     const half = blueprint.sizeMm / 2;
     const side = cells + 1;
@@ -35,11 +40,16 @@ export class GardenGround {
         heights[j * side + i] = this.shapeHeight(-half + i * cellMm, -half + j * cellMm);
       }
     }
-    this.terrain = new SurfaceTerrain(cells, cellMm, heights);
+    this.terrain = new SurfaceTerrain(cells, cellMm, heights, raise);
     this.obstacles = [
       ...blueprint.stones.map((s) => ({ x: s.x, z: s.z, radius: s.radiusMm })),
       ...blueprint.plants.map((p) => ({ x: p.x, z: p.z, radius: p.radiusMm })),
     ];
+  }
+
+  /** Samples along a side of the blueprint's height grid. */
+  static side(blueprint: GardenBlueprint): number {
+    return Math.max(2, Math.round(blueprint.sizeMm / blueprint.cellMm)) + 1;
   }
 
   get halfMm(): number {
@@ -103,7 +113,8 @@ export class GardenGround {
       return 1;
     }
     const u = (r - e.moundRadiusMm) / (e.moundWidthMm * MOUND_COVER_FALLOFF);
-    return Math.exp(-u * u);
+    const raised = Math.min(1, this.terrain.raisedAt(x, z) / RAISED_COVER_MM);
+    return Math.max(Math.exp(-u * u), raised);
   }
 
   /** How dark the entrance hole makes this point, 0 to 1. */

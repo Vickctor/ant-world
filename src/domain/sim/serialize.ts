@@ -34,6 +34,7 @@ export function serialize(state: SimState, scheduler: SystemScheduler, pendingMs
       aphids: state.aphids ? state.aphids.save() : null,
       marks: state.marks ? state.marks.save() : null,
       digging: state.digging ? state.digging.save() : null,
+      mound: state.mound ? state.mound.save() : null,
       weather: state.weather ? state.weather.save() : null,
       moisture: state.moisture ? state.moisture.save() : null,
       day: state.day ? state.day.save() : null,

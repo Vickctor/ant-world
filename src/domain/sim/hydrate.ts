@@ -1,5 +1,6 @@
 import { CHRONICLE_BALANCE } from '@content/balance/chronicle';
 import { DAY_BALANCE } from '@content/balance/day';
+import { LABOR_BALANCE } from '@content/balance/labor';
 import { MORTALITY_BALANCE } from '@content/balance/mortality';
 import { WEATHER_BALANCE } from '@content/balance/weather';
 import { OBSERVATION_BALANCE } from '@content/observations/observationBook';
@@ -34,6 +35,7 @@ import { AphidColonies } from '../world/AphidColony';
 import { FoodItem } from '../world/FoodItem';
 import { MarkRegistry } from '../world/MarkRegistry';
 import { SurfaceFood } from '../world/SurfaceFood';
+import { SurfaceRaise } from '../world/SurfaceRaise';
 import type { SavedColony, SaveGame } from './SaveGame';
 import type { SimState } from './SimState';
 
@@ -76,6 +78,9 @@ export function hydrate(save: SaveGame): SimState {
     temporary: save.directives ? new TemporaryDirectives(save.directives.shift) : null,
     marks: save.world.marks ? new MarkRegistry(save.world.marks) : null,
     digging: save.world.digging ? new NestDigging(save.world.digging) : null,
+    mound: save.world.mound
+      ? new SurfaceRaise(save.world.mound, LABOR_BALANCE.dig.mound.recentPellets)
+      : null,
     weather: save.world.weather
       ? new Weather(save.world.weather, WEATHER_BALANCE.historySlots)
       : null,

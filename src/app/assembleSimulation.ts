@@ -1,6 +1,7 @@
 import { LocalSimulationPort } from '@application/LocalSimulationPort';
 import type { LossesParts } from '@application/queries/colonyAnswers';
 import { DiggingAnswers } from '@application/queries/DiggingAnswers';
+import { MoundAnswers } from '@application/queries/MoundAnswers';
 import { UpgradeAnswers } from '@application/queries/upgradeAnswers';
 import type { SnapshotBuffer } from '@application/SnapshotBuffer';
 import { APHID_BALANCE } from '@content/balance/aphids';
@@ -41,7 +42,7 @@ import { JOURNAL_COMMAND_HANDLERS } from '@domain/journal/journalCommandHandlers
 import { ReserveCount } from '@domain/labor/ReserveCount';
 import { WorkShares } from '@domain/labor/WorkShares';
 import { WORK_SHARE_COMMAND_HANDLERS } from '@domain/labor/workShareCommandHandlers';
-import { digCommandHandlers } from '@domain/nest/digCommandHandlers';
+import { digCommandHandlers, type SoilDrop } from '@domain/nest/digCommandHandlers';
 import { DirectiveLens } from '@domain/notes/DirectiveLens';
 import { NoteOccasions } from '@domain/notes/NoteOccasions';
 import { noteCommandHandlers } from '@domain/notes/noteCommandHandlers';
@@ -133,7 +134,8 @@ export function assembleSimulation(inputs: SimulationInputs): AssembledSimulatio
   // A system the save does not know yet starts at the save's clock, not at zero.
   if (saved) scheduler.restoreTimings(saved.systems, state.clock);
   const observing = observationCommandHandlers(dealer, work.activities);
-  const commands = commandHandlers(world.materials, spawner, occasions, observing);
+  const soil = soilDrop(world, work);
+  const commands = commandHandlers(world.materials, spawner, occasions, observing, soil);
   // While catching up, the time-away labour stands in for the walking ants (M2-05).
   const away = { npc: work.away.labor };
   const recorder = new ChronicleRecorder(scribe, CHRONICLE_BALANCE.feastFoods);
@@ -146,17 +148,33 @@ export function assembleSimulation(inputs: SimulationInputs): AssembledSimulatio
     aphidSeats: work.aphidSeats,
     brood: { laying, development, room, chambers: broodChambers(world) },
     weather: { chain: world.chain, forecastHours: WEATHER_BALANCE.forecastHours },
-    moisture: {
-      rules: world.moistureRules,
-      surfaceCellMm: MOISTURE_BALANCE.surface.cellMm,
-      nestCellVoxels: MOISTURE_BALANCE.nest.cellVoxels,
-    },
+    moisture: moistureParts(world),
     losses: lossesParts(world.difficulty),
     observationDay: (worldMs) => dealer.dayOf(worldMs),
     upgrades: new UpgradeAnswers(surplusLedger(world)),
     digging: diggingAnswers(world, work),
+    mound: new MoundAnswers(world.mound),
   });
   return { simulation, port };
+}
+
+/** Where the debug panel's soil goes: the mound around the entrance (M3-01b). */
+function soilDrop(world: RestoredWorld, work: ColonyWork): SoilDrop {
+  return {
+    mound: work.mound,
+    pelletMm3: PELLET_MM3,
+    entrance: world.ground.blueprint.entrance,
+    ringMm: LABOR_BALANCE.dig.ringMm,
+  };
+}
+
+/** The garden's and the nest's moisture, for the wet ground and soil (M1-09). */
+function moistureParts(world: RestoredWorld) {
+  return {
+    rules: world.moistureRules,
+    surfaceCellMm: MOISTURE_BALANCE.surface.cellMm,
+    nestCellVoxels: MOISTURE_BALANCE.nest.cellVoxels,
+  };
 }
 
 /** The player's marked digging, for the panel and the slice's outlines (M3-01). */
@@ -310,6 +328,7 @@ function commandHandlers(
   spawner: FoodSpawner,
   occasions: NoteOccasions,
   observing: ReturnType<typeof observationCommandHandlers>,
+  soil: SoilDrop,
 ): CommandProcessor {
   return new CommandProcessor({
     ...TIME_COMMAND_HANDLERS,
@@ -323,7 +342,7 @@ function commandHandlers(
     ...DAY_COMMAND_HANDLERS,
     ...WORK_SHARE_COMMAND_HANDLERS,
     ...noteCommandHandlers(occasions, NOTES_BALANCE.shift.maxMs),
-    ...digCommandHandlers(LABOR_BALANCE.dig.marks),
+    ...digCommandHandlers(LABOR_BALANCE.dig.marks, soil),
     ...markCommandHandlers(DIRECTIVES_BALANCE.marks, {
       halfMm: GARDEN_PATCH.sizeMm / 2,
       entrance: GARDEN_PATCH.entrance,

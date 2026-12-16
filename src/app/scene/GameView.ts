@@ -3,6 +3,7 @@ import type { DigController } from '@application/controllers/DigController';
 import type { SelectionController } from '@application/controllers/SelectionController';
 import type { ViewController } from '@application/controllers/ViewController';
 import type { DiggingInfo } from '@application/diggingInfo';
+import type { MoundInfo } from '@application/moundInfo';
 import type { QualityTier } from '@application/ports/SettingsStore';
 import type {
   AphidsInfo,
@@ -68,6 +69,8 @@ export interface GameViewInput {
   readonly dig: DigController;
   /** The player's dig marks, asked for as often as the food (M3-01). */
   readonly digging: () => DiggingInfo | null;
+  /** The mound's raised ground (M3-01b). */
+  readonly mound?: () => MoundInfo | null;
   /** The size of a mark the tool places (mm), for its preview under the pointer. */
   readonly markRadiusMm: number;
   /** The picked ant: the scene draws its ring and follows it. */
@@ -156,6 +159,7 @@ export class GameView {
         brood: this.#input.brood,
         day: this.#input.day,
         digging: this.#input.digging,
+        mound: this.#input.mound,
       },
       quality,
     );

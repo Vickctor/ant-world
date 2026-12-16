@@ -2,6 +2,9 @@ import { digCommandHandlers } from '@domain/nest/digCommandHandlers';
 import { NestDigging, NO_DIGGING } from '@domain/nest/NestDigging';
 import type { CommandOf } from '@domain/sim/Command';
 import type { SimState } from '@domain/sim/SimState';
+import { EntranceMound } from '@domain/world/EntranceMound';
+import { SurfaceRaise } from '@domain/world/SurfaceRaise';
+import { SurfaceTerrain } from '@domain/world/SurfaceTerrain';
 import { describe, expect, it } from 'vitest';
 import { carvedGrid } from '../../support/soilFixtures';
 
@@ -56,5 +59,31 @@ describe('digCommandHandlers', () => {
     expect(handlers.ClearDigMark.validate(state, { type: 'ClearDigMark', markId: id })).toBeNull();
     handlers.ClearDigMark.apply(state, { type: 'ClearDigMark', markId: id }, { emit: () => {} });
     expect(digging.marks).toEqual([]);
+  });
+
+  it('drops debug soil round the entrance, counted with the mound, only while digging', () => {
+    const raise = SurfaceRaise.flat(21, 50);
+    const terrain = new SurfaceTerrain(20, 5, new Float32Array(21 * 21), raise);
+    const entrance = { x: 0, z: 0 };
+    const rules = { reposeSlope: 0.75, clearRadiusMm: 6, settleSteps: 256 };
+    const mound = new EntranceMound(terrain, entrance, rules);
+    const drop = { mound, pelletMm3: 0.5, entrance, ringMm: [7, 14] as const };
+    const soil = digCommandHandlers(RULES, drop);
+    const add = (pellets: number): CommandOf<'DebugAddSoil'> => ({ type: 'DebugAddSoil', pellets });
+    expect(soil.DebugAddSoil.validate(stateWith(null), add(10))).toBe('not-found');
+    expect(handlers.DebugAddSoil.validate(stateWith(new NestDigging(NO_DIGGING)), add(10))).toBe(
+      'not-found',
+    );
+    const digging = new NestDigging(NO_DIGGING);
+    const state = stateWith(digging);
+    expect(soil.DebugAddSoil.validate(state, add(0))).toBe('invalid-value');
+    expect(soil.DebugAddSoil.validate(state, add(1.5))).toBe('invalid-value');
+    expect(soil.DebugAddSoil.validate(state, add(10))).toBeNull();
+    soil.DebugAddSoil.apply(state, add(40), { emit: () => {} });
+    expect(digging.moundMm3).toBeCloseTo(20, 6);
+    let mm = 0;
+    for (const h of raise.heights) mm += h;
+    expect(mm * 25).toBeCloseTo(20, 4);
+    expect(raise.recentCount).toBe(40);
   });
 });

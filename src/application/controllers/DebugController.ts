@@ -104,6 +104,11 @@ export class DebugController {
     this.#port.send({ type: 'DebugEmptyStores' });
   }
 
+  /** Drops `pellets` of soil on the mound (M3-01b), to watch it grow without waiting. */
+  addSoil(pellets: number): void {
+    this.#port.send({ type: 'DebugAddSoil', pellets });
+  }
+
   /** Wears ant `antId` by `days` of work outside (M2-03), to watch old age. */
   ageAnt(antId: number, days: number): void {
     this.#port.send({ type: 'DebugAgeAnt', antId, days });

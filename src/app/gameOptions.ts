@@ -63,6 +63,11 @@ export interface Platform {
 /** The places of the game: the garden patch and the nest slice under it. */
 export interface GameWorld {
   readonly ground: GardenGround;
+  /**
+   * The 3D view's own copy of the garden's ground (M3-01b): the blueprint's, with the mound
+   * mirrored from the port's `Mound` answers, so the view never holds the model's.
+   */
+  readonly sceneGround: GardenGround;
   readonly nest: VoxelGrid;
   /** The nest's chambers with a purpose. */
   readonly zones: readonly Zone[];

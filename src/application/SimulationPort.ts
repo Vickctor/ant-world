@@ -16,6 +16,7 @@ import type { GamePhase } from '@domain/time/GamePhase';
 import type { TimePolicy } from '@domain/time/TimePolicy';
 import type { DiggingInfo } from './diggingInfo';
 import type { AphidsInfo, DirectivesInfo, FoodInfo, LaborInfo, MarksInfo } from './gardenInfo';
+import type { MoundInfo } from './moundInfo';
 import type { ChronicleInfo } from './queries/chronicleAnswers';
 import type { GaugesInfo } from './queries/gaugeAnswers';
 import type { ColonyLifeInfo, StampsInfo } from './queries/journalAnswers';
@@ -279,7 +280,8 @@ export type Query =
   | { readonly type: 'Favourites' }
   | { readonly type: 'Upgrades' }
   | { readonly type: 'Gauges' }
-  | { readonly type: 'Digging' };
+  | { readonly type: 'Digging' }
+  | { readonly type: 'Mound' };
 
 export interface QueryResults {
   readonly Time: TimeInfo;
@@ -302,6 +304,8 @@ export interface QueryResults {
   readonly Marks: MarksInfo | null;
   /** The player's marked digging (M3-01); the same object while nothing changed; null without one. */
   readonly Digging: DiggingInfo | null;
+  /** The ground raised by the mound (M3-01b); the same object while it is unchanged. */
+  readonly Mound: MoundInfo | null;
   /** A new object every time; null without a garden. */
   readonly Weather: WeatherInfo | null;
   /** A new object every time; null without a garden. */

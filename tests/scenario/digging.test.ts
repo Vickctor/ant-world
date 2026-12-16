@@ -11,7 +11,8 @@ import { resumeAt } from '../support/resumeGame';
  * Digging the player's marks, end to end (M3-01, ADR-0053): the whole game, headless. A mark
  * by a chamber posts the digging job; diggers loosen pellets at the front, carry them out of
  * the entrance and drop them on the mound; the voxels go one by one, and the save keeps the
- * mark, the voxels begun and the mound. At 0% nobody digs.
+ * mark, the voxels begun and the mound, and the mound raises the ground (M3-01b). At 0%
+ * nobody digs.
  */
 const FPS = 60;
 const SLOW_MS = 120_000;
@@ -96,12 +97,35 @@ describe('digging', () => {
       const after = digging(game);
       expect(after.moundMm3).toBeGreaterThan(0);
       expect(after.marks[0]?.leftVoxels).toBeLessThan(mark.leftVoxels);
+      // The soil lies on the ground around the entrance (M3-01b): all of it, none on the hole.
+      const { terrain, blueprint } = game.world.ground;
+      const raised = terrain.raised;
+      if (!raised) throw new Error('raised ground expected');
+      const { x: ex, z: ez } = blueprint.entrance;
+      let volume = 0;
+      let farthest = 0;
+      for (let k = 0; k < raised.heights.length; k++) {
+        const mm = raised.heights[k] ?? 0;
+        if (mm === 0) continue;
+        volume += mm * terrain.cellMm ** 2;
+        const x = -terrain.halfMm + (k % raised.side) * terrain.cellMm;
+        const z = -terrain.halfMm + Math.floor(k / raised.side) * terrain.cellMm;
+        farthest = Math.max(farthest, Math.hypot(x - ex, z - ez));
+        expect(Math.hypot(x - ex, z - ez)).toBeGreaterThanOrEqual(6);
+      }
+      expect(volume).toBeCloseTo(after.moundMm3, 3);
+      expect(farthest).toBeLessThan(30);
+      expect(raised.recentCount).toBeGreaterThan(0);
       // A save keeps the mark, the voxels begun and the mound, and goes on from them.
       const save = (game.port as LocalSimulationPort).save(game.loop.pendingMs);
       expect(save.world.digging?.marks).toHaveLength(1);
       expect(save.world.digging?.moundMm3).toBeCloseTo(after.moundMm3, 6);
       const again = resumeAt(save, clock);
       expect(again.game.port.query({ type: 'Digging' })?.moundMm3).toBeCloseTo(after.moundMm3, 6);
+      expect(save.world.mound?.raised.length).toBeGreaterThan(0);
+      expect([...(again.game.world.ground.terrain.raised?.heights ?? [])]).toEqual([
+        ...raised.heights,
+      ]);
       expect(again.game.port.query({ type: 'StateHash' })).toBe(
         game.port.query({ type: 'StateHash' }),
       );

@@ -5,6 +5,7 @@ import { DAY_BALANCE } from '@content/balance/day';
 import { DEFAULT_DIFFICULTY, DIFFICULTIES } from '@content/balance/difficulty';
 import { DIRECTIVES_BALANCE } from '@content/balance/directives';
 import { FOOD_BALANCE } from '@content/balance/food';
+import { LABOR_BALANCE } from '@content/balance/labor';
 import { NEEDS_BALANCE } from '@content/balance/needs';
 import { MOISTURE_BALANCE, WEATHER_BALANCE } from '@content/balance/weather';
 import { GARDEN_PATCH } from '@content/blueprints/gardenPatch';
@@ -42,6 +43,7 @@ import { AphidColonies } from '@domain/world/AphidColony';
 import { GardenGround } from '@domain/world/GardenGround';
 import { MarkRegistry } from '@domain/world/MarkRegistry';
 import { SurfaceFood } from '@domain/world/SurfaceFood';
+import { SurfaceRaise } from '@domain/world/SurfaceRaise';
 import { nestZones, type Zone, zoneFor } from '@domain/world/Zone';
 import type { GameOptions } from './gameOptions';
 
@@ -68,6 +70,8 @@ export interface RestoredWorld {
   readonly difficulty: DifficultyPolicy;
   readonly zones: readonly Zone[];
   readonly ground: GardenGround;
+  /** The garden's ground raised by the mound (M3-01b): the part of `ground` that changes. */
+  readonly mound: SurfaceRaise;
   readonly needs: NeedsEvaluator;
   readonly chain: WeatherChain;
   readonly moistureRules: MoistureRules;
@@ -91,7 +95,8 @@ export function restoreWorld(options: GameOptions): RestoredWorld {
     stockReserve(colony, species, STARTING_COLONY.reserveBioDays);
   }
   const garden = restoreGarden(loaded);
-  const ground = new GardenGround(GARDEN_PATCH);
+  const mound = restoreMound(loaded);
+  const ground = new GardenGround(GARDEN_PATCH, mound);
   const chain = new WeatherChain(loaded.config.seed, WEATHER_BALANCE);
   const moistureRules = gardenMoisture(ground, zones);
   const climate = restoreClimate(loaded, moistureRules);
@@ -100,9 +105,9 @@ export function restoreWorld(options: GameOptions): RestoredWorld {
     stockReserve(colony, species, STARTING_COLONY.reserveBioDays, ['water']);
   }
   return {
-    state: { ...loaded, ...garden, ...climate, nest, colony, labor: null },
+    state: { ...loaded, ...garden, ...climate, nest, colony, mound, labor: null },
     ...garden,
-    ...{ nest, colony, materials, species, zones, ground, chain, moistureRules },
+    ...{ nest, colony, materials, species, zones, ground, mound, chain, moistureRules },
     difficulty,
     needs: new NeedsEvaluator(species, NEEDS_BALANCE, difficulty.consumptionScale),
     capacity: Math.max(COLONY_LIMITS.maxAnts, colony.population.size),
@@ -134,6 +139,13 @@ function restoreGarden(loaded: SimState) {
     // …before M3-01 no digging: nothing marked, nothing begun, no mound.
     digging: loaded.digging ?? new NestDigging(NO_DIGGING),
   };
+}
+
+/** The raised ground; before M3-01b (or on another grid) the blueprint's, raised nowhere. */
+function restoreMound(loaded: SimState): SurfaceRaise {
+  const side = GardenGround.side(GARDEN_PATCH);
+  const recent = LABOR_BALANCE.dig.mound.recentPellets;
+  return loaded.mound?.side === side ? loaded.mound : SurfaceRaise.flat(side, recent);
 }
 
 /** The weather, the soil's moisture and the day. */
@@ -189,6 +201,7 @@ function newGameState(options: GameOptions): SimState {
     temporary: null,
     marks: null,
     digging: null,
+    mound: null,
     weather: null,
     moisture: null,
     day: null,
