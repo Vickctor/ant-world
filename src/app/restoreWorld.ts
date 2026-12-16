@@ -25,6 +25,7 @@ import { SeededRng } from '@domain/core/SeededRng';
 import { DifficultyPolicy } from '@domain/difficulty/DifficultyPolicy';
 import { Chronicle } from '@domain/journal/Chronicle';
 import { WorkShares } from '@domain/labor/WorkShares';
+import { NestDigging, NO_DIGGING } from '@domain/nest/NestDigging';
 import { TemporaryDirectives } from '@domain/notes/TemporaryDirectives';
 import { MilestoneTracker } from '@domain/progress/MilestoneTracker';
 import { ObservationLog } from '@domain/progress/ObservationLog';
@@ -57,6 +58,8 @@ export interface RestoredWorld {
   readonly aphids: AphidColonies;
   readonly shares: WorkShares;
   readonly marks: MarkRegistry;
+  /** The player's marked digging (M3-01). */
+  readonly digging: NestDigging;
   /** The colony's stamps (M2-07). */
   readonly progress: MilestoneTracker;
   readonly materials: SoilMaterialTable;
@@ -128,6 +131,8 @@ function restoreGarden(loaded: SimState) {
     // …before M2-07b no observations: the first three are dealt at the first step (ADR-0042).
     observations: loaded.observations ?? new ObservationLog(null, OBSERVATION_BALANCE.places),
     marks: loaded.marks ?? new MarkRegistry(null),
+    // …before M3-01 no digging: nothing marked, nothing begun, no mound.
+    digging: loaded.digging ?? new NestDigging(NO_DIGGING),
   };
 }
 
@@ -183,6 +188,7 @@ function newGameState(options: GameOptions): SimState {
     shares: null,
     temporary: null,
     marks: null,
+    digging: null,
     weather: null,
     moisture: null,
     day: null,

@@ -27,7 +27,17 @@ export function GameScreen(props: GameScreenProps) {
         view={picking ? { presenter: game.viewPresenter, controller: game.views } : undefined}
         antCard={picking ? { presenter: game.antCard, selection: game.selection } : undefined}
         directives={
-          picking ? { presenter: game.directivesPresenter, controller: game.directives } : undefined
+          picking
+            ? {
+                panel: game.directivesPresenter,
+                controller: game.directives,
+                dig: {
+                  panel: game.digging.presenter,
+                  controller: game.digging.controller,
+                  onArm: () => game.views.show('slice'),
+                },
+              }
+            : undefined
         }
         settings={{
           settings: game.settingsPresenter,

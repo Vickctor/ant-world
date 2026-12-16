@@ -195,7 +195,8 @@ function filling(port: SimulationPort, from: number): boolean {
 /** Where the workers are; the previous row while it says the same. */
 function crew(labor: LaborInfo | null, previous: CrewRow): CrewRow {
   if (!labor) return NO_CREW;
-  const outside = labor.scouts + labor.haulers + labor.tenders + labor.cleaners;
+  const outside =
+    labor.scouts + labor.haulers + labor.tenders + labor.cleaners + (labor.diggers ?? 0);
   const nurses = labor.nurses;
   const resting = restingOf(labor);
   const same =
@@ -212,6 +213,7 @@ function antsAt(kind: ShareKind, labor: LaborInfo | null): number {
   if (kind === 'forage') return labor.haulers;
   if (kind === 'tend') return labor.tenders;
   if (kind === 'clean') return labor.cleaners;
+  if (kind === 'dig') return labor.diggers ?? 0;
   if (kind === 'scout') return labor.scouts;
   if (kind === 'nurse') return labor.nurses;
   return restingOf(labor);
@@ -219,7 +221,8 @@ function antsAt(kind: ShareKind, labor: LaborInfo | null): number {
 
 /** The workers neither out nor nursing: they rest in the nest. */
 function restingOf(labor: LaborInfo): number {
-  const outside = labor.scouts + labor.haulers + labor.tenders + labor.cleaners;
+  const outside =
+    labor.scouts + labor.haulers + labor.tenders + labor.cleaners + (labor.diggers ?? 0);
   return Math.max(0, labor.workers - outside - labor.nurses);
 }
 

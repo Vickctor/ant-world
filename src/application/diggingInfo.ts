@@ -1,0 +1,21 @@
+/** A place of the slice the player marked to dig (M3-01), in grid voxels: x across, y up. */
+export interface DigMarkInfo {
+  readonly id: number;
+  readonly x0: number;
+  readonly y0: number;
+  readonly x1: number;
+  readonly y1: number;
+  /** Its voxels still to dig, and all of them, over the chambers' depth. */
+  readonly leftVoxels: number;
+  readonly totalVoxels: number;
+}
+
+/** The player's marked digging (M3-01): the marks in the order they are dug, and the mound. */
+export interface DiggingInfo {
+  /** Changes with every mark, and with every voxel dug. */
+  readonly version: number;
+  readonly marks: readonly DigMarkInfo[];
+  /** The soil carried out to the entrance (mm³), and how many pellets that was. */
+  readonly moundMm3: number;
+  readonly pellets: number;
+}

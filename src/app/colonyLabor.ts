@@ -9,6 +9,7 @@ import { LABOR_BALANCE } from '@content/balance/labor';
 import { NAVIGATION } from '@content/balance/navigation';
 import { NOTES_BALANCE } from '@content/balance/notes';
 import { WEATHER_BALANCE } from '@content/balance/weather';
+import { NEST_SLICE } from '@content/blueprints/nestSlice';
 import { Locomotion } from '@domain/agents/Locomotion';
 import { RouteFollower } from '@domain/agents/RouteFollower';
 import type { Colony } from '@domain/colony/Colony';
@@ -31,10 +32,13 @@ import type { WorkShares } from '@domain/labor/WorkShares';
 import { ColonyWorldOps, foodNatures, type WorldOps } from '@domain/labor/WorldOps';
 import { Occupancy } from '@domain/nav/Occupancy';
 import type { Pathfinder } from '@domain/nav/Pathfinder';
+import { DigPlan } from '@domain/nest/DigPlan';
+import type { NestDigging } from '@domain/nest/NestDigging';
 import { DirectiveLens } from '@domain/notes/DirectiveLens';
 import type { FoodTasting } from '@domain/progress/MilestoneTracker';
 import type { SimSystem } from '@domain/sim/SimSystem';
 import type { NestBlueprint } from '@domain/soil/NestBlueprint';
+import type { SoilMaterialTable } from '@domain/soil/SoilMaterial';
 import type { VoxelGrid } from '@domain/soil/VoxelGrid';
 import type { SpeciesProfile } from '@domain/species/SpeciesProfile';
 import type { AphidColonies } from '@domain/world/AphidColony';
@@ -69,6 +73,9 @@ export interface ColonyLaborInput {
   /** The player's split of the outside work and marks on the garden (M1-08). */
   readonly shares: WorkShares;
   readonly marks: MarkRegistry;
+  /** The player's marked digging (M3-01), and the soil's materials it digs. */
+  readonly digging: NestDigging;
+  readonly materials: SoilMaterialTable;
   /** Slots for the colony's ants: room to grow as workers hatch (M2-01). */
   readonly capacity: number;
   /** How fast the hungry or thirsty ants walk (M2-03); without one, as ever. */
@@ -93,6 +100,8 @@ export interface ColonyWork {
   readonly tally: ColonyWorldOps['tally'];
   /** Where the aphids sit on each plant, for the view (`AphidColonyInfo.seats`). */
   readonly aphidSeats: readonly Float32Array[];
+  /** Where the diggers dig next (M3-01). */
+  readonly dig: DigPlan;
   /** The ants (every NPC period) and the demand planner (every second). */
   readonly systems: readonly SimSystem[];
 }
@@ -111,7 +120,8 @@ export function createColonyLabor(input: ColonyLaborInput): ColonyWork {
   const planner = demandPlanner(input);
   const allocator = laborAllocator(input);
   const ops = worldOps(input);
-  const brain = colonyBrain(input, world, labor, { planner, places, allocator, ops });
+  const dig = digPlan(input, world.nest);
+  const brain = colonyBrain(input, world, labor, { planner, places, allocator, ops, dig });
   // The live and the time-away labour see a decision note's shift alike (M2-06b).
   const directives = new DirectiveLens(NOTES_BALANCE.shift);
   const placeNew = newcomerPlacer(input, labor, brain, places);
@@ -146,9 +156,10 @@ export function createColonyLabor(input: ColonyLaborInput): ColonyWork {
       world,
     ),
     aphidSeats: world.plants.map((nav) => seatsOf(nav.stem)),
+    dig,
     systems: [
       new NpcSystem(live, brainContext(input), WEATHER_BALANCE.shelter, input.pacer, directives),
-      new LaborPlanSystem(labor, planner),
+      new LaborPlanSystem(labor, planner, dig),
     ],
   };
 }
@@ -230,8 +241,42 @@ function worldOps(input: ColonyLaborInput): ColonyWorldOps {
     foodNatures(FOOD_BALANCE.kinds),
     colony.corpses,
     input.tasting ?? null,
+    {
+      grid: input.nest,
+      materials: input.materials,
+      digging: input.digging,
+      pelletsPerVoxel: PELLETS_PER_VOXEL,
+    },
   );
 }
+
+/**
+ * How many 1 mm pellets a voxel holds (M3-01), and the share of the voxel each carries out
+ * (mm³): so the mound gets the very soil the nest lost.
+ */
+const PELLETS_PER_VOXEL = Math.max(
+  1,
+  Math.round(NEST_SLICE.voxelMm ** 3 / ((Math.PI / 6) * LABOR_BALANCE.dig.pelletMm ** 3)),
+);
+export const PELLET_MM3 = NEST_SLICE.voxelMm ** 3 / PELLETS_PER_VOXEL;
+
+/** Where the diggers dig next: the front of the first marked place (M3-01). */
+function digPlan(input: ColonyLaborInput, floor: LaborGraphs['nest']): DigPlan {
+  return new DigPlan({
+    grid: input.nest,
+    materials: input.materials,
+    digging: input.digging,
+    shape: {
+      chamberDepthVoxels: NEST_SLICE.chamberDepthVoxels,
+      tunnelDepthVoxels: NEST_SLICE.tunnelDepthVoxels,
+      tunnelRadiusVoxels: DIG_TUNNEL_RADIUS_VOXELS,
+    },
+    floor,
+  });
+}
+
+/** How wide the way the diggers open to a mark away from every hollow is (voxels). */
+const DIG_TUNNEL_RADIUS_VOXELS = 1.5;
 
 /** The ants' minds, acting on the colony's world. */
 function colonyBrain(
@@ -243,6 +288,7 @@ function colonyBrain(
     readonly places: LaborPlaces;
     readonly allocator: LaborAllocator;
     readonly ops: WorldOps;
+    readonly dig: DigPlan;
   },
 ): NpcBrain {
   const { agents, moves, route } = labor;
@@ -266,6 +312,7 @@ function colonyBrain(
     },
     rng: input.rng,
     aphidMove: gardenAphidMove(),
+    dig: { site: shared.dig, pelletMm3: PELLET_MM3 },
   });
 }
 
@@ -305,6 +352,7 @@ function brainContext(input: ColonyLaborInput): BrainContext {
     sheltering: false,
     outsideShare: 1,
     rally: false,
+    digging: false,
     help: null,
     resting: false,
     pace: 1,

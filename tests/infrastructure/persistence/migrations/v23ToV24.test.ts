@@ -18,9 +18,9 @@ function asVersion23(save: SaveGame): unknown {
 }
 
 describe('V23_TO_V24', () => {
-  it('is the step from version 23 to 24, and the last of the chain', () => {
+  it('is the step from version 23 to 24', () => {
     expect([V23_TO_V24.from, V23_TO_V24.to]).toEqual([23, 24]);
-    expect(MIGRATIONS.at(-1)).toBe(V23_TO_V24);
+    expect(MIGRATIONS).toContain(V23_TO_V24);
   });
 
   it('gives a version 23 colony the new aphid colony not begun, its other upgrades kept', () => {

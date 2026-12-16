@@ -25,6 +25,8 @@ export interface HaulBalance {
     /** …and at most this many go at once. */
     readonly maxSlots: number;
   };
+  /** Digging the player's marks (M3-01): at most this many dig at once. */
+  readonly dig: { readonly maxSlots: number };
 }
 
 /** Where the midden lies on the garden (mm). */
@@ -42,7 +44,8 @@ export interface MiddenPlace {
  * a scout brings news home (`NpcBrain`). The nest's waste has one job of its own (M1-10): posted
  * once enough lies there, with places for as many cleaners as loads, and taken off when the
  * nest is clean or the midden is marked to be avoided. The nest's dead count with its waste
- * (M2-03).
+ * (M2-03). Digging has one job too (M3-01), while the first of the player's marks has soil
+ * to dig next to a hollow: a place per voxel of that front, up to the limit.
  */
 export class DemandPlanner {
   readonly #natures: Readonly<Record<FoodKind, FoodNature>>;
@@ -76,22 +79,25 @@ export class DemandPlanner {
       : 1;
   }
 
-  /** `litterMg`: what lies in the nest to carry out, its waste and its dead (mg; M2-03). */
+  /**
+   * `litterMg`: what lies in the nest to carry out, its waste and its dead (mg; M2-03).
+   * `digFront`: the soil voxels the diggers can reach now at the first marked place (M3-01).
+   */
   update(
     jobs: JobBoard,
     food: SurfaceFood,
     aphids: AphidColonies | null,
     marks: MarkRegistry | null = null,
     litterMg = 0,
+    digFront = 0,
   ): void {
     const list = jobs.jobs;
     for (let j = list.length - 1; j >= 0; j--) {
       const job = list[j];
       if (!job) continue;
-      let slots: number;
-      if (job.kind === 'cleanNest') slots = this.cleanSlotsFor(litterMg, marks);
-      else if (job.kind === 'tendAphids') slots = this.#tendSlots(job, aphids, marks);
-      else slots = this.#haulSlots(job, food, marks);
+      const slots =
+        this.#nestSlots(job, litterMg, marks, digFront) ??
+        this.#gardenSlots(job, food, aphids, marks);
       if (slots === 0) jobs.cancel(job.id);
       else if (slots !== job.slots) job.resize(slots);
     }
@@ -99,6 +105,36 @@ export class DemandPlanner {
       const slots = this.cleanSlotsFor(litterMg, marks);
       if (slots > 0 && !jobs.find('cleanNest', 0)) jobs.post('cleanNest', 0, slots);
     }
+    const digSlots = this.digSlotsFor(digFront);
+    if (digSlots > 0 && !jobs.find('dig', 0)) jobs.post('dig', 0, digSlots);
+  }
+
+  /** Places on the digging job: one per voxel of the front, up to the limit (M3-01). */
+  digSlotsFor(digFront: number): number {
+    return Math.min(this.#balance.dig.maxSlots, Math.max(0, Math.floor(digFront)));
+  }
+
+  /** Places on a job in the nest: cleaning it, or digging (M3-01); null for a garden job. */
+  #nestSlots(
+    job: Job,
+    litterMg: number,
+    marks: MarkRegistry | null,
+    digFront: number,
+  ): number | null {
+    if (job.kind === 'cleanNest') return this.cleanSlotsFor(litterMg, marks);
+    return job.kind === 'dig' ? this.digSlotsFor(digFront) : null;
+  }
+
+  /** Places on a garden job: at a plant's aphids, or round a piece of food. */
+  #gardenSlots(
+    job: Job,
+    food: SurfaceFood,
+    aphids: AphidColonies | null,
+    marks: MarkRegistry | null,
+  ): number {
+    return job.kind === 'tendAphids'
+      ? this.#tendSlots(job, aphids, marks)
+      : this.#haulSlots(job, food, marks);
   }
 
   /** Places at a plant's aphids now; 0: the job goes (unknown, or marked to be avoided). */

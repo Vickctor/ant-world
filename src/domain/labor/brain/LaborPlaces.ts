@@ -47,6 +47,8 @@ export interface LaborPlaces {
   readonly plants: readonly PlantPlaces[];
   /** Where the waste goes; null without one (the measurement scene, older tests). */
   readonly midden?: MiddenPlaces | null;
+  /** The ring around the entrance where the diggers drop their pellets (M3-01). */
+  readonly mound?: readonly number[];
   /**
    * The brood chambers' floors by Zone.id, null for the other zones (M2-02); without them
    * (the measurement scene, older tests) nobody nurses.

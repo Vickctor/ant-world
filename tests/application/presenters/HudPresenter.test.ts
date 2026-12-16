@@ -45,6 +45,7 @@ function setup(phase: GamePhase, withColony = false) {
       shares: null,
       temporary: null,
       marks: null,
+      digging: null,
       weather: null,
       moisture: null,
       day: null,

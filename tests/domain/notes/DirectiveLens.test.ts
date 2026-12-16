@@ -11,6 +11,7 @@ const split = (forage: number, tend: number, clean: number, rest: Partial<Table>
   forage,
   tend,
   clean,
+  dig: 0,
   scout: 0,
   nurse: 0,
   reserve: 0,

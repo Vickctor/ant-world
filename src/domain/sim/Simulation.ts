@@ -252,6 +252,9 @@ export class Simulation {
     if (state.marks) {
       hasher.add(state.marks);
     }
+    if (state.digging) {
+      hasher.add(state.digging);
+    }
     if (state.weather) {
       hasher.add(state.weather);
     }

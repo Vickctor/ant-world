@@ -4,6 +4,7 @@ import type { SaveGame } from '@domain/sim/SaveGame';
 import { SaveFormatError } from '@domain/sim/saveFields';
 import { MIGRATIONS } from '@infrastructure/persistence/migrations';
 import { V21_TO_V22 } from '@infrastructure/persistence/migrations/v21ToV22';
+import { V24_TO_V25 } from '@infrastructure/persistence/migrations/v24ToV25';
 import { describe, expect, it } from 'vitest';
 import { sampleSave } from '../../../support/saveFixtures';
 import { MATERIALS } from '../../../support/soilFixtures';
@@ -47,7 +48,8 @@ describe('V21_TO_V22', () => {
   it('turns a version 21 save into one the schema check accepts', () => {
     const old = asVersion21(sampleSave(), 60, 40, 0);
     expect(() => parseSaveGame(structuredClone(old), MATERIALS)).toThrow(SaveFormatError);
-    const state = hydrate(parseSaveGame(V21_TO_V22.migrate(old), MATERIALS));
-    expect(state.shares?.data()).toEqual({ forage: 18, tend: 12, clean: 0, ...REST });
+    // Digging came later (schema 25, M3-01): the save gets it at 0%.
+    const state = hydrate(parseSaveGame(V24_TO_V25.migrate(V21_TO_V22.migrate(old)), MATERIALS));
+    expect(state.shares?.data()).toEqual({ forage: 18, tend: 12, clean: 0, dig: 0, ...REST });
   });
 });

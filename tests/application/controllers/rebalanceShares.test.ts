@@ -1,7 +1,7 @@
 import { rebalanceShares } from '@application/controllers/rebalanceShares';
 import { describe, expect, it } from 'vitest';
 
-const DEFAULT = { forage: 15, tend: 10, clean: 5, scout: 5, nurse: 35, reserve: 30 };
+const DEFAULT = { forage: 15, tend: 10, clean: 5, dig: 0, scout: 5, nurse: 35, reserve: 30 };
 
 describe('rebalanceShares', () => {
   it('moves the other kinds the opposite way, in proportion, so the split stays at 100', () => {
@@ -9,6 +9,7 @@ describe('rebalanceShares', () => {
       forage: 36,
       tend: 7,
       clean: 4,
+      dig: 0,
       scout: 4,
       nurse: 26,
       reserve: 23,
@@ -17,18 +18,21 @@ describe('rebalanceShares', () => {
       forage: 22,
       tend: 14,
       clean: 7,
+      dig: 0,
       scout: 7,
       nurse: 50,
       reserve: 0,
     });
-    const all = { forage: 100, tend: 0, clean: 0, scout: 0, nurse: 0, reserve: 0 };
+    const all = { forage: 100, tend: 0, clean: 0, dig: 0, scout: 0, nurse: 0, reserve: 0 };
+    // From all on one kind, the rest is shared evenly (the odd percent to the first kinds).
     expect(rebalanceShares(all, 'forage', 50)).toEqual({
       forage: 50,
-      tend: 10,
-      clean: 10,
-      scout: 10,
-      nurse: 10,
-      reserve: 10,
+      tend: 9,
+      clean: 9,
+      dig: 8,
+      scout: 8,
+      nurse: 8,
+      reserve: 8,
     });
   });
 
@@ -37,6 +41,7 @@ describe('rebalanceShares', () => {
       forage: 0,
       tend: 0,
       clean: 0,
+      dig: 0,
       scout: 0,
       nurse: 100,
       reserve: 0,

@@ -91,12 +91,18 @@ function oldestFirst(agents: AntAgents): number[] {
 describe('LaborAllocator', () => {
   it('splits the whole colony by the default split without directives (M2-07f)', () => {
     const world = { food: new SurfaceFood(), aphids: null };
-    // Twelve workers by 15 / 10 / 5 / 5 / 35 / 30%: five out, four nurse, three rest.
+    // Twelve workers by 15 / 10 / 5 / 5 / 35 / 30%, the digging share resting with the reserve
+    // while nothing is marked (M3-01): five out, four nurse, three rest.
     const plan = allocator.crewPlan(colony(), world);
-    expect([plan.outside, plan.work(0), plan.work(1), plan.work(2), plan.scouts]).toEqual([
-      5, 2, 1, 1, 1,
+    expect([plan.outside, plan.work(0), plan.work(1), plan.work(2), plan.work(3)]).toEqual([
+      5, 2, 1, 1, 0,
     ]);
-    expect([plan.nurses, plan.resting, plan.helpers]).toEqual([4, 3, 0]);
+    expect([plan.scouts, plan.nurses, plan.resting, plan.helpers]).toEqual([1, 4, 3, 0]);
+    // A marked place: by 15 / 10 / 5 / 5 / 5 / 35 / 25%, one digs, so six go out.
+    const digging = allocator.crewPlan(colony(), { ...world, digging: true });
+    expect([digging.outside, digging.work(3), digging.nurses, digging.resting]).toEqual([
+      6, 1, 3, 3,
+    ]);
     expect(allocator.urgency(colony(20), 'sugar')).toBeCloseTo(0.5, 9);
   });
 
@@ -140,14 +146,14 @@ describe('LaborAllocator', () => {
     const agents = new AntAgents(c);
     const jobs = new JobBoard();
     const food = new SurfaceFood();
-    const [oldest, , , , , sixth] = oldestFirst(agents);
-    if (oldest === undefined || sixth === undefined) throw new Error('workers expected');
+    const [oldest, , , , , , seventh] = oldestFirst(agents);
+    if (oldest === undefined || seventh === undefined) throw new Error('workers expected');
     expect(allocator.choose(agents, oldest, OUTSIDE, c, jobs, { food, aphids: null }, LATER)).toBe(
       CHOICE_SCOUT,
     );
-    // Five go out: the sixth oldest stays in.
+    // Five go out (the digger rests, with nothing marked): the sixth and seventh stay in.
     expect(
-      allocator.choose(agents, sixth, OUTSIDE, c, jobs, { food, aphids: null }, LATER),
+      allocator.choose(agents, seventh, OUTSIDE, c, jobs, { food, aphids: null }, LATER),
     ).not.toBe(CHOICE_SCOUT);
     // The scout, and the two gatherers and the tender with nothing to do, scout already: no
     // more. The ant that asks is never counted.
@@ -285,6 +291,7 @@ describe('LaborAllocator', () => {
       forage,
       tend,
       clean,
+      dig: 0,
       scout: 8,
       nurse: 25,
       reserve: 67 - forage - tend - clean,
@@ -599,7 +606,8 @@ describe('LaborAllocator', () => {
       const world = { food: new SurfaceFood(), aphids: null, bioMs: NOW };
       const young = youngestFirst(agents);
       const choices = young.map((i) => allocator.choose(agents, i, OUTSIDE, c, jobs, world, NOW));
-      // The default split of twelve: four nurse, five go out, three rest (M2-07f).
+      // The default split of twelve, nothing marked to dig: four nurse, five go out, three rest
+      // (M2-07f, M3-01).
       expect(choices.slice(0, 4).every((choice) => choice === CHOICE_NURSE)).toBe(true);
       expect(choices.slice(4).includes(CHOICE_NURSE)).toBe(false);
       expect(choices.slice(-5).every((choice) => choice !== CHOICE_NEST)).toBe(true);

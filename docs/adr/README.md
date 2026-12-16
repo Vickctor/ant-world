@@ -56,6 +56,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0050](0050-kiegyensulyozas-egy-nyari-het.md) | Egy nyári hét kiegyensúlyozása: kezdő fiókák, ritkább alma, a fehérje mint korlát, módonkénti görbék | Elfogadva (M2-09) |
 | [0051](0051-uj-leveltetu-telep.md) | Új levéltetű-telep: második pitypang, a negyedik fejlesztés hat tetűt hord át, 24-es séma | Elfogadva (M2-08b), az áthordás: ADR-0052 |
 | [0052](0052-latszo-levelteto-hordas.md) | Látható levéltetű-hordás: a fejők egyenként viszik át a tetveket, távollétben útidőből, mentett állapot nélkül | Elfogadva (M2-08c) |
+| [0053](0053-asas-a-kijelolt-helyen.md) | Ásás a kijelölt helyen: húzott helyek sorban, hetedik arány (5%), valódi 1 mm-es golyók, kijelölés nélkül pihennek | Elfogadva (M3-01) |
 
 ## Sablon
 

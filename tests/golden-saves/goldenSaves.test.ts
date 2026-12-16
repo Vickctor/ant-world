@@ -203,7 +203,8 @@ function withClean(shares: Readonly<Record<string, number>>): Readonly<Record<st
 
 /** A split from before M2-07f as the 21 → 22 migration turns it: the whole colony's. */
 function wholeColony(shares: Readonly<Record<string, number>>): Readonly<Record<string, number>> {
-  if ('nurse' in shares) return shares;
+  // From schema 25 (M3-01): an older split gets the digging share at 0%.
+  if ('nurse' in shares) return 'dig' in shares ? shares : { ...shares, dig: 0 };
   const old = withClean(shares);
   return outsideSplit(old.forage ?? 0, old.tend ?? 0, old.clean ?? 0);
 }
@@ -401,11 +402,12 @@ describe('golden saves', () => {
       expected.labor
         ? {
             ...expected.labor,
-            // From schema 6 (M1-07) and 9 (M1-10): nobody has tended aphids or cleaned the nest
-            // in an older save.
+            // From schema 6 (M1-07), 9 (M1-10) and 25 (M3-01): nobody has tended aphids,
+            // cleaned the nest or dug in an older save.
             trips: {
               tendAphids: { meanMs: 0, count: 0 },
               cleanNest: { meanMs: 0, count: 0 },
+              dig: { meanMs: 0, count: 0 },
               ...(expected.labor.trips as object),
             },
           }

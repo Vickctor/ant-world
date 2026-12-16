@@ -4,12 +4,13 @@ import type { Colony } from '../colony/Colony';
 import type { Hashable, StateHasher } from '../core/StateHasher';
 import { FOOD_KINDS, type FoodKind, isFoodKind } from '../world/FoodItem';
 
-export const TASKS = ['nest', 'scout', 'haul', 'tend', 'clean', 'nurse', 'leave'] as const;
+export const TASKS = ['nest', 'scout', 'haul', 'tend', 'clean', 'nurse', 'leave', 'dig'] as const;
 /**
  * What an ant works at (docs/ARCHITECTURE.md "NPC-hangyák"): inside, scouting, hauling a
  * piece of food home, tending a plant's aphids for honeydew (M1-07), carrying the nest's
  * waste and its dead out to the midden (M1-10, M2-03), or nursing the young and the queen
- * (M2-02). A very old ant of a game where nobody dies leaves the garden for good (M2-03).
+ * (M2-02). A very old ant of a game where nobody dies leaves the garden for good (M2-03). A
+ * digger digs the places the player marked and carries the soil out (M3-01).
  */
 export type Task = (typeof TASKS)[number];
 export const TASK_NEST = 0;
@@ -19,6 +20,7 @@ export const TASK_TEND = 3;
 export const TASK_CLEAN = 4;
 export const TASK_NURSE = 5;
 export const TASK_LEAVE = 6;
+export const TASK_DIG = 7;
 
 export const STEPS = [
   'wander',
@@ -49,6 +51,10 @@ export const STEPS = [
   'leave',
   'carryAphid',
   'placeAphid',
+  'toDig',
+  'digSoil',
+  'toMound',
+  'dropSoil',
 ] as const;
 /**
  * Where an ant is in its task: the actions of docs/ARCHITECTURE.md "NPC-hangyák" (`MoveTo`,
@@ -98,6 +104,11 @@ export const STEP_LEAVE = 25;
 /** Carrying an aphid to a new plant, and putting it down there (M2-08c). */
 export const STEP_CARRY_APHID = 26;
 export const STEP_PLACE_APHID = 27;
+/** Digging (M3-01): to the front of the marked place, a pellet dug, out to the entrance, dropped. */
+export const STEP_TO_DIG = 28;
+export const STEP_DIG_SOIL = 29;
+export const STEP_TO_MOUND = 30;
+export const STEP_DROP_SOIL = 31;
 
 export const AGENT_STATES = ['idle', 'moving', 'working', 'resting'] as const;
 /** The four-state machine that carries out the steps. Idle ants choose what to do next. */
@@ -122,11 +133,18 @@ export const CARRY_NOTHING = 0;
 
 /**
  * What an ant can carry: a kind of food, the nest's waste (M1-10), a dead nestmate (M2-03), an
- * aphid on its way to a new plant (M2-08c), or
+ * aphid on its way to a new plant (M2-08c), a pellet of soil (M3-01), or
  * a young ant of a stage (M2-02: a nurse carries eggs in a packet, a larva or a pupa one at a
  * time). The young stay last (`broodCarryCode`); the save holds the kind by name.
  */
-export const CARRY_KINDS = [...FOOD_KINDS, 'waste', 'corpse', 'aphid', ...BROOD_STAGES] as const;
+export const CARRY_KINDS = [
+  ...FOOD_KINDS,
+  'waste',
+  'corpse',
+  'aphid',
+  'soil',
+  ...BROOD_STAGES,
+] as const;
 export type CarryKind = (typeof CARRY_KINDS)[number];
 
 export function isCarryKind(value: unknown): value is CarryKind {
@@ -142,6 +160,8 @@ export function carryCode(kind: CarryKind): number {
 export const CARRY_WASTE_CODE = carryCode('waste');
 /** The carry byte of a dead nestmate (M2-03); its mass rides as waste. */
 export const CARRY_CORPSE_CODE = carryCode('corpse');
+/** The carry byte of a pellet of soil (M3-01). */
+export const CARRY_SOIL_CODE = carryCode('soil');
 
 /** What lies behind a carry byte, or null. */
 export function carriedKind(code: number): CarryKind | null {

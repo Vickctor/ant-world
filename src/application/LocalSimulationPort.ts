@@ -21,6 +21,7 @@ import {
   lossesInfo,
   wasteInfo,
 } from './queries/colonyAnswers';
+import type { DiggingAnswers } from './queries/DiggingAnswers';
 import { GaugeAnswers } from './queries/gaugeAnswers';
 import { colonyLife, StampAnswers } from './queries/journalAnswers';
 import { aphidsInfo, laborInfo } from './queries/laborAnswers';
@@ -71,6 +72,8 @@ export interface LocalPortParts {
   readonly observationDay?: ObservationDay | null;
   /** The upgrades and the surplus (M2-08). */
   readonly upgrades?: UpgradeAnswers | null;
+  /** The player's marked digging (M3-01). */
+  readonly digging?: DiggingAnswers | null;
 }
 
 /** Runs the simulation on the main thread (enough for ~300 ants; ADR-0001). */
@@ -100,6 +103,7 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
   /** The shift `#directives` was made with (M2-06b). */
   #directivesShift: SavedShift | null = null;
   #marks: MarksInfo | null = null;
+  readonly #digging: DiggingAnswers | null;
   /** Told of every command sent (M2-04: the save that follows the player's commands). */
   readonly #sent = new Set<() => void>();
 
@@ -116,6 +120,7 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
     this.#brood = new BroodAnswers(parts.brood ?? null);
     this.#losses = parts.losses ?? null;
     this.#upgrades = parts.upgrades ?? null;
+    this.#digging = parts.digging ?? null;
     this.#observations = new ObservationAnswers(
       parts.observationDay ?? ((worldMs) => Math.floor(worldMs / 86_400_000)),
     );
@@ -186,6 +191,8 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
         return this.#directivesInfo();
       case 'Marks':
         return this.#marksInfo();
+      case 'Digging':
+        return this.#digging?.info() ?? null;
       case 'Weather':
         return sim.weather && this.#weather
           ? this.#weather.info(sim.weather, sim.clock.worldMs)

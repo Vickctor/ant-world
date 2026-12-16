@@ -2,6 +2,7 @@ import type { CatchUpRun } from '@application/catchup/CatchUpRun';
 import { AwayDebugController } from '@application/controllers/AwayDebugController';
 import { ColonyController } from '@application/controllers/ColonyController';
 import { DebugController } from '@application/controllers/DebugController';
+import { DigController } from '@application/controllers/DigController';
 import { SelectionController } from '@application/controllers/SelectionController';
 import { SettingsController } from '@application/controllers/SettingsController';
 import type { ViewController } from '@application/controllers/ViewController';
@@ -20,6 +21,7 @@ import { ColonyClosingPresenter } from '@application/presenters/ColonyClosingPre
 import { DebugPresenter, type DebugPresenterDeps } from '@application/presenters/DebugPresenter';
 import { DecisionNotePresenter } from '@application/presenters/DecisionNotePresenter';
 import { DeparturesPresenter } from '@application/presenters/DeparturesPresenter';
+import { DigPresenter } from '@application/presenters/DigPresenter';
 import { DirectivesPresenter } from '@application/presenters/DirectivesPresenter';
 import { FavouritesPresenter } from '@application/presenters/FavouritesPresenter';
 import { GaugesPresenter } from '@application/presenters/GaugesPresenter';
@@ -33,12 +35,14 @@ import { StampNoticePresenter } from '@application/presenters/StampNoticePresent
 import { StampsPresenter } from '@application/presenters/StampsPresenter';
 import { StatsPresenter } from '@application/presenters/StatsPresenter';
 import { UpgradesPresenter } from '@application/presenters/UpgradesPresenter';
+import type { Refreshable } from '@application/presenters/ViewModelSource';
 import { ViewPresenter } from '@application/presenters/ViewPresenter';
 import type { SimulationPort } from '@application/SimulationPort';
 import { COLONY_ROOM } from '@content/balance/colony';
 import { DAY_BALANCE } from '@content/balance/day';
 import { DIRECTIVES_BALANCE } from '@content/balance/directives';
 import { HUD_BALANCE } from '@content/balance/hud';
+import { LABOR_BALANCE } from '@content/balance/labor';
 import { NOTES_BALANCE } from '@content/balance/notes';
 import { STAMP_BOOK } from '@content/balance/stamps';
 import { WEATHER_BALANCE } from '@content/balance/weather';
@@ -55,6 +59,8 @@ export interface Presenters {
   readonly antCard: AntCardPresenter;
   readonly directives: ColonyController;
   readonly directivesPresenter: DirectivesPresenter;
+  /** The dig tool and the marks dug (M3-01). */
+  readonly digging: { readonly controller: DigController; readonly presenter: DigPresenter };
   /** The upgrades panel (M2-08). */
   readonly upgrades: UpgradesPresenter;
   readonly settings: SettingsController;
@@ -103,13 +109,18 @@ export function assemblePresenters(
     maxMarks: DIRECTIVES_BALANCE.marks.maxMarks,
     fillingFrom: COLONY_ROOM.fillingFrom,
   });
+  const dig = new DigController(port);
+  const digPresenter = new DigPresenter(port, dig, LABOR_BALANCE.dig.marks.maxMarks);
   const settings = new SettingsController(port, platform.settings ?? null);
   const settingsPresenter = new SettingsPresenter(port, settings);
   const departures = new DeparturesPresenter(port, HUD_BALANCE.departureNotice);
   const upgrades = new UpgradesPresenter(port);
   const journal = journalPresenters(port, catchUp, departures, settings);
   const catchUpPresenter = new CatchUpPresenter(catchUp);
-  const screen = [hud, viewPresenter, antCard, directivesPresenter, upgrades, settingsPresenter];
+  const screen: readonly Refreshable[] = [
+    ...[hud, viewPresenter, antCard, directivesPresenter, digPresenter, upgrades],
+    settingsPresenter,
+  ];
   for (const presenter of [...screen, departures, ...Object.values(journal), catchUpPresenter]) {
     scheduler.add(presenter);
   }
@@ -121,6 +132,7 @@ export function assemblePresenters(
     antCard,
     directives,
     directivesPresenter,
+    digging: { controller: dig, presenter: digPresenter },
     upgrades,
     settings,
     settingsPresenter,

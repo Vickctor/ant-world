@@ -31,7 +31,8 @@ export interface PlacesInput {
 
 /**
  * Where the colony's ants go: chamber floors, the store chamber, the queen's, the garden, the
- * plants' aphids, the midden, and the young's piles in the brood chambers (M2-02).
+ * plants' aphids, the midden, the young's piles in the brood chambers (M2-02), and the ring
+ * by the entrance where the diggers drop their pellets (M3-01).
  */
 export function colonyPlaces(
   input: PlacesInput,
@@ -58,6 +59,7 @@ export function colonyPlaces(
     leave: farthest(surface, patrol, ex, ez),
     plants,
     midden: middenPlaces(input.ground.blueprint.midden, surface),
+    mound: ringCells(surface, ex, ez, LABOR_BALANCE.dig.ringMm),
     brood: zones.map((zone) => (zone.purpose === 'brood' ? broodPlaces(nest, grid, zone) : null)),
   };
 }
@@ -124,6 +126,29 @@ function chamberSpots(nest: NavSpace, grid: VoxelGrid, x: number, y: number, rx:
     }
   }
   return spots;
+}
+
+/** Every walkable garden cell whose centre lies in the ring `[inner, outer]` mm round (x, z). */
+function ringCells(
+  surface: SurfaceNav,
+  x: number,
+  z: number,
+  [inner, outer]: readonly [number, number],
+): number[] {
+  const cells: number[] = [];
+  const step = surface.cellMm;
+  const anchor = new Float32Array(ANCHOR_FLOATS);
+  const reach = Math.ceil(outer / step);
+  for (let dz = -reach; dz <= reach; dz++) {
+    for (let dx = -reach; dx <= reach; dx++) {
+      const cell = surface.nearestWalkable(x + dx * step, z + dz * step, 0);
+      if (cell < 0 || cells.includes(cell)) continue;
+      surface.anchor(cell, anchor, 0);
+      const r = Math.hypot((anchor[0] ?? 0) - x, (anchor[2] ?? 0) - z);
+      if (r >= inner && r <= outer) cells.push(cell);
+    }
+  }
+  return cells;
 }
 
 /** Free garden cells in a ring around the entrance (mm). */

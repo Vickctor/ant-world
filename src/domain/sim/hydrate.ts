@@ -21,6 +21,7 @@ import { SeededRng } from '../core/SeededRng';
 import { bioMs } from '../core/units';
 import { Chronicle } from '../journal/Chronicle';
 import { WorkShares } from '../labor/WorkShares';
+import { NestDigging } from '../nest/NestDigging';
 import { TemporaryDirectives } from '../notes/TemporaryDirectives';
 import { MilestoneTracker } from '../progress/MilestoneTracker';
 import { ObservationLog } from '../progress/ObservationLog';
@@ -74,6 +75,7 @@ export function hydrate(save: SaveGame): SimState {
     shares: save.directives ? new WorkShares(save.directives.workShares) : null,
     temporary: save.directives ? new TemporaryDirectives(save.directives.shift) : null,
     marks: save.world.marks ? new MarkRegistry(save.world.marks) : null,
+    digging: save.world.digging ? new NestDigging(save.world.digging) : null,
     weather: save.world.weather
       ? new Weather(save.world.weather, WEATHER_BALANCE.historySlots)
       : null,

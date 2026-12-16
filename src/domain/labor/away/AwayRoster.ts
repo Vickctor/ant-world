@@ -185,8 +185,12 @@ export class AwayRoster {
     return allocator.demand(step.colony, item);
   }
 
-  /** Where `job` takes its ants: its food, its plant, or the midden. */
+  /**
+   * Where `job` takes its ants: its food, its plant, or the midden. Digging is not done away
+   * yet (M3-03): its job has no place here, and nobody takes it.
+   */
   #spotOf(job: Job, step: AwayStep): Spot | null {
+    if (job.kind === 'dig') return null;
     if (job.kind === 'tendAphids') {
       return step.aphids?.byPlant(job.target)?.known
         ? (this.#places.plants[job.target] ?? null)

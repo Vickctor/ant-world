@@ -31,6 +31,7 @@ const NO_TALLY: Readonly<WorkTally> = {
   honeydewMg: 0,
   dumpedMg: 0,
   bodies: 0,
+  soilMm3: 0,
 };
 
 /**

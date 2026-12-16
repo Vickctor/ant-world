@@ -15,25 +15,44 @@ const TAP_SLOP_PX = 4;
 export type TapHandler = (ndcX: number, ndcY: number, alternate: boolean) => void;
 
 /**
+ * A tool that takes a left drag instead of the camera (the dig tool, M3-01): `begin` says
+ * whether it takes this press; then it gets the moves and the release.
+ */
+export interface DragTool {
+  begin(ndcX: number, ndcY: number): boolean;
+  move(ndcX: number, ndcY: number): void;
+  end(ndcX: number, ndcY: number): void;
+}
+
+/**
  * Mouse control of the camera, shared by the game, the measurement scene and the asset
  * viewer: wheel zooms, left drag pans, right drag (or Shift + left drag) turns; a left click
- * without dragging is a tap (the spike's dig tool, picking from M1-03).
+ * without dragging is a tap (the spike's dig tool, picking from M1-03). A drag tool, while it
+ * takes a press, gets the left drag instead (M3-01).
  */
 export class CameraInput {
   readonly #canvas: HTMLCanvasElement;
   readonly #target: CameraTarget;
   readonly #onTap: TapHandler | null;
+  readonly #tool: DragTool | null;
   #pointer: number | null = null;
+  #toolDrag = false;
   #turning = false;
   #lastX = 0;
   #lastY = 0;
   #travel = 0;
   #shift = false;
 
-  constructor(canvas: HTMLCanvasElement, target: CameraTarget, onTap: TapHandler | null = null) {
+  constructor(
+    canvas: HTMLCanvasElement,
+    target: CameraTarget,
+    onTap: TapHandler | null = null,
+    tool: DragTool | null = null,
+  ) {
     this.#canvas = canvas;
     this.#target = target;
     this.#onTap = onTap;
+    this.#tool = tool;
     canvas.addEventListener('wheel', this.#onWheel, { passive: false });
     canvas.addEventListener('pointerdown', this.#onDown);
     canvas.addEventListener('pointermove', this.#onMove);
@@ -63,6 +82,8 @@ export class CameraInput {
       return;
     }
     this.#pointer = event.pointerId;
+    const [x, y] = this.#ndc(event);
+    this.#toolDrag = event.button === 0 && !event.shiftKey && (this.#tool?.begin(x, y) ?? false);
     this.#turning = event.button === 2 || event.shiftKey;
     this.#shift = event.button === 0 && event.shiftKey;
     this.#travel = event.button === 0 ? 0 : Number.POSITIVE_INFINITY;
@@ -73,6 +94,11 @@ export class CameraInput {
 
   readonly #onMove = (event: PointerEvent): void => {
     if (event.pointerId !== this.#pointer) {
+      return;
+    }
+    if (this.#toolDrag) {
+      const [x, y] = this.#ndc(event);
+      this.#tool?.move(x, y);
       return;
     }
     const dx = event.clientX - this.#lastX;
@@ -99,13 +125,23 @@ export class CameraInput {
     if (this.#canvas.hasPointerCapture(event.pointerId)) {
       this.#canvas.releasePointerCapture(event.pointerId);
     }
-    if (this.#onTap && this.#travel < TAP_SLOP_PX) {
-      const rect = this.#canvas.getBoundingClientRect();
-      const x = ((event.clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
-      const y = 1 - ((event.clientY - rect.top) / Math.max(1, rect.height)) * 2;
-      this.#onTap(x, y, this.#shift);
+    const [x, y] = this.#ndc(event);
+    if (this.#toolDrag) {
+      this.#toolDrag = false;
+      this.#tool?.end(x, y);
+      return;
     }
+    if (this.#onTap && this.#travel < TAP_SLOP_PX) this.#onTap(x, y, this.#shift);
   };
+
+  /** The pointer in normalised device coordinates (−1…1, y up). */
+  #ndc(event: PointerEvent): [number, number] {
+    const rect = this.#canvas.getBoundingClientRect();
+    return [
+      ((event.clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1,
+      1 - ((event.clientY - rect.top) / Math.max(1, rect.height)) * 2,
+    ];
+  }
 
   readonly #onContextMenu = (event: MouseEvent): void => {
     event.preventDefault();

@@ -39,6 +39,8 @@ export type DomainEvent =
   | { readonly type: 'UpgradeDone'; readonly upgrade: UpgradeId }
   /** The ants carried all of it home. */
   | { readonly type: 'FoodEaten'; readonly id: number; readonly kind: FoodKind }
+  /** A place the player marked has been dug out (M3-01). */
+  | { readonly type: 'DigMarkDone' }
   /** A scout brought home honeydew from a plant's aphids: the colony tends them (M1-07). */
   | { readonly type: 'AphidsFound'; readonly plant: number }
   /** The garden's weather turned (M1-09). */

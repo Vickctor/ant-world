@@ -30,6 +30,8 @@ export interface BrainBalance {
     readonly placeAphidMs: number;
   };
   /** Carrying the nest's waste out (M1-10). */
+  /** Digging (M3-01). */
+  readonly dig: { readonly digMs: number; readonly dropMs: number };
   readonly clean: {
     readonly loadMg: number;
     readonly pickMs: number;
@@ -72,6 +74,8 @@ export interface BrainContext {
   outsideShare: number;
   /** A decision note sent the resting reserve out too (M2-06b). */
   rally: boolean;
+  /** There is a marked place to dig (M3-01). */
+  digging: boolean;
   /** A meter is urgent: the reserve goes out for this work (M2-07f). */
   help: HelpKind | null;
   /**

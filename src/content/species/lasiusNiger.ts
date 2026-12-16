@@ -50,6 +50,9 @@ export const LASIUS_NIGER = {
     tend: { midDays: 30, widthDays: 8 },
     // Midden workers are older workers too (estimate, ADR-0028); the outside workers clean.
     clean: { midDays: 30, widthDays: 8 },
+    // Diggers are of the middle age, between the nurses and the foragers (estimate, M3-01): in
+    // Lasius and other ants the nest's excavators are intermediate in age.
+    dig: { midDays: 20, widthDays: 6 },
     // The young nurse (M2-02, ADR-0032): keen while new, less so towards the foraging age;
     // the falling mirror of foraging (a negative width falls with age).
     nurse: { midDays: 30, widthDays: -8 },

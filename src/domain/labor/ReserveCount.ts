@@ -1,5 +1,6 @@
 import type { RestingCount } from '../rules/RuleSystem';
 import type { SimState } from '../sim/SimState';
+import { hasDigWork } from './digWork';
 import { helpOf } from './helpOf';
 import type { DirectiveView } from './LaborSystems';
 import { SHARE_INDEX, SHARE_KINDS } from './WorkKind';
@@ -28,7 +29,10 @@ export class ReserveCount implements RestingCount {
     const directives = this.#directives;
     if ((directives?.rally(state) ?? false) || helpOf(state.chronicle.gauges) !== null) return 0;
     const shares = (directives ? directives.shares(state) : state.shares) ?? this.#fallback;
-    shares.quotas(colony.population.countBy('worker'), this.#quotas);
+    // With nothing marked to dig, the diggers rest with the reserve (M3-01).
+    const workers = colony.population.countBy('worker');
+    if (hasDigWork(state)) shares.quotas(workers, this.#quotas);
+    else shares.quotasIdleDig(workers, this.#quotas);
     return this.#quotas[SHARE_INDEX.reserve] ?? 0;
   }
 }
