@@ -5,6 +5,7 @@ import type { NeedKind } from '@domain/colony/NeedsEvaluator';
  * itself does (the foragers stay in); the others the journal can only suspect.
  */
 export const GAUGE_CAUSES = [
+  'storeFull',
   'rain',
   'heat',
   'night',
@@ -18,12 +19,17 @@ export const GAUGE_CAUSES = [
 export type GaugeCause = (typeof GAUGE_CAUSES)[number];
 
 /** The causes the model itself makes; the rest are told as possible ones. */
-export const CERTAIN_CAUSES: ReadonlySet<GaugeCause> = new Set(['rain', 'heat', 'night']);
+export const CERTAIN_CAUSES: ReadonlySet<GaugeCause> = new Set([
+  'storeFull',
+  'rain',
+  'heat',
+  'night',
+]);
 
 /** What the player can do about each gauge, in the order the bubble lists it. */
 export const GAUGE_ADVICE = {
-  sugar: ['raiseForage', 'raiseTend', 'gatherMark'],
-  protein: ['raiseForage', 'gatherMark'],
+  sugar: ['digStore', 'raiseForage', 'raiseTend', 'gatherMark'],
+  protein: ['digStore', 'raiseForage', 'gatherMark'],
   water: ['waitRain'],
   humidity: ['waitRain'],
   cleanliness: ['raiseClean'],
@@ -32,8 +38,8 @@ export type GaugeAdvice = (typeof GAUGE_ADVICE)[NeedKind][number];
 
 /** Which causes can stand behind which gauge. */
 const CAUSES_OF: Record<NeedKind, readonly GaugeCause[]> = {
-  sugar: ['rain', 'heat', 'night', 'noFood', 'fewForagers', 'fewTenders'],
-  protein: ['rain', 'heat', 'night', 'noFood', 'fewForagers', 'hungryBrood'],
+  sugar: ['storeFull', 'rain', 'heat', 'night', 'noFood', 'fewForagers', 'fewTenders'],
+  protein: ['storeFull', 'rain', 'heat', 'night', 'noFood', 'fewForagers', 'hungryBrood'],
   water: ['dryWeather'],
   humidity: ['dryWeather'],
   cleanliness: ['fewCleaners'],
@@ -41,6 +47,8 @@ const CAUSES_OF: Record<NeedKind, readonly GaugeCause[]> = {
 
 /** What the journal sees around the colony now: the facts the causes are read from. */
 export interface CauseFacts {
+  /** The store chambers have no room for more of it (M3-02c). */
+  readonly full: { readonly sugar: boolean; readonly protein: boolean };
   readonly sheltering: boolean;
   readonly middayRest: boolean;
   readonly nightness: number;
@@ -64,9 +72,11 @@ export interface CauseRules {
   readonly hungryBroodPerWorker: number;
 }
 
-/** Whether `cause` holds now. */
-function holds(cause: GaugeCause, f: CauseFacts, r: CauseRules): boolean {
+/** Whether `cause` holds now for gauge `kind`. */
+function holds(kind: NeedKind, cause: GaugeCause, f: CauseFacts, r: CauseRules): boolean {
   switch (cause) {
+    case 'storeFull':
+      return kind === 'protein' ? f.full.protein : f.full.sugar;
     case 'rain':
       return f.sheltering;
     case 'heat':
@@ -92,7 +102,7 @@ function holds(cause: GaugeCause, f: CauseFacts, r: CauseRules): boolean {
 export function causeMask(kind: NeedKind, facts: CauseFacts, rules: CauseRules): number {
   let mask = 0;
   for (const cause of CAUSES_OF[kind]) {
-    if (holds(cause, facts, rules)) mask |= 1 << GAUGE_CAUSES.indexOf(cause);
+    if (holds(kind, cause, facts, rules)) mask |= 1 << GAUGE_CAUSES.indexOf(cause);
   }
   return mask;
 }

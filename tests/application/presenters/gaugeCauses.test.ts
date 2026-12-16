@@ -3,6 +3,7 @@ import { GAUGE_BALANCE } from '@content/balance/gauges';
 import { describe, expect, it } from 'vitest';
 
 const CALM: CauseFacts = {
+  full: { sugar: false, protein: false },
   sheltering: false,
   middayRest: false,
   nightness: 0,
@@ -19,6 +20,12 @@ const causes = (kind: Parameters<typeof causeMask>[0], facts: Partial<CauseFacts
   causesOf(causeMask(kind, { ...CALM, ...facts }, GAUGE_BALANCE.causes));
 
 describe('gauge causes', () => {
+  it('tells a full store chamber only of the food that has no room (M3-02c)', () => {
+    const full = { sugar: true, protein: false };
+    expect(causes('sugar', { full })).toEqual(['storeFull']);
+    expect(causes('protein', { full })).toEqual([]);
+  });
+
   it('names none on a calm day with a fair split', () => {
     for (const kind of ['sugar', 'protein', 'water', 'humidity', 'cleanliness'] as const) {
       expect(causes(kind, {})).toEqual([]);

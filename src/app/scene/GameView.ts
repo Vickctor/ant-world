@@ -1,3 +1,4 @@
+import type { ChamberController } from '@application/controllers/ChamberController';
 import type { ColonyController } from '@application/controllers/ColonyController';
 import type { DigController } from '@application/controllers/DigController';
 import type { SelectionController } from '@application/controllers/SelectionController';
@@ -74,6 +75,8 @@ export interface GameViewInput {
   readonly mound?: () => MoundInfo | null;
   /** The nest's zones by id, the same array as chambers are dug (M3-02). */
   readonly zones?: readonly Zone[];
+  /** A click on a nest chamber opens its card (M3-02c). */
+  readonly chambers?: ChamberController;
   /** The size of a mark the tool places (mm), for its preview under the pointer. */
   readonly markRadiusMm: number;
   /** The picked ant: the scene draws its ring and follows it. */
@@ -206,7 +209,8 @@ export class GameView {
 
   /**
    * A click on the scene: with a mark tool armed, places its mark on the garden there;
-   * otherwise picks the ant under it, or lets go of the picked one.
+   * otherwise picks the ant under it, or lets go of the picked one; a chamber of the nest
+   * opens its card (M3-02c).
    */
   readonly tap = (ndcX: number, ndcY: number): void => {
     const scene = this.#scene;
@@ -218,16 +222,16 @@ export class GameView {
       return;
     }
     const id = scene.pick(ndcX, ndcY);
-    if (id >= 0) {
-      this.#input.selection.select(id);
-    } else {
-      this.#input.selection.clear();
-    }
+    const voxel = id < 0 ? scene.pickVoxel(ndcX, ndcY) : null;
+    if (id >= 0) this.#input.selection.select(id);
+    else this.#input.selection.clear();
+    if (voxel) this.#input.chambers?.openAt(voxel[0] ?? 0, voxel[1] ?? 0);
+    else this.#input.chambers?.close();
   };
 
   /**
    * The pointer moved: the cursor to show. With a mark tool armed, the mark's preview follows
-   * it over the garden (a crosshair); otherwise a hand over an ant.
+   * it over the garden (a crosshair); otherwise a hand over an ant or a chamber.
    */
   readonly hover = (ndcX: number, ndcY: number): HoverCursor => {
     const scene = this.#scene;
@@ -242,8 +246,14 @@ export class GameView {
       scene.aimMark(tool, ndcX, ndcY, this.#input.markRadiusMm);
       return scene.pickGround(ndcX, ndcY) ? 'crosshair' : 'not-allowed';
     }
-    return scene.pick(ndcX, ndcY) >= 0 ? 'pointer' : '';
+    return scene.pick(ndcX, ndcY) >= 0 || this.#overChamber(scene, ndcX, ndcY) ? 'pointer' : '';
   };
+
+  #overChamber(scene: GameScene, ndcX: number, ndcY: number): boolean {
+    const voxel = scene.pickVoxel(ndcX, ndcY);
+    if (!voxel) return false;
+    return (this.#input.chambers?.at(voxel[0] ?? 0, voxel[1] ?? 0) ?? null) !== null;
+  }
 
   /**
    * The chamber tool (M3-02): armed, the chamber's outline follows the pointer over the slice's

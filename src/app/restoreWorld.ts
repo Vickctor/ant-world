@@ -6,7 +6,7 @@ import { DEFAULT_DIFFICULTY, DIFFICULTIES } from '@content/balance/difficulty';
 import { DIRECTIVES_BALANCE } from '@content/balance/directives';
 import { FOOD_BALANCE } from '@content/balance/food';
 import { LABOR_BALANCE } from '@content/balance/labor';
-import { NEEDS_BALANCE } from '@content/balance/needs';
+import { NEEDS_BALANCE, STORE_ROOM } from '@content/balance/needs';
 import { MOISTURE_BALANCE, WEATHER_BALANCE } from '@content/balance/weather';
 import { GARDEN_PATCH } from '@content/blueprints/gardenPatch';
 import { NEST_SLICE } from '@content/blueprints/nestSlice';
@@ -20,9 +20,11 @@ import { WeatherChain } from '@domain/climate/WeatherChain';
 import type { Colony } from '@domain/colony/Colony';
 import { NameGenerator } from '@domain/colony/NameGenerator';
 import { NeedsEvaluator } from '@domain/colony/NeedsEvaluator';
+import type { StoreRoom } from '@domain/colony/StoreRoom';
 import { startingColony, stockReserve } from '@domain/colony/startingColony';
 import { RngStreams } from '@domain/core/RngStreams';
 import { SeededRng } from '@domain/core/SeededRng';
+import { mg } from '@domain/core/units';
 import { DifficultyPolicy } from '@domain/difficulty/DifficultyPolicy';
 import { Chronicle } from '@domain/journal/Chronicle';
 import { WorkShares } from '@domain/labor/WorkShares';
@@ -47,7 +49,7 @@ import { SurfaceFood } from '@domain/world/SurfaceFood';
 import { SurfaceRaise } from '@domain/world/SurfaceRaise';
 import { nestZones, type Zone, zoneFor } from '@domain/world/Zone';
 import type { GameOptions } from './gameOptions';
-import { followMoisture } from './zoneFollowers';
+import { type ChamberRooms, chamberRooms, followMoisture } from './zoneFollowers';
 
 /**
  * The game's world as a save left it, or a new one (M2-02b: apart from `GameContainer`). A
@@ -74,6 +76,8 @@ export interface RestoredWorld {
   readonly zones: readonly Zone[];
   /** The nest's chambers with a purpose (M3-02): the starting nest's and the dug ones. */
   readonly nestZones: NestZones;
+  /** How many young and how much food the chambers hold (M3-02c). */
+  readonly rooms: ChamberRooms;
   readonly ground: GardenGround;
   /** The garden's ground raised by the mound (M3-01b): the part of `ground` that changes. */
   readonly mound: SurfaceRaise;
@@ -93,10 +97,11 @@ export function restoreWorld(options: GameOptions): RestoredWorld {
   // …before M3-02 no dug chambers: the starting nest's zones.
   const nestZoneList = loaded.zones ?? new NestZones(nestZones(NEST_SLICE), []);
   const zones = nestZoneList.list;
+  const rooms = chamberRooms(zones);
   // A game saved before M1-01 has no nest yet, before M1-02 no colony: it gets the starting
   // ones (ADR-0019, ADR-0020).
   const nest = loaded.nest ?? buildNestGrid(NEST_SLICE, materials);
-  const colony = loaded.colony ?? newColony(loaded, zones, species, options);
+  const colony = loaded.colony ?? newColony(loaded, zones, species, options, rooms.store);
   // …and before M1-04 no stores: the colony gets the starting reserve (ADR-0022).
   if (resume?.game.world.colony?.stores === null) {
     stockReserve(colony, species, STARTING_COLONY.reserveBioDays);
@@ -126,6 +131,7 @@ export function restoreWorld(options: GameOptions): RestoredWorld {
     ...garden,
     ...{ nest, colony, materials, species, zones, ground, mound, chain, moistureRules },
     nestZones: nestZoneList,
+    rooms,
     difficulty,
     needs: new NeedsEvaluator(species, NEEDS_BALANCE, difficulty.consumptionScale),
     capacity: Math.max(COLONY_LIMITS.maxAnts, colony.population.size),
@@ -236,6 +242,7 @@ function newColony(
   zones: readonly Zone[],
   species: SpeciesProfile,
   options: GameOptions,
+  store: StoreRoom,
 ): Colony {
   const brood = zoneFor(zones, 'brood');
   if (!brood) throw new Error('The starting nest has no brood chamber');
@@ -253,6 +260,11 @@ function newColony(
     state.rng.stream('colony'),
     species,
   );
+  // A debug crowd's reserve would not fit in the starting store chamber (M3-02c).
+  for (const food of ['sugar', 'protein'] as const) {
+    const over = colony.stores.amount(food) - store.capacity(food) * STORE_ROOM.startShare;
+    if (over > 0) colony.stores.withdraw(food, mg(over));
+  }
   // The queen's name from the new-game dialog (M2-03).
   const queenName = options.queenName?.trim();
   if (queenName) colony.queen?.rename(queenName);

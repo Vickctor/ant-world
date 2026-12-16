@@ -1,5 +1,7 @@
 import { UPGRADE_BALANCE } from '@content/balance/upgrades';
 import type { Colony } from '../colony/Colony';
+import type { StoreRoom } from '../colony/StoreRoom';
+import type { Resource, Stores } from '../colony/Stores';
 import type { AphidBalance, AphidColonies, AphidColony } from '../world/AphidColony';
 import type { FoodItem, FoodKind } from '../world/FoodItem';
 import type { CarryMode } from '../world/FoodSpawner';
@@ -45,7 +47,8 @@ export interface MiddenPlace {
  * once enough lies there, with places for as many cleaners as loads, and taken off when the
  * nest is clean or the midden is marked to be avoided. The nest's dead count with its waste
  * (M2-03). Digging has one job too (M3-01), while the first of the player's marks has soil
- * to dig next to a hollow: a place per voxel of that front, up to the limit.
+ * to dig next to a hollow: a place per voxel of that front, up to the limit. Food the store
+ * chambers have no room for waits (M3-02c): its job stays on the board without places.
  */
 export class DemandPlanner {
   readonly #natures: Readonly<Record<FoodKind, FoodNature>>;
@@ -53,6 +56,8 @@ export class DemandPlanner {
   readonly #aphids: AphidBalance;
   readonly #plants: readonly PlantPlace[];
   readonly #midden: MiddenPlace | null;
+  readonly #room: StoreRoom | null;
+  #stores: Stores | null = null;
   #recruit = 1;
 
   constructor(
@@ -61,19 +66,23 @@ export class DemandPlanner {
     aphids: AphidBalance,
     plants: readonly PlantPlace[] = [],
     midden: MiddenPlace | null = null,
+    room: StoreRoom | null = null,
   ) {
     this.#natures = natures;
     this.#balance = balance;
     this.#aphids = aphids;
     this.#plants = plants;
     this.#midden = midden;
+    this.#room = room;
   }
 
   /**
-   * How many ants a piece of food calls, from the colony's upgrades (M2-08): the stronger
-   * recruitment raises the limit. Live and away set it before their work.
+   * Looks at the colony the work is for; live and away call it before their work. How many
+   * ants a piece of food calls follows its upgrades (M2-08: the stronger recruitment raises the
+   * limit), and its stores tell what still fits in the store chambers (M3-02c).
    */
-  recruitFor(colony: Colony): void {
+  lookAt(colony: Colony): void {
+    this.#stores = colony.stores;
     this.#recruit = colony.projects.done('strongRecruit')
       ? UPGRADE_BALANCE.upgrades.strongRecruit.haulBoost
       : 1;
@@ -99,14 +108,53 @@ export class DemandPlanner {
         this.#nestSlots(job, litterMg, marks, digFront) ??
         this.#gardenSlots(job, food, aphids, marks);
       if (slots === 0) jobs.cancel(job.id);
-      else if (slots !== job.slots) job.resize(slots);
+      else this.#offer(job, this.#waits(job, food) ? 0 : slots);
     }
+    this.#post(jobs, litterMg, digFront, marks);
+  }
+
+  #offer(job: Job, slots: number): void {
+    if (slots !== job.slots) job.resize(slots);
+  }
+
+  /** Posts the nest's own jobs: cleaning it, and digging. */
+  #post(jobs: JobBoard, litterMg: number, digFront: number, marks: MarkRegistry | null): void {
     if (litterMg >= this.#balance.clean.postAboveMg) {
       const slots = this.cleanSlotsFor(litterMg, marks);
       if (slots > 0 && !jobs.find('cleanNest', 0)) jobs.post('cleanNest', 0, slots);
     }
     const digSlots = this.digSlotsFor(digFront);
     if (digSlots > 0 && !jobs.find('dig', 0)) jobs.post('dig', 0, digSlots);
+  }
+
+  /** Whether the store chambers are full of what `job` brings home (M3-02c). */
+  #waits(job: Job, food: SurfaceFood): boolean {
+    if (job.kind === 'tendAphids') return this.#closed('sugar');
+    const item = job.kind === 'haul' ? food.byId(job.target) : null;
+    return item !== null && this.#closed(mainOf(item));
+  }
+
+  #closed(resource: Resource): boolean {
+    return (this.#stores && this.#room?.closed(this.#stores, resource)) ?? false;
+  }
+
+  /** The mass of `item` (mg) whose food the store chambers still have room for (M3-02c). */
+  freshRoomMg(item: FoodItem): number {
+    const main = mainOf(item);
+    const amount =
+      main === 'water' ? item.waterMg : main === 'sugar' ? item.sugarMg : item.proteinMg;
+    const share = item.leftMg > 0 ? amount / item.leftMg : 1;
+    return this.#roomFor(main) / (share * this.#natures[item.kind].density);
+  }
+
+  /** The honeydew (mg) whose sugar the store chambers still have room for (M3-02c). */
+  honeydewRoomMg(): number {
+    return this.#roomFor('sugar') / this.#natures.honeydew.density;
+  }
+
+  #roomFor(resource: Resource): number {
+    if (!this.#stores || !this.#room) return Number.POSITIVE_INFINITY;
+    return this.#room.roomFor(this.#stores, resource);
   }
 
   /** Places on the digging job: one per voxel of the front, up to the limit (M3-01). */
@@ -207,4 +255,10 @@ export class DemandPlanner {
   radiusOf(item: FoodItem): number {
     return this.#natures[item.kind].radiusMm * item.scale;
   }
+}
+
+/** What `item` mostly is: the food whose room decides whether it is brought home (M3-02c). */
+function mainOf(item: FoodItem): Resource {
+  if (item.waterMg > item.sugarMg && item.waterMg > item.proteinMg) return 'water';
+  return item.sugarMg >= item.proteinMg ? 'sugar' : 'protein';
 }

@@ -14,6 +14,7 @@ import type { Command } from '@domain/sim/Command';
 import type { DayPhase } from '@domain/time/DayCycle';
 import type { GamePhase } from '@domain/time/GamePhase';
 import type { TimePolicy } from '@domain/time/TimePolicy';
+import type { ChambersInfo } from './chamberInfo';
 import type { DiggingInfo } from './diggingInfo';
 import type { AphidsInfo, DirectivesInfo, FoodInfo, LaborInfo, MarksInfo } from './gardenInfo';
 import type { MoundInfo } from './moundInfo';
@@ -237,7 +238,7 @@ export interface BroodInfo {
   readonly warmth: number;
   readonly fed: number;
   /**
-   * The colony's adults now, and how many ants and young its nest has room for (M2-07); the
+   * The colony's adults now, and how many of them its nest has room for (M2-07, M3-02c); the
    * room is 0 where the young have no rules (the measurement scene).
    */
   readonly ants: number;
@@ -279,6 +280,7 @@ export type Query =
   | { readonly type: 'Queen' }
   | { readonly type: 'Favourites' }
   | { readonly type: 'Upgrades' }
+  | { readonly type: 'Chambers' }
   | { readonly type: 'Gauges' }
   | { readonly type: 'Digging' }
   | { readonly type: 'Mound' };
@@ -335,6 +337,8 @@ export interface QueryResults {
   readonly Favourites: FavouritesInfo | null;
   /** The upgrades and the surplus, the same object while nothing changed; null without one. */
   readonly Upgrades: UpgradesInfo | null;
+  /** The nest's chambers, what lies in them and how much fits (M3-02c); null without a nest. */
+  readonly Chambers: ChambersInfo | null;
   /** The gauges' levels, the same object while none changed; null before they were read. */
   readonly Gauges: GaugesInfo | null;
 }

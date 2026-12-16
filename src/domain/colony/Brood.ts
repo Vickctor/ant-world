@@ -1,42 +1,8 @@
 import type { Hashable, StateHasher } from '../core/StateHasher';
+import type { BroodCohortData, SavedBrood } from './broodData';
+import { BROOD_STAGES, checkZone, NO_SITE, STAGE_EGG, STAGE_LARVA, STAGE_PUPA } from './broodData';
 
-export const BROOD_STAGES = ['egg', 'larva', 'pupa'] as const;
-/** A young ant's stage on its way to a worker (docs/PLAN.md "Életciklus"). */
-export type BroodStage = (typeof BROOD_STAGES)[number];
-
-export const STAGE_EGG = 0;
-export const STAGE_LARVA = 1;
-export const STAGE_PUPA = 2;
-
-/** One cohort as plain data: what the save holds (schema 11; `zone` from schema 12). */
-export interface BroodCohortData {
-  readonly stage: BroodStage;
-  /** Young ants in it; a whole number. */
-  readonly count: number;
-  /** How far through its stage, 0 … 1. */
-  readonly progress: number;
-  /** Biological time its first egg was laid (ms). */
-  readonly laidAt: number;
-  /** The chamber it lies in (Zone.id, M2-02). */
-  readonly zone: number;
-}
-
-/** The chamber each stage belongs in (Zone.id), or −1 while the colony has not chosen. */
-export type BroodSites = Readonly<Record<BroodStage, number>>;
-
-/** The brood as plain data (schema 11; `sites` from schema 12). */
-export interface SavedBrood {
-  readonly cohorts: readonly BroodCohortData[];
-  /** Eggs owed: the fraction of an egg the queen is part way through (0 … 1). */
-  readonly layCredit: number;
-  readonly sites: BroodSites;
-}
-
-/** No chamber chosen for a stage yet. */
-export const NO_SITE = -1;
-
-/** The most chambers the young can lie in (zone ids below it). */
-export const MAX_BROOD_ZONES = 256;
+export * from './broodData';
 
 /**
  * The colony's young (M2-01, ADR-0031) in cohorts, not one by one (docs/ARCHITECTURE.md
@@ -66,7 +32,6 @@ export class Brood implements Hashable {
   #nursesWanted = 0;
   #care = 1;
 
-  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: legacy (M2-02b, ADR-0033): split it when you next change it
   constructor(saved: SavedBrood | null = null, capacity = DEFAULT_COHORTS) {
     const cohorts = saved?.cohorts ?? [];
     this.capacity = Math.max(capacity, cohorts.length);
@@ -81,22 +46,25 @@ export class Brood implements Hashable {
         if (stage) this.setSite(s, saved.sites[stage]);
       }
     }
-    for (const cohort of cohorts) {
-      const stage = BROOD_STAGES.indexOf(cohort.stage);
-      if (stage < 0) throw new RangeError(`Bad brood stage ${cohort.stage}`);
-      if (!Number.isInteger(cohort.count) || cohort.count < 1) {
-        throw new RangeError(`Bad brood count ${cohort.count}`);
-      }
-      if (!(cohort.progress >= 0 && cohort.progress <= 1)) {
-        throw new RangeError(`Bad brood progress ${cohort.progress}`);
-      }
-      if (!Number.isFinite(cohort.laidAt)) throw new RangeError(`Bad laying time ${cohort.laidAt}`);
-      checkZone(cohort.zone);
-      this.#push(stage, cohort.count, cohort.progress, cohort.laidAt, cohort.zone);
-    }
+    for (const cohort of cohorts) this.#restore(cohort);
     const credit = saved?.layCredit ?? 0;
     if (!(credit >= 0 && credit < 1)) throw new RangeError(`Bad laying credit ${credit}`);
     this.#layCredit = credit;
+  }
+
+  /** Puts a saved cohort back, at the end. */
+  #restore(cohort: BroodCohortData): void {
+    const stage = BROOD_STAGES.indexOf(cohort.stage);
+    if (stage < 0) throw new RangeError(`Bad brood stage ${cohort.stage}`);
+    if (!Number.isInteger(cohort.count) || cohort.count < 1) {
+      throw new RangeError(`Bad brood count ${cohort.count}`);
+    }
+    if (!(cohort.progress >= 0 && cohort.progress <= 1)) {
+      throw new RangeError(`Bad brood progress ${cohort.progress}`);
+    }
+    if (!Number.isFinite(cohort.laidAt)) throw new RangeError(`Bad laying time ${cohort.laidAt}`);
+    checkZone(cohort.zone);
+    this.#push(stage, cohort.count, cohort.progress, cohort.laidAt, cohort.zone);
   }
 
   /** Cohorts now, oldest first. */
@@ -181,24 +149,11 @@ export class Brood implements Hashable {
   }
 
   /**
-   * The oldest cohort that lies outside the chamber its stage belongs in, or −1: the young
-   * the nurses should carry next.
-   */
-  misplaced(): number {
-    for (let k = 0; k < this.#size; k++) {
-      const site = this.#site[this.#stage[k] ?? 0] ?? NO_SITE;
-      if (site !== NO_SITE && this.#zone[k] !== site) return k;
-    }
-    return -1;
-  }
-
-  /**
    * Carries `n` young of `stage` from chamber `from` to `to` (a nurse put them down there):
    * the oldest first, each part joining the cohort there laid at the same time, or starting
    * its own in laying order. Returns how many went: fewer when fewer lie there, or when there
    * is no room for another cohort.
    */
-  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: legacy (M2-02b, ADR-0033): split it when you next change it
   move(stage: number, from: number, to: number, n: number): number {
     if (!Number.isInteger(n) || n < 0) throw new RangeError(`Bad brood move ${n}`);
     checkZone(to);
@@ -209,34 +164,40 @@ export class Brood implements Hashable {
         k++;
         continue;
       }
-      const count = this.#count[k] ?? 0;
-      const part = Math.min(count, n - moved);
-      const laidAt = this.#laidAt[k] ?? 0;
-      const progress = this.#progress[k] ?? 0;
-      let into = this.#find(stage, laidAt, to);
-      if (into < 0 && part < count && this.#size >= this.capacity) break;
-      if (part === count && into < 0) {
-        // The whole cohort goes: it moves, and keeps its place in the order.
-        this.#zone[k] = to;
-        this.#version++;
-        moved += part;
-        k++;
-        continue;
-      }
-      if (into < 0) {
-        into = this.#insert(stage, 0, progress, laidAt, to);
-        if (into <= k) k++;
-      }
-      const there = this.#count[into] ?? 0;
-      this.#progress[into] =
-        ((this.#progress[into] ?? 0) * there + progress * part) / (there + part);
-      this.#count[into] = there + part;
+      const part = Math.min(this.#count[k] ?? 0, n - moved);
+      if (!this.#carry(k, part, to)) break;
+      // What went lies elsewhere now, or left its place to the next cohort: look at `k` again.
       moved += part;
-      this.take(k, part);
-      // `take` dropped the cohort when it emptied: the next one is now at k.
-      if (part < count) k++;
     }
     return moved;
+  }
+
+  /**
+   * Carries `part` of cohort `k` to chamber `to`: joins the cohort there laid at the same time,
+   * or starts its own; false when there is no room for another cohort.
+   */
+  #carry(k: number, part: number, to: number): boolean {
+    const stage = this.#stage[k] ?? STAGE_EGG;
+    const laidAt = this.#laidAt[k] ?? 0;
+    const progress = this.#progress[k] ?? 0;
+    const whole = part === this.#count[k];
+    let into = this.#find(stage, laidAt, to);
+    if (into < 0 && whole) {
+      // The whole cohort goes: it moves, and keeps its place in the order.
+      this.#zone[k] = to;
+      this.#version++;
+      return true;
+    }
+    if (into < 0) {
+      if (this.#size >= this.capacity) return false;
+      // In laying order after its equals: behind `k`, which keeps its place.
+      into = this.#insert(stage, 0, progress, laidAt, to);
+    }
+    const there = this.#count[into] ?? 0;
+    this.#progress[into] = ((this.#progress[into] ?? 0) * there + progress * part) / (there + part);
+    this.#count[into] = there + part;
+    this.take(k, part);
+    return true;
   }
 
   /** Nurses at work, and how many the young and the queen want (the labour says; M2-02). */
@@ -276,17 +237,12 @@ export class Brood implements Hashable {
    * cohort there if it was begun less than `batchMs` ago, else into a new one. False when
    * there is no room for another cohort.
    */
-  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: legacy (M2-02b, ADR-0033): split it when you next change it
   lay(eggs: number, now: number, batchMs: number, zone: number): boolean {
     if (!Number.isInteger(eggs) || eggs < 0) throw new RangeError(`Bad egg count ${eggs}`);
     checkZone(zone);
     if (eggs === 0) return true;
     this.#layings++;
-    let newest = -1;
-    for (let k = 0; k < this.#size; k++) {
-      if (this.#stage[k] !== STAGE_EGG || this.#zone[k] !== zone) continue;
-      if (newest < 0 || (this.#laidAt[k] ?? 0) >= (this.#laidAt[newest] ?? 0)) newest = k;
-    }
+    const newest = this.#newestEggs(zone);
     if (newest >= 0 && now - (this.#laidAt[newest] ?? 0) < batchMs) {
       this.#count[newest] = (this.#count[newest] ?? 0) + eggs;
       this.#version++;
@@ -295,6 +251,16 @@ export class Brood implements Hashable {
     if (this.#size >= this.capacity) return false;
     this.#insert(STAGE_EGG, eggs, 0, now, zone);
     return true;
+  }
+
+  /** The egg cohort laid last in chamber `zone`, or −1. */
+  #newestEggs(zone: number): number {
+    let newest = -1;
+    for (let k = 0; k < this.#size; k++) {
+      if (this.#stage[k] !== STAGE_EGG || this.#zone[k] !== zone) continue;
+      if (newest < 0 || (this.#laidAt[k] ?? 0) >= (this.#laidAt[newest] ?? 0)) newest = k;
+    }
+    return newest;
   }
 
   /**
@@ -417,12 +383,6 @@ export class Brood implements Hashable {
     this.#zone[k] = zone;
     this.#size++;
     this.#version++;
-  }
-}
-
-function checkZone(zone: number): void {
-  if (!Number.isInteger(zone) || zone < 0 || zone >= MAX_BROOD_ZONES) {
-    throw new RangeError(`Bad brood chamber ${zone}`);
   }
 }
 

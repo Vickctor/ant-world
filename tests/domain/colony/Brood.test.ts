@@ -163,20 +163,6 @@ describe('Brood', () => {
     expect(brood.version).toBeGreaterThan(v);
   });
 
-  it("names the oldest young lying outside their stage's chamber", () => {
-    const brood = new Brood();
-    brood.add(STAGE_PUPA, 2, 0, 1);
-    brood.lay(3, DAY, DAY, 1);
-    expect(brood.misplaced()).toBe(-1);
-    brood.setSite(STAGE_EGG, 1);
-    brood.setSite(STAGE_PUPA, 2);
-    expect(brood.misplaced()).toBe(0);
-    brood.move(STAGE_PUPA, 1, 2, 2);
-    expect(brood.misplaced()).toBe(-1);
-    brood.setSite(STAGE_EGG, 2);
-    expect(brood.misplaced()).toBe(1);
-  });
-
   it('says how well the nurses keep up', () => {
     const brood = new Brood();
     expect(brood.care).toBe(1);

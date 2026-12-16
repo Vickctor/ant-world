@@ -98,27 +98,33 @@ describe('DirectivesPresenter', () => {
 });
 
 describe('DirectivesPresenter, the nest’s room', () => {
-  it('tells when the ants and young fill the nest from the given share', () => {
+  it('tells when the ants fill the nest from the given share, or the young their chambers', () => {
     const { port, controller } = setup();
     const brood = { ants: 0, eggs: 0, larvae: 0, pupae: 0, room: 100 };
+    const chambers = { crowded: false };
     const query = port.query.bind(port);
-    port.query = ((q: Parameters<typeof port.query>[0]) =>
-      q.type === 'Brood' ? brood : query(q)) as typeof port.query;
+    port.query = ((q: Parameters<typeof port.query>[0]) => {
+      if (q.type === 'Chambers') return chambers;
+      return q.type === 'Brood' ? brood : query(q);
+    }) as typeof port.query;
     const presenter = new DirectivesPresenter(port, controller, { maxMarks: 3, fillingFrom: 0.7 });
     presenter.refresh();
-    expect(presenter.getSnapshot().filling).toBe(false);
-    Object.assign(brood, { ants: 50, eggs: 10, larvae: 5, pupae: 4 });
+    expect(presenter.getSnapshot().filling).toBeNull();
+    Object.assign(brood, { ants: 69, eggs: 10, larvae: 5, pupae: 4 });
     presenter.refresh();
-    expect(presenter.getSnapshot().filling).toBe(false);
-    brood.pupae = 5;
+    expect(presenter.getSnapshot().filling).toBeNull();
+    brood.ants = 70;
     presenter.refresh();
-    expect(presenter.getSnapshot().filling).toBe(true);
+    expect(presenter.getSnapshot().filling).toBe('nest');
+    chambers.crowded = true;
+    presenter.refresh();
+    expect(presenter.getSnapshot().filling).toBe('brood');
   });
 
   it('never tells it where the room is not known', () => {
     const { presenter } = setup();
     presenter.refresh();
-    expect(presenter.getSnapshot().filling).toBe(false);
+    expect(presenter.getSnapshot().filling).toBeNull();
   });
 
   it('tells where the workers are: outside, nursing and resting in the nest', () => {

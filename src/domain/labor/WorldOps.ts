@@ -1,4 +1,5 @@
 import type { Corpses } from '../colony/Corpses';
+import type { StoreRoom } from '../colony/StoreRoom';
 import type { Resource, Stores } from '../colony/Stores';
 import type { Waste } from '../colony/Waste';
 import type { EventSink } from '../core/DomainEvent';
@@ -32,7 +33,10 @@ export interface WorldOps {
    * (M1-07); returns the food taken (mg of sugar), 0 when there is none.
    */
   milkAphids(plant: number, freshMg: number, load: FoodLoad): number;
-  /** Food that reached the nest goes into the stores. */
+  /**
+   * Food that reached the nest goes into the stores; what the store chambers have no room for
+   * spoils in the nest as waste (M3-02c).
+   */
   depositToStore(resource: Resource, amount: Mg): void;
   /** Waste that reached the nest (a bite's husk, or a cleaner's load brought back) lies there. */
   depositWaste(amount: Mg): void;
@@ -134,6 +138,8 @@ export class ColonyWorldOps implements WorldOps {
   readonly #tasting: FoodTasting | null;
   /** The nest's soil, where there is digging (M3-01). */
   readonly #soil: DigSoil | null;
+  /** The store chambers' room (M3-02c); none: everything fits. */
+  readonly #room: StoreRoom | null;
 
   constructor(
     food: SurfaceFood,
@@ -144,6 +150,7 @@ export class ColonyWorldOps implements WorldOps {
     corpses: Corpses | null = null,
     tasting: FoodTasting | null = null,
     soil: DigSoil | null = null,
+    room: StoreRoom | null = null,
   ) {
     this.#food = food;
     this.#aphids = aphids;
@@ -153,6 +160,7 @@ export class ColonyWorldOps implements WorldOps {
     this.#corpses = corpses;
     this.#tasting = tasting;
     this.#soil = soil;
+    this.#room = room;
   }
 
   milkAphids(plant: number, freshMg: number, load: FoodLoad): number {
@@ -187,11 +195,13 @@ export class ColonyWorldOps implements WorldOps {
 
   depositToStore(resource: Resource, amount: Mg): void {
     if (!(amount > 0)) return;
-    this.#stores.deposit(resource, mg(amount));
+    const fits = Math.min(amount, this.#room?.roomFor(this.#stores, resource) ?? amount);
+    if (fits < amount) this.#waste.add(amount - fits);
+    this.#stores.deposit(resource, mg(fits));
     const tally = this.tally;
-    if (resource === 'sugar') tally.sugarMg += amount;
-    else if (resource === 'protein') tally.proteinMg += amount;
-    else tally.waterMg += amount;
+    if (resource === 'sugar') tally.sugarMg += fits;
+    else if (resource === 'protein') tally.proteinMg += fits;
+    else tally.waterMg += fits;
   }
 
   depositWaste(amount: Mg): void {

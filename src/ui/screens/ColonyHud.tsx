@@ -106,14 +106,19 @@ export function ColonyHud({ hud, tools, news, gauges }: ColonyHudProps) {
 
 /**
  * How many ants the colony has, and its young by stage (M2-01); after the ants, the room of
- * the nest for ants and young together (M2-07).
+ * the nest for the grown ants (M2-07; the young have the brood chambers, M3-02c).
  */
 function CensusLine({ census }: { readonly census: Census }) {
   const known = census.room > 0;
   const room = known ? ` ${t('hud.room', { room: formatInteger(census.room) })}` : '';
-  const used = census.ants + census.eggs + census.larvae + census.pupae;
+  const young = census.eggs + census.larvae + census.pupae;
   const hint = known
-    ? t('hud.roomHint', { room: formatInteger(census.room), used: formatInteger(used) })
+    ? t('hud.roomHint', {
+        room: formatInteger(census.room),
+        used: formatInteger(census.ants),
+        youngRoom: formatInteger(census.youngRoom),
+        young: formatInteger(young),
+      })
     : undefined;
   return (
     <p

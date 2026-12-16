@@ -3,6 +3,7 @@ import { BROOD_BALANCE } from '@content/balance/brood';
 import { COLONY_WANDER } from '@content/balance/colony';
 import { LABOR_BALANCE } from '@content/balance/labor';
 import { WEATHER_BALANCE } from '@content/balance/weather';
+import { BroodChambers } from '@domain/colony/BroodChambers';
 import type { Rng } from '@domain/core/Rng';
 import type { AgentLabor } from '@domain/labor/AgentLabor';
 import { AgentReseater } from '@domain/labor/away/AgentReseater';
@@ -45,6 +46,8 @@ export interface AwayLaborInput {
   readonly directives: DirectiveView;
   /** The aphids the tenders carry to a new plant (M2-08c). */
   readonly aphidMove: AphidMove;
+  /** The brood chambers' room (M3-02c); null: no limit. */
+  readonly chambers: BroodChambers | null;
 }
 
 /** The time-away labour (ADR-0037) on the same jobs, trip times and world operations as the ants. */
@@ -76,12 +79,7 @@ export function createAwayLabor(input: AwayLaborInput): AwayLabor {
       midden,
       aphidMove: input.aphidMove,
     }),
-    nursing: new AwayNursing({
-      ...AWAY_BALANCE.nursing,
-      carryShare: LABOR_BALANCE.nurse.carryShare,
-      carry: BROOD_BALANCE.carry,
-      queenNurses: LABOR_BALANCE.nurse.queenNurses,
-    }),
+    nursing: new AwayNursing(nursingBalance(), input.chambers ?? BroodChambers.unlimited()),
     discovery: new AwayDiscovery(
       { ...AWAY_BALANCE.find, gatherBoost: LABOR_BALANCE.gatherBoost },
       input.planner,
@@ -103,6 +101,16 @@ export function createAwayLabor(input: AwayLaborInput): AwayLabor {
     rng: input.rng,
   });
   return { labor: throughput, reseater };
+}
+
+/** The nurses' rounds and carrying while away (content/balance/away.ts, labor.ts, brood.ts). */
+function nursingBalance() {
+  return {
+    ...AWAY_BALANCE.nursing,
+    carryShare: LABOR_BALANCE.nurse.carryShare,
+    carry: BROOD_BALANCE.carry,
+    queenNurses: LABOR_BALANCE.nurse.queenNurses,
+  };
 }
 
 /** What the time-away work achieves (content/balance/away.ts, labor.ts). */

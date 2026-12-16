@@ -1,5 +1,6 @@
 import type { Locomotion } from '../agents/Locomotion';
 import type { RouteFollower } from '../agents/RouteFollower';
+import type { BroodChambers } from '../colony/BroodChambers';
 import type { Colony } from '../colony/Colony';
 import type { Rng } from '../core/Rng';
 import { mg } from '../core/units';
@@ -35,6 +36,7 @@ import { Foraging } from './brain/Foraging';
 import type { LaborPlaces, SurfaceCells } from './brain/LaborPlaces';
 import { Lounging } from './brain/Lounging';
 import { Nursing } from './brain/Nursing';
+import type { Pantry } from './brain/Pantry';
 import { Scouting } from './brain/Scouting';
 import { Tending } from './brain/Tending';
 import type { DemandPlanner } from './DemandPlanner';
@@ -57,6 +59,9 @@ export interface NpcBrainParts {
   readonly surface: SurfaceCells;
   readonly balance: BrainBalance;
   readonly rng: Rng;
+  /** The chambers' room for the young and for the food (M3-02c); none: no limit. */
+  readonly chambers?: BroodChambers | null;
+  readonly pantry?: Pantry | null;
   /** The aphids the tenders carry to a new plant (M2-08c). */
   readonly aphidMove: AphidMove;
   /** The front of the player's marked digging, and a pellet's volume (M3-01); null: none. */

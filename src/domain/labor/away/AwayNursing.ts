@@ -1,4 +1,5 @@
 import { BROOD_STAGES, type BroodStage } from '../../colony/Brood';
+import { BroodChambers } from '../../colony/BroodChambers';
 import type { Colony } from '../../colony/Colony';
 import { queenNurses } from '../queenNurses';
 
@@ -24,11 +25,13 @@ export interface NursingBalance {
  */
 export class AwayNursing {
   readonly #balance: NursingBalance;
+  readonly #chambers: BroodChambers;
   /** Packets carried in part, for the next step. */
   #carryOwed = 0;
 
-  constructor(balance: NursingBalance) {
+  constructor(balance: NursingBalance, chambers = BroodChambers.unlimited()) {
     this.#balance = balance;
+    this.#chambers = chambers;
   }
 
   reset(): void {
@@ -53,22 +56,23 @@ export class AwayNursing {
   #carry(colony: Colony, nurses: number, dtMs: number): void {
     const brood = colony.brood;
     const b = this.#balance;
-    if (nurses <= 0 || brood.misplaced() < 0) {
+    const chambers = this.#chambers;
+    if (nurses <= 0 || chambers.next(brood) < 0) {
       this.#carryOwed = 0;
       return;
     }
     const carriers = Math.min(nurses, Math.max(1, Math.ceil(nurses * b.carryShare)));
     let packets = this.#carryOwed + (carriers * dtMs) / b.carryTripMs;
     while (packets >= 1) {
-      const k = brood.misplaced();
+      const k = chambers.next(brood);
       if (k < 0) break;
       const stage = brood.stageAt(k);
       const per = b.carry[BROOD_STAGES[stage] ?? 'egg'];
-      const wanted = Math.floor(packets) * per;
-      const moved = brood.move(stage, brood.zoneAt(k), brood.siteOf(stage), wanted);
+      const wanted = Math.min(Math.floor(packets) * per, chambers.atMost);
+      const moved = brood.move(stage, brood.zoneAt(k), chambers.to, wanted);
       if (moved <= 0) break;
       packets -= Math.ceil(moved / per);
     }
-    this.#carryOwed = brood.misplaced() >= 0 ? Math.max(0, Math.min(packets, 1)) : 0;
+    this.#carryOwed = chambers.next(brood) >= 0 ? Math.max(0, Math.min(packets, 1)) : 0;
   }
 }

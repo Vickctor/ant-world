@@ -47,6 +47,7 @@ export interface GaugesViewModel {
 }
 
 const NONE: GaugesViewModel = { notes: [], news: null, kid: false };
+const NOT_FULL = { sugar: false, protein: false } as const;
 const LONG_AGO_MS = 20 * MS_PER_HOUR;
 
 /**
@@ -103,6 +104,7 @@ export class GaugesPresenter extends Presenter<GaugesViewModel> {
     const shares = outsideShares(port.query({ type: 'Directives' })?.shares ?? null);
     const kind = weather?.kind;
     return {
+      full: port.query({ type: 'Chambers' })?.full ?? NOT_FULL,
       sheltering: weather?.sheltering ?? false,
       middayRest: day?.middayRest ?? false,
       nightness: day?.nightness ?? 0,
@@ -119,16 +121,17 @@ export class GaugesPresenter extends Presenter<GaugesViewModel> {
 
 function note(gauge: GaugeInfo, mask: number, dot: boolean, longAgo = false): GaugeNote {
   const fine = gauge.level === 'fine';
+  const causes = fine ? [] : causesOf(mask);
+  const advice: readonly GaugeAdvice[] = fine ? [] : GAUGE_ADVICE[gauge.kind];
   return {
     kind: gauge.kind,
     level: gauge.level,
     since: gauge.since,
     longAgo,
     dot,
-    causes: fine
-      ? []
-      : causesOf(mask).map((cause) => ({ cause, certain: CERTAIN_CAUSES.has(cause) })),
-    advice: fine ? [] : GAUGE_ADVICE[gauge.kind],
+    causes: causes.map((cause) => ({ cause, certain: CERTAIN_CAUSES.has(cause) })),
+    // A new store chamber only helps where the ones there are full (M3-02c).
+    advice: advice.filter((tip) => tip !== 'digStore' || causes.includes('storeFull')),
   };
 }
 

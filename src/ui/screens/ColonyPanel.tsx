@@ -90,7 +90,7 @@ export function ColonyPanel({ panel: source, controller, dig }: ColonyPanelProps
         {model.shift && <ShiftLine shift={model.shift} />}
         {model.filling && (
           <p className={styles.filling} data-testid="colony-panel-filling">
-            {t('directives.filling')}
+            {t(`directives.filling.${model.filling}`)}
           </p>
         )}
         {dig && <DigSection {...dig} idle={model.shares?.dig === 0} />}

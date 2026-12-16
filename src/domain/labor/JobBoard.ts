@@ -43,7 +43,10 @@ export class Job {
     return Math.max(0, this.#slots - this.#taken);
   }
 
-  /** Fewer places never send an ant away: it finishes its trip, and the next one stays home. */
+  /**
+   * Fewer places never send an ant away: it finishes its trip, and the next one stays home.
+   * None: the job waits (the store chamber is full, M3-02c).
+   */
   resize(slots: number): void {
     this.#slots = checkSlots(slots);
   }
@@ -158,6 +161,6 @@ export class JobBoard implements Hashable {
 }
 
 function checkSlots(slots: number): number {
-  if (!Number.isInteger(slots) || slots < 1) throw new RangeError(`Bad job slots ${slots}`);
+  if (!Number.isInteger(slots) || slots < 0) throw new RangeError(`Bad job slots ${slots}`);
   return slots;
 }
