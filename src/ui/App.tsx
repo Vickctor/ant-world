@@ -26,6 +26,10 @@ import { useViewModel } from './hooks/useViewModel';
 import { AntCard } from './screens/AntCard';
 import { CatchUpNotice } from './screens/CatchUpNotice';
 import { ChamberCard, type ChamberCardProps } from './screens/ChamberCard';
+import {
+  ChamberSuggestionCard,
+  type ChamberSuggestionCardProps,
+} from './screens/ChamberSuggestionCard';
 import { ColonyHud } from './screens/ColonyHud';
 import { ColonyPanel, type ColonyPanelProps } from './screens/ColonyPanel';
 import { DecisionNoteCard } from './screens/DecisionNoteCard';
@@ -59,6 +63,8 @@ export interface AppProps {
   };
   /** The card of the nest chamber the player clicked (M3-02c). */
   readonly chamber?: ChamberCardProps;
+  /** The line suggesting a new chamber (M3-02d); omitted where none can be marked. */
+  readonly suggestion?: ChamberSuggestionCardProps;
   /** The work split and the garden's marks (M1-08); omitted where nothing can be marked. */
   readonly directives?: ColonyPanelProps;
   /** The settings (M1-12); omitted where there is nothing to set. */
@@ -263,6 +269,7 @@ function HudNews(props: {
               onDismiss={() => journal.onDismissNote?.()}
             />
           )}
+          {props.app.suggestion && <ChamberSuggestionCard {...props.app.suggestion} />}
           {journal && (
             <StampNoticeCard
               notice={journal.stampNotice}

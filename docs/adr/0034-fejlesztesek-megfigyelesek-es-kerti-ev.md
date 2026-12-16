@@ -1,6 +1,6 @@
 # ADR-0034: Valósághű fejlesztések, megfigyelések, döntési jegyzetek, életrajz és kerti év
 
-- **Állapot:** Elfogadva (részben felülírja: [ADR-0059](0059-strategiai-irany-a-kert-mint-ellenfel.md))
+- **Állapot:** Elfogadva (részben felülírja: [ADR-0060](0060-strategiai-irany-a-kert-mint-ellenfel.md))
 - **Dátum:** 2026-12-14
 
 ## Kontextus

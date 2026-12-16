@@ -9,4 +9,10 @@ export const HUD_BALANCE = {
   stampNotice: { showMs: 45_000 },
   /** The line telling that the game went on from an older copy (M2-04). */
   saveFallbackNotice: { showMs: 60_000 },
+  /**
+   * The line suggesting a new chamber (M3-02d, ADR-0059) comes when the brood chambers get
+   * crowded or a food's store is full, and holds until less than this share of the room is
+   * used: a little below where it begins (70% and 95%), so it does not flicker.
+   */
+  chamberSuggestion: { clearsBelow: { brood: 0.6, store: 0.85 } },
 } as const;

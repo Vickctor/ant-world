@@ -1,4 +1,4 @@
-# ADR-0059: Stratégiai irány – a kert mint ellenfél, közvetlenebb parancsok, gyorsítható idő
+# ADR-0060: Stratégiai irány – a kert mint ellenfél, közvetlenebb parancsok, gyorsítható idő
 
 - **Állapot:** Elfogadva (részben felülírja: [ADR-0012](0012-a-jatekos-szerepe-es-a-fejlodes.md), [ADR-0034](0034-fejlesztesek-megfigyelesek-es-kerti-ev.md), [ADR-0040](0040-kronika-kiralyno-statisztika-vadaszat-es-kertreszek.md))
 - **Dátum:** 2026-12-16
@@ -62,7 +62,7 @@ A PLAN.md kockázati táblája ezt előre jelezte („az irányítás nem ad el�
 
 ### Sorrend
 
-Új mérföldkő indul azonnal, **MS – Stratégia** néven, az M3 maradéka (M3-02d, M3-03, M3-04) és az M4 elé. Az első lépése a sebesség és a szünet a HUD-on. A lépések a [MILESTONES.md](../MILESTONES.md) fájlban vannak; a részleteket (számok, küszöbök, források) minden lépés a saját elején, a tulajdonos döntéseivel rögzíti.
+Új mérföldkő indul azonnal, **MS – Stratégia** néven, az M3 maradéka (M3-03, M3-04) és az M4 elé. Az első lépése a sebesség és a szünet a HUD-on, utána a parancsok, és csak azután a nagyobb kert. A lépések a [MILESTONES.md](../MILESTONES.md) fájlban vannak; a részleteket (számok, küszöbök, források) minden lépés a saját elején, a tulajdonos döntéseivel rögzíti.
 
 ## Következmények
 

@@ -1,13 +1,13 @@
 # Hangyavilág – ütemterv az MVP-ig
 
-2026-12-12, a szabadtéri irányhoz igazítva 2026-12-13, az M2-02b és az ADR-0034 lépései beszúrva 2026-12-14, az ADR-0040 lépései 2026-12-15, az MS mérföldkő (ADR-0059) 2026-12-16 · 92 lépés, 7 mérföldkő
+2026-12-12, a szabadtéri irányhoz igazítva 2026-12-13, az M2-02b és az ADR-0034 lépései beszúrva 2026-12-14, az ADR-0040 lépései 2026-12-15, az MS mérföldkő (ADR-0060) 2026-12-16 · 92 lépés, 7 mérföldkő
 
 Minden lépés egy ülésnyi munka, a végén kipróbálható állapottal. A sorrend kockázat-első:
 
 1. a technikai mérések és az alapok;
 2. az élő kert egy előre kiásott fészekkel;
 3. az ásás;
-4. a stratégiai réteg (MS), mert enélkül a játékban nincs elég tennivaló ([ADR-0059](adr/0059-strategiai-irany-a-kert-mint-ellenfel.md)); ez az M3 hátralévő három lépése elé került;
+4. a stratégiai réteg (MS), mert enélkül a játékban nincs elég tennivaló ([ADR-0060](adr/0060-strategiai-irany-a-kert-mint-ellenfel.md)); ez az M3 hátralévő két lépése elé került;
 5. az évszakok, a telelés és a dátumfüggő alapítás, mert ezek a legtöbb rendszerre épülnek.
 
 Dátumot nem rendelünk hozzá, mert hobbiprojekt.
@@ -509,11 +509,13 @@ A kert, a kolónia és az irányítás egy előre kiásott fészekkel készül e
   - Elfogadás: a foglaltság a fiókák tényleges számából jön; a zsúfoltság tényezője lépésméret-független (teszt); egy új fiókakamra kiásása után a petézés visszaáll (forgatókönyvteszt).
   - Kipróbálás: sok fiókát adsz hozzá, a kamra adatlapja zsúfoltat mutat, kijelölsz egy új kamrát, és a kiásása után a jelzés megszűnik.
   - Eredmény ([ADR-0056](adr/0056-kamrak-ferohelye-es-adatlapja.md)): `BroodChambers` (94 + 63 hely a kezdő fészekben, 70%-tól lassuló petézés), `StoreRoom` (119 mg cukor, 48 mg fehérje, külön-külön; teli raktárnál a munka vár), `ChamberCard`. A fészek 300 helye csak a kifejlett hangyákat számolja. Séma marad 27.
-A hátralévő három lépés az MS mérföldkő után következik ([ADR-0059](adr/0059-strategiai-irany-a-kert-mint-ellenfel.md)).
-
-- [ ] **M3-02d Javaslat új kamrára** · `m3-02d-suggest`
+- [x] **M3-02d Javaslat új kamrára** · `m3-02d-suggest`
   - Beszúrt lépés (a tulajdonos döntése, 2026-12-16): ha egy fiókakamra vagy a raktár megtelik (az M3-02c férőhelyéből és zsúfoltságából), egy hírsor javasolja, hogy a kolónia új kamrát ásna; a helyet a játékos választja. A kolónia magától nem ás.
   - Kipróbálás: sok fiókát adsz hozzá, megjelenik a hírsor, és egy új fiókakamra kijelölése után nem jön újra.
+  - Eredmény ([ADR-0059](adr/0059-javaslat-uj-kamrara.md)): `ChamberSuggestionPresenter` és `ChamberSuggestionCard`. A sor gombja a szeletre vált és elindítja a kijelölést; a „Most nem” a következő megtelésig elhallgattatja. Séma marad 28.
+
+A hátralévő két lépés az MS mérföldkő után következik ([ADR-0060](adr/0060-strategiai-irany-a-kert-mint-ellenfel.md)).
+
 - [ ] **M3-03 Távolléti ásás** · `m3-03-away-digging`
   - Az ásás a `ThroughputLabor`-ral a távollét alatt is halad, a kupac is nő.
   - Kipróbálás: egy időugrás után nagyobb a fészek és a kupac.
@@ -523,7 +525,9 @@ A hátralévő három lépés az MS mérföldkő után következik ([ADR-0059](a
 
 ## MS – Stratégia
 
-Beszúrt mérföldkő a tulajdonos döntése szerint (2026-12-16, [ADR-0059](adr/0059-strategiai-irany-a-kert-mint-ellenfel.md)): a játék stratégiai irányt kap, a kert az ellenfél. Az M3 hátralévő lépései és az M4 elé kerül. Ágnév: `ms-<sorszám>-<rövid-név>`.
+Beszúrt mérföldkő a tulajdonos döntése szerint (2026-12-16, [ADR-0060](adr/0060-strategiai-irany-a-kert-mint-ellenfel.md)): a játék stratégiai irányt kap, a kert az ellenfél. Az M3 hátralévő lépései és az M4 elé kerül. Ágnév: `ms-<sorszám>-<rövid-név>`.
+
+A lépések a lenti sorrendben készülnek; a sorszám csak azonosító. A tulajdonos döntése (2026-12-16) szerint a parancsok a nagyobb kert elé kerültek, mert a mostani kertben is működnek.
 
 Minden lépésre igaz:
 
@@ -531,13 +535,33 @@ Minden lépésre igaz:
 - gyerekmódban senki nem pusztul el, a veszély csak elűz vagy feltart;
 - az új szabálynak távolléti párja van; ahol a távollét szándékosan enyhébb (ragadozó, harc), azt külön teszt és az összefoglaló egy mondata mutatja.
 
-### Idő és tér
+### Idő
 
 - [ ] **MS-01 Sebesség és szünet** · `ms-01-speed`
   - A HUD-on szünet, 1×, 5×, 20×; szünetben is adható parancs (a tick határán érvényesül). A debug panel sebessége erre épül.
   - Döntés ebben a lépésben (ADR): hogyan viszonyul a gyorsított kerti óra a fali időhöz, és hogyan marad a véletlen világ (élelem, időjárás) azonos élőben és távollétben.
   - Elfogadás: 20×-on 300 hangyával a tick a kereten belül marad, vagy a legnagyobb fokozat a mért számhoz igazodik; a gyorsított és a normál futás állapot-hashe azonos kerti időpontban egyezik.
   - Kipróbálás: 20×-ra kapcsolsz, és percek alatt kikel egy dolgozó; szünetben kijelölsz egy kamrát.
+
+### Parancsok
+
+- [ ] **MS-05 Gyülekező** · `ms-05-rally`
+  - `Rally` parancs: kattintás egy helyre vagy célpontra, három csapatméret; a kolónia választ hangyákat (kor és közelség szerint), a gyülekező lejár vagy visszavonható. A „mindenki ide” riadó ennek a legnagyobb fokozata, a tartalékot is kiküldi.
+  - Kipróbálás: nagy csapatot küldesz egy almaszeletre, és gyorsabban hordják be.
+- [ ] **MS-04 Felderítés és rejtett élelem** · `ms-04-scouting`
+  - A terep látszik, de az élelem csak akkor, ha felderítő megtalálta; a megtalált dolgok ismerete mentett. A felderítés aránya (már van a csúszkán) valódi döntés lesz; az ismeretlen területet halvány jelölés mutatja.
+  - Távolléti pár: a megtalálás esélye a felderítők számából (szabály).
+  - Kipróbálás: nullára húzod a felderítést, és nem jelenik meg új élelem; felhúzod, és sorra előkerülnek.
+- [ ] **MS-07 Riadók** · `ms-07-alarms`
+  - „Mindenki haza”, „Bejárat lezárása” (földdel eltömik, a kupackészletből; ez az M4-03 `SealEntrance` parancsa, ide előrehozva) és „Fiókák mentése” (a legmélyebb fiókakamrába); mindegyik lehűlési idővel és látható költséggel (áll a munka).
+  - Kipróbálás: eső előtt hazahívod a kolóniát, és lezáratod a bejáratot.
+- [ ] **MS-06 Feromonút** · `ms-06-trails`
+  - A felszínre húzással rajzolt út: a rajta járó hangya gyorsabb, és ezt az utat választja. Használat nélkül halványul, az eső elmossa; az erőssége látszik.
+  - Távolléti pár: az út az útidőt rövidíti, amíg él.
+  - Kipróbálás: utat rajzolsz a levéltetvekhez, és a fejők arra járnak; eső után eltűnik.
+
+### Nagyobb kert
+
 - [ ] **MS-02 Mérés: nagyobb kert** · `ms-02-garden-size-spike`
   - A `/?spike=garden` mérőjelenet kb. 1 × 1 m-es kerttel: képkockaidő, navigációs rács (200 × 200 cella), útkeresés, fű, mentésméret; mindkét háttérrel.
   - Eredmény: ADR a kert végleges méretéről és a fokozatokról; ha az 1 × 1 m nem fér a keretbe, kisebb méret.
@@ -545,23 +569,6 @@ Minden lépésre igaz:
 - [ ] **MS-03 Nagyobb kertfolt** · `ms-03-larger-garden`
   - A játék kertje az MS-02 mérete szerint: terep, kellékek, növények, az élelem szórása, a kamera határai; a régi mentések kertje a közepére kerül.
   - Kipróbálás: a kamera messzebbre mozog, és a távoli élelemért hosszabb az út.
-
-### Parancsok
-
-- [ ] **MS-04 Felderítés és rejtett élelem** · `ms-04-scouting`
-  - A terep látszik, de az élelem csak akkor, ha felderítő megtalálta; a megtalált dolgok ismerete mentett. A felderítés aránya (már van a csúszkán) valódi döntés lesz; az ismeretlen területet halvány jelölés mutatja.
-  - Távolléti pár: a megtalálás esélye a felderítők számából (szabály).
-  - Kipróbálás: nullára húzod a felderítést, és nem jelenik meg új élelem; felhúzod, és sorra előkerülnek.
-- [ ] **MS-05 Gyülekező** · `ms-05-rally`
-  - `Rally` parancs: kattintás egy helyre vagy célpontra, három csapatméret; a kolónia választ hangyákat (kor és közelség szerint), a gyülekező lejár vagy visszavonható. A „mindenki ide” riadó ennek a legnagyobb fokozata, a tartalékot is kiküldi.
-  - Kipróbálás: nagy csapatot küldesz egy almaszeletre, és gyorsabban hordják be.
-- [ ] **MS-06 Feromonút** · `ms-06-trails`
-  - A felszínre húzással rajzolt út: a rajta járó hangya gyorsabb, és ezt az utat választja. Használat nélkül halványul, az eső elmossa; az erőssége látszik.
-  - Távolléti pár: az út az útidőt rövidíti, amíg él.
-  - Kipróbálás: utat rajzolsz a levéltetvekhez, és a fejők arra járnak; eső után eltűnik.
-- [ ] **MS-07 Riadók** · `ms-07-alarms`
-  - „Mindenki haza”, „Bejárat lezárása” (földdel eltömik, a kupackészletből; ez az M4-03 `SealEntrance` parancsa, ide előrehozva) és „Fiókák mentése” (a legmélyebb fiókakamrába); mindegyik lehűlési idővel és látható költséggel (áll a munka).
-  - Kipróbálás: eső előtt hazahívod a kolóniát, és lezáratod a bejáratot.
 
 ### Vadászat és veszély
 
@@ -645,11 +652,11 @@ Minden lépésre igaz:
 
 ## M4 – Évszakok és alapítás
 
-Az [ADR-0059](adr/0059-strategiai-irany-a-kert-mint-ellenfel.md) óta a kerti év az alapértelmezés, a valós naptár választható; a bejárat lezárása az MS-07-ben már elkészül.
+Az [ADR-0060](adr/0060-strategiai-irany-a-kert-mint-ellenfel.md) óta a kerti év az alapértelmezés, a valós naptár választható; a bejárat lezárása az MS-07-ben már elkészül.
 
 - [ ] **M4-01 Naptár és évszakos látvány** · `m4-01-seasons`
   - `Calendar.dayOfYear`, `SeasonModel` (nappalhossz, napmagasság, léghőmérséklet, évszakos súlyok), debug dátumeltolás (`&date=`), évszakos palettasorok a terepen és a növényeken, dér- és hóréteg, havazás; az évszak hat az időjárás és az élelem esélyeire.
-  - Kerti év ([ADR-0034](adr/0034-fejlesztesek-megfigyelesek-es-kerti-ev.md)): az új játék párbeszédében választható a kerti év (alapértelmezés az [ADR-0059](adr/0059-strategiai-irany-a-kert-mint-ellenfel.md) óta), ahol egy évszak kb. 1–2 valós hét, vagy a valós naptár. A választás játékonként rögzített (`config`); csak az évszak gyorsul, a napszak és a fiókák tempója nem. Az évszak a fali időből számolódik, így élőben és távollétben ugyanaz.
+  - Kerti év ([ADR-0034](adr/0034-fejlesztesek-megfigyelesek-es-kerti-ev.md)): az új játék párbeszédében választható a kerti év (alapértelmezés az [ADR-0060](adr/0060-strategiai-irany-a-kert-mint-ellenfel.md) óta), ahol egy évszak kb. 1–2 valós hét, vagy a valós naptár. A választás játékonként rögzített (`config`); csak az évszak gyorsul, a napszak és a fiókák tempója nem. Az évszak a fali időből számolódik, így élőben és távollétben ugyanaz.
   - Kipróbálás: a debug panelen átállítod a dátumot, és a kert ősszel sárgul, télen havas; egy kerti éves játékban gyorsítva átmegy az évszakokon.
 - [ ] **M4-02 Hőmérséklet és telelés** · `m4-02-overwintering`
   - `SoilTemperature` (mélység szerint csillapodó hőhullám), `ThermalResponse`; hidegben lassuló, küszöb alatt pihenő hangyák, megálló fiókafejlődés és petézés, csökkenő fogyasztás; a hangyák a melegebb mélységbe húzódnak; a levéltetvek tojásként telelnek.
@@ -693,7 +700,7 @@ Az [ADR-0059](adr/0059-strategiai-irany-a-kert-mint-ellenfel.md) óta a kerti é
 
 Ezeket akkor bontjuk egy ülésnyi lépésekre, amikor sorra kerülnek.
 
-- **M6 Több veszély:** a hangyaleső (tölcsércsapda a laza, száraz talajban), a madár, a katica és a fátyolka a tetűtelepeken, védekezési fejlesztések, ritka, veszélytelen kerti látogatók. A pók, a vadászat és az őrség az MS-ben már elkészül ([ADR-0059](adr/0059-strategiai-irany-a-kert-mint-ellenfel.md)); rivális kolónia nem készül.
+- **M6 Több veszély:** a hangyaleső (tölcsércsapda a laza, száraz talajban), a madár, a katica és a fátyolka a tetűtelepeken, védekezési fejlesztések, ritka, veszélytelen kerti látogatók. A pók, a vadászat és az őrség az MS-ben már elkészül ([ADR-0060](adr/0060-strategiai-irany-a-kert-mint-ellenfel.md)); rivális kolónia nem készül.
 - **M7 Teljes hangya-mód:** az MS-27 egyszerű változatára építve `PlayerBrain`, hátmögötti kamera ütközéssel, WASD, a falon és a mennyezeten járó kamera, feromon-nézet.
 - **M8 Ásás és beomlás:** játékos-ásás, a `StabilityRule` élesítése, figyelmeztetés, omladék, visszaépítés.
 - **M9 Bővítés:** a fejlesztési ágak további fejlesztései, további kertrészek, az utódlás a nászrepülés után (új kolónia egy leánykirálynővel, családfa; [ADR-0040](adr/0040-kronika-kiralyno-statisztika-vadaszat-es-kertreszek.md)), kinézet, teljes évszakos átalakulás, Messor és Camponotus, lexikon és „Tudtad?” kártyák (a megfigyelések érdekességeire építve).

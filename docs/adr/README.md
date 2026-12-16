@@ -15,7 +15,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0009](0009-veletlen-es-allapot-hash.md) | Seedelt véletlen és állapot-hash | Elfogadva |
 | [0010](0010-prezenterek-bekotese.md) | A prezenterek bekötése zustand nélkül | Elfogadva |
 | [0011](0011-szabadteri-szinter.md) | Szabadtéri színtér: kertfolt és fészekszelet | Elfogadva (a méreteket rögzíti: 0015) |
-| [0012](0012-a-jatekos-szerepe-es-a-fejlodes.md) | A játékos a kolónia akarata; fejlődés a tartalékból | Elfogadva (kiegészíti: 0034, 0040; részben felülírja: 0059) |
+| [0012](0012-a-jatekos-szerepe-es-a-fejlodes.md) | A játékos a kolónia akarata; fejlődés a tartalékból | Elfogadva (kiegészíti: 0034, 0040; részben felülírja: 0060) |
 | [0013](0013-evszakok-es-teles.md) | Évszakok a valós naptár szerint, telelés, dátumfüggő kezdés | Elfogadva (kiegészíti: 0034) |
 | [0014](0014-kerti-jelenet-es-fu.md) | Kerti jelenet: példányosított fű, mért keret | Elfogadva (M0-07 mérés) |
 | [0015](0015-voxel-halo-es-navigacio.md) | Fészekszelet, hálózás és navigáció: mért keret | Elfogadva (M0-08 mérés) |
@@ -37,13 +37,13 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0031](0031-fiokak-es-petezes.md) | Fiókák kohorszokban, petézés sok tényezőből, hőfüggő fejlődés | Elfogadva (M2-01) |
 | [0032](0032-dajkalas-es-munkamegosztas.md) | Dajkálás a korgörbék szerint, fiókák két kamrában, áthordás a nedvesség szerint | Elfogadva (M2-02); a dajkák számát módosította: ADR-0046 |
 | [0033](0033-tavollet-szaballyal-meretkorlat-es-a-hurok-maradeka.md) | Távollét szabállyal, ahol lehet; méretkorlát; a hurok maradéka a mentésben | Elfogadva (M2-02b) |
-| [0034](0034-fejlesztesek-megfigyelesek-es-kerti-ev.md) | Valósághű fejlesztések, megfigyelések, döntési jegyzetek, életrajz és kerti év | Elfogadva (részben felülírja: 0059) |
+| [0034](0034-fejlesztesek-megfigyelesek-es-kerti-ev.md) | Valósághű fejlesztések, megfigyelések, döntési jegyzetek, életrajz és kerti év | Elfogadva (részben felülírja: 0060) |
 | [0035](0035-nehezseg-elhullas-tetemek-es-uj-jatek.md) | Nehézség adatként, elhullás szabályokkal, tetemek, búcsú, életrajz és új játék | Elfogadva (M2-03) |
 | [0036](0036-mentesek-napi-masolat-es-helyreallitas.md) | Mentések: napi másolat, csere előtti állapot, helyreállító oldal, export és import, tartós tárhely | Elfogadva (M2-04) |
 | [0037](0037-tavollet-visszajatszas-es-atereszto-munka.md) | Távollét: rövid résnél élő visszajátszás, hosszúnál áteresztő munka fajtánként becsült útidővel | Elfogadva (M2-05) |
 | [0038](0038-tavollet-osszefoglalo-es-lezaro-oldal.md) | Az „Amíg távol voltál” összefoglaló a mentésben, a kihalt kolóniának lezáró oldal | Elfogadva (M2-06) |
 | [0039](0039-donesi-jegyzetek-es-ideiglenes-eltolas.md) | Döntési jegyzetek: három alkalom, ideiglenes eltolás a modellben, a jegyzet a felületé | Elfogadva (M2-06b); az emelést és a mozgósítást módosította: ADR-0046 |
-| [0040](0040-kronika-kiralyno-statisztika-vadaszat-es-kertreszek.md) | Krónika, királynő-oldal és öregedés, kedvencek, statisztika, mérőmagyarázat, kamra-adatlap; vadászat és ködös kertrészek az MVP után | Elfogadva (részben felülírja: 0059) |
+| [0040](0040-kronika-kiralyno-statisztika-vadaszat-es-kertreszek.md) | Krónika, királynő-oldal és öregedés, kedvencek, statisztika, mérőmagyarázat, kamra-adatlap; vadászat és ködös kertrészek az MVP után | Elfogadva (részben felülírja: 0060) |
 | [0041](0041-belyegzok-terepnaplo-es-a-feszek-helye.md) | Bélyegzők a modellben, terepnapló a HUD-on, a létszámot a fészek helye korlátozza | Elfogadva (M2-07) |
 | [0042](0042-megfigyelesek-a-terepnaploban.md) | Megfigyelések a terepnaplóban: kattintás bármelyik hangyára, napi utánpótlás és csere, forrásolt érdekességek | Elfogadva (M2-07b) |
 | [0043](0043-kronika-sorai-es-a-napi-adatsor.md) | A krónika sorai, napi korlátja (5 sor, fontossági sorrend) és a teljes napi adatsor | Elfogadva (M2-07c) |
@@ -62,7 +62,8 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0056](0056-kamrak-ferohelye-es-adatlapja.md) | A kamrák férőhelye és adatlapja: zsúfolt fiókakamra lassítja a petézést, a készletkamra valódi korlát, a közelebbi kamra telik előbb | Elfogadva (M3-02c) |
 | [0057](0057-tetuistallo-es-napkamra.md) | Tetűistálló és napkamra: az eső lemossa a tetvek egy részét, a burok véd; a bábok a lapos kő alatt gyorsabban fejlődnek | Elfogadva (M3-02b) |
 | [0058](0058-kozzetetel-github-pagesen.md) | Közzététel GitHub Pagesen: a `main` zöld CI-ja után magától, visszaállás helyett javított verzióval | Elfogadva |
-| [0059](0059-strategiai-irany-a-kert-mint-ellenfel.md) | Stratégiai irány: a kert az ellenfél, közvetlenebb parancsok, gyorsítható idő, vadászat és pókok, felszíni építés, feltételes nászrepülés mint győzelem | Elfogadva |
+| [0059](0059-javaslat-uj-kamrara.md) | Hírsor javasol új kamrát, ha a fiókák vagy az élelem helye elfogy; a helyet a játékos választja | Elfogadva (M3-02d) |
+| [0060](0060-strategiai-irany-a-kert-mint-ellenfel.md) | Stratégiai irány: a kert az ellenfél, közvetlenebb parancsok, gyorsítható idő, vadászat és pókok, felszíni építés, feltételes nászrepülés mint győzelem | Elfogadva |
 
 ## Sablon
 
