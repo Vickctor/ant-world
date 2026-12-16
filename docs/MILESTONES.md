@@ -563,6 +563,9 @@ A sorrend 2026-12-16-án változott ([ADR-0063](adr/0063-gyulekezo-a-szabad-hang
 
 ### Vadászat és első veszély
 
+- [x] **MS-01d A mérők magyarázata: mit tehetsz** · `ms-01d-gauge-advice` (a tulajdonos kérése, 2026-12-16)
+  - Minden mérő buboréka elmondja, mitől változik, és hogyan hat rá a játékos, akkor is, ha a mérő rendben van. A víznél az esőre várás helyett valódi teendők ([ADR-0045](adr/0045-statisztika-es-meromagyarazat.md)).
+  - Kipróbálás: kattints a Víz mérőre derült időben, majd a debug panelen rögzített szárazságban: a harmat helyett a pihentetést ajánlja.
 - [x] **MS-05b Osztagok** · `ms-05b-squads` (a tulajdonos kérése, 2026-12-16)
   - Legfeljebb három osztag szabad hangyákból, saját színnel; kijelölhető egy tagjára, a zászlójára vagy a kártyájára kattintva, és a következő kattintás a célja. Addig él, amíg fel nem oszlatják, vagy el nem fogy, amiért küldték. Puszta helyen őriz; esőben és éjjel a fészekben pihen, együtt.
   - Távolléti pár: az osztag együtt marad, de távollétben nem hord.
