@@ -18,6 +18,7 @@ export const FOOD_MODELS = {
   preyNymph: 'dead_nymph',
   preyLarva: 'dead_larva',
   preyCaterpillar: 'dead_caterpillar',
+  preySpider: 'dead_spider',
 } as const satisfies Record<FoodKind, AssetId<'prop'>>;
 
 /** Kinds drawn in their own colour rather than their model's. */

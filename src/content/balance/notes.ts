@@ -14,6 +14,8 @@ export const NOTES_BALANCE = {
   showMs: 2 * MS_PER_MINUTE,
   /** At least this much garden time from one note to the next. */
   gapMs: MS_PER_HOUR,
+  /** The player's alarm calls everyone home for at most this long (garden time, MS-11). */
+  alarmMs: MS_PER_HOUR,
   shift: {
     /** A raised work gets at least this share; the others shrink in proportion. */
     atLeastPercent: 70,

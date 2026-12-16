@@ -57,6 +57,7 @@ function saveDirectives({ shares, temporary, squads }: SimState): SaveGame['dire
     workShares: shares.ratio(),
     crew: shares.crew(),
     shift: temporary?.data() ?? null,
+    alarm: temporary?.alarmUntil ?? null,
     squads: squads?.data() ?? [],
     hurt: squads?.hurtAnts() ?? [],
   };

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { drawSmall, liveThrough, setSpeed } from './support/liveThrough';
 import { openColony } from './support/newColony';
 import { openPreyCard } from './support/openPreyCard';
 import { startAt } from './support/startAt';
@@ -21,9 +22,7 @@ test('hunts an insect from its card', async ({ page }) => {
   await page.getByTestId('debug-panel').evaluate((panel) => {
     (panel as HTMLElement).style.display = 'none';
   });
-  await page.getByTestId('speed-20').click();
-  await page.waitForTimeout(4_000);
-  await page.getByTestId('speed-pause').click();
+  await liveThrough(page, 4_500);
 
   expect(await openPreyCard(page)).toBe(true);
   await page.getByTestId('prey-hunt').click();
@@ -40,8 +39,9 @@ test('hunts an insect from its card', async ({ page }) => {
   // In a pause too the order is taken; then they gather, and set on it.
   const card = page.getByTestId('squad-1');
   await expect(card).toHaveAttribute('data-ants', '24');
-  await page.getByTestId('speed-5').click();
-  await expect(page.getByTestId('squad-hunt')).toBeVisible({ timeout: 120_000 });
+  await drawSmall(page);
+  await setSpeed(page, '20');
+  await expect(page.getByTestId('squad-hunt')).toBeVisible({ timeout: 180_000 });
   await expect(page.getByTestId('squad-hunt')).toHaveAttribute('data-outcome', /./);
   expect(errors).toEqual([]);
 });

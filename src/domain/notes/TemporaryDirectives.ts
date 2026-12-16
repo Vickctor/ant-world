@@ -13,12 +13,15 @@ export interface SavedShift {
  * The player's directives moved for a while (M2-06b, ADR-0034, ADR-0039): an answer to a
  * decision note shifts the split of the work, sends the reserve out or keeps everyone in,
  * until its occasion is over. Part of the save and the hash; its end is a rule
- * (`ShiftSystem`), the same live and away. The player's own split stays as it was.
+ * (`ShiftSystem`), the same live and away. The player's own split stays as it was. The alarm
+ * (MS-11, ADR-0067) is one of them too: it calls everyone home, the squads with them.
  */
 export class TemporaryDirectives implements Hashable {
   #shift: SavedShift | null = null;
+  #alarmUntil: number | null = null;
 
-  constructor(saved: SavedShift | null = null) {
+  constructor(saved: SavedShift | null = null, alarmUntil: number | null = null) {
+    this.#alarmUntil = alarmUntil;
     if (saved) this.start(saved.option, saved.sinceMs, saved.untilMs);
   }
 
@@ -43,13 +46,23 @@ export class TemporaryDirectives implements Hashable {
     return true;
   }
 
+  /** Garden time the player's alarm lasts until, or null: everyone stays in (MS-11). */
+  get alarmUntil(): number | null {
+    return this.#alarmUntil;
+  }
+
+  /** Everyone home until garden time `untilMs` at the latest; null calls it off. */
+  alarm(untilMs: number | null): void {
+    this.#alarmUntil = untilMs;
+  }
+
   data(): SavedShift | null {
     return this.#shift;
   }
 
   hashInto(hasher: StateHasher): void {
     const shift = this.#shift;
-    hasher.bool(shift !== null);
+    hasher.float64(this.#alarmUntil ?? -1).bool(shift !== null);
     if (!shift) return;
     hasher.uint32(NOTE_OPTIONS.indexOf(shift.option)).float64(shift.sinceMs).float64(shift.untilMs);
   }

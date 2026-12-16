@@ -4,7 +4,17 @@ import type { PreyHerd } from '@domain/prey/PreyHerd';
 
 /** What a living insect of the garden is doing (MS-08). */
 export type PreyDoing =
-  'walking' | 'resting' | 'fleeing' | 'curled' | 'climbing' | 'eating' | 'leaving' | 'struggling';
+  | 'walking'
+  | 'resting'
+  | 'fleeing'
+  | 'curled'
+  | 'climbing'
+  | 'eating'
+  | 'leaving'
+  | 'struggling'
+  | SpiderDoing;
+/** The wolf spider's own (MS-11): darting at an ant, waiting for one, eating it. */
+type SpiderDoing = 'hunting' | 'lurking' | 'feeding';
 
 export interface PreyInfo {
   readonly id: number;
@@ -36,9 +46,12 @@ export function preyInfo(
 function doingOf(prey: Prey, simMs: number, leaving: boolean): PreyDoing {
   if (prey.held) return 'struggling';
   if (prey.bolting) return 'fleeing';
+  if (prey.rushing) return 'hunting';
   if (simMs < prey.startledUntil) return prey.kind === 'caterpillar' ? 'curled' : 'fleeing';
-  if (prey.eating) return 'eating';
+  const spider = prey.kind === 'spider';
+  if (prey.eating) return spider ? 'feeding' : 'eating';
   if (leaving) return 'leaving';
   if (prey.errand === 'up') return 'climbing';
-  return prey.walking ? 'walking' : 'resting';
+  if (prey.walking) return 'walking';
+  return spider ? 'lurking' : 'resting';
 }

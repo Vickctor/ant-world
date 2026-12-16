@@ -21,10 +21,10 @@ export function preyCommandHandlers(visits: PreyVisits): Pick<CommandHandlers, '
   };
 }
 
-/** A spare id of the open slot: its own insect takes the first. */
+/** A spare id of the open slot: its own insect takes the first, the spider the last. */
 function spareId(state: SimState, visits: PreyVisits): number {
   const base = visits.slotOf(state.clock.worldMs) * PREY_IDS_PER_SLOT;
-  for (let k = 1; k < PREY_IDS_PER_SLOT; k++) {
+  for (let k = 1; k < PREY_IDS_PER_SLOT - 1; k++) {
     if (!state.prey?.byId(base + k)) return base + k;
   }
   return -1;

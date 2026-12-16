@@ -1,4 +1,4 @@
-import type { DomainEvent, EventSink } from '../core/DomainEvent';
+import type { DomainEvent, DomainEventOf, EventSink } from '../core/DomainEvent';
 import { MS_PER_DAY } from '../core/units';
 import type { SimState } from '../sim/SimState';
 import type { FoodKind } from '../world/FoodItem';
@@ -67,6 +67,9 @@ export class ChronicleRecorder implements EventSink {
           this.#scribe.writeOnce(state, 'hunt', { param: event.prey });
         }
         return;
+      case 'SpiderLeft':
+        this.#scribe.write(state, 'spider', spiderStory(event));
+        return;
       case 'AphidsFound':
         this.#scribe.writeOnce(state, 'aphids');
         return;
@@ -86,4 +89,10 @@ export class ChronicleRecorder implements EventSink {
     }
     this.#scribe.write(state, 'farewell', { antId, param: cause, ...name });
   }
+}
+
+/** What the spider's visit came to (MS-11): driven off, or the ants it caught or frightened. */
+function spiderStory({ driven, caught, killed }: DomainEventOf<'SpiderLeft'>) {
+  if (driven) return { param: 'driven' };
+  return { param: caught === 0 ? 'none' : killed ? 'caught' : 'scared', count: caught };
 }

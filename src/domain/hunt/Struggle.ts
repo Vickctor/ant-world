@@ -39,13 +39,15 @@ export class Struggle {
    * The ants around it (`prey.ringed`) are in its way: it does not slip off while they close in.
    */
   advance(prey: Prey, grip: number, dtMs: number): StruggleEvent {
-    const { need, killMs, danger, slip } = this.#balance.kinds[prey.kind];
-    const { holdAt, mostDanger } = this.#balance;
+    const { need, killMs, danger, slip, nerve = 0, ...own } = this.#balance.kinds[prey.kind];
+    const { mostDanger } = this.#balance;
+    const holdAt = own.holdAt ?? this.#balance.holdAt;
     const strength = grip / need;
     const wearing = strength / killMs;
     const hurting =
       (this.#toll * danger * Math.min(mostDanger, 1 / (strength * strength))) / killMs;
-    const slack = Math.max(0, holdAt - Math.max(strength, prey.ringed / need));
+    const ring = Math.max(strength, prey.ringed / need);
+    const slack = ring < nerve ? 0 : Math.max(0, holdAt - ring);
     const freeing = (slip * slack * slack) / killMs;
     const toKill = prey.vigour / wearing;
     const toHurt = (this.#threshold(prey, HURT_SALT, prey.hurts) - prey.harm) / hurting;

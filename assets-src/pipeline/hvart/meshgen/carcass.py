@@ -9,6 +9,7 @@ from typing import Any
 from mathutils import Matrix, Vector
 
 from ..creature.spec import AntSpec
+from ..creature.spider import SpiderSpec
 from .primitives import MeshBuilder
 
 Mesher = Callable[[MeshBuilder, Any, int], None]
@@ -20,8 +21,8 @@ CURL_UP = -0.55
 """…and this far beyond its belly (mm)."""
 
 
-def on_back(mesher: Mesher, spec: AntSpec) -> Prop:
-    """A six-legged insect dead on its back, its legs folded over the belly."""
+def on_back(mesher: Mesher, spec: AntSpec | SpiderSpec) -> Prop:
+    """An insect or a spider dead on its back, its legs folded over the belly."""
     legs = tuple(replace(leg, foot=(leg.foot[0] * CURL_IN, leg.foot[1] * 0.75, CURL_UP))
                  for leg in spec.legs)
     folded = replace(spec, legs=legs)

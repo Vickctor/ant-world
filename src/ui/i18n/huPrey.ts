@@ -7,12 +7,15 @@ export const HU_PREY = {
     nymph: 'Poloskalárva',
     larva: 'Katicalárva',
     caterpillar: 'Hernyó',
+    spider: 'Farkaspók',
   },
   about: {
     beetle: 'Gyors és kemény páncélú. Ha hangya kerül a közelébe, elszalad.',
     nymph: 'Fiatal poloska. A hangyák elől lassan hátrál.',
     larva: 'A levéltetveket eszi. A hangyákkal nem törődik.',
     caterpillar: 'Lassú és puha. Ha hangya ér a közelébe, összegömbölyödik.',
+    spider:
+      'A magányos hangyákra vadászik. Néhány hangyától nem ijed meg, egy nagy csapattól igen.',
   },
   now: 'Most',
   doing: {
@@ -24,8 +27,12 @@ export const HU_PREY = {
     eating: 'levéltetveket eszik',
     leaving: 'elindult kifelé',
     struggling: 'a hangyákkal viaskodik',
+    hunting: 'egy hangyára ront',
+    lurking: 'lesben áll',
+    feeding: 'a zsákmányát eszi',
   },
   hunt: 'Vadászat',
+  fightOff: 'Elűzzük',
   huntHint: 'Új osztagot küldesz rá. Ha már van kijelölt osztagod, kattints vele a rovarra.',
   leaves: 'Elmegy',
   hours: '{hours} órán belül',
@@ -36,5 +43,6 @@ export const HU_PREY = {
       'Egy kísérletben fekete kertihangyák mellett kevesebb mint feleannyi fiatal ázsiai márványospoloska maradt életben.',
     larva: 'A hétpettyes katica lárvája a levél szélén gyorsabban halad, mint a közepén.',
     caterpillar: 'A hernyó hátulról előre futó hullámokkal lépked: egyszerre csak pár lába mozdul.',
+    spider: 'A farkaspók nem sző hálót: többnyire lesben áll, és gyakran vált helyet.',
   },
 } as const;

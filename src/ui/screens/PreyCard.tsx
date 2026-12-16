@@ -67,7 +67,7 @@ export function PreyCard({ card: source, controller, onHunt }: PreyCardProps) {
           data-testid="prey-hunt"
           onClick={() => onHunt(id)}
         >
-          {t('prey.hunt')}
+          {t(kind === 'spider' ? 'prey.fightOff' : 'prey.hunt')}
         </button>
       )}
     </section>

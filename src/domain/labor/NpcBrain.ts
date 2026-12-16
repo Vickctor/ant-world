@@ -13,6 +13,7 @@ import {
   STATE_IDLE,
   STATE_RESTING,
   STATE_WORKING,
+  STEP_PATROL,
   STEP_WANDER,
   STEPS,
   TASK_CLEAN,
@@ -164,6 +165,7 @@ export class NpcBrain {
     this.#kit.route.keepOnGround(i);
     // A squad's new order stirs its ants resting in the nest at once (MS-05b).
     if (agents.task[i] === TASK_NEST && this.#rallying.called(i, ctx)) agents.state[i] = STATE_IDLE;
+    if (this.#frightened(i, ctx)) this.#kit.abort(i);
     let walking = 0;
     const step = agents.step[i] ?? STEP_WANDER;
     switch (agents.state[i]) {
@@ -218,6 +220,14 @@ export class NpcBrain {
   /** Tells the brood how many nurses work and how many it wants (M2-02); after every tick. */
   census(colony: Colony): void {
     this.#nursing.census(colony);
+  }
+
+  /** Hurt or frightened while at the colony's work (MS-11): it drops it and goes home. */
+  #frightened(i: number, { squads }: BrainContext): boolean {
+    if (!squads || squads.resting === 0) return false;
+    const { agents } = this.#kit;
+    const busy = (agents.job[i] ?? -1) >= 0 || agents.step[i] === STEP_PATROL;
+    return busy && agents.state[i] !== STATE_IDLE && squads.isHurt(agents.ids[i] ?? 0);
   }
 
   #decide(i: number, ctx: BrainContext): void {

@@ -192,6 +192,7 @@ describe('parseSaveGame', () => {
       squads: [],
       hurt: [],
       shift: null,
+      alarm: null,
     });
     expect(save.world.marks).toEqual({
       nextId: 4,

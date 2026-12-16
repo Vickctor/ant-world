@@ -2,8 +2,8 @@
 
 `ANT_BONES` is the contract shared with the game (src/view3d/crowd/antRig.ts, checked by
 tests/assets): the order is the bone table's row order. A `Skeleton` gathers what the pipeline
-needs of one: the ant's (`ANT`, shared by every six-legged insect) or the caterpillar's chain of
-segments (caterpillar.py, MS-08). `RigBuilder` makes the Blender armature from a spec; every bone deforms (the socket too, so the exporter keeps it) and none is
+needs of one: the ant's (`ANT`, shared by every six-legged insect), the caterpillar's chain of
+segments (caterpillar.py, MS-08) or the spider's eight legs (spider.py, MS-11). `RigBuilder` makes the Blender armature from a spec; every bone deforms (the socket too, so the exporter keeps it) and none is
 connected, so the procedural clips may rotate each bone about its own head.
 """
 
@@ -92,6 +92,8 @@ class Skeleton:
     joints: Callable[[Any], Joints]
     legs: Callable[[Any], list[LegRest]]
     """The jointed legs solved by inverse kinematics; none on a caterpillar."""
+    trunk: str = "mesosoma"
+    """The bone the legs hang on."""
 
 
 @dataclass
@@ -105,7 +107,7 @@ class Rig:
     skeleton: Skeleton
 
 
-def leg_rests(spec: AntSpec) -> list[LegRest]:
+def leg_rests(spec: Any) -> list[LegRest]:
     legs = []
     for leg in spec.legs:
         for side in SIDES:

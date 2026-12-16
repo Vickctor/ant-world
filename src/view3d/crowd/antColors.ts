@@ -94,6 +94,18 @@ export const ANT_LOOKS = {
     joint: '#8f5f2a',
     marking: '#dcdc9a',
   },
+  // The wolf spider that hunts the ants (MS-11).
+  prey_spider: {
+    body: '#4b3a2b',
+    bodyLight: '#6b543d',
+    belly: '#8a7558',
+    limb: '#7b6142',
+    eye: '#0b0a0a',
+    glint: '#f3efe4',
+    mandible: '#2e2119',
+    joint: '#3a2c20',
+    marking: '#ad9064',
+  },
 } as const satisfies Record<string, Record<AntPart, string>>;
 
 export type AntLook = keyof typeof ANT_LOOKS;
@@ -105,6 +117,7 @@ export const ANT_LOOK_ROWS: Readonly<Record<AntLook, number>> = {
   prey_nymph: 2,
   prey_larva: 3,
   prey_caterpillar: 4,
+  prey_spider: 5,
 };
 
 /** The row of the creature asset `id`: the prey have their own, the ants share the first. */

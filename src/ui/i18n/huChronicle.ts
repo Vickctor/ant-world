@@ -31,7 +31,8 @@ export const HU_CHRONICLE = {
       age: 'Elment {name}, az egyik kedvenced: {days} napot élt, és megöregedett.',
       hunger: 'Elment {name}, az egyik kedvenced: {days} napot élt, és éhen pusztult.',
       thirst: 'Elment {name}, az egyik kedvenced: {days} napot élt, és szomjan pusztult.',
-      fight: 'Elment {name}, az egyik kedvenced: {days} napot élt, és a vadászaton esett el.',
+      fight: 'Elment {name}, az egyik kedvenced: {days} napot élt, és harcban esett el.',
+      spider: 'Elment {name}, az egyik kedvenced: {days} napot élt, és elkapta egy pók.',
       farewell: '{name}, az egyik kedvenced, {days} nap után elbúcsúzott, és kisétált a kertből.',
     },
     queenWeakened: '{name} királynő legyengült: kevesebb petét rak.',
@@ -41,7 +42,8 @@ export const HU_CHRONICLE = {
       age: '{name} megöregedett, és elpusztult.',
       hunger: '{name} éhen pusztult.',
       thirst: '{name} szomjan pusztult.',
-      fight: '{name} elesett a vadászaton.',
+      fight: '{name} elesett a harcban.',
+      spider: '{name} a pók áldozata lett.',
       farewell: '{name} elbúcsúzott, és kisétált a kertből.',
     },
     famineBegan: {
@@ -61,6 +63,13 @@ export const HU_CHRONICLE = {
       nymph: 'Az osztagod elejtett egy poloskalárvát.',
       larva: 'Az osztagod elejtett egy katicalárvát.',
       caterpillar: 'Az osztagod elejtett egy hernyót.',
+      spider: 'Az osztagod legyőzött egy farkaspókot!',
+    },
+    spider: {
+      none: 'Farkaspók járt a kertben, de egyetlen hangyát sem kapott el.',
+      caught: 'Farkaspók járt a kertben: {count} hangyát kapott el.',
+      scared: 'Farkaspók járt a kertben: {count} hangyát ijesztett haza.',
+      driven: 'Az osztagod elűzött egy farkaspókot.',
     },
     peak: 'A kolóniában először él egyszerre {count} dolgozó.',
     rain: 'Eleredt az eső.',
@@ -86,6 +95,8 @@ export const HU_CHRONICLE = {
     feast:
       'Egy nagy falat egészen elfogyott: a gyűjtők darabonként hordták haza, és a készletbe került.',
     hunt: 'A hangyák együtt erősebbek: körülvették, lefogták, és darabonként hordták haza. Egy élő rovar többszörösét adja annak a fehérjének, amit egy elhullott légy.',
+    spider:
+      'A pók a magányos hangyákra vadászik; a csapatban járókat és a bejárat környékét elkerüli. A „Mindenki haza” riadó véd ellene, egy nagy osztag pedig el is űzheti.',
     peak: 'Ennyi dolgozó még sosem élt egyszerre a kolóniában. A létszám a fészek helyéig nőhet.',
     rain: 'Eső idején a hangyák a fészekben maradnak; az esőcseppekből ihatnak, és a föld nedvesebb lesz.',
     drought: 'Száraz időben a föld kiszárad, és a víz hamarabb fogyhat.',

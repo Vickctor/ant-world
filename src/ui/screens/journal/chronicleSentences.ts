@@ -25,6 +25,10 @@ export function chronicleSentence(line: ChronicleLine): string {
     case 'feast':
     case 'hunt':
       return t(`chronicle.line.${line.kind}.${line.param}` as MessageKey);
+    case 'spider':
+      return t(`chronicle.line.spider.${line.param}` as MessageKey, {
+        count: formatInteger(line.count ?? 0),
+      });
     case 'peak':
       return t('chronicle.line.peak', { count: formatInteger(line.count ?? 0) });
     default:

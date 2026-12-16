@@ -36,7 +36,7 @@ function runShift(state: SimState): void {
 function chooser(state: SimState) {
   const processor = new CommandProcessor({
     ...testCommandHandlers(),
-    ...noteCommandHandlers(occasions, MAX_MS),
+    ...noteCommandHandlers(occasions, MAX_MS, 3_600_000),
   });
   const sink = new RecordingSink();
   return (command: Command): RejectionCode | null => {

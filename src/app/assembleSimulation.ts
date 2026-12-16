@@ -77,6 +77,7 @@ import type { SoilMaterialTable } from '@domain/soil/SoilMaterial';
 import { soilCommandHandlers } from '@domain/soil/soilCommandHandlers';
 import { SquadSystem } from '@domain/squad/SquadSystem';
 import { type Calendar, FixedOffsetCalendar } from '@domain/time/Calendar';
+import { CalendarDays } from '@domain/time/CalendarDays';
 import { DaySystem } from '@domain/time/DaySystem';
 import { DAY_COMMAND_HANDLERS } from '@domain/time/dayCommandHandlers';
 import { TIME_COMMAND_HANDLERS } from '@domain/time/timeCommandHandlers';
@@ -115,14 +116,14 @@ export interface SimulationInputs {
 export function assembleSimulation(inputs: SimulationInputs): AssembledSimulation {
   const { world, work, saved } = inputs;
   const events = new EventBus();
-  const prey = preyParts(world, work, saved);
+  const calendar = inputs.calendar ?? new FixedOffsetCalendar();
+  const prey = preyParts(world, work, saved, new CalendarDays(calendar));
   const state: SimState = { ...world.state, labor: work.labor, prey: prey.herd };
   const room = new NestRoom(world.nest, COLONY_ROOM);
   const laying = new QueenLaying(BROOD_BALANCE, room, world.needs, world.rooms.brood);
   const development = broodDevelopment(world, state);
   const spawner = new FoodSpawner(state.config.seed, world.ground, FOOD_BALANCE, WATER_BALANCE);
   const occasions = noteOccasions(world);
-  const calendar = inputs.calendar ?? new FixedOffsetCalendar();
   const dealer = new ObservationDealer(OBSERVATION_BOOK, calendar);
   const scribe = new ChronicleScribe((worldMs) => dealer.dayOf(worldMs), stampGroup);
   const scheduler = new SystemScheduler(
@@ -277,8 +278,10 @@ function gameSystems(
     shift,
     // The squads that are over end before the work reads them (MS-05b).
     new SquadSystem(),
-    // The hunts before the work: an ant lost in one frees its slot in the same tick (MS-09).
+    // The hunts before the work: an ant lost in one frees its slot in the same tick (MS-09); so
+    // does one the spider catches (MS-11).
     inputs.prey.hunting,
+    inputs.prey.spider,
     new SunChamberWorks(work.dig),
     ...work.systems,
     garden,
@@ -376,7 +379,7 @@ function commandHandlers(
     ...WEATHER_COMMAND_HANDLERS,
     ...DAY_COMMAND_HANDLERS,
     ...WORK_SHARE_COMMAND_HANDLERS,
-    ...noteCommandHandlers(occasions, NOTES_BALANCE.shift.maxMs),
+    ...noteCommandHandlers(occasions, NOTES_BALANCE.shift.maxMs, NOTES_BALANCE.alarmMs),
     ...digCommandHandlers(LABOR_BALANCE.dig.marks, dig.soil, dig.architect),
     ...markCommandHandlers(DIRECTIVES_BALANCE.marks, {
       halfMm: GARDEN_PATCH.sizeMm / 2,

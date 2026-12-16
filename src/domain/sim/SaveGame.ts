@@ -36,7 +36,7 @@ import type { SystemTiming } from './SystemScheduler';
  * refused (ADR-0018). Raising it needs a migration and a golden save of the old version
  * (`tests/golden-saves`).
  */
-export const SAVE_SCHEMA_VERSION = 33;
+export const SAVE_SCHEMA_VERSION = 34;
 
 /**
  * The whole model as plain data: what `serialize` writes and `hydrate` reads. Typed arrays
@@ -79,6 +79,8 @@ export interface SavedDirectives {
   readonly crew: ShareTable | null;
   /** A decision note's shift while it lasts (schema 16, M2-06b). */
   readonly shift: SavedShift | null;
+  /** Until when the player's alarm keeps everyone in (schema 34, MS-11); null: no alarm. */
+  readonly alarm: number | null;
   /** The player's squads (schema 31, MS-05b; one rally in schema 30). */
   readonly squads: readonly SquadData[];
   /** The ants hurt in a hunt, resting in the nest (schema 33, MS-09). */

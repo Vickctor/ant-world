@@ -70,6 +70,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0064](0064-osztagok-a-szabad-hangyakbol.md) | Osztagok: legfeljebb három kijelölhető és irányítható csapat a szabad hangyákból, amíg fel nem oszlatod, vagy el nem végzik a dolgukat (séma 31) | Elfogadva (MS-05b) |
 | [0065](0065-elo-zsakmany-a-kertben.md) | Élő zsákmány a kertben: négy rovar időrésekhez kötve, a katicalárva eszi a levéltetveket (séma 32) | Elfogadva (MS-08) |
 | [0066](0066-vadaszat-osztagokkal.md) | Vadászat osztagokkal: a létszám dönt, egyszavas becslés, fehérje a jutalom, gyerekmódban senki nem hal meg (séma 33) | Elfogadva (MS-09) |
+| [0067](0067-portyazo-pok-es-riado.md) | Portyázó pók naponta egyszer, magányos hangyákra; nagy osztag elűzi; „Mindenki haza” riadó (séma 34) | Elfogadva (MS-11) |
 
 ## Sablon
 

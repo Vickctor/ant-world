@@ -64,6 +64,11 @@ export class Squads implements Hashable {
     return this.#byAnt.has(antId) || this.#hurt.has(antId);
   }
 
+  /** Whether ant `antId` rests hurt, or frightened by the spider (MS-11). */
+  isHurt(antId: number): boolean {
+    return this.#hurt.has(antId);
+  }
+
   /** The squad ant `antId` is in. */
   of(antId: number): Squad | null {
     return this.#byAnt.get(antId) ?? null;

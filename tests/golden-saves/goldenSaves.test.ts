@@ -132,6 +132,8 @@ interface Expected {
     readonly squads?: readonly { readonly ants: readonly number[] }[];
     /** From schema 33 (MS-09): the ants hurt in a hunt. */
     readonly hurt?: unknown;
+    /** From schema 34 (MS-11): until when the player's alarm lasts. */
+    readonly alarm?: number | null;
   };
   readonly marks?: {
     readonly nextId: number;
@@ -146,7 +148,12 @@ interface Expected {
     readonly history: readonly string[];
   };
   /** From schema 32 (MS-08): the garden's insects; older gardens get theirs on loading. */
-  readonly prey?: { readonly lastSlot: number; readonly items: readonly object[] };
+  readonly prey?: {
+    readonly lastSlot: number;
+    /** From schema 34 (MS-11); no spider had come before. */
+    readonly spiderDay?: number | null;
+    readonly items: readonly { readonly arrivesAt: number }[];
+  };
   /** From schema 10 (M1-12); older saves have none: the ants follow the real time of day. */
   readonly day?: { readonly follow: boolean; readonly overrideMin: number | null };
   readonly moisture?: {
@@ -225,14 +232,20 @@ function absenceOf(expected: Expected): unknown {
   if (last === null || last === undefined || typeof last !== 'object') return null;
   const { departed } = last as { departed: object };
   // Before schema 17 without stamps; before schema 33 (MS-09) nobody died in a fight.
-  return { stamps: [], ...last, departed: { fight: 0, ...departed } };
+  return { stamps: [], ...last, departed: { fight: 0, spider: 0, ...departed } };
 }
 
 /** The garden's insects (schema 32, MS-08). */
 function preyOf({ prey }: Expected): unknown {
   // Before schema 33 (MS-09) no ant had touched an insect.
   const whole = { vigour: 1, tiredMs: 0, harm: 0, strain: 0, hurts: 0, escapes: 0, bolting: false };
-  return prey ? { ...prey, items: prey.items.map((item) => ({ ...whole, ...item })) } : null;
+  if (!prey) return null;
+  // Before schema 34 (MS-11) none caught an ant.
+  const items = prey.items.map((item) => {
+    const { arrivesAt } = item;
+    return { ...whole, meals: 0, mealUntil: arrivesAt, hungryAt: arrivesAt, ...item };
+  });
+  return { spiderDay: null, ...prey, items };
 }
 
 /** The chronicle; before schema 19 (M2-07c) it had no story, days or counts. */
@@ -450,6 +463,7 @@ describe('golden saves', () => {
               ...squad,
             })),
             hurt: expected.directives.hurt ?? [],
+            alarm: expected.directives.alarm ?? null,
           }
         : null,
     );

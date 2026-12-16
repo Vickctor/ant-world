@@ -1,12 +1,12 @@
 import type { Page } from '@playwright/test';
+import { liveThrough } from './liveThrough';
 
 /** How often the garden may run on for an insect to come into view. */
 const ROUNDS = 8;
 
 /**
  * Clicks whatever can be clicked in the garden until an insect's card opens. While none is in
- * view the garden runs on: a slow machine lives through less of it in the same time. The game
- * is paused when this returns.
+ * view the garden runs on. The game is to be paused, and is when this returns. Needs `?debug`.
  */
 export async function openPreyCard(page: Page): Promise<boolean> {
   const card = page.getByTestId('prey-card');
@@ -19,9 +19,7 @@ export async function openPreyCard(page: Page): Promise<boolean> {
       // An ant or food: let go of it, and look on from there.
       await page.keyboard.press('Escape');
     }
-    await page.getByTestId('speed-20').click();
-    await page.waitForTimeout(3_000);
-    await page.getByTestId('speed-pause').click();
+    await liveThrough(page, 1_000);
   }
   return false;
 }

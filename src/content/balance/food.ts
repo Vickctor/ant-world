@@ -111,6 +111,8 @@ export const FOOD_BALANCE = {
     preyNymph: prey(5, 0.9, 2),
     preyLarva: prey(9, 1.8, 2.4),
     preyCaterpillar: prey(6, 1, 2.4),
+    // A wolf spider (MS-11): big, and nearly all of it protein.
+    preySpider: prey(18, 3.5, 3),
   },
   /** Size variants: a scale of the model; the food in it goes with the volume (scale³). */
   sizes: [

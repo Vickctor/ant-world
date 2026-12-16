@@ -6,8 +6,11 @@ import type { Squads } from '@domain/squad/Squads';
 import type { FoodKind } from '@domain/world/FoodItem';
 import { REGION_SURFACE } from '@domain/world/Region';
 
-/** Why a squad rests in the nest: the weather (or a note's answer), the midday heat, the night. */
-export type SquadRest = 'weather' | 'midday' | 'night';
+/**
+ * Why a squad rests in the nest: the player's alarm (MS-11), the weather (or a note's answer), the
+ * midday heat, the night.
+ */
+export type SquadRest = 'alarm' | 'weather' | 'midday' | 'night';
 
 /** One of the player's squads (MS-05b): where it was sent, for what, and how it is getting on. */
 export interface SquadInfo {
@@ -96,7 +99,8 @@ export class SquadAnswers {
   }
 
   #rest(squad: Squad, sheltering: boolean): SquadRest | null {
-    const day = this.#simulation.day;
+    const { day, temporary } = this.#simulation;
+    if (sheltering && (temporary?.alarmUntil ?? null) !== null) return 'alarm';
     if (sheltering) return day?.middayRest ? 'midday' : 'weather';
     return day?.nightRest && !squad.order.awake ? 'night' : null;
   }

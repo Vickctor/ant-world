@@ -14,6 +14,7 @@ export const CONTRACT = {
     prey_nymph: ['idle', 'walk'],
     prey_larva: ['idle', 'walk', 'tend'],
     prey_caterpillar: ['idle', 'walk', 'curl'],
+    prey_spider: ['idle', 'walk', 'tend'],
   } as Readonly<Record<string, readonly string[]>>,
   clipFps: 30,
   loopTolerance: 1e-4,
