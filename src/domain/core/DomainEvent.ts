@@ -1,6 +1,8 @@
 import type { WeatherKind } from '../climate/Weather';
 import type { Caste } from '../colony/Ant';
 import type { DepartureCause } from '../colony/Departed';
+import type { HuntOutcome } from '../hunt/HuntBalance';
+import type { PreyKind } from '../prey/PreyBalance';
 import type { ObservationId } from '../progress/Observation';
 import type { StampId } from '../progress/Stamp';
 import type { UpgradeId } from '../projects/Upgrade';
@@ -46,6 +48,16 @@ export type DomainEvent =
       readonly slot: number;
       readonly reason: SquadEndReason;
       readonly loads: number;
+    }
+  /** A squad has gathered round the insect it hunts, and sets on it (MS-09). */
+  | { readonly type: 'HuntBegan'; readonly slot: number; readonly prey: PreyKind }
+  /** A squad's hunt is over, `lost` of its ants later (MS-09); `prey` is null when it had left. */
+  | {
+      readonly type: 'HuntEnded';
+      readonly slot: number;
+      readonly prey: PreyKind | null;
+      readonly outcome: HuntOutcome;
+      readonly lost: number;
     }
   /** A place the player marked has been dug out (M3-01). */
   | { readonly type: 'DigMarkDone' }

@@ -14,6 +14,7 @@ function setup() {
   const port = {
     ...fakePort({
       Squads: { squads: [squad(1, [11]), squad(2, [22])] },
+      Prey: { id: 48, kind: 'nymph', x: 7, z: 8 },
       Food: { items: [{ id: 4, kind: 'apple', x: 50, z: 50, spoiled: false, left: 1 }] },
     }),
     send: (command: Command) => void sent.push(command),
@@ -53,18 +54,22 @@ describe('SquadPointer', () => {
     tap({ ground: [10, 20] });
     tap({ ant: 99, ground: [50, 48] });
     expect(sent).toEqual([
-      { type: 'SendSquad', slot: 1, x: 10, z: 20, foodId: null },
-      { type: 'SendSquad', slot: 1, x: 50, z: 50, foodId: 4 },
+      { type: 'SendSquad', slot: 1, x: 10, z: 20, foodId: null, preyId: null },
+      { type: 'SendSquad', slot: 1, x: 50, z: 50, foodId: 4, preyId: null },
     ]);
   });
 
-  it('leaves an insect to its card, even beside food; a selected squad goes there (MS-08)', () => {
+  it('leaves an insect to its card, even beside food; a selected squad hunts it (MS-09)', () => {
     const { squads, sent, tap } = setup();
     expect(tap({ prey: 48, ground: [50, 48] })).toBe(false);
     expect(squads.draft).toBeNull();
     tap({ flag: 1 });
     expect(tap({ prey: 48, ground: [10, 20] })).toBe(true);
-    expect(sent).toEqual([{ type: 'SendSquad', slot: 1, x: 10, z: 20, foodId: null }]);
+    expect(sent).toEqual([{ type: 'SendSquad', slot: 1, x: 7, z: 8, foodId: null, preyId: 48 }]);
+    // With the tool armed it plans a hunt, also with an ant over the insect.
+    squads.arm();
+    expect(tap({ prey: 48, ant: 99 })).toBe(true);
+    expect(squads.draft).toMatchObject({ prey: 'nymph', preyId: 48 });
   });
 
   it('leaves its own ant clicked again to the ant’s card', () => {

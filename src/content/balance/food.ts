@@ -1,3 +1,18 @@
+/** A killed insect of `freshMg`, `proteinMg` of it protein the ants use (MS-09). */
+function prey(freshMg: number, proteinMg: number, radiusMm: number) {
+  return {
+    weight: 0,
+    sugarMg: 0,
+    proteinMg,
+    waterMg: 0,
+    freshMg,
+    radiusMm,
+    carry: 'bite',
+    freshHours: 6,
+    lastsHours: 12,
+  } as const;
+}
+
 /**
  * Food that turns up in the garden by itself (M1-05, ADR-0023). Times are the garden's time
  * (the wall time); masses are mg at the middle size.
@@ -90,6 +105,12 @@ export const FOOD_BALANCE = {
       freshHours: 4,
       lastsHours: 4,
     },
+    // The insects a squad killed (MS-09): never by themselves (weight 0). A dead fly gives 0.4 mg
+    // of protein; these are bigger and fresher. Masses and shares are estimates.
+    preyBeetle: prey(6, 1.3, 2.2),
+    preyNymph: prey(5, 0.9, 2),
+    preyLarva: prey(9, 1.8, 2.4),
+    preyCaterpillar: prey(6, 1, 2.4),
   },
   /** Size variants: a scale of the model; the food in it goes with the volume (scale³). */
   sizes: [

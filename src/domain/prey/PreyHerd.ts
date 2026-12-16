@@ -3,10 +3,11 @@ import { RouteFollower } from '../agents/RouteFollower';
 import type { Hashable, StateHasher } from '../core/StateHasher';
 import type { NavGraph } from '../nav/NavGraph';
 import type { Pathfinder } from '../nav/Pathfinder';
-import { Prey, type PreyMood, type PreyVisit } from './Prey';
+import { REGION_PLANT } from '../world/Region';
+import { Prey, type PreyMood, type PreyShape, type PreyVisit } from './Prey';
 
-/** An insect as the save holds it (schema 32): its visit, what it is at and where it stands. */
-export interface SavedPreyItem extends PreyVisit, PreyMood {
+/** An insect as the save holds it (schema 33): its visit, what it is at and where it stands. */
+export interface SavedPreyItem extends PreyVisit, PreyMood, PreyShape {
   readonly region: number;
   readonly cell: number;
   readonly target: number;
@@ -23,6 +24,8 @@ export interface SavedPrey {
 export interface PreyWorld {
   readonly graphs: readonly NavGraph[];
   readonly paths: Pathfinder;
+  /** By the plant's index, the ground at its foot (mm): where one up on it is hunted (MS-09). */
+  readonly feet?: readonly { readonly x: number; readonly z: number }[];
 }
 
 /**
@@ -35,11 +38,13 @@ export class PreyHerd implements Hashable {
   readonly route: RouteFollower;
   readonly #items: Prey[] = [];
   readonly #free: number[] = [];
+  readonly #feet: readonly { readonly x: number; readonly z: number }[];
   #lastSlot: number | null;
 
   constructor(world: PreyWorld, capacity: number, saved: SavedPrey | null = null) {
     this.moves = new Locomotion(capacity, world.graphs);
     this.route = new RouteFollower(this.moves, world.paths, 1);
+    this.#feet = world.feet ?? [];
     for (let slot = capacity - 1; slot >= 0; slot--) this.#free.push(slot);
     this.#lastSlot = saved?.lastSlot ?? null;
     for (const item of saved?.items ?? []) this.#restore(item);
@@ -66,6 +71,14 @@ export class PreyHerd implements Hashable {
     return null;
   }
 
+  /** Where the ants hunt `prey` (x, z into `out`): where it stands, or its plant's foot (MS-09). */
+  spot(prey: Prey, out: Float32Array): void {
+    const foot = this.#feet[(this.moves.region[prey.slot] ?? 0) - REGION_PLANT];
+    this.moves.position(prey.slot, out, 0);
+    out[0] = foot?.x ?? out[0] ?? 0;
+    out[1] = foot?.z ?? out[2] ?? 0;
+  }
+
   /** Takes in a visitor, facing the garden's middle from its place at the edge. */
   add(visit: PreyVisit): Prey {
     const slot = this.#free.pop();
@@ -74,6 +87,11 @@ export class PreyHerd implements Hashable {
     this.moves.place(slot, 0, visit.entryCell, 0);
     this.route.bump(slot);
     return prey;
+  }
+
+  remove(prey: Prey): void {
+    const at = this.#items.indexOf(prey);
+    if (at >= 0) this.removeAt(at);
   }
 
   removeAt(index: number): void {
@@ -121,7 +139,7 @@ export class PreyHerd implements Hashable {
   #restore(item: SavedPreyItem): void {
     const slot = this.#free.pop();
     if (slot === undefined) throw new RangeError('More insects saved than there is room for');
-    this.#insert(new Prey(item, item), slot);
+    this.#insert(new Prey(item, item, item), slot);
     this.moves.restore(slot, item.region, item.cell, item.target, 0, item.pose);
   }
 }

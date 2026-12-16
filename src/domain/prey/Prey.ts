@@ -27,14 +27,40 @@ export interface PreyMood {
   readonly turns: number;
 }
 
+/** How an insect stands after being hunted (MS-09, `Struggle`). */
+export interface PreyShape {
+  /** Its strength, 1 when whole; the ants holding it wear it down. */
+  readonly vigour: number;
+  /** How long it has been running lately (ms of motion time). */
+  readonly tiredMs: number;
+  /** Towards the next ant hurt and towards its tearing free, in mean waits. */
+  readonly harm: number;
+  readonly strain: number;
+  /** The ants it hurt and the times it tore itself free: each next one draws its own stream. */
+  readonly hurts: number;
+  readonly escapes: number;
+  /** It got away from the ants, and makes for the garden's edge heedless of them. */
+  readonly bolting: boolean;
+}
+
+export const WHOLE: PreyShape = {
+  vigour: 1,
+  tiredMs: 0,
+  harm: 0,
+  strain: 0,
+  hurts: 0,
+  escapes: 0,
+  bolting: false,
+};
+
 const FRESH: PreyMood = { errand: 'roam', startledUntil: 0, restUntil: 0, turns: 0 };
 
 /** One living insect of the garden (MS-08). Where it stands is the herd's (`PreyHerd`). */
-export class Prey implements PreyVisit {
+export class Prey implements PreyVisit, PreyShape {
   readonly id: number;
   readonly kind: PreyKind;
   readonly arrivesAt: number;
-  readonly leavesAt: number;
+  #leavesAt: number;
   readonly entryCell: number;
   readonly exitCell: number;
   readonly plant: number;
@@ -42,6 +68,18 @@ export class Prey implements PreyVisit {
   startledUntil: number;
   restUntil: number;
   turns: number;
+  vigour: number;
+  tiredMs: number;
+  harm: number;
+  strain: number;
+  hurts: number;
+  escapes: number;
+  bolting: boolean;
+  /** Ants hold it now, or a squad is setting on it (MS-09); told anew in every step. */
+  held = false;
+  harried = false;
+  /** The ants of the squads set on it, near it now: holding it or in its way. Not saved. */
+  ringed = 0;
   /** Its place in the herd's movement arrays; −1 until it has one. */
   slot = -1;
   /** Whether it walked in the last step (for its animation). */
@@ -49,11 +87,11 @@ export class Prey implements PreyVisit {
   /** Whether it stands at the aphids, eating. */
   eating = false;
 
-  constructor(visit: PreyVisit, mood: PreyMood = FRESH) {
+  constructor(visit: PreyVisit, mood: PreyMood = FRESH, shape: PreyShape = WHOLE) {
     this.id = visit.id;
     this.kind = visit.kind;
     this.arrivesAt = visit.arrivesAt;
-    this.leavesAt = visit.leavesAt;
+    this.#leavesAt = visit.leavesAt;
     this.entryCell = visit.entryCell;
     this.exitCell = visit.exitCell;
     this.plant = visit.plant;
@@ -61,14 +99,35 @@ export class Prey implements PreyVisit {
     this.startledUntil = mood.startledUntil;
     this.restUntil = mood.restUntil;
     this.turns = mood.turns;
+    this.vigour = shape.vigour;
+    this.tiredMs = shape.tiredMs;
+    this.harm = shape.harm;
+    this.strain = shape.strain;
+    this.hurts = shape.hurts;
+    this.escapes = shape.escapes;
+    this.bolting = shape.bolting;
   }
 
-  data(): PreyVisit & PreyMood {
+  get leavesAt(): number {
+    return this.#leavesAt;
+  }
+
+  /** It got away from the ants (MS-09): off to the garden's edge, gone by `at` at the latest. */
+  bolt(at: number): void {
+    this.bolting = true;
+    this.errand = 'roam';
+    this.restUntil = 0;
+    this.#leavesAt = Math.min(this.#leavesAt, at);
+  }
+
+  data(): PreyVisit & PreyMood & PreyShape {
     return {
       ...{ id: this.id, kind: this.kind, arrivesAt: this.arrivesAt, leavesAt: this.leavesAt },
       ...{ entryCell: this.entryCell, exitCell: this.exitCell, plant: this.plant },
       ...{ errand: this.errand, turns: this.turns },
       ...{ startledUntil: this.startledUntil, restUntil: this.restUntil },
+      ...{ vigour: this.vigour, tiredMs: this.tiredMs, bolting: this.bolting },
+      ...{ harm: this.harm, strain: this.strain, hurts: this.hurts, escapes: this.escapes },
     };
   }
 
@@ -81,6 +140,13 @@ export class Prey implements PreyVisit {
       .string(this.errand)
       .float64(this.startledUntil)
       .float64(this.restUntil)
-      .uint32(this.turns);
+      .uint32(this.turns)
+      .float64(this.vigour)
+      .float64(this.tiredMs)
+      .float64(this.harm)
+      .float64(this.strain)
+      .uint32(this.hurts)
+      .uint32(this.escapes)
+      .bool(this.bolting);
   }
 }

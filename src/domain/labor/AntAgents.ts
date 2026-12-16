@@ -72,6 +72,9 @@ export const STEPS = [
   'carryBarnSoil',
   'placeBarnSoil',
   'toRally',
+  'stalk',
+  'seize',
+  'fight',
 ] as const;
 /**
  * Where an ant is in its task: the actions of docs/ARCHITECTURE.md "NPC-hangyák" (`MoveTo`,
@@ -85,7 +88,7 @@ export const STEPS = [
  * leaves for good walks to the garden's edge (leave, M2-03). A tender carries an aphid to a new
  * plant: carryAphid → placeAphid (M2-08c). One on its way out takes a pellet along for the
  * aphids' barn: toBarnSoil → takeBarnSoil → carryBarnSoil → placeBarnSoil → tend (M3-02b).
- * One in a squad walks to its place: toRally (MS-05).
+ * One in a squad walks to its place: toRally (MS-05), or hunts: stalk → seize → fight (MS-09).
  */
 export type Step = (typeof STEPS)[number];
 export const STEP_WANDER = 0;
@@ -102,23 +105,18 @@ export const STEP_TO_WASTE = 10;
 export const STEP_PICK_WASTE = 11;
 export const STEP_TO_MIDDEN = 12;
 export const STEP_DUMP = 13;
-/** A long rest in the nest at night or in the midday rest (M1-12). */
 export const STEP_DOZE = 14;
-/** Nursing (M2-02): to the store chamber, and drawing food from the stores into the crop. */
+/** Nursing (M2-02): to the store chamber, filling the crop there, to the young, feeding them. */
 export const STEP_TO_PANTRY = 15;
 export const STEP_FILL = 16;
-/** To the young, to feed them. */
 export const STEP_TO_BROOD = 17;
-/** Feeding the larvae (and licking the eggs and cocoons clean). */
 export const STEP_FEED = 18;
 export const STEP_TO_QUEEN = 19;
 export const STEP_FEED_QUEEN = 20;
-/** Carrying the young to the chamber that suits their stage. */
 export const STEP_FETCH_BROOD = 21;
 export const STEP_PICK_BROOD = 22;
 export const STEP_CARRY_BROOD = 23;
 export const STEP_DROP_BROOD = 24;
-/** On its way out of the garden for good (M2-03). */
 export const STEP_LEAVE = 25;
 /** Carrying an aphid to a new plant, and putting it down there (M2-08c). */
 export const STEP_CARRY_APHID = 26;
@@ -134,6 +132,10 @@ export const STEP_TAKE_BARN_SOIL = 33;
 export const STEP_CARRY_BARN_SOIL = 34;
 export const STEP_PLACE_BARN_SOIL = 35;
 export const STEP_TO_RALLY = 36;
+/** To a ring round the insect or after it, to its side, holding on to it (MS-09). */
+export const STEP_STALK = 37;
+export const STEP_SEIZE = 38;
+export const STEP_FIGHT = 39;
 
 export const AGENT_STATES = ['idle', 'moving', 'working', 'resting'] as const;
 /** The four-state machine that carries out the steps. Idle ants choose what to do next. */

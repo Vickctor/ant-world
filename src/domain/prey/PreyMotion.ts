@@ -7,7 +7,7 @@ import type { SurfaceNav } from '../world/SurfaceNav';
 import type { AntsNear } from './AntsNear';
 import { huntFrom, huntUntil } from './AphidHunt';
 import type { Prey } from './Prey';
-import type { PreyBalance, PreyReaction } from './PreyBalance';
+import type { PreyBalance, PreyKind, PreyReaction } from './PreyBalance';
 import type { PreyHerd } from './PreyHerd';
 
 /** Where the insects can go: the ground, its limits, and each plant's way up to its aphids. */
@@ -25,6 +25,9 @@ const FLEE_TURN = 0.5;
 const WIDER_PER_TRY = 0.35;
 /** A short stop when no way is free, before it looks again. */
 const STUCK_MS = 600;
+/** A worn-out insect's pace, and one's that gets away but has no faster gait of its own. */
+const WORN_PACE = 0.5;
+const BOLT_PACE = 2;
 /** How far (cells) from a drawn point the insect may be put down after an absence. */
 const RESEAT_SEARCH_CELLS = 6;
 /** Walks of one step: reaching a place and setting off again, at most this often. */
@@ -45,6 +48,7 @@ export class PreyMotion {
   readonly #places: PreyPlaces;
   readonly #balance: PreyBalance;
   readonly #ants: AntsNear;
+  readonly #tireMs: Readonly<Record<PreyKind, number>> | null;
   readonly #at = new Float32Array(3);
   readonly #ant = new Float32Array(2);
   readonly #walked = new Uint8Array(1);
@@ -55,12 +59,14 @@ export class PreyMotion {
     places: PreyPlaces,
     balance: PreyBalance,
     ants: AntsNear,
+    tireMs: Readonly<Record<PreyKind, number>> | null = null,
   ) {
     this.#seed = seed >>> 0;
     this.#herd = herd;
     this.#places = places;
     this.#balance = balance;
     this.#ants = ants;
+    this.#tireMs = tireMs;
   }
 
   /** Moves `prey` for `dtMs`, to motion time `simMs` and garden time `worldMs`. */
@@ -68,18 +74,39 @@ export class PreyMotion {
     const kind = this.#balance.kinds[prey.kind];
     prey.walking = false;
     prey.eating = false;
-    if (kind.reaction && looksNow(prey, simMs, dtMs, this.#balance.lookMs)) {
-      this.#look(prey, kind.reaction, simMs);
+    const worn = prey.tiredMs >= (this.#tireMs?.[prey.kind] ?? Number.POSITIVE_INFINITY);
+    if (prey.held) this.#halt(prey);
+    else {
+      const heedless = worn || prey.bolting;
+      if (kind.reaction && !heedless && looksNow(prey, simMs, dtMs, this.#balance.lookMs)) {
+        this.#look(prey, kind.reaction, simMs);
+      }
+      const budget = (this.#pace(prey, simMs, worn) * dtMs) / 1_000;
+      if (!this.#onErrand(prey, worldMs, budget)) this.#roam(prey, simMs, worldMs, budget);
     }
-    const startled = simMs < prey.startledUntil;
-    const speed = startled && kind.reaction ? kind.reaction.speedMmPerS : kind.speedMmPerS;
-    const budget = (speed * dtMs) / 1_000;
-    if (!this.#onErrand(prey, worldMs, budget)) this.#roam(prey, simMs, worldMs, budget);
+    this.#tire(prey, simMs, dtMs);
     this.#herd.moves.orient(prey.slot, dtMs / 1_000, prey.walking, kind.turnRadPerS);
+  }
+
+  /** How fast it goes now (mm/s): startled or getting away faster, worn out slower. */
+  #pace(prey: Prey, simMs: number, worn: boolean): number {
+    const { speedMmPerS, reaction } = this.#balance.kinds[prey.kind];
+    if (worn && !prey.bolting) return speedMmPerS * WORN_PACE;
+    const fast = Math.max(speedMmPerS, reaction?.speedMmPerS ?? 0);
+    if (prey.bolting) return fast * (fast > speedMmPerS ? 1 : BOLT_PACE);
+    return simMs < prey.startledUntil ? (reaction?.speedMmPerS ?? speedMmPerS) : speedMmPerS;
+  }
+
+  /** Running from the ants wears it out (MS-09); it gets its breath back as fast. */
+  #tire(prey: Prey, simMs: number, dtMs: number): void {
+    const running = prey.walking && simMs < prey.startledUntil;
+    if (running) prey.tiredMs += dtMs;
+    else if (!prey.harried) prey.tiredMs = Math.max(0, prey.tiredMs - dtMs);
   }
 
   /** Whether its stay is over and it is at the edge, or past its time. */
   gone(prey: Prey, worldMs: number): boolean {
+    if (prey.held) return false;
     if (worldMs >= prey.leavesAt) return true;
     return (
       this.#leaving(prey, worldMs) &&
@@ -108,6 +135,16 @@ export class PreyMotion {
       moves.place(prey.slot, REGION_SURFACE, cell, rng.float() * 2 * Math.PI);
     }
     route.bump(prey.slot);
+  }
+
+  /** A squad sets on it up on its plant (MS-09): it lets itself fall to the plant's foot. */
+  fall(prey: Prey): void {
+    const { moves, route } = this.#herd;
+    const plant = this.#places.plants[(moves.region[prey.slot] ?? 0) - REGION_PLANT];
+    if (!plant) return;
+    moves.place(prey.slot, REGION_SURFACE, plant.footCell, this.#turn(prey).float() * 2 * Math.PI);
+    route.bump(prey.slot);
+    prey.errand = 'roam';
   }
 
   #hunting(prey: Prey, worldMs: number): boolean {
@@ -139,7 +176,7 @@ export class PreyMotion {
   /** A ladybird larva on its way up to the aphids, at them, or down again; false: it roams. */
   #onErrand(prey: Prey, worldMs: number, budget: number): boolean {
     const plant = this.#places.plants[prey.plant];
-    if (!plant) return false;
+    if (!plant || prey.harried || prey.bolting) return false;
     const { route } = this.#herd;
     const hunting = worldMs < huntUntil(prey, this.#balance);
     if (hunting && prey.errand === 'roam') {

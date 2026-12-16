@@ -1,17 +1,23 @@
 import type { Unsubscribe } from '@domain/core/EventBus';
+import type { HuntOdds } from '@domain/hunt/HuntBalance';
+import type { PreyKind } from '@domain/prey/PreyBalance';
 import type { RejectionCode } from '@domain/sim/Command';
 import type { SquadEndReason } from '@domain/squad/Squads';
 import type { FoodKind } from '@domain/world/FoodItem';
 import type { SquadController } from '../controllers/SquadController';
+import type { HuntNews, OddsOf } from '../huntInfo';
 import type { SimulationPort } from '../SimulationPort';
 import type { SquadInfo, SquadRest } from '../squadsInfo';
 import { Presenter } from './Presenter';
 
-/** What a squad is for: a kind of food, or a place. */
-export type SquadTarget = FoodKind | 'place';
+/** What a squad is for: a kind of food, an insect to hunt (MS-09), or a place. */
+export type SquadTarget = FoodKind | PreyKind | 'place';
 
-/** What a squad does now: on its way, guarding its place, carrying food, or resting and why. */
-export type SquadDoing = 'going' | 'guarding' | 'hauling' | SquadRest;
+/**
+ * What a squad does now: on its way, guarding its place, carrying food, gathering round an insect
+ * or fighting it (MS-09), or resting and why.
+ */
+export type SquadDoing = 'going' | 'guarding' | 'hauling' | 'stalking' | 'fighting' | SquadRest;
 
 /** A squad's card. */
 export interface SquadCard {
@@ -21,6 +27,8 @@ export interface SquadCard {
   readonly arrived: number;
   readonly loads: number;
   readonly doing: SquadDoing;
+  /** What it can expect of the insect it hunts; null when it hunts none. */
+  readonly odds: HuntOdds | null;
   readonly selected: boolean;
 }
 
@@ -41,9 +49,15 @@ export interface SquadsViewModel {
   readonly armed: boolean;
   /** What the planned squad is for; null while none is planned. */
   readonly planned: SquadTarget | null;
+  /** What the planned hunt can expect with `count` ants; null for any other plan. */
+  readonly odds: HuntOdds | null;
   /** How many ants are free, and how many would go. */
   readonly free: number;
   readonly count: number;
+  /** The ants hurt in a hunt, resting in the nest. */
+  readonly resting: number;
+  /** How the last hunt ended. */
+  readonly hunt: HuntNews | null;
   readonly ended: EndedSquad | null;
   /** The last order the model refused, until the next one. */
   readonly rejection: RejectionCode | null;
@@ -56,8 +70,11 @@ const NOTHING: SquadsViewModel = {
   full: false,
   armed: false,
   planned: null,
+  odds: null,
   free: 0,
   count: 0,
+  resting: 0,
+  hunt: null,
   ended: null,
   rejection: null,
 };
@@ -67,6 +84,7 @@ export interface SquadPanelRules {
   readonly most: number;
   /** How long the end of a squad, or a refused order, is told (real ms). */
   readonly toldMs: number;
+  readonly oddsOf: OddsOf;
 }
 
 /** The squads' panel (MS-05b, ADR-0064): their cards, planning a new one, and how one ended. */
@@ -75,6 +93,7 @@ export class SquadPresenter extends Presenter<SquadsViewModel> {
   readonly #controller: SquadController;
   readonly #rules: SquadPanelRules;
   readonly #stops: readonly Unsubscribe[];
+  #hunt: { readonly news: HuntNews; readonly at: number } | null = null;
   #ended: { readonly squad: EndedSquad; readonly at: number } | null = null;
   #rejected: { readonly reason: RejectionCode; readonly at: number } | null = null;
   #cards = NO_SQUADS;
@@ -88,13 +107,16 @@ export class SquadPresenter extends Presenter<SquadsViewModel> {
       port.on('SquadEnded', ({ slot, reason, loads }) => {
         this.#ended = { squad: { slot, reason, loads }, at: this.#now() };
       }),
+      port.on('HuntEnded', ({ slot, prey, outcome, lost }) => {
+        this.#hunt = { news: { slot, prey, outcome, lost }, at: this.#now() };
+      }),
       port.on('CommandRejected', ({ command, reason }) => {
         if (command !== 'FormSquad' && command !== 'SendSquad') return;
         this.#rejected = { reason, at: this.#now() };
       }),
       controller.onChange(() => {
         this.#rejected = null;
-        if (controller.armed || controller.draft) this.#ended = null;
+        if (controller.armed || controller.draft) this.#ended = this.#hunt = null;
         this.refresh();
       }),
     ];
@@ -110,15 +132,21 @@ export class SquadPresenter extends Presenter<SquadsViewModel> {
     const { armed, draft, count, selected } = this.#controller;
     if (this.#ended && this.#stale(this.#ended.at)) this.#ended = null;
     if (this.#rejected && this.#stale(this.#rejected.at)) this.#rejected = null;
-    this.#cards = cards(info.squads, selected, this.#cards);
+    if (this.#hunt && this.#stale(this.#hunt.at)) this.#hunt = null;
+    const { oddsOf } = this.#rules;
+    this.#cards = cards(info.squads, selected, this.#cards, oddsOf);
+    const going = Math.min(count, info.free);
     return {
       available: true,
       squads: this.#cards,
       full: info.squads.length >= this.#rules.most,
       armed,
-      planned: draft && (draft.food ?? 'place'),
+      planned: draft && (draft.prey ?? draft.food ?? 'place'),
+      odds: draft?.prey ? oddsOf(draft.prey, going) : null,
       free: info.free,
-      count: Math.min(count, info.free),
+      count: going,
+      resting: info.resting,
+      hunt: this.#hunt?.news ?? null,
       ended: this.#ended?.squad ?? null,
       rejection: this.#rejected?.reason ?? null,
     };
@@ -138,9 +166,10 @@ function cards(
   squads: readonly SquadInfo[],
   selected: number | null,
   previous: readonly SquadCard[],
+  oddsOf: OddsOf,
 ): readonly SquadCard[] {
   const next = squads.map((squad, k): SquadCard => {
-    const card = cardOf(squad, squad.slot === selected);
+    const card = cardOf(squad, squad.slot === selected, oddsOf);
     const old = previous[k];
     return old && same(old, card) ? old : card;
   });
@@ -149,14 +178,18 @@ function cards(
   return unchanged ? previous : next;
 }
 
-function cardOf(squad: SquadInfo, selected: boolean): SquadCard {
-  const { slot, food, members, arrived, loads } = squad;
+function cardOf(squad: SquadInfo, selected: boolean, oddsOf: OddsOf): SquadCard {
+  const { slot, food, prey, members, arrived, loads } = squad;
   const ants = members.length;
-  return { slot, target: food ?? 'place', ants, arrived, loads, doing: doingOf(squad), selected };
+  const target = prey ?? food ?? 'place';
+  const odds = prey ? oddsOf(prey, ants) : null;
+  return { slot, target, ants, arrived, loads, doing: doingOf(squad), odds, selected };
 }
 
-function doingOf({ rest, food, arrived, loads, members }: SquadInfo): SquadDoing {
+function doingOf({ rest, food, prey, attacking, arrived, loads, members }: SquadInfo): SquadDoing {
   if (rest) return rest;
+  if (attacking) return 'fighting';
+  if (prey) return arrived > 0 ? 'stalking' : 'going';
   if (food) return arrived > 0 || loads > 0 ? 'hauling' : 'going';
   return arrived >= members.length ? 'guarding' : 'going';
 }

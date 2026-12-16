@@ -32,7 +32,7 @@ import type { LightingAim } from '@view3d/scene/LightingRig';
 import { SceneRoot } from '@view3d/scene/SceneRoot';
 import { type SceneView, ViewSwitcher } from '@view3d/scene/ViewSwitcher';
 import type { SoilChunkMesh } from '@view3d/soil/SoilView';
-import { GardenLayer, type GardenSources, type SquadsShown } from './GardenLayer';
+import { GardenLayer, type GardenSources, isCalm, type SquadsShown } from './GardenLayer';
 import { PreyLayer } from './PreyLayer';
 import { CROWD_LOD, regionCrowd } from './regionCrowds';
 import { GARDEN_HAZE, SceneLight } from './SceneLight';
@@ -359,10 +359,12 @@ export class GameScene {
 
 const NO_SQUADS: SquadsShown = { plan: null, squads: [], selected: null };
 
-/** Which ants have a ring, and whose (MS-05b). */
+/** Which ants have a ring, and whose (MS-05b); none in a fight, they would hide it (MS-09). */
 function membersShown({ squads, selected }: SquadsShown): SquadMembersShown {
   const slotOf = new Map<number, number>();
-  for (const { slot, members } of squads) for (const id of members) slotOf.set(id, slot);
+  for (const squad of squads) {
+    if (isCalm(squad)) for (const id of squad.members) slotOf.set(id, squad.slot);
+  }
   return { slotOf, selected };
 }
 

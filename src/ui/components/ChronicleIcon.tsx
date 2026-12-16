@@ -50,6 +50,14 @@ const DRAWINGS: Readonly<Record<ChronicleKind, () => ReactNode>> = {
       <Ant x={10} y={38} turn={20} size={0.9} />
     </>
   ),
+  hunt: () => (
+    <>
+      <ellipse cx={24} cy={25} rx={12} ry={8} fill={INK.soilDeep} />
+      <path d="M24 17 v16" stroke={INK.leafLight} strokeWidth={2} />
+      <Ant x={10} y={36} turn={40} size={0.9} />
+      <Ant x={38} y={36} turn={-40} size={0.9} />
+    </>
+  ),
   peak: () => (
     <>
       <Ant x={14} y={30} size={0.9} />

@@ -13,6 +13,11 @@ export const FOOD_MODELS = {
   apple: 'apple_slice',
   // A rain drop (M1-09): the honeydew drop's shape, in clear water's colour.
   water: 'honeydew_drop',
+  // The insects a squad killed (MS-09).
+  preyBeetle: 'dead_beetle',
+  preyNymph: 'dead_nymph',
+  preyLarva: 'dead_larva',
+  preyCaterpillar: 'dead_caterpillar',
 } as const satisfies Record<FoodKind, AssetId<'prop'>>;
 
 /** Kinds drawn in their own colour rather than their model's. */

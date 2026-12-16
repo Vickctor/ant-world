@@ -1,10 +1,13 @@
 import type { SquadController } from '@application/controllers/SquadController';
+import type { HuntNews } from '@application/huntInfo';
 import type {
   EndedSquad,
   SquadCard,
   SquadsViewModel,
+  SquadTarget,
 } from '@application/presenters/SquadPresenter';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
+import type { HuntOdds } from '@domain/hunt/HuntBalance';
 import { useCallback } from 'react';
 import { useKey } from '../hooks/useKey';
 import { useViewModel } from '../hooks/useViewModel';
@@ -51,6 +54,13 @@ export function SquadPanel({ squads, controller, onArm }: SquadPanelProps) {
         />
       ))}
       <News model={model} />
+      {model.resting > 0 && (
+        <p className={styles.card} data-testid="squad-resting">
+          {model.resting === 1
+            ? t('squads.resting.one')
+            : t('squads.resting.many', { count: formatInteger(model.resting) })}
+        </p>
+      )}
       {model.armed && (
         <div className={styles.card}>
           <p className={styles.line}>{t('squads.armed')}</p>
@@ -73,6 +83,8 @@ export function SquadPanel({ squads, controller, onArm }: SquadPanelProps) {
     </section>
   );
 }
+
+const oddsText = (odds: HuntOdds) => t('squads.odds.label', { odds: t(`squads.odds.${odds}`) });
 
 const nameOf = (slot: number) => t('squads.name', { slot: formatInteger(slot) });
 
@@ -110,6 +122,7 @@ function Card(props: { squad: SquadCard; onSelect: () => void; onDisband: () => 
             loads: formatInteger(squad.loads),
           })}
         </span>
+        {squad.odds !== null && <span className={styles.doing}>{oddsText(squad.odds)}</span>}
         {squad.selected && <span className={styles.order}>{t('squads.selected')}</span>}
       </button>
       <button
@@ -126,7 +139,7 @@ function Card(props: { squad: SquadCard; onSelect: () => void; onDisband: () => 
 }
 
 /** A refused order, or how the last squad ended. */
-function News({ model: { rejection, ended } }: { model: SquadsViewModel }) {
+function News({ model: { rejection, ended, hunt } }: { model: SquadsViewModel }) {
   if (rejection !== null) {
     return (
       <p className={styles.card} role="status" data-testid="squad-rejected">
@@ -134,7 +147,25 @@ function News({ model: { rejection, ended } }: { model: SquadsViewModel }) {
       </p>
     );
   }
-  return ended && <Ended ended={ended} />;
+  return (
+    <>
+      {hunt && <Hunt hunt={hunt} />}
+      {ended && <Ended ended={ended} />}
+    </>
+  );
+}
+
+/** How a hunt ended, and what it cost (MS-09). */
+function Hunt({ hunt: { slot, prey, outcome, lost } }: { hunt: HuntNews }) {
+  return (
+    <p className={styles.card} role="status" data-testid="squad-hunt" data-outcome={outcome}>
+      {t(`squads.hunt.${outcome}`, {
+        name: nameOf(slot),
+        prey: prey === null ? '' : t(`squads.food.${prey}`),
+      })}{' '}
+      {lost > 0 ? t('squads.hunt.lost', { count: formatInteger(lost) }) : t('squads.hunt.noneLost')}
+    </p>
+  );
 }
 
 function Ended({ ended: { slot, reason, loads } }: { ended: EndedSquad }) {
@@ -146,6 +177,13 @@ function Ended({ ended: { slot, reason, loads } }: { ended: EndedSquad }) {
   );
 }
 
+/** What the squad will do at its target. */
+function aboutKey(planned: SquadTarget, hunting: boolean) {
+  if (planned === 'place') return 'squads.aboutPlace';
+  if (planned === 'larva') return 'squads.aboutLarva';
+  return hunting ? 'squads.aboutHunt' : 'squads.aboutFood';
+}
+
 /** The plan: what for, how many of the free ants, and the send button. */
 function Plan(props: {
   model: SquadsViewModel;
@@ -153,20 +191,23 @@ function Plan(props: {
   onCancel: () => void;
 }) {
   const { model, controller, onCancel } = props;
-  const { planned, free, count, full } = model;
+  const { planned, odds, free, count, full } = model;
   if (planned === null) return null;
   return (
     <div className={styles.card} data-testid="squad-plan" data-target={planned}>
       <h2 className={styles.title}>
         {t('squads.target', { target: t(`squads.food.${planned}`) })}
       </h2>
-      <p className={styles.line}>
-        {t(planned === 'place' ? 'squads.aboutPlace' : 'squads.aboutFood')}
-      </p>
+      <p className={styles.line}>{t(aboutKey(planned, odds !== null))}</p>
       {full && <p className={styles.warning}>{t('squads.full')}</p>}
       {!full && free === 0 && <p className={styles.warning}>{t('squads.none')}</p>}
       {!full && free > 0 && (
         <Count free={free} count={count} onCount={(n) => controller.setCount(n)} />
+      )}
+      {!full && free > 0 && odds !== null && (
+        <p className={styles.odds} data-testid="squad-odds" data-odds={odds}>
+          {oddsText(odds)}
+        </p>
       )}
       <div className={styles.actions}>
         <button

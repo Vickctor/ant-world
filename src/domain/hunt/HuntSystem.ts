@@ -1,0 +1,187 @@
+import { STATE_IDLE, STEP_FIGHT, STEP_WANDER, TASK_NEST } from '../labor/AntAgents';
+import type { ColonyLabor } from '../labor/ColonyLabor';
+import type { Prey } from '../prey/Prey';
+import type { PreyHerd } from '../prey/PreyHerd';
+import type { SimState } from '../sim/SimState';
+import type { SimSystem, SystemContext } from '../sim/SimSystem';
+import { NPC_PERIOD_MS } from '../sim/timing';
+import type { Squad } from '../squad/Squad';
+import { REGION_SURFACE } from '../world/Region';
+import type { HuntBalance } from './HuntBalance';
+import type { HuntEnding } from './HuntEnding';
+import { STRUGGLE_FREE, STRUGGLE_HURT, STRUGGLE_KILLED, type Struggle } from './Struggle';
+
+/** Makes an insect up on a plant come down (`PreyMotion`). */
+export interface PreyDrop {
+  fall(prey: Prey): void;
+}
+
+/** The place of a hunt follows the insect once it is this far from it (mm). */
+const FOLLOW_MM = 6;
+
+/**
+ * The player's squads hunting a living insect (MS-09, ADR-0066): they gather round it, set on it
+ * together, and the fight between the insect and the ants holding it (`Struggle`) decides. Runs
+ * before the work, so an ant lost here frees its slot in the same tick. While the player is away
+ * nobody hunts: the first away step calls the hunts off.
+ */
+export class HuntSystem implements SimSystem {
+  readonly id = 'hunt';
+  readonly periodMs = NPC_PERIOD_MS;
+  readonly #struggle: Struggle;
+  readonly #ending: HuntEnding;
+  readonly #balance: HuntBalance;
+  readonly #drop: PreyDrop;
+  /** A time step longer than this is an absence's (ms). */
+  readonly #awayStepMs: number;
+  readonly #at = new Float32Array(3);
+  readonly #ant = new Float32Array(3);
+
+  constructor(parts: {
+    readonly struggle: Struggle;
+    readonly ending: HuntEnding;
+    readonly balance: HuntBalance;
+    readonly drop: PreyDrop;
+    readonly awayStepMs: number;
+  }) {
+    this.#struggle = parts.struggle;
+    this.#ending = parts.ending;
+    this.#balance = parts.balance;
+    this.#drop = parts.drop;
+    this.#awayStepMs = parts.awayStepMs;
+  }
+
+  update(context: SystemContext): void {
+    const { squads, prey: herd, labor } = context.state;
+    if (!squads || !herd || !labor) return;
+    for (const prey of herd.items) {
+      prey.held = false;
+      prey.harried = false;
+      prey.ringed = 0;
+    }
+    for (const squad of squads.list) {
+      if (squad.order.prey !== null && squad.size > 0) this.#hunt(context, squad, herd, labor);
+    }
+    // Backwards: a killed insect leaves the herd.
+    for (let k = herd.items.length - 1; k >= 0; k--) {
+      const prey = herd.items[k];
+      if (prey) this.#fight(context, prey, labor);
+    }
+  }
+
+  #hunt(context: SystemContext, squad: Squad, herd: PreyHerd, labor: ColonyLabor): void {
+    const away = context.dtSim > this.#awayStepMs;
+    const prey = herd.byId(squad.order.prey ?? -1);
+    if (away || !prey) this.#ending.end(context, squad, prey, away ? 'calledOff' : 'gone');
+    else this.#pursue(context, squad, prey, herd, labor);
+  }
+
+  /** One squad's hunt: its place follows the insect; it gathers, sets on it, or gives up. */
+  #pursue(
+    context: SystemContext,
+    squad: Squad,
+    prey: Prey,
+    herd: PreyHerd,
+    labor: ColonyLabor,
+  ): void {
+    const lost = squad.sent - squad.size;
+    if (lost > 0 && lost >= squad.sent * this.#balance.giveUpShare - 1e-9) {
+      this.#ending.end(context, squad, prey, 'gaveUp');
+      return;
+    }
+    const at = this.#at;
+    herd.spot(prey, at);
+    const [x = 0, z = 0] = at;
+    if (Math.hypot(squad.order.x - x, squad.order.z - z) > FOLLOW_MM) squad.follow(x, z);
+    const near = this.#near(squad, labor, x, z);
+    if (near === 0) {
+      squad.attacking = false;
+      squad.waitedMs = 0;
+      return;
+    }
+    if (!squad.attacking) {
+      squad.waitedMs += context.dtSim;
+      const { nearShare, mostWaitMs } = this.#balance;
+      if (near < squad.size * nearShare && squad.waitedMs < mostWaitMs) return;
+      squad.attacking = true;
+      context.events.emit({ type: 'HuntBegan', slot: squad.slot, prey: prey.kind });
+    }
+    prey.harried = true;
+    prey.ringed += near;
+    if (herd.moves.region[prey.slot] !== REGION_SURFACE) this.#drop.fall(prey);
+  }
+
+  /** How many of `squad` are near (x, z). */
+  #near(squad: Squad, { agents, moves }: ColonyLabor, x: number, z: number): number {
+    let near = 0;
+    for (const id of squad.ants) {
+      const i = agents.indexOf(id);
+      if (i < 0 || moves.region[i] !== REGION_SURFACE) continue;
+      moves.position(i, this.#ant, 0);
+      const away = Math.hypot((this.#ant[0] ?? 0) - x, (this.#ant[2] ?? 0) - z);
+      if (away <= this.#balance.nearMm) near++;
+    }
+    return near;
+  }
+
+  /** The ants holding `prey` wear it down for this step, whatever comes of it. */
+  #fight(context: SystemContext, prey: Prey, labor: ColonyLabor): void {
+    const struggle = this.#struggle;
+    let left: number = context.dtSim;
+    let grip = gripOn(prey, labor);
+    if (grip === 0) {
+      struggle.recover(prey, left);
+      return;
+    }
+    prey.held = true;
+    while (left > 0 && grip > 0) {
+      const event = struggle.advance(prey, grip, left);
+      left -= struggle.usedMs;
+      if (event === STRUGGLE_HURT) {
+        this.#hurt(context, prey, labor);
+        grip = gripOn(prey, labor);
+      } else if (event === STRUGGLE_KILLED || event === STRUGGLE_FREE) {
+        prey.held = false;
+        if (event === STRUGGLE_KILLED) this.#ending.killed(context, prey);
+        else this.#ending.free(context, prey);
+        return;
+      } else return;
+    }
+    prey.held = grip > 0;
+  }
+
+  /** One of the ants holding `prey` is lost, or goes home hurt where nobody dies. */
+  #hurt(context: SystemContext, prey: Prey, { agents }: ColonyLabor): void {
+    let nth = this.#struggle.victim(prey, holders(prey, agents));
+    for (let i = 0; i < agents.count; i++) {
+      if (!holds(prey, agents, i) || nth-- > 0) continue;
+      agents.step[i] = STEP_WANDER;
+      agents.state[i] = STATE_IDLE;
+      agents.task[i] = TASK_NEST;
+      agents.item[i] = -1;
+      this.#ending.hurt(context, agents.ids[i] ?? 0);
+      return;
+    }
+  }
+}
+
+type Agents = NonNullable<SimState['labor']>['agents'];
+
+function holds(prey: Prey, agents: Agents, i: number): boolean {
+  return agents.step[i] === STEP_FIGHT && agents.item[i] === prey.id;
+}
+
+function holders(prey: Prey, agents: Agents): number {
+  let n = 0;
+  for (let i = 0; i < agents.count; i++) if (holds(prey, agents, i)) n++;
+  return n;
+}
+
+/** The ants holding `prey`, in ants of the usual size: the big ones count for more (M2-08). */
+function gripOn(prey: Prey, { agents }: ColonyLabor): number {
+  let grip = 0;
+  for (let i = 0; i < agents.count; i++) {
+    if (holds(prey, agents, i)) grip += agents.ants[i]?.size ?? 1;
+  }
+  return grip;
+}

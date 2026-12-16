@@ -62,6 +62,11 @@ export class ChronicleRecorder implements EventSink {
           this.#scribe.writeOnce(state, 'feast', { param: event.kind });
         }
         return;
+      case 'HuntEnded':
+        if (event.outcome === 'killed' && event.prey) {
+          this.#scribe.writeOnce(state, 'hunt', { param: event.prey });
+        }
+        return;
       case 'AphidsFound':
         this.#scribe.writeOnce(state, 'aphids');
         return;

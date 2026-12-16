@@ -34,6 +34,7 @@ import { Digging, type DigSite } from './brain/Digging';
 import type { Errand } from './brain/Errand';
 import { Farewell } from './brain/Farewell';
 import { Foraging } from './brain/Foraging';
+import { Hunting } from './brain/Hunting';
 import type { LaborPlaces, SurfaceCells } from './brain/LaborPlaces';
 import { Lounging } from './brain/Lounging';
 import { Nursing } from './brain/Nursing';
@@ -122,7 +123,8 @@ export class NpcBrain {
     this.#farewell = new Farewell(kit);
     const foraging = this.#foraging;
     const waitMs = kit.balance.rally.waitMs;
-    this.#rallying = new Rallying({ kit, planner, surface, foraging, waitMs });
+    const hunting = new Hunting(kit, surface, kit.balance.hunt, kit.balance.preyRadiusMm);
+    this.#rallying = new Rallying({ kit, planner, surface, foraging, hunting, waitMs });
     this.#ops = ops;
     this.#scouting = new Scouting({
       kit,
@@ -152,6 +154,7 @@ export class NpcBrain {
       carrying,
       this.#farewell,
       this.#rallying,
+      hunting,
     ]);
   }
 

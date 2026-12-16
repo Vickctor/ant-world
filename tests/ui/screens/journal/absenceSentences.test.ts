@@ -33,7 +33,7 @@ describe('absenceSentences', () => {
       honeydewMg: 0,
       aphidsFound: 0,
       hatched: 0,
-      departed: { age: 2, hunger: 5, thirst: 0, farewell: 1 },
+      departed: { age: 2, hunger: 5, thirst: 0, fight: 0, farewell: 1 },
       familiar: [1],
       queen: 'died',
       ended: true,

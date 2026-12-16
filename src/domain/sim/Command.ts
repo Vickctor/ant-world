@@ -123,6 +123,8 @@ export type Command =
       readonly x: number;
       readonly z: number;
       readonly foodId: number | null;
+      /** A living insect to hunt (MS-09): it goes after it, wherever it walks. */
+      readonly preyId?: number | null;
       readonly count: number;
     }
   /** Sends squad `slot` elsewhere: to (x, z), or to the food `foodId` there (MS-05b). */
@@ -132,6 +134,7 @@ export type Command =
       readonly x: number;
       readonly z: number;
       readonly foodId: number | null;
+      readonly preyId?: number | null;
     }
   /** Squad `slot` is no more: its ants go home and are free again (MS-05b). */
   | { readonly type: 'DisbandSquad'; readonly slot: number }

@@ -31,6 +31,7 @@ export const HU_CHRONICLE = {
       age: 'Elment {name}, az egyik kedvenced: {days} napot élt, és megöregedett.',
       hunger: 'Elment {name}, az egyik kedvenced: {days} napot élt, és éhen pusztult.',
       thirst: 'Elment {name}, az egyik kedvenced: {days} napot élt, és szomjan pusztult.',
+      fight: 'Elment {name}, az egyik kedvenced: {days} napot élt, és a vadászaton esett el.',
       farewell: '{name}, az egyik kedvenced, {days} nap után elbúcsúzott, és kisétált a kertből.',
     },
     queenWeakened: '{name} királynő legyengült: kevesebb petét rak.',
@@ -40,6 +41,7 @@ export const HU_CHRONICLE = {
       age: '{name} megöregedett, és elpusztult.',
       hunger: '{name} éhen pusztult.',
       thirst: '{name} szomjan pusztult.',
+      fight: '{name} elesett a vadászaton.',
       farewell: '{name} elbúcsúzott, és kisétált a kertből.',
     },
     famineBegan: {
@@ -53,6 +55,12 @@ export const HU_CHRONICLE = {
     feast: {
       biscuit: 'Lakoma: a hangyák egy egész kekszmorzsát hordtak haza.',
       apple: 'Lakoma: a hangyák egy egész almaszeletet hordtak haza.',
+    },
+    hunt: {
+      beetle: 'Az osztagod elejtett egy futóbogarat.',
+      nymph: 'Az osztagod elejtett egy poloskalárvát.',
+      larva: 'Az osztagod elejtett egy katicalárvát.',
+      caterpillar: 'Az osztagod elejtett egy hernyót.',
     },
     peak: 'A kolóniában először él egyszerre {count} dolgozó.',
     rain: 'Eleredt az eső.',
@@ -77,6 +85,7 @@ export const HU_CHRONICLE = {
     famineEnded: 'A készlet újra pótolja a hiányt, a kolónia kiheverte az ínséget.',
     feast:
       'Egy nagy falat egészen elfogyott: a gyűjtők darabonként hordták haza, és a készletbe került.',
+    hunt: 'A hangyák együtt erősebbek: körülvették, lefogták, és darabonként hordták haza. Egy élő rovar többszörösét adja annak a fehérjének, amit egy elhullott légy.',
     peak: 'Ennyi dolgozó még sosem élt egyszerre a kolóniában. A létszám a fészek helyéig nőhet.',
     rain: 'Eső idején a hangyák a fészekben maradnak; az esőcseppekből ihatnak, és a föld nedvesebb lesz.',
     drought: 'Száraz időben a föld kiszárad, és a víz hamarabb fogyhat.',

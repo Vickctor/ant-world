@@ -88,3 +88,19 @@
 .card[data-state="full"] .state {
   color: var(--stamp);
 }
+
+.action {
+  padding: var(--space-2) var(--space-4);
+  font: inherit;
+  font-weight: 700;
+  color: var(--paper);
+  background: var(--leaf);
+  border: 1px solid var(--leaf);
+  border-radius: var(--radius-card);
+  cursor: pointer;
+}
+
+.action:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}

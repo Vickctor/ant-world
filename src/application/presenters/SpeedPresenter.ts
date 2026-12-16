@@ -9,7 +9,7 @@ import type { GaugesViewModel } from './GaugesPresenter';
 import { Presenter } from './Presenter';
 
 /** Why the game slowed itself down to its normal speed. */
-export type SlowReason = 'gauge' | 'note' | 'room' | 'dug' | 'famine';
+export type SlowReason = 'gauge' | 'note' | 'room' | 'dug' | 'famine' | 'hunt';
 
 export interface SpeedViewModel {
   readonly paused: boolean;
@@ -43,7 +43,7 @@ const MS_PER_MINUTE = 60_000;
 /**
  * The game's speed on the HUD (MS-01, ADR-0061): pause and three speeds. When something wants
  * the player (a gauge turns urgent, the journal asks, a marked place is dug, the colony is
- * short of room, the first ant starves), the game slows to its normal speed and says why. Each
+ * short of room, the first ant starves, a hunt comes to blows), the game slows to its normal speed and says why. Each
  * is news once, whatever the speed was then. The speed is not saved: a game starts at 1×.
  */
 export class SpeedPresenter extends Presenter<SpeedViewModel> {
@@ -74,6 +74,9 @@ export class SpeedPresenter extends Presenter<SpeedViewModel> {
     this.#stops = [
       port.on('DigMarkDone', () => {
         this.#pending ??= 'dug';
+      }),
+      port.on('HuntBegan', () => {
+        this.#pending ??= 'hunt';
       }),
       port.on('AntDeparted', ({ cause }) => {
         if (cause === 'hunger') this.#starved();

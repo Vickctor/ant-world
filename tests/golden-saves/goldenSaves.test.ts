@@ -129,7 +129,9 @@ interface Expected {
       readonly untilMs: number;
     };
     /** From schema 30 (MS-05) the player's rally, from 31 (MS-05b) the squads; older: none. */
-    readonly squads?: unknown;
+    readonly squads?: readonly { readonly ants: readonly number[] }[];
+    /** From schema 33 (MS-09): the ants hurt in a hunt. */
+    readonly hurt?: unknown;
   };
   readonly marks?: {
     readonly nextId: number;
@@ -144,7 +146,7 @@ interface Expected {
     readonly history: readonly string[];
   };
   /** From schema 32 (MS-08): the garden's insects; older gardens get theirs on loading. */
-  readonly prey?: unknown;
+  readonly prey?: { readonly lastSlot: number; readonly items: readonly object[] };
   /** From schema 10 (M1-12); older saves have none: the ants follow the real time of day. */
   readonly day?: { readonly follow: boolean; readonly overrideMin: number | null };
   readonly moisture?: {
@@ -221,7 +223,16 @@ function wholeColony(shares: Readonly<Record<string, number>>): Readonly<Record<
 function absenceOf(expected: Expected): unknown {
   const last = expected.chronicle?.lastAbsence;
   if (last === null || last === undefined || typeof last !== 'object') return null;
-  return 'stamps' in last ? last : { ...last, stamps: [] };
+  const { departed } = last as { departed: object };
+  // Before schema 17 without stamps; before schema 33 (MS-09) nobody died in a fight.
+  return { stamps: [], ...last, departed: { fight: 0, ...departed } };
+}
+
+/** The garden's insects (schema 32, MS-08). */
+function preyOf({ prey }: Expected): unknown {
+  // Before schema 33 (MS-09) no ant had touched an insect.
+  const whole = { vigour: 1, tiredMs: 0, harm: 0, strain: 0, hurts: 0, escapes: 0, bolting: false };
+  return prey ? { ...prey, items: prey.items.map((item) => ({ ...whole, ...item })) } : null;
 }
 
 /** The chronicle; before schema 19 (M2-07c) it had no story, days or counts. */
@@ -433,14 +444,19 @@ describe('golden saves', () => {
             crew: expected.directives.crew ?? null,
             shift: expected.directives.shift ?? null,
             // From schema 30 (MS-05), where it was one rally.
-            squads: expected.directives.squads ?? [],
+            // Before schema 33 (MS-09) no squad hunted and nobody was hurt.
+            squads: (expected.directives.squads ?? []).map((squad) => ({
+              ...{ prey: null, sent: squad.ants.length, attacking: false, waitedMs: 0 },
+              ...squad,
+            })),
+            hurt: expected.directives.hurt ?? [],
           }
         : null,
     );
     expect(game.world.marks).toEqual(expected.marks ?? null);
     expect(game.world.weather ?? null).toEqual(expected.weather ?? null);
     expect(game.world.day ?? null).toEqual(expected.day ?? null);
-    expect(game.world.prey).toEqual(expected.prey ?? null);
+    expect(game.world.prey).toEqual(preyOf(expected));
     expect(game.chronicle).toEqual(chronicleOf(expected));
     // The colony's stamps (schema 17, M2-07); before them none, the journal begins on loading.
     // Its observations (schema 18, M2-07b); before them none, the first are dealt on loading.

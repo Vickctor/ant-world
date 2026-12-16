@@ -276,7 +276,8 @@ export class Simulation {
       hasher.add(state.marks);
     }
     // Only where there are any, as with the shift (MS-05b).
-    if (state.squads && state.squads.list.length > 0) hasher.add(state.squads);
+    if (state.squads && state.squads.list.length + state.squads.resting > 0)
+      hasher.add(state.squads);
     hashPrey(hasher, state);
     hashDigging(hasher, state);
     if (state.weather) {

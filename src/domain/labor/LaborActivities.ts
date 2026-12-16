@@ -24,6 +24,7 @@ import {
   STEP_FEED,
   STEP_FEED_QUEEN,
   STEP_FETCH_BROOD,
+  STEP_FIGHT,
   STEP_FILL,
   STEP_LEAVE,
   STEP_PATROL,
@@ -32,6 +33,8 @@ import {
   STEP_PLACE_APHID,
   STEP_PLACE_BARN_SOIL,
   STEP_RETURN,
+  STEP_SEIZE,
+  STEP_STALK,
   STEP_TAKE,
   STEP_TAKE_BARN_SOIL,
   STEP_TEND,
@@ -99,6 +102,8 @@ export class LaborActivities implements AntActivities {
       kind === 'dozing' ||
       kind === 'scouting' ||
       kind === 'rallying' ||
+      kind === 'hunting' ||
+      kind === 'fighting' ||
       agents.task[i] === TASK_CLEAN ||
       agents.task[i] === TASK_NURSE
     ) {
@@ -174,4 +179,7 @@ const KIND_OF_STEP: Readonly<Partial<Record<number, ActivityKind>>> = {
   [STEP_CARRY_BARN_SOIL]: 'carryingBarnSoil',
   [STEP_PLACE_BARN_SOIL]: 'buildingBarn',
   [STEP_TO_RALLY]: 'rallying',
+  [STEP_STALK]: 'hunting',
+  [STEP_SEIZE]: 'hunting',
+  [STEP_FIGHT]: 'fighting',
 };

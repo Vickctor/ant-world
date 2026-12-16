@@ -5,9 +5,11 @@ import { COLONY_WANDER } from '@content/balance/colony';
 import { DAY_BALANCE } from '@content/balance/day';
 import { DIRECTIVES_BALANCE } from '@content/balance/directives';
 import { FOOD_BALANCE } from '@content/balance/food';
+import { HUNT_BALANCE } from '@content/balance/hunt';
 import { LABOR_BALANCE } from '@content/balance/labor';
 import { NAVIGATION } from '@content/balance/navigation';
 import { NOTES_BALANCE } from '@content/balance/notes';
+import { PREY_BALANCE } from '@content/balance/prey';
 import { WEATHER_BALANCE } from '@content/balance/weather';
 import { NEST_SLICE } from '@content/blueprints/nestSlice';
 import { Locomotion } from '@domain/agents/Locomotion';
@@ -17,7 +19,6 @@ import type { NeedsEvaluator } from '@domain/colony/NeedsEvaluator';
 import type { Rng } from '@domain/core/Rng';
 import { AgentLabor } from '@domain/labor/AgentLabor';
 import { AntAgents } from '@domain/labor/AntAgents';
-import type { BrainContext } from '@domain/labor/brain/BrainContext';
 import type { LaborPlaces } from '@domain/labor/brain/LaborPlaces';
 import { Pantry } from '@domain/labor/brain/Pantry';
 import { ColonyLabor, type SavedLabor } from '@domain/labor/ColonyLabor';
@@ -54,6 +55,7 @@ import type { SurfaceFood } from '@domain/world/SurfaceFood';
 import type { SurfaceNav } from '@domain/world/SurfaceNav';
 import type { Zone } from '@domain/world/Zone';
 import { type AwayLabor, type AwayLaborInput, createAwayLabor } from './awayLabor';
+import { brainContext } from './brainContext';
 import { gardenAphidMove } from './gardenAphidMove';
 import { joinGraphs, type LaborGraphs, seatsOf } from './laborGraphs';
 import { colonyPlaces, type GrowingPlaces } from './laborPlaces';
@@ -342,6 +344,8 @@ function colonyBrain(
       workerPauseMs: COLONY_WANDER.worker.pauseMs,
       dozeMs: DAY_BALANCE.dozeMs,
       queenPauseMs: COLONY_WANDER.queen.pauseMs,
+      hunt: HUNT_BALANCE,
+      preyRadiusMm: PREY_BALANCE.bodyRadiusMm,
     },
     rng: input.rng,
     aphidMove: gardenAphidMove(),
@@ -371,30 +375,5 @@ function newcomerPlacer(
         : COLONY_WANDER.worker.speedMmPerS;
     moves.speed[i] = pace[0] + (pace[1] - pace[0]) * rng.float();
     brain.start(i);
-  };
-}
-
-/** The brain's view of the world, filled in place before every tick. */
-function brainContext(input: ColonyLaborInput): BrainContext {
-  return {
-    colony: input.colony,
-    food: input.food,
-    aphids: input.aphids,
-    shares: input.shares,
-    marks: input.marks,
-    squads: null,
-    sheltering: false,
-    outsideShare: 1,
-    rally: false,
-    digging: false,
-    help: null,
-    resting: false,
-    pace: 1,
-    events: { emit: () => {} },
-    tick: 0,
-    simMs: 0,
-    dtMs: 0,
-    bioMs: 0,
-    dtBio: 0,
   };
 }

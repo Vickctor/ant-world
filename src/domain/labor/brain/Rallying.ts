@@ -7,6 +7,7 @@ import type { BrainContext } from './BrainContext';
 import type { BrainKit } from './BrainKit';
 import type { Errand } from './Errand';
 import type { Foraging } from './Foraging';
+import type { Hunting } from './Hunting';
 import type { SurfaceCells } from './LaborPlaces';
 import { onDuty } from './onDuty';
 
@@ -14,13 +15,14 @@ import { onDuty } from './onDuty';
  * A squad's ant on duty (MS-05b, ADR-0064). Sent for food, it goes for it while there is a
  * place free around it, again and again, and otherwise walks about the place and looks again;
  * the trips are the foragers' own (`Foraging`), on the same job. Sent to a place, it stays in
- * its circle and guards it. When the squad rests, or is no more, it goes home.
+ * its circle and guards it. Sent after a living insect, it hunts (`Hunting`, MS-09). When the squad rests, or is no more, it goes home.
  */
 export class Rallying implements Errand {
   readonly steps = [STEP_TO_RALLY] as const;
   readonly #kit: BrainKit;
   readonly #planner: DemandPlanner;
   readonly #foraging: Foraging;
+  readonly #hunting: Hunting;
   readonly #surface: SurfaceCells;
   readonly #waitMs: readonly [number, number];
 
@@ -28,12 +30,14 @@ export class Rallying implements Errand {
     readonly kit: BrainKit;
     readonly planner: DemandPlanner;
     readonly foraging: Foraging;
+    readonly hunting: Hunting;
     readonly surface: SurfaceCells;
     readonly waitMs: readonly [number, number];
   }) {
     this.#kit = parts.kit;
     this.#planner = parts.planner;
     this.#foraging = parts.foraging;
+    this.#hunting = parts.hunting;
     this.#surface = parts.surface;
     this.#waitMs = parts.waitMs;
   }
@@ -46,8 +50,10 @@ export class Rallying implements Errand {
   /** Sends ant `i` for its squad's food, or to the place; false when it found no way there. */
   setOut(i: number, ctx: BrainContext): boolean {
     const { agents } = this.#kit;
-    const order = onDuty(agents.ids[i] ?? 0, ctx)?.order;
-    if (!order) return false;
+    const squad = onDuty(agents.ids[i] ?? 0, ctx);
+    if (!squad) return false;
+    const { order } = squad;
+    if (order.prey !== null && this.#hunting.setOut(i, squad, ctx)) return true;
     agents.task[i] = TASK_RALLY;
     const item = order.item === null ? null : ctx.food.byId(order.item);
     if (!(item && usable(item, ctx) && this.#claim(i, item, ctx))) this.#toPlace(i, order);

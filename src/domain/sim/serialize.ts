@@ -39,14 +39,7 @@ export function serialize(state: SimState, scheduler: SystemScheduler, pendingMs
       day: state.day ? state.day.save() : null,
       prey: state.prey ? state.prey.save() : null,
     },
-    directives: state.shares
-      ? {
-          workShares: state.shares.ratio(),
-          crew: state.shares.crew(),
-          shift: state.temporary?.data() ?? null,
-          squads: state.squads?.data() ?? [],
-        }
-      : null,
+    directives: saveDirectives(state),
     chronicle: state.chronicle.data(),
     progress: state.progress
       ? {
@@ -54,6 +47,18 @@ export function serialize(state: SimState, scheduler: SystemScheduler, pendingMs
           observations: state.observations?.data() ?? NO_OBSERVATIONS,
         }
       : null,
+  };
+}
+
+/** What the player asked of the colony: the split, a note's shift, the squads. */
+function saveDirectives({ shares, temporary, squads }: SimState): SaveGame['directives'] {
+  if (!shares) return null;
+  return {
+    workShares: shares.ratio(),
+    crew: shares.crew(),
+    shift: temporary?.data() ?? null,
+    squads: squads?.data() ?? [],
+    hurt: squads?.hurtAnts() ?? [],
   };
 }
 

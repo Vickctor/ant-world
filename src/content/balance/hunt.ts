@@ -1,0 +1,57 @@
+/**
+ * Hunting (MS-09, ADR-0066): how a squad overcomes a living insect. Times are motion time; the
+ * strengths and rates are the game's own (no source measures them for Lasius niger), set so that
+ * the number of ants sent is a real choice. The owner's decisions are in the ADR.
+ */
+export const HUNT_BALANCE = {
+  /**
+   * Per kind: `need` ants of the usual size overcome it in `killMs`; with fewer it takes longer,
+   * costs more and it more easily tears itself free. `danger`: the ants it costs in a fight of
+   * that length with just enough of them. `slip`: how easily it gets away. `tireMs`: how long it
+   * can run before it is worn out.
+   */
+  kinds: {
+    /** Hard-shelled and fast, with strong jaws. */
+    beetle: { need: 12, killMs: 45_000, danger: 0.85, slip: 2.2, tireMs: 7_000 },
+    /** Soft, slow, but it sprays a stinking fluid. */
+    nymph: { need: 9, killMs: 40_000, danger: 0.65, slip: 2.2, tireMs: 25_000 },
+    /**
+     * Easy to drive off the aphids, hard to kill: it bleeds a sticky, bitter fluid when seized
+     * (reflex bleeding), so it soon gets away from a few ants.
+     */
+    larva: { need: 18, killMs: 60_000, danger: 1.2, slip: 5, tireMs: 20_000 },
+    /** Soft and slow; it thrashes about. */
+    caterpillar: { need: 8, killMs: 40_000, danger: 0.55, slip: 2.2, tireMs: 30_000 },
+  },
+  /** With this many times the ants it needs, an insect no longer gets away. */
+  holdAt: 1.15,
+  /** A weak squad is in at most this many times the danger. */
+  mostDanger: 4,
+  /** An insect let alone is whole again after this long. */
+  recoverMs: 10 * 60_000,
+  /** It loses a piece when it tears itself free with less than this strength left. */
+  tornBelow: 0.5,
+  /** That piece is this share of its meat. */
+  tornShare: 0.25,
+  /** The squad gathers on a ring this far from the insect, and sets on it together… */
+  stalkMm: 24,
+  /** …once this share of it is within `nearMm`, or the first have waited this long. */
+  nearMm: 60,
+  nearShare: 0.75,
+  mostWaitMs: 90_000,
+  /** An ant seizes the insect from this close to its body (mm). */
+  reachMm: 1.2,
+  /** How long an ant holds on before it looks whether the insect is still there. */
+  holdMs: 600,
+  /** The squad gives up by itself when this share of it is lost (the owner's choice)… */
+  giveUpShare: 1 / 3,
+  /** …and draws back this far towards the nest. */
+  retreatMm: 60,
+  /** Where nobody dies, a hurt ant rests this long in the nest (garden time). */
+  healMs: 2 * 3_600_000,
+  /**
+   * The estimate shown beside the slider: the ants sent against those needed, up to which it is
+   * called hopeless, risky or a good chance; above it is sure.
+   */
+  odds: { few: 0.6, risky: 0.9, good: 1.3 },
+} as const;

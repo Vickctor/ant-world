@@ -1,6 +1,7 @@
 import type { CommandHandlers } from '../sim/CommandHandler';
 import { isFoodKind } from './FoodItem';
 import { FOOD_IDS_PER_SLOT, type FoodSpawner } from './FoodSpawner';
+import type { SurfaceFood } from './SurfaceFood';
 
 /**
  * Handlers of the garden's food commands. A debug drop takes a spare id of the slot that is
@@ -12,13 +13,6 @@ export function foodCommandHandlers(
   spawner: FoodSpawner,
   slotMs: number,
 ): Pick<CommandHandlers, 'DebugDropFood'> {
-  const spareId = (worldMs: number, has: (id: number) => boolean): number => {
-    const base = Math.floor(worldMs / slotMs) * FOOD_IDS_PER_SLOT;
-    for (let k = 1; k < FOOD_IDS_PER_SLOT; k++) {
-      if (!has(base + k)) return base + k;
-    }
-    return -1;
-  };
   return {
     DebugDropFood: {
       validate(state, command) {
@@ -26,14 +20,13 @@ export function foodCommandHandlers(
         const food = state.food;
         // Before the first step the garden's clock has not started.
         if (!food || state.clock.tick === 0) return 'no-change';
-        const free = spareId(state.clock.worldMs, (id) => food.byId(id) !== null);
-        return free < 0 ? 'no-change' : null;
+        return spareFoodId(food, state.clock.worldMs, slotMs) < 0 ? 'no-change' : null;
       },
       apply(state, command, events) {
         const food = state.food;
         if (!food) return;
         const now = state.clock.worldMs;
-        const id = spareId(now, (candidate) => food.byId(candidate) !== null);
+        const id = spareFoodId(food, now, slotMs);
         const item = spawner.drop(command.kind, id, now, state.rng.stream('debug'));
         if (!item) return;
         food.add(item);
@@ -41,6 +34,15 @@ export function foodCommandHandlers(
       },
     },
   };
+}
+
+/** A spare id of the food slot open at garden time `worldMs`, or −1; its own piece takes the first. */
+export function spareFoodId(food: SurfaceFood, worldMs: number, slotMs: number): number {
+  const base = Math.floor(worldMs / slotMs) * FOOD_IDS_PER_SLOT;
+  for (let k = 1; k < FOOD_IDS_PER_SLOT; k++) {
+    if (!food.byId(base + k)) return base + k;
+  }
+  return -1;
 }
 
 /** Where there is no garden (the measurement scene): nothing to drop food on. */

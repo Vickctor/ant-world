@@ -14,6 +14,7 @@ export const CHRONICLE_KINDS = [
   'queenAgeing',
   'stamp',
   'feast',
+  'hunt',
   'peak',
   'rain',
   'drought',

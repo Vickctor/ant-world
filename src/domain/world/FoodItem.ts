@@ -1,9 +1,20 @@
 import type { Hashable, StateHasher } from '../core/StateHasher';
 
-export const FOOD_KINDS = ['honeydew', 'insect', 'seeds', 'biscuit', 'apple', 'water'] as const;
+export const FOOD_KINDS = [
+  'honeydew',
+  'insect',
+  'seeds',
+  'biscuit',
+  'apple',
+  'water',
+  'preyBeetle',
+  'preyNymph',
+  'preyLarva',
+  'preyCaterpillar',
+] as const;
 /**
  * What lies in the garden (docs/PLAN.md "Élelem és források"); `water` is a rain drop (M1-09),
- * drunk like honeydew.
+ * drunk like honeydew; the last four are insects a squad killed (MS-09).
  */
 export type FoodKind = (typeof FOOD_KINDS)[number];
 
