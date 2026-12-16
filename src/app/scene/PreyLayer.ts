@@ -1,4 +1,6 @@
+import type { FoeController } from '@application/controllers/FoeController';
 import type { PreyController } from '@application/controllers/PreyController';
+import type { ScreenAnchor } from '@application/ScreenAnchor';
 import type { SnapshotBuffer } from '@application/SnapshotBuffer';
 import { SNAPSHOT_POSE_FLOATS } from '@domain/sim/RenderSnapshot';
 import { REGION_SURFACE } from '@domain/world/Region';
@@ -45,6 +47,7 @@ export class PreyLayer {
   readonly object = new Group();
   readonly #snapshots: SnapshotBuffer;
   readonly #picked: PreyController;
+  readonly #foes: FoeController | null;
   readonly #crowds: readonly RegionCrowd[];
   readonly #ring = new SelectionHighlight();
   readonly #position = new Vector3();
@@ -66,9 +69,11 @@ export class PreyLayer {
     snapshots: SnapshotBuffer,
     picked: PreyController,
     lod: CrowdLodOptions,
+    foes: FoeController | null = null,
   ) {
     this.#snapshots = snapshots;
     this.#picked = picked;
+    this.#foes = foes;
     this.#crowds = PREY_ASSETS.map(
       (id, kind) =>
         new RegionCrowd(loader, id, colors, {
@@ -108,6 +113,33 @@ export class PreyLayer {
     this.#showRing(dt);
   }
 
+  /** Per frame, once the camera stands: the marks' places on the screen; none without a camera. */
+  placeSigns(camera: PerspectiveCamera | null, heightPx: number): void {
+    if (!this.#foes) return;
+    camera?.updateMatrixWorld();
+    this.#placeSign(this.#foes.marked, camera, heightPx);
+    this.#placeSign(this.#foes.pointed, camera, heightPx);
+  }
+
+  #placeSign(anchor: ScreenAnchor, camera: PerspectiveCamera | null, heightPx: number): void {
+    if (!camera || anchor.id === null || this.#drawnAt(anchor.id) < 0) {
+      anchor.hide();
+      return;
+    }
+    const { x, y, z } = this.#position.project(camera);
+    if (z > 1) anchor.hide();
+    else anchor.place(((x + 1) * heightPx * camera.aspect) / 2, ((1 - y) * heightPx) / 2);
+  }
+
+  /** The drawn pose of insect `id` into the scratch; its scale, or −1 when it is not drawn. */
+  #drawnAt(id: number): number {
+    for (const crowd of this.#crowds) {
+      const scale = crowd.poseOf(id, this.#position, this.#quaternion);
+      if (scale >= 0) return scale;
+    }
+    return -1;
+  }
+
   /** Moves the garden's camera to the insect the player asked to see (MS-11), once. */
   lead(rig: GardenCameraRig, dt: number): void {
     const id = this.#picked.toShow;
@@ -142,13 +174,7 @@ export class PreyLayer {
 
   #showRing(dt: number): void {
     const id = this.#picked.opened;
-    let scale = -1;
-    if (id !== null) {
-      for (const crowd of this.#crowds) {
-        scale = crowd.poseOf(id, this.#position, this.#quaternion);
-        if (scale >= 0) break;
-      }
-    }
+    const scale = id === null ? -1 : this.#drawnAt(id);
     if (scale < 0) this.#ring.hide();
     else this.#ring.show(this.#position, this.#quaternion, scale, dt);
   }

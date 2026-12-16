@@ -1,4 +1,5 @@
 import { MS_PER_HOUR } from '@domain/core/units';
+import type { FoeRank } from '@domain/hunt/HuntBalance';
 import type { PreyKind } from '@domain/prey/PreyBalance';
 import type { PreyController } from '../controllers/PreyController';
 import type { PreyDoing } from '../preyInfo';
@@ -9,6 +10,8 @@ import { Presenter } from './Presenter';
 export interface PreyCardModel {
   readonly id: number;
   readonly kind: PreyKind;
+  /** How tough an opponent it is. */
+  readonly rank: FoeRank;
   readonly doing: PreyDoing;
   /** Garden hours until it leaves, rounded up; 0: within half an hour. */
   readonly leavesInHours: number;
@@ -25,12 +28,18 @@ const SOON_MS = MS_PER_HOUR / 2;
 export class PreyPresenter extends Presenter<PreyViewModel> {
   readonly #port: SimulationPort;
   readonly #controller: PreyController;
+  readonly #rankOf: (kind: PreyKind) => FoeRank;
   readonly #stop: () => void;
 
-  constructor(port: SimulationPort, controller: PreyController) {
+  constructor(
+    port: SimulationPort,
+    controller: PreyController,
+    rankOf: (kind: PreyKind) => FoeRank,
+  ) {
     super(NONE);
     this.#port = port;
     this.#controller = controller;
+    this.#rankOf = rankOf;
     this.#stop = controller.onChange(() => this.refresh());
   }
 
@@ -48,6 +57,6 @@ export class PreyPresenter extends Presenter<PreyViewModel> {
     if (old?.id === id && old.doing === doing && old.leavesInHours === leavesInHours) {
       return previous;
     }
-    return { card: { id: prey.id, kind, doing, leavesInHours } };
+    return { card: { id: prey.id, kind, rank: this.#rankOf(kind), doing, leavesInHours } };
   }
 }

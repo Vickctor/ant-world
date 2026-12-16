@@ -1,3 +1,4 @@
+import type { FoeController } from '@application/controllers/FoeController';
 import type { PreyController } from '@application/controllers/PreyController';
 import type { SelectionController } from '@application/controllers/SelectionController';
 import type { DiggingInfo } from '@application/diggingInfo';
@@ -96,6 +97,8 @@ export interface ClimateSources {
 export interface PreySources {
   readonly snapshots: SnapshotBuffer;
   readonly picked: PreyController;
+  /** The marks over the insects clicked and pointed at. */
+  readonly foes?: FoeController;
 }
 
 /**
@@ -163,7 +166,7 @@ export class GameScene {
       haze: [GARDEN_HAZE.r, GARDEN_HAZE.g, GARDEN_HAZE.b],
     });
     this.#prey = prey
-      ? new PreyLayer(loader, this.#antColors, prey.snapshots, prey.picked, CROWD_LOD)
+      ? new PreyLayer(loader, this.#antColors, prey.snapshots, prey.picked, CROWD_LOD, prey.foes)
       : null;
     if (this.#prey) this.#garden.object.add(this.#prey.object);
     const crowds = [this.#sliceAnts, this.#sliceQueen];
@@ -293,6 +296,7 @@ export class GameScene {
     this.#selection.update(dt);
     if (garden) this.#prey?.lead(this.#gardenRig, dt);
     this.#switcher.apply();
+    this.#prey?.placeSigns(garden ? this.root.camera : null, this.#heightPx);
     this.#foodPollS += dt;
     if (this.#foodPollS >= FOOD_POLL_S) {
       this.#foodPollS = 0;

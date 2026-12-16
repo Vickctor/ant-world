@@ -17,6 +17,7 @@ const SQUAD: SquadInfo = {
   radiusMm: 25,
   food: null,
   prey: null,
+  preyId: null,
   attacking: false,
   members: [7, 8, 9],
   arrived: 1,

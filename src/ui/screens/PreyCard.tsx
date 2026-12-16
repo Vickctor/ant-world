@@ -2,6 +2,7 @@ import type { PreyController } from '@application/controllers/PreyController';
 import type { PreyViewModel } from '@application/presenters/PreyPresenter';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
 import { useCallback } from 'react';
+import { FoeJaws } from '../components/FoeJaws';
 import { useKey } from '../hooks/useKey';
 import { useViewModel } from '../hooks/useViewModel';
 import { formatInteger } from '../i18n/format';
@@ -25,7 +26,7 @@ export function PreyCard({ card: source, controller, onHunt }: PreyCardProps) {
   const close = useCallback(() => controller.close(), [controller]);
   useKey('Escape', card ? close : null);
   if (!card) return null;
-  const { id, kind, doing, leavesInHours } = card;
+  const { id, kind, rank, doing, leavesInHours } = card;
   return (
     <section
       className={styles.card}
@@ -45,6 +46,12 @@ export function PreyCard({ card: source, controller, onHunt }: PreyCardProps) {
       <h2 className={styles.name}>{t(`prey.name.${kind}`)}</h2>
       <p className={styles.about}>{t(`prey.about.${kind}`)}</p>
       <dl className={styles.facts}>
+        <div className={styles.fact}>
+          <dt>{t('prey.foe')}</dt>
+          <dd data-testid="prey-card-rank" data-rank={rank}>
+            <FoeJaws rank={rank} /> {t(`prey.rank.${rank}`)}
+          </dd>
+        </div>
         <div className={styles.fact}>
           <dt>{t('prey.now')}</dt>
           <dd data-testid="prey-card-doing">{t(`prey.doing.${doing}`)}</dd>

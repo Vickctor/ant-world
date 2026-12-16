@@ -24,7 +24,11 @@ export function gameView(game: GameContainer, backend: RenderBackend): GameView 
     nest: game.world.nest,
     ants: game.snapshots,
     antBlend: game.snapshotBlend,
-    prey: { snapshots: game.prey.snapshots, picked: game.prey.controller },
+    prey: {
+      snapshots: game.prey.snapshots,
+      picked: game.prey.controller,
+      foes: game.foes.controller,
+    },
     food: () => game.port.query(FOOD_QUERY),
     sight: () => game.port.query(SIGHT_QUERY),
     aphids: () => game.port.query(APHIDS_QUERY),

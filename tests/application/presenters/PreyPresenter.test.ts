@@ -14,11 +14,17 @@ describe('the insect card', () => {
   it('opens on the picked insect, in whole hours, and closes', () => {
     const answers: { Prey: PreyInfo | null } = { Prey: prey() };
     const controller = new PreyController();
-    const presenter = new PreyPresenter(fakePort(answers), controller);
+    const presenter = new PreyPresenter(fakePort(answers), controller, () => 'easy');
     expect(presenter.getSnapshot().card).toBeNull();
     controller.open(48);
     const first = presenter.getSnapshot();
-    expect(first.card).toEqual({ id: 48, kind: 'nymph', doing: 'walking', leavesInHours: 2 });
+    expect(first.card).toEqual({
+      id: 48,
+      kind: 'nymph',
+      rank: 'easy',
+      doing: 'walking',
+      leavesInHours: 2,
+    });
     // The same model while nothing it shows changes.
     answers.Prey = prey({ leftMs: 1.3 * HOUR });
     presenter.refresh();
@@ -33,7 +39,7 @@ describe('the insect card', () => {
   it('closes when the insect has left the garden', () => {
     const answers: { Prey: PreyInfo | null } = { Prey: prey() };
     const controller = new PreyController();
-    const presenter = new PreyPresenter(fakePort(answers), controller);
+    const presenter = new PreyPresenter(fakePort(answers), controller, () => 'easy');
     controller.open(48);
     answers.Prey = null;
     presenter.refresh();

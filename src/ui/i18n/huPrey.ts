@@ -18,6 +18,26 @@ export const HU_PREY = {
       'A magányos hangyákra vadászik. Néhány hangyától nem ijed meg, egy nagy csapattól igen.',
   },
   now: 'Most',
+  foe: 'Ellenfélnek',
+  rank: { easy: 'könnyű', medium: 'közepes', hard: 'nehéz', fearsome: 'félelmetes' },
+  /** Over the insect clicked, beside its one to four jaws. */
+  nickname: {
+    easy: 'Könnyű falat',
+    medium: 'Kemény dió',
+    hard: 'Keserű ellenfél',
+    fearsome: 'A kert réme',
+  },
+  /** Over the insect the selected squad points at. */
+  odds: {
+    squad: '{slot}. osztag · {count} hangya',
+    few: 'Szinte esélytelen',
+    risky: 'Kockázatos, könnyen rajtaveszthettek',
+    good: 'Jó eséllyel legyőzhető',
+    sure: 'Biztos győzelem',
+    spiderGood: 'Jó eséllyel elűzhető',
+    spiderSure: 'Biztosan elűzitek',
+    advice: 'Legalább {count} hangya kellene a jó esélyhez.',
+  },
   doing: {
     walking: 'sétál',
     resting: 'pihen',

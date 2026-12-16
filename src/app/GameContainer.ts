@@ -63,6 +63,7 @@ export class GameContainer {
   readonly work: ColonyWork;
   /** The living insects' poses for the 3D view (MS-08), the one clicked and its card. */
   readonly prey: Presenters['prey'] & Pick<PreyParts, 'snapshots'>;
+  readonly foes: Presenters['foes'];
   /** Pause and the speeds on the HUD (MS-01). */
   readonly speed: SpeedPresenter;
   /** The ants' poses for the 3D view: the last two snapshots. */
@@ -144,6 +145,7 @@ export class GameContainer {
     this.antCard = presenters.antCard;
     this.chamber = presenters.chamber;
     this.prey = { ...presenters.prey, snapshots: prey.snapshots };
+    this.foes = presenters.foes;
     this.directives = presenters.directives;
     this.directivesPresenter = presenters.directivesPresenter;
     this.digging = presenters.digging;

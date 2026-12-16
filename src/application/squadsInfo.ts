@@ -22,6 +22,7 @@ export interface SquadInfo {
   readonly food: FoodKind | null;
   /** The living insect it hunts (MS-09), and whether it has set on it; null and false if none. */
   readonly prey: PreyKind | null;
+  readonly preyId: number | null;
   readonly attacking: boolean;
   /** Its ants' ids; the same array while they are the same. */
   readonly members: readonly number[];
@@ -90,6 +91,7 @@ export class SquadAnswers {
       radiusMm,
       food: item === null ? null : (this.#simulation.food?.byId(item)?.kind ?? null),
       prey: prey === null ? null : (this.#simulation.prey?.byId(prey)?.kind ?? null),
+      preyId: prey,
       attacking: squad.attacking,
       members,
       arrived: this.#there.get(squad.slot) ?? 0,
