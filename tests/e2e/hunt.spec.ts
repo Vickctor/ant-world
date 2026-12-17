@@ -14,7 +14,7 @@ test('hunts an insect from its card', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await startAt(page, '2026-07-01T10:00:00Z');
-  await openColony(page, '/?backend=webgl2&seed=5&ants=120&debug');
+  await openColony(page, '/?backend=webgl2&seed=5&ants=120&debug&nest=ready');
   // Clear weather: in rain the squad would stay in the nest. Slow ones: they are easy to click.
   await page.getByTestId('debug-weather-clear').evaluate((b) => (b as HTMLElement).click());
   for (let k = 0; k < 10; k++) {
@@ -54,7 +54,7 @@ test('hunts an insect from its card', async ({ page }) => {
 test("tells the selected squad's chances over an insect", async ({ page }) => {
   test.setTimeout(300_000);
   await startAt(page, '2026-07-01T10:00:00Z');
-  await openColony(page, '/?backend=webgl2&seed=5&ants=120&debug');
+  await openColony(page, '/?backend=webgl2&seed=5&ants=120&debug&nest=ready');
   await page.getByTestId('debug-weather-clear').evaluate((b) => (b as HTMLElement).click());
   for (let k = 0; k < 10; k++) {
     await page.getByTestId('debug-prey-nymph').evaluate((b) => (b as HTMLElement).click());
@@ -108,7 +108,7 @@ test("tells the selected squad's chances over an insect", async ({ page }) => {
 test('sends a standing squad from the card, and follows the hunt', async ({ page }) => {
   test.setTimeout(300_000);
   await startAt(page, '2026-07-01T10:00:00Z');
-  await openColony(page, '/?backend=webgl2&seed=5&ants=120&debug');
+  await openColony(page, '/?backend=webgl2&seed=5&ants=120&debug&nest=ready');
   await page.getByTestId('debug-weather-clear').evaluate((b) => (b as HTMLElement).click());
   for (let k = 0; k < 10; k++) {
     await page.getByTestId('debug-prey-nymph').evaluate((b) => (b as HTMLElement).click());

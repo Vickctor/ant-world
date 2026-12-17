@@ -10,7 +10,7 @@ test('assigns guards, marks a post for them, and calls them into a squad', async
   test.setTimeout(300_000);
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  await openColony(page, '/?backend=webgl2&seed=5&ants=60&debug');
+  await openColony(page, '/?backend=webgl2&seed=5&ants=60&debug&nest=ready');
   await page.getByTestId('debug-weather-clear').evaluate((b) => (b as HTMLElement).click());
   await page.getByTestId('debug-panel').evaluate((panel) => {
     (panel as HTMLElement).style.display = 'none';

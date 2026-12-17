@@ -14,7 +14,11 @@ test('the panel splits the work and marks the garden', async ({ page }) => {
   page.on('console', (message) => {
     if (message.type() === 'error') errors.push(message.text());
   });
-  await openColony(page, '/?backend=webgl2&seed=5');
+  // The ready dug nest's colony (M3-04): one in fresh soil puts its spare workers to digging.
+  await openColony(page, '/?backend=webgl2&seed=5&nest=ready&debug');
+  await page.getByTestId('debug-panel').evaluate((panel) => {
+    (panel as HTMLElement).style.display = 'none';
+  });
   await expect(page.getByTestId('view-switch')).toHaveAttribute('data-view', 'garden', {
     timeout: 20_000,
   });
