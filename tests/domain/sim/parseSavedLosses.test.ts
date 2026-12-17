@@ -186,6 +186,7 @@ describe('parseSaveGame: an ant’s story (schema 14)', () => {
       milkings: 1,
       feedings: 0,
       cleanings: 9,
+      pellets: 5,
       outsideMs: 123_456.5,
       firstOutAt: -10,
       firstLoadAt: 0,

@@ -14,6 +14,7 @@ import {
   carriedFood,
   TASK_CLEAN,
 } from '../AntAgents';
+import type { DigSite } from '../brain/Digging';
 import type { LaborPlaces, SurfaceCells } from '../brain/LaborPlaces';
 import type { ColonyLabor } from '../ColonyLabor';
 import type { Job } from '../JobBoard';
@@ -34,6 +35,8 @@ export interface ReseaterParts {
   readonly entrance: Spot;
   /** The game's `npc` stream: where on its way each ant stands. */
   readonly rng: Rng;
+  /** Where the diggers dig (M3-03); null where nobody digs. */
+  readonly dig?: DigSite | null;
 }
 
 /** The ants per work after a catch-up: the time-away labour's last step. */
@@ -99,6 +102,10 @@ export class AgentReseater {
     for (let j = 0; j < jobs.length; j++) {
       const job = jobs[j];
       const n = Math.round(roster.onJob(j));
+      if (job?.kind === 'dig') {
+        this.#digging(plan, n);
+        continue;
+      }
       const spot = job && n > 0 ? this.#spotOf(job, food) : null;
       // The tenders stand at their plant, the others anywhere on their way.
       if (spot) this.#along(plan, n, spot, job?.kind === 'tendAphids' ? 1 : 0);
@@ -106,6 +113,20 @@ export class AgentReseater {
     const { patrol, near } = this.#parts.places;
     this.#looking(plan, roster.counts.scouts, patrol);
     this.#looking(plan, roster.counts.searchers, near?.cells ?? patrol);
+  }
+
+  /**
+   * About `n` diggers at the front (M3-03), each by a voxel of it, best first, as the walking
+   * ones take one each; they decide afresh, and dig on.
+   */
+  #digging(plan: ReseatPlan, n: number): void {
+    const site = this.#parts.dig ?? null;
+    const count = site ? site.frontCount : 0;
+    if (!site || count === 0) return;
+    for (let k = 0; k < n; k++) {
+      const stand = site.stand(site.front(k % count));
+      if (stand >= 0) this.#put(plan, REGION_NEST, stand);
+    }
   }
 
   /** About `n` workers looking for food, each at one of the waypoints `cells`. */

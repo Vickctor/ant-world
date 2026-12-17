@@ -92,7 +92,7 @@ describe('the game speed on the HUD', () => {
     expect(playing(() => Object.assign(now, { note: 1 }))).toEqual([1, 'note']);
     expect(playing(() => Object.assign(now, { note: null }))).toEqual([20, null]);
     expect(playing(() => Object.assign(now, { room: true }))).toEqual([1, 'room']);
-    expect(playing(() => emit({ type: 'DigMarkDone' }))).toEqual([1, 'dug']);
+    expect(playing(() => emit({ type: 'DigMarkDone', purpose: 'brood' }))).toEqual([1, 'dug']);
     // Better, then urgent again: news again.
     expect(playing(() => Object.assign(now, { water: 'fine' }))).toEqual([20, null]);
     expect(playing(() => Object.assign(now, { water: 'urgent' }))).toEqual([1, 'gauge']);

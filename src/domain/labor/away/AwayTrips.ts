@@ -19,6 +19,11 @@ export interface TripBalance {
   /** Picking a load of waste up and dropping it on the midden (ms). */
   readonly pickMs: number;
   readonly dumpMs: number;
+  /** Loosening a pellet at the front, and dropping it on the mound (ms, M3-03). */
+  readonly digMs: number;
+  readonly dropMs: number;
+  /** How far from the entrance the pellets fall, on average (mm). */
+  readonly moundMm: number;
 }
 
 /**
@@ -72,6 +77,19 @@ export class AwayTrips {
     return (
       b.pickMs + this.#oneWayMs(way, pace, b.loadedFactor) + b.dumpMs + this.#oneWayMs(way, pace, 1)
     );
+  }
+
+  /**
+   * A pellet from the front `wayMm` into the nest (along its tunnels) out to the mound, and the
+   * walk back (M3-03). The digger holds its place on the job the whole trip, as live.
+   */
+  digMs(wayMm: number, pace: number): number {
+    const b = this.#balance;
+    const way = wayMm + b.moundMm * b.detour;
+    const trip =
+      b.digMs + this.#oneWayMs(way, pace, b.loadedFactor) + b.dropMs + this.#oneWayMs(way, pace, 1);
+    this.holdMs = trip;
+    return trip;
   }
 
   #oneWayMs(wayMm: number, pace: number, factor: number): number {

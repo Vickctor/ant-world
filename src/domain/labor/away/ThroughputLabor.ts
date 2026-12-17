@@ -1,4 +1,5 @@
 import type { WeatherKind } from '../../climate/Weather';
+import type { LifeDeed } from '../../colony/AntLife';
 import type { Colony } from '../../colony/Colony';
 import type { SimState } from '../../sim/SimState';
 import type { SimSystem, SystemContext } from '../../sim/SimSystem';
@@ -215,9 +216,12 @@ export class ThroughputLabor implements SimSystem, AphidTending {
     const haulers = Math.round(counts.of('haul'));
     const tenders = Math.round(counts.of('tendAphids'));
     const cleaners = Math.round(counts.of('cleanNest'));
+    const diggers = Math.round(counts.of('dig'));
     this.#deed('loads', done.loads, 0, haulers, false, step.bioMs);
     this.#deed('milkings', done.milkings, haulers, tenders, false, step.bioMs);
     this.#deed('cleanings', done.cleanings, haulers + tenders, cleaners, false, step.bioMs);
+    const dug = haulers + tenders + cleaners;
+    this.#deed('pellets', done.pellets, dug, diggers, false, step.bioMs);
     this.#deed('feedings', feedings, 0, Math.round(nurses), true, step.bioMs);
     const crew = this.#crew;
     const out = Math.min(crew.count, Math.round(counts.outside));
@@ -227,7 +231,7 @@ export class ThroughputLabor implements SimSystem, AphidTending {
   }
 
   #deed(
-    deed: 'loads' | 'milkings' | 'cleanings' | 'feedings',
+    deed: LifeDeed,
     amount: number,
     first: number,
     count: number,

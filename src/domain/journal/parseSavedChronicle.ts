@@ -11,6 +11,7 @@ import {
   positiveInteger,
   record,
 } from '../sim/saveFields';
+import { CHAMBER_PURPOSES } from '../world/Zone';
 import type { AbsenceLedger, AbsenceRecord, QueenFate } from './AbsenceRecord';
 import type { SavedChronicle } from './Chronicle';
 import { parseStory } from './parseSavedStory';
@@ -62,6 +63,10 @@ function parseAbsence(raw: unknown, path: string): AbsenceRecord {
     ended: flag(a.ended, at('ended')),
     carriedOutMg: amount('carriedOutMg'),
     bodiesCarried: count('bodiesCarried'),
+    dug: list(a.dug, at('dug')).map((purpose, k) =>
+      purpose === null ? null : oneOf(purpose, CHAMBER_PURPOSES, at(`dug.${k}`)),
+    ),
+    soilMm3: amount('soilMm3'),
     stamps: list(a.stamps, at('stamps')).map((id, k) => oneOf(id, STAMP_IDS, at(`stamps.${k}`))),
     before: parseLedger(a.before, at('before')),
     after: parseLedger(a.after, at('after')),

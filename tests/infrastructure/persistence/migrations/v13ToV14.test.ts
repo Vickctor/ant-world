@@ -16,6 +16,7 @@ import { V23_TO_V24 } from '@infrastructure/persistence/migrations/v23ToV24';
 import { V27_TO_V28 } from '@infrastructure/persistence/migrations/v27ToV28';
 import { V38_TO_V39 } from '@infrastructure/persistence/migrations/v38ToV39';
 import { V39_TO_V40 } from '@infrastructure/persistence/migrations/v39ToV40';
+import { V40_TO_V41 } from '@infrastructure/persistence/migrations/v40ToV41';
 import { describe, expect, it } from 'vitest';
 import { runSteps, sampleSave, saveTestSimulation } from '../../../support/saveFixtures';
 import { MATERIALS } from '../../../support/soilFixtures';
@@ -71,9 +72,13 @@ function asVersion13(save: SaveGame): unknown {
 
 /** The upgrades' later additions (M2-08b, M3-02b). */
 const lastSteps = (raw: unknown) =>
-  V39_TO_V40.migrate(V38_TO_V39.migrate(V27_TO_V28.migrate(V23_TO_V24.migrate(raw))));
+  V40_TO_V41.migrate(
+    V39_TO_V40.migrate(V38_TO_V39.migrate(V27_TO_V28.migrate(V23_TO_V24.migrate(raw)))),
+  );
 /** The hardship as schema 14 wrote it: before schema 39 (MS-07) nobody drowned. */
 const { drowned: _, ...V14_HARDSHIP } = NO_HARDSHIP;
+/** The life story as schema 14 wrote it: before schema 41 (M3-03) nobody counted pellets. */
+const { pellets: _pellets, ...V14_LIFE } = NEW_LIFE;
 
 describe('V13_TO_V14', () => {
   it('is the step from version 13 to 14, and part of the chain', () => {
@@ -93,7 +98,7 @@ describe('V13_TO_V14', () => {
     expect(ants).toHaveLength(3);
     ants.forEach((ant, k) => {
       expect(ant).toMatchObject({ ...game.world.colony.ants[k] });
-      expect(ant.life).toEqual(NEW_LIFE);
+      expect(ant.life).toEqual(V14_LIFE);
       expect([ant.familiar, ant.leaving]).toEqual([false, false]);
     });
     // Every ant has a story of its own, not a shared one.
@@ -124,7 +129,7 @@ describe('V13_TO_V14', () => {
           ...colony,
           ants: ants.map((ant) => ({
             ...ant,
-            life: NEW_LIFE,
+            life: V14_LIFE,
             familiar: false,
             leaving: false,
             condition: ant.caste === 'queen' ? 1 : null,

@@ -4,6 +4,7 @@ import type { DomainEvent, DomainEventType } from '@domain/core/DomainEvent';
 import type { AbsenceLedger, AbsenceRecord, QueenFate } from '@domain/journal/AbsenceRecord';
 import type { WorkTally } from '@domain/labor/WorldOps';
 import type { StampId } from '@domain/progress/Stamp';
+import type { ChamberPurpose } from '@domain/world/Zone';
 import type { SimulationPort } from '../SimulationPort';
 import { ledgerNow, weatherHoursNow, weatherHoursSince } from './AbsenceLedgers';
 import type { AwayJournal } from './AwayJournal';
@@ -47,6 +48,7 @@ export class AbsenceJournal implements AwayJournal {
   readonly #used = new Set<number>();
   readonly #familiar: number[] = [];
   readonly #stamps: StampId[] = [];
+  readonly #dug: (ChamberPurpose | null)[] = [];
   #departed = noDepartures();
   #before: AbsenceLedger | null = null;
   #weather: Record<WeatherKind, number> | null = null;
@@ -71,6 +73,7 @@ export class AbsenceJournal implements AwayJournal {
     this.#used.clear();
     this.#familiar.length = 0;
     this.#stamps.length = 0;
+    this.#dug.length = 0;
     this.#departed = noDepartures();
     this.#aphidsFound = 0;
     this.#hatched = 0;
@@ -106,6 +109,9 @@ export class AbsenceJournal implements AwayJournal {
         return;
       case 'StampEarned':
         this.#stamps.push(event.id);
+        return;
+      case 'DigMarkDone':
+        this.#dug.push(event.purpose);
         return;
       default:
         return;
@@ -150,6 +156,8 @@ export class AbsenceJournal implements AwayJournal {
       ended: this.#ended,
       carriedOutMg: tally.dumpedMg - then.dumpedMg,
       bodiesCarried: tally.bodies - then.bodies,
+      dug: [...this.#dug],
+      soilMm3: tally.soilMm3 - then.soilMm3,
       before,
       after,
       seen: false,

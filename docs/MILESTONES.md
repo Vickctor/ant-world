@@ -31,7 +31,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 
 | # | Szakasz | Lépések | Mit ad a játékhoz |
 | --- | --- | --- | --- |
-| 1 | M3 maradéka **(következik)** | M3-03, M3-04 (az MS-07b kész) | távolléti ásás, indulás érintetlen talajból |
+| 1 | M3 maradéka **(következik)** | M3-04 (az M3-03 kész) | indulás érintetlen talajból |
 | 2 | M4 | M4-01 – M4-06 | évszakok és évszakos színek, telelés, téli tennivalók, penész és karantén, kezdés a dátum szerint, bevezető |
 | 3 | Hangyaév | M4-07 | évszakcélok, évszakzáró kártya, év-album és tavaszi terv |
 | 4 | Hang és visszajelzések | M5-01, M5-01b | zene, kerti és eseményhangok, mikroanimációk |
@@ -534,7 +534,7 @@ A kert, a kolónia és az irányítás egy előre kiásott fészekkel készül e
   - Távolléti pár: az építés térbeli munka (a mért útidőből, M3-03); a hatás szabály.
   - Kipróbálás: elindítod a tetűistállót, és látod, ahogy a hangyák földet hordanak a szárra, és nő a burok.
   - A tulajdonos döntései (2026-12-16): az istálló az esőtől véd; a napkamra egy kijelölt lapos kő alá kerül, és a hangyák maguktól kiássák.
-  - Eredmény ([ADR-0057](adr/0057-tetuistallo-es-napkamra.md)): az eső óránként a tetvek 15%-át lemossa; `BarnBuilding` (60 golyó, élőben és távollétben is a gondozók fordulóival), `SunChamberWorks` és `SunChamber` (napos időben 5 fokkal melegebb, ide viszik a bábokat), séma 28. A napkamra ásása távollétben az M3-03-ig áll.
+  - Eredmény ([ADR-0057](adr/0057-tetuistallo-es-napkamra.md)): az eső óránként a tetvek 15%-át lemossa; `BarnBuilding` (60 golyó, élőben és távollétben is a gondozók fordulóival), `SunChamberWorks` és `SunChamber` (napos időben 5 fokkal melegebb, ide viszik a bábokat), séma 28. A napkamra ásása távollétben az M3-03-ig állt.
 - [x] **M3-02c Kamra-adatlap és zsúfoltság** · `m3-02c-chambers`
   - Beszúrt lépés ([ADR-0040](adr/0040-kronika-kiralyno-statisztika-vadaszat-es-kertreszek.md)). A szeletben egy kamrára kattintva adatlap nyílik: mire használja a kolónia, férőhely, foglaltság, nedvesség, meleg, állapot. A zsúfolt fiókakamra fokozatosan lassítja a petézést (új tényező a szorzatban); a mérőmagyarázat megnevezi.
   - Távolléti pár: a zsúfoltság szabály (közös kód).
@@ -548,9 +548,11 @@ A kert, a kolónia és az irányítás egy előre kiásott fészekkel készül e
 
 A hátralévő két lépés az MS-07b után, az M4 előtt következik ([ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md)).
 
-- [ ] **M3-03 Távolléti ásás** · `m3-03-away-digging`
+- [x] **M3-03 Távolléti ásás** · `m3-03-away-digging`
   - Az ásás a `ThroughputLabor`-ral a távollét alatt is halad, a kupac is nő.
   - Kipróbálás: egy időugrás után nagyobb a fészek és a kupac.
+  - A tulajdonos döntései (2026-12-17): élő tempó, a kalibráció méri; ugyanaz a front és sorrend; esőben, déli pihenőben és lezárt bejáratnál áll; az összefoglaló megnevezi a kész kamrát és számmal a kihordott földet; a föld ott hull a kupacra, ahová élőben; visszatéréskor az ásók a fronton; új életút-tett: „Kihordott földgolyó”.
+  - Eredmény ([ADR-0076](adr/0076-tavolleti-asas.md)): `AwayDigging` (golyónként a `WorldOps`-on át, a front legjobb voxeleitől, a kupac gyűrűjére seedelt húzással), `AwayTrips.digMs`, az ásók a fronton a visszatéréskor (`AgentReseater`), `pellets` tett, `DigMarkDone.purpose`, az összefoglaló `dug` és `soilMm3` mezője. A kalibráció külön méri az ásást (9 eset, 0,96–1,04, `efficiency.dig = 1,21`). Séma 41.
 - [ ] **M3-04 Indulás érintetlen talajból** · `m3-04-fresh-soil`
   - A kolónia maga ássa ki az első kamráját érintetlen talajban; a kész fészkes indulás debug-opció marad.
   - Kipróbálás: új játék érintetlen talajjal.

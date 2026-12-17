@@ -13,6 +13,9 @@ const BALANCE = {
   climbMm: 50,
   pickMs: 6_000,
   dumpMs: 4_000,
+  digMs: 12_000,
+  dropMs: 2_000,
+  moundMm: 10,
 };
 
 describe('AwayTrips (M2-05)', () => {
@@ -36,5 +39,12 @@ describe('AwayTrips (M2-05)', () => {
     expect(trips.holdMs).toBe(45_000);
     expect(trips.cleanMs(50, 1)).toBe(6_000 + 20_000 + 4_000 + 10_000);
     expect(trips.holdMs).toBe(5_000 + 6_000);
+  });
+
+  it('takes a pellet from the front out to the mound and walks back, holding its place (M3-03)', () => {
+    const trips = new AwayTrips(BALANCE);
+    // 40 mm through the nest + 10 mm to the mound: out loaded at 5 mm/s, back at 10 mm/s.
+    expect(trips.digMs(40, 1)).toBe(12_000 + 10_000 + 2_000 + 5_000);
+    expect(trips.holdMs).toBe(29_000);
   });
 });

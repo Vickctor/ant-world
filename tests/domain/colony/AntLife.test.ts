@@ -10,6 +10,7 @@ const FULL: SavedLife = {
   milkings: 3,
   feedings: 12,
   cleanings: 2,
+  pellets: 40,
   outsideMs: 86_400_000,
   firstOutAt: -5_000,
   firstLoadAt: 0,
@@ -32,7 +33,8 @@ describe('AntLife', () => {
     life.did('feedings', 50);
     life.did('feedings', 60);
     life.did('cleanings', 70);
-    expect(LIFE_DEEDS.map((deed) => life[deed])).toEqual([2, 1, 3, 1]);
+    life.did('pellets', 80, 15);
+    expect(LIFE_DEEDS.map((deed) => life[deed])).toEqual([2, 1, 3, 1, 15]);
   });
 
   it('remembers when it first carried a load and first milked, and only the first time', () => {

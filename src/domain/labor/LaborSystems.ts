@@ -127,7 +127,7 @@ export class LaborPlanSystem implements SimSystem {
     // What lies in the nest to carry out: its waste and its dead (M2-03).
     if (colony) this.#planner.lookAt(colony);
     const dig = this.#dig;
-    if (dig && dig.retireDone() > 0) context.events.emit({ type: 'DigMarkDone' });
+    dig?.retireDone(context.events);
     this.#growth?.update();
     const front = dig ? dig.frontCount : 0;
     if (food) {

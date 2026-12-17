@@ -1,5 +1,6 @@
 import type { SnapshotBuffer } from '@application/SnapshotBuffer';
 import { APHID_BALANCE } from '@content/balance/aphids';
+import { AWAY_BALANCE } from '@content/balance/away';
 import { BROOD_BALANCE } from '@content/balance/brood';
 import { COLONY_WANDER } from '@content/balance/colony';
 import { DAY_BALANCE } from '@content/balance/day';
@@ -172,7 +173,7 @@ export function createColonyLabor(input: ColonyLaborInput): ColonyWork {
     tally: ops.tally,
     away: awayLabor(
       input,
-      { labor, allocator, planner, ops, brain, places, live, directives },
+      { labor, allocator, planner, ops, brain, places, live, directives, dig: awayDig(input, dig) },
       world,
     ),
     aphidSeats: world.plants.map((nav) => seatsOf(nav.stem)),
@@ -215,7 +216,7 @@ function awayLabor(
   input: ColonyLaborInput,
   shared: Pick<
     AwayLaborInput,
-    'labor' | 'allocator' | 'planner' | 'ops' | 'brain' | 'places' | 'live' | 'directives'
+    'labor' | 'allocator' | 'planner' | 'ops' | 'brain' | 'places' | 'live' | 'directives' | 'dig'
   >,
   world: LaborGraphs,
 ): AwayLabor {
@@ -228,6 +229,13 @@ function awayLabor(
     aphidMove: gardenAphidMove(),
     chambers: input.rooms?.brood ?? null,
   });
+}
+
+/** The front the diggers dig while away, and the nest's ways to it (M3-03). */
+function awayDig(input: ColonyLaborInput, site: DigPlan): AwayLaborInput['dig'] {
+  const { sx, sy, voxelMm } = input.nest;
+  const entranceX = input.blueprint.entranceXVoxel;
+  return { site, ways: { sx, sy, voxelMm, entranceX, detour: AWAY_BALANCE.trips.detour } };
 }
 
 /** What the colony wants of the garden's work. */

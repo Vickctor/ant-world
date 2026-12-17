@@ -244,8 +244,15 @@ function absenceOf(expected: Expected): unknown {
   const last = expected.chronicle?.lastAbsence;
   if (last === null || last === undefined || typeof last !== 'object') return null;
   const { departed } = last as { departed: object };
-  // Before schema 17 without stamps; before schema 33 (MS-09) nobody died in a fight.
-  return { stamps: [], ...last, departed: { fight: 0, spider: 0, ...departed } };
+  // Before schema 17 without stamps; before schema 33 (MS-09) nobody died in a fight; before
+  // schema 41 (M3-03) nothing was dug away.
+  return {
+    stamps: [],
+    dug: [],
+    soilMm3: 0,
+    ...last,
+    departed: { fight: 0, spider: 0, ...departed },
+  };
 }
 
 /** The garden's insects (schema 32, MS-08). */
@@ -303,12 +310,16 @@ function progressOf(expected: Expected): unknown {
   return { observations, missions, ...progress };
 }
 
+/** A life story; before schema 41 (M3-03) nobody counted pellets. */
+const withPellets = (life: unknown): unknown => ({ pellets: 0, ...(life as object) });
+
 /** An ant's life story before anything went into it (the 13 → 14 migration gives it). */
 const NEW_LIFE = {
   loads: 0,
   milkings: 0,
   feedings: 0,
   cleanings: 0,
+  pellets: 0,
   outsideMs: 0,
   firstOutAt: null,
   firstLoadAt: null,
@@ -391,6 +402,7 @@ describe('golden saves', () => {
       const remembered = (expected.colony.departed ?? []).map((ant) => ({
         favourite: false,
         ...(ant as object),
+        life: withPellets((ant as { life: object }).life),
       }));
       expect(colony?.departed).toEqual(remembered);
       expect(colony?.ants.filter((ant) => ant.familiar).map((ant) => ant.id)).toEqual(
@@ -400,7 +412,7 @@ describe('golden saves', () => {
         expected.colony.favourites ?? [],
       );
       expect(colony?.ants.map((ant) => ant.life)).toEqual(
-        expected.colony.lives ?? colony?.ants.map(() => NEW_LIFE),
+        expected.colony.lives?.map(withPellets) ?? colony?.ants.map(() => NEW_LIFE),
       );
       expect(colony?.ants.some((ant) => ant.leaving)).toBe(false);
       const projects = expected.projects;
