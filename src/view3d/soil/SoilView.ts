@@ -36,6 +36,11 @@ export class SoilView {
     this.#material.setMoisture(values);
   }
 
+  /** How white the garden lies under snow, 0 … 1 (M4-01b): a band along the slice's top. */
+  setSnow(cover: number): void {
+    this.#material.snow.value = cover;
+  }
+
   get chunkCount(): number {
     return this.#chunks.size;
   }

@@ -12,9 +12,9 @@ import { createState, RecordingSink } from '../../support/testSimulation';
 const T0 = 1_800_000_123_456;
 
 /** A garden whose climate runs at the garden times the test asks for. */
-function garden(seed = 42) {
+function garden(seed = 42, airC = 20) {
   const rules = gameMoistureRules();
-  const system = climateSystem(seed, rules);
+  const system = climateSystem(seed, rules, { airAt: () => airC });
   const weather = newWeather();
   const moisture = rules.fresh();
   const state: SimState = { ...createState(seed), weather, moisture };
@@ -103,5 +103,38 @@ describe('ClimateSystem', () => {
     let sum = 0;
     for (const v of moisture.surface.values) sum += v;
     expect(sum / moisture.surface.values.length).toBeGreaterThan(0.6);
+  });
+
+  it('piles snow up while it snows, keeps it in the frost and melts it in a thaw (M4-01b)', () => {
+    const hours = (n: number) => T0 + n * MS_PER_HOUR;
+    const cold = garden(42, -4);
+    cold.at(T0);
+    cold.weather.force('snow', T0);
+    for (let t = T0; t <= hours(4); t += 60_000) cold.at(t);
+    const fallen = cold.moisture.snowMm;
+    expect(fallen).toBeGreaterThan(25);
+    expect(fallen).toBeLessThan(40);
+    cold.weather.force('overcast', hours(4));
+    for (let t = hours(4); t <= hours(28); t += 60_000) cold.at(t);
+    expect(cold.moisture.snowMm).toBe(fallen);
+
+    const thaw = garden(42, 5);
+    thaw.at(T0);
+    thaw.weather.force('snow', T0);
+    for (let t = T0; t <= hours(4); t += 60_000) thaw.at(t);
+    thaw.weather.force('overcast', hours(4));
+    thaw.at(hours(10));
+    expect(thaw.moisture.snowMm).toBe(0);
+  });
+
+  it('lays the same snow live and in one long step', () => {
+    const run = (stepMs: number) => {
+      const g = garden(7, -2);
+      g.at(T0);
+      g.weather.force('snow', T0);
+      for (let t = T0 + stepMs; t <= T0 + 6 * MS_PER_HOUR; t += stepMs) g.at(t);
+      return g.moisture.snowMm;
+    };
+    expect(run(6 * MS_PER_HOUR)).toBe(run(20_000));
   });
 });

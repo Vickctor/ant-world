@@ -35,11 +35,13 @@ import { TrailView } from '@view3d/garden/TrailView';
 import { buildTerrainMesh, buildTerrainSkirt } from '@view3d/garden/terrainMesh';
 import { WeatherView } from '@view3d/garden/WeatherView';
 import { GardenVeil } from '@view3d/gfx/GardenVeil';
+import { SeasonLook } from '@view3d/gfx/SeasonLook';
 import type { Camera, PerspectiveCamera } from '@view3d/gfx/three';
 import { Group } from '@view3d/gfx/three';
 import { GroundPicker } from '@view3d/picking/GroundPicker';
 import { Backdrop } from '@view3d/scene/Backdrop';
 import type { Rgb } from '@view3d/scene/daylight';
+import type { MutableSeasonKey } from '@view3d/scene/seasonLook';
 import { gardenDecor } from './gardenDecor';
 import { placeGrassTufts } from './grassPlacement';
 import { MOUND_GRASS, MOUND_SAME, MoundMirror } from './MoundMirror';
@@ -109,6 +111,8 @@ export interface GardenSources {
 export class GardenLayer {
   readonly object = new Group();
   readonly #veil: GardenVeil;
+  /** The season's greens, frost and snow on the ground, the grass and the props (M4-01b). */
+  readonly #look = new SeasonLook();
   readonly #terrain: TerrainView;
   readonly #weather: WeatherView;
   readonly #decor: GardenDecorView;
@@ -146,9 +150,10 @@ export class GardenLayer {
       buildTerrainSkirt(ground, SKIRT_HALF_MM, options.haze),
       groundWetArea(blueprint.sizeMm),
       this.#veil,
+      this.#look,
     );
     this.#weather = new WeatherView(blueprint.sizeMm / 2);
-    this.#decor = new GardenDecorView(loader, gardenDecor(ground));
+    this.#decor = new GardenDecorView(loader, gardenDecor(ground), this.#look);
     this.#food = new FoodView(loader, heightAt);
     this.#aphids = new AphidView(loader);
     this.#marks = new MarkerView(heightAt);
@@ -168,7 +173,7 @@ export class GardenLayer {
       baseMm: -BACKDROP_SINK_MM,
       repeats: BACKDROP_REPEATS,
     });
-    this.#grass = buildGrass(ground, options.grass, this.#veil);
+    this.#grass = buildGrass(ground, options.grass, this.#veil, this.#look);
     this.#assemble(ants);
   }
 
@@ -202,7 +207,7 @@ export class GardenLayer {
     if (change !== MOUND_GRASS || !this.#grass) return;
     this.object.remove(this.#grass.object);
     this.#grass.dispose();
-    this.#grass = buildGrass(this.#ground, this.#grassLevel, this.#veil);
+    this.#grass = buildGrass(this.#ground, this.#grassLevel, this.#veil, this.#look);
     if (this.#grass) this.object.add(this.#grass.object);
   }
 
@@ -211,6 +216,11 @@ export class GardenLayer {
     this.#weather.setWeather(weather);
     this.#grass?.setDew(dew);
     if (moisture) this.#terrain.setMoisture(moisture.surface, moisture.version);
+  }
+
+  /** The season's look: its greens, the frost and the snow cover, 0 … 1 (M4-01b). */
+  setSeason(key: MutableSeasonKey, frost: number, snow: number): void {
+    this.#look.set(key, frost, snow);
   }
 
   setBackdrop(brightness: number): void {
@@ -265,6 +275,7 @@ export class GardenLayer {
     this.#grass?.dispose();
     this.#mound.dispose();
     this.#veil.dispose();
+    this.#look.dispose();
   }
 
   #assemble(ants: RegionCrowd): void {
@@ -308,7 +319,12 @@ function entrancePlug(ground: GardenGround): SoilPlug {
 }
 
 /** The lawn's tufts, scattered the same way in every game (the blueprint's seed). */
-function buildGrass(ground: GardenGround, level: GrassLevel, veil: GardenVeil): GrassField | null {
+function buildGrass(
+  ground: GardenGround,
+  level: GrassLevel,
+  veil: GardenVeil,
+  look: SeasonLook,
+): GrassField | null {
   const density = GRASS_DENSITY_PER_DM2[level];
   if (density <= 0) {
     return null;
@@ -320,7 +336,7 @@ function buildGrass(ground: GardenGround, level: GrassLevel, veil: GardenVeil): 
     GRASS_EXTENT_MM,
     new SeededRng(ground.blueprint.grassSeed),
   );
-  const grass = new GrassField(buildGrassTuft(), tufts.count, veil);
+  const grass = new GrassField(buildGrassTuft(), tufts.count, veil, look);
   grass.setTufts(tufts.data, tufts.rank, tufts.count);
   return grass;
 }

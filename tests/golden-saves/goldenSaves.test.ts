@@ -179,6 +179,7 @@ interface Expected {
     readonly nest: readonly number[];
     readonly surfaceSum: number;
     readonly nestSum: number;
+    readonly snowMm?: number;
   };
   /** From schema 15 (M2-06): the latest absence's summary; older games have none. */
   readonly chronicle?: {
@@ -542,6 +543,8 @@ describe('golden saves', () => {
       expect(moisture && [moisture.nest.cols, moisture.nest.rows]).toEqual(expected.moisture.nest);
       expect(sum(moisture?.surface.values ?? [])).toBeCloseTo(expected.moisture.surfaceSum, 9);
       expect(sum(moisture?.nest.values ?? [])).toBeCloseTo(expected.moisture.nestSum, 9);
+      // Snow on the ground from schema 44 on (M4-01b); none in an older garden.
+      expect(moisture?.snowMm).toBeCloseTo(expected.moisture.snowMm ?? 0, 9);
     } else {
       expect(moisture).toBeNull();
     }

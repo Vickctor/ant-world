@@ -2,7 +2,7 @@ import { AWAY_BALANCE } from '@content/balance/away';
 import { BROOD_BALANCE } from '@content/balance/brood';
 import { COLONY_WANDER } from '@content/balance/colony';
 import { LABOR_BALANCE } from '@content/balance/labor';
-import { WEATHER_BALANCE } from '@content/balance/weather';
+import { MOISTURE_BALANCE, WEATHER_BALANCE } from '@content/balance/weather';
 import { BroodChambers } from '@domain/colony/BroodChambers';
 import type { Rng } from '@domain/core/Rng';
 import type { AgentLabor } from '@domain/labor/AgentLabor';
@@ -98,22 +98,19 @@ export function createAwayLabor(input: AwayLaborInput): AwayLabor {
     ),
     shelter: WEATHER_BALANCE.shelter,
     pacer: input.pacer,
+    snow: MOISTURE_BALANCE.snow,
     outsideTimeShare: AWAY_BALANCE.outsideTimeShare,
     layingMmPerS: tripBalance().speedMmPerS,
     directives: input.directives,
   });
-  const reseater = new AgentReseater({
-    labor,
-    brain: input.brain,
-    ops: input.ops,
-    places: input.places,
-    surface: input.surface,
-    entrance,
-    live: input.live,
-    rng: input.rng,
-    dig: input.dig?.site ?? null,
-  });
-  return { labor: throughput, reseater };
+  return { labor: throughput, reseater: reseaterOf(input, entrance) };
+}
+
+/** Seats the ants again where the away labour left them. */
+function reseaterOf(input: AwayLaborInput, entrance: Spot): AgentReseater {
+  const { labor, brain, ops, places, surface, live, rng } = input;
+  const dig = input.dig?.site ?? null;
+  return new AgentReseater({ labor, brain, ops, places, surface, entrance, live, rng, dig });
 }
 
 /**

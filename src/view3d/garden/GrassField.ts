@@ -1,5 +1,6 @@
 import type { GardenVeil } from '../gfx/GardenVeil';
 import { GrassMaterial } from '../gfx/materials/GrassMaterial';
+import type { SeasonLook } from '../gfx/SeasonLook';
 import {
   BufferAttribute,
   DynamicDrawUsage,
@@ -40,8 +41,13 @@ export class GrassField {
   #visible = 0;
   #dirty = true;
 
-  constructor(tuft: GrassTuftMesh, capacity: number, veil: GardenVeil | null = null) {
-    this.#material = new GrassMaterial(veil);
+  constructor(
+    tuft: GrassTuftMesh,
+    capacity: number,
+    veil: GardenVeil | null = null,
+    look: SeasonLook | null = null,
+  ) {
+    this.#material = new GrassMaterial(veil, look);
     this.capacity = capacity;
     this.#trianglesPerTuft = tuft.positions.length / 9;
     this.#source = new Float32Array(capacity * GRASS_FLOATS_PER_TUFT);

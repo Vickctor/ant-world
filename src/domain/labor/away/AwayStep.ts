@@ -33,6 +33,8 @@ export interface AwayStep {
   dtBio: number;
   /** How fast the ants walk, 0 … 1 (M2-03). */
   pace: number;
+  /** …and on trips outside, snow on the ground slowing them too (M4-01b). */
+  outdoorPace: number;
 }
 
 /** How many workers do each work this step (fractions: an expected number). */

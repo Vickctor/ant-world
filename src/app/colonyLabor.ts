@@ -11,7 +11,7 @@ import { LABOR_BALANCE } from '@content/balance/labor';
 import { NAVIGATION } from '@content/balance/navigation';
 import { NOTES_BALANCE } from '@content/balance/notes';
 import { PREY_BALANCE } from '@content/balance/prey';
-import { WEATHER_BALANCE } from '@content/balance/weather';
+import { MOISTURE_BALANCE, WEATHER_BALANCE } from '@content/balance/weather';
 import { NEST_SLICE } from '@content/blueprints/nestSlice';
 import { Locomotion } from '@domain/agents/Locomotion';
 import { RouteFollower } from '@domain/agents/RouteFollower';
@@ -186,7 +186,8 @@ export function createColonyLabor(input: ColonyLaborInput): ColonyWork {
 /** The walking ants' system: what keeps them in, their pace and the notes' shifts. */
 function npcSystem(input: ColonyLaborInput, live: AgentLabor, directives: DirectiveLens) {
   const shelter = new Shelter(WEATHER_BALANCE.shelter, directives);
-  return new NpcSystem(live, brainContext(input), shelter, input.pacer, directives);
+  const snow = MOISTURE_BALANCE.snow;
+  return new NpcSystem(live, brainContext(input), shelter, input.pacer, directives, snow);
 }
 
 /** The ants' slots, their movement on the joined graphs, the jobs and the trip times. */

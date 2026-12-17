@@ -113,6 +113,19 @@ export const MOISTURE_BALANCE = {
   },
   /** Rain running in at the open entrance (MS-07, ADR-0073). */
   inflow: ENTRANCE_BALANCE.inflow,
+  /**
+   * The snow on the ground (M4-01b, ADR-0079): a four-hour fall leaves about 3 cm, which melts
+   * in a day or two of thaw. Its water soaking in comes with M4-04.
+   */
+  snow: {
+    fallMmPerHour: 8,
+    meltMmPerDegreeHour: 1.2,
+    rainMeltMmPerHour: 4,
+    maxMm: 200,
+    /** Deep snow: about half the pace, from 3 cm on (the ants wade and climb). */
+    slowestPace: 0.45,
+    slowestFromMm: 30,
+  },
   /** How the colony feels the nest's moisture. */
   chambers: {
     /** Below `dry` the ants get no water from the soil; from `moist` on, all they may. */

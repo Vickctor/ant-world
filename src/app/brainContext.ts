@@ -20,6 +20,7 @@ export function brainContext(input: ColonyLaborInput): BrainContext {
     help: null,
     resting: false,
     pace: 1,
+    outdoorPace: 1,
     events: { emit: () => {} },
     tick: 0,
     simMs: 0,

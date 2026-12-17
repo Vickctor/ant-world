@@ -151,7 +151,7 @@ A **kellékekre** (csontváz nélküli modellek) ezen felül:
 
 - **Aranyos, de anatómiailag helyes:** nagyobb fej, nagy fényes szem, kerek potroh, de valódi testfelépítés: fej, tor (mesosoma), potrohnyél (petiolus), potroh (gaster), hat láb a toron, térdes csáp, rágók.
 - **Egyetlen közös színpaletta-textúra** a szereplőkhöz, kellékekhez és növényekhez; a UV-pontok a palettaszínekre kerülnek, így minden modell egy anyagot használ.
-- **Évszakok:** a növények és a terep színét évszakos palettasorok adják (tavasz, nyár, ősz, tél), futásidejű keveréssel; az MVP-ben ez és egy dér-, illetve hóréteg az évszakos látvány. A teljes átalakulás (lombhullás, elszáradó szárak) későbbi, külön modellváltozatokkal.
+- **Évszakok** (M4-01b, [ADR-0079](adr/0079-evszakos-latvany-es-hotakaro.md)): a növények és a terep zöldjeit a shader fordítja az évszak színe felé, árnyalat szerint (a `SeasonLook`, napról napra keverve); a 9–15. palettasor tartalék maradt. Az MVP-ben ez, egy dér- és hóréteg a felfelé néző felületeken, valamint az évszakos színezés és az aranyóra a fényben az évszakos látvány. A teljes átalakulás (lombhullás, elszáradó szárak) későbbi, külön modellváltozatokkal.
 - **Irány:** stilizált low-poly, világos kerti színekkel; később realisztikusabb anyagok és részletesebb modellek felé fejleszthető, ezért a receptek `detail` paramétere és a minőségi fokozatok már most a részletesség felé is nyitottak.
 - **Fajok:** csak szín és arány változik. A hangya színei a játékban egy kis színtáblából jönnek (`src/view3d/crowd/antColors.ts`): testrészenként egy oszlop (test, világos és sötét oldal, láb, szem, csillanás, rágó, ízület), kinézetenként egy sor; a háló a testrészt hordozza, a példány a sort. Új fajhoz így nem kell Blender ([ADR-0017](adr/0017-hangyaszinek-es-csonttabla-adatai.md)).
 - **A dolgozó hangya v1 (2026-12-13, a tulajdonos döntése):** „közepes” arányok: kb. 20%-kal nagyobb fej, kb. kétszeres szem csillanással, kerek potroh; „feketésbarna” szín: majdnem fekete enyhe meleg barnával, kicsit világosabb lábakkal és csápokkal.
@@ -232,7 +232,7 @@ root
 | Királynő, pete, lárva, báb, `lay` | M2-01 |
 | `dead` | M2-03 |
 | `dig` | M3-01 |
-| Évszakos palettasorok, dér- és hóréteg | M4-01 |
+| Évszakos zöldfordítás, dér- és hóréteg | M4-01b |
 | Penészfolt | M4-04 |
 | Szárnyas királynő, `dealate` | M4-05 |
 
@@ -303,7 +303,7 @@ A Three.js-ben nincs példányosított, csontozott háló, és 300 külön `Skin
 - **Csúcsadatok:** szín = a talajtípus alapszíne, alfa = voxel-környezeti takarás (26 szomszéd alapján); egy 4 × u8 attribútum: talajtípus, mélység a metszetsíktól, lazaság, tartalék.
 - **Anyag:** alapszín × háromsíkú (triplanar) szemcsetextúra (±12%); alacsony fokozaton síkvetítés. A nedvesség egy kis textúrából sötétít (×0,62) és enyhe csillogást ad, újrahálózás nélkül; a szelet és a felszín külön mezőt kap.
 - **Olvashatóság:** a Lasius niger szinte fekete, ezért a járatoknak világosnak kell lenniük. A fő fény kb. 30°-kal tér el a nézési iránytól, a takarás alsó határa 0,55, a járatok belseje enyhe meleg derítést kap, a hangyák pedig peremfényt és szemcsillanást. Tesztelhető szabály: a falak fénysűrűsége minden napszakban legalább 0,30, a hangyáké legfeljebb 0,08.
-- **Időjárás:** az eső és a hó egyetlen példányosított részecskeréteg a kamera körül; a nedves terep sötétebb és csillogóbb, télen dér- és hóréteg kerül a felfelé néző felületekre (a normális és egy évszakos tényező alapján, az anyagban).
+- **Időjárás:** az eső és a hó egy-egy vonalréteg a kert fölött (a hó rövid, lassan hulló, ingó pelyhekkel); a nedves terep sötétebb és csillogóbb; hideg hajnalon dér, havazás után a modell hóvastagsága szerint hóréteg kerül a felfelé néző felületekre (a normális alapján, az anyagban), a szelet tetején pedig fehér sáv.
 - **Fények** (M1-12, [ADR-0030](adr/0030-napszak-harmat-es-beallitasok.md)): a `gardenDaylight` hat kulcsállás között interpolál a napmagasság szerint (−12°, −4°, 2°, 12°, 35°, 60°): a nap színe és erőssége, az égbolt és a talaj színe, a köd és a háttér fényereje. A nap iránya az évszak és a napidő szerinti valódi irány, de sosem 10° alól.
   - Az időjárás szorzója és árnyalata erre rakódik: borult időben lágyabb, esőben sötétebb, kánikulában melegebb fény.
   - Éjjel holdfény fix irányból (50° magasan, 210° felől) és kék környezeti fény, alsó határral (nap 0,3, égbolt 0,5), hogy a játék éjjel is olvasható maradjon.

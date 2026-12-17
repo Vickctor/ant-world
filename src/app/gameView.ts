@@ -13,6 +13,7 @@ const TRAILS_QUERY = { type: 'Trails' } as const;
 const MARKS_QUERY = { type: 'Marks' } as const;
 const WEATHER_QUERY = { type: 'Weather' } as const;
 const MOISTURE_QUERY = { type: 'Moisture' } as const;
+const SEASON_QUERY = { type: 'Season' } as const;
 const WASTE_QUERY = { type: 'Waste' } as const;
 const BROOD_QUERY = { type: 'Brood' } as const;
 const DAY_QUERY = { type: 'Day' } as const;
@@ -37,6 +38,7 @@ export function gameView(game: GameContainer, backend: RenderBackend): GameView 
     marks: () => game.port.query(MARKS_QUERY),
     weather: () => game.port.query(WEATHER_QUERY),
     moisture: () => game.port.query(MOISTURE_QUERY),
+    season: () => game.port.query(SEASON_QUERY),
     waste: () => game.port.query(WASTE_QUERY),
     brood: () => game.port.query(BROOD_QUERY),
     day: () => game.port.query(DAY_QUERY),

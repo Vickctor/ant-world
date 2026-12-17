@@ -1,3 +1,4 @@
+import type { SnowBalance } from '../../climate/SnowCover';
 import type { WeatherKind } from '../../climate/Weather';
 import type { LifeDeed } from '../../colony/AntLife';
 import type { Colony } from '../../colony/Colony';
@@ -11,7 +12,7 @@ import type { CrewPlan } from '../CrewPlan';
 import { hasDigWork } from '../digWork';
 import { helpOf } from '../helpOf';
 import type { LaborAllocator } from '../LaborAllocator';
-import type { DirectiveView, Pacer } from '../LaborSystems';
+import { type DirectiveView, outdoorPace, type Pacer } from '../LaborSystems';
 import type { LaborWorld } from '../laborWorld';
 import type { WorkShares } from '../WorkShares';
 import { AwayCrew } from './AwayCrew';
@@ -34,6 +35,8 @@ export interface ThroughputParts {
   readonly shelter: readonly WeatherKind[];
   /** How fast the hungry or thirsty ants walk (M2-03). */
   readonly pacer: Pacer | null;
+  /** Snow on the ground slows the trips outside (M4-01b); none where not given. */
+  readonly snow?: SnowBalance | null;
   /** Share of their time the outside workers spend outside the nest: it wears them (M2-03). */
   readonly outsideTimeShare: number;
   /** How fast the ants walk that lay a trail (mm/s, MS-06). */
@@ -106,6 +109,7 @@ export class ThroughputLabor implements SimSystem, AphidTending {
     step.trails = state.trails;
     const sheltering = this.#sheltering(state);
     step.pace = pacer ? pacer.paceOf(colony) : 1;
+    step.outdoorPace = step.pace * outdoorPace(state, this.#parts.snow ?? null);
     if (!sheltering) {
       this.#farewells(step);
       layTrails(step, this.#parts.layingMmPerS);
@@ -183,6 +187,7 @@ export class ThroughputLabor implements SimSystem, AphidTending {
         bioMs: 0,
         dtBio: 0,
         pace: 1,
+        outdoorPace: 1,
       };
     }
     const step = this.#step;

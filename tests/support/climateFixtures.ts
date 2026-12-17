@@ -6,6 +6,7 @@ import { ClimateSystem } from '@domain/climate/ClimateSystem';
 import { MoistureRules, moistureLayout } from '@domain/climate/MoistureRules';
 import { Weather } from '@domain/climate/Weather';
 import { WeatherChain } from '@domain/climate/WeatherChain';
+import { type AirOf, ALWAYS_SUMMER } from '@domain/time/Season';
 import { nestZones } from '@domain/world/Zone';
 import { GROUND } from './foodFixtures';
 
@@ -35,8 +36,12 @@ export function gameChain(seed: number): WeatherChain {
 }
 
 /** The climate system on the game's numbers. */
-export function climateSystem(seed: number, rules = gameMoistureRules()): ClimateSystem {
-  return new ClimateSystem(gameChain(seed), WEATHER_BALANCE, rules, MOISTURE_BALANCE);
+export function climateSystem(
+  seed: number,
+  rules = gameMoistureRules(),
+  air: AirOf = ALWAYS_SUMMER,
+): ClimateSystem {
+  return new ClimateSystem(gameChain(seed), WEATHER_BALANCE, rules, MOISTURE_BALANCE, air);
 }
 
 /** A new weather with the game's history length. */

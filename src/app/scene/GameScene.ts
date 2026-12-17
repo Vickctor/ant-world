@@ -25,6 +25,7 @@ import { GardenLayer, type GardenSources } from './GardenLayer';
 import { PreyLayer } from './PreyLayer';
 import { CROWD_LOD, regionCrowd } from './regionCrowds';
 import { GARDEN_HAZE, SceneLight } from './SceneLight';
+import { SeasonMirror } from './SeasonMirror';
 import { SelectionView } from './SelectionView';
 import { SliceLayer } from './SliceLayer';
 import type { ClimateSources } from './sceneSources';
@@ -75,6 +76,8 @@ export class GameScene {
   readonly #garden: GardenLayer;
   readonly #slice: SliceLayer;
   readonly #climate: ClimateSources;
+  /** The season's look, frost and snow (M4-01b). */
+  readonly #season = new SeasonMirror();
   readonly #sources: GardenSources;
   readonly #ants: SnapshotBuffer;
   readonly #antColors = createAntColorTable();
@@ -307,11 +310,15 @@ export class GameScene {
     this.#garden.syncMound(this.#climate.mound?.() ?? null);
     const kind = this.#climate.weather()?.kind ?? null;
     const day = this.#climate.day();
-    if (this.#light.sync(day, kind, this.#switcher.visible === 'garden')) {
+    const moisture = this.#climate.moisture();
+    const season = this.#season;
+    season.sync(this.#climate.season?.() ?? null, day, moisture);
+    if (this.#light.sync(day, kind, this.#switcher.visible === 'garden', season.key)) {
       this.#garden.setBackdrop(this.#light.backdrop);
     }
-    const moisture = this.#climate.moisture();
     this.#garden.setClimate(kind, day?.dew ?? 0, moisture);
+    this.#garden.setSeason(season.key, season.frost, season.snow);
+    this.#slice.setSnow(season.snow);
     if (moisture) this.#slice.setMoisture(moisture.nest, moisture.version);
   }
 

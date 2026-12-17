@@ -2,7 +2,13 @@ import type { DayInfo } from '@application/SimulationPort';
 import type { WeatherKind } from '@domain/climate/Weather';
 import type { RenderQuality } from '@view3d/gfx/QualityTier';
 import { Color, Fog } from '@view3d/gfx/three';
-import { type Daylight, gardenDaylight, type Rgb, sliceDaylight } from '@view3d/scene/daylight';
+import {
+  type Daylight,
+  gardenDaylight,
+  type Rgb,
+  type SeasonGrade,
+  sliceDaylight,
+} from '@view3d/scene/daylight';
 import {
   CLEAR_MOOD,
   type LightingAim,
@@ -42,6 +48,8 @@ export class SceneLight {
   #sliceMood: LightingMood = CLEAR_MOOD;
   #lightKey = Number.NaN;
   #lightWeather: WeatherKind | null = null;
+  /** The season's grade the light was worked out with (M4-01b), to a hundredth. */
+  #lightGrade = Number.NaN;
   #frame = 0;
 
   constructor(quality: RenderQuality, garden: LightingAim, slice: LightingAim) {
@@ -84,15 +92,23 @@ export class SceneLight {
    * Works the light out again when the sun or the weather has moved, and passes it on to the
    * view in sight. True when it changed (the backdrop's brightness with it).
    */
-  sync(day: DayInfo | null, weather: WeatherKind | null, garden: boolean): boolean {
+  sync(
+    day: DayInfo | null,
+    weather: WeatherKind | null,
+    garden: boolean,
+    season?: SeasonGrade,
+  ): boolean {
     const elevation = day?.sunElevationDeg ?? SLICE_DAY_ELEVATION_DEG;
     const azimuth = day?.sunAzimuthDeg ?? SLICE_DAY_AZIMUTH_DEG;
     const key = Math.round(elevation / SUN_STEP_DEG) * 7_200 + Math.round(azimuth / SUN_STEP_DEG);
-    const changed = key !== this.#lightKey || weather !== this.#lightWeather;
+    const grade = season ? gradeKey(season) : 0;
+    const changed =
+      key !== this.#lightKey || weather !== this.#lightWeather || grade !== this.#lightGrade;
     if (changed) {
       this.#lightKey = key;
       this.#lightWeather = weather;
-      this.#rework(elevation, azimuth, day, weather);
+      this.#lightGrade = grade;
+      this.#rework(elevation, azimuth, day, weather, season);
     }
     if (garden) {
       this.#rig.setMood(this.#gardenMood);
@@ -119,8 +135,9 @@ export class SceneLight {
     azimuth: number,
     day: DayInfo | null,
     weather: WeatherKind | null,
+    season: SeasonGrade | undefined,
   ): void {
-    const light = gardenDaylight(elevation, azimuth, weather);
+    const light = gardenDaylight(elevation, azimuth, weather, season);
     this.#daylight = light;
     this.#gardenMood = light;
     this.#hazeTarget.setRGB(...light.haze);
@@ -134,6 +151,18 @@ export class SceneLight {
       groundColor: noon.groundColor,
     };
   }
+}
+
+/** The season's grade to a hundredth, as one number: the light is worked out again on a change. */
+function gradeKey(season: SeasonGrade): number {
+  const [r, g, b] = season.grade;
+  return (
+    ((hundredths(r) * 256 + hundredths(g)) * 256 + hundredths(b)) * 256 + hundredths(season.golden)
+  );
+}
+
+function hundredths(x: number): number {
+  return Math.round(x * 100);
 }
 
 function tint(a: Rgb, b: Rgb): Rgb {

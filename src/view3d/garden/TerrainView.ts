@@ -1,5 +1,6 @@
 import type { GardenVeil } from '../gfx/GardenVeil';
 import { GroundMaterial, type GroundWetArea } from '../gfx/materials/GroundMaterial';
+import type { SeasonLook } from '../gfx/SeasonLook';
 
 export type { GroundWetArea };
 
@@ -30,9 +31,10 @@ export class TerrainView {
     skirt: TerrainMesh,
     wet: GroundWetArea,
     veil: GardenVeil | null = null,
+    look: SeasonLook | null = null,
   ) {
     this.object.name = 'Terrain';
-    this.#material = new GroundMaterial(wet, veil);
+    this.#material = new GroundMaterial(wet, veil, look);
     this.#add(patch, 'TerrainPatch');
     this.#add(skirt, 'TerrainSkirt');
   }

@@ -165,7 +165,11 @@ export class AwayWork {
     if (!item || item.spoiled || item.eaten || !(busy > 0)) return 0;
     const planner = this.#planner;
     const kind = item.kind;
-    const tripMs = this.#trips.haulMs(planner.carryOf(kind), roster.reach(item, step), step.pace);
+    const tripMs = this.#trips.haulMs(
+      planner.carryOf(kind),
+      roster.reach(item, step),
+      step.outdoorPace,
+    );
     const working = busy * known.shareLeft(id);
     // Bigger workers carry more (M2-08), as each live ant carries by its size.
     const trips =
@@ -206,7 +210,7 @@ export class AwayWork {
     const b = this.#balance;
     this.tenders[plant] = busy * b.tendStandShare;
     if (plant === APHID_SOURCE) this.#carryAphids(step, busy);
-    const tripMs = this.#trips.tendMs(roster.reach(spot, step), step.pace);
+    const tripMs = this.#trips.tendMs(roster.reach(spot, step), step.outdoorPace);
     const full = b.cropMg * b.cropFullShare;
     const want = (busy * step.dtMs * b.efficiency.tendAphids * full) / tripMs;
     const fits = Math.min(want, this.#planner.honeydewRoomMg());
@@ -242,7 +246,7 @@ export class AwayWork {
       return;
     }
     const b = this.#balance;
-    const tripMs = this.#trips.tendMs(Math.hypot(to.x - from.x, to.z - from.z), step.pace);
+    const tripMs = this.#trips.tendMs(Math.hypot(to.x - from.x, to.z - from.z), step.outdoorPace);
     this.#aphidOwed += (busy * step.dtMs * b.carryAphidShare) / tripMs;
     while (this.#aphidOwed >= 1 && move.carry(step.aphids, projects)) this.#aphidOwed -= 1;
     if (move.wanted(step.aphids, projects) < 1) this.#aphidOwed = 0;
@@ -253,7 +257,7 @@ export class AwayWork {
     const midden = this.#midden;
     if (!midden) return;
     const b = this.#balance;
-    const tripMs = this.#trips.cleanMs(roster.reach(midden, step), step.pace);
+    const tripMs = this.#trips.cleanMs(roster.reach(midden, step), step.outdoorPace);
     let budget =
       this.#cleanOwed + (busy * step.dtMs * b.efficiency.cleanNest * b.cleanLoadMg) / tripMs;
     let carried = 0;

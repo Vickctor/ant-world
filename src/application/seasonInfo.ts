@@ -16,8 +16,9 @@ export interface SeasonInfo {
   readonly mode: CalendarMode;
   readonly season: Season;
   readonly part: SeasonPart;
-  /** Day of the year, 0 for 1 January. */
+  /** Day of the year, 0 for 1 January; `yearDay` with the day's fraction (M4-01b). */
   readonly dayOfYear: number;
+  readonly yearDay: number;
   /** The garden's date: month 1 … 12, day 1 … 31. */
   readonly month: number;
   readonly dayOfMonth: number;
@@ -43,6 +44,7 @@ export function seasonInfo(
     season: seasonOf(yearDay, SEASON_BALANCE),
     part: seasonPartOf(yearDay, SEASON_BALANCE),
     dayOfYear: Math.floor(yearDay),
+    yearDay,
     month: date.month,
     dayOfMonth: date.day,
     airC: airTemperatureC(

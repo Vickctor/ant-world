@@ -139,6 +139,28 @@ const MOON_TO_DEG = -6;
 
 const DEG = Math.PI / 180;
 
+/** The season's mild colour grade and the golden hour's strength (M4-01b, ADR-0079). */
+export interface SeasonGrade {
+  readonly grade: Rgb;
+  readonly golden: number;
+}
+
+const NO_GRADE: SeasonGrade = { grade: [1, 1, 1], golden: 0 };
+
+/**
+ * The golden hour (M4-01b): round sunrise and sunset, a band of the sun's height warms the key
+ * light, a little of the sky and the haze. Its strength follows the season's.
+ */
+const GOLDEN = {
+  fromDeg: -2,
+  peakDeg: 5,
+  toDeg: 16,
+  sunColor: [1, 0.62, 0.34] as Rgb,
+  sun: 0.5,
+  sky: 0.18,
+  haze: 0.3,
+} as const;
+
 /**
  * The garden's light at a height and bearing of the sun, in a weather (M1-12, ADR-0030): the
  * key states mixed by the sun's height, the weather's shade over them, and the key light's
@@ -148,6 +170,7 @@ export function gardenDaylight(
   elevationDeg: number,
   azimuthDeg: number,
   weather: WeatherKind | null,
+  season: SeasonGrade = NO_GRADE,
 ): Daylight {
   const [low, high, t] = bracket(elevationDeg);
   const shade = WEATHER_SHADES[weather ?? 'clear'];
@@ -156,13 +179,30 @@ export function gardenDaylight(
   const sky = Math.max(NIGHT_FLOOR.sky, mix(low.sky, high.sky, t) * shade.sky);
   const haze = mixRgb(low.haze, high.haze, t);
   const grey = (haze[0] + haze[1] + haze[2]) / 3;
+  // The golden hour shows under an open sky only, as the sun does.
+  const gold = goldenAt(elevationDeg) * season.golden * Math.min(1, shade.sun);
+  const sunColor = mixRgb(
+    mixRgb(low.sunColor, high.sunColor, t),
+    GOLDEN.sunColor,
+    gold * GOLDEN.sun,
+  );
+  const skyColor = mixRgb(
+    mixRgb(low.skyColor, high.skyColor, t),
+    GOLDEN.sunColor,
+    gold * GOLDEN.sky,
+  );
+  const hazed = mixRgb(
+    mixRgb(haze, [grey, grey, grey], shade.grey),
+    GOLDEN.sunColor,
+    gold * GOLDEN.haze * grey,
+  );
   return {
     sun,
-    sunColor: tint(mixRgb(low.sunColor, high.sunColor, t), shade.tint),
+    sunColor: tint(tint(sunColor, shade.tint), season.grade),
     sky,
-    skyColor: tint(mixRgb(low.skyColor, high.skyColor, t), shade.tint),
-    groundColor: mixRgb(low.groundColor, high.groundColor, t),
-    haze: mixRgb(haze, [grey, grey, grey], shade.grey),
+    skyColor: tint(tint(skyColor, shade.tint), season.grade),
+    groundColor: tint(mixRgb(low.groundColor, high.groundColor, t), season.grade),
+    haze: tint(hazed, season.grade),
     backdrop: mix(low.backdrop, high.backdrop, t) * Math.min(1, 0.6 + 0.4 * shade.sun),
     direction: lightDirection(elevationDeg, azimuthDeg, night),
   };
@@ -198,6 +238,13 @@ function unitTowards(elevationDeg: number, azimuthDeg: number): Rgb {
   const e = elevationDeg * DEG;
   const a = azimuthDeg * DEG;
   return [Math.cos(e) * Math.sin(a), Math.sin(e), -Math.cos(e) * Math.cos(a)];
+}
+
+/** How golden the light is at a height of the sun, 0 … 1. */
+function goldenAt(elevationDeg: number): number {
+  if (elevationDeg <= GOLDEN.peakDeg)
+    return smoothstep(GOLDEN.fromDeg, GOLDEN.peakDeg, elevationDeg);
+  return 1 - smoothstep(GOLDEN.peakDeg, GOLDEN.toDeg, elevationDeg);
 }
 
 function bracket(elevationDeg: number): readonly [KeyState, KeyState, number] {

@@ -1,3 +1,4 @@
+import { type SnowBalance, snowPace } from '../climate/SnowCover';
 import type { Colony } from '../colony/Colony';
 import type { DigPlan } from '../nest/DigPlan';
 import type { SimState } from '../sim/SimState';
@@ -15,6 +16,11 @@ import type { WorkShares } from './WorkShares';
 /** How fast the colony's ants walk now, 0 … 1 (M2-03: hunger and thirst slow them). */
 export interface Pacer {
   paceOf(colony: Colony): number;
+}
+
+/** How fast the ants walk outside, 0 … 1, for the snow on the ground (M4-01b). */
+export function outdoorPace(state: SimState, snow: SnowBalance | null): number {
+  return snow && state.moisture ? snowPace(state.moisture.snowMm, snow) : 1;
 }
 
 /**
@@ -40,6 +46,7 @@ export class NpcSystem implements SimSystem {
   readonly #shelter: Shelter | null;
   readonly #pacer: Pacer | null;
   readonly #directives: DirectiveView | null;
+  readonly #snow: SnowBalance | null;
 
   constructor(
     labor: LaborModel,
@@ -47,8 +54,10 @@ export class NpcSystem implements SimSystem {
     shelter: Shelter | null = null,
     pacer: Pacer | null = null,
     directives: DirectiveView | null = null,
+    snow: SnowBalance | null = null,
   ) {
     this.#labor = labor;
+    this.#snow = snow;
     this.#ctx = ctx;
     this.#shelter = shelter;
     this.#pacer = pacer;
@@ -83,6 +92,7 @@ export class NpcSystem implements SimSystem {
     ctx.outsideShare = day?.outsideShare ?? 1;
     ctx.resting = day?.resting ?? false;
     ctx.pace = this.#pacer ? this.#pacer.paceOf(colony) : 1;
+    ctx.outdoorPace = outdoorPace(state, this.#snow);
     ctx.events = context.events;
     ctx.tick = context.tick;
     ctx.simMs = context.simMs;

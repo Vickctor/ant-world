@@ -57,6 +57,7 @@ export function parseMoisture(raw: unknown): SavedMoisture | null {
     lastSlot,
     surface: parseMoistureField(moisture.surface, 'world.moisture.surface'),
     nest: parseMoistureField(moisture.nest, 'world.moisture.nest'),
+    snowMm: nonNegative(moisture.snowMm, 'world.moisture.snowMm'),
   };
 }
 
