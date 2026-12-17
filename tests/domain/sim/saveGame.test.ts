@@ -195,6 +195,7 @@ describe('parseSaveGame', () => {
       guard: { posts: [], called: [] },
       shift: null,
       alarm: null,
+      seal: { phase: 'open', sinceMs: 0, fillFromMs: null },
     });
     expect(save.world.marks).toEqual({
       nextId: 4,
@@ -322,6 +323,7 @@ describe('the colony’s losses in the save (schema 14)', () => {
       hungerDeaths: 0.25,
       thirstDeaths: 0.75,
       broodMeals: 0.625,
+      drowned: 0,
     });
     const ant = (id: number) => colony.ants.find((saved) => saved.id === id);
     expect(ant(knownDeadId)).toBeUndefined();

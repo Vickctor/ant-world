@@ -182,6 +182,7 @@ export class GameContainer {
     this.trails.presenter.dispose();
     this.guards.presenter.dispose();
     this.squads.alarm.dispose();
+    this.squads.entrance.dispose();
     this.departures.dispose();
     this.speed.dispose();
   }

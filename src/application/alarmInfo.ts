@@ -1,5 +1,6 @@
 import type { Simulation } from '@domain/sim/Simulation';
 import { isShown } from '@domain/world/GardenSight';
+import { type EntranceInfo, entranceInfo } from './entranceInfo';
 import { type PreyInfo, preyInfo } from './preyInfo';
 import type { Query } from './SimulationPort';
 
@@ -18,13 +19,14 @@ export interface AlarmInfo {
   } | null;
 }
 
-/** The insect asked about, or the alarm and the spider it is for. */
+/** The insect asked about, the alarm and the spider it is for, or the nest entrance (MS-07). */
 export function gardenGuest(
-  query: Extract<Query, { type: 'Prey' | 'Alarm' }>,
+  query: Extract<Query, { type: 'Prey' | 'Alarm' | 'Entrance' }>,
   sim: Simulation,
   leaveAheadMs: number,
-): PreyInfo | AlarmInfo | null {
+): PreyInfo | AlarmInfo | EntranceInfo | null {
   if (query.type === 'Alarm') return alarmInfo(sim);
+  if (query.type === 'Entrance') return entranceInfo(sim);
   const { prey, sight, clock } = sim;
   const asked = prey?.byId(query.id);
   if (!asked || !isShown(sight, asked, clock.worldMs)) return null;

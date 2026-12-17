@@ -21,6 +21,8 @@ export interface SavedHardship {
   readonly hungerDeaths: number;
   readonly thirstDeaths: number;
   readonly broodMeals: number;
+  /** The fraction of a young one drowned in a waterlogged chamber (schema 39, MS-07). */
+  readonly drowned: number;
 }
 
 export const NO_HARDSHIP: SavedHardship = {
@@ -30,6 +32,7 @@ export const NO_HARDSHIP: SavedHardship = {
   hungerDeaths: 0,
   thirstDeaths: 0,
   broodMeals: 0,
+  drowned: 0,
 };
 
 /**
@@ -45,6 +48,8 @@ export class Hardship implements Hashable {
   readonly deaths = new Float64Array(LACKS.length);
   /** The fraction of a young one eaten, carried over. */
   broodMeals: number;
+  /** The fraction of a young one drowned, carried over (MS-07). */
+  drowned: number;
   /** The last step's unmet share of each need (not saved: the rules set it anew every run). */
   readonly short = new Float64Array(LACKS.length);
 
@@ -58,6 +63,7 @@ export class Hardship implements Hashable {
     this.deaths[LACK_HUNGER] = saved.hungerDeaths;
     this.deaths[LACK_THIRST] = saved.thirstDeaths;
     this.broodMeals = saved.broodMeals;
+    this.drowned = saved.drowned;
   }
 
   /** How far into its patience of `graceDays` the colony is with lack `kind`, 0 … 1. */
@@ -73,6 +79,7 @@ export class Hardship implements Hashable {
       hungerDeaths: this.deaths[LACK_HUNGER] ?? 0,
       thirstDeaths: this.deaths[LACK_THIRST] ?? 0,
       broodMeals: this.broodMeals,
+      drowned: this.drowned,
     };
   }
 
@@ -80,5 +87,7 @@ export class Hardship implements Hashable {
     for (const value of this.days) hasher.float64(value);
     for (const value of this.deaths) hasher.float64(value);
     hasher.float64(this.broodMeals);
+    // Only once some drowned: an older colony hashes as before (MS-07).
+    if (this.drowned > 0) hasher.float64(this.drowned);
   }
 }

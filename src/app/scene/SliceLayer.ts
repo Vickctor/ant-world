@@ -7,6 +7,7 @@ import type { Zone } from '@domain/world/Zone';
 import type { AssetLoader } from '@view3d/assets/AssetLoader';
 import type { RegionCrowd } from '@view3d/crowd/RegionCrowd';
 import { type DecorPlacement, GardenDecorView } from '@view3d/garden/GardenDecorView';
+import { SoilPlug } from '@view3d/garden/SoilPlug';
 import { Group, type PerspectiveCamera } from '@view3d/gfx/three';
 import { BroodView } from '@view3d/nest/BroodView';
 import { DigMarkView, type DigRect } from '@view3d/nest/DigMarkView';
@@ -41,6 +42,7 @@ export class SliceLayer {
   readonly #loader: AssetLoader;
   readonly #zones: readonly Zone[] | null;
   #brood: BroodView;
+  readonly #plug: SoilPlug;
   /** The brood chambers the piles are laid out for. */
   #broodChambers: number;
   readonly #digMarks: DigMarkView;
@@ -74,11 +76,13 @@ export class SliceLayer {
       LABOR_BALANCE.dig.marks.maxMarks,
     );
     this.#stone = new GardenDecorView(loader, [sunStone()]);
+    this.#plug = shaftPlug();
     this.object.add(
       this.#soil.object,
       this.#brood.object,
       this.#digMarks.object,
       this.#stone.object,
+      this.#plug.object,
     );
     for (const crowd of ants) this.object.add(crowd.object);
     this.rig = new SliceCameraRig({
@@ -128,6 +132,11 @@ export class SliceLayer {
   }
 
   /** The player's dig marks (M3-01): their outlines follow them. */
+  /** How far the entrance shaft is filled with soil (MS-07). */
+  setPlug(filled: number): void {
+    this.#plug.set(filled);
+  }
+
   syncDigging(digging: DiggingInfo | null): void {
     this.#digMarks.sync(digging);
   }
@@ -156,6 +165,7 @@ export class SliceLayer {
   dispose(): void {
     this.#digMarks.dispose();
     this.#stone.dispose();
+    this.#plug.dispose();
     this.#brood.dispose();
     this.#soil.dispose();
   }
@@ -173,4 +183,13 @@ function sunStone(): DecorPlacement {
     widthMm: SUN_STONE.widthMm,
     scale: 1,
   };
+}
+
+/** The soil in the top of the entrance shaft (MS-07), in the slice's own frame (mm). */
+function shaftPlug(): SoilPlug {
+  const voxel = NEST_SLICE.voxelMm;
+  const x = (NEST_SLICE.entranceXVoxel + 0.5) * voxel;
+  const y = NEST_SLICE.depthVoxels * voxel - 6;
+  const z = (NEST_SLICE.thicknessVoxels - NEST_SLICE.tunnelDepthVoxels / 2) * voxel;
+  return new SoilPlug({ x, y, z, radiusMm: 3.2, heightMm: 6 });
 }

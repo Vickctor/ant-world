@@ -47,11 +47,20 @@ export class BroodDevelopment implements Rule {
   readonly #sun: SunChamber | null;
   /** The warmth in the sun chamber (M3-02b), as `report.warmth`. */
   #sunWarmth = 1;
+  /** From this moisture on a chamber is waterlogged, and its young do not grow (MS-07). */
+  readonly #soakedFrom: number;
+  #zoneMoisture: Float64Array | null = null;
 
-  constructor(balance: DevelopmentBalance, hatchery: Hatchery, sun: SunChamber | null = null) {
+  constructor(
+    balance: DevelopmentBalance,
+    hatchery: Hatchery,
+    sun: SunChamber | null = null,
+    soakedFrom = Number.POSITIVE_INFINITY,
+  ) {
     this.#balance = balance;
     this.#hatchery = hatchery;
     this.#sun = sun;
+    this.#soakedFrom = soakedFrom;
   }
 
   apply(context: RuleContext, dtBio: BioMs): void {
@@ -64,6 +73,7 @@ export class BroodDevelopment implements Rule {
     const sun = this.#sun;
     const warmer = sun && climate ? sun.warmerC(sun.zone, climate.weather) : 0;
     this.#sunWarmth = warmer > 0 ? species.thermalRate(tempC + warmer) : warmth;
+    this.#zoneMoisture = climate?.zoneMoisture ?? null;
     this.report.warmth = warmth;
     this.report.fed = 1;
     if (!(warmth > 0) || brood.size === 0) return;
@@ -74,8 +84,12 @@ export class BroodDevelopment implements Rule {
     }
   }
 
-  /** The warmth of chamber `zone`: the nest's, or the sun chamber's own (M3-02b). */
+  /**
+   * The warmth of chamber `zone`: the nest's, or the sun chamber's own (M3-02b); none in a
+   * waterlogged one (MS-07).
+   */
   #warmthOf(zone: number, nest: number): number {
+    if ((this.#zoneMoisture?.[zone] ?? 0) >= this.#soakedFrom) return 0;
     return this.#sun !== null && zone === this.#sun.zone ? this.#sunWarmth : nest;
   }
 

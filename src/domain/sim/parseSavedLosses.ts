@@ -63,6 +63,7 @@ export function parseHardship(raw: unknown): SavedHardship {
     hungerDeaths: credit('hungerDeaths'),
     thirstDeaths: credit('thirstDeaths'),
     broodMeals: credit('broodMeals'),
+    drowned: credit('drowned'),
   };
 }
 

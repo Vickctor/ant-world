@@ -1,4 +1,5 @@
 import type { Hashable, StateHasher } from '../core/StateHasher';
+import { EntranceSeal } from '../entrance/EntranceSeal';
 import { isNoteOption, NOTE_OPTIONS, type NoteOption } from './NoteOption';
 
 /** The shift a note's answer set going, as plain data (schema 16). Garden time (ms). */
@@ -19,9 +20,16 @@ export interface SavedShift {
 export class TemporaryDirectives implements Hashable {
   #shift: SavedShift | null = null;
   #alarmUntil: number | null = null;
+  /** The nest entrance, open or sealed (MS-07). */
+  readonly seal: EntranceSeal;
 
-  constructor(saved: SavedShift | null = null, alarmUntil: number | null = null) {
+  constructor(
+    saved: SavedShift | null = null,
+    alarmUntil: number | null = null,
+    seal: EntranceSeal = new EntranceSeal(),
+  ) {
     this.#alarmUntil = alarmUntil;
+    this.seal = seal;
     if (saved) this.start(saved.option, saved.sinceMs, saved.untilMs);
   }
 

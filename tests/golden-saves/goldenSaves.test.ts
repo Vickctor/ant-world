@@ -138,6 +138,8 @@ interface Expected {
     readonly trails?: unknown;
     /** From schema 38 (MS-10): the guard posts and their guards. */
     readonly guard?: unknown;
+    /** From schema 39 (MS-07): the nest entrance. */
+    readonly seal?: unknown;
   };
   readonly marks?: {
     readonly nextId: number;
@@ -317,6 +319,7 @@ const NO_HARDSHIP = {
   hungerDeaths: 0,
   thirstDeaths: 0,
   broodMeals: 0,
+  drowned: 0,
 };
 
 function sum(values: readonly number[]): number {
@@ -379,7 +382,8 @@ describe('golden saves', () => {
       expect(colony?.brood).toEqual(withPlaces(expected.colony.brood, expected.colony.queen));
       const queen = colony?.ants.find((ant) => ant.caste === 'queen');
       expect(queen?.condition).toBe(expected.colony.queen.condition ?? 1);
-      expect(colony?.hardship).toEqual(expected.colony.hardship ?? NO_HARDSHIP);
+      // Before schema 39 (MS-07) no young drowned.
+      expect(colony?.hardship).toEqual({ ...NO_HARDSHIP, ...expected.colony.hardship });
       expect(colony?.corpses).toEqual(expected.colony.corpses ?? []);
       // Before schema 20 (M2-07d) no memory was a favourite's.
       const remembered = (expected.colony.departed ?? []).map((ant) => ({
@@ -479,6 +483,8 @@ describe('golden saves', () => {
             trails: expected.directives.trails ?? [],
             // Before schema 38 (MS-10) nobody stood guard.
             guard: expected.directives.guard ?? { posts: [], called: [] },
+            // Before schema 39 (MS-07) the entrance was always open.
+            seal: expected.directives.seal ?? { phase: 'open', sinceMs: 0, fillFromMs: null },
           }
         : null,
     );

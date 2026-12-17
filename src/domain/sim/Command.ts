@@ -101,6 +101,11 @@ export type Command =
    * the nest until it is called off, an hour of the garden's time at most.
    */
   | { readonly type: 'SetAlarm'; readonly on: boolean }
+  /**
+   * Closes the nest's entrance with soil, everyone being called in first, or has it dug open
+   * (MS-07, ADR-0073).
+   */
+  | { readonly type: 'SealEntrance'; readonly sealed: boolean }
   /** Gives ant `antId` a new name (M1-03): some visible text, at most 32 characters. */
   | { readonly type: 'RenameAnt'; readonly antId: number; readonly name: string }
   /** Stars ant `antId` as a favourite, or takes the star away (M2-07d): at most five. */

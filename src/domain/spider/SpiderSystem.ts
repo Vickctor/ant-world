@@ -29,6 +29,7 @@ export interface SpiderParts {
   readonly shelter: Shelter;
   readonly difficulty: DifficultyPolicy;
   readonly balance: SpiderBalance;
+  readonly entrance: { readonly x: number; readonly z: number };
   /** A spider begins to leave this long before its stay is over. */
   readonly leaveAheadMs: number;
   /** A time step longer than this is an absence's. */
@@ -92,7 +93,7 @@ export class SpiderSystem implements SimSystem {
     const { lone, motion, balance } = this.#parts;
     herd.spot(prey, this.#at);
     const [x = 0, z = 0] = this.#at;
-    const i = lone.nearest(x, z, context.state.squads);
+    const i = lone.nearest(x, z, context.state.squads, this.#mouthOpen(context.state));
     if (i < 0) return;
     if (Math.hypot(lone.x - x, lone.z - z) > balance.strikeMm) {
       motion.rush(prey, lone.x, lone.z);
@@ -120,6 +121,13 @@ export class SpiderSystem implements SimSystem {
       if (!ant) return;
       this.#take(context, prey, ant, this.#due(prey));
     }
+  }
+
+  /** The entrance lets it at those going in and out: open, and no strong guard there (MS-07). */
+  #mouthOpen({ temporary, squads }: SimState): boolean {
+    if (temporary?.seal.shut) return false;
+    const { x, z } = this.#parts.entrance;
+    return !squads?.guards?.covers(x, z);
   }
 
   #take(context: SystemContext, prey: Prey, ant: Ant, at: number): void {

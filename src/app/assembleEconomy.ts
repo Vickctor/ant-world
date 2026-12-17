@@ -1,0 +1,95 @@
+import { BROOD_BALANCE } from '@content/balance/brood';
+import { ENTRANCE_BALANCE } from '@content/balance/entrance';
+import { LABOR_BALANCE } from '@content/balance/labor';
+import { MORTALITY_BALANCE } from '@content/balance/mortality';
+import { NEEDS_BALANCE } from '@content/balance/needs';
+import { NOTES_BALANCE } from '@content/balance/notes';
+import { UPGRADE_BALANCE } from '@content/balance/upgrades';
+import { WASTE_BALANCE } from '@content/balance/waste';
+import { MOISTURE_BALANCE, WATER_BALANCE } from '@content/balance/weather';
+import { ANT_NAMES_HU } from '@content/names/antNames';
+import { ColonyHatchery } from '@domain/colony/Hatchery';
+import { NameGenerator } from '@domain/colony/NameGenerator';
+import { ReserveCount } from '@domain/labor/ReserveCount';
+import { WorkShares } from '@domain/labor/WorkShares';
+import { SunChamber } from '@domain/nest/SunChamber';
+import { DirectiveLens } from '@domain/notes/DirectiveLens';
+import { ProjectWork } from '@domain/projects/ProjectWork';
+import { SurplusLedger } from '@domain/projects/SurplusLedger';
+import { Aging } from '@domain/rules/Aging';
+import { BroodDevelopment } from '@domain/rules/BroodDevelopment';
+import { BroodSiting } from '@domain/rules/BroodSiting';
+import { CorpseDecay } from '@domain/rules/CorpseDecay';
+import { Hydration } from '@domain/rules/Hydration';
+import { Metabolism } from '@domain/rules/Metabolism';
+import { Privation } from '@domain/rules/Privation';
+import type { QueenLaying } from '@domain/rules/QueenLaying';
+import { RuleSystem } from '@domain/rules/RuleSystem';
+import { Spoilage } from '@domain/rules/Spoilage';
+import { Waterlogging } from '@domain/rules/Waterlogging';
+import type { SimState } from '@domain/sim/SimState';
+import type { RestoredWorld } from './restoreWorld';
+import { liveBroodZones } from './zoneFollowers';
+
+/**
+ * How the young grow and hatch: faster in the sun chamber (M3-02b), not at all in a
+ * waterlogged one (MS-07).
+ */
+export function broodDevelopment(world: RestoredWorld, state: SimState): BroodDevelopment {
+  const names = new NameGenerator(ANT_NAMES_HU, state.rng.stream('names'));
+  const hatchery = new ColonyHatchery(names, world.capacity);
+  const soakedFrom = ENTRANCE_BALANCE.soaked.from;
+  return new BroodDevelopment(BROOD_BALANCE, hatchery, new SunChamber(world.zones), soakedFrom);
+}
+
+/** The rules of the colony's ledger, in their order (docs/ARCHITECTURE.md "Szabályok"). */
+export function economy(
+  world: RestoredWorld,
+  [laying, development]: readonly [QueenLaying, BroodDevelopment],
+): RuleSystem {
+  return new RuleSystem(
+    [
+      new Metabolism(['sugar', 'protein']),
+      new Hydration({
+        ...WATER_BALANCE,
+        chambers: MOISTURE_BALANCE.chambers,
+        fullBioDays: NEEDS_BALANCE.fullBioDays,
+      }),
+      // What the colony went without (M2-03): the young are eaten, then the oldest die.
+      new Privation(MORTALITY_BALANCE),
+      // After the colony has eaten: what is left above a full meter spoils (M1-10).
+      new Spoilage({ ...WASTE_BALANCE.spoilage, fullBioDays: NEEDS_BALANCE.fullBioDays }),
+      // The upgrade under way takes its material from what is left above the colony's need,
+      // and the queen her extra ration (M2-08).
+      new ProjectWork(surplusLedger(world)),
+      // The young (M2-01): the queen lays, then the brood grows on what is left. Where each
+      // stage belongs is chosen first (M2-02); the nurses carry the young there.
+      new BroodSiting(
+        BROOD_BALANCE.siting,
+        liveBroodZones(world.nestZones),
+        new SunChamber(world.zones),
+      ),
+      laying,
+      development,
+      // Old age, and what becomes of the dead (M2-03).
+      new Aging(world.state.config.seed, MORTALITY_BALANCE),
+      new CorpseDecay(MORTALITY_BALANCE),
+      // Rain that ran in at the open entrance drowns the young of a waterlogged chamber (MS-07).
+      new Waterlogging(ENTRANCE_BALANCE.soaked),
+    ],
+    world.species,
+    world.difficulty,
+    world.moistureRules,
+    // The resting reserve eats less (M2-07g): counted from the split the colony works to.
+    new ReserveCount(new DirectiveLens(NOTES_BALANCE.shift), new WorkShares(LABOR_BALANCE.crew)),
+  );
+}
+
+/** What the colony has above its need, for the upgrades (M2-08). */
+export function surplusLedger(world: RestoredWorld): SurplusLedger {
+  return new SurplusLedger(
+    world.species,
+    UPGRADE_BALANCE.keepBioDays,
+    world.difficulty.consumptionScale,
+  );
+}

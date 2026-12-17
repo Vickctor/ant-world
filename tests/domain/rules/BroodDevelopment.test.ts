@@ -217,4 +217,28 @@ describe('BroodDevelopment', () => {
     const dull = grown('overcast', 1);
     expect(dull.sun).toBeCloseTo(dull.nest, 9);
   });
+
+  it('lets no young grow in a waterlogged chamber (MS-07)', () => {
+    const soaked = withEggs(2);
+    const dry = withEggs(2);
+    const rule = () =>
+      new BroodDevelopment(
+        BROOD_BALANCE,
+        new ColonyHatchery(new NameGenerator(ANT_NAMES_HU, new SeededRng(3).fork('names')), 99),
+        null,
+        0.74,
+      );
+    const climate = (m: number) => ({
+      weather: 'rain' as const,
+      nestMoisture: 0.5,
+      broodMoisture: 0.5,
+      zoneMoisture: Float64Array.from([m]),
+    });
+    soaked.context.climate = climate(0.8);
+    dry.context.climate = climate(0.5);
+    applyInSteps(rule(), soaked.context, days(2), 4);
+    applyInSteps(rule(), dry.context, days(2), 4);
+    expect(soaked.colony.brood.progressAt(0)).toBe(0);
+    expect(dry.colony.brood.progressAt(0)).toBeGreaterThan(0);
+  });
 });

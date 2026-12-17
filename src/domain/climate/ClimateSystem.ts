@@ -42,7 +42,7 @@ export class ClimateSystem implements SimSystem {
     if (!weather) return;
     const now = clock.worldMs;
     this.#weatherTo(weather, now, context.events);
-    if (moisture) this.#moistureTo(moisture, weather, now);
+    if (moisture) this.#moistureTo(moisture, weather, now, !context.state.temporary?.seal.shut);
   }
 
   #weatherTo(weather: Weather, now: number, events: EventSink): void {
@@ -62,7 +62,8 @@ export class ClimateSystem implements SimSystem {
     }
   }
 
-  #moistureTo(moisture: Moisture, weather: Weather, now: number): void {
+  /** `open`: the entrance lets rain in (MS-07); a long step takes it as it is now. */
+  #moistureTo(moisture: Moisture, weather: Weather, now: number, open: boolean): void {
     const { slotMs, backlogSlots } = this.#moisture;
     const closed = Math.floor(now / slotMs) - 1;
     const last = moisture.lastSlot;
@@ -75,7 +76,7 @@ export class ClimateSystem implements SimSystem {
     const weatherMs = this.#weather.slotMs;
     for (let slot = Math.max(last + 1, closed - backlogSlots + 1); slot <= closed; slot++) {
       const hour = Math.floor((slot * slotMs) / weatherMs);
-      this.#rules.advance(moisture, weather.kindIn(hour) ?? weather.kind);
+      this.#rules.advance(moisture, weather.kindIn(hour) ?? weather.kind, open);
     }
     moisture.doneUpTo(closed);
   }

@@ -292,6 +292,10 @@ export class Simulation {
     if (state.temporary?.shift) {
       hasher.add(state.temporary);
     }
+    // Only an entrance that is not open: a game that never sealed it hashes as before (MS-07).
+    if (state.temporary?.seal.keepsIn) {
+      hasher.add(state.temporary.seal);
+    }
     if (state.marks) {
       hasher.add(state.marks);
     }

@@ -31,6 +31,7 @@ import { DecisionNotePresenter } from '@application/presenters/DecisionNotePrese
 import { DeparturesPresenter } from '@application/presenters/DeparturesPresenter';
 import { DigPresenter } from '@application/presenters/DigPresenter';
 import { DirectivesPresenter } from '@application/presenters/DirectivesPresenter';
+import { EntrancePresenter } from '@application/presenters/EntrancePresenter';
 import { FavouritesPresenter } from '@application/presenters/FavouritesPresenter';
 import { GaugesPresenter } from '@application/presenters/GaugesPresenter';
 import { HudPresenter } from '@application/presenters/HudPresenter';
@@ -89,6 +90,8 @@ export interface Presenters {
     readonly presenter: SquadPresenter;
     /** The spider's news and the alarm, shown above them (MS-11). */
     readonly alarm: AlarmPresenter;
+    /** The nest entrance sealed or opened (MS-07). */
+    readonly entrance: EntrancePresenter;
   };
   /** The guard posts (MS-10). */
   readonly guards: { readonly controller: GuardController; readonly presenter: PostPresenter };
@@ -166,7 +169,7 @@ export function assemblePresenters(
   const screen: readonly Refreshable[] = [
     ...[hud, viewPresenter, antCard, directivesPresenter, digPresenter, upgrades],
     ...[settingsPresenter, chamber.presenter, squads.presenter, squads.alarm, prey.presenter],
-    ...[trails.presenter, foes.presenter, guards.presenter],
+    ...[trails.presenter, foes.presenter, guards.presenter, squads.entrance],
   ];
   for (const presenter of [...screen, departures, ...Object.values(journal), catchUpPresenter]) {
     scheduler.add(presenter);
@@ -374,5 +377,6 @@ function squadPresenters(port: SimulationPort): Presenters['squads'] {
     toldMs,
     oddsOf: FOE_RULES.oddsOf,
   });
-  return { controller, presenter, alarm: new AlarmPresenter(port, toldMs) };
+  const entrance = new EntrancePresenter(port, toldMs);
+  return { controller, presenter, alarm: new AlarmPresenter(port, toldMs), entrance };
 }

@@ -7,6 +7,7 @@ import type { SquadController } from '@application/controllers/SquadController';
 import type { TrailController } from '@application/controllers/TrailController';
 import type { ViewController } from '@application/controllers/ViewController';
 import type { DiggingInfo } from '@application/diggingInfo';
+import type { EntranceInfo } from '@application/entranceInfo';
 import type { TrailsInfo } from '@application/gardenInfo';
 import type { MoundInfo } from '@application/moundInfo';
 import type { QualityTier } from '@application/ports/SettingsStore';
@@ -96,6 +97,8 @@ export interface GameViewInput {
   readonly digging: () => DiggingInfo | null;
   /** The mound's raised ground (M3-01b). */
   readonly mound?: () => MoundInfo | null;
+  /** The nest entrance, filled with soil or open (MS-07). */
+  readonly entrance?: () => EntranceInfo | null;
   /** The nest's zones by id, the same array as chambers are dug (M3-02). */
   readonly zones?: readonly Zone[];
   /** A click on a nest chamber opens its card (M3-02c). */
@@ -209,6 +212,7 @@ export class GameView {
         squads: () => this.#squadsShown(),
         trails: this.#input.trails,
         posts: this.#input.posts,
+        entrance: this.#input.entrance,
       },
       quality,
       this.#input.prey,

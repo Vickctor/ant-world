@@ -14,6 +14,7 @@ import { useViewModel } from '../hooks/useViewModel';
 import { formatInteger } from '../i18n/format';
 import { t } from '../i18n/t';
 import { AlarmSection, type AlarmSectionProps } from './AlarmSection';
+import { EntranceSection, type EntranceSectionProps } from './EntranceSection';
 import { HuntProgress } from './HuntProgress';
 import { PostSection, type PostSectionProps } from './PostSection';
 import styles from './SquadPanel.module.css';
@@ -26,6 +27,8 @@ export interface SquadPanelProps {
   readonly onArm: () => void;
   /** The spider's news and the alarm (MS-11). */
   readonly alarm: AlarmSectionProps['alarm'];
+  /** The nest entrance (MS-07). */
+  readonly entrance: EntranceSectionProps['entrance'];
   readonly onShowSpider: (id: number) => void;
   /** The guard posts (MS-10). */
   readonly posts: Omit<PostSectionProps, 'onArm'>;
@@ -58,6 +61,7 @@ export function SquadPanel(props: SquadPanelProps) {
   return (
     <section className={styles.panel} aria-label={t('squads.label')} data-testid="squad-panel">
       <AlarmSection alarm={props.alarm} onShow={props.onShowSpider} />
+      <EntranceSection entrance={props.entrance} />
       <PostSection {...props.posts} onArm={onArm} />
       <TrailSection {...props.trails} onArm={onArm} />
       {model.squads.map((squad) => (

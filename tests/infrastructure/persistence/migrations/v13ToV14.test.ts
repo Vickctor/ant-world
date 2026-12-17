@@ -14,6 +14,7 @@ import { V20_TO_V21 } from '@infrastructure/persistence/migrations/v20ToV21';
 import { V22_TO_V23 } from '@infrastructure/persistence/migrations/v22ToV23';
 import { V23_TO_V24 } from '@infrastructure/persistence/migrations/v23ToV24';
 import { V27_TO_V28 } from '@infrastructure/persistence/migrations/v27ToV28';
+import { V38_TO_V39 } from '@infrastructure/persistence/migrations/v38ToV39';
 import { describe, expect, it } from 'vitest';
 import { runSteps, sampleSave, saveTestSimulation } from '../../../support/saveFixtures';
 import { MATERIALS } from '../../../support/soilFixtures';
@@ -68,7 +69,9 @@ function asVersion13(save: SaveGame): unknown {
 }
 
 /** The upgrades' later additions (M2-08b, M3-02b). */
-const lastSteps = (raw: unknown) => V27_TO_V28.migrate(V23_TO_V24.migrate(raw));
+const lastSteps = (raw: unknown) => V38_TO_V39.migrate(V27_TO_V28.migrate(V23_TO_V24.migrate(raw)));
+/** The hardship as schema 14 wrote it: before schema 39 (MS-07) nobody drowned. */
+const { drowned: _, ...V14_HARDSHIP } = NO_HARDSHIP;
 
 describe('V13_TO_V14', () => {
   it('is the step from version 13 to 14, and part of the chain', () => {
@@ -102,7 +105,7 @@ describe('V13_TO_V14', () => {
 
   it('gives the colony no hardship, no bodies and nobody to remember', () => {
     const { colony } = migrated(oldGame()).world;
-    expect(colony.hardship).toEqual(NO_HARDSHIP);
+    expect(colony.hardship).toEqual(V14_HARDSHIP);
     expect(colony.corpses).toEqual([]);
     expect(colony.departed).toEqual([]);
   });
@@ -124,7 +127,7 @@ describe('V13_TO_V14', () => {
             leaving: false,
             condition: ant.caste === 'queen' ? 1 : null,
           })),
-          hardship: NO_HARDSHIP,
+          hardship: V14_HARDSHIP,
           corpses: [],
           departed: [],
         },

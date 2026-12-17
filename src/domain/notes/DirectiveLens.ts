@@ -61,9 +61,10 @@ export class DirectiveLens {
     return shift !== null && this.#rules.effects[shift.option].rally;
   }
 
-  /** Whether everyone stays in: the player's alarm (MS-11), or a note's answer. */
+  /** Whether everyone stays in: the player's alarm (MS-11), the entrance sealed (MS-07), or a note's answer. */
   stayIn(state: SimState): boolean {
     if (state.clock.worldMs < (state.temporary?.alarmUntil ?? 0)) return true;
+    if (state.temporary?.seal.keepsIn) return true;
     const shift = this.active(state);
     return shift !== null && this.#rules.effects[shift.option].stayIn;
   }

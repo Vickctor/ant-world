@@ -17,33 +17,26 @@ import { MORTALITY_BALANCE } from '@content/balance/mortality';
 import { NEEDS_BALANCE } from '@content/balance/needs';
 import { NOTES_BALANCE } from '@content/balance/notes';
 import { STAMP_BOOK } from '@content/balance/stamps';
-import { UPGRADE_BALANCE } from '@content/balance/upgrades';
-import { WASTE_BALANCE } from '@content/balance/waste';
 import { MOISTURE_BALANCE, WATER_BALANCE, WEATHER_BALANCE } from '@content/balance/weather';
 import { GARDEN_PATCH } from '@content/blueprints/gardenPatch';
-import { ANT_NAMES_HU } from '@content/names/antNames';
 import { OBSERVATION_BOOK } from '@content/observations/observationBook';
 import { ClimateSystem } from '@domain/climate/ClimateSystem';
 import { WEATHER_COMMAND_HANDLERS } from '@domain/climate/weatherCommandHandlers';
 import { COLONY_COMMAND_HANDLERS } from '@domain/colony/colonyCommandHandlers';
-import { ColonyHatchery } from '@domain/colony/Hatchery';
-import { NameGenerator } from '@domain/colony/NameGenerator';
 import { NestRoom } from '@domain/colony/NestRoom';
 import { EventBus } from '@domain/core/EventBus';
 import type { DifficultyPolicy } from '@domain/difficulty/DifficultyPolicy';
+import { SEAL_HANDLERS } from '@domain/entrance/sealCommandHandlers';
 import { ChronicleRecorder } from '@domain/journal/ChronicleRecorder';
 import { ChronicleScribe } from '@domain/journal/ChronicleScribe';
 import { ChronicleSystem } from '@domain/journal/ChronicleSystem';
 import { GaugeSystem } from '@domain/journal/GaugeSystem';
 import { JOURNAL_COMMAND_HANDLERS } from '@domain/journal/journalCommandHandlers';
 import { CrewSystem } from '@domain/labor/CrewSystem';
-import { ReserveCount } from '@domain/labor/ReserveCount';
 import { Shelter } from '@domain/labor/Shelter';
-import { WorkShares } from '@domain/labor/WorkShares';
 import { WORK_SHARE_COMMAND_HANDLERS } from '@domain/labor/workShareCommandHandlers';
 import { digCommandHandlers, type SoilDrop } from '@domain/nest/digCommandHandlers';
 import type { NestArchitect } from '@domain/nest/NestArchitect';
-import { SunChamber } from '@domain/nest/SunChamber';
 import { SunChamberWorks } from '@domain/nest/SunChamberWorks';
 import { DirectiveLens } from '@domain/notes/DirectiveLens';
 import type { NoteOccasions } from '@domain/notes/NoteOccasions';
@@ -55,19 +48,9 @@ import { ObservationSystem } from '@domain/progress/ObservationSystem';
 import { observationCommandHandlers } from '@domain/progress/observationCommandHandlers';
 import { PROGRESS_COMMAND_HANDLERS } from '@domain/progress/progressCommandHandlers';
 import type { StampGroup } from '@domain/progress/Stamp';
-import { ProjectWork } from '@domain/projects/ProjectWork';
-import { SurplusLedger } from '@domain/projects/SurplusLedger';
-import { Aging } from '@domain/rules/Aging';
-import { BroodDevelopment } from '@domain/rules/BroodDevelopment';
-import { BroodSiting } from '@domain/rules/BroodSiting';
-import { CorpseDecay } from '@domain/rules/CorpseDecay';
-import { Hydration } from '@domain/rules/Hydration';
-import { Metabolism } from '@domain/rules/Metabolism';
-import { Privation } from '@domain/rules/Privation';
+import type { BroodDevelopment } from '@domain/rules/BroodDevelopment';
 import { PrivationPace } from '@domain/rules/PrivationPace';
 import { QueenLaying } from '@domain/rules/QueenLaying';
-import { RuleSystem } from '@domain/rules/RuleSystem';
-import { Spoilage } from '@domain/rules/Spoilage';
 import { CommandProcessor } from '@domain/sim/CommandProcessor';
 import type { SaveGame } from '@domain/sim/SaveGame';
 import type { SimState } from '@domain/sim/SimState';
@@ -87,6 +70,7 @@ import { FoodSystem } from '@domain/world/FoodSystem';
 import { foodCommandHandlers } from '@domain/world/foodCommandHandlers';
 import { markCommandHandlers } from '@domain/world/markCommandHandlers';
 import { SIGHT_COMMAND_HANDLERS } from '@domain/world/sightCommandHandlers';
+import { broodDevelopment, economy, surplusLedger } from './assembleEconomy';
 import { barnLumps } from './barnLumps';
 import { type ColonyWork, PELLET_MM3 } from './colonyLabor';
 import { gaugeReading, queenAge } from './journalReadings';
@@ -95,9 +79,10 @@ import { nestAnswers } from './nestAnswers';
 import { noteOccasions } from './noteOccasions';
 import { type PreyParts, preyParts } from './preyParts';
 import type { RestoredWorld } from './restoreWorld';
+import { sealSystem } from './sealParts';
 import { sightSystem } from './sightParts';
 import { freeAntCommands, freeAntSystems } from './squadParts';
-import { liveBroodChambers, liveBroodZones, nestArchitect } from './zoneFollowers';
+import { liveBroodChambers, nestArchitect } from './zoneFollowers';
 
 /** The simulation and its port, put together (M2-02b: apart from `GameContainer`). */
 export interface AssembledSimulation {
@@ -187,13 +172,6 @@ function portParts(
   };
 }
 
-/** How the young grow and hatch, faster in the sun chamber (M3-02b). */
-function broodDevelopment(world: RestoredWorld, state: SimState): BroodDevelopment {
-  const names = new NameGenerator(ANT_NAMES_HU, state.rng.stream('names'));
-  const hatchery = new ColonyHatchery(names, world.capacity);
-  return new BroodDevelopment(BROOD_BALANCE, hatchery, new SunChamber(world.zones));
-}
-
 /** Where the debug panel's soil goes: the mound around the entrance (M3-01b). */
 function soilDrop(world: RestoredWorld, work: ColonyWork): SoilDrop {
   return {
@@ -214,13 +192,6 @@ function moistureParts(world: RestoredWorld) {
 }
 
 /** What the colony keeps back of its stores; only the rest goes into upgrades (M2-08). */
-function surplusLedger(world: RestoredWorld): SurplusLedger {
-  return new SurplusLedger(
-    world.species,
-    UPGRADE_BALANCE.keepBioDays,
-    world.difficulty.consumptionScale,
-  );
-}
 
 /** The ants' pace and the colony's patience in this game, for the port's answers (M2-03). */
 function lossesParts(difficulty: DifficultyPolicy): LossesParts {
@@ -257,7 +228,6 @@ function gameSystems(
     weatherSlotMs: WEATHER_BALANCE.slotMs,
     afterRainHours: WATER_BALANCE.afterRain.hours,
   });
-  const herds = new AphidSystem(APHID_BALANCE, work.tending, inputs.prey.hunt);
   const climate = new ClimateSystem(
     world.chain,
     WEATHER_BALANCE,
@@ -267,7 +237,7 @@ function gameSystems(
   const daylight = daySystem(world, inputs.calendar, state);
   // The ledger's rules before the work (M2-03): an ant a rule took out of the colony frees its
   // slot in the same tick, so the ledger and the work agree at every tick's end (and in a save).
-  // A note's shift ends before the work reads it (M2-06b).
+  // A note's shift ends, and the entrance closes or opens (MS-07), before the work reads them.
   const shift = new ShiftSystem(inputs.occasions);
   // The chronicle's days and famines after everything else (M2-07c): the day's row sees it all.
   const chronicle = new ChronicleSystem(inputs.scribe, CHRONICLE_BALANCE, queenAge(world));
@@ -280,6 +250,7 @@ function gameSystems(
     // The split at the headcount the rules left, before the work reads it (MS-01b).
     new CrewSystem(),
     shift,
+    sealSystem(work),
     // The squads that are over end, and the trails fade, before the work reads them.
     ...freeAntSystems(world.species, outdoorShelter()),
     // The hunts before the work: an ant lost in one frees its slot in the same tick (MS-09); so
@@ -291,7 +262,7 @@ function gameSystems(
     garden,
     // The insects come before the aphids they eat, and walk off after (MS-08).
     inputs.prey.arrivals,
-    herds,
+    new AphidSystem(APHID_BALANCE, work.tending, inputs.prey.hunt),
     inputs.prey.system,
     sightSystem(world, work),
     // The stamps last (M2-07): they see what the step has done.
@@ -316,47 +287,6 @@ function daySystem(world: RestoredWorld, calendar: Calendar, state: SimState): D
   return daylight;
 }
 
-/** The rules of the colony's ledger, in their order (docs/ARCHITECTURE.md "Szabályok"). */
-function economy(
-  world: RestoredWorld,
-  [laying, development]: readonly [QueenLaying, BroodDevelopment],
-): RuleSystem {
-  return new RuleSystem(
-    [
-      new Metabolism(['sugar', 'protein']),
-      new Hydration({
-        ...WATER_BALANCE,
-        chambers: MOISTURE_BALANCE.chambers,
-        fullBioDays: NEEDS_BALANCE.fullBioDays,
-      }),
-      // What the colony went without (M2-03): the young are eaten, then the oldest die.
-      new Privation(MORTALITY_BALANCE),
-      // After the colony has eaten: what is left above a full meter spoils (M1-10).
-      new Spoilage({ ...WASTE_BALANCE.spoilage, fullBioDays: NEEDS_BALANCE.fullBioDays }),
-      // The upgrade under way takes its material from what is left above the colony's need,
-      // and the queen her extra ration (M2-08).
-      new ProjectWork(surplusLedger(world)),
-      // The young (M2-01): the queen lays, then the brood grows on what is left. Where each
-      // stage belongs is chosen first (M2-02); the nurses carry the young there.
-      new BroodSiting(
-        BROOD_BALANCE.siting,
-        liveBroodZones(world.nestZones),
-        new SunChamber(world.zones),
-      ),
-      laying,
-      development,
-      // Old age, and what becomes of the dead (M2-03).
-      new Aging(world.state.config.seed, MORTALITY_BALANCE),
-      new CorpseDecay(MORTALITY_BALANCE),
-    ],
-    world.species,
-    world.difficulty,
-    world.moistureRules,
-    // The resting reserve eats less (M2-07g): counted from the split the colony works to.
-    new ReserveCount(new DirectiveLens(NOTES_BALANCE.shift), new WorkShares(LABOR_BALANCE.crew)),
-  );
-}
-
 function commandHandlers(
   materials: SoilMaterialTable,
   spawner: FoodSpawner,
@@ -379,6 +309,7 @@ function commandHandlers(
     ...WEATHER_COMMAND_HANDLERS,
     ...DAY_COMMAND_HANDLERS,
     ...WORK_SHARE_COMMAND_HANDLERS,
+    ...SEAL_HANDLERS,
     ...noteCommandHandlers(occasions, NOTES_BALANCE.shift.maxMs, NOTES_BALANCE.alarmMs),
     ...digCommandHandlers(LABOR_BALANCE.dig.marks, dig.soil, dig.architect),
     ...markCommandHandlers(DIRECTIVES_BALANCE.marks, {

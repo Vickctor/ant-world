@@ -1,6 +1,7 @@
 import { HU_ALARM } from './huAlarm';
 import { HU_CHAMBERS } from './huChambers';
 import { HU_CHRONICLE } from './huChronicle';
+import { HU_ENTRANCE } from './huEntrance';
 import { HU_GAUGES } from './huGauges';
 import { HU_GUARDS } from './huGuards';
 import { HU_MISSIONS } from './huMissions';
@@ -616,6 +617,7 @@ export const hu = {
   guards: HU_GUARDS,
   trails: HU_TRAILS,
   alarm: HU_ALARM,
+  entrance: HU_ENTRANCE,
   stats: HU_STATS,
   units: {
     days: '{count} nap',
