@@ -208,7 +208,7 @@ root
 
 ### Királynő, fiókák, tárgyak
 
-- **Királynő (M2-01, `ant_queen.py`):** a dolgozó csontvázán és klipjein, plusz a `lay` klippel, saját csonttáblával. Az `AntSpec` felülírása a dolgozó léptékében: hosszabb és magasabb tor (a repülőizmok helye), két pár szárnycsonk a tor oldalán, nagy, kerek potroh; a fej és a lábak a dolgozóéi maradnak. Ezt a `scaled()` nagyítja 8,5 mm-re (Lasius niger királynő: 8–9 mm). Háromszögkeret 1800 / 450 / 140, mérve 1580 / 412 / 120; lépéshossz 5,1 mm. A szárnycsonkok csak a 0. és az 1. szinten vannak, a torhoz kötve. A szárnyas királynő és a `dealate` az M4-05-ben jön.
+- **Királynő (M2-01, `ant_queen.py`):** a dolgozó csontvázán és klipjein, plusz a `lay` klippel, saját csonttáblával. Az `AntSpec` felülírása a dolgozó léptékében: hosszabb és magasabb tor (a repülőizmok helye), két pár szárnycsonk a tor oldalán, nagy, kerek potroh; a fej és a lábak a dolgozóéi maradnak. Ezt a `scaled()` nagyítja 8,5 mm-re (Lasius niger királynő: 8–9 mm). Háromszögkeret 1800 / 450 / 140, mérve 1580 / 412 / 120; lépéshossz 5,1 mm. A szárnycsonkok csak a 0. és az 1. szinten vannak, a torhoz kötve. A szárnyas királynő és a `dealate` az M10-09-ben jön.
 - **Pete, lárva, báb (M2-01, `brood.py`):** csontváz nélküli kellékek a saját `brood.glb` fájljukban, valós méretben egy 4 mm-es dolgozó mellett: a pete kb. 0,5 mm, a kifejlett lárva C alakba görbülve kb. 1,8 mm, a gubó kb. 4 mm, a hátsó végén a lárvakori bél sötét foltjával. A játék szakaszonként egy kupacba sütve rajzolja őket a fiókakamra aljára (`BroodView`), a lárvát a fejlődésével nagyítva ([ADR-0031](adr/0031-fiokak-es-petezes.md)). A lárva enyhe mozgását később a csúcsárnyaló adja.
 - **Élő zsákmány (MS-08, `prey_beetle.py`, `prey_nymph.py`, `prey_larva.py`, `prey_caterpillar.py`):** az első három a hangya csontvázán áll, más arányokkal és testtel (`meshgen/insects.py`); a hernyónak saját csontváza, hullámzó járása (`anim/crawl.py`) és `curl` klipje van. Színeik a közös színtábla `prey_*` sorai ([ADR-0065](adr/0065-elo-zsakmany-a-kertben.md)).
 - **Farkaspók (MS-11, `prey_spider.py`):** kb. 5,5 mm-es test két résszel, nyolc láb és saját, 29 csontos csontváz (`creature/spider.py`); a járása négylábú csoportokban lép (`anim/scuttle.py`), legalább 4 láb mindig a földön van, csúszás nélkül. A `tend` klipben eszik ([ADR-0067](adr/0067-portyazo-pok-es-riado.md)).
@@ -233,8 +233,8 @@ root
 | `dead` | M2-03 |
 | `dig` | M3-01 |
 | Évszakos zöldfordítás, dér- és hóréteg | M4-01b |
-| Penészfolt | M4-04 |
-| Szárnyas királynő, `dealate` | M4-05 |
+| Penészfolt | M10-03 |
+| Szárnyas királynő, `dealate` | M10-09 |
 
 ## Textúrák
 

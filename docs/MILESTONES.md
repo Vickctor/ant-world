@@ -1,47 +1,59 @@
 # Hangyavilág – ütemterv az MVP-ig
 
-2026-12-12, a szabadtéri irányhoz igazítva 2026-12-13, az M2-02b és az ADR-0034 lépései beszúrva 2026-12-14, az ADR-0040 lépései 2026-12-15, az MS mérföldkő (ADR-0060) 2026-12-16, a Hangyaév-átrendezés (ADR-0074) 2026-12-17; az M4-01 kettébontva 2026-12-17; az állapot frissítve 2026-12-17
+2026-12-12, a szabadtéri irányhoz igazítva 2026-12-13, az M2-02b és az ADR-0034 lépései beszúrva 2026-12-14, az ADR-0040 lépései 2026-12-15, az MS mérföldkő (ADR-0060) 2026-12-16, a Hangyaév-átrendezés (ADR-0074) 2026-12-17; az M4-01 kettébontva 2026-12-17; a hullám-átrendezés (ADR-0083, új mérföldkövek és lépésszámok) 2026-12-17; az állapot frissítve 2026-12-17
 
-Minden lépés egy ülésnyi munka, a végén kipróbálható állapottal. A sorrend kockázat-első:
+Minden lépés egy ülésnyi munka, a végén kipróbálható állapottal. Az első szakasz kockázat-első volt:
 
 1. a technikai mérések és az alapok;
 2. az élő kert egy előre kiásott fészekkel;
 3. az ásás;
 4. a stratégiai réteg (MS), mert enélkül a játékban nincs elég tennivaló ([ADR-0060](adr/0060-strategiai-irany-a-kert-mint-ellenfel.md));
-5. az MS közepén, az MS-07b után: az M3 maradéka, az évszakok, a telelés, a dátumfüggő alapítás, a Hangyaév és a hang, mert ezek adják a játék ívét és örömét, és a nászrepülés ezekre épül ([ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md));
-6. az MS második fele (nagyobb kert, építés, célok, nászrepülés), végül az M5 csiszolása.
+5. az MS közepén, az MS-07b után: az M3 maradéka, az évszakok és a telelés ([ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md)).
+
+Innen a sorrend hatás-első ([ADR-0083](adr/0083-hullamok-elobb-latvany-es-jatekelmeny.md)): előbb jön az, ami egyre több látványt és játékélményt ad (hang és nagy események, a nászrepülés, a nagyobb világ, az építkezés, a hangya-mód), utána az apró részletek (M10 Mélység), végül a lezárás (M11).
 
 Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 
 ## Hol tartunk
 
-**72 lépés kész a 104-ből, 32 van hátra az MVP-ig.** A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
+**73 lépés kész a 104-ből, 31 van hátra az MVP-ig.** A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
 
 | Mérföldkő | Kész | Hátra | Állapot |
 | --- | --- | --- | --- |
 | [M0 Alapok és mérések](#m0--alapok-és-kockázatcsökkentő-mérések) | 11 | 0 | kész |
-| [M1 Élő kert](#m1--élő-kert-kész-fészekkel) | 12 | 0 | kész |
+| [M1 Élő kert kész fészekkel](#m1--élő-kert-kész-fészekkel) | 12 | 0 | kész |
 | [M2 Kolónia, idő, fejlődés](#m2--kolónia-idő-fejlődés) | 21 | 0 | kész |
 | [M3 Ásó kolónia](#m3--ásó-kolónia) | 9 | 0 | kész |
-| [MS Stratégia](#ms--stratégia) | 16 | 19 | az M5-01b után folytatódik |
-| [M4 Évszakok és alapítás](#m4--évszakok-és-alapítás) | 4 | 6 | **folyamatban**, az MS-02 előtt |
-| [M5 Hang, PWA, csiszolás → MVP](#m5--hang-pwa-csiszolás--mvp) | 0 | 6 | az M5-01 és az M5-01b az M4 után; a többi az utolsó |
+| [MS Stratégia](#ms--stratégia) | 16 | 0 | lezárva; a többi lépése az M5–M11-be került |
+| [M4 Évszakok és alapítás](#m4--évszakok-és-alapítás) | 4 | 0 | lezárva; a többi lépése az M10–M11-be került |
+| [M5 Élő kert](#m5--élő-kert) | 0 | 3 | **következik** |
+| [M6 A nászrepülés](#m6--a-nászrepülés) | 0 | 2 | |
+| [M7 Nagyobb világ](#m7--nagyobb-világ) | 0 | 5 | |
+| [M8 Építkezés](#m8--építkezés) | 0 | 4 | |
+| [M9 Hangya-mód](#m9--hangya-mód) | 0 | 1 | |
+| [M10 Mélység](#m10--mélység) | 0 | 10 | |
+| [M11 Lezárás → MVP](#m11--lezárás--mvp) | 0 | 6 | |
 
 ### A hátralévő út, a készítés sorrendjében
 
-| # | Szakasz | Lépések | Mit ad a játékhoz |
-| --- | --- | --- | --- |
-| 1 | M4 **(folyamatban)** | M4-02c – M4-06 | tetűtojások a fészekben, téli tennivalók, penész és karantén, kezdés a dátum szerint, bevezető |
-| 2 | Hangyaév | M4-07 | évszakcélok, évszakzáró kártya, év-album és tavaszi terv |
-| 3 | Hang és visszajelzések | M5-01, M5-01b | zene, kerti és eseményhangok, mikroanimációk |
-| 4 | MS: Nagyobb kert | MS-02, MS-03 | mérés, majd nagyobb kertfolt |
-| 5 | MS: További veszélyek és csapatok | MS-12, MS-13, MS-14 | hálószövő pók, nagy dolgozók, csapatvezetők |
-| 6 | MS: Építés és terjeszkedés | MS-15 – MS-20 | fedett út, sánc és raktár, második bejárat, tetűfarmok tetűfajokkal, kertrészek |
-| 7 | MS: Célok és győzelem | MS-21 – MS-26 | fejlesztési ágak, küldetések, nagy események a kert-mesélővel, nyári nászrepülés csillagokkal, a királynő elvesztése |
-| 8 | MS: Hangya-mód és lezárás | MS-27, MS-28 | egy hangya irányítása, kiegyensúlyozás |
-| 9 | M5 maradéka | M5-02 – M5-05 | telepíthető változat, csiszolás és akadálymentesség, teljesítménykapu, MVP-átvétel |
+A tulajdonos döntése (2026-12-17, [ADR-0083](adr/0083-hullamok-elobb-latvany-es-jatekelmeny.md)): előbb jön az, ami egyre több látványt és játékélményt ad, az apró részletek a végére maradnak. A mérföldkövek ebben a sorrendben készülnek, mindegyik a saját lépéssorrendjében.
 
-A 2026-12-17-i átrendezés ([ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md)) a lépések azonosítóját nem változtatta, csak a sorrendjüket. Az M3 maradéka az M4 elé kerül, mert az alapítás (M4-05) érintetlen talajban ás, a téli ásás pedig távollétben halad.
+| Mérföldkő | Lépések | Mit ad a játékhoz |
+| --- | --- | --- |
+| M5 Élő kert | M5-01 – M5-03 | zene, kerti és eseményhangok, mikroanimációk, nagy események a kert-mesélővel |
+| M6 A nászrepülés | M6-01, M6-02 | szárnyasok nevelése, nyári nászrepülés csillagokkal: a játék célja |
+| M7 Nagyobb világ | M7-01 – M7-05 | mérés, nagyobb kertfolt, hálószövő pók, kertrészek |
+| M8 Építkezés | M8-01 – M8-04 | nagy dolgozók, fedett út, sánc és raktár, második bejárat |
+| M9 Hangya-mód | M9-01 | egy hangya irányítása |
+| M10 Mélység | M10-01 – M10-10 | tetűtojások a fészekben, téli tennivalók, penész és karantén, csapatvezetők, tetűfarmok, fejlesztési ágak, küldetések, a királynő elvesztése, kezdés a dátum szerint, Hangyaév |
+| M11 Lezárás → MVP | M11-01 – M11-06 | bevezető, telepíthető változat, csiszolás és akadálymentesség, teljesítménykapu, kiegyensúlyozás, MVP-átvétel |
+
+Függőségek az új sorrendben:
+
+- A kertrészek (M7-04, M7-05) a nagyobb kertre (M7-02) épülnek.
+- A felhőszakadás (M5-03) a bejárat lezárásával hárítható el; a sánc (M8-03) később újabb védelem.
+- A nászrepülés csillagait (M6-02) a mentés őrzi, amíg az év-album (M10-10) el nem készül.
+- A bevezető (M11-01) a kész rendszereket mutatja be, ezért a végén készül; addig az új lépések saját naplójegyzettel mutatják be magukat.
 
 ## Munkamód
 
@@ -74,6 +86,43 @@ Az M0-06 előtt elfogadott ADR-ek a régi számozásra hivatkoznak. A 2026-12-13
 | M1-09 | M1-11 | M1-11 | Tömeg és részletesség |
 | M5-05 | M5-04 | M5-04 | Teljesítménykapu |
 
+A 2026-12-17-i hullám-átrendezés ([ADR-0083](adr/0083-hullamok-elobb-latvany-es-jatekelmeny.md)) a még el nem kezdett lépéseket új mérföldkövekbe tette, új számmal és ágnévvel; az MVP utáni M6–M10 ezért M12–M16 lett. A korábbi ADR-ek és PR-ek a régi számokra hivatkoznak. A megfeleltetés:
+
+| Régi | Új | Tartalom |
+| --- | --- | --- |
+| M5-01 | M5-01 | Hang |
+| M5-01b | M5-02 | Visszajelzések |
+| MS-23 | M5-03 | Nagy események |
+| MS-24 | M6-01 | Szárnyasok nevelése |
+| MS-25 | M6-02 | Nászrepülés |
+| MS-02 | M7-01 | Mérés: nagyobb kert |
+| MS-03 | M7-02 | Nagyobb kertfolt |
+| MS-12 | M7-03 | Hálószövő pók |
+| MS-19 | M7-04 | Kertrészek I |
+| MS-20 | M7-05 | Kertrészek II |
+| MS-13 | M8-01 | Lárvaetetés és nagy dolgozók |
+| MS-15 | M8-02 | Fedett út |
+| MS-16 | M8-03 | Védősánc és előretolt raktár |
+| MS-17 | M8-04 | Második bejárat |
+| MS-27 | M9-01 | Egyszerű hangya-mód |
+| M4-02c | M10-01 | Tetűtojások a fészekben |
+| M4-03 | M10-02 | Téli tennivalók |
+| M4-04 | M10-03 | Téli események és penész |
+| MS-14 | M10-04 | Csapatvezetők |
+| MS-18 | M10-05 | Tetűfarmok |
+| MS-21 | M10-06 | Fejlesztési ágak |
+| MS-22 | M10-07 | Küldetések |
+| MS-26 | M10-08 | A királynő elvesztése |
+| M4-05 | M10-09 | Kezdés a dátum szerint |
+| M4-07 | M10-10 | Hangyaév |
+| M4-06 | M11-01 | Vezetett bevezető |
+| M5-02 | M11-02 | PWA |
+| M5-03 | M11-03 | Felület-csiszolás |
+| M5-04 | M11-04 | Teljesítménykapu |
+| MS-28 | M11-05 | Kiegyensúlyozás III |
+| M5-05 | M11-06 | MVP-átvétel |
+| M6 – M10 (MVP után) | M12 – M16 | Több veszély, teljes hangya-mód, ásás és beomlás, bővítés, csiszolás |
+
 ## M0 – Alapok és kockázatcsökkentő mérések
 
 A cél, hogy a legkockázatosabb technikai kérdésekre még a játékmenet előtt mért választ kapjunk. Ilyen a renderer, a tömegrajzolás, a szabadtéri jelenet, a voxelháló, a falon és a régiók között járás, a mentés és a Blender-szkriptelés.
@@ -96,7 +145,7 @@ A cél, hogy a legkockázatosabb technikai kérdésekre még a játékmenet elő
 - [x] **M0-05 Mérés: renderer és 3D réteg** · `m0-05-render-spike`
   - TSL-alapú tömeganyag csonttáblával, TypeScriptben generált helyettesítő hangyával (32 csontos elrendezés, szintetikus `walk` klip); 40 talajchunk kb. 5 ezer háromszöggel, szemcsetextúrával és takarással; üveglap; egy árnyékos fény; mérőpanel (p50/p95/p99, GPU-idő, rajzolási hívások).
   - Útvonal: `/?spike=crowd&n=300|1000&backend=webgpu|webgl2&host=plain|r3f`. A `plain` és az `r3f` gazda ugyanazokat a nézetosztályokat használja.
-  - Elfogadás (ideiglenes, a fejlesztőgépen, a Chrome 4× CPU-lassításával): 300 hangyánál a CPU képkockaidő p95 ≤ 6 ms és a GPU ≤ 2 ms 1080p-n mindkét backenden; nincs 50 ms feletti akadás a betöltés után; a két backend képe legfeljebb 1%-ban tér el. A valódi gyenge gépes kapu az M5-04.
+  - Elfogadás (ideiglenes, a fejlesztőgépen, a Chrome 4× CPU-lassításával): 300 hangyánál a CPU képkockaidő p95 ≤ 6 ms és a GPU ≤ 2 ms 1080p-n mindkét backenden; nincs 50 ms feletti akadás a betöltés után; a két backend képe legfeljebb 1%-ban tér el. A valódi gyenge gépes kapu az M11-04.
   - Kimenet: [ADR-0007](adr/0007-renderer-es-3d-reteg.md) a mért számokkal: renderer és a 3D réteg gazdája.
   - Kipróbálás: megnyitod a mérőoldalt, megnézed a számokat, elolvasod az ADR-t, és jóváhagyod a döntést.
   - Eredmény: `WebGPURenderer` + TSL WebGL2-visszaeséssel, tiszta Three.js osztályokkal; minden feltétel teljesült. A mérés újrafuttatása: `pnpm test:perf`.
@@ -252,7 +301,7 @@ A kert, a kolónia és az irányítás egy előre kiásott fészekkel készül e
     - **Hulladék:** a szilárd falat ehetetlen része a gyűjtővel jön haza, és a fészekben hulladék lesz. Egy rovarfalatból 0,8 mg, egy kekszfalatból 0,27 mg. A tele jelzőn felüli fehérje 2 biológiai nap felezési idővel megromlik, és szintén hulladék lesz; a cukor nem romlik (a tulajdonos döntése).
     - **Takarítás:** `cleanNest` munka 0,5 mg hulladéktól, legfeljebb 4 hellyel. A takarító 1 mg-ot visz a raktárkamrából a bejárat melletti szemétdombra; egy út kb. 30–35 s. Esőben hazaviszi, amit cipel. Ha a szemétdomb kerülendő jelölésben van, nem takarítanak.
     - **Harmadik csúszka:** gyűjtés, levéltetű-gondozás, takarítás, új játékban 40/40/20, egész százalékos lépéssel. A kvóták a kint dolgozók létszáma mínusz az első felderítő felett oszlanak el; enélkül a takarítás sosem jutott sorra a hordás mellett.
-    - **Tisztaságjelző:** ötödik jelző seprűikonnal; 0, ha hangyánként 0,4 mg hulladék van a fészekben. Még nincs más hatása; a penész és a betegség épít majd rá (M4-04, M5-01).
+    - **Tisztaságjelző:** ötödik jelző seprűikonnal; 0, ha hangyánként 0,4 mg hulladék van a fészekben. Még nincs más hatása; a penész és a betegség épít majd rá (M10-03, M5-01).
     - **Szemétdomb:** a kertben a Blenderből jövő `waste` kellék darabjai, 0,25 mg-onként egy, legfeljebb 120; a kupac nő és magasodik.
     - **Debug:** „Hulladék a fészekbe” gomb (+2 mg), hulladék és takarítóutak a panelen.
     - **Mentés:** 9-es séma (`world.colony.waste`, takarítóutak, cipelt hulladék); 8 → 9 migráció (a takarítás 20%, a régi arányok a maradék 80%-on) és arany mentés.
@@ -560,7 +609,7 @@ A hátralévő két lépés az MS-07b után, az M4 előtt következik ([ADR-0074
 
 ## MS – Stratégia
 
-Beszúrt mérföldkő a tulajdonos döntése szerint (2026-12-16, [ADR-0060](adr/0060-strategiai-irany-a-kert-mint-ellenfel.md)): a játék stratégiai irányt kap, a kert az ellenfél. Az M3 hátralévő lépései és az M4 elé került; a 2026-12-17-i átrendezés óta ([ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md)) az MS-07b után az M3 maradéka, az M4 és a hang következik, és csak utána az MS-02-től a többi. Ágnév: `ms-<sorszám>-<rövid-név>`.
+Beszúrt mérföldkő a tulajdonos döntése szerint (2026-12-16, [ADR-0060](adr/0060-strategiai-irany-a-kert-mint-ellenfel.md)): a játék stratégiai irányt kap, a kert az ellenfél. Az M3 hátralévő lépései és az M4 elé került. A hullám-átrendezés óta ([ADR-0083](adr/0083-hullamok-elobb-latvany-es-jatekelmeny.md), 2026-12-17) az MS lezárult: a még el nem kezdett lépései az M5–M11-be kerültek, új számmal. Ágnév volt: `ms-<sorszám>-<rövid-név>`.
 
 A lépések a lenti sorrendben készülnek; a sorszám csak azonosító. A tulajdonos döntése (2026-12-16) szerint a parancsok a nagyobb kert elé kerültek, mert a mostani kertben is működnek.
 
@@ -612,7 +661,7 @@ A sorrend 2026-12-16-án változott ([ADR-0063](adr/0063-gyulekezo-a-szabad-hang
   - Kipróbálás: a kertben mászkál egy hernyó, és a hangyák még nem bántják; rákattintasz, és kártya nyílik.
   - Eredmény ([ADR-0065](adr/0065-elo-zsakmany-a-kertben.md)): `PreyVisits`, `PreyMotion`, `AphidHunt`, `PreyLayer`, `PreyCard`; négy recept; séma 32.
 - [x] **MS-09 Vadászat** · `ms-09-hunt`
-  - Osztag a zsákmányra: az összecsapást a csapat mérete és a zsákmány ereje dönti el (a nagy dolgozók szerepe az MS-13-ban jön) (siker, részleges siker, menekülés). Normál módban valódi veszteség, valósághűben több; a zsákmányt darabonként hordják haza.
+  - Osztag a zsákmányra: az összecsapást a csapat mérete és a zsákmány ereje dönti el (a nagy dolgozók szerepe az M8-01-ban jön) (siker, részleges siker, menekülés). Normál módban valódi veszteség, valósághűben több; a zsákmányt darabonként hordják haza.
   - Távolléti pár: távollétben a kolónia nem vadászik.
   - Elfogadás: az összecsapás szabálya lépésméret-független (teszt); a `pnpm balance` görbéi a vadászattal is értelmesek.
   - Kipróbálás: kis csapattal kudarcot vallasz egy hernyón, nagy csapattal elejted.
@@ -627,8 +676,8 @@ A sorrend 2026-12-16-án változott ([ADR-0063](adr/0063-gyulekezo-a-szabad-hang
   - Kipróbálás: megjelenik a pók, hazahívod a gyűjtőket, majd nagy csapattal elűzöd.
   - Az MS-07-ből ide kerül a „Mindenki haza” riadó, mert a pók ad neki értelmet.
   - Eredmény ([ADR-0067](adr/0067-portyazo-pok-es-riado.md)): `SpiderSystem`, `SpiderVisits`, `LoneAnts`, `SpiderBite`; `SetAlarm`, `AlarmPresenter`, `AlarmSection`; nyolclábú csontváz és modell; séma 34.
-- [x] **MS-22a Rövid küldetések** · `ms-22a-short-missions` (az MS-22-ből kiemelve)
-  - Egyszerre három rövid cél (vadászat, osztag, védekezés). A jutalom a fajtájától függ: a fészek közelében heverő élelem, amit haza kell hordani, vagy fejlesztési pont; az alapítástól a nászrepülésig vezető sor az MS-22-ben marad.
+- [x] **MS-22a Rövid küldetések** · `ms-22a-short-missions` (az M10-07-ből kiemelve)
+  - Egyszerre három rövid cél (vadászat, osztag, védekezés). A jutalom a fajtájától függ: a fészek közelében heverő élelem, amit haza kell hordani, vagy fejlesztési pont; az alapítástól a nászrepülésig vezető sor az M10-07-ben marad.
   - Távolléti pár: a kihelyezett őrség ideje és az új küldetésig hátralévő idő távollétben is telik; vadászni a kolónia magától nem megy.
   - Kipróbálás: elejtesz egy hernyót, teljesül a célod, és fél kerti óra múlva új kerül a helyére.
   - Eredmény ([ADR-0068](adr/0068-rovid-kuldetesek.md)): `MissionLog`, `MissionDealer`, `MissionCounter`, `MissionSystem`; „Küldetések” lap a terepnaplóban, pontok a Fejlesztéseknél; séma 35.
@@ -650,7 +699,7 @@ A sorrend 2026-12-16-án változott ([ADR-0063](adr/0063-gyulekezo-a-szabad-hang
   - Kipróbálás: őrhelyet teszel a pitypanghoz, és az őrök ott állnak.
   - Eredmény ([ADR-0071](adr/0071-orseg-es-orhelyek.md)): `Post`, `Guards`, `GuardSystem`, `GuardController`, `PostPresenter`, `PostSection`, `PostPointer`; közös létszám egyenlően elosztva, a pók küszöbe 12 helyett 8 hangya, a gyenge őrhely hazaüzen, az őrök elsőként mennek osztagba; séma 38.
 - [x] **MS-07 Riadók: a bejárat lezárása** · `ms-07-alarms`
-  - A „Mindenki haza” az MS-11-ben készült el. Itt: „Bejárat lezárása” (mindenki hazamegy, aztán földdel eltömik; ez az M4-03 `SealEntrance` parancsa, ide előrehozva). Ára a kieső felszíni munka. Ami ellen véd: a nyitott bejáraton befolyó eső és a pók a bejáratnál.
+  - A „Mindenki haza” az MS-11-ben készült el. Itt: „Bejárat lezárása” (mindenki hazamegy, aztán földdel eltömik; ez az M10-02 `SealEntrance` parancsa, ide előrehozva). Ára a kieső felszíni munka. Ami ellen véd: a nyitott bejáraton befolyó eső és a pók a bejáratnál.
   - Kipróbálás: eső előtt lezáratod a bejáratot.
   - Eredmény ([ADR-0073](adr/0073-bejarat-lezarasa-es-beazo-eso.md)): `EntranceSeal`, `SealSystem`, `Waterlogging`, `EntrancePresenter`, `EntranceSection`, `SoilPlug`; befolyó víz a sekély kamrákba, fulladó fiókák az átázott kamrában, a pók a nyitott, őrizetlen bejáratnál is vadászik; eső után egy órával magától nyílik; séma 39.
 - [x] **MS-07b Fiókamentés és önműködő zárás** · `ms-07b-brood-rescue`
@@ -659,89 +708,9 @@ A sorrend 2026-12-16-án változott ([ADR-0063](adr/0063-gyulekezo-a-szabad-hang
   - Kipróbálás: eső előtt mented a fiókákat; a fejlesztés után a bejárat magától zárul.
   - Eredmény ([ADR-0075](adr/0075-fiokamentes-es-onmukodo-zaras.md)): `BroodRescue`, `RescueDepth`, `RescueSystem`, `AutoSealSystem`, `EntranceWatch`, `RescueSection`; `RescueBrood` és `SetAutoSeal` parancs; a mentés az eső végéig plusz egy óráig tart, csak a fészekben dolgozók hordanak, a cél a legmélyebb biztonságos fiókakamra, ennek híján a legmélyebb kamra; a „Magától záródó bejárat” fejlesztés az első esős lezárás után nyílik meg; séma 40.
 
-### Nagyobb kert
-
-- [ ] **MS-02 Mérés: nagyobb kert** · `ms-02-garden-size-spike`
-  - A `/?spike=garden` mérőjelenet kb. 1 × 1 m-es kerttel: képkockaidő, navigációs rács (200 × 200 cella), útkeresés, fű, mentésméret; mindkét háttérrel.
-  - Eredmény: ADR a kert végleges méretéről és a fokozatokról; ha az 1 × 1 m nem fér a keretbe, kisebb méret.
-  - Kipróbálás: megnyitod a mérőjelenetet, és visszajelzed a kijelző számait.
-- [ ] **MS-03 Nagyobb kertfolt** · `ms-03-larger-garden`
-  - A játék kertje az MS-02 mérete szerint: terep, kellékek, növények, az élelem szórása, a kamera határai; a régi mentések kertje a közepére kerül.
-  - Kipróbálás: a kamera messzebbre mozog, és a távoli élelemért hosszabb az út.
-
-### További veszélyek és csapatok
-
-- [ ] **MS-12 Hálószövő pók** · `ms-12-web-spider`
-  - Egy helyen ül, a hálója elzár egy útvonalat; kerülni kell (feromonút, „ezt kerüljétek”), vagy csapattal lebontani a hálót.
-  - Kipróbálás: háló kerül a levéltetvekhez vezető útra, és másik utat rajzolsz.
-- [ ] **MS-13 Lárvaetetés és nagy dolgozók** · `ms-13-larva-feeding`
-  - Állítható, mennyi fehérje megy a lárvákra: sok kis dolgozó gyorsan, vagy kevesebb nagy (erősebb a harcban, többet cipel, többet eszik). A „bőven etetett lárvák” fejlesztés ezt a beállítást nyitja meg. A nagy dolgozó látszik a modellen.
-  - Kipróbálás: bő etetésre állítasz, és a következő nemzedék nagyobb.
-- [ ] **MS-14 Csapatvezetők** · `ms-14-leaders`
-  - Egy kedvenc hangya egy osztag élére állítható; tapasztalatot gyűjt (mentve), a csapata jobban teljesít; elveszhet, és a krónika megemlékezik róla.
-  - Kipróbálás: a kedvenced vezet egy vadászatot, és a kártyáján nő a tapasztalata.
-
-### Építés és terjeszkedés
-
-- [ ] **MS-15 Fedett út** · `ms-15-covered-trail`
-  - Földből épített védett folyosó egy feromonút fölé: véd az esőtől és a póktól, nem mosódik el. Az anyag a kupackészlet; az építés a meglévő építkezési munkával (`BarnBuilding` mintájára) halad, távollétben is.
-  - Kipróbálás: fedett utat kérsz a pitypanghoz, és a fejők esőben is járnak.
-- [ ] **MS-16 Védősánc és előretolt raktár** · `ms-16-rampart-depot`
-  - A sánc a bejárat körül magasított kráter eső és behatoló ellen; az előretolt raktár lerakóhely a kertben, ahonnan a falat később kerül a fészekbe (rövidebb forduló, de romolhat és el is rabolhatják).
-  - Kipróbálás: raktárat teszel egy távoli almaszelet mellé, és gyorsabban fogy.
-- [ ] **MS-17 Második bejárat** · `ms-17-second-entrance`
-  - A szeletből a felszínre ásott új kijárat a kert egy másik pontján; a navigáció és a kupac mindkettőt kezeli.
-  - Kockázat: a szelet vékony (12 mm), ezért a bejárat csak a szelet vonalában lehet; ha ez túl szűk, a lépés elején újratervezzük.
-  - Kipróbálás: második bejáratot jelölsz, és a hangyák a közelebbin járnak ki.
-- [ ] **MS-18 Tetűfarmok** · `ms-18-aphid-farms`
-  - Több növény, több telep (az M2-08b áthordásával), mindegyik saját istállóval és őrhellyel; a telepek adatlapja és hozama.
-  - Tetűfajok és „fejés vagy evés” ([ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md)): telepenként más tetűfaj, más mézharmat-hozammal (a Lasius niger a melezitózban gazdagot kedveli, Fischer és mtsai., 2001); telepenként kapcsoló dönti el, hogy fejik, vagy fehérjéért megeszik a tetveket (bő cukor mellett többet esznek belőlük, Offenberg, 2001). A forrásokat és a számokat a lépés elején rögzítjük.
-  - Kipróbálás: három telepet tartasz fenn, és a cukor már nem szűk.
-- [ ] **MS-19 Kertrészek I** · `ms-19-garden-areas`
-  - Az első kertrész a kertfolt szélén túl: a felderítők megtalálják az átjárót, utat kell odavezetni, és egy fejlesztési projekt nyitja meg. Saját talaj, élelem és veszély; a jellegét a lépés elején döntjük el.
-  - Kipróbálás: megnyitod az első kertrészt, és új fajta élelmet találsz.
-- [ ] **MS-20 Kertrészek II** · `ms-20-garden-areas-2`
-  - A második és a harmadik kertrész, mindegyik más kockázattal és jutalommal.
-  - Kipróbálás: választanod kell, melyik kertrészt nyitod meg előbb.
-
-### Célok és győzelem
-
-- [ ] **MS-21 Fejlesztési ágak** · `ms-21-upgrade-tree`
-  - 15–20 valósághű fejlesztés négy ágban (gazdaság, védelem, vadászat, fészek); egy ágban haladva a többi drágul. A lista és a források a lépés elején; ha a tartalom túl sok, kettébontjuk.
-  - Kipróbálás: két játékban két különböző ágat építesz ki.
-- [ ] **MS-22 Küldetések** · `ms-22-missions`
-  - Egyszerre 2–3 nyitott cél a terepnaplóban, Többlettel vagy megnyíló fejlesztéssel jutalmazva; a sor az alapítástól a nászrepülésig vezet. A megfigyelések megmaradnak mellette.
-  - Kipróbálás: teljesítesz egy küldetést, és megnyílik egy fejlesztés.
-- [ ] **MS-23 Nagy események** · `ms-23-events`
-  - Ritka, nagy tétű kerti események közös kerete: előjel, lassítás 1×-re, döntés, következmény a krónikában. Az első kettő: felhőszakadás (elönti a bejáratot) és nagy lakoma (lehullott gyümölcs, amire a pók is jön).
-  - Kert-mesélő ([ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md)): a rossz események esélye az évszakhoz, a nehézséghez és a kolónia állapotához igazodik; gyenge kolóniára nem jön kettő egyszerre, és közöttük szünet van. Gyerekmódban soha nem jön két rossz esemény egymás után (teszt).
-  - Utólagos magyarázat: minden nagy veszteség (tetűtelep, vadászat, pók, ínség, penész) után két mondat a krónikasorban az okról és a biológiáról, forrással.
-  - Távolléti pár: távollétben enyhített változat.
-  - Kipróbálás: felhőszakadás jön, és a sánc megvédi a fészket.
-- [ ] **MS-24 Szárnyasok nevelése** · `ms-24-alates`
-  - A nászrepülés feltételei (létszám és érett királynő, tartós készletbőség, a szükséges fejlesztések és a nevelőkamra) a királynő oldalán követhetők; ha teljesülnek, a kolónia tavasszal szárnyas királynőket és hímeket nevel, a nyári kirepülésre ([ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md)). Modell és animáció.
-  - Kipróbálás: a debug panelen teljesíted a feltételeket, és megjelennek a szárnyas bábok.
-- [ ] **MS-25 Nászrepülés** · `ms-25-nuptial-flight`
-  - Megfelelő időben (meleg, párás, szélcsendes nap eső után) a játékos indítja a kirepülést; a szárnyasokat a felszínen meg kell védeni. Győzelmi naplóoldal, bélyeg, és a kolónia tovább játszható.
-  - Nyárhoz kötve, évente ([ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md)): a kirepülés csak nyáron (június–szeptember, kerti évben a nyári hetekben) lehet, és minden nyáron újra. A győzelmi oldal 1–3 csillagot ad a kirepült és túlélő szárnyasok számából és a nap időjárásából (rossz napon a madarak és az eső sokat elvisznek); a csillagok az év-albumba (M4-07) kerülnek. A csillag szabálya lépésméret-független (teszt).
-  - Kipróbálás: kivárod a jó időt, elindítod a kirepülést, és megkapod a győzelmi oldalt.
-- [ ] **MS-26 A királynő elvesztése** · `ms-26-queen-loss`
-  - A királynő ragadozótól, beázástól vagy ínségtől is elveszhet. Normál módban a kolónia új királynőt nevelhet, ha van elég fiókája és készlete („egyszerűsítés” jelöléssel és a valós tényállással); valósághű módban a lezáró oldal jön; gyerekmódban a királynő nem veszhet el.
-  - Ha a kolónia már repült, a valósághű lezáró oldal az M9 utódlásától kezdve felkínálja, hogy egy leánykirálynővel új kolónia induljon ([ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md)).
-  - Kipróbálás: a debug panelen elveszted a királynőt, és a kolónia utódot nevel.
-
-### Hangya-mód és lezárás
-
-- [ ] **MS-27 Egyszerű hangya-mód** · `ms-27-ant-mode`
-  - Egy kiválasztott hangya kattintással irányítható, követő kamerával: falatot cipel, levéltetvet fej, csatlakozik egy osztaghoz. Ásás, WASD és falon járó kamera nincs; azok az M7-ben maradnak.
-  - Kipróbálás: átveszed egy gyűjtő irányítását, és behordasz egy magot.
-- [ ] **MS-28 Kiegyensúlyozás III** · `ms-28-balance`
-  - Egy teljes játék az alapítástól a nászrepülésig, módonként, gyorsítva (`pnpm balance` kibővítve): mennyi aktív játék a győzelem, hol unalmas, hol igazságtalan.
-  - Kipróbálás: végigjátszol egy kolóniát a nászrepülésig.
-
 ## M4 – Évszakok és alapítás
 
-Az [ADR-0060](adr/0060-strategiai-irany-a-kert-mint-ellenfel.md) óta a kerti év az alapértelmezés, a valós naptár választható; a bejárat lezárása az MS-07-ben elkészült. A 2026-12-17-i átrendezés óta [ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md) az M4 az M3 maradéka után, az MS-07b és az MS-02 között készül, és egy hetedik lépést kap (Hangyaév). A bevezető (M4-06) így csak a meglévő rendszereket mutatja be; a később érkező MS-lépések saját naplójegyzettel mutatják be magukat. Az évszakok után minden MS-lépés elején rögzítjük, mi történik télen.
+Az [ADR-0060](adr/0060-strategiai-irany-a-kert-mint-ellenfel.md) óta a kerti év az alapértelmezés, a valós naptár választható; a bejárat lezárása az MS-07-ben elkészült. A 2026-12-17-i átrendezés óta [ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md) az M4 az M3 maradéka után, az MS-07b után készült. A hullám-átrendezés óta ([ADR-0083](adr/0083-hullamok-elobb-latvany-es-jatekelmeny.md)) az M4 lezárult: a hátralévő lépései az M10-be (a tél részletei, a dátumfüggő kezdés, a Hangyaév) és az M11-be (a bevezető) kerültek.
 
 - [x] **M4-01 Naptár és évszakok** · `m4-01-seasons`
   - `Calendar.dayOfYear`, `SeasonModel` (nappalhossz, napmagasság, léghőmérséklet, évszakos súlyok), debug dátumeltolás (`&date=`); az évszak hat az időjárás és az élelem esélyeire; a havazás mint időjárás.
@@ -767,57 +736,151 @@ Az [ADR-0060](adr/0060-strategiai-irany-a-kert-mint-ellenfel.md) óta a kerti é
   - A levéltetű-telep ősszel, a hideggel tojásokra fogy, mézharmatot nem ad; tavasszal a tojásokból kis telep kel ki, és újra nő.
   - Elfogadás: élőben és távollétben ugyanaz a telep és ugyanaz a gyülekezés; forgatókönyvteszt egy tél és egy tavasz lefolyására.
   - Kipróbálás: télre állítod a dátumot, és a dolgozók a mély kamrában tömörülnek, a növényen nincs tetű; tavaszra visszajönnek.
-  - A tulajdonos döntései (2026-12-17): csak a dolog nélküliek gyűlnek, 10 °C alatt; a túlzsúfolt kamrában rosszabbul telelnek; a telelőnek jelölt kamra előbbre való; hírsor, krónikasor és kamralap-jelölés; a tetveknél a levegő dönt óránként, a tavaszi telep az őszi nagyságát követi; fekete pöttyök, szám a növény lapján (új növénylap), hírsor ősszel és tavasszal; a tojások behordása külön lépés (M4-02c).
+  - A tulajdonos döntései (2026-12-17): csak a dolog nélküliek gyűlnek, 10 °C alatt; a túlzsúfolt kamrában rosszabbul telelnek; a telelőnek jelölt kamra előbbre való; hírsor, krónikasor és kamralap-jelölés; a tetveknél a levegő dönt óránként, a tavaszi telep az őszi nagyságát követi; fekete pöttyök, szám a növény lapján (új növénylap), hírsor ősszel és tavasszal; a tojások behordása külön lépés (M10-01).
   - **Eredmény** ([ADR-0081](adr/0081-teleles-a-legmelegebb-kamraban-es-tetutojasok.md), 46-os séma): `seasonSoilC` és `SeasonClock.seasonSoilAt`; `ChamberWarmth.winterZone` és `winterC`; `WinterQuarters` (`Colony.winterZone`, `winterRoom`, zsúfoltság az étvágyban, `WinterBegan` és `WinterEnded`); gyülekezés az `NpcBrain`-ben és a `Lounging`-ban; `AphidCold` óránként a levegő szerint (`AphidEggsLaid`, `AphidsHatched`, `world.aphids[].eggs`); `SeasonNewsPresenter` és `SeasonNotice`; krónikasorok; kamralap-jelölés; növénylap (`PlantController`, `PlantPresenter`, `PlantCard`, `PlantPointer`); `AphidEggView`.
-- [ ] **M4-02c Tetűtojások a fészekben** · `m4-02c-aphid-eggs`
+
+## M5 – Élő kert
+
+A hullám-átrendezés ([ADR-0083](adr/0083-hullamok-elobb-latvany-es-jatekelmeny.md), 2026-12-17) első mérföldköve: előbb az jön, ami a legtöbb látványt és játékélményt adja, az apró részletek a végére maradnak. A hang és a visszajelzések minden addigi és későbbi lépést élőbbé tesznek; a nagy események adják a drámát.
+
+- [ ] **M5-01 Hang** · `m5-01-audio` (korábban M5-01)
+  - `AudioPort`, `WebAudioService`, `AudioDirector`, CC0 zene és effektek (a forrásokat te hagyod jóvá), kerti környezeti hangok (szél, eső, madarak), külön hangerők, `CREDITS.md`.
+  - Kipróbálás: zene szól, az esőnek és a kikelésnek hangja van, a hangerő állítható.
+- [ ] **M5-02 Visszajelzések** · `m5-02-feedback` (korábban M5-01b)
+  - Mikroanimációk és hozzájuk tartozó hangok: csillogó mézharmatcsepp fejéskor, finom villanás kikeléskor, porfelhő a kész kamránál, felragyogó feromonút lerakáskor, bélyegnyomás a naplóban. Minden fontos hangnak vizuális párja van.
+  - Kipróbálás: megjelölsz egy kamrát, és amikor elkészül, porfelhő és hang jelzi; egy fejő hangyánál megcsillan a csepp.
+- [ ] **M5-03 Nagy események** · `m5-03-events` (korábban MS-23)
+  - Ritka, nagy tétű kerti események közös kerete: előjel, lassítás 1×-re, döntés, következmény a krónikában. Az első kettő: felhőszakadás (elönti a bejáratot) és nagy lakoma (lehullott gyümölcs, amire a pók is jön).
+  - Kert-mesélő ([ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md)): a rossz események esélye az évszakhoz, a nehézséghez és a kolónia állapotához igazodik; gyenge kolóniára nem jön kettő egyszerre, és közöttük szünet van. Gyerekmódban soha nem jön két rossz esemény egymás után (teszt).
+  - Utólagos magyarázat: minden nagy veszteség (tetűtelep, vadászat, pók, ínség, penész) után két mondat a krónikasorban az okról és a biológiáról, forrással.
+  - Távolléti pár: távollétben enyhített változat.
+  - Kipróbálás: felhőszakadás jön, lezáratod a bejáratot, és a fészek száraz marad. A sánc (M8-03) később újabb védelem lesz ellene.
+
+## M6 – A nászrepülés
+
+A játék célja és győzelme: legyen miért játszani. Az M6–M11 lépéseire is az [MS](#ms--stratégia) közös szabályai érvényesek (források és számok a lépés elején, gyerekmódban senki nem pusztul el, minden szabálynak távolléti párja van).
+
+- [ ] **M6-01 Szárnyasok nevelése** · `m6-01-alates` (korábban MS-24)
+  - A nászrepülés feltételei (létszám és érett királynő, tartós készletbőség, a szükséges fejlesztések és a nevelőkamra) a királynő oldalán követhetők; ha teljesülnek, a kolónia tavasszal szárnyas királynőket és hímeket nevel, a nyári kirepülésre ([ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md)). Modell és animáció.
+  - Kipróbálás: a debug panelen teljesíted a feltételeket, és megjelennek a szárnyas bábok.
+- [ ] **M6-02 Nászrepülés** · `m6-02-nuptial-flight` (korábban MS-25)
+  - Megfelelő időben (meleg, párás, szélcsendes nap eső után) a játékos indítja a kirepülést; a szárnyasokat a felszínen meg kell védeni. Győzelmi naplóoldal, bélyeg, és a kolónia tovább játszható.
+  - Nyárhoz kötve, évente ([ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md)): a kirepülés csak nyáron (június–szeptember, kerti évben a nyári hetekben) lehet, és minden nyáron újra. A győzelmi oldal 1–3 csillagot ad a kirepült és túlélő szárnyasok számából és a nap időjárásából (rossz napon a madarak és az eső sokat elvisznek); a csillagok az év-albumba (M10-10) kerülnek; addig a mentés őrzi őket, és a győzelmi oldal mutatja. A csillag szabálya lépésméret-független (teszt).
+  - Kipróbálás: kivárod a jó időt, elindítod a kirepülést, és megkapod a győzelmi oldalt.
+
+## M7 – Nagyobb világ
+
+Tér a felfedezésre és új veszélyekre: nagyobb kert, hálószövő pók, kertrészek.
+
+- [ ] **M7-01 Mérés: nagyobb kert** · `m7-01-garden-size-spike` (korábban MS-02)
+  - A `/?spike=garden` mérőjelenet kb. 1 × 1 m-es kerttel: képkockaidő, navigációs rács (200 × 200 cella), útkeresés, fű, mentésméret; mindkét háttérrel.
+  - Eredmény: ADR a kert végleges méretéről és a fokozatokról; ha az 1 × 1 m nem fér a keretbe, kisebb méret.
+  - Kipróbálás: megnyitod a mérőjelenetet, és visszajelzed a kijelző számait.
+- [ ] **M7-02 Nagyobb kertfolt** · `m7-02-larger-garden` (korábban MS-03)
+  - A játék kertje az M7-01 mérete szerint: terep, kellékek, növények, az élelem szórása, a kamera határai; a régi mentések kertje a közepére kerül.
+  - Kipróbálás: a kamera messzebbre mozog, és a távoli élelemért hosszabb az út.
+- [ ] **M7-03 Hálószövő pók** · `m7-03-web-spider` (korábban MS-12)
+  - Egy helyen ül, a hálója elzár egy útvonalat; kerülni kell (feromonút, „ezt kerüljétek”), vagy csapattal lebontani a hálót.
+  - Kipróbálás: háló kerül a levéltetvekhez vezető útra, és másik utat rajzolsz.
+- [ ] **M7-04 Kertrészek I** · `m7-04-garden-areas` (korábban MS-19)
+  - Az első kertrész a kertfolt szélén túl: a felderítők megtalálják az átjárót, utat kell odavezetni, és egy fejlesztési projekt nyitja meg. Saját talaj, élelem és veszély; a jellegét a lépés elején döntjük el.
+  - Kipróbálás: megnyitod az első kertrészt, és új fajta élelmet találsz.
+- [ ] **M7-05 Kertrészek II** · `m7-05-garden-areas-2` (korábban MS-20)
+  - A második és a harmadik kertrész, mindegyik más kockázattal és jutalommal.
+  - Kipróbálás: választanod kell, melyik kertrészt nyitod meg előbb.
+
+## M8 – Építkezés
+
+A kolónia látványosan formálja a kertet, és erősebb dolgozókat nevel.
+
+- [ ] **M8-01 Lárvaetetés és nagy dolgozók** · `m8-01-larva-feeding` (korábban MS-13)
+  - Állítható, mennyi fehérje megy a lárvákra: sok kis dolgozó gyorsan, vagy kevesebb nagy (erősebb a harcban, többet cipel, többet eszik). A „bőven etetett lárvák” fejlesztés ezt a beállítást nyitja meg. A nagy dolgozó látszik a modellen.
+  - Kipróbálás: bő etetésre állítasz, és a következő nemzedék nagyobb.
+- [ ] **M8-02 Fedett út** · `m8-02-covered-trail` (korábban MS-15)
+  - Földből épített védett folyosó egy feromonút fölé: véd az esőtől és a póktól, nem mosódik el. Az anyag a kupackészlet; az építés a meglévő építkezési munkával (`BarnBuilding` mintájára) halad, távollétben is.
+  - Kipróbálás: fedett utat kérsz a pitypanghoz, és a fejők esőben is járnak.
+- [ ] **M8-03 Védősánc és előretolt raktár** · `m8-03-rampart-depot` (korábban MS-16)
+  - A sánc a bejárat körül magasított kráter eső és behatoló ellen; az előretolt raktár lerakóhely a kertben, ahonnan a falat később kerül a fészekbe (rövidebb forduló, de romolhat és el is rabolhatják).
+  - Kipróbálás: raktárat teszel egy távoli almaszelet mellé, és gyorsabban fogy.
+- [ ] **M8-04 Második bejárat** · `m8-04-second-entrance` (korábban MS-17)
+  - A szeletből a felszínre ásott új kijárat a kert egy másik pontján; a navigáció és a kupac mindkettőt kezeli.
+  - Kockázat: a szelet vékony (12 mm), ezért a bejárat csak a szelet vonalában lehet; ha ez túl szűk, a lépés elején újratervezzük.
+  - Kipróbálás: második bejáratot jelölsz, és a hangyák a közelebbin járnak ki.
+
+## M9 – Hangya-mód
+
+Egy hangyát magad irányítasz, a nagy kertben, az építmények között.
+
+- [ ] **M9-01 Egyszerű hangya-mód** · `m9-01-ant-mode` (korábban MS-27)
+  - Egy kiválasztott hangya kattintással irányítható, követő kamerával: falatot cipel, levéltetvet fej, csatlakozik egy osztaghoz. Ásás, WASD és falon járó kamera nincs; azok az M7-ben maradnak.
+  - Kipróbálás: átveszed egy gyűjtő irányítását, és behordasz egy magot.
+
+## M10 – Mélység
+
+Az apró rendszerek és finomítások: a tél részletei, csapatvezetők, tetűfarmok, fejlesztési ágak, küldetések, a királynő elvesztése, a dátumfüggő kezdés és a Hangyaév. Minden lépés elején rögzítjük, mi történik télen.
+
+- [ ] **M10-01 Tetűtojások a fészekben** · `m10-01-aphid-eggs` (korábban M4-02c)
   - Ősszel a fejők behordják a levéltetvek tojásait a fészekbe, egy kamrába (valósághű viselkedés a *Lasius niger*-nél), télen ott gondozzák őket, tavasszal kihordják, és a növényre teszik a kikelő tetveket.
   - Elfogadás: élőben és távollétben ugyanannyi tojás jut be és ki; a behordott tojásból több tetű kel, mint a kint telelőből.
   - Kipróbálás: ősszel a fejők apró tojásokat cipelnek a bejárat felé, tavasszal vissza a pitypangra.
-- [ ] **M4-03 Téli tennivalók** · `m4-03-winter-directives`
+- [ ] **M10-02 Téli tennivalók** · `m10-02-winter-directives` (korábban M4-03)
   - Telelőkamra-jelölés, a királynő és a fiókák átköltöztetése; a bejárat lezárása télre (az MS-07 `SealEntrance` parancsával); `Rationing` és `SetRation`; a tartalék ősszel a teleléshez szükséges részt zárolja.
   - Kipróbálás: ősszel kijelölöd a telelőkamrát, lezáratod a bejáratot, és beállítod az adagolást.
-- [ ] **M4-04 Téli események és penész** · `m4-04-winter-events`
+- [ ] **M10-03 Téli események és penész** · `m10-03-winter-events` (korábban M4-04)
   - Olvadásos nap, fagyhullám, beszivárgó olvadékvíz; `Mold` szabály (túl nedves talaj, romló készlet), foltok és terjedés, a fertőzött anyag kihordása; penészfolt-asset.
   - Karantén [ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md): kapcsoló, amellyel a fertőzött anyagot hordók és a penészes kamra mellett dolgozók a fészek peremén maradnak; kevesebb a terjedés, de lassabb a munka (a társas immunitás egyszerűsítése, Stroeymeyt és mtsai., 2018).
   - Kipróbálás: télen olvadékvíz szivárog a fészekbe, penész nő, a kolónia kihordja.
-- [ ] **M4-05 Kezdés a dátum szerint** · `m4-05-start`
+- [ ] **M10-04 Csapatvezetők** · `m10-04-leaders` (korábban MS-14)
+  - Egy kedvenc hangya egy osztag élére állítható; tapasztalatot gyűjt (mentve), a csapata jobban teljesít; elveszhet, és a krónika megemlékezik róla.
+  - Kipróbálás: a kedvenced vezet egy vadászatot, és a kártyáján nő a tapasztalata.
+- [ ] **M10-05 Tetűfarmok** · `m10-05-aphid-farms` (korábban MS-18)
+  - Több növény, több telep (az M2-08b áthordásával), mindegyik saját istállóval és őrhellyel; a telepek adatlapja és hozama.
+  - Tetűfajok és „fejés vagy evés” ([ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md)): telepenként más tetűfaj, más mézharmat-hozammal (a Lasius niger a melezitózban gazdagot kedveli, Fischer és mtsai., 2001); telepenként kapcsoló dönti el, hogy fejik, vagy fehérjéért megeszik a tetveket (bő cukor mellett többet esznek belőlük, Offenberg, 2001). A forrásokat és a számokat a lépés elején rögzítjük.
+  - Kipróbálás: három telepet tartasz fenn, és a cukor már nem szűk.
+- [ ] **M10-06 Fejlesztési ágak** · `m10-06-upgrade-tree` (korábban MS-21)
+  - 15–20 valósághű fejlesztés négy ágban (gazdaság, védelem, vadászat, fészek); egy ágban haladva a többi drágul. A lista és a források a lépés elején; ha a tartalom túl sok, kettébontjuk.
+  - Kipróbálás: két játékban két különböző ágat építesz ki.
+- [ ] **M10-07 Küldetések** · `m10-07-missions` (korábban MS-22)
+  - Egyszerre 2–3 nyitott cél a terepnaplóban, Többlettel vagy megnyíló fejlesztéssel jutalmazva; a sor az alapítástól a nászrepülésig vezet. A megfigyelések megmaradnak mellette.
+  - Kipróbálás: teljesítesz egy küldetést, és megnyílik egy fejlesztés.
+- [ ] **M10-08 A királynő elvesztése** · `m10-08-queen-loss` (korábban MS-26)
+  - A királynő ragadozótól, beázástól vagy ínségtől is elveszhet. Normál módban a kolónia új királynőt nevelhet, ha van elég fiókája és készlete („egyszerűsítés” jelöléssel és a valós tényállással); valósághű módban a lezáró oldal jön; gyerekmódban a királynő nem veszhet el.
+  - Ha a kolónia már repült, a valósághű lezáró oldal az M15 utódlásától kezdve felkínálja, hogy egy leánykirálynővel új kolónia induljon ([ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md)).
+  - Kipróbálás: a debug panelen elveszted a királynőt, és a kolónia utódot nevel.
+- [ ] **M10-09 Kezdés a dátum szerint** · `m10-09-start` (korábban M4-05)
   - `landing` fázis (a szárnyas királynő leszáll, lehullatja a szárnyait, beássa magát; `dealate` klip), `founding` fázis kb. ×200 `bioScale`-lel és befagyasztott távolléttel, „gyorsítva” jelölés; ősszel és télen telelő kis kolónia (királynő, 5–8 dolgozó, néhány lárva), tavasszal ugyanez ébredéskor.
   - Elfogadás: a nyár végi alapítás 15–20 perc alatt eljut az első dolgozókig (forgatókönyvteszt); mindhárom kezdés érvényes, mentett állapotot ad.
   - Kerti évben a játék nyáron indul; hogy az alapítással a nyár végén vagy egy kis kolóniával a nyár elején, azt ez a lépés dönti el.
   - Kipróbálás: a dátumot átállítva háromféle új játékot indítasz, és egy kerti éveset is.
-- [ ] **M4-06 Vezetett bevezető** · `m4-06-tutorial`
-  - Naplójegyzetek lépésenként, a kezdő évszakhoz igazítva (nyáron az alapítás, télen a téli tennivalók, tavasszal az ébredés), két szövegszinten.
-  - Kipróbálás: egy új játékban a bevezető végigvezet.
-
-- [ ] **M4-07 Hangyaév** · `m4-07-ant-year` [ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md)
+- [ ] **M10-10 Hangyaév** · `m10-10-ant-year` [ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md) (korábban M4-07)
   - Évszakonként 1–2 évszakcél a küldetések mellett (pl. „300 dolgozó nyárra”, „töltsd fel a telelő készletet”), módonként hangolva. Az évszak végén zárókártya a krónika fontos soraiból.
-  - Télen év-album: az év krónikája, grafikonjai, bélyegei és (az MS-25 után) a nászrepülés csillagai, évről évre gyűlve. Mellette „tavaszi terv”: kamrajelölés és a tavasszal induló fejlesztések előkészítése.
+  - Télen év-album: az év krónikája, grafikonjai, bélyegei és (az M6-02 után) a nászrepülés csillagai, évről évre gyűlve. Mellette „tavaszi terv”: kamrajelölés és a tavasszal induló fejlesztések előkészítése.
   - Ha az évben nem volt nászrepülés, „nehéz év” csillag nélkül; az album így is elkészül, büntetés nincs.
   - Távolléti pár: az évszakcélok a távolléti állapotból is teljesülhetnek; az évszakváltás és az album a fali időből számolódik.
   - Kipróbálás: egy kerti éves játékban gyorsítva teljesítesz egy tavaszi célt, és télen lapozod az év-albumot.
 
-## M5 – Hang, PWA, csiszolás → MVP
+## M11 – Lezárás → MVP
 
-Az M5-01 és az M5-01b az M4 után, az MS-02 előtt készül [ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md); a többi lépés az MVP végén.
+A bevezető a kész rendszereket mutatja be, ezért a végén készül; utána a telepíthetőség, a csiszolás, a teljesítménykapu, a kiegyensúlyozás és az átvétel.
 
-- [ ] **M5-01 Hang** · `m5-01-audio`
-  - `AudioPort`, `WebAudioService`, `AudioDirector`, CC0 zene és effektek (a forrásokat te hagyod jóvá), kerti környezeti hangok (szél, eső, madarak), külön hangerők, `CREDITS.md`.
-  - Kipróbálás: zene szól, az esőnek és a kikelésnek hangja van, a hangerő állítható.
-- [ ] **M5-01b Visszajelzések** · `m5-01b-feedback`
-  - Mikroanimációk és hozzájuk tartozó hangok: csillogó mézharmatcsepp fejéskor, finom villanás kikeléskor, porfelhő a kész kamránál, felragyogó feromonút lerakáskor, bélyegnyomás a naplóban. Minden fontos hangnak vizuális párja van.
-  - Kipróbálás: megjelölsz egy kamrát, és amikor elkészül, porfelhő és hang jelzi; egy fejő hangyánál megcsillan a csepp.
-- [ ] **M5-02 PWA** · `m5-02-pwa`
+- [ ] **M11-01 Vezetett bevezető** · `m11-01-tutorial` (korábban M4-06)
+  - Naplójegyzetek lépésenként, a kezdő évszakhoz igazítva (nyáron az alapítás, télen a téli tennivalók, tavasszal az ébredés), két szövegszinten.
+  - Kipróbálás: egy új játékban a bevezető végigvezet.
+- [ ] **M11-02 PWA** · `m11-02-pwa` (korábban M5-02)
   - Manifest, ikonok, offline gyorsítótár, frissítési értesítés; a mentésformátum verziója és az alkalmazásverzió összehangolása.
   - Kipróbálás: telepíted Chrome-ból, és hálózat nélkül is elindul.
-- [ ] **M5-03 Felület-csiszolás** · `m5-03-ui-polish`
+- [ ] **M11-03 Felület-csiszolás** · `m11-03-ui-polish` (korábban M5-03)
   - Végleges naplóstílus, ikonkészlet, ékezetes betűtípus (te hagyod jóvá), billentyűzetes kezelés, egyszerű és részletes szövegszint.
   - Akadálymentesség [ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md), elfogadási feltételként: a feromonutak és az osztagok mintázattal is különböznek, nem csak színnel; mozgáscsökkentés (a részecskék és az utóeffektek kikapcsolhatók); állítható szövegméret; a fontos hangoknak vizuális párjuk van.
   - Kipróbálás: végigkattintod az összes képernyőt.
-- [ ] **M5-04 Teljesítménykapu** · `m5-04-perf-gate`
+- [ ] **M11-04 Teljesítménykapu** · `m11-04-perf-gate` (korábban M5-04)
   - `PerfGovernor`, a fokozatok véglegesítése (fűsűrűség, árnyék, felbontás); mérés valódi gyenge gépen; Safari- és Firefox-füstteszt.
   - Elfogadás: 60 fps közepes fokozaton 300 hangyával a gyenge gépen, vagy a mért számok alapján módosított fokozatok.
   - Kipróbálás: a gyenge gépen megnyitod a játékot helyi hálózaton, és visszajelzed a kijelző számait.
-- [ ] **M5-05 MVP-átvétel** · `m5-05-mvp`
+- [ ] **M11-05 Kiegyensúlyozás III** · `m11-05-balance` (korábban MS-28)
+  - Egy teljes játék az alapítástól a nászrepülésig, módonként, gyorsítva (`pnpm balance` kibővítve): mennyi aktív játék a győzelem, hol unalmas, hol igazságtalan.
+  - Kipróbálás: végigjátszol egy kolóniát a nászrepülésig.
+- [ ] **M11-06 MVP-átvétel** · `m11-06-mvp` (korábban M5-05)
   - Kiegyensúlyozás II (a tél is), gyorsított végigjátszás módonként egy teljes évre, ismert hibák listája, `v0.1.0` címke.
   - Kipróbálás: az elejétől végigjátszod.
 
@@ -825,8 +888,8 @@ Az M5-01 és az M5-01b az M4 után, az MS-02 előtt készül [ADR-0074](adr/0074
 
 Ezeket akkor bontjuk egy ülésnyi lépésekre, amikor sorra kerülnek.
 
-- **M6 Több veszély:** elsőként a katica a tetűtelepeken (az őrök és az osztagok elkergetik; a Lasius niger valóban elriasztja, Bucher és mtsai., 2026), utána a hangyaleső (tölcsércsapda a laza, száraz talajban), a madár és a fátyolka; védekezési fejlesztések, ritka, veszélytelen kerti látogatók. Két ritka esemény [ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md): a Lasius umbratus élősködő királynője nyár végén (normál és valósághű módban; gyerekmódban a dolgozók kikísérik), és tavasszal kövezetihangya-határháború (Tetramorium) a kert szélén, ahol a létszám dönt egy sáv területről (gyerekmódban nincs). A pók, a vadászat és az őrség az MS-ben már elkészül ([ADR-0060](adr/0060-strategiai-irany-a-kert-mint-ellenfel.md)); saját fészekkel rendelkező rivális kolónia nem készül.
-- **M7 Teljes hangya-mód:** az MS-27 egyszerű változatára építve `PlayerBrain`, hátmögötti kamera ütközéssel, WASD, a falon és a mennyezeten járó kamera, feromon-nézet.
-- **M8 Ásás és beomlás:** játékos-ásás, a `StabilityRule` élesítése, figyelmeztetés, omladék, visszaépítés.
-- **M9 Bővítés:** a fejlesztési ágak további fejlesztései, további kertrészek, az utódlás a nászrepülés után (új kolónia egy leánykirálynővel, családfa; [ADR-0040](adr/0040-kronika-kiralyno-statisztika-vadaszat-es-kertreszek.md)), kinézet, teljes évszakos átalakulás, lexikon és „Tudtad?” kártyák (a megfigyelések érdekességeire építve). Az örökség tudást és kinézetet visz át, erőt nem; a valósághű lezáró oldal egy repült kolóniánál leánykirálynővel folytatást kínál [ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md). A lexikonba mítoszok és tények lapok kerülnek, eseményekhez kötve, és egy „Detektívmunka” lap a királynő vitatott, 28¾ éves rekordjáról. Új fajok: Messor (magtár), Camponotus, Formica rufa (napozó hőmag, Pandora formicae gomba) és Myrmica (a nagy hangyaboglárka hernyója).
-- **M10 Csiszolás:** utóeffektek, realisztikusabb látvány, játékvezérlő, felolvasás, felhős mentés, kiadás a viklab.hu alatt, ezres kolónia háttérszimulációval.
+- **M12 Több veszély:** elsőként a katica a tetűtelepeken (az őrök és az osztagok elkergetik; a Lasius niger valóban elriasztja, Bucher és mtsai., 2026), utána a hangyaleső (tölcsércsapda a laza, száraz talajban), a madár és a fátyolka; védekezési fejlesztések, ritka, veszélytelen kerti látogatók. Két ritka esemény [ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md): a Lasius umbratus élősködő királynője nyár végén (normál és valósághű módban; gyerekmódban a dolgozók kikísérik), és tavasszal kövezetihangya-határháború (Tetramorium) a kert szélén, ahol a létszám dönt egy sáv területről (gyerekmódban nincs). A pók, a vadászat és az őrség az MS-ben már elkészül ([ADR-0060](adr/0060-strategiai-irany-a-kert-mint-ellenfel.md)); saját fészekkel rendelkező rivális kolónia nem készül.
+- **M13 Teljes hangya-mód:** az M9-01 egyszerű változatára építve `PlayerBrain`, hátmögötti kamera ütközéssel, WASD, a falon és a mennyezeten járó kamera, feromon-nézet.
+- **M14 Ásás és beomlás:** játékos-ásás, a `StabilityRule` élesítése, figyelmeztetés, omladék, visszaépítés.
+- **M15 Bővítés:** a fejlesztési ágak további fejlesztései, további kertrészek, az utódlás a nászrepülés után (új kolónia egy leánykirálynővel, családfa; [ADR-0040](adr/0040-kronika-kiralyno-statisztika-vadaszat-es-kertreszek.md)), kinézet, teljes évszakos átalakulás, lexikon és „Tudtad?” kártyák (a megfigyelések érdekességeire építve). Az örökség tudást és kinézetet visz át, erőt nem; a valósághű lezáró oldal egy repült kolóniánál leánykirálynővel folytatást kínál [ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md). A lexikonba mítoszok és tények lapok kerülnek, eseményekhez kötve, és egy „Detektívmunka” lap a királynő vitatott, 28¾ éves rekordjáról. Új fajok: Messor (magtár), Camponotus, Formica rufa (napozó hőmag, Pandora formicae gomba) és Myrmica (a nagy hangyaboglárka hernyója).
+- **M16 Csiszolás:** utóeffektek, realisztikusabb látvány, játékvezérlő, felolvasás, felhős mentés, kiadás a viklab.hu alatt, ezres kolónia háttérszimulációval.
