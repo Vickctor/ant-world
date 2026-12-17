@@ -18,6 +18,7 @@ import { SeededRng } from '@domain/core/SeededRng';
 import type { GardenGround } from '@domain/world/GardenGround';
 import type { AssetLoader } from '@view3d/assets/AssetLoader';
 import type { RegionCrowd } from '@view3d/crowd/RegionCrowd';
+import { AphidEggView } from '@view3d/garden/AphidEggView';
 import { AphidView } from '@view3d/garden/AphidView';
 import { BarnView } from '@view3d/garden/BarnView';
 import { FoodView } from '@view3d/garden/FoodView';
@@ -118,6 +119,8 @@ export class GardenLayer {
   readonly #decor: GardenDecorView;
   readonly #food: FoodView;
   readonly #aphids: AphidView;
+  /** Their winter eggs (M4-02b). */
+  readonly #eggs = new AphidEggView();
   readonly #barn = new BarnView();
   readonly #marks: MarkerView;
   readonly #flags: SquadFlags;
@@ -183,6 +186,7 @@ export class GardenLayer {
     this.#food.sync(sources.food());
     const aphids = sources.aphids();
     this.#aphids.sync(aphids);
+    this.#eggs.sync(aphids);
     this.#barn.sync(aphids?.barn ?? null);
     this.#marks.sync(sources.marks());
     const { plan, squads, selected } = sources.squads();
@@ -263,6 +267,7 @@ export class GardenLayer {
     this.#decor.dispose();
     this.#food.dispose();
     this.#aphids.dispose();
+    this.#eggs.dispose();
     this.#barn.dispose();
     this.#marks.dispose();
     this.#flags.dispose();
@@ -285,6 +290,7 @@ export class GardenLayer {
       this.#decor.object,
       this.#food.object,
       this.#aphids.object,
+      this.#eggs.object,
       this.#barn.object,
       this.#marks.object,
       this.#flags.object,

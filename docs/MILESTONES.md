@@ -15,7 +15,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 
 ## Hol tartunk
 
-**71 lépés kész a 103-ból, 32 van hátra az MVP-ig.** A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
+**72 lépés kész a 104-ből, 32 van hátra az MVP-ig.** A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
 
 | Mérföldkő | Kész | Hátra | Állapot |
 | --- | --- | --- | --- |
@@ -24,14 +24,14 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 | [M2 Kolónia, idő, fejlődés](#m2--kolónia-idő-fejlődés) | 21 | 0 | kész |
 | [M3 Ásó kolónia](#m3--ásó-kolónia) | 9 | 0 | kész |
 | [MS Stratégia](#ms--stratégia) | 16 | 19 | az M5-01b után folytatódik |
-| [M4 Évszakok és alapítás](#m4--évszakok-és-alapítás) | 3 | 6 | **folyamatban**, az MS-02 előtt |
+| [M4 Évszakok és alapítás](#m4--évszakok-és-alapítás) | 4 | 6 | **folyamatban**, az MS-02 előtt |
 | [M5 Hang, PWA, csiszolás → MVP](#m5--hang-pwa-csiszolás--mvp) | 0 | 6 | az M5-01 és az M5-01b az M4 után; a többi az utolsó |
 
 ### A hátralévő út, a készítés sorrendjében
 
 | # | Szakasz | Lépések | Mit ad a játékhoz |
 | --- | --- | --- | --- |
-| 1 | M4 **(folyamatban)** | M4-02b – M4-06 | telelés a legmelegebb kamrában, levéltetűtojások, téli tennivalók, penész és karantén, kezdés a dátum szerint, bevezető |
+| 1 | M4 **(folyamatban)** | M4-02c – M4-06 | tetűtojások a fészekben, téli tennivalók, penész és karantén, kezdés a dátum szerint, bevezető |
 | 2 | Hangyaév | M4-07 | évszakcélok, évszakzáró kártya, év-album és tavaszi terv |
 | 3 | Hang és visszajelzések | M5-01, M5-01b | zene, kerti és eseményhangok, mikroanimációk |
 | 4 | MS: Nagyobb kert | MS-02, MS-03 | mérés, majd nagyobb kertfolt |
@@ -762,11 +762,17 @@ Az [ADR-0060](adr/0060-strategiai-irany-a-kert-mint-ellenfel.md) óta a kerti é
   - A tulajdonos döntései (2026-12-17): fiókák módtól függően (valósághű módban a pete és a báb elpusztulhat), a dolgozók a legmelegebb kamrába, élethű Q10-es fogyasztás, tojásos telelés a levéltetveknél, lassabb öregedés, kamrahő a kamralapon és a HUD-on, fagyban hazamennek veszteség nélkül, kb. 5 °C alatt nincs kinti munka.
   - A lépés túl nagy volt: a legmelegebb kamrába gyűlés és a levéltetvek telelése az M4-02b.
   - **Eredmény** ([ADR-0080](adr/0080-talajho-es-teleles.md), 45-ös séma): `soilTemperatureC` és `SeasonClock.soilAt`; `ChamberWarmth` a kamrák mélysége szerint; a fiókák és a királynő a saját kamrájuk hőjével; `Colony.appetite` (Q10) a fogyasztásra és az öregedésre (`AntLife.chillMs`); `BroodChill` valósághű módban; `WeatherPace` a kinti és a benti tempóra és az 5 °C-os határra, élőben és távollétben; „fészek … °C” és „hideg” a HUD-on.
-- [ ] **M4-02b Telelés a legmelegebb kamrában** · `m4-02b-winter-gathering`
+- [x] **M4-02b Telelés a legmelegebb kamrában** · `m4-02b-winter-gathering`
   - Hidegben a dolgozók maguktól a legmelegebb (télen a legmélyebb) kamrába gyűlnek, és ott pihennek; tavasszal szétszélednek.
   - A levéltetű-telep ősszel, a hideggel tojásokra fogy, mézharmatot nem ad; tavasszal a tojásokból kis telep kel ki, és újra nő.
   - Elfogadás: élőben és távollétben ugyanaz a telep és ugyanaz a gyülekezés; forgatókönyvteszt egy tél és egy tavasz lefolyására.
   - Kipróbálás: télre állítod a dátumot, és a dolgozók a mély kamrában tömörülnek, a növényen nincs tetű; tavaszra visszajönnek.
+  - A tulajdonos döntései (2026-12-17): csak a dolog nélküliek gyűlnek, 10 °C alatt; a túlzsúfolt kamrában rosszabbul telelnek; a telelőnek jelölt kamra előbbre való; hírsor, krónikasor és kamralap-jelölés; a tetveknél a levegő dönt óránként, a tavaszi telep az őszi nagyságát követi; fekete pöttyök, szám a növény lapján (új növénylap), hírsor ősszel és tavasszal; a tojások behordása külön lépés (M4-02c).
+  - **Eredmény** ([ADR-0081](adr/0081-teleles-a-legmelegebb-kamraban-es-tetutojasok.md), 46-os séma): `seasonSoilC` és `SeasonClock.seasonSoilAt`; `ChamberWarmth.winterZone` és `winterC`; `WinterQuarters` (`Colony.winterZone`, `winterRoom`, zsúfoltság az étvágyban, `WinterBegan` és `WinterEnded`); gyülekezés az `NpcBrain`-ben és a `Lounging`-ban; `AphidCold` óránként a levegő szerint (`AphidEggsLaid`, `AphidsHatched`, `world.aphids[].eggs`); `SeasonNewsPresenter` és `SeasonNotice`; krónikasorok; kamralap-jelölés; növénylap (`PlantController`, `PlantPresenter`, `PlantCard`, `PlantPointer`); `AphidEggView`.
+- [ ] **M4-02c Tetűtojások a fészekben** · `m4-02c-aphid-eggs`
+  - Ősszel a fejők behordják a levéltetvek tojásait a fészekbe, egy kamrába (valósághű viselkedés a *Lasius niger*-nél), télen ott gondozzák őket, tavasszal kihordják, és a növényre teszik a kikelő tetveket.
+  - Elfogadás: élőben és távollétben ugyanannyi tojás jut be és ki; a behordott tojásból több tetű kel, mint a kint telelőből.
+  - Kipróbálás: ősszel a fejők apró tojásokat cipelnek a bejárat felé, tavasszal vissza a pitypangra.
 - [ ] **M4-03 Téli tennivalók** · `m4-03-winter-directives`
   - Telelőkamra-jelölés, a királynő és a fiókák átköltöztetése; a bejárat lezárása télre (az MS-07 `SealEntrance` parancsával); `Rationing` és `SetRation`; a tartalék ősszel a teleléshez szükséges részt zárolja.
   - Kipróbálás: ősszel kijelölöd a telelőkamrát, lezáratod a bejáratot, és beállítod az adagolást.

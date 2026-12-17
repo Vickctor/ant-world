@@ -26,6 +26,8 @@ export interface ChamberCardModel {
   } | null;
   readonly moisturePercent: number | null;
   readonly tempC: number | null;
+  /** The colony winters here (M4-02b): its workers, the room, and whether it is crowded. */
+  readonly winter: { readonly ants: number; readonly room: number } | null;
 }
 
 export interface ChamberViewModel {
@@ -66,7 +68,7 @@ export class ChamberPresenter extends Presenter<ChamberViewModel> {
 }
 
 function cardOf(chamber: ChamberInfo): ChamberCardModel {
-  const { id, use, sunny, queen, state, young, food, moisture, tempC } = chamber;
+  const { id, use, sunny, queen, state, young, food, moisture, tempC, winter } = chamber;
   return {
     id,
     use,
@@ -83,5 +85,6 @@ function cardOf(chamber: ChamberInfo): ChamberCardModel {
     },
     moisturePercent: moisture === null ? null : Math.round(moisture * 100),
     tempC,
+    winter,
   };
 }

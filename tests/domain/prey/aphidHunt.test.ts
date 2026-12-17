@@ -27,7 +27,7 @@ function aphidsAfter(stepMs: number, larvae: number): number {
     });
   }
   const aphids = new AphidColonies([
-    { plant: 0, count: 40, honeydewMg: 0, known: true, worldMs: T0 },
+    { plant: 0, count: 40, honeydewMg: 0, known: true, worldMs: T0, eggs: 0 },
   ]);
   const state: SimState = { ...createState(3), aphids, prey };
   const system = new AphidSystem(APHID_BALANCE, NO_TENDING, new AphidHunt(PREY_BALANCE));

@@ -51,6 +51,8 @@ export interface AirOf {
 /** Tells the soil's temperature at a depth (mm) and a moment of the garden's time (M4-02, °C). */
 export interface SoilOf {
   soilAt(depthMm: number, worldMs: number, weather: WeatherKind): number;
+  /** The season's soil there, without the day's wave and the weather (M4-02b). */
+  seasonSoilAt(depthMm: number, worldMs: number): number;
 }
 
 /** A summer's day's air in the garden before the seasons came (°C). */
@@ -61,6 +63,7 @@ export const ALWAYS_SUMMER: SeasonOf & AirOf & SoilOf = {
   seasonAt: () => 'summer',
   airAt: () => SUMMER_AIR_C,
   soilAt: (_depthMm, _worldMs, weather) => SEASON_BALANCE.summerSoilC[weather],
+  seasonSoilAt: () => SEASON_BALANCE.summerSoilC.overcast,
 };
 
 /** A day of the year brought into 0 … 365. */

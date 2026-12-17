@@ -87,7 +87,8 @@ export function economy(
     // The resting reserve eats less (M2-07g): counted from the split the colony works to.
     new ReserveCount(new DirectiveLens(NOTES_BALANCE.shift), new WorkShares(LABOR_BALANCE.crew)),
     // In the cold the colony burns less, by its warmest chamber (M4-02).
-    { chambers: world.warmth, cold: COLD_BALANCE },
+    // …and winters in its warmest chamber, sparing less where crowded (M4-02b).
+    { chambers: world.warmth, cold: COLD_BALANCE, winter: world.winter },
   );
 }
 

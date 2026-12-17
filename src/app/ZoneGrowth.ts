@@ -56,6 +56,9 @@ export class ZoneGrowth {
       if (pantry && !walkable(nest, pantry)) {
         places.pantries[zone.id] = zoneSpots(nest, this.#grid, zone);
       }
+      const floor = places.chambers[zone.id];
+      if (floor && !walkable(nest, floor))
+        places.chambers[zone.id] = zoneSpots(nest, this.#grid, zone);
       const piles = keepsBrood(zone) ? places.brood : places.rescue;
       const cells = piles[zone.id]?.cells;
       if (!cells) continue;
@@ -84,6 +87,8 @@ export class ZoneGrowth {
     places.rescue[zone.id] = brood ? null : piles;
     while (places.pantries.length <= zone.id) places.pantries.push(null);
     places.pantries[zone.id] = keepsStores(zone) ? spots : null;
+    while (places.chambers.length <= zone.id) places.chambers.push(null);
+    places.chambers[zone.id] = spots;
     return true;
   }
 }

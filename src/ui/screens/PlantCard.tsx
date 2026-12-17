@@ -1,0 +1,68 @@
+import type { PlantController } from '@application/controllers/PlantController';
+import type { PlantViewModel } from '@application/presenters/PlantPresenter';
+import type { ViewModelSource } from '@application/presenters/ViewModelSource';
+import { useCallback } from 'react';
+import { useKey } from '../hooks/useKey';
+import { useViewModel } from '../hooks/useViewModel';
+import { formatDecimal, formatInteger } from '../i18n/format';
+import { t } from '../i18n/t';
+import styles from './ChamberCard.module.css';
+
+export interface PlantCardProps {
+  readonly card: ViewModelSource<PlantViewModel>;
+  readonly controller: PlantController;
+}
+
+/**
+ * A garden plant's card (M4-02b, ADR-0081), opened by a click on it: its aphids, the honeydew
+ * waiting for the milkers, and their winter eggs. Esc or the close mark closes it.
+ */
+export function PlantCard({ card: source, controller }: PlantCardProps) {
+  const { card } = useViewModel(source);
+  const close = useCallback(() => controller.close(), [controller]);
+  useKey('Escape', card ? close : null);
+  if (!card) return null;
+  return (
+    <section className={styles.card} aria-label={t('plant.label')} data-testid="plant-card">
+      <button
+        type="button"
+        className={styles.close}
+        aria-label={t('plant.close')}
+        title={t('plant.close')}
+        onClick={close}
+      >
+        ×
+      </button>
+      <h2 className={styles.name}>{t('plant.name')}</h2>
+      <p className={styles.about}>{about(card.aphids, card.eggs)}</p>
+      {card.aphids !== null && (
+        <dl className={styles.facts}>
+          <Fact name={t('plant.aphids')} value={formatInteger(card.aphids)} />
+          <Fact
+            name={t('plant.honeydew')}
+            value={t('plant.mg', { mg: formatDecimal(card.honeydewMg) })}
+          />
+          {card.eggs > 0 && (
+            <Fact name={t('plant.eggs')} value={formatInteger(card.eggs)} testId="plant-eggs" />
+          )}
+        </dl>
+      )}
+    </section>
+  );
+}
+
+/** What the card says of the plant's aphids. */
+function about(aphids: number | null, eggs: number): string {
+  if (aphids === null) return t('plant.about.unknown');
+  if (aphids === 0 && eggs > 0) return t('plant.about.eggs');
+  return aphids > 0 ? t('plant.about.aphids') : t('plant.about.none');
+}
+
+function Fact(props: { readonly name: string; readonly value: string; readonly testId?: string }) {
+  return (
+    <div className={styles.fact} data-testid={props.testId}>
+      <dt>{props.name}</dt>
+      <dd>{props.value}</dd>
+    </div>
+  );
+}

@@ -20,6 +20,7 @@ const LAYOUT = { topVoxel: 99, voxelMm: 2 };
 const climate = (airC: number): AirOf & SoilOf => ({
   airAt: () => airC,
   soilAt: (depthMm) => airC + depthMm / 10,
+  seasonSoilAt: (depthMm) => airC + depthMm / 10,
 });
 
 function garden(snowMm: number): SimState {

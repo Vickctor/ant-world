@@ -2,6 +2,7 @@ import type { ChamberController } from '@application/controllers/ChamberControll
 import type { ColonyController } from '@application/controllers/ColonyController';
 import type { DigController } from '@application/controllers/DigController';
 import type { GuardController } from '@application/controllers/GuardController';
+import type { PlantController } from '@application/controllers/PlantController';
 import type { SelectionController } from '@application/controllers/SelectionController';
 import type { SquadController } from '@application/controllers/SquadController';
 import type { TrailController } from '@application/controllers/TrailController';
@@ -46,6 +47,7 @@ import { type DragTool, firstTool } from './CameraInput';
 import { DigPointer } from './DigPointer';
 import { FoePointer } from './FoePointer';
 import { GameScene, type PreySources } from './GameScene';
+import { PlantPointer } from './PlantPointer';
 import { PostPointer } from './PostPointer';
 import { SquadPointer } from './SquadPointer';
 import { TrailPointer } from './TrailPointer';
@@ -106,6 +108,8 @@ export interface GameViewInput {
   readonly zones?: readonly Zone[];
   /** A click on a nest chamber opens its card (M3-02c). */
   readonly chambers?: ChamberController;
+  /** A click on a garden plant opens its card (M4-02b). */
+  readonly plants?: PlantController;
   /** The size of a mark the tool places (mm), for its preview under the pointer. */
   readonly markRadiusMm: number;
   /** The picked ant: the scene draws its ring and follows it. */
@@ -139,6 +143,7 @@ export class GameView {
   #stopSquads: Unsubscribe = () => {};
   #stopGuards: Unsubscribe = () => {};
   readonly #digPointer: DigPointer;
+  readonly #plantPointer: PlantPointer;
   readonly #squadPointer: SquadPointer;
   readonly #postPointer: PostPointer;
   readonly #trailPointer: TrailPointer;
@@ -155,6 +160,7 @@ export class GameView {
   constructor(input: GameViewInput) {
     this.#input = input;
     this.#digPointer = new DigPointer(input.dig, () => this.#scene);
+    this.#plantPointer = new PlantPointer(input.plants ?? null);
     this.#squadPointer = new SquadPointer(input.squads, input.selection);
     this.#postPointer = new PostPointer(input.guards);
     this.#trailPointer = new TrailPointer(input.drawing, () => this.#scene);
@@ -284,7 +290,10 @@ export class GameView {
     this.#open(scene, ndcX, ndcY);
   };
 
-  /** The card of what is under the pointer: an ant, an insect (MS-08) or a chamber; or none. */
+  /**
+   * The card of what is under the pointer: an ant, an insect (MS-08), a chamber, or a garden
+   * plant (M4-02b); or none.
+   */
   #open(scene: GameScene, ndcX: number, ndcY: number): void {
     const { selection, prey, chambers } = this.#input;
     const id = scene.pick(ndcX, ndcY);
@@ -296,6 +305,7 @@ export class GameView {
     else prey.picked.close();
     if (voxel) chambers?.openAt(voxel[0] ?? 0, voxel[1] ?? 0);
     else chambers?.close();
+    this.#plantPointer.open(scene, ndcX, ndcY, id < 0 && insect < 0 && !voxel);
   }
 
   /** The squads, and the one planned, as the garden shows them (MS-05b). */
@@ -327,6 +337,7 @@ export class GameView {
       scene.pickPrey(ndcX, ndcY) >= 0 ||
       this.#squadPointer.overFlag(scene, ndcX, ndcY) ||
       this.#overChamber(scene, ndcX, ndcY) ||
+      this.#plantPointer.over(scene, ndcX, ndcY) ||
       this.#overFood(scene, ndcX, ndcY);
     return over ? 'pointer' : '';
   };

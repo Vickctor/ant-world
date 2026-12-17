@@ -1,0 +1,54 @@
+import { PlantController } from '@application/controllers/PlantController';
+import { PlantPresenter } from '@application/presenters/PlantPresenter';
+import type { AphidColonyInfo, AphidsInfo, SimulationPort } from '@application/SimulationPort';
+import { describe, expect, it } from 'vitest';
+
+const PLANTS = [
+  { x: 100, z: 0, radiusMm: 40 },
+  { x: -100, z: 0, radiusMm: 30 },
+];
+
+const colony = (changes: Partial<AphidColonyInfo>): AphidColonyInfo => ({
+  plant: 0,
+  count: 30,
+  eggs: 0,
+  honeydewMg: 1.24,
+  known: true,
+  seats: new Float32Array(0),
+  ...changes,
+});
+
+function setup(colonies: AphidColonyInfo[]) {
+  const info: AphidsInfo = { version: 1, colonies, barn: null };
+  const port = { query: () => info } as unknown as SimulationPort;
+  const controller = new PlantController(PLANTS);
+  const presenter = new PlantPresenter(port, controller);
+  return { info, controller, presenter };
+}
+
+describe('the plant card (M4-02b)', () => {
+  it('opens on the clicked plant with its aphids and honeydew, and closes beside it', () => {
+    const { controller, presenter } = setup([colony({})]);
+    expect(controller.at(130, 10)).toBe(0);
+    controller.openAt(130, 10);
+    expect(presenter.getSnapshot().card).toEqual({
+      plant: 0,
+      aphids: 30,
+      eggs: 0,
+      honeydewMg: 1.2,
+    });
+    controller.openAt(0, 0);
+    expect(presenter.getSnapshot().card).toBeNull();
+  });
+
+  it('shows the winter eggs, hides what no scout has seen, and an empty plant as empty', () => {
+    const { controller, presenter } = setup([colony({ count: 0, eggs: 14 })]);
+    controller.openAt(100, 0);
+    expect(presenter.getSnapshot().card).toMatchObject({ aphids: 0, eggs: 14 });
+    controller.openAt(-100, 0);
+    expect(presenter.getSnapshot().card).toMatchObject({ plant: 1, aphids: 0, eggs: 0 });
+    const hidden = setup([colony({ known: false, eggs: 5 })]);
+    hidden.controller.openAt(100, 0);
+    expect(hidden.presenter.getSnapshot().card).toMatchObject({ aphids: null, eggs: 0 });
+  });
+});

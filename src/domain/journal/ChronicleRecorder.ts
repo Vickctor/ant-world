@@ -39,6 +39,12 @@ export class ChronicleRecorder implements EventTap, EventSink {
     this.#inner.emit(event);
   }
 
+  /** The colony's winter began or ended (M4-02b); moving chambers is no line. */
+  #winter(state: SimState, event: DomainEventOf<'WinterBegan' | 'WinterEnded'>): void {
+    if (event.type === 'WinterEnded') this.#scribe.write(state, 'winterEnded');
+    else if (!event.moved) this.#scribe.write(state, 'winterBegan');
+  }
+
   #note(state: SimState, event: DomainEvent): void {
     const watch = state.chronicle.watch;
     switch (event.type) {
@@ -72,6 +78,10 @@ export class ChronicleRecorder implements EventTap, EventSink {
         return;
       case 'AphidsFound':
         this.#scribe.writeOnce(state, 'aphids');
+        return;
+      case 'WinterBegan':
+      case 'WinterEnded':
+        this.#winter(state, event);
         return;
       default:
         return;

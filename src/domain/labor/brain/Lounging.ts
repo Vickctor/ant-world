@@ -33,13 +33,18 @@ export class Lounging implements Errand {
       agents.state[i] = STATE_IDLE;
     } else if (agents.caste(i) === 'queen') {
       kit.rest(i, balance.queenPauseMs);
-    } else if (ctx.resting && !this.#allocator.keepsAwake(agents, i, ctx.bioMs)) {
+    } else if (this.#dozes(ctx) && !this.#allocator.keepsAwake(agents, i, ctx.bioMs)) {
       // The young keep no daily rhythm (M2-02): they stroll on and nurse when wanted.
       agents.step[i] = STEP_DOZE;
       kit.rest(i, balance.dozeMs);
     } else {
       kit.rest(i, balance.workerPauseMs);
     }
+  }
+
+  /** At night, in the midday rest, and all winter long (M4-02b). */
+  #dozes(ctx: BrainContext): boolean {
+    return ctx.resting || ctx.colony.winterZone >= 0;
   }
 
   blocked(i: number): void {

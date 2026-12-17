@@ -1,9 +1,12 @@
+import type { WeatherKind } from '../climate/Weather';
+import type { EventSink } from '../core/DomainEvent';
 import { MS_PER_HOUR } from '../core/units';
 import type { AphidHunt } from '../prey/AphidHunt';
 import type { PreyVisit } from '../prey/Prey';
 import type { SimState } from '../sim/SimState';
 import type { SimSystem, SystemContext } from '../sim/SimSystem';
 import { ECONOMY_PERIOD_MS } from '../sim/timing';
+import { AphidCold } from './AphidCold';
 import type { AphidBalance, AphidColony, AphidLot } from './AphidColony';
 import { barnShare, honeydewUnderBarn, rainUnderBarn } from './aphidBarn';
 
@@ -31,7 +34,8 @@ export class AphidSystem implements SimSystem {
   readonly #tending: AphidTending;
   readonly #washPerMs: number;
   readonly #hunt: AphidHunt | null;
-  readonly #lot: AphidLot = { lossPerMs: 0, honeydewFactor: 1 };
+  readonly #cold: AphidCold | null;
+  readonly #lot: AphidLot = { lossPerMs: 0, honeydewFactor: 1, growth: 1, layPerMs: 0 };
 
   /** `hunt`: what the ladybird larvae eat (MS-08). */
   constructor(balance: AphidBalance, tending: AphidTending, hunt: AphidHunt | null = null) {
@@ -41,6 +45,7 @@ export class AphidSystem implements SimSystem {
     this.#balance = balance;
     this.#tending = tending;
     this.#hunt = hunt;
+    this.#cold = balance.winter ? new AphidCold(balance.winter) : null;
     this.#washPerMs = -Math.log(1 - balance.rainWashPerHour) / MS_PER_HOUR;
   }
 
@@ -52,8 +57,9 @@ export class AphidSystem implements SimSystem {
     const now = Math.floor(state.clock.worldMs / slot) * slot;
     for (const colony of aphids.colonies) {
       const shown = colony.shown;
-      this.#advance(colony, now, state);
-      if (colony.shown !== shown) aphids.touch();
+      const eggs = Math.round(colony.eggs);
+      this.#advance(colony, now, state, context.events);
+      if (colony.shown !== shown || Math.round(colony.eggs) !== eggs) aphids.touch();
     }
   }
 
@@ -61,26 +67,68 @@ export class AphidSystem implements SimSystem {
    * Brings `colony` up to `now`, hour by hour with each hour's weather, and split where a
    * ladybird larva begins or stops eating (MS-08).
    */
-  #advance(colony: AphidColony, now: number, state: SimState): void {
+  #advance(colony: AphidColony, now: number, state: SimState, events: EventSink): void {
     const { weather } = state;
     const hunt = this.#hunt;
     const prey = state.prey?.items ?? NO_PREY;
     const share = barnShare(state.colony?.projects ?? null, colony.plant);
     const tended = this.#tending.tendersAt(colony.plant) / colony.tendersWanted(this.#balance);
-    const lot = this.#lot;
-    lot.honeydewFactor = honeydewUnderBarn(share);
-    // Hours the weather no longer remembers count as fair ones.
+    this.#lot.honeydewFactor = honeydewUnderBarn(share);
+    // Hours the weather no longer remembers count as fair ones; with the seasons each is still
+    // its own, for its air (M4-02b).
     const known = weather ? now - weather.historySlots * MS_PER_HOUR : now;
+    const hourly = this.#cold !== null && state.season !== null;
     let from = colony.worldMs ?? now;
     do {
       const hour = Math.floor(from / MS_PER_HOUR);
-      const end = Math.min(now, from < known ? known : (hour + 1) * MS_PER_HOUR);
+      const end = Math.min(now, hourly || from >= known ? (hour + 1) * MS_PER_HOUR : known);
       const to = hunt ? hunt.nextChange(prey, colony.plant, from, end) : end;
-      const rain = from >= known && weather?.kindIn(hour) === 'rain';
-      lot.lossPerMs = rain ? this.#washPerMs * rainUnderBarn(share) : 0;
-      if (hunt) lot.lossPerMs += hunt.rateAt(prey, colony.plant, from);
-      colony.advance(to, tended, this.#balance, lot);
+      const kind = (from >= known ? weather?.kindIn(hour) : null) ?? 'clear';
+      this.#loss(colony.plant, from, kind, share, prey);
+      this.#winter(colony, hour, kind, state, events);
+      colony.advance(to, tended, this.#balance, this.#lot);
+      this.#dieOut(colony, events);
       from = to;
     } while (from < now);
+  }
+
+  /** The last aphids died in the cold, leaving their eggs (M4-02b). */
+  #dieOut(colony: AphidColony, events: EventSink): void {
+    if (!this.#cold || !colony.dieOut(this.#cold.lastBelow)) return;
+    events.emit({ type: 'AphidEggsLaid', plant: colony.plant, eggs: Math.round(colony.eggs) });
+  }
+
+  /** What rain washes off and a ladybird larva eats from `from` on (M3-02b, MS-08). */
+  #loss(plant: number, from: number, kind: WeatherKind, share: number, prey: readonly PreyVisit[]) {
+    const lot = this.#lot;
+    lot.lossPerMs = kind === 'rain' ? this.#washPerMs * rainUnderBarn(share) : 0;
+    if (this.#hunt) lot.lossPerMs += this.#hunt.rateAt(prey, plant, from);
+  }
+
+  /**
+   * The cold of garden hour `hour` (M4-02b): how much the aphids grow and lay eggs in it, and
+   * whether their eggs hatch at its start. Before the seasons, always summer.
+   */
+  #winter(
+    colony: AphidColony,
+    hour: number,
+    kind: WeatherKind,
+    state: SimState,
+    events: EventSink,
+  ) {
+    const cold = this.#cold;
+    const season = state.season;
+    const lot = this.#lot;
+    lot.growth = 1;
+    lot.layPerMs = 0;
+    if (!cold || !season) return;
+    const middle = (hour + 0.5) * MS_PER_HOUR;
+    const airC = season.airAt(middle, kind);
+    const yearDay = season.yearDay(middle);
+    if (colony.eggs > 0 && cold.hatches(airC, yearDay)) {
+      const count = colony.hatch(cold.hatchShare, cold.leastHatched);
+      events.emit({ type: 'AphidsHatched', plant: colony.plant, count: Math.round(count) });
+    }
+    cold.fill(lot, airC, yearDay);
   }
 }

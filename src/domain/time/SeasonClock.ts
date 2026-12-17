@@ -14,7 +14,7 @@ import {
   seasonOf,
   wrapYearDay,
 } from './Season';
-import { soilTemperatureC } from './SoilTemperature';
+import { seasonSoilC, soilTemperatureC } from './SoilTemperature';
 
 const MS_PER_DAY = 86_400_000;
 const MINUTES_PER_DAY = 1_440;
@@ -104,6 +104,10 @@ export class SeasonClock implements Calendar, SeasonOf, AirOf, SoilOf, Hashable 
   soilAt(depthMm: number, worldMs: number, weather: WeatherKind): number {
     const day = this.yearDay(worldMs);
     return soilTemperatureC(day, this.#solarMin(worldMs), weather, depthMm, this.#balance);
+  }
+
+  seasonSoilAt(depthMm: number, worldMs: number): number {
+    return seasonSoilC(this.yearDay(worldMs), depthMm, this.#balance);
   }
 
   /** The solar time of day at `worldMs` (minutes): the clock's, less daylight saving. */

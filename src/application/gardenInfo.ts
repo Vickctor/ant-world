@@ -78,6 +78,8 @@ export interface AphidColonyInfo {
   readonly plant: number;
   /** Whole aphids on it. */
   readonly count: number;
+  /** Whole winter eggs on it (M4-02b). */
+  readonly eggs: number;
   /** Fresh honeydew waiting for the ants (mg). */
   readonly honeydewMg: number;
   /** Whether the colony's scouts have found them. */

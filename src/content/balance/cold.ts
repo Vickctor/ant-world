@@ -1,3 +1,5 @@
+import { COLONY_ROOM } from './colony';
+
 /**
  * The cold (M4-02, ADR-0080): how the colony answers the temperature of its chambers and of
  * the air outside. Development and laying follow the species' thermal curve
@@ -27,4 +29,10 @@ export const COLD_BALANCE = {
    * (estimate).
    */
   brood: { chillBelowC: 5, lossPerDay: 0.08 },
+  /**
+   * The colony winters (M4-02b, ADR-0081) while its warmest chamber's season's soil is below
+   * `belowC`: when the young stop growing and the queen stops laying (the species' 10 °C),
+   * about early November to early April. Each wintering ant takes the nest's room per ant.
+   */
+  winter: { belowC: 10, mm3PerAnt: COLONY_ROOM.cavityMm3PerAnt },
 } as const;

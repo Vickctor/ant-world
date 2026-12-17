@@ -1,3 +1,5 @@
+import type { WinterBalance } from './WinterQuarters';
+
 /** How the colony answers the cold (content/balance/cold.ts, M4-02). */
 export interface ColdBalance {
   readonly appetite: { readonly q10: number; readonly fullFromC: number };
@@ -8,6 +10,7 @@ export interface ColdBalance {
   };
   readonly outdoorStopBelowC: number;
   readonly brood: { readonly chillBelowC: number; readonly lossPerDay: number };
+  readonly winter: WinterBalance;
 }
 
 /**

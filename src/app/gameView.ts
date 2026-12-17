@@ -55,6 +55,7 @@ export function gameView(game: GameContainer, backend: RenderBackend): GameView 
     entrance: () => game.port.query(ENTRANCE_QUERY),
     zones: game.world.zones,
     chambers: game.chamber.controller,
+    plants: game.plant.controller,
     markRadiusMm: DIRECTIVES_BALANCE.marks.defaultRadiusMm,
     selection: game.selection,
     views: game.views,

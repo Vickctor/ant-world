@@ -22,6 +22,7 @@ import { ChamberWarmth } from '@domain/climate/ChamberWarmth';
 import { MoistureRules, moistureLayout } from '@domain/climate/MoistureRules';
 import { Weather } from '@domain/climate/Weather';
 import { WeatherChain } from '@domain/climate/WeatherChain';
+import { WinterQuarters } from '@domain/climate/WinterQuarters';
 import type { Colony } from '@domain/colony/Colony';
 import { NameGenerator } from '@domain/colony/NameGenerator';
 import { NeedsEvaluator } from '@domain/colony/NeedsEvaluator';
@@ -105,6 +106,8 @@ export interface RestoredWorld {
   readonly warmth: ChamberWarmth;
   /** How the snow and the cold slow the ants and keep them in (M4-01b, M4-02). */
   readonly weather: WeatherPace;
+  /** Where the colony winters (M4-02b). */
+  readonly winter: WinterQuarters;
   /** Room for the colony to grow as workers hatch (M2-01): its ants' arrays are this big. */
   readonly capacity: number;
 }
@@ -174,11 +177,16 @@ export function restoreWorld(options: GameOptions, setting: WorldSetting = {}): 
 /** Where the nest's chambers lie, for their depth (M4-02): the slice's surface row. */
 const WARMTH_LAYOUT = { topVoxel: NEST_SLICE.depthVoxels - 1, voxelMm: NEST_SLICE.voxelMm };
 
-/** The chambers' warmth, and how the snow and the cold slow the ants (M4-02). */
+/**
+ * The chambers' warmth, how the snow and the cold slow the ants (M4-02), and where the colony
+ * winters (M4-02b).
+ */
 function weatherOf(zones: readonly Zone[], season: SeasonClock) {
   const warmth = new ChamberWarmth(zones, WARMTH_LAYOUT, season);
   const weather = new WeatherPace({ snow: MOISTURE_BALANCE.snow, warmth, cold: COLD_BALANCE });
-  return { warmth, weather };
+  const scale = { voxelMm: NEST_SLICE.voxelMm, depthVoxels: NEST_SLICE.chamberDepthVoxels };
+  const winter = new WinterQuarters(warmth, zones, scale, COLD_BALANCE.winter);
+  return { warmth, weather, winter };
 }
 
 /**

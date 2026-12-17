@@ -17,6 +17,8 @@ export const CHRONICLE_KINDS = [
   'spider',
   'hunt',
   'peak',
+  'winterBegan',
+  'winterEnded',
   'rain',
   'drought',
   'heat',

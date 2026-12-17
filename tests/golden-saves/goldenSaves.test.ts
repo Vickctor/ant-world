@@ -492,7 +492,9 @@ describe('golden saves', () => {
           }
         : null,
     );
-    expect(game.world.aphids ?? null).toEqual(expected.aphids ?? null);
+    // From schema 46 (M4-02b): the aphids' winter eggs, none before.
+    const withEggs = (colony: object) => ({ eggs: 0, ...colony });
+    expect(game.world.aphids ?? null).toEqual(expected.aphids?.map(withEggs) ?? null);
     expect(game.directives).toEqual(
       expected.directives
         ? {
