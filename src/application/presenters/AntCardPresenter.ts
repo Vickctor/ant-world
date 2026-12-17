@@ -59,6 +59,8 @@ export interface AntLifeStory {
   readonly milkings: number;
   readonly feedings: number;
   readonly cleanings: number;
+  /** Pellets of soil dug and carried out (M3-03). */
+  readonly pellets: number;
   /** Its age in whole days at its first trip outside, load and milking; null: not yet. */
   readonly firstOutDay: number | null;
   readonly firstLoadDay: number | null;
@@ -156,6 +158,7 @@ function lifeStory(ant: AntDetail): AntLifeStory {
     milkings: life.milkings,
     feedings: life.feedings,
     cleanings: life.cleanings,
+    pellets: life.pellets,
     firstOutDay: ageAt(life.firstOutAt),
     firstLoadDay: ageAt(life.firstLoadAt),
     firstMilkingDay: ageAt(life.firstMilkingAt),
@@ -200,6 +203,7 @@ const LIFE_KEYS = [
   'milkings',
   'feedings',
   'cleanings',
+  'pellets',
   'firstOutDay',
   'firstLoadDay',
   'firstMilkingDay',

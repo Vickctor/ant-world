@@ -7,6 +7,7 @@ import { BroodChambers } from '@domain/colony/BroodChambers';
 import type { Rng } from '@domain/core/Rng';
 import type { AgentLabor } from '@domain/labor/AgentLabor';
 import { AgentReseater } from '@domain/labor/away/AgentReseater';
+import { AwayDigging, type DigWays } from '@domain/labor/away/AwayDigging';
 import { AwayDiscovery } from '@domain/labor/away/AwayDiscovery';
 import { AwayNursing } from '@domain/labor/away/AwayNursing';
 import { AwayRoster } from '@domain/labor/away/AwayRoster';
@@ -14,6 +15,7 @@ import type { Spot } from '@domain/labor/away/AwayStep';
 import { AwayTrips } from '@domain/labor/away/AwayTrips';
 import { AwayWork } from '@domain/labor/away/AwayWork';
 import { ThroughputLabor } from '@domain/labor/away/ThroughputLabor';
+import type { DigSite } from '@domain/labor/brain/Digging';
 import type { LaborPlaces, SurfaceCells } from '@domain/labor/brain/LaborPlaces';
 import type { ColonyLabor } from '@domain/labor/ColonyLabor';
 import type { DemandPlanner } from '@domain/labor/DemandPlanner';
@@ -48,6 +50,8 @@ export interface AwayLaborInput {
   readonly aphidMove: AphidMove;
   /** The brood chambers' room (M3-02c); null: no limit. */
   readonly chambers: BroodChambers | null;
+  /** Where the diggers dig, and the nest's ways to it (M3-03); null where nobody digs. */
+  readonly dig: { readonly site: DigSite; readonly ways: DigWays } | null;
 }
 
 /** The time-away labour (ADR-0037) on the same jobs, trip times and world operations as the ants. */
@@ -57,6 +61,7 @@ export function createAwayLabor(input: AwayLaborInput): AwayLabor {
   const plants: Spot[] = garden.plants.map((plant) => ({ x: plant.x, z: plant.z }));
   const midden: Spot | null = garden.midden ? { x: garden.midden.x, z: garden.midden.z } : null;
   const trips = new AwayTrips(tripBalance());
+  const digging = awayDigging(input, trips, entrance);
   const throughput = new ThroughputLabor({
     labor,
     allocator: input.allocator,
@@ -79,6 +84,7 @@ export function createAwayLabor(input: AwayLaborInput): AwayLabor {
       plants,
       midden,
       aphidMove: input.aphidMove,
+      digging,
     }),
     nursing: new AwayNursing(nursingBalance(), input.chambers ?? BroodChambers.unlimited()),
     discovery: new AwayDiscovery(
@@ -105,8 +111,33 @@ export function createAwayLabor(input: AwayLaborInput): AwayLabor {
     entrance,
     live: input.live,
     rng: input.rng,
+    dig: input.dig?.site ?? null,
   });
   return { labor: throughput, reseater };
+}
+
+/**
+ * The digging while away (M3-03): the same front, and the walking diggers' mound cells as
+ * places, each pellet's drawn from the `npc` stream as theirs are.
+ */
+function awayDigging(input: AwayLaborInput, trips: AwayTrips, entrance: Spot): AwayDigging | null {
+  const dig = input.dig;
+  if (!dig) return null;
+  const at = new Float32Array(6);
+  const mound = (input.places.mound ?? []).map((cell) => {
+    input.surface.anchor(cell, at, 0);
+    return { x: at[0] ?? 0, z: at[2] ?? 0 };
+  });
+  return new AwayDigging({
+    ops: input.ops,
+    trips,
+    site: dig.site,
+    ways: dig.ways,
+    mound,
+    entrance,
+    rng: input.rng,
+    efficiency: AWAY_BALANCE.efficiency.dig,
+  });
 }
 
 /** The nurses' rounds and carrying while away (content/balance/away.ts, labor.ts, brood.ts). */
@@ -148,5 +179,8 @@ function tripBalance() {
     climbMm: AWAY_BALANCE.trips.climbMm,
     pickMs: LABOR_BALANCE.clean.pickMs,
     dumpMs: LABOR_BALANCE.clean.dumpMs,
+    digMs: LABOR_BALANCE.dig.digMs,
+    dropMs: LABOR_BALANCE.dig.dropMs,
+    moundMm: (LABOR_BALANCE.dig.ringMm[0] + LABOR_BALANCE.dig.ringMm[1]) / 2,
   };
 }

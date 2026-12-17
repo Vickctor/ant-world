@@ -17,6 +17,10 @@ const SMALL: readonly [workers: number, seeds: readonly number[]] = [10, SEEDS];
 const CASES: readonly (readonly [workers: number, seeds: readonly number[]])[] = FULL
   ? [SMALL, ...[50, 150, 300].flatMap((n) => SEEDS.map((seed) => [n, [seed]] as const))]
   : [SMALL, [50, [11]]];
+/** The digging's own runs (M3-03): a place marked, the soil carried out compared. */
+const DIG_CASES: readonly (readonly [workers: number, seed: number])[] = FULL
+  ? [50, 150, 300].flatMap((n) => SEEDS.map((seed) => [n, seed] as const))
+  : [[50, 11]];
 const WARM_MINUTES = 10;
 const MINUTES = 30;
 /** The colony's state within 25%; the life stories' count of loads, a looser 35%. */
@@ -41,6 +45,7 @@ function ratio(away: number, live: number): number {
 
 describe('the time-away labour against the walking ants', () => {
   const ratios: number[] = [];
+  const soils: number[] = [];
 
   for (const [workers, seeds] of CASES) {
     it(`brings in and carries out what they do: ${workers} workers, seed ${seeds.join(' + ')}`, () => {
@@ -67,6 +72,26 @@ describe('the time-away labour against the walking ants', () => {
       expect(Math.abs(r.young - 1)).toBeLessThanOrEqual(0.1);
     }, 300_000);
   }
+
+  for (const [workers, seed] of DIG_CASES) {
+    it(`digs what they dig: ${workers} workers, seed ${seed} (M3-03)`, () => {
+      const { live, away } = calibrationRun(workers, seed, WARM_MINUTES, MINUTES, true);
+      const soil = ratio(away.soilMm3, live.soilMm3);
+      soils.push(soil);
+      if (FULL) process.stdout.write(`dig ${workers}\t${seed}\tsoil ${soil.toFixed(2)}\n`);
+      expect(live.soilMm3).toBeGreaterThan(0);
+      expect(Math.abs(soil - 1)).toBeLessThanOrEqual(TOLERANCE);
+    }, 300_000);
+  }
+
+  it.runIf(FULL)('suggests the dig efficiency', () => {
+    const mean = soils.reduce((sum, r) => sum + r, 0) / soils.length;
+    const now = AWAY_BALANCE.efficiency.dig;
+    process.stdout.write(
+      `\nsoil away/live, mean of ${soils.length}: ${mean.toFixed(3)}; ` +
+        `efficiency.dig ${now} → ${(now / mean).toFixed(2)}\n`,
+    );
+  });
 
   it.runIf(FULL)('suggests the haul efficiency', () => {
     const mean = ratios.reduce((sum, r) => sum + r, 0) / ratios.length;

@@ -7,6 +7,7 @@ import { REGION_NEST } from '../../world/Region';
 import type { DemandPlanner } from '../DemandPlanner';
 import type { JobKind } from '../WorkKind';
 import type { WorldOps } from '../WorldOps';
+import type { AwayDigging } from './AwayDigging';
 import type { AwayRoster } from './AwayRoster';
 import type { AwayStep, Spot } from './AwayStep';
 import type { AwayTrips } from './AwayTrips';
@@ -40,11 +41,12 @@ export interface KnownShares {
   plantShareLeft(plant: number): number;
 }
 
-/** The deeds of a step's work: loads, milkings and cleanings done (fractions). */
+/** The deeds of a step's work: loads, milkings and cleanings done (fractions), pellets dug. */
 export interface WorkDone {
   loads: number;
   milkings: number;
   cleanings: number;
+  pellets: number;
 }
 
 /**
@@ -54,7 +56,7 @@ export interface WorkDone {
  * tenders; the cleaners carry the dead out first, then the waste.
  */
 export class AwayWork {
-  readonly done: WorkDone = { loads: 0, milkings: 0, cleanings: 0 };
+  readonly done: WorkDone = { loads: 0, milkings: 0, cleanings: 0, pellets: 0 };
   readonly #ops: WorldOps;
   readonly #planner: DemandPlanner;
   readonly #trips: AwayTrips;
@@ -62,6 +64,7 @@ export class AwayWork {
   readonly #plants: readonly Spot[];
   readonly #midden: Spot | null;
   readonly #aphidMove: AphidMove;
+  readonly #digging: AwayDigging | null;
   readonly #load: FoodLoad = { sugarMg: 0, proteinMg: 0, waterMg: 0 };
   /** Ants standing at each plant's aphids (for the aphids' own system, `AphidTending`). */
   readonly tenders: Float64Array;
@@ -81,6 +84,8 @@ export class AwayWork {
     readonly plants: readonly Spot[];
     readonly midden: Spot | null;
     readonly aphidMove: AphidMove;
+    /** The nest's digging (M3-03); null where nobody digs (the measurement scene, tests). */
+    readonly digging?: AwayDigging | null;
   }) {
     this.#ops = parts.ops;
     this.#planner = parts.planner;
@@ -89,6 +94,7 @@ export class AwayWork {
     this.#plants = parts.plants;
     this.#midden = parts.midden;
     this.#aphidMove = parts.aphidMove;
+    this.#digging = parts.digging ?? null;
     this.tenders = new Float64Array(parts.plants.length);
   }
 
@@ -98,12 +104,14 @@ export class AwayWork {
     done.loads = 0;
     done.milkings = 0;
     done.cleanings = 0;
+    done.pellets = 0;
   }
 
   /** Starts afresh (a new catch-up). */
   reset(): void {
     this.tenders.fill(0);
     this.#cleanOwed = 0;
+    this.#digging?.reset();
   }
 
   /**
@@ -128,6 +136,8 @@ export class AwayWork {
       if (job.kind === 'haul') spare += this.#haul(step, roster, job.target, busy, known);
       else if (job.kind === 'tendAphids') {
         this.#tend(step, roster, job.target, busy * known.plantShareLeft(job.target));
+      } else if (job.kind === 'dig') {
+        this.done.pellets += this.#digging?.dig(step, busy) ?? 0;
       } else this.#clean(step, roster, busy);
     }
     if (roster.counts.of('cleanNest') <= 0) this.#cleanOwed = 0;

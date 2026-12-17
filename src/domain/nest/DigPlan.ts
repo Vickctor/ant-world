@@ -1,3 +1,4 @@
+import type { EventSink } from '../core/DomainEvent';
 import type { DigSite } from '../labor/brain/Digging';
 import type { SoilMaterialTable } from '../soil/SoilMaterial';
 import { AIR } from '../soil/SoilMaterial';
@@ -100,15 +101,17 @@ export class DigPlan implements DigSite {
 
   /**
    * Takes the marks dug out away, in order, so the next one is dug; returns how many went.
-   * A mark whose soil is all gone (or all stone) is done; a chamber's becomes a zone.
+   * A mark whose soil is all gone (or all stone) is done; a chamber's becomes a zone. Each one
+   * is told to `events` (M3-03: the absence's summary names the chambers).
    */
-  retireDone(): number {
+  retireDone(events: EventSink | null = null): number {
     let done = 0;
     for (let mark = this.#digging.first; mark; mark = this.#digging.first) {
       this.#update();
       if (this.#left > 0) break;
       this.#digging.remove(mark.id);
       if (mark.purpose !== null) this.#zones?.addChamber(mark.purpose, mark);
+      events?.emit({ type: 'DigMarkDone', purpose: mark.purpose });
       done++;
     }
     return done;

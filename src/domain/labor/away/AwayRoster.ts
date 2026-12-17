@@ -168,6 +168,8 @@ export class AwayRoster {
 
   /** How much the colony wants `job` now, over its distance; 0: it cannot be done. */
   #worth(job: Job, step: AwayStep): number {
+    // The diggers' job is in the nest (M3-03): posted only while there is a front to dig.
+    if (job.kind === 'dig') return 1;
     const spot = this.#spotOf(job, step);
     if (!spot || step.marks?.covers('avoid', spot.x, spot.z)) return 0;
     const demand = this.#demand(job, step);
@@ -179,6 +181,8 @@ export class AwayRoster {
 
   /** How many ants the places on `job` keep busy: its places × trip ÷ the part held. */
   #keepsBusy(job: Job, step: AwayStep): number {
+    // A digger holds its place the whole trip, as live (`AwayTrips.digMs`).
+    if (job.kind === 'dig') return job.slots;
     const spot = this.#spotOf(job, step);
     if (!spot) return 0;
     const trips = this.#trips;
@@ -203,10 +207,7 @@ export class AwayRoster {
     return allocator.demand(step.colony, item);
   }
 
-  /**
-   * Where `job` takes its ants: its food, its plant, or the midden. Digging is not done away
-   * yet (M3-03): its job has no place here, and nobody takes it.
-   */
+  /** Where `job` takes its ants: its food, its plant, or the midden (digging has no place). */
   #spotOf(job: Job, step: AwayStep): Spot | null {
     if (job.kind === 'dig') return null;
     if (job.kind === 'tendAphids') {

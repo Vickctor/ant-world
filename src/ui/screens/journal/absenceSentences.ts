@@ -1,6 +1,7 @@
 import type { WeatherKind } from '@domain/climate/Weather';
 import type { DeathCause } from '@domain/colony/Corpses';
 import type { AbsenceRecord } from '@domain/journal/AbsenceRecord';
+import type { ChamberPurpose } from '@domain/world/Zone';
 import { formatInteger, formatRoughDuration } from '../../i18n/format';
 import { t } from '../../i18n/t';
 
@@ -9,7 +10,7 @@ const DEATH_CAUSES: readonly DeathCause[] = ['age', 'hunger', 'thirst', 'fight',
 
 /**
  * The few sentences of an absence's summary (M2-06): how long it was, the weather, the food,
- * the young, the losses and the cleaning. The numbers below them are the page's.
+ * the young, the losses, the cleaning and the digging (M3-03). The numbers below them are the page's.
  */
 export function absenceSentences(record: AbsenceRecord): string[] {
   return [
@@ -18,6 +19,7 @@ export function absenceSentences(record: AbsenceRecord): string[] {
     ...foodSentences(record),
     ...lifeSentences(record),
     ...cleaningSentences(record),
+    ...diggingSentences(record),
   ];
 }
 
@@ -112,6 +114,30 @@ function cleaningSentences(record: AbsenceRecord): string[] {
     return [t('journal.away.cleanedBodies', { waste, bodies })];
   }
   return record.carriedOutMg >= 1 ? [t('journal.away.cleaned', { waste })] : [];
+}
+
+type DugKind = ChamberPurpose | 'plain';
+
+/** The places dug out, by purpose in the order first dug, and the soil carried out (M3-03). */
+function diggingSentences(record: AbsenceRecord): string[] {
+  const sentences: string[] = [];
+  const kinds: DugKind[] = [];
+  const counts = new Map<DugKind, number>();
+  for (const purpose of record.dug) {
+    const kind = purpose ?? 'plain';
+    if (!counts.has(kind)) kinds.push(kind);
+    counts.set(kind, (counts.get(kind) ?? 0) + 1);
+  }
+  if (kinds.length > 0) {
+    const items = kinds.map((kind) =>
+      t(`journal.away.dugItem.${kind}`, { count: formatInteger(counts.get(kind) ?? 0) }),
+    );
+    sentences.push(t('journal.away.dug', { items: listed(items) }));
+  }
+  if (record.soilMm3 >= 1) {
+    sentences.push(t('journal.away.soil', { soil: formatInteger(record.soilMm3) }));
+  }
+  return sentences;
 }
 
 /** "a, b és c". */

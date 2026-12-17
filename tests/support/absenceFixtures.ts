@@ -35,6 +35,8 @@ export function absence(changes: Partial<AbsenceRecord> = {}): AbsenceRecord {
     ended: false,
     carriedOutMg: 12,
     bodiesCarried: 1,
+    dug: [],
+    soilMm3: 0,
     stamps: ['firstWorker'],
     before: LEDGER,
     after: { ...LEDGER, workers: 13, queenCondition: null },

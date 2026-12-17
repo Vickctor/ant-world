@@ -41,6 +41,7 @@ export function parseLife(raw: unknown, path: string): SavedLife {
     milkings: life.milkings as number,
     feedings: life.feedings as number,
     cleanings: life.cleanings as number,
+    pellets: life.pellets as number,
     outsideMs: nonNegative(life.outsideMs, `${path}.outsideMs`),
     firstOutAt: first('firstOutAt'),
     firstLoadAt: first('firstLoadAt'),

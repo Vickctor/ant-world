@@ -14,7 +14,7 @@ const NEARLY = 0.99;
  * The sun chamber's digging (M3-02b, ADR-0057): once the colony begins that upgrade, its place
  * is marked after the player's own marks, and the diggers dig it like any other. The upgrade's
  * progress is the soil they have carried out, the way there included; the dug chamber
- * finishes it. While the colony is away nobody digs yet (M3-03), so it waits.
+ * finishes it. While the colony is away the diggers dig it as well (M3-03, ADR-0076).
  */
 export class SunChamberWorks implements SimSystem {
   readonly id = 'sunChamber';

@@ -1,5 +1,6 @@
 import { GameContainer as Game, type GameContainer } from '@app/GameContainer';
 import type { LocalSimulationPort } from '@application/LocalSimulationPort';
+import { NEST_SLICE } from '@content/blueprints/nestSlice';
 import { FOOD_KINDS } from '@domain/world/FoodItem';
 import { DAYTIME_CALENDAR, FakeClock, ManualFrames } from './fakePlatform';
 import { resumeAt } from './resumeGame';
@@ -10,6 +11,8 @@ export interface WorkSample {
   readonly proteinMg: number;
   readonly waterMg: number;
   readonly dumpedMg: number;
+  /** Soil carried out to the mound (mm³, M3-03). */
+  readonly soilMm3: number;
   readonly loads: number;
   readonly milkings: number;
   readonly cleanings: number;
@@ -23,6 +26,18 @@ export interface WorkSample {
 }
 
 const FPS = 60;
+/** The first chamber of the slice, and a place right of it, touching its side (voxels). */
+const [CHAMBER] = NEST_SLICE.chambers;
+if (!CHAMBER) throw new Error('a chamber expected');
+const DIG_X = CHAMBER.centre[0] + CHAMBER.radii[0];
+const DIG_Y = NEST_SLICE.depthVoxels - 1 - CHAMBER.centre[1];
+const DIG_MARK = {
+  type: 'MarkDig',
+  x0: DIG_X - 1,
+  y0: DIG_Y - 2,
+  x1: DIG_X + 6,
+  y1: DIG_Y + 2,
+} as const;
 /** The waste put in the nest for the cleaners (mg). */
 const WASTE_MG = 20;
 
@@ -52,6 +67,7 @@ function sample(game: GameContainer, since: ReturnType<typeof deeds>): WorkSampl
     proteinMg: tally.proteinMg,
     waterMg: tally.waterMg,
     dumpedMg: tally.dumpedMg,
+    soilMm3: tally.soilMm3,
     loads: now.loads - since.loads,
     milkings: now.milkings - since.milkings,
     cleanings: now.cleanings - since.cleanings,
@@ -68,13 +84,15 @@ function sample(game: GameContainer, since: ReturnType<typeof deeds>): WorkSampl
 /**
  * The calibration (M2-05, ADR-0037): a colony of `workers` plays `warmMinutes` live, is saved,
  * and from that save plays `minutes` more twice: live, and as an absence caught up. The two
- * samples should tell the same story.
+ * samples should tell the same story. With `dig`, a place is marked to dig (M3-03): kept apart
+ * from the food's runs, as one more job changes which food the walking scouts come upon first.
  */
 export function calibrationRun(
   workers: number,
   seed: number,
   warmMinutes: number,
   minutes: number,
+  dig = false,
 ): { readonly live: WorkSample; readonly away: WorkSample } {
   const clock = new FakeClock();
   const frames = new ManualFrames(clock);
@@ -89,6 +107,8 @@ export function calibrationRun(
   warm.port.send({ type: 'DebugEmptyStores' });
   for (const kind of FOOD_KINDS) warm.port.send({ type: 'DebugDropFood', kind });
   warm.port.send({ type: 'DebugAddWaste', mg: WASTE_MG });
+  // A place to dig (M3-03), for the digging's own runs: the diggers carry its soil out.
+  if (dig) warm.port.send(DIG_MARK);
   frames.frames(FPS);
   const save = (warm.port as LocalSimulationPort).save(warm.loop.pendingMs);
   warm.dispose();

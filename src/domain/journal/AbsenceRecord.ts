@@ -1,6 +1,7 @@
 import type { WeatherKind } from '../climate/Weather';
 import type { DepartureCause } from '../colony/Departed';
 import type { StampId } from '../progress/Stamp';
+import type { ChamberPurpose } from '../world/Zone';
 
 /** The colony as it stood when an absence began, and when it was caught up. */
 export interface AbsenceLedger {
@@ -58,6 +59,12 @@ export interface AbsenceRecord {
   /** Waste and bodies the cleaners carried out. */
   readonly carriedOutMg: number;
   readonly bodiesCarried: number;
+  /**
+   * The places the colony dug out meanwhile, in order: a chamber's purpose, null for a plain
+   * place (schema 41, M3-03); and the soil carried out to the mound (mm³).
+   */
+  readonly dug: readonly (ChamberPurpose | null)[];
+  readonly soilMm3: number;
   /** The stamps the colony earned meanwhile, in order (schema 17, M2-07). */
   readonly stamps: readonly StampId[];
   readonly before: AbsenceLedger;

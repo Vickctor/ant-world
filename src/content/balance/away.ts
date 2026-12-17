@@ -52,8 +52,10 @@ export const AWAY_BALANCE = {
    * What the walking ants bring against the model, by job (tools/calibrate.ts, 2026-12-15:
    * 10–300 workers, three seeds; the food came out 5.5% above the walking ants' at 1).
    */
-  // Digging is not done away yet (M3-03).
-  efficiency: { haul: 0.95, tendAphids: 1, cleanNest: 1, dig: 0 },
+  // The soil, against the walking diggers (M3-03, 2026-12-17: 50–300 workers, three seeds, a
+  // marked place; the model carried out 17% less than the walking diggers, its way through the
+  // nest being an estimate).
+  efficiency: { haul: 0.95, tendAphids: 1, cleanNest: 1, dig: 1.21 },
   /** Share of a tender's trip spent at the aphids, tending them. */
   tendStandShare: 0.6,
   /**

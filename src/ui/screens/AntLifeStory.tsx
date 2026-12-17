@@ -7,7 +7,7 @@ import { t } from '../i18n/t';
 import styles from './AntLifeStory.module.css';
 
 /** The counted work, in the order the card lists it. */
-const COUNTS = ['loads', 'milkings', 'feedings', 'cleanings'] as const;
+const COUNTS = ['loads', 'milkings', 'feedings', 'cleanings', 'pellets'] as const;
 const FIRSTS = [
   ['firstOutDay', 'firstOut'],
   ['firstLoadDay', 'firstLoad'],
@@ -15,8 +15,8 @@ const FIRSTS = [
 ] as const;
 
 /**
- * An ant's life story on its card (M2-03, ADR-0034): what it has carried, milked, fed and
- * cleaned, and when it first did what. The work never done is left out.
+ * An ant's life story on its card (M2-03, ADR-0034): what it has carried, milked, fed,
+ * cleaned and dug (M3-03), and when it first did what. The work never done is left out.
  */
 export function AntLifeStory({ card }: { readonly card: AntCardModel }) {
   const gone = card.gone !== null;

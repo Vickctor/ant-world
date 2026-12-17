@@ -168,6 +168,7 @@ export class Digging implements Errand {
     if (agents.carryKind[i] === CARRY_SOIL_CODE) {
       this.#dropSoil(i);
       this.#trips.record('dig', Math.max(0, ctx.simMs - (agents.tripStart[i] ?? 0)));
+      agents.ants[i]?.life.did('pellets', ctx.bioMs);
     }
     agents.dropLoad(i);
     agents.tripStart[i] = ctx.simMs;

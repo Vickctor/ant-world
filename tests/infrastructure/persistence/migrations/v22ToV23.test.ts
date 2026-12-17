@@ -7,6 +7,7 @@ import { V22_TO_V23 } from '@infrastructure/persistence/migrations/v22ToV23';
 import { V23_TO_V24 } from '@infrastructure/persistence/migrations/v23ToV24';
 import { V27_TO_V28 } from '@infrastructure/persistence/migrations/v27ToV28';
 import { V39_TO_V40 } from '@infrastructure/persistence/migrations/v39ToV40';
+import { V40_TO_V41 } from '@infrastructure/persistence/migrations/v40ToV41';
 import { describe, expect, it } from 'vitest';
 import { sampleSave } from '../../../support/saveFixtures';
 import { MATERIALS } from '../../../support/soilFixtures';
@@ -22,7 +23,8 @@ function asVersion22(save: SaveGame): unknown {
 }
 
 /** The upgrades' later additions (M2-08b, M3-02b). */
-const lastSteps = (raw: unknown) => V39_TO_V40.migrate(V27_TO_V28.migrate(V23_TO_V24.migrate(raw)));
+const lastSteps = (raw: unknown) =>
+  V40_TO_V41.migrate(V39_TO_V40.migrate(V27_TO_V28.migrate(V23_TO_V24.migrate(raw))));
 
 describe('V22_TO_V23', () => {
   it('is the step from version 22 to 23', () => {

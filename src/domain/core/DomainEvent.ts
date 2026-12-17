@@ -12,6 +12,7 @@ import type { SquadEndReason } from '../squad/Squads';
 import type { GamePhase } from '../time/GamePhase';
 import type { TrailEndReason } from '../trail/Trails';
 import type { FoodKind } from '../world/FoodItem';
+import type { ChamberPurpose } from '../world/Zone';
 
 /**
  * Discrete facts the model reports (hatched, died, new chamber…). They carry codes and
@@ -102,8 +103,8 @@ export type DomainEvent =
   | { readonly type: 'BroodRescueEnded' }
   /** Young ants drowned in a waterlogged chamber (MS-07). */
   | { readonly type: 'BroodDrowned'; readonly count: number }
-  /** A place the player marked has been dug out (M3-01). */
-  | { readonly type: 'DigMarkDone' }
+  /** A place the player marked has been dug out (M3-01): a chamber's purpose, or null (M3-03). */
+  | { readonly type: 'DigMarkDone'; readonly purpose: ChamberPurpose | null }
   /** A scout brought home honeydew from a plant's aphids: the colony tends them (M1-07). */
   | { readonly type: 'AphidsFound'; readonly plant: number }
   /** The garden's weather turned (M1-09). */

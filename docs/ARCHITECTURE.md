@@ -120,7 +120,7 @@ hangyavilag/
                             LaborSystems, LaborActivities, TripStats, WorldOps, TendingSwitch (M2-05), laborWorld
                             (a beosztó világa) és WorkerOrder (a kimenők sorrendje, M2-06b)
         away/               a távolléti munka (M2-05): ThroughputLabor, AwayStep, AwayCrew, AwayRoster,
-                            AwayDiscovery, AwayWork, AwayNursing, AwayTrips, DeedTally, AgentReseater
+                            AwayDiscovery, AwayWork, AwayDigging, AwayNursing, AwayTrips, DeedTally, AgentReseater
         brain/              az NpcBrain megbízásai (M2-02b): Errand, BrainKit (közös mozdulatok), BrainContext,
                             LaborPlaces, Lounging, Scouting, Foraging, Delivery, Tending, Cleaning, Nursing,
                             BroodCarrying, Rallying (MS-05), Hunting (MS-09)
@@ -786,7 +786,7 @@ A munka modellállapot (`ColonyLabor`, 5-ös séma; a levéltetvekkel 6-os, az a
 **Szabály, ahol lehet; hangyák, ahol a tér számít** ([ADR-0033](adr/0033-tavollet-szaballyal-meretkorlat-es-a-hurok-maradeka.md)):
 
 - Ahol a hely nem számít (dajkálás, petézés, fejlődés, fogyasztás, párolgás, később az elhullás), a hatás szabály, és a hangyák csak a létszámot adják. Élőben és távollétben ugyanaz a kód fut. A dajkálás hatása például a `Brood.care`.
-- Ahol a tér számít (gyűjtés, levéltetű-gondozás, takarítás, a fiókák áthordása, később az ásás), a hangyák az igazság, és a `ThroughputLabor` a fajtánként becsült útidőkből számol (ADR-0037 pontosítja). A kalibrációs teszt ezeket veti össze.
+- Ahol a tér számít (gyűjtés, levéltetű-gondozás, takarítás, a fiókák áthordása, az M3-03 óta az ásás), a hangyák az igazság, és a `ThroughputLabor` a fajtánként becsült útidőkből számol (ADR-0037 pontosítja). A kalibrációs teszt ezeket veti össze.
 - Minden lépés megnevezi, melyik fajta munkát vagy szabályt hoz, és mi a távolléti párja.
 
 **A távolléti munka** (M2-05, [ADR-0037](adr/0037-tavollet-visszajatszas-es-atereszto-munka.md), `domain/labor/away`): a `ThroughputLabor` lépésenként:
@@ -794,7 +794,7 @@ A munka modellállapot (`ColonyLabor`, 5-ös séma; a levéltetvekkel 6-os, az a
 - rangsorolja a dolgozókat (`AwayCrew`), és az elosztó felső határáig kiküldi őket;
 - beosztja őket a munkákra a játékos arányai és az élő pontszám szerint (`AwayRoster`);
 - a felderítők idejéből megtalálja az élelmet és a levéltetveket (`AwayDiscovery`); a fészek 100 mm-es körében a keresgélő gyűjtőkéből is (MS-04);
-- elvégzi a behordást, a fejést és a takarítást (`AwayWork`), a dajkálást (`AwayNursing`), és az életrajzokba írja a tetteket (`DeedTally`).
+- elvégzi a behordást, a fejést, a takarítást és az M3-03 óta az ásást (`AwayWork`, `AwayDigging`), a dajkálást (`AwayNursing`), és az életrajzokba írja a tetteket (`DeedTally`).
 
 Az útidőt fajtánként, a részekből becsüli (`AwayTrips`): út a faj sebességével, harapás vagy ivás, felmászás, lerakás. A `TripStats` mért átlaga ehhez nem jó, mert a fajtákat összemossa (alma kb. 130 s, keksz kb. 50 s). A `TripStats` az élő játéknak megmarad.
 
@@ -936,6 +936,7 @@ interface MoistureField {   // a vékony szeletben és a felszínen 2D mező, m�
 - **Az M3-02c óta** ([ADR-0056](adr/0056-kamrak-ferohelye-es-adatlapja.md)) a kamrák mérete számít. A `BroodChambers` mondja meg, hány fióka fér el, hová vigyék a dajkák a fölösleget, és mennyire lassul a petézés (`crowding`). A `StoreRoom` a cukor és a fehérje korlátja; teli raktárnál a `DemandPlanner` 0 férőhellyel várakoztatja a munkát. Élőben és távollétben ugyanaz a két osztály dönt. A port `Chambers` lekérdezése adja a kamra-adatlapot.
 - **Az M3-02b óta** ([ADR-0057](adr/0057-tetuistallo-es-napkamra.md)) két fejlesztés földből épül. A napkamrát a `SunChamberWorks` jelöli ki a lapos kő alatt (`SUN_BOX`), a játékos kijelölései után, és a kiásott föld adja a készültségét. A `SunChamber` mondja meg, melyik zóna az, mennyivel melegebb, és mikor valók oda a bábok; a `BroodSiting`, a `BroodDevelopment` és a `ChamberAnswers` ezt kérdezi. A jelölést a `ClearDigMark` nem törli, a helyét a `NestArchitect` fenntartja.
 - A `WorldOps.dig` egy golyót vesz ki (az utolsónál a voxel levegővé válik), és a hangya a felszínre viszi. Az M3-01b óta (ADR-0054) a `WorldOps.deposit(mm3, x, z)` ott teszi le, ahol a hangya áll: az `EntranceMound` a négy szomszédos mintára osztja (a bejárat 6 mm-es körére nem), a `SurfaceTerrain.raise` emeli a magasságmezőt, a `GranularSettler` a lejtőt a nyugalmi szög alatt tartja, a lyuk fölé csúszó földet kifelé viszi; a térfogat megmarad. A hordott földet a `SurfaceRaise` tartja (mentve); a `raise` és a `slide` az egyetlen írási kapu.
+- **Az M3-03 óta** ([ADR-0076](adr/0076-tavolleti-asas.md)) távollétben is ásnak. Az `AwayDigging` lépésenként `ásók × idő × hatékonyság ÷ körút` golyót vesz ki ugyanabból a frontból, mint élőben (annyi voxelből, ahány ásó van), a `WorldOps.dig`-en át, és a `WorldOps.deposit`-tal a kupac gyűrűjének seedelt cellájára teszi. A körút (`AwayTrips.digMs`) a voxel mélysége és oldaltávolsága a bejárattól, kerülővel, plusz a kupacig. A kész hely `DigMarkDone` eseménye a rendeltetését viszi, ebből és a `WorkTally.soilMm3`-ból lesz az összefoglaló mondata; visszatéréskor az `AgentReseater` az ásókat a front mellé teszi.
 - A nézet saját `GardenGround`-ba tükrözi a `Mound` lekérdezést (`MoundMirror`): a felszíni háló helyben frissül, a fű a kupac alól eltűnik, a legutóbbi 300 golyó kis gömbként látszik (`MoundPelletsView`).
 - A kamra oda kerül, ahová a játékos kattintott; ahol nem lehet, ott nem jön létre jelölés (a tulajdonos döntése, ADR-0055).
 - Az építész invariánsai (tesztelve): a fészek összefüggő, a `StabilityRule` szerint stabil, és **minden üreg a metszetsíkhoz ér**, különben a játékos nem látná.
@@ -1199,6 +1200,7 @@ interface Migration { readonly from: number; readonly to: number; migrate(raw: u
 - **Őrség** (38-as séma, MS-10, [ADR-0071](adr/0071-orseg-es-orhelyek.md)): `directives.guard`, az őrhelyek (hely, őrcsapat, melyik pókról szóltak vagy melyiket adták fel) és az osztagba hívott őrök; a `workShares` és a `crew` új `guard` mezője. A `V37_TO_V38` őrség nélküli beosztást ad. Az állapot-hashbe csak akkor kerül, ha van.
 - **A bejárat** (39-es séma, MS-07, [ADR-0073](adr/0073-bejarat-lezarasa-es-beazo-eso.md)): `directives.seal` (fázis, kezdete, a tömés kezdete) és a `hardship.drowned`. A `V38_TO_V39` nyitott bejáratot és 0-t ad. Az állapot-hashbe csak akkor kerül, ha nincs nyitva.
 - **Fiókamentés és önműködő zárás** (40-es séma, MS-07b, [ADR-0075](adr/0075-fiokamentes-es-onmukodo-zaras.md)): a `directives.seal` új jelzői (`byColony`, `autoOff`, `heldOff`, `rainSealed`), a `directives.rescue` (kezdet, cél, régi helyek szakaszonként, ki indította) és a `progress.autoSeal`. A `V39_TO_V40` hamis jelzőket, `null` mentést és 0-t ad. A bejárat akkor is a hashbe kerül, ha valamelyik jelzője áll; a mentés, ha tart.
+- **Távolléti ásás** (41-es séma, M3-03, [ADR-0076](adr/0076-tavolleti-asas.md)): az életút `pellets` tette (a kihordott földgolyók), az utolsó távollét `dug` (a kész helyek rendeltetése sorrendben, `null` a sima helynél) és `soilMm3` mezője. A `V40_TO_V41` 0-t, üres listát és 0-t ad.
 - **Rövid küldetések** (35-ös séma, MS-22a, [ADR-0068](adr/0068-rovid-kuldetesek.md)): `progress.missions`, a három hely (küldetés, számláló, az állapot kezdete, az új osztás ideje), a legutóbbi teljesítettek, az összes és a látott száma, az utolsó csere ideje és a pontok. A `V34_TO_V35` üres helyeket ad; az első lépés kiosztja őket.
 - **Osztagok** (31-es séma, MS-05b, [ADR-0064](adr/0064-osztagok-a-szabad-hangyakbol.md)): `directives.squads`, osztagonként a hely száma, a cél, a tagok, az éjjeli parancs jele és a terhek száma. A 30-as séma egyetlen gyülekezőjéből (`directives.rally`) a `V30_TO_V31` az 1. osztagot csinálja. Az állapot-hashbe csak akkor kerül, ha van osztag.
 - **Tetűistálló és napkamra** (28-as séma, M3-02b, [ADR-0057](adr/0057-tetuistallo-es-napkamra.md)): a `projects.progress` két új mezője; egy régebbi mentésben mindkettő 0.
