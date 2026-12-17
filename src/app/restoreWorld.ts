@@ -1,5 +1,6 @@
 import { APHID_BALANCE } from '@content/balance/aphids';
 import { CHRONICLE_BALANCE } from '@content/balance/chronicle';
+import { COLD_BALANCE } from '@content/balance/cold';
 import { COLONY_LIMITS, STARTING_BROOD, STARTING_COLONY } from '@content/balance/colony';
 import { DAY_BALANCE } from '@content/balance/day';
 import { DEFAULT_DIFFICULTY, DIFFICULTIES } from '@content/balance/difficulty';
@@ -17,6 +18,7 @@ import { ANT_NAMES_HU } from '@content/names/antNames';
 import { OBSERVATION_BALANCE } from '@content/observations/observationBook';
 import { SOIL_MATERIALS } from '@content/soil/soilMaterials';
 import { LASIUS_NIGER } from '@content/species/lasiusNiger';
+import { ChamberWarmth } from '@domain/climate/ChamberWarmth';
 import { MoistureRules, moistureLayout } from '@domain/climate/MoistureRules';
 import { Weather } from '@domain/climate/Weather';
 import { WeatherChain } from '@domain/climate/WeatherChain';
@@ -31,6 +33,7 @@ import { mg } from '@domain/core/units';
 import { DifficultyPolicy } from '@domain/difficulty/DifficultyPolicy';
 import { Guards, NO_GUARD } from '@domain/guard/Guards';
 import { Chronicle } from '@domain/journal/Chronicle';
+import { WeatherPace } from '@domain/labor/WeatherPace';
 import { WorkShares } from '@domain/labor/WorkShares';
 import { MissionLog, NO_MISSIONS } from '@domain/missions/MissionLog';
 import { NestDigging, NO_DIGGING } from '@domain/nest/NestDigging';
@@ -98,6 +101,10 @@ export interface RestoredWorld {
   readonly needs: NeedsEvaluator;
   readonly chain: WeatherChain;
   readonly moistureRules: MoistureRules;
+  /** The chambers' temperature and the air's now (M4-02): the soil's at each one's depth. */
+  readonly warmth: ChamberWarmth;
+  /** How the snow and the cold slow the ants and keep them in (M4-01b, M4-02). */
+  readonly weather: WeatherPace;
   /** Room for the colony to grow as workers hatch (M2-01): its ants' arrays are this big. */
   readonly capacity: number;
 }
@@ -155,12 +162,23 @@ export function restoreWorld(options: GameOptions, setting: WorldSetting = {}): 
     ...garden,
     ...{ nest, colony, materials, species, zones, ground, mound, chain, moistureRules },
     nestZones: nestZoneList,
+    ...weatherOf(zones, season),
     blueprint,
     rooms,
     difficulty,
     needs: new NeedsEvaluator(species, NEEDS_BALANCE, difficulty.consumptionScale),
     capacity: Math.max(COLONY_LIMITS.maxAnts, colony.population.size),
   };
+}
+
+/** Where the nest's chambers lie, for their depth (M4-02): the slice's surface row. */
+const WARMTH_LAYOUT = { topVoxel: NEST_SLICE.depthVoxels - 1, voxelMm: NEST_SLICE.voxelMm };
+
+/** The chambers' warmth, and how the snow and the cold slow the ants (M4-02). */
+function weatherOf(zones: readonly Zone[], season: SeasonClock) {
+  const warmth = new ChamberWarmth(zones, WARMTH_LAYOUT, season);
+  const weather = new WeatherPace({ snow: MOISTURE_BALANCE.snow, warmth, cold: COLD_BALANCE });
+  return { warmth, weather };
 }
 
 /**

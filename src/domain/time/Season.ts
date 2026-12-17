@@ -1,3 +1,4 @@
+import { SEASON_BALANCE } from '@content/balance/seasons';
 import type { WeatherKind } from '../climate/Weather';
 
 export const SEASONS = ['spring', 'summer', 'autumn', 'winter'] as const;
@@ -25,6 +26,16 @@ export interface SeasonBalance {
     >;
     readonly snowMaxC: number;
   };
+  readonly soil: SoilBalance;
+}
+
+/** The soil's answer to the air (content/balance/seasons.ts, M4-02). */
+export interface SoilBalance {
+  readonly warmerC: number;
+  readonly yearSwingShare: number;
+  readonly yearDampingMm: number;
+  readonly dayDampingMm: number;
+  readonly weatherDampingMm: number;
 }
 
 /** Tells the season at a moment of the garden's time (M4-01). */
@@ -37,13 +48,19 @@ export interface AirOf {
   airAt(worldMs: number, weather: WeatherKind): number;
 }
 
+/** Tells the soil's temperature at a depth (mm) and a moment of the garden's time (M4-02, °C). */
+export interface SoilOf {
+  soilAt(depthMm: number, worldMs: number, weather: WeatherKind): number;
+}
+
 /** A summer's day's air in the garden before the seasons came (°C). */
 const SUMMER_AIR_C = 20;
 
 /** The garden before the seasons came: always summer (tests and the measurement scene). */
-export const ALWAYS_SUMMER: SeasonOf & AirOf = {
+export const ALWAYS_SUMMER: SeasonOf & AirOf & SoilOf = {
   seasonAt: () => 'summer',
   airAt: () => SUMMER_AIR_C,
+  soilAt: (_depthMm, _worldMs, weather) => SEASON_BALANCE.summerSoilC[weather],
 };
 
 /** A day of the year brought into 0 … 365. */

@@ -20,6 +20,7 @@ const SAVED: SavedHardship = {
   thirstDeaths: 0.9,
   drowned: 0.3,
   broodMeals: 0.3,
+  chilled: 0.2,
 };
 
 describe('Hardship', () => {

@@ -18,6 +18,8 @@ export interface SavedLife {
   readonly pellets: number;
   /** Biological time spent outside the nest (ms). */
   readonly outsideMs: number;
+  /** Biological time the cold spared it from ageing (ms, schema 45, M4-02). */
+  readonly chillMs: number;
   /** Biological time of its first trip outside, first load and first milking; null: not yet. */
   readonly firstOutAt: number | null;
   readonly firstLoadAt: number | null;
@@ -31,6 +33,7 @@ export const NEW_LIFE: SavedLife = {
   cleanings: 0,
   pellets: 0,
   outsideMs: 0,
+  chillMs: 0,
   firstOutAt: null,
   firstLoadAt: null,
   firstMilkingAt: null,
@@ -52,6 +55,8 @@ export class AntLife implements Hashable {
   pellets: number;
   /** Biological time spent outside the nest (ms). */
   outsideMs: number;
+  /** Biological time the cold spared it from ageing (ms, M4-02): `Aging` adds it. */
+  chillMs: number;
   #firstOutAt: number;
   #firstLoadAt: number;
   #firstMilkingAt: number;
@@ -63,12 +68,14 @@ export class AntLife implements Hashable {
       }
     }
     if (!(saved.outsideMs >= 0)) throw new RangeError(`Bad time outside: ${saved.outsideMs}`);
+    if (!(saved.chillMs >= 0)) throw new RangeError(`Bad time in the cold: ${saved.chillMs}`);
     this.loads = saved.loads;
     this.milkings = saved.milkings;
     this.feedings = saved.feedings;
     this.cleanings = saved.cleanings;
     this.pellets = saved.pellets;
     this.outsideMs = saved.outsideMs;
+    this.chillMs = saved.chillMs;
     this.#firstOutAt = saved.firstOutAt ?? NEVER;
     this.#firstLoadAt = saved.firstLoadAt ?? NEVER;
     this.#firstMilkingAt = saved.firstMilkingAt ?? NEVER;
@@ -108,6 +115,7 @@ export class AntLife implements Hashable {
       cleanings: this.cleanings,
       pellets: this.pellets,
       outsideMs: this.outsideMs,
+      chillMs: this.chillMs,
       firstOutAt: this.firstOutAt,
       firstLoadAt: this.firstLoadAt,
       firstMilkingAt: this.firstMilkingAt,
@@ -122,6 +130,7 @@ export class AntLife implements Hashable {
       .uint32(this.cleanings)
       .uint32(this.pellets)
       .float64(this.outsideMs)
+      .float64(this.chillMs)
       .float64(this.#firstOutAt)
       .float64(this.#firstLoadAt)
       .float64(this.#firstMilkingAt);

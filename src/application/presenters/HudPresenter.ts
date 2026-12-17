@@ -55,6 +55,10 @@ export interface SeasonBadge {
   readonly dayOfMonth: number;
   /** The air by the ground, whole °C. */
   readonly airC: number;
+  /** The queen's chamber, whole °C (M4-02); null without a garden. */
+  readonly nestC: number | null;
+  /** Too cold for anyone to go out (M4-02). */
+  readonly tooCold: boolean;
 }
 
 /** The colony's head count (M2-01): its adults and young. */
@@ -145,19 +149,23 @@ export class HudPresenter extends Presenter<HudViewModel> {
   static #season(port: SimulationPort, previous: SeasonBadge | null): SeasonBadge | null {
     const info = port.query({ type: 'Season' });
     if (!info) return null;
-    const airC = Math.round(info.airC);
+    // `|| 0`: no "−0 °C" for a whisker below freezing.
+    const airC = Math.round(info.airC) || 0;
+    const nestC = info.nestC === null ? null : Math.round(info.nestC) || 0;
     if (
       previous &&
       previous.season === info.season &&
       previous.part === info.part &&
       previous.month === info.month &&
       previous.dayOfMonth === info.dayOfMonth &&
-      previous.airC === airC
+      previous.airC === airC &&
+      previous.nestC === nestC &&
+      previous.tooCold === info.tooCold
     ) {
       return previous;
     }
-    const { season, part, month, dayOfMonth } = info;
-    return { season, part, month, dayOfMonth, airC };
+    const { season, part, month, dayOfMonth, tooCold } = info;
+    return { season, part, month, dayOfMonth, airC, nestC, tooCold };
   }
 
   /** The weather; the previous badge while the hour and the weather stay. */

@@ -244,6 +244,7 @@ function colonyWork(
     materials: world.materials,
     capacity: world.capacity,
     pacer: new PrivationPace(MORTALITY_BALANCE, world.difficulty),
+    weather: world.weather,
     tasting: world.progress,
   });
 }

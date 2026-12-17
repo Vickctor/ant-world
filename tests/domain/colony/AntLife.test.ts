@@ -12,6 +12,7 @@ const FULL: SavedLife = {
   cleanings: 2,
   pellets: 40,
   outsideMs: 86_400_000,
+  chillMs: 0,
   firstOutAt: -5_000,
   firstLoadAt: 0,
   firstMilkingAt: 9_000,

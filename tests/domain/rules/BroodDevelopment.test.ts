@@ -1,4 +1,3 @@
-import { BROOD_BALANCE } from '@content/balance/brood';
 import { UPGRADE_BALANCE } from '@content/balance/upgrades';
 import { ANT_NAMES_HU } from '@content/names/antNames';
 import { LASIUS_NIGER } from '@content/species/lasiusNiger';
@@ -22,7 +21,6 @@ const TOTAL_DAYS = STAGES.egg + STAGES.larva + STAGES.pupa;
 
 function development(capacity = 1000): BroodDevelopment {
   return new BroodDevelopment(
-    BROOD_BALANCE,
     new ColonyHatchery(new NameGenerator(ANT_NAMES_HU, new SeededRng(9).fork('names')), capacity),
   );
 }
@@ -129,7 +127,6 @@ describe('BroodDevelopment', () => {
 
     const frozen = withEggs(1);
     const rule = new BroodDevelopment(
-      { nestTempC: { ...BROOD_BALANCE.nestTempC, rain: 8 } },
       new ColonyHatchery(new NameGenerator(ANT_NAMES_HU, new SeededRng(1).fork('names')), 99),
     );
     frozen.context.climate = {
@@ -137,6 +134,8 @@ describe('BroodDevelopment', () => {
       nestMoisture: 0.5,
       broodMoisture: 0.5,
       zoneMoisture: ZONES,
+      // A chamber below the species' lowest temperature (M4-02).
+      zoneC: Float64Array.from([8, 8]),
     };
     applyInSteps(rule, frozen.context, days(5), 5);
     expect(frozen.colony.brood.progressAt(0)).toBe(0);
@@ -199,7 +198,6 @@ describe('BroodDevelopment', () => {
         zoneMoisture: ZONES,
       });
       const rule = new BroodDevelopment(
-        BROOD_BALANCE,
         new ColonyHatchery(new NameGenerator(ANT_NAMES_HU, new SeededRng(9).fork('names')), 1000),
         new SunChamber(zones),
       );
@@ -223,7 +221,6 @@ describe('BroodDevelopment', () => {
     const dry = withEggs(2);
     const rule = () =>
       new BroodDevelopment(
-        BROOD_BALANCE,
         new ColonyHatchery(new NameGenerator(ANT_NAMES_HU, new SeededRng(3).fork('names')), 99),
         null,
         0.74,

@@ -1,0 +1,62 @@
+import { ChamberWarmth } from '@domain/climate/ChamberWarmth';
+import type { AirOf, SoilOf } from '@domain/time/Season';
+import type { Zone } from '@domain/world/Zone';
+import { describe, expect, it } from 'vitest';
+
+const LAYOUT = { topVoxel: 99, voxelMm: 2 };
+
+/** Air at 1 °C a garden hour; the soil 1 °C warmer per 10 mm down. Counts the soil's reads. */
+function garden() {
+  const reads = { n: 0 };
+  const climate: AirOf & SoilOf = {
+    airAt: (worldMs) => worldMs / 3_600_000,
+    soilAt: (depthMm, worldMs) => {
+      reads.n++;
+      return worldMs / 3_600_000 + depthMm / 10;
+    },
+  };
+  return { climate, reads };
+}
+
+const zone = (id: number, y: number): Zone => ({
+  id,
+  purpose: 'brood',
+  x: 50,
+  y,
+  radiusX: 5,
+  radiusY: 2,
+});
+
+describe('ChamberWarmth (M4-02)', () => {
+  it('reads each chamber’s soil at its depth, and finds the warmest', () => {
+    const zones = [zone(0, 90), zone(1, 40)];
+    const warmth = new ChamberWarmth(zones, LAYOUT, garden().climate).read(0, 'clear');
+    expect(warmth.depthMm(zones[0] as Zone)).toBe(18);
+    expect(Array.from(warmth.zoneC)).toEqual([1.8, 11.8]);
+    expect(warmth.warmestZone).toBe(1);
+    expect(warmth.warmestC).toBeCloseTo(11.8, 9);
+    expect(warmth.airC).toBe(0);
+  });
+
+  it('reads again only for a new time, weather or chamber', () => {
+    const zones: Zone[] = [zone(0, 90)];
+    const { climate, reads } = garden();
+    const warmth = new ChamberWarmth(zones, LAYOUT, climate);
+    warmth.read(0, 'clear');
+    warmth.read(0, 'clear');
+    expect(reads.n).toBe(1);
+    warmth.read(3_600_000, 'clear');
+    expect(warmth.zoneC[0]).toBeCloseTo(2.8, 9);
+    warmth.read(3_600_000, 'rain');
+    zones.push(zone(1, 10));
+    warmth.read(3_600_000, 'rain');
+    expect(reads.n).toBe(5);
+    expect(warmth.warmestZone).toBe(1);
+  });
+
+  it('gives the air’s temperature as the warmest without chambers', () => {
+    const warmth = new ChamberWarmth([], LAYOUT, garden().climate).read(7_200_000, 'clear');
+    expect(warmth.warmestZone).toBe(-1);
+    expect(warmth.warmestC).toBe(2);
+  });
+});

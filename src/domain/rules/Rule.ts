@@ -17,6 +17,11 @@ export interface ClimateNow {
   readonly broodMoisture: number;
   /** Each zone's moisture, by Zone.id (M2-02: where the young should lie). */
   readonly zoneMoisture: Float64Array;
+  /**
+   * Each zone's temperature (°C), by Zone.id (M4-02, ADR-0080): the soil's at its depth; before
+   * the seasons, a summer nest's by the weather.
+   */
+  readonly zoneC?: Float64Array;
 }
 
 /** What a rule reads and writes: the colony's ledger, its species, and the climate. */

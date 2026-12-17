@@ -103,7 +103,14 @@ export function ColonyHud({ hud, tools, time, news, gauges }: ColonyHudProps) {
           onClose={() => setOpen(null)}
         />
       )}
-      {weather && <Weather weather={weather} airC={season?.airC ?? null} />}
+      {weather && (
+        <Weather
+          weather={weather}
+          airC={season?.airC ?? null}
+          nestC={season?.nestC ?? null}
+          tooCold={season?.tooCold ?? false}
+        />
+      )}
       {news}
     </section>
   );
@@ -165,8 +172,13 @@ function SeasonName({ season }: { readonly season: SeasonBadge }) {
 
 type MonthNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
 
-function Weather(props: { readonly weather: WeatherBadge; readonly airC: number | null }) {
-  const { weather, airC } = props;
+function Weather(props: {
+  readonly weather: WeatherBadge;
+  readonly airC: number | null;
+  readonly nestC: number | null;
+  readonly tooCold: boolean;
+}) {
+  const { weather, airC, nestC, tooCold } = props;
   const name = t(`weather.kind.${weather.kind}`);
   const since = t('weather.since', { time: formatHour(weather.since) });
   return (
@@ -188,10 +200,16 @@ function Weather(props: { readonly weather: WeatherBadge; readonly airC: number 
             {t('season.air', { degrees: formatInteger(airC) })}
           </span>
         )}
+        {nestC !== null && (
+          <span className={styles.since} title={t('season.nestHint')} data-testid="hud-nest-temp">
+            {t('season.nest', { degrees: formatInteger(nestC) })}
+          </span>
+        )}
         {weather.forced && <Stamp text={t('weather.forced')} title={t('weather.forcedHint')} />}
         {weather.middayRest && (
           <Stamp text={t('weather.middayRest')} title={t('weather.middayRestHint')} />
         )}
+        {tooCold && <Stamp text={t('weather.cold')} title={t('weather.coldHint')} />}
       </span>
       <ol className={styles.forecast} aria-label={t('weather.forecast')}>
         {weather.forecast.map((hour) => {

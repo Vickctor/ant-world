@@ -69,7 +69,10 @@ describe('the time-away labour against the walking ants', () => {
       expect(Math.abs(r.waste - 1)).toBeLessThanOrEqual(TOLERANCE);
       expect(Math.abs(r.loads - 1)).toBeLessThanOrEqual(LOADS_TOLERANCE);
       expect(Math.abs(r.feedings - 1)).toBeLessThanOrEqual(TOLERANCE);
-      expect(Math.abs(r.young - 1)).toBeLessThanOrEqual(0.1);
+      // Within a tenth, or one egg: ten workers' queen lays about one in half an hour, fewer in
+      // a cool chamber (M4-02), so one egg either way is the step's rounding, not the labour.
+      const youngLive = young(live);
+      expect(Math.abs(young(away) - youngLive)).toBeLessThanOrEqual(Math.max(1, 0.1 * youngLive));
     }, 300_000);
   }
 

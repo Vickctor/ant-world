@@ -1,4 +1,6 @@
+import { COLD_BALANCE } from '@content/balance/cold';
 import { SEASON_BALANCE } from '@content/balance/seasons';
+import { NEST_SLICE } from '@content/blueprints/nestSlice';
 import type { Simulation } from '@domain/sim/Simulation';
 import {
   airTemperatureC,
@@ -24,6 +26,10 @@ export interface SeasonInfo {
   readonly dayOfMonth: number;
   /** The air by the ground (°C). */
   readonly airC: number;
+  /** The queen's chamber (°C, M4-02): the soil's at its depth; null without a garden. */
+  readonly nestC: number | null;
+  /** The air is too cold for anyone to go out (M4-02, below 5 °C). */
+  readonly tooCold: boolean;
   /** Debug: how many days the date is shifted by. */
   readonly shiftDays: number;
 }
@@ -32,13 +38,19 @@ const NOON_MIN = 720;
 
 /** The year as the port answers it; null before the world has one, or a time. */
 export function seasonInfo(
-  sim: Pick<Simulation, 'season' | 'day' | 'weather' | 'clock'>,
+  sim: Pick<Simulation, 'season' | 'day' | 'weather' | 'clock' | 'colony' | 'zones'>,
 ): SeasonInfo | null {
   const season = sim.season;
   // Before the first step the garden's clock has not met the wall clock yet.
   if (!season || sim.clock.worldMs === 0) return null;
   const yearDay = season.yearDay(sim.clock.worldMs);
   const date = monthDayOf(yearDay);
+  const airC = airTemperatureC(
+    yearDay,
+    sim.day?.solarMin ?? NOON_MIN,
+    sim.weather?.kind ?? null,
+    SEASON_BALANCE,
+  );
   return {
     mode: season.mode,
     season: seasonOf(yearDay, SEASON_BALANCE),
@@ -47,12 +59,20 @@ export function seasonInfo(
     yearDay,
     month: date.month,
     dayOfMonth: date.day,
-    airC: airTemperatureC(
-      yearDay,
-      sim.day?.solarMin ?? NOON_MIN,
-      sim.weather?.kind ?? null,
-      SEASON_BALANCE,
-    ),
+    airC,
+    nestC: nestTemperature(sim),
+    tooCold: sim.weather !== null && airC < COLD_BALANCE.outdoorStopBelowC,
     shiftDays: season.shiftDays,
   };
+}
+
+/** The soil's temperature at the queen's chamber's depth now (M4-02); null without one. */
+function nestTemperature(
+  sim: Pick<Simulation, 'season' | 'weather' | 'clock' | 'colony' | 'zones'>,
+): number | null {
+  const { season, weather, colony, zones } = sim;
+  const zone = zones?.list[colony?.queen?.chamber ?? 0];
+  if (!season || !weather || !zone) return null;
+  const depthMm = (NEST_SLICE.depthVoxels - 1 - zone.y) * NEST_SLICE.voxelMm;
+  return season.soilAt(depthMm, sim.clock.worldMs, weather.kind);
 }

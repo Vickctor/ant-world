@@ -15,8 +15,8 @@ const LACK_OF: Readonly<Record<Resource, number>> = {
  * proportion to the biological time passed and to the difficulty's share of it (M2-03).
  * Linear in time and clamped at an empty store, so the result does not depend on the step
  * size. What it could not take it notes in the colony's hardship (the unmet share of the
- * step's need): `Privation` turns that into hunger. Temperature and night come with M1-12 and
- * M4.
+ * step's need): `Privation` turns that into hunger. In the cold the colony burns less
+ * (`Colony.appetite`, M4-02).
  *
  * It uses `resources`; where the game has weather, water is `Hydration`'s (M1-09).
  */
@@ -34,7 +34,7 @@ export class Metabolism implements Rule {
     const { population, stores, hardship } = colony;
     for (const resource of this.#resources) {
       const daily = species.colonyNeed(population, resource, colony.restingWorkers);
-      const need = daily * difficulty.consumptionScale * days;
+      const need = daily * difficulty.consumptionScale * colony.appetite * days;
       const short = need > 0 ? 1 - stores.withdraw(resource, mg(need)) / need : 0;
       hardship.short[LACK_OF[resource]] = short;
     }

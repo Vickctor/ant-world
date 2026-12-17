@@ -103,17 +103,17 @@ describe('the time of day', () => {
         follow: true,
       });
 
-      // The setting off: the night plays move for move as the day (neither has dew).
+      // The setting off: nobody dozes at night, and as many go out as by day. Not move for move
+      // any more: the night's air and soil are cooler (M4-02), so the ants are a little slower.
       // Both within the same garden day: at 17:00 UTC neither clock is past a midnight.
       const wall = Math.floor(new FakeClock().wall / DAY_MS) * DAY_MS + 17 * HOUR_MS;
       const free = boot(23 * 60 + 30, {}, wall, false);
       const freeDay = boot(10 * 60 + 30, {}, wall, false);
-      play(free.game, free.frames, 5, 'clear');
-      play(freeDay.game, freeDay.frames, 5, 'clear');
+      const freeNight = play(free.game, free.frames, 15, 'clear');
+      const freeByDay = play(freeDay.game, freeDay.frames, 15, 'clear');
       expect(free.game.port.query({ type: 'Day' })?.phase).toBe('night');
-      expect(free.game.port.query({ type: 'StateHash' })).toBe(
-        freeDay.game.port.query({ type: 'StateHash' }),
-      );
+      expect(freeNight.dozing).toBe(0);
+      expect(freeNight.most).toBeGreaterThanOrEqual(Math.floor(freeByDay.most * 0.8));
     },
     SLOW_MS,
   );

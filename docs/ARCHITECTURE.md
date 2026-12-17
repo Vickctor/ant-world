@@ -103,8 +103,8 @@ hangyavilag/
       time/                 GameClock, TimePolicy, TimeController, GamePhase, timeCommandHandlers,
                             DayCycle, DaySystem, dayCommandHandlers, Calendar (port, FixedOffsetCalendar)
       climate/              Weather, WeatherChain, Moisture, MoistureField, MoistureRules, ClimateSystem,
-                            weatherCommandHandlers (M1-09), ThermalResponse (M2-01); később SeasonModel,
-                            SoilTemperature
+                            weatherCommandHandlers (M1-09), ThermalResponse (M2-01), SnowCover (M4-01b),
+                            Cold, ChamberWarmth (M4-02); a talajhő a time/SoilTemperature-ben
       species/              SpeciesProfile (az adatok a content/species alatt: lasiusNiger)
       difficulty/           DifficultyPolicy (M2-03; a három mód adata a content/balance/difficulty alatt)
       colony/               Colony, Queen, Ant, Population, NameGenerator, startingColony (M1-02), Stores,
@@ -708,8 +708,8 @@ interface SeasonModel {                   // tiszta függvények az év napjáb�
   weights(day: number): SeasonWeights;                  // időjárás- és élelemesélyek
 }
 
-interface SoilTemperature {               // zárt képlet: a felszíni hőhullám a mélységgel csillapodik és késik
-  at(depthMm: Mm, wall: EpochMs, weather: WeatherState): number;
+interface SoilOf {                        // zárt képlet: a felszíni hőhullám a mélységgel csillapodik és késik (M4-02)
+  soilAt(depthMm: number, worldMs: number, weather: WeatherKind): number;
 }
 
 type ThermalResponse = (tempC: number) => number;   // aktivitási szorzó 0..1, Q10-szerű, küszöb alatt 0
@@ -733,7 +733,13 @@ interface WeatherState { readonly kind: WeatherKind; readonly since: EpochMs; re
   - Egy hosszú távollét után csak a legutóbbi 121 rést húzza: a régebbiek élelme addigra eltűnt volna.
   - A mentésben a `time.worldMs`, a `time.worldScaleOverride` és a `world.food` tartja (4-es séma).
 - **Levéltetű-telep** (M1-07, [ADR-0025](adr/0025-leveltetu-telep-es-a-noveny.md)): az `AphidColony` egy növényhez kötött populáció logisztikus növekedéssel (az évszakfüggés és a tojásos telelés később). A mézharmat a létszám időintegrálja, a gondozottsággal (fejők ÷ igény, legfeljebb 1) kétszereződik; a váró mennyiség 2 mg-nál lecsöpög. Az `AphidSystem` a kert idejének egész perces réseiig lép, így élőben, betöltés után és távollétben ugyanaz jön ki. A mentésben a `world.aphids` tartja (6-os séma). Az M2-08b óta ([ADR-0051](adr/0051-uj-leveltetu-telep.md)) a kertben két pitypang áll; a második tetű nélkül indul. Az `aphidColony` fejlesztés elkészülte után a fejők egyenként hordanak át 6 tetűt az első telepről az első üres növényre, és legalább 4-et meghagynak (M2-08c, [ADR-0052](adr/0052-latszo-levelteto-hordas.md)). A szabály az `AphidMove`-é; élőben az `AphidCarrying` megbízás (`carryAphid` → `placeAphid`), távollétben az `AwayWork` hívja (`carryAphidShare`). Az M3-02b óta ([ADR-0057](adr/0057-tetuistallo-es-napkamra.md)) az eső lemossa a tetvek egy részét: az `AphidSystem` óránként lép, az óra időjárásával. A tetűistállót (`world/aphidBarn.ts`) élőben a `BarnBuilding` megbízás építi, távollétben az `AwayWork` a fejők fordulóiból; mindkettő az `addBarnSoil` kapun át. A burkot a port `Aphids` lekérdezése adja (`barn`), a `BarnView` rajzolja. A `Locomotion.move` a felszín törésénél (a növény tövénél) a következő cellába lépteti azt a hangyát, amelynek a lépését a `conform` visszatolná.
-- **Hőmérséklet:** a hangya helyén (felszín: levegő; szelet: a mélység szerinti talajhőmérséklet) a `ThermalResponse` adja az aktivitási szorzót. Ez lassítja a mozgást és a munkát; küszöb alatt a hangya pihen, és a melegebb mélység felé húzódik. A fiókák és a királynő ütemét a kamrájuk hőmérséklete skálázza.
+- **Hőmérséklet** (M4-02, [ADR-0080](adr/0080-talajho-es-teleles.md)):
+  - A talajhő zárt képlet (`soilTemperatureC`, `SeasonClock.soilAt`): a levegő évi és napi hulláma a mélységgel csillapodik és késik.
+  - A `ChamberWarmth` minden kamrának a saját mélysége szerinti hőt adja; a `RuleSystem` ebből tölti a `ClimateNow.zoneC`-t, és a legmelegebb kamra szerint a `Colony.appetite`-et (Q10).
+  - A fiókák és a királynő ütemét a saját kamrájuk hőmérséklete skálázza (a faj hőgörbéje). Az `appetite` skálázza a fogyasztást és az öregedést (`AntLife.chillMs`).
+  - Valósághű módban a `BroodChill` 5 °C alatt petéket és bábokat öl.
+  - A `WeatherPace` (élőben a `NpcSystem`, távollétben a `ThroughputLabor`) kint a hó és a levegő, bent a legmelegebb kamra szerint lassít. 5 °C alatti levegőben a `Shelter` mindenkit bent tart.
+  - A legmelegebb kamrába húzódás az M4-02b.
 - **Tél:** a `Rationing` szintje a fogyasztást és a kockázatot állítja; a lezárt bejárat (földdel eltömött `Portal`) csökkenti a hőveszteséget és a beszivárgást. A telelőkamra a kamrajelölésből és a fészeképítészből jön.
 
 ## Munka: élőben és távollétben
@@ -1205,7 +1211,8 @@ interface Migration { readonly from: number; readonly to: number; migrate(raw: u
 - **A bejárat** (39-es séma, MS-07, [ADR-0073](adr/0073-bejarat-lezarasa-es-beazo-eso.md)): `directives.seal` (fázis, kezdete, a tömés kezdete) és a `hardship.drowned`. A `V38_TO_V39` nyitott bejáratot és 0-t ad. Az állapot-hashbe csak akkor kerül, ha nincs nyitva.
 - **Fiókamentés és önműködő zárás** (40-es séma, MS-07b, [ADR-0075](adr/0075-fiokamentes-es-onmukodo-zaras.md)): a `directives.seal` új jelzői (`byColony`, `autoOff`, `heldOff`, `rainSealed`), a `directives.rescue` (kezdet, cél, régi helyek szakaszonként, ki indította) és a `progress.autoSeal`. A `V39_TO_V40` hamis jelzőket, `null` mentést és 0-t ad. A bejárat akkor is a hashbe kerül, ha valamelyik jelzője áll; a mentés, ha tart.
 - **Távolléti ásás** (41-es séma, M3-03, [ADR-0076](adr/0076-tavolleti-asas.md)): az életút `pellets` tette (a kihordott földgolyók), az utolsó távollét `dug` (a kész helyek rendeltetése sorrendben, `null` a sima helynél) és `soilMm3` mezője. A `V40_TO_V41` 0-t, üres listát és 0-t ad.
-- **Hótakaró** (44-es séma, M4-01b, [ADR-0079](adr/0079-evszakos-latvany-es-hotakaro.md)): a `world.moisture.snowMm`. A `ClimateSystem` a nedvességgel együtt, résenként lépteti a rés időjárásával és levegőjével (`AirOf`); a kinti járást az `outdoorPace` lassítja. A `V43_TO_V44` minden régi kertnek 0 mm havat ad.
+- **Hideg** (45-ös séma, M4-02, [ADR-0080](adr/0080-talajho-es-teleles.md)): a hangyák élettörténetében a `chillMs` (a hideg miatt megspórolt öregedés), a nélkülözésben a `chilled` (egy hidegben elpusztult fióka töredéke). A `V44_TO_V45` mindkettőt 0-ról indítja.
+- **Hótakaró** (44-es séma, M4-01b, [ADR-0079](adr/0079-evszakos-latvany-es-hotakaro.md)): a `world.moisture.snowMm`. A `ClimateSystem` a nedvességgel együtt, résenként lépteti a rés időjárásával és levegőjével (`AirOf`); a kinti járást a `WeatherPace` lassítja (M4-02). A `V43_TO_V44` minden régi kertnek 0 mm havat ad.
 - **Naptár és évszakok** (43-as séma, M4-01, [ADR-0078](adr/0078-naptar-evszakok-es-kerti-ev.md)): a `config.calendar` (`garden` vagy `real`, eredet) és a `world.season` (a debug eltolás). A `V42_TO_V43` minden régi mentésnek kerti évet ad a mentés pillanatától, és a távolléti időjárás-összesítőbe beírja a havazást (0).
 - **Indulás érintetlen talajból** (42-es séma, M3-04, [ADR-0077](adr/0077-indulas-erintetlen-talajbol.md)): a `config.nest` (`fresh` vagy `ready`) mondja meg, melyik tervrajzból jönnek a fészek első zónái. A `V41_TO_V42` minden régi mentésnek `ready`-t ad.
 - **Rövid küldetések** (35-ös séma, MS-22a, [ADR-0068](adr/0068-rovid-kuldetesek.md)): `progress.missions`, a három hely (küldetés, számláló, az állapot kezdete, az új osztás ideje), a legutóbbi teljesítettek, az összes és a látott száma, az utolsó csere ideje és a pontok. A `V34_TO_V35` üres helyeket ad; az első lépés kiosztja őket.

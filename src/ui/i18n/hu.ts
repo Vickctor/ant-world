@@ -96,6 +96,9 @@ export const hu = {
     // "18 °C"
     air: '{degrees} °C',
     airHint: 'A levegő hőmérséklete a talaj mellett.',
+    nest: 'fészek {degrees} °C',
+    nestHint:
+      'A királynő kamrájának hőmérséklete. 10 °C alatt a fiókák nem fejlődnek, és a királynő nem petézik; hidegben a kolónia kevesebbet eszik, és lassabban öregszik.',
   },
   weather: {
     label: 'Időjárás',
@@ -114,6 +117,8 @@ export const hu = {
     sheltering: 'A hangyák a fészekben várják ki.',
     middayRest: 'déli pihenő',
     middayRestHint: 'Délben, a forróságban a hangyák a fészekben pihennek.',
+    cold: 'hideg',
+    coldHint: '5 °C alatt senki nem megy ki, a kint lévők hazamennek.',
     forecast: 'Előrejelzés',
     // "15:00: eső"
     forecastHour: '{time}: {kind}',
@@ -694,7 +699,7 @@ export const hu = {
     locked: 'még nincs meg hozzá a bélyeg',
     busy: 'egy másik fejlesztés épp készül',
     avoided: 'azt a helyet elkerülésre jelölted',
-    sheltering: 'most senki nem megy ki: esik, vagy pihennek a hőségben',
+    sheltering: 'most senki nem megy ki: esik, hideg van, vagy pihennek a hőségben',
     'no-free-ants': 'nincs szabad hangya',
   },
   directives: {

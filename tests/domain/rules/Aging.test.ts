@@ -359,4 +359,19 @@ describe('Aging in realistic mode', () => {
     expect(context.told.at(-1)).toEqual({ type: 'ColonyEnded' });
     expect(departures(context.told).every((event) => event.cause === 'age')).toBe(true);
   });
+
+  it('ages the ants slower in the cold, by the colony’s appetite (M4-02)', () => {
+    const warm = hatchedNow(30);
+    const cold = hatchedNow(30);
+    cold.colony.appetite = 0.25;
+    const shortest = byLifespan(warm.colony)[0];
+    if (!shortest) throw new Error('a worker expected');
+    const days = 1.05 * lifespan(shortest);
+    applyInSteps(aging(), warm.context, bioDays(days), 50);
+    applyInSteps(aging(), cold.context, bioDays(days), 7);
+    expect(workers(warm.colony).length).toBeLessThan(30);
+    expect(workers(cold.colony).length).toBe(30);
+    const spared = cold.colony.population.agents[1]?.life.chillMs ?? 0;
+    expect(spared).toBeCloseTo(bioDays(days) * 0.75, 3);
+  });
 });

@@ -2,7 +2,7 @@ import { AWAY_BALANCE } from '@content/balance/away';
 import { BROOD_BALANCE } from '@content/balance/brood';
 import { COLONY_WANDER } from '@content/balance/colony';
 import { LABOR_BALANCE } from '@content/balance/labor';
-import { MOISTURE_BALANCE, WEATHER_BALANCE } from '@content/balance/weather';
+import { WEATHER_BALANCE } from '@content/balance/weather';
 import { BroodChambers } from '@domain/colony/BroodChambers';
 import type { Rng } from '@domain/core/Rng';
 import type { AgentLabor } from '@domain/labor/AgentLabor';
@@ -22,6 +22,7 @@ import type { DemandPlanner } from '@domain/labor/DemandPlanner';
 import type { LaborAllocator } from '@domain/labor/LaborAllocator';
 import type { DirectiveView, Pacer } from '@domain/labor/LaborSystems';
 import type { NpcBrain } from '@domain/labor/NpcBrain';
+import type { WeatherPace } from '@domain/labor/WeatherPace';
 import type { WorldOps } from '@domain/labor/WorldOps';
 import type { AphidMove } from '@domain/world/AphidMove';
 import type { GardenBlueprint } from '@domain/world/GardenBlueprint';
@@ -42,6 +43,8 @@ export interface AwayLaborInput {
   readonly surface: SurfaceCells;
   readonly garden: GardenBlueprint;
   readonly pacer: Pacer | null;
+  /** The snow and the cold (M4-01b, M4-02); none in tests. */
+  readonly weather?: WeatherPace | null;
   readonly live: AgentLabor;
   readonly rng: Rng;
   /** The directives as a decision note's shift moves them (M2-06b). */
@@ -98,7 +101,7 @@ export function createAwayLabor(input: AwayLaborInput): AwayLabor {
     ),
     shelter: WEATHER_BALANCE.shelter,
     pacer: input.pacer,
-    snow: MOISTURE_BALANCE.snow,
+    weather: input.weather ?? null,
     outsideTimeShare: AWAY_BALANCE.outsideTimeShare,
     layingMmPerS: tripBalance().speedMmPerS,
     directives: input.directives,
