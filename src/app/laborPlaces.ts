@@ -37,6 +37,8 @@ export interface GrowingPlaces {
   readonly pantries: (readonly number[] | null)[];
   readonly brood: (BroodPlaces | null)[];
   readonly rescue: (BroodPlaces | null)[];
+  /** Every chamber's floor by Zone.id (M4-02b). */
+  readonly chambers: (readonly number[] | null)[];
 }
 
 /**
@@ -80,6 +82,7 @@ export function colonyPlaces(
     brood: zones.map((zone) => (keepsBrood(zone) ? broodPlaces(nest, grid, zone) : null)),
     // The young may be rescued into a chamber of another purpose (MS-07b).
     rescue: zones.map((zone) => (keepsBrood(zone) ? null : broodPlaces(nest, grid, zone))),
+    chambers: zones.map((zone) => zoneSpots(nest, grid, zone)),
   };
 }
 

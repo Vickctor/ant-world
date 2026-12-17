@@ -295,6 +295,30 @@ export const hu = {
     start: 'Kezdjük!',
     cancel: 'Mégse',
   },
+  /** A garden plant's card (M4-02b). */
+  plant: {
+    label: 'A kiválasztott növény',
+    close: 'Bezárom',
+    name: 'Pitypang',
+    about: {
+      unknown: 'Hogy élnek-e rajta levéltetvek, nem tudni: a felderítők még nem jártak itt.',
+      aphids: 'Levéltetvek szívják a nedvét. A fejők a mézharmatukat hordják haza.',
+      eggs: 'A levéltetvek a hidegben elpusztultak, de a tojásaik itt telelnek. Tavasszal, az első meleg napon kelnek ki: minél nagyobb volt ősszel a telep, annál több.',
+      none: 'Nem élnek rajta levéltetvek. Ha megvan a fejlesztés, a hangyák áthordhatnak ide néhányat.',
+    },
+    aphids: 'Levéltetvek',
+    honeydew: 'Mézharmat',
+    mg: '{mg} mg',
+    eggs: 'Telelő tojások',
+  },
+  /** The season's quiet news under the colony's card (M4-02b). */
+  seasonNews: {
+    winterBegan: 'Hideg lett a fészekben: a kolónia telelni húzódott.',
+    winterEnded: 'Felmelegedett a föld: véget ért a telelés.',
+    aphidEggs: 'A hidegben elpusztultak a levéltetvek; a tojásaik a növényen telelnek.',
+    aphidsHatched: 'Kikeltek az első levéltetvek a telelő tojásokból.',
+    dismiss: 'Elteszem',
+  },
   departures: {
     label: 'Hírek a kolóniából',
     who: {

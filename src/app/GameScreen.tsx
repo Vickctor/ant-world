@@ -76,7 +76,7 @@ export function GameScreen(props: GameScreenProps) {
 /** What is picked and marked in the 3D view: the chambers, the work split, the digging. */
 function nestProps(
   game: GameContainer,
-): Pick<AppProps, 'chamber' | 'prey' | 'suggestion' | 'directives' | 'squads'> {
+): Pick<AppProps, 'chamber' | 'plant' | 'prey' | 'suggestion' | 'directives' | 'squads'> {
   const dig = {
     panel: game.digging.presenter,
     controller: game.digging.controller,
@@ -84,6 +84,7 @@ function nestProps(
   };
   return {
     chamber: { card: game.chamber.presenter, controller: game.chamber.controller },
+    plant: { card: game.plant.presenter, controller: game.plant.controller },
     prey: {
       card: game.prey.presenter,
       controller: game.prey.controller,
@@ -133,6 +134,8 @@ function journalProps(game: GameContainer): NonNullable<AppProps['journal']> {
     gauges: game.journal.gauges,
     stampNotice: game.journal.stampNotice,
     onDismissStampNotice: () => game.journal.stampNotice.dismiss(),
+    seasonNews: game.journal.seasonNews,
+    onDismissSeasonNews: () => game.journal.seasonNews.dismiss(),
     notes: game.journal.notes,
     onChooseNote: (option) => game.journal.notes.choose(option),
     onDismissNote: () => game.journal.notes.dismiss(),

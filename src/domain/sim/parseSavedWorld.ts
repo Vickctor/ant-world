@@ -163,7 +163,11 @@ export function parseAphids(raw: unknown): SavedAphids[] | null {
     const path = `world.aphids[${k}]`;
     const colony = record(value, path);
     const count = nonNegative(colony.count, `${path}.count`);
-    if (count === 0) throw new SaveFormatError(`${path}.count`, 'must be positive');
+    const eggs = nonNegative(colony.eggs, `${path}.eggs`);
+    // In winter only the eggs are left (M4-02b); a plant with neither has no aphids.
+    if (count === 0 && eggs === 0) {
+      throw new SaveFormatError(`${path}.count`, 'must be positive without eggs');
+    }
     if (typeof colony.known !== 'boolean') {
       throw new SaveFormatError(`${path}.known`, 'must be true or false');
     }
@@ -173,6 +177,7 @@ export function parseAphids(raw: unknown): SavedAphids[] | null {
       honeydewMg: nonNegative(colony.honeydewMg, `${path}.honeydewMg`),
       known: colony.known,
       worldMs: colony.worldMs === null ? null : nonNegative(colony.worldMs, `${path}.worldMs`),
+      eggs,
     };
   });
   if (new Set(colonies.map((colony) => colony.plant)).size !== colonies.length) {

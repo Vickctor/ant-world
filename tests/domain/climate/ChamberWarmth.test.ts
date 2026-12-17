@@ -14,6 +14,8 @@ function garden() {
       reads.n++;
       return worldMs / 3_600_000 + depthMm / 10;
     },
+    // The season's soil: the deeper the colder, as in summer, past 100 mm the warmer.
+    seasonSoilAt: (depthMm) => 10 - Math.abs(depthMm - 100) / 10,
   };
   return { climate, reads };
 }
@@ -58,5 +60,23 @@ describe('ChamberWarmth (M4-02)', () => {
     const warmth = new ChamberWarmth([], LAYOUT, garden().climate).read(7_200_000, 'clear');
     expect(warmth.warmestZone).toBe(-1);
     expect(warmth.warmestC).toBe(2);
+    expect(warmth.winterZone).toBe(-1);
+  });
+
+  it('finds the chamber the season keeps warmest, whatever the hour (M4-02b)', () => {
+    // 18, 98 and 178 mm deep: the season's soil 2.2, 9.8 and 2.2 °C.
+    const zones = [zone(0, 90), zone(1, 50), zone(2, 10)];
+    const warmth = new ChamberWarmth(zones, LAYOUT, garden().climate).read(0, 'clear');
+    expect(warmth.warmestZone).toBe(2);
+    expect(warmth.winterZone).toBe(1);
+    expect(warmth.winterC).toBeCloseTo(9.8, 9);
+  });
+
+  it('winters in a wintering chamber, if the colony has one, even a colder one', () => {
+    const zones: Zone[] = [zone(0, 90), zone(1, 50), { ...zone(2, 10), purpose: 'wintering' }];
+    const warmth = new ChamberWarmth(zones, LAYOUT, garden().climate).read(0, 'clear');
+    expect(warmth.winterZone).toBe(2);
+    // Whether it is winter still goes by the warmest chamber.
+    expect(warmth.winterC).toBeCloseTo(9.8, 9);
   });
 });

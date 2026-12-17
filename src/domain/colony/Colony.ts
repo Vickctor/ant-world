@@ -61,6 +61,12 @@ export class Colony implements Hashable {
    * the rules set it each run for the warmest chamber's temperature; not saved.
    */
   appetite = 1;
+  /**
+   * The chamber the colony winters in, or −1 outside winter (M4-02b): the rules set it each run
+   * from the season's soil; not saved. `winterRoom`: how many grown ants it has room for.
+   */
+  winterZone = -1;
+  winterRoom = 0;
 
   constructor(
     population: Population,

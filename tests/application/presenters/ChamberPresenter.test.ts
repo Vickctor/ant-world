@@ -19,6 +19,7 @@ const chamber = (id: number, x: number, changes: Partial<ChamberInfo> = {}): Cha
   moisture: 0.404,
   tempC: 23,
   state: 'ok',
+  winter: null,
   ...changes,
 });
 

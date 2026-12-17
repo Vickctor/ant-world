@@ -1,0 +1,44 @@
+/* One quiet line among the news under the colony's card (as DepartureNotices' lines). */
+.line {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--text-sm);
+  font-style: italic;
+  color: var(--ink-soft);
+  background: rgb(244 236 216 / 0.88);
+  border: 1px solid var(--paper-edge);
+  border-radius: var(--radius-card);
+  animation: fade linear both;
+}
+
+@keyframes fade {
+  0% {
+    opacity: 0;
+  }
+
+  4%,
+  80% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+.dismiss {
+  padding: 0 var(--space-1);
+  font: inherit;
+  line-height: 1;
+  color: var(--ink-faint);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.dismiss:hover {
+  color: var(--ink);
+}

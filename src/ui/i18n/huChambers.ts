@@ -20,6 +20,11 @@ export const HU_CHAMBERS = {
     sun: 'A lapos kő alatt van. Napos időben a kő felmelegszik, és itt gyorsabban fejlődnek a bábok. Hőségben a dajkák lejjebb viszik őket.',
   },
   queen: 'Itt él a királynő.',
+  winter: 'Itt telel a kolónia.',
+  // "Telelők: 60 / 45"
+  wintering: 'Telelők',
+  winterCrowded:
+    'Túl sokan vannak: a zsúfolt kamrában a hangyák kevésbé spórolnak a hideggel, többet esznek, és gyorsabban öregszenek. Ássatok nagyobb, mély telelőkamrát.',
   // "Fiókák: 42 / 95 (12 pete, 20 lárva, 10 báb)"
   young: 'Fiókák',
   used: '{used} / {room}',

@@ -88,9 +88,9 @@ describe('DemandPlanner', () => {
 
   it('gives the aphids as many tenders as their number wants, and drops unknown ones', () => {
     const aphids = new AphidColonies([
-      { plant: 0, count: 40, honeydewMg: 0, known: true, worldMs: null },
-      { plant: 1, count: 1_000, honeydewMg: 0, known: true, worldMs: null },
-      { plant: 2, count: 12, honeydewMg: 0, known: false, worldMs: null },
+      { plant: 0, count: 40, honeydewMg: 0, known: true, worldMs: null, eggs: 0 },
+      { plant: 1, count: 1_000, honeydewMg: 0, known: true, worldMs: null, eggs: 0 },
+      { plant: 2, count: 12, honeydewMg: 0, known: false, worldMs: null, eggs: 0 },
     ]);
     const jobs = new JobBoard();
     const forty = jobs.post('tendAphids', 0, 1);
@@ -117,8 +117,8 @@ describe('DemandPlanner', () => {
     food.add(piece(10, 'biscuit', { x: 50, z: 50 }));
     food.add(piece(20, 'biscuit', { x: -50, z: 50 }));
     const aphids = new AphidColonies([
-      { plant: 0, count: 20, honeydewMg: 0, known: true, worldMs: null },
-      { plant: 1, count: 20, honeydewMg: 0, known: true, worldMs: null },
+      { plant: 0, count: 20, honeydewMg: 0, known: true, worldMs: null, eggs: 0 },
+      { plant: 1, count: 20, honeydewMg: 0, known: true, worldMs: null, eggs: 0 },
     ]);
     const jobs = new JobBoard();
     jobs.post('haul', 10, 1);

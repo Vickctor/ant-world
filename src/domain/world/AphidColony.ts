@@ -21,14 +21,39 @@ export interface AphidBalance {
   readonly slotMs: number;
   /** The share of the aphids an hour of rain washes off (M3-02b). */
   readonly rainWashPerHour: number;
+  /** How the cold turns them into eggs, and the spring hatches them (M4-02b). */
+  readonly winter?: AphidWinter;
+}
+
+/** The aphids' winter (content/balance/aphids.ts `winter`, M4-02b). */
+export interface AphidWinter {
+  readonly growthFromC: number;
+  readonly growthFullC: number;
+  readonly layBelowC: number;
+  readonly layPerDay: number;
+  readonly eggsPerAphid: number;
+  readonly layFromDay: number;
+  readonly layUntilDay: number;
+  readonly lastBelow: number;
+  readonly hatchAboveC: number;
+  readonly hatchShare: number;
+  readonly leastHatched: number;
 }
 
 /** What the weather and the ants' barn do to a colony meanwhile (M3-02b, ADR-0057). */
 export interface AphidLot {
-  /** The rate aphids are washed off at, per ms. */
+  /** The rate aphids are washed off at, per ms: rain, a ladybird larva, the cold. */
   lossPerMs: number;
   /** How many times as much honeydew they give. */
   honeydewFactor: number;
+  /** The share of their growth rate the warmth lets them (M4-02b); 1 when left out. */
+  growth?: number;
+  /**
+   * The part of `lossPerMs` that dies in the autumn cold after laying eggs (M4-02b), and how
+   * many eggs each of those leaves; 0 when left out.
+   */
+  layPerMs?: number;
+  eggsPerAphid?: number;
 }
 
 const FAIR: AphidLot = { lossPerMs: 0, honeydewFactor: 1 };
@@ -44,6 +69,8 @@ export interface SavedAphids {
   readonly known: boolean;
   /** The garden time they were last brought up to; null before the first look. */
   readonly worldMs: number | null;
+  /** Eggs waiting for the spring on the plant (M4-02b, schema 46). */
+  readonly eggs: number;
 }
 
 /**
@@ -59,13 +86,18 @@ export class AphidColony implements Hashable {
   #honeydewMg: number;
   #known: boolean;
   #worldMs: number | null;
+  #eggs: number;
 
   constructor(data: SavedAphids) {
     if (!Number.isInteger(data.plant) || data.plant < 0) {
       throw new RangeError(`Bad aphid plant ${data.plant}`);
     }
-    if (!(data.count > 0) || !Number.isFinite(data.count)) {
+    // None but their eggs in winter (M4-02b).
+    if (!(data.count >= 0) || !Number.isFinite(data.count)) {
       throw new RangeError(`Bad aphid count ${data.count}`);
+    }
+    if (!(data.eggs >= 0) || !Number.isFinite(data.eggs)) {
+      throw new RangeError(`Bad aphid eggs ${data.eggs}`);
     }
     if (!(data.honeydewMg >= 0) || !Number.isFinite(data.honeydewMg)) {
       throw new RangeError(`Bad honeydew ${data.honeydewMg}`);
@@ -75,6 +107,34 @@ export class AphidColony implements Hashable {
     this.#honeydewMg = data.honeydewMg;
     this.#known = data.known;
     this.#worldMs = data.worldMs;
+    this.#eggs = data.eggs;
+  }
+
+  /** Eggs waiting for the spring (M4-02b). */
+  get eggs(): number {
+    return this.#eggs;
+  }
+
+  /**
+   * The last aphids died in the cold, leaving their eggs (M4-02b): below `below` aphids the
+   * colony is its eggs alone. False if it was not so.
+   */
+  dieOut(below: number): boolean {
+    if (!(this.#count > 0 && this.#count < below && this.#eggs > 0)) return false;
+    this.#count = 0;
+    return true;
+  }
+
+  /**
+   * The spring hatching (M4-02b): `share` of the eggs come out, at least `least` aphids;
+   * returns how many.
+   */
+  hatch(share: number, least: number): number {
+    if (!(this.#eggs > 0)) return 0;
+    const hatched = Math.max(least, this.#eggs * share);
+    this.#count += hatched;
+    this.#eggs = 0;
+    return hatched;
   }
 
   get count(): number {
@@ -107,21 +167,26 @@ export class AphidColony implements Hashable {
     const last = this.#worldMs;
     this.#worldMs = now;
     if (last === null || now <= last) return;
+    const n0 = this.#count;
+    if (!(n0 > 0)) return;
     const dt = now - last;
     const r = balance.growthPerDay / MS_PER_DAY;
-    const n0 = this.#count;
+    const growth = lot.growth ?? 1;
     // dN/dt = net · N − (r / K) · N²: crowding is what the capacity K takes.
-    const net = r - lot.lossPerMs;
+    const net = r * growth - lot.lossPerMs;
     const crowding = r / balance.capacity;
     const n1 = logistic(n0, net, crowding, dt);
     // ∫ N dt over the step, in aphid-milliseconds.
     const aphidMs = (net * dt + Math.log(n0 / n1)) / crowding;
     const share = Math.max(0, Math.min(1, tended));
+    // Cold aphids feed less, as they grow less (M4-02b).
     const perMs =
       (balance.honeydewMgPerHour / MS_PER_HOUR) *
       (1 + (balance.tendedFactor - 1) * share) *
-      lot.honeydewFactor;
+      lot.honeydewFactor *
+      growth;
     this.#honeydewMg = Math.min(balance.poolMaxMg, this.#honeydewMg + perMs * aphidMs);
+    this.#eggs += (lot.layPerMs ?? 0) * aphidMs * (lot.eggsPerAphid ?? 0);
     this.#count = n1;
   }
 
@@ -163,6 +228,7 @@ export class AphidColony implements Hashable {
       honeydewMg: this.#honeydewMg,
       known: this.#known,
       worldMs: this.#worldMs,
+      eggs: this.#eggs,
     };
   }
 
@@ -173,6 +239,8 @@ export class AphidColony implements Hashable {
       .float64(this.#honeydewMg)
       .uint32(this.#known ? 1 : 0)
       .float64(this.#worldMs ?? -1);
+    // Only with eggs (M4-02b): the hashes of games without them stay as they were.
+    if (this.#eggs > 0) hasher.float64(this.#eggs);
   }
 }
 
@@ -212,7 +280,14 @@ export class AphidColonies implements Hashable {
   static fresh(plants: number, balance: AphidBalance, withAphids = plants): AphidColonies {
     const saved: SavedAphids[] = [];
     for (let plant = 0; plant < Math.min(plants, withAphids); plant++) {
-      saved.push({ plant, count: balance.start, honeydewMg: 0, known: false, worldMs: null });
+      saved.push({
+        plant,
+        count: balance.start,
+        honeydewMg: 0,
+        known: false,
+        worldMs: null,
+        eggs: 0,
+      });
     }
     return new AphidColonies(saved);
   }
@@ -235,7 +310,7 @@ export class AphidColonies implements Hashable {
    */
   settle(plant: number, count: number, worldMs: number | null): AphidColony {
     if (this.byPlant(plant)) throw new RangeError(`Plant ${plant} has aphids already`);
-    const colony = new AphidColony({ plant, count, honeydewMg: 0, known: true, worldMs });
+    const colony = new AphidColony({ plant, count, honeydewMg: 0, known: true, worldMs, eggs: 0 });
     this.#colonies.push(colony);
     this.#version++;
     return colony;

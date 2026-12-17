@@ -42,10 +42,21 @@ export function ChamberCard({ card: source, controller }: ChamberCardProps) {
       </button>
       <h2 className={styles.name}>{t(`chamber.name.${kind}`)}</h2>
       <p className={styles.about}>
-        {t(`chamber.about.${kind}`)} {card.queen && t('chamber.queen')}
+        {t(`chamber.about.${kind}`)} {card.queen && t('chamber.queen')}{' '}
+        {card.winter && <span data-testid="chamber-card-winter">{t('chamber.winter')}</span>}
       </p>
       <dl className={styles.facts}>
         <Contents card={card} />
+        {card.winter && (
+          <Fact
+            name={t('chamber.wintering')}
+            value={t('chamber.used', {
+              used: formatInteger(card.winter.ants),
+              room: formatInteger(card.winter.room),
+            })}
+            share={card.winter.ants / Math.max(1, card.winter.room)}
+          />
+        )}
         {card.moisturePercent !== null && (
           <Fact
             name={t('chamber.moisture')}
@@ -63,6 +74,11 @@ export function ChamberCard({ card: source, controller }: ChamberCardProps) {
           value={t('chamber.cm', { cm: formatInteger(card.depthCm) })}
         />
       </dl>
+      {card.winter && card.winter.ants > card.winter.room && (
+        <p className={styles.state} data-testid="chamber-card-winter-crowded">
+          {t('chamber.winterCrowded')}
+        </p>
+      )}
       {(card.use === 'brood' || card.use === 'store' || card.use === 'founding') && (
         <p className={styles.state} data-testid="chamber-card-state">
           {t(`chamber.state.${card.use}.${card.state}`)}

@@ -16,6 +16,7 @@ function colony(changes: Partial<SavedAphids> = {}): AphidColony {
     honeydewMg: 0,
     known: false,
     worldMs: START,
+    eggs: 0,
     ...changes,
   });
 }
@@ -125,13 +126,15 @@ describe('AphidColony', () => {
       honeydewMg: 0.25,
       known: true,
       worldMs: START,
+      eggs: 7.5,
     };
     const aphids = new AphidColony(saved);
     expect(aphids.data()).toEqual(saved);
     const hash = new StateHasher().add(aphids).digest();
     aphids.milk(0.1);
     expect(new StateHasher().add(aphids).digest()).not.toBe(hash);
-    expect(() => colony({ count: 0 })).toThrow(RangeError);
+    expect(() => colony({ count: -1 })).toThrow(RangeError);
+    expect(() => colony({ eggs: Number.NaN })).toThrow(RangeError);
     expect(() => colony({ honeydewMg: -1 })).toThrow(RangeError);
     expect(() => colony({ plant: 1.5 })).toThrow(RangeError);
   });
@@ -141,8 +144,8 @@ describe('AphidColonies', () => {
   it('starts every plant with a colony nobody knows of yet', () => {
     const aphids = AphidColonies.fresh(2, B);
     expect(aphids.colonies.map((c) => c.data())).toEqual([
-      { plant: 0, count: B.start, honeydewMg: 0, known: false, worldMs: null },
-      { plant: 1, count: B.start, honeydewMg: 0, known: false, worldMs: null },
+      { plant: 0, count: B.start, honeydewMg: 0, known: false, worldMs: null, eggs: 0 },
+      { plant: 1, count: B.start, honeydewMg: 0, known: false, worldMs: null, eggs: 0 },
     ]);
     expect(aphids.byPlant(1)?.plant).toBe(1);
     expect(aphids.byPlant(5)).toBeNull();
@@ -160,6 +163,7 @@ describe('AphidColonies', () => {
       honeydewMg: 0,
       known: true,
       worldMs: 1_000,
+      eggs: 0,
     });
     expect(aphids.byPlant(1)).toBe(settled);
     expect(aphids.version).toBeGreaterThan(version);
@@ -177,7 +181,7 @@ describe('AphidColonies', () => {
   });
 
   it('keeps one colony per plant', () => {
-    const one = { plant: 0, count: 1, honeydewMg: 0, known: false, worldMs: null };
+    const one = { plant: 0, count: 1, honeydewMg: 0, known: false, worldMs: null, eggs: 0 };
     expect(() => new AphidColonies([one, one])).toThrow(RangeError);
   });
 

@@ -77,6 +77,7 @@ export function aphidsInfo(
     colonies: aphids.colonies.map((colony) => ({
       plant: colony.plant,
       count: colony.shown,
+      eggs: Math.round(colony.eggs),
       honeydewMg: colony.honeydewMg,
       known: colony.known,
       seats: seats[colony.plant] ?? NO_SEATS,

@@ -3,6 +3,7 @@ import { appetiteAt, type ColdBalance } from '../climate/Cold';
 import type { Moisture } from '../climate/Moisture';
 import type { MoistureRules } from '../climate/MoistureRules';
 import type { WeatherKind } from '../climate/Weather';
+import type { WinterQuarters } from '../climate/WinterQuarters';
 import type { Colony } from '../colony/Colony';
 import type { EventSink } from '../core/DomainEvent';
 import { type BioMs, bioMs } from '../core/units';
@@ -40,6 +41,8 @@ export interface RestingCount {
 export interface RuleWarmth {
   readonly chambers: ChamberWarmth;
   readonly cold: ColdBalance;
+  /** Where the colony winters (M4-02b); without it, it never gathers. */
+  readonly winter?: WinterQuarters;
 }
 
 export class RuleSystem implements SimSystem {
@@ -106,7 +109,7 @@ export class RuleSystem implements SimSystem {
     ctx.rescueTo = context.state.temporary?.rescue?.to ?? -1;
     const worldMs = context.state.clock.worldMs;
     ctx.climate = weather ? this.#readClimate(weather.kind, moisture, colony, worldMs) : null;
-    colony.appetite = weather ? this.#appetite(worldMs, weather.kind) : 1;
+    colony.appetite = weather ? this.#appetite(colony, worldMs, weather.kind, context.events) : 1;
     const ruleContext: RuleContext = ctx;
     for (const rule of this.#rules) rule.apply(ruleContext, context.dtBio);
   }
@@ -148,10 +151,17 @@ export class RuleSystem implements SimSystem {
     return out;
   }
 
-  /** What the colony burns now, for its warmest chamber (M4-02); 1 before the seasons. */
-  #appetite(worldMs: number, kind: WeatherKind): number {
+  /**
+   * What the colony burns now, for its warmest chamber (M4-02), less in a crowded winter
+   * chamber (M4-02b); 1 before the seasons.
+   */
+  #appetite(colony: Colony, worldMs: number, kind: WeatherKind, events: EventSink): number {
     const warmth = this.#warmth;
     if (!warmth) return 1;
-    return appetiteAt(warmth.chambers.read(worldMs, kind).warmestC, warmth.cold);
+    const appetite = appetiteAt(warmth.chambers.read(worldMs, kind).warmestC, warmth.cold);
+    const winter = warmth.winter;
+    if (!winter) return appetite;
+    winter.update(colony, events);
+    return winter.appetite(colony, appetite);
   }
 }

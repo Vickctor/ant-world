@@ -32,6 +32,8 @@ export interface ChamberInfo {
   readonly moisture: number | null;
   readonly tempC: number | null;
   readonly state: ChamberState;
+  /** The colony winters here (M4-02b): its workers, and how many the chamber has room for. */
+  readonly winter: { readonly ants: number; readonly room: number } | null;
 }
 
 export interface ChambersInfo {

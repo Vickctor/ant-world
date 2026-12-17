@@ -78,6 +78,8 @@ export class GameContainer {
   readonly antCard: AntCardPresenter;
   /** The card of the nest chamber the player clicked (M3-02c). */
   readonly chamber: Presenters['chamber'];
+  /** The card of the garden plant the player clicked (M4-02b). */
+  readonly plant: Presenters['plant'];
   /** The player's directives: the work split and the garden's marks (M1-08). */
   readonly directives: ColonyController;
   readonly directivesPresenter: DirectivesPresenter;
@@ -144,7 +146,7 @@ export class GameContainer {
     this.viewPresenter = presenters.viewPresenter;
     this.selection = presenters.selection;
     this.antCard = presenters.antCard;
-    this.chamber = presenters.chamber;
+    [this.chamber, this.plant] = [presenters.chamber, presenters.plant];
     this.prey = { ...presenters.prey, snapshots: prey.snapshots };
     this.foes = presenters.foes;
     this.directives = presenters.directives;
@@ -186,6 +188,8 @@ export class GameContainer {
     this.squads.alarm.dispose();
     this.squads.entrance.dispose();
     this.departures.dispose();
+    this.journal.seasonNews.dispose();
+    this.plant.presenter.dispose();
     this.speed.dispose();
   }
 

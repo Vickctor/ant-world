@@ -23,6 +23,8 @@ export class ChamberWarmth {
   #weather: WeatherKind | null = null;
   #airC = Number.NaN;
   #warmest = -1;
+  #winterZone = -1;
+  #winterC = Number.NaN;
 
   /** `zones`: the nest's zones by id, the same array as chambers are dug. */
   constructor(zones: readonly Zone[], layout: WarmthLayout, soil: SoilOf & AirOf) {
@@ -55,7 +57,32 @@ export class ChamberWarmth {
         this.#warmest = zone.id;
       }
     }
+    this.#readSeason(worldMs);
     return this;
+  }
+
+  /**
+   * The season's warmest soil of the chambers, and the chamber the colony winters in (M4-02b):
+   * the warmer of its wintering chambers, or without one the warmest chamber.
+   */
+  #readSeason(worldMs: number): void {
+    this.#winterZone = -1;
+    this.#winterC = Number.NEGATIVE_INFINITY;
+    let wintering = Number.NEGATIVE_INFINITY;
+    let warmest = -1;
+    for (const zone of this.#zones) {
+      const c = this.#soil.seasonSoilAt(this.depthMm(zone), worldMs);
+      if (c > this.#winterC) {
+        this.#winterC = c;
+        warmest = zone.id;
+      }
+      if (zone.purpose === 'wintering' && c > wintering) {
+        wintering = c;
+        this.#winterZone = zone.id;
+      }
+    }
+    if (this.#winterZone < 0) this.#winterZone = warmest;
+    if (warmest < 0) this.#winterC = Number.NaN;
   }
 
   /** Each zone's temperature (°C), by Zone.id. */
@@ -76,6 +103,20 @@ export class ChamberWarmth {
   /** The warmest chamber's temperature (°C); the air's without chambers. */
   get warmestC(): number {
     return this.#warmest < 0 ? this.#airC : (this.#zoneC[this.#warmest] ?? this.#airC);
+  }
+
+  /**
+   * The chamber the colony winters in (M4-02b): the warmer of its wintering chambers, or the
+   * one the season keeps warmest (in winter the deepest). Without the day's wave and the
+   * weather, so it changes only with the season and the digging; −1 without chambers.
+   */
+  get winterZone(): number {
+    return this.#winterZone;
+  }
+
+  /** The season's soil of the warmest chamber (°C): the colony winters below 10; NaN without. */
+  get winterC(): number {
+    return this.#winterC;
   }
 
   /** How deep `zone`'s centre lies (mm). */

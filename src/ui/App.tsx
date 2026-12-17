@@ -17,6 +17,7 @@ import type {
 import type { ObservationsViewModel } from '@application/presenters/ObservationsPresenter';
 import type { QueenViewModel } from '@application/presenters/QueenPresenter';
 import type { SavesViewModel } from '@application/presenters/SavesPresenter';
+import type { SeasonNewsViewModel } from '@application/presenters/SeasonNewsPresenter';
 import type { StampNoticeViewModel } from '@application/presenters/StampNoticePresenter';
 import type { StampsViewModel } from '@application/presenters/StampsPresenter';
 import type { StatsPresenter, StatsViewModel } from '@application/presenters/StatsPresenter';
@@ -43,7 +44,9 @@ import { ColonyClosingPage } from './screens/journal/ColonyClosingPage';
 import { BOOK_CLOSED, type BookState, FieldJournal } from './screens/journal/FieldJournal';
 import { JournalButton } from './screens/journal/JournalButton';
 import { NewGameDialog, type NewGameDialogProps } from './screens/NewGameDialog';
+import { PlantCard, type PlantCardProps } from './screens/PlantCard';
 import { PreyCard, type PreyCardProps } from './screens/PreyCard';
+import { SeasonNotice } from './screens/SeasonNotice';
 import { SettingsMenu, type SettingsMenuProps } from './screens/SettingsMenu';
 import { SpeedControl, type SpeedControlProps } from './screens/SpeedControl';
 import { SquadPanel, type SquadPanelProps } from './screens/SquadPanel';
@@ -70,6 +73,8 @@ export interface AppProps {
   };
   /** The card of the nest chamber the player clicked (M3-02c). */
   readonly chamber?: ChamberCardProps;
+  /** The card of the garden plant the player clicked (M4-02b). */
+  readonly plant?: PlantCardProps;
   /** The card of the garden insect the player clicked (MS-08). */
   readonly prey?: PreyCardProps;
   /** Pause and the game's speeds (MS-01). */
@@ -117,6 +122,9 @@ export interface AppProps {
     readonly gauges: ViewModelSource<GaugesViewModel> & Pick<GaugesPresenter, 'open'>;
     readonly stampNotice: ViewModelSource<StampNoticeViewModel>;
     readonly onDismissStampNotice: () => void;
+    /** The season's quiet news (M4-02b). */
+    readonly seasonNews?: ViewModelSource<SeasonNewsViewModel>;
+    readonly onDismissSeasonNews?: () => void;
     /** The decision notes (M2-06b), among the news under the colony's card. */
     readonly notes?: ViewModelSource<DecisionNoteViewModel>;
     readonly onChooseNote?: (option: NoteOption) => void;
@@ -130,6 +138,17 @@ export interface AppProps {
   readonly newGame?: Omit<NewGameDialogProps, 'onCancel'>;
   /** The 3D scene, drawn behind the HUD. */
   readonly scene?: ReactNode;
+}
+
+/** The cards of what the player clicked: a chamber, a plant (M4-02b), an insect. */
+function PickedCards({ app }: { readonly app: AppProps }) {
+  return (
+    <>
+      {app.chamber && <ChamberCard {...app.chamber} />}
+      {app.plant && <PlantCard {...app.plant} />}
+      {app.prey && <PreyCard {...app.prey} />}
+    </>
+  );
 }
 
 /** Root of the game UI: the 3D garden fills the background, the HUD sits on top. */
@@ -154,8 +173,7 @@ export function App(props: AppProps) {
       />
       {view && <ViewSwitch view={view.presenter} controller={view.controller} />}
       {antCard && <AntCard card={antCard.presenter} selection={antCard.selection} />}
-      {props.chamber && <ChamberCard {...props.chamber} />}
-      {props.prey && <PreyCard {...props.prey} />}
+      <PickedCards app={props} />
       {props.squads && <SquadPanel {...props.squads} />}
       {catchUp && <CatchUpNotice catchUp={catchUp} />}
       <div className={styles.dock}>
@@ -297,6 +315,12 @@ function HudNews(props: {
               notice={journal.stampNotice}
               onOpen={props.onOpenStamps}
               onDismiss={journal.onDismissStampNotice}
+            />
+          )}
+          {journal?.seasonNews && (
+            <SeasonNotice
+              news={journal.seasonNews}
+              onDismiss={() => journal.onDismissSeasonNews?.()}
             />
           )}
           {saves && <SaveFallbackNotice saves={saves.presenter} />}

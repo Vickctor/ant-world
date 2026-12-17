@@ -105,10 +105,21 @@ export type DomainEvent =
   | { readonly type: 'BroodDrowned'; readonly count: number }
   /** Eggs and pupae died in a chamber too cold for them (M4-02, realistic mode). */
   | { readonly type: 'BroodChilled'; readonly count: number }
+  /**
+   * The colony gathered in `zone` to winter (M4-02b), or `moved` there from another chamber
+   * that is no longer the warmest.
+   */
+  | { readonly type: 'WinterBegan'; readonly zone: number; readonly moved: boolean }
+  /** The colony's winter is over: it spreads out in the nest again (M4-02b). */
+  | { readonly type: 'WinterEnded' }
   /** A place the player marked has been dug out (M3-01): a chamber's purpose, or null (M3-03). */
   | { readonly type: 'DigMarkDone'; readonly purpose: ChamberPurpose | null }
   /** A scout brought home honeydew from a plant's aphids: the colony tends them (M1-07). */
   | { readonly type: 'AphidsFound'; readonly plant: number }
+  /** The last aphids of a plant died in the cold, leaving only their eggs (M4-02b). */
+  | { readonly type: 'AphidEggsLaid'; readonly plant: number; readonly eggs: number }
+  /** A plant's winter eggs hatched in the spring (M4-02b). */
+  | { readonly type: 'AphidsHatched'; readonly plant: number; readonly count: number }
   /** The garden's weather turned (M1-09). */
   | { readonly type: 'WeatherChanged'; readonly kind: WeatherKind; readonly from: WeatherKind }
   /** A pupa became a worker of the colony (M2-01). */

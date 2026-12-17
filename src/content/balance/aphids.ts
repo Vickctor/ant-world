@@ -37,4 +37,30 @@ export const APHID_BALANCE = {
    * same garden whatever moment within a slot a step falls on.
    */
   slotMs: 60_000,
+  /**
+   * The aphids' winter (M4-02b, ADR-0081), by the hour's air (°C), live and away alike:
+   * - they grow from `growthFromC`, at their full rate from `growthFullC` (Aphis: development
+   *   from about 4–6 °C; estimate), and feed as much less;
+   * - from the summer solstice to the end of February (`layFromDay` … `layUntilDay`), an hour
+   *   colder than `layBelowC` kills `layPerDay` of them a day, each leaving `eggsPerAphid`
+   *   winter eggs (the autumn's egg-laying females; estimate); below `lastBelow` aphids only
+   *   the eggs are left;
+   * - from March to the solstice, the eggs hatch in the first hour warmer than `hatchAboveC`,
+   *   and the cold only stops the aphids' growth:
+   *   `hatchShare` of them live through the winter (aphid eggs: about half; estimate), at
+   *   least `leastHatched`, so a plant that had aphids has them again.
+   */
+  winter: {
+    growthFromC: 5,
+    growthFullC: 12,
+    layBelowC: 10,
+    layPerDay: 1,
+    eggsPerAphid: 0.5,
+    layFromDay: 172,
+    layUntilDay: 59,
+    lastBelow: 0.5,
+    hatchAboveC: 12,
+    hatchShare: 0.5,
+    leastHatched: 2,
+  },
 } as const;

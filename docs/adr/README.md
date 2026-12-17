@@ -84,6 +84,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0078](0078-naptar-evszakok-es-kerti-ev.md) | Naptár, évszakok és kerti év: `SeasonClock` (10 napos évszak, nyár eleji kezdés, a nap a kerti évszak szerint), léghőmérséklet, évszakos időjárás havazással és évszakos élelem, `config.calendar` és `world.season` (séma 43), debug `&date=` és `&year=real` | Elfogadva (M4-01) |
 | [0079](0079-evszakos-latvany-es-hotakaro.md) | Évszakos látvány és hótakaró: modellbeli hóvastagság (havazáskor nő, fagypont felett olvad, kint lassít; séma 44), dér hideg hajnalokon, árnyalat szerinti zöldfordítás, enyhe színszűrő és aranyóra a fényben, hulló hó, hósáv a szeletben | Elfogadva (M4-01b) |
 | [0080](0080-talajho-es-teleles.md) | Talajhő és telelés: zárt képletű, mélység szerint csillapodó talajhő, kamrahő, fejlődés és petézés a kamra hőjével, Q10-es fogyasztás és öregedés, fiókapusztulás valósághű módban, 5 °C alatt senki nem megy ki (séma 45); az M4-02b-be: legmelegebb kamra, levéltetűtojások | Elfogadva (M4-02) |
+| [0081](0081-teleles-a-legmelegebb-kamraban-es-tetutojasok.md) | Telelés a legmelegebb kamrában és levéltetűtojások: évszakos talajhő, telelőkamra (a telelőnek jelölt vagy a legmelegebb), zsúfoltság rontja a telelést, a dolog nélküli dolgozók oda gyűlnek, hírsor, krónika és kamralap; a tetvek óránként a levegő szerint tojásokká lesznek és tavasszal kikelnek, új növénylap (séma 46) | Elfogadva (M4-02b) |
 
 ## Sablon
 

@@ -72,6 +72,8 @@ export const HU_CHRONICLE = {
       driven: 'A hangyáid elűztek egy farkaspókot.',
     },
     peak: 'A kolóniában először él egyszerre {count} dolgozó.',
+    winterBegan: 'A kolónia telelni húzódott.',
+    winterEnded: 'Véget ért a telelés, a kolónia szétszéledt a fészekben.',
     rain: 'Eleredt az eső.',
     drought: 'Száraz idő köszöntött be.',
     heat: 'Kánikula köszöntött be.',
@@ -99,6 +101,10 @@ export const HU_CHRONICLE = {
     spider:
       'A pók a magányos hangyákra vadászik; a csapatban járókat és a bejárat környékét elkerüli. A „Mindenki haza” riadó véd ellene, egy legalább 8 fős osztag vagy őrhely pedig el is űzheti.',
     peak: 'Ennyi dolgozó még sosem élt egyszerre a kolóniában. A létszám a fészek helyéig nőhet.',
+    winterBegan:
+      'Hidegben a fiókák nem fejlődnek, a királynő nem petézik, és a hangyák alig esznek. A szabad dolgozók a telelőkamrában vagy a legmelegebb kamrában gyűlnek össze, és tavaszig ott pihennek. Ha a kamra túl kicsi, rosszabbul telelnek.',
+    winterEnded:
+      'Tavasszal felmelegszik a föld: a fiókák újra fejlődnek, és a királynő újra petézik.',
     rain: 'Eső idején a hangyák a fészekben maradnak; az esőcseppekből ihatnak, és a föld nedvesebb lesz.',
     drought: 'Száraz időben a föld kiszárad, és a víz hamarabb fogyhat.',
     heat: 'Kánikulában a hangyák a déli órákban kevesebbet járnak kint.',

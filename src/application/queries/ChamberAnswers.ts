@@ -69,10 +69,12 @@ export class ChamberAnswers {
   ): ChamberInfo {
     const base = this.#chamber(zone, zone.purpose, moisture);
     const queen = colony.queen?.chamber === zone.id;
+    const winter =
+      colony.winterZone === zone.id ? { ants: colony.workers, room: colony.winterRoom } : null;
     // The founding chamber (M3-04) holds both: it is as full as its fuller half.
     const young = keepsBrood(zone) ? this.#young(zone, colony) : null;
     const food = keepsStores(zone) ? this.#foods(zone, colony) : null;
-    if (!young && !food) return { ...base, queen };
+    if (!young && !food) return { ...base, queen, winter };
     const youngShare = young ? (young.egg + young.larva + young.pupa) / young.room : 0;
     const foodShare = food
       ? Math.max(food.sugar.mg / food.sugar.roomMg, food.protein.mg / food.protein.roomMg)
@@ -81,7 +83,7 @@ export class ChamberAnswers {
     const warmerC = sunny && weather ? SUN_WARMER_C[weather] : 0;
     const warm = base.tempC === null ? null : base.tempC + warmerC;
     const state = this.#state(Math.max(youngShare, foodShare));
-    return { ...base, queen, young, food, sunny, tempC: warm, state };
+    return { ...base, queen, young, food, sunny, tempC: warm, state, winter };
   }
 
   #young(zone: Zone, colony: Colony) {
@@ -130,6 +132,7 @@ export class ChamberAnswers {
       moisture,
       tempC,
       state: 'ok',
+      winter: null,
     };
   }
 

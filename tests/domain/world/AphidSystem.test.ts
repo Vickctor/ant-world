@@ -79,7 +79,7 @@ describe('AphidSystem', () => {
     function showers(share: number, stepMs: number) {
       const open = { ...APHID_BALANCE, poolMaxMg: 1e9 };
       const aphids = new AphidColonies([
-        { plant: 0, count: 40, honeydewMg: 0, known: true, worldMs: HOUR0 * MS_PER_HOUR },
+        { plant: 0, count: 40, honeydewMg: 0, known: true, worldMs: HOUR0 * MS_PER_HOUR, eggs: 0 },
       ]);
       const colony = testColony();
       if (share > 0) {

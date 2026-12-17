@@ -87,6 +87,30 @@ const DRAWINGS: Readonly<Record<ChronicleKind, () => ReactNode>> = {
       ))}
     </>
   ),
+  winterBegan: () => (
+    <>
+      <ellipse cx={24} cy={32} rx={17} ry={9} fill={INK.chamber} />
+      <Ant x={19} y={33} turn={80} size={0.8} />
+      <Ant x={24} y={31} turn={100} size={0.8} />
+      <Ant x={29} y={33} turn={70} size={0.8} />
+      <g stroke={INK.skyDeep} strokeWidth={2} strokeLinecap="round">
+        <line x1={24} y1={4} x2={24} y2={18} />
+        <line x1={17} y1={11} x2={31} y2={11} />
+        <line x1={19} y1={6} x2={29} y2={16} />
+        <line x1={29} y1={6} x2={19} y2={16} />
+      </g>
+    </>
+  ),
+  winterEnded: () => (
+    <>
+      <ellipse cx={24} cy={34} rx={18} ry={8} fill={INK.chamber} />
+      <Ant x={12} y={35} turn={60} size={0.8} />
+      <Ant x={36} y={34} turn={120} size={0.8} />
+      <path d="M24 22 v-12" stroke={INK.leaf} strokeWidth={2.4} strokeLinecap="round" />
+      <path d="M24 14 q-7 -2 -8 -8 q7 1 8 8z" fill={INK.leafLight} />
+      <path d="M24 12 q6 -3 7 -9 q-6 2 -7 9z" fill={INK.leaf} />
+    </>
+  ),
   snow: () => (
     <>
       <ellipse cx={24} cy={16} rx={14} ry={7} fill={INK.skyDeep} />

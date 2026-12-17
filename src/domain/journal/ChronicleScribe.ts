@@ -32,6 +32,8 @@ const KIND_CATEGORY: Readonly<Record<Exclude<ChronicleKind, 'stamp'>, ChronicleC
   spider: 'garden',
   hunt: 'food',
   peak: 'colony',
+  winterBegan: 'season',
+  winterEnded: 'season',
   rain: 'garden',
   drought: 'garden',
   heat: 'garden',

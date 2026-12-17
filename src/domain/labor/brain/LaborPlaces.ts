@@ -69,6 +69,11 @@ export interface LaborPlaces {
    * rescued into a chamber of another purpose are put down. Only the carrying uses them.
    */
   readonly rescue?: readonly (BroodPlaces | null)[];
+  /**
+   * Every chamber's floor by Zone.id (M4-02b): where the workers with nothing to do gather in
+   * the chamber the colony winters in. Without it they winter wherever they wander.
+   */
+  readonly chambers?: readonly (readonly number[] | null)[];
 }
 
 /** The garden's cells near a point (the surface navigation grid). */

@@ -42,6 +42,7 @@ import { PostPresenter } from '@application/presenters/PostPresenter';
 import { PresenterScheduler } from '@application/presenters/PresenterScheduler';
 import { PreyPresenter } from '@application/presenters/PreyPresenter';
 import { QueenPresenter } from '@application/presenters/QueenPresenter';
+import { SeasonNewsPresenter } from '@application/presenters/SeasonNewsPresenter';
 import { SettingsPresenter } from '@application/presenters/SettingsPresenter';
 import { SquadPresenter } from '@application/presenters/SquadPresenter';
 import { StampNoticePresenter } from '@application/presenters/StampNoticePresenter';
@@ -64,6 +65,7 @@ import { GARDEN_PATCH } from '@content/blueprints/gardenPatch';
 import { OBSERVATION_BOOK } from '@content/observations/observationBook';
 import { FOE_RULES, type FoeParts, foeParts } from './foeParts';
 import type { DebugTools } from './gameOptions';
+import { type PlantCardParts, plantCard } from './plantCard';
 
 /** The HUD's controllers and presenters (M2-02b: apart from `GameContainer`). */
 export interface Presenters {
@@ -80,6 +82,8 @@ export interface Presenters {
     readonly controller: ChamberController;
     readonly presenter: ChamberPresenter;
   };
+  /** The card of the garden plant the player clicked (M4-02b). */
+  readonly plant: PlantCardParts;
   readonly directives: ColonyController;
   readonly directivesPresenter: DirectivesPresenter;
   /** The dig tool and the marks dug (M3-01). */
@@ -132,6 +136,8 @@ export interface Presenters {
     readonly notes: DecisionNotePresenter;
     /** The line suggesting a new chamber (M3-02d). */
     readonly chamberSuggestion: ChamberSuggestionPresenter;
+    /** The season's quiet news: winter, the aphids' eggs (M4-02b). */
+    readonly seasonNews: SeasonNewsPresenter;
   };
 }
 
@@ -146,8 +152,7 @@ export function assemblePresenters(
   const viewPresenter = new ViewPresenter(views);
   const selection = new SelectionController(port);
   const antCard = new AntCardPresenter(port, selection);
-  const chamber = chamberCard(port);
-  const prey = preyCard(port);
+  const [chamber, prey, plant] = [chamberCard(port), preyCard(port), plantCard(port)];
   const directives = new ColonyController(port, DIRECTIVES_BALANCE.marks.defaultRadiusMm);
   const settings = new SettingsController(port, platform.settings ?? null);
   const directivesPresenter = new DirectivesPresenter(port, directives, settings, {
@@ -169,7 +174,7 @@ export function assemblePresenters(
   const screen: readonly Refreshable[] = [
     ...[hud, viewPresenter, antCard, directivesPresenter, digPresenter, upgrades],
     ...[settingsPresenter, chamber.presenter, squads.presenter, squads.alarm, prey.presenter],
-    ...[trails.presenter, foes.presenter, guards.presenter, squads.entrance],
+    ...[trails.presenter, foes.presenter, guards.presenter, squads.entrance, plant.presenter],
   ];
   for (const presenter of [...screen, departures, ...Object.values(journal), catchUpPresenter]) {
     scheduler.add(presenter);
@@ -180,8 +185,7 @@ export function assemblePresenters(
     viewPresenter,
     selection,
     antCard,
-    chamber,
-    prey,
+    ...{ chamber, prey, plant },
     directives,
     directivesPresenter,
     digging: { controller: dig, presenter: digPresenter },
@@ -237,6 +241,7 @@ function journalPresenters(
   const { clearsBelow } = HUD_BALANCE.chamberSuggestion;
   const { maxMarks } = LABOR_BALANCE.dig.marks;
   const chamberSuggestion = new ChamberSuggestionPresenter(port, { clearsBelow, maxMarks }, quiet);
+  const seasonNews = new SeasonNewsPresenter(port, HUD_BALANCE.departureNotice.showMs);
   return {
     summary,
     closing,
@@ -251,6 +256,7 @@ function journalPresenters(
     stats,
     gauges,
     chamberSuggestion,
+    seasonNews,
   };
 }
 
