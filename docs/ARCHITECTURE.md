@@ -242,6 +242,9 @@ hangyavilag/
       screens/saves/        SavesPage, RestorePage, SaveCopyList, SaveFileSection, ConfirmTwice, SavesStatus
                             (a beállítások sora), SaveFallbackNotice, saveFiles (letöltés, fájlnév; M2-04)
       screens/upgrades/     UpgradesSheet (a harmadik alsó lap, M2-08)
+      screens/actions/      ActionsSheet (a negyedik alsó lap: veszély, őrség és utak, osztagok), useActionModels
+                            (a billentyűk csukott lapnál is), EventColumn és EventStrip (a jobb felső sarok:
+                            a kiválasztott lap, alatta az események egysoros, kinyitható csíkként; ADR-0082)
       screens/journal/      FieldJournal (a terepnapló lapokkal), JournalButton (a könyv a HUD-on), StampsTab,
                             AwayTab („Amíg távol voltál”; M2-07), ColonyClosingPage (lezáró oldal),
                             absenceSentences, absenceNumbers (M2-06)

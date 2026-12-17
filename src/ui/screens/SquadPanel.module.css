@@ -1,27 +1,3 @@
-/*
- * Above the view switch, in the lower right corner: the buttons side by side, then
- * the cards under each other. With many cards (MS-10) these scroll rather than leave the screen.
- * The buttons stay first, so the alarm is always at hand.
- */
-.panel {
-  position: absolute;
-  right: var(--space-4);
-  bottom: calc(var(--space-4) + 3.25rem);
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: var(--space-2);
-  width: 17rem;
-  max-height: calc(100vh - 2 * var(--space-4) - 3.25rem);
-  overflow-y: auto;
-  scrollbar-width: thin;
-  pointer-events: none;
-}
-
-.panel > * {
-  pointer-events: auto;
-}
-
 .card {
   box-sizing: border-box;
   width: 17rem;
@@ -34,7 +10,6 @@
   box-shadow: var(--shadow-card);
 }
 
-.open,
 .send,
 .plain {
   padding: var(--space-2) var(--space-4);
@@ -47,24 +22,18 @@
   cursor: pointer;
 }
 
-/* The buttons come before the cards. */
-.open {
-  order: -1;
-  box-shadow: var(--shadow-card);
-}
-
 .send {
   color: var(--paper);
   background: var(--leaf);
   border-color: var(--leaf);
 }
 
-.open:hover,
 .plain:hover {
   background: var(--paper);
 }
 
-.panel button:focus-visible {
+.card button:focus-visible,
+.plain:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
@@ -124,82 +93,13 @@
   gap: var(--space-2);
 }
 
-.open:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-/* A squad's card: its colour down the left edge, as its flag and rings in the garden
-   (view3d/garden/squadColors.ts). */
-.squad {
-  --squad-colour: #3f8cf2;
-
-  box-sizing: border-box;
-  position: relative;
-  width: 17rem;
-  font-size: var(--text-sm);
-  background: linear-gradient(var(--paper), var(--paper-deep));
-  border: 1px solid var(--paper-edge);
-  border-left: 0.5rem solid var(--squad-colour);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
-}
-
-.squad[data-slot="2"] {
-  --squad-colour: #d957d9;
-}
-
-.squad[data-slot="3"] {
-  --squad-colour: #fa8c1f;
-}
-
-.squad[data-selected="true"] {
-  outline: 3px solid var(--squad-colour);
-}
-
-.select,
-.disband {
-  font: inherit;
-  color: var(--ink);
-  background: none;
-  border: 0;
-  border-radius: var(--radius-card);
-  cursor: pointer;
-}
-
-.select {
-  display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
-  width: 100%;
-  padding: var(--space-2) var(--space-3);
-  text-align: left;
-}
-
-.select .title {
-  font-weight: 700;
-}
-
 .doing {
   color: var(--ink-soft);
 }
 
 .order {
+  margin: var(--space-1) 0;
   font-weight: 700;
-}
-
-/* In the corner, beside the name: the lines under it have the whole width. */
-.disband {
-  position: absolute;
-  top: 0;
-  right: 0;
-  padding: var(--space-2) var(--space-3);
-  font-size: var(--text-xs);
-  text-decoration: underline;
-}
-
-.squad:hover {
-  background: var(--paper);
 }
 
 /* What the hunt can expect, in a word beside the slider. */
@@ -216,21 +116,6 @@
 .odds[data-odds="good"],
 .odds[data-odds="sure"] {
   color: var(--leaf);
-}
-
-/* A pheromone trail's card: the colour it has in the garden (view3d/garden/TrailView.ts). */
-.trail {
-  --squad-colour: #5fd6c6;
-}
-
-/* A guard post (MS-10), as its flag in the garden. */
-.post {
-  --squad-colour: #f2e04a;
-}
-
-.post .select,
-.trail .select {
-  cursor: default;
 }
 
 .strength {

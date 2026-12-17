@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openActions } from './support/actions';
 import { openColony } from './support/newColony';
 
 /**
@@ -19,6 +20,7 @@ test('warns of rain running in, seals the entrance, and opens it again', async (
   const rescue = page.getByTestId('rescue-state');
   await page.keyboard.press('m');
   await expect(rescue).toBeVisible();
+  await openActions(page);
   await expect(page.getByTestId('rescue-toggle')).toHaveAttribute('aria-pressed', 'true');
   await page.getByTestId('rescue-toggle').click();
   await expect(rescue).toBeHidden();
@@ -31,6 +33,7 @@ test('warns of rain running in, seals the entrance, and opens it again', async (
   await expect(page.getByTestId('entrance-flooding')).toBeHidden();
   await expect(page.getByTestId('entrance-news')).toHaveAttribute('data-kind', 'sealed');
 
+  await openActions(page);
   await page.getByTestId('entrance-toggle').click();
   await expect(state).toHaveAttribute('data-phase', 'opening');
   await expect(state).toBeHidden({ timeout: 120_000 });

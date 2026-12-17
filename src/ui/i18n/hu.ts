@@ -295,6 +295,18 @@ export const hu = {
     start: 'Kezdjük!',
     cancel: 'Mégse',
   },
+  /** The actions sheet (2026-12-17): the danger, guard and squad buttons in groups. */
+  actions: {
+    title: 'Akciók',
+    label: 'A kolónia akciói',
+    openHint: 'Riadó, bejárat, fiókamentés, őrhely, út és osztag, témák szerint',
+    danger: 'Veszély van a kertben vagy a fészekben',
+    groups: {
+      danger: 'Veszély',
+      guards: 'Őrség és utak',
+      squads: 'Osztagok',
+    },
+  },
   /** A garden plant's card (M4-02b). */
   plant: {
     label: 'A kiválasztott növény',
