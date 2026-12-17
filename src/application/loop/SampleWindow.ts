@@ -1,7 +1,7 @@
 /**
  * The last `size` samples of a measurement (frame time, GPU time) with percentiles.
  * Recording is allocation-free; percentiles sort a preallocated copy, so read them at the
- * presenter rate (4 Hz), not per frame. The performance governor (M5-05) reads p95 from here.
+ * presenter rate (4 Hz), not per frame. The performance governor (M11-04) reads p95 from here.
  */
 export class SampleWindow {
   readonly #values: Float64Array;

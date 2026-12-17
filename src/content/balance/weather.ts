@@ -115,7 +115,7 @@ export const MOISTURE_BALANCE = {
   inflow: ENTRANCE_BALANCE.inflow,
   /**
    * The snow on the ground (M4-01b, ADR-0079): a four-hour fall leaves about 3 cm, which melts
-   * in a day or two of thaw. Its water soaking in comes with M4-04.
+   * in a day or two of thaw. Its water soaking in comes with M10-03.
    */
   snow: {
     fallMmPerHour: 8,

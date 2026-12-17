@@ -32,7 +32,7 @@ const SATURATION_REPEAT = 64;
 /**
  * How much slower the target laptop (4–5 years old, integrated graphics) is assumed to run
  * a short main-thread task than this measuring machine (Apple M5 Pro): single-thread
- * benchmarks put it at roughly 2.5×; 3 leaves a margin. The real gate is M5-04 (ADR-0015).
+ * benchmarks put it at roughly 2.5×; 3 leaves a margin. The real gate is M11-04 (ADR-0015).
  */
 const TARGET_SLOWDOWN = 3;
 /** Digs along a new tunnel for the meshing measurement: voxel columns of the cut face. */
