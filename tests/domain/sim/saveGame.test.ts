@@ -237,7 +237,12 @@ describe('parseSaveGame', () => {
 
 describe('the game’s difficulty and the colony’s name in the save (schema 14)', () => {
   it('saves what the game was started with', () => {
-    expect(sampleSave().config).toEqual({ seed: 42, difficulty: 'normal', colonyName: '' });
+    expect(sampleSave().config).toEqual({
+      seed: 42,
+      difficulty: 'normal',
+      colonyName: '',
+      nest: 'ready',
+    });
   });
 
   it.each(['kid', 'normal', 'realistic'] as const)('keeps a %s game’s mode', (difficulty) => {

@@ -80,6 +80,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0074](0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md) | Hangyaév: az M3 maradéka, az M4 és a hang az MS-07b után; évszakcélok és év-album; a nászrepülés nyárhoz kötve, évente 1–3 csillaggal; kert-mesélő; levéltetű-minőség; katica, Lasius umbratus és határháború az M6-ban | Elfogadva (az elemzés irányai) |
 | [0075](0075-fiokamentes-es-onmukodo-zaras.md) | Fiókamentés a legmélyebb biztonságos kamrába (M) az eső végéig plusz egy óráig, csak a fészekben dolgozók hordanak; „Magától záródó bejárat” fejlesztés: előre jelzett esőre és közeli pókra zár, sekély fiókáknál ment is, kapcsolóval | Elfogadva |
 | [0076](0076-tavolleti-asas.md) | Távolléti ásás: ugyanaz a front golyónként, a föld a kupac gyűrűjére, az ásók a fronton a visszatéréskor, „Kihordott földgolyó” tett, az összefoglaló a kész kamrát és a földet mondja; a kalibráció külön méri | Elfogadva (M3-03) |
+| [0077](0077-indulas-erintetlen-talajbol.md) | Indulás érintetlen talajból: akna és alapítókamra (fiókák és készlet fele-fele), az első fiókakamrát a kolónia magától ássa az esővíz elérése alatt, 10 dolgozó, több ásó a kezdő arányban, `config.nest` (séma 42), kész fészek `&nest=ready` | Elfogadva (M3-04) |
 
 ## Sablon
 

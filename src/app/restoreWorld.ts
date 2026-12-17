@@ -10,7 +10,7 @@ import { NEEDS_BALANCE, STORE_ROOM } from '@content/balance/needs';
 import { SIGHT_BALANCE } from '@content/balance/sight';
 import { MOISTURE_BALANCE, WEATHER_BALANCE } from '@content/balance/weather';
 import { GARDEN_PATCH } from '@content/blueprints/gardenPatch';
-import { NEST_SLICE } from '@content/blueprints/nestSlice';
+import { FRESH_SLICE, NEST_SLICE } from '@content/blueprints/nestSlice';
 import { MISSION_BALANCE } from '@content/missions/missionBook';
 import { ANT_NAMES_HU } from '@content/names/antNames';
 import { OBSERVATION_BALANCE } from '@content/observations/observationBook';
@@ -33,13 +33,14 @@ import { Chronicle } from '@domain/journal/Chronicle';
 import { WorkShares } from '@domain/labor/WorkShares';
 import { MissionLog, NO_MISSIONS } from '@domain/missions/MissionLog';
 import { NestDigging, NO_DIGGING } from '@domain/nest/NestDigging';
+import { type NestStart, startBlueprint } from '@domain/nest/NestStart';
 import { TemporaryDirectives } from '@domain/notes/TemporaryDirectives';
 import { MilestoneTracker } from '@domain/progress/MilestoneTracker';
 import { ObservationLog } from '@domain/progress/ObservationLog';
 import { hydrate } from '@domain/sim/hydrate';
 import type { SaveGame } from '@domain/sim/SaveGame';
 import type { SimState } from '@domain/sim/SimState';
-import { buildNestGrid } from '@domain/soil/NestBlueprint';
+import { buildNestGrid, depthToY, type NestBlueprint } from '@domain/soil/NestBlueprint';
 import { SoilMaterialTable } from '@domain/soil/SoilMaterial';
 import type { VoxelGrid } from '@domain/soil/VoxelGrid';
 import { SpeciesProfile } from '@domain/species/SpeciesProfile';
@@ -55,7 +56,7 @@ import { MarkRegistry } from '@domain/world/MarkRegistry';
 import { NestZones } from '@domain/world/NestZones';
 import { SurfaceFood } from '@domain/world/SurfaceFood';
 import { SurfaceRaise } from '@domain/world/SurfaceRaise';
-import { nestZones, type Zone, zoneFor } from '@domain/world/Zone';
+import { broodZone, nestZones, type Zone } from '@domain/world/Zone';
 import type { GameOptions } from './gameOptions';
 import { type ChamberRooms, chamberRooms, followMoisture } from './zoneFollowers';
 
@@ -86,6 +87,8 @@ export interface RestoredWorld {
   readonly nestZones: NestZones;
   /** How many young and how much food the chambers hold (M3-02c). */
   readonly rooms: ChamberRooms;
+  /** What the nest was built from: fresh soil or the ready dug one (M3-04). */
+  readonly blueprint: NestBlueprint;
   readonly ground: GardenGround;
   /** The garden's ground raised by the mound (M3-01b): the part of `ground` that changes. */
   readonly mound: SurfaceRaise;
@@ -102,13 +105,14 @@ export function restoreWorld(options: GameOptions): RestoredWorld {
   const species = new SpeciesProfile(LASIUS_NIGER);
   const loaded = resume ? hydrate(resume.game) : newGameState(options);
   const difficulty = new DifficultyPolicy(DIFFICULTIES[loaded.config.difficulty]);
-  // …before M3-02 no dug chambers: the starting nest's zones.
-  const nestZoneList = loaded.zones ?? new NestZones(nestZones(NEST_SLICE), []);
+  // …before M3-02 no dug chambers: the starting nest's zones, ready dug or fresh (M3-04).
+  const blueprint = startBlueprint(loaded.config.nest);
+  const nestZoneList = loaded.zones ?? new NestZones(nestZones(blueprint), []);
   const zones = nestZoneList.list;
   const rooms = chamberRooms(zones);
   // A game saved before M1-01 has no nest yet, before M1-02 no colony: it gets the starting
   // ones (ADR-0019, ADR-0020).
-  const nest = loaded.nest ?? buildNestGrid(NEST_SLICE, materials);
+  const nest = loaded.nest ?? buildNestGrid(blueprint, materials);
   const colony = loaded.colony ?? newColony(loaded, zones, species, options, rooms.store);
   // …and before M1-04 no stores: the colony gets the starting reserve (ADR-0022).
   if (resume?.game.world.colony?.stores === null) {
@@ -140,11 +144,17 @@ export function restoreWorld(options: GameOptions): RestoredWorld {
     ...garden,
     ...{ nest, colony, materials, species, zones, ground, mound, chain, moistureRules },
     nestZones: nestZoneList,
+    blueprint,
     rooms,
     difficulty,
     needs: new NeedsEvaluator(species, NEEDS_BALANCE, difficulty.consumptionScale),
     capacity: Math.max(COLONY_LIMITS.maxAnts, colony.population.size),
   };
+}
+
+/** A new colony's split: more diggers in fresh soil (M3-04). */
+function startShares(start: NestStart) {
+  return start === 'fresh' ? DIRECTIVES_BALANCE.freshShares : DIRECTIVES_BALANCE.defaultShares;
 }
 
 /** The garden's food, aphids and the player's directives. */
@@ -161,7 +171,7 @@ function restoreGarden(loaded: SimState) {
         APHID_BALANCE.plantsWithAphids,
       ),
     // …before M1-08 no directives: the even split, no marks (ADR-0026).
-    shares: loaded.shares ?? new WorkShares(DIRECTIVES_BALANCE.defaultShares),
+    shares: loaded.shares ?? new WorkShares(startShares(loaded.config.nest)),
     // …before M2-06b no decision notes: no shift runs.
     temporary: loaded.temporary ?? new TemporaryDirectives(null),
     // …before MS-05 no squads.
@@ -175,8 +185,22 @@ function restoreGarden(loaded: SimState) {
     missions: loaded.missions ?? new MissionLog(NO_MISSIONS, MISSION_BALANCE.remembered),
     marks: loaded.marks ?? new MarkRegistry(null),
     // …before M3-01 no digging: nothing marked, nothing begun, no mound.
-    digging: loaded.digging ?? new NestDigging(NO_DIGGING),
+    digging: loaded.digging ?? newDigging(loaded.config.nest),
   };
+}
+
+/**
+ * Nothing marked yet; a colony in fresh soil starts its first brood chamber by itself (M3-04,
+ * the owner's choice), the size of a marked one, where the blueprint keeps it.
+ */
+function newDigging(start: NestStart): NestDigging {
+  const digging = new NestDigging(NO_DIGGING);
+  if (start !== 'fresh') return digging;
+  const { purpose, centre } = FRESH_SLICE.firstChamber;
+  const [rx, ry] = LABOR_BALANCE.dig.chambers.radii[purpose];
+  const [x, y] = [centre[0], depthToY(FRESH_SLICE, centre[1])];
+  digging.add(x - rx, y - ry, x + rx, y + ry, purpose);
+  return digging;
 }
 
 /** The raised ground; before M3-01b (or on another grid) the blueprint's, raised nowhere. */
@@ -241,6 +265,7 @@ function newGameState(options: GameOptions): SimState {
       seed: options.seed,
       difficulty: options.difficulty ?? DEFAULT_DIFFICULTY,
       colonyName: options.colonyName ?? '',
+      nest: options.nest ?? 'ready',
     },
     clock: new GameClock(),
     time: new TimeController(options.phase),
@@ -278,12 +303,13 @@ function newColony(
   options: GameOptions,
   store: StoreRoom,
 ): Colony {
-  const brood = zoneFor(zones, 'brood');
+  const brood = broodZone(zones);
   if (!brood) throw new Error('The starting nest has no brood chamber');
+  const fresh = state.config.nest === 'fresh';
   const colony = startingColony(
     {
       ...STARTING_COLONY,
-      workers: options.workers ?? STARTING_COLONY.workers,
+      workers: options.workers ?? (fresh ? STARTING_COLONY.freshWorkers : STARTING_COLONY.workers),
       // A summer nest's young (M2-09); a debug crowd (`&ants=`, M1-11) starts without them,
       // as the measurements and the tests of the young expect.
       brood: options.workers === undefined ? STARTING_BROOD : [],

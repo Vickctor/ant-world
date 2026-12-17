@@ -237,6 +237,8 @@ A nehézséget új játéknál választod, és a kolónia egész életére szól
 | Ősszel és télen | Egy kis, telelő kolónia: a királynő, 5–8 kis első generációs dolgozó és néhány lárva egy kis fészekben. Rögtön a téli tennivalókkal folytatod. |
 | Tavasszal és kora nyáron | Ugyanez a kis kolónia, éppen ébredéskor; a királynő újra petézni kezd. |
 
+Az M3-04 óta ([ADR-0077](adr/0077-indulas-erintetlen-talajbol.md)), az M4-05 előtt, minden új játék érintetlen talajban indul. A fészekben csak az akna és a királynő kis alapítókamrája van, benne a fiókákkal és a készlettel. A kolónia (10 dolgozó) magától kiássa az első fiókakamráját, a többit a játékos jelöli ki.
+
 A vezetett bevezető naplójegyzetei a kezdő évszakhoz igazodnak. A valóságban is így van: a nyár eleji nászrepülés után a királynő gyakran már ősszel kineveli az első apró dolgozókat, és velük együtt telel.
 
 ### Életciklus és munkamegosztás

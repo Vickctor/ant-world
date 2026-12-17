@@ -10,7 +10,7 @@ import { SUN_BOX } from '@domain/nest/SunChamber';
 import type { SoilMaterialTable } from '@domain/soil/SoilMaterial';
 import type { VoxelGridView } from '@domain/soil/VoxelGrid';
 import type { NestZones } from '@domain/world/NestZones';
-import type { Zone } from '@domain/world/Zone';
+import { keepsBrood, type Zone } from '@domain/world/Zone';
 
 /** A brood chamber's zone and its depth below the ground (mm), for the brood query. */
 export interface BroodChamberDepth {
@@ -25,7 +25,7 @@ export interface BroodChamberDepth {
 export function liveBroodZones(zones: NestZones): number[] {
   const ids: number[] = [];
   const add = (zone: Zone) => {
-    if (zone.purpose === 'brood') ids.push(zone.id);
+    if (keepsBrood(zone)) ids.push(zone.id);
   };
   for (const zone of zones.list) add(zone);
   zones.listen(add);
@@ -36,7 +36,7 @@ export function liveBroodZones(zones: NestZones): number[] {
 export function liveBroodChambers(zones: NestZones): BroodChamberDepth[] {
   const chambers: BroodChamberDepth[] = [];
   const add = (zone: Zone) => {
-    if (zone.purpose !== 'brood') return;
+    if (!keepsBrood(zone)) return;
     const depthMm = (NEST_SLICE.depthVoxels - 1 - zone.y) * NEST_SLICE.voxelMm;
     chambers.push({ zone: zone.id, depthMm });
     chambers.sort((a, b) => a.depthMm - b.depthMm);

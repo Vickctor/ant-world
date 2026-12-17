@@ -1,6 +1,9 @@
 import type { Hashable, StateHasher } from '../core/StateHasher';
 import { CHAMBER_PURPOSES, type ChamberPurpose, type Zone } from './Zone';
 
+/** A dug zone: a chamber the player marked, never a founding one. */
+type DugZone = Zone & { readonly purpose: ChamberPurpose };
+
 /** A zone the colony dug itself (M3-02), as the save holds it; its id follows its place. */
 export interface SavedZone {
   readonly purpose: ChamberPurpose;
@@ -76,15 +79,15 @@ export class NestZones implements Hashable {
   }
 
   save(): SavedZone[] {
-    return this.#list
-      .slice(this.#base)
-      .map(({ purpose, x, y, radiusX, radiusY }) => ({ purpose, x, y, radiusX, radiusY }));
+    return (this.#list.slice(this.#base) as DugZone[]).map(
+      ({ purpose, x, y, radiusX, radiusY }) => ({ purpose, x, y, radiusX, radiusY }),
+    );
   }
 
   hashInto(hasher: StateHasher): void {
     hasher.uint32(this.#list.length - this.#base);
     for (let k = this.#base; k < this.#list.length; k++) {
-      const zone = this.#list[k];
+      const zone = this.#list[k] as DugZone | undefined;
       if (!zone) continue;
       hasher.uint32(CHAMBER_PURPOSES.indexOf(zone.purpose));
       hasher.float64(zone.x).float64(zone.y).float64(zone.radiusX).float64(zone.radiusY);

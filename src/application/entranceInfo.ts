@@ -6,11 +6,11 @@ import type { SealPhase } from '@domain/entrance/EntranceSeal';
 import { RescueDepth } from '@domain/entrance/RescueDepth';
 import { autoOpenAt } from '@domain/entrance/SealSystem';
 import type { Simulation } from '@domain/sim/Simulation';
-import type { ChamberPurpose, Zone } from '@domain/world/Zone';
+import type { Zone, ZonePurpose } from '@domain/world/Zone';
 
 /** Where the young are carried, or would be (MS-07b). */
 export interface RescueTarget {
-  readonly purpose: ChamberPurpose;
+  readonly purpose: ZonePurpose;
   /** Deeper than the rain running in reaches. */
   readonly safe: boolean;
 }

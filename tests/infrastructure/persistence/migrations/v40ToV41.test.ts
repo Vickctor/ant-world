@@ -5,9 +5,9 @@ import { describe, expect, it } from 'vitest';
 const LIFE = { loads: 3, milkings: 0, feedings: 1, cleanings: 2, outsideMs: 9 };
 
 describe('V40_TO_V41', () => {
-  it('is the step from version 40 to 41, and the last of the chain', () => {
+  it('is the step from version 40 to 41, part of the chain', () => {
     expect([V40_TO_V41.from, V40_TO_V41.to]).toEqual([40, 41]);
-    expect(MIGRATIONS.at(-1)).toBe(V40_TO_V41);
+    expect(MIGRATIONS).toContain(V40_TO_V41);
   });
 
   it('starts every ant’s count of pellets, the gone ones’ too, from none', () => {

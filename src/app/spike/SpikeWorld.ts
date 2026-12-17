@@ -166,7 +166,7 @@ export class SpikeWorld {
     const events = new EventBus();
     const simulation = new Simulation({
       state: {
-        config: { seed: input.seed, difficulty: DEFAULT_DIFFICULTY, colonyName: '' },
+        config: { seed: input.seed, difficulty: DEFAULT_DIFFICULTY, colonyName: '', nest: 'ready' },
         clock: new GameClock(),
         time: new TimeController('established'),
         rng: input.rng,

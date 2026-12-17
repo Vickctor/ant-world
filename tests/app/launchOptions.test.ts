@@ -9,6 +9,7 @@ describe('parseLaunchOptions', () => {
       phase: null,
       ants: null,
       difficulty: null,
+      nest: null,
       newGame: false,
       backend: 'webgpu',
       scene: true,
@@ -22,6 +23,7 @@ describe('parseLaunchOptions', () => {
       phase: 'established',
       ants: null,
       difficulty: null,
+      nest: null,
       newGame: true,
       backend: 'webgpu',
       scene: true,
@@ -39,10 +41,12 @@ describe('parseLaunchOptions', () => {
   it('reads a new colony’s mode in debug sessions, and that asks for a new game (M2-03)', () => {
     expect(parseLaunchOptions('?debug&difficulty=kid')).toMatchObject({
       difficulty: 'kid',
+      nest: null,
       newGame: true,
     });
     expect(parseLaunchOptions('?debug&difficulty=easy')).toMatchObject({
       difficulty: null,
+      nest: null,
       newGame: false,
     });
     expect(parseLaunchOptions('?difficulty=kid').difficulty).toBeNull();
@@ -63,6 +67,7 @@ describe('parseLaunchOptions', () => {
       phase: null,
       ants: null,
       difficulty: null,
+      nest: null,
       newGame: false,
       backend: 'webgpu',
       scene: true,

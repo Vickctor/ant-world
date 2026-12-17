@@ -8,12 +8,15 @@ export const HU_CHAMBERS = {
     wintering: 'Telelőkamra',
     rest: 'Pihenőkamra',
     sun: 'Napkamra',
+    founding: 'Alapítókamra',
   },
   about: {
     brood: 'Itt nőnek a peték, a lárvák és a bábok.',
     store: 'Itt tartja a kolónia az élelmét.',
     wintering: 'Télen ide húzódik a kolónia. Addig a dolgozók pihennek benne.',
     rest: 'Itt pihennek a dolgozók.',
+    founding:
+      'Ezt a kis kamrát a királynő ásta a nászrepülés után. Itt fekszenek a fiókák és az élelem is, amíg a kolónia nem ás nekik saját kamrát.',
     sun: 'A lapos kő alatt van. Napos időben a kő felmelegszik, és itt gyorsabban fejlődnek a bábok. Hőségben a dajkák lejjebb viszik őket.',
   },
   queen: 'Itt él a királynő.',
@@ -40,6 +43,11 @@ export const HU_CHAMBERS = {
       ok: 'Van még hely.',
       filling: 'Kezd megtelni.',
       full: 'Tele van. Ha minden készletkamra megtelik, a hangyák nem hoznak többet belőle.',
+    },
+    founding: {
+      ok: 'Van még hely.',
+      filling: 'Kezd megtelni: ideje új fiókakamrát vagy készletkamrát ásni.',
+      full: 'Tele van: a fiókáknak vagy az élelemnek nincs több helye. Jelölj ki új kamrát.',
     },
   },
   /** The line suggesting a new chamber (M3-02d). */

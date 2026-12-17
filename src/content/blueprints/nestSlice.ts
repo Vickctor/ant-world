@@ -71,3 +71,22 @@ export const NEST_SLICE = {
    */
   sunChamber: { centre: [97, 8], radii: [5, 2] },
 } as const;
+
+/**
+ * A nest started in fresh soil (M3-04, ADR-0077; the owner's choice): the entrance shaft and
+ * the small chamber the queen dug after her nuptial flight, where the young and the stores lie
+ * together. Everything else the colony digs: first a brood chamber at `firstChamber`, by
+ * itself, then whatever the player marks. A Lasius niger queen digs her founding chamber a few
+ * centimetres down (estimate); this one is 2.4–3.6 cm deep, in the loam under the humus.
+ */
+export const FRESH_SLICE = {
+  ...NEST_SLICE,
+  tunnels: [[75, -3, 74, 12, 1.3]],
+  chambers: [{ centre: [72, 15], radii: [7, 3], purpose: 'founding' }],
+  /**
+   * The brood chamber the colony digs first, without a mark (x, depth; its size is a marked
+   * brood chamber's): below the reach of the rain that runs in at the entrance (36 voxels,
+   * MS-07), so its young do not drown, and still in the loam, where its roof holds.
+   */
+  firstChamber: { purpose: 'brood', centre: [60, 38] },
+} as const;

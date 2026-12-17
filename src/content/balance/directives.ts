@@ -8,6 +8,11 @@ export const DIRECTIVES_BALANCE = {
   /** The split a new colony starts with: the whole colony's (M2-07f, ADR-0046). */
   defaultShares: LABOR_BALANCE.crew,
   /**
+   * The split of a colony starting in fresh soil (M3-04, ADR-0077; the owner's choice): more
+   * diggers, from the reserve, so two or three of its ten workers dig its first brood chamber.
+   */
+  freshShares: { ...LABOR_BALANCE.crew, dig: 25, reserve: 5 },
+  /**
    * The player's squads (MS-05b, ADR-0064; the owner's choices): so many at a time, and their
    * ants keep to a circle around the place.
    */

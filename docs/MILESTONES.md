@@ -15,32 +15,31 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 
 ## Hol tartunk
 
-**66 lépés kész a 101-ből, 35 van hátra az MVP-ig.** A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
+**68 lépés kész a 101-ből, 33 van hátra az MVP-ig.** A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
 
 | Mérföldkő | Kész | Hátra | Állapot |
 | --- | --- | --- | --- |
 | [M0 Alapok és mérések](#m0--alapok-és-kockázatcsökkentő-mérések) | 11 | 0 | kész |
 | [M1 Élő kert](#m1--élő-kert-kész-fészekkel) | 12 | 0 | kész |
 | [M2 Kolónia, idő, fejlődés](#m2--kolónia-idő-fejlődés) | 21 | 0 | kész |
-| [M3 Ásó kolónia](#m3--ásó-kolónia) | 7 | 2 | **következik** |
+| [M3 Ásó kolónia](#m3--ásó-kolónia) | 9 | 0 | kész |
 | [MS Stratégia](#ms--stratégia) | 16 | 19 | az M5-01b után folytatódik |
-| [M4 Évszakok és alapítás](#m4--évszakok-és-alapítás) | 0 | 7 | az M3 maradéka után, az MS-02 előtt |
+| [M4 Évszakok és alapítás](#m4--évszakok-és-alapítás) | 0 | 7 | **következik**, az MS-02 előtt |
 | [M5 Hang, PWA, csiszolás → MVP](#m5--hang-pwa-csiszolás--mvp) | 0 | 6 | az M5-01 és az M5-01b az M4 után; a többi az utolsó |
 
 ### A hátralévő út, a készítés sorrendjében
 
 | # | Szakasz | Lépések | Mit ad a játékhoz |
 | --- | --- | --- | --- |
-| 1 | M3 maradéka **(következik)** | M3-04 (az M3-03 kész) | indulás érintetlen talajból |
-| 2 | M4 | M4-01 – M4-06 | évszakok és évszakos színek, telelés, téli tennivalók, penész és karantén, kezdés a dátum szerint, bevezető |
-| 3 | Hangyaév | M4-07 | évszakcélok, évszakzáró kártya, év-album és tavaszi terv |
-| 4 | Hang és visszajelzések | M5-01, M5-01b | zene, kerti és eseményhangok, mikroanimációk |
-| 5 | MS: Nagyobb kert | MS-02, MS-03 | mérés, majd nagyobb kertfolt |
-| 6 | MS: További veszélyek és csapatok | MS-12, MS-13, MS-14 | hálószövő pók, nagy dolgozók, csapatvezetők |
-| 7 | MS: Építés és terjeszkedés | MS-15 – MS-20 | fedett út, sánc és raktár, második bejárat, tetűfarmok tetűfajokkal, kertrészek |
-| 8 | MS: Célok és győzelem | MS-21 – MS-26 | fejlesztési ágak, küldetések, nagy események a kert-mesélővel, nyári nászrepülés csillagokkal, a királynő elvesztése |
-| 9 | MS: Hangya-mód és lezárás | MS-27, MS-28 | egy hangya irányítása, kiegyensúlyozás |
-| 10 | M5 maradéka | M5-02 – M5-05 | telepíthető változat, csiszolás és akadálymentesség, teljesítménykapu, MVP-átvétel |
+| 1 | M4 **(következik)** | M4-01 – M4-06 | évszakok és évszakos színek, telelés, téli tennivalók, penész és karantén, kezdés a dátum szerint, bevezető |
+| 2 | Hangyaév | M4-07 | évszakcélok, évszakzáró kártya, év-album és tavaszi terv |
+| 3 | Hang és visszajelzések | M5-01, M5-01b | zene, kerti és eseményhangok, mikroanimációk |
+| 4 | MS: Nagyobb kert | MS-02, MS-03 | mérés, majd nagyobb kertfolt |
+| 5 | MS: További veszélyek és csapatok | MS-12, MS-13, MS-14 | hálószövő pók, nagy dolgozók, csapatvezetők |
+| 6 | MS: Építés és terjeszkedés | MS-15 – MS-20 | fedett út, sánc és raktár, második bejárat, tetűfarmok tetűfajokkal, kertrészek |
+| 7 | MS: Célok és győzelem | MS-21 – MS-26 | fejlesztési ágak, küldetések, nagy események a kert-mesélővel, nyári nászrepülés csillagokkal, a királynő elvesztése |
+| 8 | MS: Hangya-mód és lezárás | MS-27, MS-28 | egy hangya irányítása, kiegyensúlyozás |
+| 9 | M5 maradéka | M5-02 – M5-05 | telepíthető változat, csiszolás és akadálymentesség, teljesítménykapu, MVP-átvétel |
 
 A 2026-12-17-i átrendezés ([ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md)) a lépések azonosítóját nem változtatta, csak a sorrendjüket. Az M3 maradéka az M4 elé kerül, mert az alapítás (M4-05) érintetlen talajban ás, a téli ásás pedig távollétben halad.
 
@@ -553,9 +552,11 @@ A hátralévő két lépés az MS-07b után, az M4 előtt következik ([ADR-0074
   - Kipróbálás: egy időugrás után nagyobb a fészek és a kupac.
   - A tulajdonos döntései (2026-12-17): élő tempó, a kalibráció méri; ugyanaz a front és sorrend; esőben, déli pihenőben és lezárt bejáratnál áll; az összefoglaló megnevezi a kész kamrát és számmal a kihordott földet; a föld ott hull a kupacra, ahová élőben; visszatéréskor az ásók a fronton; új életút-tett: „Kihordott földgolyó”.
   - Eredmény ([ADR-0076](adr/0076-tavolleti-asas.md)): `AwayDigging` (golyónként a `WorldOps`-on át, a front legjobb voxeleitől, a kupac gyűrűjére seedelt húzással), `AwayTrips.digMs`, az ásók a fronton a visszatéréskor (`AgentReseater`), `pellets` tett, `DigMarkDone.purpose`, az összefoglaló `dug` és `soilMm3` mezője. A kalibráció külön méri az ásást (9 eset, 0,96–1,04, `efficiency.dig = 1,21`). Séma 41.
-- [ ] **M3-04 Indulás érintetlen talajból** · `m3-04-fresh-soil`
+- [x] **M3-04 Indulás érintetlen talajból** · `m3-04-fresh-soil`
   - A kolónia maga ássa ki az első kamráját érintetlen talajban; a kész fészkes indulás debug-opció marad.
   - Kipróbálás: új játék érintetlen talajjal.
+  - A tulajdonos döntései (2026-12-17): akna és alapítókamra; az első fiókakamrát a kolónia magától kezdi egy rögzített helyen; az ásókat a játékos aránya adja, de a kezdő arányban több az ásó; 10 dolgozó; az alapítókamrában fiókák és készlet együtt; a zsúfoltság mint eddig; ez az alapértelmezés, a kész fészek `&nest=ready`.
+  - Eredmény ([ADR-0077](adr/0077-indulas-erintetlen-talajbol.md)): `FRESH_SLICE` és `startBlueprint`, `config.nest`, `founding` zónaszerep (`keepsBrood`, `keepsStores`, fele-fele hely), az első fiókakamra jelölése az esővíz elérése alatt, `freshShares` és `freshWorkers`, a kamra lapja mindkét felét mutatja. Séma 42.
 
 ## MS – Stratégia
 

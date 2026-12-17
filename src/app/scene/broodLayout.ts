@@ -3,7 +3,7 @@ import { NEST_SLICE } from '@content/blueprints/nestSlice';
 import type { BroodStage } from '@domain/colony/Brood';
 import { AIR } from '@domain/soil/SoilMaterial';
 import type { VoxelGridView } from '@domain/soil/VoxelGrid';
-import { nestZones, type Zone } from '@domain/world/Zone';
+import { keepsBrood, nestZones, type Zone } from '@domain/world/Zone';
 import type { BroodChamberLayout, BroodLayout, BroodPile } from '@view3d/nest/BroodView';
 
 /**
@@ -35,7 +35,7 @@ export function broodLayout(
 ): BroodLayout {
   const { voxelMm: voxel, thicknessVoxels, chamberDepthVoxels } = NEST_SLICE;
   // Every chamber: the young may be rescued into one of any purpose (MS-07b).
-  if (!all.some((zone) => zone.purpose === 'brood')) {
+  if (!all.some(keepsBrood)) {
     throw new Error('The nest slice has no brood chamber');
   }
   const zones = all;

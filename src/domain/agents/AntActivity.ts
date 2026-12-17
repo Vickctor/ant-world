@@ -1,7 +1,7 @@
 import type { BroodStage } from '../colony/Brood';
 import type { FoodKind } from '../world/FoodItem';
 import type { RegionId } from '../world/Region';
-import type { ChamberPurpose } from '../world/Zone';
+import type { ZonePurpose } from '../world/Zone';
 
 export const ACTIVITY_KINDS = [
   'walking',
@@ -66,7 +66,7 @@ export interface AntActivity {
   readonly kind: ActivityKind;
   readonly region: RegionId;
   /** The chamber it is in, if it is in one with a purpose. */
-  readonly chamber: ChamberPurpose | null;
+  readonly chamber: ZonePurpose | null;
   /** The food it goes for, works at or carries. */
   readonly food: FoodKind | null;
   /** The young one it carries (M2-02). */

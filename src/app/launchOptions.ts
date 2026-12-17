@@ -1,5 +1,6 @@
 import { DEBUG_COLONY } from '@content/balance/colony';
 import { type DifficultyId, isDifficultyId } from '@domain/difficulty/DifficultyPolicy';
+import { NEST_STARTS, type NestStart } from '@domain/nest/NestStart';
 import { type GamePhase, isGamePhase } from '@domain/time/GamePhase';
 import type { RenderBackend } from '@view3d/gfx/RendererFactory';
 
@@ -16,6 +17,8 @@ export interface LaunchOptions {
   readonly ants: number | null;
   /** `?debug&difficulty=kid`: a new game's mode (debug only, M2-03). */
   readonly difficulty: DifficultyId | null;
+  /** `?debug&nest=ready`: a new game in the ready dug nest, not fresh soil (debug only, M3-04). */
+  readonly nest: NestStart | null;
   /**
    * A seed, a phase, a colony size or a mode in the URL asks for that game: a new one, not the
    * saved one, and without the new-game dialog (the colony has no name then, so the same URL
@@ -44,6 +47,7 @@ export function parseLaunchOptions(search: string): LaunchOptions {
       phase: null,
       ants: null,
       difficulty: null,
+      nest: null,
       newGame: false,
       backend,
       scene: true,
@@ -64,8 +68,11 @@ export function parseLaunchOptions(search: string): LaunchOptions {
       : null;
   const rawDifficulty = params.get('difficulty');
   const difficulty = isDifficultyId(rawDifficulty) ? rawDifficulty : null;
-  const newGame = seed !== null || phase !== null || ants !== null || difficulty !== null;
-  return { debug, seed, phase, ants, difficulty, newGame, backend, scene };
+  const rawNest = params.get('nest');
+  const nest = NEST_STARTS.find((start) => start === rawNest) ?? null;
+  const newGame =
+    seed !== null || phase !== null || ants !== null || difficulty !== null || nest !== null;
+  return { debug, seed, phase, ants, difficulty, nest, newGame, backend, scene };
 }
 
 /** A fresh 32-bit seed from the platform's random source (outside the deterministic model). */

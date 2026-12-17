@@ -38,7 +38,8 @@ export const BROOD_BALANCE = {
    * The brood chambers' room (M3-02c, ADR-0056; estimate): the starting two hold about 95 and
    * 63 young, so a growing colony feels them crowded in its first week, and a dug one adds 63.
    */
-  room: { mm3PerYoung: 36, crowdedFrom: 0.7, takesUntil: 0.9 },
+  // The founding chamber of a nest started in fresh soil (M3-04) is half the young's.
+  room: { mm3PerYoung: 36, crowdedFrom: 0.7, takesUntil: 0.9, foundingShare: 0.5 },
   /**
    * Where the young lie (M2-02, ADR-0032), in the soil moisture of the nest (0 … 1; the nest
    * holds about 0.3–0.5). Ant eggs and larvae need damp air and pupae a drier place; workers

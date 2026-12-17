@@ -63,7 +63,7 @@ export function ChamberCard({ card: source, controller }: ChamberCardProps) {
           value={t('chamber.cm', { cm: formatInteger(card.depthCm) })}
         />
       </dl>
-      {(card.use === 'brood' || card.use === 'store') && (
+      {(card.use === 'brood' || card.use === 'store' || card.use === 'founding') && (
         <p className={styles.state} data-testid="chamber-card-state">
           {t(`chamber.state.${card.use}.${card.state}`)}
         </p>
@@ -72,9 +72,18 @@ export function ChamberCard({ card: source, controller }: ChamberCardProps) {
   );
 }
 
-/** What lies in the chamber, against what fits. */
+/** What lies in the chamber, against what fits: young, food, or both (M3-04). */
 function Contents({ card }: { readonly card: ChamberCardModel }) {
-  const { young, food } = card;
+  return (
+    <>
+      <Young card={card} />
+      <Food card={card} />
+    </>
+  );
+}
+
+function Young({ card }: { readonly card: ChamberCardModel }) {
+  const { young } = card;
   if (young) {
     const used = young.egg + young.larva + young.pupa;
     return (
@@ -94,6 +103,11 @@ function Contents({ card }: { readonly card: ChamberCardModel }) {
       </>
     );
   }
+  return null;
+}
+
+function Food({ card }: { readonly card: ChamberCardModel }) {
+  const { food } = card;
   if (!food) return null;
   const mg = (used: number, room: number) =>
     t('chamber.mg', { used: formatInteger(used), room: formatInteger(room) });

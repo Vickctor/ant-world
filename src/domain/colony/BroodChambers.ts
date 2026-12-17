@@ -1,4 +1,4 @@
-import { chamberMm3, type Zone, type ZoneScale } from '../world/Zone';
+import { chamberMm3, keepsBrood, type Zone, type ZoneScale } from '../world/Zone';
 import type { Brood } from './Brood';
 import { MAX_BROOD_ZONES, NO_SITE } from './broodData';
 
@@ -10,6 +10,8 @@ export interface BroodRoomBalance {
   readonly crowdedFrom: number;
   /** …and the nurses bring more young into a chamber only below this. */
   readonly takesUntil: number;
+  /** The founding chamber's share of its room the young get (M3-04); the stores get the rest. */
+  readonly foundingShare?: number;
 }
 
 /**
@@ -48,13 +50,14 @@ export class BroodChambers {
   capacityOf(zone: number): number {
     const chamber = this.#zones[zone];
     if (!chamber) return Number.POSITIVE_INFINITY;
-    return Math.floor(chamberMm3(chamber, this.#scale) / this.#balance.mm3PerYoung);
+    const share = chamber.purpose === 'founding' ? (this.#balance.foundingShare ?? 1) : 1;
+    return Math.floor((chamberMm3(chamber, this.#scale) * share) / this.#balance.mm3PerYoung);
   }
 
   /** How many young all the brood chambers hold; infinite where the nest has none. */
   get capacity(): number {
     let sum = 0;
-    for (const zone of this.#zones) if (zone.purpose === 'brood') sum += this.capacityOf(zone.id);
+    for (const zone of this.#zones) if (keepsBrood(zone)) sum += this.capacityOf(zone.id);
     return sum > 0 ? sum : Number.POSITIVE_INFINITY;
   }
 
@@ -116,7 +119,7 @@ export class BroodChambers {
     let best = NO_SITE;
     let bestDistance = Number.POSITIVE_INFINITY;
     for (const zone of this.#zones) {
-      if (zone.purpose !== 'brood' || zone.id === from || !this.#takes(zone.id)) continue;
+      if (!keepsBrood(zone) || zone.id === from || !this.#takes(zone.id)) continue;
       const distance = home ? Math.hypot(zone.x - home.x, zone.y - home.y) : zone.id;
       if (distance < bestDistance) {
         best = zone.id;
