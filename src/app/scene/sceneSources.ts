@@ -1,0 +1,46 @@
+import type { DiggingInfo } from '@application/diggingInfo';
+import type { EntranceInfo } from '@application/entranceInfo';
+import type { TrailsInfo } from '@application/gardenInfo';
+import type { MoundInfo } from '@application/moundInfo';
+import type {
+  BroodInfo,
+  DayInfo,
+  MoistureInfo,
+  SightInfo,
+  WasteInfo,
+  WeatherInfo,
+} from '@application/SimulationPort';
+import type { PostInfo } from '@application/squadsInfo';
+import type { Zone } from '@domain/world/Zone';
+import type { SquadsShown } from './GardenLayer';
+
+/**
+ * The weather and the soil's moisture (M1-09), the colony's waste (M1-10) and the time of day
+ * (M1-12), asked for as often as the food.
+ */
+export interface ClimateSources {
+  readonly weather: () => WeatherInfo | null;
+  /** The time of day (M1-12): the light, the haze and the dew follow it. */
+  readonly day: () => DayInfo | null;
+  readonly moisture: () => MoistureInfo | null;
+  /** The colony's waste (M1-10): the midden's pile follows it. */
+  readonly waste: () => WasteInfo | null;
+  /** The colony's young (M2-01): the brood chamber's piles follow them. */
+  readonly brood: () => BroodInfo | null;
+  /** The player's squads, and the one planned (MS-05b). */
+  readonly squads?: () => SquadsShown;
+  /** The guard posts (MS-10). */
+  readonly posts?: () => readonly PostInfo[];
+  /** The player's pheromone trails (MS-06). */
+  readonly trails?: () => TrailsInfo | null;
+  /** The player's dig marks (M3-01): their outlines on the cut face follow them. */
+  readonly digging?: () => DiggingInfo | null;
+  /** The mound the diggers raise (M3-01b): the garden's ground follows it. */
+  readonly mound?: () => MoundInfo | null;
+  /** How lately ants walked the ground (MS-04). */
+  readonly sight?: () => SightInfo | null;
+  /** The nest entrance (MS-07): the soil the workers fill it with. */
+  readonly entrance?: () => EntranceInfo | null;
+  /** The nest's zones by id (M3-02): a dug brood chamber gets its piles of young. */
+  readonly zones?: readonly Zone[];
+}

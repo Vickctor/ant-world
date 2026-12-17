@@ -5,6 +5,7 @@ import { GameView } from './scene/GameView';
 
 /** Asked a few times a second by the 3D view: one object, so the frame path allocates nothing. */
 const FOOD_QUERY = { type: 'Food' } as const;
+const ENTRANCE_QUERY = { type: 'Entrance' } as const;
 const SIGHT_QUERY = { type: 'Sight' } as const;
 const APHIDS_QUERY = { type: 'Aphids' } as const;
 const SQUADS_QUERY = { type: 'Squads' } as const;
@@ -49,6 +50,7 @@ export function gameView(game: GameContainer, backend: RenderBackend): GameView 
     dig: game.digging.controller,
     digging: () => game.port.query(DIGGING_QUERY),
     mound: () => game.port.query(MOUND_QUERY),
+    entrance: () => game.port.query(ENTRANCE_QUERY),
     zones: game.world.zones,
     chambers: game.chamber.controller,
     markRadiusMm: DIRECTIVES_BALANCE.marks.defaultRadiusMm,

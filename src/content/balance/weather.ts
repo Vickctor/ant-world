@@ -1,3 +1,5 @@
+import { ENTRANCE_BALANCE } from './entrance';
+
 const MS_PER_HOUR = 3_600_000;
 
 /**
@@ -68,6 +70,8 @@ export const MOISTURE_BALANCE = {
     /** The top row dries a little with the ground (share of the ground's drying). */
     topDrying: 0.8,
   },
+  /** Rain running in at the open entrance (MS-07, ADR-0073). */
+  inflow: ENTRANCE_BALANCE.inflow,
   /** How the colony feels the nest's moisture. */
   chambers: {
     /** Below `dry` the ants get no water from the soil; from `moist` on, all they may. */

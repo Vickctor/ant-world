@@ -17,6 +17,7 @@ import type { TimePolicy } from '@domain/time/TimePolicy';
 import type { AlarmInfo } from './alarmInfo';
 import type { ChambersInfo } from './chamberInfo';
 import type { DiggingInfo } from './diggingInfo';
+import type { EntranceInfo } from './entranceInfo';
 import type {
   AphidsInfo,
   DirectivesInfo,
@@ -284,6 +285,7 @@ export type Query =
   | { readonly type: 'Trails' }
   | { readonly type: 'Prey'; readonly id: number }
   | { readonly type: 'Alarm' }
+  | { readonly type: 'Entrance' }
   | { readonly type: 'Weather' }
   | { readonly type: 'Day' }
   | { readonly type: 'Moisture' }
@@ -334,6 +336,7 @@ export interface QueryResults {
   readonly Prey: PreyInfo | null;
   /** The alarm and the spider (MS-11), a new object every time; null without a colony. */
   readonly Alarm: AlarmInfo | null;
+  readonly Entrance: EntranceInfo | null;
   /** The player's marked digging (M3-01); the same object while nothing changed; null without one. */
   readonly Digging: DiggingInfo | null;
   /** The ground raised by the mound (M3-01b); the same object while it is unchanged. */

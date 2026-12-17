@@ -5,7 +5,9 @@ import type { SpiderBalance } from './SpiderBalance';
 
 /**
  * The ants a spider may go for (MS-11): those walking the garden without company, off the
- * nest's entrance, where the colony is thick. Looks through them all; allocates nothing.
+ * nest's entrance, where the colony is thick. At an open entrance nobody guards it lies in
+ * wait for anyone (MS-07): company does not help there. Looks through them all; allocates
+ * nothing.
  */
 export class LoneAnts {
   readonly #labor: ColonyLabor;
@@ -32,9 +34,10 @@ export class LoneAnts {
 
   /**
    * The slot of the nearest lone ant in sight of (x, z), or −1; `x`, `z` tell where it is. One
-   * on its way home to rest is on its guard: it is not caught.
+   * on its way home to rest is on its guard: it is not caught. `mouth`: the entrance is open
+   * and unguarded, so those at it are caught too.
    */
-  nearest(x: number, z: number, squads: Squads | null): number {
+  nearest(x: number, z: number, squads: Squads | null, mouth = false): number {
     const { agents, moves } = this.#labor;
     const at = this.#at;
     let best = this.#balance.sightMm;
@@ -44,7 +47,7 @@ export class LoneAnts {
       moves.position(i, at, 0);
       const [ax = 0, , az = 0] = at;
       const gap = Math.hypot(ax - x, az - z);
-      if (gap >= best || this.#sheltered(ax, az) || !this.#alone(i, ax, az)) continue;
+      if (gap >= best || !this.#exposed(i, ax, az, mouth)) continue;
       if (squads?.isHurt(agents.ids[i] ?? 0)) continue;
       // Near a strong guard post it dares not (MS-10).
       if (squads?.guards?.covers(ax, az)) continue;
@@ -56,8 +59,9 @@ export class LoneAnts {
     return found;
   }
 
-  #sheltered(x: number, z: number): boolean {
-    return Math.hypot(x - this.#entrance.x, z - this.#entrance.z) < this.#clearMm;
+  #exposed(ant: number, x: number, z: number, mouth: boolean): boolean {
+    const atMouth = Math.hypot(x - this.#entrance.x, z - this.#entrance.z) < this.#clearMm;
+    return atMouth ? mouth : this.#alone(ant, x, z);
   }
 
   #alone(ant: number, x: number, z: number): boolean {

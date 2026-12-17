@@ -1,26 +1,11 @@
 import type { FoeController } from '@application/controllers/FoeController';
 import type { PreyController } from '@application/controllers/PreyController';
 import type { SelectionController } from '@application/controllers/SelectionController';
-import type { DiggingInfo } from '@application/diggingInfo';
-import type { TrailsInfo } from '@application/gardenInfo';
-import type { MoundInfo } from '@application/moundInfo';
-import type {
-  AphidsInfo,
-  BroodInfo,
-  DayInfo,
-  FoodInfo,
-  MarksInfo,
-  MoistureInfo,
-  SightInfo,
-  WasteInfo,
-  WeatherInfo,
-} from '@application/SimulationPort';
+import type { AphidsInfo, FoodInfo, MarksInfo } from '@application/SimulationPort';
 import type { SnapshotBuffer } from '@application/SnapshotBuffer';
-import type { PostInfo } from '@application/squadsInfo';
 import type { VoxelGridView } from '@domain/soil/VoxelGrid';
 import type { GardenGround } from '@domain/world/GardenGround';
 import { REGION_NEST, REGION_SURFACE } from '@domain/world/Region';
-import type { Zone } from '@domain/world/Zone';
 import type { AssetLoader } from '@view3d/assets/AssetLoader';
 import { createAntColorTable } from '@view3d/crowd/antColors';
 import type { RegionCrowd } from '@view3d/crowd/RegionCrowd';
@@ -36,12 +21,13 @@ import type { LightingAim } from '@view3d/scene/LightingRig';
 import { SceneRoot } from '@view3d/scene/SceneRoot';
 import { type SceneView, ViewSwitcher } from '@view3d/scene/ViewSwitcher';
 import type { SoilChunkMesh } from '@view3d/soil/SoilView';
-import { GardenLayer, type GardenSources, type SquadsShown } from './GardenLayer';
+import { GardenLayer, type GardenSources } from './GardenLayer';
 import { PreyLayer } from './PreyLayer';
 import { CROWD_LOD, regionCrowd } from './regionCrowds';
 import { GARDEN_HAZE, SceneLight } from './SceneLight';
 import { SelectionView } from './SelectionView';
 import { SliceLayer } from './SliceLayer';
+import type { ClimateSources } from './sceneSources';
 import { membersShown, NO_SQUADS } from './squadsShown';
 
 /** Frames longer than this (s) count as this long: a stalled tab does not jump the camera. */
@@ -66,35 +52,6 @@ const GARDEN_START: Omit<GardenCameraPose, 'targetX' | 'targetZ'> = {
 const GARDEN_SUN: readonly [number, number, number] = [260, 620, 330];
 /** The share of the patch's side the garden's shadows cover. */
 const GARDEN_SHADOW_SHARE = 0.6;
-
-/**
- * The weather and the soil's moisture (M1-09), the colony's waste (M1-10) and the time of day
- * (M1-12), asked for as often as the food.
- */
-export interface ClimateSources {
-  readonly weather: () => WeatherInfo | null;
-  /** The time of day (M1-12): the light, the haze and the dew follow it. */
-  readonly day: () => DayInfo | null;
-  readonly moisture: () => MoistureInfo | null;
-  /** The colony's waste (M1-10): the midden's pile follows it. */
-  readonly waste: () => WasteInfo | null;
-  /** The colony's young (M2-01): the brood chamber's piles follow them. */
-  readonly brood: () => BroodInfo | null;
-  /** The player's squads, and the one planned (MS-05b). */
-  readonly squads?: () => SquadsShown;
-  /** The guard posts (MS-10). */
-  readonly posts?: () => readonly PostInfo[];
-  /** The player's pheromone trails (MS-06). */
-  readonly trails?: () => TrailsInfo | null;
-  /** The player's dig marks (M3-01): their outlines on the cut face follow them. */
-  readonly digging?: () => DiggingInfo | null;
-  /** The mound the diggers raise (M3-01b): the garden's ground follows it. */
-  readonly mound?: () => MoundInfo | null;
-  /** How lately ants walked the ground (MS-04). */
-  readonly sight?: () => SightInfo | null;
-  /** The nest's zones by id (M3-02): a dug brood chamber gets its piles of young. */
-  readonly zones?: readonly Zone[];
-}
 
 /** The garden's living insects (MS-08): their snapshots and the one whose card is open. */
 export interface PreySources {
@@ -346,6 +303,7 @@ export class GameScene {
     this.#squadRings.sync(membersShown(this.#sources.squads()));
     this.#slice.syncBrood(this.#climate.brood());
     this.#slice.syncDigging(this.#climate.digging?.() ?? null);
+    this.#slice.setPlug(this.#climate.entrance?.()?.filled ?? 0);
     this.#garden.syncMound(this.#climate.mound?.() ?? null);
     const kind = this.#climate.weather()?.kind ?? null;
     const day = this.#climate.day();

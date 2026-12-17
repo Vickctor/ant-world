@@ -1,5 +1,6 @@
 import type { Colony } from '../colony/Colony';
 import { Queen } from '../colony/Queen';
+import { OPEN_SEAL } from '../entrance/EntranceSeal';
 import { NO_GUARD } from '../guard/Guards';
 import { NO_MISSIONS } from '../missions/MissionLog';
 import { NO_OBSERVATIONS } from '../progress/ObservationLog';
@@ -62,6 +63,7 @@ function saveDirectives({ shares, temporary, squads, trails }: SimState): SaveGa
     crew: shares.crew(),
     shift: temporary?.data() ?? null,
     alarm: temporary?.alarmUntil ?? null,
+    seal: temporary?.seal.data() ?? OPEN_SEAL,
     squads: squads?.data() ?? [],
     hurt: squads?.hurtAnts() ?? [],
     trails: trails?.data() ?? [],

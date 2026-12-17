@@ -1,3 +1,4 @@
+import type { EntranceInfo } from '@application/entranceInfo';
 import type { TrailsInfo } from '@application/gardenInfo';
 import type { MoundInfo } from '@application/moundInfo';
 import type {
@@ -26,6 +27,7 @@ import { GRASS_DENSITY_PER_DM2, type GrassLevel } from '@view3d/garden/grassLod'
 import { buildGrassTuft } from '@view3d/garden/grassTuft';
 import { type Circle, MarkerView, type ShownKind } from '@view3d/garden/MarkerView';
 import { MiddenView } from '@view3d/garden/MiddenView';
+import { SoilPlug } from '@view3d/garden/SoilPlug';
 import { type FlagAt, SquadFlags, type ViewportPx } from '@view3d/garden/SquadFlags';
 import { POST_COLORS, SQUAD_COLORS } from '@view3d/garden/squadColors';
 import { TerrainView } from '@view3d/garden/TerrainView';
@@ -71,6 +73,10 @@ const flagOf = (squad: SquadInfo): FlagAt =>
   squad.attacking ? { slot: squad.slot, x: squad.x + FLAG_ASIDE_MM, z: squad.z } : squad;
 
 /** The squads as the garden shows them (MS-05b). */
+/** The plug fills the hole out to this many hole radii, and rises this far over its rim (mm). */
+const PLUG_RIM_SCALE = 1.4;
+const PLUG_LUMP_MM = 0.5;
+
 export interface SquadsShown {
   readonly plan: Circle | null;
   readonly squads: readonly SquadInfo[];
@@ -92,6 +98,8 @@ export interface GardenSources {
   readonly sight?: () => SightInfo | null;
   /** The colony's waste (M1-10): the midden's pile follows it. */
   readonly waste: () => WasteInfo | null;
+  /** The nest entrance (MS-07): the soil the workers fill it with. */
+  readonly entrance?: () => EntranceInfo | null;
 }
 
 /**
@@ -112,6 +120,7 @@ export class GardenLayer {
   readonly #posts: SquadFlags;
   readonly #trails: TrailView;
   readonly #midden: MiddenView;
+  readonly #plug: SoilPlug;
   readonly #picker: GroundPicker;
   readonly #backdrop: Backdrop;
   #grass: GrassField | null;
@@ -146,6 +155,7 @@ export class GardenLayer {
     this.#flags = new SquadFlags(heightAt, SQUAD_COLORS);
     this.#posts = new SquadFlags(heightAt, POST_COLORS);
     this.#trails = new TrailView(heightAt);
+    this.#plug = entrancePlug(ground);
     this.#midden = new MiddenView(loader, heightAt, {
       ...blueprint.midden,
       mgPerPiece: WASTE_BALANCE.midden.mgPerPiece,
@@ -178,6 +188,7 @@ export class GardenLayer {
     this.#posts.sync(posts, null);
     this.#trails.sync(sources.trails());
     this.#midden.sync(sources.waste());
+    this.#plug.set(sources.entrance?.()?.filled ?? 0);
   }
 
   /**
@@ -248,6 +259,7 @@ export class GardenLayer {
     this.#posts.dispose();
     this.#trails.dispose();
     this.#midden.dispose();
+    this.#plug.dispose();
     this.#weather.dispose();
     this.#backdrop.dispose();
     this.#grass?.dispose();
@@ -268,6 +280,7 @@ export class GardenLayer {
       this.#posts.object,
       this.#trails.object,
       this.#midden.object,
+      this.#plug.object,
       this.#mound.pellets.object,
       this.#backdrop.object,
       ants.object,
@@ -275,6 +288,23 @@ export class GardenLayer {
     );
     if (this.#grass) this.object.add(this.#grass.object);
   }
+}
+
+/**
+ * The soil in the entrance hole (MS-07): from the hole's floor to a low lump over its rim, a
+ * little wider than the hole.
+ */
+function entrancePlug(ground: GardenGround): SoilPlug {
+  const { x, z, holeRadiusMm } = ground.blueprint.entrance;
+  const floor = ground.terrain.heightAt(x, z);
+  const rim = ground.terrain.heightAt(x + holeRadiusMm * PLUG_RIM_SCALE, z);
+  return new SoilPlug({
+    x,
+    y: floor,
+    z,
+    radiusMm: holeRadiusMm * PLUG_RIM_SCALE,
+    heightMm: rim - floor + PLUG_LUMP_MM,
+  });
 }
 
 /** The lawn's tufts, scattered the same way in every game (the blueprint's seed). */

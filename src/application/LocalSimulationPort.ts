@@ -221,6 +221,7 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
         return this.#ordersInfo(query.type);
       case 'Prey':
       case 'Alarm':
+      case 'Entrance':
         return gardenGuest(query, sim, PREY_BALANCE.leaveAheadMs);
       case 'Digging':
       case 'Mound':

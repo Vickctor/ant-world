@@ -90,6 +90,12 @@ export type DomainEvent =
     }
   /** The player's alarm ran out by itself: the ants go out again (MS-11). */
   | { readonly type: 'AlarmOver' }
+  /** The entrance is filled with soil: nothing gets in (MS-07). */
+  | { readonly type: 'EntranceSealed' }
+  /** The entrance is dug open again (MS-07). */
+  | { readonly type: 'EntranceOpened' }
+  /** Young ants drowned in a waterlogged chamber (MS-07). */
+  | { readonly type: 'BroodDrowned'; readonly count: number }
   /** A place the player marked has been dug out (M3-01). */
   | { readonly type: 'DigMarkDone' }
   /** A scout brought home honeydew from a plant's aphids: the colony tends them (M1-07). */

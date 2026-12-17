@@ -14,7 +14,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 
 ## Hol tartunk
 
-**65 lépés kész a 98-ból, 33 van hátra az MVP-ig.** A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
+**66 lépés kész a 99-ből, 33 van hátra az MVP-ig.** A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
 
 | Mérföldkő | Kész | Hátra | Állapot |
 | --- | --- | --- | --- |
@@ -22,7 +22,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 | [M1 Élő kert](#m1--élő-kert-kész-fészekkel) | 12 | 0 | kész |
 | [M2 Kolónia, idő, fejlődés](#m2--kolónia-idő-fejlődés) | 21 | 0 | kész |
 | [M3 Ásó kolónia](#m3--ásó-kolónia) | 7 | 2 | a maradék az MS után jön |
-| [MS Stratégia](#ms--stratégia) | 14 | 20 | **folyamatban** |
+| [MS Stratégia](#ms--stratégia) | 15 | 20 | **folyamatban** |
 | [M4 Évszakok és alapítás](#m4--évszakok-és-alapítás) | 0 | 6 | az M3 maradéka után |
 | [M5 Hang, PWA, csiszolás → MVP](#m5--hang-pwa-csiszolás--mvp) | 0 | 5 | az utolsó |
 
@@ -30,7 +30,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 
 | # | Szakasz | Lépések | Mit ad a játékhoz |
 | --- | --- | --- | --- |
-| 1 | MS: Felderítés, utak, őrség **(következik)** | MS-07 (az MS-04, az MS-06 és az MS-10 kész) | riadók |
+| 1 | MS: Felderítés, utak, őrség **(következik)** | MS-07b (az MS-04, az MS-06, az MS-10 és az MS-07 kész) | fiókamentés, önműködő zárás |
 | 2 | MS: Nagyobb kert | MS-02, MS-03 | mérés, majd nagyobb kertfolt |
 | 3 | MS: További veszélyek és csapatok | MS-12, MS-13, MS-14 | hálószövő pók, nagy dolgozók, csapatvezetők |
 | 4 | MS: Építés és terjeszkedés | MS-15 – MS-20 | fedett út, sánc és raktár, második bejárat, tetűfarmok, kertrészek |
@@ -642,9 +642,14 @@ A sorrend 2026-12-16-án változott ([ADR-0063](adr/0063-gyulekezo-a-szabad-hang
   - Nyolcadik arány, az „Őrség”; kijelölhető őrhelyek (bejárat, tetűtelep, út). Az őrök jeleznek, feltartanak, és az osztagokhoz elsőként csatlakoznak.
   - Kipróbálás: őrhelyet teszel a pitypanghoz, és az őrök ott állnak.
   - Eredmény ([ADR-0071](adr/0071-orseg-es-orhelyek.md)): `Post`, `Guards`, `GuardSystem`, `GuardController`, `PostPresenter`, `PostSection`, `PostPointer`; közös létszám egyenlően elosztva, a pók küszöbe 12 helyett 8 hangya, a gyenge őrhely hazaüzen, az őrök elsőként mennek osztagba; séma 38.
-- [ ] **MS-07 Riadók** · `ms-07-alarms`
-  - A „Mindenki haza” az MS-11-ben készül el. Itt: „Bejárat lezárása” (földdel eltömik, a kupackészletből; ez az M4-03 `SealEntrance` parancsa, ide előrehozva) és „Fiókák mentése” (a legmélyebb fiókakamrába); mindegyik lehűlési idővel és látható költséggel (áll a munka).
+- [x] **MS-07 Riadók: a bejárat lezárása** · `ms-07-alarms`
+  - A „Mindenki haza” az MS-11-ben készült el. Itt: „Bejárat lezárása” (mindenki hazamegy, aztán földdel eltömik; ez az M4-03 `SealEntrance` parancsa, ide előrehozva). Ára a kieső felszíni munka. Ami ellen véd: a nyitott bejáraton befolyó eső és a pók a bejáratnál.
   - Kipróbálás: eső előtt lezáratod a bejáratot.
+  - Eredmény ([ADR-0073](adr/0073-bejarat-lezarasa-es-beazo-eso.md)): `EntranceSeal`, `SealSystem`, `Waterlogging`, `EntrancePresenter`, `EntranceSection`, `SoilPlug`; befolyó víz a sekély kamrákba, fulladó fiókák az átázott kamrában, a pók a nyitott, őrizetlen bejáratnál is vadászik; eső után egy órával magától nyílik; séma 39.
+- [ ] **MS-07b Fiókamentés és önműködő zárás** · `ms-07b-brood-rescue`
+  - „Fiókák mentése”: a fiókák a legmélyebb fiókakamrába kerülnek, közben a többi munka áll; ami nem fér el, marad.
+  - Fejlesztés: eső vagy veszély (pók) közeledtével a kolónia magától zárja és nyitja a bejáratot.
+  - Kipróbálás: eső előtt mented a fiókákat; a fejlesztés után a bejárat magától zárul.
 
 ### Nagyobb kert
 
@@ -723,7 +728,7 @@ A sorrend 2026-12-16-án változott ([ADR-0063](adr/0063-gyulekezo-a-szabad-hang
 
 ## M4 – Évszakok és alapítás
 
-Az [ADR-0060](adr/0060-strategiai-irany-a-kert-mint-ellenfel.md) óta a kerti év az alapértelmezés, a valós naptár választható; a bejárat lezárása az MS-07-ben már elkészül.
+Az [ADR-0060](adr/0060-strategiai-irany-a-kert-mint-ellenfel.md) óta a kerti év az alapértelmezés, a valós naptár választható; a bejárat lezárása az MS-07-ben elkészült.
 
 - [ ] **M4-01 Naptár és évszakos látvány** · `m4-01-seasons`
   - `Calendar.dayOfYear`, `SeasonModel` (nappalhossz, napmagasság, léghőmérséklet, évszakos súlyok), debug dátumeltolás (`&date=`), évszakos palettasorok a terepen és a növényeken, dér- és hóréteg, havazás; az évszak hat az időjárás és az élelem esélyeire.

@@ -101,6 +101,7 @@ function nestProps(
       squads: game.squads.presenter,
       controller: game.squads.controller,
       alarm: game.squads.alarm,
+      entrance: game.squads.entrance,
       onShowSpider: (id) => {
         game.views.show('garden');
         game.prey.controller.show(id);

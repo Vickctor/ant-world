@@ -30,6 +30,7 @@ export function spiderSystem(
     shelter: new Shelter(WEATHER_BALANCE.shelter, new DirectiveLens(NOTES_BALANCE.shift)),
     difficulty,
     balance: SPIDER_BALANCE,
+    entrance,
     leaveAheadMs: PREY_BALANCE.leaveAheadMs,
     awayStepMs: PREY_BALANCE.awayStepMs,
   });

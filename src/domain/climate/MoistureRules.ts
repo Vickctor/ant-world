@@ -27,6 +27,12 @@ export interface MoistureBalance {
     readonly topDrying: number;
   };
   readonly chambers: { readonly dry: number; readonly moist: number };
+  /** Rain running in at the open entrance (MS-07); none where it is not given. */
+  readonly inflow?: {
+    readonly perHour: number;
+    readonly reachVoxels: number;
+    readonly shaftRows: number;
+  };
 }
 
 /** Where the fields lie: worked out once from the garden and the nest (`moistureLayout`). */
@@ -46,6 +52,12 @@ export interface MoistureLayout {
   readonly chambers: Record<ChamberPurpose, Int32Array>;
   /** The nest cells of each zone, by Zone.id (M2-02: the young lie in one or another). */
   readonly zones: Int32Array[];
+  /**
+   * The nest cells rain runs into at the open entrance (MS-07): the shaft's top and the
+   * chambers whose middle lies no deeper than `inflowReach` voxels; they grow as chambers are dug.
+   */
+  inflow: Int32Array;
+  readonly inflowReach: number;
 }
 
 /** Where the young lie (the brood, M2-02): how many of a stage in a zone, and their sites. */
@@ -112,6 +124,8 @@ export function moistureLayout(
     depthVoxels: slice.depthVoxels,
     chambers: { brood: new Int32Array(0), store: new Int32Array(0), wintering: new Int32Array(0) },
     zones: [],
+    inflow: shaftCells(slice, balance, nestCols),
+    inflowReach: balance.inflow?.reachVoxels ?? -1,
   };
   for (const zone of zones) addZoneCells(layout, zone);
   return layout;
@@ -169,6 +183,16 @@ export function addZoneCells(layout: MoistureLayout, zone: Zone): void {
   layout.zones[zone.id] = Int32Array.from(cells);
   const chambers = layout.chambers;
   chambers[zone.purpose] = Int32Array.from([...chambers[zone.purpose], ...cells]);
+  if (layout.depthVoxels - 1 - zone.y <= layout.inflowReach) {
+    layout.inflow = Int32Array.from(new Set([...layout.inflow, ...cells]));
+  }
+}
+
+/** The cells of the entrance shaft's top rows (MS-07). */
+function shaftCells(slice: MoistureSlice, balance: MoistureBalance, cols: number): Int32Array {
+  const rows = balance.inflow?.shaftRows ?? 0;
+  const col = Math.min(cols - 1, Math.floor(slice.entranceXVoxel / balance.nest.cellVoxels));
+  return Int32Array.from({ length: rows }, (_, row) => row * cols + col);
 }
 
 function surfaceCell(x: number, z: number, half: number, cellMm: number, cols: number): number {
@@ -270,10 +294,20 @@ export class MoistureRules {
     return this.zone(moisture, site >= 0 ? site : home);
   }
 
-  /** One slot with `weather`. */
-  advance(moisture: Moisture, weather: WeatherKind): void {
+  /**
+   * One slot with `weather`; with the entrance `open`, rain runs in at it too and soaks the
+   * shaft and the shallow chambers (MS-07).
+   */
+  advance(moisture: Moisture, weather: WeatherKind, open = true): void {
     this.#surface(moisture.surface.values, weather);
+    if (open && weather === 'rain') this.#runIn(moisture.nest.values);
     this.#nest(moisture.nest.values, moisture.surface.values, weather);
+  }
+
+  #runIn(values: Float64Array): void {
+    const perHour = this.#balance.inflow?.perHour ?? 0;
+    const keep = Math.exp(-perHour * this.#hours);
+    for (const c of this.#layout.inflow) values[c] = 1 - (1 - (values[c] ?? 0)) * keep;
   }
 
   #surface(values: Float64Array, weather: WeatherKind): void {

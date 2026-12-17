@@ -18,6 +18,7 @@ const SAVED: SavedHardship = {
   proteinDays: 1.25,
   hungerDeaths: 0.4,
   thirstDeaths: 0.9,
+  drowned: 0.3,
   broodMeals: 0.3,
 };
 
