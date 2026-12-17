@@ -113,7 +113,10 @@ export class GameContainer {
   constructor(options: GameOptions, platform: Platform = browserPlatform()) {
     this.options = options;
     const resume = options.resume ?? null;
-    const world = restoreWorld(options);
+    const world = restoreWorld(options, {
+      calendar: platform.calendar,
+      nowMs: platform.wallClock.nowEpochMs(),
+    });
     this.world = gameWorld(world);
     this.snapshots = new SnapshotBuffer(world.capacity);
     this.work = colonyWork(world, this.snapshots, resume);

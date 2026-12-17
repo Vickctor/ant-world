@@ -24,7 +24,7 @@ describe('absenceSentences', () => {
       fromWall: 0,
       toWall: 5 * 24 * 3_600_000,
       restedMs: 2 * 24 * 3_600_000,
-      weatherHours: { clear: 0, overcast: 0, rain: 0, drought: 0, heat: 0 },
+      weatherHours: { clear: 0, overcast: 0, rain: 0, drought: 0, heat: 0, snow: 0 },
       foodAppeared: 0,
       foodUsed: 0,
       sugarMg: 0,

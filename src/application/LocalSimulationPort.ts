@@ -17,7 +17,7 @@ import { gardenGuest } from './alarmInfo';
 import { BroodAnswers, type BroodParts } from './queries/BroodAnswers';
 import type { ChamberAnswers } from './queries/ChamberAnswers';
 import { ChronicleAnswers } from './queries/chronicleAnswers';
-import { dayInfo, timeInfo } from './queries/clockAnswers';
+import { clockAnswer } from './queries/clockAnswers';
 import {
   antDetail,
   colonyInfo,
@@ -198,7 +198,9 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
     const sim = this.#simulation;
     switch (query.type) {
       case 'Time':
-        return timeInfo(sim);
+      case 'Day':
+      case 'Season':
+        return clockAnswer(query.type, sim);
       case 'StateHash':
         return sim.stateHash();
       case 'Game':
@@ -228,8 +230,6 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
         return this.#soilInfo(query.type);
       case 'Weather':
         return this.#weatherInfo();
-      case 'Day':
-        return dayInfo(sim.day);
       case 'Moisture':
         return this.#moistureInfo();
       case 'Absence':

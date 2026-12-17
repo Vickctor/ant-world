@@ -15,6 +15,7 @@ import type { VoxelGrid } from '../soil/VoxelGrid';
 import type { Squads } from '../squad/Squads';
 import type { DayCycle } from '../time/DayCycle';
 import type { GameClock } from '../time/GameClock';
+import type { SeasonClock } from '../time/SeasonClock';
 import type { TimeController } from '../time/TimeController';
 import type { Trails } from '../trail/Trails';
 import type { AphidColonies } from '../world/AphidColony';
@@ -78,6 +79,11 @@ export interface SimState {
   readonly moisture: Moisture | null;
   /** The garden's time of day and the player's day setting (M1-12); null without a garden. */
   readonly day: DayCycle | null;
+  /**
+   * The game's year (M4-01): the day of the year and the season, by the game's calendar; null
+   * until the world is restored around the save.
+   */
+  readonly season: SeasonClock | null;
   /** The colony's journal: the latest absence's summary (M2-06). */
   readonly chronicle: Chronicle;
   /** The colony's stamps (M2-07); null without a colony. */

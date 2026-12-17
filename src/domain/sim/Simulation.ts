@@ -15,6 +15,7 @@ import type { ObservationLog } from '../progress/ObservationLog';
 import type { Squads } from '../squad/Squads';
 import type { DayCycle } from '../time/DayCycle';
 import type { GameClockView } from '../time/GameClock';
+import type { SeasonClock } from '../time/SeasonClock';
 import type { TimeView } from '../time/TimeController';
 import type { Trails } from '../trail/Trails';
 import type { AphidColonies } from '../world/AphidColony';
@@ -154,6 +155,11 @@ export class Simulation {
   /** The garden's time of day, for queries (M1-12). */
   get day(): DayCycle | null {
     return this.#state.day;
+  }
+
+  /** The game's year (M4-01), for queries. */
+  get season(): SeasonClock | null {
+    return this.#state.season;
   }
 
   /** What the colony has seen of the garden (MS-04), for queries. */
@@ -312,6 +318,7 @@ export class Simulation {
     hashOrders(hasher, state);
     hashPrey(hasher, state);
     hashDigging(hasher, state);
+    hashSeason(hasher, state);
     if (state.weather) {
       hasher.add(state.weather);
     }
@@ -323,6 +330,11 @@ export class Simulation {
     }
     return hasher.digest();
   }
+}
+
+/** The debug panel's date shift (M4-01), only where there is one: a game without hashes as before. */
+function hashSeason(hasher: StateHasher, { season }: SimState): void {
+  if (season && season.shiftDays !== 0) hasher.add(season);
 }
 
 /** The squads and the trails, only where there are any: a game without hashes as before. */

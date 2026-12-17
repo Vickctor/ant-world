@@ -2,7 +2,7 @@ import type { ChronicleKind } from '@domain/journal/ChronicleEntry';
 import type { ReactNode } from 'react';
 import { Ant, INK } from './stampArt/artParts';
 
-/** A star of a stamp, a sun, a drop: small drawings, 48 × 48, in the stamps' inks. */
+/** A star of a stamp, a sun, a drop, snowflakes: small drawings, 48 × 48, in the stamps' inks. */
 const DRAWINGS: Readonly<Record<ChronicleKind, () => ReactNode>> = {
   stamp: () => (
     <>
@@ -84,6 +84,17 @@ const DRAWINGS: Readonly<Record<ChronicleKind, () => ReactNode>> = {
       <ellipse cx={24} cy={16} rx={14} ry={7} fill={INK.skyDeep} />
       {[14, 22, 30].map((x) => (
         <path key={x} d={`M${x} 28 q-2 5 0 7 q2 -2 0 -7z`} fill={INK.rain} />
+      ))}
+    </>
+  ),
+  snow: () => (
+    <>
+      <ellipse cx={24} cy={16} rx={14} ry={7} fill={INK.skyDeep} />
+      {[14, 24, 34].map((x, k) => (
+        <g key={x} stroke={INK.paper} strokeWidth={1.6} strokeLinecap="round">
+          <line x1={x} y1={28 + 3 * k} x2={x} y2={36 + 3 * k} />
+          <line x1={x - 4} y1={32 + 3 * k} x2={x + 4} y2={32 + 3 * k} />
+        </g>
       ))}
     </>
   ),

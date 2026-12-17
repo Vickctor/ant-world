@@ -126,3 +126,40 @@ describe('FoodSpawner', () => {
     for (let slot = SLOT; slot < SLOT + 20; slot++) expect(spawner.draw(slot)).toBeNull();
   });
 });
+
+describe('the garden’s food by season (M4-01)', () => {
+  const draw = (season: 'spring' | 'summer' | 'autumn' | 'winter', count: number) => {
+    const spawner = new FoodSpawner(7, GROUND, FOOD_BALANCE, null, { seasonAt: () => season });
+    const items: FoodItem[] = [];
+    for (let slot = SLOT; slot < SLOT + count; slot++) {
+      const item = spawner.draw(slot);
+      if (item) items.push(item);
+    }
+    return items;
+  };
+
+  it('keeps summer as the garden before the seasons', () => {
+    const plain = drawMany(7, 300).map((item) => item.data());
+    expect(draw('summer', 300).map((item) => item.data())).toEqual(plain);
+  });
+
+  it('brings less in spring and autumn, and in winter a little but never nothing', () => {
+    const slots = 3_000;
+    const summer = draw('summer', slots).length;
+    expect(draw('spring', slots).length / summer).toBeCloseTo(0.65, 1);
+    expect(draw('autumn', slots).length / summer).toBeCloseTo(0.6, 1);
+    const winter = draw('winter', slots);
+    expect(winter.length / summer).toBeCloseTo(0.25, 1);
+    // A winter's day (144 slots) still has something to fetch.
+    expect(winter.length / (slots / 144)).toBeGreaterThan(5);
+  });
+
+  it('brings no honeydew in winter, more seeds in spring and more fruit in autumn', () => {
+    const share = (items: readonly FoodItem[], kind: FoodKind) =>
+      items.filter((item) => item.kind === kind).length / items.length;
+    const summer = draw('summer', 3_000);
+    expect(share(draw('winter', 6_000), 'honeydew')).toBe(0);
+    expect(share(draw('spring', 3_000), 'seeds')).toBeGreaterThan(share(summer, 'seeds'));
+    expect(share(draw('autumn', 6_000), 'apple')).toBeGreaterThan(share(summer, 'apple'));
+  });
+});

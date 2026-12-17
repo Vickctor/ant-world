@@ -1,6 +1,6 @@
 import type { Hashable, StateHasher } from '../core/StateHasher';
 
-export const WEATHER_KINDS = ['clear', 'overcast', 'rain', 'drought', 'heat'] as const;
+export const WEATHER_KINDS = ['clear', 'overcast', 'rain', 'drought', 'heat', 'snow'] as const;
 /**
  * The garden's weather (docs/PLAN.md "Időjárás"). Frost and snow join with the seasons (M4).
  * A dry spell (`drought`) is sunny with dry air; `heat` is a hot day.

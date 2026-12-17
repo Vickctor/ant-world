@@ -20,6 +20,7 @@ export const CHRONICLE_KINDS = [
   'rain',
   'drought',
   'heat',
+  'snow',
   'aphids',
 ] as const;
 export type ChronicleKind = (typeof CHRONICLE_KINDS)[number];

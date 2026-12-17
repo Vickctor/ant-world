@@ -39,7 +39,7 @@ describe('DebugSetWeather', () => {
   });
 
   it('refuses an unknown weather, and waits for the garden’s first hour', () => {
-    expect(validate(state(), command('snow' as WeatherKind))).toBe('invalid-value');
+    expect(validate(state(), command('hail' as WeatherKind))).toBe('invalid-value');
     expect(validate(state(false), command('rain'))).toBe('no-change');
     expect(validate({ ...state(), weather: null }, command('rain'))).toBe('no-change');
   });

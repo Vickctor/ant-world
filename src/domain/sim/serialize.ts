@@ -40,6 +40,7 @@ export function serialize(state: SimState, scheduler: SystemScheduler, pendingMs
       weather: state.weather ? state.weather.save() : null,
       moisture: state.moisture ? state.moisture.save() : null,
       day: state.day ? state.day.save() : null,
+      season: state.season ? state.season.save() : null,
       prey: state.prey ? state.prey.save() : null,
       sight: state.sight ? state.sight.data() : null,
     },

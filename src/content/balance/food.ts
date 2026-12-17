@@ -114,6 +114,25 @@ export const FOOD_BALANCE = {
     // A wolf spider (MS-11): big, and nearly all of it protein.
     preySpider: prey(18, 3.5, 3),
   },
+  /**
+   * The seasons (M4-01, ADR-0078): true to the garden, but never empty. Summer is the garden
+   * from before the seasons.
+   * - Spring: fewer pieces; many plants shed seeds with elaiosomes for the ants to carry
+   *   (myrmecochory), the aphids' honeydew begins, fallen fruit is rare.
+   * - Autumn: fewer pieces; insects die in the first cold, fruit falls, the aphids thin out.
+   * - Winter: about a quarter of summer's: the aphids overwinter as eggs, so no honeydew, but a
+   *   frozen insect, a few seeds and the crumbs people put out for the birds still turn up,
+   *   so a mild winter's day has something to fetch.
+   */
+  seasons: {
+    spring: { chance: 0.65, weights: { honeydew: 1.2, insect: 0.8, seeds: 1.8, apple: 0.3 } },
+    summer: { chance: 1, weights: {} },
+    autumn: { chance: 0.6, weights: { honeydew: 0.6, insect: 1.3, seeds: 0.8, apple: 2.5 } },
+    winter: {
+      chance: 0.25,
+      weights: { honeydew: 0, insect: 1.1, seeds: 0.6, biscuit: 2, apple: 0.5 },
+    },
+  },
   /** Size variants: a scale of the model; the food in it goes with the volume (scale³). */
   sizes: [
     { scale: 0.75, weight: 40 },

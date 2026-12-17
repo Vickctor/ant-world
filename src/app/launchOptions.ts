@@ -2,6 +2,8 @@ import { DEBUG_COLONY } from '@content/balance/colony';
 import { type DifficultyId, isDifficultyId } from '@domain/difficulty/DifficultyPolicy';
 import { NEST_STARTS, type NestStart } from '@domain/nest/NestStart';
 import { type GamePhase, isGamePhase } from '@domain/time/GamePhase';
+import { yearDayOf } from '@domain/time/Season';
+import { CALENDAR_MODES, type CalendarMode } from '@domain/time/SeasonClock';
 import type { RenderBackend } from '@view3d/gfx/RendererFactory';
 
 const MAX_SEED = 0xffff_ffff;
@@ -19,6 +21,13 @@ export interface LaunchOptions {
   readonly difficulty: DifficultyId | null;
   /** `?debug&nest=ready`: a new game in the ready dug nest, not fresh soil (debug only, M3-04). */
   readonly nest: NestStart | null;
+  /** `?debug&year=real`: a new game on the real calendar, not a garden year (debug only, M4-01). */
+  readonly year: CalendarMode | null;
+  /**
+   * `?debug&date=2027-01-15`: shifts the game's date to this day of the year (0 for 1 January),
+   * new or saved game alike; the year is ignored (debug only, M4-01).
+   */
+  readonly date: number | null;
   /**
    * A seed, a phase, a colony size or a mode in the URL asks for that game: a new one, not the
    * saved one, and without the new-game dialog (the colony has no name then, so the same URL
@@ -35,44 +44,64 @@ export interface LaunchOptions {
   readonly scene: boolean;
 }
 
+/** Without `?debug`: none of the debug options. */
+const NO_DEBUG = {
+  seed: null,
+  phase: null,
+  ants: null,
+  difficulty: null,
+  nest: null,
+  year: null,
+  date: null,
+  newGame: false,
+  scene: true,
+} as const;
+
 /** Reads the launch options from the URL query string. Unknown or invalid values are ignored. */
 export function parseLaunchOptions(search: string): LaunchOptions {
   const params = new URLSearchParams(search);
   const debug = params.has('debug');
   const backend: RenderBackend = params.get('backend') === 'webgl2' ? 'webgl2' : 'webgpu';
-  if (!debug) {
-    return {
-      debug,
-      seed: null,
-      phase: null,
-      ants: null,
-      difficulty: null,
-      nest: null,
-      newGame: false,
-      backend,
-      scene: true,
-    };
-  }
-  const rawSeed = params.get('seed');
-  const seed =
-    rawSeed !== null && /^\d{1,10}$/.test(rawSeed) && Number(rawSeed) <= MAX_SEED
-      ? Number(rawSeed)
-      : null;
+  return { debug, backend, ...(debug ? debugOptions(params) : NO_DEBUG) };
+}
+
+/** The options only `?debug` reads. */
+function debugOptions(params: URLSearchParams): Omit<LaunchOptions, 'debug' | 'backend'> {
+  const seed = parseSeed(params.get('seed'));
   const rawPhase = params.get('phase');
   const phase = isGamePhase(rawPhase) ? rawPhase : null;
-  const scene = params.get('scene') !== 'off';
-  const rawAnts = params.get('ants');
-  const ants =
-    rawAnts !== null && /^\d{1,4}$/.test(rawAnts) && Number(rawAnts) >= 1
-      ? Math.min(Number(rawAnts), DEBUG_COLONY.maxWorkers)
-      : null;
+  const ants = parseAnts(params.get('ants'));
   const rawDifficulty = params.get('difficulty');
   const difficulty = isDifficultyId(rawDifficulty) ? rawDifficulty : null;
-  const rawNest = params.get('nest');
-  const nest = NEST_STARTS.find((start) => start === rawNest) ?? null;
-  const newGame =
-    seed !== null || phase !== null || ants !== null || difficulty !== null || nest !== null;
-  return { debug, seed, phase, ants, difficulty, nest, newGame, backend, scene };
+  const nest = NEST_STARTS.find((start) => start === params.get('nest')) ?? null;
+  const year = CALENDAR_MODES.find((mode) => mode === params.get('year')) ?? null;
+  const asked = [seed, phase, ants, difficulty, nest, year];
+  return {
+    ...{ seed, phase, ants, difficulty, nest, year },
+    date: parseDate(params.get('date')),
+    newGame: asked.some((value) => value !== null),
+    scene: params.get('scene') !== 'off',
+  };
+}
+
+function parseSeed(raw: string | null): number | null {
+  return raw !== null && /^\d{1,10}$/.test(raw) && Number(raw) <= MAX_SEED ? Number(raw) : null;
+}
+
+function parseAnts(raw: string | null): number | null {
+  return raw !== null && /^\d{1,4}$/.test(raw) && Number(raw) >= 1
+    ? Math.min(Number(raw), DEBUG_COLONY.maxWorkers)
+    : null;
+}
+
+/** `2027-01-15` as a day of the year, or null. */
+function parseDate(raw: string | null): number | null {
+  const match = raw === null ? null : /^\d{4}-(\d{2})-(\d{2})$/.exec(raw);
+  if (!match) return null;
+  const month = Number(match[1]);
+  const day = Number(match[2]);
+  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+  return yearDayOf(month, day);
 }
 
 /** A fresh 32-bit seed from the platform's random source (outside the deterministic model). */

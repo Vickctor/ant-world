@@ -30,9 +30,10 @@ function episodes(hours: readonly WeatherKind[], kind: WeatherKind) {
 
 describe('WeatherChain', () => {
   it('refuses a table whose rows do not add up to one', () => {
+    const summer = WEATHER_BALANCE.transitions.summer;
     const transitions = {
       ...WEATHER_BALANCE.transitions,
-      rain: { ...WEATHER_BALANCE.transitions.rain, clear: 0.5 },
+      summer: { ...summer, rain: { ...summer.rain, clear: 0.5 } },
     };
     expect(() => new WeatherChain(1, { ...WEATHER_BALANCE, transitions })).toThrow(RangeError);
   });
@@ -64,9 +65,9 @@ describe('WeatherChain', () => {
     expect((dryOrHot / days) * 7).toBeLessThan(3);
   });
 
-  it('keeps the ants in only in the rain', () => {
+  it('keeps the ants in only in the rain and the snow (M4-01)', () => {
     const chain = gameChain(1);
-    expect(WEATHER_KINDS.filter((kind) => chain.shelters(kind))).toEqual(['rain']);
+    expect(WEATHER_KINDS.filter((kind) => chain.shelters(kind))).toEqual(['rain', 'snow']);
   });
 
   it('forecasts exactly what it will draw, and a held weather holds', () => {
@@ -86,5 +87,49 @@ describe('WeatherChain', () => {
     weather.force('heat', 0);
     chain.forecast(weather, forecast);
     expect(new Set(forecast)).toEqual(new Set(['heat']));
+  });
+});
+
+describe('the weather by season (M4-01)', () => {
+  const winterOnly = { seasonAt: () => 'winter' as const };
+  const springOnly = { seasonAt: () => 'spring' as const };
+
+  it('keeps summer as the garden’s weather before the seasons', () => {
+    const plain = new WeatherChain(3, WEATHER_BALANCE);
+    const summer = new WeatherChain(3, WEATHER_BALANCE, { seasonAt: () => 'summer' });
+    expect(run(summer, 2_000, 500)).toEqual(run(plain, 2_000, 500));
+    expect(plain.share('snow')).toBe(0);
+  });
+
+  it('snows in winter on about one day in three, without heat or dry spells', () => {
+    const chain = new WeatherChain(5, WEATHER_BALANCE, winterOnly);
+    const hours = run(chain, 10_000, 24 * 200);
+    const snowyDays = new Set<number>();
+    for (let h = 0; h < hours.length; h++)
+      if (hours[h] === 'snow') snowyDays.add(Math.floor(h / 24));
+    expect(snowyDays.size / 200).toBeGreaterThan(0.15);
+    expect(snowyDays.size / 200).toBeLessThan(0.45);
+    expect(hours.filter((kind) => kind === 'heat' || kind === 'drought')).toEqual([]);
+    expect(chain.share('overcast', 'winter')).toBeGreaterThan(chain.share('clear', 'winter'));
+  });
+
+  it('rains more often in spring than in summer, and never snows', () => {
+    const chain = new WeatherChain(5, WEATHER_BALANCE, springOnly);
+    expect(chain.share('rain', 'spring')).toBeGreaterThan(1.5 * chain.share('rain', 'summer'));
+    expect(chain.share('snow', 'spring')).toBeLessThan(1e-9);
+    expect(chain.share('heat', 'spring')).toBeLessThan(1e-9);
+  });
+
+  it('draws each hour by the season it falls in', () => {
+    const asked: number[] = [];
+    const chain = new WeatherChain(1, WEATHER_BALANCE, {
+      seasonAt: (ms) => {
+        asked.push(ms);
+        return 'summer';
+      },
+    });
+    chain.next('clear', 7);
+    chain.first(9);
+    expect(asked).toEqual([7 * WEATHER_BALANCE.slotMs, 9 * WEATHER_BALANCE.slotMs]);
   });
 });

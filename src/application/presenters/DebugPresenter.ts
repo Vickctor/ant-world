@@ -22,6 +22,7 @@ import {
   type StartInfo,
 } from './debugModels';
 import { Presenter } from './Presenter';
+import { type SeasonDebugModel, seasonDebug } from './seasonDebug';
 
 export type {
   AphidsDebugModel,
@@ -80,6 +81,8 @@ export interface DebugViewModel {
   readonly climate: ClimateDebugModel | null;
   /** The time of day (M1-12); null without a garden. */
   readonly day: DayDebugModel | null;
+  /** The game's year (M4-01). */
+  readonly season: SeasonDebugModel | null;
   /** The young and the queen's laying (M2-01); null without a colony. */
   readonly brood: BroodDebugModel | null;
 }
@@ -154,6 +157,7 @@ export class DebugPresenter extends Presenter<DebugViewModel> {
       aphids: DebugPresenter.#aphids(port, previous?.aphids ?? null),
       climate: DebugPresenter.#climate(port, previous?.climate ?? null),
       day: DebugPresenter.#day(port, previous?.day ?? null),
+      season: seasonDebug(port, previous?.season ?? null),
       brood: DebugPresenter.#brood(port, previous?.brood ?? null),
     };
   }

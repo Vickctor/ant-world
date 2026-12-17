@@ -450,7 +450,7 @@ A sorrend kockázat-első: előbb a technikai mérések, aztán az élő kert eg
 | Betűtípus a naplóstílushoz | M5-03, a te jóváhagyásoddal |
 | Zene- és hangforrások | M5-01, a te jóváhagyásoddal |
 | Az MVP 5–6 fejlesztésének végleges listája és forrásai | M2-08 elején |
-| A kerti év évszakhossza és kezdése (alapítás vagy kis kolónia) | M4-01 és M4-05 |
+| A kerti év évszakhossza és kezdése (alapítás vagy kis kolónia) | Az évszakhossz eldöntve: 10 valós nap, a kezdés nyár eleje ([ADR-0078](adr/0078-naptar-evszakok-es-kerti-ev.md)); az alapítás vagy a kis kolónia az M4-05 |
 | A döntési jegyzetek küszöbei (fehérje, hulladék, eső) | M2-09, kipróbálással |
 | A krónika eseménylistája és a mentés mérete egy év után | Eldöntve: tíz sorfajta, naponta legfeljebb 5 sor; egy év a legrosszabb esetben kb. 310 kB ([ADR-0043](adr/0043-kronika-sorai-es-a-napi-adatsor.md)) |
 | A királynő öregedési görbéje és forrása | Eldöntve: valósághű módban a fajprofil görbéje, gyerek- és normál módban látható görbe ([ADR-0044](adr/0044-kiralyno-oldal-lathato-oregedes-es-kedvencek.md)) |

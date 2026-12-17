@@ -229,6 +229,7 @@ describe('parseSaveGame', () => {
       weather: null,
       moisture: null,
       day: null,
+      season: null,
     };
     const save = { ...sampleSave(), world };
     expect(parseSaveGame(save, MATERIALS).world).toEqual(world);
@@ -242,6 +243,7 @@ describe('the game’s difficulty and the colony’s name in the save (schema 14
       difficulty: 'normal',
       colonyName: '',
       nest: 'ready',
+      calendar: { mode: 'real', originMs: 0 },
     });
   });
 

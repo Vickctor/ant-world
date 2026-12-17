@@ -12,6 +12,7 @@ import { parseProgress } from '../progress/parseSavedProgress';
 import { AIR, type SoilMaterialTable } from '../soil/SoilMaterial';
 import { parseHurt, parseSquads } from '../squad/parseSavedSquads';
 import { isGamePhase } from '../time/GamePhase';
+import { CALENDAR_MODES, type CalendarSetup } from '../time/SeasonClock';
 import { isValidBioScaleOverride, isValidWorldScaleOverride } from '../time/TimeController';
 import { parseTrails } from '../trail/parseSavedTrails';
 import { isMarkKind, type MarkData, type SavedMarks } from '../world/MarkRegistry';
@@ -21,7 +22,14 @@ import { parseZones } from '../world/parseZones';
 import { isColonyName } from './GameConfig';
 import { parseColony } from './parseSavedColony';
 import { parseLabor } from './parseSavedLabor';
-import { parseAphids, parseDay, parseFood, parseMoisture, parseWeather } from './parseSavedWorld';
+import {
+  parseAphids,
+  parseDay,
+  parseFood,
+  parseMoisture,
+  parseSeason,
+  parseWeather,
+} from './parseSavedWorld';
 import type { SavedDirectives, SavedTime, SavedVoxelGrid, SaveGame } from './SaveGame';
 import type { SystemTiming } from './SystemScheduler';
 import {
@@ -51,6 +59,7 @@ export function parseSaveGame(raw: unknown, materials: SoilMaterialTable): SaveG
       difficulty: oneOf(config.difficulty, DIFFICULTY_IDS, 'config.difficulty'),
       colonyName: parseColonyName(config.colonyName),
       nest: oneOf(config.nest, NEST_STARTS, 'config.nest'),
+      calendar: parseCalendarSetup(config.calendar),
     },
     time: parseTime(save.time),
     rng: parseRng(save.rng),
@@ -68,12 +77,22 @@ export function parseSaveGame(raw: unknown, materials: SoilMaterialTable): SaveG
       weather: parseWeather(world.weather),
       moisture: parseMoisture(world.moisture),
       day: parseDay(world.day),
+      season: parseSeason(world.season),
       prey: parsePrey(world.prey ?? null),
       sight: parseSight(world.sight ?? null),
     },
     directives: parseDirectives(save.directives),
     chronicle: parseChronicle(save.chronicle),
     progress: parseProgress(save.progress),
+  };
+}
+
+/** How the game's year passes (M4-01). */
+function parseCalendarSetup(raw: unknown): CalendarSetup {
+  const calendar = record(raw, 'config.calendar');
+  return {
+    mode: oneOf(calendar.mode, CALENDAR_MODES, 'config.calendar.mode'),
+    originMs: finite(calendar.originMs, 'config.calendar.originMs'),
   };
 }
 

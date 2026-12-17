@@ -3,9 +3,9 @@ import { V41_TO_V42 } from '@infrastructure/persistence/migrations/v41ToV42';
 import { describe, expect, it } from 'vitest';
 
 describe('V41_TO_V42', () => {
-  it('is the step from version 41 to 42, and the last of the chain', () => {
+  it('is the step from version 41 to 42, and part of the chain', () => {
     expect([V41_TO_V42.from, V41_TO_V42.to]).toEqual([41, 42]);
-    expect(MIGRATIONS.at(-1)).toBe(V41_TO_V42);
+    expect(MIGRATIONS).toContain(V41_TO_V42);
   });
 
   it('says an older game’s nest began ready dug', () => {

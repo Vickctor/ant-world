@@ -40,6 +40,7 @@ import { V38_TO_V39 } from './v38ToV39';
 import { V39_TO_V40 } from './v39ToV40';
 import { V40_TO_V41 } from './v40ToV41';
 import { V41_TO_V42 } from './v41ToV42';
+import { V42_TO_V43 } from './v42ToV43';
 
 /**
  * Every migration, oldest first.
@@ -91,4 +92,5 @@ export const MIGRATIONS: readonly Migration[] = [
   V39_TO_V40,
   V40_TO_V41,
   V41_TO_V42,
+  V42_TO_V43,
 ];

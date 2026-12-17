@@ -67,6 +67,36 @@ export const hu = {
     cleanlinessClean: '{need}: {level}%. A fészekben nincs hulladék.',
     cleanlinessEmpty: '{need}: a fészek tele van hulladékkal.',
   },
+  // The garden's year (M4-01).
+  season: {
+    part: {
+      spring: { early: 'Kora tavasz', mid: 'Tavasz közepe', late: 'Késő tavasz' },
+      summer: { early: 'Kora nyár', mid: 'Nyár közepe', late: 'Késő nyár' },
+      autumn: { early: 'Kora ősz', mid: 'Ősz közepe', late: 'Késő ősz' },
+      winter: { early: 'Kora tél', mid: 'Tél közepe', late: 'Késő tél' },
+    },
+    name: { spring: 'Tavasz', summer: 'Nyár', autumn: 'Ősz', winter: 'Tél' },
+    month: {
+      m1: 'jan.',
+      m2: 'febr.',
+      m3: 'márc.',
+      m4: 'ápr.',
+      m5: 'máj.',
+      m6: 'jún.',
+      m7: 'júl.',
+      m8: 'aug.',
+      m9: 'szept.',
+      m10: 'okt.',
+      m11: 'nov.',
+      m12: 'dec.',
+    },
+    // "jún. 3."
+    date: '{month} {day}.',
+    dateHint: 'A kertben {date} van.',
+    // "18 °C"
+    air: '{degrees} °C',
+    airHint: 'A levegő hőmérséklete a talaj mellett.',
+  },
   weather: {
     label: 'Időjárás',
     kind: {
@@ -75,6 +105,7 @@ export const hu = {
       rain: 'Eső',
       drought: 'Száraz idő',
       heat: 'Kánikula',
+      snow: 'Havazás',
     },
     // "Eső 14:00 óta"
     since: '{time} óta',
@@ -249,6 +280,13 @@ export const hu = {
     nameProblem: 'Legalább egy, legfeljebb {max} betű kell.',
     difficulty: 'Nehézség',
     difficultyHint: 'A kolónia egész életére szól, később nem váltható.',
+    year: 'Évszakok',
+    yearName: { garden: 'Kerti év', real: 'Valós naptár' },
+    yearAbout: {
+      garden:
+        'Egy évszak kb. 10 napig tart, így egy kerti év kb. 40 nap alatt telik el. Nyár elején kezdesz.',
+      real: 'Az évszakok a valódi naptárral telnek: télen hónapokig tél van a kertben.',
+    },
     start: 'Kezdjük!',
     cancel: 'Mégse',
   },
@@ -509,6 +547,7 @@ export const hu = {
         rain: 'esős',
         drought: 'száraz',
         heat: 'kánikulai',
+        snow: 'havas',
       },
       food: 'A hangyák {appeared} falat új élelmet találtak a kertben, és {used} falatból hordtak haza.',
       foodUntouched:
@@ -785,6 +824,14 @@ export const hu = {
     shiftLeft: 'Legfeljebb még {time}. Ha a beosztáson állítasz, véget ér.',
   },
   debug: {
+    // The game's year (M4-01).
+    season: 'Évszak',
+    seasonNow: 'Dátum',
+    seasonValue: '{date} · {part} ({year})',
+    seasonShifted: '{date} · {part} ({year}, eltolva)',
+    air: 'Levegő',
+    setSeason: 'Dátum',
+    seasonReal: 'valódi',
     title: 'Debug',
     loop: 'Időfolyam',
     pause: 'Szünet',

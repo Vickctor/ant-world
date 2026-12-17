@@ -1,5 +1,6 @@
 import type { DifficultyId } from '../difficulty/DifficultyPolicy';
 import type { NestStart } from '../nest/NestStart';
+import type { CalendarSetup } from '../time/SeasonClock';
 
 /**
  * What a game is started with and keeps for its whole life: the new-game dialog sets it
@@ -14,6 +15,8 @@ export interface GameConfig {
   readonly colonyName: string;
   /** How its nest began (M3-04): fresh soil, or ready dug (every save before schema 42). */
   readonly nest: NestStart;
+  /** How its year passes (M4-01): the garden year from its origin, or the real calendar. */
+  readonly calendar: CalendarSetup;
 }
 
 /** Longest name a colony can carry. */

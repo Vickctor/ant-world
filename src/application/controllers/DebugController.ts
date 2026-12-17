@@ -1,7 +1,9 @@
+import { SEASON_BALANCE } from '@content/balance/seasons';
 import type { WeatherKind } from '@domain/climate/Weather';
 import type { BroodStage } from '@domain/colony/Brood';
 import type { PreyKind } from '@domain/prey/PreyBalance';
 import type { GamePhase } from '@domain/time/GamePhase';
+import { DAYS_PER_YEAR, type Season } from '@domain/time/Season';
 import type { FoodKind } from '@domain/world/FoodItem';
 import type { GameLoop } from '../loop/GameLoop';
 import type { LoopSpeed } from '../loop/loopTiming';
@@ -13,6 +15,8 @@ export const TIME_OF_DAY_PRESETS = ['dawn', 'morning', 'noon', 'dusk', 'midnight
 export type TimeOfDayPreset = (typeof TIME_OF_DAY_PRESETS)[number];
 
 const MINUTES_PER_DAY = 1_440;
+/** The debug panel's season buttons go to the middle of the season, its coldest or warmest. */
+const MID_SEASON_DAYS = 45;
 
 /** Debug panel actions. Model changes go through commands; loop controls act on the loop. */
 export class DebugController {
@@ -49,6 +53,16 @@ export class DebugController {
     else if (preset === 'midnight') minute = 0;
     if (minute !== null) minute = (Math.round(minute) + MINUTES_PER_DAY) % MINUTES_PER_DAY;
     this.#port.send({ type: 'DebugSetTimeOfDay', minute });
+  }
+
+  /**
+   * Shifts the date (M4-01) to the middle of `season`, by the year's numbers; null takes the
+   * shift back. The year runs on from there.
+   */
+  setDate(season: Season | null): void {
+    const dayOfYear =
+      season === null ? null : (SEASON_BALANCE.startDay[season] + MID_SEASON_DAYS) % DAYS_PER_YEAR;
+    this.#port.send({ type: 'DebugSetDate', dayOfYear });
   }
 
   /** Writes the game now (also while paused). */

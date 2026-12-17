@@ -1,5 +1,7 @@
 import {
   ANT_NAME_MAX_LENGTH,
+  CALENDAR_MODES,
+  type CalendarMode,
   COLONY_NAME_MAX_LENGTH,
   DIFFICULTY_IDS,
   type DifficultyId,
@@ -23,13 +25,14 @@ export interface NewGameDialogProps {
 }
 
 /**
- * The new-game dialog (M2-03, ADR-0035): the colony's and the queen's name, and the mode,
- * which holds for the colony's whole life.
+ * The new-game dialog (M2-03, ADR-0035): the colony's and the queen's name, the mode and the
+ * year (M4-01: a garden year or the real calendar), which hold for the colony's whole life.
  */
 export function NewGameDialog({ names, difficulty: first, onStart, onCancel }: NewGameDialogProps) {
   const [colony, setColony] = useState(() => names.colony());
   const [queen, setQueen] = useState(() => names.queen());
   const [difficulty, setDifficulty] = useState(first);
+  const [year, setYear] = useState<CalendarMode>('garden');
   const titleId = useId();
   useEffect(() => {
     if (!onCancel) return;
@@ -45,7 +48,7 @@ export function NewGameDialog({ names, difficulty: first, onStart, onCancel }: N
   const queenOk = isAntName(queenName);
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
-    if (colonyOk && queenOk) onStart({ colonyName, queenName, difficulty });
+    if (colonyOk && queenOk) onStart({ colonyName, queenName, difficulty, year });
   };
   return (
     <div className={styles.backdrop}>
@@ -78,6 +81,7 @@ export function NewGameDialog({ names, difficulty: first, onStart, onCancel }: N
           testId="new-game-queen"
         />
         <DifficultyChoice value={difficulty} onChange={setDifficulty} />
+        <YearChoice value={year} onChange={setYear} />
         <div className={styles.actions}>
           <button
             type="submit"
@@ -167,6 +171,31 @@ function DifficultyChoice(props: {
         </label>
       ))}
       <p className={styles.hint}>{t('newGame.difficultyHint')}</p>
+    </fieldset>
+  );
+}
+
+/** The garden year or the real calendar (M4-01), each with what it means. */
+function YearChoice(props: { value: CalendarMode; onChange: (year: CalendarMode) => void }) {
+  const name = useId();
+  return (
+    <fieldset className={styles.modes}>
+      <legend className={styles.label}>{t('newGame.year')}</legend>
+      {CALENDAR_MODES.map((mode) => (
+        <label key={mode} className={styles.mode} data-chosen={props.value === mode}>
+          <input
+            type="radio"
+            name={name}
+            checked={props.value === mode}
+            onChange={() => props.onChange(mode)}
+            data-testid={`new-game-year-${mode}`}
+          />
+          <span>
+            <strong>{t(`newGame.yearName.${mode}`)}</strong>
+            <span className={styles.about}>{t(`newGame.yearAbout.${mode}`)}</span>
+          </span>
+        </label>
+      ))}
     </fieldset>
   );
 }

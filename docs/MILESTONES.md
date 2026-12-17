@@ -1,6 +1,6 @@
 # Hangyavilág – ütemterv az MVP-ig
 
-2026-12-12, a szabadtéri irányhoz igazítva 2026-12-13, az M2-02b és az ADR-0034 lépései beszúrva 2026-12-14, az ADR-0040 lépései 2026-12-15, az MS mérföldkő (ADR-0060) 2026-12-16, a Hangyaév-átrendezés (ADR-0074) 2026-12-17; az állapot frissítve 2026-12-17
+2026-12-12, a szabadtéri irányhoz igazítva 2026-12-13, az M2-02b és az ADR-0034 lépései beszúrva 2026-12-14, az ADR-0040 lépései 2026-12-15, az MS mérföldkő (ADR-0060) 2026-12-16, a Hangyaév-átrendezés (ADR-0074) 2026-12-17; az M4-01 kettébontva 2026-12-17; az állapot frissítve 2026-12-17
 
 Minden lépés egy ülésnyi munka, a végén kipróbálható állapottal. A sorrend kockázat-első:
 
@@ -15,7 +15,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 
 ## Hol tartunk
 
-**68 lépés kész a 101-ből, 33 van hátra az MVP-ig.** A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
+**69 lépés kész a 102-ből, 33 van hátra az MVP-ig.** A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
 
 | Mérföldkő | Kész | Hátra | Állapot |
 | --- | --- | --- | --- |
@@ -24,14 +24,14 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 | [M2 Kolónia, idő, fejlődés](#m2--kolónia-idő-fejlődés) | 21 | 0 | kész |
 | [M3 Ásó kolónia](#m3--ásó-kolónia) | 9 | 0 | kész |
 | [MS Stratégia](#ms--stratégia) | 16 | 19 | az M5-01b után folytatódik |
-| [M4 Évszakok és alapítás](#m4--évszakok-és-alapítás) | 0 | 7 | **következik**, az MS-02 előtt |
+| [M4 Évszakok és alapítás](#m4--évszakok-és-alapítás) | 1 | 7 | **folyamatban**, az MS-02 előtt |
 | [M5 Hang, PWA, csiszolás → MVP](#m5--hang-pwa-csiszolás--mvp) | 0 | 6 | az M5-01 és az M5-01b az M4 után; a többi az utolsó |
 
 ### A hátralévő út, a készítés sorrendjében
 
 | # | Szakasz | Lépések | Mit ad a játékhoz |
 | --- | --- | --- | --- |
-| 1 | M4 **(következik)** | M4-01 – M4-06 | évszakok és évszakos színek, telelés, téli tennivalók, penész és karantén, kezdés a dátum szerint, bevezető |
+| 1 | M4 **(folyamatban)** | M4-01b – M4-06 | évszakos színek, telelés, téli tennivalók, penész és karantén, kezdés a dátum szerint, bevezető |
 | 2 | Hangyaév | M4-07 | évszakcélok, évszakzáró kártya, év-album és tavaszi terv |
 | 3 | Hang és visszajelzések | M5-01, M5-01b | zene, kerti és eseményhangok, mikroanimációk |
 | 4 | MS: Nagyobb kert | MS-02, MS-03 | mérés, majd nagyobb kertfolt |
@@ -743,11 +743,16 @@ A sorrend 2026-12-16-án változott ([ADR-0063](adr/0063-gyulekezo-a-szabad-hang
 
 Az [ADR-0060](adr/0060-strategiai-irany-a-kert-mint-ellenfel.md) óta a kerti év az alapértelmezés, a valós naptár választható; a bejárat lezárása az MS-07-ben elkészült. A 2026-12-17-i átrendezés óta [ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md) az M4 az M3 maradéka után, az MS-07b és az MS-02 között készül, és egy hetedik lépést kap (Hangyaév). A bevezető (M4-06) így csak a meglévő rendszereket mutatja be; a később érkező MS-lépések saját naplójegyzettel mutatják be magukat. Az évszakok után minden MS-lépés elején rögzítjük, mi történik télen.
 
-- [ ] **M4-01 Naptár és évszakos látvány** · `m4-01-seasons`
-  - `Calendar.dayOfYear`, `SeasonModel` (nappalhossz, napmagasság, léghőmérséklet, évszakos súlyok), debug dátumeltolás (`&date=`), évszakos palettasorok a terepen és a növényeken, dér- és hóréteg, havazás; az évszak hat az időjárás és az élelem esélyeire.
+- [x] **M4-01 Naptár és évszakok** · `m4-01-seasons`
+  - `Calendar.dayOfYear`, `SeasonModel` (nappalhossz, napmagasság, léghőmérséklet, évszakos súlyok), debug dátumeltolás (`&date=`); az évszak hat az időjárás és az élelem esélyeire; a havazás mint időjárás.
+  - Kerti év ([ADR-0034](adr/0034-fejlesztesek-megfigyelesek-es-kerti-ev.md)): az új játék párbeszédében választható a kerti év (alapértelmezés az [ADR-0060](adr/0060-strategiai-irany-a-kert-mint-ellenfel.md) óta) vagy a valós naptár. A választás játékonként rögzített (`config`); csak az évszak gyorsul, a napszak és a fiókák tempója nem. Az évszak a fali időből számolódik, így élőben és távollétben ugyanaz.
+  - A tulajdonos döntései (2026-12-17): egy évszak 10 valós nap; kezdés nyár elején; kerti évben a nap a kerti évszak szerint kel; a régi mentések kerti évet kapnak nyár elejétől; a lépés két részre bomlik (modell, aztán látvány); a hó új időjárás, a havazás; a HUD-on évszakszakasz és fok; az élelem „élethű, de sosem unalmas”.
+  - Kipróbálás: a debug panelen télre állítod a dátumot, és rövidebb a nappal, hideg van, többnyire borult vagy havas az idő, és kevesebb az élelem.
+  - **Eredmény** ([ADR-0078](adr/0078-naptar-evszakok-es-kerti-ev.md), 43-as séma): `SeasonClock` a játékos naptára fölött; évszakos átmenettáblák a `WeatherChain`-ben, havazással; évszakos élelem; léghőmérséklet a HUD-on; „Évszakok” választás az új játékban; a debug panel „Évszak” csoportja, `&date=` és `&year=real`; a krónika feljegyzi a havazást. A látvány az M4-01b.
+- [ ] **M4-01b Évszakos látvány** · `m4-01b-season-looks`
+  - Évszakos palettasorok a terepen és a növényeken, dér- és hóréteg, hulló hó havazáskor.
   - Évszakos színek [ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md): évszakonkénti színszűrő (tavasz friss zöld, nyár meleg arany, ősz rozsda, tél kékes-szürke) és aranyóra reggel és este; a mélységélesség és a többi utóeffekt az M10-ben marad.
-  - Kerti év ([ADR-0034](adr/0034-fejlesztesek-megfigyelesek-es-kerti-ev.md)): az új játék párbeszédében választható a kerti év (alapértelmezés az [ADR-0060](adr/0060-strategiai-irany-a-kert-mint-ellenfel.md) óta), ahol egy évszak kb. 1–2 valós hét, vagy a valós naptár. A választás játékonként rögzített (`config`); csak az évszak gyorsul, a napszak és a fiókák tempója nem. Az évszak a fali időből számolódik, így élőben és távollétben ugyanaz.
-  - Kipróbálás: a debug panelen átállítod a dátumot, és a kert ősszel sárgul, télen havas; egy kerti éves játékban gyorsítva átmegy az évszakokon.
+  - Kipróbálás: a debug panelen átállítod a dátumot, és a kert ősszel sárgul, télen havas; havazáskor hull a hó.
 - [ ] **M4-02 Hőmérséklet és telelés** · `m4-02-overwintering`
   - `SoilTemperature` (mélység szerint csillapodó hőhullám), `ThermalResponse`; hidegben lassuló, küszöb alatt pihenő hangyák, megálló fiókafejlődés és petézés, csökkenő fogyasztás; a hangyák a melegebb mélységbe húzódnak; a levéltetvek tojásként telelnek.
   - Elfogadás: a szabályok lépésméret-függetlenek; egy szimulált tél forgatókönyvtesztje a várt fogyasztást adja.

@@ -59,6 +59,8 @@ export type Command =
    * light and the ants; null lets the real time of day back.
    */
   | { readonly type: 'DebugSetTimeOfDay'; readonly minute: number | null }
+  /** Debug (M4-01): shifts the date to a day of the year (0 for 1 January), or back with null. */
+  | { readonly type: 'DebugSetDate'; readonly dayOfYear: number | null }
   /** The player's setting (M1-12): whether the ants' behaviour follows the time of day. */
   | { readonly type: 'SetFollowDay'; readonly follow: boolean }
   /**

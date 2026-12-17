@@ -19,8 +19,8 @@ const RAYS =
 const CLOUD = 'M4.2 12.4h7.4a2.6 2.6 0 0 0 .2-5.2 3.6 3.6 0 0 0-6.9-.7 2.9 2.9 0 0 0-.7 5.9Z';
 
 /**
- * The weather's ink drawing (M1-09): sun, cloud, rain, a cracked dry sun, a hot sun. Drawn
- * in the current colour.
+ * The weather's ink drawing (M1-09): sun, cloud, rain, a cracked dry sun, a hot sun, and a
+ * cloud with snowflakes (M4-01). Drawn in the current colour.
  */
 export function WeatherIcon({ kind, size = 16 }: WeatherIconProps) {
   return (
@@ -43,6 +43,12 @@ export function WeatherIcon({ kind, size = 16 }: WeatherIconProps) {
           <circle cx="8" cy="6" r="2.6" />
           <path d="M8 1v.8M3 6h.8M12.2 6h.8M4.5 2.5l.6.6M11.5 2.5l-.6.6" />
           <path d="M1.5 12.5h13M5 12.5l1 1.6M9.5 12.5l-.8 1.8M12 12.5l1 1.2" />
+        </g>
+      )}
+      {kind === 'snow' && (
+        <g {...STROKE}>
+          <path d="M4.2 9.4h7.4a2.6 2.6 0 0 0 .2-5.2 3.6 3.6 0 0 0-6.9-.7 2.9 2.9 0 0 0-.7 5.9Z" />
+          <path d="M5 11.4v2.2M3.9 12.5h2.2M11 11.4v2.2M9.9 12.5h2.2M8 13v1.6" />
         </g>
       )}
       {kind === 'heat' && (
