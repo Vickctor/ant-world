@@ -37,7 +37,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0031](0031-fiokak-es-petezes.md) | Fiókák kohorszokban, petézés sok tényezőből, hőfüggő fejlődés | Elfogadva (M2-01) |
 | [0032](0032-dajkalas-es-munkamegosztas.md) | Dajkálás a korgörbék szerint, fiókák két kamrában, áthordás a nedvesség szerint | Elfogadva (M2-02); a dajkák számát módosította: ADR-0046 |
 | [0033](0033-tavollet-szaballyal-meretkorlat-es-a-hurok-maradeka.md) | Távollét szabállyal, ahol lehet; méretkorlát; a hurok maradéka a mentésben | Elfogadva (M2-02b) |
-| [0034](0034-fejlesztesek-megfigyelesek-es-kerti-ev.md) | Valósághű fejlesztések, megfigyelések, döntési jegyzetek, életrajz és kerti év | Elfogadva (részben felülírja: 0060) |
+| [0034](0034-fejlesztesek-megfigyelesek-es-kerti-ev.md) | Valósághű fejlesztések, megfigyelések, döntési jegyzetek, életrajz és kerti év | Elfogadva (részben felülírja: 0060, 0074) |
 | [0035](0035-nehezseg-elhullas-tetemek-es-uj-jatek.md) | Nehézség adatként, elhullás szabályokkal, tetemek, búcsú, életrajz és új játék | Elfogadva (M2-03) |
 | [0036](0036-mentesek-napi-masolat-es-helyreallitas.md) | Mentések: napi másolat, csere előtti állapot, helyreállító oldal, export és import, tartós tárhely | Elfogadva (M2-04) |
 | [0037](0037-tavollet-visszajatszas-es-atereszto-munka.md) | Távollét: rövid résnél élő visszajátszás, hosszúnál áteresztő munka fajtánként becsült útidővel | Elfogadva (M2-05) |
@@ -63,7 +63,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0057](0057-tetuistallo-es-napkamra.md) | Tetűistálló és napkamra: az eső lemossa a tetvek egy részét, a burok véd; a bábok a lapos kő alatt gyorsabban fejlődnek | Elfogadva (M3-02b) |
 | [0058](0058-kozzetetel-github-pagesen.md) | Közzététel GitHub Pagesen: a `main` zöld CI-ja után magától, visszaállás helyett javított verzióval | Elfogadva |
 | [0059](0059-javaslat-uj-kamrara.md) | Hírsor javasol új kamrát, ha a fiókák vagy az élelem helye elfogy; a helyet a játékos választja | Elfogadva (M3-02d) |
-| [0060](0060-strategiai-irany-a-kert-mint-ellenfel.md) | Stratégiai irány: a kert az ellenfél, közvetlenebb parancsok, gyorsítható idő, vadászat és pókok, felszíni építés, feltételes nászrepülés mint győzelem | Elfogadva (részben felülírja: 0063; pontosítja: 0064) |
+| [0060](0060-strategiai-irany-a-kert-mint-ellenfel.md) | Stratégiai irány: a kert az ellenfél, közvetlenebb parancsok, gyorsítható idő, vadászat és pókok, felszíni építés, feltételes nászrepülés mint győzelem | Elfogadva (részben felülírja: 0063, 0074; pontosítja: 0064) |
 | [0061](0061-sebesseg-szunet-es-a-kert-oraja.md) | Szünet, 1×, 5×, 20×: a kert saját órája előrefut vagy áll, a játék magától lassít | Elfogadva (MS-01) |
 | [0062](0062-munkamegosztas-egesz-hangyakkal.md) | Munkamegosztás egész hangyákkal: a szabad hangyákból osztasz be, a többi munka nem változik, az újak az arányt követik (séma 29) | Elfogadva (MS-01b) |
 | [0063](0063-gyulekezo-a-szabad-hangyakbol.md) | Gyülekező a szabad hangyákból, pontos létszámmal, legfeljebb egy kerti óráig; a vadászat előre kerül (séma 30) | Elfogadva (MS-05); az egyórás gyülekezőt felülírja: 0064 |
@@ -77,6 +77,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0071](0071-orseg-es-orhelyek.md) | Őrség és őrhelyek: közös létszám egyenlően elosztva, 8 őr elűzi a pókot, a kevesebb hazaüzen; osztagba hívhatók (séma 38) | Elfogadva (MS-10) |
 | [0072](0072-ellenfelek-jelolese-es-eselye.md) | Az ellenfelek nehézsége rágókkal és becenévvel, kattintásra; az osztag esélye rámutatva; támadás a rovar kártyájáról, a harc szakaszai az osztag kártyáján | Elfogadva (MS-09b) |
 | [0073](0073-bejarat-lezarasa-es-beazo-eso.md) | A bejárat lezárása (hazahívás, tömés, nyitás, magától eső után egy órával); a nyitott bejáraton befolyó esővíz eláztatja a sekély kamrát, és a fiókák megfulladnak; a pók a nyitott, őrizetlen bejáratnál is vadászik | Elfogadva (MS-07) |
+| [0074](0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md) | Hangyaév: az M3 maradéka, az M4 és a hang az MS-07b után; évszakcélok és év-album; a nászrepülés nyárhoz kötve, évente 1–3 csillaggal; kert-mesélő; levéltetű-minőség; katica, Lasius umbratus és határháború az M6-ban | Elfogadva (az elemzés irányai) |
 
 ## Sablon
 
