@@ -1,25 +1,19 @@
 import { UPGRADE_BALANCE } from '@content/balance/upgrades';
-import type { WeatherKind } from '../climate/Weather';
 import { STAGE_LARVA, STAGE_PUPA } from '../colony/Brood';
 import type { Hatchery } from '../colony/Hatchery';
 import type { Resource } from '../colony/Stores';
 import { type BioMs, MS_PER_DAY, mg } from '../core/units';
 import type { SunChamber } from '../nest/SunChamber';
 import type { SpeciesProfile } from '../species/SpeciesProfile';
-import { nestTemperature } from './nestTemperature';
+import { chamberTemperature } from './chamberTemperature';
 import type { Rule, RuleContext } from './Rule';
-
-/** What the young's development answers to (content/balance/brood.ts). */
-export interface DevelopmentBalance {
-  readonly nestTempC: Readonly<Record<WeatherKind, number>>;
-}
 
 /** The larvae eat these; eggs and pupae nothing. */
 const LARVA_FOOD: readonly Resource[] = ['protein', 'sugar'];
 
 /** How the larvae fared in the last run (the debug panel shows it). */
 export interface DevelopmentReport {
-  /** The brood chamber's warmth, relative to the species' reference temperature. */
+  /** The queen's chamber's warmth, relative to the species' reference temperature. */
   warmth: number;
   /** The share of their food the larvae got, 0 … 1. */
   fed: number;
@@ -27,8 +21,9 @@ export interface DevelopmentReport {
 
 /**
  * The young grow (M2-01, ADR-0031): every cohort goes through its stage in the species' days
- * at the reference temperature, faster or slower with its chamber's warmth (the sun chamber is
- * warmer, M3-02b). The larvae
+ * at the reference temperature, faster or slower with its chamber's warmth: the soil's at the
+ * chamber's depth (M4-02), and the sun chamber warmer (M3-02b); below the species' lowest
+ * temperature it waits. The larvae
  * eat protein and sugar from the stores, brought by the nurses (M2-02, ADR-0032): as much of
  * their food as the nurses keep up with (`Brood.care`), and they grow only as far as they got
  * it. A larva needs the same food on its way whatever the warmth: a cold one eats as much
@@ -42,22 +37,19 @@ export interface DevelopmentReport {
 export class BroodDevelopment implements Rule {
   readonly id = 'brood';
   readonly report: DevelopmentReport = { warmth: 1, fed: 1 };
-  readonly #balance: DevelopmentBalance;
   readonly #hatchery: Hatchery;
   readonly #sun: SunChamber | null;
-  /** The warmth in the sun chamber (M3-02b), as `report.warmth`. */
-  #sunWarmth = 1;
   /** From this moisture on a chamber is waterlogged, and its young do not grow (MS-07). */
   readonly #soakedFrom: number;
   #zoneMoisture: Float64Array | null = null;
+  /** The run's context, for the chambers' warmth. */
+  #context: RuleContext | null = null;
 
   constructor(
-    balance: DevelopmentBalance,
     hatchery: Hatchery,
     sun: SunChamber | null = null,
     soakedFrom = Number.POSITIVE_INFINITY,
   ) {
-    this.#balance = balance;
     this.#hatchery = hatchery;
     this.#sun = sun;
     this.#soakedFrom = soakedFrom;
@@ -65,32 +57,34 @@ export class BroodDevelopment implements Rule {
 
   apply(context: RuleContext, dtBio: BioMs): void {
     if (dtBio <= 0) return;
-    const { colony, species, climate } = context;
+    const { colony, climate } = context;
     const { brood } = colony;
     const days = dtBio / MS_PER_DAY;
-    const tempC = nestTemperature(climate, this.#balance.nestTempC, species);
-    const warmth = species.thermalRate(tempC);
-    const sun = this.#sun;
-    const warmer = sun && climate ? sun.warmerC(sun.zone, climate.weather) : 0;
-    this.#sunWarmth = warmer > 0 ? species.thermalRate(tempC + warmer) : warmth;
+    this.#context = context;
     this.#zoneMoisture = climate?.zoneMoisture ?? null;
+    const warmth = this.#warmthOf(colony.queen?.chamber ?? 0);
     this.report.warmth = warmth;
     this.report.fed = 1;
-    if (!(warmth > 0) || brood.size === 0) return;
+    if (brood.size === 0) return;
     const fed = this.#feed(context, days, warmth);
     this.report.fed = fed;
     for (let k = 0; k < brood.size; ) {
-      if (!this.#grow(context, k, days, this.#warmthOf(brood.zoneAt(k), warmth), fed)) k++;
+      if (!this.#grow(context, k, days, this.#warmthOf(brood.zoneAt(k)), fed)) k++;
     }
   }
 
   /**
-   * The warmth of chamber `zone`: the nest's, or the sun chamber's own (M3-02b); none in a
-   * waterlogged one (MS-07).
+   * The warmth of chamber `zone`: the soil's at its depth (M4-02), the sun chamber warmer
+   * (M3-02b); none in a waterlogged one (MS-07).
    */
-  #warmthOf(zone: number, nest: number): number {
+  #warmthOf(zone: number): number {
     if ((this.#zoneMoisture?.[zone] ?? 0) >= this.#soakedFrom) return 0;
-    return this.#sun !== null && zone === this.#sun.zone ? this.#sunWarmth : nest;
+    const context = this.#context;
+    if (!context) return 1;
+    const { climate, species } = context;
+    const sun = this.#sun;
+    const warmer = sun && climate ? sun.warmerC(zone, climate.weather) : 0;
+    return species.thermalRate(chamberTemperature(climate, zone, species) + warmer);
   }
 
   /**
@@ -110,7 +104,7 @@ export class BroodDevelopment implements Rule {
           brood.stageAt(k),
           brood.progressAt(k),
           days,
-          this.#warmthOf(brood.zoneAt(k), warmth),
+          this.#warmthOf(brood.zoneAt(k)),
         );
     }
     let fed = 1;

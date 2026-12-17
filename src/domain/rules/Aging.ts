@@ -23,7 +23,8 @@ export function lifespanLuck(seed: number, antId: number): number {
 /**
  * Old age (M2-03, ADR-0035). Every ant has its own lifespan on the species' curve; it is
  * measured against the ant's worn age: its age, and extra days for the time it spent outside
- * the nest, so foragers die sooner than the workers that stay in. An ant past it dies (the
+ * the nest, so foragers die sooner than the workers that stay in, less the time the cold
+ * spared it (M4-02: a wintering ant ages at the colony's `appetite`). An ant past it dies (the
  * work lays its body where it stood), or, where nobody dies (kid mode), sets out to leave the
  * garden. The queen dies of age only where the difficulty lets her, and the workers the
  * difficulty spares hold on.
@@ -45,17 +46,17 @@ export class Aging implements Rule {
     return context.species.lifespanDays(ant.caste, lifespanLuck(this.#seed, ant.id));
   }
 
-  apply(context: RuleContext, _dtBio: BioMs): void {
-    const { colony, species, difficulty } = context;
+  apply(context: RuleContext, dtBio: BioMs): void {
+    const { colony, difficulty } = context;
     const ants = colony.population.agents;
+    // In the cold they age slower (M4-02): the time spared, at the colony's pace this step.
+    const spared = dtBio > 0 ? dtBio * (1 - colony.appetite) : 0;
     // Backwards: an ant that dies leaves the list.
     for (let k = ants.length - 1; k >= 0; k--) {
       const ant = ants[k];
       if (!ant || ant.leaving) continue;
-      if (ant.caste === 'queen' && !difficulty.queenDies) continue;
-      const worn =
-        (ant.ageAt(context.bioMs) + species.outsideWear * ant.life.outsideMs) / MS_PER_DAY;
-      if (worn < this.lifespanOf(context, ant)) continue;
+      ant.life.chillMs += spared;
+      if (!this.#worn(context, ant)) continue;
       if (ant.caste === 'worker' && difficulty.spares(staying(ants))) continue;
       if (difficulty.oldAge === 'farewell') ant.takeLeave();
       else
@@ -67,6 +68,14 @@ export class Aging implements Rule {
           context.events,
         );
     }
+  }
+
+  /** Whether `ant` has worn its lifespan out (the queen only where she can die of it). */
+  #worn(context: RuleContext, ant: Ant): boolean {
+    if (ant.caste === 'queen' && !context.difficulty.queenDies) return false;
+    const { outsideMs, chillMs } = ant.life;
+    const wornMs = ant.ageAt(context.bioMs) + context.species.outsideWear * outsideMs - chillMs;
+    return wornMs / MS_PER_DAY >= this.lifespanOf(context, ant);
   }
 }
 

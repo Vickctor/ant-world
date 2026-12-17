@@ -19,6 +19,7 @@ import { V39_TO_V40 } from '@infrastructure/persistence/migrations/v39ToV40';
 import { V40_TO_V41 } from '@infrastructure/persistence/migrations/v40ToV41';
 import { V41_TO_V42 } from '@infrastructure/persistence/migrations/v41ToV42';
 import { V42_TO_V43 } from '@infrastructure/persistence/migrations/v42ToV43';
+import { V44_TO_V45 } from '@infrastructure/persistence/migrations/v44ToV45';
 import { describe, expect, it } from 'vitest';
 import { runSteps, sampleSave, saveTestSimulation } from '../../../support/saveFixtures';
 import { MATERIALS } from '../../../support/soilFixtures';
@@ -72,8 +73,9 @@ function asVersion13(save: SaveGame): unknown {
   });
 }
 
-/** The upgrades' later additions (M2-08b, M3-02b). */
-const lastSteps = (raw: unknown) =>
+/** The upgrades' later additions (M2-08b, M3-02b), and the cold (M4-02). */
+const lastSteps = (raw: unknown) => V44_TO_V45.migrate(lastButOne(raw));
+const lastButOne = (raw: unknown) =>
   V42_TO_V43.migrate(
     V41_TO_V42.migrate(
       V40_TO_V41.migrate(
@@ -82,9 +84,9 @@ const lastSteps = (raw: unknown) =>
     ),
   );
 /** The hardship as schema 14 wrote it: before schema 39 (MS-07) nobody drowned. */
-const { drowned: _, ...V14_HARDSHIP } = NO_HARDSHIP;
+const { drowned: _, chilled: _chilled, ...V14_HARDSHIP } = NO_HARDSHIP;
 /** The life story as schema 14 wrote it: before schema 41 (M3-03) nobody counted pellets. */
-const { pellets: _pellets, ...V14_LIFE } = NEW_LIFE;
+const { pellets: _pellets, chillMs: _chillMs, ...V14_LIFE } = NEW_LIFE;
 
 describe('V13_TO_V14', () => {
   it('is the step from version 13 to 14, and part of the chain', () => {

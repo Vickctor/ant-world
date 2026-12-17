@@ -319,7 +319,7 @@ function progressOf(expected: Expected): unknown {
 }
 
 /** A life story; before schema 41 (M3-03) nobody counted pellets. */
-const withPellets = (life: unknown): unknown => ({ pellets: 0, ...(life as object) });
+const withPellets = (life: unknown): unknown => ({ pellets: 0, chillMs: 0, ...(life as object) });
 
 /** An ant's life story before anything went into it (the 13 → 14 migration gives it). */
 const NEW_LIFE = {
@@ -329,6 +329,8 @@ const NEW_LIFE = {
   cleanings: 0,
   pellets: 0,
   outsideMs: 0,
+  // Before schema 45 (M4-02) the cold spared nobody.
+  chillMs: 0,
   firstOutAt: null,
   firstLoadAt: null,
   firstMilkingAt: null,
@@ -341,6 +343,7 @@ const NO_HARDSHIP = {
   thirstDeaths: 0,
   broodMeals: 0,
   drowned: 0,
+  chilled: 0,
 };
 
 function sum(values: readonly number[]): number {

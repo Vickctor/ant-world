@@ -6,13 +6,6 @@ export const BROOD_BALANCE = {
   /** The eggs a queen lays within this many biological hours share a cohort. */
   batchHours: 24,
   /**
-   * The brood chamber's temperature (°C) by the weather, until the soil's own temperature
-   * arrives with the seasons (M4): a summer nest about 10 cm down, a day's mean. Without a
-   * garden the species' reference temperature.
-   */
-  // Snow (M4-01): the weather's own share; the cold of the soil comes with M4-02.
-  nestTempC: { clear: 23, overcast: 21, rain: 19, drought: 25, heat: 28, snow: 17 },
-  /**
    * What holds the queen's laying back (the owner's choice: protein and everything else, as in
    * life). A factor is 1 from `fullAt` up and falls evenly to `floor` at an empty meter.
    * M2-09 (ADR-0050): protein holds her back from 80, so she lays less before the store is

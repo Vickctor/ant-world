@@ -41,7 +41,7 @@ export function dayInfo(day: Simulation['day']): DayInfo | null {
 /** The clocks' answers: the tempo, the time of day (M1-12) and the year (M4-01). */
 export function clockAnswer(
   type: 'Time' | 'Day' | 'Season',
-  sim: Pick<Simulation, 'clock' | 'time' | 'day' | 'season' | 'weather'>,
+  sim: Pick<Simulation, 'clock' | 'time' | 'day' | 'season' | 'weather' | 'colony' | 'zones'>,
 ): TimeInfo | DayInfo | SeasonInfo | null {
   if (type === 'Time') return timeInfo(sim);
   return type === 'Day' ? dayInfo(sim.day) : seasonInfo(sim);

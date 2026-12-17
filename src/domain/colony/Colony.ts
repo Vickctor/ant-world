@@ -56,6 +56,11 @@ export class Colony implements Hashable {
    * work it out from the split at the start of every step (`RestingCount`).
    */
   restingWorkers = 0;
+  /**
+   * The share of a summer's food the colony burns now, and the pace its ants age at (M4-02):
+   * the rules set it each run for the warmest chamber's temperature; not saved.
+   */
+  appetite = 1;
 
   constructor(
     population: Population,

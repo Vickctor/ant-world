@@ -27,7 +27,11 @@ export function spiderSystem(
     lone: new LoneAnts(work.labor, entrance, PREY_BALANCE.ground.entranceClearMm, SPIDER_BALANCE),
     bite: new SpiderBite(difficulty, SPIDER_BALANCE.scaredMs),
     days: walks.days,
-    shelter: new Shelter(WEATHER_BALANCE.shelter, new DirectiveLens(NOTES_BALANCE.shift)),
+    shelter: new Shelter(
+      WEATHER_BALANCE.shelter,
+      new DirectiveLens(NOTES_BALANCE.shift),
+      world.weather,
+    ),
     difficulty,
     balance: SPIDER_BALANCE,
     entrance,

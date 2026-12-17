@@ -28,6 +28,14 @@ describe('Metabolism', () => {
     expect(colony.stores.amount('protein')).toBeCloseTo(100 - use.protein / 4, 9);
   });
 
+  it('takes the colony’s cold share in the cold (M4-02)', () => {
+    const colony = colonyWith(100, 100);
+    const use = dailyUse(colony);
+    colony.appetite = 0.15;
+    new Metabolism().apply(ruleContext(colony), bioMs(MS_PER_DAY));
+    expect(colony.stores.amount('sugar')).toBeCloseTo(100 - use.sugar * 0.15, 9);
+  });
+
   it('gives the queen more than a worker', () => {
     for (const resource of ['sugar', 'protein'] as const) {
       expect(SPECIES.dailyNeed('queen', resource)).toBeGreaterThan(

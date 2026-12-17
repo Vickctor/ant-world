@@ -333,6 +333,7 @@ describe('the colony’s losses in the save (schema 14)', () => {
       thirstDeaths: 0.75,
       broodMeals: 0.625,
       drowned: 0,
+      chilled: 0,
     });
     const ant = (id: number) => colony.ants.find((saved) => saved.id === id);
     expect(ant(knownDeadId)).toBeUndefined();

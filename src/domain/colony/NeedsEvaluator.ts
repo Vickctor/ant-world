@@ -142,7 +142,8 @@ export class NeedsEvaluator {
       kind,
       colony.restingWorkers,
     );
-    const dailyMg = use * this.#useScale;
+    // What it burns in the cold now (M4-02): the stores last longer.
+    const dailyMg = use * this.#useScale * colony.appetite;
     const storeMg = colony.stores.amount(kind);
     const bioDaysLeft = dailyMg > 0 ? storeMg / dailyMg : Number.POSITIVE_INFINITY;
     return { level, status: this.#status(level), storeMg, dailyMg, bioDaysLeft, moisture: null };

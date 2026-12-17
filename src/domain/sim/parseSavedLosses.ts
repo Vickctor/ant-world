@@ -43,6 +43,7 @@ export function parseLife(raw: unknown, path: string): SavedLife {
     cleanings: life.cleanings as number,
     pellets: life.pellets as number,
     outsideMs: nonNegative(life.outsideMs, `${path}.outsideMs`),
+    chillMs: nonNegative(life.chillMs, `${path}.chillMs`),
     firstOutAt: first('firstOutAt'),
     firstLoadAt: first('firstLoadAt'),
     firstMilkingAt: first('firstMilkingAt'),
@@ -65,6 +66,7 @@ export function parseHardship(raw: unknown): SavedHardship {
     thirstDeaths: credit('thirstDeaths'),
     broodMeals: credit('broodMeals'),
     drowned: credit('drowned'),
+    chilled: credit('chilled'),
   };
 }
 

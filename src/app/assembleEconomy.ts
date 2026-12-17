@@ -1,4 +1,5 @@
 import { BROOD_BALANCE } from '@content/balance/brood';
+import { COLD_BALANCE } from '@content/balance/cold';
 import { ENTRANCE_BALANCE } from '@content/balance/entrance';
 import { LABOR_BALANCE } from '@content/balance/labor';
 import { MORTALITY_BALANCE } from '@content/balance/mortality';
@@ -17,6 +18,7 @@ import { DirectiveLens } from '@domain/notes/DirectiveLens';
 import { ProjectWork } from '@domain/projects/ProjectWork';
 import { SurplusLedger } from '@domain/projects/SurplusLedger';
 import { Aging } from '@domain/rules/Aging';
+import { BroodChill } from '@domain/rules/BroodChill';
 import { BroodDevelopment } from '@domain/rules/BroodDevelopment';
 import { BroodSiting } from '@domain/rules/BroodSiting';
 import { CorpseDecay } from '@domain/rules/CorpseDecay';
@@ -39,7 +41,7 @@ export function broodDevelopment(world: RestoredWorld, state: SimState): BroodDe
   const names = new NameGenerator(ANT_NAMES_HU, state.rng.stream('names'));
   const hatchery = new ColonyHatchery(names, world.capacity);
   const soakedFrom = ENTRANCE_BALANCE.soaked.from;
-  return new BroodDevelopment(BROOD_BALANCE, hatchery, new SunChamber(world.zones), soakedFrom);
+  return new BroodDevelopment(hatchery, new SunChamber(world.zones), soakedFrom);
 }
 
 /** The rules of the colony's ledger, in their order (docs/ARCHITECTURE.md "Szabályok"). */
@@ -76,12 +78,16 @@ export function economy(
       new CorpseDecay(MORTALITY_BALANCE),
       // Rain that ran in at the open entrance drowns the young of a waterlogged chamber (MS-07).
       new Waterlogging(ENTRANCE_BALANCE.soaked),
+      // The cold kills eggs and pupae where the mode lets it (M4-02).
+      new BroodChill(COLD_BALANCE.brood),
     ],
     world.species,
     world.difficulty,
     world.moistureRules,
     // The resting reserve eats less (M2-07g): counted from the split the colony works to.
     new ReserveCount(new DirectiveLens(NOTES_BALANCE.shift), new WorkShares(LABOR_BALANCE.crew)),
+    // In the cold the colony burns less, by its warmest chamber (M4-02).
+    { chambers: world.warmth, cold: COLD_BALANCE },
   );
 }
 

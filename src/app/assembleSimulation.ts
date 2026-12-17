@@ -253,7 +253,7 @@ function gameSystems(
     shift,
     ...entranceSystems(world, work, inputs.prey.motion),
     // The squads that are over end, and the trails fade, before the work reads them.
-    ...freeAntSystems(world.species, outdoorShelter()),
+    ...freeAntSystems(world.species, outdoorShelter(world)),
     // The hunts before the work: an ant lost in one frees its slot in the same tick (MS-09); so
     // does one the spider catches (MS-11).
     inputs.prey.hunting,
@@ -283,9 +283,13 @@ function climateSystem(world: SimulationInputs['world']): ClimateSystem {
   return new ClimateSystem(chain, WEATHER_BALANCE, moistureRules, MOISTURE_BALANCE, air);
 }
 
-/** What keeps the guards in: what keeps everyone in. */
-function outdoorShelter(): Shelter {
-  return new Shelter(WEATHER_BALANCE.shelter, new DirectiveLens(NOTES_BALANCE.shift));
+/** What keeps the guards in: what keeps everyone in, the cold too (M4-02). */
+function outdoorShelter(world: RestoredWorld): Shelter {
+  return new Shelter(
+    WEATHER_BALANCE.shelter,
+    new DirectiveLens(NOTES_BALANCE.shift),
+    world.weather,
+  );
 }
 
 /** The time of day, set for the first step. */

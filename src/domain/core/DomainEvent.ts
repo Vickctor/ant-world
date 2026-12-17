@@ -103,6 +103,8 @@ export type DomainEvent =
   | { readonly type: 'BroodRescueEnded' }
   /** Young ants drowned in a waterlogged chamber (MS-07). */
   | { readonly type: 'BroodDrowned'; readonly count: number }
+  /** Eggs and pupae died in a chamber too cold for them (M4-02, realistic mode). */
+  | { readonly type: 'BroodChilled'; readonly count: number }
   /** A place the player marked has been dug out (M3-01): a chamber's purpose, or null (M3-03). */
   | { readonly type: 'DigMarkDone'; readonly purpose: ChamberPurpose | null }
   /** A scout brought home honeydew from a plant's aphids: the colony tends them (M1-07). */

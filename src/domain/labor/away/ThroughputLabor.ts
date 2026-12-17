@@ -1,4 +1,3 @@
-import type { SnowBalance } from '../../climate/SnowCover';
 import type { WeatherKind } from '../../climate/Weather';
 import type { LifeDeed } from '../../colony/AntLife';
 import type { Colony } from '../../colony/Colony';
@@ -12,8 +11,9 @@ import type { CrewPlan } from '../CrewPlan';
 import { hasDigWork } from '../digWork';
 import { helpOf } from '../helpOf';
 import type { LaborAllocator } from '../LaborAllocator';
-import { type DirectiveView, outdoorPace, type Pacer } from '../LaborSystems';
+import type { DirectiveView, Pacer } from '../LaborSystems';
 import type { LaborWorld } from '../laborWorld';
+import type { WeatherPace } from '../WeatherPace';
 import type { WorkShares } from '../WorkShares';
 import { AwayCrew } from './AwayCrew';
 import type { AwayDiscovery } from './AwayDiscovery';
@@ -35,8 +35,11 @@ export interface ThroughputParts {
   readonly shelter: readonly WeatherKind[];
   /** How fast the hungry or thirsty ants walk (M2-03). */
   readonly pacer: Pacer | null;
-  /** Snow on the ground slows the trips outside (M4-01b); none where not given. */
-  readonly snow?: SnowBalance | null;
+  /**
+   * The snow and the cold slow the trips outside, the cold the work in the nest, and too cold
+   * air keeps everyone in (M4-01b, M4-02); none where not given.
+   */
+  readonly weather?: WeatherPace | null;
   /** Share of their time the outside workers spend outside the nest: it wears them (M2-03). */
   readonly outsideTimeShare: number;
   /** How fast the ants walk that lay a trail (mm/s, MS-06). */
@@ -108,8 +111,10 @@ export class ThroughputLabor implements SimSystem, AphidTending {
     step.marks = marks;
     step.trails = state.trails;
     const sheltering = this.#sheltering(state);
-    step.pace = pacer ? pacer.paceOf(colony) : 1;
-    step.outdoorPace = step.pace * outdoorPace(state, this.#parts.snow ?? null);
+    const pace = pacer ? pacer.paceOf(colony) : 1;
+    const weather = this.#parts.weather ?? null;
+    step.pace = weather ? pace * weather.indoor(state) : pace;
+    step.outdoorPace = weather ? pace * weather.outdoor(state) : pace;
     if (!sheltering) {
       this.#farewells(step);
       layTrails(step, this.#parts.layingMmPerS);
@@ -139,15 +144,16 @@ export class ThroughputLabor implements SimSystem, AphidTending {
   }
 
   /**
-   * Whether nobody goes out: rain (M1-09), the midday rest (M1-12), or a decision note's
-   * answer (M2-06b).
+   * Whether nobody goes out: rain (M1-09), the midday rest (M1-12), a decision note's answer
+   * (M2-06b), or air too cold (M4-02).
    */
   #sheltering(state: SimState): boolean {
     const { weather, day } = state;
     return (
       (weather !== null && this.#parts.shelter.includes(weather.kind)) ||
       (day?.middayRest ?? false) ||
-      (this.#parts.directives?.stayIn(state) ?? false)
+      (this.#parts.directives?.stayIn(state) ?? false) ||
+      (this.#parts.weather?.tooColdOut(state) ?? false)
     );
   }
 

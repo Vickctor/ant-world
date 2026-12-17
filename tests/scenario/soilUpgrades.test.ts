@@ -168,7 +168,8 @@ describe('the sun chamber', () => {
       const chambers = () => game.port.query({ type: 'Chambers' })?.chambers ?? [];
       const sun = () => chambers().find((chamber) => chamber.sunny);
       const nest = chambers().find((chamber) => chamber.queen)?.tempC ?? 0;
-      expect((sun()?.tempC ?? 0) - nest).toBe(5);
+      // Warmer than the queen's chamber: the stone's 5 °C on the soil's at its depth (M4-02).
+      expect(sun()?.tempC ?? 0).toBeGreaterThan(nest);
       for (let k = 0; k < 2; k++) {
         game.port.send({ type: 'DebugAddBrood', stage: 'pupa', count: 10 });
       }

@@ -83,6 +83,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0077](0077-indulas-erintetlen-talajbol.md) | Indulás érintetlen talajból: akna és alapítókamra (fiókák és készlet fele-fele), az első fiókakamrát a kolónia magától ássa az esővíz elérése alatt, 10 dolgozó, több ásó a kezdő arányban, `config.nest` (séma 42), kész fészek `&nest=ready` | Elfogadva (M3-04) |
 | [0078](0078-naptar-evszakok-es-kerti-ev.md) | Naptár, évszakok és kerti év: `SeasonClock` (10 napos évszak, nyár eleji kezdés, a nap a kerti évszak szerint), léghőmérséklet, évszakos időjárás havazással és évszakos élelem, `config.calendar` és `world.season` (séma 43), debug `&date=` és `&year=real` | Elfogadva (M4-01) |
 | [0079](0079-evszakos-latvany-es-hotakaro.md) | Évszakos látvány és hótakaró: modellbeli hóvastagság (havazáskor nő, fagypont felett olvad, kint lassít; séma 44), dér hideg hajnalokon, árnyalat szerinti zöldfordítás, enyhe színszűrő és aranyóra a fényben, hulló hó, hósáv a szeletben | Elfogadva (M4-01b) |
+| [0080](0080-talajho-es-teleles.md) | Talajhő és telelés: zárt képletű, mélység szerint csillapodó talajhő, kamrahő, fejlődés és petézés a kamra hőjével, Q10-es fogyasztás és öregedés, fiókapusztulás valósághű módban, 5 °C alatt senki nem megy ki (séma 45); az M4-02b-be: legmelegebb kamra, levéltetűtojások | Elfogadva (M4-02) |
 
 ## Sablon
 

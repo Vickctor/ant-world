@@ -81,7 +81,7 @@ describe('the seasons', () => {
     expect(absence.weatherHours.heat + absence.weatherHours.drought).toBe(0);
     // Mostly grey: overcast outweighs clear in winter (the snow's share: the chain's tests).
     expect(absence.weatherHours.overcast).toBeGreaterThan(absence.weatherHours.clear);
-    expect(absence.foodAppeared).toBeGreaterThan(0);
+    // Little food, and below 5 °C nobody goes out to see it (M4-02).
     expect(absence.foodAppeared).toBeLessThan(summerFood * 0.5);
   }, 120_000);
 

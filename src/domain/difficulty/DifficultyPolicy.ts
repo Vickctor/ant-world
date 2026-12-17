@@ -36,6 +36,8 @@ export interface DifficultyData {
   readonly deathRateScale: number;
   /** Whether a hunt kills (MS-09); where not, a hurt ant goes home to rest. */
   readonly huntKills: boolean;
+  /** Whether the cold kills eggs and pupae (M4-02); where not, every stage waits for warmth. */
+  readonly coldKillsBrood: boolean;
   /** How dear the fights are, against the balance's. */
   readonly huntToll: number;
   /** Workers that hold on whatever happens, so the colony can always recover; 0: it can die out. */
@@ -67,6 +69,7 @@ export class DifficultyPolicy implements DifficultyData {
   readonly graceScale: number;
   readonly deathRateScale: number;
   readonly huntKills: boolean;
+  readonly coldKillsBrood: boolean;
   readonly huntToll: number;
   readonly lastWorkers: number;
   readonly maxAwayHours: number | null;
@@ -95,6 +98,7 @@ export class DifficultyPolicy implements DifficultyData {
     this.graceScale = data.graceScale;
     this.deathRateScale = data.deathRateScale;
     this.huntKills = data.huntKills;
+    this.coldKillsBrood = data.coldKillsBrood;
     this.huntToll = data.huntToll;
     this.lastWorkers = data.lastWorkers;
     this.maxAwayHours = data.maxAwayHours;

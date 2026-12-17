@@ -4,6 +4,7 @@ import type { BroodChambers } from '@domain/colony/BroodChambers';
 import type { Colony } from '@domain/colony/Colony';
 import type { StoreRoom } from '@domain/colony/StoreRoom';
 import { isSunZone, SUN_WARMER_C } from '@domain/nest/SunChamber';
+import type { SoilOf } from '@domain/time/Season';
 import { keepsBrood, keepsStores, type Zone } from '@domain/world/Zone';
 import type { ChamberInfo, ChamberState, ChambersInfo } from '../chamberInfo';
 
@@ -21,13 +22,16 @@ export interface ChamberParts {
   /** The nest's size, for the depth of its chambers. */
   readonly topVoxel: number;
   readonly voxelMm: number;
-  /** The chambers' temperature by the weather (°C), until the seasons come (M4). */
-  readonly tempC: Readonly<Record<WeatherKind, number>>;
+  /** The soil's temperature at a chamber's depth (M4-02), and the garden's time. */
+  readonly soil: SoilOf;
+  readonly clock: { readonly worldMs: number };
 }
 
 /** The nest's chambers, as the port answers them (M3-02c, ADR-0056). */
 export class ChamberAnswers {
   readonly #parts: ChamberParts;
+  /** The weather of the answer being made. */
+  #weather: WeatherKind | null = null;
 
   constructor(parts: ChamberParts) {
     this.#parts = parts;
@@ -39,10 +43,10 @@ export class ChamberAnswers {
     zoneMoisture: (zone: number) => number | null,
   ): ChambersInfo {
     const { zones, resting, brood, store } = this.#parts;
-    const tempC = weather ? this.#parts.tempC[weather] : null;
+    this.#weather = weather;
     const chambers = zones.map((zone) => this.#zone(zone, colony, zoneMoisture(zone.id), weather));
     resting.forEach((chamber, k) => {
-      chambers.push(this.#chamber({ ...chamber, id: -1 - k }, 'rest', null, tempC));
+      chambers.push(this.#chamber({ ...chamber, id: -1 - k }, 'rest', null));
     });
     const room = brood.capacity;
     return {
@@ -63,8 +67,7 @@ export class ChamberAnswers {
     moisture: number | null,
     weather: WeatherKind | null,
   ): ChamberInfo {
-    const tempC = weather ? this.#parts.tempC[weather] : null;
-    const base = this.#chamber(zone, zone.purpose, moisture, tempC);
+    const base = this.#chamber(zone, zone.purpose, moisture);
     const queen = colony.queen?.chamber === zone.id;
     // The founding chamber (M3-04) holds both: it is as full as its fuller half.
     const young = keepsBrood(zone) ? this.#young(zone, colony) : null;
@@ -76,7 +79,7 @@ export class ChamberAnswers {
       : 0;
     const sunny = isSunZone(zone);
     const warmerC = sunny && weather ? SUN_WARMER_C[weather] : 0;
-    const warm = tempC === null ? null : tempC + warmerC;
+    const warm = base.tempC === null ? null : base.tempC + warmerC;
     const state = this.#state(Math.max(youngShare, foodShare));
     return { ...base, queen, young, food, sunny, tempC: warm, state };
   }
@@ -109,10 +112,14 @@ export class ChamberAnswers {
     place: RestChamber & { readonly id: number },
     use: ChamberInfo['use'],
     moisture: number | null,
-    tempC: number | null,
   ): ChamberInfo {
     const { id, x, y, radiusX, radiusY } = place;
     const depthMm = (this.#parts.topVoxel - y) * this.#parts.voxelMm;
+    const weather = this.#weather;
+    // The soil's at its depth (M4-02).
+    const tempC = weather
+      ? this.#parts.soil.soilAt(depthMm, this.#parts.clock.worldMs, weather)
+      : null;
     const shape = { id, use, x, y, radiusX, radiusY, depthMm };
     return {
       ...shape,

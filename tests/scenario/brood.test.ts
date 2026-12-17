@@ -2,6 +2,7 @@ import { GameContainer } from '@app/GameContainer';
 import { BROOD_BALANCE } from '@content/balance/brood';
 import { COLONY_ROOM } from '@content/balance/colony';
 import { NEEDS_BALANCE } from '@content/balance/needs';
+import { SEASON_BALANCE } from '@content/balance/seasons';
 import { TIME_BALANCE } from '@content/balance/time';
 import { WEATHER_BALANCE } from '@content/balance/weather';
 import { ANT_NAMES_HU } from '@content/names/antNames';
@@ -46,7 +47,6 @@ function eggToWorker(seed: number): number {
     new Metabolism(),
     new QueenLaying(BROOD_BALANCE, new NestRoom(null, COLONY_ROOM), needs),
     new BroodDevelopment(
-      BROOD_BALANCE,
       new ColonyHatchery(new NameGenerator(ANT_NAMES_HU, new SeededRng(seed)), 1000),
     ),
   ];
@@ -88,7 +88,7 @@ describe('brood', () => {
     let rate = 0;
     const chain = new WeatherChain(1, WEATHER_BALANCE);
     for (const kind of WEATHER_KINDS) {
-      rate += chain.share(kind) * SPECIES.thermalRate(BROOD_BALANCE.nestTempC[kind]);
+      rate += chain.share(kind) * SPECIES.thermalRate(SEASON_BALANCE.summerSoilC[kind]);
     }
     const mixDays = TOTAL_BIO_DAYS / rate / BIO_SCALE;
     expect(mixDays).toBeGreaterThan(2);

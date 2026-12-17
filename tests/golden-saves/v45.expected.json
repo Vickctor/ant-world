@@ -1,0 +1,1389 @@
+{
+  "schemaVersion": 45,
+  "savedAt": 1800000009016.6667,
+  "seed": 3,
+  "difficulty": "realistic",
+  "colonyName": "",
+  "nestStart": "ready",
+  "calendar": {
+    "mode": "real",
+    "originMs": 1800000000000
+  },
+  "season": {
+    "shiftDays": 217.5625
+  },
+  "tick": 318,
+  "simMs": 14405400,
+  "bioMs": 288108000,
+  "phase": "established",
+  "bioScaleOverride": null,
+  "worldMs": 1800014409016.6667,
+  "worldScaleOverride": null,
+  "pendingMs": 0,
+  "rngStreams": ["colony", "missions", "names", "npc", "observations"],
+  "nest": {
+    "size": [150, 100, 6],
+    "voxelMm": 2,
+    "airCells": 2251
+  },
+  "colony": {
+    "nextAntId": 42,
+    "stores": {
+      "sugar": 45.59496078314242,
+      "protein": 4.360080670998393,
+      "water": 88
+    },
+    "waste": {
+      "nestMg": 0,
+      "middenMg": 0
+    },
+    "brood": {
+      "cohorts": [
+        {
+          "stage": "egg",
+          "count": 9,
+          "progress": 0,
+          "laidAt": 24000,
+          "zone": 1
+        },
+        {
+          "stage": "pupa",
+          "count": 12,
+          "progress": 0,
+          "laidAt": 24000,
+          "zone": 1
+        }
+      ],
+      "layCredit": 0.0013378147286542518,
+      "sites": {
+        "egg": 1,
+        "larva": 1,
+        "pupa": 1
+      }
+    },
+    "hardship": {
+      "hungerDays": 0,
+      "thirstDays": 0,
+      "proteinDays": 0,
+      "hungerDeaths": 0,
+      "thirstDeaths": 0,
+      "broodMeals": 0,
+      "drowned": 0,
+      "chilled": 0.43384201090843233
+    },
+    "corpses": [],
+    "departed": [],
+    "record": {
+      "peakWorkers": 40,
+      "hatched": 0
+    },
+    "queen": {
+      "id": 1,
+      "name": "Napocska",
+      "chamber": 1,
+      "condition": 1
+    },
+    "names": [
+      "Napocska",
+      "Bab",
+      "Gomb",
+      "Bojt",
+      "Cérna",
+      "Szöcske",
+      "Kölesszem",
+      "Lencse",
+      "Toboz",
+      "Pötty",
+      "Borsószem",
+      "Vackor",
+      "Répa",
+      "Csöpp",
+      "Babszem",
+      "Mazsola",
+      "Felhő",
+      "Pitypang",
+      "Napraforgó",
+      "Pamut",
+      "Pihe",
+      "Kavicska",
+      "Tüske",
+      "Szöszi",
+      "Mákszem",
+      "Árpa",
+      "Pacsirta",
+      "Gyűszű",
+      "Pöttöm",
+      "Gombóc",
+      "Kuckó",
+      "Rozs",
+      "Zsinór",
+      "Kagyló",
+      "Bimbó",
+      "Csipkebogyó",
+      "Csiga",
+      "Meggy",
+      "Pamacs",
+      "Csepp",
+      "Búza"
+    ],
+    "familiar": [],
+    "favourites": [],
+    "lives": [
+      {
+        "loads": 0,
+        "milkings": 0,
+        "feedings": 0,
+        "cleanings": 0,
+        "pellets": 0,
+        "outsideMs": 0,
+        "chillMs": 252023080.06548032,
+        "firstOutAt": null,
+        "firstLoadAt": null,
+        "firstMilkingAt": null
+      },
+      {
+        "loads": 0,
+        "milkings": 0,
+        "feedings": 0,
+        "cleanings": 0,
+        "pellets": 0,
+        "outsideMs": 0,
+        "chillMs": 252023080.06548032,
+        "firstOutAt": null,
+        "firstLoadAt": null,
+        "firstMilkingAt": null
+      },
+      {
+        "loads": 0,
+        "milkings": 0,
+        "feedings": 0,
+        "cleanings": 0,
+        "pellets": 0,
+        "outsideMs": 0,
+        "chillMs": 252023080.06548032,
+        "firstOutAt": null,
+        "firstLoadAt": null,
+        "firstMilkingAt": null
+      },
+      {
+        "loads": 0,
+        "milkings": 0,
+        "feedings": 0,
+        "cleanings": 0,
+        "pellets": 0,
+        "outsideMs": 0,
+        "chillMs": 252023080.06548032,
+        "firstOutAt": null,
+        "firstLoadAt": null,
+        "firstMilkingAt": null
+      },
+      {
+        "loads": 0,
+        "milkings": 0,
+        "feedings": 0,
+        "cleanings": 0,
+        "pellets": 0,
+        "outsideMs": 0,
+        "chillMs": 252023080.06548032,
+        "firstOutAt": null,
+        "firstLoadAt": null,
+        "firstMilkingAt": null
+      },
+      {
+        "loads": 0,
+        "milkings": 0,
+        "feedings": 0,
+        "cleanings": 0,
+        "pellets": 0,
+        "outsideMs": 0,
+        "chillMs": 252023080.06548032,
+        "firstOutAt": null,
+        "firstLoadAt": null,
+        "firstMilkingAt": null
+      },
+      {
+        "loads": 0,
+        "milkings": 0,
+        "feedings": 0,
+        "cleanings": 0,
+        "pellets": 0,
+        "outsideMs": 0,
+        "chillMs": 252023080.06548032,
+        "firstOutAt": null,
+        "firstLoadAt": null,
+        "firstMilkingAt": null
+      },
+      {
+        "loads": 0,
+        "milkings": 0,
+        "feedings": 0,
+        "cleanings": 0,
+        "pellets": 0,
+        "outsideMs": 0,
+        "chillMs": 252023080.06548032,
+        "firstOutAt": null,
+        "firstLoadAt": null,
+        "firstMilkingAt": null
+      },
+      {
+        "loads": 0,
+        "milkings": 0,
+        "feedings": 0,
+        "cleanings": 0,
+        "pellets": 0,
+        "outsideMs": 0,
+        "chillMs": 252023080.06548032,
+        "firstOutAt": null,
+        "firstLoadAt": null,
+        "firstMilkingAt": null
+      },
+      {
+        "loads": 0,
+        "milkings": 0,
+        "feedings": 0,
+        "cleanings": 0,
+        "pellets": 0,
+        "outsideMs": 0,
+        "chillMs": 252023080.06548032,
+        "firstOutAt": null,
+        "firstLoadAt": null,
+        "firstMilkingAt": null
+      },
+      {
+        "loads": 0,
+        "milkings": 0,
+        "feedings": 0,
+        "cleanings": 0,
+        "pellets": 0,
+        "outsideMs": 0,
+        "chillMs": 252023080.06548032,
+        "firstOutAt": null,
+        "firstLoadAt": null,
+        "firstMilkingAt": null
+      },
+      {
+        "loads": 0,
+        "milkings": 0,
+        "feedings": 0,
+        "cleanings": 0,
+        "pellets": 0,
+        "outsideMs": 0,
+        "chillMs": 252023080.06548032,
+        "firstOutAt": null,
+        "firstLoadAt": null,
+        "firstMilkingAt": null
+      },
+      {
+        "loads": 0,
+        "milkings": 0,
+        "feedings": 0,
+        "cleanings": 0,
+        "pellets": 0,
+        "outsideMs": 0,
+        "chillMs": 252023080.06548032,
+        "firstOutAt": null,
+        "firstLoadAt": null,
+        "firstMilkingAt": null
+      },
+      {
+        "loads": 0,
+        "milkings": 0,
+        "feedings": 120,
+        "cleanings": 0,
+        "pellets": 0,
+        "outsideMs": 0,
+        "chillMs": 252023080.06548032,
+        "firstOutAt": null,
+        "firstLoadAt": null,
+        "firstMilkingAt": null
+      },
+      {
+        "loads": 0,
+        "milkings": 0,
+        "feedings": 0,
+        "cleanings": 0,
+        "pellets": 0,
+        "outsideMs": 0,
+        "chillMs": 252023080.06548032,
+        "firstOutAt": null,
+        "firstLoadAt": null,
+        "firstMilkingAt": null
+      },
+      {
+        "loads": 0,
+        "milkings": 0,
+        "feedings": 0,
+        "cleanings": 0,
+        "pellets": 0,
+        "outsideMs": 0,
+        "chillMs": 252023080.06548032,
+        "firstOutAt": null,
+        "firstLoadAt": null,
+        "firstMilkingAt": null
+      },
+      {
+        "loads": 0,
+        "milkings": 0,
+        "feedings": 0,
+        "cleanings": 0,
+        "pellets": 0,
+        "outsideMs": 0,
+        "chillMs": 252023080.06548032,
+        "firstOutAt": null,
+        "firstLoadAt": null,
+        "firstMilkingAt": null
+      },
+      {
+        "loads": 0,
+        "milkings": 0,
+        "feedings": 0,
+        "cleanings": 0,
+        "pellets": 0,
+        "outsideMs": 0,
+        "chillMs": 252023080.06548032,
+        "firstOutAt": null,
+        "firstLoadAt": null,
+        "firstMilkingAt": null
+      },
+      {
+        "loads": 0,
+        "milkings": 0,
+        "feedings": 0,
+        "cleanings": 0,
+        "pellets": 0,
+        "outsideMs": 0,
+        "chillMs": 252023080.06548032,
+        "firstOutAt": null,
+        "firstLoadAt": null,
+        "firstMilkingAt": null
+      },
+      {
+        "loads": 0,
+        "milkings": 0,
+        "feedings": 0,
+        "cleanings": 0,
+        "pellets": 0,
+        "outsideMs": 0,
+        "chillMs": 252023080.06548032,
+        "firstOutAt": null,
+        "firstLoadAt": null,
+        "firstMilkingAt": null
+      },
+      {
+        "loads": 0,
+        "milkings": 0,
+        "feedings": 0,
+        "cleanings": 0,
+        "pellets": 0,
+        "outsideMs": 0,
+        "chillMs": 252023080.06548032,
+        "firstOutAt": null,
+        "firstLoadAt": null,
+        "firstMilkingAt": null
+      },
+      {
+        "loads": 0,
+        "milkings": 0,
+        "feedings": 0,
+        "cleanings": 0,
+        "pellets": 0,
+        "outsideMs": 0,
+        "chillMs": 252023080.06548032,
+        "firstOutAt": null,
+        "firstLoadAt": null,
+        "firstMilkingAt": null
+      },
+      {
+        "loads": 0,
+        "milkings": 0,
+        "feedings": 0,
+        "cleanings": 0,
+        "pellets": 0,
+        "outsideMs": 0,
+        "chillMs": 252023080.06548032,
+        "firstOutAt": null,
+        "firstLoadAt": null,
+        "firstMilkingAt": null
+      },
+      {
+        "loads": 0,
+        "milkings": 0,
+        "feedings": 0,
+        "cleanings": 0,
+        "pellets": 0,
+        "outsideMs": 0,
+        "chillMs": 252023080.06548032,
+        "firstOutAt": null,
+        "firstLoadAt": null,
+        "firstMilkingAt": null
+      },
+      {
+        "loads": 0,
+        "milkings": 0,
+        "feedings": 0,
+        "cleanings": 0,
+        "pellets": 0,
+        "outsideMs": 0,
+        "chillMs": 252023080.06548032,
+        "firstOutAt": null,
+        "firstLoadAt": null,
+        "firstMilkingAt": null
+      },
+      {
+        "loads": 0,
+        "milkings": 0,
+        "feedings": 120,
+        "cleanings": 0,
+        "pellets": 0,
+        "outsideMs": 0,
+        "chillMs": 252023080.06548032,
+        "firstOutAt": null,
+        "firstLoadAt": null,
+        "firstMilkingAt": null
+      },
+      {
+        "loads": 0,
+        "milkings": 0,
+        "feedings": 0,
+        "cleanings": 0,
+        "pellets": 0,
+        "outsideMs": 0,
+        "chillMs": 252023080.06548032,
+        "firstOutAt": null,
+        "firstLoadAt": null,
+        "firstMilkingAt": null
+      },
+      {
+        "loads": 0,
+        "milkings": 0,
+        "feedings": 0,
+        "cleanings": 0,
+        "pellets": 0,
+        "outsideMs": 0,
+        "chillMs": 252023080.06548032,
+        "firstOutAt": null,
+        "firstLoadAt": null,
+        "firstMilkingAt": null
+      },
+      {
+        "loads": 0,
+        "milkings": 0,
+        "feedings": 0,
+        "cleanings": 0,
+        "pellets": 0,
+        "outsideMs": 0,
+        "chillMs": 252023080.06548032,
+        "firstOutAt": null,
+        "firstLoadAt": null,
+        "firstMilkingAt": null
+      },
+      {
+        "loads": 0,
+        "milkings": 0,
+        "feedings": 120,
+        "cleanings": 0,
+        "pellets": 0,
+        "outsideMs": 0,
+        "chillMs": 252023080.06548032,
+        "firstOutAt": null,
+        "firstLoadAt": null,
+        "firstMilkingAt": null
+      },
+      {
+        "loads": 0,
+        "milkings": 0,
+        "feedings": 0,
+        "cleanings": 0,
+        "pellets": 0,
+        "outsideMs": 0,
+        "chillMs": 252023080.06548032,
+        "firstOutAt": null,
+        "firstLoadAt": null,
+        "firstMilkingAt": null
+      },
+      {
+        "loads": 0,
+        "milkings": 0,
+        "feedings": 120,
+        "cleanings": 0,
+        "pellets": 0,
+        "outsideMs": 0,
+        "chillMs": 252023080.06548032,
+        "firstOutAt": null,
+        "firstLoadAt": null,
+        "firstMilkingAt": null
+      },
+      {
+        "loads": 0,
+        "milkings": 0,
+        "feedings": 0,
+        "cleanings": 0,
+        "pellets": 0,
+        "outsideMs": 0,
+        "chillMs": 252023080.06548032,
+        "firstOutAt": null,
+        "firstLoadAt": null,
+        "firstMilkingAt": null
+      },
+      {
+        "loads": 0,
+        "milkings": 0,
+        "feedings": 0,
+        "cleanings": 0,
+        "pellets": 0,
+        "outsideMs": 0,
+        "chillMs": 252023080.06548032,
+        "firstOutAt": null,
+        "firstLoadAt": null,
+        "firstMilkingAt": null
+      },
+      {
+        "loads": 0,
+        "milkings": 0,
+        "feedings": 0,
+        "cleanings": 0,
+        "pellets": 0,
+        "outsideMs": 0,
+        "chillMs": 252023080.06548032,
+        "firstOutAt": null,
+        "firstLoadAt": null,
+        "firstMilkingAt": null
+      },
+      {
+        "loads": 0,
+        "milkings": 0,
+        "feedings": 0,
+        "cleanings": 0,
+        "pellets": 0,
+        "outsideMs": 0,
+        "chillMs": 252023080.06548032,
+        "firstOutAt": null,
+        "firstLoadAt": null,
+        "firstMilkingAt": null
+      },
+      {
+        "loads": 0,
+        "milkings": 0,
+        "feedings": 0,
+        "cleanings": 0,
+        "pellets": 0,
+        "outsideMs": 0,
+        "chillMs": 252023080.06548032,
+        "firstOutAt": null,
+        "firstLoadAt": null,
+        "firstMilkingAt": null
+      },
+      {
+        "loads": 0,
+        "milkings": 0,
+        "feedings": 0,
+        "cleanings": 0,
+        "pellets": 0,
+        "outsideMs": 0,
+        "chillMs": 252023080.06548032,
+        "firstOutAt": null,
+        "firstLoadAt": null,
+        "firstMilkingAt": null
+      },
+      {
+        "loads": 0,
+        "milkings": 0,
+        "feedings": 0,
+        "cleanings": 0,
+        "pellets": 0,
+        "outsideMs": 0,
+        "chillMs": 252023080.06548032,
+        "firstOutAt": null,
+        "firstLoadAt": null,
+        "firstMilkingAt": null
+      },
+      {
+        "loads": 0,
+        "milkings": 0,
+        "feedings": 0,
+        "cleanings": 0,
+        "pellets": 0,
+        "outsideMs": 0,
+        "chillMs": 252023080.06548032,
+        "firstOutAt": null,
+        "firstLoadAt": null,
+        "firstMilkingAt": null
+      },
+      {
+        "loads": 0,
+        "milkings": 0,
+        "feedings": 0,
+        "cleanings": 0,
+        "pellets": 0,
+        "outsideMs": 0,
+        "chillMs": 252023080.06548032,
+        "firstOutAt": null,
+        "firstLoadAt": null,
+        "firstMilkingAt": null
+      }
+    ]
+  },
+  "food": {
+    "lastSlot": 3000023,
+    "items": [
+      {
+        "id": 24000048,
+        "kind": "biscuit",
+        "scale": 0.75,
+        "spoiled": false,
+        "takenMg": 0
+      },
+      {
+        "id": 24000176,
+        "kind": "biscuit",
+        "scale": 0.75,
+        "spoiled": false,
+        "takenMg": 0
+      }
+    ]
+  },
+  "labor": {
+    "nextJobId": 1,
+    "jobs": [],
+    "trips": {
+      "haul": {
+        "meanMs": 0,
+        "count": 0
+      },
+      "tendAphids": {
+        "meanMs": 0,
+        "count": 0
+      },
+      "cleanNest": {
+        "meanMs": 0,
+        "count": 0
+      },
+      "dig": {
+        "meanMs": 0,
+        "count": 0
+      }
+    },
+    "ants": [
+      {
+        "id": 1,
+        "task": "nest",
+        "step": "wander",
+        "job": null,
+        "item": null
+      },
+      {
+        "id": 2,
+        "task": "nest",
+        "step": "wander",
+        "job": null,
+        "item": null
+      },
+      {
+        "id": 3,
+        "task": "nurse",
+        "step": "toPantry",
+        "job": null,
+        "item": null
+      },
+      {
+        "id": 4,
+        "task": "nest",
+        "step": "wander",
+        "job": null,
+        "item": null
+      },
+      {
+        "id": 5,
+        "task": "nest",
+        "step": "wander",
+        "job": null,
+        "item": null
+      },
+      {
+        "id": 6,
+        "task": "nest",
+        "step": "wander",
+        "job": null,
+        "item": null
+      },
+      {
+        "id": 7,
+        "task": "nest",
+        "step": "wander",
+        "job": null,
+        "item": null
+      },
+      {
+        "id": 8,
+        "task": "nest",
+        "step": "wander",
+        "job": null,
+        "item": null
+      },
+      {
+        "id": 9,
+        "task": "nest",
+        "step": "wander",
+        "job": null,
+        "item": null
+      },
+      {
+        "id": 10,
+        "task": "nest",
+        "step": "wander",
+        "job": null,
+        "item": null
+      },
+      {
+        "id": 11,
+        "task": "nest",
+        "step": "wander",
+        "job": null,
+        "item": null
+      },
+      {
+        "id": 12,
+        "task": "nest",
+        "step": "wander",
+        "job": null,
+        "item": null
+      },
+      {
+        "id": 13,
+        "task": "nest",
+        "step": "wander",
+        "job": null,
+        "item": null
+      },
+      {
+        "id": 14,
+        "task": "nurse",
+        "step": "toPantry",
+        "job": null,
+        "item": null
+      },
+      {
+        "id": 15,
+        "task": "nest",
+        "step": "wander",
+        "job": null,
+        "item": null
+      },
+      {
+        "id": 16,
+        "task": "nest",
+        "step": "wander",
+        "job": null,
+        "item": null
+      },
+      {
+        "id": 17,
+        "task": "nest",
+        "step": "wander",
+        "job": null,
+        "item": null
+      },
+      {
+        "id": 18,
+        "task": "nurse",
+        "step": "toPantry",
+        "job": null,
+        "item": null
+      },
+      {
+        "id": 19,
+        "task": "nest",
+        "step": "wander",
+        "job": null,
+        "item": null
+      },
+      {
+        "id": 20,
+        "task": "nest",
+        "step": "wander",
+        "job": null,
+        "item": null
+      },
+      {
+        "id": 21,
+        "task": "nurse",
+        "step": "toPantry",
+        "job": null,
+        "item": null
+      },
+      {
+        "id": 22,
+        "task": "nurse",
+        "step": "wander",
+        "job": null,
+        "item": null
+      },
+      {
+        "id": 23,
+        "task": "nest",
+        "step": "wander",
+        "job": null,
+        "item": null
+      },
+      {
+        "id": 24,
+        "task": "nest",
+        "step": "wander",
+        "job": null,
+        "item": null
+      },
+      {
+        "id": 25,
+        "task": "nest",
+        "step": "wander",
+        "job": null,
+        "item": null
+      },
+      {
+        "id": 26,
+        "task": "nurse",
+        "step": "wander",
+        "job": null,
+        "item": null
+      },
+      {
+        "id": 27,
+        "task": "nurse",
+        "step": "wander",
+        "job": null,
+        "item": null
+      },
+      {
+        "id": 28,
+        "task": "nurse",
+        "step": "wander",
+        "job": null,
+        "item": null
+      },
+      {
+        "id": 29,
+        "task": "nurse",
+        "step": "wander",
+        "job": null,
+        "item": null
+      },
+      {
+        "id": 30,
+        "task": "nurse",
+        "step": "wander",
+        "job": null,
+        "item": null
+      },
+      {
+        "id": 31,
+        "task": "nest",
+        "step": "wander",
+        "job": null,
+        "item": null
+      },
+      {
+        "id": 32,
+        "task": "nurse",
+        "step": "wander",
+        "job": null,
+        "item": null
+      },
+      {
+        "id": 33,
+        "task": "nurse",
+        "step": "wander",
+        "job": null,
+        "item": null
+      },
+      {
+        "id": 34,
+        "task": "nest",
+        "step": "wander",
+        "job": null,
+        "item": null
+      },
+      {
+        "id": 35,
+        "task": "nest",
+        "step": "wander",
+        "job": null,
+        "item": null
+      },
+      {
+        "id": 36,
+        "task": "nest",
+        "step": "wander",
+        "job": null,
+        "item": null
+      },
+      {
+        "id": 37,
+        "task": "nest",
+        "step": "wander",
+        "job": null,
+        "item": null
+      },
+      {
+        "id": 38,
+        "task": "nest",
+        "step": "wander",
+        "job": null,
+        "item": null
+      },
+      {
+        "id": 39,
+        "task": "nurse",
+        "step": "wander",
+        "job": null,
+        "item": null
+      },
+      {
+        "id": 40,
+        "task": "nurse",
+        "step": "wander",
+        "job": null,
+        "item": null
+      },
+      {
+        "id": 41,
+        "task": "nest",
+        "step": "wander",
+        "job": null,
+        "item": null
+      }
+    ]
+  },
+  "directives": {
+    "workShares": {
+      "forage": 15,
+      "tend": 10,
+      "clean": 5,
+      "dig": 5,
+      "scout": 5,
+      "nurse": 35,
+      "guard": 0,
+      "reserve": 25
+    },
+    "crew": {
+      "forage": 6,
+      "tend": 4,
+      "clean": 2,
+      "dig": 2,
+      "scout": 2,
+      "nurse": 14,
+      "guard": 0,
+      "reserve": 10
+    },
+    "shift": null,
+    "alarm": null,
+    "seal": {
+      "phase": "open",
+      "sinceMs": 0,
+      "fillFromMs": null,
+      "byColony": false,
+      "autoOff": false,
+      "heldOff": false,
+      "rainSealed": false
+    },
+    "rescue": null,
+    "squads": [],
+    "hurt": [],
+    "trails": [],
+    "guard": {
+      "posts": [],
+      "called": []
+    }
+  },
+  "marks": {
+    "nextId": 1,
+    "marks": []
+  },
+  "aphids": [
+    {
+      "plant": 0,
+      "count": 12.58637891739179,
+      "honeydewMg": 2,
+      "known": false,
+      "worldMs": 1800014400000
+    }
+  ],
+  "weather": {
+    "slot": 500004,
+    "kind": "overcast",
+    "since": 1800000000000,
+    "history": ["overcast", "overcast", "overcast", "overcast", "overcast"],
+    "forced": "overcast"
+  },
+  "day": {
+    "follow": true,
+    "overrideMin": null
+  },
+  "moisture": {
+    "lastSlot": 3000023,
+    "surface": [25, 25],
+    "nest": [30, 20],
+    "surfaceSum": 200.79264252074478,
+    "nestSum": 238.95199624271496,
+    "snowMm": 0
+  },
+  "chronicle": {
+    "lastAbsence": {
+      "fromWall": 1800000004000,
+      "toWall": 1800014404000,
+      "restedMs": 0,
+      "weatherHours": {
+        "clear": 0,
+        "overcast": 4,
+        "rain": 0,
+        "drought": 0,
+        "heat": 0,
+        "snow": 0
+      },
+      "foodAppeared": 0,
+      "foodUsed": 0,
+      "sugarMg": 0,
+      "proteinMg": 0,
+      "waterMg": 0,
+      "honeydewMg": 0,
+      "aphidsFound": 0,
+      "hatched": 0,
+      "departed": {
+        "age": 0,
+        "hunger": 0,
+        "thirst": 0,
+        "fight": 0,
+        "spider": 0,
+        "farewell": 0
+      },
+      "familiar": [],
+      "queen": "well",
+      "ended": false,
+      "carriedOutMg": 0,
+      "bodiesCarried": 0,
+      "dug": [],
+      "soilMm3": 0,
+      "stamps": [],
+      "before": {
+        "workers": 40,
+        "eggs": 15,
+        "larvae": 0,
+        "pupae": 12,
+        "sugar": 99.99945077982005,
+        "protein": 99.99943410246877,
+        "water": 100,
+        "aphids": 0,
+        "nestWasteMg": 0,
+        "bodiesInNest": 0,
+        "queenCondition": 1
+      },
+      "after": {
+        "workers": 40,
+        "eggs": 9,
+        "larvae": 0,
+        "pupae": 12,
+        "sugar": 99.11964125728518,
+        "protein": 99.09290871439546,
+        "water": 100,
+        "aphids": 0,
+        "nestWasteMg": 0,
+        "bodiesInNest": 0,
+        "queenCondition": 1
+      },
+      "seen": false
+    },
+    "entries": [
+      {
+        "kind": "stamp",
+        "category": "colony",
+        "worldMs": 1800000000000,
+        "day": 20833,
+        "antId": null,
+        "name": null,
+        "param": "workers25",
+        "count": null
+      },
+      {
+        "kind": "stamp",
+        "category": "brood",
+        "worldMs": 1800000000000,
+        "day": 20833,
+        "antId": null,
+        "name": null,
+        "param": "firstEgg",
+        "count": null
+      },
+      {
+        "kind": "stamp",
+        "category": "brood",
+        "worldMs": 1800000000000,
+        "day": 20833,
+        "antId": null,
+        "name": null,
+        "param": "firstPupa",
+        "count": null
+      }
+    ],
+    "hidden": [],
+    "series": [],
+    "watch": {
+      "day": 20833,
+      "worldMs": 1800014408416.6667,
+      "hunger": false,
+      "thirst": false,
+      "peak": 40,
+      "hatched": 0,
+      "departed": 0,
+      "foods": 0,
+      "rainMs": 0,
+      "queenMark": 100,
+      "queenWeak": false
+    },
+    "gauges": [
+      {
+        "kind": "sugar",
+        "level": "fine",
+        "since": 1800000001700,
+        "worse": false
+      },
+      {
+        "kind": "protein",
+        "level": "fine",
+        "since": 1800000001700,
+        "worse": false
+      },
+      {
+        "kind": "water",
+        "level": "fine",
+        "since": 1800000001700,
+        "worse": false
+      },
+      {
+        "kind": "humidity",
+        "level": "fine",
+        "since": 1800000001700,
+        "worse": false
+      },
+      {
+        "kind": "cleanliness",
+        "level": "fine",
+        "since": 1800000001700,
+        "worse": false
+      }
+    ]
+  },
+  "progress": {
+    "stamps": {
+      "sinceWorldMs": 1800000001700,
+      "earned": [
+        {
+          "id": "workers25",
+          "worldMs": 1800000000000
+        },
+        {
+          "id": "firstEgg",
+          "worldMs": 1800000000000
+        },
+        {
+          "id": "firstPupa",
+          "worldMs": 1800000000000
+        }
+      ],
+      "seen": 0,
+      "tasted": [],
+      "raining": false
+    },
+    "observations": {
+      "slots": [
+        {
+          "id": "rest",
+          "fromDay": 0
+        },
+        {
+          "id": "scout",
+          "fromDay": 0
+        },
+        {
+          "id": "doze",
+          "fromDay": 0
+        }
+      ],
+      "made": [],
+      "seen": 0,
+      "swapDay": null
+    },
+    "missions": {
+      "slots": [
+        {
+          "id": "cleanKill",
+          "count": 0,
+          "since": null,
+          "fromMs": 0
+        },
+        {
+          "id": "haulLoads",
+          "count": 0,
+          "since": null,
+          "fromMs": 0
+        },
+        {
+          "id": "safeVisit",
+          "count": 0,
+          "since": null,
+          "fromMs": 0
+        }
+      ],
+      "recent": [],
+      "done": 0,
+      "seen": 0,
+      "swappedAt": null,
+      "points": 0
+    }
+  },
+  "projects": {
+    "building": null,
+    "larvaFeast": 0,
+    "richness": 0
+  },
+  "prey": {
+    "lastSlot": 400002,
+    "spiderDay": 20833,
+    "items": [
+      {
+        "id": 6400000,
+        "kind": "beetle",
+        "arrivesAt": 1800004020000,
+        "leavesAt": 1800016560000,
+        "entryCell": 7698,
+        "exitCell": 8402,
+        "plant": -1,
+        "errand": "roam",
+        "startledUntil": 0,
+        "restUntil": 0,
+        "turns": 37,
+        "vigour": 1,
+        "tiredMs": 0,
+        "harm": 0,
+        "strain": 0,
+        "hurts": 0,
+        "escapes": 0,
+        "bolting": false,
+        "meals": 0,
+        "mealUntil": 1800004020000,
+        "hungryAt": 1800004020000,
+        "region": 0,
+        "cell": 969,
+        "target": 2570,
+        "pose": [
+          100.80007934570312, 1.1384423971176147, -149.69879150390625, 0.03952622041106224,
+          0.9992175102233887, 0.00143501500133425, 0.06102074682712555, -0.003847260493785143,
+          0.9981290698051453, 0.062348850071430206, 0.030648700892925262, 0.9975837469100952, 102.5,
+          2.0428214073181152, -122.5, 0.06123049184679985, 0.9954759478569031, -0.07265312224626541
+        ]
+      },
+      {
+        "id": 6400016,
+        "kind": "nymph",
+        "arrivesAt": 1800008700000,
+        "leavesAt": 1800018000000,
+        "entryCell": 9877,
+        "exitCell": 273,
+        "plant": -1,
+        "errand": "roam",
+        "startledUntil": 0,
+        "restUntil": 0,
+        "turns": 21,
+        "vigour": 1,
+        "tiredMs": 0,
+        "harm": 0,
+        "strain": 0,
+        "hurts": 0,
+        "escapes": 0,
+        "bolting": false,
+        "meals": 0,
+        "mealUntil": 1800008700000,
+        "hungryAt": 1800008700000,
+        "region": 0,
+        "cell": 5123,
+        "target": 5817,
+        "pose": [
+          -138.23941040039062, -1.6380759477615356, 14.196012496948242, -0.03186764940619469,
+          0.99910968542099, 0.027645735070109367, -0.6499354839324951, -0.041727837175130844,
+          0.7588430047035217, -0.6506662368774414, 0.019651072099804878, 0.7591095566749573, -162.5,
+          -0.8914557099342346, 42.5, 0.07693358510732651, 0.9961429238319397, -0.04219570383429527
+        ]
+      },
+      {
+        "id": 6400032,
+        "kind": "beetle",
+        "arrivesAt": 1800009120000,
+        "leavesAt": 1800021300000,
+        "entryCell": 9840,
+        "exitCell": 9875,
+        "plant": -1,
+        "errand": "roam",
+        "startledUntil": 0,
+        "restUntil": 14408866.189104073,
+        "turns": 21,
+        "vigour": 1,
+        "tiredMs": 0,
+        "harm": 0,
+        "strain": 0,
+        "hurts": 0,
+        "escapes": 0,
+        "bolting": false,
+        "meals": 0,
+        "mealUntil": 1800009120000,
+        "hungryAt": 1800009120000,
+        "region": 0,
+        "cell": 8209,
+        "target": -1,
+        "pose": [
+          -202.5, 0.19979266822338104, 162.5, -0.003964895382523537, 0.9999645948410034,
+          0.007424502167850733, -0.2874009609222412, 0.0059718238189816475, -0.9577917456626892,
+          -0.28733888268470764, -0.005179564002901316, -0.9578149914741516, -202.5,
+          0.19979266822338104, 162.5, -0.003964895382523537, 0.9999645948410034,
+          0.007424502167850733
+        ]
+      }
+    ]
+  },
+  "sight": {
+    "begun": true,
+    "walked": [
+      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1800000001700, 1800000001700,
+      1800000001700, 1800000001700, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+      1800000001700, 1800000001700, 1800000001700, 1800000001700, 1800000001700, 1800000001700, 0,
+      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1800000001700, 1800000001700,
+      1800000001700, 1800000001700, 1800000001700, 1800000001700, 1800000001700, 1800000001700, 0,
+      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1800000001700, 1800000001700, 1800000001700,
+      1800000001700, 1800000001700, 1800000001700, 1800000001700, 1800000001700, 1800000001700,
+      1800000001700, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1800000001700, 1800000001700,
+      1800000001700, 1800000001700, 1800000001700, 1800000001700, 1800000001700, 1800000001700,
+      1800000001700, 1800000001700, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1800000001700,
+      1800000001700, 1800000001700, 1800000001700, 1800000001700, 1800000001700, 1800000001700,
+      1800000001700, 1800000001700, 1800000001700, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+      1800000001700, 1800000001700, 1800000001700, 1800000001700, 1800000001700, 1800000001700,
+      1800000001700, 1800000001700, 1800000001700, 1800000001700, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+      0, 0, 0, 0, 0, 1800000001700, 1800000001700, 1800000001700, 1800000001700, 1800000001700,
+      1800000001700, 1800000001700, 1800000001700, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+      0, 1800000001700, 1800000001700, 1800000001700, 1800000001700, 1800000001700, 1800000001700,
+      1800000001700, 1800000001700, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+      1800000001700, 1800000001700, 1800000001700, 1800000001700, 1800000001700, 1800000001700, 0,
+      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+      0, 0
+    ],
+    "food": [],
+    "prey": []
+  }
+}

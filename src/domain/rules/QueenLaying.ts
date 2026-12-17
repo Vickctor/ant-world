@@ -1,12 +1,11 @@
 import { UPGRADE_BALANCE } from '@content/balance/upgrades';
-import type { WeatherKind } from '../climate/Weather';
 import { type Brood, STAGE_EGG, STAGE_LARVA } from '../colony/Brood';
 import type { Colony } from '../colony/Colony';
 import type { NeedsEvaluator } from '../colony/NeedsEvaluator';
 import { type BioMs, MS_PER_DAY, MS_PER_HOUR } from '../core/units';
 import type { QueenAgeing } from '../difficulty/DifficultyPolicy';
 import type { LayingData, SpeciesProfile } from '../species/SpeciesProfile';
-import { nestTemperature } from './nestTemperature';
+import { chamberTemperature } from './chamberTemperature';
 import type { ClimateNow, Rule, RuleContext } from './Rule';
 
 /** A factor that is 1 from `fullAt` up and falls evenly to `floor` at an empty meter. */
@@ -18,7 +17,6 @@ export interface MeterFactor {
 /** What the queen's laying answers to (content/balance/brood.ts). */
 export interface LayingBalance {
   readonly batchHours: number;
-  readonly nestTempC: Readonly<Record<WeatherKind, number>>;
   readonly laying: {
     readonly protein: MeterFactor;
     readonly sugar: MeterFactor;
@@ -149,9 +147,10 @@ export class QueenLaying implements Rule {
     out.sugar = meter(needs.levelOf(colony, 'sugar'), b.sugar);
     out.water = meter(needs.levelOf(colony, 'water'), b.water);
     out.humidity = meter(needs.humidityOf(climate ? climate.broodMoisture : null), b.humidity);
+    // Her own chamber's warmth (M4-02): the soil's at its depth.
     out.warmth = Math.min(
       1,
-      species.thermalRate(nestTemperature(climate, this.#balance.nestTempC, species)),
+      species.thermalRate(chamberTemperature(climate, queen?.chamber ?? 0, species)),
     );
     const young = brood.count(STAGE_EGG) + brood.count(STAGE_LARVA);
     const load = young / Math.max(1, workers) / b.broodPerWorkerHalf;

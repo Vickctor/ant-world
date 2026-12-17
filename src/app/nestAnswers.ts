@@ -4,6 +4,7 @@ import { MoundAnswers } from '@application/queries/MoundAnswers';
 import { BROOD_BALANCE } from '@content/balance/brood';
 import { NEST_SLICE } from '@content/blueprints/nestSlice';
 import { depthToY } from '@domain/soil/NestBlueprint';
+import { ALWAYS_SUMMER } from '@domain/time/Season';
 import { type ColonyWork, PELLET_MM3 } from './colonyLabor';
 import type { RestoredWorld } from './restoreWorld';
 /** What the port answers about the nest itself: its digging, its chambers and its mound. */
@@ -42,6 +43,7 @@ function chamberAnswers(world: RestoredWorld): ChamberAnswers {
     fillingFrom: BROOD_BALANCE.room.crowdedFrom,
     topVoxel: NEST_SLICE.depthVoxels - 1,
     voxelMm: NEST_SLICE.voxelMm,
-    tempC: BROOD_BALANCE.nestTempC,
+    soil: world.state.season ?? ALWAYS_SUMMER,
+    clock: world.state.clock,
   });
 }

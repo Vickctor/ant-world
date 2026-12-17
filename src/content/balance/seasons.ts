@@ -35,4 +35,25 @@ export const SEASON_BALANCE = {
     /** It only snows in the cold: the air of a snowy hour is at most this. */
     snowMaxC: 0.5,
   },
+  /**
+   * The soil (M4-02, ADR-0080): the air's waves, damped and late with depth (a closed formula,
+   * docs/ADR-0013). Over the year the soil is `warmerC` warmer than the air and swings
+   * `yearSwingShare` as much (the sun on bare soil in summer, the ground's heat in winter), so at
+   * 7 cm about 23 °C in July and 1.5 °C in January. A wave of period P falls to 1/e at its
+   * damping depth √(κP/π): about 2.5 m for the year's and 13 cm for the day's in a loam (κ ≈
+   * 0.5 mm²/s); a weather's shift, lasting hours to days, reaches down as a wave twice as deep
+   * as the day's (estimates; Hillel, Introduction to Environmental Soil Physics, 2004).
+   */
+  soil: {
+    warmerC: 1.5,
+    yearSwingShare: 0.95,
+    yearDampingMm: 2500,
+    dayDampingMm: 130,
+    weatherDampingMm: 260,
+  },
+  /**
+   * The nest's chambers by the weather before the seasons came (°C): a summer nest about 10 cm
+   * down, a day's mean (M2-01). Only tests and the measurement scene, without a year, use it.
+   */
+  summerSoilC: { clear: 23, overcast: 21, rain: 19, drought: 25, heat: 28, snow: 17 },
 } as const;

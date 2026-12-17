@@ -1,3 +1,5 @@
+import type { ChamberWarmth } from '../climate/ChamberWarmth';
+import { appetiteAt, type ColdBalance } from '../climate/Cold';
 import type { Moisture } from '../climate/Moisture';
 import type { MoistureRules } from '../climate/MoistureRules';
 import type { WeatherKind } from '../climate/Weather';
@@ -9,6 +11,7 @@ import type { SimState } from '../sim/SimState';
 import type { SimSystem, SystemContext } from '../sim/SimSystem';
 import { ECONOMY_PERIOD_MS } from '../sim/timing';
 import type { SpeciesProfile } from '../species/SpeciesProfile';
+import { ALWAYS_SUMMER } from '../time/Season';
 import type { ClimateNow, Rule, RuleContext } from './Rule';
 
 /** The rules' context, filled in place each run. */
@@ -33,6 +36,12 @@ export interface RestingCount {
   of(state: SimState): number;
 }
 
+/** The nest's chambers' temperature and what the cold does to the colony (M4-02). */
+export interface RuleWarmth {
+  readonly chambers: ChamberWarmth;
+  readonly cold: ColdBalance;
+}
+
 export class RuleSystem implements SimSystem {
   readonly id = 'economy';
   readonly periodMs = ECONOMY_PERIOD_MS;
@@ -41,6 +50,7 @@ export class RuleSystem implements SimSystem {
   readonly #difficulty: DifficultyPolicy;
   readonly #moisture: MoistureRules | null;
   readonly #resting: RestingCount | null;
+  readonly #warmth: RuleWarmth | null;
   /** Made once per colony, so a run allocates nothing. */
   #context: MutableContext | null = null;
   readonly #climate: {
@@ -48,6 +58,7 @@ export class RuleSystem implements SimSystem {
     nestMoisture: number;
     broodMoisture: number;
     zoneMoisture: Float64Array;
+    zoneC: Float64Array;
   };
 
   constructor(
@@ -56,9 +67,11 @@ export class RuleSystem implements SimSystem {
     difficulty: DifficultyPolicy,
     moisture: MoistureRules | null = null,
     resting: RestingCount | null = null,
+    warmth: RuleWarmth | null = null,
   ) {
     this.#rules = rules;
     this.#resting = resting;
+    this.#warmth = warmth;
     this.#species = species;
     this.#difficulty = difficulty;
     this.#moisture = moisture;
@@ -67,6 +80,7 @@ export class RuleSystem implements SimSystem {
       nestMoisture: 0,
       broodMoisture: 0,
       zoneMoisture: new Float64Array(moisture?.layout.zones.length ?? 0),
+      zoneC: new Float64Array(0),
     };
   }
 
@@ -90,13 +104,15 @@ export class RuleSystem implements SimSystem {
     ctx.bioMs = context.bioMs;
     ctx.events = context.events;
     ctx.rescueTo = context.state.temporary?.rescue?.to ?? -1;
-    ctx.climate = weather ? this.#readClimate(weather.kind, moisture, colony) : null;
+    const worldMs = context.state.clock.worldMs;
+    ctx.climate = weather ? this.#readClimate(weather.kind, moisture, colony, worldMs) : null;
+    colony.appetite = weather ? this.#appetite(worldMs, weather.kind) : 1;
     const ruleContext: RuleContext = ctx;
     for (const rule of this.#rules) rule.apply(ruleContext, context.dtBio);
   }
 
   /** The weather and the soil's moisture the rules see: the nest's, the brood's, by zone. */
-  #readClimate(kind: WeatherKind, moisture: Moisture | null, colony: Colony) {
+  #readClimate(kind: WeatherKind, moisture: Moisture | null, colony: Colony, worldMs: number) {
     const climate = this.#climate;
     climate.weather = kind;
     const rules = this.#moisture;
@@ -116,6 +132,26 @@ export class RuleSystem implements SimSystem {
     }
     climate.nestMoisture = (brood + store) / 2;
     climate.broodMoisture = brood;
+    climate.zoneC = this.#zoneC(kind, worldMs, climate.zoneMoisture.length, climate.zoneC);
     return climate;
+  }
+
+  /**
+   * The chambers' temperature (M4-02): the soil's at their depth now; before the seasons, a
+   * summer nest's by the weather in every chamber.
+   */
+  #zoneC(kind: WeatherKind, worldMs: number, zones: number, previous: Float64Array) {
+    const warmth = this.#warmth;
+    if (warmth) return warmth.chambers.read(worldMs, kind).zoneC;
+    const out = previous.length === zones ? previous : new Float64Array(zones);
+    out.fill(ALWAYS_SUMMER.soilAt(0, 0, kind));
+    return out;
+  }
+
+  /** What the colony burns now, for its warmest chamber (M4-02); 1 before the seasons. */
+  #appetite(worldMs: number, kind: WeatherKind): number {
+    const warmth = this.#warmth;
+    if (!warmth) return 1;
+    return appetiteAt(warmth.chambers.read(worldMs, kind).warmestC, warmth.cold);
   }
 }
