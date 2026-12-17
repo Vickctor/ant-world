@@ -37,11 +37,15 @@ export class LocalSettingsStore implements SettingsStore {
     const saved = raw as Partial<Record<keyof DeviceSettings, unknown>> | null;
     const quality = saved?.quality;
     const notes = saved?.notes;
+    const muted = saved?.muted;
     return {
       quality: isQualityTier(quality) ? quality : DEFAULT_DEVICE_SETTINGS.quality,
       notes: typeof notes === 'boolean' ? notes : DEFAULT_DEVICE_SETTINGS.notes,
       crewUnit:
         CREW_UNITS.find((unit) => unit === saved?.crewUnit) ?? DEFAULT_DEVICE_SETTINGS.crewUnit,
+      music: level(saved?.music, DEFAULT_DEVICE_SETTINGS.music),
+      effects: level(saved?.effects, DEFAULT_DEVICE_SETTINGS.effects),
+      muted: typeof muted === 'boolean' ? muted : DEFAULT_DEVICE_SETTINGS.muted,
     };
   }
 
@@ -52,4 +56,9 @@ export class LocalSettingsStore implements SettingsStore {
       // Private mode or a full storage: the setting lasts until the tab closes.
     }
   }
+}
+
+/** A volume between 0 and 1, or the default. */
+function level(value: unknown, fallback: number): number {
+  return typeof value === 'number' && value >= 0 && value <= 1 ? value : fallback;
 }

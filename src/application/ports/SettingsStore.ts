@@ -1,3 +1,5 @@
+import { AUDIO_BALANCE } from '@content/balance/audio';
+
 /** How much the 3D view draws (docs/ASSETS.md "Minőségi fokozatok"). */
 export const QUALITY_TIERS = ['low', 'medium', 'high'] as const;
 export type QualityTier = (typeof QUALITY_TIERS)[number];
@@ -21,12 +23,17 @@ export interface DeviceSettings {
   readonly notes: boolean;
   /** What sets the work split (MS-01c); the model counts whole workers either way. */
   readonly crewUnit: CrewUnit;
+  /** The sound's volumes, 0 … 1, and the mute over both (M5-01). */
+  readonly music: number;
+  readonly effects: number;
+  readonly muted: boolean;
 }
 
 export const DEFAULT_DEVICE_SETTINGS: DeviceSettings = {
   quality: 'medium',
   notes: true,
   crewUnit: 'count',
+  ...AUDIO_BALANCE.volumes,
 };
 
 /** Where the device's settings are kept (port; the browser keeps them in its local storage). */

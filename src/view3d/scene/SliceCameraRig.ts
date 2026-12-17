@@ -46,6 +46,11 @@ export class SliceCameraRig implements CameraRig {
     this.#frame = frame;
   }
 
+  /** 0 with the whole slice in view, 1 at the closest zoom, even in scale. */
+  closeness(): number {
+    return Math.log(this.#zoom) / Math.log(MAX_ZOOM);
+  }
+
   get zoomFactor(): number {
     return this.#zoom;
   }

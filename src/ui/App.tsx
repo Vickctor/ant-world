@@ -51,6 +51,7 @@ import { PlantCard, type PlantCardProps } from './screens/PlantCard';
 import { PreyCard, type PreyCardProps } from './screens/PreyCard';
 import { SeasonNotice } from './screens/SeasonNotice';
 import { SettingsMenu, type SettingsMenuProps } from './screens/SettingsMenu';
+import { MuteButton } from './screens/SoundSettings';
 import { SpeedControl, type SpeedControlProps } from './screens/SpeedControl';
 import { StampNoticeCard } from './screens/StampNoticeCard';
 import { SaveFallbackNotice } from './screens/saves/SaveFallbackNotice';
@@ -253,6 +254,7 @@ function Hud(props: {
               onToggle={props.onToggleBook}
             />
           )}
+          {settings && <MuteButton settings={settings.settings} controller={settings.controller} />}
           {settings && (
             <SettingsMenu {...settings} onNewColony={props.onNewColony} saves={savesStatus} />
           )}

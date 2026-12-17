@@ -76,6 +76,10 @@ export class CameraDirector implements CameraRig {
     }
   }
 
+  closeness(): number {
+    return this.#switcher.rig.closeness();
+  }
+
   apply(camera: PerspectiveCamera): void {
     this.#switcher.rig.apply(camera);
   }

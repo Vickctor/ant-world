@@ -395,6 +395,7 @@ describe('GameContainer', () => {
         return active;
       },
       switching: false,
+      closeness: 0,
       show: (view) => {
         active = view;
       },

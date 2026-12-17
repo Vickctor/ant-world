@@ -1,3 +1,4 @@
+import type { AudioVolumes } from '../ports/AudioPort';
 import type { CrewUnit, DeviceSettings, QualityTier, SettingsStore } from '../ports/SettingsStore';
 import { DEFAULT_DEVICE_SETTINGS } from '../ports/SettingsStore';
 import type { SimulationPort } from '../SimulationPort';
@@ -45,6 +46,25 @@ export class SettingsController {
   setCrewUnit(crewUnit: CrewUnit): void {
     if (crewUnit === this.#settings.crewUnit) return;
     this.#settings = { ...this.#settings, crewUnit };
+    this.#store?.save(this.#settings);
+  }
+
+  /** The sound's volumes and mute (M5-01); at once, kept on the device. */
+  get volumes(): AudioVolumes {
+    const { music, effects, muted } = this.#settings;
+    return { music, effects, muted };
+  }
+
+  setVolume(kind: 'music' | 'effects', level: number): void {
+    const clamped = Math.min(1, Math.max(0, level));
+    if (clamped === this.#settings[kind]) return;
+    this.#settings = { ...this.#settings, [kind]: clamped };
+    this.#store?.save(this.#settings);
+  }
+
+  setMuted(muted: boolean): void {
+    if (muted === this.#settings.muted) return;
+    this.#settings = { ...this.#settings, muted };
     this.#store?.save(this.#settings);
   }
 

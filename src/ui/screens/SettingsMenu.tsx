@@ -7,6 +7,7 @@ import { useId, useState } from 'react';
 import { useViewModel } from '../hooks/useViewModel';
 import { t } from '../i18n/t';
 import styles from './SettingsMenu.module.css';
+import { SoundRows } from './SoundSettings';
 import { SavesStatus } from './saves/SavesStatus';
 
 export interface SettingsMenuProps {
@@ -64,6 +65,7 @@ export function SettingsMenu(props: SettingsMenuProps) {
             testId="settings-notes"
           />
           <CrewUnitRow vm={vm} controller={controller} />
+          <SoundRows vm={vm} controller={controller} />
           <Quality vm={vm} controller={controller} onReload={onReload} />
           <ColonyRow
             vm={vm}
