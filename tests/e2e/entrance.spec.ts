@@ -3,7 +3,7 @@ import { openColony } from './support/newColony';
 
 /**
  * The nest entrance (MS-07, ADR-0073): rain runs in at the open hole, L calls everyone in and
- * fills it, and the button opens it again.
+ * fills it, and the button opens it again. M has the young carried down and back (MS-07b, ADR-0075).
  */
 test('warns of rain running in, seals the entrance, and opens it again', async ({ page }) => {
   test.setTimeout(300_000);
@@ -15,6 +15,13 @@ test('warns of rain running in, seals the entrance, and opens it again', async (
     (panel as HTMLElement).style.display = 'none';
   });
   await expect(page.getByTestId('entrance-flooding')).toBeVisible({ timeout: 60_000 });
+
+  const rescue = page.getByTestId('rescue-state');
+  await page.keyboard.press('m');
+  await expect(rescue).toBeVisible();
+  await expect(page.getByTestId('rescue-toggle')).toHaveAttribute('aria-pressed', 'true');
+  await page.getByTestId('rescue-toggle').click();
+  await expect(rescue).toBeHidden();
 
   await page.keyboard.press('l');
   const state = page.getByTestId('entrance-state');

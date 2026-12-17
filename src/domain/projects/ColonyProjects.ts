@@ -23,6 +23,7 @@ export const NO_PROJECTS: SavedProjects = {
     aphidColony: 0,
     aphidBarn: 0,
     sunChamber: 0,
+    autoSeal: 0,
   },
   richness: 0,
 };
@@ -105,6 +106,7 @@ export class ColonyProjects implements Hashable {
         aphidColony: this.progressOf('aphidColony'),
         aphidBarn: this.progressOf('aphidBarn'),
         sunChamber: this.progressOf('sunChamber'),
+        autoSeal: this.progressOf('autoSeal'),
       },
       richness: this.#richness,
     };

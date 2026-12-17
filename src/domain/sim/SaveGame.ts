@@ -9,6 +9,7 @@ import type { DepartedAnt } from '../colony/Departed';
 import type { SavedHardship } from '../colony/Hardship';
 import type { WasteAmounts } from '../colony/Waste';
 import type { RngState } from '../core/Rng';
+import type { SavedRescue } from '../entrance/BroodRescue';
 import type { SavedSeal } from '../entrance/EntranceSeal';
 import type { GuardData } from '../guard/Guards';
 import type { SavedChronicle } from '../journal/Chronicle';
@@ -41,7 +42,7 @@ import type { SystemTiming } from './SystemScheduler';
  * refused (ADR-0018). Raising it needs a migration and a golden save of the old version
  * (`tests/golden-saves`).
  */
-export const SAVE_SCHEMA_VERSION = 39;
+export const SAVE_SCHEMA_VERSION = 40;
 
 /**
  * The whole model as plain data: what `serialize` writes and `hydrate` reads. Typed arrays
@@ -88,8 +89,10 @@ export interface SavedDirectives {
   readonly shift: SavedShift | null;
   /** Until when the player's alarm keeps everyone in (schema 34, MS-11); null: no alarm. */
   readonly alarm: number | null;
-  /** The nest entrance, open or sealed (schema 39, MS-07). */
+  /** The nest entrance, open or sealed (schema 39, MS-07; its upgrade's flags schema 40). */
   readonly seal: SavedSeal;
+  /** The young carried down to safety while it lasts (schema 40, MS-07b); null: no rescue. */
+  readonly rescue: SavedRescue | null;
   /** The player's squads (schema 31, MS-05b; one rally in schema 30). */
   readonly squads: readonly SquadData[];
   /** The ants hurt in a hunt, resting in the nest (schema 33, MS-09). */

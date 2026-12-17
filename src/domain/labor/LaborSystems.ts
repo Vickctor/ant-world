@@ -76,6 +76,8 @@ export class NpcSystem implements SimSystem {
     ctx.rally = directives?.rally(state) ?? false;
     // Without a marked place to dig the diggers rest in the nest (M3-01).
     ctx.digging = hasDigWork(state);
+    // The young carried down to safety (MS-07b): the nest's workers carry them first.
+    ctx.rescuing = state.temporary?.rescue != null;
     // An urgent meter sends the reserve out for its work (M2-07f).
     ctx.help = helpOf(state.chronicle.gauges);
     ctx.outsideShare = day?.outsideShare ?? 1;

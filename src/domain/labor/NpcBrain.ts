@@ -108,6 +108,7 @@ export class NpcBrain {
   readonly #cleaning: Cleaning;
   readonly #digging: Digging | null;
   readonly #nursing: Nursing;
+  readonly #carrying: BroodCarrying;
   readonly #farewell: Farewell;
   readonly #rallying: Rallying;
   readonly #laying: TrailLaying;
@@ -130,8 +131,8 @@ export class NpcBrain {
     this.#cleaning = new Cleaning({ kit, allocator, ops, trips });
     const dig = parts.dig ?? null;
     this.#digging = dig ? new Digging({ kit, allocator, ops, trips, ...dig }) : null;
-    const carrying = new BroodCarrying(kit);
-    this.#nursing = new Nursing(kit, allocator, carrying);
+    this.#carrying = new BroodCarrying(kit);
+    this.#nursing = new Nursing(kit, allocator, this.#carrying);
     this.#farewell = new Farewell(kit);
     const foraging = this.#foraging;
     const waitMs = kit.balance.rally.waitMs;
@@ -164,7 +165,7 @@ export class NpcBrain {
       this.#cleaning,
       ...(this.#digging ? [this.#digging] : []),
       this.#nursing,
-      carrying,
+      this.#carrying,
       this.#farewell,
       this.#rallying,
       hunting,
@@ -259,7 +260,18 @@ export class NpcBrain {
     if (this.#rallying.called(i, ctx) && this.#rallying.setOut(i, ctx)) return;
     if (this.#laying.setOut(i, ctx)) return;
     const where = this.#whereabouts(i);
-    const choice = this.#allocator.choose(agents, i, where, ctx.colony, kit.jobs, ctx, ctx.bioMs);
+    if (this.#rescues(i, ctx, where.outside)) return;
+    this.#follow(
+      i,
+      this.#allocator.choose(agents, i, where, ctx.colony, kit.jobs, ctx, ctx.bioMs),
+      ctx,
+    );
+  }
+
+  /** Ant `i` acts on what the allocator chose for it. */
+  #follow(i: number, choice: number, ctx: BrainContext): void {
+    const kit = this.#kit;
+    const agents = kit.agents;
     const job = this.#allocator.chosen;
     if (choice === CHOICE_JOB && job) {
       this.#takeJob(i, job, ctx);
@@ -272,6 +284,13 @@ export class NpcBrain {
       agents.task[i] = TASK_NEST;
       kit.wander(i, kit.places.home);
     }
+  }
+
+  /** The young rescued (MS-07b): every worker in the nest carries them before its own work. */
+  #rescues(i: number, ctx: BrainContext, outside: boolean): boolean {
+    if (!ctx.rescuing || outside || !this.#carrying.tryStart(i, ctx)) return false;
+    this.#kit.agents.task[i] = TASK_NURSE;
+    return true;
   }
 
   /** Ant `i` takes a place on `job` and sets off on its errand. */

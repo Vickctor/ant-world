@@ -13,6 +13,10 @@ const OPEN: EntranceInfo = {
   filled: 0,
   flooding: false,
   worldMs: T,
+  rescue: null,
+  rescueTo: { purpose: 'brood', safe: true },
+  auto: 'locked',
+  byColony: false,
 };
 
 function setup() {
@@ -74,5 +78,37 @@ describe('EntrancePresenter', () => {
     expect(model().available).toBe(false);
     entrance.dispose();
     expect(listeners.size).toBe(0);
+  });
+
+  it('has the young rescued and back, and tells how many are still up (MS-07b)', () => {
+    const { answers, sent, entrance, model, emit } = setup();
+    entrance.toggleRescue();
+    const rescue = { left: 4, endsAtMs: T + 61_000, byColony: false };
+    answers.Entrance = { ...OPEN, rescue };
+    expect(model().rescue).toEqual({ left: 4, minutesLeft: 2, byColony: false });
+    entrance.toggleRescue();
+    expect(sent).toEqual([
+      { type: 'RescueBrood', on: true },
+      { type: 'RescueBrood', on: false },
+    ]);
+    emit({ type: 'BroodRescueBegan', to: 1, byColony: true });
+    expect(model().news?.kind).toBe('rescued');
+    emit({ type: 'EntranceClosingByItself', reason: 'spider' });
+    expect(model().news?.kind).toBe('closingSpider');
+    emit({ type: 'BroodRescueEnded' });
+    expect(model().news?.kind).toBe('rescueOver');
+  });
+
+  it('switches the self-closing entrance only once it is built (MS-07b)', () => {
+    const { answers, sent, entrance } = setup();
+    entrance.toggleAuto();
+    answers.Entrance = { ...OPEN, auto: 'on' };
+    entrance.toggleAuto();
+    answers.Entrance = { ...OPEN, auto: 'off' };
+    entrance.toggleAuto();
+    expect(sent).toEqual([
+      { type: 'SetAutoSeal', on: false },
+      { type: 'SetAutoSeal', on: true },
+    ]);
   });
 });

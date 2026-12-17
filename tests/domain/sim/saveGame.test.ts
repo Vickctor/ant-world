@@ -1,6 +1,7 @@
 import { MORTALITY_BALANCE } from '@content/balance/mortality';
 import { NEW_LIFE } from '@domain/colony/AntLife';
 import { CORPSE_POSE_FLOATS, UNPLACED } from '@domain/colony/Corpses';
+import { OPEN_SEAL } from '@domain/entrance/EntranceSeal';
 import { COLONY_NAME_MAX_LENGTH } from '@domain/sim/GameConfig';
 import { hydrate } from '@domain/sim/hydrate';
 import { parseSaveGame } from '@domain/sim/parseSaveGame';
@@ -195,7 +196,8 @@ describe('parseSaveGame', () => {
       guard: { posts: [], called: [] },
       shift: null,
       alarm: null,
-      seal: { phase: 'open', sinceMs: 0, fillFromMs: null },
+      seal: OPEN_SEAL,
+      rescue: null,
     });
     expect(save.world.marks).toEqual({
       nextId: 4,

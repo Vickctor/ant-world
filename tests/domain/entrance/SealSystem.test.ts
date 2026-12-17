@@ -139,6 +139,10 @@ describe('SealSystem', () => {
       phase: 'closing',
       sinceMs: 5,
       fillFromMs: 9,
+      byColony: false,
+      autoOff: false,
+      heldOff: false,
+      rainSealed: false,
     });
   });
 });

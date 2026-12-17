@@ -78,6 +78,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0072](0072-ellenfelek-jelolese-es-eselye.md) | Az ellenfelek nehézsége rágókkal és becenévvel, kattintásra; az osztag esélye rámutatva; támadás a rovar kártyájáról, a harc szakaszai az osztag kártyáján | Elfogadva (MS-09b) |
 | [0073](0073-bejarat-lezarasa-es-beazo-eso.md) | A bejárat lezárása (hazahívás, tömés, nyitás, magától eső után egy órával); a nyitott bejáraton befolyó esővíz eláztatja a sekély kamrát, és a fiókák megfulladnak; a pók a nyitott, őrizetlen bejáratnál is vadászik | Elfogadva (MS-07) |
 | [0074](0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md) | Hangyaév: az M3 maradéka, az M4 és a hang az MS-07b után; évszakcélok és év-album; a nászrepülés nyárhoz kötve, évente 1–3 csillaggal; kert-mesélő; levéltetű-minőség; katica, Lasius umbratus és határháború az M6-ban | Elfogadva (az elemzés irányai) |
+| [0075](0075-fiokamentes-es-onmukodo-zaras.md) | Fiókamentés a legmélyebb biztonságos kamrába (M) az eső végéig plusz egy óráig, csak a fészekben dolgozók hordanak; „Magától záródó bejárat” fejlesztés: előre jelzett esőre és közeli pókra zár, sekély fiókáknál ment is, kapcsolóval | Elfogadva |
 
 ## Sablon
 

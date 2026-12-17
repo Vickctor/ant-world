@@ -9,15 +9,18 @@ import { useKey } from '../hooks/useKey';
 import { useViewModel } from '../hooks/useViewModel';
 import { formatInteger } from '../i18n/format';
 import { t } from '../i18n/t';
+import { RescueSection } from './RescueSection';
 import styles from './SquadPanel.module.css';
 
 export interface EntranceSectionProps {
-  readonly entrance: ViewModelSource<EntranceViewModel> & Pick<EntrancePresenter, 'toggle'>;
+  readonly entrance: ViewModelSource<EntranceViewModel> &
+    Pick<EntrancePresenter, 'toggle' | 'toggleRescue' | 'toggleAuto'>;
 }
 
 /**
  * The nest entrance (MS-07, ADR-0073): the button that seals it or opens it, beside the alarm;
- * a card while it is shut or rain runs in, and what became of it.
+ * a card while it is shut or rain runs in, and what became of it; the rescue of the young and
+ * the self-closing entrance's switch below it (MS-07b).
  */
 export function EntranceSection({ entrance }: EntranceSectionProps) {
   const model = useViewModel(entrance);
@@ -53,12 +56,14 @@ export function EntranceSection({ entrance }: EntranceSectionProps) {
       >
         {t(closed ? 'entrance.open' : 'entrance.seal')}
       </button>
+      <RescueSection entrance={entrance} model={model} />
     </>
   );
 }
 
-function stateText({ phase, minutesLeft, filled }: EntranceViewModel): string {
+function stateText({ phase, minutesLeft, filled, byColony }: EntranceViewModel): string {
   const minutes = minutesLeft === null ? '' : formatInteger(minutesLeft);
+  if (byColony && phase === 'sealed') return t('entrance.state.sealedByColony');
   if (phase === 'closing') {
     return minutesLeft === null
       ? t('entrance.state.gathering')

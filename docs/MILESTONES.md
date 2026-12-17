@@ -22,8 +22,8 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 | [M0 Alapok és mérések](#m0--alapok-és-kockázatcsökkentő-mérések) | 11 | 0 | kész |
 | [M1 Élő kert](#m1--élő-kert-kész-fészekkel) | 12 | 0 | kész |
 | [M2 Kolónia, idő, fejlődés](#m2--kolónia-idő-fejlődés) | 21 | 0 | kész |
-| [M3 Ásó kolónia](#m3--ásó-kolónia) | 7 | 2 | a maradék az MS-07b után jön |
-| [MS Stratégia](#ms--stratégia) | 15 | 20 | **folyamatban** |
+| [M3 Ásó kolónia](#m3--ásó-kolónia) | 7 | 2 | **következik** |
+| [MS Stratégia](#ms--stratégia) | 16 | 19 | az M5-01b után folytatódik |
 | [M4 Évszakok és alapítás](#m4--évszakok-és-alapítás) | 0 | 7 | az M3 maradéka után, az MS-02 előtt |
 | [M5 Hang, PWA, csiszolás → MVP](#m5--hang-pwa-csiszolás--mvp) | 0 | 6 | az M5-01 és az M5-01b az M4 után; a többi az utolsó |
 
@@ -31,17 +31,16 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 
 | # | Szakasz | Lépések | Mit ad a játékhoz |
 | --- | --- | --- | --- |
-| 1 | MS: Felderítés, utak, őrség **(következik)** | MS-07b (az MS-04, az MS-06, az MS-10 és az MS-07 kész) | fiókamentés, önműködő zárás |
-| 2 | M3 maradéka | M3-03, M3-04 | távolléti ásás, indulás érintetlen talajból |
-| 3 | M4 | M4-01 – M4-06 | évszakok és évszakos színek, telelés, téli tennivalók, penész és karantén, kezdés a dátum szerint, bevezető |
-| 4 | Hangyaév | M4-07 | évszakcélok, évszakzáró kártya, év-album és tavaszi terv |
-| 5 | Hang és visszajelzések | M5-01, M5-01b | zene, kerti és eseményhangok, mikroanimációk |
-| 6 | MS: Nagyobb kert | MS-02, MS-03 | mérés, majd nagyobb kertfolt |
-| 7 | MS: További veszélyek és csapatok | MS-12, MS-13, MS-14 | hálószövő pók, nagy dolgozók, csapatvezetők |
-| 8 | MS: Építés és terjeszkedés | MS-15 – MS-20 | fedett út, sánc és raktár, második bejárat, tetűfarmok tetűfajokkal, kertrészek |
-| 9 | MS: Célok és győzelem | MS-21 – MS-26 | fejlesztési ágak, küldetések, nagy események a kert-mesélővel, nyári nászrepülés csillagokkal, a királynő elvesztése |
-| 10 | MS: Hangya-mód és lezárás | MS-27, MS-28 | egy hangya irányítása, kiegyensúlyozás |
-| 11 | M5 maradéka | M5-02 – M5-05 | telepíthető változat, csiszolás és akadálymentesség, teljesítménykapu, MVP-átvétel |
+| 1 | M3 maradéka **(következik)** | M3-03, M3-04 (az MS-07b kész) | távolléti ásás, indulás érintetlen talajból |
+| 2 | M4 | M4-01 – M4-06 | évszakok és évszakos színek, telelés, téli tennivalók, penész és karantén, kezdés a dátum szerint, bevezető |
+| 3 | Hangyaév | M4-07 | évszakcélok, évszakzáró kártya, év-album és tavaszi terv |
+| 4 | Hang és visszajelzések | M5-01, M5-01b | zene, kerti és eseményhangok, mikroanimációk |
+| 5 | MS: Nagyobb kert | MS-02, MS-03 | mérés, majd nagyobb kertfolt |
+| 6 | MS: További veszélyek és csapatok | MS-12, MS-13, MS-14 | hálószövő pók, nagy dolgozók, csapatvezetők |
+| 7 | MS: Építés és terjeszkedés | MS-15 – MS-20 | fedett út, sánc és raktár, második bejárat, tetűfarmok tetűfajokkal, kertrészek |
+| 8 | MS: Célok és győzelem | MS-21 – MS-26 | fejlesztési ágak, küldetések, nagy események a kert-mesélővel, nyári nászrepülés csillagokkal, a királynő elvesztése |
+| 9 | MS: Hangya-mód és lezárás | MS-27, MS-28 | egy hangya irányítása, kiegyensúlyozás |
+| 10 | M5 maradéka | M5-02 – M5-05 | telepíthető változat, csiszolás és akadálymentesség, teljesítménykapu, MVP-átvétel |
 
 A 2026-12-17-i átrendezés ([ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md)) a lépések azonosítóját nem változtatta, csak a sorrendjüket. Az M3 maradéka az M4 elé kerül, mert az alapítás (M4-05) érintetlen talajban ás, a téli ásás pedig távollétben halad.
 
@@ -651,10 +650,11 @@ A sorrend 2026-12-16-án változott ([ADR-0063](adr/0063-gyulekezo-a-szabad-hang
   - A „Mindenki haza” az MS-11-ben készült el. Itt: „Bejárat lezárása” (mindenki hazamegy, aztán földdel eltömik; ez az M4-03 `SealEntrance` parancsa, ide előrehozva). Ára a kieső felszíni munka. Ami ellen véd: a nyitott bejáraton befolyó eső és a pók a bejáratnál.
   - Kipróbálás: eső előtt lezáratod a bejáratot.
   - Eredmény ([ADR-0073](adr/0073-bejarat-lezarasa-es-beazo-eso.md)): `EntranceSeal`, `SealSystem`, `Waterlogging`, `EntrancePresenter`, `EntranceSection`, `SoilPlug`; befolyó víz a sekély kamrákba, fulladó fiókák az átázott kamrában, a pók a nyitott, őrizetlen bejáratnál is vadászik; eső után egy órával magától nyílik; séma 39.
-- [ ] **MS-07b Fiókamentés és önműködő zárás** · `ms-07b-brood-rescue`
+- [x] **MS-07b Fiókamentés és önműködő zárás** · `ms-07b-brood-rescue`
   - „Fiókák mentése”: a fiókák a legmélyebb fiókakamrába kerülnek, közben a többi munka áll; ami nem fér el, marad.
   - Fejlesztés: eső vagy veszély (pók) közeledtével a kolónia magától zárja és nyitja a bejáratot.
   - Kipróbálás: eső előtt mented a fiókákat; a fejlesztés után a bejárat magától zárul.
+  - Eredmény ([ADR-0075](adr/0075-fiokamentes-es-onmukodo-zaras.md)): `BroodRescue`, `RescueDepth`, `RescueSystem`, `AutoSealSystem`, `EntranceWatch`, `RescueSection`; `RescueBrood` és `SetAutoSeal` parancs; a mentés az eső végéig plusz egy óráig tart, csak a fészekben dolgozók hordanak, a cél a legmélyebb biztonságos fiókakamra, ennek híján a legmélyebb kamra; a „Magától záródó bejárat” fejlesztés az első esős lezárás után nyílik meg; séma 40.
 
 ### Nagyobb kert
 

@@ -98,6 +98,14 @@ export const UPGRADE_BALANCE = {
       /** The way dug to it from the entrance shaft: its length and its soil (voxels). */
       way: { gapVoxels: 17, voxels: 150 },
     },
+    autoSeal: {
+      area: 'nest',
+      by: 'surplus',
+      // Opened by sealing the entrance against rain once (MS-07b): no stamp marks that.
+      gate: 'rainSealed',
+      cost: { sugar: 2, protein: 0 },
+      workerDays: 3,
+    },
     strongRecruit: {
       area: 'foraging',
       by: 'surplus',

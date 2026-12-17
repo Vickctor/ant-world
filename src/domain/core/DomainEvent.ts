@@ -94,6 +94,12 @@ export type DomainEvent =
   | { readonly type: 'EntranceSealed' }
   /** The entrance is dug open again (MS-07). */
   | { readonly type: 'EntranceOpened' }
+  /** The colony closes the entrance by itself against rain or the spider (MS-07b). */
+  | { readonly type: 'EntranceClosingByItself'; readonly reason: 'rain' | 'spider' }
+  /** The young are carried down to chamber `to` (MS-07b); `byColony`: by the upgrade. */
+  | { readonly type: 'BroodRescueBegan'; readonly to: number; readonly byColony: boolean }
+  /** The rescue is over: the young go back where they belong (MS-07b). */
+  | { readonly type: 'BroodRescueEnded' }
   /** Young ants drowned in a waterlogged chamber (MS-07). */
   | { readonly type: 'BroodDrowned'; readonly count: number }
   /** A place the player marked has been dug out (M3-01). */

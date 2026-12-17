@@ -36,6 +36,7 @@ export interface GrowingPlaces {
   /** The store chambers' floors by Zone.id, null for the others (M3-02c). */
   readonly pantries: (readonly number[] | null)[];
   readonly brood: (BroodPlaces | null)[];
+  readonly rescue: (BroodPlaces | null)[];
 }
 
 /**
@@ -77,6 +78,8 @@ export function colonyPlaces(
     midden: middenPlaces(input.ground.blueprint.midden, surface),
     mound: ringCells(surface, ex, ez, LABOR_BALANCE.dig.ringMm),
     brood: zones.map((zone) => (zone.purpose === 'brood' ? broodPlaces(nest, grid, zone) : null)),
+    // The young may be rescued into a chamber of another purpose (MS-07b).
+    rescue: zones.map((zone) => (zone.purpose === 'brood' ? null : broodPlaces(nest, grid, zone))),
   };
 }
 

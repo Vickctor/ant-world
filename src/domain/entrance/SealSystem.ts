@@ -59,12 +59,16 @@ export class SealSystem implements SimSystem {
     }
     const from = seal.fillFromMs;
     if (from === null || now < from + times.fillMs) return;
-    seal.enter('sealed', from + times.fillMs);
+    seal.enter('sealed', from + times.fillMs, seal.byColony);
     events.emit({ type: 'EntranceSealed' });
   }
 
-  /** Sealed: it is dug open `autoOpenMs` after the last rain, or after it was sealed. */
+  /**
+   * Sealed: it is dug open `autoOpenMs` after the last rain, or after it was sealed. One the
+   * colony closed by itself it opens by itself (`AutoSealSystem`, MS-07b).
+   */
   #keep(seal: EntranceSeal, weather: Weather | null, now: number): void {
+    if (seal.byColony) return;
     const opensAt = autoOpenAt(seal.sinceMs, weather, now, this.#parts);
     if (opensAt !== null && now >= opensAt) seal.enter('opening', opensAt);
   }
@@ -85,20 +89,23 @@ export function autoOpenAt(
   sinceMs: number,
   weather: Weather | null,
   now: number,
-  { hourMs, times }: Pick<SealParts, 'hourMs' | 'times'>,
+  { hourMs, times }: { readonly hourMs: number; readonly times: Pick<SealTimes, 'autoOpenMs'> },
 ): number | null {
   const dryFrom = lastRainEnd(sinceMs, weather, now, hourMs);
-  return dryFrom === null ? null : dryFrom + times.autoOpenMs;
+  return dryFrom === null ? null : Math.max(sinceMs, dryFrom) + times.autoOpenMs;
 }
 
-/** Since when it has not rained, from `sinceMs` on; null while it rains. */
-function lastRainEnd(
+/**
+ * When the last rain since `sinceMs` ended: null while it rains, −∞ when it has not rained
+ * since then (as far as the weather's history reaches).
+ */
+export function lastRainEnd(
   sinceMs: number,
   weather: Weather | null,
   now: number,
   hourMs: number,
 ): number | null {
-  if (!weather) return sinceMs;
+  if (!weather) return Number.NEGATIVE_INFINITY;
   if (weather.kind === 'rain') return null;
   const current = weather.slot ?? Math.floor(now / hourMs);
   for (let slot = current - 1; slot * hourMs + hourMs > sinceMs; slot--) {
@@ -106,5 +113,5 @@ function lastRainEnd(
     if (kind === null) break;
     if (kind === 'rain') return Math.max(sinceMs, (slot + 1) * hourMs);
   }
-  return sinceMs;
+  return Number.NEGATIVE_INFINITY;
 }

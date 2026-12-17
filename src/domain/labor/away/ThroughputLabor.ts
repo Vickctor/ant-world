@@ -127,7 +127,9 @@ export class ThroughputLabor implements SimSystem, AphidTending {
     // The split's nurses, as many as stay in (M2-07f).
     const available = Math.min(plan.nurses, Math.max(0, crew.count - cap));
     const wanted = allocator.nursesWanted(colony);
-    const feedings = this.#parts.nursing.nurse(colony, available, wanted, step.dtMs);
+    // The young rescued (MS-07b): every worker left in the nest carries them.
+    const rescuers = state.temporary?.rescue ? Math.max(0, crew.count - cap) : 0;
+    const feedings = this.#parts.nursing.nurse(colony, available, wanted, step.dtMs, rescuers);
     this.#tell(step, Math.min(wanted, available), feedings);
   }
 

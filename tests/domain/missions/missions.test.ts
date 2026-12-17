@@ -77,7 +77,13 @@ describe('the mission book', () => {
     const haul = BOOK.find(({ id }) => id === 'haulLoads') as MissionDefinition;
     expect(rewardOf(haul, new ColonyProjects(), MISSION_BALANCE)).toEqual(haul.reward);
     const progress = { ...NO_PROJECTS.progress };
-    for (const id of ['larvaFeast', 'queenCare', 'strongRecruit', 'aphidColony'] as const) {
+    for (const id of [
+      'larvaFeast',
+      'queenCare',
+      'strongRecruit',
+      'aphidColony',
+      'autoSeal',
+    ] as const) {
       progress[id] = 1;
     }
     const made = new ColonyProjects({ ...NO_PROJECTS, progress });

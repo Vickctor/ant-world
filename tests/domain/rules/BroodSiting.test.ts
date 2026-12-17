@@ -130,4 +130,16 @@ describe('BroodSiting', () => {
     rule.apply(context);
     expect(sites()[STAGE_PUPA]).toBe(SHALLOW);
   });
+
+  it('holds every stage in the rescue chamber while the young are rescued (MS-07b)', () => {
+    const { context, rule, sites, set } = setup(0.4, 0.4);
+    rule.apply(context);
+    context.rescueTo = 0;
+    set(0.4, 0.3);
+    rule.apply(context);
+    expect(sites()).toEqual([0, 0, 0]);
+    context.rescueTo = NO_SITE;
+    rule.apply(context);
+    expect(sites()).toEqual([DEEP, DEEP, SHALLOW]);
+  });
 });

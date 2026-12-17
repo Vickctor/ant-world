@@ -138,8 +138,10 @@ interface Expected {
     readonly trails?: unknown;
     /** From schema 38 (MS-10): the guard posts and their guards. */
     readonly guard?: unknown;
-    /** From schema 39 (MS-07): the nest entrance. */
-    readonly seal?: unknown;
+    /** From schema 39 (MS-07): the nest entrance; its upgrade's flags from schema 40. */
+    readonly seal?: object;
+    /** From schema 40 (MS-07b): the rescue of the young. */
+    readonly rescue?: unknown;
   };
   readonly marks?: {
     readonly nextId: number;
@@ -409,6 +411,8 @@ describe('golden saves', () => {
       // Schema 28 (M3-02b): nor the barn; the 28 save has it half built.
       expect(colony?.projects.progress.aphidBarn).toBe(projects?.aphidBarn ?? 0);
       expect(colony?.projects.progress.sunChamber).toBe(0);
+      // Schema 40 (MS-07b): nor the self-closing entrance.
+      expect(colony?.projects.progress.autoSeal).toBe(0);
       expect(colony?.projects.richness).toBe(projects?.richness ?? 0);
       for (const ant of colony?.ants ?? []) {
         expect(ant.size).toBe(ant.id === projects?.bigWorker ? projects.size : 1);
@@ -483,8 +487,15 @@ describe('golden saves', () => {
             trails: expected.directives.trails ?? [],
             // Before schema 38 (MS-10) nobody stood guard.
             guard: expected.directives.guard ?? { posts: [], called: [] },
-            // Before schema 39 (MS-07) the entrance was always open.
-            seal: expected.directives.seal ?? { phase: 'open', sinceMs: 0, fillFromMs: null },
+            // Before schema 39 (MS-07) the entrance was always open; before schema 40 (MS-07b)
+            // the colony had not closed it by itself, nor had it been sealed in rain.
+            seal: {
+              ...{ phase: 'open', sinceMs: 0, fillFromMs: null },
+              ...{ byColony: false, autoOff: false, heldOff: false, rainSealed: false },
+              ...expected.directives.seal,
+            },
+            // Before schema 40 (MS-07b) no young were rescued.
+            rescue: expected.directives.rescue ?? null,
           }
         : null,
     );

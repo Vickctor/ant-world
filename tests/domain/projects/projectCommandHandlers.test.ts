@@ -1,3 +1,4 @@
+import { EntranceSeal, OPEN_SEAL } from '@domain/entrance/EntranceSeal';
 import { MilestoneTracker } from '@domain/progress/MilestoneTracker';
 import { PROJECT_COMMAND_HANDLERS } from '@domain/projects/projectCommandHandlers';
 import type { SimState } from '@domain/sim/SimState';
@@ -35,5 +36,14 @@ describe('StartProject', () => {
     expect(StartProject.validate(s, { type: 'StartProject', upgrade: 'queenCare' })).toBe('busy');
     const bad = { type: 'StartProject', upgrade: 'wings' } as never;
     expect(StartProject.validate(s, bad)).toBe('invalid-value');
+  });
+
+  it('opens the self-closing entrance once the entrance was sealed in rain (MS-07b)', () => {
+    const s = state();
+    const command = { type: 'StartProject', upgrade: 'autoSeal' } as const;
+    expect(StartProject.validate(s, command)).toBe('locked');
+    const seal = new EntranceSeal({ ...OPEN_SEAL, rainSealed: true });
+    const sealed = { ...s, temporary: { seal } } as unknown as SimState;
+    expect(StartProject.validate(sealed, command)).toBeNull();
   });
 });

@@ -40,28 +40,30 @@ export class AwayNursing {
 
   /**
    * Tells the brood how many nurse (`available` workers stay in; the youngest nurse, as many as
-   * wanted) and carries the young for `dtMs`. Returns the feedings done (a fraction).
+   * wanted) and carries the young for `dtMs`. `rescuers`: while the young are rescued (MS-07b),
+   * the workers in the nest, who all carry. Returns the feedings done (a fraction).
    */
-  nurse(colony: Colony, available: number, wanted: number, dtMs: number): number {
+  nurse(colony: Colony, available: number, wanted: number, dtMs: number, rescuers = 0): number {
     const nurses = Math.max(0, Math.min(wanted, available));
     const brood = colony.brood;
     brood.setNursing(nurses, wanted);
-    this.#carry(colony, nurses, dtMs);
+    const share = Math.max(1, Math.ceil(nurses * this.#balance.carryShare));
+    const carriers = rescuers > 0 ? rescuers : nurses > 0 ? Math.min(nurses, share) : 0;
+    this.#carry(colony, carriers, dtMs);
     if (brood.total <= 0) return 0;
     const feeding = Math.max(0, nurses - queenNurses(this.#balance.queenNurses, colony));
     return (feeding * dtMs) / this.#balance.roundMs;
   }
 
-  /** The nurses that carry move packets of young lying in the wrong chamber. */
-  #carry(colony: Colony, nurses: number, dtMs: number): void {
+  /** The `carriers` move packets of young lying in the wrong chamber. */
+  #carry(colony: Colony, carriers: number, dtMs: number): void {
     const brood = colony.brood;
     const b = this.#balance;
     const chambers = this.#chambers;
-    if (nurses <= 0 || chambers.next(brood) < 0) {
+    if (carriers <= 0 || chambers.next(brood) < 0) {
       this.#carryOwed = 0;
       return;
     }
-    const carriers = Math.min(nurses, Math.max(1, Math.ceil(nurses * b.carryShare)));
     let packets = this.#carryOwed + (carriers * dtMs) / b.carryTripMs;
     while (packets >= 1) {
       const k = chambers.next(brood);

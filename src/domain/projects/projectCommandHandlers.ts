@@ -1,5 +1,5 @@
 import type { CommandHandlers } from '../sim/CommandHandler';
-import { isUpgradeId, upgradeCost } from './Upgrade';
+import { gateOpen, isUpgradeId, upgradeCost } from './Upgrade';
 
 /**
  * The player starts an upgrade (M2-08, ADR-0049): once its stamp is earned, while no other is
@@ -15,7 +15,11 @@ export const PROJECT_COMMAND_HANDLERS = {
       if (projects.done(command.upgrade) || projects.building === command.upgrade)
         return 'no-change';
       if (projects.building !== null) return 'busy';
-      return state.progress?.has(upgradeCost(command.upgrade).gate) ? null : 'locked';
+      const facts = {
+        stamps: state.progress,
+        rainSealed: state.temporary?.seal.rainSealed ?? false,
+      };
+      return gateOpen(upgradeCost(command.upgrade).gate, facts) ? null : 'locked';
     },
     apply(state, command, events) {
       state.colony?.projects.start(command.upgrade);
