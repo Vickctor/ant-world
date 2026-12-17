@@ -16,7 +16,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 
 ## Hol tartunk
 
-**73 lépés kész a 104-ből, 31 van hátra az MVP-ig.** A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
+**74 lépés kész a 104-ből, 30 van hátra az MVP-ig.** A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
 
 | Mérföldkő | Kész | Hátra | Állapot |
 | --- | --- | --- | --- |
@@ -26,7 +26,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 | [M3 Ásó kolónia](#m3--ásó-kolónia) | 9 | 0 | kész |
 | [MS Stratégia](#ms--stratégia) | 16 | 0 | lezárva; a többi lépése az M5–M11-be került |
 | [M4 Évszakok és alapítás](#m4--évszakok-és-alapítás) | 4 | 0 | lezárva; a többi lépése az M10–M11-be került |
-| [M5 Élő kert](#m5--élő-kert) | 0 | 3 | **következik** |
+| [M5 Élő kert](#m5--élő-kert) | 1 | 2 | **folyamatban** |
 | [M6 A nászrepülés](#m6--a-nászrepülés) | 0 | 2 | |
 | [M7 Nagyobb világ](#m7--nagyobb-világ) | 0 | 5 | |
 | [M8 Építkezés](#m8--építkezés) | 0 | 4 | |
@@ -743,9 +743,11 @@ Az [ADR-0060](adr/0060-strategiai-irany-a-kert-mint-ellenfel.md) óta a kerti é
 
 A hullám-átrendezés ([ADR-0083](adr/0083-hullamok-elobb-latvany-es-jatekelmeny.md), 2026-12-17) első mérföldköve: előbb az jön, ami a legtöbb látványt és játékélményt adja, az apró részletek a végére maradnak. A hang és a visszajelzések minden addigi és későbbi lépést élőbbé tesznek; a nagy események adják a drámát.
 
-- [ ] **M5-01 Hang** · `m5-01-audio` (korábban M5-01)
-  - `AudioPort`, `WebAudioService`, `AudioDirector`, CC0 zene és effektek (a forrásokat te hagyod jóvá), kerti környezeti hangok (szél, eső, madarak), külön hangerők, `CREDITS.md`.
-  - Kipróbálás: zene szól, az esőnek és a kikelésnek hangja van, a hangerő állítható.
+- [x] **M5-01 Hang** · `m5-01-audio` (korábban M5-01)
+  - `AudioPort`, `WebAudioService`, `AudioDirector`, zene és effektek, kerti környezeti hangok (szél, eső, madarak), külön hangerők.
+  - Kipróbálás: az első kattintás után szól a kert; esőben kopog, éjjel tücskök ciripelnek, a fészekben minden tompa; pár perc múlva egy nyugodt dallam szól; a hangerő állítható, a HUD-on némítható.
+  - A tulajdonos döntései (2026-12-17): minden hang kódból, fájl nélkül; ritka, nyugodt dallamok; a kert hangja az időjárás, a napszak, a nézet és a kamera közelsége szerint; két csúszka a beállításokban és némítás a HUD-on; eseményhang csak veszélyre és sikerre; alapból bekapcsolva, az első kattintásra szól; gyorsításkor ritkítva.
+  - **Eredmény** ([ADR-0084](adr/0084-hang-kodbol.md)): `AudioPort`; `AudioDirector`, `ambienceMix`, `MelodyWriter` (`application/audio`); `WebAudioService`, `AmbienceSynth`, `voices`, `noise` (`infrastructure/audio`); `AUDIO_BALANCE`; `CameraRig.closeness` és `SceneViews.closeness`; `DeviceSettings.music`, `effects`, `muted`; `SoundRows` és `MuteButton`. A `CREDITS.md` nem kellett, mert nincs külső hangforrás.
 - [ ] **M5-02 Visszajelzések** · `m5-02-feedback` (korábban M5-01b)
   - Mikroanimációk és hozzájuk tartozó hangok: csillogó mézharmatcsepp fejéskor, finom villanás kikeléskor, porfelhő a kész kamránál, felragyogó feromonút lerakáskor, bélyegnyomás a naplóban. Minden fontos hangnak vizuális párja van.
   - Kipróbálás: megjelölsz egy kamrát, és amikor elkészül, porfelhő és hang jelzi; egy fejő hangyánál megcsillan a csepp.

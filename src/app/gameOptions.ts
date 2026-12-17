@@ -1,5 +1,6 @@
 import type { AwayDebugController } from '@application/controllers/AwayDebugController';
 import type { DebugController } from '@application/controllers/DebugController';
+import type { AudioPort } from '@application/ports/AudioPort';
 import type { FrameScheduler } from '@application/ports/FrameScheduler';
 import type { SaveArchive } from '@application/ports/SaveArchive';
 import type { SaveProblem, SaveRepository } from '@application/ports/SaveRepository';
@@ -72,6 +73,8 @@ export interface Platform {
   readonly calendar?: Calendar;
   /** Where the device's settings are kept (M1-12); without one the defaults, unsaved (tests). */
   readonly settings?: SettingsStore | null;
+  /** The game's sound (M5-01); without it silence (tests). */
+  readonly audio?: AudioPort | null;
 }
 
 /** The places of the game: the garden patch and the nest slice under it. */

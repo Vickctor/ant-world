@@ -1,5 +1,6 @@
 import type { SaveArchive } from '@application/ports/SaveArchive';
 import type { SaveRepository } from '@application/ports/SaveRepository';
+import { WebAudioService } from '@infrastructure/audio/WebAudioService';
 import { BrowserStoragePersistence } from '@infrastructure/persistence/BrowserStoragePersistence';
 import {
   type KeyValueStorage,
@@ -24,7 +25,32 @@ export function browserPlatform(saves: (SaveRepository & SaveArchive) | null = n
     reload: () => window.location.reload(),
     calendar: new BrowserCalendar(),
     settings: new LocalSettingsStore(browserStorage()),
+    audio: browserAudio(),
   };
+}
+
+/**
+ * The game's sound, unlocked by the player's first click or key (the browser's rule); none
+ * where the browser has no Web Audio.
+ */
+function browserAudio(): WebAudioService | null {
+  if (typeof AudioContext === 'undefined') return null;
+  const audio = new WebAudioService(() => {
+    try {
+      return new AudioContext();
+    } catch {
+      return null;
+    }
+  });
+  const unlock = (): void => {
+    audio.unlock();
+    if (!audio.ready) return;
+    window.removeEventListener('pointerdown', unlock, true);
+    window.removeEventListener('keydown', unlock, true);
+  };
+  window.addEventListener('pointerdown', unlock, true);
+  window.addEventListener('keydown', unlock, true);
+  return audio;
 }
 
 /** The browser's local storage, or none where it is refused (some private modes). */

@@ -140,6 +140,13 @@ export const hu = {
     },
     crewUnitHint:
       'Nyilakkal hangyánként osztasz be, csúszkával a kolónia százalékában. Mindkettő csak a szabad hangyákból vesz el. Ehhez a géphez tartozik.',
+    sound: 'Hang',
+    music: 'Zene',
+    effects: 'Kert és jelzések',
+    soundHint:
+      'A játék maga kelti a hangokat, felvétel nélkül: a kert neszeit az időjárás, a napszak és a nézet szerint, ritkán egy nyugodt dallamot, és jelzést veszélyre és sikerre. Az első kattintásra szólalnak meg. Ehhez a géphez tartozik.',
+    mute: 'Némítás',
+    unmute: 'Hang bekapcsolása',
     quality: 'Minőség',
     qualityHint: 'Ehhez a géphez tartozik, nem a kolóniához.',
     tier: {

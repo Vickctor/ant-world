@@ -8,5 +8,7 @@ export interface SceneViews {
   readonly active: SceneView;
   /** True while the camera moves from one view to the other. */
   readonly switching: boolean;
+  /** How near the camera is: 0 at its farthest, 1 at its closest (M5-01, the ants' rustle). */
+  readonly closeness: number;
   show(view: SceneView): void;
 }

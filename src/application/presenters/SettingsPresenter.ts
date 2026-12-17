@@ -14,6 +14,10 @@ export interface SettingsViewModel {
   readonly notes: boolean;
   /** How the work split is written (MS-01b). */
   readonly crewUnit: CrewUnit;
+  /** The sound's volumes, 0 … 1, and the mute (M5-01). */
+  readonly music: number;
+  readonly effects: number;
+  readonly muted: boolean;
   /** The colony's name (empty: it has none) and its mode, set for its whole life (M2-03). */
   readonly colonyName: string;
   readonly difficulty: DifficultyId;
@@ -43,6 +47,7 @@ export class SettingsPresenter extends Presenter<SettingsViewModel> {
       applied: controller.applied,
       notes: controller.notesOn,
       crewUnit: controller.crewUnit,
+      ...controller.volumes,
       colonyName: game.colonyName,
       difficulty: game.difficulty,
     };

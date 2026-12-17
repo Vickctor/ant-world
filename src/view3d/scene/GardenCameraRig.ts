@@ -59,6 +59,13 @@ export class GardenCameraRig implements CameraRig {
     return this.#limits;
   }
 
+  /** 0 at the farthest zoom, 1 at the closest, even in scale. */
+  closeness(): number {
+    const { minDistanceMm, maxDistanceMm } = this.#limits;
+    const span = Math.log(maxDistanceMm / minDistanceMm);
+    return span > 0 ? 1 - Math.log(this.#pose.distance / minDistanceMm) / span : 1;
+  }
+
   setPose(pose: GardenCameraPose): void {
     clampGardenPose(pose, this.#limits, this.#pose);
   }

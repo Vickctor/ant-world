@@ -46,7 +46,7 @@ Kapcsolódó dokumentumok:
 | Modellek | Claude Blender-Python szkriptekkel generálja; te finomíthatsz kézzel |
 | Kamera | Felszínen: mozgatás, nagyítás, korlátozott forgatás; a szeletben: szemből, mozgatás, nagyítás, kb. ±30° billentés |
 | Felület | Természetbúvár-napló stílus: papír, tinta, bélyegzők, kézzel rajzolt ikonok |
-| Zene | Nyugodt, lassú háttérzene és halk hangeffektek, szabad felhasználású (CC0) forrásból |
+| Zene | Ritka, nyugodt dallamok és halk hangeffektek, a játék maga kelti őket, hangfájl nélkül ([ADR-0084](adr/0084-hang-kodbol.md)) |
 | Platform | Asztali böngésző (Chrome/Edge elsődleges), billentyűzet + egér; játékvezérlő később |
 | Célgép | Átlagos, 4–5 éves integrált grafikás laptop, 60 fps közepes minőségen |
 | Mentés | Helyben (IndexedDB), napi másolat az utolsó öt napról, csere előtti állapot, export/import fájlba ([ADR-0036](adr/0036-mentesek-napi-masolat-es-helyreallitas.md)); felhő később |
@@ -453,7 +453,7 @@ Az első szakasz sorrendje kockázat-első volt: előbb a technikai mérések, a
 | A kezdő évszakok pontos határai, a telelő kolónia mérete | M10-09, kiegyensúlyozással |
 | Gyenge tesztgép | Később szerzel; legkésőbb az M11-04 teljesítménykapunál kell |
 | Betűtípus a naplóstílushoz | M11-03, a te jóváhagyásoddal |
-| Zene- és hangforrások | M5-01, a te jóváhagyásoddal |
+| Zene- és hangforrások | Eldöntve: kódból, Web Audio szintézissel ([ADR-0084](adr/0084-hang-kodbol.md)) |
 | Az MVP 5–6 fejlesztésének végleges listája és forrásai | M2-08 elején |
 | A kerti év évszakhossza és kezdése (alapítás vagy kis kolónia) | Az évszakhossz eldöntve: 10 valós nap, a kezdés nyár eleje ([ADR-0078](adr/0078-naptar-evszakok-es-kerti-ev.md)); az alapítás vagy a kis kolónia az M10-09 |
 | A döntési jegyzetek küszöbei (fehérje, hulladék, eső) | M2-09, kipróbálással |

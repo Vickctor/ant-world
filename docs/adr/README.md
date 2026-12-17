@@ -87,6 +87,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0081](0081-teleles-a-legmelegebb-kamraban-es-tetutojasok.md) | Telelés a legmelegebb kamrában és levéltetűtojások: évszakos talajhő, telelőkamra (a telelőnek jelölt vagy a legmelegebb), zsúfoltság rontja a telelést, a dolog nélküli dolgozók oda gyűlnek, hírsor, krónika és kamralap; a tetvek óránként a levegő szerint tojásokká lesznek és tavasszal kikelnek, új növénylap (séma 46) | Elfogadva (M4-02b) |
 | [0082](0082-akciok-lap-es-esemenyoszlop.md) | Akciók lap és eseményoszlop: a jobb alsó gombok egy negyedik alsó lapra kerülnek három témacsoportban (veszély, őrség és utak, osztagok), az élő kártyák a jobb felső sarokba egysoros, kinyitható csíkként, a kiválasztott lap alá; kijelöléskor a lap becsukódik, veszélynél pötty a fülön | Elfogadva |
 | [0083](0083-hullamok-elobb-latvany-es-jatekelmeny.md) | Hullámok: előbb a látvány és a játékélmény (M5 élő kert, M6 nászrepülés, M7 nagyobb világ, M8 építkezés, M9 hangya-mód), utána a mélység (M10) és a lezárás (M11); új mérföldkövek és lépésszámok, az MVP utániak M12–M16 | Elfogadva |
+| [0084](0084-hang-kodbol.md) | Hang kódból: Web Audio szintézis fájlok nélkül; ritka, nyugodt dallamok; a kert hangja az időjárás, a napszak, a nézet és a kamera szerint; veszély- és sikerhang ritkítva; zene és effektek külön csúszkán, némítás a HUD-on; az első kattintásra szól | Elfogadva |
 
 ## Sablon
 

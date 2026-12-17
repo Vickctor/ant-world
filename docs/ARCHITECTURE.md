@@ -190,7 +190,8 @@ hangyavilag/
       soil/                 SoilMeshSync (a változásnaplóból hálózási kérések, az eredmények a nézetnek)
       SimulationPort.ts (+ gardenInfo: a kert és a munka válaszai)  SimulationDriver.ts  LocalSimulationPort.ts
       SnapshotBuffer.ts  SaveService.ts
-      AudioDirector.ts  newGame.ts (az új játék választása: nevek és mód, M2-03)
+      audio/                AudioDirector, ambienceMix, MelodyWriter (M5-01, ADR-0084)
+      newGame.ts (az új játék választása: nevek és mód, M2-03)
     meshing/                surfaceNets.ts, padding.ts
     infrastructure/
       persistence/          IndexedDbSaveRepository, SaveDatabase (gyűrű, napi másolatok, csere előtti állapot),
@@ -201,7 +202,7 @@ hangyavilag/
       time/                 BrowserWallClock, BrowserCalendar (a gép időzónája; az M4-től debug dátumeltolással),
                             RafFrameScheduler
       settings/             LocalSettingsStore (a gép beállításai a localStorage-ban, M1-12)
-      audio/                WebAudioService
+      audio/                WebAudioService, AmbienceSynth (a kert hangja), voices (rövid hangok), noise (M5-01)
       input/                InputMapper, KeyboardMouseSource
       content/              JsonContentRepository
       locks/                WebLocksTabLock
@@ -1252,7 +1253,11 @@ interface MeshResult { key: ChunkId; version: number; positions: Float32Array; n
 
 ### Hang, bemenet, assetek
 
-- **Hang:** `AudioPort` interfész, `WebAudioService` megvalósítás; az `AudioDirector` az eseménybuszra iratkozik fel, és zenét, effekteket indít. Zene és effektek külön hangerővel.
+- **Hang** (M5-01, [ADR-0084](adr/0084-hang-kodbol.md)): az `AudioPort` interfészt a `WebAudioService` valósítja meg; minden hangot kódból kelt, fájl nélkül, és az első kattintásra indul.
+  - Az `AudioDirector` a prezenterek ütemén fut: az eseménybuszról veszély- és sikerhangot indít, valós idő szerint ritkítva.
+  - A kert hangját (`ambienceMix`) a `Weather`, a `Day` és a `Season` válaszaiból, a nézetből és a kamera közelségéből (`SceneViews.closeness`) állítja.
+  - Pár percenként egy `MelodyWriter` dallamot játszik.
+  - A zene és az effektek hangereje külön állítható, a némítás mindkettőt elnémítja; a gép beállításai között maradnak.
 - **Bemenet:** a nézet és a vezérlők nem billentyűket, hanem játékműveleteket ismernek (`Pan`, `Zoom`, `Orbit`, `Tilt`, `Select`, `Mark`, `SwitchView`…). Az `InputMapper` fordítja a forrásokat műveletekké; az MVP-ben `KeyboardMouseSource` van, később `GamepadSource` és `PointClickSource` jön. A kiosztás konfigurációs fájlban él.
 - **Assetek:** az `AssetLoader` Three.js-objektumokat ad vissza, ezért interfészestül a `view3d/assets` alatt él (megvalósítás: `GltfAssetLoader`, `PlaceholderFactory`). A lexikon és a szöveges tartalom JSON-jaihoz egy `ContentRepository` port tartozik (`application/ports`), megvalósítása az `infrastructure/content` alatt van. Hiányzó modellnél a betöltő helyettesítő formát ad, így a kód soha nem vár a grafikára. Részletek: [ASSETS.md](ASSETS.md).
 

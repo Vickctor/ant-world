@@ -5,6 +5,8 @@ import type { DayInfo, Query, SimulationPort } from '@application/SimulationPort
 import type { Command } from '@domain/sim/Command';
 import { describe, expect, it } from 'vitest';
 
+const SOUND = { music: 0.6, effects: 0.7, muted: false } as const;
+
 /** The colony's name and mode, shown with the settings (M2-03). */
 const GAME = { colonyName: 'Mohavár', difficulty: 'kid' };
 
@@ -43,7 +45,7 @@ describe('SettingsController', () => {
 
   it('saves the quality on the device; the view keeps the one it was built with', () => {
     const { fake } = port({ follow: true });
-    const store = new MemoryStore({ quality: 'high', notes: true, crewUnit: 'count' });
+    const store = new MemoryStore({ quality: 'high', notes: true, crewUnit: 'count', ...SOUND });
     const controller = new SettingsController(fake, store);
     const presenter = new SettingsPresenter(fake, controller);
     expect(presenter.getSnapshot()).toEqual({
@@ -53,11 +55,12 @@ describe('SettingsController', () => {
       notes: true,
       crewUnit: 'count',
       ...GAME,
+      ...SOUND,
     });
     controller.setQuality('high');
     expect(store.saved).toEqual([]);
     controller.setQuality('low');
-    expect(store.saved).toEqual([{ quality: 'low', notes: true, crewUnit: 'count' }]);
+    expect(store.saved).toEqual([{ quality: 'low', notes: true, crewUnit: 'count', ...SOUND }]);
     presenter.refresh();
     expect(presenter.getSnapshot()).toEqual({
       followDay: true,
@@ -66,6 +69,7 @@ describe('SettingsController', () => {
       notes: true,
       crewUnit: 'count',
       ...GAME,
+      ...SOUND,
     });
   });
 
@@ -80,29 +84,50 @@ describe('SettingsController', () => {
       notes: true,
       crewUnit: 'count',
       ...GAME,
+      ...SOUND,
     });
   });
 
   it('switches the decision notes off and on, on the device (M2-06b)', () => {
     const { fake } = port({ follow: true });
-    const store = new MemoryStore({ quality: 'medium', notes: true, crewUnit: 'count' });
+    const store = new MemoryStore({ quality: 'medium', notes: true, crewUnit: 'count', ...SOUND });
     const controller = new SettingsController(fake, store);
     controller.setNotes(true);
     expect(store.saved).toEqual([]);
     controller.setNotes(false);
     expect(controller.notesOn).toBe(false);
-    expect(store.saved).toEqual([{ quality: 'medium', notes: false, crewUnit: 'count' }]);
+    expect(store.saved).toEqual([{ quality: 'medium', notes: false, crewUnit: 'count', ...SOUND }]);
     expect(new SettingsPresenter(fake, controller).getSnapshot().notes).toBe(false);
   });
 
   it('keeps how the work split is written on the device (MS-01b)', () => {
     const { fake } = port({ follow: true });
-    const store = new MemoryStore({ quality: 'medium', notes: true, crewUnit: 'count' });
+    const store = new MemoryStore({ quality: 'medium', notes: true, crewUnit: 'count', ...SOUND });
     const controller = new SettingsController(fake, store);
     controller.setCrewUnit('count');
     expect(store.saved).toEqual([]);
     controller.setCrewUnit('percent');
-    expect(store.saved).toEqual([{ quality: 'medium', notes: true, crewUnit: 'percent' }]);
+    expect(store.saved).toEqual([
+      { quality: 'medium', notes: true, crewUnit: 'percent', ...SOUND },
+    ]);
     expect(new SettingsPresenter(fake, controller).getSnapshot().crewUnit).toBe('percent');
+  });
+
+  it('keeps the sound volumes and the mute on the device, within 0 … 1 (M5-01)', () => {
+    const { fake } = port({ follow: true });
+    const store = new MemoryStore({ quality: 'medium', notes: true, crewUnit: 'count', ...SOUND });
+    const controller = new SettingsController(fake, store);
+    controller.setVolume('music', 0.6);
+    expect(store.saved).toEqual([]);
+    controller.setVolume('music', 1.4);
+    controller.setVolume('effects', 0.2);
+    controller.setMuted(true);
+    expect(controller.volumes).toEqual({ music: 1, effects: 0.2, muted: true });
+    expect(store.saved.at(-1)).toMatchObject({ music: 1, effects: 0.2, muted: true });
+    expect(new SettingsPresenter(fake, controller).getSnapshot()).toMatchObject({
+      music: 1,
+      effects: 0.2,
+      muted: true,
+    });
   });
 });

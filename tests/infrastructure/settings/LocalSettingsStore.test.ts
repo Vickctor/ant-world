@@ -1,6 +1,8 @@
 import { LocalSettingsStore } from '@infrastructure/settings/LocalSettingsStore';
 import { describe, expect, it } from 'vitest';
 
+const SOUND = { music: 0.6, effects: 0.7, muted: false } as const;
+
 function storage(initial: Record<string, string> = {}) {
   const items = new Map(Object.entries(initial));
   return {
@@ -16,12 +18,13 @@ describe('LocalSettingsStore', () => {
   it('keeps the quality and the notes on the device, and starts from medium with notes', () => {
     const local = storage();
     const store = new LocalSettingsStore(local);
-    expect(store.load()).toEqual({ quality: 'medium', notes: true, crewUnit: 'count' });
-    store.save({ quality: 'low', notes: false, crewUnit: 'count' });
+    expect(store.load()).toEqual({ quality: 'medium', notes: true, crewUnit: 'count', ...SOUND });
+    store.save({ quality: 'low', notes: false, crewUnit: 'count', ...SOUND });
     expect(new LocalSettingsStore(local).load()).toEqual({
       quality: 'low',
       notes: false,
       crewUnit: 'count',
+      ...SOUND,
     });
   });
 
@@ -31,6 +34,7 @@ describe('LocalSettingsStore', () => {
       quality: 'high',
       notes: true,
       crewUnit: 'count',
+      ...SOUND,
     });
   });
 
@@ -40,12 +44,14 @@ describe('LocalSettingsStore', () => {
         quality: 'medium',
         notes: true,
         crewUnit: 'count',
+        ...SOUND,
       });
     }
     expect(new LocalSettingsStore(null).load()).toEqual({
       quality: 'medium',
       notes: true,
       crewUnit: 'count',
+      ...SOUND,
     });
   });
 
@@ -59,7 +65,20 @@ describe('LocalSettingsStore', () => {
       },
     };
     const store = new LocalSettingsStore(refusing);
-    expect(store.load()).toEqual({ quality: 'medium', notes: true, crewUnit: 'count' });
-    expect(() => store.save({ quality: 'high', notes: true, crewUnit: 'count' })).not.toThrow();
+    expect(store.load()).toEqual({ quality: 'medium', notes: true, crewUnit: 'count', ...SOUND });
+    expect(() =>
+      store.save({ quality: 'high', notes: true, crewUnit: 'count', ...SOUND }),
+    ).not.toThrow();
+  });
+
+  it('keeps the sound volumes (M5-01) and drops ones out of range', () => {
+    const local = storage({
+      'hangyavilag.settings': '{"music":0.25,"effects":2,"muted":true}',
+    });
+    expect(new LocalSettingsStore(local).load()).toMatchObject({
+      music: 0.25,
+      effects: 0.7,
+      muted: true,
+    });
   });
 });

@@ -11,6 +11,8 @@ export interface CameraRig {
   pan(dx: number, dy: number, viewportHeight: number): void;
   /** Positive steps move closer. */
   zoom(steps: number): void;
+  /** How near the camera is (M5-01, for the ants' rustle): 0 at its farthest, 1 at its closest. */
+  closeness(): number;
   /** Writes the pose to the camera and updates its matrices. */
   apply(camera: PerspectiveCamera): void;
 }

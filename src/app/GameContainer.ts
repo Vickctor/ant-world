@@ -1,3 +1,4 @@
+import type { AudioDirector } from '@application/audio/AudioDirector';
 import type { CatchUpGapPolicy } from '@application/catchup/CatchUpGapPolicy';
 import type { ColonyController } from '@application/controllers/ColonyController';
 import type { SelectionController } from '@application/controllers/SelectionController';
@@ -31,6 +32,7 @@ import { PrivationPace } from '@domain/rules/PrivationPace';
 import { BASE_STEP_MS } from '@domain/sim/timing';
 import { GardenGround } from '@domain/world/GardenGround';
 import { SurfaceRaise } from '@domain/world/SurfaceRaise';
+import { assembleAudio } from './assembleAudio';
 import { assembleCatchUp } from './assembleCatchUp';
 import { assembleDebug, assemblePresenters, type Presenters } from './assemblePresenters';
 import { assembleSaves, type SavesTools } from './assembleSaves';
@@ -107,6 +109,8 @@ export class GameContainer {
   /** The saves page (M2-04); null where there is no archive of copies. */
   readonly savesPage: SavesTools | null;
   readonly #presenters: PresenterScheduler;
+  /** The sound (M5-01); null where the platform has none. */
+  readonly #audio: AudioDirector | null;
   readonly #stopRefreshing: Unsubscribe;
 
   /** The game is saved as soon as an absence is caught up. */
@@ -153,13 +157,12 @@ export class GameContainer {
     this.directivesPresenter = presenters.directivesPresenter;
     this.digging = presenters.digging;
     this.squads = presenters.squads;
-    this.trails = presenters.trails;
-    this.guards = presenters.guards;
+    [this.trails, this.guards] = [presenters.trails, presenters.guards];
     this.upgrades = presenters.upgrades;
-    this.settings = presenters.settings;
-    this.settingsPresenter = presenters.settingsPresenter;
+    [this.settings, this.settingsPresenter] = [presenters.settings, presenters.settingsPresenter];
     this.departures = presenters.departures;
     this.journal = presenters.journal;
+    this.#audio = assembleAudio(port, platform, presenters, this.views, world.state.config.seed);
     this.debug = options.debug
       ? assembleDebug(
           { ...timing, seed: world.state.config.seed, port, start, saves: this.saves },
@@ -191,6 +194,7 @@ export class GameContainer {
     this.journal.seasonNews.dispose();
     this.plant.presenter.dispose();
     this.speed.dispose();
+    this.#audio?.dispose();
   }
 
   /**

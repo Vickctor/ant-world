@@ -69,6 +69,11 @@ export class ViewSwitcher implements SceneViews {
     return this.#visible;
   }
 
+  /** How near the visible view's camera is: 0 far, 1 at its closest (M5-01). */
+  get closeness(): number {
+    return this.#views[this.#visible].rig.closeness();
+  }
+
   get switching(): boolean {
     return this.#elapsed >= 0;
   }

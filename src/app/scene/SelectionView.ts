@@ -77,6 +77,7 @@ export class SelectionView {
         this.#framing = 0;
         director.zoom(steps);
       },
+      closeness: () => director.closeness(),
       apply: (camera) => director.apply(camera),
     };
   }

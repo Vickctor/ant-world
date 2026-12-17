@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 class FakeViews implements SceneViews {
   active: SceneView = 'garden';
   switching = false;
+  closeness = 0;
   show(view: SceneView): void {
     this.active = view;
     this.switching = true;
