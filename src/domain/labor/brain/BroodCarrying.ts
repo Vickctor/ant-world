@@ -35,14 +35,16 @@ export class BroodCarrying implements Errand {
 
   /**
    * Sets off for young lying in the wrong chamber while fewer than `carryShare` of the nurses
-   * (at least one) carry; false when none lie wrong or enough carry already.
+   * (at least one) carry, or any number while they are rescued (MS-07b); false when none lie
+   * wrong or enough carry already.
    */
   tryStart(i: number, ctx: BrainContext): boolean {
     const kit = this.#kit;
     const brood = ctx.colony.brood;
     const k = kit.chambers.next(brood);
+    if (k < 0) return false;
     const most = Math.max(1, Math.ceil(brood.nurses * kit.balance.nurse.carryShare));
-    if (k < 0 || this.#carriers(i) >= most) return false;
+    if (!ctx.rescuing && this.#carriers(i) >= most) return false;
     const zone = brood.zoneAt(k);
     const cell = kit.broodCell(zone, brood.stageAt(k));
     if (cell < 0) return false;
@@ -104,13 +106,15 @@ export class BroodCarrying implements Errand {
     agents.state[i] = STATE_IDLE;
   }
 
-  /** The brood chamber whose `stage` pile has cell `cell`, or −1. */
+  /** The chamber whose `stage` pile has cell `cell` (a brood chamber's, or MS-07b any), or −1. */
   #zoneOf(cell: number, stage: number): number {
-    const places = this.#kit.places.brood ?? [];
+    const { brood = [], rescue = [] } = this.#kit.places;
     const kind = BROOD_STAGES[stage];
     if (!kind) return -1;
-    for (let z = 0; z < places.length; z++) {
-      if (places[z]?.cells[kind].includes(cell)) return z;
+    const zones = Math.max(brood.length, rescue.length);
+    for (let z = 0; z < zones; z++) {
+      const place = brood[z] ?? rescue[z];
+      if (place?.cells[kind].includes(cell)) return z;
     }
     return -1;
   }

@@ -23,6 +23,9 @@ export interface SitingBalance {
  * The sun chamber (M3-02b, ADR-0057) is the pupae's while it is not too dry there: its warmth
  * brings them on. In a heat wave they leave it. Eggs and larvae are never sited there.
  *
+ * While the young are rescued (MS-07b) every stage belongs in the rescue's chamber, whatever
+ * its purpose; the rule only holds them there.
+ *
  * The first time, every stage belongs where the queen lives. Without weather (the measurement
  * scene, older tests) the young stay where they are. A choice, not a rate: the same in any
  * step size.
@@ -47,9 +50,15 @@ export class BroodSiting implements Rule {
   }
 
   apply(context: RuleContext): void {
-    if (this.#zones.length === 0) return;
-    const { colony, climate } = context;
+    const { colony, climate, rescueTo = NO_SITE } = context;
     const brood = colony.brood;
+    if (rescueTo !== NO_SITE) {
+      for (let stage = 0; stage < BROOD_STAGES.length; stage++) {
+        if (brood.siteOf(stage) !== rescueTo) brood.setSite(stage, rescueTo);
+      }
+      return;
+    }
+    if (this.#zones.length === 0) return;
     const home = colony.queen?.chamber ?? this.#zones[0] ?? 0;
     for (let stage = 0; stage < BROOD_STAGES.length; stage++) {
       const site = this.#settled(brood, stage, home);

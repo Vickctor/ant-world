@@ -1,4 +1,5 @@
 import type { Hashable, StateHasher } from '../core/StateHasher';
+import type { BroodRescue } from '../entrance/BroodRescue';
 import { EntranceSeal } from '../entrance/EntranceSeal';
 import { isNoteOption, NOTE_OPTIONS, type NoteOption } from './NoteOption';
 
@@ -15,21 +16,26 @@ export interface SavedShift {
  * decision note shifts the split of the work, sends the reserve out or keeps everyone in,
  * until its occasion is over. Part of the save and the hash; its end is a rule
  * (`ShiftSystem`), the same live and away. The player's own split stays as it was. The alarm
- * (MS-11, ADR-0067) is one of them too: it calls everyone home, the squads with them.
+ * (MS-11, ADR-0067) is one of them too: it calls everyone home, the squads with them; so are
+ * the entrance (MS-07) and the rescue of the young (MS-07b).
  */
 export class TemporaryDirectives implements Hashable {
   #shift: SavedShift | null = null;
   #alarmUntil: number | null = null;
   /** The nest entrance, open or sealed (MS-07). */
   readonly seal: EntranceSeal;
+  /** The young carried down to safety while it lasts (MS-07b). */
+  rescue: BroodRescue | null;
 
   constructor(
     saved: SavedShift | null = null,
     alarmUntil: number | null = null,
     seal: EntranceSeal = new EntranceSeal(),
+    rescue: BroodRescue | null = null,
   ) {
     this.#alarmUntil = alarmUntil;
     this.seal = seal;
+    this.rescue = rescue;
     if (saved) this.start(saved.option, saved.sinceMs, saved.untilMs);
   }
 

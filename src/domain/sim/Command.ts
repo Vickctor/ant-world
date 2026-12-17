@@ -106,6 +106,13 @@ export type Command =
    * (MS-07, ADR-0073).
    */
   | { readonly type: 'SealEntrance'; readonly sealed: boolean }
+  /**
+   * Has the young carried down to the deepest safe chamber, the nest's workers leaving their
+   * other work meanwhile, or back where they belong (MS-07b).
+   */
+  | { readonly type: 'RescueBrood'; readonly on: boolean }
+  /** Switches the self-closing entrance on or off, once it is built (MS-07b). */
+  | { readonly type: 'SetAutoSeal'; readonly on: boolean }
   /** Gives ant `antId` a new name (M1-03): some visible text, at most 32 characters. */
   | { readonly type: 'RenameAnt'; readonly antId: number; readonly name: string }
   /** Stars ant `antId` as a favourite, or takes the star away (M2-07d): at most five. */

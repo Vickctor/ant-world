@@ -95,6 +95,11 @@ export interface BrainContext {
   rally: boolean;
   /** There is a marked place to dig (M3-01). */
   digging: boolean;
+  /**
+   * The young are being rescued (MS-07b): every worker in the nest carries them before any
+   * other work, as many at once as find young to carry.
+   */
+  rescuing: boolean;
   /** A meter is urgent: the reserve goes out for this work (M2-07f). */
   help: HelpKind | null;
   /**

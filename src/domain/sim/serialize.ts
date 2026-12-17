@@ -64,6 +64,7 @@ function saveDirectives({ shares, temporary, squads, trails }: SimState): SaveGa
     shift: temporary?.data() ?? null,
     alarm: temporary?.alarmUntil ?? null,
     seal: temporary?.seal.data() ?? OPEN_SEAL,
+    rescue: temporary?.rescue?.data() ?? null,
     squads: squads?.data() ?? [],
     hurt: squads?.hurtAnts() ?? [],
     trails: trails?.data() ?? [],

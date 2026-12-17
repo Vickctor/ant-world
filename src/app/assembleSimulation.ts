@@ -26,6 +26,7 @@ import { COLONY_COMMAND_HANDLERS } from '@domain/colony/colonyCommandHandlers';
 import { NestRoom } from '@domain/colony/NestRoom';
 import { EventBus } from '@domain/core/EventBus';
 import type { DifficultyPolicy } from '@domain/difficulty/DifficultyPolicy';
+import { rescueCommandHandlers } from '@domain/entrance/rescueCommandHandlers';
 import { SEAL_HANDLERS } from '@domain/entrance/sealCommandHandlers';
 import { ChronicleRecorder } from '@domain/journal/ChronicleRecorder';
 import { ChronicleScribe } from '@domain/journal/ChronicleScribe';
@@ -79,7 +80,7 @@ import { nestAnswers } from './nestAnswers';
 import { noteOccasions } from './noteOccasions';
 import { type PreyParts, preyParts } from './preyParts';
 import type { RestoredWorld } from './restoreWorld';
-import { sealSystem } from './sealParts';
+import { entranceSystems, rescueDepth } from './sealParts';
 import { sightSystem } from './sightParts';
 import { freeAntCommands, freeAntSystems } from './squadParts';
 import { liveBroodChambers, nestArchitect } from './zoneFollowers';
@@ -250,7 +251,7 @@ function gameSystems(
     // The split at the headcount the rules left, before the work reads it (MS-01b).
     new CrewSystem(),
     shift,
-    sealSystem(work),
+    ...entranceSystems(world, work, inputs.prey.motion),
     // The squads that are over end, and the trails fade, before the work reads them.
     ...freeAntSystems(world.species, outdoorShelter()),
     // The hunts before the work: an ant lost in one frees its slot in the same tick (MS-09); so
@@ -310,6 +311,7 @@ function commandHandlers(
     ...DAY_COMMAND_HANDLERS,
     ...WORK_SHARE_COMMAND_HANDLERS,
     ...SEAL_HANDLERS,
+    ...rescueCommandHandlers(rescueDepth()),
     ...noteCommandHandlers(occasions, NOTES_BALANCE.shift.maxMs, NOTES_BALANCE.alarmMs),
     ...digCommandHandlers(LABOR_BALANCE.dig.marks, dig.soil, dig.architect),
     ...markCommandHandlers(DIRECTIVES_BALANCE.marks, {

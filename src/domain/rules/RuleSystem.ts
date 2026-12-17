@@ -19,6 +19,7 @@ interface MutableContext {
   climate: ClimateNow | null;
   bioMs: BioMs;
   events: EventSink;
+  rescueTo: number;
 }
 
 /**
@@ -80,6 +81,7 @@ export class RuleSystem implements SimSystem {
         climate: null,
         bioMs: bioMs(0),
         events: context.events,
+        rescueTo: -1,
       };
     }
     const ctx = this.#context;
@@ -87,6 +89,7 @@ export class RuleSystem implements SimSystem {
     colony.restingWorkers = this.#resting ? this.#resting.of(context.state) : 0;
     ctx.bioMs = context.bioMs;
     ctx.events = context.events;
+    ctx.rescueTo = context.state.temporary?.rescue?.to ?? -1;
     ctx.climate = weather ? this.#readClimate(weather.kind, moisture, colony) : null;
     const ruleContext: RuleContext = ctx;
     for (const rule of this.#rules) rule.apply(ruleContext, context.dtBio);

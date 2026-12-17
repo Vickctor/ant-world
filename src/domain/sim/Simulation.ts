@@ -20,6 +20,7 @@ import type { Trails } from '../trail/Trails';
 import type { AphidColonies } from '../world/AphidColony';
 import type { GardenSight } from '../world/GardenSight';
 import type { MarkRegistry } from '../world/MarkRegistry';
+import type { NestZones } from '../world/NestZones';
 import type { SurfaceFood } from '../world/SurfaceFood';
 import type { Command } from './Command';
 import type { CommandProcessor } from './CommandProcessor';
@@ -160,6 +161,11 @@ export class Simulation {
     return this.#state.sight;
   }
 
+  /** The nest's chambers with a purpose (M3-02), for queries. */
+  get zones(): NestZones | null {
+    return this.#state.zones;
+  }
+
   /** What the game was started with, for queries (M2-03). */
   get config(): GameConfig {
     return this.#state.config;
@@ -292,9 +298,13 @@ export class Simulation {
     if (state.temporary?.shift) {
       hasher.add(state.temporary);
     }
-    // Only an entrance that is not open: a game that never sealed it hashes as before (MS-07).
-    if (state.temporary?.seal.keepsIn) {
+    // Only an entrance that is not as a new game's: one never sealed hashes as before (MS-07).
+    if (state.temporary?.seal.stirred) {
       hasher.add(state.temporary.seal);
+    }
+    // Only a rescue under way (MS-07b).
+    if (state.temporary?.rescue) {
+      hasher.add(state.temporary.rescue);
     }
     if (state.marks) {
       hasher.add(state.marks);

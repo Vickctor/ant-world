@@ -121,8 +121,8 @@ export class SliceLayer {
   #followChambers(): void {
     const zones = this.#zones;
     if (!zones) return;
-    let chambers = 0;
-    for (const zone of zones) if (zone.purpose === 'brood') chambers++;
+    // Every chamber has its piles (MS-07b): the young may be rescued into any.
+    const chambers = zones.length;
     if (chambers === this.#broodChambers) return;
     this.object.remove(this.#brood.object);
     this.#brood.dispose();

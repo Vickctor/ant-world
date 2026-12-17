@@ -3,9 +3,9 @@ import { V38_TO_V39 } from '@infrastructure/persistence/migrations/v38ToV39';
 import { describe, expect, it } from 'vitest';
 
 describe('V38_TO_V39', () => {
-  it('is the step from version 38 to 39, and the last of the chain', () => {
+  it('is the step from version 38 to 39', () => {
     expect([V38_TO_V39.from, V38_TO_V39.to]).toEqual([38, 39]);
-    expect(MIGRATIONS.at(-1)).toBe(V38_TO_V39);
+    expect(MIGRATIONS).toContain(V38_TO_V39);
   });
 
   it('gives an older colony an open entrance, and nobody drowned', () => {

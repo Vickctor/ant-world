@@ -31,6 +31,8 @@ export interface PreyParts {
   readonly hunting: HuntSystem;
   /** The spider that hunts the ants (MS-11). */
   readonly spider: SpiderSystem;
+  /** How the insects walk: whether the spider has gone, for the self-closing entrance. */
+  readonly motion: PreyMotion;
   readonly system: PreySystem;
   /** What the ladybird larvae take of the aphids. */
   readonly hunt: AphidHunt;
@@ -70,6 +72,7 @@ export function preyParts(
     herd,
     hunting: huntSystem(world, motion),
     spider: spiderSystem(world, work, { motion, visits, days }),
+    motion,
     arrivals: new PreyArrivals(visits, motion, PREY_BALANCE),
     system: new PreySystem(motion, PREY_BALANCE, () =>
       writePreySnapshot(snapshots, herd, clock.tick, clock.simMs, shows),

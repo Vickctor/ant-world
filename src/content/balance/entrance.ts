@@ -26,4 +26,10 @@ export const ENTRANCE_BALANCE = {
    * `halfLifeBioDays` (scaled by the mode's death rate; in kid mode none). Estimate.
    */
   soaked: { from: 0.74, halfLifeBioDays: 1.5 },
+  /**
+   * The self-closing entrance (MS-07b): the spider this near it is a danger (mm), as far as
+   * it goes for an ant (SPIDER_BALANCE.sightMm). Rain is one when it falls or the next hour
+   * brings it.
+   */
+  auto: { spiderNearMm: 70 },
 } as const;

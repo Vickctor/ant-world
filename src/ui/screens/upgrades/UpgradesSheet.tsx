@@ -163,7 +163,9 @@ function Upgrade({ item, onStart }: { item: UpgradeInfo; onStart: () => void }) 
 function stateText(item: UpgradeInfo): string {
   switch (item.state) {
     case 'locked':
-      return t('upgrades.state.locked', { stamp: t(`stamps.name.${item.gate}`) });
+      return item.gate === 'rainSealed'
+        ? t('upgrades.state.lockedRainSealed')
+        : t('upgrades.state.locked', { stamp: t(`stamps.name.${item.gate}`) });
     case 'building':
       return t('upgrades.state.building', {
         percent: formatInteger(Math.floor(item.progress * 100)),

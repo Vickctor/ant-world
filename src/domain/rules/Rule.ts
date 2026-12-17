@@ -31,6 +31,11 @@ export interface RuleContext {
   readonly bioMs: BioMs;
   /** Where the rules tell what happened (M2-01: a worker hatched). */
   readonly events: EventSink;
+  /**
+   * The chamber the young are being rescued to (MS-07b, Zone.id): while there is one, every
+   * stage belongs there. Absent or −1: no rescue.
+   */
+  readonly rescueTo?: number;
 }
 
 /**

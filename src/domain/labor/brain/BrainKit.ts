@@ -136,9 +136,12 @@ export class BrainKit {
     return this.#walked[0] ?? 0;
   }
 
-  /** A floor cell by `stage`'s pile in brood chamber `zone`, or −1 (M2-02). */
+  /**
+   * A floor cell by `stage`'s pile in brood chamber `zone`, or −1 (M2-02); MS-07b: in a
+   * chamber of another purpose the young were rescued into.
+   */
   broodCell(zone: number, stage: number): number {
-    const place = this.places.brood?.[zone];
+    const place = this.places.brood?.[zone] ?? this.places.rescue?.[zone];
     const cells = place?.cells[BROOD_STAGES[stage] ?? 'egg'];
     return cells && cells.length > 0 ? this.pick(cells) : -1;
   }

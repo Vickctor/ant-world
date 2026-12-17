@@ -13,6 +13,7 @@ import { V33_TO_V34 } from '@infrastructure/persistence/migrations/v33ToV34';
 import { V36_TO_V37 } from '@infrastructure/persistence/migrations/v36ToV37';
 import { V37_TO_V38 } from '@infrastructure/persistence/migrations/v37ToV38';
 import { V38_TO_V39 } from '@infrastructure/persistence/migrations/v38ToV39';
+import { V39_TO_V40 } from '@infrastructure/persistence/migrations/v39ToV40';
 import { describe, expect, it } from 'vitest';
 import { runSteps, sampleSave, saveTestSimulation } from '../../../support/saveFixtures';
 import { MATERIALS } from '../../../support/soilFixtures';
@@ -46,14 +47,16 @@ describe('V15_TO_V16', () => {
     const old = asVersion15(sampleSave());
     expect(() => parseSaveGame(structuredClone(old), MATERIALS)).toThrow(SaveFormatError);
     const parsed = parseSaveGame(
-      V38_TO_V39.migrate(
-        V37_TO_V38.migrate(
-          V36_TO_V37.migrate(
-            V33_TO_V34.migrate(
-              V32_TO_V33.migrate(
-                V30_TO_V31.migrate(
-                  V29_TO_V30.migrate(
-                    V28_TO_V29.migrate(V16_TO_V17.migrate(V15_TO_V16.migrate(old))),
+      V39_TO_V40.migrate(
+        V38_TO_V39.migrate(
+          V37_TO_V38.migrate(
+            V36_TO_V37.migrate(
+              V33_TO_V34.migrate(
+                V32_TO_V33.migrate(
+                  V30_TO_V31.migrate(
+                    V29_TO_V30.migrate(
+                      V28_TO_V29.migrate(V16_TO_V17.migrate(V15_TO_V16.migrate(old))),
+                    ),
                   ),
                 ),
               ),

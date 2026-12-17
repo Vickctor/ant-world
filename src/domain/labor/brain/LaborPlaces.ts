@@ -64,6 +64,11 @@ export interface LaborPlaces {
    * (the measurement scene, older tests) nobody nurses.
    */
   readonly brood?: readonly (BroodPlaces | null)[];
+  /**
+   * The other chambers' floors by Zone.id, null for the brood chambers (MS-07b): where young
+   * rescued into a chamber of another purpose are put down. Only the carrying uses them.
+   */
+  readonly rescue?: readonly (BroodPlaces | null)[];
 }
 
 /** The garden's cells near a point (the surface navigation grid). */

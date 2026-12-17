@@ -304,7 +304,13 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
       case 'Favourites':
         return this.#favourites.info(colony);
       case 'Upgrades':
-        return this.#upgrades?.info(colony, this.#simulation.progress) ?? null;
+        return (
+          this.#upgrades?.info(
+            colony,
+            this.#simulation.progress,
+            this.#simulation.temporary?.seal.rainSealed ?? false,
+          ) ?? null
+        );
       case 'ColonyLife':
         return colonyLife(colony, this.#simulation.config.colonyName, this.#simulation.clock.bioMs);
       case 'Waste':

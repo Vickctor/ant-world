@@ -13,11 +13,44 @@ export const HU_ENTRANCE = {
     filling: 'Tömik a bejáratot: {percent}%, még {minutes} perc.',
     sealed: 'A bejárat le van zárva. Ha nem nyitod ki, {minutes} perc múlva maguktól kiássák.',
     sealedRain: 'A bejárat le van zárva. Amíg esik, zárva marad.',
+    sealedByColony:
+      'A kolónia magától zárta le a bejáratot. Ha elmúlt a veszély, maguktól kiássák: eső után egy órával, a pók elmentével rögtön.',
     opening: 'Kiássák a bejáratot, még {minutes} perc.',
   },
   news: {
     sealed: 'Lezárták a bejáratot: se víz, se pók nem jut be.',
     opened: 'Kiásták a bejáratot, a hangyák újra kijárnak.',
     drowned: 'A beázott kamrában {count} fióka megfulladt.',
+    closingRain: 'Eső jön: a kolónia magától lezárja a bejáratot.',
+    closingSpider: 'A pók a bejárat közelében jár: a kolónia magától lezárja a bejáratot.',
+    rescued: 'A hangyák lemenekítik a fiókákat.',
+    rescueOver: 'Vége a mentésnek: a fiókák visszakerülnek a helyükre.',
   },
+} as const;
+
+/** The rescue of the young and the self-closing entrance (MS-07b, ADR-0075). */
+export const HU_RESCUE = {
+  start: 'Fiókák mentése',
+  startHint:
+    'A fészekben dolgozó hangyák minden más munkát félretesznek, és a fiókákat mély, száraz kamrába viszik (M). Ami nem fér el, fent marad. Egy órával az eső után maguktól visszaviszik őket.',
+  where: 'Most {where} vinnék őket.',
+  whereShallow:
+    'Nincs olyan kamra, amit a befolyó víz nem ér el, ezért {where} vinnék őket. Ásass mélyebb fiókakamrát.',
+  to: {
+    brood: 'a legmélyebb fiókakamrába',
+    store: 'a legmélyebb kamrába, a raktárba',
+    wintering: 'a legmélyebb kamrába, a telelőkamrába',
+  },
+  stop: 'Fiókák vissza',
+  stopHint: 'A fiókák visszakerülnek a helyükre, és a hangyák visszatérnek a munkájukhoz (M).',
+  state: {
+    carrying: 'A fiókákat {where} viszik, még {count} van fent.',
+    byColony: 'A kolónia magától menti a fiókákat {where}, még {count} van fent.',
+    down: 'A fiókák {where} kerültek.',
+    back: '{minutes} perc múlva visszaviszik őket.',
+    whileRain: 'Amíg esik, lent maradnak.',
+  },
+  auto: 'Magától zár',
+  autoHint:
+    'Ha eső jön, vagy a pók a bejárat közelében jár, a kolónia magától lezárja a bejáratot, és utána ki is nyitja. Eső előtt a sekély kamrából a fiókákat is lemenekíti.',
 } as const;

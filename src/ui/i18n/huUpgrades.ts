@@ -24,6 +24,7 @@ export const HU_UPGRADES = {
   },
   state: {
     locked: 'Nyitja: „{stamp}” bélyeg',
+    lockedRainSealed: 'Nyitja: egyszer zárd le a bejáratot eső elől',
     open: 'Elkezdhető',
     waiting: 'Előbb a mostani készül el',
     building: 'Készül: {percent}%',
@@ -77,6 +78,14 @@ export const HU_UPGRADES = {
       more: 'A lapos kő napsütésben gyorsan felmelegszik, ezért a hangyák szívesen fészkelnek alatta. Egy kutatásban, ahol a fekete kertihangya is szerepelt, a fiókák a napsütötte kövek alatt fejlődtek a leggyorsabban. Nagy hőségben a túlmelegedett kő alól elköltöznek. Felhős időben a kamra olyan, mint a többi. A mértékek becslések.',
       source:
         'Characteristics of thermal processes in ant nests built under stones. Fragmenta entomologica (2021).',
+    },
+    autoSeal: {
+      name: 'Magától záródó bejárat',
+      short:
+        'Ha eső jön, vagy a pók a bejárat közelében jár, a kolónia magától lezárja a bejáratot, és utána ki is nyitja. Eső előtt a sekély kamrából a fiókákat is lemenekíti.',
+      more: 'Több hangyafaj földdel védekezik a víz ellen: a monszun idején több fészek bejárata köré épül földgát, és ez elég, hogy a víz ne jusson a fészek föld alatti részébe. Hogy a hangyák előre megérzik-e az esőt, nem tudjuk; a játékban az időjárás-előrejelzés szól nekik. A fejlesztés a bejárat paneljén kikapcsolható. A pók elleni zárás és az idők a játék saját becslései.',
+      source:
+        'Response to nest flooding during monsoon in Diacamma indicum (2015); Convergent evolution of levee building behavior among distantly related ant species in a floodplain ant assemblage (Smithsonian).',
     },
     strongRecruit: {
       name: 'Erősebb toborzás',

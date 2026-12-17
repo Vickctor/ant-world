@@ -34,8 +34,11 @@ export function broodLayout(
   all: readonly Zone[] = nestZones(NEST_SLICE),
 ): BroodLayout {
   const { voxelMm: voxel, thicknessVoxels, chamberDepthVoxels } = NEST_SLICE;
-  const zones = all.filter((zone) => zone.purpose === 'brood');
-  if (zones.length === 0) throw new Error('The nest slice has no brood chamber');
+  // Every chamber: the young may be rescued into one of any purpose (MS-07b).
+  if (!all.some((zone) => zone.purpose === 'brood')) {
+    throw new Error('The nest slice has no brood chamber');
+  }
+  const zones = all;
   // The chambers' air reaches this far back from the cut face.
   const front = thicknessVoxels * voxel;
   const z = front - (chamberDepthVoxels * voxel) / 2;
