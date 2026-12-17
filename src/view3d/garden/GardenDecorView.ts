@@ -1,4 +1,5 @@
 import type { AssetHandle, AssetId, AssetLoader, PropData } from '../assets/AssetLoader';
+import type { SeasonLook } from '../gfx/SeasonLook';
 import {
   BufferGeometry,
   Float32BufferAttribute,
@@ -37,9 +38,16 @@ export class GardenDecorView {
   readonly object = new Group();
   readonly #loader: AssetLoader;
   readonly #batches: Batch[] = [];
+  readonly #look: SeasonLook | null;
 
-  constructor(loader: AssetLoader, placements: readonly DecorPlacement[]) {
+  /** `look`: the stones, plants and leaves in the season's colours, frost and snow (M4-01b). */
+  constructor(
+    loader: AssetLoader,
+    placements: readonly DecorPlacement[],
+    look: SeasonLook | null = null,
+  ) {
     this.#loader = loader;
+    this.#look = look;
     this.object.name = 'GardenDecor';
     const byId = new Map<AssetId<'prop'>, DecorPlacement[]>();
     for (const placement of placements) {
@@ -92,7 +100,7 @@ export class GardenDecorView {
     batch.mesh.geometry.dispose();
     const width = Math.max(data.size[0], data.size[2], 1e-3);
     batch.mesh.geometry = bakePlacements(lod.geometry, batch.placements, width);
-    batch.mesh.material = data.material;
+    batch.mesh.material = this.#look ? this.#look.dress(data.material) : data.material;
   }
 }
 

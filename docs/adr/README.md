@@ -82,6 +82,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0076](0076-tavolleti-asas.md) | Távolléti ásás: ugyanaz a front golyónként, a föld a kupac gyűrűjére, az ásók a fronton a visszatéréskor, „Kihordott földgolyó” tett, az összefoglaló a kész kamrát és a földet mondja; a kalibráció külön méri | Elfogadva (M3-03) |
 | [0077](0077-indulas-erintetlen-talajbol.md) | Indulás érintetlen talajból: akna és alapítókamra (fiókák és készlet fele-fele), az első fiókakamrát a kolónia magától ássa az esővíz elérése alatt, 10 dolgozó, több ásó a kezdő arányban, `config.nest` (séma 42), kész fészek `&nest=ready` | Elfogadva (M3-04) |
 | [0078](0078-naptar-evszakok-es-kerti-ev.md) | Naptár, évszakok és kerti év: `SeasonClock` (10 napos évszak, nyár eleji kezdés, a nap a kerti évszak szerint), léghőmérséklet, évszakos időjárás havazással és évszakos élelem, `config.calendar` és `world.season` (séma 43), debug `&date=` és `&year=real` | Elfogadva (M4-01) |
+| [0079](0079-evszakos-latvany-es-hotakaro.md) | Évszakos látvány és hótakaró: modellbeli hóvastagság (havazáskor nő, fagypont felett olvad, kint lassít; séma 44), dér hideg hajnalokon, árnyalat szerinti zöldfordítás, enyhe színszűrő és aranyóra a fényben, hulló hó, hósáv a szeletben | Elfogadva (M4-01b) |
 
 ## Sablon
 

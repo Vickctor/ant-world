@@ -1,7 +1,10 @@
+import type { WeatherKind } from '../climate/Weather';
 import type { Hashable, StateHasher } from '../core/StateHasher';
 import { type EpochMs, epochMs } from '../core/units';
 import type { Calendar } from './Calendar';
 import {
+  type AirOf,
+  airTemperatureC,
   DAYS_PER_YEAR,
   SEASONS,
   type Season,
@@ -37,7 +40,7 @@ export interface SavedSeason {
  * player's date. Either way the debug panel may shift it. Everything that asks for a day of
  * the year (the sun, the weather, the food) asks this, so it is the same live and away.
  */
-export class SeasonClock implements Calendar, SeasonOf, Hashable {
+export class SeasonClock implements Calendar, SeasonOf, AirOf, Hashable {
   readonly #base: Calendar;
   readonly #setup: CalendarSetup;
   readonly #balance: SeasonBalance;
@@ -90,6 +93,12 @@ export class SeasonClock implements Calendar, SeasonOf, Hashable {
 
   seasonAt(worldMs: number): Season {
     return seasonOf(this.yearDay(worldMs), this.#balance);
+  }
+
+  airAt(worldMs: number, weather: WeatherKind): number {
+    const at = epochMs(worldMs);
+    const solarMin = this.#base.minuteOfDay(at) - this.#base.daylightSavingMin(at);
+    return airTemperatureC(this.yearDay(worldMs), solarMin, weather, this.#balance);
   }
 
   /**

@@ -2,6 +2,7 @@ import { STAGE_EGG, STAGE_LARVA } from '../colony/Brood';
 import type { ChamberPurpose, Zone } from '../world/Zone';
 import { Moisture } from './Moisture';
 import { MoistureField } from './MoistureField';
+import type { SnowBalance } from './SnowCover';
 import { WEATHER_KINDS, type WeatherKind } from './Weather';
 
 /** The moisture's numbers (content/balance/weather.ts). */
@@ -27,6 +28,8 @@ export interface MoistureBalance {
     readonly topDrying: number;
   };
   readonly chambers: { readonly dry: number; readonly moist: number };
+  /** The snow on the ground (M4-01b); none where it is not given. */
+  readonly snow?: SnowBalance;
   /** Rain running in at the open entrance (MS-07); none where it is not given. */
   readonly inflow?: {
     readonly perHour: number;

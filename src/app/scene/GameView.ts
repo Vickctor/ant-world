@@ -23,6 +23,7 @@ import type {
   WeatherInfo,
 } from '@application/SimulationPort';
 import type { SnapshotBuffer } from '@application/SnapshotBuffer';
+import type { SeasonInfo } from '@application/seasonInfo';
 import { SoilMeshSync } from '@application/soil/SoilMeshSync';
 import type { PostInfo } from '@application/squadsInfo';
 import { NEST_SLICE } from '@content/blueprints/nestSlice';
@@ -73,6 +74,8 @@ export interface GameViewInput {
   /** The weather and the soil's moisture (M1-09), asked for as often as the food. */
   readonly weather: () => WeatherInfo | null;
   readonly moisture: () => MoistureInfo | null;
+  /** The garden's year (M4-01b): the season's colours, frost and light. */
+  readonly season?: () => SeasonInfo | null;
   /** The colony's waste (M1-10): the midden shows it. */
   readonly waste: () => WasteInfo | null;
   /** The colony's young (M2-01): the brood chamber's piles show them. */
@@ -201,6 +204,7 @@ export class GameView {
       this.#input.marks,
       {
         weather: this.#input.weather,
+        season: this.#input.season,
         moisture: this.#input.moisture,
         waste: this.#input.waste,
         brood: this.#input.brood,

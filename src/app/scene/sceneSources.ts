@@ -10,6 +10,7 @@ import type {
   WasteInfo,
   WeatherInfo,
 } from '@application/SimulationPort';
+import type { SeasonInfo } from '@application/seasonInfo';
 import type { PostInfo } from '@application/squadsInfo';
 import type { Zone } from '@domain/world/Zone';
 import type { SquadsShown } from './GardenLayer';
@@ -41,6 +42,8 @@ export interface ClimateSources {
   readonly sight?: () => SightInfo | null;
   /** The nest entrance (MS-07): the soil the workers fill it with. */
   readonly entrance?: () => EntranceInfo | null;
+  /** The garden's year (M4-01b): the season's colours, the frost and the light follow it. */
+  readonly season?: () => SeasonInfo | null;
   /** The nest's zones by id (M3-02): a dug brood chamber gets its piles of young. */
   readonly zones?: readonly Zone[];
 }

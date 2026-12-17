@@ -9,6 +9,7 @@ import {
   texture,
   textureLoad,
   triplanarTexture,
+  uniform,
   vec2,
   vec3,
   vertexStage,
@@ -33,6 +34,9 @@ const DRY_LIFT = 1.1;
 const WET_SHADE = 0.68;
 const WET_FROM = 0.2;
 const SOAKED = 0.8;
+/** Snow on the ground (M4-01b): a white band this thick at the slice's top (mm), and its colour. */
+const SNOW_BAND_MM = 4;
+const SNOW_COLOUR = [0.9, 0.93, 0.98] as const;
 
 /** Where the nest's moisture field lies: the slice, from its top-left (slice mm). */
 export interface SoilWetArea {
@@ -48,9 +52,12 @@ export interface SoilWetArea {
  * material id, the depth behind the cut face and the occlusion; the vertex stage turns them
  * into a colour (palette by id from a one-row texture, lighter tunnel walls, occlusion), the
  * fragment stage adds the tileable grain mapped triplanar (±12%). Moist soil is darker, dry
- * soil lighter (the nest's moisture field, M1-09). Lit, receives shadows.
+ * soil lighter (the nest's moisture field, M1-09). Snow on the garden shows as a thin white band
+ * along the top (M4-01b). Lit, receives shadows.
  */
 export class SoilMaterial extends MeshStandardNodeMaterial {
+  /** How white the ground lies under snow, 0 … 1 (M4-01b). */
+  readonly snow = uniform(0);
   readonly #grain: DataTexture;
   readonly #palette: DataTexture;
   readonly #wet: DataTexture;
@@ -88,9 +95,15 @@ export class SoilMaterial extends MeshStandardNodeMaterial {
       float(area.depthMm).sub(positionLocal.y).div(area.depthMm),
     );
     const wet = smoothstep(float(WET_FROM), float(SOAKED), texture(this.#wet, uv).r);
-    this.colorNode = vec3(color)
+    const soilColour = vec3(color)
       .mul(grain.mul(0.24).add(0.88))
       .mul(mix(float(DRY_LIFT), float(WET_SHADE), wet));
+    const top = smoothstep(
+      area.depthMm - SNOW_BAND_MM,
+      area.depthMm - SNOW_BAND_MM * 0.6,
+      positionLocal.y,
+    );
+    this.colorNode = mix(soilColour, vec3(...SNOW_COLOUR), this.snow.mul(top));
     this.roughness = 0.95;
     this.metalness = 0;
   }

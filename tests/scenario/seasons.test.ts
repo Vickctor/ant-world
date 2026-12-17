@@ -85,6 +85,20 @@ describe('the seasons', () => {
     expect(absence.foodAppeared).toBeLessThan(summerFood * 0.5);
   }, 120_000);
 
+  it('lay snow on the ground in a winter snowfall (M4-01b)', () => {
+    const { game, frames } = boot();
+    // The climate's first run, once a second, starts the weather that the panel holds.
+    frames.frames(FPS);
+    game.port.send({ type: 'DebugSetDate', dayOfYear: yearDayOf(1, 15) });
+    game.port.send({ type: 'DebugSetWeather', kind: 'snow' });
+    frames.frames(FPS);
+    away(game, frames, 3);
+    const snowMm = game.port.query({ type: 'Moisture' })?.snowMm ?? 0;
+    // About 8 mm an hour; the climate's tests show it the same live and in one long step.
+    expect(snowMm).toBeGreaterThan(15);
+    expect(snowMm).toBeLessThan(30);
+  });
+
   it('are kept by the save: the year, the shift and the hash', () => {
     const { game, frames, clock } = boot();
     game.port.send({ type: 'DebugSetDate', dayOfYear: yearDayOf(10, 10) });

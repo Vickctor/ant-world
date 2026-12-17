@@ -1,9 +1,11 @@
 import type { EventSink } from '../core/DomainEvent';
 import type { SimSystem, SystemContext } from '../sim/SimSystem';
 import { ECONOMY_PERIOD_MS } from '../sim/timing';
+import { type AirOf, ALWAYS_SUMMER } from '../time/Season';
 import type { Moisture } from './Moisture';
 import type { MoistureBalance, MoistureRules } from './MoistureRules';
-import type { Weather } from './Weather';
+import { snowAfter } from './SnowCover';
+import type { Weather, WeatherKind } from './Weather';
 import type { WeatherBalance, WeatherChain } from './WeatherChain';
 
 /**
@@ -11,7 +13,8 @@ import type { WeatherBalance, WeatherChain } from './WeatherChain';
  * garden's time:
  * 1. every garden hour that has begun since the last run draws its weather from the chain
  *    (`WeatherChanged` when it turns);
- * 2. every ten-minute slot that has ended moves the moisture on with the weather of its hour.
+ * 2. every ten-minute slot that has ended moves the moisture on with the weather of its hour,
+ *    and the snow on the ground with that weather and the air of the slot's middle (M4-01b).
  *
  * Both work through their slots in order, whatever the step, so live play, a loaded game
  * and a long step agree. After a long absence only the latest slots are worked through.
@@ -24,17 +27,20 @@ export class ClimateSystem implements SimSystem {
   readonly #weather: WeatherBalance;
   readonly #rules: MoistureRules;
   readonly #moisture: MoistureBalance;
+  readonly #air: AirOf;
 
   constructor(
     chain: WeatherChain,
     weather: WeatherBalance,
     rules: MoistureRules,
     moisture: MoistureBalance,
+    air: AirOf = ALWAYS_SUMMER,
   ) {
     this.#chain = chain;
     this.#weather = weather;
     this.#rules = rules;
     this.#moisture = moisture;
+    this.#air = air;
   }
 
   update(context: SystemContext): void {
@@ -76,8 +82,17 @@ export class ClimateSystem implements SimSystem {
     const weatherMs = this.#weather.slotMs;
     for (let slot = Math.max(last + 1, closed - backlogSlots + 1); slot <= closed; slot++) {
       const hour = Math.floor((slot * slotMs) / weatherMs);
-      this.#rules.advance(moisture, weather.kindIn(hour) ?? weather.kind, open);
+      const kind = weather.kindIn(hour) ?? weather.kind;
+      this.#rules.advance(moisture, kind, open);
+      this.#snow(moisture, kind, (slot + 0.5) * slotMs);
     }
     moisture.doneUpTo(closed);
+  }
+
+  #snow(moisture: Moisture, kind: WeatherKind, midMs: number): void {
+    const snow = this.#moisture.snow;
+    if (!snow || (kind !== 'snow' && moisture.snowMm <= 0)) return;
+    const hours = this.#moisture.slotMs / 3_600_000;
+    moisture.snowMm = snowAfter(moisture.snowMm, kind, this.#air.airAt(midMs, kind), hours, snow);
   }
 }

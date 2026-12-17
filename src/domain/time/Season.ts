@@ -32,8 +32,19 @@ export interface SeasonOf {
   seasonAt(worldMs: number): Season;
 }
 
+/** Tells the air by the ground at a moment of the garden's time, in a weather (M4-01b, °C). */
+export interface AirOf {
+  airAt(worldMs: number, weather: WeatherKind): number;
+}
+
+/** A summer's day's air in the garden before the seasons came (°C). */
+const SUMMER_AIR_C = 20;
+
 /** The garden before the seasons came: always summer (tests and the measurement scene). */
-export const ALWAYS_SUMMER: SeasonOf = { seasonAt: () => 'summer' };
+export const ALWAYS_SUMMER: SeasonOf & AirOf = {
+  seasonAt: () => 'summer',
+  airAt: () => SUMMER_AIR_C,
+};
 
 /** A day of the year brought into 0 … 365. */
 export function wrapYearDay(day: number): number {

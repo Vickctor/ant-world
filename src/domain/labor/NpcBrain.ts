@@ -316,13 +316,15 @@ export class NpcBrain {
   }
 
   /**
-   * One tick on the way: the carried load slows it down, and so do hunger and thirst (M2-03); a
-   * pheromone trail speeds it up, and food carried along one strengthens it (MS-06).
+   * One tick on the way: the carried load slows it down, and so do hunger and thirst (M2-03)
+   * and, outside, snow (M4-01b); a pheromone trail speeds it up, and food carried along one
+   * strengthens it (MS-06).
    */
   #walk(i: number, step: number, ctx: BrainContext): number {
     const { agents, moves } = this.#kit;
     const loaded = (agents.carryKind[i] ?? 0) !== 0 || agents.carriedMg(i) > 0;
-    const speed = (moves.speed[i] ?? 0) * ctx.pace;
+    const outside = (moves.region[i] as RegionId) !== REGION_NEST;
+    const speed = (moves.speed[i] ?? 0) * (outside ? ctx.outdoorPace : ctx.pace);
     const factor = loaded ? this.#kit.balance.carry.speedFactor : 1;
     const trail = this.#laying.under(i, ctx.trails);
     const budget = speed * factor * (trail?.boost ?? 1) * (ctx.dtMs / 1_000);

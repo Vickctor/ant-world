@@ -64,6 +64,7 @@ import { type Calendar, FixedOffsetCalendar } from '@domain/time/Calendar';
 import { CalendarDays } from '@domain/time/CalendarDays';
 import { DaySystem } from '@domain/time/DaySystem';
 import { DAY_COMMAND_HANDLERS } from '@domain/time/dayCommandHandlers';
+import { ALWAYS_SUMMER } from '@domain/time/Season';
 import { TIME_COMMAND_HANDLERS } from '@domain/time/timeCommandHandlers';
 import { AphidSystem } from '@domain/world/AphidSystem';
 import { FoodSpawner } from '@domain/world/FoodSpawner';
@@ -233,12 +234,7 @@ function gameSystems(
     weatherSlotMs: WEATHER_BALANCE.slotMs,
     afterRainHours: WATER_BALANCE.afterRain.hours,
   });
-  const climate = new ClimateSystem(
-    world.chain,
-    WEATHER_BALANCE,
-    world.moistureRules,
-    MOISTURE_BALANCE,
-  );
+  const climate = climateSystem(world);
   const daylight = daySystem(world, inputs.calendar, state);
   // The ledger's rules before the work (M2-03): an ant a rule took out of the colony frees its
   // slot in the same tick, so the ledger and the work agree at every tick's end (and in a save).
@@ -278,6 +274,13 @@ function gameSystems(
     chronicle,
     gauges,
   ];
+}
+
+/** The weather, the soil's moisture and the snow (M1-09, M4-01b), with the year's air. */
+function climateSystem(world: SimulationInputs['world']): ClimateSystem {
+  const { chain, moistureRules, state } = world;
+  const air = state.season ?? ALWAYS_SUMMER;
+  return new ClimateSystem(chain, WEATHER_BALANCE, moistureRules, MOISTURE_BALANCE, air);
 }
 
 /** What keeps the guards in: what keeps everyone in. */

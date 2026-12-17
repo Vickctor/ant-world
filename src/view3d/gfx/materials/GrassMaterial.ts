@@ -22,6 +22,7 @@ import {
   type NodeBuilder,
 } from 'three/webgpu';
 import type { GardenVeil } from '../GardenVeil';
+import type { SeasonLook } from '../SeasonLook';
 
 /** How far a blade tip sways in the wind, per unit of tuft height scale (mm). */
 const WIND_SWAY_MM = 3.2;
@@ -53,8 +54,11 @@ export class GrassMaterial extends MeshStandardNodeMaterial {
   readonly #position: Node<'vec3'>;
   readonly #normal: Node<'vec3'>;
 
-  /** `veil`: pales the tufts that stand where no ant walked lately (MS-04). */
-  constructor(veil: GardenVeil | null = null) {
+  /**
+   * `veil`: pales the tufts that stand where no ant walked lately (MS-04); `look`: the season's
+   * greens, the frost on the blades and the snow at their foot (M4-01b).
+   */
+  constructor(veil: GardenVeil | null = null, look: SeasonLook | null = null) {
     super();
     const tuftA = attribute('iTuftA', 'vec4');
     const tuftB = attribute('iTuftB', 'vec4');
@@ -84,8 +88,12 @@ export class GrassMaterial extends MeshStandardNodeMaterial {
     const wet = this.dew.mul(smoothstep(0.3, 1, t));
     const pale = uniform(new Color(0.72, 0.82, 0.86));
     const colour = mix(green, dry, tuftB.z.mul(0.3)).mul(t.mul(0.35).add(0.65));
-    const blade = mix(colour, pale, wet.mul(WET_PALE));
-    this.colorNode = veil ? veil.over(blade, tuftA.x, tuftA.z) : blade;
+    const wetBlade = mix(colour, pale, wet.mul(WET_PALE));
+    // Frost on the whole blade, the tip most; the snow buries the blades' foot (`t` low).
+    const seen = look
+      ? look.bury(look.frost(look.plants(wetBlade), t.mul(0.5).add(0.5)), smoothstep(0.55, 0.05, t))
+      : wetBlade;
+    this.colorNode = veil ? veil.over(seen, tuftA.x, tuftA.z) : seen;
     this.roughnessNode = mix(DRY_ROUGHNESS, WET_ROUGHNESS, wet);
     // A drop on a few tips, picked by the tuft's place and the blade's own corner.
     const pick = fract(

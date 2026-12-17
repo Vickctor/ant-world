@@ -109,6 +109,8 @@ export interface BrainContext {
   resting: boolean;
   /** How fast the ants walk now, 0 … 1: hunger and thirst slow them (M2-03). */
   pace: number;
+  /** How fast they walk outside, 0 … 1: snow on the ground slows them (M4-01b). */
+  outdoorPace: number;
   events: EventSink;
   tick: number;
   /** Motion time now, and since the last tick (ms). */

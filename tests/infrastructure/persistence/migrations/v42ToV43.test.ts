@@ -3,9 +3,9 @@ import { V42_TO_V43 } from '@infrastructure/persistence/migrations/v42ToV43';
 import { describe, expect, it } from 'vitest';
 
 describe('V42_TO_V43', () => {
-  it('is the step from version 42 to 43, and the last of the chain', () => {
+  it('is the step from version 42 to 43, part of the chain', () => {
     expect([V42_TO_V43.from, V42_TO_V43.to]).toEqual([42, 43]);
-    expect(MIGRATIONS.at(-1)).toBe(V42_TO_V43);
+    expect(MIGRATIONS).toContain(V42_TO_V43);
   });
 
   it('goes on in a garden year that began when the game was saved, with no date shift', () => {

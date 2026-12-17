@@ -188,12 +188,12 @@ export class AwayRoster {
     const trips = this.#trips;
     const d = this.reach(spot, step);
     let tripMs = 0;
-    if (job.kind === 'tendAphids') tripMs = trips.tendMs(d, step.pace);
-    else if (job.kind === 'cleanNest') tripMs = trips.cleanMs(d, step.pace);
+    if (job.kind === 'tendAphids') tripMs = trips.tendMs(d, step.outdoorPace);
+    else if (job.kind === 'cleanNest') tripMs = trips.cleanMs(d, step.outdoorPace);
     else {
       const item = step.food.byId(job.target);
       if (!item) return 0;
-      tripMs = trips.haulMs(this.#planner.carryOf(item.kind), d, step.pace);
+      tripMs = trips.haulMs(this.#planner.carryOf(item.kind), d, step.outdoorPace);
     }
     return trips.holdMs > 0 ? (job.slots * tripMs) / trips.holdMs : 0;
   }

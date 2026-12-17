@@ -351,6 +351,7 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
         nestCols: moisture.nest.cols,
         nestRows: moisture.nest.rows,
         nestCellVoxels: parts.nestCellVoxels,
+        snowMm: moisture.snowMm,
         brood: this.#broodMoisture() ?? parts.rules.chamber(moisture, 'brood'),
         store: parts.rules.chamber(moisture, 'store'),
       };

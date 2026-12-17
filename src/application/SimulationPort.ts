@@ -32,6 +32,7 @@ import type { PreyInfo } from './preyInfo';
 import type { ChronicleInfo } from './queries/chronicleAnswers';
 import type { GaugesInfo } from './queries/gaugeAnswers';
 import type { ColonyLifeInfo, StampsInfo } from './queries/journalAnswers';
+import type { MoistureInfo } from './queries/MoistureInfo';
 import type { MissionsInfo } from './queries/missionAnswers';
 import type { ObservationsInfo } from './queries/observationAnswers';
 import type { FavouritesInfo, QueenInfo } from './queries/queenAnswers';
@@ -170,25 +171,7 @@ export interface WeatherInfo {
   readonly sheltering: boolean;
 }
 
-/**
- * The soil's moisture (M1-09), 0 … 1 per cell, row by row: the garden's ground (rows along
- * +z from −half, columns along +x) and the nest slice (rows from the top down). The arrays
- * are copies, the same ones while `version` stays.
- */
-export interface MoistureInfo {
-  readonly version: number;
-  readonly surface: Float32Array;
-  readonly surfaceCols: number;
-  readonly surfaceRows: number;
-  readonly surfaceCellMm: number;
-  readonly nest: Float32Array;
-  readonly nestCols: number;
-  readonly nestRows: number;
-  readonly nestCellVoxels: number;
-  /** The brood and store chambers' soil. */
-  readonly brood: number;
-  readonly store: number;
-}
+export type { MoistureInfo };
 
 /** The colony's waste (M1-10, mg): in the nest, and on the midden. */
 export interface WasteInfo {

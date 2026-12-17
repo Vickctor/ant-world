@@ -15,7 +15,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 
 ## Hol tartunk
 
-**69 lépés kész a 102-ből, 33 van hátra az MVP-ig.** A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
+**70 lépés kész a 102-ből, 32 van hátra az MVP-ig.** A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
 
 | Mérföldkő | Kész | Hátra | Állapot |
 | --- | --- | --- | --- |
@@ -24,14 +24,14 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 | [M2 Kolónia, idő, fejlődés](#m2--kolónia-idő-fejlődés) | 21 | 0 | kész |
 | [M3 Ásó kolónia](#m3--ásó-kolónia) | 9 | 0 | kész |
 | [MS Stratégia](#ms--stratégia) | 16 | 19 | az M5-01b után folytatódik |
-| [M4 Évszakok és alapítás](#m4--évszakok-és-alapítás) | 1 | 7 | **folyamatban**, az MS-02 előtt |
+| [M4 Évszakok és alapítás](#m4--évszakok-és-alapítás) | 2 | 6 | **folyamatban**, az MS-02 előtt |
 | [M5 Hang, PWA, csiszolás → MVP](#m5--hang-pwa-csiszolás--mvp) | 0 | 6 | az M5-01 és az M5-01b az M4 után; a többi az utolsó |
 
 ### A hátralévő út, a készítés sorrendjében
 
 | # | Szakasz | Lépések | Mit ad a játékhoz |
 | --- | --- | --- | --- |
-| 1 | M4 **(folyamatban)** | M4-01b – M4-06 | évszakos színek, telelés, téli tennivalók, penész és karantén, kezdés a dátum szerint, bevezető |
+| 1 | M4 **(folyamatban)** | M4-02 – M4-06 | telelés, téli tennivalók, penész és karantén, kezdés a dátum szerint, bevezető |
 | 2 | Hangyaév | M4-07 | évszakcélok, évszakzáró kártya, év-album és tavaszi terv |
 | 3 | Hang és visszajelzések | M5-01, M5-01b | zene, kerti és eseményhangok, mikroanimációk |
 | 4 | MS: Nagyobb kert | MS-02, MS-03 | mérés, majd nagyobb kertfolt |
@@ -749,10 +749,12 @@ Az [ADR-0060](adr/0060-strategiai-irany-a-kert-mint-ellenfel.md) óta a kerti é
   - A tulajdonos döntései (2026-12-17): egy évszak 10 valós nap; kezdés nyár elején; kerti évben a nap a kerti évszak szerint kel; a régi mentések kerti évet kapnak nyár elejétől; a lépés két részre bomlik (modell, aztán látvány); a hó új időjárás, a havazás; a HUD-on évszakszakasz és fok; az élelem „élethű, de sosem unalmas”.
   - Kipróbálás: a debug panelen télre állítod a dátumot, és rövidebb a nappal, hideg van, többnyire borult vagy havas az idő, és kevesebb az élelem.
   - **Eredmény** ([ADR-0078](adr/0078-naptar-evszakok-es-kerti-ev.md), 43-as séma): `SeasonClock` a játékos naptára fölött; évszakos átmenettáblák a `WeatherChain`-ben, havazással; évszakos élelem; léghőmérséklet a HUD-on; „Évszakok” választás az új játékban; a debug panel „Évszak” csoportja, `&date=` és `&year=real`; a krónika feljegyzi a havazást. A látvány az M4-01b.
-- [ ] **M4-01b Évszakos látvány** · `m4-01b-season-looks`
+- [x] **M4-01b Évszakos látvány** · `m4-01b-season-looks`
   - Évszakos palettasorok a terepen és a növényeken, dér- és hóréteg, hulló hó havazáskor.
   - Évszakos színek [ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md): évszakonkénti színszűrő (tavasz friss zöld, nyár meleg arany, ősz rozsda, tél kékes-szürke) és aranyóra reggel és este; a mélységélesség és a többi utóeffekt az M10-ben marad.
   - Kipróbálás: a debug panelen átállítod a dátumot, és a kert ősszel sárgul, télen havas; havazáskor hull a hó.
+  - A tulajdonos döntései (2026-12-17): modellbeli hóvastagság, amely fagypont felett olvad és kint lassítja a hangyákat; dér hideg hajnalokon; a növényeknek csak a színük vált; enyhe színszűrő; napról napra keveredő évszakok; aranyóra; hósáv a szeletben.
+  - **Eredmény** ([ADR-0079](adr/0079-evszakos-latvany-es-hotakaro.md), 44-es séma): hóvastagság a `Moisture`-ben (`SnowCover`), a `ClimateSystem` résenként lépteti a levegővel; `outdoorPace` élőben és távollétben; `SeasonLook` a talajon, a füvön és a kellékeken (zöldfordítás, dér, hó); színszűrő és aranyóra a `gardenDaylight`-ban; hulló hó a `WeatherView`-ban; hósáv a `SoilMaterial`-ban.
 - [ ] **M4-02 Hőmérséklet és telelés** · `m4-02-overwintering`
   - `SoilTemperature` (mélység szerint csillapodó hőhullám), `ThermalResponse`; hidegben lassuló, küszöb alatt pihenő hangyák, megálló fiókafejlődés és petézés, csökkenő fogyasztás; a hangyák a melegebb mélységbe húzódnak; a levéltetvek tojásként telelnek.
   - Elfogadás: a szabályok lépésméret-függetlenek; egy szimulált tél forgatókönyvtesztje a várt fogyasztást adja.

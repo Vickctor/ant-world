@@ -111,6 +111,11 @@ export class SliceLayer {
     this.#soil.setMoisture(values, version);
   }
 
+  /** The snow on the garden (M4-01b), 0 … 1: a white band along the slice's top. */
+  setSnow(cover: number): void {
+    this.#soil.setSnow(cover);
+  }
+
   /** The colony's young (M2-01): the brood chambers' piles follow them. */
   syncBrood(brood: BroodInfo | null): void {
     this.#followChambers();
