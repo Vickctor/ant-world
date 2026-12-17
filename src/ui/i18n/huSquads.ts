@@ -55,6 +55,9 @@ export const HU_SQUADS = {
   letGo: 'A kijelölés megszüntetése (Esc)',
   selected: 'Kattints egy rovarra, élelemre vagy helyre (Esc: vége)',
   disband: 'Feloszlatás',
+  /** The opened squad's button that takes command of it, and lets it go. */
+  command: 'Irányítom',
+  release: 'Elengedem',
   size: '{count} hangya · {target}',
   doing: {
     going: 'Úton: {arrived} ért oda',

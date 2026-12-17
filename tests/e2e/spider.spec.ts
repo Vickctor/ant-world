@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openActions, openEvent } from './support/actions';
 import { openColony } from './support/newColony';
 
 /**
@@ -16,6 +17,7 @@ test('warns of a spider, shows it, and calls everyone home', async ({ page }) =>
     (panel as HTMLElement).style.display = 'none';
   });
   await expect(page.getByTestId('spider-warning')).toBeVisible({ timeout: 30_000 });
+  await openEvent(page, 'spider-warning');
   await page.getByTestId('spider-show').click();
   const card = page.getByTestId('prey-card');
   await expect(card).toHaveAttribute('data-kind', 'spider');
@@ -23,6 +25,7 @@ test('warns of a spider, shows it, and calls everyone home', async ({ page }) =>
   await expect(page.getByTestId('squad-plan')).toHaveAttribute('data-target', 'spider');
   await page.keyboard.press('Escape');
 
+  await openActions(page);
   const toggle = page.getByTestId('alarm-toggle');
   await toggle.click();
   await expect(page.getByTestId('alarm-on')).toBeVisible();

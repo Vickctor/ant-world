@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openActions, openEvent } from './support/actions';
 import { drawSmall, liveThrough, setSpeed } from './support/liveThrough';
 import { openColony } from './support/newColony';
 import { openPreyCard } from './support/openPreyCard';
@@ -75,12 +76,14 @@ test("tells the selected squad's chances over an insect", async ({ page }) => {
   await expect(sign).toBeHidden();
 
   // A squad of three, to a bare place.
+  await openActions(page);
   await page.getByTestId('squad-open').click();
   const box = await page.getByTestId('game-canvas').boundingBox();
   if (!box) throw new Error('the canvas is laid out');
   await page.mouse.click(box.x + box.width * 0.35, box.y + box.height * 0.6);
   await page.getByTestId('squad-slider').fill('3');
   await page.getByTestId('squad-form').click();
+  await openEvent(page, 'squad-1');
   await page.getByTestId('squad-select-1').click();
 
   // Beside the insect is enough: it is small.
@@ -114,6 +117,7 @@ test('sends a standing squad from the card, and follows the hunt', async ({ page
     (panel as HTMLElement).style.display = 'none';
   });
   await liveThrough(page, 4_500);
+  await openActions(page);
   await page.getByTestId('squad-open').click();
   const box = await page.getByTestId('game-canvas').boundingBox();
   if (!box) throw new Error('the canvas is laid out');
@@ -130,6 +134,7 @@ test('sends a standing squad from the card, and follows the hunt', async ({ page
   // The same squad goes, not a new one, and is under command.
   await expect(card).toHaveAttribute('data-selected', 'true');
   await expect(page.getByTestId('squad-2')).toBeHidden();
+  await openEvent(page, 'squad-1');
   const stage = page.getByTestId('squad-stage-1');
   await expect(stage).toHaveAttribute('data-stage', /^(going|stalking)$/);
   await setSpeed(page, '5');

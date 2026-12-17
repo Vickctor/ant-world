@@ -29,6 +29,9 @@ import { type ReactNode, useCallback, useState } from 'react';
 import { useKey } from './hooks/useKey';
 import { useViewModel } from './hooks/useViewModel';
 import { AntCard } from './screens/AntCard';
+import { ActionsSheet } from './screens/actions/ActionsSheet';
+import type { ActionsProps } from './screens/actions/actionsProps';
+import { EventColumn } from './screens/actions/EventColumn';
 import { CatchUpNotice } from './screens/CatchUpNotice';
 import { ChamberCard, type ChamberCardProps } from './screens/ChamberCard';
 import {
@@ -49,7 +52,6 @@ import { PreyCard, type PreyCardProps } from './screens/PreyCard';
 import { SeasonNotice } from './screens/SeasonNotice';
 import { SettingsMenu, type SettingsMenuProps } from './screens/SettingsMenu';
 import { SpeedControl, type SpeedControlProps } from './screens/SpeedControl';
-import { SquadPanel, type SquadPanelProps } from './screens/SquadPanel';
 import { StampNoticeCard } from './screens/StampNoticeCard';
 import { SaveFallbackNotice } from './screens/saves/SaveFallbackNotice';
 import { SavesPage } from './screens/saves/SavesPage';
@@ -84,7 +86,7 @@ export interface AppProps {
   /** The work split and the garden's marks (M1-08); omitted where nothing can be marked. */
   readonly directives?: ColonyPanelProps;
   /** The player's squads (MS-05b); omitted where nothing can be picked. */
-  readonly squads?: SquadPanelProps;
+  readonly squads?: ActionsProps;
   /** The settings (M1-12); omitted where there is nothing to set. */
   readonly settings?: Omit<SettingsMenuProps, 'onNewColony' | 'saves'>;
   /** The saves page (M2-04), opened from the settings; omitted where nothing is saved. */
@@ -140,14 +142,19 @@ export interface AppProps {
   readonly scene?: ReactNode;
 }
 
-/** The cards of what the player clicked: a chamber, a plant (M4-02b), an insect. */
+/**
+ * The top right corner: the card of what the player clicked (an ant, a chamber, a plant
+ * (M4-02b), an insect), then the actions' events under it.
+ */
 function PickedCards({ app }: { readonly app: AppProps }) {
+  const { antCard } = app;
   return (
-    <>
+    <EventColumn actions={app.squads}>
+      {antCard && <AntCard card={antCard.presenter} selection={antCard.selection} />}
       {app.chamber && <ChamberCard {...app.chamber} />}
       {app.plant && <PlantCard {...app.plant} />}
       {app.prey && <PreyCard {...app.prey} />}
-    </>
+    </EventColumn>
   );
 }
 
@@ -172,13 +179,12 @@ export function App(props: AppProps) {
         onSaves={() => setSavesOpen(true)}
       />
       {view && <ViewSwitch view={view.presenter} controller={view.controller} />}
-      {antCard && <AntCard card={antCard.presenter} selection={antCard.selection} />}
       <PickedCards app={props} />
-      {props.squads && <SquadPanel {...props.squads} />}
       {catchUp && <CatchUpNotice catchUp={catchUp} />}
       <div className={styles.dock}>
         {directives && <ColonyPanel {...directives} />}
         {upgrades && <UpgradesSheet upgrades={upgrades} />}
+        {props.squads && <ActionsSheet {...props.squads} />}
         {journal && (
           <FieldJournal
             book={book}

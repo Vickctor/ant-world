@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openActions, openEvent } from './support/actions';
 import { openColony } from './support/newColony';
 
 /**
@@ -20,6 +21,7 @@ test('draws a pheromone trail, which the ants lay, and clears it', async ({ page
   const at = (x: number, y: number) => [box.x + box.width * x, box.y + box.height * y] as const;
 
   // Esc puts the tool away, U takes it up.
+  await openActions(page);
   await page.getByTestId('trail-open').click();
   await expect(page.getByTestId('trail-armed')).toBeVisible();
   await page.keyboard.press('Escape');
@@ -42,6 +44,7 @@ test('draws a pheromone trail, which the ants lay, and clears it', async ({ page
   await expect(card).toHaveAttribute('data-state', /faint|medium|strong/, { timeout: 180_000 });
   await expect(page.getByTestId('trail-news')).toHaveAttribute('data-kind', 'laid');
 
+  await openEvent(page, 'trail-1');
   await page.getByTestId('trail-clear-1').click();
   await expect(card).toBeHidden();
   expect(errors).toEqual([]);

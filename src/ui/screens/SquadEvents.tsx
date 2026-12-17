@@ -8,64 +8,37 @@ import type {
 } from '@application/presenters/SquadPresenter';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
 import type { HuntOdds } from '@domain/hunt/HuntBalance';
-import { useCallback } from 'react';
-import { useKey } from '../hooks/useKey';
 import { useViewModel } from '../hooks/useViewModel';
 import { formatInteger } from '../i18n/format';
 import { t } from '../i18n/t';
-import { AlarmSection, type AlarmSectionProps } from './AlarmSection';
-import { EntranceSection, type EntranceSectionProps } from './EntranceSection';
+import { EventStrip } from './actions/EventStrip';
 import { HuntProgress } from './HuntProgress';
-import { PostSection, type PostSectionProps } from './PostSection';
 import styles from './SquadPanel.module.css';
-import { TrailSection, type TrailSectionProps } from './TrailSection';
 
-export interface SquadPanelProps {
+export interface SquadEventsProps {
   readonly squads: ViewModelSource<SquadsViewModel>;
   readonly controller: SquadController;
   /** A squad's place is in the garden: the view turns there. */
   readonly onArm: () => void;
-  /** The spider's news and the alarm (MS-11). */
-  readonly alarm: AlarmSectionProps['alarm'];
-  /** The nest entrance (MS-07). */
-  readonly entrance: EntranceSectionProps['entrance'];
-  readonly onShowSpider: (id: number) => void;
-  /** The guard posts (MS-10). */
-  readonly posts: Omit<PostSectionProps, 'onArm'>;
-  /** The pheromone trails (MS-06). */
-  readonly trails: Omit<TrailSectionProps, 'onArm'>;
 }
 
 /**
- * The player's squads (MS-05b, ADR-0064), above the view switch: a card for each, which takes
- * command of it; the plan of a new one with the number of ants; and how the last one ended.
+ * The player's squads (MS-05b, ADR-0064) as events in the top right corner: one for each squad,
+ * which opens to take command of it; the plan of a new one; and how the last one ended.
+ * „Új osztag” is on the actions sheet.
  */
-export function SquadPanel(props: SquadPanelProps) {
-  const { squads, controller, onArm } = props;
+export function SquadEvents({ squads, controller, onArm }: SquadEventsProps) {
   const model = useViewModel(squads);
-  const planning = model.armed || model.planned !== null;
-  const commanding = model.squads.some((squad) => squad.selected);
-  const canForm = model.available && !model.full;
-  const arm = useCallback(() => {
-    onArm();
-    controller.arm();
-  }, [controller, onArm]);
-  const putAway = useCallback(() => controller.putAway(), [controller]);
-  useKey('g', planning ? putAway : canForm ? arm : null);
-  useKey('Escape', planning || commanding ? putAway : null);
   if (!model.available) return null;
+  const putAway = () => controller.putAway();
   const select = (slot: number, selected: boolean) => {
     if (!selected) onArm();
     controller.select(selected ? null : slot);
   };
   return (
-    <section className={styles.panel} aria-label={t('squads.label')} data-testid="squad-panel">
-      <AlarmSection alarm={props.alarm} onShow={props.onShowSpider} />
-      <EntranceSection entrance={props.entrance} />
-      <PostSection {...props.posts} onArm={onArm} />
-      <TrailSection {...props.trails} onArm={onArm} />
+    <>
       {model.squads.map((squad) => (
-        <Card
+        <Squad
           key={squad.slot}
           squad={squad}
           onSelect={() => select(squad.slot, squad.selected)}
@@ -74,11 +47,14 @@ export function SquadPanel(props: SquadPanelProps) {
       ))}
       <News model={model} />
       {model.resting > 0 && (
-        <p className={styles.card} data-testid="squad-resting">
-          {model.resting === 1
-            ? t('squads.resting.one')
-            : t('squads.resting.many', { count: formatInteger(model.resting) })}
-        </p>
+        <EventStrip
+          summary={
+            model.resting === 1
+              ? t('squads.resting.one')
+              : t('squads.resting.many', { count: formatInteger(model.resting) })
+          }
+          testId="squad-resting"
+        />
       )}
       {model.armed && (
         <div className={styles.card}>
@@ -87,19 +63,7 @@ export function SquadPanel(props: SquadPanelProps) {
         </div>
       )}
       {model.planned !== null && <Plan model={model} controller={controller} onCancel={putAway} />}
-      {!planning && (
-        <button
-          type="button"
-          className={styles.open}
-          title={t(model.full ? 'squads.full' : 'squads.openHint')}
-          disabled={model.full}
-          data-testid="squad-open"
-          onClick={arm}
-        >
-          {t('squads.open')}
-        </button>
-      )}
-    </section>
+    </>
   );
 }
 
@@ -107,56 +71,61 @@ const oddsText = (odds: HuntOdds) => t('squads.odds.label', { odds: t(`squads.od
 
 const nameOf = (slot: number) => t('squads.name', { slot: formatInteger(slot) });
 
-/** A squad: its colour, number, ants and errand; a click takes command of it or lets go. */
-function Card(props: { squad: SquadCard; onSelect: () => void; onDisband: () => void }) {
+const COLOURS = ['squad1', 'squad1', 'squad2', 'squad3'] as const;
+
+/** A squad: its colour, number, ants and errand; opened, it can be commanded or disbanded. */
+function Squad(props: { squad: SquadCard; onSelect: () => void; onDisband: () => void }) {
   const { squad, onSelect, onDisband } = props;
   const name = nameOf(squad.slot);
+  const doing = t(`squads.doing.${squad.doing}`, {
+    arrived: formatInteger(squad.arrived),
+    loads: formatInteger(squad.loads),
+  });
   return (
-    <div
-      className={styles.squad}
-      data-slot={squad.slot}
-      data-selected={squad.selected}
-      data-testid={`squad-${squad.slot}`}
-      data-ants={squad.ants}
-      data-doing={squad.doing}
+    <EventStrip
+      summary={`${name} · ${doing}`}
+      colour={COLOURS[squad.slot] ?? 'squad1'}
+      testId={`squad-${squad.slot}`}
+      data={{
+        'data-slot': squad.slot,
+        'data-selected': squad.selected,
+        'data-ants': squad.ants,
+        'data-doing': squad.doing,
+      }}
     >
-      <button
-        type="button"
-        className={styles.select}
-        aria-pressed={squad.selected}
-        title={squad.selected ? t('squads.letGo') : t('squads.select', { name })}
-        data-testid={`squad-select-${squad.slot}`}
-        onClick={onSelect}
-      >
-        <span className={styles.title}>{name}</span>
-        <span>
-          {t('squads.size', {
-            count: formatInteger(squad.ants),
-            target: t(`squads.food.${squad.target}`),
-          })}
-        </span>
-        <span className={styles.doing}>
-          {t(`squads.doing.${squad.doing}`, {
-            arrived: formatInteger(squad.arrived),
-            loads: formatInteger(squad.loads),
-          })}
-        </span>
-        {squad.odds !== null && <span className={styles.doing}>{oddsText(squad.odds)}</span>}
-        {squad.stage !== null && <HuntProgress squad={squad} stage={squad.stage} />}
-        {squad.selected && squad.doing !== 'fighting' && (
-          <span className={styles.order}>{t('squads.selected')}</span>
-        )}
-      </button>
-      <button
-        type="button"
-        className={styles.disband}
-        aria-label={`${name}: ${t('squads.disband')}`}
-        data-testid={`squad-disband-${squad.slot}`}
-        onClick={onDisband}
-      >
-        {t('squads.disband')}
-      </button>
-    </div>
+      <p className={styles.line}>
+        {t('squads.size', {
+          count: formatInteger(squad.ants),
+          target: t(`squads.food.${squad.target}`),
+        })}
+      </p>
+      {squad.odds !== null && <p className={styles.line}>{oddsText(squad.odds)}</p>}
+      {squad.stage !== null && <HuntProgress squad={squad} stage={squad.stage} />}
+      {squad.selected && squad.doing !== 'fighting' && (
+        <p className={styles.order}>{t('squads.selected')}</p>
+      )}
+      <div className={styles.actions}>
+        <button
+          type="button"
+          className={styles.plain}
+          aria-pressed={squad.selected}
+          title={squad.selected ? t('squads.letGo') : t('squads.select', { name })}
+          data-testid={`squad-select-${squad.slot}`}
+          onClick={onSelect}
+        >
+          {t(squad.selected ? 'squads.release' : 'squads.command')}
+        </button>
+        <button
+          type="button"
+          className={styles.plain}
+          aria-label={`${name}: ${t('squads.disband')}`}
+          data-testid={`squad-disband-${squad.slot}`}
+          onClick={onDisband}
+        >
+          {t('squads.disband')}
+        </button>
+      </div>
+    </EventStrip>
   );
 }
 
@@ -164,9 +133,10 @@ function Card(props: { squad: SquadCard; onSelect: () => void; onDisband: () => 
 function News({ model: { rejection, ended, hunt } }: { model: SquadsViewModel }) {
   if (rejection !== null) {
     return (
-      <p className={styles.card} role="status" data-testid="squad-rejected">
-        {t('squads.rejected', { reason: t(`rejection.${rejection}`) })}
-      </p>
+      <EventStrip
+        summary={t('squads.rejected', { reason: t(`rejection.${rejection}`) })}
+        testId="squad-rejected"
+      />
     );
   }
   return (
@@ -180,23 +150,26 @@ function News({ model: { rejection, ended, hunt } }: { model: SquadsViewModel })
 /** How a hunt ended, and what it cost (MS-09). */
 function Hunt({ hunt: { slot, prey, outcome, lost } }: { hunt: HuntNews }) {
   const spider = prey === 'spider' && outcome === 'drivenOff';
+  const head = t(spider ? 'squads.hunt.drivenOffSpider' : `squads.hunt.${outcome}`, {
+    name: nameOf(slot),
+    prey: prey === null ? '' : t(`squads.food.${prey}`),
+  });
+  const tail =
+    lost > 0 ? t('squads.hunt.lost', { count: formatInteger(lost) }) : t('squads.hunt.noneLost');
   return (
-    <p className={styles.card} role="status" data-testid="squad-hunt" data-outcome={outcome}>
-      {t(spider ? 'squads.hunt.drivenOffSpider' : `squads.hunt.${outcome}`, {
-        name: nameOf(slot),
-        prey: prey === null ? '' : t(`squads.food.${prey}`),
-      })}{' '}
-      {lost > 0 ? t('squads.hunt.lost', { count: formatInteger(lost) }) : t('squads.hunt.noneLost')}
-    </p>
+    <EventStrip
+      summary={`${head} ${tail}`}
+      testId="squad-hunt"
+      data={{ 'data-outcome': outcome }}
+    />
   );
 }
 
 function Ended({ ended: { slot, reason, loads } }: { ended: EndedSquad }) {
+  const head = t(`squads.ended.${reason}`, { name: nameOf(slot) });
+  const tail = loads > 0 ? ` ${t('squads.endedLoads', { loads: formatInteger(loads) })}` : '';
   return (
-    <p className={styles.card} role="status" data-testid="squad-ended" data-reason={reason}>
-      {t(`squads.ended.${reason}`, { name: nameOf(slot) })}{' '}
-      {loads > 0 && t('squads.endedLoads', { loads: formatInteger(loads) })}
-    </p>
+    <EventStrip summary={`${head}${tail}`} testId="squad-ended" data={{ 'data-reason': reason }} />
   );
 }
 

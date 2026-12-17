@@ -1,62 +1,44 @@
-import type {
-  EntranceNews,
-  EntrancePresenter,
-  EntranceViewModel,
-} from '@application/presenters/EntrancePresenter';
+import type { EntranceNews, EntranceViewModel } from '@application/presenters/EntrancePresenter';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
-import { useCallback } from 'react';
-import { useKey } from '../hooks/useKey';
 import { useViewModel } from '../hooks/useViewModel';
 import { formatInteger } from '../i18n/format';
 import { t } from '../i18n/t';
-import { RescueSection } from './RescueSection';
-import styles from './SquadPanel.module.css';
+import { EventStrip } from './actions/EventStrip';
+import { rescueText } from './RescueSection';
 
 export interface EntranceSectionProps {
-  readonly entrance: ViewModelSource<EntranceViewModel> &
-    Pick<EntrancePresenter, 'toggle' | 'toggleRescue' | 'toggleAuto'>;
+  readonly entrance: ViewModelSource<EntranceViewModel>;
 }
 
 /**
- * The nest entrance (MS-07, ADR-0073): the button that seals it or opens it, beside the alarm;
- * a card while it is shut or rain runs in, and what became of it; the rescue of the young and
- * the self-closing entrance's switch below it (MS-07b).
+ * The nest entrance (MS-07, ADR-0073) as events in the top right corner: rain running in, what
+ * became of it, while it is shut, and the rescue of the young (MS-07b). Its buttons are on the
+ * actions sheet.
  */
 export function EntranceSection({ entrance }: EntranceSectionProps) {
   const model = useViewModel(entrance);
-  const toggle = useCallback(() => entrance.toggle(), [entrance]);
-  useKey('l', model.available ? toggle : null);
   if (!model.available) return null;
-  const { phase, news, flooding } = model;
-  const closed = phase === 'closing' || phase === 'sealed';
+  const { phase, news, flooding, rescue } = model;
   return (
     <>
       {flooding && (
-        <p className={styles.card} role="alert" data-testid="entrance-flooding">
-          <span className={styles.warning}>{t('entrance.flooding')}</span>
-        </p>
+        <EventStrip summary={t('entrance.flooding')} tone="alert" testId="entrance-flooding" />
       )}
       {news && (
-        <p className={styles.card} role="status" data-testid="entrance-news" data-kind={news.kind}>
-          {newsText(news)}
-        </p>
+        <EventStrip
+          summary={newsText(news)}
+          testId="entrance-news"
+          data={{ 'data-kind': news.kind }}
+        />
       )}
       {phase !== 'open' && (
-        <p className={styles.card} role="status" data-testid="entrance-state" data-phase={phase}>
-          {stateText(model)}
-        </p>
+        <EventStrip
+          summary={stateText(model)}
+          testId="entrance-state"
+          data={{ 'data-phase': phase }}
+        />
       )}
-      <button
-        type="button"
-        className={styles.open}
-        aria-pressed={closed}
-        title={t(closed ? 'entrance.openHint' : 'entrance.sealHint')}
-        data-testid="entrance-toggle"
-        onClick={toggle}
-      >
-        {t(closed ? 'entrance.open' : 'entrance.seal')}
-      </button>
-      <RescueSection entrance={entrance} model={model} />
+      {rescue && <EventStrip summary={rescueText(model)} testId="rescue-state" />}
     </>
   );
 }

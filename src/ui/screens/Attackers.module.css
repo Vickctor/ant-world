@@ -7,7 +7,7 @@
   list-style: none;
 }
 
-/* The squad's colour down the left edge, as on its card (SquadPanel.module.css). */
+/* The squad's colour down the left edge, as on its event (actions/EventStrip.module.css). */
 .squad {
   --squad-colour: #3f8cf2;
 

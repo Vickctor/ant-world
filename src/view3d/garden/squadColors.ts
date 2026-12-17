@@ -2,7 +2,7 @@ import { Color } from '../gfx/three';
 
 /**
  * The squads' colours by slot − 1 (MS-05b, ADR-0064), the same as on their cards
- * (`SquadPanel.module.css`): apart from the marks' green and red and the picked ant's gold.
+ * (`actions/EventStrip.module.css`): apart from the marks' green and red and the picked ant's gold.
  */
 export const SQUAD_COLORS: readonly Color[] = [
   new Color(0x3f8cf2),

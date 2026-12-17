@@ -1,0 +1,92 @@
+/* A small event: one line on paper, its colour down the left edge. */
+.strip {
+  --strip-colour: var(--paper-edge);
+
+  box-sizing: border-box;
+  width: 17rem;
+  font-size: var(--text-xs);
+  background: linear-gradient(var(--paper), var(--paper-deep));
+  border: 1px solid var(--paper-edge);
+  border-left: 0.35rem solid var(--strip-colour);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+.strip[data-tone="alert"] {
+  --strip-colour: var(--stamp);
+}
+
+/* As the flags and rings in the garden (view3d/garden/squadColors.ts, TrailView.ts). */
+.strip[data-colour="squad1"] {
+  --strip-colour: #3f8cf2;
+}
+
+.strip[data-colour="squad2"] {
+  --strip-colour: #d957d9;
+}
+
+.strip[data-colour="squad3"] {
+  --strip-colour: #fa8c1f;
+}
+
+.strip[data-colour="post"] {
+  --strip-colour: #f2e04a;
+}
+
+.strip[data-colour="trail"] {
+  --strip-colour: #5fd6c6;
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-1) var(--space-2);
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.line:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+
+.summary {
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.strip[data-tone="alert"] .summary {
+  font-weight: 700;
+  color: var(--stamp);
+}
+
+/* Without a card under it, the open line shows its whole text. */
+.strip[data-open] .summary {
+  white-space: normal;
+}
+
+.chevron {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-right: 1.5px solid var(--ink-soft);
+  border-bottom: 1.5px solid var(--ink-soft);
+  transform: rotate(45deg) translateY(-0.1rem);
+}
+
+.strip[data-open] .chevron {
+  transform: rotate(-135deg) translateY(-0.1rem);
+}
+
+.detail {
+  padding: 0 var(--space-2) var(--space-2);
+  font-size: var(--text-sm);
+  border-top: 1px solid var(--paper-edge);
+}

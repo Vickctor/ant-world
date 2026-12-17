@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openActions, openEvent } from './support/actions';
 import { openColony } from './support/newColony';
 
 /**
@@ -26,6 +27,7 @@ test('assigns guards, marks a post for them, and calls them into a squad', async
   const box = await canvas.boundingBox();
   if (!box) throw new Error('the canvas is laid out');
   const at = [box.x + box.width * 0.42, box.y + box.height * 0.52] as const;
+  await openActions(page);
   await page.getByTestId('post-open').click();
   await expect(page.getByTestId('post-armed')).toBeVisible();
   await page.keyboard.press('Escape');
@@ -45,9 +47,11 @@ test('assigns guards, marks a post for them, and calls them into a squad', async
   await page.getByTestId('squad-form').click();
   await expect(page.getByTestId('squad-1')).toBeVisible();
   await expect(card).not.toHaveAttribute('data-guards', '6');
+  await openEvent(page, 'squad-1');
   await page.getByTestId('squad-disband-1').click();
   await expect(card).toHaveAttribute('data-guards', '6');
 
+  await openEvent(page, 'post-1');
   await page.getByTestId('post-clear-1').click();
   await expect(card).toBeHidden();
   await expect(page.getByTestId('post-0')).toBeVisible();

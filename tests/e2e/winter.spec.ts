@@ -63,9 +63,13 @@ test('the colony winters in its warmest chamber, and a plant has a card', async 
   await page.keyboard.press('Escape');
   await page.getByTestId('view-switch').click();
   await expect(page.getByTestId('view-switch')).toHaveAttribute('data-view', 'slice');
-  // The camera's move to the slice ends first.
-  await page.waitForTimeout(2_000);
-  expect(await clickUntil(page, 'chamber-card', 'Itt telel')).toBe(true);
+  // The camera's move to the slice ends first; on a slow machine, it may take a few tries.
+  let found = false;
+  for (let k = 0; k < 4 && !found; k++) {
+    await page.waitForTimeout(2_000);
+    found = await clickUntil(page, 'chamber-card', 'Itt telel');
+  }
+  expect(found).toBe(true);
   await expect(page.getByTestId('chamber-card-winter')).toBeVisible();
   await page.screenshot({ path: 'test-results/winter-chamber.png' });
   expect(errors).toEqual([]);

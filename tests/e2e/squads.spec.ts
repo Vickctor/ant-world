@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openActions, openEvent } from './support/actions';
 import { openColony } from './support/newColony';
 
 /**
@@ -13,6 +14,7 @@ test('forms a squad of free ants, commands it, and disbands it', async ({ page }
   await page.getByTestId('debug-panel').evaluate((panel) => {
     (panel as HTMLElement).style.display = 'none';
   });
+  await openActions(page);
   await page.getByTestId('squad-open').click();
   const canvas = page.getByTestId('game-canvas');
   const box = await canvas.boundingBox();
@@ -36,6 +38,7 @@ test('forms a squad of free ants, commands it, and disbands it', async ({ page }
   await expect(card).toHaveAttribute('data-ants', '1');
 
   // Selected, it goes where the player clicks; Esc lets go of it.
+  await openEvent(page, 'squad-1');
   await page.getByTestId('squad-select-1').click();
   await expect(card).toHaveAttribute('data-selected', 'true');
   await clickAt(0.5, 0.65);
@@ -49,6 +52,7 @@ test('forms a squad of free ants, commands it, and disbands it', async ({ page }
   await expect(page.getByTestId('squad-ended')).toHaveAttribute('data-reason', 'disbanded');
 
   // Esc puts the tool away.
+  await openActions(page);
   await page.getByTestId('squad-open').click();
   await expect(page.getByTestId('squad-cancel')).toBeVisible();
   await page.keyboard.press('Escape');
