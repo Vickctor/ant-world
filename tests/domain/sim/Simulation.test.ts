@@ -81,7 +81,12 @@ describe('Simulation and what the game was started with (M2-03)', () => {
   }
 
   it('serves its config for queries, and writes it into the save', () => {
-    const config = { seed: 1, difficulty: 'realistic', colonyName: 'Kis Hangyavár' } as const;
+    const config = {
+      seed: 1,
+      difficulty: 'realistic',
+      colonyName: 'Kis Hangyavár',
+      nest: 'fresh',
+    } as const;
     const simulation = started(config);
     expect(simulation.config).toEqual(config);
     simulation.step(wallAt(1));

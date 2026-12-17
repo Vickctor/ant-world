@@ -15,7 +15,7 @@ const zone = (id: number, purpose: Zone['purpose'], x: number): Zone => ({
 
 /** Chambers of about 20 young each: π · 2.5² = 19.6 voxels of 1 mm³, so 19 young. */
 function rooms(zones: readonly Zone[]): BroodChambers {
-  const balance = { mm3PerYoung: 1, crowdedFrom: 0.7, takesUntil: 0.9 };
+  const balance = { mm3PerYoung: 1, crowdedFrom: 0.7, takesUntil: 0.9, foundingShare: 0.5 };
   return new BroodChambers(zones, { voxelMm: 1, depthVoxels: 1 }, balance);
 }
 
@@ -25,6 +25,12 @@ describe('BroodChambers', () => {
     expect(chambers.capacityOf(1)).toBe(19);
     expect(chambers.capacity).toBe(19);
     expect(rooms([]).capacity).toBe(Number.POSITIVE_INFINITY);
+  });
+
+  it('gives the young half the founding chamber of a nest in fresh soil (M3-04)', () => {
+    const chambers = rooms([zone(0, 'founding', 0), zone(1, 'brood', 10)]);
+    expect(chambers.capacityOf(0)).toBe(9);
+    expect(chambers.capacity).toBe(28);
   });
 
   it('keeps the laying whole until the chambers get crowded, and stops it when full', () => {

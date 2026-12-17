@@ -6,6 +6,8 @@ import { NEEDS_BALANCE } from './needs';
  */
 export const STARTING_COLONY = {
   workers: 12,
+  /** A colony starting in fresh soil (M3-04, the owner's choice): fewer workers. */
+  freshWorkers: 10,
   // Lasius niger workers live a year or more; the starting ones are a few days to two months old.
   workerAgeDays: [4, 60],
   queenAgeDays: [380, 460],

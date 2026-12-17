@@ -67,6 +67,8 @@ function newGame(launch: LaunchOptions, choice: NewGameChoice | null): GameOptio
     // its ×200 tempo would empty the stores in hours (ADR-0022).
     phase: launch.phase ?? 'established',
     ...(launch.ants !== null && { workers: launch.ants }),
+    // A new colony starts in fresh soil (M3-04); `&nest=ready` gives the ready dug nest.
+    nest: launch.nest ?? 'fresh',
     ...(choice && {
       difficulty: choice.difficulty,
       colonyName: choice.colonyName,

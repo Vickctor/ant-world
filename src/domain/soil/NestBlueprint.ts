@@ -1,4 +1,4 @@
-import type { ChamberPurpose } from '../world/Zone';
+import type { ZonePurpose } from '../world/Zone';
 import { AIR, type SoilMaterialId, type SoilMaterialTable } from './SoilMaterial';
 import { VoxelGrid } from './VoxelGrid';
 
@@ -34,7 +34,7 @@ export interface NestChamber {
   /** Radii along x and y (voxels). */
   readonly radii: Vec2;
   /** What the colony keeps there; null for a chamber with no use yet. */
-  readonly purpose: ChamberPurpose | null;
+  readonly purpose: ZonePurpose | null;
 }
 
 /** The slice's voxels: layers, stones, then the hand-drawn tunnels and chambers. */

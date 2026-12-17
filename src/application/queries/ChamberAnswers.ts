@@ -4,7 +4,7 @@ import type { BroodChambers } from '@domain/colony/BroodChambers';
 import type { Colony } from '@domain/colony/Colony';
 import type { StoreRoom } from '@domain/colony/StoreRoom';
 import { isSunZone, SUN_WARMER_C } from '@domain/nest/SunChamber';
-import type { Zone } from '@domain/world/Zone';
+import { keepsBrood, keepsStores, type Zone } from '@domain/world/Zone';
 import type { ChamberInfo, ChamberState, ChambersInfo } from '../chamberInfo';
 
 /** A chamber the colony only rests in: it has no zone. */
@@ -66,29 +66,35 @@ export class ChamberAnswers {
     const tempC = weather ? this.#parts.tempC[weather] : null;
     const base = this.#chamber(zone, zone.purpose, moisture, tempC);
     const queen = colony.queen?.chamber === zone.id;
-    if (zone.purpose === 'brood') {
-      const young = {
-        egg: colony.brood.countIn(STAGE_EGG, zone.id),
-        larva: colony.brood.countIn(STAGE_LARVA, zone.id),
-        pupa: colony.brood.countIn(STAGE_PUPA, zone.id),
-        room: this.#parts.brood.capacityOf(zone.id),
-      };
-      const share = (young.egg + young.larva + young.pupa) / young.room;
-      const sunny = isSunZone(zone);
-      const warmerC = sunny && weather ? SUN_WARMER_C[weather] : 0;
-      const warm = tempC === null ? null : tempC + warmerC;
-      return { ...base, queen, young, sunny, tempC: warm, state: this.#state(share) };
-    }
-    if (zone.purpose !== 'store') return { ...base, queen };
-    const food = {
+    // The founding chamber (M3-04) holds both: it is as full as its fuller half.
+    const young = keepsBrood(zone) ? this.#young(zone, colony) : null;
+    const food = keepsStores(zone) ? this.#foods(zone, colony) : null;
+    if (!young && !food) return { ...base, queen };
+    const youngShare = young ? (young.egg + young.larva + young.pupa) / young.room : 0;
+    const foodShare = food
+      ? Math.max(food.sugar.mg / food.sugar.roomMg, food.protein.mg / food.protein.roomMg)
+      : 0;
+    const sunny = isSunZone(zone);
+    const warmerC = sunny && weather ? SUN_WARMER_C[weather] : 0;
+    const warm = tempC === null ? null : tempC + warmerC;
+    const state = this.#state(Math.max(youngShare, foodShare));
+    return { ...base, queen, young, food, sunny, tempC: warm, state };
+  }
+
+  #young(zone: Zone, colony: Colony) {
+    return {
+      egg: colony.brood.countIn(STAGE_EGG, zone.id),
+      larva: colony.brood.countIn(STAGE_LARVA, zone.id),
+      pupa: colony.brood.countIn(STAGE_PUPA, zone.id),
+      room: this.#parts.brood.capacityOf(zone.id),
+    };
+  }
+
+  #foods(zone: Zone, colony: Colony) {
+    return {
       sugar: this.#food(zone, colony, 'sugar'),
       protein: this.#food(zone, colony, 'protein'),
     };
-    const share = Math.max(
-      food.sugar.mg / food.sugar.roomMg,
-      food.protein.mg / food.protein.roomMg,
-    );
-    return { ...base, queen, food, state: this.#state(share) };
   }
 
   #food(zone: Zone, colony: Colony, resource: 'sugar' | 'protein') {

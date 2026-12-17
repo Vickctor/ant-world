@@ -47,7 +47,7 @@ export class RecordingSink implements EventSink {
 
 export function createState(seed = 1, phase: GamePhase = 'established'): SimState {
   return {
-    config: { seed, difficulty: 'normal', colonyName: '' },
+    config: { seed, difficulty: 'normal', colonyName: '', nest: 'ready' },
     clock: new GameClock(),
     time: new TimeController(phase),
     rng: new RngStreams(new SeededRng(seed)),

@@ -23,6 +23,8 @@ interface Expected {
   /** From schema 14 (M2-03); older saves play in normal mode, their colony without a name. */
   readonly difficulty?: string;
   readonly colonyName?: string;
+  /** How the nest began (schema 42, M3-04); every older save's was ready dug. */
+  readonly nestStart?: string;
   readonly tick: number;
   readonly simMs: number;
   readonly bioMs: number;
@@ -366,6 +368,7 @@ describe('golden saves', () => {
       seed: expected.seed,
       difficulty: expected.difficulty ?? 'normal',
       colonyName: expected.colonyName ?? '',
+      nest: expected.nestStart ?? 'ready',
     });
     expect(game.time).toMatchObject({
       tick: expected.tick,
@@ -627,6 +630,7 @@ describe('golden saves', () => {
       seed: expected.seed,
       difficulty: expected.difficulty ?? 'normal',
       colonyName: expected.colonyName ?? '',
+      nest: expected.nestStart ?? 'ready',
     });
     const losses = container.port.query({ type: 'Losses' });
     expect(losses?.remembered).toBe(expected.colony?.departed?.length ?? 0);

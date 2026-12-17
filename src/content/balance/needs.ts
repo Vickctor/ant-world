@@ -30,4 +30,6 @@ export const STORE_ROOM = {
   mgPerMm3: { sugar: 0.045, protein: 0.018 },
   closedFrom: 0.95,
   startShare: 0.9,
+  /** The founding chamber (M3-04) is half the stores', half the young's. */
+  foundingShare: 0.5,
 } as const;

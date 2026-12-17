@@ -164,6 +164,8 @@ function coverAt(
   return s;
 }
 
+const FOUNDING_USES = ['brood', 'store'] as const;
+
 /**
  * Puts zone's soil (its chamber and a cell of wall around it) into the layout: its own cells
  * by Zone.id, and its purpose's. The nest's first zones, and every chamber dug (M3-02).
@@ -182,7 +184,10 @@ export function addZoneCells(layout: MoistureLayout, zone: Zone): void {
   while (layout.zones.length < zone.id) layout.zones.push(new Int32Array(0));
   layout.zones[zone.id] = Int32Array.from(cells);
   const chambers = layout.chambers;
-  chambers[zone.purpose] = Int32Array.from([...chambers[zone.purpose], ...cells]);
+  // The founding chamber (M3-04) is the young's and the stores' alike.
+  for (const purpose of zone.purpose === 'founding' ? FOUNDING_USES : [zone.purpose]) {
+    chambers[purpose] = Int32Array.from([...chambers[purpose], ...cells]);
+  }
   if (layout.depthVoxels - 1 - zone.y <= layout.inflowReach) {
     layout.inflow = Int32Array.from(new Set([...layout.inflow, ...cells]));
   }

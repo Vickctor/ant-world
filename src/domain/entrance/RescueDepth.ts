@@ -1,6 +1,6 @@
 import type { Brood } from '../colony/Brood';
 import { NO_SITE } from '../colony/Brood';
-import type { Zone } from '../world/Zone';
+import { keepsBrood, type Zone } from '../world/Zone';
 
 /**
  * How deep the rain running in at the open entrance reaches (MS-07, ADR-0073), for the rescue
@@ -31,7 +31,7 @@ export class RescueDepth {
     let any: Zone | null = null;
     for (const zone of zones) {
       if (!any || zone.y < any.y) any = zone;
-      const safe = zone.purpose === 'brood' && !this.shallow(zone);
+      const safe = keepsBrood(zone) && !this.shallow(zone);
       if (safe && (!brood || zone.y < brood.y)) brood = zone;
     }
     return (brood ?? any)?.id ?? NO_SITE;

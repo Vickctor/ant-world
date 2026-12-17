@@ -1,8 +1,8 @@
 import type { BroodStage } from '@domain/colony/Brood';
-import type { ChamberPurpose } from '@domain/world/Zone';
+import type { ZonePurpose } from '@domain/world/Zone';
 
 /** What a chamber is used for: its purpose, or just resting (the starting nest's other ones). */
-export type ChamberUse = ChamberPurpose | 'rest';
+export type ChamberUse = ZonePurpose | 'rest';
 export type ChamberState = 'ok' | 'filling' | 'full';
 
 /** One food in a store chamber, and how much of it fits there (mg). */

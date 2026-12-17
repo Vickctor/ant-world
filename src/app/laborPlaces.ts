@@ -17,7 +17,7 @@ import { depthToY } from '@domain/soil/NestBlueprint';
 import type { VoxelGrid } from '@domain/soil/VoxelGrid';
 import type { GardenGround } from '@domain/world/GardenGround';
 import type { SurfaceNav } from '@domain/world/SurfaceNav';
-import type { Zone } from '@domain/world/Zone';
+import { keepsBrood, keepsStores, type Zone } from '@domain/world/Zone';
 
 /** What the places are worked out from. */
 export interface PlacesInput {
@@ -69,7 +69,7 @@ export function colonyPlaces(
   return {
     home,
     store: storeSpots(nest, grid, zones, home),
-    pantries: zones.map((zone) => (zone.purpose === 'store' ? zoneSpots(nest, grid, zone) : null)),
+    pantries: zones.map((zone) => (keepsStores(zone) ? zoneSpots(nest, grid, zone) : null)),
     queen: spotsOf(queen ? zones.find((z) => z.id === queen.chamber) : null),
     patrol,
     near: { x: ex, z: ez, radiusMm: nearMm, cells: near },
@@ -77,9 +77,9 @@ export function colonyPlaces(
     plants,
     midden: middenPlaces(input.ground.blueprint.midden, surface),
     mound: ringCells(surface, ex, ez, LABOR_BALANCE.dig.ringMm),
-    brood: zones.map((zone) => (zone.purpose === 'brood' ? broodPlaces(nest, grid, zone) : null)),
+    brood: zones.map((zone) => (keepsBrood(zone) ? broodPlaces(nest, grid, zone) : null)),
     // The young may be rescued into a chamber of another purpose (MS-07b).
-    rescue: zones.map((zone) => (zone.purpose === 'brood' ? null : broodPlaces(nest, grid, zone))),
+    rescue: zones.map((zone) => (keepsBrood(zone) ? null : broodPlaces(nest, grid, zone))),
   };
 }
 
@@ -87,7 +87,7 @@ export function colonyPlaces(
 function storeSpots(nest: NavSpace, grid: VoxelGrid, zones: readonly Zone[], home: number[]) {
   const spots: number[] = [];
   for (const zone of zones) {
-    if (zone.purpose === 'store') spots.push(...zoneSpots(nest, grid, zone));
+    if (keepsStores(zone)) spots.push(...zoneSpots(nest, grid, zone));
   }
   return spots.length > 0 ? spots : [...home];
 }

@@ -28,12 +28,13 @@ function diggingAnswers(world: RestoredWorld, work: ColonyWork): DiggingAnswers 
 
 /** The nest's chambers and their room, for their cards (M3-02c). */
 function chamberAnswers(world: RestoredWorld): ChamberAnswers {
-  const resting = NEST_SLICE.chambers.filter((chamber) => chamber.purpose === null);
+  const { blueprint } = world;
+  const resting = blueprint.chambers.filter((chamber) => chamber.purpose === null);
   return new ChamberAnswers({
     zones: world.zones,
     resting: resting.map(({ centre, radii }) => ({
       x: centre[0],
-      y: depthToY(NEST_SLICE, centre[1]),
+      y: depthToY(blueprint, centre[1]),
       radiusX: radii[0],
       radiusY: radii[1],
     })),

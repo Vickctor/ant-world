@@ -1,14 +1,22 @@
 import { depthToY, type NestBlueprint } from '../soil/NestBlueprint';
 
 export const CHAMBER_PURPOSES = ['brood', 'store', 'wintering'] as const;
-/** What the colony keeps in a chamber (docs/ARCHITECTURE.md "Irányítás és fejlődés"). */
+/**
+ * What the colony keeps in a chamber the player marks (docs/ARCHITECTURE.md "Irányítás és
+ * fejlődés").
+ */
 export type ChamberPurpose = (typeof CHAMBER_PURPOSES)[number];
+/**
+ * What a zone is for: a marked chamber's purpose, or the queen's founding chamber of a nest
+ * started in fresh soil (M3-04, ADR-0077), where the young and the stores lie together.
+ */
+export type ZonePurpose = ChamberPurpose | 'founding';
 
 /** A chamber with a purpose, in nest grid coordinates (voxels; y grows upwards). */
 export interface Zone {
   /** Index in the nest's zone list. */
   readonly id: number;
-  readonly purpose: ChamberPurpose;
+  readonly purpose: ZonePurpose;
   readonly x: number;
   readonly y: number;
   readonly radiusX: number;
@@ -63,4 +71,19 @@ export function chamberMm3(zone: Zone, scale: ZoneScale): number {
 /** The first zone kept for `purpose`, or null. */
 export function zoneFor(zones: readonly Zone[], purpose: ChamberPurpose): Zone | null {
   return zones.find((z) => z.purpose === purpose) ?? null;
+}
+
+/** Whether the young are kept in `zone`: a brood chamber, or the founding one (M3-04). */
+export function keepsBrood(zone: Zone): boolean {
+  return zone.purpose === 'brood' || zone.purpose === 'founding';
+}
+
+/** Whether food is stored in `zone`: a store chamber, or the founding one (M3-04). */
+export function keepsStores(zone: Zone): boolean {
+  return zone.purpose === 'store' || zone.purpose === 'founding';
+}
+
+/** The first zone the young are kept in, or null. */
+export function broodZone(zones: readonly Zone[]): Zone | null {
+  return zones.find(keepsBrood) ?? null;
 }

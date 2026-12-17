@@ -16,7 +16,7 @@ const zone = (id: number, purpose: Zone['purpose'], x: number): Zone => ({
 const FACE = Math.PI * 2.5 * 2.5;
 
 function room(zones: readonly Zone[]): StoreRoom {
-  const balance = { mgPerMm3: { sugar: 1, protein: 0.1 }, closedFrom: 0.95 };
+  const balance = { mgPerMm3: { sugar: 1, protein: 0.1 }, closedFrom: 0.95, foundingShare: 0.5 };
   return new StoreRoom(zones, { voxelMm: 1, depthVoxels: 1 }, balance, { x: 0, y: 0 });
 }
 
@@ -34,6 +34,17 @@ describe('StoreRoom', () => {
     expect(store.roomFor(full, 'sugar')).toBeCloseTo(0);
     expect(store.closed(full, 'sugar')).toBe(true);
     expect(store.closed(full, 'protein')).toBe(false);
+  });
+
+  it('keeps food in half the founding chamber of a nest in fresh soil (M3-04)', () => {
+    const store = room([zone(0, 'founding', 5)]);
+    expect(store.capacity('sugar')).toBeCloseTo(FACE / 2);
+    expect(store.filling(stores(0))).toBe(0);
+    expect(store.lyingIn(stores(1), zone(0, 'founding', 5), 'sugar')).toBeCloseTo(1);
+    // A store chamber dug later fills after it, being farther from the entrance.
+    const both = room([zone(0, 'founding', 5), zone(1, 'store', 9)]);
+    expect(both.capacity('sugar')).toBeCloseTo(FACE * 1.5);
+    expect(both.filling(stores(FACE / 2, FACE / 20))).toBe(1);
   });
 
   it('has no limit where the nest has no store chamber', () => {

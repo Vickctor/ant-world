@@ -7,7 +7,7 @@ import { MS_PER_DAY } from '@domain/core/units';
 import type { ObservationId } from '@domain/progress/Observation';
 import type { FoodKind } from '@domain/world/FoodItem';
 import { REGION_NEST, REGION_PLANT } from '@domain/world/Region';
-import type { ChamberPurpose } from '@domain/world/Zone';
+import type { ZonePurpose } from '@domain/world/Zone';
 import type { SelectionController } from '../controllers/SelectionController';
 import type { AntDetail, SimulationPort } from '../SimulationPort';
 import { Presenter } from './Presenter';
@@ -18,7 +18,7 @@ export { ANT_NAME_MAX_LENGTH } from '@domain/colony/Ant';
  * Where an ant is, as the card says it: the garden, up a plant (M1-07), a tunnel, or a
  * chamber by its purpose.
  */
-export type AntPlace = 'garden' | 'plant' | 'tunnel' | ChamberPurpose;
+export type AntPlace = 'garden' | 'plant' | 'tunnel' | ZonePurpose;
 
 /** The picked ant, as its journal card shows it. */
 export interface AntCardModel {

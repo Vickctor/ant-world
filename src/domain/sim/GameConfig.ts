@@ -1,4 +1,5 @@
 import type { DifficultyId } from '../difficulty/DifficultyPolicy';
+import type { NestStart } from '../nest/NestStart';
 
 /**
  * What a game is started with and keeps for its whole life: the new-game dialog sets it
@@ -11,6 +12,8 @@ export interface GameConfig {
   readonly difficulty: DifficultyId;
   /** The colony's name, as the player gave it; empty when it has none (an older save). */
   readonly colonyName: string;
+  /** How its nest began (M3-04): fresh soil, or ready dug (every save before schema 42). */
+  readonly nest: NestStart;
 }
 
 /** Longest name a colony can carry. */

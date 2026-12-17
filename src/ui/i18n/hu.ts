@@ -464,6 +464,7 @@ export const hu = {
       brood: 'a fiókakamrában',
       store: 'a készletkamrában',
       wintering: 'a telelőkamrában',
+      founding: 'az alapítókamrában',
     },
   },
   start: {

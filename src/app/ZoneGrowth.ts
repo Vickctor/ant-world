@@ -2,7 +2,7 @@ import type { BroodPlaces } from '@domain/labor/brain/LaborPlaces';
 import type { NavSpace } from '@domain/nav/NavSpace';
 import type { VoxelGrid } from '@domain/soil/VoxelGrid';
 import type { NestZones } from '@domain/world/NestZones';
-import type { Zone } from '@domain/world/Zone';
+import { keepsBrood, keepsStores, type Zone } from '@domain/world/Zone';
 import { broodPlaces, type GrowingPlaces, zoneSpots } from './laborPlaces';
 
 /**
@@ -56,7 +56,7 @@ export class ZoneGrowth {
       if (pantry && !walkable(nest, pantry)) {
         places.pantries[zone.id] = zoneSpots(nest, this.#grid, zone);
       }
-      const piles = zone.purpose === 'brood' ? places.brood : places.rescue;
+      const piles = keepsBrood(zone) ? places.brood : places.rescue;
       const cells = piles[zone.id]?.cells;
       if (!cells) continue;
       if (walkable(nest, cells.egg) && walkable(nest, cells.larva) && walkable(nest, cells.pupa)) {
@@ -74,16 +74,16 @@ export class ZoneGrowth {
     const piles: BroodPlaces = broodPlaces(this.#nest, this.#grid, zone);
     const { egg, larva, pupa } = piles.cells;
     if (egg.length === 0 || larva.length === 0 || pupa.length === 0) return false;
-    const brood = zone.purpose === 'brood';
+    const brood = keepsBrood(zone);
     const places = this.#places;
     places.home.push(...spots);
-    if (zone.purpose === 'store') places.store.push(...spots);
+    if (keepsStores(zone)) places.store.push(...spots);
     while (places.brood.length <= zone.id) places.brood.push(null);
     places.brood[zone.id] = brood ? piles : null;
     while (places.rescue.length <= zone.id) places.rescue.push(null);
     places.rescue[zone.id] = brood ? null : piles;
     while (places.pantries.length <= zone.id) places.pantries.push(null);
-    places.pantries[zone.id] = zone.purpose === 'store' ? spots : null;
+    places.pantries[zone.id] = keepsStores(zone) ? spots : null;
     return true;
   }
 }

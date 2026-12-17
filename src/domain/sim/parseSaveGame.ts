@@ -4,6 +4,7 @@ import { parseRescue, parseSeal } from '../entrance/parseSavedSeal';
 import { parseGuard } from '../guard/parseSavedGuard';
 import { parseChronicle } from '../journal/parseSavedChronicle';
 import { isCrewTable, isShareTable } from '../labor/WorkShares';
+import { NEST_STARTS } from '../nest/NestStart';
 import { parseDigging } from '../nest/parseSavedDigging';
 import { parseShift } from '../notes/parseSavedShift';
 import { parsePrey } from '../prey/parseSavedPrey';
@@ -49,6 +50,7 @@ export function parseSaveGame(raw: unknown, materials: SoilMaterialTable): SaveG
       seed: uint32(config.seed, 'config.seed'),
       difficulty: oneOf(config.difficulty, DIFFICULTY_IDS, 'config.difficulty'),
       colonyName: parseColonyName(config.colonyName),
+      nest: oneOf(config.nest, NEST_STARTS, 'config.nest'),
     },
     time: parseTime(save.time),
     rng: parseRng(save.rng),

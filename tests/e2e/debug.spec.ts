@@ -17,7 +17,8 @@ async function holdClearMorning(page: Page): Promise<void> {
 
 test.describe('debug panel (/?debug)', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('/?debug&scene=off&seed=42');
+    // The ready dug nest (M3-04): the brood chambers' depths below are its.
+    await page.goto('/?debug&scene=off&seed=42&nest=ready');
     await expect(page.getByTestId('debug-panel')).toBeVisible();
   });
 

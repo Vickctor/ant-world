@@ -10,6 +10,7 @@ import type { AwayDebugPresenter } from '@application/presenters/AwayDebugPresen
 import type { DebugPresenter } from '@application/presenters/DebugPresenter';
 import type { LossesDebugPresenter } from '@application/presenters/LossesDebugPresenter';
 import type { DifficultyId } from '@domain/difficulty/DifficultyPolicy';
+import type { NestStart } from '@domain/nest/NestStart';
 import type { SaveGame } from '@domain/sim/SaveGame';
 import type { VoxelGrid } from '@domain/soil/VoxelGrid';
 import type { Calendar } from '@domain/time/Calendar';
@@ -29,6 +30,11 @@ export interface GameOptions {
   /** A new game's names from the new-game dialog (M2-03); without them the offered ones. */
   readonly colonyName?: string;
   readonly queenName?: string;
+  /**
+   * How a new game's nest begins (M3-04): the app starts in fresh soil; without it the ready
+   * dug nest, as the tests and the measurement runs expect.
+   */
+  readonly nest?: NestStart;
   /** The save to continue, or null (the default) for a new game. */
   readonly resume?: ResumedGame | null;
 }

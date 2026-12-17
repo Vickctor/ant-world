@@ -1,4 +1,4 @@
-import { chamberMm3, type Zone, type ZoneScale } from '../world/Zone';
+import { chamberMm3, keepsStores, type Zone, type ZoneScale } from '../world/Zone';
 import type { Resource, Stores } from './Stores';
 
 /** How much a store chamber holds (content/balance/needs.ts `STORE_ROOM`). */
@@ -7,6 +7,8 @@ export interface StoreRoomBalance {
   readonly mgPerMm3: Readonly<Record<'sugar' | 'protein', number>>;
   /** From this share of its room on, nobody sets off for more of a food. */
   readonly closedFrom: number;
+  /** The founding chamber's share of its room the stores get (M3-04); the young get the rest. */
+  readonly foundingShare?: number;
 }
 
 /** A chamber is full from this share on: its last grains are rounding. */
@@ -48,14 +50,15 @@ export class StoreRoom {
     if (resource === 'water') return Number.POSITIVE_INFINITY;
     let sum = 0;
     for (const zone of this.#zones) {
-      if (zone.purpose === 'store') sum += this.capacityOf(zone, resource);
+      if (keepsStores(zone)) sum += this.capacityOf(zone, resource);
     }
     return sum > 0 ? sum : Number.POSITIVE_INFINITY;
   }
 
   /** mg of `resource` store chamber `zone` holds. */
   capacityOf(zone: Zone, resource: 'sugar' | 'protein'): number {
-    return chamberMm3(zone, this.#scale) * this.#balance.mgPerMm3[resource];
+    const share = zone.purpose === 'founding' ? (this.#balance.foundingShare ?? 1) : 1;
+    return chamberMm3(zone, this.#scale) * share * this.#balance.mgPerMm3[resource];
   }
 
   /** mg of `resource` that can still be put away. */
@@ -72,7 +75,7 @@ export class StoreRoom {
   lyingIn(stores: StoreAmounts, zone: Zone, resource: 'sugar' | 'protein'): number {
     let before = 0;
     for (const other of this.#zones) {
-      if (other.purpose === 'store' && this.#sooner(other, zone)) {
+      if (keepsStores(other) && this.#sooner(other, zone)) {
         before += this.capacityOf(other, resource);
       }
     }
@@ -84,7 +87,7 @@ export class StoreRoom {
   filling(stores: StoreAmounts): number {
     let best: Zone | null = null;
     for (const zone of this.#zones) {
-      if (zone.purpose !== 'store' || (best && !this.#sooner(zone, best))) continue;
+      if (!keepsStores(zone) || (best && !this.#sooner(zone, best))) continue;
       const open =
         this.lyingIn(stores, zone, 'sugar') < this.capacityOf(zone, 'sugar') * FULL_SHARE ||
         this.lyingIn(stores, zone, 'protein') < this.capacityOf(zone, 'protein') * FULL_SHARE;

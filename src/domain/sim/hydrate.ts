@@ -6,7 +6,6 @@ import { MORTALITY_BALANCE } from '@content/balance/mortality';
 import { SIGHT_BALANCE } from '@content/balance/sight';
 import { WEATHER_BALANCE } from '@content/balance/weather';
 import { GARDEN_PATCH } from '@content/blueprints/gardenPatch';
-import { NEST_SLICE } from '@content/blueprints/nestSlice';
 import { MISSION_BALANCE } from '@content/missions/missionBook';
 import { OBSERVATION_BALANCE } from '@content/observations/observationBook';
 import { Moisture } from '../climate/Moisture';
@@ -32,6 +31,7 @@ import { Chronicle } from '../journal/Chronicle';
 import { WorkShares } from '../labor/WorkShares';
 import { MissionLog } from '../missions/MissionLog';
 import { NestDigging } from '../nest/NestDigging';
+import { startBlueprint } from '../nest/NestStart';
 import { TemporaryDirectives } from '../notes/TemporaryDirectives';
 import { MilestoneTracker } from '../progress/MilestoneTracker';
 import { ObservationLog } from '../progress/ObservationLog';
@@ -99,7 +99,9 @@ export function hydrate(save: SaveGame): SimState {
     mound: save.world.mound
       ? new SurfaceRaise(save.world.mound, LABOR_BALANCE.dig.mound.recentPellets)
       : null,
-    zones: save.world.zones ? new NestZones(nestZones(NEST_SLICE), save.world.zones) : null,
+    zones: save.world.zones
+      ? new NestZones(nestZones(startBlueprint(save.config.nest)), save.world.zones)
+      : null,
     weather: save.world.weather
       ? new Weather(save.world.weather, WEATHER_BALANCE.historySlots)
       : null,

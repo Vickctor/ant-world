@@ -25,7 +25,6 @@ import { SnapshotBuffer } from '@application/SnapshotBuffer';
 import { LABOR_BALANCE } from '@content/balance/labor';
 import { MORTALITY_BALANCE } from '@content/balance/mortality';
 import { GARDEN_PATCH } from '@content/blueprints/gardenPatch';
-import { NEST_SLICE } from '@content/blueprints/nestSlice';
 import type { Unsubscribe } from '@domain/core/EventBus';
 import { epochMs } from '@domain/core/units';
 import { PrivationPace } from '@domain/rules/PrivationPace';
@@ -222,7 +221,7 @@ function colonyWork(
 ): ColonyWork {
   return createColonyLabor({
     ground: world.ground,
-    blueprint: NEST_SLICE,
+    blueprint: world.blueprint,
     nest: world.nest,
     colony: world.colony,
     zones: world.zones,
