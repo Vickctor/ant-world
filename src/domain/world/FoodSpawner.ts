@@ -2,6 +2,7 @@ import { FNV_START, fnvWord, hashString, mix32 } from '../core/hash';
 import type { Rng } from '../core/Rng';
 import { SeededRng } from '../core/SeededRng';
 import { MS_PER_HOUR } from '../core/units';
+import { ALWAYS_SUMMER, type Season, type SeasonOf } from '../time/Season';
 import { FOOD_KINDS, FoodItem, type FoodKind } from './FoodItem';
 import type { GardenGround } from './GardenGround';
 
@@ -30,6 +31,11 @@ export interface FoodBalance {
   readonly slotMs: number;
   readonly chancePerSlot: number;
   readonly kinds: Readonly<Record<FoodKind, FoodKindBalance>>;
+  /**
+   * The seasons (M4-01): a share of `chancePerSlot`, and of each kind's weight (1 where a kind
+   * is not named).
+   */
+  readonly seasons: Readonly<Record<Season, SeasonFood>>;
   readonly sizes: readonly { readonly scale: number; readonly weight: number }[];
   readonly placement: {
     readonly edgeMarginMm: number;
@@ -41,6 +47,12 @@ export interface FoodBalance {
   };
   /** Where the debug panel drops food: this far from the entrance (mm). */
   readonly debugDropRingMm: readonly [number, number];
+}
+
+/** What a season brings (M4-01). */
+export interface SeasonFood {
+  readonly chance: number;
+  readonly weights: Readonly<Partial<Record<FoodKind, number>>>;
 }
 
 /** What rain does to the garden's food (content/balance/weather.ts, M1-09). */
@@ -76,12 +88,14 @@ export class FoodSpawner {
   readonly #ground: GardenGround;
   readonly #balance: FoodBalance;
   readonly #rain: RainFoodBalance | null;
+  readonly #seasons: SeasonOf;
 
   constructor(
     seed: number,
     ground: GardenGround,
     balance: FoodBalance,
     rain: RainFoodBalance | null = null,
+    seasons: SeasonOf = ALWAYS_SUMMER,
   ) {
     if (rain && rain.drops.perSlot >= FOOD_IDS_PER_SLOT - 1) {
       throw new RangeError(`At most ${FOOD_IDS_PER_SLOT - 2} drops fit in a slot's ids`);
@@ -90,19 +104,22 @@ export class FoodSpawner {
     this.#ground = ground;
     this.#balance = balance;
     this.#rain = rain;
+    this.#seasons = seasons;
   }
 
   /**
    * The food slot `slot` brings, or null; it turns up when the slot ends. A slot of rain
-   * brings none (only drops); in the hours after rain insects come more often (M1-09).
+   * brings none (only drops); in the hours after rain insects come more often (M1-09). The
+   * season (M4-01) sets how often food comes, and what.
    */
   draw(slot: number, weather: SlotWeather = DRY_SLOT): FoodItem | null {
     const balance = this.#balance;
     if (weather.raining && this.#rain) return null;
     const rng = new SeededRng(mix32(fnvWord(fnvWord(FNV_START ^ SLOT_SALT, this.#seed), slot)));
-    if (!rng.chance(balance.chancePerSlot)) return null;
+    const season = balance.seasons[this.#seasons.seasonAt(slot * balance.slotMs)];
+    if (!rng.chance(balance.chancePerSlot * season.chance)) return null;
     const insects = weather.afterRain ? (this.#rain?.afterRain.insectWeight ?? 1) : 1;
-    const kind = pickKind(rng, balance, insects);
+    const kind = pickKind(rng, balance, insects, season);
     const size = pickSize(rng, balance);
     const yaw = rng.float() * 2 * Math.PI;
     const spot = this.#place(rng);
@@ -229,19 +246,24 @@ export class FoodSpawner {
   }
 }
 
-function pickKind(rng: Rng, balance: FoodBalance, insects: number): FoodKind {
+function pickKind(rng: Rng, balance: FoodBalance, insects: number, season: SeasonFood): FoodKind {
   let total = 0;
-  for (const kind of FOOD_KINDS) total += weightOf(balance, kind, insects);
+  for (const kind of FOOD_KINDS) total += weightOf(balance, kind, insects, season);
   let roll = rng.float() * total;
   for (const kind of FOOD_KINDS) {
-    roll -= weightOf(balance, kind, insects);
+    roll -= weightOf(balance, kind, insects, season);
     if (roll < 0) return kind;
   }
   return FOOD_KINDS[FOOD_KINDS.length - 1] ?? 'honeydew';
 }
 
-function weightOf(balance: FoodBalance, kind: FoodKind, insects: number): number {
-  const weight = balance.kinds[kind].weight;
+function weightOf(
+  balance: FoodBalance,
+  kind: FoodKind,
+  insects: number,
+  season: SeasonFood,
+): number {
+  const weight = balance.kinds[kind].weight * (season.weights[kind] ?? 1);
   return kind === 'insect' ? weight * insects : weight;
 }
 

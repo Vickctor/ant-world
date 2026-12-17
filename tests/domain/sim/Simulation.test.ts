@@ -86,6 +86,7 @@ describe('Simulation and what the game was started with (M2-03)', () => {
       difficulty: 'realistic',
       colonyName: 'Kis Hangyavár',
       nest: 'fresh',
+      calendar: { mode: 'garden', originMs: 5 },
     } as const;
     const simulation = started(config);
     expect(simulation.config).toEqual(config);

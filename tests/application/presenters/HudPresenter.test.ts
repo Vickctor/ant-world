@@ -33,7 +33,13 @@ function setup(phase: GamePhase, withColony = false) {
   const events = new EventBus();
   const simulation = new Simulation({
     state: {
-      config: { seed: 1, difficulty: 'normal', colonyName: '', nest: 'ready' },
+      config: {
+        seed: 1,
+        difficulty: 'normal',
+        colonyName: '',
+        nest: 'ready',
+        calendar: { mode: 'real', originMs: 0 },
+      },
       clock: new GameClock(),
       time: new TimeController(phase),
       rng: new RngStreams(new SeededRng(1)),
@@ -55,6 +61,7 @@ function setup(phase: GamePhase, withColony = false) {
       weather: null,
       moisture: null,
       day: null,
+      season: null,
       chronicle: new Chronicle(),
       progress: null,
       observations: null,
@@ -86,6 +93,7 @@ describe('HudPresenter', () => {
       needs: [],
       weather: null,
       census: null,
+      season: null,
     });
   });
 

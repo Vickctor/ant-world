@@ -5,7 +5,7 @@ import type { FoodKind } from '../world/FoodItem';
 import type { ChronicleScribe } from './ChronicleScribe';
 
 /** The weathers whose start is a line of the chronicle. */
-const TOLD_WEATHER = ['rain', 'drought', 'heat'] as const;
+const TOLD_WEATHER = ['rain', 'drought', 'heat', 'snow'] as const;
 
 const NOWHERE: EventSink = { emit: () => {} };
 

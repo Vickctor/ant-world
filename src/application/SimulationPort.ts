@@ -37,6 +37,7 @@ import type { ObservationsInfo } from './queries/observationAnswers';
 import type { FavouritesInfo, QueenInfo } from './queries/queenAnswers';
 import type { UpgradesInfo } from './queries/upgradeAnswers';
 import type { SnapshotBuffer } from './SnapshotBuffer';
+import type { SeasonInfo } from './seasonInfo';
 import type { SquadsInfo } from './squadsInfo';
 
 /** The aphid seats' layout, for the view (which may import only types from the domain). */
@@ -290,6 +291,7 @@ export type Query =
   | { readonly type: 'Entrance' }
   | { readonly type: 'Weather' }
   | { readonly type: 'Day' }
+  | { readonly type: 'Season' }
   | { readonly type: 'Moisture' }
   | { readonly type: 'Waste' }
   | { readonly type: 'Brood' }
@@ -347,6 +349,8 @@ export interface QueryResults {
   readonly Weather: WeatherInfo | null;
   /** A new object every time; null without a garden. */
   readonly Day: DayInfo | null;
+  /** The game's year (M4-01); a new object every time. */
+  readonly Season: SeasonInfo | null;
   /** The same object while the moisture stays; null without a garden. */
   readonly Moisture: MoistureInfo | null;
   /** A new object every time; null without a colony. */

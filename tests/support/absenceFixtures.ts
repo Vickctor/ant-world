@@ -20,7 +20,7 @@ export function absence(changes: Partial<AbsenceRecord> = {}): AbsenceRecord {
     fromWall: 1_800_000_000_000,
     toWall: 1_800_028_800_000,
     restedMs: 0,
-    weatherHours: { clear: 6, overcast: 0, rain: 2, drought: 0, heat: 0 },
+    weatherHours: { clear: 6, overcast: 0, rain: 2, drought: 0, heat: 0, snow: 0 },
     foodAppeared: 4,
     foodUsed: 3,
     sugarMg: 20.5,

@@ -92,7 +92,7 @@ export const UPGRADE_BALANCE = {
        * weather (°C, estimate): the rocks over ant nests were about 5 °C above the air at
        * midday. In a heat wave the ants leave an overheated stone, so it gives nothing then.
        */
-      warmerC: { clear: 5, overcast: 0, rain: 0, drought: 4, heat: 0 },
+      warmerC: { clear: 5, overcast: 0, rain: 0, drought: 4, heat: 0, snow: 0 },
       /** The weather in which the pupae do not lie there. */
       leftIn: 'heat',
       /** The way dug to it from the entrance shaft: its length and its soil (voxels). */

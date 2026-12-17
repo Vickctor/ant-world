@@ -7,6 +7,7 @@ import type {
   Census,
   HudViewModel,
   NeedMeter,
+  SeasonBadge,
   WeatherBadge,
 } from '@application/presenters/HudPresenter';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
@@ -40,7 +41,7 @@ const NO_SOURCE: ViewModelSource<GaugesViewModel> = {
 
 /** The colony's heads-up display: its name, phase, age, tempo, the meters and the weather. */
 export function ColonyHud({ hud, tools, time, news, gauges }: ColonyHudProps) {
-  const { colonyName, phase, colonyDay, accelerated, bioScale, needs, weather, census } =
+  const { colonyName, phase, colonyDay, accelerated, bioScale, needs, weather, census, season } =
     useViewModel(hud);
   const explained = useViewModel(gauges ?? NO_SOURCE);
   const [open, setOpen] = useState<NeedMeter['kind'] | null>(null);
@@ -64,6 +65,7 @@ export function ColonyHud({ hud, tools, time, news, gauges }: ColonyHudProps) {
         <span className={styles.day} data-testid="hud-day">
           {t('hud.colonyDay', { day: formatInteger(colonyDay) })}
         </span>
+        {season && <SeasonName season={season} />}
         {accelerated && (
           <Stamp
             text={t('hud.accelerated')}
@@ -101,7 +103,7 @@ export function ColonyHud({ hud, tools, time, news, gauges }: ColonyHudProps) {
           onClose={() => setOpen(null)}
         />
       )}
-      {weather && <Weather weather={weather} />}
+      {weather && <Weather weather={weather} airC={season?.airC ?? null} />}
       {news}
     </section>
   );
@@ -143,7 +145,28 @@ function CensusLine({ census }: { readonly census: Census }) {
 }
 
 /** The weather now, since when, and the coming hours (M1-09). */
-function Weather({ weather }: { readonly weather: WeatherBadge }) {
+/** The season's third (M4-01), with the garden's date on hover. */
+function SeasonName({ season }: { readonly season: SeasonBadge }) {
+  const date = t('season.date', {
+    month: t(`season.month.m${season.month as MonthNumber}`),
+    day: formatInteger(season.dayOfMonth),
+  });
+  return (
+    <span
+      className={styles.day}
+      title={t('season.dateHint', { date })}
+      data-testid="hud-season"
+      data-season={season.season}
+    >
+      {t(`season.part.${season.season}.${season.part}`)}
+    </span>
+  );
+}
+
+type MonthNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
+
+function Weather(props: { readonly weather: WeatherBadge; readonly airC: number | null }) {
+  const { weather, airC } = props;
   const name = t(`weather.kind.${weather.kind}`);
   const since = t('weather.since', { time: formatHour(weather.since) });
   return (
@@ -160,6 +183,11 @@ function Weather({ weather }: { readonly weather: WeatherBadge }) {
         <WeatherIcon kind={weather.kind} />
         <span className={styles.weatherName}>{name}</span>
         <span className={styles.since}>{since}</span>
+        {airC !== null && (
+          <span className={styles.since} title={t('season.airHint')} data-testid="hud-air">
+            {t('season.air', { degrees: formatInteger(airC) })}
+          </span>
+        )}
         {weather.forced && <Stamp text={t('weather.forced')} title={t('weather.forcedHint')} />}
         {weather.middayRest && (
           <Stamp text={t('weather.middayRest')} title={t('weather.middayRestHint')} />

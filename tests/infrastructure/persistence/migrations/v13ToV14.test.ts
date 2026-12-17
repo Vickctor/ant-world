@@ -18,6 +18,7 @@ import { V38_TO_V39 } from '@infrastructure/persistence/migrations/v38ToV39';
 import { V39_TO_V40 } from '@infrastructure/persistence/migrations/v39ToV40';
 import { V40_TO_V41 } from '@infrastructure/persistence/migrations/v40ToV41';
 import { V41_TO_V42 } from '@infrastructure/persistence/migrations/v41ToV42';
+import { V42_TO_V43 } from '@infrastructure/persistence/migrations/v42ToV43';
 import { describe, expect, it } from 'vitest';
 import { runSteps, sampleSave, saveTestSimulation } from '../../../support/saveFixtures';
 import { MATERIALS } from '../../../support/soilFixtures';
@@ -73,9 +74,11 @@ function asVersion13(save: SaveGame): unknown {
 
 /** The upgrades' later additions (M2-08b, M3-02b). */
 const lastSteps = (raw: unknown) =>
-  V41_TO_V42.migrate(
-    V40_TO_V41.migrate(
-      V39_TO_V40.migrate(V38_TO_V39.migrate(V27_TO_V28.migrate(V23_TO_V24.migrate(raw)))),
+  V42_TO_V43.migrate(
+    V41_TO_V42.migrate(
+      V40_TO_V41.migrate(
+        V39_TO_V40.migrate(V38_TO_V39.migrate(V27_TO_V28.migrate(V23_TO_V24.migrate(raw)))),
+      ),
     ),
   );
 /** The hardship as schema 14 wrote it: before schema 39 (MS-07) nobody drowned. */
@@ -198,7 +201,10 @@ describe('V13_TO_V14', () => {
     if (!colony) throw new Error('a colony expected');
     expect(parsed).toEqual({
       ...sample,
-      config: { seed: sample.config.seed, difficulty: 'normal', colonyName: '', nest: 'ready' },
+      config: {
+        ...{ seed: sample.config.seed, difficulty: 'normal', colonyName: '', nest: 'ready' },
+        calendar: { mode: 'garden', originMs: sample.time.worldMs },
+      },
       world: {
         ...sample.world,
         colony: {
@@ -238,6 +244,7 @@ describe('V13_TO_V14', () => {
       difficulty: 'normal',
       colonyName: '',
       nest: 'ready',
+      calendar: { mode: 'garden', originMs: parsed.time.worldMs },
     });
     const before = resumed.stateHash();
     runSteps(resumed, 100);

@@ -3,6 +3,7 @@ import type { NeedKind, NeedLevel, NeedStatus } from '@domain/colony/NeedsEvalua
 import { MS_PER_DAY, MS_PER_MINUTE } from '@domain/core/units';
 import type { DifficultyId } from '@domain/difficulty/DifficultyPolicy';
 import type { GamePhase } from '@domain/time/GamePhase';
+import type { Season, SeasonPart } from '@domain/time/Season';
 import { PHASE_TIME_POLICIES } from '@domain/time/TimePolicy';
 import type { SimulationPort } from '../SimulationPort';
 import { Presenter } from './Presenter';
@@ -46,6 +47,16 @@ export interface WeatherBadge {
   readonly forecast: readonly ForecastHour[];
 }
 
+/** The garden's season (M4-01): its third, the date and the air. */
+export interface SeasonBadge {
+  readonly season: Season;
+  readonly part: SeasonPart;
+  readonly month: number;
+  readonly dayOfMonth: number;
+  /** The air by the ground, whole °C. */
+  readonly airC: number;
+}
+
 /** The colony's head count (M2-01): its adults and young. */
 export interface Census {
   readonly ants: number;
@@ -72,6 +83,8 @@ export interface HudViewModel {
   readonly needs: readonly NeedMeter[];
   /** Null without a garden. */
   readonly weather: WeatherBadge | null;
+  /** Null before the world has a year. */
+  readonly season: SeasonBadge | null;
   /** The adults and the young (M2-01); null without a colony. */
   readonly census: Census | null;
 }
@@ -103,6 +116,7 @@ export class HudPresenter extends Presenter<HudViewModel> {
       bioScale: time.bioScale,
       needs: HudPresenter.#needs(port, time.bioScale, previous?.needs ?? NO_NEEDS),
       weather: HudPresenter.#weather(port, previous?.weather ?? null),
+      season: HudPresenter.#season(port, previous?.season ?? null),
       census: HudPresenter.#census(port, previous?.census ?? null),
     };
   }
@@ -125,6 +139,25 @@ export class HudPresenter extends Presenter<HudViewModel> {
     }
     const { ants, eggs, larvae, pupae, room } = info;
     return { ants, eggs, larvae, pupae, room, youngRoom };
+  }
+
+  /** The season; the previous badge while the date and the whole degrees stay. */
+  static #season(port: SimulationPort, previous: SeasonBadge | null): SeasonBadge | null {
+    const info = port.query({ type: 'Season' });
+    if (!info) return null;
+    const airC = Math.round(info.airC);
+    if (
+      previous &&
+      previous.season === info.season &&
+      previous.part === info.part &&
+      previous.month === info.month &&
+      previous.dayOfMonth === info.dayOfMonth &&
+      previous.airC === airC
+    ) {
+      return previous;
+    }
+    const { season, part, month, dayOfMonth } = info;
+    return { season, part, month, dayOfMonth, airC };
   }
 
   /** The weather; the previous badge while the hour and the weather stay. */

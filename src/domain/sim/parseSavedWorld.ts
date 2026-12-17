@@ -2,6 +2,8 @@ import type { SavedMoisture } from '../climate/Moisture';
 import type { SavedMoistureField } from '../climate/MoistureField';
 import { isWeatherKind, type SavedWeather, type WeatherKind } from '../climate/Weather';
 import { MINUTES_PER_DAY, type SavedDay } from '../time/DayCycle';
+import { DAYS_PER_YEAR } from '../time/Season';
+import type { SavedSeason } from '../time/SeasonClock';
 import type { SavedAphids } from '../world/AphidColony';
 import { type FoodItemData, isFoodKind } from '../world/FoodItem';
 import type { SavedFood } from './SaveGame';
@@ -56,6 +58,17 @@ export function parseMoisture(raw: unknown): SavedMoisture | null {
     surface: parseMoistureField(moisture.surface, 'world.moisture.surface'),
     nest: parseMoistureField(moisture.nest, 'world.moisture.nest'),
   };
+}
+
+/** The debug panel's date shift (M4-01): whole or fractional days within a year. */
+export function parseSeason(raw: unknown): SavedSeason | null {
+  if (raw === null) return null;
+  const season = record(raw, 'world.season');
+  const shiftDays = finite(season.shiftDays, 'world.season.shiftDays');
+  if (shiftDays < 0 || shiftDays >= DAYS_PER_YEAR) {
+    throw new SaveFormatError('world.season.shiftDays', 'must be within a year');
+  }
+  return { shiftDays };
 }
 
 export function parseDay(raw: unknown): SavedDay | null {

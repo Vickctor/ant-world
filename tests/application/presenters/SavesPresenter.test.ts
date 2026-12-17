@@ -27,7 +27,13 @@ function colonySave(workers: number, brood: number, queen = true): SaveGame {
   ];
   return {
     ...base,
-    config: { seed: 1, difficulty: 'realistic', colonyName: 'Mohavár', nest: 'ready' },
+    config: {
+      seed: 1,
+      difficulty: 'realistic',
+      colonyName: 'Mohavár',
+      nest: 'ready',
+      calendar: { mode: 'real', originMs: 0 },
+    },
     world: {
       ...base.world,
       colony: {

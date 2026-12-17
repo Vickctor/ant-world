@@ -60,22 +60,10 @@ import type { SimState } from './SimState';
  * run that never stopped.
  */
 export function hydrate(save: SaveGame): SimState {
-  const clock = new GameClock();
-  clock.restore(save.time);
-
-  const time = new TimeController(save.time.phase);
-  time.setBioScaleOverride(save.time.bioScaleOverride);
-  time.setWorldScaleOverride(save.time.worldScaleOverride);
-
-  const rng = new RngStreams(new SeededRng(save.config.seed));
-  rng.restore(save.rng);
-
   const nest = save.world.nest;
   return {
     config: { ...save.config },
-    clock,
-    time,
-    rng,
+    ...restoreClocks(save),
     // A copy: the same save may be hydrated twice (tests, a retry after a failed start).
     nest: nest ? new VoxelGrid(nest, nest.materials.slice(), nest.outside) : null,
     colony: save.world.colony ? restoreColony(save.world.colony) : null,
@@ -108,9 +96,23 @@ export function hydrate(save: SaveGame): SimState {
     moisture: save.world.moisture ? Moisture.restore(save.world.moisture) : null,
     // Older saves have no day: the game gives a garden one that follows the time of day.
     day: save.world.day ? new DayCycle(save.world.day, DAY_BALANCE) : null,
+    // The year needs the player's calendar: the world builds it around the save (M4-01).
+    season: null,
     chronicle: new Chronicle(save.chronicle, CHRONICLE_BALANCE.perDay),
     ...restoreProgress(save.progress),
   };
+}
+
+/** The clocks, the tempo and the random streams, as they were saved. */
+function restoreClocks(save: SaveGame): Pick<SimState, 'clock' | 'time' | 'rng'> {
+  const clock = new GameClock();
+  clock.restore(save.time);
+  const time = new TimeController(save.time.phase);
+  time.setBioScaleOverride(save.time.bioScaleOverride);
+  time.setWorldScaleOverride(save.time.worldScaleOverride);
+  const rng = new RngStreams(new SeededRng(save.config.seed));
+  rng.restore(save.rng);
+  return { clock, time, rng };
 }
 
 /** The stamps, the observations and the missions; none without a colony. */

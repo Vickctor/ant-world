@@ -10,6 +10,8 @@ describe('parseLaunchOptions', () => {
       ants: null,
       difficulty: null,
       nest: null,
+      year: null,
+      date: null,
       newGame: false,
       backend: 'webgpu',
       scene: true,
@@ -24,6 +26,8 @@ describe('parseLaunchOptions', () => {
       ants: null,
       difficulty: null,
       nest: null,
+      year: null,
+      date: null,
       newGame: true,
       backend: 'webgpu',
       scene: true,
@@ -42,11 +46,15 @@ describe('parseLaunchOptions', () => {
     expect(parseLaunchOptions('?debug&difficulty=kid')).toMatchObject({
       difficulty: 'kid',
       nest: null,
+      year: null,
+      date: null,
       newGame: true,
     });
     expect(parseLaunchOptions('?debug&difficulty=easy')).toMatchObject({
       difficulty: null,
       nest: null,
+      year: null,
+      date: null,
       newGame: false,
     });
     expect(parseLaunchOptions('?difficulty=kid').difficulty).toBeNull();
@@ -68,6 +76,8 @@ describe('parseLaunchOptions', () => {
       ants: null,
       difficulty: null,
       nest: null,
+      year: null,
+      date: null,
       newGame: false,
       backend: 'webgpu',
       scene: true,

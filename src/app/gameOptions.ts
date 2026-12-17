@@ -15,6 +15,7 @@ import type { SaveGame } from '@domain/sim/SaveGame';
 import type { VoxelGrid } from '@domain/soil/VoxelGrid';
 import type { Calendar } from '@domain/time/Calendar';
 import type { GamePhase } from '@domain/time/GamePhase';
+import type { CalendarMode } from '@domain/time/SeasonClock';
 import type { GardenGround } from '@domain/world/GardenGround';
 import type { Zone } from '@domain/world/Zone';
 
@@ -35,6 +36,13 @@ export interface GameOptions {
    * dug nest, as the tests and the measurement runs expect.
    */
   readonly nest?: NestStart;
+  /**
+   * How a new game's year passes (M4-01): the app names it (the garden year by default);
+   * without it the real calendar, which the tests' still calendar keeps in June.
+   */
+  readonly year?: CalendarMode;
+  /** Debug (M4-01): the date shifted to this day of the year at the start, new or saved game. */
+  readonly date?: number;
   /** The save to continue, or null (the default) for a new game. */
   readonly resume?: ResumedGame | null;
 }

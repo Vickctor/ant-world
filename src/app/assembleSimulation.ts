@@ -106,13 +106,17 @@ export interface SimulationInputs {
 export function assembleSimulation(inputs: SimulationInputs): AssembledSimulation {
   const { world, work, saved } = inputs;
   const events = new EventBus();
-  const calendar = inputs.calendar ?? new FixedOffsetCalendar();
+  // The game's year (M4-01) over the player's clock; a world without one takes the clock as is.
+  const calendar = world.state.season ?? inputs.calendar ?? new FixedOffsetCalendar();
   const prey = preyParts(world, work, saved, new CalendarDays(calendar));
   const state: SimState = { ...world.state, labor: work.labor, prey: prey.herd };
   const room = new NestRoom(world.nest, COLONY_ROOM);
   const laying = new QueenLaying(BROOD_BALANCE, room, world.needs, world.rooms.brood);
   const development = broodDevelopment(world, state);
-  const spawner = new FoodSpawner(state.config.seed, world.ground, FOOD_BALANCE, WATER_BALANCE);
+  const spawner = new FoodSpawner(
+    ...[state.config.seed, world.ground, FOOD_BALANCE, WATER_BALANCE],
+    world.state.season ?? undefined,
+  );
   const occasions = noteOccasions(world);
   const dealer = new ObservationDealer(OBSERVATION_BOOK, calendar);
   const scribe = new ChronicleScribe((worldMs) => dealer.dayOf(worldMs), stampGroup);

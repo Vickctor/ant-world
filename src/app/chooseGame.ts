@@ -69,6 +69,9 @@ function newGame(launch: LaunchOptions, choice: NewGameChoice | null): GameOptio
     ...(launch.ants !== null && { workers: launch.ants }),
     // A new colony starts in fresh soil (M3-04); `&nest=ready` gives the ready dug nest.
     nest: launch.nest ?? 'fresh',
+    // …in a garden year (M4-01), unless the player chose the real calendar.
+    year: choice?.year ?? launch.year ?? 'garden',
+    ...(launch.date !== null && { date: launch.date }),
     ...(choice && {
       difficulty: choice.difficulty,
       colonyName: choice.colonyName,

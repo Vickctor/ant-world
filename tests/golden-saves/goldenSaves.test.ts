@@ -25,6 +25,10 @@ interface Expected {
   readonly colonyName?: string;
   /** How the nest began (schema 42, M3-04); every older save's was ready dug. */
   readonly nestStart?: string;
+  /** How its year passes (schema 43, M4-01); every older save's is a garden year from its save. */
+  readonly calendar?: { readonly mode: string; readonly originMs: number };
+  /** The debug panel's date shift (schema 43); older saves with a garden day start with none. */
+  readonly season?: { readonly shiftDays: number } | null;
   readonly tick: number;
   readonly simMs: number;
   readonly bioMs: number;
@@ -245,15 +249,16 @@ const withGuard = (crew: ShareTable): ShareTable => ({ ...crew, guard: crew.guar
 function absenceOf(expected: Expected): unknown {
   const last = expected.chronicle?.lastAbsence;
   if (last === null || last === undefined || typeof last !== 'object') return null;
-  const { departed } = last as { departed: object };
+  const { departed, weatherHours } = last as { departed: object; weatherHours: object };
   // Before schema 17 without stamps; before schema 33 (MS-09) nobody died in a fight; before
-  // schema 41 (M3-03) nothing was dug away.
+  // schema 41 (M3-03) nothing was dug away; before schema 43 (M4-01) it never snowed.
   return {
     stamps: [],
     dug: [],
     soilMm3: 0,
     ...last,
     departed: { fight: 0, spider: 0, ...departed },
+    weatherHours: { snow: 0, ...weatherHours },
   };
 }
 
@@ -369,6 +374,7 @@ describe('golden saves', () => {
       difficulty: expected.difficulty ?? 'normal',
       colonyName: expected.colonyName ?? '',
       nest: expected.nestStart ?? 'ready',
+      calendar: expected.calendar ?? { mode: 'garden', originMs: game.time.worldMs },
     });
     expect(game.time).toMatchObject({
       tick: expected.tick,
@@ -517,6 +523,9 @@ describe('golden saves', () => {
     expect(game.world.marks).toEqual(expected.marks ?? null);
     expect(game.world.weather ?? null).toEqual(expected.weather ?? null);
     expect(game.world.day ?? null).toEqual(expected.day ?? null);
+    expect(game.world.season).toEqual(
+      expected.season !== undefined ? expected.season : game.world.day ? { shiftDays: 0 } : null,
+    );
     expect(game.world.prey).toEqual(preyOf(expected));
     // Before schema 36 (MS-04) what the colony saw was not kept.
     expect(game.world.sight).toEqual(expected.sight ?? null);
@@ -631,6 +640,7 @@ describe('golden saves', () => {
       difficulty: expected.difficulty ?? 'normal',
       colonyName: expected.colonyName ?? '',
       nest: expected.nestStart ?? 'ready',
+      calendar: expected.calendar ?? { mode: 'garden', originMs: game.time.worldMs },
     });
     const losses = container.port.query({ type: 'Losses' });
     expect(losses?.remembered).toBe(expected.colony?.departed?.length ?? 0);

@@ -35,6 +35,7 @@ const KIND_CATEGORY: Readonly<Record<Exclude<ChronicleKind, 'stamp'>, ChronicleC
   rain: 'garden',
   drought: 'garden',
   heat: 'garden',
+  snow: 'season',
   aphids: 'garden',
 };
 

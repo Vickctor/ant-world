@@ -75,6 +75,7 @@ export const HU_CHRONICLE = {
     rain: 'Eleredt az eső.',
     drought: 'Száraz idő köszöntött be.',
     heat: 'Kánikula köszöntött be.',
+    snow: 'Havazni kezdett.',
     aphids: 'A felderítők levéltetű-telepet találtak.',
   },
   long: {
@@ -101,6 +102,7 @@ export const HU_CHRONICLE = {
     rain: 'Eső idején a hangyák a fészekben maradnak; az esőcseppekből ihatnak, és a föld nedvesebb lesz.',
     drought: 'Száraz időben a föld kiszárad, és a víz hamarabb fogyhat.',
     heat: 'Kánikulában a hangyák a déli órákban kevesebbet járnak kint.',
+    snow: 'Havazáskor a hangyák a fészekben maradnak, mint esőben.',
     aphids:
       'A levéltetvek mézharmatot adnak: a fejők rendszeresen járnak hozzájuk, és cukrot hoznak haza.',
   },

@@ -16,6 +16,7 @@ import styles from './DebugPanel.module.css';
 import { LoopGroup } from './LoopGroup';
 import { LossesGroup } from './LossesGroup';
 import { SaveGroup } from './SaveGroup';
+import { SeasonGroup } from './SeasonGroup';
 import { ClocksGroup, PerformanceGroup, StateGroup } from './StateGroups';
 import { ClimateGroup, DayGroup } from './WorldGroups';
 
@@ -47,6 +48,9 @@ export function DebugPanel({ controller, view, losses, onNewColony, away }: Debu
         <ClimateGroup climate={vm.climate} onSet={(kind) => controller.setWeather(kind)} />
       )}
       {vm.day && <DayGroup day={vm.day} onSet={(preset) => controller.setTimeOfDay(preset)} />}
+      {vm.season && (
+        <SeasonGroup season={vm.season} onSet={(season) => controller.setDate(season)} />
+      )}
       {vm.colony && <ColonyGroup colony={vm.colony} onNewColony={onNewColony} />}
       {vm.brood && (
         <BroodGroup

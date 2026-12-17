@@ -7,6 +7,7 @@ import { DIRECTIVES_BALANCE } from '@content/balance/directives';
 import { FOOD_BALANCE } from '@content/balance/food';
 import { LABOR_BALANCE } from '@content/balance/labor';
 import { NEEDS_BALANCE, STORE_ROOM } from '@content/balance/needs';
+import { SEASON_BALANCE } from '@content/balance/seasons';
 import { SIGHT_BALANCE } from '@content/balance/sight';
 import { MOISTURE_BALANCE, WEATHER_BALANCE } from '@content/balance/weather';
 import { GARDEN_PATCH } from '@content/blueprints/gardenPatch';
@@ -45,8 +46,10 @@ import { SoilMaterialTable } from '@domain/soil/SoilMaterial';
 import type { VoxelGrid } from '@domain/soil/VoxelGrid';
 import { SpeciesProfile } from '@domain/species/SpeciesProfile';
 import { Squads } from '@domain/squad/Squads';
+import { type Calendar, FixedOffsetCalendar } from '@domain/time/Calendar';
 import { DayCycle } from '@domain/time/DayCycle';
 import { GameClock } from '@domain/time/GameClock';
+import { SeasonClock } from '@domain/time/SeasonClock';
 import { TimeController } from '@domain/time/TimeController';
 import { Trails } from '@domain/trail/Trails';
 import { AphidColonies } from '@domain/world/AphidColony';
@@ -99,11 +102,18 @@ export interface RestoredWorld {
   readonly capacity: number;
 }
 
-export function restoreWorld(options: GameOptions): RestoredWorld {
+/** Where the world is restored (M4-01): the player's calendar, and the wall time for a new game. */
+export interface WorldSetting {
+  readonly calendar?: Calendar;
+  readonly nowMs?: number;
+}
+
+export function restoreWorld(options: GameOptions, setting: WorldSetting = {}): RestoredWorld {
   const resume = options.resume ?? null;
   const materials = new SoilMaterialTable(SOIL_MATERIALS);
   const species = new SpeciesProfile(LASIUS_NIGER);
-  const loaded = resume ? hydrate(resume.game) : newGameState(options);
+  const loaded = resume ? hydrate(resume.game) : newGameState(options, setting.nowMs ?? 0);
+  const season = restoreSeason(loaded, options, setting);
   const difficulty = new DifficultyPolicy(DIFFICULTIES[loaded.config.difficulty]);
   // …before M3-02 no dug chambers: the starting nest's zones, ready dug or fresh (M3-04).
   const blueprint = startBlueprint(loaded.config.nest);
@@ -121,7 +131,7 @@ export function restoreWorld(options: GameOptions): RestoredWorld {
   const garden = restoreGarden(loaded);
   const mound = restoreMound(loaded);
   const ground = new GardenGround(GARDEN_PATCH, mound);
-  const chain = new WeatherChain(loaded.config.seed, WEATHER_BALANCE);
+  const chain = new WeatherChain(loaded.config.seed, WEATHER_BALANCE, season);
   const moistureRules = gardenMoisture(ground, zones);
   followMoisture(nestZoneList, moistureRules);
   const climate = restoreClimate(loaded, moistureRules);
@@ -138,6 +148,7 @@ export function restoreWorld(options: GameOptions): RestoredWorld {
       colony,
       mound,
       zones: nestZoneList,
+      season,
       labor: null,
       sight: restoreSight(loaded, garden.food, resume?.game ?? null),
     },
@@ -150,6 +161,23 @@ export function restoreWorld(options: GameOptions): RestoredWorld {
     needs: new NeedsEvaluator(species, NEEDS_BALANCE, difficulty.consumptionScale),
     capacity: Math.max(COLONY_LIMITS.maxAnts, colony.population.size),
   };
+}
+
+/**
+ * The game's year (M4-01) over the player's calendar, with the saved date shift; the debug URL
+ * may shift the date at the start.
+ */
+function restoreSeason(loaded: SimState, options: GameOptions, setting: WorldSetting): SeasonClock {
+  const season = new SeasonClock(
+    setting.calendar ?? new FixedOffsetCalendar(),
+    loaded.config.calendar,
+    options.resume?.game.world.season ?? null,
+    SEASON_BALANCE,
+  );
+  if (options.date !== undefined) {
+    season.setDate(options.date, setting.nowMs ?? loaded.clock.worldMs);
+  }
+  return season;
 }
 
 /** A new colony's split: more diggers in fresh soil (M3-04). */
@@ -259,13 +287,14 @@ function restoreSight(loaded: SimState, food: SurfaceFood, resumed: SaveGame | n
   return sight;
 }
 
-function newGameState(options: GameOptions): SimState {
+function newGameState(options: GameOptions, nowMs: number): SimState {
   return {
     config: {
       seed: options.seed,
       difficulty: options.difficulty ?? DEFAULT_DIFFICULTY,
       colonyName: options.colonyName ?? '',
       nest: options.nest ?? 'ready',
+      calendar: { mode: options.year ?? 'real', originMs: nowMs },
     },
     clock: new GameClock(),
     time: new TimeController(options.phase),
@@ -288,6 +317,7 @@ function newGameState(options: GameOptions): SimState {
     weather: null,
     moisture: null,
     day: null,
+    season: null,
     chronicle: new Chronicle(null, CHRONICLE_BALANCE.perDay),
     progress: null,
     observations: null,

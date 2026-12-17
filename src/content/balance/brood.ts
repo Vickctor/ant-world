@@ -10,7 +10,8 @@ export const BROOD_BALANCE = {
    * arrives with the seasons (M4): a summer nest about 10 cm down, a day's mean. Without a
    * garden the species' reference temperature.
    */
-  nestTempC: { clear: 23, overcast: 21, rain: 19, drought: 25, heat: 28 },
+  // Snow (M4-01): the weather's own share; the cold of the soil comes with M4-02.
+  nestTempC: { clear: 23, overcast: 21, rain: 19, drought: 25, heat: 28, snow: 17 },
   /**
    * What holds the queen's laying back (the owner's choice: protein and everything else, as in
    * life). A factor is 1 from `fullAt` up and falls evenly to `floor` at an empty meter.

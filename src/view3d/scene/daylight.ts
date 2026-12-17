@@ -117,6 +117,8 @@ const WEATHER_SHADES: Readonly<Record<WeatherKind, WeatherShade>> = {
   rain: { sun: 0.21, sky: 1.14, tint: [0.8, 0.9, 1.1], grey: 0.5 },
   drought: { sun: 1.1, sky: 0.95, tint: [1, 0.97, 0.91], grey: 0 },
   heat: { sun: 1.2, sky: 0.9, tint: [1, 0.93, 0.82], grey: 0.05 },
+  // Snow (M4-01): grey like overcast, but the snow lightens the fill from below.
+  snow: { sun: 0.35, sky: 1.4, tint: [0.95, 1, 1.1], grey: 0.55 },
 };
 
 /**

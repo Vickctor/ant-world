@@ -32,6 +32,7 @@ import { NO_PREY_HANDLERS } from '@domain/prey/preyCommandHandlers';
 import { NO_OBSERVATION_HANDLERS } from '@domain/progress/observationCommandHandlers';
 import { PROGRESS_COMMAND_HANDLERS } from '@domain/progress/progressCommandHandlers';
 import { CommandProcessor } from '@domain/sim/CommandProcessor';
+import type { GameConfig } from '@domain/sim/GameConfig';
 import { Simulation } from '@domain/sim/Simulation';
 import { SystemScheduler } from '@domain/sim/SystemScheduler';
 import { BASE_STEP_MS } from '@domain/sim/timing';
@@ -166,7 +167,7 @@ export class SpikeWorld {
     const events = new EventBus();
     const simulation = new Simulation({
       state: {
-        config: { seed: input.seed, difficulty: DEFAULT_DIFFICULTY, colonyName: '', nest: 'ready' },
+        config: spikeConfig(input.seed),
         clock: new GameClock(),
         time: new TimeController('established'),
         rng: input.rng,
@@ -186,7 +187,7 @@ export class SpikeWorld {
         zones: null,
         weather: null,
         moisture: null,
-        day: null,
+        ...{ day: null, season: null },
         chronicle: new Chronicle(),
         progress: null,
         observations: null,
@@ -251,4 +252,12 @@ export class SpikeWorld {
     }
     return goals;
   }
+}
+
+/** The measurement scene's game: a ready dug nest, on the clock's own calendar. */
+function spikeConfig(seed: number): GameConfig {
+  return {
+    ...{ seed, difficulty: DEFAULT_DIFFICULTY, colonyName: '', nest: 'ready' },
+    calendar: { mode: 'real', originMs: 0 },
+  };
 }
