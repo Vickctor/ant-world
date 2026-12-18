@@ -19,7 +19,8 @@ export const HU_UPGRADES = {
     nest: 'Fészek',
     surface: 'Felszín és harc',
   },
-  cost: '{sugar} mg cukor, {protein} mg fehérje',
+  sugarCost: '{mg} mg cukor',
+  proteinCost: '{mg} mg fehérje',
   work: '{days} munkanap',
   pointCost: '{count} pont',
   soil: {
@@ -27,7 +28,7 @@ export const HU_UPGRADES = {
     digging: 'Az ásók ássák ki, a kijelölt kamrák után. Amíg nem játszol, az ásás áll.',
   },
   level: 'Szint: {level}/{levels}',
-  nextLevel: 'A {level}. szint ára',
+  nextLevel: 'Ár, {level}. szint',
   rareLater: 'A {level}. szinthez ritka anyag is kell majd az erdőből; addig zárva.',
   state: {
     locked: 'Zárva',

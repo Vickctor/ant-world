@@ -26,7 +26,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 | [M3 Ásó kolónia](#m3--ásó-kolónia) | 9 | 0 | kész |
 | [MS Stratégia](#ms--stratégia) | 16 | 0 | lezárva; a többi lépése az M5–M11-be került |
 | [M4 Évszakok és alapítás](#m4--évszakok-és-alapítás) | 4 | 0 | lezárva; a többi lépése az M10–M11-be került |
-| [M5 Élő kert](#m5--élő-kert) | 6 | 3 | az M5-04 most, az M5-05 az M7-02d után, az M5-03 az M7-05 után ([ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md)) |
+| [M5 Élő kert](#m5--élő-kert) | 7 | 2 | az M5-05 az M7-02d után, az M5-03 az M7-05 után ([ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md)) |
 | [M6 A nászrepülés](#m6--a-nászrepülés) | 0 | 2 | |
 | [M7 Nagyobb világ](#m7--nagyobb-világ) | 2 | 9 | **folyamatban**, az M5-03 előtt |
 | [M8 Építkezés](#m8--építkezés) | 0 | 4 | |
@@ -793,9 +793,21 @@ A hullám-átrendezés ([ADR-0083](adr/0083-hullamok-elobb-latvany-es-jatekelmen
     - rothadás futásidőben (`FoodSystem`), a kártyán „Rothad”;
     - a bélyegek, a küldetések és a krónika az új termésekre állítva;
     - a séma nem változott.
-- [ ] **M5-04 Fejlesztési fa I** · `m5-04-upgrade-tree` (korábban M10-06, MS-21; [ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md))
+- [x] **M5-04 Fejlesztési fa I** · `m5-04-upgrade-tree` (korábban M10-06, MS-21; [ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md), [ADR-0094](adr/0094-fejlesztesi-fa.md))
   - Kb. 25–30 valósághű fejlesztés 4–5 ágban (dolgozók; királynő és fiókák; levéltetvek; fészek; felszín és harc), mindegyik 1–3 szinttel, előfeltételekkel; a lap felnyitva fát mutat. Ár: szintenként növekvő többlet és munka, fejlesztési pont (küldetések, bélyegek és megfigyelések, felfedezés, vadászat és a pók elűzése) és feltételek (létszám, évszak, terület, esemény). A régi mentések kész fejlesztései az 1. szintjükön maradnak (migráció, golden save). A lista és a források a lépés elején.
-  - Kipróbálás: felnyitod a fejlesztési lapot, látod a fát; egy fejlesztést megveszel, majd a 2. szintjét csak több pont és többlet után.
+  - Kipróbálás:
+    - `/?debug&seed=42&phase=established&nest=ready`, a munka csoportban néhányszor „+5 pont”.
+    - A „Fejlesztések” lapon öt oszlop látszik, vonalakkal; a kártyán a szintek pöttyök.
+    - Egy kártyára kattintva jobbra nyílik a részlet: hatás, ár, és hogy mi hiányzik még.
+    - Egy nyitott fejlesztést elindítasz: a pont fogy, a kártyán sáv jelzi a haladást. A 2. szintje két pontba és kétszer annyi többletbe kerül; a 3. szint az M5-05-ig zárva.
+  - A tulajdonos döntései (2026-12-18): mind a 27 fejlesztés most; a pont az ár (1 / 2 / 4); pont a küldetésért, az új bélyegért, minden 5. megfigyelésért, a sikeres vadászatért és a pók elűzéséért; többlet és munka 1× / 2× / 4×, minden módban ugyanannyi; egyszerre egy; az ág gyökerét bélyeg nyitja, a többit a szülő 1. szintje és egy feltétel; a zárt fejlesztés halványan mindent mutat; öt oszlop felülről lefelé.
+  - **Eredmény** ([ADR-0094](adr/0094-fejlesztesi-fa.md)):
+    - 27 fejlesztés, 56 szint; a 7 régi az 1. szintjével indul, 20 új;
+    - a `ColonyProjects` szintekkel (`levels`) és a következő szint haladásával;
+    - pont a `MissionLog`-ban, `DebugAddPoints` a debug panelen;
+    - az új hatások a szabályokban, ezért élőben és távollétben ugyanúgy hatnak;
+    - fa-nézet a fejlesztési lapon (`UpgradesSheet`, `UpgradeDetails`);
+    - 48-as séma: a `V47_TO_V48` és a `v48` golden save.
 - [ ] **M5-05 Fejlesztési fa II: ritka anyagok** · `m5-05-rare-materials` (az M7-02d után)
   - Gyanta a fenyők tövében, magvak elaioszómával, tűlevél és fapor, ritka rovar a nagy erdőben; ezek kellenek a magasabb szintekhez. A hangyák behordják és raktározzák őket.
   - Kipróbálás: a felderítők gyantát találnak a fenyők alatt, behordják, és megnyílik egy 3. szint.

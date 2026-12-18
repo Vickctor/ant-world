@@ -87,7 +87,7 @@ A hangyák önállóak: maguk választanak munkát a kor szerinti munkamegosztá
 | Bejárat lezárása | A dolgozók földdel eltömik a bejáratot (télen, nagy esőben) | MVP |
 | Adagolás | Mennyit fogyasszon a kolónia a tartalékból (főleg télen) | MVP |
 | Döntési jegyzet | A napló egy alkalomnál (eső közeleg, sok lárva és kevés fehérje, sok hulladék) két-három lehetőséget kínál; a választás ideiglenesen eltolja a munkamegosztást, kiküldi a pihenőket vagy bent tartja a hangyákat; válasz nélkül lejár | MVP (M2-06b) |
-| Fejlesztések | A Többletből indított, valósághű fejlesztések, amiket a hangyák idővel megvalósítanak ([ADR-0049](adr/0049-tobblet-es-fejlesztesek.md)) | MVP |
+| Fejlesztések | A Többletből indított, valósághű fejlesztések, amiket a hangyák idővel megvalósítanak ([ADR-0049](adr/0049-tobblet-es-fejlesztesek.md)). Az M5-04 óta fa: 27 fejlesztés öt ágban (dolgozók, fiókák, levéltetvek, fészek, felszín), 1–3 szinttel; az ár fejlesztési pont (1 / 2 / 4) és szintenként kétszeres többlet és munka ([ADR-0094](adr/0094-fejlesztesi-fa.md)) | MVP |
 
 A stratégiai parancsok ([ADR-0060](adr/0060-strategiai-irany-a-kert-mint-ellenfel.md), MS mérföldkő):
 

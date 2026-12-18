@@ -86,3 +86,18 @@ A tulajdonos döntései (2026-12-18):
 - **A zárt fejlesztés** halványan mindent mutat: a nevét, a hatását, az árát, és hogy mi hiányzik még.
 - **Kinézet:** öt oszlop, felülről lefelé, vonalakkal; a szintek pöttyök a kártyán, a részletek kattintásra jobbra nyílnak.
 - **Régi mentések:** a kész fejlesztés az 1. szintjén marad, a félkész folytatódik, az elköltetlen pont megmarad. Új séma: 48, migrációval és golden save-vel.
+
+## Következmények
+
+- A `ColonyProjects` fejlesztésenként a kész szintet (`levels`) és a következő szint haladását (`progress`) tartja. A hatások az `atLevel` függvénnyel olvassák a szint értékét a `content/balance/upgrades` listáiból; az új hatások az `upgradeEffects.ts` és az `aphidUpgrades.ts` függvényei.
+- A pont a `MissionLog`-ban gyűlik (`pointsFor`, a `MissionCounter` eseményeiből); a `StartProject` költi el. Elutasítás sorrendben: nincs több nyitott szint, épül másik, zárva, kevés a pont.
+- Minden hatás élőben és távollétben ugyanaz, mert a szabályok olvassák, nem a `LaborModel`:
+  - a teli begy és a darabolás a `DemandPlanner` fordulóadagja (`cropMg`, `biteMg`), a távolléti munka is ebből számol;
+  - az útismeret a `Trail.boost`, a tartós nyom a `TrailSystem` halványítása;
+  - a messzebb felderítés két külön seedelt keresőgyűrű (`LaborPlaces.wider`), távollétben az `AwayDiscovery` és a `SightSystem` sugara;
+  - a fiókahordás, a tápláló peték, a gondos dajkák és a téli zsír a fiókák, az ínség, a dajkaszám és az étvágy szabálya;
+  - a mély kamra a `ChamberWarmth` legmelegebb kamrája 10 °C alatt; a hulladékkamra a tisztaság; a párás kamra a `MoistureRules.nursery`; a tágasabb kamrák a `NestRoom` és a `BroodChambers` helye;
+  - a hangyasav és a lábfogás a `Struggle` esélye (`FightOdds`), a pók zsákmánya is; a bátor őrök a `Guards.strongAt`; a riasztó illat a riadóban és a gyülekezésben gyorsít;
+  - a tetűőrség a katicalárva evését, a tetűpeték a tavaszi kelést szorozza.
+- Debug: „+5 pont” a munka csoportban (`DebugAddPoints`).
+- 48-as séma: a `V47_TO_V48` a kész fejlesztést 1. szintre teszi, a félkész haladása megmarad; a golden save `v48`.

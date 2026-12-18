@@ -97,6 +97,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0091](0091-kattinthato-erdo-es-lassan-fogyo-tetemek.md) | Az élelemnek és az erdő minden dolgának kártyája van (csak a természetről, „Bővebben” forrással); a tetem rajzolt mérete marad, de tízszer annyi fehérje és forduló, a napi fehérje kb. másfélszeres | Elfogadva |
 | [0092](0092-surubb-zapor-harmat-es-tocsak.md) | Nyáron öt napból háromszor zápor, harmat száraz és forró reggeleken is (kisebb), apró tócsák eső után, a következő hajnal harmata az előrejelzésben | Elfogadva |
 | [0093](0093-erdei-termesek-a-termo-noveny-alatt.md) | Kilenc erdei termés (bogyók, vadalma és vadkörte, makk, mogyoró) a termő növény alatt, fajonkénti évszakkal, rothadással; napos termő növények a tisztáson; az almaszelet és a keksz eltűnik | Elfogadva |
+| [0094](0094-fejlesztesi-fa.md) | Fejlesztési fa: 27 fejlesztés öt ágban, 1–3 szinttel; a pont az ár (1 / 2 / 4), többlet és munka 1× / 2× / 4×; a 3. szint az M5-05-ig zárva; 48-as séma | Elfogadva |
 
 ## Sablon
 

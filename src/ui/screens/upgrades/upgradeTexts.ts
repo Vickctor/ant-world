@@ -18,11 +18,14 @@ export function priceText(item: UpgradeInfo): string {
   const { next } = item;
   const points = t('upgrades.pointCost', { count: formatInteger(next.points) });
   if (next.by !== 'surplus') return `${points} · ${t(`upgrades.soil.${next.by}`)}`;
-  const cost = t('upgrades.cost', {
-    sugar: formatDecimal(next.sugarMg),
-    protein: formatDecimal(next.proteinMg),
-  });
-  return `${points} · ${cost} · ${t('upgrades.work', { days: formatDecimal(next.workerDays) })}`;
+  const parts = [points];
+  // Only what it takes: most need sugar or protein, not both.
+  if (next.sugarMg > 0) parts.push(t('upgrades.sugarCost', { mg: formatDecimal(next.sugarMg) }));
+  if (next.proteinMg > 0) {
+    parts.push(t('upgrades.proteinCost', { mg: formatDecimal(next.proteinMg) }));
+  }
+  parts.push(t('upgrades.work', { days: formatDecimal(next.workerDays) }));
+  return parts.join(' · ');
 }
 
 /** What `item` still misses before its next level can begin; empty when nothing. */
