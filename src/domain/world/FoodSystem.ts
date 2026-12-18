@@ -33,6 +33,12 @@ export interface FoodRainBalance {
  * honeydew away: their times come from the weather's history, so they too do not depend on
  * when the step falls.
  */
+/** When a piece spoils and goes, after the rain (garden ms). */
+interface FoodTimes {
+  goneAt: number;
+  freshUntil: number;
+}
+
 export class FoodSystem implements SimSystem {
   readonly id = 'food';
   readonly periodMs = ECONOMY_PERIOD_MS;
@@ -43,6 +49,7 @@ export class FoodSystem implements SimSystem {
   readonly #rain: FoodRainBalance | null;
   readonly #drops: FoodItem[] = [];
   readonly #weather = { raining: false, afterRain: false };
+  readonly #times: FoodTimes = { goneAt: 0, freshUntil: 0 };
 
   constructor(spawner: FoodSpawner, balance: FoodBalance, rain: FoodRainBalance | null = null) {
     this.#spawner = spawner;
@@ -53,7 +60,6 @@ export class FoodSystem implements SimSystem {
     this.#backlogSlots = Math.ceil((longest * MS_PER_HOUR) / balance.slotMs) + 1;
   }
 
-  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: legacy (M2-02b, ADR-0033): split it when you next change it
   update(context: SystemContext): void {
     const food = context.state.food;
     if (!food) return;
@@ -66,27 +72,35 @@ export class FoodSystem implements SimSystem {
       food.drawnUpTo(Math.max(0, closed));
     } else if (closed > last) {
       const first = Math.max(last + 1, closed - this.#backlogSlots + 1);
-      for (let slot = first; slot <= closed; slot++) {
-        const conditions = this.#slotWeather(weather, slot);
-        const item = this.#spawner.draw(slot, conditions);
-        if (item) this.#add(food, item, now, context.events);
-        if (conditions.raining) {
-          const drops = this.#drops;
-          drops.length = 0;
-          this.#spawner.drops(slot, drops);
-          // A debug drop may have taken a drop's id (the slot's last ones): that drop stays away.
-          for (const drop of drops) {
-            if (!food.byId(drop.id)) this.#add(food, drop, now, context.events);
-          }
-        }
-      }
+      for (let slot = first; slot <= closed; slot++) this.#drawSlot(food, weather, slot, context);
       food.drawnUpTo(closed);
     }
     this.#settle(food, weather, now, context.events);
   }
 
+  /** What slot `slot` brings: its piece in the clearing, one in the forest, rain's drops. */
+  #drawSlot(
+    food: SurfaceFood,
+    weather: Weather | null,
+    slot: number,
+    { state, events }: SystemContext,
+  ): void {
+    const now = state.clock.worldMs;
+    const conditions = this.#slotWeather(weather, slot);
+    const item = this.#spawner.draw(slot, conditions);
+    if (item) this.#add(food, item, now, events);
+    const wild = this.#spawner.drawForest(slot, conditions);
+    if (wild) this.#add(food, wild, now, events);
+    if (!conditions.raining) return;
+    const drops = this.#drops;
+    drops.length = 0;
+    this.#spawner.drops(slot, drops);
+    for (const drop of drops) this.#add(food, drop, now, events);
+  }
+
+  /** A debug drop or a kill may have taken the piece's id (the slot's spare ones): it stays away. */
   #add(food: SurfaceFood, item: FoodItem, now: number, events: EventSink): void {
-    if (item.goneAt <= now) return;
+    if (item.goneAt <= now || food.byId(item.id)) return;
     food.add(item);
     events.emit({ type: 'FoodAppeared', id: item.id, kind: item.kind });
   }
@@ -106,24 +120,14 @@ export class FoodSystem implements SimSystem {
   }
 
   /** Food spoils at its time, and goes at its time; rain brings both forward. */
-  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: legacy (M2-02b, ADR-0033): split it when you next change it
   #settle(food: SurfaceFood, weather: Weather | null, now: number, events: EventSink): void {
     const items = food.items;
+    const times = this.#times;
     for (let i = 0; i < items.length; ) {
       const item = items[i];
       if (!item) break;
-      const rainAt = this.#rainOn(item, weather);
-      const rain = this.#rain;
-      let goneAt = item.goneAt;
-      let freshUntil = item.freshUntil;
-      if (rain && rainAt !== null) {
-        if (rain.washes.includes(item.kind)) {
-          goneAt = Math.min(goneAt, rainAt + rain.washHours * MS_PER_HOUR);
-        }
-        if (rain.soaks.includes(item.kind)) {
-          freshUntil = Math.min(freshUntil, rainAt + rain.soakHours * MS_PER_HOUR);
-        }
-      }
+      this.#timesOf(item, weather, times);
+      const { goneAt, freshUntil } = times;
       if (now >= goneAt) {
         food.removeAt(i);
         events.emit({ type: 'FoodGone', id: item.id, kind: item.kind, spoiled: item.spoiled });
@@ -135,6 +139,21 @@ export class FoodSystem implements SimSystem {
         events.emit({ type: 'FoodSpoiled', id: item.id, kind: item.kind });
       }
       i++;
+    }
+  }
+
+  /** When `item` spoils and goes, rain brought forward (into `out`). */
+  #timesOf(item: FoodItem, weather: Weather | null, out: FoodTimes): void {
+    out.goneAt = item.goneAt;
+    out.freshUntil = item.freshUntil;
+    const rain = this.#rain;
+    const rainAt = this.#rainOn(item, weather);
+    if (!rain || rainAt === null) return;
+    if (rain.washes.includes(item.kind)) {
+      out.goneAt = Math.min(out.goneAt, rainAt + rain.washHours * MS_PER_HOUR);
+    }
+    if (rain.soaks.includes(item.kind)) {
+      out.freshUntil = Math.min(out.freshUntil, rainAt + rain.soakHours * MS_PER_HOUR);
     }
   }
 

@@ -11,7 +11,7 @@ import { NEEDS_BALANCE, STORE_ROOM } from '@content/balance/needs';
 import { SEASON_BALANCE } from '@content/balance/seasons';
 import { SIGHT_BALANCE } from '@content/balance/sight';
 import { MOISTURE_BALANCE, WEATHER_BALANCE } from '@content/balance/weather';
-import { GARDEN_PATCH } from '@content/blueprints/gardenPatch';
+import { FOREST } from '@content/blueprints/forest';
 import { FRESH_SLICE, NEST_SLICE } from '@content/blueprints/nestSlice';
 import { MISSION_BALANCE } from '@content/missions/missionBook';
 import { ANT_NAMES_HU } from '@content/names/antNames';
@@ -140,7 +140,7 @@ export function restoreWorld(options: GameOptions, setting: WorldSetting = {}): 
   }
   const garden = restoreGarden(loaded);
   const mound = restoreMound(loaded);
-  const ground = new GardenGround(GARDEN_PATCH, mound);
+  const ground = new GardenGround(FOREST, mound);
   const chain = new WeatherChain(loaded.config.seed, WEATHER_BALANCE, season);
   const moistureRules = gardenMoisture(ground, zones);
   followMoisture(nestZoneList, moistureRules);
@@ -219,11 +219,7 @@ function restoreGarden(loaded: SimState) {
     // …before M1-07 no aphids: every plant gets a new colony (ADR-0025).
     aphids:
       loaded.aphids ??
-      AphidColonies.fresh(
-        GARDEN_PATCH.plants.length,
-        APHID_BALANCE,
-        APHID_BALANCE.plantsWithAphids,
-      ),
+      AphidColonies.fresh(FOREST.plants.length, APHID_BALANCE, APHID_BALANCE.plantsWithAphids),
     // …before M1-08 no directives: the even split, no marks (ADR-0026).
     shares: loaded.shares ?? new WorkShares(startShares(loaded.config.nest)),
     // …before M2-06b no decision notes: no shift runs.
@@ -259,7 +255,7 @@ function newDigging(start: NestStart): NestDigging {
 
 /** The raised ground; before M3-01b (or on another grid) the blueprint's, raised nowhere. */
 function restoreMound(loaded: SimState): SurfaceRaise {
-  const side = GardenGround.side(GARDEN_PATCH);
+  const side = GardenGround.side(FOREST);
   const recent = LABOR_BALANCE.dig.mound.recentPellets;
   return loaded.mound?.side === side ? loaded.mound : SurfaceRaise.flat(side, recent);
 }
@@ -287,9 +283,9 @@ function gardenMoisture(ground: GardenGround, zones: readonly Zone[]): MoistureR
         halfMm: ground.halfMm,
         lawn: (x, z) => ground.lawn(x, z),
         obstacles: ground.obstacles,
-        leaves: GARDEN_PATCH.leaves,
+        leaves: FOREST.leaves,
         leafRadiusMm: FOOD_BALANCE.placement.leafRadiusMm,
-        entrance: GARDEN_PATCH.entrance,
+        entrance: FOREST.entrance,
       },
       NEST_SLICE,
       zones,
@@ -300,14 +296,15 @@ function gardenMoisture(ground: GardenGround, zones: readonly Zone[]): MoistureR
 
 /**
  * What the colony has seen (MS-04): a new one nothing yet; one saved before the sight was kept
- * all that its player saw, the whole garden (ADR-0069).
+ * all that its player saw, the whole garden (ADR-0069), the old patch in the forest's middle.
  */
 function restoreSight(loaded: SimState, food: SurfaceFood, resumed: SaveGame | null): GardenSight {
   if (loaded.sight) return loaded.sight;
-  const sight = new GardenSight(GARDEN_PATCH.sizeMm / 2, SIGHT_BALANCE);
+  const sight = new GardenSight(FOREST.sizeMm / 2, SIGHT_BALANCE);
   if (!resumed) return sight;
   const now = loaded.clock.worldMs;
-  sight.walkAll(now);
+  // All its player saw was the old patch, the forest's clearing now (M7-02).
+  sight.walkAll(now, FOREST.forest.patchMm / 2);
   for (const { id } of food.items) sight.seeFood(id);
   for (const { id } of resumed.world.prey?.items ?? []) sight.seePrey(id, now);
   return sight;

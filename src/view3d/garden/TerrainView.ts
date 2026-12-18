@@ -48,22 +48,21 @@ export class TerrainView {
   }
 
   /**
-   * The patch's new shape (M3-01b: the mound grew): heights, normals and colours of the same
-   * grid, copied into the drawn mesh.
+   * The patch's new shape (M3-01b: the mound grew): the mesh it was built from was written
+   * again from vertex `from` up to (not including) `to`; only those go to the GPU (M7-02).
    */
-  updatePatch(patch: TerrainMesh): void {
+  updatePatch(from: number, to: number): void {
     const geometry = this.#geometries[0];
-    if (!geometry) return;
-    for (const [name, values] of [
-      ['position', patch.positions],
-      ['normal', patch.normals],
-      ['color', patch.colors],
+    if (!geometry || to <= from) return;
+    for (const [name, size] of [
+      ['position', 3],
+      ['normal', 3],
+      ['color', 4],
     ] as const) {
       const attribute = geometry.getAttribute(name) as BufferAttribute;
-      (attribute.array as Float32Array | Uint8Array).set(values);
+      attribute.addUpdateRange(from * size, (to - from) * size);
       attribute.needsUpdate = true;
     }
-    geometry.computeBoundingSphere();
   }
 
   /** The ground's moisture (a cached port answer): uploaded when its version changed. */

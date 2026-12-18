@@ -76,14 +76,30 @@ export const PREY_BALANCE = {
       pauseMs: [5_000, 25_000],
       reaction: null,
       stayMs: [80 * 60_000, 120 * 60_000],
+      /** A hunter: it drifts to where the ants come and go, loosely (M7-02, game's own). */
+      driftRad: 1.3,
     },
   },
   /** Each one's body as a circle (mm): how near an ant gets to it (MS-09). */
   bodyRadiusMm: { beetle: 1.8, nymph: 1.8, larva: 1.9, caterpillar: 2, spider: 2.4 },
   /** How often an insect looks for ants near it. */
   lookMs: 500,
-  /** Where they walk: off the patch's edge, and away from the nest's entrance. */
-  ground: { edgeMarginMm: 35, entranceClearMm: 45, attempts: 10 },
+  /**
+   * Where they walk: off the ground's edge, out of the ants' doorway, and they turn up no
+   * nearer the middle (the mound) than `spawnClearMm` (M7-02).
+   */
+  ground: {
+    edgeMarginMm: 35,
+    entranceClearMm: 45,
+    spawnClearMm: 120,
+    /**
+     * The debug panel's insects: at the old patch's edge, where they walked in before the forest,
+     * in view of the camera's start and clear of the ants round the entrance.
+     */
+    debugReachMm: 215,
+    debugFromMm: 180,
+    attempts: 10,
+  },
   /**
    * The ladybird larva at the aphids: it takes a share of them, so the fewer there are the
    * longer it looks for the next, and no colony dies out of it.

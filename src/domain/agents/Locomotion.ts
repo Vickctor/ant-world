@@ -240,10 +240,13 @@ export class Locomotion {
   poseState(i: number): number[] {
     const o = i * 3;
     const out: number[] = [];
+    // `+ 0` turns −0 into 0: a save file (JSON) cannot hold −0, and the checksum must match.
     for (const array of [this.#pos, this.#up, this.#forward, this.#travel]) {
-      out.push(array[o] ?? 0, array[o + 1] ?? 0, array[o + 2] ?? 0);
+      out.push((array[o] ?? 0) + 0, (array[o + 1] ?? 0) + 0, (array[o + 2] ?? 0) + 0);
     }
-    for (let k = 0; k < ANCHOR_FLOATS; k++) out.push(this.#goalAnchor[i * ANCHOR_FLOATS + k] ?? 0);
+    for (let k = 0; k < ANCHOR_FLOATS; k++) {
+      out.push((this.#goalAnchor[i * ANCHOR_FLOATS + k] ?? 0) + 0);
+    }
     return out;
   }
 

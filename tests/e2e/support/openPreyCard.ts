@@ -9,36 +9,32 @@ const ROUNDS = 8;
  * view the garden runs on; all are shown, though no ant has met them (MS-04). The game is to be paused, and is when this returns. Needs `?debug`.
  */
 export async function openPreyCard(page: Page): Promise<boolean> {
-  const card = page.getByTestId('prey-card');
   for (let round = 0; round < ROUNDS; round++) {
     await page.getByTestId('debug-see-garden').evaluate((b) => (b as HTMLElement).click());
     await liveThrough(page, 20);
-    for (let from = 0; from >= 0; ) {
-      from = await clickNext(page, from);
-      if (from < 0) break;
-      const opened = card.waitFor({ state: 'visible', timeout: 2_000 });
-      if (await opened.then(() => true).catch(() => false)) return true;
-      // An ant or food: let go of it, and look on from there.
-      await page.keyboard.press('Escape');
-    }
+    if (await clickThrough(page)) return true;
     await liveThrough(page, 1_000);
   }
   return false;
 }
 
 /**
- * Clicks the next place from the `from`th on where the pointer turns into a hand, all in one
- * go in the page: a round trip for every place would take minutes with software WebGL. Returns
- * where to look on from, or -1 when there is no more.
+ * Clicks, all in one go in the page, every place where the pointer turns into a hand, until an
+ * insect's card opens: a round trip for every place would take minutes with software WebGL, and
+ * since the forest (M7-02) a big plant alone is hundreds of such places. Any other card (an
+ * ant's, a plant's) is let go of as soon as it shows. True when an insect's card is open.
  */
-async function clickNext(page: Page, from: number): Promise<number> {
-  return page.getByTestId('game-canvas').evaluate((element, start) => {
+async function clickThrough(page: Page): Promise<boolean> {
+  return page.getByTestId('game-canvas').evaluate(async (element) => {
     const canvas = element as HTMLCanvasElement;
     const rect = canvas.getBoundingClientRect();
     const step = 8;
     const columns = Math.floor((rect.width - 40) / step);
     const rows = Math.floor((rect.height - 40) / step);
-    for (let k = start; k < columns * rows; k++) {
+    const frame = () => new Promise((done) => requestAnimationFrame(() => done(null)));
+    const open = (id: string) => document.querySelector(`[data-testid="${id}"]`) !== null;
+    const anyCard = () => open('prey-card') || open('plant-card') || open('ant-card');
+    for (let k = 0; k < columns * rows; k++) {
       const x = rect.left + 20 + (k % columns) * step;
       const y = rect.top + 20 + Math.floor(k / columns) * step;
       // Where a panel covers the garden, a player could not click it.
@@ -48,9 +44,14 @@ async function clickNext(page: Page, from: number): Promise<number> {
       if (canvas.style.cursor !== 'pointer') continue;
       canvas.dispatchEvent(new PointerEvent('pointerdown', { ...at, button: 0, buttons: 1 }));
       canvas.dispatchEvent(new PointerEvent('pointerup', { ...at, button: 0, buttons: 0 }));
-      // Past the thing just clicked.
-      return k + 4;
+      // Waiting the full six frames on every plant took minutes in the forest's clearing.
+      for (let f = 0; f < 6 && !anyCard(); f++) await frame();
+      if (open('prey-card')) return true;
+      // An ant, a plant or food: let go of it, and look on past it.
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await frame();
+      k += 3;
     }
-    return -1;
-  }, from);
+    return false;
+  });
 }

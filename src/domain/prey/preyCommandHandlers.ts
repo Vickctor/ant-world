@@ -15,7 +15,9 @@ export function preyCommandHandlers(visits: PreyVisits): Pick<CommandHandlers, '
       },
       apply(state, { kind }) {
         const id = spareId(state, visits);
-        state.prey?.add(visits.call(id, kind, state.clock.worldMs, plantsWithAphids(state)));
+        const { worldMs } = state.clock;
+        const reach = visits.debugReachMm;
+        state.prey?.add(visits.call(id, kind, worldMs, plantsWithAphids(state), reach));
       },
     },
   };

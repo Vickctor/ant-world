@@ -23,6 +23,7 @@ import { AphidView } from '@view3d/garden/AphidView';
 import { BarnView } from '@view3d/garden/BarnView';
 import { FoodView } from '@view3d/garden/FoodView';
 import { GardenDecorView } from '@view3d/garden/GardenDecorView';
+import { GardenPropsView } from '@view3d/garden/GardenPropsView';
 import { GrassField } from '@view3d/garden/GrassField';
 import { GRASS_DENSITY_PER_DM2, type GrassLevel } from '@view3d/garden/grassLod';
 import { buildGrassTuft } from '@view3d/garden/grassTuft';
@@ -31,9 +32,9 @@ import { MiddenView } from '@view3d/garden/MiddenView';
 import { SoilPlug } from '@view3d/garden/SoilPlug';
 import { type FlagAt, SquadFlags, type ViewportPx } from '@view3d/garden/SquadFlags';
 import { POST_COLORS, SQUAD_COLORS } from '@view3d/garden/squadColors';
-import { TerrainView } from '@view3d/garden/TerrainView';
+import { type TerrainMesh, TerrainView } from '@view3d/garden/TerrainView';
 import { TrailView } from '@view3d/garden/TrailView';
-import { buildTerrainMesh, buildTerrainSkirt } from '@view3d/garden/terrainMesh';
+import { buildTerrainMesh, buildTerrainSkirt, rewriteTerrain } from '@view3d/garden/terrainMesh';
 import { WeatherView } from '@view3d/garden/WeatherView';
 import { GardenVeil } from '@view3d/gfx/GardenVeil';
 import { SeasonLook } from '@view3d/gfx/SeasonLook';
@@ -43,13 +44,17 @@ import { GroundPicker } from '@view3d/picking/GroundPicker';
 import { Backdrop } from '@view3d/scene/Backdrop';
 import type { Rgb } from '@view3d/scene/daylight';
 import type { MutableSeasonKey } from '@view3d/scene/seasonLook';
+import { buildForestMesh } from './forest/forestMesh';
 import { gardenDecor } from './gardenDecor';
 import { placeGrassTufts } from './grassPlacement';
 import { MOUND_GRASS, MOUND_SAME, MoundMirror } from './MoundMirror';
 import { groundWetArea } from './wetAreas';
 
-/** Grass grows beyond the patch edge and thins out until here, so the lawn has no hard edge. */
-const GRASS_EXTENT_MM = 400;
+/**
+ * Grass grows beyond the patch edge and thins out until here, so the lawn has no hard edge;
+ * round the forest's clearing (M7-02) it reaches as far as the clearing's widest bay.
+ */
+const GRASS_EXTENT_MM = 420;
 /**
  * Where the garden's ground lies (mm, the relief, the lawn and the entrance mound with room
  * to spare), and the step a pointer's ray is walked in over it to find the ground (M1-08).
@@ -65,6 +70,9 @@ const BACKDROP_REPEATS = 10;
 const BACKDROP_ASPECT = 2;
 const BACKDROP_SINK_MM = 20;
 const SKIRT_HALF_MM = BACKDROP_RADIUS_MM + 500;
+
+/** Samples round the mound's change written again with it: the normals' and colours' reach. */
+const MOUND_REDRAW_MARGIN = 2;
 
 /** How far beside a fight the squad's flag stands (mm), so it hides neither side (MS-09). */
 const FLAG_ASIDE_MM = 14;
@@ -115,6 +123,8 @@ export class GardenLayer {
   /** The season's greens, frost and snow on the ground, the grass and the props (M4-01b). */
   readonly #look = new SeasonLook();
   readonly #terrain: TerrainView;
+  /** The drawn ground's arrays: the mound's changes are written into them (M7-02). */
+  readonly #groundMesh: TerrainMesh;
   readonly #weather: WeatherView;
   readonly #decor: GardenDecorView;
   readonly #food: FoodView;
@@ -131,6 +141,8 @@ export class GardenLayer {
   readonly #picker: GroundPicker;
   readonly #backdrop: Backdrop;
   #grass: GrassField | null;
+  /** The forest round the clearing (M7-02, ADR-0088): one merged mesh. */
+  readonly #forest: GardenPropsView | null;
   readonly #ground: GardenGround;
   readonly #grassLevel: GrassLevel;
   readonly #mound: MoundMirror;
@@ -148,14 +160,16 @@ export class GardenLayer {
     this.#mound = new MoundMirror(ground, LABOR_BALANCE.dig.mound.recentPellets);
     const heightAt = (x: number, z: number) => ground.terrain.heightAt(x, z);
     this.#veil = new GardenVeil(blueprint.sizeMm / 2, SIGHT_BALANCE.cellMm);
+    this.#groundMesh = buildTerrainMesh(ground);
     this.#terrain = new TerrainView(
-      buildTerrainMesh(ground),
+      this.#groundMesh,
       buildTerrainSkirt(ground, SKIRT_HALF_MM, options.haze),
       groundWetArea(blueprint.sizeMm),
       this.#veil,
       this.#look,
     );
-    this.#weather = new WeatherView(blueprint.sizeMm / 2);
+    // The rain falls round the clearing, as thick as over the old patch (M7-02).
+    this.#weather = new WeatherView((blueprint.forest?.patchMm ?? blueprint.sizeMm) / 2);
     this.#decor = new GardenDecorView(loader, gardenDecor(ground), this.#look);
     this.#food = new FoodView(loader, heightAt);
     this.#aphids = new AphidView(loader);
@@ -177,6 +191,8 @@ export class GardenLayer {
       repeats: BACKDROP_REPEATS,
     });
     this.#grass = buildGrass(ground, options.grass, this.#veil, this.#look);
+    const forest = buildForestMesh(ground);
+    this.#forest = forest ? new GardenPropsView(forest) : null;
     this.#assemble(ants);
   }
 
@@ -207,12 +223,26 @@ export class GardenLayer {
   syncMound(info: MoundInfo | null): void {
     const change = this.#mound.apply(info);
     if (change === MOUND_SAME) return;
-    this.#terrain.updatePatch(buildTerrainMesh(this.#ground));
+    this.#redrawGround();
     if (change !== MOUND_GRASS || !this.#grass) return;
     this.object.remove(this.#grass.object);
     this.#grass.dispose();
     this.#grass = buildGrass(this.#ground, this.#grassLevel, this.#veil, this.#look);
     if (this.#grass) this.object.add(this.#grass.object);
+  }
+
+  /**
+   * The ground round the samples the mound changed, written again and sent up (M7-02): the
+   * normals and colours reach a sample beyond, so the box grows by that.
+   */
+  #redrawGround(): void {
+    const { i0, j0, i1, j1 } = this.#mound.changed;
+    if (i1 < i0) return;
+    const m = MOUND_REDRAW_MARGIN;
+    const box = { i0: i0 - m, j0: j0 - m, i1: i1 + m, j1: j1 + m };
+    rewriteTerrain(this.#ground, this.#groundMesh, box);
+    const side = this.#ground.terrain.cells + 1;
+    this.#terrain.updatePatch(Math.max(0, box.j0) * side, Math.min(side, box.j1 + 1) * side);
   }
 
   /** The weather's rain, the morning's dew and the wet ground (M1-09, M1-12). */
@@ -278,6 +308,7 @@ export class GardenLayer {
     this.#weather.dispose();
     this.#backdrop.dispose();
     this.#grass?.dispose();
+    this.#forest?.dispose();
     this.#mound.dispose();
     this.#veil.dispose();
     this.#look.dispose();
@@ -304,6 +335,7 @@ export class GardenLayer {
       this.#weather.object,
     );
     if (this.#grass) this.object.add(this.#grass.object);
+    if (this.#forest) this.object.add(this.#forest.object);
   }
 }
 

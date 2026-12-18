@@ -1,11 +1,12 @@
 import { SampleWindow } from '@application/loop/SampleWindow';
 import { PresenterScheduler } from '@application/presenters/PresenterScheduler';
 import { SoilMeshSync } from '@application/soil/SoilMeshSync';
+import { FOREST } from '@content/blueprints/forest';
 import { GARDEN_PATCH } from '@content/blueprints/gardenPatch';
 import { NEST_SLICE } from '@content/blueprints/nestSlice';
 import { RngStreams } from '@domain/core/RngStreams';
 import { SeededRng } from '@domain/core/SeededRng';
-import { DistanceField, FieldBuilder } from '@domain/nav/DistanceField';
+import { DistanceField } from '@domain/nav/DistanceField';
 import type { NavGraph } from '@domain/nav/NavGraph';
 import { ChunkLayout } from '@domain/soil/ChunkLayout';
 import { GardenGround } from '@domain/world/GardenGround';
@@ -17,7 +18,6 @@ import { GpuTimer } from '@view3d/gfx/GpuTimer';
 import { NullPostPipeline, type PostPipeline } from '@view3d/gfx/PostPipeline';
 import { RendererFactory } from '@view3d/gfx/RendererFactory';
 import type { WebGPURenderer } from '@view3d/gfx/three';
-import { CLEARING_HALF_MM, ForestGround } from './ForestGround';
 import { type SaveGrids, saveGridsFor } from './forestSave';
 import { buildGardenProps } from './gardenProps';
 import { SpikeMeter } from './SpikeMeter';
@@ -75,11 +75,10 @@ export class SpikeSession implements SpikeLiveInfo {
     const clock = new BrowserWallClock();
     // The old patch, or a forest round it as its clearing (M7-01).
     const sizeMm = options.sizeCm * 10;
-    const ground =
-      sizeMm > GARDEN_PATCH.sizeMm
-        ? new ForestGround({ ...GARDEN_PATCH, sizeMm })
-        : new GardenGround(GARDEN_PATCH);
-    const props = buildGardenProps(ground, rng.stream('props'), CLEARING_HALF_MM);
+    const ground = new GardenGround(
+      sizeMm > GARDEN_PATCH.sizeMm ? { ...FOREST, sizeMm } : GARDEN_PATCH,
+    );
+    const props = buildGardenProps(ground, rng.stream('props'), GARDEN_PATCH.sizeMm / 2);
     this.world = new SpikeWorld({
       ants: options.ants,
       outside: options.outside,
@@ -273,9 +272,8 @@ export class SpikeSession implements SpikeLiveInfo {
   }
 }
 
-/** Builds fields to goals spread over the graph's walkable cells; mean and max time. */
+/** Builds whole fields to goals spread over the graph's walkable cells; mean and max time. */
 function timeFields(graph: NavGraph): { mean: number; max: number; cells: number } {
-  const builder = new FieldBuilder(graph.cellCount);
   const field = new DistanceField(graph.cellCount);
   const walkable: number[] = [];
   for (let cell = 0; cell < graph.cellCount; cell++) {
@@ -286,7 +284,8 @@ function timeFields(graph: NavGraph): { mean: number; max: number; cells: number
   for (let i = 0; i < BENCH_FIELDS; i++) {
     const goal = walkable[Math.floor((i * walkable.length) / BENCH_FIELDS)] ?? 0;
     const start = performance.now();
-    builder.build(graph, goal, field);
+    field.reset(graph, goal);
+    field.complete();
     const ms = performance.now() - start;
     total += ms;
     max = Math.max(max, ms);

@@ -81,4 +81,40 @@ export interface GardenBlueprint {
   readonly plants: readonly GardenPlant[];
   /** Seeds the scattered grass, so the lawn grows the same in every game. */
   readonly grassSeed: number;
+  /** The forest round the old patch (M7-02, ADR-0088); none: the patch alone. */
+  readonly forest?: ForestBlueprint;
+}
+
+/** One harmonic of a wavy outline: wave count, amplitude (share of the radius), phase. */
+export type OutlineWave = readonly [k: number, amplitude: number, phase: number];
+
+/**
+ * The forest round the old patch (M7-02, ADR-0088): the patch is a clearing in its middle,
+ * and the forest's things are laid out from `layoutSeed`, the same in every game.
+ */
+export interface ForestBlueprint {
+  /** The old patch's side (mm): its relief fades out at its edge, as it always did. */
+  readonly patchMm: number;
+  /** The clearing's wavy edge round the centre, and how wide it blends into the forest floor. */
+  readonly clearing: {
+    readonly radiusMm: number;
+    readonly blendMm: number;
+    readonly waves: readonly OutlineWave[];
+  };
+  /** The forest floor's cover: mostly grass and moss, with a few bare, leafy patches. */
+  readonly floor: { readonly coverMin: number; readonly cover: number; readonly patchy: number };
+  /** The big trunks, by hand: centre (mm) and radius. */
+  readonly trunks: readonly { readonly x: number; readonly z: number; readonly radiusMm: number }[];
+  readonly layoutSeed: number;
+  /** How many of each thing per square metre of forest. */
+  readonly perM2: {
+    readonly saplings: number;
+    readonly bushes: number;
+    readonly logs: number;
+    readonly stones: number;
+    readonly flowerClumps: number;
+    readonly mushrooms: number;
+    readonly ferns: number;
+    readonly moss: number;
+  };
 }

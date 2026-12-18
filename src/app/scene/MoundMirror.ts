@@ -20,6 +20,8 @@ export const MOUND_GRASS = 2;
  */
 export class MoundMirror {
   readonly pellets: MoundPelletsView;
+  /** The height samples the last change touched (M7-02); empty (i0 > i1) when none. */
+  readonly changed = { i0: 0, j0: 0, i1: -1, j1: -1 };
   readonly #ground: GardenGround;
   #seen = -1;
   #bare = 0;
@@ -36,10 +38,9 @@ export class MoundMirror {
       return MOUND_SAME;
     }
     this.#seen = info.version;
+    const bare = this.#compare(info.heights, raise.heights, raise.side);
     raise.mirror(info.heights, info.recent, info.recentCount, info.version);
     this.pellets.sync(raise.recent, raise.recentCount);
-    let bare = 0;
-    for (const mm of raise.heights) if (mm >= BARE_FROM_MM) bare++;
     if (bare - this.#bare < REGRASS_SAMPLES && !(bare > 0 && this.#bare === 0)) {
       return MOUND_GROUND;
     }
@@ -49,5 +50,27 @@ export class MoundMirror {
 
   dispose(): void {
     this.pellets.dispose();
+  }
+
+  /** Where `next` differs from `now` (into `changed`), and how many of its samples are bare. */
+  #compare(next: Float32Array, now: Float32Array, side: number): number {
+    const box = this.changed;
+    box.i0 = side;
+    box.j0 = side;
+    box.i1 = -1;
+    box.j1 = -1;
+    let bare = 0;
+    for (let k = 0; k < next.length; k++) {
+      const mm = next[k] ?? 0;
+      if (mm >= BARE_FROM_MM) bare++;
+      if (mm === now[k]) continue;
+      const i = k % side;
+      const j = (k - i) / side;
+      box.i0 = Math.min(box.i0, i);
+      box.i1 = Math.max(box.i1, i);
+      box.j0 = Math.min(box.j0, j);
+      box.j1 = Math.max(box.j1, j);
+    }
+    return bare;
   }
 }

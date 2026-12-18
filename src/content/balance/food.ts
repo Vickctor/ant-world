@@ -29,6 +29,12 @@ function prey(freshMg: number, proteinMg: number, radiusMm: number) {
 export const FOOD_BALANCE = {
   slotMs: 10 * 60_000,
   chancePerSlot: 0.4,
+  /**
+   * The forest round the clearing (M7-02, ADR-0088) draws a piece of its own each slot, at this
+   * share of the clearing's chance: about as much again, spread over fifteen times the ground,
+   * so the forest's food is worth a scout's search but no colony lives off it alone.
+   */
+  forestChance: 1,
   kinds: {
     // A drop of aphid honeydew, about 1.5 µl at 40 µg sugar per µl (Fischer et al. 2005):
     // drunk into the crop.

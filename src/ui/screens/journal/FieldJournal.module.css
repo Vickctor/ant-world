@@ -80,18 +80,41 @@
 }
 
 .detail {
+  /* Its own line in the stamps' wrapping row, right under the chosen stamp's line. */
+  position: relative;
+  flex: 0 0 100%;
+  min-width: 0;
+  box-sizing: border-box;
   display: flex;
+  /* On a narrow page the text goes under the big stamp instead of out of the page. */
+  flex-wrap: wrap;
   gap: var(--space-4);
   align-items: flex-start;
-  margin-top: var(--space-2);
+  margin-top: var(--space-1);
   padding: var(--space-3);
-  background: rgb(255 255 255 / 0.25);
+  background: var(--paper);
   border: 1px solid var(--paper-edge);
   border-radius: var(--radius-card);
 }
 
+/* The notch pointing up at the chosen stamp. */
+.detail::before {
+  content: "";
+  position: absolute;
+  top: -7px;
+  left: calc(var(--pointer-x, 40px) - 7px);
+  width: 12px;
+  height: 12px;
+  background: inherit;
+  border-top: 1px solid var(--paper-edge);
+  border-left: 1px solid var(--paper-edge);
+  transform: rotate(45deg);
+}
+
 .detailText {
-  flex: 1;
+  flex: 1 1 12rem;
+  min-width: 0;
+  overflow-wrap: break-word;
 }
 
 .detailTitle {

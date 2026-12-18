@@ -13,9 +13,7 @@ export const LONG_FILES: Readonly<Record<string, number>> = {};
 export const SIZE_SUPPRESSIONS: Readonly<Record<string, number>> = {
   'src/app/debug/saveBench.ts': 1,
   'src/app/spike/SpikePanel.tsx': 1,
-  'src/domain/climate/MoistureRules.ts': 1,
   'src/domain/labor/ColonyLabor.ts': 1,
-  'src/domain/world/FoodSystem.ts': 2,
   'src/domain/world/markCommandHandlers.ts': 1,
   'src/view3d/assets/bakeCopies.ts': 1,
   'src/view3d/crowd/CrowdLod.ts': 1,

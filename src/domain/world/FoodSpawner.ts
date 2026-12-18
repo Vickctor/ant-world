@@ -30,6 +30,8 @@ export interface FoodKindBalance {
 export interface FoodBalance {
   readonly slotMs: number;
   readonly chancePerSlot: number;
+  /** The forest's own draw (M7-02): a share of `chancePerSlot`, 0 where there is no forest. */
+  readonly forestChance: number;
   readonly kinds: Readonly<Record<FoodKind, FoodKindBalance>>;
   /**
    * The seasons (M4-01): a share of `chancePerSlot`, and of each kind's weight (1 where a kind
@@ -75,6 +77,9 @@ export const DRY_SLOT: SlotWeather = { raining: false, afterRain: false };
 export const FOOD_IDS_PER_SLOT = 8;
 
 const SLOT_SALT = hashString('food-slot');
+const FOREST_SALT = hashString('forest-food-slot');
+/** The forest's piece of a slot takes the id after the clearing's (M7-02). */
+const FOREST_ID = 1;
 const DROP_SALT = hashString('drop-slot');
 
 /**
@@ -126,6 +131,28 @@ export class FoodSpawner {
     if (!spot) return null;
     const appearedAt = (slot + 1) * balance.slotMs;
     return this.#make(kind, size, spot.x, spot.z, yaw, slot * FOOD_IDS_PER_SLOT, appearedAt);
+  }
+
+  /**
+   * The forest's piece of slot `slot` (M7-02, ADR-0088), or null: drawn from a stream of its
+   * own, so the clearing's food stays what it was. It lies anywhere in the forest round the
+   * clearing; the scouts find it. Rain stops it as it stops the clearing's.
+   */
+  drawForest(slot: number, weather: SlotWeather = DRY_SLOT): FoodItem | null {
+    const balance = this.#balance;
+    const share = balance.forestChance;
+    if (!this.#ground.forest || share <= 0 || (weather.raining && this.#rain)) return null;
+    const rng = new SeededRng(mix32(fnvWord(fnvWord(FNV_START ^ FOREST_SALT, this.#seed), slot)));
+    const season = balance.seasons[this.#seasons.seasonAt(slot * balance.slotMs)];
+    if (!rng.chance(balance.chancePerSlot * share * season.chance)) return null;
+    const insects = weather.afterRain ? (this.#rain?.afterRain.insectWeight ?? 1) : 1;
+    const kind = pickKind(rng, balance, insects, season);
+    const size = pickSize(rng, balance);
+    const yaw = rng.float() * 2 * Math.PI;
+    const spot = this.#placeIn(rng, this.#ground.halfMm, true);
+    if (!spot) return null;
+    const id = slot * FOOD_IDS_PER_SLOT + FOREST_ID;
+    return this.#make(kind, size, spot.x, spot.z, yaw, id, (slot + 1) * balance.slotMs);
   }
 
   /**
@@ -214,12 +241,20 @@ export class FoodSpawner {
     });
   }
 
+  /** A free spot in the old patch: the clearing, where the forest has one (M7-02). */
   #place(rng: Rng): { x: number; z: number } | null {
+    const ground = this.#ground;
+    return this.#placeIn(rng, (ground.blueprint.forest?.patchMm ?? 2 * ground.halfMm) / 2, false);
+  }
+
+  /** A free spot within `halfMm` of the middle; in the forest only, when `forest`. */
+  #placeIn(rng: Rng, halfMm: number, forest: boolean): { x: number; z: number } | null {
     const p = this.#balance.placement;
-    const half = this.#ground.halfMm - p.edgeMarginMm;
-    for (let attempt = 0; attempt < p.attempts; attempt++) {
+    const half = halfMm - p.edgeMarginMm;
+    for (let attempt = 0; attempt < p.attempts * (forest ? 2 : 1); attempt++) {
       const x = (rng.float() * 2 - 1) * half;
       const z = (rng.float() * 2 - 1) * half;
+      if (forest && !this.#ground.inForest(x, z)) continue;
       if (this.#free(x, z)) return { x, z };
     }
     return null;
@@ -229,7 +264,8 @@ export class FoodSpawner {
     const p = this.#balance.placement;
     const ground = this.#ground;
     const b = ground.blueprint;
-    if (ground.lawn(x, z) > p.maxLawn) return false;
+    // The forest floor is litter and moss, not lawn: food lies on it all the same (M7-02).
+    if (!ground.inForest(x, z) && ground.lawn(x, z) > p.maxLawn) return false;
     if (Math.hypot(x - b.entrance.x, z - b.entrance.z) < p.entranceClearMm) return false;
     if (Math.hypot(x - b.midden.x, z - b.midden.z) < b.midden.radiusMm + p.clearanceMm) {
       return false;

@@ -18,7 +18,7 @@ import { NEEDS_BALANCE } from '@content/balance/needs';
 import { NOTES_BALANCE } from '@content/balance/notes';
 import { STAMP_BOOK } from '@content/balance/stamps';
 import { MOISTURE_BALANCE, WATER_BALANCE, WEATHER_BALANCE } from '@content/balance/weather';
-import { GARDEN_PATCH } from '@content/blueprints/gardenPatch';
+import { FOREST } from '@content/blueprints/forest';
 import { OBSERVATION_BOOK } from '@content/observations/observationBook';
 import { ClimateSystem } from '@domain/climate/ClimateSystem';
 import { WEATHER_COMMAND_HANDLERS } from '@domain/climate/weatherCommandHandlers';
@@ -326,8 +326,8 @@ function commandHandlers(
     ...noteCommandHandlers(occasions, NOTES_BALANCE.shift.maxMs, NOTES_BALANCE.alarmMs),
     ...digCommandHandlers(LABOR_BALANCE.dig.marks, dig.soil, dig.architect),
     ...markCommandHandlers(DIRECTIVES_BALANCE.marks, {
-      halfMm: GARDEN_PATCH.sizeMm / 2,
-      entrance: GARDEN_PATCH.entrance,
+      halfMm: FOREST.sizeMm / 2,
+      entrance: FOREST.entrance,
     }),
   });
 }
