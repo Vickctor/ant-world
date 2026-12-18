@@ -295,7 +295,7 @@
     "fruit": {
       "recipe": "recipes/fruit.py",
       "mode": "generated",
-      "sourceHash": "238796dc50ccffa4f1cd38b8e27c9bf0c2b11944d8036a2138264c1f7df2f18d",
+      "sourceHash": "aae31c96d6f22d886952098e955613c39710490f125f86da00aede3cd2cb0c6b",
       "outputs": {
         "model": "raw/fruit.glb",
         "preview": "previews/fruit.png"

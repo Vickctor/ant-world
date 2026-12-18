@@ -102,3 +102,41 @@ describe('fruit falling under its plant (M5-02f, ADR-0093)', () => {
     for (let slot = SLOT; slot < SLOT + 200; slot++) expect(spawner.drawFruit(slot)).toBeNull();
   });
 });
+
+describe('the clearing’s fruiting plants (M5-02f, ADR-0093)', () => {
+  const layout = forest.forest;
+  const sunny = [
+    ...(layout?.bushes ?? []),
+    ...(layout?.saplings ?? []),
+    ...(layout?.flowerClumps ?? []),
+  ].filter((thing) => thing.sunny);
+
+  it('stand in the clearing near the nest, clear of the patch’s own things', () => {
+    expect(sunny).toHaveLength(5);
+    const { entrance, midden, stones, plants } = FOREST;
+    for (const thing of sunny) {
+      expect(Math.max(Math.abs(thing.x), Math.abs(thing.z))).toBeLessThan(
+        FOREST.forest.patchMm / 2,
+      );
+      expect(Math.hypot(thing.x - entrance.x, thing.z - entrance.z)).toBeGreaterThan(50);
+      expect(Math.hypot(thing.x - midden.x, thing.z - midden.z)).toBeGreaterThan(30);
+      for (const s of [...stones, ...plants]) {
+        expect(Math.hypot(thing.x - s.x, thing.z - s.z)).toBeGreaterThan(s.radiusMm + 20);
+      }
+    }
+  });
+
+  it('bear more than the shaded ones, so a summer day brings the clearing a few berries', () => {
+    const bearers = new FruitBearers(layout, FRUIT).bearers;
+    const clump = (b: (typeof bearers)[number]) => b.kind === 'strawberry';
+    const weights = new Set(bearers.filter(clump).map((b) => b.weight));
+    expect(weights).toEqual(
+      new Set([FRUIT.bearerWeight.clump, FRUIT.bearerWeight.clump * FRUIT.bearerWeight.sunny]),
+    );
+    const summer = fall('summer', 6_000);
+    const inClearing = summer.filter((f) => Math.max(Math.abs(f.x), Math.abs(f.z)) < 250);
+    const perDay = (inClearing.length / 6_000) * 144;
+    expect(perDay).toBeGreaterThan(2);
+    expect(perDay).toBeLessThan(6);
+  });
+});

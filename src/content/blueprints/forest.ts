@@ -37,6 +37,20 @@ export const FOREST = {
       saplings: { pine: 4, oak: 2, apple: 1.5, pear: 1.5 },
       strawberryShare: 0.3,
     },
+    /**
+     * In the clearing's sun, near the nest (M5-02f, ADR-0093): wild strawberries on the bare
+     * soil round the entrance, a raspberry and a wild apple at the patch's sides. Clear of the
+     * patch's stones, leaves, plants, the entrance and the midden.
+     */
+    clearingPlants: {
+      bushes: [{ x: -215, z: 80, radiusMm: 36, species: 'raspberry' }],
+      saplings: [{ x: 170, z: 110, heightMm: 340, species: 'apple' }],
+      strawberries: [
+        { x: -38, z: 8 },
+        { x: 62, z: 108 },
+        { x: -92, z: 78 },
+      ],
+    },
     perM2: {
       saplings: 3,
       bushes: 4,

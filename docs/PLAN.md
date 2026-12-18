@@ -110,12 +110,13 @@ Egy-egy hangyát kijelölhetsz, elnevezhetsz és követhetsz. Egyenként nem par
 ## Élelem és források
 
 - **Véletlen élelem:** a felszínen magától jelenik meg, évszaktól és időjárástól függő gyakorisággal.
-  - **Természetes táplálék:** mézharmatcsepp, elhullott rovar (eső után több), magvak (ősszel), lehullott gyümölcsdarab (nyár végén).
-  - **Játékos ételmaradék:** kekszmorzsa, almaszelet, süteménydarab. A nagy darabokat a hangyák ellepik és darabonként hordják el.
+  - **Természetes táplálék:** mézharmatcsepp, elhullott rovar (eső után több), magvak (ősszel).
+  - **Erdei termések** (M5-02f, [ADR-0093](adr/0093-erdei-termesek-a-termo-noveny-alatt.md)): szamóca, málna, szeder, fekete áfonya, kökény, vadalma, vadkörte, makk és mogyoró. Mindegyik a termő növénye alatt fekszik, a saját évszakában. A puha gyümölcs egy idő után rothad, de a hangyák még isszák a levét. A tisztáson három szamócafolt, egy málnabokor és egy vadalmafa terem a napon. A nagy darabokat a hangyák ellepik és darabonként hordják el.
+  - Az almaszelet és a kekszmorzsa a régi kertből való volt; az erdőben már nem jön.
 - **Levéltetű-telep:** egy kerti növényen. Ha a hangyák gondozzák, folyamatosan ad mézharmatot (cukrot). Tavasszal kel ki, nyáron a legnagyobb, télen tojásként telel. A gondozás a valóságban is a fekete kertihangya jellemző szokása.
 - **Szállítás:** a szilárd falatot a rágójukban viszik, a folyadékot a begyükben (a potrohuk láthatóan megtelik). A készlet csak akkor nő, amikor az élelem a fészekbe ér.
 - **Romlás:** ami kint marad, idővel megromlik vagy elázik, és ami bent megromlik, az rontja a tisztaságot.
-- **Ritmus** (M1-05, [ADR-0023](adr/0023-veletlen-elelem-es-a-kert-ideje.md)): tízpercenként 40% eséllyel jön egy darab, vagyis óránként 2–3, három méretben; a kertben egyszerre átlagosan kb. 20 darab fekszik. A mézharmat egy-három óra alatt eltűnik, a magvak csaknem egy napig maradnak; a ritka almaszelet lakoma.
+- **Ritmus** (M1-05, [ADR-0023](adr/0023-veletlen-elelem-es-a-kert-ideje.md)): tízpercenként 40% eséllyel jön egy darab, vagyis óránként 2–3, három méretben; a kertben egyszerre átlagosan kb. 20 darab fekszik. A mézharmat egy-három óra alatt eltűnik, a magvak csaknem egy napig maradnak; egy lehullott vadalma lakoma.
 - **Tetemek és kártyák** (M5-02e, [ADR-0091](adr/0091-kattinthato-erdo-es-lassan-fogyo-tetemek.md)): egy elhullott vagy elejtett rovar kicsinek látszik, de tízszer annyi fehérje van benne, ezért sok fordulóban fogy el (egy légy kb. 20). Ritkábban jön, így a tisztásra kb. 29% eséllyel jön egy darab tízpercenként, és az erdő fehérjéje kb. másfélszeres. Az élelemre kattintva a kártyája megmutatja, mennyi maradt belőle az egészhez képest, és meddig friss. Az erdő minden dolga (fa, kő, gomba, páfrány…) kattintható, és elmondja, mi ez a természetben.
 
 ## A kolónia állapota

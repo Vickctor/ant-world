@@ -203,7 +203,7 @@ export const FOOD_BALANCE = {
    */
   fruit: {
     chancePerSlot: 0.1,
-    bearerWeight: { trunk: 8, sapling: 1.5, bush: 1, clump: 0.5 },
+    bearerWeight: { trunk: 8, sapling: 1.5, bush: 1, clump: 0.5, sunny: 4 },
     seasons: {
       strawberry: { spring: 0.4, summer: 1, autumn: 0, winter: 0 },
       raspberry: { spring: 0, summer: 1, autumn: 0.3, winter: 0 },

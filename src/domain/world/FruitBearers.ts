@@ -13,6 +13,8 @@ export interface FruitBalance {
     readonly sapling: number;
     readonly bush: number;
     readonly clump: number;
+    /** A plant in the clearing's sun bears this many times more (M5-02f). */
+    readonly sunny: number;
   };
   /** Each fruit's share in each season: 1 at its fullest, 0 when it has none. */
   readonly seasons: Readonly<Record<FruitKind, Readonly<Record<Season, number>>>>;
@@ -101,17 +103,20 @@ function collect(forest: ForestLayout, balance: FruitBalance): FruitBearer[] {
     const inner = t.radiusMm + STEM_CLEAR_MM * 3;
     out.push(ring(t, inner, t.radiusMm * TRUNK_REACH, FRUIT_OF.oak, w.trunk));
   }
+  const sun = (thing: { readonly sunny?: boolean }) => (thing.sunny ? w.sunny : 1);
   for (const s of forest.saplings) {
     if (s.species === 'pine') continue;
     const inner = saplingTrunkMm(s.heightMm) + STEM_CLEAR_MM;
-    out.push(ring(s, inner, s.heightMm * SAPLING_CROWN, FRUIT_OF[s.species], w.sapling));
+    const weight = w.sapling * sun(s);
+    out.push(ring(s, inner, s.heightMm * SAPLING_CROWN, FRUIT_OF[s.species], weight));
   }
   for (const b of forest.bushes) {
     const inner = b.radiusMm * 0.8 + STEM_CLEAR_MM;
-    out.push(ring(b, inner, b.radiusMm * BUSH_REACH, FRUIT_OF[b.species], w.bush));
+    out.push(ring(b, inner, b.radiusMm * BUSH_REACH, FRUIT_OF[b.species], w.bush * sun(b)));
   }
   for (const c of forest.flowerClumps) {
-    if (c.species === 'strawberry') out.push(ring(c, 0, CLUMP_MM, FRUIT_OF.strawberry, w.clump));
+    if (c.species !== 'strawberry') continue;
+    out.push(ring(c, 0, CLUMP_MM, FRUIT_OF.strawberry, w.clump * sun(c)));
   }
   return out;
 }
