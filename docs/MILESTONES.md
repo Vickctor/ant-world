@@ -28,7 +28,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 | [M4 Évszakok és alapítás](#m4--évszakok-és-alapítás) | 4 | 0 | lezárva; a többi lépése az M10–M11-be került |
 | [M5 Élő kert](#m5--élő-kert) | 7 | 2 | az M5-05 az M7-02d után, az M5-03 az M7-05 után ([ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md)) |
 | [M6 A nászrepülés](#m6--a-nászrepülés) | 0 | 2 | |
-| [M7 Nagyobb világ](#m7--nagyobb-világ) | 2 | 9 | **folyamatban**, az M5-03 előtt |
+| [M7 Nagyobb világ](#m7--nagyobb-világ) | 3 | 8 | **folyamatban**, az M5-03 előtt |
 | [M8 Építkezés](#m8--építkezés) | 0 | 4 | |
 | [M9 Hangya-mód](#m9--hangya-mód) | 0 | 1 | |
 | [M10 Mélység](#m10--mélység) | 0 | 9 | |
@@ -843,9 +843,24 @@ Tér a felfedezésre: a régi kertfolt egy 2 × 2 m-es vegyes erdő közepén ti
   - A játék talaja 2 × 2 m: a régi kert a közepén tisztás, körülötte a mérőjelenet erdeje, amelyet a modell rak ki rögzített seedből (`ForestLayout`), így minden játékban ugyanaz. A fák, rönkök, kövek és bokrok akadályok a hangyáknak. A távolságmező lusta: csak addig terjed, ameddig kérdezik. A régi mentések kertje a közepére kerül (v46 → v47 migráció, golden save). Élelem az egész erdőben (a tisztásé változatlan, az erdőé saját húzás), a rovarok véletlen helyen bukkannak fel és kóborolnak, a pók lazán a hangyák felé sodródik. Fű csak a tisztáson.
   - Kipróbálás: egy régi mentés betöltése után a kolónia a tisztáson van, az erdő körülötte áll, és a kamera az egész erdő fölé húzható.
   - **Eredmény** ([ADR-0089](adr/0089-a-nagy-erdo-a-modellben.md)): `FOREST` tervrajz, `ForestLayout`, lusta `DistanceField`, `moistureSteps`, `gardenFraming`, `src/app/scene/forest`; v47-es séma (`v46ToV47`, golden save). A felderítők járőrútja és a csempék, sziluettek, átnevezés az M7-02c-be kerültek.
-- [ ] **M7-02b Mérés: 20 × 20 m-es erdő** · `m7-02b-big-forest-spike` ([ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md); az ADR-0088 csempés 2 × 2 m-es M7-02b-je ebbe olvad)
+- [x] **M7-02b Mérés: 20 × 20 m-es erdő** · `m7-02b-big-forest-spike` ([ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md), [ADR-0095](adr/0095-20-meteres-erdo-merese.md); az ADR-0088 csempés 2 × 2 m-es M7-02b-je ebbe olvad)
   - Mérőjelenet 20 × 20 m-en: régiók, az 5 mm-es rács csak a betöltött régiókban, másutt durva rács (útkeresés, látás, nedvesség); három részletességi szint; képkockaidő, GPU, memória és mentésméret mindkét háttérrel. Eldönti a régiók méretét, a durva rács lépését és a mentés formáját; ha a keret nem tartható, a méret csökken, nem a részletesség.
   - Kipróbálás: `/?spike=garden&size=2000`, kihúzod a kamerát, és visszajelzed a kijelző számait.
+  - A tulajdonos döntései (2026-12-18):
+    - új, seedből rakott erdő;
+    - 25 cm-es, 50 cm-es és 1 m-es régiók, 5 és 10 cm-es durva rács, mind mérve;
+    - a keret a régi (6 + 6 ms);
+    - felfedezve egy 3 m-es kör és néhány ösvény;
+    - a mentésbe csak az eltérés kerül a seedtől;
+    - a kamera az egész erdőt látja;
+    - a felfedezetlen rész sziluett és sötét fátyol.
+  - **Eredmény** ([ADR-0095](adr/0095-20-meteres-erdo-merese.md)):
+    - a 20 × 20 m-es méret marad;
+    - 50 cm-es régiók, 10 cm-es durva rács;
+    - 5 mm-es rács csak a most látott régiókban;
+    - tömör mentés (kb. 550 KB a 3 m-es körre);
+    - a jelenet GPU-költsége a 2 m-es erdőével egyezik (0,64 / 1,10 ms).
+    - A mérés: `pnpm test:perf tests/perf/bigForest.perf.ts`; a kód: `src/app/spike/bigForest`.
 - [ ] **M7-02c A nagy erdő régiókkal és részletességi szintekkel** · `m7-02c-forest-detail`
   - A játék talaja 20 × 20 m, a régi kert és a 2 × 2 m-es erdő a közepén. Felfedezetlen: egyszerű erdő sötét fátyol alatt; most látott: teljes részlet, fű, élelem, rovarok; régen látott: vékony fátyol, közepes részlet fű nélkül. A felderítők kijutnak az erdőbe (az M7-02a-ban a járőrút még a régi, [ADR-0089](adr/0089-a-nagy-erdo-a-modellben.md)). A felületen „kert” helyett mindenhol „erdő” (az időszavakban is), egy rövid hír mutatja be a régi játékosoknak (migráció, golden save).
   - Kipróbálás: az új játék erdeje sötét, a felderítők útján részletes lesz, és ahonnan elmentek, idővel vékony fátyol ül vissza; gyengébb gépen is kb. 60 fps.

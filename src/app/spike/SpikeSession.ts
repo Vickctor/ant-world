@@ -18,6 +18,14 @@ import { GpuTimer } from '@view3d/gfx/GpuTimer';
 import { NullPostPipeline, type PostPipeline } from '@view3d/gfx/PostPipeline';
 import { RendererFactory } from '@view3d/gfx/RendererFactory';
 import type { WebGPURenderer } from '@view3d/gfx/three';
+import { type BigForestBench, benchBigForest } from './bigForest/bigForestBench';
+import {
+  BIG_FOREST_HALF_MM,
+  type BigForestLayout,
+  layoutBigForest,
+} from './bigForest/bigForestLayout';
+import { type BigForestMeshes, buildBigForest } from './bigForest/bigForestMesh';
+import { DetailMap } from './bigForest/detailMap';
 import { type SaveGrids, saveGridsFor } from './forestSave';
 import { buildGardenProps } from './gardenProps';
 import { SpikeMeter } from './SpikeMeter';
@@ -44,6 +52,9 @@ export interface SpikeBench {
   readonly saveGrids: SaveGrids;
   /** The page's JavaScript heap (Chrome only), MB. */
   readonly heapMb: number | null;
+  /** The 20 m forest's coarse grids, regions and save (M7-02b); null on a smaller ground. */
+  readonly bigForest: BigForestBench | null;
+  readonly farBuildMs: number | null;
 }
 
 /**
@@ -65,6 +76,7 @@ export class SpikeSession implements SpikeLiveInfo {
   readonly #meshing = new WorkerMeshingService();
   readonly #soil: SoilMeshSync;
   readonly #dig = new Int32Array(2);
+  readonly #far: BigForest | null;
   #renderer: WebGPURenderer | null = null;
   #gpu: GpuTimer | null = null;
   #lastFrameMs = -1;
@@ -73,8 +85,10 @@ export class SpikeSession implements SpikeLiveInfo {
     this.options = options;
     const rng = new RngStreams(new SeededRng(options.seed));
     const clock = new BrowserWallClock();
-    // The old patch, or a forest round it as its clearing (M7-01).
-    const sizeMm = options.sizeCm * 10;
+    // The old patch, or a forest round it as its clearing (M7-01); in the 20 m forest the
+    // 2 m one is the fine middle, the rest drawn by detail level (M7-02b).
+    const far = bigForestFor(options);
+    const sizeMm = far ? FOREST.sizeMm : options.sizeCm * 10;
     const ground = new GardenGround(
       sizeMm > GARDEN_PATCH.sizeMm ? { ...FOREST, sizeMm } : GARDEN_PATCH,
     );
@@ -95,7 +109,9 @@ export class SpikeSession implements SpikeLiveInfo {
       props,
       rng,
       snapshots: this.world.snapshots,
+      far: far?.meshes ?? null,
     });
+    this.#far = far;
     this.#soil = new SoilMeshSync(
       this.world.grid,
       new ChunkLayout(this.world.grid, NEST_SLICE.chunkVoxels),
@@ -259,6 +275,8 @@ export class SpikeSession implements SpikeLiveInfo {
       groundMm: this.options.sizeCm * 10,
       saveGrids: saveGridsFor(this.options.sizeCm * 5, new SeededRng(this.options.seed)),
       heapMb: heapMb(),
+      bigForest: this.#far ? benchBigForest(this.#far.layout, this.options.seed) : null,
+      farBuildMs: this.#far?.meshes.ms ?? null,
     };
   }
 
@@ -297,4 +315,18 @@ function timeFields(graph: NavGraph): { mean: number; max: number; cells: number
 function heapMb(): number | null {
   const memory = (performance as { memory?: { usedJSHeapSize: number } }).memory;
   return memory ? Math.round(memory.usedJSHeapSize / 1e5) / 10 : null;
+}
+
+interface BigForest {
+  readonly layout: BigForestLayout;
+  readonly meshes: BigForestMeshes;
+}
+
+/** The 20 m forest round the fine 2 m one (M7-02b), or null on a smaller ground. */
+function bigForestFor(options: GardenSpikeOptions): BigForest | null {
+  if (options.sizeCm * 10 <= FOREST.sizeMm) return null;
+  const inner = FOREST.sizeMm / 2;
+  const layout = layoutBigForest(inner);
+  const map = new DetailMap(BIG_FOREST_HALF_MM, inner, options.regionMm);
+  return { layout, meshes: buildBigForest(layout, map) };
 }
