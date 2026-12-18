@@ -28,7 +28,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 | [M4 Évszakok és alapítás](#m4--évszakok-és-alapítás) | 4 | 0 | lezárva; a többi lépése az M10–M11-be került |
 | [M5 Élő kert](#m5--élő-kert) | 7 | 2 | az M5-05 az M7-02d után, az M5-03 az M7-05 után ([ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md)) |
 | [M6 A nászrepülés](#m6--a-nászrepülés) | 0 | 2 | |
-| [M7 Nagyobb világ](#m7--nagyobb-világ) | 3 | 8 | **folyamatban**, az M5-03 előtt |
+| [M7 Nagyobb világ](#m7--nagyobb-világ) | 4 | 9 | **folyamatban**, az M5-03 előtt |
 | [M8 Építkezés](#m8--építkezés) | 0 | 4 | |
 | [M9 Hangya-mód](#m9--hangya-mód) | 0 | 1 | |
 | [M10 Mélység](#m10--mélység) | 0 | 9 | |
@@ -861,9 +861,21 @@ Tér a felfedezésre: a régi kertfolt egy 2 × 2 m-es vegyes erdő közepén ti
     - tömör mentés (kb. 550 KB a 3 m-es körre);
     - a jelenet GPU-költsége a 2 m-es erdőével egyezik (0,64 / 1,10 ms).
     - A mérés: `pnpm test:perf tests/perf/bigForest.perf.ts`; a kód: `src/app/spike/bigForest`.
-- [ ] **M7-02c A nagy erdő régiókkal és részletességi szintekkel** · `m7-02c-forest-detail`
-  - A játék talaja 20 × 20 m, a régi kert és a 2 × 2 m-es erdő a közepén. Felfedezetlen: egyszerű erdő sötét fátyol alatt; most látott: teljes részlet, fű, élelem, rovarok; régen látott: vékony fátyol, közepes részlet fű nélkül. A felderítők kijutnak az erdőbe (az M7-02a-ban a járőrút még a régi, [ADR-0089](adr/0089-a-nagy-erdo-a-modellben.md)). A felületen „kert” helyett mindenhol „erdő” (az időszavakban is), egy rövid hír mutatja be a régi játékosoknak (migráció, golden save).
-  - Kipróbálás: az új játék erdeje sötét, a felderítők útján részletes lesz, és ahonnan elmentek, idővel vékony fátyol ül vissza; gyengébb gépen is kb. 60 fps.
+- [x] **M7-02c1 A 20 m-es erdő a játékban** · `m7-02c-forest-detail` ([ADR-0096](adr/0096-a-20-meteres-erdo-a-jatekban.md))
+  - A 2 m-es erdő körül 20 × 20 m-es erdő áll, a seedből rakva, enyhén hullámos talajon, egyelőre egészen felfedezetlenül: sötét talaj, nagy fák és rönkök. A kamera az egész fölé kihúzható.
+  - Kipróbálás: egy játékban görgővel kihúzod a kamerát, és a 2 m-es erdő körül ott a sötét nagy erdő, a sövény a szélén túl.
+  - A tulajdonos döntései (2026-12-18): három PR; élelem és rovar a bejárt rész körül, kb. 1 m-es sávban; a felderítők hatótávja a létszámmal nő (kb. 1,5 → 5 m), a Messzebb felderítés tovább növeli; a régi mentés bejárt 2 m-es erdeje régen látott, a többi sötét; enyhén hullámos talaj; a közép 2 m mindig részletes; egy régió 5 kerti perc után szabadul fel.
+  - **Eredmény** ([ADR-0096](adr/0096-a-20-meteres-erdo-a-jatekban.md)):
+    - `BigForest` és `BIG_FOREST` a modellben (`FOREST.outer`), a hullámos talaj;
+    - `farForestMesh` és `forestViews` a nézetben;
+    - a hátsó vágósík és a köd követi a kamerát;
+    - a séma nem változott.
+- [ ] **M7-02c2 Kijutás az erdőbe** · `m7-02c2-forest-regions`
+  - 50 cm-es régiók: az 5 mm-es rács a hangyák körül töltődik be, és 5 kerti perccel az utolsó hangya után szabadul fel. Másutt 10 cm-es durva rács szolgálja az útkeresést, a látást és a nedvességet. A felderítők kijutnak az erdőbe, a hatótávjuk a létszámmal nő. Élelem és rovar a bejárt rész körül, kb. 1 m-es sávban. A régiók bejárása tömör mentésbe kerül (migráció, golden save; a régi bejárt 2 m-es erdő régen látott).
+  - Kipróbálás: egy nagy kolónia felderítői kijutnak a 2 m-es erdőből, és a mentés újratöltése után is tudják, hol jártak.
+- [ ] **M7-02c3 Részletességi szintek és átnevezés** · `m7-02c3-forest-levels`
+  - Felfedezetlen: egyszerű erdő sötét fátyol alatt. Most látott: teljes részlet, fű, élelem, rovarok. Régen látott: vékony fátyol, közepes részlet, fű nélkül. A felületen „kert” helyett mindenhol „erdő” (az időszavakban is), és egy rövid hír bemutatja a régi játékosoknak.
+  - Kipróbálás: a felderítők útján részletes lesz az erdő, és ahonnan elmentek, idővel vékony fátyol ül vissza; gyengébb gépen is kb. 60 fps.
 - [ ] **M7-02d Pásztázás és minitérkép** · `m7-02d-pan-minimap`
   - A kamera egérhúzással, WASD-vel és nyilakkal csúszik az egész erdő fölött; áttekintő minitérkép a sarokban a felfedezett részekkel, a kolóniával és a csapatokkal, kattintásra odaugrik.
   - Kipróbálás: a minitérképen a távoli felderítőre kattintasz, és a kamera odaugrik; WASD-vel visszacsúszol a bolyhoz.

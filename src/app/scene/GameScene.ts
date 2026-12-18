@@ -268,7 +268,7 @@ export class GameScene {
       this.#sync();
     }
     if (garden) {
-      this.#light.fadeHaze(dt);
+      this.#light.fadeHaze(dt, this.#gardenRig.pose.distance);
       this.#garden.update(dt, this.root.camera);
     }
     this.#light.update(dt);

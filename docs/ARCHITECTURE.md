@@ -904,6 +904,7 @@ interface Habitat {
 | --- | --- |
 | Kertfolt | kb. 500 × 500 mm; a felszíni navigációs rács 5 mm-es, 100 × 100 cella ([ADR-0015](adr/0015-voxel-halo-es-navigacio.md)) |
 | Erdő (az M7-02-tól) | 2000 × 2000 mm, a kertfolt a közepén tisztás; 5 mm-es rácson 400 × 400 cella. Az elrendezést a `ForestLayout` rakja ki a `FOREST` tervrajz seedjéből; a távolságmező lusta (csak addig terjed, ameddig kérdezik); a kupac változásakor csak a változott talajsáv íródik újra; a régiók és a részletességi szintek az M7-02c-ben ([ADR-0088](adr/0088-nagy-erdo.md), [ADR-0089](adr/0089-a-nagy-erdo-a-modellben.md), [ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md)) |
+| Nagy erdő (az M7-02c1-től) | 20 000 × 20 000 mm a 2 m-es erdő körül: a `BigForest` a `BIG_FOREST` seedjéből rakja ki, enyhén hullámos talajon. Egyelőre csak a nézet olvassa, felfedezetlenül; a régiók (50 cm), a durva rács (10 cm) és a tömör mentés az M7-02c2-ben ([ADR-0095](adr/0095-20-meteres-erdo-merese.md), [ADR-0096](adr/0096-a-20-meteres-erdo-a-jatekban.md)) |
 | Voxel | 2 mm (paraméter, nem beégetett állandó) |
 | Fészekszelet | 150 × 100 × 6 voxel = 300 mm széles, 200 mm mély, 12 mm vastag; rögzítve ([ADR-0015](adr/0015-voxel-halo-es-navigacio.md)) |
 | Chunk | 32 × 32 × 6 voxel, a szeletben 20; a hálózó minden oldalon 3 voxellel kitöltött, 38 × 38 × 12-es ablakot kap (a simítás és a varratok miatt) |

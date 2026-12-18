@@ -1,10 +1,10 @@
 import { SeededRng } from '@domain/core/SeededRng';
 import { DistanceField } from '@domain/nav/DistanceField';
 import type { NavGraph } from '@domain/nav/NavGraph';
+import type { BigForest } from '@domain/world/BigForest';
 import { type GroundObstacle, SurfaceNav } from '@domain/world/SurfaceNav';
 import { SurfaceTerrain } from '@domain/world/SurfaceTerrain';
 import { type SaveGrids, saveGridsFor } from '../forestSave';
-import type { BigForestLayout } from './bigForestLayout';
 import { DETAIL_NOW, DETAIL_PAST, DetailMap, REGION_SIZES_MM } from './detailMap';
 
 /** The coarse grids measured (mm) beyond the loaded regions (ADR-0090). */
@@ -56,10 +56,10 @@ export interface BigForestBench {
 }
 
 /** Measures the coarse grids, the regions by size and the save (M7-02b). */
-export function benchBigForest(layout: BigForestLayout, seed: number): BigForestBench {
+export function benchBigForest(forest: BigForest, seed: number): BigForestBench {
   return {
-    coarse: COARSE_CELLS_MM.map((cellMm) => benchCoarse(layout.halfMm, cellMm)),
-    regions: REGION_SIZES_MM.map((regionMm) => benchRegions(layout, regionMm, seed)),
+    coarse: COARSE_CELLS_MM.map((cellMm) => benchCoarse(forest.halfMm, cellMm)),
+    regions: REGION_SIZES_MM.map((regionMm) => benchRegions(forest, regionMm, seed)),
   };
 }
 
@@ -95,8 +95,8 @@ function benchCoarse(halfMm: number, cellMm: number): CoarseBench {
   };
 }
 
-function benchRegions(layout: BigForestLayout, regionMm: number, seed: number): RegionBench {
-  const map = new DetailMap(layout.halfMm, layout.innerHalfMm, regionMm);
+function benchRegions(forest: BigForest, regionMm: number, seed: number): RegionBench {
+  const map = new DetailMap(forest.halfMm, forest.innerHalfMm, regionMm);
   const loaded = map.count(DETAIL_PAST) + map.count(DETAIL_NOW);
   const cellsPerRegion = (regionMm / FINE_CELL_MM) ** 2;
   let loadMs = 0;
@@ -106,7 +106,7 @@ function benchRegions(layout: BigForestLayout, regionMm: number, seed: number): 
     const cx = -2_500 + s * 1_000;
     const cz = 1_500;
     const t0 = performance.now();
-    const nav = flatNav(regionMm, FINE_CELL_MM, obstaclesIn(layout, cx, cz, regionMm / 2));
+    const nav = flatNav(regionMm, FINE_CELL_MM, obstaclesIn(forest, cx, cz, regionMm / 2));
     const t1 = performance.now();
     const field = new DistanceField(nav.cellCount);
     field.reset(nav, nav.nearestWalkable(0, 0, 8));
@@ -140,7 +140,8 @@ function flatNav(
 }
 
 /** What stands within `half` of (cx, cz), moved to the region's own origin. */
-function obstaclesIn(layout: BigForestLayout, cx: number, cz: number, half: number) {
+function obstaclesIn(forest: BigForest, cx: number, cz: number, half: number) {
+  const { layout } = forest;
   const out: GroundObstacle[] = [];
   const add = (x: number, z: number, radius: number) => {
     if (Math.abs(x - cx) < half + radius && Math.abs(z - cz) < half + radius) {

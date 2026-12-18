@@ -99,6 +99,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0093](0093-erdei-termesek-a-termo-noveny-alatt.md) | Kilenc erdei termés (bogyók, vadalma és vadkörte, makk, mogyoró) a termő növény alatt, fajonkénti évszakkal, rothadással; napos termő növények a tisztáson; az almaszelet és a keksz eltűnik | Elfogadva |
 | [0094](0094-fejlesztesi-fa.md) | Fejlesztési fa: 27 fejlesztés öt ágban, 1–3 szinttel; a pont az ár (1 / 2 / 4), többlet és munka 1× / 2× / 4×; a 3. szint az M5-05-ig zárva; 48-as séma | Elfogadva |
 | [0095](0095-20-meteres-erdo-merese.md) | A 20 × 20 m-es erdő mérése: a méret marad, 50 cm-es régiók, 10 cm-es durva rács, 5 mm-es rács csak a most látott régiókban, tömör mentés | Elfogadva |
+| [0096](0096-a-20-meteres-erdo-a-jatekban.md) | A 20 m-es erdő a játékban, három lépésben: előbb látható (c1), aztán kijutás régiókkal és tömör mentéssel (c2), végül szintek és átnevezés (c3) | Elfogadva |
 
 ## Sablon
 

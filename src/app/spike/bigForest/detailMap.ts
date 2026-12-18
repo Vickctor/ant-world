@@ -1,10 +1,14 @@
 import { SeededRng } from '@domain/core/SeededRng';
 
-/** The three detail levels of the big forest (ADR-0090). */
-export const DETAIL_UNSEEN = 0;
-export const DETAIL_PAST = 1;
-export const DETAIL_NOW = 2;
-export type DetailLevel = typeof DETAIL_UNSEEN | typeof DETAIL_PAST | typeof DETAIL_NOW;
+import {
+  DETAIL_NOW,
+  DETAIL_PAST,
+  DETAIL_UNSEEN,
+  type DetailLevel,
+  type DetailLevels,
+} from '../../scene/forest/farForestMesh';
+
+export { DETAIL_NOW, DETAIL_PAST, DETAIL_UNSEEN };
 
 export const REGION_SIZES_MM = [250, 500, 1_000] as const;
 export type RegionSizeMm = (typeof REGION_SIZES_MM)[number];
@@ -23,7 +27,7 @@ const PATHS_SEED = 0x9a7e5;
  * fine 2 × 2 m forest lies (the ants are there), seen long ago in the explored circle and
  * along the paths, unseen elsewhere. A region takes the level of its centre.
  */
-export class DetailMap {
+export class DetailMap implements DetailLevels {
   readonly regionMm: number;
   readonly side: number;
   readonly levels: Uint8Array;

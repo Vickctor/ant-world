@@ -45,10 +45,9 @@ export function gardenAim(ground: GardenGround): LightingAim {
 /** The garden's camera, starting over the patch's middle, half way to the entrance. */
 export function gardenCameraRig(ground: GardenGround): GardenCameraRig {
   const { sizeMm, entrance } = ground.blueprint;
-  const maxDistanceMm = Math.max(
-    GARDEN_MAX_DISTANCE_MM,
-    (sizeMm / 2) * GARDEN_MAX_DISTANCE_PER_HALF,
-  );
+  // Out over the whole 20 m forest where there is one (M7-02c).
+  const reachMm = ground.outer?.halfMm ?? sizeMm / 2;
+  const maxDistanceMm = Math.max(GARDEN_MAX_DISTANCE_MM, reachMm * GARDEN_MAX_DISTANCE_PER_HALF);
   return new GardenCameraRig(
     { halfMm: sizeMm / 2, maxDistanceMm, ...GARDEN_LIMITS },
     (x, z) => ground.terrain.heightAt(x, z),

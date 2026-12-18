@@ -1,4 +1,3 @@
-import { layoutBigForest } from '@app/spike/bigForest/bigForestLayout';
 import {
   DETAIL_NOW,
   DETAIL_PAST,
@@ -35,18 +34,5 @@ describe('DetailMap (M7-02b)', () => {
       }
     }
     expect(far).toBeGreaterThan(20);
-  });
-});
-
-describe('layoutBigForest (M7-02b)', () => {
-  it('fills the 20 m forest from a fixed seed, leaving the fine middle to the 2 m forest', () => {
-    const a = layoutBigForest(1_000);
-    const b = layoutBigForest(1_000);
-    expect(a.trees).toEqual(b.trees);
-    expect(a.trees.length).toBe(Math.round(0.12 * 396));
-    for (const thing of [...a.trees, ...a.bushes, ...a.stones]) {
-      expect(Math.max(Math.abs(thing.x), Math.abs(thing.z))).toBeGreaterThanOrEqual(1_000);
-      expect(Math.max(Math.abs(thing.x), Math.abs(thing.z))).toBeLessThanOrEqual(10_000);
-    }
   });
 });

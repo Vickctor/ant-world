@@ -1,6 +1,7 @@
 import { SampleWindow } from '@application/loop/SampleWindow';
 import { PresenterScheduler } from '@application/presenters/PresenterScheduler';
 import { SoilMeshSync } from '@application/soil/SoilMeshSync';
+import { BIG_FOREST } from '@content/blueprints/bigForest';
 import { FOREST } from '@content/blueprints/forest';
 import { GARDEN_PATCH } from '@content/blueprints/gardenPatch';
 import { NEST_SLICE } from '@content/blueprints/nestSlice';
@@ -9,6 +10,7 @@ import { SeededRng } from '@domain/core/SeededRng';
 import { DistanceField } from '@domain/nav/DistanceField';
 import type { NavGraph } from '@domain/nav/NavGraph';
 import { ChunkLayout } from '@domain/soil/ChunkLayout';
+import { BigForest as ForestWorld } from '@domain/world/BigForest';
 import { GardenGround } from '@domain/world/GardenGround';
 import { REGION_NEST, REGION_SURFACE } from '@domain/world/Region';
 import { BrowserWallClock } from '@infrastructure/time/BrowserWallClock';
@@ -18,13 +20,8 @@ import { GpuTimer } from '@view3d/gfx/GpuTimer';
 import { NullPostPipeline, type PostPipeline } from '@view3d/gfx/PostPipeline';
 import { RendererFactory } from '@view3d/gfx/RendererFactory';
 import type { WebGPURenderer } from '@view3d/gfx/three';
+import { type BigForestMeshes, buildBigForest } from '../scene/forest/farForestMesh';
 import { type BigForestBench, benchBigForest } from './bigForest/bigForestBench';
-import {
-  BIG_FOREST_HALF_MM,
-  type BigForestLayout,
-  layoutBigForest,
-} from './bigForest/bigForestLayout';
-import { type BigForestMeshes, buildBigForest } from './bigForest/bigForestMesh';
 import { DetailMap } from './bigForest/detailMap';
 import { type SaveGrids, saveGridsFor } from './forestSave';
 import { buildGardenProps } from './gardenProps';
@@ -275,7 +272,7 @@ export class SpikeSession implements SpikeLiveInfo {
       groundMm: this.options.sizeCm * 10,
       saveGrids: saveGridsFor(this.options.sizeCm * 5, new SeededRng(this.options.seed)),
       heapMb: heapMb(),
-      bigForest: this.#far ? benchBigForest(this.#far.layout, this.options.seed) : null,
+      bigForest: this.#far ? benchBigForest(this.#far.forest, this.options.seed) : null,
       farBuildMs: this.#far?.meshes.ms ?? null,
     };
   }
@@ -318,15 +315,14 @@ function heapMb(): number | null {
 }
 
 interface BigForest {
-  readonly layout: BigForestLayout;
+  readonly forest: ForestWorld;
   readonly meshes: BigForestMeshes;
 }
 
 /** The 20 m forest round the fine 2 m one (M7-02b), or null on a smaller ground. */
 function bigForestFor(options: GardenSpikeOptions): BigForest | null {
   if (options.sizeCm * 10 <= FOREST.sizeMm) return null;
-  const inner = FOREST.sizeMm / 2;
-  const layout = layoutBigForest(inner);
-  const map = new DetailMap(BIG_FOREST_HALF_MM, inner, options.regionMm);
-  return { layout, meshes: buildBigForest(layout, map) };
+  const forest = new ForestWorld(BIG_FOREST);
+  const map = new DetailMap(forest.halfMm, forest.innerHalfMm, options.regionMm);
+  return { forest, meshes: buildBigForest(forest, map) };
 }
