@@ -29,7 +29,7 @@ import type { DiggingAnswers } from './queries/DiggingAnswers';
 import { GaugeAnswers } from './queries/gaugeAnswers';
 import { colonyLife, StampAnswers } from './queries/journalAnswers';
 import { JournalTaskAnswers } from './queries/journalTaskAnswers';
-import { aphidsInfo, barnInfo, laborInfo } from './queries/laborAnswers';
+import { barnInfo, laborInfo } from './queries/laborAnswers';
 import type { MoundAnswers } from './queries/MoundAnswers';
 import type { ObservationDay } from './queries/observationAnswers';
 import { FavouriteAnswers, queenInfo } from './queries/queenAnswers';
@@ -209,9 +209,7 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
       case 'Sight':
         return this.#sight.info(query.type, sim);
       case 'Aphids':
-        return sim.aphids
-          ? aphidsInfo(sim.aphids, this.#aphidSeats, barnInfo(sim.colony, this.#barnLumps))
-          : null;
+        return this.#sight.aphids(sim, this.#aphidSeats, barnInfo(sim.colony, this.#barnLumps));
       case 'Labor':
         return this.#labor ? laborInfo(this.#labor, sim.food) : null;
       case 'Directives':

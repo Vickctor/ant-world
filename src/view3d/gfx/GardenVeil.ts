@@ -2,20 +2,23 @@ import { luminance, mix, texture, vec2, vec3 } from 'three/tsl';
 import type { DataTexture, Node } from 'three/webgpu';
 import { createMoistureTexture, writeMoisture } from './moistureTexture';
 
-/** Where no ant walked for long the ground keeps this much less of its own colour… */
-const VEIL = 0.34;
+/**
+ * Where no ant is in sight the ground keeps this much less of its own colour (M5-02b,
+ * ADR-0086: a little more than the MS-04 veil's 0.34)…
+ */
+const VEIL = 0.45;
 /** …and turns this way: paler and a little greyer, so the terrain still shows through. */
 const PALE = [0.6, 0.57, 0.47] as const;
 const PALE_SHARE = 0.6;
 
-/** The ground's squares, 1 walked lately … 0 not for long, and the version they came with. */
+/** The ground's squares, 1 in sight … 0 not, never walked or left a while ago, and their version. */
 export interface VeilField {
   readonly version: number;
   readonly clear: Float32Array;
 }
 
 /**
- * The faint veil over the garden where no ant walked lately (MS-04, ADR-0069): a small, smoothed
+ * The faint veil over the garden where no ant is in sight (MS-04, ADR-0069; M5-02b): a small, smoothed
  * texture over the patch, which the ground and the grass share. Off the patch its edge goes on.
  */
 export class GardenVeil {

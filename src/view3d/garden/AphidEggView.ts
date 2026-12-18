@@ -48,7 +48,7 @@ export class AphidEggView {
     this.#version = version;
     let n = 0;
     for (const colony of aphids?.colonies ?? []) {
-      if (!colony.known) continue;
+      if (!colony.known || !colony.seen) continue;
       const seats = Math.floor(colony.seats.length / APHID_SEAT_FLOATS);
       for (let k = 0; k < Math.min(colony.eggs, seats) && n < MAX_EGGS; k++, n++) {
         this.#place(n, colony.seats, k);

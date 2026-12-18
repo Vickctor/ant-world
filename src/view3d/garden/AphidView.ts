@@ -84,9 +84,12 @@ export class AphidView {
   }
 }
 
-/** The colonies the ants have found (MS-04); the others are there, but nobody has seen them. */
+/**
+ * The colonies the ants have found (MS-04) on plants in sight (M5-02b); the others are there,
+ * but nobody sees them now.
+ */
 function shownColonies(info: AphidsInfo | null): readonly AphidColonyInfo[] {
-  return info?.colonies.filter((colony) => colony.known) ?? [];
+  return info?.colonies.filter((colony) => colony.known && colony.seen) ?? [];
 }
 
 /** One copy of `source` per seated aphid, turned and moved to its seat. */

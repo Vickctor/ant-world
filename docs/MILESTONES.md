@@ -16,7 +16,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 
 ## Hol tartunk
 
-**75 lépés kész a 104-ből, 29 van hátra az MVP-ig.** A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
+**76 lépés kész a 105-ből, 29 van hátra az MVP-ig.** A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
 
 | Mérföldkő | Kész | Hátra | Állapot |
 | --- | --- | --- | --- |
@@ -26,7 +26,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 | [M3 Ásó kolónia](#m3--ásó-kolónia) | 9 | 0 | kész |
 | [MS Stratégia](#ms--stratégia) | 16 | 0 | lezárva; a többi lépése az M5–M11-be került |
 | [M4 Évszakok és alapítás](#m4--évszakok-és-alapítás) | 4 | 0 | lezárva; a többi lépése az M10–M11-be került |
-| [M5 Élő kert](#m5--élő-kert) | 2 | 1 | **folyamatban** |
+| [M5 Élő kert](#m5--élő-kert) | 3 | 1 | **folyamatban** |
 | [M6 A nászrepülés](#m6--a-nászrepülés) | 0 | 2 | |
 | [M7 Nagyobb világ](#m7--nagyobb-világ) | 0 | 5 | |
 | [M8 Építkezés](#m8--építkezés) | 0 | 4 | |
@@ -40,7 +40,7 @@ A tulajdonos döntése (2026-12-17, [ADR-0083](adr/0083-hullamok-elobb-latvany-e
 
 | Mérföldkő | Lépések | Mit ad a játékhoz |
 | --- | --- | --- |
-| M5 Élő kert | M5-01 – M5-03 | zene, kerti és eseményhangok, mikroanimációk, nagy események a kert-mesélővel |
+| M5 Élő kert | M5-01 – M5-03 | zene, kerti és eseményhangok, mikroanimációk, hadiköd, nagy események a kert-mesélővel |
 | M6 A nászrepülés | M6-01, M6-02 | szárnyasok nevelése, nyári nászrepülés csillagokkal: a játék célja |
 | M7 Nagyobb világ | M7-01 – M7-05 | mérés, nagyobb kertfolt, hálószövő pók, kertrészek |
 | M8 Építkezés | M8-01 – M8-04 | nagy dolgozók, fedett út, sánc és raktár, második bejárat |
@@ -688,7 +688,7 @@ A sorrend 2026-12-16-án változott ([ADR-0063](adr/0063-gyulekezo-a-szabad-hang
   - A terep látszik, de az élelem csak akkor, ha egy kereső hangya meglátta; a fészek 10 cm-es körében a munka nélküli gyűjtők is keresnek, azon túl csak felderítők. Az élő rovart bármelyik kint járó hangya észreveszi. A látottak mentettek. A felderítés aránya (már van a csúszkán) valódi döntés lesz; az ismeretlen területet halvány jelölés mutatja.
   - Távolléti pár: a megtalálás esélye a felderítők számából (szabály).
   - Kipróbálás: nullára veszed a felderítést, és a fészektől 10 cm-nél messzebb nem jelenik meg új élelem; megemeled, és sorra előkerülnek.
-  - Eredmény ([ADR-0069](adr/0069-felderites-es-rejtett-elelem.md)): `GardenSight`, `SightSystem`, `TASK_SEARCH`, `SightAnswers`, `GardenVeil`; halvány fátyol a rég nem járt terepen; „Minden látszik” debug gomb; séma 36.
+  - Eredmény ([ADR-0069](adr/0069-felderites-es-rejtett-elelem.md)): `GardenSight`, `SightSystem`, `TASK_SEARCH`, `SightAnswers`, `GardenVeil`; halvány fátyol a rég nem járt terepen; „Minden látszik” debug gomb; séma 36. Az M5-02b ([ADR-0086](adr/0086-hadikod.md)) óta a halvány köd alatt a dinamikus dolgok nem látszanak.
 - [x] **MS-06 Feromonút** · `ms-06-trails`
   - A felszínre húzással rajzolt út: a rajta járó hangya gyorsabb, és ezt az utat választja. Használat nélkül halványul, az eső elmossa; az erőssége látszik.
   - Távolléti pár: az út az útidőt rövidíti, amíg él.
@@ -753,6 +753,11 @@ A hullám-átrendezés ([ADR-0083](adr/0083-hullamok-elobb-latvany-es-jatekelmen
   - Kipróbálás: megjelölsz egy kamrát, és amikor elkészül, porfelhő és hang jelzi; egy fejő hangyánál megcsillan a csepp.
   - A tulajdonos döntései (2026-12-18): mind a hét (csepp, villanás, porfelhő, felragyogó út, bélyegnyomás, csillanás a talált élelemnél, „Kevesebb mozgás” kapcsoló); új hang nincs, az M5-01 siker- és veszélyhangja marad; finom erősség.
   - **Eredmény** ([ADR-0085](adr/0085-finom-visszajelzesek.md)): `SparkleView` és `sparkLook` (`view3d/fx`); `FeedbackFeed`, `FeedbackFx` és `feedbackPlaces` (`app/scene`); a `DigMarkDone` a jelölés közepével; bélyegnyomás a napló új bélyegein; `DeviceSettings.calmMotion` és `MotionMark`.
+- [x] **M5-02b Hadiköd** · `m5-02b-fog`
+  - Beszúrt lépés a tulajdonos kérésére, az Age of Empires mintájára: ahol most nem jár hangya, halvány köd ül, alatta a statikus dolgok látszanak, a dinamikusak nem.
+  - Kipróbálás: a bejárattól messze dobott élelem és hívott rovar csak akkor látszik, ha hangya jár ott; ahonnan elmentek, 5 kerti perc után visszaül a köd.
+  - A tulajdonos döntései (2026-12-18): halvány köd kb. 5 kerti perc után, a mostaninál kicsit erősebben; statikus dolgok látszanak, dinamikusak nem; a kolónia az élelemről továbbra is csak felderítőtől tud; 10 cm-es kezdőkör; vakon is adható parancs. A vastag felhő elkészült, de lassú volt, ezért egyelőre kimaradt.
+  - **Eredmény** ([ADR-0086](adr/0086-hadikod.md)): `GardenSight.explored`, `inSight`, `squareAt`; `SightInfo.explored`, `AphidColonyInfo.seen`; erősebb `GardenVeil`; a pók sem látszik kivétel nélkül; a hívott rovart a kolónia látja. Séma nem változott.
 - [ ] **M5-03 Nagy események** · `m5-03-events` (korábban MS-23)
   - Ritka, nagy tétű kerti események közös kerete: előjel, lassítás 1×-re, döntés, következmény a krónikában. Az első kettő: felhőszakadás (elönti a bejáratot) és nagy lakoma (lehullott gyümölcs, amire a pók is jön).
   - Kert-mesélő ([ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md)): a rossz események esélye az évszakhoz, a nehézséghez és a kolónia állapotához igazodik; gyenge kolóniára nem jön kettő egyszerre, és közöttük szünet van. Gyerekmódban soha nem jön két rossz esemény egymás után (teszt).
