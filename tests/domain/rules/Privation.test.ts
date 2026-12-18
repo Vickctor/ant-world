@@ -462,6 +462,15 @@ describe('Privation: the hungry workers eat the young', () => {
     expect(Math.abs(100 - eggs(colony) - taken(100, broodMeal.shareADay, 10))).toBeLessThan(1.5);
   });
 
+  it('eats fewer of them with the queen’s trophic eggs (M5-04)', () => {
+    const { colony, context } = withYoung([[STAGE_EGG, 100, 0]]);
+    colony.projects.start('trophicEggs');
+    colony.projects.advance(1);
+    pass(context, 1, 24);
+    const spared = taken(100, broodMeal.shareADay, 1) * (1 - 0.3);
+    expect(Math.abs(100 - eggs(colony) - spared)).toBeLessThan(1);
+  });
+
   it('eats at least the balance’s minimum a day while any are left', () => {
     const few = 3 * broodMeal.minADay;
     const { colony, context } = withYoung([[STAGE_EGG, few, 0]]);

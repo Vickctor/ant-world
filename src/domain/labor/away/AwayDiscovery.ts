@@ -1,5 +1,7 @@
 import type { EventSink } from '../../core/DomainEvent';
 import { mix32 } from '../../core/hash';
+import type { ColonyProjects } from '../../projects/ColonyProjects';
+import { searchMm } from '../../projects/upgradeEffects';
 import type { AphidColonies } from '../../world/AphidColony';
 import type { MarkRegistry } from '../../world/MarkRegistry';
 import type { SurfaceFood } from '../../world/SurfaceFood';
@@ -33,6 +35,8 @@ export interface Searching {
 
 /** What the scouts look through and post their news on. */
 export interface DiscoveryWorld {
+  /** Its upgrades: wider scouting sends the idle gatherers farther (M5-04). */
+  readonly colony?: { readonly projects: ColonyProjects } | null;
   readonly food: SurfaceFood;
   readonly aphids: AphidColonies | null;
   readonly marks: MarkRegistry | null;
@@ -74,6 +78,7 @@ export class AwayDiscovery {
   /** The step's search (ms × √ants) far from the nest and near it. */
   #far = 0;
   #near = 0;
+  #nearMm = 0;
   /** When in the last step each plant's aphids were found; 0: known before it. */
   readonly #plantFoundAt: Float64Array;
 
@@ -129,6 +134,7 @@ export class AwayDiscovery {
     this.#plantFoundAt.fill(0);
     this.#far = dtMs * Math.sqrt(scouts);
     this.#near = dtMs * Math.sqrt(scouts + searchers);
+    this.#nearMm = searchMm(world.colony?.projects, this.#balance.nearMm);
     if (!(this.#near > 0)) return;
     this.#searchFood(world);
     this.#searchAphids(world);
@@ -189,7 +195,7 @@ export class AwayDiscovery {
   /** The search the place `at` got in this step: more near the nest, and in a gather mark. */
   #searched(at: PlantSpot, marks: MarkRegistry | null): number {
     const d = Math.hypot(at.x - this.#entrance.x, at.z - this.#entrance.z);
-    const search = d <= this.#balance.nearMm ? this.#near : this.#far;
+    const search = d <= this.#nearMm ? this.#near : this.#far;
     return marks?.covers('gather', at.x, at.z) ? search * this.#balance.gatherBoost : search;
   }
 

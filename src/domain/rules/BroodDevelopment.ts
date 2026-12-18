@@ -5,6 +5,7 @@ import type { Resource } from '../colony/Stores';
 import { type BioMs, MS_PER_DAY, mg } from '../core/units';
 import type { SunChamber } from '../nest/SunChamber';
 import { atLevel } from '../projects/Upgrade';
+import { broodGrowthFactor } from '../projects/upgradeEffects';
 import type { SpeciesProfile } from '../species/SpeciesProfile';
 import { chamberTemperature } from './chamberTemperature';
 import type { Rule, RuleContext } from './Rule';
@@ -45,6 +46,7 @@ export class BroodDevelopment implements Rule {
   #zoneMoisture: Float64Array | null = null;
   /** The run's context, for the chambers' warmth. */
   #context: RuleContext | null = null;
+  #growth = 1;
 
   constructor(
     hatchery: Hatchery,
@@ -63,6 +65,8 @@ export class BroodDevelopment implements Rule {
     const days = dtBio / MS_PER_DAY;
     this.#context = context;
     this.#zoneMoisture = climate?.zoneMoisture ?? null;
+    // Carried where it is warmest, the young grow faster (M5-04, brood carrying).
+    this.#growth = broodGrowthFactor(colony.projects);
     const warmth = this.#warmthOf(colony.queen?.chamber ?? 0);
     this.report.warmth = warmth;
     this.report.fed = 1;
@@ -70,7 +74,7 @@ export class BroodDevelopment implements Rule {
     const fed = this.#feed(context, days, warmth);
     this.report.fed = fed;
     for (let k = 0; k < brood.size; ) {
-      if (!this.#grow(context, k, days, this.#warmthOf(brood.zoneAt(k)), fed)) k++;
+      if (!this.#grow(context, k, days, this.#warmthOf(brood.zoneAt(k)) * this.#growth, fed)) k++;
     }
   }
 
@@ -105,7 +109,7 @@ export class BroodDevelopment implements Rule {
           brood.stageAt(k),
           brood.progressAt(k),
           days,
-          this.#warmthOf(brood.zoneAt(k)),
+          this.#warmthOf(brood.zoneAt(k)) * this.#growth,
         );
     }
     let fed = 1;

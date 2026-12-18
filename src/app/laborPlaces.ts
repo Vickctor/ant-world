@@ -1,6 +1,7 @@
 import { BROOD_BALANCE } from '@content/balance/brood';
 import { COLONY_WANDER } from '@content/balance/colony';
 import { LABOR_BALANCE } from '@content/balance/labor';
+import { UPGRADE_BALANCE } from '@content/balance/upgrades';
 import type { Colony } from '@domain/colony/Colony';
 import type { Rng } from '@domain/core/Rng';
 import { SeededRng } from '@domain/core/SeededRng';
@@ -68,6 +69,14 @@ export function colonyPlaces(
   const patrol = ringGoals(surface, ex, ez, rng.fork('patrol'), waypoints, ring);
   const nearRing = [ring[0], nearMm] as const;
   const near = ringGoals(surface, ex, ez, rng.fork('near'), nearWaypoints, nearRing);
+  // Wider scouting's grounds (M5-04), each from its own stream.
+  const wider = UPGRADE_BALANCE.upgrades.widerScouting.searchMm.map((radiusMm, k) => {
+    const goals = ringGoals(surface, ex, ez, rng.fork(`near${k + 1}`), nearWaypoints, [
+      ring[0],
+      radiusMm,
+    ]);
+    return { x: ex, z: ez, radiusMm, cells: goals };
+  });
   return {
     home,
     store: storeSpots(nest, grid, zones, home),
@@ -75,6 +84,7 @@ export function colonyPlaces(
     queen: spotsOf(queen ? zones.find((z) => z.id === queen.chamber) : null),
     patrol,
     near: { x: ex, z: ez, radiusMm: nearMm, cells: near },
+    wider,
     leave: farthest(surface, patrol, ex, ez),
     plants,
     midden: middenPlaces(input.ground.blueprint.midden, surface),

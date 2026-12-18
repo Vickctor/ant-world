@@ -17,6 +17,8 @@ export function brainContext(input: ColonyLaborInput): BrainContext {
     rally: false,
     digging: false,
     rescuing: false,
+    hurry: 1,
+    alarmed: false,
     help: null,
     resting: false,
     pace: 1,

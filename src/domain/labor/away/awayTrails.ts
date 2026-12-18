@@ -21,7 +21,7 @@ export function layTrails({ trails, dtMs, pace, events }: AwayStep, mmPerS: numb
  * length, walked faster, and the rest from its end; `detour`: what the trips add to a straight
  * distance.
  */
-export function reachAlong(trail: Trail, spot: Spot, detour: number): number {
+export function reachAlong(trail: Trail, spot: Spot, detour: number, knowledge: number): number {
   const rest = Math.hypot(trail.endX - spot.x, trail.endZ - spot.z);
-  return trail.lengthMm / (trail.boost * detour) + rest;
+  return trail.lengthMm / (trail.boost(knowledge) * detour) + rest;
 }

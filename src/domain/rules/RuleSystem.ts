@@ -8,6 +8,7 @@ import type { Colony } from '../colony/Colony';
 import type { EventSink } from '../core/DomainEvent';
 import { type BioMs, bioMs } from '../core/units';
 import type { DifficultyPolicy } from '../difficulty/DifficultyPolicy';
+import { broodDryingFactor, coldSaving } from '../projects/upgradeEffects';
 import type { SimState } from '../sim/SimState';
 import type { SimSystem, SystemContext } from '../sim/SimSystem';
 import { ECONOMY_PERIOD_MS } from '../sim/timing';
@@ -122,7 +123,8 @@ export class RuleSystem implements SimSystem {
     let brood = 1;
     let store = 1;
     if (moisture && rules) {
-      brood = rules.nursery(moisture, colony.brood, colony.queen?.chamber ?? 0);
+      const drying = broodDryingFactor(colony.projects);
+      brood = rules.nursery(moisture, colony.brood, colony.queen?.chamber ?? 0, drying);
       store = rules.chamber(moisture, 'store');
       // A chamber dug (M3-02) is one zone more: rare, so the array grows then.
       if (climate.zoneMoisture.length !== rules.layout.zones.length) {
@@ -158,7 +160,9 @@ export class RuleSystem implements SimSystem {
   #appetite(colony: Colony, worldMs: number, kind: WeatherKind, events: EventSink): number {
     const warmth = this.#warmth;
     if (!warmth) return 1;
-    const appetite = appetiteAt(warmth.chambers.read(worldMs, kind).warmestC, warmth.cold);
+    const cold = appetiteAt(warmth.chambers.read(worldMs, kind).warmestC, warmth.cold);
+    // Winter fat: in the cold the ants burn less still (M5-04).
+    const appetite = cold < 1 ? cold * (1 - coldSaving(colony.projects)) : cold;
     const winter = warmth.winter;
     if (!winter) return appetite;
     winter.update(colony, events);

@@ -1,5 +1,6 @@
 import type { Colony } from '../colony/Colony';
 import type { DigPlan } from '../nest/DigPlan';
+import { gatherFactor } from '../projects/upgradeEffects';
 import type { SimState } from '../sim/SimState';
 import type { SimSystem, SystemContext } from '../sim/SimSystem';
 import { ECONOMY_PERIOD_MS, NPC_PERIOD_MS } from '../sim/timing';
@@ -82,6 +83,9 @@ export class NpcSystem implements SimSystem {
     ctx.digging = hasDigWork(state);
     // The young carried down to safety (MS-07b): the nest's workers carry them first.
     ctx.rescuing = state.temporary?.rescue != null;
+    // The alarm scent hurries a squad and those the alarm calls home (M5-04).
+    ctx.alarmed = state.clock.worldMs < (state.temporary?.alarmUntil ?? 0);
+    ctx.hurry = gatherFactor(colony.projects);
     // An urgent meter sends the reserve out for its work (M2-07f).
     ctx.help = helpOf(state.chronicle.gauges);
     ctx.outsideShare = day?.outsideShare ?? 1;

@@ -53,6 +53,15 @@ describe('Guards', () => {
     expect(guards.covers(-100, 0)).toBe(false);
   });
 
+  it('keep it off with fewer, brave guards (M5-04)', () => {
+    const { guards, stand } = setup();
+    stand(1, 1, 2, 3, 4, 5, 6);
+    expect(guards.strong).toBe(false);
+    guards.strongAt = 6;
+    expect(guards.strong).toBe(true);
+    expect(guards.covers(100, RULES.alertMm)).toBe(true);
+  });
+
   it('lose the dead, at their post or in a squad', () => {
     const { guards, squads, stand, form } = setup();
     stand(2, 1, 2, 3);

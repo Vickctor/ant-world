@@ -175,6 +175,7 @@ export function Levels({ node }: { node: UpgradeNode }) {
   return (
     <span
       className={styles.levels}
+      role="img"
       aria-label={t('upgrades.level', {
         level: formatInteger(node.level),
         levels: formatInteger(node.levels),

@@ -108,37 +108,38 @@ export class PostPresenter extends Presenter<PostsViewModel> {
     if (!info) return NOTHING;
     if (this.#news && this.#stale(this.#news.at)) this.#news = null;
     if (this.#rejected && this.#stale(this.#rejected.at)) this.#rejected = null;
-    const cards = info.posts.map((post) => this.#card(post));
+    const strongAt = info.strongAt > 0 ? info.strongAt : this.#rules.strong;
+    const cards = info.posts.map((post) => this.#card(post, strongAt));
     if (!sameCards(cards, this.#cards)) this.#cards = cards;
     return {
       available: true,
       posts: this.#cards,
       full: info.posts.filter(({ slot }) => slot > 0).length >= this.#rules.most,
       armed: this.#controller.armed,
-      strong: this.#rules.strong,
+      strong: strongAt,
       news: this.#news?.news ?? null,
       rejection: this.#rejected?.reason ?? null,
     };
   }
 
-  #card(post: PostInfo): PostCard {
+  #card(post: PostInfo, strongAt: number): PostCard {
     const { slot, guards, arrived, called } = post;
     return {
       slot,
       target: this.#targetOf(post),
-      state: this.#stateOf(post),
+      state: this.#stateOf(post, strongAt),
       guards,
       arrived,
       called,
     };
   }
 
-  #stateOf({ guards, called, arrived, rest, fighting }: PostInfo): PostState {
+  #stateOf({ guards, called, arrived, rest, fighting }: PostInfo, strongAt: number): PostState {
     if (guards === 0) return called > 0 ? 'away' : 'empty';
     if (fighting) return 'fighting';
     if (rest) return rest;
     if (arrived < guards) return 'going';
-    return guards >= this.#rules.strong ? 'strong' : 'weak';
+    return guards >= strongAt ? 'strong' : 'weak';
   }
 
   #targetOf({ slot, x, z }: PostInfo): PostTarget {

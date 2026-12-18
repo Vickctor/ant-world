@@ -56,6 +56,16 @@ describe('BroodDevelopment', () => {
     expect(colony.population.countBy('worker')).toBe(workers + 3);
   });
 
+  it('brings the eggs on faster when the nurses carry them where it is warmest (M5-04)', () => {
+    const { colony, context } = withEggs(3);
+    colony.projects.start('broodCarrying');
+    colony.projects.advance(1);
+    const rule = development();
+    // At 1.1 times the pace, the eggs are larvae a tenth before their usual days.
+    applyInSteps(rule, context, days((STAGES.egg / 1.1) * 1.01), 10);
+    expect(colony.brood.count(STAGE_LARVA)).toBe(3);
+  });
+
   it('gives every new worker an id, a name of its own and an event, born when it hatched', () => {
     const { colony, context } = withEggs(2);
     const before = new Set(colony.population.agents.map((ant) => ant.name));

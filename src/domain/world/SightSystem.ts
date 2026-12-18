@@ -1,6 +1,7 @@
 import { looksForFood } from '../labor/AntAgents';
 import type { Searching } from '../labor/away/AwayDiscovery';
 import type { AntsNear } from '../prey/AntsNear';
+import { searchMm } from '../projects/upgradeEffects';
 import type { SimState } from '../sim/SimState';
 import type { SimSystem, SystemContext } from '../sim/SimSystem';
 import { ECONOMY_PERIOD_MS } from '../sim/timing';
@@ -50,8 +51,10 @@ export class SightSystem implements SimSystem {
     if (!sight) return;
     const { entrance, balance } = this.#parts;
     if (!sight.begun) sight.begin(entrance.x, entrance.z, clock.worldMs);
-    if (dtSim > balance.awayStepMs) this.#passAway(sight, dtSim, clock.worldMs);
-    else this.#lookRound(state, sight, clock.worldMs);
+    if (dtSim > balance.awayStepMs) {
+      const nearMm = searchMm(state.colony?.projects, balance.nearMm);
+      this.#passAway(sight, dtSim, clock.worldMs, nearMm);
+    } else this.#lookRound(state, sight, clock.worldMs);
     // What the colony knows of, however it came to: the news is home, or a squad is at it.
     for (const job of state.labor?.jobs.jobs ?? []) {
       if (job.kind === 'haul') sight.seeFood(job.target);
@@ -93,11 +96,12 @@ export class SightSystem implements SimSystem {
     }
   }
 
-  #passAway(sight: GardenSight, dtMs: number, now: number): void {
+  /** `nearMm`: how far the idle gatherers search (M5-04, wider scouting). */
+  #passAway(sight: GardenSight, dtMs: number, now: number, nearMm: number): void {
     const { away } = this.#parts;
     const far = Math.sqrt(away.scouts);
     const near = Math.sqrt(away.scouts + away.searchers);
-    this.#passing ??= passing(sight, this.#parts);
+    if (this.#passing?.nearMm !== nearMm) this.#passing = passing(sight, this.#parts, nearMm);
     const { needs, isNear } = this.#passing;
     this.#search.near = near;
     this.#search.far = far;
@@ -106,6 +110,8 @@ export class SightSystem implements SimSystem {
 }
 
 interface Passing {
+  /** How far the idle gatherers search (mm). */
+  readonly nearMm: number;
   /** Whether the idle gatherers look there too. */
   readonly isNear: readonly boolean[];
   /** The mean search (ms × √ants) between two passings. */
@@ -113,9 +119,9 @@ interface Passing {
 }
 
 /** How often each square is passed, by how far its middle is from the entrance. */
-function passing(sight: GardenSight, { balance, entrance }: SightParts): Passing {
+function passing(sight: GardenSight, { balance, entrance }: SightParts, nearMm: number): Passing {
   const { side } = sight;
-  const { nearMs, nearMm, farMm, farPower } = balance;
+  const { nearMs, farMm, farPower } = balance;
   const away = Array.from({ length: side * side }, (_, k) =>
     Math.hypot(
       sight.middle(k % side) - entrance.x,
@@ -123,6 +129,7 @@ function passing(sight: GardenSight, { balance, entrance }: SightParts): Passing
     ),
   );
   return {
+    nearMm,
     isNear: away.map((d) => d <= nearMm),
     needs: Float64Array.from(away, (d) => nearMs * (1 + (d / farMm) ** farPower)),
   };

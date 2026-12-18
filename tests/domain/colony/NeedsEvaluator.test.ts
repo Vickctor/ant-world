@@ -182,4 +182,14 @@ describe('NeedsEvaluator and the dead (M2-03)', () => {
     expect(resting.level).toBeCloseTo(working.level, 9);
     expect(resting.bioDaysLeft).toBeGreaterThan(working.bioDaysLeft);
   });
+
+  it('keeps the nest cleaner with its waste in a chamber of its own (M5-04)', () => {
+    const colony = stocked(40);
+    const ants = colony.population.agents.length;
+    colony.waste.add(SCALE.cleanliness.dirtyMgPerAnt * ants * 0.6);
+    expect(evaluator.cleanlinessOf(colony)).toBeCloseTo(40, 9);
+    colony.projects.start('wasteChamber');
+    colony.projects.advance(1);
+    expect(evaluator.cleanlinessOf(colony)).toBeCloseTo(70, 9);
+  });
 });

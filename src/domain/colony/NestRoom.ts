@@ -20,25 +20,33 @@ export interface RoomBalance {
 export class NestRoom {
   readonly #grid: VoxelGrid | null;
   readonly #balance: RoomBalance;
+  readonly #roomy: () => number;
   #version = -1;
+  #factor = 1;
   #room = 0;
 
-  /** `grid` null: no nest (the measurement scene), the room is the game's limit. */
-  constructor(grid: VoxelGrid | null, balance: RoomBalance) {
+  /**
+   * `grid` null: no nest (the measurement scene), the room is the game's limit. `roomy`: how
+   * many times the room its chambers give (M5-04, roomier chambers), asked at each look.
+   */
+  constructor(grid: VoxelGrid | null, balance: RoomBalance, roomy: () => number = () => 1) {
     if (!(balance.cavityMm3PerAnt > 0) || !(balance.crowdingPower > 0)) {
       throw new RangeError('Bad room balance');
     }
     this.#grid = grid;
     this.#balance = balance;
+    this.#roomy = roomy;
   }
 
   /** How many grown ants the nest has room for. */
   get room(): number {
     const grid = this.#grid;
     if (!grid) return this.#balance.maxAnts;
-    if (grid.version !== this.#version) {
+    const factor = this.#roomy();
+    if (grid.version !== this.#version || factor !== this.#factor) {
       this.#version = grid.version;
-      const cavity = countCavities(grid) * grid.voxelMm ** 3;
+      this.#factor = factor;
+      const cavity = countCavities(grid) * grid.voxelMm ** 3 * factor;
       this.#room = Math.min(
         this.#balance.maxAnts,
         Math.floor(cavity / this.#balance.cavityMm3PerAnt),

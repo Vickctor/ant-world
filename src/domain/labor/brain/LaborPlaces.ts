@@ -48,6 +48,8 @@ export interface LaborPlaces {
   readonly patrol: readonly number[];
   /** Where the gatherers with nothing to do look (MS-04); without it, wherever scouts do. */
   readonly near?: NearGround;
+  /** The wider grounds they look in by wider scouting's levels (M5-04), the first level first. */
+  readonly wider?: readonly NearGround[];
   /**
    * Where an ant that leaves for good walks to (M2-03): the waypoints farthest from the nest;
    * without them any waypoint.

@@ -29,8 +29,13 @@
   flex: 0 1 34rem;
 }
 
+/* The upgrade tree's five columns need the whole dock: open, it lies over the other tabs. */
 .sheet[data-shown][data-width="tree"] {
-  flex: 0 1 58rem;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
 }
 
 .tab {

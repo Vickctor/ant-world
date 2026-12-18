@@ -89,6 +89,17 @@ describe('MoistureRules', () => {
     }
   });
 
+  it('lets the young feel less of their chamber’s dryness in a humid chamber (M5-04)', () => {
+    const rules = gameMoistureRules();
+    const moisture = rules.fresh();
+    hours(rules, moisture, 48, 'drought');
+    const young = { countIn: () => 0, siteOf: () => 1 };
+    const plain = rules.nursery(moisture, young, 1);
+    expect(plain).toBeLessThan(1);
+    const humid = rules.nursery(moisture, young, 1, 0.5);
+    expect(1 - humid).toBeCloseTo((1 - plain) * 0.5, 9);
+  });
+
   it('fits only fields of its own size', () => {
     const rules = gameMoistureRules();
     expect(rules.fits(rules.fresh())).toBe(true);

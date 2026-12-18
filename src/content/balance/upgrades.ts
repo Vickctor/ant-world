@@ -321,6 +321,8 @@ export const UPGRADE_BALANCE = {
       workerDays: 5,
       /** How much warmer the warmest chamber is in the cold, dug below the frost (°C, estimate). */
       warmerC: [2],
+      /** The cold it helps in: the warmest chamber below this (°C; where the ants winter). */
+      coldBelowC: 10,
     },
     wasteChamber: {
       branch: 'nest',

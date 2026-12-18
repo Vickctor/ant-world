@@ -61,6 +61,9 @@ export class DemandPlanner {
   readonly #room: StoreRoom | null;
   #stores: Stores | null = null;
   #recruit = 1;
+  /** How much more a crop and a bite hold by the upgrades (M5-04: full crop, cutting). */
+  #crop = 1;
+  #bite = 1;
 
   constructor(
     natures: Readonly<Record<FoodKind, FoodNature>>,
@@ -85,8 +88,11 @@ export class DemandPlanner {
    */
   lookAt(colony: Colony): void {
     this.#stores = colony.stores;
-    const level = colony.projects.level('strongRecruit');
-    this.#recruit = atLevel(UPGRADE_BALANCE.upgrades.strongRecruit.haulBoost, level, 1);
+    const { projects } = colony;
+    const { strongRecruit, fullCrop, cutting } = UPGRADE_BALANCE.upgrades;
+    this.#recruit = atLevel(strongRecruit.haulBoost, projects.level('strongRecruit'), 1);
+    this.#crop = 1 + atLevel(fullCrop.cropGain, projects.level('fullCrop'), 0);
+    this.#bite = 1 + atLevel(cutting.biteGain, projects.level('cutting'), 0);
   }
 
   /**
@@ -257,8 +263,17 @@ export class DemandPlanner {
 
   /** The mass one ant takes of `kind` in one go: a bite, or a crop full. */
   freshLoadMg(kind: FoodKind): number {
-    const { biteMg, cropMg } = this.#balance.carry;
-    return this.#natures[kind].carry === 'bite' ? biteMg : cropMg;
+    return this.#natures[kind].carry === 'bite' ? this.biteMg() : this.cropMg();
+  }
+
+  /** What a crop holds (mg), with the full crop upgrade (M5-04). */
+  cropMg(): number {
+    return this.#balance.carry.cropMg * this.#crop;
+  }
+
+  /** What a bite weighs (mg), with the cutting upgrade (M5-04). */
+  biteMg(): number {
+    return this.#balance.carry.biteMg * this.#bite;
   }
 
   carryOf(kind: FoodKind): CarryMode {

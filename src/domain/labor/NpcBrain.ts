@@ -4,6 +4,7 @@ import type { BroodChambers } from '../colony/BroodChambers';
 import type { Colony } from '../colony/Colony';
 import type { Rng } from '../core/Rng';
 import { mg } from '../core/units';
+import { trailKnowledge } from '../projects/upgradeEffects';
 import type { AphidMove } from '../world/AphidMove';
 import { REGION_NEST, type RegionId } from '../world/Region';
 import {
@@ -22,6 +23,7 @@ import {
   TASK_HAUL,
   TASK_NEST,
   TASK_NURSE,
+  TASK_RALLY,
   TASK_SCOUT,
   TASK_SEARCH,
   TASK_TEND,
@@ -334,7 +336,9 @@ export class NpcBrain {
     const speed = (moves.speed[i] ?? 0) * (outside ? ctx.outdoorPace : ctx.pace);
     const factor = loaded ? this.#kit.balance.carry.speedFactor : 1;
     const trail = this.#laying.under(i, ctx.trails);
-    const budget = speed * factor * (trail?.boost ?? 1) * (ctx.dtMs / 1_000);
+    const boost = trail ? trail.boost(trailKnowledge(ctx.colony.projects)) : 1;
+    const hurried = agents.task[i] === TASK_RALLY || (ctx.alarmed && outside);
+    const budget = speed * factor * boost * (hurried ? ctx.hurry : 1) * (ctx.dtMs / 1_000);
     const walked = this.#errand(step).walk(i, step, budget, ctx);
     if (trail && walked && carriedFood(agents.carryKind[i] ?? 0)) trail.tread(budget);
     return walked;

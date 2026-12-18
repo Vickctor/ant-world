@@ -26,8 +26,7 @@ export const HU_UPGRADES = {
     carrying: 'Földből épül: a tetvekhez járó hangyák viszik, fordulónként egy golyót.',
     digging: 'Az ásók ássák ki, a kijelölt kamrák után. Amíg nem játszol, az ásás áll.',
   },
-  level: '{level}. szint a {levels}-ból',
-  levelShort: '{level}/{levels}',
+  level: 'Szint: {level}/{levels}',
   nextLevel: 'A {level}. szint ára',
   rareLater: 'A {level}. szinthez ritka anyag is kell majd az erdőből; addig zárva.',
   state: {
@@ -218,8 +217,9 @@ export const HU_UPGRADES = {
     },
     humidChamber: {
       name: 'Párás fiókakamra',
-      short: 'A hangyák nedves földdel tartják párásan a fiókakamrát, így az lassabban szárad ki.',
-      more: 'A fiókáknak, főleg a petéknek és a bábok nedves levegő kell. A hangyák a fiókákat a fészek nedvesebb részére viszik, és a falakat nedves földdel rakják. A játékban a fiókakamra földje szintenként 25, majd 50%-kal lassabban szárad. A mértékek becslések.',
+      short:
+        'A hangyák nedves földdel tartják párásan a fiókakamrát, így a fiókák kevésbé érzik a szárazságot.',
+      more: 'A fiókáknak, főleg a petéknek és a lárváknak nedves levegő kell. A hangyák a fiókákat a fészek nedvesebb részére viszik, és a falakat nedves földdel rakják. A játékban a fiókák a kamrájuk szárazságának szintenként 25, majd 50%-kal kisebb részét érzik. A mértékek becslések.',
       source: 'Hölldobler, B. és Wilson, E. O. (1990): The Ants. Harvard University Press.',
     },
     roomierChambers: {

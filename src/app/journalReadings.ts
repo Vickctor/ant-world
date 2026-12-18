@@ -1,6 +1,7 @@
 import { MS_PER_DAY } from '@domain/core/units';
 import type { QueenAge } from '@domain/journal/ChronicleSystem';
 import type { GaugeReading } from '@domain/journal/GaugeSystem';
+import { broodDryingFactor } from '@domain/projects/upgradeEffects';
 import { ageFactor } from '@domain/rules/QueenLaying';
 import type { RestoredWorld } from './restoreWorld';
 
@@ -24,6 +25,8 @@ export function gaugeReading(world: RestoredWorld): GaugeReading {
     if (kind !== 'humidity') return needs.levelOf(colony, kind);
     const moisture = state.moisture;
     const home = colony.queen?.chamber ?? 0;
-    return needs.humidityOf(moisture ? moistureRules.nursery(moisture, colony.brood, home) : null);
+    if (!moisture) return needs.humidityOf(null);
+    const drying = broodDryingFactor(colony.projects);
+    return needs.humidityOf(moistureRules.nursery(moisture, colony.brood, home, drying));
   };
 }

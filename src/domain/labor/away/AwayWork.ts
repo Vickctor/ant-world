@@ -26,8 +26,10 @@ export interface WorkBalance {
    * while some are wanted (M2-08c, calibrated against the walking ants).
    */
   readonly carryAphidShare: number;
-  /** A full crop, the share of it a tender goes home with, and a cleaner's load (mg). */
-  readonly cropMg: number;
+  /**
+   * The share of a full crop (the planner's, with its upgrades) a tender goes home with, and a
+   * cleaner's load (mg).
+   */
   readonly cropFullShare: number;
   readonly cleanLoadMg: number;
   /** A round of tending, and how long a tender's trip goes on before it goes home anyway (ms). */
@@ -211,7 +213,7 @@ export class AwayWork {
     this.tenders[plant] = busy * b.tendStandShare;
     if (plant === APHID_SOURCE) this.#carryAphids(step, busy);
     const tripMs = this.#trips.tendMs(roster.reach(spot, step), step.outdoorPace);
-    const full = b.cropMg * b.cropFullShare;
+    const full = this.#planner.cropMg() * b.cropFullShare;
     const want = (busy * step.dtMs * b.efficiency.tendAphids * full) / tripMs;
     const fits = Math.min(want, this.#planner.honeydewRoomMg());
     const got = this.#ops.milkAphids(plant, fits, this.#load);

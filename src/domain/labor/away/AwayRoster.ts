@@ -1,3 +1,4 @@
+import { trailKnowledge } from '../../projects/upgradeEffects';
 import type { CrewPlan } from '../CrewPlan';
 import type { DemandPlanner } from '../DemandPlanner';
 import type { Job } from '../JobBoard';
@@ -80,7 +81,8 @@ export class AwayRoster {
   reach(spot: Spot, step: AwayStep): number {
     const straight = this.distance(spot);
     const trail = step.trails?.takenTo(spot.x, spot.z, straight);
-    return trail ? reachAlong(trail, spot, this.#balance.detour) : straight;
+    if (!trail) return straight;
+    return reachAlong(trail, spot, this.#balance.detour, trailKnowledge(step.colony.projects));
   }
 
   /** Food was carried home `trips` times from `spot`: the trail there grows stronger (MS-06). */

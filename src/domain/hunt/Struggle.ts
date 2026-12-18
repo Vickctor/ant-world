@@ -10,6 +10,14 @@ export const STRUGGLE_HURT = 3;
 /** What a stretch of the fight ended with: nothing yet, its death, its escape, an ant hurt. */
 export type StruggleEvent = 0 | 1 | 2 | 3;
 
+/** How many times as fast the ants wear the insect down (`kill`) and are hurt (`loss`). */
+export interface FightOdds {
+  kill: number;
+  loss: number;
+}
+
+const EVEN: FightOdds = { kill: 1, loss: 1 };
+
 const HURT_SALT = hashString('hunt-hurt');
 const FREE_SALT = hashString('hunt-free');
 
@@ -37,15 +45,17 @@ export class Struggle {
   /**
    * Fights on for at most `dtMs` with `grip` ants (in usual-sized ones), up to the first event.
    * The ants around it (`prey.ringed`) are in its way: it does not slip off while they close in.
+   * `odds`: the colony's upgrades (M5-04): the leg hold wears it down faster, the formic acid
+   * hurts fewer ants.
    */
-  advance(prey: Prey, grip: number, dtMs: number): StruggleEvent {
+  advance(prey: Prey, grip: number, dtMs: number, odds: FightOdds = EVEN): StruggleEvent {
     const { need, killMs, danger, slip, nerve = 0, ...own } = this.#balance.kinds[prey.kind];
     const { mostDanger } = this.#balance;
     const holdAt = own.holdAt ?? this.#balance.holdAt;
     const strength = grip / need;
-    const wearing = strength / killMs;
+    const wearing = (strength * odds.kill) / killMs;
     const hurting =
-      (this.#toll * danger * Math.min(mostDanger, 1 / (strength * strength))) / killMs;
+      (odds.loss * this.#toll * danger * Math.min(mostDanger, 1 / (strength * strength))) / killMs;
     const ring = Math.max(strength, prey.ringed / need);
     const slack = ring < nerve ? 0 : Math.max(0, holdAt - ring);
     const freeing = (slip * slack * slack) / killMs;

@@ -27,6 +27,14 @@ describe('BroodChambers', () => {
     expect(rooms([]).capacity).toBe(Number.POSITIVE_INFINITY);
   });
 
+  it('holds more young in roomier chambers (M5-04)', () => {
+    const balance = { mm3PerYoung: 1, crowdedFrom: 0.7, takesUntil: 0.9 };
+    const scale = { voxelMm: 1, depthVoxels: 1 };
+    const zones = [zone(0, 'store', 0), zone(1, 'brood', 10)];
+    const roomy = new BroodChambers(zones, scale, balance, () => 1.3);
+    expect(roomy.capacityOf(1)).toBe(25);
+  });
+
   it('gives the young half the founding chamber of a nest in fresh soil (M3-04)', () => {
     const chambers = rooms([zone(0, 'founding', 0), zone(1, 'brood', 10)]);
     expect(chambers.capacityOf(0)).toBe(9);

@@ -1,3 +1,4 @@
+import { wasteFouling } from '../projects/upgradeEffects';
 import type { SpeciesProfile } from '../species/SpeciesProfile';
 import type { Colony } from './Colony';
 import type { Resource } from './Stores';
@@ -84,7 +85,9 @@ export class NeedsEvaluator {
   cleanlinessOf(colony: Colony): number {
     const dirtyMg = this.#scale.cleanliness.dirtyMgPerAnt * colony.population.agents.length;
     if (!(dirtyMg > 0)) return 100;
-    return Math.max(0, Math.min(100, (1 - colony.litterMg / dirtyMg) * 100));
+    // Kept in a chamber of its own, the waste fouls the nest less (M5-04, the waste chamber).
+    const foulMg = colony.waste.nestMg * wasteFouling(colony.projects) + colony.corpses.nestMg;
+    return Math.max(0, Math.min(100, (1 - foulMg / dirtyMg) * 100));
   }
 
   #cleanliness(colony: Colony): NeedLevel {

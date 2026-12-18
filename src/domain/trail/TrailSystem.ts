@@ -1,5 +1,6 @@
 import type { WeatherKind } from '../climate/Weather';
 import type { EventSink } from '../core/DomainEvent';
+import { trailLifeFactor } from '../projects/upgradeEffects';
 import type { SimState } from '../sim/SimState';
 import type { SimSystem, SystemContext } from '../sim/SimSystem';
 import { ECONOMY_PERIOD_MS } from '../sim/timing';
@@ -44,7 +45,7 @@ export class TrailSystem implements SimSystem {
       const trail = trails.list[k];
       if (!trail) return;
       keepLayers(state, trails, trail);
-      if (trail.laid) this.#fade(trails, trail, dtSim, raining, events);
+      if (trail.laid) this.#fade(state, trail, dtSim, raining, events);
       else if (trail.layers.length === 0) {
         trails.send(trail, this.#recruits.pick(state, this.#care.layers));
       }
@@ -53,9 +54,12 @@ export class TrailSystem implements SimSystem {
     }
   }
 
-  #fade(trails: Trails, trail: Trail, ms: number, raining: boolean, events: EventSink): void {
+  #fade(state: SimState, trail: Trail, ms: number, raining: boolean, events: EventSink): void {
+    const trails = state.trails;
+    if (!trails) return;
     const { lifeMs, rainLifeMs, goneAt } = this.#care;
-    trail.fade(ms, raining ? rainLifeMs : lifeMs);
+    // A lasting trail keeps longer in the dry; the rain washes it off all the same (M5-04).
+    trail.fade(ms, raining ? rainLifeMs : lifeMs * trailLifeFactor(state.colony?.projects));
     if (trail.strength >= goneAt) return;
     trails.end(trail);
     events.emit({ type: 'TrailEnded', slot: trail.slot, reason: raining ? 'washed' : 'faded' });

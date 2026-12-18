@@ -2,6 +2,14 @@ import type { AirOf, SoilOf } from '../time/Season';
 import type { Zone } from '../world/Zone';
 import type { WeatherKind } from './Weather';
 
+/** The deep chamber (M5-04): how much warmer the warmest chamber is below `belowC`. */
+export interface DeepChamber {
+  readonly belowC: number;
+  warmerC(): number;
+}
+
+const NO_DEEP_CHAMBER: DeepChamber = { belowC: 0, warmerC: () => 0 };
+
 /** Where the nest's chambers lie: the voxel row of the surface and a voxel's size. */
 export interface WarmthLayout {
   readonly topVoxel: number;
@@ -25,25 +33,39 @@ export class ChamberWarmth {
   #warmest = -1;
   #winterZone = -1;
   #winterC = Number.NaN;
+  readonly #deep: DeepChamber;
+  #deepC = 0;
 
-  /** `zones`: the nest's zones by id, the same array as chambers are dug. */
-  constructor(zones: readonly Zone[], layout: WarmthLayout, soil: SoilOf & AirOf) {
+  /**
+   * `zones`: the nest's zones by id, the same array as chambers are dug. `deep`: how much
+   * warmer the warmest chamber is in the cold (M5-04, the deep chamber), asked at each read.
+   */
+  constructor(
+    zones: readonly Zone[],
+    layout: WarmthLayout,
+    soil: SoilOf & AirOf,
+    deep: DeepChamber = NO_DEEP_CHAMBER,
+  ) {
     this.#zones = zones;
     this.#layout = layout;
     this.#soil = soil;
+    this.#deep = deep;
   }
 
   /** Brings the temperatures to `worldMs` in `weather`. */
   read(worldMs: number, weather: WeatherKind): this {
     const zones = this.#zones;
+    const deepC = this.#deep.warmerC();
     if (
       worldMs === this.#readAt &&
       weather === this.#weather &&
+      deepC === this.#deepC &&
       zones.length === this.#zoneC.length
     ) {
       return this;
     }
     this.#readAt = worldMs;
+    this.#deepC = deepC;
     this.#weather = weather;
     if (this.#zoneC.length !== zones.length) this.#zoneC = new Float64Array(zones.length);
     this.#airC = this.#soil.airAt(worldMs, weather);
@@ -57,8 +79,16 @@ export class ChamberWarmth {
         this.#warmest = zone.id;
       }
     }
+    this.#warmDeepest(deepC);
     this.#readSeason(worldMs);
     return this;
+  }
+
+  /** In the cold, the deep chamber keeps the warmest chamber `deepC` warmer (M5-04). */
+  #warmDeepest(deepC: number): void {
+    const at = this.#warmest;
+    const c = this.#zoneC[at];
+    if (deepC > 0 && c !== undefined && c < this.#deep.belowC) this.#zoneC[at] = c + deepC;
   }
 
   /**

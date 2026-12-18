@@ -4,6 +4,7 @@ import type { Shelter } from '../labor/Shelter';
 import type { Prey } from '../prey/Prey';
 import type { PreyHerd } from '../prey/PreyHerd';
 import type { PreyMotion } from '../prey/PreyMotion';
+import { fightLossFactor, guardsToScare } from '../projects/upgradeEffects';
 import type { SimState } from '../sim/SimState';
 import type { SimSystem, SystemContext } from '../sim/SimSystem';
 import { NPC_PERIOD_MS } from '../sim/timing';
@@ -57,6 +58,8 @@ export class SpiderSystem implements SimSystem {
     const { state, dtSim } = context;
     const herd = state.prey;
     if (!herd || !state.colony) return;
+    const guards = state.squads?.guards;
+    if (guards) guards.strongAt = guardsToScare(state.colony.projects, guards.rules.strong);
     this.#arrive(context, herd);
     const now = state.clock.worldMs;
     const away = dtSim > this.#parts.awayStepMs;
@@ -87,7 +90,8 @@ export class SpiderSystem implements SimSystem {
 
   /** Awake and hungry: it goes for the nearest lone ant in sight, and has it once close. */
   #stalk(context: SystemContext, herd: PreyHerd, prey: Prey): void {
-    if (prey.held || prey.harried || !this.#hungry(context.state, prey, this.#appetite(prey))) {
+    const appetite = this.#appetite(context.state, prey);
+    if (prey.held || prey.harried || !this.#hungry(context.state, prey, appetite)) {
       return;
     }
     const { lone, motion, balance } = this.#parts;
@@ -112,7 +116,7 @@ export class SpiderSystem implements SimSystem {
     if (state.squads?.guards?.strong) return;
     const { visits, shelter, balance, difficulty } = this.#parts;
     const most = Math.min(
-      this.#appetite(prey),
+      this.#appetite(state, prey),
       Math.ceil(balance.awayAppetite * difficulty.huntToll),
     );
     while (!shelter.keepsIn(state) && this.#hungry(state, prey, most)) {
@@ -151,8 +155,10 @@ export class SpiderSystem implements SimSystem {
     return prey.hungryAt + (prey.meals === 0 ? this.#parts.balance.settleMs : 0);
   }
 
-  #appetite(prey: Prey): number {
-    return Math.round(this.#parts.visits.appetite(prey.id) * this.#parts.difficulty.huntToll);
+  /** The ants it takes this visit: fewer from a colony that sprays formic acid (M5-04). */
+  #appetite({ colony }: SimState, prey: Prey): number {
+    const toll = this.#parts.difficulty.huntToll * fightLossFactor(colony?.projects);
+    return Math.round(this.#parts.visits.appetite(prey.id) * toll);
   }
 
   /** It walks out of the garden now (the `PreySystem` takes it away in this same tick). */

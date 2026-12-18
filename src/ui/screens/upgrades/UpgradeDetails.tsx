@@ -50,7 +50,7 @@ export function UpgradeDetails({ item, model, onStart, onClose }: UpgradeDetails
       <button type="button" className={styles.link} onClick={() => setMore(!more)}>
         {more ? t('upgrades.less') : t('upgrades.more')}
       </button>
-      {item.state !== 'done' && (
+      {item.state !== 'done' && item.state !== 'building' && (
         <p className={styles.cost}>
           <strong>{t('upgrades.nextLevel', { level: formatInteger(nextLevel) })}:</strong>{' '}
           {priceText(item)}
