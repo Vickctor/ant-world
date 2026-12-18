@@ -32,13 +32,18 @@ export const DAY_BALANCE = {
     /** … fully until this long after it, then dries off until `goneAfterSunriseMin`. */
     fullAfterSunriseMin: 60,
     goneAfterSunriseMin: 150,
-    /** Only on a still night: not in rain, drought or heat. */
-    weather: ['clear', 'overcast'],
     /**
-     * Water an ant outside drinks from the grass in a garden hour of full dew (mg): about a
-     * crop's worth (a 1 mg worker holds about 0.6 mg of water; estimate).
+     * How much dew each night leaves (M5-02d, ADR-0092): full after a clear or overcast night,
+     * less in a dry spell or a heat wave, whose air holds less water, none in rain or snow.
+     * Since M5-02d dry and hot mornings have dew too, so the water does not run out in a dry
+     * week (estimates).
      */
-    mgPerAntHour: 0.3,
+    strength: { clear: 1, overcast: 1, drought: 0.5, heat: 0.35 },
+    /**
+     * Water an ant outside drinks from the grass in a garden hour of full dew (mg): about two
+     * thirds of a crop (a 1 mg worker holds about 0.6 mg of water; estimate). 0.3 before M5-02d.
+     */
+    mgPerAntHour: 0.4,
   },
   /** How long a worker dozes in the nest at night or in the midday rest (ms, motion time). */
   dozeMs: [60_000, 180_000],

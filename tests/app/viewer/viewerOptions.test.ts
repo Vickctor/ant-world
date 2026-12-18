@@ -67,6 +67,7 @@ describe('resolveSlots', () => {
       'soil_pellet',
       'waste',
       'pebble',
+      'puddle',
     ]);
   });
 });

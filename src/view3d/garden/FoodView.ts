@@ -19,11 +19,14 @@ export const FOOD_MODELS = {
   preyLarva: 'dead_larva',
   preyCaterpillar: 'dead_caterpillar',
   preySpider: 'dead_spider',
+  // A small puddle rain leaves (M5-02d): a flat pool, in clear water's colour.
+  puddle: 'puddle',
 } as const satisfies Record<FoodKind, AssetId<'prop'>>;
 
 /** Kinds drawn in their own colour rather than their model's. */
 const FRESH_COLORS: Partial<Record<FoodKind, Color>> = {
   water: new Color(0.74, 0.86, 0.93),
+  puddle: new Color(0.5, 0.66, 0.84),
 };
 
 /** Spoiled food is drawn darker and browner: dried, rotting or mouldy. */

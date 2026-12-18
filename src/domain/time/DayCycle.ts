@@ -17,7 +17,8 @@ export interface DayBalance {
     readonly beforeSunriseMin: number;
     readonly fullAfterSunriseMin: number;
     readonly goneAfterSunriseMin: number;
-    readonly weather: readonly WeatherKind[];
+    /** How much dew each weather's night leaves, 0 … 1 (M5-02d); none where it is missing. */
+    readonly strength: Readonly<Partial<Record<WeatherKind, number>>>;
     readonly mgPerAntHour: number;
   };
   readonly dozeMs: readonly [number, number];
@@ -244,7 +245,8 @@ export class DayCycle implements Hashable {
           : solar < NOON_MIN
             ? 'dawn'
             : 'dusk';
-    this.#dew = weather !== null && b.dew.weather.includes(weather) ? this.#dewAt(minute) : 0;
+    const strength = weather === null ? 0 : (b.dew.strength[weather] ?? 0);
+    this.#dew = strength > 0 ? strength * this.#dewAt(minute) : 0;
 
     const follow = this.#follow;
     this.#outsideShare = follow ? 1 - this.#nightness * (1 - b.night.outsideShare) : 1;

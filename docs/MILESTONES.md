@@ -16,7 +16,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 
 ## Hol tartunk
 
-**78 lépés kész a 113-ból, 35 van hátra az MVP-ig.** A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
+**79 lépés kész a 113-ból, 34 van hátra az MVP-ig.** A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
 
 | Mérföldkő | Kész | Hátra | Állapot |
 | --- | --- | --- | --- |
@@ -26,7 +26,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 | [M3 Ásó kolónia](#m3--ásó-kolónia) | 9 | 0 | kész |
 | [MS Stratégia](#ms--stratégia) | 16 | 0 | lezárva; a többi lépése az M5–M11-be került |
 | [M4 Évszakok és alapítás](#m4--évszakok-és-alapítás) | 4 | 0 | lezárva; a többi lépése az M10–M11-be került |
-| [M5 Élő kert](#m5--élő-kert) | 3 | 4 | az M5-02d és az M5-04 most, az M5-05 az M7-02d után, az M5-03 az M7-05 után ([ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md)) |
+| [M5 Élő kert](#m5--élő-kert) | 4 | 3 | az M5-04 most, az M5-05 az M7-02d után, az M5-03 az M7-05 után ([ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md)) |
 | [M6 A nászrepülés](#m6--a-nászrepülés) | 0 | 2 | |
 | [M7 Nagyobb világ](#m7--nagyobb-világ) | 2 | 9 | **folyamatban**, az M5-03 előtt |
 | [M8 Építkezés](#m8--építkezés) | 0 | 4 | |
@@ -761,9 +761,14 @@ A hullám-átrendezés ([ADR-0083](adr/0083-hullamok-elobb-latvany-es-jatekelmen
   - Kipróbálás: a bejárattól messze dobott élelem és hívott rovar csak akkor látszik, ha hangya jár ott; ahonnan elmentek, 5 kerti perc után visszaül a köd.
   - A tulajdonos döntései (2026-12-18): halvány köd kb. 5 kerti perc után, a mostaninál kicsit erősebben; statikus dolgok látszanak, dinamikusak nem; a kolónia az élelemről továbbra is csak felderítőtől tud; 10 cm-es kezdőkör; vakon is adható parancs. A vastag felhő elkészült, de lassú volt, ezért egyelőre kimaradt.
   - **Eredmény** ([ADR-0086](adr/0086-hadikod.md)): `GardenSight.explored`, `inSight`, `squareAt`; `SightInfo.explored`, `AphidColonyInfo.seen`; erősebb `GardenVeil`; a pók sem látszik kivétel nélkül; a hívott rovart a kolónia látja. Séma nem változott.
-- [ ] **M5-02d Harmat és szárazság** · `m5-02d-dew` ([ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md))
-  - A harmat esélyes és időjárásfüggő (borult, hűvös éjjel után nagy, tiszta után közepes, szárazságban kicsi), de ha 3 kerti napja nem volt se eső, se harmat, a következő reggel biztosan harmatos. Egy harmatos reggel annyi vizet ad, mint eddig. Seedelt húzás a fali idő réseihez kötve, élőben és távollétben ugyanaz; az előrejelzés jelzi a várható harmatot.
-  - Kipróbálás: `/?debug`, szárazság rögzítve: legkésőbb a harmadik reggel harmatos a fű, a hangyák isznak róla, és a víz nem fogy el; a `pnpm balance` görbéi szerint a víz szűkös, de a boly nem hal ki.
+- [x] **M5-02d Zápor, harmat és tócsák** · `m5-02d-dew` ([ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md), [ADR-0092](adr/0092-surubb-zapor-harmat-es-tocsak.md))
+  - Az eredeti terv esélyes harmat volt, legfeljebb háromnapos szünettel. A tulajdonos 2026-12-18-án mást kért: „picit sűrűbb zápor és harmat, hogy a víz ne legyen mindig hiány”, és eső után apró tócsa. Ezért a lépés a gyümölcsös M5-02f elé került.
+  - Kipróbálás: `/?debug`, a „tócsa” gomb, és a napszaknál a hajnal: a tisztáson kék tócsák fekszenek, a hangyák isznak belőlük, a harmat a debugpanelen 1,00.
+  - **Eredmény** ([ADR-0092](adr/0092-surubb-zapor-harmat-es-tocsak.md)):
+    - nyáron nagyjából minden második napon zápor;
+    - a harmat szárazságban és hőségben is megjön, kisebb erővel (`DAY_BALANCE.dew.strength`), és óránként 0,4 mg vizet ad;
+    - új élelemfajta a `puddle` és az új `puddle` prop;
+    - a séma nem változott.
 - [ ] **M5-04 Fejlesztési fa I** · `m5-04-upgrade-tree` (korábban M10-06, MS-21; [ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md))
   - Kb. 25–30 valósághű fejlesztés 4–5 ágban (dolgozók; királynő és fiókák; levéltetvek; fészek; felszín és harc), mindegyik 1–3 szinttel, előfeltételekkel; a lap felnyitva fát mutat. Ár: szintenként növekvő többlet és munka, fejlesztési pont (küldetések, bélyegek és megfigyelések, felfedezés, vadászat és a pók elűzése) és feltételek (létszám, évszak, terület, esemény). A régi mentések kész fejlesztései az 1. szintjükön maradnak (migráció, golden save). A lista és a források a lépés elején.
   - Kipróbálás: felnyitod a fejlesztési lapot, látod a fát; egy fejlesztést megveszel, majd a 2. szintjét csak több pont és többlet után.
