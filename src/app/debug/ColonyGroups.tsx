@@ -126,6 +126,9 @@ function AphidsValue({ aphids }: { aphids: NonNullable<View['aphids']> }) {
   );
 }
 
+/** The kinds the debug panel drops: not the old garden's, which no longer come (M5-02f). */
+const DROPPED_KINDS = FOOD_KINDS.filter((kind) => kind !== 'biscuit' && kind !== 'apple');
+
 /** Food dropped in the garden, waste added to the nest. */
 function LaborActions(props: {
   onDrop: (kind: (typeof FOOD_KINDS)[number]) => void;
@@ -137,7 +140,7 @@ function LaborActions(props: {
   return (
     <>
       <Choice label={t('debug.dropFood')}>
-        {FOOD_KINDS.map((kind) => (
+        {DROPPED_KINDS.map((kind) => (
           <button
             key={kind}
             type="button"

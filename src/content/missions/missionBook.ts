@@ -29,7 +29,7 @@ export const MISSION_BOOK = [
     task: { by: 'kills', prey: 'beetle', clean: false },
     goal: 1,
     needs: { workers: 30 },
-    reward: { give: 'food', food: 'biscuit' },
+    reward: { give: 'food', food: 'bilberry' },
   },
   {
     id: 'killTwo',
@@ -37,7 +37,7 @@ export const MISSION_BOOK = [
     task: { by: 'kills', prey: null, clean: false },
     goal: 2,
     needs: { workers: 30 },
-    reward: { give: 'food', food: 'biscuit' },
+    reward: { give: 'food', food: 'bilberry' },
   },
   {
     id: 'cleanKill',
@@ -45,7 +45,7 @@ export const MISSION_BOOK = [
     task: { by: 'kills', prey: null, clean: true },
     goal: 1,
     needs: { workers: 30 },
-    reward: { give: 'food', food: 'biscuit' },
+    reward: { give: 'food', food: 'bilberry' },
   },
   {
     id: 'haulLoads',
@@ -85,7 +85,7 @@ export const MISSION_BOOK = [
     task: { by: 'spider', end: 'driven' },
     goal: 1,
     needs: { workers: 60 },
-    reward: { give: 'food', food: 'apple' },
+    reward: { give: 'food', food: 'wildApple' },
   },
   {
     id: 'safeVisit',
@@ -110,6 +110,6 @@ export const MISSION_BALANCE = {
   refillMs: 30 * MINUTE,
   swapMs: 60 * MINUTE,
   pointShare: 0.25,
-  insteadOfPoints: 'biscuit',
+  insteadOfPoints: 'bilberry',
   remembered: 12,
 } as const;

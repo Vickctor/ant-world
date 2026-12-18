@@ -83,13 +83,17 @@ export class SightAnswers {
       id,
       kind: item.kind,
       spoiled: item.spoiled,
+      rotting: item.rotting,
       left: { sugarMg: item.sugarMg, proteinMg: item.proteinMg, waterMg: item.waterMg },
       whole: {
         sugarMg: whole(item.sugarMg),
         proteinMg: whole(item.proteinMg),
         waterMg: whole(item.waterMg),
       },
-      freshForMs: item.spoiled ? 0 : Math.max(0, item.freshUntil - now),
+      freshForMs:
+        item.spoiled || item.rotting
+          ? 0
+          : Math.max(0, Math.min(item.freshUntil, item.rotsAt) - now),
       goneInMs: Math.max(0, item.goneAt - now),
     };
   }

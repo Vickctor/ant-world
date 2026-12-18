@@ -51,6 +51,11 @@ export function FoodCard({ card: source, controller, onFetch }: FoodCardProps) {
         <Keeping freshHours={card.freshHours} goneHours={card.goneHours} />
       </dl>
       {card.spoiled && <p className={styles.state}>{t('nature.food.spoiled')}</p>}
+      {card.rotting && (
+        <p className={styles.state} data-testid="food-rotting">
+          {t(kid ? 'nature.food.rottingKid' : 'nature.food.rotting')}
+        </p>
+      )}
       {onFetch && fetchable && (
         <button
           type="button"

@@ -50,9 +50,11 @@ export class FoodSystem implements SimSystem {
   readonly #drops: FoodItem[] = [];
   readonly #weather = { raining: false, afterRain: false };
   readonly #times: FoodTimes = { goneAt: 0, freshUntil: 0 };
+  readonly #kinds: FoodBalance['kinds'];
 
   constructor(spawner: FoodSpawner, balance: FoodBalance, rain: FoodRainBalance | null = null) {
     this.#spawner = spawner;
+    this.#kinds = balance.kinds;
     this.#slotMs = balance.slotMs;
     this.#rain = rain;
     let longest = 0;
@@ -78,7 +80,7 @@ export class FoodSystem implements SimSystem {
     this.#settle(food, weather, now, context.events);
   }
 
-  /** What slot `slot` brings: its piece in the clearing, one in the forest, rain's drops. */
+  /** What slot `slot` brings: its piece in the clearing, one in the forest, a fallen fruit, rain's drops. */
   #drawSlot(
     food: SurfaceFood,
     weather: Weather | null,
@@ -91,6 +93,8 @@ export class FoodSystem implements SimSystem {
     if (item) this.#add(food, item, now, events);
     const wild = this.#spawner.drawForest(slot, conditions);
     if (wild) this.#add(food, wild, now, events);
+    const fruit = this.#spawner.drawFruit(slot, conditions);
+    if (fruit) this.#add(food, fruit, now, events);
     if (!conditions.raining) return;
     const drops = this.#drops;
     drops.length = 0;
@@ -138,8 +142,21 @@ export class FoodSystem implements SimSystem {
         food.touch();
         events.emit({ type: 'FoodSpoiled', id: item.id, kind: item.kind });
       }
+      this.#rot(food, item, now);
       i++;
     }
+  }
+
+  /** A fallen fruit rots at its age (M5-02f); after a load, on the first run. */
+  #rot(food: SurfaceFood, item: FoodItem, now: number): void {
+    const hours = this.#kinds[item.kind].rotsHours;
+    if (hours === undefined || item.rotting) return;
+    if (item.rotsAt === Number.POSITIVE_INFINITY) {
+      item.willRot(item.appearedAt + hours * MS_PER_HOUR);
+    }
+    if (now < item.rotsAt) return;
+    item.rot();
+    food.touch();
   }
 
   /** When `item` spoils and goes, rain brought forward (into `out`). */

@@ -1,4 +1,5 @@
 import { FOOD_BALANCE } from '@content/balance/food';
+import { SeededRng } from '@domain/core/SeededRng';
 import { StateHasher } from '@domain/core/StateHasher';
 import { bioMs, epochMs, MS_PER_DAY, MS_PER_HOUR, simMs } from '@domain/core/units';
 import type { SimState } from '@domain/sim/SimState';
@@ -101,7 +102,8 @@ describe('FoodSystem', () => {
     });
   });
 
-  it('keeps about twenty pieces in the garden', () => {
+  // Since M5-02f no apple slices or biscuit crumbs come; the fruit falls in the forest.
+  it('keeps about sixteen pieces in the garden', () => {
     const { food, at } = garden(9);
     let total = 0;
     let samples = 0;
@@ -112,8 +114,8 @@ describe('FoodSystem', () => {
         samples++;
       }
     }
-    expect(total / samples).toBeGreaterThan(17);
-    expect(total / samples).toBeLessThan(29);
+    expect(total / samples).toBeGreaterThan(12);
+    expect(total / samples).toBeLessThan(22);
   });
 
   it('skips slots whose food would be gone, so a long absence costs little', () => {
@@ -142,5 +144,37 @@ describe('FoodSystem', () => {
     const sink = new RecordingSink();
     expect(() => system.update({ state, events: sink } as unknown as SystemContext)).not.toThrow();
     expect(sink.events).toEqual([]);
+  });
+});
+
+describe('fallen fruit rotting (M5-02f, ADR-0093)', () => {
+  it('goes soft and brown at its time, and stays good to the ants until it moulds', () => {
+    const { food, at } = garden(7);
+    at(T0);
+    const apple = FOOD_BALANCE.kinds.wildApple;
+    const spawner = new FoodSpawner(7, GROUND, FOOD_BALANCE);
+    const item = spawner.drop('wildApple', 1, T0, new SeededRng(3));
+    expect(item).not.toBeNull();
+    if (!item) return;
+    food.add(item);
+    at(T0 + 1_000);
+    expect(item.rotting).toBe(false);
+    expect(item.rotsAt).toBe(T0 + (apple.rotsHours ?? 0) * MS_PER_HOUR);
+    const before = food.version;
+    at(T0 + ((apple.rotsHours ?? 0) + 1) * MS_PER_HOUR);
+    expect(item.rotting).toBe(true);
+    expect(item.spoiled).toBe(false);
+    expect(food.version).toBeGreaterThan(before);
+  });
+
+  it('never rots what is not fruit', () => {
+    const { food, at } = garden(7);
+    at(T0);
+    const fly = new FoodSpawner(7, GROUND, FOOD_BALANCE).drop('insect', 1, T0, new SeededRng(3));
+    if (!fly) throw new Error('a spot is free');
+    food.add(fly);
+    at(T0 + 3 * MS_PER_HOUR);
+    expect(fly.rotting).toBe(false);
+    expect(fly.rotsAt).toBe(Number.POSITIVE_INFINITY);
   });
 });

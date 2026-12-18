@@ -13,11 +13,22 @@ export const FOOD_KINDS = [
   'preyCaterpillar',
   'preySpider',
   'puddle',
+  'strawberry',
+  'raspberry',
+  'blackberry',
+  'bilberry',
+  'sloe',
+  'wildApple',
+  'wildPear',
+  'acorn',
+  'hazelnut',
 ] as const;
 /**
  * What lies in the garden (docs/PLAN.md "Élelem és források"); `water` is a rain drop (M1-09),
  * drunk like honeydew; the prey kinds are insects a squad killed (MS-09); `puddle` is a small
- * puddle rain leaves (M5-02d), the last so the older kinds keep their codes.
+ * puddle rain leaves (M5-02d); the last nine fall from the forest's plants (M5-02f, ADR-0093).
+ * New kinds go last, so the older ones keep their codes. `biscuit` and `apple` no longer come;
+ * an old save's pieces lie on until they are gone.
  */
 export type FoodKind = (typeof FOOD_KINDS)[number];
 
@@ -78,6 +89,9 @@ export class FoodItem implements Hashable {
   #proteinMg: number;
   #waterMg: number;
   #takenMg: number;
+  /** A fallen fruit going soft and brown (M5-02f): not saved, it follows from its age. */
+  #rotting = false;
+  #rotsAt = Number.POSITIVE_INFINITY;
 
   constructor(data: FoodItemData) {
     if (!(data.appearedAt <= data.freshUntil && data.freshUntil <= data.goneAt)) {
@@ -164,6 +178,24 @@ export class FoodItem implements Hashable {
   /** It has started to spoil: the ants leave it from M1-06 on. */
   spoil(): void {
     this.#spoiled = true;
+  }
+
+  /** A fallen fruit that rots: the ants drink its juice all the same (M5-02f). */
+  get rotting(): boolean {
+    return this.#rotting;
+  }
+
+  /** When it rots (garden ms); never for what does not rot, or before the food system says. */
+  get rotsAt(): number {
+    return this.#rotsAt;
+  }
+
+  willRot(at: number): void {
+    this.#rotsAt = at;
+  }
+
+  rot(): void {
+    this.#rotting = true;
   }
 
   data(): FoodItemData {

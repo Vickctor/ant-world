@@ -21,6 +21,34 @@ function prey(freshMg: number, proteinMg: number, radiusMm: number) {
 }
 
 /**
+ * A fruit fallen from a forest plant (M5-02f, ADR-0093), by its usable part: what the ants can
+ * drink or chew before it dries, moulds or another animal takes it, not the whole fruit. It
+ * rots after `rotsHours` (brown and soft, still good to the ants), moulds at `freshHours`, and
+ * is gone at `lastsHours`. Juicy fruit is drunk into the crop; nuts are chewed where cracked.
+ */
+function fruit(
+  radiusMm: number,
+  freshMg: number,
+  sugarMg: number,
+  proteinMg: number,
+  [rotsHours, freshHours, lastsHours]: readonly [number | undefined, number, number],
+  carry: 'bite' | 'crop' = 'crop',
+) {
+  return {
+    weight: 0,
+    sugarMg,
+    proteinMg,
+    waterMg: 0,
+    freshMg,
+    radiusMm,
+    carry,
+    freshHours,
+    lastsHours,
+    ...(rotsHours === undefined ? {} : { rotsHours }),
+  } as const;
+}
+
+/**
  * Food that turns up in the garden by itself (M1-05, ADR-0023). Times are the garden's time
  * (the wall time); masses are mg at the middle size.
  *
@@ -28,17 +56,20 @@ function prey(freshMg: number, proteinMg: number, radiusMm: number) {
  * `chancePerSlot`, so about two pieces an hour. Food lying outside spoils, then goes (dries
  * up, rots, other animals take it), so a garden holds about eighteen at a time (1.7 an hour
  * times about 10.6 hours on average). The weights since M2-09 (ADR-0050): dead insects bring
- * most of the protein, because the garden's protein sets the colony's pace; an apple slice
- * about every other garden day, a biscuit crumb a few times a day, so sugar does not pile up
- * beyond any use. There is no cap: a count that depends on
+ * most of the protein, because the garden's protein sets the colony's pace. Since M5-02f
+ * (ADR-0093) sugar beyond the aphids' comes from fallen fruit under the forest's plants
+ * (`fruit`), not from apple slices and biscuit crumbs. There is no cap: a count that depends on
  * what came before would let a long absence end differently from live play.
  */
 export const FOOD_BALANCE = {
   slotMs: 10 * 60_000,
-  // Since M5-02e (ADR-0091) a dead insect is ten pieces' worth and comes about a sixth as often
-  // (weight 34 → 5.9): the garden's protein grows by half (the owner's choice), and the other
-  // kinds come as often as before, at 0.4 a slot.
-  chancePerSlot: 0.4 * ((100 - 34 + 5.9) / 100),
+  // Of the old weights (100 in all, at 0.4 a slot) only honeydew (28) and seeds (24) are left as
+  // they were, so they come as often as before. Since M5-02e (ADR-0091) a dead insect is ten
+  // pieces' worth and comes about a sixth as often (weight 34 → 5.9): the garden's protein grew
+  // by half (the owner's choice). Since M5-02f (ADR-0093) no apple slice (2) or biscuit crumb
+  // (12) comes, fruit falls from the forest's plants instead; the insects' 6.5 makes up the
+  // crumbs' protein, so the clearing keeps its half again.
+  chancePerSlot: 0.4 * ((28 + 24 + 6.5) / 100),
   /**
    * The forest round the clearing (M7-02, ADR-0088) draws a piece of its own each slot, at this
    * share of the clearing's chance: about as much again, spread over fifteen times the ground,
@@ -62,7 +93,7 @@ export const FOOD_BALANCE = {
     // A dead fly, a fifth of it protein: cut up and carried in pieces. Drawn small, but holding
     // ten small flies' worth (20 mg, M5-02e), so a handful of ants carry it for long.
     insect: {
-      weight: 5.9,
+      weight: 6.5,
       sugarMg: 0,
       proteinMg: 0.4 * CARCASS_PLENTY,
       waterMg: 0,
@@ -84,9 +115,10 @@ export const FOOD_BALANCE = {
       freshHours: 8,
       lastsHours: 20,
     },
-    // A biscuit crumb of about 3 mg, carried in pieces.
+    // A biscuit crumb of about 3 mg, carried in pieces. No longer comes (M5-02f): an old save's
+    // crumbs lie on until they are gone.
     biscuit: {
-      weight: 12,
+      weight: 0,
       sugarMg: 2,
       proteinMg: 0.2,
       waterMg: 0,
@@ -96,10 +128,10 @@ export const FOOD_BALANCE = {
       freshHours: 4,
       lastsHours: 10,
     },
-    // A thin apple slice, about 0.4 g at 10 % sugar: rare, and a feast. The ants drink its
-    // juice.
+    // A thin apple slice, about 0.4 g at 10 % sugar: the ants drink its juice. No longer comes
+    // (M5-02f), as the biscuit.
     apple: {
-      weight: 2,
+      weight: 0,
       sugarMg: 40,
       proteinMg: 0.1,
       waterMg: 0,
@@ -144,6 +176,45 @@ export const FOOD_BALANCE = {
     preyCaterpillar: prey(6, 1, 2.4),
     // A wolf spider (MS-11): big, and nearly all of it protein.
     preySpider: prey(18, 3.5, 3),
+    // The forest's fruit (M5-02f): real sizes; sugar about 5–10 % of the juice the ants reach.
+    // A wild strawberry, about 1 cm.
+    strawberry: fruit(5, 400, 24, 0.2, [12, 30, 36]),
+    // A raspberry and a blackberry, about 1.5 cm: a drupelet torn open is a well of juice.
+    raspberry: fruit(7, 600, 30, 0.3, [10, 24, 30]),
+    blackberry: fruit(8, 800, 40, 0.3, [12, 30, 36]),
+    // A bilberry, about 7 mm, sweet.
+    bilberry: fruit(3.5, 250, 20, 0.1, [14, 36, 44]),
+    // A sloe, about 1.3 cm: sour, sweeter after the first frost; it hangs on into winter.
+    sloe: fruit(6.5, 600, 30, 0.2, [24, 60, 72]),
+    // A wild apple and a wild pear, about 3 cm: a feast where the skin split in the fall.
+    wildApple: fruit(14, 1500, 150, 0.5, [20, 60, 72]),
+    wildPear: fruit(13, 1400, 140, 0.5, [16, 48, 60]),
+    // An acorn and a hazelnut: hard; the ants chew the kernel where the shell cracked or a
+    // weevil bored it, starch in the acorn, oil and protein in the hazelnut.
+    acorn: fruit(9, 80, 24, 4, [undefined, 96, 120], 'bite'),
+    hazelnut: fruit(8, 60, 6, 9, [undefined, 96, 120], 'bite'),
+  },
+  /**
+   * The forest's plants drop their fruit under them (M5-02f, ADR-0093): at most a tenth of a
+   * slot when everything bears, so about a dozen a day in autumn and half that in summer, each
+   * lying a day or more. An old oak drops the most. The seasons are the fruits' own in a Central
+   * European wood: wild strawberries from late spring, raspberries and bilberries in summer,
+   * blackberries late in it, fruit and nuts in autumn; sloes and acorns lie on into winter.
+   */
+  fruit: {
+    chancePerSlot: 0.1,
+    bearerWeight: { trunk: 8, sapling: 1.5, bush: 1, clump: 0.5, sunny: 4 },
+    seasons: {
+      strawberry: { spring: 0.4, summer: 1, autumn: 0, winter: 0 },
+      raspberry: { spring: 0, summer: 1, autumn: 0.3, winter: 0 },
+      blackberry: { spring: 0, summer: 0.6, autumn: 1, winter: 0 },
+      bilberry: { spring: 0, summer: 1, autumn: 0.2, winter: 0 },
+      sloe: { spring: 0, summer: 0, autumn: 0.8, winter: 0.5 },
+      wildApple: { spring: 0, summer: 0.2, autumn: 1, winter: 0.3 },
+      wildPear: { spring: 0, summer: 0.15, autumn: 1, winter: 0.2 },
+      acorn: { spring: 0.1, summer: 0, autumn: 1, winter: 0.6 },
+      hazelnut: { spring: 0, summer: 0.3, autumn: 1, winter: 0.3 },
+    },
   },
   /**
    * The seasons (M4-01, ADR-0078): true to the garden, but never empty. Summer is the garden
@@ -152,8 +223,8 @@ export const FOOD_BALANCE = {
    *   (myrmecochory), the aphids' honeydew begins, fallen fruit is rare.
    * - Autumn: fewer pieces; insects die in the first cold, fruit falls, the aphids thin out.
    * - Winter: about a quarter of summer's: the aphids overwinter as eggs, so no honeydew, but a
-   *   frozen insect, a few seeds and the crumbs people put out for the birds still turn up,
-   *   so a mild winter's day has something to fetch.
+   *   frozen insect and a few seeds still turn up, and sloes and acorns lie under their plants
+   *   (`fruit`), so a mild winter's day has something to fetch.
    */
   seasons: {
     spring: { chance: 0.65, weights: { honeydew: 1.2, insect: 0.8, seeds: 1.8, apple: 0.3 } },

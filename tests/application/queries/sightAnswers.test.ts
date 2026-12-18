@@ -102,6 +102,7 @@ describe('a piece of food in view, for its card (M5-02e)', () => {
       id: 1,
       kind: 'insect',
       spoiled: false,
+      rotting: false,
       left: { sugarMg: 0, proteinMg: 3, waterMg: 0 },
       whole: { sugarMg: 0, proteinMg: 4, waterMg: 0 },
       freshForMs: 3 * HOUR,

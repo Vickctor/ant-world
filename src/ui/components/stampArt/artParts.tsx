@@ -24,6 +24,12 @@ export const INK = {
   apple: '#c8553d',
   appleFlesh: '#f1e1b0',
   biscuit: '#c99652',
+  // The forest's fruit (M5-02f).
+  nut: '#8c5a2c',
+  nutCup: '#b0915e',
+  wildApple: '#b9c46a',
+  berry: '#c8324f',
+  berryDark: '#3b3f6b',
   seed: '#8a6a3a',
   elaiosome: '#efe2b8',
   beetle: '#4b5d3a',

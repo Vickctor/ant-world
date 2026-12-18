@@ -70,6 +70,7 @@ function item(id: number, changes: Partial<FoodItemInfo> = {}): FoodItemInfo {
     z: 0,
     yaw: 0,
     spoiled: false,
+    rotting: false,
     left: 1,
     ...changes,
   };

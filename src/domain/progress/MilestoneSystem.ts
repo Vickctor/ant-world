@@ -4,6 +4,7 @@ import { MS_PER_DAY } from '../core/units';
 import type { SimState } from '../sim/SimState';
 import type { SimSystem, SystemContext } from '../sim/SimSystem';
 import { ECONOMY_PERIOD_MS } from '../sim/timing';
+import type { FoodKind } from '../world/FoodItem';
 import type { MilestoneTracker } from './MilestoneTracker';
 import type { StampCondition, StampDefinition } from './Stamp';
 
@@ -81,7 +82,7 @@ export function stampHolds(when: StampCondition, facts: StampFacts): boolean {
     case 'aphids':
       return anyKnown(facts.state);
     case 'tasted':
-      return facts.tracker.tasted(when.food);
+      return tastedAny(facts.tracker, when.food);
     case 'rainOver':
       return facts.rainEnded;
     case 'gardenDays': {
@@ -91,6 +92,12 @@ export function stampHolds(when: StampCondition, facts: StampFacts): boolean {
     case 'observed':
       return (facts.state.observations?.made.length ?? 0) >= when.count;
   }
+}
+
+function tastedAny(tracker: MilestoneTracker, food: FoodKind | readonly FoodKind[]): boolean {
+  if (typeof food === 'string') return tracker.tasted(food);
+  for (const kind of food) if (tracker.tasted(kind)) return true;
+  return false;
 }
 
 function anyKnown(state: SimState): boolean {

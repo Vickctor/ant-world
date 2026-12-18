@@ -19,13 +19,45 @@ export const HU_NATURE = {
       long: 'A svájci hegyi erdők vöröshangyái (Formica paralugubris) megkeményedett fenyőgyantát gyűjtenek, és nagy mennyiségben beépítik a bolyukba. A gyanta gátolja a baktériumok és a gombák szaporodását, így védi a kolóniát a betegségektől.',
       source: 'Christe és mtsai 2003, Ecology Letters',
     },
-    sapling: {
-      name: 'Csemete',
+    oak: {
+      name: 'Öreg tölgy',
       short:
-        'Egy fiatal lombos fa, amely a nagy fák árnyékában nő. Ha levéltetvek telepednek a hajtásaira, a hangyák gyakran őrzik és fejik őket.',
-      kid: 'Kis fa, ami még nő. Néha levéltetvek élnek rajta, és a hangyák vigyáznak rájuk.',
+        'Egy idős tölgy vastag törzse. Ősszel a makkjai a lábánál hullanak le, a hangyák csak a megrepedt makk belét rágják.',
+      kid: 'Hatalmas, öreg tölgyfa. Ősszel makkok potyognak róla.',
+      long: 'A fényes faódúhangya idős fák, gyakran tölgyek üregében fészkel. A fészkét faforgácsból és mézharmatból építi, mint a papírmasét, és egy gomba fonalai tartják össze.',
+      source: 'Seifert 2018, The Ants of Central and North Europe',
+    },
+    sapling: {
+      name: 'Fenyőcsemete',
+      short:
+        'Egy fiatal erdeifenyő a nagy fák között. A fenyőkön óriás-levéltetvek élnek, és a hangyák szorgalmasan fejik őket.',
+      kid: 'Kis fenyőfa, ami még nő. Néha levéltetvek élnek rajta, és a hangyák vigyáznak rájuk.',
       long: 'A levéltetveket gondozó hangyák elkergetik a tetvek ellenségeit, például a katicabogarakat és a lárváikat, cserébe az édes mézharmatért. Ez a kölcsönös haszon a rovarvilág egyik legismertebb együttélése.',
       source: 'Way 1963, Annual Review of Entomology',
+    },
+    oakSapling: {
+      name: 'Tölgycsemete',
+      short:
+        'Egy fiatal tölgy. Még nem hoz makkot: a tölgy csak sok évesen kezd teremni. A hajtásain levéltetvek élhetnek.',
+      kid: 'Kis tölgyfa. Makkot még nem terem, de egyszer nagy fa lesz belőle.',
+      long: 'A hangyák a levéltetvek édes ürülékét, a mézharmatot isszák, és cserébe megvédik a tetveket. Sok tetűfaj annyira hozzászokott ehhez, hogy hangyák nélkül rosszabbul boldogul.',
+      source: 'Way 1963, Annual Review of Entomology',
+    },
+    appleTree: {
+      name: 'Vadalmafa',
+      short:
+        'Egy fiatal vadalmafa. Ősszel apró, savanykás almái a fa alá hullanak, és a hangyák a felrepedt héjú almák levét isszák.',
+      kid: 'Kis almafa az erdőben. Ősszel apró almák esnek le róla, a hangyák isszák a levüket.',
+      long: 'A mai almák fő őse a közép-ázsiai vadalma. Az európai vadalma később keveredett belé, és sok örökítőanyagot adott a termesztett fajtáknak.',
+      source: 'Cornille és mtsai 2012, PLoS Genetics',
+    },
+    pearTree: {
+      name: 'Vadkörtefa',
+      short:
+        'Egy fiatal vadkörtefa. Kemény, fanyar körtéi ősszel hullanak le, és a földön puhulnak meg.',
+      kid: 'Kis körtefa az erdőben. A leesett körték levét a hangyák megisszák.',
+      long: 'A hangyák a gyümölcs levét a begyükben viszik haza, és a fészekben szájról szájra adják tovább a társaiknak. Így az egész kolónia jut belőle.',
+      source: 'Hölldobler és Wilson 1990, The Ants',
     },
     log: {
       name: 'Korhadó farönk',
@@ -35,12 +67,45 @@ export const HU_NATURE = {
       long: 'A lóhangyák (Camponotus) és a Lasius brunneus nevű hangya a korhadó fában rágják ki a fészküket. A lóhangyák nem eszik meg a fát: csak a járataikat vájják bele, a forgácsot pedig kihordják.',
       source: 'Seifert 2018, The Ants of Central and North Europe',
     },
-    bush: {
-      name: 'Bokor',
-      short: 'Alacsony, sűrű lombú cserje. Árnyékot ad, és alatta tovább marad nyirkos a talaj.',
-      kid: 'Kicsi, sűrű növény sok levéllel. Alatta árnyék van.',
-      long: 'Sok fás növény levelén vagy levélnyelén apró nektármirigyek vannak, amelyek a virágoktól függetlenül édes nedvet adnak. A hangyák ezt nyalogatják, és közben elriasztják a leveleket rágó rovarokat.',
-      source: 'Heil és McKey 2003, Annual Review of Ecology, Evolution, and Systematics',
+    raspberryBush: {
+      name: 'Málnabokor',
+      short:
+        'Tüskés vesszejű erdei málna. Nyáron érett szemei a bokor alá hullanak, és a hangyák az édes levüket isszák.',
+      kid: 'Málnabokor. Nyáron finom, piros málna potyog le róla.',
+      long: 'A málnaszem sok apró, egymáshoz tapadó csonthéjas termésből áll, mindegyikben egy kis maggal. Leszedéskor a kúpos vacok a bokron marad, ezért üreges a málna.',
+      source: 'Strasburger: Lehrbuch der Pflanzenwissenschaften, 2014',
+    },
+    blackberryBush: {
+      name: 'Szederbokor',
+      short:
+        'Tüskés indájú erdei szeder. Nyár végén és ősszel feketére érő szemei lehullanak a bokor alá.',
+      kid: 'Szúrós szederbokor. A fekete szedrek leesnek, a hangyák isszák a levüket.',
+      long: 'A „szeder” nem egyetlen faj: Európában több száz, alig elkülöníthető kisfaja él. Sokuk magja megtermékenyítés nélkül fejlődik, ezért minden kisfaj az anyanövény pontos mása.',
+      source: 'Weber 1995, Hegi: Illustrierte Flora von Mitteleuropa',
+    },
+    bilberryBush: {
+      name: 'Fekete áfonya',
+      short:
+        'Alacsony törpecserje a savanyú erdei talajon. Nyáron kék, hamvas bogyókat hoz, amelyek a földre hullanak.',
+      kid: 'Kicsi, bokros növény. Kék bogyói a földre hullanak.',
+      long: 'A fekete áfonya bogyójának a húsa is sötétlila, a boltban kapható amerikai kék áfonyáé viszont világos. A színt adó festékanyagból, az antocianinból a vadon termő bogyóban sokkal több van.',
+      source: 'Nestby és mtsai 2011, European Journal of Plant Science and Biotechnology',
+    },
+    hazelBush: {
+      name: 'Mogyoróbokor',
+      short:
+        'Magas mogyoróbokor. Ősszel a termései lehullanak; a hangyák csak a megrepedt mogyoró olajos belét tudják rágni.',
+      kid: 'Nagy bokor, amin mogyoró terem. A hangyák nem tudják feltörni.',
+      long: 'A mogyorót a mogyorós pele, a mókus és az egerek is eszik, és mindegyik másképp rágja meg a héjat. A rágásnyomokból a kutatók meg tudják mondani, él-e pele az erdőben.',
+      source: 'Bright, Morris és Mitchell-Jones 2006, The Dormouse Conservation Handbook',
+    },
+    sloeBush: {
+      name: 'Kökénybokor',
+      short:
+        'Sűrű, tüskés kökénybokor. Kék, hamvas termései ősszel érnek, és sokáig, gyakran télen is a bokor alatt maradnak.',
+      kid: 'Tüskés bokor kék bogyókkal. Ősszel és télen is találni alatta kökényt.',
+      long: 'A háziszilva valószínűleg a kökény és a cseresznyeszilva kereszteződéséből jött létre. A kökény tehát a szilva egyik őse.',
+      source: 'Zohary, Hopf és Weiss 2012, Domestication of Plants in the Old World',
     },
     stone: {
       name: 'Kő',
@@ -57,6 +122,14 @@ export const HU_NATURE = {
       kid: 'Szép erdei virágok. A méhek szeretik őket, a hangyák ritkán járnak rajtuk.',
       long: 'A hangyák rossz beporzók: a testükön lévő mirigyváladék károsítja a virágport. Sok növény ragacsos szárral vagy szőrökkel tartja távol őket a virágaitól.',
       source: 'Beattie és mtsai 1984, American Journal of Botany',
+    },
+    strawberryPatch: {
+      name: 'Erdei szamóca',
+      short:
+        'Alacsony, háromlevelű erdei szamóca fehér virágokkal. Nyáron apró, piros termései a földre hajolnak vagy lehullanak.',
+      kid: 'Kis növény fehér virággal és piros szamócával.',
+      long: 'Amit a szamóca termésének hívunk, az valójában a megvastagodott virágvacok. Az igazi termések a rajta ülő apró, sárgás pöttyök, mindegyikben egy mag.',
+      source: 'Strasburger: Lehrbuch der Pflanzenwissenschaften, 2014',
     },
     mushroom: {
       name: 'Gomba',
@@ -122,6 +195,15 @@ export const HU_NATURE = {
       preyCaterpillar: 'Elejtett hernyó',
       preySpider: 'Elejtett farkaspók',
       puddle: 'Tócsa',
+      strawberry: 'Erdei szamóca',
+      raspberry: 'Málna',
+      blackberry: 'Szeder',
+      bilberry: 'Fekete áfonya',
+      sloe: 'Kökény',
+      wildApple: 'Vadalma',
+      wildPear: 'Vadkörte',
+      acorn: 'Makk',
+      hazelnut: 'Mogyoró',
     },
     about: {
       honeydew: 'A levéltetvek édes ürüléke. A hangyák a begyükbe isszák, és otthon szétosztják.',
@@ -140,6 +222,22 @@ export const HU_NATURE = {
       preySpider: 'A legnagyobb zsákmány. Sok forduló kell, mire mind hazakerül.',
       puddle:
         'Apró tócsa, amelyet az eső hagyott egy mélyedésben. Sok hangya ihat belőle, de fél nap alatt felszárad vagy beszivárog.',
+      strawberry: 'Egy lehullott erdei szamóca. Édes leve van, a hangyák a begyükbe isszák.',
+      raspberry:
+        'Egy lehullott szem málna. Ahol a bogyócskák felszakadtak, a hangyák isszák az édes levét.',
+      blackberry:
+        'Egy szem szeder a szederbokor alól. Édes, a hangyák a levét a begyükben viszik haza.',
+      bilberry:
+        'Egy fekete áfonya a törpecserje alól. Kicsi, de édes: a hangyák kiszívják a levét.',
+      sloe: 'A kökénybokor termése. Fanyar, az első fagy után édesebb, és télen is a bokor alatt marad.',
+      wildApple:
+        'Lehullott vadalma a fa alól. Ahol a héja felrepedt, a hangyák lakomáznak a levén.',
+      wildPear:
+        'Lehullott vadkörte. Ahol a héja felrepedt, a hangyák a begyükbe isszák az édes levét.',
+      acorn:
+        'A tölgy termése. Kemény: a hangyák csak ott rágják a belét, ahol a héja megrepedt, vagy egy makkormányos kifúrta.',
+      hazelnut:
+        'A mogyoróbokor termése. Kemény héjú, a hangyák csak a megrepedt mogyoró olajos belét rágják.',
     },
     kid: {
       honeydew: 'Édes csepp, amit a levéltetvek adnak. A hangyák megisszák.',
@@ -155,6 +253,15 @@ export const HU_NATURE = {
       preyCaterpillar: 'A vadászok elkapták. Most darabonként hazaviszik.',
       preySpider: 'Nagy zsákmány! Sokáig tart, mire mind hazaviszik.',
       puddle: 'Kis tócsa az eső után. Sok hangya iszik belőle.',
+      strawberry: 'Egy piros szamóca. Édes, a hangyák megisszák a levét.',
+      raspberry: 'Egy szem málna. A hangyák isszák az édes levét.',
+      blackberry: 'Egy szem szeder. Édes, a hangyák szeretik.',
+      bilberry: 'Egy kis kék bogyó. Édes, a hangyák kiszívják.',
+      sloe: 'Egy kökény. Kicsit savanyú, de a hangyák megisszák a levét.',
+      wildApple: 'Egy leesett kis alma. Ahol megrepedt, a hangyák isszák a levét.',
+      wildPear: 'Egy leesett kis körte. A hangyák isszák az édes levét.',
+      acorn: 'Egy makk a tölgyfáról. Kemény, csak egy kicsit tudnak rágni belőle.',
+      hazelnut: 'Egy mogyoró. Kemény, csak a repedésnél tudnak belőle enni.',
     },
     protein: 'Fehérje',
     sugar: 'Cukor',
@@ -164,6 +271,8 @@ export const HU_NATURE = {
     freshFor: 'még kb. {hours} órán át',
     freshSoon: 'már nem sokáig',
     spoiled: 'Megromlott: a hangyák már otthagyják.',
+    rotting: 'Rothad: puha és barna, de a hangyák továbbra is isszák a levét.',
+    rottingKid: 'Már rothad, de a hangyák még megisszák a levét.',
     gone: 'Eltűnik',
     goneIn: 'kb. {hours} óra múlva',
     goneSoon: 'hamarosan',

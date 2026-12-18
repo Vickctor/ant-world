@@ -24,6 +24,16 @@ export const CARRIED_BITE = {
     preySpider: '#6b543d',
     // Water from a puddle (M5-02d), as from a rain drop.
     puddle: '#bfe0ee',
+    // The forest's fruit (M5-02f): juice goes in the crop; a nut's kernel is carried.
+    strawberry: '#d8443a',
+    raspberry: '#c8324f',
+    blackberry: '#3a2236',
+    bilberry: '#3b3f6b',
+    sloe: '#4a4f7a',
+    wildApple: '#e7d79a',
+    wildPear: '#e9dfa0',
+    acorn: '#e9dcb4',
+    hazelnut: '#efe3c2',
     // The nest's waste (M1-10): a dark crumbly clump, like the midden's.
     waste: '#4a3b2c',
     // A dead nestmate on its way to the midden (M2-03): dark as a worker.

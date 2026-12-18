@@ -246,8 +246,8 @@ test.describe('debug panel (/?debug)', () => {
     test.setTimeout(120_000);
     await holdClearMorning(page);
     await expect(page.getByTestId('debug-labor')).toContainText('felderítő');
-    await page.getByTestId('debug-drop-biscuit').click();
-    await page.getByTestId('debug-drop-apple').click();
+    await page.getByTestId('debug-drop-bilberry').click();
+    await page.getByTestId('debug-drop-wildApple').click();
     await expect.poll(() => value(page, 'debug-food')).toBe(2);
     await page.getByTestId('debug-speed-20').click();
     // Scouts find it and others go for it: a job, then hauling ants.

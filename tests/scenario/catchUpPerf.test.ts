@@ -4,10 +4,11 @@ import { DAYTIME_CALENDAR, FakeClock, ManualFrames } from '../support/fakePlatfo
 
 /**
  * The absence's budget (docs/ARCHITECTURE.md "Teljesítménykeret", M2-05): 72 hours of a
- * 300-worker colony caught up within 150 ms. A CI runner is about twice as slow and shared, so
- * it gets three times the budget; `pnpm test` on a dev machine holds the real one.
+ * 300-worker colony caught up within 150 ms. A CI runner is shared and three to four times as
+ * slow (2026-12-18: 479 ms there for 127 ms here), so it gets four times the budget; `pnpm test`
+ * on a dev machine holds the real one.
  */
-const BUDGET_MS = process.env.CI ? 450 : 150;
+const BUDGET_MS = process.env.CI ? 600 : 150;
 
 describe('catching up 72 hours', () => {
   it(`takes at most ${BUDGET_MS} ms for 300 workers`, () => {

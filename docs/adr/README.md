@@ -96,6 +96,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0090](0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md) | Harmat legkésőbb harmadnaponta, fejlesztési fa 25–30 elemmel és szintekkel (pont, feltétel, ritka anyag), 20 × 20 m-es pásztázható erdő három részletességi szinttel és minitérképpel | Elfogadva |
 | [0091](0091-kattinthato-erdo-es-lassan-fogyo-tetemek.md) | Az élelemnek és az erdő minden dolgának kártyája van (csak a természetről, „Bővebben” forrással); a tetem rajzolt mérete marad, de tízszer annyi fehérje és forduló, a napi fehérje kb. másfélszeres | Elfogadva |
 | [0092](0092-surubb-zapor-harmat-es-tocsak.md) | Nyáron öt napból háromszor zápor, harmat száraz és forró reggeleken is (kisebb), apró tócsák eső után, a következő hajnal harmata az előrejelzésben | Elfogadva |
+| [0093](0093-erdei-termesek-a-termo-noveny-alatt.md) | Kilenc erdei termés (bogyók, vadalma és vadkörte, makk, mogyoró) a termő növény alatt, fajonkénti évszakkal, rothadással; napos termő növények a tisztáson; az almaszelet és a keksz eltűnik | Elfogadva |
 
 ## Sablon
 

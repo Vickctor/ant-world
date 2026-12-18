@@ -1,3 +1,30 @@
+import type {
+  BushSpecies,
+  ForestSpeciesBlueprint,
+  SaplingSpecies,
+  TrunkSpecies,
+} from './forestSpecies';
+
+/**
+ * The fruiting plants in the clearing's sun, placed by hand near the nest (M5-02f, ADR-0093):
+ * wild strawberries, a raspberry, a wild apple, the plants of a sunny woodland clearing.
+ */
+export interface ClearingPlants {
+  readonly bushes: readonly {
+    readonly x: number;
+    readonly z: number;
+    readonly radiusMm: number;
+    readonly species: BushSpecies;
+  }[];
+  readonly saplings: readonly {
+    readonly x: number;
+    readonly z: number;
+    readonly heightMm: number;
+    readonly species: SaplingSpecies;
+  }[];
+  readonly strawberries: readonly { readonly x: number; readonly z: number }[];
+}
+
 /** One sine factor of a relief term: x and z wave numbers (rad/mm) and a phase (rad). */
 export type GardenWave = readonly [kx: number, kz: number, phase: number];
 
@@ -103,9 +130,18 @@ export interface ForestBlueprint {
   };
   /** The forest floor's cover: mostly grass and moss, with a few bare, leafy patches. */
   readonly floor: { readonly coverMin: number; readonly cover: number; readonly patchy: number };
-  /** The big trunks, by hand: centre (mm) and radius. */
-  readonly trunks: readonly { readonly x: number; readonly z: number; readonly radiusMm: number }[];
+  /** The big trunks, by hand: centre (mm), radius and kind (a pine where not named). */
+  readonly trunks: readonly {
+    readonly x: number;
+    readonly z: number;
+    readonly radiusMm: number;
+    readonly species?: TrunkSpecies;
+  }[];
   readonly layoutSeed: number;
+  /** What the bushes, young trees and clumps are (M5-02f); all plain without. */
+  readonly species?: ForestSpeciesBlueprint;
+  /** The fruiting plants in the clearing (M5-02f); none without. */
+  readonly clearingPlants?: ClearingPlants;
   /** How many of each thing per square metre of forest. */
   readonly perM2: {
     readonly saplings: number;

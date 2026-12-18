@@ -19,9 +19,11 @@ export interface FoodCardModel {
   readonly id: number;
   readonly kind: FoodKind;
   readonly spoiled: boolean;
+  /** A fallen fruit gone soft and brown (M5-02f): still good to the ants. */
+  readonly rotting: boolean;
   /** Its nutrients, the main one first; none it never held. */
   readonly amounts: readonly FoodAmount[];
-  /** Whole garden hours it stays fresh, rounded down; null once it has spoiled. */
+  /** Whole garden hours it stays fresh, rounded down; null once it has spoiled or rots. */
   readonly freshHours: number | null;
   /** Whole garden hours until it is gone, rounded down. */
   readonly goneHours: number;
@@ -78,8 +80,9 @@ function cardOf(item: FoodItemDetail, kid: boolean): FoodCardModel {
     id: item.id,
     kind: item.kind,
     spoiled: item.spoiled,
+    rotting: item.rotting && !item.spoiled,
     amounts,
-    freshHours: item.spoiled ? null : Math.floor(item.freshForMs / MS_PER_HOUR),
+    freshHours: item.spoiled || item.rotting ? null : Math.floor(item.freshForMs / MS_PER_HOUR),
     goneHours: Math.floor(item.goneInMs / MS_PER_HOUR),
     fetchable: !item.spoiled && leftMg > 0,
     kid,
@@ -96,5 +99,5 @@ function amount(out: FoodAmount[], nutrient: FoodNutrient, left: number, whole: 
 
 function keyOf(card: FoodCardModel): string {
   const amounts = card.amounts.map((a) => `${a.nutrient}:${a.leftMg}/${a.wholeMg}`).join();
-  return `${card.id}|${card.spoiled}|${amounts}|${card.freshHours}|${card.goneHours}|${card.kid}`;
+  return `${card.id}|${card.spoiled}|${card.rotting}|${amounts}|${card.freshHours}|${card.goneHours}|${card.kid}`;
 }

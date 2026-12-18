@@ -16,7 +16,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 
 ## Hol tartunk
 
-**80 lépés kész a 114-ből, 34 van hátra az MVP-ig.** A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
+**81 lépés kész a 115-ből, 34 van hátra az MVP-ig.** A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
 
 | Mérföldkő | Kész | Hátra | Állapot |
 | --- | --- | --- | --- |
@@ -26,7 +26,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 | [M3 Ásó kolónia](#m3--ásó-kolónia) | 9 | 0 | kész |
 | [MS Stratégia](#ms--stratégia) | 16 | 0 | lezárva; a többi lépése az M5–M11-be került |
 | [M4 Évszakok és alapítás](#m4--évszakok-és-alapítás) | 4 | 0 | lezárva; a többi lépése az M10–M11-be került |
-| [M5 Élő kert](#m5--élő-kert) | 5 | 3 | az M5-04 most, az M5-05 az M7-02d után, az M5-03 az M7-05 után ([ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md)) |
+| [M5 Élő kert](#m5--élő-kert) | 6 | 3 | az M5-04 most, az M5-05 az M7-02d után, az M5-03 az M7-05 után ([ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md)) |
 | [M6 A nászrepülés](#m6--a-nászrepülés) | 0 | 2 | |
 | [M7 Nagyobb világ](#m7--nagyobb-világ) | 2 | 9 | **folyamatban**, az M5-03 előtt |
 | [M8 Építkezés](#m8--építkezés) | 0 | 4 | |
@@ -777,6 +777,21 @@ A hullám-átrendezés ([ADR-0083](adr/0083-hullamok-elobb-latvany-es-jatekelmen
     - a harmat szárazságban és hőségben is megjön, kisebb erővel (`DAY_BALANCE.dew.strength`), fél órával tovább marad, és óránként 0,4 mg vizet ad;
     - a következő hajnal harmata az előrejelzésben (`WeatherInfo.dew`, `weatherBadge`, `WeatherForecast`);
     - új élelemfajta a `puddle` és az új `puddle` prop;
+    - a séma nem változott.
+- [x] **M5-02f Erdei termések** · `m5-02f-forest-fruit` ([ADR-0093](adr/0093-erdei-termesek-a-termo-noveny-alatt.md))
+  - Beszúrt lépés a tulajdonos kérésére: az erdőben ne almaszelet legyen, hanem bogyók, lehullott és rothadó gyümölcs, makk és mogyoró, a termő növény alatt.
+  - Kipróbálás:
+    - `/?debug&seed=42&nest=ready`, „Nyár”, „Minden látszik”, „1 nap”: a fészek körül szamócafoltok, egy málnabokor és egy vadalmafa áll, alattuk termés fekszik.
+    - Egy bokorra, fára vagy szamócafoltra kattintva a kártya megmondja, mi az.
+    - Egy rothadó gyümölcs kártyáján ez áll: „Rothad”.
+    - `/?viewer=fruit`: a kilenc termés modellje.
+  - A tulajdonos döntései (2026-12-18): mind a négy csoport; a termő növény alatt; az almaszelet és a keksz mindenhonnan eltűnik; évszak fajonként.
+  - **Eredmény** ([ADR-0093](adr/0093-erdei-termesek-a-termo-noveny-alatt.md)):
+    - kilenc új élelemfajta és a `fruit` recept;
+    - a növények faja a seedből (`forestSpecies`);
+    - a termés a termő növény alatt (`FruitBearers`, `FoodSpawner.drawFruit`), napos termő növények a tisztáson (`clearingPlants`);
+    - rothadás futásidőben (`FoodSystem`), a kártyán „Rothad”;
+    - a bélyegek, a küldetések és a krónika az új termésekre állítva;
     - a séma nem változott.
 - [ ] **M5-04 Fejlesztési fa I** · `m5-04-upgrade-tree` (korábban M10-06, MS-21; [ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md))
   - Kb. 25–30 valósághű fejlesztés 4–5 ágban (dolgozók; királynő és fiókák; levéltetvek; fészek; felszín és harc), mindegyik 1–3 szinttel, előfeltételekkel; a lap felnyitva fát mutat. Ár: szintenként növekvő többlet és munka, fejlesztési pont (küldetések, bélyegek és megfigyelések, felfedezés, vadászat és a pók elűzése) és feltételek (létszám, évszak, terület, esemény). A régi mentések kész fejlesztései az 1. szintjükön maradnak (migráció, golden save). A lista és a források a lépés elején.

@@ -19,8 +19,30 @@ export const STAMP_BOOK = [
   { id: 'honeydew', group: 'garden', when: { kind: 'tasted', food: 'honeydew' } },
   { id: 'insect', group: 'garden', when: { kind: 'tasted', food: 'insect' } },
   { id: 'seeds', group: 'garden', when: { kind: 'tasted', food: 'seeds' } },
-  { id: 'biscuit', group: 'garden', when: { kind: 'tasted', food: 'biscuit' } },
-  { id: 'apple', group: 'garden', when: { kind: 'tasted', food: 'apple' } },
+  // Since M5-02f (ADR-0093) no biscuit or apple slice comes: these two stamps are the forest's
+  // nuts and fallen fruit now; an old save's crumb or slice still counts.
+  {
+    id: 'biscuit',
+    group: 'garden',
+    when: { kind: 'tasted', food: ['acorn', 'hazelnut', 'biscuit'] },
+  },
+  {
+    id: 'apple',
+    group: 'garden',
+    when: {
+      kind: 'tasted',
+      food: [
+        'strawberry',
+        'raspberry',
+        'blackberry',
+        'bilberry',
+        'sloe',
+        'wildApple',
+        'wildPear',
+        'apple',
+      ],
+    },
+  },
   { id: 'rain', group: 'garden', when: { kind: 'rainOver' } },
   // The garden's time since the journal began (real days, unless the debug panel hurries it).
   { id: 'day', group: 'time', when: { kind: 'gardenDays', days: 1 } },

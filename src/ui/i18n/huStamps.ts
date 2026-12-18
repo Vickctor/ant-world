@@ -28,8 +28,8 @@ export const HU_STAMPS = {
     honeydew: 'Mézharmat',
     insect: 'Rovar',
     seeds: 'Mag',
-    biscuit: 'Kekszmorzsa',
-    apple: 'Alma',
+    biscuit: 'Makk és mogyoró',
+    apple: 'Lehullott gyümölcs',
     rain: 'Átvészelt eső',
     day: 'Egy nap',
     week: 'Egy hét',
@@ -51,8 +51,8 @@ export const HU_STAMPS = {
     honeydew: 'Egy hangya mézharmatot szív fel.',
     insect: 'Egy hangya rovarból vesz falatot.',
     seeds: 'Egy hangya magból vesz falatot.',
-    biscuit: 'Egy hangya kekszmorzsából vesz falatot.',
-    apple: 'Egy hangya almából vesz falatot.',
+    biscuit: 'Egy hangya egy megrepedt makk belét rágja.',
+    apple: 'Egy hangya egy lehullott gyümölcs levét issza.',
     rain: 'A kolónia kivár egy esőt.',
     day: 'Egy nap telik el a kertben.',
     week: 'Egy hét telik el a kertben.',
@@ -86,7 +86,7 @@ export const HU_STAMPS = {
     seeds:
       'Egyes magokon, például a vérehulló fecskefűén és az illatos ibolyáén, zsíros függelék ül: a hangyák hazaviszik, a függeléket felhasználják, a magot pedig a hulladékkupacra dobják, ahol kicsírázhat.',
     biscuit:
-      'A felnőtt hangya nem tudja lenyelni a morzsát: a nedvét nyalja fel, a szilárd darabkák pedig egy kis szájüregi zsebben gyűlnek össze, és golyócskaként köpi ki őket.',
+      'A felnőtt hangya nem tudja lenyelni a szilárd falatot: a nedvét nyalja fel, a szilárd darabkák pedig egy kis szájüregi zsebben gyűlnek össze, és golyócskaként köpi ki őket.',
     apple:
       'A dolgozók az édes levet a begyükben, egy tágulékony „közös gyomorban” viszik haza, és onnan etetik vele a társaikat.',
     rain: 'A szárnyas királynők és hímek meleg, szélcsendes nyári napokon, többnyire júliusban és augusztusban repülnek ki párzani.',

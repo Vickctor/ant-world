@@ -11,6 +11,7 @@ export function foodItemInfo(item: FoodItem): FoodItemInfo {
     z: item.z,
     yaw: item.yaw,
     spoiled: item.spoiled,
+    rotting: item.rotting,
     left: item.leftShare,
   };
 }
