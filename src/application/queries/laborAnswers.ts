@@ -65,21 +65,31 @@ export function barnInfo(colony: Colony | null, lumps: Float32Array): BarnInfo |
   return share > 0 ? { share, lumps } : null;
 }
 
+/** What is in sight of the plants (M5-02b): its version, and whether a plant's aphids are. */
+export interface AphidSight {
+  readonly version: number;
+  readonly seen: (plant: number, seats: Float32Array) => boolean;
+}
+
+const ALL_SEEN: AphidSight = { version: 0, seen: () => true };
+
 /** The aphids on the garden's plants, with where they sit (M1-07). */
 export function aphidsInfo(
   aphids: AphidColonies,
   seats: readonly Float32Array[],
   barn: BarnInfo | null = null,
+  sight: AphidSight = ALL_SEEN,
 ): AphidsInfo {
   return {
     barn,
-    version: aphids.version,
+    version: aphids.version + sight.version,
     colonies: aphids.colonies.map((colony) => ({
       plant: colony.plant,
       count: colony.shown,
       eggs: Math.round(colony.eggs),
       honeydewMg: colony.honeydewMg,
       known: colony.known,
+      seen: sight.seen(colony.plant, seats[colony.plant] ?? NO_SEATS),
       seats: seats[colony.plant] ?? NO_SEATS,
     })),
   };

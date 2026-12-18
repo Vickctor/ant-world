@@ -84,6 +84,8 @@ export interface AphidColonyInfo {
   readonly honeydewMg: number;
   /** Whether the colony's scouts have found them. */
   readonly known: boolean;
+  /** Whether their plant's foot is in sight (M5-02b): under the fog they do not show. */
+  readonly seen: boolean;
   /**
    * Where they sit on the plant, in the order they fill the seats: position (mm) and
    * orientation quaternion, `APHID_SEAT_FLOATS` each. The same array every time.
@@ -169,6 +171,11 @@ export interface SightInfo {
   readonly version: number;
   /** Squares along a side of the garden. */
   readonly side: number;
-  /** By square, row by row: 1 walked lately … 0 not for long. The same array every time. */
+  /**
+   * By square, row by row: 1 in sight … 0 under the faint fog (M5-02b). The same array every
+   * time.
+   */
   readonly clear: Float32Array;
+  /** By square: 1 explored, 0 under the thick fog (M5-02b). The same array every time. */
+  readonly explored: Float32Array;
 }

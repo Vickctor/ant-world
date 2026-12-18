@@ -2,9 +2,11 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { GameContainer } from '@app/GameContainer';
 import { STARTING_BROOD } from '@content/balance/colony';
 import { DIRECTIVES_BALANCE } from '@content/balance/directives';
+import { SIGHT_BALANCE } from '@content/balance/sight';
 import { type ShareTable, WorkShares } from '@domain/labor/WorkShares';
 import { SAVE_SCHEMA_VERSION } from '@domain/sim/SaveGame';
 import { AIR } from '@domain/soil/SoilMaterial';
+import { GardenSight } from '@domain/world/GardenSight';
 import { SaveCodec } from '@infrastructure/persistence/SaveCodec';
 import { describe, expect, it } from 'vitest';
 import { DAYTIME_CALENDAR, FakeClock, ManualFrames } from '../support/fakePlatform';
@@ -535,6 +537,14 @@ describe('golden saves', () => {
     expect(game.world.prey).toEqual(preyOf(expected));
     // Before schema 36 (MS-04) what the colony saw was not kept.
     expect(game.world.sight).toEqual(expected.sight ?? null);
+    // The fog of war (M5-02b) reads the same data: what was walked stays explored, nothing lost.
+    if (game.world.sight) {
+      const sight = new GardenSight(250, SIGHT_BALANCE, game.world.sight);
+      const walked = game.world.sight.walked;
+      for (let k = 0; k < walked.length; k++) {
+        expect(sight.explored(k)).toBe((walked[k] ?? 0) >= 1);
+      }
+    }
     expect(game.chronicle).toEqual(chronicleOf(expected));
     // The colony's stamps (schema 17, M2-07); before them none, the journal begins on loading.
     // Its observations (schema 18, M2-07b); before them none, the first are dealt on loading.

@@ -14,6 +14,7 @@ const colony = (changes: Partial<AphidColonyInfo>): AphidColonyInfo => ({
   eggs: 0,
   honeydewMg: 1.24,
   known: true,
+  seen: true,
   seats: new Float32Array(0),
   ...changes,
 });

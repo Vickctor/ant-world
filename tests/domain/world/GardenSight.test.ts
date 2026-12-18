@@ -57,13 +57,15 @@ describe('GardenSight (MS-04)', () => {
     expect(run(1)).toBeLessThan(2 * HOUR);
   });
 
-  it('keeps an insect for a while after the last look, the spider always', () => {
+  it('keeps an insect for a while after the last look, the spider too (M5-02b)', () => {
     const sight = fresh();
     const beetle = { id: 7, kind: 'beetle' };
     expect(isShown(sight, beetle, NOW)).toBe(false);
     sight.seePrey(7, NOW);
     expect(isShown(sight, beetle, NOW + SIGHT_BALANCE.prey.keepMs)).toBe(true);
     expect(isShown(sight, beetle, NOW + SIGHT_BALANCE.prey.keepMs + 1)).toBe(false);
+    expect(isShown(sight, { id: 8, kind: 'spider' }, NOW)).toBe(false);
+    sight.seePrey(8, NOW);
     expect(isShown(sight, { id: 8, kind: 'spider' }, NOW)).toBe(true);
     expect(isShown(null, beetle, NOW)).toBe(true);
   });
@@ -111,5 +113,34 @@ describe('GardenSight (MS-04)', () => {
     ]) {
       expect(() => parseSight(bad)).toThrow(/world\.sight/);
     }
+  });
+
+  it('tells explored from in sight: in sight a few minutes, explored for good (M5-02b)', () => {
+    const sight = fresh();
+    const square = squareAt(sight, -150, 120);
+    expect([sight.explored(square), sight.inSight(square, NOW)]).toEqual([false, false]);
+    expect(sight.clearness(square, NOW)).toBe(0);
+    sight.walk(-150, 120, NOW);
+    expect(sight.inSight(square, NOW + SIGHT_BALANCE.clearMs)).toBe(true);
+    expect(sight.inSight(square, NOW + SIGHT_BALANCE.clearMs + 1)).toBe(false);
+    expect(sight.explored(square)).toBe(true);
+    expect(sight.squareAt(-150, 120)).toBe(square);
+    expect(sight.squareAt(10 * HALF, -10 * HALF)).toBe(sight.side - 1);
+  });
+
+  it('finds an unexplored square away after one mean of search, the same in any steps', () => {
+    const run = (steps: number, hours: number) => {
+      const sight = fresh();
+      for (let k = 1; k <= steps; k++) {
+        sight.passAway(0, 2 * HOUR, (hours * HOUR) / steps, NOW + (k * hours * HOUR) / steps);
+      }
+      return sight;
+    };
+    expect(run(1, 1.9).explored(0)).toBe(false);
+    expect(run(40, 1.9).explored(0)).toBe(false);
+    const once = run(1, 5).data().walked[0] ?? 0;
+    const many = run(60, 5).data().walked[0] ?? 0;
+    expect(run(60, 5).explored(0)).toBe(true);
+    expect(many).toBeCloseTo(once, -4);
   });
 });

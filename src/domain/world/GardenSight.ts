@@ -6,6 +6,7 @@ export interface SightBalance {
   readonly viewMm: number;
   readonly clearMs: number;
   readonly fadeMs: number;
+  readonly awayAgeMs: number;
   readonly startMm: number;
   readonly prey: { readonly seeMm: number; readonly keepMs: number };
 }
@@ -20,20 +21,29 @@ export interface SeenPrey {
 export interface SavedSight {
   /** Whether the new colony has looked round its entrance yet. */
   readonly begun: boolean;
-  /** By square, row by row: when an ant walked there last (garden ms; 0: never). */
+  /**
+   * By square, row by row: when an ant walked there last (garden ms). Below 1 the square is
+   * not explored yet: 0 nobody came, a fraction how far the away search got (M5-02b).
+   */
   readonly walked: readonly number[];
   /** The food seen, in rising order of id. */
   readonly food: readonly number[];
   readonly prey: readonly SeenPrey[];
 }
 
-/** Whether the player sees insect `prey` (MS-04); the spider always, its warning names it. */
+/** A `walked` value below this is no time but an unexplored square's away search (M5-02b). */
+const EXPLORED_FROM = 1;
+
+/**
+ * Whether the player sees insect `prey` (MS-04; M5-02b): an ant met it lately, on ground still
+ * in sight. The spider too: in the fog only its warning names it.
+ */
 export function isShown(
   sight: GardenSight | null,
   prey: { readonly id: number; readonly kind: string },
   now: number,
 ): boolean {
-  return sight === null || prey.kind === 'spider' || sight.seesPrey(prey.id, now);
+  return sight === null || sight.seesPrey(prey.id, now);
 }
 
 /**
@@ -108,21 +118,53 @@ export class GardenSight implements Hashable {
   }
 
   /**
-   * While the colony is away its ants pass square `k` every `meanMs` or so: in `dtMs` its age
-   * nears that mean, `age = mean + (age − mean) × e^(−dt ÷ mean)`, the same in one long step
+   * While the colony is away its ants pass square `k` every `meanMs` or so. An explored square's
+   * age nears that mean, `age = mean + (age − mean) × e^(−dt ÷ mean)`; an unexplored one is
+   * found after one mean of search, `dt ÷ mean` adding up. Both are the same in one long step
    * as in many short ones.
    */
   passAway(k: number, meanMs: number, dtMs: number, now: number): void {
-    const before = Math.min(now - dtMs - (this.#walked[k] ?? 0), this.balance.fadeMs);
+    const walked = this.#walked[k] ?? 0;
+    if (walked < EXPLORED_FROM) {
+      const searched = walked + dtMs / meanMs;
+      if (searched < 1) {
+        this.#walked[k] = searched;
+        return;
+      }
+      // Found `(searched − 1) × mean` ago, with age 0; aged on from there like an explored one.
+      const since = (searched - 1) * meanMs;
+      this.#walked[k] = now - meanMs * (1 - Math.exp(-since / meanMs));
+      return;
+    }
+    const before = Math.min(now - dtMs - walked, this.balance.awayAgeMs);
     const age = meanMs + (Math.max(0, before) - meanMs) * Math.exp(-dtMs / meanMs);
-    this.#walked[k] = Math.max(this.#walked[k] ?? 0, now - age);
+    this.#walked[k] = Math.max(walked, now - age);
   }
 
-  /** How clear square `k` is: 1 walked lately … 0 not for long. */
+  /** Whether an ant ever walked square `k`: no thick fog over it (M5-02b). */
+  explored(k: number): boolean {
+    return (this.#walked[k] ?? 0) >= EXPLORED_FROM;
+  }
+
+  /** Whether square `k` is in sight: everything on it shows. */
+  inSight(k: number, now: number): boolean {
+    return this.explored(k) && now - (this.#walked[k] ?? 0) <= this.balance.clearMs;
+  }
+
+  /** How clear square `k` is: 1 in sight … 0 under the faint fog, or not explored. */
   clearness(k: number, now: number): number {
+    if (!this.explored(k)) return 0;
     const { clearMs, fadeMs } = this.balance;
     const age = now - (this.#walked[k] ?? 0);
     return Math.min(1, Math.max(0, (fadeMs - age) / (fadeMs - clearMs)));
+  }
+
+  /** The square place (x, z) lies in, the nearest edge one off the garden. */
+  squareAt(x: number, z: number): number {
+    const { cellMm } = this.balance;
+    const at = (v: number) =>
+      Math.min(this.side - 1, Math.max(0, Math.floor((v + this.#halfMm) / cellMm)));
+    return at(z) * this.side + at(x);
   }
 
   seesFood(id: number): boolean {

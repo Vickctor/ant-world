@@ -17,6 +17,8 @@ test('warns of a spider, shows it, and calls everyone home', async ({ page }) =>
     (panel as HTMLElement).style.display = 'none';
   });
   await expect(page.getByTestId('spider-warning')).toBeVisible({ timeout: 30_000 });
+  // Where no ant is, the fog hides it (M5-02b): let the colony see the whole garden.
+  await page.getByTestId('debug-see-garden').evaluate((b) => (b as HTMLElement).click());
   await openEvent(page, 'spider-warning');
   await page.getByTestId('spider-show').click();
   const card = page.getByTestId('prey-card');
