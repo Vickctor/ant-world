@@ -6,23 +6,14 @@ import type { GardenGround } from '@domain/world/GardenGround';
 import { REGION_NEST, REGION_SURFACE } from '@domain/world/Region';
 import { AntCrowdView } from '@view3d/crowd/AntCrowdView';
 import { createAntColorTable } from '@view3d/crowd/antColors';
-import {
-  BONE_TABLE_BONES,
-  BONE_TABLE_FPS,
-  BONE_TABLE_FRAMES,
-  TEXELS_PER_BONE,
-} from '@view3d/crowd/antRig';
-import { crowdClips } from '@view3d/crowd/crowdClips';
-import { buildPlaceholderAnt, type CrowdMeshData } from '@view3d/crowd/placeholderAnt';
+import type { CrowdMeshData } from '@view3d/crowd/placeholderAnt';
 import { SnapshotCrowdWriter } from '@view3d/crowd/SnapshotCrowdWriter';
-import { bakePlaceholderClips } from '@view3d/crowd/syntheticClips';
 import { GardenPropsView } from '@view3d/garden/GardenPropsView';
 import { GrassField } from '@view3d/garden/GrassField';
 import { GRASS_DENSITY_PER_DM2 } from '@view3d/garden/grassLod';
 import { buildGrassTuft } from '@view3d/garden/grassTuft';
 import { TerrainView } from '@view3d/garden/TerrainView';
 import { buildTerrainMesh, buildTerrainSkirt } from '@view3d/garden/terrainMesh';
-import { createBoneTableTexture } from '@view3d/gfx/BoneTableTexture';
 import { Color, type DataTexture, Fog, Group } from '@view3d/gfx/three';
 import type { CameraRig } from '@view3d/scene/CameraRig';
 import { type GardenCameraPose, GardenCameraRig } from '@view3d/scene/GardenCameraRig';
@@ -35,6 +26,7 @@ import { type SoilChunkMesh, SoilView } from '@view3d/soil/SoilView';
 import { placeGrassTufts } from '../scene/grassPlacement';
 import { groundWetArea, soilWetArea } from '../scene/wetAreas';
 import type { GardenProps, GroundCircle } from './gardenProps';
+import { antAnimation } from './spikeAnt';
 import type { GardenCamera, GardenSpikeOptions } from './spikeOptions';
 
 /** Medium quality tier (docs/ASSETS.md): 1024 shadow map, redrawn at 30 Hz. */
@@ -47,33 +39,35 @@ const FROZEN_WIND_S = 0.8;
 /** `orbit`: the garden camera turns this fast (rad/s). */
 const ORBIT_RAD_S = 0.12;
 
-const SKIRT_HALF_MM = 3_000;
-/** Grass grows beyond the patch edge and thins out until here, so the lawn has no hard edge. */
-const GRASS_EXTENT_MM = 400;
+const SKIRT_HALF_MM = 6_000;
+/** Grass grows beyond the ground's edge and thins out this far, so it has no hard edge. */
+const GRASS_FRINGE_MM = 150;
 const GARDEN_HAZE = new Color(0.36, 0.42, 0.3);
-const FOG_NEAR_MM = 1_400;
-const FOG_FAR_MM = 4_200;
+/** The haze starts and ends this many half sides out: the same look at any ground size. */
+const FOG_NEAR_HALVES = 5.6;
+const FOG_FAR_HALVES = 16.8;
 const SLICE_BACKGROUND = new Color(0.05, 0.035, 0.025);
 
-const GARDEN_LIMITS = {
-  halfMm: GARDEN_PATCH.sizeMm / 2,
-  minDistanceMm: 40,
-  maxDistanceMm: 1_100,
-  minPitch: 0.2,
-  maxPitch: 1.45,
-} as const;
+/** The camera's bounds over a ground of `halfMm`: the overview reaches the whole of it. */
+function gardenLimits(halfMm: number) {
+  return {
+    halfMm,
+    minDistanceMm: 40,
+    maxDistanceMm: Math.max(1_100, halfMm * 4.4),
+    minPitch: 0.2,
+    maxPitch: 1.45,
+  } as const;
+}
 
-const GARDEN_LIGHT: LightingAim = {
-  target: [0, 0, 0],
-  sunOffset: [260, 620, 330],
-  shadowHalfExtentMm: GARDEN_PATCH.sizeMm * 0.6,
-};
+function gardenLight(halfMm: number): LightingAim {
+  return { target: [0, 0, 0], sunOffset: [260, 620, 330], shadowHalfExtentMm: halfMm * 1.2 };
+}
 
-function cameraPose(camera: GardenCamera): GardenCameraPose {
+function cameraPose(camera: GardenCamera, halfMm: number): GardenCameraPose {
   const { x: ex, z: ez } = GARDEN_PATCH.entrance;
   return camera === 'close'
     ? { targetX: ex, targetZ: ez, yaw: 0.5, pitch: 0.5, distance: 170 }
-    : { targetX: 0, targetZ: -10, yaw: 0.35, pitch: 0.72, distance: 720 };
+    : { targetX: 0, targetZ: -10, yaw: 0.35, pitch: 0.72, distance: halfMm * 2.88 };
 }
 
 export interface SpikeSceneInput {
@@ -118,30 +112,20 @@ export class SpikeScene {
   #surfaceShown = 0;
   #sliceShown = 0;
 
-  // biome-ignore lint/complexity/noExcessiveLinesPerFunction: legacy (M2-02b, ADR-0033): split it when you next change it
   constructor(input: SpikeSceneInput) {
     const { options, ground, props, rng } = input;
+    const half = ground.halfMm;
+    const light = gardenLight(half);
     this.#snapshots = input.snapshots;
     this.root = new SceneRoot(GARDEN_HAZE);
     this.#frozen = options.freeze;
     this.#orbit = options.orbit;
     this.#lighting = new LightingRig(
       { shadowMapSize: SHADOW_MAP_SIZE, shadowEveryNthFrame: SHADOW_EVERY_NTH_FRAME },
-      GARDEN_LIGHT,
+      light,
     );
-
-    const table = bakePlaceholderClips();
-    this.#boneTable = createBoneTableTexture(
-      table.texels,
-      BONE_TABLE_FRAMES,
-      BONE_TABLE_BONES * TEXELS_PER_BONE,
-    );
-    const antMesh = buildPlaceholderAnt();
-    const animation = {
-      clips: crowdClips(table.clips),
-      strideMm: table.strideLengthMm,
-      fps: BONE_TABLE_FPS,
-    };
+    const { table, antMesh, animation } = antAnimation();
+    this.#boneTable = table;
     this.#surfaceWriter = new SnapshotCrowdWriter(animation, ANT_SCALE, options.ants);
     this.#sliceWriter = new SnapshotCrowdWriter(animation, ANT_SCALE, options.ants);
 
@@ -158,9 +142,9 @@ export class SpikeScene {
     this.#garden.add(this.#terrain.object, this.#props.object, this.#surfaceCrowd.object);
     if (this.#grass) this.#garden.add(this.#grass.object);
     this.#gardenRig = new GardenCameraRig(
-      GARDEN_LIMITS,
+      gardenLimits(half),
       (x, z) => ground.terrain.heightAt(x, z),
-      cameraPose(options.camera),
+      cameraPose(options.camera, half),
     );
 
     // Nest slice
@@ -168,8 +152,22 @@ export class SpikeScene {
     this.#sliceCrowd = slice.crowd;
 
     this.root.add(this.#lighting.object, this.#garden, this.#slice);
-    const fog = new Fog(GARDEN_HAZE, FOG_NEAR_MM, FOG_FAR_MM);
-    this.#switcher = new ViewSwitcher(
+    const fog = new Fog(GARDEN_HAZE, half * FOG_NEAR_HALVES, half * FOG_FAR_HALVES);
+    this.#switcher = this.#views(options.view, slice, light, fog);
+    if (this.#frozen) {
+      this.#windSeconds = FROZEN_WIND_S;
+      this.#grass?.setTime(this.#windSeconds);
+    }
+  }
+
+  /** The garden and the slice behind one switch, each with its sky, haze and light. */
+  #views(
+    first: SceneView,
+    slice: { rig: SliceCameraRig; light: LightingAim },
+    light: LightingAim,
+    fog: Fog,
+  ): ViewSwitcher {
+    return new ViewSwitcher(
       this.root.camera,
       {
         garden: {
@@ -178,7 +176,7 @@ export class SpikeScene {
           enter: () => {
             this.root.setBackground(GARDEN_HAZE);
             this.root.scene.fog = fog;
-            this.#lighting.aim(GARDEN_LIGHT);
+            this.#lighting.aim(light);
           },
         },
         slice: {
@@ -191,13 +189,8 @@ export class SpikeScene {
           },
         },
       },
-      options.view,
+      first,
     );
-
-    if (this.#frozen) {
-      this.#windSeconds = FROZEN_WIND_S;
-      this.#grass?.setTime(this.#windSeconds);
-    }
   }
 
   get view(): SceneView {
@@ -342,7 +335,7 @@ export class SpikeScene {
       ground,
       exclusions,
       density,
-      GRASS_EXTENT_MM,
+      ground.halfMm + GRASS_FRINGE_MM,
       rng.stream('grass'),
     );
     const grass = new GrassField(buildGrassTuft(), tufts.count);
