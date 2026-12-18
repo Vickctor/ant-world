@@ -170,7 +170,7 @@ describe('BroodDevelopment', () => {
     expect(sizes).toHaveLength(4);
     // Fed richly for their whole larval stage: most of the upgrade's size.
     for (const size of sizes)
-      expect(size).toBeGreaterThan(1 + 0.8 * UPGRADE_BALANCE.upgrades.larvaFeast.sizeGain);
+      expect(size).toBeGreaterThan(1 + 0.8 * UPGRADE_BALANCE.upgrades.larvaFeast.sizeGain[0]);
     expect(rich.colony.workerSize).toBeGreaterThan(plain.colony.workerSize);
   });
 

@@ -200,7 +200,7 @@ describe('DemandPlanner', () => {
     colony.projects.advance(1);
     own.lookAt(colony);
     expect(own.slotsFor(apple)).toBe(
-      Math.round(LABOR_BALANCE.maxSlots * UPGRADE_BALANCE.upgrades.strongRecruit.haulBoost),
+      Math.round(LABOR_BALANCE.maxSlots * UPGRADE_BALANCE.upgrades.strongRecruit.haulBoost[0]),
     );
     // A crumb still calls only as many as it has trips.
     expect(own.slotsFor(piece(5, 'biscuit'))).toBe(3);

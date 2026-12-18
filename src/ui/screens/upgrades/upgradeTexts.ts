@@ -1,0 +1,59 @@
+import type { UpgradeNode, UpgradesViewModel } from '@application/presenters/UpgradesPresenter';
+import type { UpgradeInfo } from '@application/queries/upgradeAnswers';
+import { formatDecimal, formatInteger } from '../../i18n/format';
+import { t } from '../../i18n/t';
+
+/** What the card says of where `item` stands. */
+export function stateText(item: UpgradeInfo): string {
+  if (item.state === 'building') {
+    return t('upgrades.state.building', {
+      percent: formatInteger(Math.floor(item.progress * 100)),
+    });
+  }
+  return t(`upgrades.state.${item.state}`);
+}
+
+/** The next level's price: points, material (or the soil it is made of) and work. */
+export function priceText(item: UpgradeInfo): string {
+  const { next } = item;
+  const points = t('upgrades.pointCost', { count: formatInteger(next.points) });
+  if (next.by !== 'surplus') return `${points} · ${t(`upgrades.soil.${next.by}`)}`;
+  const cost = t('upgrades.cost', {
+    sugar: formatDecimal(next.sugarMg),
+    protein: formatDecimal(next.proteinMg),
+  });
+  return `${points} · ${cost} · ${t('upgrades.work', { days: formatDecimal(next.workerDays) })}`;
+}
+
+/** What `item` still misses before its next level can begin; empty when nothing. */
+export function missingTexts(item: UpgradeNode, model: UpgradesViewModel): string[] {
+  const out: string[] = [];
+  if (item.level === 0) {
+    if (!item.parentDone && item.parent !== null) {
+      out.push(t('upgrades.missing.parent', { name: t(`upgrades.item.${item.parent}.name`) }));
+    }
+    if (!item.gateOpen) out.push(gateText(item, model));
+  }
+  if (!item.affordable && item.state !== 'done') {
+    const missing = item.next.points - model.points;
+    out.push(t('upgrades.missing.points', { missing: formatInteger(missing) }));
+  }
+  return out;
+}
+
+function gateText(item: UpgradeInfo, model: UpgradesViewModel): string {
+  const gate = item.gate;
+  switch (gate.kind) {
+    case 'stamp':
+      return t('upgrades.missing.stamp', { stamp: t(`stamps.name.${gate.stamp}`) });
+    case 'rainSealed':
+      return t('upgrades.missing.rainSealed');
+    case 'workers':
+      return t('upgrades.missing.workers', {
+        count: formatInteger(gate.count),
+        missing: formatInteger(Math.max(0, gate.count - model.workers)),
+      });
+    case 'season':
+      return t('upgrades.missing.season', { season: t(`upgrades.season.${gate.season}`) });
+  }
+}

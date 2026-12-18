@@ -4,7 +4,7 @@ import { AphidColonies } from '@domain/world/AphidColony';
 import { AphidMove } from '@domain/world/AphidMove';
 import { describe, expect, it } from 'vitest';
 
-const MOVE = new AphidMove({ plants: 2, moveAphids: 6, keepAphids: 4 });
+const MOVE = new AphidMove({ plants: 2, moveAphids: [6, 10], keepAphids: 4 });
 
 function garden(start: number = APHID_BALANCE.start, made = true) {
   const aphids = AphidColonies.fresh(2, { ...APHID_BALANCE, start }, 1);

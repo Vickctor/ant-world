@@ -224,27 +224,6 @@ describe('the mission commands', () => {
     expect(SwapMission.validate(state, { ...swap, slot: 7 })).toBe('invalid-value');
   });
 
-  it('puts a point into an upgrade made from the surplus, and finishes it with the fourth', () => {
-    const { log, state } = setup();
-    const { SpendPoint } = handlers;
-    const spend = { type: 'SpendPoint' } as const;
-    const projects = state.colony?.projects;
-    log.earn(5);
-    expect(SpendPoint.validate(state, spend)).toBe('not-found');
-    projects?.start('queenCare');
-    const events = new RecordingSink();
-    for (let k = 0; k < 4; k++) {
-      expect(SpendPoint.validate(state, spend)).toBeNull();
-      SpendPoint.apply(state, spend, events);
-    }
-    expect(projects?.done('queenCare')).toBe(true);
-    expect(events.events).toEqual([{ type: 'UpgradeDone', upgrade: 'queenCare' }]);
-    expect(log.points).toBe(1);
-    // What is built of soil is the ants' own carrying.
-    projects?.start('aphidBarn');
-    expect(SpendPoint.validate(state, spend)).toBe('not-found');
-  });
-
   it('marks the done missions read', () => {
     const { log, state } = setup();
     expect(handlers.SeeMissions.validate(state, { type: 'SeeMissions' })).toBe('no-change');

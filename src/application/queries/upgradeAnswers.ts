@@ -1,45 +1,67 @@
 import type { Colony } from '@domain/colony/Colony';
-import type { MilestoneTracker } from '@domain/progress/MilestoneTracker';
+import type { ColonyProjects } from '@domain/projects/ColonyProjects';
 import type { SurplusLedger } from '@domain/projects/SurplusLedger';
 import {
-  type GateFacts,
-  gateOpen,
+  levelCost,
+  openLevels,
   UPGRADE_IDS,
-  type UpgradeArea,
+  type UpgradeBranch,
   type UpgradeGate,
   type UpgradeId,
   type UpgradeMaking,
-  upgradeCost,
+  upgradeDefinition,
 } from '@domain/projects/Upgrade';
+import { type GateFacts, gateOpen, parentDone } from '@domain/projects/upgradeGates';
+import type { Season } from '@domain/time/Season';
 
-/** Where an upgrade stands for the player. */
+/**
+ * Where an upgrade stands for the player: `locked` until its parent's first level and its gate;
+ * `open` to begin its next level; `waiting` while another is under way; `building`; `done` when
+ * every level that can be made now is made.
+ */
 export type UpgradeState = 'locked' | 'open' | 'waiting' | 'building' | 'done';
 
-/** One upgrade on the panel (M2-08). */
-export interface UpgradeInfo {
-  readonly id: UpgradeId;
-  readonly area: UpgradeArea;
-  /**
-   * `locked`: its stamp is not earned yet (or the entrance not sealed in rain); `open`: it can be started; `waiting`: another is
-   * under way; `building`: being made; `done`: made.
-   */
-  readonly state: UpgradeState;
-  /** How far it is, 0 … 1. */
-  readonly progress: number;
-  readonly gate: UpgradeGate;
+/** What the next level asks for. */
+export interface LevelPrice {
   /** Made from the surplus, or of soil by the ants' trips (M3-02b). */
   readonly by: UpgradeMaking;
   /** The material it takes, mg. */
   readonly sugarMg: number;
   readonly proteinMg: number;
   readonly workerDays: number;
+  readonly points: number;
 }
 
-/** The upgrades panel (M2-08): the surplus, and every upgrade in the panel's order. */
+/** One upgrade of the tree (M2-08; levels and the tree M5-04, ADR-0094). */
+export interface UpgradeInfo {
+  readonly id: UpgradeId;
+  readonly branch: UpgradeBranch;
+  readonly parent: UpgradeId | null;
+  readonly state: UpgradeState;
+  /** The levels made, all its levels, and those that can be made now. */
+  readonly level: number;
+  readonly levels: number;
+  readonly openLevels: number;
+  /** How far the next level is, 0 … 1. */
+  readonly progress: number;
+  /** What opens it, and whether that is met; whether its parent has its first level. */
+  readonly gate: UpgradeGate;
+  readonly gateOpen: boolean;
+  readonly parentDone: boolean;
+  /** The next level's price; for a made one, the last level's. */
+  readonly next: LevelPrice;
+}
+
+/** The upgrades sheet (M2-08): the surplus, the points, what the gates read, every upgrade. */
 export interface UpgradesInfo {
   /** The surplus („Többlet”), mg, to 0.01 mg. */
   readonly surplusSugarMg: number;
   readonly surplusProteinMg: number;
+  /** The upgrade points not spent yet (M5-04). */
+  readonly points: number;
+  /** The colony's workers and the season now, for what the gates still miss. */
+  readonly workers: number;
+  readonly season: Season | null;
   readonly building: UpgradeId | null;
   readonly items: readonly UpgradeInfo[];
 }
@@ -56,45 +78,66 @@ export class UpgradeAnswers {
     this.#ledger = ledger;
   }
 
-  info(colony: Colony, stamps: MilestoneTracker | null, rainSealed = false): UpgradesInfo {
+  info(colony: Colony, facts: GateFacts, points: number): UpgradesInfo {
     const projects = colony.projects;
-    const facts: GateFacts = { stamps, rainSealed };
     const sugar = round(this.#ledger.surplusMg(colony, 'sugar'));
     const protein = round(this.#ledger.surplusMg(colony, 'protein'));
-    let key = `${sugar}|${protein}|${projects.building}`;
-    for (const id of UPGRADE_IDS) {
-      const open = gateOpen(upgradeCost(id).gate, facts) ? 1 : 0;
-      key += `|${Math.floor(projects.progressOf(id) * 1000)}${open}`;
-    }
+    const key = `${sugar}|${protein}|${points}|${facts.workers}|${facts.season}|${keyOf(projects, facts)}`;
     if (this.#info && key === this.#key) return this.#info;
     this.#key = key;
     this.#info = {
       surplusSugarMg: sugar,
       surplusProteinMg: protein,
+      points,
+      workers: facts.workers,
+      season: facts.season,
       building: projects.building,
-      items: UPGRADE_IDS.map((id) => this.#item(colony, facts, id)),
+      items: UPGRADE_IDS.map((id) => item(projects, facts, id)),
     };
     return this.#info;
   }
+}
 
-  #item(colony: Colony, facts: GateFacts, id: UpgradeId): UpgradeInfo {
-    const projects = colony.projects;
-    const cost = upgradeCost(id);
-    let state: UpgradeState = 'open';
-    if (projects.done(id)) state = 'done';
-    else if (projects.building === id) state = 'building';
-    else if (!gateOpen(cost.gate, facts)) state = 'locked';
-    else if (projects.building !== null) state = 'waiting';
-    return {
-      id,
-      area: cost.area,
-      state,
-      progress: projects.progressOf(id),
-      gate: cost.gate,
-      by: cost.by,
-      sugarMg: cost.cost.sugar,
-      proteinMg: cost.cost.protein,
-      workerDays: cost.workerDays,
-    };
+/** What the answer is made of, as text: it changes when the answer would. */
+function keyOf(projects: ColonyProjects, facts: GateFacts): string {
+  let key = `${projects.building}`;
+  for (const id of UPGRADE_IDS) {
+    const open = gateOpen(upgradeDefinition(id).gate, facts) ? 1 : 0;
+    key += `|${projects.level(id)}${open}${Math.floor(projects.progressOf(id) * 1000)}`;
   }
+  return key;
+}
+
+function item(projects: ColonyProjects, facts: GateFacts, id: UpgradeId): UpgradeInfo {
+  const definition = upgradeDefinition(id);
+  const level = projects.level(id);
+  const open = openLevels(id);
+  const gate = gateOpen(definition.gate, facts);
+  const parent = parentDone(id, projects);
+  let state: UpgradeState = 'open';
+  if (projects.building === id) state = 'building';
+  else if (level >= open) state = 'done';
+  else if (level === 0 && !(gate && parent)) state = 'locked';
+  else if (projects.building !== null) state = 'waiting';
+  const price = levelCost(id, Math.min(level + 1, definition.levels));
+  return {
+    id,
+    branch: definition.branch,
+    parent: definition.parent,
+    state,
+    level,
+    levels: definition.levels,
+    openLevels: open,
+    progress: projects.progressOf(id),
+    gate: definition.gate,
+    gateOpen: gate,
+    parentDone: parent,
+    next: {
+      by: price.by,
+      sugarMg: price.cost.sugar,
+      proteinMg: price.cost.protein,
+      workerDays: price.workerDays,
+      points: price.points,
+    },
+  };
 }

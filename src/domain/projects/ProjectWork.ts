@@ -3,7 +3,7 @@ import type { BioMs } from '../core/units';
 import { MS_PER_DAY, mg } from '../core/units';
 import type { Rule, RuleContext } from '../rules/Rule';
 import type { SurplusLedger } from './SurplusLedger';
-import { upgradeCost } from './Upgrade';
+import { atLevel, levelCost } from './Upgrade';
 
 const MATERIALS = ['sugar', 'protein'] as const;
 
@@ -34,7 +34,7 @@ export class ProjectWork implements Rule {
     const projects = colony.projects;
     const id = projects.building;
     if (id === null) return;
-    const cost = upgradeCost(id);
+    const cost = levelCost(id, projects.level(id) + 1);
     // What is built of soil moves on with the ants' own trips (M3-02b).
     if (cost.by !== 'surplus') return;
     // How far the workers' time would take it.
@@ -60,14 +60,17 @@ export class ProjectWork implements Rule {
   #feedQueen(context: RuleContext, days: number): void {
     const { colony, difficulty } = context;
     const projects = colony.projects;
-    if (!projects.done('queenCare') || !colony.queen) {
+    const level = projects.level('queenCare');
+    if (level < 1 || !colony.queen) {
       projects.queenFed = 0;
       return;
     }
-    const { upkeep } = UPGRADE_BALANCE.upgrades.queenCare;
+    // Her extra ration grows with the boost she gets (M5-04).
+    const { upkeep, layBoost } = UPGRADE_BALANCE.upgrades.queenCare;
+    const more = atLevel(layBoost, level, 0) / atLevel(layBoost, 1, 1);
     let fed = 1;
     for (const resource of MATERIALS) {
-      const need = upkeep[resource] * difficulty.consumptionScale * days;
+      const need = upkeep[resource] * more * difficulty.consumptionScale * days;
       if (!(need > 0)) continue;
       fed = Math.min(fed, colony.stores.withdraw(resource, mg(need)) / need);
     }

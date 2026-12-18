@@ -127,9 +127,12 @@ export class MissionLog implements Hashable {
     this.#points += points;
   }
 
-  spend(): void {
-    if (this.#points < 1) throw new RangeError('No upgrade point to spend');
-    this.#points--;
+  /** Spends `points` on an upgrade's level (M5-04). */
+  spend(points: number): void {
+    if (!(points >= 0 && points <= this.#points)) {
+      throw new RangeError(`Cannot spend ${points} of ${this.#points} upgrade points`);
+    }
+    this.#points -= points;
   }
 
   /** The player has seen the done missions. */

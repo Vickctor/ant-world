@@ -4,6 +4,7 @@ import type { Colony } from '../colony/Colony';
 import type { NeedsEvaluator } from '../colony/NeedsEvaluator';
 import { type BioMs, MS_PER_DAY, MS_PER_HOUR } from '../core/units';
 import type { QueenAgeing } from '../difficulty/DifficultyPolicy';
+import { atLevel } from '../projects/Upgrade';
 import type { LayingData, SpeciesProfile } from '../species/SpeciesProfile';
 import { chamberTemperature } from './chamberTemperature';
 import type { ClimateNow, Rule, RuleContext } from './Rule';
@@ -159,7 +160,9 @@ export class QueenLaying implements Rule {
     out.room = this.#room.layingFactor(population.size);
     out.crowding = this.#nursery?.layingFactor(brood) ?? 1;
     out.health = queen ? queen.condition : 0;
-    out.favour = 1 + UPGRADE_BALANCE.upgrades.queenCare.layBoost * colony.projects.queenFed;
+    const care = colony.projects.level('queenCare');
+    const boost = atLevel(UPGRADE_BALANCE.upgrades.queenCare.layBoost, care, 0);
+    out.favour = 1 + boost * colony.projects.queenFed;
     out.perDay = queen
       ? out.size *
         out.health *

@@ -200,9 +200,7 @@ export type Command =
   /** The player asked for another mission in place `slot` (MS-22a): once a garden hour. */
   | { readonly type: 'SwapMission'; readonly slot: number }
   /** The player read the journal's missions (MS-22a): the done ones are not new any more. */
-  | { readonly type: 'SeeMissions' }
-  /** Puts an upgrade point into the upgrade under way (MS-22a). */
-  | { readonly type: 'SpendPoint' };
+  | { readonly type: 'SeeMissions' };
 
 export type CommandType = Command['type'];
 
@@ -231,6 +229,8 @@ export const REJECTION_CODES = [
   'locked',
   /** Another upgrade is under way (M2-08). */
   'busy',
+  /** Too few upgrade points for the level (M5-04). */
+  'too-few-points',
   /** A squad sent inside an avoid mark (MS-05). */
   'avoided',
   /** Every ant is assigned to a work or in a squad (MS-05). */

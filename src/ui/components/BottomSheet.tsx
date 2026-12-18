@@ -16,7 +16,8 @@ export interface BottomSheetProps {
   readonly news?: string | null;
   /** The tab stands out (a decision note's shift is at work). */
   readonly marked?: boolean;
-  readonly width: 'narrow' | 'wide';
+  /** `tree`: the upgrade tree's five columns and its details beside them (M5-04). */
+  readonly width: 'narrow' | 'wide' | 'tree';
   readonly label: string;
   readonly tabTestId: string;
   readonly children: ReactNode;

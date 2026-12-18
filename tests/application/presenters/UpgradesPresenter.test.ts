@@ -1,47 +1,48 @@
 import { UpgradesPresenter } from '@application/presenters/UpgradesPresenter';
-import type { UpgradesInfo } from '@application/queries/upgradeAnswers';
+import type { UpgradeInfo, UpgradesInfo } from '@application/queries/upgradeAnswers';
 import type { Query, SimulationPort } from '@application/SimulationPort';
 import type { Command } from '@domain/sim/Command';
 import { describe, expect, it } from 'vitest';
 
+const PRICE = { by: 'surplus', sugarMg: 2, proteinMg: 0.3, workerDays: 3, points: 1 } as const;
+
+function upgrade(id: UpgradeInfo['id'], parts: Partial<UpgradeInfo>): UpgradeInfo {
+  return {
+    id,
+    branch: 'brood',
+    parent: null,
+    state: 'open',
+    level: 0,
+    levels: 3,
+    openLevels: 2,
+    progress: 0,
+    gate: { kind: 'stamp', stamp: 'firstWorker' },
+    gateOpen: true,
+    parentDone: true,
+    next: PRICE,
+    ...parts,
+  };
+}
+
 const INFO: UpgradesInfo = {
   surplusSugarMg: 3.5,
   surplusProteinMg: 0.4,
+  points: 1,
+  workers: 20,
+  season: 'summer',
   building: 'queenCare',
   items: [
-    {
-      id: 'larvaFeast',
-      area: 'workers',
-      state: 'waiting',
-      progress: 0,
-      by: 'surplus',
-      gate: 'firstWorker',
-      sugarMg: 2,
-      proteinMg: 1,
-      workerDays: 3,
-    },
-    {
-      id: 'queenCare',
-      area: 'workers',
-      state: 'building',
-      progress: 0.4,
-      by: 'surplus',
-      gate: 'workers25',
-      sugarMg: 2,
-      proteinMg: 1,
-      workerDays: 3,
-    },
-    {
-      id: 'strongRecruit',
-      area: 'foraging',
+    upgrade('larvaFeast', { state: 'waiting', level: 1, next: { ...PRICE, points: 2 } }),
+    upgrade('queenCare', { parent: 'larvaFeast', state: 'building', progress: 0.4 }),
+    upgrade('trophicEggs', {
+      parent: 'queenCare',
       state: 'locked',
-      progress: 0,
-      by: 'surplus',
-      gate: 'insect',
-      sugarMg: 4,
-      proteinMg: 0,
-      workerDays: 4,
-    },
+      parentDone: false,
+      gate: { kind: 'workers', count: 50 },
+      gateOpen: false,
+    }),
+    upgrade('broodCarrying', { parent: 'larvaFeast', state: 'waiting' }),
+    upgrade('strongRecruit', { branch: 'workers', state: 'waiting' }),
   ],
 };
 
@@ -53,48 +54,36 @@ function port(info: UpgradesInfo | null, sent: Command[] = []): SimulationPort {
 }
 
 describe('UpgradesPresenter', () => {
-  it('shows the surplus and the upgrades in the four areas', () => {
+  it('lays the upgrades out in five columns, each after its parent (M5-04)', () => {
     const presenter = new UpgradesPresenter(port(INFO));
     presenter.refresh();
     const model = presenter.getSnapshot();
-    expect(model).toMatchObject({ ready: true, surplusSugarMg: 3.5, building: 'queenCare' });
-    expect(model.areas.map((row) => [row.area, row.items.map((item) => item.id)])).toEqual([
-      ['nest', []],
-      ['aphids', []],
-      ['workers', ['larvaFeast', 'queenCare']],
-      ['foraging', ['strongRecruit']],
-    ]);
+    expect(model).toMatchObject({ ready: true, surplusSugarMg: 3.5, points: 1, workers: 20 });
+    expect(model.columns.map((c) => [c.branch, c.nodes.map((n) => `${n.id}:${n.depth}`)])).toEqual(
+      [
+        ['workers', ['strongRecruit:0']],
+        ['brood', ['larvaFeast:0', 'queenCare:1', 'trophicEggs:2', 'broodCarrying:1']],
+        ['aphids', []],
+        ['nest', []],
+        ['surface', []],
+      ],
+    );
     presenter.refresh();
     expect(presenter.getSnapshot()).toBe(model);
   });
 
-  it('stays away without a colony, and starts an upgrade with a command', () => {
+  it('tells which next levels the points pay for', () => {
+    const presenter = new UpgradesPresenter(port(INFO));
+    presenter.refresh();
+    const nodes = presenter.getSnapshot().columns.flatMap((column) => column.nodes);
+    const paid = Object.fromEntries(nodes.map((node) => [node.id, node.affordable]));
+    expect(paid).toMatchObject({ larvaFeast: false, queenCare: true, strongRecruit: true });
+  });
+
+  it('stays away without a colony, and begins a level with a command', () => {
     expect(new UpgradesPresenter(port(null)).getSnapshot().ready).toBe(false);
     const sent: Command[] = [];
     new UpgradesPresenter(port(INFO, sent)).start('larvaFeast');
     expect(sent).toEqual([{ type: 'StartProject', upgrade: 'larvaFeast' }]);
-  });
-
-  it('offers the missions’ points for an upgrade made from the surplus (MS-22a)', () => {
-    const sent: Command[] = [];
-    let points = 2;
-    let info = INFO;
-    const upgrades = new UpgradesPresenter({
-      query: ({ type }: Query) =>
-        type === 'Upgrades' ? info : type === 'Missions' ? { points } : null,
-      send: (command: Command) => sent.push(command),
-    } as unknown as SimulationPort);
-    const model = () => {
-      upgrades.refresh();
-      return upgrades.getSnapshot();
-    };
-    expect(model()).toMatchObject({ points: 2, canSpend: true });
-    upgrades.spend();
-    expect(sent).toEqual([{ type: 'SpendPoint' }]);
-    points = 0;
-    expect(model()).toMatchObject({ points: 0, canSpend: false });
-    points = 1;
-    info = { ...INFO, building: null, items: [] };
-    expect(model()).toMatchObject({ points: 1, canSpend: false });
   });
 });

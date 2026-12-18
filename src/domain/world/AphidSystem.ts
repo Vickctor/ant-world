@@ -9,6 +9,7 @@ import { ECONOMY_PERIOD_MS } from '../sim/timing';
 import { AphidCold } from './AphidCold';
 import type { AphidBalance, AphidColony, AphidLot } from './AphidColony';
 import { barnShare, honeydewUnderBarn, rainUnderBarn } from './aphidBarn';
+import { milkingFactor } from './aphidUpgrades';
 
 /** How many ants are tending the aphids on a plant now (the colony's work knows). */
 export interface AphidTending {
@@ -71,9 +72,11 @@ export class AphidSystem implements SimSystem {
     const { weather } = state;
     const hunt = this.#hunt;
     const prey = state.prey?.items ?? NO_PREY;
-    const share = barnShare(state.colony?.projects ?? null, colony.plant);
+    const projects = state.colony?.projects ?? null;
+    const share = barnShare(projects, colony.plant);
     const tended = this.#tending.tendersAt(colony.plant) / colony.tendersWanted(this.#balance);
-    this.#lot.honeydewFactor = honeydewUnderBarn(share);
+    const barn = honeydewUnderBarn(share, projects?.level('aphidBarn') ?? 0);
+    this.#lot.honeydewFactor = barn * milkingFactor(projects);
     // Hours the weather no longer remembers count as fair ones; with the seasons each is still
     // its own, for its air (M4-02b).
     const known = weather ? now - weather.historySlots * MS_PER_HOUR : now;

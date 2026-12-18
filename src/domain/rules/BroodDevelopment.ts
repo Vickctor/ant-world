@@ -4,6 +4,7 @@ import type { Hatchery } from '../colony/Hatchery';
 import type { Resource } from '../colony/Stores';
 import { type BioMs, MS_PER_DAY, mg } from '../core/units';
 import type { SunChamber } from '../nest/SunChamber';
+import { atLevel } from '../projects/Upgrade';
 import type { SpeciesProfile } from '../species/SpeciesProfile';
 import { chamberTemperature } from './chamberTemperature';
 import type { Rule, RuleContext } from './Rule';
@@ -111,9 +112,8 @@ export class BroodDevelopment implements Rule {
     if (!(larvaDays > 0)) return fed;
     const care = brood.care;
     // Well-fed larvae (M2-08): extra protein on top of their ration, once that upgrade is made.
-    const extra = colony.projects.done('larvaFeast')
-      ? UPGRADE_BALANCE.upgrades.larvaFeast.proteinExtra
-      : 0;
+    const feast = colony.projects.level('larvaFeast');
+    const extra = atLevel(UPGRADE_BALANCE.upgrades.larvaFeast.proteinExtra, feast, 0);
     let rich = 0;
     for (const resource of LARVA_FOOD) {
       const more = resource === 'protein' ? 1 + extra : 1;

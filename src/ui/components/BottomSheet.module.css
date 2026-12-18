@@ -29,6 +29,10 @@
   flex: 0 1 34rem;
 }
 
+.sheet[data-shown][data-width="tree"] {
+  flex: 0 1 58rem;
+}
+
 .tab {
   display: flex;
   align-items: center;

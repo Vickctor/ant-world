@@ -1,11 +1,13 @@
 import type { Hashable, StateHasher } from '../core/StateHasher';
 import { UPGRADE_IDS, type UpgradeId } from './Upgrade';
 
-/** The colony's upgrades as plain data, for the save (schema 23, M2-08). */
+/** The colony's upgrades as plain data, for the save (schema 23, M2-08; levels schema 48). */
 export interface SavedProjects {
   /** The upgrade being made, or null. */
   readonly building: UpgradeId | null;
-  /** How far each upgrade is, 0 … 1; 1 is done. */
+  /** The levels made of each upgrade (M5-04). */
+  readonly levels: Readonly<Record<UpgradeId, number>>;
+  /** How far each upgrade's next level is, 0 … 1 (0 for all but the one being made). */
   readonly progress: Readonly<Record<UpgradeId, number>>;
   /**
    * How richly the larvae have lately been fed, 0 … 1: the bigger workers of the well-fed
@@ -14,26 +16,31 @@ export interface SavedProjects {
   readonly richness: number;
 }
 
+/** Every upgrade at `value`. */
+export function eachUpgrade(value: number): Record<UpgradeId, number> {
+  const out = {} as Record<UpgradeId, number>;
+  for (const id of UPGRADE_IDS) out[id] = value;
+  return out;
+}
+
 export const NO_PROJECTS: SavedProjects = {
   building: null,
-  progress: {
-    larvaFeast: 0,
-    queenCare: 0,
-    strongRecruit: 0,
-    aphidColony: 0,
-    aphidBarn: 0,
-    sunChamber: 0,
-    autoSeal: 0,
-  },
+  levels: eachUpgrade(0),
+  progress: eachUpgrade(0),
   richness: 0,
 };
 
+/** No upgrade has more levels than this. */
+const MAX_LEVEL = 3;
+
 /**
- * The colony's upgrades (M2-08, ADR-0049): one at a time is made, from the surplus and the
- * workers' time (`ProjectWork`) or of soil by the ants' trips (M3-02b); a done one stays done. Also how well the larvae have been fed
- * lately, which the well-fed larvae upgrade raises and the hatching workers' size follows.
+ * The colony's upgrades (M2-08, ADR-0049; levels M5-04, ADR-0094): one level of one upgrade at
+ * a time is made, from the surplus and the workers' time (`ProjectWork`) or of soil by the
+ * ants' trips (M3-02b); a level made stays made. Also how well the larvae have been fed lately,
+ * which the well-fed larvae upgrade raises and the hatching workers' size follows.
  */
 export class ColonyProjects implements Hashable {
+  readonly #levels = new Uint8Array(UPGRADE_IDS.length);
   readonly #progress = new Float64Array(UPGRADE_IDS.length);
   #building = -1;
   #richness: number;
@@ -42,8 +49,13 @@ export class ColonyProjects implements Hashable {
 
   constructor(saved: SavedProjects = NO_PROJECTS) {
     UPGRADE_IDS.forEach((id, k) => {
+      const level = saved.levels[id];
+      if (!(Number.isInteger(level) && level >= 0 && level <= MAX_LEVEL)) {
+        throw new RangeError(`Bad level of ${id}: ${level}`);
+      }
       const value = saved.progress[id];
-      if (!(value >= 0 && value <= 1)) throw new RangeError(`Bad progress of ${id}: ${value}`);
+      if (!(value >= 0 && value < 1)) throw new RangeError(`Bad progress of ${id}: ${value}`);
+      this.#levels[k] = level;
       this.#progress[k] = value;
     });
     if (!(saved.richness >= 0 && saved.richness <= 1)) {
@@ -62,31 +74,47 @@ export class ColonyProjects implements Hashable {
     return this.#richness;
   }
 
+  /** The levels made of `id`. */
+  level(id: UpgradeId): number {
+    return this.#levels[UPGRADE_IDS.indexOf(id)] ?? 0;
+  }
+
+  /** Whether `id` has its first level. */
+  done(id: UpgradeId): boolean {
+    return this.level(id) >= 1;
+  }
+
+  /** How far the next level of `id` is, 0 … 1. */
   progressOf(id: UpgradeId): number {
     return this.#progress[UPGRADE_IDS.indexOf(id)] ?? 0;
   }
 
-  done(id: UpgradeId): boolean {
-    return this.progressOf(id) >= 1;
+  /** How much of `id`'s first level stands, 0 … 1: what is built of soil shows as much. */
+  builtOf(id: UpgradeId): number {
+    return this.done(id) ? 1 : this.progressOf(id);
   }
 
-  /** Begins upgrade `id`; nothing else may be under way, and it must not be done. */
+  /** Begins the next level of `id`; nothing else may be under way. */
   start(id: UpgradeId): void {
     const k = UPGRADE_IDS.indexOf(id);
     if (this.#building >= 0 && this.#building !== k) {
       throw new RangeError(`${this.building} is being made already`);
     }
-    if ((this.#progress[k] ?? 0) >= 1) throw new RangeError(`${id} is done already`);
+    if ((this.#levels[k] ?? 0) >= MAX_LEVEL) throw new RangeError(`${id} has every level`);
     this.#building = k;
   }
 
-  /** The upgrade being made moves on by `amount`; returns true when that finished it. */
+  /** The level being made moves on by `amount`; returns true when that finished it. */
   advance(amount: number): boolean {
     const k = this.#building;
     if (k < 0 || !(amount > 0)) return false;
-    const next = Math.min(1, (this.#progress[k] ?? 0) + amount);
-    this.#progress[k] = next;
-    if (next < 1) return false;
+    const next = (this.#progress[k] ?? 0) + amount;
+    if (next < 1) {
+      this.#progress[k] = next;
+      return false;
+    }
+    this.#progress[k] = 0;
+    this.#levels[k] = (this.#levels[k] ?? 0) + 1;
     this.#building = -1;
     return true;
   }
@@ -97,23 +125,19 @@ export class ColonyProjects implements Hashable {
   }
 
   data(): SavedProjects {
-    return {
-      building: this.building,
-      progress: {
-        larvaFeast: this.progressOf('larvaFeast'),
-        queenCare: this.progressOf('queenCare'),
-        strongRecruit: this.progressOf('strongRecruit'),
-        aphidColony: this.progressOf('aphidColony'),
-        aphidBarn: this.progressOf('aphidBarn'),
-        sunChamber: this.progressOf('sunChamber'),
-        autoSeal: this.progressOf('autoSeal'),
-      },
-      richness: this.#richness,
-    };
+    const levels = eachUpgrade(0);
+    const progress = eachUpgrade(0);
+    UPGRADE_IDS.forEach((id, k) => {
+      levels[id] = this.#levels[k] ?? 0;
+      progress[id] = this.#progress[k] ?? 0;
+    });
+    return { building: this.building, levels, progress, richness: this.#richness };
   }
 
   hashInto(hasher: StateHasher): void {
     hasher.uint32(this.#building + 1).float64(this.#richness);
-    for (let k = 0; k < this.#progress.length; k++) hasher.float64(this.#progress[k] ?? 0);
+    for (let k = 0; k < this.#progress.length; k++) {
+      hasher.uint32(this.#levels[k] ?? 0).float64(this.#progress[k] ?? 0);
+    }
   }
 }

@@ -2,6 +2,7 @@ import { UPGRADE_BALANCE } from '@content/balance/upgrades';
 import type { Colony } from '../colony/Colony';
 import type { StoreRoom } from '../colony/StoreRoom';
 import type { Resource, Stores } from '../colony/Stores';
+import { atLevel } from '../projects/Upgrade';
 import type { Squads } from '../squad/Squads';
 import type { AphidBalance, AphidColonies, AphidColony } from '../world/AphidColony';
 import type { FoodItem, FoodKind } from '../world/FoodItem';
@@ -84,9 +85,8 @@ export class DemandPlanner {
    */
   lookAt(colony: Colony): void {
     this.#stores = colony.stores;
-    this.#recruit = colony.projects.done('strongRecruit')
-      ? UPGRADE_BALANCE.upgrades.strongRecruit.haulBoost
-      : 1;
+    const level = colony.projects.level('strongRecruit');
+    this.#recruit = atLevel(UPGRADE_BALANCE.upgrades.strongRecruit.haulBoost, level, 1);
   }
 
   /**

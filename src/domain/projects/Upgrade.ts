@@ -1,10 +1,12 @@
 import { UPGRADE_BALANCE } from '@content/balance/upgrades';
 import type { Resource } from '../colony/Stores';
 import type { StampId } from '../progress/Stamp';
+import type { Season } from '../time/Season';
 
 /**
  * The colony's upgrades (M2-08, ADR-0049; the aphid colony M2-08b, ADR-0051; the two built of
- * soil M3-02b, ADR-0057; the self-closing entrance MS-07b, ADR-0075).
+ * soil M3-02b, ADR-0057; the self-closing entrance MS-07b, ADR-0075; the tree M5-04, ADR-0094).
+ * New ones go last.
  */
 export const UPGRADE_IDS = [
   'larvaFeast',
@@ -14,33 +16,73 @@ export const UPGRADE_IDS = [
   'aphidBarn',
   'sunChamber',
   'autoSeal',
+  'fullCrop',
+  'routeKnowledge',
+  'lastingTrail',
+  'widerScouting',
+  'cutting',
+  'broodCarrying',
+  'trophicEggs',
+  'carefulNurses',
+  'winterFat',
+  'frequentMilking',
+  'aphidGuard',
+  'aphidEggs',
+  'deepChamber',
+  'wasteChamber',
+  'humidChamber',
+  'roomierChambers',
+  'formicAcid',
+  'alarmScent',
+  'braveGuards',
+  'legHold',
 ] as const;
 export type UpgradeId = (typeof UPGRADE_IDS)[number];
 
-/** The four areas of the upgrades panel (ADR-0034); some fill in later steps. */
-export const UPGRADE_AREAS = ['nest', 'aphids', 'workers', 'foraging'] as const;
-export type UpgradeArea = (typeof UPGRADE_AREAS)[number];
+/** The tree's five branches (M5-04, ADR-0094), in the sheet's column order. */
+export const UPGRADE_BRANCHES = ['workers', 'brood', 'aphids', 'nest', 'surface'] as const;
+export type UpgradeBranch = (typeof UPGRADE_BRANCHES)[number];
 
 /**
  * How an upgrade is made: from the surplus and the workers' time, or of soil, by the aphids'
- * tenders carrying it or by the diggers (M3-02b).
+ * tenders carrying it or by the diggers (M3-02b). A level after the first is always made from
+ * the surplus.
  */
 export type UpgradeMaking = 'surplus' | 'carrying' | 'digging';
 
 /**
- * What opens an upgrade: a stamp, or (MS-07b) the entrance once sealed against rain, which has
- * no stamp of its own.
+ * What opens an upgrade besides its parent's first level (M5-04): a stamp, the entrance once
+ * sealed against rain (MS-07b), so many workers, or a season.
  */
-export type UpgradeGate = StampId | 'rainSealed';
+export type UpgradeGate =
+  | { readonly kind: 'stamp'; readonly stamp: StampId }
+  | { readonly kind: 'rainSealed' }
+  | { readonly kind: 'workers'; readonly count: number }
+  | { readonly kind: 'season'; readonly season: Season };
 
-/** What an upgrade asks for, as the content gives it. */
-export interface UpgradeCost {
-  readonly area: UpgradeArea;
-  readonly by: UpgradeMaking;
-  /** What opens it. */
+type Material = Readonly<Record<Extract<Resource, 'sugar' | 'protein'>, number>>;
+
+/** What an upgrade is, as the content gives it. */
+export interface UpgradeDefinition {
+  readonly branch: UpgradeBranch;
+  readonly parent: UpgradeId | null;
   readonly gate: UpgradeGate;
-  readonly cost: Readonly<Record<Extract<Resource, 'sugar' | 'protein'>, number>>;
+  /** How many levels it has; the ones past `openLevels` wait for later steps. */
+  readonly levels: number;
+  /** How its first level is made. */
+  readonly by: UpgradeMaking;
+  readonly cost: Material;
   readonly workerDays: number;
+  /** For one built of soil: what a later level costs before the level's factor. */
+  readonly later?: { readonly cost: Material; readonly workerDays: number };
+}
+
+/** What one level of an upgrade asks for. */
+export interface LevelCost {
+  readonly by: UpgradeMaking;
+  readonly cost: Material;
+  readonly workerDays: number;
+  readonly points: number;
 }
 
 /** Whether `value` names an upgrade. */
@@ -48,18 +90,40 @@ export function isUpgradeId(value: unknown): value is UpgradeId {
   return typeof value === 'string' && (UPGRADE_IDS as readonly string[]).includes(value);
 }
 
-/** What the gates read: the stamps earned, and whether the entrance was sealed in rain. */
-export interface GateFacts {
-  readonly stamps: { has(id: StampId): boolean } | null;
-  readonly rainSealed: boolean;
-}
-
-/** Whether `gate` is open. */
-export function gateOpen(gate: UpgradeGate, { stamps, rainSealed }: GateFacts): boolean {
-  return gate === 'rainSealed' ? rainSealed : (stamps?.has(gate) ?? false);
-}
-
-/** What upgrade `id` asks for. */
-export function upgradeCost(id: UpgradeId): UpgradeCost {
+/** What upgrade `id` is. */
+export function upgradeDefinition(id: UpgradeId): UpgradeDefinition {
   return UPGRADE_BALANCE.upgrades[id];
+}
+
+/** The levels of `id` that can be made now (the third waits for M5-05). */
+export function openLevels(id: UpgradeId): number {
+  return Math.min(upgradeDefinition(id).levels, UPGRADE_BALANCE.openLevels);
+}
+
+/** What level `level` (1 …) of upgrade `id` asks for. */
+export function levelCost(id: UpgradeId, level: number): LevelCost {
+  const definition = upgradeDefinition(id);
+  const k = Math.max(0, Math.min(level, UPGRADE_BALANCE.levelFactor.length) - 1);
+  const points = UPGRADE_BALANCE.points[k] ?? 0;
+  if (k === 0) {
+    const { by, cost, workerDays } = definition;
+    return { by, cost, workerDays, points };
+  }
+  const base = definition.later ?? definition;
+  const factor = UPGRADE_BALANCE.levelFactor[k] ?? 1;
+  return {
+    by: 'surplus',
+    cost: { sugar: base.cost.sugar * factor, protein: base.cost.protein * factor },
+    workerDays: base.workerDays * factor,
+    points,
+  };
+}
+
+/**
+ * The effect `values` gives at `level` (one value per level), or `none` below the first; past
+ * its last value, the last.
+ */
+export function atLevel(values: readonly number[], level: number, none: number): number {
+  if (level <= 0) return none;
+  return values[Math.min(level, values.length) - 1] ?? none;
 }
