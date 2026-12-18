@@ -1,15 +1,12 @@
 import { JOURNAL_BALANCE } from '@content/balance/journal';
 import { PREY_BALANCE } from '@content/balance/prey';
 import type { AntActivities } from '@domain/agents/AntActivity';
-import type { MoistureRules } from '@domain/climate/MoistureRules';
 import type { Colony } from '@domain/colony/Colony';
 import type { NeedsEvaluator } from '@domain/colony/NeedsEvaluator';
 import type { DomainEventOf, DomainEventType } from '@domain/core/DomainEvent';
 import type { EventBus, Unsubscribe } from '@domain/core/EventBus';
 import type { EpochMs } from '@domain/core/units';
 import type { ColonyLabor } from '@domain/labor/ColonyLabor';
-import { helpOf } from '@domain/labor/helpOf';
-import type { SavedShift } from '@domain/notes/TemporaryDirectives';
 import type { Command } from '@domain/sim/Command';
 import type { SaveGame } from '@domain/sim/SaveGame';
 import type { Simulation } from '@domain/sim/Simulation';
@@ -26,11 +23,13 @@ import {
   wasteInfo,
 } from './queries/colonyAnswers';
 import type { DiggingAnswers } from './queries/DiggingAnswers';
+import { DirectivesAnswers } from './queries/directivesAnswers';
 import { GaugeAnswers } from './queries/gaugeAnswers';
 import { colonyLife, StampAnswers } from './queries/journalAnswers';
 import { JournalTaskAnswers } from './queries/journalTaskAnswers';
 import { barnInfo, laborInfo } from './queries/laborAnswers';
 import type { MoundAnswers } from './queries/MoundAnswers';
+import { MoistureAnswers, type MoistureParts } from './queries/moistureAnswers';
 import type { ObservationDay } from './queries/observationAnswers';
 import { FavouriteAnswers, queenInfo } from './queries/queenAnswers';
 import { SightAnswers } from './queries/sightAnswers';
@@ -39,15 +38,7 @@ import type { UpgradeAnswers } from './queries/upgradeAnswers';
 import { WeatherAnswers, type WeatherParts } from './queries/weatherAnswers';
 import type { SaveSource } from './SaveService';
 import type { SimulationDriver } from './SimulationDriver';
-import type {
-  DirectivesInfo,
-  MarksInfo,
-  MoistureInfo,
-  Query,
-  QueryResult,
-  QueryResults,
-  SimulationPort,
-} from './SimulationPort';
+import type { Query, QueryResult, QueryResults, SimulationPort } from './SimulationPort';
 import type { SnapshotBuffer } from './SnapshotBuffer';
 import { type SquadAnswers, squadAnswers } from './squadsInfo';
 
@@ -67,11 +58,7 @@ export interface LocalPortParts {
   /** The weather's chain, for the forecast, and how many hours it looks ahead (M1-09). */
   readonly weather?: WeatherParts | null;
   /** The moisture's rules, for the chambers' soil and the fields' layout (M1-09). */
-  readonly moisture?: {
-    readonly rules: MoistureRules;
-    readonly surfaceCellMm: number;
-    readonly nestCellVoxels: number;
-  } | null;
+  readonly moisture?: MoistureParts | null;
   /** The young's rules (M2-01), for the laying and the larvae's food; and the colony's limit. */
   readonly brood?: BroodParts | null;
   /** The ants' pace and the colony's patience with hunger and thirst (M2-03). */
@@ -108,15 +95,9 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
   readonly #upgrades: UpgradeAnswers | null;
   readonly #squads: SquadAnswers | null;
   readonly #losses: LossesParts | null;
-  readonly #moistureParts: LocalPortParts['moisture'];
-  #moisture: MoistureInfo | null = null;
+  readonly #moisture: MoistureAnswers;
   readonly #sight = new SightAnswers();
-  /** The last directives and marks answers, kept while their versions stay the same. */
-  #directives: DirectivesInfo | null = null;
-  /** The shift `#directives` was made with (M2-06b). */
-  #directivesShift: SavedShift | null = null;
-  #directivesWorkers = -1;
-  #marks: MarksInfo | null = null;
+  readonly #directives: DirectivesAnswers;
   readonly #digging: DiggingAnswers | null;
   readonly #mound: MoundAnswers | null;
   readonly #chambers: ChamberAnswers | null;
@@ -133,7 +114,8 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
     this.#aphidSeats = parts.aphidSeats ?? [];
     this.#barnLumps = parts.barnLumps ?? new Float32Array(0);
     this.#weather = parts.weather ? new WeatherAnswers(parts.weather) : null;
-    this.#moistureParts = parts.moisture ?? null;
+    this.#moisture = new MoistureAnswers(simulation, parts.moisture ?? null);
+    this.#directives = new DirectivesAnswers(simulation);
     this.#brood = new BroodAnswers(parts.brood ?? null);
     this.#losses = parts.losses ?? null;
     this.#upgrades = parts.upgrades ?? null;
@@ -215,9 +197,9 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
       case 'Labor':
         return this.#labor ? laborInfo(this.#labor, sim.food) : null;
       case 'Directives':
-        return this.#directivesInfo();
+        return this.#directives.directives();
       case 'Marks':
-        return this.#marksInfo();
+        return this.#directives.marks();
       case 'Squads':
       case 'Trails':
         return this.#ordersInfo(query.type);
@@ -231,7 +213,7 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
       case 'Weather':
         return this.#weatherInfo();
       case 'Moisture':
-        return this.#moistureInfo();
+        return this.#moisture.info();
       case 'Absence':
         return sim.lastAbsence;
       case 'Stamps':
@@ -290,12 +272,12 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
       case 'Ant':
         return antDetail(colony, this.#activities, query.id);
       case 'Needs':
-        return this.#needs ? this.#needs.evaluate(colony, this.#broodMoisture()) : null;
+        return this.#needs ? this.#needs.evaluate(colony, this.#moisture.brood()) : null;
       case 'Brood':
-        return this.#brood.info(colony, this.#zoneMoisture);
+        return this.#brood.info(colony, this.#moisture.zone);
       case 'Chambers': {
         const weather = this.#simulation.weather?.kind ?? null;
-        return this.#chambers?.info(colony, weather, this.#zoneMoisture) ?? null;
+        return this.#chambers?.info(colony, weather, this.#moisture.zone) ?? null;
       }
       case 'Losses':
         return lossesInfo(colony, this.#losses);
@@ -316,84 +298,5 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
       case 'Waste':
         return wasteInfo(colony);
     }
-  }
-
-  /** The soil moisture the young feel (M2-02: their chambers'), or null without a garden. */
-  #broodMoisture(): number | null {
-    const moisture = this.#simulation.moisture;
-    const parts = this.#moistureParts;
-    const colony = this.#simulation.colony;
-    if (!moisture || !parts) return null;
-    return colony
-      ? parts.rules.nursery(moisture, colony.brood, colony.queen?.chamber ?? 0)
-      : parts.rules.chamber(moisture, 'brood');
-  }
-
-  /** A zone's soil moisture, or null without a garden. */
-  readonly #zoneMoisture = (zone: number): number | null => {
-    const moisture = this.#simulation.moisture;
-    const parts = this.#moistureParts;
-    return moisture && parts ? parts.rules.zone(moisture, zone) : null;
-  };
-
-  #moistureInfo(): MoistureInfo | null {
-    const moisture = this.#simulation.moisture;
-    const parts = this.#moistureParts;
-    if (!moisture || !parts) return null;
-    if (this.#moisture?.version !== moisture.version) {
-      this.#moisture = {
-        version: moisture.version,
-        surface: Float32Array.from(moisture.surface.values),
-        surfaceCols: moisture.surface.cols,
-        surfaceRows: moisture.surface.rows,
-        surfaceCellMm: parts.surfaceCellMm,
-        nest: Float32Array.from(moisture.nest.values),
-        nestCols: moisture.nest.cols,
-        nestRows: moisture.nest.rows,
-        nestCellVoxels: parts.nestCellVoxels,
-        snowMm: moisture.snowMm,
-        brood: this.#broodMoisture() ?? parts.rules.chamber(moisture, 'brood'),
-        store: parts.rules.chamber(moisture, 'store'),
-      };
-    }
-    return this.#moisture;
-  }
-
-  #directivesInfo(): DirectivesInfo | null {
-    const shares = this.#simulation.shares;
-    if (!shares) return null;
-    const shift = this.#simulation.temporary?.shift ?? null;
-    const help = helpOf(this.#simulation.chronicle.gauges);
-    const workers = this.#simulation.colony?.population.countBy('worker') ?? 0;
-    const old = this.#directives;
-    const inSquads = this.#simulation.squads?.size ?? 0;
-    const same =
-      old?.version === shares.version &&
-      old.inSquads === inSquads &&
-      this.#directivesWorkers === workers;
-    if (!same || this.#directivesShift !== shift || old.help !== help) {
-      this.#directives = {
-        version: shares.version,
-        shares: shares.crewOf(workers),
-        inSquads,
-        shift,
-        help,
-      };
-      this.#directivesWorkers = workers;
-      this.#directivesShift = shift;
-    }
-    return this.#directives;
-  }
-
-  #marksInfo(): MarksInfo | null {
-    const marks = this.#simulation.marks;
-    if (!marks) return null;
-    if (this.#marks?.version !== marks.version) {
-      this.#marks = {
-        version: marks.version,
-        marks: marks.marks.map((mark) => ({ ...mark })),
-      };
-    }
-    return this.#marks;
   }
 }
