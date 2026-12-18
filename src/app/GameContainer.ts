@@ -80,8 +80,8 @@ export class GameContainer {
   readonly antCard: AntCardPresenter;
   /** The card of the nest chamber the player clicked (M3-02c). */
   readonly chamber: Presenters['chamber'];
-  /** The card of the garden plant the player clicked (M4-02b). */
-  readonly plant: Presenters['plant'];
+  /** The cards of a dandelion (M4-02b), a piece of food and a forest thing (M5-02e). */
+  readonly ground: Presenters['ground'];
   /** The player's directives: the work split and the garden's marks (M1-08). */
   readonly directives: ColonyController;
   readonly directivesPresenter: DirectivesPresenter;
@@ -150,7 +150,7 @@ export class GameContainer {
     this.viewPresenter = presenters.viewPresenter;
     this.selection = presenters.selection;
     this.antCard = presenters.antCard;
-    [this.chamber, this.plant] = [presenters.chamber, presenters.plant];
+    [this.chamber, this.ground] = [presenters.chamber, presenters.ground];
     this.prey = { ...presenters.prey, snapshots: prey.snapshots };
     this.foes = presenters.foes;
     this.directives = presenters.directives;
@@ -192,7 +192,7 @@ export class GameContainer {
     this.squads.entrance.dispose();
     this.departures.dispose();
     this.journal.seasonNews.dispose();
-    this.plant.presenter.dispose();
+    for (const card of Object.values(this.ground)) card.presenter.dispose();
     this.speed.dispose();
     this.#audio?.dispose();
   }

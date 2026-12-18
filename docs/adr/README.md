@@ -94,6 +94,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0088](0088-nagy-erdo.md) | A nagy erdő: 2 × 2 m-es vegyes erdő, a régi kert tisztás a közepén, a felületen „erdő”; csempénként, csak a felfedezett részek töltődnek be; az M7-01 – M7-05 az M5-03 előtt | Elfogadva |
 | [0089](0089-a-nagy-erdo-a-modellben.md) | A nagy erdő a modellben (M7-02a): rögzített seedű elrendezés, lusta távolságmező, v47 migráció, külön erdei élelemhúzás, véletlen helyen felbukkanó rovarok, a pók a hangyák felé sodródik | Elfogadva |
 | [0090](0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md) | Harmat legkésőbb harmadnaponta, fejlesztési fa 25–30 elemmel és szintekkel (pont, feltétel, ritka anyag), 20 × 20 m-es pásztázható erdő három részletességi szinttel és minitérképpel | Elfogadva |
+| [0091](0091-kattinthato-erdo-es-lassan-fogyo-tetemek.md) | Az élelemnek és az erdő minden dolgának kártyája van (csak a természetről, „Bővebben” forrással); a tetem rajzolt mérete marad, de tízszer annyi fehérje és forduló, a napi fehérje kb. másfélszeres | Elfogadva |
 
 ## Sablon
 

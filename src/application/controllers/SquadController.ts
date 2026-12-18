@@ -127,17 +127,18 @@ export class SquadController {
     this.select(null);
   }
 
-  /** Whether a click at (x, z) would mean a piece of food. */
-  overFood(x: number, z: number): boolean {
-    return this.#foodAt(x, z) !== null;
-  }
-
   /** Plans a squad to the food at (x, z); false where there is none. */
   aimAtFood(x: number, z: number): boolean {
     const food = this.#foodAt(x, z);
     if (!food) return false;
     this.#plan({ ...food, radiusMm: this.#aim.radiusMm });
     return true;
+  }
+
+  /** Plans a squad to fetch piece `id`, from the food's card (M5-02e); false when it is gone. */
+  aimAtFoodId(id: number): boolean {
+    const item = this.#port.query({ type: 'Food' })?.items.find((food) => food.id === id);
+    return item !== undefined && this.aimAtFood(item.x, item.z);
   }
 
   /** Plans a squad to (x, z), or to the food there. */

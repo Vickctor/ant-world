@@ -1,6 +1,6 @@
 import type { Simulation } from '@domain/sim/Simulation';
 import type { GardenSight } from '@domain/world/GardenSight';
-import type { AphidsInfo, BarnInfo, FoodInfo, SightInfo } from '../gardenInfo';
+import type { AphidsInfo, BarnInfo, FoodInfo, FoodItemDetail, SightInfo } from '../gardenInfo';
 import { foodItemInfo } from './foodItemInfo';
 import { aphidsInfo } from './laborAnswers';
 
@@ -70,6 +70,28 @@ export class SightAnswers {
       this.#food = { version, total: food.items.length, items: seen.map(foodItemInfo) };
     }
     return this.#food;
+  }
+
+  /** A piece of food the player sees (M5-02e), a new object every time; null when not in view. */
+  foodItem(sim: Simulation, id: number): FoodItemDetail | null {
+    const item = this.food(sim)?.items.some((seen) => seen.id === id) ? sim.food?.byId(id) : null;
+    if (!item) return null;
+    const share = item.leftShare;
+    const whole = (mg: number) => (share > 0 ? mg / share : mg);
+    const now = sim.clock.worldMs;
+    return {
+      id,
+      kind: item.kind,
+      spoiled: item.spoiled,
+      left: { sugarMg: item.sugarMg, proteinMg: item.proteinMg, waterMg: item.waterMg },
+      whole: {
+        sugarMg: whole(item.sugarMg),
+        proteinMg: whole(item.proteinMg),
+        waterMg: whole(item.waterMg),
+      },
+      freshForMs: item.spoiled ? 0 : Math.max(0, item.freshUntil - now),
+      goneInMs: Math.max(0, item.goneAt - now),
+    };
   }
 
   ground(sim: Simulation): SightInfo | null {

@@ -1,6 +1,7 @@
 import type { FoeController } from '@application/controllers/FoeController';
 import type { PreyController } from '@application/controllers/PreyController';
 import type { SelectionController } from '@application/controllers/SelectionController';
+import type { ThingKind } from '@application/controllers/ThingController';
 import type { AphidsInfo, FoodInfo, MarksInfo } from '@application/SimulationPort';
 import type { SnapshotBuffer } from '@application/SnapshotBuffer';
 import { NEST_SLICE } from '@content/blueprints/nestSlice';
@@ -14,6 +15,7 @@ import type { ShownKind } from '@view3d/garden/MarkerView';
 import { RENDER_QUALITY, type RenderQuality } from '@view3d/gfx/QualityTier';
 import type { DigRect } from '@view3d/nest/DigMarkView';
 import { SquadRings } from '@view3d/picking/SquadRings';
+import { UprightPicker } from '@view3d/picking/UprightPicker';
 import { CameraDirector } from '@view3d/scene/CameraDirector';
 import type { CameraRig } from '@view3d/scene/CameraRig';
 import type { GardenCameraRig } from '@view3d/scene/GardenCameraRig';
@@ -22,6 +24,7 @@ import { SceneRoot } from '@view3d/scene/SceneRoot';
 import { type SceneView, ViewSwitcher } from '@view3d/scene/ViewSwitcher';
 import type { SoilChunkMesh } from '@view3d/soil/SoilView';
 import { FeedbackFx } from './FeedbackFx';
+import { type ThingSpots, thingSpots } from './forest/thingSpots';
 import { GardenLayer, type GardenSources } from './GardenLayer';
 import { gardenAim, gardenCameraRig } from './gardenFraming';
 import { PreyLayer } from './PreyLayer';
@@ -79,6 +82,9 @@ export class GameScene {
   readonly #selection: SelectionView;
   readonly #squadRings: SquadRings;
   readonly #groundPoint = new Float32Array(2);
+  /** The forest's things a click opens a card of (M5-02e). */
+  readonly #thingSpots: ThingSpots;
+  readonly #things: UprightPicker;
   readonly #eye = new Float32Array(3);
   /** Starts due, so the first frame shows the food. */
   #foodPollS = FOOD_POLL_S;
@@ -109,6 +115,8 @@ export class GameScene {
     this.#sliceQueen = regionCrowd(loader, this.#antColors, capacity, REGION_NEST, true);
     this.#crowdsIn = { garden: [this.#surfaceAnts], slice: [this.#sliceAnts, this.#sliceQueen] };
     this.root = new SceneRoot(GARDEN_HAZE);
+    this.#thingSpots = thingSpots(ground);
+    this.#things = new UprightPicker(this.#thingSpots.cylinders);
     this.#garden = new GardenLayer(ground, loader, this.#surfaceAnts, {
       grass: quality.grass,
       haze: [GARDEN_HAZE.r, GARDEN_HAZE.g, GARDEN_HAZE.b],
@@ -176,6 +184,14 @@ export class GameScene {
     if (this.#switcher.switching || this.#switcher.visible !== 'garden') return null;
     const point = this.#groundPoint;
     return this.#garden.pickGround(this.root.camera, ndcX, ndcY, point) ? point : null;
+  }
+
+  /** The forest thing under (ndcX, ndcY) (M5-02e): a tree, a stone; null where there is none. */
+  pickThing(ndcX: number, ndcY: number): ThingKind | null {
+    if (this.#switcher.switching || this.#switcher.visible !== 'garden') return null;
+    const ground = this.pickGround(ndcX, ndcY);
+    const at = this.#things.pick(this.root.camera, ndcX, ndcY, ground);
+    return this.#thingSpots.kinds[at] ?? null;
   }
 
   /** The slot of the squad whose flag is at (ndcX, ndcY), or null (MS-05b). */

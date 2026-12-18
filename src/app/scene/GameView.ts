@@ -2,7 +2,6 @@ import type { ChamberController } from '@application/controllers/ChamberControll
 import type { ColonyController } from '@application/controllers/ColonyController';
 import type { DigController } from '@application/controllers/DigController';
 import type { GuardController } from '@application/controllers/GuardController';
-import type { PlantController } from '@application/controllers/PlantController';
 import type { SelectionController } from '@application/controllers/SelectionController';
 import type { SquadController } from '@application/controllers/SquadController';
 import type { TrailController } from '@application/controllers/TrailController';
@@ -48,13 +47,15 @@ import { DigPointer } from './DigPointer';
 import type { FeedbackFeed } from './FeedbackFeed';
 import { FoePointer } from './FoePointer';
 import { GameScene, type PreySources } from './GameScene';
-import { PlantPointer } from './PlantPointer';
+import { type GroundCardControllers, GroundCards } from './GroundCards';
 import { PostPointer } from './PostPointer';
 import { SquadPointer } from './SquadPointer';
 import { TrailPointer } from './TrailPointer';
 
 /** The cursor over the scene: a hand over an ant, a crosshair to place a mark. */
 export type HoverCursor = 'pointer' | 'crosshair' | 'not-allowed' | '';
+/** What the hand is over: `ground` is food, a plant or a forest thing (M5-02e). */
+export type HoverTarget = 'ant' | 'prey' | 'flag' | 'chamber' | 'ground' | '';
 
 export interface GameViewInput {
   readonly ground: GardenGround;
@@ -111,8 +112,8 @@ export interface GameViewInput {
   readonly feedback?: FeedbackFeed;
   /** A click on a nest chamber opens its card (M3-02c). */
   readonly chambers?: ChamberController;
-  /** A click on a garden plant opens its card (M4-02b). */
-  readonly plants?: PlantController;
+  /** A click on food, a dandelion or a forest thing opens its card (M4-02b, M5-02e). */
+  readonly cards?: GroundCardControllers;
   /** The size of a mark the tool places (mm), for its preview under the pointer. */
   readonly markRadiusMm: number;
   /** The picked ant: the scene draws its ring and follows it. */
@@ -146,11 +147,12 @@ export class GameView {
   #stopSquads: Unsubscribe = () => {};
   #stopGuards: Unsubscribe = () => {};
   readonly #digPointer: DigPointer;
-  readonly #plantPointer: PlantPointer;
+  readonly #cards: GroundCards;
   readonly #squadPointer: SquadPointer;
   readonly #postPointer: PostPointer;
   readonly #trailPointer: TrailPointer;
   readonly #foePointer: FoePointer;
+  #over: HoverTarget = '';
   #settle: () => void = () => {};
   /**
    * Settles once the first frame is drawn (shaders compiled), or the view failed: the game
@@ -163,7 +165,7 @@ export class GameView {
   constructor(input: GameViewInput) {
     this.#input = input;
     this.#digPointer = new DigPointer(input.dig, () => this.#scene);
-    this.#plantPointer = new PlantPointer(input.plants ?? null);
+    this.#cards = new GroundCards(input.cards ?? {});
     this.#squadPointer = new SquadPointer(input.squads, input.selection);
     this.#postPointer = new PostPointer(input.guards);
     this.#trailPointer = new TrailPointer(input.drawing, () => this.#scene);
@@ -295,8 +297,8 @@ export class GameView {
   };
 
   /**
-   * The card of what is under the pointer: an ant, an insect (MS-08), a chamber, or a garden
-   * plant (M4-02b); or none.
+   * The card of what is under the pointer: an ant, an insect (MS-08), a chamber, or what lies on
+   * the forest floor (M4-02b, M5-02e); or none.
    */
   #open(scene: GameScene, ndcX: number, ndcY: number): void {
     const { selection, prey, chambers } = this.#input;
@@ -309,7 +311,7 @@ export class GameView {
     else prey.picked.close();
     if (voxel) chambers?.openAt(voxel[0] ?? 0, voxel[1] ?? 0);
     else chambers?.close();
-    this.#plantPointer.open(scene, ndcX, ndcY, id < 0 && insect < 0 && !voxel);
+    this.#cards.open(scene, ndcX, ndcY, id < 0 && insect < 0 && !voxel);
   }
 
   /** The squads, and the one planned, as the garden shows them (MS-05b). */
@@ -324,6 +326,7 @@ export class GameView {
    */
   readonly hover = (ndcX: number, ndcY: number): HoverCursor => {
     const scene = this.#scene;
+    this.#over = '';
     if (!scene) return '';
     this.#foePointer.hover(ndcX, ndcY);
     const tooled = this.#digPointer.hover(ndcX, ndcY) ?? this.#trailPointer.hover(ndcX, ndcY);
@@ -336,25 +339,22 @@ export class GameView {
     const aiming =
       this.#postPointer.hover(scene, ndcX, ndcY) ?? this.#squadPointer.hover(scene, ndcX, ndcY);
     if (aiming) return aiming;
-    const over =
-      scene.pick(ndcX, ndcY) >= 0 ||
-      scene.pickPrey(ndcX, ndcY) >= 0 ||
-      this.#squadPointer.overFlag(scene, ndcX, ndcY) ||
-      this.#overChamber(scene, ndcX, ndcY) ||
-      this.#plantPointer.over(scene, ndcX, ndcY) ||
-      this.#overFood(scene, ndcX, ndcY);
-    return over ? 'pointer' : '';
+    this.#over = this.#target(scene, ndcX, ndcY);
+    return this.#over ? 'pointer' : '';
   };
 
-  #overFood(scene: GameScene, ndcX: number, ndcY: number): boolean {
-    const point = scene.pickGround(ndcX, ndcY);
-    return point !== null && this.#input.squads.overFood(point[0] ?? 0, point[1] ?? 0);
+  /** What the hand was last over (the canvas's `data-over`; the e2e helper reads it). */
+  get over(): HoverTarget {
+    return this.#over;
   }
 
-  #overChamber(scene: GameScene, ndcX: number, ndcY: number): boolean {
+  #target(scene: GameScene, ndcX: number, ndcY: number): HoverTarget {
+    if (scene.pick(ndcX, ndcY) >= 0) return 'ant';
+    if (scene.pickPrey(ndcX, ndcY) >= 0) return 'prey';
+    if (this.#squadPointer.overFlag(scene, ndcX, ndcY)) return 'flag';
     const voxel = scene.pickVoxel(ndcX, ndcY);
-    if (!voxel) return false;
-    return (this.#input.chambers?.at(voxel[0] ?? 0, voxel[1] ?? 0) ?? null) !== null;
+    if (voxel && this.#input.chambers?.at(voxel[0] ?? 0, voxel[1] ?? 0)) return 'chamber';
+    return this.#cards.over(scene, ndcX, ndcY) ? 'ground' : '';
   }
 
   /** The pointer left the scene: no mark preview. */

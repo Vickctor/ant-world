@@ -76,7 +76,10 @@ export function GameScreen(props: GameScreenProps) {
 /** What is picked and marked in the 3D view: the chambers, the work split, the digging. */
 function nestProps(
   game: GameContainer,
-): Pick<AppProps, 'chamber' | 'plant' | 'prey' | 'suggestion' | 'directives' | 'squads'> {
+): Pick<
+  AppProps,
+  'chamber' | 'plant' | 'food' | 'thing' | 'prey' | 'suggestion' | 'directives' | 'squads'
+> {
   const dig = {
     panel: game.digging.presenter,
     controller: game.digging.controller,
@@ -84,7 +87,16 @@ function nestProps(
   };
   return {
     chamber: { card: game.chamber.presenter, controller: game.chamber.controller },
-    plant: { card: game.plant.presenter, controller: game.plant.controller },
+    plant: { card: game.ground.plant.presenter, controller: game.ground.plant.controller },
+    food: {
+      card: game.ground.food.presenter,
+      controller: game.ground.food.controller,
+      onFetch: (id) => {
+        game.ground.food.controller.close();
+        game.squads.controller.aimAtFoodId(id);
+      },
+    },
+    thing: { card: game.ground.thing.presenter, controller: game.ground.thing.controller },
     prey: {
       card: game.prey.presenter,
       controller: game.prey.controller,

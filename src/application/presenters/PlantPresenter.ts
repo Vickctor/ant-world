@@ -14,6 +14,8 @@ export interface PlantCardModel {
   readonly eggs: number;
   /** Fresh honeydew waiting for the milkers (mg, tenths). */
   readonly honeydewMg: number;
+  /** Kid mode tells of the plant more simply (M5-02e). */
+  readonly kid: boolean;
 }
 
 export interface PlantViewModel {
@@ -52,6 +54,7 @@ export class PlantPresenter extends Presenter<PlantViewModel> {
       aphids: known ? (colony?.count ?? 0) : null,
       eggs: known ? (colony?.eggs ?? 0) : 0,
       honeydewMg: known ? Math.round((colony?.honeydewMg ?? 0) * 10) / 10 : 0,
+      kid: this.#port.query({ type: 'Game' }).difficulty === 'kid',
     };
     const old = previous.card;
     if (
@@ -59,7 +62,8 @@ export class PlantPresenter extends Presenter<PlantViewModel> {
       old.plant === card.plant &&
       old.aphids === card.aphids &&
       old.eggs === card.eggs &&
-      old.honeydewMg === card.honeydewMg
+      old.honeydewMg === card.honeydewMg &&
+      old.kid === card.kid
     ) {
       return previous;
     }

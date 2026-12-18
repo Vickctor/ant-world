@@ -62,7 +62,11 @@ export function gameView(game: GameContainer, backend: RenderBackend): GameView 
       calm: () => game.settings.calmMotion,
     }),
     chambers: game.chamber.controller,
-    plants: game.plant.controller,
+    cards: {
+      food: game.ground.food.controller,
+      plants: game.ground.plant.controller,
+      things: game.ground.thing.controller,
+    },
     markRadiusMm: DIRECTIVES_BALANCE.marks.defaultRadiusMm,
     selection: game.selection,
     views: game.views,

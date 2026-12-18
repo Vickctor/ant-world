@@ -1,0 +1,100 @@
+import type { FoodKind } from '@domain/world/FoodItem';
+import type { FoodController } from '../controllers/FoodController';
+import type { FoodItemDetail, SimulationPort } from '../SimulationPort';
+import { Presenter } from './Presenter';
+
+export type FoodNutrient = 'protein' | 'sugar' | 'water';
+
+/** What is left of one of a piece's nutrients, of what it held (mg, rounded as shown). */
+export interface FoodAmount {
+  readonly nutrient: FoodNutrient;
+  readonly leftMg: number;
+  readonly wholeMg: number;
+  /** Shown with two decimals (a drop's sugar), else with one. */
+  readonly fine: boolean;
+}
+
+/** The open piece of food's card (M5-02e), in the numbers it shows. */
+export interface FoodCardModel {
+  readonly id: number;
+  readonly kind: FoodKind;
+  readonly spoiled: boolean;
+  /** Its nutrients, the main one first; none it never held. */
+  readonly amounts: readonly FoodAmount[];
+  /** Whole garden hours it stays fresh, rounded down; null once it has spoiled. */
+  readonly freshHours: number | null;
+  /** Whole garden hours until it is gone, rounded down. */
+  readonly goneHours: number;
+  /** A squad can still be sent for it. */
+  readonly fetchable: boolean;
+  readonly kid: boolean;
+}
+
+export interface FoodViewModel {
+  readonly card: FoodCardModel | null;
+}
+
+const NONE: FoodViewModel = { card: null };
+const MS_PER_HOUR = 3_600_000;
+
+/**
+ * The card of the piece of food the player clicked (M5-02e, ADR-0091): what is left of it, as
+ * the ants carry it off a bite at a time, and how long it keeps. It closes by itself once the
+ * piece is gone or out of view.
+ */
+export class FoodPresenter extends Presenter<FoodViewModel> {
+  readonly #port: SimulationPort;
+  readonly #controller: FoodController;
+  readonly #stop: () => void;
+
+  constructor(port: SimulationPort, controller: FoodController) {
+    super(NONE);
+    this.#port = port;
+    this.#controller = controller;
+    this.#stop = controller.onChange(() => this.refresh());
+  }
+
+  dispose(): void {
+    this.#stop();
+  }
+
+  protected compute(previous: FoodViewModel): FoodViewModel {
+    const id = this.#controller.opened;
+    const item = id === null ? null : this.#port.query({ type: 'FoodItem', id });
+    if (!item) return NONE;
+    const card = cardOf(item, this.#port.query({ type: 'Game' }).difficulty === 'kid');
+    return previous.card && keyOf(previous.card) === keyOf(card) ? previous : { card };
+  }
+}
+
+function cardOf(item: FoodItemDetail, kid: boolean): FoodCardModel {
+  const amounts: FoodAmount[] = [];
+  amount(amounts, 'protein', item.left.proteinMg, item.whole.proteinMg);
+  amount(amounts, 'sugar', item.left.sugarMg, item.whole.sugarMg);
+  amount(amounts, 'water', item.left.waterMg, item.whole.waterMg);
+  amounts.sort((a, b) => b.wholeMg - a.wholeMg);
+  const leftMg = item.left.proteinMg + item.left.sugarMg + item.left.waterMg;
+  return {
+    id: item.id,
+    kind: item.kind,
+    spoiled: item.spoiled,
+    amounts,
+    freshHours: item.spoiled ? null : Math.floor(item.freshForMs / MS_PER_HOUR),
+    goneHours: Math.floor(item.goneInMs / MS_PER_HOUR),
+    fetchable: !item.spoiled && leftMg > 0,
+    kid,
+  };
+}
+
+function amount(out: FoodAmount[], nutrient: FoodNutrient, left: number, whole: number): void {
+  if (!(whole > 0)) return;
+  const fine = whole < 1;
+  const step = fine ? 100 : 10;
+  const round = (mg: number) => Math.round(mg * step) / step;
+  out.push({ nutrient, leftMg: round(left), wholeMg: round(whole), fine });
+}
+
+function keyOf(card: FoodCardModel): string {
+  const amounts = card.amounts.map((a) => `${a.nutrient}:${a.leftMg}/${a.wholeMg}`).join();
+  return `${card.id}|${card.spoiled}|${amounts}|${card.freshHours}|${card.goneHours}|${card.kid}`;
+}

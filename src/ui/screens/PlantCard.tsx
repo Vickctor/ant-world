@@ -2,6 +2,7 @@ import type { PlantController } from '@application/controllers/PlantController';
 import type { PlantViewModel } from '@application/presenters/PlantPresenter';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
 import { useCallback } from 'react';
+import { NatureFact } from '../components/NatureFact';
 import { useKey } from '../hooks/useKey';
 import { useViewModel } from '../hooks/useViewModel';
 import { formatDecimal, formatInteger } from '../i18n/format';
@@ -14,8 +15,9 @@ export interface PlantCardProps {
 }
 
 /**
- * A garden plant's card (M4-02b, ADR-0081), opened by a click on it: its aphids, the honeydew
- * waiting for the milkers, and their winter eggs. Esc or the close mark closes it.
+ * A garden plant's card (M4-02b, ADR-0081), opened by a click on it: what it is (M5-02e), its
+ * aphids, the honeydew waiting for the milkers, and their winter eggs. Esc or the close mark
+ * closes it.
  */
 export function PlantCard({ card: source, controller }: PlantCardProps) {
   const { card } = useViewModel(source);
@@ -34,6 +36,7 @@ export function PlantCard({ card: source, controller }: PlantCardProps) {
         ×
       </button>
       <h2 className={styles.name}>{t('plant.name')}</h2>
+      <NatureFact kind="dandelion" kid={card.kid} />
       <p className={styles.about}>{about(card.aphids, card.eggs)}</p>
       {card.aphids !== null && (
         <dl className={styles.facts}>

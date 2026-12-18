@@ -14,8 +14,9 @@ type SquadCursor = 'pointer' | 'crosshair' | 'not-allowed';
 /**
  * Clicks on the scene for the player's squads (MS-05b, ADR-0064). A squad's flag or one of its
  * ants takes command of it; the next clicks on the garden are its target, until the selection
- * is let go. One of its own ants clicked again opens that ant's card. With none selected, a
- * piece of food plans a new squad; an insect opens its card, where a hunt can be planned (MS-09).
+ * is let go. One of its own ants clicked again opens that ant's card. With none selected, an
+ * insect opens its card, where a hunt can be planned (MS-09), and a piece of food its own, where
+ * a squad can be planned to fetch it (M5-02e, ADR-0091).
  */
 export class SquadPointer {
   readonly #squads: SquadController;
@@ -48,8 +49,7 @@ export class SquadPointer {
     // Near an insect is meant for it: it is small, and walks (ADR-0072).
     if (squads.selected !== null && squads.sendToPrey(scene.pickPrey(ndcX, ndcY, true)))
       return true;
-    // An insect opens its own card (MS-08), even beside a piece of food.
-    return this.#aim(scene, ndcX, ndcY, ant >= 0 || insect >= 0);
+    return this.#aim(scene, ndcX, ndcY);
   }
 
   /** The armed tool's click: the new squad's insect, food or place. */
@@ -60,12 +60,11 @@ export class SquadPointer {
     return true;
   }
 
-  /** A click on the garden: the selected squad's target, or food for a new one (not `onCreature`). */
-  #aim(scene: SquadScene, ndcX: number, ndcY: number, onCreature: boolean): boolean {
+  /** A click on the garden: the selected squad's target; false with none selected. */
+  #aim(scene: SquadScene, ndcX: number, ndcY: number): boolean {
     const point = scene.pickGround(ndcX, ndcY);
     if (point === null) return false;
-    const [x = 0, z = 0] = point;
-    return this.#squads.sendTo(x, z) || (!onCreature && this.#squads.aimAtFood(x, z));
+    return this.#squads.sendTo(point[0] ?? 0, point[1] ?? 0);
   }
 
   /** The tool's ring under the pointer, and whether one is up; its colour says whose. */

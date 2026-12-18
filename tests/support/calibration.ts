@@ -1,9 +1,13 @@
 import { GameContainer as Game, type GameContainer } from '@app/GameContainer';
 import type { LocalSimulationPort } from '@application/LocalSimulationPort';
 import { NEST_SLICE } from '@content/blueprints/nestSlice';
-import { FOOD_KINDS } from '@domain/world/FoodItem';
+import { PREY_MEAT } from '@domain/hunt/preyMeat';
+import { FOOD_KINDS, type FoodKind } from '@domain/world/FoodItem';
 import { DAYTIME_CALENDAR, FakeClock, ManualFrames } from './fakePlatform';
 import { resumeAt } from './resumeGame';
+
+/** The food a squad's kill leaves (MS-09). */
+const HUNTED: ReadonlySet<FoodKind> = new Set(Object.values(PREY_MEAT));
 
 /** What the colony's work did in a span (M2-05): brought in, carried out, the deeds told. */
 export interface WorkSample {
@@ -104,8 +108,13 @@ export function calibrationRun(
   frames.frame(0);
   frames.frames(warmMinutes * 60 * FPS);
   // Work to do: the stores empty, a piece of each food somewhere in the garden, waste in the nest.
+  // Not a hunted insect: it is its squad's to haul (MS-09), and since M5-02e (ADR-0091) it holds
+  // sixty trips and more, beyond what ten workers do in half an hour, so the ratio would tell
+  // which food they choose first rather than how much they bring.
   warm.port.send({ type: 'DebugEmptyStores' });
-  for (const kind of FOOD_KINDS) warm.port.send({ type: 'DebugDropFood', kind });
+  for (const kind of FOOD_KINDS) {
+    if (!HUNTED.has(kind)) warm.port.send({ type: 'DebugDropFood', kind });
+  }
   warm.port.send({ type: 'DebugAddWaste', mg: WASTE_MG });
   // A place to dig (M3-03), for the digging's own runs: the diggers carry its soil out.
   if (dig) warm.port.send(DIG_MARK);

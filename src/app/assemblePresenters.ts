@@ -65,7 +65,7 @@ import { FOREST } from '@content/blueprints/forest';
 import { OBSERVATION_BOOK } from '@content/observations/observationBook';
 import { FOE_RULES, type FoeParts, foeParts } from './foeParts';
 import type { DebugTools } from './gameOptions';
-import { type PlantCardParts, plantCard } from './plantCard';
+import { type GroundCardParts, groundCards } from './groundCards';
 
 /** The HUD's controllers and presenters (M2-02b: apart from `GameContainer`). */
 export interface Presenters {
@@ -82,8 +82,8 @@ export interface Presenters {
     readonly controller: ChamberController;
     readonly presenter: ChamberPresenter;
   };
-  /** The card of the garden plant the player clicked (M4-02b). */
-  readonly plant: PlantCardParts;
+  /** The cards of a dandelion (M4-02b), a piece of food and a forest thing (M5-02e). */
+  readonly ground: GroundCardParts;
   readonly directives: ColonyController;
   readonly directivesPresenter: DirectivesPresenter;
   /** The dig tool and the marks dug (M3-01). */
@@ -152,7 +152,7 @@ export function assemblePresenters(
   const viewPresenter = new ViewPresenter(views);
   const selection = new SelectionController(port);
   const antCard = new AntCardPresenter(port, selection);
-  const [chamber, prey, plant] = [chamberCard(port), preyCard(port), plantCard(port)];
+  const [chamber, prey, ground] = [chamberCard(port), preyCard(port), groundCards(port)];
   const directives = new ColonyController(port, DIRECTIVES_BALANCE.marks.defaultRadiusMm);
   const settings = new SettingsController(port, platform.settings ?? null);
   const directivesPresenter = new DirectivesPresenter(port, directives, settings, {
@@ -174,7 +174,8 @@ export function assemblePresenters(
   const screen: readonly Refreshable[] = [
     ...[hud, viewPresenter, antCard, directivesPresenter, digPresenter, upgrades],
     ...[settingsPresenter, chamber.presenter, squads.presenter, squads.alarm, prey.presenter],
-    ...[trails.presenter, foes.presenter, guards.presenter, squads.entrance, plant.presenter],
+    ...[trails.presenter, foes.presenter, guards.presenter, squads.entrance],
+    ...[ground.plant.presenter, ground.food.presenter, ground.thing.presenter],
   ];
   for (const presenter of [...screen, departures, ...Object.values(journal), catchUpPresenter]) {
     scheduler.add(presenter);
@@ -185,7 +186,7 @@ export function assemblePresenters(
     viewPresenter,
     selection,
     antCard,
-    ...{ chamber, prey, plant },
+    ...{ chamber, prey, ground },
     directives,
     directivesPresenter,
     digging: { controller: dig, presenter: digPresenter },

@@ -22,6 +22,7 @@ import type {
   AphidsInfo,
   DirectivesInfo,
   FoodInfo,
+  FoodItemDetail,
   LaborInfo,
   MarksInfo,
   SightInfo,
@@ -49,6 +50,7 @@ export type {
   BarnInfo,
   DirectivesInfo,
   FoodInfo,
+  FoodItemDetail,
   FoodItemInfo,
   JobInfo,
   LaborInfo,
@@ -262,6 +264,7 @@ export type Query =
   | { readonly type: 'Ant'; readonly id: number }
   | { readonly type: 'Needs' }
   | { readonly type: 'Food' }
+  | { readonly type: 'FoodItem'; readonly id: number }
   | { readonly type: 'Sight' }
   | { readonly type: 'Aphids' }
   | { readonly type: 'Labor' }
@@ -305,6 +308,8 @@ export interface QueryResults {
   readonly Needs: NeedsReport | null;
   /** The same object while nothing changed; null without a garden. */
   readonly Food: FoodInfo | null;
+  /** A piece of food in view (M5-02e), a new object every time; null when it is not. */
+  readonly FoodItem: FoodItemDetail | null;
   /** How lately ants walked the ground (MS-04); null where everything is seen. */
   readonly Sight: SightInfo | null;
   /** A new object every time (the honeydew flows); null without a garden. */
