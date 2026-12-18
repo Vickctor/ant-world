@@ -1,24 +1,12 @@
 /** Seconds of noise in a looping buffer: long enough that the loop is not heard. */
 const NOISE_SECONDS = 4;
 
-/**
- * A looping noise buffer: white (`brown` false) for rain and rustle, or brown (each sample a
- * small step from the last) for the low roar of wind.
- */
-export function noiseBuffer(context: BaseAudioContext, brown: boolean): AudioBuffer {
+/** A looping white-noise buffer, for rain and rustle. */
+export function noiseBuffer(context: BaseAudioContext): AudioBuffer {
   const length = Math.floor(context.sampleRate * NOISE_SECONDS);
   const buffer = context.createBuffer(1, length, context.sampleRate);
   const data = buffer.getChannelData(0);
-  let last = 0;
-  for (let i = 0; i < length; i++) {
-    const white = Math.random() * 2 - 1;
-    if (brown) {
-      last = (last + 0.02 * white) / 1.02;
-      data[i] = last * 3.5;
-    } else {
-      data[i] = white;
-    }
-  }
+  for (let i = 0; i < length; i++) data[i] = Math.random() * 2 - 1;
   return buffer;
 }
 

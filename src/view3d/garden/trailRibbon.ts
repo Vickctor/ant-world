@@ -1,9 +1,11 @@
 /** A part of a line, from and to as shares of its length. */
 export type Span = readonly [number, number];
 
-/** A planned line's dashes and the gaps between them (mm). */
-const DASH_MM = 7;
-const GAP_MM = 5;
+/** A planned line's soft steps and the gaps between them (mm). */
+const DASH_MM = 3;
+const GAP_MM = 6;
+/** Each piece melts into the ground over this much at its ends (mm), at most half of it. */
+const FADE_MM = 6;
 /** The band follows the ground in steps of at most this (mm). */
 const STEP_MM = 5;
 
@@ -25,7 +27,8 @@ const ACROSS: readonly (readonly [number, number])[] = [
 
 /**
  * A flat band `half` mm to either side of the line through `points` (x, z, x, z …), only over
- * `spans` of it, laid on the ground at `heightAt`; it melts into the ground at its edges.
+ * `spans` of it, laid on the ground at `heightAt`; it melts into the ground at its edges and at
+ * the ends of each span.
  */
 export function trailRibbon(
   points: readonly number[],
@@ -38,15 +41,17 @@ export function trailRibbon(
   const colors: number[] = [];
   const index: number[] = [];
   for (const [from, to] of spans) {
-    const steps = Math.max(1, Math.ceil(((to - from) * length) / STEP_MM));
+    const spanMm = (to - from) * length;
+    const steps = Math.max(2, Math.ceil(spanMm / STEP_MM));
     for (let k = 0; k <= steps; k++) {
+      const ends = endFade((k / steps) * spanMm, spanMm);
       const { x, z, ux, uz } = pointAt(points, (from + ((to - from) * k) / steps) * length);
       const base = positions.length / 3;
       for (const [side, shown] of ACROSS) {
         const px = x - uz * side * half;
         const pz = z + ux * side * half;
         positions.push(px, heightAt(px, pz), pz);
-        colors.push(1, 1, 1, shown);
+        colors.push(1, 1, 1, shown * ends);
       }
       if (k > 0) joinRows(index, base - ACROSS.length, base);
     }
@@ -56,6 +61,14 @@ export function trailRibbon(
     colors: Float32Array.from(colors),
     index: Uint32Array.from(index),
   };
+}
+
+/** How much shows `at` mm into a span `spanMm` long: rising smoothly from nothing at both ends. */
+export function endFade(at: number, spanMm: number): number {
+  const fade = Math.min(FADE_MM, spanMm / 2);
+  if (fade <= 0) return 0;
+  const t = Math.min(1, Math.min(at, spanMm - at) / fade);
+  return t * t * (3 - 2 * t);
 }
 
 /** Two triangles between each two neighbours of the rows starting at `a` and `b`. */
@@ -88,7 +101,7 @@ function segment(points: readonly number[], k: number) {
 }
 
 /** The place `mm` along the line and the way it goes there, turning smoothly at the points. */
-function pointAt(points: readonly number[], mm: number) {
+export function pointAt(points: readonly number[], mm: number) {
   let left = mm;
   for (let k = 2; k < points.length; k += 2) {
     const { x, z, dx, dz, length } = segment(points, k);

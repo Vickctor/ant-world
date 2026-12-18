@@ -130,7 +130,7 @@ export function softNote(
     const osc = context.createOscillator();
     osc.frequency.value = hz * multiple;
     const gain = context.createGain();
-    envelope(gain.gain, at, 0.015, 0.22 * loud * share, at + seconds + 0.8);
+    envelope(gain.gain, at, 0.015, 0.16 * loud * share, at + seconds + 0.8);
     osc.connect(gain).connect(out);
     osc.start(at);
     osc.stop(at + seconds + 0.9);
@@ -150,7 +150,7 @@ export function drone(
     osc.frequency.value = tone;
     const gain = context.createGain();
     gain.gain.setValueAtTime(0, at);
-    gain.gain.linearRampToValueAtTime(0.035, at + seconds * 0.3);
+    gain.gain.linearRampToValueAtTime(0.02, at + seconds * 0.3);
     gain.gain.linearRampToValueAtTime(0, at + seconds);
     osc.connect(gain).connect(out);
     osc.start(at);

@@ -9,35 +9,36 @@ import {
   MeshBasicNodeMaterial,
 } from '../gfx/three';
 import type { HeightAt } from '../picking/GroundPicker';
-import { dashes, lengthOf, type Span, trailRibbon } from './trailRibbon';
+import { footprints } from './footprints';
+import { dashes, lengthOf, type Ribbon, type Span, trailRibbon } from './trailRibbon';
 
 /** The smell's colour: none of the marks' or the squads'. */
-const COLOR = new Color(0.45, 0.95, 0.88);
-/** Half the width of the band and of its bright middle (mm). */
-const BAND_MM = 7;
-const CORE_MM = 2;
+const COLOR = new Color(0.72, 0.9, 0.84);
+/** Half the width of a planned trail's soft dots (mm). */
+const PLAN_MM = 1.2;
 /** Lifted off the ground (mm), drawn after the grass, under the marks' rims. */
 const LIFT_MM = 0.5;
 const RENDER_ORDER = 8;
-/** How much of the band and the middle shows on the faintest and on the strongest trail. */
-const BAND_OPACITY = [0.12, 0.6] as const;
-const CORE_OPACITY = [0.1, 0.75] as const;
+/** How much the footprints show on the faintest and on the strongest trail. */
+const STEP_OPACITY = [0.25, 0.55] as const;
 /** The line begins this far from the entrance (mm): not in the hole. */
 const HOLE_MM = 8;
-/** A planned trail is a dashed line; what is laid of it already, a full one. */
-const PLAN_OPACITY = 0.7;
+/** A planned trail is a row of soft dots; what is laid of it already, faint footprints. */
+const PLAN_OPACITY = 0.35;
 
 interface Shown {
   readonly group: Group;
-  readonly band: Mesh;
-  readonly core: Mesh;
+  /** The ants' footprints where the trail is laid. */
+  readonly steps: Mesh;
+  /** The dots where it is only planned. */
+  readonly plan: Mesh;
   /** What the meshes were built for. */
   built: string;
 }
 
 /**
- * The player's pheromone trails on the ground (MS-06, ADR-0070): a dashed line while only drawn,
- * filling in as the ants lay it, then a glowing band, the brighter the stronger it smells; and
+ * The player's pheromone trails on the ground (MS-06, ADR-0070): a row of soft dots while only
+ * drawn, turning into faint ant footprints as the ants lay it, the clearer the stronger it smells; and
  * the line under the pointer while one is being drawn.
  */
 export class TrailView {
@@ -69,18 +70,18 @@ export class TrailView {
       }
       const planned = strength === 0;
       this.#build(shown, points, planned ? laid : null);
-      setOpacity(shown.band, planned ? 0 : between(BAND_OPACITY, strength));
-      setOpacity(shown.core, planned ? PLAN_OPACITY : between(CORE_OPACITY, strength));
+      setOpacity(shown.steps, between(STEP_OPACITY, strength));
+      setOpacity(shown.plan, planned ? PLAN_OPACITY : 0);
     }
   }
 
   /** The line being drawn; null when none is. */
   aim(points: readonly number[] | null): void {
-    const { group, band, core } = this.#draft;
+    const { group, steps, plan } = this.#draft;
     group.visible = points !== null && points.length >= 4;
     if (!points || !group.visible) return;
-    setOpacity(band, 0);
-    setOpacity(core, PLAN_OPACITY);
+    setOpacity(steps, 0);
+    setOpacity(plan, PLAN_OPACITY);
     this.#build(this.#draft, points, 0);
   }
 
@@ -94,33 +95,24 @@ export class TrailView {
     const key = `${laid === null ? 'all' : laid.toFixed(2)}:${points.join()}`;
     if (key === shown.built) return;
     shown.built = key;
-    const spans = outOfHole(laid === null ? [[0, 1]] : dashes(points, laid), points);
-    this.#lay(shown.core, points, CORE_MM, spans);
-    this.#lay(shown.band, points, BAND_MM, laid === null ? spans : []);
+    const done = laid ?? 1;
+    const ground = (x: number, z: number) => this.#heightAt(x, z) + LIFT_MM;
+    const walked = outOfHole(done > 0 ? [[0, done]] : [], points);
+    const ahead = laid === null ? [] : dashes(points, laid).filter(([from]) => from >= laid);
+    setGeometry(shown.steps, footprints(points, walked, ground));
+    setGeometry(shown.plan, trailRibbon(points, PLAN_MM, outOfHole(ahead, points), ground));
   }
-
-  #lay(mesh: Mesh, points: readonly number[], half: number, spans: readonly Span[]): void {
-    const { positions, colors, index } = trailRibbon(points, half, spans, (x, z) => {
-      return this.#heightAt(x, z) + LIFT_MM;
-    });
-    mesh.geometry.dispose();
-    mesh.geometry = new BufferGeometry();
-    mesh.geometry.setAttribute('position', new BufferAttribute(positions, 3));
-    mesh.geometry.setAttribute('color', new BufferAttribute(colors, 4));
-    mesh.geometry.setIndex(new BufferAttribute(index, 1));
-  }
-
   #make(): Shown {
     const group = new Group();
-    const [band, core] = [ribbonMesh(), ribbonMesh()];
-    group.add(band, core);
+    const [steps, plan] = [ribbonMesh(), ribbonMesh()];
+    group.add(steps, plan);
     this.object.add(group);
-    return { group, band, core, built: '' };
+    return { group, steps, plan, built: '' };
   }
 
-  #drop({ group, band, core }: Shown): void {
+  #drop({ group, steps, plan }: Shown): void {
     this.object.remove(group);
-    for (const mesh of [band, core]) {
+    for (const mesh of [steps, plan]) {
       mesh.geometry.dispose();
       (mesh.material as MeshBasicNodeMaterial).dispose();
     }
@@ -135,6 +127,14 @@ function outOfHole(spans: readonly Span[], points: readonly number[]): Span[] {
 
 const between = ([low, high]: readonly [number, number], share: number) =>
   low + (high - low) * share;
+
+function setGeometry(mesh: Mesh, { positions, colors, index }: Ribbon): void {
+  mesh.geometry.dispose();
+  mesh.geometry = new BufferGeometry();
+  mesh.geometry.setAttribute('position', new BufferAttribute(positions, 3));
+  mesh.geometry.setAttribute('color', new BufferAttribute(colors, 4));
+  mesh.geometry.setIndex(new BufferAttribute(index, 1));
+}
 
 function setOpacity(mesh: Mesh, opacity: number): void {
   (mesh.material as MeshBasicNodeMaterial).opacity = opacity;
