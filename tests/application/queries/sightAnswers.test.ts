@@ -1,7 +1,9 @@
 import { SightAnswers } from '@application/queries/sightAnswers';
 import { SIGHT_BALANCE } from '@content/balance/sight';
 import type { Simulation } from '@domain/sim/Simulation';
+import { FoodItem } from '@domain/world/FoodItem';
 import { GardenSight } from '@domain/world/GardenSight';
+import { SurfaceFood } from '@domain/world/SurfaceFood';
 import { describe, expect, it } from 'vitest';
 
 const HALF = 250;
@@ -70,5 +72,42 @@ describe('SightAnswers (M5-02b)', () => {
     const later = answers.aphids(sim, seats, null);
     expect(later?.colonies.map(({ seen }) => seen)).toEqual([false, false]);
     expect(later?.version).not.toBe(first?.version);
+  });
+});
+
+describe('a piece of food in view, for its card (M5-02e)', () => {
+  it('tells what is left of all it held, and how long it keeps; nothing out of view', () => {
+    const { sim, answers } = setup();
+    const HOUR = 60 * MINUTE;
+    const fly = new FoodItem({
+      id: 1,
+      kind: 'insect',
+      scale: 1,
+      x: 20,
+      z: 0,
+      yaw: 0,
+      appearedAt: NOW - HOUR,
+      freshUntil: NOW + 3 * HOUR,
+      goneAt: NOW + 9 * HOUR,
+      spoiled: false,
+      sugarMg: 0,
+      proteinMg: 4,
+      waterMg: 0,
+      takenMg: 0,
+    });
+    fly.take(1, { sugarMg: 0, proteinMg: 0, waterMg: 0 });
+    const food = new SurfaceFood([fly, new FoodItem({ ...fly.data(), id: 2, x: 200, z: 200 })]);
+    const seen = { ...sim, food } as unknown as Simulation;
+    expect(answers.foodItem(seen, 1)).toEqual({
+      id: 1,
+      kind: 'insect',
+      spoiled: false,
+      left: { sugarMg: 0, proteinMg: 3, waterMg: 0 },
+      whole: { sugarMg: 0, proteinMg: 4, waterMg: 0 },
+      freshForMs: 3 * HOUR,
+      goneInMs: 9 * HOUR,
+    });
+    expect(answers.foodItem(seen, 2)).toBeNull();
+    expect(answers.foodItem(seen, 9)).toBeNull();
   });
 });

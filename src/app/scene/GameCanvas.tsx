@@ -33,6 +33,7 @@ export function GameCanvas({ view, onFrame }: GameCanvasProps) {
       const x = ((event.clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
       const y = 1 - ((event.clientY - rect.top) / Math.max(1, rect.height)) * 2;
       canvas.style.cursor = view.hover(x, y);
+      canvas.dataset.over = view.over;
     };
 
     Promise.all([view.createRenderer(canvas), view.loadManifest()])

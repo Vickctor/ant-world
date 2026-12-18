@@ -16,7 +16,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 
 ## Hol tartunk
 
-**79 lépés kész a 113-ból, 34 van hátra az MVP-ig.** A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
+**80 lépés kész a 114-ből, 34 van hátra az MVP-ig.** A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
 
 | Mérföldkő | Kész | Hátra | Állapot |
 | --- | --- | --- | --- |
@@ -26,7 +26,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 | [M3 Ásó kolónia](#m3--ásó-kolónia) | 9 | 0 | kész |
 | [MS Stratégia](#ms--stratégia) | 16 | 0 | lezárva; a többi lépése az M5–M11-be került |
 | [M4 Évszakok és alapítás](#m4--évszakok-és-alapítás) | 4 | 0 | lezárva; a többi lépése az M10–M11-be került |
-| [M5 Élő kert](#m5--élő-kert) | 4 | 3 | az M5-04 most, az M5-05 az M7-02d után, az M5-03 az M7-05 után ([ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md)) |
+| [M5 Élő kert](#m5--élő-kert) | 5 | 3 | az M5-04 most, az M5-05 az M7-02d után, az M5-03 az M7-05 után ([ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md)) |
 | [M6 A nászrepülés](#m6--a-nászrepülés) | 0 | 2 | |
 | [M7 Nagyobb világ](#m7--nagyobb-világ) | 2 | 9 | **folyamatban**, az M5-03 előtt |
 | [M8 Építkezés](#m8--építkezés) | 0 | 4 | |
@@ -50,7 +50,7 @@ A tulajdonos döntése (2026-12-17, [ADR-0083](adr/0083-hullamok-elobb-latvany-e
 
 Függőségek az új sorrendben:
 
-- A tulajdonos döntése (2026-12-18, [ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md)): M7-02a → M5-02d harmat → M5-04 fejlesztési fa I → M7-02b – M7-02d a 20 × 20 m-es erdő → M5-05 fejlesztési fa II → M7-03 – M7-05 → M5-03.
+- A tulajdonos döntése (2026-12-18, [ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md); a beszúrt M5-02e: [ADR-0091](adr/0091-kattinthato-erdo-es-lassan-fogyo-tetemek.md)): M7-02a → M5-02e kattintható erdő → M5-02d harmat → M5-04 fejlesztési fa I → M7-02b – M7-02d a 20 × 20 m-es erdő → M5-05 fejlesztési fa II → M7-03 – M7-05 → M5-03.
 - A fejlesztési fa ritka anyagai (M5-05) a 20 × 20 m-es erdőre (M7-02c) épülnek.
 - Az M7-01 – M7-05 az M5-03 előtt készül ([ADR-0088](adr/0088-nagy-erdo.md)); a nagy események így már az erdőben történnek.
 - Az erdőrészek (M7-07, M7-08) a nagy erdőre (M7-02) épülnek.
@@ -761,6 +761,11 @@ A hullám-átrendezés ([ADR-0083](adr/0083-hullamok-elobb-latvany-es-jatekelmen
   - Kipróbálás: a bejárattól messze dobott élelem és hívott rovar csak akkor látszik, ha hangya jár ott; ahonnan elmentek, 5 kerti perc után visszaül a köd.
   - A tulajdonos döntései (2026-12-18): halvány köd kb. 5 kerti perc után, a mostaninál kicsit erősebben; statikus dolgok látszanak, dinamikusak nem; a kolónia az élelemről továbbra is csak felderítőtől tud; 10 cm-es kezdőkör; vakon is adható parancs. A vastag felhő elkészült, de lassú volt, ezért egyelőre kimaradt.
   - **Eredmény** ([ADR-0086](adr/0086-hadikod.md)): `GardenSight.explored`, `inSight`, `squareAt`; `SightInfo.explored`, `AphidColonyInfo.seen`; erősebb `GardenVeil`; a pók sem látszik kivétel nélkül; a hívott rovart a kolónia látja. Séma nem változott.
+- [x] **M5-02e Kattintható erdő** · `m5-02e-forest-cards` ([ADR-0091](adr/0091-kattinthato-erdo-es-lassan-fogyo-tetemek.md))
+  - Beszúrt lépés a tulajdonos kérésére, a harmat előtt: az élelemnek és az erdő minden dolgának kártyája van, a tetemek pedig lassan, sok fordulóban fogynak el.
+  - Kipróbálás: egy döglött legyre kattintva a jobb felső sarokban látszik, mennyi fehérje van még benne az egészből, és ahogy a hangyák hordják, fogy; egy fára, kőre vagy gombára kattintva elmondja, mi az, a „Bővebben” alatt egy valós érdekesség forrással.
+  - A tulajdonos döntései (2026-12-18): a rajzolt méret marad, de a tetemben tízszer annyi fehérje van, tízszer annyi forduló (a vadászott zsákmányban is); a napi fehérje kb. másfélszeres; a kártyán a tápanyag maradéka az egészből és a frissesség; csak a természet, játékbeli haszon nélkül; rövid szöveg és „Bővebben”, gyerek módban egyszerűbben.
+  - **Eredmény** ([ADR-0091](adr/0091-kattinthato-erdo-es-lassan-fogyo-tetemek.md)): `CARCASS_PLENTY`, ritkább döglött légy; `FoodItem` lekérdezés (`FoodItemDetail`, `SightAnswers.foodItem`); `FoodController`, `FoodPresenter`, `FoodCard`; `ThingController`, `ThingPresenter`, `ThingCard`, `NatureFact`, `huNature`; `uprightPick`, `UprightPicker`, `thingSpots`, `GameScene.pickThing`; `GroundCards` a `PlantPointer` helyett; `SquadController.aimAtFoodId`; az élelemre kattintás kártyát nyit, nem csapatot tervez. Séma nem változott.
 - [x] **M5-02d Zápor, harmat és tócsák** · `m5-02d-dew` ([ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md), [ADR-0092](adr/0092-surubb-zapor-harmat-es-tocsak.md))
   - Az eredeti terv esélyes harmat volt, legfeljebb háromnapos szünettel. A tulajdonos 2026-12-18-án mást kért: „picit sűrűbb zápor és harmat, hogy a víz ne legyen mindig hiány”, és eső után apró tócsa. Utána azt is kérte, hogy a harmat látszódjon az előrejelzésben. Ezért a lépés a gyümölcsös M5-02f elé került.
   - Kipróbálás:

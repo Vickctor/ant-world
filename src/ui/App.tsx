@@ -44,6 +44,7 @@ import { ColonyPanel, type ColonyPanelProps } from './screens/ColonyPanel';
 import { DecisionNoteCard } from './screens/DecisionNoteCard';
 import { DepartureNotices } from './screens/DepartureNotices';
 import { FavouritesList } from './screens/FavouritesList';
+import { FoodCard, type FoodCardProps } from './screens/FoodCard';
 import { ColonyClosingPage } from './screens/journal/ColonyClosingPage';
 import { BOOK_CLOSED, type BookState, FieldJournal } from './screens/journal/FieldJournal';
 import { JournalButton } from './screens/journal/JournalButton';
@@ -57,6 +58,7 @@ import { SpeedControl, type SpeedControlProps } from './screens/SpeedControl';
 import { StampNoticeCard } from './screens/StampNoticeCard';
 import { SaveFallbackNotice } from './screens/saves/SaveFallbackNotice';
 import { SavesPage } from './screens/saves/SavesPage';
+import { ThingCard, type ThingCardProps } from './screens/ThingCard';
 import { UpgradesSheet, type UpgradesSheetProps } from './screens/upgrades/UpgradesSheet';
 import { ViewSwitch } from './screens/ViewSwitch';
 import './styles/tokens.css';
@@ -79,6 +81,9 @@ export interface AppProps {
   readonly chamber?: ChamberCardProps;
   /** The card of the garden plant the player clicked (M4-02b). */
   readonly plant?: PlantCardProps;
+  /** The cards of a piece of food and a forest thing (M5-02e). */
+  readonly food?: FoodCardProps;
+  readonly thing?: ThingCardProps;
   /** The card of the garden insect the player clicked (MS-08). */
   readonly prey?: PreyCardProps;
   /** Pause and the game's speeds (MS-01). */
@@ -155,6 +160,8 @@ function PickedCards({ app }: { readonly app: AppProps }) {
       {antCard && <AntCard card={antCard.presenter} selection={antCard.selection} />}
       {app.chamber && <ChamberCard {...app.chamber} />}
       {app.plant && <PlantCard {...app.plant} />}
+      {app.food && <FoodCard {...app.food} />}
+      {app.thing && <ThingCard {...app.thing} />}
       {app.prey && <PreyCard {...app.prey} />}
     </EventColumn>
   );

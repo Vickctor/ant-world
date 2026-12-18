@@ -96,9 +96,11 @@ describe('SquadPointer', () => {
     expect([squads.selected, sent]).toEqual([null, []]);
   });
 
-  it('with none selected plans a squad for food, and leaves the rest alone', () => {
+  it('with none selected leaves food to its card (M5-02e), and the rest alone', () => {
     const { squads, tap } = setup();
-    expect(tap({ ground: [50, 50] })).toBe(true);
+    expect(tap({ ground: [50, 50] })).toBe(false);
+    expect(squads.draft).toBeNull();
+    expect(squads.aimAtFoodId(4)).toBe(true);
     expect(squads.draft?.food).toBe('apple');
     squads.putAway();
     expect(tap({ ant: 99, ground: [50, 50] })).toBe(false);

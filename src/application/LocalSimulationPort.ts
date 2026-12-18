@@ -208,6 +208,8 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
       case 'Food':
       case 'Sight':
         return this.#sight.info(query.type, sim);
+      case 'FoodItem':
+        return this.#sight.foodItem(sim, query.id);
       case 'Aphids':
         return this.#sight.aphids(sim, this.#aphidSeats, barnInfo(sim.colony, this.#barnLumps));
       case 'Labor':

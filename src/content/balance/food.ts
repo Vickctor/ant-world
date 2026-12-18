@@ -1,11 +1,18 @@
+/**
+ * A dead insect is drawn small, but the ants take it apart for long (M5-02e, ADR-0091; the
+ * owner's choice): it holds this many times the protein and mass its drawn size would, so it
+ * lasts this many times the trips. A trip still brings the same.
+ */
+const CARCASS_PLENTY = 10;
+
 /** A killed insect of `freshMg`, `proteinMg` of it protein the ants use (MS-09). */
 function prey(freshMg: number, proteinMg: number, radiusMm: number) {
   return {
     weight: 0,
     sugarMg: 0,
-    proteinMg,
+    proteinMg: proteinMg * CARCASS_PLENTY,
     waterMg: 0,
-    freshMg,
+    freshMg: freshMg * CARCASS_PLENTY,
     radiusMm,
     carry: 'bite',
     freshHours: 6,
@@ -18,17 +25,20 @@ function prey(freshMg: number, proteinMg: number, radiusMm: number) {
  * (the wall time); masses are mg at the middle size.
  *
  * Every ten minutes of wall time is a slot; a slot brings one piece of food with
- * `chancePerSlot`, so about two or three pieces an hour. Food lying outside spoils, then
- * goes (dries up, rots, other animals take it), so a garden holds about twenty at a time
- * (2.4 an hour times about 9.6 hours on average). The weights since M2-09 (ADR-0050): dead
- * insects most often, because the garden's protein sets the colony's pace; an apple slice
+ * `chancePerSlot`, so about two pieces an hour. Food lying outside spoils, then goes (dries
+ * up, rots, other animals take it), so a garden holds about eighteen at a time (1.7 an hour
+ * times about 10.6 hours on average). The weights since M2-09 (ADR-0050): dead insects bring
+ * most of the protein, because the garden's protein sets the colony's pace; an apple slice
  * about every other garden day, a biscuit crumb a few times a day, so sugar does not pile up
  * beyond any use. There is no cap: a count that depends on
  * what came before would let a long absence end differently from live play.
  */
 export const FOOD_BALANCE = {
   slotMs: 10 * 60_000,
-  chancePerSlot: 0.4,
+  // Since M5-02e (ADR-0091) a dead insect is ten pieces' worth and comes about a sixth as often
+  // (weight 34 → 5.9): the garden's protein grows by half (the owner's choice), and the other
+  // kinds come as often as before, at 0.4 a slot.
+  chancePerSlot: 0.4 * ((100 - 34 + 5.9) / 100),
   /**
    * The forest round the clearing (M7-02, ADR-0088) draws a piece of its own each slot, at this
    * share of the clearing's chance: about as much again, spread over fifteen times the ground,
@@ -49,13 +59,14 @@ export const FOOD_BALANCE = {
       freshHours: 1,
       lastsHours: 3,
     },
-    // A small dead fly, about 2 mg, a fifth of it protein: cut up and carried in pieces.
+    // A dead fly, a fifth of it protein: cut up and carried in pieces. Drawn small, but holding
+    // ten small flies' worth (20 mg, M5-02e), so a handful of ants carry it for long.
     insect: {
-      weight: 34,
+      weight: 5.9,
       sugarMg: 0,
-      proteinMg: 0.4,
+      proteinMg: 0.4 * CARCASS_PLENTY,
       waterMg: 0,
-      freshMg: 2,
+      freshMg: 2 * CARCASS_PLENTY,
       radiusMm: 2.5,
       carry: 'bite',
       freshHours: 4,
@@ -125,8 +136,8 @@ export const FOOD_BALANCE = {
       freshHours: 10,
       lastsHours: 10,
     },
-    // The insects a squad killed (MS-09): never by themselves (weight 0). A dead fly gives 0.4 mg
-    // of protein; these are bigger and fresher. Masses and shares are estimates.
+    // The insects a squad killed (MS-09): never by themselves (weight 0). These are bigger and
+    // fresher than a fly; masses and shares are estimates, times CARCASS_PLENTY (M5-02e).
     preyBeetle: prey(6, 1.3, 2.2),
     preyNymph: prey(5, 0.9, 2),
     preyLarva: prey(9, 1.8, 2.4),

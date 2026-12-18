@@ -22,6 +22,26 @@ export interface FoodItemInfo {
   readonly left: number;
 }
 
+/** Sugar, protein and water in a piece of food (mg). */
+export interface FoodNutrients {
+  readonly sugarMg: number;
+  readonly proteinMg: number;
+  readonly waterMg: number;
+}
+
+/** A piece of food the player clicked (M5-02e, ADR-0091): what is left of it, how long it keeps. */
+export interface FoodItemDetail {
+  readonly id: number;
+  readonly kind: FoodKind;
+  readonly spoiled: boolean;
+  /** What it holds now, and what it held when it turned up. */
+  readonly left: FoodNutrients;
+  readonly whole: FoodNutrients;
+  /** Garden ms until it starts to spoil (0 once it has), and until it is gone. */
+  readonly freshForMs: number;
+  readonly goneInMs: number;
+}
+
 /** The garden's food the colony's ants have seen (MS-04); `version` changes whenever the list or an item's look does. */
 export interface FoodInfo {
   readonly version: number;

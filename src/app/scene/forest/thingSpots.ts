@@ -1,0 +1,82 @@
+import type { ThingKind } from '@application/controllers/ThingController';
+import { FOOD_BALANCE } from '@content/balance/food';
+import { type ForestLayout, logCircles, saplingTrunkMm } from '@domain/world/ForestLayout';
+import type { GardenGround } from '@domain/world/GardenGround';
+import { UPRIGHT_FLOATS } from '@view3d/picking/uprightPick';
+
+/** The forest's things as cylinders a click finds (M5-02e), and what each one is. */
+export interface ThingSpots {
+  /** UPRIGHT_FLOATS numbers each (uprightPick.ts). */
+  readonly cylinders: Float64Array;
+  readonly kinds: readonly ThingKind[];
+}
+
+/** A cylinder reaches this far under the ground, so a click at a thing's foot finds it (mm). */
+const FOOT_MM = 20;
+/** The big trunks rise out of the picture (forestShapes.ts). */
+const TRUNK_MM = 1_800;
+
+/**
+ * Where the forest's things are, as the stand-ins draw them (forestMesh.ts, M7-02): a trunk,
+ * a sapling's stem and crown, a log as a row of short cylinders, the low things as discs. The
+ * clearing's stones, fallen leaves and the midden too. The dandelions have a card of their own.
+ */
+export function thingSpots(ground: GardenGround): ThingSpots {
+  const out = new SpotList(ground);
+  if (ground.forest) addForest(out, ground.forest, ground.halfMm);
+  const { stones, leaves, midden } = ground.blueprint;
+  for (const s of stones) out.add('stone', s.x, s.z, s.radiusMm, s.radiusMm * 0.6);
+  const leafMm = FOOD_BALANCE.placement.leafRadiusMm * 0.8;
+  for (const l of leaves) out.add('leaf', l.x, l.z, leafMm * l.scale, 3);
+  out.add('midden', midden.x, midden.z, midden.radiusMm, 5);
+  return out.done();
+}
+
+/** The tall things: trunks, saplings (stem and crown) and logs (a row of short cylinders). */
+function addForest(out: SpotList, forest: ForestLayout, halfMm: number): void {
+  for (const t of forest.trunks) out.add('tree', t.x, t.z, t.radiusMm, TRUNK_MM);
+  for (const s of forest.saplings) {
+    out.add('sapling', s.x, s.z, Math.max(5, saplingTrunkMm(s.heightMm) * 1.5), s.heightMm);
+    out.add('sapling', s.x, s.z, s.heightMm * 0.3, s.heightMm * 1.25, s.heightMm * 0.7);
+  }
+  for (const log of forest.logs) {
+    for (const c of logCircles(log, halfMm))
+      out.add('log', c.x, c.z, log.thickMm, log.thickMm * 1.75);
+  }
+  for (const b of forest.bushes) out.add('bush', b.x, b.z, b.radiusMm, b.radiusMm * 1.3);
+  addLow(out, forest);
+}
+
+/** The low things, as discs a little above the ground. */
+function addLow(out: SpotList, forest: ForestLayout): void {
+  for (const s of forest.stones) out.add('stone', s.x, s.z, s.radiusMm, s.radiusMm * 0.6);
+  for (const f of forest.flowerClumps) out.add('flowers', f.x, f.z, 20, 55);
+  for (const m of forest.mushrooms) out.add('mushroom', m.x, m.z, 14, 42);
+  for (const f of forest.ferns) out.add('fern', f.x, f.z, 50, 50);
+  for (const m of forest.moss) out.add('moss', m.x, m.z, 22, 9);
+}
+
+class SpotList {
+  readonly #ground: GardenGround;
+  readonly #numbers: number[] = [];
+  readonly #kinds: ThingKind[] = [];
+
+  constructor(ground: GardenGround) {
+    this.#ground = ground;
+  }
+
+  /** A cylinder from `fromMm` (below the ground by FOOT_MM at 0) to `topMm` over the ground. */
+  add(kind: ThingKind, x: number, z: number, radius: number, topMm: number, fromMm = 0): void {
+    const base = this.#ground.terrain.heightAt(x, z);
+    const bottom = fromMm > 0 ? base + fromMm : base - FOOT_MM;
+    this.#numbers.push(x, z, radius, bottom, base + topMm);
+    this.#kinds.push(kind);
+  }
+
+  done(): ThingSpots {
+    if (this.#numbers.length !== this.#kinds.length * UPRIGHT_FLOATS) {
+      throw new RangeError('Every cylinder has its kind');
+    }
+    return { cylinders: Float64Array.from(this.#numbers), kinds: this.#kinds };
+  }
+}

@@ -5,6 +5,7 @@ import { HU_ENTRANCE, HU_RESCUE } from './huEntrance';
 import { HU_GAUGES } from './huGauges';
 import { HU_GUARDS } from './huGuards';
 import { HU_MISSIONS } from './huMissions';
+import { HU_NATURE } from './huNature';
 import { HU_OBSERVATIONS } from './huObservations';
 import { HU_PREY } from './huPrey';
 import { HU_FAVOURITES, HU_QUEEN } from './huQueen';
@@ -729,6 +730,7 @@ export const hu = {
   gauges: HU_GAUGES,
   chamber: HU_CHAMBERS,
   prey: HU_PREY,
+  nature: HU_NATURE,
   time: HU_TIME,
   squads: HU_SQUADS,
   guards: HU_GUARDS,
