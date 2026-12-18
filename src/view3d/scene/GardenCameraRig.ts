@@ -23,6 +23,12 @@ export interface GardenCameraLimits {
 }
 
 const FIELD_OF_VIEW_DEG = 35;
+/**
+ * The far clip plane: the scene's own, or this many times the camera's distance when it is out
+ * over the 20 m forest (M7-02c), so the forest's far side stays in view.
+ */
+const BASE_FAR_MM = 8_000;
+const FAR_PER_DISTANCE = 3;
 const ZOOM_PER_STEP = 1.12;
 /** The camera keeps at least this far above the ground under it. */
 const CLEARANCE_MM = 8;
@@ -121,8 +127,10 @@ export class GardenCameraRig implements CameraRig {
     const ground = this.#heightAt(eye[0] ?? 0, eye[2] ?? 0) + CLEARANCE_MM;
     camera.position.set(eye[0] ?? 0, Math.max(eye[1] ?? 0, ground), eye[2] ?? 0);
     camera.lookAt(p.targetX, targetY, p.targetZ);
-    if (camera.fov !== FIELD_OF_VIEW_DEG) {
+    const far = Math.max(BASE_FAR_MM, p.distance * FAR_PER_DISTANCE);
+    if (camera.fov !== FIELD_OF_VIEW_DEG || camera.far !== far) {
       camera.fov = FIELD_OF_VIEW_DEG;
+      camera.far = far;
       camera.updateProjectionMatrix();
     }
     camera.updateMatrixWorld();

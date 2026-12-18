@@ -1,3 +1,4 @@
+import { BigForest } from './BigForest';
 import { beyondClearing, type ForestLayout, layoutForest } from './ForestLayout';
 import type { GardenBlueprint, GardenPlant } from './GardenBlueprint';
 import type { GroundObstacle } from './SurfaceNav';
@@ -31,6 +32,8 @@ export class GardenGround {
   readonly forest: ForestLayout | null;
 
   /** `raise`: the ground raised on the blueprint's (M3-01b); none: it never changes. */
+  /** The 20 m forest beyond the ground (M7-02c); null without one. */
+  readonly outer: BigForest | null;
   constructor(blueprint: GardenBlueprint, raise: SurfaceRaise | null = null) {
     this.blueprint = blueprint;
     const cells = GardenGround.side(blueprint) - 1;
@@ -50,6 +53,7 @@ export class GardenGround {
     ];
     this.forest = blueprint.forest ? layoutForest(blueprint.forest, half, patch) : null;
     this.obstacles = this.forest ? [...patch, ...this.forest.obstacles] : patch;
+    this.outer = blueprint.outer ? new BigForest(blueprint.outer) : null;
   }
 
   /** Samples along a side of the blueprint's height grid. */

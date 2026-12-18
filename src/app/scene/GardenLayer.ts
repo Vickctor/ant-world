@@ -23,7 +23,7 @@ import { AphidView } from '@view3d/garden/AphidView';
 import { BarnView } from '@view3d/garden/BarnView';
 import { FoodView } from '@view3d/garden/FoodView';
 import { GardenDecorView } from '@view3d/garden/GardenDecorView';
-import { GardenPropsView } from '@view3d/garden/GardenPropsView';
+import type { GardenPropsView } from '@view3d/garden/GardenPropsView';
 import { GrassField } from '@view3d/garden/GrassField';
 import { GRASS_DENSITY_PER_DM2, type GrassLevel } from '@view3d/garden/grassLod';
 import { buildGrassTuft } from '@view3d/garden/grassTuft';
@@ -44,7 +44,7 @@ import { GroundPicker } from '@view3d/picking/GroundPicker';
 import { Backdrop } from '@view3d/scene/Backdrop';
 import type { Rgb } from '@view3d/scene/daylight';
 import type { MutableSeasonKey } from '@view3d/scene/seasonLook';
-import { buildForestMesh } from './forest/forestMesh';
+import { forestViews } from './forest/outerForest';
 import { gardenDecor } from './gardenDecor';
 import { placeGrassTufts } from './grassPlacement';
 import { MOUND_GRASS, MOUND_SAME, MoundMirror } from './MoundMirror';
@@ -70,6 +70,8 @@ const BACKDROP_REPEATS = 10;
 const BACKDROP_ASPECT = 2;
 const BACKDROP_SINK_MM = 20;
 const SKIRT_HALF_MM = BACKDROP_RADIUS_MM + 500;
+/** The backdrop's circle round the 20 m forest: a little past its corners (√2 = 1.41). */
+const BACKDROP_PAST_CORNER = 1.5;
 
 /** Samples round the mound's change written again with it: the normals' and colours' reach. */
 const MOUND_REDRAW_MARGIN = 2;
@@ -142,7 +144,7 @@ export class GardenLayer {
   readonly #backdrop: Backdrop;
   #grass: GrassField | null;
   /** The forest round the clearing (M7-02, ADR-0088): one merged mesh. */
-  readonly #forest: GardenPropsView | null;
+  readonly #forest: readonly GardenPropsView[];
   readonly #ground: GardenGround;
   readonly #grassLevel: GrassLevel;
   readonly #mound: MoundMirror;
@@ -161,9 +163,11 @@ export class GardenLayer {
     const heightAt = (x: number, z: number) => ground.terrain.heightAt(x, z);
     this.#veil = new GardenVeil(blueprint.sizeMm / 2, SIGHT_BALANCE.cellMm);
     this.#groundMesh = buildTerrainMesh(ground);
+    const forest = forestViews(ground);
+    this.#forest = forest.props;
     this.#terrain = new TerrainView(
       this.#groundMesh,
-      buildTerrainSkirt(ground, SKIRT_HALF_MM, options.haze),
+      forest.floor ?? buildTerrainSkirt(ground, SKIRT_HALF_MM, options.haze),
       groundWetArea(blueprint.sizeMm),
       this.#veil,
       this.#look,
@@ -184,15 +188,16 @@ export class GardenLayer {
       maxPieces: WASTE_BALANCE.midden.maxPieces,
     });
     this.#picker = new GroundPicker(heightAt, { halfMm: blueprint.sizeMm / 2, ...GROUND_BAND });
+    // Beyond the 20 m forest's corners when there is one (M7-02c).
+    const backdropMm = Math.max(BACKDROP_RADIUS_MM, forest.outerHalfMm * BACKDROP_PAST_CORNER);
     this.#backdrop = new Backdrop(loader, {
-      radiusMm: BACKDROP_RADIUS_MM,
+      radiusMm: backdropMm,
       heightMm: (2 * Math.PI * BACKDROP_RADIUS_MM) / BACKDROP_REPEATS / BACKDROP_ASPECT,
       baseMm: -BACKDROP_SINK_MM,
-      repeats: BACKDROP_REPEATS,
+      // As many more as the circle is longer: the hedge keeps its real size.
+      repeats: Math.round((BACKDROP_REPEATS * backdropMm) / BACKDROP_RADIUS_MM),
     });
     this.#grass = buildGrass(ground, options.grass, this.#veil, this.#look);
-    const forest = buildForestMesh(ground);
-    this.#forest = forest ? new GardenPropsView(forest) : null;
     this.#assemble(ants);
   }
 
@@ -308,7 +313,7 @@ export class GardenLayer {
     this.#weather.dispose();
     this.#backdrop.dispose();
     this.#grass?.dispose();
-    this.#forest?.dispose();
+    for (const view of this.#forest) view.dispose();
     this.#mound.dispose();
     this.#veil.dispose();
     this.#look.dispose();
@@ -335,7 +340,7 @@ export class GardenLayer {
       this.#weather.object,
     );
     if (this.#grass) this.object.add(this.#grass.object);
-    if (this.#forest) this.object.add(this.#forest.object);
+    for (const view of this.#forest) this.object.add(view.object);
   }
 }
 

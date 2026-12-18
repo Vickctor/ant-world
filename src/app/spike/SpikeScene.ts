@@ -1,4 +1,5 @@
 import type { SnapshotBuffer } from '@application/SnapshotBuffer';
+import { BIG_FOREST } from '@content/blueprints/bigForest';
 import { GARDEN_PATCH } from '@content/blueprints/gardenPatch';
 import { NEST_SLICE } from '@content/blueprints/nestSlice';
 import type { RngStreams } from '@domain/core/RngStreams';
@@ -23,10 +24,9 @@ import { SliceCameraRig } from '@view3d/scene/SliceCameraRig';
 import { type SceneView, ViewSwitcher } from '@view3d/scene/ViewSwitcher';
 import { SlicePicker } from '@view3d/soil/SlicePicker';
 import { type SoilChunkMesh, SoilView } from '@view3d/soil/SoilView';
+import type { BigForestMeshes } from '../scene/forest/farForestMesh';
 import { placeGrassTufts } from '../scene/grassPlacement';
 import { groundWetArea, soilWetArea } from '../scene/wetAreas';
-import { BIG_FOREST_HALF_MM } from './bigForest/bigForestLayout';
-import type { BigForestMeshes } from './bigForest/bigForestMesh';
 import type { GardenProps, GroundCircle } from './gardenProps';
 import { antAnimation } from './spikeAnt';
 import type { GardenCamera, GardenSpikeOptions } from './spikeOptions';
@@ -121,7 +121,7 @@ export class SpikeScene {
   constructor(input: SpikeSceneInput) {
     const { options, ground, props, rng } = input;
     const far = input.far ?? null;
-    const half = far ? BIG_FOREST_HALF_MM : ground.halfMm;
+    const half = far ? BIG_FOREST.sizeMm / 2 : ground.halfMm;
     const light = gardenLight(half);
     this.#snapshots = input.snapshots;
     this.root = new SceneRoot(GARDEN_HAZE);

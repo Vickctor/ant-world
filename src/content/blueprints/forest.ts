@@ -1,3 +1,4 @@
+import { BIG_FOREST } from './bigForest';
 import { GARDEN_PATCH } from './gardenPatch';
 
 /**
@@ -62,4 +63,6 @@ export const FOREST = {
       moss: 8,
     },
   },
+  /** The 20 m forest round it (M7-02c, ADR-0095). */
+  outer: BIG_FOREST,
 } as const;

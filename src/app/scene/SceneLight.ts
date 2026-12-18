@@ -20,6 +20,9 @@ import type { SceneRoot } from '@view3d/scene/SceneRoot';
 export const GARDEN_HAZE = new Color(0.36, 0.42, 0.3);
 const FOG_NEAR_MM = 1_500;
 const FOG_FAR_MM = 14_000;
+/** Out over the 20 m forest the haze moves out with the camera (M7-02c): times its distance. */
+const FOG_NEAR_PER_DISTANCE = 0.8;
+const FOG_FAR_PER_DISTANCE = 3;
 const SLICE_BACKGROUND = new Color(0.05, 0.035, 0.025);
 /** The slice is lit as by a clear day's light from its own side, dimmer at night (M1-12). */
 const SLICE_DAY_ELEVATION_DEG = 35;
@@ -119,9 +122,14 @@ export class SceneLight {
     return changed;
   }
 
-  /** The haze eases towards the light's (the garden in sight). */
-  fadeHaze(dt: number): void {
+  /**
+   * The haze eases towards the light's (the garden in sight), and starts no nearer than the
+   * camera's distance `cameraMm` asks.
+   */
+  fadeHaze(dt: number, cameraMm = 0): void {
     this.#haze.lerp(this.#hazeTarget, Math.min(1, dt / HAZE_S));
+    this.#fog.near = Math.max(FOG_NEAR_MM, cameraMm * FOG_NEAR_PER_DISTANCE);
+    this.#fog.far = Math.max(FOG_FAR_MM, cameraMm * FOG_FAR_PER_DISTANCE);
   }
 
   /** Once per frame: the shadows. */
