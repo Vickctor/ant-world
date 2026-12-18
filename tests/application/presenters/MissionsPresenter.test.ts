@@ -47,7 +47,7 @@ describe('MissionsPresenter', () => {
       id: 'killTwo',
       count: 1,
       goal: 2,
-      reward: { give: 'food', food: 'biscuit' },
+      reward: { give: 'food', food: 'bilberry' },
     });
     expect(squad).toMatchObject({ kind: 'squad', open: null });
     expect(model()).toBe(model());

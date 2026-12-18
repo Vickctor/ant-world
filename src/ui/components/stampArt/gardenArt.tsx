@@ -87,30 +87,32 @@ export function SeedsArt() {
   );
 }
 
-/** A biscuit's crumbs on the ground, an ant at the biggest. */
-export function BiscuitArt() {
+/** An acorn in its cup and a cracked hazelnut on the forest floor, an ant at the crack (M5-02f). */
+export function NutArt() {
   return (
     <>
       <Ground fill={INK.soil} />
-      <path d="M22 16 L38 14 L42 30 L26 34 Z" fill={INK.biscuit} />
-      <circle cx={30} cy={22} r={0.9} fill={INK.soilDeep} />
-      <circle cx={35} cy={26} r={0.9} fill={INK.soilDeep} />
-      <rect x={10} y={40} width={4} height={3} fill={INK.biscuit} transform="rotate(20 12 41)" />
-      <rect x={36} y={44} width={3} height={2.5} fill={INK.biscuit} />
-      <Ant x={14} y={28} turn={-20} size={1.3} />
+      <ellipse cx={22} cy={24} rx={9} ry={13} fill={INK.nut} transform="rotate(-25 22 24)" />
+      <path d="M12 14 Q20 4 30 10 L28 15 Q20 10 14 18 Z" fill={INK.nutCup} />
+      <circle cx={34} cy={40} r={7} fill={INK.nut} />
+      <path d="M31 36 L36 41 L33 44" stroke={INK.appleFlesh} strokeWidth={1.4} fill="none" />
+      <Ant x={14} y={44} turn={-30} size={1.2} />
     </>
   );
 }
 
-/** An apple's slice, its flesh half eaten, an ant on the rind. */
-export function AppleArt() {
+/** A wild apple fallen in the grass and a few berries by it, an ant at the apple's split. */
+export function FruitArt() {
   return (
     <>
       <Ground fill={INK.grass} />
-      <path d="M8 40 Q24 6 42 36 Z" fill={INK.apple} />
-      <path d="M12 38 Q24 12 38 35 Z" fill={INK.appleFlesh} />
-      <ellipse cx={25} cy={28} rx={1} ry={2} fill={INK.soilDeep} />
-      <Ant x={30} y={46} turn={-150} size={1.2} />
+      <circle cx={24} cy={24} r={13} fill={INK.wildApple} />
+      <path d="M24 11 Q34 14 36 26 Q28 20 24 11 Z" fill={INK.apple} />
+      <path d="M24 11 L26 6" stroke={INK.soilDeep} strokeWidth={1.2} />
+      <ellipse cx={16} cy={30} rx={3} ry={1.6} fill={INK.appleFlesh} />
+      <circle cx={38} cy={42} r={3} fill={INK.berry} />
+      <circle cx={33} cy={45} r={2.6} fill={INK.berryDark} />
+      <Ant x={12} y={42} turn={-40} size={1.2} />
     </>
   );
 }

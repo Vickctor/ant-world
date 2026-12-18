@@ -57,6 +57,8 @@ export const HU_CHRONICLE = {
     feast: {
       biscuit: 'Lakoma: a hangyák egy egész kekszmorzsát hordtak haza.',
       apple: 'Lakoma: a hangyák egy egész almaszeletet hordtak haza.',
+      wildApple: 'Lakoma: a hangyák egy lehullott vadalma minden levét hazahordták.',
+      wildPear: 'Lakoma: a hangyák egy lehullott vadkörte minden levét hazahordták.',
     },
     hunt: {
       beetle: 'Az osztagod elejtett egy futóbogarat.',

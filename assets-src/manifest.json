@@ -292,6 +292,107 @@
         }
       }
     },
+    "fruit": {
+      "recipe": "recipes/fruit.py",
+      "mode": "generated",
+      "sourceHash": "238796dc50ccffa4f1cd38b8e27c9bf0c2b11944d8036a2138264c1f7df2f18d",
+      "outputs": {
+        "model": "raw/fruit.glb",
+        "preview": "previews/fruit.png"
+      },
+      "items": {
+        "strawberry": {
+          "kind": "prop",
+          "label": "erdei szamóca",
+          "triangles": [440, 274, 50],
+          "placeholder": {
+            "shape": "ellipsoid",
+            "size": [10.662, 7.6, 7.228],
+            "color": "#b53228"
+          }
+        },
+        "raspberry": {
+          "kind": "prop",
+          "label": "málna",
+          "triangles": [1656, 412, 20],
+          "placeholder": {
+            "shape": "ellipsoid",
+            "size": [15.945, 14.228, 13.862],
+            "color": "#d55a3c"
+          }
+        },
+        "blackberry": {
+          "kind": "prop",
+          "label": "szeder",
+          "triangles": [1656, 412, 20],
+          "placeholder": {
+            "shape": "ellipsoid",
+            "size": [17.068, 16.505, 16.264],
+            "color": "#3d3b42"
+          }
+        },
+        "bilberry": {
+          "kind": "prop",
+          "label": "fekete áfonya",
+          "triangles": [176, 100, 20],
+          "placeholder": {
+            "shape": "ellipsoid",
+            "size": [6.49, 6.616, 6.824],
+            "color": "#46546b"
+          }
+        },
+        "sloe": {
+          "kind": "prop",
+          "label": "kökény",
+          "triangles": [136, 64, 20],
+          "placeholder": {
+            "shape": "ellipsoid",
+            "size": [14.606, 12, 11.894],
+            "color": "#46546b"
+          }
+        },
+        "wild_apple": {
+          "kind": "prop",
+          "label": "vadalma",
+          "triangles": [212, 134, 84],
+          "placeholder": {
+            "shape": "ellipsoid",
+            "size": [27.247, 25.244, 27.298],
+            "color": "#a9b878"
+          }
+        },
+        "wild_pear": {
+          "kind": "prop",
+          "label": "vadkörte",
+          "triangles": [212, 134, 84],
+          "placeholder": {
+            "shape": "ellipsoid",
+            "size": [31.683, 24, 23.398],
+            "color": "#dcdc9a"
+          }
+        },
+        "acorn": {
+          "kind": "prop",
+          "label": "makk",
+          "triangles": [282, 194, 72],
+          "placeholder": {
+            "shape": "ellipsoid",
+            "size": [19.062, 12.901, 13.22],
+            "color": "#8c5a2c"
+          }
+        },
+        "hazelnut": {
+          "kind": "prop",
+          "label": "mogyoró",
+          "triangles": [144, 96, 72],
+          "placeholder": {
+            "shape": "ellipsoid",
+            "size": [16.393, 15.2, 15.2],
+            "color": "#7a4d27"
+          }
+        }
+      }
+    },
     "garden_props": {
       "recipe": "recipes/garden_props.py",
       "mode": "generated",

@@ -18,6 +18,8 @@ export interface FoodItemInfo {
   readonly z: number;
   readonly yaw: number;
   readonly spoiled: boolean;
+  /** A fallen fruit gone soft and brown (M5-02f): still good to the ants. */
+  readonly rotting: boolean;
   /** How much of it is left, 1 when untouched (the ants take from it, M1-06). */
   readonly left: number;
 }
@@ -34,10 +36,11 @@ export interface FoodItemDetail {
   readonly id: number;
   readonly kind: FoodKind;
   readonly spoiled: boolean;
+  readonly rotting: boolean;
   /** What it holds now, and what it held when it turned up. */
   readonly left: FoodNutrients;
   readonly whole: FoodNutrients;
-  /** Garden ms until it starts to spoil (0 once it has), and until it is gone. */
+  /** Garden ms until it starts to spoil or rot (0 once it has), and until it is gone. */
   readonly freshForMs: number;
   readonly goneInMs: number;
 }

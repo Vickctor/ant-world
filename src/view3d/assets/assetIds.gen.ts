@@ -3,11 +3,14 @@
 
 /** Every asset the game knows, with its kind. */
 export const ASSET_KINDS = {
+  acorn: 'prop',
   ant_queen: 'creature',
   ant_worker: 'creature',
   aphid: 'prop',
   apple_slice: 'prop',
+  bilberry: 'prop',
   biscuit_crumb: 'prop',
+  blackberry: 'prop',
   brood_egg: 'prop',
   brood_larva: 'prop',
   brood_pupa: 'prop',
@@ -19,6 +22,7 @@ export const ASSET_KINDS = {
   dead_nymph: 'prop',
   dead_spider: 'prop',
   garden_backdrop: 'texture',
+  hazelnut: 'prop',
   honeydew_drop: 'prop',
   leaf_birch: 'prop',
   leaf_maple: 'prop',
@@ -30,12 +34,17 @@ export const ASSET_KINDS = {
   prey_larva: 'creature',
   prey_nymph: 'creature',
   prey_spider: 'creature',
+  raspberry: 'prop',
   seeds: 'prop',
+  sloe: 'prop',
   soil_pellet: 'prop',
   stone_flat: 'prop',
   stone_mossy: 'prop',
   stone_round: 'prop',
+  strawberry: 'prop',
   waste: 'prop',
+  wild_apple: 'prop',
+  wild_pear: 'prop',
 } as const;
 
 /** Assets generated together by one recipe, in recipe order (the asset viewer shows them). */
@@ -44,6 +53,17 @@ export const ASSET_GROUPS = {
   ant_worker: ['ant_worker'],
   backdrop: ['garden_backdrop'],
   brood: ['brood_egg', 'brood_larva', 'brood_pupa'],
+  fruit: [
+    'strawberry',
+    'raspberry',
+    'blackberry',
+    'bilberry',
+    'sloe',
+    'wild_apple',
+    'wild_pear',
+    'acorn',
+    'hazelnut',
+  ],
   garden_props: [
     'stone_round',
     'stone_flat',

@@ -1,6 +1,7 @@
 import type { ThingKind } from '@application/controllers/ThingController';
 import { FOOD_BALANCE } from '@content/balance/food';
 import { type ForestLayout, logCircles, saplingTrunkMm } from '@domain/world/ForestLayout';
+import type { BushSpecies, SaplingSpecies, TrunkSpecies } from '@domain/world/forestSpecies';
 import type { GardenGround } from '@domain/world/GardenGround';
 import { UPRIGHT_FLOATS } from '@view3d/picking/uprightPick';
 
@@ -15,6 +16,22 @@ export interface ThingSpots {
 const FOOT_MM = 20;
 /** The big trunks rise out of the picture (forestShapes.ts). */
 const TRUNK_MM = 1_800;
+
+/** Each species' card (M5-02f, ADR-0092). */
+const TRUNK_THING = { pine: 'tree', oak: 'oak' } as const satisfies Record<TrunkSpecies, ThingKind>;
+const SAPLING_THING = {
+  pine: 'sapling',
+  oak: 'oakSapling',
+  apple: 'appleTree',
+  pear: 'pearTree',
+} as const satisfies Record<SaplingSpecies, ThingKind>;
+const BUSH_THING = {
+  raspberry: 'raspberryBush',
+  blackberry: 'blackberryBush',
+  bilberry: 'bilberryBush',
+  hazel: 'hazelBush',
+  sloe: 'sloeBush',
+} as const satisfies Record<BushSpecies, ThingKind>;
 
 /**
  * Where the forest's things are, as the stand-ins draw them (forestMesh.ts, M7-02): a trunk,
@@ -34,23 +51,29 @@ export function thingSpots(ground: GardenGround): ThingSpots {
 
 /** The tall things: trunks, saplings (stem and crown) and logs (a row of short cylinders). */
 function addForest(out: SpotList, forest: ForestLayout, halfMm: number): void {
-  for (const t of forest.trunks) out.add('tree', t.x, t.z, t.radiusMm, TRUNK_MM);
+  for (const t of forest.trunks) out.add(TRUNK_THING[t.species], t.x, t.z, t.radiusMm, TRUNK_MM);
   for (const s of forest.saplings) {
-    out.add('sapling', s.x, s.z, Math.max(5, saplingTrunkMm(s.heightMm) * 1.5), s.heightMm);
-    out.add('sapling', s.x, s.z, s.heightMm * 0.3, s.heightMm * 1.25, s.heightMm * 0.7);
+    const kind = SAPLING_THING[s.species];
+    out.add(kind, s.x, s.z, Math.max(5, saplingTrunkMm(s.heightMm) * 1.5), s.heightMm);
+    out.add(kind, s.x, s.z, s.heightMm * 0.3, s.heightMm * 1.25, s.heightMm * 0.7);
   }
   for (const log of forest.logs) {
     for (const c of logCircles(log, halfMm))
       out.add('log', c.x, c.z, log.thickMm, log.thickMm * 1.75);
   }
-  for (const b of forest.bushes) out.add('bush', b.x, b.z, b.radiusMm, b.radiusMm * 1.3);
+  for (const b of forest.bushes) {
+    out.add(BUSH_THING[b.species], b.x, b.z, b.radiusMm, b.radiusMm * 1.3);
+  }
   addLow(out, forest);
 }
 
 /** The low things, as discs a little above the ground. */
 function addLow(out: SpotList, forest: ForestLayout): void {
   for (const s of forest.stones) out.add('stone', s.x, s.z, s.radiusMm, s.radiusMm * 0.6);
-  for (const f of forest.flowerClumps) out.add('flowers', f.x, f.z, 20, 55);
+  for (const f of forest.flowerClumps) {
+    const strawberry = f.species === 'strawberry';
+    out.add(strawberry ? 'strawberryPatch' : 'flowers', f.x, f.z, 20, strawberry ? 18 : 55);
+  }
   for (const m of forest.mushrooms) out.add('mushroom', m.x, m.z, 14, 42);
   for (const f of forest.ferns) out.add('fern', f.x, f.z, 50, 50);
   for (const m of forest.moss) out.add('moss', m.x, m.z, 22, 9);

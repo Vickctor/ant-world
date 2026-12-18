@@ -87,7 +87,7 @@ describe('the mission book', () => {
       progress[id] = 1;
     }
     const made = new ColonyProjects({ ...NO_PROJECTS, progress });
-    expect(rewardOf(haul, made, MISSION_BALANCE)).toEqual({ give: 'food', food: 'biscuit' });
+    expect(rewardOf(haul, made, MISSION_BALANCE)).toEqual({ give: 'food', food: 'bilberry' });
   });
 });
 

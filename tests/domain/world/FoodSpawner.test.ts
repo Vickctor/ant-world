@@ -35,11 +35,11 @@ describe('FoodSpawner', () => {
     expect(drawMany(43, 40).map((item) => item.data())).not.toEqual(first);
   });
 
-  it('brings food in about two slots of seven, small things mostly, an apple rarely', () => {
+  it('brings food in about one slot of four, small things mostly, no apple or biscuit', () => {
     const slots = 6_000;
     const items = drawMany(7, slots);
-    expect(items.length / slots).toBeGreaterThan(0.26);
-    expect(items.length / slots).toBeLessThan(0.32);
+    expect(items.length / slots).toBeGreaterThan(0.21);
+    expect(items.length / slots).toBeLessThan(0.26);
     const share = (kind: FoodKind) =>
       items.filter((item) => item.kind === kind).length / items.length;
     // Dead insects bring most of the protein (M2-09: the garden's protein sets the colony's
@@ -48,12 +48,13 @@ describe('FoodSpawner', () => {
       items.filter((item) => !kind || item.kind === kind).reduce((mg, f) => mg + f.proteinMg, 0);
     expect(protein('insect')).toBeGreaterThan(protein() / 2);
     expect(share('insect')).toBeLessThan(share('honeydew'));
-    expect(share('apple')).toBeGreaterThan(0.01);
-    expect(share('apple')).toBeLessThan(0.045);
-    // Every kind the garden brings by itself (rain drops come only with rain, M1-09).
+    // Since M5-02f (ADR-0092) fruit falls under the forest's plants (`drawFruit`).
+    expect(share('apple')).toBe(0);
+    expect(share('biscuit')).toBe(0);
+    // Every kind the clearing brings by itself (rain drops come only with rain, M1-09).
     for (const kind of FOOD_KINDS) {
       if (FOOD_BALANCE.kinds[kind].weight > 0) {
-        expect(share(kind)).toBeGreaterThanOrEqual(share('apple'));
+        expect(share(kind)).toBeGreaterThan(0.05);
       } else {
         expect(share(kind)).toBe(0);
       }
@@ -160,13 +161,13 @@ describe('the garden’s food by season (M4-01)', () => {
     expect(winter.length / (slots / 144)).toBeGreaterThan(5);
   });
 
-  it('brings no honeydew in winter, more seeds in spring and more fruit in autumn', () => {
+  it('brings no honeydew in winter, more seeds in spring and more insects in autumn', () => {
     const share = (items: readonly FoodItem[], kind: FoodKind) =>
       items.filter((item) => item.kind === kind).length / items.length;
     const summer = draw('summer', 3_000);
     expect(share(draw('winter', 6_000), 'honeydew')).toBe(0);
     expect(share(draw('spring', 3_000), 'seeds')).toBeGreaterThan(share(summer, 'seeds'));
-    expect(share(draw('autumn', 6_000), 'apple')).toBeGreaterThan(share(summer, 'apple'));
+    expect(share(draw('autumn', 6_000), 'insect')).toBeGreaterThan(share(summer, 'insect'));
   });
 });
 
@@ -178,13 +179,13 @@ describe('FoodSpawner in the forest (M7-02)', () => {
   it('keeps the clearing’s food what it was, inside the old patch', () => {
     const half = FOREST.forest.patchMm / 2;
     const items = slots.map((slot) => spawner.draw(slot)).filter((f) => f !== null);
-    expect(items.length).toBeGreaterThan(slots.length * 0.22);
+    expect(items.length).toBeGreaterThan(slots.length * 0.2);
     for (const { x, z } of items) expect(Math.max(Math.abs(x), Math.abs(z))).toBeLessThan(half);
   });
 
   it('brings about as much again anywhere in the forest, under ids of its own', () => {
     const items = slots.map((slot) => spawner.drawForest(slot)).filter((f) => f !== null);
-    expect(items.length).toBeGreaterThan(slots.length * 0.22);
+    expect(items.length).toBeGreaterThan(slots.length * 0.2);
     const quarters = new Set(items.map(({ x, z }) => `${Math.sign(x)}${Math.sign(z)}`));
     expect(quarters.size).toBe(4);
     for (const item of items) {
@@ -213,17 +214,15 @@ describe('a dead insect’s plenty (M5-02e, ADR-0091)', () => {
     expect(FOOD_BALANCE.kinds.preySpider.freshMg).toBe(180);
   });
 
-  it('brings the garden about half as much protein again as before', () => {
+  it('brings the clearing about half as much protein again as before', () => {
     const { kinds, chancePerSlot } = FOOD_BALANCE;
     const total = FOOD_KINDS.reduce((sum, kind) => sum + kinds[kind].weight, 0);
-    const proteinPerSlot = (insectProtein: number, insectWeight: number, chance: number) =>
-      (chance / (total - kinds.insect.weight + insectWeight)) *
-      FOOD_KINDS.reduce((mg, kind) => {
-        if (kind === 'insect') return mg + insectWeight * insectProtein;
-        return mg + kinds[kind].weight * kinds[kind].proteinMg;
-      }, 0);
-    const before = proteinPerSlot(0.4, 34, 0.4);
-    const now = proteinPerSlot(kinds.insect.proteinMg, kinds.insect.weight, chancePerSlot);
+    const now =
+      (chancePerSlot / total) *
+      FOOD_KINDS.reduce((mg, kind) => mg + kinds[kind].weight * kinds[kind].proteinMg, 0);
+    // Before M5-02e: 0.4 a slot of 100, the insect 34 × 0.4 mg, seeds 24 × 0.15, biscuit
+    // 12 × 0.2, apple 2 × 0.1.
+    const before = (0.4 / 100) * (34 * 0.4 + 24 * 0.15 + 12 * 0.2 + 2 * 0.1);
     expect(now / before).toBeGreaterThan(1.4);
     expect(now / before).toBeLessThan(1.6);
   });

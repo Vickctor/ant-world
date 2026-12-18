@@ -1,13 +1,25 @@
 import type { Unsubscribe } from '@domain/core/EventBus';
 
-/** The forest's still things that have a card (M5-02e, ADR-0091); the dandelion has its own. */
+/**
+ * The forest's still things that have a card (M5-02e, ADR-0091); the dandelion has its own. The
+ * trees, bushes and clumps by species since M5-02f (ADR-0092): `tree` and `sapling` are pines.
+ */
 export const THING_KINDS = [
   'tree',
+  'oak',
   'sapling',
+  'oakSapling',
+  'appleTree',
+  'pearTree',
   'log',
-  'bush',
+  'raspberryBush',
+  'blackberryBush',
+  'bilberryBush',
+  'hazelBush',
+  'sloeBush',
   'stone',
   'flowers',
+  'strawberryPatch',
   'mushroom',
   'fern',
   'moss',

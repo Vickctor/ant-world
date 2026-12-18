@@ -5,6 +5,8 @@ import { addLeaf, addStem, type PropMeshBuilder, type Rgb } from './propMesh';
 import { addBall, addTube } from './propShapes';
 
 const BARK: Rgb = [0.33, 0.25, 0.18];
+/** An old oak's bark is greyer than a pine's (M5-02f). */
+export const OAK_BARK: Rgb = [0.36, 0.33, 0.29];
 const ROTTEN: Rgb = [0.36, 0.27, 0.18];
 const CAP: Rgb = [0.62, 0.3, 0.16];
 const STALK: Rgb = [0.86, 0.82, 0.72];
@@ -20,6 +22,7 @@ export function addTrunk(
   ground: PropGround,
   trunk: GroundCircle,
   rng: Rng,
+  bark: Rgb = BARK,
 ): void {
   const { x, z, radius } = trunk;
   const base = ground.heightAt(x, z) - 10;
@@ -28,7 +31,7 @@ export function addTrunk(
     out[1] = base + TRUNK_HEIGHT_MM * t;
     out[2] = z;
   };
-  addStem(mesh, trunkAt, radius * 1.15, radius * 0.85, BARK);
+  addStem(mesh, trunkAt, radius * 1.15, radius * 0.85, bark);
   for (let k = 0; k < 6; k++) {
     const angle = (k / 6) * Math.PI * 2 + rng.float() * 0.5;
     const length = radius * (1.6 + rng.float());
@@ -37,7 +40,7 @@ export function addTrunk(
       out[2] = z + Math.sin(angle) * (radius * 0.7 + length * t);
       out[1] = ground.heightAt(out[0], out[2]) + radius * 0.35 * (1 - t) ** 2;
     };
-    addTube(mesh, rootAt, (t: number) => radius * (0.3 - 0.24 * t), BARK, 5);
+    addTube(mesh, rootAt, (t: number) => radius * (0.3 - 0.24 * t), bark, 5);
   }
 }
 

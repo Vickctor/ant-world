@@ -1,3 +1,5 @@
+import type { ForestSpeciesBlueprint, TrunkSpecies } from './forestSpecies';
+
 /** One sine factor of a relief term: x and z wave numbers (rad/mm) and a phase (rad). */
 export type GardenWave = readonly [kx: number, kz: number, phase: number];
 
@@ -103,9 +105,16 @@ export interface ForestBlueprint {
   };
   /** The forest floor's cover: mostly grass and moss, with a few bare, leafy patches. */
   readonly floor: { readonly coverMin: number; readonly cover: number; readonly patchy: number };
-  /** The big trunks, by hand: centre (mm) and radius. */
-  readonly trunks: readonly { readonly x: number; readonly z: number; readonly radiusMm: number }[];
+  /** The big trunks, by hand: centre (mm), radius and kind (a pine where not named). */
+  readonly trunks: readonly {
+    readonly x: number;
+    readonly z: number;
+    readonly radiusMm: number;
+    readonly species?: TrunkSpecies;
+  }[];
   readonly layoutSeed: number;
+  /** What the bushes, young trees and clumps are (M5-02f); all plain without. */
+  readonly species?: ForestSpeciesBlueprint;
   /** How many of each thing per square metre of forest. */
   readonly perM2: {
     readonly saplings: number;

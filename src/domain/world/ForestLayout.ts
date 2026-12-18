@@ -1,5 +1,15 @@
 import type { Rng } from '../core/Rng';
 import { SeededRng } from '../core/SeededRng';
+import {
+  type BushSpecies,
+  bushSpecies,
+  type ClumpSpecies,
+  clumpSpecies,
+  type ForestSpeciesBlueprint,
+  type SaplingSpecies,
+  saplingSpecies,
+  type TrunkSpecies,
+} from './forestSpecies';
 import type { ForestBlueprint, OutlineWave } from './GardenBlueprint';
 import type { GroundObstacle } from './SurfaceNav';
 
@@ -14,6 +24,18 @@ export interface ForestSpot {
 /** A young tree: its trunk's radius follows from its height (`saplingTrunkMm`). */
 export interface ForestSapling extends ForestSpot {
   readonly heightMm: number;
+  readonly species: SaplingSpecies;
+}
+
+/** A big trunk, a bush, a clump of the undergrowth: what kind it is (M5-02f, ADR-0092). */
+export interface ForestTrunk extends ForestSpot {
+  readonly species: TrunkSpecies;
+}
+export interface ForestBush extends ForestSpot {
+  readonly species: BushSpecies;
+}
+export interface ForestClump extends ForestSpot {
+  readonly species: ClumpSpecies;
 }
 
 /** A fallen log lying along `yaw`; ants walk round the circles along it. */
@@ -25,12 +47,12 @@ export interface ForestLog extends ForestSpot {
 
 /** Everything in the forest round the clearing (M7-02, ADR-0088). */
 export interface ForestLayout {
-  readonly trunks: readonly ForestSpot[];
+  readonly trunks: readonly ForestTrunk[];
   readonly saplings: readonly ForestSapling[];
   readonly logs: readonly ForestLog[];
-  readonly bushes: readonly ForestSpot[];
+  readonly bushes: readonly ForestBush[];
   readonly stones: readonly ForestSpot[];
-  readonly flowerClumps: readonly ForestSpot[];
+  readonly flowerClumps: readonly ForestClump[];
   readonly mushrooms: readonly ForestSpot[];
   readonly ferns: readonly ForestSpot[];
   readonly moss: readonly ForestSpot[];
@@ -70,6 +92,12 @@ export function beyondClearing(forest: ForestBlueprint, x: number, z: number): n
 }
 
 const ORIGIN = { x: 0, z: 0 } as const;
+/** Without species in the blueprint: every bush a raspberry, every tree a pine, no strawberries. */
+const PLAIN: ForestSpeciesBlueprint = {
+  bushes: { raspberry: 1, blackberry: 0, bilberry: 0, hazel: 0, sloe: 0 },
+  saplings: { pine: 1, oak: 0, apple: 0, pear: 0 },
+  strawberryShare: 0,
+};
 
 /**
  * Lays the forest out (M7-02, ADR-0088): the hand-placed trunks, then saplings, logs,
@@ -87,6 +115,7 @@ export function layoutForest(
   const area = (4 * halfMm * halfMm - Math.PI * forest.clearing.radiusMm ** 2) / 1e6;
   const count = (perM2: number) => Math.round(perM2 * area);
   const obstacles: GroundObstacle[] = [];
+  const kinds = forest.species ?? PLAIN;
   // A smaller ground (the measurement scene) leaves out the trunks beyond its edge.
   const inside = forest.trunks.filter(
     (t) => Math.max(Math.abs(t.x), Math.abs(t.z)) + t.radiusMm <= halfMm,
@@ -94,12 +123,13 @@ export function layoutForest(
   const trunks = inside.map((t) => {
     obstacles.push({ x: t.x, z: t.z, radius: t.radiusMm + 10 });
     placer.take(t.x, t.z, t.radiusMm * 2.2);
-    return { x: t.x, z: t.z, radiusMm: t.radiusMm, seed: rng.int(0x7fffffff) };
+    const species = t.species ?? 'pine';
+    return { x: t.x, z: t.z, radiusMm: t.radiusMm, seed: rng.int(0x7fffffff), species };
   });
   const saplings = placer.many(count(forest.perM2.saplings), 70, (spot) => {
     const heightMm = 180 + rng.float() * 260;
     obstacles.push({ x: spot.x, z: spot.z, radius: saplingTrunkMm(heightMm) + 3 });
-    return { ...spot, heightMm };
+    return { ...spot, heightMm, species: saplingSpecies(spot.seed, kinds) };
   });
   const logs = placer.many(count(forest.perM2.logs), 60, (spot) => {
     const log = { ...spot, yaw: rng.float() * Math.PI, lengthMm: 220 + rng.float() * 260 };
@@ -113,29 +143,22 @@ export function layoutForest(
   const bushes = placer.many(count(forest.perM2.bushes), 55, (spot) => {
     const radiusMm = 30 + rng.float() * 35;
     obstacles.push({ x: spot.x, z: spot.z, radius: radiusMm * 0.8 });
-    return { ...spot, radiusMm };
+    return { ...spot, radiusMm, species: bushSpecies(spot.seed, kinds) };
   });
   const stones = placer.many(count(forest.perM2.stones), 25, (spot) => {
     const radiusMm = 8 + rng.float() * 22;
     obstacles.push({ x: spot.x, z: spot.z, radius: radiusMm + 3 });
     return { ...spot, radiusMm };
   });
-  const flowerClumps = placer.many(count(forest.perM2.flowerClumps), 25, (s) => s);
+  const flowerClumps = placer.many(count(forest.perM2.flowerClumps), 25, (s) => ({
+    ...s,
+    species: clumpSpecies(s.seed, kinds),
+  }));
   const mushrooms = placer.many(count(forest.perM2.mushrooms), 15, (s) => s);
   const ferns = placer.many(count(forest.perM2.ferns), 60, (s) => s);
   const moss = placer.many(count(forest.perM2.moss), 30, (s) => s);
-  return {
-    trunks,
-    saplings,
-    logs,
-    bushes,
-    stones,
-    flowerClumps,
-    mushrooms,
-    ferns,
-    moss,
-    obstacles,
-  };
+  const low = { stones, flowerClumps, mushrooms, ferns, moss };
+  return { trunks, saplings, logs, bushes, ...low, obstacles };
 }
 
 /** The circles along a log that the ants walk round; none beyond the ground's edge. */

@@ -19,6 +19,16 @@ export const FOOD_MODELS = {
   preyLarva: 'dead_larva',
   preyCaterpillar: 'dead_caterpillar',
   preySpider: 'dead_spider',
+  // The forest's fallen fruit (M5-02f).
+  strawberry: 'strawberry',
+  raspberry: 'raspberry',
+  blackberry: 'blackberry',
+  bilberry: 'bilberry',
+  sloe: 'sloe',
+  wildApple: 'wild_apple',
+  wildPear: 'wild_pear',
+  acorn: 'acorn',
+  hazelnut: 'hazelnut',
 } as const satisfies Record<FoodKind, AssetId<'prop'>>;
 
 /** Kinds drawn in their own colour rather than their model's. */
@@ -124,7 +134,8 @@ export class FoodView {
       if (item.kind !== kind) continue;
       // What the ants took shows: the piece shrinks with its volume, down to a crumb.
       const scale = item.scale * Math.max(MIN_LEFT_SIZE, Math.cbrt(item.left));
-      (item.spoiled ? spoiled : fresh).push({
+      // A rotting fruit is drawn as spoiled food is: darker and browner (M5-02f).
+      (item.spoiled || item.rotting ? spoiled : fresh).push({
         id: batch.id,
         x: item.x,
         y: this.#lowest(item.x, item.z, reach * scale * 0.6) - SINK_MM,

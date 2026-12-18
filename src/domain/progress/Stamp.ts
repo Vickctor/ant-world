@@ -53,8 +53,11 @@ export type StampCondition =
   | { readonly kind: 'workers'; readonly count: number }
   /** The scouts found a plant's aphids. */
   | { readonly kind: 'aphids' }
-  /** The colony took its first bite or sip of this food (honeydew: from the grass or a plant). */
-  | { readonly kind: 'tasted'; readonly food: FoodKind }
+  /**
+   * The colony took its first bite or sip of this food (honeydew: from the grass or a plant), or
+   * of any of these (the forest's fruit, M5-02f).
+   */
+  | { readonly kind: 'tasted'; readonly food: FoodKind | readonly FoodKind[] }
   /** A rain the colony lived through ended. */
   | { readonly kind: 'rainOver' }
   /** The colony has lived this many days of the garden's time. */

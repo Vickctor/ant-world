@@ -3,10 +3,10 @@ import type { ComponentType } from 'react';
 import { FirstEggArt, FirstPupaArt, FirstWorkerArt } from './broodArt';
 import {
   AphidsArt,
-  AppleArt,
-  BiscuitArt,
+  FruitArt,
   HoneydewArt,
   InsectArt,
+  NutArt,
   RainArt,
   SeedsArt,
 } from './gardenArt';
@@ -27,8 +27,8 @@ export const STAMP_ART: Readonly<Record<StampId, ComponentType>> = {
   honeydew: HoneydewArt,
   insect: InsectArt,
   seeds: SeedsArt,
-  biscuit: BiscuitArt,
-  apple: AppleArt,
+  biscuit: NutArt,
+  apple: FruitArt,
   rain: RainArt,
   day: DayArt,
   week: WeekArt,

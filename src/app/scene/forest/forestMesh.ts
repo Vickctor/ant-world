@@ -2,7 +2,7 @@ import { SeededRng } from '@domain/core/SeededRng';
 import type { ForestLayout, ForestSpot } from '@domain/world/ForestLayout';
 import type { GardenGround } from '@domain/world/GardenGround';
 import type { PropMesh } from '@view3d/garden/GardenPropsView';
-import { addBush, addFlowerClump, addSapling } from './forestPlants';
+import { addBush, addFlowerClump, addSapling, addStrawberryPatch } from './forestPlants';
 import {
   addCones,
   addFern,
@@ -11,6 +11,7 @@ import {
   addMoss,
   addMushroom,
   addTrunk,
+  OAK_BARK,
 } from './forestShapes';
 import { addStone, type PropGround } from './groundProps';
 import { PropMeshBuilder } from './propMesh';
@@ -40,10 +41,12 @@ export function drawForest(
   for (const trunk of layout.trunks) {
     const rng = new SeededRng(trunk.seed);
     const foot = { x: trunk.x, z: trunk.z, radius: trunk.radiusMm };
-    addTrunk(mesh, ground, foot, rng);
+    const oak = trunk.species === 'oak';
+    addTrunk(mesh, ground, foot, rng, oak ? OAK_BARK : undefined);
     const litter = { ...foot, radius: trunk.radiusMm * 4 };
     addLeavesAround(mesh, ground, litter, Math.round(trunk.radiusMm * LITTER_PER_TRUNK_MM), rng);
-    addCones(mesh, ground, litter, Math.round(trunk.radiusMm * CONES_PER_TRUNK_MM), rng);
+    // Cones under a pine; an oak's acorns are food, and fall in their season (M5-02f).
+    if (!oak) addCones(mesh, ground, litter, Math.round(trunk.radiusMm * CONES_PER_TRUNK_MM), rng);
   }
   for (const sapling of layout.saplings) {
     const rng = new SeededRng(sapling.seed);
@@ -56,7 +59,11 @@ export function drawForest(
   for (const stone of layout.stones) {
     addStone(mesh, ground, stone.x, stone.z, stone.radiusMm, new SeededRng(stone.seed));
   }
-  each(layout.flowerClumps, (s, rng) => addFlowerClump(mesh, ground, s.x, s.z, rng));
+  for (const clump of layout.flowerClumps) {
+    const rng = new SeededRng(clump.seed);
+    if (clump.species === 'strawberry') addStrawberryPatch(mesh, ground, clump.x, clump.z, rng);
+    else addFlowerClump(mesh, ground, clump.x, clump.z, rng);
+  }
   each(layout.mushrooms, (s, rng) => addMushroom(mesh, ground, s.x, s.z, rng));
   each(layout.ferns, (s, rng) => addFern(mesh, ground, s.x, s.z, rng));
   each(layout.moss, (s, rng) => addMoss(mesh, ground, s.x, s.z, rng));

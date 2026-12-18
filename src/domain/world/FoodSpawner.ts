@@ -4,6 +4,7 @@ import { SeededRng } from '../core/SeededRng';
 import { MS_PER_HOUR } from '../core/units';
 import { ALWAYS_SUMMER, type Season, type SeasonOf } from '../time/Season';
 import { FOOD_KINDS, FoodItem, type FoodKind } from './FoodItem';
+import { type FruitBalance, FruitBearers } from './FruitBearers';
 import type { GardenGround } from './GardenGround';
 
 /** How the ants carry a kind of food home: a bite in the mandibles, or a crop full of liquid. */
@@ -24,6 +25,8 @@ export interface FoodKindBalance {
   /** Garden hours it stays fresh, and after which it is gone. */
   readonly freshHours: number;
   readonly lastsHours: number;
+  /** A fallen fruit (M5-02f): garden hours after which it rots, still good to the ants. */
+  readonly rotsHours?: number;
 }
 
 /** The random food's numbers (content/balance/food.ts). */
@@ -32,6 +35,8 @@ export interface FoodBalance {
   readonly chancePerSlot: number;
   /** The forest's own draw (M7-02): a share of `chancePerSlot`, 0 where there is no forest. */
   readonly forestChance: number;
+  /** What falls from the forest's plants (M5-02f); none without. */
+  readonly fruit?: FruitBalance;
   readonly kinds: Readonly<Record<FoodKind, FoodKindBalance>>;
   /**
    * The seasons (M4-01): a share of `chancePerSlot`, and of each kind's weight (1 where a kind
@@ -78,8 +83,10 @@ export const FOOD_IDS_PER_SLOT = 8;
 
 const SLOT_SALT = hashString('food-slot');
 const FOREST_SALT = hashString('forest-food-slot');
-/** The forest's piece of a slot takes the id after the clearing's (M7-02). */
+/** The forest's piece of a slot takes the id after the clearing's (M7-02), a fruit the next. */
 const FOREST_ID = 1;
+const FRUIT_ID = 2;
+const FRUIT_SALT = hashString('fruit-slot');
 const DROP_SALT = hashString('drop-slot');
 
 /**
@@ -94,6 +101,8 @@ export class FoodSpawner {
   readonly #balance: FoodBalance;
   readonly #rain: RainFoodBalance | null;
   readonly #seasons: SeasonOf;
+  readonly #fruit: FruitBearers | null;
+  readonly #isFree = (x: number, z: number): boolean => this.#free(x, z);
 
   constructor(
     seed: number,
@@ -102,14 +111,15 @@ export class FoodSpawner {
     rain: RainFoodBalance | null = null,
     seasons: SeasonOf = ALWAYS_SUMMER,
   ) {
-    if (rain && rain.drops.perSlot >= FOOD_IDS_PER_SLOT - 1) {
-      throw new RangeError(`At most ${FOOD_IDS_PER_SLOT - 2} drops fit in a slot's ids`);
+    if (rain && rain.drops.perSlot >= FOOD_IDS_PER_SLOT - FRUIT_ID) {
+      throw new RangeError(`At most ${FOOD_IDS_PER_SLOT - FRUIT_ID - 1} drops fit in a slot's ids`);
     }
     this.#seed = seed >>> 0;
     this.#ground = ground;
     this.#balance = balance;
     this.#rain = rain;
     this.#seasons = seasons;
+    this.#fruit = balance.fruit ? new FruitBearers(ground.forest, balance.fruit) : null;
   }
 
   /**
@@ -153,6 +163,27 @@ export class FoodSpawner {
     if (!spot) return null;
     const id = slot * FOOD_IDS_PER_SLOT + FOREST_ID;
     return this.#make(kind, size, spot.x, spot.z, yaw, id, (slot + 1) * balance.slotMs);
+  }
+
+  /**
+   * The fruit slot `slot` drops (M5-02f, ADR-0092), or null: from a stream of its own, under a
+   * plant whose fruit is in season. Rain stops it as it stops the rest.
+   */
+  drawFruit(slot: number, weather: SlotWeather = DRY_SLOT): FoodItem | null {
+    const balance = this.#balance;
+    const fruit = this.#fruit;
+    if (!fruit || !balance.fruit || (weather.raining && this.#rain)) return null;
+    const rng = new SeededRng(mix32(fnvWord(fnvWord(FNV_START ^ FRUIT_SALT, this.#seed), slot)));
+    const season = this.#seasons.seasonAt(slot * balance.slotMs);
+    if (!rng.chance(balance.fruit.chancePerSlot)) return null;
+    const bearer = fruit.pick(rng, season);
+    if (!bearer) return null;
+    const size = pickSize(rng, balance);
+    const yaw = rng.float() * 2 * Math.PI;
+    const spot = fruit.spotUnder(bearer, rng, balance.placement.attempts, this.#isFree);
+    if (!spot) return null;
+    const id = slot * FOOD_IDS_PER_SLOT + FRUIT_ID;
+    return this.#make(bearer.kind, size, spot.x, spot.z, yaw, id, (slot + 1) * balance.slotMs);
   }
 
   /**
