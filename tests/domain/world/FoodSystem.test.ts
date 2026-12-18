@@ -147,7 +147,7 @@ describe('FoodSystem', () => {
   });
 });
 
-describe('fallen fruit rotting (M5-02f, ADR-0092)', () => {
+describe('fallen fruit rotting (M5-02f, ADR-0093)', () => {
   it('goes soft and brown at its time, and stays good to the ants until it moulds', () => {
     const { food, at } = garden(7);
     at(T0);

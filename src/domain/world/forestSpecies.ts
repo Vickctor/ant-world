@@ -1,7 +1,7 @@
 import { mix32 } from '../core/hash';
 import type { FoodKind } from './FoodItem';
 
-/** The forest's bushes (M5-02f, ADR-0092): four bear berries or nuts, all of them something. */
+/** The forest's bushes (M5-02f, ADR-0093): four bear berries or nuts, all of them something. */
 export const BUSH_SPECIES = ['raspberry', 'blackberry', 'bilberry', 'hazel', 'sloe'] as const;
 export type BushSpecies = (typeof BUSH_SPECIES)[number];
 

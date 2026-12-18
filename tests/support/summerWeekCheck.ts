@@ -18,7 +18,8 @@ export const TARGETS = {
   // rain washing aphids off costs a wet week 3 more empty looks (6 → 9, ADR-0057),
   // and the ladybird larvae at the aphids 2 more (9 → 11, ADR-0065).
   normal: { antsOnDay7: [90, 210], emptyProtein: 26, emptySugar: 12, surplusSugarMg: 220 },
-  realistic: { antsOnDay7: [90, 210], emptyProtein: 26, emptySugar: 12, surplusSugarMg: 220 },
+  // More showers since M5-02d (ADR-0092) keep the realistic colony in longer: day 7 from 75.
+  realistic: { antsOnDay7: [75, 210], emptyProtein: 26, emptySugar: 12, surplusSugarMg: 220 },
 } as const;
 
 export type WeekMode = keyof typeof TARGETS;

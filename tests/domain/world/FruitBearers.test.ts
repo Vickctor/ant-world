@@ -23,7 +23,7 @@ function fall(season: Season, count: number, seed = 7) {
   return items;
 }
 
-describe('the forest’s bearing plants (M5-02f, ADR-0092)', () => {
+describe('the forest’s bearing plants (M5-02f, ADR-0093)', () => {
   const bearers = new FruitBearers(forest.forest, FRUIT).bearers;
 
   it('finds every fruit’s plant in the forest: an old oak, fruit trees, bushes, strawberries', () => {
@@ -39,7 +39,7 @@ describe('the forest’s bearing plants (M5-02f, ADR-0092)', () => {
   });
 });
 
-describe('fruit falling under its plant (M5-02f, ADR-0092)', () => {
+describe('fruit falling under its plant (M5-02f, ADR-0093)', () => {
   const bearers = new FruitBearers(forest.forest, FRUIT).bearers;
 
   it('lies in the ring under a plant of its kind, under ids of its own, every time the same', () => {

@@ -48,7 +48,7 @@ describe('FoodSpawner', () => {
       items.filter((item) => !kind || item.kind === kind).reduce((mg, f) => mg + f.proteinMg, 0);
     expect(protein('insect')).toBeGreaterThan(protein() / 2);
     expect(share('insect')).toBeLessThan(share('honeydew'));
-    // Since M5-02f (ADR-0092) fruit falls under the forest's plants (`drawFruit`).
+    // Since M5-02f (ADR-0093) fruit falls under the forest's plants (`drawFruit`).
     expect(share('apple')).toBe(0);
     expect(share('biscuit')).toBe(0);
     // Every kind the clearing brings by itself (rain drops come only with rain, M1-09).

@@ -3,7 +3,7 @@ import type { Season } from '../time/Season';
 import { type ForestLayout, saplingTrunkMm } from './ForestLayout';
 import { FRUIT_OF, type FruitKind } from './forestSpecies';
 
-/** How the forest's plants drop their fruit (content/balance/food.ts, M5-02f, ADR-0092). */
+/** How the forest's plants drop their fruit (content/balance/food.ts, M5-02f, ADR-0093). */
 export interface FruitBalance {
   /** Every slot one fruit falls with this chance when every plant bears in full. */
   readonly chancePerSlot: number;
@@ -39,7 +39,7 @@ const CLUMP_MM = 22;
 const STEM_CLEAR_MM = 6;
 
 /**
- * The forest's bearing plants (M5-02f, ADR-0092): every fruit falls under the plant that bore
+ * The forest's bearing plants (M5-02f, ADR-0093): every fruit falls under the plant that bore
  * it, so a scout that found a bramble knows where the next blackberry will lie. Built once from
  * the forest's layout; a slot picks one plant in season, the more it bears the likelier.
  */

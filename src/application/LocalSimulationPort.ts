@@ -249,8 +249,8 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
   }
 
   #weatherInfo(): QueryResults['Weather'] {
-    const { weather, clock } = this.#simulation;
-    return weather && this.#weather ? this.#weather.info(weather, clock.worldMs) : null;
+    const { weather, clock, day } = this.#simulation;
+    return weather && this.#weather ? this.#weather.info(weather, clock.worldMs, day) : null;
   }
 
   /** What the free ants are sent to do: the squads (MS-05b) and the trails (MS-06). */

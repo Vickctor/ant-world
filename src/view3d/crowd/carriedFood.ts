@@ -22,6 +22,8 @@ export const CARRIED_BITE = {
     preyLarva: '#5c5560',
     preyCaterpillar: '#8fa658',
     preySpider: '#6b543d',
+    // Water from a puddle (M5-02d), as from a rain drop.
+    puddle: '#bfe0ee',
     // The forest's fruit (M5-02f): juice goes in the crop; a nut's kernel is carried.
     strawberry: '#d8443a',
     raspberry: '#c8324f',

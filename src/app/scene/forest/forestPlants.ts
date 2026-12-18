@@ -26,7 +26,7 @@ const STRAWBERRY_PETALS: Rgb = [0.97, 0.96, 0.92];
 const STRAWBERRY_LEAF: Rgb = [0.26, 0.5, 0.18];
 
 /**
- * How each species looks (M5-02f, ADR-0092): its greens, how tall and how wide its clumps.
+ * How each species looks (M5-02f, ADR-0093): its greens, how tall and how wide its clumps.
  * A pine's crown is dark and narrow; brambles sprawl low, hazel and blackthorn stand taller.
  */
 interface Look {

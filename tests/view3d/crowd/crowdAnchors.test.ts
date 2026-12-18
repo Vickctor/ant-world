@@ -26,17 +26,18 @@ describe('crowd anchors', () => {
 
   it('colours each carried code, none for nothing', () => {
     const colors = carriedColors();
-    // Nothing, six foods, five kinds of meat (MS-09, MS-11) and nine of the forest's fruit
-    // (M5-02f), the nest's waste (M1-10), a dead nestmate (M2-03), an aphid (M2-08c), soil
-    // and the three stages of the young (M2-02).
-    expect(colors).toHaveLength(28);
+    // Nothing, six foods, five kinds of meat (MS-09, MS-11), a puddle (M5-02d) and nine of the
+    // forest's fruit (M5-02f), the nest's waste (M1-10), a dead nestmate (M2-03), an aphid
+    // (M2-08c), soil and the three stages of the young (M2-02).
+    expect(colors).toHaveLength(29);
     expect(colors[4]).toBe(CARRIED_BITE.colors.biscuit);
-    expect(colors[12]).toBe(CARRIED_BITE.colors.strawberry);
-    expect(colors[21]).toBe(CARRIED_BITE.colors.waste);
-    expect(colors[22]).toBe(CARRIED_BITE.colors.corpse);
-    expect(colors[23]).toBe(CARRIED_BITE.colors.aphid);
-    expect(colors[24]).toBe(CARRIED_BITE.colors.soil);
-    expect(colors[27]).toBe(CARRIED_BITE.colors.pupa);
+    expect(colors[12]).toBe(CARRIED_BITE.colors.puddle);
+    expect(colors[13]).toBe(CARRIED_BITE.colors.strawberry);
+    expect(colors[22]).toBe(CARRIED_BITE.colors.waste);
+    expect(colors[23]).toBe(CARRIED_BITE.colors.corpse);
+    expect(colors[24]).toBe(CARRIED_BITE.colors.aphid);
+    expect(colors[25]).toBe(CARRIED_BITE.colors.soil);
+    expect(colors[28]).toBe(CARRIED_BITE.colors.pupa);
   });
 
   it('falls back to the head, or the whole mesh, on a coarse level without the parts', () => {

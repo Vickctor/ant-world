@@ -12,6 +12,7 @@ export const FOOD_KINDS = [
   'preyLarva',
   'preyCaterpillar',
   'preySpider',
+  'puddle',
   'strawberry',
   'raspberry',
   'blackberry',
@@ -24,9 +25,10 @@ export const FOOD_KINDS = [
 ] as const;
 /**
  * What lies in the garden (docs/PLAN.md "Élelem és források"); `water` is a rain drop (M1-09),
- * drunk like honeydew; the prey kinds are insects a squad killed (MS-09); the last nine fall
- * from the forest's plants (M5-02f, ADR-0092). `biscuit` and `apple` no longer come; an old
- * save's pieces lie on until they are gone.
+ * drunk like honeydew; the prey kinds are insects a squad killed (MS-09); `puddle` is a small
+ * puddle rain leaves (M5-02d); the last nine fall from the forest's plants (M5-02f, ADR-0093).
+ * New kinds go last, so the older ones keep their codes. `biscuit` and `apple` no longer come;
+ * an old save's pieces lie on until they are gone.
  */
 export type FoodKind = (typeof FOOD_KINDS)[number];
 

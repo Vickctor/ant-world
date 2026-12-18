@@ -28,7 +28,7 @@ export const FOREST = {
     ],
     layoutSeed: 0x0f0e57,
     /**
-     * What the forest's plants are (M5-02f, ADR-0092), as in a Central European mixed wood's
+     * What the forest's plants are (M5-02f, ADR-0093), as in a Central European mixed wood's
      * edge: brambles and raspberries the most, bilberry, hazel and blackthorn fewer; most young
      * trees pines, some oaks and wild fruit trees; a third of the clumps wild strawberries.
      */

@@ -34,6 +34,7 @@ export const ASSET_KINDS = {
   prey_larva: 'creature',
   prey_nymph: 'creature',
   prey_spider: 'creature',
+  puddle: 'prop',
   raspberry: 'prop',
   seeds: 'prop',
   sloe: 'prop',
@@ -90,5 +91,6 @@ export const ASSET_GROUPS = {
     'soil_pellet',
     'waste',
     'pebble',
+    'puddle',
   ],
 } as const;

@@ -17,7 +17,7 @@ const FOOT_MM = 20;
 /** The big trunks rise out of the picture (forestShapes.ts). */
 const TRUNK_MM = 1_800;
 
-/** Each species' card (M5-02f, ADR-0092). */
+/** Each species' card (M5-02f, ADR-0093). */
 const TRUNK_THING = { pine: 'tree', oak: 'oak' } as const satisfies Record<TrunkSpecies, ThingKind>;
 const SAPLING_THING = {
   pine: 'sapling',

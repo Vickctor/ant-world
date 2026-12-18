@@ -5,7 +5,7 @@ import { SeededRng } from '@domain/core/SeededRng';
 import { bioMs, epochMs, MS_PER_HOUR, simMs } from '@domain/core/units';
 import type { SimState } from '@domain/sim/SimState';
 import type { SystemContext } from '@domain/sim/SimSystem';
-import type { FoodKind } from '@domain/world/FoodItem';
+import type { FoodItem, FoodKind } from '@domain/world/FoodItem';
 import {
   DRY_SLOT,
   FOOD_IDS_PER_SLOT,
@@ -71,9 +71,11 @@ describe('the rain and the garden’s food', () => {
     const inRain = appeared.filter((e) => rainy(hourOf(e.id)) === 'rain');
     const dry = appeared.filter((e) => rainy(hourOf(e.id)) !== 'rain');
     expect(inRain.length).toBeGreaterThan(6);
-    expect(inRain.every((e) => e.kind === 'water')).toBe(true);
+    // Drops, and now and then a puddle (M5-02d, ADR-0092).
+    expect(inRain.every((e) => e.kind === 'water' || e.kind === 'puddle')).toBe(true);
+    expect(inRain.filter((e) => e.kind === 'water').length).toBeGreaterThan(6);
     expect(dry.length).toBeGreaterThan(6);
-    expect(dry.some((e) => e.kind === 'water')).toBe(false);
+    expect(dry.some((e) => e.kind === 'water' || e.kind === 'puddle')).toBe(false);
   });
 
   it('soaks a biscuit half an hour into the rain, and washes honeydew away sooner', () => {
@@ -143,5 +145,28 @@ describe('the rain and the garden’s food', () => {
     }
     const ids = out.map((item) => item?.id);
     expect(ids).toEqual([slot * FOOD_IDS_PER_SLOT + 7, slot * FOOD_IDS_PER_SLOT + 6]);
+  });
+});
+
+describe('puddles after rain (M5-02d, ADR-0092)', () => {
+  it('leaves a few puddles in a shower, each hundreds of crops of water lasting half a day', () => {
+    const spawner = new FoodSpawner(9, GROUND, FOOD_BALANCE, WATER_BALANCE);
+    const out: FoodItem[] = [];
+    const slots = 6_000;
+    for (let slot = 2_995_000; slot < 2_995_000 + slots; slot++) spawner.drops(slot, out);
+    const puddles = out.filter((item) => item.kind === 'puddle');
+    // A two-hour shower is twelve slots: about three puddles.
+    expect((puddles.length / slots) * 12).toBeGreaterThan(2.5);
+    expect((puddles.length / slots) * 12).toBeLessThan(3.5);
+    const drops = out.filter((item) => item.kind === 'water');
+    for (const puddle of puddles) {
+      expect(puddle.id % FOOD_IDS_PER_SLOT).toBe(
+        FOOD_IDS_PER_SLOT - 1 - WATER_BALANCE.drops.perSlot,
+      );
+      expect(puddle.waterMg).toBeGreaterThanOrEqual(120);
+      expect(puddle.goneAt - puddle.appearedAt).toBe(10 * HOUR);
+    }
+    // The drops come as they did before the puddles.
+    expect(drops.length / slots).toBeCloseTo(1.4, 1);
   });
 });

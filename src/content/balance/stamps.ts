@@ -19,7 +19,7 @@ export const STAMP_BOOK = [
   { id: 'honeydew', group: 'garden', when: { kind: 'tasted', food: 'honeydew' } },
   { id: 'insect', group: 'garden', when: { kind: 'tasted', food: 'insect' } },
   { id: 'seeds', group: 'garden', when: { kind: 'tasted', food: 'seeds' } },
-  // Since M5-02f (ADR-0092) no biscuit or apple slice comes: these two stamps are the forest's
+  // Since M5-02f (ADR-0093) no biscuit or apple slice comes: these two stamps are the forest's
   // nuts and fallen fruit now; an old save's crumb or slice still counts.
   {
     id: 'biscuit',

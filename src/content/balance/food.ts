@@ -21,7 +21,7 @@ function prey(freshMg: number, proteinMg: number, radiusMm: number) {
 }
 
 /**
- * A fruit fallen from a forest plant (M5-02f, ADR-0092), by its usable part: what the ants can
+ * A fruit fallen from a forest plant (M5-02f, ADR-0093), by its usable part: what the ants can
  * drink or chew before it dries, moulds or another animal takes it, not the whole fruit. It
  * rots after `rotsHours` (brown and soft, still good to the ants), moulds at `freshHours`, and
  * is gone at `lastsHours`. Juicy fruit is drunk into the crop; nuts are chewed where cracked.
@@ -57,7 +57,7 @@ function fruit(
  * up, rots, other animals take it), so a garden holds about eighteen at a time (1.7 an hour
  * times about 10.6 hours on average). The weights since M2-09 (ADR-0050): dead insects bring
  * most of the protein, because the garden's protein sets the colony's pace. Since M5-02f
- * (ADR-0092) sugar beyond the aphids' comes from fallen fruit under the forest's plants
+ * (ADR-0093) sugar beyond the aphids' comes from fallen fruit under the forest's plants
  * (`fruit`), not from apple slices and biscuit crumbs. There is no cap: a count that depends on
  * what came before would let a long absence end differently from live play.
  */
@@ -66,7 +66,7 @@ export const FOOD_BALANCE = {
   // Of the old weights (100 in all, at 0.4 a slot) only honeydew (28) and seeds (24) are left as
   // they were, so they come as often as before. Since M5-02e (ADR-0091) a dead insect is ten
   // pieces' worth and comes about a sixth as often (weight 34 → 5.9): the garden's protein grew
-  // by half (the owner's choice). Since M5-02f (ADR-0092) no apple slice (2) or biscuit crumb
+  // by half (the owner's choice). Since M5-02f (ADR-0093) no apple slice (2) or biscuit crumb
   // (12) comes, fruit falls from the forest's plants instead; the insects' 6.5 makes up the
   // crumbs' protein, so the clearing keeps its half again.
   chancePerSlot: 0.4 * ((28 + 24 + 6.5) / 100),
@@ -154,6 +154,20 @@ export const FOOD_BALANCE = {
       freshHours: 4,
       lastsHours: 4,
     },
+    // A small puddle in a hollow of the ground after rain (M5-02d, ADR-0092): about 3 cm across
+    // and 0.3 ml, five hundred crops' worth, drunk until it dries or soaks in, half a day
+    // (estimates).
+    puddle: {
+      weight: 0,
+      sugarMg: 0,
+      proteinMg: 0,
+      waterMg: 300,
+      freshMg: 300,
+      radiusMm: 14,
+      carry: 'crop',
+      freshHours: 10,
+      lastsHours: 10,
+    },
     // The insects a squad killed (MS-09): never by themselves (weight 0). These are bigger and
     // fresher than a fly; masses and shares are estimates, times CARCASS_PLENTY (M5-02e).
     preyBeetle: prey(6, 1.3, 2.2),
@@ -181,7 +195,7 @@ export const FOOD_BALANCE = {
     hazelnut: fruit(8, 60, 6, 9, [undefined, 96, 120], 'bite'),
   },
   /**
-   * The forest's plants drop their fruit under them (M5-02f, ADR-0092): at most a tenth of a
+   * The forest's plants drop their fruit under them (M5-02f, ADR-0093): at most a tenth of a
    * slot when everything bears, so about a dozen a day in autumn and half that in summer, each
    * lying a day or more. An old oak drops the most. The seasons are the fruits' own in a Central
    * European wood: wild strawberries from late spring, raspberries and bilberries in summer,

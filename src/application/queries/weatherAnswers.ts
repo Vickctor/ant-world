@@ -1,40 +1,81 @@
 import { WEATHER_KINDS, type Weather, type WeatherKind } from '@domain/climate/Weather';
 import type { WeatherChain } from '@domain/climate/WeatherChain';
-import type { WeatherInfo } from '../SimulationPort';
+import type { DewForecast, WeatherInfo } from '../SimulationPort';
 
-/** The weather's chain and how far ahead the HUD looks (M1-09). */
+/** When the dew lies, and how much each weather's night leaves (DayCycle, M5-02d). */
+export interface DewParts {
+  readonly beforeSunriseMin: number;
+  readonly goneAfterSunriseMin: number;
+  readonly strength: Readonly<Partial<Record<WeatherKind, number>>>;
+}
+
+/** The weather's chain and how far ahead the HUD looks (M1-09); the dew (M5-02d). */
 export interface WeatherParts {
   readonly chain: WeatherChain;
   readonly forecastHours: number;
+  readonly dew?: DewParts;
 }
+
+/**
+ * The local time of day: the clock's own minute (not the debug panel's hold), and today's
+ * sunrise (minutes since midnight).
+ */
+export interface DawnClock {
+  readonly clockMin: number;
+  readonly sunriseMin: number;
+}
+
+const MS_PER_MINUTE = 60_000;
+const MINUTES_PER_DAY = 24 * 60;
+/** The next dawn is at most a day away: the chain is asked this many hours ahead. */
+const DAWN_HOURS = 26;
 
 /** The weather now and the forecast, as the port answers them (M1-09). */
 export class WeatherAnswers {
   readonly #parts: WeatherParts;
-  #forecast: WeatherKind[] = [];
+  #ahead: WeatherKind[] = [];
 
   constructor(parts: WeatherParts) {
     this.#parts = parts;
   }
 
-  info(weather: Weather, worldMs: number): WeatherInfo | null {
+  info(weather: Weather, worldMs: number, day: DawnClock | null = null): WeatherInfo | null {
     const parts = this.#parts;
     if (weather.slot === null) return null;
-    if (this.#forecast.length !== parts.forecastHours) {
-      this.#forecast = new Array<WeatherKind>(parts.forecastHours).fill('clear');
-    }
-    parts.chain.forecast(weather, this.#forecast);
+    const hours = Math.max(parts.forecastHours, parts.dew ? DAWN_HOURS : 0);
+    if (this.#ahead.length !== hours) this.#ahead = new Array<WeatherKind>(hours).fill('clear');
+    parts.chain.forecast(weather, this.#ahead);
     const slotMs = parts.chain.slotMs;
     return {
       kind: weather.kind,
       since: weather.since,
       worldMs,
       forced: weather.forced,
-      forecast: [...this.#forecast],
+      forecast: this.#ahead.slice(0, parts.forecastHours),
       hoursSeen: hoursSeen(weather),
       slotStart: weather.slot * slotMs,
       slotMs,
       sheltering: parts.chain.shelters(weather.kind),
+      dew: day && parts.dew ? this.#dew(parts.dew, weather, worldMs, day) : null,
+    };
+  }
+
+  /**
+   * The next dawn's dew (M5-02d): from the weather the chain will draw for the hour of
+   * sunrise, as `DayCycle` lays it. Whole minutes, so it stays put while the clock runs.
+   */
+  #dew(dew: DewParts, weather: Weather, worldMs: number, day: DawnClock): DewForecast {
+    const now = Math.floor(day.clockMin);
+    let minutes = Math.round(day.sunriseMin) - now;
+    if (minutes <= 0) minutes += MINUTES_PER_DAY;
+    const sunrise = (Math.floor(worldMs / MS_PER_MINUTE) + minutes) * MS_PER_MINUTE;
+    const hour = Math.floor(sunrise / this.#parts.chain.slotMs) - (weather.slot ?? 0) - 1;
+    const kind = hour < 0 ? weather.kind : (this.#ahead[hour] ?? weather.kind);
+    return {
+      from: sunrise - dew.beforeSunriseMin * MS_PER_MINUTE,
+      until: sunrise + dew.goneAfterSunriseMin * MS_PER_MINUTE,
+      kind,
+      strength: dew.strength[kind] ?? 0,
     };
   }
 }

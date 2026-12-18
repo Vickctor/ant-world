@@ -119,9 +119,9 @@ describe('DayCycle', () => {
     expect(free.middayRest).toBe(false);
   });
 
-  it('lays dew from before sunrise, fully until an hour after it, then dries it off', () => {
+  it('lays dew from before sunrise, fully until 90 minutes after it, then dries it off', () => {
     const day = cycle(false);
-    const dewAt = (minute: number, weather: 'clear' | 'rain' | 'drought' = 'clear') => {
+    const dewAt = (minute: number, weather: 'clear' | 'rain' | 'drought' | 'heat' = 'clear') => {
       day.update(at(JUNE, minute), UTC, weather);
       return day.dew;
     };
@@ -131,13 +131,14 @@ describe('DayCycle', () => {
     })();
     expect(dewAt(sunrise - 120)).toBe(0);
     expect(dewAt(sunrise - 60)).toBe(1);
-    expect(dewAt(sunrise + 30)).toBe(1);
-    expect(dewAt(sunrise + 105)).toBeCloseTo(0.5, 6);
-    expect(dewAt(sunrise + 160)).toBe(0);
+    expect(dewAt(sunrise + 60)).toBe(1);
+    expect(dewAt(sunrise + 135)).toBeCloseTo(0.5, 6);
+    expect(dewAt(sunrise + 190)).toBe(0);
     expect(dewAt(12 * 60)).toBe(0);
-    // Not in rain, nor after a dry or hot night; the setting does not matter.
+    // Not in rain; less after a dry or hot night (M5-02d, ADR-0092); the setting does not matter.
     expect(dewAt(sunrise, 'rain')).toBe(0);
-    expect(dewAt(sunrise, 'drought')).toBe(0);
+    expect(dewAt(sunrise, 'drought')).toBe(0.7);
+    expect(dewAt(sunrise, 'heat')).toBe(0.5);
     // Without weather (no garden) there is none.
     day.update(at(JUNE, sunrise), UTC, null);
     expect(day.dew).toBe(0);

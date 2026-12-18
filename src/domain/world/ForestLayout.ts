@@ -27,7 +27,7 @@ export interface ForestSapling extends ForestSpot {
   readonly species: SaplingSpecies;
 }
 
-/** A big trunk, a bush, a clump of the undergrowth: what kind it is (M5-02f, ADR-0092). */
+/** A big trunk, a bush, a clump of the undergrowth: what kind it is (M5-02f, ADR-0093). */
 export interface ForestTrunk extends ForestSpot {
   readonly species: TrunkSpecies;
 }

@@ -3,7 +3,7 @@ import { bushSpecies, clumpSpecies, saplingSpecies } from '@domain/world/forestS
 import { GardenGround } from '@domain/world/GardenGround';
 import { describe, expect, it } from 'vitest';
 
-describe('the forest’s species (M5-02f, ADR-0092)', () => {
+describe('the forest’s species (M5-02f, ADR-0093)', () => {
   const kinds = FOREST.forest.species;
 
   it('tells a thing’s species from its seed alone, the same every time', () => {

@@ -66,6 +66,8 @@ export interface SeasonFood {
 export interface RainFoodBalance {
   /** Every slot of rain leaves a drop with `chance`, at most `perSlot` of them. */
   readonly drops: { readonly chance: number; readonly perSlot: number };
+  /** And a puddle with `chance` (M5-02d, ADR-0092). */
+  readonly puddles: { readonly chance: number };
   /** In the hours after rain dead insects come `insectWeight` times as often. */
   readonly afterRain: { readonly hours: number; readonly insectWeight: number };
 }
@@ -111,8 +113,8 @@ export class FoodSpawner {
     rain: RainFoodBalance | null = null,
     seasons: SeasonOf = ALWAYS_SUMMER,
   ) {
-    if (rain && rain.drops.perSlot >= FOOD_IDS_PER_SLOT - FRUIT_ID) {
-      throw new RangeError(`At most ${FOOD_IDS_PER_SLOT - FRUIT_ID - 1} drops fit in a slot's ids`);
+    if (rain && rain.drops.perSlot >= FOOD_IDS_PER_SLOT - FRUIT_ID - 1) {
+      throw new RangeError(`At most ${FOOD_IDS_PER_SLOT - FRUIT_ID - 2} drops fit in a slot's ids`);
     }
     this.#seed = seed >>> 0;
     this.#ground = ground;
@@ -166,7 +168,7 @@ export class FoodSpawner {
   }
 
   /**
-   * The fruit slot `slot` drops (M5-02f, ADR-0092), or null: from a stream of its own, under a
+   * The fruit slot `slot` drops (M5-02f, ADR-0093), or null: from a stream of its own, under a
    * plant whose fruit is in season. Rain stops it as it stops the rest.
    */
   drawFruit(slot: number, weather: SlotWeather = DRY_SLOT): FoodItem | null {
@@ -187,8 +189,9 @@ export class FoodSpawner {
   }
 
   /**
-   * The rain drops a slot of rain leaves (M1-09): into `out`, turning up when the slot ends;
-   * returns how many. They take the slot's last ids, the debug panel's drops its first ones.
+   * The rain drops a slot of rain leaves (M1-09), and now and then a puddle (M5-02d): into
+   * `out`, turning up when the slot ends; returns how many. They take the slot's last ids, the
+   * puddle the one before the drops', the debug panel's drops its first ones.
    */
   drops(slot: number, out: FoodItem[]): number {
     const rain = this.#rain;
@@ -207,7 +210,22 @@ export class FoodSpawner {
       );
       made++;
     }
-    return made;
+    return made + this.#puddle(slot, rng, out);
+  }
+
+  /** A puddle the slot of rain may leave (M5-02d): after the drops, from the same draw. */
+  #puddle(slot: number, rng: Rng, out: FoodItem[]): number {
+    const rain = this.#rain;
+    if (!rain || !rng.chance(rain.puddles.chance)) return 0;
+    const size = pickSize(rng, this.#balance);
+    const yaw = rng.float() * 2 * Math.PI;
+    const spot = this.#place(rng);
+    if (!spot) return 0;
+    const id = slot * FOOD_IDS_PER_SLOT + FOOD_IDS_PER_SLOT - 1 - rain.drops.perSlot;
+    out.push(
+      this.#make('puddle', size, spot.x, spot.z, yaw, id, (slot + 1) * this.#balance.slotMs),
+    );
+    return 1;
   }
 
   /**
