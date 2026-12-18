@@ -16,14 +16,14 @@ import type { DigRect } from '@view3d/nest/DigMarkView';
 import { SquadRings } from '@view3d/picking/SquadRings';
 import { CameraDirector } from '@view3d/scene/CameraDirector';
 import type { CameraRig } from '@view3d/scene/CameraRig';
-import { type GardenCameraPose, GardenCameraRig } from '@view3d/scene/GardenCameraRig';
+import type { GardenCameraRig } from '@view3d/scene/GardenCameraRig';
 import { GardenViewPath } from '@view3d/scene/GardenViewPath';
-import type { LightingAim } from '@view3d/scene/LightingRig';
 import { SceneRoot } from '@view3d/scene/SceneRoot';
 import { type SceneView, ViewSwitcher } from '@view3d/scene/ViewSwitcher';
 import type { SoilChunkMesh } from '@view3d/soil/SoilView';
 import { FeedbackFx } from './FeedbackFx';
 import { GardenLayer, type GardenSources } from './GardenLayer';
+import { gardenAim, gardenCameraRig } from './gardenFraming';
 import { PreyLayer } from './PreyLayer';
 import { CROWD_LOD, regionCrowd } from './regionCrowds';
 import { GARDEN_HAZE, SceneLight } from './SceneLight';
@@ -37,24 +37,6 @@ import { membersShown, NO_SQUADS } from './squadsShown';
 const MAX_FRAME_S = 0.1;
 /** The garden's food is asked for at most this often (s): it changes a few times an hour. */
 const FOOD_POLL_S = 0.25;
-
-const GARDEN_LIMITS = {
-  minDistanceMm: 40,
-  maxDistanceMm: 1_100,
-  minPitch: 0.2,
-  maxPitch: 1.45,
-} as const;
-
-/** The camera of a new game: the whole patch, a little from the side, the entrance in front. */
-const GARDEN_START: Omit<GardenCameraPose, 'targetX' | 'targetZ'> = {
-  yaw: 0.35,
-  pitch: 0.72,
-  distance: 620,
-};
-
-const GARDEN_SUN: readonly [number, number, number] = [260, 620, 330];
-/** The share of the patch's side the garden's shadows cover. */
-const GARDEN_SHADOW_SHARE = 0.6;
 
 /** The garden's living insects (MS-08): their snapshots and the one whose card is open. */
 export interface PreySources {
@@ -350,25 +332,6 @@ export class GameScene {
       'garden',
     );
   }
-}
-
-/** The garden's light: over the whole patch. */
-function gardenAim(ground: GardenGround): LightingAim {
-  return {
-    target: [0, 0, 0],
-    sunOffset: GARDEN_SUN,
-    shadowHalfExtentMm: ground.blueprint.sizeMm * GARDEN_SHADOW_SHARE,
-  };
-}
-
-/** The garden's camera, starting over the patch's middle, half way to the entrance. */
-function gardenCameraRig(ground: GardenGround): GardenCameraRig {
-  const { sizeMm, entrance } = ground.blueprint;
-  return new GardenCameraRig(
-    { halfMm: sizeMm / 2, ...GARDEN_LIMITS },
-    (x, z) => ground.terrain.heightAt(x, z),
-    { targetX: entrance.x * 0.5, targetZ: entrance.z * 0.5, ...GARDEN_START },
-  );
 }
 
 /** The feedback lights (M5-02), in the garden's and the slice's own frames. */

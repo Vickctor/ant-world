@@ -2,6 +2,7 @@ import { STAGE_EGG, STAGE_LARVA } from '../colony/Brood';
 import type { ChamberPurpose, Zone } from '../world/Zone';
 import { Moisture } from './Moisture';
 import { MoistureField } from './MoistureField';
+import { GroundMoistureStep, NestMoistureStep } from './moistureSteps';
 import type { SnowBalance } from './SnowCover';
 import { WEATHER_KINDS, type WeatherKind } from './Weather';
 
@@ -223,8 +224,8 @@ function surfaceCell(x: number, z: number, half: number, cellMm: number, cols: n
 export class MoistureRules {
   readonly #balance: MoistureBalance;
   readonly #layout: MoistureLayout;
-  readonly #flux: Float64Array;
-  readonly #change: Float64Array;
+  readonly #ground: GroundMoistureStep;
+  readonly #nest: NestMoistureStep;
   readonly #hours: number;
 
   constructor(balance: MoistureBalance, layout: MoistureLayout) {
@@ -241,8 +242,8 @@ export class MoistureRules {
     this.#balance = balance;
     this.#layout = layout;
     const cells = layout.nestCols * layout.nestRows;
-    this.#flux = new Float64Array(cells);
-    this.#change = new Float64Array(cells);
+    this.#ground = new GroundMoistureStep(balance, layout.shelter, this.#hours);
+    this.#nest = new NestMoistureStep(balance, layout, cells, this.#hours);
   }
 
   get layout(): MoistureLayout {
@@ -307,9 +308,9 @@ export class MoistureRules {
    * shaft and the shallow chambers (MS-07).
    */
   advance(moisture: Moisture, weather: WeatherKind, open = true): void {
-    this.#surface(moisture.surface.values, weather);
+    this.#ground.advance(moisture.surface.values, weather);
     if (open && weather === 'rain') this.#runIn(moisture.nest.values);
-    this.#nest(moisture.nest.values, moisture.surface.values, weather);
+    this.#nest.advance(moisture.nest.values, moisture.surface.values, weather);
   }
 
   #runIn(values: Float64Array): void {
@@ -317,73 +318,4 @@ export class MoistureRules {
     const keep = Math.exp(-perHour * this.#hours);
     for (const c of this.#layout.inflow) values[c] = 1 - (1 - (values[c] ?? 0)) * keep;
   }
-
-  #surface(values: Float64Array, weather: WeatherKind): void {
-    const { rainPerHour, evaporationPerHour, shelterSlowsDrying } = this.#balance.surface;
-    const h = this.#hours;
-    const shelter = this.#layout.shelter;
-    const rain = weather === 'rain';
-    const drying = evaporationPerHour[weather];
-    for (let c = 0; c < values.length; c++) {
-      const s = shelter[c] ?? 0;
-      let m = values[c] ?? 0;
-      if (rain) m = 1 - (1 - m) * Math.exp(-rainPerHour * (1 - s) * h);
-      m *= Math.exp(-drying * (1 - shelterSlowsDrying * s) * h);
-      values[c] = clamp01(m);
-    }
-  }
-
-  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: legacy (M2-02b, ADR-0033): split it when you next change it
-  #nest(values: Float64Array, ground: Float64Array, weather: WeatherKind): void {
-    const b = this.#balance.nest;
-    const h = this.#hours;
-    const { nestCols: cols, nestRows: rows, above } = this.#layout;
-    const drying = this.#balance.surface.evaporationPerHour[weather] * b.topDrying;
-    // The top row: water in from the wetter ground above, a little drying.
-    const infiltration = 1 - Math.exp(-b.infiltrationPerHour * h);
-    const topKeep = Math.exp(-drying * h);
-    for (let col = 0; col < cols; col++) {
-      const wetter = (ground[above[col] ?? 0] ?? 0) - (values[col] ?? 0);
-      let m = values[col] ?? 0;
-      if (wetter > 0) m += wetter * infiltration;
-      values[col] = m * topKeep;
-    }
-    // Water above field capacity drains a row down; the bottom row's leaves the slice.
-    const flux = this.#flux;
-    const drain = 1 - Math.exp(-b.percolationPerHour * h);
-    for (let c = 0; c < values.length; c++) {
-      flux[c] = Math.max(0, (values[c] ?? 0) - b.fieldCapacity) * drain;
-    }
-    for (let c = 0; c < values.length; c++) {
-      let m = (values[c] ?? 0) - (flux[c] ?? 0);
-      if (c >= cols) m += flux[c - cols] ?? 0;
-      values[c] = m;
-    }
-    // Every cell evens out with its four neighbours.
-    const change = this.#change;
-    const d = b.diffusionPerHour * h;
-    for (let row = 0; row < rows; row++) {
-      for (let col = 0; col < cols; col++) {
-        const c = row * cols + col;
-        const m = values[c] ?? 0;
-        let sum = 0;
-        if (col > 0) sum += (values[c - 1] ?? 0) - m;
-        if (col < cols - 1) sum += (values[c + 1] ?? 0) - m;
-        if (row > 0) sum += (values[c - cols] ?? 0) - m;
-        if (row < rows - 1) sum += (values[c + cols] ?? 0) - m;
-        change[c] = d * sum;
-      }
-    }
-    // The bottom keeps to the deep soil.
-    const deepKeep = Math.exp(-b.deep.perHour * h);
-    for (let c = 0; c < values.length; c++) {
-      let m = (values[c] ?? 0) + (change[c] ?? 0);
-      if (c >= (rows - 1) * cols) m = b.deep.value + (m - b.deep.value) * deepKeep;
-      values[c] = clamp01(m);
-    }
-  }
-}
-
-function clamp01(value: number): number {
-  return Math.min(1, Math.max(0, value));
 }

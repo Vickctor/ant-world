@@ -1,6 +1,7 @@
 import { GameContainer } from '@app/GameContainer';
 import type { LocalSimulationPort } from '@application/LocalSimulationPort';
 import { LABOR_BALANCE } from '@content/balance/labor';
+import { FOREST } from '@content/blueprints/forest';
 import type { SaveGame } from '@domain/sim/SaveGame';
 import { describe, expect, it } from 'vitest';
 import { DAYTIME_CALENDAR, FakeClock, ManualFrames } from '../support/fakePlatform';
@@ -11,6 +12,8 @@ const FPS = 60;
 const MINUTE = 60 * FPS;
 const SLOW_MS = 120_000;
 const { nearMm } = LABOR_BALANCE.scout;
+/** The whole ground over the old patch's (M7-02): the sight's share counts the whole forest. */
+const AREA = (FOREST.sizeMm / FOREST.forest.patchMm) ** 2;
 
 function boot(scouts: number, seed = 7) {
   const clock = new FakeClock();
@@ -143,7 +146,8 @@ describe('scouting (MS-04)', () => {
       const some = away(8);
       expect(without.found).toBe(0);
       expect(some.found).toBeGreaterThan(0);
-      expect(some.ground).toBeGreaterThan(without.ground + 0.2);
+      // A fifth of the old patch's ground more.
+      expect((some.ground - without.ground) * AREA).toBeGreaterThan(0.2);
     },
     SLOW_MS,
   );
@@ -171,13 +175,16 @@ describe('scouting (MS-04)', () => {
     SLOW_MS,
   );
 
-  it('knows a game from before the sight was kept as its player did: all of it', () => {
+  it('knows a game from before the sight was kept as its player did: all its old patch', () => {
     const { game, clock } = lay(boot(2), [FAR_ID, 1.7 * nearMm]);
     const save = saveOf(game);
     const old = { ...save, world: { ...save.world, sight: null } };
     const { game: loaded } = resumeAt(old, clock);
     const food = loaded.port.query({ type: 'Food' });
     expect(food?.items.length).toBe(food?.total);
-    expect(Math.min(...(loaded.port.query({ type: 'Sight' })?.clear ?? [0]))).toBe(1);
+    // The old patch (26 forest squares a side, M7-02) is all in sight, the forest round it not.
+    const clear = [...(loaded.port.query({ type: 'Sight' })?.clear ?? [])];
+    expect(clear.filter((c) => c === 1)).toHaveLength(26 * 26);
+    expect(clear.filter((c) => c > 0)).toHaveLength(26 * 26);
   });
 });

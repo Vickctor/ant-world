@@ -272,9 +272,15 @@ export class PreyMotion {
     moves.position(prey.slot, this.#at, 0);
     const x = this.#at[0] ?? 0;
     const z = this.#at[2] ?? 0;
-    const goal = leaving ? surface.centreOf(prey.exitCell) : INWARD;
+    const atEdge = this.#atEdge(x, z);
+    const drift = this.#balance.kinds[prey.kind].driftRad;
+    const goal = leaving
+      ? surface.centreOf(prey.exitCell)
+      : atEdge || drift === undefined
+        ? INWARD
+        : this.#places.entrance;
     const heading = Math.atan2(goal.z - z, goal.x - x);
-    const spread = leaving ? FLEE_TURN : this.#atEdge(x, z) ? FLEE_TURN : Math.PI;
+    const spread = leaving || atEdge ? FLEE_TURN : (drift ?? Math.PI);
     if (this.#setOff(prey, heading, spread)) return true;
     prey.restUntil = simMs + STUCK_MS;
     return false;

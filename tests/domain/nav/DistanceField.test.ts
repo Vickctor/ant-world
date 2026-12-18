@@ -1,5 +1,5 @@
 import { NEST_SLICE } from '@content/blueprints/nestSlice';
-import { DistanceField, FieldBuilder } from '@domain/nav/DistanceField';
+import { DistanceField } from '@domain/nav/DistanceField';
 import { MAX_NEIGHBORS, type NavGraph, STEP_STRAIGHT, UNREACHABLE } from '@domain/nav/NavGraph';
 import { NavSpace } from '@domain/nav/NavSpace';
 import { SurfaceNav } from '@domain/world/SurfaceNav';
@@ -39,7 +39,8 @@ describe('DistanceField', () => {
     const nest = new NavSpace(grid);
     const goal = nest.nearestWalkable(NEST_SLICE.entranceXVoxel, grid.sy - 1, grid.sz - 1, 2);
     const field = new DistanceField(nest.cellCount);
-    new FieldBuilder(nest.cellCount).build(nest, goal, field);
+    field.reset(nest, goal);
+    field.complete();
     expect(Array.from(field.dist)).toEqual(Array.from(reference(nest, goal)));
 
     const surface = new SurfaceNav(
@@ -50,7 +51,8 @@ describe('DistanceField', () => {
     );
     const target = surface.cellAt(30, 30);
     const flat = new DistanceField(surface.cellCount);
-    new FieldBuilder(surface.cellCount).build(surface, target, flat);
+    flat.reset(surface, target);
+    flat.complete();
     expect(Array.from(flat.dist)).toEqual(Array.from(reference(surface, target)));
   });
 
@@ -64,7 +66,7 @@ describe('DistanceField', () => {
     );
     const nav = new NavSpace(grid);
     const field = new DistanceField(nav.cellCount);
-    new FieldBuilder(nav.cellCount).build(nav, grid.index(1, 1, 1), field);
+    field.reset(nav, grid.index(1, 1, 1));
     expect(field.get(grid.index(1, 1, 1))).toBe(0);
     expect(field.get(grid.index(6, 1, 1))).toBe(5 * STEP_STRAIGHT);
     expect(field.get(grid.index(9, 1, 1))).toBe(UNREACHABLE);
@@ -75,8 +77,34 @@ describe('DistanceField', () => {
     const grid = carvedGrid(4, 4, 4, () => false);
     const nav = new NavSpace(grid);
     const field = new DistanceField(nav.cellCount);
-    new FieldBuilder(nav.cellCount).build(nav, 0, field);
+    field.reset(nav, 0);
     expect(field.get(0)).toBe(UNREACHABLE);
+  });
+
+  it('answers every cell as the whole build does, searching only as far as asked', () => {
+    const surface = new SurfaceNav(
+      new SurfaceTerrain(60, 5, new Float32Array(61 * 61)),
+      5,
+      [
+        { x: 10, z: -5, radius: 18 },
+        { x: -60, z: 40, radius: 30 },
+      ],
+      1.5,
+    );
+    const goal = surface.cellAt(0, 0);
+    const whole = new DistanceField(surface.cellCount);
+    whole.reset(surface, goal);
+    whole.complete();
+    const lazy = new DistanceField(surface.cellCount);
+    lazy.reset(surface, goal);
+    const near = surface.cellAt(15, 15);
+    expect(lazy.get(near)).toBe(whole.get(near));
+    // The far corner is not searched yet.
+    expect(lazy.dist[surface.cellAt(140, 140)]).toBe(UNREACHABLE);
+    // Asked in any order, every cell gets the whole build's answer.
+    for (let cell = surface.cellCount - 1; cell >= 0; cell -= 7) {
+      expect(lazy.get(cell)).toBe(whole.get(cell));
+    }
   });
 
   it('reaches every chamber of the starter nest from the entrance', () => {
@@ -84,7 +112,7 @@ describe('DistanceField', () => {
     const nav = new NavSpace(grid);
     const goal = nav.nearestWalkable(NEST_SLICE.entranceXVoxel, grid.sy - 1, grid.sz - 1, 2);
     const field = new DistanceField(nav.cellCount);
-    new FieldBuilder(nav.cellCount).build(nav, goal, field);
+    field.reset(nav, goal);
     let reached = 0;
     let walkable = 0;
     for (let cell = 0; cell < nav.cellCount; cell++) {

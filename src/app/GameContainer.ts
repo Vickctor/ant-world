@@ -25,7 +25,7 @@ import type { SimulationPort } from '@application/SimulationPort';
 import { SnapshotBuffer } from '@application/SnapshotBuffer';
 import { LABOR_BALANCE } from '@content/balance/labor';
 import { MORTALITY_BALANCE } from '@content/balance/mortality';
-import { GARDEN_PATCH } from '@content/blueprints/gardenPatch';
+import { FOREST } from '@content/blueprints/forest';
 import type { Unsubscribe } from '@domain/core/EventBus';
 import { epochMs } from '@domain/core/units';
 import { PrivationPace } from '@domain/rules/PrivationPace';
@@ -219,7 +219,7 @@ function gameWorld(world: RestoredWorld): GameWorld {
   const raise = SurfaceRaise.flat(world.mound.side, LABOR_BALANCE.dig.mound.recentPellets);
   return {
     ground: world.ground,
-    sceneGround: new GardenGround(GARDEN_PATCH, raise),
+    sceneGround: new GardenGround(FOREST, raise),
     nest: world.nest,
     zones: world.zones,
   };

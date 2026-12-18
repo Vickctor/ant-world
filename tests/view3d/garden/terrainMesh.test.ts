@@ -1,6 +1,7 @@
 import { GARDEN_PATCH } from '@content/blueprints/gardenPatch';
 import { GardenGround } from '@domain/world/GardenGround';
-import { buildTerrainMesh, buildTerrainSkirt } from '@view3d/garden/terrainMesh';
+import { SurfaceRaise } from '@domain/world/SurfaceRaise';
+import { buildTerrainMesh, buildTerrainSkirt, rewriteTerrain } from '@view3d/garden/terrainMesh';
 import { describe, expect, it } from 'vitest';
 
 const ground = new GardenGround(GARDEN_PATCH);
@@ -66,5 +67,21 @@ describe('buildTerrainSkirt', () => {
       }
       expect(Math.max(Math.abs(cx), Math.abs(cz))).toBeGreaterThan(ground.halfMm - 1e-3);
     }
+  });
+});
+
+describe('rewriteTerrain', () => {
+  it('writes a changed box again just as a whole new build would (M7-02)', () => {
+    const side = GardenGround.side(GARDEN_PATCH);
+    const raise = SurfaceRaise.flat(side);
+    const raised = new GardenGround(GARDEN_PATCH, raise);
+    const drawn = buildTerrainMesh(raised);
+    // The mound grows by a few samples.
+    const k = 52 + 47 * side;
+    for (const at of [k, k + 1, k + side]) raise.heights[at] = 1.5;
+    raise.touch();
+    const box = { i0: 50, j0: 45, i1: 55, j1: 50 };
+    rewriteTerrain(raised, drawn, box);
+    expect(drawn).toEqual(buildTerrainMesh(raised));
   });
 });

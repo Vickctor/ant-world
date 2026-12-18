@@ -61,7 +61,7 @@ import { LABOR_BALANCE } from '@content/balance/labor';
 import { NOTES_BALANCE } from '@content/balance/notes';
 import { STAMP_BOOK } from '@content/balance/stamps';
 import { WEATHER_BALANCE } from '@content/balance/weather';
-import { GARDEN_PATCH } from '@content/blueprints/gardenPatch';
+import { FOREST } from '@content/blueprints/forest';
 import { OBSERVATION_BOOK } from '@content/observations/observationBook';
 import { FOE_RULES, type FoeParts, foeParts } from './foeParts';
 import type { DebugTools } from './gameOptions';
@@ -359,14 +359,14 @@ function guardPresenters(port: SimulationPort): Presenters['guards'] {
   const { radiusMm, most, strong, alertMm } = DIRECTIVES_BALANCE.guards;
   const controller = new GuardController(port, radiusMm);
   const { toldMs } = HUD_BALANCE.squadEnded;
-  const rules = { most, strong, nearMm: alertMm, plants: GARDEN_PATCH.plants, toldMs };
+  const rules = { most, strong, nearMm: alertMm, plants: FOREST.plants, toldMs };
   return { controller, presenter: new PostPresenter(port, controller, rules) };
 }
 
 /** The pheromone trails' drawing tool and cards (MS-06). */
 function trailPresenters(port: SimulationPort): Presenters['trails'] {
   const { lengthMm, mostDrawn, most, endReachMm } = DIRECTIVES_BALANCE.trails;
-  const { entrance, plants } = GARDEN_PATCH;
+  const { entrance, plants } = FOREST;
   const controller = new TrailController(port, { shortestMm: lengthMm[0], mostDrawn, entrance });
   const { grades } = HUD_BALANCE.trails;
   const { toldMs } = HUD_BALANCE.squadEnded;

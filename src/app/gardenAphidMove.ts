@@ -1,12 +1,12 @@
 import { UPGRADE_BALANCE } from '@content/balance/upgrades';
-import { GARDEN_PATCH } from '@content/blueprints/gardenPatch';
+import { FOREST } from '@content/blueprints/forest';
 import { AphidMove } from '@domain/world/AphidMove';
 
 /** The aphids the tenders carry to the garden's empty plant (M2-08c), from the content. */
 export function gardenAphidMove(): AphidMove {
   const upgrade = UPGRADE_BALANCE.upgrades.aphidColony;
   return new AphidMove({
-    plants: GARDEN_PATCH.plants.length,
+    plants: FOREST.plants.length,
     moveAphids: upgrade.moveAphids,
     keepAphids: upgrade.keepAphids,
   });

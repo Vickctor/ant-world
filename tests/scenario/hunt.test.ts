@@ -101,9 +101,9 @@ describe('hunting', () => {
       expect(squadOf(game)).toMatchObject({ food: 'preyCaterpillar', prey: null });
       expect(until(run, () => events.some(({ type }) => type === 'SquadEnded'))).toBe(true);
       expect(events.at(-1)).toMatchObject({ type: 'SquadEnded', reason: 'done' });
-      frames.frames(60 * FPS);
-      // Far more than a dead fly's 0.4 mg, though the colony ate of it meanwhile.
-      expect(protein() - before).toBeGreaterThan(0.5);
+      // Far more than a dead fly's 0.4 mg, though the colony ate of it meanwhile; from deep in
+      // the forest (M7-02) the last loads may still be on the way.
+      expect(until(run, () => protein() - before > 0.5, 600)).toBe(true);
       const lines = saveOf(game).chronicle.entries.filter(({ kind }) => kind === 'hunt');
       expect(lines.map(({ param }) => param)).toEqual(['caterpillar']);
     },

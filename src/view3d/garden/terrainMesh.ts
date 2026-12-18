@@ -41,18 +41,41 @@ const SKIRT_CELL_MM = 125;
 const SKIRT_FADE_FROM = 1.3;
 const SKIRT_FADE_TO = 0.85;
 
+/** A box of height samples, their columns `i0`…`i1` and rows `j0`…`j1`, both ends included. */
+export interface SampleBox {
+  readonly i0: number;
+  readonly j0: number;
+  readonly i1: number;
+  readonly j1: number;
+}
+
 /** The detailed patch: one vertex per height sample, two triangles per cell. */
 export function buildTerrainMesh(ground: GroundShape): TerrainMesh {
+  const { cells } = ground.terrain;
+  const side = cells + 1;
+  const mesh = {
+    positions: new Float32Array(side * side * 3),
+    normals: new Float32Array(side * side * 3),
+    colors: new Uint8Array(side * side * 4),
+    indices: gridIndices(cells, cells, () => true),
+  };
+  rewriteTerrain(ground, mesh, { i0: 0, j0: 0, i1: cells, j1: cells });
+  return mesh;
+}
+
+/**
+ * Writes the vertices of `box` again from the ground as it is now (M7-02): when the mound
+ * grows, only the samples round it change, not the whole forest's ground.
+ */
+export function rewriteTerrain(ground: GroundShape, mesh: TerrainMesh, box: SampleBox): void {
   const { cells, cellMm } = ground.terrain;
   const half = ground.halfMm;
   const side = cells + 1;
-  const positions = new Float32Array(side * side * 3);
-  const normals = new Float32Array(side * side * 3);
-  const colors = new Uint8Array(side * side * 4);
+  const { positions, normals, colors } = mesh;
   const rgba = new Float32Array(4);
   const e = NORMAL_STEP_MM;
-  for (let j = 0; j < side; j++) {
-    for (let i = 0; i < side; i++) {
+  for (let j = Math.max(0, box.j0); j <= Math.min(cells, box.j1); j++) {
+    for (let i = Math.max(0, box.i0); i <= Math.min(cells, box.i1); i++) {
       const v = j * side + i;
       const x = -half + i * cellMm;
       const z = -half + j * cellMm;
@@ -75,7 +98,6 @@ export function buildTerrainMesh(ground: GroundShape): TerrainMesh {
       writeColor(colors, v, rgba);
     }
   }
-  return { positions, normals, colors, indices: gridIndices(cells, cells, () => true) };
 }
 
 /** The raised soil's slope at (x, z) along x (`axis` 0) or z (1), over a cell each way. */

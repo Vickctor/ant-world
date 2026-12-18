@@ -1,5 +1,5 @@
 import type { Portal, RegionCell, RegionId } from '../world/Region';
-import { DistanceField, FieldBuilder } from './DistanceField';
+import { DistanceField } from './DistanceField';
 import { type NavGraph, UNREACHABLE } from './NavGraph';
 
 /** A portal seen from one region: the cell here and where it leads. */
@@ -23,9 +23,10 @@ const REBUILDS_PER_TICK = 2;
  * another region they follow the field to the portal that leads there, or to the first
  * portal on the way when no portal joins the two (the nest and a plant meet in the garden).
  *
- * A field whose graph changed is rebuilt lazily, at most `REBUILDS_PER_TICK` per tick; until
+ * A field whose graph changed is started afresh, at most `REBUILDS_PER_TICK` per tick; until
  * then the stale one is used (a new cell is simply not on it yet). A goal asked for the first
- * time is always built at once.
+ * time is always started at once. Either way the field searches only as far as it is asked
+ * (`DistanceField`, M7-02).
  */
 export class Pathfinder {
   readonly #graphs: readonly NavGraph[];
@@ -33,7 +34,6 @@ export class Pathfinder {
   /** For a region pair: the portal side to take first (fewest portals on the way). */
   readonly #firstHop = new Map<number, PortalSides>();
   readonly #cache: CacheEntry[][];
-  readonly #builders: FieldBuilder[];
   #uses = 0;
   #rebuildBudget = REBUILDS_PER_TICK;
   #builds = 0;
@@ -56,7 +56,6 @@ export class Pathfinder {
       });
     }
     this.#route(graphs.length);
-    this.#builders = graphs.map((graph) => new FieldBuilder(graph.cellCount));
     this.#cache = graphs.map((graph, region) =>
       Array.from(
         { length: typeof cacheSize === 'number' ? cacheSize : (cacheSize[region] ?? 16) },
@@ -168,8 +167,7 @@ export class Pathfinder {
     const graph = this.graph(region);
     const { masks, deltas } = graph.adjacency;
     const extra = graph.cellCost;
-    const dist = field.dist;
-    const here = dist[from] ?? UNREACHABLE;
+    const here = field.get(from);
     let best = here;
     let ties = 0;
     let choice = -1;
@@ -178,7 +176,7 @@ export class Pathfinder {
       const low = mask & -mask;
       mask ^= low;
       const cell = from + (deltas[31 - Math.clz32(low)] ?? 0);
-      const d = stepDistance(dist, extra, cell);
+      const d = stepDistance(field, extra, cell);
       if (d >= here) continue;
       if (d < best) {
         best = d;
@@ -215,8 +213,8 @@ export class Pathfinder {
     return farthest;
   }
 
-  #build(region: RegionId, graph: NavGraph, goal: number, field: DistanceField): void {
-    this.#builders[region]?.build(graph, goal, field);
+  #build(_region: RegionId, graph: NavGraph, goal: number, field: DistanceField): void {
+    field.reset(graph, goal);
     this.#builds++;
   }
 }
@@ -225,8 +223,8 @@ export class Pathfinder {
  * The distance left from `cell` with what stepping onto it costs, or +∞ when `cell` is cut
  * off (so it is never better than where the ant stands).
  */
-function stepDistance(dist: Uint16Array, extra: NavGraph['cellCost'], cell: number): number {
-  const left = dist[cell] ?? UNREACHABLE;
+function stepDistance(field: DistanceField, extra: NavGraph['cellCost'], cell: number): number {
+  const left = field.get(cell);
   if (left >= UNREACHABLE) return Number.POSITIVE_INFINITY;
   return extra ? left + (extra[cell] ?? 0) : left;
 }

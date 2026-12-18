@@ -39,6 +39,7 @@ export class SightSystem implements SimSystem {
   readonly #at = new Float32Array(3);
   /** From the first catch-up on. */
   #passing: Passing | null = null;
+  readonly #search = { near: 0, far: 0 };
 
   constructor(parts: SightParts) {
     this.#parts = parts;
@@ -97,10 +98,10 @@ export class SightSystem implements SimSystem {
     const far = Math.sqrt(away.scouts);
     const near = Math.sqrt(away.scouts + away.searchers);
     this.#passing ??= passing(sight, this.#parts);
-    for (let k = 0; k < this.#passing.needs.length; k++) {
-      const search = this.#passing.isNear[k] ? near : far;
-      if (search > 0) sight.passAway(k, (this.#passing.needs[k] ?? 0) / search, dtMs, now);
-    }
+    const { needs, isNear } = this.#passing;
+    this.#search.near = near;
+    this.#search.far = far;
+    sight.passAwayAll(needs, isNear, this.#search, dtMs, now);
   }
 }
 

@@ -1,3 +1,4 @@
+import { beyondClearing, type ForestLayout, layoutForest } from './ForestLayout';
 import type { GardenBlueprint, GardenPlant } from './GardenBlueprint';
 import type { GroundObstacle } from './SurfaceNav';
 import type { SurfaceRaise } from './SurfaceRaise';
@@ -24,8 +25,10 @@ const RAISED_COVER_MM = 0.6;
 export class GardenGround {
   readonly blueprint: GardenBlueprint;
   readonly terrain: SurfaceTerrain;
-  /** Stones and plant rosettes: the surface navigation walks around them. */
+  /** Stones and plant rosettes, and the forest's things: the surface navigation walks around them. */
   readonly obstacles: readonly GroundObstacle[];
+  /** The forest round the old patch (M7-02); null: the patch alone. */
+  readonly forest: ForestLayout | null;
 
   /** `raise`: the ground raised on the blueprint's (M3-01b); none: it never changes. */
   constructor(blueprint: GardenBlueprint, raise: SurfaceRaise | null = null) {
@@ -41,10 +44,12 @@ export class GardenGround {
       }
     }
     this.terrain = new SurfaceTerrain(cells, cellMm, heights, raise);
-    this.obstacles = [
+    const patch = [
       ...blueprint.stones.map((s) => ({ x: s.x, z: s.z, radius: s.radiusMm })),
       ...blueprint.plants.map((p) => ({ x: p.x, z: p.z, radius: p.radiusMm })),
     ];
+    this.forest = blueprint.forest ? layoutForest(blueprint.forest, half, patch) : null;
+    this.obstacles = this.forest ? [...patch, ...this.forest.obstacles] : patch;
   }
 
   /** Samples along a side of the blueprint's height grid. */
@@ -82,7 +87,8 @@ export class GardenGround {
     for (const term of b.relief) {
       relief += term.amplitudeMm * wave(term.a, x, z) * wave(term.b, x, z);
     }
-    const half = b.sizeMm / 2;
+    // The patch's relief fades out at the patch's edge, inside a forest too.
+    const half = (b.forest?.patchMm ?? b.sizeMm) / 2;
     const edge = 1 - smoothstep(b.edgeFalloff, 1, Math.max(Math.abs(x), Math.abs(z)) / half);
     const e = b.entrance;
     const r = Math.hypot(x - e.x, z - e.z);
@@ -95,14 +101,34 @@ export class GardenGround {
     );
   }
 
-  /** Lawn cover, 0 (bare soil) to 1 (lawn); defined beyond the patch as well. */
+  /**
+   * Lawn cover, 0 (bare soil) to 1 (lawn); defined beyond the patch as well. In a forest
+   * (M7-02) the patch's lawn edge holds inside the clearing, and beyond its wavy edge the
+   * forest floor's grass and moss take over.
+   */
   lawn(x: number, z: number): number {
     const lawn = this.blueprint.lawn;
     let edge = lawn.edgeZMm;
     for (const w of lawn.waves) {
       edge += w.amplitudeMm * Math.sin(x * w.k + w.phase);
     }
-    return smoothstep(-lawn.blendMm, lawn.blendMm, edge - z);
+    const patch = smoothstep(-lawn.blendMm, lawn.blendMm, edge - z);
+    const forest = this.blueprint.forest;
+    if (!forest) return patch;
+    const out = beyondClearing(forest, x, z);
+    if (out <= 0) return patch;
+    const t = Math.min(1, out / forest.clearing.blendMm);
+    const { coverMin, cover, patchy } = forest.floor;
+    const waves =
+      Math.sin(x * 0.011 + 1.3) * Math.sin(z * 0.009 + 0.4) + 0.5 * Math.sin((x + z) * 0.023);
+    const floor = Math.min(1, Math.max(coverMin, cover + patchy * waves));
+    return patch + (floor - patch) * t;
+  }
+
+  /** Whether (x, z) lies in the forest, beyond the clearing (M7-02); never without one. */
+  inForest(x: number, z: number): boolean {
+    const forest = this.blueprint.forest;
+    return forest !== undefined && beyondClearing(forest, x, z) > 0;
   }
 
   /** How much the entrance mound covers this point, 0 to 1. */

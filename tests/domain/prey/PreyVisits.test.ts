@@ -59,4 +59,38 @@ describe('PreyVisits', () => {
     }
     expect(visits.call(1, 'larva', 0, []).plant).toBe(-1);
   });
+
+  it('comes from and goes to anywhere on the ground, never by the mound (M7-02)', () => {
+    const all = SLOTS.map((slot) => visits.draw(slot, [0]));
+    const quarters = new Set<string>();
+    for (const { entryCell, exitCell } of all) {
+      for (const cell of [entryCell, exitCell]) {
+        const { x, z } = ground.centreOf(cell);
+        expect(Math.hypot(x, z)).toBeGreaterThan(PREY_BALANCE.ground.spawnClearMm - ground.cellMm);
+        quarters.add(`${Math.sign(x)}${Math.sign(z)}`);
+      }
+    }
+    expect(quarters.size).toBe(4);
+    // Not only at the edge: many well inside.
+    const inner = all.filter(({ entryCell }) => {
+      const { x, z } = ground.centreOf(entryCell);
+      return Math.max(Math.abs(x), Math.abs(z)) < 150;
+    });
+    expect(inner.length / all.length).toBeGreaterThan(0.2);
+  });
+
+  it("brings the debug panel's insects to the clearing's edge, in view (M7-02)", () => {
+    const { debugFromMm, debugReachMm } = PREY_BALANCE.ground;
+    expect(visits.debugReachMm).toBe(debugReachMm);
+    for (let id = 1; id <= 200; id++) {
+      const { entryCell, exitCell } = visits.call(id, 'nymph', 0, [], visits.debugReachMm);
+      for (const cell of [entryCell, exitCell]) {
+        const { x, z } = ground.centreOf(cell);
+        expect(Math.max(Math.abs(x), Math.abs(z))).toBeLessThanOrEqual(
+          debugReachMm + ground.cellMm,
+        );
+        expect(Math.hypot(x, z)).toBeGreaterThan(debugFromMm - ground.cellMm);
+      }
+    }
+  });
 });

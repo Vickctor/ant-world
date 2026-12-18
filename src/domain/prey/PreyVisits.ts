@@ -13,8 +13,8 @@ export const PREY_IDS_PER_SLOT = 16;
 
 const SALT = hashString('prey-slot');
 const MINUTE_MS = 60_000;
-/** How far (cells) from the patch's very edge the ground may be blocked. */
-const EDGE_SEARCH_CELLS = 6;
+/** How far (cells) round a drawn point a free cell may be. */
+const PLACE_SEARCH_CELLS = 6;
 
 /**
  * Which insect each time slot brings (MS-08, ADR-0065), like the garden's food: every slot
@@ -35,6 +35,11 @@ export class PreyVisits {
     this.#balance = balance;
   }
 
+  /** How far from the middle the debug panel's insects come (mm): on the clearing, in view. */
+  get debugReachMm(): number {
+    return this.#balance.ground.debugReachMm;
+  }
+
   slotOf(worldMs: number): number {
     return Math.floor(worldMs / this.#balance.slotMs);
   }
@@ -48,10 +53,21 @@ export class PreyVisits {
     return this.#visit(slot * PREY_IDS_PER_SLOT, kind, arrivesAt, plants, rng);
   }
 
-  /** An insect of `kind` coming in at `worldMs`: the spider's, or the debug panel's. */
-  call(id: number, kind: PreyKind, worldMs: number, plants: readonly number[]): PreyVisit {
+  /**
+   * An insect of `kind` coming in at `worldMs`: the spider's, or the debug panel's. `withinMm`:
+   * it comes and goes no farther from the middle than that each way (the debug panel's, in
+   * view on the clearing, M7-02); anywhere on the ground by default.
+   */
+  call(
+    id: number,
+    kind: PreyKind,
+    worldMs: number,
+    plants: readonly number[],
+    withinMm = this.#halfMm,
+  ): PreyVisit {
     const rng = new SeededRng(mix32(fnvWord(fnvWord(FNV_START ^ SALT, this.#seed), id)));
-    return this.#visit(id, kind, wholeMinute(worldMs), plants, rng);
+    const fromMm = withinMm < this.#halfMm ? this.#balance.ground.debugFromMm : undefined;
+    return this.#visit(id, kind, wholeMinute(worldMs), plants, rng, withinMm, fromMm);
   }
 
   #visit(
@@ -60,11 +76,13 @@ export class PreyVisits {
     arrivesAt: number,
     plants: readonly number[],
     rng: Rng,
+    withinMm = this.#halfMm,
+    fromMm = this.#balance.ground.spawnClearMm,
   ): PreyVisit {
     const [shortest, longest] = this.#balance.kinds[kind].stayMs ?? this.#balance.stayMs;
     const stay = shortest + (longest - shortest) * rng.float();
-    const entryCell = this.#edgeCell(rng);
-    const exitCell = this.#edgeCell(rng);
+    const entryCell = this.#anyCell(rng, withinMm, fromMm);
+    const exitCell = this.#anyCell(rng, withinMm, fromMm);
     const pick = rng.float();
     const plant = kind === 'larva' ? (plants[Math.floor(pick * plants.length)] ?? -1) : -1;
     const leavesAt = wholeMinute(arrivesAt + stay);
@@ -83,18 +101,21 @@ export class PreyVisits {
     return 'caterpillar';
   }
 
-  /** A walkable cell at the patch's edge. */
-  #edgeCell(rng: Rng): number {
-    const half = this.#halfMm - this.#ground.cellMm * 2;
-    for (let attempt = 0; attempt < this.#balance.ground.attempts; attempt++) {
-      const along = (rng.float() * 2 - 1) * half;
-      const side = rng.int(4);
-      const x = side === 0 ? -half : side === 1 ? half : along;
-      const z = side === 2 ? -half : side === 3 ? half : along;
-      const cell = this.#ground.nearestWalkable(x, z, EDGE_SEARCH_CELLS);
+  /**
+   * A walkable cell anywhere on the ground (M7-02): insects turn up from under the litter and
+   * go back into it wherever they happen to be, only never right by the colony's mound.
+   */
+  #anyCell(rng: Rng, withinMm: number, fromMm: number): number {
+    const { edgeMarginMm, attempts } = this.#balance.ground;
+    const half = Math.min(withinMm, this.#halfMm - edgeMarginMm);
+    for (let attempt = 0; attempt < attempts * 4; attempt++) {
+      const x = (rng.float() * 2 - 1) * half;
+      const z = (rng.float() * 2 - 1) * half;
+      if (Math.hypot(x, z) < fromMm) continue;
+      const cell = this.#ground.nearestWalkable(x, z, PLACE_SEARCH_CELLS);
       if (cell >= 0) return cell;
     }
-    throw new Error('The garden has no way in');
+    throw new Error('The garden has no free ground');
   }
 }
 

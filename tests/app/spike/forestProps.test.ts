@@ -1,5 +1,5 @@
-import { ForestGround } from '@app/spike/ForestGround';
 import { buildGardenProps } from '@app/spike/gardenProps';
+import { FOREST } from '@content/blueprints/forest';
 import { GARDEN_PATCH } from '@content/blueprints/gardenPatch';
 import { SeededRng } from '@domain/core/SeededRng';
 import { GardenGround } from '@domain/world/GardenGround';
@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 
 const CLEARING_HALF_MM = GARDEN_PATCH.sizeMm / 2;
 const patch = buildGardenProps(new GardenGround(GARDEN_PATCH), new SeededRng(2));
-const forestGround = new ForestGround({ ...GARDEN_PATCH, sizeMm: 2_000 });
+const forestGround = new GardenGround(FOREST);
 const forest = buildGardenProps(forestGround, new SeededRng(2), CLEARING_HALF_MM);
 
 describe('the forest round the old patch (M7-01)', () => {

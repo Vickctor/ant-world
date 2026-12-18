@@ -1,4 +1,5 @@
 import type { Rng } from '@domain/core/Rng';
+import { beyondClearing } from '@domain/world/ForestLayout';
 import type { GardenGround } from '@domain/world/GardenGround';
 import type { GroundObstacle } from '@domain/world/SurfaceNav';
 import { GRASS_FLOATS_PER_TUFT } from '@view3d/garden/GrassField';
@@ -11,6 +12,18 @@ export interface GrassTufts {
 }
 
 const MM2_PER_DM2 = 10_000;
+
+/**
+ * How much of the lawn's grass grows at (x, z): all of it on the patch, thinning out beyond
+ * its edge until `extentMm`; in a forest (M7-02) beyond the clearing's wavy edge instead, so
+ * the forest floor stays litter and moss (and the grass costs no more than the old patch's).
+ */
+function edgeFade(ground: GardenGround, x: number, z: number, extentMm: number): number {
+  const forest = ground.blueprint.forest;
+  if (forest) return Math.max(0, 1 - beyondClearing(forest, x, z) / forest.clearing.blendMm);
+  const outside = Math.max(Math.abs(x), Math.abs(z)) - ground.halfMm;
+  return outside <= 0 ? 1 : Math.max(0, 1 - outside / (extentMm - ground.halfMm));
+}
 
 /**
  * Scatters tufts over the lawn at `densityPerDm2`: none on bare soil, on the entrance mound
@@ -34,9 +47,7 @@ export function placeGrassTufts(
     const z = (rng.float() * 2 - 1) * extentMm;
     const chance = rng.float();
     const lawn = ground.lawn(x, z);
-    const outside = Math.max(Math.abs(x), Math.abs(z)) - ground.halfMm;
-    const edgeFade = outside <= 0 ? 1 : Math.max(0, 1 - outside / (extentMm - ground.halfMm));
-    const probability = lawn * (1 - ground.mound(x, z)) * edgeFade;
+    const probability = lawn * (1 - ground.mound(x, z)) * edgeFade(ground, x, z, extentMm);
     if (chance >= probability || exclusions.some((c) => Math.hypot(x - c.x, z - c.z) < c.radius)) {
       continue;
     }

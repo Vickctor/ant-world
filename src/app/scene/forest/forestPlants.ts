@@ -1,5 +1,6 @@
 import type { Rng } from '@domain/core/Rng';
-import type { PropGround } from './gardenProps';
+import { type ForestSapling, type ForestSpot, saplingTrunkMm } from '@domain/world/ForestLayout';
+import type { PropGround } from './groundProps';
 import { addStem, type PropMeshBuilder, type Rgb } from './propMesh';
 import { addBall, addTube } from './propShapes';
 
@@ -21,16 +22,16 @@ const PETALS: readonly Rgb[] = [
 ];
 const FLOWER_EYE: Rgb = [0.98, 0.78, 0.18];
 
-/** A young tree, leaning a little, its crown a few faceted clumps; returns its trunk radius. */
+/** A young tree, leaning a little, its crown a few faceted clumps. */
 export function addSapling(
   mesh: PropMeshBuilder,
   ground: PropGround,
-  x: number,
-  z: number,
+  sapling: ForestSapling,
   rng: Rng,
-): number {
-  const height = 180 + rng.float() * 260;
-  const radius = 4 + height * 0.018;
+): void {
+  const { x, z } = sapling;
+  const height = sapling.heightMm;
+  const radius = saplingTrunkMm(height);
   const lean = rng.float() * Math.PI * 2;
   const tilt = height * (0.05 + rng.float() * 0.08);
   const base = ground.heightAt(x, z) - 2;
@@ -54,18 +55,16 @@ export function addSapling(
     ];
     addBall(mesh, centre, [size, size * 0.85, size], pick(LEAVES, rng));
   }
-  return radius;
 }
 
-/** A low bush of a few leafy clumps; returns its radius. */
+/** A low bush of a few leafy clumps. */
 export function addBush(
   mesh: PropMeshBuilder,
   ground: PropGround,
-  x: number,
-  z: number,
+  bush: ForestSpot,
   rng: Rng,
-): number {
-  const radius = 30 + rng.float() * 35;
+): void {
+  const { x, z, radiusMm: radius } = bush;
   const clumps = 3 + Math.floor(rng.float() * 3);
   for (let i = 0; i < clumps; i++) {
     const angle = rng.float() * Math.PI * 2;
@@ -79,7 +78,6 @@ export function addBush(
       pick(LEAVES, rng),
     );
   }
-  return radius;
 }
 
 /** A clump of wild flowers of one colour on thin stalks, standing over the grass. */

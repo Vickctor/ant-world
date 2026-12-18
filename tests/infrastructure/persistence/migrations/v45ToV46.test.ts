@@ -3,9 +3,9 @@ import { V45_TO_V46 } from '@infrastructure/persistence/migrations/v45ToV46';
 import { describe, expect, it } from 'vitest';
 
 describe('V45_TO_V46', () => {
-  it('is the step from version 45 to 46, and the last of the chain', () => {
+  it('is the step from version 45 to 46', () => {
     expect([V45_TO_V46.from, V45_TO_V46.to]).toEqual([45, 46]);
-    expect(MIGRATIONS.at(-1)).toBe(V45_TO_V46);
+    expect(MIGRATIONS).toContain(V45_TO_V46);
   });
 
   it('gives every plant’s aphids no winter eggs yet', () => {

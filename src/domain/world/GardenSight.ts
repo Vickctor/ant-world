@@ -88,10 +88,19 @@ export class GardenSight implements Hashable {
     this.#walk(x, z, this.balance.startMm, now);
   }
 
-  /** The whole ground is as if just walked: an older game's garden, or the debug panel. */
-  walkAll(now: number): void {
+  /**
+   * The whole ground is as if just walked: the debug panel's. With `withinMm`, only the squares
+   * whose middle lies that near the middle each way: an older game's garden (M7-02: the old
+   * patch, not the forest round it).
+   */
+  walkAll(now: number, withinMm = this.#halfMm): void {
     this.#begun = true;
-    this.#walked.fill(now);
+    for (let row = 0; row < this.side; row++) {
+      if (Math.abs(this.middle(row)) > withinMm) continue;
+      for (let col = 0; col < this.side; col++) {
+        if (Math.abs(this.middle(col)) <= withinMm) this.#walked[row * this.side + col] = now;
+      }
+    }
   }
 
   /** An ant is at (x, z). */
@@ -139,6 +148,30 @@ export class GardenSight implements Hashable {
     const before = Math.min(now - dtMs - walked, this.balance.awayAgeMs);
     const age = meanMs + (Math.max(0, before) - meanMs) * Math.exp(-dtMs / meanMs);
     this.#walked[k] = Math.max(walked, now - age);
+  }
+
+  /**
+   * `passAway` over every square at once (M7-02: the forest's ten thousand, step after step):
+   * square `k` is passed every `needs[k] ÷ search` or so, `search` being `near` where `isNear[k]`
+   * and `far` elsewhere; none where that is 0.
+   */
+  passAwayAll(
+    needs: Float64Array,
+    isNear: readonly boolean[],
+    search: { readonly near: number; readonly far: number },
+    dtMs: number,
+    now: number,
+  ): void {
+    const walked = this.#walked;
+    for (let k = 0; k < needs.length; k++) {
+      const by = isNear[k] ? search.near : search.far;
+      if (by <= 0) continue;
+      const meanMs = (needs[k] ?? 0) / by;
+      const was = walked[k] ?? 0;
+      // An unexplored square's search only adds up, the common case far out.
+      if (was < EXPLORED_FROM && was + dtMs / meanMs < 1) walked[k] = was + dtMs / meanMs;
+      else this.passAway(k, meanMs, dtMs, now);
+    }
   }
 
   /** Whether an ant ever walked square `k`: no thick fog over it (M5-02b). */

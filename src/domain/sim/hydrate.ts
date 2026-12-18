@@ -5,7 +5,7 @@ import { LABOR_BALANCE } from '@content/balance/labor';
 import { MORTALITY_BALANCE } from '@content/balance/mortality';
 import { SIGHT_BALANCE } from '@content/balance/sight';
 import { WEATHER_BALANCE } from '@content/balance/weather';
-import { GARDEN_PATCH } from '@content/blueprints/gardenPatch';
+import { FOREST } from '@content/blueprints/forest';
 import { MISSION_BALANCE } from '@content/missions/missionBook';
 import { OBSERVATION_BALANCE } from '@content/observations/observationBook';
 import { Moisture } from '../climate/Moisture';
@@ -79,7 +79,7 @@ export function hydrate(save: SaveGame): SimState {
     // …and so do the garden's insects (`save.world.prey`, MS-08).
     prey: null,
     sight: save.world.sight
-      ? new GardenSight(GARDEN_PATCH.sizeMm / 2, SIGHT_BALANCE, save.world.sight)
+      ? new GardenSight(FOREST.sizeMm / 2, SIGHT_BALANCE, save.world.sight)
       : null,
     ...restoreDirectives(save.directives),
     marks: save.world.marks ? new MarkRegistry(save.world.marks) : null,

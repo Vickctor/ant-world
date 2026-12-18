@@ -144,3 +144,17 @@ describe('GardenSight (MS-04)', () => {
     expect(many).toBeCloseTo(once, -4);
   });
 });
+
+describe('GardenSight in the forest (M7-02)', () => {
+  it('shows an older game only its old patch, not the forest round it', () => {
+    const sight = new GardenSight(1_000, SIGHT_BALANCE);
+    sight.walkAll(NOW, 250);
+    const explored = Array.from({ length: sight.side ** 2 }, (_, k) => sight.explored(k));
+    // The patch's edge lies half way through a forest square, so 26 a side, as the migration
+    // to schema 47 keeps them.
+    expect(explored.filter(Boolean)).toHaveLength(26 * 26);
+    expect(sight.explored(0)).toBe(false);
+    const middle = Math.floor(sight.side / 2);
+    expect(sight.explored(middle * sight.side + middle)).toBe(true);
+  });
+});

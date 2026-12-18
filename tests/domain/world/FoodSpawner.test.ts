@@ -1,8 +1,10 @@
 import { FOOD_BALANCE } from '@content/balance/food';
+import { FOREST } from '@content/blueprints/forest';
 import { SeededRng } from '@domain/core/SeededRng';
 import { MS_PER_HOUR } from '@domain/core/units';
 import { FOOD_KINDS, type FoodItem, type FoodKind } from '@domain/world/FoodItem';
 import { FOOD_IDS_PER_SLOT, FoodSpawner } from '@domain/world/FoodSpawner';
+import { GardenGround } from '@domain/world/GardenGround';
 import { describe, expect, it } from 'vitest';
 import { GROUND } from '../../support/foodFixtures';
 
@@ -163,3 +165,36 @@ describe('the garden’s food by season (M4-01)', () => {
     expect(share(draw('autumn', 6_000), 'apple')).toBeGreaterThan(share(summer, 'apple'));
   });
 });
+
+describe('FoodSpawner in the forest (M7-02)', () => {
+  const forest = new GardenGround(FOREST);
+  const spawner = new FoodSpawner(42, forest, FOOD_BALANCE);
+  const slots = Array.from({ length: 3_000 }, (_, k) => SLOT + k);
+
+  it('keeps the clearing’s food what it was, inside the old patch', () => {
+    const half = FOREST.forest.patchMm / 2;
+    const items = slots.map((slot) => spawner.draw(slot)).filter((f) => f !== null);
+    expect(items.length).toBeGreaterThan(slots.length * 0.3);
+    for (const { x, z } of items) expect(Math.max(Math.abs(x), Math.abs(z))).toBeLessThan(half);
+  });
+
+  it('brings about as much again anywhere in the forest, under ids of its own', () => {
+    const items = slots.map((slot) => spawner.drawForest(slot)).filter((f) => f !== null);
+    expect(items.length).toBeGreaterThan(slots.length * 0.3);
+    const quarters = new Set(items.map(({ x, z }) => `${Math.sign(x)}${Math.sign(z)}`));
+    expect(quarters.size).toBe(4);
+    for (const item of items) {
+      expect(forest.inForest(item.x, item.z)).toBe(true);
+      expect(item.id % FOOD_IDS_PER_SLOT).toBe(1);
+    }
+    expect(items.some(({ x }) => Math.abs(x) > 700)).toBe(true);
+  });
+
+  it('brings none where there is no forest', () => {
+    expect(slots.slice(0, 200).map((slot) => drawn().drawForest(slot))).toEqual(
+      new Array(200).fill(null),
+    );
+  });
+});
+
+const drawn = () => new FoodSpawner(42, GROUND, FOOD_BALANCE);

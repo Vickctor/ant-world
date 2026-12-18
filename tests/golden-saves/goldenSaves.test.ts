@@ -3,10 +3,12 @@ import { GameContainer } from '@app/GameContainer';
 import { STARTING_BROOD } from '@content/balance/colony';
 import { DIRECTIVES_BALANCE } from '@content/balance/directives';
 import { SIGHT_BALANCE } from '@content/balance/sight';
+import { FOREST } from '@content/blueprints/forest';
 import { type ShareTable, WorkShares } from '@domain/labor/WorkShares';
 import { SAVE_SCHEMA_VERSION } from '@domain/sim/SaveGame';
 import { AIR } from '@domain/soil/SoilMaterial';
 import { GardenSight } from '@domain/world/GardenSight';
+import { V46_TO_V47 } from '@infrastructure/persistence/migrations/v46ToV47';
 import { SaveCodec } from '@infrastructure/persistence/SaveCodec';
 import { describe, expect, it } from 'vitest';
 import { DAYTIME_CALENDAR, FakeClock, ManualFrames } from '../support/fakePlatform';
@@ -266,6 +268,30 @@ function absenceOf(expected: Expected): unknown {
 }
 
 /** The garden's insects (schema 32, MS-08). */
+/**
+ * From schema 47 (M7-02) the garden patch is the clearing of a 2 × 2 m forest: an older save's
+ * surface cells, mound samples and walked squares are at the same places on the larger grids.
+ * The move is the migration's own (tested on its own in `v46ToV47.test.ts`).
+ */
+function onForest(expected: Expected): Expected {
+  if (expected.schemaVersion >= 47) return expected;
+  const { world } = V46_TO_V47.migrate({
+    world: {
+      prey: expected.prey,
+      sight: expected.sight,
+      colony: { corpses: expected.colony?.corpses },
+    },
+  }) as { world: { prey: Expected['prey']; sight: unknown; colony: { corpses: unknown } } };
+  return {
+    ...expected,
+    prey: world.prey,
+    sight: world.sight,
+    ...(expected.colony
+      ? { colony: { ...expected.colony, corpses: world.colony.corpses as never } }
+      : {}),
+  };
+}
+
 function preyOf({ prey }: Expected): unknown {
   // Before schema 33 (MS-09) no ant had touched an insect.
   const whole = { vigour: 1, tiredMs: 0, harm: 0, strain: 0, hurts: 0, escapes: 0, bolting: false };
@@ -368,8 +394,8 @@ describe('golden saves', () => {
   });
 
   it.each(files)('%s still loads and keeps its facts', async (name) => {
-    const expected: Expected = JSON.parse(
-      readFileSync(new URL(name.replace('.hvsave', '.expected.json'), DIR), 'utf8'),
+    const expected: Expected = onForest(
+      JSON.parse(readFileSync(new URL(name.replace('.hvsave', '.expected.json'), DIR), 'utf8')),
     );
     const decoded = await codec.fromFile(new Uint8Array(readFileSync(new URL(name, DIR))));
     const { game } = decoded;
@@ -539,7 +565,7 @@ describe('golden saves', () => {
     expect(game.world.sight).toEqual(expected.sight ?? null);
     // The fog of war (M5-02b) reads the same data: what was walked stays explored, nothing lost.
     if (game.world.sight) {
-      const sight = new GardenSight(250, SIGHT_BALANCE, game.world.sight);
+      const sight = new GardenSight(FOREST.sizeMm / 2, SIGHT_BALANCE, game.world.sight);
       const walked = game.world.sight.walked;
       for (let k = 0; k < walked.length; k++) {
         expect(sight.explored(k)).toBe((walked[k] ?? 0) >= 1);
@@ -627,7 +653,7 @@ describe('golden saves', () => {
     // M1-09 (the weather's first hour begins at the climate's first run, a second in).
     frames.frames(60);
     expect(container.port.query({ type: 'Weather' })).not.toBeNull();
-    expect(container.port.query({ type: 'Moisture' })?.surface.length).toBe(25 * 25);
+    expect(container.port.query({ type: 'Moisture' })?.surface.length).toBe(100 * 100);
     // (A colony saved after a famine has little: schema 14's.)
     const water = container.port.query({ type: 'Needs' })?.water;
     const savedWater = expected.colony?.stores?.water ?? null;

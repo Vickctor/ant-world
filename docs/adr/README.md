@@ -92,6 +92,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0086](0086-hadikod.md) | Hadiköd a kertben, egyelőre vastag felhő nélkül: ahol 5 kerti perce nem jár hangya, erősebb halvány köd ül; alatta a statikus dolgok látszanak, az élelem, a rovarok, a pók és a levéltetvek nem; a vastag felhő a lassúsága miatt kimaradt | Elfogadva |
 | [0087](0087-folyamatos-halk-zene-alapzaj-nelkul.md) | Folyamatos halk zene, alapzaj nélkül: nincs szél és rovarzümmögés, a kert rövid hangjai és az eső (csak esőben) maradnak; a dallamok rövid szünetekkel követik egymást, tartott akkord csak ritkán | Elfogadva |
 | [0088](0088-nagy-erdo.md) | A nagy erdő: 2 × 2 m-es vegyes erdő, a régi kert tisztás a közepén, a felületen „erdő”; csempénként, csak a felfedezett részek töltődnek be; az M7-01 – M7-05 az M5-03 előtt | Elfogadva |
+| [0089](0089-a-nagy-erdo-a-modellben.md) | A nagy erdő a modellben (M7-02a): rögzített seedű elrendezés, lusta távolságmező, v47 migráció, külön erdei élelemhúzás, véletlen helyen felbukkanó rovarok, a pók a hangyák felé sodródik | Elfogadva |
 
 ## Sablon
 

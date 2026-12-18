@@ -1,6 +1,6 @@
 # Hangyavilág – ütemterv az MVP-ig
 
-2026-12-12, a szabadtéri irányhoz igazítva 2026-12-13, az M2-02b és az ADR-0034 lépései beszúrva 2026-12-14, az ADR-0040 lépései 2026-12-15, az MS mérföldkő (ADR-0060) 2026-12-16, a Hangyaév-átrendezés (ADR-0074) 2026-12-17; az M4-01 kettébontva 2026-12-17; a hullám-átrendezés (ADR-0083, új mérföldkövek és lépésszámok) 2026-12-17; a nagy erdő (ADR-0088, M7 átírva és az M5-03 elé hozva) 2026-12-18; az állapot frissítve 2026-12-18
+2026-12-12, a szabadtéri irányhoz igazítva 2026-12-13, az M2-02b és az ADR-0034 lépései beszúrva 2026-12-14, az ADR-0040 lépései 2026-12-15, az MS mérföldkő (ADR-0060) 2026-12-16, a Hangyaév-átrendezés (ADR-0074) 2026-12-17; az M4-01 kettébontva 2026-12-17; a hullám-átrendezés (ADR-0083, új mérföldkövek és lépésszámok) 2026-12-17; a nagy erdő (ADR-0088, M7 átírva és az M5-03 elé hozva) 2026-12-18; az M7-02 kettébontva 2026-12-18; az állapot frissítve 2026-12-18
 
 Minden lépés egy ülésnyi munka, a végén kipróbálható állapottal. Az első szakasz kockázat-első volt:
 
@@ -16,7 +16,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 
 ## Hol tartunk
 
-**77 lépés kész a 108-ból, 31 van hátra az MVP-ig.** A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
+**77 lépés kész a 109-ből, 32 van hátra az MVP-ig.** A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
 
 | Mérföldkő | Kész | Hátra | Állapot |
 | --- | --- | --- | --- |
@@ -28,7 +28,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 | [M4 Évszakok és alapítás](#m4--évszakok-és-alapítás) | 4 | 0 | lezárva; a többi lépése az M10–M11-be került |
 | [M5 Élő kert](#m5--élő-kert) | 3 | 1 | az M5-03 az M7-05 után |
 | [M6 A nászrepülés](#m6--a-nászrepülés) | 0 | 2 | |
-| [M7 Nagyobb világ](#m7--nagyobb-világ) | 1 | 7 | **folyamatban**, az M5-03 előtt |
+| [M7 Nagyobb világ](#m7--nagyobb-világ) | 1 | 8 | **folyamatban**, az M5-03 előtt |
 | [M8 Építkezés](#m8--építkezés) | 0 | 4 | |
 | [M9 Hangya-mód](#m9--hangya-mód) | 0 | 1 | |
 | [M10 Mélység](#m10--mélység) | 0 | 10 | |
@@ -42,7 +42,7 @@ A tulajdonos döntése (2026-12-17, [ADR-0083](adr/0083-hullamok-elobb-latvany-e
 | --- | --- | --- |
 | M5 Élő kert | M5-01 – M5-03 | zene, kerti és eseményhangok, mikroanimációk, hadiköd, nagy események a kert-mesélővel |
 | M6 A nászrepülés | M6-01, M6-02 | szárnyasok nevelése, nyári nászrepülés csillagokkal: a játék célja |
-| M7 Nagyobb világ | M7-01 – M7-08 | a nagy erdő (mérés, terület, modellek, élet, láthatóság; az M5-03 előtt, [ADR-0088](adr/0088-nagy-erdo.md)), hálószövő pók, erdőrészek |
+| M7 Nagyobb világ | M7-01 – M7-08 (az M7-02 két részben) | a nagy erdő (mérés, terület, modellek, élet, láthatóság; az M5-03 előtt, [ADR-0088](adr/0088-nagy-erdo.md)), hálószövő pók, erdőrészek |
 | M8 Építkezés | M8-01 – M8-04 | nagy dolgozók, fedett út, sánc és raktár, második bejárat |
 | M9 Hangya-mód | M9-01 | egy hangya irányítása |
 | M10 Mélység | M10-01 – M10-10 | tetűtojások a fészekben, téli tennivalók, penész és karantén, csapatvezetők, tetűfarmok, fejlesztési ágak, küldetések, a királynő elvesztése, kezdés a dátum szerint, Hangyaév |
@@ -787,9 +787,12 @@ Tér a felfedezésre: a régi kertfolt egy 2 × 2 m-es vegyes erdő közepén ti
   - Kipróbálás: megnyitod a `/?spike=garden&size=200` címet, kihúzod a kamerát az egész erdő fölé, és visszajelzed a kijelző számait.
   - A tulajdonos döntései (2026-12-18): 2 × 2 m, az egész vegyes erdő, a régi folt változatlanul a közepén tisztásként, a felületen „erdő”; rönkök és gyökerek, moha és páfrány, gombák, tobozok és tűlevelek, avar a fák tövében, 1–2 nagy fatörzs; kis fák és csemeték lombbal; dús zöld, virágok, mozgó dísz-állatok, szél és fény; szabálytalan, természetes formák; finom területhatások; a kamera az egész erdő fölé húzható; gyengébb laptopon is kb. 60 fps; a fű közelről lapul és széthajlik a hangyák körül; rövid hír a régi játékosoknak.
   - **Eredmény** ([ADR-0088](adr/0088-nagy-erdo.md)): `ForestGround`, `forestProps`, `forestPlants`, `propShapes`, `forestSave`; a `SpikeScene` határai, fénye, kamerája és köde a talaj méretéhez igazodik.
-- [ ] **M7-02 A nagy erdő** · `m7-02-forest`
-  - A játék talaja 2 × 2 m: a régi kert a közepén tisztás, körülötte erdő. Csak a felfedezett erdőrészek töltődnek be (csempénként), a távolságmezők darabolva vagy durvább rácson épülnek, a mentés a rácsokat ritkán tárolja. A régi mentések kertje a közepére kerül (migráció, golden save), és egy rövid hír mutatja be az erdőt. A felületen „kert” helyett „erdő”.
-  - Kipróbálás: egy régi mentés betöltése után a kolónia a tisztáson van, a felderítők kijutnak az erdőbe, és a kamera az egész erdő fölé húzható.
+- [ ] **M7-02a A nagy erdő a modellben** · `m7-02-forest` (az M7-02 első fele, [ADR-0089](adr/0089-a-nagy-erdo-a-modellben.md))
+  - A játék talaja 2 × 2 m: a régi kert a közepén tisztás, körülötte a mérőjelenet erdeje, amelyet a modell rak ki rögzített seedből (`ForestLayout`), így minden játékban ugyanaz. A fák, rönkök, kövek és bokrok akadályok a hangyáknak. A távolságmező lusta: csak addig terjed, ameddig kérdezik. A régi mentések kertje a közepére kerül (v46 → v47 migráció, golden save). Élelem az egész erdőben (a tisztásé változatlan, az erdőé saját húzás), a rovarok véletlen helyen bukkannak fel és kóborolnak, a pók lazán a hangyák felé sodródik. Fű csak a tisztáson.
+  - Kipróbálás: egy régi mentés betöltése után a kolónia a tisztáson van, az erdő körülötte áll, és a kamera az egész erdő fölé húzható.
+- [ ] **M7-02b A nagy erdő csempénként** · `m7-02b-forest-tiles` (az M7-02 második fele)
+  - A talaj, a díszek és a fű csempénként; csak a felfedezett erdőrészek töltődnek be, a felfedezetlen részek sötét sziluettek. A felderítők kijutnak az erdőbe. A felületen „kert” helyett mindenhol „erdő” (az időszavakban is), és egy rövid hír mutatja be az erdőt a régi játékosoknak.
+  - Kipróbálás: az új játék erdeje sötét, a felderítők útján kivilágosodik; gyengébb gépen is kb. 60 fps.
 - [ ] **M7-03 Erdei modellek I** · `m7-03-forest-models`
   - Blender-receptek: nagy törzsek gyökérzettel, kis fák és csemeték, bokrok, rönkök, avar és tobozok a fák tövében. A szél mozgatja a lombot.
   - Kipróbálás: a helyettesítők helyén a végleges modellek állnak, és a mérés keretben marad.

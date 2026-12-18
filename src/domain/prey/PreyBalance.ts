@@ -32,6 +32,11 @@ export interface PreyKindBalance {
   readonly reaction: PreyReaction | null;
   /** How long one stays, where it differs from the others' (garden ms). */
   readonly stayMs?: readonly [number, number];
+  /**
+   * A hunter's pull towards the ants' doorway (M7-02): it sets off within this angle (rad) of
+   * the way there. The others wander where they will (π).
+   */
+  readonly driftRad?: number;
 }
 
 /** The prey's numbers (content/balance/prey.ts). */
@@ -44,6 +49,14 @@ export interface PreyBalance {
   readonly ground: {
     readonly edgeMarginMm: number;
     readonly entranceClearMm: number;
+    /** They turn up and go no nearer the middle than this (mm, M7-02). */
+    readonly spawnClearMm: number;
+    /**
+     * The debug panel's insects come no farther out than `debugReachMm` each way and no nearer
+     * the middle than `debugFromMm` (mm, M7-02): at the clearing's edge, in view.
+     */
+    readonly debugReachMm: number;
+    readonly debugFromMm: number;
     readonly attempts: number;
   };
   readonly aphids: {
