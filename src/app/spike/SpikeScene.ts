@@ -25,6 +25,8 @@ import { SlicePicker } from '@view3d/soil/SlicePicker';
 import { type SoilChunkMesh, SoilView } from '@view3d/soil/SoilView';
 import { placeGrassTufts } from '../scene/grassPlacement';
 import { groundWetArea, soilWetArea } from '../scene/wetAreas';
+import { BIG_FOREST_HALF_MM } from './bigForest/bigForestLayout';
+import type { BigForestMeshes } from './bigForest/bigForestMesh';
 import type { GardenProps, GroundCircle } from './gardenProps';
 import { antAnimation } from './spikeAnt';
 import type { GardenCamera, GardenSpikeOptions } from './spikeOptions';
@@ -46,6 +48,7 @@ const GARDEN_HAZE = new Color(0.36, 0.42, 0.3);
 /** The haze starts and ends this many half sides out: the same look at any ground size. */
 const FOG_NEAR_HALVES = 5.6;
 const FOG_FAR_HALVES = 16.8;
+const FAR_CLIP_HALVES = 8;
 const SLICE_BACKGROUND = new Color(0.05, 0.035, 0.025);
 
 /** The camera's bounds over a ground of `halfMm`: the overview reaches the whole of it. */
@@ -77,6 +80,8 @@ export interface SpikeSceneInput {
   readonly rng: RngStreams;
   /** Where the simulated ants come from. */
   readonly snapshots: SnapshotBuffer;
+  /** The 20 m forest beyond the ground, by detail level (M7-02b). */
+  readonly far?: BigForestMeshes | null;
 }
 
 /**
@@ -93,6 +98,7 @@ export class SpikeScene {
   readonly #slice = new Group();
   readonly #terrain: TerrainView;
   readonly #props: GardenPropsView;
+  readonly #far: readonly GardenPropsView[];
   readonly #grass: GrassField | null;
   readonly #soil = new SoilView(soilWetArea());
   readonly #surfaceCrowd: AntCrowdView;
@@ -114,10 +120,13 @@ export class SpikeScene {
 
   constructor(input: SpikeSceneInput) {
     const { options, ground, props, rng } = input;
-    const half = ground.halfMm;
+    const far = input.far ?? null;
+    const half = far ? BIG_FOREST_HALF_MM : ground.halfMm;
     const light = gardenLight(half);
     this.#snapshots = input.snapshots;
     this.root = new SceneRoot(GARDEN_HAZE);
+    // The 20 m forest's overview reaches far beyond the game's clip plane (M7-02b).
+    if (far) this.root.camera.far = half * FAR_CLIP_HALVES;
     this.#frozen = options.freeze;
     this.#orbit = options.orbit;
     this.#lighting = new LightingRig(
@@ -132,7 +141,8 @@ export class SpikeScene {
     // Garden
     this.#terrain = new TerrainView(
       buildTerrainMesh(ground),
-      buildTerrainSkirt(ground, SKIRT_HALF_MM, [GARDEN_HAZE.r, GARDEN_HAZE.g, GARDEN_HAZE.b]),
+      far?.ground ??
+        buildTerrainSkirt(ground, SKIRT_HALF_MM, [GARDEN_HAZE.r, GARDEN_HAZE.g, GARDEN_HAZE.b]),
       groundWetArea(ground.blueprint.sizeMm),
     );
     this.#props = new GardenPropsView(props.mesh);
@@ -141,6 +151,8 @@ export class SpikeScene {
     this.#garden.name = 'Garden';
     this.#garden.add(this.#terrain.object, this.#props.object, this.#surfaceCrowd.object);
     if (this.#grass) this.#garden.add(this.#grass.object);
+    this.#far = far ? [new GardenPropsView(far.unseen), new GardenPropsView(far.past)] : [];
+    for (const view of this.#far) this.#garden.add(view.object);
     this.#gardenRig = new GardenCameraRig(
       gardenLimits(half),
       (x, z) => ground.terrain.heightAt(x, z),
@@ -309,6 +321,7 @@ export class SpikeScene {
   dispose(): void {
     this.#terrain.dispose();
     this.#props.dispose();
+    for (const view of this.#far) view.dispose();
     this.#grass?.dispose();
     this.#soil.dispose();
     this.#surfaceCrowd.dispose();

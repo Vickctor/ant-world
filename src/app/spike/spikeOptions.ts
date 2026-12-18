@@ -1,13 +1,17 @@
 import { type GrassLevel, isGrassLevel } from '@view3d/garden/grassLod';
 import type { RenderBackend } from '@view3d/gfx/RendererFactory';
 import { SCENE_VIEWS, type SceneView } from '@view3d/scene/ViewSwitcher';
+import { REGION_SIZES_MM, type RegionSizeMm } from './bigForest/detailMap';
 
 export const GARDEN_CAMERAS = ['overview', 'close'] as const;
 /** Where the garden camera starts: the whole patch, or close to the nest entrance. */
 export type GardenCamera = (typeof GARDEN_CAMERAS)[number];
 
-export const SPIKE_SIZES_CM = [50, 100, 200] as const;
-/** The ground's side (cm): the old patch alone, or a forest round it as a clearing (M7-01). */
+export const SPIKE_SIZES_CM = [50, 100, 200, 2_000] as const;
+/**
+ * The ground's side (cm): the old patch alone, or a forest round it as a clearing (M7-01);
+ * 2000: the 2 m forest in a 20 m one drawn by detail level (M7-02b).
+ */
 export type SpikeSizeCm = (typeof SPIKE_SIZES_CM)[number];
 
 /** `/?spike=garden&n=300&backend=webgpu&view=garden&grass=medium&cam=overview&outside=50&size=200` */
@@ -35,6 +39,8 @@ export interface GardenSpikeOptions {
    */
   readonly repeat: number;
   readonly sizeCm: SpikeSizeCm;
+  /** The 20 m forest's region side (mm, M7-02b): what one detail level covers. */
+  readonly regionMm: RegionSizeMm;
 }
 
 export const SPIKE_DEFAULTS: GardenSpikeOptions = {
@@ -49,6 +55,7 @@ export const SPIKE_DEFAULTS: GardenSpikeOptions = {
   seed: 1,
   repeat: 1,
   sizeCm: 50,
+  regionMm: 500,
 };
 
 const MAX_ANTS = 4_096;
@@ -74,6 +81,7 @@ export function parseSpikeOptions(search: string): GardenSpikeOptions | null {
     seed: integerIn(params.get('seed'), 0, 2 ** 32 - 1) ?? SPIKE_DEFAULTS.seed,
     repeat: integerIn(params.get('repeat'), 1, MAX_REPEAT) ?? SPIKE_DEFAULTS.repeat,
     sizeCm: sizeOf(params.get('size')) ?? SPIKE_DEFAULTS.sizeCm,
+    regionMm: regionOf(params.get('region')) ?? SPIKE_DEFAULTS.regionMm,
   };
 }
 
@@ -91,6 +99,9 @@ export function spikeQuery(options: GardenSpikeOptions): string {
   if (options.seed !== SPIKE_DEFAULTS.seed) params.set('seed', String(options.seed));
   if (options.repeat !== SPIKE_DEFAULTS.repeat) params.set('repeat', String(options.repeat));
   if (options.sizeCm !== SPIKE_DEFAULTS.sizeCm) params.set('size', String(options.sizeCm));
+  if (options.regionMm !== SPIKE_DEFAULTS.regionMm) {
+    params.set('region', String(options.regionMm / 10));
+  }
   if (options.freeze) params.set('freeze', '');
   if (options.orbit) params.set('orbit', '');
   return `?${params.toString()}`;
@@ -98,6 +109,11 @@ export function spikeQuery(options: GardenSpikeOptions): string {
 
 function sizeOf(raw: string | null): SpikeSizeCm | null {
   return SPIKE_SIZES_CM.find((size) => String(size) === raw) ?? null;
+}
+
+/** `region` in cm: 25, 50 or 100. */
+function regionOf(raw: string | null): RegionSizeMm | null {
+  return REGION_SIZES_MM.find((size) => String(size / 10) === raw) ?? null;
 }
 
 function oneOf<T extends string>(values: readonly T[], raw: string | null): T | null {

@@ -15,7 +15,7 @@ describe('parseSpikeOptions', () => {
   it('reads every option', () => {
     expect(
       parseSpikeOptions(
-        '?spike=garden&n=1000&backend=webgl2&view=slice&grass=high&cam=close&outside=25&freeze&orbit&seed=42&repeat=8&size=200',
+        '?spike=garden&n=1000&backend=webgl2&view=slice&grass=high&cam=close&outside=25&freeze&orbit&seed=42&repeat=8&size=2000&region=25',
       ),
     ).toEqual({
       ants: 1000,
@@ -28,7 +28,8 @@ describe('parseSpikeOptions', () => {
       orbit: true,
       seed: 42,
       repeat: 8,
-      sizeCm: 200,
+      sizeCm: 2000,
+      regionMm: 250,
     });
   });
 
@@ -48,13 +49,15 @@ describe('parseSpikeOptions', () => {
     'repeat=1000',
     'size=150',
     'size=x',
+    'region=30',
+    'region=500',
   ])('falls back to the default for %s', (query) => {
     expect(parseSpikeOptions(`?spike=garden&${query}`)).toEqual(SPIKE_DEFAULTS);
   });
 
   it('round-trips through spikeQuery', () => {
     const options = parseSpikeOptions(
-      '?spike=garden&n=1000&backend=webgl2&grass=off&cam=close&view=slice&outside=0&seed=7&freeze&orbit&size=100',
+      '?spike=garden&n=1000&backend=webgl2&grass=off&cam=close&view=slice&outside=0&seed=7&freeze&orbit&size=100&region=100',
     );
     expect(options).not.toBeNull();
     if (options) expect(parseSpikeOptions(spikeQuery(options))).toEqual(options);
