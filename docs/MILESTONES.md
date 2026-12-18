@@ -762,11 +762,15 @@ A hullám-átrendezés ([ADR-0083](adr/0083-hullamok-elobb-latvany-es-jatekelmen
   - A tulajdonos döntései (2026-12-18): halvány köd kb. 5 kerti perc után, a mostaninál kicsit erősebben; statikus dolgok látszanak, dinamikusak nem; a kolónia az élelemről továbbra is csak felderítőtől tud; 10 cm-es kezdőkör; vakon is adható parancs. A vastag felhő elkészült, de lassú volt, ezért egyelőre kimaradt.
   - **Eredmény** ([ADR-0086](adr/0086-hadikod.md)): `GardenSight.explored`, `inSight`, `squareAt`; `SightInfo.explored`, `AphidColonyInfo.seen`; erősebb `GardenVeil`; a pók sem látszik kivétel nélkül; a hívott rovart a kolónia látja. Séma nem változott.
 - [x] **M5-02d Zápor, harmat és tócsák** · `m5-02d-dew` ([ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md), [ADR-0092](adr/0092-surubb-zapor-harmat-es-tocsak.md))
-  - Az eredeti terv esélyes harmat volt, legfeljebb háromnapos szünettel. A tulajdonos 2026-12-18-án mást kért: „picit sűrűbb zápor és harmat, hogy a víz ne legyen mindig hiány”, és eső után apró tócsa. Ezért a lépés a gyümölcsös M5-02f elé került.
-  - Kipróbálás: `/?debug`, a „tócsa” gomb, és a napszaknál a hajnal: a tisztáson kék tócsák fekszenek, a hangyák isznak belőlük, a harmat a debugpanelen 1,00.
+  - Az eredeti terv esélyes harmat volt, legfeljebb háromnapos szünettel. A tulajdonos 2026-12-18-án mást kért: „picit sűrűbb zápor és harmat, hogy a víz ne legyen mindig hiány”, és eső után apró tócsa. Utána azt is kérte, hogy a harmat látszódjon az előrejelzésben. Ezért a lépés a gyümölcsös M5-02f elé került.
+  - Kipróbálás:
+    - `/?debug`, a „tócsa” gomb: a tisztáson kék tócsák fekszenek, a hangyák isznak belőlük.
+    - A napszaknál a „hajnal”: a harmat a debug panelen 1,00.
+    - A HUD időjárássorában ez áll: „hajnalban harmat”; hajnal előtt a harmatos órák mellett kis csepp.
   - **Eredmény** ([ADR-0092](adr/0092-surubb-zapor-harmat-es-tocsak.md)):
-    - nyáron nagyjából minden második napon zápor;
-    - a harmat szárazságban és hőségben is megjön, kisebb erővel (`DAY_BALANCE.dew.strength`), és óránként 0,4 mg vizet ad;
+    - nyáron öt napból nagyjából háromszor zápor;
+    - a harmat szárazságban és hőségben is megjön, kisebb erővel (`DAY_BALANCE.dew.strength`), fél órával tovább marad, és óránként 0,4 mg vizet ad;
+    - a következő hajnal harmata az előrejelzésben (`WeatherInfo.dew`, `weatherBadge`, `WeatherForecast`);
     - új élelemfajta a `puddle` és az új `puddle` prop;
     - a séma nem változott.
 - [ ] **M5-04 Fejlesztési fa I** · `m5-04-upgrade-tree` (korábban M10-06, MS-21; [ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md))

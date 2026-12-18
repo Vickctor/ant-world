@@ -29,16 +29,19 @@ export const DAY_BALANCE = {
   dew: {
     /** Dew lies from this long before sunrise … */
     beforeSunriseMin: 90,
-    /** … fully until this long after it, then dries off until `goneAfterSunriseMin`. */
-    fullAfterSunriseMin: 60,
-    goneAfterSunriseMin: 150,
+    /**
+     * … fully until this long after it, then dries off until `goneAfterSunriseMin`. Since
+     * M5-02d half an hour longer (90 and 180, before 60 and 150): more dew to drink.
+     */
+    fullAfterSunriseMin: 90,
+    goneAfterSunriseMin: 180,
     /**
      * How much dew each night leaves (M5-02d, ADR-0092): full after a clear or overcast night,
      * less in a dry spell or a heat wave, whose air holds less water, none in rain or snow.
      * Since M5-02d dry and hot mornings have dew too, so the water does not run out in a dry
      * week (estimates).
      */
-    strength: { clear: 1, overcast: 1, drought: 0.5, heat: 0.35 },
+    strength: { clear: 1, overcast: 1, drought: 0.7, heat: 0.5 },
     /**
      * Water an ant outside drinks from the grass in a garden hour of full dew (mg): about two
      * thirds of a crop (a 1 mg worker holds about 0.6 mg of water; estimate). 0.3 before M5-02d.

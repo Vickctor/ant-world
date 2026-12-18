@@ -9,9 +9,9 @@ const MS_PER_HOUR = 3_600_000;
  *
  * Over a long summer this gives (the chain's own numbers, checked by a test):
  * - clear about half of the hours, overcast about a quarter;
- * - rain about 4.5 %: a shower of two hours on average, on about half of the days (a third
- *   before M5-02d, ADR-0092: the owner asked for a little more rain, so water is not always
- *   short);
+ * - rain about 5 %: a shower of two hours on average, on about three days in five (one in
+ *   three before M5-02d, ADR-0092: the owner asked for a little more rain, so water is not
+ *   always short);
  * - a dry spell (about 17 hours) and a hot one (about 10 hours) about once a week each.
  */
 export const WEATHER_BALANCE = {
@@ -37,8 +37,8 @@ export const WEATHER_BALANCE = {
       snow: { clear: 0.2, overcast: 0.6, rain: 0.2, drought: 0, heat: 0, snow: 0 },
     },
     summer: {
-      clear: { clear: 0.92, overcast: 0.05, rain: 0.008, drought: 0.012, heat: 0.01, snow: 0 },
-      overcast: { clear: 0.1, overcast: 0.838, rain: 0.06, drought: 0, heat: 0.002, snow: 0 },
+      clear: { clear: 0.918, overcast: 0.05, rain: 0.01, drought: 0.012, heat: 0.01, snow: 0 },
+      overcast: { clear: 0.1, overcast: 0.823, rain: 0.075, drought: 0, heat: 0.002, snow: 0 },
       rain: { clear: 0.15, overcast: 0.35, rain: 0.5, drought: 0, heat: 0, snow: 0 },
       drought: { clear: 0.055, overcast: 0.005, rain: 0, drought: 0.94, heat: 0, snow: 0 },
       heat: { clear: 0.07, overcast: 0.02, rain: 0.01, drought: 0, heat: 0.9, snow: 0 },

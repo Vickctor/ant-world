@@ -131,9 +131,14 @@ export class DayCycle implements Hashable {
     return this.#overrideMin;
   }
 
-  /** The local clock's time of day (minutes since midnight). */
+  /** The local clock's time of day (minutes since midnight); the debug hold, if any. */
   get minuteOfDay(): number {
     return this.#minuteOfDay;
+  }
+
+  /** The local clock's own time of day, whatever the debug panel holds (minutes). */
+  get clockMin(): number {
+    return this.#clockMin;
   }
 
   get dayOfYear(): number {

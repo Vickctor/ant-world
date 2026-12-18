@@ -143,8 +143,8 @@ A jelzők a saját rendszerükkel érkeznek: a cukor és a fehérje az M1-04-ben
 - **Szárazság és hőség:** a víz- és a páratartalom-jelző csökken, és a hangyák délben pihennek (a pihenő a napszakkal jön, M1-12).
 - **Megvalósítva (M1-09, [ADR-0027](adr/0027-idojaras-nedvesseg-es-viz.md)):** nyári átlag a lánc szerint, a HUD-on hat óra előrejelzéssel. Hetente egy-egy száraz és egy forró időszak van. Esőben a hangyák hazamennek, cseppeket hordanak a begyükben, és a nedves fészekföldből isznak.
 - **Sűrűbb zápor, harmat, tócsák (M5-02d, [ADR-0092](adr/0092-surubb-zapor-harmat-es-tocsak.md)):**
-  - nyáron nagyjából minden második napon esik egy zápor (eddig minden harmadikon);
-  - harmat száraz és forró reggeleken is van, csak kisebb;
+  - nyáron öt napból nagyjából háromszor esik egy zápor (eddig minden harmadik napon);
+  - harmat száraz és forró reggeleken is van, csak kisebb; a HUD előrejelzése mutatja, mit hoz a következő hajnal;
   - eső után apró, kb. 3 cm-es tócsák maradnak a tisztáson, és fél napig ihatók.
 - **Hatás a fészekre:** a beszivárgó eső és az olvadékvíz a szelet felső részét nedvesíti. A fiókákat a hangyák a megfelelő kamrába viszik, ha van ilyen.
 - **Ragadozók** ([ADR-0060](adr/0060-strategiai-irany-a-kert-mint-ellenfel.md)): az MVP-ben a pók, két fajtában (portyázó és hálószövő). Utána a hangyaleső (tölcsércsapda a laza, száraz talajban), a madár, a katica és a fátyolka; rivális kolónia nem készül.
