@@ -20,6 +20,7 @@ import { formatDecimal, formatHour, formatInteger, formatRoughDuration } from '.
 import { t } from '../i18n/t';
 import styles from './ColonyHud.module.css';
 import { GaugeBubble } from './GaugeBubble';
+import { WeatherForecast } from './WeatherForecast';
 
 export interface ColonyHudProps {
   readonly hud: ViewModelSource<HudViewModel>;
@@ -211,20 +212,7 @@ function Weather(props: {
         )}
         {tooCold && <Stamp text={t('weather.cold')} title={t('weather.coldHint')} />}
       </span>
-      <ol className={styles.forecast} aria-label={t('weather.forecast')}>
-        {weather.forecast.map((hour) => {
-          const label = t('weather.forecastHour', {
-            time: formatHour(hour.at),
-            kind: t(`weather.kind.${hour.kind}`),
-          });
-          return (
-            <li key={hour.at} className={styles.hour} data-kind={hour.kind} title={label}>
-              <WeatherIcon kind={hour.kind} size={12} />
-              <span className={styles.visuallyHidden}>{label}</span>
-            </li>
-          );
-        })}
-      </ol>
+      <WeatherForecast forecast={weather.forecast} dew={weather.dew} />
     </section>
   );
 }

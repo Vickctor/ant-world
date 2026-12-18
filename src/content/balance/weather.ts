@@ -8,9 +8,11 @@ const MS_PER_HOUR = 3_600_000;
  * likely each change is.
  *
  * Over a long summer this gives (the chain's own numbers, checked by a test):
- * - clear about 53 % of the hours, overcast about 26 %;
- * - rain about 2.6 %: a shower of two hours on average, on about a third of the days;
- * - a dry spell (about 20 hours) and a hot one (about 10 hours) about once a week each.
+ * - clear about half of the hours, overcast about a quarter;
+ * - rain about 5 %: a shower of two hours on average, on about three days in five (one in
+ *   three before M5-02d, ADR-0092: the owner asked for a little more rain, so water is not
+ *   always short);
+ * - a dry spell (about 17 hours) and a hot one (about 10 hours) about once a week each.
  */
 export const WEATHER_BALANCE = {
   slotMs: MS_PER_HOUR,
@@ -27,24 +29,24 @@ export const WEATHER_BALANCE = {
    */
   transitions: {
     spring: {
-      clear: { clear: 0.9, overcast: 0.08, rain: 0.012, drought: 0.008, heat: 0, snow: 0 },
-      overcast: { clear: 0.1, overcast: 0.83, rain: 0.07, drought: 0, heat: 0, snow: 0 },
+      clear: { clear: 0.894, overcast: 0.08, rain: 0.018, drought: 0.008, heat: 0, snow: 0 },
+      overcast: { clear: 0.1, overcast: 0.8, rain: 0.1, drought: 0, heat: 0, snow: 0 },
       rain: { clear: 0.12, overcast: 0.33, rain: 0.55, drought: 0, heat: 0, snow: 0 },
       drought: { clear: 0.06, overcast: 0.01, rain: 0, drought: 0.93, heat: 0, snow: 0 },
       heat: { clear: 0.2, overcast: 0.05, rain: 0, drought: 0, heat: 0.75, snow: 0 },
       snow: { clear: 0.2, overcast: 0.6, rain: 0.2, drought: 0, heat: 0, snow: 0 },
     },
     summer: {
-      clear: { clear: 0.924, overcast: 0.05, rain: 0.004, drought: 0.012, heat: 0.01, snow: 0 },
-      overcast: { clear: 0.1, overcast: 0.858, rain: 0.04, drought: 0, heat: 0.002, snow: 0 },
+      clear: { clear: 0.918, overcast: 0.05, rain: 0.01, drought: 0.012, heat: 0.01, snow: 0 },
+      overcast: { clear: 0.1, overcast: 0.823, rain: 0.075, drought: 0, heat: 0.002, snow: 0 },
       rain: { clear: 0.15, overcast: 0.35, rain: 0.5, drought: 0, heat: 0, snow: 0 },
-      drought: { clear: 0.045, overcast: 0.005, rain: 0, drought: 0.95, heat: 0, snow: 0 },
-      heat: { clear: 0.07, overcast: 0.025, rain: 0.005, drought: 0, heat: 0.9, snow: 0 },
+      drought: { clear: 0.055, overcast: 0.005, rain: 0, drought: 0.94, heat: 0, snow: 0 },
+      heat: { clear: 0.07, overcast: 0.02, rain: 0.01, drought: 0, heat: 0.9, snow: 0 },
       snow: { clear: 0.3, overcast: 0.7, rain: 0, drought: 0, heat: 0, snow: 0 },
     },
     autumn: {
-      clear: { clear: 0.88, overcast: 0.1, rain: 0.014, drought: 0.006, heat: 0, snow: 0 },
-      overcast: { clear: 0.08, overcast: 0.85, rain: 0.07, drought: 0, heat: 0, snow: 0 },
+      clear: { clear: 0.874, overcast: 0.1, rain: 0.02, drought: 0.006, heat: 0, snow: 0 },
+      overcast: { clear: 0.08, overcast: 0.82, rain: 0.1, drought: 0, heat: 0, snow: 0 },
       rain: { clear: 0.1, overcast: 0.35, rain: 0.55, drought: 0, heat: 0, snow: 0 },
       drought: { clear: 0.06, overcast: 0.01, rain: 0, drought: 0.93, heat: 0, snow: 0 },
       heat: { clear: 0.2, overcast: 0.05, rain: 0, drought: 0, heat: 0.75, snow: 0 },
@@ -145,6 +147,11 @@ export const WATER_BALANCE = {
   useFactor: { clear: 1, overcast: 0.9, rain: 0.8, drought: 1.4, heat: 1.8, snow: 0.8 },
   /** Rain leaves drops on the ground: every ten-minute slot of rain, at most `perSlot`. */
   drops: { chance: 0.7, perSlot: 2 },
+  /**
+   * And small puddles in the ground's hollows (M5-02d, ADR-0092): every slot of rain one with
+   * this chance, about three in a two-hour shower. They take the slot's ids before the drops'.
+   */
+  puddles: { chance: 0.25 },
   /** In the hours after rain more dead insects lie about. */
   afterRain: { hours: 3, insectWeight: 3 },
   /** A soaked biscuit or apple slice spoils this long after the rain starts… */

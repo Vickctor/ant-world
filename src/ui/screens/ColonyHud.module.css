@@ -150,6 +150,30 @@
   color: var(--water);
 }
 
+/* A dewdrop on an hour with dew (M5-02d). */
+.dewMark {
+  display: flex;
+  align-self: flex-end;
+  margin-left: -3px;
+  color: var(--water);
+}
+
+.dew {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--ink-soft);
+  font-style: italic;
+}
+
+.dew svg {
+  color: var(--water);
+}
+
+.dew[data-level="none"] svg {
+  color: var(--ink-faint);
+}
+
 .visuallyHidden {
   position: absolute;
   width: 1px;

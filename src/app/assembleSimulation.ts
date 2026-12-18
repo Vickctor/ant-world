@@ -169,7 +169,11 @@ function portParts(
     aphidSeats: work.aphidSeats,
     barnLumps: barnLumps(work.plants),
     brood: { ...rules, chambers: liveBroodChambers(world.nestZones) },
-    weather: { chain: world.chain, forecastHours: WEATHER_BALANCE.forecastHours },
+    weather: {
+      chain: world.chain,
+      forecastHours: WEATHER_BALANCE.forecastHours,
+      dew: DAY_BALANCE.dew,
+    },
     moisture: moistureParts(world),
     losses: lossesParts(world.difficulty),
     observationDay,

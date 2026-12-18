@@ -22,6 +22,7 @@ export const HU_TRAILS = {
     preyLarva: 'elejtett katicalárvához',
     preyCaterpillar: 'elejtett hernyóhoz',
     preySpider: 'elejtett farkaspókhoz',
+    puddle: 'tócsához',
     aphids: 'levéltetvekhez',
     place: 'egy helyre, ahol nem ismertek élelmet',
   },

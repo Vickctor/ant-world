@@ -26,6 +26,7 @@ def build(ctx) -> None:
     ctx.prop("soil_pellet", "földgolyó", soil_pellet, "ellipsoid", "soil", budget=(120, 40, 12))
     ctx.prop("waste", "hulladék", waste, "box", "waste", budget=(240, 100, 48))
     ctx.prop("pebble", "kavics", pebble, "ellipsoid", "stone", budget=(400, 120, 40))
+    ctx.prop("puddle", "tócsa", puddle, "ellipsoid", "insect_wing", budget=(300, 120, 48))
 
 
 def honeydew_drop(mb: MeshBuilder, lod: int, rng: random.Random) -> None:
@@ -36,6 +37,16 @@ def honeydew_drop(mb: MeshBuilder, lod: int, rng: random.Random) -> None:
     mb.flatten_below(faces, 0.0)
     mb.paint_by_normal(faces, up="honey_light", side="honey", down="honey_dark", up_above=0.93,
                        down_below=-0.05)
+
+
+def puddle(mb: MeshBuilder, lod: int, rng: random.Random) -> None:
+    """A small puddle after rain, about 3 cm across: a flat, uneven pool in a hollow (M5-02d)."""
+    segments, rings = ((12, 4), (8, 3), (6, 3))[lod]
+    pools = ((0.0, 0.0, 12.0, 9.0), (9.6, 3.4, 6.7, 5.3), (-5.8, -6.7, 6.2, 4.3))
+    for x, y, rx, ry in pools[: 1 if lod == 2 else 3]:
+        faces = mb.ellipsoid((x, y, 0.08), (rx, ry, 0.35), segments, rings, "insect_wing",
+                             smooth=True)
+        mb.flatten_below(faces, 0.0)
 
 
 def dead_insect(mb: MeshBuilder, lod: int, rng: random.Random) -> None:

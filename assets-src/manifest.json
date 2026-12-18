@@ -867,7 +867,7 @@
     "props": {
       "recipe": "recipes/props.py",
       "mode": "generated",
-      "sourceHash": "9237e64d42f80b3f66aef109b1cc42eae699dcdb09dcc2427d2b5788a0d9ca44",
+      "sourceHash": "2fb1ecc91163a09e2caa3df8763ad8a4a78b643ae861d4c3ffccb2de90b862fe",
       "outputs": {
         "model": "raw/props.glb",
         "preview": "previews/props.png"
@@ -951,6 +951,16 @@
             "shape": "ellipsoid",
             "size": [4.916, 2.478, 3.875],
             "color": "#857f77"
+          }
+        },
+        "puddle": {
+          "kind": "prop",
+          "label": "tócsa",
+          "triangles": [216, 96, 24],
+          "placeholder": {
+            "shape": "ellipsoid",
+            "size": [28.3, 0.43, 20],
+            "color": "#cdd6de"
           }
         }
       }

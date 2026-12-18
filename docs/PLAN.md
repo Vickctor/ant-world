@@ -125,7 +125,7 @@ A kolóniának öt állapotjelzője van, 0–100 skálán. Ezek nem önálló sz
 | --- | --- | --- | --- |
 | Cukor (energia) | A cukorkészlet a dolgozók igényéhez képest | Mézharmat, gyümölcs, édes ételmaradék; több gyűjtő | Idő, létszám, aktivitás |
 | Fehérje | A fehérjekészlet a lárvák és a királynő igényéhez képest | Rovarok, magvak; több gyűjtő | Idő, lárvák száma, petézés |
-| Víz | A dolgozók ellátottsága | Harmat, esőcseppek, nedves talaj | Szárazság, hőség |
+| Víz | A dolgozók ellátottsága | Harmat, esőcseppek, tócsák, nedves talaj | Szárazság, hőség |
 | Páratartalom | A fiókakamrák talajának nedvessége | Eső, a fiókák nedvesebb kamrába költöztetése, jó kamrahely | Szárazság; a túl sok víz (beszivárgó eső, olvadék) penészt hoz |
 | Tisztaság | Hulladék, ételmaradék, tetemek mennyisége a fészekben | Takarító dolgozók, a szemétdomb közelsége | Romló élelem, elhullott hangyák, penész |
 
@@ -141,7 +141,11 @@ A jelzők a saját rendszerükkel érkeznek: a cukor és a fehérje az M1-04-ben
   - a talaj nedvesedik, a felszíni élelem elázik;
   - eső után több az elhullott rovar.
 - **Szárazság és hőség:** a víz- és a páratartalom-jelző csökken, és a hangyák délben pihennek (a pihenő a napszakkal jön, M1-12).
-- **Megvalósítva (M1-09, [ADR-0027](adr/0027-idojaras-nedvesseg-es-viz.md)):** nyári átlag a lánc szerint (kb. minden harmadik napon egy zápor, hetente egy-egy száraz és forró időszak), a HUD-on hat óra előrejelzéssel. Esőben a hangyák hazamennek, cseppeket hordanak a begyükben, és a nedves fészekföldből isznak.
+- **Megvalósítva (M1-09, [ADR-0027](adr/0027-idojaras-nedvesseg-es-viz.md)):** nyári átlag a lánc szerint, a HUD-on hat óra előrejelzéssel. Hetente egy-egy száraz és egy forró időszak van. Esőben a hangyák hazamennek, cseppeket hordanak a begyükben, és a nedves fészekföldből isznak.
+- **Sűrűbb zápor, harmat, tócsák (M5-02d, [ADR-0092](adr/0092-surubb-zapor-harmat-es-tocsak.md)):**
+  - nyáron öt napból nagyjából háromszor esik egy zápor (eddig minden harmadik napon);
+  - harmat száraz és forró reggeleken is van, csak kisebb; a HUD előrejelzése mutatja, mit hoz a következő hajnal;
+  - eső után apró, kb. 3 cm-es tócsák maradnak a tisztáson, és fél napig ihatók.
 - **Hatás a fészekre:** a beszivárgó eső és az olvadékvíz a szelet felső részét nedvesíti. A fiókákat a hangyák a megfelelő kamrába viszik, ha van ilyen.
 - **Ragadozók** ([ADR-0060](adr/0060-strategiai-irany-a-kert-mint-ellenfel.md)): az MVP-ben a pók, két fajtában (portyázó és hálószövő). Utána a hangyaleső (tölcsércsapda a laza, száraz talajban), a madár, a katica és a fátyolka; rivális kolónia nem készül.
 
