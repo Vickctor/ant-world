@@ -1,6 +1,6 @@
 # Hangyavilág – ütemterv az MVP-ig
 
-2026-12-12, a szabadtéri irányhoz igazítva 2026-12-13, az M2-02b és az ADR-0034 lépései beszúrva 2026-12-14, az ADR-0040 lépései 2026-12-15, az MS mérföldkő (ADR-0060) 2026-12-16, a Hangyaév-átrendezés (ADR-0074) 2026-12-17; az M4-01 kettébontva 2026-12-17; a hullám-átrendezés (ADR-0083, új mérföldkövek és lépésszámok) 2026-12-17; a nagy erdő (ADR-0088, M7 átírva és az M5-03 elé hozva) 2026-12-18; az M7-02 kettébontva 2026-12-18; az állapot frissítve 2026-12-18
+2026-12-12, a szabadtéri irányhoz igazítva 2026-12-13, az M2-02b és az ADR-0034 lépései beszúrva 2026-12-14, az ADR-0040 lépései 2026-12-15, az MS mérföldkő (ADR-0060) 2026-12-16, a Hangyaév-átrendezés (ADR-0074) 2026-12-17; az M4-01 kettébontva 2026-12-17; a hullám-átrendezés (ADR-0083, új mérföldkövek és lépésszámok) 2026-12-17; a nagy erdő (ADR-0088, M7 átírva és az M5-03 elé hozva) 2026-12-18; az M7-02 kettébontva 2026-12-18; a harmat, a fejlesztési fa és a 20 × 20 m-es erdő (ADR-0090) 2026-12-18; az állapot frissítve 2026-12-18
 
 Minden lépés egy ülésnyi munka, a végén kipróbálható állapottal. Az első szakasz kockázat-első volt:
 
@@ -16,7 +16,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 
 ## Hol tartunk
 
-**77 lépés kész a 109-ből, 32 van hátra az MVP-ig.** A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
+**78 lépés kész a 113-ból, 35 van hátra az MVP-ig.** A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
 
 | Mérföldkő | Kész | Hátra | Állapot |
 | --- | --- | --- | --- |
@@ -26,12 +26,12 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 | [M3 Ásó kolónia](#m3--ásó-kolónia) | 9 | 0 | kész |
 | [MS Stratégia](#ms--stratégia) | 16 | 0 | lezárva; a többi lépése az M5–M11-be került |
 | [M4 Évszakok és alapítás](#m4--évszakok-és-alapítás) | 4 | 0 | lezárva; a többi lépése az M10–M11-be került |
-| [M5 Élő kert](#m5--élő-kert) | 3 | 1 | az M5-03 az M7-05 után |
+| [M5 Élő kert](#m5--élő-kert) | 3 | 4 | az M5-02d és az M5-04 most, az M5-05 az M7-02d után, az M5-03 az M7-05 után ([ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md)) |
 | [M6 A nászrepülés](#m6--a-nászrepülés) | 0 | 2 | |
-| [M7 Nagyobb világ](#m7--nagyobb-világ) | 1 | 8 | **folyamatban**, az M5-03 előtt |
+| [M7 Nagyobb világ](#m7--nagyobb-világ) | 2 | 9 | **folyamatban**, az M5-03 előtt |
 | [M8 Építkezés](#m8--építkezés) | 0 | 4 | |
 | [M9 Hangya-mód](#m9--hangya-mód) | 0 | 1 | |
-| [M10 Mélység](#m10--mélység) | 0 | 10 | |
+| [M10 Mélység](#m10--mélység) | 0 | 9 | |
 | [M11 Lezárás → MVP](#m11--lezárás--mvp) | 0 | 6 | |
 
 ### A hátralévő út, a készítés sorrendjében
@@ -40,16 +40,18 @@ A tulajdonos döntése (2026-12-17, [ADR-0083](adr/0083-hullamok-elobb-latvany-e
 
 | Mérföldkő | Lépések | Mit ad a játékhoz |
 | --- | --- | --- |
-| M5 Élő kert | M5-01 – M5-03 | zene, kerti és eseményhangok, mikroanimációk, hadiköd, nagy események a kert-mesélővel |
+| M5 Élő kert | M5-01 – M5-05 | zene, kerti és eseményhangok, mikroanimációk, hadiköd, harmat, fejlesztési fa szintekkel, nagy események a kert-mesélővel |
 | M6 A nászrepülés | M6-01, M6-02 | szárnyasok nevelése, nyári nászrepülés csillagokkal: a játék célja |
-| M7 Nagyobb világ | M7-01 – M7-08 (az M7-02 két részben) | a nagy erdő (mérés, terület, modellek, élet, láthatóság; az M5-03 előtt, [ADR-0088](adr/0088-nagy-erdo.md)), hálószövő pók, erdőrészek |
+| M7 Nagyobb világ | M7-01 – M7-08 (az M7-02 négy részben) | a nagy erdő (mérés, 20 × 20 m, részletességi szintek, pásztázás, modellek, élet, láthatóság; az M5-03 előtt, [ADR-0088](adr/0088-nagy-erdo.md), [ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md)), hálószövő pók, erdőrészek |
 | M8 Építkezés | M8-01 – M8-04 | nagy dolgozók, fedett út, sánc és raktár, második bejárat |
 | M9 Hangya-mód | M9-01 | egy hangya irányítása |
-| M10 Mélység | M10-01 – M10-10 | tetűtojások a fészekben, téli tennivalók, penész és karantén, csapatvezetők, tetűfarmok, fejlesztési ágak, küldetések, a királynő elvesztése, kezdés a dátum szerint, Hangyaév |
+| M10 Mélység | M10-01 – M10-10 (az M10-06 nélkül) | tetűtojások a fészekben, téli tennivalók, penész és karantén, csapatvezetők, tetűfarmok, küldetések, a királynő elvesztése, kezdés a dátum szerint, Hangyaév |
 | M11 Lezárás → MVP | M11-01 – M11-06 | bevezető, telepíthető változat, csiszolás és akadálymentesség, teljesítménykapu, kiegyensúlyozás, MVP-átvétel |
 
 Függőségek az új sorrendben:
 
+- A tulajdonos döntése (2026-12-18, [ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md)): M7-02a → M5-02d harmat → M5-04 fejlesztési fa I → M7-02b – M7-02d a 20 × 20 m-es erdő → M5-05 fejlesztési fa II → M7-03 – M7-05 → M5-03.
+- A fejlesztési fa ritka anyagai (M5-05) a 20 × 20 m-es erdőre (M7-02c) épülnek.
 - Az M7-01 – M7-05 az M5-03 előtt készül ([ADR-0088](adr/0088-nagy-erdo.md)); a nagy események így már az erdőben történnek.
 - Az erdőrészek (M7-07, M7-08) a nagy erdőre (M7-02) épülnek.
 - A felhőszakadás (M5-03) a bejárat lezárásával hárítható el; a sánc (M8-03) később újabb védelem.
@@ -111,7 +113,7 @@ A 2026-12-17-i hullám-átrendezés ([ADR-0083](adr/0083-hullamok-elobb-latvany-
 | M4-04 | M10-03 | Téli események és penész |
 | MS-14 | M10-04 | Csapatvezetők |
 | MS-18 | M10-05 | Tetűfarmok |
-| MS-21 | M10-06 | Fejlesztési ágak |
+| MS-21 | M5-04 | Fejlesztési ágak (az ADR-0090 óta: fejlesztési fa I, előbb M10-06) |
 | MS-22 | M10-07 | Küldetések |
 | MS-26 | M10-08 | A királynő elvesztése |
 | M4-05 | M10-09 | Kezdés a dátum szerint |
@@ -759,6 +761,15 @@ A hullám-átrendezés ([ADR-0083](adr/0083-hullamok-elobb-latvany-es-jatekelmen
   - Kipróbálás: a bejárattól messze dobott élelem és hívott rovar csak akkor látszik, ha hangya jár ott; ahonnan elmentek, 5 kerti perc után visszaül a köd.
   - A tulajdonos döntései (2026-12-18): halvány köd kb. 5 kerti perc után, a mostaninál kicsit erősebben; statikus dolgok látszanak, dinamikusak nem; a kolónia az élelemről továbbra is csak felderítőtől tud; 10 cm-es kezdőkör; vakon is adható parancs. A vastag felhő elkészült, de lassú volt, ezért egyelőre kimaradt.
   - **Eredmény** ([ADR-0086](adr/0086-hadikod.md)): `GardenSight.explored`, `inSight`, `squareAt`; `SightInfo.explored`, `AphidColonyInfo.seen`; erősebb `GardenVeil`; a pók sem látszik kivétel nélkül; a hívott rovart a kolónia látja. Séma nem változott.
+- [ ] **M5-02d Harmat és szárazság** · `m5-02d-dew` ([ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md))
+  - A harmat esélyes és időjárásfüggő (borult, hűvös éjjel után nagy, tiszta után közepes, szárazságban kicsi), de ha 3 kerti napja nem volt se eső, se harmat, a következő reggel biztosan harmatos. Egy harmatos reggel annyi vizet ad, mint eddig. Seedelt húzás a fali idő réseihez kötve, élőben és távollétben ugyanaz; az előrejelzés jelzi a várható harmatot.
+  - Kipróbálás: `/?debug`, szárazság rögzítve: legkésőbb a harmadik reggel harmatos a fű, a hangyák isznak róla, és a víz nem fogy el; a `pnpm balance` görbéi szerint a víz szűkös, de a boly nem hal ki.
+- [ ] **M5-04 Fejlesztési fa I** · `m5-04-upgrade-tree` (korábban M10-06, MS-21; [ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md))
+  - Kb. 25–30 valósághű fejlesztés 4–5 ágban (dolgozók; királynő és fiókák; levéltetvek; fészek; felszín és harc), mindegyik 1–3 szinttel, előfeltételekkel; a lap felnyitva fát mutat. Ár: szintenként növekvő többlet és munka, fejlesztési pont (küldetések, bélyegek és megfigyelések, felfedezés, vadászat és a pók elűzése) és feltételek (létszám, évszak, terület, esemény). A régi mentések kész fejlesztései az 1. szintjükön maradnak (migráció, golden save). A lista és a források a lépés elején.
+  - Kipróbálás: felnyitod a fejlesztési lapot, látod a fát; egy fejlesztést megveszel, majd a 2. szintjét csak több pont és többlet után.
+- [ ] **M5-05 Fejlesztési fa II: ritka anyagok** · `m5-05-rare-materials` (az M7-02d után)
+  - Gyanta a fenyők tövében, magvak elaioszómával, tűlevél és fapor, ritka rovar a nagy erdőben; ezek kellenek a magasabb szintekhez. A hangyák behordják és raktározzák őket.
+  - Kipróbálás: a felderítők gyantát találnak a fenyők alatt, behordják, és megnyílik egy 3. szint.
 - [ ] **M5-03 Nagy események** · `m5-03-events` (korábban MS-23)
   - Ritka, nagy tétű kerti események közös kerete: előjel, lassítás 1×-re, döntés, következmény a krónikában. Az első kettő: felhőszakadás (elönti a bejáratot) és nagy lakoma (lehullott gyümölcs, amire a pók is jön).
   - Kert-mesélő ([ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md)): a rossz események esélye az évszakhoz, a nehézséghez és a kolónia állapotához igazodik; gyenge kolóniára nem jön kettő egyszerre, és közöttük szünet van. Gyerekmódban soha nem jön két rossz esemény egymás után (teszt).
@@ -787,12 +798,19 @@ Tér a felfedezésre: a régi kertfolt egy 2 × 2 m-es vegyes erdő közepén ti
   - Kipróbálás: megnyitod a `/?spike=garden&size=200` címet, kihúzod a kamerát az egész erdő fölé, és visszajelzed a kijelző számait.
   - A tulajdonos döntései (2026-12-18): 2 × 2 m, az egész vegyes erdő, a régi folt változatlanul a közepén tisztásként, a felületen „erdő”; rönkök és gyökerek, moha és páfrány, gombák, tobozok és tűlevelek, avar a fák tövében, 1–2 nagy fatörzs; kis fák és csemeték lombbal; dús zöld, virágok, mozgó dísz-állatok, szél és fény; szabálytalan, természetes formák; finom területhatások; a kamera az egész erdő fölé húzható; gyengébb laptopon is kb. 60 fps; a fű közelről lapul és széthajlik a hangyák körül; rövid hír a régi játékosoknak.
   - **Eredmény** ([ADR-0088](adr/0088-nagy-erdo.md)): `ForestGround`, `forestProps`, `forestPlants`, `propShapes`, `forestSave`; a `SpikeScene` határai, fénye, kamerája és köde a talaj méretéhez igazodik.
-- [ ] **M7-02a A nagy erdő a modellben** · `m7-02-forest` (az M7-02 első fele, [ADR-0089](adr/0089-a-nagy-erdo-a-modellben.md))
+- [x] **M7-02a A nagy erdő a modellben** · `m7-02-forest` (az M7-02 első fele, [ADR-0089](adr/0089-a-nagy-erdo-a-modellben.md))
   - A játék talaja 2 × 2 m: a régi kert a közepén tisztás, körülötte a mérőjelenet erdeje, amelyet a modell rak ki rögzített seedből (`ForestLayout`), így minden játékban ugyanaz. A fák, rönkök, kövek és bokrok akadályok a hangyáknak. A távolságmező lusta: csak addig terjed, ameddig kérdezik. A régi mentések kertje a közepére kerül (v46 → v47 migráció, golden save). Élelem az egész erdőben (a tisztásé változatlan, az erdőé saját húzás), a rovarok véletlen helyen bukkannak fel és kóborolnak, a pók lazán a hangyák felé sodródik. Fű csak a tisztáson.
   - Kipróbálás: egy régi mentés betöltése után a kolónia a tisztáson van, az erdő körülötte áll, és a kamera az egész erdő fölé húzható.
-- [ ] **M7-02b A nagy erdő csempénként** · `m7-02b-forest-tiles` (az M7-02 második fele)
-  - A talaj, a díszek és a fű csempénként; csak a felfedezett erdőrészek töltődnek be, a felfedezetlen részek sötét sziluettek. A felderítők kijutnak az erdőbe. A felületen „kert” helyett mindenhol „erdő” (az időszavakban is), és egy rövid hír mutatja be az erdőt a régi játékosoknak.
-  - Kipróbálás: az új játék erdeje sötét, a felderítők útján kivilágosodik; gyengébb gépen is kb. 60 fps.
+  - **Eredmény** ([ADR-0089](adr/0089-a-nagy-erdo-a-modellben.md)): `FOREST` tervrajz, `ForestLayout`, lusta `DistanceField`, `moistureSteps`, `gardenFraming`, `src/app/scene/forest`; v47-es séma (`v46ToV47`, golden save). A felderítők járőrútja és a csempék, sziluettek, átnevezés az M7-02c-be kerültek.
+- [ ] **M7-02b Mérés: 20 × 20 m-es erdő** · `m7-02b-big-forest-spike` ([ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md); az ADR-0088 csempés 2 × 2 m-es M7-02b-je ebbe olvad)
+  - Mérőjelenet 20 × 20 m-en: régiók, az 5 mm-es rács csak a betöltött régiókban, másutt durva rács (útkeresés, látás, nedvesség); három részletességi szint; képkockaidő, GPU, memória és mentésméret mindkét háttérrel. Eldönti a régiók méretét, a durva rács lépését és a mentés formáját; ha a keret nem tartható, a méret csökken, nem a részletesség.
+  - Kipróbálás: `/?spike=garden&size=2000`, kihúzod a kamerát, és visszajelzed a kijelző számait.
+- [ ] **M7-02c A nagy erdő régiókkal és részletességi szintekkel** · `m7-02c-forest-detail`
+  - A játék talaja 20 × 20 m, a régi kert és a 2 × 2 m-es erdő a közepén. Felfedezetlen: egyszerű erdő sötét fátyol alatt; most látott: teljes részlet, fű, élelem, rovarok; régen látott: vékony fátyol, közepes részlet fű nélkül. A felderítők kijutnak az erdőbe (az M7-02a-ban a járőrút még a régi, [ADR-0089](adr/0089-a-nagy-erdo-a-modellben.md)). A felületen „kert” helyett mindenhol „erdő” (az időszavakban is), egy rövid hír mutatja be a régi játékosoknak (migráció, golden save).
+  - Kipróbálás: az új játék erdeje sötét, a felderítők útján részletes lesz, és ahonnan elmentek, idővel vékony fátyol ül vissza; gyengébb gépen is kb. 60 fps.
+- [ ] **M7-02d Pásztázás és minitérkép** · `m7-02d-pan-minimap`
+  - A kamera egérhúzással, WASD-vel és nyilakkal csúszik az egész erdő fölött; áttekintő minitérkép a sarokban a felfedezett részekkel, a kolóniával és a csapatokkal, kattintásra odaugrik.
+  - Kipróbálás: a minitérképen a távoli felderítőre kattintasz, és a kamera odaugrik; WASD-vel visszacsúszol a bolyhoz.
 - [ ] **M7-03 Erdei modellek I** · `m7-03-forest-models`
   - Blender-receptek: nagy törzsek gyökérzettel, kis fák és csemeték, bokrok, rönkök, avar és tobozok a fák tövében. A szél mozgatja a lombot.
   - Kipróbálás: a helyettesítők helyén a végleges modellek állnak, és a mérés keretben marad.
@@ -840,7 +858,7 @@ Egy hangyát magad irányítasz, a nagy kertben, az építmények között.
 
 ## M10 – Mélység
 
-Az apró rendszerek és finomítások: a tél részletei, csapatvezetők, tetűfarmok, fejlesztési ágak, küldetések, a királynő elvesztése, a dátumfüggő kezdés és a Hangyaév. Minden lépés elején rögzítjük, mi történik télen.
+Az apró rendszerek és finomítások: a tél részletei, csapatvezetők, tetűfarmok, küldetések, a királynő elvesztése, a dátumfüggő kezdés és a Hangyaév. Minden lépés elején rögzítjük, mi történik télen.
 
 - [ ] **M10-01 Tetűtojások a fészekben** · `m10-01-aphid-eggs` (korábban M4-02c)
   - Ősszel a fejők behordják a levéltetvek tojásait a fészekbe, egy kamrába (valósághű viselkedés a *Lasius niger*-nél), télen ott gondozzák őket, tavasszal kihordják, és a növényre teszik a kikelő tetveket.
@@ -860,9 +878,7 @@ Az apró rendszerek és finomítások: a tél részletei, csapatvezetők, tetűf
   - Több növény, több telep (az M2-08b áthordásával), mindegyik saját istállóval és őrhellyel; a telepek adatlapja és hozama.
   - Tetűfajok és „fejés vagy evés” ([ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md)): telepenként más tetűfaj, más mézharmat-hozammal (a Lasius niger a melezitózban gazdagot kedveli, Fischer és mtsai., 2001); telepenként kapcsoló dönti el, hogy fejik, vagy fehérjéért megeszik a tetveket (bő cukor mellett többet esznek belőlük, Offenberg, 2001). A forrásokat és a számokat a lépés elején rögzítjük.
   - Kipróbálás: három telepet tartasz fenn, és a cukor már nem szűk.
-- [ ] **M10-06 Fejlesztési ágak** · `m10-06-upgrade-tree` (korábban MS-21)
-  - 15–20 valósághű fejlesztés négy ágban (gazdaság, védelem, vadászat, fészek); egy ágban haladva a többi drágul. A lista és a források a lépés elején; ha a tartalom túl sok, kettébontjuk.
-  - Kipróbálás: két játékban két különböző ágat építesz ki.
+- Az M10-06 Fejlesztési ágak az M5-04 és az M5-05 lett ([ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md)).
 - [ ] **M10-07 Küldetések** · `m10-07-missions` (korábban MS-22)
   - Egyszerre 2–3 nyitott cél a terepnaplóban, Többlettel vagy megnyíló fejlesztéssel jutalmazva; a sor az alapítástól a nászrepülésig vezet. A megfigyelések megmaradnak mellette.
   - Kipróbálás: teljesítesz egy küldetést, és megnyílik egy fejlesztés.

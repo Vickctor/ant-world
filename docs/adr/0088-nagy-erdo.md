@@ -1,6 +1,6 @@
 # ADR-0088: A nagy erdő: 2 × 2 m, a régi kert tisztás a közepén, csempénként betöltve
 
-- **Állapot:** Elfogadva
+- **Állapot:** Elfogadva; a 2 × 2 m-es csempés M7-02b-t felülírja: [ADR-0090](0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md)
 - **Dátum:** 2026-12-18
 - **Lépés:** M7-01 (mérés); az M7 mérföldkövet átírja, és az M7-01 – M7-05-öt az M5-03 elé hozza (kiegészíti az [ADR-0083](0083-hullamok-elobb-latvany-es-jatekelmeny.md) sorrendjét)
 
