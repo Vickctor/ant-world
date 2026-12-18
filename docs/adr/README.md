@@ -88,6 +88,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0082](0082-akciok-lap-es-esemenyoszlop.md) | Akciók lap és eseményoszlop: a jobb alsó gombok egy negyedik alsó lapra kerülnek három témacsoportban (veszély, őrség és utak, osztagok), az élő kártyák a jobb felső sarokba egysoros, kinyitható csíkként, a kiválasztott lap alá; kijelöléskor a lap becsukódik, veszélynél pötty a fülön | Elfogadva |
 | [0083](0083-hullamok-elobb-latvany-es-jatekelmeny.md) | Hullámok: előbb a látvány és a játékélmény (M5 élő kert, M6 nászrepülés, M7 nagyobb világ, M8 építkezés, M9 hangya-mód), utána a mélység (M10) és a lezárás (M11); új mérföldkövek és lépésszámok, az MVP utániak M12–M16 | Elfogadva |
 | [0084](0084-hang-kodbol.md) | Hang kódból: Web Audio szintézis fájlok nélkül; ritka, nyugodt dallamok; a kert hangja az időjárás, a napszak, a nézet és a kamera szerint; veszély- és sikerhang ritkítva; zene és effektek külön csúszkán, némítás a HUD-on; az első kattintásra szól | Elfogadva |
+| [0085](0085-finom-visszajelzesek.md) | Finom visszajelzések: csepp fejéskor, villanás kikeléskor, porfelhő a kész kamránál, felragyogó út, csillanás a talált élelemnél, bélyegnyomás a naplóban; új hang nélkül; „Kevesebb mozgás” kapcsoló | Elfogadva |
 
 ## Sablon
 

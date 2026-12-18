@@ -152,3 +152,8 @@ button.empty:hover,
     animation: none;
   }
 }
+
+/* The player asked for fewer moving things (M5-02). */
+:global(html[data-motion="calm"]) .stamping {
+  animation: none;
+}

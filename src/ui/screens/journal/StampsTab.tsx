@@ -45,6 +45,7 @@ export function StampsTab({ stamps, onSee }: StampsTabProps) {
                 value={stamp.value}
                 earned={stamp.earned !== null}
                 fresh={fresh.has(stamp.id)}
+                stamping={fresh.has(stamp.id)}
                 selected={stamp.id === chosen}
                 onSelect={() => setChosen(stamp.id === chosen ? null : stamp.id)}
               />

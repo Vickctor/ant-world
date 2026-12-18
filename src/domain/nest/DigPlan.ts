@@ -111,7 +111,12 @@ export class DigPlan implements DigSite {
       if (this.#left > 0) break;
       this.#digging.remove(mark.id);
       if (mark.purpose !== null) this.#zones?.addChamber(mark.purpose, mark);
-      events?.emit({ type: 'DigMarkDone', purpose: mark.purpose });
+      events?.emit({
+        type: 'DigMarkDone',
+        purpose: mark.purpose,
+        x: (mark.x0 + mark.x1) / 2,
+        y: (mark.y0 + mark.y1) / 2,
+      });
       done++;
     }
     return done;

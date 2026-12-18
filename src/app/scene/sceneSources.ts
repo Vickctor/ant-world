@@ -13,6 +13,7 @@ import type {
 import type { SeasonInfo } from '@application/seasonInfo';
 import type { PostInfo } from '@application/squadsInfo';
 import type { Zone } from '@domain/world/Zone';
+import type { FeedbackFeed } from './FeedbackFeed';
 import type { SquadsShown } from './GardenLayer';
 
 /**
@@ -46,4 +47,6 @@ export interface ClimateSources {
   readonly season?: () => SeasonInfo | null;
   /** The nest's zones by id (M3-02): a dug brood chamber gets its piles of young. */
   readonly zones?: readonly Zone[];
+  /** The events that get a small light (M5-02); without it the scene shows none. */
+  readonly feedback?: FeedbackFeed;
 }

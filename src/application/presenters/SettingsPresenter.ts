@@ -18,6 +18,8 @@ export interface SettingsViewModel {
   readonly music: number;
   readonly effects: number;
   readonly muted: boolean;
+  /** Fewer moving things (M5-02). */
+  readonly calmMotion: boolean;
   /** The colony's name (empty: it has none) and its mode, set for its whole life (M2-03). */
   readonly colonyName: string;
   readonly difficulty: DifficultyId;
@@ -48,6 +50,7 @@ export class SettingsPresenter extends Presenter<SettingsViewModel> {
       notes: controller.notesOn,
       crewUnit: controller.crewUnit,
       ...controller.volumes,
+      calmMotion: controller.calmMotion,
       colonyName: game.colonyName,
       difficulty: game.difficulty,
     };

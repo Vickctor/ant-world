@@ -64,6 +64,13 @@ export function SettingsMenu(props: SettingsMenuProps) {
             hint={t('settings.notesHint')}
             testId="settings-notes"
           />
+          <ToggleRow
+            checked={vm.calmMotion}
+            onChange={(on) => controller.setCalmMotion(on)}
+            label={t('settings.calmMotion')}
+            hint={t('settings.calmMotionHint')}
+            testId="settings-calm-motion"
+          />
           <CrewUnitRow vm={vm} controller={controller} />
           <SoundRows vm={vm} controller={controller} />
           <Quality vm={vm} controller={controller} onReload={onReload} />

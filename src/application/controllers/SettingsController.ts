@@ -68,6 +68,17 @@ export class SettingsController {
     this.#store?.save(this.#settings);
   }
 
+  /** Fewer moving things (M5-02); at once, kept on the device. */
+  get calmMotion(): boolean {
+    return this.#settings.calmMotion;
+  }
+
+  setCalmMotion(calmMotion: boolean): void {
+    if (calmMotion === this.#settings.calmMotion) return;
+    this.#settings = { ...this.#settings, calmMotion };
+    this.#store?.save(this.#settings);
+  }
+
   setQuality(quality: QualityTier): void {
     if (quality === this.#settings.quality) return;
     this.#settings = { ...this.#settings, quality };

@@ -1,6 +1,7 @@
 import { DIRECTIVES_BALANCE } from '@content/balance/directives';
 import type { RenderBackend } from '@view3d/gfx/RendererFactory';
 import type { GameContainer } from './GameContainer';
+import { FeedbackFeed } from './scene/FeedbackFeed';
 import { GameView } from './scene/GameView';
 
 /** Asked a few times a second by the 3D view: one object, so the frame path allocates nothing. */
@@ -54,6 +55,12 @@ export function gameView(game: GameContainer, backend: RenderBackend): GameView 
     mound: () => game.port.query(MOUND_QUERY),
     entrance: () => game.port.query(ENTRANCE_QUERY),
     zones: game.world.zones,
+    feedback: new FeedbackFeed({
+      on: (type, handler) => game.port.on(type, handler),
+      food: () => game.port.query(FOOD_QUERY),
+      trails: () => game.port.query(TRAILS_QUERY),
+      calm: () => game.settings.calmMotion,
+    }),
     chambers: game.chamber.controller,
     plants: game.plant.controller,
     markRadiusMm: DIRECTIVES_BALANCE.marks.defaultRadiusMm,

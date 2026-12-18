@@ -16,7 +16,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 
 ## Hol tartunk
 
-**74 lépés kész a 104-ből, 30 van hátra az MVP-ig.** A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
+**75 lépés kész a 104-ből, 29 van hátra az MVP-ig.** A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
 
 | Mérföldkő | Kész | Hátra | Állapot |
 | --- | --- | --- | --- |
@@ -26,7 +26,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 | [M3 Ásó kolónia](#m3--ásó-kolónia) | 9 | 0 | kész |
 | [MS Stratégia](#ms--stratégia) | 16 | 0 | lezárva; a többi lépése az M5–M11-be került |
 | [M4 Évszakok és alapítás](#m4--évszakok-és-alapítás) | 4 | 0 | lezárva; a többi lépése az M10–M11-be került |
-| [M5 Élő kert](#m5--élő-kert) | 1 | 2 | **folyamatban** |
+| [M5 Élő kert](#m5--élő-kert) | 2 | 1 | **folyamatban** |
 | [M6 A nászrepülés](#m6--a-nászrepülés) | 0 | 2 | |
 | [M7 Nagyobb világ](#m7--nagyobb-világ) | 0 | 5 | |
 | [M8 Építkezés](#m8--építkezés) | 0 | 4 | |
@@ -748,9 +748,11 @@ A hullám-átrendezés ([ADR-0083](adr/0083-hullamok-elobb-latvany-es-jatekelmen
   - Kipróbálás: az első kattintás után szól a kert; esőben kopog, éjjel tücskök ciripelnek, a fészekben minden tompa; pár perc múlva egy nyugodt dallam szól; a hangerő állítható, a HUD-on némítható.
   - A tulajdonos döntései (2026-12-17): minden hang kódból, fájl nélkül; ritka, nyugodt dallamok; a kert hangja az időjárás, a napszak, a nézet és a kamera közelsége szerint; két csúszka a beállításokban és némítás a HUD-on; eseményhang csak veszélyre és sikerre; alapból bekapcsolva, az első kattintásra szól; gyorsításkor ritkítva.
   - **Eredmény** ([ADR-0084](adr/0084-hang-kodbol.md)): `AudioPort`; `AudioDirector`, `ambienceMix`, `MelodyWriter` (`application/audio`); `WebAudioService`, `AmbienceSynth`, `voices`, `noise` (`infrastructure/audio`); `AUDIO_BALANCE`; `CameraRig.closeness` és `SceneViews.closeness`; `DeviceSettings.music`, `effects`, `muted`; `SoundRows` és `MuteButton`. A `CREDITS.md` nem kellett, mert nincs külső hangforrás.
-- [ ] **M5-02 Visszajelzések** · `m5-02-feedback` (korábban M5-01b)
+- [x] **M5-02 Visszajelzések** · `m5-02-feedback` (korábban M5-01b)
   - Mikroanimációk és hozzájuk tartozó hangok: csillogó mézharmatcsepp fejéskor, finom villanás kikeléskor, porfelhő a kész kamránál, felragyogó feromonút lerakáskor, bélyegnyomás a naplóban. Minden fontos hangnak vizuális párja van.
   - Kipróbálás: megjelölsz egy kamrát, és amikor elkészül, porfelhő és hang jelzi; egy fejő hangyánál megcsillan a csepp.
+  - A tulajdonos döntései (2026-12-18): mind a hét (csepp, villanás, porfelhő, felragyogó út, bélyegnyomás, csillanás a talált élelemnél, „Kevesebb mozgás” kapcsoló); új hang nincs, az M5-01 siker- és veszélyhangja marad; finom erősség.
+  - **Eredmény** ([ADR-0085](adr/0085-finom-visszajelzesek.md)): `SparkleView` és `sparkLook` (`view3d/fx`); `FeedbackFeed`, `FeedbackFx` és `feedbackPlaces` (`app/scene`); a `DigMarkDone` a jelölés közepével; bélyegnyomás a napló új bélyegein; `DeviceSettings.calmMotion` és `MotionMark`.
 - [ ] **M5-03 Nagy események** · `m5-03-events` (korábban MS-23)
   - Ritka, nagy tétű kerti események közös kerete: előjel, lassítás 1×-re, döntés, következmény a krónikában. Az első kettő: felhőszakadás (elönti a bejáratot) és nagy lakoma (lehullott gyümölcs, amire a pók is jön).
   - Kert-mesélő ([ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md)): a rossz események esélye az évszakhoz, a nehézséghez és a kolónia állapotához igazodik; gyenge kolóniára nem jön kettő egyszerre, és közöttük szünet van. Gyerekmódban soha nem jön két rossz esemény egymás után (teszt).

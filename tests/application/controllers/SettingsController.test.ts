@@ -5,7 +5,7 @@ import type { DayInfo, Query, SimulationPort } from '@application/SimulationPort
 import type { Command } from '@domain/sim/Command';
 import { describe, expect, it } from 'vitest';
 
-const SOUND = { music: 0.6, effects: 0.7, muted: false } as const;
+const SOUND = { music: 0.6, effects: 0.7, muted: false, calmMotion: false } as const;
 
 /** The colony's name and mode, shown with the settings (M2-03). */
 const GAME = { colonyName: 'Mohavár', difficulty: 'kid' };
@@ -129,5 +129,17 @@ describe('SettingsController', () => {
       effects: 0.2,
       muted: true,
     });
+  });
+
+  it('keeps the wish for fewer moving things on the device (M5-02)', () => {
+    const { fake } = port({ follow: true });
+    const store = new MemoryStore({ quality: 'medium', notes: true, crewUnit: 'count', ...SOUND });
+    const controller = new SettingsController(fake, store);
+    controller.setCalmMotion(false);
+    expect(store.saved).toEqual([]);
+    controller.setCalmMotion(true);
+    expect(controller.calmMotion).toBe(true);
+    expect(store.saved.at(-1)).toMatchObject({ calmMotion: true });
+    expect(new SettingsPresenter(fake, controller).getSnapshot().calmMotion).toBe(true);
   });
 });

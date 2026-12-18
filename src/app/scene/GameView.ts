@@ -45,6 +45,7 @@ import { type RenderBackend, RendererFactory } from '@view3d/gfx/RendererFactory
 import type { WebGPURenderer } from '@view3d/gfx/three';
 import { type DragTool, firstTool } from './CameraInput';
 import { DigPointer } from './DigPointer';
+import type { FeedbackFeed } from './FeedbackFeed';
 import { FoePointer } from './FoePointer';
 import { GameScene, type PreySources } from './GameScene';
 import { PlantPointer } from './PlantPointer';
@@ -106,6 +107,8 @@ export interface GameViewInput {
   readonly entrance?: () => EntranceInfo | null;
   /** The nest's zones by id, the same array as chambers are dug (M3-02). */
   readonly zones?: readonly Zone[];
+  /** The events that get a small light (M5-02). */
+  readonly feedback?: FeedbackFeed;
   /** A click on a nest chamber opens its card (M3-02c). */
   readonly chambers?: ChamberController;
   /** A click on a garden plant opens its card (M4-02b). */
@@ -219,6 +222,7 @@ export class GameView {
         mound: this.#input.mound,
         sight: this.#input.sight,
         zones: this.#input.zones,
+        feedback: this.#input.feedback,
         squads: () => this.#squadsShown(),
         trails: this.#input.trails,
         posts: this.#input.posts,

@@ -223,6 +223,7 @@ hangyavilag/
                             fajtánként egy friss és egy romlott háló), GardenPropsView
                             (a mérőjelenet kellékei), MarkerView (a jelölések, M1-08), TrailView (a feromonutak, MS-06), PlantView, WeatherView,
                             MiddenView (a szemétdomb, M1-10), SeasonTint
+      fx/                   SparkleView (a visszajelzések fénygyöngyei), sparkLook (M5-02, ADR-0085)
       crowd/                antRig (csontszerződés), antColors (színtábla), placeholderAnt, syntheticClips,
                             AntCrowdView, SnapshotCrowdWriter (pillanatkép → példányok, kasztonkénti méret,
                             szintenként), CrowdLod (látógúla és részletességi szint hiszterézissel, M1-11),
@@ -275,7 +276,8 @@ hangyavilag/
                             GameScene (kert, szelet, váltás), GardenLayer, SliceLayer, SceneLight (fény, köd,
                             háttér), broodLayout, SelectionView (kijelölés, gyűrű, követő kamera),
                             GameCanvas (React-gazda), CameraInput (egér, a mérőjelenet és a nézegető is ezt
-                            használja), gardenDecor, grassPlacement
+                            használja), gardenDecor, grassPlacement, FeedbackFeed, FeedbackFx és
+                            feedbackPlaces (a visszajelzések: események → fények, M5-02)
       debug/                DebugPanel (időfolyam, órák, teljesítmény, állapot, mentés; csoportonként egy fájl),
                             saveBench (teljes méretű mentés mérése)
       viewer/               asset-nézegető (`/?viewer=props`): ViewerSession, ViewerPresenter, ViewerHost,
@@ -1258,6 +1260,8 @@ interface MeshResult { key: ChunkId; version: number; positions: Float32Array; n
   - A kert hangját (`ambienceMix`) a `Weather`, a `Day` és a `Season` válaszaiból, a nézetből és a kamera közelségéből (`SceneViews.closeness`) állítja.
   - Pár percenként egy `MelodyWriter` dallamot játszik.
   - A zene és az effektek hangereje külön állítható, a némítás mindkettőt elnémítja; a gép beállításai között maradnak.
+- **Visszajelzések** (M5-02, [ADR-0085](adr/0085-finom-visszajelzesek.md)): a `FeedbackFeed` a portról hallgatja a kikelést, a talált élelmet, a kész kamrát és a lerakott utat, és helyükkel együtt sorba teszi őket. A `FeedbackFx` képkockánként a `SparkleView` fénygyöngyeivel jeleníti meg őket, a fejő hangyák fölé pedig a pillanatképből tesz cseppet.
+  - A „Kevesebb mozgás” beállítás (`calmMotion`) kioltja a fényeket, és a `data-motion="calm"` jellel a stíluslapok animációit is.
 - **Bemenet:** a nézet és a vezérlők nem billentyűket, hanem játékműveleteket ismernek (`Pan`, `Zoom`, `Orbit`, `Tilt`, `Select`, `Mark`, `SwitchView`…). Az `InputMapper` fordítja a forrásokat műveletekké; az MVP-ben `KeyboardMouseSource` van, később `GamepadSource` és `PointClickSource` jön. A kiosztás konfigurációs fájlban él.
 - **Assetek:** az `AssetLoader` Three.js-objektumokat ad vissza, ezért interfészestül a `view3d/assets` alatt él (megvalósítás: `GltfAssetLoader`, `PlaceholderFactory`). A lexikon és a szöveges tartalom JSON-jaihoz egy `ContentRepository` port tartozik (`application/ports`), megvalósítása az `infrastructure/content` alatt van. Hiányzó modellnél a betöltő helyettesítő formát ad, így a kód soha nem vár a grafikára. Részletek: [ASSETS.md](ASSETS.md).
 

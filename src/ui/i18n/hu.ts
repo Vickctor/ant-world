@@ -140,6 +140,9 @@ export const hu = {
     },
     crewUnitHint:
       'Nyilakkal hangyánként osztasz be, csúszkával a kolónia százalékában. Mindkettő csak a szabad hangyákból vesz el. Ehhez a géphez tartozik.',
+    calmMotion: 'Kevesebb mozgás',
+    calmMotionHint:
+      'Elmaradnak az apró visszajelzések: a csillanó mézharmatcsepp, a villanás kikeléskor, a porfelhő, a felragyogó út és a bélyegnyomás. Ehhez a géphez tartozik.',
     sound: 'Hang',
     music: 'Zene',
     effects: 'Kert és jelzések',
