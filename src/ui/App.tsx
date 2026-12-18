@@ -26,6 +26,7 @@ import type { ViewViewModel } from '@application/presenters/ViewPresenter';
 import type { SavesController } from '@application/saves/SavesController';
 import type { NoteOption } from '@domain/notes/NoteOption';
 import { type ReactNode, useCallback, useState } from 'react';
+import { MotionMark } from './components/MotionMark';
 import { useKey } from './hooks/useKey';
 import { useViewModel } from './hooks/useViewModel';
 import { AntCard } from './screens/AntCard';
@@ -171,6 +172,7 @@ export function App(props: AppProps) {
   return (
     <main className={styles.app} data-testid="app-root">
       {scene}
+      {props.settings && <MotionMark settings={props.settings.settings} />}
       <Hud
         app={props}
         book={book}

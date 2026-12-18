@@ -27,6 +27,8 @@ export interface DeviceSettings {
   readonly music: number;
   readonly effects: number;
   readonly muted: boolean;
+  /** Fewer moving things (M5-02): no sparkles, dust or stamp press. */
+  readonly calmMotion: boolean;
 }
 
 export const DEFAULT_DEVICE_SETTINGS: DeviceSettings = {
@@ -34,6 +36,7 @@ export const DEFAULT_DEVICE_SETTINGS: DeviceSettings = {
   notes: true,
   crewUnit: 'count',
   ...AUDIO_BALANCE.volumes,
+  calmMotion: false,
 };
 
 /** Where the device's settings are kept (port; the browser keeps them in its local storage). */

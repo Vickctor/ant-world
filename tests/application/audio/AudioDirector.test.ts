@@ -87,9 +87,9 @@ describe('AudioDirector (M5-01)', () => {
     emit({ type: 'FoodFound', id: 1, kind: 'seed' } as unknown as DomainEvent);
     emit({ type: 'FoodFound', id: 2, kind: 'seed' } as unknown as DomainEvent);
     clock.now = AUDIO_BALANCE.cueGapMs.success - 1;
-    emit({ type: 'DigMarkDone', purpose: null });
+    emit({ type: 'DigMarkDone', purpose: null, x: 0, y: 0 });
     clock.now = AUDIO_BALANCE.cueGapMs.success;
-    emit({ type: 'DigMarkDone', purpose: null });
+    emit({ type: 'DigMarkDone', purpose: null, x: 0, y: 0 });
     expect(audio.cues).toEqual(['success', 'success']);
     emit({ type: 'SpiderCame', id: 1 });
     expect(audio.cues.at(-1)).toBe('danger');

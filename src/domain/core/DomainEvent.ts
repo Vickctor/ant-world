@@ -113,7 +113,13 @@ export type DomainEvent =
   /** The colony's winter is over: it spreads out in the nest again (M4-02b). */
   | { readonly type: 'WinterEnded' }
   /** A place the player marked has been dug out (M3-01): a chamber's purpose, or null (M3-03). */
-  | { readonly type: 'DigMarkDone'; readonly purpose: ChamberPurpose | null }
+  | {
+      readonly type: 'DigMarkDone';
+      readonly purpose: ChamberPurpose | null;
+      /** The mark's middle on the cut face (grid voxels, x across, y up; M5-02: its dust). */
+      readonly x: number;
+      readonly y: number;
+    }
   /** A scout brought home honeydew from a plant's aphids: the colony tends them (M1-07). */
   | { readonly type: 'AphidsFound'; readonly plant: number }
   /** The last aphids of a plant died in the cold, leaving only their eggs (M4-02b). */

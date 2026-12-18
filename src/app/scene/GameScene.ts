@@ -3,6 +3,7 @@ import type { PreyController } from '@application/controllers/PreyController';
 import type { SelectionController } from '@application/controllers/SelectionController';
 import type { AphidsInfo, FoodInfo, MarksInfo } from '@application/SimulationPort';
 import type { SnapshotBuffer } from '@application/SnapshotBuffer';
+import { NEST_SLICE } from '@content/blueprints/nestSlice';
 import type { VoxelGridView } from '@domain/soil/VoxelGrid';
 import type { GardenGround } from '@domain/world/GardenGround';
 import { REGION_NEST, REGION_SURFACE } from '@domain/world/Region';
@@ -21,6 +22,7 @@ import type { LightingAim } from '@view3d/scene/LightingRig';
 import { SceneRoot } from '@view3d/scene/SceneRoot';
 import { type SceneView, ViewSwitcher } from '@view3d/scene/ViewSwitcher';
 import type { SoilChunkMesh } from '@view3d/soil/SoilView';
+import { FeedbackFx } from './FeedbackFx';
 import { GardenLayer, type GardenSources } from './GardenLayer';
 import { PreyLayer } from './PreyLayer';
 import { CROWD_LOD, regionCrowd } from './regionCrowds';
@@ -75,6 +77,8 @@ export class GameScene {
   readonly #light: SceneLight;
   readonly #garden: GardenLayer;
   readonly #slice: SliceLayer;
+  /** The small feedback lights (M5-02); null without their events. */
+  readonly #fx: FeedbackFx | null;
   readonly #climate: ClimateSources;
   /** The season's look, frost and snow (M4-01b). */
   readonly #season = new SeasonMirror();
@@ -93,6 +97,7 @@ export class GameScene {
   readonly #selection: SelectionView;
   readonly #squadRings: SquadRings;
   readonly #groundPoint = new Float32Array(2);
+  readonly #eye = new Float32Array(3);
   /** Starts due, so the first frame shows the food. */
   #foodPollS = FOOD_POLL_S;
 
@@ -132,6 +137,7 @@ export class GameScene {
     if (this.#prey) this.#garden.object.add(this.#prey.object);
     const crowds = [this.#sliceAnts, this.#sliceQueen];
     this.#slice = new SliceLayer(nest, loader, crowds, climate.zones);
+    this.#fx = feedbackFx(climate, ground, capacity, this.#garden, this.#slice);
     this.#light = new SceneLight(quality, gardenAim(ground), this.#slice.aim);
     this.root.add(this.#light.object, this.#garden.object, this.#slice.object);
     const gardenRig = gardenCameraRig(ground);
@@ -268,6 +274,7 @@ export class GameScene {
       this.#garden.update(dt, this.root.camera);
     }
     this.#light.update(dt);
+    this.#fx?.update(dt, this.#ants.current, this.root.camera.position.toArray(this.#eye));
   }
 
   dispose(): void {
@@ -280,6 +287,7 @@ export class GameScene {
     this.#prey?.dispose();
     this.#squadRings.dispose();
     this.#antColors.dispose();
+    this.#fx?.dispose();
   }
 
   /** The ants of the view in sight, drawn `antBlend` between the last two snapshots. */
@@ -361,4 +369,28 @@ function gardenCameraRig(ground: GardenGround): GardenCameraRig {
     (x, z) => ground.terrain.heightAt(x, z),
     { targetX: entrance.x * 0.5, targetZ: entrance.z * 0.5, ...GARDEN_START },
   );
+}
+
+/** The feedback lights (M5-02), in the garden's and the slice's own frames. */
+function feedbackFx(
+  climate: ClimateSources,
+  ground: GardenGround,
+  capacity: number,
+  garden: GardenLayer,
+  slice: SliceLayer,
+): FeedbackFx | null {
+  if (!climate.feedback) return null;
+  const voxelMm = NEST_SLICE.voxelMm;
+  const fx = new FeedbackFx(
+    climate.feedback,
+    {
+      heightAt: (x, z) => ground.terrain.heightAt(x, z),
+      voxelMm,
+      faceZ: NEST_SLICE.thicknessVoxels * voxelMm,
+    },
+    capacity,
+  );
+  garden.object.add(fx.garden.object);
+  slice.object.add(fx.slice.object);
+  return fx;
 }

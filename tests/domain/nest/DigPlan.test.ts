@@ -90,4 +90,17 @@ describe('DigPlan', () => {
     expect(digging.marks).toEqual([next]);
     expect(plan.leftIn(next)).toBeGreaterThan(0);
   });
+
+  it('tells of a mark dug out with its middle on the cut face (M5-02: its dust)', () => {
+    const { grid, digging, plan } = setup();
+    digging.add(6, 8, 7, 9);
+    const told: unknown[] = [];
+    const events = { emit: (event: unknown) => told.push(event) };
+    let guard = 0;
+    while (digging.first && guard++ < 100) {
+      grid.set(plan.front(0), AIR);
+      plan.retireDone(events as never);
+    }
+    expect(told).toEqual([{ type: 'DigMarkDone', purpose: null, x: 6.5, y: 8.5 }]);
+  });
 });
