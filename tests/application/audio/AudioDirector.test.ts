@@ -119,19 +119,21 @@ describe('AudioDirector (M5-01)', () => {
     expect(audio.mixes.at(-1)).toMatchObject({ rain: AUDIO_BALANCE.ambience.rain.rain, muffle: 1 });
   });
 
-  it('plays a melody soon after the sound starts, then only every few minutes', () => {
+  it('starts the music soon, then plays phrase after phrase with a short rest', () => {
+    const M = AUDIO_BALANCE.melody;
     const { audio, clock, director } = setup();
     director.refresh();
-    clock.now = AUDIO_BALANCE.melody.firstMs - 1;
+    clock.now = M.firstMs - 1;
     director.refresh();
     expect(audio.melodies).toHaveLength(0);
-    clock.now = AUDIO_BALANCE.melody.firstMs;
+    clock.now = M.firstMs;
     director.refresh();
     expect(audio.melodies).toHaveLength(1);
-    clock.now += AUDIO_BALANCE.melody.minGapMs - 1;
+    const phraseMs = M.beats * (audio.melodies[0]?.beatMs ?? 0);
+    clock.now += phraseMs + M.minRestMs - 1;
     director.refresh();
     expect(audio.melodies).toHaveLength(1);
-    clock.now += AUDIO_BALANCE.melody.maxGapMs;
+    clock.now += M.maxRestMs - M.minRestMs + 1;
     director.refresh();
     expect(audio.melodies).toHaveLength(2);
   });

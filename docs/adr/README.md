@@ -90,6 +90,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0084](0084-hang-kodbol.md) | Hang kódból: Web Audio szintézis fájlok nélkül; ritka, nyugodt dallamok; a kert hangja az időjárás, a napszak, a nézet és a kamera szerint; veszély- és sikerhang ritkítva; zene és effektek külön csúszkán, némítás a HUD-on; az első kattintásra szól | Elfogadva |
 | [0085](0085-finom-visszajelzesek.md) | Finom visszajelzések: csepp fejéskor, villanás kikeléskor, porfelhő a kész kamránál, felragyogó út, csillanás a talált élelemnél, bélyegnyomás a naplóban; új hang nélkül; „Kevesebb mozgás” kapcsoló | Elfogadva |
 | [0086](0086-hadikod.md) | Hadiköd a kertben, egyelőre vastag felhő nélkül: ahol 5 kerti perce nem jár hangya, erősebb halvány köd ül; alatta a statikus dolgok látszanak, az élelem, a rovarok, a pók és a levéltetvek nem; a vastag felhő a lassúsága miatt kimaradt | Elfogadva |
+| [0087](0087-folyamatos-halk-zene-alapzaj-nelkul.md) | Folyamatos halk zene, alapzaj nélkül: nincs szél és rovarzümmögés, a kert rövid hangjai és az eső (csak esőben) maradnak; a dallamok rövid szünetekkel követik egymást, tartott akkord csak ritkán | Elfogadva |
 
 ## Sablon
 

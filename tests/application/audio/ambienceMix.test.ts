@@ -25,20 +25,16 @@ describe('ambienceMix (M5-01)', () => {
     expect(night.crickets).toBeCloseTo(A.crickets);
   });
 
-  it('lets the crickets and the hum wait for warmth', () => {
+  it('lets the crickets wait for warmth', () => {
     const cold = ambienceMix({ ...NOON, airC: 8, nightness: 1, minuteOfDay: 0 });
     expect(cold.crickets).toBe(0);
-    expect(ambienceMix({ ...NOON, airC: A.humFromC }).hum).toBe(0);
-    expect(ambienceMix({ ...NOON, airC: A.humFullC + 5 }).hum).toBeCloseTo(A.hum);
   });
 
-  it('brings rain, hushes the birds in it, and blows harder under cloud', () => {
+  it('brings rain only while it rains, and hushes the birds in it', () => {
     const rain = ambienceMix({ ...NOON, weather: 'rain' });
     expect(rain.rain).toBeGreaterThan(0);
     expect(rain.birds).toBeCloseTo(A.birdsDay * A.wetQuiet);
-    expect(ambienceMix({ ...NOON, weather: 'overcast' }).wind).toBeGreaterThan(
-      ambienceMix(NOON).wind,
-    );
+    expect(ambienceMix({ ...NOON, weather: 'overcast' }).rain).toBe(0);
   });
 
   it('muffles everything in the nest slice and rustles with the camera close', () => {
@@ -48,7 +44,10 @@ describe('ambienceMix (M5-01)', () => {
     expect(ambienceMix({ ...NOON, closeness: 1 }).rustle).toBeCloseTo(A.rustle);
   });
 
-  it('keeps a breeze where there is no weather', () => {
-    expect(ambienceMix({ ...NOON, weather: null }).wind).toBe(A.wind.clear);
+  it('has no constant bed under the music: no wind, no hum (ADR-0087)', () => {
+    expect(Object.keys(ambienceMix(NOON)).sort()).toEqual(
+      ['birds', 'crickets', 'muffle', 'rain', 'rustle'].sort(),
+    );
+    expect(ambienceMix({ ...NOON, weather: null })).toEqual(ambienceMix(NOON));
   });
 });

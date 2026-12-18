@@ -8,13 +8,11 @@ export type AudioCue = (typeof AUDIO_CUES)[number];
  * camera; the sound engine glides to it.
  */
 export interface AmbienceMix {
-  readonly wind: number;
+  /** Rain on the leaves, only while it rains (no wind or hum bed under it: ADR-0087). */
   readonly rain: number;
   readonly birds: number;
   /** Crickets: dusk and night, warm days. */
   readonly crickets: number;
-  /** The low hum of insects in the grass on a warm day. */
-  readonly hum: number;
   /** The ants' rustling, heard with the camera close. */
   readonly rustle: number;
   /** 0 in the garden, 1 in the nest slice: everything comes through the soil. */
@@ -31,7 +29,7 @@ export interface MelodyNote {
   readonly velocity: number;
 }
 
-/** A short calm melody, played once (M5-01: a few every several minutes). */
+/** A short calm phrase; the phrases follow each other with short rests (ADR-0087). */
 export interface Melody {
   /** The tonic's frequency (Hz). */
   readonly tonicHz: number;

@@ -17,8 +17,19 @@ describe('trailRibbon', () => {
       expect(Number.isFinite(x)).toBe(true);
     }
     expect(Math.max(...index)).toBe(last);
-    // Clear at the edges, all there in the middle.
-    expect([colors[3], colors[11], colors[19]]).toEqual([0, 1, 0]);
+    // Clear at the edges, all there in the middle, away from the ends.
+    const row = Math.floor(positions.length / 15 / 2) * 5 * 4;
+    expect([colors[row + 3], colors[row + 11], colors[row + 19]]).toEqual([0, 1, 0]);
+  });
+
+  it('melts into the ground at both ends of each span', () => {
+    const { colors } = trailRibbon(LINE, 3, [[0, 1]], () => 0);
+    const middleAt = (row: number) => colors[row * 20 + 11];
+    const rows = colors.length / 20;
+    expect(middleAt(0)).toBe(0);
+    expect(middleAt(rows - 1)).toBe(0);
+    expect(middleAt(1)).toBeGreaterThan(0);
+    expect(middleAt(1)).toBeLessThan(1);
   });
 
   it('is nothing without spans', () => {
