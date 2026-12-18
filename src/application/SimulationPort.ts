@@ -1,7 +1,5 @@
 import type { AntActivity } from '@domain/agents/AntActivity';
-import type { WeatherKind } from '@domain/climate/Weather';
 import type { Caste } from '@domain/colony/Ant';
-import type { BroodStage } from '@domain/colony/Brood';
 import type { DepartureCause } from '@domain/colony/Departed';
 import type { NeedsReport } from '@domain/colony/NeedsEvaluator';
 import type { DomainEventOf, DomainEventType } from '@domain/core/DomainEvent';
@@ -9,12 +7,11 @@ import type { Unsubscribe } from '@domain/core/EventBus';
 import type { BioMs, EpochMs, SimMs } from '@domain/core/units';
 import type { DifficultyId } from '@domain/difficulty/DifficultyPolicy';
 import type { AbsenceRecord } from '@domain/journal/AbsenceRecord';
-import type { LayingFactors } from '@domain/rules/QueenLaying';
 import type { Command } from '@domain/sim/Command';
-import type { DayPhase } from '@domain/time/DayCycle';
 import type { GamePhase } from '@domain/time/GamePhase';
 import type { TimePolicy } from '@domain/time/TimePolicy';
 import type { AlarmInfo } from './alarmInfo';
+import type { BroodInfo } from './broodInfo';
 import type { ChambersInfo } from './chamberInfo';
 import type { DiggingInfo } from './diggingInfo';
 import type { EntranceInfo } from './entranceInfo';
@@ -41,6 +38,7 @@ import type { UpgradesInfo } from './queries/upgradeAnswers';
 import type { SnapshotBuffer } from './SnapshotBuffer';
 import type { SeasonInfo } from './seasonInfo';
 import type { SquadsInfo } from './squadsInfo';
+import type { DayInfo, WeatherInfo } from './weatherInfo';
 
 /** The aphid seats' layout, for the view (which may import only types from the domain). */
 export { APHID_SEAT_FLOATS } from '@domain/world/PlantStem';
@@ -154,37 +152,8 @@ export interface LossesInfo {
   readonly remembered: number;
 }
 
-/** The garden's weather (M1-09). */
-export interface WeatherInfo {
-  readonly kind: WeatherKind;
-  /** Garden time (ms) it turned to `kind`, and the garden time now. */
-  readonly since: number;
-  readonly worldMs: number;
-  /** The weather the debug panel holds, if any. */
-  readonly forced: WeatherKind | null;
-  /** The coming hours' weather, one per hour after the current one. */
-  readonly forecast: readonly WeatherKind[];
-  /** The hours of each kind since the game was made here (M2-06; not saved). */
-  readonly hoursSeen: Readonly<Record<WeatherKind, number>>;
-  /** When the current hour began, and how long an hour of weather is (ms, garden time). */
-  readonly slotStart: number;
-  readonly slotMs: number;
-  /** Whether it keeps the ants in. */
-  readonly sheltering: boolean;
-  /** The next dawn's dew (M5-02d); null without a time of day. */
-  readonly dew: DewForecast | null;
-}
-
-/** The dew the next dawn brings (M5-02d, ADR-0092), from the forecast. */
-export interface DewForecast {
-  /** When it begins to lie, and when it has dried off (epoch ms, the garden's time). */
-  readonly from: number;
-  readonly until: number;
-  /** The weather at sunrise, and the dew it leaves, 0 (none) … 1 (full). */
-  readonly kind: WeatherKind;
-  readonly strength: number;
-}
-
+export type { BroodChamberInfo, BroodCohortInfo, BroodInfo } from './broodInfo';
+export type { DayInfo, DewForecast, WeatherInfo } from './weatherInfo';
 export type { MoistureInfo };
 
 /** The colony's waste (M1-10, mg): in the nest, and on the midden. */
@@ -193,79 +162,6 @@ export interface WasteInfo {
   readonly version: number;
   readonly nestMg: number;
   readonly middenMg: number;
-}
-
-/** The garden's time of day (M1-12, ADR-0030). */
-export interface DayInfo {
-  /** The local clock's time of day, minutes since midnight (the debug hold, if any). */
-  readonly minuteOfDay: number;
-  readonly phase: DayPhase;
-  /** The sun's height (degrees; under 0 it has set) and compass bearing (from north). */
-  readonly sunElevationDeg: number;
-  readonly sunAzimuthDeg: number;
-  /** 0 by day, 1 at night. */
-  readonly nightness: number;
-  /** Today's sunrise and sunset on the local clock (minutes since midnight). */
-  readonly sunriseMin: number;
-  readonly sunsetMin: number;
-  /** How much dew lies on the grass, 0 … 1. */
-  readonly dew: number;
-  /** Whether the ants' behaviour follows the time of day (the player's setting). */
-  readonly follow: boolean;
-  /** The time of day the debug panel holds, if any. */
-  readonly overrideMin: number | null;
-  /** Share of the outside workers that go out now. */
-  readonly outsideShare: number;
-  /** The ants keep in for the midday rest (drought or heat). */
-  readonly middayRest: boolean;
-}
-
-/** One cohort of the young, as plain data (M2-01). */
-export interface BroodCohortInfo {
-  readonly stage: BroodStage;
-  readonly count: number;
-  /** How far through its stage, 0 … 1 (a larva grows with it). */
-  readonly progress: number;
-  /** The chamber it lies in (Zone.id, M2-02). */
-  readonly zone: number;
-}
-
-/** A brood chamber (M2-02): its zone, depth below the ground (mm) and soil moisture now. */
-export interface BroodChamberInfo {
-  readonly zone: number;
-  readonly depthMm: number;
-  /** 0 … 1; null without a garden. */
-  readonly moisture: number | null;
-}
-
-/** The colony's young and the queen's laying (M2-01, ADR-0031). */
-export interface BroodInfo {
-  /** Grows whenever a cohort comes, goes, grows or moves on (the view rebuilds then). */
-  readonly version: number;
-  readonly eggs: number;
-  readonly larvae: number;
-  readonly pupae: number;
-  /** Oldest first. */
-  readonly cohorts: readonly BroodCohortInfo[];
-  /** The laying of the last economy step and what it is made of. */
-  readonly laying: Readonly<LayingFactors>;
-  /** The brood chamber's warmth (relative to the reference) and the larvae's share of food. */
-  readonly warmth: number;
-  readonly fed: number;
-  /**
-   * The colony's adults now, and how many of them its nest has room for (M2-07, M3-02c); the
-   * room is 0 where the young have no rules (the measurement scene).
-   */
-  readonly ants: number;
-  readonly room: number;
-  /** Nurses at work and those wanted, and how well they keep up, 0 … 1 (M2-02). */
-  readonly nurses: number;
-  readonly nursesWanted: number;
-  readonly care: number;
-  /** The chamber each stage belongs in (Zone.id), −1 before the colony chose. */
-  readonly sites: Readonly<Record<BroodStage, number>>;
-  /** The brood chambers, shallowest first. */
-  readonly chambers: readonly BroodChamberInfo[];
 }
 
 /** Serializable read requests, so the simulation can later move to a worker unchanged. */
