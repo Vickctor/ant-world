@@ -1,25 +1,35 @@
-import { UPGRADE_AREAS, type UpgradeArea, type UpgradeId } from '@domain/projects/Upgrade';
+import { UPGRADE_BRANCHES, type UpgradeBranch, type UpgradeId } from '@domain/projects/Upgrade';
+import type { Season } from '@domain/time/Season';
 import type { UpgradeInfo, UpgradesInfo } from '../queries/upgradeAnswers';
 import type { SimulationPort } from '../SimulationPort';
 import { Presenter } from './Presenter';
 
-/** One area of the upgrades panel, with its upgrades (some areas fill in later steps). */
-export interface UpgradeAreaRow {
-  readonly area: UpgradeArea;
-  readonly items: readonly UpgradeInfo[];
+/** One upgrade in its branch's column: how deep in the tree it sits, and whether it is paid. */
+export interface UpgradeNode extends UpgradeInfo {
+  readonly depth: number;
+  /** Whether the points are there for its next level. */
+  readonly affordable: boolean;
+}
+
+/** One branch of the tree, parents before their children (M5-04, ADR-0094). */
+export interface UpgradeColumn {
+  readonly branch: UpgradeBranch;
+  readonly nodes: readonly UpgradeNode[];
 }
 
 export interface UpgradesViewModel {
-  /** False without a colony: the panel stays away. */
+  /** False without a colony: the sheet stays away. */
   readonly ready: boolean;
   readonly surplusSugarMg: number;
   readonly surplusProteinMg: number;
   readonly building: UpgradeId | null;
-  /** The missions' points (MS-22a), and whether one can go into the upgrade under way. */
+  /** The upgrade points to spend (M5-04: the levels' price). */
   readonly points: number;
-  readonly canSpend: boolean;
-  /** The four areas, in the panel's order. */
-  readonly areas: readonly UpgradeAreaRow[];
+  /** What the gates read now: the workers and the season. */
+  readonly workers: number;
+  readonly season: Season | null;
+  /** The five branches, in the sheet's order. */
+  readonly columns: readonly UpgradeColumn[];
 }
 
 const NONE: UpgradesViewModel = {
@@ -28,13 +38,15 @@ const NONE: UpgradesViewModel = {
   surplusProteinMg: 0,
   building: null,
   points: 0,
-  canSpend: false,
-  areas: [],
+  workers: 0,
+  season: null,
+  columns: [],
 };
 
 /**
- * The upgrades panel (M2-08, ADR-0049): the surplus („Többlet”) and the upgrades by area, each
- * locked, open, waiting, being made or made. Starting one sends `StartProject`.
+ * The upgrades sheet (M2-08, ADR-0049; the tree M5-04, ADR-0094): the surplus („Többlet”), the
+ * points and the five branches, each upgrade locked, open, waiting, being made or made, with
+ * its levels. Beginning a level sends `StartProject`.
  */
 export class UpgradesPresenter extends Presenter<UpgradesViewModel> {
   readonly #port: SimulationPort;
@@ -45,34 +57,40 @@ export class UpgradesPresenter extends Presenter<UpgradesViewModel> {
     this.#port = port;
   }
 
-  /** The colony begins making upgrade `id`. */
+  /** The colony begins the next level of upgrade `id`. */
   start(id: UpgradeId): void {
     this.#port.send({ type: 'StartProject', upgrade: id });
-  }
-
-  /** Puts a mission's point into the upgrade under way. */
-  spend(): void {
-    this.#port.send({ type: 'SpendPoint' });
   }
 
   protected compute(previous: UpgradesViewModel): UpgradesViewModel {
     const info = this.#port.query({ type: 'Upgrades' });
     if (!info) return NONE;
-    const points = this.#port.query({ type: 'Missions' })?.points ?? 0;
-    if (info === this.#info && points === previous.points) return previous;
+    if (info === this.#info) return previous;
     this.#info = info;
-    const building = info.items.find(({ state }) => state === 'building');
     return {
       ready: true,
       surplusSugarMg: info.surplusSugarMg,
       surplusProteinMg: info.surplusProteinMg,
       building: info.building,
-      points,
-      canSpend: points > 0 && building?.by === 'surplus',
-      areas: UPGRADE_AREAS.map((area) => ({
-        area,
-        items: info.items.filter((item) => item.area === area),
-      })),
+      points: info.points,
+      workers: info.workers,
+      season: info.season,
+      columns: UPGRADE_BRANCHES.map((branch) => ({ branch, nodes: column(info, branch) })),
     };
   }
+}
+
+/** Branch `branch`'s upgrades, each after its parent, its children in the content's order. */
+function column(info: UpgradesInfo, branch: UpgradeBranch): UpgradeNode[] {
+  const items = info.items.filter((item) => item.branch === branch);
+  const out: UpgradeNode[] = [];
+  const visit = (parent: UpgradeId | null, depth: number) => {
+    for (const item of items) {
+      if (item.parent !== parent) continue;
+      out.push({ ...item, depth, affordable: info.points >= item.next.points });
+      visit(item.id, depth + 1);
+    }
+  };
+  visit(null, 0);
+  return out;
 }

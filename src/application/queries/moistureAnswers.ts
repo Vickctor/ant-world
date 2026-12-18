@@ -1,4 +1,5 @@
 import type { MoistureRules } from '@domain/climate/MoistureRules';
+import { broodDryingFactor } from '@domain/projects/upgradeEffects';
 import type { Simulation } from '@domain/sim/Simulation';
 import type { MoistureInfo } from './MoistureInfo';
 
@@ -27,7 +28,12 @@ export class MoistureAnswers {
     const colony = this.#simulation.colony;
     if (!moisture || !parts) return null;
     return colony
-      ? parts.rules.nursery(moisture, colony.brood, colony.queen?.chamber ?? 0)
+      ? parts.rules.nursery(
+          moisture,
+          colony.brood,
+          colony.queen?.chamber ?? 0,
+          broodDryingFactor(colony.projects),
+        )
       : parts.rules.chamber(moisture, 'brood');
   }
 

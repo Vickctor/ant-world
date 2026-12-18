@@ -156,7 +156,6 @@ function workBalance() {
     efficiency: AWAY_BALANCE.efficiency,
     tendStandShare: AWAY_BALANCE.tendStandShare,
     carryAphidShare: AWAY_BALANCE.carryAphidShare,
-    cropMg: LABOR_BALANCE.carry.cropMg,
     cropFullShare: LABOR_BALANCE.tend.fullShare,
     cleanLoadMg: LABOR_BALANCE.clean.loadMg,
     tendRoundMs: LABOR_BALANCE.tend.roundMs,

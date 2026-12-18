@@ -1,6 +1,5 @@
 import { APHID_BALANCE } from '@content/balance/aphids';
 import { CHRONICLE_BALANCE } from '@content/balance/chronicle';
-import { COLD_BALANCE } from '@content/balance/cold';
 import { COLONY_LIMITS, STARTING_BROOD, STARTING_COLONY } from '@content/balance/colony';
 import { DAY_BALANCE } from '@content/balance/day';
 import { DEFAULT_DIFFICULTY, DIFFICULTIES } from '@content/balance/difficulty';
@@ -18,11 +17,11 @@ import { ANT_NAMES_HU } from '@content/names/antNames';
 import { OBSERVATION_BALANCE } from '@content/observations/observationBook';
 import { SOIL_MATERIALS } from '@content/soil/soilMaterials';
 import { LASIUS_NIGER } from '@content/species/lasiusNiger';
-import { ChamberWarmth } from '@domain/climate/ChamberWarmth';
+import type { ChamberWarmth } from '@domain/climate/ChamberWarmth';
 import { MoistureRules, moistureLayout } from '@domain/climate/MoistureRules';
 import { Weather } from '@domain/climate/Weather';
 import { WeatherChain } from '@domain/climate/WeatherChain';
-import { WinterQuarters } from '@domain/climate/WinterQuarters';
+import type { WinterQuarters } from '@domain/climate/WinterQuarters';
 import type { Colony } from '@domain/colony/Colony';
 import { NameGenerator } from '@domain/colony/NameGenerator';
 import { NeedsEvaluator } from '@domain/colony/NeedsEvaluator';
@@ -34,7 +33,7 @@ import { mg } from '@domain/core/units';
 import { DifficultyPolicy } from '@domain/difficulty/DifficultyPolicy';
 import { Guards, NO_GUARD } from '@domain/guard/Guards';
 import { Chronicle } from '@domain/journal/Chronicle';
-import { WeatherPace } from '@domain/labor/WeatherPace';
+import type { WeatherPace } from '@domain/labor/WeatherPace';
 import { WorkShares } from '@domain/labor/WorkShares';
 import { MissionLog, NO_MISSIONS } from '@domain/missions/MissionLog';
 import { NestDigging, NO_DIGGING } from '@domain/nest/NestDigging';
@@ -42,6 +41,7 @@ import { type NestStart, startBlueprint } from '@domain/nest/NestStart';
 import { TemporaryDirectives } from '@domain/notes/TemporaryDirectives';
 import { MilestoneTracker } from '@domain/progress/MilestoneTracker';
 import { ObservationLog } from '@domain/progress/ObservationLog';
+import { roomFactor } from '@domain/projects/upgradeEffects';
 import { hydrate } from '@domain/sim/hydrate';
 import type { SaveGame } from '@domain/sim/SaveGame';
 import type { SimState } from '@domain/sim/SimState';
@@ -65,6 +65,7 @@ import { SurfaceFood } from '@domain/world/SurfaceFood';
 import { SurfaceRaise } from '@domain/world/SurfaceRaise';
 import { broodZone, nestZones, type Zone } from '@domain/world/Zone';
 import type { GameOptions } from './gameOptions';
+import { nestWarmth } from './nestWarmth';
 import { type ChamberRooms, chamberRooms, followMoisture } from './zoneFollowers';
 
 /**
@@ -129,11 +130,10 @@ export function restoreWorld(options: GameOptions, setting: WorldSetting = {}): 
   const blueprint = startBlueprint(loaded.config.nest);
   const nestZoneList = loaded.zones ?? new NestZones(nestZones(blueprint), []);
   const zones = nestZoneList.list;
-  const rooms = chamberRooms(zones);
   // A game saved before M1-01 has no nest yet, before M1-02 no colony: it gets the starting
   // ones (ADR-0019, ADR-0020).
   const nest = loaded.nest ?? buildNestGrid(blueprint, materials);
-  const colony = loaded.colony ?? newColony(loaded, zones, species, options, rooms.store);
+  const { rooms, colony } = colonyAndRooms(loaded, zones, species, options);
   // …and before M1-04 no stores: the colony gets the starting reserve (ADR-0022).
   if (resume?.game.world.colony?.stores === null) {
     stockReserve(colony, species, STARTING_COLONY.reserveBioDays);
@@ -165,7 +165,7 @@ export function restoreWorld(options: GameOptions, setting: WorldSetting = {}): 
     ...garden,
     ...{ nest, colony, materials, species, zones, ground, mound, chain, moistureRules },
     nestZones: nestZoneList,
-    ...weatherOf(zones, season),
+    ...nestWarmth(zones, season, colony),
     blueprint,
     rooms,
     difficulty,
@@ -174,19 +174,21 @@ export function restoreWorld(options: GameOptions, setting: WorldSetting = {}): 
   };
 }
 
-/** Where the nest's chambers lie, for their depth (M4-02): the slice's surface row. */
-const WARMTH_LAYOUT = { topVoxel: NEST_SLICE.depthVoxels - 1, voxelMm: NEST_SLICE.voxelMm };
-
 /**
- * The chambers' warmth, how the snow and the cold slow the ants (M4-02), and where the colony
- * winters (M4-02b).
+ * What the chambers hold (M3-02c) and the colony, a new one for a game saved before M1-02; the
+ * chambers give more room with its roomier chambers (M5-04).
  */
-function weatherOf(zones: readonly Zone[], season: SeasonClock) {
-  const warmth = new ChamberWarmth(zones, WARMTH_LAYOUT, season);
-  const weather = new WeatherPace({ snow: MOISTURE_BALANCE.snow, warmth, cold: COLD_BALANCE });
-  const scale = { voxelMm: NEST_SLICE.voxelMm, depthVoxels: NEST_SLICE.chamberDepthVoxels };
-  const winter = new WinterQuarters(warmth, zones, scale, COLD_BALANCE.winter);
-  return { warmth, weather, winter };
+function colonyAndRooms(
+  loaded: SimState,
+  zones: readonly Zone[],
+  species: SpeciesProfile,
+  options: GameOptions,
+) {
+  let built: Colony | null = null;
+  const rooms = chamberRooms(zones, () => roomFactor(built?.projects));
+  const colony = loaded.colony ?? newColony(loaded, zones, species, options, rooms.store);
+  built = colony;
+  return { rooms, colony };
 }
 
 /**

@@ -3,6 +3,7 @@ import type { Colony } from '../colony/Colony';
 import type { NeedsEvaluator } from '../colony/NeedsEvaluator';
 import type { Resource } from '../colony/Stores';
 import { MS_PER_DAY } from '../core/units';
+import { careFactor } from '../projects/upgradeEffects';
 import type { SpeciesProfile } from '../species/SpeciesProfile';
 import type { FoodItem } from '../world/FoodItem';
 import type { AntAgents } from './AntAgents';
@@ -188,7 +189,9 @@ export class LaborAllocator {
       brood.count(STAGE_EGG) * eggCare +
       brood.count(STAGE_LARVA) +
       brood.count(STAGE_PUPA) * pupaCare;
-    const young = load > 0 ? Math.ceil(load / larvaePerNurse - 1e-9) : 0;
+    // Careful nurses each keep up with more of the young (M5-04).
+    const perNurse = larvaePerNurse * careFactor(colony.projects);
+    const young = load > 0 ? Math.ceil(load / perNurse - 1e-9) : 0;
     return young + queenNursesOf(queenNurses, colony);
   }
 

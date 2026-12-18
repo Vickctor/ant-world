@@ -1,14 +1,15 @@
-import { upgradeCost } from '../projects/Upgrade';
 import type { CommandHandlers } from '../sim/CommandHandler';
 import type { MissionBalance } from './Mission';
 import { MISSION_STREAM, type MissionDealer } from './MissionDealer';
 
-type MissionCommands = 'SwapMission' | 'SeeMissions' | 'SpendPoint';
+type MissionCommands = 'SwapMission' | 'SeeMissions' | 'DebugAddPoints';
+
+/** The most points the debug panel may give at once. */
+const MAX_DEBUG_POINTS = 100;
 
 /**
- * The missions page (MS-22a, ADR-0068): one swap a garden hour, reading the done ones, and an
- * upgrade point put into the upgrade under way. A point makes a share of it, food and work
- * alike; only of those made from the surplus, as the ones of soil are built by the ants' trips.
+ * The missions page (MS-22a, ADR-0068): one swap a garden hour, and reading the done ones. The
+ * upgrade points the missions give are the upgrades' price (M5-04, `StartProject`).
  */
 export function missionCommandHandlers(
   dealer: MissionDealer,
@@ -36,21 +37,14 @@ export function missionCommandHandlers(
       validate: (state) => (state.missions && state.missions.unseen > 0 ? null : 'no-change'),
       apply: (state) => state.missions?.see(),
     },
-    SpendPoint: {
-      validate(state) {
-        const building = state.colony?.projects.building ?? null;
-        if (building === null || upgradeCost(building).by !== 'surplus') return 'not-found';
-        return state.missions && state.missions.points > 0 ? null : 'no-change';
-      },
-      apply(state, _command, events) {
-        const projects = state.colony?.projects;
-        const building = projects?.building ?? null;
-        if (!projects || !state.missions || building === null) return;
-        state.missions.spend();
-        if (projects.advance(balance.pointShare)) {
-          events.emit({ type: 'UpgradeDone', upgrade: building });
+    DebugAddPoints: {
+      validate(state, { points }) {
+        if (!Number.isInteger(points) || points < 1 || points > MAX_DEBUG_POINTS) {
+          return 'invalid-value';
         }
+        return state.missions ? null : 'not-found';
       },
+      apply: (state, { points }) => state.missions?.earn(points),
     },
   };
 }
@@ -59,5 +53,5 @@ export function missionCommandHandlers(
 export const NO_MISSION_HANDLERS: Pick<CommandHandlers, MissionCommands> = {
   SwapMission: { validate: () => 'no-change', apply: () => {} },
   SeeMissions: { validate: () => 'no-change', apply: () => {} },
-  SpendPoint: { validate: () => 'no-change', apply: () => {} },
+  DebugAddPoints: { validate: () => 'not-found', apply: () => {} },
 };

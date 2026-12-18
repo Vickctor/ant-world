@@ -1,28 +1,48 @@
+import type { RejectionCode } from '../sim/Command';
 import type { CommandHandlers } from '../sim/CommandHandler';
-import { gateOpen, isUpgradeId, upgradeCost } from './Upgrade';
+import type { SimState } from '../sim/SimState';
+import { isUpgradeId, levelCost, openLevels, type UpgradeId } from './Upgrade';
+import { type GateFacts, unlocked } from './upgradeGates';
+
+/** What the tree's gates read now (M5-04). */
+export function gateFacts(state: SimState): GateFacts {
+  return {
+    stamps: state.progress,
+    rainSealed: state.temporary?.seal.rainSealed ?? false,
+    workers: state.colony?.population.countBy('worker') ?? 0,
+    season: state.season?.seasonAt(state.clock.worldMs) ?? null,
+  };
+}
+
+/** Why the next level of `id` may not be begun now, or null. */
+function refusal(state: SimState, id: UpgradeId): RejectionCode | null {
+  const projects = state.colony?.projects;
+  if (!projects) return 'not-found';
+  if (projects.building === id) return 'no-change';
+  if (projects.level(id) >= openLevels(id)) return 'no-change';
+  if (projects.building !== null) return 'busy';
+  if (!unlocked(id, projects, gateFacts(state))) return 'locked';
+  const points = levelCost(id, projects.level(id) + 1).points;
+  return (state.missions?.points ?? 0) >= points ? null : 'too-few-points';
+}
 
 /**
- * The player starts an upgrade (M2-08, ADR-0049): once its stamp is earned, while no other is
- * under way, and only one not made yet. The colony then makes it from its surplus.
+ * The player begins an upgrade's next level (M2-08, ADR-0049; the tree M5-04, ADR-0094): once
+ * the tree opens it, while no other is under way, for its upgrade points. The colony then
+ * makes it from its surplus, or of soil.
  */
 export const PROJECT_COMMAND_HANDLERS = {
   StartProject: {
     validate(state, command) {
-      const colony = state.colony;
-      if (!colony) return 'not-found';
       if (!isUpgradeId(command.upgrade)) return 'invalid-value';
-      const projects = colony.projects;
-      if (projects.done(command.upgrade) || projects.building === command.upgrade)
-        return 'no-change';
-      if (projects.building !== null) return 'busy';
-      const facts = {
-        stamps: state.progress,
-        rainSealed: state.temporary?.seal.rainSealed ?? false,
-      };
-      return gateOpen(upgradeCost(command.upgrade).gate, facts) ? null : 'locked';
+      return refusal(state, command.upgrade);
     },
     apply(state, command, events) {
-      state.colony?.projects.start(command.upgrade);
+      const projects = state.colony?.projects;
+      if (!projects) return;
+      const points = levelCost(command.upgrade, projects.level(command.upgrade) + 1).points;
+      state.missions?.spend(points);
+      projects.start(command.upgrade);
       events.emit({ type: 'UpgradeStarted', upgrade: command.upgrade });
     },
   },

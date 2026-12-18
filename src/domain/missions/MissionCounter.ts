@@ -3,13 +3,15 @@ import type { SimState } from '../sim/SimState';
 import type { MissionTask } from './Mission';
 import type { MissionDealer } from './MissionDealer';
 import type { MissionLog } from './MissionLog';
+import { pointsFor } from './pointAwards';
 
 const NOWHERE: EventSink = { emit: () => {} };
 
 /**
  * Counts the model's events towards the open missions on their way (MS-22a, ADR-0068), as the
  * chronicle's recorder does: so a hunt counts the same live and in a catch-up. The mission
- * itself is finished by the `MissionSystem` at its next look.
+ * itself is finished by the `MissionSystem` at its next look. The upgrade points the other
+ * deeds earn are given here too (M5-04).
  */
 export class MissionCounter implements EventTap, EventSink {
   readonly #dealer: MissionDealer;
@@ -31,7 +33,11 @@ export class MissionCounter implements EventTap, EventSink {
 
   emit(event: DomainEvent): void {
     const state = this.#state;
-    if (state?.missions) this.#count(state.missions, event, state.temporary?.alarmUntil != null);
+    if (state?.missions) {
+      this.#count(state.missions, event, state.temporary?.alarmUntil != null);
+      const points = pointsFor(event, state);
+      if (points > 0) state.missions.earn(points);
+    }
     this.#inner.emit(event);
   }
 

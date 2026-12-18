@@ -4,6 +4,7 @@ import type { Colony } from '../colony/Colony';
 import type { DeathCause } from '../colony/Corpses';
 import { LACK_HUNGER, LACK_PROTEIN, LACK_THIRST } from '../colony/Hardship';
 import { type BioMs, MS_PER_DAY, mg } from '../core/units';
+import { famineSpared } from '../projects/upgradeEffects';
 import type { Rule, RuleContext } from './Rule';
 
 /** How long the colony bears a lack, and how fast its workers then die of it. */
@@ -109,7 +110,9 @@ export class Privation implements Rule {
       hardship.broodMeals = 0;
       return;
     }
-    const expected = Math.max(meal.minADay * time, young * (1 - Math.exp(-meal.shareADay * time)));
+    const eaten = Math.max(meal.minADay * time, young * (1 - Math.exp(-meal.shareADay * time)));
+    // Trophic eggs feed the larvae instead (M5-04).
+    const expected = eaten * (1 - famineSpared(colony.projects));
     const credit = hardship.broodMeals + expected;
     let left = Math.min(Math.floor(credit), young);
     hardship.broodMeals = left === young ? 0 : credit - left;

@@ -134,6 +134,11 @@ export class DebugController {
     this.#port.send({ type: 'DebugAddSoil', pellets });
   }
 
+  /** Gives `points` upgrade points (M5-04), to try the upgrade tree. */
+  addPoints(points: number): void {
+    this.#port.send({ type: 'DebugAddPoints', points });
+  }
+
   /** Wears ant `antId` by `days` of work outside (M2-03), to watch old age. */
   ageAnt(antId: number, days: number): void {
     this.#port.send({ type: 'DebugAgeAnt', antId, days });

@@ -51,8 +51,8 @@ function shallowYoung(save: SaveGame, built: boolean): SaveGame {
     cohorts: colony.brood.cohorts.map((cohort) => ({ ...cohort, zone: SHALLOW })),
     sites: { egg: SHALLOW, larva: SHALLOW, pupa: SHALLOW },
   };
-  const progress = { ...colony.projects.progress, autoSeal: built ? 1 : 0 };
-  const projects = { ...colony.projects, progress };
+  const levels = { ...colony.projects.levels, autoSeal: built ? 1 : 0 };
+  const projects = { ...colony.projects, levels };
   return { ...save, world: { ...save.world, colony: { ...colony, brood, projects } } };
 }
 

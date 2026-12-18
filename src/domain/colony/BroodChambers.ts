@@ -24,20 +24,30 @@ export class BroodChambers {
   readonly #zones: readonly Zone[];
   readonly #scale: ZoneScale;
   readonly #balance: BroodRoomBalance;
+  readonly #roomy: () => number;
   /** Young in each chamber, counted anew for every question. */
   readonly #lying = new Float64Array(MAX_BROOD_ZONES);
   /** The last `next`: where its young go, and how many at most. */
   to = NO_SITE;
   atMost = 0;
 
-  /** `zones`: the nest's zones by id, the same array as chambers are dug. */
-  constructor(zones: readonly Zone[], scale: ZoneScale, balance: BroodRoomBalance) {
+  /**
+   * `zones`: the nest's zones by id, the same array as chambers are dug. `roomy`: how many
+   * times the room a chamber gives (M5-04, roomier chambers).
+   */
+  constructor(
+    zones: readonly Zone[],
+    scale: ZoneScale,
+    balance: BroodRoomBalance,
+    roomy: () => number = () => 1,
+  ) {
     if (!(balance.mm3PerYoung > 0) || !(balance.crowdedFrom < 1) || !(balance.takesUntil <= 1)) {
       throw new RangeError('Bad brood room balance');
     }
     this.#zones = zones;
     this.#scale = scale;
     this.#balance = balance;
+    this.#roomy = roomy;
   }
 
   /** Chambers without a limit (the measurement scene, tests): every stage lies in its own. */
@@ -51,7 +61,8 @@ export class BroodChambers {
     const chamber = this.#zones[zone];
     if (!chamber) return Number.POSITIVE_INFINITY;
     const share = chamber.purpose === 'founding' ? (this.#balance.foundingShare ?? 1) : 1;
-    return Math.floor((chamberMm3(chamber, this.#scale) * share) / this.#balance.mm3PerYoung);
+    const mm3 = chamberMm3(chamber, this.#scale) * share * this.#roomy();
+    return Math.floor(mm3 / this.#balance.mm3PerYoung);
   }
 
   /** How many young all the brood chambers hold; infinite where the nest has none. */

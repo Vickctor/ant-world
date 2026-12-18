@@ -285,9 +285,14 @@ export class MoistureRules {
   /**
    * The moisture the colony's eggs and larvae feel (M2-02): their chambers' moisture, weighed
    * by how many lie in each; with none, that of the chamber the larvae belong in, or `home`
-   * (the queen's). Allocates nothing.
+   * (the queen's). `drying`: the share of its dryness they feel, their chambers kept moist
+   * (M5-04, the humid chamber). Allocates nothing.
    */
-  nursery(moisture: Moisture, young: YoungPlaces, home: number): number {
+  nursery(moisture: Moisture, young: YoungPlaces, home: number, drying = 1): number {
+    return 1 - (1 - this.#nursery(moisture, young, home)) * drying;
+  }
+
+  #nursery(moisture: Moisture, young: YoungPlaces, home: number): number {
     const zones = this.#layout.zones;
     let sum = 0;
     let count = 0;

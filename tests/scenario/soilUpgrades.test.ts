@@ -102,11 +102,12 @@ describe('the aphid barn', () => {
     () => {
       const { game, frames, told, item } = boot('aphidBarn');
       let hours = 0;
-      for (; hours < 72 && item()?.state !== 'done'; hours++) {
+      for (; hours < 72 && (item()?.level ?? 0) < 1; hours++) {
         game.debug?.away.controller.jump(60);
         frames.frame();
       }
-      expect(item()?.state).toBe('done');
+      // Its first level; the second is made from the surplus (M5-04).
+      expect(item()?.level).toBe(1);
       expect(hours).toBeGreaterThan(2);
       expect(hours).toBeLessThan(24);
       expect(game.port.query({ type: 'Aphids' })?.barn?.share).toBe(1);

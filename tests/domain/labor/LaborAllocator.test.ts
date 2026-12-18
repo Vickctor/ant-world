@@ -621,6 +621,13 @@ describe('LaborAllocator', () => {
       const orphans = new Colony(workers);
       expect(orphans.queen).toBeNull();
       expect(allocator.nursesWanted(orphans)).toBe(0);
+      // Careful nurses (M5-04) each keep up with more of the young.
+      const careful = colony();
+      careful.brood.add(STAGE_LARVA, 24, NOW, 1);
+      careful.projects.start('carefulNurses');
+      careful.projects.advance(1);
+      const perNurse = NURSE.larvaePerNurse * 1.2;
+      expect(allocator.nursesWanted(careful)).toBe(Math.ceil(24 / perNurse) + NURSE.queenNurses);
     });
 
     it('makes the youngest workers nurses, as many as the split has, and sends the oldest out', () => {

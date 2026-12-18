@@ -1,6 +1,6 @@
 import type { PreyKind } from '../prey/PreyBalance';
 import type { ColonyProjects } from '../projects/ColonyProjects';
-import { UPGRADE_IDS, upgradeCost } from '../projects/Upgrade';
+import { openLevels, UPGRADE_IDS } from '../projects/Upgrade';
 import type { FoodKind } from '../world/FoodItem';
 
 /** The three places of the journal's missions page, one kind each (MS-22a, ADR-0068). */
@@ -69,18 +69,16 @@ export interface MissionBalance {
   readonly refillMs: number;
   /** One mission may be swapped for another this often (garden ms). */
   readonly swapMs: number;
-  /** How much of an upgrade one point makes, 0 … 1. */
-  readonly pointShare: number;
   /** What comes instead of points once no upgrade is left to spend them on. */
   readonly insteadOfPoints: FoodKind;
   /** The most done missions the journal remembers. */
   readonly remembered: number;
 }
 
-/** Whether a point can still be spent: an upgrade made from the surplus is not done yet. */
+/** Whether a point can still be spent: some upgrade has a level left to make (M5-04). */
 export function pointsUseful(projects: ColonyProjects): boolean {
   for (const id of UPGRADE_IDS) {
-    if (upgradeCost(id).by === 'surplus' && !projects.done(id)) return true;
+    if (projects.level(id) < openLevels(id)) return true;
   }
   return false;
 }

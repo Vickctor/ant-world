@@ -14,7 +14,7 @@ const trail = (strength = 0) => new Trail(data(strength), B);
 describe('Trail', () => {
   it('is a plan until an ant lays it, and each more ant lays it stronger', () => {
     const made = trail();
-    expect([made.laid, made.boost, made.pull, made.lengthMm]).toEqual([false, 1, 1, 70]);
+    expect([made.laid, made.boost(0), made.pull, made.lengthMm]).toEqual([false, 1, 1, 70]);
     made.tread(500);
     expect(made.laid).toBe(false);
     made.send([7, 8, 9]);
@@ -27,8 +27,10 @@ describe('Trail', () => {
   });
 
   it('speeds the ants up by at most a quarter', () => {
-    expect(trail(1).boost).toBeCloseTo(1.25, 9);
-    expect(trail(0.4).boost).toBeCloseTo(1.1, 9);
+    expect(trail(1).boost(0)).toBeCloseTo(1.25, 9);
+    expect(trail(0.4).boost(0)).toBeCloseTo(1.1, 9);
+    // Route knowledge adds to the gain (M5-04).
+    expect(trail(1).boost(0.2)).toBeCloseTo(1.45, 9);
   });
 
   it('fades and is strengthened alike in one long step and in many short ones', () => {

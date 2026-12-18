@@ -257,14 +257,21 @@ describe('QueenLaying and the queen’s special care (M2-08)', () => {
     cared.projects.advance(1);
     expect(factors(cared).favour).toBe(1);
     cared.projects.queenFed = 1;
-    const boost = UPGRADE_BALANCE.upgrades.queenCare;
-    expect(factors(cared).favour).toBeCloseTo(1 + boost.layBoost);
-    expect(factors(cared).perDay).toBeCloseTo(factors(plain).perDay * (1 + boost.layBoost));
+    const care = UPGRADE_BALANCE.upgrades.queenCare;
+    const [boost = 0, boost2 = 0] = care.layBoost;
+    expect(factors(cared).favour).toBeCloseTo(1 + boost);
+    expect(factors(cared).perDay).toBeCloseTo(factors(plain).perDay * (1 + boost));
     // Half her ration, half the boost.
     cared.projects.queenFed = 0.5;
-    expect(factors(cared).favour).toBeCloseTo(1 + boost.layBoost / 2);
+    expect(factors(cared).favour).toBeCloseTo(1 + boost / 2);
     expect(queenNurses(2, plain)).toBe(2);
-    expect(queenNurses(2, cared)).toBe(2 + boost.extraNurses);
+    expect(queenNurses(2, cared)).toBe(2 + care.extraNurses[0]);
+    // Its second level (M5-04): more yet.
+    cared.projects.start('queenCare');
+    cared.projects.advance(1);
+    cared.projects.queenFed = 1;
+    expect(factors(cared).favour).toBeCloseTo(1 + boost2);
+    expect(queenNurses(2, cared)).toBe(2 + care.extraNurses[1]);
   });
 });
 

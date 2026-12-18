@@ -58,12 +58,12 @@ export interface ChamberRooms {
 }
 
 /** What the nest's chambers hold: the young, and the food (M3-02c, ADR-0056). */
-export function chamberRooms(zones: readonly Zone[]): ChamberRooms {
+export function chamberRooms(zones: readonly Zone[], roomy: () => number): ChamberRooms {
   const { voxelMm, chamberDepthVoxels, entranceXVoxel, depthVoxels } = NEST_SLICE;
   const scale = { voxelMm, depthVoxels: chamberDepthVoxels };
   const entrance = { x: entranceXVoxel, y: depthVoxels - 1 };
   return {
-    brood: new BroodChambers(zones, scale, BROOD_BALANCE.room),
+    brood: new BroodChambers(zones, scale, BROOD_BALANCE.room, roomy),
     store: new StoreRoom(zones, scale, STORE_ROOM, entrance),
   };
 }

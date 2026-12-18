@@ -56,6 +56,23 @@ describe('ChamberWarmth (M4-02)', () => {
     expect(warmth.warmestZone).toBe(1);
   });
 
+  it('keeps the warmest chamber warmer in the cold with the deep chamber (M5-04)', () => {
+    const zones: Zone[] = [zone(0, 90), zone(1, 70)];
+    let made = 0;
+    const deep = { belowC: 10, warmerC: () => made };
+    const warmth = new ChamberWarmth(zones, LAYOUT, garden().climate, deep).read(0, 'clear');
+    const plain = warmth.warmestC;
+    expect(plain).toBeLessThan(10);
+    made = 2;
+    expect(warmth.read(0, 'clear').warmestC).toBeCloseTo(plain + 2, 9);
+    // Not in the warmth: the chamber below is warm enough already.
+    const warm = new ChamberWarmth(zones, LAYOUT, garden().climate, deep).read(36_000_000, 'clear');
+    expect(warm.warmestC).toBeCloseTo(
+      new ChamberWarmth(zones, LAYOUT, garden().climate).read(36_000_000, 'clear').warmestC,
+      9,
+    );
+  });
+
   it('gives the air’s temperature as the warmest without chambers', () => {
     const warmth = new ChamberWarmth([], LAYOUT, garden().climate).read(7_200_000, 'clear');
     expect(warmth.warmestZone).toBe(-1);

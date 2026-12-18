@@ -4,6 +4,7 @@ import type { ColonyLabor } from '../labor/ColonyLabor';
 import { dropWork } from '../labor/dropWork';
 import type { Prey } from '../prey/Prey';
 import type { PreyHerd } from '../prey/PreyHerd';
+import { fightLossFactor, killFactor } from '../projects/upgradeEffects';
 import type { SimState } from '../sim/SimState';
 import type { SimSystem, SystemContext } from '../sim/SimSystem';
 import { NPC_PERIOD_MS } from '../sim/timing';
@@ -11,7 +12,13 @@ import type { Squad } from '../squad/Squad';
 import { REGION_SURFACE } from '../world/Region';
 import type { HuntBalance } from './HuntBalance';
 import type { HuntEnding } from './HuntEnding';
-import { STRUGGLE_FREE, STRUGGLE_HURT, STRUGGLE_KILLED, type Struggle } from './Struggle';
+import {
+  type FightOdds,
+  STRUGGLE_FREE,
+  STRUGGLE_HURT,
+  STRUGGLE_KILLED,
+  type Struggle,
+} from './Struggle';
 
 /** Makes an insect up on a plant come down (`PreyMotion`). */
 export interface PreyDrop {
@@ -31,6 +38,8 @@ export class HuntSystem implements SimSystem {
   readonly id = 'hunt';
   readonly periodMs = NPC_PERIOD_MS;
   readonly #struggle: Struggle;
+  /** The colony's upgrades in the fight (M5-04), read at each step. */
+  readonly #odds: FightOdds = { kill: 1, loss: 1 };
   readonly #ending: HuntEnding;
   readonly #balance: HuntBalance;
   readonly #drop: PreyDrop;
@@ -142,8 +151,11 @@ export class HuntSystem implements SimSystem {
       return;
     }
     prey.held = true;
+    const projects = context.state.colony?.projects;
+    this.#odds.kill = killFactor(projects);
+    this.#odds.loss = fightLossFactor(projects);
     while (left > 0 && grip > 0) {
-      const event = struggle.advance(prey, grip, left);
+      const event = struggle.advance(prey, grip, left, this.#odds);
       left -= struggle.usedMs;
       if (event === STRUGGLE_HURT) {
         this.#hurt(context, prey, labor);

@@ -43,8 +43,15 @@ export class Guards implements Hashable {
   readonly #called = new Map<number, number>();
   #version = 0;
 
+  /**
+   * How many guards make a post strong now: the rules', fewer with brave guards (M5-04). The
+   * spider's system sets it before it looks, so its every question has it.
+   */
+  strongAt: number;
+
   constructor(saved: GuardData, rules: GuardRules) {
     this.rules = rules;
+    this.strongAt = rules.strong;
     for (const data of saved.posts) this.#put(new Post(data, rules.radiusMm));
     for (const { ant, post } of saved.called) this.#called.set(ant, post);
   }
@@ -101,7 +108,7 @@ export class Guards implements Hashable {
   /** Whether (x, z) is so near a strong post that the spider leaves the ants there alone. */
   covers(x: number, z: number): boolean {
     for (const post of this.#posts) {
-      if (post.watch.size < this.rules.strong) continue;
+      if (post.watch.size < this.strongAt) continue;
       if (Math.hypot(post.x - x, post.z - z) <= this.rules.alertMm) return true;
     }
     return false;
@@ -109,7 +116,7 @@ export class Guards implements Hashable {
 
   /** Whether any post is strong enough for the spider. */
   get strong(): boolean {
-    for (const { watch } of this.#posts) if (watch.size >= this.rules.strong) return true;
+    for (const { watch } of this.#posts) if (watch.size >= this.strongAt) return true;
     return false;
   }
 

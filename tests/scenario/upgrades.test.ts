@@ -8,8 +8,9 @@ import { DAYTIME_CALENDAR, FakeClock, ManualFrames } from '../support/fakePlatfo
 import { resumeAt } from '../support/resumeGame';
 
 /**
- * The upgrades, end to end (M2-08, ADR-0049): a stamp opens one, the player starts it, the
- * ants make it from the surplus, and the save keeps it made.
+ * The upgrades, end to end (M2-08, ADR-0049; the tree M5-04, ADR-0094): a stamp opens one and
+ * earns the point it costs, the player starts it, the ants make it from the surplus, and the
+ * save keeps its level.
  */
 const FPS = 60;
 const SLOW_MS = 30_000;
@@ -28,12 +29,14 @@ function boot() {
   return { game, frames, clock };
 }
 
-const stateOf = (game: GameContainer, id: string) =>
-  game.port.query({ type: 'Upgrades' })?.items.find((item) => item.id === id)?.state;
+const itemOf = (game: GameContainer, id: string) =>
+  game.port.query({ type: 'Upgrades' })?.items.find((item) => item.id === id);
+const stateOf = (game: GameContainer, id: string) => itemOf(game, id)?.state;
+const levelOf = (game: GameContainer, id: string) => itemOf(game, id)?.level ?? 0;
 
 describe('upgrades', () => {
   it(
-    'opens with its stamp, is made from the surplus, and stays made',
+    'opens with its stamp, is paid with its point, is made from the surplus, and stays made',
     () => {
       const { game, frames, clock } = boot();
       const told: DomainEvent[] = [];
@@ -55,21 +58,25 @@ describe('upgrades', () => {
       expect(stateOf(game, 'strongRecruit')).toBe('open');
       const before = game.port.query({ type: 'Upgrades' });
       expect(before?.surplusSugarMg).toBeGreaterThan(4);
+      // The new stamp earned a point: the first level's price.
+      expect(before?.points).toBeGreaterThanOrEqual(1);
       game.port.send(start);
       frames.frames(5);
       expect(stateOf(game, 'strongRecruit')).toBe('building');
       expect(stateOf(game, 'larvaFeast')).not.toBe('open');
       // A few biological days of the workers' time.
       game.port.send({ type: 'DebugSetBioScale', scale: TIME_BALANCE.debug.maxBioScale });
-      for (let s = 0; s < 120 && stateOf(game, 'strongRecruit') !== 'done'; s++) frames.frames(FPS);
+      for (let s = 0; s < 120 && levelOf(game, 'strongRecruit') < 1; s++) frames.frames(FPS);
       game.port.send({ type: 'DebugSetBioScale', scale: null });
       frames.frames(5);
-      expect(stateOf(game, 'strongRecruit')).toBe('done');
+      expect(levelOf(game, 'strongRecruit')).toBe(1);
+      // Its second level can be made later.
+      expect(stateOf(game, 'strongRecruit')).toBe('open');
       expect(told).toContainEqual({ type: 'UpgradeDone', upgrade: 'strongRecruit' });
       const save = (game.port as LocalSimulationPort).save(game.loop.pendingMs);
-      expect(save.world.colony?.projects.progress.strongRecruit).toBe(1);
+      expect(save.world.colony?.projects.levels.strongRecruit).toBe(1);
       const again = resumeAt(save, clock);
-      expect(stateOf(again.game, 'strongRecruit')).toBe('done');
+      expect(levelOf(again.game, 'strongRecruit')).toBe(1);
     },
     SLOW_MS,
   );
@@ -147,10 +154,11 @@ function madeAphidColony() {
   if (!jobs.find('tendAphids', 0)) jobs.post('tendAphids', 0, 4);
   frames.frames(2 * FPS);
   expect(stateOf(game, 'aphidColony')).toBe('open');
+  game.port.send({ type: 'DebugAddPoints', points: 1 });
   game.port.send({ type: 'StartProject', upgrade: 'aphidColony' });
   game.port.send({ type: 'DebugSetBioScale', scale: TIME_BALANCE.debug.maxBioScale });
-  for (let s = 0; s < 120 && stateOf(game, 'aphidColony') !== 'done'; s++) frames.frames(FPS);
+  for (let s = 0; s < 120 && levelOf(game, 'aphidColony') < 1; s++) frames.frames(FPS);
   game.port.send({ type: 'DebugSetBioScale', scale: null });
-  expect(stateOf(game, 'aphidColony')).toBe('done');
+  expect(levelOf(game, 'aphidColony')).toBe(1);
   return { game, frames, herds };
 }

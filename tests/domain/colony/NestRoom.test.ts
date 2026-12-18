@@ -20,6 +20,15 @@ describe('NestRoom', () => {
     expect(roomy.room).toBe(COLONY_ROOM.maxAnts);
   });
 
+  it('gives more room with roomier chambers, asked at each look (M5-04)', () => {
+    let factor = 1;
+    const balance = { ...COLONY_ROOM, maxAnts: 10_000 };
+    const room = new NestRoom(buildNestGrid(NEST_SLICE, MATERIALS), balance, () => factor);
+    const plain = room.room;
+    factor = 1.3;
+    expect(room.room / plain).toBeCloseTo(1.3, 2);
+  });
+
   it('slows the laying softly as the nest fills, to nothing when full', () => {
     const room = new NestRoom(null, { ...COLONY_ROOM, maxAnts: 200 });
     expect(room.layingFactor(0)).toBe(1);

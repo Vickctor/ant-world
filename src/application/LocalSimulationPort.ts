@@ -240,6 +240,18 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
     return type === 'Squads' ? (this.#squads?.info() ?? null) : trailsInfo(this.#simulation);
   }
 
+  /** The upgrade tree (M5-04): what its gates read now, and the points to spend. */
+  #upgradesInfo(colony: Colony): QueryResults['Upgrades'] {
+    const sim = this.#simulation;
+    const facts = {
+      stamps: sim.progress,
+      rainSealed: sim.temporary?.seal.rainSealed ?? false,
+      workers: colony.population.countBy('worker'),
+      season: sim.season?.seasonAt(sim.clock.worldMs) ?? null,
+    };
+    return this.#upgrades?.info(colony, facts, sim.missions?.points ?? 0) ?? null;
+  }
+
   /** The marked digging (M3-01) and the mound it raises (M3-01b). */
   #soilInfo(type: 'Digging' | 'Mound'): QueryResults['Digging' | 'Mound'] {
     return (type === 'Digging' ? this.#digging?.info() : this.#mound?.info()) ?? null;
@@ -286,13 +298,7 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
       case 'Favourites':
         return this.#favourites.info(colony);
       case 'Upgrades':
-        return (
-          this.#upgrades?.info(
-            colony,
-            this.#simulation.progress,
-            this.#simulation.temporary?.seal.rainSealed ?? false,
-          ) ?? null
-        );
+        return this.#upgradesInfo(colony);
       case 'ColonyLife':
         return colonyLife(colony, this.#simulation.config.colonyName, this.#simulation.clock.bioMs);
       case 'Waste':

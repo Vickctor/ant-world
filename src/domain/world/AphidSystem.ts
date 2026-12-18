@@ -9,6 +9,7 @@ import { ECONOMY_PERIOD_MS } from '../sim/timing';
 import { AphidCold } from './AphidCold';
 import type { AphidBalance, AphidColony, AphidLot } from './AphidColony';
 import { barnShare, honeydewUnderBarn, rainUnderBarn } from './aphidBarn';
+import { milkingFactor, springHatchFactor, unguardedShare } from './aphidUpgrades';
 
 /** How many ants are tending the aphids on a plant now (the colony's work knows). */
 export interface AphidTending {
@@ -71,9 +72,11 @@ export class AphidSystem implements SimSystem {
     const { weather } = state;
     const hunt = this.#hunt;
     const prey = state.prey?.items ?? NO_PREY;
-    const share = barnShare(state.colony?.projects ?? null, colony.plant);
+    const projects = state.colony?.projects ?? null;
+    const share = barnShare(projects, colony.plant);
     const tended = this.#tending.tendersAt(colony.plant) / colony.tendersWanted(this.#balance);
-    this.#lot.honeydewFactor = honeydewUnderBarn(share);
+    const barn = honeydewUnderBarn(share, projects?.level('aphidBarn') ?? 0);
+    this.#lot.honeydewFactor = barn * milkingFactor(projects);
     // Hours the weather no longer remembers count as fair ones; with the seasons each is still
     // its own, for its air (M4-02b).
     const known = weather ? now - weather.historySlots * MS_PER_HOUR : now;
@@ -84,7 +87,7 @@ export class AphidSystem implements SimSystem {
       const end = Math.min(now, hourly || from >= known ? (hour + 1) * MS_PER_HOUR : known);
       const to = hunt ? hunt.nextChange(prey, colony.plant, from, end) : end;
       const kind = (from >= known ? weather?.kindIn(hour) : null) ?? 'clear';
-      this.#loss(colony.plant, from, kind, share, prey);
+      this.#loss(colony.plant, from, kind, share, prey, unguardedShare(projects));
       this.#winter(colony, hour, kind, state, events);
       colony.advance(to, tended, this.#balance, this.#lot);
       this.#dieOut(colony, events);
@@ -98,11 +101,21 @@ export class AphidSystem implements SimSystem {
     events.emit({ type: 'AphidEggsLaid', plant: colony.plant, eggs: Math.round(colony.eggs) });
   }
 
-  /** What rain washes off and a ladybird larva eats from `from` on (M3-02b, MS-08). */
-  #loss(plant: number, from: number, kind: WeatherKind, share: number, prey: readonly PreyVisit[]) {
+  /**
+   * What rain washes off and a ladybird larva eats from `from` on (M3-02b, MS-08); `unguarded`:
+   * the share of its eating the aphids' guards leave (M5-04).
+   */
+  #loss(
+    plant: number,
+    from: number,
+    kind: WeatherKind,
+    share: number,
+    prey: readonly PreyVisit[],
+    unguarded: number,
+  ) {
     const lot = this.#lot;
     lot.lossPerMs = kind === 'rain' ? this.#washPerMs * rainUnderBarn(share) : 0;
-    if (this.#hunt) lot.lossPerMs += this.#hunt.rateAt(prey, plant, from);
+    if (this.#hunt) lot.lossPerMs += this.#hunt.rateAt(prey, plant, from) * unguarded;
   }
 
   /**
@@ -126,7 +139,9 @@ export class AphidSystem implements SimSystem {
     const airC = season.airAt(middle, kind);
     const yearDay = season.yearDay(middle);
     if (colony.eggs > 0 && cold.hatches(airC, yearDay)) {
-      const count = colony.hatch(cold.hatchShare, cold.leastHatched);
+      // Their eggs kept in the nest over the winter, more hatch (M5-04).
+      const share = cold.hatchShare * springHatchFactor(state.colony?.projects ?? null);
+      const count = colony.hatch(share, cold.leastHatched);
       events.emit({ type: 'AphidsHatched', plant: colony.plant, count: Math.round(count) });
     }
     cold.fill(lot, airC, yearDay);

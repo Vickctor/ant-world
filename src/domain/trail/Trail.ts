@@ -89,9 +89,12 @@ export class Trail implements Hashable {
     return this.points[this.points.length - 1] ?? 0;
   }
 
-  /** How many times faster the ants walk on it. */
-  get boost(): number {
-    return 1 + this.#balance.speedGain * this.#strength;
+  /**
+   * How many times faster the ants walk on it; `knowledge`: what knowing the way adds to the
+   * speed gain (M5-04, route knowledge).
+   */
+  boost(knowledge: number): number {
+    return 1 + (this.#balance.speedGain + knowledge) * this.#strength;
   }
 
   /** How many times more the jobs at its end are wanted. */

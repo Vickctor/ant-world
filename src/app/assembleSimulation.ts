@@ -49,6 +49,7 @@ import { ObservationSystem } from '@domain/progress/ObservationSystem';
 import { observationCommandHandlers } from '@domain/progress/observationCommandHandlers';
 import { PROGRESS_COMMAND_HANDLERS } from '@domain/progress/progressCommandHandlers';
 import type { StampGroup } from '@domain/progress/Stamp';
+import { roomFactor } from '@domain/projects/upgradeEffects';
 import type { BroodDevelopment } from '@domain/rules/BroodDevelopment';
 import { PrivationPace } from '@domain/rules/PrivationPace';
 import { QueenLaying } from '@domain/rules/QueenLaying';
@@ -111,7 +112,7 @@ export function assembleSimulation(inputs: SimulationInputs): AssembledSimulatio
   const calendar = world.state.season ?? inputs.calendar ?? new FixedOffsetCalendar();
   const prey = preyParts(world, work, saved, new CalendarDays(calendar));
   const state: SimState = { ...world.state, labor: work.labor, prey: prey.herd };
-  const room = new NestRoom(world.nest, COLONY_ROOM);
+  const room = new NestRoom(world.nest, COLONY_ROOM, () => roomFactor(world.colony.projects));
   const laying = new QueenLaying(BROOD_BALANCE, room, world.needs, world.rooms.brood);
   const development = broodDevelopment(world, state);
   const spawner = new FoodSpawner(

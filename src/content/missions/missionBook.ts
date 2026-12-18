@@ -109,7 +109,6 @@ export const MISSION_BOOK = [
 export const MISSION_BALANCE = {
   refillMs: 30 * MINUTE,
   swapMs: 60 * MINUTE,
-  pointShare: 0.25,
   insteadOfPoints: 'bilberry',
   remembered: 12,
 } as const;

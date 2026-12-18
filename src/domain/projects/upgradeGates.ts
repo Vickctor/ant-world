@@ -1,0 +1,44 @@
+import type { StampId } from '../progress/Stamp';
+import type { Season } from '../time/Season';
+import type { ColonyProjects } from './ColonyProjects';
+import { type UpgradeGate, type UpgradeId, upgradeDefinition } from './Upgrade';
+
+/**
+ * What the gates read (M5-04): the stamps earned, whether the entrance was sealed in rain, the
+ * colony's workers and the season now.
+ */
+export interface GateFacts {
+  readonly stamps: { has(id: StampId): boolean } | null;
+  readonly rainSealed: boolean;
+  readonly workers: number;
+  readonly season: Season | null;
+}
+
+/** Whether `gate` is open. */
+export function gateOpen(gate: UpgradeGate, facts: GateFacts): boolean {
+  switch (gate.kind) {
+    case 'stamp':
+      return facts.stamps?.has(gate.stamp) ?? false;
+    case 'rainSealed':
+      return facts.rainSealed;
+    case 'workers':
+      return facts.workers >= gate.count;
+    case 'season':
+      return facts.season === gate.season;
+  }
+}
+
+/** Whether upgrade `id`'s parent has its first level, or it has none. */
+export function parentDone(id: UpgradeId, projects: ColonyProjects): boolean {
+  const parent = upgradeDefinition(id).parent;
+  return parent === null || projects.level(parent) >= 1;
+}
+
+/**
+ * Whether the next level of `id` may be begun as far as the tree goes: its parent's first
+ * level, and its gate for the first level (a later level needs no gate again).
+ */
+export function unlocked(id: UpgradeId, projects: ColonyProjects, facts: GateFacts): boolean {
+  if (projects.level(id) >= 1) return true;
+  return parentDone(id, projects) && gateOpen(upgradeDefinition(id).gate, facts);
+}

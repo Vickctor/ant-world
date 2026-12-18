@@ -104,7 +104,7 @@ export class Scouting implements Errand {
   #patrolOn(i: number, ctx: BrainContext, first: boolean): void {
     const kit = this.#kit;
     const marks = ctx.marks;
-    const near = this.#nearOf(i);
+    const near = this.#nearOf(i, ctx);
     const cells = near?.cells.length ? near.cells : kit.places.patrol;
     let cell = first && marks ? this.#inGatherMark(marks) : -1;
     if (cell >= 0 && ((marks && this.#avoided(cell, marks)) || !this.#reaches(near, cell)))
@@ -119,10 +119,15 @@ export class Scouting implements Errand {
     kit.goTo(i, STEP_PATROL, REGION_SURFACE, cell);
   }
 
-  /** The ground ant `i` keeps to: near the nest for a searching gatherer, null for a scout. */
-  #nearOf(i: number): NearGround | null {
+  /**
+   * The ground ant `i` keeps to: near the nest for a searching gatherer (farther with wider
+   * scouting, M5-04), null for a scout.
+   */
+  #nearOf(i: number, ctx: BrainContext): NearGround | null {
     const { agents, places } = this.#kit;
-    return agents.task[i] === TASK_SEARCH ? (places.near ?? null) : null;
+    if (agents.task[i] !== TASK_SEARCH) return null;
+    const level = ctx.colony.projects.level('widerScouting');
+    return (level > 0 ? places.wider?.[level - 1] : undefined) ?? places.near ?? null;
   }
 
   #reaches(near: NearGround | null, cell: number): boolean {
@@ -158,7 +163,7 @@ export class Scouting implements Errand {
     this.#kit.moves.position(i, this.#pos, 0);
     const x = this.#pos[0] ?? 0;
     const z = this.#pos[2] ?? 0;
-    const near = this.#nearOf(i);
+    const near = this.#nearOf(i, ctx);
     const found = this.#unknownFood(x, z, near, ctx);
     const agents = this.#kit.agents;
     if (found) {

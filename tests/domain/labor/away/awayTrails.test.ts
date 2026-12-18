@@ -30,8 +30,10 @@ describe('the trails while the player is away', () => {
 
   it('shorten the way to what they lead to', () => {
     const strong = new Trail({ ...drawn, strength: 1, layers: [] }, B);
-    expect(reachAlong(strong, { x: 110, z: 0 }, 1)).toBeCloseTo(90, 9);
+    expect(reachAlong(strong, { x: 110, z: 0 }, 1, 0)).toBeCloseTo(90, 9);
     const faint = new Trail({ ...drawn, strength: 0.1, layers: [] }, B);
-    expect(reachAlong(faint, { x: 100, z: 0 }, 1)).toBeGreaterThan(95);
+    expect(reachAlong(faint, { x: 100, z: 0 }, 1, 0)).toBeGreaterThan(95);
+    // Ants that know the way walk it faster still (M5-04, route knowledge).
+    expect(reachAlong(strong, { x: 110, z: 0 }, 1, 0.25)).toBeLessThan(90);
   });
 });

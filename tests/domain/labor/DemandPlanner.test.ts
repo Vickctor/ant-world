@@ -200,10 +200,28 @@ describe('DemandPlanner', () => {
     colony.projects.advance(1);
     own.lookAt(colony);
     expect(own.slotsFor(apple)).toBe(
-      Math.round(LABOR_BALANCE.maxSlots * UPGRADE_BALANCE.upgrades.strongRecruit.haulBoost),
+      Math.round(LABOR_BALANCE.maxSlots * UPGRADE_BALANCE.upgrades.strongRecruit.haulBoost[0]),
     );
     // A crumb still calls only as many as it has trips.
     expect(own.slotsFor(piece(5, 'biscuit'))).toBe(3);
+  });
+
+  it('brings more a trip with a full crop and with cutting (M5-04)', () => {
+    const own = new DemandPlanner(NATURES, LABOR_BALANCE, APHID_BALANCE);
+    const colony = testColony();
+    own.lookAt(colony);
+    const crop = own.cropMg();
+    const bite = own.biteMg();
+    const honeydew = own.tripMg('honeydew');
+    const { fullCrop, cutting } = UPGRADE_BALANCE.upgrades;
+    colony.projects.start('fullCrop');
+    colony.projects.advance(1);
+    colony.projects.start('cutting');
+    colony.projects.advance(1);
+    own.lookAt(colony);
+    expect(own.cropMg()).toBeCloseTo(crop * (1 + fullCrop.cropGain[0]), 12);
+    expect(own.tripMg('honeydew')).toBeCloseTo(honeydew * (1 + fullCrop.cropGain[0]), 12);
+    expect(own.biteMg()).toBeCloseTo(bite * (1 + cutting.biteGain[0]), 12);
   });
 
   it('lets food wait while the store chambers are full of it, and keeps its job (M3-02c)', () => {

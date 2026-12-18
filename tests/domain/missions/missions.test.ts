@@ -16,6 +16,7 @@ import { MissionLog, NO_MISSIONS } from '@domain/missions/MissionLog';
 import { MissionSystem } from '@domain/missions/MissionSystem';
 import { missionCommandHandlers } from '@domain/missions/missionCommandHandlers';
 import { ColonyProjects, NO_PROJECTS } from '@domain/projects/ColonyProjects';
+import { openLevels, UPGRADE_IDS } from '@domain/projects/Upgrade';
 import type { SimState } from '@domain/sim/SimState';
 import { Squads } from '@domain/squad/Squads';
 import type { FoodSpawner } from '@domain/world/FoodSpawner';
@@ -76,17 +77,13 @@ describe('the mission book', () => {
   it('gives food instead of points once no upgrade is left for them', () => {
     const haul = BOOK.find(({ id }) => id === 'haulLoads') as MissionDefinition;
     expect(rewardOf(haul, new ColonyProjects(), MISSION_BALANCE)).toEqual(haul.reward);
-    const progress = { ...NO_PROJECTS.progress };
-    for (const id of [
-      'larvaFeast',
-      'queenCare',
-      'strongRecruit',
-      'aphidColony',
-      'autoSeal',
-    ] as const) {
-      progress[id] = 1;
-    }
-    const made = new ColonyProjects({ ...NO_PROJECTS, progress });
+    const levels = { ...NO_PROJECTS.levels };
+    for (const id of UPGRADE_IDS) levels[id] = openLevels(id) - 1;
+    const almost = new ColonyProjects({ ...NO_PROJECTS, levels });
+    expect(rewardOf(haul, almost, MISSION_BALANCE)).toEqual(haul.reward);
+    // M5-04: once every level open so far is made.
+    for (const id of UPGRADE_IDS) levels[id] = openLevels(id);
+    const made = new ColonyProjects({ ...NO_PROJECTS, levels });
     expect(rewardOf(haul, made, MISSION_BALANCE)).toEqual({ give: 'food', food: 'bilberry' });
   });
 });
@@ -222,27 +219,6 @@ describe('the mission commands', () => {
     look(60);
     expect(SwapMission.validate(state, swap)).toBeNull();
     expect(SwapMission.validate(state, { ...swap, slot: 7 })).toBe('invalid-value');
-  });
-
-  it('puts a point into an upgrade made from the surplus, and finishes it with the fourth', () => {
-    const { log, state } = setup();
-    const { SpendPoint } = handlers;
-    const spend = { type: 'SpendPoint' } as const;
-    const projects = state.colony?.projects;
-    log.earn(5);
-    expect(SpendPoint.validate(state, spend)).toBe('not-found');
-    projects?.start('queenCare');
-    const events = new RecordingSink();
-    for (let k = 0; k < 4; k++) {
-      expect(SpendPoint.validate(state, spend)).toBeNull();
-      SpendPoint.apply(state, spend, events);
-    }
-    expect(projects?.done('queenCare')).toBe(true);
-    expect(events.events).toEqual([{ type: 'UpgradeDone', upgrade: 'queenCare' }]);
-    expect(log.points).toBe(1);
-    // What is built of soil is the ants' own carrying.
-    projects?.start('aphidBarn');
-    expect(SpendPoint.validate(state, spend)).toBe('not-found');
   });
 
   it('marks the done missions read', () => {

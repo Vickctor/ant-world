@@ -1,5 +1,6 @@
 import type { ColonyLabor } from '@domain/labor/ColonyLabor';
 import type { PreyKind } from '@domain/prey/PreyBalance';
+import { guardsToScare } from '@domain/projects/upgradeEffects';
 import type { Simulation } from '@domain/sim/Simulation';
 import type { Squad } from '@domain/squad/Squad';
 import type { Squads } from '@domain/squad/Squads';
@@ -52,6 +53,8 @@ export interface SquadsInfo {
   readonly squads: readonly SquadInfo[];
   /** The guard posts (MS-10), the entrance's too while none is marked. */
   readonly posts: readonly PostInfo[];
+  /** How many guards make a post strong: fewer with brave guards (M5-04). */
+  readonly strongAt: number;
 }
 
 /** A guard post (MS-10): where it is and who keeps it. */
@@ -109,6 +112,7 @@ export class SquadAnswers {
       ...{ idle, guards, free: idle + guards },
       squads: squads.list.map((squad) => this.#squad(squad, squads.sheltering)),
       posts: this.#posts(squads),
+      strongAt: squads.guards ? guardsToScare(colony.projects, squads.guards.rules.strong) : 0,
     };
   }
 

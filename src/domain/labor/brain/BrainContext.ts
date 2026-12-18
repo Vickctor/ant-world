@@ -100,6 +100,13 @@ export interface BrainContext {
    * other work, as many at once as find young to carry.
    */
   rescuing: boolean;
+  /**
+   * How many times faster a squad's ants and those the player's alarm calls home walk: the
+   * alarm scent (M5-04); 1 without it.
+   */
+  hurry: number;
+  /** The player's alarm calls everyone home (MS-11). */
+  alarmed: boolean;
   /** A meter is urgent: the reserve goes out for this work (M2-07f). */
   help: HelpKind | null;
   /**

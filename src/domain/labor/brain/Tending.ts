@@ -141,7 +141,7 @@ export class Tending implements Errand {
     const full = this.#planner.tripMg('honeydew');
     const have = agents.carry[i * CARRY_STRIDE + CARRY_SUGAR] ?? 0;
     if (have <= 0 && this.#carrying.pickUp(i, agents.item[i] ?? -1, ctx)) return;
-    const want = kit.balance.carry.cropMg * Math.max(0, 1 - have / full);
+    const want = this.#planner.cropMg() * Math.max(0, 1 - have / full);
     if (want > 0) {
       const got = this.#ops.milkAphids(agents.item[i] ?? -1, want, this.#load);
       if (got > 0) {
