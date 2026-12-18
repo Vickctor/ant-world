@@ -11,17 +11,15 @@ const OPEN_HZ = 16_000;
 const PER_SECOND = { birds: 0.8, crickets: 2.5, rustle: 9 } as const;
 
 /**
- * The garden's sound (M5-01, ADR-0084): wind, rain and the insects' hum as looping beds whose
- * loudness glides to the mix, and birds, crickets and the ants' rustle as short voices drawn
+ * The garden's sound (M5-01, ADR-0084, ADR-0087): rain as a looping bed whose loudness glides
+ * to the mix (no constant wind or hum), and birds, crickets and the ants' rustle as short voices drawn
  * at random for the next stretch each time the mix is set (a few times a second).
  */
 export class AmbienceSynth {
   readonly #context: BaseAudioContext;
   readonly #out: GainNode;
   readonly #filter: BiquadFilterNode;
-  readonly #wind: GainNode;
   readonly #rain: GainNode;
-  readonly #hum: GainNode;
   readonly #white: AudioBuffer;
   #mix: AmbienceMix | null = null;
   #scheduledTo = 0;
@@ -33,18 +31,14 @@ export class AmbienceSynth {
     this.#filter.frequency.value = OPEN_HZ;
     this.#out = context.createGain();
     this.#out.connect(this.#filter).connect(destination);
-    this.#white = noiseBuffer(context, false);
-    this.#wind = this.#windBed();
+    this.#white = noiseBuffer(context);
     this.#rain = this.#rainBed();
-    this.#hum = this.#humBed();
   }
 
   set(mix: AmbienceMix): void {
     const now = this.#context.currentTime;
     this.#mix = mix;
-    this.#wind.gain.setTargetAtTime(mix.wind * 0.5, now, GLIDE_S);
     this.#rain.gain.setTargetAtTime(mix.rain * 0.35, now, GLIDE_S);
-    this.#hum.gain.setTargetAtTime(mix.hum * 0.05, now, GLIDE_S);
     const hz = mix.muffle > 0.5 ? MUFFLED_HZ : OPEN_HZ;
     this.#filter.frequency.setTargetAtTime(hz, now, 0.4);
     this.#out.gain.setTargetAtTime(mix.muffle > 0.5 ? 0.7 : 1, now, 0.4);
@@ -72,27 +66,6 @@ export class AmbienceSynth {
     this.#scheduledTo = to;
   }
 
-  /** Brown noise, low-passed, with a slow swell. */
-  #windBed(): GainNode {
-    const context = this.#context;
-    const low = context.createBiquadFilter();
-    low.type = 'lowpass';
-    low.frequency.value = 500;
-    const swell = context.createGain();
-    swell.gain.value = 0.7;
-    const lfo = context.createOscillator();
-    lfo.frequency.value = 0.07;
-    const depth = context.createGain();
-    depth.gain.value = 0.3;
-    lfo.connect(depth).connect(swell.gain);
-    lfo.start();
-    const level = context.createGain();
-    level.gain.value = 0;
-    loop(context, noiseBuffer(context, true)).connect(low).connect(swell).connect(level);
-    level.connect(this.#out);
-    return level;
-  }
-
   /** White noise in the hiss band of rain on leaves. */
   #rainBed(): GainNode {
     const context = this.#context;
@@ -106,25 +79,6 @@ export class AmbienceSynth {
     level.gain.value = 0;
     loop(context, this.#white).connect(high).connect(low).connect(level);
     level.connect(this.#out);
-    return level;
-  }
-
-  /** Two detuned low buzzes with a flutter: insects in the warm grass, far off. */
-  #humBed(): GainNode {
-    const context = this.#context;
-    const low = context.createBiquadFilter();
-    low.type = 'lowpass';
-    low.frequency.value = 600;
-    const level = context.createGain();
-    level.gain.value = 0;
-    for (const hz of [196, 199.5]) {
-      const osc = context.createOscillator();
-      osc.type = 'sawtooth';
-      osc.frequency.value = hz;
-      osc.connect(low);
-      osc.start();
-    }
-    low.connect(level).connect(this.#out);
     return level;
   }
 }

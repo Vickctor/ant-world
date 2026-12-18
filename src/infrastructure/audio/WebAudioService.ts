@@ -97,6 +97,7 @@ export class WebAudioService implements AudioPort {
       softNote(context, echo, hz, at, note.beats * beat, note.velocity);
       end = Math.max(end, at + note.beats * beat);
     }
+    if (melody.drone.length === 0) return;
     const chord = melody.drone.map((semitones) => (melody.tonicHz / 2) * 2 ** (semitones / 12));
     drone(context, echo, chord, start, end - start + 1);
   }

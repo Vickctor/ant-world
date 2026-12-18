@@ -1258,7 +1258,7 @@ interface MeshResult { key: ChunkId; version: number; positions: Float32Array; n
 - **Hang** (M5-01, [ADR-0084](adr/0084-hang-kodbol.md)): az `AudioPort` interfészt a `WebAudioService` valósítja meg; minden hangot kódból kelt, fájl nélkül, és az első kattintásra indul.
   - Az `AudioDirector` a prezenterek ütemén fut: az eseménybuszról veszély- és sikerhangot indít, valós idő szerint ritkítva.
   - A kert hangját (`ambienceMix`) a `Weather`, a `Day` és a `Season` válaszaiból, a nézetből és a kamera közelségéből (`SceneViews.closeness`) állítja.
-  - Pár percenként egy `MelodyWriter` dallamot játszik.
+  - A `MelodyWriter` dallamai rövid szünetekkel követik egymást, így halk zene szól végig ([ADR-0087](adr/0087-folyamatos-halk-zene-alapzaj-nelkul.md)); a kert alatt nincs folyamatos szél- vagy zümmögésréteg.
   - A zene és az effektek hangereje külön állítható, a némítás mindkettőt elnémítja; a gép beállításai között maradnak.
 - **Visszajelzések** (M5-02, [ADR-0085](adr/0085-finom-visszajelzesek.md)): a `FeedbackFeed` a portról hallgatja a kikelést, a talált élelmet, a kész kamrát és a lerakott utat, és helyükkel együtt sorba teszi őket. A `FeedbackFx` képkockánként a `SparkleView` fénygyöngyeivel jeleníti meg őket, a fejő hangyák fölé pedig a pillanatképből tesz cseppet.
   - A „Kevesebb mozgás” beállítás (`calmMotion`) kioltja a fényeket, és a `data-motion="calm"` jellel a stíluslapok animációit is.

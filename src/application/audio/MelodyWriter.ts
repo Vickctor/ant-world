@@ -17,8 +17,8 @@ export interface MelodyMood {
 }
 
 /**
- * Writes the short calm melodies (M5-01, ADR-0084): a gentle walk on a pentatonic scale, a
- * held fifth under it, ending on the tonic. Seeded, so a test can hear the same one again.
+ * Writes the short calm phrases (M5-01, ADR-0084, ADR-0087): a gentle walk on a pentatonic
+ * scale, now and then a soft held fifth under it, ending on the tonic. Seeded, so a test can hear the same one again.
  */
 export class MelodyWriter {
   readonly #rng: Rng;
@@ -34,7 +34,7 @@ export class MelodyWriter {
       tonicHz: M.tonicHz[mood.season],
       beatMs: mood.night ? M.beatMs.night : M.beatMs.day,
       notes: this.#notes(scale, count),
-      drone: this.#rng.chance(0.5) ? [0, 7] : [0, 7, 12],
+      drone: this.#rng.chance(M.chordChance) ? [0, 7] : [],
     };
   }
 

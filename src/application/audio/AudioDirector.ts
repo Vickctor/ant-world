@@ -43,7 +43,7 @@ const SEASON = { type: 'Season' } as const;
  * The game's sound director (M5-01, ADR-0084; docs/ARCHITECTURE.md "Hang"). It listens to the
  * event bus for the danger and success sounds, keeping each kind apart by real time so 20× does
  * not rattle; a few times a second it sets the garden's sound from the weather, the hour, the
- * view and the camera, passes on the volumes, and now and then plays a short melody.
+ * view and the camera, passes on the volumes, and keeps soft music going phrase by phrase.
  */
 export class AudioDirector implements Refreshable {
   readonly #port: SimulationPort;
@@ -107,7 +107,7 @@ export class AudioDirector implements Refreshable {
     });
   }
 
-  /** A melody when its time has come; the first one soon after the sound could start. */
+  /** The next phrase when the last one and its rest are over (ADR-0087); the first soon. */
   #music(): void {
     const now = this.#parts.clock.monotonicMs();
     if (this.#nextMelodyMs === null) {
@@ -115,10 +115,11 @@ export class AudioDirector implements Refreshable {
       return;
     }
     if (now < this.#nextMelodyMs) return;
-    const rng = this.#parts.rng;
-    this.#nextMelodyMs = now + M.minGapMs + rng.float() * (M.maxGapMs - M.minGapMs);
     const night = (this.#port.query(DAY)?.nightness ?? 0) > 0.5;
     const season = this.#port.query(SEASON)?.season ?? 'summer';
-    this.#parts.audio.playMelody(this.#writer.write({ season, night }));
+    const melody = this.#writer.write({ season, night });
+    const rest = M.minRestMs + this.#parts.rng.float() * (M.maxRestMs - M.minRestMs);
+    this.#nextMelodyMs = now + M.beats * melody.beatMs + rest;
+    this.#parts.audio.playMelody(melody);
   }
 }
