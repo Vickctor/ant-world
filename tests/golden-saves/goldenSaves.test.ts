@@ -5,6 +5,7 @@ import { DIRECTIVES_BALANCE } from '@content/balance/directives';
 import { SIGHT_BALANCE } from '@content/balance/sight';
 import { FOREST } from '@content/blueprints/forest';
 import { type ShareTable, WorkShares } from '@domain/labor/WorkShares';
+import { UPGRADE_IDS } from '@domain/projects/Upgrade';
 import { SAVE_SCHEMA_VERSION } from '@domain/sim/SaveGame';
 import { AIR } from '@domain/soil/SoilMaterial';
 import { GardenSight } from '@domain/world/GardenSight';
@@ -201,6 +202,9 @@ interface Expected {
     readonly larvaFeast: number;
     /** From schema 28 (M3-02b). */
     readonly aphidBarn?: number;
+    /** From schema 48 (M5-04): the levels made, and the next level's progress, by upgrade. */
+    readonly levels?: Readonly<Record<string, number>>;
+    readonly progress?: Readonly<Record<string, number>>;
     readonly richness: number;
     readonly bigWorker: number;
     readonly size: number;
@@ -346,6 +350,43 @@ function progressOf(expected: Expected): unknown {
   return { observations, missions, ...progress };
 }
 
+/** Every upgrade at 0 (M5-04). */
+const NO_LEVELS = Object.fromEntries(UPGRADE_IDS.map((id) => [id, 0]));
+
+/**
+ * The levels made: the save's own from schema 48; before, a made upgrade (progress 1) has its
+ * first level.
+ */
+function levelsOf(projects: Expected['projects']): Record<string, number> {
+  if (projects?.levels) return { ...projects.levels };
+  return projects?.larvaFeast === 1 ? { larvaFeast: 1 } : {};
+}
+
+/** The next level's progress: the save's own from schema 48; before, a half-made one's. */
+function progressesOf(projects: Expected['projects']): Record<string, number> {
+  if (projects?.progress) return { ...projects.progress };
+  const out: Record<string, number> = {};
+  if (projects && projects.larvaFeast < 1) out.larvaFeast = projects.larvaFeast;
+  if (projects?.aphidBarn !== undefined) out.aphidBarn = projects.aphidBarn;
+  return out;
+}
+
+/**
+ * The progress, but before schema 48 without the two upgrades its facts never noted (the queen's
+ * care was a quarter made from the 23 save on).
+ */
+function progressBesides(
+  progress: Readonly<Record<string, number>> | undefined,
+  projects: Expected['projects'],
+): Record<string, number> {
+  const out = { ...progress };
+  if (!projects?.progress) {
+    out.queenCare = 0;
+    out.strongRecruit = 0;
+  }
+  return out;
+}
+
 /** A life story; before schema 41 (M3-03) nobody counted pellets. */
 const withPellets = (life: unknown): unknown => ({ pellets: 0, chillMs: 0, ...(life as object) });
 
@@ -458,14 +499,13 @@ describe('golden saves', () => {
       expect(colony?.ants.some((ant) => ant.leaving)).toBe(false);
       const projects = expected.projects;
       expect(colony?.projects.building ?? null).toBe(projects?.building ?? null);
-      expect(colony?.projects.progress.larvaFeast).toBe(projects?.larvaFeast ?? 0);
-      // Schema 24 (M2-08b): no older colony has begun the new aphid colony.
-      expect(colony?.projects.progress.aphidColony).toBe(0);
-      // Schema 28 (M3-02b): nor the barn; the 28 save has it half built.
-      expect(colony?.projects.progress.aphidBarn).toBe(projects?.aphidBarn ?? 0);
-      expect(colony?.projects.progress.sunChamber).toBe(0);
-      // Schema 40 (MS-07b): nor the self-closing entrance.
-      expect(colony?.projects.progress.autoSeal).toBe(0);
+      // Schema 48 (M5-04): a made upgrade keeps its first level, a half-made one its progress;
+      // the 48 save has more levels of its own.
+      expect(colony?.projects.levels).toEqual({ ...NO_LEVELS, ...levelsOf(projects) });
+      expect(progressBesides(colony?.projects.progress, projects)).toEqual({
+        ...NO_LEVELS,
+        ...progressesOf(projects),
+      });
       expect(colony?.projects.richness).toBe(projects?.richness ?? 0);
       for (const ant of colony?.ants ?? []) {
         expect(ant.size).toBe(ant.id === projects?.bigWorker ? projects.size : 1);

@@ -6,9 +6,9 @@ type Raw = Record<string, unknown>;
 const world = (raw: unknown) => (raw as { world: Raw }).world;
 
 describe('V46_TO_V47', () => {
-  it('is the step from version 46 to 47, and the last of the chain', () => {
+  it('is the step from version 46 to 47', () => {
     expect([V46_TO_V47.from, V46_TO_V47.to]).toEqual([46, 47]);
-    expect(MIGRATIONS.at(-1)).toBe(V46_TO_V47);
+    expect(MIGRATIONS).toContain(V46_TO_V47);
   });
 
   it('puts a patch cell at the same place on the forest grid', () => {

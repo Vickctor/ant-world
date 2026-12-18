@@ -2,7 +2,10 @@ import type { CommandHandlers } from '../sim/CommandHandler';
 import type { MissionBalance } from './Mission';
 import { MISSION_STREAM, type MissionDealer } from './MissionDealer';
 
-type MissionCommands = 'SwapMission' | 'SeeMissions';
+type MissionCommands = 'SwapMission' | 'SeeMissions' | 'DebugAddPoints';
+
+/** The most points the debug panel may give at once. */
+const MAX_DEBUG_POINTS = 100;
 
 /**
  * The missions page (MS-22a, ADR-0068): one swap a garden hour, and reading the done ones. The
@@ -34,6 +37,15 @@ export function missionCommandHandlers(
       validate: (state) => (state.missions && state.missions.unseen > 0 ? null : 'no-change'),
       apply: (state) => state.missions?.see(),
     },
+    DebugAddPoints: {
+      validate(state, { points }) {
+        if (!Number.isInteger(points) || points < 1 || points > MAX_DEBUG_POINTS) {
+          return 'invalid-value';
+        }
+        return state.missions ? null : 'not-found';
+      },
+      apply: (state, { points }) => state.missions?.earn(points),
+    },
   };
 }
 
@@ -41,4 +53,5 @@ export function missionCommandHandlers(
 export const NO_MISSION_HANDLERS: Pick<CommandHandlers, MissionCommands> = {
   SwapMission: { validate: () => 'no-change', apply: () => {} },
   SeeMissions: { validate: () => 'no-change', apply: () => {} },
+  DebugAddPoints: { validate: () => 'not-found', apply: () => {} },
 };

@@ -1,5 +1,6 @@
 import type { DebugViewModel as View } from '@application/presenters/DebugPresenter';
 import { DEBUG_COLONY } from '@content/balance/colony';
+import { UPGRADE_BALANCE } from '@content/balance/upgrades';
 import { WASTE_BALANCE } from '@content/balance/waste';
 import { PREY_KINDS, type PreyKind } from '@domain/prey/PreyBalance';
 import { FOOD_KINDS } from '@domain/world/FoodItem';
@@ -65,6 +66,7 @@ export function LaborGroup(props: {
   onSeeGarden: () => void;
   onAddWaste: () => void;
   onAddSoil?: () => void;
+  onAddPoints: () => void;
 }) {
   const { haulers, jobs, trips, meanTripMs } = props.labor;
   const { tendTrips, meanTendTripMs, cleanTrips, meanCleanTripMs } = props.labor;
@@ -98,6 +100,7 @@ export function LaborGroup(props: {
         onCallPrey={props.onCallPrey}
         onSeeGarden={props.onSeeGarden}
         onAddWaste={props.onAddWaste}
+        onAddPoints={props.onAddPoints}
         {...(props.onAddSoil ? { onAddSoil: props.onAddSoil } : {})}
       />
     </Group>
@@ -136,6 +139,7 @@ function LaborActions(props: {
   onSeeGarden: () => void;
   onAddWaste: () => void;
   onAddSoil?: () => void;
+  onAddPoints: () => void;
 }) {
   return (
     <>
@@ -171,6 +175,11 @@ function LaborActions(props: {
       <Choice label={t('debug.addWaste')}>
         <button type="button" data-testid="debug-add-waste" onClick={props.onAddWaste}>
           {t('debug.addWasteButton', { mg: formatInteger(WASTE_BALANCE.debugAddMg) })}
+        </button>
+      </Choice>
+      <Choice label={t('debug.addPoints')}>
+        <button type="button" data-testid="debug-add-points" onClick={props.onAddPoints}>
+          {t('debug.addPointsButton', { points: formatInteger(UPGRADE_BALANCE.debugPoints) })}
         </button>
       </Choice>
       {props.onAddSoil && (

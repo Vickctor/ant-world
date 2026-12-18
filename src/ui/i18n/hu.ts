@@ -1010,6 +1010,8 @@ export const hu = {
     addWasteButton: '+{mg} mg',
     addSoil: 'Föld a kupacra',
     addSoilButton: 'Egy kis kamrányi',
+    addPoints: 'Fejlesztési pont',
+    addPointsButton: '+{points} pont',
     aphids: 'Levéltetvek',
     aphidsKnown: '{count} tetű {plants} növényen, {honeydew} mg mézharmat vár',
     aphidsUnknown: '{count} tetű, még senki nem találta meg',

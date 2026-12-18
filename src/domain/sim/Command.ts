@@ -75,6 +75,8 @@ export type Command =
    * so old age can be watched.
    */
   | { readonly type: 'DebugAgeAnt'; readonly antId: number; readonly days: number }
+  /** Debug (M5-04): `points` upgrade points, to try the upgrade tree without waiting. */
+  | { readonly type: 'DebugAddPoints'; readonly points: number }
   /**
    * The player looked at ant `antId` (picked or followed it, M2-03): the colony tells of its
    * end when it comes, and remembers it.

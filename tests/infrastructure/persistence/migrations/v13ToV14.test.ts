@@ -21,6 +21,7 @@ import { V41_TO_V42 } from '@infrastructure/persistence/migrations/v41ToV42';
 import { V42_TO_V43 } from '@infrastructure/persistence/migrations/v42ToV43';
 import { V44_TO_V45 } from '@infrastructure/persistence/migrations/v44ToV45';
 import { V45_TO_V46 } from '@infrastructure/persistence/migrations/v45ToV46';
+import { V47_TO_V48 } from '@infrastructure/persistence/migrations/v47ToV48';
 import { describe, expect, it } from 'vitest';
 import { runSteps, sampleSave, saveTestSimulation } from '../../../support/saveFixtures';
 import { MATERIALS } from '../../../support/soilFixtures';
@@ -74,8 +75,12 @@ function asVersion13(save: SaveGame): unknown {
   });
 }
 
-/** The upgrades' later additions (M2-08b, M3-02b), the cold (M4-02), the aphids' eggs (M4-02b). */
-const lastSteps = (raw: unknown) => V45_TO_V46.migrate(V44_TO_V45.migrate(lastButOne(raw)));
+/**
+ * The upgrades' later additions (M2-08b, M3-02b), the cold (M4-02), the aphids' eggs (M4-02b),
+ * the upgrade levels (M5-04).
+ */
+const lastSteps = (raw: unknown) =>
+  V47_TO_V48.migrate(V45_TO_V46.migrate(V44_TO_V45.migrate(lastButOne(raw))));
 const lastButOne = (raw: unknown) =>
   V42_TO_V43.migrate(
     V41_TO_V42.migrate(

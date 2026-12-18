@@ -59,15 +59,13 @@ describe('UpgradesPresenter', () => {
     presenter.refresh();
     const model = presenter.getSnapshot();
     expect(model).toMatchObject({ ready: true, surplusSugarMg: 3.5, points: 1, workers: 20 });
-    expect(model.columns.map((c) => [c.branch, c.nodes.map((n) => `${n.id}:${n.depth}`)])).toEqual(
-      [
-        ['workers', ['strongRecruit:0']],
-        ['brood', ['larvaFeast:0', 'queenCare:1', 'trophicEggs:2', 'broodCarrying:1']],
-        ['aphids', []],
-        ['nest', []],
-        ['surface', []],
-      ],
-    );
+    expect(model.columns.map((c) => [c.branch, c.nodes.map((n) => `${n.id}:${n.depth}`)])).toEqual([
+      ['workers', ['strongRecruit:0']],
+      ['brood', ['larvaFeast:0', 'queenCare:1', 'trophicEggs:2', 'broodCarrying:1']],
+      ['aphids', []],
+      ['nest', []],
+      ['surface', []],
+    ]);
     presenter.refresh();
     expect(presenter.getSnapshot()).toBe(model);
   });

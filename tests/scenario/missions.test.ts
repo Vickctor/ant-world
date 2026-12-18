@@ -72,7 +72,9 @@ describe('the short missions', () => {
       const order = { x: 0, z: 0, foodId: null, preyId: prey?.id ?? -1, count: 20 };
       game.port.send({ type: 'FormSquad', ...order });
       expect(until(run, () => missionsOf(game).done === 1, 600)).toBe(true);
-      expect(missionsOf(game)).toMatchObject({ unseen: 1, points: 0 });
+      // Its reward is food; the kill and the new stamps earn points of their own (M5-04).
+      expect(missionsOf(game).unseen).toBe(1);
+      expect(missionsOf(game).points).toBeGreaterThanOrEqual(1);
       const given = game.port
         .query({ type: 'Food' })
         ?.items.find(({ id, kind }) => kind === 'seeds' && !before.has(id));
@@ -99,7 +101,9 @@ describe('the short missions', () => {
       frames.frames(3 * FPS);
       game.debug?.away.controller.jump(22);
       expect(until(run, () => missionsOf(game).done === 1, 60)).toBe(true);
-      expect(missionsOf(game).points).toBe(1);
+      expect(missionsOf(game).recent.map(({ id }) => id)).toContain('longGuard');
+      // Its point, and those of the stamps earned in the day away (M5-04).
+      expect(missionsOf(game).points).toBeGreaterThanOrEqual(1);
     },
     SLOW_MS,
   );
