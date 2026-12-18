@@ -34,7 +34,7 @@ Megvalósítás (az én döntéseim):
 
 - A tetemek körül hosszabban dolgoznak a hangyák, a hordás látható. Egy vadász osztag tovább hord, mielőtt feloszlik.
 - A kolónia gyorsabban nő, mert több a fehérje. A `pnpm balance` a mérföldkő végén újrafut, és ha kell, a vadászott zsákmány része külön hangolható.
-- A kalibráció (ADR-0037) nem tesz le vadászott zsákmányt. Egy elejtett bogár 60 forduló, egy farkaspók 180, ez több, mint amit 10 dolgozó fél óra alatt elhord, és amúgy is az osztagé (MS-09). Ha ott maradt, a 10 dolgozós arány 0,58 lett: azt mérte, melyik élelmet választják előbb, nem azt, mennyit hordanak. Nélküle 12 seed összege 1,08, a teljes táblázat a régi tűrésen belül van.
+- A kalibráció (ADR-0037) nem tesz le vadászott zsákmányt. Egy elejtett bogár 60 forduló, egy farkaspók 180, ez több, mint amit 10 dolgozó fél óra alatt elhord, és amúgy is az osztagé (MS-09). Ha ott maradt, a 10 dolgozós arány 0,58 lett: azt mérte, melyik élelmet választják előbb, nem azt, mennyit hordanak. Nélküle 12 seed összege 1,08, a teljes táblázat a régi tűrésen belül van. Ugyanezért kimarad a tócsa is ([ADR-0092](0092-surubb-zapor-harmat-es-tocsak.md)): ötszáz begynyi vizet tart.
 - Ritkább, de nagyobb élelem: a felderítés (MS-04) számít jobban, mert kevesebb a darab.
 - Több helyen lesz kéz a kurzor. Az e2e-segéd (`openPreyCard`) minden kártyánál továbblép.
 - A fenyő, a gomba és a többi szövege a mostani helyettesítő modellekhez illik. Az M7-03/04 Blender-modelljei után a fajnevek pontosíthatók.

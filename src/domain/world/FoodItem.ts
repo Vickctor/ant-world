@@ -12,10 +12,12 @@ export const FOOD_KINDS = [
   'preyLarva',
   'preyCaterpillar',
   'preySpider',
+  'puddle',
 ] as const;
 /**
  * What lies in the garden (docs/PLAN.md "Élelem és források"); `water` is a rain drop (M1-09),
- * drunk like honeydew; the last four are insects a squad killed (MS-09).
+ * drunk like honeydew; the prey kinds are insects a squad killed (MS-09); `puddle` is a small
+ * puddle rain leaves (M5-02d), the last so the older kinds keep their codes.
  */
 export type FoodKind = (typeof FOOD_KINDS)[number];
 

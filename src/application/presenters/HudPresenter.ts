@@ -7,7 +7,9 @@ import type { Season, SeasonPart } from '@domain/time/Season';
 import { PHASE_TIME_POLICIES } from '@domain/time/TimePolicy';
 import type { SimulationPort } from '../SimulationPort';
 import { Presenter } from './Presenter';
+import { type WeatherBadge, weatherBadge } from './weatherBadge';
 
+export type { DewBadge, DewLevel, ForecastHour, WeatherBadge } from './weatherBadge';
 export type { NeedKind, NeedStatus, WeatherKind };
 
 /** One meter on the HUD (M1-04). */
@@ -23,28 +25,6 @@ export interface NeedMeter {
   readonly minutesLeft: number | null;
   /** Cleanliness (M1-10): the waste in the nest, in tenths of a mg; 0 for the others. */
   readonly wasteTenthsMg: number;
-}
-
-/** One coming hour of the forecast (M1-09). */
-export interface ForecastHour {
-  /** When the hour begins (epoch ms, the garden's time). */
-  readonly at: number;
-  readonly kind: WeatherKind;
-}
-
-/** The garden's weather on the HUD (M1-09). */
-export interface WeatherBadge {
-  readonly kind: WeatherKind;
-  /** Since when (epoch ms, the garden's time). */
-  readonly since: number;
-  /** The debug panel holds it. */
-  readonly forced: boolean;
-  /** The ants wait it out in the nest. */
-  readonly sheltering: boolean;
-  /** The midday rest in drought or heat (M1-12): the ants keep in until the afternoon. */
-  readonly middayRest: boolean;
-  /** The coming hours, one per hour. */
-  readonly forecast: readonly ForecastHour[];
 }
 
 /** The garden's season (M4-01): its third, the date and the air. */
@@ -119,7 +99,7 @@ export class HudPresenter extends Presenter<HudViewModel> {
       accelerated: time.bioScale > PHASE_TIME_POLICIES.established.bioScale,
       bioScale: time.bioScale,
       needs: HudPresenter.#needs(port, time.bioScale, previous?.needs ?? NO_NEEDS),
-      weather: HudPresenter.#weather(port, previous?.weather ?? null),
+      weather: weatherBadge(port, previous?.weather ?? null),
       season: HudPresenter.#season(port, previous?.season ?? null),
       census: HudPresenter.#census(port, previous?.census ?? null),
     };
@@ -166,34 +146,6 @@ export class HudPresenter extends Presenter<HudViewModel> {
     }
     const { season, part, month, dayOfMonth, tooCold } = info;
     return { season, part, month, dayOfMonth, airC, nestC, tooCold };
-  }
-
-  /** The weather; the previous badge while the hour and the weather stay. */
-  static #weather(port: SimulationPort, previous: WeatherBadge | null): WeatherBadge | null {
-    const info = port.query({ type: 'Weather' });
-    if (!info) return null;
-    const middayRest = port.query({ type: 'Day' })?.middayRest ?? false;
-    const first = info.slotStart + info.slotMs;
-    if (
-      previous &&
-      previous.kind === info.kind &&
-      previous.middayRest === middayRest &&
-      previous.since === info.since &&
-      previous.forced === (info.forced !== null) &&
-      previous.forecast[0]?.at === first &&
-      previous.forecast.length === info.forecast.length &&
-      previous.forecast.every((hour, k) => hour.kind === info.forecast[k])
-    ) {
-      return previous;
-    }
-    return {
-      kind: info.kind,
-      since: info.since,
-      forced: info.forced !== null,
-      sheltering: info.sheltering,
-      middayRest,
-      forecast: info.forecast.map((kind, k) => ({ at: first + k * info.slotMs, kind })),
-    };
   }
 
   /** The meters; the previous list when none changed, so the HUD does not re-render. */

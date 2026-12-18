@@ -171,6 +171,18 @@ export interface WeatherInfo {
   readonly slotMs: number;
   /** Whether it keeps the ants in. */
   readonly sheltering: boolean;
+  /** The next dawn's dew (M5-02d); null without a time of day. */
+  readonly dew: DewForecast | null;
+}
+
+/** The dew the next dawn brings (M5-02d, ADR-0092), from the forecast. */
+export interface DewForecast {
+  /** When it begins to lie, and when it has dried off (epoch ms, the garden's time). */
+  readonly from: number;
+  readonly until: number;
+  /** The weather at sunrise, and the dew it leaves, 0 (none) … 1 (full). */
+  readonly kind: WeatherKind;
+  readonly strength: number;
 }
 
 export type { MoistureInfo };

@@ -121,6 +121,7 @@ export const HU_NATURE = {
       preyLarva: 'Elejtett katicalárva',
       preyCaterpillar: 'Elejtett hernyó',
       preySpider: 'Elejtett farkaspók',
+      puddle: 'Tócsa',
     },
     about: {
       honeydew: 'A levéltetvek édes ürüléke. A hangyák a begyükbe isszák, és otthon szétosztják.',
@@ -137,6 +138,8 @@ export const HU_NATURE = {
         'A levéltetveket pusztító katicalárva, most a vadászok zsákmánya. Sok fehérjét ad a fiasításnak.',
       preyCaterpillar: 'A vadászok zsákmánya: egy hernyó puha teste. Darabonként hordják haza.',
       preySpider: 'A legnagyobb zsákmány. Sok forduló kell, mire mind hazakerül.',
+      puddle:
+        'Apró tócsa, amelyet az eső hagyott egy mélyedésben. Sok hangya ihat belőle, de fél nap alatt felszárad vagy beszivárog.',
     },
     kid: {
       honeydew: 'Édes csepp, amit a levéltetvek adnak. A hangyák megisszák.',
@@ -151,6 +154,7 @@ export const HU_NATURE = {
       preyLarva: 'A vadászok elkapták. Most darabonként hazaviszik.',
       preyCaterpillar: 'A vadászok elkapták. Most darabonként hazaviszik.',
       preySpider: 'Nagy zsákmány! Sokáig tart, mire mind hazaviszik.',
+      puddle: 'Kis tócsa az eső után. Sok hangya iszik belőle.',
     },
     protein: 'Fehérje',
     sugar: 'Cukor',

@@ -21,6 +21,7 @@ export const HU_SQUADS = {
     preyLarva: 'elejtett katicalárva',
     preyCaterpillar: 'elejtett hernyó',
     preySpider: 'elejtett farkaspók',
+    puddle: 'tócsa',
     beetle: 'futóbogár',
     nymph: 'poloskalárva',
     larva: 'katicalárva',

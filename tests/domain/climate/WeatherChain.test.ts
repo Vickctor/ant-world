@@ -45,7 +45,8 @@ describe('WeatherChain', () => {
     expect(run(gameChain(43), 500_000, 400)).not.toEqual(a);
   });
 
-  it('gives a summer: mostly clear, a short shower on about a third of days, dry and hot spells', () => {
+  // A shower on about three days in five since M5-02d (ADR-0092); one in three before.
+  it('gives a summer: mostly clear, a short shower on most days, dry and hot spells', () => {
     const chain = gameChain(7);
     const days = 10_000;
     const hours = run(chain, 400_000, days * 24);
@@ -55,8 +56,8 @@ describe('WeatherChain', () => {
     }
     expect(share('clear')).toBeGreaterThan(0.45);
     const rain = episodes(hours, 'rain');
-    expect(rain.count / days).toBeGreaterThan(0.25);
-    expect(rain.count / days).toBeLessThan(0.4);
+    expect(rain.count / days).toBeGreaterThan(0.52);
+    expect(rain.count / days).toBeLessThan(0.68);
     expect(rain.meanHours).toBeGreaterThan(1.6);
     expect(rain.meanHours).toBeLessThan(2.4);
     const dryOrHot = episodes(hours, 'drought').count + episodes(hours, 'heat').count;

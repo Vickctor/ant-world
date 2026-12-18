@@ -123,6 +123,20 @@ export const hu = {
     forecast: 'Előrejelzés',
     // "15:00: eső"
     forecastHour: '{time}: {kind}',
+    // "05:00: derült, harmat"
+    forecastHourDew: '{time}: {kind}, harmat',
+    // The next dawn's dew (M5-02d)
+    dew: {
+      full: 'hajnalban harmat',
+      some: 'hajnalban kevés harmat',
+      none: 'hajnalban nem lesz harmat',
+    },
+    dewHint: '{from} és {until} között harmat ül a füvön; a kint járó hangyák isznak belőle.',
+    dewSomeHint:
+      '{from} és {until} között kevés harmat lesz: száraz vagy forró éjjel kevesebb víz csapódik ki.',
+    dewNoneHint: 'Hajnalra eső vagy hó jön, ezért nem lesz harmat.',
+    dewNow: 'harmatos a fű',
+    dewNowHint: 'Harmat ül a füvön; a kint járó hangyák isznak belőle.',
   },
   settings: {
     open: 'Beállítások',
@@ -517,6 +531,7 @@ export const hu = {
       preyLarva: 'az elejtett katicalárvához siet',
       preyCaterpillar: 'az elejtett hernyóhoz siet',
       preySpider: 'az elejtett pókhoz siet',
+      puddle: 'egy tócsához siet',
     },
     gathering: {
       any: 'élelmet gyűjt',
@@ -531,6 +546,7 @@ export const hu = {
       preyLarva: 'az elejtett katicalárvát darabolja',
       preyCaterpillar: 'az elejtett hernyót darabolja',
       preySpider: 'az elejtett pókot darabolja',
+      puddle: 'iszik a tócsából',
     },
     carrying: {
       any: 'élelmet visz haza',
@@ -545,6 +561,7 @@ export const hu = {
       preyLarva: 'katicalárva-darabot cipel haza',
       preyCaterpillar: 'hernyódarabot cipel haza',
       preySpider: 'pókdarabot cipel haza',
+      puddle: 'vizet visz haza a begyében',
     },
     place: {
       garden: 'a kertben',
@@ -1075,6 +1092,7 @@ export const hu = {
       preyLarva: 'elejtett katicalárva',
       preyCaterpillar: 'elejtett hernyó',
       preySpider: 'elejtett pók',
+      puddle: 'tócsa',
     },
     save: 'Mentés',
     started: 'Indulás',
@@ -1184,6 +1202,7 @@ export const hu = {
     soil_pellet: 'földgolyó',
     waste: 'hulladék',
     pebble: 'kavics',
+    puddle: 'tócsa',
     palette: 'színpaletta',
     ant_worker: 'dolgozó hangya',
     ant_queen: 'királynő',

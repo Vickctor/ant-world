@@ -16,7 +16,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 
 ## Hol tartunk
 
-**79 lépés kész a 114-ből, 35 van hátra az MVP-ig.** A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
+**80 lépés kész a 114-ből, 34 van hátra az MVP-ig.** A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
 
 | Mérföldkő | Kész | Hátra | Állapot |
 | --- | --- | --- | --- |
@@ -26,7 +26,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 | [M3 Ásó kolónia](#m3--ásó-kolónia) | 9 | 0 | kész |
 | [MS Stratégia](#ms--stratégia) | 16 | 0 | lezárva; a többi lépése az M5–M11-be került |
 | [M4 Évszakok és alapítás](#m4--évszakok-és-alapítás) | 4 | 0 | lezárva; a többi lépése az M10–M11-be került |
-| [M5 Élő kert](#m5--élő-kert) | 4 | 4 | az M5-02d és az M5-04 most, az M5-05 az M7-02d után, az M5-03 az M7-05 után ([ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md)) |
+| [M5 Élő kert](#m5--élő-kert) | 5 | 3 | az M5-04 most, az M5-05 az M7-02d után, az M5-03 az M7-05 után ([ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md)) |
 | [M6 A nászrepülés](#m6--a-nászrepülés) | 0 | 2 | |
 | [M7 Nagyobb világ](#m7--nagyobb-világ) | 2 | 9 | **folyamatban**, az M5-03 előtt |
 | [M8 Építkezés](#m8--építkezés) | 0 | 4 | |
@@ -766,9 +766,18 @@ A hullám-átrendezés ([ADR-0083](adr/0083-hullamok-elobb-latvany-es-jatekelmen
   - Kipróbálás: egy döglött legyre kattintva a jobb felső sarokban látszik, mennyi fehérje van még benne az egészből, és ahogy a hangyák hordják, fogy; egy fára, kőre vagy gombára kattintva elmondja, mi az, a „Bővebben” alatt egy valós érdekesség forrással.
   - A tulajdonos döntései (2026-12-18): a rajzolt méret marad, de a tetemben tízszer annyi fehérje van, tízszer annyi forduló (a vadászott zsákmányban is); a napi fehérje kb. másfélszeres; a kártyán a tápanyag maradéka az egészből és a frissesség; csak a természet, játékbeli haszon nélkül; rövid szöveg és „Bővebben”, gyerek módban egyszerűbben.
   - **Eredmény** ([ADR-0091](adr/0091-kattinthato-erdo-es-lassan-fogyo-tetemek.md)): `CARCASS_PLENTY`, ritkább döglött légy; `FoodItem` lekérdezés (`FoodItemDetail`, `SightAnswers.foodItem`); `FoodController`, `FoodPresenter`, `FoodCard`; `ThingController`, `ThingPresenter`, `ThingCard`, `NatureFact`, `huNature`; `uprightPick`, `UprightPicker`, `thingSpots`, `GameScene.pickThing`; `GroundCards` a `PlantPointer` helyett; `SquadController.aimAtFoodId`; az élelemre kattintás kártyát nyit, nem csapatot tervez. Séma nem változott.
-- [ ] **M5-02d Harmat és szárazság** · `m5-02d-dew` ([ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md))
-  - A harmat esélyes és időjárásfüggő (borult, hűvös éjjel után nagy, tiszta után közepes, szárazságban kicsi), de ha 3 kerti napja nem volt se eső, se harmat, a következő reggel biztosan harmatos. Egy harmatos reggel annyi vizet ad, mint eddig. Seedelt húzás a fali idő réseihez kötve, élőben és távollétben ugyanaz; az előrejelzés jelzi a várható harmatot.
-  - Kipróbálás: `/?debug`, szárazság rögzítve: legkésőbb a harmadik reggel harmatos a fű, a hangyák isznak róla, és a víz nem fogy el; a `pnpm balance` görbéi szerint a víz szűkös, de a boly nem hal ki.
+- [x] **M5-02d Zápor, harmat és tócsák** · `m5-02d-dew` ([ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md), [ADR-0092](adr/0092-surubb-zapor-harmat-es-tocsak.md))
+  - Az eredeti terv esélyes harmat volt, legfeljebb háromnapos szünettel. A tulajdonos 2026-12-18-án mást kért: „picit sűrűbb zápor és harmat, hogy a víz ne legyen mindig hiány”, és eső után apró tócsa. Utána azt is kérte, hogy a harmat látszódjon az előrejelzésben. Ezért a lépés a gyümölcsös M5-02f elé került.
+  - Kipróbálás:
+    - `/?debug`, a „tócsa” gomb: a tisztáson kék tócsák fekszenek, a hangyák isznak belőlük.
+    - A napszaknál a „hajnal”: a harmat a debug panelen 1,00.
+    - A HUD időjárássorában ez áll: „hajnalban harmat”; hajnal előtt a harmatos órák mellett kis csepp.
+  - **Eredmény** ([ADR-0092](adr/0092-surubb-zapor-harmat-es-tocsak.md)):
+    - nyáron öt napból nagyjából háromszor zápor;
+    - a harmat szárazságban és hőségben is megjön, kisebb erővel (`DAY_BALANCE.dew.strength`), fél órával tovább marad, és óránként 0,4 mg vizet ad;
+    - a következő hajnal harmata az előrejelzésben (`WeatherInfo.dew`, `weatherBadge`, `WeatherForecast`);
+    - új élelemfajta a `puddle` és az új `puddle` prop;
+    - a séma nem változott.
 - [ ] **M5-04 Fejlesztési fa I** · `m5-04-upgrade-tree` (korábban M10-06, MS-21; [ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md))
   - Kb. 25–30 valósághű fejlesztés 4–5 ágban (dolgozók; királynő és fiókák; levéltetvek; fészek; felszín és harc), mindegyik 1–3 szinttel, előfeltételekkel; a lap felnyitva fát mutat. Ár: szintenként növekvő többlet és munka, fejlesztési pont (küldetések, bélyegek és megfigyelések, felfedezés, vadászat és a pók elűzése) és feltételek (létszám, évszak, terület, esemény). A régi mentések kész fejlesztései az 1. szintjükön maradnak (migráció, golden save). A lista és a források a lépés elején.
   - Kipróbálás: felnyitod a fejlesztési lapot, látod a fát; egy fejlesztést megveszel, majd a 2. szintjét csak több pont és többlet után.

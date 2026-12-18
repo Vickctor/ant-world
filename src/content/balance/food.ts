@@ -122,6 +122,20 @@ export const FOOD_BALANCE = {
       freshHours: 4,
       lastsHours: 4,
     },
+    // A small puddle in a hollow of the ground after rain (M5-02d, ADR-0092): about 3 cm across
+    // and 0.3 ml, five hundred crops' worth, drunk until it dries or soaks in, half a day
+    // (estimates).
+    puddle: {
+      weight: 0,
+      sugarMg: 0,
+      proteinMg: 0,
+      waterMg: 300,
+      freshMg: 300,
+      radiusMm: 14,
+      carry: 'crop',
+      freshHours: 10,
+      lastsHours: 10,
+    },
     // The insects a squad killed (MS-09): never by themselves (weight 0). These are bigger and
     // fresher than a fly; masses and shares are estimates, times CARCASS_PLENTY (M5-02e).
     preyBeetle: prey(6, 1.3, 2.2),

@@ -22,6 +22,8 @@ export const CARRIED_BITE = {
     preyLarva: '#5c5560',
     preyCaterpillar: '#8fa658',
     preySpider: '#6b543d',
+    // Water from a puddle (M5-02d), as from a rain drop.
+    puddle: '#bfe0ee',
     // The nest's waste (M1-10): a dark crumbly clump, like the midden's.
     waste: '#4a3b2c',
     // A dead nestmate on its way to the midden (M2-03): dark as a worker.
