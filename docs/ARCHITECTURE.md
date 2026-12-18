@@ -902,6 +902,7 @@ interface Habitat {
 | Elem | Érték |
 | --- | --- |
 | Kertfolt | kb. 500 × 500 mm; a felszíni navigációs rács 5 mm-es, 100 × 100 cella ([ADR-0015](adr/0015-voxel-halo-es-navigacio.md)) |
+| Erdő (az M7-02-tól) | 2000 × 2000 mm, a kertfolt a közepén tisztás; 5 mm-es rácson 400 × 400 cella, ezért csak a felfedezett csempék töltődnek be, a távolságmező darabolva épül ([ADR-0088](adr/0088-nagy-erdo.md)) |
 | Voxel | 2 mm (paraméter, nem beégetett állandó) |
 | Fészekszelet | 150 × 100 × 6 voxel = 300 mm széles, 200 mm mély, 12 mm vastag; rögzítve ([ADR-0015](adr/0015-voxel-halo-es-navigacio.md)) |
 | Chunk | 32 × 32 × 6 voxel, a szeletben 20; a hálózó minden oldalon 3 voxellel kitöltött, 38 × 38 × 12-es ablakot kap (a simítás és a varratok miatt) |

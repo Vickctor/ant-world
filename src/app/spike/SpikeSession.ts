@@ -17,6 +17,8 @@ import { GpuTimer } from '@view3d/gfx/GpuTimer';
 import { NullPostPipeline, type PostPipeline } from '@view3d/gfx/PostPipeline';
 import { RendererFactory } from '@view3d/gfx/RendererFactory';
 import type { WebGPURenderer } from '@view3d/gfx/three';
+import { CLEARING_HALF_MM, ForestGround } from './ForestGround';
+import { type SaveGrids, saveGridsFor } from './forestSave';
 import { buildGardenProps } from './gardenProps';
 import { SpikeMeter } from './SpikeMeter';
 import { SpikeScene } from './SpikeScene';
@@ -37,6 +39,11 @@ export interface SpikeBench {
   readonly fieldSurfaceMs: { readonly mean: number; readonly max: number; readonly cells: number };
   readonly npcTickMs: { readonly mean: number; readonly p99: number; readonly ticks: number };
   readonly meshChunkMs: { readonly mean: number; readonly max: number; readonly chunks: number };
+  /** The ground's side and the saved grids that grow with it (M7-01). */
+  readonly groundMm: number;
+  readonly saveGrids: SaveGrids;
+  /** The page's JavaScript heap (Chrome only), MB. */
+  readonly heapMb: number | null;
 }
 
 /**
@@ -66,8 +73,13 @@ export class SpikeSession implements SpikeLiveInfo {
     this.options = options;
     const rng = new RngStreams(new SeededRng(options.seed));
     const clock = new BrowserWallClock();
-    const ground = new GardenGround(GARDEN_PATCH);
-    const props = buildGardenProps(ground, rng.stream('props'));
+    // The old patch, or a forest round it as its clearing (M7-01).
+    const sizeMm = options.sizeCm * 10;
+    const ground =
+      sizeMm > GARDEN_PATCH.sizeMm
+        ? new ForestGround({ ...GARDEN_PATCH, sizeMm })
+        : new GardenGround(GARDEN_PATCH);
+    const props = buildGardenProps(ground, rng.stream('props'), CLEARING_HALF_MM);
     this.world = new SpikeWorld({
       ants: options.ants,
       outside: options.outside,
@@ -245,6 +257,9 @@ export class SpikeSession implements SpikeLiveInfo {
         max: this.meshTimes.max,
         chunks: this.meshTimes.count,
       },
+      groundMm: this.options.sizeCm * 10,
+      saveGrids: saveGridsFor(this.options.sizeCm * 5, new SeededRng(this.options.seed)),
+      heapMb: heapMb(),
     };
   }
 
@@ -277,4 +292,10 @@ function timeFields(graph: NavGraph): { mean: number; max: number; cells: number
     max = Math.max(max, ms);
   }
   return { mean: total / BENCH_FIELDS, max, cells: walkable.length };
+}
+
+/** Chrome's `performance.memory`, where there is one. */
+function heapMb(): number | null {
+  const memory = (performance as { memory?: { usedJSHeapSize: number } }).memory;
+  return memory ? Math.round(memory.usedJSHeapSize / 1e5) / 10 : null;
 }

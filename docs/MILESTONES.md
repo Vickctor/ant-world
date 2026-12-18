@@ -1,6 +1,6 @@
 # Hangyavilág – ütemterv az MVP-ig
 
-2026-12-12, a szabadtéri irányhoz igazítva 2026-12-13, az M2-02b és az ADR-0034 lépései beszúrva 2026-12-14, az ADR-0040 lépései 2026-12-15, az MS mérföldkő (ADR-0060) 2026-12-16, a Hangyaév-átrendezés (ADR-0074) 2026-12-17; az M4-01 kettébontva 2026-12-17; a hullám-átrendezés (ADR-0083, új mérföldkövek és lépésszámok) 2026-12-17; az állapot frissítve 2026-12-17
+2026-12-12, a szabadtéri irányhoz igazítva 2026-12-13, az M2-02b és az ADR-0034 lépései beszúrva 2026-12-14, az ADR-0040 lépései 2026-12-15, az MS mérföldkő (ADR-0060) 2026-12-16, a Hangyaév-átrendezés (ADR-0074) 2026-12-17; az M4-01 kettébontva 2026-12-17; a hullám-átrendezés (ADR-0083, új mérföldkövek és lépésszámok) 2026-12-17; a nagy erdő (ADR-0088, M7 átírva és az M5-03 elé hozva) 2026-12-18; az állapot frissítve 2026-12-18
 
 Minden lépés egy ülésnyi munka, a végén kipróbálható állapottal. Az első szakasz kockázat-első volt:
 
@@ -16,7 +16,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 
 ## Hol tartunk
 
-**76 lépés kész a 105-ből, 29 van hátra az MVP-ig.** A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
+**77 lépés kész a 108-ból, 31 van hátra az MVP-ig.** A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
 
 | Mérföldkő | Kész | Hátra | Állapot |
 | --- | --- | --- | --- |
@@ -26,9 +26,9 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 | [M3 Ásó kolónia](#m3--ásó-kolónia) | 9 | 0 | kész |
 | [MS Stratégia](#ms--stratégia) | 16 | 0 | lezárva; a többi lépése az M5–M11-be került |
 | [M4 Évszakok és alapítás](#m4--évszakok-és-alapítás) | 4 | 0 | lezárva; a többi lépése az M10–M11-be került |
-| [M5 Élő kert](#m5--élő-kert) | 3 | 1 | **folyamatban** |
+| [M5 Élő kert](#m5--élő-kert) | 3 | 1 | az M5-03 az M7-05 után |
 | [M6 A nászrepülés](#m6--a-nászrepülés) | 0 | 2 | |
-| [M7 Nagyobb világ](#m7--nagyobb-világ) | 0 | 5 | |
+| [M7 Nagyobb világ](#m7--nagyobb-világ) | 1 | 7 | **folyamatban**, az M5-03 előtt |
 | [M8 Építkezés](#m8--építkezés) | 0 | 4 | |
 | [M9 Hangya-mód](#m9--hangya-mód) | 0 | 1 | |
 | [M10 Mélység](#m10--mélység) | 0 | 10 | |
@@ -42,7 +42,7 @@ A tulajdonos döntése (2026-12-17, [ADR-0083](adr/0083-hullamok-elobb-latvany-e
 | --- | --- | --- |
 | M5 Élő kert | M5-01 – M5-03 | zene, kerti és eseményhangok, mikroanimációk, hadiköd, nagy események a kert-mesélővel |
 | M6 A nászrepülés | M6-01, M6-02 | szárnyasok nevelése, nyári nászrepülés csillagokkal: a játék célja |
-| M7 Nagyobb világ | M7-01 – M7-05 | mérés, nagyobb kertfolt, hálószövő pók, kertrészek |
+| M7 Nagyobb világ | M7-01 – M7-08 | a nagy erdő (mérés, terület, modellek, élet, láthatóság; az M5-03 előtt, [ADR-0088](adr/0088-nagy-erdo.md)), hálószövő pók, erdőrészek |
 | M8 Építkezés | M8-01 – M8-04 | nagy dolgozók, fedett út, sánc és raktár, második bejárat |
 | M9 Hangya-mód | M9-01 | egy hangya irányítása |
 | M10 Mélység | M10-01 – M10-10 | tetűtojások a fészekben, téli tennivalók, penész és karantén, csapatvezetők, tetűfarmok, fejlesztési ágak, küldetések, a királynő elvesztése, kezdés a dátum szerint, Hangyaév |
@@ -50,7 +50,8 @@ A tulajdonos döntése (2026-12-17, [ADR-0083](adr/0083-hullamok-elobb-latvany-e
 
 Függőségek az új sorrendben:
 
-- A kertrészek (M7-04, M7-05) a nagyobb kertre (M7-02) épülnek.
+- Az M7-01 – M7-05 az M5-03 előtt készül ([ADR-0088](adr/0088-nagy-erdo.md)); a nagy események így már az erdőben történnek.
+- Az erdőrészek (M7-07, M7-08) a nagy erdőre (M7-02) épülnek.
 - A felhőszakadás (M5-03) a bejárat lezárásával hárítható el; a sánc (M8-03) később újabb védelem.
 - A nászrepülés csillagait (M6-02) a mentés őrzi, amíg az év-album (M10-10) el nem készül.
 - A bevezető (M11-01) a kész rendszereket mutatja be, ezért a végén készül; addig az új lépések saját naplójegyzettel mutatják be magukat.
@@ -95,11 +96,11 @@ A 2026-12-17-i hullám-átrendezés ([ADR-0083](adr/0083-hullamok-elobb-latvany-
 | MS-23 | M5-03 | Nagy események |
 | MS-24 | M6-01 | Szárnyasok nevelése |
 | MS-25 | M6-02 | Nászrepülés |
-| MS-02 | M7-01 | Mérés: nagyobb kert |
-| MS-03 | M7-02 | Nagyobb kertfolt |
-| MS-12 | M7-03 | Hálószövő pók |
-| MS-19 | M7-04 | Kertrészek I |
-| MS-20 | M7-05 | Kertrészek II |
+| MS-02 | M7-01 | Mérés: nagyobb kert (az ADR-0088 óta: nagy erdő) |
+| MS-03 | M7-02 | Nagyobb kertfolt (az ADR-0088 óta: a nagy erdő) |
+| MS-12 | M7-06 | Hálószövő pók (az ADR-0088 előtt M7-03) |
+| MS-19 | M7-07 | Erdőrészek I (az ADR-0088 előtt M7-04 Kertrészek I) |
+| MS-20 | M7-08 | Erdőrészek II (az ADR-0088 előtt M7-05 Kertrészek II) |
 | MS-13 | M8-01 | Lárvaetetés és nagy dolgozók |
 | MS-15 | M8-02 | Fedett út |
 | MS-16 | M8-03 | Védősánc és előretolt raktár |
@@ -779,24 +780,34 @@ A játék célja és győzelme: legyen miért játszani. Az M6–M11 lépéseire
 
 ## M7 – Nagyobb világ
 
-Tér a felfedezésre és új veszélyekre: nagyobb kert, hálószövő pók, kertrészek.
+Tér a felfedezésre: a régi kertfolt egy 2 × 2 m-es vegyes erdő közepén tisztás lesz ([ADR-0088](adr/0088-nagy-erdo.md)). A tulajdonos döntése (2026-12-18): az M7-01 – M7-05 az M5-03 előtt készül; utána jön az M5-03, majd a mérföldkő maradéka.
 
-- [ ] **M7-01 Mérés: nagyobb kert** · `m7-01-garden-size-spike` (korábban MS-02)
-  - A `/?spike=garden` mérőjelenet kb. 1 × 1 m-es kerttel: képkockaidő, navigációs rács (200 × 200 cella), útkeresés, fű, mentésméret; mindkét háttérrel.
-  - Eredmény: ADR a kert végleges méretéről és a fokozatokról; ha az 1 × 1 m nem fér a keretbe, kisebb méret.
-  - Kipróbálás: megnyitod a mérőjelenetet, és visszajelzed a kijelző számait.
-- [ ] **M7-02 Nagyobb kertfolt** · `m7-02-larger-garden` (korábban MS-03)
-  - A játék kertje az M7-01 mérete szerint: terep, kellékek, növények, az élelem szórása, a kamera határai; a régi mentések kertje a közepére kerül.
-  - Kipróbálás: a kamera messzebbre mozog, és a távoli élelemért hosszabb az út.
-- [ ] **M7-03 Hálószövő pók** · `m7-03-web-spider` (korábban MS-12)
+- [x] **M7-01 Mérés: nagy erdő** · `m7-01-forest-spike` (korábban MS-02)
+  - A `/?spike=garden&size=50|100|200` mérőjelenet a régi folttal, illetve köré rakott erdővel: helyettesítő fák, csemeték, bokrok, rönkök, gyökerek, gombák, páfrányok, moha, virágok, avar a fák tövében és fű mindenhol. Képkockaidő, GPU-költség, NPC-tick, távolságmező, a mentés rácsai és a memória, mindkét háttérrel (`tests/perf/forestSize.perf.ts`).
+  - Kipróbálás: megnyitod a `/?spike=garden&size=200` címet, kihúzod a kamerát az egész erdő fölé, és visszajelzed a kijelző számait.
+  - A tulajdonos döntései (2026-12-18): 2 × 2 m, az egész vegyes erdő, a régi folt változatlanul a közepén tisztásként, a felületen „erdő”; rönkök és gyökerek, moha és páfrány, gombák, tobozok és tűlevelek, avar a fák tövében, 1–2 nagy fatörzs; kis fák és csemeték lombbal; dús zöld, virágok, mozgó dísz-állatok, szél és fény; szabálytalan, természetes formák; finom területhatások; a kamera az egész erdő fölé húzható; gyengébb laptopon is kb. 60 fps; a fű közelről lapul és széthajlik a hangyák körül; rövid hír a régi játékosoknak.
+  - **Eredmény** ([ADR-0088](adr/0088-nagy-erdo.md)): `ForestGround`, `forestProps`, `forestPlants`, `propShapes`, `forestSave`; a `SpikeScene` határai, fénye, kamerája és köde a talaj méretéhez igazodik.
+- [ ] **M7-02 A nagy erdő** · `m7-02-forest`
+  - A játék talaja 2 × 2 m: a régi kert a közepén tisztás, körülötte erdő. Csak a felfedezett erdőrészek töltődnek be (csempénként), a távolságmezők darabolva vagy durvább rácson épülnek, a mentés a rácsokat ritkán tárolja. A régi mentések kertje a közepére kerül (migráció, golden save), és egy rövid hír mutatja be az erdőt. A felületen „kert” helyett „erdő”.
+  - Kipróbálás: egy régi mentés betöltése után a kolónia a tisztáson van, a felderítők kijutnak az erdőbe, és a kamera az egész erdő fölé húzható.
+- [ ] **M7-03 Erdei modellek I** · `m7-03-forest-models`
+  - Blender-receptek: nagy törzsek gyökérzettel, kis fák és csemeték, bokrok, rönkök, avar és tobozok a fák tövében. A szél mozgatja a lombot.
+  - Kipróbálás: a helyettesítők helyén a végleges modellek állnak, és a mérés keretben marad.
+- [ ] **M7-04 Erdei modellek II és élet** · `m7-04-forest-life`
+  - Virágok, gombák, páfrányok, moha; mozgó dísz-állatok (lepkék, katicák, csigák), fényfoltok és porszemek a napfényben. Finom területhatások: a járás sebessége, a talaj, az élelem és a rovarok fajtái erdőrészenként.
+  - Kipróbálás: a páfrányos részen lassabban járnak a hangyák, és lepkék szállnak a virágok fölött.
+- [ ] **M7-05 Láthatóság a fűben és az avarban** · `m7-05-grass-visibility`
+  - A fű közelről lapul, és széthajlik a hangyák körül, így a hangyák és az elemek a sűrű fűben és az avarban is látszanak.
+  - Kipróbálás: ráközelítesz egy hangyára a sűrű fűben, és jól látod.
+- [ ] **M7-06 Hálószövő pók** · `m7-06-web-spider` (korábban M7-03, MS-12)
   - Egy helyen ül, a hálója elzár egy útvonalat; kerülni kell (feromonút, „ezt kerüljétek”), vagy csapattal lebontani a hálót.
   - Kipróbálás: háló kerül a levéltetvekhez vezető útra, és másik utat rajzolsz.
-- [ ] **M7-04 Kertrészek I** · `m7-04-garden-areas` (korábban MS-19)
-  - Az első kertrész a kertfolt szélén túl: a felderítők megtalálják az átjárót, utat kell odavezetni, és egy fejlesztési projekt nyitja meg. Saját talaj, élelem és veszély; a jellegét a lépés elején döntjük el.
-  - Kipróbálás: megnyitod az első kertrészt, és új fajta élelmet találsz.
-- [ ] **M7-05 Kertrészek II** · `m7-05-garden-areas-2` (korábban MS-20)
-  - A második és a harmadik kertrész, mindegyik más kockázattal és jutalommal.
-  - Kipróbálás: választanod kell, melyik kertrészt nyitod meg előbb.
+- [ ] **M7-07 Erdőrészek I** · `m7-07-forest-areas` (korábban M7-04 Kertrészek I, MS-19)
+  - Az első különleges erdőrész: a felderítők megtalálják az átjárót, utat kell odavezetni, és egy fejlesztési projekt nyitja meg. Saját talaj, élelem és veszély; a jellegét a lépés elején döntjük el.
+  - Kipróbálás: megnyitod az első erdőrészt, és új fajta élelmet találsz.
+- [ ] **M7-08 Erdőrészek II** · `m7-08-forest-areas-2` (korábban M7-05, MS-20)
+  - A második és a harmadik erdőrész, mindegyik más kockázattal és jutalommal.
+  - Kipróbálás: választanod kell, melyik erdőrészt nyitod meg előbb.
 
 ## M8 – Építkezés
 

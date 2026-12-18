@@ -4,9 +4,7 @@
  */
 
 /** Source files longer than the limit then, at their length then (lines). */
-export const LONG_FILES: Readonly<Record<string, number>> = {
-  'src/app/spike/gardenProps.ts': 417,
-};
+export const LONG_FILES: Readonly<Record<string, number>> = {};
 
 /**
  * Functions too long or too complex then: how many `biome-ignore` comments for the size rules
@@ -15,8 +13,6 @@ export const LONG_FILES: Readonly<Record<string, number>> = {
 export const SIZE_SUPPRESSIONS: Readonly<Record<string, number>> = {
   'src/app/debug/saveBench.ts': 1,
   'src/app/spike/SpikePanel.tsx': 1,
-  'src/app/spike/SpikeScene.ts': 1,
-  'src/app/spike/gardenProps.ts': 3,
   'src/domain/climate/MoistureRules.ts': 1,
   'src/domain/labor/ColonyLabor.ts': 1,
   'src/domain/world/FoodSystem.ts': 2,

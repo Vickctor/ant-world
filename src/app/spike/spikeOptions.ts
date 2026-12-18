@@ -6,7 +6,11 @@ export const GARDEN_CAMERAS = ['overview', 'close'] as const;
 /** Where the garden camera starts: the whole patch, or close to the nest entrance. */
 export type GardenCamera = (typeof GARDEN_CAMERAS)[number];
 
-/** `/?spike=garden&n=300&backend=webgpu&view=garden&grass=medium&cam=overview&outside=50` */
+export const SPIKE_SIZES_CM = [50, 100, 200] as const;
+/** The ground's side (cm): the old patch alone, or a forest round it as a clearing (M7-01). */
+export type SpikeSizeCm = (typeof SPIKE_SIZES_CM)[number];
+
+/** `/?spike=garden&n=300&backend=webgpu&view=garden&grass=medium&cam=overview&outside=50&size=200` */
 export interface GardenSpikeOptions {
   readonly ants: number;
   readonly backend: RenderBackend;
@@ -30,6 +34,7 @@ export interface GardenSpikeOptions {
    * timestamp overstates it.
    */
   readonly repeat: number;
+  readonly sizeCm: SpikeSizeCm;
 }
 
 export const SPIKE_DEFAULTS: GardenSpikeOptions = {
@@ -43,6 +48,7 @@ export const SPIKE_DEFAULTS: GardenSpikeOptions = {
   orbit: false,
   seed: 1,
   repeat: 1,
+  sizeCm: 50,
 };
 
 const MAX_ANTS = 4_096;
@@ -67,6 +73,7 @@ export function parseSpikeOptions(search: string): GardenSpikeOptions | null {
     orbit: params.has('orbit'),
     seed: integerIn(params.get('seed'), 0, 2 ** 32 - 1) ?? SPIKE_DEFAULTS.seed,
     repeat: integerIn(params.get('repeat'), 1, MAX_REPEAT) ?? SPIKE_DEFAULTS.repeat,
+    sizeCm: sizeOf(params.get('size')) ?? SPIKE_DEFAULTS.sizeCm,
   };
 }
 
@@ -83,9 +90,14 @@ export function spikeQuery(options: GardenSpikeOptions): string {
   });
   if (options.seed !== SPIKE_DEFAULTS.seed) params.set('seed', String(options.seed));
   if (options.repeat !== SPIKE_DEFAULTS.repeat) params.set('repeat', String(options.repeat));
+  if (options.sizeCm !== SPIKE_DEFAULTS.sizeCm) params.set('size', String(options.sizeCm));
   if (options.freeze) params.set('freeze', '');
   if (options.orbit) params.set('orbit', '');
   return `?${params.toString()}`;
+}
+
+function sizeOf(raw: string | null): SpikeSizeCm | null {
+  return SPIKE_SIZES_CM.find((size) => String(size) === raw) ?? null;
 }
 
 function oneOf<T extends string>(values: readonly T[], raw: string | null): T | null {
