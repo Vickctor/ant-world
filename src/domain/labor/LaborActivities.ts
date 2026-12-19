@@ -2,7 +2,7 @@ import type { ActivityKind, AntActivities, AntActivity } from '../agents/AntActi
 import { BROOD_STAGES } from '../colony/Brood';
 import type { VoxelGridView } from '../soil/VoxelGrid';
 import type { FoodKind } from '../world/FoodItem';
-import { REGION_NEST, REGION_SURFACE, type RegionId } from '../world/Region';
+import { inFar, REGION_NEST, REGION_SURFACE, type RegionId } from '../world/Region';
 import type { SurfaceFood } from '../world/SurfaceFood';
 import { type Zone, zoneAt } from '../world/Zone';
 import type { AgentLabor } from './AgentLabor';
@@ -96,7 +96,7 @@ export class LaborActivities implements AntActivities {
     const i = agents.indexOf(id);
     if (i < 0) return null;
     const at = (moves.region[i] ?? 0) as RegionId;
-    const region = at === this.#farRegion ? REGION_SURFACE : at;
+    const region = inFar(at, this.#farRegion) ? REGION_SURFACE : at;
     const tending = agents.task[i] === TASK_TEND;
     // A tender's item is its plant, not a piece of food.
     let food: FoodKind | null =

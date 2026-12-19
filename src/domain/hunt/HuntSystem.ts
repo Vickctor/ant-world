@@ -9,6 +9,7 @@ import type { SimState } from '../sim/SimState';
 import type { SimSystem, SystemContext } from '../sim/SimSystem';
 import { NPC_PERIOD_MS } from '../sim/timing';
 import type { Squad } from '../squad/Squad';
+import { onGround } from '../world/Region';
 import type { HuntBalance } from './HuntBalance';
 import type { HuntEnding } from './HuntEnding';
 import {
@@ -139,7 +140,7 @@ export class HuntSystem implements SimSystem {
     let near = 0;
     for (const id of squad.ants) {
       const i = agents.indexOf(id);
-      if (i < 0 || moves.region[i] !== region) continue;
+      if (i < 0 || !onGround(moves.region[i] ?? 0, region)) continue;
       moves.position(i, this.#ant, 0);
       const away = Math.hypot((this.#ant[0] ?? 0) - x, (this.#ant[2] ?? 0) - z);
       if (away <= this.#balance.nearMm) near++;

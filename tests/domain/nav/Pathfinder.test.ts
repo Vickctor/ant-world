@@ -1,6 +1,6 @@
 import { UNREACHABLE } from '@domain/nav/NavGraph';
 import { NavSpace } from '@domain/nav/NavSpace';
-import { Pathfinder } from '@domain/nav/Pathfinder';
+import { Pathfinder, type SubRegions } from '@domain/nav/Pathfinder';
 import { AIR } from '@domain/soil/SoilMaterial';
 import { REGION_NEST, REGION_PLANT, REGION_SURFACE } from '@domain/world/Region';
 import { SurfaceNav } from '@domain/world/SurfaceNav';
@@ -136,6 +136,47 @@ describe('Pathfinder', () => {
     expect(pathfinder.portalToward(REGION_NEST, REGION_PLANT, 40, 0)?.here.cell).toBe(shaftTop);
     // Back from the far region to the garden: the nearer of its two cells.
     expect(pathfinder.portalToward(REGION_PLANT, REGION_SURFACE, 9, 0)?.there.cell).toBe(east);
+  });
+
+  it('leaves and enters a lent region by its own ways, through its parent (M7-02c2c2)', () => {
+    const { surface, nest, entrance, shaftTop } = world();
+    const far = new SurfaceNav(new SurfaceTerrain(4, 5, new Float32Array(25)), 5, [], 0);
+    const lent = new SurfaceNav(new SurfaceTerrain(4, 5, new Float32Array(25)), 5, [], 0);
+    const gate = surface.nearestWalkable(18, 0, 2);
+    const asked: string[] = [];
+    const subs: SubRegions = {
+      parent: REGION_PLANT,
+      first: REGION_PLANT + 1,
+      count: 1,
+      exit: (sub, cell) => {
+        asked.push(`exit ${sub} ${cell}`);
+        return { here: { region: sub, cell }, there: { region: REGION_PLANT, cell: 7 } };
+      },
+      entry: (sub, ant) => {
+        asked.push(`entry ${sub} ${ant.goal}`);
+        return { here: { region: REGION_PLANT, cell: 2 }, there: { region: sub, cell: ant.goal } };
+      },
+    };
+    const pathfinder = new Pathfinder(
+      [surface, nest, far, lent],
+      [
+        {
+          a: { region: REGION_SURFACE, cell: entrance },
+          b: { region: REGION_NEST, cell: shaftTop },
+        },
+        { a: { region: REGION_SURFACE, cell: gate }, b: { region: REGION_PLANT, cell: 0 } },
+      ],
+      2,
+      subs,
+    );
+    const ant = { cell: 4, goal: 9, x: 0, z: 0 };
+    const lentRegion = REGION_PLANT + 1;
+    // From the garden: to the parent first, by the garden's own portal.
+    expect(pathfinder.portalToward(REGION_SURFACE, lentRegion, 0, 0, ant)?.here.cell).toBe(gate);
+    // From the parent: in by the lent region's way; from it, out by its way, wherever to.
+    expect(pathfinder.portalToward(REGION_PLANT, lentRegion, 0, 0, ant)?.there.cell).toBe(9);
+    expect(pathfinder.portalToward(lentRegion, REGION_NEST, 0, 0, ant)?.there.cell).toBe(7);
+    expect(asked).toEqual([`entry ${lentRegion} 9`, `exit ${lentRegion} 4`]);
   });
 
   it('knows no way to a region no portal leads to', () => {

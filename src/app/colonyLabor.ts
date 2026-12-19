@@ -201,20 +201,18 @@ function npcSystem(input: ColonyLaborInput, live: AgentLabor, directives: Direct
 /** The ants' slots, their movement on the joined graphs, the jobs and the trip times. */
 function laborState(input: ColonyLaborInput, world: LaborGraphs): ColonyLabor {
   const agents = new AntAgents(input.colony, input.capacity);
+  const { graphs, paths, fine } = world;
+  const { crowd, lookaheadCells } = NAVIGATION;
   const occupancy = new Occupancy(
-    world.graphs.map((graph) => graph.cellCount),
-    NAVIGATION.crowd.cellCapacity,
+    graphs.map((graph) => graph.cellCount),
+    crowd.cellCapacity,
   );
-  const moves = new Locomotion(agents.count, world.graphs, occupancy, agents.capacity);
-  const route = new RouteFollower(moves, world.paths, NAVIGATION.lookaheadCells, {
-    occupancy,
-    patienceMs: NAVIGATION.crowd.patienceMs,
-  });
+  const moves = new Locomotion(agents.count, graphs, occupancy, agents.capacity);
+  const crowding = { occupancy, patienceMs: crowd.patienceMs };
+  const route = new RouteFollower(moves, paths, lookaheadCells, crowding, fine);
   const saved = input.saved;
   return new ColonyLabor({
-    agents,
-    moves,
-    route,
+    ...{ agents, moves, route, fine },
     jobs: new JobBoard(saved?.jobs ?? [], saved?.nextJobId ?? 1),
     trips: new TripStats(LABOR_BALANCE.tripWeight, saved?.trips ?? null),
   });

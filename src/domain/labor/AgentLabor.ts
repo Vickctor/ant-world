@@ -141,8 +141,9 @@ export class AgentLabor implements LaborModel {
     this.#followMarks(ctx);
     this.#paths.beginTick();
     this.#food = ctx.food;
-    const { agents, moves } = this.#labor;
+    const { agents, moves, route, fine } = this.#labor;
     const count = agents.count;
+    fine?.sweep(ctx.simMs, moves.region, route.goalRegion, count);
     for (let i = 0; i < count; i++) {
       this.#walking[i] = this.#brain.think(i, ctx);
       // The time outside wears an ant, and goes into its life story (M2-03).

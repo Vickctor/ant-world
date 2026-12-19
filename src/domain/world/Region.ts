@@ -15,6 +15,23 @@ export function shownRegion(region: RegionId): RegionId {
   return region === REGION_NEST ? REGION_NEST : REGION_SURFACE;
 }
 
+/**
+ * Whether `region` is the 20 m forest (`far`, its coarse grid) or one of its fine regions:
+ * those come right after it, and last of all (M7-02c2c2). False without the forest (`far` < 0).
+ */
+export function inFar(region: RegionId, far: RegionId): boolean {
+  return far >= 0 && region >= far;
+}
+
+/**
+ * Whether an ant in `region` walks on an insect's ground `ground`: the garden's, or the 20 m
+ * forest's, whose fine regions come after it, last of all (M7-02c2c2).
+ */
+export function onGround(region: RegionId, ground: RegionId): boolean {
+  if (region === ground) return true;
+  return ground !== REGION_SURFACE && ground !== REGION_NEST && region > ground;
+}
+
 /** One cell of one region. */
 export interface RegionCell {
   readonly region: RegionId;
