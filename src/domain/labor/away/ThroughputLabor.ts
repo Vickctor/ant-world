@@ -17,6 +17,7 @@ import type { WeatherPace } from '../WeatherPace';
 import type { WorkShares } from '../WorkShares';
 import { AwayCrew } from './AwayCrew';
 import type { AwayDiscovery } from './AwayDiscovery';
+import type { AwayExploring } from './AwayExploring';
 import type { AwayNursing } from './AwayNursing';
 import type { AwayRoster } from './AwayRoster';
 import type { AwayStep } from './AwayStep';
@@ -31,6 +32,8 @@ export interface ThroughputParts {
   readonly work: AwayWork;
   readonly nursing: AwayNursing;
   readonly discovery: AwayDiscovery;
+  /** The scouts come to know the 20 m forest (M7-02c2b); none without it. */
+  readonly exploring?: AwayExploring | null;
   /** Weather that keeps the ants in (M1-09). */
   readonly shelter: readonly WeatherKind[];
   /** How fast the hungry or thirsty ants walk (M2-03). */
@@ -79,6 +82,7 @@ export class ThroughputLabor implements SimSystem, AphidTending {
   begin(): void {
     const { discovery, work, nursing } = this.#parts;
     discovery.reset();
+    this.#parts.exploring?.reset();
     work.reset();
     nursing.reset();
     this.#deeds.reset();
@@ -128,6 +132,12 @@ export class ThroughputLabor implements SimSystem, AphidTending {
     work.begin();
     roster.plan(step, cap, plan);
     discovery.search(step, roster.counts, step.dtMs);
+    this.#parts.exploring?.explore(
+      state.sight?.far ?? null,
+      roster.counts.scouts,
+      step.dtMs,
+      colony,
+    );
     for (let k = 0; k < discovery.foundCount; k++) work.firstLoad(step, discovery.foundId(k));
     if (discovery.foundCount > 0) {
       discovery.announce(step);

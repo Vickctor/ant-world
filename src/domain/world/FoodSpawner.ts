@@ -3,7 +3,9 @@ import type { Rng } from '../core/Rng';
 import { SeededRng } from '../core/SeededRng';
 import { MS_PER_HOUR } from '../core/units';
 import { ALWAYS_SUMMER, type Season, type SeasonOf } from '../time/Season';
+import type { FarFoodBalance, FarFoodBand } from './FarFoodBand';
 import { FOOD_KINDS, FoodItem, type FoodKind } from './FoodItem';
+import type { ForestRegions } from './ForestRegions';
 import { type FruitBalance, FruitBearers } from './FruitBearers';
 import type { GardenGround } from './GardenGround';
 
@@ -35,6 +37,8 @@ export interface FoodBalance {
   readonly chancePerSlot: number;
   /** The forest's own draw (M7-02): a share of `chancePerSlot`, 0 where there is no forest. */
   readonly forestChance: number;
+  /** The 20 m forest's band round the explored regions (M7-02c2b); none without. */
+  readonly far?: FarFoodBalance;
   /** What falls from the forest's plants (M5-02f); none without. */
   readonly fruit?: FruitBalance;
   readonly kinds: Readonly<Record<FoodKind, FoodKindBalance>>;
@@ -89,6 +93,9 @@ const FOREST_SALT = hashString('forest-food-slot');
 const FOREST_ID = 1;
 const FRUIT_ID = 2;
 const FRUIT_SALT = hashString('fruit-slot');
+/** The 20 m forest's piece (M7-02c2b) takes the id after the fruit's. */
+const FAR_ID = 3;
+const FAR_SALT = hashString('far-food-slot');
 const DROP_SALT = hashString('drop-slot');
 
 /**
@@ -104,6 +111,7 @@ export class FoodSpawner {
   readonly #rain: RainFoodBalance | null;
   readonly #seasons: SeasonOf;
   readonly #fruit: FruitBearers | null;
+  readonly #far: FarFoodBand | null;
   readonly #isFree = (x: number, z: number): boolean => this.#free(x, z);
 
   constructor(
@@ -112,10 +120,12 @@ export class FoodSpawner {
     balance: FoodBalance,
     rain: RainFoodBalance | null = null,
     seasons: SeasonOf = ALWAYS_SUMMER,
+    far: FarFoodBand | null = null,
   ) {
-    if (rain && rain.drops.perSlot >= FOOD_IDS_PER_SLOT - FRUIT_ID - 1) {
-      throw new RangeError(`At most ${FOOD_IDS_PER_SLOT - FRUIT_ID - 2} drops fit in a slot's ids`);
+    if (rain && rain.drops.perSlot >= FOOD_IDS_PER_SLOT - FAR_ID - 1) {
+      throw new RangeError(`At most ${FOOD_IDS_PER_SLOT - FAR_ID - 2} drops fit in a slot's ids`);
     }
+    this.#far = far;
     this.#seed = seed >>> 0;
     this.#ground = ground;
     this.#balance = balance;
@@ -151,19 +161,45 @@ export class FoodSpawner {
    * clearing; the scouts find it. Rain stops it as it stops the clearing's.
    */
   drawForest(slot: number, weather: SlotWeather = DRY_SLOT): FoodItem | null {
-    const balance = this.#balance;
-    const share = balance.forestChance;
+    const share = this.#balance.forestChance;
     if (!this.#ground.forest || share <= 0 || (weather.raining && this.#rain)) return null;
-    const rng = new SeededRng(mix32(fnvWord(fnvWord(FNV_START ^ FOREST_SALT, this.#seed), slot)));
+    return this.#wild(slot, FOREST_SALT, share, weather, FOREST_ID, null);
+  }
+
+  /**
+   * The 20 m forest's piece of slot `slot` (M7-02c2b, ADR-0098), or null: in the band round the
+   * regions the ants know, from a stream of its own, the more often the more of them.
+   */
+  drawFar(slot: number, regions: ForestRegions | null, weather = DRY_SLOT): FoodItem | null {
+    const band = this.#far;
+    const strength = band ? band.strength(regions) : 0;
+    if (!band || !regions || strength <= 0 || (weather.raining && this.#rain)) return null;
+    return this.#wild(slot, FAR_SALT, band.chance * strength, weather, FAR_ID, regions);
+  }
+
+  /** A forest's piece: in the fine forest, or in the far band round `regions` when given. */
+  #wild(
+    slot: number,
+    salt: number,
+    share: number,
+    weather: SlotWeather,
+    idOffset: number,
+    regions: ForestRegions | null,
+  ): FoodItem | null {
+    const balance = this.#balance;
+    const rng = new SeededRng(mix32(fnvWord(fnvWord(FNV_START ^ salt, this.#seed), slot)));
     const season = balance.seasons[this.#seasons.seasonAt(slot * balance.slotMs)];
     if (!rng.chance(balance.chancePerSlot * share * season.chance)) return null;
     const insects = weather.afterRain ? (this.#rain?.afterRain.insectWeight ?? 1) : 1;
     const kind = pickKind(rng, balance, insects, season);
     const size = pickSize(rng, balance);
     const yaw = rng.float() * 2 * Math.PI;
-    const spot = this.#placeIn(rng, this.#ground.halfMm, true);
+    const spot =
+      regions && this.#far
+        ? this.#far.spot(rng, regions)
+        : this.#placeIn(rng, this.#ground.halfMm, true);
     if (!spot) return null;
-    const id = slot * FOOD_IDS_PER_SLOT + FOREST_ID;
+    const id = slot * FOOD_IDS_PER_SLOT + idOffset;
     return this.#make(kind, size, spot.x, spot.z, yaw, id, (slot + 1) * balance.slotMs);
   }
 

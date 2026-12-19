@@ -24,11 +24,13 @@ import type { WorldOps } from '../WorldOps';
 import type { BrainContext } from './BrainContext';
 import type { BrainKit } from './BrainKit';
 import type { Errand } from './Errand';
-import type { SurfaceCells } from './LaborPlaces';
+import type { FarPlaces, SurfaceCells } from './LaborPlaces';
 import { onDuty } from './onDuty';
 
 /** How far off the line from the food a worker settles at its edge (radians, either way). */
 const SPREAD_RAD = 0.75;
+/** How far round food in the 20 m forest a free coarse cell is looked for (cells). */
+const FAR_SEARCH = 2;
 
 /**
  * Fetching food from the garden (M1-06): out to a piece, a place at its edge, a bite or a crop
@@ -69,7 +71,9 @@ export class Foraging implements Errand {
       return;
     }
     const radius = this.#planner.radiusOf(item);
-    const cell = this.#surface.nearestWalkable(item.x, item.z, 2 + Math.ceil(radius / 5));
+    const far = this.#farAt(item.x, item.z);
+    const search = far ? FAR_SEARCH : 2 + Math.ceil(radius / 5);
+    const cell = (far ? far.cells : this.#surface).nearestWalkable(item.x, item.z, search);
     if (cell < 0) {
       kit.abort(i);
       return;
@@ -79,7 +83,7 @@ export class Foraging implements Errand {
     // Within reach of its edge, plus a little room to step to a place of its own there.
     kit.route.setGoalNear(
       i,
-      REGION_SURFACE,
+      far ? far.region : REGION_SURFACE,
       cell,
       item.x,
       item.z,
@@ -214,9 +218,15 @@ export class Foraging implements Errand {
     const distance = this.#planner.radiusOf(item) + kit.balance.reachMm;
     const x = item.x + Math.cos(angle) * distance;
     const z = item.z + Math.sin(angle) * distance;
-    const cell = this.#surface.nearestWalkable(x, z, 1);
+    const cell = (this.#farAt(x, z)?.cells ?? this.#surface).nearestWalkable(x, z, 1);
     kit.agents.step[i] = STEP_APPROACH;
     if (cell >= 0) kit.moves.aimAt(i, cell, x, z);
+  }
+
+  /** The 20 m forest's cells when (x, z) lies beyond the fine forest (M7-02c2b); else null. */
+  #farAt(x: number, z: number): FarPlaces | null {
+    const far = this.#kit.places.far;
+    return far && Math.max(Math.abs(x), Math.abs(z)) >= far.innerHalfMm ? far : null;
   }
 
   /** At its place by the food: drinking a crop full takes longer than cutting off a bite. */

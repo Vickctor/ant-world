@@ -52,8 +52,9 @@ function foundAfter(
   scouts: number,
   minutes: number,
   searchers = 0,
+  balance: ConstructorParameters<typeof AwayDiscovery>[0] = BALANCE,
 ): number[] {
-  const discovery = new AwayDiscovery(BALANCE, PLANNER, { plants: [], entrance: { x: 0, z: 0 } });
+  const discovery = new AwayDiscovery(balance, PLANNER, { plants: [], entrance: { x: 0, z: 0 } });
   const garden = world(distances);
   const when = distances.map(() => Number.POSITIVE_INFINITY);
   for (let m = 1; m <= minutes; m++) {
@@ -124,5 +125,16 @@ describe('AwayDiscovery (M2-05)', () => {
     expect(left).toBeGreaterThan(0.5);
     expect(left).toBeLessThan(1);
     expect(discovery.shareLeft(99)).toBe(1);
+  });
+
+  it('finds food out in the 20 m forest by its own, gentler curve (M7-02c2b)', () => {
+    const pieces = Array.from({ length: 41 }, () => 3_000);
+    // Without the far numbers a piece 3 m out is out of reach…
+    expect(median(foundAfter(pieces, 10, 600))).toBe(Number.POSITIVE_INFINITY);
+    // …with them ten scouts come upon it in about ten minutes.
+    const far = { nearMs: 600_000, farMm: 2_000, farPower: 2, innerHalfMm: 1_000 };
+    const found = median(foundAfter(pieces, 10, 600, 0, { ...BALANCE, far }));
+    expect(found).toBeGreaterThan(2);
+    expect(found).toBeLessThan(30);
   });
 });

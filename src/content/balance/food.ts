@@ -76,6 +76,12 @@ export const FOOD_BALANCE = {
    * so the forest's food is worth a scout's search but no colony lives off it alone.
    */
   forestChance: 1,
+  /**
+   * The 20 m forest beyond (M7-02c2b, ADR-0098): food falls within a metre of the regions the
+   * ants have been to, at twice the clearing's chance once 24 of them are known (6 m²), less
+   * before. The way there is long, so it pays only to a colony that sends many scouts.
+   */
+  far: { chance: 2, fullRegions: 24, bandMm: 1000, tries: 8 },
   kinds: {
     // A drop of aphid honeydew, about 1.5 µl at 40 µg sugar per µl (Fischer et al. 2005):
     // drunk into the crop.

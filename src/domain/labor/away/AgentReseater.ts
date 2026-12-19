@@ -146,11 +146,18 @@ export class AgentReseater {
 
   /** `n` workers somewhere between the entrance and `to` (from `from` of the way: 1, at it). */
   #along(plan: ReseatPlan, n: number, to: Spot, from: number): void {
-    const { entrance, surface, rng } = this.#parts;
+    const { entrance, surface, rng, places } = this.#parts;
+    const far = places.far;
     for (let k = 0; k < n; k++) {
       const f = from + (1 - from) * rng.float();
       const x = entrance.x + (to.x - entrance.x) * f;
       const z = entrance.z + (to.z - entrance.z) * f;
+      // Out in the 20 m forest on the way to food there (M7-02c2b).
+      if (far && Math.max(Math.abs(x), Math.abs(z)) >= far.innerHalfMm) {
+        const cell = far.cells.nearestWalkable(x, z, 2);
+        if (cell >= 0) this.#put(plan, far.region, cell);
+        continue;
+      }
       const cell = surface.nearestWalkable(x, z, 4);
       if (cell >= 0) this.#put(plan, REGION_SURFACE, cell);
     }
