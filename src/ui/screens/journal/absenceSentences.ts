@@ -1,8 +1,9 @@
+import type { AwaySummaryViewModel } from '@application/presenters/AwaySummaryPresenter';
 import type { WeatherKind } from '@domain/climate/Weather';
 import type { DeathCause } from '@domain/colony/Corpses';
 import type { AbsenceRecord } from '@domain/journal/AbsenceRecord';
 import type { ChamberPurpose } from '@domain/world/Zone';
-import { formatInteger, formatRoughDuration } from '../../i18n/format';
+import { formatInteger, formatRoughDuration, formatShare } from '../../i18n/format';
 import { t } from '../../i18n/t';
 
 const MS_PER_MINUTE = 60_000;
@@ -12,11 +13,11 @@ const DEATH_CAUSES: readonly DeathCause[] = ['age', 'hunger', 'thirst', 'fight',
  * The few sentences of an absence's summary (M2-06): how long it was, the weather, the food,
  * the young, the losses, the cleaning and the digging (M3-03). The numbers below them are the page's.
  */
-export function absenceSentences(record: AbsenceRecord): string[] {
+export function absenceSentences(record: AbsenceRecord, shares: StoreShares): string[] {
   return [
     ...timeSentences(record),
     ...weatherSentences(record.weatherHours),
-    ...foodSentences(record),
+    ...foodSentences(record, shares),
     ...lifeSentences(record),
     ...cleaningSentences(record),
     ...diggingSentences(record),
@@ -48,7 +49,10 @@ function weatherSentences(hours: Readonly<Record<WeatherKind, number>>): string[
   return sentences;
 }
 
-function foodSentences(record: AbsenceRecord): string[] {
+/** What the food brought in fills of each HUD store meter, in percent (M5-02g). */
+type StoreShares = AwaySummaryViewModel['shares'];
+
+function foodSentences(record: AbsenceRecord, shares: StoreShares): string[] {
   const sentences = [foodSentence(record.foodAppeared, record.foodUsed)];
   const items: string[] = [];
   for (const [kind, mg] of [
@@ -56,7 +60,9 @@ function foodSentences(record: AbsenceRecord): string[] {
     ['protein', record.proteinMg],
     ['water', record.waterMg],
   ] as const) {
-    if (mg >= 0.5) items.push(t(`journal.away.item.${kind}`, { value: formatInteger(mg) }));
+    if (mg < 0.5) continue;
+    const share = formatShare(shares[kind]);
+    items.push(t(`journal.away.item.${kind}`, { value: formatInteger(mg), share }));
   }
   if (items.length > 0) sentences.push(t('journal.away.brought', { items: listed(items) }));
   if (record.honeydewMg >= 1) {

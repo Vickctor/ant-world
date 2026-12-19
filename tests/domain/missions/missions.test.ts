@@ -18,6 +18,7 @@ import { missionCommandHandlers } from '@domain/missions/missionCommandHandlers'
 import { ColonyProjects, NO_PROJECTS } from '@domain/projects/ColonyProjects';
 import { openLevels, UPGRADE_IDS } from '@domain/projects/Upgrade';
 import type { SimState } from '@domain/sim/SimState';
+import { NOTHING_CARRIED } from '@domain/squad/Squad';
 import { Squads } from '@domain/squad/Squads';
 import type { FoodSpawner } from '@domain/world/FoodSpawner';
 import { describe, expect, it } from 'vitest';
@@ -63,7 +64,7 @@ const hunted = (over: Partial<Extract<DomainEvent, { type: 'HuntEnded' }>> = {})
 
 const guard = (slot: number, ant: number) => ({
   ...{ slot, x: 0, z: 0, radiusMm: 30, item: null, prey: null, awake: false },
-  ...{ sent: 1, attacking: false, waitedMs: 0, ants: [ant], loads: 0 },
+  ...{ sent: 1, attacking: false, waitedMs: 0, ants: [ant], loads: 0, carried: NOTHING_CARRIED },
 });
 
 describe('the mission book', () => {
@@ -126,8 +127,9 @@ describe('MissionCounter', () => {
     // Nobody was caught by luck: the player did nothing for it.
     ['safeVisit', { type: 'SpiderLeft', caught: 0, killed: true, driven: false }, 0],
     ['safeVisit', { type: 'SpiderLeft', caught: 1, killed: true, driven: true }, 0],
-    ['haulLoads', { type: 'SquadEnded', slot: 1, reason: 'done', loads: 9 }, 9],
-    ['haulLoads', { type: 'SquadEnded', slot: 1, reason: 'done', loads: 40 }, 15],
+    // Each bite as it is taken (M5-02g); a squad's end no longer counts.
+    ['haulLoads', { type: 'SquadTook', slot: 1 }, 1],
+    ['haulLoads', { type: 'SquadEnded', slot: 1, reason: 'done', loads: 9 }, 0],
   ];
 
   it.each(cases)('%s: %o counts %i', (id, event, count) => {
@@ -155,7 +157,7 @@ describe('MissionSystem', () => {
   it('gives a point, and half a garden hour later another mission', () => {
     const { log, look, tell } = setup();
     log.open(1, 'haulLoads');
-    tell({ type: 'SquadEnded', slot: 1, reason: 'done', loads: 15 });
+    for (let k = 0; k < 15; k++) tell({ type: 'SquadTook', slot: 1 });
     look(1);
     expect(log).toMatchObject({ points: 1, done: 1, unseen: 1 });
     expect(log.recent).toEqual([{ id: 'haulLoads', worldMs: START + MINUTE }]);

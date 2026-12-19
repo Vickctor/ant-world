@@ -25,6 +25,8 @@ export interface NeedMeter {
   readonly minutesLeft: number | null;
   /** Cleanliness (M1-10): the waste in the nest, in tenths of a mg; 0 for the others. */
   readonly wasteTenthsMg: number;
+  /** A store meter's store, whole mg, shown beside the percent (M5-02g); null for the others. */
+  readonly storeMg: number | null;
 }
 
 /** The garden's season (M4-01): its third, the date and the air. */
@@ -173,7 +175,9 @@ function meter(kind: NeedKind, need: NeedLevel, bioScale: number): NeedMeter {
     ? Math.round((need.bioDaysLeft * MS_PER_DAY) / bioScale / MS_PER_MINUTE)
     : null;
   const wasteTenthsMg = kind === 'cleanliness' ? Math.round(need.storeMg * 10) : 0;
-  return { kind, level: Math.round(need.level), status: need.status, minutesLeft, wasteTenthsMg };
+  const storeMg = need.fullMg > 0 ? Math.round(need.storeMg) : null;
+  const level = Math.round(need.level);
+  return { kind, level, status: need.status, minutesLeft, wasteTenthsMg, storeMg };
 }
 
 function sameMeter(a: NeedMeter, b: NeedMeter | undefined): boolean {
@@ -183,6 +187,7 @@ function sameMeter(a: NeedMeter, b: NeedMeter | undefined): boolean {
     a.level === b.level &&
     a.status === b.status &&
     a.minutesLeft === b.minutesLeft &&
-    a.wasteTenthsMg === b.wasteTenthsMg
+    a.wasteTenthsMg === b.wasteTenthsMg &&
+    a.storeMg === b.storeMg
   );
 }

@@ -1,5 +1,5 @@
 import type { StateHasher } from '../core/StateHasher';
-import { Squad, type SquadData } from '../squad/Squad';
+import { NOTHING_CARRIED, Squad, type SquadData } from '../squad/Squad';
 
 /** The entrance's post: guarded while the player has marked no other (MS-10). */
 export const ENTRANCE_POST = 0;
@@ -24,7 +24,7 @@ export interface PostData {
   /** Where it stands (mm). */
   readonly x: number;
   readonly z: number;
-  readonly watch: Omit<SquadData, 'slot' | 'item' | 'awake' | 'loads' | 'radiusMm'>;
+  readonly watch: Omit<SquadData, 'slot' | 'item' | 'awake' | 'loads' | 'carried' | 'radiusMm'>;
   /** The spider it has sent word home about, and the one it has given up on; null: none. */
   readonly told: number | null;
   readonly gaveUp: number | null;
@@ -51,7 +51,14 @@ export class Post {
     this.gaveUp = data.gaveUp;
     this.#radiusMm = radiusMm;
     // Out at night too (the owner's choice): its order counts as a night's.
-    const rest = { slot: FIRST_WATCH + data.slot, item: null, awake: true, loads: 0, radiusMm };
+    const rest = {
+      slot: FIRST_WATCH + data.slot,
+      item: null,
+      awake: true,
+      loads: 0,
+      carried: NOTHING_CARRIED,
+      radiusMm,
+    };
     this.watch = new Squad({ ...data.watch, ...rest });
   }
 

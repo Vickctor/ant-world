@@ -3,14 +3,17 @@ import { absenceSentences } from '@ui/screens/journal/absenceSentences';
 import { describe, expect, it } from 'vitest';
 import { absence } from '../../../support/absenceFixtures';
 
+/** What the food brought in fills of each HUD meter (M5-02g). */
+const SHARES = { protein: 12, sugar: 5.2, water: 0.3 };
+
 describe('absenceSentences', () => {
   it('tells an absence in a few sentences', () => {
-    expect(absenceSentences(absence())).toEqual([
+    expect(absenceSentences(absence(), SHARES)).toEqual([
       '8 óra telt el, amióta itt jártál.',
       'Az idő többnyire derült volt.',
       '2 órán át esett.',
-      'A hangyák 4 falat új élelmet találtak a kertben, és 3 falatból hordtak haza.',
-      'A fészekbe 21 mg cukor, 3 mg fehérje és 1 mg víz került.',
+      'A hangyák 4 darab új élelmet találtak a kertben, és 3 darabból hordtak haza.',
+      'A fészekbe 21 mg cukor (+5%), 3 mg fehérje (+12%) és 1 mg víz (+0,3%) került.',
       'A felderítők 1 növényen levéltetveket találtak.',
       '2 új hangya kelt ki.',
       '1 hangya pusztult el: 1 öregségben.',
@@ -40,7 +43,7 @@ describe('absenceSentences', () => {
       carriedOutMg: 0,
       bodiesCarried: 0,
     });
-    expect(absenceSentences(record)).toEqual([
+    expect(absenceSentences(record, SHARES)).toEqual([
       '5 nap telt el, amióta itt jártál.',
       'Ebből 2 nap átpihent a kolónia: ebben a módban legfeljebb 3 nap távollétet élnek meg.',
       'A hangyák nem találtak új élelmet a kertben, és nem is hordtak haza.',
@@ -53,19 +56,23 @@ describe('absenceSentences', () => {
   });
 
   it('tells food that came but was not reached, or reached but not new', () => {
-    const untouched = absenceSentences(absence({ foodAppeared: 5, foodUsed: 0 }));
+    const untouched = absenceSentences(absence({ foodAppeared: 5, foodUsed: 0 }), SHARES);
     expect(untouched).toContain(
-      'A hangyák 5 falat új élelmet találtak a kertben, de egyikből sem hordtak haza.',
+      'A hangyák 5 darab új élelmet találtak a kertben, de egyikből sem hordtak haza.',
     );
-    const old = absenceSentences(absence({ foodAppeared: 0, foodUsed: 2 }));
-    expect(old).toContain('A gyűjtők 2 falatból hordtak haza.');
+    const old = absenceSentences(absence({ foodAppeared: 0, foodUsed: 2 }), SHARES);
+    expect(old).toContain('A gyűjtők 2 darabból hordtak haza.');
   });
 
   it('names only what the ants brought in', () => {
-    const sentences = absenceSentences(absence({ sugarMg: 16.2, proteinMg: 3, waterMg: 0.2 }));
-    expect(sentences).toContain('A fészekbe 16 mg cukor és 3 mg fehérje került.');
-    const water = absenceSentences(absence({ sugarMg: 0, proteinMg: 0, waterMg: 4 }));
-    expect(water).toContain('A fészekbe 4 mg víz került.');
+    const sentences = absenceSentences(
+      absence({ sugarMg: 16.2, proteinMg: 3, waterMg: 0.2 }),
+      SHARES,
+    );
+    expect(sentences).toContain('A fészekbe 16 mg cukor (+5%) és 3 mg fehérje (+12%) került.');
+    const none = { protein: 0, sugar: 0, water: 0 };
+    const water = absenceSentences(absence({ sugarMg: 0, proteinMg: 0, waterMg: 4 }), none);
+    expect(water).toContain('A fészekbe 4 mg víz (+<0,1%) került.');
   });
 
   it('shows the colony before and now in numbers', () => {

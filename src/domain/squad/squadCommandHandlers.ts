@@ -9,7 +9,7 @@ import {
 import type { CommandOf, RejectionCode } from '../sim/Command';
 import type { CommandHandlers } from '../sim/CommandHandler';
 import type { SimState } from '../sim/SimState';
-import type { Squad, SquadOrder } from './Squad';
+import { NOTHING_CARRIED, type Squad, type SquadOrder } from './Squad';
 import type { SquadRecruits } from './SquadRecruits';
 
 /** The squads' numbers (content/balance/directives.ts). */
@@ -49,7 +49,7 @@ export function squadCommandHandlers(
         const ants = order ? recruits.pickSquad(state, command.count, order.x, order.z) : [];
         if (!squads || slot === null || !order || ants.length === 0) return;
         const pursuit = { sent: ants.length, attacking: false, waitedMs: 0 };
-        squads.form({ slot, ...order, ...pursuit, ants, loads: 0 });
+        squads.form({ slot, ...order, ...pursuit, ants, loads: 0, carried: NOTHING_CARRIED });
       },
     },
     SendSquad: {

@@ -2,6 +2,7 @@ import { DIRECTIVES_BALANCE } from '@content/balance/directives';
 import { Guards, NO_GUARD } from '@domain/guard/Guards';
 import { parseGuard } from '@domain/guard/parseSavedGuard';
 import { SaveFormatError } from '@domain/sim/saveFields';
+import { NOTHING_CARRIED } from '@domain/squad/Squad';
 import { Squads } from '@domain/squad/Squads';
 import { describe, expect, it } from 'vitest';
 
@@ -25,7 +26,16 @@ const first = (squads: Squads) => {
   if (!squad) throw new Error('a squad expected');
   return squad;
 };
-const order = { x: 0, z: 0, radiusMm: 25, item: null, prey: null, awake: false, loads: 0 };
+const order = {
+  x: 0,
+  z: 0,
+  radiusMm: 25,
+  item: null,
+  prey: null,
+  awake: false,
+  loads: 0,
+  carried: NOTHING_CARRIED,
+};
 const FRESH = { sent: 1, attacking: false, waitedMs: 0 };
 
 describe('Guards', () => {

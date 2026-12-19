@@ -40,7 +40,8 @@ describe('the food card (M5-02e)', () => {
       kind: 'insect',
       spoiled: false,
       rotting: false,
-      amounts: [{ nutrient: 'protein', leftMg: 3.2, wholeMg: 4, fine: false }],
+      // No colony in this port: nothing to tell the share against (M5-02g).
+      amounts: [{ nutrient: 'protein', leftMg: 3.2, wholeMg: 4, fine: false, share: 0 }],
       freshHours: 2,
       goneHours: 8,
       fetchable: true,
@@ -48,6 +49,14 @@ describe('the food card (M5-02e)', () => {
     });
     controller.openAt(0, 0);
     expect(presenter.getSnapshot().card).toBeNull();
+  });
+
+  it('tells what is left as a share of the HUD meter it would fill (M5-02g)', () => {
+    const { answers, controller, presenter } = setup(fly());
+    const meter = (fullMg: number) => ({ fullMg });
+    answers.Needs = { protein: meter(80), sugar: meter(200), water: meter(100) };
+    controller.openAt(58, 50);
+    expect(presenter.getSnapshot().card?.amounts[0]).toMatchObject({ leftMg: 3.2, share: 4.1 });
   });
 
   it('follows the ants as they carry it off, and closes once it is gone', () => {

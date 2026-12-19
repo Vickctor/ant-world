@@ -80,6 +80,9 @@ function setup(phase: GamePhase, withColony = false) {
   return { port, hud: new HudPresenter(port) };
 }
 
+/** A full store meter, lasting two days (with its store, whole mg, beside it; M5-02g). */
+const STORE = { level: 100, status: 'ok', minutesLeft: 2 * 24 * 60, wasteTenthsMg: 0 } as const;
+
 describe('HudPresenter', () => {
   it('shows the phase, the colony day and the accelerated stamp during founding', () => {
     const { hud } = setup('founding');
@@ -118,13 +121,27 @@ describe('HudPresenter', () => {
     const { hud } = setup('established', true);
     // The starting reserve: 40 biological days, two real days at ×20.
     expect(hud.getSnapshot().needs).toEqual([
-      { kind: 'sugar', level: 100, status: 'ok', minutesLeft: 2 * 24 * 60, wasteTenthsMg: 0 },
-      { kind: 'protein', level: 100, status: 'ok', minutesLeft: 2 * 24 * 60, wasteTenthsMg: 0 },
-      { kind: 'water', level: 100, status: 'ok', minutesLeft: 2 * 24 * 60, wasteTenthsMg: 0 },
+      { ...STORE, kind: 'sugar', storeMg: 18 },
+      { ...STORE, kind: 'protein', storeMg: 2 },
+      { ...STORE, kind: 'water', storeMg: 32 },
       // Without a garden the soil does not dry out.
-      { kind: 'humidity', level: 100, status: 'ok', minutesLeft: null, wasteTenthsMg: 0 },
+      {
+        kind: 'humidity',
+        level: 100,
+        status: 'ok',
+        minutesLeft: null,
+        wasteTenthsMg: 0,
+        storeMg: null,
+      },
       // A clean nest.
-      { kind: 'cleanliness', level: 100, status: 'ok', minutesLeft: null, wasteTenthsMg: 0 },
+      {
+        kind: 'cleanliness',
+        level: 100,
+        status: 'ok',
+        minutesLeft: null,
+        wasteTenthsMg: 0,
+        storeMg: null,
+      },
     ]);
   });
 

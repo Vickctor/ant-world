@@ -38,6 +38,11 @@ export interface NeedLevel {
    * for humidity.
    */
   readonly storeMg: number;
+  /**
+   * A store meter's store at 100% (mg; M5-02g): what a working colony of this size eats in
+   * `fullBioDays`. Food elsewhere is told against it. 0 for humidity and cleanliness.
+   */
+  readonly fullMg: number;
   /** What the colony uses per biological day now; 0 for humidity and cleanliness. */
   readonly dailyMg: number;
   /** Biological days the store lasts at today's use; Infinity when nothing uses it. */
@@ -96,6 +101,7 @@ export class NeedsEvaluator {
       level,
       status: this.#status(level),
       storeMg: colony.litterMg,
+      fullMg: 0,
       dailyMg: 0,
       bioDaysLeft: Number.POSITIVE_INFINITY,
       moisture: null,
@@ -124,6 +130,7 @@ export class NeedsEvaluator {
       level,
       status: this.#status(level),
       storeMg: 0,
+      fullMg: 0,
       dailyMg: 0,
       bioDaysLeft: Number.POSITIVE_INFINITY,
       moisture,
@@ -149,6 +156,9 @@ export class NeedsEvaluator {
     const dailyMg = use * this.#useScale * colony.appetite;
     const storeMg = colony.stores.amount(kind);
     const bioDaysLeft = dailyMg > 0 ? storeMg / dailyMg : Number.POSITIVE_INFINITY;
-    return { level, status: this.#status(level), storeMg, dailyMg, bioDaysLeft, moisture: null };
+    const fullMg =
+      this.#species.dailyUse(colony.population, colony.brood, kind) * this.#scale.fullBioDays;
+    const status = this.#status(level);
+    return { level, status, storeMg, fullMg, dailyMg, bioDaysLeft, moisture: null };
   }
 }

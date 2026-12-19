@@ -1,9 +1,12 @@
 import { StateHasher } from '@domain/core/StateHasher';
 import { SaveFormatError } from '@domain/sim/saveFields';
 import { parseSquads } from '@domain/squad/parseSavedSquads';
-import type { SquadData } from '@domain/squad/Squad';
+import { NOTHING_CARRIED, type SquadData } from '@domain/squad/Squad';
 import { Squads } from '@domain/squad/Squads';
 import { describe, expect, it } from 'vitest';
+
+/** One bite of a beetle: mostly protein, a little water. */
+const BITE = { sugarMg: 0, proteinMg: 0.6, waterMg: 0.25 };
 
 const FIRST: SquadData = {
   slot: 1,
@@ -18,6 +21,7 @@ const FIRST: SquadData = {
   awake: false,
   ants: [4, 9, 7],
   loads: 0,
+  carried: NOTHING_CARRIED,
 };
 const THIRD: SquadData = { ...FIRST, slot: 3, item: 5, ants: [2, 1], sent: 2 };
 
@@ -51,11 +55,12 @@ describe('Squads', () => {
 
   it('counts the loads from the last order, and frees the ants of a squad that ends', () => {
     const squads = new Squads([FIRST, THIRD]);
-    squads.of(2)?.took();
+    squads.of(2)?.took(BITE);
     expect(squads.bySlot(3)?.loads).toBe(1);
-    const { slot: _, ants: __, loads: ___, ...order } = FIRST;
+    const { slot: _, ants: __, loads: ___, carried: ____, ...order } = FIRST;
     squads.send(3, order);
     expect(squads.bySlot(3)).toMatchObject({ loads: 0, order: { item: null, x: 40 } });
+    expect(squads.bySlot(3)?.carried).toEqual(NOTHING_CARRIED);
     const third = squads.bySlot(3);
     if (third) squads.end(third);
     expect([squads.size, squads.has(2), squads.has(9)]).toEqual([3, false, true]);
@@ -72,9 +77,9 @@ describe('Squads', () => {
 
   it('goes through a save, and a changed save is another state', () => {
     const squads = new Squads([FIRST, THIRD]);
-    squads.of(9)?.took();
+    squads.of(9)?.took(BITE);
     const saved = parseSquads(JSON.parse(JSON.stringify(squads.data())));
-    expect(saved).toEqual([{ ...FIRST, loads: 1 }, THIRD]);
+    expect(saved).toEqual([{ ...FIRST, loads: 1, carried: BITE }, THIRD]);
     expect(hash(new Squads(saved))).toBe(hash(squads));
     expect(hash(new Squads([FIRST, THIRD]))).not.toBe(hash(squads));
     expect(hash(new Squads([{ ...FIRST, awake: true }]))).not.toBe(hash(new Squads([FIRST])));

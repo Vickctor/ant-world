@@ -1,5 +1,6 @@
 import type { Command, RejectionCode } from '@domain/sim/Command';
 import { CommandProcessor } from '@domain/sim/CommandProcessor';
+import { NOTHING_CARRIED } from '@domain/squad/Squad';
 import type { SquadRecruits } from '@domain/squad/SquadRecruits';
 import { Squads } from '@domain/squad/Squads';
 import { NO_SQUAD_HANDLERS, squadCommandHandlers } from '@domain/squad/squadCommandHandlers';
@@ -75,6 +76,7 @@ describe('squad commands', () => {
         awake: false,
         ants: [11, 12],
         loads: 0,
+        carried: NOTHING_CARRIED,
       },
       {
         slot: 2,
@@ -86,6 +88,7 @@ describe('squad commands', () => {
         awake: false,
         ants: [13, 14],
         loads: 0,
+        carried: NOTHING_CARRIED,
       },
     ]);
     expect(run(form())).toBe('too-many');
@@ -126,7 +129,7 @@ describe('squad commands', () => {
     const { squads, sink, run } = setup();
     expect(run({ type: 'DisbandSquad', slot: 1 })).toBe('no-change');
     run(form());
-    squads.of(11)?.took();
+    squads.of(11)?.took({ sugarMg: 0.8, proteinMg: 0, waterMg: 0 });
     expect(run({ type: 'DisbandSquad', slot: 1 })).toBeNull();
     expect(squads.size).toBe(0);
     expect(sink.events).toContainEqual({

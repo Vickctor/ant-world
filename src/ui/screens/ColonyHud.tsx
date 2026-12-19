@@ -239,7 +239,10 @@ function hintOf(need: NeedMeter, name: string, level: string): string {
   }
   return need.level === 0
     ? t('hud.needEmpty', { need: name })
-    : t('hud.needHint', { need: name, level, status, left: leftText(need) });
+    : t('hud.needHint', {
+        ...{ need: name, level, status, left: leftText(need) },
+        mg: formatInteger(need.storeMg ?? 0),
+      });
 }
 
 /** A gauge's new, worse level, once (M2-07e): a click opens its bubble. */
@@ -303,6 +306,11 @@ function Meter(props: {
         aria-valuetext={hint}
       />
       <span className={styles.level}>{t('units.percent', { value: level })}</span>
+      {need.storeMg !== null && (
+        <span className={styles.mg} data-testid={`hud-need-${need.kind}-mg`}>
+          {t('hud.storeMg', { mg: formatInteger(need.storeMg) })}
+        </span>
+      )}
     </li>
   );
 }

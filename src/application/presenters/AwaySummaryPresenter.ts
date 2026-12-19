@@ -1,6 +1,7 @@
 import type { AbsenceRecord } from '@domain/journal/AbsenceRecord';
 import type { SimulationPort } from '../SimulationPort';
 import { Presenter } from './Presenter';
+import { type StoreNutrient, shareOf, storeFulls } from './storeShare';
 
 /** The summary of the latest long absence (M2-06), and whether it waits to be read. */
 export interface AwaySummaryViewModel {
@@ -8,14 +9,30 @@ export interface AwaySummaryViewModel {
   readonly record: AbsenceRecord | null;
   /** It is new and unread, and nothing is caught up: the field journal opens at its page. */
   readonly open: boolean;
+  /**
+   * What the food brought in fills of each HUD store meter, % to a tenth (M5-02g), told against
+   * the meters when the summary was first shown.
+   */
+  readonly shares: Readonly<Record<StoreNutrient, number>>;
 }
 
 /** Where the summary's page tells the ants the player knew, once it is closed. */
+const NO_SHARES = { protein: 0, sugar: 0, water: 0 } as const;
+
+function sharesOf(record: AbsenceRecord, port: SimulationPort): Record<StoreNutrient, number> {
+  const fulls = storeFulls(port);
+  return {
+    protein: shareOf(record.proteinMg, fulls.protein),
+    sugar: shareOf(record.sugarMg, fulls.sugar),
+    water: shareOf(record.waterMg, fulls.water),
+  };
+}
+
 export interface FamiliarNews {
   recall(antIds: readonly number[]): void;
 }
 
-const NONE: AwaySummaryViewModel = { record: null, open: false };
+const NONE: AwaySummaryViewModel = { record: null, open: false, shares: NO_SHARES };
 
 /**
  * „Amíg távol voltál” (M2-06, ADR-0038): the page opens by itself when a long absence left a
@@ -55,6 +72,7 @@ export class AwaySummaryPresenter extends Presenter<AwaySummaryViewModel> {
     const fresh = !record.seen && record !== this.#closed;
     const open = !this.#catchUp.busy && fresh;
     if (record === previous.record && open === previous.open) return previous;
-    return { record, open };
+    const shares = record === previous.record ? previous.shares : sharesOf(record, this.#port);
+    return { record, open, shares };
   }
 }

@@ -157,7 +157,7 @@ export class Foraging implements Errand {
       kit.abort(i);
       return;
     }
-    if (agents.task[i] === TASK_RALLY) ctx.squads?.of(agents.ids[i] ?? 0)?.took();
+    if (agents.task[i] === TASK_RALLY) this.#squadTook(i, ctx, load);
     agents.carryKind[i] = carryCode(kind);
     const at = i * CARRY_STRIDE;
     agents.carry[at + CARRY_SUGAR] = load.sugarMg;
@@ -257,6 +257,14 @@ export class Foraging implements Errand {
       return;
     }
     this.#giveUp(i);
+  }
+
+  /** Ant `i` of a squad took `load`: the squad counts it, and the missions with it (M5-02g). */
+  #squadTook(i: number, ctx: BrainContext, load: FoodLoad): void {
+    const squad = ctx.squads?.of(this.#kit.agents.ids[i] ?? 0);
+    if (!squad) return;
+    squad.took(load);
+    ctx.events.emit({ type: 'SquadTook', slot: squad.slot });
   }
 
   #giveUp(i: number): void {

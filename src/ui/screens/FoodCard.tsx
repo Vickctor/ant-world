@@ -4,7 +4,7 @@ import type { ViewModelSource } from '@application/presenters/ViewModelSource';
 import { useCallback } from 'react';
 import { useKey } from '../hooks/useKey';
 import { useViewModel } from '../hooks/useViewModel';
-import { formatDecimal, formatInteger, formatPrecise } from '../i18n/format';
+import { formatDecimal, formatInteger, formatPrecise, formatShare } from '../i18n/format';
 import { t } from '../i18n/t';
 import styles from './ChamberCard.module.css';
 
@@ -79,7 +79,12 @@ function Amount({ amount }: { readonly amount: FoodAmount }) {
   return (
     <div className={styles.fact} data-testid={`food-${nutrient}`} data-left={leftMg}>
       <dt>{t(`nature.food.${nutrient}`)}</dt>
-      <dd>{t('nature.food.amount', { left: show(leftMg), whole: show(wholeMg) })}</dd>
+      <dd title={t('nature.food.amountHint')}>
+        {t('nature.food.amount', {
+          ...{ left: show(leftMg), whole: show(wholeMg) },
+          share: formatShare(amount.share),
+        })}
+      </dd>
       <span className={styles.bar} aria-hidden="true">
         <span style={{ width: `${Math.round(share * 100)}%` }} />
       </span>

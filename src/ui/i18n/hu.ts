@@ -53,8 +53,10 @@ export const hu = {
       low: 'fogyóban',
       critical: 'mindjárt elfogy',
     },
-    // "Cukor: 92%, elég. Élelem nélkül kb. 1 nap 20 óra múlva fogy el."
-    needHint: '{need}: {level}%, {status}. {left}',
+    // "Cukor: 62% (120 mg), elég. Élelem nélkül kb. 1 nap 20 óra múlva fogy el."
+    needHint: '{need}: {level}% ({mg} mg), {status}. {left}',
+    // The store beside the meter's percent (M5-02g).
+    storeMg: '{mg} mg',
     needLeft: 'Élelem nélkül kb. {time} múlva fogy el.',
     needLeftWater: 'Eső és nedves föld nélkül kb. {time} múlva fogy el.',
     // "Páratartalom: 80%, elég. A fiókakamra földjének nedvessége."
@@ -645,17 +647,18 @@ export const hu = {
         heat: 'kánikulai',
         snow: 'havas',
       },
-      food: 'A hangyák {appeared} falat új élelmet találtak a kertben, és {used} falatból hordtak haza.',
+      // A piece of food is a „darab”; a „falat” is one bite of it (M5-02g).
+      food: 'A hangyák {appeared} darab új élelmet találtak a kertben, és {used} darabból hordtak haza.',
       foodUntouched:
-        'A hangyák {appeared} falat új élelmet találtak a kertben, de egyikből sem hordtak haza.',
-      foodUsed: 'A gyűjtők {used} falatból hordtak haza.',
+        'A hangyák {appeared} darab új élelmet találtak a kertben, de egyikből sem hordtak haza.',
+      foodUsed: 'A gyűjtők {used} darabból hordtak haza.',
       noFood: 'A hangyák nem találtak új élelmet a kertben, és nem is hordtak haza.',
-      // "A fészekbe 16 mg cukor és 3 mg fehérje került."
+      // "A fészekbe 16 mg cukor (+5%) és 3 mg fehérje (+12%) került." The share is of the HUD meter.
       brought: 'A fészekbe {items} került.',
       item: {
-        sugar: '{value} mg cukor',
-        protein: '{value} mg fehérje',
-        water: '{value} mg víz',
+        sugar: '{value} mg cukor ({share})',
+        protein: '{value} mg fehérje ({share})',
+        water: '{value} mg víz ({share})',
       },
       and: 'és',
       honeydew: 'A cukorból {honeydew} mg a levéltetvek mézharmata volt.',
@@ -772,6 +775,9 @@ export const hu = {
     minutes: '{count} perc',
     milliseconds: '{value} ms',
     percent: '{value}%',
+    // What a piece of food or a squad's haul adds to a HUD store meter (M5-02g).
+    share: '+{value}%',
+    shareCrumb: '+<0,1%',
     mg: '{value} mg',
   },
   rejection: {

@@ -52,6 +52,8 @@ export type DomainEvent =
       readonly reason: SquadEndReason;
       readonly loads: number;
     }
+  /** An ant of one of the player's squads took a bite or a crop (M5-02g): missions count it. */
+  | { readonly type: 'SquadTook'; readonly slot: number }
   /** The free ants laid a trail the player drew, and the others follow it (MS-06). */
   | { readonly type: 'TrailLaid'; readonly slot: number }
   /** A trail is no more (MS-06). */

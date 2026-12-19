@@ -9,7 +9,7 @@ import type {
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
 import type { HuntOdds } from '@domain/hunt/HuntBalance';
 import { useViewModel } from '../hooks/useViewModel';
-import { formatInteger } from '../i18n/format';
+import { formatDecimal, formatInteger, formatShare } from '../i18n/format';
 import { t } from '../i18n/t';
 import { EventStrip } from './actions/EventStrip';
 import { HuntProgress } from './HuntProgress';
@@ -67,6 +67,23 @@ export function SquadEvents({ squads, controller, onArm }: SquadEventsProps) {
   );
 }
 
+/** What it does; hauling with what it took so far, in mg and of the HUD meter (M5-02g). */
+function doingText(squad: SquadCard): string {
+  const counts = { arrived: formatInteger(squad.arrived), loads: formatInteger(squad.loads) };
+  if (squad.doing !== 'hauling' || squad.nutrient === null) {
+    return t(`squads.doing.${squad.doing}`, counts);
+  }
+  return t('squads.doing.haulingMg', { ...counts, ...haulOf(squad) });
+}
+
+/** What a squad took so far, in mg and of its HUD meter (M5-02g); null before the first load. */
+function haulOf({ nutrient, carriedMg, carriedShare }: SquadCard) {
+  if (nutrient === null) return null;
+  const mg = carriedMg < 1 ? formatDecimal(carriedMg) : formatInteger(carriedMg);
+  const name = t(`squads.nutrient.${nutrient}`);
+  return { mg, nutrient: name, share: formatShare(carriedShare) };
+}
+
 const oddsText = (odds: HuntOdds) => t('squads.odds.label', { odds: t(`squads.odds.${odds}`) });
 
 const nameOf = (slot: number) => t('squads.name', { slot: formatInteger(slot) });
@@ -77,10 +94,7 @@ const COLOURS = ['squad1', 'squad1', 'squad2', 'squad3'] as const;
 function Squad(props: { squad: SquadCard; onSelect: () => void; onDisband: () => void }) {
   const { squad, onSelect, onDisband } = props;
   const name = nameOf(squad.slot);
-  const doing = t(`squads.doing.${squad.doing}`, {
-    arrived: formatInteger(squad.arrived),
-    loads: formatInteger(squad.loads),
-  });
+  const doing = doingText(squad);
   return (
     <EventStrip
       summary={`${name} · ${doing}`}
@@ -100,6 +114,11 @@ function Squad(props: { squad: SquadCard; onSelect: () => void; onDisband: () =>
         })}
       </p>
       {squad.odds !== null && <p className={styles.line}>{oddsText(squad.odds)}</p>}
+      {squad.doing === 'hauling' && squad.nutrient !== null && (
+        <p className={styles.line} data-testid={`squad-haul-${squad.slot}`}>
+          {t('squads.haul', haulOf(squad) ?? {})}
+        </p>
+      )}
       {squad.stage !== null && <HuntProgress squad={squad} stage={squad.stage} />}
       {squad.selected && squad.doing !== 'fighting' && (
         <p className={styles.order}>{t('squads.selected')}</p>

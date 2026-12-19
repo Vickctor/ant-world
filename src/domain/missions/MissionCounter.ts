@@ -42,7 +42,7 @@ export class MissionCounter implements EventTap, EventSink {
   }
 
   #count(log: MissionLog, event: DomainEvent, alarm: boolean): void {
-    if (event.type !== 'HuntEnded' && event.type !== 'SquadEnded' && event.type !== 'SpiderLeft') {
+    if (event.type !== 'HuntEnded' && event.type !== 'SquadTook' && event.type !== 'SpiderLeft') {
       return;
     }
     for (let slot = 0; slot < log.slots.length; slot++) {
@@ -55,13 +55,14 @@ export class MissionCounter implements EventTap, EventSink {
   }
 }
 
-type Counted = DomainEventOf<'HuntEnded' | 'SquadEnded' | 'SpiderLeft'>;
+type Counted = DomainEventOf<'HuntEnded' | 'SquadTook' | 'SpiderLeft'>;
 
 /** How much `event` moves `task` on; `alarm`: the player has everyone called home. */
 function counted(task: MissionTask, event: Counted, alarm: boolean): number {
   switch (event.type) {
-    case 'SquadEnded':
-      return task.by === 'loads' ? event.loads : 0;
+    // Each bite as it is taken (M5-02g): the card shows the squad's own count go up with it.
+    case 'SquadTook':
+      return task.by === 'loads' ? 1 : 0;
     case 'SpiderLeft':
       return visitCounts(task, event, alarm) ? 1 : 0;
     case 'HuntEnded':

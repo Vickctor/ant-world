@@ -26,7 +26,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 | [M3 Ásó kolónia](#m3--ásó-kolónia) | 9 | 0 | kész |
 | [MS Stratégia](#ms--stratégia) | 16 | 0 | lezárva; a többi lépése az M5–M11-be került |
 | [M4 Évszakok és alapítás](#m4--évszakok-és-alapítás) | 4 | 0 | lezárva; a többi lépése az M10–M11-be került |
-| [M5 Élő kert](#m5--élő-kert) | 7 | 2 | az M5-05 az M7-02d után, az M5-03 az M7-05 után ([ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md)) |
+| [M5 Élő kert](#m5--élő-kert) | 8 | 2 | az M5-05 az M7-02d után, az M5-03 az M7-05 után ([ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md)) |
 | [M6 A nászrepülés](#m6--a-nászrepülés) | 0 | 2 | |
 | [M7 Nagyobb világ](#m7--nagyobb-világ) | 7 | 11 | **folyamatban**, az M5-03 előtt |
 | [M8 Építkezés](#m8--építkezés) | 0 | 4 | |
@@ -793,6 +793,20 @@ A hullám-átrendezés ([ADR-0083](adr/0083-hullamok-elobb-latvany-es-jatekelmen
     - rothadás futásidőben (`FoodSystem`), a kártyán „Rothad”;
     - a bélyegek, a küldetések és a krónika az új termésekre állítva;
     - a séma nem változott.
+- [x] **M5-02g Egységes élelem-mértékegység** · `m5-02g-food-units` ([ADR-0100](adr/0100-egyseges-elelem-mertekegyseg.md))
+  - Beszúrt lépés a tulajdonos kérésére: fent %, az osztagon falat, az élelemkártyán mg volt; legyen egységes és könnyen érthető.
+  - Kipróbálás:
+    - `/?debug&seed=42&phase=established&nest=ready&ants=200`, a debug panelen „elejtett bogár”.
+    - Fent minden készlet mellett ott a mg is.
+    - A bogárra kattintva a kártyán „… mg (+…%)” áll; „Csapatot küldök érte”, majd az osztag sora „Hord: … falat · … mg (+…%)”.
+    - A küldetésben a falatok menet közben nőnek.
+  - A tulajdonos döntései (2026-12-19): mg és % egymás mellett mindenhol; a küldetés falatot számol; menet közben.
+  - **Eredmény** ([ADR-0100](adr/0100-egyseges-elelem-mertekegyseg.md)):
+    - `NeedLevel.fullMg`, `storeShare`;
+    - mg a fenti sávok mellett;
+    - % az élelemkártyán, az osztagon és az „Amíg távol voltál” oldalon;
+    - `Squad.carried`, `SquadTook`;
+    - séma 50, migráció és golden save.
 - [x] **M5-04 Fejlesztési fa I** · `m5-04-upgrade-tree` (korábban M10-06, MS-21; [ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md), [ADR-0094](adr/0094-fejlesztesi-fa.md))
   - Kb. 25–30 valósághű fejlesztés 4–5 ágban (dolgozók; királynő és fiókák; levéltetvek; fészek; felszín és harc), mindegyik 1–3 szinttel, előfeltételekkel; a lap felnyitva fát mutat. Ár: szintenként növekvő többlet és munka, fejlesztési pont (küldetések, bélyegek és megfigyelések, felfedezés, vadászat és a pók elűzése) és feltételek (létszám, évszak, terület, esemény). A régi mentések kész fejlesztései az 1. szintjükön maradnak (migráció, golden save). A lista és a források a lépés elején.
   - Kipróbálás:
