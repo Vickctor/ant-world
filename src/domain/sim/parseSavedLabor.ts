@@ -33,7 +33,8 @@ export function parseLabor(raw: unknown): SavedLabor | null {
       id,
       kind: job.kind,
       target: nonNegativeInteger(job.target, `${path}.target`),
-      slots: positiveInteger(job.slots, `${path}.slots`),
+      // A job may be left with no places (the aphids gone in winter): the model allows it.
+      slots: nonNegativeInteger(job.slots, `${path}.slots`),
     };
   });
   if (new Set(jobs.map((job) => job.id)).size !== jobs.length) {
