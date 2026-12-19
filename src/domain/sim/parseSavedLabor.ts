@@ -4,6 +4,7 @@ import type { SavedAgent, SavedLabor } from '../labor/ColonyLabor';
 import type { JobData } from '../labor/JobBoard';
 import type { SavedTrips, TripRecord } from '../labor/TripStats';
 import { isJobKind, JOB_KINDS, type JobKind } from '../labor/WorkKind';
+import type { SavedFineSlot } from '../world/FineForest';
 import {
   finite,
   list,
@@ -56,7 +57,19 @@ export function parseLabor(raw: unknown): SavedLabor | null {
   if (new Set(ants.map((ant) => ant.id)).size !== ants.length) {
     throw new SaveFormatError('world.labor.ants', 'ant ids must be unique');
   }
-  return { nextJobId, jobs, trips: savedTrips as SavedTrips, ants };
+  const fine = list(labor.fine, 'world.labor.fine').map((raw, k) => parseFineSlot(raw, k));
+  return { nextJobId, jobs, trips: savedTrips as SavedTrips, ants, fine };
+}
+
+/** A fine grid's forest region (−1: none) and when an ant last used it (M7-02c2c2). */
+function parseFineSlot(raw: unknown, k: number): SavedFineSlot {
+  const path = `world.labor.fine[${k}]`;
+  const slot = record(raw, path);
+  const region = finite(slot.region, `${path}.region`);
+  if (!Number.isInteger(region) || region < -1) {
+    throw new SaveFormatError(`${path}.region`, 'must be a region index or -1');
+  }
+  return { region, usedMs: finite(slot.usedMs, `${path}.usedMs`) };
 }
 
 function parseAgent(raw: unknown, path: string): SavedAgent {

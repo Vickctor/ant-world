@@ -1,6 +1,7 @@
 import type { Locomotion } from '../agents/Locomotion';
 import type { RouteFollower } from '../agents/RouteFollower';
 import type { Hashable, StateHasher } from '../core/StateHasher';
+import type { FineForest, SavedFineSlot } from '../world/FineForest';
 import type { RegionId } from '../world/Region';
 import {
   AGENT_STATES,
@@ -74,6 +75,8 @@ export interface SavedLabor {
   readonly jobs: readonly JobData[];
   readonly trips: SavedTrips;
   readonly ants: readonly SavedAgent[];
+  /** The 20 m forest's regions lent a fine grid, by slot (schema 51, M7-02c2c2). */
+  readonly fine: readonly SavedFineSlot[];
 }
 
 /** The parts of the colony's work that are model state. */
@@ -83,6 +86,8 @@ export interface LaborParts {
   readonly route: RouteFollower;
   readonly jobs: JobBoard;
   readonly trips: TripStats;
+  /** The 20 m forest's fine grids (M7-02c2c2); null without the forest. */
+  readonly fine?: FineForest | null;
 }
 
 /**
@@ -97,8 +102,10 @@ export class ColonyLabor implements Hashable {
   readonly route: RouteFollower;
   readonly jobs: JobBoard;
   readonly trips: TripStats;
+  readonly fine: FineForest | null;
 
   constructor(parts: LaborParts) {
+    this.fine = parts.fine ?? null;
     this.agents = parts.agents;
     this.moves = parts.moves;
     this.route = parts.route;
@@ -161,6 +168,7 @@ export class ColonyLabor implements Hashable {
       jobs: jobs.jobs.map((job) => job.data()),
       trips: trips.save(),
       ants,
+      fine: this.fine?.save() ?? [],
     };
   }
 
@@ -171,6 +179,8 @@ export class ColonyLabor implements Hashable {
    */
   restore(saved: SavedLabor, placeNew: (i: number) => void): number {
     const { agents, moves, route } = this;
+    // The fine grids first: the ants on them stand on their cells.
+    this.fine?.restore(saved.fine);
     let restored = 0;
     for (let i = 0; i < agents.count; i++) {
       const ant = saved.ants.find((a) => a.id === agents.ids[i]);
@@ -207,6 +217,7 @@ export class ColonyLabor implements Hashable {
   hashInto(hasher: StateHasher): void {
     const { agents, moves, route } = this;
     hasher.add(this.jobs).add(this.trips).add(agents);
+    if (this.fine) hasher.add(this.fine);
     for (let i = 0; i < agents.count; i++) {
       hasher
         .uint32(moves.region[i] ?? 0)

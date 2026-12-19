@@ -1,5 +1,5 @@
 import type { ColonyLabor } from '../labor/ColonyLabor';
-import { REGION_SURFACE } from '../world/Region';
+import { inFar, REGION_SURFACE } from '../world/Region';
 
 /** Finds the ant nearest a point of the garden's ground. */
 export interface AntsNear {
@@ -29,7 +29,7 @@ export class ColonyAntsNear implements AntsNear {
     let found = false;
     for (let i = 0; i < agents.count; i++) {
       const region = moves.region[i];
-      if (region !== REGION_SURFACE && region !== this.#farRegion) continue;
+      if (region !== REGION_SURFACE && !inFar(region ?? 0, this.#farRegion)) continue;
       moves.position(i, at, 0);
       const dx = (at[0] ?? 0) - x;
       const dz = (at[2] ?? 0) - z;

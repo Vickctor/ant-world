@@ -3,7 +3,7 @@ import { ANCHOR_FLOATS } from '../../nav/NavGraph';
 import { scoutReachGainMm } from '../../projects/upgradeEffects';
 import type { FoodItem } from '../../world/FoodItem';
 import type { MarkRegistry } from '../../world/MarkRegistry';
-import { REGION_SURFACE } from '../../world/Region';
+import { inFar, REGION_SURFACE } from '../../world/Region';
 import { STATE_MOVING, STEP_PATROL, TASK_SEARCH, TASK_TEND } from '../AntAgents';
 import type { DemandPlanner } from '../DemandPlanner';
 import type { BrainBalance, BrainContext } from './BrainContext';
@@ -82,7 +82,7 @@ export class Scouting implements Errand {
 
   /** Whether a scout in region `region` looks round: on the ground, near or far (M7-02c2b). */
   #looksAround(region: number): boolean {
-    return region === REGION_SURFACE || region === this.#kit.places.far?.region;
+    return region === REGION_SURFACE || inFar(region, this.#kit.places.far?.region ?? -1);
   }
 
   /** At a waypoint: on to the next, or home after the last. */

@@ -912,9 +912,14 @@ Tér a felfedezésre: a régi kertfolt egy 2 × 2 m-es vegyes erdő közepén ti
     - `NavGraph.open`: pontos cél a durva rácson;
     - a nagy erdőben is látszanak a rovarok és a megtalált élelem;
     - a séma nem változott.
-- [ ] **M7-02c2c2 Finom rács** · `m7-02c2c2-fine-regions`
+- [x] **M7-02c2c2 Finom rács** · `m7-02c2c2-fine-regions` ([ADR-0101](adr/0101-finom-racs-a-nagy-erdoben.md))
   - A finom, 5 mm-es rács betöltődik a hangyák körül, és 5 kerti perccel az utolsó hangya után szabadul fel. A kijáratnál eltűnik a kis ugrás.
   - Kipróbálás: a hangyák a kijáratnál ugrás nélkül lépnek át, a nagy erdőben kövek és rönkök közt is kerülgetnek; a mérés keretben marad.
+  - **Eredmény** ([ADR-0101](adr/0101-finom-racs-a-nagy-erdoben.md)):
+    - `FineForest` és `FineForestNav`: 24 kölcsönzött 5 mm-es rács a hangyák céljainak 50 cm-es régióiban, 5 kerti perc után felszabadulnak;
+    - `SubRegions` a `Pathfinder`-ben: be- és kilépés a régió szélén, a durva cellák közepén, ugrás nélkül;
+    - a kijárat a 2 m-es erdő szélén belüli durva cella közepén van;
+    - 51-es séma (`v50ToV51`, golden save).
 - [ ] **M7-02c3 Részletességi szintek és átnevezés** · `m7-02c3-forest-levels`
   - Felfedezetlen: egyszerű erdő sötét fátyol alatt. Most látott: teljes részlet, fű, élelem, rovarok. Régen látott: vékony fátyol, közepes részlet, fű nélkül. A felületen „kert” helyett mindenhol „erdő” (az időszavakban is), és egy rövid hír bemutatja a régi játékosoknak.
   - Kipróbálás: a felderítők útján részletes lesz az erdő, és ahonnan elmentek, idővel vékony fátyol ül vissza; gyengébb gépen is kb. 60 fps.

@@ -1,19 +1,20 @@
 import { Adjacency } from '../nav/Adjacency';
 import { type NavGraph, STEP_DIAGONAL, STEP_STRAIGHT } from '../nav/NavGraph';
 import type { BigForest } from './BigForest';
-import { logCircles } from './ForestLayout';
+import { forestNormal, forestObstacles } from './forestGround';
 import type { GroundObstacle } from './SurfaceNav';
 
 // biome-ignore format: a table
 const OFFSETS = Int8Array.of(1, 0, -1, 0, 0, 1, 0, -1, 1, 1, 1, -1, -1, 1, -1, -1);
-/** Half the step the ground's slope is measured over (mm). */
-const SLOPE_STEP_MM = 20;
 
 /**
  * The 20 m forest's coarse navigation grid (M7-02c2, ADR-0095): square cells of
  * `coarseCellMm` over the whole forest, 8 neighbours each, the fine 2 m forest in the middle
  * left out (its own fine grid walks it; portals join the two at its edges). Blocked where a
  * trunk, a log, a bush or a stone stands, and at the forest's edge.
+ *
+ * A way out of the fine forest (`exits`, M7-02c2c2) opens one cell just inside its edge, so
+ * an ant steps between the two grids where their cells meet, without a jump.
  */
 export class CoarseForestNav implements NavGraph {
   readonly cellCount: number;
@@ -28,7 +29,11 @@ export class CoarseForestNav implements NavGraph {
   readonly #half: number;
   readonly #blocked: Uint8Array;
 
-  constructor(forest: BigForest, clearanceMm: number) {
+  constructor(
+    forest: BigForest,
+    clearanceMm: number,
+    exits: readonly { readonly x: number; readonly z: number }[] = [],
+  ) {
     this.#forest = forest;
     this.#half = forest.halfMm;
     this.cellMm = forest.blueprint.coarseCellMm;
@@ -36,7 +41,8 @@ export class CoarseForestNav implements NavGraph {
     this.cellCount = this.side * this.side;
     this.#blocked = new Uint8Array(this.cellCount);
     this.#blockInnerAndEdge();
-    for (const o of obstaclesOf(forest)) this.#blockCircle(o, clearanceMm);
+    for (const o of forestObstacles(forest)) this.#blockCircle(o, clearanceMm);
+    for (const exit of exits) this.#blocked[this.cellAt(exit.x, exit.z)] = 0;
     this.adjacency = this.#buildAdjacency();
   }
 
@@ -179,14 +185,7 @@ export class CoarseForestNav implements NavGraph {
   }
 
   #normal(x: number, z: number, out: Float32Array, offset: number): void {
-    const e = SLOPE_STEP_MM;
-    const f = this.#forest;
-    const hx = (f.heightAt(x + e, z) - f.heightAt(x - e, z)) / (2 * e);
-    const hz = (f.heightAt(x, z + e) - f.heightAt(x, z - e)) / (2 * e);
-    const length = Math.hypot(hx, 1, hz);
-    out[offset] = -hx / length;
-    out[offset + 1] = 1 / length;
-    out[offset + 2] = -hz / length;
+    forestNormal(this.#forest, x, z, out, offset);
   }
 
   #index(at: number): number {
@@ -196,15 +195,4 @@ export class CoarseForestNav implements NavGraph {
   #centre(index: number): number {
     return -this.#half + (index + 0.5) * this.cellMm;
   }
-}
-
-/** What the ants walk round: trunks, logs (as a row of circles), bushes and stones. */
-function obstaclesOf(forest: BigForest): GroundObstacle[] {
-  const { trees, logs, bushes, stones } = forest.layout;
-  const out: GroundObstacle[] = [];
-  for (const t of trees) out.push({ x: t.x, z: t.z, radius: t.radiusMm });
-  for (const log of logs) out.push(...logCircles(log, forest.halfMm));
-  for (const b of bushes) out.push({ x: b.x, z: b.z, radius: b.radiusMm * 0.8 });
-  for (const s of stones) out.push({ x: s.x, z: s.z, radius: s.radiusMm });
-  return out;
 }

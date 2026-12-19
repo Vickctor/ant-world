@@ -112,9 +112,10 @@ describe('pheromone trails', () => {
     () => {
       const { game, frames, ended } = boot();
       game.port.send({ type: 'DrawTrail', points: BOW });
-      // …to nowhere: nobody comes back from there with food.
-      game.port.send({ type: 'DrawTrail', points: [-60, 60, -160, 90] });
-      frames.frames(150 * MINUTE);
+      // …to nowhere: north, where nobody comes back from with food (the haulers' ways home run
+      // west and south). It starts at the entrance, so how soon it fades varies a little.
+      game.port.send({ type: 'DrawTrail', points: [10, 90, 0, 190] });
+      for (let m = 0; m < 240 && ended.length === 0; m += 10) frames.frames(10 * MINUTE);
       expect(ended).toEqual([{ type: 'TrailEnded', slot: 2, reason: 'faded' }]);
       expect(trailsOf(game)[0]?.strength).toBeGreaterThan(0.2);
       game.port.send({ type: 'DebugSetWeather', kind: 'rain' });

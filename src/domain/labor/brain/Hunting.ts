@@ -2,7 +2,7 @@ import { isWatch } from '../../guard/Post';
 import type { HuntBalance } from '../../hunt/HuntBalance';
 import type { Prey } from '../../prey/Prey';
 import type { Squad } from '../../squad/Squad';
-import { REGION_SURFACE } from '../../world/Region';
+import { onGround, REGION_SURFACE } from '../../world/Region';
 import {
   STATE_MOVING,
   STEP_FIGHT,
@@ -128,7 +128,7 @@ export class Hunting implements Errand {
   /** How far ant `i` is from the insect's middle (mm); far while it is not in the garden. */
   #gap(i: number, prey: Prey, ctx: BrainContext): number {
     const { moves } = this.#kit;
-    if (moves.region[i] !== (ctx.prey?.groundOf(prey) ?? REGION_SURFACE)) {
+    if (!onGround(moves.region[i] ?? 0, ctx.prey?.groundOf(prey) ?? REGION_SURFACE)) {
       return Number.POSITIVE_INFINITY;
     }
     ctx.prey?.spot(prey, this.#at);

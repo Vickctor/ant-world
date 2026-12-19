@@ -15,7 +15,13 @@ export const NAVIGATION = {
    * The colony's garden needs more (M1-06): the scouts' waypoints, the food being hauled and
    * the entrance. A garden field is 20 KB, a nest field 180 KB.
    */
-  colonyFields: { surface: 40, nest: 16, plant: 16, far: 24 },
+  colonyFields: { surface: 40, nest: 16, plant: 16, far: 24, fine: 6 },
+  /**
+   * The 20 m forest's fine grids (M7-02c2c2, ADR-0101): this many 50 cm regions get the
+   * surface's cells where the ants walk, each let go 5 garden minutes after the last ant left.
+   * A region's grid is 10 000 cells; a field on it 20 KB.
+   */
+  fineForest: { cellMm: 5, slots: 24, idleMs: 5 * 60_000 },
   /**
    * Crowding (M1-11): at most this many ants on, or walking to, one cell (a surface cell is
    * about an ant's width; two side by side still pass). A blocked ant that cannot step aside

@@ -8,6 +8,7 @@ import { Pathfinder } from '@domain/nav/Pathfinder';
 import type { NestBlueprint } from '@domain/soil/NestBlueprint';
 import type { VoxelGrid } from '@domain/soil/VoxelGrid';
 import { CoarseForestNav } from '@domain/world/CoarseForestNav';
+import { FineForest } from '@domain/world/FineForest';
 import type { GardenGround } from '@domain/world/GardenGround';
 import { PlantNav } from '@domain/world/PlantNav';
 import { APHID_SEAT_FLOATS, PlantStem } from '@domain/world/PlantStem';
@@ -36,6 +37,8 @@ export interface LaborGraphs {
   readonly plantPlaces: readonly PlantPlaces[];
   /** The 20 m forest's coarse grid and its region, after the plants' (M7-02c2); null: none. */
   readonly far: { readonly region: RegionId; readonly nav: CoarseForestNav } | null;
+  /** The fine grids lent to the 20 m forest's regions where ants are (M7-02c2c2); null: none. */
+  readonly fine: FineForest | null;
 }
 
 /**
@@ -90,14 +93,17 @@ export function joinGraphs(
       aphidCells: nav.aphidCells,
     });
   });
-  const far = farForest(ground, surface, graphs, portals);
-  if (far) fields[far.region] = NAVIGATION.colonyFields.far;
+  const far = farForest(ground, surface, { graphs, portals, fields });
+  const fine = fineForest(ground, far, graphs, fields);
+  const paths = new Pathfinder(graphs, portals, fields, fine);
+  fine?.bind((region) => paths.forget(region));
   return {
     nest,
     surface,
     graphs,
     far,
-    paths: new Pathfinder(graphs, portals, fields),
+    fine,
+    paths,
     plants: plants.map(({ nav }) => nav),
     plantPlaces,
   };
@@ -126,33 +132,85 @@ function gardenPlants(
 
 /**
  * The 20 m forest's coarse grid as one more region, joined to the fine forest by a few ways
- * out on each side (M7-02c2): a cell just inside the fine forest's edge to the nearest coarse
- * one beyond it.
+ * out on each side (M7-02c2): a coarse cell just inside the fine forest's edge, opened for
+ * it, to the fine cell at its middle, so an ant crosses without a jump (M7-02c2c2).
  */
 function farForest(
   ground: GardenGround,
   surface: SurfaceNav,
-  graphs: NavGraph[],
-  portals: Portal[],
+  { graphs, portals, fields }: { graphs: NavGraph[]; portals: Portal[]; fields: number[] },
 ): LaborGraphs['far'] {
   const outer = ground.outer;
   if (!outer) return null;
-  const nav = new CoarseForestNav(outer, NAVIGATION.antClearanceMm);
+  const exits = exitPoints(outer.innerHalfMm, outer.blueprint.coarseCellMm, surface);
+  const nav = new CoarseForestNav(outer, NAVIGATION.antClearanceMm, exits);
   const region = graphs.length;
   graphs[region] = nav;
-  const edge = outer.innerHalfMm;
-  const inside = edge - EXIT_INSIDE_CELLS * surface.cellMm;
-  const beyond = edge + nav.cellMm / 2;
-  for (const along of EXITS_ALONG) {
-    const at = along * edge;
-    for (const [nx, nz] of SIDES) {
-      const a = surface.nearestWalkable(nx * inside + nz * at, nz * inside + nx * at, EXIT_SEARCH);
-      const b = nav.nearestWalkable(nx * beyond + nz * at, nz * beyond + nx * at, 2);
-      if (a < 0 || b < 0) continue;
-      portals.push({ a: { region: REGION_SURFACE, cell: a }, b: { region, cell: b } });
-    }
+  fields[region] = NAVIGATION.colonyFields.far;
+  for (const exit of exits) {
+    portals.push({
+      a: { region: REGION_SURFACE, cell: exit.cell },
+      b: { region, cell: nav.cellAt(exit.x, exit.z) },
+    });
   }
   return { region, nav };
+}
+
+/** The fine grids lent to the 20 m forest's regions, after the coarse grid (M7-02c2c2). */
+function fineForest(
+  ground: GardenGround,
+  far: LaborGraphs['far'],
+  graphs: NavGraph[],
+  fields: number[],
+): FineForest | null {
+  if (!far || !ground.outer) return null;
+  const { cellMm, ...balance } = NAVIGATION.fineForest;
+  const fine = new FineForest(
+    ground.outer,
+    far,
+    graphs.length,
+    cellMm,
+    NAVIGATION.antClearanceMm,
+    balance,
+  );
+  fine.slots.forEach((nav, k) => {
+    graphs[fine.first + k] = nav;
+    fields[fine.first + k] = NAVIGATION.colonyFields.fine;
+  });
+  return fine;
+}
+
+/** A way out: the middle of a coarse cell just inside the fine forest's edge, its fine cell. */
+interface ExitPoint {
+  readonly x: number;
+  readonly z: number;
+  readonly cell: number;
+}
+
+/**
+ * The ways out on every side: at each place along it, the first coarse cell (of the one
+ * there and its two neighbours along the edge) whose middle is a free fine cell with a clear
+ * line to the fence.
+ */
+function exitPoints(edge: number, coarseMm: number, surface: SurfaceNav): ExitPoint[] {
+  const ring = edge - coarseMm / 2;
+  const inside = edge - EXIT_INSIDE_CELLS * surface.cellMm;
+  const out: ExitPoint[] = [];
+  for (const along of EXITS_ALONG) {
+    for (const [nx, nz] of SIDES) {
+      for (const shift of EXIT_SHIFTS) {
+        const at = (Math.floor((along * edge) / coarseMm) + 0.5 + shift) * coarseMm;
+        const x = nx * ring + nz * at;
+        const z = nz * ring + nx * at;
+        const cell = surface.nearestWalkable(x, z, 0);
+        const fence = surface.nearestWalkable(nx * inside + nz * at, nz * inside + nx * at, 0);
+        if (cell < 0 || fence < 0 || !surface.lineOfSight(cell, fence)) continue;
+        out.push({ x, z, cell });
+        break;
+      }
+    }
+  }
+  return out;
 }
 
 /** The 20 m forest's places, its cells the coarse grid itself (the insects walk it too). */
@@ -173,10 +231,10 @@ const SIDES = [
   [0, 1],
   [0, -1],
 ] as const;
-/** How far inside its edge (fine cells) a way out starts, past the fence. */
+/** The fence: this far inside its edge (fine cells) a way out must still be clear. */
 const EXIT_INSIDE_CELLS = 3;
-/** How far round that (fine cells) a free cell is looked for. */
-const EXIT_SEARCH = 12;
+/** Coarse cells along the edge a way out may move to when its own is not clear. */
+const EXIT_SHIFTS = [0, 1, -1, 2, -2] as const;
 
 /** Every aphid seat on a plant, in the order the colony fills them. */
 export function seatsOf(stem: PlantStem): Float32Array {

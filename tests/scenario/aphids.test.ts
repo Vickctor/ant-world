@@ -1,16 +1,10 @@
 import { GameContainer, type GameOptions } from '@app/GameContainer';
-import type {
-  LoadResult,
-  SaveRepository,
-  SaveWriteReport,
-} from '@application/ports/SaveRepository';
 import { FOREST } from '@content/blueprints/forest';
-import type { EpochMs } from '@domain/core/units';
 import { STEP_TEND, TASK_TEND } from '@domain/labor/AntAgents';
-import type { SaveGame } from '@domain/sim/SaveGame';
 import { REGION_PLANT } from '@domain/world/Region';
 import { describe, expect, it } from 'vitest';
 import { DAYTIME_CALENDAR, FakeClock, ManualFrames } from '../support/fakePlatform';
+import { MemoryRepository } from '../support/memorySaves';
 import { resumeAt, stateHash } from '../support/resumeGame';
 
 /**
@@ -18,19 +12,6 @@ import { resumeAt, stateHash } from '../support/resumeGame';
  * aphids on the dandelion's flower stalk and brings their honeydew home; nestmates climb up,
  * milk them and carry honeydew in.
  */
-class MemoryRepository implements SaveRepository {
-  readonly saved: { game: SaveGame; savedAt: EpochMs }[] = [];
-
-  load(): Promise<LoadResult> {
-    return Promise.resolve({ kind: 'empty' });
-  }
-
-  save(game: SaveGame, savedAt: EpochMs): Promise<SaveWriteReport> {
-    this.saved.push({ game, savedAt });
-    return Promise.resolve({ bytes: 1 });
-  }
-}
-
 const FPS = 60;
 const STRIDE = 10;
 

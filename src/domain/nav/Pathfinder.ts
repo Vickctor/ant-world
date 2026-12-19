@@ -8,6 +8,33 @@ export interface PortalSides {
   readonly there: RegionCell;
 }
 
+/** Where an ant stands and walks to, for a way through regions lent out (`SubRegions`). */
+export interface WayFrom {
+  /** Its cell in the region it is in. */
+  cell: number;
+  /** Its goal cell (in the goal's region). */
+  goal: number;
+  /** Where it stands (mm). */
+  x: number;
+  z: number;
+}
+
+/**
+ * Regions lent out within a parent region (the 20 m forest's fine regions, M7-02c2c2): ids
+ * `first` to `first + count − 1`, each joined only to the parent, by ways that change as the
+ * regions are loaded. Any way between a lent region and the rest of the world goes through
+ * the parent.
+ */
+export interface SubRegions {
+  readonly parent: RegionId;
+  readonly first: RegionId;
+  readonly count: number;
+  /** The way from lent region `sub` into the parent, for an ant on `cell`, towards (x, z). */
+  exit(sub: RegionId, cell: number, x: number, z: number): PortalSides;
+  /** The way from the parent into `sub` towards cell `goal` there; null when none leads. */
+  entry(sub: RegionId, ant: WayFrom): PortalSides | null;
+}
+
 /** A portal side with where its cell lies on the ground (mm), to pick the nearest of several. */
 interface PlacedSides extends PortalSides {
   readonly x: number;
@@ -41,17 +68,23 @@ export class Pathfinder {
   /** For a region pair: the portal side to take first (fewest portals on the way). */
   readonly #firstHop = new Map<number, PortalSides>();
   readonly #cache: CacheEntry[][];
+  readonly #subs: SubRegions | null;
   #uses = 0;
   #rebuildBudget = REBUILDS_PER_TICK;
   #builds = 0;
 
-  /** `cacheSize`: fields kept per region, one number for all or one per region. */
+  /**
+   * `cacheSize`: fields kept per region, one number for all or one per region. `subs`: the
+   * regions lent out within another, if any.
+   */
   constructor(
     graphs: readonly NavGraph[],
     portals: readonly Portal[],
     cacheSize: number | readonly number[] = 16,
+    subs: SubRegions | null = null,
   ) {
     this.#graphs = graphs;
+    this.#subs = subs;
     for (const portal of portals) {
       this.#join(portal.a, portal.b);
       this.#join(portal.b, portal.a);
@@ -138,9 +171,38 @@ export class Pathfinder {
 
   /**
    * As `portalBetween`, but where several portals lead on to the next region, the one whose
-   * cell lies nearest to (x, z): the goal, or where the way goes on (M7-02c2).
+   * cell lies nearest to (x, z): the goal, or where the way goes on (M7-02c2). A lent region
+   * (`SubRegions`) is left and entered by its own ways, which need the ant (`ant`).
    */
-  portalToward(from: RegionId, to: RegionId, x: number, z: number): PortalSides | null {
+  portalToward(
+    from: RegionId,
+    to: RegionId,
+    x: number,
+    z: number,
+    ant: WayFrom | null = null,
+  ): PortalSides | null {
+    const subs = this.#subs;
+    if (subs && ant) {
+      if (isSub(subs, from)) return subs.exit(from, ant.cell, x, z);
+      if (isSub(subs, to)) {
+        if (from === subs.parent) return subs.entry(to, ant);
+        return this.#portalToward(from, subs.parent, x, z, ant);
+      }
+    }
+    return this.#portalToward(from, to, x, z, ant);
+  }
+
+  /**
+   * Of several portals on, the one nearest to (x, z); with the ant known, the one on the
+   * shortest line from it to (x, z) (M7-02c2c2), so it does not walk round to the far side.
+   */
+  #portalToward(
+    from: RegionId,
+    to: RegionId,
+    x: number,
+    z: number,
+    ant: WayFrom | null,
+  ): PortalSides | null {
     const hop = this.#firstHop.get(sideKey(from, to));
     if (!hop) return null;
     const list = this.#sides.get(sideKey(from, hop.there.region));
@@ -148,7 +210,8 @@ export class Pathfinder {
     let best: PortalSides = hop;
     let nearest = Number.POSITIVE_INFINITY;
     for (const sides of list) {
-      const d = (sides.x - x) ** 2 + (sides.z - z) ** 2;
+      const on = Math.hypot(sides.x - x, sides.z - z);
+      const d = ant ? on + Math.hypot(sides.x - ant.x, sides.z - ant.z) : on;
       if (d < nearest) {
         nearest = d;
         best = sides;
@@ -258,6 +321,10 @@ function stepDistance(field: DistanceField, extra: NavGraph['cellCost'], cell: n
   const left = field.get(cell);
   if (left >= UNREACHABLE) return Number.POSITIVE_INFINITY;
   return extra ? left + (extra[cell] ?? 0) : left;
+}
+
+function isSub(subs: SubRegions, region: RegionId): boolean {
+  return region >= subs.first && region < subs.first + subs.count;
 }
 
 function sideKey(from: RegionId, to: RegionId): number {

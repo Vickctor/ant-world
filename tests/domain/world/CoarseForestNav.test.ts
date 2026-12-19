@@ -57,4 +57,15 @@ describe('CoarseForestNav (M7-02c2)', () => {
     }
     expect(seen[to]).toBe(1);
   });
+
+  it('opens a way out just inside the fine forest’s edge, joined to the coarse cell beyond (M7-02c2c2)', () => {
+    const open = new CoarseForestNav(forest, 1.5, [{ x: 950, z: 50 }]);
+    const exit = open.cellAt(950, 50);
+    expect(open.isWalkable(exit)).toBe(true);
+    expect(open.isWalkable(open.cellAt(950, 150))).toBe(false);
+    const cells = new Int32Array(8);
+    const costs = new Uint8Array(8);
+    const n = open.neighbors(exit, cells, costs);
+    expect(Array.from(cells.subarray(0, n))).toContain(open.cellAt(1_050, 50));
+  });
 });

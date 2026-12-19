@@ -1,7 +1,7 @@
 import type { DistanceField } from '../nav/DistanceField';
 import { ANCHOR_FLOATS, UNREACHABLE } from '../nav/NavGraph';
 import type { Occupancy } from '../nav/Occupancy';
-import type { Pathfinder } from '../nav/Pathfinder';
+import type { Pathfinder, WayFrom } from '../nav/Pathfinder';
 import { REGION_NEST, REGION_SURFACE, type RegionId } from '../world/Region';
 import type { Locomotion } from './Locomotion';
 
@@ -28,6 +28,16 @@ const DECIDE_AGAIN = -1;
 export interface RouteCrowding {
   readonly occupancy: Occupancy;
   readonly patienceMs: number;
+}
+
+/**
+ * Moves a goal on a coarse region onto a finer one there, when it can (the 20 m forest's
+ * fine regions, M7-02c2c2): writes the fine region and cell into `out`.
+ */
+export interface GoalRefiner {
+  /** The coarse region whose goals it refines. */
+  readonly parent: RegionId;
+  refine(x: number, z: number, out: { region: RegionId; cell: number }): boolean;
 }
 
 /**
@@ -62,6 +72,9 @@ export class RouteFollower {
   readonly #anchor = new Float32Array(ANCHOR_FLOATS);
   readonly #neighbours = new Int32Array(MAX_NEIGHBOURS);
   readonly #costs = new Uint8Array(MAX_NEIGHBOURS);
+  readonly #refiner: GoalRefiner | null;
+  readonly #fine = { region: 0, cell: 0 };
+  readonly #way: WayFrom = { cell: 0, goal: 0, x: 0, z: 0 };
   /** May the ant being walked push into a full cell now (its turn this tick)? */
   #mayPush = true;
 
@@ -70,7 +83,9 @@ export class RouteFollower {
     paths: Pathfinder,
     lookaheadCells: number,
     crowding: RouteCrowding | null = null,
+    refiner: GoalRefiner | null = null,
   ) {
+    this.#refiner = refiner;
     this.#moves = moves;
     this.#paths = paths;
     this.#lookaheadCells = lookaheadCells;
@@ -93,7 +108,10 @@ export class RouteFollower {
     this.setGoalNear(i, region, cell, 0, 0, 0, tieBreak);
   }
 
-  /** Sends ant `i` towards `cell`, to stop within `radiusMm` of (x, z). */
+  /**
+   * Sends ant `i` towards `cell`, to stop within `radiusMm` of (x, z). A goal on the 20 m
+   * forest's coarse grid moves onto the fine grid there when it can (M7-02c2c2).
+   */
   setGoalNear(
     i: number,
     region: RegionId,
@@ -103,8 +121,9 @@ export class RouteFollower {
     radiusMm: number,
     tieBreak: number,
   ): void {
-    this.goalRegion[i] = region;
-    this.goalCell[i] = cell;
+    const fine = this.#refine(region, cell, x, z, radiusMm);
+    this.goalRegion[i] = fine ? this.#fine.region : region;
+    this.goalCell[i] = fine ? this.#fine.cell : cell;
     this.stop[i * 3] = x;
     this.stop[i * 3 + 1] = z;
     this.stop[i * 3 + 2] = radiusMm;
@@ -150,6 +169,15 @@ export class RouteFollower {
     const fallback = region === REGION_NEST && portal ? portal.here.cell : cell;
     moves.place(i, region, fallback, 0);
     this.bump(i);
+  }
+
+  /** Whether the goal moved onto a fine region (`#fine`): at its stop, or its cell's middle. */
+  #refine(region: RegionId, cell: number, x: number, z: number, radiusMm: number): boolean {
+    const refiner = this.#refiner;
+    if (!refiner || region !== refiner.parent) return false;
+    if (radiusMm > 0) return refiner.refine(x, z, this.#fine);
+    this.#paths.graph(region).anchor(cell, this.#anchor, 0);
+    return refiner.refine(this.#anchor[0] ?? 0, this.#anchor[2] ?? 0, this.#fine);
   }
 
   /** Marks a jump of ant `i` for the view. */
@@ -210,7 +238,13 @@ export class RouteFollower {
   ): RouteStatus | typeof DECIDE_AGAIN {
     this.#aim(i, goalRegion);
     const aim = this.#anchor;
-    const portal = this.#paths.portalToward(region, goalRegion, aim[0] ?? 0, aim[2] ?? 0);
+    const way = this.#way;
+    way.cell = cell;
+    way.goal = this.goalCell[i] ?? 0;
+    this.#moves.position(i, this.#pos, 0);
+    way.x = this.#pos[0] ?? 0;
+    way.z = this.#pos[2] ?? 0;
+    const portal = this.#paths.portalToward(region, goalRegion, aim[0] ?? 0, aim[2] ?? 0, way);
     if (!portal) return ROUTE_BLOCKED;
     if (cell === portal.here.cell) {
       this.#moves.teleport(i, portal.there.region, portal.there.cell);
