@@ -4,6 +4,7 @@ import type {
   SaveRepository,
   SaveWriteReport,
 } from '@application/ports/SaveRepository';
+import { FOREST } from '@content/blueprints/forest';
 import type { EpochMs } from '@domain/core/units';
 import { STEP_TEND, TASK_TEND } from '@domain/labor/AntAgents';
 import type { SaveGame } from '@domain/sim/SaveGame';
@@ -47,6 +48,10 @@ function boot(options: Partial<GameOptions> = {}, clock = new FakeClock()) {
 }
 
 const sugar = (game: GameContainer) => game.port.query({ type: 'Needs' })?.sugar.storeMg ?? 0;
+
+/** A plant's region: past them lies the 20 m forest's (M7-02c2). */
+const plantRegion = (region: number) =>
+  region >= REGION_PLANT && region < REGION_PLANT + FOREST.plants.length;
 
 describe('tending aphids', () => {
   it('finds them, climbs to them, milks them and carries the honeydew home', () => {
@@ -96,17 +101,19 @@ describe('tending aphids', () => {
     const first = boot({ seed: 7 }, clock);
     const { moves } = first.game.work.labor;
     const onPlant = () => {
-      for (let a = 0; a < moves.count; a++) if ((moves.region[a] ?? 0) >= REGION_PLANT) return true;
+      for (let a = 0; a < moves.count; a++) if (plantRegion(moves.region[a] ?? 0)) return true;
       return false;
     };
     first.frames.frames(12 * 60 * FPS);
-    for (let s = 0; s < 10 * 60 && !onPlant(); s++) first.frames.frames(FPS);
+    // A scout may climb up first with the news (M7-02c2): wait for the herd to be known.
+    const known = () => first.game.port.query({ type: 'Aphids' })?.colonies.some((c) => c.known);
+    for (let s = 0; s < 10 * 60 && !(onPlant() && known()); s++) first.frames.frames(FPS);
     expect(onPlant()).toBe(true);
     await first.game.saves?.saveNow();
     const save = first.saves.saved.at(-1);
     if (!save) throw new Error('a save expected');
-    expect(save.game.world.labor?.ants.some((ant) => ant.region >= REGION_PLANT)).toBe(true);
-    expect(save.game.world.aphids?.[0]?.known).toBe(true);
+    expect(save.game.world.labor?.ants.some((ant) => plantRegion(ant.region))).toBe(true);
+    expect(save.game.world.aphids?.some((herd) => herd.known)).toBe(true);
     // Loaded at the same wall time and driven frame by frame alongside: the same state, step
     // for step, as the loop's time not stepped yet is saved too (M2-02b).
     const second = resumeAt(save.game, clock);

@@ -99,7 +99,9 @@ describe('the player’s directives', () => {
       expect(tending.haul).toBeGreaterThan(0);
       expect(tending.tend).toBeGreaterThan(even.tend);
       expect(even.tend).toBeGreaterThan(foraging.tend);
-      expect(foraging.tend).toBe(0);
+      // Only a scout climbing up with the news of aphids counts (M7-02c2: patrols lead past
+      // the plants); nobody is sent to tend.
+      expect(foraging.tend).toBeLessThan(0.5);
     },
     SLOW_MS,
   );

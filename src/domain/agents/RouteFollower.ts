@@ -197,7 +197,9 @@ export class RouteFollower {
     cell: number,
     steps: number,
   ): RouteStatus | typeof DECIDE_AGAIN {
-    const portal = this.#paths.portalBetween(region, goalRegion);
+    this.#aim(i, goalRegion);
+    const aim = this.#anchor;
+    const portal = this.#paths.portalToward(region, goalRegion, aim[0] ?? 0, aim[2] ?? 0);
     if (!portal) return ROUTE_BLOCKED;
     if (cell === portal.here.cell) {
       this.#moves.teleport(i, portal.there.region, portal.there.cell);
@@ -291,6 +293,17 @@ export class RouteFollower {
     const span = crowding.patienceMs;
     const offset = ((i * TURN_SPREAD) % 1) * span;
     return Math.floor((nowMs + offset) / span) !== Math.floor((nowMs - dtMs + offset) / span);
+  }
+
+  /**
+   * Where ant `i`'s goal lies on the garden's ground, into the anchor buffer: its cell, or for
+   * the nest the entrance. Of several ways out of the fine forest it takes the nearest.
+   */
+  #aim(i: number, goalRegion: RegionId): void {
+    if (goalRegion === REGION_NEST) {
+      const door = this.#paths.portalBetween(REGION_SURFACE, REGION_NEST);
+      this.#paths.graph(REGION_SURFACE).anchor(door?.here.cell ?? 0, this.#anchor, 0);
+    } else this.#paths.graph(goalRegion).anchor(this.goalCell[i] ?? 0, this.#anchor, 0);
   }
 
   #stopDistance(i: number): number {

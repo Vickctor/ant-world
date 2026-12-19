@@ -1,4 +1,5 @@
 import type { Hashable, StateHasher } from '../core/StateHasher';
+import { ForestRegions, type ForestRegionsShape } from './ForestRegions';
 
 /** The sight's numbers (content/balance/sight.ts). */
 export interface SightBalance {
@@ -29,6 +30,8 @@ export interface SavedSight {
   /** The food seen, in rising order of id. */
   readonly food: readonly number[];
   readonly prey: readonly SeenPrey[];
+  /** The 20 m forest's explored regions, packed (`ForestRegions`, schema 49); "": none. */
+  readonly far: string;
 }
 
 /** A `walked` value below this is no time but an unexplored square's away search (M5-02b). */
@@ -54,6 +57,8 @@ export function isShown(
 export class GardenSight implements Hashable {
   readonly balance: SightBalance;
   readonly side: number;
+  /** The 20 m forest's regions an ant has been to (M7-02c2); null without that forest. */
+  readonly far: ForestRegions | null;
   readonly #halfMm: number;
   readonly #walked: Float64Array;
   readonly #food = new Set<number>();
@@ -61,8 +66,14 @@ export class GardenSight implements Hashable {
   #begun: boolean;
   #foodVersion = 0;
 
-  constructor(halfMm: number, balance: SightBalance, saved: SavedSight | null = null) {
+  constructor(
+    halfMm: number,
+    balance: SightBalance,
+    saved: SavedSight | null = null,
+    farShape: ForestRegionsShape | null = null,
+  ) {
     this.balance = balance;
+    this.far = farShape ? new ForestRegions(farShape, saved?.far ?? '') : null;
     this.#halfMm = halfMm;
     this.side = Math.ceil((2 * halfMm) / balance.cellMm);
     this.#walked = new Float64Array(this.side * this.side);
@@ -233,6 +244,7 @@ export class GardenSight implements Hashable {
       walked: Array.from(this.#walked),
       food: this.#foodIds(),
       prey: this.#preySeen(),
+      far: this.far?.pack() ?? '',
     };
   }
 
@@ -245,6 +257,7 @@ export class GardenSight implements Hashable {
     for (const id of this.#foodIds()) hasher.float64(id);
     hasher.uint32(this.#prey.size);
     for (const { id } of this.#preySeen()) hasher.float64(id);
+    this.far?.hashInto(hasher);
   }
 
   /** In order of id: a loaded game met them in another order. */

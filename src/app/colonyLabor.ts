@@ -59,7 +59,7 @@ import type { Zone } from '@domain/world/Zone';
 import { type AwayLabor, type AwayLaborInput, createAwayLabor } from './awayLabor';
 import { brainContext } from './brainContext';
 import { gardenAphidMove } from './gardenAphidMove';
-import { joinGraphs, type LaborGraphs, seatsOf } from './laborGraphs';
+import { farPlaces, joinGraphs, type LaborGraphs, seatsOf } from './laborGraphs';
 import { colonyPlaces, type GrowingPlaces } from './laborPlaces';
 import { ZoneGrowth } from './ZoneGrowth';
 import type { ChamberRooms } from './zoneFollowers';
@@ -135,7 +135,10 @@ export interface ColonyWork {
 export function createColonyLabor(input: ColonyLaborInput): ColonyWork {
   const { ground, colony, food, snapshots } = input;
   const world = joinGraphs(ground, input.blueprint, input.nest);
-  const places = colonyPlaces(input, world.nest, world.surface, world.plantPlaces);
+  const places = {
+    ...colonyPlaces(input, world.nest, world.surface, world.plantPlaces),
+    far: farPlaces(world, ground),
+  };
   const labor = laborState(input, world);
   const planner = demandPlanner(input);
   const allocator = laborAllocator(input);
@@ -170,7 +173,7 @@ export function createColonyLabor(input: ColonyLaborInput): ColonyWork {
     labor,
     live,
     ...{ paths: world.paths, surface: world.surface },
-    activities: new LaborActivities(labor, live, food, input.nest, input.zones),
+    activities: new LaborActivities(labor, live, food, input.nest, input.zones, world.far?.region),
     plants: world.plants,
     tending: new TendingSwitch(agents),
     tally: ops.tally,

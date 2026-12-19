@@ -22,5 +22,14 @@ export function parseSight(raw: unknown): SavedSight | null {
       const seen = record(item, at);
       return { id: nonNegativeInteger(seen.id, `${at}.id`), at: nonNegative(seen.at, `${at}.at`) };
     }),
+    far: parseFar(saved.far, `${path}.far`),
   };
+}
+
+/** The 20 m forest's explored regions as hex (schema 49). */
+function parseFar(raw: unknown, path: string): string {
+  if (typeof raw !== 'string' || !/^(?:[0-9a-f]{2})*$/.test(raw)) {
+    throw new SaveFormatError(path, 'must be hex digits in pairs');
+  }
+  return raw;
 }

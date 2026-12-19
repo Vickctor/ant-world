@@ -1,11 +1,17 @@
 import type { Portal, RegionCell, RegionId } from '../world/Region';
 import { DistanceField } from './DistanceField';
-import { type NavGraph, UNREACHABLE } from './NavGraph';
+import { ANCHOR_FLOATS, type NavGraph, UNREACHABLE } from './NavGraph';
 
 /** A portal seen from one region: the cell here and where it leads. */
 export interface PortalSides {
   readonly here: RegionCell;
   readonly there: RegionCell;
+}
+
+/** A portal side with where its cell lies on the ground (mm), to pick the nearest of several. */
+interface PlacedSides extends PortalSides {
+  readonly x: number;
+  readonly z: number;
 }
 
 interface CacheEntry {
@@ -30,7 +36,8 @@ const REBUILDS_PER_TICK = 2;
  */
 export class Pathfinder {
   readonly #graphs: readonly NavGraph[];
-  readonly #sides = new Map<number, PortalSides>();
+  /** For a region pair: every portal joining them (the 20 m forest has several, M7-02c2). */
+  readonly #sides = new Map<number, PlacedSides[]>();
   /** For a region pair: the portal side to take first (fewest portals on the way). */
   readonly #firstHop = new Map<number, PortalSides>();
   readonly #cache: CacheEntry[][];
@@ -46,14 +53,8 @@ export class Pathfinder {
   ) {
     this.#graphs = graphs;
     for (const portal of portals) {
-      this.#sides.set(sideKey(portal.a.region, portal.b.region), {
-        here: portal.a,
-        there: portal.b,
-      });
-      this.#sides.set(sideKey(portal.b.region, portal.a.region), {
-        here: portal.b,
-        there: portal.a,
-      });
+      this.#join(portal.a, portal.b);
+      this.#join(portal.b, portal.a);
     }
     this.#route(graphs.length);
     this.#cache = graphs.map((graph, region) =>
@@ -66,6 +67,15 @@ export class Pathfinder {
         }),
       ),
     );
+  }
+
+  #join(here: RegionCell, there: RegionCell): void {
+    const anchor = new Float32Array(ANCHOR_FLOATS);
+    this.graph(here.region).anchor(here.cell, anchor, 0);
+    const key = sideKey(here.region, there.region);
+    const list = this.#sides.get(key) ?? [];
+    list.push({ here, there, x: anchor[0] ?? 0, z: anchor[2] ?? 0 });
+    this.#sides.set(key, list);
   }
 
   /** Fields built so far (first builds and rebuilds). */
@@ -126,6 +136,27 @@ export class Pathfinder {
     return this.#firstHop.get(sideKey(from, to)) ?? null;
   }
 
+  /**
+   * As `portalBetween`, but where several portals lead on to the next region, the one whose
+   * cell lies nearest to (x, z): the goal, or where the way goes on (M7-02c2).
+   */
+  portalToward(from: RegionId, to: RegionId, x: number, z: number): PortalSides | null {
+    const hop = this.#firstHop.get(sideKey(from, to));
+    if (!hop) return null;
+    const list = this.#sides.get(sideKey(from, hop.there.region));
+    if (!list || list.length < 2) return hop;
+    let best: PortalSides = hop;
+    let nearest = Number.POSITIVE_INFINITY;
+    for (const sides of list) {
+      const d = (sides.x - x) ** 2 + (sides.z - z) ** 2;
+      if (d < nearest) {
+        nearest = d;
+        best = sides;
+      }
+    }
+    return best;
+  }
+
   /** Breadth-first over the portals from every region: the first portal towards each other. */
   #route(regions: number): void {
     for (let from = 0; from < regions; from++) {
@@ -150,7 +181,7 @@ export class Pathfinder {
     seen: Set<number>,
   ): void {
     for (let next = 0; next < regions; next++) {
-      const sides = this.#sides.get(sideKey(here, next));
+      const sides = this.#sides.get(sideKey(here, next))?.[0];
       if (!sides || seen.has(next)) continue;
       seen.add(next);
       first.set(next, here === from ? sides : (first.get(here) ?? sides));

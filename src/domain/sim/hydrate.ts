@@ -79,7 +79,7 @@ export function hydrate(save: SaveGame): SimState {
     // …and so do the garden's insects (`save.world.prey`, MS-08).
     prey: null,
     sight: save.world.sight
-      ? new GardenSight(FOREST.sizeMm / 2, SIGHT_BALANCE, save.world.sight)
+      ? new GardenSight(FOREST.sizeMm / 2, SIGHT_BALANCE, save.world.sight, FOREST.outer ?? null)
       : null,
     ...restoreDirectives(save.directives),
     marks: save.world.marks ? new MarkRegistry(save.world.marks) : null,

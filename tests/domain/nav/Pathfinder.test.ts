@@ -112,6 +112,32 @@ describe('Pathfinder', () => {
     expect(pathfinder.portalBetween(REGION_SURFACE, REGION_PLANT)?.here.cell).toBe(foot);
   });
 
+  it('of several portals to the next region takes the one nearest the goal (M7-02c2)', () => {
+    const { surface, nest, entrance, shaftTop } = world();
+    // A far region joined to the garden at two of its corners.
+    const far = new SurfaceNav(new SurfaceTerrain(4, 5, new Float32Array(25)), 5, [], 0);
+    const west = surface.nearestWalkable(-18, 0, 2);
+    const east = surface.nearestWalkable(18, 0, 2);
+    const pathfinder = new Pathfinder(
+      [surface, nest, far],
+      [
+        {
+          a: { region: REGION_SURFACE, cell: entrance },
+          b: { region: REGION_NEST, cell: shaftTop },
+        },
+        { a: { region: REGION_SURFACE, cell: west }, b: { region: REGION_PLANT, cell: 0 } },
+        { a: { region: REGION_SURFACE, cell: east }, b: { region: REGION_PLANT, cell: 3 } },
+      ],
+      2,
+    );
+    expect(pathfinder.portalToward(REGION_SURFACE, REGION_PLANT, 40, 0)?.here.cell).toBe(east);
+    expect(pathfinder.portalToward(REGION_SURFACE, REGION_PLANT, -40, 0)?.here.cell).toBe(west);
+    // From the nest the way is out of it first, whatever the goal.
+    expect(pathfinder.portalToward(REGION_NEST, REGION_PLANT, 40, 0)?.here.cell).toBe(shaftTop);
+    // Back from the far region to the garden: the nearer of its two cells.
+    expect(pathfinder.portalToward(REGION_PLANT, REGION_SURFACE, 9, 0)?.there.cell).toBe(east);
+  });
+
   it('knows no way to a region no portal leads to', () => {
     const { surface, nest } = world();
     const pathfinder = new Pathfinder([surface, nest], [], 2);

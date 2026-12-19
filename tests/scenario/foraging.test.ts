@@ -148,6 +148,13 @@ describe('foraging', () => {
     const first = boot({ seed: 11 }, clock);
     drop(first.game, 'apple', 'biscuit');
     first.frames.frames(150 * FPS);
+    // Saved mid-trip, once an ant carries food home (some patrols lead far, M7-02c2).
+    const { agents } = first.game.work.labor;
+    const loaded = () => {
+      for (let a = 0; a < agents.count; a++) if ((agents.carryKind[a] ?? 0) !== 0) return true;
+      return false;
+    };
+    for (let s = 0; s < 600 && !loaded(); s++) first.frames.frames(FPS);
     await first.game.saves?.saveNow();
     const save = first.saves.saved.at(-1);
     if (!save) throw new Error('a save expected');

@@ -18,9 +18,9 @@ const projectsOf = (raw: unknown) =>
   (raw as { world: { colony: { projects: Projects } } }).world.colony.projects;
 
 describe('V47_TO_V48', () => {
-  it('is the step from version 47 to 48, and the last of the chain', () => {
+  it('is the step from version 47 to 48', () => {
     expect([V47_TO_V48.from, V47_TO_V48.to]).toEqual([47, 48]);
-    expect(MIGRATIONS.at(-1)).toBe(V47_TO_V48);
+    expect(MIGRATIONS).toContain(V47_TO_V48);
   });
 
   it('gives a made upgrade its first level, and lets a half-made one go on (M5-04)', () => {

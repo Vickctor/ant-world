@@ -1,11 +1,12 @@
 import { ROUTE_ARRIVED, ROUTE_BLOCKED } from '../../agents/RouteFollower';
 import { ANCHOR_FLOATS } from '../../nav/NavGraph';
+import { scoutReachGainMm } from '../../projects/upgradeEffects';
 import type { FoodItem } from '../../world/FoodItem';
 import type { MarkRegistry } from '../../world/MarkRegistry';
 import { REGION_SURFACE } from '../../world/Region';
 import { STATE_MOVING, STEP_PATROL, TASK_SEARCH, TASK_TEND } from '../AntAgents';
 import type { DemandPlanner } from '../DemandPlanner';
-import type { BrainContext } from './BrainContext';
+import type { BrainBalance, BrainContext } from './BrainContext';
 import type { BrainKit } from './BrainKit';
 import type { Errand } from './Errand';
 import type { Foraging } from './Foraging';
@@ -109,14 +110,45 @@ export class Scouting implements Errand {
     let cell = first && marks ? this.#inGatherMark(marks) : -1;
     if (cell >= 0 && ((marks && this.#avoided(cell, marks)) || !this.#reaches(near, cell)))
       cell = -1;
-    if (cell < 0) {
+    if (cell < 0 && near === null && this.#outFar(i, ctx)) return;
+    kit.goTo(i, STEP_PATROL, REGION_SURFACE, cell >= 0 ? cell : this.#drawn(cells, marks));
+  }
+
+  /** One of `cells`, drawn again while it lies in an avoid mark. */
+  #drawn(cells: readonly number[], marks: MarkRegistry | null): number {
+    const kit = this.#kit;
+    let cell = kit.pick(cells);
+    for (let k = 0; marks && k < kit.balance.scout.avoidRedraws; k++) {
+      if (!this.#avoided(cell, marks)) break;
       cell = kit.pick(cells);
-      for (let k = 0; marks && k < kit.balance.scout.avoidRedraws; k++) {
-        if (!this.#avoided(cell, marks)) break;
-        cell = kit.pick(cells);
-      }
     }
-    kit.goTo(i, STEP_PATROL, REGION_SURFACE, cell);
+    return cell;
+  }
+
+  /**
+   * Now and then (`farShare`) a scout's waypoint anywhere within its reach of the entrance
+   * (M7-02c2): out in the 20 m forest too. Nearer ground is drawn more often. False when there is no forest beyond the
+   * fine one, or no free cell was met: then it keeps to its ring.
+   */
+  #outFar(i: number, ctx: BrainContext): boolean {
+    const kit = this.#kit;
+    const far = kit.places.far;
+    const near = kit.places.near;
+    if (!far || !near || kit.rng.float() >= kit.balance.scout.farShare) return false;
+    const reach = scoutReachMm(ctx.colony.workers, kit.balance.scout.reach, ctx.colony.projects);
+    for (let k = 0; k < kit.balance.scout.farTries; k++) {
+      const angle = kit.rng.float() * 2 * Math.PI;
+      const r = reach * kit.rng.float();
+      const x = near.x + Math.cos(angle) * r;
+      const z = near.z + Math.sin(angle) * r;
+      const inner = Math.max(Math.abs(x), Math.abs(z)) < far.innerHalfMm;
+      const cells = inner ? this.#surface : far.cells;
+      const cell = cells.nearestWalkable(x, z, inner ? FINE_SEARCH : COARSE_SEARCH);
+      if (cell < 0 || (inner && ctx.marks && this.#avoided(cell, ctx.marks))) continue;
+      kit.goTo(i, STEP_PATROL, inner ? REGION_SURFACE : far.region, cell);
+      return true;
+    }
+    return false;
   }
 
   /**
@@ -219,6 +251,24 @@ export class Scouting implements Errand {
     }
     return -1;
   }
+}
+
+/** How far round a far waypoint a free cell is looked for: fine cells, coarse cells. */
+const FINE_SEARCH = 6;
+const COARSE_SEARCH = 2;
+
+/**
+ * How far from the entrance the scouts go (mm, M7-02c2): from `fewMm` with few workers to
+ * `manyMm` with many, in proportion between, and wider scouting's gain on top.
+ */
+export function scoutReachMm(
+  workers: number,
+  reach: BrainBalance['scout']['reach'],
+  projects: Parameters<typeof scoutReachGainMm>[0],
+): number {
+  const t = (workers - reach.fewWorkers) / (reach.manyWorkers - reach.fewWorkers);
+  const base = reach.fewMm + Math.min(1, Math.max(0, t)) * (reach.manyMm - reach.fewMm);
+  return base + scoutReachGainMm(projects);
 }
 
 /** Whether (x, z) is on the ground searched: anywhere for a scout. */

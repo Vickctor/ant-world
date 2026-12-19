@@ -6,7 +6,7 @@ import type { SimState } from '../sim/SimState';
 import type { SimSystem, SystemContext } from '../sim/SimSystem';
 import { ECONOMY_PERIOD_MS } from '../sim/timing';
 import type { GardenSight } from './GardenSight';
-import { REGION_SURFACE } from './Region';
+import { REGION_NEST, REGION_SURFACE } from './Region';
 
 /** How often the ground is passed while the colony is away (content/balance/away.ts `find`). */
 export interface PassingBalance {
@@ -69,19 +69,33 @@ export class SightSystem implements SimSystem {
   }
 
   #lookRound(state: SimState, sight: GardenSight, now: number): void {
-    const { labor, food } = state;
+    const labor = state.labor;
     if (labor) {
-      const { agents, moves } = labor;
-      for (let i = 0; i < agents.count; i++) {
-        if (moves.region[i] !== REGION_SURFACE) continue;
-        moves.position(i, this.#at, 0);
-        sight.walk(this.#at[0] ?? 0, this.#at[2] ?? 0, now);
-        // A scout on its way to a piece of food, or home from it with the news.
-        const item = agents.item[i] ?? -1;
-        if (item >= 0 && looksForFood(agents.task[i]) && food?.byId(item)) sight.seeFood(item);
-      }
+      for (let i = 0; i < labor.agents.count; i++) this.#lookAt(state, labor, sight, i, now);
     }
     this.#meetPrey(state, sight, now);
+  }
+
+  /** What ant `i` sees where it stands outside. */
+  #lookAt(
+    { food }: SimState,
+    { agents, moves }: NonNullable<SimState['labor']>,
+    sight: GardenSight,
+    i: number,
+    now: number,
+  ): void {
+    const region = moves.region[i];
+    if (region === REGION_NEST) return;
+    moves.position(i, this.#at, 0);
+    // Out in the 20 m forest (M7-02c2): its region is explored.
+    if (region !== REGION_SURFACE) {
+      sight.far?.walk(this.#at[0] ?? 0, this.#at[2] ?? 0);
+      return;
+    }
+    sight.walk(this.#at[0] ?? 0, this.#at[2] ?? 0, now);
+    // A scout on its way to a piece of food, or home from it with the news.
+    const item = agents.item[i] ?? -1;
+    if (item >= 0 && looksForFood(agents.task[i]) && food?.byId(item)) sight.seeFood(item);
   }
 
   #meetPrey({ prey, squads }: SimState, sight: GardenSight, now: number): void {

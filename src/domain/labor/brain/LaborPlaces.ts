@@ -36,6 +36,14 @@ export interface NearGround {
   readonly cells: readonly number[];
 }
 
+/** The 20 m forest beyond the fine one, whose coarse grid the scouts walk out on (M7-02c2). */
+export interface FarPlaces {
+  readonly region: RegionId;
+  readonly cells: SurfaceCells;
+  /** Half the fine forest's side (mm): within it a waypoint is on the fine grid. */
+  readonly innerHalfMm: number;
+}
+
 /** The places the colony's ants walk to (cells of the regions' navigation graphs). */
 export interface LaborPlaces {
   /** Chamber floors the workers wander between inside. */
@@ -76,6 +84,8 @@ export interface LaborPlaces {
    * the chamber the colony winters in. Without it they winter wherever they wander.
    */
   readonly chambers?: readonly (readonly number[] | null)[];
+  /** The 20 m forest (M7-02c2); without it the scouts keep to their ring round the nest. */
+  readonly far?: FarPlaces | null;
 }
 
 /** The garden's cells near a point (the surface navigation grid). */

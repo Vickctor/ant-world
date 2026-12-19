@@ -26,6 +26,14 @@ export interface BrainBalance {
     readonly restMs: readonly [number, number];
     readonly markSpread: number;
     readonly avoidRedraws: number;
+    readonly reach: {
+      readonly fewWorkers: number;
+      readonly fewMm: number;
+      readonly manyWorkers: number;
+      readonly manyMm: number;
+    };
+    readonly farShare: number;
+    readonly farTries: number;
   };
   /** At a squad's place, how long an ant waits before it looks again (ms, MS-05). */
   readonly rally: { readonly waitMs: readonly [number, number] };

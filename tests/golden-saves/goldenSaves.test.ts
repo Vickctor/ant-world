@@ -602,7 +602,8 @@ describe('golden saves', () => {
     );
     expect(game.world.prey).toEqual(preyOf(expected));
     // Before schema 36 (MS-04) what the colony saw was not kept.
-    expect(game.world.sight).toEqual(expected.sight ?? null);
+    // Before schema 49 (M7-02c2) no region of the 20 m forest was explored.
+    expect(game.world.sight).toEqual(expected.sight ? { far: '', ...expected.sight } : null);
     // The fog of war (M5-02b) reads the same data: what was walked stays explored, nothing lost.
     if (game.world.sight) {
       const sight = new GardenSight(FOREST.sizeMm / 2, SIGHT_BALANCE, game.world.sight);
