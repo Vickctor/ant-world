@@ -15,7 +15,7 @@ export const NAVIGATION = {
    * The colony's garden needs more (M1-06): the scouts' waypoints, the food being hauled and
    * the entrance. A garden field is 20 KB, a nest field 180 KB.
    */
-  colonyFields: { surface: 40, nest: 16, plant: 16 },
+  colonyFields: { surface: 40, nest: 16, plant: 16, far: 24 },
   /**
    * Crowding (M1-11): at most this many ants on, or walking to, one cell (a surface cell is
    * about an ant's width; two side by side still pass). A blocked ant that cannot step aside

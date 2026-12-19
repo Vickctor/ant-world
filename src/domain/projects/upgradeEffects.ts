@@ -28,6 +28,11 @@ export function searchMm(projects: Levels, baseMm: number): number {
   return atLevel(U.widerScouting.searchMm, levelOf(projects, 'widerScouting'), baseMm);
 }
 
+/** Wider scouting: how much farther the scouts go into the 20 m forest (mm, M7-02c2). */
+export function scoutReachGainMm(projects: Levels): number {
+  return atLevel(U.widerScouting.reachGainMm, levelOf(projects, 'widerScouting'), 0);
+}
+
 /** Brood carrying: how many times faster the young grow, kept where it is warmest. */
 export function broodGrowthFactor(projects: Levels): number {
   return 1 + atLevel(U.broodCarrying.growthGain, levelOf(projects, 'broodCarrying'), 0);

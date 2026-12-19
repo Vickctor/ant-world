@@ -31,6 +31,19 @@ export const LABOR_BALANCE = {
      * choice); what lies farther only a scout finds.
      */
     nearMm: 100,
+    /**
+     * How far from the entrance a scout goes (M7-02c2, the owner's choice): about 1.5 m for a
+     * young colony, up to 5 m for a big one, in between by the workers. Wider scouting adds
+     * `reachGainMm` (content/balance/upgrades.ts). An estimate: Formica scouts range metres.
+     */
+    reach: { fewWorkers: 10, fewMm: 1_500, manyWorkers: 300, manyMm: 5_000 },
+    /**
+     * The share of a scout's waypoints drawn anywhere within its reach; the others stay on the
+     * ring round the nest, where most food turns up. An estimate.
+     */
+    farShare: 0.25,
+    /** How many tries for a free cell at a far waypoint before the ring's is taken. */
+    farTries: 3,
     nearWaypoints: 12,
     /**
      * With gather marks on the garden (M1-08), a patrol's first waypoint falls in one of them,

@@ -1,17 +1,24 @@
 import { DIRECTIVES_BALANCE } from '@content/balance/directives';
 import { NAVIGATION } from '@content/balance/navigation';
 import { PLANT_SHAPES } from '@content/blueprints/plantShapes';
-import type { PlantPlaces } from '@domain/labor/brain/LaborPlaces';
+import type { FarPlaces, PlantPlaces } from '@domain/labor/brain/LaborPlaces';
 import { ANCHOR_FLOATS, type NavGraph } from '@domain/nav/NavGraph';
 import { NavSpace } from '@domain/nav/NavSpace';
 import { Pathfinder } from '@domain/nav/Pathfinder';
 import type { NestBlueprint } from '@domain/soil/NestBlueprint';
 import type { VoxelGrid } from '@domain/soil/VoxelGrid';
+import { CoarseForestNav } from '@domain/world/CoarseForestNav';
 import type { GardenGround } from '@domain/world/GardenGround';
 import { PlantNav } from '@domain/world/PlantNav';
 import { APHID_SEAT_FLOATS, PlantStem } from '@domain/world/PlantStem';
 import { type PlantShape, pathLeafTip } from '@domain/world/PlantWay';
-import { type Portal, REGION_NEST, REGION_PLANT, REGION_SURFACE } from '@domain/world/Region';
+import {
+  type Portal,
+  REGION_NEST,
+  REGION_PLANT,
+  REGION_SURFACE,
+  type RegionId,
+} from '@domain/world/Region';
 import { SurfaceNav } from '@domain/world/SurfaceNav';
 
 /** Each kind of garden plant's way up (content/blueprints/plantShapes.ts). */
@@ -27,6 +34,8 @@ export interface LaborGraphs {
   /** The garden's plants the ants climb, by their index in the blueprint (M1-07). */
   readonly plants: readonly PlantNav[];
   readonly plantPlaces: readonly PlantPlaces[];
+  /** The 20 m forest's coarse grid and its region, after the plants' (M7-02c2); null: none. */
+  readonly far: { readonly region: RegionId; readonly nav: CoarseForestNav } | null;
 }
 
 /**
@@ -81,10 +90,13 @@ export function joinGraphs(
       aphidCells: nav.aphidCells,
     });
   });
+  const far = farForest(ground, surface, graphs, portals);
+  if (far) fields[far.region] = NAVIGATION.colonyFields.far;
   return {
     nest,
     surface,
     graphs,
+    far,
     paths: new Pathfinder(graphs, portals, fields),
     plants: plants.map(({ nav }) => nav),
     plantPlaces,
@@ -111,6 +123,57 @@ function gardenPlants(
     return { nav: new PlantNav(stem), groundCell };
   });
 }
+
+/**
+ * The 20 m forest's coarse grid as one more region, joined to the fine forest by a few ways
+ * out on each side (M7-02c2): a cell just inside the fine forest's edge to the nearest coarse
+ * one beyond it.
+ */
+function farForest(
+  ground: GardenGround,
+  surface: SurfaceNav,
+  graphs: NavGraph[],
+  portals: Portal[],
+): LaborGraphs['far'] {
+  const outer = ground.outer;
+  if (!outer) return null;
+  const nav = new CoarseForestNav(outer, NAVIGATION.antClearanceMm);
+  const region = graphs.length;
+  graphs[region] = nav;
+  const edge = outer.innerHalfMm;
+  const inside = edge - EXIT_INSIDE_CELLS * surface.cellMm;
+  const beyond = edge + nav.cellMm / 2;
+  for (const along of EXITS_ALONG) {
+    const at = along * edge;
+    for (const [nx, nz] of SIDES) {
+      const a = surface.nearestWalkable(nx * inside + nz * at, nz * inside + nx * at, EXIT_SEARCH);
+      const b = nav.nearestWalkable(nx * beyond + nz * at, nz * beyond + nx * at, 2);
+      if (a < 0 || b < 0) continue;
+      portals.push({ a: { region: REGION_SURFACE, cell: a }, b: { region, cell: b } });
+    }
+  }
+  return { region, nav };
+}
+
+/** The 20 m forest the scouts walk out into (M7-02c2); null without it. */
+export function farPlaces(world: LaborGraphs, ground: GardenGround): FarPlaces | null {
+  if (!world.far || !ground.outer) return null;
+  return { region: world.far.region, cells: world.far.nav, innerHalfMm: ground.outer.innerHalfMm };
+}
+
+/** The ways out of the fine forest: along each side, as shares of its half side. */
+const EXITS_ALONG = [-0.6, 0, 0.6] as const;
+/** The four sides, by their outward direction. */
+const SIDES = [
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+] as const;
+/** How far inside its edge (fine cells) a way out starts, past the fence. */
+const EXIT_INSIDE_CELLS = 3;
+/** How far round that (fine cells) a free cell is looked for. */
+const EXIT_SEARCH = 12;
 
 /** Every aphid seat on a plant, in the order the colony fills them. */
 export function seatsOf(stem: PlantStem): Float32Array {

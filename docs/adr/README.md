@@ -100,6 +100,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0094](0094-fejlesztesi-fa.md) | Fejlesztési fa: 27 fejlesztés öt ágban, 1–3 szinttel; a pont az ár (1 / 2 / 4), többlet és munka 1× / 2× / 4×; a 3. szint az M5-05-ig zárva; 48-as séma | Elfogadva |
 | [0095](0095-20-meteres-erdo-merese.md) | A 20 × 20 m-es erdő mérése: a méret marad, 50 cm-es régiók, 10 cm-es durva rács, 5 mm-es rács csak a most látott régiókban, tömör mentés | Elfogadva |
 | [0096](0096-a-20-meteres-erdo-a-jatekban.md) | A 20 m-es erdő a játékban, három lépésben: előbb látható (c1), aztán kijutás régiókkal és tömör mentéssel (c2), végül szintek és átnevezés (c3) | Elfogadva |
+| [0097](0097-kijutas-a-nagy-erdobe.md) | Kijutás a nagy erdőbe: 10 cm-es rács régióként, kijáratok a 2 m-es erdő szélén, felderítők a létszám szerinti hatótávval, bejárt régiók hexában (49-es séma); a c2 kettévágva | Elfogadva |
 
 ## Sablon
 

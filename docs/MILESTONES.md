@@ -28,7 +28,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 | [M4 Évszakok és alapítás](#m4--évszakok-és-alapítás) | 4 | 0 | lezárva; a többi lépése az M10–M11-be került |
 | [M5 Élő kert](#m5--élő-kert) | 7 | 2 | az M5-05 az M7-02d után, az M5-03 az M7-05 után ([ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md)) |
 | [M6 A nászrepülés](#m6--a-nászrepülés) | 0 | 2 | |
-| [M7 Nagyobb világ](#m7--nagyobb-világ) | 4 | 9 | **folyamatban**, az M5-03 előtt |
+| [M7 Nagyobb világ](#m7--nagyobb-világ) | 5 | 9 | **folyamatban**, az M5-03 előtt |
 | [M8 Építkezés](#m8--építkezés) | 0 | 4 | |
 | [M9 Hangya-mód](#m9--hangya-mód) | 0 | 1 | |
 | [M10 Mélység](#m10--mélység) | 0 | 9 | |
@@ -870,9 +870,18 @@ Tér a felfedezésre: a régi kertfolt egy 2 × 2 m-es vegyes erdő közepén ti
     - `farForestMesh` és `forestViews` a nézetben;
     - a hátsó vágósík és a köd követi a kamerát;
     - a séma nem változott.
-- [ ] **M7-02c2 Kijutás az erdőbe** · `m7-02c2-forest-regions`
-  - 50 cm-es régiók: az 5 mm-es rács a hangyák körül töltődik be, és 5 kerti perccel az utolsó hangya után szabadul fel. Másutt 10 cm-es durva rács szolgálja az útkeresést, a látást és a nedvességet. A felderítők kijutnak az erdőbe, a hatótávjuk a létszámmal nő. Élelem és rovar a bejárt rész körül, kb. 1 m-es sávban. A régiók bejárása tömör mentésbe kerül (migráció, golden save; a régi bejárt 2 m-es erdő régen látott).
-  - Kipróbálás: egy nagy kolónia felderítői kijutnak a 2 m-es erdőből, és a mentés újratöltése után is tudják, hol jártak.
+- [x] **M7-02c2a Kijutás az erdőbe** · `m7-02c2-forest-regions` ([ADR-0097](adr/0097-kijutas-a-nagy-erdobe.md))
+  - A felderítők kijutnak a 2 m-es erdőből a nagy erdőbe, a létszámmal növő hatótávon belül, és a játék megjegyzi, mely 50 cm-es régiókban jártak.
+  - Kipróbálás: egy 300 hangyás kolónia (`&ants=300`) felderítői pár kerti perc után kint járnak a 2 m-es erdőn túl, és a mentés újratöltése után is tudja a játék, hol jártak.
+  - **Eredmény** ([ADR-0097](adr/0097-kijutas-a-nagy-erdobe.md)):
+    - `CoarseForestNav`: a 10 cm-es rács a növények utáni régió;
+    - kijáratok: 3 a 2 m-es erdő minden oldalán, `Pathfinder.portalToward`;
+    - a felderítők járőrpontjainak negyede a hatótávon belül (kb. 1,5 → 5 m, Messzebb felderítés +0,5/+1 m);
+    - `ForestRegions`: a bejárt régiók hexában;
+    - 49-es séma (`v48ToV49`, golden save).
+- [ ] **M7-02c2b Élet a bejárt részen** · `m7-02c2b-forest-life`
+  - Élelem és rovarok a bejárt rész körül, kb. 1 m-es sávban. Felfedezés távollétben is. A finom, 5 mm-es rács betöltődik a hangyák körül, és 5 kerti perccel az utolsó hangya után szabadul fel. A kijáratnál eltűnik a kis ugrás.
+  - Kipróbálás: a felderítők a nagy erdőben élelmet találnak és hazahordják, és távollét után is nő a bejárt rész.
 - [ ] **M7-02c3 Részletességi szintek és átnevezés** · `m7-02c3-forest-levels`
   - Felfedezetlen: egyszerű erdő sötét fátyol alatt. Most látott: teljes részlet, fű, élelem, rovarok. Régen látott: vékony fátyol, közepes részlet, fű nélkül. A felületen „kert” helyett mindenhol „erdő” (az időszavakban is), és egy rövid hír bemutatja a régi játékosoknak.
   - Kipróbálás: a felderítők útján részletes lesz az erdő, és ahonnan elmentek, idővel vékony fátyol ül vissza; gyengébb gépen is kb. 60 fps.

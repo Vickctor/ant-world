@@ -100,6 +100,8 @@ export const UPGRADE_BALANCE = {
       workerDays: 3,
       /** How far round the entrance the idle foragers search (mm; estimate, 100 without it). */
       searchMm: [150, 200],
+      /** How much farther the scouts go into the 20 m forest (mm; M7-02c2, estimate). */
+      reachGainMm: [500, 1_000],
     },
     cutting: {
       branch: 'workers',

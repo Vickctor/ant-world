@@ -110,7 +110,8 @@ describe('cleaning the nest', () => {
     () => {
       const { game, frames } = boot();
       game.port.send({ type: 'DebugDropFood', kind: 'apple' });
-      until(frames, () => (game.port.query({ type: 'Labor' })?.haulers ?? 0) > 0, 5);
+      // The one scout finds it when it happens by: some patrols lead far (M7-02c2).
+      until(frames, () => (game.port.query({ type: 'Labor' })?.haulers ?? 0) > 0, 20);
       game.port.send({ type: 'DebugAddWaste', mg: 2 });
       let both = false;
       for (let s = 0; s < 5 * 60 && waste(game).middenMg < 1.5; s++) {

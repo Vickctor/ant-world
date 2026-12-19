@@ -2,7 +2,7 @@ import type { ActivityKind, AntActivities, AntActivity } from '../agents/AntActi
 import { BROOD_STAGES } from '../colony/Brood';
 import type { VoxelGridView } from '../soil/VoxelGrid';
 import type { FoodKind } from '../world/FoodItem';
-import { REGION_NEST, type RegionId } from '../world/Region';
+import { REGION_NEST, REGION_SURFACE, type RegionId } from '../world/Region';
 import type { SurfaceFood } from '../world/SurfaceFood';
 import { type Zone, zoneAt } from '../world/Zone';
 import type { AgentLabor } from './AgentLabor';
@@ -72,6 +72,8 @@ export class LaborActivities implements AntActivities {
   readonly #food: SurfaceFood;
   readonly #nest: VoxelGridView;
   readonly #zones: readonly Zone[];
+  /** The 20 m forest's region (M7-02c2): an ant there is on the ground, as in the garden. */
+  readonly #farRegion: number;
 
   constructor(
     labor: ColonyLabor,
@@ -79,7 +81,9 @@ export class LaborActivities implements AntActivities {
     food: SurfaceFood,
     nest: VoxelGridView,
     zones: readonly Zone[],
+    farRegion = -1,
   ) {
+    this.#farRegion = farRegion;
     this.#labor = labor;
     this.#live = live;
     this.#food = food;
@@ -91,7 +95,8 @@ export class LaborActivities implements AntActivities {
     const { agents, moves } = this.#labor;
     const i = agents.indexOf(id);
     if (i < 0) return null;
-    const region = (moves.region[i] ?? 0) as RegionId;
+    const at = (moves.region[i] ?? 0) as RegionId;
+    const region = at === this.#farRegion ? REGION_SURFACE : at;
     const tending = agents.task[i] === TASK_TEND;
     // A tender's item is its plant, not a piece of food.
     let food: FoodKind | null =

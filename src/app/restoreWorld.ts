@@ -302,7 +302,7 @@ function gardenMoisture(ground: GardenGround, zones: readonly Zone[]): MoistureR
  */
 function restoreSight(loaded: SimState, food: SurfaceFood, resumed: SaveGame | null): GardenSight {
   if (loaded.sight) return loaded.sight;
-  const sight = new GardenSight(FOREST.sizeMm / 2, SIGHT_BALANCE);
+  const sight = new GardenSight(FOREST.sizeMm / 2, SIGHT_BALANCE, null, FOREST.outer ?? null);
   if (!resumed) return sight;
   const now = loaded.clock.worldMs;
   // All its player saw was the old patch, the forest's clearing now (M7-02).
