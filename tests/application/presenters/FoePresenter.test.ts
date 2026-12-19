@@ -4,6 +4,7 @@ import { SquadController } from '@application/controllers/SquadController';
 import { FoePresenter } from '@application/presenters/FoePresenter';
 import type { PreyInfo } from '@application/preyInfo';
 import type { SquadInfo } from '@application/squadsInfo';
+import { NOTHING_CARRIED } from '@domain/squad/Squad';
 import { describe, expect, it } from 'vitest';
 import { fakePort } from '../../support/fakePort';
 
@@ -17,6 +18,7 @@ const SQUAD: SquadInfo = {
     members: [1, 2, 3],
     arrived: 0,
     loads: 0,
+    carried: NOTHING_CARRIED,
     rest: null,
   },
 };

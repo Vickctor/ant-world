@@ -29,6 +29,16 @@ export function formatDecimal(value: number): string {
   return decimalFormat.format(value);
 }
 
+/**
+ * A share of a HUD store meter (M5-02g), with its sign: +12%, +0,4%, or +<0,1% for a crumb.
+ * `value` is in percent, to a tenth; from 1% on it is whole, as the meter itself.
+ */
+export function formatShare(value: number): string {
+  if (value <= 0) return t('units.shareCrumb');
+  const shown = value < 1 ? decimalFormat.format(value) : integerFormat.format(value);
+  return t('units.share', { value: shown });
+}
+
 /** 0,42 (sub-millisecond timings) */
 export function formatPrecise(value: number): string {
   return preciseFormat.format(value);

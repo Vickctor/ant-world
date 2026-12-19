@@ -66,7 +66,7 @@ export interface FieldJournalProps {
  */
 export function FieldJournal(props: FieldJournalProps) {
   const { book, onBook, summary, onReadSummary } = props;
-  const { record, open: unread } = useViewModel(summary);
+  const { record, open: unread, shares } = useViewModel(summary);
   const news = {
     stamps: useViewModel(props.stamps).unseen > 0,
     missions: useViewModel(props.missions).unseen > 0,
@@ -100,7 +100,7 @@ export function FieldJournal(props: FieldJournalProps) {
           <TabButton tab="stats" current={tab} onPick={pick} />
           {record && <TabButton tab="away" current={tab} onPick={pick} />}
         </div>
-        <JournalPage props={props} tab={tab} record={record} />
+        <JournalPage props={props} tab={tab} record={record} shares={shares} />
         <div className={styles.actions}>
           <button
             type="button"
@@ -121,8 +121,9 @@ function JournalPage(props: {
   props: FieldJournalProps;
   tab: JournalTab;
   record: AwaySummaryViewModel['record'];
+  shares: AwaySummaryViewModel['shares'];
 }) {
-  const { tab, record } = props;
+  const { tab, record, shares } = props;
   const p = props.props;
   return (
     <div role="tabpanel" className={styles.page}>
@@ -144,7 +145,7 @@ function JournalPage(props: {
       {tab === 'chronicle' && <ChronicleTab chronicle={p.chronicle} onShowAnt={p.onShowAnt} />}
       {tab === 'queen' && <QueenTab queen={p.queen} />}
       {tab === 'stats' && <StatsTab stats={p.stats} />}
-      {tab === 'away' && record && <AwayTab record={record} />}
+      {tab === 'away' && record && <AwayTab record={record} shares={shares} />}
     </div>
   );
 }

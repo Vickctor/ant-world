@@ -82,7 +82,7 @@ describe('the summary of an absence', () => {
     expect(record.honeydewMg).toBeGreaterThan(0);
     expect(record.honeydewMg).toBeLessThan(record.sugarMg);
     expect(record.carriedOutMg).toBeGreaterThan(0);
-    expect(summary(game)).toEqual({ record, open: true });
+    expect(summary(game)).toMatchObject({ record, open: true });
     // The catch-up's save carries it.
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(saves.saved.at(-1)?.game.chronicle.lastAbsence).toEqual(record);

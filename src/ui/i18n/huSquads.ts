@@ -69,10 +69,15 @@ export const HU_SQUADS = {
   command: 'Irányítom',
   release: 'Elengedem',
   size: '{count} hangya · {target}',
+  nutrient: { protein: 'fehérje', sugar: 'cukor', water: 'víz' },
+  // "Eddig 21 mg fehérjét vettek fel: +4,2% a fenti sávon." (M5-02g)
+  haul: 'Eddig {mg} mg {nutrient} került hozzájuk: {share} a fenti sávon.',
   doing: {
     going: 'Úton: {arrived} ért oda',
     guarding: 'Együtt van, őrzi a helyet',
     hauling: 'Hordja az élelmet · {loads} falat',
+    // "Hord: 26 falat · 21 mg (+4%)" (M5-02g), short for the 17rem strip; the share is of the HUD meter.
+    haulingMg: 'Hord: {loads} falat · {mg} mg ({share})',
     stalking: 'Gyülekezik a zsákmány körül: {arrived} ért oda',
     fighting: 'Támad! Kattints máshová, ha visszahívnád',
     alarm: 'A riadó miatt a fészekben van',

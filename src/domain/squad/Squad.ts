@@ -1,5 +1,14 @@
 import type { StateHasher } from '../core/StateHasher';
 
+/** What a squad's ants took of each nutrient since its last order (mg; schema 50, M5-02g). */
+export interface Carried {
+  readonly sugarMg: number;
+  readonly proteinMg: number;
+  readonly waterMg: number;
+}
+
+export const NOTHING_CARRIED: Carried = { sugarMg: 0, proteinMg: 0, waterMg: 0 } as const;
+
 /** Where a squad is sent: a place of the garden (mm), or the piece of food lying there. */
 export interface SquadOrder {
   readonly x: number;
@@ -32,6 +41,7 @@ export interface SquadData extends SquadOrder, Pursuit {
   readonly ants: readonly number[];
   /** Bites and crops its ants took since its last order. */
   readonly loads: number;
+  readonly carried: Carried;
 }
 
 /** One of the player's squads (MS-05b, ADR-0064): its ants, and where they are sent. */
@@ -40,15 +50,20 @@ export class Squad {
   readonly #ants: Set<number>;
   #order: SquadOrder;
   #loads: number;
+  /** What it carried, kept as numbers: a bite adds to them without making anything. */
+  readonly #carried = new Float64Array(3);
   #sent: number;
   attacking: boolean;
   waitedMs: number;
 
-  constructor({ slot, ants, loads, sent, attacking, waitedMs, ...order }: SquadData) {
+  constructor({ slot, ants, loads, carried, sent, attacking, waitedMs, ...order }: SquadData) {
     this.slot = slot;
     this.#ants = new Set(ants);
     this.#order = order;
     this.#loads = loads;
+    this.#carried[0] = carried.sugarMg;
+    this.#carried[1] = carried.proteinMg;
+    this.#carried[2] = carried.waterMg;
     this.#sent = sent;
     this.attacking = attacking;
     this.waitedMs = waitedMs;
@@ -71,6 +86,11 @@ export class Squad {
     return this.#loads;
   }
 
+  get carried(): Carried {
+    const [sugarMg = 0, proteinMg = 0, waterMg = 0] = this.#carried;
+    return { sugarMg, proteinMg, waterMg };
+  }
+
   get ants(): Iterable<number> {
     return this.#ants;
   }
@@ -79,6 +99,7 @@ export class Squad {
   send(order: SquadOrder): void {
     this.#order = order;
     this.#loads = 0;
+    this.#carried.fill(0);
     this.#sent = this.#ants.size;
     this.attacking = false;
     this.waitedMs = 0;
@@ -89,9 +110,12 @@ export class Squad {
     this.#order = { ...this.#order, x, z };
   }
 
-  /** One of its ants took a load. */
-  took(): void {
+  /** One of its ants took a load of so much of each nutrient (mg). */
+  took(load: Carried): void {
     this.#loads++;
+    this.#carried[0] = (this.#carried[0] ?? 0) + load.sugarMg;
+    this.#carried[1] = (this.#carried[1] ?? 0) + load.proteinMg;
+    this.#carried[2] = (this.#carried[2] ?? 0) + load.waterMg;
   }
 
   /** The night it was sent out in is over: it rests the next one. */
@@ -123,6 +147,7 @@ export class Squad {
       ...pursuit,
       ants: [...this.#ants],
       loads: this.#loads,
+      carried: this.carried,
     };
   }
 
@@ -140,6 +165,9 @@ export class Squad {
       .float64(this.waitedMs)
       .uint32(awake ? 1 : 0)
       .uint32(this.#loads)
+      .float64(this.#carried[0] ?? 0)
+      .float64(this.#carried[1] ?? 0)
+      .float64(this.#carried[2] ?? 0)
       .uint32(this.#ants.size);
     for (const id of this.#ants) hasher.uint32(id);
   }

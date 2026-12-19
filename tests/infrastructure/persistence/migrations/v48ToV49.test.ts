@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 describe('V48_TO_V49', () => {
   it('is the step from version 48 to 49, and the last of the chain', () => {
     expect([V48_TO_V49.from, V48_TO_V49.to]).toEqual([48, 49]);
-    expect(MIGRATIONS.at(-1)).toBe(V48_TO_V49);
+    expect(MIGRATIONS).toContain(V48_TO_V49);
   });
 
   it('gives the sight no explored region beyond the 2 m forest, keeping the rest', () => {

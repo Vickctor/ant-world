@@ -95,6 +95,14 @@
   text-align: right;
 }
 
+/* The store beside its percent (M5-02g): smaller, so the percent still leads. */
+.mg {
+  color: var(--ink-soft);
+  font-size: 0.8em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 .need[data-status="critical"] .level {
   color: var(--stamp);
   font-weight: 700;

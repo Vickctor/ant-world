@@ -2,7 +2,7 @@ import type { ColonyLabor } from '@domain/labor/ColonyLabor';
 import type { PreyKind } from '@domain/prey/PreyBalance';
 import { guardsToScare } from '@domain/projects/upgradeEffects';
 import type { Simulation } from '@domain/sim/Simulation';
-import type { Squad } from '@domain/squad/Squad';
+import type { Carried, Squad } from '@domain/squad/Squad';
 import type { Squads } from '@domain/squad/Squads';
 import type { FoodKind } from '@domain/world/FoodItem';
 import { REGION_SURFACE } from '@domain/world/Region';
@@ -35,6 +35,8 @@ export interface SquadInfo {
   readonly arrived: number;
   /** Bites and crops its ants took since the last order. */
   readonly loads: number;
+  /** What of each nutrient they took (mg; M5-02g). */
+  readonly carried: Carried;
   /** Why it rests in the nest now; null when it is out. */
   readonly rest: SquadRest | null;
 }
@@ -147,6 +149,7 @@ export class SquadAnswers {
       members,
       arrived: this.#there.get(squad.slot) ?? 0,
       loads: squad.loads,
+      carried: squad.carried,
       rest: this.#rest(squad, sheltering),
     };
   }

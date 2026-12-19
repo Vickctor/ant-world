@@ -2,8 +2,9 @@ import type { FoodKind } from '@domain/world/FoodItem';
 import type { FoodController } from '../controllers/FoodController';
 import type { FoodItemDetail, SimulationPort } from '../SimulationPort';
 import { Presenter } from './Presenter';
+import { type StoreFulls, type StoreNutrient, shareOf, storeFulls } from './storeShare';
 
-export type FoodNutrient = 'protein' | 'sugar' | 'water';
+export type FoodNutrient = StoreNutrient;
 
 /** What is left of one of a piece's nutrients, of what it held (mg, rounded as shown). */
 export interface FoodAmount {
@@ -12,6 +13,8 @@ export interface FoodAmount {
   readonly wholeMg: number;
   /** Shown with two decimals (a drop's sugar), else with one. */
   readonly fine: boolean;
+  /** How much of its HUD meter what is left would fill, % to a tenth (M5-02g). */
+  readonly share: number;
 }
 
 /** The open piece of food's card (M5-02e), in the numbers it shows. */
@@ -64,16 +67,18 @@ export class FoodPresenter extends Presenter<FoodViewModel> {
     const id = this.#controller.opened;
     const item = id === null ? null : this.#port.query({ type: 'FoodItem', id });
     if (!item) return NONE;
-    const card = cardOf(item, this.#port.query({ type: 'Game' }).difficulty === 'kid');
+    const kid = this.#port.query({ type: 'Game' }).difficulty === 'kid';
+    const card = cardOf(item, kid, storeFulls(this.#port));
     return previous.card && keyOf(previous.card) === keyOf(card) ? previous : { card };
   }
 }
 
-function cardOf(item: FoodItemDetail, kid: boolean): FoodCardModel {
+function cardOf(item: FoodItemDetail, kid: boolean, fulls: StoreFulls): FoodCardModel {
   const amounts: FoodAmount[] = [];
-  amount(amounts, 'protein', item.left.proteinMg, item.whole.proteinMg);
-  amount(amounts, 'sugar', item.left.sugarMg, item.whole.sugarMg);
-  amount(amounts, 'water', item.left.waterMg, item.whole.waterMg);
+  const { left, whole } = item;
+  amount(amounts, 'protein', left.proteinMg, whole.proteinMg, fulls.protein);
+  amount(amounts, 'sugar', left.sugarMg, whole.sugarMg, fulls.sugar);
+  amount(amounts, 'water', left.waterMg, whole.waterMg, fulls.water);
   amounts.sort((a, b) => b.wholeMg - a.wholeMg);
   const leftMg = item.left.proteinMg + item.left.sugarMg + item.left.waterMg;
   return {
@@ -89,15 +94,24 @@ function cardOf(item: FoodItemDetail, kid: boolean): FoodCardModel {
   };
 }
 
-function amount(out: FoodAmount[], nutrient: FoodNutrient, left: number, whole: number): void {
+function amount(
+  out: FoodAmount[],
+  nutrient: FoodNutrient,
+  left: number,
+  whole: number,
+  fullMg: number,
+): void {
   if (!(whole > 0)) return;
   const fine = whole < 1;
   const step = fine ? 100 : 10;
   const round = (mg: number) => Math.round(mg * step) / step;
-  out.push({ nutrient, leftMg: round(left), wholeMg: round(whole), fine });
+  const share = shareOf(left, fullMg);
+  out.push({ nutrient, leftMg: round(left), wholeMg: round(whole), fine, share });
 }
 
 function keyOf(card: FoodCardModel): string {
-  const amounts = card.amounts.map((a) => `${a.nutrient}:${a.leftMg}/${a.wholeMg}`).join();
+  const amounts = card.amounts
+    .map((a) => `${a.nutrient}:${a.leftMg}/${a.wholeMg}:${a.share}`)
+    .join();
   return `${card.id}|${card.spoiled}|${card.rotting}|${amounts}|${card.freshHours}|${card.goneHours}|${card.kid}`;
 }

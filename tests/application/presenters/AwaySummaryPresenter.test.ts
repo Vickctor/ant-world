@@ -39,14 +39,14 @@ describe('AwaySummaryPresenter', () => {
   it('opens a summary the player has not read, once the catch-up is done', () => {
     const { world, catchUp, presenter } = setup();
     presenter.refresh();
-    expect(presenter.getSnapshot()).toEqual({ record: null, open: false });
+    expect(presenter.getSnapshot()).toMatchObject({ record: null, open: false });
     world.record = absence();
     catchUp.busy = true;
     presenter.refresh();
     expect(presenter.getSnapshot()).toMatchObject({ record: world.record, open: false });
     catchUp.busy = false;
     presenter.refresh();
-    expect(presenter.getSnapshot()).toEqual({ record: world.record, open: true });
+    expect(presenter.getSnapshot()).toMatchObject({ record: world.record, open: true });
   });
 
   it('closes it for good: the model hears it once, then the familiar ants’ news comes', () => {
@@ -63,7 +63,7 @@ describe('AwaySummaryPresenter', () => {
     expect(sent).toHaveLength(1);
     tick();
     presenter.refresh();
-    expect(presenter.getSnapshot()).toEqual({ record: world.record, open: false });
+    expect(presenter.getSnapshot()).toMatchObject({ record: world.record, open: false });
   });
 
   it('keeps the read one for the journal’s page, and tells nothing twice', () => {
@@ -73,7 +73,7 @@ describe('AwaySummaryPresenter', () => {
     presenter.close();
     tick();
     presenter.refresh();
-    expect(presenter.getSnapshot()).toEqual({ record: world.record, open: false });
+    expect(presenter.getSnapshot()).toMatchObject({ record: world.record, open: false });
     sent.length = 0;
     presenter.close();
     expect(presenter.getSnapshot().open).toBe(false);
@@ -89,7 +89,7 @@ describe('AwaySummaryPresenter', () => {
     tick();
     world.record = absence({ fromWall: 1_900_000_000_000, toWall: 1_900_003_600_000 });
     presenter.refresh();
-    expect(presenter.getSnapshot()).toEqual({ record: world.record, open: true });
+    expect(presenter.getSnapshot()).toMatchObject({ record: world.record, open: true });
   });
 });
 

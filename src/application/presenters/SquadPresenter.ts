@@ -2,6 +2,7 @@ import type { Unsubscribe } from '@domain/core/EventBus';
 import type { HuntOdds } from '@domain/hunt/HuntBalance';
 import type { PreyKind } from '@domain/prey/PreyBalance';
 import type { RejectionCode } from '@domain/sim/Command';
+import type { Carried } from '@domain/squad/Squad';
 import type { SquadEndReason } from '@domain/squad/Squads';
 import type { FoodKind } from '@domain/world/FoodItem';
 import type { SquadController } from '../controllers/SquadController';
@@ -9,6 +10,7 @@ import type { HuntNews, OddsOf } from '../huntInfo';
 import type { SimulationPort } from '../SimulationPort';
 import type { SquadInfo, SquadRest } from '../squadsInfo';
 import { Presenter } from './Presenter';
+import { type StoreFulls, type StoreNutrient, shareOf, storeFulls, tenthMg } from './storeShare';
 
 /** What a squad is for: a kind of food, an insect to hunt (MS-09), or a place. */
 export type SquadTarget = FoodKind | PreyKind | 'place';
@@ -30,6 +32,13 @@ export interface SquadCard {
   readonly ants: number;
   readonly arrived: number;
   readonly loads: number;
+  /**
+   * What it carried most of (M5-02g): the nutrient, its mg to a tenth, and how much of the
+   * HUD meter that fills (% to a tenth); null and 0 before the first load.
+   */
+  readonly nutrient: StoreNutrient | null;
+  readonly carriedMg: number;
+  readonly carriedShare: number;
   readonly doing: SquadDoing;
   /** What it can expect of the insect it hunts; null when it hunts none. */
   readonly odds: HuntOdds | null;
@@ -147,7 +156,10 @@ export class SquadPresenter extends Presenter<SquadsViewModel> {
     if (this.#rejected && this.#stale(this.#rejected.at)) this.#rejected = null;
     if (this.#hunt && this.#stale(this.#hunt.at)) this.#hunt = null;
     const { oddsOf } = this.#rules;
-    this.#cards = cards(info.squads, selected, this.#cards, oddsOf);
+    const fulls = storeFulls(this.#port);
+    this.#cards = cards(info.squads, selected, this.#cards, (squad, on) =>
+      cardOf(squad, on, oddsOf, fulls),
+    );
     const going = Math.min(count, info.free);
     return {
       available: true,
@@ -180,10 +192,10 @@ function cards(
   squads: readonly SquadInfo[],
   selected: number | null,
   previous: readonly SquadCard[],
-  oddsOf: OddsOf,
+  make: (squad: SquadInfo, selected: boolean) => SquadCard,
 ): readonly SquadCard[] {
   const next = squads.map((squad, k): SquadCard => {
-    const card = cardOf(squad, squad.slot === selected, oddsOf);
+    const card = make(squad, squad.slot === selected);
     const old = previous[k];
     return old && same(old, card) ? old : card;
   });
@@ -192,7 +204,7 @@ function cards(
   return unchanged ? previous : next;
 }
 
-function cardOf(squad: SquadInfo, selected: boolean, oddsOf: OddsOf): SquadCard {
+function cardOf(squad: SquadInfo, selected: boolean, oddsOf: OddsOf, fulls: StoreFulls): SquadCard {
   const { slot, food, prey, members, arrived, loads } = squad;
   const ants = members.length;
   const target = prey ?? food ?? 'place';
@@ -200,7 +212,24 @@ function cardOf(squad: SquadInfo, selected: boolean, oddsOf: OddsOf): SquadCard 
   const doing = doingOf(squad);
   const strength = squad.vigour === null ? null : Math.ceil(squad.vigour * 100);
   const hunt = { stage: stageOf(squad, doing), strength, lost: squad.lost };
-  return { slot, target, ants, arrived, loads, doing, odds, ...hunt, selected };
+  const haul = haulOf(squad.carried, fulls);
+  return { slot, target, ants, arrived, loads, ...haul, doing, odds, ...hunt, selected };
+}
+
+/** The nutrient a squad carried most of, in mg and as a share of its HUD meter (M5-02g). */
+function haulOf(carried: Carried, fulls: StoreFulls) {
+  const mgs: Record<StoreNutrient, number> = {
+    protein: carried.proteinMg,
+    sugar: carried.sugarMg,
+    water: carried.waterMg,
+  };
+  let nutrient: StoreNutrient | null = null;
+  for (const kind of ['protein', 'sugar', 'water'] as const) {
+    if (mgs[kind] > 0 && (nutrient === null || mgs[kind] > mgs[nutrient])) nutrient = kind;
+  }
+  if (nutrient === null) return { nutrient, carriedMg: 0, carriedShare: 0 };
+  const mg = mgs[nutrient];
+  return { nutrient, carriedMg: tenthMg(mg), carriedShare: shareOf(mg, fulls[nutrient]) };
 }
 
 /** Carrying a hunted insect's meat is the hunt's last stage. */

@@ -7,7 +7,7 @@ import {
   record,
   SaveFormatError,
 } from '../sim/saveFields';
-import type { SquadData } from './Squad';
+import type { Carried, SquadData } from './Squad';
 import type { HurtAnt } from './Squads';
 
 /** The save's squads (schema 31, MS-05b): each slot and each ant at most once. */
@@ -68,6 +68,16 @@ function parseSquad(raw: unknown, path: string): SquadData {
     awake: squad.awake,
     ants,
     loads: nonNegativeInteger(squad.loads, `${path}.loads`),
+    carried: parseCarried(squad.carried, `${path}.carried`),
+  };
+}
+
+function parseCarried(raw: unknown, path: string): Carried {
+  const carried = record(raw, path);
+  return {
+    sugarMg: nonNegative(carried.sugarMg, `${path}.sugarMg`),
+    proteinMg: nonNegative(carried.proteinMg, `${path}.proteinMg`),
+    waterMg: nonNegative(carried.waterMg, `${path}.waterMg`),
   };
 }
 

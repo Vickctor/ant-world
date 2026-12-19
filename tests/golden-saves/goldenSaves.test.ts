@@ -572,8 +572,10 @@ describe('golden saves', () => {
             shift: expected.directives.shift ?? null,
             // From schema 30 (MS-05), where it was one rally.
             // Before schema 33 (MS-09) no squad hunted and nobody was hurt.
+            // Before schema 50 (M5-02g) a squad did not count the mg it carried.
             squads: (expected.directives.squads ?? []).map((squad) => ({
               ...{ prey: null, sent: squad.ants.length, attacking: false, waitedMs: 0 },
+              ...{ carried: { sugarMg: 0, proteinMg: 0, waterMg: 0 } },
               ...squad,
             })),
             hurt: expected.directives.hurt ?? [],

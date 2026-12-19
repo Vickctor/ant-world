@@ -266,7 +266,9 @@ export const HU_NATURE = {
     protein: 'Fehérje',
     sugar: 'Cukor',
     water: 'Víz',
-    amount: '{left} / {whole} mg',
+    // "120 / 500 mg (+30%)" (M5-02g): the share is what is left, of the HUD meter.
+    amount: '{left} / {whole} mg ({share})',
+    amountHint: 'A zárójelben: ennyivel nőne a fenti készletsáv, ha a maradék mind hazakerülne.',
     fresh: 'Friss',
     freshFor: 'még kb. {hours} órán át',
     freshSoon: 'már nem sokáig',

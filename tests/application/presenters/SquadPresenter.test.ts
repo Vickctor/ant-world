@@ -5,6 +5,7 @@ import type { SimulationPort } from '@application/SimulationPort';
 import type { SquadInfo } from '@application/squadsInfo';
 import type { DomainEvent } from '@domain/core/DomainEvent';
 import type { Command } from '@domain/sim/Command';
+import { NOTHING_CARRIED } from '@domain/squad/Squad';
 import { describe, expect, it } from 'vitest';
 import { fakePort } from '../../support/fakePort';
 
@@ -24,6 +25,7 @@ const SQUAD: SquadInfo = {
   members: [7, 8, 9],
   arrived: 1,
   loads: 0,
+  carried: NOTHING_CARRIED,
   rest: null,
 };
 
@@ -150,6 +152,24 @@ describe('commanding a squad', () => {
     expect(doing({ prey: 'nymph', attacking: true })).toBe('fighting');
     const card = setup(1, [{ ...SQUAD, prey: 'nymph' }]).model().squads[0];
     expect(card).toMatchObject({ target: 'nymph', odds: 'few' });
+  });
+
+  it('tells what it carried most of, in mg and of the HUD meter (M5-02g)', () => {
+    const carried = { sugarMg: 0, proteinMg: 21.04, waterMg: 8 };
+    const { answers, presenter, model } = setup(1, [{ ...SQUAD, food: 'preyBeetle', carried }]);
+    expect(model().squads[0]).toMatchObject({
+      nutrient: 'protein',
+      carriedMg: 21,
+      carriedShare: 0,
+    });
+    const meter = (fullMg: number) => ({ fullMg });
+    Object.assign(answers, {
+      Needs: { protein: meter(500), sugar: meter(800), water: meter(300) },
+    });
+    presenter.refresh();
+    expect(model().squads[0]).toMatchObject({ carriedMg: 21, carriedShare: 4.2 });
+    const before = setup(1, [SQUAD]).model().squads[0];
+    expect(before).toMatchObject({ nutrient: null, carriedMg: 0, carriedShare: 0 });
   });
 
   it('keeps the cards while nothing changes', () => {

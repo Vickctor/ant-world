@@ -28,7 +28,7 @@ export const HU_MISSIONS = {
     killTwo: 'Bármelyik rovar számít, a kettő lehet két külön vadászat is.',
     cleanKill: 'Bármelyik rovar jó. Minél nagyobb az osztag, annál kisebb a veszély.',
     haulLoads:
-      'Küldj osztagot egy élelemre. Akkor számít, amikor az osztag végzett; több osztag falatjai összeadódnak.',
+      'Küldj osztagot egy élelemre. Minden falat számít, amint egy osztaghangya felveszi; több osztag falatjai összeadódnak.',
     twoSquads: 'Megszakítás nélkül. A szabad hangyáidból alakíts két osztagot (G).',
     longGuard: 'Megszakítás nélkül. Küldj osztagot egy üres helyre a kertben.',
     driveLarva: 'A levéltetveken élősködik. Elzavarni kevés hangya is elég, megölni nem kell.',
