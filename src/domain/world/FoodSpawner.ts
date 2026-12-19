@@ -3,7 +3,7 @@ import type { Rng } from '../core/Rng';
 import { SeededRng } from '../core/SeededRng';
 import { MS_PER_HOUR } from '../core/units';
 import { ALWAYS_SUMMER, type Season, type SeasonOf } from '../time/Season';
-import type { FarFoodBalance, FarFoodBand } from './FarFoodBand';
+import type { BandBalance, ExploredBand } from './ExploredBand';
 import { FOOD_KINDS, FoodItem, type FoodKind } from './FoodItem';
 import type { ForestRegions } from './ForestRegions';
 import { type FruitBalance, FruitBearers } from './FruitBearers';
@@ -38,7 +38,7 @@ export interface FoodBalance {
   /** The forest's own draw (M7-02): a share of `chancePerSlot`, 0 where there is no forest. */
   readonly forestChance: number;
   /** The 20 m forest's band round the explored regions (M7-02c2b); none without. */
-  readonly far?: FarFoodBalance;
+  readonly far?: BandBalance;
   /** What falls from the forest's plants (M5-02f); none without. */
   readonly fruit?: FruitBalance;
   readonly kinds: Readonly<Record<FoodKind, FoodKindBalance>>;
@@ -111,7 +111,7 @@ export class FoodSpawner {
   readonly #rain: RainFoodBalance | null;
   readonly #seasons: SeasonOf;
   readonly #fruit: FruitBearers | null;
-  readonly #far: FarFoodBand | null;
+  readonly #far: ExploredBand | null;
   readonly #isFree = (x: number, z: number): boolean => this.#free(x, z);
 
   constructor(
@@ -120,7 +120,7 @@ export class FoodSpawner {
     balance: FoodBalance,
     rain: RainFoodBalance | null = null,
     seasons: SeasonOf = ALWAYS_SUMMER,
-    far: FarFoodBand | null = null,
+    far: ExploredBand | null = null,
   ) {
     if (rain && rain.drops.perSlot >= FOOD_IDS_PER_SLOT - FAR_ID - 1) {
       throw new RangeError(`At most ${FOOD_IDS_PER_SLOT - FAR_ID - 2} drops fit in a slot's ids`);

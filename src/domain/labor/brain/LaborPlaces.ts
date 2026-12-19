@@ -44,6 +44,15 @@ export interface FarPlaces {
   readonly innerHalfMm: number;
 }
 
+/**
+ * The 20 m forest's places when (x, z) lies beyond the fine forest (M7-02c2b): there an ant
+ * walks its coarse grid. Null within the fine forest, or without the 20 m one.
+ */
+export function farAt(places: LaborPlaces, x: number, z: number): FarPlaces | null {
+  const far = places.far;
+  return far && Math.max(Math.abs(x), Math.abs(z)) >= far.innerHalfMm ? far : null;
+}
+
 /** The places the colony's ants walk to (cells of the regions' navigation graphs). */
 export interface LaborPlaces {
   /** Chamber floors the workers wander between inside. */

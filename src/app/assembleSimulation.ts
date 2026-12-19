@@ -68,7 +68,7 @@ import { DAY_COMMAND_HANDLERS } from '@domain/time/dayCommandHandlers';
 import { ALWAYS_SUMMER } from '@domain/time/Season';
 import { TIME_COMMAND_HANDLERS } from '@domain/time/timeCommandHandlers';
 import { AphidSystem } from '@domain/world/AphidSystem';
-import { FarFoodBand } from '@domain/world/FarFoodBand';
+import { ExploredBand } from '@domain/world/ExploredBand';
 import { FoodSpawner } from '@domain/world/FoodSpawner';
 import { FoodSystem } from '@domain/world/FoodSystem';
 import { foodCommandHandlers } from '@domain/world/foodCommandHandlers';
@@ -107,9 +107,9 @@ export interface SimulationInputs {
 }
 
 /** Where food falls in the 20 m forest (M7-02c2b); none without it. */
-function farFoodBand(far: ColonyWork['far']): FarFoodBand | null {
+function exploredBand(far: ColonyWork['far']): ExploredBand | null {
   const balance = FOOD_BALANCE.far;
-  return far && balance ? new FarFoodBand(far.cells, balance, far.innerHalfMm) : null;
+  return far && balance ? new ExploredBand(far.cells, balance, far.innerHalfMm) : null;
 }
 
 export function assembleSimulation(inputs: SimulationInputs): AssembledSimulation {
@@ -125,7 +125,7 @@ export function assembleSimulation(inputs: SimulationInputs): AssembledSimulatio
   const spawner = new FoodSpawner(
     ...[state.config.seed, world.ground, FOOD_BALANCE, WATER_BALANCE],
     world.state.season ?? undefined,
-    farFoodBand(work.far),
+    exploredBand(work.far),
   );
   const occasions = noteOccasions(world);
   const dealer = new ObservationDealer(OBSERVATION_BOOK, calendar);

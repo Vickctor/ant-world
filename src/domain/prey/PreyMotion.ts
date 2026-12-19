@@ -3,17 +3,18 @@ import { FNV_START, fnvWord, hashString, mix32 } from '../core/hash';
 import type { Rng } from '../core/Rng';
 import { SeededRng } from '../core/SeededRng';
 import { REGION_PLANT, REGION_SURFACE } from '../world/Region';
-import type { SurfaceNav } from '../world/SurfaceNav';
 import type { AntsNear } from './AntsNear';
 import { huntFrom, huntUntil } from './AphidHunt';
 import type { Prey } from './Prey';
 import type { PreyBalance, PreyKind, PreyReaction } from './PreyBalance';
+import type { PreyGround } from './PreyGround';
 import type { PreyHerd } from './PreyHerd';
 
-/** Where the insects can go: the ground, its limits, and each plant's way up to its aphids. */
+/** Where the insects can go: the grounds, and each plant's way up to its aphids. */
 export interface PreyPlaces {
-  readonly surface: SurfaceNav;
-  readonly halfMm: number;
+  /** The fine forest's ground, and the 20 m forest's round it (M7-02c2c1); null without. */
+  readonly ground: PreyGround;
+  readonly far: PreyGround | null;
   readonly entrance: { readonly x: number; readonly z: number };
   /** By the plant's index: the ground cell at its foot, and the cells beside the aphids. */
   readonly plants: readonly { readonly footCell: number; readonly aphidCells: readonly number[] }[];
@@ -28,8 +29,6 @@ const STUCK_MS = 600;
 /** A worn-out insect's pace, and one's that gets away but has no faster gait of its own. */
 const WORN_PACE = 0.5;
 const BOLT_PACE = 2;
-/** How far (cells) from a drawn point the insect may be put down after an absence. */
-const RESEAT_SEARCH_CELLS = 6;
 /** Walks of one step: reaching a place and setting off again, at most this often. */
 const MAX_LEGS = 3;
 
@@ -113,9 +112,15 @@ export class PreyMotion {
     if (worldMs >= prey.leavesAt) return true;
     return (
       this.#leaving(prey, worldMs) &&
-      this.#herd.moves.region[prey.slot] === REGION_SURFACE &&
+      this.#herd.moves.region[prey.slot] === this.#groundOf(prey).region &&
       this.#herd.moves.cell[prey.slot] === prey.exitCell
     );
+  }
+
+  /** The ground `prey` walks on: the 20 m forest's for one there, the fine forest's else. */
+  #groundOf(prey: Prey): PreyGround {
+    const far = this.#places.far;
+    return far && this.#herd.moves.region[prey.slot] === far.region ? far : this.#places.ground;
   }
 
   /**
@@ -134,8 +139,10 @@ export class PreyMotion {
       moves.place(prey.slot, REGION_PLANT + prey.plant, cell, 0);
       this.#sendUp(prey);
     } else {
-      const cell = this.#leaving(prey, worldMs) ? prey.exitCell : this.#anywhere(prey, rng);
-      moves.place(prey.slot, REGION_SURFACE, cell, rng.float() * 2 * Math.PI);
+      const ground = this.#groundOf(prey);
+      const leaving = this.#leaving(prey, worldMs);
+      const cell = leaving ? prey.exitCell : ground.anywhere(rng, prey.entryCell);
+      moves.place(prey.slot, ground.region, cell, rng.float() * 2 * Math.PI);
     }
     route.bump(prey.slot);
   }
@@ -152,11 +159,10 @@ export class PreyMotion {
 
   /** It goes straight for (x, z), an ant there (the spider, MS-11); false when it cannot. */
   rush(prey: Prey, x: number, z: number): boolean {
-    const { surface } = this.#places;
-    const to = surface.cellAt(x, z);
     this.#halt(prey);
     const from = this.#herd.moves.cell[prey.slot] ?? 0;
-    if (to === from || !surface.isWalkable(to) || !surface.clearLine(from, to)) return false;
+    const to = this.#groundOf(prey).lineTo(from, x, z);
+    if (to < 0) return false;
     this.#herd.moves.setTarget(prey.slot, to);
     prey.rushing = true;
     return true;
@@ -217,9 +223,10 @@ export class PreyMotion {
     const { moves } = this.#herd;
     const { slot } = prey;
     moves.clearTarget(slot);
-    if (moves.region[slot] !== REGION_SURFACE) return;
+    const ground = this.#groundOf(prey);
+    if (moves.region[slot] !== ground.region) return;
     moves.position(slot, this.#at, 0);
-    const here = this.#places.surface.nearestWalkable(this.#at[0] ?? 0, this.#at[2] ?? 0, 2);
+    const here = ground.cells.nearestWalkable(this.#at[0] ?? 0, this.#at[2] ?? 0, 2);
     if (here >= 0) moves.cell[slot] = here;
   }
 
@@ -262,22 +269,22 @@ export class PreyMotion {
   /** The next place to walk to: the way out when its time is up, or anywhere ahead. */
   #pickNext(prey: Prey, simMs: number, worldMs: number): boolean {
     const { moves } = this.#herd;
-    const { surface } = this.#places;
+    const ground = this.#groundOf(prey);
     const leaving = this.#leaving(prey, worldMs);
     const cell = moves.cell[prey.slot] ?? 0;
-    if (leaving && cell !== prey.exitCell && surface.clearLine(cell, prey.exitCell)) {
+    if (leaving && cell !== prey.exitCell && ground.cells.clearLine(cell, prey.exitCell)) {
       moves.setTarget(prey.slot, prey.exitCell);
       return true;
     }
     moves.position(prey.slot, this.#at, 0);
     const x = this.#at[0] ?? 0;
     const z = this.#at[2] ?? 0;
-    const atEdge = this.#atEdge(x, z);
+    const atEdge = ground.atEdge(x, z);
     const drift = this.#balance.kinds[prey.kind].driftRad;
     const goal = leaving
-      ? surface.centreOf(prey.exitCell)
+      ? ground.cells.centreOf(prey.exitCell)
       : atEdge || drift === undefined
-        ? INWARD
+        ? ground.inward(x, z)
         : this.#places.entrance;
     const heading = Math.atan2(goal.z - z, goal.x - x);
     const spread = leaving || atEdge ? FLEE_TURN : (drift ?? Math.PI);
@@ -289,7 +296,7 @@ export class PreyMotion {
   /** Sets off about `heading`, within `spread` of it at first; false when no way is free. */
   #setOff(prey: Prey, heading: number, spread: number): boolean {
     const { moves } = this.#herd;
-    const { surface } = this.#places;
+    const ground = this.#groundOf(prey);
     const rng = this.#turn(prey);
     const [near, far] = this.#balance.kinds[prey.kind].reachMm;
     const cell = moves.cell[prey.slot] ?? 0;
@@ -300,38 +307,13 @@ export class PreyMotion {
       const reach = near + (far - near) * rng.float();
       const x = from.x + Math.cos(heading + turn) * reach;
       const z = from.z + Math.sin(heading + turn) * reach;
-      if (!this.#roomAt(x, z)) continue;
-      const to = surface.cellAt(x, z);
-      if (to === cell || !surface.isWalkable(to) || !surface.clearLine(cell, to)) continue;
+      if (!ground.roomAt(x, z)) continue;
+      const to = ground.lineTo(cell, x, z);
+      if (to < 0) continue;
       moves.setTarget(prey.slot, to);
       return true;
     }
     return false;
-  }
-
-  /** Within the patch, off its edge, and not in the ants' doorway. */
-  #roomAt(x: number, z: number): boolean {
-    const { entrance } = this.#places;
-    const clear = this.#balance.ground.entranceClearMm;
-    return !this.#atEdge(x, z) && Math.hypot(x - entrance.x, z - entrance.z) >= clear;
-  }
-
-  #atEdge(x: number, z: number): boolean {
-    const half = this.#places.halfMm - this.#balance.ground.edgeMarginMm;
-    return Math.abs(x) > half || Math.abs(z) > half;
-  }
-
-  /** A free cell anywhere in the garden (its way in when none was found). */
-  #anywhere(prey: Prey, rng: Rng): number {
-    const half = this.#places.halfMm - this.#balance.ground.edgeMarginMm;
-    for (let attempt = 0; attempt < this.#balance.ground.attempts; attempt++) {
-      const x = (rng.float() * 2 - 1) * half;
-      const z = (rng.float() * 2 - 1) * half;
-      if (!this.#roomAt(x, z)) continue;
-      const cell = this.#places.surface.nearestWalkable(x, z, RESEAT_SEARCH_CELLS);
-      if (cell >= 0) return cell;
-    }
-    return prey.entryCell;
   }
 
   /** The stream of the insect's next decision. */
@@ -346,9 +328,6 @@ function stands(prey: Prey, worldMs: number): boolean {
   if (prey.kind !== 'spider' || prey.bolting) return false;
   return prey.harried || worldMs < prey.mealUntil;
 }
-
-/** The garden's middle: where an insect at the edge turns to. */
-const INWARD = { x: 0, z: 0 } as const;
 
 /** The aphids' cell this insect goes to: always the same one. */
 function aphidCell(prey: Prey, cells: readonly number[]): number {

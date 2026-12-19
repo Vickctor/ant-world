@@ -4,7 +4,7 @@ import { FOREST } from '@content/blueprints/forest';
 import { SeededRng } from '@domain/core/SeededRng';
 import { BigForest } from '@domain/world/BigForest';
 import { CoarseForestNav } from '@domain/world/CoarseForestNav';
-import { FarFoodBand } from '@domain/world/FarFoodBand';
+import { ExploredBand } from '@domain/world/ExploredBand';
 import { FOOD_IDS_PER_SLOT, FoodSpawner } from '@domain/world/FoodSpawner';
 import { ForestRegions } from '@domain/world/ForestRegions';
 import { GardenGround } from '@domain/world/GardenGround';
@@ -15,7 +15,7 @@ const SLOT = 2_995_000;
 const BALANCE = FOOD_BALANCE.far ?? { chance: 2, fullRegions: 24, bandMm: 1000, tries: 8 };
 const forest = new BigForest(BIG_FOREST);
 const nav = new CoarseForestNav(forest, 1.5);
-const band = new FarFoodBand(nav, BALANCE, forest.innerHalfMm);
+const band = new ExploredBand(nav, BALANCE, forest.innerHalfMm);
 const ground = new GardenGround(FOREST);
 
 /** Regions known along the east edge of the fine forest, `n` of them. */
@@ -25,7 +25,7 @@ function eastRegions(n: number): ForestRegions {
   return regions;
 }
 
-describe('FarFoodBand', () => {
+describe('ExploredBand', () => {
   it('drops nothing while no region beyond the fine forest is known, more with more', () => {
     expect(band.strength(new ForestRegions(BIG_FOREST))).toBe(0);
     expect(band.strength(eastRegions(6))).toBeCloseTo(6 / BALANCE.fullRegions);

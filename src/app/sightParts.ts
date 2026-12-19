@@ -15,7 +15,7 @@ export function sightSystem(world: RestoredWorld, work: ColonyWork): SightSystem
       awayStepMs: PREY_BALANCE.awayStepMs,
     },
     entrance: world.ground.blueprint.entrance,
-    ants: new ColonyAntsNear(work.labor),
+    ants: new ColonyAntsNear(work.labor, work.far?.region ?? -1),
     away: work.away.labor.roster.counts,
   });
 }

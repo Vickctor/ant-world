@@ -3,7 +3,7 @@ import { RouteFollower } from '../agents/RouteFollower';
 import type { Hashable, StateHasher } from '../core/StateHasher';
 import type { NavGraph } from '../nav/NavGraph';
 import type { Pathfinder } from '../nav/Pathfinder';
-import { REGION_PLANT } from '../world/Region';
+import { REGION_PLANT, REGION_SURFACE } from '../world/Region';
 import { Prey, type PreyMeals, type PreyMood, type PreyShape, type PreyVisit } from './Prey';
 
 /** An insect as the save holds it (schema 34): its visit, what it is at and where it stands. */
@@ -84,12 +84,25 @@ export class PreyHerd implements Hashable {
     out[1] = foot?.z ?? out[2] ?? 0;
   }
 
-  /** Takes in a visitor, facing the garden's middle from its place at the edge. */
-  add(visit: PreyVisit): Prey {
+  /**
+   * The ground the ants hunt `prey` on (M7-02c2c1): its own, or the fine forest's for one up on a
+   * plant.
+   */
+  groundOf(prey: Prey): number {
+    const region = this.moves.region[prey.slot] ?? 0;
+    const onPlant = region >= REGION_PLANT && region - REGION_PLANT < this.#feet.length;
+    return onPlant ? REGION_SURFACE : region;
+  }
+
+  /**
+   * Takes in a visitor, facing the garden's middle from its place at the edge: on region
+   * `region`'s ground, the fine forest's or the 20 m forest's (M7-02c2c1).
+   */
+  add(visit: PreyVisit, region = 0): Prey {
     const slot = this.#free.pop();
     if (slot === undefined) throw new RangeError('No room for another insect');
     const prey = this.#insert(new Prey(visit), slot);
-    this.moves.place(slot, 0, visit.entryCell, 0);
+    this.moves.place(slot, region, visit.entryCell, 0);
     this.route.bump(slot);
     return prey;
   }

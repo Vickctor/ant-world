@@ -87,15 +87,13 @@ export class SightSystem implements SimSystem {
     const region = moves.region[i];
     if (region === REGION_NEST) return;
     moves.position(i, this.#at, 0);
-    // Out in the 20 m forest (M7-02c2): its region is explored.
-    if (region !== REGION_SURFACE) {
-      sight.far?.walk(this.#at[0] ?? 0, this.#at[2] ?? 0);
-      return;
-    }
-    sight.walk(this.#at[0] ?? 0, this.#at[2] ?? 0, now);
-    // A scout on its way to a piece of food, or home from it with the news.
+    // A scout on its way to a piece of food, or home from it with the news (in the 20 m forest
+    // too, M7-02c2c1).
     const item = agents.item[i] ?? -1;
     if (item >= 0 && looksForFood(agents.task[i]) && food?.byId(item)) sight.seeFood(item);
+    // Out in the 20 m forest (M7-02c2): its region is explored.
+    if (region !== REGION_SURFACE) sight.far?.walk(this.#at[0] ?? 0, this.#at[2] ?? 0);
+    else sight.walk(this.#at[0] ?? 0, this.#at[2] ?? 0, now);
   }
 
   #meetPrey({ prey, squads }: SimState, sight: GardenSight, now: number): void {

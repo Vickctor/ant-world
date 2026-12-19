@@ -155,8 +155,11 @@ function farForest(
   return { region, nav };
 }
 
+/** The 20 m forest's places, its cells the coarse grid itself (the insects walk it too). */
+export type FarForestPlaces = FarPlaces & { readonly cells: CoarseForestNav };
+
 /** The 20 m forest the scouts walk out into (M7-02c2); null without it. */
-export function farPlaces(world: LaborGraphs, ground: GardenGround): FarPlaces | null {
+export function farPlaces(world: LaborGraphs, ground: GardenGround): FarForestPlaces | null {
   if (!world.far || !ground.outer) return null;
   return { region: world.far.region, cells: world.far.nav, innerHalfMm: ground.outer.innerHalfMm };
 }

@@ -20,7 +20,7 @@ import type { NeedsEvaluator } from '@domain/colony/NeedsEvaluator';
 import type { Rng } from '@domain/core/Rng';
 import { AgentLabor } from '@domain/labor/AgentLabor';
 import { AntAgents } from '@domain/labor/AntAgents';
-import type { FarPlaces, LaborPlaces } from '@domain/labor/brain/LaborPlaces';
+import type { LaborPlaces } from '@domain/labor/brain/LaborPlaces';
 import { Pantry } from '@domain/labor/brain/Pantry';
 import { ColonyLabor, type SavedLabor } from '@domain/labor/ColonyLabor';
 import { DemandPlanner } from '@domain/labor/DemandPlanner';
@@ -108,7 +108,7 @@ export interface ColonyWork {
   readonly paths: Pathfinder;
   readonly surface: SurfaceNav;
   /** The 20 m forest's coarse cells beyond the fine one (M7-02c2); null without. */
-  readonly far: FarPlaces | null;
+  readonly far: ReturnType<typeof farPlaces>;
   readonly activities: LaborActivities;
   /** The garden's plants the ants climb, by their index in the blueprint (M1-07). */
   readonly plants: readonly PlantNav[];

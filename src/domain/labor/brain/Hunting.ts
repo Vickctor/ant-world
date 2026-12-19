@@ -14,7 +14,7 @@ import {
 import type { BrainContext } from './BrainContext';
 import type { BrainKit } from './BrainKit';
 import type { Errand } from './Errand';
-import type { SurfaceCells } from './LaborPlaces';
+import { farAt, type SurfaceCells } from './LaborPlaces';
 import { onDuty } from './onDuty';
 
 /** An ant's own angle on the ring: the golden one, so any few of them stand well spread. */
@@ -128,7 +128,9 @@ export class Hunting implements Errand {
   /** How far ant `i` is from the insect's middle (mm); far while it is not in the garden. */
   #gap(i: number, prey: Prey, ctx: BrainContext): number {
     const { moves } = this.#kit;
-    if (moves.region[i] !== REGION_SURFACE) return Number.POSITIVE_INFINITY;
+    if (moves.region[i] !== (ctx.prey?.groundOf(prey) ?? REGION_SURFACE)) {
+      return Number.POSITIVE_INFINITY;
+    }
     ctx.prey?.spot(prey, this.#at);
     moves.position(i, this.#own, 0);
     const dx = (this.#own[0] ?? 0) - (this.#at[0] ?? 0);
@@ -158,8 +160,9 @@ export class Hunting implements Errand {
     const kit = this.#kit;
     this.#aim(i, squad, prey, ctx);
     const [x = 0, z = 0] = this.#at;
-    const { stalkMm } = this.#balance;
-    const cell = this.#surface.nearestWalkable(x, z, Math.ceil(stalkMm / this.#surface.cellMm));
+    const far = farAt(kit.places, x, z);
+    const cells = far ? far.cells : this.#surface;
+    const cell = cells.nearestWalkable(x, z, Math.ceil(this.#balance.stalkMm / cells.cellMm));
     if (cell < 0) {
       kit.rest(i, WAIT_MS);
       return;
@@ -167,7 +170,8 @@ export class Hunting implements Errand {
     kit.agents.step[i] = STEP_STALK;
     kit.agents.state[i] = STATE_MOVING;
     const radius = squad.attacking ? this.#reach(prey) + STEP_IN_MM : RETARGET_MM;
-    kit.route.setGoalNear(i, REGION_SURFACE, cell, x, z, radius, kit.rng.int(1 << 16));
+    const region = far ? far.region : REGION_SURFACE;
+    kit.route.setGoalNear(i, region, cell, x, z, radius, kit.rng.int(1 << 16));
   }
 
   /** Beside the insect: takes a place of its own at its side. */
@@ -180,7 +184,8 @@ export class Hunting implements Errand {
     const toX = x + Math.cos(angle) * this.#reach(prey);
     const toZ = z + Math.sin(angle) * this.#reach(prey);
     agents.step[i] = STEP_SEIZE;
-    const cell = this.#surface.nearestWalkable(toX, toZ, 1);
+    const cells = farAt(this.#kit.places, toX, toZ)?.cells ?? this.#surface;
+    const cell = cells.nearestWalkable(toX, toZ, 1);
     if (cell >= 0) moves.aimAt(i, cell, toX, toZ);
   }
 
