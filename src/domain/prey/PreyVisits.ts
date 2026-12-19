@@ -1,6 +1,8 @@
 import { FNV_START, fnvWord, hashString, mix32 } from '../core/hash';
 import type { Rng } from '../core/Rng';
 import { SeededRng } from '../core/SeededRng';
+import type { ExploredBand } from '../world/ExploredBand';
+import type { ForestRegions } from '../world/ForestRegions';
 import type { SurfaceNav } from '../world/SurfaceNav';
 import type { PreyVisit } from './Prey';
 import { PREY_KINDS, type PreyBalance, type PreyKind } from './PreyBalance';
@@ -10,8 +12,19 @@ import { PREY_KINDS, type PreyBalance, type PreyKind } from './PreyBalance';
  * its last (MS-11).
  */
 export const PREY_IDS_PER_SLOT = 16;
+/** The 20 m forest's insect of a slot takes the id before the spider's (M7-02c2c1). */
+export const FAR_PREY_PLACE = PREY_IDS_PER_SLOT - 2;
+
+/** Where the 20 m forest's insects come (M7-02c2c1): the band, and its coarse cells. */
+export interface FarPreyGround {
+  readonly band: ExploredBand;
+  readonly cells: { nearestWalkable(x: number, z: number, radius: number): number };
+}
 
 const SALT = hashString('prey-slot');
+const FAR_SALT = hashString('far-prey-slot');
+/** How far (coarse cells) round a spot in the band a free cell may be. */
+const FAR_SEARCH_CELLS = 2;
 const MINUTE_MS = 60_000;
 /** How far (cells) round a drawn point a free cell may be. */
 const PLACE_SEARCH_CELLS = 6;
@@ -27,12 +40,20 @@ export class PreyVisits {
   readonly #ground: SurfaceNav;
   readonly #halfMm: number;
   readonly #balance: PreyBalance;
+  readonly #far: FarPreyGround | null;
 
-  constructor(seed: number, ground: SurfaceNav, halfMm: number, balance: PreyBalance) {
+  constructor(
+    seed: number,
+    ground: SurfaceNav,
+    halfMm: number,
+    balance: PreyBalance,
+    far: FarPreyGround | null = null,
+  ) {
     this.#seed = seed >>> 0;
     this.#ground = ground;
     this.#halfMm = halfMm;
     this.#balance = balance;
+    this.#far = far;
   }
 
   /** How far from the middle the debug panel's insects come (mm): on the clearing, in view. */
@@ -51,6 +72,34 @@ export class PreyVisits {
     const kind = this.#pickKind(rng);
     const arrivesAt = wholeMinute(slot * slotMs + rng.float() * slotMs);
     return this.#visit(slot * PREY_IDS_PER_SLOT, kind, arrivesAt, plants, rng);
+  }
+
+  /**
+   * The 20 m forest's insect of slot `slot` (M7-02c2c1, ADR-0099), or null: from a stream of its
+   * own, in the band round the regions the ants know, the more often the more of them; it comes
+   * with the slot's own insect (`arrivesAt`), and in and out by coarse cells.
+   */
+  drawFar(slot: number, regions: ForestRegions | null, arrivesAt: number): PreyVisit | null {
+    const far = this.#far;
+    const strength = far ? far.band.strength(regions) : 0;
+    if (!far || !regions || strength <= 0) return null;
+    const rng = new SeededRng(mix32(fnvWord(fnvWord(FNV_START ^ FAR_SALT, this.#seed), slot)));
+    if (!rng.chance(far.band.chance * strength)) return null;
+    const kind = this.#pickKind(rng);
+    const [shortest, longest] = this.#balance.kinds[kind].stayMs ?? this.#balance.stayMs;
+    const leavesAt = wholeMinute(arrivesAt + shortest + (longest - shortest) * rng.float());
+    const entryCell = this.#farCell(rng, regions);
+    const exitCell = this.#farCell(rng, regions);
+    if (entryCell < 0 || exitCell < 0) return null;
+    const id = slot * PREY_IDS_PER_SLOT + FAR_PREY_PLACE;
+    return { id, kind, arrivesAt, leavesAt, entryCell, exitCell, plant: -1 };
+  }
+
+  /** A free coarse cell in the band, or −1. */
+  #farCell(rng: Rng, regions: ForestRegions): number {
+    const far = this.#far;
+    const spot = far?.band.spot(rng, regions);
+    return far && spot ? far.cells.nearestWalkable(spot.x, spot.z, FAR_SEARCH_CELLS) : -1;
   }
 
   /**

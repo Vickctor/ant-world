@@ -44,4 +44,9 @@ export interface NavGraph {
    * discrete (the slice), and changes nothing.
    */
   conform(pos: Float32Array, offset: number, up: Float32Array, upOffset: number): boolean;
+  /**
+   * Coarse open ground (the 20 m forest's 10 cm grid, M7-02c2c1): at its goal cell an ant
+   * still short of its stop walks straight on to it. Absent: it stops at the cell.
+   */
+  readonly open?: boolean;
 }

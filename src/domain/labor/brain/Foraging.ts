@@ -24,7 +24,7 @@ import type { WorldOps } from '../WorldOps';
 import type { BrainContext } from './BrainContext';
 import type { BrainKit } from './BrainKit';
 import type { Errand } from './Errand';
-import type { FarPlaces, SurfaceCells } from './LaborPlaces';
+import { farAt, type SurfaceCells } from './LaborPlaces';
 import { onDuty } from './onDuty';
 
 /** How far off the line from the food a worker settles at its edge (radians, either way). */
@@ -71,7 +71,7 @@ export class Foraging implements Errand {
       return;
     }
     const radius = this.#planner.radiusOf(item);
-    const far = this.#farAt(item.x, item.z);
+    const far = farAt(this.#kit.places, item.x, item.z);
     const search = far ? FAR_SEARCH : 2 + Math.ceil(radius / 5);
     const cell = (far ? far.cells : this.#surface).nearestWalkable(item.x, item.z, search);
     if (cell < 0) {
@@ -218,15 +218,9 @@ export class Foraging implements Errand {
     const distance = this.#planner.radiusOf(item) + kit.balance.reachMm;
     const x = item.x + Math.cos(angle) * distance;
     const z = item.z + Math.sin(angle) * distance;
-    const cell = (this.#farAt(x, z)?.cells ?? this.#surface).nearestWalkable(x, z, 1);
+    const cell = (farAt(this.#kit.places, x, z)?.cells ?? this.#surface).nearestWalkable(x, z, 1);
     kit.agents.step[i] = STEP_APPROACH;
     if (cell >= 0) kit.moves.aimAt(i, cell, x, z);
-  }
-
-  /** The 20 m forest's cells when (x, z) lies beyond the fine forest (M7-02c2b); else null. */
-  #farAt(x: number, z: number): FarPlaces | null {
-    const far = this.#kit.places.far;
-    return far && Math.max(Math.abs(x), Math.abs(z)) >= far.innerHalfMm ? far : null;
   }
 
   /** At its place by the food: drinking a crop full takes longer than cutting off a bite. */

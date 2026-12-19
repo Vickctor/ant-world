@@ -186,7 +186,18 @@ export class RouteFollower {
       if (distance <= radius) return ROUTE_ARRIVED;
       if (distance <= radius + SLOW_DOWN_MM) steps = 1;
     }
-    return this.#stepDown(i, region, cell, this.goalCell[i] ?? 0, steps);
+    const status = this.#stepDown(i, region, cell, this.goalCell[i] ?? 0, steps);
+    return status === ROUTE_ARRIVED && radius > 0 ? this.#onToStop(i, region, cell) : status;
+  }
+
+  /**
+   * At its goal cell on coarse open ground (M7-02c2c1), still short of its stop: straight on to
+   * it, within the cell. Anywhere else it has arrived.
+   */
+  #onToStop(i: number, region: RegionId, cell: number): RouteStatus {
+    if (cell !== this.goalCell[i] || !this.#paths.graph(region).open) return ROUTE_ARRIVED;
+    this.#moves.aimAt(i, cell, this.stop[i * 3] ?? 0, this.stop[i * 3 + 1] ?? 0);
+    return ROUTE_WALKING;
   }
 
   /** Ant `i` in another region than its goal: through the portal, or on towards it. */

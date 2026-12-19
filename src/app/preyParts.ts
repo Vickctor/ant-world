@@ -7,14 +7,16 @@ import { ColonyAntsNear } from '@domain/prey/AntsNear';
 import { AphidHunt } from '@domain/prey/AphidHunt';
 import type { Prey } from '@domain/prey/Prey';
 import type { PreyKind } from '@domain/prey/PreyBalance';
+import { PreyGround } from '@domain/prey/PreyGround';
 import { PreyHerd } from '@domain/prey/PreyHerd';
 import { PreyMotion, type PreyPlaces } from '@domain/prey/PreyMotion';
 import { PreyArrivals, PreySystem } from '@domain/prey/PreySystems';
-import { PreyVisits } from '@domain/prey/PreyVisits';
+import { type FarPreyGround, PreyVisits } from '@domain/prey/PreyVisits';
 import { preyCommandHandlers } from '@domain/prey/preyCommandHandlers';
 import { writePreySnapshot } from '@domain/prey/preySnapshot';
 import type { SaveGame } from '@domain/sim/SaveGame';
 import type { GardenDays, SpiderSystem } from '@domain/spider/SpiderSystem';
+import { ExploredBand } from '@domain/world/ExploredBand';
 import { isShown } from '@domain/world/GardenSight';
 import { REGION_PLANT, REGION_SURFACE } from '@domain/world/Region';
 import type { SurfaceNav } from '@domain/world/SurfaceNav';
@@ -54,15 +56,20 @@ export function preyParts(
   for (let region = 0; region < REGION_PLANT + work.plants.length; region++) {
     graphs.push(paths.graph(region));
   }
+  // The 20 m forest's coarse grid after the plants, as the ants' (M7-02c2c1).
+  if (work.far) graphs[work.far.region] = paths.graph(work.far.region);
   const places = preyPlaces(world, work, surface);
   const herd = new PreyHerd(
     { graphs, paths, feet: places.plants.map(({ footCell }) => surface.centreOf(footCell)) },
     PREY_BALANCE.capacity,
     saved?.world.prey ?? null,
   );
-  const ants = new ColonyAntsNear(work.labor);
+  const ants = new ColonyAntsNear(work.labor, work.far?.region ?? -1);
   const motion = new PreyMotion(seed, herd, places, PREY_BALANCE, ants, tireMs());
-  const visits = new PreyVisits(seed, surface, world.ground.halfMm, PREY_BALANCE);
+  const visits = new PreyVisits(
+    ...[seed, surface, world.ground.halfMm, PREY_BALANCE],
+    farPreyGround(work, places.far),
+  );
   const snapshots = new SnapshotBuffer(PREY_BALANCE.capacity);
   const { sight, clock } = world.state;
   const shows = (prey: Prey) => isShown(sight, prey, clock.worldMs);
@@ -73,7 +80,7 @@ export function preyParts(
     hunting: huntSystem(world, motion),
     spider: spiderSystem(world, work, { motion, visits, days }),
     motion,
-    arrivals: new PreyArrivals(visits, motion, PREY_BALANCE),
+    arrivals: new PreyArrivals(visits, motion, PREY_BALANCE, places.far?.region ?? null),
     system: new PreySystem(motion, PREY_BALANCE, () =>
       writePreySnapshot(snapshots, herd, clock.tick, clock.simMs, shows),
     ),
@@ -95,11 +102,36 @@ function tireMs(): Record<PreyKind, number> {
   };
 }
 
-function preyPlaces(world: RestoredWorld, work: ColonyWork, surface: SurfaceNav): PreyPlaces {
+/** Where the 20 m forest's insects come in (M7-02c2c1); none without it. */
+function farPreyGround(work: ColonyWork, ground: PreyGround | null): FarPreyGround | null {
+  const balance = PREY_BALANCE.far;
+  if (!work.far || !ground || !balance) return null;
   return {
-    surface,
-    halfMm: world.ground.halfMm,
-    entrance: world.ground.blueprint.entrance,
+    band: new ExploredBand(work.far.cells, balance, work.far.innerHalfMm),
+    cells: work.far.cells,
+  };
+}
+
+function preyPlaces(world: RestoredWorld, work: ColonyWork, surface: SurfaceNav): PreyPlaces {
+  const entrance = world.ground.blueprint.entrance;
+  const shape = { ...PREY_BALANCE.ground, entrance };
+  const outer = world.ground.outer;
+  const far = work.far;
+  return {
+    ground: new PreyGround(REGION_SURFACE, surface, {
+      ...shape,
+      halfMm: world.ground.halfMm,
+      holeHalfMm: 0,
+    }),
+    far:
+      far && outer
+        ? new PreyGround(far.region, far.cells, {
+            ...shape,
+            halfMm: outer.halfMm,
+            holeHalfMm: far.innerHalfMm,
+          })
+        : null,
+    entrance,
     plants: work.plants.map((nav, k) => {
       const foot = work.paths.portalBetween(REGION_PLANT + k, REGION_SURFACE);
       if (!foot) throw new Error(`No way to plant ${k}`);

@@ -9,7 +9,6 @@ import type { SimState } from '../sim/SimState';
 import type { SimSystem, SystemContext } from '../sim/SimSystem';
 import { NPC_PERIOD_MS } from '../sim/timing';
 import type { Squad } from '../squad/Squad';
-import { REGION_SURFACE } from '../world/Region';
 import type { HuntBalance } from './HuntBalance';
 import type { HuntEnding } from './HuntEnding';
 import {
@@ -107,7 +106,7 @@ export class HuntSystem implements SimSystem {
     herd.spot(prey, at);
     const [x = 0, z = 0] = at;
     if (Math.hypot(squad.order.x - x, squad.order.z - z) > FOLLOW_MM) squad.follow(x, z);
-    const near = this.#near(squad, labor, x, z);
+    const near = this.#near(squad, labor, herd.groundOf(prey), x, z);
     if (near === 0) {
       squad.attacking = false;
       squad.waitedMs = 0;
@@ -125,15 +124,22 @@ export class HuntSystem implements SimSystem {
     }
     prey.harried = true;
     prey.ringed += near;
-    if (herd.moves.region[prey.slot] !== REGION_SURFACE) this.#drop.fall(prey);
+    // Up on a plant it lets itself fall to the foot.
+    if (herd.moves.region[prey.slot] !== herd.groundOf(prey)) this.#drop.fall(prey);
   }
 
-  /** How many of `squad` are near (x, z). */
-  #near(squad: Squad, { agents, moves }: ColonyLabor, x: number, z: number): number {
+  /** How many of `squad` are near (x, z) on ground `region` (the 20 m forest's too, M7-02c2c1). */
+  #near(
+    squad: Squad,
+    { agents, moves }: ColonyLabor,
+    region: number,
+    x: number,
+    z: number,
+  ): number {
     let near = 0;
     for (const id of squad.ants) {
       const i = agents.indexOf(id);
-      if (i < 0 || moves.region[i] !== REGION_SURFACE) continue;
+      if (i < 0 || moves.region[i] !== region) continue;
       moves.position(i, this.#ant, 0);
       const away = Math.hypot((this.#ant[0] ?? 0) - x, (this.#ant[2] ?? 0) - z);
       if (away <= this.#balance.nearMm) near++;

@@ -28,7 +28,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 | [M4 Évszakok és alapítás](#m4--évszakok-és-alapítás) | 4 | 0 | lezárva; a többi lépése az M10–M11-be került |
 | [M5 Élő kert](#m5--élő-kert) | 7 | 2 | az M5-05 az M7-02d után, az M5-03 az M7-05 után ([ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md)) |
 | [M6 A nászrepülés](#m6--a-nászrepülés) | 0 | 2 | |
-| [M7 Nagyobb világ](#m7--nagyobb-világ) | 6 | 10 | **folyamatban**, az M5-03 előtt |
+| [M7 Nagyobb világ](#m7--nagyobb-világ) | 7 | 11 | **folyamatban**, az M5-03 előtt |
 | [M8 Építkezés](#m8--építkezés) | 0 | 4 | |
 | [M9 Hangya-mód](#m9--hangya-mód) | 0 | 1 | |
 | [M10 Mélység](#m10--mélység) | 0 | 9 | |
@@ -42,7 +42,7 @@ A tulajdonos döntése (2026-12-17, [ADR-0083](adr/0083-hullamok-elobb-latvany-e
 | --- | --- | --- |
 | M5 Élő kert | M5-01 – M5-05 | zene, kerti és eseményhangok, mikroanimációk, hadiköd, harmat, fejlesztési fa szintekkel, nagy események a kert-mesélővel |
 | M6 A nászrepülés | M6-01, M6-02 | szárnyasok nevelése, nyári nászrepülés csillagokkal: a játék célja |
-| M7 Nagyobb világ | M7-01 – M7-08 (az M7-02 öt részben) | a nagy erdő (mérés, 20 × 20 m, részletességi szintek, pásztázás, modellek, élet, láthatóság; az M5-03 előtt, [ADR-0088](adr/0088-nagy-erdo.md), [ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md)), hálószövő pók, erdőrészek |
+| M7 Nagyobb világ | M7-01 – M7-08 (az M7-02 hat részben) | a nagy erdő (mérés, 20 × 20 m, részletességi szintek, pásztázás, modellek, élet, láthatóság; az M5-03 előtt, [ADR-0088](adr/0088-nagy-erdo.md), [ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md)), hálószövő pók, erdőrészek |
 | M8 Építkezés | M8-01 – M8-04 | nagy dolgozók, fedett út, sánc és raktár, második bejárat |
 | M9 Hangya-mód | M9-01 | egy hangya irányítása |
 | M10 Mélység | M10-01 – M10-10 (az M10-06 nélkül) | tetűtojások a fészekben, téli tennivalók, penész és karantén, csapatvezetők, tetűfarmok, küldetések, a királynő elvesztése, kezdés a dátum szerint, Hangyaév |
@@ -883,14 +883,24 @@ Tér a felfedezésre: a régi kertfolt egy 2 × 2 m-es vegyes erdő közepén ti
   - Élelem a bejárt rész körül, kb. 1 m-es sávban. A felderítők a nagy erdőben is észreveszik, a hordók hazaviszik. Felfedezés távollétben is.
   - Kipróbálás: a felderítők a nagy erdőben élelmet találnak és hazahordják, és távollét után is nő a bejárt rész.
   - **Eredmény** ([ADR-0098](adr/0098-elelem-es-felfedezes-a-bejart-erdoben.md)):
-    - `FarFoodBand` és `FoodSpawner.drawFar`: élelem a bejárt régiók körül, 24 régiónál a tisztás esélyének kétszerese;
+    - `ExploredBand` és `FoodSpawner.drawFar`: élelem a bejárt régiók körül, 24 régiónál a tisztás esélyének kétszerese;
     - a felderítő a durva rácson is körülnéz, a hordó ott is jár;
     - `AwayExploring`: a régiók távollétben is ismertté válnak, közelről kifelé;
     - `AwayDiscovery`: a távoli élelem saját görbével kerül elő;
     - a séma nem változott.
-- [ ] **M7-02c2c Rovarok és finom rács** · `m7-02c2c-forest-insects`
-  - Rovarok a bejárt rész körül, vadászat a nagy erdőben. A finom, 5 mm-es rács betöltődik a hangyák körül, és 5 kerti perccel az utolsó hangya után szabadul fel. A kijáratnál eltűnik a kis ugrás.
-  - Kipróbálás: egy csapat a nagy erdőben rovart ejt el és hazahordja; a hangyák a kijáratnál ugrás nélkül lépnek át.
+- [x] **M7-02c2c1 Rovarok a nagy erdőben** · `m7-02c2c-forest-insects` ([ADR-0099](adr/0099-rovarok-a-nagy-erdoben.md))
+  - Rovarok a bejárt rész körül, és vadászat a nagy erdőben.
+  - Kipróbálás: egy csapat a nagy erdőben rovart ejt el és hazahordja.
+  - **Eredmény** ([ADR-0099](adr/0099-rovarok-a-nagy-erdoben.md)):
+    - `PreyVisits.drawFar`: második rovar a sávban (`ExploredBand`);
+    - `PreyGround`: a rovarok a 2 m-es vagy a nagy erdő rácsán járnak;
+    - a vadászat a nagy erdőben is megy;
+    - `NavGraph.open`: pontos cél a durva rácson;
+    - a nagy erdőben is látszanak a rovarok és a megtalált élelem;
+    - a séma nem változott.
+- [ ] **M7-02c2c2 Finom rács** · `m7-02c2c2-fine-regions`
+  - A finom, 5 mm-es rács betöltődik a hangyák körül, és 5 kerti perccel az utolsó hangya után szabadul fel. A kijáratnál eltűnik a kis ugrás.
+  - Kipróbálás: a hangyák a kijáratnál ugrás nélkül lépnek át, a nagy erdőben kövek és rönkök közt is kerülgetnek; a mérés keretben marad.
 - [ ] **M7-02c3 Részletességi szintek és átnevezés** · `m7-02c3-forest-levels`
   - Felfedezetlen: egyszerű erdő sötét fátyol alatt. Most látott: teljes részlet, fű, élelem, rovarok. Régen látott: vékony fátyol, közepes részlet, fű nélkül. A felületen „kert” helyett mindenhol „erdő” (az időszavakban is), és egy rövid hír bemutatja a régi játékosoknak.
   - Kipróbálás: a felderítők útján részletes lesz az erdő, és ahonnan elmentek, idővel vékony fátyol ül vissza; gyengébb gépen is kb. 60 fps.

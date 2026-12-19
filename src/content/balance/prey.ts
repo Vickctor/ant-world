@@ -113,6 +113,11 @@ export const PREY_BALANCE = {
      */
     sharePerHour: 0.06,
   },
+  /**
+   * The 20 m forest (M7-02c2c1, ADR-0099): besides its own, a slot brings an insect within a
+   * metre of the regions the ants know, at this chance once 24 of them are known (less before).
+   */
+  far: { chance: 0.8, fullRegions: 24, bandMm: 1000, tries: 8 },
   /** A time step longer than this is an absence's: the insects are put where they may be by then. */
   awayStepMs: 5_000,
   /** Room for this many at once (the garden's own and the debug panel's). */

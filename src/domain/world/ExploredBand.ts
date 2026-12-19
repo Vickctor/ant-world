@@ -1,13 +1,16 @@
 import type { Rng } from '../core/Rng';
 import type { ForestRegions } from './ForestRegions';
 
-/** Where food falls in the 20 m forest (content/balance/food.ts `far`, M7-02c2b). */
-export interface FarFoodBalance {
-  /** A share of the clearing's `chancePerSlot` at full strength. */
+/**
+ * Where food falls (content/balance/food.ts `far`, M7-02c2b) or insects come (content/balance/
+ * prey.ts `far`, M7-02c2c1) in the 20 m forest.
+ */
+export interface BandBalance {
+  /** A share of the clearing's chance at full strength. */
   readonly chance: number;
   /** This many explored regions beyond the fine forest give full strength… */
   readonly fullRegions: number;
-  /** …and the food lies this far round them at most (mm). */
+  /** …and things come this far round them at most (mm). */
   readonly bandMm: number;
   /** Spots tried before the slot brings nothing. */
   readonly tries: number;
@@ -19,31 +22,32 @@ export interface FarCells {
 }
 
 /**
- * The band of the 20 m forest food falls in (M7-02c2b, ADR-0098): round the regions the ants
- * have been to, about a metre beyond them, so the scouts come upon it on their walks and the
- * forest the colony knows feeds it. Nothing falls while no region beyond the fine forest is
- * known; the more of them, the more food, up to `fullRegions`.
+ * The band of the 20 m forest where food falls (M7-02c2b, ADR-0098) and insects come
+ * (M7-02c2c1, ADR-0099): round the regions the ants have been to, about a metre beyond them, so
+ * the scouts come upon them on their walks and the forest the colony knows feeds it. Nothing
+ * comes while no region beyond the fine forest is known; the more of them, the more, up to
+ * `fullRegions`.
  */
-export class FarFoodBand {
+export class ExploredBand {
   readonly #cells: FarCells;
-  readonly #balance: FarFoodBalance;
+  readonly #balance: BandBalance;
   readonly #middle = new Float64Array(2);
   readonly #innerHalfMm: number;
   readonly #spot = { x: 0, z: 0 };
 
-  constructor(cells: FarCells, balance: FarFoodBalance, innerHalfMm: number) {
+  constructor(cells: FarCells, balance: BandBalance, innerHalfMm: number) {
     this.#cells = cells;
     this.#balance = balance;
     this.#innerHalfMm = innerHalfMm;
   }
 
-  /** How strongly food falls, 0 … 1: by the explored regions beyond the fine forest. */
+  /** How strongly things come, 0 … 1: by the explored regions beyond the fine forest. */
   strength(regions: ForestRegions | null): number {
     if (!regions || regions.count === 0) return 0;
     return Math.min(1, regions.count / this.#balance.fullRegions);
   }
 
-  /** The chance a slot brings a piece here, as a share of the clearing's. */
+  /** The chance a slot brings one here, as a share of the clearing's. */
   get chance(): number {
     return this.#balance.chance;
   }

@@ -1,8 +1,10 @@
 import { PREY_BALANCE } from '@content/balance/prey';
 import { Pathfinder } from '@domain/nav/Pathfinder';
 import type { PreyKind } from '@domain/prey/PreyBalance';
+import { PreyGround } from '@domain/prey/PreyGround';
 import { PreyHerd } from '@domain/prey/PreyHerd';
 import { PreyMotion } from '@domain/prey/PreyMotion';
+import { REGION_SURFACE } from '@domain/world/Region';
 import { SurfaceNav } from '@domain/world/SurfaceNav';
 import { SurfaceTerrain } from '@domain/world/SurfaceTerrain';
 import { describe, expect, it } from 'vitest';
@@ -26,7 +28,10 @@ function setup(kind: PreyKind, ant: { x: number; z: number } | null = null) {
       return true;
     },
   };
-  const places = { surface, halfMm: HALF, entrance: { x: -150, z: -150 }, plants: [] };
+  const entrance = { x: -150, z: -150 };
+  const shape = { ...PREY_BALANCE.ground, entrance, halfMm: HALF, holeHalfMm: 0 };
+  const ground = new PreyGround(REGION_SURFACE, surface, shape);
+  const places = { ground, far: null, entrance, plants: [] };
   const motion = new PreyMotion(7, herd, places, PREY_BALANCE, near);
   const prey = herd.add({
     ...{ id: 32, kind, arrivesAt: 0, leavesAt: 3 * HOUR, plant: -1 },

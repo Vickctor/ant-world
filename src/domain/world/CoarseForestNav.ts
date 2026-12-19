@@ -22,6 +22,8 @@ export class CoarseForestNav implements NavGraph {
   readonly adjacency: Adjacency;
   readonly cellCost = null;
   readonly version = 0;
+  /** An ant walks straight within a cell to its stop (M7-02c2c1). */
+  readonly open = true;
   readonly #forest: BigForest;
   readonly #half: number;
   readonly #blocked: Uint8Array;
@@ -156,6 +158,16 @@ export class CoarseForestNav implements NavGraph {
       if (this.#blocked[this.cellAt(ax + (bx - ax) * t, az + (bz - az) * t)] !== 0) return false;
     }
     return true;
+  }
+
+  /** Whether nothing stands between two cells (an insect's straight walk, M7-02c2c1). */
+  clearLine(from: number, to: number): boolean {
+    return this.lineOfSight(from, to);
+  }
+
+  /** A cell's centre (mm). */
+  centreOf(cell: number): { readonly x: number; readonly z: number } {
+    return { x: this.#centre(cell % this.side), z: this.#centre(Math.floor(cell / this.side)) };
   }
 
   conform(pos: Float32Array, offset: number, up: Float32Array, upOffset: number): boolean {

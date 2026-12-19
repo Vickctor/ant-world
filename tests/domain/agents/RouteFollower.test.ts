@@ -1,7 +1,10 @@
+import { BIG_FOREST } from '@content/blueprints/bigForest';
 import { Locomotion } from '@domain/agents/Locomotion';
-import { ROUTE_WALKING, RouteFollower } from '@domain/agents/RouteFollower';
+import { ROUTE_ARRIVED, ROUTE_WALKING, RouteFollower } from '@domain/agents/RouteFollower';
 import { Occupancy } from '@domain/nav/Occupancy';
 import { Pathfinder } from '@domain/nav/Pathfinder';
+import { BigForest } from '@domain/world/BigForest';
+import { CoarseForestNav } from '@domain/world/CoarseForestNav';
 import { REGION_SURFACE } from '@domain/world/Region';
 import { SurfaceNav } from '@domain/world/SurfaceNav';
 import { SurfaceTerrain } from '@domain/world/SurfaceTerrain';
@@ -92,5 +95,28 @@ describe('RouteFollower in a crowd (M1-11)', () => {
     stand(2, -15, 0);
     route.walk(0, 1, walked, STEP_MS, STEP_MS);
     expect(moves.target[0]).toBe(goal);
+  });
+});
+
+describe('RouteFollower on coarse open ground (M7-02c2c1)', () => {
+  it('walks on within its goal cell to its stop, where the cell’s middle is too far', () => {
+    const nav = new CoarseForestNav(new BigForest(BIG_FOREST), 1.5);
+    const moves = new Locomotion(1, [nav]);
+    const route = new RouteFollower(moves, new Pathfinder([nav], [], 4), 1);
+    const walked = new Uint8Array(1);
+    const start = nav.nearestWalkable(-3_000, 0, 3);
+    const goal = nav.nearestWalkable(-3_400, 0, 3);
+    const { x, z } = nav.centreOf(goal);
+    moves.place(0, 0, start, 0);
+    moves.speed[0] = 10;
+    // A stop 35 mm off the goal cell's middle, to be met within 5 mm.
+    route.setGoalNear(0, 0, goal, x + 35, z + 20, 5, 0);
+    let status = ROUTE_WALKING;
+    for (let k = 0; k < 2_000 && status !== ROUTE_ARRIVED; k++) {
+      status = route.walk(0, 10, walked, k * STEP_MS, STEP_MS);
+    }
+    expect(status).toBe(ROUTE_ARRIVED);
+    moves.position(0, pos, 0);
+    expect(Math.hypot((pos[0] ?? 0) - x - 35, (pos[2] ?? 0) - z - 20)).toBeLessThanOrEqual(5);
   });
 });
