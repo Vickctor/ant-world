@@ -19,8 +19,10 @@ export const TARGETS = {
   // and the ladybird larvae at the aphids 2 more (9 → 11, ADR-0065).
   // Since M5-02f (ADR-0093) the clearing's sugar falls from its strawberries, a raspberry and a
   // wild apple instead of apple slices and crumbs: no empty sugar, day 7 a few ants either way
-  // (89 with seed 23), so from 85.
-  normal: { antsOnDay7: [85, 210], emptyProtein: 26, emptySugar: 12, surplusSugarMg: 220 },
+  // (89 with seed 23), so from 85. Since M7-02c2b (ADR-0098) food falls round the regions the
+  // scouts know in the 20 m forest: more protein, but a brood wave may hatch a day later
+  // (seeds 11/23/37: 115/80/79 on day 7, 106/90/80 without it), so from 75.
+  normal: { antsOnDay7: [75, 210], emptyProtein: 26, emptySugar: 12, surplusSugarMg: 220 },
   // More showers since M5-02d (ADR-0092) keep the realistic colony in longer: day 7 from 75.
   realistic: { antsOnDay7: [75, 210], emptyProtein: 26, emptySugar: 12, surplusSugarMg: 220 },
 } as const;

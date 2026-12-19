@@ -54,4 +54,42 @@ describe('scouting the 20 m forest (M7-02c2)', () => {
       expect(Math.hypot(middle[0] ?? 0, middle[1] ?? 0)).toBeLessThan(1_500 + 360 + 200);
     }
   }, 600_000);
+
+  it('food falls round the known regions, and the scouts find it and the colony fetches it (M7-02c2b)', () => {
+    const run = boot(300, 40);
+    // A colony that knows the forest a metre round its own: food falls there at full strength.
+    const known = new ForestRegions(BIG_FOREST);
+    for (let x = -1_750; x <= 1_750; x += 500) {
+      for (let z = -1_750; z <= 1_750; z += 500) known.walk(x, z);
+    }
+    const save = saveOf(run.game);
+    const sight = save.world.sight;
+    if (!sight) throw new Error('no sight');
+    const back = resumeAt(
+      { ...save, world: { ...save.world, sight: { ...sight, far: known.pack() } } },
+      run.clock,
+    );
+    let fetched = false;
+    for (let m = 0; m < 90 && !fetched; m++) {
+      back.frames.frames(MINUTE);
+      const items = saveOf(back.game).world.food?.items ?? [];
+      fetched = items.some((item) => isFar(item) && item.takenMg > 0);
+    }
+    expect(fetched).toBe(true);
+  }, 600_000);
+
+  it('while away the scouts come to know more of the forest (M7-02c2b)', () => {
+    const run = boot(300, 40);
+    run.frames.frames(2 * MINUTE);
+    const before = explored(saveOf(run.game)).count;
+    run.game.debug?.away.controller.jump(8 * 60);
+    run.frames.frame();
+    expect(run.game.catchUp.gaps.last?.plan.mode).toBe('away');
+    expect(explored(saveOf(run.game)).count).toBeGreaterThan(before + 10);
+  }, 600_000);
 });
+
+/** Whether a piece lies beyond the fine 2 m forest. */
+function isFar(item: { readonly x: number; readonly z: number }): boolean {
+  return Math.max(Math.abs(item.x), Math.abs(item.z)) >= BIG_FOREST.innerMm / 2;
+}

@@ -9,6 +9,7 @@ import type { AgentLabor } from '@domain/labor/AgentLabor';
 import { AgentReseater } from '@domain/labor/away/AgentReseater';
 import { AwayDigging, type DigWays } from '@domain/labor/away/AwayDigging';
 import { AwayDiscovery } from '@domain/labor/away/AwayDiscovery';
+import { AwayExploring } from '@domain/labor/away/AwayExploring';
 import { AwayNursing } from '@domain/labor/away/AwayNursing';
 import { AwayRoster } from '@domain/labor/away/AwayRoster';
 import type { Spot } from '@domain/labor/away/AwayStep';
@@ -95,9 +96,16 @@ export function createAwayLabor(input: AwayLaborInput): AwayLabor {
         ...AWAY_BALANCE.find,
         gatherBoost: LABOR_BALANCE.gatherBoost,
         nearMm: LABOR_BALANCE.scout.nearMm,
+        far: garden.outer
+          ? { ...AWAY_BALANCE.farFind, innerHalfMm: garden.outer.innerMm / 2 }
+          : null,
       },
       input.planner,
       { plants, entrance },
+    ),
+    exploring: new AwayExploring(
+      { ...AWAY_BALANCE.explore, reach: LABOR_BALANCE.scout.reach },
+      entrance,
     ),
     shelter: WEATHER_BALANCE.shelter,
     pacer: input.pacer,

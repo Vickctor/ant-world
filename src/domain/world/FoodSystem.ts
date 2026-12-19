@@ -80,7 +80,7 @@ export class FoodSystem implements SimSystem {
     this.#settle(food, weather, now, context.events);
   }
 
-  /** What slot `slot` brings: its piece in the clearing, one in the forest, a fallen fruit, rain's drops. */
+  /** What slot `slot` brings: pieces in the clearing, the forest and beyond, a fallen fruit, rain's drops. */
   #drawSlot(
     food: SurfaceFood,
     weather: Weather | null,
@@ -95,6 +95,8 @@ export class FoodSystem implements SimSystem {
     if (wild) this.#add(food, wild, now, events);
     const fruit = this.#spawner.drawFruit(slot, conditions);
     if (fruit) this.#add(food, fruit, now, events);
+    const far = this.#spawner.drawFar(slot, state.sight?.far ?? null, conditions);
+    if (far) this.#add(food, far, now, events);
     if (!conditions.raining) return;
     const drops = this.#drops;
     drops.length = 0;

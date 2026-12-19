@@ -25,6 +25,19 @@ export interface DiscoveryBalance {
   readonly gatherBoost: number;
   /** How far from the entrance the idle gatherers look (mm, MS-04). */
   readonly nearMm: number;
+  /**
+   * Food in the 20 m forest (M7-02c2b): beyond `innerHalfMm` (the fine forest's half side) the
+   * mean is `nearMs × (1 + (d / farMm)^farPower)` with these numbers instead; none without it.
+   */
+  readonly far?: FarFindBalance | null;
+}
+
+/** How the scouts come upon food in the 20 m forest while away (M7-02c2b). */
+export interface FarFindBalance {
+  readonly nearMs: number;
+  readonly farMm: number;
+  readonly farPower: number;
+  readonly innerHalfMm: number;
 }
 
 /** Who looks: the scouts everywhere, the searching gatherers only near the nest (MS-04). */
@@ -199,9 +212,15 @@ export class AwayDiscovery {
     return marks?.covers('gather', at.x, at.z) ? search * this.#balance.gatherBoost : search;
   }
 
-  /** The search a thing at (x, z) needs: the mean for its distance, times its luck. */
+  /**
+   * The search a thing at (x, z) needs: the mean for its distance, times its luck. In the 20 m
+   * forest the scouts walk the regions they know, so food there is found by its own, gentler
+   * curve (M7-02c2b).
+   */
   #need(x: number, z: number, hash: number): number {
-    const b = this.#balance;
+    const far = this.#balance.far;
+    const out = far && Math.max(Math.abs(x), Math.abs(z)) >= far.innerHalfMm;
+    const b = out ? far : this.#balance;
     const d = Math.hypot(x - this.#entrance.x, z - this.#entrance.z);
     const mean = b.nearMs * (1 + (d / b.farMm) ** b.farPower);
     return mean * -Math.log((hash + 0.5) / UINT32);

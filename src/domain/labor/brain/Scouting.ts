@@ -74,10 +74,15 @@ export class Scouting implements Errand {
     }
     const status = kit.walkRoute(i, budget, ctx);
     const walked = kit.walked;
-    if (kit.moves.region[i] === REGION_SURFACE && this.#look(i, ctx)) return walked;
+    if (this.#looksAround(kit.moves.region[i] ?? -1) && this.#look(i, ctx)) return walked;
     if (status === ROUTE_ARRIVED) this.arrive(i, step, ctx);
     else if (status === ROUTE_BLOCKED) this.blocked(i, step, ctx);
     return walked;
+  }
+
+  /** Whether a scout in region `region` looks round: on the ground, near or far (M7-02c2b). */
+  #looksAround(region: number): boolean {
+    return region === REGION_SURFACE || region === this.#kit.places.far?.region;
   }
 
   /** At a waypoint: on to the next, or home after the last. */

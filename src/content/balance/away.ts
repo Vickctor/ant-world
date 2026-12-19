@@ -42,6 +42,17 @@ export const AWAY_BALANCE = {
     farMm: 150,
     farPower: 6,
   },
+  /**
+   * The scouts come to know the 20 m forest while away (M7-02c2b, ADR-0098): a region by the
+   * fine forest takes about half an hour's walking of ten scouts, one 5 m out a few hours'
+   * of forty.
+   */
+  explore: { nearMs: 1_800_000, farMm: 1000, farPower: 2 },
+  /**
+   * Food in the 20 m forest (M7-02c2b): it lies by the regions the scouts walk, so ten of them
+   * come upon a piece 3 m out in about ten minutes.
+   */
+  farFind: { nearMs: 600_000, farMm: 2000, farPower: 2 },
   trips: {
     /** The ways round grass, stones and other ants are this much longer than the straight line. */
     detour: 1.3,
