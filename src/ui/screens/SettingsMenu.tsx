@@ -4,6 +4,7 @@ import type { SavesViewModel } from '@application/presenters/SavesPresenter';
 import type { SettingsViewModel } from '@application/presenters/SettingsPresenter';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
 import { useId, useState } from 'react';
+import { useRoomBelow } from '../hooks/useRoomBelow';
 import { useViewModel } from '../hooks/useViewModel';
 import { t } from '../i18n/t';
 import styles from './SettingsMenu.module.css';
@@ -30,14 +31,19 @@ export interface SettingsMenuProps {
  * colony with the way to a new one (M2-03), and the saving with the way to the saves (M2-04).
  */
 export function SettingsMenu(props: SettingsMenuProps) {
-  const { settings, controller, onReload, onNewColony, saves } = props;
   const [open, setOpen] = useState(false);
-  const vm = useViewModel(settings);
+  const vm = useViewModel(props.settings);
+  const fitRoom = useRoomBelow();
   return (
     <>
       <GearButton open={open} onToggle={() => setOpen(!open)} />
       {open && (
-        <section className={styles.panel} aria-label={t('settings.title')} data-testid="settings">
+        <section
+          ref={fitRoom}
+          className={styles.panel}
+          aria-label={t('settings.title')}
+          data-testid="settings"
+        >
           <button
             type="button"
             className={styles.close}
@@ -48,54 +54,66 @@ export function SettingsMenu(props: SettingsMenuProps) {
             ×
           </button>
           <h2 className={styles.title}>{t('settings.title')}</h2>
-          {vm.followDay !== null && (
-            <ToggleRow
-              checked={vm.followDay}
-              onChange={(on) => controller.setFollowDay(on)}
-              label={t('settings.followDay')}
-              hint={t('settings.followDayHint')}
-              testId="settings-follow-day"
-            />
-          )}
-          <ToggleRow
-            checked={vm.notes}
-            onChange={(on) => controller.setNotes(on)}
-            label={t('settings.notes')}
-            hint={t('settings.notesHint')}
-            testId="settings-notes"
-          />
-          <ToggleRow
-            checked={vm.calmMotion}
-            onChange={(on) => controller.setCalmMotion(on)}
-            label={t('settings.calmMotion')}
-            hint={t('settings.calmMotionHint')}
-            testId="settings-calm-motion"
-          />
-          <CrewUnitRow vm={vm} controller={controller} />
-          <SoundRows vm={vm} controller={controller} />
-          <Quality vm={vm} controller={controller} onReload={onReload} />
-          <ColonyRow
-            vm={vm}
-            onNewColony={
-              onNewColony &&
-              (() => {
-                setOpen(false);
-                onNewColony();
-              })
-            }
-          />
-          {saves && (
-            <SavesStatus
-              saves={saves.status}
-              onOpen={() => {
-                setOpen(false);
-                saves.onOpen();
-              }}
-            />
-          )}
+          <SettingsRows {...props} vm={vm} onLeave={() => setOpen(false)} />
         </section>
       )}
     </>
+  );
+}
+
+/** The page's rows, which scroll in a low window. */
+function SettingsRows(
+  props: SettingsMenuProps & { readonly vm: SettingsViewModel; readonly onLeave: () => void },
+) {
+  const { vm, controller, onReload, onNewColony, saves, onLeave } = props;
+  return (
+    <div className={styles.page}>
+      {vm.followDay !== null && (
+        <ToggleRow
+          checked={vm.followDay}
+          onChange={(on) => controller.setFollowDay(on)}
+          label={t('settings.followDay')}
+          hint={t('settings.followDayHint')}
+          testId="settings-follow-day"
+        />
+      )}
+      <ToggleRow
+        checked={vm.notes}
+        onChange={(on) => controller.setNotes(on)}
+        label={t('settings.notes')}
+        hint={t('settings.notesHint')}
+        testId="settings-notes"
+      />
+      <ToggleRow
+        checked={vm.calmMotion}
+        onChange={(on) => controller.setCalmMotion(on)}
+        label={t('settings.calmMotion')}
+        hint={t('settings.calmMotionHint')}
+        testId="settings-calm-motion"
+      />
+      <CrewUnitRow vm={vm} controller={controller} />
+      <SoundRows vm={vm} controller={controller} />
+      <Quality vm={vm} controller={controller} onReload={onReload} />
+      <ColonyRow
+        vm={vm}
+        onNewColony={
+          onNewColony &&
+          (() => {
+            onLeave();
+            onNewColony();
+          })
+        }
+      />
+      {saves && (
+        <SavesStatus
+          saves={saves.status}
+          onOpen={() => {
+            onLeave();
+            saves.onOpen();
+          }}
+        />
+      )}
+    </div>
   );
 }
 
