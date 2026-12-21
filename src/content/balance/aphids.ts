@@ -63,4 +63,17 @@ export const APHID_BALANCE = {
     hatchShare: 0.5,
     leastHatched: 2,
   },
+  /**
+   * The tenders take some of their aphids home as protein (M5-02h, ADR-0102), when the player
+   * lets them and the protein meter is in trouble: Lasius niger preys on the aphids it tends
+   * (Pontin 1958; Offenberg 2001, who saw it most when the ants had other sugar). Only the
+   * surplus above `eatAbove` aphids on a plant, one aphid a trip; an aphid of a mixed colony
+   * weighs about 0.2 mg (estimate), a fifth of it protein as the garden's insects:
+   * `proteinMg`, the rest left as waste.
+   */
+  prey: {
+    eatAbove: 40,
+    freshMg: 0.2,
+    proteinMg: 0.04,
+  },
 } as const;

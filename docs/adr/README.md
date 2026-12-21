@@ -105,6 +105,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0099](0099-rovarok-a-nagy-erdoben.md) | Rovarok és vadászat a nagy erdőben: második rovar a sávban, közös rovartalaj-absztrakció, pontos cél a durva rácson (`NavGraph.open`); a c2c kettévágva | Elfogadva |
 | [0100](0100-egyseges-elelem-mertekegyseg.md) | Egységes élelem-mértékegység: mg és a fenti készletsáv %-a egymás mellett mindenhol, a küldetés falatjai menet közben, séma 50 | Elfogadva |
 | [0101](0101-finom-racs-a-nagy-erdoben.md) | Finom rács a nagy erdőben: 24 kölcsönzött 5 mm-es régió a hangyák céljainál, ugrás nélküli átjárók és kijárat, séma 51 | Elfogadva |
+| [0102](0102-tetueves-es-epitmenyek-lap.md) | Kapcsolható tetűevés fehérjéért, cukor- és fehérjejelölés a kártyákon, Építmények lap, séma 52 | Elfogadva |
 
 ## Sablon
 

@@ -153,6 +153,8 @@ interface Expected {
     readonly seal?: object;
     /** From schema 40 (MS-07b): the rescue of the young. */
     readonly rescue?: unknown;
+    /** From schema 52 (M5-02h): whether the tenders may eat aphids. */
+    readonly eatAphids?: boolean;
   };
   readonly marks?: {
     readonly nextId: number;
@@ -593,6 +595,8 @@ describe('golden saves', () => {
             },
             // Before schema 40 (MS-07b) no young were rescued.
             rescue: expected.directives.rescue ?? null,
+            // Before schema 52 (M5-02h) the tenders ate no aphids.
+            eatAphids: expected.directives.eatAphids ?? false,
           }
         : null,
     );

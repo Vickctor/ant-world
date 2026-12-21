@@ -3,8 +3,9 @@ import type { SimState } from '../sim/SimState';
 import { isShareKind } from './WorkKind';
 
 /**
- * Handler of the player's work split (M1-08, ADR-0026), in whole workers since MS-01b
- * (ADR-0062); it ends a running shift (M2-06b).
+ * Handlers of the player's work split (M1-08, ADR-0026), in whole workers since MS-01b
+ * (ADR-0062), which ends a running shift (M2-06b); and whether the tenders may eat aphids
+ * (M5-02h, ADR-0102).
  */
 export const WORK_SHARE_COMMAND_HANDLERS = {
   AssignWorkers: {
@@ -22,7 +23,16 @@ export const WORK_SHARE_COMMAND_HANDLERS = {
       state.temporary?.end();
     },
   },
-} satisfies Pick<CommandHandlers, 'AssignWorkers'>;
+  SetEatAphids: {
+    validate(state, { on }) {
+      if (typeof on !== 'boolean') return 'invalid-value';
+      return state.shares && state.shares.eatAphids !== on ? null : 'no-change';
+    },
+    apply(state, { on }) {
+      state.shares?.setEatAphids(on);
+    },
+  },
+} satisfies Pick<CommandHandlers, 'AssignWorkers' | 'SetEatAphids'>;
 
 /** The ants in the player's squads are not free to work (MS-05b). */
 function squadsOf(state: SimState): number {

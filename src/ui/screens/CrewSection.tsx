@@ -5,7 +5,7 @@ import type {
   WorkShareRow,
 } from '@application/presenters/DirectivesPresenter';
 import type { ShareTable } from '@domain/labor/WorkShares';
-import { type MouseEvent, useEffect, useState } from 'react';
+import { Fragment, type MouseEvent, useEffect, useState } from 'react';
 import { formatInteger } from '../i18n/format';
 import { t } from '../i18n/t';
 import { CountField } from './CountField';
@@ -45,15 +45,18 @@ export function CrewSection({
       : formatInteger(count);
   const Row = model.unit === 'percent' ? PercentRow : CountRow;
   const row = (r: WorkShareRow) => (
-    <Row
-      key={r.kind}
-      row={r}
-      assigned={shown[r.kind]}
-      free={free}
-      workers={workers}
-      write={write}
-      onAssign={(count) => setAsked(controller.assign(shown, r.kind, count, inSquads))}
-    />
+    <Fragment key={r.kind}>
+      <Row
+        row={r}
+        now={nowText(r, model.sugarFull)}
+        assigned={shown[r.kind]}
+        free={free}
+        workers={workers}
+        write={write}
+        onAssign={(count) => setAsked(controller.assign(shown, r.kind, count, inSquads))}
+      />
+      {r.kind === 'tend' && <EatAphids on={model.eatAphids} controller={controller} />}
+    </Fragment>
   );
   return (
     <>
@@ -75,6 +78,8 @@ export function CrewSection({
 
 interface CrewRowProps {
   row: WorkShareRow;
+  /** How many do it now, and why the rest wait. */
+  now: string;
   assigned: number;
   free: number;
   workers: number;
@@ -83,14 +88,14 @@ interface CrewRowProps {
 }
 
 /** One work set by arrows, in ants: its name, how many do it now, the number to type between them. */
-function CountRow({ row, assigned, free, onAssign }: CrewRowProps) {
+function CountRow({ row, now, assigned, free, onAssign }: CrewRowProps) {
   const work = t(`directives.work.${row.kind}`);
   const step = (event: MouseEvent) => (event.shiftKey ? BIG_STEP : 1);
   return (
     <li className={styles.countWork} title={t(`directives.workHint.${row.kind}`)}>
       <span className={styles.name}>{work}</span>
       <span className={styles.now} data-testid={`crew-now-${row.kind}`}>
-        {nowText(row)}
+        {now}
       </span>
       <span className={styles.stepper}>
         <button
@@ -132,7 +137,7 @@ function CountRow({ row, assigned, free, onAssign }: CrewRowProps) {
  * stands where whole ants are; every row has the same scale, and stops where the free ones
  * run out.
  */
-function PercentRow({ row, assigned, workers, write, onAssign }: CrewRowProps) {
+function PercentRow({ row, now, assigned, workers, write, onAssign }: CrewRowProps) {
   const id = `work-share-${row.kind}`;
   return (
     <li className={styles.percentWork} title={t(`directives.workHint.${row.kind}`)}>
@@ -140,7 +145,7 @@ function PercentRow({ row, assigned, workers, write, onAssign }: CrewRowProps) {
         {t(`directives.work.${row.kind}`)}
       </label>
       <span className={styles.now} data-testid={`crew-now-${row.kind}`}>
-        {nowText(row)}
+        {now}
       </span>
       <input
         id={id}
@@ -161,8 +166,32 @@ function PercentRow({ row, assigned, workers, write, onAssign }: CrewRowProps) {
   );
 }
 
-function nowText(row: WorkShareRow): string {
+/**
+ * The tenders' choice under their row (M5-02h, ADR-0102): in a protein shortage they may take
+ * aphids of the surplus home as protein.
+ */
+function EatAphids({ on, controller }: { on: boolean; controller: ColonyController }) {
+  return (
+    <li className={styles.choice} title={t('directives.eatAphids.hint')}>
+      <label>
+        <input
+          type="checkbox"
+          checked={on}
+          data-testid="crew-eat-aphids"
+          onChange={(event) => controller.setEatAphids(event.target.checked)}
+        />{' '}
+        {t('directives.eatAphids.label')}
+      </label>
+    </li>
+  );
+}
+
+/** How many do it now; tenders without honeydew room say they wait for it (M5-02h). */
+function nowText(row: WorkShareRow, sugarFull: boolean): string {
   const working = formatInteger(row.working);
+  if (row.kind === 'tend' && sugarFull && row.searching > 0) {
+    return t('directives.waitingSugar', { working, waiting: formatInteger(row.searching) });
+  }
   return row.searching > 0
     ? t('directives.searching', { working, searching: formatInteger(row.searching) })
     : t('directives.working', { count: working });

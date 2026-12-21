@@ -107,7 +107,7 @@ describe('DirectivesPresenter, the nest’s room', () => {
   it('tells when the ants fill the nest from the given share, or the young their chambers', () => {
     const { port, controller } = setup();
     const brood = { ants: 0, eggs: 0, larvae: 0, pupae: 0, room: 100 };
-    const chambers = { crowded: false };
+    const chambers = { crowded: false, full: { sugar: false, protein: false } };
     const query = port.query.bind(port);
     port.query = ((q: Parameters<typeof port.query>[0]) => {
       if (q.type === 'Chambers') return chambers;

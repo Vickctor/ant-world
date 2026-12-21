@@ -74,6 +74,10 @@ export interface DirectivesViewModel {
   readonly rejection: RejectionCode | null;
   /** What fills up, so that the queen lays less: the brood chambers (M3-02c) or the nest. */
   readonly filling: 'brood' | 'nest' | null;
+  /** The tenders may take aphids home as protein (M5-02h, ADR-0102). */
+  readonly eatAphids: boolean;
+  /** The store chambers are full of sugar: the tenders wait (M3-02c, M5-02h). */
+  readonly sugarFull: boolean;
 }
 
 /** Where the way of writing the split comes from (the device's settings). */
@@ -89,7 +93,12 @@ export interface PanelLimits {
 }
 
 /** The commands the panel sends, whose rejections it shows. */
-const DIRECTIVE_COMMANDS: readonly string[] = ['AssignWorkers', 'MarkSurface', 'ClearMark'];
+const DIRECTIVE_COMMANDS: readonly string[] = [
+  'AssignWorkers',
+  'SetEatAphids',
+  'MarkSurface',
+  'ClearMark',
+];
 const CREW_KINDS = SHARE_KINDS.filter((kind): kind is CrewKind => kind !== 'reserve');
 const NO_WORKS: readonly WorkShareRow[] = [];
 const NO_MARKS: readonly MarkRow[] = [];
@@ -175,6 +184,8 @@ export class DirectivesPresenter extends Presenter<DirectivesViewModel> {
       tool: controller.tool,
       rejection,
       filling: filling(port, limits.fillingFrom),
+      eatAphids: directives?.eatAphids ?? false,
+      sugarFull: port.query({ type: 'Chambers' })?.full.sugar ?? false,
     };
   }
 }

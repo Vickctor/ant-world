@@ -10,6 +10,13 @@ export const HU_NATURE = {
   more: 'Bővebben',
   less: 'Kevesebbet',
   source: 'Forrás: {source}',
+  // What a thing fills of the colony's stores (M5-02h), by the top meters' drawings.
+  gives: {
+    lead: 'Ezt adja:',
+    sugar: 'cukor',
+    protein: 'fehérje',
+    water: 'víz',
+  },
   things: {
     tree: {
       name: 'Öreg fenyő',

@@ -206,13 +206,16 @@ export class AwayWork {
   }
 
   /** `busy` tenders at plant `plant`'s aphids: the honeydew waiting for them, as far as they carry. */
-  #tend(step: AwayStep, roster: AwayRoster, plant: number, busy: number): void {
+  #tend(step: AwayStep, roster: AwayRoster, plant: number, all: number): void {
     const spot = this.#plants[plant];
-    if (!spot || !(busy > 0)) return;
+    if (!spot || !(all > 0)) return;
     const b = this.#balance;
-    this.tenders[plant] = busy * b.tendStandShare;
-    if (plant === APHID_SOURCE) this.#carryAphids(step, busy);
+    this.tenders[plant] = all * b.tendStandShare;
+    if (plant === APHID_SOURCE) this.#carryAphids(step, all);
     const tripMs = this.#trips.tendMs(roster.reach(spot, step), step.outdoorPace);
+    // The trips that bring an aphid home go first (M5-02h); the rest of their time they milk.
+    const busy = all * (1 - this.#eat(step, roster, plant, all, tripMs));
+    if (!(busy > 0)) return;
     const full = this.#planner.cropMg() * b.cropFullShare;
     const want = (busy * step.dtMs * b.efficiency.tendAphids * full) / tripMs;
     const fits = Math.min(want, this.#planner.honeydewRoomMg());
@@ -230,6 +233,29 @@ export class AwayWork {
     roster.tread(spot, step, trips);
     // Each trip out takes a pellet along for the barn (M3-02b).
     if (plant === BARN_PLANT) addBarnSoil(step.colony.projects, trips, step.events);
+  }
+
+  /**
+   * While the colony eats aphids (M5-02h, ADR-0102), `busy` tenders at `plant` take its surplus
+   * home, an aphid a trip, as the walking ones do; returns the share of their time it took.
+   */
+  #eat(step: AwayStep, roster: AwayRoster, plant: number, busy: number, tripMs: number): number {
+    const planner = this.#planner;
+    const prey = planner.prey;
+    const herd = step.aphids?.byPlant(plant) ?? null;
+    const spare = planner.spareAphids(herd);
+    const spot = this.#plants[plant];
+    if (!prey || !herd || !spot || !(spare > 0)) return 0;
+    const trips = (busy * step.dtMs * this.#balance.efficiency.tendAphids) / tripMs;
+    const eaten = Math.min(trips, spare);
+    if (!(eaten > 0)) return 0;
+    herd.give(eaten);
+    step.aphids?.touch();
+    this.#ops.depositToStore('protein', mg(eaten * prey.proteinMg));
+    this.#ops.depositWaste(mg(eaten * prey.wasteMg));
+    this.done.loads += eaten;
+    roster.tread(spot, step, eaten);
+    return eaten / trips;
   }
 
   /**

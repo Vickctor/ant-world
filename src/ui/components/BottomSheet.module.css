@@ -23,6 +23,8 @@
 /* Open (and while it slides down again), as wide as its page reads well. */
 .sheet[data-shown][data-width="narrow"] {
   flex: 0 1 19rem;
+  /* The five tabs beside it must not squeeze it thinner (M5-02h). */
+  min-width: 16rem;
 }
 
 .sheet[data-shown][data-width="wide"] {
@@ -115,5 +117,12 @@
   .body,
   .chevron {
     transition: none;
+  }
+}
+
+/* Five tabs and an open page beside the view button on a small window (M5-02h). */
+@media (max-width: 80rem) {
+  .tab {
+    padding-inline: var(--space-3);
   }
 }

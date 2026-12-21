@@ -322,6 +322,35 @@ export const hu = {
     start: 'Kezdjük!',
     cancel: 'Mégse',
   },
+  /** The buildings sheet (M5-02h, ADR-0102): everything the colony builds, in one place. */
+  buildings: {
+    title: 'Építmények',
+    label: 'A kolónia építményei',
+    openHint: 'Kamrák, ásás, tetűistálló és a többi építmény',
+    intro:
+      'Minden, amit a kolónia épít: új kamrák a fészekben, a tetűistálló és a különleges kamrák.',
+    structures: 'Fejlesztésként épülő',
+    structuresHint: 'Ugyanazok, mint a fejlesztési fában: innen is elindíthatod őket.',
+    coming: 'Később',
+    later: {
+      coveredTrail: {
+        name: 'Fedett út',
+        about: 'Földből épített folyosó egy feromonút fölé, eső és pók ellen. Még nem építhető.',
+      },
+      rampart: {
+        name: 'Védősánc',
+        about: 'Magasított perem a bejárat körül, eső és behatolók ellen. Még nem építhető.',
+      },
+      depot: {
+        name: 'Előretolt raktár',
+        about: 'Lerakóhely a kertben, hogy rövidebb legyen a forduló. Még nem építhető.',
+      },
+      secondEntrance: {
+        name: 'Második bejárat',
+        about: 'Új kijárat a kert egy másik pontján. Még nem építhető.',
+      },
+    },
+  },
   /** The actions sheet (2026-12-17): the danger, guard and squad buttons in groups. */
   actions: {
     title: 'Akciók',
@@ -344,6 +373,11 @@ export const hu = {
       aphids: 'Levéltetvek szívják a nedvét. A fejők a mézharmatukat hordják haza.',
       eggs: 'A levéltetvek a hidegben elpusztultak, de a tojásaik itt telelnek. Tavasszal, az első meleg napon kelnek ki: minél nagyobb volt ősszel a telep, annál több.',
       none: 'Nem élnek rajta levéltetvek. Ha megvan a fejlesztés, a hangyák áthordhatnak ide néhányat.',
+    },
+    // What its aphids give (M5-02h): honeydew is sugar; prey only when the player lets them.
+    gives: {
+      honeydew: 'A mézharmat cukor, fehérje nincs benne.',
+      eating: 'Fehérjehiányban a fejők a 40 fölötti tetvekből is hazavisznek egyet-egyet.',
     },
     aphids: 'Levéltetvek',
     honeydew: 'Mézharmat',
@@ -829,7 +863,7 @@ export const hu = {
     workHint: {
       forage:
         'Élelmet hordanak haza a kertből. Amíg nincs talált élelem, a fészek körül, 10 cm-en belül keresgélnek.',
-      tend: 'A levéltetveket fejik mézharmatért. Amíg nincs ismert telep, a fészek körül, 10 cm-en belül keresgélnek.',
+      tend: 'A levéltetveket fejik mézharmatért. A mézharmat cukor: ha tele a cukorkamra, várnak. Amíg nincs ismert telep vagy hely a cukornak, a fészek körül, 10 cm-en belül keresgélnek.',
       clean: 'A hulladékot és a holtakat kiviszik a szemétdombra. Ha nincs mit, bent pihennek.',
       dig: 'Kiássák a szeletben kijelölt helyeket, és a földet golyónként kihordják a bejárat elé. Ha nincs kijelölt hely, bent pihennek.',
       scout:
@@ -848,6 +882,12 @@ export const hu = {
     /** "3 · 1 dolgozik most, 2 keres" */
     working: '{count} dolgozik most',
     searching: '{working} dolgozik, {searching} keres',
+    // The sugar store is full: the honeydew has no room (M5-02h).
+    waitingSugar: '{working} dolgozik, {waiting} vár: tele a cukorkamra',
+    eatAphids: {
+      label: 'Fehérjehiányban tetvet is ehetnek',
+      hint: 'Ha gondot okoz a fehérje, a fejők a 40-nél nagyobb telepekből egy-egy tetvet hazavisznek a lárváknak. A telep idővel újra gyarapszik.',
+    },
     less: '{work}: kevesebb hangya (Shift: tízzel)',
     more: '{work}: több hangya (Shift: tízzel)',
     count: '{work}: hangyák száma (kattints rá, és írd be)',

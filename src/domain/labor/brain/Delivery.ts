@@ -5,6 +5,7 @@ import {
   CARRY_SUGAR,
   CARRY_WASTE,
   CARRY_WATER,
+  carryCode,
   STEP_TO_STORE,
   STEP_UNLOAD,
   TASK_TEND,
@@ -16,6 +17,8 @@ import type { BrainKit } from './BrainKit';
 import type { Errand } from './Errand';
 import type { Foraging } from './Foraging';
 import type { Tending } from './Tending';
+
+const CARRY_APHID = carryCode('aphid');
 
 /**
  * Handing over at home (M1-06): to the store chamber with what it carries, and only there does
@@ -76,10 +79,12 @@ export class Delivery implements Errand {
     ops.depositToStore('water', mg(water));
     ops.depositWaste(mg(agents.carry[at + CARRY_WASTE] ?? 0));
     const brought = sugar + protein + water > 0;
+    // A tender home with an aphid brought prey, not honeydew (M5-02h).
+    const prey = agents.carryKind[i] === CARRY_APHID;
     agents.dropLoad(i);
     const tending = agents.task[i] === TASK_TEND;
     if (brought) {
-      agents.ants[i]?.life.did(tending ? 'milkings' : 'loads', ctx.bioMs);
+      agents.ants[i]?.life.did(tending && !prey ? 'milkings' : 'loads', ctx.bioMs);
       this.#trips.record(
         tending ? 'tendAphids' : 'haul',
         Math.max(0, ctx.simMs - (agents.tripStart[i] ?? 0)),
