@@ -45,6 +45,7 @@ import { DecisionNoteCard } from './screens/DecisionNoteCard';
 import { DepartureNotices } from './screens/DepartureNotices';
 import { FavouritesList } from './screens/FavouritesList';
 import { FoodCard, type FoodCardProps } from './screens/FoodCard';
+import { ForestNotice } from './screens/ForestNotice';
 import { ColonyClosingPage } from './screens/journal/ColonyClosingPage';
 import { BOOK_CLOSED, type BookState, FieldJournal } from './screens/journal/FieldJournal';
 import { JournalButton } from './screens/journal/JournalButton';
@@ -139,6 +140,8 @@ export interface AppProps {
     readonly onChooseNote?: (option: NoteOption) => void;
     readonly onDismissNote?: () => void;
   };
+  /** The news that the garden is a forest now (M7-02c3); omitted once read. */
+  readonly forestNews?: { readonly onRead: () => void };
   /** The upgrades (M2-08); omitted where the colony cannot make any. */
   readonly upgrades?: UpgradesSheetProps['upgrades'];
   /** Catching an absence up (M2-05); omitted where nothing is caught up. */
@@ -319,6 +322,7 @@ function HudNews(props: {
       onNewColony={props.onNewColony}
       extra={
         <>
+          {props.app.forestNews && <ForestNotice {...props.app.forestNews} />}
           {journal?.notes && (
             <DecisionNoteCard
               notes={journal.notes}

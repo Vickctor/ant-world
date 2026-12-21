@@ -203,6 +203,11 @@ export class GardenSight implements Hashable {
     return Math.min(1, Math.max(0, (fadeMs - age) / (fadeMs - clearMs)));
   }
 
+  /** Whether (x, z) lies beyond this ground, in the 20 m forest. */
+  isBeyond(x: number, z: number): boolean {
+    return Math.max(Math.abs(x), Math.abs(z)) > this.#halfMm;
+  }
+
   /** The square place (x, z) lies in, the nearest edge one off the garden. */
   squareAt(x: number, z: number): number {
     const { cellMm } = this.balance;

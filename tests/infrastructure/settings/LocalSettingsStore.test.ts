@@ -1,7 +1,13 @@
 import { LocalSettingsStore } from '@infrastructure/settings/LocalSettingsStore';
 import { describe, expect, it } from 'vitest';
 
-const SOUND = { music: 0.6, effects: 0.7, muted: false, calmMotion: false } as const;
+const SOUND = {
+  music: 0.6,
+  effects: 0.7,
+  muted: false,
+  calmMotion: false,
+  forestNewsRead: false,
+} as const;
 
 function storage(initial: Record<string, string> = {}) {
   const items = new Map(Object.entries(initial));

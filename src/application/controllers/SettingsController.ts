@@ -79,6 +79,17 @@ export class SettingsController {
     this.#store?.save(this.#settings);
   }
 
+  /** Whether the player read that the garden is a forest now (M7-02c3); kept on the device. */
+  get forestNewsRead(): boolean {
+    return this.#settings.forestNewsRead;
+  }
+
+  readForestNews(): void {
+    if (this.#settings.forestNewsRead) return;
+    this.#settings = { ...this.#settings, forestNewsRead: true };
+    this.#store?.save(this.#settings);
+  }
+
   setQuality(quality: QualityTier): void {
     if (quality === this.#settings.quality) return;
     this.#settings = { ...this.#settings, quality };

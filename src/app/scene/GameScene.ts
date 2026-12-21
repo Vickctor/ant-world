@@ -363,7 +363,7 @@ function feedbackFx(
   const fx = new FeedbackFx(
     climate.feedback,
     {
-      heightAt: (x, z) => ground.terrain.heightAt(x, z),
+      heightAt: (x, z) => ground.heightAt(x, z),
       voxelMm,
       faceZ: NEST_SLICE.thicknessVoxels * voxelMm,
     },

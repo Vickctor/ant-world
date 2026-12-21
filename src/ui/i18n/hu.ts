@@ -95,7 +95,7 @@ export const hu = {
     },
     // "jún. 3."
     date: '{month} {day}.',
-    dateHint: 'A kertben {date} van.',
+    dateHint: 'Az erdőben {date} van.',
     // "18 °C"
     air: '{degrees} °C',
     airHint: 'A levegő hőmérséklete a talaj mellett.',
@@ -162,9 +162,9 @@ export const hu = {
       'Elmaradnak az apró visszajelzések: a csillanó mézharmatcsepp, a villanás kikeléskor, a porfelhő, a felragyogó út és a bélyegnyomás. Ehhez a géphez tartozik.',
     sound: 'Hang',
     music: 'Zene',
-    effects: 'Kert és jelzések',
+    effects: 'Erdő és jelzések',
     soundHint:
-      'A játék maga kelti a hangokat, felvétel nélkül: a kert neszeit az időjárás, a napszak és a nézet szerint, ritkán egy nyugodt dallamot, és jelzést veszélyre és sikerre. Az első kattintásra szólalnak meg. Ehhez a géphez tartozik.',
+      'A játék maga kelti a hangokat, felvétel nélkül: az erdő neszeit az időjárás, a napszak és a nézet szerint, ritkán egy nyugodt dallamot, és jelzést veszélyre és sikerre. Az első kattintásra szólalnak meg. Ehhez a géphez tartozik.',
     mute: 'Némítás',
     unmute: 'Hang bekapcsolása',
     quality: 'Minőség',
@@ -294,7 +294,7 @@ export const hu = {
       realistic: 'valósághű mód',
     },
     about: {
-      kid: 'Senki nem pusztul el. Ínség idején a hangyák csak lelassulnak, a nagyon öregek pedig elbúcsúznak, és kisétálnak a kertből. A kolónia feleannyit eszik.',
+      kid: 'Senki nem pusztul el. Ínség idején a hangyák csak lelassulnak, a nagyon öregek pedig elbúcsúznak, és kisétálnak az erdőből. A kolónia feleannyit eszik.',
       normal:
         'Valós étvágy és élettartam. Tartós éhség vagy szomjúság után a legidősebb dolgozók elpusztulnak, de a királynő és az utolsó néhány dolgozó megmarad.',
       realistic:
@@ -304,7 +304,7 @@ export const hu = {
   newGame: {
     title: 'Új kolónia',
     intro:
-      'A kert sarkában fekete kerti hangyák élnek: egy királynő és néhány dolgozó. Adj nevet a kolóniának és a királynőnek!',
+      'Az erdő egyik tisztásán fekete kerti hangyák élnek: egy királynő és néhány dolgozó. Adj nevet a kolóniának és a királynőnek!',
     colonyName: 'A kolónia neve',
     queenName: 'A királynő neve',
     another: 'másik név',
@@ -313,11 +313,11 @@ export const hu = {
     difficulty: 'Nehézség',
     difficultyHint: 'A kolónia egész életére szól, később nem váltható.',
     year: 'Évszakok',
-    yearName: { garden: 'Kerti év', real: 'Valós naptár' },
+    yearName: { garden: 'Erdei év', real: 'Valós naptár' },
     yearAbout: {
       garden:
-        'Egy évszak kb. 10 napig tart, így egy kerti év kb. 40 nap alatt telik el. Nyár elején kezdesz.',
-      real: 'Az évszakok a valódi naptárral telnek: télen hónapokig tél van a kertben.',
+        'Egy évszak kb. 10 napig tart, így egy erdei év kb. 40 nap alatt telik el. Nyár elején kezdesz.',
+      real: 'Az évszakok a valódi naptárral telnek: télen hónapokig tél van az erdőben.',
     },
     start: 'Kezdjük!',
     cancel: 'Mégse',
@@ -327,7 +327,7 @@ export const hu = {
     title: 'Akciók',
     label: 'A kolónia akciói',
     openHint: 'Riadó, bejárat, fiókamentés, őrhely, út és osztag, témák szerint',
-    danger: 'Veszély van a kertben vagy a fészekben',
+    danger: 'Veszély van az erdőben vagy a fészekben',
     groups: {
       danger: 'Veszély',
       guards: 'Őrség és utak',
@@ -351,6 +351,10 @@ export const hu = {
     eggs: 'Telelő tojások',
   },
   /** The season's quiet news under the colony's card (M4-02b). */
+  forestNews: {
+    text: 'A kert erdővé nőtt: a kolónia körül 20 × 20 méter felfedezni való vár. Ahol a hangyáid járnak, ott részletes; ahonnan elmentek, oda vékony fátyol ül. Távolíts a görgővel!',
+    dismiss: 'Elteszem',
+  },
   seasonNews: {
     winterBegan: 'Hideg lett a fészekben: a kolónia telelni húzódott.',
     winterEnded: 'Felmelegedett a föld: véget ért a telelés.',
@@ -370,7 +374,7 @@ export const hu = {
       thirst: '{who} szomjan pusztult.',
       fight: '{who} elesett a harcban.',
       spider: '{who} a pók áldozata lett.',
-      farewell: '{who} elbúcsúzott, és kisétált a kertből.',
+      farewell: '{who} elbúcsúzott, és kisétált az erdőből.',
     },
     open: 'Megnyitja az emlékkártyáját',
     dismiss: 'Elrejtés',
@@ -410,8 +414,8 @@ export const hu = {
   view: {
     label: 'Nézet',
     toSlice: 'Le a fészekbe',
-    toGarden: 'Fel a kertbe',
-    toSliceHint: 'Vagy nagyíts rá a bejáratra a kertben',
+    toGarden: 'Fel az erdőbe',
+    toSliceHint: 'Vagy nagyíts rá a bejáratra az erdőben',
     toGardenHint: 'Vagy nagyíts ki a teljes szeleten túl',
   },
   antCard: {
@@ -449,7 +453,7 @@ export const hu = {
       thirst: '{caste}, {lived}. Szomjan pusztult ({ago}).',
       fight: '{caste}, {lived}. Harcban esett el ({ago}).',
       spider: '{caste}, {lived}. Elkapta egy pók ({ago}).',
-      farewell: '{caste}, {lived}. Elbúcsúzott, és kisétált a kertből ({ago}).',
+      farewell: '{caste}, {lived}. Elbúcsúzott, és kisétált az erdőből ({ago}).',
     },
     life: {
       title: 'Élete eddig',
@@ -466,7 +470,7 @@ export const hu = {
         firstDay: 'élete első napján',
         days: '{days} naposan',
       },
-      firstOut: 'Először {when} járt kint a kertben.',
+      firstOut: 'Először {when} járt kint az erdőben.',
       firstLoad: 'Az első falatot {when} hozta haza.',
       firstMilking: 'Levéltetvet először {when} fejt.',
     },
@@ -501,7 +505,7 @@ export const hu = {
       droppingBrood: 'lerakja a fiókát {place}',
       toCorpse: 'egy elhullt társáért megy',
       carryingCorpse: 'elhullt társát viszi ki a szemétdombra',
-      leaving: 'búcsút vesz, és kisétál a kertből',
+      leaving: 'búcsút vesz, és kisétál az erdőből',
       carryingAphid: 'egy levéltetvet visz a másik pitypangra',
       placingAphid: 'leteszi a levéltetvet az új szárra {place}',
       toDig: 'ásni megy a kijelölt helyre',
@@ -593,7 +597,7 @@ export const hu = {
       hazelnut: 'mogyoróbelet cipel haza',
     },
     place: {
-      garden: 'a kertben',
+      garden: 'az erdőben',
       /** The garden's one plant kind so far (M1-07). */
       plant: 'a pitypangon',
       tunnel: 'a járatokban',
@@ -619,12 +623,12 @@ export const hu = {
   },
   catchUp: {
     title: {
-      replay: 'Utolérjük a kertet',
+      replay: 'Utolérjük az erdőt',
       away: 'Amíg távol voltál',
     },
     body: {
       replay: '{span} telt el. A hangyák most behozzák, amit közben tettek volna.',
-      away: '{span} telt el, amióta itt jártál. Most utánaszámolunk, mi történt a kertben és a fészekben.',
+      away: '{span} telt el, amióta itt jártál. Most utánaszámolunk, mi történt az erdőben és a fészekben.',
     },
     rested:
       'Ebben a módban a kolónia legfeljebb {lived} távollétet él meg; a többi időt átpihente.',
@@ -648,11 +652,11 @@ export const hu = {
         snow: 'havas',
       },
       // A piece of food is a „darab”; a „falat” is one bite of it (M5-02g).
-      food: 'A hangyák {appeared} darab új élelmet találtak a kertben, és {used} darabból hordtak haza.',
+      food: 'A hangyák {appeared} darab új élelmet találtak az erdőben, és {used} darabból hordtak haza.',
       foodUntouched:
-        'A hangyák {appeared} darab új élelmet találtak a kertben, de egyikből sem hordtak haza.',
+        'A hangyák {appeared} darab új élelmet találtak az erdőben, de egyikből sem hordtak haza.',
       foodUsed: 'A gyűjtők {used} darabból hordtak haza.',
-      noFood: 'A hangyák nem találtak új élelmet a kertben, és nem is hordtak haza.',
+      noFood: 'A hangyák nem találtak új élelmet az erdőben, és nem is hordtak haza.',
       // "A fészekbe 16 mg cukor (+5%) és 3 mg fehérje (+12%) került." The share is of the HUD meter.
       brought: 'A fészekbe {items} került.',
       item: {
@@ -674,7 +678,7 @@ export const hu = {
         fight: '{count} harcban',
         spider: '{count} pók áldozataként',
       },
-      farewell: '{count} hangya elbúcsúzott, és kisétált a kertből.',
+      farewell: '{count} hangya elbúcsúzott, és kisétált az erdőből.',
       familiar:
         'Köztük {count} olyan is volt, akit ismertél; a lap bezárása után olvashatsz róluk.',
       queen: {
@@ -730,7 +734,7 @@ export const hu = {
       title: '{name} története véget ért',
       titleUnnamed: 'A kolónia története véget ért',
       body: 'Az utolsó hangya is elment. Ennek a kolóniának az utolsó mentése biztonsági másolatként megmarad.',
-      days: 'Napok a kertben',
+      days: 'Napok az erdőben',
       peakWorkers: 'A legtöbb dolgozó egyszerre',
       hatched: 'Kikelt hangyák',
       remembered: 'Akiket ismertél',
@@ -787,7 +791,7 @@ export const hu = {
     'not-found': 'nincs ilyen',
     'too-many': 'elérted a legtöbbet, amennyi lehet',
     'near-entrance': 'túl közel van a bejárathoz',
-    'outside-garden': 'a kerten kívül van',
+    'outside-garden': 'az erdőn kívül van',
     'outside-nest': 'a fészken kívül vagy túl közel a felszínhez van',
     'too-shallow': 'túl közel van a felszínhez, nem maradna fölötte elég föld',
     'too-close': 'túl közel van egy járathoz, kamrához vagy másik jelöléshez',
@@ -804,7 +808,7 @@ export const hu = {
   directives: {
     label: 'A kolónia irányítása',
     open: 'Irányítás',
-    openHint: 'Munkamegosztás és jelölések a kertben',
+    openHint: 'Munkamegosztás és jelölések az erdőben',
     close: 'Bezárás',
     shares: 'Munkamegosztás',
     // The whole colony's split (M2-07f, ADR-0046).
@@ -828,12 +832,12 @@ export const hu = {
     },
     workHint: {
       forage:
-        'Élelmet hordanak haza a kertből. Amíg nincs talált élelem, a fészek körül, 10 cm-en belül keresgélnek.',
+        'Élelmet hordanak haza az erdőből. Amíg nincs talált élelem, a fészek körül, 10 cm-en belül keresgélnek.',
       tend: 'A levéltetveket fejik mézharmatért. Amíg nincs ismert telep, a fészek körül, 10 cm-en belül keresgélnek.',
       clean: 'A hulladékot és a holtakat kiviszik a szemétdombra. Ha nincs mit, bent pihennek.',
       dig: 'Kiássák a szeletben kijelölt helyeket, és a földet golyónként kihordják a bejárat elé. Ha nincs kijelölt hely, bent pihennek.',
       scout:
-        'Az egész kertben élelmet és levéltetveket keresnek. Ami 10 cm-nél messzebb van a fészektől, azt csak ők találják meg.',
+        'Az egész erdőben élelmet és levéltetveket keresnek. Ami 10 cm-nél messzebb van a fészektől, azt csak ők találják meg.',
       nurse: 'Etetik a lárvákat, gondozzák a petéket és a bábokat, ellátják a királynőt.',
       guard:
         'Éjjel-nappal az őrhelyeken állnak, egyenlően elosztva; őrhely nélkül a bejáratnál. 8 őr már elriasztja a pókot, kevesebb csak hazaüzen.',
@@ -889,16 +893,16 @@ export const hu = {
       mound: 'A bejárat elé eddig {pellets} földgolyót hordtak ki, kb. {volume} mm³ földet.',
       noShare: 'Most senki nem ás: ossz be hangyát az ásáshoz.',
     },
-    marks: 'Jelölések a kertben',
+    marks: 'Jelölések az erdőben',
     tool: {
       gather: 'Gyűjtsetek itt',
       avoid: 'Ezt kerüljétek',
     },
     toolHint: {
       gather:
-        'Kattints a kertben oda, ahol gyűjtsenek. Az ottani élelem elsőbbséget kap, és a felderítők arra is járnak.',
+        'Kattints az erdőben oda, ahol gyűjtsenek. Az ottani élelem elsőbbséget kap, és a felderítők arra is járnak.',
       avoid:
-        'Kattints a kertben oda, amit kerüljenek. Az ottani élelmet nem hordják, és kikerülik a helyet.',
+        'Kattints az erdőben oda, amit kerüljenek. Az ottani élelmet nem hordják, és kikerülik a helyet.',
     },
     cancel: 'Mégse (Esc)',
     kind: {
@@ -944,16 +948,16 @@ export const hu = {
     speed: 'Sebesség',
     biology: 'Biológia',
     phaseTempo: 'fázis szerint',
-    world: 'Kert ideje',
+    world: 'Erdő ideje',
     wallTempo: 'valós',
     phase: 'Fázis',
     clocks: 'Órák',
     tick: 'Lépés',
     simTime: 'Mozgásidő',
     bioTime: 'Biológiai idő',
-    worldTime: 'Kert ideje',
+    worldTime: 'Erdő ideje',
     worldAhead: '{time}, {ahead} előrébb',
-    food: 'Élelem a kertben',
+    food: 'Élelem az erdőben',
     foodCount: '{count}, ebből romlott {spoiled}',
     performance: 'Teljesítmény',
     fps: 'Képkocka/s',
@@ -1022,7 +1026,7 @@ export const hu = {
     aphidsKnown: '{count} tetű {plants} növényen, {honeydew} mg mézharmat vár',
     aphidsUnknown: '{count} tetű, még senki nem találta meg',
     dropFood: 'Élelem a bejárat közelébe',
-    callPrey: 'Rovar a kertbe',
+    callPrey: 'Rovar az erdőbe',
     seeGarden: 'Rejtett dolgok',
     seeGardenButton: 'Minden látszik',
     weather: 'Időjárás',
@@ -1234,7 +1238,7 @@ export const hu = {
     status: { placeholder: 'helyettesítő', ready: 'kész', failed: 'hiba, helyettesítő' },
     size: '{x} × {y} × {z} mm',
     triangles: '{value} △',
-    grid: 'Rács: 1 mm-es, a vastagabb 10 mm-es. A „valós méret” kamera a kert közeli nézetének távolsága.',
+    grid: 'Rács: 1 mm-es, a vastagabb 10 mm-es. A „valós méret” kamera az erdő közeli nézetének távolsága.',
     walkHint:
       'Séta közben a lépés a megtett úttal halad, ahogy a játékban: a talpaknak nem szabad csúszniuk.',
   },

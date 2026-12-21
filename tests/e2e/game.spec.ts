@@ -60,7 +60,7 @@ test('the garden draws, and the view button goes down into the nest and back', a
   await button.click();
   await expect(button).toHaveAttribute('data-view', 'slice');
   await expect(button).toBeEnabled({ timeout: SWITCH_MS }); // the camera has arrived
-  await expect(button).toHaveText('Fel a kertbe');
+  await expect(button).toHaveText('Fel az erdőbe');
 
   await button.click();
   await expect(button).toHaveAttribute('data-view', 'garden');

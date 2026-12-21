@@ -25,7 +25,7 @@ const far = new PreyGround(4, nav, { ...shape, halfMm: forest.halfMm, holeHalfMm
 function known(n: number): ForestRegions {
   const regions = new ForestRegions(BIG_FOREST);
   for (let k = 0; k < n; k++)
-    regions.walk(-1_250 - 500 * (k % 4), -1_000 + 500 * Math.floor(k / 4));
+    regions.walk(-1_250 - 500 * (k % 4), -1_000 + 500 * Math.floor(k / 4), 0);
   return regions;
 }
 

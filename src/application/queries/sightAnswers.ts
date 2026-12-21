@@ -1,6 +1,14 @@
 import type { Simulation } from '@domain/sim/Simulation';
+import { DETAIL_NOW, type ForestRegions } from '@domain/world/ForestRegions';
 import type { GardenSight } from '@domain/world/GardenSight';
-import type { AphidsInfo, BarnInfo, FoodInfo, FoodItemDetail, SightInfo } from '../gardenInfo';
+import type {
+  AphidsInfo,
+  BarnInfo,
+  FarSightInfo,
+  FoodInfo,
+  FoodItemDetail,
+  SightInfo,
+} from '../gardenInfo';
 import { foodItemInfo } from './foodItemInfo';
 import { aphidsInfo } from './laborAnswers';
 
@@ -14,7 +22,10 @@ interface Ground {
   explored: Float32Array;
   /** 1 where the square is in sight. */
   seen: Uint8Array;
+  far: Far | null;
 }
+
+type Far = { -readonly [K in keyof FarSightInfo]: FarSightInfo[K] };
 
 /**
  * What the player sees of the garden (MS-04; the fog of war, M5-02b, ADR-0086): the ground
@@ -41,6 +52,9 @@ export class SightAnswers {
   inSight(sim: Simulation, x: number, z: number): boolean {
     const ground = this.#look(sim);
     if (!ground || !sim.sight) return true;
+    if (sim.sight.isBeyond(x, z)) {
+      return ground.far?.levels[sim.sight.far?.regionAt(x, z) ?? -1] === DETAIL_NOW;
+    }
     return ground.seen[sim.sight.squareAt(x, z)] === 1;
   }
 
@@ -114,8 +128,13 @@ export class SightAnswers {
       clear: new Float32Array(cells),
       explored: new Float32Array(cells),
       seen: new Uint8Array(cells),
+      far: sight.far
+        ? { version: 0, side: sight.far.side, levels: new Uint8Array(sight.far.side ** 2) }
+        : null,
     };
-    if (lookOver(sight, ground, now)) this.#seenVersion++;
+    const near = lookOver(sight, ground, now);
+    const far = lookFar(sight.far, ground.far, now, sight.balance.clearMs);
+    if (near || far) this.#seenVersion++;
     ground.version++;
     this.#groundAt = now;
     this.#ground = ground;
@@ -133,5 +152,18 @@ function lookOver(sight: GardenSight, ground: Ground, now: number): boolean {
     if (seen !== ground.seen[k]) changed = true;
     ground.seen[k] = seen;
   }
+  return changed;
+}
+
+/** The same for the 20 m forest's regions (M7-02c3). */
+function lookFar(regions: ForestRegions | null, far: Far | null, now: number, clearMs: number) {
+  if (!regions || !far) return false;
+  let changed = false;
+  for (let k = 0; k < far.levels.length; k++) {
+    const level = regions.detail(k, now, clearMs);
+    if (level !== far.levels[k]) changed = true;
+    far.levels[k] = level;
+  }
+  if (changed) far.version++;
   return changed;
 }

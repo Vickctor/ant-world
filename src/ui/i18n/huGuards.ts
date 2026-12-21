@@ -4,7 +4,7 @@ export const HU_GUARDS = {
   openHint:
     'Kijelölöd, hol álljanak az őrök (O). Hogy hányan legyenek, a Munkamegosztás Őrség sorában állítod.',
   full: 'Már három őrhelyed van. Újhoz törölj egyet.',
-  armed: 'Kattints a kertben oda, ahol az őrök álljanak.',
+  armed: 'Kattints az erdőben oda, ahol az őrök álljanak.',
   cancel: 'Mégse',
   entrance: 'Őrség',
   name: '{slot}. őrhely',
@@ -12,7 +12,7 @@ export const HU_GUARDS = {
   at: {
     entrance: 'a bejáratnál',
     aphids: 'a levéltetveknél',
-    place: 'a kertben',
+    place: 'az erdőben',
   },
   state: {
     empty: 'Nincs őre: adj hangyákat az Őrséghez a Munkamegosztásnál.',

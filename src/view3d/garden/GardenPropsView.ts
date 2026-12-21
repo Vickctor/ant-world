@@ -1,10 +1,5 @@
-import {
-  BufferAttribute,
-  BufferGeometry,
-  DoubleSide,
-  Mesh,
-  MeshStandardNodeMaterial,
-} from '../gfx/three';
+import { createPropMaterial } from '../gfx/materials/PropMaterial';
+import { BufferAttribute, BufferGeometry, Mesh, type MeshStandardNodeMaterial } from '../gfx/three';
 
 /** Non-indexed triangles with flat (per-face) normals and RGB vertex colours. */
 export interface PropMesh {
@@ -22,19 +17,17 @@ export interface PropMesh {
 export class GardenPropsView {
   readonly object: Mesh;
   readonly #geometry = new BufferGeometry();
-  readonly #material = new MeshStandardNodeMaterial({
-    vertexColors: true,
-    side: DoubleSide,
-    roughness: 0.85,
-    metalness: 0,
-  });
+  /** Its own material; null with a shared one, which its owner lets go of. */
+  readonly #own: MeshStandardNodeMaterial | null;
 
-  constructor(data: PropMesh) {
+  constructor(data: PropMesh, shared: MeshStandardNodeMaterial | null = null) {
+    this.#own = shared ? null : createPropMaterial(null);
+    const material = shared ?? this.#own ?? undefined;
     this.#geometry.setAttribute('position', new BufferAttribute(data.positions, 3));
     this.#geometry.setAttribute('normal', new BufferAttribute(data.normals, 3));
     this.#geometry.setAttribute('color', new BufferAttribute(data.colors, 3, true));
     this.#geometry.computeBoundingSphere();
-    this.object = new Mesh(this.#geometry, this.#material);
+    this.object = new Mesh(this.#geometry, material);
     this.object.castShadow = true;
     this.object.receiveShadow = true;
     this.object.name = 'GardenProps';
@@ -46,6 +39,6 @@ export class GardenPropsView {
 
   dispose(): void {
     this.#geometry.dispose();
-    this.#material.dispose();
+    this.#own?.dispose();
   }
 }

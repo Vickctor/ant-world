@@ -34,7 +34,7 @@ export const HU_STATS = {
   point: '{day}: {value} {line}',
   pointMg: '{day}: {line} {value} mg',
   today: 'ma',
-  early: 'Az első kerti nap végén kerül ide az első egész nap; addig csak a mai látszik.',
+  early: 'Az első erdei nap végén kerül ide az első egész nap; addig csak a mai látszik.',
   few: 'Kevés még az adat ahhoz, hogy a napló trendet lásson.',
   estimate: 'becslés',
   trend: {

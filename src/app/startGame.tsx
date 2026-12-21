@@ -12,6 +12,7 @@ import { browserPlatform } from './browserPlatform';
 import { chooseGame, type Loaded } from './chooseGame';
 import { GameContainer } from './GameContainer';
 import { GameScreen } from './GameScreen';
+import type { GameOptions } from './gameOptions';
 import { parseLaunchOptions } from './launchOptions';
 import { nameOffers } from './nameOffers';
 import { leaveNewGameRequest } from './newGameRequest';
@@ -47,7 +48,7 @@ export async function startGame(root: HTMLElement): Promise<void> {
   const options = await chooseGame(launch, loaded, startScreens(show, repository));
   if (!options) return;
 
-  const game = new GameContainer(options, browserPlatform(repository));
+  const game = createGame(options, repository);
   let view: GameView | null = null;
   let scene: ReactNode = null;
   if (scene3d) {
@@ -86,6 +87,13 @@ export async function startGame(root: HTMLElement): Promise<void> {
     lease.release();
     ui.unmount();
   });
+}
+
+function createGame(options: GameOptions, repository: IndexedDbSaveRepository): GameContainer {
+  const game = new GameContainer(options, browserPlatform(repository));
+  // A new colony never knew the garden: only older ones are told of the forest (M7-02c3).
+  if (!options.resume && !options.debug) game.settings.readForestNews();
+  return game;
 }
 
 /** Waits for this tab's turn (ADR-0018), telling the player when another tab has the colony. */

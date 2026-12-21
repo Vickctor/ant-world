@@ -21,7 +21,8 @@ const ground = new GardenGround(FOREST);
 /** Regions known along the east edge of the fine forest, `n` of them. */
 function eastRegions(n: number): ForestRegions {
   const regions = new ForestRegions(BIG_FOREST);
-  for (let k = 0; k < n; k++) regions.walk(1_100 + 500 * (k % 3), -1_000 + 500 * Math.floor(k / 3));
+  for (let k = 0; k < n; k++)
+    regions.walk(1_100 + 500 * (k % 3), -1_000 + 500 * Math.floor(k / 3), 0);
   return regions;
 }
 
