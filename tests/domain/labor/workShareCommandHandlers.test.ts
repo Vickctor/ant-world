@@ -58,3 +58,29 @@ describe('AssignWorkers', () => {
     expect(setup(false).run('forage', 2)).toBe('no-change');
   });
 });
+
+describe('SetEatAphids', () => {
+  const choose = (state: ReturnType<typeof setup>['state'], on: unknown) => {
+    const sink = new RecordingSink();
+    const processor = new CommandProcessor(testCommandHandlers());
+    processor.enqueue({ type: 'SetEatAphids', on } as Command);
+    processor.applyQueued(state, sink);
+    const event = sink.events[0];
+    return event?.type === 'CommandRejected' ? event.reason : null;
+  };
+
+  it('starts off, and is switched on and off by the player', () => {
+    const { state } = setup();
+    expect(state.shares?.eatAphids).toBe(false);
+    expect(choose(state, false)).toBe('no-change');
+    expect(choose(state, true)).toBeNull();
+    expect(state.shares?.eatAphids).toBe(true);
+    expect(choose(state, false)).toBeNull();
+    expect(state.shares?.eatAphids).toBe(false);
+  });
+
+  it('refuses odd values and a game without a colony', () => {
+    expect(choose(setup().state, 'yes')).toBe('invalid-value');
+    expect(choose(setup(false).state, true)).toBe('no-change');
+  });
+});

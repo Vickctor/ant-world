@@ -116,6 +116,11 @@ export class NeedsEvaluator {
     return Math.max(0, Math.min(100, (bioDaysLeft / this.#scale.fullBioDays) * 100));
   }
 
+  /** One store meter's status, as the colony card shows it (M5-02h). */
+  statusOf(colony: Colony, kind: Resource): NeedStatus {
+    return this.#status(this.levelOf(colony, kind));
+  }
+
   /** The humidity meter (0..100) of the brood chamber's moisture; 100 without a garden. */
   humidityOf(moisture: number | null): number {
     const { dry, moist } = this.#scale.humidity;

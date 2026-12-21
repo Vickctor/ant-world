@@ -70,6 +70,7 @@ function saveDirectives({ shares, temporary, squads, trails }: SimState): SaveGa
     hurt: squads?.hurtAnts() ?? [],
     trails: trails?.data() ?? [],
     guard: squads?.guards?.data() ?? NO_GUARD,
+    eatAphids: shares.eatAphids,
   };
 }
 

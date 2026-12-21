@@ -83,7 +83,7 @@ A hangyák önállóak: maguk választanak munkát a kor szerinti munkamegosztá
 | --- | --- | --- |
 | Munkamegosztás | Egész hangyákat osztasz be a szabadok közül: gyűjtés, levéltetű-gondozás, takarítás, ásás, felderítés, dajkálás, őrség; a szabadok pihennek, és sürgős helyzetben segítenek (MS-01b, [ADR-0062](adr/0062-munkamegosztas-egesz-hangyakkal.md)). | MVP |
 | Felszíni jelölés | „Innen gyűjtsetek” (kiemelt cél) és „ezt kerüljétek” (oda nem kerül munka, és kikerülik) | MVP |
-| Kamrajelölés | A szeletben: fiókakamra, készletkamra, telelőkamra helye | MVP (az ásással, M3) |
+| Kamrajelölés | A szeletben: fiókakamra, készletkamra, telelőkamra helye, az Építmények lapról ([ADR-0102](adr/0102-tetueves-es-epitmenyek-lap.md)) | MVP (az ásással, M3) |
 | Bejárat lezárása | A dolgozók földdel eltömik a bejáratot (télen, nagy esőben) | MVP |
 | Adagolás | Mennyit fogyasszon a kolónia a tartalékból (főleg télen) | MVP |
 | Döntési jegyzet | A napló egy alkalomnál (eső közeleg, sok lárva és kevés fehérje, sok hulladék) két-három lehetőséget kínál; a választás ideiglenesen eltolja a munkamegosztást, kiküldi a pihenőket vagy bent tartja a hangyákat; válasz nélkül lejár | MVP (M2-06b) |

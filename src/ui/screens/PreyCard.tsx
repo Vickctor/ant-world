@@ -4,6 +4,7 @@ import type { ViewModelSource } from '@application/presenters/ViewModelSource';
 import type { PreyKind } from '@domain/prey/PreyBalance';
 import { useCallback } from 'react';
 import { FoeJaws } from '../components/FoeJaws';
+import { SourceLine } from '../components/SourceLine';
 import { useKey } from '../hooks/useKey';
 import { useViewModel } from '../hooks/useViewModel';
 import { formatInteger } from '../i18n/format';
@@ -50,6 +51,7 @@ export function PreyCard({ card: source, controller, onHunt, onAttack }: PreyCar
       </button>
       <h2 className={styles.name}>{t(`prey.name.${kind}`)}</h2>
       <p className={styles.about}>{t(`prey.about.${kind}`)}</p>
+      <SourceLine gives={PREY_GIVES} />
       <dl className={styles.facts}>
         <div className={styles.fact}>
           <dt>{t('prey.foe')}</dt>
@@ -88,6 +90,9 @@ export function PreyCard({ card: source, controller, onHunt, onAttack }: PreyCar
     </section>
   );
 }
+
+/** Every insect brought home is protein (MS-09). */
+const PREY_GIVES = ['protein'] as const;
 
 /** The button of a new squad: the only way to attack while there is none. */
 function huntLabel(kind: PreyKind, others: boolean) {

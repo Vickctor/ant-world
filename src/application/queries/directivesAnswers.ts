@@ -33,6 +33,7 @@ export class DirectivesAnswers {
         inSquads,
         shift,
         help,
+        eatAphids: shares.eatAphids,
       };
       this.#workers = workers;
       this.#shift = shift;

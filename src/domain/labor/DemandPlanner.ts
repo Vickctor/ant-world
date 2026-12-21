@@ -9,6 +9,7 @@ import type { FoodItem, FoodKind } from '../world/FoodItem';
 import type { CarryMode } from '../world/FoodSpawner';
 import type { MarkRegistry } from '../world/MarkRegistry';
 import type { SurfaceFood } from '../world/SurfaceFood';
+import type { AphidPrey, EatChoice } from './AphidPrey';
 import type { Job, JobBoard } from './JobBoard';
 import type { PlantPlace } from './laborWorld';
 import type { FoodNature } from './WorldOps';
@@ -59,7 +60,10 @@ export class DemandPlanner {
   readonly #plants: readonly PlantPlace[];
   readonly #midden: MiddenPlace | null;
   readonly #room: StoreRoom | null;
+  readonly #prey: AphidPrey | null;
   #stores: Stores | null = null;
+  #colony: Colony | null = null;
+  #choice: EatChoice | null = null;
   #recruit = 1;
   /** How much more a crop and a bite hold by the upgrades (M5-04: full crop, cutting). */
   #crop = 1;
@@ -72,6 +76,7 @@ export class DemandPlanner {
     plants: readonly PlantPlace[] = [],
     midden: MiddenPlace | null = null,
     room: StoreRoom | null = null,
+    prey: AphidPrey | null = null,
   ) {
     this.#natures = natures;
     this.#balance = balance;
@@ -79,6 +84,12 @@ export class DemandPlanner {
     this.#plants = plants;
     this.#midden = midden;
     this.#room = room;
+    this.#prey = prey;
+  }
+
+  /** The tenders' aphid eating (M5-02h); null where it is not played. */
+  get prey(): AphidPrey | null {
+    return this.#prey;
   }
 
   /**
@@ -86,8 +97,10 @@ export class DemandPlanner {
    * ants a piece of food calls follows its upgrades (M2-08: the stronger recruitment raises the
    * limit), and its stores tell what still fits in the store chambers (M3-02c).
    */
-  lookAt(colony: Colony): void {
+  lookAt(colony: Colony, choice: EatChoice | null = null): void {
     this.#stores = colony.stores;
+    this.#colony = colony;
+    this.#choice = choice;
     const { projects } = colony;
     const { strongRecruit, fullCrop, cutting } = UPGRADE_BALANCE.upgrades;
     this.#recruit = atLevel(strongRecruit.haulBoost, projects.level('strongRecruit'), 1);
@@ -117,7 +130,7 @@ export class DemandPlanner {
         this.#nestSlots(job, litterMg, marks, digFront) ??
         this.#gardenSlots(job, food, aphids, marks, squads);
       if (slots === 0) jobs.cancel(job.id);
-      else this.#offer(job, this.#waits(job, food) ? 0 : slots);
+      else this.#offer(job, this.#waits(job, food, aphids) ? 0 : slots);
     }
     this.#post(jobs, litterMg, digFront, marks);
   }
@@ -137,10 +150,22 @@ export class DemandPlanner {
   }
 
   /** Whether the store chambers are full of what `job` brings home (M3-02c). */
-  #waits(job: Job, food: SurfaceFood): boolean {
-    if (job.kind === 'tendAphids') return this.#closed('sugar');
+  #waits(job: Job, food: SurfaceFood, aphids: AphidColonies | null): boolean {
+    if (job.kind === 'tendAphids') {
+      return this.#closed('sugar') && !(this.spareAphids(aphids?.byPlant(job.target)) >= 1);
+    }
     const item = job.kind === 'haul' ? food.byId(job.target) : null;
     return item !== null && this.#closed(mainOf(item));
+  }
+
+  /**
+   * How many aphids the tenders may take from `herd` home as protein now (M5-02h): with them
+   * to take, its tending stays open though the sugar is full.
+   */
+  spareAphids(herd: AphidColony | null | undefined): number {
+    const colony = this.#colony;
+    if (!this.#prey || !colony || !herd) return 0;
+    return this.#prey.spare(colony, this.#choice, herd);
   }
 
   #closed(resource: Resource): boolean {

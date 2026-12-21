@@ -38,6 +38,7 @@ describe('the plant card (M4-02b)', () => {
       eggs: 0,
       honeydewMg: 1.2,
       kid: false,
+      eatAphids: false,
     });
     controller.openAt(0, 0);
     expect(presenter.getSnapshot().card).toBeNull();

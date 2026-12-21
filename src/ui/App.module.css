@@ -27,3 +27,9 @@
   gap: var(--space-3);
   pointer-events: none;
 }
+
+@media (max-width: 80rem) {
+  .dock {
+    gap: var(--space-2);
+  }
+}

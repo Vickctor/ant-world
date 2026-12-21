@@ -1,7 +1,9 @@
 import type { FoodLoad } from '../../world/FoodItem';
 import {
+  CARRY_PROTEIN,
   CARRY_STRIDE,
   CARRY_SUGAR,
+  CARRY_WASTE,
   carryCode,
   STATE_IDLE,
   STEP_TEND,
@@ -18,6 +20,9 @@ import type { BarnBuilding } from './BarnBuilding';
 import type { BrainContext } from './BrainContext';
 import type { BrainKit } from './BrainKit';
 import type { Errand } from './Errand';
+
+/** An aphid in its mandibles: one carried home as protein looks like one carried to a plant. */
+const CARRY_APHID = carryCode('aphid');
 
 /**
  * Tending aphids (M1-07): up the plant to them, rounds of drumming until the crop is full of
@@ -141,6 +146,7 @@ export class Tending implements Errand {
     const full = this.#planner.tripMg('honeydew');
     const have = agents.carry[i * CARRY_STRIDE + CARRY_SUGAR] ?? 0;
     if (have <= 0 && this.#carrying.pickUp(i, agents.item[i] ?? -1, ctx)) return;
+    if (have <= 0 && this.#eat(i, ctx)) return;
     const want = this.#planner.cropMg() * Math.max(0, 1 - have / full);
     if (want > 0) {
       const got = this.#ops.milkAphids(agents.item[i] ?? -1, want, this.#load);
@@ -164,5 +170,25 @@ export class Tending implements Errand {
     // Loaded, it frees its place at the aphids; it asks for one again when it is back.
     kit.leavePlace(i);
     kit.toStore(i);
+  }
+
+  /**
+   * With its crop still empty, while the colony eats aphids (M5-02h, ADR-0102), it takes one of
+   * the surplus home in its mandibles as protein; returns whether it did.
+   */
+  #eat(i: number, ctx: BrainContext): boolean {
+    const prey = this.#planner.prey;
+    const kit = this.#kit;
+    const agents = kit.agents;
+    const herd = ctx.aphids?.byPlant(agents.item[i] ?? -1) ?? null;
+    if (!prey || !herd || prey.spare(ctx.colony, ctx.shares ?? null, herd) < 1) return false;
+    herd.give(1);
+    ctx.aphids?.touch();
+    agents.carryKind[i] = CARRY_APHID;
+    agents.carry[i * CARRY_STRIDE + CARRY_PROTEIN] = prey.proteinMg;
+    agents.carry[i * CARRY_STRIDE + CARRY_WASTE] = prey.wasteMg;
+    kit.leavePlace(i);
+    kit.toStore(i);
+    return true;
   }
 }

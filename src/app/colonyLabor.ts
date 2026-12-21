@@ -20,6 +20,7 @@ import type { NeedsEvaluator } from '@domain/colony/NeedsEvaluator';
 import type { Rng } from '@domain/core/Rng';
 import { AgentLabor } from '@domain/labor/AgentLabor';
 import { AntAgents } from '@domain/labor/AntAgents';
+import { AphidPrey } from '@domain/labor/AphidPrey';
 import type { LaborPlaces } from '@domain/labor/brain/LaborPlaces';
 import { Pantry } from '@domain/labor/brain/Pantry';
 import { ColonyLabor, type SavedLabor } from '@domain/labor/ColonyLabor';
@@ -256,6 +257,7 @@ function demandPlanner(input: ColonyLaborInput): DemandPlanner {
     blueprint.plants,
     blueprint.midden,
     input.rooms?.store ?? null,
+    new AphidPrey(input.needs, APHID_BALANCE.prey),
   );
 }
 
