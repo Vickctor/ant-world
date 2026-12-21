@@ -50,6 +50,7 @@ export class LocalSettingsStore implements SettingsStore {
       muted: typeof muted === 'boolean' ? muted : DEFAULT_DEVICE_SETTINGS.muted,
       calmMotion: typeof calm === 'boolean' ? calm : DEFAULT_DEVICE_SETTINGS.calmMotion,
       forestNewsRead: forestNews === true,
+      minimapOpen: saved?.minimapOpen !== false,
     };
   }
 

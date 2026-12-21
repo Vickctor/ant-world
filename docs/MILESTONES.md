@@ -937,9 +937,13 @@ Tér a felfedezésre: a régi kertfolt egy 2 × 2 m-es vegyes erdő közepén ti
     - a 2 m-es erdő éle nem látszik, a fátylak egymásba mennek át;
     - a felületen mindenhol „erdő”, a régi kolóniák egyszeri hírt kapnak róla;
     - a séma nem változott.
-- [ ] **M7-02d Pásztázás és minitérkép** · `m7-02d-pan-minimap`
+- [x] **M7-02d Pásztázás és minitérkép** · `m7-02d-pan-minimap` ([ADR-0104](adr/0104-pasztazas-es-minimap.md))
   - A kamera egérhúzással, WASD-vel és nyilakkal csúszik az egész erdő fölött; áttekintő minitérkép a sarokban a felfedezett részekkel, a kolóniával és a csapatokkal, kattintásra odaugrik.
   - Kipróbálás: a minitérképen a távoli felderítőre kattintasz, és a kamera odaugrik; WASD-vel visszacsúszol a bolyhoz.
+  - **Eredmény** ([ADR-0104](adr/0104-pasztazas-es-minimap.md)):
+    - a kamera az egész 20 m-es erdő fölött mozog, egérrel, WASD-vel és a nyilakkal;
+    - bal alul összecsukható minitérkép: felfedezett részek, bejárat, kint járó hangyák, élelem, rovarok, pók, osztagok, őrhelyek és a kamera helye; kattintásra a kamera odasiklik;
+    - a séma nem változott; a nagy erdőben a talajra adott parancsok egy későbbi lépésre maradnak.
 - [ ] **M7-03 Erdei modellek I** · `m7-03-forest-models`
   - Blender-receptek: nagy törzsek gyökérzettel, kis fák és csemeték, bokrok, rönkök, avar és tobozok a fák tövében. A szél mozgatja a lombot.
   - Kipróbálás: a helyettesítők helyén a végleges modellek állnak, és a mérés keretben marad.

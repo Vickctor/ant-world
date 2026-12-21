@@ -385,6 +385,10 @@ export const hu = {
     eggs: 'Telelő tojások',
   },
   /** The season's quiet news under the colony's card (M4-02b). */
+  minimap: {
+    title: 'Térkép',
+    hint: 'Kattints oda, ahová a kamera nézzen',
+  },
   forestNews: {
     text: 'A kert erdővé nőtt: a kolónia körül 20 × 20 méter felfedezni való vár. Ahol a hangyáid járnak, ott részletes; ahonnan elmentek, oda vékony fátyol ül. Távolíts a görgővel!',
     dismiss: 'Elteszem',
