@@ -7,6 +7,7 @@ const SOUND = {
   muted: false,
   calmMotion: false,
   forestNewsRead: false,
+  minimapOpen: true,
 } as const;
 
 function storage(initial: Record<string, string> = {}) {

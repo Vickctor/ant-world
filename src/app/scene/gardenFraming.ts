@@ -42,15 +42,18 @@ export function gardenAim(ground: GardenGround): LightingAim {
   };
 }
 
-/** The garden's camera, starting over the patch's middle, half way to the entrance. */
+/**
+ * The garden's camera, starting over the patch's middle, half way to the entrance. It slides over
+ * the whole 20 m forest where there is one (M7-02d).
+ */
 export function gardenCameraRig(ground: GardenGround): GardenCameraRig {
   const { sizeMm, entrance } = ground.blueprint;
   // Out over the whole 20 m forest where there is one (M7-02c).
   const reachMm = ground.outer?.halfMm ?? sizeMm / 2;
   const maxDistanceMm = Math.max(GARDEN_MAX_DISTANCE_MM, reachMm * GARDEN_MAX_DISTANCE_PER_HALF);
   return new GardenCameraRig(
-    { halfMm: sizeMm / 2, maxDistanceMm, ...GARDEN_LIMITS },
-    (x, z) => ground.terrain.heightAt(x, z),
+    { halfMm: reachMm, maxDistanceMm, ...GARDEN_LIMITS },
+    (x, z) => ground.heightAt(x, z),
     { targetX: entrance.x * 0.5, targetZ: entrance.z * 0.5, ...GARDEN_START },
   );
 }

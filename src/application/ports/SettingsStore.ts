@@ -31,6 +31,8 @@ export interface DeviceSettings {
   readonly calmMotion: boolean;
   /** Whether the player was told that the garden grew into a forest (M7-02c3). */
   readonly forestNewsRead: boolean;
+  /** Whether the minimap is open (M7-02d); open at first. */
+  readonly minimapOpen: boolean;
 }
 
 export const DEFAULT_DEVICE_SETTINGS: DeviceSettings = {
@@ -40,6 +42,7 @@ export const DEFAULT_DEVICE_SETTINGS: DeviceSettings = {
   ...AUDIO_BALANCE.volumes,
   calmMotion: false,
   forestNewsRead: false,
+  minimapOpen: true,
 };
 
 /** Where the device's settings are kept (port; the browser keeps them in its local storage). */

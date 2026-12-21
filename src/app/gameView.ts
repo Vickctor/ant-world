@@ -70,6 +70,7 @@ export function gameView(game: GameContainer, backend: RenderBackend): GameView 
     markRadiusMm: DIRECTIVES_BALANCE.marks.defaultRadiusMm,
     selection: game.selection,
     views: game.views,
+    camera: game.minimap.camera,
     onViewChange: () => game.viewPresenter.refresh(),
     backend,
   });
