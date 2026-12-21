@@ -10,7 +10,7 @@ import {
   vertexColor,
 } from 'three/tsl';
 import { type DataTexture, MeshStandardNodeMaterial } from 'three/webgpu';
-import type { GardenVeil } from '../GardenVeil';
+import type { GroundVeil } from '../GardenVeil';
 import { createGrainTexture, GRAIN_SCALE_PER_MM } from '../grainTexture';
 import { createMoistureTexture, writeMoisture } from '../moistureTexture';
 import type { SeasonLook } from '../SeasonLook';
@@ -44,7 +44,7 @@ export class GroundMaterial extends MeshStandardNodeMaterial {
   readonly #grain: DataTexture;
   readonly #wet: DataTexture;
 
-  constructor(area: GroundWetArea, veil: GardenVeil | null = null, look: SeasonLook | null = null) {
+  constructor(area: GroundWetArea, veil: GroundVeil | null = null, look: SeasonLook | null = null) {
     super();
     this.#grain = createGrainTexture();
     this.#wet = createMoistureTexture(area.cols, area.rows, area.start);

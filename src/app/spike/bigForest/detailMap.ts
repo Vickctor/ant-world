@@ -1,12 +1,11 @@
 import { SeededRng } from '@domain/core/SeededRng';
-
 import {
   DETAIL_NOW,
   DETAIL_PAST,
   DETAIL_UNSEEN,
   type DetailLevel,
-  type DetailLevels,
-} from '../../scene/forest/farForestMesh';
+} from '@domain/world/ForestRegions';
+import type { DetailLevels } from '../../scene/forest/farForestMesh';
 
 export { DETAIL_NOW, DETAIL_PAST, DETAIL_UNSEEN };
 

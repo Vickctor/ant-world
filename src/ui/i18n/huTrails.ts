@@ -6,7 +6,7 @@ export const HU_TRAILS = {
   full: 'Már három utad van. Újhoz törölj egyet.',
   none: 'Nincs szabad hangyád, aki lerakná. A Munkamegosztásnál vegyél el valamelyik munkától.',
   armed:
-    'Húzz vonalat a kertben, lenyomott egérrel, oda, ahová az út vezessen. A bejárathoz magától csatlakozik.',
+    'Húzz vonalat az erdőben, lenyomott egérrel, oda, ahová az út vezessen. A bejárathoz magától csatlakozik.',
   cancel: 'Mégse',
   name: '{slot}. út',
   clear: 'Törlés',

@@ -1,5 +1,6 @@
 /* One quiet line among the news under the colony's card (as DepartureNotices' lines). */
-.line {
+.line,
+.still {
   display: flex;
   align-items: baseline;
   gap: var(--space-2);
@@ -11,6 +12,9 @@
   background: rgb(244 236 216 / 0.88);
   border: 1px solid var(--paper-edge);
   border-radius: var(--radius-card);
+}
+
+.line {
   animation: fade linear both;
 }
 

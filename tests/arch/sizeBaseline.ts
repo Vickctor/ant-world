@@ -21,7 +21,6 @@ export const SIZE_SUPPRESSIONS: Readonly<Record<string, number>> = {
   'src/view3d/crowd/placeholderAnt.ts': 1,
   'src/view3d/garden/AphidView.ts': 1,
   'src/view3d/garden/GardenDecorView.ts': 1,
-  'src/view3d/garden/GrassField.ts': 1,
   'src/view3d/nest/BroodView.ts': 1,
   'src/view3d/picking/GroundPicker.ts': 1,
   'src/view3d/picking/pickInstance.ts': 1,

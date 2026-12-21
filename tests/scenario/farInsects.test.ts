@@ -34,7 +34,7 @@ function bootKnowing() {
   frames.frames(2 * FPS);
   const known = new ForestRegions(BIG_FOREST);
   for (let x = -1_750; x <= 1_750; x += 500) {
-    for (let z = -1_750; z <= 1_750; z += 500) known.walk(x, z);
+    for (let z = -1_750; z <= 1_750; z += 500) known.walk(x, z, 0);
   }
   const save = saveOf(first);
   const sight = save.world.sight;

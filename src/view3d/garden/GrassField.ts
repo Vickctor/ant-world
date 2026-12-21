@@ -1,9 +1,8 @@
-import type { GardenVeil } from '../gfx/GardenVeil';
+import type { GroundVeil } from '../gfx/GardenVeil';
 import { GrassMaterial } from '../gfx/materials/GrassMaterial';
 import type { SeasonLook } from '../gfx/SeasonLook';
 import {
   BufferAttribute,
-  DynamicDrawUsage,
   Frustum,
   InstancedBufferGeometry,
   InstancedInterleavedBuffer,
@@ -11,6 +10,7 @@ import {
   Matrix4,
   Mesh,
   type PerspectiveCamera,
+  Vector3,
 } from '../gfx/three';
 import { grassFade, grassKeep, grassWidthBoost } from './grassLod';
 import { GRASS_TUFT_HEIGHT_MM, type GrassTuftMesh } from './grassTuft';
@@ -35,6 +35,7 @@ export class GrassField {
   readonly #geometry: InstancedBufferGeometry;
   readonly #material: GrassMaterial;
   readonly #frustum = new Frustum();
+  readonly #eye = new Vector3();
   readonly #viewProjection = new Matrix4();
   readonly #lastCamera = new Float64Array(32);
   #count = 0;
@@ -44,7 +45,7 @@ export class GrassField {
   constructor(
     tuft: GrassTuftMesh,
     capacity: number,
-    veil: GardenVeil | null = null,
+    veil: GroundVeil | null = null,
     look: SeasonLook | null = null,
   ) {
     this.#material = new GrassMaterial(veil, look);
@@ -59,7 +60,6 @@ export class GrassField {
     geometry.setAttribute('normal', new BufferAttribute(tuft.normals, 3));
     geometry.setAttribute('bladeT', new BufferAttribute(tuft.bladeT, 1));
     this.#buffer = new InstancedInterleavedBuffer(this.#instances, GRASS_FLOATS_PER_TUFT, 1);
-    this.#buffer.setUsage(DynamicDrawUsage);
     geometry.setAttribute('iTuftA', new InterleavedBufferAttribute(this.#buffer, 4, 0));
     geometry.setAttribute('iTuftB', new InterleavedBufferAttribute(this.#buffer, 4, 4));
     geometry.instanceCount = 0;
@@ -104,7 +104,6 @@ export class GrassField {
   }
 
   /** Once per frame, after the camera moved: re-packs the visible tufts if needed. */
-  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: legacy (M2-02b, ADR-0033): split it when you next change it
   update(camera: PerspectiveCamera): void {
     if (!this.object.visible || (!this.#dirty && !this.#cameraMoved(camera))) {
       return;
@@ -112,13 +111,8 @@ export class GrassField {
     this.#dirty = false;
     this.#viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     this.#frustum.setFromProjectionMatrix(this.#viewProjection, camera.coordinateSystem);
-    const planes = this.#frustum.planes;
-    const eye = camera.matrixWorld.elements;
-    const ex = eye[12] ?? 0;
-    const ey = eye[13] ?? 0;
-    const ez = eye[14] ?? 0;
+    const eye = this.#eye.setFromMatrixPosition(camera.matrixWorld);
     const source = this.#source;
-    const out = this.#instances;
     let visible = 0;
 
     for (let i = 0; i < this.#count; i++) {
@@ -127,38 +121,49 @@ export class GrassField {
       const height = source[o + 4] ?? 1;
       const y = (source[o + 1] ?? 0) + GRASS_TUFT_HEIGHT_MM * 0.45 * height;
       const z = source[o + 2] ?? 0;
-      const radius = GRASS_TUFT_HEIGHT_MM * 0.75 * height + 4;
-      let inside = true;
-      for (let p = 0; p < 6; p++) {
-        const plane = planes[p];
-        if (
-          plane &&
-          plane.normal.x * x + plane.normal.y * y + plane.normal.z * z + plane.constant < -radius
-        ) {
-          inside = false;
-          break;
-        }
-      }
-      if (!inside) continue;
-
-      const keep = grassKeep(Math.hypot(x - ex, y - ey, z - ez));
+      if (!this.#inView(x, y, z, GRASS_TUFT_HEIGHT_MM * 0.75 * height + 4)) continue;
+      const keep = grassKeep(Math.hypot(x - eye.x, y - eye.y, z - eye.z));
       const fade = grassFade(this.#rank[i] ?? 0, keep);
       if (fade <= 0) continue;
-
-      const w = visible * GRASS_FLOATS_PER_TUFT;
-      out[w] = x;
-      out[w + 1] = source[o + 1] ?? 0;
-      out[w + 2] = z;
-      out[w + 3] = source[o + 3] ?? 0;
-      out[w + 4] = height * fade;
-      out[w + 5] = (source[o + 5] ?? 1) * grassWidthBoost(keep);
-      out[w + 6] = source[o + 6] ?? 0;
-      out[w + 7] = source[o + 7] ?? 0;
+      this.#pack(o, visible * GRASS_FLOATS_PER_TUFT, height * fade, grassWidthBoost(keep));
       visible++;
     }
+    this.#show(visible);
+  }
+
+  /** Only the packed tufts go to the GPU, and only when they were packed anew (M7-02c3). */
+  #show(visible: number): void {
     this.#visible = visible;
     this.#geometry.instanceCount = visible;
-    this.#buffer.needsUpdate = true;
+    this.#buffer.clearUpdateRanges();
+    this.#buffer.addUpdateRange(0, visible * GRASS_FLOATS_PER_TUFT);
+    if (visible > 0) this.#buffer.needsUpdate = true;
+  }
+
+  /** Whether a ball of `radius` at (x, y, z) reaches into the camera's view. */
+  #inView(x: number, y: number, z: number, radius: number): boolean {
+    const planes = this.#frustum.planes;
+    for (let p = 0; p < planes.length; p++) {
+      const plane = planes[p];
+      if (!plane) continue;
+      const { normal, constant } = plane;
+      if (normal.x * x + normal.y * y + normal.z * z + constant < -radius) return false;
+    }
+    return true;
+  }
+
+  /** Copies the tuft at `from` of the source to `to` of the instances, at its drawn size. */
+  #pack(from: number, to: number, height: number, widthBoost: number): void {
+    const source = this.#source;
+    const out = this.#instances;
+    out[to] = source[from] ?? 0;
+    out[to + 1] = source[from + 1] ?? 0;
+    out[to + 2] = source[from + 2] ?? 0;
+    out[to + 3] = source[from + 3] ?? 0;
+    out[to + 4] = height;
+    out[to + 5] = (source[from + 5] ?? 1) * widthBoost;
+    out[to + 6] = source[from + 6] ?? 0;
+    out[to + 7] = source[from + 7] ?? 0;
   }
 
   dispose(): void {

@@ -929,9 +929,14 @@ Tér a felfedezésre: a régi kertfolt egy 2 × 2 m-es vegyes erdő közepén ti
     - `SubRegions` a `Pathfinder`-ben: be- és kilépés a régió szélén, a durva cellák közepén, ugrás nélkül;
     - a kijárat a 2 m-es erdő szélén belüli durva cella közepén van;
     - 51-es séma (`v50ToV51`, golden save).
-- [ ] **M7-02c3 Részletességi szintek és átnevezés** · `m7-02c3-forest-levels`
+- [x] **M7-02c3 Részletességi szintek és átnevezés** · `m7-02c3-forest-levels` ([ADR-0103](adr/0103-reszletessegi-szintek-a-nagy-erdoben.md))
   - Felfedezetlen: egyszerű erdő sötét fátyol alatt. Most látott: teljes részlet, fű, élelem, rovarok. Régen látott: vékony fátyol, közepes részlet, fű nélkül. A felületen „kert” helyett mindenhol „erdő” (az időszavakban is), és egy rövid hír bemutatja a régi játékosoknak.
   - Kipróbálás: a felderítők útján részletes lesz az erdő, és ahonnan elmentek, idővel vékony fátyol ül vissza; gyengébb gépen is kb. 60 fps.
+  - **Eredmény** ([ADR-0103](adr/0103-reszletessegi-szintek-a-nagy-erdoben.md)):
+    - a most látott régiókban aljnövényzet és foltokban fű nő, 5 kerti perccel az utolsó hangya után a vékony fátyol visszaül, és a fű eltűnik;
+    - a 2 m-es erdő éle nem látszik, a fátylak egymásba mennek át;
+    - a felületen mindenhol „erdő”, a régi kolóniák egyszeri hírt kapnak róla;
+    - a séma nem változott.
 - [ ] **M7-02d Pásztázás és minitérkép** · `m7-02d-pan-minimap`
   - A kamera egérhúzással, WASD-vel és nyilakkal csúszik az egész erdő fölött; áttekintő minitérkép a sarokban a felfedezett részekkel, a kolóniával és a csapatokkal, kattintásra odaugrik.
   - Kipróbálás: a minitérképen a távoli felderítőre kattintasz, és a kamera odaugrik; WASD-vel visszacsúszol a bolyhoz.

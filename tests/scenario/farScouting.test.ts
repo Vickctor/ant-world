@@ -60,7 +60,7 @@ describe('scouting the 20 m forest (M7-02c2)', () => {
     // A colony that knows the forest a metre round its own: food falls there at full strength.
     const known = new ForestRegions(BIG_FOREST);
     for (let x = -1_750; x <= 1_750; x += 500) {
-      for (let z = -1_750; z <= 1_750; z += 500) known.walk(x, z);
+      for (let z = -1_750; z <= 1_750; z += 500) known.walk(x, z, 0);
     }
     const save = saveOf(run.game);
     const sight = save.world.sight;

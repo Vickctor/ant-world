@@ -22,7 +22,7 @@ export const HU_MISSIONS = {
     guardAphids: 'Őriztesd a levéltetveket 15 percig',
   },
   how: {
-    killCaterpillar: 'Kattints a kertben egy hernyóra, és küldj rá legalább tíz hangyát.',
+    killCaterpillar: 'Kattints az erdőben egy hernyóra, és küldj rá legalább tíz hangyát.',
     killNymph: 'Kattints egy poloskalárvára, és küldj rá legalább tucatnyi hangyát.',
     killBeetle: 'Gyors és kemény páncélú: küldj rá tizenöt-húsz hangyát.',
     killTwo: 'Bármelyik rovar számít, a kettő lehet két külön vadászat is.',
@@ -30,7 +30,7 @@ export const HU_MISSIONS = {
     haulLoads:
       'Küldj osztagot egy élelemre. Minden falat számít, amint egy osztaghangya felveszi; több osztag falatjai összeadódnak.',
     twoSquads: 'Megszakítás nélkül. A szabad hangyáidból alakíts két osztagot (G).',
-    longGuard: 'Megszakítás nélkül. Küldj osztagot egy üres helyre a kertben.',
+    longGuard: 'Megszakítás nélkül. Küldj osztagot egy üres helyre az erdőben.',
     driveLarva: 'A levéltetveken élősködik. Elzavarni kevés hangya is elég, megölni nem kell.',
     driveSpider: 'Naponta egyszer jön. Legalább húsz-harminc hangya kell hozzá.',
     safeVisit:
@@ -49,11 +49,11 @@ export const HU_MISSIONS = {
     some: '{points} elkölthető fejlesztési pontod van: a Fejlesztések lapon adhatod a készülőhöz.',
     none: 'Most nincs elkölthető fejlesztési pontod.',
   },
-  waits: 'Új küldetés kb. {minutes} kerti perc múlva.',
+  waits: 'Új küldetés kb. {minutes} erdei perc múlva.',
   empty: 'Most nincs olyan feladat, amit a kolónia el tudna végezni. Ahogy nő, lesz.',
   swap: 'Másikat kérek',
-  swapHint: 'Kerti óránként egy küldetést cserélhetsz.',
-  swapLater: 'Újabb csere kb. {minutes} kerti perc múlva.',
+  swapHint: 'Erdei óránként egy küldetést cserélhetsz.',
+  swapLater: 'Újabb csere kb. {minutes} erdei perc múlva.',
   refusal: {
     soon: 'Óránként csak egy küldetést cserélhetsz.',
     none: 'Most nincs másik küldetés, amit a kolónia el tudna végezni.',
