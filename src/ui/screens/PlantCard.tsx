@@ -3,6 +3,7 @@ import type { PlantViewModel } from '@application/presenters/PlantPresenter';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
 import { useCallback } from 'react';
 import { NatureFact } from '../components/NatureFact';
+import { SourceLine } from '../components/SourceLine';
 import { useKey } from '../hooks/useKey';
 import { useViewModel } from '../hooks/useViewModel';
 import { formatDecimal, formatInteger } from '../i18n/format';
@@ -38,6 +39,12 @@ export function PlantCard({ card: source, controller }: PlantCardProps) {
       <h2 className={styles.name}>{t('plant.name')}</h2>
       <NatureFact kind="dandelion" kid={card.kid} />
       <p className={styles.about}>{about(card.aphids, card.eggs)}</p>
+      {card.aphids !== null && card.aphids > 0 && (
+        <SourceLine
+          gives={card.eatAphids ? BOTH : SUGAR}
+          note={`${t('plant.gives.honeydew')}${card.eatAphids ? ` ${t('plant.gives.eating')}` : ''}`}
+        />
+      )}
       {card.aphids !== null && (
         <dl className={styles.facts}>
           <Fact name={t('plant.aphids')} value={formatInteger(card.aphids)} />
@@ -53,6 +60,9 @@ export function PlantCard({ card: source, controller }: PlantCardProps) {
     </section>
   );
 }
+
+const SUGAR = ['sugar'] as const;
+const BOTH = ['sugar', 'protein'] as const;
 
 /** What the card says of the plant's aphids. */
 function about(aphids: number | null, eggs: number): string {

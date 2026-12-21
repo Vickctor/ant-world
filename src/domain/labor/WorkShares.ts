@@ -42,9 +42,12 @@ export class WorkShares implements Hashable {
   readonly #scratch = new Int32Array(KINDS);
   #counted = false;
   #version = 0;
+  #eatAphids = false;
 
-  constructor(ratio: ShareTable, crew: ShareTable | null = null) {
+  /** `eatAphids`: the tenders may take aphids home as protein (M5-02h, ADR-0102). */
+  constructor(ratio: ShareTable, crew: ShareTable | null = null, eatAphids = false) {
     this.set(ratio);
+    this.#eatAphids = eatAphids;
     if (crew) {
       if (!isCrewTable(crew)) throw new RangeError('Assigned workers must be whole numbers');
       read(crew, this.#crew);
@@ -56,6 +59,19 @@ export class WorkShares implements Hashable {
   /** Grows with every change. */
   get version(): number {
     return this.#version;
+  }
+
+  /** Whether the tenders may take some of their aphids home as protein (M5-02h, ADR-0102). */
+  get eatAphids(): boolean {
+    return this.#eatAphids;
+  }
+
+  /** The player lets the tenders eat aphids, or not; false when nothing changes. */
+  setEatAphids(on: boolean): boolean {
+    if (on === this.#eatAphids) return false;
+    this.#eatAphids = on;
+    this.#version++;
+    return true;
   }
 
   /** Kind `k`'s workers (its index in `SHARE_KINDS`); its ratio while they are not counted. */
@@ -149,6 +165,8 @@ export class WorkShares implements Hashable {
     for (let k = 0; k < KINDS; k++) {
       if (this.#hashes(k)) hasher.uint32(this.#counted ? (this.#crew[k] ?? 0) : 0);
     }
+    // Off, it hashes as before there was a choice.
+    if (this.#eatAphids) hasher.bool(true);
   }
 
   /** A colony without guards hashes as before there were any (MS-10). */

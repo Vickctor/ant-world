@@ -33,6 +33,7 @@ import { AntCard } from './screens/AntCard';
 import { ActionsSheet } from './screens/actions/ActionsSheet';
 import type { ActionsProps } from './screens/actions/actionsProps';
 import { EventColumn } from './screens/actions/EventColumn';
+import { BuildingsSheet } from './screens/buildings/BuildingsSheet';
 import { CatchUpNotice } from './screens/CatchUpNotice';
 import { ChamberCard, type ChamberCardProps } from './screens/ChamberCard';
 import {
@@ -172,7 +173,7 @@ function PickedCards({ app }: { readonly app: AppProps }) {
 
 /** Root of the game UI: the 3D garden fills the background, the HUD sits on top. */
 export function App(props: AppProps) {
-  const { view, antCard, directives, upgrades, newGame, saves, scene, catchUp, journal } = props;
+  const { view, antCard, newGame, saves, scene, catchUp, journal } = props;
   const [asking, setAsking] = useState(false);
   const [savesOpen, setSavesOpen] = useState(false);
   const [book, setBook] = useState<BookState>(BOOK_CLOSED);
@@ -195,9 +196,7 @@ export function App(props: AppProps) {
       <PickedCards app={props} />
       {catchUp && <CatchUpNotice catchUp={catchUp} />}
       <div className={styles.dock}>
-        {directives && <ColonyPanel {...directives} />}
-        {upgrades && <UpgradesSheet upgrades={upgrades} />}
-        {props.squads && <ActionsSheet {...props.squads} />}
+        <WorkSheets app={props} />
         {journal && (
           <FieldJournal
             book={book}
@@ -236,6 +235,21 @@ export function App(props: AppProps) {
         />
       )}
     </main>
+  );
+}
+
+/** The sheets of the colony's work: the split, the upgrades, the buildings, the actions. */
+function WorkSheets({ app }: { app: AppProps }) {
+  const { directives, upgrades } = app;
+  return (
+    <>
+      {directives && <ColonyPanel {...directives} />}
+      {upgrades && <UpgradesSheet upgrades={upgrades} />}
+      {(directives?.dig || upgrades) && (
+        <BuildingsSheet dig={directives?.dig} directives={directives?.panel} upgrades={upgrades} />
+      )}
+      {app.squads && <ActionsSheet {...app.squads} />}
+    </>
   );
 }
 

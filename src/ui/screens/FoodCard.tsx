@@ -2,6 +2,7 @@ import type { FoodController } from '@application/controllers/FoodController';
 import type { FoodAmount, FoodViewModel } from '@application/presenters/FoodPresenter';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
 import { useCallback } from 'react';
+import { SourceLine } from '../components/SourceLine';
 import { useKey } from '../hooks/useKey';
 import { useViewModel } from '../hooks/useViewModel';
 import { formatDecimal, formatInteger, formatPrecise, formatShare } from '../i18n/format';
@@ -44,6 +45,7 @@ export function FoodCard({ card: source, controller, onFetch }: FoodCardProps) {
       </button>
       <h2 className={styles.name}>{t(`nature.food.name.${kind}`)}</h2>
       <p className={styles.about}>{t(`nature.food.${kid ? 'kid' : 'about'}.${kind}`)}</p>
+      <SourceLine gives={amounts.filter((a) => a.wholeMg > 0).map((a) => a.nutrient)} />
       <dl className={styles.facts}>
         {amounts.map((amount) => (
           <Amount key={amount.nutrient} amount={amount} />

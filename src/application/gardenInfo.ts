@@ -152,6 +152,8 @@ export interface DirectivesInfo {
   readonly shift: ShiftInfo | null;
   /** A meter is urgent, and the reserve is out for this work (M2-07f); null otherwise. */
   readonly help: HelpKind | null;
+  /** The tenders may take aphids home as protein (M5-02h, ADR-0102). */
+  readonly eatAphids: boolean;
 }
 
 /** One of the player's marks on the garden (M1-08): a circle (mm). */

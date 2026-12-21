@@ -129,7 +129,7 @@ function restoreProgress(saved: SaveGame['progress']) {
 function restoreDirectives(saved: SaveGame['directives']) {
   if (!saved) return { shares: null, temporary: null, squads: null, trails: null };
   return {
-    shares: new WorkShares(saved.workShares, saved.crew),
+    shares: new WorkShares(saved.workShares, saved.crew, saved.eatAphids),
     temporary: new TemporaryDirectives(
       saved.shift,
       saved.alarm,

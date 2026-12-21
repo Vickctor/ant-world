@@ -49,6 +49,7 @@ import { V47_TO_V48 } from './v47ToV48';
 import { V48_TO_V49 } from './v48ToV49';
 import { V49_TO_V50 } from './v49ToV50';
 import { V50_TO_V51 } from './v50ToV51';
+import { V51_TO_V52 } from './v51ToV52';
 
 /**
  * Every migration, oldest first.
@@ -109,4 +110,5 @@ export const MIGRATIONS: readonly Migration[] = [
   V48_TO_V49,
   V49_TO_V50,
   V50_TO_V51,
+  V51_TO_V52,
 ];

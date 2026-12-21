@@ -34,6 +34,7 @@ import type { SavedDirectives, SavedTime, SavedVoxelGrid, SaveGame } from './Sav
 import type { SystemTiming } from './SystemScheduler';
 import {
   finite,
+  flag,
   list,
   nonNegative,
   oneOf,
@@ -120,6 +121,7 @@ function parseDirectives(raw: unknown): SavedDirectives | null {
     hurt: parseHurt(directives.hurt),
     trails: parseTrails(directives.trails),
     guard: parseGuard(directives.guard),
+    eatAphids: flag(directives.eatAphids, 'directives.eatAphids'),
   };
 }
 
