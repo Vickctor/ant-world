@@ -31,4 +31,21 @@ describe('BigForest (M7-02c)', () => {
     // Smooth: neighbouring points 10 cm apart differ by a few mm at most.
     expect(Math.abs(forest.heightAt(5_000, 4_000) - forest.heightAt(5_100, 4_000))).toBeLessThan(5);
   });
+
+  it('mixes four kinds of big trees, and stands where it stood before they came (M7-03a)', () => {
+    const { trees, saplings, logs } = new BigForest(BIG_FOREST).layout;
+    expect(new Set(trees.map((t) => t.species))).toEqual(
+      new Set(['pine', 'oak', 'beech', 'birch']),
+    );
+    const places = [trees[0], trees.at(-1), saplings[0], logs[0]].map((t) => [
+      Math.round(t?.x ?? 0),
+      Math.round(t?.z ?? 0),
+    ]);
+    expect(places).toEqual([
+      [-6994, 2258],
+      [-7336, 2881],
+      [6364, 4766],
+      [-9328, 8202],
+    ]);
+  });
 });

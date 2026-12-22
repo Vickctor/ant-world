@@ -3,7 +3,7 @@ export const CONTRACT = {
   lodCount: 3,
   material: 'palette',
   groundToleranceMm: 0.01,
-  sizeRangeMm: [0.2, 120] as const,
+  sizeRangeMm: [0.2, 900] as const,
   identityTolerance: 1e-6,
   paletteSizePx: 128,
   /** Rigged models (docs/ASSETS.md "A hangya"). */

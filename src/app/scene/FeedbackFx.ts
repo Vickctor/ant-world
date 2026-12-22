@@ -51,6 +51,11 @@ export class FeedbackFx {
     this.#milking = new Int32Array(Math.max(1, capacity));
   }
 
+  /** Whether the player asked for less motion. */
+  get calm(): boolean {
+    return this.#feed.calm;
+  }
+
   /** `eye`: the camera's place in the scene (mm). */
   update(dtSeconds: number, snapshot: RenderSnapshot, eye: ArrayLike<number> | null): void {
     if (this.#feed.calm) {

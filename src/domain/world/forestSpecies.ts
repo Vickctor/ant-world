@@ -13,6 +13,13 @@ export type SaplingSpecies = (typeof SAPLING_SPECIES)[number];
 export const TRUNK_SPECIES = ['pine', 'oak'] as const;
 export type TrunkSpecies = (typeof TRUNK_SPECIES)[number];
 
+/**
+ * The 20 m forest's big trees (M7-03a, ADR-0108). Beech and birch are only another look: resin
+ * and acorns come from the 2 m forest's pines and oaks.
+ */
+export const BIG_TREE_SPECIES = [...TRUNK_SPECIES, 'beech', 'birch'] as const;
+export type BigTreeSpecies = (typeof BIG_TREE_SPECIES)[number];
+
 /** A clump of the undergrowth: wild flowers, or wild strawberries. */
 export type ClumpSpecies = 'flowers' | 'strawberry';
 
@@ -55,6 +62,7 @@ export type FruitKind = (typeof FRUIT_KINDS)[number];
 const BUSH_SALT = 0x6b75_7368;
 const SAPLING_SALT = 0x7361_706c;
 const CLUMP_SALT = 0x636c_756d;
+const BIG_TREE_SALT = 0x7472_6565;
 
 /**
  * A thing's species, from its own seed and a salt of its own: the layout draws nothing more
@@ -82,6 +90,13 @@ export function bushSpecies(seed: number, blueprint: ForestSpeciesBlueprint): Bu
 
 export function saplingSpecies(seed: number, blueprint: ForestSpeciesBlueprint): SaplingSpecies {
   return speciesBy(seed, SAPLING_SALT, SAPLING_SPECIES, blueprint.saplings);
+}
+
+export function bigTreeSpecies(
+  seed: number,
+  weights: Readonly<Record<BigTreeSpecies, number>>,
+): BigTreeSpecies {
+  return speciesBy(seed, BIG_TREE_SALT, BIG_TREE_SPECIES, weights);
 }
 
 export function clumpSpecies(seed: number, blueprint: ForestSpeciesBlueprint): ClumpSpecies {

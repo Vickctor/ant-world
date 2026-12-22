@@ -16,7 +16,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 
 ## Hol tartunk
 
-**82 lépés kész a 116-ból, 34 van hátra az MVP-ig.** A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
+**97 lépés kész a 127-ből, 30 van hátra az MVP-ig.** A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
 
 | Mérföldkő | Kész | Hátra | Állapot |
 | --- | --- | --- | --- |
@@ -26,9 +26,9 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 | [M3 Ásó kolónia](#m3--ásó-kolónia) | 9 | 0 | kész |
 | [MS Stratégia](#ms--stratégia) | 16 | 0 | lezárva; a többi lépése az M5–M11-be került |
 | [M4 Évszakok és alapítás](#m4--évszakok-és-alapítás) | 4 | 0 | lezárva; a többi lépése az M10–M11-be került |
-| [M5 Élő kert](#m5--élő-kert) | 10 | 2 | az M5-05 az M7-02d után, az M5-03 az M7-05 után ([ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md)) |
+| [M5 Élő kert](#m5--élő-kert) | 12 | 1 | az M5-03 az M7-05 után ([ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md)) |
 | [M6 A nászrepülés](#m6--a-nászrepülés) | 0 | 2 | |
-| [M7 Nagyobb világ](#m7--nagyobb-világ) | 7 | 11 | **folyamatban**, az M5-03 előtt |
+| [M7 Nagyobb világ](#m7--nagyobb-világ) | 11 | 7 | **folyamatban**, az M5-03 előtt |
 | [M8 Építkezés](#m8--építkezés) | 0 | 4 | |
 | [M9 Hangya-mód](#m9--hangya-mód) | 0 | 1 | |
 | [M10 Mélység](#m10--mélység) | 0 | 9 | |
@@ -42,7 +42,7 @@ A tulajdonos döntése (2026-12-17, [ADR-0083](adr/0083-hullamok-elobb-latvany-e
 | --- | --- | --- |
 | M5 Élő kert | M5-01 – M5-05 | zene, kerti és eseményhangok, mikroanimációk, hadiköd, harmat, fejlesztési fa szintekkel, nagy események a kert-mesélővel |
 | M6 A nászrepülés | M6-01, M6-02 | szárnyasok nevelése, nyári nászrepülés csillagokkal: a játék célja |
-| M7 Nagyobb világ | M7-01 – M7-08 (az M7-02 hat részben) | a nagy erdő (mérés, 20 × 20 m, részletességi szintek, pásztázás, modellek, élet, láthatóság; az M5-03 előtt, [ADR-0088](adr/0088-nagy-erdo.md), [ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md)), hálószövő pók, erdőrészek |
+| M7 Nagyobb világ | M7-01 – M7-08 (az M7-02 hat, az M7-03 három részben) | a nagy erdő (mérés, 20 × 20 m, részletességi szintek, pásztázás, modellek, élet, láthatóság; az M5-03 előtt, [ADR-0088](adr/0088-nagy-erdo.md), [ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md)), hálószövő pók, erdőrészek |
 | M8 Építkezés | M8-01 – M8-04 | nagy dolgozók, fedett út, sánc és raktár, második bejárat |
 | M9 Hangya-mód | M9-01 | egy hangya irányítása |
 | M10 Mélység | M10-01 – M10-10 (az M10-06 nélkül) | tetűtojások a fészekben, téli tennivalók, penész és karantén, csapatvezetők, tetűfarmok, küldetések, a királynő elvesztése, kezdés a dátum szerint, Hangyaév |
@@ -967,9 +967,16 @@ Tér a felfedezésre: a régi kertfolt egy 2 × 2 m-es vegyes erdő közepén ti
     - a kamera az egész 20 m-es erdő fölött mozog, egérrel, WASD-vel és a nyilakkal;
     - bal alul összecsukható minitérkép: felfedezett részek, bejárat, kint járó hangyák, élelem, rovarok, pók, osztagok, őrhelyek és a kamera helye; kattintásra a kamera odasiklik;
     - a séma nem változott; a nagy erdőben a talajra adott parancsok egy későbbi lépésre maradnak.
-- [ ] **M7-03 Erdei modellek I** · `m7-03-forest-models`
-  - Blender-receptek: nagy törzsek gyökérzettel, kis fák és csemeték, bokrok, rönkök, avar és tobozok a fák tövében. A szél mozgatja a lombot.
-  - Kipróbálás: a helyettesítők helyén a végleges modellek állnak, és a mérés keretben marad.
+- [x] **M7-03a Nagy fák és aljzat** · `m7-03a-big-trees` ([ADR-0108](adr/0108-erdei-modellek.md))
+  - Erdeifenyő, tölgy, bükk és nyír barázdált kéreggel, mohás gyökerekkel; a törzs kinyúlik a képből, a lomb mozgó árnyéka a talajon látszik.
+  - Fajonkénti avar és tobozok, korhadó rönkök, tuskók, letört ágak. A helyek nem változnak.
+  - Kipróbálás: nagyíts rá egy nagy fa tövére, aztán ki az egész erdőre.
+- [ ] **M7-03b Bokrok és kis fák** · `m7-03b-bushes`
+  - Mind a kilenc faj saját, felismerhető modellt kap: málna, szeder, áfonya, mogyoró, kökény; fenyő-, tölgy-, vadalma- és vadkörtecsemete.
+  - Kipróbálás: a fajok a kártyájuk nélkül is felismerhetők, és a mérés keretben marad.
+- [ ] **M7-03c Évszakok, szél és áttetszőség** · `m7-03c-forest-seasons`
+  - Őszi színek és lombhullás, télen csupasz ágak, tavasszal új levél; a fenyő zöld marad. A szél az időjárás szerint mozgatja a lombot, a „Kevesebb mozgás” megállítja. Ami eltakarja a nézett helyet, áttetszővé válik.
+  - Kipróbálás: a debug panelen végigléptetve az évszakokat változik az erdő.
 - [ ] **M7-04 Erdei modellek II és élet** · `m7-04-forest-life`
   - Virágok, gombák, páfrányok, moha; mozgó dísz-állatok (lepkék, katicák, csigák), fényfoltok és porszemek a napfényben. Finom területhatások: a járás sebessége, a talaj, az élelem és a rovarok fajtái erdőrészenként.
   - Kipróbálás: a páfrányos részen lassabban járnak a hangyák, és lepkék szállnak a virágok fölött.

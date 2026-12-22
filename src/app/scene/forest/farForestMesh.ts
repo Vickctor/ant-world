@@ -4,9 +4,9 @@ import { DETAIL_PAST, DETAIL_UNSEEN, type DetailLevel } from '@domain/world/Fore
 import type { PropMesh } from '@view3d/garden/GardenPropsView';
 import type { TerrainMesh } from '@view3d/garden/TerrainView';
 import { addBush, addSapling } from './forestPlants';
-import { addLog, addTrunk, OAK_BARK } from './forestShapes';
 import { addStone, type PropGround } from './groundProps';
 import { PropMeshBuilder } from './propMesh';
+import { drawLandmarks } from './standInWood';
 
 /** Which level a ground point is drawn with, and how wide its levels' patches are (mm). */
 export interface DetailLevels {
@@ -69,32 +69,6 @@ export function farPropGround(forest: BigForest): PropGround {
     entranceMm: [0, 0],
     heightAt: (x, z) => forest.heightAt(x, z),
   };
-}
-
-/** The big trees and logs as one mesh, seen from afar at every level (M7-02c3). */
-export function buildLandmarks(forest: BigForest): PropMesh {
-  const mesh = new PropMeshBuilder();
-  drawLandmarks(forest, farPropGround(forest), () => mesh);
-  return mesh.build();
-}
-
-/** Draws each big tree and log into the mesh `into` gives for its place. */
-function drawLandmarks(
-  forest: BigForest,
-  ground: PropGround,
-  into: (x: number, z: number) => PropMeshBuilder | null,
-): void {
-  const { layout } = forest;
-  for (const tree of layout.trees) {
-    const mesh = into(tree.x, tree.z);
-    const foot = { x: tree.x, z: tree.z, radius: tree.radiusMm };
-    const bark = tree.species === 'oak' ? OAK_BARK : undefined;
-    if (mesh) addTrunk(mesh, ground, foot, new SeededRng(tree.seed), bark);
-  }
-  for (const log of layout.logs) {
-    const mesh = into(log.x, log.z);
-    if (mesh) addLog(mesh, ground, log);
-  }
 }
 
 /** What a region shows once an ant has been there. */

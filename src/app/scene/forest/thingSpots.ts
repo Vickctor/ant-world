@@ -5,6 +5,7 @@ import { type ForestLayout, logCircles, saplingTrunkMm } from '@domain/world/For
 import type { BushSpecies, SaplingSpecies, TrunkSpecies } from '@domain/world/forestSpecies';
 import type { GardenGround } from '@domain/world/GardenGround';
 import { UPRIGHT_FLOATS } from '@view3d/picking/uprightPick';
+import { TRUNK_TOP_MM } from './models/woodCopies';
 
 /** The forest's things as cylinders a click finds (M5-02e), and what each one is. */
 export interface ThingSpots {
@@ -15,8 +16,8 @@ export interface ThingSpots {
 
 /** A cylinder reaches this far under the ground, so a click at a thing's foot finds it (mm). */
 const FOOT_MM = 20;
-/** The big trunks rise out of the picture (forestShapes.ts). */
-const TRUNK_MM = 1_800;
+/** The big trunks rise out of the picture. */
+const TRUNK_MM = TRUNK_TOP_MM;
 
 /**
  * A dandelion's flower stalk as a click finds it: round its foot wide enough for the stalk's lean
@@ -42,7 +43,7 @@ const BUSH_THING = {
 } as const satisfies Record<BushSpecies, ThingKind>;
 
 /**
- * Where the forest's things are, as the stand-ins draw them (forestMesh.ts, M7-02): a trunk,
+ * Where the forest's things are, as they are drawn (forestMesh.ts, models/, M7-02): a trunk,
  * a sapling's stem and crown, a log as a row of short cylinders, the low things as discs. The
  * clearing's stones, fallen leaves and the midden too. The dandelions have a card of their own.
  */

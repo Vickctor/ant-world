@@ -101,7 +101,7 @@ describe('validatePropDocument', () => {
     const array = primitive?.getAttribute('POSITION')?.getArray();
     if (array) for (let i = 0; i < array.length; i++) array[i] = (array[i] ?? 0) * 1000;
     expect(validatePropDocument(document, 'food', ITEMS)).toContain(
-      'seed_LOD0: 2000.00 mm széles; 1 egység = 1 mm, 0.2–120 mm várható',
+      'seed_LOD0: 2000.00 mm széles; 1 egység = 1 mm, 0.2–900 mm várható',
     );
   });
 

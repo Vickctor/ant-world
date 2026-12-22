@@ -11,6 +11,8 @@ export const BIG_FOREST = {
   coarseCellMm: 100,
   layoutSeed: 0x20f0e5,
   perM2: { trees: 0.12, saplings: 3, logs: 1.2, bushes: 4, stones: 4 },
+  /** A mixed wood: pines and oaks the most, beeches and birches among them (M7-03a). */
+  treeSpecies: { pine: 3.5, oak: 2.5, beech: 2, birch: 2 },
   /**
    * The rolling ground: a few cm of low hills and hollows, wavelengths of 1.5–6 m, rising
    * from the 2 m forest's flat edge over `rampMm`.

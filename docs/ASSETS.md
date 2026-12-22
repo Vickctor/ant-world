@@ -142,7 +142,7 @@ A **kellékekre** (csontváz nélküli modellek) ezen felül:
 | Tétel | Szabály |
 | --- | --- |
 | Origó | A legalsó pont y = 0 (0,01 mm-es tűréssel), vízszintesen a forma közepe |
-| Méret | A leghosszabb él 0,2–120 mm |
+| Méret | A leghosszabb él 0,2–900 mm (a felső határ a nagy fák törzse miatt, [ADR-0108](adr/0108-erdei-modellek.md)) |
 | Részletességi szintek | A LOD1 kevesebb háromszög, mint a LOD0, a LOD2 kevesebb, mint a LOD1; a háromszögszám a recept keretén belül marad, és egyezik a manifesttel |
 | Animáció, kép | Nincs |
 | Helyettesítő | A recept adja a formát (`box` vagy `ellipsoid`) és a színt (egy palettacella); a méret a LOD0 befoglaló doboza |
@@ -216,6 +216,7 @@ root
 - **Ritka zsákmány (M5-05b, `prey_carabus.py`, `prey_grub.py`, `prey_elater.py`, `prey_rare.py`):** az aranyos futrinka és a pattanóbogár a hangya csontvázán, a szarvasbogár lárvája a hernyóén; a `prey_rare.py` az elejtett példányokat és a csillogó kitint adja ([ADR-0107](adr/0107-ritka-zsakmany-es-harmadik-szint.md)). A paletta élőlény-sorai beteltek, a pattanóbogár ezért a kis futóbogár sorára festett, a játékban saját színt kap.
 - **Földgolyó, hulladék, penészfolt:** csontváz nélküli kellékek a közös `props.glb` fájlban.
 - **Ételek** (a `props.py` kellékei között): mézharmatcsepp, elhullott légy, magvak (három ibolyamag elaioszómával), kekszmorzsa, almaszelet (az M1-05-ben); később tücsök, gyümölcsdarab, süteménydarab. A méretváltozatok a modell nagyítása (0,75 / 1 / 1,3), a romlott darab az anyag sötétebb másolata ([ADR-0023](adr/0023-veletlen-elelem-es-a-kert-ideje.md)). A fogyást a nézet csökkenő mérettel mutatja: a maradék térfogat köbgyöke, legfeljebb az eredeti 30%-áig (M1-06).
+- **Erdei fa és aljzat (M7-03a, `forest_trees.py`, `forest_deadwood.py`, `forest_litter.py`):** négy törzs gyökérzettel (100 mm sugár, 800 mm magas, kb. 2700 / 690 / 130 háromszög), két rönk, tuskó, két ág, négyféle avar és a fenyőtoboz, a közös `meshgen/wood.py` eszközeivel. A játék a talajra süti őket, és a törzs felső részét 1,8 m-ig nyújtja ([ADR-0108](adr/0108-erdei-modellek.md)). Színeik a paletta 2., 3. és 5. sorában vannak; a 6. sor az M7-03b lombjaié.
 - **Levéltetű:** kis, csontváz nélküli kellék (`garden_props.py`, `aphid`), a növényszár ülőhelyeire egy hálóba sütve (M1-07). Az enyhe csúcsárnyalós mozgás később jön.
 - **Tetem:** a hangya saját modellje a `dead` klippel, külön modell nélkül; a klip a dolgozó és a királynő modelljében is megvan (M2-03). A tetem egyelőre az élő hangya színeit viseli; a fakóbb (deszaturált) palettasor a fajok palettasoraival együtt készül el.
 

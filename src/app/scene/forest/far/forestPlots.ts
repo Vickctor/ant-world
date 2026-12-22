@@ -1,11 +1,11 @@
 import type { SeededRng } from '@domain/core/SeededRng';
-import type { BigForest } from '@domain/world/BigForest';
-import type { ForestSpot, ForestTrunk } from '@domain/world/ForestLayout';
+import type { BigForest, BigTree } from '@domain/world/BigForest';
+import type { ForestSpot } from '@domain/world/ForestLayout';
 import type { Understorey } from '../farForestMesh';
 
 /** What stands in one of the 20 m forest's 50 cm regions. */
 export interface ForestPlot extends Understorey {
-  readonly trees: readonly ForestTrunk[];
+  readonly trees: readonly BigTree[];
 }
 
 const EMPTY: ForestPlot = { trees: [], saplings: [], bushes: [], stones: [] };
@@ -14,6 +14,8 @@ const EMPTY: ForestPlot = { trees: [], saplings: [], bushes: [], stones: [] };
 export class ForestPlots {
   readonly side: number;
   readonly regionMm: number;
+  /** Every big tree of the forest. */
+  readonly trees: readonly BigTree[];
   readonly #halfMm: number;
   readonly #plots = new Map<number, { [K in keyof ForestPlot]: ForestPlot[K][number][] }>();
 
@@ -21,6 +23,7 @@ export class ForestPlots {
     this.regionMm = forest.blueprint.regionMm;
     this.#halfMm = forest.halfMm;
     this.side = Math.round(forest.blueprint.sizeMm / this.regionMm);
+    this.trees = forest.layout.trees;
     const { trees, saplings, bushes, stones } = forest.layout;
     for (const tree of trees) this.#plotOf(tree).trees.push(tree);
     for (const sapling of saplings) this.#plotOf(sapling).saplings.push(sapling);

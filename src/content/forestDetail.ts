@@ -7,7 +7,31 @@ export const FOREST_DETAIL = {
   /** The share of the flower clumps that are wild strawberries (`FOREST.forest.species`). */
   strawberryShare: 0.3,
   /** Leaves at a big tree's foot, per mm of its radius, out to this many radii. */
-  litter: { perTrunkMm: 2, radii: 4 },
+  litter: {
+    perTrunkMm: 2,
+    radii: 4,
+    /** A model of the litter is this many leaves (M7-03a, assets-src/recipes/forest_litter.py). */
+    leavesPerModel: 3,
+    conesPerTrunkMm: 0.12,
+    /** Under a sapling: its leaves, and how far they lie (mm). */
+    perSapling: 30,
+    saplingMm: 75,
+    /** A stray leaf comes from the nearest big tree within this (mm), else from any. */
+    crownMm: 1_500,
+    /** Stray leaves in the 2 m forest, per square metre. */
+    strayPerM2: 40,
+  },
+  /** Fallen branches (M7-03a): lying about per square metre, and round each big tree. */
+  branches: { perM2: 2, perTree: 5 },
+  /** This share of the logs still lies by the stump it broke from. */
+  stumpShare: 0.45,
+  /**
+   * The big trees and logs of a chunk are drawn in full within `nearMm` of the camera, plainer
+   * out to `midMm`, plainest beyond; a level is kept until `keep` times its distance.
+   */
+  wood: { nearMm: 2_400, midMm: 5_500, keep: 1.12 },
+  /** The light under the trees (M7-03a): a crown reaches this many trunk radii. */
+  canopy: { crownRadii: 9, shade: 0.5 },
   grass: {
     /** Grass grows where two waves over the ground (−1.5 … 1.5) rise above this. */
     from: 0.45,

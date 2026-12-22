@@ -35,7 +35,7 @@ import { type TerrainMesh, TerrainView } from '@view3d/garden/TerrainView';
 import { TrailView } from '@view3d/garden/TrailView';
 import { buildTerrainMesh, buildTerrainSkirt, rewriteTerrain } from '@view3d/garden/terrainMesh';
 import { WeatherView } from '@view3d/garden/WeatherView';
-import { GardenVeil } from '@view3d/gfx/GardenVeil';
+import { GardenVeil, type GroundVeil } from '@view3d/gfx/GardenVeil';
 import { SeasonLook } from '@view3d/gfx/SeasonLook';
 import type { Camera, PerspectiveCamera } from '@view3d/gfx/three';
 import { Group } from '@view3d/gfx/three';
@@ -43,7 +43,7 @@ import { GroundPicker } from '@view3d/picking/GroundPicker';
 import { Backdrop } from '@view3d/scene/Backdrop';
 import type { Rgb } from '@view3d/scene/daylight';
 import type { MutableSeasonKey } from '@view3d/scene/seasonLook';
-import { type ForestViews, forestViews } from './forest/outerForest';
+import { ForestLayer } from './forest/ForestLayer';
 import { gardenDecor } from './gardenDecor';
 import { placeGrassTufts } from './grassPlacement';
 import { MOUND_GRASS, MOUND_SAME, MoundMirror } from './MoundMirror';
@@ -143,7 +143,7 @@ export class GardenLayer {
   readonly #backdrop: Backdrop;
   #grass: GrassField | null;
   /** The forest round the clearing (M7-02, ADR-0088), and the 20 m one (M7-02c3). */
-  readonly #forest: ForestViews;
+  readonly #forest: ForestLayer;
   readonly #ground: GardenGround;
   readonly #grassLevel: GrassLevel;
   readonly #mound: MoundMirror;
@@ -161,17 +161,17 @@ export class GardenLayer {
     this.#mound = new MoundMirror(ground, LABOR_BALANCE.dig.mound.recentPellets);
     const heightAt = (x: number, z: number) => ground.heightAt(x, z);
     this.#groundMesh = buildTerrainMesh(ground);
-    const forest = forestViews(ground, options.grass, this.#look);
+    const forest = new ForestLayer(ground, loader, options.grass, this.#look);
     this.#forest = forest;
-    const outerVeil = forest.far?.veil ?? null;
+    const outerVeil = forest.veil;
     this.#veil = new GardenVeil(blueprint.sizeMm / 2, SIGHT_BALANCE.cellMm, outerVeil);
     this.#terrain = new TerrainView(
       this.#groundMesh,
-      forest.far?.floor ?? buildTerrainSkirt(ground, SKIRT_HALF_MM, options.haze),
+      forest.floor ?? buildTerrainSkirt(ground, SKIRT_HALF_MM, options.haze),
       groundWetArea(blueprint.sizeMm),
-      this.#veil,
+      forest.shaded(this.#veil),
       this.#look,
-      outerVeil,
+      outerVeil && forest.shaded(outerVeil),
     );
     // The rain falls round the clearing, as thick as over the old patch (M7-02).
     this.#weather = new WeatherView((blueprint.forest?.patchMm ?? blueprint.sizeMm) / 2);
@@ -201,7 +201,7 @@ export class GardenLayer {
       // As many more as the circle is longer: the hedge keeps its real size.
       repeats: Math.round((BACKDROP_REPEATS * backdropMm) / BACKDROP_RADIUS_MM),
     });
-    this.#grass = buildGrass(ground, options.grass, this.#veil, this.#look);
+    this.#grass = buildGrass(ground, options.grass, forest.shaded(this.#veil), this.#look);
     this.#assemble(ants);
   }
 
@@ -209,7 +209,7 @@ export class GardenLayer {
   sync(sources: GardenSources): void {
     const sight = sources.sight?.() ?? null;
     this.#veil.sync(sight);
-    this.#forest.far?.sync(sight);
+    this.#forest.sync(sight);
     this.#food.sync(sources.food());
     const aphids = sources.aphids();
     this.#aphids.sync(aphids);
@@ -238,7 +238,8 @@ export class GardenLayer {
     if (change !== MOUND_GRASS || !this.#grass) return;
     this.object.remove(this.#grass.object);
     this.#grass.dispose();
-    this.#grass = buildGrass(this.#ground, this.#grassLevel, this.#veil, this.#look);
+    const veil = this.#forest.shaded(this.#veil);
+    this.#grass = buildGrass(this.#ground, this.#grassLevel, veil, this.#look);
     if (this.#grass) this.object.add(this.#grass.object);
   }
 
@@ -260,7 +261,7 @@ export class GardenLayer {
   setClimate(weather: WeatherKind | null, dew: number, moisture: MoistureInfo | null): void {
     this.#weather.setWeather(weather);
     this.#grass?.setDew(dew);
-    this.#forest.far?.grass?.setDew(dew);
+    this.#forest.setDew(dew);
     if (moisture) this.#terrain.setMoisture(moisture.surface, moisture.version);
   }
 
@@ -271,15 +272,16 @@ export class GardenLayer {
 
   setBackdrop(brightness: number): void {
     this.#backdrop.setBrightness(brightness);
+    this.#forest.setDaylight(brightness);
   }
 
-  /** Once per frame while the garden is in sight: the rain and the wind in the grass. */
-  update(dt: number, camera: PerspectiveCamera): void {
+  /** Once per frame while the garden is in sight: the rain, the wind in the grass and leaves. */
+  update(dt: number, camera: PerspectiveCamera, calm = false): void {
     this.#weather.update(dt);
     this.#windSeconds += dt;
     this.#grass?.setTime(this.#windSeconds);
     this.#grass?.update(camera);
-    this.#forest.far?.update(dt, camera, this.#windSeconds);
+    this.#forest.update(dt, camera, this.#windSeconds, calm);
   }
 
   /** The ground under (ndcX, ndcY) as [x, z] mm into `out`; false off the garden. */
@@ -319,8 +321,7 @@ export class GardenLayer {
     this.#weather.dispose();
     this.#backdrop.dispose();
     this.#grass?.dispose();
-    this.#forest.near?.dispose();
-    this.#forest.far?.dispose();
+    this.#forest.dispose();
     this.#mound.dispose();
     this.#veil.dispose();
     this.#look.dispose();
@@ -345,11 +346,9 @@ export class GardenLayer {
       this.#backdrop.object,
       ants.object,
       this.#weather.object,
+      this.#forest.object,
     );
     if (this.#grass) this.object.add(this.#grass.object);
-    const { near, far } = this.#forest;
-    if (near) this.object.add(near.object);
-    if (far) this.object.add(far.object);
   }
 }
 
@@ -374,7 +373,7 @@ function entrancePlug(ground: GardenGround): SoilPlug {
 function buildGrass(
   ground: GardenGround,
   level: GrassLevel,
-  veil: GardenVeil,
+  veil: GroundVeil,
   look: SeasonLook,
 ): GrassField | null {
   const density = GRASS_DENSITY_PER_DM2[level];

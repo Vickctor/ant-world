@@ -6,26 +6,40 @@ import { GardenPropsView, type PropMesh } from '@view3d/garden/GardenPropsView';
 import type { GrassField } from '@view3d/garden/GrassField';
 import type { GrassLevel } from '@view3d/garden/grassLod';
 import type { TerrainMesh } from '@view3d/garden/TerrainView';
+import type { CanopyShade } from '@view3d/gfx/CanopyShade';
 import { ForestVeil, type ForestVeilField } from '@view3d/gfx/ForestVeil';
 import { createPropMaterial } from '@view3d/gfx/materials/PropMaterial';
 import type { SeasonLook } from '@view3d/gfx/SeasonLook';
-import { Group, type PerspectiveCamera } from '@view3d/gfx/three';
-import { buildFarGround, buildLandmarks, drawUnderstorey, farPropGround } from '../farForestMesh';
+import { Group, type Material, Mesh, type PerspectiveCamera } from '@view3d/gfx/three';
+import { buildFarGround, drawUnderstorey, farPropGround } from '../farForestMesh';
 import type { PropGround } from '../groundProps';
+import { bakeModels } from '../models/bakeModels';
+import { FarWoodView } from '../models/FarWoodView';
+import type { ForestModels } from '../models/ForestModels';
 import { PropMeshBuilder } from '../propMesh';
 import { FarGrass } from './FarGrass';
 import { type InnerRegions, veilField } from './farVeil';
 import { ForestPlots } from './forestPlots';
-import { buildUndergrowth } from './undergrowth';
+import { buildUndergrowth, regionLitter } from './undergrowth';
 
 /** Regions along a side of a chunk, drawn (and built again) as one mesh. */
 const CHUNK_REGIONS = 5;
 
 /** A region's undergrowth, on its way up or down. */
 interface Growth {
-  readonly view: GardenPropsView;
+  readonly object: Group;
+  readonly plants: GardenPropsView;
+  readonly litter: Mesh | null;
   grown: number;
   leaving: boolean;
+}
+
+/** What the 20 m forest is drawn with. */
+export interface FarForestLook {
+  readonly grass: GrassLevel;
+  readonly look: SeasonLook;
+  readonly models: ForestModels;
+  readonly canopy: CanopyShade | null;
 }
 
 /**
@@ -43,7 +57,8 @@ export class FarForestView {
   readonly #plots: ForestPlots;
   readonly #ground: PropGround;
   readonly #material: ReturnType<typeof createPropMaterial>;
-  readonly #landmarks: GardenPropsView;
+  readonly #wood: FarWoodView;
+  readonly #models: ForestModels;
   readonly #chunks = new Map<number, GardenPropsView>();
   readonly #staleChunks = new Set<number>();
   readonly #levels: Uint8Array;
@@ -56,7 +71,7 @@ export class FarForestView {
   #version = -1;
   #sightVersion = -1;
 
-  constructor(forest: BigForest, grass: GrassLevel, look: SeasonLook) {
+  constructor(forest: BigForest, { grass, look, models, canopy }: FarForestLook) {
     this.object.name = 'FarForest';
     this.#forest = forest;
     this.#plots = new ForestPlots(forest);
@@ -74,10 +89,12 @@ export class FarForestView {
     };
     this.#material = createPropMaterial(this.veil);
     this.floor = buildFarGround(forest, () => 1);
-    this.#landmarks = new GardenPropsView(buildLandmarks(forest), this.#material);
-    this.object.add(this.#landmarks.object);
+    this.#models = models;
+    this.#wood = new FarWoodView(forest, models);
+    this.object.add(this.#wood.object);
+    const veil = canopy?.under(this.veil) ?? this.veil;
     this.#grass =
-      grass === 'off' ? null : new FarGrass(this.#plots, this.#ground, grass, this.veil, look);
+      grass === 'off' ? null : new FarGrass(this.#plots, this.#ground, grass, veil, look);
     if (this.#grass) this.object.add(this.#grass.field.object);
   }
 
@@ -113,19 +130,25 @@ export class FarForestView {
     if (moved) this.#grass?.show(this.#now);
   }
 
-  /** Once per frame while the garden is in sight. */
-  update(dt: number, camera: PerspectiveCamera, windSeconds: number): void {
+  /** Once per frame while the garden is in sight; `material`: the models', once it has come. */
+  update(
+    dt: number,
+    camera: PerspectiveCamera,
+    windSeconds: number,
+    material: Material | null,
+  ): void {
     this.veil.update(dt);
-    this.#buildOne();
+    this.#wood.update(camera, material);
+    this.#buildOne(material);
     this.#grow(dt);
     this.#grass?.field.setTime(windSeconds);
     this.#grass?.field.update(camera);
   }
 
   dispose(): void {
-    this.#landmarks.dispose();
+    this.#wood.dispose();
     for (const view of this.#chunks.values()) view.dispose();
-    for (const { view } of this.#growths.values()) view.dispose();
+    for (const growth of this.#growths.values()) this.#wither(growth);
     this.#grass?.field.dispose();
     this.#material.dispose();
     this.veil.dispose();
@@ -160,15 +183,16 @@ export class FarForestView {
   }
 
   /** Builds one waiting mesh: a chunk first, it is the larger change. */
-  #buildOne(): void {
+  #buildOne(material: Material | null): void {
     for (const chunk of this.#staleChunks) {
       this.#staleChunks.delete(chunk);
       this.#buildChunk(chunk);
       return;
     }
+    if (!material || !this.#models.ready) return;
     for (const region of this.#toGrow) {
       this.#toGrow.delete(region);
-      this.#sprout(region);
+      this.#sprout(region, material);
       return;
     }
   }
@@ -193,13 +217,19 @@ export class FarForestView {
     this.object.add(view.object);
   }
 
-  #sprout(region: number): void {
+  #sprout(region: number, material: Material): void {
     const { layoutSeed } = this.#forest.blueprint;
     const mesh = buildUndergrowth(this.#plots, this.#ground, region, layoutSeed);
-    const view = this.#flat(mesh);
-    this.#growths.set(region, { view, grown: 0, leaving: false });
-    this.#place(region, view, 0);
-    this.object.add(view.object);
+    const plants = this.#flat(mesh);
+    const copies = regionLitter(this.#plots, region, layoutSeed);
+    const shape = bakeModels(copies, 1, this.#models, this.#ground.heightAt);
+    const litter = shape && new Mesh(shape, material);
+    const object = new Group();
+    object.add(plants.object);
+    if (litter) object.add(litter);
+    this.#growths.set(region, { object, plants, litter, grown: 0, leaving: false });
+    this.#place(region, object, 0);
+    this.object.add(object);
   }
 
   /** Casts no shadow: the shadow map only covers the clearing, far from here. */
@@ -217,23 +247,29 @@ export class FarForestView {
       if (growth.grown === to) {
         if (!growth.leaving) continue;
         this.#growths.delete(region);
-        this.#drop(growth.view);
+        this.#wither(growth);
         continue;
       }
       const next = growth.grown + (growth.leaving ? -step : step);
       growth.grown = Math.min(1, Math.max(0, next));
-      this.#place(region, growth.view, growth.grown);
+      this.#place(region, growth.object, growth.grown);
     }
   }
 
   /** Squeezes a region's undergrowth to `grown` of its height, at the region's ground. */
-  #place(region: number, view: GardenPropsView, grown: number): void {
+  #place(region: number, object: Group, grown: number): void {
     const [x, z] = this.#plots.corner(region);
     const middle = this.#plots.regionMm / 2;
     const ground = this.#ground.heightAt(x + middle, z + middle);
     const scale = Math.max(0.01, grown);
-    view.object.scale.y = scale;
-    view.object.position.y = ground * (1 - scale);
+    object.scale.y = scale;
+    object.position.y = ground * (1 - scale);
+  }
+
+  #wither({ object, plants, litter }: Growth): void {
+    this.object.remove(object);
+    plants.dispose();
+    litter?.geometry.dispose();
   }
 
   #drop(view: GardenPropsView): void {
