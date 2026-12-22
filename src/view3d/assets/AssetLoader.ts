@@ -1,4 +1,4 @@
-import type { CrowdMeshData } from '../crowd/placeholderAnt';
+import type { CrowdMeshData } from '../crowd/crowdMesh';
 import type { CrowdAnimation } from '../crowd/SnapshotCrowdWriter';
 import type { BufferGeometry, DataTexture, Material, Texture } from '../gfx/three';
 import type { ASSET_KINDS } from './assetIds.gen';

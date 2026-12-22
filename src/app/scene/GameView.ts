@@ -1,3 +1,4 @@
+import type { ChambersInfo } from '@application/chamberInfo';
 import type { CameraController } from '@application/controllers/CameraController';
 import type { ChamberController } from '@application/controllers/ChamberController';
 import type { ColonyController } from '@application/controllers/ColonyController';
@@ -84,6 +85,8 @@ export interface GameViewInput {
   readonly waste: () => WasteInfo | null;
   /** The colony's young (M2-01): the brood chamber's piles show them. */
   readonly brood: () => BroodInfo | null;
+  /** The chambers and what is put by in them (MR-03): the nest's heaps show it. */
+  readonly stores: () => ChambersInfo | null;
   /** The time of day (M1-12): the light, the haze and the dew follow it. */
   readonly day: () => DayInfo | null;
   /** The device's quality tier (M1-12), as it was when the page loaded. */
@@ -221,6 +224,7 @@ export class GameView {
         moisture: this.#input.moisture,
         waste: this.#input.waste,
         brood: this.#input.brood,
+        chambers: this.#input.stores,
         day: this.#input.day,
         digging: this.#input.digging,
         mound: this.#input.mound,

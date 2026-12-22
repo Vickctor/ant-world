@@ -7,7 +7,8 @@ import { GltfAssetLoader } from '@view3d/assets/GltfAssetLoader';
 import { PlaceholderFactory } from '@view3d/assets/PlaceholderFactory';
 import type { CreatureEntry, RuntimeManifest } from '@view3d/assets/RuntimeManifest';
 import { ANT_PARTS } from '@view3d/crowd/antColors';
-import type { CrowdMeshData } from '@view3d/crowd/placeholderAnt';
+import { ANT_DETAILS } from '@view3d/crowd/antMesh';
+import type { CrowdMeshData } from '@view3d/crowd/crowdMesh';
 import { createGltfLoader } from '@view3d/gfx/gltf';
 import type { Object3D, Texture } from '@view3d/gfx/three';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -116,7 +117,7 @@ describe('the ant in the game', () => {
     expect(parts.has(ANT_PARTS.indexOf('limb'))).toBe(true);
   });
 
-  it('loads through the GltfAssetLoader: three levels, the bone table and the clips', async () => {
+  it('loads through the GltfAssetLoader: four levels built on its skeleton, the bone table and the clips', async () => {
     if (!item) throw new Error('ant_worker is missing from the manifest');
     const layout = tableLayout(item.clips);
     const entry: CreatureEntry = {
@@ -144,7 +145,10 @@ describe('the ant in the game', () => {
     await loader.preload([id]);
     const handle = loader.get(id);
     expect(handle.status).toBe('ready');
-    expect(handle.data.lods.map((mesh) => mesh.triangleCount)).toEqual(item.triangles);
+    // An ant's shape is the game's own (MR-03); the file gives the skeleton and the clips.
+    const triangles = handle.data.lods.map((mesh) => mesh.triangleCount);
+    expect(triangles).toHaveLength(ANT_DETAILS.length);
+    expect(triangles).toEqual([...triangles].sort((a, b) => b - a));
     expect([handle.data.boneTable.image.width, handle.data.boneTable.image.height]).toEqual([
       layout.width,
       layout.height,

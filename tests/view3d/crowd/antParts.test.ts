@@ -1,5 +1,5 @@
-import { type AntPart, buildAntParts, LEG_LENGTHS } from '@view3d/sample/antParts';
-import { buildCocoon, buildEgg, buildLarva } from '@view3d/sample/broodParts';
+import { type AntPart, buildAntParts, LEG_LENGTHS } from '@view3d/crowd/antParts';
+import { buildCocoon, buildEgg, buildLarva } from '@view3d/nest/broodShapes';
 import { describe, expect, it } from 'vitest';
 
 const FAR = 0.38;

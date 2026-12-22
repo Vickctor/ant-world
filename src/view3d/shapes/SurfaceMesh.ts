@@ -5,6 +5,23 @@ export interface SurfaceLook {
   readonly color: readonly [number, number, number];
   readonly roughness: number;
   readonly soft: number;
+  /** A number for the whole surface, for the crowd's colour table (crowd/antColors.ts). */
+  readonly part?: number;
+}
+
+/** How finely surfaces are cut up. */
+export interface MeshDetail {
+  /** Times the rows and the columns asked for. */
+  readonly rows: number;
+  readonly cols: number;
+  /** Never fewer than these. */
+  readonly minRows: number;
+  readonly minCols: number;
+  readonly hairs: boolean;
+}
+
+function evenDetail(detail: number): MeshDetail {
+  return { rows: detail, cols: detail, minRows: 4, minCols: 5, hairs: detail >= 1 };
 }
 
 /** A place on a grid surface, written into `out`; returns its look. */
@@ -15,16 +32,17 @@ export type GridPoint = (u: number, v: number, out: Vector3) => SurfaceLook;
  * (roughness, softness), so one material draws chitin, eyes and hairs together.
  */
 export class SurfaceMesh {
-  readonly #detail: number;
+  readonly detail: MeshDetail;
   readonly #positions: number[] = [];
   readonly #normals: number[] = [];
   readonly #colors: number[] = [];
   readonly #surface: number[] = [];
   readonly #indices: number[] = [];
+  readonly #parts: number[] = [];
 
-  /** Below 1, `detail` thins the grids and leaves the hairs out: for things far away. */
-  constructor(detail = 1) {
-    this.#detail = detail;
+  /** As a number below 1, `detail` thins the grids and leaves the hairs out. */
+  constructor(detail: number | MeshDetail = 1) {
+    this.detail = typeof detail === 'number' ? evenDetail(detail) : detail;
   }
 
   get triangles(): number {
@@ -41,8 +59,8 @@ export class SurfaceMesh {
     point: GridPoint,
     options: { readonly wrap?: boolean; readonly flip?: boolean } = {},
   ): this {
-    const rows = Math.max(4, Math.round(fullRows * this.#detail));
-    const cols = Math.max(5, Math.round(fullCols * this.#detail));
+    const rows = Math.max(this.detail.minRows, Math.round(fullRows * this.detail.rows));
+    const cols = Math.max(this.detail.minCols, Math.round(fullCols * this.detail.cols));
     const first = this.#positions.length / 3;
     const p = new Vector3();
     for (let i = 0; i <= rows; i++) {
@@ -53,27 +71,32 @@ export class SurfaceMesh {
         this.#normals.push(0, 0, 0);
         this.#colors.push(...look.color);
         this.#surface.push(look.roughness, look.soft);
+        this.#parts.push(look.part ?? 0);
       }
     }
     const from = this.#indices.length;
-    const stride = cols + 1;
-    for (let i = 0; i < rows; i++) {
-      for (let j = 0; j < cols; j++) {
-        const a = first + i * stride + j;
-        const b = a + stride;
-        if (options.flip) this.#indices.push(a, a + 1, b, a + 1, b + 1, b);
-        else this.#indices.push(a, b, a + 1, a + 1, b, b + 1);
-      }
-    }
+    this.#faces(first, rows, cols, options.flip ?? false);
     this.#smooth(from);
     if (options.wrap) this.#weld(first, rows, cols);
     this.#normalize(first);
     return this;
   }
 
+  #faces(first: number, rows: number, cols: number, flip: boolean): void {
+    const stride = cols + 1;
+    for (let i = 0; i < rows; i++) {
+      for (let j = 0; j < cols; j++) {
+        const a = first + i * stride + j;
+        const b = a + stride;
+        if (flip) this.#indices.push(a, a + 1, b, a + 1, b + 1, b);
+        else this.#indices.push(a, b, a + 1, a + 1, b, b + 1);
+      }
+    }
+  }
+
   /** A hair: a thin three-sided spike from `root` along `direction`. */
   spike(root: Vector3, direction: Vector3, radius: number, look: SurfaceLook): this {
-    if (this.#detail < 1) return this;
+    if (!this.detail.hairs) return this;
     const first = this.#positions.length / 3;
     const axis = direction.clone().normalize();
     const side = new Vector3(axis.y, axis.z, axis.x).cross(axis).normalize();
@@ -99,6 +122,7 @@ export class SurfaceMesh {
     geometry.setAttribute('normal', attribute(this.#normals, 3));
     geometry.setAttribute('color', attribute(this.#colors, 3));
     geometry.setAttribute('surface', attribute(this.#surface, 2));
+    geometry.setAttribute('part', attribute(this.#parts, 1));
     geometry.setIndex(new BufferAttribute(new Uint32Array(this.#indices), 1));
     geometry.computeBoundingSphere();
     return geometry;
@@ -109,6 +133,7 @@ export class SurfaceMesh {
     this.#normals.push(normal.x, normal.y, normal.z);
     this.#colors.push(...look.color);
     this.#surface.push(look.roughness, look.soft);
+    this.#parts.push(look.part ?? 0);
   }
 
   /** Adds every new face's area-weighted normal to its corners. */

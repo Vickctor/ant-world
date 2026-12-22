@@ -1,8 +1,11 @@
 import {
   abs,
   attribute,
+  bumpMap,
+  float,
   int,
   ivec2,
+  mx_noise_float,
   normalGeometry,
   normalLocal,
   positionGeometry,
@@ -12,8 +15,9 @@ import {
   vec3,
 } from 'three/tsl';
 import {
+  Color,
   type DataTexture,
-  MeshStandardNodeMaterial,
+  MeshSSSNodeMaterial,
   type Node,
   type NodeBuilder,
 } from 'three/webgpu';
@@ -30,6 +34,13 @@ export interface GasterSwell {
   readonly along: number;
 }
 
+/** Fine pits of the shell, per mm, and how deep they look. */
+const PITS_PER_MM = 42;
+const PIT_DEPTH = 0.0032;
+
+/** `flat`: a modelled, flat-shaded animal; `far` and `near`: an ant's smooth shell. */
+export type CrowdFinish = 'flat' | 'far' | 'near';
+
 /**
  * The ant crowd material (docs/ASSETS.md, "A hangyatömeg rajzolása"): one draw call for every
  * ant, skinned on the GPU from the bone table. Each vertex belongs to one rigid bone; the
@@ -44,11 +55,16 @@ export interface GasterSwell {
  *
  * The shadow pass reuses the same position node, so animated poses cast correct shadows.
  */
-export class CrowdMaterial extends MeshStandardNodeMaterial {
+export class CrowdMaterial extends MeshSSSNodeMaterial {
   readonly #position: Node<'vec3'>;
   readonly #normal: Node<'vec3'>;
 
-  constructor(boneTable: DataTexture, colorTable: DataTexture, gaster: GasterSwell) {
+  constructor(
+    boneTable: DataTexture,
+    colorTable: DataTexture,
+    gaster: GasterSwell,
+    finish: CrowdFinish = 'flat',
+  ) {
     super();
     const bonePart = attribute('bonePart', 'vec2');
     const anim = attribute('iAnim', 'vec4');
@@ -80,6 +96,34 @@ export class CrowdMaterial extends MeshStandardNodeMaterial {
     // Glossy chitin, but a coarse level's large flat facets must not flash white.
     this.roughness = 0.5;
     this.metalness = 0;
+    if (finish !== 'flat') this.#shell(finish === 'near');
+  }
+
+  /**
+   * The ants' smooth shell (MR-03): the colour, the gloss and what light shines through come
+   * from the vertices (`CrowdShell`); near the camera, fine pits and a silky down too.
+   */
+  #shell(near: boolean): void {
+    const surface = attribute('surface', 'vec2');
+    const colour = (this.colorNode as Node<'vec3'>).mul(attribute('tint', 'vec3'));
+    this.colorNode = colour;
+    this.roughnessNode = surface.x;
+    this.thicknessColorNode = colour.mul(vec3(1, 0.72, 0.46)).mul(surface.y);
+    this.thicknessDistortionNode = float(0.15);
+    this.thicknessAmbientNode = float(0.05);
+    this.thicknessAttenuationNode = float(1);
+    this.thicknessPowerNode = float(3);
+    this.thicknessScaleNode = float(2.5);
+    if (!near) return;
+    // Stretched along the body: the down lies in one direction. The rest pose keeps it still.
+    const pits = mx_noise_float(positionGeometry.mul(vec3(1, 1, 0.3)).mul(PITS_PER_MM));
+    this.roughnessNode = surface.x.add(pits.mul(0.12)).clamp(0.08, 1);
+    this.normalNode = bumpMap(pits.mul(PIT_DEPTH) as Node<'float'>, float(1));
+    this.clearcoat = 0.4;
+    this.clearcoatRoughness = 0.3;
+    this.sheen = 0.28;
+    this.sheenRoughness = 0.42;
+    this.sheenColor = new Color(0.36, 0.27, 0.17);
   }
 
   override setupPosition(_builder: NodeBuilder): Node<'vec3'> {

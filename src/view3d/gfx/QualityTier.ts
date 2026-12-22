@@ -14,6 +14,8 @@ export interface RenderQuality extends CinematicOptions {
   readonly soil: Exclude<GroundDetail, 'far'>;
   /** Loose crumbs of soil lying about the entrance, seen from close by. */
   readonly crumbs: number;
+  /** Most ants drawn hair by hair at once, close up (MR-03). */
+  readonly hairyAnts: number;
   /** The device pixel ratio is capped here. */
   readonly maxPixelRatio: number;
 }
@@ -31,6 +33,7 @@ export const RENDER_QUALITY: Readonly<Record<QualityTier, RenderQuality>> = {
     grass: 'low',
     soil: 'plain',
     crumbs: 0,
+    hairyAnts: 0,
     maxPixelRatio: 1,
     occlusion: 0,
     depthOfField: false,
@@ -43,6 +46,7 @@ export const RENDER_QUALITY: Readonly<Record<QualityTier, RenderQuality>> = {
     grass: 'medium',
     soil: 'near',
     crumbs: 3_000,
+    hairyAnts: 6,
     maxPixelRatio: 1.5,
     occlusion: 0.5,
     depthOfField: true,
@@ -55,6 +59,7 @@ export const RENDER_QUALITY: Readonly<Record<QualityTier, RenderQuality>> = {
     grass: 'high',
     soil: 'near',
     crumbs: 5_000,
+    hairyAnts: 10,
     maxPixelRatio: 2,
     occlusion: 1,
     depthOfField: true,

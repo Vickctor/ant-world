@@ -12,7 +12,7 @@ const CROSSFADE_S = 0.15;
 const SIZE_VARIATION = 0.07;
 
 /** Most levels of detail a writer sorts into (the creature's LODs). */
-export const MAX_CROWD_LEVELS = 3;
+export const MAX_CROWD_LEVELS = 4;
 
 /** One level's instance arrays (an `AntCrowdView`'s). */
 export interface CrowdTarget {
@@ -64,6 +64,8 @@ export class SnapshotCrowdWriter {
   readonly #clip: Int8Array;
   readonly #from: Int8Array;
   readonly #last: Float32Array;
+  /** The place of the ant being written (mm). */
+  readonly #at: [number, number, number] = [0, 0, 0];
   readonly #lastRegion: Int16Array;
   /** The ant id of each instance written last, level by level (`capacity` per level). */
   readonly #idOf: Uint32Array;
@@ -153,7 +155,6 @@ export class SnapshotCrowdWriter {
    * Writes the ants of `region` into the arrays of the level `sorter` picks for each (all to
    * the first without one), packed from the start; returns how many in all.
    */
-  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity lint/complexity/noExcessiveLinesPerFunction: legacy (M2-02b, ADR-0033): split it when you next change it
   writeLevels(
     previous: RenderSnapshot,
     current: RenderSnapshot,
@@ -164,105 +165,136 @@ export class SnapshotCrowdWriter {
     sorter: CrowdSorter | null,
   ): number {
     const levels = Math.min(targets.length, MAX_CROWD_LEVELS);
-    let room = this.#capacity;
-    for (let level = 0; level < levels; level++) {
-      room = Math.min(room, (targets[level]?.instances.length ?? 0) / CROWD_FLOATS_PER_ANT);
-    }
+    const room = this.#room(targets, levels);
     const capacity = Math.min(this.#capacity, current.antCount);
-    const counts = this.#counts;
-    counts.fill(0);
-    const { clips, strideMm, fps } = this.#animation;
+    this.#counts.fill(0);
     let written = 0;
     for (let i = 0; i < capacity; i++) {
-      const visual = i * SNAPSHOT_VISUAL_BYTES;
-      if (current.antVisual[visual] !== region) {
+      const scale = this.#scaleOf(current, i, region);
+      if (!(scale > 0)) {
         this.#lastRegion[i] = -1;
         continue;
       }
-      const p = i * SNAPSHOT_POSE_FLOATS;
-      const blend =
-        i < previous.antCount &&
-        previous.antVisual[visual] === region &&
-        previous.antGen[i] === current.antGen[i]
-          ? alpha
-          : 1;
-      // A caste sized 0 is another crowd's (the queen has her own model, M2-01).
-      const caste = this.#casteScales[current.antVisual[visual + 1] ?? 0] ?? 1;
-      if (!(caste > 0)) {
-        this.#lastRegion[i] = -1;
-        continue;
-      }
+      const blend = isSameAnt(previous, current, i, region) ? alpha : 1;
+      this.#blendPlace(previous.antPose, current.antPose, i, blend);
       const id = current.antId[i] ?? i;
-      const scale = this.#scale * caste * (1 + (unitHash(id, 1) * 2 - 1) * SIZE_VARIATION);
-      const x = lerp(previous.antPose[p] ?? 0, current.antPose[p] ?? 0, blend);
-      const y = lerp(previous.antPose[p + 1] ?? 0, current.antPose[p + 1] ?? 0, blend);
-      const z = lerp(previous.antPose[p + 2] ?? 0, current.antPose[p + 2] ?? 0, blend);
-
-      // Walk cycle from the distance covered since the last frame.
-      const l = i * 3;
-      let moved = 0;
-      if (this.#lastRegion[i] === region) {
-        moved = Math.hypot(
-          x - (this.#last[l] ?? 0),
-          y - (this.#last[l + 1] ?? 0),
-          z - (this.#last[l + 2] ?? 0),
-        );
-      } else {
-        this.#walkPhase[i] = unitHash(id, 2);
-        this.#idlePhase[i] = unitHash(id, 3);
-      }
-      this.#last[l] = x;
-      this.#last[l + 1] = y;
-      this.#last[l + 2] = z;
-      this.#lastRegion[i] = region;
-
-      const asked = current.antVisual[visual + 2] ?? ANT_CLIP_IDLE;
-      const clip = asked < clips.length ? asked : ANT_CLIP_IDLE;
-      const shown = this.#clip[i] ?? -1;
-      if (shown !== clip) {
-        this.#from[i] = shown === -1 ? clip : shown;
-        this.#fade[i] = shown === -1 ? 1 : 0;
-        this.#clip[i] = clip;
-      } else {
-        this.#fade[i] = Math.min(1, (this.#fade[i] ?? 1) + dtSeconds / CROSSFADE_S);
-      }
-      const from = this.#from[i] ?? clip;
-      // A clip that stands still runs at its own length; while walking, the one faded from.
-      const timed = clips[isStepping(clip) ? from : clip] ?? clips[ANT_CLIP_IDLE];
-      this.#walkPhase[i] = ((this.#walkPhase[i] ?? 0) + moved / (strideMm * scale)) % 1;
-      this.#idlePhase[i] =
-        ((this.#idlePhase[i] ?? 0) + (dtSeconds * fps) / (timed?.frames ?? 1)) % 1;
-
+      const moved = this.#moved(i, id, region);
+      this.#advance(i, this.#askedClip(current, i), moved / scale, dtSeconds);
       // Drawn only where it is seen, at its level of detail.
-      const level = sorter ? sorter.levelOf(i, x, y, z) : 0;
+      const level = sorter ? sorter.levelOf(i, this.#at[0], this.#at[1], this.#at[2]) : 0;
       const target = level >= 0 && level < levels ? targets[level] : undefined;
-      const n = counts[level] ?? 0;
+      const n = this.#counts[level] ?? 0;
       if (!target || n >= room) continue;
-      const instances = target.instances;
-      const looks = target.looks;
-      const o = n * CROWD_FLOATS_PER_ANT;
-      instances[o] = x;
-      instances[o + 1] = y;
-      instances[o + 2] = z;
-      instances[o + 3] = scale;
-      writeBlendedQuaternion(previous.antPose, current.antPose, p + 3, blend, instances, o + 4);
-      instances[o + 8] = this.#frame(from, i);
-      instances[o + 9] = this.#frame(clip, i);
-      instances[o + 10] = this.#fade[i] ?? 1;
-      instances[o + 11] = (current.antCrop[i] ?? 0) / 255;
-
-      const look = n * CROWD_LOOK_BYTES;
-      looks[look] = this.#lookRow;
-      looks[look + 1] = Math.floor(unitHash(id, 5) * 256);
-      // The bite it carries (1 + food kind; 0 none), for the carried-food draw call.
-      looks[look + 2] = current.antVisual[visual + 3] ?? 0;
-      looks[look + 3] = 0;
+      this.#writeInstance(target.instances, n * CROWD_FLOATS_PER_ANT, current, i, scale);
+      const quaternion = i * SNAPSHOT_POSE_FLOATS + 3;
+      const o = n * CROWD_FLOATS_PER_ANT + 4;
+      const to = current.antPose;
+      writeBlendedQuaternion(previous.antPose, to, quaternion, blend, target.instances, o);
+      this.#writeLook(target.looks, n * CROWD_LOOK_BYTES, current, i, id);
       this.#idOf[level * this.#capacity + n] = id;
-      counts[level] = n + 1;
+      this.#counts[level] = n + 1;
       written++;
     }
     this.#written = written;
     return written;
+  }
+
+  /** How many ants fit on every level. */
+  #room(targets: readonly CrowdTarget[], levels: number): number {
+    let room = this.#capacity;
+    for (let level = 0; level < levels; level++) {
+      room = Math.min(room, (targets[level]?.instances.length ?? 0) / CROWD_FLOATS_PER_ANT);
+    }
+    return room;
+  }
+
+  /**
+   * How large the ant in slot `i` is drawn; 0: not by this crowd. A caste sized 0 is another
+   * crowd's (the queen has her own model, M2-01).
+   */
+  #scaleOf(current: RenderSnapshot, i: number, region: number): number {
+    const visual = i * SNAPSHOT_VISUAL_BYTES;
+    if (current.antVisual[visual] !== region) return 0;
+    const caste = this.#casteScales[current.antVisual[visual + 1] ?? 0] ?? 1;
+    const id = current.antId[i] ?? i;
+    return this.#scale * caste * (1 + (unitHash(id, 1) * 2 - 1) * SIZE_VARIATION);
+  }
+
+  /** Puts the place of slot `i`, between the two snapshots, into `#at`. */
+  #blendPlace(from: Float32Array, to: Float32Array, i: number, t: number): void {
+    const p = i * SNAPSHOT_POSE_FLOATS;
+    this.#at[0] = lerp(from[p] ?? 0, to[p] ?? 0, t);
+    this.#at[1] = lerp(from[p + 1] ?? 0, to[p + 1] ?? 0, t);
+    this.#at[2] = lerp(from[p + 2] ?? 0, to[p + 2] ?? 0, t);
+  }
+
+  /** How far the ant went since the last frame (mm); one just come starts its clips anew. */
+  #moved(i: number, id: number, region: number): number {
+    const l = i * 3;
+    const last = this.#last;
+    const x = this.#at[0];
+    const y = this.#at[1];
+    const z = this.#at[2];
+    let moved = 0;
+    if (this.#lastRegion[i] === region) {
+      moved = Math.hypot(x - (last[l] ?? 0), y - (last[l + 1] ?? 0), z - (last[l + 2] ?? 0));
+    } else {
+      this.#walkPhase[i] = unitHash(id, 2);
+      this.#idlePhase[i] = unitHash(id, 3);
+    }
+    last[l] = x;
+    last[l + 1] = y;
+    last[l + 2] = z;
+    this.#lastRegion[i] = region;
+    return moved;
+  }
+
+  #askedClip(current: RenderSnapshot, i: number): number {
+    const asked = current.antVisual[i * SNAPSHOT_VISUAL_BYTES + 2] ?? ANT_CLIP_IDLE;
+    return asked < this.#animation.clips.length ? asked : ANT_CLIP_IDLE;
+  }
+
+  /** Moves the clips on by the distance walked (at scale 1) and the time, fading to `clip`. */
+  #advance(i: number, clip: number, walkedMm: number, dtSeconds: number): void {
+    const { clips, strideMm, fps } = this.#animation;
+    const shown = this.#clip[i] ?? -1;
+    if (shown !== clip) {
+      this.#from[i] = shown === -1 ? clip : shown;
+      this.#fade[i] = shown === -1 ? 1 : 0;
+      this.#clip[i] = clip;
+    } else {
+      this.#fade[i] = Math.min(1, (this.#fade[i] ?? 1) + dtSeconds / CROSSFADE_S);
+    }
+    // A clip that stands still runs at its own length; while walking, the one faded from.
+    const timed = clips[isStepping(clip) ? (this.#from[i] ?? clip) : clip] ?? clips[ANT_CLIP_IDLE];
+    this.#walkPhase[i] = ((this.#walkPhase[i] ?? 0) + walkedMm / strideMm) % 1;
+    this.#idlePhase[i] = ((this.#idlePhase[i] ?? 0) + (dtSeconds * fps) / (timed?.frames ?? 1)) % 1;
+  }
+
+  /** Everything of instance `o` but its turn. */
+  #writeInstance(
+    out: Float32Array,
+    o: number,
+    current: RenderSnapshot,
+    i: number,
+    scale: number,
+  ): void {
+    out[o] = this.#at[0];
+    out[o + 1] = this.#at[1];
+    out[o + 2] = this.#at[2];
+    out[o + 3] = scale;
+    out[o + 8] = this.#frame(this.#from[i] ?? 0, i);
+    out[o + 9] = this.#frame(this.#clip[i] ?? 0, i);
+    out[o + 10] = this.#fade[i] ?? 1;
+    out[o + 11] = (current.antCrop[i] ?? 0) / 255;
+  }
+
+  #writeLook(looks: Uint8Array, at: number, current: RenderSnapshot, i: number, id: number): void {
+    looks[at] = this.#lookRow;
+    looks[at + 1] = Math.floor(unitHash(id, 5) * 256);
+    // The bite it carries (1 + food kind; 0 none), for the carried-food draw call.
+    looks[at + 2] = current.antVisual[i * SNAPSHOT_VISUAL_BYTES + 3] ?? 0;
+    looks[at + 3] = 0;
   }
 
   /** The bone table frame of clip `code` for ant slot `i`, at its phase. */
@@ -272,6 +304,20 @@ export class SnapshotCrowdWriter {
     const phase = (isStepping(code) ? this.#walkPhase[i] : this.#idlePhase[i]) ?? 0;
     return range.start + Math.min(range.frames - 1, Math.floor(phase * range.frames));
   }
+}
+
+/** Was slot `i` the same ant, in the same region, in the snapshot before? */
+function isSameAnt(
+  previous: RenderSnapshot,
+  current: RenderSnapshot,
+  i: number,
+  region: number,
+): boolean {
+  return (
+    i < previous.antCount &&
+    previous.antVisual[i * SNAPSHOT_VISUAL_BYTES] === region &&
+    previous.antGen[i] === current.antGen[i]
+  );
 }
 
 function lerp(a: number, b: number, t: number): number {

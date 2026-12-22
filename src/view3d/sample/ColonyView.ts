@@ -1,8 +1,8 @@
+import type { AntPart } from '../crowd/antParts';
 import { ChitinMaterial } from '../gfx/realistic/ChitinMaterial';
 import { Group, type Matrix4, Vector3 } from '../gfx/three';
 import { AntPath, type PathPlace, pathPlace } from './AntPath';
 import { AntPoser } from './AntPoser';
-import type { AntPart } from './antParts';
 import { BroodHeaps } from './BroodHeaps';
 import { Crowd } from './Crowd';
 import { QUEEN, RESIDENTS, type Resident, WALKWAYS } from './colonyPlan';

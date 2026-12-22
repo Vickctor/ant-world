@@ -1,6 +1,7 @@
 import { partOfUv } from '../crowd/antColors';
-import type { CrowdMeshData } from '../crowd/placeholderAnt';
-import type { BufferAttribute, Object3D, SkinnedMesh } from '../gfx/three';
+import type { Point } from '../crowd/antRest';
+import type { CrowdMeshData } from '../crowd/crowdMesh';
+import type { Bone, BufferAttribute, Object3D, SkinnedMesh } from '../gfx/three';
 import { Vector3 } from '../gfx/three';
 
 /**
@@ -25,6 +26,19 @@ export function extractCrowdLods(
     }
     return toCrowdMesh(node, bones);
   });
+}
+
+/** Where the bones of a loaded rigged model turn (mm, the rest pose), by their names. */
+export function jointsOf(scene: Object3D): ReadonlyMap<string, Point> {
+  scene.updateMatrixWorld(true);
+  const joints = new Map<string, Point>();
+  const at = new Vector3();
+  scene.traverse((node) => {
+    if (!(node as Bone).isBone) return;
+    at.setFromMatrixPosition(node.matrixWorld);
+    joints.set((node.userData.name as string | undefined) ?? node.name, [at.x, at.y, at.z]);
+  });
+  return joints;
 }
 
 function toCrowdMesh(mesh: SkinnedMesh, bones: readonly string[]): CrowdMeshData {

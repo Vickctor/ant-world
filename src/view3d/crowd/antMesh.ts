@@ -1,0 +1,203 @@
+import { type BufferGeometry, Color, Matrix4, Quaternion, Vector3 } from '../gfx/three';
+import type { MeshDetail } from '../shapes/SurfaceMesh';
+import { ANT_LOOKS, ANT_PARTS } from './antColors';
+import {
+  type AntPart,
+  buildAntParts,
+  buildWingStub,
+  LEG_LENGTHS,
+  LEG_PAIRS,
+  type LegPair,
+} from './antParts';
+import type { AntRest, Point } from './antRest';
+import { type AntBone, boneIndex } from './antRig';
+import { type CrowdMeshData, CrowdMeshWriter } from './crowdMesh';
+
+/** How large the parts are on an ant (times `antParts.ts`), and where they sit. */
+export interface AntBuild {
+  readonly mesosoma: Point;
+  /** From the mesosoma's joint (mm). */
+  readonly mesosomaAt: Point;
+  readonly head: number;
+  /** From the head's joint (mm), and how far it is tipped down (radians). */
+  readonly headAt: Point;
+  readonly headTip: number;
+  readonly gaster: Point;
+  readonly gasterTip: number;
+  /** The limbs' thickness; their lengths follow from the joints. */
+  readonly limbs: number;
+  /** The stumps where a queen shed her wings. */
+  readonly wingStubs: boolean;
+}
+
+/** The levels of detail, nearest first (docs/ASSETS.md): hairy, whole, middle, far. */
+export const ANT_DETAILS: readonly MeshDetail[] = [
+  { rows: 0.8, cols: 0.8, minRows: 4, minCols: 6, hairs: true },
+  { rows: 0.36, cols: 0.4, minRows: 4, minCols: 5, hairs: false },
+  { rows: 0.13, cols: 0.2, minRows: 2, minCols: 3, hairs: false },
+  { rows: 0.06, cols: 0.11, minRows: 1, minCols: 3, hairs: false },
+];
+
+/** From this level on the smallest joints are left out. */
+const PLAIN_LEVEL = 3;
+const SIDES = ['L', 'R'] as const;
+type Side = (typeof SIDES)[number];
+/** The ankle: this far along from the knee to the foot, and bent in and down (of the way). */
+const ANKLE = { along: 0.6, inwards: 0.05, down: 0.06 } as const;
+/** How far into the thorax the coxa reaches from its joint (towards the middle). */
+const COXA_SUNK = 0.55;
+/** Lengths of the antenna's parts in `antParts.ts`. */
+const SCAPE_MM = 0.92;
+const FUNICULUS_MM = 1.35;
+/** On the head's own scale: where the jaws and the antennae grow. */
+const JAW_AT: Point = [0.13, -0.18, 0.8];
+const SCAPE_AT: Point = [0.15, 0.12, 0.62];
+const UP = new Vector3(0, 1, 0);
+const TABLE_COLORS = ANT_PARTS.map((part) => {
+  const { r, g, b } = new Color(ANT_LOOKS.lasiusNigerWorker[part]);
+  return [r, g, b] as const;
+});
+
+/**
+ * The realistic ant on the game's skeleton (MR-03): every part of `antParts.ts` is put on its
+ * bone in the rest pose, the limbs stretched between the joints, so the baked clips move it as
+ * they moved the model they were made with.
+ */
+export function buildAntMesh(rest: AntRest, build: AntBuild, level: number): CrowdMeshData {
+  const detail = ANT_DETAILS[Math.min(level, ANT_DETAILS.length - 1)] as MeshDetail;
+  return new AntAssembler(rest, build, detail, level >= PLAIN_LEVEL).assemble();
+}
+
+class AntAssembler {
+  readonly #out = new CrowdMeshWriter((part) => TABLE_COLORS[part] ?? [1, 1, 1]);
+  readonly #parts: ReadonlyMap<AntPart, BufferGeometry>;
+  readonly #rest: AntRest;
+  readonly #build: AntBuild;
+  readonly #detail: MeshDetail;
+  readonly #plain: boolean;
+
+  constructor(rest: AntRest, build: AntBuild, detail: MeshDetail, plain: boolean) {
+    this.#rest = rest;
+    this.#build = build;
+    this.#detail = detail;
+    this.#plain = plain;
+    this.#parts = buildAntParts(detail);
+  }
+
+  assemble(): CrowdMeshData {
+    const { mesosoma, mesosomaAt, gaster, gasterTip, wingStubs } = this.#build;
+    const { joints } = this.#rest;
+    this.#body('mesosoma', 'mesosoma', placed(joints.mesosoma, mesosomaAt, 0, mesosoma));
+    this.#body('gaster', 'gaster', placed(joints.gaster, [0, 0, 0], gasterTip, gaster));
+    const head = this.#head();
+    for (const side of SIDES) {
+      this.#face(head, side);
+      for (const pair of LEG_PAIRS) this.#leg(pair, side);
+      if (wingStubs) this.#wingStubs(side);
+    }
+    for (const geometry of this.#parts.values()) geometry.dispose();
+    return this.#out.finish();
+  }
+
+  #body(part: AntPart, bone: AntBone, at: Matrix4): void {
+    const geometry = this.#parts.get(part);
+    if (geometry) this.#out.add(geometry, at, boneIndex(bone));
+  }
+
+  #head(): Matrix4 {
+    const { head, headAt, headTip } = this.#build;
+    const at = placed(this.#rest.joints.head, headAt, headTip, [head, head, head]);
+    this.#body('head', 'head', at);
+    return at;
+  }
+
+  /** The jaw and the antenna of one side; `head` places the head's own scale. */
+  #face(head: Matrix4, side: Side): void {
+    const sign = side === 'L' ? 1 : -1;
+    if (!this.#plain) {
+      // The right jaw is the left one turned over, not mirrored: its faces stay outside.
+      const jaw = new Matrix4().makeRotationFromQuaternion(
+        new Quaternion()
+          .setFromAxisAngle(UP, -0.08 * sign)
+          .multiply(
+            new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), sign < 0 ? Math.PI : 0),
+          ),
+      );
+      jaw.setPosition(JAW_AT[0] * sign, JAW_AT[1], JAW_AT[2]);
+      this.#body('mandible', `mandible.${side}`, jaw.premultiply(head));
+    }
+    // The antenna grows out of the head, wherever the model it was animated with had it.
+    const root = new Vector3(SCAPE_AT[0] * sign, SCAPE_AT[1], SCAPE_AT[2]).applyMatrix4(head);
+    const elbow = new Vector3(...this.#rest.joints[`antenna_funiculus.${side}`]);
+    const tip = new Vector3(...this.#rest.tips[`antenna_funiculus.${side}`]);
+    this.#limb('scape', `antenna_scape.${side}`, root, elbow, SCAPE_MM);
+    this.#limb('funiculus', `antenna_funiculus.${side}`, elbow, tip, FUNICULUS_MM);
+  }
+
+  #leg(pair: LegPair, side: Side): void {
+    const { joints, tips } = this.#rest;
+    const at = (point: Point) => new Vector3(...point);
+    const hip = at(joints[`leg_${pair}_coxa.${side}`]);
+    // The coxa starts inside the thorax, wherever the joint it turns on is.
+    const middle = this.#build.mesosomaAt[1] + joints.mesosoma[1];
+    hip.lerp(new Vector3(0, middle, hip.z), COXA_SUNK);
+    const trochanter = at(joints[`leg_${pair}_femur.${side}`]);
+    const knee = at(joints[`leg_${pair}_tibia.${side}`]);
+    const foot = at(tips[`leg_${pair}_tibia.${side}`]);
+    const size = LEG_LENGTHS[pair];
+    this.#limb(`${pair}_coxa`, `leg_${pair}_coxa.${side}`, hip, trochanter, size.coxa);
+    this.#limb(`${pair}_femur`, `leg_${pair}_femur.${side}`, trochanter, knee, size.femur);
+    const shin: AntBone = `leg_${pair}_tibia.${side}`;
+    if (this.#plain) {
+      this.#limb(`${pair}_tibia`, shin, knee, foot, size.tibia);
+      return;
+    }
+    const way = foot.distanceTo(knee);
+    const ankle = knee.clone().lerp(foot, ANKLE.along);
+    const inwards = new Vector3(hip.x - foot.x, 0, hip.z - foot.z).normalize();
+    ankle.addScaledVector(inwards, ANKLE.inwards * way);
+    ankle.y -= ANKLE.down * way;
+    this.#limb(`${pair}_tibia`, shin, knee, ankle, size.tibia);
+    this.#limb(`${pair}_tarsus`, shin, ankle, foot, size.tarsus);
+  }
+
+  /** Lays a limb's part from one joint to the next, its top turned up. */
+  #limb(part: AntPart, bone: AntBone, from: Vector3, to: Vector3, lengthMm: number): void {
+    const z = to.clone().sub(from);
+    const long = z.length() / lengthMm;
+    z.normalize();
+    const x = new Vector3().crossVectors(UP, z);
+    if (x.lengthSq() < 1e-6) x.set(1, 0, 0);
+    x.normalize();
+    const y = new Vector3().crossVectors(z, x);
+    const thick = this.#build.limbs;
+    const at = new Matrix4().makeBasis(x, y, z).scale(new Vector3(thick, thick, long));
+    this.#body(part, bone, at.setPosition(from));
+  }
+
+  #wingStubs(side: Side): void {
+    const sign = side === 'L' ? 1 : -1;
+    const [wide, high, long] = this.#build.mesosoma;
+    const [x, y, z] = this.#rest.joints.mesosoma;
+    const [, dy, dz] = this.#build.mesosomaAt;
+    for (const [along, size] of [
+      [0.14, 1],
+      [-0.36, 0.75],
+    ] as const) {
+      const stub = buildWingStub(this.#detail);
+      const at = new Matrix4().makeRotationZ(-0.5 * sign);
+      at.scale(new Vector3(wide * size, high * size, long * size));
+      at.setPosition(x + 0.2 * wide * sign, y + dy + 0.245 * high, z + dz + along * long);
+      this.#out.add(stub, at, boneIndex('mesosoma'));
+      stub.dispose();
+    }
+  }
+}
+
+/** A part at `joint` + `offset`, tipped forward by `tip`, `scale` times its size. */
+function placed(joint: Point, offset: Point, tip: number, scale: Point): Matrix4 {
+  return new Matrix4()
+    .makeRotationX(tip)
+    .scale(new Vector3(...scale))
+    .setPosition(joint[0] + offset[0], joint[1] + offset[1], joint[2] + offset[2]);
+}

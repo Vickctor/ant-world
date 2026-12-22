@@ -1,7 +1,7 @@
+import { type AntPart, LEG_LENGTHS, LEG_PAIRS } from '@view3d/crowd/antParts';
 import { type Matrix4, Vector3 } from '@view3d/gfx/three';
 import { AntPath, pathPlace } from '@view3d/sample/AntPath';
 import { AntPoser } from '@view3d/sample/AntPoser';
-import { type AntPart, LEG_LENGTHS, LEG_PAIRS } from '@view3d/sample/antParts';
 import { WALKWAYS } from '@view3d/sample/colonyPlan';
 import { gardenY, nestZ } from '@view3d/sample/stage';
 import { describe, expect, it } from 'vitest';

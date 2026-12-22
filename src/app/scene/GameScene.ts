@@ -31,7 +31,7 @@ import { plantStalks, type ThingSpots, thingSpots } from './forest/thingSpots';
 import { GardenLayer, type GardenSources } from './GardenLayer';
 import { gardenAim, gardenCameraRig } from './gardenFraming';
 import { PreyLayer } from './PreyLayer';
-import { CROWD_LOD, regionCrowd } from './regionCrowds';
+import { crowdMaker, PREY_LOD } from './regionCrowds';
 import { GARDEN_HAZE, SceneLight } from './SceneLight';
 import { SeasonMirror } from './SeasonMirror';
 import { SelectionView } from './SelectionView';
@@ -118,9 +118,10 @@ export class GameScene {
     };
     this.#ants = ants;
     const capacity = ants.current.antId.length;
-    this.#surfaceAnts = regionCrowd(loader, this.#antColors, capacity, REGION_SURFACE, false);
-    this.#sliceAnts = regionCrowd(loader, this.#antColors, capacity, REGION_NEST, false);
-    this.#sliceQueen = regionCrowd(loader, this.#antColors, capacity, REGION_NEST, true);
+    const crowd = crowdMaker(loader, this.#antColors, capacity, quality);
+    this.#surfaceAnts = crowd(REGION_SURFACE, false);
+    this.#sliceAnts = crowd(REGION_NEST, false);
+    this.#sliceQueen = crowd(REGION_NEST, true);
     this.#crowdsIn = { garden: [this.#surfaceAnts], slice: [this.#sliceAnts, this.#sliceQueen] };
     this.root = new SceneRoot(GARDEN_HAZE, SCREEN_FRAME);
     this.#thingSpots = thingSpots(ground);
@@ -131,11 +132,10 @@ export class GameScene {
       haze: [GARDEN_HAZE.r, GARDEN_HAZE.g, GARDEN_HAZE.b],
     });
     this.#prey = prey
-      ? new PreyLayer(loader, this.#antColors, prey.snapshots, prey.picked, CROWD_LOD, prey.foes)
+      ? new PreyLayer(loader, this.#antColors, prey.snapshots, prey.picked, PREY_LOD, prey.foes)
       : null;
     if (this.#prey) this.#garden.object.add(this.#prey.object);
-    const crowds = [this.#sliceAnts, this.#sliceQueen];
-    this.#slice = new SliceLayer(nest, loader, crowds, climate.zones, quality.soil);
+    this.#slice = new SliceLayer(nest, loader, this.#crowdsIn.slice, climate.zones, quality.soil);
     this.#fx = feedbackFx(climate, ground, capacity, this.#garden, this.#slice);
     this.#light = new SceneLight(quality, gardenAim(ground), this.#slice.aim, sky);
     this.root.add(this.#light.object, this.#garden.object, this.#slice.object);
@@ -344,7 +344,7 @@ export class GameScene {
   #sync(): void {
     this.#garden.sync(this.#sources);
     this.#squadRings.sync(membersShown(this.#sources.squads()));
-    this.#slice.syncBrood(this.#climate.brood());
+    this.#slice.syncBrood(this.#climate.brood(), this.#climate.chambers?.() ?? null);
     this.#slice.syncDigging(this.#climate.digging?.() ?? null);
     this.#slice.setPlug(this.#climate.entrance?.()?.filled ?? 0);
     this.#garden.syncMound(this.#climate.mound?.() ?? null);

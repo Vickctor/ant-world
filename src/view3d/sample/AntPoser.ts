@@ -1,6 +1,6 @@
+import { type AntPart, LEG_LENGTHS, LEG_PAIRS, type LegPair } from '../crowd/antParts';
 import { Matrix4, Quaternion, Vector3 } from '../gfx/three';
 import type { PathPlace } from './AntPath';
-import { type AntPart, LEG_LENGTHS, LEG_PAIRS, type LegPair } from './antParts';
 import { dropOnto } from './stage';
 
 /** Takes one part's place in the world. The matrix is reused: copy it. */

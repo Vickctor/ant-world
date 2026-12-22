@@ -24,7 +24,7 @@ export interface SliceCameraPose {
 
 const FIELD_OF_VIEW_DEG = 30;
 const FRAME_MARGIN = 1.12;
-export const SLICE_MAX_ZOOM = 5;
+export const SLICE_MAX_ZOOM = 8;
 const MAX_ZOOM = SLICE_MAX_ZOOM;
 const ZOOM_PER_STEP = 1.12;
 /** The camera tilts at most this far from square on, sideways and up or down (ADR-0011). */

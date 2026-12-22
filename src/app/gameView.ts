@@ -17,6 +17,7 @@ const MOISTURE_QUERY = { type: 'Moisture' } as const;
 const SEASON_QUERY = { type: 'Season' } as const;
 const WASTE_QUERY = { type: 'Waste' } as const;
 const BROOD_QUERY = { type: 'Brood' } as const;
+const CHAMBERS_QUERY = { type: 'Chambers' } as const;
 const DAY_QUERY = { type: 'Day' } as const;
 const DIGGING_QUERY = { type: 'Digging' } as const;
 const MOUND_QUERY = { type: 'Mound' } as const;
@@ -42,6 +43,7 @@ export function gameView(game: GameContainer, backend: RenderBackend, repeat = 1
     season: () => game.port.query(SEASON_QUERY),
     waste: () => game.port.query(WASTE_QUERY),
     brood: () => game.port.query(BROOD_QUERY),
+    stores: () => game.port.query(CHAMBERS_QUERY),
     day: () => game.port.query(DAY_QUERY),
     quality: game.settings.applied,
     directives: game.directives,
