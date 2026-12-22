@@ -35,10 +35,7 @@ import type { GardenGround } from '@domain/world/GardenGround';
 import type { Zone } from '@domain/world/Zone';
 import { WorkerMeshingService } from '@infrastructure/workers/WorkerMeshingService';
 import { MESH_PAD } from '@meshing/surfaceNets';
-import { GltfAssetLoader } from '@view3d/assets/GltfAssetLoader';
 import { HttpAssetSource } from '@view3d/assets/HttpAssetSource';
-import { PlaceholderFactory } from '@view3d/assets/PlaceholderFactory';
-import type { RuntimeManifest } from '@view3d/assets/RuntimeManifest';
 import { RENDER_QUALITY } from '@view3d/gfx/QualityTier';
 import { type RenderBackend, RendererFactory } from '@view3d/gfx/RendererFactory';
 import type { WebGPURenderer } from '@view3d/gfx/three';
@@ -52,7 +49,7 @@ import { type GroundCardControllers, GroundCards } from './GroundCards';
 import { isOrdering } from './isOrdering';
 import { PostPointer } from './PostPointer';
 import { SquadPointer } from './SquadPointer';
-import { type SkyInTime, skyInTime } from './skyInTime';
+import { type Surfaces, surfacesInTime } from './surfacesInTime';
 import { TrailPointer } from './TrailPointer';
 
 /** The cursor over the scene: a hand over an ant, a crosshair to place a mark. */
@@ -201,19 +198,14 @@ export class GameView {
     });
   }
 
-  loadSky(): Promise<SkyInTime> {
-    return skyInTime(import.meta.env.BASE_URL);
+  loadSurfaces(): Promise<Surfaces> {
+    return surfacesInTime(this.#assets);
   }
 
-  loadManifest(): Promise<RuntimeManifest> {
-    return this.#assets.manifest();
-  }
-
-  attach(renderer: WebGPURenderer, manifest: RuntimeManifest, light: SkyInTime): GameScene {
+  attach(renderer: WebGPURenderer, { loader, light }: Surfaces): GameScene {
     this.#factory.configure(renderer);
     const quality = RENDER_QUALITY[this.#input.quality];
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, quality.maxPixelRatio));
-    const loader = new GltfAssetLoader(manifest, this.#assets, new PlaceholderFactory());
     const scene = new GameScene(
       this.#input.ground,
       this.#input.nest,

@@ -9,11 +9,13 @@ import { buildPlaceholderAnt } from '../crowd/placeholderAnt';
 import { bakePlaceholderClips } from '../crowd/syntheticClips';
 import { createBoneTableTexture } from '../gfx/BoneTableTexture';
 import { createPlaceholderMaterial, createSolidTexture } from '../gfx/materials/PaletteMaterial';
+import { configureTiledTexture } from '../gfx/realistic/ScanMaps';
 import {
   BoxGeometry,
   type BufferGeometry,
   type DataTexture,
   type Material,
+  NoColorSpace,
   SphereGeometry,
   type Texture,
 } from '../gfx/three';
@@ -92,12 +94,30 @@ export class PlaceholderFactory {
     return this.#creature;
   }
 
-  /** A 1 × 1 texture of `color` (cached per colour). */
+  /** A 1 × 1 texture of `color` (cached). */
   texture(color: string): Texture {
-    let texture = this.#textures.get(color);
+    return this.#cached(color, () => createSolidTexture(color));
+  }
+
+  /**
+   * The 1 × 1 stand-in of the scan `id`, sampled the way the scan will be. Each scan has its
+   * own even if the colours are the same: a material binds one shared texture only once, and
+   * could not swap the scans apart later.
+   */
+  scan(id: string, color: string, data: boolean): Texture {
+    return this.#cached(`scan ${id}`, () => {
+      const texture = createSolidTexture(color);
+      if (data) texture.colorSpace = NoColorSpace;
+      configureTiledTexture(texture, data);
+      return texture;
+    });
+  }
+
+  #cached(key: string, create: () => Texture): Texture {
+    let texture = this.#textures.get(key);
     if (!texture) {
-      texture = createSolidTexture(color);
-      this.#textures.set(color, texture);
+      texture = create();
+      this.#textures.set(key, texture);
     }
     return texture;
   }

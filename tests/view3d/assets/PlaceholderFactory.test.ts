@@ -1,5 +1,6 @@
 import { PlaceholderFactory, UNKNOWN_PLACEHOLDER } from '@view3d/assets/PlaceholderFactory';
 import type { DataTexture, MeshStandardNodeMaterial } from '@view3d/gfx/three';
+import { NoColorSpace, RepeatWrapping } from '@view3d/gfx/three';
 import { describe, expect, it } from 'vitest';
 
 describe('PlaceholderFactory', () => {
@@ -53,5 +54,14 @@ describe('PlaceholderFactory', () => {
     factory.dispose();
     expect(freed.sort()).toEqual(['geometry', 'material', 'texture']);
     expect(factory.prop('a', UNKNOWN_PLACEHOLDER)).not.toBe(prop);
+  });
+
+  it('gives every scan a stand-in of its own, repeating like the scan', () => {
+    const factory = new PlaceholderFactory();
+    const soil = factory.scan('soil_normal', '#8080ff', true);
+    expect(factory.scan('soil_normal', '#8080ff', true)).toBe(soil);
+    expect(factory.scan('forest_normal', '#8080ff', true)).not.toBe(soil);
+    expect(soil.wrapS).toBe(RepeatWrapping);
+    expect(soil.colorSpace).toBe(NoColorSpace);
   });
 });

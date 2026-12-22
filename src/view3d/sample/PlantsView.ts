@@ -11,8 +11,8 @@ import {
   Quaternion,
   Vector3,
 } from '../gfx/three';
+import { fbm2, randomStream } from '../shapes/noise';
 import { onTrail } from './colonyPlan';
-import { fbm2, randomStream } from './noise';
 import { buildBlade, buildLeaf, type LeafCut } from './plants';
 import { buildRoot } from './roots';
 import { gardenY, groundNormal } from './stage';

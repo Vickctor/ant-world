@@ -1,5 +1,6 @@
 import type { QualityTier } from '@application/ports/SettingsStore';
 import type { GrassLevel } from '../garden/grassLod';
+import type { GroundDetail } from './materials/GroundMaterial';
 import type { CinematicOptions } from './realistic/CinematicPipeline';
 
 /** What a quality tier draws (docs/ASSETS.md "Minőségi fokozatok"). */
@@ -9,6 +10,10 @@ export interface RenderQuality extends CinematicOptions {
   /** The shadow is redrawn every n-th frame. */
   readonly shadowEveryNthFrame: number;
   readonly grass: GrassLevel;
+  /** How closely the scanned soil is drawn (MR-02). */
+  readonly soil: Exclude<GroundDetail, 'far'>;
+  /** Loose crumbs of soil lying about the entrance, seen from close by. */
+  readonly crumbs: number;
   /** The device pixel ratio is capped here. */
   readonly maxPixelRatio: number;
 }
@@ -24,6 +29,8 @@ export const RENDER_QUALITY: Readonly<Record<QualityTier, RenderQuality>> = {
     shadowMapSize: 0,
     shadowEveryNthFrame: 1,
     grass: 'low',
+    soil: 'plain',
+    crumbs: 0,
     maxPixelRatio: 1,
     occlusion: 0,
     depthOfField: false,
@@ -34,6 +41,8 @@ export const RENDER_QUALITY: Readonly<Record<QualityTier, RenderQuality>> = {
     shadowMapSize: 2_048,
     shadowEveryNthFrame: 2,
     grass: 'medium',
+    soil: 'near',
+    crumbs: 3_000,
     maxPixelRatio: 1.5,
     occlusion: 0.5,
     depthOfField: true,
@@ -44,6 +53,8 @@ export const RENDER_QUALITY: Readonly<Record<QualityTier, RenderQuality>> = {
     shadowMapSize: 4_096,
     shadowEveryNthFrame: 1,
     grass: 'high',
+    soil: 'near',
+    crumbs: 5_000,
     maxPixelRatio: 2,
     occlusion: 1,
     depthOfField: true,

@@ -16,7 +16,7 @@ Kérdés volt, hogy a böngészős 3D elég szép tud-e lenni. Ezt leírásból 
 - **Hol:** `/?sample=realistic`, saját csomagrészben; a játék nem tölti be. Kapcsolók: `&view=section|garden|nest|ant|queen`, `&quality=low|medium|high`, `&backend=webgl2`, `&freeze=<másodperc>`.
 - **Mi van benne:** kettévágott kertfolt kamrákkal, 49 hangya (a királynővel), peték, lárvák, bábok, fű, avar, gyökerek. A jelenet kézzel beállított, a szimulációhoz nem kapcsolódik.
 - **Geometria:** TypeScriptben, induláskor készül, Blender nélkül. A hangya 18 merev részből áll, részenként egy példányosított rajzolással.
-- **Felületek és fény:** szkennelt, CC0 licencű textúrák és egy fényképezett erdei fény ([források](../../public/sample/SOURCES.md)), együtt kb. 3,5 MB. Licencköteles (Megascans) anyag nem kerül a publikus repóba.
+- **Felületek és fény:** szkennelt, CC0 licencű textúrák és egy fényképezett erdei fény ([források](../../assets-src/scans/scans.json)), együtt kb. 3,5 MB. Licencköteles (Megascans) anyag nem kerül a publikus repóba.
 - **Képfeldolgozás:** a `CinematicPipeline` repedésárnyékot, mélységélességet, enyhe ragyogást és sötétedő képszélt ad. Az alacsony szinten ezek kimaradnak.
 - **Részletesség:** legfeljebb 10 közeli hangya szőrös és részletes, a többi egyszerűsített. Közepes szinten így 2,7–3,2 millió háromszög jut egy képkockára, az árnyékkal együtt (a szintek nélkül 7,5–8,5 millió volt).
 

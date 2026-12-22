@@ -5,15 +5,19 @@ import { NEST_SLICE } from '@content/blueprints/nestSlice';
 import type { VoxelGridView } from '@domain/soil/VoxelGrid';
 import type { Zone } from '@domain/world/Zone';
 import type { AssetLoader } from '@view3d/assets/AssetLoader';
+import { groundScan, type ScanHandle } from '@view3d/assets/scanMaps';
 import type { RegionCrowd } from '@view3d/crowd/RegionCrowd';
 import { type DecorPlacement, GardenDecorView } from '@view3d/garden/GardenDecorView';
 import { SoilPlug } from '@view3d/garden/SoilPlug';
+import type { RenderQuality } from '@view3d/gfx/QualityTier';
+import type { ScanMaps } from '@view3d/gfx/realistic/ScanMaps';
 import { Group, type PerspectiveCamera } from '@view3d/gfx/three';
 import { BroodView } from '@view3d/nest/BroodView';
 import { DigMarkView, type DigRect } from '@view3d/nest/DigMarkView';
 import type { LightingAim } from '@view3d/scene/LightingRig';
 import { SliceCameraRig } from '@view3d/scene/SliceCameraRig';
 import { SliceViewPath } from '@view3d/scene/SliceViewPath';
+import { type CutFace, NestDetails } from '@view3d/soil/NestDetails';
 import { SlicePicker } from '@view3d/soil/SlicePicker';
 import { type SoilChunkMesh, SoilView } from '@view3d/soil/SoilView';
 import { broodLayout } from './broodLayout';
@@ -37,7 +41,10 @@ export class SliceLayer {
   readonly rig: SliceCameraRig;
   readonly path: SliceViewPath;
   readonly aim: LightingAim;
-  readonly #soil = new SoilView(soilWetArea());
+  readonly #scans: readonly ScanHandle[];
+  readonly #soil: SoilView;
+  /** Roots and pebbles in the cut face (MR-02); none on the low tier. */
+  readonly #details: NestDetails | null;
   readonly #nest: VoxelGridView;
   readonly #loader: AssetLoader;
   readonly #zones: readonly Zone[] | null;
@@ -58,7 +65,14 @@ export class SliceLayer {
     loader: AssetLoader,
     ants: readonly RegionCrowd[],
     zones: readonly Zone[] | null = null,
+    soil: RenderQuality['soil'] = 'near',
   ) {
+    const close = soil === 'near';
+    this.#scans = [groundScan(loader, 'soil'), groundScan(loader, 'forest')];
+    const [scan, stone] = this.#scans.map(({ maps }) => maps) as [ScanMaps, ScanMaps];
+    this.#soil = new SoilView(soilWetArea(), { scan, close });
+    this.#details = close ? new NestDetails(cutFace(nest), stone) : null;
+    if (this.#details) this.object.add(this.#details.object);
     this.#nest = nest;
     this.#loader = loader;
     this.#zones = zones;
@@ -104,6 +118,7 @@ export class SliceLayer {
   /** A meshed soil chunk from the meshing service (positions in slice mm). */
   setChunk(key: number, mesh: SoilChunkMesh): void {
     this.#soil.setChunk(key, mesh);
+    this.#details?.follow();
   }
 
   /** The nest's wet soil (M1-09). */
@@ -173,7 +188,25 @@ export class SliceLayer {
     this.#plug.dispose();
     this.#brood.dispose();
     this.#soil.dispose();
+    this.#details?.dispose();
+    for (const scan of this.#scans) scan.release();
   }
+}
+
+/** The nest's cut face, as the roots and pebbles in it see the soil (slice mm). */
+function cutFace(nest: VoxelGridView): CutFace {
+  const { voxelMm, widthVoxels, depthVoxels, thicknessVoxels } = NEST_SLICE;
+  const front = thicknessVoxels - 1;
+  return {
+    widthMm: widthVoxels * voxelMm,
+    heightMm: depthVoxels * voxelMm,
+    z: thicknessVoxels * voxelMm,
+    solidAt: (x, y) => {
+      const [i, j] = [Math.floor(x / voxelMm), Math.floor(y / voxelMm)];
+      if (i < 0 || i >= widthVoxels || j < 0 || j >= depthVoxels) return false;
+      return nest.isSolid(nest.index(i, j, front));
+    },
+  };
 }
 
 /** The flat stone on the slice's top, over the sun chamber's place, in slice mm. */

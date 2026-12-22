@@ -76,6 +76,8 @@ export interface AssetLoader {
     id: I,
     callback: (handle: AssetHandle<KindOf<I>>) => void,
   ): Unsubscribe;
+  /** A scanned texture's mean colour (linear), from the manifest; white when it has none. */
+  meanOf(id: AssetId<'texture'>): readonly [number, number, number];
   /** A view starts using the asset: it stays loaded until the matching `release`. */
   retain(id: AssetId): void;
   /** Reference-counted: the last release frees the asset's GPU data. */

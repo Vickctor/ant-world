@@ -10,6 +10,8 @@ export interface AssetPaths {
   readonly pipeline: string;
   readonly hvart: string;
   readonly raw: string;
+  /** Scanned (CC0) surfaces and their list (MR-02). */
+  readonly scans: string;
   readonly previews: string;
   readonly blendGenerated: string;
   readonly blendAdopted: string;
@@ -35,6 +37,7 @@ export function assetPaths(root: string = REPO_ROOT): AssetPaths {
     pipeline,
     hvart: join(pipeline, 'hvart'),
     raw: join(src, 'raw'),
+    scans: join(src, 'scans'),
     previews: join(src, 'previews'),
     blendGenerated: join(src, 'blend', 'generated'),
     blendAdopted: join(src, 'blend', 'adopted'),

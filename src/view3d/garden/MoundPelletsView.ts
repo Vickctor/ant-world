@@ -1,17 +1,12 @@
 import { bakeCopies, COPY_FLOATS, copyHash } from '../assets/bakeCopies';
-import {
-  BufferGeometry,
-  Color,
-  IcosahedronGeometry,
-  Mesh,
-  MeshStandardNodeMaterial,
-} from '../gfx/three';
+import { GrainMaterial } from '../gfx/realistic/GrainMaterial';
+import type { ScanMaps } from '../gfx/realistic/ScanMaps';
+import { BufferGeometry, Mesh } from '../gfx/three';
 import type { HeightAt } from '../picking/GroundPicker';
+import { buildGrain } from '../shapes/grain';
 
-/** A pellet: about 1 mm across (ADR-0053), a low-poly ball. */
+/** A pellet: about 1 mm across (ADR-0053), a lump of crumbs. */
 const PELLET_RADIUS_MM = 0.5;
-/** Fresh soil: the mound's colour, a shade darker and wetter. */
-const PELLET_COLOR = 0x7d5f3f;
 /** The ball sits this deep in the ground (mm), so it rests on it instead of floating. */
 const SINK_MM = 0.15;
 /** Pellets differ a little in size. */
@@ -24,14 +19,13 @@ const SIZE_SPREAD = 0.25;
  */
 export class MoundPelletsView {
   readonly object: Mesh;
-  readonly #ball = new IcosahedronGeometry(PELLET_RADIUS_MM, 0);
+  readonly #ball = buildGrain(3, 1, 1);
   readonly #placements: Float32Array;
   readonly #heightAt: HeightAt;
 
-  constructor(capacity: number, heightAt: HeightAt) {
-    const material = new MeshStandardNodeMaterial({ roughness: 1, metalness: 0 });
-    material.color = new Color(PELLET_COLOR);
-    this.object = new Mesh(new BufferGeometry(), material);
+  /** `soil`: the scanned earth the pellets are made of. */
+  constructor(capacity: number, heightAt: HeightAt, soil: ScanMaps) {
+    this.object = new Mesh(new BufferGeometry(), new GrainMaterial(soil, 'crumb'));
     this.object.name = 'MoundPellets';
     this.object.receiveShadow = true;
     this.#placements = new Float32Array(Math.max(1, capacity) * COPY_FLOATS);
@@ -60,6 +54,6 @@ export class MoundPelletsView {
   dispose(): void {
     this.object.geometry.dispose();
     this.#ball.dispose();
-    (this.object.material as MeshStandardNodeMaterial).dispose();
+    (this.object.material as GrainMaterial).dispose();
   }
 }

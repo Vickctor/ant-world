@@ -1,4 +1,5 @@
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
+import { HttpAssetSource } from '@view3d/assets/HttpAssetSource';
 import { nextDrawing } from '@view3d/gfx/nextDrawing';
 import { type RenderBackend, RendererFactory } from '@view3d/gfx/RendererFactory';
 import { CinematicPipeline } from '@view3d/gfx/realistic/CinematicPipeline';
@@ -87,7 +88,7 @@ export class SampleSession implements ViewModelSource<SampleViewModel> {
         antialias: false,
         trackTimestamp: false,
       }),
-      SampleScene.load(`${import.meta.env.BASE_URL}sample/`, quality),
+      SampleScene.load(new HttpAssetSource(`${import.meta.env.BASE_URL}assets/`), quality),
     ]);
     scene.configure(renderer);
     this.#renderer = renderer;

@@ -2,6 +2,7 @@ import type { ClipRange } from '../crowd/antRig';
 import { crowdClips } from '../crowd/crowdClips';
 import { createBoneTableTexture } from '../gfx/BoneTableTexture';
 import { configurePaletteTexture, createPaletteMaterial } from '../gfx/materials/PaletteMaterial';
+import { configureTiledTexture } from '../gfx/realistic/ScanMaps';
 import {
   type DataTexture,
   type Material,
@@ -25,11 +26,17 @@ import { extractCrowdLods } from './creatureGeometry';
 import type { PlaceholderFactory } from './PlaceholderFactory';
 import { boundsOf, UNKNOWN_PLACEHOLDER } from './PlaceholderFactory';
 import { extractPropLods } from './propGeometry';
-import type { CreatureEntry, ManifestEntry, RuntimeManifest } from './RuntimeManifest';
+import type {
+  CreatureEntry,
+  ManifestEntry,
+  RuntimeManifest,
+  TextureEntry,
+} from './RuntimeManifest';
 
 /** The shared palette every prop maps onto (docs/ASSETS.md, contract). */
 const PALETTE: AssetId<'texture'> = 'palette';
 const MISSING_PALETTE_COLOR = '#bdbdbd';
+const WHITE = [1, 1, 1] as const;
 
 type AnyHandle = AssetHandle<'prop'> | AssetHandle<'texture'> | AssetHandle<'creature'>;
 type AnyData = PropData | Texture | CreatureData;
@@ -104,6 +111,11 @@ export class GltfAssetLoader implements AssetLoader {
     return () => {
       record.listeners.delete(listener);
     };
+  }
+
+  meanOf(id: AssetId<'texture'>): readonly [number, number, number] {
+    const entry = this.#record(id).entry;
+    return (entry?.kind === 'texture' && entry.mean) || WHITE;
   }
 
   retain(id: AssetId): void {
@@ -183,11 +195,7 @@ export class GltfAssetLoader implements AssetLoader {
           this.#finish(record, data.boneTable, data);
         } else {
           const texture = await this.#source.texture(url);
-          if (entry.filter === 'nearest') {
-            configurePaletteTexture(texture);
-          } else {
-            texture.colorSpace = SRGBColorSpace;
-          }
+          configureTexture(texture, entry);
           this.#finish(record, texture, texture);
         }
       } catch (error) {
@@ -265,7 +273,9 @@ export class GltfAssetLoader implements AssetLoader {
   #placeholderOf(record: AssetRecord): AnyData {
     const { entry } = record;
     if (entry?.kind === 'texture') {
-      return this.#placeholders.texture(entry.placeholder.color);
+      const { color } = entry.placeholder;
+      if (entry.filter !== 'tiled') return this.#placeholders.texture(color);
+      return this.#placeholders.scan(record.id, color, entry.space === 'data');
     }
     if (entry?.kind === 'creature') {
       return this.#placeholders.creature();
@@ -286,6 +296,12 @@ export class GltfAssetLoader implements AssetLoader {
       record.owned = null;
     }
   }
+}
+
+function configureTexture(texture: Texture, entry: TextureEntry): void {
+  if (entry.filter === 'nearest') configurePaletteTexture(texture);
+  else if (entry.filter === 'tiled') configureTiledTexture(texture, entry.space === 'data');
+  else texture.colorSpace = SRGBColorSpace;
 }
 
 function disposeOwned(owned: Owned): void {

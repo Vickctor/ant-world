@@ -1,6 +1,7 @@
 import type { MoundInfo } from '@application/moundInfo';
 import type { GardenGround } from '@domain/world/GardenGround';
 import { MoundPelletsView } from '@view3d/garden/MoundPelletsView';
+import type { ScanMaps } from '@view3d/gfx/realistic/ScanMaps';
 
 /** Raised soil this deep (mm) takes the grass's place; grass is re-placed when that grows. */
 const BARE_FROM_MM = 0.3;
@@ -26,9 +27,10 @@ export class MoundMirror {
   #seen = -1;
   #bare = 0;
 
-  constructor(ground: GardenGround, capacity: number) {
+  constructor(ground: GardenGround, capacity: number, soil: ScanMaps) {
     this.#ground = ground;
-    this.pellets = new MoundPelletsView(capacity, (x, z) => ground.terrain.heightAt(x, z));
+    const heightAt = (x: number, z: number) => ground.terrain.heightAt(x, z);
+    this.pellets = new MoundPelletsView(capacity, heightAt, soil);
   }
 
   /** Takes over `info` when it is new; returns `MOUND_SAME`, `MOUND_GROUND` or `MOUND_GRASS`. */

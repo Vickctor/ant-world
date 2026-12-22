@@ -10,11 +10,9 @@ import {
   RGBAFormat,
 } from 'three/webgpu';
 
-/** The photographed forest light (CC0; public/sample/SOURCES.md), under the app's base URL. */
-const SKY_FILE = 'sample/shady_patch.hdr';
-
-export async function loadSky(baseUrl: string): Promise<DataTexture> {
-  const picture = await new HDRLoader().loadAsync(`${baseUrl}${SKY_FILE}`);
+/** The photographed forest light (CC0; assets-src/scans/scans.json). */
+export async function loadSky(url: string): Promise<DataTexture> {
+  const picture = await new HDRLoader().loadAsync(url);
   picture.mapping = EquirectangularReflectionMapping;
   return picture;
 }

@@ -1,6 +1,6 @@
-import { SoilMaterial, type SoilWetArea } from '../gfx/materials/SoilMaterial';
+import { SoilMaterial, type SoilSurface, type SoilWetArea } from '../gfx/materials/SoilMaterial';
 import { BufferAttribute, BufferGeometry, Group, Mesh } from '../gfx/three';
-import { SOIL_PALETTE } from './soilPalette';
+import { SOIL_LOOKS } from './soilPalette';
 
 export type { SoilWetArea };
 
@@ -24,9 +24,9 @@ export class SoilView {
   readonly #chunks = new Map<number, Mesh>();
   #moistureVersion = -1;
 
-  constructor(wet: SoilWetArea) {
+  constructor(wet: SoilWetArea, surface: SoilSurface | null = null) {
     this.object.name = 'Soil';
-    this.#material = new SoilMaterial(SOIL_PALETTE, wet);
+    this.#material = new SoilMaterial(SOIL_LOOKS, wet, surface);
   }
 
   /** The nest's moisture (a cached port answer): uploaded when its version changed. */

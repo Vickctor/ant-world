@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { generateAssetIds } from '../../../tools/assets/codegen.ts';
 import { assetPaths } from '../../../tools/assets/paths.ts';
+import { readScans } from '../../../tools/assets/scans.ts';
 import type { SourceAsset, SourceManifest } from '../../../tools/assets/sourceManifest.ts';
 import { readSourceManifest } from '../../../tools/assets/sourceManifest.ts';
 
@@ -59,6 +60,8 @@ describe('generateAssetIds', () => {
 
   it('matches the committed module', () => {
     const paths = assetPaths();
-    expect(readFileSync(paths.codegen, 'utf8')).toBe(generateAssetIds(readSourceManifest(paths)));
+    expect(readFileSync(paths.codegen, 'utf8')).toBe(
+      generateAssetIds(readSourceManifest(paths), Object.keys(readScans(paths)?.textures ?? {})),
+    );
   });
 });

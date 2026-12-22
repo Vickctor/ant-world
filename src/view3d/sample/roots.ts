@@ -1,7 +1,7 @@
 import { type BufferGeometry, Vector3 } from '../gfx/three';
+import { randomStream } from '../shapes/noise';
+import { type SurfaceLook, SurfaceMesh } from '../shapes/SurfaceMesh';
 import { crowd } from './groundMeshes';
-import { randomStream } from './noise';
-import { type SurfaceLook, SurfaceMesh } from './SurfaceMesh';
 import { gardenY, nestZ } from './stage';
 
 const BARK: SurfaceLook = { color: [0.2, 0.125, 0.07], roughness: 0.8, soft: 0.1 };

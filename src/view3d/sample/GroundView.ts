@@ -1,8 +1,5 @@
-import {
-  GrainMaterial,
-  ScannedGardenMaterial,
-  ScannedNestMaterial,
-} from '../gfx/realistic/ScannedGroundMaterial';
+import { GrainMaterial } from '../gfx/realistic/GrainMaterial';
+import { ScannedGardenMaterial, ScannedNestMaterial } from '../gfx/realistic/ScannedGroundMaterial';
 import type { ScanTextures } from '../gfx/realistic/ScanTextures';
 import {
   type BufferGeometry,
@@ -15,10 +12,10 @@ import {
   Quaternion,
   Vector3,
 } from '../gfx/three';
+import { buildGrain } from '../shapes/grain';
+import { randomStream } from '../shapes/noise';
 import { onTrail } from './colonyPlan';
 import { buildGardenGround, buildNestFace } from './groundMeshes';
-import { randomStream } from './noise';
-import { buildGrain } from './plants';
 import { gardenY, hollow, nestZ, STAGE } from './stage';
 
 /** Places one loose thing; returns its size (mm), or 0 to leave it out. */

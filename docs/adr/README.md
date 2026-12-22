@@ -117,6 +117,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0111](0111-unreal-nezet-a-meglevo-mag-folott.md) | Fotorealisztikus Unreal-nézet és -felület a meglévő TypeScript-mag fölött, V8-ban, saját szálon; látványszelet mint kapu; a webes változat referencia marad | Elvetve |
 | [0112](0112-realisztikus-latvany-a-pwa-ban-mintajelenettel.md) | Realisztikus látvány three.js-szel az egész játékban: szkennelt CC0 felületek, filmes képfeldolgozás; lépések a REALISM.md-ben | Elfogadva |
 | [0113](0113-fenykepezett-feny-es-valodi-kepmeres.md) | Fényképezett környezeti fény a napszakhoz igazítva, Neutral tónus mindenhol, olvashatósági teszt a kirajzolt képen, mérés a valódi játékon | Elfogadva |
+| [0114](0114-szkennelt-talaj-az-asset-uton.md) | Szkennelt talaj az asset-úton, a játék színeivel | Elfogadva |
 
 ## Sablon
 

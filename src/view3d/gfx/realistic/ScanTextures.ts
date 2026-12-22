@@ -2,55 +2,48 @@ import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import {
   type DataTexture,
   EquirectangularReflectionMapping,
-  RepeatWrapping,
-  SRGBColorSpace,
   type Texture,
   TextureLoader,
 } from 'three/webgpu';
-
-/** A scanned ground: colour, normal, and occlusion–roughness–metalness in one. */
-export interface GroundScan {
-  readonly color: Texture;
-  readonly normal: Texture;
-  readonly arm: Texture;
-}
+import { configureTiledTexture, ScanMaps } from './ScanMaps';
 
 export interface LeafScan {
   readonly color: Texture;
   readonly normal: Texture;
 }
 
-/** The scanned (CC0) surfaces and light of the realistic look; see public/sample/SOURCES.md. */
+/** The scanned surfaces and light of the realistic sample (assets-src/scans/scans.json). */
 export interface ScanTextures {
-  readonly garden: GroundScan;
-  readonly nest: GroundScan;
+  readonly garden: ScanMaps;
+  readonly nest: ScanMaps;
   readonly litter: LeafScan;
   readonly leaves: LeafScan;
   readonly sky: DataTexture;
 }
 
-const ANISOTROPY = 8;
+export interface FoundScan {
+  readonly url: string;
+  readonly mean?: readonly [number, number, number];
+}
 
-export async function loadScanTextures(baseUrl: string): Promise<ScanTextures> {
+/** `find`: a scan's address and mean colour by its asset id; `sky` is the light's. */
+export async function loadScanTextures(find: (id: string) => FoundScan): Promise<ScanTextures> {
   const loader = new TextureLoader();
-  const load = async (name: string, color: boolean): Promise<Texture> => {
-    const texture = await loader.loadAsync(`${baseUrl}${name}.webp`);
-    texture.wrapS = RepeatWrapping;
-    texture.wrapT = RepeatWrapping;
-    texture.anisotropy = ANISOTROPY;
-    if (color) texture.colorSpace = SRGBColorSpace;
+  const load = async (id: string, data: boolean): Promise<Texture> => {
+    const texture = await loader.loadAsync(find(id).url);
+    configureTiledTexture(texture, data);
     return texture;
   };
-  const ground = async (name: string): Promise<GroundScan> => {
+  const ground = async (id: string): Promise<ScanMaps> => {
     const [color, normal, arm] = await Promise.all([
-      load(name, true),
-      load(`${name}_normal`, false),
-      load(`${name}_arm`, false),
+      load(id, false),
+      load(`${id}_normal`, true),
+      load(`${id}_arm`, true),
     ]);
-    return { color, normal, arm };
+    return new ScanMaps({ color, normal, arm }, find(id).mean);
   };
-  const leaf = async (name: string): Promise<LeafScan> => {
-    const [color, normal] = await Promise.all([load(name, true), load(`${name}_normal`, false)]);
+  const leaf = async (id: string): Promise<LeafScan> => {
+    const [color, normal] = await Promise.all([load(id, false), load(`${id}_normal`, true)]);
     return { color, normal };
   };
   const [garden, nest, litter, leaves, sky] = await Promise.all([
@@ -58,17 +51,17 @@ export async function loadScanTextures(baseUrl: string): Promise<ScanTextures> {
     ground('farm_soil'),
     leaf('leaves_030'),
     leaf('leaves_024'),
-    new HDRLoader().loadAsync(`${baseUrl}shady_patch.hdr`),
+    new HDRLoader().loadAsync(find('sky').url),
   ]);
   sky.mapping = EquirectangularReflectionMapping;
   return { garden, nest, litter, leaves, sky };
 }
 
 export function disposeScanTextures(scans: ScanTextures): void {
-  for (const scan of [scans.garden, scans.nest]) {
-    scan.color.dispose();
-    scan.normal.dispose();
-    scan.arm.dispose();
+  for (const { color, normal, arm } of [scans.garden, scans.nest]) {
+    color.value.dispose();
+    normal.value.dispose();
+    arm.value.dispose();
   }
   for (const scan of [scans.litter, scans.leaves]) {
     scan.color.dispose();
