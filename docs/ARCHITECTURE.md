@@ -8,7 +8,7 @@ Ez a dokumentum írja le, hogyan épül fel a kód. A játékszabályok a [PLAN.
 
 1. **Tisztaság:** a játékszabályok egy helyen, keretrendszertől függetlenül élnek, és gyorsan tesztelhetők.
 2. **Bővíthetőség:** a hangya-mód, a játékos-ásás, a beomlás, a ragadozók, a rivális kolónia, a kertbővítés, az új fajok és a felhős mentés új osztályként érkezzen, ne újraírásként.
-3. **Teljesítmény:** 60 fps 300 hangyával egy 4–5 éves integrált grafikás laptopon.
+3. **Teljesítmény:** 60 fps 300 hangyával közepes minőségen átlagos játékos PC-n, alacsonyon integrált grafikás laptopon ([REALISM.md](REALISM.md); a számokat az MR-01 véglegesíti).
 4. **Megbízhatóság:** a valós idejű, napokig futó kolónia ne vesszen el, és a távollét kiszámítása legyen igazságos.
 
 ## Rétegek

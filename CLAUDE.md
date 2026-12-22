@@ -8,11 +8,12 @@ Olvasd el munka előtt:
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): rétegek, interfészek, szimuláció, teljesítménykeret
 - [docs/ASSETS.md](docs/ASSETS.md): Blender-pipeline és renderelés
 - [docs/MILESTONES.md](docs/MILESTONES.md): a lépések és a „mikor kész” lista
+- [docs/REALISM.md](docs/REALISM.md): a realisztikus látvány lépései (MR); most ez következik
 - [docs/adr/](docs/adr/): elfogadott döntések; ezeket ne írd felül szó nélkül
 
 ## Munkamód
 
-- Egyszerre egy lépés a `docs/MILESTONES.md`-ből, saját ágon: `m<mérföldkő>-<sorszám>-<rövid-név>` (pl. `m1-04-needs`).
+- Egyszerre egy lépés a `docs/MILESTONES.md`-ből (az MR lépések a `docs/REALISM.md`-ben), saját ágon: `m<mérföldkő>-<sorszám>-<rövid-név>` (pl. `m1-04-needs`).
 - A lépés végén PR a `.github/pull_request_template.md` szerint. Nem merge-elsz; a következő lépést csak a tulajdonos átvétele után kezded.
 - Ha egy lépés túl nagynak bizonyul, bontsd ketté, és frissítsd a `MILESTONES.md`-t.
 - Döntés vagy irányváltás esetén ADR a `docs/adr` mappába (sablon: `0000-sablon.md`), és a doksik frissítése ugyanabban a PR-ben.

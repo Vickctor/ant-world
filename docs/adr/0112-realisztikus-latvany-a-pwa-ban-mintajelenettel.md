@@ -1,6 +1,6 @@
 # ADR-0112: Realisztikus látvány a PWA-ban, előbb egy mintajelenettel
 
-- **Állapot:** Javasolt (a mintajelenet átvétele dönti el)
+- **Állapot:** Elfogadva (a tulajdonos a mintajelenet alapján: maradjon a three.js, és az egész játék kapja meg ezt a látványt)
 - **Dátum:** 2026-12-22
 
 ## Kontextus
@@ -11,7 +11,7 @@ Kérdés volt, hogy a böngészős 3D elég szép tud-e lenni. Ezt leírásból 
 
 ## Döntés
 
-**Maradunk a PWA-nál, és egy mintajelenet mutatja meg az elérhető látványt.** Ha a tulajdonosnak tetszik, a játék nézete lépésenként erre áll át. Ha nem, az ADR-0111 lép életbe.
+**Maradunk a PWA-nál, és egy mintajelenet mutatja meg az elérhető látványt.** A tulajdonosnak tetszett, ezért a játék nézete lépésenként erre áll át, a [REALISM.md](../REALISM.md) terve szerint. Az Unreal-változat (ADR-0111) elvetve.
 
 - **Hol:** `/?sample=realistic`, saját csomagrészben; a játék nem tölti be. Kapcsolók: `&view=section|garden|nest|ant|queen`, `&quality=low|medium|high`, `&backend=webgl2`, `&freeze=<másodperc>`.
 - **Mi van benne:** kettévágott kertfolt kamrákkal, 49 hangya (a királynővel), peték, lárvák, bábok, fű, avar, gyökerek. A jelenet kézzel beállított, a szimulációhoz nem kapcsolódik.
@@ -23,9 +23,9 @@ Kérdés volt, hogy a böngészős 3D elég szép tud-e lenni. Ezt leírásból 
 ## Következmények
 
 - A sebességet valódi GPU-n még nem mértük: a fejlesztés felhőgépen, szoftveres rajzolással folyt. Átlagos gépen, a képernyő alján látható képkockaszámmal kell megnézni.
-- Az átálláshoz még kell: az élő modell voxeltalaja ezzel az anyaggal, 300–500 hangya, évszakok, időjárás, a kellékek és az ellenfelek új modelljei. Ezekhez külön lépések készülnek az átvétel után.
+- Az átálláshoz még kell: az élő modell voxeltalaja ezzel az anyaggal, 300–500 hangya, évszakok, időjárás, a kellékek és az ellenfelek új modelljei. Ezek lépései a [REALISM.md](../REALISM.md)-ben vannak.
 - A séta végén a hangyák az út elejére ugranak vissza; a mintában ez elfogadott.
-- A [PLAN.md](../PLAN.md) low-poly stílusa az átvételig érvényes.
+- A low-poly stílus helyére a [PLAN.md](../PLAN.md)-ben a realisztikus kerül. A közepes minőség célgépe az átlagos játékos PC; az integrált grafikás laptopé az alacsony szint.
 
 ## Elvetett lehetőségek
 

@@ -1,6 +1,6 @@
 # ADR-0111: Fotorealisztikus Unreal-nézet a meglévő TypeScript-mag fölött
 
-- **Állapot:** Javasolt, elhalasztva: előbb a PWA mintajelenete ([ADR-0112](0112-realisztikus-latvany-a-pwa-ban-mintajelenettel.md))
+- **Állapot:** Elvetve (2026-12-22): a játék three.js-szel marad ([ADR-0112](0112-realisztikus-latvany-a-pwa-ban-mintajelenettel.md))
 - **Dátum:** 2026-12-22
 
 ## Kontextus
@@ -32,12 +32,12 @@ Mérés (2026-12-22): a teljes `GameContainer` egyetlen fájlba csomagolva, néz
 - **Az Unreal nem dönt játékszabályról.** Blueprintben csak megjelenés van.
 - **Lépték:** 1 mm a modellben 10 cm az Unrealben (100×). Egy 4 mm-es hangya így 40 cm, a 20 m-es erdő 2 km; az árnyékok, a Lumen és a kamera ebben a tartományban működnek jól.
 - **Motorverzió:** az 5.8 utolsó javítása, rögzítve. Az 5.9 csak 2026-12-10-én jelent meg; váltani külön lépésben, méréssel lehet.
-- **Célgép:** átlagos játékos PC (RTX 3060 vagy laptopos RTX 4060 osztály, 1080p, 60 képkocka/s), Windows elsőként; a tulajdonos döntése. Minimum- és erősebb szint: [UNREAL.md](../UNREAL.md).
+- **Célgép:** átlagos játékos PC (RTX 3060 vagy laptopos RTX 4060 osztály, 1080p, 60 képkocka/s), Windows elsőként; a tulajdonos döntése.
 - **Grafikai alap:** csak olyan funkció lehet nélkülözhetetlen, aminek van kikapcsolt változata is. A Nanite Foliage, a hardveres sugárkövetés és a MegaLights ráadás; az átlagos szint fénye a Lumen Lite.
 - **Repó:** az Unreal-projekt saját forrása (C++, konfiguráció) az `unreal/` mappába kerül. A Fabról (Megascans) származó nyers assetek nem kerülhetnek a publikus repóba; privát tárolót kapnak.
 - **A webes változat** referenciaként működőképes marad, de új látványfejlesztést nem kap. A modell új lépései (például a nászrepülés) mindkét nézetet szolgálják.
 
-A részletes terv és a kapuk: [UNREAL.md](../UNREAL.md). A folytatás feltétele a látványszelet átvétele (U2-05).
+A részletes terv (`docs/UNREAL.md`) az elvetéssel törlődött; a git története őrzi. A folytatás feltétele a látványszelet átvétele (U2-05).
 
 ## Következmények
 

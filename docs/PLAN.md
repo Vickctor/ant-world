@@ -42,13 +42,13 @@ Kapcsolódó dokumentumok:
 | Jutalom | Naplóbélyegzők mérföldkövekért (ezek nyitják a nagyobb fejlesztéseket), és megfigyelések a terepnaplóban, érdekességgel |
 | Történet | Krónika ikonos idővonallal, a királynő saját oldala, öt kedvenc hangya, néhány rajzolt grafikon előrejelzéssel |
 | Nevek | A királynőt és a kolóniát a játékos nevezi el; a dolgozók átírható magyar nevet kapnak |
-| Grafika | Valós idejű 3D, stilizált, aranyos low-poly; később realisztikusabb irányba fejleszthető |
+| Grafika | Valós idejű 3D, realisztikus, makrófotó-szerű látvány ([ADR-0112](adr/0112-realisztikus-latvany-a-pwa-ban-mintajelenettel.md)); az átállásig a mostani low-poly él, a terv: [REALISM.md](REALISM.md) |
 | Modellek | Claude Blender-Python szkriptekkel generálja; te finomíthatsz kézzel |
 | Kamera | Felszínen: mozgatás, nagyítás, korlátozott forgatás; a szeletben: szemből, mozgatás, nagyítás, kb. ±30° billentés |
 | Felület | Természetbúvár-napló stílus: papír, tinta, bélyegzők, kézzel rajzolt ikonok |
 | Zene | Ritka, nyugodt dallamok és halk hangeffektek, a játék maga kelti őket, hangfájl nélkül ([ADR-0084](adr/0084-hang-kodbol.md)) |
 | Platform | Asztali böngésző (Chrome/Edge elsődleges), billentyűzet + egér; játékvezérlő később |
-| Célgép | Átlagos, 4–5 éves integrált grafikás laptop, 60 fps közepes minőségen |
+| Célgép | Átlagos vagy kicsit erősebb játékos PC, 60 fps közepes minőségen; integrált grafikás laptopon alacsony minőségen. A számokat az MR-01 mérése véglegesíti ([REALISM.md](REALISM.md)) |
 | Mentés | Helyben (IndexedDB), napi másolat az utolsó öt napról, csere előtti állapot, export/import fájlba ([ADR-0036](adr/0036-mentesek-napi-masolat-es-helyreallitas.md)); felhő később |
 | Futtatás | Az MVP helyben fut; később a viklab.hu alatt |
 | Kód | Publikus GitHub repó, minden jog fenntartva; lépésenként PR |
