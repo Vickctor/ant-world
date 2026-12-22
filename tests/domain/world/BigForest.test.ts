@@ -1,5 +1,6 @@
 import { BIG_FOREST } from '@content/blueprints/bigForest';
 import { BigForest } from '@domain/world/BigForest';
+import { BUSH_SPECIES, SAPLING_SPECIES } from '@domain/world/forestSpecies';
 import { describe, expect, it } from 'vitest';
 
 describe('BigForest (M7-02c)', () => {
@@ -46,6 +47,23 @@ describe('BigForest (M7-02c)', () => {
       [-7336, 2881],
       [6364, 4766],
       [-9328, 8202],
+    ]);
+  });
+
+  it('has all nine kinds of bushes and young trees, where the old ones stood (M7-03b)', () => {
+    const { saplings, bushes, stones } = new BigForest(BIG_FOREST).layout;
+    expect(new Set(saplings.map((s) => s.species))).toEqual(new Set(SAPLING_SPECIES));
+    expect(new Set(bushes.map((b) => b.species))).toEqual(new Set(BUSH_SPECIES));
+    // The last things drawn from the seed: nothing before them moved.
+    const places = [saplings.at(-1), bushes[0], bushes.at(-1), stones.at(-1)].map((t) => [
+      Math.round(t?.x ?? 0),
+      Math.round(t?.z ?? 0),
+    ]);
+    expect(places).toEqual([
+      [309, -9984],
+      [-7140, 7579],
+      [500, 7251],
+      [-2010, -4855],
     ]);
   });
 });

@@ -14,12 +14,17 @@ export interface ModelCopy {
   readonly sinkMm: number;
   /** A trunk is drawn out up to here; the others keep their height. */
   readonly topMm?: number;
+  /** A plant out of its fruit's season: its fruit is left out. */
+  readonly bare?: boolean;
 }
 
 /** Up to here a trunk keeps its shape (model mm); above it is stretched to `topMm`. */
 const FOOT_MM = 300;
 /** A trunk model's height (assets-src/recipes/forest_trees.py). */
 const TRUNK_MODEL_MM = 800;
+/** The shared palette's rows, and those of the plants themselves; the others are fruit's. */
+const PALETTE_ROWS = 16;
+const PLANT_ROWS = { first: 2, last: 6 } as const;
 
 type Height = (x: number, z: number) => number;
 
@@ -56,18 +61,41 @@ export function bakeModels(
   for (const { copy, source } of parts) {
     const count = source.getAttribute('position').count;
     writeVertices(copy, source, heightAt, out, v);
-    const index = source.getIndex();
-    const n = index?.count ?? count;
-    for (let k = 0; k < n; k++) out.index[i++] = v + (index ? index.getX(k) : k);
+    i = writeIndices(copy, source, out.index, i, v);
     v += count;
   }
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new Float32BufferAttribute(out.position, 3));
   geometry.setAttribute('normal', new Float32BufferAttribute(out.normal, 3));
   geometry.setAttribute('uv', new Float32BufferAttribute(out.uv, 2));
-  geometry.setIndex(new Uint32BufferAttribute(out.index, 1));
+  geometry.setIndex(new Uint32BufferAttribute(out.index.subarray(0, i), 1));
   geometry.computeBoundingSphere();
   return geometry;
+}
+
+/** Writes a copy's triangles from `at`, without its fruit when it is bare; gives the next place. */
+function writeIndices(
+  { bare = false }: ModelCopy,
+  source: BufferGeometry,
+  out: Uint32Array,
+  at: number,
+  firstVertex: number,
+): number {
+  const index = source.getIndex();
+  const uv = source.getAttribute('uv');
+  const count = index?.count ?? source.getAttribute('position').count;
+  let i = at;
+  for (let k = 0; k < count; k += 3) {
+    if (bare && isFruit(uv.getY(index ? index.getX(k) : k))) continue;
+    for (let c = k; c < k + 3; c++) out[i++] = firstVertex + (index ? index.getX(c) : c);
+  }
+  return i;
+}
+
+/** Whether a face painted from the palette at height `v` is a fruit's (forest_bushes.py). */
+function isFruit(v: number): boolean {
+  const row = Math.floor(v * PALETTE_ROWS);
+  return row < PLANT_ROWS.first || row > PLANT_ROWS.last;
 }
 
 interface Baked {

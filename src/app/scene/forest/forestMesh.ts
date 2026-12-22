@@ -2,7 +2,7 @@ import { SeededRng } from '@domain/core/SeededRng';
 import type { ForestLayout, ForestSpot } from '@domain/world/ForestLayout';
 import type { GardenGround } from '@domain/world/GardenGround';
 import type { PropMesh } from '@view3d/garden/GardenPropsView';
-import { addBush, addFlowerClump, addSapling, addStrawberryPatch } from './forestPlants';
+import { addFlowerClump, addStrawberryPatch } from './forestPlants';
 import { addFern, addMoss, addMushroom } from './forestShapes';
 import { addStone, type PropGround } from './groundProps';
 import { PropMeshBuilder } from './propMesh';
@@ -10,13 +10,9 @@ import { PropMeshBuilder } from './propMesh';
 /**
  * Draws the forest's stand-ins (M7-01, M7-02, ADR-0088) from its layout into `mesh`: every
  * thing's shape comes from its own seed, so the same forest looks the same in every game. The
- * trunks, the logs and the litter have models of their own (models/, M7-03a).
+ * trees, the bushes, the logs and the litter have models of their own (models/, M7-03a, M7-03b).
  */
 export function drawForest(mesh: PropMeshBuilder, ground: PropGround, layout: ForestLayout): void {
-  for (const sapling of layout.saplings) {
-    addSapling(mesh, ground, sapling, new SeededRng(sapling.seed));
-  }
-  for (const bush of layout.bushes) addBush(mesh, ground, bush, new SeededRng(bush.seed));
   for (const stone of layout.stones) {
     addStone(mesh, ground, stone.x, stone.z, stone.radiusMm, new SeededRng(stone.seed));
   }

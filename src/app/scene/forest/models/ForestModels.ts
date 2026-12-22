@@ -1,7 +1,7 @@
 import type { AssetId, AssetLoader, Unsubscribe } from '@view3d/assets/AssetLoader';
 import type { BufferGeometry, MeshStandardNodeMaterial, Texture } from '@view3d/gfx/three';
 
-/** The forest's wood and litter models (assets-src/recipes/forest_*.py, M7-03a). */
+/** The forest's models (assets-src/recipes/forest_*.py, M7-03a, M7-03b). */
 export const FOREST_MODELS = [
   'trunk_pine',
   'trunk_oak',
@@ -17,6 +17,15 @@ export const FOREST_MODELS = [
   'litter_beech',
   'litter_needles',
   'cone_pine',
+  'bush_raspberry',
+  'bush_blackberry',
+  'bush_bilberry',
+  'bush_hazel',
+  'bush_sloe',
+  'sapling_pine',
+  'sapling_oak',
+  'sapling_apple',
+  'sapling_pear',
 ] as const satisfies readonly AssetId<'prop'>[];
 export type ForestModelId = (typeof FOREST_MODELS)[number];
 

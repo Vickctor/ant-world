@@ -30,6 +30,26 @@ export const FOREST_DETAIL = {
    * out to `midMm`, plainest beyond; a level is kept until `keep` times its distance.
    */
   wood: { nearMm: 2_400, midMm: 5_500, keep: 1.12 },
+  /**
+   * The same for the bushes and young trees (M7-03b): there are far more of them, so in full only
+   * right by the camera.
+   */
+  plants: { nearMm: 1_000, midMm: 3_000, keep: 1.12 },
+  /**
+   * When a plant of the 2 m forest shows its fruit (M7-03b): while it ripens on the twig, so only
+   * in seasons in which it also falls (`FOOD_BALANCE.fruit.seasons`); sloes hang on into winter.
+   */
+  fruitSeasons: {
+    raspberry: ['summer'],
+    blackberry: ['summer', 'autumn'],
+    bilberry: ['summer'],
+    hazel: ['autumn'],
+    sloe: ['autumn', 'winter'],
+    pine: [],
+    oak: ['autumn'],
+    apple: ['autumn'],
+    pear: ['autumn'],
+  },
   /** The light under the trees (M7-03a): a crown reaches this many trunk radii. */
   canopy: { crownRadii: 9, shade: 0.5 },
   grass: {

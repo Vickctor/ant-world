@@ -1,5 +1,6 @@
 import type { DayInfo, MoistureInfo } from '@application/SimulationPort';
 import type { SeasonInfo } from '@application/seasonInfo';
+import type { Season } from '@domain/time/Season';
 import {
   frostOf,
   type MutableSeasonKey,
@@ -18,12 +19,17 @@ const SUMMER_AIR_C = 20;
  */
 export class SeasonMirror {
   readonly key: MutableSeasonKey = summerKey();
+  /** Which fruit hangs on the forest's plants. */
+  season: Season = 'summer';
   frost = 0;
   snow = 0;
 
   /** Follows the year, the time of day and the snow on the ground. */
   sync(season: SeasonInfo | null, day: DayInfo | null, moisture: MoistureInfo | null): void {
-    if (season) seasonKeyAt(season.yearDay, this.key);
+    if (season) {
+      seasonKeyAt(season.yearDay, this.key);
+      this.season = season.season;
+    }
     this.frost = frostOf(day?.dew ?? 0, season?.airC ?? SUMMER_AIR_C);
     this.snow = snowCoverOf(moisture?.snowMm ?? 0);
   }

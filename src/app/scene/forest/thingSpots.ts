@@ -5,6 +5,7 @@ import { type ForestLayout, logCircles, saplingTrunkMm } from '@domain/world/For
 import type { BushSpecies, SaplingSpecies, TrunkSpecies } from '@domain/world/forestSpecies';
 import type { GardenGround } from '@domain/world/GardenGround';
 import { UPRIGHT_FLOATS } from '@view3d/picking/uprightPick';
+import { BUSH_TALL } from './models/plantCopies';
 import { TRUNK_TOP_MM } from './models/woodCopies';
 
 /** The forest's things as cylinders a click finds (M5-02e), and what each one is. */
@@ -71,7 +72,7 @@ function addForest(out: SpotList, forest: ForestLayout, halfMm: number): void {
       out.add('log', c.x, c.z, log.thickMm, log.thickMm * 1.75);
   }
   for (const b of forest.bushes) {
-    out.add(BUSH_THING[b.species], b.x, b.z, b.radiusMm, b.radiusMm * 1.3);
+    out.add(BUSH_THING[b.species], b.x, b.z, b.radiusMm, b.radiusMm * BUSH_TALL[b.species]);
   }
   addLow(out, forest);
 }
