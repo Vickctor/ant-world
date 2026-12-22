@@ -8,7 +8,7 @@ import { summerWeek } from '../support/summerWeek';
 describe('a summer week', () => {
   it('lets a normal colony make its first upgrades within the week', () => {
     const week = summerWeek('normal', 23, ['larvaFeast', 'queenCare']);
-    expect(week.upgrades.larvaFeast).toBe('done');
-    expect(week.upgrades.queenCare).toBe('done');
+    expect(week.levels.larvaFeast).toBeGreaterThanOrEqual(1);
+    expect(week.levels.queenCare).toBeGreaterThanOrEqual(1);
   }, 120_000);
 });

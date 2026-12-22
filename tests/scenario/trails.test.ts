@@ -12,7 +12,8 @@ import { resumeAt, stateHash } from '../support/resumeGame';
 /** The player's pheromone trails, end to end (MS-06, ADR-0070): the whole game, headless. */
 const FPS = 60;
 const MINUTE = 60 * FPS;
-const SLOW_MS = 120_000;
+/** Only a guard against hanging: a slow CI runner needs over two minutes for the longest. */
+const SLOW_MS = 300_000;
 type Ended = Extract<DomainEvent, { type: 'TrailEnded' }>;
 
 /** To the first dandelion's aphids, in a bow the ants would not take by themselves. */

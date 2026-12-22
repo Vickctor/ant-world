@@ -26,6 +26,9 @@ function appVersion(): string {
   return String(manifest.version);
 }
 
+/** Holds a time budget (docs/ARCHITECTURE.md "Teljesítménykeret"). */
+const TIMED_TEST = 'tests/scenario/catchUpPerf.test.ts';
+
 export default defineConfig({
   plugins: [react()],
   define: {
@@ -38,11 +41,25 @@ export default defineConfig({
     sourcemap: true,
   },
   test: {
-    include: ['tests/**/*.test.ts'],
-    exclude: ['tests/e2e/**', 'node_modules/**'],
     environment: 'node',
     // Scenario tests run minutes of headless simulation; a CI runner takes about
     // twice as long as a dev machine, so the 5 s default is too tight for them.
     testTimeout: 30_000,
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: 'model',
+          include: ['tests/**/*.test.ts'],
+          exclude: ['tests/e2e/**', 'node_modules/**', TIMED_TEST],
+          sequence: { groupOrder: 0 },
+        },
+      },
+      {
+        // Alone, after all the others: next to them it would measure how busy the machine is.
+        extends: true,
+        test: { name: 'timed', include: [TIMED_TEST], sequence: { groupOrder: 1 } },
+      },
+    ],
   },
 });

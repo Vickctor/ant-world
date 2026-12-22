@@ -13,7 +13,7 @@ A játékot eddig csak helyben, fejlesztői szerverrel lehetett elindítani. A t
 
 - A játék a GitHub Pagesen él: `https://vickctor.github.io/ant-world/`. A README tetején gomb visz oda.
 - A `.github/workflows/pages.yml` teszi ki, amikor a `main` ágra tolt commit CI-ja zöld. Pull requestből nem tesz ki semmit.
-- A CI a lint, a típusellenőrzés, az assetek, a tesztek és a build. A Playwright füstteszt 2026-12-18 óta külön workflow (`smoke.yml`), és nem tartja vissza a közzétételt. A CI gépein nincs GPU, ezért a jelenetei olyan lassan futnak, hogy 2026-12-17 óta minden `main`-futás túllépte az időkorlátot, és semmi nem került ki. A füstteszt helyben dönt (`pnpm test:e2e`), a merge előtt.
+- A CI a lint, a típusellenőrzés, az assetek, a tesztek és a build. A Playwright füstteszt 2026-12-18 óta külön workflow (`smoke.yml`), és nem tartja vissza a közzétételt. A CI gépein nincs GPU, ezért a jelenetei olyan lassan futnak, hogy 2026-12-17 óta minden `main`-futás túllépte az időkorlátot, és semmi nem került ki. A füstteszt helyben dönt (`pnpm test:e2e`), a merge előtt. A tesztek 2026-12-22 óta három párhuzamos részben futnak (`--shard`), mert egyben 14 percig tartottak a 15 perces korlátból.
 - A `pnpm build:pages` az `/ant-world/` alcímre épít. A kód az útvonalait az `import.meta.env.BASE_URL`-ből számolja, ezért a játékon nem kellett változtatni.
 
 ## Következmények
