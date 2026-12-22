@@ -63,6 +63,7 @@ import { SavesPage } from './screens/saves/SavesPage';
 import { ThingCard, type ThingCardProps } from './screens/ThingCard';
 import { UpgradesSheet, type UpgradesSheetProps } from './screens/upgrades/UpgradesSheet';
 import { ViewSwitch } from './screens/ViewSwitch';
+import './styles/fonts';
 import './styles/tokens.css';
 import './styles/paper.css';
 import styles from './App.module.css';

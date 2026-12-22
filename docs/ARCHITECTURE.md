@@ -66,6 +66,7 @@ Külső csomagok:
 | `three` | csak a `view3d`-ben, és ott is csak a `view3d/gfx/three.ts` kapun át (az addonok, pl. a `GLTFLoader`, a `view3d/gfx` más fájljaiban) |
 | `react`, `react-dom`, `zustand` | `ui`, `app` |
 | `idb` | `infrastructure` |
+| `@fontsource/alegreya`, `@fontsource/alegreya-sans` | `ui` (a konzol betűi helyi fájlból, ADR-0105) |
 | `@gltf-transform/*`, `meshoptimizer` | csak a `tools/` alatt (asset-build); a `src` alatt sehol |
 | `fake-indexeddb` | csak a `tests/` alatt (az IndexedDB a Node-ban); a `src` alatt sehol |
 | Node beépített modulok (`node:*`) | sehol a `src` alatt |
