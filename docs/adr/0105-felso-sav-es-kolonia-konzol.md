@@ -50,7 +50,7 @@ A tulajdonos új tervet hozott a felületre („hangyaboly-konzol”, négy kép
 
 **Betűk és színek:** Alegreya és Alegreya Sans helyben, a `@fontsource` csomagokból (nem a Google-ről). Az új színek a `tokens.css`-ben (`--bark…`, `--cream…`, `--gauge-…`, `--gold`, `--danger…`), a sáv és a konzol magassága `--top-bar-h` és `--console-h`.
 
-**A kamera középpontja** a sávok által szabadon hagyott rész közepére kerül. A `SceneRoot` a vetítést `setViewOffset`-tel tolja el: (konzol − sáv) / 2 = 95 px. A kattintás és a képernyőre vetített jelek ugyanazt a vetítést használják, így követik. A két magasság a `src/content/screen.ts`-ben is szerepel, a CSS-sel egyezően.
+**A kamera középpontja** a sávok által szabadon hagyott rész közepére kerül. A `SceneRoot` a vetítést `setViewOffset`-tel tolja el: (konzol − sáv) / 2 = 95 px. A kattintás és a képernyőre vetített jelek ugyanazt a vetítést használják, így követik. A két magasság a `src/content/screen.ts`-ben is szerepel, a CSS-sel egyezően. A fészekszelet kamerája a szabad részbe illeszti a szeletet (`freeShare`), így az egész szelet a konzol fölött látszik.
 
 A modell és a mentés sémája nem változott. A billentyűk (H, L, M, O, U, G, J, Esc, szóköz, 1–3, WASD) ugyanazt teszik.
 

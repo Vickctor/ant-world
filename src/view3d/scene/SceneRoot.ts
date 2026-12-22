@@ -1,6 +1,15 @@
 import { type Color, type Object3D, PerspectiveCamera, Scene } from '../gfx/three';
 
 /**
+ * The share of the canvas's height the screen's bars leave free (ADR-0105), for a camera rig
+ * that fits a whole thing into view: 1 without bars.
+ */
+export function freeShare(camera: PerspectiveCamera): number {
+  const share = camera.userData.freeShare;
+  return typeof share === 'number' && share > 0 ? share : 1;
+}
+
+/**
  * The 3D scene and its one camera. Views add their objects here; the host only renders.
  * The camera's pose belongs to the active camera rig (`ViewSwitcher`); this class only keeps
  * its aspect ratio in step with the canvas, and draws the camera's centre in the middle of the
@@ -42,6 +51,7 @@ export class SceneRoot {
     const free = h - this.#frame.topPx - this.#frame.bottomPx;
     if (shift !== 0 && free > 0) this.camera.setViewOffset(w, h, 0, shift, w, h);
     else this.camera.clearViewOffset();
+    this.camera.userData.freeShare = free > 0 ? free / h : 1;
     this.camera.updateProjectionMatrix();
   }
 }

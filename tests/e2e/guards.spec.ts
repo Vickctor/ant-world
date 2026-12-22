@@ -47,6 +47,7 @@ test('assigns guards, marks a post for them, and calls them into a squad', async
   await page.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.6);
   await page.getByTestId('squad-form').click();
   await expect(page.getByTestId('squad-1')).toBeVisible();
+  await openEvent(page, 'post-1');
   await expect(card).not.toHaveAttribute('data-guards', '6');
   await openEvent(page, 'squad-1');
   await page.getByTestId('squad-disband-1').click();
