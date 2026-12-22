@@ -1,11 +1,13 @@
 import type { ReactNode } from 'react';
-import mound from '../../assets/console/mound.webp';
+import hill from '../../assets/console/hill.webp';
 import { t } from '../../i18n/t';
 import styles from './Console.module.css';
 
 export interface ConsoleProps {
   /** The buttons on the mound: the squads, posts and trails. */
   readonly mound?: ReactNode;
+  /** The pages' buttons, over the commands. */
+  readonly dock?: ReactNode;
   readonly map: ReactNode;
   readonly stores: ReactNode;
   readonly work?: ReactNode;
@@ -14,8 +16,8 @@ export interface ConsoleProps {
 }
 
 /**
- * The colony console along the bottom of the screen (ADR-0105): hollows in the soil under an
- * ant mound, from left to right the map with the forest / nest switch, the colony and its
+ * The colony console along the bottom of the screen (ADR-0105): hollows in the soil under a
+ * low edge of clods and grass, from left to right the map with the forest / nest switch, the colony and its
  * stores, the work split, what is picked, and the commands.
  */
 export function Console(props: ConsoleProps) {
@@ -24,8 +26,13 @@ export function Console(props: ConsoleProps) {
       <div className={styles.soil} aria-hidden="true">
         <div className={styles.groove} />
       </div>
-      <img className={styles.mound} src={mound} alt="" />
-      {props.mound && <div className={styles.squads}>{props.mound}</div>}
+      <div className={styles.crest} aria-hidden="true">
+        <img className={styles.hill} src={hill} alt="" />
+      </div>
+      <div className={styles.buttons}>
+        <div className={styles.squads}>{props.mound}</div>
+        {props.dock}
+      </div>
       <section className={styles.panels} aria-label={t('layout.console.label')}>
         {props.map}
         {props.stores}

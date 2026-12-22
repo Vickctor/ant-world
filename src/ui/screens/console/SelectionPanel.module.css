@@ -3,7 +3,8 @@
   position: relative;
   flex: 1 1 326px;
   min-width: 0;
-  padding: 11px 16px 11px 11px;
+  max-width: 660px;
+  padding: 11px 22px 11px 11px;
   overflow: hidden;
   color: var(--ink);
   background: var(--paper);
@@ -35,7 +36,7 @@
 
 .picked {
   display: flex;
-  gap: 14px;
+  gap: 16px;
   height: 100%;
 }
 

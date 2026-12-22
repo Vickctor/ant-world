@@ -67,6 +67,8 @@
   --font-ui: "Alegreya Sans", "Gill Sans", "Segoe UI", sans-serif;
   --top-bar-h: 56px;
   --console-h: 246px;
+  /* The console's panels together at most; on a wider screen they stand in the middle. */
+  --console-w: 1780px;
   --panel-inset: inset 0 10px 16px rgb(0 0 0 / 0.55), 0 2px 0 rgb(255 214 160 / 0.16);
   --paper-frame: inset 0 0 0 4px var(--bark-frame), 0 6px 16px rgb(20 12 6 / 0.4);
 }

@@ -10,14 +10,13 @@ import { EventColumn } from './screens/actions/EventColumn';
 import { ChamberSuggestionCard } from './screens/ChamberSuggestionCard';
 import { DecisionNoteCard } from './screens/DecisionNoteCard';
 import { DepartureNotices } from './screens/DepartureNotices';
-import { FavouritesList } from './screens/FavouritesList';
 import { ForestNotice } from './screens/ForestNotice';
 import { SeasonNotice } from './screens/SeasonNotice';
 import { StampNoticeCard } from './screens/StampNoticeCard';
 import { SaveFallbackNotice } from './screens/saves/SaveFallbackNotice';
 
 /**
- * The top right corner (ADR-0105): the decision note, the favourites, a meter's worse level,
+ * The top right corner (ADR-0105): the decision note, a meter's worse level,
  * the colony's quiet news, then the events of the alarm, entrance, guards, trails and squads.
  */
 export function AppNews(props: {
@@ -34,12 +33,6 @@ export function AppNews(props: {
           notes={journal.notes}
           onChoose={(option) => journal.onChooseNote?.(option)}
           onDismiss={() => journal.onDismissNote?.()}
-        />
-      )}
-      {journal && (
-        <FavouritesList
-          favourites={journal.favourites}
-          onFind={(antId) => app.antCard?.selection.select(antId)}
         />
       )}
       {journal && (

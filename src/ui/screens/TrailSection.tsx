@@ -5,7 +5,8 @@ import { useViewModel } from '../hooks/useViewModel';
 import { formatInteger } from '../i18n/format';
 import { t } from '../i18n/t';
 import { EventStrip } from './actions/EventStrip';
-import { PanelCard } from './console/PanelCard';
+import { PanelActions, PanelCard } from './console/PanelCard';
+import { PromptCard } from './console/PromptCard';
 import styles from './SquadPanel.module.css';
 
 export interface TrailSectionProps {
@@ -25,18 +26,15 @@ export function TrailPrompt({ trails, controller }: TrailSectionProps) {
   const model = useViewModel(trails);
   if (!model.available || !model.armed) return null;
   return (
-    <div className={styles.card} data-testid="trail-armed">
-      <p className={styles.line}>{t('trails.armed')}</p>
-      {!model.free && <p className={styles.warning}>{t('trails.none')}</p>}
-      <button
-        type="button"
-        className={styles.plain}
-        data-testid="trail-cancel"
-        onClick={() => controller.putAway()}
-      >
-        {t('trails.cancel')}
-      </button>
-    </div>
+    <PromptCard
+      icon="trail"
+      title={t('layout.cmd.newTrail')}
+      text={t('trails.armed')}
+      warning={model.free ? null : { text: t('trails.none') }}
+      testId="trail-armed"
+      onCancel={() => controller.putAway()}
+      cancelTestId="trail-cancel"
+    />
   );
 }
 
@@ -78,15 +76,17 @@ function Trail({ trail, onClear }: { trail: TrailCard; onClear: () => void }) {
           aria-label={t('trails.strength')}
         />
       )}
-      <button
-        type="button"
-        className={styles.plain}
-        aria-label={`${name}: ${t('trails.clear')}`}
-        data-testid={`trail-clear-${slot}`}
-        onClick={onClear}
-      >
-        {t('trails.clear')}
-      </button>
+      <PanelActions>
+        <button
+          type="button"
+          className={styles.plain}
+          aria-label={`${name}: ${t('trails.clear')}`}
+          data-testid={`trail-clear-${slot}`}
+          onClick={onClear}
+        >
+          {t('trails.clear')}
+        </button>
+      </PanelActions>
     </PanelCard>
   );
 }

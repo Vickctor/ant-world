@@ -4,17 +4,17 @@ import type {
   EndedSquad,
   SquadCard,
   SquadsViewModel,
-  SquadTarget,
 } from '@application/presenters/SquadPresenter';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
-import type { HuntOdds } from '@domain/hunt/HuntBalance';
 import { useViewModel } from '../hooks/useViewModel';
 import { formatDecimal, formatInteger, formatShare } from '../i18n/format';
 import { t } from '../i18n/t';
 import { EventStrip } from './actions/EventStrip';
 import { PanelActions, PanelCard } from './console/PanelCard';
+import { PromptCard } from './console/PromptCard';
 import { HuntProgress } from './HuntProgress';
 import styles from './SquadPanel.module.css';
+import { oddsText, SquadPlan } from './SquadPlan';
 
 export interface SquadEventsProps {
   readonly squads: ViewModelSource<SquadsViewModel>;
@@ -58,12 +58,17 @@ export function SquadPrompt({ squads, controller }: Omit<SquadEventsProps, 'onAr
   return (
     <>
       {model.armed && (
-        <div className={styles.card}>
-          <p className={styles.line}>{t('squads.armed')}</p>
-          <Cancel onCancel={putAway} />
-        </div>
+        <PromptCard
+          icon="squad"
+          title={t('layout.cmd.newSquad')}
+          text={t('squads.armed')}
+          onCancel={putAway}
+          cancelTestId="squad-cancel"
+        />
       )}
-      {model.planned !== null && <Plan model={model} controller={controller} onCancel={putAway} />}
+      {model.planned !== null && (
+        <SquadPlan model={model} controller={controller} onCancel={putAway} />
+      )}
     </>
   );
 }
@@ -105,8 +110,6 @@ function haulOf({ nutrient, carriedMg, carriedShare }: SquadCard) {
   const name = t(`squads.nutrient.${nutrient}`);
   return { mg, nutrient: name, share: formatShare(carriedShare) };
 }
-
-const oddsText = (odds: HuntOdds) => t('squads.odds.label', { odds: t(`squads.odds.${odds}`) });
 
 const nameOf = (slot: number) => t('squads.name', { slot: formatInteger(slot) });
 
@@ -217,119 +220,5 @@ function Ended({ ended: { slot, reason, loads } }: { ended: EndedSquad }) {
   const tail = loads > 0 ? ` ${t('squads.endedLoads', { loads: formatInteger(loads) })}` : '';
   return (
     <EventStrip summary={`${head}${tail}`} testId="squad-ended" data={{ 'data-reason': reason }} />
-  );
-}
-
-/** What the squad will do at its target. */
-function aboutKey(planned: SquadTarget, hunting: boolean) {
-  if (planned === 'place') return 'squads.aboutPlace';
-  if (planned === 'larva') return 'squads.aboutLarva';
-  if (planned === 'spider') return 'squads.aboutSpider';
-  return hunting ? 'squads.aboutHunt' : 'squads.aboutFood';
-}
-
-/** The plan: what for, how many of the free ants, and the send button. */
-function Plan(props: {
-  model: SquadsViewModel;
-  controller: SquadController;
-  onCancel: () => void;
-}) {
-  const { model, controller, onCancel } = props;
-  const { planned, odds, free, count, full } = model;
-  if (planned === null) return null;
-  return (
-    <div className={styles.card} data-testid="squad-plan" data-target={planned}>
-      <h2 className={styles.title}>
-        {t('squads.target', { target: t(`squads.food.${planned}`) })}
-      </h2>
-      <p className={styles.line}>{t(aboutKey(planned, odds !== null))}</p>
-      {full && <p className={styles.warning}>{t('squads.full')}</p>}
-      {!full && free === 0 && <p className={styles.warning}>{t('squads.none')}</p>}
-      {!full && free > 0 && (
-        <Count
-          free={free}
-          guards={model.guards}
-          count={count}
-          onCount={(n) => controller.setCount(n)}
-        />
-      )}
-      {!full && free > 0 && odds !== null && (
-        <p className={styles.odds} data-testid="squad-odds" data-odds={odds}>
-          {oddsText(odds)}
-        </p>
-      )}
-      <div className={styles.actions}>
-        <button
-          type="button"
-          className={styles.send}
-          disabled={free === 0 || full}
-          data-testid="squad-form"
-          onClick={() => controller.form(count)}
-        >
-          {t('squads.form')}
-        </button>
-        <Cancel onCancel={onCancel} />
-      </div>
-    </div>
-  );
-}
-
-function Count(props: {
-  free: number;
-  guards: number;
-  count: number;
-  onCount: (count: number) => void;
-}) {
-  const { free, guards, count, onCount } = props;
-  const text = t('squads.count', { count: formatInteger(count) });
-  return (
-    <>
-      <div className={styles.count}>
-        <button
-          type="button"
-          className={styles.arrow}
-          aria-label={t('squads.fewer')}
-          disabled={count <= 1}
-          data-testid="squad-fewer"
-          onClick={() => onCount(count - 1)}
-        >
-          ‹
-        </button>
-        <output data-testid="squad-count">{text}</output>
-        <button
-          type="button"
-          className={styles.arrow}
-          aria-label={t('squads.more')}
-          disabled={count >= free}
-          data-testid="squad-more"
-          onClick={() => onCount(count + 1)}
-        >
-          ›
-        </button>
-      </div>
-      <input
-        type="range"
-        className={styles.slider}
-        min={1}
-        max={free}
-        value={count}
-        aria-label={t('squads.label')}
-        aria-valuetext={text}
-        data-testid="squad-slider"
-        onChange={(event) => onCount(Number(event.target.value))}
-      />
-      <p className={styles.hint}>
-        {t('squads.free', { free: formatInteger(free - guards) })}
-        {guards > 0 && ` ${t('squads.guards', { guards: formatInteger(guards) })}`}
-      </p>
-    </>
-  );
-}
-
-function Cancel({ onCancel }: { onCancel: () => void }) {
-  return (
-    <button type="button" className={styles.plain} data-testid="squad-cancel" onClick={onCancel}>
-      {t('squads.cancel')}
-    </button>
   );
 }

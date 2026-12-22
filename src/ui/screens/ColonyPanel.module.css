@@ -7,7 +7,8 @@
 /* The work split's details: a paper card above the console (ADR-0105). */
 section.panel {
   position: absolute;
-  left: 556px;
+  /* Over the work split, wherever the console's panels begin. */
+  left: max(556px, calc(50% - var(--console-w) / 2 + 546px));
   bottom: calc(var(--console-h) + 70px);
   z-index: 4;
   width: 20rem;
@@ -22,10 +23,6 @@ section.panel {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-}
-
-.prompt {
-  font-size: 15px;
 }
 
 .choice {
@@ -91,11 +88,6 @@ section.panel {
 .tool:disabled {
   cursor: not-allowed;
   opacity: 0.5;
-}
-
-.armed {
-  margin: var(--space-1) 0;
-  font-size: var(--text-sm);
 }
 
 /* A decision note's answer at work (M2-06b). */

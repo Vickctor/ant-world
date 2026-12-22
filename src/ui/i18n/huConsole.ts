@@ -2,13 +2,27 @@
 export const HU_CONSOLE = {
   top: {
     label: 'Felső sáv',
-    pages: 'Lapok',
-    upgrades: 'Fejlesztések',
-    buildings: 'Építmények',
-    points: '{points} pont',
-    pointsHint: '{points} elkölthető fejlesztési pont',
     weatherNow: '{degrees} °C, {kind}',
     tools: 'Eszközök',
+  },
+  dock: {
+    label: 'Lapok',
+    upgrades: 'Fejlesztések',
+    pointsHint: 'Fejlesztések: {points} elkölthető pont',
+    buildings: 'Építmények',
+    journal: 'Terepnapló',
+    favourites: 'Kedvencek',
+  },
+  favourites: {
+    count: '{count} / {max}',
+    empty:
+      'Még nincs kedvenced. Kattints egy hangyára, majd a neve mellett a csillagra, és itt bármikor megtalálod.',
+    hint: 'Kattints egy névre, és a kamera megkeresi a hangyát.',
+  },
+  prompt: {
+    cancel: 'Mégse',
+    cancelKey: 'Esc',
+    refused: 'Ide nem lehet',
   },
   console: {
     label: 'Kolónia konzol',
@@ -72,12 +86,11 @@ export const HU_CONSOLE = {
   },
   summary: {
     title: 'A kolónia',
-    workers: 'Dolgozók',
+    workers: 'dolgozó: ki hol van most',
     outside: 'Kint',
-    nurses: 'Dajkák',
+    nurses: 'Dajka',
     resting: 'Pihen',
-    hint: 'Kattints egy hangyára, kamrára, növényre vagy rovarra, vagy egy osztagra a kupacon.',
-    journal: 'Terepnapló',
+    hint: 'Kattints egy hangyára, növényre vagy kamrára.',
   },
   cmd: {
     newSquad: 'Új osztag',

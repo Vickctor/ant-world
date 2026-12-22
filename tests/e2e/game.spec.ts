@@ -113,16 +113,16 @@ test('a click on an ant opens its card; it can be renamed, starred, and Esc clos
   await page.keyboard.press('Enter');
   await expect(page.getByTestId('ant-card-name')).toHaveText(/Próbanév/);
 
-  // The star (M2-07d): the ant joins the favourites on the colony's card, and a click there
-  // finds it again.
+  // The star (M2-07d): the ant joins the favourites, a tab over the console (M5-02j), and a
+  // click there finds it again.
   const star = page.getByTestId('ant-card-star');
   await star.click();
   await expect(star).toHaveAttribute('aria-pressed', 'true');
-  const favourite = page.getByTestId('favourite');
-  await expect(favourite).toHaveText('Próbanév');
-
   await page.keyboard.press('Escape');
   await expect(card).toBeHidden();
+  await page.getByTestId('favourites-open').click();
+  const favourite = page.getByTestId('favourite');
+  await expect(favourite).toHaveText('Próbanév');
   await favourite.click();
   await expect(card).toBeVisible();
   await expect(page.getByTestId('ant-card-name')).toHaveText(/Próbanév/);

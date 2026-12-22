@@ -2,7 +2,7 @@
 .grid {
   position: relative;
   display: grid;
-  flex: 0 1 300px;
+  flex: 1 1 300px;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   grid-template-rows: repeat(3, minmax(0, 1fr));
   gap: 6px;
@@ -54,7 +54,6 @@
 }
 
 .button:disabled {
-  opacity: 0.45;
   cursor: default;
 }
 
@@ -126,4 +125,9 @@
   .grid {
     flex-basis: 262px;
   }
+}
+
+/* The armed squad tool cannot be pressed again, but it is not faded. */
+.button:disabled:not([aria-pressed="true"]) {
+  opacity: 0.45;
 }

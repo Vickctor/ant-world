@@ -7,6 +7,7 @@ import { useViewModel } from '../hooks/useViewModel';
 import { formatInteger, formatRoughDuration } from '../i18n/format';
 import { t } from '../i18n/t';
 import styles from './ColonyPanel.module.css';
+import { PromptCard } from './console/PromptCard';
 import type { DigSectionProps } from './DigSection';
 
 export interface ColonyPanelProps {
@@ -91,21 +92,18 @@ export function MarkPrompt({ panel: source, controller }: ColonyPanelProps) {
   }, [tool, controller]);
   if (!model.available || (!tool && !rejection)) return null;
   return (
-    <div className={styles.prompt}>
-      {tool && (
-        <p className={styles.armed} role="status">
-          {t(`directives.toolHint.${tool}`)}{' '}
-          <button type="button" className={styles.link} onClick={() => controller.arm(null)}>
-            {t('directives.cancel')}
-          </button>
-        </p>
-      )}
-      {rejection && (
-        <p className={styles.rejected} role="status" data-testid="colony-panel-rejection">
-          {t('directives.rejected', { reason: t(`rejection.${rejection}`) })}
-        </p>
-      )}
-    </div>
+    <PromptCard
+      icon={tool ?? 'avoid'}
+      title={t(tool ? `layout.cmd.${tool}` : 'layout.prompt.refused')}
+      text={tool ? t(`directives.toolHint.${tool}`) : undefined}
+      warning={
+        rejection && {
+          text: t('directives.rejected', { reason: t(`rejection.${rejection}`) }),
+          testId: 'colony-panel-rejection',
+        }
+      }
+      onCancel={tool ? () => controller.arm(null) : undefined}
+    />
   );
 }
 

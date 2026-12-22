@@ -9,9 +9,12 @@ import { t } from '../../i18n/t';
 import styles from './MoundBar.module.css';
 import { useNewSlot } from './useNewSlot';
 
-/** What the player picked on the mound: a squad, a guard post or a trail, by its slot. */
+/**
+ * What the player picked over the console: a squad, a guard post or a trail by its slot, or the
+ * favourites' tab (slot 0, M5-02j).
+ */
 export interface MoundFocus {
-  readonly kind: 'squad' | 'post' | 'trail';
+  readonly kind: 'squad' | 'post' | 'trail' | 'favourites';
   readonly slot: number;
 }
 

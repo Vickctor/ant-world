@@ -24,6 +24,8 @@
   flex-direction: column;
   width: 19rem;
   padding: var(--space-3) 0 var(--space-4);
+  /* It hangs from the dark top bar, whose cream it must not take over (M5-02j). */
+  color: var(--ink);
   background: linear-gradient(var(--paper), var(--paper-deep));
   border: 1px solid var(--paper-edge);
   border-radius: var(--radius-card);

@@ -1,6 +1,7 @@
 import { t } from '../../i18n/t';
+import { CommandGlyph } from './CommandGlyph';
 import styles from './CommandGrid.module.css';
-import { COMMAND_ICONS, type CommandIcon } from './commandIcons';
+import type { CommandIcon } from './commandIcons';
 
 /** One button of the grid. */
 export interface Command {
@@ -66,19 +67,7 @@ function CommandButton({ command }: { command: Command }) {
       data-testid={command.testId}
       onClick={command.onClick}
     >
-      <svg
-        width="24"
-        height="24"
-        viewBox="0 0 22 22"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.7"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-      >
-        <path d={COMMAND_ICONS[command.icon]} />
-      </svg>
+      <CommandGlyph icon={command.icon} size={24} />
       <span className={styles.label}>{command.label}</span>
       {command.key && (
         <span className={styles.key} aria-hidden="true">

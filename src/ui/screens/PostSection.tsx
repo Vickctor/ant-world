@@ -5,7 +5,8 @@ import { useViewModel } from '../hooks/useViewModel';
 import { formatInteger } from '../i18n/format';
 import { t } from '../i18n/t';
 import { EventStrip } from './actions/EventStrip';
-import { PanelCard } from './console/PanelCard';
+import { PanelActions, PanelCard } from './console/PanelCard';
+import { PromptCard } from './console/PromptCard';
 import styles from './SquadPanel.module.css';
 
 export interface PostSectionProps {
@@ -25,17 +26,14 @@ export function PostPrompt({ posts, controller }: PostSectionProps) {
   const model = useViewModel(posts);
   if (!model.available || !model.armed) return null;
   return (
-    <div className={styles.card} data-testid="post-armed">
-      <p className={styles.line}>{t('guards.armed')}</p>
-      <button
-        type="button"
-        className={styles.plain}
-        data-testid="post-cancel"
-        onClick={() => controller.putAway()}
-      >
-        {t('guards.cancel')}
-      </button>
-    </div>
+    <PromptCard
+      icon="post"
+      title={t('layout.cmd.newPost')}
+      text={t('guards.armed')}
+      testId="post-armed"
+      onCancel={() => controller.putAway()}
+      cancelTestId="post-cancel"
+    />
   );
 }
 
@@ -78,15 +76,17 @@ function Post(props: { post: PostCard; strong: number; onClear: () => void }) {
         <p className={styles.line}>{t('guards.called', { called: formatInteger(called) })}</p>
       )}
       {slot > 0 && (
-        <button
-          type="button"
-          className={styles.plain}
-          aria-label={`${name}: ${t('guards.clear')}`}
-          data-testid={`post-clear-${slot}`}
-          onClick={onClear}
-        >
-          {t('guards.clear')}
-        </button>
+        <PanelActions>
+          <button
+            type="button"
+            className={styles.plain}
+            aria-label={`${name}: ${t('guards.clear')}`}
+            data-testid={`post-clear-${slot}`}
+            onClick={onClear}
+          >
+            {t('guards.clear')}
+          </button>
+        </PanelActions>
       )}
     </PanelCard>
   );

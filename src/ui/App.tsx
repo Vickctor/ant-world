@@ -44,7 +44,6 @@ import { GameConsole } from './screens/console/GameConsole';
 import type { FoodCardProps } from './screens/FoodCard';
 import { ColonyClosingPage } from './screens/journal/ColonyClosingPage';
 import { FieldJournal } from './screens/journal/FieldJournal';
-import { JournalButton } from './screens/journal/JournalButton';
 import { MissionsCard } from './screens/MissionsCard';
 import { NewGameDialog, type NewGameDialogProps } from './screens/NewGameDialog';
 import type { PlantCardProps } from './screens/PlantCard';
@@ -155,7 +154,7 @@ export interface AppProps {
 /**
  * Root of the game UI (ADR-0105): the 3D forest fills the background; the top bar above it, the
  * colony console along the bottom, the missions, the alarm and the news over the scene, and the
- * pages the top bar or the book opens.
+ * pages its dock opens.
  */
 export function App(props: AppProps) {
   const { newGame, saves, catchUp, journal } = props;
@@ -168,7 +167,7 @@ export function App(props: AppProps) {
     <main className={styles.app} data-testid="app-root">
       {props.scene}
       {props.settings && <MotionMark settings={props.settings.settings} />}
-      <Top app={props} ui={ui} onNewColony={askNewGame} onSaves={() => setSavesOpen(true)} />
+      <Top app={props} onNewColony={askNewGame} onSaves={() => setSavesOpen(true)} />
       <OverScene app={props} ui={ui} onNewColony={askNewGame} />
       <GameConsole app={props} ui={ui} />
       <Pages app={props} ui={ui} />
@@ -192,27 +191,17 @@ export function App(props: AppProps) {
   );
 }
 
-/** The top bar: the pages, the clock and speeds, the book, the sound and the settings. */
-function Top(props: {
-  app: AppProps;
-  ui: AppUi;
-  onNewColony: (() => void) | undefined;
-  onSaves: () => void;
-}) {
-  const { app, ui } = props;
-  const { settings, saves, journal } = app;
+/** The top bar: the clock and speeds, the sound and the settings. */
+function Top(props: { app: AppProps; onNewColony: (() => void) | undefined; onSaves: () => void }) {
+  const { app } = props;
+  const { settings, saves } = app;
   const savesStatus = saves && { status: saves.presenter, onOpen: props.onSaves };
   return (
     <TopBar
       hud={app.hud}
-      upgrades={app.upgrades}
-      buildings={Boolean(app.directives?.dig || app.upgrades)}
-      page={ui.page}
-      onPage={ui.setPage}
       time={app.speed && <SpeedControl speed={app.speed} />}
       tools={
         <>
-          {journal && <BookButton journal={journal} open={ui.book.open} onToggle={ui.toggleBook} />}
           {settings && <MuteButton settings={settings.settings} controller={settings.controller} />}
           {settings && (
             <SettingsMenu {...settings} onNewColony={props.onNewColony} saves={savesStatus} />
@@ -281,19 +270,6 @@ function Pages({ app, ui }: { app: AppProps; ui: AppUi }) {
       {upgrades && ui.page === 'upgrades' && <UpgradesPage upgrades={upgrades} onClose={close} />}
     </>
   );
-}
-
-/** The book, with its dot while new stamps, observations or done missions wait. */
-function BookButton(props: {
-  journal: NonNullable<AppProps['journal']>;
-  open: boolean;
-  onToggle: () => void;
-}) {
-  const stamps = useViewModel(props.journal.stamps).unseen;
-  const observations = useViewModel(props.journal.observations).unseen;
-  const missions = useViewModel(props.journal.missions).unseen;
-  const news = stamps + observations + missions > 0;
-  return <JournalButton open={props.open} news={news} onToggle={props.onToggle} />;
 }
 
 /**
