@@ -4,12 +4,12 @@ import { BufferGeometry, Float32BufferAttribute } from '@view3d/gfx/three';
 import { describe, expect, it } from 'vitest';
 
 /** One triangle: at the foot, along +x, and up at 800 mm. */
-function triangle(): BufferGeometry {
+function triangle(v = 0.2): BufferGeometry {
   const geometry = new BufferGeometry();
   const f = (values: number[], size: number) => new Float32BufferAttribute(values, size);
   geometry.setAttribute('position', f([0, 0, 0, 10, 0, 0, 0, 800, 0], 3));
   geometry.setAttribute('normal', f([0, 0, 1, 0, 0, 1, 0, 0, 1], 3));
-  geometry.setAttribute('uv', f([0.1, 0.2, 0.1, 0.2, 0.1, 0.2], 2));
+  geometry.setAttribute('uv', f([0.1, v, 0.1, v, 0.1, v], 2));
   geometry.setIndex([0, 1, 2]);
   return geometry;
 }
@@ -44,5 +44,16 @@ describe('bakeModels', () => {
     const cone = copy({ id: 'cone_pine' });
     expect(bakeModels([cone, copy()], 0, shapes, () => 0)?.getIndex()?.count).toBe(3);
     expect(bakeModels([cone], 0, shapes, () => 0)).toBeNull();
+  });
+
+  it('leaves the fruit off a bare plant, by its palette row, and keeps the leaves (M7-03b)', () => {
+    const painted = (row: number): ModelShapes => ({ shape: () => triangle((row + 0.5) / 16) });
+    const triangles = (row: number, bare: boolean) =>
+      (bakeModels([copy({ bare })], 0, painted(row), () => 0)?.getIndex()?.count ?? 0) / 3;
+    for (const leaf of [2, 5, 6]) expect(triangles(leaf, true)).toBe(1);
+    for (const fruit of [0, 1, 7, 11, 12]) {
+      expect(triangles(fruit, true)).toBe(0);
+      expect(triangles(fruit, false)).toBe(1);
+    }
   });
 });

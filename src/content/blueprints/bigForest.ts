@@ -13,6 +13,11 @@ export const BIG_FOREST = {
   perM2: { trees: 0.12, saplings: 3, logs: 1.2, bushes: 4, stones: 4 },
   /** A mixed wood: pines and oaks the most, beeches and birches among them (M7-03a). */
   treeSpecies: { pine: 3.5, oak: 2.5, beech: 2, birch: 2 },
+  /** Its bushes and young trees, mixed as in the 2 m forest (`FOREST.forest.species`, M7-03b). */
+  understorey: {
+    bushes: { raspberry: 3, blackberry: 3, bilberry: 2, hazel: 1.5, sloe: 1.5 },
+    saplings: { pine: 4, oak: 2, apple: 1.5, pear: 1.5 },
+  },
   /**
    * The rolling ground: a few cm of low hills and hollows, wavelengths of 1.5–6 m, rising
    * from the 2 m forest's flat edge over `rampMm`.

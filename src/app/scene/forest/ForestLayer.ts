@@ -1,5 +1,6 @@
 import type { SightInfo } from '@application/SimulationPort';
 import { FOREST_DETAIL } from '@content/forestDetail';
+import type { Season } from '@domain/time/Season';
 import type { GardenGround } from '@domain/world/GardenGround';
 import type { AssetLoader } from '@view3d/assets/AssetLoader';
 import { GardenPropsView } from '@view3d/garden/GardenPropsView';
@@ -9,10 +10,11 @@ import { CanopyShade } from '@view3d/gfx/CanopyShade';
 import type { GroundVeil } from '@view3d/gfx/GardenVeil';
 import { createForestMaterial } from '@view3d/gfx/materials/ForestMaterial';
 import type { SeasonLook } from '@view3d/gfx/SeasonLook';
-import { Group, type Material, type PerspectiveCamera } from '@view3d/gfx/three';
-import { FarForestView } from './far/FarForestView';
+import { Group, type PerspectiveCamera } from '@view3d/gfx/three';
+import { FarForestView, type ForestMaterials } from './far/FarForestView';
 import { buildForestMesh } from './forestMesh';
 import { ForestModels } from './models/ForestModels';
+import { NearPlantsView } from './models/NearPlantsView';
 import { NearWoodView } from './models/NearWoodView';
 
 /** The leaves' shadows show from this brightness of the day up to full daylight. */
@@ -20,7 +22,7 @@ const SHADE_FROM = 0.65;
 
 /**
  * The forest round the clearing: the 2 m one (M7-02), the 20 m one beyond it (M7-02c3), their
- * trees', logs' and litter's models, and the shade of the crowns on the ground (M7-03a).
+ * models (M7-03a, M7-03b), and the shade of the crowns on the ground.
  */
 export class ForestLayer {
   readonly object = new Group();
@@ -29,9 +31,11 @@ export class ForestLayer {
   readonly #look: SeasonLook;
   readonly #near: GardenPropsView | null;
   readonly #wood: NearWoodView | null;
+  readonly #plants: NearPlantsView | null;
   readonly #far: FarForestView | null;
-  #nearMaterial: Material | null = null;
-  #farMaterial: Material | null = null;
+  #nearMaterials: ForestMaterials | null = null;
+  #farMaterials: ForestMaterials | null = null;
+  #season: Season = 'summer';
   #sun = 0;
   #leafSeconds = 0;
 
@@ -43,6 +47,7 @@ export class ForestLayer {
     const near = buildForestMesh(ground);
     this.#near = near && new GardenPropsView(near);
     this.#wood = this.#models && new NearWoodView(ground, this.#models);
+    this.#plants = this.#models && new NearPlantsView(ground, this.#models);
     this.#far =
       ground.outer && this.#models
         ? new FarForestView(ground.outer, {
@@ -52,7 +57,7 @@ export class ForestLayer {
             canopy: this.canopy,
           })
         : null;
-    for (const view of [this.#near, this.#wood, this.#far]) {
+    for (const view of [this.#near, this.#wood, this.#plants, this.#far]) {
       if (view) this.object.add(view.object);
     }
   }
@@ -76,6 +81,11 @@ export class ForestLayer {
     this.#far?.sync(sight);
   }
 
+  /** Which fruit hangs on the bushes and young trees. */
+  setSeason(season: Season): void {
+    this.#season = season;
+  }
+
   setDew(dew: number): void {
     this.#far?.grass?.setDew(dew);
   }
@@ -90,27 +100,35 @@ export class ForestLayer {
     if (!calm) this.#leafSeconds += dt;
     this.canopy?.set(this.#leafSeconds, this.#sun);
     this.#dress();
-    this.#wood?.update(this.#nearMaterial);
-    this.#far?.update(dt, camera, windSeconds, this.#farMaterial);
+    this.#wood?.update(this.#nearMaterials?.wood ?? null);
+    this.#plants?.update(this.#nearMaterials?.leaves ?? null, this.#season);
+    this.#far?.update(dt, camera, windSeconds, this.#farMaterials);
   }
 
   dispose(): void {
     this.#near?.dispose();
     this.#wood?.dispose();
+    this.#plants?.dispose();
     this.#far?.dispose();
-    this.#nearMaterial?.dispose();
-    this.#farMaterial?.dispose();
+    for (const materials of [this.#nearMaterials, this.#farMaterials]) {
+      materials?.wood.dispose();
+      materials?.leaves.dispose();
+    }
     this.canopy?.dispose();
     this.#models?.dispose();
   }
 
   /** The models' materials, once the palette has come. */
   #dress(): void {
-    if (this.#nearMaterial) return;
+    if (this.#nearMaterials) return;
     const palette = this.#models?.palette;
     if (!palette) return;
-    this.#nearMaterial = createForestMaterial(palette, this.#look, null);
-    this.#farMaterial = createForestMaterial(palette, this.#look, this.veil);
+    const under = (veil: GroundVeil | null): ForestMaterials => ({
+      wood: createForestMaterial(palette, this.#look, veil),
+      leaves: createForestMaterial(palette, this.#look, veil, true),
+    });
+    this.#nearMaterials = under(null);
+    this.#farMaterials = under(this.veil);
   }
 }
 

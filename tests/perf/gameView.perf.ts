@@ -13,6 +13,10 @@ const VIEWS = [
   { name: '2 m forest', wheel: 1_500 },
   { name: 'whole forest', wheel: 6_000 },
 ] as const;
+const EXPLORED_VIEWS = [
+  { name: 'whole forest', wheel: 6_000 },
+  { name: 'close, beyond the 2 m', wheel: -2_800 },
+] as const;
 const SETTLE_MS = 2_500;
 const MEASURE_MS = 4_000;
 
@@ -84,4 +88,33 @@ test('a frame of the game from near and far', async ({ page }) => {
     process.stdout.write(`${name} (median / p95): ${await measure(page)}\n`);
   }
   await page.screenshot({ path: 'perf-results/game-view.png' });
+});
+
+/** Away hours that let the scouts explore the forest out to about 3 m from the nest (M7-03b). */
+const AWAY = ['debug-away-jump-480', 'debug-away-jump-480'] as const;
+const AWAY_MS = 5_000;
+
+test('a frame over the explored forest, its bushes and young trees drawn', async ({ page }) => {
+  await page.addInitScript(installProbe);
+  await page.goto('/?debug&seed=42&phase=established&nest=ready&difficulty=normal&ants=300');
+  await expect(page.getByTestId('view-switch')).toBeVisible({ timeout: 60_000 });
+  for (const jump of AWAY) {
+    await page.getByTestId(jump).evaluate((button: HTMLElement) => button.click());
+    await page.waitForTimeout(AWAY_MS);
+  }
+  for (const id of ['debug-weather-clear', 'debug-time-noon', 'debug-see-garden']) {
+    await page.getByTestId(id).evaluate((button: HTMLElement) => button.click());
+  }
+  await page.keyboard.press('Escape');
+  await page.mouse.move(960, 400);
+  for (const { name, wheel } of EXPLORED_VIEWS) {
+    // Out beyond the 2 m forest, over the plants there.
+    if (wheel < 0) await page.keyboard.press('KeyD', { delay: 350 });
+    for (let left = Math.abs(wheel); left > 0; left -= 100) {
+      await page.mouse.wheel(0, 100 * Math.sign(wheel));
+    }
+    await page.waitForTimeout(SETTLE_MS);
+    process.stdout.write(`explored, ${name} (median / p95): ${await measure(page)}\n`);
+    await page.screenshot({ path: `perf-results/explored-${wheel}.png` });
+  }
 });

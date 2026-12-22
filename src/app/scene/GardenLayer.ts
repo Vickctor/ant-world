@@ -42,11 +42,11 @@ import { Group } from '@view3d/gfx/three';
 import { GroundPicker } from '@view3d/picking/GroundPicker';
 import { Backdrop } from '@view3d/scene/Backdrop';
 import type { Rgb } from '@view3d/scene/daylight';
-import type { MutableSeasonKey } from '@view3d/scene/seasonLook';
 import { ForestLayer } from './forest/ForestLayer';
 import { gardenDecor } from './gardenDecor';
 import { placeGrassTufts } from './grassPlacement';
 import { MOUND_GRASS, MOUND_SAME, MoundMirror } from './MoundMirror';
+import type { SeasonMirror } from './SeasonMirror';
 import { groundWetArea } from './wetAreas';
 
 /**
@@ -265,9 +265,10 @@ export class GardenLayer {
     if (moisture) this.#terrain.setMoisture(moisture.surface, moisture.version);
   }
 
-  /** The season's look: its greens, the frost and the snow cover, 0 … 1 (M4-01b). */
-  setSeason(key: MutableSeasonKey, frost: number, snow: number): void {
+  /** The season's look: its greens, the frost, the snow cover (M4-01b), the plants' fruit. */
+  setSeason({ key, frost, snow, season }: SeasonMirror): void {
     this.#look.set(key, frost, snow);
+    this.#forest.setSeason(season);
   }
 
   setBackdrop(brightness: number): void {

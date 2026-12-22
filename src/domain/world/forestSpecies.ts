@@ -84,11 +84,14 @@ function speciesBy<T extends string>(
   return names[0] as T;
 }
 
-export function bushSpecies(seed: number, blueprint: ForestSpeciesBlueprint): BushSpecies {
+/** How many of each kind of bush and young tree, against the others. */
+export type UnderstoreyBlueprint = Pick<ForestSpeciesBlueprint, 'bushes' | 'saplings'>;
+
+export function bushSpecies(seed: number, blueprint: UnderstoreyBlueprint): BushSpecies {
   return speciesBy(seed, BUSH_SALT, BUSH_SPECIES, blueprint.bushes);
 }
 
-export function saplingSpecies(seed: number, blueprint: ForestSpeciesBlueprint): SaplingSpecies {
+export function saplingSpecies(seed: number, blueprint: UnderstoreyBlueprint): SaplingSpecies {
   return speciesBy(seed, SAPLING_SALT, SAPLING_SPECIES, blueprint.saplings);
 }
 

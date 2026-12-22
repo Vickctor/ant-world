@@ -96,6 +96,6 @@ export function branchesUnder(tree: TreeFoot): ModelCopy[] {
 }
 
 /** A steady 0 … 1 value from a thing's seed. */
-function share(seed: number): number {
+export function share(seed: number): number {
   return mix32(seed >>> 0) / 0x1_0000_0000;
 }
