@@ -16,8 +16,9 @@ import type { Tending } from './Tending';
 /**
  * Scouting the garden (M1-06): a patrol of a few waypoints, the first in a gather mark if
  * there are any (M1-08), none in an avoid mark. A gatherer with nothing to do looks in the same
- * way, but only near the nest (MS-04). A scout that comes near food or aphids nobody
- * knows of yet takes a sample home; there it posts the job (recruitment).
+ * way, but only near the nest (MS-04) and in the player's gather marks, wherever they are. A
+ * scout that comes near food or aphids nobody knows of yet takes a sample home; there it posts
+ * the job (recruitment).
  */
 export class Scouting implements Errand {
   readonly steps = [STEP_PATROL] as const;
@@ -112,9 +113,9 @@ export class Scouting implements Errand {
     const marks = ctx.marks;
     const near = this.#nearOf(i, ctx);
     const cells = near?.cells.length ? near.cells : kit.places.patrol;
+    // The player's gather mark draws the searching gatherers too, however far it is.
     let cell = first && marks ? this.#inGatherMark(marks) : -1;
-    if (cell >= 0 && ((marks && this.#avoided(cell, marks)) || !this.#reaches(near, cell)))
-      cell = -1;
+    if (cell >= 0 && marks && this.#avoided(cell, marks)) cell = -1;
     if (cell < 0 && near === null && this.#outFar(i, ctx)) return;
     kit.goTo(i, STEP_PATROL, REGION_SURFACE, cell >= 0 ? cell : this.#drawn(cells, marks));
   }
@@ -165,11 +166,6 @@ export class Scouting implements Errand {
     if (agents.task[i] !== TASK_SEARCH) return null;
     const level = ctx.colony.projects.level('widerScouting');
     return (level > 0 ? places.wider?.[level - 1] : undefined) ?? places.near ?? null;
-  }
-
-  #reaches(near: NearGround | null, cell: number): boolean {
-    this.#surface.anchor(cell, this.#anchor, 0);
-    return within(near, this.#anchor[0] ?? 0, this.#anchor[2] ?? 0);
   }
 
   /** Whether garden cell `cell` lies in an avoid mark. */
@@ -227,7 +223,7 @@ export class Scouting implements Errand {
     const detectMm = this.#kit.balance.scout.detectMm;
     for (const item of ctx.food.items) {
       if (item.spoiled || item.eaten || this.#kit.jobs.find('haul', item.id)) continue;
-      if (!within(near, item.x, item.z)) continue;
+      if (!searched(near, item.x, item.z, ctx.marks)) continue;
       if (ctx.marks?.covers('avoid', item.x, item.z)) continue;
       const distance = Math.hypot(item.x - x, item.z - z) - this.#planner.radiusOf(item);
       if (distance <= detectMm && distance < nearest) {
@@ -246,7 +242,7 @@ export class Scouting implements Errand {
       const plant = plants[p];
       const herd = ctx.aphids?.byPlant(p);
       if (!plant || !herd || herd.known || ctx.marks?.covers('avoid', plant.x, plant.z)) continue;
-      if (!within(near, plant.x, plant.z)) continue;
+      if (!searched(near, plant.x, plant.z, ctx.marks)) continue;
       if (Math.hypot(plant.x - x, plant.z - z) - plant.reachMm > balance.scout.detectMm) {
         continue;
       }
@@ -276,7 +272,16 @@ export function scoutReachMm(
   return base + scoutReachGainMm(projects);
 }
 
-/** Whether (x, z) is on the ground searched: anywhere for a scout. */
-function within(near: NearGround | null, x: number, z: number): boolean {
-  return near === null || Math.hypot(x - near.x, z - near.z) <= near.radiusMm;
+/**
+ * Whether (x, z) is on the ground searched: anywhere for a scout; near the nest or in a gather
+ * mark for a searching gatherer.
+ */
+function searched(
+  near: NearGround | null,
+  x: number,
+  z: number,
+  marks: MarkRegistry | null,
+): boolean {
+  if (near === null || Math.hypot(x - near.x, z - near.z) <= near.radiusMm) return true;
+  return marks?.covers('gather', x, z) ?? false;
 }

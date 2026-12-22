@@ -45,6 +45,7 @@ describe('the food card (M5-02e)', () => {
       freshHours: 2,
       goneHours: 8,
       fetchable: true,
+      waitsFor: null,
       kid: false,
     });
     controller.openAt(0, 0);
@@ -100,5 +101,22 @@ describe('the food card (M5-02e)', () => {
       freshHours: null,
       fetchable: false,
     });
+  });
+
+  it('says nobody fetches it while the store chambers have no room for its main nutrient', () => {
+    const berry = fly({
+      kind: 'raspberry',
+      left: { sugarMg: 30, proteinMg: 0.3, waterMg: 0 },
+      whole: { sugarMg: 30, proteinMg: 0.3, waterMg: 0 },
+    });
+    const { answers, controller, presenter } = setup(berry);
+    controller.openAt(50, 50);
+    expect(presenter.getSnapshot().card?.waitsFor).toBeNull();
+    answers.Chambers = { full: { sugar: true, protein: false } };
+    presenter.refresh();
+    expect(presenter.getSnapshot().card?.waitsFor).toBe('sugar');
+    answers.FoodItem = fly();
+    presenter.refresh();
+    expect(presenter.getSnapshot().card?.waitsFor).toBeNull();
   });
 });

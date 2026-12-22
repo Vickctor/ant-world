@@ -3,6 +3,7 @@ import { AwayDiscovery } from '@domain/labor/away/AwayDiscovery';
 import type { DemandPlanner } from '@domain/labor/DemandPlanner';
 import { JobBoard } from '@domain/labor/JobBoard';
 import { FoodItem } from '@domain/world/FoodItem';
+import type { MarkRegistry } from '@domain/world/MarkRegistry';
 import { SurfaceFood } from '@domain/world/SurfaceFood';
 import { describe, expect, it } from 'vitest';
 
@@ -29,8 +30,13 @@ function piece(id: number, x: number, z: number): FoodItem {
   });
 }
 
+/** A gather mark round (200, 0), 30 mm wide. */
+const GATHER_FAR = {
+  covers: (kind: string, x: number, z: number) => kind === 'gather' && Math.hypot(x - 200, z) <= 30,
+} as unknown as MarkRegistry;
+
 /** A garden of pieces at these distances from the entrance (at 0, 0), ids from 1. */
-function world(distances: readonly number[]) {
+function world(distances: readonly number[], marks: MarkRegistry | null = null) {
   const told: DomainEvent[] = [];
   const food = new SurfaceFood(distances.map((d, k) => piece(k + 1, d, 0)));
   const jobs = new JobBoard();
@@ -39,7 +45,7 @@ function world(distances: readonly number[]) {
     world: {
       food,
       aphids: null,
-      marks: null,
+      marks,
       jobs,
       events: { emit: (e: DomainEvent) => told.push(e) },
     },
@@ -53,9 +59,10 @@ function foundAfter(
   minutes: number,
   searchers = 0,
   balance: ConstructorParameters<typeof AwayDiscovery>[0] = BALANCE,
+  marks: MarkRegistry | null = null,
 ): number[] {
   const discovery = new AwayDiscovery(balance, PLANNER, { plants: [], entrance: { x: 0, z: 0 } });
-  const garden = world(distances);
+  const garden = world(distances, marks);
   const when = distances.map(() => Number.POSITIVE_INFINITY);
   for (let m = 1; m <= minutes; m++) {
     discovery.search(garden.world, { scouts, searchers }, MINUTE);
@@ -97,6 +104,13 @@ describe('AwayDiscovery (M2-05)', () => {
     expect([c, d]).toEqual([Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY]);
     // With scouts too, the gatherers only quicken the near ones.
     expect(foundAfter(pieces, 4, 600, 5).slice(2)).toEqual(foundAfter(pieces, 4, 600).slice(2));
+  });
+
+  it('finds things in a gather mark with the idle gatherers too, however far it is', () => {
+    const pieces = [200, 300];
+    const [marked, beyond] = foundAfter(pieces, 0, 600, 4, BALANCE, GATHER_FAR);
+    expect(marked).toBeLessThan(60);
+    expect(beyond).toBe(Number.POSITIVE_INFINITY);
   });
 
   it('finds the same piece as soon every time: its luck comes from its id', () => {

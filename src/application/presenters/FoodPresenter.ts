@@ -1,3 +1,4 @@
+import { mainOf } from '@domain/labor/DemandPlanner';
 import type { FoodKind } from '@domain/world/FoodItem';
 import type { FoodController } from '../controllers/FoodController';
 import type { FoodItemDetail, SimulationPort } from '../SimulationPort';
@@ -32,6 +33,11 @@ export interface FoodCardModel {
   readonly goneHours: number;
   /** A squad can still be sent for it. */
   readonly fetchable: boolean;
+  /**
+   * The store chambers have no room for what it mostly is (M3-02c): nobody fetches it until
+   * they have; null while they have.
+   */
+  readonly waitsFor: 'sugar' | 'protein' | null;
   readonly kid: boolean;
 }
 
@@ -68,12 +74,18 @@ export class FoodPresenter extends Presenter<FoodViewModel> {
     const item = id === null ? null : this.#port.query({ type: 'FoodItem', id });
     if (!item) return NONE;
     const kid = this.#port.query({ type: 'Game' }).difficulty === 'kid';
-    const card = cardOf(item, kid, storeFulls(this.#port));
+    const full = this.#port.query({ type: 'Chambers' })?.full ?? null;
+    const card = cardOf(item, kid, storeFulls(this.#port), full);
     return previous.card && keyOf(previous.card) === keyOf(card) ? previous : { card };
   }
 }
 
-function cardOf(item: FoodItemDetail, kid: boolean, fulls: StoreFulls): FoodCardModel {
+function cardOf(
+  item: FoodItemDetail,
+  kid: boolean,
+  fulls: StoreFulls,
+  full: { readonly sugar: boolean; readonly protein: boolean } | null,
+): FoodCardModel {
   const amounts: FoodAmount[] = [];
   const { left, whole } = item;
   amount(amounts, 'protein', left.proteinMg, whole.proteinMg, fulls.protein);
@@ -90,8 +102,19 @@ function cardOf(item: FoodItemDetail, kid: boolean, fulls: StoreFulls): FoodCard
     freshHours: item.spoiled || item.rotting ? null : Math.floor(item.freshForMs / MS_PER_HOUR),
     goneHours: Math.floor(item.goneInMs / MS_PER_HOUR),
     fetchable: !item.spoiled && leftMg > 0,
+    waitsFor: waitingFor(item, full),
     kid,
   };
+}
+
+/** The store with no room for what `item` mostly is, or null. */
+function waitingFor(
+  item: FoodItemDetail,
+  full: { readonly sugar: boolean; readonly protein: boolean } | null,
+): 'sugar' | 'protein' | null {
+  const main = mainOf(item.whole);
+  if (item.spoiled || !full || main === 'water') return null;
+  return full[main] ? main : null;
 }
 
 function amount(
@@ -113,5 +136,5 @@ function keyOf(card: FoodCardModel): string {
   const amounts = card.amounts
     .map((a) => `${a.nutrient}:${a.leftMg}/${a.wholeMg}:${a.share}`)
     .join();
-  return `${card.id}|${card.spoiled}|${card.rotting}|${amounts}|${card.freshHours}|${card.goneHours}|${card.kid}`;
+  return `${card.id}|${card.spoiled}|${card.rotting}|${amounts}|${card.freshHours}|${card.goneHours}|${card.waitsFor}|${card.kid}`;
 }

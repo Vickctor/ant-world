@@ -38,6 +38,11 @@ export class PlantController {
     this.#set(plant < 0 ? null : plant);
   }
 
+  /** Opens plant `plant`'s card (its index), as when its stalk was clicked. */
+  open(plant: number): void {
+    this.#set(plant >= 0 && plant < this.#plants.length ? plant : null);
+  }
+
   close(): void {
     this.#set(null);
   }

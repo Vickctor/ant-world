@@ -55,8 +55,16 @@ export function PlantCard({ card: source, controller }: PlantCardProps) {
           {card.eggs > 0 && (
             <Fact name={t('plant.eggs')} value={formatInteger(card.eggs)} testId="plant-eggs" />
           )}
+          {card.barn !== null && (
+            <Fact
+              name={t('plant.barn')}
+              value={t('plant.barnDone', { percent: formatInteger(card.barn) })}
+              testId="plant-barn"
+            />
+          )}
         </dl>
       )}
+      {card.barn !== null && <p className={styles.about}>{t('plant.barnAbout')}</p>}
     </section>
   );
 }

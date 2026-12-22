@@ -232,6 +232,32 @@ describe('the player’s directives', () => {
   );
 
   it(
+    'sends the idle gatherers to a gather mark beyond their ground near the nest',
+    () => {
+      const visits = (marked: boolean) => {
+        const { game, frames } = boot({ seed: 3 });
+        const mark = { x: -150, z: -100, radiusMm: 40 };
+        if (marked) game.port.send({ type: 'MarkSurface', kind: 'gather', ...mark });
+        const { agents, moves } = game.work.labor;
+        const pos = new Float32Array(3);
+        let n = 0;
+        for (let i = 0; i < (20 * MINUTE) / STRIDE; i++) {
+          frames.frames(STRIDE);
+          for (let a = 0; a < agents.count; a++) {
+            if (agents.task[a] !== TASK_SEARCH || moves.region[a] !== REGION_SURFACE) continue;
+            moves.position(a, pos, 0);
+            if (Math.hypot((pos[0] ?? 0) - mark.x, (pos[2] ?? 0) - mark.z) < mark.radiusMm) n++;
+          }
+        }
+        return n;
+      };
+      expect(visits(false)).toBe(0);
+      expect(visits(true)).toBeGreaterThan(0);
+    },
+    SLOW_MS,
+  );
+
+  it(
     'goes on after a load exactly as if it had never stopped, marks and split too',
     async () => {
       const clock = new FakeClock();

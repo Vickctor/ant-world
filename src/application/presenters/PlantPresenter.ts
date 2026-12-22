@@ -1,3 +1,4 @@
+import { BARN_PLANT } from '@domain/world/aphidBarn';
 import type { PlantController } from '../controllers/PlantController';
 import type { SimulationPort } from '../SimulationPort';
 import { Presenter } from './Presenter';
@@ -18,6 +19,8 @@ export interface PlantCardModel {
   readonly kid: boolean;
   /** The tenders may take aphids of the surplus home as protein (M5-02h). */
   readonly eatAphids: boolean;
+  /** How much of the aphid barn round its stalk stands (whole %, M3-02b); null without one. */
+  readonly barn: number | null;
 }
 
 export interface PlantViewModel {
@@ -49,7 +52,9 @@ export class PlantPresenter extends Presenter<PlantViewModel> {
   protected compute(previous: PlantViewModel): PlantViewModel {
     const plant = this.#controller.opened;
     if (plant === null) return NONE;
-    const colony = this.#port.query({ type: 'Aphids' })?.colonies.find((c) => c.plant === plant);
+    const aphids = this.#port.query({ type: 'Aphids' });
+    const colony = aphids?.colonies.find((c) => c.plant === plant);
+    const barn = plant === BARN_PLANT && aphids?.barn ? Math.round(aphids.barn.share * 100) : null;
     const known = colony?.known ?? true;
     const card: PlantCardModel = {
       plant,
@@ -58,6 +63,7 @@ export class PlantPresenter extends Presenter<PlantViewModel> {
       honeydewMg: known ? Math.round((colony?.honeydewMg ?? 0) * 10) / 10 : 0,
       kid: this.#port.query({ type: 'Game' }).difficulty === 'kid',
       eatAphids: this.#port.query({ type: 'Directives' })?.eatAphids ?? false,
+      barn: barn !== null && barn > 0 ? barn : null,
     };
     const old = previous.card;
     if (
@@ -67,7 +73,8 @@ export class PlantPresenter extends Presenter<PlantViewModel> {
       old.eggs === card.eggs &&
       old.honeydewMg === card.honeydewMg &&
       old.kid === card.kid &&
-      old.eatAphids === card.eatAphids
+      old.eatAphids === card.eatAphids &&
+      old.barn === card.barn
     ) {
       return previous;
     }

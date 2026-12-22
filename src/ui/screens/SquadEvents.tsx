@@ -70,6 +70,9 @@ export function SquadEvents({ squads, controller, onArm }: SquadEventsProps) {
 /** What it does; hauling with what it took so far, in mg and of the HUD meter (M5-02g). */
 function doingText(squad: SquadCard): string {
   const counts = { arrived: formatInteger(squad.arrived), loads: formatInteger(squad.loads) };
+  if (squad.waitsFor !== null) {
+    return t('squads.doing.storeFull', { nutrient: t(`squads.nutrient.${squad.waitsFor}`) });
+  }
   if (squad.doing !== 'hauling' || squad.nutrient === null) {
     return t(`squads.doing.${squad.doing}`, counts);
   }
@@ -114,6 +117,11 @@ function Squad(props: { squad: SquadCard; onSelect: () => void; onDisband: () =>
         })}
       </p>
       {squad.odds !== null && <p className={styles.line}>{oddsText(squad.odds)}</p>}
+      {squad.waitsFor !== null && (
+        <p className={styles.line} data-testid={`squad-store-full-${squad.slot}`}>
+          {t('squads.storeFullHint', { nutrient: t(`squads.nutrient.${squad.waitsFor}`) })}
+        </p>
+      )}
       {squad.doing === 'hauling' && squad.nutrient !== null && (
         <p className={styles.line} data-testid={`squad-haul-${squad.slot}`}>
           {t('squads.haul', haulOf(squad) ?? {})}

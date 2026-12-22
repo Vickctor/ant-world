@@ -8,8 +8,13 @@ import {
   MeshStandardNodeMaterial,
 } from '../gfx/three';
 
-/** A lump of the shell: a few pellets pressed together (mm). */
-const LUMP_RADIUS_MM = 1.15;
+/**
+ * A lump of the shell: a few pellets pressed together (mm), rounded and a little flattened, so the
+ * rows close into a wall of soil rather than a ring of loose stones.
+ */
+const LUMP_RADIUS_MM = 1;
+const LUMP_DETAIL = 1;
+const LUMP_FLATTEN = 0.8;
 /** Soil dried in the sun: a little lighter than the mound's fresh pellets. */
 const SOIL_COLOR = 0x8a6c49;
 /** Lumps differ a little in size. */
@@ -23,10 +28,11 @@ const POINT_FLOATS = 3;
  */
 export class BarnView {
   readonly object: Mesh;
-  readonly #lump = new IcosahedronGeometry(LUMP_RADIUS_MM, 0);
+  readonly #lump = new IcosahedronGeometry(LUMP_RADIUS_MM, LUMP_DETAIL);
   #shown = 0;
 
   constructor() {
+    this.#lump.scale(1, LUMP_FLATTEN, 1);
     const material = new MeshStandardNodeMaterial({ roughness: 1, metalness: 0 });
     material.color = new Color(SOIL_COLOR);
     this.object = new Mesh(new BufferGeometry(), material);

@@ -1,6 +1,7 @@
 import { PlantController } from '@application/controllers/PlantController';
 import { PlantPresenter } from '@application/presenters/PlantPresenter';
 import type { AphidColonyInfo, AphidsInfo, SimulationPort } from '@application/SimulationPort';
+import { BARN_PLANT } from '@domain/world/aphidBarn';
 import { describe, expect, it } from 'vitest';
 
 const PLANTS = [
@@ -19,8 +20,8 @@ const colony = (changes: Partial<AphidColonyInfo>): AphidColonyInfo => ({
   ...changes,
 });
 
-function setup(colonies: AphidColonyInfo[]) {
-  const info: AphidsInfo = { version: 1, colonies, barn: null };
+function setup(colonies: AphidColonyInfo[], barn: AphidsInfo['barn'] = null) {
+  const info: AphidsInfo = { version: 1, colonies, barn };
   const port = { query: () => info } as unknown as SimulationPort;
   const controller = new PlantController(PLANTS);
   const presenter = new PlantPresenter(port, controller);
@@ -39,6 +40,7 @@ describe('the plant card (M4-02b)', () => {
       honeydewMg: 1.2,
       kid: false,
       eatAphids: false,
+      barn: null,
     });
     controller.openAt(0, 0);
     expect(presenter.getSnapshot().card).toBeNull();
@@ -53,5 +55,14 @@ describe('the plant card (M4-02b)', () => {
     const hidden = setup([colony({ known: false, eggs: 5 })]);
     hidden.controller.openAt(100, 0);
     expect(hidden.presenter.getSnapshot().card).toMatchObject({ aphids: null, eggs: 0 });
+  });
+
+  it('tells how far the aphid barn on its stalk stands, on that plant only', () => {
+    const barn = { share: 0.414, lumps: new Float32Array(0) };
+    const { controller, presenter } = setup([colony({}), colony({ plant: 1 })], barn);
+    controller.open(BARN_PLANT);
+    expect(presenter.getSnapshot().card).toMatchObject({ plant: BARN_PLANT, barn: 41 });
+    controller.open(1 - BARN_PLANT);
+    expect(presenter.getSnapshot().card).toMatchObject({ barn: null });
   });
 });

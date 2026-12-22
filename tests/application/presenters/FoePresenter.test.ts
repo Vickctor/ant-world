@@ -10,7 +10,7 @@ import { fakePort } from '../../support/fakePort';
 
 const BEETLE: PreyInfo = { id: 48, kind: 'beetle', doing: 'walking', x: 0, z: 0, leftMs: 1 };
 const SQUAD: SquadInfo = {
-  ...{ slot: 2, x: 0, z: 0, radiusMm: 25, food: null, prey: null, preyId: null },
+  ...{ slot: 2, x: 0, z: 0, radiusMm: 25, food: null, foodMain: null, prey: null, preyId: null },
   ...{
     attacking: false,
     vigour: null,

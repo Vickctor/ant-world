@@ -58,6 +58,11 @@ export function FoodCard({ card: source, controller, onFetch }: FoodCardProps) {
           {t(kid ? 'nature.food.rottingKid' : 'nature.food.rotting')}
         </p>
       )}
+      {card.waitsFor !== null && (
+        <p className={styles.state} data-testid="food-store-full">
+          {t('nature.food.storeFull', { nutrient: t(`squads.nutrient.${card.waitsFor}`) })}
+        </p>
+      )}
       {onFetch && fetchable && (
         <button
           type="button"
