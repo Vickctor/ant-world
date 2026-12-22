@@ -138,7 +138,7 @@ export function icosphereFaces(): readonly [number[], number[], number[]][] {
   return out;
 }
 
-export function normalise(v: readonly number[]): number[] {
+function normalise(v: readonly number[]): number[] {
   const length = Math.hypot(v[0] ?? 0, v[1] ?? 0, v[2] ?? 0) || 1;
   return [(v[0] ?? 0) / length, (v[1] ?? 0) / length, (v[2] ?? 0) / length];
 }

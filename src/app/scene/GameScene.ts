@@ -290,6 +290,11 @@ export class GameScene {
     this.#fx?.update(dt, this.#ants.current, this.root.camera.position.toArray(this.#eye));
   }
 
+  /** Before the same frame is drawn again (measuring): the shadow is due as in a next one. */
+  redrawShadow(): void {
+    this.#light.update(0);
+  }
+
   dispose(): void {
     this.#garden.dispose();
     this.#slice.dispose();

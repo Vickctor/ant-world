@@ -9,7 +9,7 @@ const REGRASS_SAMPLES = 6;
 
 /** What a mirrored change asks of the garden: nothing, a new ground, or new grass too. */
 export const MOUND_SAME = 0;
-export const MOUND_GROUND = 1;
+const MOUND_GROUND = 1;
 export const MOUND_GRASS = 2;
 
 /**

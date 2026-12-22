@@ -13,6 +13,7 @@ describe('parseSampleOptions', () => {
       quality: 'medium',
       backend: 'webgpu',
       freeze: null,
+      repeat: 1,
     });
   });
 
@@ -23,6 +24,7 @@ describe('parseSampleOptions', () => {
       quality: 'high',
       backend: 'webgl2',
       freeze: 4,
+      repeat: 1,
     });
     expect(parseSampleOptions('?sample&freeze=0')?.freeze).toBe(0);
     expect(parseSampleOptions('?sample&freeze=x&view=moon')).toMatchObject({

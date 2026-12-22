@@ -42,7 +42,7 @@ export const CATERPILLAR_BONES = [
 ];
 
 /** The spider's skeleton (MS-11): two body parts, the palps and eight legs. */
-export const SPIDER_BONES = [
+const SPIDER_BONES = [
   ...['root', 'prosoma', 'abdomen', 'palp.L', 'palp.R'],
   ...['first', 'second', 'third', 'fourth'].flatMap((pair) =>
     ['L', 'R'].flatMap((side) =>

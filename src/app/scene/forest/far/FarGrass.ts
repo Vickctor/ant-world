@@ -17,7 +17,7 @@ interface Tufts {
 }
 
 /** How thick the grass grows at (x, z), 0 … 1: in patches of a few decimetres. */
-export function grassPatch(x: number, z: number): number {
+function grassPatch(x: number, z: number): number {
   const wave =
     Math.sin(x * 0.011 + 1.3) * Math.sin(z * 0.009 + 0.4) + 0.5 * Math.sin((x + z) * 0.023);
   return Math.min(1, Math.max(0, (wave - FOREST_DETAIL.grass.from) * 4));

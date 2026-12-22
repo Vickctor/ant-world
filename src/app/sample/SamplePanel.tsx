@@ -17,6 +17,8 @@ export function SamplePanel({ session }: { readonly session: SampleSession }) {
       data-status={vm.status}
       data-fps={vm.fps ?? ''}
       data-triangles={vm.triangles}
+      data-draw-calls={vm.drawCalls}
+      data-texture-mb={vm.textureMb}
       aria-label={t('sample.title')}
     >
       {vm.status === 'loading' && <span>{t('sample.loading')}</span>}

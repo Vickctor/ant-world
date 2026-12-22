@@ -24,7 +24,12 @@ export default defineConfig({
     deviceScaleFactor: 1,
     launchOptions: {
       // Unquantized GPU timestamps (Chrome rounds them to 100 µs otherwise).
-      args: ['--enable-webgpu-developer-features'],
+      // Frames as fast as they come, not in steps of the display's 16.7 ms (MR-01).
+      args: [
+        '--enable-webgpu-developer-features',
+        '--disable-frame-rate-limit',
+        '--disable-gpu-vsync',
+      ],
     },
   },
   webServer: {
