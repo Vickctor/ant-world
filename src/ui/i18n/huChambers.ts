@@ -6,6 +6,7 @@ export const HU_CHAMBERS = {
     brood: 'Fiókakamra',
     store: 'Készletkamra',
     wintering: 'Telelőkamra',
+    treasury: 'Kincskamra',
     rest: 'Pihenőkamra',
     sun: 'Napkamra',
     founding: 'Alapítókamra',
@@ -14,6 +15,8 @@ export const HU_CHAMBERS = {
     brood: 'Itt nőnek a peték, a lárvák és a bábok.',
     store: 'Itt tartja a kolónia az élelmét.',
     wintering: 'Télen ide húzódik a kolónia. Addig a dolgozók pihennek benne.',
+    treasury:
+      'Itt tartja a kolónia az osztagok által hozott ritka anyagokat. A gyanta tisztábban tartja a fészket: kevésbé árt a benne maradt hulladék.',
     rest: 'Itt pihennek a dolgozók.',
     founding:
       'Ezt a kis kamrát a királynő ásta a nászrepülés után. Itt fekszenek a fiókák és az élelem is, amíg a kolónia nem ás nekik saját kamrát.',
@@ -32,6 +35,9 @@ export const HU_CHAMBERS = {
   sugar: 'Cukor',
   protein: 'Fehérje',
   mg: '{used} / {room} mg',
+  // The treasury (M5-05a): "Kincskamrák: 26 / 113 mg", then each material.
+  treasuryRoom: 'Kincskamrák',
+  materialMg: '{mg} mg',
   moisture: 'Nedvesség',
   percent: '{percent}%',
   temp: 'Meleg',

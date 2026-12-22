@@ -17,6 +17,7 @@ import {
 import type { DigSite } from '../brain/Digging';
 import type { LaborPlaces, SurfaceCells } from '../brain/LaborPlaces';
 import type { ColonyLabor } from '../ColonyLabor';
+import { depositRest } from '../carriedRest';
 import type { Job } from '../JobBoard';
 import type { NpcBrain } from '../NpcBrain';
 import type { WorldOps } from '../WorldOps';
@@ -86,9 +87,8 @@ export class AgentReseater {
       ops.depositToStore('protein', mg(agents.carry[at + CARRY_PROTEIN] ?? 0));
       ops.depositToStore('water', mg(agents.carry[at + CARRY_WATER] ?? 0));
     }
-    const waste = agents.carry[at + CARRY_WASTE] ?? 0;
-    if (agents.task[i] === TASK_CLEAN) ops.dumpWaste(mg(waste));
-    else ops.depositWaste(mg(waste));
+    if (agents.task[i] === TASK_CLEAN) ops.dumpWaste(mg(agents.carry[at + CARRY_WASTE] ?? 0));
+    else depositRest(ops, agents, i);
     agents.dropLoad(i);
     brain.release(i);
     agents.job[i] = -1;

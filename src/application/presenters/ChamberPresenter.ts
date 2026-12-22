@@ -1,4 +1,4 @@
-import type { ChamberInfo, ChamberState, ChamberUse } from '../chamberInfo';
+import type { ChamberInfo, ChamberState, ChamberUse, TreasuryInfo } from '../chamberInfo';
 import type { ChamberController } from '../controllers/ChamberController';
 import type { SimulationPort } from '../SimulationPort';
 import { Presenter } from './Presenter';
@@ -28,6 +28,8 @@ export interface ChamberCardModel {
   readonly tempC: number | null;
   /** The colony winters here (M4-02b): its workers, the room, and whether it is crowded. */
   readonly winter: { readonly ants: number; readonly room: number } | null;
+  /** A treasury's rare materials and the treasuries' room (M5-05a), mg; null elsewhere. */
+  readonly treasury: TreasuryInfo | null;
 }
 
 export interface ChamberViewModel {
@@ -59,7 +61,7 @@ export class ChamberPresenter extends Presenter<ChamberViewModel> {
     const chambers = id === null ? null : this.#port.query({ type: 'Chambers' });
     const chamber = chambers?.chambers.find((c) => c.id === id);
     if (!chamber) return NONE;
-    const card = cardOf(chamber);
+    const card = cardOf(chamber, chamber.use === 'treasury' ? (chambers?.treasury ?? null) : null);
     const key = JSON.stringify(card);
     if (key === this.#key && previous.card) return previous;
     this.#key = key;
@@ -67,7 +69,7 @@ export class ChamberPresenter extends Presenter<ChamberViewModel> {
   }
 }
 
-function cardOf(chamber: ChamberInfo): ChamberCardModel {
+function cardOf(chamber: ChamberInfo, treasury: TreasuryInfo | null): ChamberCardModel {
   const { id, use, sunny, queen, state, young, food, moisture, tempC, winter } = chamber;
   return {
     id,
@@ -86,5 +88,6 @@ function cardOf(chamber: ChamberInfo): ChamberCardModel {
     moisturePercent: moisture === null ? null : Math.round(moisture * 100),
     tempC,
     winter,
+    treasury,
   };
 }

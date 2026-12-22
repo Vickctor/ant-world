@@ -124,7 +124,7 @@ describe('AwayDiscovery (M2-05)', () => {
     expect(discovery.foundCount).toBe(2);
     expect(garden.told).toEqual([]);
     // The first finder took its piece whole.
-    garden.world.food.byId(1)?.take(10, { sugarMg: 0, proteinMg: 0, waterMg: 0 });
+    garden.world.food.byId(1)?.take(10, { sugarMg: 0, proteinMg: 0, waterMg: 0, materialMg: 0 });
     discovery.announce(garden.world);
     expect(garden.told).toEqual([{ type: 'FoodFound', id: 2, kind: 'biscuit' }]);
     expect(garden.world.jobs.find('haul', 2)).toBeTruthy();

@@ -254,5 +254,12 @@ export const HU_UPGRADES = {
       more: 'A hangyák a nagyobb zsákmányt úgy győzik le, hogy többen megragadják a lábát és a csápját, és széthúzzák. Így nem tud elmenekülni. A játékban a csapat szintenként 20, majd 40%-kal gyorsabban győzi le a zsákmányt. A mértékek becslések.',
       source: 'Hölldobler, B. és Wilson, E. O. (1990): The Ants. Harvard University Press.',
     },
+    treasury: {
+      name: 'Kincskamra',
+      short: 'Kijelölhetsz egy kincskamrát, ahová az osztagok az erdő ritka anyagait hordják.',
+      more: 'Az erdei hangyák fenyőgyantát hordanak a fészekbe, ami visszaszorítja a baktériumokat és a gombákat. A játékban a fejlesztés után kincskamrát jelölhetsz ki a fészekben. Az osztagok oda hordják a gyantát, a fenyőtűt és az ibolyamagot. Legalább 40 mg tárolt gyanta 30%-kal csökkenti a hulladék ártalmát. A gyanta lassan elhasználódik, a fele kb. 30 nap alatt. A mértékek becslések.',
+      source:
+        'Chapuisat, M., Oppliger, A., Magliano, P. és Christe, P. (2007): Wood ants use resin to protect themselves against pathogens. Proceedings of the Royal Society B 274: 2013–2017.',
+    },
   },
 } as const;

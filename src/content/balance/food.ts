@@ -20,6 +20,22 @@ function prey(freshMg: number, proteinMg: number, radiusMm: number) {
   } as const;
 }
 
+/** A rare material of `freshMg` (pieces of 1 mg), `radiusMm` across, gone after `hours`. */
+function material(freshMg: number, radiusMm: number, hours: number) {
+  return {
+    weight: 0,
+    sugarMg: 0,
+    proteinMg: 0,
+    waterMg: 0,
+    materialMg: freshMg,
+    freshMg,
+    radiusMm,
+    carry: 'bite',
+    freshHours: hours,
+    lastsHours: hours,
+  } as const;
+}
+
 /**
  * A fruit fallen from a forest plant (M5-02f, ADR-0093), by its usable part: what the ants can
  * drink or chew before it dries, moulds or another animal takes it, not the whole fruit. It
@@ -199,6 +215,35 @@ export const FOOD_BALANCE = {
     // weevil bored it, starch in the acorn, oil and protein in the hazelnut.
     acorn: fruit(9, 80, 24, 4, [undefined, 96, 120], 'bite'),
     hazelnut: fruit(8, 60, 6, 9, [undefined, 96, 120], 'bite'),
+    // The forest's rare materials (M5-05a): only squads fetch them, a piece (a bite, 1 mg) at a
+    // time, into the treasury. Masses are estimates.
+    // A bead of pine resin oozing at a trunk's foot: wood ants carry resin crumbs of a few mg
+    // into the nest one by one (Chapuisat et al. 2007). It hardens, but stays good for days.
+    resin: material(8, 2.5, 96),
+    // Fallen needles and wood dust under a pine: building stuff, carried a needle at a time.
+    needles: material(10, 4, 120),
+    // A violet's few seeds with their oily elaiosome (myrmecochory): the ants carry them home
+    // whole. The elaiosome dries within a day.
+    violetSeed: material(4, 1.5, 24),
+  },
+  /**
+   * Where the rare materials turn up (M5-05a): every slot with `chancePerSlot`, at one of the
+   * places of its kind, picked at random (resin only on pines, but not always the same one).
+   * `seasons`: each material's share by season, 1 at its fullest.
+   */
+  materials: {
+    chancePerSlot: 0.05,
+    weights: { resin: 3, needles: 2, violetSeed: 2 },
+    seasons: {
+      resin: { spring: 0.8, summer: 1, autumn: 0.6, winter: 0.1 },
+      needles: { spring: 0.6, summer: 0.6, autumn: 1, winter: 0.3 },
+      violetSeed: { spring: 1, summer: 0.6, autumn: 0, winter: 0 },
+    },
+    /** How far from a pine's stem resin oozes, and its needles lie (radii of the stem). */
+    resinReach: 1.6,
+    needleReach: 3.5,
+    /** A violet's seeds fall within this far of its clump (mm). */
+    clumpMm: 18,
   },
   /**
    * The forest's plants drop their fruit under them (M5-02f, ADR-0093): at most a tenth of a

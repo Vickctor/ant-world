@@ -5,7 +5,7 @@ import type { Resource } from '../colony/Stores';
 import { MS_PER_DAY } from '../core/units';
 import { careFactor } from '../projects/upgradeEffects';
 import type { SpeciesProfile } from '../species/SpeciesProfile';
-import type { FoodItem } from '../world/FoodItem';
+import { type FoodItem, isMaterialKind } from '../world/FoodItem';
 import type { AntAgents } from './AntAgents';
 import {
   TASK_CLEAN,
@@ -326,7 +326,8 @@ export class LaborAllocator {
       this.#jobDemand = 1;
     } else {
       const item = world.food.byId(job.target);
-      at = item && !item.spoiled && !item.eaten ? item : null;
+      // A rare material's job is the squad's alone (M5-05a).
+      at = item && !item.spoiled && !item.eaten && !isMaterialKind(item.kind) ? item : null;
       this.#jobDemand = item ? this.demand(colony, item) : 0;
     }
     if (!at) return false;

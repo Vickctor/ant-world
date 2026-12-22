@@ -3,13 +3,13 @@ import {
   CARRY_PROTEIN,
   CARRY_STRIDE,
   CARRY_SUGAR,
-  CARRY_WASTE,
   CARRY_WATER,
   carryCode,
   STEP_TO_STORE,
   STEP_UNLOAD,
   TASK_TEND,
 } from '../AntAgents';
+import { depositRest } from '../carriedRest';
 import type { TripStats } from '../TripStats';
 import type { WorldOps } from '../WorldOps';
 import type { BrainContext } from './BrainContext';
@@ -77,7 +77,7 @@ export class Delivery implements Errand {
     ops.depositToStore('sugar', mg(sugar));
     ops.depositToStore('protein', mg(protein));
     ops.depositToStore('water', mg(water));
-    ops.depositWaste(mg(agents.carry[at + CARRY_WASTE] ?? 0));
+    depositRest(ops, agents, i);
     const brought = sugar + protein + water > 0;
     // A tender home with an aphid brought prey, not honeydew (M5-02h).
     const prey = agents.carryKind[i] === CARRY_APHID;

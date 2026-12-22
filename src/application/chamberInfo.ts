@@ -45,4 +45,14 @@ export interface ChambersInfo {
   readonly crowded: boolean;
   /** The store chambers have no room for more of it. */
   readonly full: { readonly sugar: boolean; readonly protein: boolean };
+  /** The rare materials in the treasuries and their room (mg; M5-05a); null without one. */
+  readonly treasury: TreasuryInfo | null;
+}
+
+/** What the treasuries hold (M5-05a), mg to 0.1, and how much fits. */
+export interface TreasuryInfo {
+  readonly resinMg: number;
+  readonly needlesMg: number;
+  readonly violetSeedMg: number;
+  readonly roomMg: number;
 }

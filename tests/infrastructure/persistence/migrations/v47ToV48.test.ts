@@ -44,8 +44,10 @@ describe('V47_TO_V48', () => {
     expect(projects.levels.queenCare).toBe(0);
     expect(projects.progress.larvaFeast).toBe(0);
     expect(projects.progress.queenCare).toBe(0.25);
-    expect(Object.keys(projects.levels).sort()).toEqual([...UPGRADE_IDS].sort());
-    expect(Object.keys(projects.progress).sort()).toEqual([...UPGRADE_IDS].sort());
+    // The treasury came in schema 53 (M5-05a).
+    const ids = UPGRADE_IDS.filter((id) => id !== 'treasury').sort();
+    expect(Object.keys(projects.levels).sort()).toEqual(ids);
+    expect(Object.keys(projects.progress).sort()).toEqual(ids);
     expect(projects.levels.legHold).toBe(0);
     expect(projects.progress.fullCrop).toBe(0);
   });

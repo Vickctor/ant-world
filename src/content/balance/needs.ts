@@ -32,4 +32,9 @@ export const STORE_ROOM = {
   startShare: 0.9,
   /** The founding chamber (M3-04) is half the stores', half the young's. */
   foundingShare: 0.5,
+  /**
+   * The treasury (M5-05a, estimate): the rare materials a mm³ holds (mg); one dug chamber keeps
+   * about 110 mg, a dozen beads of resin.
+   */
+  materialMgPerMm3: 0.1,
 } as const;

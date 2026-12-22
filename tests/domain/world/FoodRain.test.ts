@@ -6,13 +6,9 @@ import { bioMs, epochMs, MS_PER_HOUR, simMs } from '@domain/core/units';
 import type { SimState } from '@domain/sim/SimState';
 import type { SystemContext } from '@domain/sim/SimSystem';
 import type { FoodItem, FoodKind } from '@domain/world/FoodItem';
-import {
-  DRY_SLOT,
-  FOOD_IDS_PER_SLOT,
-  type FoodBalance,
-  FoodSpawner,
-} from '@domain/world/FoodSpawner';
+import { type FoodBalance, FoodSpawner } from '@domain/world/FoodSpawner';
 import { FoodSystem } from '@domain/world/FoodSystem';
+import { DRY_SLOT, FOOD_IDS_PER_SLOT } from '@domain/world/foodSlots';
 import { SurfaceFood } from '@domain/world/SurfaceFood';
 import { describe, expect, it } from 'vitest';
 import { newWeather } from '../../support/climateFixtures';

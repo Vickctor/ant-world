@@ -5,6 +5,7 @@ import type { SimSystem, SystemContext } from '../sim/SimSystem';
 import { ECONOMY_PERIOD_MS } from '../sim/timing';
 import { FOOD_KINDS, type FoodItem, type FoodKind } from './FoodItem';
 import type { FoodBalance, FoodSpawner } from './FoodSpawner';
+import type { MaterialSpawner } from './MaterialSpawner';
 import type { SurfaceFood } from './SurfaceFood';
 
 /** What rain does to food already lying out (content/balance/weather.ts, M1-09). */
@@ -51,9 +52,17 @@ export class FoodSystem implements SimSystem {
   readonly #weather = { raining: false, afterRain: false };
   readonly #times: FoodTimes = { goneAt: 0, freshUntil: 0 };
   readonly #kinds: FoodBalance['kinds'];
+  /** The forest's rare materials (M5-05a); none without. */
+  readonly #materials: MaterialSpawner | null;
 
-  constructor(spawner: FoodSpawner, balance: FoodBalance, rain: FoodRainBalance | null = null) {
+  constructor(
+    spawner: FoodSpawner,
+    balance: FoodBalance,
+    rain: FoodRainBalance | null = null,
+    materials: MaterialSpawner | null = null,
+  ) {
     this.#spawner = spawner;
+    this.#materials = materials;
     this.#kinds = balance.kinds;
     this.#slotMs = balance.slotMs;
     this.#rain = rain;
@@ -80,7 +89,10 @@ export class FoodSystem implements SimSystem {
     this.#settle(food, weather, now, context.events);
   }
 
-  /** What slot `slot` brings: pieces in the clearing, the forest and beyond, a fallen fruit, rain's drops. */
+  /**
+   * What slot `slot` brings: pieces in the clearing, the forest and beyond, a fallen fruit, a rare
+   * material, rain's drops.
+   */
   #drawSlot(
     food: SurfaceFood,
     weather: Weather | null,
@@ -97,6 +109,8 @@ export class FoodSystem implements SimSystem {
     if (fruit) this.#add(food, fruit, now, events);
     const far = this.#spawner.drawFar(slot, state.sight?.far ?? null, conditions);
     if (far) this.#add(food, far, now, events);
+    const material = this.#materials?.draw(slot, conditions);
+    if (material) this.#add(food, material, now, events);
     if (!conditions.raining) return;
     const drops = this.#drops;
     drops.length = 0;

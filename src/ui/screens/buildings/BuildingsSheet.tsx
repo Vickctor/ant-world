@@ -21,6 +21,7 @@ const STRUCTURES: readonly UpgradeId[] = [
   'wasteChamber',
   'humidChamber',
   'roomierChambers',
+  'treasury',
 ];
 
 /** What the colony builds in later steps (M8), shown locked till then. */

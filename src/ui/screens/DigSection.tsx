@@ -8,9 +8,6 @@ import { formatInteger } from '../i18n/format';
 import { t } from '../i18n/t';
 import styles from './ColonyPanel.module.css';
 
-/** The chamber tools, in the panel's order. */
-const PURPOSES: readonly ChamberPurpose[] = ['brood', 'store', 'wintering'];
-
 export interface DigSectionProps {
   readonly panel: ViewModelSource<DigViewModel>;
   readonly controller: DigController;
@@ -43,7 +40,7 @@ export function DigSection({ panel, controller, onArm, idle }: DigSectionProps) 
     <section data-testid="dig-section">
       <h2 className={styles.heading}>{t('directives.digMarks.heading')}</h2>
       <div className={styles.tools}>
-        {PURPOSES.map((purpose) => (
+        {model.purposes.map((purpose) => (
           <button
             key={purpose}
             type="button"

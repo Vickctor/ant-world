@@ -296,6 +296,7 @@ function worldOps(input: ColonyLaborInput, mound: EntranceMound): ColonyWorldOps
       mound,
     },
     input.rooms?.store ?? null,
+    colony.treasury,
   );
 }
 

@@ -37,7 +37,7 @@ export class Tending implements Errand {
   readonly #ops: WorldOps;
   readonly #carrying: AphidCarrying;
   readonly #barn: BarnBuilding;
-  readonly #load: FoodLoad = { sugarMg: 0, proteinMg: 0, waterMg: 0 };
+  readonly #load: FoodLoad = { sugarMg: 0, proteinMg: 0, waterMg: 0, materialMg: 0 };
 
   constructor(parts: {
     readonly kit: BrainKit;

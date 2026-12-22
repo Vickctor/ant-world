@@ -92,6 +92,12 @@ interface Expected {
      * record starts with the workers it has, none hatched.
      */
     readonly record?: { readonly peakWorkers: number; readonly hatched: number };
+    /** From schema 53 (M5-05a): the rare materials in its treasury; older colonies have none. */
+    readonly treasury?: {
+      readonly resin: number;
+      readonly needles: number;
+      readonly violetSeed: number;
+    };
   };
   /** From schema 4 (M1-05); older saves have none and get an empty garden. */
   readonly food?: {
@@ -476,6 +482,9 @@ describe('golden saves', () => {
       const stores = expected.colony.stores;
       expect(colony?.stores).toEqual(stores ? { water: null, ...stores } : null);
       expect(colony?.waste).toEqual(expected.colony.waste ?? null);
+      expect(colony?.treasury).toEqual(
+        expected.colony.treasury ?? { resin: 0, needles: 0, violetSeed: 0 },
+      );
       expect(colony?.brood).toEqual(withPlaces(expected.colony.brood, expected.colony.queen));
       const queen = colony?.ants.find((ant) => ant.caste === 'queen');
       expect(queen?.condition).toBe(expected.colony.queen.condition ?? 1);

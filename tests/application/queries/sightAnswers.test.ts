@@ -116,7 +116,7 @@ describe('a piece of food in view, for its card (M5-02e)', () => {
       waterMg: 0,
       takenMg: 0,
     });
-    fly.take(1, { sugarMg: 0, proteinMg: 0, waterMg: 0 });
+    fly.take(1, { sugarMg: 0, proteinMg: 0, waterMg: 0, materialMg: 0 });
     const food = new SurfaceFood([fly, new FoodItem({ ...fly.data(), id: 2, x: 200, z: 200 })]);
     const seen = { ...sim, food } as unknown as Simulation;
     expect(answers.foodItem(seen, 1)).toEqual({
