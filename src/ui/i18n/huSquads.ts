@@ -84,7 +84,12 @@ export const HU_SQUADS = {
     weather: 'A fészekben várja a jobb időt',
     midday: 'Bent pihen a déli hőségben',
     night: 'Éjjel pihen; ha küldöd, elindul',
+    // The store chambers have no room for what its food mostly is (M3-02c).
+    storeFull: 'Vár: a {nutrient} nem fér a raktárkamrákba',
   },
+  /** The opened squad's line on why it waits, and what helps. */
+  storeFullHint:
+    'Ennek az élelemnek a {nutrient}tartalma már nem fér el a raktárkamrákban, ezért nem hordanak belőle. Áss új raktárkamrát az Építményeknél, vagy várd meg, amíg a kolónia felél a készletből.',
   stage: {
     going: 'Úton',
     stalking: 'Körülveszik',

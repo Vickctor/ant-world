@@ -19,8 +19,20 @@ const POLE_COLOR = 0x6b4a2b;
 const PENNANT = { top: 45, bottom: 25, length: 26 } as const;
 /** A click this near the flag on the screen means it (px). */
 const REACH_PX = 14;
+/**
+ * The pole is taken from this height up (mm): its foot stands on the food or the plant the squad
+ * was sent to, and a click there means that thing, not the flag.
+ */
+const GRIP_FROM_MM = 18;
 /** The selected squad's flag is this much bigger. */
 const SELECTED_SCALE = 1.3;
+/** The pennant's middle line, from the pole out to its tip (mm). */
+const PENNANT_AXIS = [
+  0,
+  (PENNANT.top + PENNANT.bottom) / 2,
+  PENNANT.length,
+  (PENNANT.top + PENNANT.bottom) / 2,
+] as const;
 const RENDER_ORDER = 11;
 
 /** A squad's flag: its slot, and where it stands (mm). */
@@ -82,23 +94,46 @@ export class SquadFlags {
     });
   }
 
-  /** The slot of the flag drawn at (ndcX, ndcY), or null. */
+  /** The slot of the flag drawn at (ndcX, ndcY), or null: its upper pole or its pennant. */
   pick(camera: Camera, ndcX: number, ndcY: number, view: ViewportPx): number | null {
     let best: number | null = null;
     let nearest = REACH_PX;
     this.#flags.forEach((flag, k) => {
       if (!flag.visible) return;
-      const foot = this.#a.copy(flag.position).project(camera);
-      const top = this.#b.copy(flag.position);
-      top.y += POLE_MM * flag.scale.y;
-      top.project(camera);
-      if (foot.z > 1 || top.z > 1) return;
-      const away = distancePx(foot, top, ndcX, ndcY, view);
+      const away = Math.min(
+        this.#segmentPx(flag, camera, [0, GRIP_FROM_MM, 0, POLE_MM], ndcX, ndcY, view),
+        this.#segmentPx(flag, camera, PENNANT_AXIS, ndcX, ndcY, view),
+      );
       if (away > nearest) return;
       nearest = away;
       best = k + 1;
     });
     return best;
+  }
+
+  /**
+   * How far (px) the click is from the segment of `flag` from (x0, y0) to (x1, y1) (mm, in the
+   * flag's own frame); infinite when it is behind the camera.
+   */
+  #segmentPx(
+    flag: Group,
+    camera: Camera,
+    [x0, y0, x1, y1]: readonly [number, number, number, number],
+    ndcX: number,
+    ndcY: number,
+    view: ViewportPx,
+  ): number {
+    const scale = flag.scale.y;
+    const a = this.#a.copy(flag.position);
+    a.x += x0 * scale;
+    a.y += y0 * scale;
+    a.project(camera);
+    const b = this.#b.copy(flag.position);
+    b.x += x1 * scale;
+    b.y += y1 * scale;
+    b.project(camera);
+    if (a.z > 1 || b.z > 1) return Number.POSITIVE_INFINITY;
+    return distancePx(a, b, ndcX, ndcY, view);
   }
 
   dispose(): void {

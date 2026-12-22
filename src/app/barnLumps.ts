@@ -4,13 +4,13 @@ import type { PlantNav } from '@domain/world/PlantNav';
 /** The shell round the aphids: how far off the stalk, how close its lumps, the slit left open. */
 const SHELL = {
   /** Room for the aphids and the ants tending them (mm). */
-  offMm: 3.4,
+  offMm: 3,
   /** Between the lumps' middles, round the shell and up it (mm). */
-  spacingMm: 1.7,
+  spacingMm: 1.45,
   /** The ants' way in, on the leaf's side: half its width (radians). The player sees in there. */
   slitRad: 0.55,
   /** The lumps' places waver by this much (mm). */
-  waverMm: 0.35,
+  waverMm: 0.2,
 } as const;
 /** Floats of a lump: its middle (mm). */
 const LUMP_FLOATS = 3;

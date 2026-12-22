@@ -24,7 +24,7 @@ import { SceneRoot } from '@view3d/scene/SceneRoot';
 import { type SceneView, ViewSwitcher } from '@view3d/scene/ViewSwitcher';
 import type { SoilChunkMesh } from '@view3d/soil/SoilView';
 import { FeedbackFx } from './FeedbackFx';
-import { type ThingSpots, thingSpots } from './forest/thingSpots';
+import { plantStalks, type ThingSpots, thingSpots } from './forest/thingSpots';
 import { GardenLayer, type GardenSources } from './GardenLayer';
 import { gardenAim, gardenCameraRig } from './gardenFraming';
 import { PreyLayer } from './PreyLayer';
@@ -85,6 +85,7 @@ export class GameScene {
   /** The forest's things a click opens a card of (M5-02e). */
   readonly #thingSpots: ThingSpots;
   readonly #things: UprightPicker;
+  readonly #stalks: UprightPicker;
   readonly #eye = new Float32Array(3);
   /** Starts due, so the first frame shows the food. */
   #foodPollS = FOOD_POLL_S;
@@ -117,6 +118,7 @@ export class GameScene {
     this.root = new SceneRoot(GARDEN_HAZE);
     this.#thingSpots = thingSpots(ground);
     this.#things = new UprightPicker(this.#thingSpots.cylinders);
+    this.#stalks = new UprightPicker(plantStalks(ground));
     this.#garden = new GardenLayer(ground, loader, this.#surfaceAnts, {
       grass: quality.grass,
       haze: [GARDEN_HAZE.r, GARDEN_HAZE.g, GARDEN_HAZE.b],
@@ -192,6 +194,13 @@ export class GameScene {
     const ground = this.pickGround(ndcX, ndcY);
     const at = this.#things.pick(this.root.camera, ndcX, ndcY, ground);
     return this.#thingSpots.kinds[at] ?? null;
+  }
+
+  /** The garden plant whose stalk (or the aphid barn on it) is at (ndcX, ndcY), or −1. */
+  pickPlant(ndcX: number, ndcY: number): number {
+    if (this.#switcher.switching || this.#switcher.visible !== 'garden') return -1;
+    const ground = this.pickGround(ndcX, ndcY);
+    return this.#stalks.pick(this.root.camera, ndcX, ndcY, ground);
   }
 
   /** The slot of the squad whose flag is at (ndcX, ndcY), or null (MS-05b). */

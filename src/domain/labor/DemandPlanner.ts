@@ -311,7 +311,7 @@ export class DemandPlanner {
 }
 
 /** What `item` mostly is: the food whose room decides whether it is brought home (M3-02c). */
-function mainOf(item: FoodItem): Resource {
+export function mainOf(item: Pick<FoodItem, 'sugarMg' | 'proteinMg' | 'waterMg'>): Resource {
   if (item.waterMg > item.sugarMg && item.waterMg > item.proteinMg) return 'water';
   return item.sugarMg >= item.proteinMg ? 'sugar' : 'protein';
 }

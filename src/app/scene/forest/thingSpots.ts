@@ -1,5 +1,6 @@
 import type { ThingKind } from '@application/controllers/ThingController';
 import { FOOD_BALANCE } from '@content/balance/food';
+import { PLANT_SHAPES } from '@content/blueprints/plantShapes';
 import { type ForestLayout, logCircles, saplingTrunkMm } from '@domain/world/ForestLayout';
 import type { BushSpecies, SaplingSpecies, TrunkSpecies } from '@domain/world/forestSpecies';
 import type { GardenGround } from '@domain/world/GardenGround';
@@ -16,6 +17,13 @@ export interface ThingSpots {
 const FOOT_MM = 20;
 /** The big trunks rise out of the picture (forestShapes.ts). */
 const TRUNK_MM = 1_800;
+
+/**
+ * A dandelion's flower stalk as a click finds it: round its foot wide enough for the stalk's lean
+ * and the aphid barn's shell, from above its rosette (which the ground point finds) to over its
+ * flower (mm).
+ */
+const STALK = { radiusMm: 12, fromMm: 15, overMm: 6 } as const;
 
 /** Each species' card (M5-02f, ADR-0093). */
 const TRUNK_THING = { pine: 'tree', oak: 'oak' } as const satisfies Record<TrunkSpecies, ThingKind>;
@@ -102,4 +110,19 @@ class SpotList {
     }
     return { cylinders: Float64Array.from(this.#numbers), kinds: this.#kinds };
   }
+}
+
+/**
+ * The garden's dandelions' stalks as cylinders a click finds, by the plants' order in the
+ * blueprint: the stalk and the aphid barn round it stand high over the ground point.
+ */
+export function plantStalks(ground: GardenGround): Float64Array {
+  const stalk = PLANT_SHAPES.dandelion.stalk.points;
+  const topMm = (stalk[stalk.length - 1]?.[2] ?? 0) + STALK.overMm;
+  const out: number[] = [];
+  for (const plant of ground.blueprint.plants) {
+    const base = ground.terrain.heightAt(plant.x, plant.z);
+    out.push(plant.x, plant.z, STALK.radiusMm, base + STALK.fromMm, base + topMm);
+  }
+  return Float64Array.from(out);
 }

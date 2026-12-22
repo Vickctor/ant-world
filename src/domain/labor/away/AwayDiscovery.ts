@@ -40,7 +40,7 @@ export interface FarFindBalance {
   readonly innerHalfMm: number;
 }
 
-/** Who looks: the scouts everywhere, the searching gatherers only near the nest (MS-04). */
+/** Who looks: the scouts everywhere, the searching gatherers near the nest (MS-04) and in gather marks. */
 export interface Searching {
   readonly scouts: number;
   readonly searchers: number;
@@ -205,11 +205,15 @@ export class AwayDiscovery {
     }
   }
 
-  /** The search the place `at` got in this step: more near the nest, and in a gather mark. */
+  /**
+   * The search the place `at` got in this step: more near the nest and in a gather mark, where
+   * the searching gatherers look too (as live, `Scouting`).
+   */
   #searched(at: PlantSpot, marks: MarkRegistry | null): number {
     const d = Math.hypot(at.x - this.#entrance.x, at.z - this.#entrance.z);
-    const search = d <= this.#nearMm ? this.#near : this.#far;
-    return marks?.covers('gather', at.x, at.z) ? search * this.#balance.gatherBoost : search;
+    const marked = marks?.covers('gather', at.x, at.z) ?? false;
+    const search = d <= this.#nearMm || marked ? this.#near : this.#far;
+    return marked ? search * this.#balance.gatherBoost : search;
   }
 
   /**

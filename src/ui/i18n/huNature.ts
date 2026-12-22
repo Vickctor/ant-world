@@ -282,6 +282,9 @@ export const HU_NATURE = {
     spoiled: 'Megromlott: a hangyák már otthagyják.',
     rotting: 'Rothad: puha és barna, de a hangyák továbbra is isszák a levét.',
     rottingKid: 'Már rothad, de a hangyák még megisszák a levét.',
+    // "Most nem hordják: a cukor már nem fér el a raktárkamrákban." (M3-02c)
+    storeFull:
+      'Most nem hordják: a fő tápanyaga ({nutrient}) már nem fér el a raktárkamrákban. Áss új raktárkamrát, vagy várd meg, amíg a kolónia felél a készletből.',
     gone: 'Eltűnik',
     goneIn: 'kb. {hours} óra múlva',
     goneSoon: 'hamarosan',

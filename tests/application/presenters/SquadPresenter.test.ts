@@ -17,6 +17,7 @@ const SQUAD: SquadInfo = {
   z: 2,
   radiusMm: 25,
   food: null,
+  foodMain: null,
   prey: null,
   preyId: null,
   attacking: false,
@@ -170,6 +171,19 @@ describe('commanding a squad', () => {
     expect(model().squads[0]).toMatchObject({ carriedMg: 21, carriedShare: 4.2 });
     const before = setup(1, [SQUAD]).model().squads[0];
     expect(before).toMatchObject({ nutrient: null, carriedMg: 0, carriedShare: 0 });
+  });
+
+  it('says it waits by food the store chambers have no room for, and which store', () => {
+    const squad = { ...SQUAD, food: 'raspberry', foodMain: 'sugar' } as const;
+    const { answers, presenter, model } = setup(1, [squad]);
+    expect(model().squads[0]).toMatchObject({ doing: 'hauling', waitsFor: null });
+    Object.assign(answers, { Chambers: { full: { sugar: true, protein: false } } });
+    presenter.refresh();
+    expect(model().squads[0]).toMatchObject({ doing: 'storeFull', waitsFor: 'sugar' });
+    const fly = setup(1, [{ ...squad, food: 'insect', foodMain: 'protein' }]);
+    Object.assign(fly.answers, { Chambers: { full: { sugar: true, protein: false } } });
+    fly.presenter.refresh();
+    expect(fly.model().squads[0]).toMatchObject({ doing: 'hauling', waitsFor: null });
   });
 
   it('keeps the cards while nothing changes', () => {

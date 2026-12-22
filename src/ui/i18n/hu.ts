@@ -383,6 +383,11 @@ export const hu = {
     honeydew: 'Mézharmat',
     mg: '{mg} mg',
     eggs: 'Telelő tojások',
+    // The aphid barn's shell of soil round the stalk (M3-02b), as the card names it.
+    barn: 'Tetűistálló',
+    barnDone: '{percent}% kész',
+    barnAbout:
+      'A barna golyók a tetűistálló földrögei: a hangyák a levéltetvek köré építik a száron, alulról felfelé. Már félkészen is véd az esőtől.',
   },
   /** The season's quiet news under the colony's card (M4-02b). */
   seasonNews: {
@@ -936,7 +941,7 @@ export const hu = {
     },
     toolHint: {
       gather:
-        'Kattints a kertben oda, ahol gyűjtsenek. Az ottani élelem elsőbbséget kap, és a felderítők arra is járnak.',
+        'Kattints a kertben oda, ahol gyűjtsenek. Az ottani élelem elsőbbséget kap, és a felderítők meg a keresgélő gyűjtők is arra járnak, akkor is, ha messze van.',
       avoid:
         'Kattints a kertben oda, amit kerüljenek. Az ottani élelmet nem hordják, és kikerülik a helyet.',
     },

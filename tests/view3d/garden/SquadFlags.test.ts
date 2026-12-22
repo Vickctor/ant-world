@@ -29,4 +29,18 @@ describe('SquadFlags', () => {
     expect(flags.pick(camera, at.x, at.y, VIEW)).toBeNull();
     flags.dispose();
   });
+
+  it('leaves its foot to the food or plant it stands on, and is picked by its pennant', () => {
+    const flags = new SquadFlags(() => 0, SQUAD_COLORS);
+    const camera = new PerspectiveCamera(40, 2, 1, 5_000);
+    camera.position.set(0, 200, 300);
+    camera.lookAt(0, 0, 0);
+    camera.updateMatrixWorld();
+    flags.sync([{ slot: 1, x: 0, z: 0 }], null);
+    const foot = new Vector3(0, 2, 0).project(camera);
+    expect(flags.pick(camera, foot.x, foot.y, VIEW)).toBeNull();
+    const cloth = new Vector3(20, 35, 0).project(camera);
+    expect(flags.pick(camera, cloth.x, cloth.y, VIEW)).toBe(1);
+    flags.dispose();
+  });
 });

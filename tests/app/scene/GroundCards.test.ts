@@ -13,9 +13,14 @@ function setup() {
   const plants = new PlantController([{ x: 100, z: 0, radiusMm: 30 }]);
   const things = new ThingController();
   const cards = new GroundCards({ food, plants, things });
-  const scene = (ground: [number, number] | null, thing: ThingKind | null): GroundScene => ({
+  const scene = (
+    ground: [number, number] | null,
+    thing: ThingKind | null,
+    stalk = -1,
+  ): GroundScene => ({
     pickGround: () => (ground ? Float32Array.from(ground) : null),
     pickThing: () => thing,
+    pickPlant: () => stalk,
   });
   return { food, plants, things, cards, scene };
 }
@@ -34,6 +39,15 @@ describe('clicks on the forest floor (M5-02e)', () => {
     expect(things.opened).toBe('tree');
     cards.open(scene([300, 0], null), 0, 0, true);
     expect([food.opened, plants.opened, things.opened]).toEqual([null, null, null]);
+  });
+
+  it('opens a dandelion by its stalk or barn, standing in front of food or a thing', () => {
+    const { food, plants, things, cards, scene } = setup();
+    cards.open(scene([2, 0], 'stone', 0), 0, 0, true);
+    expect([food.opened, plants.opened, things.opened]).toEqual([null, 0, null]);
+    cards.open(scene(null, null, 0), 0, 0, true);
+    expect(plants.opened).toBe(0);
+    expect(cards.over(scene(null, null, 0), 0, 0)).toBe(true);
   });
 
   it('leaves them all closed when something else took the click', () => {

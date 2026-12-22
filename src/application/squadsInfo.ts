@@ -1,4 +1,6 @@
+import type { Resource } from '@domain/colony/Stores';
 import type { ColonyLabor } from '@domain/labor/ColonyLabor';
+import { mainOf } from '@domain/labor/DemandPlanner';
 import type { PreyKind } from '@domain/prey/PreyBalance';
 import { guardsToScare } from '@domain/projects/upgradeEffects';
 import type { Simulation } from '@domain/sim/Simulation';
@@ -21,6 +23,8 @@ export interface SquadInfo {
   readonly radiusMm: number;
   /** The food it was sent for; null for a place. */
   readonly food: FoodKind | null;
+  /** What that food mostly is: the store whose room decides whether it is fetched (M3-02c). */
+  readonly foodMain: Resource | null;
   /** The living insect it hunts (MS-09), and whether it has set on it; null and false if none. */
   readonly prey: PreyKind | null;
   readonly preyId: number | null;
@@ -135,12 +139,14 @@ export class SquadAnswers {
     const { x, z, radiusMm, item, prey } = squad.order;
     const members = this.#members.get(squad.slot) ?? [];
     const hunted = prey === null ? null : (this.#simulation.prey?.byId(prey) ?? null);
+    const food = item === null ? null : (this.#simulation.food?.byId(item) ?? null);
     return {
       slot: squad.slot,
       x,
       z,
       radiusMm,
-      food: item === null ? null : (this.#simulation.food?.byId(item)?.kind ?? null),
+      food: food?.kind ?? null,
+      foodMain: food ? mainOf(food) : null,
       prey: hunted?.kind ?? null,
       preyId: prey,
       attacking: squad.attacking,

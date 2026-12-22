@@ -17,9 +17,15 @@ export type SquadTarget = FoodKind | PreyKind | 'place';
 
 /**
  * What a squad does now: on its way, guarding its place, carrying food, gathering round an insect
- * or fighting it (MS-09), or resting and why.
+ * or fighting it (MS-09), waiting by food the store chambers have no room for, or resting and why.
  */
-export type SquadDoing = 'going' | 'guarding' | 'hauling' | 'stalking' | 'fighting' | SquadRest;
+export type SquadDoing =
+  'going' | 'guarding' | 'hauling' | 'stalking' | 'fighting' | 'storeFull' | SquadRest;
+
+/** Which store chambers are full: their food is not fetched (M3-02c). */
+type FullStores = { readonly sugar: boolean; readonly protein: boolean };
+
+const NONE_FULL: FullStores = { sugar: false, protein: false };
 
 /** The stages of a hunt, in order: on its way, closing in, the fight, carrying the meat home. */
 export const HUNT_STAGES = ['going', 'stalking', 'fighting', 'hauling'] as const;
@@ -40,6 +46,8 @@ export interface SquadCard {
   readonly carriedMg: number;
   readonly carriedShare: number;
   readonly doing: SquadDoing;
+  /** The store with no room for its food, while it waits by it ('storeFull'); else null. */
+  readonly waitsFor: 'sugar' | 'protein' | null;
   /** What it can expect of the insect it hunts; null when it hunts none. */
   readonly odds: HuntOdds | null;
   /** How far its hunt is; null when it hunts none, or rests. */
@@ -157,8 +165,9 @@ export class SquadPresenter extends Presenter<SquadsViewModel> {
     if (this.#hunt && this.#stale(this.#hunt.at)) this.#hunt = null;
     const { oddsOf } = this.#rules;
     const fulls = storeFulls(this.#port);
+    const full = this.#port.query({ type: 'Chambers' })?.full ?? NONE_FULL;
     this.#cards = cards(info.squads, selected, this.#cards, (squad, on) =>
-      cardOf(squad, on, oddsOf, fulls),
+      cardOf(squad, on, oddsOf, fulls, full),
     );
     const going = Math.min(count, info.free);
     return {
@@ -204,16 +213,32 @@ function cards(
   return unchanged ? previous : next;
 }
 
-function cardOf(squad: SquadInfo, selected: boolean, oddsOf: OddsOf, fulls: StoreFulls): SquadCard {
+function cardOf(
+  squad: SquadInfo,
+  selected: boolean,
+  oddsOf: OddsOf,
+  fulls: StoreFulls,
+  full: FullStores,
+): SquadCard {
   const { slot, food, prey, members, arrived, loads } = squad;
   const ants = members.length;
   const target = prey ?? food ?? 'place';
   const odds = prey ? oddsOf(prey, ants) : null;
-  const doing = doingOf(squad);
+  const waitsFor = waitingFor(squad, full);
+  const doing = waitsFor ? 'storeFull' : doingOf(squad);
   const strength = squad.vigour === null ? null : Math.ceil(squad.vigour * 100);
   const hunt = { stage: stageOf(squad, doing), strength, lost: squad.lost };
   const haul = haulOf(squad.carried, fulls);
-  return { slot, target, ants, arrived, loads, ...haul, doing, odds, ...hunt, selected };
+  return { slot, target, ants, arrived, loads, ...haul, doing, waitsFor, odds, ...hunt, selected };
+}
+
+/** The store with no room for the food a squad is out for: its ants wait (M3-02c). */
+function waitingFor(
+  { rest, food, foodMain }: SquadInfo,
+  full: FullStores,
+): 'sugar' | 'protein' | null {
+  if (rest || !food || (foodMain !== 'sugar' && foodMain !== 'protein')) return null;
+  return full[foodMain] ? foodMain : null;
 }
 
 /** The nutrient a squad carried most of, in mg and as a share of its HUD meter (M5-02g). */
