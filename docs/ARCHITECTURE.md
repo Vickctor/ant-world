@@ -226,12 +226,14 @@ hangyavilag/
                             (a mérőjelenet kellékei), MarkerView (a jelölések, M1-08), TrailView (a feromonutak, MS-06), PlantView, WeatherView,
                             MiddenView (a szemétdomb, M1-10), SeasonTint
       fx/                   SparkleView (a visszajelzések fénygyöngyei), sparkLook (M5-02, ADR-0085)
-      crowd/                antRig (csontszerződés), antColors (színtábla), placeholderAnt, syntheticClips,
+      crowd/                antRig (csontszerződés), antColors (színtábla), antParts, antMesh, antBuilds (a hangya
+                            alakja kódból, négy szinten, MR-03, ADR-0115), placeholderAnt, syntheticClips,
                             AntCrowdView, SnapshotCrowdWriter (pillanatkép → példányok, kasztonkénti méret,
                             szintenként), CrowdLod (látógúla és részletességi szint hiszterézissel, M1-11),
                             RegionCrowd (egy régió hangyái egy modellel az asset-betöltőből, szintenként egy
                             hívás; a királynőnek saját, M2-01)
-      nest/                 BroodView (a fiókák kupacai a fiókakamra alján, M2-01)
+      nest/                 BroodView (a fiókák kupacai a fiókakamra alján, M2-01), StoresView (a készlet- és
+                            kincskamrák tartalma), Heap, broodShapes (MR-03)
       shapes/               kódból készült formák: SurfaceMesh, loft, grain (morzsa, kavics), noise
       soil/                 SoilView (a fészekszelet), NestDetails (gyökerek, kavicsok), soilPalette, SlicePicker (képernyőpont → voxel)
       habitat/              PropInstances

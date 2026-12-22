@@ -32,6 +32,8 @@ const VIEWS = [
   { name: '2 m forest', wheel: 3_100 },
   { name: 'whole forest', wheel: 6_000 },
   { name: 'nest', wheel: 0 },
+  /** The hairy ants fill the picture (MR-03). */
+  { name: 'nest close', wheel: -4_000 },
 ] as const;
 
 interface FrameProbe {

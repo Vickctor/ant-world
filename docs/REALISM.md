@@ -79,6 +79,7 @@ Az MR-01 mérése alapján véglegesítve (2026-12-22). A „mérőgép” a tul
 | Minta, magas | 8,5–9,7 ms | 3,2–3,9 millió | – | 337 MB |
 
 - **Az MR-02 után** (szkennelt talaj, morzsák): alacsony 0,2 ms a fészekben; közepes 1,1–3,9 ms, 252 MB; magas 1,2–7,3 ms, 350 MB; legfeljebb 168 hívás.
+- **Az MR-03 után** (hangyák, fiókák, készletek): alacsony 0,3–1,0 ms, 63 MB; közepes 1,2–4,2 ms, 252 MB; magas 1,6–7,3 ms, 350 MB; a legközelebbi fészeknézet, szőrös hangyákkal: 0,4 / 2,1 / 4,2 ms.
 - **A közepes szint a mérőgépen belefér:** a minta teljes részletessége is 6 ms alatt marad.
 - **A magas szint a mintáéval nem férne be** 1440p-ben (1,8-szor annyi képpont): az új anyagoknak ott a mintánál olcsóbbnak kell lenniük.
 - A közepes és a magas szinten a közeli kertnézet a legdrágább; ott a mélységélesség is fut.
@@ -115,7 +116,7 @@ Sorrend: először a mérés és a fény, mert minden anyag ezek alapján áll b
     - Gyökerek és kövek a metszetben, ásáskor eltűnnek onnan, ahol a talaj elfogyott.
     - Kész: ásás közben nincs villanás, a chunkok határa nem látszik, a kamrák és jelölések jól olvashatók.
   - Eredmény: a szkennelt kép a részletet adja, a színt továbbra is a játék ([ADR-0114](adr/0114-szkennelt-talaj-az-asset-uton.md)). KTX2 nem kellett.
-- [ ] **MR-03 Hangyák és fiókák** · `mr-03-ants`
+- [x] **MR-03 Hangyák és fiókák** · `mr-03-ants`
   - **Hangya**
     - A minta hangyahálója a játék csontvázára: a részek a csontokhoz rendelve, nyugalmi pózban, a klipek változatlanok. Egy hangyatömeg = szintenként egy rajzolási hívás marad.
     - `CrowdMaterial`: a `ChitinMaterial` fénye és áteső fénye; a kinézetsor, a világosságszórás, a teli begy és a cipelt tárgy megmarad.
@@ -124,6 +125,7 @@ Sorrend: először a mérés és a fény, mert minden anyag ezek alapján áll b
     - Kész: `/?viewer=ant_worker` minden klippel, csúszás nélkül; 300 hangya a kereten belül.
   - **Fiókák**
     - Pete, lárva, báb a minta alakjaival és áteső fénnyel; készlet-, hulladék- és kincskamra, cipelt darabok. A `BroodView` bontása.
+  - Eredmény: a hangya alakja kódból épül a játék csontvázára ([ADR-0115](adr/0115-hangya-alakja-kodbol.md)). Hulladékkamra a játékban nincs, a hulladék a kerti szemétdombon látszik; annak új anyaga az MR-04 tárgyaival jön.
 - [ ] **MR-04 Fű, avar, tárgyak, évszakok** · `mr-04-meadow`
   - **Fű**
     - Hajló, ribás, áteső fényű fűszálak a `GrassMaterial`-ban; a letaposás, a szél, a harmat, a dér és a hó megmarad. Távolabb egyszerűbb csomók.
@@ -154,9 +156,9 @@ A 2026-12-22-i felmérés alapján. Törlés előtt minden tételnél újra elle
 | MR-01-ben, azonnal | A lépésével együtt | A végén (MR-06) |
 | --- | --- | --- |
 | ✓ `src/ui/hooks/useLingering.ts`: senki nem importálta | ✓ `grainTexture` törölve, a `soilPalette` a rétegek kinézetét adja: MR-02 | `src/view3d/sample`, `src/app/sample`: a tovább használt részek átköltöznek a rendes helyükre |
-| ✓ Csak a saját fájljukban használt exportok, pl. `grassPatch`, `sealSystem`, `normalise`, `MOUND_GROUND`: az `export` elhagyása | `placeholderAnt`, `syntheticClips` egyszerűsítése: MR-03 | `NullPostPipeline`, ha az alacsony szint sem kéri |
+| ✓ Csak a saját fájljukban használt exportok, pl. `grassPatch`, `sealSystem`, `normalise`, `MOUND_GROUND`: az `export` elhagyása | ✓ `placeholderAnt` a közös hálóépítőt használja; a `syntheticClips` marad, mert a helyettesítő hangya mozgását adja: MR-03 | `NullPostPipeline`, ha az alacsony szint sem kéri |
 | `src/app/spike` (kb. 2300 sor) és tesztjei: javaslat a törlésére, mert a játék valódi mérése kiváltja. Vele megy a `DiscardGapPolicy`, a `TimedSystem` és a `GpuTimer`, ha a mérés nem veszi át | `BackdropMaterial`, `backdrop.py`: MR-05 | `PaletteMaterial` és a színpaletta, ha már semmi nem festi vele magát |
-| `LONG_FILES` üres listája maradhat, a `SIZE_SUPPRESSIONS` csak fogyhat | A kivételes hosszú függvények, amikor az adott fájl sorra kerül: `SnapshotCrowdWriter`, `CrowdLod`, `BroodView`, `AphidView`, `GardenDecorView`, `bakeCopies`, `pickInstance`, `GroundPicker` | Elavult szakaszok az ASSETS.md-ben (stílus, textúrák, hangyatömeg, fokozatok) |
+| `LONG_FILES` üres listája maradhat, a `SIZE_SUPPRESSIONS` csak fogyhat | A kivételes hosszú függvények, amikor az adott fájl sorra kerül: ✓ `SnapshotCrowdWriter`, ✓ `CrowdLod`, ✓ `BroodView`, `AphidView`, `GardenDecorView`, `bakeCopies`, `pickInstance`, `GroundPicker` | Elavult szakaszok az ASSETS.md-ben (stílus, textúrák, hangyatömeg, fokozatok) |
 
 - **Nem törlendő**, bár a kereső annak látja: `meshing.worker.ts` (URL-ből töltődik) és `InlineMeshingService` (a tesztek hálózója).
 - **A mérőjelenet (`src/app/spike`) az MR-01-ben megmaradt,** mert a játék mérése nem mindent vált ki belőle: útkeresés, NPC-tick, hálózó worker, a 20 m-es erdő régiói és mentése, a két háttér képének egyezése. A törléséről a tulajdonos dönt; érinti az ADR-0014 és az ADR-0095 mérési módját.
