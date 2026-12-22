@@ -61,7 +61,7 @@ test('the colony winters in its warmest chamber, and a plant has a card', async 
   expect(await clickUntil(page, 'plant-card')).toBe(true);
   await page.screenshot({ path: 'test-results/winter-plant.png' });
   await page.keyboard.press('Escape');
-  await page.getByTestId('view-switch').click();
+  await page.getByTestId('view-to-slice').click();
   await expect(page.getByTestId('view-switch')).toHaveAttribute('data-view', 'slice');
   // The camera's move to the slice ends first; on a slow machine, it may take a few tries.
   let found = false;

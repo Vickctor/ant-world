@@ -2,6 +2,7 @@ import type { DigController } from '@application/controllers/DigController';
 import type { DigViewModel } from '@application/presenters/DigPresenter';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
 import type { ChamberPurpose } from '@domain/world/Zone';
+import { REJECTION_SHOW_MS, useBriefly } from '../hooks/useBriefly';
 import { useDisarm } from '../hooks/useDisarm';
 import { useViewModel } from '../hooks/useViewModel';
 import { formatInteger } from '../i18n/format';
@@ -64,16 +65,40 @@ export function DigSection({ panel, controller, onArm, idle }: DigSectionProps) 
           </button>
         </p>
       )}
-      {model.rejection && (
-        <p className={styles.rejected} role="status" data-testid="dig-rejection">
-          {t('directives.rejected', { reason: t(`rejection.${model.rejection}`) })}
-        </p>
-      )}
       {idle && model.marks.length > 0 && (
         <p className={styles.hint}>{t('directives.digMarks.noShare')}</p>
       )}
       <DigList model={model} controller={controller} />
     </section>
+  );
+}
+
+/**
+ * The armed chamber tool's prompt in the console's selection panel (ADR-0105): what a click on
+ * the slice does, Mégse, and why a mark was refused.
+ */
+export function DigPrompt({ panel, controller }: Pick<DigSectionProps, 'panel' | 'controller'>) {
+  const model = useViewModel(panel);
+  const rejection = useBriefly(model.rejection, REJECTION_SHOW_MS);
+  const { armed } = model;
+  useDisarm(armed !== null, controller);
+  if (!model.available || (armed === null && !rejection)) return null;
+  return (
+    <div>
+      {armed && (
+        <p className={styles.armed} role="status">
+          {t(`directives.digMarks.about.${armed}`)} {t('directives.digMarks.toolHint')}{' '}
+          <button type="button" className={styles.link} onClick={() => controller.arm(null)}>
+            {t('directives.cancel')}
+          </button>
+        </p>
+      )}
+      {rejection && (
+        <p className={styles.rejected} role="status" data-testid="dig-rejection">
+          {t('directives.rejected', { reason: t(`rejection.${rejection}`) })}
+        </p>
+      )}
+    </div>
   );
 }
 

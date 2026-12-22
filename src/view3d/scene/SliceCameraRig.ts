@@ -1,5 +1,6 @@
 import type { PerspectiveCamera } from '../gfx/three';
 import type { CameraRig } from './CameraRig';
+import { freeShare } from './SceneRoot';
 
 /** The face of the nest slice the camera looks at, square on (mm). */
 export interface SliceFrame {
@@ -39,6 +40,8 @@ export class SliceCameraRig implements CameraRig {
   #panX = 0;
   #panY = 0;
   #aspect = 16 / 9;
+  /** The share of the canvas's height the bars leave free: the slice fits into that. */
+  #free = 1;
   #yaw = 0;
   #pitch = 0;
 
@@ -109,6 +112,7 @@ export class SliceCameraRig implements CameraRig {
 
   apply(camera: PerspectiveCamera): void {
     this.#aspect = camera.aspect;
+    this.#free = freeShare(camera);
     this.#clampPan();
     const f = this.#frame;
     const distance = this.#visibleHeight() / 2 / Math.tan((FIELD_OF_VIEW_DEG * Math.PI) / 360);
@@ -130,7 +134,7 @@ export class SliceCameraRig implements CameraRig {
 
   #visibleHeight(): number {
     const f = this.#frame;
-    const fit = Math.max(f.heightMm, f.widthMm / this.#aspect) * FRAME_MARGIN;
+    const fit = Math.max(f.heightMm / this.#free, f.widthMm / this.#aspect) * FRAME_MARGIN;
     return fit / this.#zoom;
   }
 
@@ -139,7 +143,7 @@ export class SliceCameraRig implements CameraRig {
     const height = this.#visibleHeight();
     const width = height * this.#aspect;
     const maxX = Math.max(0, (f.widthMm * FRAME_MARGIN - width) / 2);
-    const maxY = Math.max(0, (f.heightMm * FRAME_MARGIN - height) / 2);
+    const maxY = Math.max(0, (f.heightMm * FRAME_MARGIN - height * this.#free) / 2);
     this.#panX = Math.min(maxX, Math.max(-maxX, this.#panX));
     this.#panY = Math.min(maxY, Math.max(-maxY, this.#panY));
   }

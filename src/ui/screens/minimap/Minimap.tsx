@@ -1,61 +1,85 @@
 import type { CameraController } from '@application/controllers/CameraController';
+import type { ViewController } from '@application/controllers/ViewController';
 import type { MinimapViewModel } from '@application/presenters/MinimapPresenter';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
 import type { ViewViewModel } from '@application/presenters/ViewPresenter';
 import { useViewModel } from '@ui/hooks/useViewModel';
 import { t } from '@ui/i18n/t';
-import { type PointerEvent, useEffect, useRef, useState } from 'react';
+import { type PointerEvent, useEffect, useRef } from 'react';
 import { drawMinimap, minimapPoint } from './drawMinimap';
 import styles from './Minimap.module.css';
 
 /** The map's side on the screen (CSS px). */
-const SIZE_PX = 176;
+const SIZE_PX = 164;
 
 export interface MinimapProps {
-  readonly map: ViewModelSource<MinimapViewModel>;
-  readonly camera: CameraController;
-  /** The garden ↔ nest switch: the map shows over the garden only. */
+  /** The map over the 20 m forest; omitted where there is none. */
+  readonly map?: ViewModelSource<MinimapViewModel>;
+  readonly camera?: CameraController;
+  /** The garden ↔ nest switch under the map. */
   readonly view: ViewModelSource<ViewViewModel>;
-  /** Whether it was open last time, and where to keep it. */
-  readonly open: boolean;
-  readonly onOpen: (open: boolean) => void;
+  readonly controller: ViewController;
 }
 
 /**
- * The minimap over the 20 m forest, bottom left (M7-02d, ADR-0104): what the colony has explored,
- * its ants out, the food and insects seen, the squads and posts, and where the camera looks. A
- * click sends the camera there; it folds away into its title.
+ * The console's map well (M7-02d, ADR-0104; ADR-0105): what the colony has explored, its ants
+ * out, the food and insects seen, the squads and posts and where the camera looks; a click
+ * sends the camera there. Under it the Erdő / Fészek switch.
  */
 export function Minimap(props: MinimapProps) {
-  const vm = useViewModel(props.map);
-  const view = useViewModel(props.view);
-  const [open, setOpen] = useState(props.open);
-  if (!vm.available || view.active !== 'garden') return null;
-  const toggle = () => {
-    setOpen(!open);
-    props.onOpen(!open);
-  };
   return (
-    <section
-      className={styles.minimap}
-      data-testid="minimap"
-      data-open={open}
-      data-camera={vm.camera ? `${Math.round(vm.camera.x)},${Math.round(vm.camera.z)}` : ''}
-    >
-      <button type="button" className={styles.title} aria-expanded={open} onClick={toggle}>
-        {t('minimap.title')} <span aria-hidden="true">{open ? '▾' : '▴'}</span>
-      </button>
-      {open && <MapCanvas vm={vm} camera={props.camera} />}
+    <section className={styles.well} aria-label={t('layout.console.map')}>
+      <div className={styles.frame}>
+        {props.map && props.camera && <MapCanvas map={props.map} camera={props.camera} />}
+      </div>
+      <ViewButtons view={props.view} controller={props.controller} />
     </section>
   );
 }
 
-function MapCanvas({ vm, camera }: { vm: MinimapViewModel; camera: CameraController }) {
+function ViewButtons({ view, controller }: Pick<MinimapProps, 'view' | 'controller'>) {
+  const { active, switching } = useViewModel(view);
+  if (active === null) return <div className={styles.switch} />;
+  return (
+    <nav
+      className={styles.switch}
+      aria-label={t('view.label')}
+      data-testid="view-switch"
+      data-view={active}
+    >
+      <button
+        type="button"
+        className={styles.view}
+        aria-pressed={active === 'garden'}
+        disabled={switching}
+        title={t('view.toGardenHint')}
+        data-testid="view-to-garden"
+        onClick={() => controller.show('garden')}
+      >
+        {t('layout.console.toForest')}
+      </button>
+      <button
+        type="button"
+        className={styles.view}
+        aria-pressed={active === 'slice'}
+        disabled={switching}
+        title={t('view.toSliceHint')}
+        data-testid="view-to-slice"
+        onClick={() => controller.show('slice')}
+      >
+        {t('layout.console.toNest')}
+      </button>
+    </nav>
+  );
+}
+
+function MapCanvas(props: { map: ViewModelSource<MinimapViewModel>; camera: CameraController }) {
+  const vm = useViewModel(props.map);
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const canvas = ref.current;
     const ctx = canvas?.getContext('2d');
-    if (!canvas || !ctx) return;
+    if (!canvas || !ctx || !vm.available) return;
     const ratio = window.devicePixelRatio || 1;
     if (canvas.width !== SIZE_PX * ratio) {
       canvas.width = SIZE_PX * ratio;
@@ -64,22 +88,28 @@ function MapCanvas({ vm, camera }: { vm: MinimapViewModel; camera: CameraControl
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     drawMinimap(ctx, vm, SIZE_PX);
   }, [vm]);
+  if (!vm.available) return null;
   const jump = (event: PointerEvent<HTMLCanvasElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
     const fx = (event.clientX - rect.left) / Math.max(1, rect.width);
     const fy = (event.clientY - rect.top) / Math.max(1, rect.height);
     const [x, z] = minimapPoint(vm, fx, fy);
-    camera.lookAt(x, z);
+    props.camera.lookAt(x, z);
   };
   return (
-    <canvas
-      ref={ref}
-      className={styles.map}
-      style={{ width: SIZE_PX, height: SIZE_PX }}
-      title={t('minimap.hint')}
-      aria-label={t('minimap.hint')}
-      data-testid="minimap-map"
-      onPointerDown={jump}
-    />
+    <div
+      data-testid="minimap"
+      data-camera={vm.camera ? `${Math.round(vm.camera.x)},${Math.round(vm.camera.z)}` : ''}
+    >
+      <canvas
+        ref={ref}
+        className={styles.map}
+        style={{ width: SIZE_PX, height: SIZE_PX }}
+        title={t('minimap.hint')}
+        aria-label={t('minimap.hint')}
+        data-testid="minimap-map"
+        onPointerDown={jump}
+      />
+    </div>
   );
 }

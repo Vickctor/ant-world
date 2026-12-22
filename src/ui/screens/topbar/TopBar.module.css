@@ -1,0 +1,190 @@
+/* The top bar (ADR-0105): dark bark, cream type, a carved edge underneath. */
+.bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  height: var(--top-bar-h);
+  padding: 0 12px 0 20px;
+  color: var(--cream);
+  font-family: var(--font-ui);
+  background: var(--bark);
+  border-bottom: 3px solid var(--bark-frame);
+}
+
+.title {
+  display: flex;
+  flex: none;
+  align-items: baseline;
+  gap: 12px;
+  white-space: nowrap;
+}
+
+.name {
+  font-family: var(--font-heading);
+  font-size: 25px;
+  font-weight: 800;
+}
+
+.day {
+  font-size: 16px;
+  color: var(--cream-soft);
+}
+
+.tabs {
+  display: flex;
+  flex: none;
+  gap: 4px;
+}
+
+.tab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 16px;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--cream);
+  background: transparent;
+  border: 0;
+  border-radius: 17px 14px 18px 15px;
+  cursor: pointer;
+}
+
+.tab:hover {
+  background: var(--bark-mid);
+}
+
+.tab[aria-expanded="true"] {
+  color: var(--ink);
+  background: var(--paper);
+}
+
+.tab[data-marked]::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  background: var(--gold);
+  border-radius: 50%;
+}
+
+.badge {
+  padding: 0 8px;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 22px;
+  color: #221a13;
+  background: var(--gauge-low);
+  border-radius: 11px;
+}
+
+.weather {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 14px;
+  white-space: nowrap;
+}
+
+.now {
+  display: flex;
+  flex-direction: column;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 18px;
+}
+
+/* The nest's temperature under the air's (M4-02). */
+.nest {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 15px;
+  color: var(--cream-soft);
+}
+
+.hours {
+  display: flex;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hour {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 14px;
+  line-height: 16px;
+  color: var(--cream-soft);
+}
+
+.hour[data-kind="rain"],
+.hour[data-kind="snow"] {
+  color: #9fd0f2;
+}
+
+.dew {
+  display: inline-flex;
+  color: #9fd0f2;
+}
+
+.dew[data-level="none"] {
+  opacity: 0.4;
+}
+
+.right {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+}
+
+.tools {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--cream);
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* A narrow window: the day's words and the hours' labels go first. */
+@media (max-width: 1365px) {
+  .bar {
+    gap: 12px;
+  }
+
+  .tab {
+    padding: 0 10px;
+  }
+}
+
+/* The book, the sound and the gear are cream on the dark bar (their own styles are for paper). */
+.tools > button,
+.tools > div > button {
+  width: 34px;
+  height: 34px;
+  color: var(--cream-soft);
+}
+
+.tools > button:hover,
+.tools > div > button:hover,
+.tools > button[aria-expanded="true"],
+.tools > div > button[aria-expanded="true"] {
+  color: var(--cream);
+}

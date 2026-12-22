@@ -1,0 +1,70 @@
+/*
+ * The console (ADR-0105): 246 px of soil along the bottom, the mound rising out of it over the
+ * scene; only the panels and the buttons take clicks, the mound lets them through.
+ */
+.console {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 3;
+  height: calc(var(--console-h) + 106px);
+  color: var(--cream);
+  font-family: var(--font-ui);
+  pointer-events: none;
+}
+
+.soil {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--console-h);
+  overflow: hidden;
+  background: #4b3322 url("../../assets/console/soil.jpg") center / cover;
+  pointer-events: auto;
+}
+
+.groove {
+  position: absolute;
+  top: 96px;
+  left: 40px;
+  right: 40px;
+  height: 34px;
+  background: var(--bark);
+  box-shadow: inset 0 8px 10px rgb(0 0 0 / 0.5);
+}
+
+.mound {
+  position: absolute;
+  left: 0;
+  bottom: calc(var(--console-h) - 36px);
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+  user-select: none;
+}
+
+.squads {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: calc(var(--console-h) + 16px);
+  pointer-events: auto;
+}
+
+.squads > * {
+  width: max-content;
+}
+
+.panels {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  display: flex;
+  gap: 12px;
+  height: calc(var(--console-h) - 20px);
+  pointer-events: auto;
+}

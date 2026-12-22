@@ -1,14 +1,12 @@
 import type { ColonyController } from '@application/controllers/ColonyController';
 import type { DirectivesViewModel, ShiftRow } from '@application/presenters/DirectivesPresenter';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
-import type { MarkKind } from '@domain/world/MarkRegistry';
-import { useEffect, useState } from 'react';
-import { BottomSheet } from '../components/BottomSheet';
+import { useEffect } from 'react';
+import { REJECTION_SHOW_MS, useBriefly } from '../hooks/useBriefly';
 import { useViewModel } from '../hooks/useViewModel';
 import { formatInteger, formatRoughDuration } from '../i18n/format';
 import { t } from '../i18n/t';
 import styles from './ColonyPanel.module.css';
-import { CrewSection } from './CrewSection';
 import type { DigSectionProps } from './DigSection';
 
 export interface ColonyPanelProps {
@@ -21,21 +19,68 @@ export interface ColonyPanelProps {
   readonly dig?: Omit<DigSectionProps, 'idle'>;
 }
 
-const TOOLS: readonly MarkKind[] = ['gather', 'avoid'];
+/**
+ * The work split's details (M1-08, ADR-0026; ADR-0105), opened from the console's „Munka”
+ * heading above the console: where the workers are, the help from the reserve, a decision
+ * note's shift while it runs (M2-06b), the aphid choice (M5-02h) and the marks on the garden.
+ * The rows themselves are in the console (`WorkPanel`), the mark tools among its commands.
+ */
+export function ColonyDetails({
+  panel: source,
+  controller,
+  onClose,
+}: ColonyPanelProps & { readonly onClose: () => void }) {
+  const model = useViewModel(source);
+  if (!model.available) return null;
+  return (
+    <section className={styles.panel} data-testid="colony-panel" aria-label={t('directives.label')}>
+      <header className={styles.top}>
+        <h2 className={styles.heading}>{t('layout.console.workLabel')}</h2>
+        <button
+          type="button"
+          className={styles.link}
+          data-testid="colony-panel-close"
+          onClick={onClose}
+        >
+          {t('layout.console.detailsClose')}
+        </button>
+      </header>
+      <p className={styles.crew} data-testid="directives-crew" title={t('directives.crewHint')}>
+        {t('directives.crew', {
+          workers: formatInteger(model.crew.workers),
+          outside: formatInteger(model.crew.outside),
+          nurses: formatInteger(model.crew.nurses),
+          resting: formatInteger(model.crew.resting),
+        })}
+      </p>
+      {model.help && (
+        <p className={styles.help} role="status" data-testid="colony-panel-help">
+          {t(`directives.help.${model.help}`)}
+        </p>
+      )}
+      {model.shift && <ShiftLine shift={model.shift} />}
+      {model.filling && (
+        <p className={styles.filling} data-testid="colony-panel-filling">
+          {t(`directives.filling.${model.filling}`)}
+        </p>
+      )}
+      <EatAphids on={model.eatAphids} controller={controller} />
+      <h2 className={styles.heading}>{t('directives.marks')}</h2>
+      <MarkList model={model} controller={controller} />
+    </section>
+  );
+}
 
 /**
- * The colony's directives (M1-08, ADR-0026), a page rising from the lower left edge (ADR-0047): how the whole
- * colony's workers are split (M2-07f, ADR-0046), with where they are and how many do each now, a decision note's shift while it
- * runs (M2-06b), and the marks on the garden. A tool button arms the next click on the garden
- * to place a mark; Esc puts it away.
+ * The armed mark tool's prompt in the console's selection panel: what a click in the garden
+ * does, and Mégse; a refused mark says why. Esc puts the tool away, before the cards' own Esc.
  */
-export function ColonyPanel({ panel: source, controller }: ColonyPanelProps) {
+export function MarkPrompt({ panel: source, controller }: ColonyPanelProps) {
   const model = useViewModel(source);
-  const [open, setOpen] = useState(false);
   const { tool } = model;
+  const rejection = useBriefly(model.rejection, REJECTION_SHOW_MS);
   useEffect(() => {
     if (!tool) return;
-    // Before the ant card's own Esc: the tool goes first.
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       event.preventDefault();
@@ -44,47 +89,41 @@ export function ColonyPanel({ panel: source, controller }: ColonyPanelProps) {
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
   }, [tool, controller]);
-  if (!model.available) return null;
-  const toggle = () => {
-    if (open) controller.arm(null);
-    setOpen(!open);
-  };
+  if (!model.available || (!tool && !rejection)) return null;
   return (
-    <BottomSheet
-      title={t('directives.shares')}
-      open={open}
-      onToggle={toggle}
-      hint={t('directives.openHint')}
-      marked={model.shift !== null}
-      width="narrow"
-      label={t('directives.label')}
-      tabTestId="colony-panel-open"
-    >
-      <div className={styles.panel} data-testid="colony-panel">
-        <p className={styles.crew} data-testid="directives-crew" title={t('directives.crewHint')}>
-          {t('directives.crew', {
-            workers: formatInteger(model.crew.workers),
-            outside: formatInteger(model.crew.outside),
-            nurses: formatInteger(model.crew.nurses),
-            resting: formatInteger(model.crew.resting),
-          })}
+    <div className={styles.prompt}>
+      {tool && (
+        <p className={styles.armed} role="status">
+          {t(`directives.toolHint.${tool}`)}{' '}
+          <button type="button" className={styles.link} onClick={() => controller.arm(null)}>
+            {t('directives.cancel')}
+          </button>
         </p>
-        {model.help && (
-          <p className={styles.help} role="status" data-testid="colony-panel-help">
-            {t(`directives.help.${model.help}`)}
-          </p>
-        )}
-        <p className={styles.hint}>{t('directives.sharesHint')}</p>
-        <CrewSection model={model} controller={controller} />
-        {model.shift && <ShiftLine shift={model.shift} />}
-        {model.filling && (
-          <p className={styles.filling} data-testid="colony-panel-filling">
-            {t(`directives.filling.${model.filling}`)}
-          </p>
-        )}
-        <Marks model={model} controller={controller} />
-      </div>
-    </BottomSheet>
+      )}
+      {rejection && (
+        <p className={styles.rejected} role="status" data-testid="colony-panel-rejection">
+          {t('directives.rejected', { reason: t(`rejection.${rejection}`) })}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/**
+ * The tenders' choice (M5-02h, ADR-0102): in a protein shortage they may take aphids of the
+ * surplus home as protein.
+ */
+function EatAphids({ on, controller }: { on: boolean; controller: ColonyController }) {
+  return (
+    <label className={styles.choice} title={t('directives.eatAphids.hint')}>
+      <input
+        type="checkbox"
+        checked={on}
+        data-testid="crew-eat-aphids"
+        onChange={(event) => controller.setEatAphids(event.target.checked)}
+      />{' '}
+      {t('directives.eatAphids.label')}
+    </label>
   );
 }
 
@@ -95,52 +134,6 @@ function ShiftLine({ shift }: { shift: ShiftRow }) {
       {t(`directives.shift.${shift.option}`)}{' '}
       {t('directives.shiftLeft', { time: formatRoughDuration(shift.leftMinutes) })}
     </p>
-  );
-}
-
-/** The marks on the garden: the two tools, the armed one's hint, the list. */
-function Marks({
-  model,
-  controller,
-}: {
-  model: DirectivesViewModel;
-  controller: ColonyController;
-}) {
-  const { tool } = model;
-  return (
-    <>
-      <h2 className={styles.heading}>{t('directives.marks')}</h2>
-      <div className={styles.tools}>
-        {TOOLS.map((kind) => (
-          <button
-            key={kind}
-            type="button"
-            className={styles.tool}
-            data-kind={kind}
-            aria-pressed={tool === kind}
-            data-testid={`mark-tool-${kind}`}
-            disabled={tool !== kind && model.marks.length >= model.maxMarks}
-            onClick={() => controller.arm(tool === kind ? null : kind)}
-          >
-            {t(`directives.tool.${kind}`)}
-          </button>
-        ))}
-      </div>
-      {tool && (
-        <p className={styles.armed} role="status">
-          {t(`directives.toolHint.${tool}`)}{' '}
-          <button type="button" className={styles.link} onClick={() => controller.arm(null)}>
-            {t('directives.cancel')}
-          </button>
-        </p>
-      )}
-      {model.rejection && (
-        <p className={styles.rejected} role="status" data-testid="colony-panel-rejection">
-          {t('directives.rejected', { reason: t(`rejection.${model.rejection}`) })}
-        </p>
-      )}
-      <MarkList model={model} controller={controller} />
-    </>
   );
 }
 

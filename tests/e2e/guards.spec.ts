@@ -19,6 +19,7 @@ test('assigns guards, marks a post for them, and calls them into a squad', async
   const count = page.getByTestId('crew-count-guard');
   await count.fill('6');
   await count.press('Enter');
+  await openEvent(page, 'post-0');
   await expect(page.getByTestId('post-0')).toHaveAttribute('data-guards', '6');
   await page.getByTestId('colony-panel-open').click();
 
@@ -46,14 +47,16 @@ test('assigns guards, marks a post for them, and calls them into a squad', async
   await page.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.6);
   await page.getByTestId('squad-form').click();
   await expect(page.getByTestId('squad-1')).toBeVisible();
+  await openEvent(page, 'post-1');
   await expect(card).not.toHaveAttribute('data-guards', '6');
   await openEvent(page, 'squad-1');
   await page.getByTestId('squad-disband-1').click();
+  await openEvent(page, 'post-1');
   await expect(card).toHaveAttribute('data-guards', '6');
 
-  await openEvent(page, 'post-1');
   await page.getByTestId('post-clear-1').click();
   await expect(card).toBeHidden();
+  await openEvent(page, 'post-0');
   await expect(page.getByTestId('post-0')).toBeVisible();
   expect(errors).toEqual([]);
 });

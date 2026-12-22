@@ -1,6 +1,6 @@
 # ADR-0104: Pásztázás a 20 m-es erdő fölött, minitérkép
 
-- **Állapot:** Elfogadva
+- **Állapot:** Elfogadva; a minitérkép a konzol bal mélyedésébe került, és nem csukható össze ([ADR-0105](0105-felso-sav-es-kolonia-konzol.md))
 - **Dátum:** 2026-12-21
 - **Lépés:** M7-02d
 

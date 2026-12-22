@@ -1,34 +1,32 @@
 import type { ReactNode } from 'react';
-import { AlarmSection } from '../AlarmSection';
+import { t } from '../../i18n/t';
+import { AlarmNews } from '../AlarmSection';
 import { EntranceSection } from '../EntranceSection';
-import { PostSection } from '../PostSection';
-import { SquadEvents } from '../SquadEvents';
-import { TrailSection } from '../TrailSection';
+import { PostNews } from '../PostSection';
+import { SquadNews } from '../SquadEvents';
+import { TrailNews } from '../TrailSection';
 import type { ActionsProps } from './actionsProps';
 import styles from './EventColumn.module.css';
 
 /**
- * The top right corner (the owner's choice of 2026-12-17): the card of what the player clicked
- * on top, if any, and the events under it in one column, so neither hides the other.
+ * The top right corner (ADR-0082; ADR-0105): the favourites, the decision note and the colony's
+ * quiet news on top, then the events of the alarm, the entrance, the guards, the trails and
+ * the squads, in one column above the console.
  */
 export function EventColumn(props: { actions?: ActionsProps; children: ReactNode }) {
   const { actions } = props;
   return (
-    <div className={styles.column} data-testid="event-column">
+    <aside className={styles.column} aria-label={t('layout.news.label')} data-testid="event-column">
       {props.children}
       {actions && (
         <>
-          <AlarmSection alarm={actions.alarm} onShow={actions.onShowSpider} />
+          <AlarmNews alarm={actions.alarm} />
           <EntranceSection entrance={actions.entrance} />
-          <PostSection {...actions.posts} />
-          <TrailSection {...actions.trails} />
-          <SquadEvents
-            squads={actions.squads}
-            controller={actions.controller}
-            onArm={actions.onArm}
-          />
+          <PostNews posts={actions.posts.posts} />
+          <TrailNews trails={actions.trails.trails} />
+          <SquadNews squads={actions.squads} />
         </>
       )}
-    </div>
+    </aside>
   );
 }

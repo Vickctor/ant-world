@@ -10,26 +10,30 @@
   box-shadow: var(--shadow-card);
 }
 
+/* In the console's selection panel (ADR-0105): the main button red, the other outlined. */
 .send,
 .plain {
-  padding: var(--space-2) var(--space-4);
+  min-height: 40px;
+  padding: 0 12px;
   font: inherit;
-  font-weight: 700;
+  font-size: 15px;
+  font-weight: 800;
   color: var(--ink);
-  background: linear-gradient(var(--paper), var(--paper-deep));
-  border: 1px solid var(--paper-edge);
-  border-radius: var(--radius-card);
+  white-space: nowrap;
+  background: transparent;
+  border: 1px solid var(--paper-line);
+  border-radius: 16px 13px 17px 14px;
   cursor: pointer;
 }
 
 .send {
-  color: var(--paper);
-  background: var(--leaf);
-  border-color: var(--leaf);
+  color: #fff;
+  background: var(--danger);
+  border-color: var(--danger);
 }
 
 .plain:hover {
-  background: var(--paper);
+  background: var(--paper-deep);
 }
 
 .card button:focus-visible,
@@ -90,7 +94,8 @@
 
 .actions {
   display: flex;
-  gap: var(--space-2);
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 .doing {
