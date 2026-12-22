@@ -1,6 +1,6 @@
 # Hangyavilág – terv az Unreal-változathoz
 
-2026-12-22 · javaslat, a döntés: [ADR-0111](adr/0111-unreal-nezet-a-meglevo-mag-folott.md)
+2026-12-22 · **elhalasztva**: előbb a PWA realisztikus mintajelenete dönt ([ADR-0112](adr/0112-realisztikus-latvany-a-pwa-ban-mintajelenettel.md)); ez a terv akkor lép életbe, ha az nem elég jó. A hozzá tartozó döntés: [ADR-0111](adr/0111-unreal-nezet-a-meglevo-mag-folott.md)
 
 A cél: ugyanaz a játék, fotorealisztikus látvánnyal, akadás nélkül. A játékmenetet továbbra is a [PLAN.md](PLAN.md) írja le; ez a fájl csak azt, ami az Unreallel változik.
 

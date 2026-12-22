@@ -1,6 +1,6 @@
 # ADR-0111: Fotorealisztikus Unreal-nézet a meglévő TypeScript-mag fölött
 
-- **Állapot:** Javasolt
+- **Állapot:** Javasolt, elhalasztva: előbb a PWA mintajelenete ([ADR-0112](0112-realisztikus-latvany-a-pwa-ban-mintajelenettel.md))
 - **Dátum:** 2026-12-22
 
 ## Kontextus

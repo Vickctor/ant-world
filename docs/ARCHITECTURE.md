@@ -285,6 +285,9 @@ hangyavilag/
                             saveBench (teljes méretű mentés mérése)
       viewer/               asset-nézegető (`/?viewer=props`): ViewerSession, ViewerPresenter, ViewerHost,
                             ViewerPanel, viewerOptions, viewerSlots
+      sample/               realisztikus mintajelenet (`/?sample=realistic`, ADR-0112): SampleSession,
+                            SampleHost, SamplePanel; a jelenete a view3d/sample, az anyagai a
+                            view3d/gfx/realistic
       spike/                mérőjelenet (`/?spike=garden`): SpikeSession, SpikeWorld (valódi szelet, navigáció,
                             kóborló hangyák), SpikeScene, SpikeMeter, PlainHost, procedurális kellékek
                             (a terep és a fű a játékéval közös)

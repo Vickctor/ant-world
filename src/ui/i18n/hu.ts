@@ -1296,6 +1296,22 @@ export const hu = {
     grassLevel: { off: 'nincs', low: 'ritka', medium: 'közepes', high: 'sűrű' },
     cameraPreset: { overview: 'áttekintő', close: 'közeli' },
   },
+  sample: {
+    title: 'Realisztikus mintajelenet',
+    loading: 'A mintajelenet töltődik…',
+    failed: 'A mintajelenet nem indult el: {message}',
+    camera: 'Kamera',
+    views: {
+      section: 'Metszet',
+      garden: 'Tisztás',
+      nest: 'Fészek',
+      ant: 'Hangya',
+      queen: 'Királynő',
+    },
+    quality: 'Minőség',
+    tiers: { low: 'alacsony', medium: 'közepes', high: 'magas' },
+    numbers: '{fps} képkocka/s · {ants} hangya',
+  },
   viewer: {
     title: 'Asset-nézegető',
     loading: 'A renderer és az assetek töltődnek…',

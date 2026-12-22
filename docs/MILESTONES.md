@@ -14,7 +14,7 @@ Innen a sorrend hatás-első ([ADR-0083](adr/0083-hullamok-elobb-latvany-es-jate
 
 Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 
-> **Javaslat, átvételre vár:** fotorealisztikus Unreal-változat a mostani mag fölött ([ADR-0111](adr/0111-unreal-nezet-a-meglevo-mag-folott.md)), saját lépésekkel: [UNREAL.md](UNREAL.md). Elfogadásáig ez az ütemterv érvényes.
+> **Átvételre vár:** realisztikus mintajelenet a PWA-ban, `/?sample=realistic` ([ADR-0112](adr/0112-realisztikus-latvany-a-pwa-ban-mintajelenettel.md)). Ha tetszik, a játék látványa lépésenként átáll rá; ha nem, az Unreal-terv jön ([UNREAL.md](UNREAL.md)). A döntésig ez az ütemterv érvényes.
 
 ## Hol tartunk
 
