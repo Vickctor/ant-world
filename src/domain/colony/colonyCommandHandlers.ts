@@ -4,6 +4,7 @@ import type { CommandHandlers } from '../sim/CommandHandler';
 import { antId, isAntName } from './Ant';
 import { BROOD_STAGES, type BroodStage } from './Brood';
 import { FAVOURITE_COMMAND_HANDLERS } from './favouriteCommandHandlers';
+import { REARING_COMMAND_HANDLERS } from './rearingCommandHandlers';
 import { RESOURCES } from './Stores';
 
 /** Most young the debug panel adds at once. */
@@ -17,6 +18,7 @@ const MAX_DEBUG_AGE_DAYS = 10_000;
  */
 export const COLONY_COMMAND_HANDLERS = {
   ...FAVOURITE_COMMAND_HANDLERS,
+  ...REARING_COMMAND_HANDLERS,
   // The upgrades are the colony's too (M2-08).
   ...PROJECT_COMMAND_HANDLERS,
   DebugAgeAnt: {
@@ -99,6 +101,7 @@ export const COLONY_COMMAND_HANDLERS = {
   | 'RenameAnt'
   | 'MeetAnt'
   | 'SetFavourite'
+  | 'SetLayingPace'
   | 'DebugAddWaste'
   | 'DebugAddBrood'
   | 'DebugEmptyStores'

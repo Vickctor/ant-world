@@ -1,4 +1,5 @@
 import type { BroodStage } from '@domain/colony/Brood';
+import type { LayingPace } from '@domain/colony/Rearing';
 import type { LayingFactors } from '@domain/rules/QueenLaying';
 
 /** One cohort of the young, as plain data (M2-01). */
@@ -30,6 +31,8 @@ export interface BroodInfo {
   readonly cohorts: readonly BroodCohortInfo[];
   /** The laying of the last economy step and what it is made of. */
   readonly laying: Readonly<LayingFactors>;
+  /** The pace the player asked of her (M8-01a). */
+  readonly pace: LayingPace;
   /** The brood chamber's warmth (relative to the reference) and the larvae's share of food. */
   readonly warmth: number;
   readonly fed: number;

@@ -102,7 +102,7 @@ A stratégiai parancsok ([ADR-0060](adr/0060-strategiai-irany-a-kert-mint-ellenf
 | Feromonút | A bejárattól húzott vonal, amit szabad hangyák raknak le; egyszerre három lehet. Az úton járók legfeljebb 25%-kal gyorsabbak, erre kerülnek, és a végénél lévő munkára szívesebben mennek. Az élelmet hazavivők erősítik; nélkülük két óra alatt elhalványul, és az eső elmossa (MS-06, [ADR-0070](adr/0070-feromonut.md)) |
 | Riadók | Mindenki haza (kész, MS-11: amíg le nem fújod, legfeljebb egy kerti óráig). A bejárat lezárása (kész, MS-07, [ADR-0073](adr/0073-bejarat-lezarasa-es-beazo-eso.md)): mindenki hazamegy, aztán földdel betömik; amíg zárva van, senki nem megy ki, a nyitott bejáraton viszont befolyik az eső, és a sekély kamrában megfulladnak a fiókák, a pók pedig a nyitott, őrizetlen bejáratnál is vadászik. Eső után egy órával magától kinyílik. Fiókamentés (kész, MS-07b, [ADR-0075](adr/0075-fiokamentes-es-onmukodo-zaras.md)): a fiókák a legmélyebb biztonságos kamrába kerülnek az eső végéig plusz egy óráig, közben a fészekben dolgozók csak hordanak. A „Magától záródó bejárat” fejlesztés előre jelzett esőre és közeli pókra magától zár, és ha kell, ment is |
 | Őrség | Új munkakör a munkamegosztásban. Az őrök egyenlően oszlanak el legfeljebb három kijelölt őrhely között, őrhely nélkül a bejáratnál állnak, éjjel is. 8 őr elűzi a pókot, a kevesebb hazaüzen; új osztagba ők mennek elsőnek (MS-10, [ADR-0071](adr/0071-orseg-es-orhelyek.md)) |
-| Lárvaetetés | Sok kis dolgozó gyorsan, vagy kevesebb nagy és erős; később ugyanígy indul a szárnyasok nevelése |
+| Petézés és nevelés | Irányt adsz, nem darabszámot ([ADR-0110](adr/0110-katonak-es-petezesi-utem.md)): a petézés üteme visszafogott, szokásos vagy bőséges; a lárvákból csak dolgozó, néhány vagy sok katona legyen. Hogy hány lesz, a fehérjétől és a dajkáktól függ, és napokba telik. Később ugyanígy indul a szárnyasok nevelése |
 | Felszíni építés | Fedett út, előretolt raktár, második bejárat, védősánc, tetűistállók több növényen; az anyag a kiásott föld |
 
 Egy-egy hangyát kijelölhetsz, elnevezhetsz és követhetsz. Egyenként nem parancsolsz nekik; az egyszerű hangya-módban viszont egy hangyát kattintással magad vezethetsz.
@@ -251,7 +251,7 @@ A vezetett bevezető naplójegyzetei a kezdő évszakhoz igazodnak. A valóságb
 
 - **Életciklus:** királynő → pete → lárva → báb → dolgozó. A királynő akkor petézik, ha meleg van és jól van ellátva. A lárvák fehérjét, a dolgozók cukrot igényelnek.
 - **Munkamegosztás:** a dolgozók kor szerint osztják meg a munkát, ahogy a valóságban: a fiatalok bent dajkálnak, a középkorúak ásnak és takarítanak, az idősebbek gyűjtögetnek. Az M2-07f óta a játékos a teljes kolóniát osztja fel hat aránnyal (gyűjtés, fejés, takarítás, felderítés, dajkálás, pihenés/tartalék); a kor csak azt dönti el, ki melyik helyre kerül. Sürgős élelem- vagy tisztaságmérőnél a tartalék magától segít, a játékos aránya változatlan ([ADR-0046](adr/0046-a-kolonia-teljes-munkamegosztasa.md)). A pihenők a rendes adag 40%-át eszik, így nagyobb tartalékkal tovább tart a készlet ([ADR-0048](adr/0048-a-pihenok-kisebb-etvagya.md)).
-- **Kasztok:** az MVP-ben dolgozó és királynő. A nagyobb fajoknál később katona (major), még később szárnyas ivaros egyedek, nászrepüléses eseménnyel.
+- **Kasztok:** az MVP-ben dolgozó és királynő. A katona nagyra nevelt dolgozó, nem külön kaszt ([ADR-0110](adr/0110-katonak-es-petezesi-utem.md)). A nagyobb fajoknál később katona (major), még később szárnyas ivaros egyedek, nászrepüléses eseménnyel.
 
 ### Egyedek
 
@@ -423,7 +423,7 @@ flowchart LR
   M5["M5 · Élő kert<br/>hang, visszajelzések,<br/>nagy események"]
   M6["M6 · A nászrepülés<br/>szárnyasok, nyári kirepülés,<br/>csillagok"]
   M7["M7 · Nagyobb világ<br/>nagy erdő, hálószövő pók,<br/>erdőrészek"]
-  M8["M8 · Építkezés<br/>nagy dolgozók, fedett út,<br/>sánc, raktár, második bejárat"]
+  M8["M8 · Építkezés<br/>katonák (előrehozva), fedett út,<br/>sánc, raktár, második bejárat"]
   M9["M9 · Hangya-mód"]
   M10["M10 · Mélység<br/>a tél részletei, penész, csapatvezetők,<br/>tetűfarmok, fejlesztési ágak, küldetések,<br/>a királynő elvesztése, kezdés a dátum szerint,<br/>Hangyaév"]
   M11["M11 · Lezárás<br/>bevezető, PWA, felület,<br/>akadálymentesség, teljesítménykapu,<br/>kiegyensúlyozás"]

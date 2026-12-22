@@ -7,6 +7,7 @@ import type { SavedRecord } from '../colony/ColonyRecord';
 import type { CorpseData } from '../colony/Corpses';
 import type { DepartedAnt } from '../colony/Departed';
 import type { SavedHardship } from '../colony/Hardship';
+import type { SavedRearing } from '../colony/Rearing';
 import type { MaterialAmounts } from '../colony/Treasury';
 import type { WasteAmounts } from '../colony/Waste';
 import type { RngState } from '../core/Rng';
@@ -44,7 +45,7 @@ import type { SystemTiming } from './SystemScheduler';
  * refused (ADR-0018). Raising it needs a migration and a golden save of the old version
  * (`tests/golden-saves`).
  */
-export const SAVE_SCHEMA_VERSION = 54;
+export const SAVE_SCHEMA_VERSION = 55;
 
 /**
  * The whole model as plain data: what `serialize` writes and `hydrate` reads. Typed arrays
@@ -228,6 +229,8 @@ export interface SavedColony {
   readonly projects: SavedProjects;
   /** The forest's rare materials in its treasury (mg; schema 53, M5-05a). */
   readonly treasury: MaterialAmounts;
+  /** The player's direction for its young (schema 55, M8-01a). */
+  readonly rearing: SavedRearing;
 }
 
 /** The stores in mg; `water` is null in a save from before M1-09 (schema 8), which gets the

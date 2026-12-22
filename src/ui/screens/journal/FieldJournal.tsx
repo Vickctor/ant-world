@@ -5,7 +5,7 @@ import type {
   MissionsViewModel,
 } from '@application/presenters/MissionsPresenter';
 import type { ObservationsViewModel } from '@application/presenters/ObservationsPresenter';
-import type { QueenViewModel } from '@application/presenters/QueenPresenter';
+import type { QueenPresenter, QueenViewModel } from '@application/presenters/QueenPresenter';
 import type { StampsViewModel } from '@application/presenters/StampsPresenter';
 import type { StatsPresenter, StatsViewModel } from '@application/presenters/StatsPresenter';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
@@ -48,7 +48,7 @@ export interface FieldJournalProps {
   readonly chronicle: ViewModelSource<ChronicleViewModel>;
   readonly onShowAnt: (antId: number) => void;
   /** The queen's page (M2-07d). */
-  readonly queen: ViewModelSource<QueenViewModel>;
+  readonly queen: ViewModelSource<QueenViewModel> & Pick<QueenPresenter, 'setPace'>;
   /** The statistics page (M2-07e). */
   readonly stats: ViewModelSource<StatsViewModel> & Pick<StatsPresenter, 'show'>;
   readonly summary: ViewModelSource<AwaySummaryViewModel>;
@@ -133,7 +133,7 @@ function JournalPage(props: {
         />
       )}
       {tab === 'chronicle' && <ChronicleTab chronicle={p.chronicle} onShowAnt={p.onShowAnt} />}
-      {tab === 'queen' && <QueenTab queen={p.queen} />}
+      {tab === 'queen' && <QueenTab queen={p.queen} onPace={(pace) => p.queen.setPace(pace)} />}
       {tab === 'stats' && <StatsTab stats={p.stats} />}
       {tab === 'away' && record && <AwayTab record={record} shares={shares} />}
     </div>

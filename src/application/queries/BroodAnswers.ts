@@ -52,6 +52,7 @@ export class BroodAnswers {
       pupae: brood.count(STAGE_PUPA),
       cohorts: this.#cohortsOf(brood),
       laying: { ...(parts?.laying.last ?? emptyLayingFactors()) },
+      pace: colony.rearing.pace,
       warmth: parts?.development.report.warmth ?? 1,
       fed: parts?.development.report.fed ?? 1,
       ants: colony.population.size,

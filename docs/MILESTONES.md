@@ -16,7 +16,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 
 ## Hol tartunk
 
-**97 lépés kész a 127-ből, 30 van hátra az MVP-ig.** A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
+**98 lépés kész a 128-ból, 30 van hátra az MVP-ig.** A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
 
 | Mérföldkő | Kész | Hátra | Állapot |
 | --- | --- | --- | --- |
@@ -29,7 +29,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 | [M5 Élő kert](#m5--élő-kert) | 13 | 1 | az M5-03 az M7-05 után ([ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md)) |
 | [M6 A nászrepülés](#m6--a-nászrepülés) | 0 | 2 | |
 | [M7 Nagyobb világ](#m7--nagyobb-világ) | 11 | 7 | **folyamatban**, az M5-03 előtt |
-| [M8 Építkezés](#m8--építkezés) | 0 | 4 | |
+| [M8 Építkezés](#m8--építkezés) | 1 | 4 | **folyamatban**: az M8-01a és az M8-01b előrejön, az M7-03c elé ([ADR-0110](adr/0110-katonak-es-petezesi-utem.md)) |
 | [M9 Hangya-mód](#m9--hangya-mód) | 0 | 1 | |
 | [M10 Mélység](#m10--mélység) | 0 | 9 | |
 | [M11 Lezárás → MVP](#m11--lezárás--mvp) | 0 | 6 | |
@@ -43,7 +43,7 @@ A tulajdonos döntése (2026-12-17, [ADR-0083](adr/0083-hullamok-elobb-latvany-e
 | M5 Élő kert | M5-01 – M5-05 | zene, kerti és eseményhangok, mikroanimációk, hadiköd, harmat, fejlesztési fa szintekkel, nagy események a kert-mesélővel |
 | M6 A nászrepülés | M6-01, M6-02 | szárnyasok nevelése, nyári nászrepülés csillagokkal: a játék célja |
 | M7 Nagyobb világ | M7-01 – M7-08 (az M7-02 hat, az M7-03 három részben) | a nagy erdő (mérés, 20 × 20 m, részletességi szintek, pásztázás, modellek, élet, láthatóság; az M5-03 előtt, [ADR-0088](adr/0088-nagy-erdo.md), [ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md)), hálószövő pók, erdőrészek |
-| M8 Építkezés | M8-01 – M8-04 | nagy dolgozók, fedett út, sánc és raktár, második bejárat |
+| M8 Építkezés | M8-01 – M8-04 (az M8-01 két részben, előrehozva) | petézési ütem, katonák, fedett út, sánc és raktár, második bejárat |
 | M9 Hangya-mód | M9-01 | egy hangya irányítása |
 | M10 Mélység | M10-01 – M10-10 (az M10-06 nélkül) | tetűtojások a fészekben, téli tennivalók, penész és karantén, csapatvezetők, tetűfarmok, küldetések, a királynő elvesztése, kezdés a dátum szerint, Hangyaév |
 | M11 Lezárás → MVP | M11-01 – M11-06 | bevezető, telepíthető változat, csiszolás és akadálymentesség, teljesítménykapu, kiegyensúlyozás, MVP-átvétel |
@@ -51,6 +51,7 @@ A tulajdonos döntése (2026-12-17, [ADR-0083](adr/0083-hullamok-elobb-latvany-e
 Függőségek az új sorrendben:
 
 - A tulajdonos döntése (2026-12-18, [ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md); a beszúrt M5-02e: [ADR-0091](adr/0091-kattinthato-erdo-es-lassan-fogyo-tetemek.md)): M7-02a → M5-02e kattintható erdő → M5-02d harmat → M5-04 fejlesztési fa I → M7-02b – M7-02d a 20 × 20 m-es erdő → M5-05 fejlesztési fa II → M7-03 – M7-05 → M5-03.
+- A tulajdonos döntése (2026-12-22, [ADR-0110](adr/0110-katonak-es-petezesi-utem.md)): M7-03b → M8-01a petézés üteme → M8-01b katonák → M7-03c, utána a korábbi sorrend.
 - A fejlesztési fa ritka anyagai (M5-05) a 20 × 20 m-es erdőre (M7-02c) épülnek.
 - Az M7-01 – M7-05 az M5-03 előtt készül ([ADR-0088](adr/0088-nagy-erdo.md)); a nagy események így már az erdőben történnek.
 - Az erdőrészek (M7-07, M7-08) a nagy erdőre (M7-02) épülnek.
@@ -103,7 +104,7 @@ A 2026-12-17-i hullám-átrendezés ([ADR-0083](adr/0083-hullamok-elobb-latvany-
 | MS-12 | M7-06 | Hálószövő pók (az ADR-0088 előtt M7-03) |
 | MS-19 | M7-07 | Erdőrészek I (az ADR-0088 előtt M7-04 Kertrészek I) |
 | MS-20 | M7-08 | Erdőrészek II (az ADR-0088 előtt M7-05 Kertrészek II) |
-| MS-13 | M8-01 | Lárvaetetés és nagy dolgozók |
+| MS-13 | M8-01 | Lárvaetetés és nagy dolgozók (az ADR-0110 óta: M8-01a petézés üteme, M8-01b katonák) |
 | MS-15 | M8-02 | Fedett út |
 | MS-16 | M8-03 | Védősánc és előretolt raktár |
 | MS-17 | M8-04 | Második bejárat |
@@ -664,7 +665,7 @@ A sorrend 2026-12-16-án változott ([ADR-0063](adr/0063-gyulekezo-a-szabad-hang
   - Kipróbálás: a kertben mászkál egy hernyó, és a hangyák még nem bántják; rákattintasz, és kártya nyílik.
   - Eredmény ([ADR-0065](adr/0065-elo-zsakmany-a-kertben.md)): `PreyVisits`, `PreyMotion`, `AphidHunt`, `PreyLayer`, `PreyCard`; négy recept; séma 32.
 - [x] **MS-09 Vadászat** · `ms-09-hunt`
-  - Osztag a zsákmányra: az összecsapást a csapat mérete és a zsákmány ereje dönti el (a nagy dolgozók szerepe az M8-01-ban jön) (siker, részleges siker, menekülés). Normál módban valódi veszteség, valósághűben több; a zsákmányt darabonként hordják haza.
+  - Osztag a zsákmányra: az összecsapást a csapat mérete és a zsákmány ereje dönti el (a katonák szerepe az M8-01b-ben jön) (siker, részleges siker, menekülés). Normál módban valódi veszteség, valósághűben több; a zsákmányt darabonként hordják haza.
   - Távolléti pár: távollétben a kolónia nem vadászik.
   - Elfogadás: az összecsapás szabálya lépésméret-független (teszt); a `pnpm balance` görbéi a vadászattal is értelmesek.
   - Kipróbálás: kis csapattal kudarcot vallasz egy hernyón, nagy csapattal elejted.
@@ -1005,9 +1006,17 @@ Tér a felfedezésre: a régi kertfolt egy 2 × 2 m-es vegyes erdő közepén ti
 
 A kolónia látványosan formálja a kertet, és erősebb dolgozókat nevel.
 
-- [ ] **M8-01 Lárvaetetés és nagy dolgozók** · `m8-01-larva-feeding` (korábban MS-13)
-  - Állítható, mennyi fehérje megy a lárvákra: sok kis dolgozó gyorsan, vagy kevesebb nagy (erősebb a harcban, többet cipel, többet eszik). A „bőven etetett lárvák” fejlesztés ezt a beállítást nyitja meg. A nagy dolgozó látszik a modellen.
-  - Kipróbálás: bő etetésre állítasz, és a következő nemzedék nagyobb.
+- [x] **M8-01a Petézés üteme** · `m8-01a-laying-pace` ([ADR-0110](adr/0110-katonak-es-petezesi-utem.md); az M7-03b után, az M7-03c előtt)
+  - A királynő lapján három ütem: visszafogott, szokásos, bőséges. A bőségesnél több pete lesz, de több fehérje fogy; a hideg, az éhség és a zsúfoltság továbbra is fékezi. Új parancs, sémaemelés migrációval; a régi mentés a szokásos ütemmel folytatódik.
+  - Kipróbálás: bőségesre állítod, és a lapon nő a napi peteszám meg a királynő fogyasztása.
+  - **Eredmény** ([ADR-0110](adr/0110-katonak-es-petezesi-utem.md)):
+    - három ütem a királynő lapján; 60 dolgozónál napi 4,8 / 8,0 / 11,3 pete;
+    - egy nyári hétben egyik ütem sem okoz ínséget, a hatás főleg a fiókák számán látszik (petétől dolgozóig 2–3 valós nap);
+    - 55-ös séma: a régi mentés a szokásos ütemmel, változatlan petézéssel folytatódik.
+- [ ] **M8-01b Katonák nevelése** · `m8-01b-soldiers` ([ADR-0110](adr/0110-katonak-es-petezesi-utem.md); az M8-01a után; korábban M8-01 Lárvaetetés és nagy dolgozók, MS-13)
+  - Új „Katonanevelés” fejlesztés három szinttel, és nevelési irány a királynő lapján: csak dolgozók, néhány katona, sok katona. Hogy hány lesz, a fehérjétől és a dajkáktól függ; petétől kb. 3–3,5 valós nap.
+  - A katona nagy dolgozó: két dolgozónak számít a harcban és az őrségben, többet eszik, elsőként megy osztagba és őrségbe, egyébként dolgozik, mint a többi. Látszik a modellen és a kártyáján.
+  - Kipróbálás: elkészíted a fejlesztést, „sok katona” irányt adsz, gyorsítod az időt, és a kikelő katonák mennek elsőként az új osztagba.
 - [ ] **M8-02 Fedett út** · `m8-02-covered-trail` (korábban MS-15)
   - Földből épített védett folyosó egy feromonút fölé: véd az esőtől és a póktól, nem mosódik el. Az anyag a kupackészlet; az építés a meglévő építkezési munkával (`BarnBuilding` mintájára) halad, távollétben is.
   - Kipróbálás: fedett utat kérsz a pitypanghoz, és a fejők esőben is járnak.

@@ -28,7 +28,24 @@ export const HU_QUEEN = {
       slowing: 'Öregszik: fiatalkori petéi {percent}%-át rakja.',
       old: 'Idős királynő: már csak fiatalkori petéi {percent}%-át rakja.',
     },
-    hint: 'A petézés a dolgozók számától, a készletektől, a melegtől, a dajkáktól, a fészek helyétől és a királynő korától függ.',
+    hint: 'A petézés a dolgozók számától, a készletektől, a melegtől, a dajkáktól, a fészek helyétől, a kért ütemtől és a királynő korától függ.',
+  },
+  pace: {
+    label: 'Mennyit petézzen?',
+    restrained: {
+      label: 'Visszafogottan',
+      hint: 'Kevesebb pete, kevesebb éhes lárva: a fehérje jobban kitart, de a kolónia lassabban nő.',
+    },
+    usual: {
+      label: 'Szokásosan',
+      hint: 'A királynő annyit petézik, amennyit a kolónia magától nevelne.',
+    },
+    plentiful: {
+      label: 'Bőségesen',
+      hint: 'A dajkák többet etetik, ezért több petét rak. A több lárva sok fehérjét kér.',
+    },
+    extra: 'A királynő ehhez most naponta {protein} µg fehérjét kap pluszban.',
+    underfed: 'Most kevés az élelem ahhoz, hogy ennyit petézzen.',
   },
   gone: {
     age: '{name} királynő megöregedett, és elpusztult ({ago}).',
