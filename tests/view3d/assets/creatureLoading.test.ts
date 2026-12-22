@@ -1,18 +1,22 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { NodeIO } from '@gltf-transform/core';
 import type { AssetId } from '@view3d/assets/AssetLoader';
 import type { AssetSource } from '@view3d/assets/AssetSource';
-import { extractCrowdLods } from '@view3d/assets/creatureGeometry';
+import { extractCrowdLods, jointsOf } from '@view3d/assets/creatureGeometry';
 import { GltfAssetLoader } from '@view3d/assets/GltfAssetLoader';
 import { PlaceholderFactory } from '@view3d/assets/PlaceholderFactory';
 import type { CreatureEntry, RuntimeManifest } from '@view3d/assets/RuntimeManifest';
+import { antBuildOf } from '@view3d/crowd/antBuilds';
 import { ANT_PARTS } from '@view3d/crowd/antColors';
-import { ANT_DETAILS } from '@view3d/crowd/antMesh';
+import { ANT_DETAILS, buildAntMesh } from '@view3d/crowd/antMesh';
+import { antRestOf } from '@view3d/crowd/antRest';
 import type { CrowdMeshData } from '@view3d/crowd/crowdMesh';
 import { createGltfLoader } from '@view3d/gfx/gltf';
 import type { Object3D, Texture } from '@view3d/gfx/three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { bakeGlb, tableLayout } from '../../../tools/assets/bakeAnim.ts';
+import { checkFeet } from '../../../tools/assets/creatureFeet.ts';
 import { optimizeGlb } from '../../../tools/assets/optimize.ts';
 import { assetPaths } from '../../../tools/assets/paths.ts';
 import {
@@ -131,6 +135,7 @@ describe('the ant in the game', () => {
       table: { width: layout.width, height: layout.height, fps: layout.fps },
       clips: layout.clips,
       strideLength: item.strideLength,
+      feet: item.feet,
       placeholder: item.placeholder,
     };
     const manifest: RuntimeManifest = { version: 1, assets: { ant_worker: entry }, groups: {} };
@@ -163,5 +168,36 @@ describe('the ant in the game', () => {
     );
     expect(handle.data.animation.strideMm).toBe(item.strideLength);
     loader.dispose();
+  });
+});
+
+/** The lowest point of every leg, as the manifest gives them for the recipe's own mesh. */
+function feetOf(mesh: CrowdMeshData, bones: readonly string[]): Record<string, number[]> {
+  const feet: Record<string, number[]> = {};
+  for (let v = 0; v < mesh.bonePart.length / 2; v++) {
+    const bone = bones[mesh.bonePart[v * 2] ?? -1] ?? '';
+    const at = [0, 1, 2].map((axis) => mesh.positions[v * 3 + axis] ?? 0);
+    if (bone.includes('_tibia.') && (at[1] ?? 0) < (feet[bone]?.[1] ?? 9)) feet[bone] = at;
+  }
+  return feet;
+}
+
+/** The recipes' own check, with the game's feet: no step slips more than 2% of a stride. */
+describe.each(['ant_worker', 'ant_queen'])('the feet of %s in every clip (MR-03)', (id) => {
+  it('stay where they were put down, at every level of detail', async () => {
+    const source = readSourceManifest(paths).assets[id]?.items[id] as SourceCreatureItem;
+    const bytes = new Uint8Array(readFileSync(join(paths.raw, `${id}.glb`)));
+    const scene = await parse(bytes);
+    const [lod0] = extractCrowdLods(scene, [`${id}_LOD0`], source.bones);
+    const build = antBuildOf(id);
+    if (!lod0 || !build) throw new Error(`${id} is no ant`);
+    const rest = antRestOf(jointsOf(scene), lod0, source.feet);
+    const document = await new NodeIO().readBinary(bytes);
+    ANT_DETAILS.forEach((_, level) => {
+      const feet = feetOf(buildAntMesh(rest, build, level), source.bones);
+      expect(Object.keys(feet)).toHaveLength(6);
+      const item = { ...source, feet } as unknown as SourceCreatureItem;
+      expect(checkFeet(document, id, item), `level ${level}`).toEqual([]);
+    });
   });
 });

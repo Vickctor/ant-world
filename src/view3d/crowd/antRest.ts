@@ -20,8 +20,15 @@ export const TIP_BONES = ANT_BONES.filter(
   (name): name is TipBone => name.includes('_tibia.') || name.startsWith('antenna_funiculus.'),
 );
 
-/** The rest pose of a rigged model: its bones' joints, and the tips measured on its `mesh`. */
-export function antRestOf(joints: ReadonlyMap<string, Point>, mesh: CrowdMeshData): AntRest {
+/**
+ * The rest pose of a rigged model: its bones' joints, its soles as the manifest gives them (a
+ * hair's breadth off, and the steps would slip), and the antennae's ends measured on its `mesh`.
+ */
+export function antRestOf(
+  joints: ReadonlyMap<string, Point>,
+  mesh: CrowdMeshData,
+  feet: Readonly<Record<string, Point>>,
+): AntRest {
   const found = Object.fromEntries(
     ANT_BONES.map((name) => {
       const joint = joints.get(name);
@@ -30,7 +37,7 @@ export function antRestOf(joints: ReadonlyMap<string, Point>, mesh: CrowdMeshDat
     }),
   ) as Record<AntBone, Point>;
   const tips = Object.fromEntries(
-    TIP_BONES.map((name) => [name, farthestOf(mesh, boneIndex(name), found[name])]),
+    TIP_BONES.map((name) => [name, feet[name] ?? farthestOf(mesh, boneIndex(name), found[name])]),
   ) as Record<TipBone, Point>;
   return { joints: found, tips };
 }

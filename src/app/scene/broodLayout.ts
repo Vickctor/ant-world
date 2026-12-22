@@ -88,7 +88,7 @@ function floorOf(nest: VoxelGridView, zone: Zone, z: number): (x: number) => num
 /** Where the stores lie on a chamber's floor (shares of its half width from the middle). */
 const STORE_PILES: Readonly<Record<'food' | 'treasury', Readonly<Partial<Record<Good, number>>>>> =
   {
-    food: { sugar: -0.3, protein: 0.38 },
+    food: { waste: -0.76, sugar: -0.3, protein: 0.38 },
     treasury: { resinMg: -0.55, needlesMg: -0.18, violetSeedMg: 0.2, chitinMg: 0.55 },
   };
 const STORE_SPREAD = { food: 0.27, treasury: 0.15 } as const;

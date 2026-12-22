@@ -45,7 +45,7 @@ describe('the realistic ant (MR-03)', () => {
         if (!name.startsWith('leg')) continue;
         const [x = 0, y = 0, z = 0] = lowest(mesh, boneIndex(name));
         const [fx, fy, fz] = REST.tips[name];
-        expect(Math.hypot(x - fx, y - fy, z - fz), name).toBeLessThan(0.12);
+        expect(Math.hypot(x - fx, y - fy, z - fz), name).toBeLessThan(0.02);
       }
     }
   });

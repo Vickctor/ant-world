@@ -55,6 +55,8 @@ export interface CreatureEntry {
   readonly clips: Readonly<Record<string, { readonly start: number; readonly frames: number }>>;
   /** Distance of one walk cycle at scale 1 (mm). */
   readonly strideLength: number;
+  /** Where each leg's sole stands in the rest pose, by its bone: the clips were made for it. */
+  readonly feet: Readonly<Record<string, readonly [number, number, number]>>;
   readonly placeholder: PlaceholderSpec;
 }
 

@@ -344,7 +344,8 @@ export class GameScene {
   #sync(): void {
     this.#garden.sync(this.#sources);
     this.#squadRings.sync(membersShown(this.#sources.squads()));
-    this.#slice.syncBrood(this.#climate.brood(), this.#climate.chambers?.() ?? null);
+    const { brood, chambers, waste } = this.#climate;
+    this.#slice.syncBrood(brood(), chambers?.() ?? null, waste());
     this.#slice.syncDigging(this.#climate.digging?.() ?? null);
     this.#slice.setPlug(this.#climate.entrance?.()?.filled ?? 0);
     this.#garden.syncMound(this.#climate.mound?.() ?? null);

@@ -338,7 +338,8 @@ function addLeg(
         length: size.tarsus,
         radii: beads(5, 0.034, 0.024, 0.72),
         look: FOOT,
-        hairs: 22,
+        // Bare: the sole is its lowest point, and it must not slip.
+        hairs: 0,
         sides: 8,
       },
       seed + 3,

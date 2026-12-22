@@ -125,7 +125,7 @@ Sorrend: először a mérés és a fény, mert minden anyag ezek alapján áll b
     - Kész: `/?viewer=ant_worker` minden klippel, csúszás nélkül; 300 hangya a kereten belül.
   - **Fiókák**
     - Pete, lárva, báb a minta alakjaival és áteső fénnyel; készlet-, hulladék- és kincskamra, cipelt darabok. A `BroodView` bontása.
-  - Eredmény: a hangya alakja kódból épül a játék csontvázára ([ADR-0115](adr/0115-hangya-alakja-kodbol.md)). Hulladékkamra a játékban nincs, a hulladék a kerti szemétdombon látszik; annak új anyaga az MR-04 tárgyaival jön.
+  - Eredmény: a hangya alakja kódból épül a játék csontvázára ([ADR-0115](adr/0115-hangya-alakja-kodbol.md)). Külön hulladékkamra a játékban nincs: a még ki nem hordott hulladék a készletkamrában látszik, ahol a modell is tartja. A kerti szemétdomb új anyaga az MR-04 tárgyaival jön.
 - [ ] **MR-04 Fű, avar, tárgyak, évszakok** · `mr-04-meadow`
   - **Fű**
     - Hajló, ribás, áteső fényű fűszálak a `GrassMaterial`-ban; a letaposás, a szél, a harmat, a dér és a hó megmarad. Távolabb egyszerűbb csomók.

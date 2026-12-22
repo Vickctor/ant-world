@@ -13,12 +13,12 @@ import type { CreatureEntry } from './RuntimeManifest';
 export function creatureLods(
   id: string,
   scene: Object3D,
-  entry: Pick<CreatureEntry, 'lods' | 'bones'>,
+  entry: Pick<CreatureEntry, 'lods' | 'bones' | 'feet'>,
 ): CrowdMeshData[] {
   const modelled = extractCrowdLods(scene, entry.lods, entry.bones);
   const build = antBuildOf(id);
   const finest = modelled[0];
   if (!build || !finest) return modelled;
-  const rest = antRestOf(jointsOf(scene), finest);
+  const rest = antRestOf(jointsOf(scene), finest, entry.feet);
   return ANT_DETAILS.map((_, level) => buildAntMesh(rest, build, level));
 }

@@ -222,6 +222,7 @@ async function creatureEntry(
     table: { width: layout.width, height: layout.height, fps: layout.fps },
     clips: layout.clips,
     strideLength: item.strideLength,
+    feet: item.feet,
     placeholder: item.placeholder,
   };
 }

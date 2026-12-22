@@ -1,6 +1,6 @@
 import type { ChambersInfo } from '@application/chamberInfo';
 import type { DiggingInfo } from '@application/diggingInfo';
-import type { BroodInfo } from '@application/SimulationPort';
+import type { BroodInfo, WasteInfo } from '@application/SimulationPort';
 import { LABOR_BALANCE } from '@content/balance/labor';
 import { NEST_SLICE } from '@content/blueprints/nestSlice';
 import type { VoxelGridView } from '@domain/soil/VoxelGrid';
@@ -136,10 +136,10 @@ export class SliceLayer {
   }
 
   /** The colony's young (M2-01): the brood chambers' piles follow them, and the stores' heaps. */
-  syncBrood(brood: BroodInfo | null, chambers: ChambersInfo | null = null): void {
+  syncBrood(brood: BroodInfo | null, chambers: ChambersInfo | null, waste: WasteInfo | null): void {
     this.#followChambers();
     this.#brood.sync(brood);
-    this.#stores.sync(chambers);
+    this.#stores.sync(chambers, waste);
   }
 
   /** A brood chamber dug (M3-02): the piles are laid out again, with its own. */

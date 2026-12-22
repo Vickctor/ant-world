@@ -46,6 +46,8 @@ type Side = (typeof SIDES)[number];
 const ANKLE = { along: 0.6, inwards: 0.05, down: 0.06 } as const;
 /** How far into the thorax the coxa reaches from its joint (towards the middle). */
 const COXA_SUNK = 0.55;
+/** The sole is put on its place in this many rounds, each closer. */
+const SOLE_ROUNDS = 6;
 /** Lengths of the antenna's parts in `antParts.ts`. */
 const SCAPE_MM = 0.92;
 const FUNICULUS_MM = 1.35;
@@ -149,7 +151,7 @@ class AntAssembler {
     this.#limb(`${pair}_femur`, `leg_${pair}_femur.${side}`, trochanter, knee, size.femur);
     const shin: AntBone = `leg_${pair}_tibia.${side}`;
     if (this.#plain) {
-      this.#limb(`${pair}_tibia`, shin, knee, foot, size.tibia);
+      this.#stand(`${pair}_tibia`, shin, knee, foot, size.tibia);
       return;
     }
     const way = foot.distanceTo(knee);
@@ -158,11 +160,28 @@ class AntAssembler {
     ankle.addScaledVector(inwards, ANKLE.inwards * way);
     ankle.y -= ANKLE.down * way;
     this.#limb(`${pair}_tibia`, shin, knee, ankle, size.tibia);
-    this.#limb(`${pair}_tarsus`, shin, ankle, foot, size.tarsus);
+    this.#stand(`${pair}_tarsus`, shin, ankle, foot, size.tarsus);
   }
 
-  /** Lays a limb's part from one joint to the next, its top turned up. */
+  /** Lays a leg's last part so that its lowest point, not its middle line, is on `foot`. */
+  #stand(part: AntPart, bone: AntBone, from: Vector3, foot: Vector3, lengthMm: number): void {
+    const geometry = this.#parts.get(part);
+    if (!geometry) return;
+    const to = foot.clone();
+    for (let i = 0; i < SOLE_ROUNDS; i++) {
+      const sole = lowestOf(geometry, this.#along(from, to, lengthMm));
+      to.add(foot).sub(sole);
+    }
+    this.#limb(part, bone, from, to, lengthMm);
+  }
+
+  /** Lays a limb's part from one joint to the next. */
   #limb(part: AntPart, bone: AntBone, from: Vector3, to: Vector3, lengthMm: number): void {
+    this.#body(part, bone, this.#along(from, to, lengthMm));
+  }
+
+  /** A limb's place from one joint to the next, its top turned up. */
+  #along(from: Vector3, to: Vector3, lengthMm: number): Matrix4 {
     const z = to.clone().sub(from);
     const long = z.length() / lengthMm;
     z.normalize();
@@ -172,7 +191,7 @@ class AntAssembler {
     const y = new Vector3().crossVectors(z, x);
     const thick = this.#build.limbs;
     const at = new Matrix4().makeBasis(x, y, z).scale(new Vector3(thick, thick, long));
-    this.#body(part, bone, at.setPosition(from));
+    return at.setPosition(from);
   }
 
   #wingStubs(side: Side): void {
@@ -192,6 +211,18 @@ class AntAssembler {
       stub.dispose();
     }
   }
+}
+
+/** The lowest point of a part placed by `at`. */
+function lowestOf(geometry: BufferGeometry, at: Matrix4): Vector3 {
+  const position = geometry.getAttribute('position');
+  const lowest = new Vector3(0, Number.POSITIVE_INFINITY, 0);
+  const v = new Vector3();
+  for (let i = 0; i < position.count; i++) {
+    v.fromBufferAttribute(position, i).applyMatrix4(at);
+    if (v.y < lowest.y) lowest.copy(v);
+  }
+  return lowest;
 }
 
 /** A part at `joint` + `offset`, tipped forward by `tip`, `scale` times its size. */

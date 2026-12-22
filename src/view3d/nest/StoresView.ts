@@ -1,4 +1,5 @@
 import type { ChambersInfo, TreasuryInfo } from '@application/chamberInfo';
+import type { WasteInfo } from '@application/SimulationPort';
 import { SoftMaterial } from '../gfx/realistic/SoftMaterial';
 import { type BufferGeometry, Color, Group } from '../gfx/three';
 import { buildHoneydew, buildLump } from './broodShapes';
@@ -8,10 +9,11 @@ import { type FloorPile, Heap } from './Heap';
 const GOODS = {
   sugar: { color: '#ffffff', clear: true, pieces: 60 },
   protein: { color: '#8a6a48', clear: false, pieces: 45 },
+  waste: { color: '#4a4038', clear: false, pieces: 40 },
   resinMg: { color: '#ffb347', clear: true, pieces: 24 },
   needlesMg: { color: '#7a5233', clear: false, pieces: 24 },
   violetSeedMg: { color: '#c8a876', clear: false, pieces: 24 },
-  chitinMg: { color: '#5f7d35', clear: false, pieces: 24 },
+  chitinMg: { color: '#5a6440', clear: false, pieces: 24 },
 } as const;
 export type Good = keyof typeof GOODS;
 
@@ -31,6 +33,9 @@ const NOTHING: TreasuryInfo = {
   roomMg: 0,
 };
 
+/** One piece of waste stands for this much (mg). */
+const WASTE_MG_PER_PIECE = 0.5;
+
 /** One chamber's heaps: what lies where on its floor. */
 export interface StoreChamberLayout {
   readonly zone: number;
@@ -41,7 +46,8 @@ export interface StoreChamberLayout {
 
 /**
  * What the colony has put by, seen in the nest slice (MR-03): honeydew drops and crumbs of
- * insect in the store chambers, resin, needles, violet seeds and chitin in the treasuries. A
+ * insect in the store chambers, resin, needles, violet seeds and chitin in the treasuries, and the
+ * waste the cleaners have not carried out yet beside the food. A
  * heap is as large as the chamber is full of it.
  */
 export class StoresView {
@@ -74,10 +80,16 @@ export class StoresView {
   }
 
   /** Follows the stores; only a heap that changed is laid again. */
-  sync(info: ChambersInfo | null): void {
-    for (const chamber of this.#layout) {
-      if (chamber.treasury) this.#syncTreasury(chamber.zone, info?.treasury ?? NOTHING);
-      else this.#syncFood(chamber.zone, info);
+  sync(info: ChambersInfo | null, waste: WasteInfo | null = null): void {
+    const larders = this.#layout.filter((chamber) => !chamber.treasury).length;
+    const wasteEach = (waste?.nestMg ?? 0) / Math.max(1, larders);
+    for (const { zone, treasury } of this.#layout) {
+      if (treasury) {
+        this.#syncTreasury(zone, info?.treasury ?? NOTHING);
+      } else {
+        this.#syncFood(zone, info);
+        this.#fill(zone, 'waste', wasteEach, GOODS.waste.pieces * WASTE_MG_PER_PIECE);
+      }
     }
   }
 
