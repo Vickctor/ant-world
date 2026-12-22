@@ -86,6 +86,53 @@ def beetle_body(mb: MeshBuilder, spec: AntSpec, lod: int, bone: dict[str, int]) 
     mb.assign(mb.tube(seam, [0.015, 0.03, 0.03, 0.03, 0.015], 4, "ant_belly"), bone["gaster"])
 
 
+def carabus_body(mb: MeshBuilder, spec: AntSpec, lod: int, bone: dict[str, int]) -> None:
+    """The golden ground beetle: the ground beetle's shape, three raised golden ribs along each
+    wing case instead of its spots."""
+    part(mb, spec.head, bone["head"], [(10, 6), (6, 4), (0, 0)][lod])
+    part(mb, spec.pronotum, bone["mesosoma"], [(12, 6), (8, 4), (0, 0)][lod])
+    if lod < 2:
+        part(mb, spec.propodeum, bone["mesosoma"], [(10, 5), (6, 3)][lod])
+    part(mb, spec.gaster, bone["gaster"], [(16, 10), (8, 6), (0, 0)][lod])
+    if lod == 0:
+        _ribs(mb, spec.gaster, bone["gaster"], (-0.66, -0.4, 0.4, 0.66), 0.05, "ant_marking")
+        _ribs(mb, spec.gaster, bone["gaster"], (0.0,), 0.035, "ant_belly")
+
+
+def elater_body(mb: MeshBuilder, spec: AntSpec, lod: int, bone: dict[str, int]) -> None:
+    """A click beetle: long, narrow wing cases with fine ribs, and a big pronotum drawn out into
+    a point at each back corner."""
+    part(mb, spec.head, bone["head"], [(10, 6), (6, 4), (0, 0)][lod])
+    part(mb, spec.pronotum, bone["mesosoma"], [(12, 6), (8, 4), (0, 0)][lod])
+    part(mb, spec.gaster, bone["gaster"], [(14, 10), (8, 6), (0, 0)][lod])
+    if lod == 2:
+        return
+    t = spec.pronotum
+    for side in (1, -1):
+        corner = mb.tube([(side * t.radii[0] * 0.8, t.center[1] + t.radii[1] * 0.45, t.center[2]),
+                          (side * t.radii[0] * 1.02, t.center[1] + t.radii[1] * 1.1,
+                           t.center[2] - 0.05)], [0.16, 0.02], 4, "ant_body")
+        mb.assign(corner, bone["mesosoma"])
+    if lod == 0:
+        _ribs(mb, spec.gaster, bone["gaster"], (-0.5, 0.5), 0.03, "ant_marking")
+        _ribs(mb, spec.gaster, bone["gaster"], (0.0,), 0.03, "ant_belly")
+
+
+def _ribs(mb: MeshBuilder, g: Ellipsoid, bone: int, across: tuple[float, ...], radius: float,
+          slot: str) -> None:
+    """Lines along the wing cases, each at a share of their width."""
+    tilt = Matrix.Rotation(math.radians(g.tilt_deg), 3, "X")
+    for u in across:
+        line = []
+        for t in (-0.75, -0.45, 0.0, 0.45, 0.75):
+            wide = math.sqrt(1 - t * t)
+            line.append(tuple(Vector(g.center) + tilt @ Vector(
+                (g.radii[0] * u * wide, g.radii[1] * t,
+                 g.radii[2] * wide * math.sqrt(1 - u * u) - radius * 0.4))))
+        mb.assign(mb.tube(line, [radius * 0.4, radius, radius, radius, radius * 0.4], 4, slot),
+                  bone)
+
+
 def nymph_body(mb: MeshBuilder, spec: AntSpec, lod: int, bone: dict[str, int]) -> None:
     """A stink bug nymph: a flat, broad shield without wings, toothed at the shoulders, its
     edge banded with orange and pale marks and dark plates down the middle of the back."""

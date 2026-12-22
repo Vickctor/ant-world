@@ -13,14 +13,24 @@ PROLEGS = (5, 6, 7, 8, 9)
 """The soft legs of the belly, and the claspers at the end."""
 
 
+def build_grub(mb: MeshBuilder, spec: CaterpillarSpec, lod: int) -> None:
+    """The stag beetle's grub (M5-05b): the same soft body, only the true legs under it."""
+    _build(mb, spec, lod, "grub", LEGS)
+
+
 def build_caterpillar(mb: MeshBuilder, spec: CaterpillarSpec, lod: int) -> None:
+    _build(mb, spec, lod, "caterpillar", (*LEGS, *PROLEGS))
+
+
+def _build(mb: MeshBuilder, spec: CaterpillarSpec, lod: int, species: str,
+           legs: tuple[int, ...]) -> None:
     bone = {name: index for index, name in enumerate(CATERPILLAR_BONES)}
     _skin(mb, spec, lod, bone)
     _head(mb, spec, lod, bone)
     if lod < 2:
         for side in (1, -1):
-            _feet(mb, spec, lod, side, bone)
-    mb.recolour(row_of("caterpillar"))
+            _feet(mb, spec, lod, side, bone, legs)
+    mb.recolour(row_of(species))
 
 
 def _skin(mb: MeshBuilder, spec: CaterpillarSpec, lod: int, bone: dict[str, int]) -> None:
@@ -78,10 +88,10 @@ def _head(mb: MeshBuilder, spec: CaterpillarSpec, lod: int, bone: dict[str, int]
 
 
 def _feet(mb: MeshBuilder, spec: CaterpillarSpec, lod: int, side: int,
-          bone: dict[str, int]) -> None:
+          bone: dict[str, int], legs: tuple[int, ...]) -> None:
     sides = 5 if lod == 0 else 3
     low = spec.height - spec.radius * 0.75
-    for k in (*LEGS, *PROLEGS):
+    for k in legs:
         true_leg = k in LEGS
         x = side * spec.radius * 0.48
         out = side * spec.radius * (0.72 if true_leg else 0.62)

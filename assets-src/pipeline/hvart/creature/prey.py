@@ -1,10 +1,11 @@
 """The bodies of the six-legged prey (MS-08): a ground beetle, a stink bug nymph and a ladybird
-larva, on the ant's skeleton. Their recipes make the living animals of them, `prey_dead` (MS-09)
+larva, on the ant's skeleton; and the rare ones (M5-05b), a golden ground beetle and a click
+beetle. Their recipes make the living animals of them, `prey_dead` (MS-09)
 the killed ones."""
 
 from dataclasses import replace
 
-from .spec import AntSpec, Ellipsoid, Gait, LegSpec
+from .spec import AntSpec, Ellipsoid, Gait, LegSpec, scaled
 
 BEETLE = AntSpec(
     gaster=Ellipsoid((0, 0.72, 0.74), (0.95, 1.42, 0.5), tilt_deg=-3),
@@ -92,3 +93,21 @@ LARVA = AntSpec(
     mesosoma_lod2_radii=(0.75, 1.1, 0.45),
     gait=replace(Gait(), stride=0.28, lift=0.05),
 )
+
+CARABUS = scaled(replace(
+    BEETLE,
+    gaster=Ellipsoid((0, 0.85, 0.76), (0.98, 1.6, 0.56), tilt_deg=-3),
+    pronotum=Ellipsoid((0, -1.02, 0.7), (0.68, 0.54, 0.36)),
+), 1.5)
+"""The golden ground beetle, drawn at about 7.5 mm: a third of its real size, like the others."""
+
+ELATER = scaled(replace(
+    BEETLE,
+    gaster=Ellipsoid((0, 1.0, 0.66), (0.68, 1.85, 0.42), tilt_deg=-2),
+    pronotum=Ellipsoid((0, -1.0, 0.66), (0.66, 0.72, 0.36)),
+    head=Ellipsoid((0, -1.72, 0.6), (0.4, 0.36, 0.26), tilt_deg=14),
+    eye=Ellipsoid((0.34, -1.82, 0.68), (0.1, 0.13, 0.11)),
+    glint=Ellipsoid((0.41, -1.9, 0.75), (0.028, 0.028, 0.028)),
+    gait=replace(Gait(), stride=0.4, walk_frames=22),
+), 1.2)
+"""A click beetle: long and narrow, on short steps."""

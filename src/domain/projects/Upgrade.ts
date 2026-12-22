@@ -1,5 +1,6 @@
 import { UPGRADE_BALANCE } from '@content/balance/upgrades';
 import type { Resource } from '../colony/Stores';
+import type { RarePrice } from '../colony/Treasury';
 import type { StampId } from '../progress/Stamp';
 import type { Season } from '../time/Season';
 
@@ -76,6 +77,8 @@ export interface UpgradeDefinition {
   readonly workerDays: number;
   /** For one built of soil: what a later level costs before the level's factor. */
   readonly later?: { readonly cost: Material; readonly workerDays: number };
+  /** The rare materials its third level costs besides, from the treasury (mg; M5-05b). */
+  readonly rare?: RarePrice;
 }
 
 /** What one level of an upgrade asks for. */
@@ -84,7 +87,13 @@ export interface LevelCost {
   readonly cost: Material;
   readonly workerDays: number;
   readonly points: number;
+  /** Rare materials from the treasury (M5-05b); empty below the third level. */
+  readonly rare: RarePrice;
 }
+
+const NO_RARE: RarePrice = {};
+/** The level that costs rare materials. */
+const RARE_LEVEL = 3;
 
 /** Whether `value` names an upgrade. */
 export function isUpgradeId(value: unknown): value is UpgradeId {
@@ -96,7 +105,7 @@ export function upgradeDefinition(id: UpgradeId): UpgradeDefinition {
   return UPGRADE_BALANCE.upgrades[id];
 }
 
-/** The levels of `id` that can be made now (the third waits for M5-05). */
+/** The levels of `id` that can be made now. */
 export function openLevels(id: UpgradeId): number {
   return Math.min(upgradeDefinition(id).levels, UPGRADE_BALANCE.openLevels);
 }
@@ -108,7 +117,7 @@ export function levelCost(id: UpgradeId, level: number): LevelCost {
   const points = UPGRADE_BALANCE.points[k] ?? 0;
   if (k === 0) {
     const { by, cost, workerDays } = definition;
-    return { by, cost, workerDays, points };
+    return { by, cost, workerDays, points, rare: NO_RARE };
   }
   const base = definition.later ?? definition;
   const factor = UPGRADE_BALANCE.levelFactor[k] ?? 1;
@@ -117,6 +126,7 @@ export function levelCost(id: UpgradeId, level: number): LevelCost {
     cost: { sugar: base.cost.sugar * factor, protein: base.cost.protein * factor },
     workerDays: base.workerDays * factor,
     points,
+    rare: level >= RARE_LEVEL ? (definition.rare ?? NO_RARE) : NO_RARE,
   };
 }
 

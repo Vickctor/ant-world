@@ -23,7 +23,10 @@ test('opens the card of an insect in the garden', async ({ page }) => {
 
   expect(await openPreyCard(page)).toBe(true);
   const card = page.getByTestId('prey-card');
-  await expect(card).toHaveAttribute('data-kind', /^(beetle|nymph|larva|caterpillar)$/);
+  await expect(card).toHaveAttribute(
+    'data-kind',
+    /^(beetle|nymph|larva|caterpillar|carabus|grub|elater)$/,
+  );
   await expect(page.getByTestId('prey-card-doing')).not.toBeEmpty();
   await page.keyboard.press('Escape');
   await expect(card).toBeHidden();

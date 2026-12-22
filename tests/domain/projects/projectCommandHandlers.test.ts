@@ -36,14 +36,27 @@ describe('StartProject', () => {
     expect(StartProject.validate(open, start('larvaFeast'))).toBe('no-change');
   });
 
-  it('asks the second level’s price, and stops at the levels open so far', () => {
+  it('asks the second level’s price, then rare materials for the third (M5-05b)', () => {
     const s = state(10, 'firstWorker');
     StartProject.apply(s, start('larvaFeast'), none);
     s.colony?.projects.advance(1);
     StartProject.apply(s, start('larvaFeast'), none);
     expect(s.missions?.points).toBe(7);
     s.colony?.projects.advance(1);
-    // The third level waits for the rare materials (M5-05).
+    expect(StartProject.validate(s, start('larvaFeast'))).toBe('too-few-materials');
+    s.colony?.treasury.deposit('violetSeed', 7);
+    expect(StartProject.validate(s, start('larvaFeast'))).toBe('too-few-materials');
+    s.colony?.treasury.deposit('chitin', 4);
+    expect(StartProject.validate(s, start('larvaFeast'))).toBeNull();
+    StartProject.apply(s, start('larvaFeast'), none);
+    expect(s.missions?.points).toBe(3);
+    expect(s.colony?.treasury.toData()).toEqual({
+      resin: 0,
+      needles: 0,
+      violetSeed: 1,
+      chitin: 0,
+    });
+    s.colony?.projects.advance(1);
     expect(StartProject.validate(s, start('larvaFeast'))).toBe('no-change');
   });
 

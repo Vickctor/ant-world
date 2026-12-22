@@ -6,11 +6,14 @@ import type { FoodItem, MaterialKind } from './FoodItem';
 import { type ForestLayout, saplingTrunkMm } from './ForestLayout';
 import { DRY_SLOT, FOOD_IDS_PER_SLOT, SLOT_IDS, type SlotWeather } from './foodSlots';
 
+/** The rare materials that turn up by themselves; the chitin is left by killed prey (M5-05b). */
+export type GrownKind = Exclude<MaterialKind, 'chitin'>;
+
 /** Where the forest's rare materials turn up (content/balance/food.ts `materials`, M5-05a). */
 export interface MaterialBalance {
   readonly chancePerSlot: number;
-  readonly weights: Readonly<Record<MaterialKind, number>>;
-  readonly seasons: Readonly<Record<MaterialKind, Readonly<Record<Season, number>>>>;
+  readonly weights: Readonly<Record<GrownKind, number>>;
+  readonly seasons: Readonly<Record<GrownKind, Readonly<Record<Season, number>>>>;
   /** Resin oozes within this many stem radii of a pine; its needles lie within these. */
   readonly resinReach: number;
   readonly needleReach: number;
@@ -20,7 +23,7 @@ export interface MaterialBalance {
 
 /** A ring round a place where a material of `kind` can lie (mm). */
 export interface MaterialPlace {
-  readonly kind: MaterialKind;
+  readonly kind: GrownKind;
   readonly x: number;
   readonly z: number;
   readonly innerMm: number;
@@ -29,7 +32,7 @@ export interface MaterialPlace {
 
 /** Puts a material of `kind` at (x, z) if the ground is free there; null where it is not. */
 export type PlaceMaterial = (
-  kind: MaterialKind,
+  kind: GrownKind,
   id: number,
   spot: { readonly x: number; readonly z: number; readonly yaw: number },
   appearedAt: number,
@@ -90,7 +93,7 @@ export class MaterialSpawner {
   }
 
   /** A material in season, by its weight; null as often as the season has less of them. */
-  #kind(rng: Rng, season: Season): MaterialKind | null {
+  #kind(rng: Rng, season: Season): GrownKind | null {
     const { weights, seasons } = this.#balance;
     let full = 0;
     let total = 0;
@@ -108,7 +111,7 @@ export class MaterialSpawner {
   }
 
   /** A spot at one of `kind`'s places, picked at random. */
-  #spot(kind: MaterialKind, rng: Rng): { x: number; z: number; yaw: number } | null {
+  #spot(kind: GrownKind, rng: Rng): { x: number; z: number; yaw: number } | null {
     let count = 0;
     for (const place of this.places) if (place.kind === kind) count++;
     if (count === 0) return null;
@@ -125,7 +128,7 @@ export class MaterialSpawner {
   }
 }
 
-const KINDS: readonly MaterialKind[] = ['resin', 'needles', 'violetSeed'];
+const KINDS: readonly GrownKind[] = ['resin', 'needles', 'violetSeed'];
 
 /** The forest's places for each material: its pines (trunks and saplings), its flower clumps. */
 function placesIn(forest: ForestLayout, balance: MaterialBalance): MaterialPlace[] {

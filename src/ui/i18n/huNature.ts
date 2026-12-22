@@ -214,6 +214,10 @@ export const HU_NATURE = {
       resin: 'Gyanta',
       needles: 'Fenyőtű',
       violetSeed: 'Ibolyamag',
+      preyCarabus: 'Elejtett aranyos futrinka',
+      preyGrub: 'Elejtett szarvasbogárlárva',
+      preyElater: 'Elejtett pattanóbogár',
+      chitin: 'Csillogó kitin',
     },
     about: {
       honeydew: 'A levéltetvek édes ürüléke. A hangyák a begyükbe isszák, és otthon szétosztják.',
@@ -255,6 +259,13 @@ export const HU_NATURE = {
         'Lehullott fenyőtű és famorzsa a fenyő alatt. Az erdei hangyák ebből rakják a kupacukat. Nem élelem: a kincskamrába kerül.',
       violetSeed:
         'Az ibolya magja, rajta egy olajos függelékkel, az elaioszómával. A hangyák hazaviszik, így terjed az ibolya. Nem élelem: a kincskamrába kerül.',
+      // M5-05b: the rare prey and what they leave.
+      preyCarabus:
+        'Ritka és nagy zsákmány. Sok fehérje van benne, darabonként hordják haza a fiasításnak.',
+      preyGrub: 'Ritka zsákmány: egy vastag, puha lárva. Sok forduló kell, mire mind hazakerül.',
+      preyElater: 'Ritka zsákmány. Kemény páncélját a hangyák az ízületeknél bontják meg.',
+      chitin:
+        'Egy ritka rovar kemény, fénylő páncéldarabja. A rovarok páncélját kitin és fehérjék építik fel. Csak osztag hozza el. Nem élelem: a kincskamrába kerül, és a legerősebb fejlesztésekhez kell.',
     },
     kid: {
       honeydew: 'Édes csepp, amit a levéltetvek adnak. A hangyák megisszák.',
@@ -282,6 +293,10 @@ export const HU_NATURE = {
       resin: 'Ragacsos fenyőgyanta. Nem eszik meg: a fészekben tisztán tartja a kamrákat.',
       needles: 'Fenyőtűk. A hangyák ebből építenek.',
       violetSeed: 'Ibolyamag. A hangyák hazaviszik, és új ibolya nőhet belőle.',
+      preyCarabus: 'Ritka, nagy zsákmány! Darabonként hazaviszik.',
+      preyGrub: 'Ritka, kövér zsákmány! Sokáig tart, mire mind hazaviszik.',
+      preyElater: 'Ritka zsákmány! Darabonként hazaviszik.',
+      chitin: 'Csillogó páncéldarab. Küldj érte osztagot, és a kincskamrába viszik!',
     },
     protein: 'Fehérje',
     sugar: 'Cukor',

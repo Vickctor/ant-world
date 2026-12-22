@@ -66,6 +66,9 @@ export const HU_CHRONICLE = {
       larva: 'Az osztagod elejtett egy katicalárvát.',
       caterpillar: 'Az osztagod elejtett egy hernyót.',
       spider: 'Az osztagod legyőzött egy farkaspókot!',
+      carabus: 'Ritka zsákmány: az osztagod elejtett egy aranyos futrinkát!',
+      grub: 'Ritka zsákmány: az osztagod elejtette egy szarvasbogár lárváját!',
+      elater: 'Ritka zsákmány: az osztagod elejtett egy pattanóbogarat!',
     },
     spider: {
       none: 'Farkaspók járt az erdőben, de egyetlen hangyát sem kapott el.',

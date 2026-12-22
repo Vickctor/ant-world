@@ -97,6 +97,8 @@ interface Expected {
       readonly resin: number;
       readonly needles: number;
       readonly violetSeed: number;
+      /** From schema 54 (M5-05b). */
+      readonly chitin?: number;
     };
   };
   /** From schema 4 (M1-05); older saves have none and get an empty garden. */
@@ -483,7 +485,8 @@ describe('golden saves', () => {
       expect(colony?.stores).toEqual(stores ? { water: null, ...stores } : null);
       expect(colony?.waste).toEqual(expected.colony.waste ?? null);
       expect(colony?.treasury).toEqual(
-        expected.colony.treasury ?? { resin: 0, needles: 0, violetSeed: 0 },
+        // Before schema 54 (M5-05b) there was no chitin.
+        { resin: 0, needles: 0, violetSeed: 0, chitin: 0, ...expected.colony.treasury },
       );
       expect(colony?.brood).toEqual(withPlaces(expected.colony.brood, expected.colony.queen));
       const queen = colony?.ants.find((ant) => ant.caste === 'queen');

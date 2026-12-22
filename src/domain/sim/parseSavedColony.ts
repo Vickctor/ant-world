@@ -75,7 +75,7 @@ export function parseColony(raw: unknown): SavedColony | null {
 
 function parseTreasury(raw: unknown): MaterialAmounts {
   const treasury = record(raw, 'world.colony.treasury');
-  const amounts = { resin: 0, needles: 0, violetSeed: 0 };
+  const amounts = { resin: 0, needles: 0, violetSeed: 0, chitin: 0 };
   for (const kind of MATERIAL_KINDS) {
     amounts[kind] = nonNegative(treasury[kind], `world.colony.treasury.${kind}`);
   }

@@ -22,14 +22,16 @@ function refusal(state: SimState, id: UpgradeId): RejectionCode | null {
   if (projects.level(id) >= openLevels(id)) return 'no-change';
   if (projects.building !== null) return 'busy';
   if (!unlocked(id, projects, gateFacts(state))) return 'locked';
-  const points = levelCost(id, projects.level(id) + 1).points;
-  return (state.missions?.points ?? 0) >= points ? null : 'too-few-points';
+  const { points, rare } = levelCost(id, projects.level(id) + 1);
+  if ((state.missions?.points ?? 0) < points) return 'too-few-points';
+  return state.colony?.treasury.holds(rare) ? null : 'too-few-materials';
 }
 
 /**
  * The player begins an upgrade's next level (M2-08, ADR-0049; the tree M5-04, ADR-0094): once
- * the tree opens it, while no other is under way, for its upgrade points. The colony then
- * makes it from its surplus, or of soil.
+ * the tree opens it, while no other is under way, for its upgrade points; a third level also for
+ * rare materials from the treasury (M5-05b). The colony then makes it from its surplus, or of
+ * soil.
  */
 export const PROJECT_COMMAND_HANDLERS = {
   StartProject: {
@@ -38,10 +40,12 @@ export const PROJECT_COMMAND_HANDLERS = {
       return refusal(state, command.upgrade);
     },
     apply(state, command, events) {
-      const projects = state.colony?.projects;
-      if (!projects) return;
-      const points = levelCost(command.upgrade, projects.level(command.upgrade) + 1).points;
+      const { colony } = state;
+      if (!colony) return;
+      const { projects, treasury } = colony;
+      const { points, rare } = levelCost(command.upgrade, projects.level(command.upgrade) + 1);
       state.missions?.spend(points);
+      treasury.spend(rare);
       projects.start(command.upgrade);
       events.emit({ type: 'UpgradeStarted', upgrade: command.upgrade });
     },

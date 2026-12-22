@@ -79,9 +79,51 @@ export const PREY_BALANCE = {
       /** A hunter: it drifts to where the ants come and go, loosely (M7-02, game's own). */
       driftRad: 1.3,
     },
+    /**
+     * The golden ground beetle (Carabus auratus, M5-05b): a big, fast runner that eats other insects.
+     * The rare ones are drawn a third of their real size, as the ants could face them; their
+     * speeds are estimates.
+     */
+    carabus: {
+      weight: 0,
+      speedMmPerS: 20,
+      turnRadPerS: 6,
+      reachMm: [50, 150],
+      pauseMs: [2_000, 9_000],
+      reaction: { kind: 'flee', radiusMm: 15, calmMs: 4_000, speedMmPerS: 32 },
+    },
+    /**
+     * The stag beetle's grub (Lucanus cervus, M5-05b): it lives in rotting wood for years, and
+     * crawls out only to find soil to pupate in. Slow and helpless in the open; it curls up.
+     */
+    grub: {
+      weight: 0,
+      speedMmPerS: 1.2,
+      turnRadPerS: 0.6,
+      reachMm: [12, 40],
+      pauseMs: [8_000, 40_000],
+      reaction: { kind: 'curl', radiusMm: 8, calmMs: 15_000, speedMmPerS: 0 },
+    },
+    /** A click beetle (M5-05b): it walks slowly and slips from a grip with a click. */
+    elater: {
+      weight: 0,
+      speedMmPerS: 7,
+      turnRadPerS: 3,
+      reachMm: [30, 90],
+      pauseMs: [4_000, 18_000],
+      reaction: { kind: 'flee', radiusMm: 10, calmMs: 5_000, speedMmPerS: 16 },
+    },
   },
+  /**
+   * The rare prey instead of a slot's usual insect (M5-05b, ADR-0107): about one a day on the
+   * ants' own ground (19 slots), and more in the forest beyond, where the scouts have been.
+   */
+  rare: { chance: 0.05, farChance: 0.12, weights: { carabus: 3, grub: 2, elater: 3 } },
   /** Each one's body as a circle (mm): how near an ant gets to it (MS-09). */
-  bodyRadiusMm: { beetle: 1.8, nymph: 1.8, larva: 1.9, caterpillar: 2, spider: 2.4 },
+  bodyRadiusMm: {
+    ...{ beetle: 1.8, nymph: 1.8, larva: 1.9, caterpillar: 2, spider: 2.4 },
+    ...{ carabus: 2.6, grub: 2.4, elater: 2.1 },
+  },
   /** How often an insect looks for ants near it. */
   lookMs: 500,
   /**

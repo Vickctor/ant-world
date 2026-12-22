@@ -54,5 +54,6 @@ export interface TreasuryInfo {
   readonly resinMg: number;
   readonly needlesMg: number;
   readonly violetSeedMg: number;
+  readonly chitinMg: number;
   readonly roomMg: number;
 }

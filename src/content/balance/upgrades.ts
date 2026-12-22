@@ -25,8 +25,11 @@ export const UPGRADE_BALANCE = {
   levelFactor: [1, 2, 4],
   /** The upgrade points a level costs (M5-04). */
   points: [1, 2, 4],
-  /** The levels that can be made now: the third waits for the forest's rare materials (M5-05). */
-  openLevels: 2,
+  /**
+   * The levels that can be made now. The third also costs one or two of the forest's rare
+   * materials (`rare`, mg; M5-05b, ADR-0107): a find is 4–10 mg, so two or three finds each.
+   */
+  openLevels: 3,
   /**
    * What earns upgrade points besides the missions (M5-04): a new stamp, every so many
    * observations, a killed insect, the spider driven off. Each gives one.
@@ -41,6 +44,7 @@ export const UPGRADE_BALANCE = {
       parent: null,
       gate: { kind: 'stamp', stamp: 'insect' },
       levels: 3,
+      rare: { resin: 12 },
       by: 'surplus',
       cost: { sugar: 4, protein: 0 },
       workerDays: 4,
@@ -55,6 +59,7 @@ export const UPGRADE_BALANCE = {
       parent: 'strongRecruit',
       gate: { kind: 'stamp', stamp: 'honeydew' },
       levels: 3,
+      rare: { violetSeed: 8 },
       by: 'surplus',
       cost: { sugar: 3, protein: 0 },
       workerDays: 3,
@@ -123,6 +128,7 @@ export const UPGRADE_BALANCE = {
       parent: null,
       gate: { kind: 'stamp', stamp: 'firstWorker' },
       levels: 3,
+      rare: { violetSeed: 6, chitin: 4 },
       by: 'surplus',
       cost: { sugar: 2, protein: 0.3 },
       workerDays: 3,
@@ -144,6 +150,7 @@ export const UPGRADE_BALANCE = {
       parent: 'larvaFeast',
       gate: { kind: 'stamp', stamp: 'workers25' },
       levels: 3,
+      rare: { resin: 12, violetSeed: 4 },
       by: 'surplus',
       cost: { sugar: 2, protein: 0.3 },
       workerDays: 3,
@@ -246,6 +253,7 @@ export const UPGRADE_BALANCE = {
       parent: 'aphidColony',
       gate: { kind: 'workers', count: 30 },
       levels: 3,
+      rare: { needles: 16 },
       by: 'surplus',
       cost: { sugar: 3, protein: 0 },
       workerDays: 3,
@@ -385,6 +393,7 @@ export const UPGRADE_BALANCE = {
       parent: null,
       gate: { kind: 'stamp', stamp: 'workers50' },
       levels: 3,
+      rare: { chitin: 12 },
       by: 'surplus',
       cost: { sugar: 3, protein: 0.3 },
       workerDays: 4,

@@ -56,11 +56,6 @@ export function UpgradeDetails({ item, model, onStart, onClose }: UpgradeDetails
           {priceText(item)}
         </p>
       )}
-      {item.state === 'done' && item.openLevels < item.levels && (
-        <p className={styles.note}>
-          {t('upgrades.rareLater', { level: formatInteger(item.openLevels + 1) })}
-        </p>
-      )}
       <Missing texts={missing} />
       {canStart && (
         <button

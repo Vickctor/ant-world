@@ -1,4 +1,5 @@
 import type { Colony } from '@domain/colony/Colony';
+import type { MaterialAmounts, RarePrice } from '@domain/colony/Treasury';
 import type { ColonyProjects } from '@domain/projects/ColonyProjects';
 import type { SurplusLedger } from '@domain/projects/SurplusLedger';
 import {
@@ -13,6 +14,7 @@ import {
 } from '@domain/projects/Upgrade';
 import { type GateFacts, gateOpen, parentDone } from '@domain/projects/upgradeGates';
 import type { Season } from '@domain/time/Season';
+import { MATERIAL_KINDS, type MaterialKind } from '@domain/world/FoodItem';
 
 /**
  * Where an upgrade stands for the player: `locked` until its parent's first level and its gate;
@@ -30,6 +32,8 @@ export interface LevelPrice {
   readonly proteinMg: number;
   readonly workerDays: number;
   readonly points: number;
+  /** The rare materials it takes from the treasury (M5-05b). */
+  readonly rare: readonly { readonly kind: MaterialKind; readonly mg: number }[];
 }
 
 /** One upgrade of the tree (M2-08; levels and the tree M5-04, ADR-0094). */
@@ -59,6 +63,8 @@ export interface UpgradesInfo {
   readonly surplusProteinMg: number;
   /** The upgrade points not spent yet (M5-04). */
   readonly points: number;
+  /** The rare materials in the treasury (mg; M5-05b). */
+  readonly materials: MaterialAmounts;
   /** The colony's workers and the season now, for what the gates still miss. */
   readonly workers: number;
   readonly season: Season | null;
@@ -82,13 +88,15 @@ export class UpgradeAnswers {
     const projects = colony.projects;
     const sugar = round(this.#ledger.surplusMg(colony, 'sugar'));
     const protein = round(this.#ledger.surplusMg(colony, 'protein'));
-    const key = `${sugar}|${protein}|${points}|${facts.workers}|${facts.season}|${keyOf(projects, facts)}`;
+    const materials = colony.treasury.toData();
+    const key = `${rareKey(materials)}|${sugar}|${protein}|${points}|${facts.workers}|${facts.season}|${keyOf(projects, facts)}`;
     if (this.#info && key === this.#key) return this.#info;
     this.#key = key;
     this.#info = {
       surplusSugarMg: sugar,
       surplusProteinMg: protein,
       points,
+      materials,
       workers: facts.workers,
       season: facts.season,
       building: projects.building,
@@ -106,6 +114,19 @@ function keyOf(projects: ColonyProjects, facts: GateFacts): string {
     key += `|${projects.level(id)}${open}${Math.floor(projects.progressOf(id) * 1000)}`;
   }
   return key;
+}
+
+function rareKey(amounts: MaterialAmounts): string {
+  let key = '';
+  for (const kind of MATERIAL_KINDS) key += `${round(amounts[kind])};`;
+  return key;
+}
+
+function rareOf(price: RarePrice): LevelPrice['rare'] {
+  return MATERIAL_KINDS.flatMap((kind) => {
+    const mg = price[kind] ?? 0;
+    return mg > 0 ? [{ kind, mg }] : [];
+  });
 }
 
 function item(projects: ColonyProjects, facts: GateFacts, id: UpgradeId): UpgradeInfo {
@@ -138,6 +159,7 @@ function item(projects: ColonyProjects, facts: GateFacts, id: UpgradeId): Upgrad
       proteinMg: price.cost.protein,
       workerDays: price.workerDays,
       points: price.points,
+      rare: rareOf(price.rare),
     },
   };
 }

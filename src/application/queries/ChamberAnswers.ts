@@ -157,6 +157,7 @@ function treasuryOf(colony: Colony, store: StoreRoom): TreasuryInfo | null {
     resinMg: tenth(treasury.amount('resin')),
     needlesMg: tenth(treasury.amount('needles')),
     violetSeedMg: tenth(treasury.amount('violetSeed')),
+    chitinMg: tenth(treasury.amount('chitin')),
     roomMg: tenth(roomMg),
   };
 }

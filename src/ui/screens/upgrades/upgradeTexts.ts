@@ -24,6 +24,10 @@ export function priceText(item: UpgradeInfo): string {
   if (next.proteinMg > 0) {
     parts.push(t('upgrades.proteinCost', { mg: formatDecimal(next.proteinMg) }));
   }
+  for (const { kind, mg } of next.rare) {
+    const material = t(`squads.food.${kind}`);
+    parts.push(t('upgrades.rareCost', { mg: formatDecimal(mg), material }));
+  }
   parts.push(t('upgrades.work', { days: formatDecimal(next.workerDays) }));
   return parts.join(' · ');
 }
@@ -40,6 +44,26 @@ export function missingTexts(item: UpgradeNode, model: UpgradesViewModel): strin
   if (!item.affordable && item.state !== 'done') {
     const missing = item.next.points - model.points;
     out.push(t('upgrades.missing.points', { missing: formatInteger(missing) }));
+  }
+  if (item.state !== 'done') out.push(...missingRare(item, model));
+  return out;
+}
+
+/** The rare materials still to be brought to the treasury for the next level (M5-05b). */
+function missingRare(item: UpgradeNode, model: UpgradesViewModel): string[] {
+  if (item.state === 'building') return [];
+  const out: string[] = [];
+  for (const { kind, mg } of item.next.rare) {
+    const missing = mg - (model.materials[kind] ?? 0);
+    if (missing <= 0) continue;
+    const material = t(`squads.food.${kind}`);
+    // Rounded up, so a sliver short never reads as "0 more".
+    out.push(
+      t('upgrades.missing.rare', {
+        missing: formatDecimal(Math.ceil(missing * 10) / 10),
+        material,
+      }),
+    );
   }
   return out;
 }

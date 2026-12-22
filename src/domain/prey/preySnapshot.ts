@@ -9,7 +9,7 @@ import {
 } from '../sim/RenderSnapshot';
 import { shownRegion } from '../world/Region';
 import type { Prey } from './Prey';
-import { PREY_KINDS } from './PreyBalance';
+import { curls, PREY_KINDS } from './PreyBalance';
 import type { PreyHerd } from './PreyHerd';
 
 /**
@@ -54,6 +54,6 @@ const NOWHERE = 255;
 
 function clipOf(prey: Prey, simMs: number): number {
   if (prey.walking) return ANT_CLIP_WALK;
-  if (prey.kind === 'caterpillar' && simMs < prey.startledUntil) return ANT_CLIP_CURL;
+  if (curls(prey.kind) && simMs < prey.startledUntil) return ANT_CLIP_CURL;
   return prey.eating ? ANT_CLIP_TEND : ANT_CLIP_IDLE;
 }

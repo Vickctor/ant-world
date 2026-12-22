@@ -235,6 +235,7 @@ export const REJECTION_CODES = [
   'busy',
   /** Too few upgrade points for the level (M5-04). */
   'too-few-points',
+  'too-few-materials',
   /** A squad sent inside an avoid mark (MS-05). */
   'avoided',
   /** Every ant is assigned to a work or in a squad (MS-05). */

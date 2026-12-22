@@ -4,7 +4,14 @@ import type { Query, SimulationPort } from '@application/SimulationPort';
 import type { Command } from '@domain/sim/Command';
 import { describe, expect, it } from 'vitest';
 
-const PRICE = { by: 'surplus', sugarMg: 2, proteinMg: 0.3, workerDays: 3, points: 1 } as const;
+const PRICE = {
+  by: 'surplus',
+  sugarMg: 2,
+  proteinMg: 0.3,
+  workerDays: 3,
+  points: 1,
+  rare: [],
+} as const;
 
 function upgrade(id: UpgradeInfo['id'], parts: Partial<UpgradeInfo>): UpgradeInfo {
   return {
@@ -14,7 +21,7 @@ function upgrade(id: UpgradeInfo['id'], parts: Partial<UpgradeInfo>): UpgradeInf
     state: 'open',
     level: 0,
     levels: 3,
-    openLevels: 2,
+    openLevels: 3,
     progress: 0,
     gate: { kind: 'stamp', stamp: 'firstWorker' },
     gateOpen: true,
@@ -28,6 +35,7 @@ const INFO: UpgradesInfo = {
   surplusSugarMg: 3.5,
   surplusProteinMg: 0.4,
   points: 1,
+  materials: { resin: 0, needles: 0, violetSeed: 0, chitin: 0 },
   workers: 20,
   season: 'summer',
   building: 'queenCare',

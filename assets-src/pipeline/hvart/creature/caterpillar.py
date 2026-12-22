@@ -46,6 +46,11 @@ class CaterpillarSpec:
         return self.gait.stride * self.body_length
 
 
+GRUB = CaterpillarSpec(segment_mm=1.0, radius=1.12, height=1.14, head_radius=0.86, lift_mm=0.22,
+                       gait=Gait(stride=0.07, walk_frames=26))
+"""The stag beetle's grub (M5-05b): thick and slow, drawn at about 11 mm."""
+
+
 def _parent_of(name: str) -> str | None:
     if name == "root":
         return None
