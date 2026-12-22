@@ -48,12 +48,35 @@ SLOTS: dict[str, tuple[int, int, str]] = {
     "soil": (0, 2, "#7b5638"),
     "soil_light": (1, 2, "#9c7352"),
     "soil_dark": (2, 2, "#5a3d27"),
+    # The forest's bark (M7-03a): furrow, ridge and a lighter plate for each big tree; an old
+    # pine's stem turns orange higher up
+    "bark_pine_dark": (3, 2, "#3f2c22"),
+    "bark_pine": (4, 2, "#6b4a36"),
+    "bark_pine_light": (5, 2, "#8a6650"),
+    "bark_pine_high": (6, 2, "#b06a3c"),
+    "bark_oak_dark": (7, 2, "#37312a"),
+    "bark_oak": (8, 2, "#5f574b"),
+    "bark_oak_light": (9, 2, "#7d7465"),
+    "bark_beech_dark": (10, 2, "#6f716b"),
+    "bark_beech": (11, 2, "#8d8f87"),
+    "bark_beech_light": (12, 2, "#a8aa9f"),
+    "bark_birch_dark": (13, 2, "#35302d"),
+    "bark_birch": (14, 2, "#d3cfc3"),
+    "bark_birch_light": (15, 2, "#ebe8de"),
     # Stone
     "stone": (0, 3, "#857f77"),
     "stone_light": (1, 3, "#a29c92"),
     "stone_dark": (2, 3, "#625e59"),
     "moss": (3, 3, "#5d6a32"),
     "moss_light": (4, 3, "#7d8b44"),
+    # Dead wood (M7-03a): fresh and rotten, a hollow's inside, the bracket fungus, the lichen
+    "wood_pale": (5, 3, "#b7935f"),
+    "wood_rotten": (6, 3, "#7f5a38"),
+    "wood_rotten_dark": (7, 3, "#573a24"),
+    "wood_hollow": (8, 3, "#2a1c13"),
+    "bracket": (9, 3, "#b98a55"),
+    "bracket_rim": (10, 3, "#ead9b4"),
+    "lichen": (11, 3, "#a3ad8a"),
     # Midden waste: husks, bits of prey, old soil
     "waste": (0, 4, "#4b3c2d"),
     "waste_light": (1, 4, "#7d6b50"),
@@ -66,6 +89,13 @@ SLOTS: dict[str, tuple[int, int, str]] = {
     "leaf_orange": (4, 5, "#c2672c"),
     "leaf_orange_dark": (5, 5, "#924a1f"),
     "leaf_vein": (6, 5, "#d9bd82"),
+    # The forest floor (M7-03a): beech copper, dry needles, a pine cone's scales
+    "leaf_copper": (7, 5, "#a9552b"),
+    "leaf_copper_dark": (8, 5, "#7b3c20"),
+    "needle_dry": (9, 5, "#9a6233"),
+    "needle_dry_light": (10, 5, "#bd8447"),
+    "cone": (11, 5, "#74502f"),
+    "cone_light": (12, 5, "#9c7446"),
     # Garden plants: leaves, stalks, the dandelion's flower and seed head
     "plant_green": (0, 6, "#4e7b2b"),
     "plant_green_light": (1, 6, "#6c983b"),
@@ -74,6 +104,16 @@ SLOTS: dict[str, tuple[int, int, str]] = {
     "dandelion": (4, 6, "#f2c522"),
     "dandelion_deep": (5, 6, "#dc9b16"),
     "seed_white": (6, 6, "#ebeae2"),
+    # Bushes and young trees (for M7-03b, added now: every new slot makes every asset stale)
+    "needle_green": (7, 6, "#3c6640"),
+    "needle_green_dark": (8, 6, "#284a30"),
+    "foliage_oak": (9, 6, "#5c7a2c"),
+    "foliage_fruit": (10, 6, "#6f8f3e"),
+    "foliage_berry": (11, 6, "#4a8038"),
+    "foliage_pale": (12, 6, "#9db088"),
+    "foliage_red": (13, 6, "#8f4a33"),
+    "twig": (14, 6, "#6a5240"),
+    "twig_dark": (15, 6, "#40332a"),
     # The young (M2-01): creamy eggs and larvae, a larva's gut showing through its skin, and
     # Lasius niger's pale tan cocoons with the dark spot of the shed larval gut at one end
     "brood": (0, 7, "#efe7d2"),

@@ -4,7 +4,7 @@
     "ant_queen": {
       "recipe": "recipes/ant_queen.py",
       "mode": "generated",
-      "sourceHash": "ad4126746e920eee791b4236372da406f152571cc0e37b8f7d37c10d0a52a46e",
+      "sourceHash": "bb4426d3b37ff66f23368bbcede20b4b6d482644970141d2c8735991c779bdd8",
       "outputs": {
         "model": "raw/ant_queen.glb",
         "preview": "previews/ant_queen.png"
@@ -125,7 +125,7 @@
     "ant_worker": {
       "recipe": "recipes/ant_worker.py",
       "mode": "generated",
-      "sourceHash": "6513be52108d97529edc493312a0950108e7a214532d0ef21f643bb4e06b797a",
+      "sourceHash": "3ebbd2487b44042706cd7d343313b237c0721d85473e021c6e8f4a2bbb1048c7",
       "outputs": {
         "model": "raw/ant_worker.glb",
         "preview": "previews/ant_worker.png"
@@ -239,7 +239,7 @@
     "backdrop": {
       "recipe": "recipes/backdrop.py",
       "mode": "generated",
-      "sourceHash": "7232ccbf3f8ed33761b931ea2af714713f087c6d399d446e2e7d6dc62c5d390e",
+      "sourceHash": "1b0a545d3fb5b7688b805f76dc3d5702f853d968351b5e69e32b1f7388bf8e97",
       "outputs": {
         "texture:garden_backdrop": "raw/garden_backdrop.webp"
       },
@@ -254,7 +254,7 @@
     "brood": {
       "recipe": "recipes/brood.py",
       "mode": "generated",
-      "sourceHash": "42e52a0f8db090e8d97ad1645b14a479b2deb802050bfa20f8e34923a712c037",
+      "sourceHash": "b94cf053e176caead91f6441ae97c32f1845f4ee2f4c9fecfb28db196b4c22ec",
       "outputs": {
         "model": "raw/brood.glb",
         "preview": "previews/brood.png"
@@ -292,10 +292,183 @@
         }
       }
     },
+    "forest_deadwood": {
+      "recipe": "recipes/forest_deadwood.py",
+      "mode": "generated",
+      "sourceHash": "bb3826d01b81b3d43fa207364b973afdd4df35152e31b76d580bede0de292832",
+      "outputs": {
+        "model": "raw/forest_deadwood.glb",
+        "preview": "previews/forest_deadwood.png"
+      },
+      "items": {
+        "log_mossy": {
+          "kind": "prop",
+          "label": "mohás rönk",
+          "triangles": [1084, 458, 36],
+          "placeholder": {
+            "shape": "box",
+            "size": [338.784, 83.041, 77.284],
+            "color": "#7f5a38"
+          }
+        },
+        "log_hollow": {
+          "kind": "prop",
+          "label": "odvas rönk",
+          "triangles": [924, 374, 36],
+          "placeholder": {
+            "shape": "box",
+            "size": [338.784, 58.84, 78.577],
+            "color": "#7f5a38"
+          }
+        },
+        "stump_broken": {
+          "kind": "prop",
+          "label": "letört tuskó",
+          "triangles": [198, 120, 30],
+          "placeholder": {
+            "shape": "ellipsoid",
+            "size": [82.845, 70.194, 82.845],
+            "color": "#7f5a38"
+          }
+        },
+        "branch_forked": {
+          "kind": "prop",
+          "label": "villás ág",
+          "triangles": [160, 92, 40],
+          "placeholder": {
+            "shape": "box",
+            "size": [170.974, 13.038, 72.984],
+            "color": "#6a5240"
+          }
+        },
+        "branch_dry": {
+          "kind": "prop",
+          "label": "száraz ág",
+          "triangles": [122, 70, 34],
+          "placeholder": {
+            "shape": "box",
+            "size": [110.687, 7.391, 44.324],
+            "color": "#6a5240"
+          }
+        }
+      }
+    },
+    "forest_litter": {
+      "recipe": "recipes/forest_litter.py",
+      "mode": "generated",
+      "sourceHash": "f2637412e32659baa1b8da5bf54b5b2a6a4cff1400cb3f0dd54968e29d5f8c2b",
+      "outputs": {
+        "model": "raw/forest_litter.glb",
+        "preview": "previews/forest_litter.png"
+      },
+      "items": {
+        "litter_oak": {
+          "kind": "prop",
+          "label": "tölgyavar",
+          "triangles": [144, 96, 48],
+          "placeholder": {
+            "shape": "box",
+            "size": [57.138, 5.715, 66.3],
+            "color": "#8c5a2c"
+          }
+        },
+        "litter_birch": {
+          "kind": "prop",
+          "label": "nyíravar",
+          "triangles": [144, 96, 48],
+          "placeholder": {
+            "shape": "box",
+            "size": [49.845, 4.85, 51.271],
+            "color": "#c9a03a"
+          }
+        },
+        "litter_beech": {
+          "kind": "prop",
+          "label": "bükkavar",
+          "triangles": [144, 96, 48],
+          "placeholder": {
+            "shape": "box",
+            "size": [57.469, 5.053, 60.606],
+            "color": "#a9552b"
+          }
+        },
+        "litter_needles": {
+          "kind": "prop",
+          "label": "tűavar",
+          "triangles": [228, 120, 60],
+          "placeholder": {
+            "shape": "box",
+            "size": [109.79, 4.039, 114.288],
+            "color": "#9a6233"
+          }
+        },
+        "cone_pine": {
+          "kind": "prop",
+          "label": "fenyőtoboz",
+          "triangles": [528, 208, 36],
+          "placeholder": {
+            "shape": "ellipsoid",
+            "size": [36, 21.485, 21.485],
+            "color": "#74502f"
+          }
+        }
+      }
+    },
+    "forest_trees": {
+      "recipe": "recipes/forest_trees.py",
+      "mode": "generated",
+      "sourceHash": "9c2a755d5e0074563e5bef62f06fb5ff54d765afc9b098bbd24f7914bbba2e78",
+      "outputs": {
+        "model": "raw/forest_trees.glb",
+        "preview": "previews/forest_trees.png"
+      },
+      "items": {
+        "trunk_pine": {
+          "kind": "prop",
+          "label": "erdeifenyő",
+          "triangles": [2600, 636, 120],
+          "placeholder": {
+            "shape": "box",
+            "size": [543.745, 800, 472.386],
+            "color": "#6b4a36"
+          }
+        },
+        "trunk_oak": {
+          "kind": "prop",
+          "label": "kocsánytalan tölgy",
+          "triangles": [2732, 686, 132],
+          "placeholder": {
+            "shape": "box",
+            "size": [531.292, 800, 541.952],
+            "color": "#5f574b"
+          }
+        },
+        "trunk_beech": {
+          "kind": "prop",
+          "label": "bükk",
+          "triangles": [2732, 686, 132],
+          "placeholder": {
+            "shape": "box",
+            "size": [553.357, 800, 570.913],
+            "color": "#8d8f87"
+          }
+        },
+        "trunk_birch": {
+          "kind": "prop",
+          "label": "nyír",
+          "triangles": [2468, 586, 108],
+          "placeholder": {
+            "shape": "box",
+            "size": [431.479, 800, 433.048],
+            "color": "#d3cfc3"
+          }
+        }
+      }
+    },
     "fruit": {
       "recipe": "recipes/fruit.py",
       "mode": "generated",
-      "sourceHash": "3dcc22e2669cfa7fbfd2cacd9684235dcfcc8221a1bfcdab5f26eed5580a8942",
+      "sourceHash": "ee5557dff0372b060922b557a1660b2bf3a2aaa1a53140b4203612fa9c5569cd",
       "outputs": {
         "model": "raw/fruit.glb",
         "preview": "previews/fruit.png"
@@ -396,7 +569,7 @@
     "garden_props": {
       "recipe": "recipes/garden_props.py",
       "mode": "generated",
-      "sourceHash": "6c974194f055d1d5136610c244d04438f85f5022e2480f7a9652616b4c6dcef8",
+      "sourceHash": "bfd912225d0b633e7342ad61525e284944316e73f65b6139ffd0ca6c461770bd",
       "outputs": {
         "model": "raw/garden_props.glb",
         "preview": "previews/garden_props.png"
@@ -487,7 +660,7 @@
     "palette": {
       "recipe": "recipes/palette.py",
       "mode": "generated",
-      "sourceHash": "a2ccf72cbc0d6cbabd1e7c5fb416305c9e66e1dff935ee1838de35cb3ad991b8",
+      "sourceHash": "73cb47b76fdc1e6baa7ffab775dc7de8b3249a53f3b944efd65ab8c9721d6064",
       "outputs": {
         "texture:palette": "raw/palette.png"
       },
@@ -502,7 +675,7 @@
     "prey_beetle": {
       "recipe": "recipes/prey_beetle.py",
       "mode": "generated",
-      "sourceHash": "23690b00c13d4c7a6d4c0c290467fb557a34edd2fcb80e8f82911a810f186f19",
+      "sourceHash": "bb9987204f8546667af75d78c27207093cca559bfad22e3796ab389121e4c09d",
       "outputs": {
         "model": "raw/prey_beetle.glb",
         "preview": "previews/prey_beetle.png"
@@ -581,7 +754,7 @@
     "prey_carabus": {
       "recipe": "recipes/prey_carabus.py",
       "mode": "generated",
-      "sourceHash": "600a470ea5b7b5446a004e9bca50c3da53bdb34c3eb343cf9ec43721b17cd608",
+      "sourceHash": "5d58a46b166fa81f2188c120097858d96c81c815ed3abc8a61ec0d184d9669e7",
       "outputs": {
         "model": "raw/prey_carabus.glb",
         "preview": "previews/prey_carabus.png"
@@ -660,7 +833,7 @@
     "prey_caterpillar": {
       "recipe": "recipes/prey_caterpillar.py",
       "mode": "generated",
-      "sourceHash": "4713e957a80436c4f958dfef6af8778817235c51656137761fb6dc141405a34f",
+      "sourceHash": "b1648810c566c8fbc172f4de4f911704f656f603f640a92ab685db05d1541d13",
       "outputs": {
         "model": "raw/prey_caterpillar.glb",
         "preview": "previews/prey_caterpillar.png"
@@ -733,7 +906,7 @@
     "prey_dead": {
       "recipe": "recipes/prey_dead.py",
       "mode": "generated",
-      "sourceHash": "9a475ac5f37d003bbe821b63947b68f7e07443ea0f280679d37c0c2e5b224e3a",
+      "sourceHash": "ac59e003fdb291ae86273cb3ed2038b134e2fbcd9e556b7d6b77aee93028d7e1",
       "outputs": {
         "model": "raw/prey_dead.glb",
         "preview": "previews/prey_dead.png"
@@ -794,7 +967,7 @@
     "prey_elater": {
       "recipe": "recipes/prey_elater.py",
       "mode": "generated",
-      "sourceHash": "8d9acf038004419477084532ab38a5c3527c9caa18880391e0e2b2a41e3ce19e",
+      "sourceHash": "2267e50455b35cdabb55e918b24726e11707a6c2c1f9961234ef1579cc260395",
       "outputs": {
         "model": "raw/prey_elater.glb",
         "preview": "previews/prey_elater.png"
@@ -873,7 +1046,7 @@
     "prey_grub": {
       "recipe": "recipes/prey_grub.py",
       "mode": "generated",
-      "sourceHash": "245df899ce3b4443c9ca91bc3e9783ea97242702105a9fe893bd7af1d24763a8",
+      "sourceHash": "a2d792bd54b828ea22ccc6f679789181e200bcbee047864d31890c9fb72013f5",
       "outputs": {
         "model": "raw/prey_grub.glb",
         "preview": "previews/prey_grub.png"
@@ -946,7 +1119,7 @@
     "prey_larva": {
       "recipe": "recipes/prey_larva.py",
       "mode": "generated",
-      "sourceHash": "6c286e211b94ea615c3092948bb70b6defc2d01786d147315f1025685bfd505b",
+      "sourceHash": "35f741ab14a30e17fcbdd0662da162d934a6bf8bcc148c3c5d0f64654f26cb1c",
       "outputs": {
         "model": "raw/prey_larva.glb",
         "preview": "previews/prey_larva.png"
@@ -1032,7 +1205,7 @@
     "prey_nymph": {
       "recipe": "recipes/prey_nymph.py",
       "mode": "generated",
-      "sourceHash": "0314a3b6de43270ae450223a2f1544dd6d0a3596e642edca493fc640c16768ea",
+      "sourceHash": "5ee97566cffe812a566ce38c8a35b7c813f67fc2a2e855e61f07f71f1a252139",
       "outputs": {
         "model": "raw/prey_nymph.glb",
         "preview": "previews/prey_nymph.png"
@@ -1111,7 +1284,7 @@
     "prey_rare": {
       "recipe": "recipes/prey_rare.py",
       "mode": "generated",
-      "sourceHash": "97b412d0dacd77357cd1b975b6837af145aab9211ee4fd621c86fa8ec3e471b7",
+      "sourceHash": "7b701b03589b323b2d3ebc38d8a50b094011506d5e889726af484518772308de",
       "outputs": {
         "model": "raw/prey_rare.glb",
         "preview": "previews/prey_rare.png"
@@ -1162,7 +1335,7 @@
     "prey_spider": {
       "recipe": "recipes/prey_spider.py",
       "mode": "generated",
-      "sourceHash": "9db32c0dfc224dd3d4e021860d7c35583726ff3affedc5fd026c88286a4931d6",
+      "sourceHash": "f8327bbbacc99c555ad7ccd41147f1681eb8c1627a9f70042b9d14d7dd0abb20",
       "outputs": {
         "model": "raw/prey_spider.glb",
         "preview": "previews/prey_spider.png"
@@ -1250,7 +1423,7 @@
     "props": {
       "recipe": "recipes/props.py",
       "mode": "generated",
-      "sourceHash": "ce766fb0c735c616a5905816d9dbac2a1e202670512e620a10c0a2de7190465b",
+      "sourceHash": "98eba8f357872427e2d2346a413a0344c92cbb050c1ae51c93e7f459a28d8f26",
       "outputs": {
         "model": "raw/props.glb",
         "preview": "previews/props.png"

@@ -25,7 +25,8 @@ MIN_FEET_DOWN = 3
 MAX_SLIP = 0.02
 """Largest foot movement on the ground, as a share of the stride length."""
 GROUND_TOLERANCE_MM = 0.01
-SIZE_RANGE_MM = (0.2, 120.0)
+SIZE_RANGE_MM = (0.2, 900.0)
+"""An aphid to the lower stem of a big tree (M7-03a); a model in metres still falls outside."""
 
 
 def check_prop(item_id: str, lods: Sequence[bpy.types.Object],

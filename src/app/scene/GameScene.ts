@@ -284,7 +284,7 @@ export class GameScene {
     }
     if (garden) {
       this.#light.fadeHaze(dt, this.#gardenRig.pose.distance);
-      this.#garden.update(dt, this.root.camera);
+      this.#garden.update(dt, this.root.camera, this.#fx?.calm ?? false);
     }
     this.#light.update(dt);
     this.#fx?.update(dt, this.#ants.current, this.root.camera.position.toArray(this.#eye));

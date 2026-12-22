@@ -1,6 +1,7 @@
 import type { Rng } from '../core/Rng';
 import { SeededRng } from '../core/SeededRng';
-import type { ForestBush, ForestLog, ForestSapling, ForestSpot, ForestTrunk } from './ForestLayout';
+import type { ForestBush, ForestLog, ForestSapling, ForestSpot } from './ForestLayout';
+import { type BigTreeSpecies, bigTreeSpecies } from './forestSpecies';
 
 /** One wave of the rolling ground: a sine along `angle` (radians from +x). */
 export interface ReliefWave {
@@ -25,12 +26,19 @@ export interface BigForestBlueprint {
     readonly bushes: number;
     readonly stones: number;
   };
+  /** How many of each big tree, against the others (M7-03a). */
+  readonly treeSpecies: Readonly<Record<BigTreeSpecies, number>>;
   readonly relief: { readonly rampMm: number; readonly waves: readonly ReliefWave[] };
+}
+
+/** A big tree beyond the fine forest. */
+export interface BigTree extends ForestSpot {
+  readonly species: BigTreeSpecies;
 }
 
 /** What stands beyond the fine forest, scattered from the blueprint's seed. */
 export interface BigForestLayout {
-  readonly trees: readonly ForestTrunk[];
+  readonly trees: readonly BigTree[];
   readonly saplings: readonly ForestSapling[];
   readonly logs: readonly ForestLog[];
   readonly bushes: readonly ForestBush[];
@@ -86,11 +94,12 @@ function layOut(blueprint: BigForestBlueprint, half: number, inner: number): Big
   const spots = (perM2: number) => scatter(rng, Math.round(perM2 * area), half, inner);
   const { perM2 } = blueprint;
   return {
-    trees: spots(perM2.trees).map((s) => ({
-      ...s,
-      radiusMm: 60 + rng.float() * 90,
-      species: rng.float() < 0.7 ? ('pine' as const) : ('oak' as const),
-    })),
+    trees: spots(perM2.trees).map((s) => {
+      const radiusMm = 60 + rng.float() * 90;
+      // The species' old draw: kept, so everything after it stands where it stood (M7-03a).
+      rng.float();
+      return { ...s, radiusMm, species: bigTreeSpecies(s.seed, blueprint.treeSpecies) };
+    }),
     saplings: spots(perM2.saplings).map((s) => ({
       ...s,
       heightMm: 180 + rng.float() * 260,

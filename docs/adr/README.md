@@ -111,6 +111,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0105](0105-felso-sav-es-kolonia-konzol.md) | Felső sáv és kolónia-konzol: fent a kolónia, a lapok, az időjárás és az idő; alul térkép, készletek, munka, kijelölés panel és 3×3-as parancsrács, a hangyabolyon az osztagok; Alegreya helyben, eltolt kameraközép | Elfogadva |
 | [0106](0106-ritka-anyagok-es-kincskamra.md) | Ritka anyagok (gyanta, fenyőtű, ibolyamag) fajta helyeken, véletlen helyen; csak osztag hozza; kincskamra fejlesztéssel; a gyanta tisztábban tartja a fészket; két lépés (M5-05a, M5-05b) | Elfogadva |
 | [0107](0107-ritka-zsakmany-es-harmadik-szint.md) | Három ritka zsákmányfaj néha egy rés rovara helyett; csillogó kitin a kincskamrába; a 3. fejlesztési szint ritka anyagba kerül (M5-05b) | Elfogadva |
+| [0108](0108-erdei-modellek.md) | Az erdő nagy fáinak, rönkjeinek és avarjának modelljei a talajra sütve, távolság szerinti részletességgel; mozgó lombárnyék (M7-03a) | Elfogadva |
 
 ## Sablon
 

@@ -15,6 +15,7 @@ import {
   PropMeshBuilder,
   type Rgb,
 } from '../scene/forest/propMesh';
+import { drawStandInWood } from '../scene/forest/standInWood';
 
 export type { GroundCircle, PropGround } from '../scene/forest/groundProps';
 
@@ -68,7 +69,8 @@ export function buildGardenProps(
   addClearing(mesh, terrain, clearingHalfMm, taken, exclusions, rng);
   // The forest round the old patch (M7-01, M7-02): laid out by the ground itself.
   if (ground.forest) {
-    drawForest(mesh, terrain, ground.forest, (x, z) => ground.inForest(x, z));
+    drawForest(mesh, terrain, ground.forest);
+    drawStandInWood(mesh, terrain, ground.forest, (x, z) => ground.inForest(x, z));
     exclusions.push(...ground.forest.obstacles);
   }
   return { mesh: mesh.build(), exclusions, aphidPlant };
