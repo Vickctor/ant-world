@@ -1,3 +1,4 @@
+import type { CameraController } from '@application/controllers/CameraController';
 import type { SelectionController } from '@application/controllers/SelectionController';
 import type { ViewController } from '@application/controllers/ViewController';
 import type { AntCardViewModel } from '@application/presenters/AntCardPresenter';
@@ -10,6 +11,7 @@ import type { DeparturesViewModel } from '@application/presenters/DeparturesPres
 import type { FavouritesViewModel } from '@application/presenters/FavouritesPresenter';
 import type { GaugesPresenter, GaugesViewModel } from '@application/presenters/GaugesPresenter';
 import type { HudViewModel } from '@application/presenters/HudPresenter';
+import type { MinimapViewModel } from '@application/presenters/MinimapPresenter';
 import type {
   MissionsPresenter,
   MissionsViewModel,
@@ -25,44 +27,35 @@ import type { ViewModelSource } from '@application/presenters/ViewModelSource';
 import type { ViewViewModel } from '@application/presenters/ViewPresenter';
 import type { SavesController } from '@application/saves/SavesController';
 import type { NoteOption } from '@domain/notes/NoteOption';
-import { type ReactNode, useCallback, useState } from 'react';
+import { type ReactNode, useState } from 'react';
+import { AppNews } from './AppNews';
+import { type AppUi, useAppUi } from './appUi';
 import { MotionMark } from './components/MotionMark';
 import { useKey } from './hooks/useKey';
 import { useViewModel } from './hooks/useViewModel';
-import { AntCard } from './screens/AntCard';
-import { ActionsSheet } from './screens/actions/ActionsSheet';
+import { AlarmBanner } from './screens/AlarmBanner';
 import type { ActionsProps } from './screens/actions/actionsProps';
-import { EventColumn } from './screens/actions/EventColumn';
 import { BuildingsSheet } from './screens/buildings/BuildingsSheet';
 import { CatchUpNotice } from './screens/CatchUpNotice';
-import { ChamberCard, type ChamberCardProps } from './screens/ChamberCard';
-import {
-  ChamberSuggestionCard,
-  type ChamberSuggestionCardProps,
-} from './screens/ChamberSuggestionCard';
-import { ColonyHud } from './screens/ColonyHud';
-import { ColonyPanel, type ColonyPanelProps } from './screens/ColonyPanel';
-import { DecisionNoteCard } from './screens/DecisionNoteCard';
-import { DepartureNotices } from './screens/DepartureNotices';
-import { FavouritesList } from './screens/FavouritesList';
-import { FoodCard, type FoodCardProps } from './screens/FoodCard';
-import { ForestNotice } from './screens/ForestNotice';
+import type { ChamberCardProps } from './screens/ChamberCard';
+import type { ChamberSuggestionCardProps } from './screens/ChamberSuggestionCard';
+import { ColonyDetails, type ColonyPanelProps } from './screens/ColonyPanel';
+import { GameConsole } from './screens/console/GameConsole';
+import type { FoodCardProps } from './screens/FoodCard';
 import { ColonyClosingPage } from './screens/journal/ColonyClosingPage';
-import { BOOK_CLOSED, type BookState, FieldJournal } from './screens/journal/FieldJournal';
+import { FieldJournal } from './screens/journal/FieldJournal';
 import { JournalButton } from './screens/journal/JournalButton';
+import { MissionsCard } from './screens/MissionsCard';
 import { NewGameDialog, type NewGameDialogProps } from './screens/NewGameDialog';
-import { PlantCard, type PlantCardProps } from './screens/PlantCard';
-import { PreyCard, type PreyCardProps } from './screens/PreyCard';
-import { SeasonNotice } from './screens/SeasonNotice';
+import type { PlantCardProps } from './screens/PlantCard';
+import type { PreyCardProps } from './screens/PreyCard';
 import { SettingsMenu, type SettingsMenuProps } from './screens/SettingsMenu';
 import { MuteButton } from './screens/SoundSettings';
 import { SpeedControl, type SpeedControlProps } from './screens/SpeedControl';
-import { StampNoticeCard } from './screens/StampNoticeCard';
-import { SaveFallbackNotice } from './screens/saves/SaveFallbackNotice';
 import { SavesPage } from './screens/saves/SavesPage';
-import { ThingCard, type ThingCardProps } from './screens/ThingCard';
-import { UpgradesSheet, type UpgradesSheetProps } from './screens/upgrades/UpgradesSheet';
-import { ViewSwitch } from './screens/ViewSwitch';
+import type { ThingCardProps } from './screens/ThingCard';
+import { TopBar } from './screens/topbar/TopBar';
+import { UpgradesPage, type UpgradesPageProps } from './screens/upgrades/UpgradesPage';
 import './styles/fonts';
 import './styles/tokens.css';
 import './styles/paper.css';
@@ -145,81 +138,41 @@ export interface AppProps {
   /** The news that the garden is a forest now (M7-02c3); omitted once read. */
   readonly forestNews?: { readonly onRead: () => void };
   /** The upgrades (M2-08); omitted where the colony cannot make any. */
-  readonly upgrades?: UpgradesSheetProps['upgrades'];
+  readonly upgrades?: UpgradesPageProps['upgrades'];
   /** Catching an absence up (M2-05); omitted where nothing is caught up. */
   readonly catchUp?: ViewModelSource<CatchUpViewModel>;
   /** Starting a new colony over this one (M2-03); omitted where that cannot be done. */
   readonly newGame?: Omit<NewGameDialogProps, 'onCancel'>;
-  /** The 3D scene, drawn behind the HUD. */
+  /** The map over the 20 m forest (M7-02d), in the console's well; omitted without a 3D view. */
+  readonly minimap?: {
+    readonly presenter: ViewModelSource<MinimapViewModel>;
+    readonly camera: CameraController;
+  };
+  /** The 3D scene, drawn behind the top bar and the console. */
   readonly scene?: ReactNode;
 }
 
 /**
- * The top right corner: the card of what the player clicked (an ant, a chamber, a plant
- * (M4-02b), an insect), then the actions' events under it.
+ * Root of the game UI (ADR-0105): the 3D forest fills the background; the top bar above it, the
+ * colony console along the bottom, the missions, the alarm and the news over the scene, and the
+ * pages the top bar or the book opens.
  */
-function PickedCards({ app }: { readonly app: AppProps }) {
-  const { antCard } = app;
-  return (
-    <EventColumn actions={app.squads}>
-      {antCard && <AntCard card={antCard.presenter} selection={antCard.selection} />}
-      {app.chamber && <ChamberCard {...app.chamber} />}
-      {app.plant && <PlantCard {...app.plant} />}
-      {app.food && <FoodCard {...app.food} />}
-      {app.thing && <ThingCard {...app.thing} />}
-      {app.prey && <PreyCard {...app.prey} />}
-    </EventColumn>
-  );
-}
-
-/** Root of the game UI: the 3D garden fills the background, the HUD sits on top. */
 export function App(props: AppProps) {
-  const { view, antCard, newGame, saves, scene, catchUp, journal } = props;
+  const { newGame, saves, catchUp, journal } = props;
+  const ui = useAppUi();
   const [asking, setAsking] = useState(false);
   const [savesOpen, setSavesOpen] = useState(false);
-  const [book, setBook] = useState<BookState>(BOOK_CLOSED);
-  const toggleBook = useCallback(() => setBook((last) => ({ ...last, open: !last.open })), []);
-  useKey('j', journal ? toggleBook : null);
+  useKey('j', journal ? ui.toggleBook : null);
   const askNewGame = newGame && (() => setAsking(true));
   return (
     <main className={styles.app} data-testid="app-root">
-      {scene}
+      {props.scene}
       {props.settings && <MotionMark settings={props.settings.settings} />}
-      <Hud
-        app={props}
-        book={book}
-        onToggleBook={toggleBook}
-        onOpenStamps={() => setBook({ open: true, tab: 'stamps' })}
-        onNewColony={askNewGame}
-        onSaves={() => setSavesOpen(true)}
-      />
-      {view && <ViewSwitch view={view.presenter} controller={view.controller} />}
-      <PickedCards app={props} />
+      <Top app={props} ui={ui} onNewColony={askNewGame} onSaves={() => setSavesOpen(true)} />
+      <OverScene app={props} ui={ui} onNewColony={askNewGame} />
+      <GameConsole app={props} ui={ui} />
+      <Pages app={props} ui={ui} />
       {catchUp && <CatchUpNotice catchUp={catchUp} />}
-      <div className={styles.dock}>
-        <WorkSheets app={props} />
-        {journal && (
-          <FieldJournal
-            book={book}
-            onBook={setBook}
-            stamps={journal.stamps}
-            onSeeStamps={journal.onSeeStamps}
-            missions={journal.missions}
-            observations={journal.observations}
-            onSeeObservations={journal.onSeeObservations}
-            onSwapObservation={journal.onSwapObservation}
-            chronicle={journal.chronicle}
-            queen={journal.queen}
-            stats={journal.stats}
-            onShowAnt={(antId) => {
-              setBook({ ...book, open: false });
-              antCard?.selection.select(antId);
-            }}
-            summary={journal.summary}
-            onReadSummary={journal.onCloseSummary}
-          />
-        )}
-      </div>
       {journal && (
         <JournalPages
           journal={journal}
@@ -239,136 +192,113 @@ export function App(props: AppProps) {
   );
 }
 
-/** The sheets of the colony's work: the split, the upgrades, the buildings, the actions. */
-function WorkSheets({ app }: { app: AppProps }) {
-  const { directives, upgrades } = app;
-  return (
-    <>
-      {directives && <ColonyPanel {...directives} />}
-      {upgrades && <UpgradesSheet upgrades={upgrades} />}
-      {(directives?.dig || upgrades) && (
-        <BuildingsSheet dig={directives?.dig} directives={directives?.panel} upgrades={upgrades} />
-      )}
-      {app.squads && <ActionsSheet {...app.squads} />}
-    </>
-  );
-}
-
-/** The colony's card: the book and the gear in its headline, the quiet news under it. */
-function Hud(props: {
+/** The top bar: the pages, the clock and speeds, the book, the sound and the settings. */
+function Top(props: {
   app: AppProps;
-  book: BookState;
-  onToggleBook: () => void;
-  onOpenStamps: () => void;
+  ui: AppUi;
   onNewColony: (() => void) | undefined;
   onSaves: () => void;
 }) {
-  const { hud, settings, saves, journal } = props.app;
+  const { app, ui } = props;
+  const { settings, saves, journal } = app;
   const savesStatus = saves && { status: saves.presenter, onOpen: props.onSaves };
   return (
-    <ColonyHud
-      hud={hud}
-      gauges={journal?.gauges}
-      time={props.app.speed && <SpeedControl speed={props.app.speed} />}
+    <TopBar
+      hud={app.hud}
+      upgrades={app.upgrades}
+      buildings={Boolean(app.directives?.dig || app.upgrades)}
+      page={ui.page}
+      onPage={ui.setPage}
+      time={app.speed && <SpeedControl speed={app.speed} />}
       tools={
-        <span className={styles.tools}>
-          {journal && (
-            <BookButton
-              stamps={journal.stamps}
-              missions={journal.missions}
-              observations={journal.observations}
-              open={props.book.open}
-              onToggle={props.onToggleBook}
-            />
-          )}
+        <>
+          {journal && <BookButton journal={journal} open={ui.book.open} onToggle={ui.toggleBook} />}
           {settings && <MuteButton settings={settings.settings} controller={settings.controller} />}
           {settings && (
             <SettingsMenu {...settings} onNewColony={props.onNewColony} saves={savesStatus} />
           )}
-        </span>
-      }
-      news={
-        <>
-          {journal && (
-            <FavouritesList
-              favourites={journal.favourites}
-              onFind={(antId) => props.app.antCard?.selection.select(antId)}
-            />
-          )}
-          <HudNews
-            app={props.app}
-            onOpenStamps={props.onOpenStamps}
-            onNewColony={props.onNewColony}
-          />
         </>
       }
     />
+  );
+}
+
+/** Over the scene: the missions top left, the spider's banner, the news top right. */
+function OverScene(props: { app: AppProps; ui: AppUi; onNewColony: (() => void) | undefined }) {
+  const { app, ui } = props;
+  const { journal, squads } = app;
+  return (
+    <>
+      {journal && ui.page !== 'buildings' && (
+        <div className={styles.missions}>
+          <MissionsCard missions={journal.missions} onOpen={() => ui.openBook('missions')} />
+        </div>
+      )}
+      {squads && (
+        <AlarmBanner alarm={squads.alarm} onShow={squads.onShowSpider} speed={app.speed} />
+      )}
+      <AppNews app={app} ui={ui} onNewColony={props.onNewColony} />
+    </>
+  );
+}
+
+/** What opens over the scene: the work split's details, the buildings, the journal, the upgrades. */
+function Pages({ app, ui }: { app: AppProps; ui: AppUi }) {
+  const { directives, upgrades, journal, antCard } = app;
+  const close = () => ui.setPage(null);
+  return (
+    <>
+      {directives && ui.details && <ColonyDetails {...directives} onClose={ui.toggleDetails} />}
+      {ui.page === 'buildings' && (
+        <BuildingsSheet
+          dig={directives?.dig}
+          directives={directives?.panel}
+          upgrades={upgrades}
+          onClose={close}
+        />
+      )}
+      {journal && (
+        <FieldJournal
+          book={ui.book}
+          onBook={ui.setBook}
+          stamps={journal.stamps}
+          onSeeStamps={journal.onSeeStamps}
+          missions={journal.missions}
+          observations={journal.observations}
+          onSeeObservations={journal.onSeeObservations}
+          onSwapObservation={journal.onSwapObservation}
+          chronicle={journal.chronicle}
+          queen={journal.queen}
+          stats={journal.stats}
+          onShowAnt={(antId) => {
+            ui.setBook({ ...ui.book, open: false });
+            antCard?.selection.select(antId);
+          }}
+          summary={journal.summary}
+          onReadSummary={journal.onCloseSummary}
+        />
+      )}
+      {upgrades && ui.page === 'upgrades' && <UpgradesPage upgrades={upgrades} onClose={close} />}
+    </>
   );
 }
 
 /** The book, with its dot while new stamps, observations or done missions wait. */
 function BookButton(props: {
-  stamps: ViewModelSource<StampsViewModel>;
-  missions: ViewModelSource<MissionsViewModel>;
-  observations: ViewModelSource<ObservationsViewModel>;
+  journal: NonNullable<AppProps['journal']>;
   open: boolean;
   onToggle: () => void;
 }) {
-  const stamps = useViewModel(props.stamps).unseen;
-  const observations = useViewModel(props.observations).unseen;
-  const missions = useViewModel(props.missions).unseen;
+  const stamps = useViewModel(props.journal.stamps).unseen;
+  const observations = useViewModel(props.journal.observations).unseen;
+  const missions = useViewModel(props.journal.missions).unseen;
   const news = stamps + observations + missions > 0;
   return <JournalButton open={props.open} news={news} onToggle={props.onToggle} />;
 }
 
-/** The quiet news under the colony's card: departures, notes, new stamps, the save's fallback. */
-function HudNews(props: {
-  app: AppProps;
-  onOpenStamps: () => void;
-  onNewColony: (() => void) | undefined;
-}) {
-  const { departures, antCard, journal, saves } = props.app;
-  if (!departures) return null;
-  return (
-    <DepartureNotices
-      news={departures.presenter}
-      onOpen={(antId) => antCard?.selection.select(antId)}
-      onDismiss={departures.onDismiss}
-      onNewColony={props.onNewColony}
-      extra={
-        <>
-          {props.app.forestNews && <ForestNotice {...props.app.forestNews} />}
-          {journal?.notes && (
-            <DecisionNoteCard
-              notes={journal.notes}
-              onChoose={(option) => journal.onChooseNote?.(option)}
-              onDismiss={() => journal.onDismissNote?.()}
-            />
-          )}
-          {props.app.suggestion && <ChamberSuggestionCard {...props.app.suggestion} />}
-          {journal && (
-            <StampNoticeCard
-              notice={journal.stampNotice}
-              onOpen={props.onOpenStamps}
-              onDismiss={journal.onDismissStampNotice}
-            />
-          )}
-          {journal?.seasonNews && (
-            <SeasonNotice
-              news={journal.seasonNews}
-              onDismiss={() => journal.onDismissSeasonNews?.()}
-            />
-          )}
-          {saves && <SaveFallbackNotice saves={saves.presenter} />}
-        </>
-      }
-    />
-  );
-}
-
 /**
  * After the summary, the closing page of a colony that died out (it can be
- * closed to look at the garden; the news under the HUD keeps the way to a new colony).
+ * closed to look at the garden; the news keeps the way to a new colony).
  */
 function JournalPages(props: {
   journal: NonNullable<AppProps['journal']>;

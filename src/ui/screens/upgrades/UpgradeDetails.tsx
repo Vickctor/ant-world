@@ -2,7 +2,7 @@ import type { UpgradeNode, UpgradesViewModel } from '@application/presenters/Upg
 import { useState } from 'react';
 import { formatInteger } from '../../i18n/format';
 import { t } from '../../i18n/t';
-import styles from './UpgradesSheet.module.css';
+import styles from './UpgradesPage.module.css';
 import { missingTexts, priceText, stateText } from './upgradeTexts';
 
 export interface UpgradeDetailsProps {

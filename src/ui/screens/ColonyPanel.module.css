@@ -4,6 +4,42 @@
   padding: 0 var(--space-4) var(--space-4);
 }
 
+/* The work split's details: a paper card above the console (ADR-0105). */
+section.panel {
+  position: absolute;
+  left: 556px;
+  bottom: calc(var(--console-h) + 70px);
+  z-index: 4;
+  width: 20rem;
+  max-height: calc(100vh - var(--top-bar-h) - var(--console-h) - 100px);
+  padding: 14px 18px 16px;
+  background: var(--paper);
+  border-radius: 30px 26px 32px 24px;
+  box-shadow: var(--paper-frame);
+}
+
+.top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.top .heading {
+  font-family: var(--font-heading);
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.prompt {
+  font-size: 15px;
+}
+
+.choice {
+  display: block;
+  margin: var(--space-2) 0;
+  font-size: var(--text-sm);
+}
+
 .heading {
   margin: var(--space-2) 0 var(--space-1);
   font-size: var(--text-md);

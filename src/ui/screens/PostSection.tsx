@@ -5,6 +5,7 @@ import { useViewModel } from '../hooks/useViewModel';
 import { formatInteger } from '../i18n/format';
 import { t } from '../i18n/t';
 import { EventStrip } from './actions/EventStrip';
+import { PanelCard } from './console/PanelCard';
 import styles from './SquadPanel.module.css';
 
 export interface PostSectionProps {
@@ -12,39 +13,43 @@ export interface PostSectionProps {
   readonly controller: GuardController;
 }
 
-/**
- * The guard posts (MS-10, ADR-0071) as events in the top right corner: one for each post, the
- * guards' news, and the marking tool while it is armed. „Új őrhely” is on the actions sheet.
- */
-export function PostSection({ posts, controller }: PostSectionProps) {
+/** The guards' news in the top right corner (MS-10, ADR-0071; ADR-0105). */
+export function PostNews({ posts }: Pick<PostSectionProps, 'posts'>) {
   const model = useViewModel(posts);
   if (!model.available) return null;
+  return <News model={model} />;
+}
+
+/** The marking tool's prompt in the console's selection panel while „Új őrhely” is armed. */
+export function PostPrompt({ posts, controller }: PostSectionProps) {
+  const model = useViewModel(posts);
+  if (!model.available || !model.armed) return null;
   return (
-    <>
-      <News model={model} />
-      {model.posts.map((post) => (
-        <Post
-          key={post.slot}
-          post={post}
-          strong={model.strong}
-          onClear={() => controller.remove(post.slot)}
-        />
-      ))}
-      {model.armed && (
-        <div className={styles.card} data-testid="post-armed">
-          <p className={styles.line}>{t('guards.armed')}</p>
-          <button
-            type="button"
-            className={styles.plain}
-            data-testid="post-cancel"
-            onClick={() => controller.putAway()}
-          >
-            {t('guards.cancel')}
-          </button>
-        </div>
-      )}
-    </>
+    <div className={styles.card} data-testid="post-armed">
+      <p className={styles.line}>{t('guards.armed')}</p>
+      <button
+        type="button"
+        className={styles.plain}
+        data-testid="post-cancel"
+        onClick={() => controller.putAway()}
+      >
+        {t('guards.cancel')}
+      </button>
+    </div>
   );
+}
+
+/** One guard post in the console's selection panel, picked on the mound (ADR-0105). */
+export function PostItem({ posts, controller, slot }: PostSectionProps & { slot: number | null }) {
+  const model = useViewModel(posts);
+  const post = model.available ? model.posts.find((one) => one.slot === slot) : undefined;
+  if (!post) return null;
+  return <Post post={post} strong={model.strong} onClear={() => controller.remove(post.slot)} />;
+}
+
+/** The posts the mound lists, with their names. */
+export function postName(slot: number): string {
+  return nameOf(slot);
 }
 
 const nameOf = (slot: number) =>
@@ -61,8 +66,8 @@ function Post(props: { post: PostCard; strong: number; onClear: () => void }) {
     strong: formatInteger(strong),
   });
   return (
-    <EventStrip
-      summary={`${name} · ${doing}`}
+    <PanelCard
+      title={name}
       colour="post"
       testId={`post-${slot}`}
       data={{ 'data-state': state, 'data-target': target, 'data-guards': guards }}
@@ -83,7 +88,7 @@ function Post(props: { post: PostCard; strong: number; onClear: () => void }) {
           {t('guards.clear')}
         </button>
       )}
-    </EventStrip>
+    </PanelCard>
   );
 }
 

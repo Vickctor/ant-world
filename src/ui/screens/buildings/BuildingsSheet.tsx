@@ -3,13 +3,13 @@ import type { UpgradeNode } from '@application/presenters/UpgradesPresenter';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
 import type { UpgradeId } from '@domain/projects/Upgrade';
 import { useState } from 'react';
-import { BottomSheet } from '../../components/BottomSheet';
+import { useEscape } from '../../hooks/useEscape';
 import { useViewModel } from '../../hooks/useViewModel';
 import { t } from '../../i18n/t';
 import { DigSection, type DigSectionProps } from '../DigSection';
 import { UpgradeDetails } from '../upgrades/UpgradeDetails';
-import { Levels, type UpgradesSheetProps } from '../upgrades/UpgradesSheet';
-import upgradeStyles from '../upgrades/UpgradesSheet.module.css';
+import { Levels, type UpgradesPageProps } from '../upgrades/UpgradesPage';
+import upgradeStyles from '../upgrades/UpgradesPage.module.css';
 import { stateText } from '../upgrades/upgradeTexts';
 import styles from './BuildingsSheet.module.css';
 
@@ -32,37 +32,42 @@ export interface BuildingsSheetProps {
   /** The split, for whether anyone digs. */
   readonly directives?: ViewModelSource<DirectivesViewModel>;
   /** The upgrades the built things are (M5-04). */
-  readonly upgrades?: UpgradesSheetProps['upgrades'];
+  readonly upgrades?: UpgradesPageProps['upgrades'];
 }
 
 /**
- * Everything the colony builds, on one page (M5-02h, ADR-0102): the chambers to mark and the
- * soil carried out, the upgrades that are built things (the barn, the special chambers), each
- * the same upgrade as in the tree and begun from here too, and the M8 works still locked.
+ * Everything the colony builds, on one card at the left (M5-02h, ADR-0102; ADR-0105): the
+ * chambers to mark and the soil carried out, the upgrades that are built things (the barn, the
+ * special chambers), each the same upgrade as in the tree and begun from here too, and the M8
+ * works still locked.
  */
-export function BuildingsSheet({ dig, directives, upgrades }: BuildingsSheetProps) {
-  const [open, setOpen] = useState(false);
-  const toggle = () => {
-    if (open) dig?.controller.arm(null);
-    setOpen(!open);
-  };
+export function BuildingsSheet({
+  dig,
+  directives,
+  upgrades,
+  onClose,
+}: BuildingsSheetProps & { readonly onClose: () => void }) {
+  useEscape(onClose);
   return (
-    <BottomSheet
-      title={t('buildings.title')}
-      open={open}
-      onToggle={toggle}
-      hint={t('buildings.openHint')}
-      width="narrow"
-      label={t('buildings.label')}
-      tabTestId="buildings-sheet-open"
-    >
+    <section className={styles.sheet} aria-label={t('buildings.label')}>
+      <header className={styles.top}>
+        <h2 className={styles.title}>{t('buildings.title')}</h2>
+        <button
+          type="button"
+          className={styles.close}
+          data-testid="buildings-close"
+          onClick={onClose}
+        >
+          {t('layout.pages.close')}
+        </button>
+      </header>
       <div className={styles.panel} data-testid="buildings-sheet">
         <p className={styles.hint}>{t('buildings.intro')}</p>
         {dig && <Chambers dig={dig} directives={directives} />}
         {upgrades && <Structures upgrades={upgrades} />}
         <Coming />
       </div>
-    </BottomSheet>
+    </section>
   );
 }
 
@@ -122,12 +127,14 @@ function Structures({ upgrades }: { upgrades: NonNullable<BuildingsSheetProps['u
               <span className={styles.state}>{stateText(node)}</span>
             </button>
             {node.id === picked && (
-              <UpgradeDetails
-                item={node}
-                model={model}
-                onStart={() => upgrades.start(node.id)}
-                onClose={() => setPicked(null)}
-              />
+              <div className={styles.details}>
+                <UpgradeDetails
+                  item={node}
+                  model={model}
+                  onStart={() => upgrades.start(node.id)}
+                  onClose={() => setPicked(null)}
+                />
+              </div>
             )}
           </li>
         ))}

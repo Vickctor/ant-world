@@ -7,75 +7,78 @@ import type {
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
 import type { UpgradeId } from '@domain/projects/Upgrade';
 import { useState } from 'react';
-import { BottomSheet } from '../../components/BottomSheet';
+import { useEscape } from '../../hooks/useEscape';
 import { useViewModel } from '../../hooks/useViewModel';
 import { formatDecimal, formatInteger } from '../../i18n/format';
 import { t } from '../../i18n/t';
 import { UpgradeDetails } from './UpgradeDetails';
-import styles from './UpgradesSheet.module.css';
+import styles from './UpgradesPage.module.css';
 import { stateText } from './upgradeTexts';
 
-export interface UpgradesSheetProps {
+export interface UpgradesPageProps {
   readonly upgrades: ViewModelSource<UpgradesViewModel> & Pick<UpgradesPresenter, 'start'>;
 }
 
 /**
- * The upgrade tree (M2-08, ADR-0049; the tree M5-04, ADR-0094): a sheet that opens from the
- * bottom, beside the work split and the field journal. The surplus and the points on top, then
- * the five branches as columns, each growing downwards; a click opens an upgrade's details to
- * the right.
+ * The upgrade tree (M2-08, ADR-0049; the tree M5-04, ADR-0094), a whole page under the top bar
+ * (ADR-0105): the points and the surplus on top, the five branches as columns, the picked
+ * upgrade's details in the dark column to the right, and the way back to the forest.
  */
-export function UpgradesSheet({ upgrades }: UpgradesSheetProps) {
+export function UpgradesPage({ upgrades, onClose }: UpgradesPageProps & { onClose: () => void }) {
   const model = useViewModel(upgrades);
-  const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState<UpgradeId | null>(null);
+  useEscape(onClose);
   if (!model.ready) return null;
   const nodes = model.columns.flatMap((column) => column.nodes);
   const building = nodes.find((node) => node.state === 'building');
-  const shown = nodes.find((node) => node.id === picked) ?? null;
+  const shown =
+    nodes.find((node) => node.id === picked) ??
+    building ??
+    nodes.find((node) => node.state === 'open') ??
+    null;
   const starving =
     building?.next.by === 'surplus' && model.surplusSugarMg <= 0 && model.surplusProteinMg <= 0;
   return (
-    <BottomSheet
-      title={t('upgrades.title')}
-      open={open}
-      onToggle={() => setOpen(!open)}
-      hint={t('upgrades.openHint')}
-      marked={model.building !== null}
-      width="tree"
-      label={t('upgrades.label')}
-      tabTestId="upgrades-sheet"
-    >
-      <div className={styles.panel} data-testid="upgrades">
+    <section className={styles.page} aria-label={t('upgrades.label')} data-testid="upgrades">
+      <div className={styles.main}>
         <Header model={model} starving={starving} />
-        <div className={styles.body}>
-          <div className={styles.tree}>
-            {model.columns.map((column) => (
-              <Column
-                key={column.branch}
-                column={column}
-                picked={picked}
-                onPick={(id) => setPicked(id === picked ? null : id)}
-              />
-            ))}
-          </div>
-          {shown && (
-            <UpgradeDetails
-              item={shown}
-              model={model}
-              onStart={() => upgrades.start(shown.id)}
-              onClose={() => setPicked(null)}
+        <div className={styles.tree}>
+          {model.columns.map((column) => (
+            <Column
+              key={column.branch}
+              column={column}
+              picked={shown?.id ?? null}
+              onPick={(id) => setPicked(id)}
             />
-          )}
+          ))}
         </div>
       </div>
-    </BottomSheet>
+      <div className={styles.side}>
+        {shown && (
+          <UpgradeDetails
+            item={shown}
+            model={model}
+            onStart={() => upgrades.start(shown.id)}
+            onClose={() => setPicked(null)}
+          />
+        )}
+        <button
+          type="button"
+          className={styles.back}
+          data-testid="upgrades-close"
+          onClick={onClose}
+        >
+          {t('layout.pages.backToForest')}
+        </button>
+      </div>
+    </section>
   );
 }
 
 function Header({ model, starving }: { model: UpgradesViewModel; starving: boolean }) {
   return (
     <>
+      <h2 className={styles.pageTitle}>{t('upgrades.title')}</h2>
       <p
         className={styles.surplus}
         title={t('upgrades.surplusHint')}
@@ -152,7 +155,10 @@ function Node({
         data-testid={`upgrade-${node.id}`}
       >
         <span className={styles.name}>{t(`upgrades.item.${node.id}.name`)}</span>
-        <Levels node={node} />
+        <span className={styles.meta}>
+          <Levels node={node} />
+          <span className={styles.stateWord}>{stateText(node)}</span>
+        </span>
         {node.state === 'building' && (
           <span className={styles.bar} aria-hidden="true">
             <span className={styles.fill} style={{ width: `${node.progress * 100}%` }} />

@@ -41,3 +41,58 @@
   border-radius: var(--radius-card);
   opacity: 0.75;
 }
+
+/* The buildings, a paper card at the left above the console (ADR-0105). */
+.sheet {
+  position: absolute;
+  top: calc(var(--top-bar-h) + 16px);
+  left: 14px;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  width: 340px;
+  max-height: calc(100vh - var(--top-bar-h) - var(--console-h) - 140px);
+  padding: 14px 4px 8px;
+  color: var(--ink);
+  background: var(--paper);
+  border-radius: 30px 26px 32px 24px;
+  box-shadow: var(--paper-frame);
+}
+
+.top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 0 var(--space-4) var(--space-1);
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 21px;
+  font-weight: 800;
+}
+
+.close {
+  padding: 0;
+  font-size: 15px;
+  color: var(--ink-soft);
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.heading {
+  font-family: var(--font-heading);
+  font-weight: 800;
+}
+
+/* An upgrade's details keep the dark of the upgrade page. */
+.details {
+  margin-top: 6px;
+  padding: 12px 14px;
+  color: var(--cream);
+  background: var(--bark);
+  border-radius: 20px 16px 22px 18px;
+}

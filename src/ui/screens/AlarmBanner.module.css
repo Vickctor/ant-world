@@ -1,0 +1,49 @@
+/* The spider's warning at the top middle (ADR-0105). */
+.banner {
+  position: absolute;
+  top: calc(var(--top-bar-h) + 16px);
+  left: 50%;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  max-width: min(720px, calc(100vw - 640px));
+  padding: 10px 12px 10px 24px;
+  color: #fff;
+  background: #b2321d;
+  border-radius: 30px 26px 32px 25px;
+  box-shadow: 0 6px 16px rgb(20 12 6 / 0.45);
+  transform: translateX(-50%);
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  font-size: 16px;
+  line-height: 20px;
+}
+
+.title {
+  font-family: var(--font-heading);
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 26px;
+}
+
+.show {
+  flex: none;
+  height: 48px;
+  padding: 0 20px;
+  font-size: 17px;
+  font-weight: 800;
+  color: #8a2413;
+  background: #fff;
+  border: 0;
+  border-radius: 18px 15px 19px 16px;
+  cursor: pointer;
+}
+
+.show:focus-visible {
+  outline: 3px solid #9fd0f2;
+  outline-offset: 2px;
+}

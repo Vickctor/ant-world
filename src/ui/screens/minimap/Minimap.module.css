@@ -1,31 +1,58 @@
-/* Bottom left, above the dock's sheet buttons (M7-02d). */
-.minimap {
-  position: absolute;
-  left: var(--space-4);
-  bottom: 4rem;
+/* The console's map well (ADR-0105): the map in a rounded hollow, the view switch under it. */
+.well {
   display: flex;
+  flex: none;
   flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-1);
-  padding: var(--space-1);
-  background: rgb(244 236 216 / 0.88);
-  border: 1px solid var(--paper-edge);
-  border-radius: var(--radius-card);
-  box-shadow: 0 2px 8px rgb(0 0 0 / 0.18);
+  width: 204px;
+  padding: 7px;
+  background: var(--bark);
+  border-radius: 74px 70px 30px 34px;
+  box-shadow: var(--panel-inset);
 }
 
-.title {
-  padding: 0 var(--space-2);
-  font: inherit;
-  font-size: var(--text-sm);
-  color: var(--ink-soft);
-  background: none;
-  border: 0;
-  cursor: pointer;
+.frame {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 164px;
+  overflow: hidden;
+  background: #20261d;
+  border-radius: 68px 64px 22px 24px;
 }
 
 .map {
   display: block;
-  border-radius: calc(var(--radius-card) / 2);
   cursor: crosshair;
+}
+
+.switch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  margin-top: 5px;
+}
+
+.view {
+  height: 43px;
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--cream);
+  background: var(--bark-mid);
+  border: 0;
+  border-radius: 8px 8px 8px 24px;
+  cursor: pointer;
+}
+
+.view + .view {
+  border-radius: 8px 8px 22px 8px;
+}
+
+.view[aria-pressed="true"] {
+  color: var(--ink);
+  background: var(--paper);
+}
+
+.view:focus-visible {
+  outline: 3px solid #9fd0f2;
+  outline-offset: 2px;
 }
