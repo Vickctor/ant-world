@@ -114,6 +114,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0108](0108-erdei-modellek.md) | Az erdő nagy fáinak, rönkjeinek és avarjának modelljei a talajra sütve, távolság szerinti részletességgel; mozgó lombárnyék (M7-03a) | Elfogadva |
 | [0109](0109-bokrok-es-kis-fak.md) | Kilenc bokor- és csemetefaj saját modellel, évszak szerinti terméssel; a 20 m-es erdőben is mind a kilenc faj (M7-03b) | Elfogadva |
 | [0110](0110-katonak-es-petezesi-utem.md) | A játékos irányt ad: háromfokozatú petézési ütem és katonanevelés; a katona nagyra nevelt dolgozó, a számát a kolónia dönti el (M8-01a, M8-01b) | Elfogadva |
+| [0111](0111-unreal-nezet-a-meglevo-mag-folott.md) | Fotorealisztikus Unreal-nézet és -felület a meglévő TypeScript-mag fölött, V8-ban, saját szálon; látványszelet mint kapu; a webes változat referencia marad | Javasolt |
 
 ## Sablon
 

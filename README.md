@@ -14,6 +14,7 @@ Asztali böngészőre szánt, telepíthető (PWA) játék: aranyos low-poly 3D h
 - [Architektúra](docs/ARCHITECTURE.md): MVC rétegek, szimuláció, mentés, teljesítménykeret
 - [Assetek és renderelés](docs/ASSETS.md): szkriptelt Blender-pipeline, hangyamodell, tömegrajzolás
 - [Ütemterv](docs/MILESTONES.md): a lépések az MVP-ig, és hogy hol tartunk
+- [Unreal-változat terve](docs/UNREAL.md): fotorealisztikus nézet a meglévő mag fölött (javaslat)
 - [Döntésnapló](docs/adr/README.md)
 
 ## Technológia
