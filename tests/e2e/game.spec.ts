@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { switchView } from './support/actions';
 import { openColony } from './support/newColony';
 
 /**
@@ -48,23 +49,19 @@ test('the garden draws, and the view button goes down into the nest and back', a
 
   await openColony(page, '/?backend=webgl2');
   await expect(page.getByTestId('game-canvas')).toBeVisible();
-  const button = page.getByTestId('view-switch');
-  // The button appears once the scene is up.
-  await expect(button).toHaveAttribute('data-view', 'garden', { timeout: 20_000 });
-  await expect(button).toHaveText('Le a fészekbe');
+  const views = page.getByTestId('view-switch');
+  // The switch appears once the scene is up.
+  await expect(views).toHaveAttribute('data-view', 'garden', { timeout: 20_000 });
+  await expect(page.getByTestId('view-to-garden')).toHaveAttribute('aria-pressed', 'true');
   // For the CI log (the list reporter prints it) and the HTML report.
   const frames = `frame time with the garden in view: ${await frameTimes(page)}`;
   process.stdout.write(`${frames}\n`);
   test.info().annotations.push({ type: 'frames', description: frames });
 
-  await button.click();
-  await expect(button).toHaveAttribute('data-view', 'slice');
-  await expect(button).toBeEnabled({ timeout: SWITCH_MS }); // the camera has arrived
-  await expect(button).toHaveText('Fel az erdőbe');
+  await switchView(page, 'slice', SWITCH_MS);
+  await expect(page.getByTestId('view-to-slice')).toHaveAttribute('aria-pressed', 'true');
 
-  await button.click();
-  await expect(button).toHaveAttribute('data-view', 'garden');
-  await expect(button).toBeEnabled({ timeout: SWITCH_MS });
+  await switchView(page, 'garden', SWITCH_MS);
   expect(errors).toEqual([]);
 });
 
@@ -76,10 +73,10 @@ test('a click on an ant opens its card; it can be renamed, starred, and Esc clos
   page,
 }) => {
   await openColony(page, '/?backend=webgl2&seed=5');
-  const button = page.getByTestId('view-switch');
-  await expect(button).toHaveAttribute('data-view', 'garden', { timeout: 20_000 });
-  await button.click();
-  await expect(button).toBeEnabled({ timeout: SWITCH_MS });
+  await expect(page.getByTestId('view-switch')).toHaveAttribute('data-view', 'garden', {
+    timeout: 20_000,
+  });
+  await switchView(page, 'slice', SWITCH_MS);
 
   // Find an ant the way a player does, by the hand the pointer turns into over it, and click
   // it in the same frame: in a slow headless browser it would walk off in the meantime.

@@ -1,17 +1,19 @@
 /*
- * The top right corner: a picked card, then the small events, under each other. Many of them
- * scroll rather than leave the screen; the garden stays clickable beside them.
+ * The top right corner (ADR-0105): the decision note, the news and the events, under each
+ * other between the top bar and the mound; many of them scroll, the scene stays clickable
+ * beside them.
  */
 .column {
   position: absolute;
-  top: var(--space-4);
-  right: var(--space-4);
+  top: calc(var(--top-bar-h) + 16px);
+  right: 14px;
+  z-index: 2;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
   gap: var(--space-2);
-  width: 17rem;
-  max-height: calc(100vh - 2 * var(--space-4) - 4rem);
+  width: 292px;
+  max-height: calc(100vh - var(--top-bar-h) - var(--console-h) - 130px);
   overflow-y: auto;
   scrollbar-width: thin;
   pointer-events: none;
@@ -19,11 +21,6 @@
 
 .column > * {
   flex-shrink: 0;
+  max-width: 100%;
   pointer-events: auto;
-}
-
-/* The cards of an ant, a chamber, a plant or an insect stand in the column here. */
-.column > section {
-  position: static;
-  box-sizing: border-box;
 }

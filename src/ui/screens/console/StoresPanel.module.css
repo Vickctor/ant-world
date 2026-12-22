@@ -1,0 +1,170 @@
+/* The colony and its stores (ADR-0105): a dark hollow in the soil, the meters in rows. */
+.panel {
+  position: relative;
+  flex: none;
+  width: 326px;
+  padding: 11px 18px 8px;
+  color: var(--cream);
+  background: var(--bark);
+  border-radius: 34px 44px 38px 30px / 38px 30px 36px 32px;
+  box-shadow: var(--panel-inset);
+}
+
+.census {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 5px;
+  padding: 0 4px;
+  white-space: nowrap;
+}
+
+.ants {
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 24px;
+}
+
+.young {
+  overflow: hidden;
+  font-size: 14px;
+  color: var(--cream-soft);
+  text-overflow: ellipsis;
+}
+
+.needs {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.need {
+  --gauge: var(--gauge-ok);
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  height: 35px;
+}
+
+.need[data-status="low"],
+.need[data-status="critical"] {
+  --gauge: var(--gauge-low);
+}
+
+.explain {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  cursor: help;
+}
+
+.explain:hover {
+  background: rgb(255 240 210 / 0.06);
+}
+
+.explain:focus-visible {
+  outline: 2px solid #9fd0f2;
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  font-size: 15px;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+.line > svg {
+  flex: none;
+  margin-right: 7px;
+  color: var(--gauge);
+}
+
+.name {
+  width: 92px;
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  margin-left: -10px;
+  margin-right: 3px;
+  background: var(--gold);
+  border-radius: 50%;
+}
+
+.level {
+  width: 44px;
+  font-size: 17px;
+  font-weight: 800;
+  text-align: right;
+  color: var(--gauge);
+}
+
+.mg {
+  width: 58px;
+  text-align: right;
+  color: var(--cream-soft);
+}
+
+.left {
+  flex: 1;
+  overflow: hidden;
+  text-align: right;
+  text-overflow: ellipsis;
+  color: var(--cream-soft);
+}
+
+.need[data-status="low"] .left,
+.need[data-status="critical"] .left {
+  color: var(--gauge-low);
+}
+
+/* The meter as a thin bar under its row. */
+.bar {
+  display: block;
+  width: 100%;
+  height: 4px;
+  appearance: none;
+  background: var(--bark-track);
+  border: 0;
+  border-radius: 2px;
+}
+
+.bar::-webkit-meter-bar {
+  height: 4px;
+  background: var(--bark-track);
+  border: 0;
+  border-radius: 2px;
+}
+
+.bar::-webkit-meter-optimum-value,
+.bar::-webkit-meter-suboptimum-value,
+.bar::-webkit-meter-even-less-good-value {
+  background: var(--gauge);
+  border-radius: 2px;
+}
+
+.bar::-moz-meter-bar {
+  background: var(--gauge);
+}
+
+/* The explanation rises above the console, over the scene. */
+.bubble {
+  position: absolute;
+  bottom: calc(100% + 64px);
+  left: 0;
+  z-index: 3;
+  width: 26rem;
+  color: var(--ink);
+}

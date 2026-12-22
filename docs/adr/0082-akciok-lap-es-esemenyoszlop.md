@@ -1,6 +1,6 @@
 # ADR-0082: Akciók lap és eseményoszlop
 
-- **Állapot:** Elfogadva
+- **Állapot:** Felülírva: [ADR-0105](0105-felso-sav-es-kolonia-konzol.md)
 - **Dátum:** 2026-12-17
 
 ## Kontextus

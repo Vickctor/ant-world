@@ -1,7 +1,6 @@
 import type { NameOffers, NewGameChoice } from '@application/newGame';
 import { App, type AppProps } from '@ui/App';
 import { FoeSigns } from '@ui/screens/FoeSigns';
-import { Minimap } from '@ui/screens/minimap/Minimap';
 import type { ReactNode } from 'react';
 import { DebugPanel } from './debug/DebugPanel';
 import type { GameContainer } from './GameContainer';
@@ -46,6 +45,9 @@ export function GameScreen(props: GameScreenProps) {
         }
         forestNews={forestNews(game)}
         upgrades={picking ? game.upgrades : undefined}
+        minimap={
+          picking ? { presenter: game.minimap.presenter, camera: game.minimap.camera } : undefined
+        }
         catchUp={game.catchUpPresenter}
         journal={journalProps(game)}
         newGame={{
@@ -58,13 +60,6 @@ export function GameScreen(props: GameScreenProps) {
             <>
               {scene}
               <FoeSigns signs={game.foes.presenter} controller={game.foes.controller} />
-              <Minimap
-                map={game.minimap.presenter}
-                camera={game.minimap.camera}
-                view={game.viewPresenter}
-                open={game.settings.minimapOpen}
-                onOpen={(open) => game.settings.setMinimapOpen(open)}
-              />
             </>
           )
         }

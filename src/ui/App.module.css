@@ -2,34 +2,30 @@
   position: relative;
   width: 100%;
   height: 100%;
+  min-height: 600px;
   overflow: hidden;
+  font-family: var(--font-ui);
 }
 
-/* The book and the gear, at the end of the colony card's headline. */
-.tools {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  margin-left: auto;
-}
-
-/*
- * The pages rising from the bottom edge (ADR-0047): the colony's directives and the field
- * journal, side by side, clear of the view switch in the lower right.
- */
-.dock {
+/* The missions, top left over the scene (ADR-0105). */
+.missions {
   position: absolute;
-  left: var(--space-4);
-  right: 13rem;
-  bottom: 0;
-  display: flex;
-  align-items: flex-end;
-  gap: var(--space-3);
+  top: calc(var(--top-bar-h) + 16px);
+  left: 14px;
+  z-index: 2;
   pointer-events: none;
 }
 
-@media (max-width: 80rem) {
-  .dock {
-    gap: var(--space-2);
-  }
+/* A meter's worse level: a dark slip among the news (M2-07e). */
+.gaugeNews {
+  padding: 6px 14px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--gauge-low);
+  text-align: left;
+  background: rgb(42 27 18 / 0.92);
+  border: 0;
+  border-radius: 16px 13px 17px 14px;
+  cursor: pointer;
 }

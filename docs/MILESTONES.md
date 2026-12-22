@@ -26,7 +26,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 | [M3 Ásó kolónia](#m3--ásó-kolónia) | 9 | 0 | kész |
 | [MS Stratégia](#ms--stratégia) | 16 | 0 | lezárva; a többi lépése az M5–M11-be került |
 | [M4 Évszakok és alapítás](#m4--évszakok-és-alapítás) | 4 | 0 | lezárva; a többi lépése az M10–M11-be került |
-| [M5 Élő kert](#m5--élő-kert) | 9 | 2 | az M5-05 az M7-02d után, az M5-03 az M7-05 után ([ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md)) |
+| [M5 Élő kert](#m5--élő-kert) | 10 | 2 | az M5-05 az M7-02d után, az M5-03 az M7-05 után ([ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md)) |
 | [M6 A nászrepülés](#m6--a-nászrepülés) | 0 | 2 | |
 | [M7 Nagyobb világ](#m7--nagyobb-világ) | 7 | 11 | **folyamatban**, az M5-03 előtt |
 | [M8 Építkezés](#m8--építkezés) | 0 | 4 | |
@@ -831,6 +831,21 @@ A hullám-átrendezés ([ADR-0083](adr/0083-hullamok-elobb-latvany-es-jatekelmen
     - az új hatások a szabályokban, ezért élőben és távollétben ugyanúgy hatnak;
     - fa-nézet a fejlesztési lapon (`UpgradesSheet`, `UpgradeDetails`);
     - 48-as séma: a `V47_TO_V48` és a `v48` golden save.
+- [x] **M5-02i Felső sáv és kolónia-konzol** · `ui-console` ([ADR-0105](adr/0105-felso-sav-es-kolonia-konzol.md))
+  - Beszúrt lépés a tulajdonos kérésére, az új felületterv („hangyaboly-konzol”, négy képernyő) szerint, egy PR-ben.
+  - Kipróbálás:
+    - `/?debug&seed=42&phase=established&nest=ready&difficulty=normal`: fent a kolónia, a Fejlesztések és az Építmények, az időjárás, az óra és a sebesség.
+    - Alul a térkép, a készletek, a munka, a kolónia-összefoglaló és a parancsrács.
+    - Egy osztag a hangyabolyon gombként áll; rákattintva a lapja a kijelölés panelen jelenik meg.
+    - A „Fészek” gombbal a parancsrács felső sorai ásóeszközökre váltanak.
+    - A debug panel „farkaspók” gombja után piros szalag jelenik meg fent középen.
+  - A tulajdonos döntései (2026-12-22): a terv új elemei a meglévő viselkedésre kötve; üres kijelölésnél kolónia-összefoglaló; az élő kártyák a kijelölés panelen, a riadó fent középen, a kedvencek a hírek fölött; 1366 px alatt ikon és billentyű; a terepnapló a sáv jobb szélén lévő könyvből; az Építmények fül csak a kártyát nyitja; riadónál 1×.
+  - **Eredmény** ([ADR-0105](adr/0105-felso-sav-es-kolonia-konzol.md)):
+    - `TopBar`, `TopWeather`; `Console`, `MoundBar`, `StoresPanel`, `WorkPanel`, `SelectionPanel`, `ColonySummary`, `CommandGrid`, `Commands`, `PanelCard` (`ui/screens/console`);
+    - `AlarmBanner`, `MissionsCard`; a Fejlesztések egész oldal (`UpgradesPage`); az Építmények és a terepnapló lebegő kártya;
+    - Alegreya helyben; eltolt kameraközép (`SceneRoot`, `src/content/screen.ts`);
+    - megszűnt a `BottomSheet`, az `ActionsSheet`, a `ColonyHud`, a `ViewSwitch`, a `CrewSection` és a `WeatherForecast`;
+    - a modell és a séma nem változott.
 - M5-05 Fejlesztési fa II: ritka anyagok (az M7-02d után). Két lépésre bontva ([ADR-0106](adr/0106-ritka-anyagok-es-kincskamra.md)):
 - [ ] **M5-05a Ritka anyagok és kincskamra** · `m5-05a-rare-materials`
   - Gyanta a fenyők tövében, fenyőtű és famorzsa a fenyők alatt, ibolyamag a virágfoltoknál. Állandó fajta helyeken jelennek meg, de mindig véletlenül választott helyen. Felderítés után látszanak. Csak osztag hozhatja el őket.

@@ -12,6 +12,7 @@ import { useViewModel } from '../hooks/useViewModel';
 import { formatDecimal, formatInteger, formatShare } from '../i18n/format';
 import { t } from '../i18n/t';
 import { EventStrip } from './actions/EventStrip';
+import { PanelActions, PanelCard } from './console/PanelCard';
 import { HuntProgress } from './HuntProgress';
 import styles from './SquadPanel.module.css';
 
@@ -23,28 +24,14 @@ export interface SquadEventsProps {
 }
 
 /**
- * The player's squads (MS-05b, ADR-0064) as events in the top right corner: one for each squad,
- * which opens to take command of it; the plan of a new one; and how the last one ended.
- * „Új osztag” is on the actions sheet.
+ * The squads' news in the top right corner (MS-05b, ADR-0064; ADR-0105): a refused order, how
+ * a hunt or a squad ended, and who rests after a fight.
  */
-export function SquadEvents({ squads, controller, onArm }: SquadEventsProps) {
+export function SquadNews({ squads }: Pick<SquadEventsProps, 'squads'>) {
   const model = useViewModel(squads);
   if (!model.available) return null;
-  const putAway = () => controller.putAway();
-  const select = (slot: number, selected: boolean) => {
-    if (!selected) onArm();
-    controller.select(selected ? null : slot);
-  };
   return (
     <>
-      {model.squads.map((squad) => (
-        <Squad
-          key={squad.slot}
-          squad={squad}
-          onSelect={() => select(squad.slot, squad.selected)}
-          onDisband={() => controller.disband(squad.slot)}
-        />
-      ))}
       <News model={model} />
       {model.resting > 0 && (
         <EventStrip
@@ -56,6 +43,20 @@ export function SquadEvents({ squads, controller, onArm }: SquadEventsProps) {
           testId="squad-resting"
         />
       )}
+    </>
+  );
+}
+
+/**
+ * What a new squad asks for in the console's selection panel (ADR-0105): a click in the garden
+ * while „Új osztag” is armed, then the plan with its count.
+ */
+export function SquadPrompt({ squads, controller }: Omit<SquadEventsProps, 'onArm'>) {
+  const model = useViewModel(squads);
+  if (!model.available) return null;
+  const putAway = () => controller.putAway();
+  return (
+    <>
       {model.armed && (
         <div className={styles.card}>
           <p className={styles.line}>{t('squads.armed')}</p>
@@ -65,6 +66,24 @@ export function SquadEvents({ squads, controller, onArm }: SquadEventsProps) {
       {model.planned !== null && <Plan model={model} controller={controller} onCancel={putAway} />}
     </>
   );
+}
+
+/**
+ * One squad in the console's selection panel (ADR-0105): the one being commanded, else the one
+ * picked on the mound (`slot`); nothing when neither.
+ */
+export function SquadItem(props: SquadEventsProps & { readonly slot: number | null }) {
+  const { squads, controller, onArm } = props;
+  const model = useViewModel(squads);
+  if (!model.available) return null;
+  const squad =
+    model.squads.find((one) => one.selected) ?? model.squads.find((one) => one.slot === props.slot);
+  if (!squad) return null;
+  const select = () => {
+    if (!squad.selected) onArm();
+    controller.select(squad.selected ? null : squad.slot);
+  };
+  return <Squad squad={squad} onSelect={select} onDisband={() => controller.disband(squad.slot)} />;
 }
 
 /** What it does; hauling with what it took so far, in mg and of the HUD meter (M5-02g). */
@@ -99,8 +118,8 @@ function Squad(props: { squad: SquadCard; onSelect: () => void; onDisband: () =>
   const name = nameOf(squad.slot);
   const doing = doingText(squad);
   return (
-    <EventStrip
-      summary={`${name} · ${doing}`}
+    <PanelCard
+      title={name}
       colour={COLOURS[squad.slot] ?? 'squad1'}
       testId={`squad-${squad.slot}`}
       data={{
@@ -110,6 +129,7 @@ function Squad(props: { squad: SquadCard; onSelect: () => void; onDisband: () =>
         'data-doing': squad.doing,
       }}
     >
+      <p className={styles.line}>{doing}</p>
       <p className={styles.line}>
         {t('squads.size', {
           count: formatInteger(squad.ants),
@@ -131,10 +151,10 @@ function Squad(props: { squad: SquadCard; onSelect: () => void; onDisband: () =>
       {squad.selected && squad.doing !== 'fighting' && (
         <p className={styles.order}>{t('squads.selected')}</p>
       )}
-      <div className={styles.actions}>
+      <PanelActions>
         <button
           type="button"
-          className={styles.plain}
+          className={styles.send}
           aria-pressed={squad.selected}
           title={squad.selected ? t('squads.letGo') : t('squads.select', { name })}
           data-testid={`squad-select-${squad.slot}`}
@@ -151,8 +171,8 @@ function Squad(props: { squad: SquadCard; onSelect: () => void; onDisband: () =>
         >
           {t('squads.disband')}
         </button>
-      </div>
-    </EventStrip>
+      </PanelActions>
+    </PanelCard>
   );
 }
 

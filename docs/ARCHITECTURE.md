@@ -66,6 +66,7 @@ Külső csomagok:
 | `three` | csak a `view3d`-ben, és ott is csak a `view3d/gfx/three.ts` kapun át (az addonok, pl. a `GLTFLoader`, a `view3d/gfx` más fájljaiban) |
 | `react`, `react-dom`, `zustand` | `ui`, `app` |
 | `idb` | `infrastructure` |
+| `@fontsource/alegreya`, `@fontsource/alegreya-sans` | `ui` (a konzol betűi helyi fájlból, ADR-0105) |
 | `@gltf-transform/*`, `meshoptimizer` | csak a `tools/` alatt (asset-build); a `src` alatt sehol |
 | `fake-indexeddb` | csak a `tests/` alatt (az IndexedDB a Node-ban); a `src` alatt sehol |
 | Node beépített modulok (`node:*`) | sehol a `src` alatt |
@@ -235,25 +236,27 @@ hangyavilag/
       picking/              pickInstance (a rajzolt példányok vetítése, a mutatóhoz legközelebbi), SelectionHighlight,
                             GroundPicker (képernyőpont → kerti talajpont, M1-08)
     ui/
-      components/           Button, Meter, Card, Stamp, Dialog, PostageStamp (M2-07), BottomSheet (alulról felnyíló lap,
-                            M2-07h, ADR-0047: a munkamegosztás és a terepnapló)
+      components/           Button, Meter, Card, Stamp, Dialog, PostageStamp (M2-07)
       components/stampArt/  a bélyegek rajzai SVG-komponensként (M2-07): artParts, broodArt, sizeArt, gardenArt, timeArt
-      screens/              ColonyHud, ViewSwitch, ColonyPanel (munkamegosztás és jelölések), UpgradesPanel, AntCard, AwaySummary, Journal, Settings,
+      screens/topbar/       TopBar, TopWeather (a felső sáv: kolónia, lapok, időjárás, idő, eszközök; ADR-0105)
+      screens/console/      Console, MoundBar (a hangyaboly gombjai), StoresPanel, WorkPanel, SelectionPanel (rétegek:
+                            utasítás, kattintott dolog, a hangyabolyon választott, kolónia-összefoglaló), ColonySummary,
+                            CommandGrid, Commands (a 3×3-as parancsrács), PanelCard, GameConsole (összeszerelés; ADR-0105)
+      screens/              AlarmBanner, MissionsCard, ColonyPanel (a munka részletei és a jelölések), AntCard, AwaySummary, Journal, Settings,
                             NewGameDialog (M2-03), AntLifeStory (életrajz az adatlapon), DepartureNotices
                             (csendes sorok a kolónia kártyája alatt), StartNotice (betöltés, másik fül)
       screens/saves/        SavesPage, RestorePage, SaveCopyList, SaveFileSection, ConfirmTwice, SavesStatus
                             (a beállítások sora), SaveFallbackNotice, saveFiles (letöltés, fájlnév; M2-04)
-      screens/upgrades/     UpgradesSheet (a harmadik alsó lap, M2-08)
-      screens/actions/      ActionsSheet (a negyedik alsó lap: veszély, őrség és utak, osztagok), useActionModels
-                            (a billentyűk csukott lapnál is), EventColumn és EventStrip (a jobb felső sarok:
-                            a kiválasztott lap, alatta az események egysoros, kinyitható csíkként; ADR-0082)
-      screens/journal/      FieldJournal (a terepnapló lapokkal), JournalButton (a könyv a HUD-on), StampsTab,
+      screens/upgrades/     UpgradesPage (egész oldal a felső sáv alatt; M2-08, ADR-0105)
+      screens/actions/      useActionModels (a parancsok billentyűi), EventColumn és EventStrip (a jobb felső sarok:
+                            a hírek és az események egysoros, kinyitható csíkként; ADR-0082, ADR-0105)
+      screens/journal/      FieldJournal (a terepnapló lapokkal), JournalButton (a könyv a felső sávon), StampsTab,
                             AwayTab („Amíg távol voltál”; M2-07), ColonyClosingPage (lezáró oldal),
                             absenceSentences, absenceNumbers (M2-06)
       hooks/                useViewModel (a prezenterek bekötése), useEscape, useKey (M2-07: J)
       stores/               zustand vanilla store-ok a felület saját állapotához, ha lesz ilyen (ADR-0010)
       i18n/                 hu.ts, t()
-      styles/               tokens.css, paper.css
+      styles/               tokens.css, paper.css, fonts.ts (Alegreya helyben; ADR-0105)
     content/
       species/              lasiusNiger.ts (napi táplálék kasztonként, forrásokkal; ADR-0022)
       soil/                 soilMaterials.ts: levegő, humusz, vályog, homok, agyag, kő (ásható, laza, áthidalás); a színük a nézet palettájában

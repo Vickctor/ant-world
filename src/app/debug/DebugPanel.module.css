@@ -1,9 +1,14 @@
+/*
+ * At the left between the top bar and the mound's buttons (ADR-0105), over the missions; the
+ * news, the settings and the pages stay clear on the right and over it.
+ */
 .panel {
   position: absolute;
-  right: var(--space-4);
-  bottom: var(--space-4);
+  top: calc(var(--top-bar-h) + var(--space-3));
+  left: var(--space-4);
+  z-index: 3;
   width: 22rem;
-  max-height: calc(100% - 2 * var(--space-4));
+  max-height: calc(100% - var(--top-bar-h) - var(--console-h) - 90px);
   overflow-y: auto;
   padding: var(--space-3) var(--space-4);
   background: var(--paper);

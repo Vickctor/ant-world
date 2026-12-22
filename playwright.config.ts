@@ -33,7 +33,13 @@ export default defineConfig({
     trace: 'retain-on-failure',
     storageState: LOW_QUALITY,
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  // The console covers the bottom 246 px (ADR-0105): the game is laid out for 1366 px and up.
+  projects: [
+    {
+      name: 'chromium',
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } },
+    },
+  ],
   webServer: {
     command: `pnpm build && pnpm preview --port ${PORT} --strictPort`,
     url: `http://localhost:${PORT}`,

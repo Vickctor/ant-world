@@ -8,6 +8,12 @@ importers:
 
   .:
     dependencies:
+      '@fontsource/alegreya':
+        specifier: 5.3.1
+        version: 5.3.1
+      '@fontsource/alegreya-sans':
+        specifier: 5.3.1
+        version: 5.3.1
       idb:
         specifier: 8.0.4
         version: 8.0.4
@@ -146,6 +152,12 @@ packages:
 
   '@emnapi/runtime@1.11.3':
     resolution: {integrity: sha512-Xz4Tpyki7XyrpbUK1jR1AhdAdaXyhhY4lZ3neLodmhpuWfy2PAQN5B46sAiU4liOXGLkHypn/qU+jvfWSCYYLA==}
+
+  '@fontsource/alegreya-sans@5.3.1':
+    resolution: {integrity: sha512-EH/iPckWBdlqaMAmm3nnr8JSa/7uFQ+3SzEpSM9ATPz7tHI06Ik4NPkYS/U3c7SpS3GAU3LBR6i4qADLPnChKg==}
+
+  '@fontsource/alegreya@5.3.1':
+    resolution: {integrity: sha512-KT3tcvvMKftMdxqDAwjb8j6Xy/ww/yvmbcfxKMIDeGzbG0vF4Ago7vzpIj6b8IgVWU9emOHlIowC23ZEgYRHdA==}
 
   '@gltf-transform/core@4.5.1':
     resolution: {integrity: sha512-OWgBYssKHKoXMIrMb2N20jXqWRnMP9HdtcTFQBEAJtz4P+OOxx5fozl5eAeK7nktIs5uDE/lu4NbkE5VCZaR9g==}
@@ -1156,6 +1168,10 @@ snapshots:
     dependencies:
       tslib: 2.9.1
     optional: true
+
+  '@fontsource/alegreya-sans@5.3.1': {}
+
+  '@fontsource/alegreya@5.3.1': {}
 
   '@gltf-transform/core@4.5.1':
     dependencies:

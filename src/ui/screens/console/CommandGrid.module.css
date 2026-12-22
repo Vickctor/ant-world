@@ -1,0 +1,129 @@
+/* The commands, three by three (ADR-0105). */
+.grid {
+  position: relative;
+  display: grid;
+  flex: 0 1 300px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  min-width: 0;
+  max-width: 380px;
+  padding: 9px;
+  background: var(--bark);
+  border-radius: 34px 30px 36px 32px;
+  box-shadow: var(--panel-inset);
+}
+
+.button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 2px 4px;
+  color: var(--cream);
+  background: var(--bark-button);
+  border: 0;
+  border-radius: 22px 18px 21px 17px;
+  box-shadow:
+    inset 0 2px 0 rgb(255 224 180 / 0.18),
+    0 2px 3px rgb(0 0 0 / 0.4);
+  cursor: pointer;
+}
+
+.button[aria-pressed="true"] {
+  color: var(--ink);
+  background: var(--paper);
+}
+
+.button[data-tone="danger"] {
+  color: #fff;
+  background: var(--danger-deep);
+}
+
+.button[data-tone="hot"] {
+  color: #fff;
+  background: var(--danger-hot);
+}
+
+.button[data-tone][aria-pressed="true"] {
+  color: #fff;
+  background: var(--done-green);
+}
+
+.button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.button:focus-visible {
+  outline: 3px solid #9fd0f2;
+  outline-offset: 2px;
+}
+
+.label {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 14px;
+  text-align: center;
+}
+
+.key {
+  position: absolute;
+  top: 5px;
+  right: 9px;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 16px;
+}
+
+/* The self-closing switch, a small tab under „Bejárat lezárása”. */
+.auto {
+  position: absolute;
+  bottom: -2px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--cream);
+  background: var(--bark);
+  border-radius: 8px 8px 0 0;
+  transform: translate(-50%, 50%);
+  cursor: pointer;
+}
+
+.auto input {
+  margin: 0;
+  accent-color: var(--done-green);
+}
+
+/* A narrow window: the commands keep their icon and key (the owner's choice). */
+@media (max-width: 1365px) {
+  .label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .button svg {
+    width: 28px;
+    height: 28px;
+  }
+}
+
+.button:hover:not(:disabled) {
+  background: #6d4e35;
+}
+
+@media (max-width: 1500px) {
+  .grid {
+    flex-basis: 262px;
+  }
+}

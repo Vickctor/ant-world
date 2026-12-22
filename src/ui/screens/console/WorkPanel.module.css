@@ -1,0 +1,132 @@
+/* The work split (ADR-0105): a row for each work, − and + on either side of the count. */
+.panel {
+  flex: none;
+  width: 222px;
+  padding: 11px 14px 8px;
+  color: var(--cream);
+  background: var(--bark);
+  border-radius: 40px 30px 32px 42px / 32px 38px 30px 36px;
+  box-shadow: var(--panel-inset);
+}
+
+.head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 0 6px 2px;
+}
+
+.title {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 0;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 22px;
+  color: var(--cream);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.title[data-marked] {
+  color: #ff8a6a;
+}
+
+.more {
+  color: var(--cream-soft);
+}
+
+.free {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--gold);
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  height: 26px;
+  font-size: 15px;
+}
+
+.name {
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.step {
+  width: 28px;
+  height: 24px;
+  padding: 0;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 22px;
+  color: var(--cream);
+  background: var(--bark-button);
+  border: 0;
+  border-radius: 9px;
+  cursor: pointer;
+}
+
+.step:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.step:focus-visible {
+  outline: 2px solid #9fd0f2;
+}
+
+.count {
+  width: 34px;
+  font-size: 17px;
+  font-weight: 800;
+  text-align: center;
+}
+
+input.count {
+  padding: 0;
+  font: inherit;
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--cream);
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+}
+
+input.count:focus {
+  background: var(--bark-mid);
+  outline: 2px solid #9fd0f2;
+}
+
+.slider {
+  width: 70px;
+  accent-color: var(--gold);
+}
+
+.title:hover .more,
+.title[aria-expanded="true"] .more {
+  color: var(--gold);
+}
+
+.step:hover:not(:disabled) {
+  background: #6d4e35;
+}
+
+/* A narrower window (ADR-0105): room for the selection panel. */
+@media (max-width: 1500px) {
+  .panel {
+    width: 204px;
+  }
+}

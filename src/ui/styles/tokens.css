@@ -39,3 +39,34 @@
   --radius-card: 0.375rem;
   --shadow-card: 0 1px 0 rgb(255 255 255 / 0.5) inset, 0 6px 18px rgb(30 20 10 / 0.35);
 }
+
+/*
+ * The colony console (ADR-0105): dark bark panels set in soil, cream type, a carved frame
+ * round the paper ones. Alegreya for headings, Alegreya Sans for everything else (M11-03 may
+ * still change the typeface).
+ */
+:root {
+  --bark: #2a1b12;
+  --bark-raised: #3a2719;
+  --bark-mid: #4a3423;
+  --bark-button: #5b412c;
+  --bark-track: #56402d;
+  --bark-frame: #7a5535;
+  --cream: #f6eedb;
+  --cream-soft: #dccdae;
+  --gauge-ok: #b5d18a;
+  --gauge-low: #ffb547;
+  --gold: #ffc56b;
+  --danger: #a33b2b;
+  --danger-deep: #7e3021;
+  --danger-hot: #c0361f;
+  --done-green: #4a6634;
+  --paper-ink-soft: #54483a;
+  --paper-line: #9a8558;
+  --font-heading: Alegreya, "Iowan Old Style", Palatino, serif;
+  --font-ui: "Alegreya Sans", "Gill Sans", "Segoe UI", sans-serif;
+  --top-bar-h: 56px;
+  --console-h: 246px;
+  --panel-inset: inset 0 10px 16px rgb(0 0 0 / 0.55), 0 2px 0 rgb(255 214 160 / 0.16);
+  --paper-frame: inset 0 0 0 4px var(--bark-frame), 0 6px 16px rgb(20 12 6 / 0.4);
+}
