@@ -1288,7 +1288,7 @@ Célértékek közepes minőségen, integrált grafikás laptopon, kb. 1080p fel
 | Rajzolási hívás | ≤ 60–80, nézetenként: felszínen terep kb. 4, fű 2–4, növények és kövek kb. 10, háttér 2–3, csapadék 1; szeletben talaj kb. 20; mindkettőben hangyák 1–2, fiókák és tárgyak 3–5 |
 | Háromszög | ≤ 300 ezer (300 hangya × kb. 350, közeli részletes szint a legközelebbi kb. 30-nak; szelet ≤ 70 ezer; terep, fű és növények ≤ 120 ezer) |
 | NPC-tick | átlag ≤ 2 ms, p99 ≤ 4 ms 300 hangyánál; gazdaság ≤ 0,3 ms |
-| Távollét | 72 óra kiszámítása ≤ 150 ms (M2-05: 300 dolgozóval kb. 60 ms; `tests/scenario/catchUpPerf.test.ts`) |
+| Távollét | 72 óra kiszámítása ≤ 150 ms (M2-05: 300 dolgozóval kb. 60 ms; `tests/scenario/catchUpPerf.test.ts`; a többi teszt után, egyedül fut, a CI-ban 600 ms-os kerettel) |
 | Hálózás | ≤ 1,5 ms / chunk a workerben; képkockánként legfeljebb 2 chunk feltöltése |
 | Felbontás | DPR-plafon fokozatonként 1,0 / 1,25 / 1,5; dinamikus felbontás 0,7–1,0 a képkockaidő mozgóátlaga alapján |
 | Memória | heap < 120 MB; a tick és a képkocka útvonalán nincs allokáció (előre lefoglalt pufferek, objektumkészletek) |
