@@ -32,7 +32,8 @@ Mérés (2026-12-22): a teljes `GameContainer` egyetlen fájlba csomagolva, néz
 - **Az Unreal nem dönt játékszabályról.** Blueprintben csak megjelenés van.
 - **Lépték:** 1 mm a modellben 10 cm az Unrealben (100×). Egy 4 mm-es hangya így 40 cm, a 20 m-es erdő 2 km; az árnyékok, a Lumen és a kamera ebben a tartományban működnek jól.
 - **Motorverzió:** az 5.8 utolsó javítása, rögzítve. Az 5.9 csak 2026-12-10-én jelent meg; váltani külön lépésben, méréssel lehet.
-- **Grafikai alap:** csak olyan funkció lehet nélkülözhetetlen, aminek van kikapcsolt változata is. A Nanite Foliage, a hardveres sugárkövetés és a MegaLights a célgépen kísérleti lehet, ezért ráadás.
+- **Célgép:** átlagos játékos PC (RTX 3060 vagy laptopos RTX 4060 osztály, 1080p, 60 képkocka/s), Windows elsőként; a tulajdonos döntése. Minimum- és erősebb szint: [UNREAL.md](../UNREAL.md).
+- **Grafikai alap:** csak olyan funkció lehet nélkülözhetetlen, aminek van kikapcsolt változata is. A Nanite Foliage, a hardveres sugárkövetés és a MegaLights ráadás; az átlagos szint fénye a Lumen Lite.
 - **Repó:** az Unreal-projekt saját forrása (C++, konfiguráció) az `unreal/` mappába kerül. A Fabról (Megascans) származó nyers assetek nem kerülhetnek a publikus repóba; privát tárolót kapnak.
 - **A webes változat** referenciaként működőképes marad, de új látványfejlesztést nem kap. A modell új lépései (például a nászrepülés) mindkét nézetet szolgálják.
 
@@ -41,7 +42,7 @@ A részletes terv és a kapuk: [UNREAL.md](../UNREAL.md). A folytatás feltétel
 ## Következmények
 
 - Megmarad a 98 kész lépés játékmenete, a tesztek, az egyensúly, a mentésformátum és a determinizmus.
-- A szimuláció itt, a felhőben is fejleszthető és tesztelhető. Az Unreal-lépésekhez a tulajdonos gépe kell, mert a szerkesztő és a GPU ott van; a CI az Unreal-buildet kezdetben nem futtatja.
+- A szimuláció itt, a felhőben is fejleszthető és tesztelhető. Az Unreal-lépésekhez a tulajdonos gépe és a méréshez egy átlagos Windows PC kell, mert a szerkesztő és a GPU ott van; a CI az Unreal-buildet kezdetben nem futtatja.
 - Két nyelv lesz a projektben (TypeScript és C++), és egy külső bővítménytől függünk. Ezt az `ISimHost` korlátozza.
 - A felület (kb. 14 ezer sor React) kirajzoló része újraíródik.
 - A low-poly modellek nem vihetők tovább végleges assetként: a hangya részletes modellje 1436 háromszög. A csontváz, a klipek és a méretek kiindulásnak jók.

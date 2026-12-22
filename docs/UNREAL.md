@@ -47,26 +47,36 @@ A mérce egy természetfilm makrofelvétele: alacsony fény, sekély élességm�
 
 A „nem laggol” mérhető feltétel, nem ígéret:
 
-- **60 képkocka/s** a célgépen közepes minőségen, a képkockák 99%-a 20 ms alatt; 100 ms-nál hosszabb akadás játék közben nincs.
+- **60 képkocka/s** az átlagos célgépen (lásd lent), a képkockák 99%-a 20 ms alatt; 100 ms-nál hosszabb akadás játék közben nincs.
 - 300 hangya a kötelező, 500 a cél.
 - A mag saját szálon fut; ha késik, a kép az utolsó két pillanatkép között simán megy tovább.
 - Az árnyalók előre elkészülnek, az erdő darabokban, előre töltődik.
 - Belső felbontás skálázással (TSR), négy minőségi fokozattal.
 - Minden Unreal-lépés PR-jében ott a mérés ugyanarról a kameraútról.
 
-### Gépigény
+### Célgépek
 
-Az Epic Mac-követelményei keresési kivonatok alapján (a lapot innen nem lehetett megnyitni, ezért az U1-01 ellenőrzi):
+A tulajdonos döntése (2026-12-22): a játék átlagos vagy kicsit erősebb gépeken fusson jól, nem a fejlesztő gépére készül. Az első platform a Windows; a Mac utána jön.
 
-| Apple-chip | Mit kapunk |
-| --- | --- |
-| M1 | Szoftveres Lumen; Nanite és virtuális árnyék nélkül. Ehhez a látványhoz kevés |
-| M2 vagy újabb | Nanite és virtuális árnyék béta állapotban, hardveres sugárkövetés kísérletiként |
-| M3 vagy újabb, 32 GB memória | Az ajánlott fejlesztőgép |
+| Szint | Példa | Cél |
+| --- | --- | --- |
+| Minimum | GTX 1650 osztály, 4 GB videomemória, 16 GB memória | 1080p, alacsony minőség, felskálázva, legalább 30 képkocka/s |
+| **Átlagos: erre tervezünk** | RTX 3060 vagy laptopos RTX 4060, 6–8 GB videomemória, 16 GB memória | 1080p, közepes–magas minőség, felskálázva, **60 képkocka/s** |
+| Kicsit erősebb | RTX 5070 osztály | 1440p, legmagasabb minőség, 60 képkocka/s |
 
-Az 5.8-hoz az Xcode 26.0 a minimum, a 26.1.1 az ajánlott, a 26.4 nem használható. A legjobb minőséghez egy RTX-kártyás Windows gép a biztos választás.
+Az alap a 2026. novemberi Steam-felmérés, sajtóbeszámolók szerint: a négy leggyakoribb kártya az RTX 5070, az RTX 3060 és a két RTX 4060, a leggyakoribb memória a 16 GB, a leggyakoribb felbontás az 1080p. A szintek célszámai tervek, amíg az U2-04 meg nem méri őket. Integrált grafikára a webes változat marad.
 
-A mobil későbbi cél: külön látványprofil kell hozzá, mert az asztali beállítások nem vihetők át. A mag JIT nélküli mérése alapján nem kizárt.
+Ami ebből a látványra következik:
+
+- **Az átlagos szinten kell fotorealisztikusnak lennie**, a kapunál (U2-05) ezt a képet nézzük, nem a legmagasabbat.
+- **Fény:** átlagos szinten a Lumen könnyített módja (Lumen Lite), minimumon Lumen nélkül, egyszerűbb szórt fénnyel; a teljes Lumen csak az erősebb gépeké. A hardveres sugárkövetés sehol nem feltétel.
+- **Videomemória:** átlagos szinten legfeljebb 5 GB, minimumon 3 GB. Ezért kevés, sokszor újrahasznált anyag, legfeljebb 2K-s textúrák, 4K csak a közeli hangyán.
+- **Részletesség oda, ahova a kamera néz:** a fűszálak és a hangyaszőr távolabb leegyszerűsödik.
+- Minden látványelem az alacsony változatával együtt készül el, nem utólag butítjuk.
+
+### Fejlesztőgép
+
+A Windows-változatot Windows gépen kell lefordítani és mérni; Macről ez nem megoldható. Kell tehát egy átlagos szintű Windows PC, saját, kölcsönkért vagy bérelt. Macen a fejlesztés nagy része elvégezhető: az Epic követelményei szerint (keresési kivonat, az U1-01 ellenőrzi) M2-től van Nanite és virtuális árnyék, béta állapotban; az ajánlott gép M3, 32 GB memóriával. Az 5.8-hoz az Xcode 26.1.1 az ajánlott, a 26.4 nem használható.
 
 ## Lépések
 
@@ -82,7 +92,7 @@ Az eddigi munkamód marad: egy lépés, egy PR, átvétel. „Hol”: a felhőbe
 
 ### U1 – Az Unreal életre kel
 
-- [ ] **U1-01 Üres projekt és gépmérés** (G): a verziók rögzítése, a célgép tényleges képességei, üres jelenet mérése.
+- [ ] **U1-01 Üres projekt és gépmérés** (G): a verziók rögzítése, Windows-build az átlagos szintű gépen, üres jelenet mérése.
 - [ ] **U1-02 A mag az Unrealben** (G): `ISimHost`, saját szál, a hash egyezik a webes változattal.
 - [ ] **U1-03 Szürke doboz** (G): terep, fészekszelet és 300 mozgó hangya helykitöltő modellekkel, két kameranézet.
   Kész, ha: egy webes mentés betöltődik, és ugyanazt a kolóniát mutatja.
@@ -94,8 +104,8 @@ A tisztás és a fészek végleges minőségben, új játékmenet nélkül.
 - [ ] **U2-01 A hangya** (G): végleges dolgozó és járás. Ez a legnagyobb kockázat, ezért jön először.
 - [ ] **U2-02 A fészek** (G): földanyag, kamrák fénye, királynő, fiókák.
 - [ ] **U2-03 A tisztás** (G): szkennelt talaj, növényzet, napszak, eső.
-- [ ] **U2-04 Tömeg** (G): 300–500 hangya részletességi szintekkel, a teljesítménycél teljesítése.
-- [ ] **U2-05 Kapu:** a tulajdonos megnézi mozgásban és mérve. **Ha a látvány vagy a sebesség nem jó, itt állunk meg**, és a webes játék közben nem sérült.
+- [ ] **U2-04 Tömeg** (G): 300–500 hangya részletességi szintekkel, mérés mindhárom célszinten.
+- [ ] **U2-05 Kapu:** a tulajdonos megnézi mozgásban és mérve, az átlagos szint beállításaival. **Ha a látvány vagy a sebesség nem jó, itt állunk meg**, és a webes játék közben nem sérült.
 
 ### U3 – Játszható újra
 
@@ -132,7 +142,8 @@ A [MILESTONES.md](MILESTONES.md) hátralévő játékmeneti lépései (katonák,
 | Kockázat | Védekezés |
 | --- | --- |
 | A hangya nem lesz elég élethű | Az U2-01 az első látványlépés; ha a szkriptelt modell kevés, vásárolt vagy megrendelt modell |
-| A célgép gyenge | U1-01 mérés, mielőtt assetre idő vagy pénz megy |
+| Átlagos gépen lassú vagy nem elég szép | Lumen Lite és memóriakeret az elejétől, mérés minden lépésnél, kapu az U2-05-ben |
+| Nincs átlagos szintű Windows gép a méréshez | Kölcsönkért vagy bérelt gép az U1-01-től; mérés nélkül nem mondjuk késznek a teljesítményt |
 | A PuerTS nem fut a rögzített motorral vagy Apple-chipen | `ISimHost`; tartalék a saját V8-beágyazás. Az Apple-chipes támogatást még nem igazoltuk |
 | Licenc: szkennelt assetek publikus repóban | Privát asset-tároló; publikus csak a saját kód. A Fab és az Unreal feltételeit kiadás előtt a hivatalos szövegben ellenőrizzük |
 | Nagy bináris fájlok a Gitben | Külön tároló Git LFS-sel |
@@ -140,6 +151,6 @@ A [MILESTONES.md](MILESTONES.md) hátralévő játékmeneti lépései (katonák,
 
 ## Amit a tulajdonos dönt el
 
-1. Milyen gép a célgép (chip, memória, szabad hely)? Az Unreal és a build együtt kb. 150–200 GB-ot kérhet (becslés).
+1. Milyen gépen készüljön az Unreal-változat, és van-e elérhető átlagos Windows PC? Az Unreal és a build együtt kb. 150–200 GB-ot kérhet (becslés).
 2. Lehet-e pénzt költeni egy hangyamodellre, ha a saját nem elég élethű?
 3. Marad-e nyilvánosan játszható a webes változat?
