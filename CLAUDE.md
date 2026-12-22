@@ -13,7 +13,7 @@ Olvasd el munka előtt:
 
 ## Munkamód
 
-- Egyszerre egy lépés a `docs/MILESTONES.md`-ből (az MR lépések a `docs/REALISM.md`-ben), saját ágon: `m<mérföldkő>-<sorszám>-<rövid-név>` (pl. `m1-04-needs`).
+- Egyszerre egy lépés a `docs/MILESTONES.md`-ből (az MR lépések a `docs/REALISM.md`-ben; ezek ágai és PR-jei a gyűjtőágra mennek, nem a `main`-re), saját ágon: `m<mérföldkő>-<sorszám>-<rövid-név>` (pl. `m1-04-needs`).
 - A lépés végén PR a `.github/pull_request_template.md` szerint. Nem merge-elsz; a következő lépést csak a tulajdonos átvétele után kezded.
 - Ha egy lépés túl nagynak bizonyul, bontsd ketté, és frissítsd a `MILESTONES.md`-t.
 - Döntés vagy irányváltás esetén ADR a `docs/adr` mappába (sablon: `0000-sablon.md`), és a doksik frissítése ugyanabban a PR-ben.

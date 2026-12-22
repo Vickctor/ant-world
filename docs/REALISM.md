@@ -2,15 +2,26 @@
 
 2026-12-22 · elfogadva ([ADR-0112](adr/0112-realisztikus-latvany-a-pwa-ban-mintajelenettel.md)) · a lépések jele: **MR**
 
-A cél: az egész játék úgy nézzen ki, mint a `/?sample=realistic` mintajelenet, akadás nélkül, three.js-szel, végig játszható állapotban. Közben kitakarítjuk azt, ami feleslegessé válik.
+A cél: az egész játék úgy nézzen ki, mint a `/?sample=realistic` mintajelenet, akadás nélkül, three.js-szel, egyszerre élesítve. Közben kitakarítjuk azt, ami feleslegessé válik.
 
 Játékszabály nem változik. A `domain`, az `application` és a mentés érintetlen marad; ha egy lépéshez mégis hozzá kellene nyúlni, az külön döntés.
 
 ## Új munkamenet indítása
 
 1. Olvasd el a `CLAUDE.md`-t, ezt a fájlt és az ADR-0112-t.
-2. A minta és ez a terv a `claude/trusting-hawking-mmdh3l` ágon készült. Ha még nincs a `main`-ben, arról az ágról indulj.
-3. Az első nem kipipált lépést csináld meg, saját ágon, PR-rel, és várd meg az átvételt.
+2. Válts a **gyűjtőágra**: `claude/trusting-hawking-mmdh3l`. A minta, ez a terv és minden MR lépés itt gyűlik, a `main`-ben nincs benne.
+3. Az első nem kipipált lépést csináld meg saját ágon, amely a gyűjtőágból indul. A PR célja is a gyűjtőág, nem a `main`. Várd meg az átvételt.
+
+## Élesítés: egyszerre, a végén
+
+A tulajdonos döntése (2026-12-22): a játékosok nem láthatnak vegyes, félig régi, félig új kinézetet.
+
+- A nyilvános játék a `main`-ből készül ([ADR-0058](adr/0058-kozzetetel-github-pagesen.md)). Az MR-06 átvételéig a `main` a mostani látvánnyal fut tovább.
+- A gyűjtőág egyetlen PR-rel kerül a `main`-be, amikor mind a hat lépés kész, a végső mérés jó, és a tulajdonos a teljes játékot átvette. **Előbb semmilyen rész nem mehet be.**
+- Ha közben sürgős javítás megy a `main`-be, azt minden lépés elején be kell olvasztani a gyűjtőágba. Új játékelem ez idő alatt lehetőleg ne készüljön a `main`-en, mert annak a látványát kétszer kellene megcsinálni.
+- A lépések közben a gyűjtőágon a kép vegyes lehet; ezt csak a tulajdonos látja, átvételkor.
+- Az élesítés előtt egy régi mentés betöltését is ki kell próbálni az új látvánnyal.
+- Az MR-01 ellenőrzi, hogy a CI és a füstteszt a gyűjtőágra nyitott PR-eken is lefut-e.
 
 ## Honnan indulunk
 
@@ -32,7 +43,7 @@ A mintából **nem** vihető át változtatás nélkül:
 
 ## Alapelvek
 
-1. **Minden lépés után játszható és egységes.** Amit egy lépés kivált, azt ugyanaz a lépés törli is. Nincs „régi/új látvány” kapcsoló.
+1. **Minden lépés után játszható a gyűjtőág.** Amit egy lépés kivált, azt ugyanaz a lépés törli is. Nincs „régi/új látvány” kapcsoló.
 2. **Az olvashatóság előbbre való, mint a szépség.** A hangyák, a jelölések, az utak és a kamrák éjjel, esőben és távolról is látszanak. A járatok falának fényessége legalább 0,30, a hangyáké legfeljebb 0,08 marad. Ezt az ASSETS.md írja elő, de ma még egy teszt sem őrzi: az MR-01 pótolja.
 3. **A mélységélesség csak közelről működik.** Irányítás közben, áttekintő nézetben semmi nem életlen.
 4. **Mérés minden lépésben,** valódi GPU-n (`pnpm test:perf`). Ha a felhőben nincs GPU, a PR-be bekerül, hogy a tulajdonosnak kell mérnie.
@@ -107,6 +118,7 @@ Sorrend: először a mérés és a fény, mert minden anyag ezek alapján áll b
     - A naplóstílusú felület marad; az új 3D-hez a jelölések, a kijelölés és a kis képek (hangyaportré, minimap) igazodnak.
     - A `PerfGovernor` előrehozva az M11-ből: ha a gép lassú, előbb a felbontás, aztán a minőségi szint csökken.
     - Végső mérés mindkét háttérrel, Safari és Firefox próba, a maradék régi látvány törlése, a minta törlése.
+    - Teljes átvétel, utána az élesítő PR a `main`-be.
 
 Utána folytatódik a [MILESTONES.md](MILESTONES.md) sorrendje, az M8-01b (katonák) lépéssel.
 
@@ -131,7 +143,7 @@ A 2026-12-22-i felmérés alapján. Törlés előtt minden tételnél újra elle
 | A közepes szint nem fér a keretbe átlagos gépen | Az MR-01 után derül ki, mielőtt a nagy munka elkezdődik. Sorrendben ezek esnek vissza: felbontás, repedésárnyék, fűsűrűség, árnyék |
 | A részletes anyagok távolról vibrálnak | Mipmap, anizotrópia, távolabb egyszerűbb vetítés és gyengébb normáltérkép |
 | Éjjel és esőben nem látszik a fekete hangya | Peremfény, a mostani fényminimumok, olvashatósági teszt |
-| Félkész átmenet: szkennelt talajon low-poly bokrok | A sorrend a legnagyobb felületekkel kezd; egy-egy lépés között vállaljuk az eltérést |
+| Félkész átmenet: szkennelt talajon low-poly bokrok | A sorrend a legnagyobb felületekkel kezd; ez csak a gyűjtőágon látszik, a játékosok a kész egészet kapják meg |
 | A felhős munkamenetben nincs GPU | A kép ellenőrizhető (szoftveres WebGL 2 és WebGPU), a sebesség nem; azt a tulajdonos méri |
 
 ## Gyakorlati tudnivalók a felhős munkamenethez

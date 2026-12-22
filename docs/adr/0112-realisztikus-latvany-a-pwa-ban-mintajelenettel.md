@@ -22,6 +22,7 @@ Kérdés volt, hogy a böngészős 3D elég szép tud-e lenni. Ezt leírásból 
 
 ## Következmények
 
+- Az új látvány gyűjtőágon készül, és egyszerre élesedik: a játékosok átmenetileg sem látnak kevert kinézetet.
 - A sebességet valódi GPU-n még nem mértük: a fejlesztés felhőgépen, szoftveres rajzolással folyt. Átlagos gépen, a képernyő alján látható képkockaszámmal kell megnézni.
 - Az átálláshoz még kell: az élő modell voxeltalaja ezzel az anyaggal, 300–500 hangya, évszakok, időjárás, a kellékek és az ellenfelek új modelljei. Ezek lépései a [REALISM.md](../REALISM.md)-ben vannak.
 - A séta végén a hangyák az út elejére ugranak vissza; a mintában ez elfogadott.
