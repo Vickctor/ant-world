@@ -130,9 +130,7 @@ export class SampleSession implements ViewModelSource<SampleViewModel> {
     scene.update(this.#timeS);
     // A macro lens: the nearer the camera, the thinner the sharp layer.
     const distance = this.cameraRig.distance;
-    post.focus.value = distance;
-    post.range.value = 6 + distance * 0.62;
-    post.blur.value = distance < 60 ? 2.6 : 1.5;
+    post.look(distance, distance < 60 ? 2.6 : 1.5);
     for (let i = 0; i < this.options.repeat; i++) {
       if (i > 0) nextDrawing(renderer);
       post.render(renderer, scene.root.scene, scene.root.camera);

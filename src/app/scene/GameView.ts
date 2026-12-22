@@ -49,8 +49,10 @@ import { FoePointer } from './FoePointer';
 import { GamePicture } from './GamePicture';
 import { GameScene, type PreySources } from './GameScene';
 import { type GroundCardControllers, GroundCards } from './GroundCards';
+import { isOrdering } from './isOrdering';
 import { PostPointer } from './PostPointer';
 import { SquadPointer } from './SquadPointer';
+import { type SkyInTime, skyInTime } from './skyInTime';
 import { TrailPointer } from './TrailPointer';
 
 /** The cursor over the scene: a hand over an ant, a crosshair to place a mark. */
@@ -193,16 +195,21 @@ export class GameView {
     return this.#factory.create({
       canvas,
       backend: this.#input.backend,
-      antialias: RENDER_QUALITY[this.#input.quality].antialias,
+      // The film look smooths the edges itself; the low tier does without.
+      antialias: false,
       trackTimestamp: false,
     });
+  }
+
+  loadSky(): Promise<SkyInTime> {
+    return skyInTime(import.meta.env.BASE_URL);
   }
 
   loadManifest(): Promise<RuntimeManifest> {
     return this.#assets.manifest();
   }
 
-  attach(renderer: WebGPURenderer, manifest: RuntimeManifest): GameScene {
+  attach(renderer: WebGPURenderer, manifest: RuntimeManifest, light: SkyInTime): GameScene {
     this.#factory.configure(renderer);
     const quality = RENDER_QUALITY[this.#input.quality];
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, quality.maxPixelRatio));
@@ -235,9 +242,11 @@ export class GameView {
       },
       quality,
       this.#input.prey,
+      light.sky,
     );
     this.#scene = scene;
-    this.picture.attach(renderer, scene);
+    this.picture.attach(renderer, scene, quality);
+    void light.late.then((sky) => sky && this.#scene?.showSky(sky));
     // A tool put away (placed, or cancelled in the panel) takes its preview with it.
     const { directives, squads, guards, dig } = this.#input;
     this.#stops = [
@@ -367,6 +376,7 @@ export class GameView {
     this.#soil.update();
     this.#foePointer.frame(dt);
     scene.update(dt, this.#input.antBlend());
+    this.picture.focus(dt, isOrdering(this.#input));
     this.picture.draw();
   };
 
