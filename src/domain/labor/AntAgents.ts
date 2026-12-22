@@ -2,7 +2,13 @@ import { type Ant, CASTES, type Caste } from '../colony/Ant';
 import { BROOD_STAGES } from '../colony/Brood';
 import type { Colony } from '../colony/Colony';
 import type { Hashable, StateHasher } from '../core/StateHasher';
-import { FOOD_KINDS, type FoodKind, isFoodKind } from '../world/FoodItem';
+import {
+  FOOD_KINDS,
+  type FoodKind,
+  isFoodKind,
+  isMaterialKind,
+  type MaterialKind,
+} from '../world/FoodItem';
 
 import { TASK_TEND } from './AntTask';
 
@@ -176,6 +182,12 @@ export function carriedKind(code: number): CarryKind | null {
 export function carriedFood(code: number): FoodKind | null {
   const kind = carriedKind(code);
   return kind !== null && isFoodKind(kind) ? kind : null;
+}
+
+/** The rare material an ant carries home for its squad (M5-05a), or null. */
+export function carriedMaterial(code: number): MaterialKind | null {
+  const kind = carriedFood(code);
+  return kind !== null && isMaterialKind(kind) ? kind : null;
 }
 
 /** The carry byte of a young ant at `stage` (STAGE_*). */

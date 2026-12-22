@@ -1,4 +1,4 @@
-import { wasteFouling } from '../projects/upgradeEffects';
+import { resinFouling, wasteFouling } from '../projects/upgradeEffects';
 import type { SpeciesProfile } from '../species/SpeciesProfile';
 import type { Colony } from './Colony';
 import type { Resource } from './Stores';
@@ -91,7 +91,11 @@ export class NeedsEvaluator {
     const dirtyMg = this.#scale.cleanliness.dirtyMgPerAnt * colony.population.agents.length;
     if (!(dirtyMg > 0)) return 100;
     // Kept in a chamber of its own, the waste fouls the nest less (M5-04, the waste chamber).
-    const foulMg = colony.waste.nestMg * wasteFouling(colony.projects) + colony.corpses.nestMg;
+    // Resin in the treasury keeps the nest cleaner too (M5-05a).
+    const fouling =
+      wasteFouling(colony.projects) *
+      resinFouling(colony.projects, colony.treasury.amount('resin'));
+    const foulMg = colony.waste.nestMg * fouling + colony.corpses.nestMg;
     return Math.max(0, Math.min(100, (1 - foulMg / dirtyMg) * 100));
   }
 

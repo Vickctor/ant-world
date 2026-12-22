@@ -7,6 +7,7 @@ import type { BandBalance, ExploredBand } from './ExploredBand';
 import { FOOD_KINDS, FoodItem, type FoodKind } from './FoodItem';
 import type { ForestRegions } from './ForestRegions';
 import { type FruitBalance, FruitBearers } from './FruitBearers';
+import { DRY_SLOT, FOOD_IDS_PER_SLOT, SLOT_IDS, type SlotWeather } from './foodSlots';
 import type { GardenGround } from './GardenGround';
 
 /** How the ants carry a kind of food home: a bite in the mandibles, or a crop full of liquid. */
@@ -17,8 +18,9 @@ export interface FoodKindBalance {
   readonly weight: number;
   readonly sugarMg: number;
   readonly proteinMg: number;
-  /** Water in it (mg): a rain drop's (M1-09). */
+  /** Water in it (mg): a rain drop's (M1-09). A rare material's mass (M5-05a), none in food. */
   readonly waterMg: number;
+  readonly materialMg?: number;
   /** Its whole mass (mg) at scale 1: the bites or crops it gives hold this mass's food. */
   readonly freshMg: number;
   /** Its footprint's radius (mm) at scale 1: the ants gather around it. */
@@ -30,6 +32,11 @@ export interface FoodKindBalance {
   /** A fallen fruit (M5-02f): garden hours after which it rots, still good to the ants. */
   readonly rotsHours?: number;
 }
+
+type SeasonFood = {
+  readonly chance: number;
+  readonly weights: Readonly<Partial<Record<FoodKind, number>>>;
+};
 
 /** The random food's numbers (content/balance/food.ts). */
 export interface FoodBalance {
@@ -60,12 +67,6 @@ export interface FoodBalance {
   readonly debugDropRingMm: readonly [number, number];
 }
 
-/** What a season brings (M4-01). */
-export interface SeasonFood {
-  readonly chance: number;
-  readonly weights: Readonly<Partial<Record<FoodKind, number>>>;
-}
-
 /** What rain does to the garden's food (content/balance/weather.ts, M1-09). */
 export interface RainFoodBalance {
   /** Every slot of rain leaves a drop with `chance`, at most `perSlot` of them. */
@@ -75,17 +76,6 @@ export interface RainFoodBalance {
   /** In the hours after rain dead insects come `insectWeight` times as often. */
   readonly afterRain: { readonly hours: number; readonly insectWeight: number };
 }
-
-/** The weather in a food slot (M1-09): rain brings drops instead of food, and after it insects. */
-export interface SlotWeather {
-  readonly raining: boolean;
-  readonly afterRain: boolean;
-}
-
-export const DRY_SLOT: SlotWeather = { raining: false, afterRain: false };
-
-/** Food ids: a slot's index times this, so a slot can bring more than one piece. */
-export const FOOD_IDS_PER_SLOT = 8;
 
 const SLOT_SALT = hashString('food-slot');
 const FOREST_SALT = hashString('forest-food-slot');
@@ -112,7 +102,8 @@ export class FoodSpawner {
   readonly #seasons: SeasonOf;
   readonly #fruit: FruitBearers | null;
   readonly #far: ExploredBand | null;
-  readonly #isFree = (x: number, z: number): boolean => this.#free(x, z);
+  /** Whether food may lie at (x, z): bare ground clear of the forest's things and the nest. */
+  readonly isFree = (x: number, z: number): boolean => this.#free(x, z);
 
   constructor(
     seed: number,
@@ -122,8 +113,8 @@ export class FoodSpawner {
     seasons: SeasonOf = ALWAYS_SUMMER,
     far: ExploredBand | null = null,
   ) {
-    if (rain && rain.drops.perSlot >= FOOD_IDS_PER_SLOT - FAR_ID - 1) {
-      throw new RangeError(`At most ${FOOD_IDS_PER_SLOT - FAR_ID - 2} drops fit in a slot's ids`);
+    if (rain && rain.drops.perSlot >= FOOD_IDS_PER_SLOT - SLOT_IDS.material - 1) {
+      throw new RangeError("The drops and the puddle do not fit in a slot's ids");
     }
     this.#far = far;
     this.#seed = seed >>> 0;
@@ -218,7 +209,7 @@ export class FoodSpawner {
     if (!bearer) return null;
     const size = pickSize(rng, balance);
     const yaw = rng.float() * 2 * Math.PI;
-    const spot = fruit.spotUnder(bearer, rng, balance.placement.attempts, this.#isFree);
+    const spot = fruit.spotUnder(bearer, rng, balance.placement.attempts, this.isFree);
     if (!spot) return null;
     const id = slot * FOOD_IDS_PER_SLOT + FRUIT_ID;
     return this.#make(bearer.kind, size, spot.x, spot.z, yaw, id, (slot + 1) * balance.slotMs);
@@ -322,6 +313,7 @@ export class FoodSpawner {
       sugarMg: k.sugarMg * volume,
       proteinMg: k.proteinMg * volume,
       waterMg: k.waterMg * volume,
+      materialMg: (k.materialMg ?? 0) * volume,
       takenMg: 0,
     });
   }

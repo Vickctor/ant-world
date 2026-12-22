@@ -1,6 +1,7 @@
 import type { Corpses } from '../colony/Corpses';
 import type { StoreRoom } from '../colony/StoreRoom';
 import type { Resource, Stores } from '../colony/Stores';
+import type { Treasury } from '../colony/Treasury';
 import type { Waste } from '../colony/Waste';
 import type { EventSink } from '../core/DomainEvent';
 import { type Mg, mg } from '../core/units';
@@ -10,7 +11,14 @@ import { AIR, type SoilMaterialTable } from '../soil/SoilMaterial';
 import type { VoxelGrid } from '../soil/VoxelGrid';
 import type { AphidColonies } from '../world/AphidColony';
 import type { EntranceMound } from '../world/EntranceMound';
-import { FOOD_KINDS, type FoodKind, type FoodLoad } from '../world/FoodItem';
+import {
+  emptyLoad,
+  FOOD_KINDS,
+  type FoodKind,
+  type FoodLoad,
+  isMaterialKind,
+  type MaterialKind,
+} from '../world/FoodItem';
 import type { CarryMode, FoodKindBalance } from '../world/FoodSpawner';
 import type { SurfaceFood } from '../world/SurfaceFood';
 
@@ -40,6 +48,11 @@ export interface WorldOps {
   depositToStore(resource: Resource, amount: Mg): void;
   /** Waste that reached the nest (a bite's husk, or a cleaner's load brought back) lies there. */
   depositWaste(amount: Mg): void;
+  /**
+   * A rare material a squad brought home goes into the treasury (M5-05a); what it has no room
+   * for is lost.
+   */
+  depositMaterial(kind: MaterialKind, amount: Mg): void;
   /** Picks up to `amount` of the nest's waste; returns how much there was (M1-10). */
   takeWaste(amount: Mg): number;
   /** A cleaner drops its load on the midden. */
@@ -87,7 +100,7 @@ export function foodNatures(
     if (!(k.freshMg > 0)) throw new RangeError(`Food ${kind} needs a mass`);
     natures[kind] = {
       carry: k.carry,
-      density: (k.sugarMg + k.proteinMg + k.waterMg) / k.freshMg,
+      density: (k.sugarMg + k.proteinMg + k.waterMg + (k.materialMg ?? 0)) / k.freshMg,
       radiusMm: k.radiusMm,
     };
   }
@@ -140,6 +153,8 @@ export class ColonyWorldOps implements WorldOps {
   readonly #soil: DigSoil | null;
   /** The store chambers' room (M3-02c); none: everything fits. */
   readonly #room: StoreRoom | null;
+  /** The rare materials' treasury (M5-05a). */
+  readonly #treasury: Treasury | null;
 
   constructor(
     food: SurfaceFood,
@@ -151,7 +166,9 @@ export class ColonyWorldOps implements WorldOps {
     tasting: FoodTasting | null = null,
     soil: DigSoil | null = null,
     room: StoreRoom | null = null,
+    treasury: Treasury | null = null,
   ) {
+    this.#treasury = treasury;
     this.#food = food;
     this.#aphids = aphids;
     this.#stores = stores;
@@ -169,6 +186,7 @@ export class ColonyWorldOps implements WorldOps {
     load.sugarMg = fresh * this.#natures.honeydew.density;
     load.proteinMg = 0;
     load.waterMg = 0;
+    load.materialMg = 0;
     this.tally.honeydewMg += load.sugarMg;
     if (load.sugarMg > 0) this.#tasting?.taste('honeydew');
     return load.sugarMg;
@@ -177,13 +195,11 @@ export class ColonyWorldOps implements WorldOps {
   takeFood(item: number, freshMg: number, load: FoodLoad, events: EventSink): number {
     const piece = this.#food.byId(item);
     if (!piece || piece.eaten) {
-      load.sugarMg = 0;
-      load.proteinMg = 0;
-      load.waterMg = 0;
+      emptyLoad(load);
       return 0;
     }
     const taken = piece.take(freshMg * this.#natures[piece.kind].density, load);
-    if (taken > 0) this.#tasting?.taste(piece.kind);
+    if (taken > 0 && !isMaterialKind(piece.kind)) this.#tasting?.taste(piece.kind);
     if (piece.eaten) {
       this.#food.removeById(item);
       events.emit({ type: 'FoodEaten', id: piece.id, kind: piece.kind });
@@ -206,6 +222,14 @@ export class ColonyWorldOps implements WorldOps {
 
   depositWaste(amount: Mg): void {
     if (amount > 0) this.#waste.add(amount);
+  }
+
+  depositMaterial(kind: MaterialKind, amount: Mg): void {
+    const treasury = this.#treasury;
+    if (!treasury || !(amount > 0)) return;
+    const room = this.#room ? this.#room.treasuryCapacity() - treasury.totalMg : amount;
+    const fits = Math.min(amount, Math.max(0, room));
+    if (fits > 0) treasury.deposit(kind, fits);
   }
 
   takeWaste(amount: Mg): number {

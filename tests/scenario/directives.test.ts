@@ -205,7 +205,7 @@ describe('the player’s directives', () => {
   );
 
   it(
-    'sends the scouts to a gather mark',
+    'sends the scouts and the searchers to a gather mark',
     () => {
       const visits = (marked: boolean) => {
         const { game, frames } = boot({ seed: 3 });
@@ -217,7 +217,9 @@ describe('the player’s directives', () => {
         for (let i = 0; i < (20 * MINUTE) / STRIDE; i++) {
           frames.frames(STRIDE);
           for (let a = 0; a < agents.count; a++) {
-            if (agents.task[a] !== TASK_SCOUT || moves.region[a] !== REGION_SURFACE) continue;
+            // The idle gatherers search a gather mark too (PR #110): both count.
+            const looking = agents.task[a] === TASK_SCOUT || agents.task[a] === TASK_SEARCH;
+            if (!looking || moves.region[a] !== REGION_SURFACE) continue;
             moves.position(a, pos, 0);
             if (Math.hypot((pos[0] ?? 0) - mark.x, (pos[2] ?? 0) - mark.z) < mark.radiusMm) n++;
           }

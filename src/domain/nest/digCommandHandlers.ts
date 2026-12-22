@@ -117,6 +117,9 @@ function chamberHandler(architect: NestArchitect | null): CommandHandlers['MarkC
       const { purpose, x, y } = command;
       if (!CHAMBER_PURPOSES.includes(purpose)) return 'invalid-value';
       if (!Number.isInteger(x) || !Number.isInteger(y)) return 'invalid-value';
+      // The treasury waits for its upgrade (M5-05a).
+      if (purpose === 'treasury' && !(state.colony?.projects.level('treasury') ?? 0))
+        return 'locked';
       const { digging, zones } = state;
       if (!architect || !digging || !zones) return 'no-change';
       return architect.check(digging, zones, purpose, x, y);

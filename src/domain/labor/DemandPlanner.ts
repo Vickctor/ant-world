@@ -5,7 +5,7 @@ import type { Resource, Stores } from '../colony/Stores';
 import { atLevel } from '../projects/Upgrade';
 import type { Squads } from '../squad/Squads';
 import type { AphidBalance, AphidColonies, AphidColony } from '../world/AphidColony';
-import type { FoodItem, FoodKind } from '../world/FoodItem';
+import { type FoodItem, type FoodKind, isMaterialKind } from '../world/FoodItem';
 import type { CarryMode } from '../world/FoodSpawner';
 import type { MarkRegistry } from '../world/MarkRegistry';
 import type { SurfaceFood } from '../world/SurfaceFood';
@@ -155,7 +155,15 @@ export class DemandPlanner {
       return this.#closed('sugar') && !(this.spareAphids(aphids?.byPlant(job.target)) >= 1);
     }
     const item = job.kind === 'haul' ? food.byId(job.target) : null;
+    if (item && isMaterialKind(item.kind)) return !(this.treasuryRoomMg() > 0);
     return item !== null && this.#closed(mainOf(item));
+  }
+
+  /** The rare materials (mg) the treasuries still have room for (M5-05a): 0 without one. */
+  treasuryRoomMg(): number {
+    const colony = this.#colony;
+    if (!colony || !this.#room) return 0;
+    return Math.max(0, this.#room.treasuryCapacity() - colony.treasury.totalMg);
   }
 
   /**
@@ -174,6 +182,7 @@ export class DemandPlanner {
 
   /** The mass of `item` (mg) whose food the store chambers still have room for (M3-02c). */
   freshRoomMg(item: FoodItem): number {
+    if (isMaterialKind(item.kind)) return this.treasuryRoomMg() / this.#natures[item.kind].density;
     const main = mainOf(item);
     const amount =
       main === 'water' ? item.waterMg : main === 'sugar' ? item.sugarMg : item.proteinMg;

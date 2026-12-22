@@ -1,4 +1,5 @@
 import { trailKnowledge } from '../../projects/upgradeEffects';
+import { isMaterialKind } from '../../world/FoodItem';
 import type { CrewPlan } from '../CrewPlan';
 import type { DemandPlanner } from '../DemandPlanner';
 import type { Job } from '../JobBoard';
@@ -218,7 +219,9 @@ export class AwayRoster {
         : null;
     }
     if (job.kind === 'cleanNest') return this.#places.midden;
-    return step.food.byId(job.target);
+    // A rare material is the squads' alone, and squads do no work while away (M5-05a).
+    const item = step.food.byId(job.target);
+    return item && isMaterialKind(item.kind) ? null : item;
   }
 
   #fit(jobs: number): void {

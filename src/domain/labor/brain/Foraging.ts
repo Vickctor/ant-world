@@ -45,7 +45,7 @@ export class Foraging implements Errand {
   readonly #ops: WorldOps;
   readonly #surface: SurfaceCells;
   readonly #pos = new Float32Array(3);
-  readonly #load: FoodLoad = { sugarMg: 0, proteinMg: 0, waterMg: 0 };
+  readonly #load: FoodLoad = { sugarMg: 0, proteinMg: 0, waterMg: 0, materialMg: 0 };
 
   constructor(parts: {
     readonly kit: BrainKit;
@@ -163,8 +163,10 @@ export class Foraging implements Errand {
     agents.carry[at + CARRY_SUGAR] = load.sugarMg;
     agents.carry[at + CARRY_PROTEIN] = load.proteinMg;
     agents.carry[at + CARRY_WATER] = load.waterMg;
-    // The husk, the shell, the crumbs: they go home with the bite and stay there as waste.
-    agents.carry[at + CARRY_WASTE] = this.#planner.wasteOf(kind, taken);
+    // The husk, the shell, the crumbs: they go home with the bite and stay there as waste. A rare
+    // material rides in their place (M5-05a).
+    agents.carry[at + CARRY_WASTE] =
+      load.materialMg > 0 ? load.materialMg : this.#planner.wasteOf(kind, taken);
     // Loaded, it frees its place at the food; it asks for one again when it is back.
     kit.leavePlace(i);
     kit.toStore(i);

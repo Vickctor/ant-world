@@ -72,6 +72,7 @@ import { ExploredBand } from '@domain/world/ExploredBand';
 import { FoodSpawner } from '@domain/world/FoodSpawner';
 import { FoodSystem } from '@domain/world/FoodSystem';
 import { foodCommandHandlers } from '@domain/world/foodCommandHandlers';
+import { MaterialSpawner } from '@domain/world/MaterialSpawner';
 import { markCommandHandlers } from '@domain/world/markCommandHandlers';
 import { SIGHT_COMMAND_HANDLERS } from '@domain/world/sightCommandHandlers';
 import { broodDevelopment, economy, surplusLedger } from './assembleEconomy';
@@ -224,6 +225,27 @@ function lossesParts(difficulty: DifficultyPolicy): LossesParts {
   };
 }
 
+/** The forest's rare materials (M5-05a): under its pines and by its flower clumps. */
+function materialSpawner({
+  state,
+  world,
+  spawner,
+}: {
+  readonly state: SimState;
+  readonly world: RestoredWorld;
+  readonly spawner: FoodSpawner;
+}): MaterialSpawner {
+  return new MaterialSpawner({
+    seed: state.config.seed,
+    forest: world.ground.forest,
+    balance: FOOD_BALANCE.materials,
+    slotMs: FOOD_BALANCE.slotMs,
+    seasons: world.state.season ?? undefined,
+    place: (kind, id, spot, at) =>
+      spawner.isFree(spot.x, spot.z) ? spawner.leave(kind, id, spot, at, 1) : null,
+  });
+}
+
 /**
  * The model's systems in the order they run: the weather and the time of day first, as the
  * work, the rules and the food read them.
@@ -242,11 +264,12 @@ function gameSystems(
   },
 ) {
   const { world, work, state } = inputs;
-  const garden = new FoodSystem(inputs.spawner, FOOD_BALANCE, {
+  const rain = {
     ...WATER_BALANCE,
     weatherSlotMs: WEATHER_BALANCE.slotMs,
     afterRainHours: WATER_BALANCE.afterRain.hours,
-  });
+  };
+  const garden = new FoodSystem(inputs.spawner, FOOD_BALANCE, rain, materialSpawner(inputs));
   const climate = climateSystem(world);
   const daylight = daySystem(world, inputs.calendar, state);
   // The ledger's rules before the work (M2-03): an ant a rule took out of the colony frees its

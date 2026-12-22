@@ -141,7 +141,7 @@ export const LABOR_BALANCE = {
      * (`SoilMaterial.maxSpanDry`); and the most chambers the nest keeps. A brood chamber is 26 mm across: in loam or clay it holds, in sand not.
      */
     chambers: {
-      radii: { brood: [6, 3], store: [6, 2], wintering: [5, 2] },
+      radii: { brood: [6, 3], store: [6, 2], wintering: [5, 2], treasury: [4, 2] },
       wallVoxels: 2,
       maxStoneShare: 0.25,
       vaultFactor: 2.5,

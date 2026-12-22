@@ -99,6 +99,7 @@ function saveColony(colony: Colony): SavedColony {
     departed: colony.departed.data(),
     record: colony.record.data(),
     projects: colony.projects.data(),
+    treasury: colony.treasury.toData(),
     ants: population.agents.map((ant) => ({
       id: ant.id,
       caste: ant.caste,

@@ -1,5 +1,6 @@
 import { mainOf } from '@domain/labor/DemandPlanner';
 import type { FoodKind } from '@domain/world/FoodItem';
+import { isMaterialKind } from '@domain/world/FoodItem';
 import type { FoodController } from '../controllers/FoodController';
 import type { FoodItemDetail, SimulationPort } from '../SimulationPort';
 import { Presenter } from './Presenter';
@@ -113,7 +114,8 @@ function waitingFor(
   full: { readonly sugar: boolean; readonly protein: boolean } | null,
 ): 'sugar' | 'protein' | null {
   const main = mainOf(item.whole);
-  if (item.spoiled || !full || main === 'water') return null;
+  // A rare material goes to the treasury, not the stores (M5-05a).
+  if (item.spoiled || !full || main === 'water' || isMaterialKind(item.kind)) return null;
   return full[main] ? main : null;
 }
 

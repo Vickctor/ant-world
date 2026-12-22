@@ -40,6 +40,7 @@ export const HU_RESCUE = {
     brood: 'a legmélyebb fiókakamrába',
     store: 'a legmélyebb kamrába, a raktárba',
     wintering: 'a legmélyebb kamrába, a telelőkamrába',
+    treasury: 'a legmélyebb kamrába, a kincskamrába',
     founding: 'az alapítókamrába',
   },
   stop: 'Fiókák vissza',

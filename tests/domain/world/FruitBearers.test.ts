@@ -1,8 +1,9 @@
 import { FOOD_BALANCE } from '@content/balance/food';
 import { FOREST } from '@content/blueprints/forest';
 import type { Season } from '@domain/time/Season';
-import { FOOD_IDS_PER_SLOT, FoodSpawner } from '@domain/world/FoodSpawner';
+import { FoodSpawner } from '@domain/world/FoodSpawner';
 import { FruitBearers } from '@domain/world/FruitBearers';
+import { FOOD_IDS_PER_SLOT } from '@domain/world/foodSlots';
 import { FRUIT_KINDS, type FruitKind } from '@domain/world/forestSpecies';
 import { GardenGround } from '@domain/world/GardenGround';
 import { describe, expect, it } from 'vitest';

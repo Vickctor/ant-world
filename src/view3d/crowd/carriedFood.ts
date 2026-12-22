@@ -34,6 +34,10 @@ export const CARRIED_BITE = {
     wildPear: '#e9dfa0',
     acorn: '#e9dcb4',
     hazelnut: '#efe3c2',
+    // The rare materials (M5-05a): amber resin, brown needles, a pale violet seed.
+    resin: '#d98a22',
+    needles: '#8c5c33',
+    violetSeed: '#c8a876',
     // The nest's waste (M1-10): a dark crumbly clump, like the midden's.
     waste: '#4a3b2c',
     // A dead nestmate on its way to the midden (M2-03): dark as a worker.
