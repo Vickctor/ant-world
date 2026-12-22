@@ -1,7 +1,13 @@
 import type { Rng } from '../core/Rng';
 import { SeededRng } from '../core/SeededRng';
 import type { ForestBush, ForestLog, ForestSapling, ForestSpot } from './ForestLayout';
-import { type BigTreeSpecies, bigTreeSpecies } from './forestSpecies';
+import {
+  type BigTreeSpecies,
+  bigTreeSpecies,
+  bushSpecies,
+  saplingSpecies,
+  type UnderstoreyBlueprint,
+} from './forestSpecies';
 
 /** One wave of the rolling ground: a sine along `angle` (radians from +x). */
 export interface ReliefWave {
@@ -28,6 +34,8 @@ export interface BigForestBlueprint {
   };
   /** How many of each big tree, against the others (M7-03a). */
   readonly treeSpecies: Readonly<Record<BigTreeSpecies, number>>;
+  /** The same for the bushes and young trees (M7-03b). */
+  readonly understorey: UnderstoreyBlueprint;
   readonly relief: { readonly rampMm: number; readonly waves: readonly ReliefWave[] };
 }
 
@@ -100,22 +108,22 @@ function layOut(blueprint: BigForestBlueprint, half: number, inner: number): Big
       rng.float();
       return { ...s, radiusMm, species: bigTreeSpecies(s.seed, blueprint.treeSpecies) };
     }),
-    saplings: spots(perM2.saplings).map((s) => ({
-      ...s,
-      heightMm: 180 + rng.float() * 260,
-      species: rng.float() < 0.6 ? ('pine' as const) : ('oak' as const),
-    })),
+    saplings: spots(perM2.saplings).map((s) => {
+      const heightMm = 180 + rng.float() * 260;
+      rng.float(); // The species' old draw here too, and at the bushes (M7-03b).
+      return { ...s, heightMm, species: saplingSpecies(s.seed, blueprint.understorey) };
+    }),
     logs: spots(perM2.logs).map((s) => ({
       ...s,
       yaw: rng.float() * Math.PI,
       lengthMm: 220 + rng.float() * 260,
       thickMm: 22 + rng.float() * 22,
     })),
-    bushes: spots(perM2.bushes).map((s) => ({
-      ...s,
-      radiusMm: 30 + rng.float() * 35,
-      species: rng.float() < 0.5 ? ('raspberry' as const) : ('hazel' as const),
-    })),
+    bushes: spots(perM2.bushes).map((s) => {
+      const radiusMm = 30 + rng.float() * 35;
+      rng.float();
+      return { ...s, radiusMm, species: bushSpecies(s.seed, blueprint.understorey) };
+    }),
     stones: spots(perM2.stones).map((s) => ({ ...s, radiusMm: 8 + rng.float() * 22 })),
   };
 }

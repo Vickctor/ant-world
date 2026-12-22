@@ -975,9 +975,13 @@ Tér a felfedezésre: a régi kertfolt egy 2 × 2 m-es vegyes erdő közepén ti
   - Erdeifenyő, tölgy, bükk és nyír barázdált kéreggel, mohás gyökerekkel; a törzs kinyúlik a képből, a lomb mozgó árnyéka a talajon látszik.
   - Fajonkénti avar és tobozok, korhadó rönkök, tuskók, letört ágak. A helyek nem változnak.
   - Kipróbálás: nagyíts rá egy nagy fa tövére, aztán ki az egész erdőre.
-- [ ] **M7-03b Bokrok és kis fák** · `m7-03b-bushes`
+- [x] **M7-03b Bokrok és kis fák** · `m7-03b-bushes` ([ADR-0109](adr/0109-bokrok-es-kis-fak.md))
   - Mind a kilenc faj saját, felismerhető modellt kap: málna, szeder, áfonya, mogyoró, kökény; fenyő-, tölgy-, vadalma- és vadkörtecsemete.
   - Kipróbálás: a fajok a kártyájuk nélkül is felismerhetők, és a mérés keretben marad.
+  - **Eredmény** ([ADR-0109](adr/0109-bokrok-es-kis-fak.md)):
+    - kilenc új modell; a 2 m-es erdőben a termés is látszik a növényen, de csak a saját évszakában;
+    - a 20 m-es erdőben is mind a kilenc faj megjelenik (eddig csak négy), a helyek nem változtak;
+    - a séma nem változott; a mérés a kereten belül maradt.
 - [ ] **M7-03c Évszakok, szél és áttetszőség** · `m7-03c-forest-seasons`
   - Őszi színek és lombhullás, télen csupasz ágak, tavasszal új levél; a fenyő zöld marad. A szél az időjárás szerint mozgatja a lombot, a „Kevesebb mozgás” megállítja. Ami eltakarja a nézett helyet, áttetszővé válik.
   - Kipróbálás: a debug panelen végigléptetve az évszakokat változik az erdő.

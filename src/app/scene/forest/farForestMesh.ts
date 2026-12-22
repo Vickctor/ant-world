@@ -1,11 +1,12 @@
 import { SeededRng } from '@domain/core/SeededRng';
-import type { BigForest, BigForestLayout } from '@domain/world/BigForest';
+import type { BigForest } from '@domain/world/BigForest';
+import type { ForestSpot } from '@domain/world/ForestLayout';
 import { DETAIL_PAST, DETAIL_UNSEEN, type DetailLevel } from '@domain/world/ForestRegions';
 import type { PropMesh } from '@view3d/garden/GardenPropsView';
 import type { TerrainMesh } from '@view3d/garden/TerrainView';
-import { addBush, addSapling } from './forestPlants';
 import { addStone, type PropGround } from './groundProps';
 import { PropMeshBuilder } from './propMesh';
+import { drawStandInPlants } from './standInPlants';
 import { drawLandmarks } from './standInWood';
 
 /** Which level a ground point is drawn with, and how wide its levels' patches are (mm). */
@@ -49,11 +50,11 @@ export function buildBigForest(forest: BigForest, map: DetailLevels): BigForestM
   });
   const { saplings, bushes, stones } = forest.layout;
   const seen = ({ x, z }: { x: number; z: number }) => map.at(x, z) === DETAIL_PAST;
-  drawUnderstorey(past, ground, {
+  drawStandInPlants(past, ground, {
     saplings: saplings.filter(seen),
     bushes: bushes.filter(seen),
-    stones: stones.filter(seen),
   });
+  drawStones(past, ground, stones.filter(seen));
   return {
     ground: buildFarGround(forest, (x, z) => veilAt(map, x, z)),
     unseen: veiled(unseen.build(), DETAIL_UNSEEN),
@@ -71,16 +72,11 @@ export function farPropGround(forest: BigForest): PropGround {
   };
 }
 
-/** What a region shows once an ant has been there. */
-export type Understorey = Pick<BigForestLayout, 'saplings' | 'bushes' | 'stones'>;
-
-export function drawUnderstorey(
+export function drawStones(
   mesh: PropMeshBuilder,
   ground: PropGround,
-  { saplings, bushes, stones }: Understorey,
+  stones: readonly ForestSpot[],
 ): void {
-  for (const sapling of saplings) addSapling(mesh, ground, sapling, new SeededRng(sapling.seed));
-  for (const bush of bushes) addBush(mesh, ground, bush, new SeededRng(bush.seed));
   for (const stone of stones) {
     addStone(mesh, ground, stone.x, stone.z, stone.radiusMm, new SeededRng(stone.seed));
   }

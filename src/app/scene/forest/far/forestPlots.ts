@@ -1,10 +1,9 @@
 import type { SeededRng } from '@domain/core/SeededRng';
-import type { BigForest, BigTree } from '@domain/world/BigForest';
+import type { BigForest, BigForestLayout, BigTree } from '@domain/world/BigForest';
 import type { ForestSpot } from '@domain/world/ForestLayout';
-import type { Understorey } from '../farForestMesh';
 
 /** What stands in one of the 20 m forest's 50 cm regions. */
-export interface ForestPlot extends Understorey {
+export interface ForestPlot extends Pick<BigForestLayout, 'saplings' | 'bushes' | 'stones'> {
   readonly trees: readonly BigTree[];
 }
 
