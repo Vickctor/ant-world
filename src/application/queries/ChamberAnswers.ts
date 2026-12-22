@@ -6,7 +6,7 @@ import type { StoreRoom } from '@domain/colony/StoreRoom';
 import { isSunZone, SUN_WARMER_C } from '@domain/nest/SunChamber';
 import type { SoilOf } from '@domain/time/Season';
 import { keepsBrood, keepsStores, type Zone } from '@domain/world/Zone';
-import type { ChamberInfo, ChamberState, ChambersInfo } from '../chamberInfo';
+import type { ChamberInfo, ChamberState, ChambersInfo, TreasuryInfo } from '../chamberInfo';
 
 /** A chamber the colony only rests in: it has no zone. */
 export type RestChamber = Pick<Zone, 'x' | 'y' | 'radiusX' | 'radiusY'>;
@@ -58,6 +58,7 @@ export class ChamberAnswers {
         sugar: store.closed(colony.stores, 'sugar'),
         protein: store.closed(colony.stores, 'protein'),
       },
+      treasury: treasuryOf(colony, store),
     };
   }
 
@@ -144,3 +145,18 @@ export class ChamberAnswers {
 }
 
 const FULL_FROM = 0.95;
+
+const tenth = (mg: number) => Math.round(mg * 10) / 10;
+
+/** The treasuries' rare materials and room (M5-05a); null without a treasury. */
+function treasuryOf(colony: Colony, store: StoreRoom): TreasuryInfo | null {
+  const roomMg = store.treasuryCapacity();
+  if (!(roomMg > 0)) return null;
+  const { treasury } = colony;
+  return {
+    resinMg: tenth(treasury.amount('resin')),
+    needlesMg: tenth(treasury.amount('needles')),
+    violetSeedMg: tenth(treasury.amount('violetSeed')),
+    roomMg: tenth(roomMg),
+  };
+}

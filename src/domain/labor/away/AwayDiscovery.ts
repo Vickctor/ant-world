@@ -3,6 +3,7 @@ import { mix32 } from '../../core/hash';
 import type { ColonyProjects } from '../../projects/ColonyProjects';
 import { searchMm } from '../../projects/upgradeEffects';
 import type { AphidColonies } from '../../world/AphidColony';
+import { isMaterialKind } from '../../world/FoodItem';
 import type { MarkRegistry } from '../../world/MarkRegistry';
 import type { SurfaceFood } from '../../world/SurfaceFood';
 import type { DemandPlanner } from '../DemandPlanner';
@@ -157,6 +158,8 @@ export class AwayDiscovery {
     const { food, marks, jobs } = world;
     for (const item of food.items) {
       if (item.spoiled || item.eaten || jobs.find('haul', item.id)) continue;
+      // A rare material is only fetched by a squad (M5-05a).
+      if (isMaterialKind(item.kind)) continue;
       if (marks?.covers('avoid', item.x, item.z)) continue;
       const gained = this.#searched(item, marks);
       if (!(gained > 0)) continue;

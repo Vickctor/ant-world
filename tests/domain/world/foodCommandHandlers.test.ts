@@ -1,8 +1,9 @@
 import { FOOD_BALANCE } from '@content/balance/food';
 import { simMs } from '@domain/core/units';
 import { BASE_STEP_MS } from '@domain/sim/timing';
-import { FOOD_IDS_PER_SLOT, FoodSpawner } from '@domain/world/FoodSpawner';
+import { FoodSpawner } from '@domain/world/FoodSpawner';
 import { foodCommandHandlers, NO_GARDEN_FOOD_HANDLERS } from '@domain/world/foodCommandHandlers';
+import { FOOD_IDS_PER_SLOT } from '@domain/world/foodSlots';
 import { SurfaceFood } from '@domain/world/SurfaceFood';
 import { describe, expect, it } from 'vitest';
 import { GROUND } from '../../support/foodFixtures';

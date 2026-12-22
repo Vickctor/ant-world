@@ -22,6 +22,7 @@ import { V42_TO_V43 } from '@infrastructure/persistence/migrations/v42ToV43';
 import { V44_TO_V45 } from '@infrastructure/persistence/migrations/v44ToV45';
 import { V45_TO_V46 } from '@infrastructure/persistence/migrations/v45ToV46';
 import { V47_TO_V48 } from '@infrastructure/persistence/migrations/v47ToV48';
+import { V52_TO_V53 } from '@infrastructure/persistence/migrations/v52ToV53';
 import { describe, expect, it } from 'vitest';
 import { runSteps, sampleSave, saveTestSimulation } from '../../../support/saveFixtures';
 import { MATERIALS } from '../../../support/soilFixtures';
@@ -80,7 +81,7 @@ function asVersion13(save: SaveGame): unknown {
  * the upgrade levels (M5-04).
  */
 const lastSteps = (raw: unknown) =>
-  V47_TO_V48.migrate(V45_TO_V46.migrate(V44_TO_V45.migrate(lastButOne(raw))));
+  V52_TO_V53.migrate(V47_TO_V48.migrate(V45_TO_V46.migrate(V44_TO_V45.migrate(lastButOne(raw)))));
 const lastButOne = (raw: unknown) =>
   V42_TO_V43.migrate(
     V41_TO_V42.migrate(

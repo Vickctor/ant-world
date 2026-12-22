@@ -1,7 +1,7 @@
 import { ROUTE_ARRIVED, ROUTE_BLOCKED } from '../../agents/RouteFollower';
 import { ANCHOR_FLOATS } from '../../nav/NavGraph';
 import { scoutReachGainMm } from '../../projects/upgradeEffects';
-import type { FoodItem } from '../../world/FoodItem';
+import { type FoodItem, isMaterialKind } from '../../world/FoodItem';
 import type { MarkRegistry } from '../../world/MarkRegistry';
 import { inFar, REGION_SURFACE } from '../../world/Region';
 import { STATE_MOVING, STEP_PATROL, TASK_SEARCH, TASK_TEND } from '../AntAgents';
@@ -223,6 +223,8 @@ export class Scouting implements Errand {
     const detectMm = this.#kit.balance.scout.detectMm;
     for (const item of ctx.food.items) {
       if (item.spoiled || item.eaten || this.#kit.jobs.find('haul', item.id)) continue;
+      // A rare material is only fetched by a squad (M5-05a).
+      if (isMaterialKind(item.kind)) continue;
       if (!searched(near, item.x, item.z, ctx.marks)) continue;
       if (ctx.marks?.covers('avoid', item.x, item.z)) continue;
       const distance = Math.hypot(item.x - x, item.z - z) - this.#planner.radiusOf(item);

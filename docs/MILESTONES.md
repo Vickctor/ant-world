@@ -846,9 +846,16 @@ A hullám-átrendezés ([ADR-0083](adr/0083-hullamok-elobb-latvany-es-jatekelmen
     - Alegreya helyben; eltolt kameraközép (`SceneRoot`, `src/content/screen.ts`);
     - megszűnt a `BottomSheet`, az `ActionsSheet`, a `ColonyHud`, a `ViewSwitch`, a `CrewSection` és a `WeatherForecast`;
     - a modell és a séma nem változott.
-- [ ] **M5-05 Fejlesztési fa II: ritka anyagok** · `m5-05-rare-materials` (az M7-02d után)
-  - Gyanta a fenyők tövében, magvak elaioszómával, tűlevél és fapor, ritka rovar a nagy erdőben; ezek kellenek a magasabb szintekhez. A hangyák behordják és raktározzák őket.
-  - Kipróbálás: a felderítők gyantát találnak a fenyők alatt, behordják, és megnyílik egy 3. szint.
+- M5-05 Fejlesztési fa II: ritka anyagok (az M7-02d után). Két lépésre bontva ([ADR-0106](adr/0106-ritka-anyagok-es-kincskamra.md)):
+- [ ] **M5-05a Ritka anyagok és kincskamra** · `m5-05a-rare-materials`
+  - Gyanta a fenyők tövében, fenyőtű és famorzsa a fenyők alatt, ibolyamag a virágfoltoknál. Állandó fajta helyeken jelennek meg, de mindig véletlenül választott helyen. Felderítés után látszanak. Csak osztag hozhatja el őket.
+  - Kincskamra-fejlesztés (fészek ág): utána kincskamra jelölhető ki a fészekben, az osztagok ide hordják az anyagokat. A tárolt gyanta tisztábban tartja a fészket (Chapuisat et al. 2007), és lassan elhasználódik.
+  - Távollétben nem hordják az anyagot (az osztagok ilyenkor nem dolgoznak); 53-as séma, `V52_TO_V53` és a `v53` golden save.
+  - Kipróbálás: egy fenyő alatt gyantát látsz, kincskamra nélkül az osztag nem indul érte, kincskamrával behordja, és a kamra kártyáján megjelenik.
+- [ ] **M5-05b Ritka zsákmány és 3. szint** · `m5-05b-rare-prey`
+  - Három új ritka zsákmányfaj a nagy erdőben (aranyos futrinka, szarvasbogár-lárva, pattanóbogár), és a meglévő bogár meg pók is adhat ritkán ritka részt.
+  - A fejlesztések 3. szintje megnyílik, ára téma szerint 1–2 féle anyag néhány darabja.
+  - Kipróbálás: elejtesz egy ritka zsákmányt, behordják, és megnyitsz vele egy 3. szintet.
 - [ ] **M5-03 Nagy események** · `m5-03-events` (korábban MS-23)
   - Ritka, nagy tétű kerti események közös kerete: előjel, lassítás 1×-re, döntés, következmény a krónikában. Az első kettő: felhőszakadás (elönti a bejáratot) és nagy lakoma (lehullott gyümölcs, amire a pók is jön).
   - Kert-mesélő ([ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md)): a rossz események esélye az évszakhoz, a nehézséghez és a kolónia állapotához igazodik; gyenge kolóniára nem jön kettő egyszerre, és közöttük szünet van. Gyerekmódban soha nem jön két rossz esemény egymás után (teszt).

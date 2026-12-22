@@ -239,6 +239,8 @@ export const REJECTION_CODES = [
   'avoided',
   /** Every ant is assigned to a work or in a squad (MS-05). */
   'no-free-ants',
+  /** A squad sent for a rare material before the nest has a treasury (M5-05a). */
+  'no-treasury',
 ] as const;
 
 /** Why a command was rejected; the UI maps each code to a message. */

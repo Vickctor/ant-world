@@ -2,7 +2,7 @@ import { UNPLACED } from '../../colony/Corpses';
 import { mg } from '../../core/units';
 import { APHID_SOURCE, type AphidMove } from '../../world/AphidMove';
 import { addBarnSoil, BARN_PLANT } from '../../world/aphidBarn';
-import type { FoodLoad } from '../../world/FoodItem';
+import { type FoodLoad, isMaterialKind } from '../../world/FoodItem';
 import { REGION_NEST } from '../../world/Region';
 import type { DemandPlanner } from '../DemandPlanner';
 import type { JobKind } from '../WorkKind';
@@ -67,7 +67,7 @@ export class AwayWork {
   readonly #midden: Spot | null;
   readonly #aphidMove: AphidMove;
   readonly #digging: AwayDigging | null;
-  readonly #load: FoodLoad = { sugarMg: 0, proteinMg: 0, waterMg: 0 };
+  readonly #load: FoodLoad = { sugarMg: 0, proteinMg: 0, waterMg: 0, materialMg: 0 };
   /** Ants standing at each plant's aphids (for the aphids' own system, `AphidTending`). */
   readonly tenders: Float64Array;
   /** A cleaner's capacity left over for the next step (less than a body). */
@@ -200,7 +200,9 @@ export class AwayWork {
     ops.depositToStore('sugar', mg(load.sugarMg));
     ops.depositToStore('protein', mg(load.proteinMg));
     ops.depositToStore('water', mg(load.waterMg));
-    ops.depositWaste(mg(planner.wasteOf(kind, taken)));
+    // A squad's rare material goes into the treasury (M5-05a).
+    if (isMaterialKind(kind)) ops.depositMaterial(kind, mg(load.materialMg));
+    else ops.depositWaste(mg(planner.wasteOf(kind, taken)));
     this.done.loads += taken / planner.tripMg(kind);
     return taken;
   }

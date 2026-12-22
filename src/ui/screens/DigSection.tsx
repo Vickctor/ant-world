@@ -2,14 +2,12 @@ import type { DigController } from '@application/controllers/DigController';
 import type { DigViewModel } from '@application/presenters/DigPresenter';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
 import type { ChamberPurpose } from '@domain/world/Zone';
+import { REJECTION_SHOW_MS, useBriefly } from '../hooks/useBriefly';
 import { useDisarm } from '../hooks/useDisarm';
 import { useViewModel } from '../hooks/useViewModel';
 import { formatInteger } from '../i18n/format';
 import { t } from '../i18n/t';
 import styles from './ColonyPanel.module.css';
-
-/** The chamber tools, in the panel's order. */
-const PURPOSES: readonly ChamberPurpose[] = ['brood', 'store', 'wintering'];
 
 export interface DigSectionProps {
   readonly panel: ViewModelSource<DigViewModel>;
@@ -43,7 +41,7 @@ export function DigSection({ panel, controller, onArm, idle }: DigSectionProps) 
     <section data-testid="dig-section">
       <h2 className={styles.heading}>{t('directives.digMarks.heading')}</h2>
       <div className={styles.tools}>
-        {PURPOSES.map((purpose) => (
+        {model.purposes.map((purpose) => (
           <button
             key={purpose}
             type="button"
@@ -81,9 +79,10 @@ export function DigSection({ panel, controller, onArm, idle }: DigSectionProps) 
  */
 export function DigPrompt({ panel, controller }: Pick<DigSectionProps, 'panel' | 'controller'>) {
   const model = useViewModel(panel);
+  const rejection = useBriefly(model.rejection, REJECTION_SHOW_MS);
   const { armed } = model;
   useDisarm(armed !== null, controller);
-  if (!model.available || (armed === null && !model.rejection)) return null;
+  if (!model.available || (armed === null && !rejection)) return null;
   return (
     <div>
       {armed && (
@@ -94,9 +93,9 @@ export function DigPrompt({ panel, controller }: Pick<DigSectionProps, 'panel' |
           </button>
         </p>
       )}
-      {model.rejection && (
+      {rejection && (
         <p className={styles.rejected} role="status" data-testid="dig-rejection">
-          {t('directives.rejected', { reason: t(`rejection.${model.rejection}`) })}
+          {t('directives.rejected', { reason: t(`rejection.${rejection}`) })}
         </p>
       )}
     </div>

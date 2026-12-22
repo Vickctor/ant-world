@@ -26,6 +26,7 @@ import { Hydration } from '@domain/rules/Hydration';
 import { Metabolism } from '@domain/rules/Metabolism';
 import { Privation } from '@domain/rules/Privation';
 import type { QueenLaying } from '@domain/rules/QueenLaying';
+import { ResinWear } from '@domain/rules/ResinWear';
 import { RuleSystem } from '@domain/rules/RuleSystem';
 import { Spoilage } from '@domain/rules/Spoilage';
 import { Waterlogging } from '@domain/rules/Waterlogging';
@@ -61,6 +62,8 @@ export function economy(
       new Privation(MORTALITY_BALANCE),
       // After the colony has eaten: what is left above a full meter spoils (M1-10).
       new Spoilage({ ...WASTE_BALANCE.spoilage, fullBioDays: NEEDS_BALANCE.fullBioDays }),
+      // The treasury's resin is spent keeping the nest clean (M5-05a).
+      new ResinWear(UPGRADE_BALANCE.upgrades.treasury.resin.halfLifeBioDays),
       // The upgrade under way takes its material from what is left above the colony's need,
       // and the queen her extra ration (M2-08).
       new ProjectWork(surplusLedger(world)),

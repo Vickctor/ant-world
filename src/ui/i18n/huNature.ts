@@ -211,6 +211,9 @@ export const HU_NATURE = {
       wildPear: 'Vadkörte',
       acorn: 'Makk',
       hazelnut: 'Mogyoró',
+      resin: 'Gyanta',
+      needles: 'Fenyőtű',
+      violetSeed: 'Ibolyamag',
     },
     about: {
       honeydew: 'A levéltetvek édes ürüléke. A hangyák a begyükbe isszák, és otthon szétosztják.',
@@ -245,6 +248,13 @@ export const HU_NATURE = {
         'A tölgy termése. Kemény: a hangyák csak ott rágják a belét, ahol a héja megrepedt, vagy egy makkormányos kifúrta.',
       hazelnut:
         'A mogyoróbokor termése. Kemény héjú, a hangyák csak a megrepedt mogyoró olajos belét rágják.',
+      // M5-05a: the rare materials, fetched by squads only.
+      resin:
+        'Fenyőgyanta, ami a kéreg sebéből szivárgott ki és megkeményedett. Az erdei hangyák darabkáit behordják a fészekbe, mert visszaszorítja a baktériumokat és a gombákat. Nem élelem: a kincskamrába kerül.',
+      needles:
+        'Lehullott fenyőtű és famorzsa a fenyő alatt. Az erdei hangyák ebből rakják a kupacukat. Nem élelem: a kincskamrába kerül.',
+      violetSeed:
+        'Az ibolya magja, rajta egy olajos függelékkel, az elaioszómával. A hangyák hazaviszik, így terjed az ibolya. Nem élelem: a kincskamrába kerül.',
     },
     kid: {
       honeydew: 'Édes csepp, amit a levéltetvek adnak. A hangyák megisszák.',
@@ -269,6 +279,9 @@ export const HU_NATURE = {
       wildPear: 'Egy leesett kis körte. A hangyák isszák az édes levét.',
       acorn: 'Egy makk a tölgyfáról. Kemény, csak egy kicsit tudnak rágni belőle.',
       hazelnut: 'Egy mogyoró. Kemény, csak a repedésnél tudnak belőle enni.',
+      resin: 'Ragacsos fenyőgyanta. Nem eszik meg: a fészekben tisztán tartja a kamrákat.',
+      needles: 'Fenyőtűk. A hangyák ebből építenek.',
+      violetSeed: 'Ibolyamag. A hangyák hazaviszik, és új ibolya nőhet belőle.',
     },
     protein: 'Fehérje',
     sugar: 'Cukor',

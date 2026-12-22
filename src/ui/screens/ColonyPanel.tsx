@@ -2,6 +2,7 @@ import type { ColonyController } from '@application/controllers/ColonyController
 import type { DirectivesViewModel, ShiftRow } from '@application/presenters/DirectivesPresenter';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
 import { useEffect } from 'react';
+import { REJECTION_SHOW_MS, useBriefly } from '../hooks/useBriefly';
 import { useViewModel } from '../hooks/useViewModel';
 import { formatInteger, formatRoughDuration } from '../i18n/format';
 import { t } from '../i18n/t';
@@ -77,6 +78,7 @@ export function ColonyDetails({
 export function MarkPrompt({ panel: source, controller }: ColonyPanelProps) {
   const model = useViewModel(source);
   const { tool } = model;
+  const rejection = useBriefly(model.rejection, REJECTION_SHOW_MS);
   useEffect(() => {
     if (!tool) return;
     const onKey = (event: KeyboardEvent) => {
@@ -87,7 +89,7 @@ export function MarkPrompt({ panel: source, controller }: ColonyPanelProps) {
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
   }, [tool, controller]);
-  if (!model.available || (!tool && !model.rejection)) return null;
+  if (!model.available || (!tool && !rejection)) return null;
   return (
     <div className={styles.prompt}>
       {tool && (
@@ -98,9 +100,9 @@ export function MarkPrompt({ panel: source, controller }: ColonyPanelProps) {
           </button>
         </p>
       )}
-      {model.rejection && (
+      {rejection && (
         <p className={styles.rejected} role="status" data-testid="colony-panel-rejection">
-          {t('directives.rejected', { reason: t(`rejection.${model.rejection}`) })}
+          {t('directives.rejected', { reason: t(`rejection.${rejection}`) })}
         </p>
       )}
     </div>

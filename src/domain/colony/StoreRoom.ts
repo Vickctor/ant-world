@@ -9,6 +9,8 @@ export interface StoreRoomBalance {
   readonly closedFrom: number;
   /** The founding chamber's share of its room the stores get (M3-04); the young get the rest. */
   readonly foundingShare?: number;
+  /** The rare materials (mg) a mm³ of treasury holds (M5-05a); none without. */
+  readonly materialMgPerMm3?: number;
 }
 
 /** A chamber is full from this share on: its last grains are rounding. */
@@ -59,6 +61,15 @@ export class StoreRoom {
   capacityOf(zone: Zone, resource: 'sugar' | 'protein'): number {
     const share = zone.purpose === 'founding' ? (this.#balance.foundingShare ?? 1) : 1;
     return chamberMm3(zone, this.#scale) * share * this.#balance.mgPerMm3[resource];
+  }
+
+  /** mg of rare materials the treasuries hold (M5-05a): 0 without one. */
+  treasuryCapacity(): number {
+    let sum = 0;
+    for (const zone of this.#zones) {
+      if (zone.purpose === 'treasury') sum += chamberMm3(zone, this.#scale);
+    }
+    return sum * (this.#balance.materialMgPerMm3 ?? 0);
   }
 
   /** mg of `resource` that can still be put away. */

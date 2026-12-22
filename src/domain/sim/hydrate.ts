@@ -20,6 +20,7 @@ import { Hardship } from '../colony/Hardship';
 import { Population } from '../colony/Population';
 import { Queen } from '../colony/Queen';
 import { Stores } from '../colony/Stores';
+import { Treasury } from '../colony/Treasury';
 import { Waste } from '../colony/Waste';
 import { RngStreams } from '../core/RngStreams';
 import { SeededRng } from '../core/SeededRng';
@@ -175,6 +176,7 @@ function restoreColony(saved: SavedColony): Colony {
       departed: new Departed(MORTALITY_BALANCE.rememberedAnts, saved.departed),
       record: new ColonyRecord(saved.record),
       projects: new ColonyProjects(saved.projects),
+      treasury: new Treasury(saved.treasury),
     },
   );
 }

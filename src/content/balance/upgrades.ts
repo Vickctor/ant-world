@@ -362,6 +362,23 @@ export const UPGRADE_BALANCE = {
       /** How much more room the chambers give (estimate). */
       roomGain: [0.15, 0.3],
     },
+    treasury: {
+      branch: 'nest',
+      parent: 'wasteChamber',
+      gate: { kind: 'workers', count: 40 },
+      levels: 1,
+      by: 'surplus',
+      cost: { sugar: 3, protein: 0.2 },
+      workerDays: 3,
+      /**
+       * It lets the player mark a treasury chamber (M5-05a), where the squads' rare materials
+       * are kept. Resin in it fouls the nest less: wood ants bring pine resin into the nest,
+       * which keeps bacteria and fungi down (Chapuisat et al. 2007; Christe et al. 2003). The
+       * share of the fouling it spares, at `fullMg` of resin and up (estimate); half of the resin
+       * is spent in `halfLifeBioDays`.
+       */
+      resin: { foulCut: 0.3, fullMg: 40, halfLifeBioDays: 30 },
+    },
     // The surface and fighting.
     formicAcid: {
       branch: 'surface',

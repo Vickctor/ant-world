@@ -31,7 +31,12 @@ export interface DigViewModel {
   readonly moundMm3: number;
   /** The latest dig mark the model refused, until the tool is armed again. */
   readonly rejection: RejectionCode | null;
+  /** The chamber purposes the player can mark now: the treasury after its upgrade (M5-05a). */
+  readonly purposes: readonly ChamberPurpose[];
 }
+
+const BASIC: readonly ChamberPurpose[] = ['brood', 'store', 'wintering'];
+const WITH_TREASURY: readonly ChamberPurpose[] = [...BASIC, 'treasury'];
 
 const DIG_COMMANDS: readonly string[] = ['MarkDig', 'MarkChamber', 'ClearDigMark'];
 
@@ -56,6 +61,7 @@ export class DigPresenter extends Presenter<DigViewModel> {
       pellets: 0,
       moundMm3: 0,
       rejection: null,
+      purposes: BASIC,
     });
     this.#port = port;
     this.#controller = controller;
@@ -83,7 +89,9 @@ export class DigPresenter extends Presenter<DigViewModel> {
     const info = this.#port.query({ type: 'Digging' });
     const armed = this.#controller.armed;
     const rejection = this.#rejection;
+    const purposes = this.#treasuryOpen() ? WITH_TREASURY : BASIC;
     if (
+      previous.purposes === purposes &&
       info === this.#info &&
       previous.armed === armed &&
       previous.rejection === rejection &&
@@ -100,7 +108,13 @@ export class DigPresenter extends Presenter<DigViewModel> {
       pellets: info?.pellets ?? 0,
       moundMm3: info ? Math.round(info.moundMm3) : 0,
       rejection,
+      purposes,
     };
+  }
+
+  #treasuryOpen(): boolean {
+    const items = this.#port.query({ type: 'Upgrades' })?.items;
+    return (items?.find((item) => item.id === 'treasury')?.level ?? 0) > 0;
   }
 }
 

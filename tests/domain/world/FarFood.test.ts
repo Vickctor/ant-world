@@ -5,8 +5,9 @@ import { SeededRng } from '@domain/core/SeededRng';
 import { BigForest } from '@domain/world/BigForest';
 import { CoarseForestNav } from '@domain/world/CoarseForestNav';
 import { ExploredBand } from '@domain/world/ExploredBand';
-import { FOOD_IDS_PER_SLOT, FoodSpawner } from '@domain/world/FoodSpawner';
+import { FoodSpawner } from '@domain/world/FoodSpawner';
 import { ForestRegions } from '@domain/world/ForestRegions';
+import { FOOD_IDS_PER_SLOT } from '@domain/world/foodSlots';
 import { GardenGround } from '@domain/world/GardenGround';
 import { describe, expect, it } from 'vitest';
 

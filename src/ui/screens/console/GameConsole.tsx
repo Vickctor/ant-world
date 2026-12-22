@@ -94,7 +94,11 @@ function Mound({ app, ui }: { app: AppProps; ui: AppUi }) {
       focus={ui.focus}
       onFocus={(focus) => {
         clearPicks(app);
+        const selected = squads.squads.getSnapshot().squads.find((one) => one.selected)?.slot;
+        const commanded = focus.kind === 'squad' && focus.slot === selected;
         const same = ui.focus?.kind === focus.kind && ui.focus.slot === focus.slot;
+        // The commanded squad's card comes first in the panel: another pick lets go of it.
+        if (!commanded || same) squads.controller.select(null);
         ui.setFocus(same ? null : focus);
       }}
       onMade={ui.setFocus}

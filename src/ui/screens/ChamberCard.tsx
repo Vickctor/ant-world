@@ -4,7 +4,7 @@ import type { ViewModelSource } from '@application/presenters/ViewModelSource';
 import { useCallback } from 'react';
 import { useKey } from '../hooks/useKey';
 import { useViewModel } from '../hooks/useViewModel';
-import { formatInteger } from '../i18n/format';
+import { formatDecimal, formatInteger } from '../i18n/format';
 import { t } from '../i18n/t';
 import styles from './ChamberCard.module.css';
 
@@ -94,6 +94,7 @@ function Contents({ card }: { readonly card: ChamberCardModel }) {
     <>
       <Young card={card} />
       <Food card={card} />
+      <Materials card={card} />
     </>
   );
 }
@@ -139,6 +140,27 @@ function Food({ card }: { readonly card: ChamberCardModel }) {
         value={mg(food.proteinMg, food.proteinRoomMg)}
         share={food.proteinMg / food.proteinRoomMg}
       />
+    </>
+  );
+}
+
+/** A treasury's rare materials (M5-05a): each kind, then all of them against the room. */
+function Materials({ card }: { readonly card: ChamberCardModel }) {
+  const { treasury } = card;
+  if (!treasury) return null;
+  const { resinMg, needlesMg, violetSeedMg, roomMg } = treasury;
+  const used = resinMg + needlesMg + violetSeedMg;
+  const amount = (mg: number) => t('chamber.materialMg', { mg: formatDecimal(mg) });
+  return (
+    <>
+      <Fact
+        name={t('chamber.treasuryRoom')}
+        value={t('chamber.mg', { used: formatInteger(used), room: formatInteger(roomMg) })}
+        share={used / roomMg}
+      />
+      <Fact name={t('nature.food.name.resin')} value={amount(resinMg)} />
+      <Fact name={t('nature.food.name.needles')} value={amount(needlesMg)} />
+      <Fact name={t('nature.food.name.violetSeed')} value={amount(violetSeedMg)} />
     </>
   );
 }

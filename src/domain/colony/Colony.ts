@@ -11,6 +11,7 @@ import { Hardship } from './Hardship';
 import type { Population } from './Population';
 import { Queen } from './Queen';
 import { Stores } from './Stores';
+import { Treasury } from './Treasury';
 import { Waste } from './Waste';
 
 /**
@@ -24,6 +25,8 @@ export interface ColonyLosses {
   readonly record?: ColonyRecord;
   /** Its upgrades (M2-08). */
   readonly projects?: ColonyProjects;
+  /** The forest's rare materials it keeps (M5-05a). */
+  readonly treasury?: Treasury;
 }
 
 /**
@@ -49,6 +52,8 @@ export class Colony implements Hashable {
   readonly record: ColonyRecord;
   /** Its upgrades, made and under way (M2-08). */
   readonly projects: ColonyProjects;
+  /** The forest's rare materials in its treasury (M5-05a). */
+  readonly treasury: Treasury;
   #sizeVersion = -1;
   #workerSize = 1;
   /**
@@ -95,6 +100,7 @@ export class Colony implements Hashable {
     this.record = losses.record ?? new ColonyRecord({ peakWorkers: 0, hatched: 0 });
     this.record.see(this.workers);
     this.projects = losses.projects ?? new ColonyProjects();
+    this.treasury = losses.treasury ?? new Treasury();
   }
 
   /**
@@ -181,5 +187,7 @@ export class Colony implements Hashable {
       .add(this.departed)
       .add(this.record)
       .add(this.projects);
+    // A colony without rare materials hashes as before them (M5-05a).
+    if (this.treasury.totalMg > 0) hasher.add(this.treasury);
   }
 }

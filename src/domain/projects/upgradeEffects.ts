@@ -66,6 +66,16 @@ export function wasteFouling(projects: Levels): number {
   return atLevel(U.wasteChamber.fouls, levelOf(projects, 'wasteChamber'), 1);
 }
 
+/**
+ * Resin in the treasury (M5-05a): the share of the nest's waste that still fouls it, by `resinMg`
+ * stored; 1 without a treasury upgrade or resin.
+ */
+export function resinFouling(projects: Levels, resinMg: number): number {
+  if (levelOf(projects, 'treasury') < 1) return 1;
+  const { foulCut, fullMg } = U.treasury.resin;
+  return 1 - foulCut * Math.min(1, Math.max(0, resinMg) / fullMg);
+}
+
 /** The humid chamber: how many times as fast the brood chambers' soil dries. */
 export function broodDryingFactor(projects: Levels): number {
   return 1 - atLevel(U.humidChamber.dryingCut, levelOf(projects, 'humidChamber'), 0);

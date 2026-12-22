@@ -1,9 +1,9 @@
 import { depthToY, type NestBlueprint } from '../soil/NestBlueprint';
 
-export const CHAMBER_PURPOSES = ['brood', 'store', 'wintering'] as const;
+export const CHAMBER_PURPOSES = ['brood', 'store', 'wintering', 'treasury'] as const;
 /**
  * What the colony keeps in a chamber the player marks (docs/ARCHITECTURE.md "Irányítás és
- * fejlődés").
+ * fejlődés"); the treasury (M5-05a) keeps the forest's rare materials, opened by an upgrade.
  */
 export type ChamberPurpose = (typeof CHAMBER_PURPOSES)[number];
 /**

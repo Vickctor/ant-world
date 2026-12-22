@@ -9,6 +9,7 @@ import {
 import type { CommandOf, RejectionCode } from '../sim/Command';
 import type { CommandHandlers } from '../sim/CommandHandler';
 import type { SimState } from '../sim/SimState';
+import { type FoodItem, isMaterialKind } from '../world/FoodItem';
 import { NOTHING_CARRIED, type Squad, type SquadOrder } from './Squad';
 import type { SquadRecruits } from './SquadRecruits';
 
@@ -138,7 +139,16 @@ function badTarget(state: SimState, target: Target, halfMm: number): RejectionCo
   if (Math.abs(x) > halfMm || Math.abs(z) > halfMm) return 'outside-garden';
   const item = foodId === null ? null : (state.food?.byId(foodId) ?? null);
   if (foodId !== null && (!item || item.spoiled || item.eaten)) return 'not-found';
-  return state.marks?.covers('avoid', item?.x ?? x, item?.z ?? z) ? 'avoided' : null;
+  return (
+    badMaterial(state, item) ??
+    (state.marks?.covers('avoid', item?.x ?? x, item?.z ?? z) ? 'avoided' : null)
+  );
+}
+
+/** A rare material is kept in the treasury (M5-05a): without one, nobody fetches it. */
+function badMaterial(state: SimState, item: FoodItem | null): RejectionCode | null {
+  if (!item || !isMaterialKind(item.kind)) return null;
+  return (state.zones?.count('treasury') ?? 0) > 0 ? null : 'no-treasury';
 }
 
 function noSquad(state: SimState, most: number, recruits: SquadRecruits): RejectionCode | null {

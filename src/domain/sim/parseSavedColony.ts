@@ -6,7 +6,9 @@ import {
   NO_SITE,
   type SavedBrood,
 } from '../colony/Brood';
+import type { MaterialAmounts } from '../colony/Treasury';
 import type { WasteAmounts } from '../colony/Waste';
+import { MATERIAL_KINDS } from '../world/FoodItem';
 import {
   parseAntName,
   parseCaste,
@@ -67,7 +69,17 @@ export function parseColony(raw: unknown): SavedColony | null {
     departed: parseDeparted(colony.departed, nextAntId),
     record: parseRecord(colony.record),
     projects: parseProjects(colony.projects),
+    treasury: parseTreasury(colony.treasury),
   };
+}
+
+function parseTreasury(raw: unknown): MaterialAmounts {
+  const treasury = record(raw, 'world.colony.treasury');
+  const amounts = { resin: 0, needles: 0, violetSeed: 0 };
+  for (const kind of MATERIAL_KINDS) {
+    amounts[kind] = nonNegative(treasury[kind], `world.colony.treasury.${kind}`);
+  }
+  return amounts;
 }
 
 function parseAnt(value: unknown, path: string): SavedAnt {

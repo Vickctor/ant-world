@@ -126,7 +126,12 @@ export function moistureLayout(
     above,
     cellVoxels: step,
     depthVoxels: slice.depthVoxels,
-    chambers: { brood: new Int32Array(0), store: new Int32Array(0), wintering: new Int32Array(0) },
+    chambers: {
+      brood: new Int32Array(0),
+      store: new Int32Array(0),
+      wintering: new Int32Array(0),
+      treasury: new Int32Array(0),
+    },
     zones: [],
     inflow: shaftCells(slice, balance, nestCols),
     inflowReach: balance.inflow?.reachVoxels ?? -1,

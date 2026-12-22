@@ -1,6 +1,7 @@
 import type { CommandHandlers } from '../sim/CommandHandler';
 import { isFoodKind } from './FoodItem';
-import { FOOD_IDS_PER_SLOT, type FoodSpawner } from './FoodSpawner';
+import type { FoodSpawner } from './FoodSpawner';
+import { FOOD_IDS_PER_SLOT } from './foodSlots';
 import type { SurfaceFood } from './SurfaceFood';
 
 /**

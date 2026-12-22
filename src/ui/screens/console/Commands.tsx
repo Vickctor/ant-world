@@ -125,7 +125,8 @@ function squadCommand(models: ActionModels): Command {
   };
 }
 
-const CHAMBERS: readonly ChamberPurpose[] = ['brood', 'store', 'wintering'];
+/** The chambers every colony can dig; the treasury needs its upgrade and is on the buildings card. */
+const CHAMBERS = ['brood', 'store', 'wintering'] as const satisfies readonly ChamberPurpose[];
 const CHAMBER_LABEL = {
   brood: 'layout.cmd.broodChamber',
   store: 'layout.cmd.storeChamber',
@@ -137,7 +138,7 @@ function useNestRow(props: CommandsProps, models: ActionModels): Command[] {
   const split = useViewModel(props.directives?.panel ?? NO_SPLIT);
   const digging = dig?.available ? dig : null;
   const full = digging !== null && digging.marks.length >= digging.maxMarks;
-  const chamber = (purpose: ChamberPurpose): Command => ({
+  const chamber = (purpose: (typeof CHAMBERS)[number]): Command => ({
     label: t(CHAMBER_LABEL[purpose]),
     hint: t(`directives.digMarks.about.${purpose}`),
     icon: purpose,

@@ -31,12 +31,20 @@ export const FOOD_MODELS = {
   wildPear: 'wild_pear',
   acorn: 'acorn',
   hazelnut: 'hazelnut',
+  // The rare materials (M5-05a), on existing shapes in their own colours: a bead of resin as a
+  // drop, needles and a violet's seeds as seeds.
+  resin: 'honeydew_drop',
+  needles: 'seeds',
+  violetSeed: 'seeds',
 } as const satisfies Record<FoodKind, AssetId<'prop'>>;
 
 /** Kinds drawn in their own colour rather than their model's. */
 const FRESH_COLORS: Partial<Record<FoodKind, Color>> = {
   water: new Color(0.74, 0.86, 0.93),
   puddle: new Color(0.5, 0.66, 0.84),
+  resin: new Color(0.86, 0.52, 0.12),
+  needles: new Color(0.55, 0.36, 0.2),
+  violetSeed: new Color(0.78, 0.66, 0.46),
 };
 
 /** Spoiled food is drawn darker and browner: dried, rotting or mouldy. */

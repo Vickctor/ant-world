@@ -19,7 +19,10 @@ function setup(crew = 5) {
     pickSquad: (_: unknown, count: number) =>
       [11, 12, 13, 14, 15].filter((id) => !squads.has(id)).slice(0, Math.min(count, free())),
   } as unknown as SquadRecruits;
-  const food = { byId: (id: number) => (id === 7 ? { id, x: 30, z: 40 } : null) };
+  const resin = { id: 9, x: 60, z: 40, kind: 'resin' };
+  const food = {
+    byId: (id: number) => (id === 7 ? { id, x: 30, z: 40 } : id === 9 ? resin : null),
+  };
   const day = { nightRest: false };
   const state = {
     ...createState(),
@@ -144,5 +147,16 @@ describe('squad commands', () => {
     const state = createState();
     expect(NO_SQUAD_HANDLERS.FormSquad.validate(state, form() as never)).toBe('no-change');
     expect(NO_SQUAD_HANDLERS.SendSquad.validate(state, send() as never)).toBe('no-change');
+  });
+});
+
+describe('a squad sent for a rare material (M5-05a)', () => {
+  it('is refused until the nest has a treasury', () => {
+    const { state, run } = setup();
+    expect(run(form({ foodId: 9, x: 60, z: 40 }))).toBe('no-treasury');
+    Object.assign(state, {
+      zones: { count: (purpose: string) => (purpose === 'treasury' ? 1 : 0) },
+    });
+    expect(run(form({ foodId: 9, x: 60, z: 40 }))).toBeNull();
   });
 });

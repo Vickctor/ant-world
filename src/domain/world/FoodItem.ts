@@ -22,15 +22,27 @@ export const FOOD_KINDS = [
   'wildPear',
   'acorn',
   'hazelnut',
+  'resin',
+  'needles',
+  'violetSeed',
 ] as const;
 /**
  * What lies in the garden (docs/PLAN.md "Élelem és források"); `water` is a rain drop (M1-09),
  * drunk like honeydew; the prey kinds are insects a squad killed (MS-09); `puddle` is a small
- * puddle rain leaves (M5-02d); the last nine fall from the forest's plants (M5-02f, ADR-0093).
+ * puddle rain leaves (M5-02d); the nine after it fall from the forest's plants (M5-02f, ADR-0093);
+ * the last three are the forest's rare materials (M5-05a), which only squads fetch.
  * New kinds go last, so the older ones keep their codes. `biscuit` and `apple` no longer come;
  * an old save's pieces lie on until they are gone.
  */
 export type FoodKind = (typeof FOOD_KINDS)[number];
+
+/** The forest's rare materials (M5-05a): kept in the treasury, never eaten. */
+export const MATERIAL_KINDS = ['resin', 'needles', 'violetSeed'] as const;
+export type MaterialKind = (typeof MATERIAL_KINDS)[number];
+
+export function isMaterialKind(kind: FoodKind): kind is MaterialKind {
+  return (MATERIAL_KINDS as readonly string[]).includes(kind);
+}
 
 export function isFoodKind(value: unknown): value is FoodKind {
   return typeof value === 'string' && (FOOD_KINDS as readonly string[]).includes(value);
@@ -58,6 +70,8 @@ export interface FoodItemData {
   readonly waterMg: number;
   /** Food the ants have taken from it so far (sugar, protein and water, mg; schema 5). */
   readonly takenMg: number;
+  /** A rare material's mass (M5-05a, mg); none in food, and in saves from before it. */
+  readonly materialMg?: number;
 }
 
 /** What an ant takes from a piece of food: its nutrients and water, in mg. */
@@ -65,6 +79,8 @@ export interface FoodLoad {
   sugarMg: number;
   proteinMg: number;
   waterMg: number;
+  /** A rare material (M5-05a). */
+  materialMg: number;
 }
 
 /** Below this much food left (mg) a piece is eaten up. */
@@ -88,6 +104,7 @@ export class FoodItem implements Hashable {
   #sugarMg: number;
   #proteinMg: number;
   #waterMg: number;
+  #materialMg: number;
   #takenMg: number;
   /** A fallen fruit going soft and brown (M5-02f): not saved, it follows from its age. */
   #rotting = false;
@@ -110,6 +127,7 @@ export class FoodItem implements Hashable {
     this.#sugarMg = data.sugarMg;
     this.#proteinMg = data.proteinMg;
     this.#waterMg = data.waterMg;
+    this.#materialMg = data.materialMg ?? 0;
     this.#takenMg = data.takenMg;
   }
 
@@ -129,13 +147,17 @@ export class FoodItem implements Hashable {
     return this.#waterMg;
   }
 
+  get materialMg(): number {
+    return this.#materialMg;
+  }
+
   get takenMg(): number {
     return this.#takenMg;
   }
 
   /** Food left in it, mg. */
   get leftMg(): number {
-    return this.#sugarMg + this.#proteinMg + this.#waterMg;
+    return this.#sugarMg + this.#proteinMg + this.#waterMg + this.#materialMg;
   }
 
   /** How much of it is left, 1 when untouched. */
@@ -149,29 +171,30 @@ export class FoodItem implements Hashable {
   }
 
   /**
-   * Takes up to `mg` of what is in it, sugar, protein and water in their proportion, into
-   * `load`; returns how much it took.
+   * Takes up to `mg` of what is in it, sugar, protein, water and material in their proportion,
+   * into `load`; returns how much it took.
    */
   take(mg: number, load: FoodLoad): number {
     if (!Number.isFinite(mg) || mg < 0) throw new RangeError(`Bad bite: ${mg}`);
     const left = this.leftMg;
     const taken = Math.min(mg, left);
     if (taken <= 0) {
-      load.sugarMg = 0;
-      load.proteinMg = 0;
-      load.waterMg = 0;
+      emptyLoad(load);
       return 0;
     }
     const sugar = (this.#sugarMg * taken) / left;
     const water = (this.#waterMg * taken) / left;
-    const protein = Math.max(0, taken - sugar - water);
+    const material = (this.#materialMg * taken) / left;
+    const protein = Math.max(0, taken - sugar - water - material);
     this.#sugarMg = Math.max(0, this.#sugarMg - sugar);
     this.#proteinMg = Math.max(0, this.#proteinMg - protein);
     this.#waterMg = Math.max(0, this.#waterMg - water);
+    this.#materialMg = Math.max(0, this.#materialMg - material);
     this.#takenMg += taken;
     load.sugarMg = sugar;
     load.proteinMg = protein;
     load.waterMg = water;
+    load.materialMg = material;
     return taken;
   }
 
@@ -214,6 +237,7 @@ export class FoodItem implements Hashable {
       proteinMg: this.#proteinMg,
       waterMg: this.#waterMg,
       takenMg: this.#takenMg,
+      ...(this.#materialMg > 0 ? { materialMg: this.#materialMg } : {}),
     };
   }
 
@@ -233,5 +257,14 @@ export class FoodItem implements Hashable {
       .float64(this.#proteinMg)
       .float64(this.#waterMg)
       .float64(this.#takenMg);
+    if (this.#materialMg > 0) hasher.float64(this.#materialMg);
   }
+}
+
+/** Nothing taken. */
+export function emptyLoad(load: FoodLoad): void {
+  load.sugarMg = 0;
+  load.proteinMg = 0;
+  load.waterMg = 0;
+  load.materialMg = 0;
 }

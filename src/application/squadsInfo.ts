@@ -7,6 +7,7 @@ import type { Simulation } from '@domain/sim/Simulation';
 import type { Carried, Squad } from '@domain/squad/Squad';
 import type { Squads } from '@domain/squad/Squads';
 import type { FoodKind } from '@domain/world/FoodItem';
+import { isMaterialKind } from '@domain/world/FoodItem';
 import { REGION_SURFACE } from '@domain/world/Region';
 
 /**
@@ -146,7 +147,8 @@ export class SquadAnswers {
       z,
       radiusMm,
       food: food?.kind ?? null,
-      foodMain: food ? mainOf(food) : null,
+      // A rare material waits for the treasury, not the stores (M5-05a).
+      foodMain: food && !isMaterialKind(food.kind) ? mainOf(food) : null,
       prey: hunted?.kind ?? null,
       preyId: prey,
       attacking: squad.attacking,

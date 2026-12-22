@@ -3,14 +3,11 @@ import type { RouteFollower } from '../agents/RouteFollower';
 import type { BroodChambers } from '../colony/BroodChambers';
 import type { Colony } from '../colony/Colony';
 import type { Rng } from '../core/Rng';
-import { mg } from '../core/units';
 import { trailKnowledge } from '../projects/upgradeEffects';
 import type { AphidMove } from '../world/AphidMove';
 import { REGION_NEST, type RegionId } from '../world/Region';
 import {
   type AntAgents,
-  CARRY_STRIDE,
-  CARRY_WASTE,
   carriedFood,
   STATE_IDLE,
   STATE_RESTING,
@@ -49,6 +46,7 @@ import { Scouting } from './brain/Scouting';
 import { Tending } from './brain/Tending';
 import { TrailLaying } from './brain/TrailLaying';
 import type { TrailCells } from './brain/TrailWalk';
+import { depositRest } from './carriedRest';
 import type { DemandPlanner } from './DemandPlanner';
 import type { Job, JobBoard } from './JobBoard';
 import {
@@ -227,7 +225,7 @@ export class NpcBrain {
     const kit = this.#kit;
     const agents = kit.agents;
     kit.leaveJob(i);
-    this.#ops.depositWaste(mg(agents.carry[i * CARRY_STRIDE + CARRY_WASTE] ?? 0));
+    depositRest(this.#ops, agents, i);
     agents.dropLoad(i);
     kit.moves.clearTarget(i);
   }

@@ -43,16 +43,16 @@ describe('FoodItem', () => {
 
   it('gives its food away bite by bite, sugar and protein in their proportion', () => {
     const item = piece(8, { sugarMg: 3, proteinMg: 1, waterMg: 0 });
-    const load = { sugarMg: 0, proteinMg: 0, waterMg: 0 };
+    const load = { sugarMg: 0, proteinMg: 0, waterMg: 0, materialMg: 0 };
     expect(item.take(2, load)).toBe(2);
-    expect(load).toEqual({ sugarMg: 1.5, proteinMg: 0.5, waterMg: 0 });
+    expect(load).toEqual({ sugarMg: 1.5, proteinMg: 0.5, waterMg: 0, materialMg: 0 });
     expect([item.leftMg, item.takenMg, item.leftShare]).toEqual([2, 2, 0.5]);
     expect(item.eaten).toBe(false);
     // The last bite takes what is left.
     expect(item.take(5, load)).toBe(2);
     expect(item.eaten).toBe(true);
     expect(item.take(1, load)).toBe(0);
-    expect(load).toEqual({ sugarMg: 0, proteinMg: 0, waterMg: 0 });
+    expect(load).toEqual({ sugarMg: 0, proteinMg: 0, waterMg: 0, materialMg: 0 });
     expect(new FoodItem(item.data()).data()).toEqual(item.data());
     expect(() => item.take(-1, load)).toThrow(RangeError);
   });

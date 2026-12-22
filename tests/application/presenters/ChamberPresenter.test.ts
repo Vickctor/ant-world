@@ -31,6 +31,7 @@ function setup() {
     youngRoom: 0,
     crowded: false,
     full: { sugar: false, protein: false },
+    treasury: null,
   };
   const port = { query: () => info } as unknown as SimulationPort;
   const controller = new ChamberController(port);
