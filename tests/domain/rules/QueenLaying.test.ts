@@ -9,6 +9,7 @@ import { Colony } from '@domain/colony/Colony';
 import { NeedsEvaluator } from '@domain/colony/NeedsEvaluator';
 import { NestRoom } from '@domain/colony/NestRoom';
 import { Population } from '@domain/colony/Population';
+import type { LayingPace } from '@domain/colony/Rearing';
 import { bioMs, MS_PER_DAY, mg } from '@domain/core/units';
 import { queenNurses } from '@domain/labor/queenNurses';
 import {
@@ -330,5 +331,53 @@ describe('QueenLaying and the queen’s condition (M2-03)', () => {
     for (const ant of population.agents) if (ant.caste === 'worker') workers.add(ant);
     expect(factors(new Colony(workers, stores)).health).toBe(0);
     expect(emptyLayingFactors().health).toBe(0);
+  });
+
+  describe('at the player’s pace (M8-01a)', () => {
+    const { pace, extraEggMg } = BROOD_BALANCE.laying;
+
+    function paced(at: LayingPace): Colony {
+      const colony = testColony();
+      colony.rearing.setPace(at);
+      return colony;
+    }
+
+    it('lays less, as usual or more, and everything else holds her back alike', () => {
+      const usual = factors(paced('usual'));
+      expect(usual.pace).toBe(1);
+      expect(factors(paced('restrained')).perDay).toBeCloseTo(usual.perDay * pace.restrained);
+      expect(factors(paced('plentiful')).perDay).toBeCloseTo(usual.perDay * pace.plentiful);
+      const starved = paced('plentiful');
+      starved.stores.withdraw('protein', mg(starved.stores.amount('protein')));
+      expect(factors(starved).perDay).toBe(0);
+    });
+
+    it('takes food only for the eggs above the usual', () => {
+      const spent = (at: LayingPace) => {
+        const colony = paced(at);
+        const before = colony.stores.amount('protein');
+        applyInSteps(laying(), ruleContext(colony), bioMs(MS_PER_DAY / 24), 1);
+        return before - colony.stores.amount('protein');
+      };
+      expect(spent('usual')).toBe(0);
+      expect(spent('restrained')).toBe(0);
+      const extra = (factors(paced('usual')).perDay * (pace.plentiful - 1)) / 24;
+      expect(spent('plentiful')).toBeCloseTo(extra * extraEggMg.protein);
+    });
+
+    it('lays at the usual pace while there is no sugar to feed her more', () => {
+      const colony = paced('plentiful');
+      colony.stores.withdraw('sugar', mg(colony.stores.amount('sugar')));
+      const rule = laying();
+      applyInSteps(rule, ruleContext(colony), bioMs(1000), 1);
+      expect(rule.last.pace).toBe(1);
+      expect(rule.last.perDay).toBeCloseTo(factors(colony).perDay / pace.plentiful);
+    });
+
+    it('lays about the same in one long step as in many short ones', () => {
+      const once = eggsIn(paced('plentiful'), 0.5, 1);
+      const often = eggsIn(paced('plentiful'), 0.5, 200);
+      expect(Math.abs(once - often) / often).toBeLessThan(0.02);
+    });
   });
 });

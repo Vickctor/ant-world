@@ -51,6 +51,7 @@ function brood(cohorts: readonly BroodCohortInfo[], version = 1): BroodInfo {
     pupae: total('pupa'),
     cohorts,
     laying: emptyLayingFactors(),
+    pace: 'usual',
     warmth: 1,
     fed: 1,
     ants: 30,

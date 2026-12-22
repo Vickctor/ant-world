@@ -27,6 +27,16 @@ export const BROOD_BALANCE = {
      * stay about what the split's nurses keep up with (estimate).
      */
     broodPerWorkerHalf: 2,
+    /**
+     * The player's pace of laying (M8-01a, ADR-0110): how much more or less than usual she lays.
+     * The nurses set it by how well they feed her (estimate; the shares are the game's own).
+     */
+    pace: { restrained: 0.6, usual: 1, plentiful: 1.4 },
+    /**
+     * What the nurses feed her for every egg above the usual (mg, estimate): without it she lays
+     * at the usual pace. The larvae from those eggs cost far more, about 0.45 mg of protein each.
+     */
+    extraEggMg: { sugar: 0.03, protein: 0.02 },
   },
   /**
    * The brood chambers' room (M3-02c, ADR-0056; estimate): the starting two hold about 95 and

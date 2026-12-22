@@ -17,7 +17,7 @@ import type {
   MissionsViewModel,
 } from '@application/presenters/MissionsPresenter';
 import type { ObservationsViewModel } from '@application/presenters/ObservationsPresenter';
-import type { QueenViewModel } from '@application/presenters/QueenPresenter';
+import type { QueenPresenter, QueenViewModel } from '@application/presenters/QueenPresenter';
 import type { SavesViewModel } from '@application/presenters/SavesPresenter';
 import type { SeasonNewsViewModel } from '@application/presenters/SeasonNewsPresenter';
 import type { StampNoticeViewModel } from '@application/presenters/StampNoticePresenter';
@@ -119,7 +119,7 @@ export interface AppProps {
     readonly onSwapObservation: (slot: number) => void;
     /** The field journal's chronicle (M2-07c), the queen's page and the favourites (M2-07d). */
     readonly chronicle: ViewModelSource<ChronicleViewModel>;
-    readonly queen: ViewModelSource<QueenViewModel>;
+    readonly queen: ViewModelSource<QueenViewModel> & Pick<QueenPresenter, 'setPace'>;
     readonly favourites: ViewModelSource<FavouritesViewModel>;
     /** The statistics page and the gauges explained (M2-07e). */
     readonly stats: ViewModelSource<StatsViewModel> & Pick<StatsPresenter, 'show'>;

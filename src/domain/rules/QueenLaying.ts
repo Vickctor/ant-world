@@ -2,12 +2,15 @@ import { UPGRADE_BALANCE } from '@content/balance/upgrades';
 import { type Brood, STAGE_EGG, STAGE_LARVA } from '../colony/Brood';
 import type { Colony } from '../colony/Colony';
 import type { NeedsEvaluator } from '../colony/NeedsEvaluator';
-import { type BioMs, MS_PER_DAY, MS_PER_HOUR } from '../core/units';
+import type { LayingPace } from '../colony/Rearing';
+import { type BioMs, MS_PER_DAY, MS_PER_HOUR, mg } from '../core/units';
 import type { QueenAgeing } from '../difficulty/DifficultyPolicy';
 import { atLevel } from '../projects/Upgrade';
 import type { LayingData, SpeciesProfile } from '../species/SpeciesProfile';
 import { chamberTemperature } from './chamberTemperature';
 import type { ClimateNow, Rule, RuleContext } from './Rule';
+
+const EGG_FOOD = ['sugar', 'protein'] as const;
 
 /** A factor that is 1 from `fullAt` up and falls evenly to `floor` at an empty meter. */
 export interface MeterFactor {
@@ -26,6 +29,9 @@ export interface LayingBalance {
     /** The nurses' care (M2-02), as a meter: the share of the nurses wanted, times 100. */
     readonly care: MeterFactor;
     readonly broodPerWorkerHalf: number;
+    /** The player's pace (M8-01a), and what an egg above the usual costs (mg). */
+    readonly pace: Readonly<Record<LayingPace, number>>;
+    readonly extraEggMg: Readonly<Record<'sugar' | 'protein', number>>;
   };
 }
 
@@ -41,7 +47,7 @@ export interface NurseryRoom {
   layingFactor(brood: Brood): number;
 }
 
-/** The laying now and what it is made of; every factor 0 … 1 but `size` (eggs a day). */
+/** The laying now and what it is made of; every factor 0 … 1 but `size` (eggs a day), `favour` and `pace`. */
 export interface LayingFactors {
   /** Eggs a day her colony's size calls for. */
   size: number;
@@ -65,6 +71,8 @@ export interface LayingFactors {
   health: number;
   /** Her extra ration, once the colony gives her it (M2-08): 1 without. */
   favour: number;
+  /** The player's pace (M8-01a): 1 at the usual one; above it, as far as she is fed for it. */
+  pace: number;
   /** Eggs a biological day: the product of them all; 0 without a queen. */
   perDay: number;
 }
@@ -84,6 +92,7 @@ export function emptyLayingFactors(): LayingFactors {
     crowding: 0,
     health: 0,
     favour: 1,
+    pace: 1,
     perDay: 0,
   };
 }
@@ -163,6 +172,7 @@ export class QueenLaying implements Rule {
     const care = colony.projects.level('queenCare');
     const boost = atLevel(UPGRADE_BALANCE.upgrades.queenCare.layBoost, care, 0);
     out.favour = 1 + boost * colony.projects.queenFed;
+    out.pace = b.pace[colony.rearing.pace];
     out.perDay = queen
       ? out.size *
         out.health *
@@ -176,7 +186,8 @@ export class QueenLaying implements Rule {
         out.care *
         out.room *
         out.crowding *
-        out.favour
+        out.favour *
+        out.pace
       : 0;
     return out;
   }
@@ -184,9 +195,10 @@ export class QueenLaying implements Rule {
   apply(context: RuleContext, dtBio: BioMs): void {
     if (dtBio <= 0) return;
     const { brood } = context.colony;
-    const { perDay } = this.factors(context, this.last);
-    if (!(perDay > 0)) return;
-    const credit = brood.layCredit + (perDay * dtBio) / MS_PER_DAY;
+    const factors = this.factors(context, this.last);
+    if (!(factors.perDay > 0)) return;
+    this.#feedForPace(context, factors, dtBio / MS_PER_DAY);
+    const credit = brood.layCredit + (factors.perDay * dtBio) / MS_PER_DAY;
     const eggs = Math.floor(credit);
     // She lays in her chamber. With no room for another cohort the eggs are lost (in
     // practice never: ADR-0031).
@@ -194,6 +206,25 @@ export class QueenLaying implements Rule {
     if (queen)
       brood.lay(eggs, context.bioMs, this.#balance.batchHours * MS_PER_HOUR, queen.chamber);
     brood.layCredit = credit - eggs;
+  }
+
+  /**
+   * The nurses feed her for the eggs above the usual pace (M8-01a), from the stores; short of
+   * it she lays only as many more as they could feed her for.
+   */
+  #feedForPace(context: RuleContext, out: LayingFactors, days: number): void {
+    if (out.pace <= 1) return;
+    const { colony, difficulty } = context;
+    const { extraEggMg } = this.#balance.laying;
+    const usual = out.perDay / out.pace;
+    const extra = (out.perDay - usual) * days * difficulty.consumptionScale;
+    let fed = 1;
+    for (const resource of EGG_FOOD) {
+      const need = extra * extraEggMg[resource];
+      if (need > 0) fed = Math.min(fed, colony.stores.withdraw(resource, mg(need)) / need);
+    }
+    out.pace = 1 + (out.pace - 1) * fed;
+    out.perDay = usual * out.pace;
   }
 }
 

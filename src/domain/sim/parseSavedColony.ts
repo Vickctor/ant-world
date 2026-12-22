@@ -6,6 +6,7 @@ import {
   NO_SITE,
   type SavedBrood,
 } from '../colony/Brood';
+import { isLayingPace, type SavedRearing } from '../colony/Rearing';
 import type { MaterialAmounts } from '../colony/Treasury';
 import type { WasteAmounts } from '../colony/Waste';
 import { MATERIAL_KINDS } from '../world/FoodItem';
@@ -70,7 +71,16 @@ export function parseColony(raw: unknown): SavedColony | null {
     record: parseRecord(colony.record),
     projects: parseProjects(colony.projects),
     treasury: parseTreasury(colony.treasury),
+    rearing: parseRearing(colony.rearing),
   };
+}
+
+function parseRearing(raw: unknown): SavedRearing {
+  const { pace } = record(raw, 'world.colony.rearing');
+  if (!isLayingPace(pace)) {
+    throw new SaveFormatError('world.colony.rearing.pace', `unknown pace ${String(pace)}`);
+  }
+  return { pace };
 }
 
 function parseTreasury(raw: unknown): MaterialAmounts {

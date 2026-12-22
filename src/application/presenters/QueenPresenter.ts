@@ -1,8 +1,10 @@
+import { BROOD_BALANCE } from '@content/balance/brood';
 import { CHRONICLE_BALANCE } from '@content/balance/chronicle';
 import type { DepartureCause } from '@domain/colony/Departed';
+import type { LayingPace } from '@domain/colony/Rearing';
 import { MS_PER_DAY } from '@domain/core/units';
 import type { ChronicleEntry } from '@domain/journal/ChronicleEntry';
-import type { SimulationPort } from '../SimulationPort';
+import type { BroodInfo, SimulationPort } from '../SimulationPort';
 import { Presenter } from './Presenter';
 
 /** How she is, in a word: well, tired (lays less), or weak. */
@@ -27,6 +29,12 @@ export interface QueenPage {
   /** Eggs a day now, and the share of her prime her age leaves her (percent). */
   readonly eggsPerDay: number;
   readonly agePercent: number;
+  /** The pace the player asked for (M8-01a). */
+  readonly pace: LayingPace;
+  /** What the nurses feed her a day for the eggs above the usual, 0 otherwise (µg of protein). */
+  readonly extraProteinUg: number;
+  /** She cannot be fed for the pace asked: the stores are short. */
+  readonly underfed: boolean;
   readonly gone: { readonly cause: DepartureCause; readonly daysAgo: number } | null;
   /** Newest first: her own lines, the colony's peaks and its brood's firsts. */
   readonly story: readonly QueenStoryLine[];
@@ -42,6 +50,8 @@ const NONE: QueenViewModel = { page: null };
 const SLOWING_BELOW = 0.95;
 const OLD_BELOW = 0.7;
 const YOUNG_DAYS = 365;
+/** A pace this much below the one asked for is told. */
+const UNDERFED_MARGIN = 0.05;
 
 /**
  * The queen's page in the field journal (M2-07d, ADR-0040, ADR-0044): who she is, how old,
@@ -57,12 +67,19 @@ export class QueenPresenter extends Presenter<QueenViewModel> {
     this.#port = port;
   }
 
+  /** Asks her to lay at `pace` (M8-01a): it holds from the next tick, until changed. */
+  setPace(pace: LayingPace): void {
+    this.#port.send({ type: 'SetLayingPace', pace });
+  }
+
   protected compute(previous: QueenViewModel): QueenViewModel {
     const port = this.#port;
     const queen = port.query({ type: 'Queen' });
     if (!queen) return NONE;
     const now = port.query({ type: 'Time' }).bioMs;
-    const laying = port.query({ type: 'Brood' })?.laying;
+    const brood = port.query({ type: 'Brood' });
+    const laying = brood?.laying;
+    const feeding = feedingOf(brood);
     const chronicle = port.query({ type: 'Chronicle' });
     const days = (from: number, to: number) => Math.max(0, Math.floor((to - from) / MS_PER_DAY));
     const ageDays = days(queen.bornAt, queen.gone ? queen.gone.at : now);
@@ -70,7 +87,7 @@ export class QueenPresenter extends Presenter<QueenViewModel> {
     const agePercent = queen.gone ? 0 : Math.round((laying?.age ?? 1) * 100);
     const condition = conditionOf(queen.condition);
     const colonyDay = Math.floor(now / MS_PER_DAY) + 1;
-    const key = `${queen.id}|${queen.name}|${ageDays}|${colonyDay}|${condition}|${eggsPerDay}|${agePercent}|${chronicle.entries.length}|${queen.gone?.at}`;
+    const key = `${queen.id}|${queen.name}|${ageDays}|${colonyDay}|${condition}|${eggsPerDay}|${agePercent}|${chronicle.entries.length}|${queen.gone?.at}|${feeding.pace}|${feeding.extraProteinUg}|${feeding.underfed}`;
     if (key === this.#key) return previous;
     this.#key = key;
     return {
@@ -83,11 +100,25 @@ export class QueenPresenter extends Presenter<QueenViewModel> {
         ageing: ageingOf(ageDays, agePercent / 100),
         eggsPerDay,
         agePercent,
+        ...feeding,
         gone: queen.gone ? { cause: queen.gone.cause, daysAgo: days(queen.gone.at, now) } : null,
         story: storyOf(chronicle.entries, queen.id),
       },
     };
   }
+}
+
+/** The pace asked for, and what the nurses feed her for it. */
+function feedingOf(brood: BroodInfo | null) {
+  const pace = brood?.pace ?? 'usual';
+  const { perDay = 0, pace: reached = 1 } = brood?.laying ?? {};
+  const { pace: asked, extraEggMg } = BROOD_BALANCE.laying;
+  const extra = reached > 1 ? perDay - perDay / reached : 0;
+  return {
+    pace,
+    extraProteinUg: Math.round(extra * extraEggMg.protein * 1000),
+    underfed: pace === 'plentiful' && perDay > 0 && reached < asked.plentiful - UNDERFED_MARGIN,
+  };
 }
 
 function conditionOf(condition: number): QueenCondition {

@@ -100,6 +100,8 @@ interface Expected {
       /** From schema 54 (M5-05b). */
       readonly chitin?: number;
     };
+    /** From schema 55 (M8-01a): the pace of laying; an older queen lays at the usual one. */
+    readonly rearing?: { readonly pace: string };
   };
   /** From schema 4 (M1-05); older saves have none and get an empty garden. */
   readonly food?: {
@@ -488,6 +490,7 @@ describe('golden saves', () => {
         // Before schema 54 (M5-05b) there was no chitin.
         { resin: 0, needles: 0, violetSeed: 0, chitin: 0, ...expected.colony.treasury },
       );
+      expect(colony?.rearing).toEqual(expected.colony.rearing ?? { pace: 'usual' });
       expect(colony?.brood).toEqual(withPlaces(expected.colony.brood, expected.colony.queen));
       const queen = colony?.ants.find((ant) => ant.caste === 'queen');
       expect(queen?.condition).toBe(expected.colony.queen.condition ?? 1);

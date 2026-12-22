@@ -1,6 +1,7 @@
 import { GameContainer } from '@app/GameContainer';
 import type { LocalSimulationPort } from '@application/LocalSimulationPort';
 import { HUNT_BALANCE } from '@content/balance/hunt';
+import type { LayingPace } from '@domain/colony/Rearing';
 import type { DifficultyId } from '@domain/difficulty/DifficultyPolicy';
 import type { UpgradeId } from '@domain/projects/Upgrade';
 import type { Calendar } from '@domain/time/Calendar';
@@ -58,13 +59,15 @@ export interface SummerWeek {
  * A summer week of a new game (M2-09): the player visits every morning for a quarter of an
  * hour and leaves the colony with its default split; the rest of the day is caught up as an
  * absence, looked at every four hours. `build` asks for these upgrades every morning; a
- * `hunter` hunts all through the visits, whenever enough ants are free (MS-09).
+ * `hunter` hunts all through the visits, whenever enough ants are free (MS-09). `pace`: the
+ * laying asked of the queen all week (M8-01a).
  */
 export function summerWeek(
   difficulty: DifficultyId,
   seed: number,
   build: readonly UpgradeId[] = [],
   hunter = false,
+  pace: LayingPace = 'usual',
 ): SummerWeek {
   const clock = new FakeClock();
   clock.wall = Date.UTC(2027, 5, 21, 5, 0);
@@ -75,6 +78,7 @@ export function summerWeek(
   );
   game.start();
   frames.frame(0);
+  if (pace !== 'usual') game.port.send({ type: 'SetLayingPace', pace });
   const tally = { looks: 0, emptySugar: 0, emptyProtein: 0, emptyWater: 0 };
   const look = () => {
     const needs = game.port.query({ type: 'Needs' });

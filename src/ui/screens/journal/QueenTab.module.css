@@ -75,3 +75,42 @@
   gap: var(--space-2);
   align-items: center;
 }
+
+.pace {
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  border: 0;
+}
+
+.paceLabel {
+  padding: 0;
+  margin-bottom: var(--space-1);
+  font-weight: 700;
+}
+
+.paces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-1);
+}
+
+.paceOption {
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--paper-edge);
+  border-radius: var(--space-1);
+  cursor: pointer;
+}
+
+.paceOption input {
+  margin: 0;
+  accent-color: currentcolor;
+}
+
+.paceOption[data-on="true"] {
+  font-weight: 700;
+  border-color: currentcolor;
+}

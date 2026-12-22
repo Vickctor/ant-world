@@ -1,5 +1,6 @@
 import type { WeatherKind } from '../climate/Weather';
 import type { BroodStage } from '../colony/Brood';
+import type { LayingPace } from '../colony/Rearing';
 import type { ShareKind } from '../labor/WorkKind';
 import type { NoteOption } from '../notes/NoteOption';
 import type { PreyKind } from '../prey/PreyBalance';
@@ -121,6 +122,8 @@ export type Command =
   | { readonly type: 'RenameAnt'; readonly antId: number; readonly name: string }
   /** Stars ant `antId` as a favourite, or takes the star away (M2-07d): at most five. */
   | { readonly type: 'SetFavourite'; readonly antId: number; readonly on: boolean }
+  /** How much the queen should lay (M8-01a, ADR-0110): the nurses feed her by it. */
+  | { readonly type: 'SetLayingPace'; readonly pace: LayingPace }
   /**
    * Assigns `count` workers to a work (MS-01b, ADR-0062), from the free ones or back to them:
    * no other work changes. More than there are free is taken as all of them.

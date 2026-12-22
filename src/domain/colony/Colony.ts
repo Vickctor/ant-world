@@ -10,6 +10,7 @@ import { Departed, type DepartureCause } from './Departed';
 import { Hardship } from './Hardship';
 import type { Population } from './Population';
 import { Queen } from './Queen';
+import { Rearing } from './Rearing';
 import { Stores } from './Stores';
 import { Treasury } from './Treasury';
 import { Waste } from './Waste';
@@ -27,6 +28,8 @@ export interface ColonyLosses {
   readonly projects?: ColonyProjects;
   /** The forest's rare materials it keeps (M5-05a). */
   readonly treasury?: Treasury;
+  /** The player's direction for its young (M8-01a). */
+  readonly rearing?: Rearing;
 }
 
 /**
@@ -54,6 +57,8 @@ export class Colony implements Hashable {
   readonly projects: ColonyProjects;
   /** The forest's rare materials in its treasury (M5-05a). */
   readonly treasury: Treasury;
+  /** The player's direction for its young: the pace of laying (M8-01a). */
+  readonly rearing: Rearing;
   #sizeVersion = -1;
   #workerSize = 1;
   /**
@@ -101,6 +106,7 @@ export class Colony implements Hashable {
     this.record.see(this.workers);
     this.projects = losses.projects ?? new ColonyProjects();
     this.treasury = losses.treasury ?? new Treasury();
+    this.rearing = losses.rearing ?? new Rearing();
   }
 
   /**
@@ -189,5 +195,7 @@ export class Colony implements Hashable {
       .add(this.projects);
     // A colony without rare materials hashes as before them (M5-05a).
     if (this.treasury.totalMg > 0) hasher.add(this.treasury);
+    // At the usual pace it hashes as before there was a choice (M8-01a).
+    if (this.rearing.pace !== 'usual') hasher.add(this.rearing);
   }
 }

@@ -1,5 +1,6 @@
 import type { QueenPage, QueenViewModel } from '@application/presenters/QueenPresenter';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
+import type { LayingPace } from '@domain/colony/Rearing';
 import { ChronicleIcon } from '../../components/ChronicleIcon';
 import { useViewModel } from '../../hooks/useViewModel';
 import { formatDate, formatDecimal, formatInteger } from '../../i18n/format';
@@ -8,16 +9,19 @@ import { chronicleSentence } from './chronicleSentences';
 import styles from './QueenTab.module.css';
 
 const DAYS_PER_YEAR = 365;
+const PACES: readonly LayingPace[] = ['restrained', 'usual', 'plentiful'];
 
 export interface QueenTabProps {
   readonly queen: ViewModelSource<QueenViewModel>;
+  /** The player asks for a pace of laying (M8-01a). */
+  readonly onPace: (pace: LayingPace) => void;
 }
 
 /**
  * The queen's page (M2-07d, ADR-0044): her name and age, the colony's day, how she is and
  * how much she lays in words and numbers, and her life story from the chronicle.
  */
-export function QueenTab({ queen }: QueenTabProps) {
+export function QueenTab({ queen, onPace }: QueenTabProps) {
   const { page } = useViewModel(queen);
   if (!page) {
     return (
@@ -42,6 +46,7 @@ export function QueenTab({ queen }: QueenTabProps) {
         </div>
       </header>
       {page.gone ? <Gone page={page} /> : <Living page={page} />}
+      {!page.gone && <PaceChoice page={page} onPace={onPace} />}
       <h3 className={styles.heading}>{t('queen.story')}</h3>
       {page.story.length === 0 && <p className={styles.hint}>{t('queen.storyEmpty')}</p>}
       <ul className={styles.story} data-testid="queen-story">
@@ -76,6 +81,35 @@ function Living({ page }: { readonly page: QueenPage }) {
         <span className={styles.hint}> {t('queen.laying.hint')}</span>
       </dd>
     </dl>
+  );
+}
+
+/** How much she should lay (M8-01a, ADR-0110): three paces, and what the chosen one means. */
+function PaceChoice({ page, onPace }: { page: QueenPage; onPace: (pace: LayingPace) => void }) {
+  return (
+    <fieldset className={styles.pace} data-testid="queen-pace">
+      <legend className={styles.paceLabel}>{t('queen.pace.label')}</legend>
+      <div className={styles.paces}>
+        {PACES.map((pace) => (
+          <label key={pace} className={styles.paceOption} data-on={pace === page.pace}>
+            <input
+              type="radio"
+              name="laying-pace"
+              checked={pace === page.pace}
+              onChange={() => onPace(pace)}
+              data-testid={`queen-pace-${pace}`}
+            />
+            {t(`queen.pace.${pace}.label`)}
+          </label>
+        ))}
+      </div>
+      <p className={styles.hint} data-testid="queen-pace-hint">
+        {t(`queen.pace.${page.pace}.hint`)}
+        {page.extraProteinUg > 0 &&
+          ` ${t('queen.pace.extra', { protein: formatInteger(page.extraProteinUg) })}`}
+        {page.underfed && ` ${t('queen.pace.underfed')}`}
+      </p>
+    </fieldset>
   );
 }
 

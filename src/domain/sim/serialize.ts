@@ -100,6 +100,7 @@ function saveColony(colony: Colony): SavedColony {
     record: colony.record.data(),
     projects: colony.projects.data(),
     treasury: colony.treasury.toData(),
+    rearing: colony.rearing.data(),
     ants: population.agents.map((ant) => ({
       id: ant.id,
       caste: ant.caste,
