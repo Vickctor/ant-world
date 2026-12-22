@@ -49,7 +49,8 @@ export interface SummerWeek {
   readonly emptySugar: number;
   readonly emptyProtein: number;
   readonly emptyWater: number;
-  readonly upgrades: Readonly<Record<string, string>>;
+  /** The level each upgrade reached (0: none yet). */
+  readonly levels: Readonly<Record<string, number>>;
   /** Insects killed by the player's squads (MS-09). */
   readonly kills: number;
   readonly game: GameContainer;
@@ -111,11 +112,11 @@ export function summerWeek(
     }
     days.push(dayOf(game));
   }
-  const upgrades: Record<string, string> = {};
+  const levels: Record<string, number> = {};
   for (const item of game.port.query({ type: 'Upgrades' })?.items ?? []) {
-    upgrades[item.id] = item.state;
+    levels[item.id] = item.level;
   }
-  return { days, ...tally, upgrades, kills, game };
+  return { days, ...tally, levels, kills, game };
 }
 
 /** Sends a squad of a sure size after an insect, if none is out and enough ants are free. */

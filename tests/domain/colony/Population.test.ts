@@ -161,3 +161,17 @@ describe('Colony', () => {
     expect(() => new Colony(population)).toThrow(TypeError);
   });
 });
+
+describe('Population: the count of each caste', () => {
+  it('follows every ant that joins or leaves', () => {
+    const population = new Population();
+    population.add(new Queen(population.takeId(), bioMs(0), 'Napfény', 0));
+    const mak = worker(population, 'Mák');
+    worker(population, 'Pötty');
+    population.remove(mak.id);
+    expect(population.remove(mak.id)).toBeNull();
+    expect([population.countBy('worker'), population.countBy('queen')]).toEqual([1, 1]);
+    population.remove(1);
+    expect([population.countBy('worker'), population.countBy('queen')]).toEqual([1, 0]);
+  });
+});

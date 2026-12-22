@@ -17,7 +17,7 @@ env:
 
 jobs:
   check:
-    name: Lint, typecheck, test, build
+    name: Lint, typecheck, build
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -34,7 +34,25 @@ jobs:
         run: pnpm typecheck
       - name: Assets (fresh recipes, contract, generated ids)
         run: pnpm assets:check
-      - name: Unit, scenario and architecture tests
-        run: pnpm test
       - name: Build
         run: pnpm build
+
+  test:
+    name: Tests (${{ matrix.shard }}/3)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # The scenario tests simulate hours: in one job they took nearly the whole time limit.
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Unit, scenario and architecture tests
+        run: pnpm test --shard=${{ matrix.shard }}/3
