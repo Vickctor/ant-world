@@ -36,54 +36,6 @@
   color: var(--cream-soft);
 }
 
-.tabs {
-  display: flex;
-  flex: none;
-  gap: 4px;
-}
-
-.tab {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 44px;
-  padding: 0 16px;
-  font-size: 17px;
-  font-weight: 700;
-  color: var(--cream);
-  background: transparent;
-  border: 0;
-  border-radius: 17px 14px 18px 15px;
-  cursor: pointer;
-}
-
-.tab:hover {
-  background: var(--bark-mid);
-}
-
-.tab[aria-expanded="true"] {
-  color: var(--ink);
-  background: var(--paper);
-}
-
-.tab[data-marked]::after {
-  content: "";
-  width: 7px;
-  height: 7px;
-  background: var(--gold);
-  border-radius: 50%;
-}
-
-.badge {
-  padding: 0 8px;
-  font-size: 15px;
-  font-weight: 800;
-  line-height: 22px;
-  color: #221a13;
-  background: var(--gauge-low);
-  border-radius: 11px;
-}
-
 .weather {
   display: flex;
   flex: none;
@@ -168,13 +120,9 @@
   .bar {
     gap: 12px;
   }
-
-  .tab {
-    padding: 0 10px;
-  }
 }
 
-/* The book, the sound and the gear are cream on the dark bar (their own styles are for paper). */
+/* The sound and the gear are cream on the dark bar (their own styles are for paper). */
 .tools > button,
 .tools > div > button {
   width: 34px;

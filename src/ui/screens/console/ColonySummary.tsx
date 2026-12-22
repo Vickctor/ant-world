@@ -4,8 +4,7 @@ import type { ViewModelSource } from '@application/presenters/ViewModelSource';
 import { useViewModel } from '../../hooks/useViewModel';
 import { formatInteger } from '../../i18n/format';
 import { t } from '../../i18n/t';
-import { PanelActions, PanelRow } from './PanelCard';
-import styles from './PanelCard.module.css';
+import styles from './ColonySummary.module.css';
 import { Picked, PORTRAITS } from './SelectionPanel';
 
 const NO_DIRECTIVES: ViewModelSource<DirectivesViewModel | null> = {
@@ -16,47 +15,63 @@ const NO_DIRECTIVES: ViewModelSource<DirectivesViewModel | null> = {
 export interface ColonySummaryProps {
   readonly hud: ViewModelSource<HudViewModel>;
   readonly directives?: ViewModelSource<DirectivesViewModel>;
-  /** Opens the field journal, at the queen's page or where it was. */
-  readonly onJournal?: () => void;
+  /** Opens the field journal at the queen's page. */
   readonly onQueen?: () => void;
 }
 
 /**
  * What the selection panel shows while nothing is picked (the owner's choice, ADR-0105): the
- * colony under the queen's portrait, where its workers are, and the way to the journal.
+ * colony under the queen's portrait, where its workers are as a bar and in numbers, and what
+ * can be picked.
  */
-export function ColonySummary({ hud, directives, onJournal, onQueen }: ColonySummaryProps) {
+export function ColonySummary({ hud, directives, onQueen }: ColonySummaryProps) {
   const { colonyName } = useViewModel(hud);
   const split = useViewModel(directives ?? NO_DIRECTIVES);
   const crew = split?.available ? split.crew : null;
   return (
     <Picked portrait={PORTRAITS.queen}>
-      <section className={styles.card} data-testid="colony-summary">
-        <h2 className={styles.title}>{colonyName || t('layout.summary.title')}</h2>
-        {crew && (
-          <>
-            <PanelRow label={t('layout.summary.workers')} value={formatInteger(crew.workers)} />
-            <PanelRow label={t('layout.summary.outside')} value={formatInteger(crew.outside)} />
-            <PanelRow label={t('layout.summary.nurses')} value={formatInteger(crew.nurses)} />
-            <PanelRow label={t('layout.summary.resting')} value={formatInteger(crew.resting)} />
-          </>
-        )}
-        {!crew && <p className={styles.hint}>{t('layout.summary.hint')}</p>}
-        {(onQueen || onJournal) && (
-          <PanelActions>
-            {onQueen && (
-              <button type="button" className={styles.main} onClick={onQueen}>
-                {t('journal.book.queen')}
-              </button>
-            )}
-            {onJournal && (
-              <button type="button" className={styles.plain} onClick={onJournal}>
-                {t('layout.summary.journal')}
-              </button>
-            )}
-          </PanelActions>
-        )}
+      <section className={styles.summary} data-testid="colony-summary">
+        <header className={styles.head}>
+          <h2 className={styles.name}>{colonyName || t('layout.summary.title')}</h2>
+          {onQueen && (
+            <button type="button" className={styles.queen} onClick={onQueen}>
+              {t('journal.book.queen')}
+            </button>
+          )}
+        </header>
+        {crew && <Workers crew={crew} />}
+        <p className={styles.hint}>{t('layout.summary.hint')}</p>
       </section>
     </Picked>
+  );
+}
+
+const PLACES = ['outside', 'nurses', 'resting'] as const;
+
+function Workers({ crew }: { crew: DirectivesViewModel['crew'] }) {
+  return (
+    <>
+      <p className={styles.workers}>
+        <strong>{formatInteger(crew.workers)}</strong> {t('layout.summary.workers')}
+      </p>
+      <div className={styles.bar} aria-hidden="true">
+        {PLACES.map((place) => (
+          <span
+            key={place}
+            className={styles.part}
+            data-place={place}
+            style={{ flexGrow: crew[place] }}
+          />
+        ))}
+      </div>
+      <ul className={styles.places}>
+        {PLACES.map((place) => (
+          <li key={place} className={styles.place} data-place={place}>
+            <span className={styles.count}>{formatInteger(crew[place])}</span>
+            <span className={styles.label}>{t(`layout.summary.${place}`)}</span>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }

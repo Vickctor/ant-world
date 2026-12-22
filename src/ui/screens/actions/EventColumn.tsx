@@ -9,7 +9,7 @@ import type { ActionsProps } from './actionsProps';
 import styles from './EventColumn.module.css';
 
 /**
- * The top right corner (ADR-0082; ADR-0105): the favourites, the decision note and the colony's
+ * The top right corner (ADR-0082; ADR-0105): the decision note and the colony's
  * quiet news on top, then the events of the alarm, the entrance, the guards, the trails and
  * the squads, in one column above the console.
  */

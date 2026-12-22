@@ -238,10 +238,10 @@ hangyavilag/
     ui/
       components/           Button, Meter, Card, Stamp, Dialog, PostageStamp (M2-07)
       components/stampArt/  a bélyegek rajzai SVG-komponensként (M2-07): artParts, broodArt, sizeArt, gardenArt, timeArt
-      screens/topbar/       TopBar, TopWeather (a felső sáv: kolónia, lapok, időjárás, idő, eszközök; ADR-0105)
-      screens/console/      Console, MoundBar (a hangyaboly gombjai), StoresPanel, WorkPanel, SelectionPanel (rétegek:
+      screens/topbar/       TopBar, TopWeather (a felső sáv: kolónia, időjárás, idő, eszközök; ADR-0105)
+      screens/console/      Console, MoundBar (az osztagok, őrhelyek, utak gombjai), ConsoleDock (a lapok gombjai), StoresPanel, WorkPanel, SelectionPanel (rétegek:
                             utasítás, kattintott dolog, a hangyabolyon választott, kolónia-összefoglaló), ColonySummary,
-                            CommandGrid, Commands (a 3×3-as parancsrács), PanelCard, GameConsole (összeszerelés; ADR-0105)
+                            CommandGrid, Commands (a 3×3-as parancsrács), PanelCard, PromptCard (egy eszköz utasítása), IconWell, GameConsole (összeszerelés; ADR-0105)
       screens/              AlarmBanner, MissionsCard, ColonyPanel (a munka részletei és a jelölések), AntCard, AwaySummary, Journal, Settings,
                             NewGameDialog (M2-03), AntLifeStory (életrajz az adatlapon), DepartureNotices
                             (csendes sorok a kolónia kártyája alatt), StartNotice (betöltés, másik fül)
@@ -250,7 +250,7 @@ hangyavilag/
       screens/upgrades/     UpgradesPage (egész oldal a felső sáv alatt; M2-08, ADR-0105)
       screens/actions/      useActionModels (a parancsok billentyűi), EventColumn és EventStrip (a jobb felső sarok:
                             a hírek és az események egysoros, kinyitható csíkként; ADR-0082, ADR-0105)
-      screens/journal/      FieldJournal (a terepnapló lapokkal), JournalButton (a könyv a felső sávon), StampsTab,
+      screens/journal/      FieldJournal (a terepnapló lapokkal), StampsTab,
                             AwayTab („Amíg távol voltál”; M2-07), ColonyClosingPage (lezáró oldal),
                             absenceSentences, absenceNumbers (M2-06)
       hooks/                useViewModel (a prezenterek bekötése), useEscape, useKey (M2-07: J)

@@ -4,6 +4,7 @@ import { AntCard } from '../AntCard';
 import { ChamberCard } from '../ChamberCard';
 import { MarkPrompt } from '../ColonyPanel';
 import { DigPrompt } from '../DigSection';
+import { FavouritesList } from '../FavouritesList';
 import { FoodCard } from '../FoodCard';
 import { Minimap } from '../minimap/Minimap';
 import { PlantCard } from '../PlantCard';
@@ -15,7 +16,8 @@ import { TrailItem, TrailPrompt } from '../TrailSection';
 import { ColonySummary } from './ColonySummary';
 import { Commands } from './Commands';
 import { Console } from './Console';
-import { MoundBar } from './MoundBar';
+import { ConsoleDock } from './ConsoleDock';
+import { MoundBar, type MoundFocus } from './MoundBar';
 import { AntPicked, Picked, PORTRAITS, PreyPicked, SelectionPanel } from './SelectionPanel';
 import { StoresPanel } from './StoresPanel';
 import { WorkPanel } from './WorkPanel';
@@ -29,6 +31,7 @@ export function GameConsole({ app, ui }: { app: AppProps; ui: AppUi }) {
   return (
     <Console
       mound={squads && <Mound app={app} ui={ui} />}
+      dock={<Dock app={app} ui={ui} />}
       map={
         view && (
           <Minimap
@@ -92,20 +95,53 @@ function Mound({ app, ui }: { app: AppProps; ui: AppUi }) {
       posts={squads.posts.posts}
       trails={squads.trails.trails}
       focus={ui.focus}
-      onFocus={(focus) => {
-        clearPicks(app);
-        const selected = squads.squads.getSnapshot().squads.find((one) => one.selected)?.slot;
-        const commanded = focus.kind === 'squad' && focus.slot === selected;
-        const same = ui.focus?.kind === focus.kind && ui.focus.slot === focus.slot;
-        // The commanded squad's card comes first in the panel: another pick lets go of it.
-        if (!commanded || same) squads.controller.select(null);
-        ui.setFocus(same ? null : focus);
-      }}
+      onFocus={(focus) => pickFocus(app, ui, focus)}
       onMade={ui.setFocus}
       onNewSquad={() => {
         squads.onArm();
         squads.controller.arm();
       }}
+    />
+  );
+}
+
+/** Picks a squad, post, trail or the favourites over the console, or lets go of the same one. */
+function pickFocus(app: AppProps, ui: AppUi, focus: MoundFocus) {
+  const { squads } = app;
+  clearPicks(app);
+  const selected = squads?.squads.getSnapshot().squads.find((one) => one.selected)?.slot;
+  const commanded = focus.kind === 'squad' && focus.slot === selected;
+  const same = ui.focus?.kind === focus.kind && ui.focus.slot === focus.slot;
+  // The commanded squad's card comes first in the panel: another pick lets go of it.
+  if (!commanded || same) squads?.controller.select(null);
+  ui.setFocus(same ? null : focus);
+}
+
+/** The pages' buttons, over the commands (M5-02j). */
+function Dock({ app, ui }: { app: AppProps; ui: AppUi }) {
+  const { journal, upgrades, directives } = app;
+  return (
+    <ConsoleDock
+      upgrades={upgrades}
+      buildings={Boolean(directives?.dig || upgrades)}
+      page={ui.page}
+      onPage={ui.setPage}
+      book={
+        journal && {
+          stamps: journal.stamps,
+          missions: journal.missions,
+          observations: journal.observations,
+          open: ui.book.open,
+          onToggle: ui.toggleBook,
+        }
+      }
+      favourites={
+        journal && {
+          ants: journal.favourites,
+          open: ui.focus?.kind === 'favourites',
+          onToggle: () => pickFocus(app, ui, { kind: 'favourites', slot: 0 }),
+        }
+      }
     />
   );
 }
@@ -130,7 +166,6 @@ function Selection({ app, ui }: { app: AppProps; ui: AppUi }) {
         <ColonySummary
           hud={app.hud}
           directives={app.directives?.panel}
-          onJournal={app.journal && (() => ui.openBook(ui.book.tab))}
           onQueen={app.journal && (() => ui.openBook('queen'))}
         />
       }
@@ -163,7 +198,7 @@ function Picks({ app }: { app: AppProps }) {
         </AntPicked>
       )}
       {app.chamber && (
-        <Picked portrait={PORTRAITS.ant}>
+        <Picked icon="brood">
           <ChamberCard {...app.chamber} />
         </Picked>
       )}
@@ -172,18 +207,16 @@ function Picks({ app }: { app: AppProps }) {
           <PreyCard {...app.prey} />
         </PreyPicked>
       )}
-      <Picked>
-        {app.plant && <PlantCard {...app.plant} />}
-        {app.food && <FoodCard {...app.food} />}
-        {app.thing && <ThingCard {...app.thing} />}
-      </Picked>
+      <Picked icon="plant">{app.plant && <PlantCard {...app.plant} />}</Picked>
+      <Picked icon="food">{app.food && <FoodCard {...app.food} />}</Picked>
+      <Picked icon="forest">{app.thing && <ThingCard {...app.thing} />}</Picked>
     </>
   );
 }
 
-/** The squad, post or trail picked on the mound (or the squad picked in the forest). */
+/** The squad, post, trail or favourites picked over the console (or the squad picked in the forest). */
 function Focus({ app, ui }: { app: AppProps; ui: AppUi }) {
-  const { squads } = app;
+  const { squads, journal } = app;
   const focus = ui.focus;
   if (!squads) return null;
   return (
@@ -196,8 +229,20 @@ function Focus({ app, ui }: { app: AppProps; ui: AppUi }) {
           slot={focus?.kind === 'squad' ? focus.slot : null}
         />
       </Picked>
-      {focus?.kind === 'post' && <PostItem {...squads.posts} slot={focus.slot} />}
-      {focus?.kind === 'trail' && <TrailItem {...squads.trails} slot={focus.slot} />}
+      <Picked icon="post">
+        {focus?.kind === 'post' && <PostItem {...squads.posts} slot={focus.slot} />}
+      </Picked>
+      <Picked icon="trail">
+        {focus?.kind === 'trail' && <TrailItem {...squads.trails} slot={focus.slot} />}
+      </Picked>
+      <Picked icon="favourite">
+        {focus?.kind === 'favourites' && journal && (
+          <FavouritesList
+            favourites={journal.favourites}
+            onFind={(antId) => app.antCard?.selection.select(antId)}
+          />
+        )}
+      </Picked>
     </>
   );
 }

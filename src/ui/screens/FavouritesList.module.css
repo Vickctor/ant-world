@@ -1,26 +1,63 @@
-.list {
+/* The favourites in the selection panel (M5-02j). */
+.panel {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-2);
-  align-items: baseline;
-  max-width: 28rem;
-  font-size: var(--text-sm);
+  flex-direction: column;
+  gap: 8px;
+  min-height: 100%;
 }
 
-.star {
-  color: var(--honey);
+.head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.title {
+  margin: 0;
+  font-size: 23px;
+  font-weight: 800;
+  line-height: 28px;
+}
+
+.count,
+.hint {
+  font-size: 15px;
+  color: var(--paper-ink-soft);
+}
+
+.hint {
+  margin: 0;
+  line-height: 19px;
+}
+
+.list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 7px;
 }
 
 .ant {
-  padding: 0;
-  font: inherit;
+  height: 40px;
+  padding: 0 12px;
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 800;
   color: var(--ink);
-  text-decoration: underline dotted;
-  background: none;
-  border: 0;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: rgb(154 133 88 / 0.16);
+  border: 1px solid var(--paper-line);
+  border-radius: 14px 12px 15px 13px;
   cursor: pointer;
 }
 
+.ant::before {
+  margin-right: 7px;
+  color: var(--honey);
+  content: "★";
+}
+
 .ant:hover {
-  color: var(--ink-soft);
+  background: var(--paper-deep);
 }

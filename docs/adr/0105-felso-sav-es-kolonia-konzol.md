@@ -1,7 +1,7 @@
 # ADR-0105: Felső sáv és kolónia-konzol
 
 - **Állapot:** Elfogadva
-- **Dátum:** 2026-12-22
+- **Dátum:** 2026-12-22 (kiegészítve ugyanaznap, M5-02j: lásd a végén)
 
 ## Kontextus
 
@@ -67,3 +67,14 @@ A modell és a mentés sémája nem változott. A billentyűk (H, L, M, O, U, G,
 - **A régi lapok megtartása a konzol mellett:** két helyen ugyanaz a parancs, és a konzol mögött a lapok füle nem fér el.
 - **Terepnapló fül a felső sávban** (ahogy a terv mutatta): a könyv ikon már nyitja, a tulajdonos szerint duplikátum lett volna.
 - **A kamera eltolása a kamera-rigekben:** minden rignek külön kellett volna számolnia vele. A vetítés eltolása egy helyen elintézi, és a kattintás is követi.
+
+## Kiegészítés (M5-02j, 2026-12-22)
+
+A tulajdonos az élő változat kipróbálása után ezeket kérte. Ahol eltér a fentiektől, ez érvényes.
+
+- **Alacsony talajszegély a nagy hangyaboly helyett.** A teljes szélességre nyújtott boly 2560 px-en kb. 230 px-t takart el az erdőből. Most egy ismétlődő, minden szélességen ugyanolyan alacsony szegély (`crest.webp`) ül a konzolon, közepén egy kis bollyal (`hill.webp`). Mindkettőt a `tools/art/console/crest.py` vágja ki az eredeti képből.
+- **A lapok gombjai a konzol jobb végén**, a parancsrács fölött (`ConsoleDock`): Fejlesztések (a pontok számával), Építmények, Terepnapló (könyv ikon, a hírek pöttyével) és Kedvencek. A felső sávból ezek és a könyv ikon is kikerültek.
+- **A kedvencek a kijelölés panel saját lapján**, nem a hírek fölött. Üresen azt írja ki, hogyan lehet valakit kedvencnek jelölni.
+- **Egységes kijelölés panel.** Legfeljebb 660 px széles. Minden lap bal szélén portré vagy ikon áll (`IconWell`). Az eszközök utasításai közös kártyát kaptak (`PromptCard`): ikon, cím, teendő, „Mégse (Esc)”.
+- **Kolónia-összefoglaló** sávval és három számmal (kint, dajka, pihen). A Terepnapló gomb innen kikerült, mert lent külön gombja van.
+- A konzol paneljei együtt legfeljebb 1780 px szélesek (`--console-w`), ennél szélesebb képernyőn középen állnak.

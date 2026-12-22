@@ -65,7 +65,7 @@ b,w=draw(0),draw(255);a=np.clip(255-(w-b).mean(2),0,255);rgb=np.where(a[...,None
 f=np.ones(a.shape[0]);t=int(22*K);f[-t:]=np.linspace(1,0,t)**1.2
 # grains stay solid a little longer than the plain soil while the bottom fades out
 lum=np.clip((rgb.max(2)-88)/70,0,1);a=a*np.clip(f[:,None]*(1+.7*lum*(f[:,None]>.12)),0,1)
-o=np.dstack([np.clip(rgb,0,255),a]).astype(np.uint8);cv2.imwrite(OUT+'mound.webp',o,[cv2.IMWRITE_WEBP_QUALITY,90])
+o=np.dstack([np.clip(rgb,0,255),a]).astype(np.uint8);cv2.imwrite('mound.webp',o,[cv2.IMWRITE_WEBP_QUALITY,90])
 fo=cv2.imread('forest.jpg').astype(float);soil=cv2.imread(OUT+'soil.jpg').astype(float);h0=int(246*K);fo[H-h0:]=cv2.resize(soil,(W,h0));y=H-h0+int(LOW*K)-o.shape[0]
 A=o[...,3:]/255.;fo[y:y+o.shape[0]]=fo[y:y+o.shape[0]]*(1-A)+o[...,:3]*A
 cv2.imwrite('c.jpg',fo[H-h0-190:H-h0+110].astype(np.uint8),[1,92]);cv2.imwrite('c2.png',fo[H-h0-150:H-h0+70,620:1420].astype(np.uint8));print(o.shape)

@@ -8,6 +8,8 @@ import queenPortrait from '../../assets/console/portrait_queen.jpg';
 import spiderPortrait from '../../assets/console/portrait_spider.jpg';
 import { useViewModel } from '../../hooks/useViewModel';
 import { t } from '../../i18n/t';
+import type { CommandIcon } from './commandIcons';
+import { IconWell } from './IconWell';
 import styles from './SelectionPanel.module.css';
 
 export const PORTRAITS = {
@@ -53,12 +55,14 @@ export function SelectionPanel({ prompts, picks, focus, summary }: SelectionPane
 
 /**
  * A card with its portrait to the left; the frame hides itself while the card draws nothing.
- * Without a portrait the card takes the whole width.
+ * What has no portrait gets its icon there (M5-02j).
  */
-export function Picked({ portrait, children }: { portrait?: string; children: ReactNode }) {
+export function Picked(props: { portrait?: string; icon?: CommandIcon; children: ReactNode }) {
+  const { portrait, icon, children } = props;
   return (
     <div className={styles.picked}>
       {portrait && <img className={styles.portrait} src={portrait} alt="" />}
+      {!portrait && icon && <IconWell icon={icon} />}
       <div className={styles.body}>{children}</div>
     </div>
   );
@@ -81,5 +85,9 @@ export function PreyPicked(props: { card: ViewModelSource<PreyViewModel>; childr
       : kind === 'caterpillar' || kind === 'larva'
         ? PORTRAITS.caterpillar
         : undefined;
-  return <Picked portrait={portrait}>{props.children}</Picked>;
+  return (
+    <Picked portrait={portrait} icon="insect">
+      {props.children}
+    </Picked>
+  );
 }

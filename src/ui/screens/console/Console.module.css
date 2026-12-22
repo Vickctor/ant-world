@@ -1,6 +1,6 @@
 /*
- * The console (ADR-0105): 246 px of soil along the bottom, the mound rising out of it over the
- * scene; only the panels and the buttons take clicks, the mound lets them through.
+ * The console (ADR-0105): 246 px of soil along the bottom under a low edge of clods; only the
+ * panels and the buttons take clicks, the edge lets them through.
  */
 .console {
   position: absolute;
@@ -35,36 +35,56 @@
   box-shadow: inset 0 8px 10px rgb(0 0 0 / 0.5);
 }
 
-.mound {
+/* The low soil edge (M5-02j): the same height at every width, so it hides little of the forest. */
+.crest {
   position: absolute;
   left: 0;
-  bottom: calc(var(--console-h) - 36px);
+  right: 0;
+  bottom: calc(var(--console-h) - 24px);
+  height: 66px;
+  background: url("../../assets/console/crest.webp") center / auto 66px repeat-x;
+}
+
+.hill {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
   display: block;
-  width: 100%;
-  height: auto;
-  pointer-events: none;
+  height: 72px;
+  transform: translateX(-50%);
   user-select: none;
 }
 
-.squads {
+/* The squads at the left, the pages at the right, over the ends of the panels. */
+.buttons {
   position: absolute;
-  left: 12px;
-  right: 12px;
-  bottom: calc(var(--console-h) + 16px);
+  bottom: calc(var(--console-h) + 6px);
+  left: 50%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  width: min(100% - 20px, var(--console-w));
+  transform: translateX(-50%);
+}
+
+.buttons > * {
   pointer-events: auto;
 }
 
-.squads > * {
-  width: max-content;
+.squads {
+  min-width: 0;
 }
 
 .panels {
   position: absolute;
-  left: 10px;
-  right: 10px;
   bottom: 10px;
+  left: 50%;
   display: flex;
+  justify-content: center;
+  width: min(100% - 20px, var(--console-w));
   gap: 12px;
   height: calc(var(--console-h) - 20px);
   pointer-events: auto;
+  transform: translateX(-50%);
 }

@@ -1,0 +1,102 @@
+/* A tool's prompt (ADR-0105, M5-02j): the icon in a dark well, then what to do. */
+.prompt {
+  display: flex;
+  gap: 16px;
+  height: 100%;
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.title {
+  margin: 0;
+  font-size: 23px;
+  font-weight: 800;
+  line-height: 28px;
+}
+
+.text,
+.warning {
+  max-width: 46ch;
+  margin: 0;
+  font-size: 16px;
+  line-height: 21px;
+  color: var(--paper-ink-soft);
+}
+
+.warning {
+  font-weight: 700;
+  color: var(--danger);
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 4px;
+  /* Always in reach, even where the text above has to scroll. */
+  position: sticky;
+  bottom: 0;
+  background: var(--paper);
+}
+
+.cancel {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 12px 0 16px;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid var(--paper-line);
+  border-radius: 16px 13px 17px 14px;
+  cursor: pointer;
+}
+
+.cancel:hover {
+  background: var(--paper-deep);
+}
+
+.key {
+  padding: 0 6px;
+  font: inherit;
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--paper-ink-soft);
+  background: var(--paper-deep);
+  border-radius: 6px;
+}
+
+@media (max-width: 1500px) {
+  .title {
+    font-size: 20px;
+    line-height: 24px;
+  }
+
+  .text,
+  .warning {
+    font-size: 15px;
+    line-height: 18px;
+  }
+
+  .actions {
+    gap: 6px;
+  }
+
+  .actions > button {
+    padding: 0 11px;
+  }
+
+  .key {
+    display: none;
+  }
+}

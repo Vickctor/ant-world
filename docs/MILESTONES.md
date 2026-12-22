@@ -26,7 +26,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 | [M3 Ásó kolónia](#m3--ásó-kolónia) | 9 | 0 | kész |
 | [MS Stratégia](#ms--stratégia) | 16 | 0 | lezárva; a többi lépése az M5–M11-be került |
 | [M4 Évszakok és alapítás](#m4--évszakok-és-alapítás) | 4 | 0 | lezárva; a többi lépése az M10–M11-be került |
-| [M5 Élő kert](#m5--élő-kert) | 12 | 1 | az M5-03 az M7-05 után ([ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md)) |
+| [M5 Élő kert](#m5--élő-kert) | 13 | 1 | az M5-03 az M7-05 után ([ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md)) |
 | [M6 A nászrepülés](#m6--a-nászrepülés) | 0 | 2 | |
 | [M7 Nagyobb világ](#m7--nagyobb-világ) | 11 | 7 | **folyamatban**, az M5-03 előtt |
 | [M8 Építkezés](#m8--építkezés) | 0 | 4 | |
@@ -846,6 +846,10 @@ A hullám-átrendezés ([ADR-0083](adr/0083-hullamok-elobb-latvany-es-jatekelmen
     - Alegreya helyben; eltolt kameraközép (`SceneRoot`, `src/content/screen.ts`);
     - megszűnt a `BottomSheet`, az `ActionsSheet`, a `ColonyHud`, a `ViewSwitch`, a `CrewSection` és a `WeatherForecast`;
     - a modell és a séma nem változott.
+- [x] **M5-02j Konzol-csiszolás** · `m5-02j-console-polish` ([ADR-0105](adr/0105-felso-sav-es-kolonia-konzol.md), kiegészítés)
+  - Beszúrt lépés a tulajdonos kérésére, az élő konzol kipróbálása után.
+  - Kipróbálás: `/?debug&seed=42&phase=established&nest=ready&difficulty=normal`: a boly alacsony, széles ablakban is. Jobb lent nyílnak a Fejlesztések, az Építmények, a Terepnapló és a Kedvencek. Egy megcsillagozott hangya a Kedvencek lapon látszik. A beállítások címei olvashatók.
+  - **Eredmény:** `ConsoleDock`, `PromptCard`, `IconWell`, `SquadPlan`; új `ColonySummary` és `FavouritesList`; `crest.webp`, `hill.webp`; a modell és a séma nem változott.
 - M5-05 Fejlesztési fa II: ritka anyagok (az M7-02d után). Két lépésre bontva ([ADR-0106](adr/0106-ritka-anyagok-es-kincskamra.md)):
 - [x] **M5-05a Ritka anyagok és kincskamra** · `m5-05a-rare-materials`
   - Gyanta a fenyők tövében, fenyőtű és famorzsa a fenyők alatt, ibolyamag a virágfoltoknál. Állandó fajta helyeken jelennek meg, de mindig véletlenül választott helyen. Felderítés után látszanak. Csak osztag hozhatja el őket.

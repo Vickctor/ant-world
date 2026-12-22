@@ -8,6 +8,7 @@ import { useViewModel } from '../hooks/useViewModel';
 import { formatInteger } from '../i18n/format';
 import { t } from '../i18n/t';
 import styles from './ColonyPanel.module.css';
+import { PromptCard } from './console/PromptCard';
 
 export interface DigSectionProps {
   readonly panel: ViewModelSource<DigViewModel>;
@@ -84,21 +85,22 @@ export function DigPrompt({ panel, controller }: Pick<DigSectionProps, 'panel' |
   useDisarm(armed !== null, controller);
   if (!model.available || (armed === null && !rejection)) return null;
   return (
-    <div>
-      {armed && (
-        <p className={styles.armed} role="status">
-          {t(`directives.digMarks.about.${armed}`)} {t('directives.digMarks.toolHint')}{' '}
-          <button type="button" className={styles.link} onClick={() => controller.arm(null)}>
-            {t('directives.cancel')}
-          </button>
-        </p>
-      )}
-      {rejection && (
-        <p className={styles.rejected} role="status" data-testid="dig-rejection">
-          {t('directives.rejected', { reason: t(`rejection.${rejection}`) })}
-        </p>
-      )}
-    </div>
+    <PromptCard
+      icon={armed ?? 'dig'}
+      title={armed ? t(`directives.digMarks.tool.${armed}`) : t('layout.prompt.refused')}
+      text={
+        armed
+          ? `${t(`directives.digMarks.about.${armed}`)} ${t('directives.digMarks.toolHint')}`
+          : undefined
+      }
+      warning={
+        rejection && {
+          text: t('directives.rejected', { reason: t(`rejection.${rejection}`) }),
+          testId: 'dig-rejection',
+        }
+      }
+      onCancel={armed ? () => controller.arm(null) : undefined}
+    />
   );
 }
 
