@@ -3,9 +3,9 @@ import { V52_TO_V53 } from '@infrastructure/persistence/migrations/v52ToV53';
 import { describe, expect, it } from 'vitest';
 
 describe('V52_TO_V53', () => {
-  it('is the step from version 52 to 53, and the last of the chain', () => {
+  it('is the step from version 52 to 53', () => {
     expect([V52_TO_V53.from, V52_TO_V53.to]).toEqual([52, 53]);
-    expect(MIGRATIONS.at(-1)).toBe(V52_TO_V53);
+    expect(MIGRATIONS.at(-2)).toBe(V52_TO_V53);
   });
 
   it('gives the colony an empty treasury, keeping the rest', () => {

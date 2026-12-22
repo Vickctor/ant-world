@@ -1,13 +1,28 @@
 import type { BandBalance } from '../world/ExploredBand';
 /**
- * The garden's living prey (MS-08), in the colour table's and the snapshot's order; the last one,
- * the wolf spider (MS-11), hunts the ants, and squads can set on it as on the others.
+ * The garden's living prey (MS-08), in the colour table's and the snapshot's order. The wolf
+ * spider (MS-11) hunts the ants, and squads can set on it as on the others. The last three are the
+ * rare prey (M5-05b): the golden ground beetle, the stag beetle's grub and a click beetle.
  */
-export const PREY_KINDS = ['beetle', 'nymph', 'larva', 'caterpillar', 'spider'] as const;
+export const PREY_KINDS = [
+  'beetle',
+  'nymph',
+  'larva',
+  'caterpillar',
+  'spider',
+  'carabus',
+  'grub',
+  'elater',
+] as const;
 export type PreyKind = (typeof PREY_KINDS)[number];
 
 export function isPreyKind(value: unknown): value is PreyKind {
   return typeof value === 'string' && (PREY_KINDS as readonly string[]).includes(value);
+}
+
+/** Whether a startled one rolls up and lies still (its model has the clip), instead of running. */
+export function curls(kind: PreyKind): boolean {
+  return kind === 'caterpillar' || kind === 'grub';
 }
 
 /** What an insect does when an ant comes within `radiusMm`, until none has for `calmMs`. */
@@ -20,7 +35,7 @@ export interface PreyReaction {
 }
 
 export interface PreyKindBalance {
-  /** How often this kind comes, against the others' weights; 0: never by itself (the spider). */
+  /** How often this kind comes, against the others' weights; 0: not so (the spider, the rare). */
   readonly weight: number;
   readonly speedMmPerS: number;
   /** Its pace when it goes for an ant (the spider); none for the others. */
@@ -47,6 +62,15 @@ export interface PreyBalance {
   readonly leaveAheadMs: number;
   readonly kinds: Readonly<Record<PreyKind, PreyKindBalance>>;
   readonly lookMs: number;
+  /**
+   * The rare prey (M5-05b): the share of the slots whose insect is a rare one instead, on the
+   * ants' own ground and in the 20 m forest beyond, and which kind, by weight.
+   */
+  readonly rare: {
+    readonly chance: number;
+    readonly farChance: number;
+    readonly weights: Partial<Readonly<Record<PreyKind, number>>>;
+  };
   /** The 20 m forest's insects (M7-02c2c1): the band round the known regions; none without. */
   readonly far?: BandBalance;
   readonly ground: {

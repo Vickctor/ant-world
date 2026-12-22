@@ -2,16 +2,21 @@ import type { DifficultyPolicy } from '../difficulty/DifficultyPolicy';
 import type { Prey } from '../prey/Prey';
 import type { SystemContext } from '../sim/SimSystem';
 import type { Squad } from '../squad/Squad';
+import type { FoodKind } from '../world/FoodItem';
 import type { FoodSpawner } from '../world/FoodSpawner';
 import { spareFoodId } from '../world/foodCommandHandlers';
 import type { HuntBalance, HuntOutcome } from './HuntBalance';
 import { PREY_MEAT } from './preyMeat';
+import type { RareDrop } from './RareDrop';
 
 export interface HuntEndingParts {
   readonly balance: HuntBalance;
   readonly difficulty: DifficultyPolicy;
   readonly spawner: FoodSpawner;
   readonly foodSlotMs: number;
+  /** Which killed insects leave a rare piece (M5-05b), and the treasuries' whole room (mg). */
+  readonly rare: RareDrop;
+  readonly treasuryMg: () => number;
   /** What a worker's body weighs (mg). */
   readonly corpseMg: number;
   readonly entrance: { readonly x: number; readonly z: number };
@@ -25,9 +30,10 @@ const MINUTE_MS = 60_000;
 
 /**
  * What comes of a hunt (MS-09, ADR-0066). A killed insect lies there as food, and the squads that
- * hunted it carry it home, then are no more. One that tears itself free makes for the garden's
- * edge, perhaps leaving a piece; its hunters stay together and wait for the next order, as they
- * do when they gave up, drawn back towards the nest.
+ * hunted it carry it home, then are no more; if it leaves a rare piece (M5-05b), the first of them
+ * brings that to the treasury, and the foragers get the meat. One that tears itself free makes for
+ * the garden's edge, perhaps leaving a piece; its hunters stay together and wait for the next
+ * order, as they do when they gave up, drawn back towards the nest.
  */
 export class HuntEnding {
   readonly #parts: HuntEndingParts;
@@ -39,7 +45,9 @@ export class HuntEnding {
 
   killed(context: SystemContext, prey: Prey): void {
     const { state } = context;
-    const item = this.#meat(context, prey, 1);
+    const item = this.#leave(context, prey, PREY_MEAT[prey.kind], 1);
+    let rare = this.#parts.rare.leaves(prey) ? this.#leave(context, prey, 'chitin', 1) : null;
+    if (!this.#treasuryOpen(context)) rare = null;
     state.prey?.remove(prey);
     if (prey.kind === 'spider') this.#peace(context, this.#parts.peaceDays.killed);
     for (const squad of state.squads?.hunting(prey.id) ?? []) {
@@ -47,7 +55,8 @@ export class HuntEnding {
       const lost = squad.sent - squad.size;
       tell(context, squad, prey, 'killed', lost);
       const { x, z } = squad.order;
-      state.squads?.send(squad.slot, { ...squad.order, x, z, prey: null, item });
+      state.squads?.send(squad.slot, { ...squad.order, x, z, prey: null, item: rare ?? item });
+      rare = null;
     }
   }
 
@@ -61,7 +70,7 @@ export class HuntEnding {
     const spider = prey.kind === 'spider';
     if (spider) this.#peace(context, this.#parts.peaceDays.drivenOff);
     const torn = !spider && prey.vigour < balance.tornBelow;
-    if (torn) this.#meat(context, prey, balance.tornShare);
+    if (torn) this.#leave(context, prey, PREY_MEAT[prey.kind], balance.tornShare);
     const escaped: HuntOutcome = spider || prey.kind === 'larva' ? 'drivenOff' : 'escaped';
     const now = state.clock.worldMs;
     prey.bolt(Math.ceil((now + leaveMs) / MINUTE_MS) * MINUTE_MS);
@@ -123,8 +132,13 @@ export class HuntEnding {
     if (herd && herd.spiderDay !== null) herd.spiderDay += days;
   }
 
-  /** `share` of the insect's meat lies where it was; the piece's id, or null with no room. */
-  #meat({ state }: SystemContext, prey: Prey, share: number): number | null {
+  /** Whether the treasury takes more: else a squad would only stand by the rare piece. */
+  #treasuryOpen({ state }: SystemContext): boolean {
+    return this.#parts.treasuryMg() > (state.colony?.treasury.totalMg ?? 0);
+  }
+
+  /** `share` of a `kind` lies where the insect was; the piece's id, or null with no room. */
+  #leave({ state }: SystemContext, prey: Prey, kind: FoodKind, share: number): number | null {
     const { food, prey: herd, clock } = state;
     if (!food || !herd) return null;
     const { foodSlotMs, spawner } = this.#parts;
@@ -133,7 +147,7 @@ export class HuntEnding {
     const at = this.#at;
     herd.spot(prey, at);
     const place = { x: at[0] ?? 0, z: at[1] ?? 0, yaw: prey.id % Math.PI };
-    food.add(spawner.leave(PREY_MEAT[prey.kind], id, place, clock.worldMs, share));
+    food.add(spawner.leave(kind, id, place, clock.worldMs, share));
     return id;
   }
 }

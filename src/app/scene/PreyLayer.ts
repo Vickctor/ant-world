@@ -33,6 +33,9 @@ const PREY_ASSETS = [
   'prey_larva',
   'prey_caterpillar',
   'prey_spider',
+  'prey_carabus',
+  'prey_grub',
+  'prey_elater',
 ] as const;
 
 /** An insect is hit within this many pixels of its centre, or on its drawn body (mm)… */

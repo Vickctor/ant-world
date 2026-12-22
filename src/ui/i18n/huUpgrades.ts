@@ -11,7 +11,7 @@ export const HU_UPGRADES = {
   surplusHint:
     'A készletnek az a része, ami a kolónia kb. tíz napi szükségletén felül van. Fejlesztés csak ebből épülhet, a kolónia a maga élelmét nem költi el.',
   intro:
-    'Öt ág, mindegyik fentről lefelé nő. Egy fejlesztés a fölötte lévő első szintje után nyílik meg, ha a feltétele is teljesül. Egy szint ára fejlesztési pont, többlet és munka; egyszerre egy készül.',
+    'Öt ág, mindegyik fentről lefelé nő. Egy fejlesztés a fölötte lévő első szintje után nyílik meg, ha a feltétele is teljesül. Egy szint ára fejlesztési pont, többlet és munka, a 3. szinté ritka anyag is a kincskamrából; egyszerre egy készül.',
   branch: {
     workers: 'Dolgozók',
     brood: 'Királynő és fiókák',
@@ -23,13 +23,14 @@ export const HU_UPGRADES = {
   proteinCost: '{mg} mg fehérje',
   work: '{days} munkanap',
   pointCost: '{count} pont',
+  /** A third level's rare materials (M5-05b): "12 mg gyanta". */
+  rareCost: '{mg} mg {material}',
   soil: {
     carrying: 'Földből épül: a tetvekhez járó hangyák viszik, fordulónként egy golyót.',
     digging: 'Az ásók ássák ki, a kijelölt kamrák után. Amíg nem játszol, az ásás áll.',
   },
   level: 'Szint: {level}/{levels}',
   nextLevel: 'Ár, {level}. szint',
-  rareLater: 'A {level}. szinthez ritka anyag is kell majd az erdőből; addig zárva.',
   state: {
     locked: 'Zárva',
     open: 'Elkezdhető',
@@ -45,6 +46,7 @@ export const HU_UPGRADES = {
     workers: '{count} dolgozó (még {missing})',
     season: 'csak {season} építhető',
     points: 'még {missing} fejlesztési pont',
+    rare: 'még {missing} mg {material} a kincskamrába',
   },
   season: {
     spring: 'tavasszal',
@@ -257,7 +259,7 @@ export const HU_UPGRADES = {
     treasury: {
       name: 'Kincskamra',
       short: 'Kijelölhetsz egy kincskamrát, ahová az osztagok az erdő ritka anyagait hordják.',
-      more: 'Az erdei hangyák fenyőgyantát hordanak a fészekbe, ami visszaszorítja a baktériumokat és a gombákat. A játékban a fejlesztés után kincskamrát jelölhetsz ki a fészekben. Az osztagok oda hordják a gyantát, a fenyőtűt és az ibolyamagot. Legalább 40 mg tárolt gyanta 30%-kal csökkenti a hulladék ártalmát. A gyanta lassan elhasználódik, a fele kb. 30 nap alatt. A mértékek becslések.',
+      more: 'Az erdei hangyák fenyőgyantát hordanak a fészekbe, ami visszaszorítja a baktériumokat és a gombákat. A játékban a fejlesztés után kincskamrát jelölhetsz ki a fészekben. Az osztagok oda hordják a gyantát, a fenyőtűt, az ibolyamagot és a ritka rovarok csillogó kitinjét. A fejlesztések 3. szintje ebből a készletből épül. Legalább 40 mg tárolt gyanta 30%-kal csökkenti a hulladék ártalmát. A gyanta lassan elhasználódik, a fele kb. 30 nap alatt. A mértékek becslések.',
       source:
         'Chapuisat, M., Oppliger, A., Magliano, P. és Christe, P. (2007): Wood ants use resin to protect themselves against pathogens. Proceedings of the Royal Society B 274: 2013–2017.',
     },

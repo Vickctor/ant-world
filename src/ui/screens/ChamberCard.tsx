@@ -148,8 +148,8 @@ function Food({ card }: { readonly card: ChamberCardModel }) {
 function Materials({ card }: { readonly card: ChamberCardModel }) {
   const { treasury } = card;
   if (!treasury) return null;
-  const { resinMg, needlesMg, violetSeedMg, roomMg } = treasury;
-  const used = resinMg + needlesMg + violetSeedMg;
+  const { resinMg, needlesMg, violetSeedMg, chitinMg, roomMg } = treasury;
+  const used = resinMg + needlesMg + violetSeedMg + chitinMg;
   const amount = (mg: number) => t('chamber.materialMg', { mg: formatDecimal(mg) });
   return (
     <>
@@ -161,6 +161,7 @@ function Materials({ card }: { readonly card: ChamberCardModel }) {
       <Fact name={t('nature.food.name.resin')} value={amount(resinMg)} />
       <Fact name={t('nature.food.name.needles')} value={amount(needlesMg)} />
       <Fact name={t('nature.food.name.violetSeed')} value={amount(violetSeedMg)} />
+      <Fact name={t('nature.food.name.chitin')} value={amount(chitinMg)} />
     </>
   );
 }

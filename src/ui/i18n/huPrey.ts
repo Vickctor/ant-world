@@ -8,6 +8,9 @@ export const HU_PREY = {
     larva: 'Katicalárva',
     caterpillar: 'Hernyó',
     spider: 'Farkaspók',
+    carabus: 'Aranyos futrinka',
+    grub: 'Szarvasbogár lárvája',
+    elater: 'Pattanóbogár',
   },
   about: {
     beetle: 'Gyors és kemény páncélú. Ha hangya kerül a közelébe, elszalad.',
@@ -16,6 +19,11 @@ export const HU_PREY = {
     caterpillar: 'Lassú és puha. Ha hangya ér a közelébe, összegömbölyödik.',
     spider:
       'A magányos hangyákra vadászik. Néhány hangyától nem ijed meg, egy nagy csapattól igen.',
+    carabus:
+      'Ritka vendég: nagy, gyors és erős állkapcsú. Ha elejtitek, csillogó kitint hagy a kincskamrának.',
+    grub: 'Ritka vendég: kövér és lassú, és összegömbölyödik. Ha elejtitek, csillogó kitint hagy a kincskamrának.',
+    elater:
+      'Ritka vendég: könnyen kipattan a hangyák fogásából. Ha elejtitek, csillogó kitint hagy a kincskamrának.',
   },
   now: 'Most',
   foe: 'Ellenfélnek',
@@ -70,5 +78,10 @@ export const HU_PREY = {
     larva: 'A hétpettyes katica lárvája a levél szélén gyorsabban halad, mint a közepén.',
     caterpillar: 'A hernyó hátulról előre futó hullámokkal lépked: egyszerre csak pár lába mozdul.',
     spider: 'A farkaspók nem sző hálót: többnyire lesben áll, és gyakran vált helyet.',
+    carabus:
+      'Az aranyos futrinka mezőkön és bokrok között él, és más rovarokat eszik, köztük a burgonyabogarat.',
+    grub: 'A szarvasbogár lárvája évekig korhadó fában él a föld alatt, és a talajban bábozódik be.',
+    elater:
+      'A hátára esett pattanóbogár hangos kattanással a levegőbe dobja magát. Nagyjából minden második ugrás után ér talpra.',
   },
 } as const;

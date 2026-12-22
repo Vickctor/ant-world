@@ -8,4 +8,7 @@ export const PREY_MEAT = {
   larva: 'preyLarva',
   caterpillar: 'preyCaterpillar',
   spider: 'preySpider',
+  carabus: 'preyCarabus',
+  grub: 'preyGrub',
+  elater: 'preyElater',
 } as const satisfies Record<PreyKind, FoodKind>;

@@ -23,6 +23,8 @@ export interface FarPreyGround {
 
 const SALT = hashString('prey-slot');
 const FAR_SALT = hashString('far-prey-slot');
+const RARE_SALT = hashString('rare-prey-slot');
+const FAR_RARE_SALT = hashString('far-rare-prey-slot');
 /** How far (coarse cells) round a spot in the band a free cell may be. */
 const FAR_SEARCH_CELLS = 2;
 const MINUTE_MS = 60_000;
@@ -69,7 +71,8 @@ export class PreyVisits {
   draw(slot: number, plants: readonly number[]): PreyVisit {
     const { slotMs } = this.#balance;
     const rng = new SeededRng(mix32(fnvWord(fnvWord(FNV_START ^ SALT, this.#seed), slot)));
-    const kind = this.#pickKind(rng);
+    const usual = this.#pickKind(rng);
+    const kind = this.#rare(slot, RARE_SALT, this.#balance.rare.chance) ?? usual;
     const arrivesAt = wholeMinute(slot * slotMs + rng.float() * slotMs);
     return this.#visit(slot * PREY_IDS_PER_SLOT, kind, arrivesAt, plants, rng);
   }
@@ -85,7 +88,8 @@ export class PreyVisits {
     if (!far || !regions || strength <= 0) return null;
     const rng = new SeededRng(mix32(fnvWord(fnvWord(FNV_START ^ FAR_SALT, this.#seed), slot)));
     if (!rng.chance(far.band.chance * strength)) return null;
-    const kind = this.#pickKind(rng);
+    const usual = this.#pickKind(rng);
+    const kind = this.#rare(slot, FAR_RARE_SALT, this.#balance.rare.farChance) ?? usual;
     const [shortest, longest] = this.#balance.kinds[kind].stayMs ?? this.#balance.stayMs;
     const leavesAt = wholeMinute(arrivesAt + shortest + (longest - shortest) * rng.float());
     const entryCell = this.#farCell(rng, regions);
@@ -140,14 +144,17 @@ export class PreyVisits {
 
   #pickKind(rng: Rng): PreyKind {
     const { kinds } = this.#balance;
-    let total = 0;
-    for (const kind of PREY_KINDS) total += kinds[kind].weight;
-    let roll = rng.float() * total;
-    for (const kind of PREY_KINDS) {
-      roll -= kinds[kind].weight;
-      if (roll < 0) return kind;
-    }
-    return 'caterpillar';
+    return pick(rng, (kind) => kinds[kind].weight) ?? 'caterpillar';
+  }
+
+  /**
+   * The rare insect that comes in slot `slot` instead of its usual one (M5-05b), or null: from a
+   * stream of its own, so the other slots' insects are the same as without it.
+   */
+  #rare(slot: number, salt: number, chance: number): PreyKind | null {
+    const { weights } = this.#balance.rare;
+    const rng = new SeededRng(mix32(fnvWord(fnvWord(FNV_START ^ salt, this.#seed), slot)));
+    return rng.chance(chance) ? pick(rng, (kind) => weights[kind] ?? 0) : null;
   }
 
   /**
@@ -166,6 +173,18 @@ export class PreyVisits {
     }
     throw new Error('The garden has no free ground');
   }
+}
+
+/** One of the kinds, by weight; null when none has any. */
+function pick(rng: Rng, weightOf: (kind: PreyKind) => number): PreyKind | null {
+  let total = 0;
+  for (const kind of PREY_KINDS) total += weightOf(kind);
+  let roll = rng.float() * total;
+  for (const kind of PREY_KINDS) {
+    roll -= weightOf(kind);
+    if (roll < 0) return kind;
+  }
+  return null;
 }
 
 function wholeMinute(ms: number): number {

@@ -109,6 +109,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0103](0103-reszletessegi-szintek-a-nagy-erdoben.md) | Három részletességi szint a nagy erdőben (felfedezetlen, régen és most látott), és „erdő” a „kert” helyén | Elfogadva |
 | [0104](0104-pasztazas-es-minimap.md) | Pásztázás a 20 m-es erdő fölött (egér, WASD, nyilak), összecsukható minitérkép bal alul, kattintásra odasikló kamera | Elfogadva |
 | [0106](0106-ritka-anyagok-es-kincskamra.md) | Ritka anyagok (gyanta, fenyőtű, ibolyamag) fajta helyeken, véletlen helyen; csak osztag hozza; kincskamra fejlesztéssel; a gyanta tisztábban tartja a fészket; két lépés (M5-05a, M5-05b) | Elfogadva |
+| [0107](0107-ritka-zsakmany-es-harmadik-szint.md) | Három ritka zsákmányfaj néha egy rés rovara helyett; csillogó kitin a kincskamrába; a 3. fejlesztési szint ritka anyagba kerül (M5-05b) | Elfogadva |
 
 ## Sablon
 

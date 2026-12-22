@@ -25,19 +25,24 @@ export const FOOD_KINDS = [
   'resin',
   'needles',
   'violetSeed',
+  'preyCarabus',
+  'preyGrub',
+  'preyElater',
+  'chitin',
 ] as const;
 /**
  * What lies in the garden (docs/PLAN.md "Élelem és források"); `water` is a rain drop (M1-09),
  * drunk like honeydew; the prey kinds are insects a squad killed (MS-09); `puddle` is a small
  * puddle rain leaves (M5-02d); the nine after it fall from the forest's plants (M5-02f, ADR-0093);
- * the last three are the forest's rare materials (M5-05a), which only squads fetch.
+ * the three after those are the forest's rare materials (M5-05a), which only squads fetch, then
+ * the rare prey's meat and its chitin (M5-05b), a rare material too.
  * New kinds go last, so the older ones keep their codes. `biscuit` and `apple` no longer come;
  * an old save's pieces lie on until they are gone.
  */
 export type FoodKind = (typeof FOOD_KINDS)[number];
 
 /** The forest's rare materials (M5-05a): kept in the treasury, never eaten. */
-export const MATERIAL_KINDS = ['resin', 'needles', 'violetSeed'] as const;
+export const MATERIAL_KINDS = ['resin', 'needles', 'violetSeed', 'chitin'] as const;
 export type MaterialKind = (typeof MATERIAL_KINDS)[number];
 
 export function isMaterialKind(kind: FoodKind): kind is MaterialKind {

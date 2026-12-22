@@ -36,6 +36,11 @@ export const FOOD_MODELS = {
   resin: 'honeydew_drop',
   needles: 'seeds',
   violetSeed: 'seeds',
+  // The rare prey and the chitin they leave (M5-05b).
+  preyCarabus: 'dead_carabus',
+  preyGrub: 'dead_grub',
+  preyElater: 'dead_elater',
+  chitin: 'chitin',
 } as const satisfies Record<FoodKind, AssetId<'prop'>>;
 
 /** Kinds drawn in their own colour rather than their model's. */

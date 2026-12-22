@@ -832,14 +832,15 @@ A hullám-átrendezés ([ADR-0083](adr/0083-hullamok-elobb-latvany-es-jatekelmen
     - fa-nézet a fejlesztési lapon (`UpgradesSheet`, `UpgradeDetails`);
     - 48-as séma: a `V47_TO_V48` és a `v48` golden save.
 - M5-05 Fejlesztési fa II: ritka anyagok (az M7-02d után). Két lépésre bontva ([ADR-0106](adr/0106-ritka-anyagok-es-kincskamra.md)):
-- [ ] **M5-05a Ritka anyagok és kincskamra** · `m5-05a-rare-materials`
+- [x] **M5-05a Ritka anyagok és kincskamra** · `m5-05a-rare-materials`
   - Gyanta a fenyők tövében, fenyőtű és famorzsa a fenyők alatt, ibolyamag a virágfoltoknál. Állandó fajta helyeken jelennek meg, de mindig véletlenül választott helyen. Felderítés után látszanak. Csak osztag hozhatja el őket.
   - Kincskamra-fejlesztés (fészek ág): utána kincskamra jelölhető ki a fészekben, az osztagok ide hordják az anyagokat. A tárolt gyanta tisztábban tartja a fészket (Chapuisat et al. 2007), és lassan elhasználódik.
   - Távollétben nem hordják az anyagot (az osztagok ilyenkor nem dolgoznak); 53-as séma, `V52_TO_V53` és a `v53` golden save.
   - Kipróbálás: egy fenyő alatt gyantát látsz, kincskamra nélkül az osztag nem indul érte, kincskamrával behordja, és a kamra kártyáján megjelenik.
-- [ ] **M5-05b Ritka zsákmány és 3. szint** · `m5-05b-rare-prey`
-  - Három új ritka zsákmányfaj a nagy erdőben (aranyos futrinka, szarvasbogár-lárva, pattanóbogár), és a meglévő bogár meg pók is adhat ritkán ritka részt.
+- [x] **M5-05b Ritka zsákmány és 3. szint** · `m5-05b-rare-prey` ([ADR-0107](adr/0107-ritka-zsakmany-es-harmadik-szint.md))
+  - Három új ritka zsákmányfaj, a nagy erdőben gyakrabban (aranyos futrinka, szarvasbogár-lárva, pattanóbogár), és a meglévő bogár meg pók is adhat ritkán ritka részt.
   - A fejlesztések 3. szintje megnyílik, ára téma szerint 1–2 féle anyag néhány darabja.
+  - 54-es séma, `V53_TO_V54` és a `v54` golden save.
   - Kipróbálás: elejtesz egy ritka zsákmányt, behordják, és megnyitsz vele egy 3. szintet.
 - [ ] **M5-03 Nagy események** · `m5-03-events` (korábban MS-23)
   - Ritka, nagy tétű kerti események közös kerete: előjel, lassítás 1×-re, döntés, következmény a krónikában. Az első kettő: felhőszakadás (elönti a bejáratot) és nagy lakoma (lehullott gyümölcs, amire a pók is jön).

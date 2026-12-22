@@ -122,13 +122,28 @@ PREY_ROWS: dict[str, tuple[int, tuple[str, ...]]] = {
     # The wolf spider (MS-11), which hunts the ants: dark brown, a pale band down the back.
     "spider": (13, ("#4b3a2b", "#6b543d", "#8a7558", "#7b6142", "#0b0a0a", "#f3efe4",
                     "#2e2119", "#3a2c20", "#ad9064")),
+    # The rare prey (M5-05b): the golden ground beetle, green with a coppery sheen on red legs,
+    # and the stag beetle's grub, cream with an orange head.
+    "carabus": (14, ("#3f7a2c", "#8fae35", "#1d2417", "#b5532a", "#0c0c0d", "#f7f3e2",
+                     "#6b2f1c", "#7d3a20", "#d3b13f")),
+    "grub": (15, ("#e3d3ae", "#f1e6cb", "#cbb78c", "#b9712f", "#1a120c", "#f7f3e2",
+                  "#3a2114", "#b5652a", "#d8c193")),
 }
 """Insect: (row, colours in ANT_PARTS order)."""
+
+ELATER = ("#5a3a2a", "#8a5a3c", "#2a1d17", "#6e4a30", "#0c0c0d", "#f3efe4", "#4a2f20",
+          "#3f2a1e", "#a9744a")
+"""The click beetle (M5-05b), in ANT_PARTS order. The creatures' rows are full: its colours lie in
+the free cells beside the first ones, for its dead body. The living one is drawn on the ground
+beetle's row, and the game gives it these colours by its look (ANT_LOOKS)."""
 
 for _insect, (_row, _colours) in PREY_ROWS.items():
     for _part, _colour in zip(ANT_PARTS, _colours, strict=True):
         _column = SLOTS[_part][0]
         SLOTS[f"{_insect}_{_part.removeprefix('ant_')}"] = (_column, _row, _colour)
+
+for _k, (_part, _colour) in enumerate(zip(ANT_PARTS, ELATER, strict=True)):
+    SLOTS[f"elater_{_part.removeprefix('ant_')}"] = (9 + _k % 7, 8 + _k // 7, _colour)
 
 
 def _check_slots() -> None:

@@ -32,6 +32,12 @@ export const HUNT_BALANCE = {
       ...{ need: 30, killMs: 60_000, danger: 1.2, slip: 1.2, tireMs: 60_000 },
       ...{ holdAt: 3, nerve: 0.233, odds: { few: 0.26, risky: 0.32, good: 0.5 } },
     },
+    /** The rare prey (M5-05b). Big, armoured and strong-jawed: a real fight for a big squad. */
+    carabus: { rank: 'hard', need: 22, killMs: 60_000, danger: 1.3, slip: 2.2, tireMs: 9_000 },
+    /** Soft and slow, but there is a lot of it, and its jaws are strong. */
+    grub: { rank: 'hard', need: 20, killMs: 70_000, danger: 0.7, slip: 1.2, tireMs: 40_000 },
+    /** Hardly dangerous, but it flings itself out of the ants' grip with a click. */
+    elater: { rank: 'medium', need: 14, killMs: 45_000, danger: 0.5, slip: 4, tireMs: 15_000 },
   },
   /** With this many times the ants it needs, an insect no longer gets away. */
   holdAt: 1.15,
@@ -64,4 +70,12 @@ export const HUNT_BALANCE = {
    * called hopeless, risky or a good chance; above it is sure.
    */
   odds: { few: 0.6, risky: 0.9, good: 1.3 },
+  /**
+   * The chance that a killed insect leaves a shining piece of chitin (M5-05b): the rare ones
+   * always, of the old ones a ground beetle and the spider now and then (the owner's choice).
+   */
+  rareDrop: {
+    ...{ beetle: 0.15, nymph: 0, larva: 0, caterpillar: 0, spider: 0.5 },
+    ...{ carabus: 1, grub: 1, elater: 1 },
+  },
 } as const;

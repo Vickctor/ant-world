@@ -6,6 +6,7 @@ import { SPIDER_BALANCE } from '@content/balance/spider';
 import { WATER_BALANCE } from '@content/balance/weather';
 import { HuntEnding } from '@domain/hunt/HuntEnding';
 import { HuntSystem, type PreyDrop } from '@domain/hunt/HuntSystem';
+import { RareDrop } from '@domain/hunt/RareDrop';
 import { Struggle } from '@domain/hunt/Struggle';
 import { FoodSpawner } from '@domain/world/FoodSpawner';
 import type { RestoredWorld } from './restoreWorld';
@@ -21,6 +22,8 @@ export function huntSystem(world: RestoredWorld, drop: PreyDrop): HuntSystem {
       difficulty,
       spawner: new FoodSpawner(seed, ground, FOOD_BALANCE, WATER_BALANCE),
       foodSlotMs: FOOD_BALANCE.slotMs,
+      rare: new RareDrop(seed, HUNT_BALANCE.rareDrop),
+      treasuryMg: () => world.rooms.store.treasuryCapacity(),
       corpseMg: MORTALITY_BALANCE.corpses.massMg.worker,
       entrance: ground.blueprint.entrance,
       leaveMs: PREY_BALANCE.leaveAheadMs,

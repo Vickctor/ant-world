@@ -15,7 +15,7 @@ describe('the treasury (M5-05a)', () => {
   it('keeps each material apart, and refuses a bad amount', () => {
     const treasury = new Treasury({ resin: 8 });
     treasury.deposit('needles', 4);
-    expect(treasury.toData()).toEqual({ resin: 8, needles: 4, violetSeed: 0 });
+    expect(treasury.toData()).toEqual({ resin: 8, needles: 4, violetSeed: 0, chitin: 0 });
     expect(treasury.totalMg).toBe(12);
     expect(() => treasury.deposit('resin', -1)).toThrow(RangeError);
     expect(() => new Treasury({ resin: Number.NaN })).toThrow(RangeError);
@@ -41,5 +41,14 @@ describe('the treasury (M5-05a)', () => {
     expect(run(1).amount('resin')).toBeCloseTo(20, 6);
     expect(run(300).amount('resin')).toBeCloseTo(20, 6);
     expect(run(1).amount('needles')).toBe(5);
+  });
+
+  it('spends a price only when it holds all of it (M5-05b)', () => {
+    const treasury = new Treasury({ resin: 12, chitin: 3 });
+    expect(treasury.holds({})).toBe(true);
+    expect(treasury.holds({ resin: 12, violetSeed: 1 })).toBe(false);
+    expect(() => treasury.spend({ chitin: 4 })).toThrow(RangeError);
+    treasury.spend({ resin: 10, chitin: 3 });
+    expect(treasury.toData()).toEqual({ resin: 2, needles: 0, violetSeed: 0, chitin: 0 });
   });
 });

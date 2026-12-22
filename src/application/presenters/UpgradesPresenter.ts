@@ -1,3 +1,4 @@
+import { type MaterialAmounts, NO_MATERIALS } from '@domain/colony/Treasury';
 import { UPGRADE_BRANCHES, type UpgradeBranch, type UpgradeId } from '@domain/projects/Upgrade';
 import type { Season } from '@domain/time/Season';
 import type { UpgradeInfo, UpgradesInfo } from '../queries/upgradeAnswers';
@@ -25,6 +26,8 @@ export interface UpgradesViewModel {
   readonly building: UpgradeId | null;
   /** The upgrade points to spend (M5-04: the levels' price). */
   readonly points: number;
+  /** The rare materials in the treasury, for the third levels (M5-05b). */
+  readonly materials: MaterialAmounts;
   /** What the gates read now: the workers and the season. */
   readonly workers: number;
   readonly season: Season | null;
@@ -38,6 +41,7 @@ const NONE: UpgradesViewModel = {
   surplusProteinMg: 0,
   building: null,
   points: 0,
+  materials: NO_MATERIALS,
   workers: 0,
   season: null,
   columns: [],
@@ -73,6 +77,7 @@ export class UpgradesPresenter extends Presenter<UpgradesViewModel> {
       surplusProteinMg: info.surplusProteinMg,
       building: info.building,
       points: info.points,
+      materials: info.materials,
       workers: info.workers,
       season: info.season,
       columns: UPGRADE_BRANCHES.map((branch) => ({ branch, nodes: column(info, branch) })),

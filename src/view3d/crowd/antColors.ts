@@ -12,7 +12,8 @@ import {
  * look. The mesh says which part a vertex is (its palette column in row 8, or the
  * placeholder's part), the instance says which row; so a new species is a new row here, with
  * no Blender work. Row n must match palette row 8 + n (assets-src/pipeline/hvart/palette.py), which
- * the Blender previews use; tests/assets checks that.
+ * the Blender previews use; tests/assets checks that. The palette has eight such rows: the click
+ * beetle's (row 8) is only here, its model is painted on the ground beetle's (M5-05b).
  */
 export const ANT_PARTS = [
   'body',
@@ -106,6 +107,40 @@ export const ANT_LOOKS = {
     joint: '#3a2c20',
     marking: '#ad9064',
   },
+  // The rare prey (M5-05b).
+  prey_carabus: {
+    body: '#3f7a2c',
+    bodyLight: '#8fae35',
+    belly: '#1d2417',
+    limb: '#b5532a',
+    eye: '#0c0c0d',
+    glint: '#f7f3e2',
+    mandible: '#6b2f1c',
+    joint: '#7d3a20',
+    marking: '#d3b13f',
+  },
+  prey_grub: {
+    body: '#e3d3ae',
+    bodyLight: '#f1e6cb',
+    belly: '#cbb78c',
+    limb: '#b9712f',
+    eye: '#1a120c',
+    glint: '#f7f3e2',
+    mandible: '#3a2114',
+    joint: '#b5652a',
+    marking: '#d8c193',
+  },
+  prey_elater: {
+    body: '#5a3a2a',
+    bodyLight: '#8a5a3c',
+    belly: '#2a1d17',
+    limb: '#6e4a30',
+    eye: '#0c0c0d',
+    glint: '#f3efe4',
+    mandible: '#4a2f20',
+    joint: '#3f2a1e',
+    marking: '#a9744a',
+  },
 } as const satisfies Record<string, Record<AntPart, string>>;
 
 export type AntLook = keyof typeof ANT_LOOKS;
@@ -118,6 +153,9 @@ export const ANT_LOOK_ROWS: Readonly<Record<AntLook, number>> = {
   prey_larva: 3,
   prey_caterpillar: 4,
   prey_spider: 5,
+  prey_carabus: 6,
+  prey_grub: 7,
+  prey_elater: 8,
 };
 
 /** The row of the creature asset `id`: the prey have their own, the ants share the first. */
@@ -125,7 +163,7 @@ export function lookRowOf(id: string): number {
   return (ANT_LOOK_ROWS as Readonly<Record<string, number>>)[id] ?? 0;
 }
 
-const TABLE_ROWS = 8;
+const TABLE_ROWS = 10;
 
 /**
  * The colour table as a small RGBA16F texture in linear colour, read with `textureLoad`

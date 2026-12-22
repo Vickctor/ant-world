@@ -225,6 +225,12 @@ export const FOOD_BALANCE = {
     // A violet's few seeds with their oily elaiosome (myrmecochory): the ants carry them home
     // whole. The elaiosome dries within a day.
     violetSeed: material(4, 1.5, 24),
+    // The rare prey (M5-05b): bigger than the others, the grub mostly fat and water; and the
+    // piece of chitin they leave, which keeps for days.
+    preyCarabus: prey(14, 2.8, 3),
+    preyGrub: prey(24, 3.2, 3.2),
+    preyElater: prey(8, 1.6, 2.6),
+    chitin: material(6, 1.7, 96),
   },
   /**
    * Where the rare materials turn up (M5-05a): every slot with `chancePerSlot`, at one of the

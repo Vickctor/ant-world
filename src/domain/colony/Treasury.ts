@@ -2,10 +2,14 @@ import type { Hashable, StateHasher } from '../core/StateHasher';
 import { MATERIAL_KINDS, type MaterialKind } from '../world/FoodItem';
 
 export type MaterialAmounts = Readonly<Record<MaterialKind, number>>;
+export const NO_MATERIALS: MaterialAmounts = { resin: 0, needles: 0, violetSeed: 0, chitin: 0 };
+/** Rare materials something costs (mg); the ones left out, none. */
+export type RarePrice = Partial<MaterialAmounts>;
 
 /**
- * The forest's rare materials the colony keeps in its treasury (M5-05a), in mg: resin, needles
- * and a violet's seeds, brought home by squads. Never eaten; never negative.
+ * The forest's rare materials the colony keeps in its treasury (M5-05a), in mg: resin, needles, a
+ * violet's seeds and the rare prey's chitin (M5-05b), brought home by squads. Never eaten, but
+ * spent on the upgrades' third levels; never negative.
  */
 export class Treasury implements Hashable {
   readonly #amounts = new Float64Array(MATERIAL_KINDS.length);
@@ -36,6 +40,19 @@ export class Treasury implements Hashable {
     this.#amounts[k] = (this.#amounts[k] ?? 0) + amount;
   }
 
+  /** Whether all of `price` is there. */
+  holds(price: RarePrice): boolean {
+    return MATERIAL_KINDS.every((kind) => this.amount(kind) >= (price[kind] ?? 0));
+  }
+
+  /** Spends `price`; all of it must be there. */
+  spend(price: RarePrice): void {
+    if (!this.holds(price)) throw new RangeError('The treasury does not hold the price');
+    MATERIAL_KINDS.forEach((kind, k) => {
+      this.#amounts[k] = (this.#amounts[k] ?? 0) - (price[kind] ?? 0);
+    });
+  }
+
   /** Keeps `share` of `kind` (0..1): the rest is used up. */
   keep(kind: MaterialKind, share: number): void {
     const k = MATERIAL_KINDS.indexOf(kind);
@@ -47,6 +64,7 @@ export class Treasury implements Hashable {
       resin: this.amount('resin'),
       needles: this.amount('needles'),
       violetSeed: this.amount('violetSeed'),
+      chitin: this.amount('chitin'),
     };
   }
 

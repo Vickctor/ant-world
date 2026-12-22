@@ -6,7 +6,7 @@ import type { NavGraph } from '@domain/nav/NavGraph';
 import { ColonyAntsNear } from '@domain/prey/AntsNear';
 import { AphidHunt } from '@domain/prey/AphidHunt';
 import type { Prey } from '@domain/prey/Prey';
-import type { PreyKind } from '@domain/prey/PreyBalance';
+import { PREY_KINDS, type PreyKind } from '@domain/prey/PreyBalance';
 import { PreyGround } from '@domain/prey/PreyGround';
 import { PreyHerd } from '@domain/prey/PreyHerd';
 import { PreyMotion, type PreyPlaces } from '@domain/prey/PreyMotion';
@@ -92,14 +92,9 @@ export function preyParts(
 
 /** How long each insect can run before it is worn out (MS-09). */
 function tireMs(): Record<PreyKind, number> {
-  const { beetle, nymph, larva, caterpillar, spider } = HUNT_BALANCE.kinds;
-  return {
-    beetle: beetle.tireMs,
-    nymph: nymph.tireMs,
-    larva: larva.tireMs,
-    caterpillar: caterpillar.tireMs,
-    spider: spider.tireMs,
-  };
+  const out = {} as Record<PreyKind, number>;
+  for (const kind of PREY_KINDS) out[kind] = HUNT_BALANCE.kinds[kind].tireMs;
+  return out;
 }
 
 /** Where the 20 m forest's insects come in (M7-02c2c1); none without it. */

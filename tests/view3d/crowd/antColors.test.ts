@@ -44,10 +44,19 @@ function preyRows(): [string, number, string[]][] {
   ]);
 }
 
+/** The click beetle's colours of hvart/palette.py (ELATER), in part order. */
+function elaterColours(): string[] {
+  const source = readFileSync(join(assetPaths().hvart, 'palette.py'), 'utf8');
+  const block = /^ELATER = \(([^)]+)\)/m.exec(source)?.[1] ?? '';
+  return [...block.matchAll(/#[0-9a-f]{6}/g)].map(([hex]) => hex);
+}
+
 describe('ant colours', () => {
   it('the prey have the rows and colours of their Blender palette (MS-08)', () => {
     const rows = preyRows();
-    expect(rows.map(([insect]) => insect)).toEqual([...PREY_KINDS]);
+    // The palette has no row left for the click beetle (M5-05b): its colours lie apart.
+    expect([...rows.map(([insect]) => insect), 'elater']).toEqual([...PREY_KINDS]);
+    expect(ANT_PARTS.map((part) => ANT_LOOKS.prey_elater[part])).toEqual(elaterColours());
     for (const [insect, row, colours] of rows) {
       const look = `prey_${insect}` as AntLook;
       expect(lookRowOf(look)).toBe(row - ANT_PALETTE_ROW);
@@ -71,7 +80,7 @@ describe('ant colours', () => {
   it('builds a part × look table in linear colour, magenta where no look is set', () => {
     const table = createAntColorTable();
     const data = table.image.data as Uint16Array;
-    expect([table.image.width, table.image.height]).toEqual([ANT_PARTS.length, 8]);
+    expect([table.image.width, table.image.height]).toEqual([ANT_PARTS.length, 10]);
     const body = new Color(ANT_LOOKS.lasiusNigerWorker.body);
     expect(DataUtils.fromHalfFloat(data[0] ?? 0)).toBeCloseTo(body.r, 3);
     expect(DataUtils.fromHalfFloat(data[1] ?? 0)).toBeCloseTo(body.g, 3);

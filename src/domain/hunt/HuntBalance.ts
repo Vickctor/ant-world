@@ -44,6 +44,8 @@ export interface HuntBalance {
   readonly retreatMm: number;
   readonly healMs: number;
   readonly odds: OddsBounds;
+  /** The chance that one killed leaves a piece of chitin for the treasury (M5-05b). */
+  readonly rareDrop: Readonly<Record<PreyKind, number>>;
 }
 
 export const HUNT_ODDS = ['few', 'risky', 'good', 'sure'] as const;

@@ -1,5 +1,5 @@
 import type { Prey } from '@domain/prey/Prey';
-import type { PreyKind } from '@domain/prey/PreyBalance';
+import { curls, type PreyKind } from '@domain/prey/PreyBalance';
 import type { PreyHerd } from '@domain/prey/PreyHerd';
 
 /** What a living insect of the garden is doing (MS-08). */
@@ -47,7 +47,7 @@ function doingOf(prey: Prey, simMs: number, leaving: boolean): PreyDoing {
   if (prey.held) return 'struggling';
   if (prey.bolting) return 'fleeing';
   if (prey.rushing) return 'hunting';
-  if (simMs < prey.startledUntil) return prey.kind === 'caterpillar' ? 'curled' : 'fleeing';
+  if (simMs < prey.startledUntil) return curls(prey.kind) ? 'curled' : 'fleeing';
   const spider = prey.kind === 'spider';
   if (prey.eating) return spider ? 'feeding' : 'eating';
   if (leaving) return 'leaving';
