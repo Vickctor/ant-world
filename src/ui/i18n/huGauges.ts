@@ -63,7 +63,7 @@ export const HU_GAUGES = {
     digStore: 'Jelölj ki új készletkamrát a fészekben.',
     raiseForage: 'Ossz be több hangyát gyűjtésre a munkamegosztásban.',
     raiseTend: 'Ossz be több hangyát levéltetű-gondozásra: ők hozzák a mézharmatot.',
-    gatherMark: 'Jelölj meg gyűjtőhelyet a kertben, ahol élelmet látsz.',
+    gatherMark: 'Jelölj meg gyűjtőhelyet az erdőben, ahol élelmet látsz.',
     squad: 'Küldj osztagot egy nagy falathoz: a szabad hangyák gyorsabban behordják.',
     digDeeper:
       'Jelölj ki mélyebb készlet- vagy fiókakamrát, még a szárazság előtt: lent nedvesebb a föld, így tovább tart a víz.',
@@ -72,7 +72,7 @@ export const HU_GAUGES = {
     restMore:
       'Hagyj több hangyát szabadon: aki pihen, kevesebbet iszik. Ez csak kicsit lassítja a fogyást.',
     gatherDrops:
-      'Eső után pár óráig vízcseppek vannak a kertben: küldj értük gyűjtőket vagy osztagot.',
+      'Eső után pár óráig vízcseppek vannak az erdőben: küldj értük gyűjtőket vagy osztagot.',
     digDeepBrood:
       'Jelölj ki mélyebb fiókakamrát: a dajkák maguktól a nedvesebb kamrába viszik a petéket és a lárvákat.',
     waitRain: 'A talajt csak az eső nedvesíti át; az előrejelzés hat órára előre mutatja.',

@@ -34,6 +34,7 @@ import { GardenGround } from '@domain/world/GardenGround';
 import { SurfaceRaise } from '@domain/world/SurfaceRaise';
 import { assembleAudio } from './assembleAudio';
 import { assembleCatchUp } from './assembleCatchUp';
+import { assembleMinimap, type MinimapParts } from './assembleMinimap';
 import { assembleDebug, assemblePresenters, type Presenters } from './assemblePresenters';
 import { assembleSaves, type SavesTools } from './assembleSaves';
 import { assembleSimulation } from './assembleSimulation';
@@ -65,6 +66,8 @@ export class GameContainer {
   /** The living insects' poses for the 3D view (MS-08), the one clicked and its card. */
   readonly prey: Presenters['prey'] & Pick<PreyParts, 'snapshots'>;
   readonly foes: Presenters['foes'];
+  /** The minimap over the 20 m forest and the camera it sends (M7-02d). */
+  readonly minimap: MinimapParts;
   /** Pause and the speeds on the HUD (MS-01). */
   readonly speed: SpeedPresenter;
   /** The ants' poses for the 3D view: the last two snapshots. */
@@ -153,6 +156,7 @@ export class GameContainer {
     [this.chamber, this.ground] = [presenters.chamber, presenters.ground];
     this.prey = { ...presenters.prey, snapshots: prey.snapshots };
     this.foes = presenters.foes;
+    this.minimap = assembleMinimap(this, prey.snapshots, presenters.scheduler);
     this.directives = presenters.directives;
     this.directivesPresenter = presenters.directivesPresenter;
     this.digging = presenters.digging;

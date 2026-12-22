@@ -75,6 +75,27 @@ describe('SightAnswers (M5-02b)', () => {
   });
 });
 
+describe('the 20 m forest in sight (M7-02c3)', () => {
+  it('tells the regions by level, and shows food there only while ants are near', () => {
+    const { sim, clock, answers } = setup();
+    const shape = { sizeMm: 3_000, innerMm: 500, regionMm: 500 };
+    const sight = new GardenSight(HALF, SIGHT_BALANCE, null, shape);
+    const world = { ...sim, sight, clock } as unknown as Simulation;
+    Object.assign(world.food as object, { items: [item(1, 1_200, 0), item(2, -1_200, 0)] });
+    sight.far?.walk(1_200, 0, NOW);
+    const region = sight.far?.regionAt(1_200, 0) ?? -1;
+    const first = answers.ground(world)?.far;
+    expect(first?.levels[region]).toBe(2);
+    expect(answers.food(world)?.items.map(({ id }) => id)).toEqual([1]);
+    const version = first?.version;
+    clock.worldMs = NOW + SIGHT_BALANCE.fadeMs;
+    const later = answers.ground(world)?.far;
+    expect(later?.levels[region]).toBe(1);
+    expect(later?.version).not.toBe(version);
+    expect(answers.food(world)?.items).toEqual([]);
+  });
+});
+
 describe('a piece of food in view, for its card (M5-02e)', () => {
   it('tells what is left of all it held, and how long it keeps; nothing out of view', () => {
     const { sim, answers } = setup();

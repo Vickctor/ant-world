@@ -15,6 +15,7 @@ const PROPS = [
   'soil_pellet',
   'waste',
   'pebble',
+  'puddle',
 ];
 
 function watchErrors(page: Page): string[] {

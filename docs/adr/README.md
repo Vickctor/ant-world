@@ -106,6 +106,8 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0100](0100-egyseges-elelem-mertekegyseg.md) | Egységes élelem-mértékegység: mg és a fenti készletsáv %-a egymás mellett mindenhol, a küldetés falatjai menet közben, séma 50 | Elfogadva |
 | [0101](0101-finom-racs-a-nagy-erdoben.md) | Finom rács a nagy erdőben: 24 kölcsönzött 5 mm-es régió a hangyák céljainál, ugrás nélküli átjárók és kijárat, séma 51 | Elfogadva |
 | [0102](0102-tetueves-es-epitmenyek-lap.md) | Kapcsolható tetűevés fehérjéért, cukor- és fehérjejelölés a kártyákon, Építmények lap, séma 52 | Elfogadva |
+| [0103](0103-reszletessegi-szintek-a-nagy-erdoben.md) | Három részletességi szint a nagy erdőben (felfedezetlen, régen és most látott), és „erdő” a „kert” helyén | Elfogadva |
+| [0104](0104-pasztazas-es-minimap.md) | Pásztázás a 20 m-es erdő fölött (egér, WASD, nyilak), összecsukható minitérkép bal alul, kattintásra odasikló kamera | Elfogadva |
 
 ## Sablon
 

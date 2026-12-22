@@ -65,6 +65,11 @@ export class GardenGround {
     return this.terrain.halfMm;
   }
 
+  /** The ground's height (mm) at (x, z), on the 20 m forest's rolling ground too. */
+  heightAt(x: number, z: number): number {
+    return this.outer?.isOuter(x, z) ? this.outer.heightAt(x, z) : this.terrain.heightAt(x, z);
+  }
+
   /** The lowest ground at (x, z) and around a circle of `radius` (mm). */
   lowestUnder(x: number, z: number, radius: number): number {
     const terrain = this.terrain;

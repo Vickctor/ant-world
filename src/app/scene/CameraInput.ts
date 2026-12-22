@@ -1,4 +1,5 @@
 import type { CameraRig } from '@view3d/scene/CameraRig';
+import { CameraKeys } from './CameraKeys';
 
 /** What the gestures steer: the active view's rig and the canvas height. */
 export interface CameraTarget {
@@ -43,7 +44,8 @@ export function firstTool(...tools: readonly DragTool[]): DragTool {
 /**
  * Mouse control of the camera, shared by the game, the measurement scene and the asset
  * viewer: wheel zooms, left drag pans, right drag (or Shift + left drag) turns; a left click
- * without dragging is a tap (the spike's dig tool, picking from M1-03). A drag tool, while it
+ * without dragging is a tap (the spike's dig tool, picking from M1-03); WASD and the arrows
+ * slide it (M7-02d). A drag tool, while it
  * takes a press, gets the left drag instead (M3-01).
  */
 export class CameraInput {
@@ -51,6 +53,7 @@ export class CameraInput {
   readonly #target: CameraTarget;
   readonly #onTap: TapHandler | null;
   readonly #tool: DragTool | null;
+  readonly #keys: CameraKeys;
   #pointer: number | null = null;
   #toolDrag = false;
   #turning = false;
@@ -69,6 +72,7 @@ export class CameraInput {
     this.#target = target;
     this.#onTap = onTap;
     this.#tool = tool;
+    this.#keys = new CameraKeys(target);
     canvas.addEventListener('wheel', this.#onWheel, { passive: false });
     canvas.addEventListener('pointerdown', this.#onDown);
     canvas.addEventListener('pointermove', this.#onMove);
@@ -78,6 +82,7 @@ export class CameraInput {
   }
 
   dispose(): void {
+    this.#keys.dispose();
     const canvas = this.#canvas;
     canvas.removeEventListener('wheel', this.#onWheel);
     canvas.removeEventListener('pointerdown', this.#onDown);

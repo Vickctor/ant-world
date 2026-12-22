@@ -1,6 +1,7 @@
 import type { NameOffers, NewGameChoice } from '@application/newGame';
 import { App, type AppProps } from '@ui/App';
 import { FoeSigns } from '@ui/screens/FoeSigns';
+import { Minimap } from '@ui/screens/minimap/Minimap';
 import type { ReactNode } from 'react';
 import { DebugPanel } from './debug/DebugPanel';
 import type { GameContainer } from './GameContainer';
@@ -43,6 +44,7 @@ export function GameScreen(props: GameScreenProps) {
             ? { presenter: game.savesPage.presenter, controller: game.savesPage.controller }
             : undefined
         }
+        forestNews={forestNews(game)}
         upgrades={picking ? game.upgrades : undefined}
         catchUp={game.catchUpPresenter}
         journal={journalProps(game)}
@@ -56,6 +58,13 @@ export function GameScreen(props: GameScreenProps) {
             <>
               {scene}
               <FoeSigns signs={game.foes.presenter} controller={game.foes.controller} />
+              <Minimap
+                map={game.minimap.presenter}
+                camera={game.minimap.camera}
+                view={game.viewPresenter}
+                open={game.settings.minimapOpen}
+                onOpen={(open) => game.settings.setMinimapOpen(open)}
+              />
             </>
           )
         }
@@ -71,6 +80,12 @@ export function GameScreen(props: GameScreenProps) {
       )}
     </>
   );
+}
+
+/** The news of the forest, for a colony from before it that has not read it (M7-02c3). */
+function forestNews({ options, settings }: GameContainer): AppProps['forestNews'] {
+  if (!options.resume || settings.forestNewsRead) return undefined;
+  return { onRead: () => settings.readForestNews() };
 }
 
 /** What is picked and marked in the 3D view: the chambers, the work split, the digging. */

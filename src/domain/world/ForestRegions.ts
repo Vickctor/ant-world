@@ -7,6 +7,12 @@ export interface ForestRegionsShape {
   readonly regionMm: number;
 }
 
+/** How much the player sees of a region (ADR-0090): never walked, a while ago, or now. */
+export const DETAIL_UNSEEN = 0;
+export const DETAIL_PAST = 1;
+export const DETAIL_NOW = 2;
+export type DetailLevel = typeof DETAIL_UNSEEN | typeof DETAIL_PAST | typeof DETAIL_NOW;
+
 const HEX = 16;
 const BYTE_BITS = 8;
 
@@ -21,6 +27,11 @@ export class ForestRegions {
   readonly #half: number;
   readonly #innerHalf: number;
   readonly #bits: Uint8Array;
+  /**
+   * When an ant was in each region last (garden ms). No rule reads it, only the view, so it is
+   * neither saved nor hashed: after a load the regions with ants in them come clear at once.
+   */
+  readonly #walkedAt: Float64Array;
   #count = 0;
   #version = 0;
 
@@ -30,6 +41,7 @@ export class ForestRegions {
     this.#half = shape.sizeMm / 2;
     this.#innerHalf = shape.innerMm / 2;
     this.#bits = new Uint8Array(Math.ceil((this.side * this.side) / BYTE_BITS));
+    this.#walkedAt = new Float64Array(this.side * this.side).fill(Number.NEGATIVE_INFINITY);
     this.#unpack(packed);
   }
 
@@ -70,9 +82,19 @@ export class ForestRegions {
     return this.isInner(k) || ((this.#bits[k >> 3] ?? 0) & (1 << (k & 7))) !== 0;
   }
 
-  /** An ant is at (x, z). */
-  walk(x: number, z: number): void {
-    this.explore(this.regionAt(x, z));
+  /** An ant is at (x, z) at garden time `now`. */
+  walk(x: number, z: number, now: number): void {
+    const k = this.regionAt(x, z);
+    if (k < 0) return;
+    this.explore(k);
+    this.#walkedAt[k] = now;
+  }
+
+  /** How much of region `k` the player sees (M7-02c3): now, for `clearMs` after the last ant. */
+  detail(k: number, now: number, clearMs: number): DetailLevel {
+    if (!this.explored(k)) return DETAIL_UNSEEN;
+    const lately = now - (this.#walkedAt[k] ?? Number.NEGATIVE_INFINITY) <= clearMs;
+    return lately || this.isInner(k) ? DETAIL_NOW : DETAIL_PAST;
   }
 
   explore(k: number): void {

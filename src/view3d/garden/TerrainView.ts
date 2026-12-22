@@ -1,4 +1,4 @@
-import type { GardenVeil } from '../gfx/GardenVeil';
+import type { GroundVeil } from '../gfx/GardenVeil';
 import { GroundMaterial, type GroundWetArea } from '../gfx/materials/GroundMaterial';
 import type { SeasonLook } from '../gfx/SeasonLook';
 
@@ -22,7 +22,7 @@ export interface TerrainMesh {
  */
 export class TerrainView {
   readonly object = new Group();
-  readonly #material: GroundMaterial;
+  readonly #materials: readonly GroundMaterial[];
   readonly #geometries: BufferGeometry[] = [];
   #moistureVersion = -1;
 
@@ -30,13 +30,17 @@ export class TerrainView {
     patch: TerrainMesh,
     skirt: TerrainMesh,
     wet: GroundWetArea,
-    veil: GardenVeil | null = null,
+    veil: GroundVeil | null = null,
     look: SeasonLook | null = null,
+    skirtVeil: GroundVeil | null = null,
   ) {
     this.object.name = 'Terrain';
-    this.#material = new GroundMaterial(wet, veil, look);
-    this.#add(patch, 'TerrainPatch');
-    this.#add(skirt, 'TerrainSkirt');
+    const near = new GroundMaterial(wet, veil, look);
+    // The 20 m forest has its own veil (M7-02c3).
+    const far = skirtVeil ? new GroundMaterial(wet, skirtVeil, look) : near;
+    this.#materials = far === near ? [near] : [near, far];
+    this.#add(patch, 'TerrainPatch', near);
+    this.#add(skirt, 'TerrainSkirt', far);
   }
 
   get triangleCount(): number {
@@ -69,17 +73,17 @@ export class TerrainView {
   setMoisture(values: Float32Array, version: number): void {
     if (version === this.#moistureVersion) return;
     this.#moistureVersion = version;
-    this.#material.setMoisture(values);
+    for (const material of this.#materials) material.setMoisture(values);
   }
 
   dispose(): void {
     for (const geometry of this.#geometries) {
       geometry.dispose();
     }
-    this.#material.dispose();
+    for (const material of this.#materials) material.dispose();
   }
 
-  #add(data: TerrainMesh, name: string): void {
+  #add(data: TerrainMesh, name: string, material: GroundMaterial): void {
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new BufferAttribute(data.positions, 3));
     geometry.setAttribute('normal', new BufferAttribute(data.normals, 3));
@@ -88,7 +92,7 @@ export class TerrainView {
     geometry.computeBoundingSphere();
     this.#geometries.push(geometry);
 
-    const mesh = new Mesh(geometry, this.#material);
+    const mesh = new Mesh(geometry, material);
     mesh.receiveShadow = true;
     mesh.castShadow = false;
     mesh.name = name;

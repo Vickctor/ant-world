@@ -21,7 +21,7 @@ import {
   type Node,
   type NodeBuilder,
 } from 'three/webgpu';
-import type { GardenVeil } from '../GardenVeil';
+import type { GroundVeil } from '../GardenVeil';
 import type { SeasonLook } from '../SeasonLook';
 
 /** How far a blade tip sways in the wind, per unit of tuft height scale (mm). */
@@ -58,7 +58,7 @@ export class GrassMaterial extends MeshStandardNodeMaterial {
    * `veil`: pales the tufts that stand where no ant walked lately (MS-04); `look`: the season's
    * greens, the frost on the blades and the snow at their foot (M4-01b).
    */
-  constructor(veil: GardenVeil | null = null, look: SeasonLook | null = null) {
+  constructor(veil: GroundVeil | null = null, look: SeasonLook | null = null) {
     super();
     const tuftA = attribute('iTuftA', 'vec4');
     const tuftB = attribute('iTuftB', 'vec4');

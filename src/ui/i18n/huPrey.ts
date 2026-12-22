@@ -25,7 +25,7 @@ export const HU_PREY = {
     easy: 'Könnyű falat',
     medium: 'Kemény dió',
     hard: 'Keserű ellenfél',
-    fearsome: 'A kert réme',
+    fearsome: 'Az erdő réme',
   },
   /** Over the insect the selected squad points at. */
   odds: {

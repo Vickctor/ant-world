@@ -39,6 +39,7 @@ export class LocalSettingsStore implements SettingsStore {
     const notes = saved?.notes;
     const muted = saved?.muted;
     const calm = saved?.calmMotion;
+    const forestNews = saved?.forestNewsRead;
     return {
       quality: isQualityTier(quality) ? quality : DEFAULT_DEVICE_SETTINGS.quality,
       notes: typeof notes === 'boolean' ? notes : DEFAULT_DEVICE_SETTINGS.notes,
@@ -48,6 +49,8 @@ export class LocalSettingsStore implements SettingsStore {
       effects: level(saved?.effects, DEFAULT_DEVICE_SETTINGS.effects),
       muted: typeof muted === 'boolean' ? muted : DEFAULT_DEVICE_SETTINGS.muted,
       calmMotion: typeof calm === 'boolean' ? calm : DEFAULT_DEVICE_SETTINGS.calmMotion,
+      forestNewsRead: forestNews === true,
+      minimapOpen: saved?.minimapOpen !== false,
     };
   }
 

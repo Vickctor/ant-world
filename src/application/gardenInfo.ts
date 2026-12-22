@@ -203,4 +203,16 @@ export interface SightInfo {
   readonly clear: Float32Array;
   /** By square: 1 explored, 0 under the thick fog (M5-02b). The same array every time. */
   readonly explored: Float32Array;
+  /** The 20 m forest's regions (M7-02c3); null without that forest. */
+  readonly far: FarSightInfo | null;
+}
+
+/** How much the player sees of the 20 m forest's regions (M7-02c3, ADR-0090). */
+export interface FarSightInfo {
+  /** Changes when a region's level does. */
+  readonly version: number;
+  /** Regions along a side of the forest. */
+  readonly side: number;
+  /** By region, row by row: 0 unseen, 1 seen a while ago, 2 seen now. The same array every time. */
+  readonly levels: Uint8Array;
 }

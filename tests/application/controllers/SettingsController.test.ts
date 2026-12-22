@@ -5,7 +5,16 @@ import type { DayInfo, Query, SimulationPort } from '@application/SimulationPort
 import type { Command } from '@domain/sim/Command';
 import { describe, expect, it } from 'vitest';
 
-const SOUND = { music: 0.6, effects: 0.7, muted: false, calmMotion: false } as const;
+const SOUND = {
+  music: 0.6,
+  effects: 0.7,
+  muted: false,
+  calmMotion: false,
+  forestNewsRead: false,
+  minimapOpen: true,
+} as const;
+/** What of it the settings page shows. */
+const { forestNewsRead: _, minimapOpen: __, ...SHOWN } = SOUND;
 
 /** The colony's name and mode, shown with the settings (M2-03). */
 const GAME = { colonyName: 'Mohavár', difficulty: 'kid' };
@@ -55,7 +64,7 @@ describe('SettingsController', () => {
       notes: true,
       crewUnit: 'count',
       ...GAME,
-      ...SOUND,
+      ...SHOWN,
     });
     controller.setQuality('high');
     expect(store.saved).toEqual([]);
@@ -69,7 +78,7 @@ describe('SettingsController', () => {
       notes: true,
       crewUnit: 'count',
       ...GAME,
-      ...SOUND,
+      ...SHOWN,
     });
   });
 
@@ -84,7 +93,7 @@ describe('SettingsController', () => {
       notes: true,
       crewUnit: 'count',
       ...GAME,
-      ...SOUND,
+      ...SHOWN,
     });
   });
 
@@ -141,5 +150,27 @@ describe('SettingsController', () => {
     expect(controller.calmMotion).toBe(true);
     expect(store.saved.at(-1)).toMatchObject({ calmMotion: true });
     expect(new SettingsPresenter(fake, controller).getSnapshot().calmMotion).toBe(true);
+  });
+
+  it('remembers on the device that the news of the forest was read (M7-02c3)', () => {
+    const { fake } = port({ follow: true });
+    const store = new MemoryStore({ quality: 'medium', notes: true, crewUnit: 'count', ...SOUND });
+    const controller = new SettingsController(fake, store);
+    expect(controller.forestNewsRead).toBe(false);
+    controller.readForestNews();
+    controller.readForestNews();
+    expect(store.saved).toHaveLength(1);
+    expect(store.saved[0]).toMatchObject({ forestNewsRead: true });
+  });
+
+  it('remembers on the device whether the minimap is open (M7-02d)', () => {
+    const { fake } = port({ follow: true });
+    const store = new MemoryStore({ quality: 'medium', notes: true, crewUnit: 'count', ...SOUND });
+    const controller = new SettingsController(fake, store);
+    expect(controller.minimapOpen).toBe(true);
+    controller.setMinimapOpen(false);
+    controller.setMinimapOpen(false);
+    expect(store.saved).toHaveLength(1);
+    expect(controller.minimapOpen).toBe(false);
   });
 });

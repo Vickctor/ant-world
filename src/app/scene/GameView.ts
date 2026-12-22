@@ -1,3 +1,4 @@
+import type { CameraController } from '@application/controllers/CameraController';
 import type { ChamberController } from '@application/controllers/ChamberController';
 import type { ColonyController } from '@application/controllers/ColonyController';
 import type { DigController } from '@application/controllers/DigController';
@@ -122,6 +123,8 @@ export interface GameViewInput {
   readonly views: ViewController;
   /** Called when the scene changes view, so the HUD can follow at once. */
   readonly onViewChange: () => void;
+  /** The minimap's camera (M7-02d), attached once the scene is up. */
+  readonly camera?: CameraController;
   readonly backend: RenderBackend;
 }
 
@@ -142,10 +145,8 @@ export class GameView {
   #renderer: WebGPURenderer | null = null;
   #scene: GameScene | null = null;
   #lastFrameMs = -1;
-  #stopTool: Unsubscribe = () => {};
-  #stopDig: Unsubscribe = () => {};
-  #stopSquads: Unsubscribe = () => {};
-  #stopGuards: Unsubscribe = () => {};
+  /** The tools' and the squads' listeners, which put the previews away. */
+  #stops: Unsubscribe[] = [];
   readonly #digPointer: DigPointer;
   readonly #cards: GroundCards;
   readonly #squadPointer: SquadPointer;
@@ -235,19 +236,14 @@ export class GameView {
     );
     this.#scene = scene;
     // A tool put away (placed, or cancelled in the panel) takes its preview with it.
-    this.#stopTool = this.#input.directives.onChange(() => {
-      if (!this.#input.directives.tool) scene.aimMark(null);
-    });
-    this.#stopSquads = this.#input.squads.onChange(() => {
-      const { armed, selected } = this.#input.squads;
-      if (!armed && selected === null) scene.aimMark(null);
-    });
-    this.#stopGuards = this.#input.guards.onChange(() => {
-      if (!this.#input.guards.armed) scene.aimMark(null);
-    });
-    this.#stopDig = this.#input.dig.onChange(() => {
-      if (!this.#input.dig.armed) scene.aimDig(null);
-    });
+    const { directives, squads, guards, dig } = this.#input;
+    this.#stops = [
+      directives.onChange(() => directives.tool || scene.aimMark(null)),
+      squads.onChange(() => squads.armed || squads.selected !== null || scene.aimMark(null)),
+      guards.onChange(() => guards.armed || scene.aimMark(null)),
+      dig.onChange(() => dig.armed || scene.aimDig(null)),
+    ];
+    this.#input.camera?.attach(scene.focus);
     this.#soil.requestAll();
     scene.views.onChange(this.#input.onViewChange);
     this.#input.views.attach(scene.views);
@@ -380,11 +376,9 @@ export class GameView {
   };
 
   dispose(): void {
-    this.#stopTool();
-    this.#stopDig();
-    this.#stopSquads();
-    this.#stopGuards();
+    for (const stop of this.#stops) stop();
     this.#input.views.attach(null);
+    this.#input.camera?.attach(null);
     this.#soil.dispose();
     this.#meshing.dispose();
     this.#post.dispose();

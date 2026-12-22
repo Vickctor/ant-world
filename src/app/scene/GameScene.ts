@@ -23,6 +23,7 @@ import { GardenViewPath } from '@view3d/scene/GardenViewPath';
 import { SceneRoot } from '@view3d/scene/SceneRoot';
 import { type SceneView, ViewSwitcher } from '@view3d/scene/ViewSwitcher';
 import type { SoilChunkMesh } from '@view3d/soil/SoilView';
+import { CameraGlide } from './CameraGlide';
 import { FeedbackFx } from './FeedbackFx';
 import { plantStalks, type ThingSpots, thingSpots } from './forest/thingSpots';
 import { GardenLayer, type GardenSources } from './GardenLayer';
@@ -75,6 +76,8 @@ export class GameScene {
   readonly #sliceQueen: RegionCrowd;
   readonly #prey: PreyLayer | null;
   readonly #gardenRig: GardenCameraRig;
+  /** Where the minimap sends the camera (M7-02d). */
+  readonly focus: CameraGlide;
   /** The crowds drawn in each view. */
   readonly #crowdsIn: Readonly<Record<SceneView, readonly RegionCrowd[]>>;
   /** The viewport's height (px), for the ants' levels of detail. */
@@ -153,6 +156,7 @@ export class GameScene {
       camera: this.root.camera,
       viewportHeight: () => this.root.viewportHeight,
     });
+    this.focus = new CameraGlide(gardenRig, this.#switcher, selection);
     this.#squadRings = new SquadRings(capacity);
     this.root.add(this.#selection.highlight.object, this.#squadRings.object);
   }
@@ -269,6 +273,7 @@ export class GameScene {
     // The camera follows the picked ant where it is drawn in this frame.
     this.#selection.update(dt);
     if (garden) this.#prey?.lead(this.#gardenRig, dt);
+    if (garden) this.focus.update(dt);
     this.#switcher.apply();
     this.#prey?.placeSigns(garden ? this.root.camera : null, this.#heightPx);
     this.#foodPollS += dt;
@@ -372,7 +377,7 @@ function feedbackFx(
   const fx = new FeedbackFx(
     climate.feedback,
     {
-      heightAt: (x, z) => ground.terrain.heightAt(x, z),
+      heightAt: (x, z) => ground.heightAt(x, z),
       voxelMm,
       faceZ: NEST_SLICE.thicknessVoxels * voxelMm,
     },
