@@ -34,11 +34,6 @@
   color: #ff8a6a;
 }
 
-.title:hover .more,
-.title[aria-expanded="true"] .more {
-  color: var(--gold);
-}
-
 .more {
   color: var(--cream-soft);
 }
@@ -83,10 +78,6 @@
   cursor: pointer;
 }
 
-.step:hover:not(:disabled) {
-  background: #6d4e35;
-}
-
 .step:disabled {
   opacity: 0.4;
   cursor: default;
@@ -122,4 +113,20 @@ input.count:focus {
 .slider {
   width: 70px;
   accent-color: var(--gold);
+}
+
+.title:hover .more,
+.title[aria-expanded="true"] .more {
+  color: var(--gold);
+}
+
+.step:hover:not(:disabled) {
+  background: #6d4e35;
+}
+
+/* A narrower window (ADR-0105): room for the selection panel. */
+@media (max-width: 1500px) {
+  .panel {
+    width: 204px;
+  }
 }

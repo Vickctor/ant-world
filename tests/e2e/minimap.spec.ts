@@ -3,7 +3,7 @@ import { openColony } from './support/newColony';
 
 /**
  * The minimap and the keys (M7-02d, ADR-0104): a click on the map sends the camera there, WASD
- * slides it, and the map folds away and stays so.
+ * slides it. The map stays in the console's well (ADR-0105); it no longer folds away.
  */
 
 test.slow();
@@ -37,11 +37,4 @@ test('a click on the minimap sends the camera far out, and WASD slides it back',
   await page.waitForTimeout(1_200);
   await page.keyboard.up('KeyA');
   await expect.poll(async () => (await camera(map))[0]).toBeLessThan(before - 100);
-
-  await map.getByRole('button').click();
-  await expect(page.getByTestId('minimap-map')).toHaveCount(0);
-  await page.reload();
-  await expect(page.getByTestId('minimap')).toHaveAttribute('data-open', 'false', {
-    timeout: 30_000,
-  });
 });

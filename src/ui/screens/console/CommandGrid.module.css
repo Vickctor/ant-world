@@ -2,11 +2,12 @@
 .grid {
   position: relative;
   display: grid;
-  flex: 1 1 288px;
+  flex: 0 1 300px;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   grid-template-rows: repeat(3, minmax(0, 1fr));
   gap: 6px;
   min-width: 0;
+  max-width: 380px;
   padding: 9px;
   background: var(--bark);
   border-radius: 34px 30px 36px 32px;
@@ -30,10 +31,6 @@
     inset 0 2px 0 rgb(255 224 180 / 0.18),
     0 2px 3px rgb(0 0 0 / 0.4);
   cursor: pointer;
-}
-
-.button:hover:not(:disabled) {
-  background: #6d4e35;
 }
 
 .button[aria-pressed="true"] {
@@ -118,5 +115,15 @@
   .button svg {
     width: 28px;
     height: 28px;
+  }
+}
+
+.button:hover:not(:disabled) {
+  background: #6d4e35;
+}
+
+@media (max-width: 1500px) {
+  .grid {
+    flex-basis: 262px;
   }
 }

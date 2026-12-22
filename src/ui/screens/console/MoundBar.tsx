@@ -2,10 +2,12 @@ import type { PostsViewModel } from '@application/presenters/PostPresenter';
 import type { SquadsViewModel } from '@application/presenters/SquadPresenter';
 import type { TrailsViewModel } from '@application/presenters/TrailPresenter';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
+import { useCallback } from 'react';
 import { useViewModel } from '../../hooks/useViewModel';
 import { formatInteger } from '../../i18n/format';
 import { t } from '../../i18n/t';
 import styles from './MoundBar.module.css';
+import { useNewSlot } from './useNewSlot';
 
 /** What the player picked on the mound: a squad, a guard post or a trail, by its slot. */
 export interface MoundFocus {
@@ -21,6 +23,8 @@ export interface MoundBarProps {
   readonly onFocus: (focus: MoundFocus) => void;
   /** „Új osztag”: arms the squad tool (G). */
   readonly onNewSquad: () => void;
+  /** A squad, post or trail just made: shown in the selection panel. */
+  readonly onMade?: (focus: MoundFocus) => void;
 }
 
 const COLOURS = ['squad1', 'squad1', 'squad2', 'squad3'] as const;
@@ -32,6 +36,11 @@ const COLOURS = ['squad1', 'squad1', 'squad2', 'squad3'] as const;
  */
 export function MoundBar(props: MoundBarProps) {
   const squads = useViewModel(props.squads);
+  const { onMade } = props;
+  useNewSlot(
+    squads.squads,
+    useCallback((slot: number) => onMade?.({ kind: 'squad', slot }), [onMade]),
+  );
   const on = (kind: MoundFocus['kind'], slot: number) =>
     props.focus?.kind === kind && props.focus.slot === slot;
   return (
@@ -71,6 +80,15 @@ function Places(
 ) {
   const posts = useViewModel(props.posts);
   const trails = useViewModel(props.trails);
+  const { onMade } = props;
+  useNewSlot(
+    posts.posts,
+    useCallback((slot: number) => onMade?.({ kind: 'post', slot }), [onMade]),
+  );
+  useNewSlot(
+    trails.trails,
+    useCallback((slot: number) => onMade?.({ kind: 'trail', slot }), [onMade]),
+  );
   return (
     <>
       {posts.available &&

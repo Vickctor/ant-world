@@ -1,6 +1,6 @@
 # ADR-0047: A munkamegosztás és a terepnapló alulról felnyíló lap
 
-- **Állapot:** Elfogadva (M2-07h)
+- **Állapot:** Felülírva: [ADR-0105](0105-felso-sav-es-kolonia-konzol.md) (eredetileg elfogadva az M2-07h-ban)
 - **Dátum:** 2026-12-15
 
 ## Kontextus

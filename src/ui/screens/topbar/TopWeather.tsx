@@ -48,7 +48,7 @@ export function TopWeather(props: {
           <span>{kind}</span>
         )}
         {nest !== null && (
-          <span className={styles.hidden} data-testid="hud-nest-temp">
+          <span className={styles.nest} data-testid="hud-nest-temp">
             {t('season.nest', { degrees: formatInteger(nest) })}
           </span>
         )}

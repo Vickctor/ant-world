@@ -24,12 +24,6 @@ section.panel {
   justify-content: space-between;
 }
 
-.top .heading {
-  font-family: var(--font-heading);
-  font-size: 20px;
-  font-weight: 800;
-}
-
 .prompt {
   font-size: 15px;
 }
@@ -180,4 +174,10 @@ section.panel {
   font-size: var(--text-sm);
   font-weight: 700;
   color: var(--stamp);
+}
+
+.top .heading {
+  font-family: var(--font-heading);
+  font-size: 20px;
+  font-weight: 800;
 }

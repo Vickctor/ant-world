@@ -98,3 +98,10 @@
   outline: 3px solid #3f6f8f;
   outline-offset: 2px;
 }
+
+/* A narrower window: the portrait gives room to the card (ADR-0105). */
+@media (max-width: 1500px) {
+  .portrait {
+    width: 84px;
+  }
+}

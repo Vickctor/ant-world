@@ -97,6 +97,7 @@ function Mound({ app, ui }: { app: AppProps; ui: AppUi }) {
         const same = ui.focus?.kind === focus.kind && ui.focus.slot === focus.slot;
         ui.setFocus(same ? null : focus);
       }}
+      onMade={ui.setFocus}
       onNewSquad={() => {
         squads.onArm();
         squads.controller.arm();
