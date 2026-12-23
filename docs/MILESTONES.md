@@ -1082,7 +1082,7 @@ Egy hangyát magad irányítasz a szeméből, az erdőben és a fészekben. Az M
 - [x] **M9-04 Élelem és szaglás** · `m9-04-ant-forage`
   - E: falat felvétele és lerakása a raktárban, levéltetű fejése; ugyanannyit hoz, mint a többi hangya. Q: szaglás. Átjárás a középső 2 m-ről a nagy erdőbe.
   - Kipróbálás: szaglással élelmet találsz, és hazaviszed a raktárba.
-- [ ] **M9-05 Szagnyom** · `m9-05-ant-trail`
+- [x] **M9-05 Szagnyom** · `m9-05-ant-trail`
   - Teherrel hazafelé nyomot húzhatsz; az utad a kolónia feromonútja lesz (MS-06), és a társaid követik. Ha mindhárom út foglalt, a játék ezt jelzi, meglévőt nem ír felül.
   - Kipróbálás: nyomot húzol egy távoli élelemtől, és nemsokára egy sor hangya jár rajta.
 - [ ] **M9-06 Harc és vadászat** · `m9-06-ant-fight`

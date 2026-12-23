@@ -14,6 +14,8 @@ import { dashes, lengthOf, type Ribbon, type Span, trailRibbon } from './trailRi
 
 /** The smell's colour: none of the marks' or the squads'. */
 const COLOR = new Color(0.72, 0.9, 0.84);
+/** The same to an ant beside it: a little darker, or they would glow in the shade. */
+const WET = new Color(0.6, 0.78, 0.71);
 /** Half the width of a planned trail's soft dots (mm). */
 const PLAN_MM = 1.2;
 /** Lifted off the ground (mm), drawn after the grass, under the marks' rims. */
@@ -46,12 +48,25 @@ export class TrailView {
   readonly #heightAt: HeightAt;
   readonly #trails = new Map<number, Shown>();
   readonly #draft: Shown;
+  #atFeet = false;
 
   constructor(heightAt: HeightAt) {
     this.#heightAt = heightAt;
     this.object.name = 'Trails';
     this.#draft = this.#make();
     this.#draft.group.visible = false;
+  }
+
+  /**
+   * Seen by an ant on the ground (M9-05) stones and stalks hide the prints;
+   * from above they show through everything.
+   */
+  set atFeet(atFeet: boolean) {
+    if (this.#atFeet === atFeet) return;
+    this.#atFeet = atFeet;
+    for (const { steps, plan } of [...this.#trails.values(), this.#draft]) {
+      for (const mesh of [steps, plan]) this.#seen(mesh);
+    }
   }
 
   /** Follows the model's trails (a port answer). */
@@ -75,14 +90,14 @@ export class TrailView {
     }
   }
 
-  /** The line being drawn; null when none is. */
-  aim(points: readonly number[] | null): void {
+  /** The line being drawn, or laid by the player's ant (`laid` 1, M9-05); null when none is. */
+  aim(points: readonly number[] | null, laid = 0): void {
     const { group, steps, plan } = this.#draft;
     group.visible = points !== null && points.length >= 4;
     if (!points || !group.visible) return;
-    setOpacity(steps, 0);
-    setOpacity(plan, PLAN_OPACITY);
-    this.#build(this.#draft, points, 0);
+    setOpacity(steps, laid > 0 ? STEP_OPACITY[1] : 0);
+    setOpacity(plan, laid < 1 ? PLAN_OPACITY : 0);
+    this.#build(this.#draft, points, laid);
   }
 
   dispose(): void {
@@ -105,9 +120,18 @@ export class TrailView {
   #make(): Shown {
     const group = new Group();
     const [steps, plan] = [ribbonMesh(), ribbonMesh()];
+    this.#seen(steps);
+    this.#seen(plan);
     group.add(steps, plan);
     this.object.add(group);
     return { group, steps, plan, built: '' };
+  }
+
+  #seen({ material }: Mesh): void {
+    const seen = material as MeshBasicNodeMaterial;
+    seen.depthTest = this.#atFeet;
+    seen.color = this.#atFeet ? WET : COLOR;
+    seen.needsUpdate = true;
   }
 
   #drop({ group, steps, plan }: Shown): void {
@@ -147,8 +171,6 @@ function ribbonMesh(): Mesh {
   material.vertexColors = true;
   material.transparent = true;
   material.depthWrite = false;
-  // Through the grass, like the marks' rims: a trail has to be seen from above.
-  material.depthTest = false;
   material.side = DoubleSide;
   material.fog = false;
   const mesh = new Mesh(new BufferGeometry(), material);

@@ -1,13 +1,18 @@
 import { carriedKind } from '@domain/labor/AntAgents';
 import type { ColonyLabor } from '@domain/labor/ColonyLabor';
 import { nearestStore, zoneFloorPoint } from '@domain/player/nestPlaces';
-import { PLAYER_FRAME_FLOATS, type PlayerDeed, type PlayerEnd } from '@domain/player/PlayerAnt';
+import {
+  PLAYER_FRAME_FLOATS,
+  type PlayerDeed,
+  type PlayerEnd,
+  type PlayerScent,
+} from '@domain/player/PlayerAnt';
 import type { SimState } from '@domain/sim/SimState';
 import type { FoodKind } from '@domain/world/FoodItem';
 import { isFoodKind } from '@domain/world/FoodItem';
 import { REGION_NEST } from '@domain/world/Region';
 
-export type { PlayerDeed, PlayerEnd, SteerStep } from '@domain/player/PlayerAnt';
+export type { PlayerDeed, PlayerEnd, PlayerScent, SteerStep } from '@domain/player/PlayerAnt';
 
 /** The ant the player is in (M9-02), as the view draws her and the HUD tells of her. */
 export interface PlayerInfo {
@@ -29,6 +34,9 @@ export interface PlayerInfo {
   readonly done: number;
   /** The aphids by her have no honeydew now. */
   readonly dry: boolean;
+  /** The scent she could lay or lays on her way home (M9-05), and where: x, z, x, z … (mm). */
+  readonly trail: PlayerScent;
+  readonly dripped: readonly number[];
   /** In the nest with a load: the nearest store chamber, in the nest's own mm. */
   readonly store: readonly [number, number, number] | null;
 }
@@ -67,6 +75,8 @@ export class PlayerAnswer {
     doing: 'none',
     done: 0,
     dry: false,
+    trail: 'none',
+    dripped: [],
     store: null,
   };
 
@@ -92,6 +102,8 @@ export class PlayerAnswer {
     info.offer = player.offer;
     info.doing = player.doing;
     info.dry = player.dry;
+    info.trail = player.trail;
+    info.dripped = player.dripped;
     info.done = player.deedMs > 0 ? 1 - player.leftMs / player.deedMs : 0;
     const homeward = info.region === REGION_NEST && agents.carriedMg(i) > 0;
     info.store = homeward ? this.#store(player.now) : null;

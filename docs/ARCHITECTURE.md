@@ -1068,7 +1068,7 @@ type Command =
   | { type: 'RescueBrood'; on: boolean }                // MS-07b: fiókamentés indítása vagy leállítása
   | { type: 'SetAutoSeal'; on: boolean }                // MS-07b: a „Magától zár” kapcsoló (ADR-0075)
   | { type: 'SetRation'; level: RationLevel };          // M4-től
-  // hangya-mód (ADR-0124): TakeAnt | ReleaseAnt | SteerAnt | AntAct; később ásás
+  // hangya-mód (ADR-0124): TakeAnt | ReleaseAnt | SteerAnt | AntAct | AntTrail; később ásás
 
 type RejectionCode = 'unknown-command' | 'invalid-value' | 'no-change' | 'not-found'
   | 'too-many' | 'near-entrance' | 'outside-garden';   // bővül, pl. 'not-enough-reserve', 'locked'

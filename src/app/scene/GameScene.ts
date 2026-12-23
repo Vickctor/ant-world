@@ -374,6 +374,8 @@ export class GameScene {
       ...{ ground, nest, crowd, ants: this.#ants },
       ...{ root: this.root, switcher: this.#switcher, slice: this.#slice },
       crowds: [this.#surfaceAnts, this.#sliceAnts],
+      showScent: (points) => this.#garden.aimTrail(points, 1),
+      trailsAtFeet: (atFeet) => this.#garden.trailsAtFeet(atFeet),
     });
   }
 }

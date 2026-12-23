@@ -1,7 +1,8 @@
+import type { Unsubscribe } from '@domain/core/EventBus';
 import type { FoodKind } from '@domain/world/FoodItem';
 import { REGION_NEST } from '@domain/world/Region';
 import type { AntModeController } from '../controllers/AntModeController';
-import type { PlayerDeed, PlayerEnd, PlayerInfo } from '../playerInfo';
+import type { PlayerDeed, PlayerEnd, PlayerInfo, PlayerScent } from '../playerInfo';
 import type { SimulationPort } from '../SimulationPort';
 import { Presenter } from './Presenter';
 
@@ -18,6 +19,8 @@ export interface AntModeViewModel {
   /** She drums the aphids for nothing yet. */
   readonly dry: boolean;
   readonly sniffing: boolean;
+  /** Her trail home (M9-05); `laid`: it is done, for a while. */
+  readonly trail: PlayerScent | 'laid';
   /** The spider is about, or the alarm calls everyone home. */
   readonly danger: 'spider' | 'alarm' | null;
   /** The mouse is elsewhere: a click goes on. */
@@ -30,7 +33,7 @@ export interface AntModeViewModel {
 
 const NOTHING: AntModeViewModel = {
   ...{ active: false, name: '', goal: 'nest', load: null, danger: null },
-  ...{ offer: 'none', doing: 'none', dry: false, sniffing: false },
+  ...{ offer: 'none', doing: 'none', dry: false, sniffing: false, trail: 'none' },
   ...{ waiting: false, keys: false, ended: null },
 };
 
@@ -42,7 +45,8 @@ export class AntModePresenter extends Presenter<AntModeViewModel> {
   #name = '';
   #since: number | null = null;
   #endedAt = Number.NEGATIVE_INFINITY;
-  readonly #stop: () => void;
+  #laidAt = Number.NEGATIVE_INFINITY;
+  readonly #stops: readonly Unsubscribe[];
 
   /** `toldMs`: how long the keys and the end of a ride are told (real ms). */
   constructor(port: SimulationPort, controller: AntModeController, toldMs: number) {
@@ -50,11 +54,19 @@ export class AntModePresenter extends Presenter<AntModeViewModel> {
     this.#port = port;
     this.#controller = controller;
     this.#toldMs = toldMs;
-    this.#stop = controller.onChange(() => this.refresh());
+    this.#stops = [
+      controller.onChange(() => this.refresh()),
+      port.on('TrailLaid', () => {
+        // Home with her trail: it is hers when she was laying one till now.
+        if (this.getSnapshot().trail === 'laying') {
+          this.#laidAt = this.#port.query({ type: 'Time' }).wallMs;
+        }
+      }),
+    ];
   }
 
   dispose(): void {
-    this.#stop();
+    for (const stop of this.#stops) stop();
   }
 
   protected compute(): AntModeViewModel {
@@ -72,6 +84,7 @@ export class AntModePresenter extends Presenter<AntModeViewModel> {
       load: player.load,
       ...{ offer: player.offer, doing: player.doing, dry: player.dry },
       sniffing: this.#controller.sniffing,
+      trail: now - this.#laidAt < this.#toldMs ? 'laid' : player.trail,
       danger: this.#danger(),
       waiting: this.#controller.waiting,
       keys: now - this.#since < this.#toldMs,
