@@ -17,9 +17,9 @@ describe('pngSize', () => {
 });
 
 describe('webpSize', () => {
-  it('reads the committed garden backdrop as 1024 × 512', () => {
-    const bytes = readFileSync(join(assetPaths().raw, 'garden_backdrop.webp'));
-    expect(webpSize(bytes)).toEqual([1024, 512]);
+  it('reads the committed bark as 1024 × 1024', () => {
+    const bytes = readFileSync(join(assetPaths().scans, 'bark.webp'));
+    expect(webpSize(bytes)).toEqual([1024, 1024]);
   });
 
   it('returns null for anything else', () => {

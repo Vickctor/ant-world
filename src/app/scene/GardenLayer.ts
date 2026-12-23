@@ -41,11 +41,12 @@ import { GardenVeil, type GroundVeil } from '@view3d/gfx/GardenVeil';
 import type { RenderQuality } from '@view3d/gfx/QualityTier';
 import type { ScanMaps } from '@view3d/gfx/realistic/ScanMaps';
 import { SeasonLook } from '@view3d/gfx/SeasonLook';
-import type { Camera, PerspectiveCamera } from '@view3d/gfx/three';
+import type { Camera, Color, PerspectiveCamera } from '@view3d/gfx/three';
 import { Group } from '@view3d/gfx/three';
 import { GroundPicker } from '@view3d/picking/GroundPicker';
-import { Backdrop } from '@view3d/scene/Backdrop';
 import type { Rgb } from '@view3d/scene/daylight';
+import { ForestHorizon } from '@view3d/scene/ForestHorizon';
+import type { ViewFocus } from '@view3d/scene/ViewFocus';
 import { crumbGround } from './crumbGround';
 import { entrancePlug } from './entrancePlug';
 import { ForestLayer } from './forest/ForestLayer';
@@ -65,18 +66,10 @@ const GRASS_EXTENT_MM = 420;
  * to spare), and the step a pointer's ray is walked in over it to find the ground (M1-08).
  */
 const GROUND_BAND = { lowMm: -15, highMm: 25, stepMm: 1 } as const;
-/**
- * The backdrop (`assets-src/recipes/backdrop.py`): 3.6 × 1.8 m of hedge and fence, at about
- * its real size, wrapped ten times round a circle 6 m from the patch, past the farthest
- * camera. The lawn reaches out to it, and the fog thickens on the way.
- */
-const BACKDROP_RADIUS_MM = 6_000;
-const BACKDROP_REPEATS = 10;
-const BACKDROP_ASPECT = 2;
-const BACKDROP_SINK_MM = 20;
-const SKIRT_HALF_MM = BACKDROP_RADIUS_MM + 500;
-/** The backdrop's circle round the 20 m forest: a little past its corners (√2 = 1.41). */
-const BACKDROP_PAST_CORNER = 1.5;
+/** The horizon's circle round the clearing, and round the 20 m forest: past its corners. */
+const HORIZON_MM = 6_000;
+const HORIZON_PAST_CORNER = 1.5;
+const SKIRT_HALF_MM = HORIZON_MM + 500;
 
 /** Samples round the mound's change written again with it: the normals' and colours' reach. */
 const MOUND_REDRAW_MARGIN = 2;
@@ -118,7 +111,7 @@ export interface GardenSources {
 
 /**
  * The garden patch's things (M1-01…M1-12; M2-02b: apart from `GameScene`): its ground, grass,
- * stones, leaves, plant, food, aphids, marks, midden, weather and backdrop, and the ants on it.
+ * stones, leaves, plant, food, aphids, marks, midden, weather and horizon, and the ants on it.
  */
 export class GardenLayer {
   readonly object = new Group();
@@ -142,7 +135,7 @@ export class GardenLayer {
   readonly #midden: MiddenView;
   readonly #plug: SoilPlug;
   readonly #picker: GroundPicker;
-  readonly #backdrop: Backdrop;
+  readonly #horizon: ForestHorizon;
   #grass: GrassField | null;
   /** The forest round the clearing (M7-02, ADR-0088), and the 20 m one (M7-02c3). */
   readonly #forest: ForestLayer;
@@ -153,7 +146,6 @@ export class GardenLayer {
   readonly #scans: readonly ScanHandle[];
   /** The loose crumbs round the entrance; none on the low tier. */
   readonly #crumbs: CrumbView | null = null;
-  #windSeconds = 0;
 
   constructor(
     ground: GardenGround,
@@ -202,7 +194,8 @@ export class GardenLayer {
       maxPieces: WASTE_BALANCE.midden.maxPieces,
     });
     this.#picker = new GroundPicker(heightAt, { halfMm: blueprint.sizeMm / 2, ...GROUND_BAND });
-    this.#backdrop = backdropOf(loader, ground);
+    const outerMm = (ground.outer?.halfMm ?? 0) * HORIZON_PAST_CORNER;
+    this.#horizon = new ForestHorizon(Math.max(HORIZON_MM, outerMm), this.#look);
     this.#grass = buildGrass(ground, options.grass, forest.shaded(this.#veil), this.#look);
     this.#assemble(ants);
   }
@@ -263,30 +256,31 @@ export class GardenLayer {
   /** The weather's rain, the morning's dew and the wet ground (M1-09, M1-12). */
   setClimate(weather: WeatherKind | null, dew: number, moisture: MoistureInfo | null): void {
     this.#weather.setWeather(weather);
+    this.#forest.setWeather(weather);
     this.#grass?.setDew(dew);
     this.#forest.setDew(dew);
     if (moisture) this.#terrain.setMoisture(moisture.surface, moisture.version);
   }
 
   /** The season's look: its greens, the frost, the snow cover (M4-01b), the plants' fruit. */
-  setSeason({ key, frost, snow, season }: SeasonMirror): void {
+  setSeason({ key, frost, snow, season, leaves }: SeasonMirror): void {
     this.#look.set(key, frost, snow);
-    this.#forest.setSeason(season);
+    this.#forest.setSeason(season, leaves);
   }
 
-  setBackdrop(brightness: number): void {
-    this.#backdrop.setBrightness(brightness);
+  /** The day's brightness, 1 by day, and the haze (kept: it changes in place). */
+  setDaylight(brightness: number, haze: Color): void {
+    this.#horizon.setLight(brightness, haze);
     this.#forest.setDaylight(brightness);
   }
 
   /** Once per frame while the garden is in sight: the rain, the wind in the grass and leaves. */
-  update(dt: number, camera: PerspectiveCamera, calm = false): void {
+  update(dt: number, camera: PerspectiveCamera, focus: ViewFocus | null, calm = false): void {
     this.#weather.update(dt);
     this.#crumbs?.update(camera.position);
-    this.#windSeconds += dt;
-    this.#grass?.setTime(this.#windSeconds);
+    this.#forest.update(dt, camera, focus, calm);
+    this.#grass?.setTime(this.#forest.windSeconds);
     this.#grass?.update(camera);
-    this.#forest.update(dt, camera, this.#windSeconds, calm);
   }
 
   /** The ground under (ndcX, ndcY) as [x, z] mm into `out`; false off the garden. */
@@ -324,7 +318,7 @@ export class GardenLayer {
     this.#midden.dispose();
     this.#plug.dispose();
     this.#weather.dispose();
-    this.#backdrop.dispose();
+    this.#horizon.dispose();
     this.#grass?.dispose();
     this.#forest.dispose();
     this.#mound.dispose();
@@ -350,7 +344,7 @@ export class GardenLayer {
       this.#midden.object,
       this.#plug.object,
       this.#mound.pellets.object,
-      this.#backdrop.object,
+      this.#horizon.object,
       ants.object,
       this.#weather.object,
       this.#forest.object,
@@ -381,20 +375,4 @@ function buildGrass(
   const grass = new GrassField(grassTufts(), tufts.count, veil, look);
   grass.setTufts(tufts.data, tufts.rank, tufts.count);
   return grass;
-}
-
-/** The hedge at the end of the world. */
-function backdropOf(loader: AssetLoader, ground: GardenGround): Backdrop {
-  // Beyond the 20 m forest's corners when there is one (M7-02c).
-  const backdropMm = Math.max(
-    BACKDROP_RADIUS_MM,
-    (ground.outer?.halfMm ?? 0) * BACKDROP_PAST_CORNER,
-  );
-  return new Backdrop(loader, {
-    radiusMm: backdropMm,
-    heightMm: (2 * Math.PI * BACKDROP_RADIUS_MM) / BACKDROP_REPEATS / BACKDROP_ASPECT,
-    baseMm: -BACKDROP_SINK_MM,
-    // As many more as the circle is longer: the hedge keeps its real size.
-    repeats: Math.round((BACKDROP_REPEATS * backdropMm) / BACKDROP_RADIUS_MM),
-  });
 }

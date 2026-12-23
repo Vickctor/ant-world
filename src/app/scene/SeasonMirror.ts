@@ -1,6 +1,7 @@
 import type { DayInfo, MoistureInfo } from '@application/SimulationPort';
 import type { SeasonInfo } from '@application/seasonInfo';
 import type { Season } from '@domain/time/Season';
+import { type LeafState, leavesOn } from '@view3d/scene/leafYear';
 import {
   frostOf,
   type MutableSeasonKey,
@@ -21,6 +22,8 @@ export class SeasonMirror {
   readonly key: MutableSeasonKey = summerKey();
   /** Which fruit hangs on the forest's plants. */
   season: Season = 'summer';
+  /** The autumn's leaves (MR-05). */
+  readonly leaves: LeafState = { turned: 0, fallen: 0 };
   frost = 0;
   snow = 0;
 
@@ -28,6 +31,7 @@ export class SeasonMirror {
   sync(season: SeasonInfo | null, day: DayInfo | null, moisture: MoistureInfo | null): void {
     if (season) {
       seasonKeyAt(season.yearDay, this.key);
+      leavesOn(season.yearDay, this.leaves);
       this.season = season.season;
     }
     this.frost = frostOf(day?.dew ?? 0, season?.airC ?? SUMMER_AIR_C);

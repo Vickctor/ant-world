@@ -50,7 +50,7 @@ export class SceneLight {
   /** The background and fog colour now, and where it is going (M1-12). */
   readonly #haze = GARDEN_HAZE.clone();
   readonly #hazeTarget = GARDEN_HAZE.clone();
-  readonly #fog = new Fog(this.#haze, FOG_NEAR_MM, FOG_FAR_MM);
+  readonly #fog = fogOf(this.#haze);
   /** The garden's and the slice's light, worked out again when the sun or the weather moves. */
   #daylight: Daylight = gardenDaylight(SLICE_DAY_ELEVATION_DEG, SLICE_DAY_AZIMUTH_DEG, null);
   #gardenMood: LightingMood = CLEAR_MOOD;
@@ -94,9 +94,14 @@ export class SceneLight {
     this.#sky.dispose();
   }
 
-  /** How bright the garden's backdrop is drawn now. */
-  get backdrop(): number {
-    return this.#daylight.backdrop;
+  /** The garden's haze now: one colour, changed in place. */
+  get haze(): Color {
+    return this.#haze;
+  }
+
+  /** How bright the day is: 1 by day, less at dusk and night. */
+  get brightness(): number {
+    return this.#daylight.brightness;
   }
 
   /** The garden comes into view: its haze, fog and light at once. */
@@ -121,7 +126,7 @@ export class SceneLight {
 
   /**
    * Works the light out again when the sun or the weather has moved, and passes it on to the
-   * view in sight. True when it changed (the backdrop's brightness with it).
+   * view in sight. True when it changed (the day's brightness with it).
    */
   sync(
     day: DayInfo | null,
@@ -205,4 +210,11 @@ function hundredths(x: number): number {
 
 function tint(a: Rgb, b: Rgb): Rgb {
   return [a[0] * b[0], a[1] * b[1], a[2] * b[2]];
+}
+
+/** A fog that keeps to `haze` as that changes in place: the constructor would copy it. */
+function fogOf(haze: Color): Fog {
+  const fog = new Fog(haze, FOG_NEAR_MM, FOG_FAR_MM);
+  fog.color = haze;
+  return fog;
 }

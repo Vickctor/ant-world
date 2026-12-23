@@ -1,13 +1,12 @@
 import type { BigForest } from '@domain/world/BigForest';
 import type { TerrainMesh } from '@view3d/garden/TerrainView';
+import { litterAt } from '@view3d/garden/terrainMesh';
 import type { PropGround } from './groundProps';
 
 /** The far ground's cells (mm): coarse, and a whole number of them meets the fine forest's edge. */
 const GROUND_CELL_MM = 125;
-/** The floor reaches past the forest's edge to the backdrop, this many half sides out. */
+/** The floor reaches past the forest's edge to the horizon, this many half sides out. */
 const FLOOR_HALVES = 1.6;
-const FLOOR = [0.34, 0.3, 0.2] as const;
-const FLOOR_GREEN = [0.27, 0.34, 0.16] as const;
 /** The rolling ground the far forest's things stand on. */
 export function farPropGround(forest: BigForest): PropGround {
   return {
@@ -18,8 +17,8 @@ export function farPropGround(forest: BigForest): PropGround {
 }
 
 /**
- * The rolling forest floor round the fine forest, a hole where that lies; mottled brown and
- * green, times `shadeAt` a vertex's place.
+ * The rolling forest floor round the fine forest, a hole where that lies; brown litter
+ * and moss, times `shadeAt` a vertex's place.
  */
 export function buildFarGround(
   forest: BigForest,
@@ -40,12 +39,8 @@ export function buildFarGround(
       positions[v * 3 + 1] = forest.heightAt(x, z);
       positions[v * 3 + 2] = z;
       normals[v * 3 + 1] = 1;
-      const shade = shadeAt(x, z);
-      const green = 0.5 + 0.5 * Math.sin(x * 0.0031 + 1.3) * Math.sin(z * 0.0027 + 0.4);
-      for (let k = 0; k < 3; k++) {
-        const base = (FLOOR[k] ?? 0) + ((FLOOR_GREEN[k] ?? 0) - (FLOOR[k] ?? 0)) * green;
-        colors[v * 4 + k] = Math.round(base * shade * 255);
-      }
+      const shade = shadeAt(x, z) * 255;
+      for (let k = 0; k < 3; k++) colors[v * 4 + k] = Math.round(litterAt(x, z, k) * shade);
       colors[v * 4 + 3] = 255;
     }
   }

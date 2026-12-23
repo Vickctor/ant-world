@@ -44,7 +44,7 @@ export class NearPlantsView {
     this.#version = this.#models.version;
     this.#season = season;
     const heightAt = (x: number, z: number) => this.#ground.terrain.heightAt(x, z);
-    const geometry = bakeModels(nearPlants(forest, season), 0, this.#models, heightAt);
+    const geometry = bakeModels(nearPlants(forest, season), 0, this.#models, heightAt, true);
     this.object.visible = geometry !== null;
     if (!geometry) return;
     this.object.geometry.dispose();

@@ -55,7 +55,7 @@ export interface PreySources {
 
 /**
  * The game's 3D scene (M1-01, ADR-0019): the garden patch with its ground, grass, stones,
- * leaves, plant and backdrop, and the nest slice under it, behind a view switch that moves
+ * leaves, plant and horizon, and the nest slice under it, behind a view switch that moves
  * the camera between them, and the colony's ants in both (M1-02). Only the visible view is
  * drawn. The garden's things, the slice's and the light are their own classes (M2-02b).
  */
@@ -287,7 +287,7 @@ export class GameScene {
     }
     if (garden) {
       this.#light.fadeHaze(dt, this.#gardenRig.pose.distance);
-      this.#garden.update(dt, this.root.camera, this.#fx?.calm ?? false);
+      this.#garden.update(dt, this.root.camera, this.focused, this.#fx?.calm ?? false);
     }
     this.#light.update(dt, this.focused);
     this.#fx?.update(dt, this.#ants.current, this.root.camera.position.toArray(this.#eye));
@@ -355,7 +355,7 @@ export class GameScene {
     const season = this.#season;
     season.sync(this.#climate.season?.() ?? null, day, moisture);
     if (this.#light.sync(day, kind, this.#switcher.visible === 'garden', season.key)) {
-      this.#garden.setBackdrop(this.#light.backdrop);
+      this.#garden.setDaylight(this.#light.brightness, this.#light.haze);
     }
     this.#garden.setClimate(kind, day?.dew ?? 0, moisture);
     this.#garden.setSeason(season);

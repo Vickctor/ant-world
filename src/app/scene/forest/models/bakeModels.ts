@@ -1,5 +1,6 @@
 import { BufferGeometry, Float32BufferAttribute, Uint32BufferAttribute } from '@view3d/gfx/three';
 import type { ForestModelId, ModelShapes } from './ForestModels';
+import { leafMarks } from './leafMarks';
 
 /** One copy of a model on the forest's ground (mm, radians). */
 export interface ModelCopy {
@@ -26,18 +27,24 @@ const TRUNK_MODEL_MM = 800;
 const PALETTE_ROWS = 16;
 const PLANT_ROWS = { first: 2, last: 6 } as const;
 
+/** A leaf's number is never 0: that is wood. */
+const LEAF_FROM = 0.004;
+/** The strongest wind bends a plant this far at this height, and no point more than `most` ×. */
+const BEND = { mm: 5, atMm: 200, most: 2.2 } as const;
+
 type Height = (x: number, z: number) => number;
 
 /**
  * Bakes the copies into one mesh at level of detail `lod` (M7-03a, ADR-0108): each turned, sized
  * and laid on the ground vertex by vertex, so roots, logs and leaves follow its slopes. Null when
- * there is nothing to draw.
+ * there is nothing to draw. `leafed`: with the `leaf` attribute the wind and the autumn need.
  */
 export function bakeModels(
   copies: readonly ModelCopy[],
   lod: number,
   models: ModelShapes,
   heightAt: Height,
+  leafed = false,
 ): BufferGeometry | null {
   const parts: { copy: ModelCopy; source: BufferGeometry }[] = [];
   let vertices = 0;
@@ -54,6 +61,7 @@ export function bakeModels(
     position: new Float32Array(vertices * 3),
     normal: new Float32Array(vertices * 3),
     uv: new Float32Array(vertices * 2),
+    leaf: new Float32Array(leafed ? vertices * 2 : 0),
     index: new Uint32Array(indices),
   };
   let v = 0;
@@ -61,6 +69,7 @@ export function bakeModels(
   for (const { copy, source } of parts) {
     const count = source.getAttribute('position').count;
     writeVertices(copy, source, heightAt, out, v);
+    if (leafed) writeLeaves(copy, source, out.leaf, v);
     i = writeIndices(copy, source, out.index, i, v);
     v += count;
   }
@@ -68,6 +77,7 @@ export function bakeModels(
   geometry.setAttribute('position', new Float32BufferAttribute(out.position, 3));
   geometry.setAttribute('normal', new Float32BufferAttribute(out.normal, 3));
   geometry.setAttribute('uv', new Float32BufferAttribute(out.uv, 2));
+  if (leafed) geometry.setAttribute('leaf', new Float32BufferAttribute(out.leaf, 2));
   geometry.setIndex(new Uint32BufferAttribute(out.index.subarray(0, i), 1));
   geometry.computeBoundingSphere();
   return geometry;
@@ -136,6 +146,24 @@ function writeVertices(
     out.normal[o + 2] = (nx * sin + nz * cos) / length;
     out.uv[(from + k) * 2] = uv.getX(k);
     out.uv[(from + k) * 2 + 1] = uv.getY(k);
+  }
+}
+
+/** Each leaf's number, another on every copy, and how far the wind bends each point (mm). */
+function writeLeaves(
+  { x, z, scale }: ModelCopy,
+  source: BufferGeometry,
+  out: Float32Array,
+  from: number,
+): void {
+  const marks = leafMarks(source);
+  const position = source.getAttribute('position');
+  const own = Math.abs(x * 0.137 + z * 0.219);
+  for (let k = 0; k < position.count; k++) {
+    const mark = marks[k] ?? 0;
+    const height = Math.max(0, position.getY(k) * scale[1]);
+    out[(from + k) * 2] = mark === 0 ? 0 : LEAF_FROM + (1 - LEAF_FROM) * ((mark + own) % 1);
+    out[(from + k) * 2 + 1] = BEND.mm * Math.min(BEND.most, (height / BEND.atMm) ** 1.6);
   }
 }
 

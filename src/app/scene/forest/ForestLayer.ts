@@ -1,5 +1,6 @@
 import type { SightInfo } from '@application/SimulationPort';
 import { FOREST_DETAIL } from '@content/forestDetail';
+import type { WeatherKind } from '@domain/climate/Weather';
 import type { Season } from '@domain/time/Season';
 import type { GardenGround } from '@domain/world/GardenGround';
 import type { AssetLoader } from '@view3d/assets/AssetLoader';
@@ -7,9 +8,12 @@ import type { GrassLevel } from '@view3d/garden/grassLod';
 import type { TerrainMesh } from '@view3d/garden/TerrainView';
 import { CanopyShade } from '@view3d/gfx/CanopyShade';
 import type { GroundVeil } from '@view3d/gfx/GardenVeil';
+import { PlantLife } from '@view3d/gfx/PlantLife';
 import { createNatureMaterial } from '@view3d/gfx/realistic/NatureMaterial';
 import type { SeasonLook } from '@view3d/gfx/SeasonLook';
 import { type BufferGeometry, Group, Mesh, type PerspectiveCamera } from '@view3d/gfx/three';
+import type { LeafState } from '@view3d/scene/leafYear';
+import type { ViewFocus } from '@view3d/scene/ViewFocus';
 import { FarForestView, type ForestMaterials } from './far/FarForestView';
 import { buildForestMesh } from './forestMesh';
 import { ForestModels } from './models/ForestModels';
@@ -27,6 +31,8 @@ export class ForestLayer {
   readonly object = new Group();
   readonly canopy: CanopyShade | null;
   readonly #models: ForestModels | null;
+  /** The wind, the falling leaves, and what opens before the place looked at (MR-05). */
+  readonly #life = new PlantLife();
   readonly #look: SeasonLook;
   /** The undergrowth and the stones round the clearing. */
   readonly #near: Mesh | null;
@@ -37,7 +43,6 @@ export class ForestLayer {
   #farMaterials: ForestMaterials | null = null;
   #season: Season = 'summer';
   #sun = 0;
-  #leafSeconds = 0;
 
   constructor(ground: GardenGround, loader: AssetLoader, grass: GrassLevel, look: SeasonLook) {
     this.object.name = 'Forest';
@@ -82,9 +87,19 @@ export class ForestLayer {
     this.#far?.sync(sight);
   }
 
-  /** Which fruit hangs on the bushes and young trees. */
-  setSeason(season: Season): void {
+  /** The wind's clock (s), for the grass. */
+  get windSeconds(): number {
+    return this.#life.seconds;
+  }
+
+  setWeather(weather: WeatherKind | null): void {
+    this.#life.setWeather(weather);
+  }
+
+  /** Which fruit hangs on the bushes and young trees, and how their leaves stand. */
+  setSeason(season: Season, leaves: LeafState): void {
     this.#season = season;
+    this.#life.setLeaves(leaves);
   }
 
   setDew(dew: number): void {
@@ -97,13 +112,13 @@ export class ForestLayer {
   }
 
   /** Once per frame; `calm`: the player asked for less motion, the leaves stand still. */
-  update(dt: number, camera: PerspectiveCamera, windSeconds: number, calm: boolean): void {
-    if (!calm) this.#leafSeconds += dt;
-    this.canopy?.set(this.#leafSeconds, this.#sun);
+  update(dt: number, camera: PerspectiveCamera, focus: ViewFocus | null, calm: boolean): void {
+    this.#life.update(dt, calm, focus);
+    this.canopy?.set(this.windSeconds, this.#sun);
     this.#dress();
     this.#wood?.update(this.#nearMaterials?.wood ?? null);
     this.#plants?.update(this.#nearMaterials?.leaves ?? null, this.#season);
-    this.#far?.update(dt, camera, windSeconds, this.#farMaterials);
+    this.#far?.update(dt, camera, this.windSeconds, this.#farMaterials);
   }
 
   dispose(): void {
@@ -126,9 +141,10 @@ export class ForestLayer {
     if (!maps) return;
     const look = this.#look;
     const { fine } = look;
+    const opens = this.#life;
     const under = (veil: GroundVeil | null): ForestMaterials => ({
-      wood: createNatureMaterial(maps, { look, veil, fine, wood: true }),
-      leaves: createNatureMaterial(maps, { look, veil, fine, wood: true }),
+      wood: createNatureMaterial(maps, { look, veil, fine, wood: true, opens }),
+      leaves: createNatureMaterial(maps, { look, veil, fine, wood: true, opens, leaves: opens }),
     });
     this.#nearMaterials = under(null);
     this.#farMaterials = under(this.veil);

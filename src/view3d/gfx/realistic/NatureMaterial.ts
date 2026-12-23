@@ -32,8 +32,10 @@ import {
   MeshSSSNodeMaterial,
   MeshStandardNodeMaterial,
   type Node,
+  type Object3D,
 } from 'three/webgpu';
 import type { GroundVeil } from '../GardenVeil';
+import type { PlantLife } from '../PlantLife';
 import type { SeasonLook } from '../SeasonLook';
 import type { NatureMaps } from './NatureMaps';
 import { project } from './project';
@@ -50,6 +52,10 @@ export interface NatureOptions {
   readonly veil?: GroundVeil | null;
   /** With bark and moss, and tall trunks thin out: whatever is not only leaves. */
   readonly wood?: boolean;
+  /** Moves its plants, sheds their leaves; the geometry carries `leaf` (`leafMarks`). */
+  readonly leaves?: PlantLife | null;
+  /** Opens it where it hides the place looked at. */
+  readonly opens?: PlantLife | null;
   /** The light shines through leaves, petals and drops. */
   readonly fine?: boolean;
 }
@@ -91,8 +97,9 @@ export function natureMapsOf(material: Material): NatureMaps | null {
  */
 export function createNatureMaterial(
   maps: NatureMaps,
-  { look = null, veil = null, wood = false, fine = false }: NatureOptions = {},
+  options: NatureOptions = {},
 ): MeshStandardNodeMaterial {
+  const { look = null, veil = null, wood = false, fine = false, leaves = null } = options;
   const material = fine ? new MeshSSSNodeMaterial() : new MeshStandardNodeMaterial();
   const at = placeInCell();
   const skin = maps.skin.sample(uv());
@@ -114,21 +121,28 @@ export function createNatureMaterial(
   const own = maps.palette.sample(uv()).rgb.mul(tint);
   const toned = own.mul(mix(float(1), leaf.r.mul(2), card)).mul(mix(vec3(1), grain.tone, gritty));
   const worn = bark ? overgrown(toned as Vec3, bark, normal, grain.tone) : (toned as Vec3);
+  const falls = maps.wood.sample(uv()).g as Num;
   const seasonal = look
-    ? look.cover(look.plants(worn, skin.a as Num), normal.y.clamp(0, 1) as Num)
+    ? look.cover(aged(look.plants(worn, skin.a as Num), falls, leaves), normal.y.clamp(0, 1) as Num)
     : worn;
   const colour = veil ? veil.over(seasonal, positionWorld.x, positionWorld.z) : seasonal;
   material.colorNode = colour;
   material.roughnessNode = skin.r;
   material.metalness = 0;
   material.side = DoubleSide;
-  cutOut(material, mix(float(1), leaf.g, card) as Num, wood);
+  const outline = mix(float(1), leaf.g, card) as Num;
+  cutOut(material, leaves ? (outline.mul(leaves.kept(falls)) as Num) : outline, options);
+  if (leaves) material.positionNode = leaves.swaying();
   if (material instanceof MeshSSSNodeMaterial) {
     shineThrough(material, colour, skin.b.mul(mix(float(1), leaf.b.mul(1.6), card)) as Num);
   }
   material.name = wood ? 'nature wood' : 'nature';
   mapsOf.set(material, maps);
   return material;
+}
+
+function aged(colour: Vec3, falls: Num, leaves: PlantLife | null): Vec3 {
+  return leaves ? leaves.autumn(colour, falls) : colour;
 }
 
 /** A copy of the loader's `material` in `tint`, on top of what it is drawn from. */
@@ -216,19 +230,44 @@ function overgrown(colour: Vec3, bark: Bark, normal: Vec3, grain: Vec3): Vec3 {
   return mix(wood, green, share) as Vec3;
 }
 
-/** Cuts the leaves out, and with `fade` dissolves a tall stem's top dot by dot. */
-function cutOut(material: MeshStandardNodeMaterial, outline: Num, fade: boolean): void {
+/**
+ * Cuts the leaves out. Dot by dot it dissolves a tall stem's top, what hides the place looked at,
+ * and a mesh that takes over from another level of detail (`shown`).
+ */
+function cutOut(
+  material: MeshStandardNodeMaterial,
+  outline: Num,
+  { wood = false, opens = null }: NatureOptions,
+): void {
   const far = smoothstep(CUT.fromMm, CUT.toMm, positionView.z.negate());
   material.maskShadowNode = outline.greaterThan(CUT.near);
   material.alphaTestNode = mix(float(CUT.near), float(CUT.far), far);
-  if (!fade) {
+  if (!wood && !opens) {
     material.opacityNode = outline;
     return;
   }
-  const gone = smoothstep(FADE_FROM_MM, FADE_TO_MM, positionWorld.y);
+  const high = smoothstep(FADE_FROM_MM, FADE_TO_MM, positionWorld.y);
+  const gone = opens ? max(high, opens.inTheWay()) : high;
   // Interleaved gradient noise: an even pattern of dots over the screen.
   const dots = fract(fract(dot(screenCoordinate.xy, vec2(0.06711056, 0.00583715))).mul(52.9829189));
-  material.opacityNode = outline.mul(step(gone, dots.mul(0.998).add(0.001)));
+  const dot01 = dots.mul(0.998).add(0.001);
+  material.opacityNode = outline.mul(step(gone, dot01)).mul(taking(dot01 as Num));
+}
+
+/**
+ * 1 on the dots a mesh shows while it takes over from another level of detail: `userData.shown`
+ * grows from 0 to 1 as it comes; the one that goes counts from −1 to 0 and keeps the other dots.
+ */
+function taking(dots: Num): Num {
+  const shown = uniform(1).onObjectUpdate(({ object }) => shownOf(object));
+  const coming = step(dots, shown);
+  const going = step(shown.add(1), dots);
+  return mix(going, coming, step(0, shown)) as Num;
+}
+
+function shownOf(object: Object3D | null): number {
+  const shown: unknown = object?.userData.shown;
+  return typeof shown === 'number' ? shown : 1;
 }
 
 function shineThrough(material: MeshSSSNodeMaterial, colour: Vec3, share: Num): void {
