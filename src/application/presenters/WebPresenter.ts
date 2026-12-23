@@ -98,8 +98,9 @@ export class WebPresenter extends Presenter<WebViewModel> {
     const news = this.#news?.news ?? null;
     const web = this.#port.query({ type: 'Web' });
     if (!web) return { card: null, tearing: null, news };
-    if (web.torn > 0) return { card: null, tearing: Math.round(web.torn * 100), news };
-    const settled = web.avoided || this.#sent(web) || web.id === this.#dismissed;
+    const sent = this.#sent(web);
+    if (sent && web.torn > 0) return { card: null, tearing: Math.round(web.torn * 100), news };
+    const settled = web.avoided || sent || web.id === this.#dismissed;
     if (settled || this.#quiet.busy) return { card: null, tearing: null, news };
     const answers = this.#quiet.notesOn ? this.#answers(web) : [];
     return { card: { caught: web.caught, answers }, tearing: null, news };
@@ -117,9 +118,11 @@ export class WebPresenter extends Presenter<WebViewModel> {
     return answers;
   }
 
-  /** Whether a squad is on its way to it. */
+  /** Whether a squad or a guard post is at it, or on its way. */
   #sent({ x, z }: WebInfo): boolean {
-    const squads = this.#port.query({ type: 'Squads' })?.squads ?? [];
-    return squads.some((s) => Math.hypot(s.x - x, s.z - z) <= this.#rules.nearMm);
+    const info = this.#port.query({ type: 'Squads' });
+    const near = (at: { readonly x: number; readonly z: number }) =>
+      Math.hypot(at.x - x, at.z - z) <= this.#rules.nearMm;
+    return info !== null && (info.squads.some(near) || info.posts.some(near));
   }
 }

@@ -220,7 +220,8 @@ describe('hunting', () => {
       const loaded = await codec.fromFile(await codec.toFile(saved, first.clock.nowEpochMs()));
       const second = resumeAt(loaded.game, first.clock);
       first.frames.frame(0);
-      for (let k = 0; k < 120; k++) {
+      // The beetle runs far, and the ants are slow on the rotting log's mould (M7-07).
+      for (let k = 0; k < 200; k++) {
         first.frames.frames(FPS);
         second.frames.frames(FPS);
         expect(stateHash(second.game)).toBe(stateHash(first.game));

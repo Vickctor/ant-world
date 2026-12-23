@@ -27,6 +27,13 @@ export interface SavedMarks {
   readonly marks: readonly MarkData[];
 }
 
+/** A place an avoid mark in it closes as a whole (the special areas, M7-07). */
+export interface WholePlace {
+  readonly x: number;
+  readonly z: number;
+  readonly radiusMm: number;
+}
+
 /**
  * The garden's marks (M1-08, ADR-0026), in the order they were made. Asked on the tick path
  * whether a point lies in one (`covers`); allocates nothing there.
@@ -35,8 +42,10 @@ export class MarkRegistry implements Hashable {
   readonly #marks: MarkData[] = [];
   #nextId: number;
   #version = 0;
+  readonly #whole: readonly WholePlace[];
 
-  constructor(saved: SavedMarks | null) {
+  constructor(saved: SavedMarks | null, whole: readonly WholePlace[] = []) {
+    this.#whole = whole;
     this.#nextId = saved?.nextId ?? 1;
     for (const mark of saved?.marks ?? []) {
       if (!Number.isInteger(mark.id) || mark.id < 1 || mark.id >= this.#nextId) {
@@ -82,13 +91,22 @@ export class MarkRegistry implements Hashable {
     return true;
   }
 
-  /** Whether (x, z) lies inside a mark of `kind`. */
+  /**
+   * Whether (x, z) lies inside a mark of `kind`, or in a special area with an avoid mark's middle
+   * in it: that closes the whole of it.
+   */
   covers(kind: MarkKind, x: number, z: number): boolean {
-    for (const mark of this.#marks) {
-      if (mark.kind !== kind) continue;
-      const dx = x - mark.x;
-      const dz = z - mark.z;
-      if (dx * dx + dz * dz < mark.radiusMm * mark.radiusMm) return true;
+    for (const mark of this.#marks) if (mark.kind === kind && within(mark, x, z)) return true;
+    if (kind !== 'avoid') return false;
+    for (const place of this.#whole) {
+      if (within(place, x, z) && this.#closed(place)) return true;
+    }
+    return false;
+  }
+
+  #closed(place: WholePlace): boolean {
+    for (const { kind, x, z } of this.#marks) {
+      if (kind === 'avoid' && within(place, x, z)) return true;
     }
     return false;
   }
@@ -126,4 +144,10 @@ export class MarkRegistry implements Hashable {
         .float64(mark.radiusMm);
     }
   }
+}
+
+function within(circle: WholePlace, x: number, z: number): boolean {
+  const dx = x - circle.x;
+  const dz = z - circle.z;
+  return dx * dx + dz * dz < circle.radiusMm * circle.radiusMm;
 }

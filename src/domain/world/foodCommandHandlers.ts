@@ -37,10 +37,13 @@ export function foodCommandHandlers(
   };
 }
 
-/** A spare id of the food slot open at garden time `worldMs`, or −1; its own piece takes the first. */
+/**
+ * A spare id of the food slot open at garden time `worldMs`, or −1: from its end, which only rain's
+ * drops use, so that the slot's own pieces (`SLOT_IDS`) still find theirs free.
+ */
 export function spareFoodId(food: SurfaceFood, worldMs: number, slotMs: number): number {
   const base = Math.floor(worldMs / slotMs) * FOOD_IDS_PER_SLOT;
-  for (let k = 1; k < FOOD_IDS_PER_SLOT; k++) {
+  for (let k = FOOD_IDS_PER_SLOT - 1; k > 0; k--) {
     if (!food.byId(base + k)) return base + k;
   }
   return -1;

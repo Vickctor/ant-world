@@ -13,13 +13,13 @@ export const HU_WILDS = {
     sandSlope: {
       name: 'Napos lejtő',
       gives: 'Élelem: bükkönynektár, sok cukor.',
-      risk: 'Veszély: meleg napokon 11 és 16 óra között halálosan forró a homok. Őrség nem segít: ilyenkor tegyél oda kerülendő jelölést.',
+      risk: 'Veszély: meleg napokon 11 és 16 óra között halálosan forró a homok. Őrség nem segít: ilyenkor tegyél bele kerülendő jelölést, az az egész erdőrészt lezárja.',
       now: 'Most forró a homok.',
     },
     mossHollow: {
       name: 'Mohás mélyedés',
       gives: 'Élelem: ritkán egy földigiliszta, rengeteg fehérje.',
-      risk: 'Veszély: eső alatt és utána 3 óráig víz áll benne. Őrség nem segít: ilyenkor tegyél oda kerülendő jelölést. A mohán lassabb a járás.',
+      risk: 'Veszély: eső alatt és utána 3 óráig víz áll benne. Őrség nem segít: ilyenkor tegyél bele kerülendő jelölést, az az egész erdőrészt lezárja. A mohán lassabb a járás.',
       now: 'Most víz áll benne.',
     },
   },

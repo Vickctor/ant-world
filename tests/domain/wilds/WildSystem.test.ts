@@ -28,10 +28,17 @@ interface Options {
   readonly mode?: DifficultyId;
   readonly at?: WildId;
   readonly airC?: number;
+  readonly spoiled?: boolean;
 }
 
 function setup(options: Options = {}) {
-  const { season = 'summer', mode = 'normal', at = 'rottenLog', airC = 20 } = options;
+  const {
+    season = 'summer',
+    mode = 'normal',
+    at = 'rottenLog',
+    airC = 20,
+    spoiled = false,
+  } = options;
   const difficulty = new DifficultyPolicy(DIFFICULTIES[mode]);
   const colony = testColony(1, 1, 100);
   const walker = colony.population.agents.find(({ caste }) => caste === 'worker');
@@ -61,9 +68,10 @@ function setup(options: Options = {}) {
   };
   const wilds = new Wilds();
   const food = new SurfaceFood([], null);
-  const marks = new MarkRegistry(null);
+  const marks = new MarkRegistry(null, WILD_SITES);
+  const temporary = { seal: { keepsIn: false } };
   const state = {
-    ...{ ...createState(5), wilds, food, marks, colony, labor, squads, sight },
+    ...{ ...createState(5), wilds, food, marks, colony, labor, squads, sight, temporary },
   } as unknown as SimState;
   const system = new WildSystem({
     ...{ seed: 5, sites: [siteOf(at)], difficulty, balance: WILD_BALANCE },
@@ -75,7 +83,7 @@ function setup(options: Options = {}) {
     spawner: {
       isFree: () => true,
       leave: (kind, id, at, now) =>
-        ({ ...at, id, kind, appearedAt: now, goneAt: now + 16 * MS_PER_HOUR }) as FoodItem,
+        ({ ...at, id, kind, spoiled, appearedAt: now, goneAt: now + 16 * MS_PER_HOUR }) as FoodItem,
     },
     planner: { slotsFor: () => 3 },
     ...{ foodSlotMs: 600_000, shelter: { keepsIn: () => false } as never, awayStepMs: 5_000 },
@@ -99,7 +107,22 @@ function setup(options: Options = {}) {
     run(0.1);
   };
   const told = (type: string) => sink.events.filter((event) => event.type === type);
-  return { jobs, wilds, food, marks, colony, spot, hurt, list, explored, seen, run, open, told };
+  return {
+    temporary,
+    jobs,
+    wilds,
+    food,
+    marks,
+    colony,
+    spot,
+    hurt,
+    list,
+    explored,
+    seen,
+    run,
+    open,
+    told,
+  };
 }
 
 describe('WildSystem', () => {
@@ -204,5 +227,34 @@ describe('WildSystem', () => {
     };
     expect(lost(false)).toBe(WILD_BALANCE.awayMost);
     expect(lost(true)).toBe(0);
+  });
+
+  it('costs an absence nothing with the nest sealed, or with only spoiled food there', () => {
+    const lost = (sealed: boolean, spoiled: boolean) => {
+      const { colony, temporary, open, run } = setup({ spoiled });
+      open();
+      temporary.seal.keepsIn = sealed;
+      const before = colony.workers;
+      run(24 * 60, MS_PER_MINUTE);
+      return before - colony.workers;
+    };
+    expect(lost(false, false)).toBeGreaterThan(0);
+    expect(lost(true, false)).toBe(0);
+    expect(lost(false, true)).toBe(0);
+  });
+
+  it('is closed as a whole by a mark in it, and its food is fetched again without', () => {
+    const { food, jobs, marks, open, run } = setup();
+    open();
+    const { id = 0, x = 0, z = 0 } = food.items[0] ?? {};
+    const mark = marks.add('avoid', LOG.x, LOG.z, 15);
+    expect(marks.covers('avoid', x, z)).toBe(true);
+    // As the planner does with a marked place's job.
+    jobs.cancel(jobs.find('haul', id)?.id ?? 0);
+    run(1);
+    expect(jobs.find('haul', id)).toBeNull();
+    marks.remove(mark.id);
+    run(1);
+    expect(jobs.find('haul', id)).not.toBeNull();
   });
 });

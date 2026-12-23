@@ -12,16 +12,16 @@ const WEB = { id: 3, x: 100, z: 50, radiusMm: 18, torn: 0, caught: 1, avoided: f
 function setup() {
   const world = {
     ...{ wallMs: 0, web: WEB as typeof WEB | null, free: 40, marks: [] as object[] },
-    squads: [] as { x: number; z: number }[],
+    ...{ squads: [] as { x: number; z: number }[], posts: [] as { x: number; z: number }[] },
   };
   const sent: Command[] = [];
   let gone: (event: object) => void = () => {};
   const port = {
     query: ({ type }: Query) => {
-      const { wallMs, web, free, squads, marks } = world;
+      const { wallMs, web, free, squads, posts, marks } = world;
       if (type === 'Time') return { wallMs };
       if (type === 'Web') return web;
-      if (type === 'Squads') return { free, squads };
+      if (type === 'Squads') return { free, squads, posts };
       if (type === 'Marks') return { marks };
       return null;
     },
@@ -74,7 +74,13 @@ describe('WebPresenter', () => {
   it('tells how the tearing goes, and how it ended, for a while', () => {
     const { world, see, end } = setup();
     world.web = { ...WEB, torn: 0.426 };
+    world.squads = [{ x: 100, z: 50 }];
     expect(see()).toEqual({ card: null, tearing: 43, news: null });
+    // The squad is called off: nobody tears it, and the choice is the player's again.
+    world.squads = [];
+    expect(see()).toMatchObject({ card: { answers: ['avoid', 'tear'] }, tearing: null });
+    world.posts = [{ x: 90, z: 50 }];
+    expect(see().tearing).toBe(43);
     world.web = null;
     end({ type: 'WebGone', torn: true, caught: 1, killed: true });
     expect(see().news).toEqual({ torn: true, caught: 1, killed: true });
