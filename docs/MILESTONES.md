@@ -10,7 +10,7 @@ Minden lépés egy ülésnyi munka, a végén kipróbálható állapottal. Az el
 4. a stratégiai réteg (MS), mert enélkül a játékban nincs elég tennivaló ([ADR-0060](adr/0060-strategiai-irany-a-kert-mint-ellenfel.md));
 5. az MS közepén, az MS-07b után: az M3 maradéka, az évszakok és a telelés ([ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md)).
 
-Innen a sorrend hatás-első ([ADR-0083](adr/0083-hullamok-elobb-latvany-es-jatekelmeny.md)): előbb jön az, ami egyre több látványt és játékélményt ad (hang és nagy események, a nászrepülés, a nagyobb világ, az építkezés, a hangya-mód), utána az apró részletek (M10 Mélység) és a játékosabb kolónia (MJ), végül a lezárás (M11).
+Innen a sorrend hatás-első ([ADR-0083](adr/0083-hullamok-elobb-latvany-es-jatekelmeny.md)): előbb jön az, ami egyre több látványt és játékélményt ad (hang és nagy események, a nászrepülés, a nagyobb világ, az építkezés; a hangya-mód az [ADR-0124](adr/0124-hangya-mod-elorehozva.md) óta ezek elé került), utána az apró részletek (M10 Mélység) és a játékosabb kolónia (MJ), végül a lezárás (M11).
 
 Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 
@@ -18,7 +18,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 
 ## Hol tartunk
 
-**108 lépés kész a 139-ből, 31 van hátra az MVP-ig** (3 új MJ lépés, [ADR-0123](adr/0123-jatekosabb-kolonia.md); 7 új MR lépés; az M7-03c beleolvadt az MR-05-be; az M10-11 és az M10-12 új, [ADR-0121](adr/0121-kolonia-szabalyok-okok-nyomok-es-orokolt-jelleg.md)). A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
+**108 lépés kész a 144-ből, 36 van hátra az MVP-ig** (az M9 egy helyett hat lépés, [ADR-0124](adr/0124-hangya-mod-elorehozva.md); 3 új MJ lépés, [ADR-0123](adr/0123-jatekosabb-kolonia.md); 7 új MR lépés; az M7-03c beleolvadt az MR-05-be; az M10-11 és az M10-12 új, [ADR-0121](adr/0121-kolonia-szabalyok-okok-nyomok-es-orokolt-jelleg.md)). A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
 
 | Mérföldkő | Kész | Hátra | Állapot |
 | --- | --- | --- | --- |
@@ -33,7 +33,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 | [M6 A nászrepülés](#m6--a-nászrepülés) | 0 | 2 | |
 | [M7 Nagyobb világ](#m7--nagyobb-világ) | 13 | 4 | az MR után, az M5-03 előtt |
 | [M8 Építkezés](#m8--építkezés) | 2 | 3 | a petézési ütem és a katonák készen ([ADR-0110](adr/0110-katonak-es-petezesi-utem.md)) |
-| [M9 Hangya-mód](#m9--hangya-mód) | 0 | 1 | |
+| [M9 Hangya-mód](#m9--hangya-mód) | 0 | 6 | **most ez következik**, az M5-03 előtt ([ADR-0124](adr/0124-hangya-mod-elorehozva.md)) |
 | [M10 Mélység](#m10--mélység) | 0 | 11 | |
 | [MJ Játékosabb kolónia](#mj--játékosabb-kolónia) | 0 | 3 | az M10 után, az M11 előtt ([ADR-0123](adr/0123-jatekosabb-kolonia.md)) |
 | [M11 Lezárás → MVP](#m11--lezárás--mvp) | 0 | 6 | |
@@ -44,17 +44,18 @@ A tulajdonos döntése (2026-12-17, [ADR-0083](adr/0083-hullamok-elobb-latvany-e
 
 | Mérföldkő | Lépések | Mit ad a játékhoz |
 | --- | --- | --- |
+| M9 Hangya-mód | M9-01 – M9-06 | egy hangya irányítása a szeméből: séta, fészek, élelem, szagnyom, harc |
 | M5 Élő kert | M5-01 – M5-05 | zene, kerti és eseményhangok, mikroanimációk, hadiköd, harmat, fejlesztési fa szintekkel, nagy események a kert-mesélővel |
 | M6 A nászrepülés | M6-01, M6-02 | szárnyasok nevelése, nyári nászrepülés csillagokkal: a játék célja |
 | M7 Nagyobb világ | M7-01 – M7-08 (az M7-02 hat, az M7-03 három részben) | a nagy erdő (mérés, 20 × 20 m, részletességi szintek, pásztázás, modellek, élet, láthatóság; az M5-03 előtt, [ADR-0088](adr/0088-nagy-erdo.md), [ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md)), hálószövő pók, erdőrészek |
 | M8 Építkezés | M8-01 – M8-04 (az M8-01 két részben, előrehozva) | petézési ütem, katonák, fedett út, sánc és raktár, második bejárat |
-| M9 Hangya-mód | M9-01 | egy hangya irányítása |
 | M10 Mélység | M10-01 – M10-12 (az M10-06 nélkül) | tetűtojások a fészekben, téli tennivalók, penész és karantén, csapatvezetők, tetűfarmok, küldetések, a királynő elvesztése, kezdés a dátum szerint, Hangyaév, kolóniaszabályok és látható okok |
 | MJ Játékosabb kolónia | MJ-01 – MJ-03 | kimerülő területek és valódi tét, növekedési szintek, döntések belépéskor |
 | M11 Lezárás → MVP | M11-01 – M11-06 | bevezető, telepíthető változat, csiszolás és akadálymentesség, teljesítménykapu, kiegyensúlyozás, MVP-átvétel |
 
 Függőségek az új sorrendben:
 
+- A tulajdonos döntése (2026-12-23, [ADR-0124](adr/0124-hangya-mod-elorehozva.md)): M9-01 – M9-06 hangya-mód → M5-03, utána a korábbi sorrend.
 - A tulajdonos döntése (2026-12-18, [ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md); a beszúrt M5-02e: [ADR-0091](adr/0091-kattinthato-erdo-es-lassan-fogyo-tetemek.md)): M7-02a → M5-02e kattintható erdő → M5-02d harmat → M5-04 fejlesztési fa I → M7-02b – M7-02d a 20 × 20 m-es erdő → M5-05 fejlesztési fa II → M7-03 – M7-05 → M5-03.
 - A tulajdonos döntése (2026-12-22, [ADR-0110](adr/0110-katonak-es-petezesi-utem.md)): M7-03b → M8-01a petézés üteme → M8-01b katonák → M7-03c, utána a korábbi sorrend.
 - A tulajdonos döntése (2026-12-22, [ADR-0112](adr/0112-realisztikus-latvany-a-pwa-ban-mintajelenettel.md)), az előzőt módosítja: MR-01 – MR-06 → M8-01b katonák, utána a korábbi sorrend.
@@ -1047,11 +1048,29 @@ A kolónia látványosan formálja a kertet, és erősebb dolgozókat nevel.
 
 ## M9 – Hangya-mód
 
-Egy hangyát magad irányítasz, a nagy kertben, az építmények között.
+Egy hangyát magad irányítasz a szeméből, az erdőben és a fészekben. Az M5-03 előtt készül ([ADR-0124](adr/0124-hangya-mod-elorehozva.md)).
 
-- [ ] **M9-01 Egyszerű hangya-mód** · `m9-01-ant-mode` (korábban MS-27)
-  - Egy kiválasztott hangya kattintással irányítható, követő kamerával: falatot cipel, levéltetvet fej, csatlakozik egy osztaghoz. Ásás, WASD és falon járó kamera nincs; azok az M7-ben maradnak.
-  - Kipróbálás: átveszed egy gyűjtő irányítását, és behordasz egy magot.
+- [ ] **M9-01 Mérés: hangyaszem** · `m9-01-ant-eye-spike`
+  - Debug kamera a valódi játékban, hangyamagasságban, WASD-vel, modellváltozás nélkül. Képek a tisztáson, a fűben, egy szár tövében és a járatban, nappal, éjjel és esőben; képkockaidő a három minőségi szinten.
+  - Eldől: látószög, szemmagasság, a közeli talaj és fű élessége, mélységélesség, mi kell még a látványhoz. Ha nem elég jó, itt állunk meg vagy itt bővítjük a tervet.
+  - Kipróbálás: végigsétálsz a kamerával a tisztáson, és a képek alapján döntesz.
+- [ ] **M9-02 Séta a felszínen** · `m9-02-ant-walk`
+  - „Irányítom” gomb és billentyű a hangya kártyáján, berepülő kamera; WASD, egér, Shift futás, görgővel hátsó nézet, Esc kilépés. 20 ms-os `PlayerMotion`, `PlayerBrain`, a talajon és a növényszárakon.
+  - Minimális felület, 1× idő, riadójelzés, halál és gyerekmódos sérülés. Egyelőre a középső 2 × 2 m-en, a fészekbe még nem mehet be.
+  - Kipróbálás: átveszel egy gyűjtőt, felmászol a pitypangra, majd kilépsz, és a hangya folytatja a munkáját.
+- [ ] **M9-03 A fészek belülről** · `m9-03-ant-nest`
+  - Átjárás a bejáraton; járatok padlón, falon és mennyezeten, folytonos felületkövetéssel; földfal a szelet elején, lágy fény a hangya körül. A hátsó kamera nem megy a falba.
+  - Kipróbálás: besétálsz a bejáraton, és a mennyezeten eljutsz a királynőig.
+- [ ] **M9-04 Élelem és szaglás** · `m9-04-ant-forage`
+  - E: falat felvétele és lerakása a raktárban, levéltetű fejése; ugyanannyit hoz, mint a többi hangya. Q: szaglás. Átjárás a középső 2 m-ről a nagy erdőbe.
+  - Kipróbálás: szaglással élelmet találsz, és hazaviszed a raktárba.
+- [ ] **M9-05 Szagnyom** · `m9-05-ant-trail`
+  - Teherrel hazafelé nyomot húzhatsz; az utad a kolónia feromonútja lesz (MS-06), és a társaid követik. Ha mindhárom út foglalt, a játék ezt jelzi, meglévőt nem ír felül.
+  - Kipróbálás: nyomot húzol egy távoli élelemtől, és nemsokára egy sor hangya jár rajta.
+- [ ] **M9-06 Harc és vadászat** · `m9-06-ant-fight`
+  - E: harapás és kapaszkodás a zsákmányon vagy a pókon; a közeli osztagod veled támad, az esélyek a meglévő harcszabályokból jönnek.
+  - A mérföldkő végén teljes tesztkör: `pnpm check`, e2e, `pnpm calibrate`, `pnpm test:perf`.
+  - Kipróbálás: egy osztaggal együtt elejtesz egy bogarat, hangyaként.
 
 ## M10 – Mélység
 
@@ -1181,7 +1200,7 @@ Ismerősök meghívóval összekapcsolják a kolóniájukat, cserélnek, segíte
 Ezeket akkor bontjuk egy ülésnyi lépésekre, amikor sorra kerülnek.
 
 - **M12 Több veszély:** elsőként a katica a tetűtelepeken (az őrök és az osztagok elkergetik; a Lasius niger valóban elriasztja, Bucher és mtsai., 2026), utána a hangyaleső (tölcsércsapda a laza, száraz talajban), a madár és a fátyolka; védekezési fejlesztések, ritka, veszélytelen kerti látogatók. Két ritka esemény [ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md): a Lasius umbratus élősködő királynője nyár végén (normál és valósághű módban; gyerekmódban a dolgozók kikísérik), és tavasszal kövezetihangya-határháború (Tetramorium) a kert szélén, ahol a létszám dönt egy sáv területről (gyerekmódban nincs). A pók, a vadászat és az őrség az MS-ben már elkészül ([ADR-0060](adr/0060-strategiai-irany-a-kert-mint-ellenfel.md)); saját fészekkel rendelkező rivális kolónia nem készül.
-- **M13 Teljes hangya-mód:** az M9-01 egyszerű változatára építve `PlayerBrain`, hátmögötti kamera ütközéssel, WASD, a falon és a mennyezeten járó kamera, feromon-nézet.
+- **M13 Teljes hangya-mód:** az M9-re építve dajkálás, takarítás és fiókák költöztetése hangyaként, kattintásos irányítás a kisebbeknek.
 - **M14 Ásás és beomlás:** játékos-ásás, a `StabilityRule` élesítése, figyelmeztetés, omladék, visszaépítés.
 - **M15 Bővítés:** a kolónia nyomai az erdőben ([ADR-0121](adr/0121-kolonia-szabalyok-okok-nyomok-es-orokolt-jelleg.md)): a kint elhagyott magokból tavasszal növény kel (forrást a lépés elején keresünk hozzá), a sokat használt út kitaposódik, a túlvadászott részen egy ideig kevesebb a rovar; az utódláshoz örökölt jelleg, előnnyel és árral (például a merész kolónia messzebb jár, de több hangyát veszít); a fejlesztési ágak további fejlesztései, további kertrészek, az utódlás a nászrepülés után (új kolónia egy leánykirálynővel, családfa; [ADR-0040](adr/0040-kronika-kiralyno-statisztika-vadaszat-es-kertreszek.md)), kinézet, teljes évszakos átalakulás, lexikon és „Tudtad?” kártyák (a megfigyelések érdekességeire építve). Az örökség tudást és kinézetet visz át, erőt nem; a valósághű lezáró oldal egy repült kolóniánál leánykirálynővel folytatást kínál [ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md). A lexikonba mítoszok és tények lapok kerülnek, eseményekhez kötve, és egy „Detektívmunka” lap a királynő vitatott, 28¾ éves rekordjáról. Új fajok: Messor (magtár), Camponotus, Formica rufa (napozó hőmag, Pandora formicae gomba) és Myrmica (a nagy hangyaboglárka hernyója).
 - **M16 Csiszolás:** utóeffektek, realisztikusabb látvány, játékvezérlő, felolvasás, felhős mentés, kiadás a viklab.hu alatt, ezres kolónia háttérszimulációval.

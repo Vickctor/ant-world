@@ -8,7 +8,7 @@ A Hangyavilág asztali böngészőre szánt, telepíthető PWA játék. Egy aran
 
 - **A világ magától él:** a felszínen véletlenszerűen jelenik meg az élelem, esik az eső, jön a szárazság, és az évszakok a valós naptárt követik.
 - **A fészek is látszik:** a föld alatti fészek egy függőleges metszetben nézhető meg.
-- **Hangya-mód:** egy hangyát kattintással magad is irányíthatsz; a teljes, hátmögötti kamerás változat az MVP után jön.
+- **Hangya-mód:** egy hangyát magad is irányíthatsz, a szeméből nézve vagy hátulról.
 
 A játék magyar nyelvű, és erős ismeretterjesztő réteget kap. Hobbi- és tanulóprojekt: a kódot és a Blender-szkripteket Claude írja, a modelleket te finomíthatod.
 
@@ -26,7 +26,7 @@ Kapcsolódó dokumentumok:
 | --- | --- |
 | Műfaj | Stratégiai kolóniaépítő: a kert az ellenfél (ragadozók és a természet), célokkal, győzelemmel és vereséggel ([ADR-0060](adr/0060-strategiai-irany-a-kert-mint-ellenfel.md)); rivális kolónia az MVP-ben nincs, utána ismerősök kolóniái lehetnek szomszédok ([ADR-0123](adr/0123-online-szomszedok.md)) |
 | Közönség | Gyerekek, casual játékosok, hangyák iránt érdeklődők; 3–6 évestől felfelé, nem gyerekes, de érthető szövegekkel |
-| MVP | Élő kert és fészek, kolónia-életciklus, irányítás, gyorsítható idő, felderítés, csapatparancsok, vadászat, pókok, felszíni építés, kertrészek, fejlesztési ágak, küldetések, nászrepülés, egyszerű hangya-mód, időjárás, évszakok és telelés, Hangyaév (évszakcélok, év-album), mentés, hangok és apró visszajelzések. A többi ragadozó, a teljes hangya-mód és a játékos-ásás az MVP után |
+| MVP | Élő kert és fészek, kolónia-életciklus, irányítás, gyorsítható idő, felderítés, csapatparancsok, vadászat, pókok, felszíni építés, kertrészek, fejlesztési ágak, küldetések, nászrepülés, hangya-mód, időjárás, évszakok és telelés, Hangyaév (évszakcélok, év-album), mentés, hangok és apró visszajelzések. A többi ragadozó, a hangya-mód további feladatai és a játékos-ásás az MVP után |
 | Színtér | Az M7-02-tól 2 × 2 m-es vegyes erdő, a közepén a régi kertfolt tisztásként ([ADR-0088](adr/0088-nagy-erdo.md)), benne megnyitható erdőrészek; felszíni fő nézet és váltható függőleges fészekszelet |
 | A játékos szerepe | A kolónia akarata, közvetlen parancsokkal: munkamegosztás, osztagok, feromonút, riadók, őrhelyek, kamra- és építményjelölés, lárvaetetés, fejlesztések. Kívülről nem avatkozik be |
 | Világ | Az élelem, a zsákmány, az időjárás, a ragadozók és a nagy események maguktól, véletlenszerűen jönnek; az élelem és a veszély csak felderítve látszik; állandó forrás a levéltetű-telepek |
@@ -108,7 +108,7 @@ A stratégiai parancsok ([ADR-0060](adr/0060-strategiai-irany-a-kert-mint-ellenf
 | Petézés és nevelés | Irányt adsz, nem darabszámot ([ADR-0110](adr/0110-katonak-es-petezesi-utem.md)): a petézés üteme visszafogott, szokásos vagy bőséges; a lárvákból csak dolgozó, néhány vagy sok katona legyen. Hogy hány lesz, a fehérjétől és a dajkáktól függ, és napokba telik. Később ugyanígy indul a szárnyasok nevelése |
 | Felszíni építés | Fedett út, előretolt raktár, második bejárat, védősánc, tetűistállók több növényen; az anyag a kiásott föld |
 
-Egy-egy hangyát kijelölhetsz, elnevezhetsz és követhetsz. Egyenként nem parancsolsz nekik; az egyszerű hangya-módban viszont egy hangyát kattintással magad vezethetsz.
+Egy-egy hangyát kijelölhetsz, elnevezhetsz és követhetsz. Egyenként nem parancsolsz nekik; a hangya-módban viszont egy hangyát magad vezethetsz.
 
 ## Élelem és források
 
@@ -357,28 +357,24 @@ A fajok színben, arányokban és adatokban térnek el, és mindegyik kap egy sa
 
 ## Hangya-mód
 
-**Egyszerű változat az MVP-ben** ([ADR-0060](adr/0060-strategiai-irany-a-kert-mint-ellenfel.md), M9-01): egy kiválasztott hangyát kattintással irányítasz, követő kamerával. Falatot cipel, levéltetvet fej, csatlakozik egy osztaghoz. Ásás, WASD és a falon járó kamera nincs benne.
-
-**A teljes változat (MVP után):**
-
-A játékos egy gombbal átvált a kert vagy a szelet nézetéről egy saját hangya hátmögötti kamerájára. Ez a játék leglátványosabb és technikailag legnehezebb része, ezért az MVP után, lépcsőzetesen épül. Az MVP architektúrája már úgy készül, hogy ne kelljen újraírni.
+Bármelyik kijelölt hangyát átveheted, és a szeméből játszhatsz tovább ([ADR-0124](adr/0124-hangya-mod-elorehozva.md), M9-01 – M9-06, az MVP része).
 
 ### Irányítás és kamera
 
-- **Billentyűk:** WASD mozgás, egérrel nézés, bal klikk ásás, jobb klikk lerakás, E felvétel vagy interakció.
-- **Kamera:** harmadik személyes, ami a szűk járatokban nem megy bele a falba.
-- **Mozgás:** a hangya a felszínen, a növényszárakon, a járatok padlóján, falán és mennyezetén is jár, a felülethez igazodva (az NPC-k már az MVP-ben így járnak).
-- **Fény és érzékelés:** a járatokban félhomály, a hangya körül lágy fény. A csápok „érzékelés” gombja kiemeli a közeli ételt, lárvákat és szemetet.
-- **Kattintásos irányítás** a kisebbeknek: ahova kattintasz, oda megy a hangya.
+- **Billentyűk:** WASD mozgás, egérrel nézés, Shift futás, E művelet, Q szaglás, Esc kilépés.
+- **Kamera:** belső nézet; görgővel a hangya mögé húzható, és ott sem megy a falba.
+- **Mozgás:** a talajon, a növényszárakon, a járatok padlóján, falán és mennyezetén, a felülethez igazodva.
+- **Fény és érzékelés:** a járatokban félhomály, a hangya körül lágy fény. A szaglás színes felhőkkel mutatja a közeli élelmet, a nyomokat, a fészket és a veszélyt.
+- **Idő és tét:** a kolónia 1× sebességgel él tovább. A hangya meghalhat; gyerekmódban csak megsérül, és hazamegy.
 
 ### Feladatok
 
-- **Élelem:** ételt cipel a felszínről a készletkamrába; a lárvákhoz viszi a fehérjét, a királynőhöz a cukrot; levéltetveket fej.
-- **Rendrakás:** szemetet és elhullott hangyát visz a szemétdombra; fiókákat költöztet melegebb, szárazabb vagy nedvesebb kamrába.
-- **A többi hangya** NPC, és látható feromonnyomot hagy, amit a játékos is követhet.
-- **Jutalom:** a hangyaként végzett munka ugyanazokat az állapotokat javítja, mint a kolónia munkája, csak több jutalmat ad.
+- **Élelem:** falatot cipelsz a raktárba, levéltetveket fejsz; ugyanannyit hozol, mint a többi hangya.
+- **Szagnyom:** a hazafelé húzott nyomodat a társaid követik.
+- **Harc:** a közeli osztagoddal együtt vadászol, vagy elűzöd a pókot.
+- **MVP után (M13):** dajkálás, takarítás, fiókák költöztetése, kattintásos irányítás a kisebbeknek.
 
-### Szabad ásás, beomlás és visszaépítés
+### Szabad ásás, beomlás és visszaépítés (MVP után)
 
 - **Ásás:** a hangya földgolyót kap a szájába, amit valahol le kell raknia.
 - **Fesztáv:** minden talajtípusnak van egy maximális alátámasztatlan fesztávja. A laza homoké kicsi, a nedves homoké és az agyagé nagyobb. Amit nem tart semmi, az leomlik.
@@ -434,8 +430,8 @@ flowchart LR
   MJ["MJ · Játékosabb kolónia<br/>szűkösség és tét, növekedési szintek,<br/>döntések belépéskor"]
   M11["M11 · Lezárás<br/>bevezető, PWA, felület,<br/>akadálymentesség, teljesítménykapu,<br/>kiegyensúlyozás"]
   MVP{{"MVP · v0.1.0"}}
-  NEXT["Később (M12–M16)<br/>katica, hangyaleső, élősködő királynő,<br/>határháború, teljes hangya-mód, beomlás,<br/>utódlás, kertrészek, fajok, lexikon"]
-  M0 --> M1 --> M2 --> M3 --> MS --> YEAR --> M5 --> M6 --> M7 --> M8 --> M9 --> M10 --> MJ --> M11 --> MVP --> NEXT
+  NEXT["Később (M12–M16)<br/>katica, hangyaleső, élősködő királynő,<br/>határháború, hangya-mód II, beomlás,<br/>utódlás, kertrészek, fajok, lexikon"]
+  M0 --> M1 --> M2 --> M3 --> MS --> YEAR --> M9 --> M5 --> M6 --> M7 --> M8 --> M10 --> MJ --> M11 --> MVP --> NEXT
 ```
 
 Az első szakasz sorrendje kockázat-első volt: előbb a technikai mérések, aztán az élő kert egy előre kiásott fészekkel, utána az ásás és a stratégiai parancsok, majd az MS-07b után az évszakok és a telelés ([ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md)). A 2026-12-17-i hullám-átrendezés ([ADR-0083](adr/0083-hullamok-elobb-latvany-es-jatekelmeny.md)) óta a sorrend hatás-első: előbb jön az, ami egyre több látványt és játékélményt ad, az apró részletek (M10) és a lezárás (M11) a végére maradnak. A még el nem kezdett lépések ezért új mérföldkövet és új számot kaptak; a megfeleltetés a [MILESTONES.md](MILESTONES.md#régi-lépésszámok) „Régi lépésszámok” részében van.
