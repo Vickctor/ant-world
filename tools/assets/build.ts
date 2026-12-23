@@ -7,6 +7,7 @@ import { generateAssetIds } from './codegen.ts';
 import { lodNames } from './gltfChecks.ts';
 import { OPTIMIZE_VERSION, optimizeGlb } from './optimize.ts';
 import type { AssetPaths } from './paths.ts';
+import { readScans, type ScanList, scanEntry } from './scans.ts';
 import {
   readSourceManifest,
   type SourceAsset,
@@ -79,14 +80,41 @@ export async function buildAssets(
     }
   }
 
-  const runtime: RuntimeManifest = { version: 1, assets, groups };
+  const scans = readScans(paths);
+  const sky = scans ? await emitScans(outputs, paths, scans, assets) : null;
+  const runtime: RuntimeManifest = { version: 1, assets, groups, sky };
   writeIfChanged(join(outputs.out, 'manifest.json'), `${JSON.stringify(runtime, null, 2)}\n`);
   writeFileSync(join(outputs.out, CACHE_FILE), `${JSON.stringify(outputs.nextCache, null, 2)}\n`);
   removeStale(outputs);
   return {
     ...outputs.report,
-    codegenChanged: writeIfChanged(paths.codegen, generateAssetIds(manifest)),
+    codegenChanged: writeIfChanged(
+      paths.codegen,
+      generateAssetIds(manifest, Object.keys(scans?.textures ?? {})),
+    ),
   };
+}
+
+/** Puts the scans out and adds their entries to `assets`; the sky's address comes back. */
+async function emitScans(
+  outputs: Outputs,
+  paths: AssetPaths,
+  scans: ScanList,
+  assets: Record<string, ManifestEntry>,
+): Promise<string | null> {
+  const put = (stem: string, file: string) =>
+    emit(outputs, {
+      source: join(paths.scans, file),
+      folder: 'tex',
+      stem,
+      extension: extname(file),
+      transform: null,
+    });
+  for (const [id, scan] of Object.entries(scans.textures)) {
+    if (assets[id]) throw new Error(`asset id '${id}' is declared twice (in the scans too)`);
+    assets[id] = scanEntry(scan, await put(id, scan.file));
+  }
+  return put('sky', scans.sky.file);
 }
 
 /** Makes the output folders, and reads what the last build wrote from which input. */

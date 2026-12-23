@@ -1,6 +1,6 @@
 import type { BufferGeometry } from '../gfx/three';
-import { addLoft, type Station } from './loft';
-import { type SurfaceLook, SurfaceMesh } from './SurfaceMesh';
+import { addLoft, type Station } from '../shapes/loft';
+import { type SurfaceLook, SurfaceMesh } from '../shapes/SurfaceMesh';
 
 const LARVA: SurfaceLook = { color: [0.62, 0.5, 0.33], roughness: 0.3, soft: 0.9 };
 const EGG: SurfaceLook = { color: [0.6, 0.53, 0.4], roughness: 0.18, soft: 1 };

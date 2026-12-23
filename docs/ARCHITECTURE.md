@@ -212,7 +212,7 @@ hangyavilag/
       gfx/                  three.ts (egyetlen import-kapu), gltf.ts (GLTFLoader + meshopt), RendererFactory,
                             GpuTimer, BoneTableTexture, PostPipeline, QualityTier, nextDrawing (ismételt rajzolás a méréshez), tileableNoise, grainTexture,
                             materials/{PaletteMaterial,CrowdMaterial,SoilMaterial,GroundMaterial,GrassMaterial,…}
-                            realistic/{CinematicPipeline,SkyLight,…} (utóeffektek, fényképezett környezeti fény; MR-01)
+                            realistic/{CinematicPipeline,SkyLight,ScanMaps,project,GrainMaterial,…} (utóeffektek, fényképezett környezeti fény, szkennelt felületek; MR-01, MR-02)
       assets/               AssetLoader (interfész), GltfAssetLoader, AssetSource, HttpAssetSource,
                             PlaceholderFactory, propGeometry, creatureGeometry, RuntimeManifest,
                             AssetShowcase és CreatureShowcase (a nézegető sora),
@@ -232,7 +232,8 @@ hangyavilag/
                             RegionCrowd (egy régió hangyái egy modellel az asset-betöltőből, szintenként egy
                             hívás; a királynőnek saját, M2-01)
       nest/                 BroodView (a fiókák kupacai a fiókakamra alján, M2-01)
-      soil/                 SoilView (a fészekszelet), soilPalette, SlicePicker (képernyőpont → voxel)
+      shapes/               kódból készült formák: SurfaceMesh, loft, grain (morzsa, kavics), noise
+      soil/                 SoilView (a fészekszelet), NestDetails (gyökerek, kavicsok), soilPalette, SlicePicker (képernyőpont → voxel)
       habitat/              PropInstances
       picking/              pickInstance (a rajzolt példányok vetítése, a mutatóhoz legközelebbi), SelectionHighlight,
                             GroundPicker (képernyőpont → kerti talajpont, M1-08)

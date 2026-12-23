@@ -1,7 +1,7 @@
 import { type BufferGeometry, Vector3 } from '../gfx/three';
-import { addLoft, type LoftOptions, loftPoint, type Station } from './loft';
-import { randomStream, smoothstep } from './noise';
-import { type SurfaceLook, SurfaceMesh } from './SurfaceMesh';
+import { addLoft, type LoftOptions, loftPoint, type Station } from '../shapes/loft';
+import { randomStream, smoothstep } from '../shapes/noise';
+import { type SurfaceLook, SurfaceMesh } from '../shapes/SurfaceMesh';
 
 /**
  * The realistic black garden ant (Lasius niger), in mm, looking along +z, up +y. An ant's

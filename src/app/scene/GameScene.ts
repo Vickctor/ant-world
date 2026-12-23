@@ -127,7 +127,7 @@ export class GameScene {
     this.#things = new UprightPicker(this.#thingSpots.cylinders);
     this.#stalks = new UprightPicker(plantStalks(ground));
     this.#garden = new GardenLayer(ground, loader, this.#surfaceAnts, {
-      grass: quality.grass,
+      ...quality,
       haze: [GARDEN_HAZE.r, GARDEN_HAZE.g, GARDEN_HAZE.b],
     });
     this.#prey = prey
@@ -135,7 +135,7 @@ export class GameScene {
       : null;
     if (this.#prey) this.#garden.object.add(this.#prey.object);
     const crowds = [this.#sliceAnts, this.#sliceQueen];
-    this.#slice = new SliceLayer(nest, loader, crowds, climate.zones);
+    this.#slice = new SliceLayer(nest, loader, crowds, climate.zones, quality.soil);
     this.#fx = feedbackFx(climate, ground, capacity, this.#garden, this.#slice);
     this.#light = new SceneLight(quality, gardenAim(ground), this.#slice.aim, sky);
     this.root.add(this.#light.object, this.#garden.object, this.#slice.object);

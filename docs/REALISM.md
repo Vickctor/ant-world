@@ -78,6 +78,7 @@ Az MR-01 mérése alapján véglegesítve (2026-12-22). A „mérőgép” a tul
 | Minta, közepes | 4,7–6,0 ms | 2,7–3,5 millió | 173–175 | 240 MB |
 | Minta, magas | 8,5–9,7 ms | 3,2–3,9 millió | – | 337 MB |
 
+- **Az MR-02 után** (szkennelt talaj, morzsák): alacsony 0,2 ms a fészekben; közepes 1,1–3,9 ms, 252 MB; magas 1,2–7,3 ms, 350 MB; legfeljebb 168 hívás.
 - **A közepes szint a mérőgépen belefér:** a minta teljes részletessége is 6 ms alatt marad.
 - **A magas szint a mintáéval nem férne be** 1440p-ben (1,8-szor annyi képpont): az új anyagoknak ott a mintánál olcsóbbnak kell lenniük.
 - A közepes és a magas szinten a közeli kertnézet a legdrágább; ott a mélységélesség is fut.
@@ -104,7 +105,7 @@ Sorrend: először a mérés és a fény, mert minden anyag ezek alapján áll b
     - A `GameScene.ts` és a `GameView.ts` 390 soros, közel a 400-as korláthoz: a fény és a kép bekötése külön osztályba kerül.
     - Kész: hajnal, dél, éjfél, eső és hó képe a kertben és a fészekben, és egy új olvashatósági ellenőrzés, amely a kirajzolt képen méri a falak és a hangyák fényességét.
     - Eredmény: Neutral tónus, fényképezett környezeti fény, `tests/e2e/readability.spec.ts` ([ADR-0113](adr/0113-fenykepezett-feny-es-valodi-kepmeres.md)); képek: `pnpm test:perf looks`.
-- [ ] **MR-02 Talaj a kertben és a fészekben** · `mr-02-soil`
+- [x] **MR-02 Talaj a kertben és a fészekben** · `mr-02-soil`
   - **Kert**
     - Textúrák a rendes asset-útra: `public/sample` helyett `assets-src/scans` + `assets:build` (hash-elt fájlnév, manifest, forráslista). KTX2 csak akkor, ha a mért videómemória indokolja.
     - `GroundMaterial`: a szkennelt anyag a csúcsszín helyére; megmarad a nedvesség, a hadiköd fátyla, a dér és a hó. A távoli terepen egyetlen vetítés, három helyett.
@@ -113,6 +114,7 @@ Sorrend: először a mérés és a fény, mert minden anyag ezek alapján áll b
     - `SoilMaterial`: a négy talajréteg ugyanabból a szkennelt földből, színben és szemcsében eltérve; a járatok fala simább és világosabb. Megmarad a nedvesség és a hósáv.
     - Gyökerek és kövek a metszetben, ásáskor eltűnnek onnan, ahol a talaj elfogyott.
     - Kész: ásás közben nincs villanás, a chunkok határa nem látszik, a kamrák és jelölések jól olvashatók.
+  - Eredmény: a szkennelt kép a részletet adja, a színt továbbra is a játék ([ADR-0114](adr/0114-szkennelt-talaj-az-asset-uton.md)). KTX2 nem kellett.
 - [ ] **MR-03 Hangyák és fiókák** · `mr-03-ants`
   - **Hangya**
     - A minta hangyahálója a játék csontvázára: a részek a csontokhoz rendelve, nyugalmi pózban, a klipek változatlanok. Egy hangyatömeg = szintenként egy rajzolási hívás marad.
@@ -151,7 +153,7 @@ A 2026-12-22-i felmérés alapján. Törlés előtt minden tételnél újra elle
 
 | MR-01-ben, azonnal | A lépésével együtt | A végén (MR-06) |
 | --- | --- | --- |
-| ✓ `src/ui/hooks/useLingering.ts`: senki nem importálta | `soilPalette`, `grainTexture`: MR-02 | `src/view3d/sample`, `src/app/sample`: a tovább használt részek átköltöznek a rendes helyükre |
+| ✓ `src/ui/hooks/useLingering.ts`: senki nem importálta | ✓ `grainTexture` törölve, a `soilPalette` a rétegek kinézetét adja: MR-02 | `src/view3d/sample`, `src/app/sample`: a tovább használt részek átköltöznek a rendes helyükre |
 | ✓ Csak a saját fájljukban használt exportok, pl. `grassPatch`, `sealSystem`, `normalise`, `MOUND_GROUND`: az `export` elhagyása | `placeholderAnt`, `syntheticClips` egyszerűsítése: MR-03 | `NullPostPipeline`, ha az alacsony szint sem kéri |
 | `src/app/spike` (kb. 2300 sor) és tesztjei: javaslat a törlésére, mert a játék valódi mérése kiváltja. Vele megy a `DiscardGapPolicy`, a `TimedSystem` és a `GpuTimer`, ha a mérés nem veszi át | `BackdropMaterial`, `backdrop.py`: MR-05 | `PaletteMaterial` és a színpaletta, ha már semmi nem festi vele magát |
 | `LONG_FILES` üres listája maradhat, a `SIZE_SUPPRESSIONS` csak fogyhat | A kivételes hosszú függvények, amikor az adott fájl sorra kerül: `SnapshotCrowdWriter`, `CrowdLod`, `BroodView`, `AphidView`, `GardenDecorView`, `bakeCopies`, `pickInstance`, `GroundPicker` | Elavult szakaszok az ASSETS.md-ben (stílus, textúrák, hangyatömeg, fokozatok) |

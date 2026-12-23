@@ -1,8 +1,8 @@
 import { ChitinMaterial } from '../gfx/realistic/ChitinMaterial';
 import { Group, InstancedMesh, Matrix4, Quaternion, Vector3 } from '../gfx/three';
+import { randomStream } from '../shapes/noise';
 import { buildCocoon, buildEgg, buildLarva } from './broodParts';
 import { type BroodHeap, HEAPS } from './colonyPlan';
-import { randomStream } from './noise';
 import { dropOnto, groundNormal } from './stage';
 
 const BUILDERS = { egg: buildEgg, larva: buildLarva, cocoon: buildCocoon } as const;

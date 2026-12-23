@@ -1,5 +1,5 @@
 import type { Vector3 } from '../gfx/three';
-import { fbm2, noise2, smoothstep } from './noise';
+import { fbm2, noise2, smoothstep } from '../shapes/noise';
 
 /**
  * The ground of the sample scene, in mm: a garden patch cut open along z = 0, with the nest in

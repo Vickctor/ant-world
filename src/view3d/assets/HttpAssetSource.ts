@@ -29,6 +29,11 @@ export class HttpAssetSource implements AssetSource {
     return (await response.json()) as RuntimeManifest;
   }
 
+  /** The full address of a file the manifest names. */
+  address(url: string): string {
+    return `${this.#base}${url}`;
+  }
+
   async model(url: string): Promise<Object3D> {
     const gltf = await this.#gltf.loadAsync(`${this.#base}${url}`);
     return gltf.scene;

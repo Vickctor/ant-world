@@ -36,13 +36,13 @@ export function GameCanvas({ view, onFrame }: GameCanvasProps) {
       canvas.dataset.over = view.over;
     };
 
-    Promise.all([view.createRenderer(canvas), view.loadManifest(), view.loadSky()])
-      .then(([renderer, manifest, light]) => {
+    Promise.all([view.createRenderer(canvas), view.loadSurfaces()])
+      .then(([renderer, surfaces]) => {
         if (disposed) {
           renderer.dispose();
           return;
         }
-        const scene = view.attach(renderer, manifest, light);
+        const scene = view.attach(renderer, surfaces);
         const resize = (): void => {
           const { clientWidth, clientHeight } = canvas;
           renderer.setSize(clientWidth, clientHeight, false);

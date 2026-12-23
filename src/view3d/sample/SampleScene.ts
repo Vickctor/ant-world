@@ -1,3 +1,4 @@
+import type { HttpAssetSource } from '../assets/HttpAssetSource';
 import {
   disposeScanTextures,
   loadScanTextures,
@@ -36,8 +37,16 @@ export class SampleScene {
   readonly colony = new ColonyView();
   readonly #sunView = new Vector3();
 
-  static async load(baseUrl: string, quality: SampleQuality): Promise<SampleScene> {
-    return new SampleScene(await loadScanTextures(baseUrl), quality);
+  /** `source`: where `pnpm assets:build` put the scans. */
+  static async load(source: HttpAssetSource, quality: SampleQuality): Promise<SampleScene> {
+    const { assets, sky } = await source.manifest();
+    const scans = await loadScanTextures((id) => {
+      if (id === 'sky') return { url: source.address(sky ?? id) };
+      const entry = assets[id];
+      const mean = entry?.kind === 'texture' ? entry.mean : undefined;
+      return { url: source.address(entry?.url ?? id), ...(mean && { mean }) };
+    });
+    return new SampleScene(scans, quality);
   }
 
   private constructor(scans: ScanTextures, quality: SampleQuality) {
