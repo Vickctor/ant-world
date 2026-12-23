@@ -21,6 +21,7 @@ import { HU_TIME } from './huTime';
 import { HU_TRAILS } from './huTrails';
 import { HU_UPGRADES } from './huUpgrades';
 import { HU_WEB } from './huWeb';
+import { HU_WILDS } from './huWilds';
 
 /**
  * Hungarian UI text. Every visible string lives here; the model only sends codes.
@@ -428,6 +429,7 @@ export const hu = {
       thirst: '{who} szomjan pusztult.',
       fight: '{who} elesett a harcban.',
       spider: '{who} a pók áldozata lett.',
+      wild: '{who} egy veszélyes erdőrészben veszett oda.',
       flood: '{who} vízbe fulladt.',
       farewell: '{who} elbúcsúzott, és kisétált az erdőből.',
     },
@@ -512,6 +514,7 @@ export const hu = {
       thirst: '{caste}, {lived}. Szomjan pusztult ({ago}).',
       fight: '{caste}, {lived}. Harcban esett el ({ago}).',
       spider: '{caste}, {lived}. Elkapta egy pók ({ago}).',
+      wild: '{caste}, {lived}. Egy veszélyes erdőrészben veszett oda ({ago}).',
       flood: '{caste}, {lived}. Vízbe fulladt ({ago}).',
       farewell: '{caste}, {lived}. Elbúcsúzott, és kisétált az erdőből ({ago}).',
     },
@@ -615,6 +618,7 @@ export const hu = {
       preyElater: 'az elejtett pattanóbogárhoz siet',
       chitin: 'a csillogó kitinhez siet',
       bigCaterpillar: 'a hatalmas hernyóhoz siet',
+      woodGrubs: 'a szúlárvákhoz siet',
     },
     gathering: {
       any: 'élelmet gyűjt',
@@ -647,6 +651,7 @@ export const hu = {
       preyElater: 'az elejtett pattanóbogarat darabolja',
       chitin: 'a csillogó kitint darabolja',
       bigCaterpillar: 'a hatalmas hernyót darabolja',
+      woodGrubs: 'a szúlárvákat darabolja',
     },
     carrying: {
       any: 'élelmet visz haza',
@@ -679,6 +684,7 @@ export const hu = {
       preyElater: 'pattanóbogár-darabot cipel haza',
       chitin: 'csillogó kitint cipel haza',
       bigCaterpillar: 'hernyódarabot cipel haza',
+      woodGrubs: 'szúlárvát cipel haza',
     },
     place: {
       garden: 'az erdőben',
@@ -762,6 +768,7 @@ export const hu = {
         thirst: '{count} szomjan',
         fight: '{count} harcban',
         spider: '{count} pók áldozataként',
+        wild: '{count} egy veszélyes erdőrészben',
         flood: '{count} vízbe fulladva',
       },
       farewell: '{count} hangya elbúcsúzott, és kisétált az erdőből.',
@@ -832,6 +839,7 @@ export const hu = {
         thirst: 'szomjan pusztult',
         fight: 'elesett a harcban',
         spider: 'elkapta egy pók',
+        wild: 'veszélyes erdőrészben veszett oda',
         flood: 'vízbe fulladt',
         farewell: 'elbúcsúzott',
       },
@@ -863,6 +871,7 @@ export const hu = {
   storm: HU_STORM,
   feast: HU_FEAST,
   web: HU_WEB,
+  wilds: HU_WILDS,
   losses: HU_LOSSES,
   rescue: HU_RESCUE,
   stats: HU_STATS,
@@ -1162,6 +1171,7 @@ export const hu = {
     cloudburstButton: 'Felhőszakadás a következő órában',
     feastButton: 'Lakoma most',
     webButton: 'Pókháló most',
+    wildsButton: 'Átjárók megtalálása',
     day: 'Napszak',
     dayNow: 'Most',
     brood: 'Fiókák',
@@ -1278,6 +1288,7 @@ export const hu = {
       preyElater: 'elejtett pattanóbogár',
       chitin: 'csillogó kitin',
       bigCaterpillar: 'hatalmas hernyó',
+      woodGrubs: 'szúlárvák',
     },
     save: 'Mentés',
     started: 'Indulás',

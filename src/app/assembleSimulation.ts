@@ -68,6 +68,7 @@ import { DAY_COMMAND_HANDLERS } from '@domain/time/dayCommandHandlers';
 import { ALWAYS_SUMMER } from '@domain/time/Season';
 import { TIME_COMMAND_HANDLERS } from '@domain/time/timeCommandHandlers';
 import type { WebSystem } from '@domain/web/WebSystem';
+import type { WildSystem } from '@domain/wilds/WildSystem';
 import { AphidSystem } from '@domain/world/AphidSystem';
 import { ExploredBand } from '@domain/world/ExploredBand';
 import { FoodSpawner } from '@domain/world/FoodSpawner';
@@ -93,6 +94,7 @@ import { sightSystem } from './sightParts';
 import { freeAntSystems } from './squadParts';
 import { feastSystem, weatherSystems } from './storyParts';
 import { webSystem } from './webParts';
+import { wildSystem } from './wildParts';
 import { liveBroodChambers, nestArchitect } from './zoneFollowers';
 
 /** The simulation and its port, put together (M2-02b: apart from `GameContainer`). */
@@ -141,11 +143,11 @@ export function assembleSimulation(inputs: SimulationInputs): AssembledSimulatio
   const missions = missionParts(world, spawner);
   const feast = feastSystem(world, calendar, spawner, prey.visits);
   const web = webSystem(world, work, new CalendarDays(calendar));
-  const guests = { prey, missions, feast, web };
+  const wilds = wildSystem(world, spawner, work.planner, new CalendarDays(calendar));
   const scheduler = new SystemScheduler(
     gameSystems({
       ...inputs,
-      ...guests,
+      ...{ prey, missions, feast, web, wilds },
       calendar,
       state,
       spawner,
@@ -271,6 +273,7 @@ function gameSystems(
     readonly missions: MissionParts;
     readonly feast: ReturnType<typeof feastSystem>;
     readonly web: WebSystem;
+    readonly wilds: WildSystem;
     readonly spawner: FoodSpawner;
     readonly occasions: NoteOccasions;
     readonly dealer: ObservationDealer;
@@ -310,6 +313,7 @@ function gameSystems(
     inputs.prey.hunting,
     inputs.prey.spider,
     inputs.web,
+    inputs.wilds,
     new SunChamberWorks(work.dig),
     ...work.systems,
     garden,

@@ -241,6 +241,9 @@ export const FOOD_BALANCE = {
       freshHours: 18,
       lastsHours: 28,
     },
+    // A few small wood-boring grubs in the rotting log's mould (M7-07): fat and protein, an
+    // estimate; the log's own numbers are in content/balance/wilds.ts.
+    woodGrubs: { ...prey(2, 0.45, 2.2), freshHours: 10, lastsHours: 16 },
   },
   /**
    * Where the rare materials turn up (M5-05a): every slot with `chancePerSlot`, at one of the

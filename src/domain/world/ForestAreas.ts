@@ -25,10 +25,20 @@ export interface ForestAreasBlueprint {
   readonly edge: number;
   /** The ants' pace in it, a share of their pace on plain litter. */
   readonly pace: Readonly<Record<ForestArea, number>>;
+  /** Places with a soil of their own (M7-07): the special areas' circles, by their pace. */
+  readonly paced?: readonly PacedPlace[];
+}
+
+export interface PacedPlace {
+  readonly x: number;
+  readonly z: number;
+  readonly radiusMm: number;
+  readonly pace: number;
 }
 
 /** The fields are kept at points this far apart (mm), and read smoothly between them. */
 const CELL_MM = 100;
+const NO_PLACES: readonly PacedPlace[] = [];
 /** Steps of a straight way's mean (mm). */
 const WAY_STEP_MM = 100;
 
@@ -99,6 +109,9 @@ export class ForestAreas {
 
   /** How fast the ants walk at (x, z), a share of their pace on plain litter. */
   paceAt(x: number, z: number): number {
+    for (const place of this.blueprint.paced ?? NO_PLACES) {
+      if (Math.hypot(x - place.x, z - place.z) <= place.radiusMm) return place.pace;
+    }
     return this.blueprint.pace[this.at(x, z)];
   }
 

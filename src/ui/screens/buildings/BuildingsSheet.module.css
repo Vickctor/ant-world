@@ -35,6 +35,14 @@
   color: var(--ink-soft);
 }
 
+.place {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-2);
+  border: 1px solid var(--paper-edge);
+  border-radius: var(--radius-card);
+}
+
 .locked {
   padding: var(--space-2);
   border: 1px dashed var(--paper-edge);

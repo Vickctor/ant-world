@@ -20,6 +20,7 @@ import type { SeasonClock } from '../time/SeasonClock';
 import type { TimeController } from '../time/TimeController';
 import type { Trails } from '../trail/Trails';
 import type { WebWatch } from '../web/WebWatch';
+import type { Wilds } from '../wilds/Wilds';
 import type { AphidColonies } from '../world/AphidColony';
 import type { GardenSight } from '../world/GardenSight';
 import type { MarkRegistry } from '../world/MarkRegistry';
@@ -81,6 +82,8 @@ export interface SimState {
   readonly story: Story | null;
   /** The web spider and its web (M7-06); null without a garden. */
   readonly webs: WebWatch | null;
+  /** The forest's special areas (M7-07); null without a garden. */
+  readonly wilds: Wilds | null;
   /** The soil's moisture, ground and nest (M1-09); null where there is no garden. */
   readonly moisture: Moisture | null;
   /** The garden's time of day and the player's day setting (M1-12); null without a garden. */

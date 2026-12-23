@@ -67,6 +67,27 @@ const DRAWINGS: Readonly<Record<ChronicleKind, () => ReactNode>> = {
       <Ant x={34} y={37} turn={90} size={0.9} fill={INK.callow} />
     </>
   ),
+  wildFound: () => (
+    <>
+      <path d="M6 38 H42" stroke={INK.soil} strokeWidth={3} />
+      <path d="M13 38 V24 a11 11 0 0 1 22 0 V38z" fill={INK.soil} />
+      <path d="M18 38 V26 a6 6 0 0 1 12 0 V38z" fill={INK.soilDeep} />
+    </>
+  ),
+  wildOpened: () => (
+    <>
+      <path d="M6 38 H42" stroke={INK.soil} strokeWidth={3} />
+      <path d="M13 38 V24 a11 11 0 0 1 22 0 V38z" fill={INK.soil} />
+      <path d="M18 38 V26 a6 6 0 0 1 12 0 V38z" fill={INK.leaf} />
+    </>
+  ),
+  wildLoss: () => (
+    <>
+      <path d="M6 38 H42" stroke={INK.soil} strokeWidth={3} />
+      <path d="M13 38 V24 a11 11 0 0 1 22 0 V38z" fill={INK.soilDeep} />
+      <path d="M18 38 V26 a6 6 0 0 1 12 0 V38z" fill={INK.berry} />
+    </>
+  ),
   web: () => (
     <>
       <path

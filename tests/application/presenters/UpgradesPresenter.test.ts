@@ -85,6 +85,7 @@ describe('UpgradesPresenter', () => {
       ['aphids', []],
       ['nest', []],
       ['surface', []],
+      ['forest', []],
     ]);
     presenter.refresh();
     expect(presenter.getSnapshot()).toBe(model);

@@ -2,6 +2,7 @@ import { playerCommandHandlers } from '@domain/player/playerCommandHandlers';
 import type { FeastSystem } from '@domain/story/FeastSystem';
 import type { WebSystem } from '@domain/web/WebSystem';
 import { webCommandHandlers } from '@domain/web/webCommandHandlers';
+import { WILD_COMMAND_HANDLERS } from '@domain/wilds/wildCommandHandlers';
 import type { SimulationInputs } from './assembleSimulation';
 import { freeAntCommands } from './squadParts';
 import { storyCommands } from './storyParts';
@@ -10,7 +11,8 @@ import { storyCommands } from './storyParts';
 export type PlayerCommands = ReturnType<typeof freeAntCommands> &
   ReturnType<typeof playerCommandHandlers> &
   ReturnType<typeof storyCommands> &
-  ReturnType<typeof webCommandHandlers>;
+  ReturnType<typeof webCommandHandlers> &
+  typeof WILD_COMMAND_HANDLERS;
 
 export function playerCommands(
   { species, ground }: SimulationInputs['world'],
@@ -22,5 +24,6 @@ export function playerCommands(
   return {
     ...{ ...squads, ...playerCommandHandlers(walk) },
     ...{ ...storyCommands(feast), ...webCommandHandlers(web) },
+    ...WILD_COMMAND_HANDLERS,
   };
 }

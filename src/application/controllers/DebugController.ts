@@ -155,6 +155,11 @@ export class DebugController {
   }
 
   /** The web spider spins its web across the ants' way now (M7-06). */
+  /** The passages of the special areas are found at once (M7-07). */
+  findWilds(): void {
+    this.#port.send({ type: 'DebugFindWilds' });
+  }
+
   spinWeb(): void {
     this.#port.send({ type: 'DebugSpinWeb' });
   }

@@ -1,4 +1,5 @@
 import type { ChronicleLine } from '@application/presenters/ChroniclePresenter';
+import type { WildId } from '@domain/wilds/Wilds';
 import { formatInteger } from '../../i18n/format';
 import type { HU_LOSSES } from '../../i18n/huLosses';
 import { type MessageKey, t } from '../../i18n/t';
@@ -25,6 +26,9 @@ export function chronicleSentence(line: ChronicleLine): string {
     case 'famineEnded':
     case 'feast':
     case 'hunt':
+    case 'wildFound':
+    case 'wildOpened':
+    case 'wildLoss':
       return t(`chronicle.line.${line.kind}.${line.param}` as MessageKey);
     case 'spider':
     case 'web':
@@ -74,6 +78,8 @@ function lossOf({ kind, param, count }: ChronicleLine): keyof typeof HU_LOSSES |
     case 'spider':
     case 'web':
       return param === 'caught' ? kind : null;
+    case 'wildLoss':
+      return param as WildId;
     case 'cloudburst':
       return param === 'flooded' && count ? kind : null;
     default:

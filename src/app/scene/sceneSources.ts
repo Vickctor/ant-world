@@ -17,6 +17,7 @@ import type { SnapshotBuffer } from '@application/SnapshotBuffer';
 import type { SeasonInfo } from '@application/seasonInfo';
 import type { PostInfo } from '@application/squadsInfo';
 import type { WebInfo } from '@application/webInfo';
+import type { WildInfo } from '@application/wildsInfo';
 import type { Zone } from '@domain/world/Zone';
 import type { FeedbackFeed } from './FeedbackFeed';
 import type { SquadsShown } from './GardenLayer';
@@ -33,7 +34,9 @@ export interface ClimateSources {
   /** The colony's waste (M1-10): the midden's pile follows it. */
   readonly waste: () => WasteInfo | null;
   /** The web across the ants' way (M7-06). */
-  readonly web?: () => WebInfo | null;
+  readonly web?: (() => WebInfo | null) | undefined;
+  /** The forest's special areas (M7-07). */
+  readonly wilds?: (() => readonly WildInfo[]) | undefined;
   /** The colony's young (M2-01): the brood chamber's piles follow them. */
   readonly brood: () => BroodInfo | null;
   /** The chambers and what is put by in them (MR-03). */

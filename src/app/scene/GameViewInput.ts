@@ -28,6 +28,7 @@ import type { SnapshotBuffer } from '@application/SnapshotBuffer';
 import type { SeasonInfo } from '@application/seasonInfo';
 import type { PostInfo } from '@application/squadsInfo';
 import type { WebInfo } from '@application/webInfo';
+import type { WildInfo } from '@application/wildsInfo';
 import type { VoxelGrid } from '@domain/soil/VoxelGrid';
 import type { GardenGround } from '@domain/world/GardenGround';
 import type { Zone } from '@domain/world/Zone';
@@ -66,7 +67,9 @@ export interface GameViewInput {
   /** The garden's year (M4-01b): the season's colours, frost and light. */
   readonly season?: () => SeasonInfo | null;
   /** The web across the ants' way (M7-06). */
-  readonly web?: () => WebInfo | null;
+  readonly web?: (() => WebInfo | null) | undefined;
+  /** The forest's special areas (M7-07). */
+  readonly wilds?: (() => readonly WildInfo[]) | undefined;
   /** The colony's waste (M1-10): the midden shows it. */
   readonly waste: () => WasteInfo | null;
   /** The colony's young (M2-01): the brood chamber's piles show them. */

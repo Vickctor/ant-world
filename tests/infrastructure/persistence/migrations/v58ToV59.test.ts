@@ -3,9 +3,9 @@ import { V58_TO_V59 } from '@infrastructure/persistence/migrations/v58ToV59';
 import { describe, expect, it } from 'vitest';
 
 describe('V58_TO_V59', () => {
-  it('is the step from version 58 to 59, and the last of the chain', () => {
+  it('is the step from version 58 to 59, part of the chain', () => {
     expect([V58_TO_V59.from, V58_TO_V59.to]).toEqual([58, 59]);
-    expect(MIGRATIONS.at(-1)).toBe(V58_TO_V59);
+    expect(MIGRATIONS).toContain(V58_TO_V59);
   });
 
   it('gives a garden its web spider, still without a web, and keeps the rest', () => {

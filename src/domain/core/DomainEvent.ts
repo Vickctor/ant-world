@@ -11,6 +11,7 @@ import type { SimState } from '../sim/SimState';
 import type { SquadEndReason } from '../squad/Squads';
 import type { GamePhase } from '../time/GamePhase';
 import type { TrailEndReason } from '../trail/Trails';
+import type { WildId } from '../wilds/Wilds';
 import type { FoodKind } from '../world/FoodItem';
 import type { ChamberPurpose } from '../world/Zone';
 
@@ -124,6 +125,16 @@ export type DomainEvent =
       readonly type: 'WebGone';
       readonly torn: boolean;
       readonly caught: number;
+      readonly killed: boolean;
+    }
+  /** The ants came upon the passage of special area `place`, or opened it (M7-07). */
+  | { readonly type: 'WildFound'; readonly place: WildId }
+  | { readonly type: 'WildOpened'; readonly place: WildId }
+  /** An ant was lost in special area `place`, or, where nobody dies, frightened home. */
+  | {
+      readonly type: 'WildStruck';
+      readonly place: WildId;
+      readonly antId: number;
       readonly killed: boolean;
     }
   /** A ladybird larva left plant `plant`'s known aphids, having eaten about `count` (M5-03b). */

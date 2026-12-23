@@ -187,6 +187,8 @@ interface Expected {
   readonly story?: object | null;
   /** From schema 59 (M7-06): the web spider; an older garden has met none. */
   readonly webs?: object | null;
+  /** From schema 60 (M7-07): the special areas; an older garden has found none. */
+  readonly wilds?: readonly object[] | null;
   /** From schema 32 (MS-08): the garden's insects; older gardens get theirs on loading. */
   /** From schema 36 (MS-04): what the colony has seen of the garden. */
   readonly sight?: unknown;
@@ -284,13 +286,13 @@ function absenceOf(expected: Expected): unknown {
   const { departed, weatherHours } = last as { departed: object; weatherHours: object };
   // Before schema 17 without stamps; before schema 33 (MS-09) nobody died in a fight; before
   // schema 41 (M3-03) nothing was dug away; before schema 43 (M4-01) it never snowed;
-  // before schema 57 (M5-03a) nobody drowned.
+  // before schema 57 (M5-03a) nobody drowned; before schema 60 (M7-07) none died in an area.
   return {
     stamps: [],
     dug: [],
     soilMm3: 0,
     ...last,
-    departed: { fight: 0, spider: 0, flood: 0, ...departed },
+    departed: { fight: 0, spider: 0, flood: 0, wild: 0, ...departed },
     weatherHours: { snow: 0, ...weatherHours },
   };
 }
@@ -645,6 +647,7 @@ describe('golden saves', () => {
     expect(game.world.story).toEqual(expected.story ? { feast: null, ...expected.story } : null);
     const noWeb = expected.story ? { nextDay: null, nextId: 1, web: null } : null;
     expect(game.world.webs).toEqual(expected.webs ?? noWeb);
+    expect(game.world.wilds).toEqual(expected.wilds ?? (expected.story ? [] : null));
     expect(game.world.day ?? null).toEqual(expected.day ?? null);
     expect(game.world.season).toEqual(
       expected.season !== undefined ? expected.season : game.world.day ? { shiftDays: 0 } : null,

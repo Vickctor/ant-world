@@ -40,6 +40,8 @@ export interface MinimapViewModel extends MinimapLayout {
   readonly spider: { readonly x: number; readonly z: number } | null;
   /** The web across the ants' way (M7-06), or null. */
   readonly web: { readonly x: number; readonly z: number } | null;
+  /** The known passages of the special areas (M7-07). */
+  readonly passages: readonly { readonly x: number; readonly z: number }[];
   readonly squads: readonly MinimapSquad[];
   readonly posts: readonly { readonly x: number; readonly z: number }[];
   /** Where the camera looks, or null without a 3D view. */
@@ -97,6 +99,7 @@ export class MinimapPresenter extends Presenter<MinimapViewModel> {
       insects,
       spider,
       web: web && { x: web.x, z: web.z },
+      passages: (port.query({ type: 'Wilds' }) ?? []).flatMap((w) => (w.found ? [w.passage] : [])),
       squads: squads.squads.map(({ slot, x, z }) => ({ slot, x, z })),
       posts: squads.posts.map(({ x, z }) => ({ x, z })),
       camera: focus ? { x: focus.focusX, z: focus.focusZ } : null,
@@ -137,6 +140,7 @@ const EMPTY = {
   insects: [],
   spider: null,
   web: null,
+  passages: [],
   squads: [],
   posts: [],
   camera: null,

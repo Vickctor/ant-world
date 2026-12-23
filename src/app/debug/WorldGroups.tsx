@@ -61,6 +61,7 @@ export function ClimateGroup(props: {
   onStorm: () => void;
   onFeast: () => void;
   onWeb: () => void;
+  onWilds: () => void;
 }) {
   const { climate } = props;
   const name = t(`weather.kind.${climate.kind}`);
@@ -89,6 +90,9 @@ export function ClimateGroup(props: {
         </button>
         <button type="button" data-testid="debug-web" onClick={props.onWeb}>
           {t('debug.webButton')}
+        </button>
+        <button type="button" data-testid="debug-wilds" onClick={props.onWilds}>
+          {t('debug.wildsButton')}
         </button>
       </Choice>
       <Choice label={t('debug.setWeather')}>

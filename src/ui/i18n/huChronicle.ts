@@ -34,6 +34,7 @@ export const HU_CHRONICLE = {
       thirst: 'Elment {name}, az egyik kedvenced: {days} napot élt, és szomjan pusztult.',
       fight: 'Elment {name}, az egyik kedvenced: {days} napot élt, és harcban esett el.',
       spider: 'Elment {name}, az egyik kedvenced: {days} napot élt, és elkapta egy pók.',
+      wild: 'Elment {name}, az egyik kedvenced: {days} napot élt, és egy veszélyes erdőrészben veszett oda.',
       flood: 'Elment {name}, az egyik kedvenced: {days} napot élt, és vízbe fulladt.',
       farewell: '{name}, az egyik kedvenced, {days} nap után elbúcsúzott, és kisétált az erdőből.',
     },
@@ -46,6 +47,7 @@ export const HU_CHRONICLE = {
       thirst: '{name} szomjan pusztult.',
       fight: '{name} elesett a harcban.',
       spider: '{name} a pók áldozata lett.',
+      wild: '{name} egy veszélyes erdőrészben veszett oda.',
       flood: '{name} vízbe fulladt a felhőszakadásban.',
       farewell: '{name} elbúcsúzott, és kisétált az erdőből.',
     },
@@ -87,6 +89,9 @@ export const HU_CHRONICLE = {
         'Egy pók hálót szőtt a hangyák útjára: {count} hangyát ijesztett haza, mielőtt továbbállt.',
       torn: 'A hangyáid lebontották az útjukra szőtt pókhálót.',
     },
+    wildFound: { rottenLog: 'A felderítők megtalálták egy korhadó rönk átjáróját.' },
+    wildOpened: { rottenLog: 'Megnyílt az út a korhadó rönkhöz.' },
+    wildLoss: { rottenLog: 'A korhadó rönkben egy százlábú kapott el hangyát.' },
     cloudburst: {
       dry: 'Felhőszakadás vonult át az erdőn, de a lezárt fészek szárazon maradt.',
       wet: 'Felhőszakadás öntötte el a fészek tetejét, de minden hangya megmenekült.',
@@ -133,6 +138,12 @@ export const HU_CHRONICLE = {
     spider:
       'A pók a magányos hangyákra vadászik; a csapatban járókat és a bejárat környékét elkerüli. A „Mindenki haza” riadó véd ellene, egy legalább 8 fős osztag vagy őrhely pedig el is űzheti.',
     web: 'A törpepók a fűszálak közé szövi a hálóját, és ragadós szálakat feszít a földhöz: ezeken akadnak fenn az arra járó hangyák. Kerülőút vagy kerülendő jelölés kivezeti belőle a gyűjtőket, egy legalább 8 fős osztag vagy őrhely pedig lebontja.',
+    wildFound:
+      'Vezess feromonutat az átjáróhoz, és a fejlesztések között elindíthatod a megnyitását.',
+    wildOpened:
+      'A gyűjtők innentől maguktól járnak oda. Az Építmények lapja mondja meg, mit ad az erdőrész, és mire kell vigyázni.',
+    wildLoss:
+      'Őrhely, osztag vagy a megfelelő napszak véd ellene; kerülendő jelöléssel egy időre el is zárhatod a gyűjtők elől.',
     cloudburst:
       'A felhőszakadás vize mélyebbre hatol, mint a szokásos eső. Lezárt bejárattal kívül marad; ha nyitva van, a sekély kamrákban hangyák és fiókák fulladhatnak meg, és a készlet egy része elázik. Mélyebb kamrák ásása segít.',
     bounty:

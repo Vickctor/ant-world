@@ -46,6 +46,7 @@ import { GameClock } from '../time/GameClock';
 import { TimeController } from '../time/TimeController';
 import { Trails } from '../trail/Trails';
 import { WebWatch } from '../web/WebWatch';
+import { Wilds } from '../wilds/Wilds';
 import { AphidColonies } from '../world/AphidColony';
 import { FoodItem } from '../world/FoodItem';
 import { GardenSight } from '../world/GardenSight';
@@ -97,9 +98,7 @@ export function hydrate(save: SaveGame): SimState {
     weather: save.world.weather
       ? new Weather(save.world.weather, WEATHER_BALANCE.historySlots)
       : null,
-    // Older saves have none: the game gives a garden one that begins now.
-    story: save.world.story ? new Story(save.world.story) : null,
-    webs: save.world.webs ? new WebWatch(save.world.webs) : null,
+    ...restoreForest(save.world),
     moisture: save.world.moisture ? Moisture.restore(save.world.moisture) : null,
     // Older saves have no day: the game gives a garden one that follows the time of day.
     day: save.world.day ? new DayCycle(save.world.day, DAY_BALANCE) : null,
@@ -107,6 +106,15 @@ export function hydrate(save: SaveGame): SimState {
     season: null,
     chronicle: new Chronicle(save.chronicle, CHRONICLE_BALANCE.perDay),
     ...restoreProgress(save.progress),
+  };
+}
+
+/** The great events, the webs and the special areas; none in older saves: a garden gets new ones. */
+function restoreForest(world: SaveGame['world']): Pick<SimState, 'story' | 'webs' | 'wilds'> {
+  return {
+    story: world.story ? new Story(world.story) : null,
+    webs: world.webs ? new WebWatch(world.webs) : null,
+    wilds: world.wilds ? new Wilds(world.wilds) : null,
   };
 }
 

@@ -1,5 +1,6 @@
 import type { StampId } from '../progress/Stamp';
 import type { Season } from '../time/Season';
+import type { WildId } from '../wilds/Wilds';
 import type { ColonyProjects } from './ColonyProjects';
 import { type UpgradeGate, type UpgradeId, upgradeDefinition } from './Upgrade';
 
@@ -12,6 +13,8 @@ export interface GateFacts {
   readonly rainSealed: boolean;
   readonly workers: number;
   readonly season: Season | null;
+  /** The special areas whose passage is known, with a trail to it (M7-07). */
+  readonly passages: { has(id: WildId): boolean };
 }
 
 /** Whether `gate` is open. */
@@ -25,6 +28,8 @@ export function gateOpen(gate: UpgradeGate, facts: GateFacts): boolean {
       return facts.workers >= gate.count;
     case 'season':
       return facts.season === gate.season;
+    case 'passage':
+      return facts.passages.has(gate.place);
   }
 }
 
