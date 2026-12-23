@@ -1,4 +1,4 @@
-# ADR-0121: Finom erdőrészek és dísz-állatok
+# ADR-0122: Finom erdőrészek és dísz-állatok
 
 - **Állapot:** Elfogadva (M7-04; a tulajdonos átvételével)
 - **Dátum:** 2026-12-23

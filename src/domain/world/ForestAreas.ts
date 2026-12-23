@@ -1,6 +1,6 @@
 import { mix32 } from '../core/hash';
 
-/** What the forest's floor is like (M7-04, ADR-0121): plain litter, or one of the areas. */
+/** What the forest's floor is like (M7-04, ADR-0122): plain litter, or one of the areas. */
 export const FOREST_AREAS = ['plain', 'ferny', 'mossy', 'flowery'] as const;
 export type ForestArea = (typeof FOREST_AREAS)[number];
 /** The areas that have a field of their own; the plain one is where none of them is. */
@@ -33,7 +33,7 @@ const CELL_MM = 100;
 const WAY_STEP_MM = 100;
 
 /**
- * The forest's areas (M7-04, ADR-0121): irregular patches of ferns, moss and flowers on the plain
+ * The forest's areas (M7-04, ADR-0122): irregular patches of ferns, moss and flowers on the plain
  * litter, from a seed, the same in every game. They change gently what is there: how fast the ants
  * walk, and which food and insects turn up. The clearing is always plain. Never changes, so
  * nothing of it is saved.
