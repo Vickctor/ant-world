@@ -1126,6 +1126,33 @@ A bevezető a kész rendszereket mutatja be, ezért a végén készül; utána a
   - Kiegyensúlyozás II (a tél is), gyorsított végigjátszás módonként egy teljes évre, ismert hibák listája, `v0.1.0` címke.
   - Kipróbálás: az elejétől végigjátszod.
 
+## MO – Online szomszédok (az MVP után)
+
+Ismerősök meghívóval összekapcsolják a kolóniájukat, cserélnek, segítenek, és a határvidékért vetélkednek ([ADR-0123](adr/0123-online-szomszedok.md)). A részletek az [ONLINE.md](ONLINE.md) fájlban vannak; az M11 után, az M12 előtt jön.
+
+### 1. hullám – első kiadás: meghívó, felderítés, csere
+
+- [ ] **MO-01 Szerveralap:** `server/`, helyi futtatás, tesztek, CI-telepítés; az ingyenes keret pontos napi határainak ellenőrzése. *Kipróbálás: a játék jelzi, hogy él a kapcsolat.*
+- [ ] **MO-02 Becenév, meghívó, kapcsolat:** helyreállító kód, bontás egynapos határidővel, adattörlés. *Két böngésző összekapcsolódik.*
+- [ ] **MO-03 Eseménynapló és távol lévő hangyák:** sémaemelés, migráció, `ApplyOnlineEvent`, visszaállítás-teszt.
+- [ ] **MO-04 Felderítés és látogatás:** adatok elévüléssel, a szomszéd felszíne felülről.
+- [ ] **MO-05 Cserekérések és szállítás:** kérés, teljesítés, természeti hatás, kész üzenetek.
+- [ ] **MO-06 Jelenlét és azonnali hírek.** → *kiadás néhány ismerősnek*
+
+### 2. hullám – határvidék
+
+- [ ] **MO-07 Foltok és határőrség:** élelem, ritka anyag, tetűtelep, elalvó határ; gyerekmódban békés határ.
+- [ ] **MO-08 Támadás:** csataszabály, esély, előjel, napi korlát, védettség, jelentés.
+- [ ] **MO-09 3D visszajátszás és közös határnézet.**
+- [ ] **MO-10 Védelmi fejlesztések, bélyegzők és zászló.**
+
+### 3. hullám – együtt
+
+- [ ] **MO-11 Vendégosztag.**
+- [ ] **MO-12 Közös gyűjtés, óriási zsákmány és heti verseny.**
+- [ ] **MO-13 Közös építmény és közös védelem a vad kolónia ellen.**
+- [ ] **MO-14 Böngészőértesítés és kiegyensúlyozás.**
+
 ## Az MVP után
 
 Ezeket akkor bontjuk egy ülésnyi lépésekre, amikor sorra kerülnek.

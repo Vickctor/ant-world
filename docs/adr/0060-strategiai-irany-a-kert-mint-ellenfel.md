@@ -1,6 +1,6 @@
 # ADR-0060: Stratégiai irány – a kert mint ellenfél, közvetlenebb parancsok, gyorsítható idő
 
-- **Állapot:** Elfogadva (részben felülírja: [ADR-0012](0012-a-jatekos-szerepe-es-a-fejlodes.md), [ADR-0034](0034-fejlesztesek-megfigyelesek-es-kerti-ev.md), [ADR-0040](0040-kronika-kiralyno-statisztika-vadaszat-es-kertreszek.md))
+- **Állapot:** Elfogadva (részben felülírja: [ADR-0012](0012-a-jatekos-szerepe-es-a-fejlodes.md), [ADR-0034](0034-fejlesztesek-megfigyelesek-es-kerti-ev.md), [ADR-0040](0040-kronika-kiralyno-statisztika-vadaszat-es-kertreszek.md); a rivális kolóniáról szóló rész felülírva: [ADR-0123](0123-online-szomszedok.md))
 - **Dátum:** 2026-12-16
 
 ## Kontextus
