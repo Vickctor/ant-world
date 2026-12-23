@@ -18,6 +18,7 @@ import {
 } from 'three/tsl';
 import { Color, DoubleSide, MeshSSSNodeMaterial, type Node, type NodeBuilder } from 'three/webgpu';
 import type { GroundVeil } from '../GardenVeil';
+import type { GrassParting } from '../GrassParting';
 import type { SeasonLook } from '../SeasonLook';
 
 /** How far a blade tip sways in the wind, per unit of tuft height scale (mm). */
@@ -53,9 +54,14 @@ export class GrassMaterial extends MeshSSSNodeMaterial {
 
   /**
    * `veil`: pales the tufts that stand where no ant walked lately (MS-04); `look`: the season's
-   * greens, the frost on the blades and the snow at their foot (M4-01b).
+   * greens, the frost on the blades and the snow at their foot (M4-01b);
+   * `parting`: where they give way to an ant (M7-05).
    */
-  constructor(veil: GroundVeil | null = null, look: SeasonLook | null = null) {
+  constructor(
+    veil: GroundVeil | null = null,
+    look: SeasonLook | null = null,
+    parting: GrassParting | null = null,
+  ) {
     super();
     const tuftA = attribute('iTuftA', 'vec4');
     const tuftB = attribute('iTuftB', 'vec4');
@@ -71,11 +77,13 @@ export class GrassMaterial extends MeshSSSNodeMaterial {
       .mul(0.65)
       .add(sin(this.time.mul(2.9).add(tuftB.w.mul(1.3)).add(tuftA.z.mul(0.021))).mul(0.35));
     const sway = t.mul(t).mul(gust).mul(tuftB.x).mul(WIND_SWAY_MM);
-    this.#position = vec3(
+    const blade = vec3(
       lx.mul(c).add(lz.mul(s)).add(sway.mul(0.8)),
       ly,
       lz.mul(c).sub(lx.mul(s)).add(sway.mul(0.6)),
-    ).add(tuftA.xyz);
+    ) as Node<'vec3'>;
+    const bent = parting ? parting.bend(blade, t, tuftA.xz) : blade;
+    this.#position = bent.add(tuftA.xyz);
     const n = normalGeometry;
     this.#normal = normalize(vec3(n.x.mul(c).add(n.z.mul(s)), n.y, n.z.mul(c).sub(n.x.mul(s))));
 

@@ -29,6 +29,7 @@ import { CameraGlide } from './CameraGlide';
 import type { FeedbackFx } from './FeedbackFx';
 import { plantStalks } from './forest/thingSpots';
 import { GardenLayer, type GardenSources } from './GardenLayer';
+import { GrassOpener } from './GrassOpener';
 import { gardenAim, gardenCameraRig } from './gardenFraming';
 import { PreyLayer } from './PreyLayer';
 import { crowdMaker, PREY_LOD } from './regionCrowds';
@@ -78,6 +79,7 @@ export class GameScene {
   readonly #sliceAnts: RegionCrowd;
   readonly #sliceQueen: RegionCrowd;
   readonly #prey: PreyLayer | null;
+  readonly #opener: GrassOpener;
   readonly #gardenRig: GardenCameraRig;
   /** Where the minimap sends the camera (M7-02d). */
   readonly focus: CameraGlide;
@@ -129,6 +131,7 @@ export class GameScene {
     this.#prey = prey
       ? new PreyLayer(loader, this.#antColors, prey.snapshots, prey.picked, PREY_LOD, prey.foes)
       : null;
+    this.#opener = new GrassOpener(ants, prey?.snapshots ?? null, selection);
     if (this.#prey) this.#garden.object.add(this.#prey.object);
     this.#slice = new SliceLayer(nest, loader, this.#crowdsIn.slice, climate.zones, quality.soil);
     this.#fx = feedbackFx(climate, ground, capacity, this.#garden, this.#slice);
@@ -285,8 +288,11 @@ export class GameScene {
       this.#sync();
     }
     if (garden) {
+      const { camera } = this.root;
+      this.#opener.update(dt, antBlend, camera.position, this.focused);
+      this.#garden.parting.show(this.#opener.field);
       this.#light.fadeHaze(dt, this.#gardenRig.pose.distance);
-      this.#garden.update(dt, this.root.camera, this.focused, this.#fx?.calm ?? false);
+      this.#garden.update(dt, camera, this.focused, this.#fx?.calm ?? false);
     }
     this.#light.update(dt, this.focused);
     this.#fx?.update(dt, this.#ants.current, this.root.camera.position.toArray(this.#eye));
@@ -342,6 +348,7 @@ export class GameScene {
    */
   #sync(): void {
     this.#garden.sync(this.#sources);
+    this.#opener.sync(this.#sources.food());
     this.#squadRings.sync(membersShown(this.#sources.squads()));
     const { brood, chambers, waste } = this.#climate;
     this.#slice.syncBrood(brood(), chambers?.() ?? null, waste());

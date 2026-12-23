@@ -15,7 +15,6 @@ import { LABOR_BALANCE } from '@content/balance/labor';
 import { SIGHT_BALANCE } from '@content/balance/sight';
 import { WASTE_BALANCE } from '@content/balance/waste';
 import type { WeatherKind } from '@domain/climate/Weather';
-import { SeededRng } from '@domain/core/SeededRng';
 import type { GardenGround } from '@domain/world/GardenGround';
 import type { AssetLoader } from '@view3d/assets/AssetLoader';
 import { groundScan, type ScanHandle } from '@view3d/assets/scanMaps';
@@ -26,9 +25,8 @@ import { BarnView } from '@view3d/garden/BarnView';
 import { CrumbView } from '@view3d/garden/CrumbView';
 import { FoodView } from '@view3d/garden/FoodView';
 import { GardenDecorView } from '@view3d/garden/GardenDecorView';
-import { GrassField } from '@view3d/garden/GrassField';
-import { GRASS_DENSITY_PER_DM2, type GrassLevel } from '@view3d/garden/grassLod';
-import { grassTufts } from '@view3d/garden/grassTuft';
+import type { GrassField } from '@view3d/garden/GrassField';
+import type { GrassLevel } from '@view3d/garden/grassLod';
 import { type Circle, MarkerView, type ShownKind } from '@view3d/garden/MarkerView';
 import { MiddenView } from '@view3d/garden/MiddenView';
 import type { SoilPlug } from '@view3d/garden/SoilPlug';
@@ -38,7 +36,8 @@ import { type TerrainMesh, TerrainView } from '@view3d/garden/TerrainView';
 import { TrailView } from '@view3d/garden/TrailView';
 import { buildTerrainMesh, buildTerrainSkirt, rewriteTerrain } from '@view3d/garden/terrainMesh';
 import { WeatherView } from '@view3d/garden/WeatherView';
-import { GardenVeil, type GroundVeil } from '@view3d/gfx/GardenVeil';
+import { GardenVeil } from '@view3d/gfx/GardenVeil';
+import type { GrassParting } from '@view3d/gfx/GrassParting';
 import type { RenderQuality } from '@view3d/gfx/QualityTier';
 import type { ScanMaps } from '@view3d/gfx/realistic/ScanMaps';
 import { SeasonLook } from '@view3d/gfx/SeasonLook';
@@ -52,16 +51,11 @@ import { crumbGround } from './crumbGround';
 import { entrancePlug } from './entrancePlug';
 import { ForestLayer } from './forest/ForestLayer';
 import { gardenDecor } from './gardenDecor';
-import { placeGrassTufts } from './grassPlacement';
+import { buildLawn } from './lawn';
 import { MOUND_GRASS, MOUND_SAME, MoundMirror } from './MoundMirror';
 import type { SeasonMirror } from './SeasonMirror';
 import { groundWetArea } from './wetAreas';
 
-/**
- * Grass grows beyond the patch edge and thins out until here, so the lawn has no hard edge;
- * round the forest's clearing (M7-02) it reaches as far as the clearing's widest bay.
- */
-const GRASS_EXTENT_MM = 420;
 /**
  * Where the garden's ground lies (mm, the relief, the lawn and the entrance mound with room
  * to spare), and the step a pointer's ray is walked in over it to find the ground (M1-08).
@@ -182,7 +176,7 @@ export class GardenLayer {
     // The rain falls round the clearing, as thick as over the old patch (M7-02).
     const patchMm = blueprint.forest?.patchMm ?? blueprint.sizeMm;
     this.#weather = new WeatherView(patchMm / 2, heightAt);
-    this.#decor = new GardenDecorView(loader, gardenDecor(ground), this.#look);
+    this.#decor = new GardenDecorView(loader, gardenDecor(ground), this.#look, forest.parting);
     this.#food = new FoodView(loader, heightAt, this.#weather.water);
     this.#aphids = new AphidView(loader);
     this.#marks = new MarkerView(heightAt);
@@ -198,8 +192,19 @@ export class GardenLayer {
     this.#picker = new GroundPicker(heightAt, { halfMm: blueprint.sizeMm / 2, ...GROUND_BAND });
     const outerMm = (ground.outer?.halfMm ?? 0) * HORIZON_PAST_CORNER;
     this.#horizon = new ForestHorizon(Math.max(HORIZON_MM, outerMm), this.#look);
-    this.#grass = buildGrass(ground, options.grass, forest.shaded(this.#veil), this.#look);
+    this.#grass = buildLawn(
+      ground,
+      options.grass,
+      forest.shaded(this.#veil),
+      this.#look,
+      forest.parting,
+    );
     this.#assemble(ants);
+  }
+
+  /** Where the grass gives way (M7-05). */
+  get parting(): GrassParting {
+    return this.#forest.parting;
   }
 
   /** The model's food, aphids, marks and waste, as they are now. */
@@ -237,7 +242,8 @@ export class GardenLayer {
     this.object.remove(this.#grass.object);
     this.#grass.dispose();
     const veil = this.#forest.shaded(this.#veil);
-    this.#grass = buildGrass(this.#ground, this.#grassLevel, veil, this.#look);
+    const { parting } = this.#forest;
+    this.#grass = buildLawn(this.#ground, this.#grassLevel, veil, this.#look, parting);
     if (this.#grass) this.object.add(this.#grass.object);
   }
 
@@ -365,27 +371,4 @@ export class GardenLayer {
     if (this.#grass) this.object.add(this.#grass.object);
     if (this.#crumbs) this.object.add(this.#crumbs.object);
   }
-}
-
-/** The lawn's tufts, scattered the same way in every game (the blueprint's seed). */
-function buildGrass(
-  ground: GardenGround,
-  level: GrassLevel,
-  veil: GroundVeil,
-  look: SeasonLook,
-): GrassField | null {
-  const density = GRASS_DENSITY_PER_DM2[level];
-  if (density <= 0) {
-    return null;
-  }
-  const tufts = placeGrassTufts(
-    ground,
-    ground.obstacles,
-    density,
-    GRASS_EXTENT_MM,
-    new SeededRng(ground.blueprint.grassSeed),
-  );
-  const grass = new GrassField(grassTufts(), tufts.count, veil, look);
-  grass.setTufts(tufts.data, tufts.rank, tufts.count);
-  return grass;
 }

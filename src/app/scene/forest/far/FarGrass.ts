@@ -4,6 +4,7 @@ import { GRASS_FLOATS_PER_TUFT, GrassField } from '@view3d/garden/GrassField';
 import { GRASS_DENSITY_PER_DM2, type GrassLevel } from '@view3d/garden/grassLod';
 import { grassTufts } from '@view3d/garden/grassTuft';
 import type { GroundVeil } from '@view3d/gfx/GardenVeil';
+import type { GrassParting } from '@view3d/gfx/GrassParting';
 import type { SeasonLook } from '@view3d/gfx/SeasonLook';
 import type { PropGround } from '../groundProps';
 import type { ForestPlots } from './forestPlots';
@@ -40,6 +41,7 @@ export class FarGrass {
     level: Exclude<GrassLevel, 'off'>,
     veil: GroundVeil,
     look: SeasonLook,
+    parting: GrassParting,
   ) {
     this.#plots = plots;
     this.#ground = ground;
@@ -50,7 +52,7 @@ export class FarGrass {
     const capacity = this.#perRegion * regions;
     this.#data = new Float32Array(capacity * GRASS_FLOATS_PER_TUFT);
     this.#rank = new Float32Array(capacity);
-    this.field = new GrassField(grassTufts(), capacity, veil, look);
+    this.field = new GrassField(grassTufts(), capacity, veil, look, parting);
   }
 
   /** The regions seen now changed: their grass, as much of it as there is room for. */

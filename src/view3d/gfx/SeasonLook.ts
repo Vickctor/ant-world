@@ -11,6 +11,7 @@ import {
 } from 'three/tsl';
 import { type Material, type Node, Vector3 } from 'three/webgpu';
 import type { MutableSeasonKey } from '../scene/seasonLook';
+import type { GrassParting } from './GrassParting';
 import { createNatureMaterial, natureMapsOf } from './realistic/NatureMaterial';
 
 /** Rime and snow (sRGB-ish linear values, a little blue). */
@@ -85,9 +86,10 @@ export class SeasonLook {
 
   /**
    * A copy of the loader's `material` in the season's look (the garden's stones, plants and
-   * leaves); the same copy for the same material. A placeholder's stays as it is.
+   * leaves); the same copy for the same material. A placeholder's stays as it is. `parting`: its
+   * low leaves give way to an ant under them (M7-05).
    */
-  dress(material: Material): Material {
+  dress(material: Material, parting: GrassParting | null = null): Material {
     const known = this.#dressed.get(material);
     if (known) return known;
     const maps = natureMapsOf(material);
@@ -96,6 +98,7 @@ export class SeasonLook {
       look: this,
       fine: this.fine,
       wood: true,
+      parting,
     });
     this.#dressed.set(material, dressed);
     return dressed;

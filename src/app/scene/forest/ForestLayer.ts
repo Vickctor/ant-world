@@ -10,6 +10,7 @@ import { SunMotes } from '@view3d/garden/SunMotes';
 import type { TerrainMesh } from '@view3d/garden/TerrainView';
 import { CanopyShade } from '@view3d/gfx/CanopyShade';
 import type { GroundVeil } from '@view3d/gfx/GardenVeil';
+import { GrassParting } from '@view3d/gfx/GrassParting';
 import { PlantLife } from '@view3d/gfx/PlantLife';
 import { createNatureMaterial } from '@view3d/gfx/realistic/NatureMaterial';
 import type { SeasonLook } from '@view3d/gfx/SeasonLook';
@@ -55,6 +56,8 @@ const SHADE_FROM = 0.65;
 export class ForestLayer {
   readonly object = new Group();
   readonly canopy: CanopyShade | null;
+  /** Where the grass and the leaves give way to an ant (M7-05). */
+  readonly parting = new GrassParting();
   readonly #models: ForestModels | null;
   /** The wind, the falling leaves, and what opens before the place looked at (MR-05). */
   readonly #life = new PlantLife();
@@ -96,6 +99,7 @@ export class ForestLayer {
             look,
             models: this.#models,
             canopy: this.canopy,
+            parting: this.parting,
             areas: ground.areas,
             life: this.#critters,
           })
@@ -192,6 +196,7 @@ export class ForestLayer {
       materials?.leaves.dispose();
     }
     this.canopy?.dispose();
+    this.parting.dispose();
     this.#models?.dispose();
   }
 
@@ -202,9 +207,10 @@ export class ForestLayer {
     if (!maps) return;
     const look = this.#look;
     const { fine } = look;
+    const { parting } = this;
     const opens = this.#life;
     const under = (veil: GroundVeil | null): ForestMaterials => ({
-      wood: createNatureMaterial(maps, { look, veil, fine, wood: true, opens }),
+      wood: createNatureMaterial(maps, { look, veil, fine, wood: true, opens, parting }),
       leaves: createNatureMaterial(maps, { look, veil, fine, wood: true, opens, leaves: opens }),
       floor: createNatureMaterial(maps, {
         look,
@@ -212,6 +218,7 @@ export class ForestLayer {
         fine,
         wood: true,
         opens,
+        parting,
         undergrowth: opens,
       }),
     });
