@@ -75,3 +75,32 @@
   background: var(--gauge-ok);
   border-radius: 2px;
 }
+
+/* A low window (M5-02k): `LOW_SCREEN` in content/screen.ts. */
+@media (max-height: 860px) {
+  .card {
+    gap: 5px;
+    width: 232px;
+    padding: 7px 14px 10px;
+    border-radius: 20px 17px 21px 16px;
+  }
+
+  .title {
+    font-size: 17px;
+    line-height: 20px;
+  }
+
+  .mission {
+    gap: 3px;
+  }
+
+  .line {
+    font-size: 14px;
+    line-height: 16px;
+  }
+
+  .bar,
+  .fill {
+    height: 3px;
+  }
+}

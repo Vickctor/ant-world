@@ -134,3 +134,49 @@
     font-size: 14px;
   }
 }
+
+/* A low window (M5-02k): `LOW_SCREEN` in content/screen.ts. */
+@media (max-height: 860px) {
+  .summary {
+    gap: 5px;
+  }
+
+  .name {
+    font-size: 20px;
+    line-height: 24px;
+  }
+
+  .queen {
+    height: 27px;
+    font-size: 14px;
+  }
+
+  .workers {
+    font-size: 14px;
+    line-height: 18px;
+  }
+
+  .workers strong {
+    font-size: 16px;
+  }
+
+  .bar {
+    height: 7px;
+  }
+
+  .place {
+    flex-direction: row;
+    gap: 6px;
+    align-items: baseline;
+    padding: 3px 8px;
+  }
+
+  .count {
+    font-size: 18px;
+    line-height: 22px;
+  }
+
+  .hint {
+    line-height: 16px;
+  }
+}

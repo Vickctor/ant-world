@@ -87,3 +87,31 @@
   font-size: 14px;
   line-height: 16px;
 }
+
+/* A low window (M5-02k): `LOW_SCREEN` in content/screen.ts. */
+@media (max-height: 860px) {
+  .chip {
+    gap: 7px;
+    height: 36px;
+    padding: 0 12px 0 5px;
+    border-radius: 18px 16px 17px 15px;
+  }
+
+  .badge {
+    width: 24px;
+    height: 24px;
+    font-size: 15px;
+    line-height: 24px;
+  }
+
+  /* The name and the count beside each other. */
+  .text {
+    flex-direction: row;
+    gap: 6px;
+    align-items: baseline;
+  }
+
+  .title {
+    font-size: 15px;
+  }
+}

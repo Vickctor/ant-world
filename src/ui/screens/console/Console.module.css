@@ -88,3 +88,31 @@
   pointer-events: auto;
   transform: translateX(-50%);
 }
+
+/* A low window (M5-02k): `LOW_SCREEN` in content/screen.ts. */
+@media (max-height: 860px) {
+  .groove {
+    top: 70px;
+    height: 24px;
+  }
+
+  .crest {
+    bottom: calc(var(--console-h) - 18px);
+    height: 40px;
+    background-size: auto 40px;
+  }
+
+  /* The nest's hill would stand in the forest's way. */
+  .hill {
+    display: none;
+  }
+
+  .buttons {
+    bottom: calc(var(--console-h) + 4px);
+  }
+
+  .panels {
+    bottom: 8px;
+    height: calc(var(--console-h) - 16px);
+  }
+}

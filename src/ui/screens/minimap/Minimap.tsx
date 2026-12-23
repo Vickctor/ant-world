@@ -10,7 +10,7 @@ import { drawMinimap, minimapPoint } from './drawMinimap';
 import styles from './Minimap.module.css';
 
 /** The map's side on the screen (CSS px). */
-const SIZE_PX = 164;
+const SIZE_PX = 164; // as `.map` in the style sheet, which draws it smaller in a low window
 
 export interface MinimapProps {
   /** The map over the 20 m forest; omitted where there is none. */
@@ -104,7 +104,6 @@ function MapCanvas(props: { map: ViewModelSource<MinimapViewModel>; camera: Came
       <canvas
         ref={ref}
         className={styles.map}
-        style={{ width: SIZE_PX, height: SIZE_PX }}
         title={t('minimap.hint')}
         aria-label={t('minimap.hint')}
         data-testid="minimap-map"

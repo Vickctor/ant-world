@@ -136,3 +136,24 @@
 .tools > div > button[aria-expanded="true"] {
   color: var(--cream);
 }
+
+/* A low window (M5-02k): `LOW_SCREEN` in content/screen.ts. */
+@media (max-height: 860px) {
+  .name {
+    font-size: 21px;
+  }
+
+  .now {
+    font-size: 15px;
+    line-height: 16px;
+  }
+
+  .nest {
+    line-height: 13px;
+  }
+
+  .hour {
+    font-size: 13px;
+    line-height: 13px;
+  }
+}

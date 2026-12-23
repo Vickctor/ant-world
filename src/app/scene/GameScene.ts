@@ -4,7 +4,7 @@ import type { SelectionController } from '@application/controllers/SelectionCont
 import type { ThingKind } from '@application/controllers/ThingController';
 import type { AphidsInfo, FoodInfo, MarksInfo } from '@application/SimulationPort';
 import type { SnapshotBuffer } from '@application/SnapshotBuffer';
-import { SCREEN_FRAME } from '@content/screen';
+import { screenFrame } from '@content/screen';
 import type { VoxelGridView } from '@domain/soil/VoxelGrid';
 import type { GardenGround } from '@domain/world/GardenGround';
 import { REGION_NEST, REGION_SURFACE } from '@domain/world/Region';
@@ -123,7 +123,7 @@ export class GameScene {
     this.#sliceAnts = crowd(REGION_NEST, false);
     this.#sliceQueen = crowd(REGION_NEST, true);
     this.#crowdsIn = { garden: [this.#surfaceAnts], slice: [this.#sliceAnts, this.#sliceQueen] };
-    this.root = new SceneRoot(GARDEN_HAZE, SCREEN_FRAME);
+    this.root = new SceneRoot(GARDEN_HAZE, screenFrame);
     this.#thingSpots = thingSpots(ground);
     this.#things = new UprightPicker(this.#thingSpots.cylinders);
     this.#stalks = new UprightPicker(plantStalks(ground));

@@ -130,3 +130,32 @@ input.count:focus {
     width: 204px;
   }
 }
+
+/* A low window (M5-02k): `LOW_SCREEN` in content/screen.ts. */
+@media (max-height: 860px) {
+  .panel {
+    padding: 6px 14px 5px;
+  }
+
+  .title {
+    font-size: 16px;
+    line-height: 20px;
+  }
+
+  .row {
+    height: 18.5px;
+    font-size: 14px;
+  }
+
+  .step {
+    height: 17px;
+    font-size: 16px;
+    line-height: 15px;
+    border-radius: 6px;
+  }
+
+  .count,
+  input.count {
+    font-size: 15px;
+  }
+}

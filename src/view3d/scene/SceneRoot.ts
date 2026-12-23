@@ -9,6 +9,11 @@ export function freeShare(camera: PerspectiveCamera): number {
   return typeof share === 'number' && share > 0 ? share : 1;
 }
 
+/** CSS pixels the bars cover at the top and bottom of a canvas `heightPx` high. */
+export type FrameAt = (heightPx: number) => { readonly topPx: number; readonly bottomPx: number };
+
+const NO_FRAME: FrameAt = () => ({ topPx: 0, bottomPx: 0 });
+
 /**
  * The 3D scene and its one camera. Views add their objects here; the host only renders.
  * The camera's pose belongs to the active camera rig (`ViewSwitcher`); this class only keeps
@@ -19,12 +24,11 @@ export class SceneRoot {
   readonly scene = new Scene();
   readonly camera = new PerspectiveCamera(35, 16 / 9, 5, 8_000);
   #viewportHeight = 1;
-  /** CSS pixels the bars cover at the canvas's top and bottom. */
-  readonly #frame: { readonly topPx: number; readonly bottomPx: number };
+  readonly #frameAt: FrameAt;
 
-  constructor(background: Color, frame = { topPx: 0, bottomPx: 0 }) {
+  constructor(background: Color, frameAt = NO_FRAME) {
     this.scene.background = background;
-    this.#frame = frame;
+    this.#frameAt = frameAt;
   }
 
   /** Canvas height in CSS pixels: the camera rigs turn drags into world distances with it. */
@@ -47,8 +51,9 @@ export class SceneRoot {
     this.camera.aspect = w / h;
     // The picture moves up by half of what the console covers more than the top bar does; the
     // projection carries the shift, so picking and on-screen marks follow it.
-    const shift = (this.#frame.bottomPx - this.#frame.topPx) / 2;
-    const free = h - this.#frame.topPx - this.#frame.bottomPx;
+    const { topPx, bottomPx } = this.#frameAt(h);
+    const shift = (bottomPx - topPx) / 2;
+    const free = h - topPx - bottomPx;
     if (shift !== 0 && free > 0) this.camera.setViewOffset(w, h, 0, shift, w, h);
     else this.camera.clearViewOffset();
     this.camera.userData.freeShare = free > 0 ? free / h : 1;

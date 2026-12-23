@@ -77,3 +77,28 @@
     font-size: 15px;
   }
 }
+
+/* A low window (M5-02k): `LOW_SCREEN` in content/screen.ts. */
+@media (max-height: 860px) {
+  .button {
+    height: 36px;
+    font-size: 15px;
+    border-radius: 15px 13px 16px 14px;
+  }
+
+  .button > svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .badge {
+    min-width: 19px;
+    padding: 0 5px;
+    font-size: 14px;
+    line-height: 19px;
+  }
+
+  .dot {
+    top: 1px;
+  }
+}

@@ -72,3 +72,11 @@
   --panel-inset: inset 0 10px 16px rgb(0 0 0 / 0.55), 0 2px 0 rgb(255 214 160 / 0.16);
   --paper-frame: inset 0 0 0 4px var(--bark-frame), 0 6px 16px rgb(20 12 6 / 0.4);
 }
+
+/* A low window, a 13" laptop's (M5-02k): as `LOW_SCREEN` in `src/content/screen.ts`. */
+@media (max-height: 860px) {
+  :root {
+    --top-bar-h: 44px;
+    --console-h: 180px;
+  }
+}

@@ -168,3 +168,36 @@
   width: 26rem;
   color: var(--ink);
 }
+
+/* A low window (M5-02k): `LOW_SCREEN` in content/screen.ts. */
+@media (max-height: 860px) {
+  .panel {
+    padding: 6px 18px 5px;
+  }
+
+  .census {
+    margin: 0;
+  }
+
+  .ants {
+    font-size: 17px;
+    line-height: 22px;
+  }
+
+  .need {
+    gap: 1px;
+    height: 26px;
+  }
+
+  .line {
+    line-height: 18px;
+  }
+
+  .level {
+    font-size: 16px;
+  }
+
+  .bar {
+    height: 3px;
+  }
+}

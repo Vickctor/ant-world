@@ -60,3 +60,15 @@
   border-radius: 14px 12px 15px 13px;
   box-shadow: 0 4px 10px rgb(20 12 6 / 0.4);
 }
+
+/* A low window (M5-02k): `LOW_SCREEN` in content/screen.ts. */
+@media (max-height: 860px) {
+  .clock {
+    font-size: 19px;
+  }
+
+  .button {
+    height: 32px;
+    border-radius: 12px;
+  }
+}

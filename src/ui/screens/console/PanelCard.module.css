@@ -116,3 +116,32 @@
     font-size: 14px;
   }
 }
+
+/* A low window (M5-02k): `LOW_SCREEN` in content/screen.ts. */
+@media (max-height: 860px) {
+  .title {
+    font-size: 19px;
+    line-height: 23px;
+  }
+
+  .row {
+    font-size: 14px;
+    line-height: 18px;
+  }
+
+  .hint {
+    margin: 2px 0;
+    font-size: 14px;
+    line-height: 17px;
+  }
+
+  .actions {
+    padding-top: 4px;
+  }
+
+  .main,
+  .plain {
+    height: 32px;
+    font-size: 14px;
+  }
+}
