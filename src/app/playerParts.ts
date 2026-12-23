@@ -2,7 +2,6 @@ import { PlayerAnswer, type PlayerAnswers } from '@application/playerInfo';
 import { SmellAnswers } from '@application/queries/smellAnswers';
 import { DIRECTIVES_BALANCE } from '@content/balance/directives';
 import { HUD_BALANCE } from '@content/balance/hud';
-import { NAVIGATION } from '@content/balance/navigation';
 import { PLAYER_BALANCE } from '@content/balance/player';
 import { PREY_BALANCE } from '@content/balance/prey';
 import { SOLDIER_BALANCE } from '@content/balance/soldiers';
@@ -17,8 +16,10 @@ import { PlayerWork, type PlayerWorkParts } from '@domain/player/PlayerWork';
 import type { SimState } from '@domain/sim/SimState';
 import { forestObstacles } from '@domain/world/forestGround';
 import type { GardenGround } from '@domain/world/GardenGround';
+import type { GroundObstacle } from '@domain/world/SurfaceNav';
 import type { ColonyLaborInput } from './colonyLabor';
 import type { LaborGraphs } from './laborGraphs';
+import { solidGround } from './solid/solidGround';
 
 /** Where the player's ant walks: the ground, up its plants, and the nest. */
 export function playerWalk(input: ColonyLaborInput, world: LaborGraphs): PlayerWalk {
@@ -35,17 +36,27 @@ export function playerWalk(input: ColonyLaborInput, world: LaborGraphs): PlayerW
 
 /** The fine forest and the 20 m one round it, as one ground. */
 function playerGround({ ground }: ColonyLaborInput, { surface, far }: LaborGraphs): PlayerGround {
-  const climbed = new Set(ground.blueprint.plants.map(({ x, z }) => `${x} ${z}`));
+  const { plants, stones } = ground.blueprint;
+  const climbed = new Set(
+    [...plants, ...stones, ...(ground.forest?.stones ?? [])].map(({ x, z }) => `${x} ${z}`),
+  );
   const inner = ground.obstacles.filter(({ x, z }) => !climbed.has(`${x} ${z}`));
   const { outer } = ground;
   const beyond = outer && far ? { region: far.region, cells: far.nav, ...halves(outer) } : null;
   return new PlayerGround({
     surface,
     halfMm: ground.halfMm,
-    obstacles: outer ? [...inner, ...forestObstacles(outer)] : inner,
-    clearanceMm: NAVIGATION.antClearanceMm,
+    obstacles: roomy(outer ? [...inner, ...forestObstacles(outer)] : inner),
+    clearanceMm: PLAYER_BALANCE.stemRoomMm,
+    things: solidGround(ground),
     far: beyond,
   });
+}
+
+/** Clear of the big things she keeps far enough for her head, not only for her middle. */
+function roomy(obstacles: readonly GroundObstacle[]): GroundObstacle[] {
+  const more = PLAYER_BALANCE.roomMm - PLAYER_BALANCE.stemRoomMm;
+  return obstacles.map(({ x, z, radius }) => ({ x, z, radius: radius + more }));
 }
 
 const halves = ({ halfMm, innerHalfMm }: { halfMm: number; innerHalfMm: number }) => ({

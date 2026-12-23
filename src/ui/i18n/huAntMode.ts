@@ -47,13 +47,21 @@ export const HU_ANT_MODE = {
     spider: 'Pók jár az erdőben!',
     alarm: 'Riadó: mindenki haza!',
   },
+  map: {
+    ground: 'Térkép a hangya körül: fent van, ami előtte',
+    nest: 'A fészek járatai a hangya körül',
+  },
   waiting: 'Kattints a folytatáshoz',
   keys: {
     walk: 'járás',
-    look: 'egér: nézés',
     run: 'futás',
-    behind: 'görgő: hátulnézet',
+    act: 'munka, harc',
     smell: 'szaglás',
+    trail: 'szagnyom',
+    mouse: 'Egér',
+    look: 'nézelődés',
+    wheel: 'Görgő',
+    behind: 'hátulnézet',
     leave: 'kiszállás',
   },
   ended: {

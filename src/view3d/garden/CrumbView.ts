@@ -126,7 +126,8 @@ export class CrumbView {
     const angle = random() * Math.PI * 2;
     const x = entrance.x + Math.cos(angle) * r;
     const z = entrance.z + Math.sin(angle) * r;
-    const mm = pebble ? 1.6 + 3 * random() ** 3 : 0.35 + 1.1 * random() ** 3;
+    // Low enough to walk over: the bigger stones are solid (M9-07, CLEARING_DETAIL).
+    const mm = pebble ? 0.9 + 0.7 * random() ** 3 : 0.35 + 1.1 * random() ** 3;
     if (!bare(x, z)) return 0;
     out[o] = x;
     out[o + 1] = z;

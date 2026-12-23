@@ -1,6 +1,7 @@
 /**
  * The small things on the clearing's ground (M9-01d, ADR-0125): what an ant walks past between
- * the nest and the wood. Drawn only: the ants walk through and over them. Millimetres.
+ * the nest and the wood. The colony's ants walk through and
+ * over them; the player's ant climbs the hard ones (M9-07). Millimetres.
  */
 export const CLEARING_DETAIL = {
   seed: 0xc1ea,

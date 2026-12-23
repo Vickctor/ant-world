@@ -34,8 +34,6 @@ export interface AntModeViewModel {
   readonly danger: 'spider' | 'alarm' | null;
   /** The mouse is elsewhere: a click goes on. */
   readonly waiting: boolean;
-  /** The keys, told at the start of a ride. */
-  readonly keys: boolean;
   /** Why the last ride ended, for a while; not when the player left her. */
   readonly ended: Exclude<PlayerEnd, 'left' | 'away'> | null;
 }
@@ -44,7 +42,7 @@ const NOTHING: AntModeViewModel = {
   ...{ active: false, name: '', goal: 'nest', load: null, danger: null },
   ...{ offer: 'none', doing: 'none', dry: false, sniffing: false, trail: 'none' },
   ...{ foe: null, gripping: false, odds: null, helped: false, fought: 'none' },
-  ...{ waiting: false, keys: false, ended: null },
+  ...{ waiting: false, ended: null },
 };
 
 /** What the HUD says while the player is in an ant (M9-02): little, for the eye is hers. */
@@ -61,7 +59,7 @@ export class AntModePresenter extends Presenter<AntModeViewModel> {
   #laidAt = Number.NEGATIVE_INFINITY;
   readonly #stops: readonly Unsubscribe[];
 
-  /** `toldMs`: how long the keys and the end of a ride are told (real ms). */
+  /** `toldMs`: how long the end of a ride or a fight is told (real ms). */
   constructor(
     port: SimulationPort,
     controller: AntModeController,
@@ -107,7 +105,6 @@ export class AntModePresenter extends Presenter<AntModeViewModel> {
       ...this.#fight(player, now),
       danger: this.#danger(),
       waiting: this.#controller.waiting,
-      keys: now - this.#since < this.#toldMs,
       ended: null,
     };
   }

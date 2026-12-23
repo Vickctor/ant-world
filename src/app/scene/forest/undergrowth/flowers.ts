@@ -1,7 +1,7 @@
 import type { Rng } from '@domain/core/Rng';
 import type { SurfaceName } from '@view3d/gfx/realistic/surfaceTable';
 import type { Vec3 } from './meshMath';
-import type { PlantMesh } from './PlantMesh';
+import type { PlantDraw } from './PlantDraw';
 import { leafAt, lump, type Planted, stalk } from './shapes';
 
 const TURN = Math.PI * 2;
@@ -90,7 +90,7 @@ export function addFlowerClump({ mesh, ground, x, z, seed, rng }: Planted): Vec3
 
 /** Petals round a yellow eye, facing up and a little to one side. */
 function addBlossom(
-  mesh: PlantMesh,
+  mesh: PlantDraw,
   centre: Vec3,
   size: number,
   petals: SurfaceName,

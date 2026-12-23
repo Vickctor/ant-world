@@ -2,11 +2,12 @@ import type { Rng } from '@domain/core/Rng';
 import type { SurfaceName } from '@view3d/gfx/realistic/surfaceTable';
 import type { PropGround } from '../groundProps';
 import { lathe, sphere, type Vec3 } from './meshMath';
-import type { LeafCard, PlantMesh } from './PlantMesh';
+import type { PlantDraw } from './PlantDraw';
+import type { LeafCard } from './PlantMesh';
 
 /** Where a plant or a stone stands, and what draws its shape. */
 export interface Planted {
-  readonly mesh: PlantMesh;
+  readonly mesh: PlantDraw;
   readonly ground: PropGround;
   readonly x: number;
   readonly z: number;
@@ -23,7 +24,7 @@ const STONE_SUNK = 0.32;
 
 /** A leaf with the usual bend; `card` gives the rest. */
 export function leafAt(
-  mesh: PlantMesh,
+  mesh: PlantDraw,
   card: Partial<LeafCard> & Pick<LeafCard, 'foot' | 'yaw' | 'length' | 'width' | 'slot' | 'kind'>,
 ): void {
   mesh.leaf({ pitch: 0.4, droop: 0.35, fold: 0.3, column: 0, pieces: 2, ...card });
@@ -31,13 +32,14 @@ export function leafAt(
 
 /** A round stalk from `foot` to `top`, bowing out by `bow` in its middle. */
 export function stalk(
-  mesh: PlantMesh,
+  mesh: PlantDraw,
   foot: Vec3,
   top: Vec3,
   radius: number,
   slot: SurfaceName,
   bow: readonly [number, number] = [0, 0],
 ): void {
+  mesh.stem(foot[0], foot[1], foot[2], radius);
   const pieces = 4;
   const { points, triangles } = lathe(
     Array.from({ length: pieces + 1 }, (_, i) => [radius * (1 - (0.35 * i) / pieces), i / pieces]),
@@ -55,7 +57,7 @@ export function stalk(
 
 /** An ellipsoid of `radii` at `centre`, its surface moved in and out by up to `rough`. */
 export function lump(
-  mesh: PlantMesh,
+  mesh: PlantDraw,
   centre: Vec3,
   radii: Vec3,
   slot: SurfaceName,

@@ -13,7 +13,7 @@ import {
   addShoot,
   addTwig,
 } from './groundThings';
-import type { PlantMesh } from './PlantMesh';
+import type { PlantDraw } from './PlantDraw';
 import { addMoss, type Planted } from './shapes';
 
 /** Tries for a free place before a thing is left out. */
@@ -34,7 +34,7 @@ interface Place {
  * Draws the clearing's small things (M9-01d) into `mesh`: herbs, seedlings, twigs, bark, roots
  * and stones, the same in every game.
  */
-export function addClearingThings(mesh: PlantMesh, props: PropGround, ground: GardenGround): void {
+export function addClearingThings(mesh: PlantDraw, props: PropGround, ground: GardenGround): void {
   const { counts, seed, roots, gravel } = CLEARING_DETAIL;
   const rng = new SeededRng(seed);
   const planted = (x: number, z: number): Planted => {

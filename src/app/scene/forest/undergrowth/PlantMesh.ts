@@ -2,6 +2,7 @@ import { cellUv, placeUv, type SurfaceName } from '@view3d/gfx/realistic/surface
 import { BufferGeometry, Float32BufferAttribute, Uint32BufferAttribute } from '@view3d/gfx/three';
 import { SPROUT_KINDS, type SproutKind, sproutNumber } from '@view3d/scene/undergrowthYear';
 import { type Vec3, vertexNormals } from './meshMath';
+import type { PlantDraw } from './PlantDraw';
 
 /** The rows of the foliage atlas (tools/art/surfaces/foliage.py). */
 export const LEAF_KINDS = {
@@ -45,7 +46,7 @@ export interface LeafCard {
  * Collects the undergrowth's plants and stones into one geometry (MR-04) drawn with
  * `NatureMaterial`: smooth normals, and UVs into the palette's cells.
  */
-export class PlantMesh {
+export class PlantMesh implements PlantDraw {
   readonly #positions: number[] = [];
   readonly #normals: number[] = [];
   readonly #uvs: number[] = [];
@@ -97,6 +98,9 @@ export class PlantMesh {
       }
     }
   }
+
+  /** Stalks are drawn as surfaces; only the walking ant asks where they stand. */
+  stem(): void {}
 
   /** The geometry, or null when nothing was drawn. */
   build(): BufferGeometry | null {

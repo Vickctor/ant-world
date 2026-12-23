@@ -1,7 +1,7 @@
 import type { Rng } from '@domain/core/Rng';
 import type { SurfaceName } from '@view3d/gfx/realistic/surfaceTable';
 import { rod, type Vec3 } from './meshMath';
-import type { PlantMesh } from './PlantMesh';
+import type { PlantDraw } from './PlantDraw';
 import { leafAt, lump, type Planted, stalk } from './shapes';
 
 const TURN = Math.PI * 2;
@@ -93,7 +93,7 @@ export function addClover({ mesh, ground, x, z, seed, rng }: Planted): void {
 }
 
 /** A clover's round head: many narrow petals every way, the lower ones hanging. */
-function addCloverHead(mesh: PlantMesh, centre: Vec3, rng: Rng): void {
+function addCloverHead(mesh: PlantDraw, centre: Vec3, rng: Rng): void {
   for (let k = 0; k < CLOVER_PETALS; k++) {
     const share = (k + 0.5) / CLOVER_PETALS;
     leafAt(mesh, {
