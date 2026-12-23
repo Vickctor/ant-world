@@ -42,6 +42,11 @@ export interface GameOptions {
    * without it the real calendar, which the tests' still calendar keeps in June.
    */
   readonly year?: CalendarMode;
+  /**
+   * M10-09: a new game of the real calendar starts as the date says (the app asks for it);
+   * without it always with the summer colony.
+   */
+  readonly byDate?: boolean;
   /** Debug (M4-01): the date shifted to this day of the year at the start, new or saved game. */
   readonly date?: number;
   /** The save to continue, or null (the default) for a new game. */

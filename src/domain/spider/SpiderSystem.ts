@@ -74,6 +74,8 @@ export class SpiderSystem implements SimSystem {
       if (prey.kind !== 'spider') continue;
       prey.rushing = false;
       if (this.#parts.motion.gone(prey, now)) this.#tellLeft(context, prey);
+      // The founding queen is sealed in her chamber (M10-09).
+      else if (state.time.phase !== 'established') continue;
       else if (state.colony.workers === 0) this.#raid(context, prey);
       else if (away) this.#takeUnseen(context, prey);
       else this.#stalk(context, herd, prey);

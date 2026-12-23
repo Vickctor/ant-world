@@ -71,6 +71,7 @@ function newGame(launch: LaunchOptions, choice: NewGameChoice | null): GameOptio
     nest: launch.nest ?? 'fresh',
     // …in a garden year (M4-01), unless the player chose the real calendar.
     year: choice?.year ?? launch.year ?? 'garden',
+    byDate: true,
     ...(launch.date !== null && { date: launch.date }),
     ...(choice && {
       difficulty: choice.difficulty,

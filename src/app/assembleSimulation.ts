@@ -17,6 +17,7 @@ import { MORTALITY_BALANCE } from '@content/balance/mortality';
 import { NEEDS_BALANCE } from '@content/balance/needs';
 import { NOTES_BALANCE } from '@content/balance/notes';
 import { STAMP_BOOK } from '@content/balance/stamps';
+import { START_BALANCE } from '@content/balance/start';
 import { MOISTURE_BALANCE, WATER_BALANCE, WEATHER_BALANCE } from '@content/balance/weather';
 import { FOREST } from '@content/blueprints/forest';
 import { OBSERVATION_BOOK } from '@content/observations/observationBook';
@@ -67,6 +68,7 @@ import { CalendarDays } from '@domain/time/CalendarDays';
 import { DaySystem } from '@domain/time/DaySystem';
 import { DAY_COMMAND_HANDLERS } from '@domain/time/dayCommandHandlers';
 import { ALWAYS_SUMMER } from '@domain/time/Season';
+import { StartPhases } from '@domain/time/StartPhases';
 import { TIME_COMMAND_HANDLERS } from '@domain/time/timeCommandHandlers';
 import type { WebSystem } from '@domain/web/WebSystem';
 import type { WildSystem } from '@domain/wilds/WildSystem';
@@ -300,6 +302,7 @@ function gameSystems(
   // The gauges' levels (M2-07e) read what the step left, as the colony card does.
   const gauges = new GaugeSystem(gaugeReading(world), GAUGE_BALANCE);
   return [
+    new StartPhases(START_BALANCE.landingMs),
     ...weather,
     daylight,
     economy(world, inputs.rules),
@@ -323,8 +326,7 @@ function gameSystems(
     new AphidSystem(APHID_BALANCE, work.tending, inputs.prey.hunt),
     inputs.prey.system,
     sightSystem(world, work),
-    // The stamps last (M2-07): they see what the step has done.
-    new MilestoneSystem(STAMP_BOOK),
+    new MilestoneSystem(STAMP_BOOK), // Last (M2-07): it sees what the step has done.
     // The observations (M2-07b) and the missions (MS-22a) are dealt from what the step left.
     new ObservationSystem(inputs.dealer),
     inputs.missions.system,

@@ -1,19 +1,18 @@
 import { APHID_BALANCE } from '@content/balance/aphids';
 import { CHRONICLE_BALANCE } from '@content/balance/chronicle';
-import { COLONY_LIMITS, STARTING_BROOD, STARTING_COLONY } from '@content/balance/colony';
+import { COLONY_LIMITS, STARTING_COLONY } from '@content/balance/colony';
 import { DAY_BALANCE } from '@content/balance/day';
 import { DEFAULT_DIFFICULTY, DIFFICULTIES } from '@content/balance/difficulty';
 import { DIRECTIVES_BALANCE } from '@content/balance/directives';
 import { FOOD_BALANCE } from '@content/balance/food';
 import { LABOR_BALANCE } from '@content/balance/labor';
-import { NEEDS_BALANCE, STORE_ROOM } from '@content/balance/needs';
+import { NEEDS_BALANCE } from '@content/balance/needs';
 import { SEASON_BALANCE } from '@content/balance/seasons';
 import { SIGHT_BALANCE } from '@content/balance/sight';
 import { MOISTURE_BALANCE, WEATHER_BALANCE } from '@content/balance/weather';
 import { FOREST } from '@content/blueprints/forest';
 import { FRESH_SLICE, NEST_SLICE } from '@content/blueprints/nestSlice';
 import { MISSION_BALANCE } from '@content/missions/missionBook';
-import { ANT_NAMES_HU } from '@content/names/antNames';
 import { OBSERVATION_BALANCE } from '@content/observations/observationBook';
 import { SOIL_MATERIALS } from '@content/soil/soilMaterials';
 import { LASIUS_NIGER } from '@content/species/lasiusNiger';
@@ -23,13 +22,10 @@ import { Weather } from '@domain/climate/Weather';
 import { WeatherChain } from '@domain/climate/WeatherChain';
 import type { WinterQuarters } from '@domain/climate/WinterQuarters';
 import type { Colony } from '@domain/colony/Colony';
-import { NameGenerator } from '@domain/colony/NameGenerator';
 import { NeedsEvaluator } from '@domain/colony/NeedsEvaluator';
-import type { StoreRoom } from '@domain/colony/StoreRoom';
-import { startingColony, stockReserve } from '@domain/colony/startingColony';
+import { stockReserve } from '@domain/colony/startingColony';
 import { RngStreams } from '@domain/core/RngStreams';
 import { SeededRng } from '@domain/core/SeededRng';
-import { mg } from '@domain/core/units';
 import { DifficultyPolicy } from '@domain/difficulty/DifficultyPolicy';
 import { Guards, NO_GUARD } from '@domain/guard/Guards';
 import { Chronicle } from '@domain/journal/Chronicle';
@@ -55,6 +51,7 @@ import { type Calendar, FixedOffsetCalendar } from '@domain/time/Calendar';
 import { DayCycle } from '@domain/time/DayCycle';
 import { GameClock } from '@domain/time/GameClock';
 import { SeasonClock } from '@domain/time/SeasonClock';
+import type { StartKind } from '@domain/time/startKind';
 import { TimeController } from '@domain/time/TimeController';
 import { Trails } from '@domain/trail/Trails';
 import { WebWatch } from '@domain/web/WebWatch';
@@ -67,10 +64,11 @@ import { MarkRegistry } from '@domain/world/MarkRegistry';
 import { NestZones } from '@domain/world/NestZones';
 import { SurfaceFood } from '@domain/world/SurfaceFood';
 import { SurfaceRaise } from '@domain/world/SurfaceRaise';
-import { broodZone, nestZones, type Zone } from '@domain/world/Zone';
+import { nestZones, type Zone } from '@domain/world/Zone';
 import { ashoreSave } from './ashoreSave';
 import type { GameOptions, ResumedGame } from './gameOptions';
 import { nestWarmth } from './nestWarmth';
+import { newColony, startOf } from './newColony';
 import { type ChamberRooms, chamberRooms, followMoisture } from './zoneFollowers';
 
 /**
@@ -142,10 +140,10 @@ export function restoreWorld(options: GameOptions, setting: WorldSetting = {}): 
   const blueprint = startBlueprint(loaded.config.nest);
   const nestZoneList = loaded.zones ?? new NestZones(nestZones(blueprint), []);
   const zones = nestZoneList.list;
-  // A game saved before M1-01 has no nest yet, before M1-02 no colony: it gets the starting
-  // ones (ADR-0019, ADR-0020).
+  // A game saved before M1-01 has no nest, before M1-02 no colony (ADR-0019, ADR-0020).
   const nest = loaded.nest ?? buildNestGrid(blueprint, materials);
-  const { rooms, colony } = colonyAndRooms(loaded, zones, species, options);
+  const start = { ...options, kind: startOf(loaded, options, season, setting.nowMs ?? 0) };
+  const { rooms, colony } = colonyAndRooms(loaded, zones, species, start);
   // …and before M1-04 no stores: the colony gets the starting reserve (ADR-0022).
   if (resume?.game.world.colony?.stores === null) {
     stockReserve(colony, species, STARTING_COLONY.reserveBioDays);
@@ -195,12 +193,14 @@ function colonyAndRooms(
   loaded: SimState,
   zones: readonly Zone[],
   species: SpeciesProfile,
-  options: GameOptions,
+  options: GameOptions & { readonly kind?: StartKind | null },
 ) {
   let built: Colony | null = null;
   const rooms = chamberRooms(zones, () => roomFactor(built?.projects));
   const colony = loaded.colony ?? newColony(loaded, zones, species, options, rooms.store);
   built = colony;
+  // A founding begins with the queen's landing (M10-09).
+  if (options.kind === 'founding') loaded.time.setPhase('landing');
   return { rooms, colony };
 }
 
@@ -360,40 +360,4 @@ function newGameState(options: GameOptions, nowMs: number): SimState {
     observations: null,
     missions: null,
   };
-}
-
-/** The starting colony (M1-02): its queen in the brood chamber, named from the game's streams. */
-function newColony(
-  state: SimState,
-  zones: readonly Zone[],
-  species: SpeciesProfile,
-  options: GameOptions,
-  store: StoreRoom,
-): Colony {
-  const brood = broodZone(zones);
-  if (!brood) throw new Error('The starting nest has no brood chamber');
-  const fresh = state.config.nest === 'fresh';
-  const colony = startingColony(
-    {
-      ...STARTING_COLONY,
-      workers: options.workers ?? (fresh ? STARTING_COLONY.freshWorkers : STARTING_COLONY.workers),
-      // A summer nest's young (M2-09); a debug crowd (`&ants=`, M1-11) starts without them,
-      // as the measurements and the tests of the young expect.
-      brood: options.workers === undefined ? STARTING_BROOD : [],
-    },
-    brood.id,
-    state.clock.bioMs,
-    new NameGenerator(ANT_NAMES_HU, state.rng.stream('names')),
-    state.rng.stream('colony'),
-    species,
-  );
-  // A debug crowd's reserve would not fit in the starting store chamber (M3-02c).
-  for (const food of ['sugar', 'protein'] as const) {
-    const over = colony.stores.amount(food) - store.capacity(food) * STORE_ROOM.startShare;
-    if (over > 0) colony.stores.withdraw(food, mg(over));
-  }
-  // The queen's name from the new-game dialog (M2-03).
-  const queenName = options.queenName?.trim();
-  if (queenName) colony.queen?.rename(queenName);
-  return colony;
 }
