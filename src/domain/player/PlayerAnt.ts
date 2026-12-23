@@ -13,6 +13,9 @@ export type PlayerDeed = 'none' | 'bite' | 'drink' | 'milk' | 'store';
 /** The scent she lays on her way home (M9-05): `full`: the colony has no room for one more. */
 export type PlayerScent = 'none' | 'ready' | 'laying' | 'full';
 
+/** How her last fight went (M9-06). */
+export type PlayerFought = 'none' | 'killed' | 'escaped' | 'drivenOff';
+
 /** Floats of a frame: position (mm), up, and north, the direction `yaw` turns from. */
 export const PLAYER_FRAME_FLOATS = 9;
 const UP = 3;
@@ -46,6 +49,12 @@ export class PlayerAnt {
   dry = false;
   /** The key was pressed since her last look round. */
   asked = false;
+  /** The insect before her or in her grip (its id; −1: none), and whether she holds it. */
+  foe = -1;
+  gripping = false;
+  /** What the ants of the squads with her count for against it. */
+  allied = 0;
+  fought: PlayerFought = 'none';
   /** Her own trail, the key for it, and where she has laid it (x, z, … mm; `PlayerTrail`). */
   trail: PlayerScent = 'none';
   trailAsked = false;
@@ -97,6 +106,9 @@ export class PlayerAnt {
     this.walking = false;
     this.offer = 'none';
     this.asked = false;
+    this.foe = -1;
+    this.gripping = false;
+    this.fought = 'none';
     this.trail = 'none';
     this.trailAsked = false;
     this.dripped = [];

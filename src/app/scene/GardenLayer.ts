@@ -135,8 +135,7 @@ export class GardenLayer {
   readonly #picker: GroundPicker;
   readonly #horizon: ForestHorizon;
   #grass: GrassField | null;
-  /** The camera is at an ant's eye (M9-01b): the wood all round, and no veil. */
-  atEye = false;
+  #atEye = false;
   /** The forest round the clearing (M7-02, ADR-0088), and the 20 m one (M7-02c3). */
   readonly #forest: ForestLayer;
   readonly #ground: GardenGround;
@@ -206,6 +205,21 @@ export class GardenLayer {
       forest.parting,
     );
     this.#assemble(ants);
+  }
+
+  get atEye(): boolean {
+    return this.#atEye;
+  }
+
+  /**
+   * The camera is at an ant's eye (M9-01b): the wood all round, and no veil. The player's signs
+   * from above are not there for her, and the trails lie on the ground (M9-05).
+   */
+  set atEye(atEye: boolean) {
+    if (this.#atEye === atEye) return;
+    this.#atEye = atEye;
+    this.#trails.atFeet = atEye;
+    for (const signs of [this.#marks, this.#flags, this.#posts]) signs.object.visible = !atEye;
   }
 
   /** Where the grass gives way (M7-05). */
@@ -324,11 +338,6 @@ export class GardenLayer {
   aimMark(kind: ShownKind | null, x = 0, z = 0, radiusMm = 0): void {
     if (kind) this.#marks.aim(kind, x, z, radiusMm);
     else this.#marks.aim(null);
-  }
-
-  /** The eye is an ant's: the trails lie on the ground before her (M9-05). */
-  trailsAtFeet(atFeet: boolean): void {
-    this.#trails.atFeet = atFeet;
   }
 
   /** The pheromone trail being drawn (MS-06), `laid` of it there already; null hides it. */

@@ -1,6 +1,7 @@
 import type { AntModeController } from '@application/controllers/AntModeController';
 import type { AntModeViewModel } from '@application/presenters/AntModePresenter';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
+import type { HuntOdds } from '@domain/hunt/HuntBalance';
 import { type ReactNode, useEffect, useRef } from 'react';
 import { useViewModel } from '../hooks/useViewModel';
 import { formatInteger } from '../i18n/format';
@@ -37,6 +38,7 @@ export function AntModeHud({ presenter, controller }: AntModeProps) {
       {mode.waiting && <p className={styles.waiting}>{t('antMode.waiting')}</p>}
       <div className={styles.low}>
         {mode.sniffing && <Smells />}
+        <Fight controller={controller} mode={mode} />
         <Deed controller={controller} mode={mode} />
         <Scent trail={mode.trail} />
         {mode.load && <p className={styles.line}>{t(`antCard.carrying.${mode.load}`)}</p>}
@@ -86,7 +88,7 @@ function Deed(props: { readonly controller: AntModeController; readonly mode: An
     return (
       <div className={styles.deed} data-testid="ant-mode-doing">
         <p>{t(dry && doing === 'milk' ? 'antMode.dry' : `antMode.doing.${doing}`)}</p>
-        <Progress controller={controller} />
+        <Progress share={() => controller.player?.done ?? 0} />
       </div>
     );
   }
@@ -96,6 +98,39 @@ function Deed(props: { readonly controller: AntModeController; readonly mode: An
       <Key name="E">{t(`antMode.offer.${offer}`)}</Key>
     </p>
   );
+}
+
+/** The insect before her and the chances, the fight itself, and how it went. */
+function Fight(props: { readonly controller: AntModeController; readonly mode: AntModeViewModel }) {
+  const { controller, mode } = props;
+  const { foe, gripping, odds, helped, fought } = mode;
+  if (!foe || !odds) {
+    if (fought === 'none') return null;
+    return (
+      <p className={styles.line} role="status" data-testid="ant-mode-fought">
+        {t(`antMode.fought.${fought}`)}
+      </p>
+    );
+  }
+  return (
+    <div className={styles.deed} data-testid="ant-mode-foe" data-gripping={gripping}>
+      <p>
+        {t(`prey.name.${foe}`)} · {t(oddsKey(foe, odds))}
+      </p>
+      {gripping && <Progress share={() => 1 - (controller.player?.foe?.vigour ?? 1)} />}
+      <p>
+        <Key name="E">{t(gripping ? 'antMode.fight.letGo' : 'antMode.fight.seize')}</Key>
+      </p>
+      {helped && <p>{t('antMode.fight.helped')}</p>}
+    </div>
+  );
+}
+
+/** The spider is driven off rather than killed. */
+function oddsKey(foe: NonNullable<AntModeViewModel['foe']>, odds: HuntOdds) {
+  if (foe === 'spider' && odds === 'good') return 'prey.odds.spiderGood';
+  if (foe === 'spider' && odds === 'sure') return 'prey.odds.spiderSure';
+  return `prey.odds.${odds}` as const;
 }
 
 /** Her trail home: the R key for it, or how it goes. */
@@ -110,17 +145,20 @@ function Scent({ trail }: { readonly trail: AntModeViewModel['trail'] }) {
   );
 }
 
-function Progress({ controller }: { readonly controller: AntModeController }) {
+/** Follows `share` (0 … 1) by itself, not through React. */
+function Progress({ share }: { readonly share: () => number }) {
   const bar = useRef<HTMLSpanElement>(null);
+  const now = useRef(share);
+  now.current = share;
   useEffect(() => {
     let frame = 0;
     const follow = () => {
       frame = requestAnimationFrame(follow);
-      if (bar.current) bar.current.style.scale = `${controller.player?.done ?? 0} 1`;
+      if (bar.current) bar.current.style.scale = `${now.current()} 1`;
     };
     follow();
     return () => cancelAnimationFrame(frame);
-  }, [controller]);
+  }, []);
   return (
     <span className={styles.track} aria-hidden="true">
       <span ref={bar} className={styles.bar} />

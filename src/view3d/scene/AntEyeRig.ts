@@ -32,7 +32,9 @@ const PER_WHEEL_STEP = 1.08;
 /** The wheel must turn this much (notches) to leave the eye, or to return to it. */
 const LEAVE_STEPS = 0.5;
 /** How fast the camera follows the wheel, her place, and the turn of the ground (1/s). */
-const FOLLOW_PER_S = { wheel: 9, place: 30, up: 9 } as const;
+const FOLLOW_PER_S = { wheel: 9, place: 30, up: 9, tug: 6 } as const;
+/** How far a struggling insect jerks her head (mm). */
+const TUG_MM = 0.16;
 /** Farther than this in a frame (mm) she was put there. */
 const JUMP_MM = 12;
 /** Nearer than this to its goal (mm) it is there. */
@@ -101,6 +103,10 @@ export class AntEyeRig implements CameraRig {
   /** How far the wheel is turned out (notches); 0: at the eye. */
   #wheel = 0;
   #behindMm = 0;
+  /** What she holds in her jaws struggles (M9-06). */
+  tugged = false;
+  #tug = 0;
+  #tugS = 0;
   readonly #lookAngles = { yaw: 0, pitch: 0 };
   /** Set by `apply`. */
   readonly body: AntEyeBodyPose = { at: new Vector3(), turn: new Quaternion() };
@@ -208,6 +214,8 @@ export class AntEyeRig implements CameraRig {
 
   /** Moves the camera towards where the wheel wants it. */
   advance(dt: number): void {
+    this.#tugS += dt;
+    this.#tug += ((this.tugged ? 1 : 0) - this.#tug) * ease(FOLLOW_PER_S.tug, dt);
     const out = this.#wheel - LEAVE_STEPS;
     const goal = out < 0 ? 0 : ANT_EYE.behindMm.first * PER_WHEEL_STEP ** out;
     this.#behindMm += (goal - this.#behindMm) * ease(FOLLOW_PER_S.wheel, dt);
@@ -230,6 +238,7 @@ export class AntEyeRig implements CameraRig {
     const outside = smooth(Math.min(1, this.behindMm / OUTSIDE_MM));
     const up = this.#aimLook(outside);
     const at = this.#eyeAt(camera.position, outside).addScaledVector(this.#look, -this.behindMm);
+    this.#shake(at);
     if (this.#overGround) at.y = Math.max(at.y, this.#groundAt(at.x, at.z) + CLEAR_MM);
     const look = this.#look;
     this.#m.makeBasis(this.#right, up, look.negate());
@@ -237,6 +246,15 @@ export class AntEyeRig implements CameraRig {
     this.#setLens(camera, outside);
     camera.updateMatrixWorld();
     this.#aim(at, look.negate());
+  }
+
+  /** Pulled about by what she holds: short jerks with rests between, never the same twice. */
+  #shake(at: Vector3): void {
+    if (this.#tug < 0.01) return;
+    const t = this.#tugS;
+    const mm = this.#tug * TUG_MM * Math.max(0, 0.35 + Math.sin(t * 2.3) * Math.sin(t * 3.7));
+    at.addScaledVector(this.#right, Math.sin(t * 23) * mm);
+    at.addScaledVector(this.#up, Math.sin(t * 17.3) * mm * 0.5);
   }
 
   /** Where the camera looks, `outside` her by so much, into `#look`; returns its up. */

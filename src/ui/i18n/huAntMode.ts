@@ -19,6 +19,16 @@ export const HU_ANT_MODE = {
     store: 'Átadod a terhed…',
   },
   dry: 'Még nincs mézharmat, dobolj tovább…',
+  fight: {
+    seize: 'belekapaszkodsz',
+    letGo: 'elengeded',
+    helped: 'A közeli osztagod veled támad',
+  },
+  fought: {
+    killed: 'Elejtettétek! Vigyetek haza a húsából',
+    escaped: 'Kiszabadult és elmenekült',
+    drivenOff: 'Elűztétek!',
+  },
   scent: {
     ready: 'szagnyomot húzol hazáig',
     laying: 'Szagnyomot húzol, menj haza a bejáratig',

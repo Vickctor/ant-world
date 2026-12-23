@@ -119,7 +119,9 @@ export class HuntSystem implements SimSystem {
     if (!squad.attacking) {
       squad.waitedMs += context.dtSim;
       const { nearShare, mostWaitMs } = this.#balance;
-      if (near < squad.size * nearShare && squad.waitedMs < mostWaitMs) return;
+      // The player's ant has hold of it already (M9-06): nobody waits then.
+      const begun = labor.player.gripping && labor.player.foe === prey.id;
+      if (!begun && near < squad.size * nearShare && squad.waitedMs < mostWaitMs) return;
       squad.attacking = true;
       // A guard post's fight is told when it is over (MS-10).
       if (!isWatch(squad)) {

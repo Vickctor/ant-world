@@ -1085,7 +1085,7 @@ Egy hangyát magad irányítasz a szeméből, az erdőben és a fészekben. Az M
 - [x] **M9-05 Szagnyom** · `m9-05-ant-trail`
   - Teherrel hazafelé nyomot húzhatsz; az utad a kolónia feromonútja lesz (MS-06), és a társaid követik. Ha mindhárom út foglalt, a játék ezt jelzi, meglévőt nem ír felül.
   - Kipróbálás: nyomot húzol egy távoli élelemtől, és nemsokára egy sor hangya jár rajta.
-- [ ] **M9-06 Harc és vadászat** · `m9-06-ant-fight`
+- [x] **M9-06 Harc és vadászat** · `m9-06-ant-fight`
   - E: harapás és kapaszkodás a zsákmányon vagy a pókon; a közeli osztagod veled támad, az esélyek a meglévő harcszabályokból jönnek.
   - A mérföldkő végén teljes tesztkör: `pnpm check`, e2e, `pnpm calibrate`, `pnpm test:perf`.
   - Kipróbálás: egy osztaggal együtt elejtesz egy bogarat, hangyaként.

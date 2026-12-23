@@ -28,6 +28,11 @@ export const PLAYER_BALANCE = {
     reachMm: 7,
   },
   /**
+   * Fighting (M9-06): the odds are the hunt's (HUNT_BALANCE). She gets hold of an insect from so
+   * far to its body, and the squads that wait this near set on it with her (the game's own).
+   */
+  fight: { seizeMm: 4.5, callMm: 100 },
+  /**
    * Her own trail (M9-05) may be longer than a drawn one (DIRECTIVES_BALANCE.trails): she walked
    * it, round whatever stood in her way. From the corner of the middle forest it is 1.4 m.
    */

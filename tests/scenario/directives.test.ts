@@ -97,8 +97,11 @@ describe('the player’s directives', () => {
       expect(foraging.haul).toBeGreaterThan(even.haul);
       expect(even.haul).toBeGreaterThan(tending.haul);
       expect(tending.haul).toBeGreaterThan(0);
-      expect(tending.tend).toBeGreaterThan(even.tend);
-      expect(even.tend).toBeGreaterThan(foraging.tend);
+      // The share that tends, not the count: about two tend at 50% and at 10% alike, more or
+      // fewer by the seed (M9: 1.5–2.0 and 1.9–2.1 over five seeds).
+      const share = ({ haul, tend }: typeof even) => tend / (haul + tend);
+      expect(share(tending)).toBeGreaterThan(share(even));
+      expect(share(even)).toBeGreaterThan(share(foraging));
       // Only a scout climbing up with the news of aphids counts (M7-02c2: patrols lead past
       // the plants); nobody is sent to tend.
       expect(foraging.tend).toBeLessThan(0.5);

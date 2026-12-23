@@ -55,6 +55,12 @@ A debug panel „Hangyaszem” csoportja a valódi játékba teszi a kamerát, �
 - **Jó:** a járat, a kamra, a tisztás, éjjel és esőben is.
 - **Nem elég jó:** a fűszálak töve fekete és egyenesre vágott, a nagy levelek árnyéka szemcsés, a talaj 1–2 cm-en belül elmosódik, a szelet elejét záró fal most egyszínű barna, a felderítetlen részek fátyla pedig hangyamagasságból kifakítja a képet. A fal az M9-03 dolga, a többié az új M9-01b.
 
+## A tevékenységek megvalósítása (M9-04 – M9-06)
+
+- **Élelem:** a játékos gyorsabban dolgozik, mint a többi hangya (falat 2,5 s, begy 6 s), hogy ne kelljen várnia; a hozott mennyiség ugyanannyi. A lelőhelyet a kolónia akkor tudja meg, amikor a terhet lerakta a raktárban.
+- **Szagnyom:** az R gomb kezdi, a bejárat zárja le. Legfeljebb 1,8 m hosszú, és csak a középső 2 m-en működik, ahol a feromonutak is. Foglalt helyeknél nem ír felül semmit.
+- **Harc:** az E a hangyát a rovart fogók közé teszi, onnan a `HuntSystem` ugyanúgy dönt róla, mint az osztagokról. A 10 cm-en belül várakozó osztag azonnal vele támad. Egyedül egy futóbogár ellen nagy eséllyel elpusztul: ez a tét.
+
 ## Következmények
 
 - A nagy események (M5-03) hat lépéssel később jönnek. Bármelyik lépés után meg lehet állni, mindegyik magában is játszható.

@@ -103,7 +103,9 @@ export class AntRide {
     const { controller, blend } = this.#sources;
     const { rig } = this.#eye;
     const inNest = info.region === REGION_NEST;
-    this.#eye.busy = CLIPS[info.doing] ?? null;
+    const held = info.foe?.held ?? false;
+    this.#eye.busy = held ? ANT_CLIP_FEED : (CLIPS[info.doing] ?? null);
+    rig.tugged = held && !this.#sources.calm();
     const view = inNest ? 'slice' : 'garden';
     this.#eye.enter(view, this.#antId ?? -1);
     if (!inNest) this.#eye.standOn(info.now[0] ?? 0, info.now[2] ?? 0);

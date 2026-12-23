@@ -71,9 +71,10 @@ export class AntModeController {
     return this.#port.query(SMELLS_QUERY);
   }
 
-  /** Does what she can where she stands: takes food, milks, puts it away. */
+  /** Does what she can where she stands: takes food, milks, puts it away, fights. */
   act(): void {
-    if (this.player?.offer !== 'none') this.#port.send({ type: 'AntAct' });
+    const { offer = 'none', foe = null } = this.player ?? {};
+    if (offer !== 'none' || foe) this.#port.send({ type: 'AntAct' });
   }
 
   /** Begins to lay a trail home where she can (M9-05), or gives it up. */

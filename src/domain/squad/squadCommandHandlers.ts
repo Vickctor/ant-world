@@ -84,6 +84,15 @@ export function squadCommandHandlers(
   };
 }
 
+/** Sends `squad` after insect `preyId` at once; nothing when it is gone. */
+export function sendAfter(state: SimState, squad: Squad, preyId: number, radiusMm: number): void {
+  const spot = preySpot(state, preyId);
+  if (!spot) return;
+  const awake = state.day?.nightRest ?? false;
+  state.squads?.send(squad.slot, { ...spot, radiusMm, item: null, awake });
+  turnRound(state, squad);
+}
+
 function orderOf(
   state: SimState,
   target: Target,

@@ -21,6 +21,7 @@ import { type FoodItem, type FoodLoad, isMaterialKind } from '../world/FoodItem'
 import { REGION_NEST, REGION_PLANT } from '../world/Region';
 import { keepsStores, type Zone, zoneAt } from '../world/Zone';
 import type { PlayerAnt, PlayerDeed } from './PlayerAnt';
+import { facesFoe } from './PlayerFight';
 
 /** The numbers of the player's work (content/balance/player.ts): quicker than the others'. */
 export interface PlayerWorkBalance {
@@ -139,6 +140,7 @@ export class PlayerWork implements SimSystem {
     const region = labor.moves.region[i] ?? 0;
     const loaded = labor.agents.carriedMg(i) > 0;
     offer.deed = 'none';
+    if (facesFoe(player)) return offer;
     if (region === REGION_NEST) {
       if (loaded && this.#inStore(player.now)) offer.deed = 'store';
     } else if (this.#parts.plants[region - REGION_PLANT]) {
