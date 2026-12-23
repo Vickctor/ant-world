@@ -87,6 +87,7 @@ A hangyák önállóak: maguk választanak munkát a kor szerinti munkamegosztá
 | Bejárat lezárása | A dolgozók földdel eltömik a bejáratot (télen, nagy esőben) | MVP |
 | Adagolás | Mennyit fogyasszon a kolónia a tartalékból (főleg télen) | MVP |
 | Döntési jegyzet | A napló egy alkalomnál (eső közeleg, sok lárva és kevés fehérje, sok hulladék) két-három lehetőséget kínál; a választás ideiglenesen eltolja a munkamegosztást, kiküldi a pihenőket vagy bent tartja a hangyákat; válasz nélkül lejár | MVP (M2-06b) |
+| Kolóniaszabályok | „Ha ez történik, akkor…”: például kevés fehérjénél 5 hangyával több gyűjt, póknál mindenki haza; távollétben is érvényes. A hangyakártya és a munkamegosztás megmondja, mit miért tesz a kolónia ([ADR-0121](adr/0121-kolonia-szabalyok-okok-nyomok-es-orokolt-jelleg.md)) | MVP (M10-11, M10-12) |
 | Fejlesztések | A Többletből indított, valósághű fejlesztések, amiket a hangyák idővel megvalósítanak ([ADR-0049](adr/0049-tobblet-es-fejlesztesek.md)). Az M5-04 óta fa: 27 fejlesztés öt ágban (dolgozók, fiókák, levéltetvek, fészek, felszín), 1–3 szinttel; az ár fejlesztési pont (1 / 2 / 4) és szintenként kétszeres többlet és munka ([ADR-0094](adr/0094-fejlesztesi-fa.md)) | MVP |
 
 A stratégiai parancsok ([ADR-0060](adr/0060-strategiai-irany-a-kert-mint-ellenfel.md), MS mérföldkő):
@@ -332,6 +333,8 @@ A fajok színben, arányokban és adatokban térnek el, és mindegyik kap egy sa
   - további kertrészek;
   - kinézet: dekorációk, színváltozatok, napló-témák;
   - új fajok;
+  - nyomok az erdőben ([ADR-0121](adr/0121-kolonia-szabalyok-okok-nyomok-es-orokolt-jelleg.md)): elhagyott magból növény kel, a sokat használt út kitaposódik, a túlvadászott részen egy ideig kevesebb a rovar;
+  - örökölt jelleg az utódlásnál: minden új kolónia kicsit más, előnnyel és árral, tehát nem erősebb ([ADR-0121](adr/0121-kolonia-szabalyok-okok-nyomok-es-orokolt-jelleg.md));
   - utódlás: egy leánykirálynővel új kolónia indul; az örökség tudást és kinézetet visz át (naplólapok, bélyegek, kinézetek, kertrészek, fajok), erőt nem. Valósághű módban a királynő elvesztése után egy már repült kolóniánál a lezáró oldal ezt kínálja fel ([ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md)).
 
 ## Megjelenés és felület
