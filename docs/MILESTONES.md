@@ -1063,7 +1063,7 @@ Egy hangyát magad irányítasz a szeméből, az erdőben és a fészekben. Az M
   - Az élethűbb pálya négy lépése közül az első ([ADR-0125](adr/0125-elethubb-palya.md)). Ugyanannyi fű, de csomókba rendezve, köztük összefüggő talajsávokkal; hajlottabb, erezett, a talajba növő szálak világosabb tővel.
   - Meleg barna talaj, közelről is éles szemcsével; finomabb levélárnyék; hangyaszemből lombos erdő a háttérben, és a felderítetlen részek fátyla nem fakítja a közeli képet. Modellváltozás nincs.
   - Kipróbálás: a debug panel „Tisztás”, „Fű” és „Szár” helyszínén, és felülnézetből is látod a hangyákat a csomók között.
-- [ ] **M9-01c Valódi domborzat** · `m9-01c-relief`
+- [x] **M9-01c Valódi domborzat** · `m9-01c-relief`
   - 1–3 cm-es dombok, mélyedés és vízmosás földfallal a tisztáson; a hangyák rajta járnak. A bejárat, a kupac és a fészekszelet sávja nem mozdul. Régi mentéses teszt, `pnpm calibrate`.
   - Kipróbálás: betöltöd a mostani kolóniádat, és a hangyák átkelnek a vízmosáson.
 - [ ] **M9-01d Növények, gyökerek, kövek** · `m9-01d-ground-things`

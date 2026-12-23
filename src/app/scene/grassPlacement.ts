@@ -15,6 +15,7 @@ export interface GrassTufts {
 const MM2_PER_DM2 = 10_000;
 /** A tuft drawn in to its clump stands on at most this much of the mound. */
 const MOST_MOUND = 0.3;
+const MOST_GULLY = 0.15;
 
 /**
  * How much of the lawn's grass grows at (x, z): all of it on the patch, thinning out beyond
@@ -41,10 +42,15 @@ function intoClump(
   const { x, z } = spot;
   gatherTuft(x, z, spot);
   const inside = Math.max(Math.abs(spot.x), Math.abs(spot.z)) <= extentMm;
-  const bare = ground.lawn(spot.x, spot.z) <= 0 || ground.mound(spot.x, spot.z) > MOST_MOUND;
+  const bare = ground.lawn(spot.x, spot.z) <= 0 || isDug(ground, spot.x, spot.z);
   if (inside && !bare && !isTaken(exclusions, spot.x, spot.z)) return;
   spot.x = x;
   spot.z = z;
+}
+
+/** On the mound or in a gully. */
+function isDug(ground: GardenGround, x: number, z: number): boolean {
+  return ground.mound(x, z) > MOST_MOUND || ground.gully(x, z) > MOST_GULLY;
 }
 
 function isTaken(exclusions: readonly GroundObstacle[], x: number, z: number): boolean {
@@ -74,7 +80,8 @@ export function placeGrassTufts(
     const z = (rng.float() * 2 - 1) * extentMm;
     const chance = rng.float();
     const lawn = ground.lawn(x, z);
-    const probability = lawn * (1 - ground.mound(x, z)) * edgeFade(ground, x, z, extentMm);
+    const probability =
+      lawn * (1 - ground.mound(x, z)) * (1 - ground.gully(x, z)) * edgeFade(ground, x, z, extentMm);
     if (chance >= probability || isTaken(exclusions, x, z)) continue;
     spot.x = x;
     spot.z = z;

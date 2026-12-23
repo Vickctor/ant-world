@@ -1,6 +1,7 @@
 import { BIG_FOREST } from './bigForest';
 import { FOREST_AREA_MAP } from './forestAreas';
 import { GARDEN_PATCH } from './gardenPatch';
+import { LANDFORMS } from './landforms';
 
 /**
  * The colony's world from M7-02 (ADR-0088): a 2 × 2 m mixed forest with the old garden patch,
@@ -10,6 +11,7 @@ import { GARDEN_PATCH } from './gardenPatch';
 export const FOREST = {
   ...GARDEN_PATCH,
   sizeMm: 2_000,
+  landforms: LANDFORMS,
   forest: {
     patchMm: GARDEN_PATCH.sizeMm,
     clearing: {

@@ -6,6 +6,7 @@ import type {
   SaplingSpecies,
   TrunkSpecies,
 } from './forestSpecies';
+import type { LandformsBlueprint } from './Landforms';
 
 /**
  * The fruiting plants in the clearing's sun, placed by hand near the nest (M5-02f, ADR-0093):
@@ -110,6 +111,8 @@ export interface GardenBlueprint {
   readonly plants: readonly GardenPlant[];
   /** Seeds the scattered grass, so the lawn grows the same in every game. */
   readonly grassSeed: number;
+  /** Hills, hollows and gullies (M9-01c, ADR-0125); none: the rolling relief alone. */
+  readonly landforms?: LandformsBlueprint;
   /** The forest round the old patch (M7-02, ADR-0088); none: the patch alone. */
   readonly forest?: ForestBlueprint;
   /** The 20 m forest round the 2 m one (M7-02c, ADR-0095); none: the ground ends at its edge. */
