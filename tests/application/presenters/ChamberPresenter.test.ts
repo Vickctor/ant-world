@@ -1,5 +1,6 @@
 import type { ChamberInfo, ChambersInfo } from '@application/chamberInfo';
 import { ChamberController } from '@application/controllers/ChamberController';
+import type { DigMarkInfo } from '@application/diggingInfo';
 import { ChamberPresenter } from '@application/presenters/ChamberPresenter';
 import type { SimulationPort } from '@application/SimulationPort';
 import { describe, expect, it } from 'vitest';
@@ -64,5 +65,53 @@ describe('the chamber card', () => {
     food.sugar.mg = 62;
     presenter.refresh();
     expect(presenter.getSnapshot().card?.food?.sugarMg).toBe(62);
+  });
+});
+
+describe('the card of a marked chamber', () => {
+  const mark = (id: number, x0: number, changes: Partial<DigMarkInfo> = {}): DigMarkInfo => ({
+    ...{ id, x0, x1: x0 + 20, y0: 10, y1: 18, purpose: 'brood', upgrade: null },
+    ...{ leftVoxels: 100, totalVoxels: 100 },
+    ...changes,
+  });
+
+  function marked() {
+    const sent: unknown[] = [];
+    const marks = [mark(3, 0, { leftVoxels: 58 }), mark(4, 40, { purpose: 'store' })];
+    const port = {
+      query: ({ type }: { type: string }) => {
+        if (type === 'Digging') return { marks };
+        return type === 'Directives' ? { shares: { dig: 2 } } : { chambers: [], treasury: null };
+      },
+      send: (command: unknown) => sent.push(command),
+    } as unknown as SimulationPort;
+    const controller = new ChamberController(port);
+    return { marks, sent, controller, presenter: new ChamberPresenter(port, controller) };
+  }
+
+  it('tells what it will be, how far it is and its turn', () => {
+    const { controller, presenter } = marked();
+    controller.openAt(10, 14);
+    expect(presenter.getSnapshot()).toMatchObject({
+      card: null,
+      mark: { purpose: 'brood', percentDug: 42, order: 1, marks: 2, idle: false },
+    });
+    controller.openAt(50, 14);
+    expect(presenter.getSnapshot().mark).toMatchObject({ purpose: 'store', order: 2 });
+    // The corner of its rectangle is outside the ellipse.
+    controller.openAt(40, 10);
+    expect(presenter.getSnapshot().mark).toBeNull();
+  });
+
+  it('takes the mark away, and closes when it is dug out', () => {
+    const { marks, sent, controller, presenter } = marked();
+    controller.openAt(50, 14);
+    controller.removeMark();
+    expect(sent).toEqual([{ type: 'ClearDigMark', markId: 4 }]);
+    expect(presenter.getSnapshot().mark).toBeNull();
+    controller.openAt(10, 14);
+    marks.shift();
+    presenter.refresh();
+    expect(presenter.getSnapshot().mark).toBeNull();
   });
 });

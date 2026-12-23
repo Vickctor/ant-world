@@ -104,3 +104,25 @@
   outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
+
+/* Takes a dig mark away: a small red ×. */
+.remove {
+  margin-top: var(--space-2);
+  padding: 0;
+  font: inherit;
+  font-size: var(--text-sm);
+  color: var(--danger);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.cross {
+  font-size: var(--text-lg);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.remove:hover {
+  color: var(--danger-hot);
+}

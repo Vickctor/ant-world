@@ -69,6 +69,16 @@ export type DomainEvent =
       readonly lost: number;
     }
   /**
+   * The ants had hold of an insect, and it was killed or got away: told once for each fight,
+   * whoever fought it (squads, guards, the player's ant), `lost` of theirs in all.
+   */
+  | {
+      readonly type: 'InsectFought';
+      readonly prey: PreyKind;
+      readonly outcome: HuntOutcome;
+      readonly lost: number;
+    }
+  /**
    * Guard post `slot` (0: the entrance's) saw the spider near and sends word home: its `guards`
    * are too few to drive it off (MS-10).
    */

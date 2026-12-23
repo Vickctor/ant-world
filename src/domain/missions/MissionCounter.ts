@@ -3,6 +3,7 @@ import type { SimState } from '../sim/SimState';
 import type { MissionTask } from './Mission';
 import type { MissionDealer } from './MissionDealer';
 import type { MissionLog } from './MissionLog';
+import { keptFromSpider } from './onGuard';
 import { pointsFor } from './pointAwards';
 
 const NOWHERE: EventSink = { emit: () => {} };
@@ -34,38 +35,42 @@ export class MissionCounter implements EventTap, EventSink {
   emit(event: DomainEvent): void {
     const state = this.#state;
     if (state?.missions) {
-      this.#count(state.missions, event, state.temporary?.alarmUntil != null);
+      this.#count(state.missions, event, keptFromSpider(state));
       const points = pointsFor(event, state);
       if (points > 0) state.missions.earn(points);
     }
     this.#inner.emit(event);
   }
 
-  #count(log: MissionLog, event: DomainEvent, alarm: boolean): void {
-    if (event.type !== 'HuntEnded' && event.type !== 'SquadTook' && event.type !== 'SpiderLeft') {
+  #count(log: MissionLog, event: DomainEvent, kept: boolean): void {
+    if (
+      event.type !== 'InsectFought' &&
+      event.type !== 'SquadTook' &&
+      event.type !== 'SpiderLeft'
+    ) {
       return;
     }
     for (let slot = 0; slot < log.slots.length; slot++) {
       const place = log.slots[slot];
       if (!place || place.id === null) continue;
       const { task, goal } = this.#dealer.definition(place.id);
-      const more = counted(task, event, alarm);
+      const more = counted(task, event, kept || place.since !== null);
       if (more > 0) log.move(slot, Math.min(goal, place.count + more), place.since);
     }
   }
 }
 
-type Counted = DomainEventOf<'HuntEnded' | 'SquadTook' | 'SpiderLeft'>;
+type Counted = DomainEventOf<'InsectFought' | 'SquadTook' | 'SpiderLeft'>;
 
-/** How much `event` moves `task` on; `alarm`: the player has everyone called home. */
-function counted(task: MissionTask, event: Counted, alarm: boolean): number {
+/** How much `event` moves `task` on; `kept`: the player kept the ants from the spider. */
+function counted(task: MissionTask, event: Counted, kept: boolean): number {
   switch (event.type) {
     // Each bite as it is taken (M5-02g): the card shows the squad's own count go up with it.
     case 'SquadTook':
       return task.by === 'loads' ? 1 : 0;
     case 'SpiderLeft':
-      return visitCounts(task, event, alarm) ? 1 : 0;
-    case 'HuntEnded':
+      return visitCounts(task, event, kept) ? 1 : 0;
+    case 'InsectFought':
       return huntCounts(task, event) ? 1 : 0;
   }
 }
@@ -73,15 +78,14 @@ function counted(task: MissionTask, event: Counted, alarm: boolean): number {
 function visitCounts(
   task: MissionTask,
   { caught, driven }: DomainEventOf<'SpiderLeft'>,
-  alarm: boolean,
+  kept: boolean,
 ): boolean {
   if (task.by !== 'spider') return false;
-  return task.end === 'driven' ? driven : caught === 0 && (alarm || driven);
+  return task.end === 'driven' ? driven : caught === 0 && (kept || driven);
 }
 
-function huntCounts(task: MissionTask, event: DomainEventOf<'HuntEnded'>): boolean {
+function huntCounts(task: MissionTask, event: DomainEventOf<'InsectFought'>): boolean {
   const { prey, outcome, lost } = event;
-  if (prey === null) return false;
   switch (task.by) {
     case 'kills':
       if (outcome !== 'killed' || (task.clean && lost > 0)) return false;

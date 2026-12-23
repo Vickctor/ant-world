@@ -9,6 +9,7 @@ import { spareFoodId } from '../world/foodCommandHandlers';
 import { type MissionBalance, type MissionDefinition, type MissionTask, rewardOf } from './Mission';
 import { MISSION_STREAM, type MissionDealer } from './MissionDealer';
 import type { MissionLog, MissionSlot } from './MissionLog';
+import { keptFromSpider, onGuard, spiderHere } from './onGuard';
 
 export interface MissionParts {
   readonly dealer: MissionDealer;
@@ -23,7 +24,7 @@ export interface MissionParts {
  * Looks after the missions every second (MS-22a, ADR-0068): times the ones that ask for a
  * lasting state, gives the reward of those done, and deals new ones when their time has come.
  * The same live and in a catch-up: the colony does not hunt by itself while the player is away,
- * but a squad left on guard does its time, and an empty place is filled.
+ * but a squad or a post left on guard does its time, and an empty place is filled.
  */
 export class MissionSystem implements SimSystem {
   readonly id = 'missions';
@@ -56,8 +57,14 @@ export class MissionSystem implements SimSystem {
     place: MissionSlot,
     { task, goal }: MissionDefinition,
   ): number {
-    if (task.by !== 'squadsOut' && task.by !== 'guard') return place.count;
     const now = state.clock.worldMs;
+    if (task.by === 'spider' && task.end === 'empty') {
+      // Since when the player has kept the ants from this visit's spider: `MissionCounter` asks.
+      const since = place.since ?? (keptFromSpider(state) ? now : null);
+      log.move(slot, place.count, spiderHere(state) ? since : null);
+      return place.count;
+    }
+    if (task.by !== 'squadsOut' && task.by !== 'guard') return place.count;
     const since = this.#lasts(state, task) ? (place.since ?? now) : null;
     const minutes = since === null ? 0 : Math.floor((now - since) / MS_PER_MINUTE);
     const count = Math.min(goal, minutes);
@@ -67,27 +74,8 @@ export class MissionSystem implements SimSystem {
 
   /** Whether the state `task` asks for holds now. */
   #lasts(state: SimState, task: MissionTask): boolean {
-    const squads = state.squads?.list ?? [];
-    if (task.by === 'squadsOut') return squads.length >= task.squads;
-    if (task.by !== 'guard') return false;
-    for (const { order } of squads) {
-      if (order.item !== null || order.prey !== null) continue;
-      if (!task.aphids || this.#byAphids(state, order)) return true;
-    }
-    return false;
-  }
-
-  /** Whether a plant with the colony's aphids stands within the guarded circle. */
-  #byAphids(
-    state: SimState,
-    order: { readonly x: number; readonly z: number; readonly radiusMm: number },
-  ): boolean {
-    for (const herd of state.aphids?.colonies ?? []) {
-      const plant = this.#parts.plants[herd.plant];
-      if (!herd.known || !plant) continue;
-      if (Math.hypot(plant.x - order.x, plant.z - order.z) <= order.radiusMm) return true;
-    }
-    return false;
+    if (task.by === 'squadsOut') return (state.squads?.list.length ?? 0) >= task.squads;
+    return task.by === 'guard' && onGuard(state, task.aphids, this.#parts.plants);
   }
 
   /** Gives the reward; without room for its food the mission waits for the next look. */

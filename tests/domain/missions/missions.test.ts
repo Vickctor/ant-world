@@ -1,8 +1,11 @@
+import { DIRECTIVES_BALANCE } from '@content/balance/directives';
 import { FOOD_BALANCE } from '@content/balance/food';
 import { MISSION_BALANCE, MISSION_BOOK } from '@content/missions/missionBook';
 import type { DomainEvent, EventTap } from '@domain/core/DomainEvent';
 import { SeededRng } from '@domain/core/SeededRng';
 import { bioMs, epochMs, simMs } from '@domain/core/units';
+import { Guards, NO_GUARD } from '@domain/guard/Guards';
+import { ENTRANCE_POST, type Post } from '@domain/guard/Post';
 import {
   MISSION_IDS,
   MISSION_KINDS,
@@ -53,9 +56,10 @@ function setup(workers = 40) {
   return { log, state, dealer, system, events, look, tell };
 }
 
-const hunted = (over: Partial<Extract<DomainEvent, { type: 'HuntEnded' }>> = {}): DomainEvent => ({
-  type: 'HuntEnded',
-  slot: 1,
+const hunted = (
+  over: Partial<Extract<DomainEvent, { type: 'InsectFought' }>> = {},
+): DomainEvent => ({
+  type: 'InsectFought',
   prey: 'caterpillar',
   outcome: 'killed',
   lost: 0,
@@ -119,7 +123,9 @@ describe('MissionCounter', () => {
     ['cleanKill', hunted({ lost: 1 }), 0],
     ['cleanKill', hunted(), 1],
     ['driveLarva', hunted({ prey: 'larva', outcome: 'drivenOff' }), 1],
-    ['driveLarva', hunted({ prey: 'larva', outcome: 'gaveUp' }), 0],
+    ['driveLarva', hunted({ prey: 'larva', outcome: 'escaped' }), 0],
+    // Told once for each squad on it: only the insect's own end counts.
+    ['killTwo', { type: 'HuntEnded', slot: 1, prey: 'nymph', outcome: 'killed', lost: 0 }, 0],
     ['driveSpider', hunted({ prey: 'spider' }), 1],
     ['driveSpider', { type: 'SpiderLeft', caught: 1, killed: true, driven: true }, 1],
     ['driveSpider', { type: 'SpiderLeft', caught: 0, killed: true, driven: false }, 0],
@@ -153,7 +159,59 @@ describe('the spider that goes away empty', () => {
   });
 });
 
+describe('the spider kept off for a while', () => {
+  it('counts though the alarm ran out before it left, and is forgotten with it', () => {
+    const { log, state, look, tell } = setup();
+    log.open(2, 'safeVisit');
+    let here = [{ kind: 'spider' }];
+    Object.assign(state, {
+      prey: {
+        get items() {
+          return here;
+        },
+      },
+    });
+    state.temporary?.alarm(START + 60 * MINUTE);
+    look(1);
+    state.temporary?.alarm(null);
+    look(61);
+    tell({ type: 'SpiderLeft', caught: 0, killed: true, driven: false });
+    expect(log.slots[2]?.count).toBe(1);
+
+    log.open(2, 'safeVisit');
+    state.temporary?.alarm(START + 90 * MINUTE);
+    look(62);
+    state.temporary?.alarm(null);
+    here = [];
+    look(63);
+    // The next one meets nobody on their guard: luck.
+    tell({ type: 'SpiderLeft', caught: 0, killed: true, driven: false });
+    expect(log.slots[2]?.count).toBe(0);
+  });
+});
+
 describe('MissionSystem', () => {
+  it('times the guards of a marked post too, but not those of the entrance', () => {
+    const { log, state, look } = setup();
+    const guards = new Guards(NO_GUARD, DIRECTIVES_BALANCE.guards);
+    Object.assign(state, { squads: new Squads([], [], guards) });
+    log.open(1, 'longGuard');
+    guards.mark(ENTRANCE_POST, 0, 0);
+    guards.post(2, guards.bySlot(ENTRANCE_POST) as Post);
+    look(0);
+    expect(log.slots[1]?.since).toBeNull();
+    guards.mark(1, 80, 40);
+    look(1);
+    // Nobody stands there yet.
+    expect(log.slots[1]?.since).toBeNull();
+    guards.post(2, guards.bySlot(1) as Post);
+    look(2);
+    look(21);
+    expect(log.slots[1]?.count).toBe(19);
+    look(22);
+    expect(log.recent.map(({ id }) => id)).toEqual(['longGuard']);
+  });
+
   it('gives a point, and half a garden hour later another mission', () => {
     const { log, look, tell } = setup();
     log.open(1, 'haulLoads');

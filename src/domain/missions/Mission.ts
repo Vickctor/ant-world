@@ -28,7 +28,7 @@ export type MissionId = (typeof MISSION_IDS)[number];
  * `guard` are states that must last for `goal` garden minutes on end.
  */
 export type MissionTask =
-  /** Insects killed by squads: of kind `prey`, or any; `clean`: without losing an ant. */
+  /** Insects killed by the ants: of kind `prey`, or any; `clean`: without losing an ant. */
   | { readonly by: 'kills'; readonly prey: PreyKind | null; readonly clean: boolean }
   /** Loads carried by squads, counted when a squad is done. */
   | { readonly by: 'loads' }
@@ -36,11 +36,12 @@ export type MissionTask =
   | { readonly by: 'chased'; readonly prey: PreyKind }
   /**
    * Visits of the spider that end so: driven off by a squad, or with no ant caught by the
-   * player's doing (the alarm is on as it leaves, or a squad drove it off), not by luck.
+   * player's doing (the alarm, a shut entrance or a strong post at some time of the visit, or it
+   * was driven off), not by luck.
    */
   | { readonly by: 'spider'; readonly end: 'driven' | 'empty' }
   | { readonly by: 'squadsOut'; readonly squads: number }
-  /** A squad guards a place; `aphids`: one with the colony's aphids. */
+  /** A squad or a marked post guards a place; `aphids`: one with the colony's aphids. */
   | { readonly by: 'guard'; readonly aphids: boolean };
 
 /** What a mission gives: food lying near the nest, to be carried home, or upgrade points. */

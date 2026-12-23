@@ -89,6 +89,8 @@ export class AntEyeRig implements CameraRig {
   readonly #look = new Vector3();
   readonly #right = new Vector3();
   readonly #v = new Vector3();
+  /** Only for `follow`: `#right` must stay what `bearingOf` measures by. */
+  readonly #w = new Vector3();
   readonly #q = new Quaternion();
   readonly #m = new Matrix4();
   #yaw = 0;
@@ -167,13 +169,13 @@ export class AntEyeRig implements CameraRig {
     overGround: boolean,
   ): void {
     this.#overGround = overGround;
-    const at = this.#v.fromArray(before).lerp(this.#right.fromArray(now), blend).add(this.origin);
+    const at = this.#v.fromArray(before).lerp(this.#w.fromArray(now), blend).add(this.origin);
     const far = at.distanceTo(this.#feet) > JUMP_MM;
     this.#feet.lerp(at, far ? 1 : ease(FOLLOW_PER_S.place, dt));
-    const up = this.#v.fromArray(before, 3).lerp(this.#right.fromArray(now, 3), blend).normalize();
+    const up = this.#v.fromArray(before, 3).lerp(this.#w.fromArray(now, 3), blend).normalize();
     this.#up.lerp(up, far ? 1 : ease(FOLLOW_PER_S.up, dt)).normalize();
     this.#north.fromArray(now, 6);
-    this.#turnTo(this.#right.fromArray(now, 3), this.#up, this.#north);
+    this.#turnTo(this.#w.fromArray(now, 3), this.#up, this.#north);
   }
 
   orbit(yawRadians: number, pitchRadians: number): void {

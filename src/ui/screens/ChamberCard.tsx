@@ -7,6 +7,7 @@ import { useViewModel } from '../hooks/useViewModel';
 import { formatDecimal, formatInteger } from '../i18n/format';
 import { t } from '../i18n/t';
 import styles from './ChamberCard.module.css';
+import { DigMarkCard } from './DigMarkCard';
 
 export interface ChamberCardProps {
   readonly card: ViewModelSource<ChamberViewModel>;
@@ -15,12 +16,15 @@ export interface ChamberCardProps {
 
 /**
  * A nest chamber's card (M3-02c, ADR-0056), opened by a click on it in the slice: what it is
- * for, how full it is, how moist and warm. Esc or the close mark closes it.
+ * for, how full it is, how moist and warm; a marked one's shows how its digging gets on. Esc or the close mark closes it.
  */
 export function ChamberCard({ card: source, controller }: ChamberCardProps) {
-  const { card } = useViewModel(source);
+  const { card, mark } = useViewModel(source);
   const close = useCallback(() => controller.close(), [controller]);
-  useKey('Escape', card ? close : null);
+  useKey('Escape', card || mark ? close : null);
+  if (mark) {
+    return <DigMarkCard mark={mark} onRemove={() => controller.removeMark()} onClose={close} />;
+  }
   if (!card) return null;
   const kind = card.sunny ? 'sun' : card.use;
   return (

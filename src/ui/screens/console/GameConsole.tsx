@@ -97,10 +97,6 @@ function Mound({ app, ui }: { app: AppProps; ui: AppUi }) {
       focus={ui.focus}
       onFocus={(focus) => pickFocus(app, ui, focus)}
       onMade={ui.setFocus}
-      onNewSquad={() => {
-        squads.onArm();
-        squads.controller.arm();
-      }}
     />
   );
 }

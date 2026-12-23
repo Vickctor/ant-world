@@ -73,6 +73,22 @@ describe('AntEyeRig', () => {
     expect(ahead.y).toBeCloseTo(Math.sin(steep));
   });
 
+  it('tells which way home lies however she looks round, also just after a step', () => {
+    const rig = new AntEyeRig(() => 0);
+    const camera = new PerspectiveCamera();
+    const here = frame(0, 0, 0, 0, 1, 0, 0, 0, -1);
+    // Home is 100 mm to the +x side; yaw 0 looks along −z, a positive yaw turns left.
+    for (const yaw of [0, 0.6, -0.6, 1.5, -2.4, 3]) {
+      rig.look(yaw, 0);
+      rig.follow(here, here, 1, 1 / 60, true);
+      rig.apply(camera);
+      rig.follow(here, here, 1, 1 / 60, true);
+      const right = new Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
+      const ahead = camera.getWorldDirection(new Vector3());
+      expect(rig.bearingOf(100, 0, 0)).toBeCloseTo(Math.atan2(right.x, ahead.x));
+    }
+  });
+
   it('stays before the wall behind her in the nest', () => {
     // Soil from 3 mm behind her back.
     const rig = new AntEyeRig(

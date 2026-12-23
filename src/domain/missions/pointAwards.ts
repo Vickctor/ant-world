@@ -17,8 +17,8 @@ export function pointsFor(event: DomainEvent, state: SimState): number {
       const made = state.observations?.made.length ?? 0;
       return made > 0 && made % FROM.observationsPerPoint === 0 ? 1 : 0;
     }
-    case 'HuntEnded':
-      return event.prey !== null && event.outcome === 'killed' ? FROM.hunt : 0;
+    case 'InsectFought':
+      return event.outcome === 'killed' ? FROM.hunt : 0;
     case 'SpiderLeft':
       return event.driven ? FROM.spider : 0;
     default:

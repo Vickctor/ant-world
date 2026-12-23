@@ -24,7 +24,7 @@ A tulajdonos új tervet hozott a felületre („hangyaboly-konzol”, négy kép
 4. a kijelölés panel portréval, adatsorokkal és gombokkal;
 5. a 3×3-as parancsrács. Az alsó sorban a három vészhelyzet áll (Mindenki haza, Bejárat lezárása, Fiókák mentése), alattuk az automatikus zárás kapcsolója. Az erdőben a felső sorok: Új osztag, Új út, Új őrhely, Gyűjtsetek itt, Ezt kerüljétek, Kedvenc hangya. A fészekben: Fiókakamra, Készletkamra, Telelőkamra, Több ásó, Jelölés törlése, Új osztag.
 
-**A hangyaboly** (`mound.webp`) a konzol tetején ül. Rajta állnak az osztagok, az őrhelyek és az utak gombjai, a végén „Új osztag” a szabad hangyák számával. Egy gombra kattintva a dolog lapja a kijelölés panelen jelenik meg. Az éppen létrehozott osztag, őrhely vagy út magától is oda kerül.
+**A hangyaboly** (`mound.webp`) a konzol tetején ül. Rajta állnak az osztagok, az őrhelyek és az utak gombjai. Új osztagot csak a parancsrácsról lehet indítani: a boly végén álló második „Új osztag” gomb a tulajdonos kérésére megszűnt (2026-12-23), mert az őröket is szabadnak számolta. Egy gombra kattintva a dolog lapja a kijelölés panelen jelenik meg. Az éppen létrehozott osztag, őrhely vagy út magától is oda kerül.
 
 **A kijelölés panel** rétegei, az első nem üres látszik:
 1. egy várakozó eszköz utasítása (jelölés, ásás, őrhely, út, osztag);

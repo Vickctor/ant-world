@@ -212,7 +212,7 @@ export class PlayerWork implements SimSystem {
   }
 
   #take(
-    { food }: SimState,
+    { food, squads }: SimState,
     { agents }: ColonyLabor,
     i: number,
     events: SystemContext['events'],
@@ -233,6 +233,11 @@ export class PlayerWork implements SimSystem {
     const rest = load.materialMg > 0 ? load.materialMg : planner.wasteOf(kind, taken);
     agents.carry[at + CARRY_WASTE] = rest;
     this.#plant = -1;
+    // Out with a squad, her bite is the squad's, as any other's (M5-02g).
+    const squad = squads?.player(this.#id);
+    if (!squad) return;
+    squad.took(load);
+    events.emit({ type: 'SquadTook', slot: squad.slot });
   }
 
   /** One round at the aphids: whether her crop has room for another. */

@@ -41,7 +41,12 @@ export function MissionsCard({ missions, onOpen }: MissionsCardProps) {
         </button>
       </h2>
       {open.map((mission) => (
-        <div key={mission.id} className={styles.mission} data-mission={mission.id}>
+        <div
+          key={mission.id}
+          className={styles.mission}
+          data-mission={mission.id}
+          title={t(`missions.how.${mission.id}`)}
+        >
           <span className={styles.line}>
             <span>{t(`missions.name.${mission.id}`)}</span>
             <b>{progressText(mission)}</b>
@@ -61,12 +66,6 @@ export function MissionsCard({ missions, onOpen }: MissionsCardProps) {
 }
 
 function progressText(mission: OpenMission): string {
-  if (mission.goal <= 1) {
-    const { reward } = mission;
-    return reward.give === 'points'
-      ? t('layout.missions.points', { points: formatInteger(reward.points) })
-      : t(`squads.food.${reward.food}`);
-  }
   const numbers = { count: formatInteger(mission.count), goal: formatInteger(mission.goal) };
   return TIMED.has(mission.id)
     ? t('layout.missions.minutes', numbers)

@@ -50,6 +50,7 @@ export class HuntEnding {
     if (!this.#treasuryOpen(context)) rare = null;
     state.prey?.remove(prey);
     if (prey.kind === 'spider') this.#peace(context, this.#parts.peaceDays.killed);
+    fought(context, prey, 'killed');
     for (const squad of state.squads?.hunting(prey.id) ?? []) {
       if (this.#watchBack(context, squad, prey, 'killed')) continue;
       const lost = squad.sent - squad.size;
@@ -74,8 +75,10 @@ export class HuntEnding {
     const escaped: HuntOutcome = spider || prey.kind === 'larva' ? 'drivenOff' : 'escaped';
     const now = state.clock.worldMs;
     prey.bolt(Math.ceil((now + leaveMs) / MINUTE_MS) * MINUTE_MS);
+    const outcome = torn ? 'torn' : escaped;
+    fought(context, prey, outcome);
     for (const squad of state.squads?.hunting(prey.id) ?? []) {
-      this.end(context, squad, prey, torn ? 'torn' : escaped);
+      this.end(context, squad, prey, outcome);
     }
   }
 
@@ -150,6 +153,15 @@ export class HuntEnding {
     food.add(spawner.leave(kind, id, place, clock.worldMs, share));
     return id;
   }
+}
+
+/** Tells how the fight with `prey` ended, once, before its hunters get their next orders. */
+function fought({ state, events }: SystemContext, prey: Prey, outcome: HuntOutcome): void {
+  let lost = 0;
+  for (const squad of state.squads?.hunting(prey.id) ?? []) {
+    lost += Math.max(0, squad.sent - squad.size);
+  }
+  events.emit({ type: 'InsectFought', prey: prey.kind, outcome, lost });
 }
 
 function tell(
