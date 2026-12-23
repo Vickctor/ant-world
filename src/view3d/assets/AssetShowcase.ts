@@ -9,7 +9,7 @@ export interface ShowcaseSlot {
 }
 
 export interface ShowcaseSlotState {
-  readonly id: AssetId;
+  readonly id: AssetId<'prop' | 'creature'>;
   readonly lod: number;
   readonly status: AssetStatus;
   readonly triangles: number;

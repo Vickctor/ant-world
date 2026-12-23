@@ -1,0 +1,156 @@
+import { bloom } from 'three/addons/tsl/display/BloomNode.js';
+import { dof } from 'three/addons/tsl/display/DepthOfFieldNode.js';
+import { ao } from 'three/addons/tsl/display/GTAONode.js';
+import { float, mix, mrt, normalView, output, pass, screenUV, uniform, vec4 } from 'three/tsl';
+import {
+  BlendMode,
+  type Camera,
+  type Node,
+  NormalBlending,
+  type PerspectiveCamera,
+  RenderPipeline,
+  type Scene,
+  type WebGPURenderer,
+} from 'three/webgpu';
+import { nextDrawing } from '../nextDrawing';
+import type { PostPipeline } from '../PostPipeline';
+
+export interface CinematicOptions {
+  /** Contact shadows in the crevices; 0 leaves them out, else the share of the resolution. */
+  readonly occlusion: number;
+  /** The lens's blur in front of and behind the focus. */
+  readonly depthOfField: boolean;
+  readonly bloom: boolean;
+  /** Samples per pixel for smooth edges. */
+  readonly samples: number;
+}
+
+/** How far crevices darken each other (mm): this share of the camera's distance, within limits. */
+const OCCLUSION_PER_DISTANCE = 0.008;
+const OCCLUSION_MIN_MM = 2.4;
+const OCCLUSION_MAX_MM = 8;
+/** Between these distances (mm) the crevices' shadows fade out: farther they are too small to see. */
+const OCCLUSION_FADE_MM = [900, 1_400] as const;
+/** Three directions, three steps each: more is not seen in the finished picture (ADR-0120). */
+const OCCLUSION_SAMPLES = 9;
+/** Crevices are never darker than this, so the black ants stay readable in them. */
+const MIN_LIGHT = 0.35;
+const VIGNETTE = 0.62;
+/** The sharp layer's depth (mm): its thinnest, and its growth with the distance. */
+const SHARP_MM = 6;
+const SHARP_PER_DISTANCE = 0.62;
+
+/**
+ * The film look (ADR-0112): contact shadows, a macro lens's shallow focus, a little glare and
+ * a darker frame. The scene is drawn once; the effects read its depth. What the view does not
+ * need is left out, not just turned to zero: no blur unless asked, no contact shadows from afar.
+ */
+export class CinematicPipeline implements PostPipeline {
+  readonly #focus = uniform(100);
+  readonly #range = uniform(60);
+  readonly #blur = uniform(0);
+  readonly #occlusion = uniform(1);
+  readonly #radius: { value: number } | null;
+  readonly #scenePass: ReturnType<typeof pass>;
+  /** From afar, nearer with contact shadows, and close with the blur too. */
+  readonly #far: RenderPipeline;
+  readonly #near: RenderPipeline;
+  readonly #close: RenderPipeline;
+  #current: RenderPipeline;
+
+  constructor(
+    renderer: WebGPURenderer,
+    scene: Scene,
+    camera: PerspectiveCamera,
+    options: CinematicOptions,
+  ) {
+    const scenePass = pass(scene, camera, { samples: options.samples });
+    if (options.occlusion > 0) {
+      // Blended: rain and water leave the slopes behind them, or they would look like crevices.
+      const slopes = mrt({ output, normal: vec4(normalView, output.a) });
+      scenePass.setMRT(slopes.setBlendMode('normal', new BlendMode(NormalBlending)));
+    }
+    this.#scenePass = scenePass;
+    const plain = scenePass.getTextureNode('output') as unknown as Node<'vec4'>;
+    const finish = (picture: Node<'vec4'>) => finished(renderer, picture, options.bloom);
+    this.#far = finish(plain);
+    let shaded = plain;
+    if (options.occlusion > 0) {
+      const occlusion = ao(
+        scenePass.getTextureNode('depth') as unknown as Node<'float'>,
+        scenePass.getTextureNode('normal') as unknown as Node<'vec3'>,
+        camera,
+      );
+      occlusion.resolutionScale = options.occlusion;
+      occlusion.samples.value = OCCLUSION_SAMPLES;
+      const light = occlusion.getTextureNode().sample(screenUV).r.max(MIN_LIGHT);
+      shaded = vec4(plain.rgb.mul(mix(float(1), light, this.#occlusion)), plain.a) as Node<'vec4'>;
+      this.#radius = occlusion.radius;
+      occlusion.thickness.value = OCCLUSION_MAX_MM;
+    } else {
+      this.#radius = null;
+    }
+    this.#near = options.occlusion > 0 ? finish(shaded) : this.#far;
+    this.#close = options.depthOfField
+      ? finish(
+          dof(
+            shaded,
+            scenePass.getViewZNode(),
+            this.#focus,
+            this.#range,
+            this.#blur,
+          ) as unknown as Node<'vec4'>,
+        )
+      : this.#near;
+    this.#current = this.#near;
+  }
+
+  /** The camera looks at something `distanceMm` away; `blur` is the lens's, 0: all sharp. */
+  look(distanceMm: number, blur: number): void {
+    this.#focus.value = distanceMm;
+    this.#range.value = SHARP_MM + distanceMm * SHARP_PER_DISTANCE;
+    this.#blur.value = blur;
+    const [from, to] = OCCLUSION_FADE_MM;
+    const seen = Math.min(1, Math.max(0, (to - distanceMm) / (to - from)));
+    this.#occlusion.value = seen;
+    if (this.#radius) {
+      const radius = distanceMm * OCCLUSION_PER_DISTANCE;
+      this.#radius.value = Math.min(OCCLUSION_MAX_MM, Math.max(OCCLUSION_MIN_MM, radius));
+    }
+    if (blur > 0) this.#current = this.#close;
+    else this.#current = seen > 0 ? this.#near : this.#far;
+  }
+
+  render(_renderer: WebGPURenderer, _scene: Scene, _camera: Camera): void {
+    this.#current.render();
+  }
+
+  /**
+   * Compiles the scene's materials side by side, leaving the page time to breathe, then draws
+   * every variant, so none is compiled in the middle of the game. Twice: the variants share
+   * effects, and three.js compiles those again when a variant comes back for the first time.
+   */
+  async warmUp(renderer: WebGPURenderer): Promise<void> {
+    await this.#scenePass.compileAsync(renderer);
+    const variants = [...new Set([this.#far, this.#close, this.#near])];
+    for (const pipeline of [...variants, ...variants]) {
+      pipeline.render();
+      nextDrawing(renderer);
+    }
+  }
+
+  dispose(): void {
+    for (const pipeline of new Set([this.#far, this.#close, this.#near])) pipeline.dispose();
+    this.#scenePass.dispose();
+  }
+}
+
+/** The glare and the darker frame, last in every variant. */
+function finished(renderer: WebGPURenderer, picture: Node<'vec4'>, glare: boolean): RenderPipeline {
+  const lit = glare ? (picture.add(bloom(picture, 0.16, 0.5, 1)) as Node<'vec4'>) : picture;
+  const corner = screenUV.sub(0.5).length();
+  const frame = float(1).sub(corner.mul(corner).mul(VIGNETTE));
+  const pipeline = new RenderPipeline(renderer);
+  pipeline.outputNode = vec4(lit.rgb.mul(frame), 1);
+  return pipeline;
+}

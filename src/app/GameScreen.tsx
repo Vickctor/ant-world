@@ -4,11 +4,14 @@ import { FoeSigns } from '@ui/screens/FoeSigns';
 import type { ReactNode } from 'react';
 import { DebugPanel } from './debug/DebugPanel';
 import type { GameContainer } from './GameContainer';
+import type { FrameCost } from './scene/GamePicture';
 
 export interface GameScreenProps {
   readonly game: GameContainer;
   /** The 3D scene; null where the HUD stands alone (`&scene=off`). */
   readonly scene: ReactNode;
+  /** What the 3D view's last frames cost, for the debug panel. */
+  readonly frameCost?: () => FrameCost;
   readonly names: NameOffers;
   /** Starts a new colony over this one (M2-03). */
   readonly onNewGame: (choice: NewGameChoice) => void;
@@ -71,6 +74,7 @@ export function GameScreen(props: GameScreenProps) {
           losses={game.debug.losses}
           away={game.debug.away}
           onNewColony={props.onDebugColony}
+          frameCost={props.frameCost}
         />
       )}
     </>

@@ -5,7 +5,7 @@ import {
   DETAIL_UNSEEN,
   type DetailLevel,
 } from '@domain/world/ForestRegions';
-import type { DetailLevels } from '../../scene/forest/farForestMesh';
+import type { DetailLevels } from '../forest/bigForestMesh';
 
 export { DETAIL_NOW, DETAIL_PAST, DETAIL_UNSEEN };
 

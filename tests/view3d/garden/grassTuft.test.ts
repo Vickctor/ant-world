@@ -1,18 +1,16 @@
-import {
-  buildGrassTuft,
-  GRASS_TRIANGLES_PER_BLADE,
-  GRASS_TUFT_HEIGHT_MM,
-} from '@view3d/garden/grassTuft';
+import { buildGrassTuft, GRASS_TUFT_HEIGHT_MM, trianglesPerBlade } from '@view3d/garden/grassTuft';
 import { describe, expect, it } from 'vitest';
 
 describe('buildGrassTuft', () => {
   const tuft = buildGrassTuft(7);
 
-  it('has three triangles per blade and matching attribute lengths', () => {
-    const vertices = 7 * GRASS_TRIANGLES_PER_BLADE * 3;
+  it('has five triangles per blade and matching attribute lengths', () => {
+    expect(trianglesPerBlade('near')).toBe(5);
+    const vertices = 7 * 5 * 3;
     expect(tuft.positions.length).toBe(vertices * 3);
     expect(tuft.normals.length).toBe(vertices * 3);
     expect(tuft.bladeT.length).toBe(vertices);
+    expect(tuft.bladeU.length).toBe(vertices);
   });
 
   it('stands on the ground and stays within its nominal height', () => {
@@ -35,6 +33,13 @@ describe('buildGrassTuft', () => {
       expect(Math.hypot(...n)).toBeCloseTo(1, 2);
       expect(n[1]).toBeGreaterThan(0.5);
     }
+  });
+
+  it('is simpler far away, over the same ground', () => {
+    const far = buildGrassTuft(7, 'far');
+    expect(far.positions.length).toBe((tuft.positions.length * 3) / 5);
+    const reach = (of: ArrayLike<number>) => Math.max(...Array.from(of, Math.abs));
+    expect(reach(far.positions)).toBeCloseTo(reach(tuft.positions), 3);
   });
 
   it('is deterministic', () => {

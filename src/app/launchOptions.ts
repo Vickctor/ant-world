@@ -42,6 +42,8 @@ export interface LaunchOptions {
    * software-rendered scene would slow down.
    */
   readonly scene: boolean;
+  /** `?debug&repeat=32`: draws every frame that many times, to measure the GPU (MR-01). */
+  readonly repeat: number;
 }
 
 /** Without `?debug`: none of the debug options. */
@@ -55,6 +57,7 @@ const NO_DEBUG = {
   date: null,
   newGame: false,
   scene: true,
+  repeat: 1,
 } as const;
 
 /** Reads the launch options from the URL query string. Unknown or invalid values are ignored. */
@@ -81,11 +84,17 @@ function debugOptions(params: URLSearchParams): Omit<LaunchOptions, 'debug' | 'b
     date: parseDate(params.get('date')),
     newGame: asked.some((value) => value !== null),
     scene: params.get('scene') !== 'off',
+    repeat: parseRepeat(params.get('repeat')),
   };
 }
 
 function parseSeed(raw: string | null): number | null {
   return raw !== null && /^\d{1,10}$/.test(raw) && Number(raw) <= MAX_SEED ? Number(raw) : null;
+}
+
+/** How many times a measured frame is drawn: 1 … 64, else 1. */
+export function parseRepeat(raw: string | null): number {
+  return raw !== null && /^\d{1,2}$/.test(raw) ? Math.min(64, Math.max(1, Number(raw))) : 1;
 }
 
 function parseAnts(raw: string | null): number | null {

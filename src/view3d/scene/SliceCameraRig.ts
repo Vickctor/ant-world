@@ -1,6 +1,7 @@
 import type { PerspectiveCamera } from '../gfx/three';
 import type { CameraRig } from './CameraRig';
 import { freeShare } from './SceneRoot';
+import type { MutableViewFocus, ViewFocus } from './ViewFocus';
 
 /** The face of the nest slice the camera looks at, square on (mm). */
 export interface SliceFrame {
@@ -23,7 +24,7 @@ export interface SliceCameraPose {
 
 const FIELD_OF_VIEW_DEG = 30;
 const FRAME_MARGIN = 1.12;
-export const SLICE_MAX_ZOOM = 5;
+export const SLICE_MAX_ZOOM = 8;
 const MAX_ZOOM = SLICE_MAX_ZOOM;
 const ZOOM_PER_STEP = 1.12;
 /** The camera tilts at most this far from square on, sideways and up or down (ADR-0011). */
@@ -36,6 +37,7 @@ const MAX_TILT = Math.PI / 6;
  */
 export class SliceCameraRig implements CameraRig {
   readonly #frame: SliceFrame;
+  readonly #focus: MutableViewFocus = { x: 0, y: 0, z: 0, distance: 1 };
   #zoom = 1;
   #panX = 0;
   #panY = 0;
@@ -52,6 +54,11 @@ export class SliceCameraRig implements CameraRig {
   /** 0 with the whole slice in view, 1 at the closest zoom, even in scale. */
   closeness(): number {
     return Math.log(this.#zoom) / Math.log(MAX_ZOOM);
+  }
+
+  /** What the camera looked at when it was last placed. */
+  get focus(): ViewFocus {
+    return this.#focus;
   }
 
   get zoomFactor(): number {
@@ -118,6 +125,10 @@ export class SliceCameraRig implements CameraRig {
     const distance = this.#visibleHeight() / 2 / Math.tan((FIELD_OF_VIEW_DEG * Math.PI) / 360);
     const x = f.centreX + this.#panX;
     const y = f.centreY + this.#panY;
+    this.#focus.x = x;
+    this.#focus.y = y;
+    this.#focus.z = f.faceZ;
+    this.#focus.distance = distance;
     const flat = Math.cos(this.#pitch) * distance;
     camera.position.set(
       x + Math.sin(this.#yaw) * flat,

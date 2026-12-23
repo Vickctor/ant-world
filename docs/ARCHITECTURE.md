@@ -8,7 +8,7 @@ Ez a dokumentum írja le, hogyan épül fel a kód. A játékszabályok a [PLAN.
 
 1. **Tisztaság:** a játékszabályok egy helyen, keretrendszertől függetlenül élnek, és gyorsan tesztelhetők.
 2. **Bővíthetőség:** a hangya-mód, a játékos-ásás, a beomlás, a ragadozók, a rivális kolónia, a kertbővítés, az új fajok és a felhős mentés új osztályként érkezzen, ne újraírásként.
-3. **Teljesítmény:** 60 fps 300 hangyával egy 4–5 éves integrált grafikás laptopon.
+3. **Teljesítmény:** 60 fps 300 hangyával közepes minőségen átlagos játékos PC-n, alacsonyon integrált grafikás laptopon ([REALISM.md](REALISM.md); ott van a számszerű keret is).
 4. **Megbízhatóság:** a valós idejű, napokig futó kolónia ne vesszen el, és a távollét kiszámítása legyen igazságos.
 
 ## Rétegek
@@ -183,7 +183,7 @@ hangyavilag/
       queries/              a port válaszai területenként (colonyAnswers, laborAnswers, BroodAnswers; M2-03;
                             journalAnswers: a kolónia élete a lezáró oldalnak, M2-06; weatherAnswers;
                             upgradeAnswers: a Többlet és a fejlesztések, M2-08)
-      loop/                 GameLoop, TimeKeeper, GapPolicy, DiscardGapPolicy (a mérőjelenetnek), FrameStats, SampleWindow, loopTiming
+      loop/                 GameLoop, TimeKeeper, GapPolicy, DiscardGapPolicy (a mérőjelenetnek), FrameStats, SampleWindow, PerfGovernor (MR-07), DrawRhythm (MR-08), loopTiming
       catchup/              a rés pótlása (M2-05): CatchUpGapPolicy, CatchUpPlan, CatchUpRun, AwayDriver,
                             LocalAwayDriver, AwayJournal; AbsenceJournal és AbsenceLedgers (az összefoglaló, M2-06)
       notes/                noteOccasions (a döntési jegyzetek alkalmai a port válaszaiból, M2-06b)
@@ -210,28 +210,32 @@ hangyavilag/
       pwa/                  (M5-től)
     view3d/
       gfx/                  three.ts (egyetlen import-kapu), gltf.ts (GLTFLoader + meshopt), RendererFactory,
-                            GpuTimer, BoneTableTexture, PostPipeline, QualityTier, tileableNoise, grainTexture,
+                            GpuTimer, BoneTableTexture, PostPipeline, QualityTier, nextDrawing (ismételt rajzolás a méréshez), tileableNoise, grainTexture,
                             materials/{PaletteMaterial,CrowdMaterial,SoilMaterial,GroundMaterial,GrassMaterial,…}
+                            realistic/{CinematicPipeline,SkyLight,ScanMaps,project,GrainMaterial,NatureMaterial,surfaceTable,…} (utóeffektek, fényképezett környezeti fény, szkennelt felületek, növényanyag; MR-01, MR-02, MR-04)
       assets/               AssetLoader (interfész), GltfAssetLoader, AssetSource, HttpAssetSource,
                             PlaceholderFactory, propGeometry, creatureGeometry, RuntimeManifest,
                             AssetShowcase és CreatureShowcase (a nézegető sora),
                             assetIds.gen.ts (generált, commitolva)
       scene/                SceneRoot, RenderLoop, CameraRig (interfész), GardenCameraRig, SliceCameraRig,
                             ViewSwitcher (+ ViewPath), GardenViewPath, SliceViewPath, CameraDirector (nagyítás a
-                            nézeteken át), LightingRig, Backdrop
-      garden/               terrainMesh (GroundShape → háló), TerrainView, GrassField, grassTuft, grassLod,
+                            nézeteken át), LightingRig, ViewFocus (mit néz a kamera: ide feszül az árnyék), ForestHorizon, leafYear
+      garden/               terrainMesh (GroundShape → háló), TerrainView, GrassField, TuftBatch, grassTuft, grassLod,
                             GardenDecorView (kövek, levelek, növények, assetenként egy háló), FoodView (az élelem,
                             fajtánként egy friss és egy romlott háló), GardenPropsView
                             (a mérőjelenet kellékei), MarkerView (a jelölések, M1-08), TrailView (a feromonutak, MS-06), PlantView, WeatherView,
                             MiddenView (a szemétdomb, M1-10), SeasonTint
       fx/                   SparkleView (a visszajelzések fénygyöngyei), sparkLook (M5-02, ADR-0085)
-      crowd/                antRig (csontszerződés), antColors (színtábla), placeholderAnt, syntheticClips,
+      crowd/                antRig (csontszerződés), antColors (színtábla), antParts, antMesh, antBuilds (a hangya
+                            alakja kódból, négy szinten, MR-03, ADR-0115), placeholderAnt, syntheticClips,
                             AntCrowdView, SnapshotCrowdWriter (pillanatkép → példányok, kasztonkénti méret,
                             szintenként), CrowdLod (látógúla és részletességi szint hiszterézissel, M1-11),
                             RegionCrowd (egy régió hangyái egy modellel az asset-betöltőből, szintenként egy
                             hívás; a királynőnek saját, M2-01)
-      nest/                 BroodView (a fiókák kupacai a fiókakamra alján, M2-01)
-      soil/                 SoilView (a fészekszelet), soilPalette, SlicePicker (képernyőpont → voxel)
+      nest/                 BroodView (a fiókák kupacai a fiókakamra alján, M2-01), StoresView (a készlet- és
+                            kincskamrák tartalma), Heap, broodShapes (MR-03)
+      shapes/               kódból készült formák: SurfaceMesh, loft, grain (morzsa, kavics), noise
+      soil/                 SoilView (a fészekszelet), NestDetails (gyökerek, kavicsok), soilPalette, SlicePicker (képernyőpont → voxel)
       habitat/              PropInstances
       picking/              pickInstance (a rajzolt példányok vetítése, a mutatóhoz legközelebbi), SelectionHighlight,
                             GroundPicker (képernyőpont → kerti talajpont, M1-08)
@@ -278,6 +282,8 @@ hangyavilag/
       scene/                a játék 3D nézete (külön darab): GameView (renderer, assetek, hálózó worker),
                             GameScene (kert, szelet, váltás), GardenLayer, SliceLayer, SceneLight (fény, köd,
                             háttér), broodLayout, SelectionView (kijelölés, gyűrű, követő kamera),
+                            GamePicture (renderer, utóeffektek, a kép ára), Lens (mélységélesség),
+                            skyInTime (a környezeti fény betöltése), sceneFeedback, isOrdering,
                             GameCanvas (React-gazda), CameraInput (egér, a mérőjelenet és a nézegető is ezt
                             használja), gardenDecor, grassPlacement, FeedbackFeed, FeedbackFx és
                             feedbackPlaces (a visszajelzések: események → fények, M5-02)
@@ -1134,7 +1140,7 @@ A `SnapshotBuffer` (application) a két utolsó pillanatképet tartja: a szimul�
 ## A 3D nézet
 
 - **Import-kapu:** a Three.js csak a `view3d/gfx/three.ts` fájlon keresztül importálható; a TSL-anyagok, a `RendererFactory`, a minőségi fokozatok és a `PostPipeline` a `view3d/gfx` alatt élnek. Így a rendererfüggő kód egyetlen mappában van.
-- **Nézetosztályok:** `SceneRoot`, `RenderLoop`, `GardenCameraRig`, `SliceCameraRig`, `ViewSwitcher`, `CameraDirector`, `Backdrop`, `GardenDecorView`, `TerrainView`, `GrassField`, `PlantView`, `WeatherView`, `MiddenView`, `AntCrowdView`, `BroodView`, `PropInstances`, `SoilView`, `LightingRig`, `SelectionHighlight`. Mindegyik a konstruktorában kapja meg a függőségeit (anyag, assetbetöltő, port), és `dispose()` metódussal takarít.
+- **Nézetosztályok:** `SceneRoot`, `RenderLoop`, `GardenCameraRig`, `SliceCameraRig`, `ViewSwitcher`, `CameraDirector`, `ForestHorizon`, `GardenDecorView`, `TerrainView`, `GrassField`, `PlantView`, `WeatherView`, `MiddenView`, `AntCrowdView`, `BroodView`, `PropInstances`, `SoilView`, `LightingRig`, `SelectionHighlight`. Mindegyik a konstruktorában kapja meg a függőségeit (anyag, assetbetöltő, port), és `dispose()` metódussal takarít.
 - **Két nézet:** a felszíni és a szeletnézet ugyanabban a `SceneRoot`-ban él. A `ViewSwitcher` kameraúttal vált (a kamera lebukik a bejáratra, a szeletben az aknatetőtől húzódik ki), és amit az adott nézet nem mutat, azt nem rajzolja. A `CameraDirector` a nagyítást viszi át a két nézet között: a bejáratra nagyítva lefelé, a teljes szeleten túl kinagyítva felfelé ([ADR-0019](adr/0019-kert-hatter-es-nezetvaltas.md)). A HUD gombja a `SceneViews` porton át vált. A felszín hálója egyszerű rács a magasságmezőből; csak a kupac környékén változik, ezért a fő szálon frissül.
 - **Indulás:** a 3D nézet külön darabban töltődik a mentés betöltésével párhuzamosan; a játékciklus a bemelegítése (anyagfordítás, első kép) után indul, legfeljebb 8 másodperc várakozással, hogy a hosszú első képkocka ne számítson távollétnek.
 - **Renderer:** `WebGPURenderer` automatikus WebGL2-visszaeséssel, TSL-anyagokkal ([ADR-0007](adr/0007-renderer-es-3d-reteg.md)). Az M0-05 mérése szerint mindkét backend bőven a keretben van, és a képük gyakorlatilag azonos; a kerti jelenetre az M0-07 mérése megerősítette ([ADR-0014](adr/0014-kerti-jelenet-es-fu.md)).
@@ -1294,6 +1300,8 @@ Célértékek közepes minőségen, integrált grafikás laptopon, kb. 1080p fel
 | Felbontás | DPR-plafon fokozatonként 1,0 / 1,25 / 1,5; dinamikus felbontás 0,7–1,0 a képkockaidő mozgóátlaga alapján |
 | Memória | heap < 120 MB; a tick és a képkocka útvonalán nincs allokáció (előre lefoglalt pufferek, objektumkészletek) |
 | Csomag | induló JS ≤ 450 KB gzip; a Three.js és a 3D nézet külön darabban töltődik |
+
+Az MR lépések idejére a rajzolási keretet (háromszög, hívás, GPU-idő, textúra) a [REALISM.md](REALISM.md) táblázata adja; a fenti három rajzolási sor a low-poly játéké volt. A mérés a `pnpm test:perf gameView`.
 
 Ami a legtöbbet számít:
 

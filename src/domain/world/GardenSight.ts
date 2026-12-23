@@ -39,14 +39,14 @@ const EXPLORED_FROM = 1;
 
 /**
  * Whether the player sees insect `prey` (MS-04; M5-02b): an ant met it lately, on ground still
- * in sight. The spider too: in the fog only its warning names it.
+ * in sight. The spider always: its warning offers to show it, in the fog too.
  */
 export function isShown(
   sight: GardenSight | null,
   prey: { readonly id: number; readonly kind: string },
   now: number,
 ): boolean {
-  return sight === null || sight.seesPrey(prey.id, now);
+  return sight === null || prey.kind === 'spider' || sight.seesPrey(prey.id, now);
 }
 
 /**

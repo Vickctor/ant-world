@@ -1,22 +1,28 @@
+import type { ChambersInfo } from '@application/chamberInfo';
 import type { DiggingInfo } from '@application/diggingInfo';
-import type { BroodInfo } from '@application/SimulationPort';
+import type { BroodInfo, WasteInfo } from '@application/SimulationPort';
 import { LABOR_BALANCE } from '@content/balance/labor';
 import { NEST_SLICE } from '@content/blueprints/nestSlice';
 import type { VoxelGridView } from '@domain/soil/VoxelGrid';
 import type { Zone } from '@domain/world/Zone';
 import type { AssetLoader } from '@view3d/assets/AssetLoader';
+import { groundScan, type ScanHandle } from '@view3d/assets/scanMaps';
 import type { RegionCrowd } from '@view3d/crowd/RegionCrowd';
 import { type DecorPlacement, GardenDecorView } from '@view3d/garden/GardenDecorView';
 import { SoilPlug } from '@view3d/garden/SoilPlug';
+import type { RenderQuality } from '@view3d/gfx/QualityTier';
+import type { ScanMaps } from '@view3d/gfx/realistic/ScanMaps';
 import { Group, type PerspectiveCamera } from '@view3d/gfx/three';
 import { BroodView } from '@view3d/nest/BroodView';
 import { DigMarkView, type DigRect } from '@view3d/nest/DigMarkView';
+import { StoresView } from '@view3d/nest/StoresView';
 import type { LightingAim } from '@view3d/scene/LightingRig';
 import { SliceCameraRig } from '@view3d/scene/SliceCameraRig';
 import { SliceViewPath } from '@view3d/scene/SliceViewPath';
+import { type CutFace, NestDetails } from '@view3d/soil/NestDetails';
 import { SlicePicker } from '@view3d/soil/SlicePicker';
 import { type SoilChunkMesh, SoilView } from '@view3d/soil/SoilView';
-import { broodLayout } from './broodLayout';
+import { broodLayout, storeLayout } from './broodLayout';
 import { soilWetArea } from './wetAreas';
 
 const SLICE_SUN: readonly [number, number, number] = [220, 300, 420];
@@ -37,11 +43,15 @@ export class SliceLayer {
   readonly rig: SliceCameraRig;
   readonly path: SliceViewPath;
   readonly aim: LightingAim;
-  readonly #soil = new SoilView(soilWetArea());
+  readonly #scans: readonly ScanHandle[];
+  readonly #soil: SoilView;
+  /** Roots and pebbles in the cut face (MR-02); none on the low tier. */
+  readonly #details: NestDetails | null;
   readonly #nest: VoxelGridView;
-  readonly #loader: AssetLoader;
   readonly #zones: readonly Zone[] | null;
   #brood: BroodView;
+  /** The food put by and the rare materials (MR-03). */
+  #stores: StoresView;
   readonly #plug: SoilPlug;
   /** The brood chambers the piles are laid out for. */
   #broodChambers: number;
@@ -58,9 +68,15 @@ export class SliceLayer {
     loader: AssetLoader,
     ants: readonly RegionCrowd[],
     zones: readonly Zone[] | null = null,
+    soil: RenderQuality['soil'] = 'near',
   ) {
+    const close = soil === 'near';
+    this.#scans = [groundScan(loader, 'soil'), groundScan(loader, 'forest')];
+    const [scan, stone] = this.#scans.map(({ maps }) => maps) as [ScanMaps, ScanMaps];
+    this.#soil = new SoilView(soilWetArea(), { scan, close });
+    this.#details = close ? new NestDetails(cutFace(nest), stone) : null;
+    if (this.#details) this.object.add(this.#details.object);
     this.#nest = nest;
-    this.#loader = loader;
     this.#zones = zones;
     const voxel = NEST_SLICE.voxelMm;
     const width = NEST_SLICE.widthVoxels * voxel;
@@ -68,7 +84,8 @@ export class SliceLayer {
     this.object.name = 'NestSlice';
     this.object.position.set(-width / 2, 0, -NEST_SLICE.thicknessVoxels * voxel);
     const layout = zones ? broodLayout(nest, zones) : broodLayout(nest);
-    this.#brood = new BroodView(loader, layout);
+    this.#brood = new BroodView(layout);
+    this.#stores = new StoresView(zones ? storeLayout(nest, zones) : storeLayout(nest));
     this.#broodChambers = layout.chambers.length;
     this.#digMarks = new DigMarkView(
       voxel,
@@ -80,6 +97,7 @@ export class SliceLayer {
     this.object.add(
       this.#soil.object,
       this.#brood.object,
+      this.#stores.object,
       this.#digMarks.object,
       this.#stone.object,
       this.#plug.object,
@@ -104,6 +122,7 @@ export class SliceLayer {
   /** A meshed soil chunk from the meshing service (positions in slice mm). */
   setChunk(key: number, mesh: SoilChunkMesh): void {
     this.#soil.setChunk(key, mesh);
+    this.#details?.follow();
   }
 
   /** The nest's wet soil (M1-09). */
@@ -116,10 +135,11 @@ export class SliceLayer {
     this.#soil.setSnow(cover);
   }
 
-  /** The colony's young (M2-01): the brood chambers' piles follow them. */
-  syncBrood(brood: BroodInfo | null): void {
+  /** The colony's young (M2-01): the brood chambers' piles follow them, and the stores' heaps. */
+  syncBrood(brood: BroodInfo | null, chambers: ChambersInfo | null, waste: WasteInfo | null): void {
     this.#followChambers();
     this.#brood.sync(brood);
+    this.#stores.sync(chambers, waste);
   }
 
   /** A brood chamber dug (M3-02): the piles are laid out again, with its own. */
@@ -129,11 +149,13 @@ export class SliceLayer {
     // Every chamber has its piles (MS-07b): the young may be rescued into any.
     const chambers = zones.length;
     if (chambers === this.#broodChambers) return;
-    this.object.remove(this.#brood.object);
+    this.object.remove(this.#brood.object, this.#stores.object);
     this.#brood.dispose();
-    this.#brood = new BroodView(this.#loader, broodLayout(this.#nest, zones));
+    this.#stores.dispose();
+    this.#brood = new BroodView(broodLayout(this.#nest, zones));
+    this.#stores = new StoresView(storeLayout(this.#nest, zones));
     this.#broodChambers = chambers;
-    this.object.add(this.#brood.object);
+    this.object.add(this.#brood.object, this.#stores.object);
   }
 
   /** The player's dig marks (M3-01): their outlines follow them. */
@@ -172,8 +194,27 @@ export class SliceLayer {
     this.#stone.dispose();
     this.#plug.dispose();
     this.#brood.dispose();
+    this.#stores.dispose();
     this.#soil.dispose();
+    this.#details?.dispose();
+    for (const scan of this.#scans) scan.release();
   }
+}
+
+/** The nest's cut face, as the roots and pebbles in it see the soil (slice mm). */
+function cutFace(nest: VoxelGridView): CutFace {
+  const { voxelMm, widthVoxels, depthVoxels, thicknessVoxels } = NEST_SLICE;
+  const front = thicknessVoxels - 1;
+  return {
+    widthMm: widthVoxels * voxelMm,
+    heightMm: depthVoxels * voxelMm,
+    z: thicknessVoxels * voxelMm,
+    solidAt: (x, y) => {
+      const [i, j] = [Math.floor(x / voxelMm), Math.floor(y / voxelMm)];
+      if (i < 0 || i >= widthVoxels || j < 0 || j >= depthVoxels) return false;
+      return nest.isSolid(nest.index(i, j, front));
+    },
+  };
 }
 
 /** The flat stone on the slice's top, over the sun chamber's place, in slice mm. */

@@ -8,11 +8,12 @@ Olvasd el munka előtt:
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): rétegek, interfészek, szimuláció, teljesítménykeret
 - [docs/ASSETS.md](docs/ASSETS.md): Blender-pipeline és renderelés
 - [docs/MILESTONES.md](docs/MILESTONES.md): a lépések és a „mikor kész” lista
+- [docs/REALISM.md](docs/REALISM.md): a realisztikus látvány lépései (MR); most ez következik
 - [docs/adr/](docs/adr/): elfogadott döntések; ezeket ne írd felül szó nélkül
 
 ## Munkamód
 
-- Egyszerre egy lépés a `docs/MILESTONES.md`-ből, saját ágon: `m<mérföldkő>-<sorszám>-<rövid-név>` (pl. `m1-04-needs`).
+- Egyszerre egy lépés a `docs/MILESTONES.md`-ből (az MR lépések a `docs/REALISM.md`-ben; ezek ágai és PR-jei a gyűjtőágra mennek, nem a `main`-re), saját ágon: `m<mérföldkő>-<sorszám>-<rövid-név>` (pl. `m1-04-needs`).
 - A lépés végén PR a `.github/pull_request_template.md` szerint. Nem merge-elsz; a következő lépést csak a tulajdonos átvétele után kezded.
 - Ha egy lépés túl nagynak bizonyul, bontsd ketté, és frissítsd a `MILESTONES.md`-t.
 - Döntés vagy irányváltás esetén ADR a `docs/adr` mappába (sablon: `0000-sablon.md`), és a doksik frissítése ugyanabban a PR-ben.
@@ -65,7 +66,7 @@ Olvasd el munka előtt:
 | `pnpm test:e2e` | Playwright füstteszt (`tests/e2e`); első futás előtt: `pnpm exec playwright install chromium` |
 | `pnpm calibrate` | A távolléti munka összevetése az élő hangyákkal, 10–300 dolgozóval (`tools/calibrate.ts`, ADR-0037); kb. egy perc |
 | `pnpm balance` | Egy nyári hét módonként, három seeddel, a napi létszám- és fehérjegörbével (`tools/balance.ts`, ADR-0050); kb. egy perc |
-| `pnpm test:perf` | Helyi renderelési mérés a telepített Chrome-mal, valódi GPU-n (`tests/perf`, ADR-0007, ADR-0014); a CI-ban nem fut |
+| `pnpm test:perf` | Helyi renderelési mérés a telepített Chrome-mal, valódi GPU-n (`tests/perf`, ADR-0007, ADR-0014, ADR-0113); `gameView`: a játék szintenként és nézetenként, `looks`: képek öt fényben; a CI-ban nem fut |
 | `pnpm build` | Éles build |
 | `pnpm build:pages` | Build a GitHub Pages alcímére (`/ant-world/`); a közzététel a `main` zöld CI-ja után magától fut (ADR-0058) |
 | `pnpm check` | Lint + typecheck + test + assets:check + build egyben, PR előtt |
@@ -73,7 +74,7 @@ Olvasd el munka előtt:
 | `pnpm assets:gen [id…]` | Recept → nyers kimenet, előnézet, manifest (Blenderrel); azonosító nélkül az elavultak |
 | `pnpm assets:status` / `assets:build` / `assets:check` | Állapot / optimalizálás a `public/assets`-be (a `dev` és a `build` előtt magától fut) / elavultság és szerződés (a CI is futtatja) |
 
-Debug útvonalak (a megfelelő lépéstől): `/?debug` (szünet, sebesség, biológiai gyorsítás, a kert idejének gyorsítása, fázis, időjárás és napszak rögzítése, fiókák hozzáadása, a készletek kiürítése és a kijelölt hangya öregítése, előreugrás az időben (távollét, az M2-05-től), föld a bejárati kupacra (az M3-01b-től), élő rovar a kertbe (az MS-08-tól), minden rejtett dolog megmutatása (az MS-04-től), teljesítmény, állapot-hash; `&seed=42&phase=established` reprodukálható indításhoz, a mentés helyett új játékkal, `&ants=300` új játék ennyi dolgozóval (legfeljebb 500), `&difficulty=kid|normal|realistic` új játék ebben a módban (az M2-03-tól; ezek párbeszéd és kolónianév nélkül indítanak), `&nest=ready` új játék a kész fészekkel érintetlen talaj helyett (az M3-04-től), `&year=real` új játék valós naptárral a kerti év helyett, `&date=2027-01-15` a dátum eltolása az év adott napjára, új és mentett játéknál is (az M4-01-től), `&scene=off` 3D nézet nélkül), `/?backend=webgl2` (a játék WebGL 2-vel), `/?spike=garden&n=300&backend=webgpu|webgl2&view=garden|slice&grass=off|low|medium|high&cam=overview|close&outside=0..100&size=50|100|200&repeat=1&freeze&orbit` (mérőjelenet: kert és fészekszelet, valódi talajjal és navigáló hangyákkal; az `outside` a felszínen kezdő hangyák százaléka; a `size` a talaj oldala cm-ben, 100 és 200 cm-en a régi kert köré rakott helyettesítő erdővel (az M7-01-től), 2000 cm-en a 2 m-es erdő egy 20 m-es közepén, részletességi szintekkel, `&region=25|50|100` régiómérettel (az M7-02b-től); a szeletben kattintás ás, Shift + kattintás betemet), `/?viewer=<csoport vagy asset>` (asset-nézegető: `props`, `pebble`, `prey_beetle`; `&cam=game` valós méret, `&backend=webgl2`).
+Debug útvonalak (a megfelelő lépéstől): `/?debug` (szünet, sebesség, biológiai gyorsítás, a kert idejének gyorsítása, fázis, időjárás és napszak rögzítése, fiókák hozzáadása, a készletek kiürítése és a kijelölt hangya öregítése, előreugrás az időben (távollét, az M2-05-től), föld a bejárati kupacra (az M3-01b-től), élő rovar a kertbe (az MS-08-tól), minden rejtett dolog megmutatása (az MS-04-től), teljesítmény, állapot-hash; `&seed=42&phase=established` reprodukálható indításhoz, a mentés helyett új játékkal, `&ants=300` új játék ennyi dolgozóval (legfeljebb 500), `&difficulty=kid|normal|realistic` új játék ebben a módban (az M2-03-tól; ezek párbeszéd és kolónianév nélkül indítanak), `&nest=ready` új játék a kész fészekkel érintetlen talaj helyett (az M3-04-től), `&year=real` új játék valós naptárral a kerti év helyett, `&date=2027-01-15` a dátum eltolása az év adott napjára, új és mentett játéknál is (az M4-01-től), `&scene=off` 3D nézet nélkül, `&repeat=1..64` képkockánként ennyiszer rajzolt jelenet a GPU-méréshez), `/?backend=webgl2` (a játék WebGL 2-vel), `/?spike=garden&n=300&backend=webgpu|webgl2&view=garden|slice&grass=off|low|medium|high&cam=overview|close&outside=0..100&size=50|100|200&repeat=1&freeze&orbit` (mérőjelenet: kert és fészekszelet, valódi talajjal és navigáló hangyákkal; az `outside` a felszínen kezdő hangyák százaléka; a `size` a talaj oldala cm-ben, 100 és 200 cm-en a régi kert köré rakott helyettesítő erdővel (az M7-01-től), 2000 cm-en a 2 m-es erdő egy 20 m-es közepén, részletességi szintekkel, `&region=25|50|100` régiómérettel (az M7-02b-től); a szeletben kattintás ás, Shift + kattintás betemet), `/?viewer=<csoport vagy asset>` (asset-nézegető: `props`, `pebble`, `prey_beetle`; `&cam=game` valós méret, `&backend=webgl2`, `&ground=blue` kék háttér a képek kivágásához).
 
 ## Eszközök és konvenciók
 

@@ -99,6 +99,27 @@ export function beyondClearing(forest: ForestBlueprint, x: number, z: number): n
   return beyondOutline(x, z, ORIGIN, forest.clearing.radiusMm, forest.clearing.waves);
 }
 
+/**
+ * Which side of the clearing's edge a point is on, where that is clear without following the
+ * waves: 1 at least `marginMm` beyond it, −1 inside it, 0 too near to tell. Most of the ground
+ * is far from the edge, and this is many times quicker.
+ */
+export function clearingSide(
+  forest: ForestBlueprint,
+  x: number,
+  z: number,
+  marginMm = 0,
+): -1 | 0 | 1 {
+  const { radiusMm, waves } = forest.clearing;
+  let most = SIDE_SLACK;
+  for (const wave of waves) most += Math.abs(wave[1]);
+  const out = Math.sqrt(x * x + z * z);
+  if (out > radiusMm * (1 + most) + marginMm) return 1;
+  return out < radiusMm * (1 - most) ? -1 : 0;
+}
+
+/** Leaves room for rounding, as a share of the radius. */
+const SIDE_SLACK = 1e-6;
 const ORIGIN = { x: 0, z: 0 } as const;
 /** Without species in the blueprint: every bush a raspberry, every tree a pine, no strawberries. */
 const PLAIN: ForestSpeciesBlueprint = {

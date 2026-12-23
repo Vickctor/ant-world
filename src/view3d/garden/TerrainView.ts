@@ -1,5 +1,10 @@
 import type { GroundVeil } from '../gfx/GardenVeil';
-import { GroundMaterial, type GroundWetArea } from '../gfx/materials/GroundMaterial';
+import {
+  type GroundDetail,
+  GroundMaterial,
+  type GroundWetArea,
+} from '../gfx/materials/GroundMaterial';
+import type { ScanMaps } from '../gfx/realistic/ScanMaps';
 import type { SeasonLook } from '../gfx/SeasonLook';
 
 export type { GroundWetArea };
@@ -15,10 +20,17 @@ export interface TerrainMesh {
   readonly indices: Uint32Array;
 }
 
+/** The scanned soils the ground is drawn with (MR-02), and how closely the patch is. */
+export interface TerrainSurface {
+  readonly soil: ScanMaps;
+  readonly forest: ScanMaps;
+  readonly patch: GroundDetail;
+}
+
 /**
  * The ground of the garden (docs/ASSETS.md, "Kert, talaj, fények"): the detailed patch and a
- * coarse skirt around it that fades into the backdrop. Same material as the nest soil (vertex
- * colour × tileable grain), darker where it is wet (M1-09); it receives shadows and casts none.
+ * coarse skirt around it that fades into the mist. Its colour is
+ * the vertices', its detail the scanned soils' (MR-02), darker where it is wet (M1-09); it receives shadows and casts none.
  */
 export class TerrainView {
   readonly object = new Group();
@@ -33,12 +45,19 @@ export class TerrainView {
     veil: GroundVeil | null = null,
     look: SeasonLook | null = null,
     skirtVeil: GroundVeil | null = null,
+    surface: TerrainSurface | null = null,
   ) {
     this.object.name = 'Terrain';
-    const near = new GroundMaterial(wet, veil, look);
-    // The 20 m forest has its own veil (M7-02c3).
-    const far = skirtVeil ? new GroundMaterial(wet, skirtVeil, look) : near;
-    this.#materials = far === near ? [near] : [near, far];
+    const near = new GroundMaterial(
+      wet,
+      veil,
+      look,
+      surface && { ...surface, detail: surface.patch },
+    );
+    // The 20 m forest has its own veil (M7-02c3), and is never seen from close by.
+    const outer = surface && { ...surface, detail: 'far' as const };
+    const far = new GroundMaterial(wet, skirtVeil ?? veil, look, outer);
+    this.#materials = [near, far];
     this.#add(patch, 'TerrainPatch', near);
     this.#add(skirt, 'TerrainSkirt', far);
   }

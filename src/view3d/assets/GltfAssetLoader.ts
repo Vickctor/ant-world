@@ -1,7 +1,9 @@
 import type { ClipRange } from '../crowd/antRig';
 import { crowdClips } from '../crowd/crowdClips';
 import { createBoneTableTexture } from '../gfx/BoneTableTexture';
-import { configurePaletteTexture, createPaletteMaterial } from '../gfx/materials/PaletteMaterial';
+import { configurePaletteTexture } from '../gfx/materials/PaletteMaterial';
+import { createNatureMaterial } from '../gfx/realistic/NatureMaterial';
+import { configureTiledTexture } from '../gfx/realistic/ScanMaps';
 import {
   type DataTexture,
   type Material,
@@ -21,15 +23,23 @@ import type {
   Unsubscribe,
 } from './AssetLoader';
 import type { AssetSource } from './AssetSource';
-import { extractCrowdLods } from './creatureGeometry';
+import { creatureLods } from './creatureLods';
 import type { PlaceholderFactory } from './PlaceholderFactory';
 import { boundsOf, UNKNOWN_PLACEHOLDER } from './PlaceholderFactory';
 import { extractPropLods } from './propGeometry';
-import type { CreatureEntry, ManifestEntry, RuntimeManifest } from './RuntimeManifest';
+import type {
+  CreatureEntry,
+  ManifestEntry,
+  RuntimeManifest,
+  TextureEntry,
+} from './RuntimeManifest';
+import { type NatureHandle, natureMaps } from './scanMaps';
+import { TurnQueue } from './TurnQueue';
 
 /** The shared palette every prop maps onto (docs/ASSETS.md, contract). */
 const PALETTE: AssetId<'texture'> = 'palette';
 const MISSING_PALETTE_COLOR = '#bdbdbd';
+const WHITE = [1, 1, 1] as const;
 
 type AnyHandle = AssetHandle<'prop'> | AssetHandle<'texture'> | AssetHandle<'creature'>;
 type AnyData = PropData | Texture | CreatureData;
@@ -61,7 +71,10 @@ export class GltfAssetLoader implements AssetLoader {
   readonly #placeholders: PlaceholderFactory;
   readonly #records = new Map<string, AssetRecord>();
   readonly #files = new Map<string, Promise<Object3D>>();
+  /** The creatures' shells take tens of milliseconds each. */
+  readonly #heavy = new TurnQueue();
   #palette: Promise<Material> | null = null;
+  #nature: NatureHandle | null = null;
   #disposed = false;
 
   constructor(manifest: RuntimeManifest, source: AssetSource, placeholders: PlaceholderFactory) {
@@ -106,6 +119,11 @@ export class GltfAssetLoader implements AssetLoader {
     };
   }
 
+  meanOf(id: AssetId<'texture'>): readonly [number, number, number] {
+    const entry = this.#record(id).entry;
+    return (entry?.kind === 'texture' && entry.mean) || WHITE;
+  }
+
   retain(id: AssetId): void {
     this.#record(id).refs++;
   }
@@ -126,6 +144,8 @@ export class GltfAssetLoader implements AssetLoader {
 
   dispose(): void {
     this.#disposed = true;
+    this.#nature?.release();
+    this.#nature = null;
     for (const record of this.#records.values()) {
       this.#free(record);
       record.listeners.clear();
@@ -165,6 +185,7 @@ export class GltfAssetLoader implements AssetLoader {
     const { entry } = record;
     if (!entry?.url) {
       // Unknown, or declared but never generated: the placeholder is all there is.
+      this.#set(record, 'failed', this.#placeholderOf(record));
       return Promise.resolve();
     }
     const url = entry.url;
@@ -179,15 +200,11 @@ export class GltfAssetLoader implements AssetLoader {
             : [...entry.placeholder.size];
           this.#finish(record, lods, { lods, material, size });
         } else if (entry.kind === 'creature') {
-          const data = await this.#creature(entry, url);
+          const data = await this.#creature(record.id, entry, url);
           this.#finish(record, data.boneTable, data);
         } else {
-          const texture = await this.#source.texture(url);
-          if (entry.filter === 'nearest') {
-            configurePaletteTexture(texture);
-          } else {
-            texture.colorSpace = SRGBColorSpace;
-          }
+          const texture = await this.#source.texture(url, entry.filter !== 'nearest');
+          configureTexture(texture, entry);
           this.#finish(record, texture, texture);
         }
       } catch (error) {
@@ -201,7 +218,7 @@ export class GltfAssetLoader implements AssetLoader {
     return task;
   }
 
-  async #creature(entry: CreatureEntry, url: string): Promise<CreatureData> {
+  async #creature(id: string, entry: CreatureEntry, url: string): Promise<CreatureData> {
     if (!entry.animation) {
       throw new Error('the bone table is missing');
     }
@@ -209,7 +226,7 @@ export class GltfAssetLoader implements AssetLoader {
       this.#file(url),
       this.#source.binary(entry.animation),
     ]);
-    const lods = extractCrowdLods(scene, entry.lods, entry.bones);
+    const lods = await this.#heavy.run(() => creatureLods(id, scene, entry));
     const { width, height, fps } = entry.table;
     const boneTable = createBoneTableTexture(new Uint16Array(bytes), width, height);
     let clips: ClipRange[];
@@ -256,7 +273,8 @@ export class GltfAssetLoader implements AssetLoader {
           record.handle.status === 'ready'
             ? (record.handle.data as Texture)
             : this.#placeholders.texture(MISSING_PALETTE_COLOR);
-        return createPaletteMaterial(texture);
+        this.#nature = natureMaps(this, texture);
+        return createNatureMaterial(this.#nature.maps);
       });
     }
     return this.#palette;
@@ -265,7 +283,9 @@ export class GltfAssetLoader implements AssetLoader {
   #placeholderOf(record: AssetRecord): AnyData {
     const { entry } = record;
     if (entry?.kind === 'texture') {
-      return this.#placeholders.texture(entry.placeholder.color);
+      const { color } = entry.placeholder;
+      if (entry.filter !== 'tiled') return this.#placeholders.texture(color);
+      return this.#placeholders.scan(record.id, color, entry.space === 'data');
     }
     if (entry?.kind === 'creature') {
       return this.#placeholders.creature();
@@ -286,6 +306,12 @@ export class GltfAssetLoader implements AssetLoader {
       record.owned = null;
     }
   }
+}
+
+function configureTexture(texture: Texture, entry: TextureEntry): void {
+  if (entry.filter === 'nearest') configurePaletteTexture(texture);
+  else if (entry.filter === 'tiled') configureTiledTexture(texture, entry.space === 'data');
+  else texture.colorSpace = SRGBColorSpace;
 }
 
 function disposeOwned(owned: Owned): void {

@@ -1,22 +1,29 @@
 import {
   abs,
   attribute,
+  bumpMap,
+  float,
   int,
   ivec2,
+  mx_noise_float,
   normalGeometry,
   normalLocal,
   positionGeometry,
   positionLocal,
   select,
   textureLoad,
+  uniform,
   vec3,
 } from 'three/tsl';
 import {
+  Color,
   type DataTexture,
-  MeshStandardNodeMaterial,
+  MeshSSSNodeMaterial,
   type Node,
   type NodeBuilder,
+  Vector3,
 } from 'three/webgpu';
+import type { CrowdCoat } from '../../crowd/crowdMesh';
 import { skinCrowdVertex } from './crowdSkinning';
 
 /** Where the gaster swells from, and how much a full crop widens and lengthens it. */
@@ -29,6 +36,16 @@ export interface GasterSwell {
   readonly across: number;
   readonly along: number;
 }
+
+/** Fine pits of the shell, per mm, and how deep they look. */
+const PITS_PER_MM = 42;
+const PIT_DEPTH = 0.0032;
+
+/** An ant's silky, varnished shell. */
+const ANT_COAT: CrowdCoat = { metalness: 0, clearcoat: 0.4, sheen: 0.28 };
+
+/** `flat`: the loading placeholder; `far` and `near`: a smooth shell. */
+export type CrowdFinish = 'flat' | 'far' | 'near';
 
 /**
  * The ant crowd material (docs/ASSETS.md, "A hangyatömeg rajzolása"): one draw call for every
@@ -44,18 +61,25 @@ export interface GasterSwell {
  *
  * The shadow pass reuses the same position node, so animated poses cast correct shadows.
  */
-export class CrowdMaterial extends MeshStandardNodeMaterial {
+export class CrowdMaterial extends MeshSSSNodeMaterial {
   readonly #position: Node<'vec3'>;
   readonly #normal: Node<'vec3'>;
 
-  constructor(boneTable: DataTexture, colorTable: DataTexture, gaster: GasterSwell) {
+  constructor(
+    boneTable: DataTexture,
+    colorTable: DataTexture,
+    gaster: GasterSwell,
+    finish: CrowdFinish = 'flat',
+    coat: CrowdCoat = ANT_COAT,
+  ) {
     super();
     const bonePart = attribute('bonePart', 'vec2');
     const anim = attribute('iAnim', 'vec4');
     const look = attribute('iLook', 'vec4');
 
-    // The crop's fill stretches the gaster's vertices away from its front.
-    const pivot = vec3(...gaster.pivot);
+    // The crop's fill stretches the gaster's vertices away from its front. A uniform: with the
+    // numbers left out of its code, every creature's shader is the same one.
+    const pivot = uniform(new Vector3(...gaster.pivot));
     const growth = vec3(gaster.across, gaster.across, gaster.along).mul(anim.w).add(1);
     const swollen = pivot.add(positionGeometry.sub(pivot).mul(growth));
     const isGaster = abs(bonePart.x.sub(gaster.bone)).lessThan(0.5);
@@ -80,6 +104,35 @@ export class CrowdMaterial extends MeshStandardNodeMaterial {
     // Glossy chitin, but a coarse level's large flat facets must not flash white.
     this.roughness = 0.5;
     this.metalness = 0;
+    if (finish !== 'flat') this.#shell(finish === 'near', coat);
+  }
+
+  /**
+   * The smooth shell of ants (MR-03) and insects (MR-06): the colour, the gloss and what light shines through come
+   * from the vertices (`CrowdShell`); near the camera, fine pits and a silky down too.
+   */
+  #shell(near: boolean, coat: CrowdCoat): void {
+    const surface = attribute('surface', 'vec2');
+    const colour = (this.colorNode as Node<'vec3'>).mul(attribute('tint', 'vec3'));
+    this.colorNode = colour;
+    this.roughnessNode = surface.x;
+    this.thicknessColorNode = colour.mul(vec3(1, 0.72, 0.46)).mul(surface.y);
+    this.thicknessDistortionNode = float(0.15);
+    this.thicknessAmbientNode = float(0.05);
+    this.thicknessAttenuationNode = float(1);
+    this.thicknessPowerNode = float(3);
+    this.thicknessScaleNode = float(2.5);
+    this.metalness = coat.metalness;
+    if (!near) return;
+    // Stretched along the body: the down lies in one direction. The rest pose keeps it still.
+    const pits = mx_noise_float(positionGeometry.mul(vec3(1, 1, 0.3)).mul(PITS_PER_MM));
+    this.roughnessNode = surface.x.add(pits.mul(0.12)).clamp(0.08, 1);
+    this.normalNode = bumpMap(pits.mul(PIT_DEPTH) as Node<'float'>, float(1));
+    this.clearcoat = coat.clearcoat;
+    this.clearcoatRoughness = 0.3;
+    this.sheen = coat.sheen;
+    this.sheenRoughness = 0.42;
+    this.sheenColor = new Color(0.36, 0.27, 0.17);
   }
 
   override setupPosition(_builder: NodeBuilder): Node<'vec3'> {

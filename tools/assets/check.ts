@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { generateAssetIds } from './codegen.ts';
 import type { AssetPaths } from './paths.ts';
+import { readScans, validateScans } from './scans.ts';
 import { listRecipes, readSourceManifest, sourceHash } from './sourceManifest.ts';
 import { validateAsset } from './validate.ts';
 
@@ -56,7 +57,8 @@ export async function checkAssets(paths: AssetPaths): Promise<string[]> {
     }
     problems.push(...(await validateAsset(paths, id, asset)));
   }
-  const expected = generateAssetIds(manifest);
+  problems.push(...validateScans(paths));
+  const expected = generateAssetIds(manifest, Object.keys(readScans(paths)?.textures ?? {}));
   const actual = existsSync(paths.codegen) ? readFileSync(paths.codegen, 'utf8') : '';
   if (actual !== expected) {
     problems.push(

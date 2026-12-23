@@ -13,10 +13,12 @@ export interface Daylight {
   readonly sky: number;
   readonly skyColor: Rgb;
   readonly groundColor: Rgb;
+  /** How evenly the sky's light comes from all sides: 0 as photographed, 1 the same all round. */
+  readonly softness: number;
   /** Background and fog. */
   readonly haze: Rgb;
-  /** How bright the baked backdrop is drawn (it is unlit): 1 by day. */
-  readonly backdrop: number;
+  /** How bright the day is, for what is drawn unlit (the horizon): 1 by day. */
+  readonly brightness: number;
   /** Unit vector towards the key light (x east, y up, z south). */
   readonly direction: Rgb;
 }
@@ -30,7 +32,7 @@ interface KeyState {
   readonly skyColor: Rgb;
   readonly groundColor: Rgb;
   readonly haze: Rgb;
-  readonly backdrop: number;
+  readonly brightness: number;
 }
 
 /**
@@ -41,43 +43,43 @@ interface KeyState {
 const KEY_STATES: readonly KeyState[] = [
   {
     elevationDeg: -12,
-    sun: 0.55,
+    sun: 1.1,
     sunColor: [0.62, 0.72, 1],
-    sky: 0.62,
+    sky: 1.15,
     skyColor: [0.32, 0.4, 0.66],
     groundColor: [0.12, 0.1, 0.12],
     haze: [0.05, 0.07, 0.12],
-    backdrop: 0.22,
+    brightness: 0.22,
   },
   {
     elevationDeg: -4,
-    sun: 0.6,
+    sun: 1.1,
     sunColor: [0.7, 0.68, 0.95],
-    sky: 0.7,
+    sky: 1.15,
     skyColor: [0.45, 0.45, 0.7],
     groundColor: [0.18, 0.13, 0.13],
     haze: [0.17, 0.15, 0.23],
-    backdrop: 0.38,
+    brightness: 0.38,
   },
   {
     elevationDeg: 2,
     sun: 1.4,
     sunColor: [1, 0.62, 0.38],
-    sky: 0.85,
+    sky: 1.25,
     skyColor: [0.7, 0.62, 0.7],
     groundColor: [0.3, 0.22, 0.17],
     haze: [0.46, 0.36, 0.3],
-    backdrop: 0.7,
+    brightness: 0.7,
   },
   {
     elevationDeg: 12,
     sun: 2.1,
     sunColor: [1, 0.85, 0.66],
-    sky: 1.0,
+    sky: 1.15,
     skyColor: [0.72, 0.78, 0.9],
     groundColor: [0.34, 0.26, 0.19],
     haze: [0.38, 0.41, 0.32],
-    backdrop: 0.9,
+    brightness: 0.9,
   },
   {
     elevationDeg: 35,
@@ -87,7 +89,7 @@ const KEY_STATES: readonly KeyState[] = [
     skyColor: [0.75, 0.82, 0.95],
     groundColor: [0.35, 0.27, 0.2],
     haze: [0.36, 0.42, 0.3],
-    backdrop: 1,
+    brightness: 1,
   },
   {
     elevationDeg: 60,
@@ -97,7 +99,7 @@ const KEY_STATES: readonly KeyState[] = [
     skyColor: [0.74, 0.83, 0.97],
     groundColor: [0.36, 0.28, 0.21],
     haze: [0.37, 0.44, 0.32],
-    backdrop: 1,
+    brightness: 1,
   },
 ];
 
@@ -125,7 +127,7 @@ const WEATHER_SHADES: Readonly<Record<WeatherKind, WeatherShade>> = {
  * The light never drops below these at night, whatever the weather, so the ants on the ground
  * stay readable.
  */
-const NIGHT_FLOOR = { sun: 0.3, sky: 0.5 } as const;
+const NIGHT_FLOOR = { sun: 0.6, sky: 1.2 } as const;
 /**
  * The key light never comes from lower than this (degrees): a low sun lights the garden from
  * the side with long shadows, but not along the ground.
@@ -144,6 +146,9 @@ export interface SeasonGrade {
   readonly grade: Rgb;
   readonly golden: number;
 }
+
+/** The sky's light evens out under clouds, where the sun is weak, and in the night. */
+const SOFTNESS = { clear: 0.15, clouded: 0.75, night: 0.7 } as const;
 
 const NO_GRADE: SeasonGrade = { grade: [1, 1, 1], golden: 0 };
 
@@ -202,25 +207,52 @@ export function gardenDaylight(
     sky,
     skyColor: tint(tint(skyColor, shade.tint), season.grade),
     groundColor: tint(mixRgb(low.groundColor, high.groundColor, t), season.grade),
+    softness: Math.max(
+      mix(SOFTNESS.clouded, SOFTNESS.clear, Math.min(1, shade.sun)),
+      SOFTNESS.night * night,
+    ),
     haze: tint(hazed, season.grade),
-    backdrop: mix(low.backdrop, high.backdrop, t) * Math.min(1, 0.6 + 0.4 * shade.sun),
+    brightness: mix(low.brightness, high.brightness, t) * Math.min(1, 0.6 + 0.4 * shade.sun),
     direction: lightDirection(elevationDeg, azimuthDeg, night),
   };
 }
 
 /**
- * The nest slice's light (M1-12): its own direction and strength by day, a little dimmer and
- * cooler at night, so the slice stays readable.
+ * The nest slice's light (M1-12, MR-01): its own direction and strength by day; the night cools
+ * it and the weather greys it, but neither may dim the tunnels' walls below 0.30, where the
+ * black ants stop standing out (docs/ASSETS.md "Olvashatóság").
  */
-export function sliceDaylight(nightness: number): {
-  readonly scale: number;
+export function sliceDaylight(
+  nightness: number,
+  weather: WeatherKind | null = null,
+): {
+  readonly sun: number;
+  readonly sky: number;
   readonly tint: Rgb;
 } {
   const n = Math.max(0, Math.min(1, nightness));
-  return { scale: 1 - SLICE_NIGHT.dim * n, tint: mixRgb([1, 1, 1], SLICE_NIGHT.tint, n) };
+  const shade = WEATHER_SHADES[weather ?? 'clear'];
+  const scale = SLICE.gain * (1 - SLICE.nightDim * n);
+  // Clouds take the key light's place with the fill, so the walls stay as bright.
+  const clouded = 1 - Math.min(1, shade.sun);
+  return {
+    sun: scale * (1 - SLICE.cloudedSun * clouded),
+    sky: scale * (1 + SLICE.cloudedSky * clouded),
+    tint: tint(
+      mixRgb([1, 1, 1], SLICE.nightTint, n),
+      mixRgb([1, 1, 1], shade.tint, SLICE.weatherTint),
+    ),
+  };
 }
 
-const SLICE_NIGHT = { dim: 0.35, tint: [0.82, 0.88, 1.08] as Rgb } as const;
+const SLICE = {
+  gain: 1.3,
+  nightDim: 0.08,
+  nightTint: [0.86, 0.93, 1.12] as Rgb,
+  cloudedSun: 0.35,
+  cloudedSky: 0.85,
+  weatherTint: 0.5,
+} as const;
 
 /** Unit vector towards the key light: the sun (kept off the ground), the moon at night. */
 function lightDirection(elevationDeg: number, azimuthDeg: number, night: number): Rgb {

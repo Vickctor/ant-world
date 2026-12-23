@@ -1,13 +1,13 @@
 import { FOREST_DETAIL } from '@content/forestDetail';
 import { SeededRng } from '@domain/core/SeededRng';
-import type { PropMesh } from '@view3d/garden/GardenPropsView';
-import { addFlowerClump, addStrawberryPatch } from '../forestPlants';
-import { addFern, addMoss, addMushroom } from '../forestShapes';
+import type { BufferGeometry } from '@view3d/gfx/three';
 import type { PropGround } from '../groundProps';
 import type { ModelCopy } from '../models/bakeModels';
 import { litterCopy, litterUnder, strayFrom } from '../models/litterCopies';
 import { branchCopy } from '../models/woodCopies';
-import { PropMeshBuilder } from '../propMesh';
+import { addFlowerClump, addStrawberryPatch } from '../undergrowth/flowers';
+import { PlantMesh } from '../undergrowth/PlantMesh';
+import { addFern, addMoss, addMushroom, type Planted } from '../undergrowth/shapes';
 import type { ForestPlots } from './forestPlots';
 
 const MM2_PER_M2 = 1e6;
@@ -21,19 +21,25 @@ export function buildUndergrowth(
   ground: PropGround,
   region: number,
   layoutSeed: number,
-): PropMesh {
-  const mesh = new PropMeshBuilder();
+): BufferGeometry | null {
+  const mesh = new PlantMesh();
   const rng = new SeededRng((layoutSeed ^ Math.imul(region + 1, 0x9e3779b1)) >>> 0);
   const areaM2 = plots.regionMm ** 2 / MM2_PER_M2;
   const { perM2, strawberryShare } = FOREST_DETAIL;
   const spots = (each: number) => plots.scatter(region, each * areaM2, rng);
-  const own = (seed: number) => new SeededRng(seed);
-  for (const s of spots(perM2.moss)) addMoss(mesh, ground, s.x, s.z, own(s.seed));
-  for (const s of spots(perM2.mushrooms)) addMushroom(mesh, ground, s.x, s.z, own(s.seed));
-  for (const s of spots(perM2.ferns)) addFern(mesh, ground, s.x, s.z, own(s.seed));
+  const at = ({ x, z, seed }: { x: number; z: number; seed: number }): Planted => ({
+    mesh,
+    ground,
+    x,
+    z,
+    rng: new SeededRng(seed),
+  });
+  for (const s of spots(perM2.moss)) addMoss(at(s));
+  for (const s of spots(perM2.mushrooms)) addMushroom(at(s));
+  for (const s of spots(perM2.ferns)) addFern(at(s));
   for (const s of spots(perM2.flowerClumps)) {
-    if (rng.float() < strawberryShare) addStrawberryPatch(mesh, ground, s.x, s.z, own(s.seed));
-    else addFlowerClump(mesh, ground, s.x, s.z, own(s.seed));
+    if (rng.float() < strawberryShare) addStrawberryPatch(at(s));
+    else addFlowerClump(at(s));
   }
   return mesh.build();
 }

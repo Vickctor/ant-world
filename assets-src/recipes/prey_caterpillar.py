@@ -11,7 +11,7 @@ from hvart.meshgen.caterpillar import build_caterpillar
 
 
 def build(ctx) -> None:
-    ctx.creature("prey_caterpillar", "hernyó", CaterpillarSpec(), budget=(1600, 520, 130),
+    ctx.creature("prey_caterpillar", "hernyó", CaterpillarSpec(), budget=(15000, 1600, 520),
                  clips=("idle", "walk", "curl"),
                  anatomy=Anatomy(skeleton=CATERPILLAR, mesher=build_caterpillar,
                                  makers=crawl.MAKERS, colour="caterpillar_body"))

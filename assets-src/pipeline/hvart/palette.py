@@ -77,40 +77,53 @@ SLOTS: dict[str, tuple[int, int, str]] = {
     "bracket": (9, 3, "#b98a55"),
     "bracket_rim": (10, 3, "#ead9b4"),
     "lichen": (11, 3, "#a3ad8a"),
+    # A stone lying in the shade: the game grows moss on its top (MR-04)
+    "stone_shade": (12, 3, "#7d786f"),
     # Midden waste: husks, bits of prey, old soil
     "waste": (0, 4, "#4b3c2d"),
     "waste_light": (1, 4, "#7d6b50"),
     "husk": (2, 4, "#ab9668"),
+    # The forest's undergrowth (MR-04): ferns, wild flowers, mushrooms
+    "fern": (3, 4, "#567a35"),
+    "fern_dark": (4, 4, "#3d5c28"),
+    "petal_yellow": (5, 4, "#ecd03e"),
+    "petal_blue": (6, 4, "#6c8fe0"),
+    "petal_violet": (7, 4, "#a468cf"),
+    "petal_red": (8, 4, "#d8523f"),
+    "petal_white": (9, 4, "#f1eee6"),
+    "petal_orange": (10, 4, "#ef9340"),
+    "mushroom_cap": (11, 4, "#95502f"),
+    "mushroom_stalk": (12, 4, "#d9cfb6"),
     # Fallen leaves: oak brown, birch yellow, maple orange, each with a darker underside
-    "leaf_brown": (0, 5, "#8c5a2c"),
-    "leaf_brown_dark": (1, 5, "#674120"),
-    "leaf_yellow": (2, 5, "#c9a03a"),
-    "leaf_yellow_dark": (3, 5, "#9c7a2b"),
-    "leaf_orange": (4, 5, "#c2672c"),
-    "leaf_orange_dark": (5, 5, "#924a1f"),
+    "leaf_brown": (0, 5, "#80552f"),
+    "leaf_brown_dark": (1, 5, "#5d3d22"),
+    "leaf_yellow": (2, 5, "#b8923f"),
+    "leaf_yellow_dark": (3, 5, "#8d6f31"),
+    "leaf_orange": (4, 5, "#ab5f31"),
+    "leaf_orange_dark": (5, 5, "#804624"),
     "leaf_vein": (6, 5, "#d9bd82"),
     # The forest floor (M7-03a): beech copper, dry needles, a pine cone's scales
-    "leaf_copper": (7, 5, "#a9552b"),
-    "leaf_copper_dark": (8, 5, "#7b3c20"),
+    "leaf_copper": (7, 5, "#93522f"),
+    "leaf_copper_dark": (8, 5, "#6c3a22"),
     "needle_dry": (9, 5, "#9a6233"),
     "needle_dry_light": (10, 5, "#bd8447"),
     "cone": (11, 5, "#74502f"),
     "cone_light": (12, 5, "#9c7446"),
     # Garden plants: leaves, stalks, the dandelion's flower and seed head
-    "plant_green": (0, 6, "#4e7b2b"),
-    "plant_green_light": (1, 6, "#6c983b"),
-    "plant_green_dark": (2, 6, "#375a1e"),
+    "plant_green": (0, 6, "#4c6f2d"),
+    "plant_green_light": (1, 6, "#627f3a"),
+    "plant_green_dark": (2, 6, "#375220"),
     "stalk": (3, 6, "#7a9442"),
     "dandelion": (4, 6, "#f2c522"),
     "dandelion_deep": (5, 6, "#dc9b16"),
     "seed_white": (6, 6, "#ebeae2"),
     # Bushes and young trees (for M7-03b, added now: every new slot makes every asset stale)
-    "needle_green": (7, 6, "#3c6640"),
-    "needle_green_dark": (8, 6, "#284a30"),
-    "foliage_oak": (9, 6, "#5c7a2c"),
-    "foliage_fruit": (10, 6, "#6f8f3e"),
-    "foliage_berry": (11, 6, "#4a8038"),
-    "foliage_pale": (12, 6, "#9db088"),
+    "needle_green": (7, 6, "#4a6236"),
+    "needle_green_dark": (8, 6, "#33482a"),
+    "foliage_oak": (9, 6, "#54702c"),
+    "foliage_fruit": (10, 6, "#5e7a37"),
+    "foliage_berry": (11, 6, "#436d34"),
+    "foliage_pale": (12, 6, "#7c9160"),
     "foliage_red": (13, 6, "#8f4a33"),
     "twig": (14, 6, "#6a5240"),
     "twig_dark": (15, 6, "#40332a"),
@@ -140,6 +153,10 @@ SLOTS: dict[str, tuple[int, int, str]] = {
     "ant_joint": (7, 8, "#3b2d23"),
     "ant_marking": (8, 8, "#2b211b"),
 }
+
+BARK_SLOTS = tuple(name for name, (col, row, _) in SLOTS.items()
+                   if name.startswith("bark_") or name.startswith("twig") or name.startswith("wood_rotten"))
+"""On these a place inside the cell is a place on the bark's tile, not on the foliage atlas."""
 
 ANT_PARTS = ("ant_body", "ant_body_light", "ant_belly", "ant_limb", "ant_eye", "ant_glint",
              "ant_mandible", "ant_joint", "ant_marking")
@@ -220,6 +237,14 @@ def uv_for(slot: str) -> tuple[float, float]:
     return ((col + 0.5) / GRID, 1.0 - (row + 0.5) / GRID)
 
 
+def uv_in(slot: str, x: float, y: float) -> tuple[float, float]:
+    """The UV of a place inside a slot's cell (MR-04), 0 … 1 from its left and top: the cell gives
+    the colour, the place a spot on the foliage atlas or on the bark's tile. The very middle
+    means neither: a plain face (`uv_for`)."""
+    col, row, _ = SLOTS[slot]
+    return ((col + x) / GRID, 1.0 - (row + y) / GRID)
+
+
 def image() -> bpy.types.Image:
     """The palette as an in-memory sRGB image (built once per Blender session)."""
     existing = bpy.data.images.get("palette")
@@ -247,3 +272,19 @@ def write_png(path: Path) -> None:
     img.filepath_raw = str(path)
     img.file_format = "PNG"
     img.save()
+
+
+def bark_image() -> bpy.types.Image:
+    """White on the bark's cells, black elsewhere, for the previews."""
+    existing = bpy.data.images.get("bark_cells")
+    if existing is not None:
+        return existing
+    img = bpy.data.images.new("bark_cells", GRID, GRID, alpha=False)
+    img.colorspace_settings.name = "Non-Color"
+    pixels = [0.0, 0.0, 0.0, 1.0] * (GRID * GRID)
+    for name in BARK_SLOTS:
+        col, row, _ = SLOTS[name]
+        at = 4 * ((GRID - 1 - row) * GRID + col)
+        pixels[at:at + 3] = [1.0, 1.0, 1.0]
+    img.pixels[:] = pixels
+    return img

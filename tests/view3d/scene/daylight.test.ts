@@ -10,11 +10,11 @@ describe('gardenDaylight', () => {
     expect(morning.sun).toBeGreaterThan(night.sun);
     expect(night.sun).toBeGreaterThanOrEqual(0.3);
     expect(night.sky).toBeGreaterThanOrEqual(0.5);
-    // Blue moonlight, a dark blue sky, a dim backdrop.
+    // Blue moonlight, a dark blue sky, a dim brightness.
     expect(night.sunColor[2]).toBeGreaterThan(night.sunColor[0]);
     expect(night.haze[2]).toBeGreaterThan(night.haze[0]);
-    expect(night.backdrop).toBeLessThan(0.3);
-    expect(noon.backdrop).toBe(1);
+    expect(night.brightness).toBeLessThan(0.3);
+    expect(noon.brightness).toBe(1);
   });
 
   it('warms the light at sunrise and mixes the key states in between', () => {
@@ -52,11 +52,20 @@ describe('gardenDaylight', () => {
 });
 
 describe('sliceDaylight', () => {
-  it('dims the slice a little and cools it at night, no more', () => {
-    expect(sliceDaylight(0)).toEqual({ scale: 1, tint: [1, 1, 1] });
+  it('cools the slice at night, and hardly dims it', () => {
+    const day = sliceDaylight(0);
+    expect(day.tint).toEqual([1, 1, 1]);
     const night = sliceDaylight(1);
-    expect(night.scale).toBeCloseTo(0.65, 9);
+    expect(night.sun).toBeLessThan(day.sun);
+    expect(night.sun).toBeGreaterThan(day.sun * 0.9);
     expect(night.tint[2]).toBeGreaterThan(night.tint[0]);
     expect(sliceDaylight(2)).toEqual(night);
+  });
+
+  it('gives the fill what the clouds take from the key light', () => {
+    const clear = sliceDaylight(1);
+    const rain = sliceDaylight(1, 'rain');
+    expect(rain.sun).toBeLessThan(clear.sun);
+    expect(rain.sky).toBeGreaterThan(clear.sky);
   });
 });

@@ -9,7 +9,8 @@ export interface AssetSource {
   manifest(): Promise<RuntimeManifest>;
   /** The scene of a .glb file; node names are kept. */
   model(url: string): Promise<Object3D>;
-  texture(url: string): Promise<Texture>;
+  /** A picture, decoded; `flipped`: its first row is the bottom one, as three.js reads UVs. */
+  texture(url: string, flipped: boolean): Promise<Texture>;
   /** Raw bytes (a baked bone table). */
   binary(url: string): Promise<ArrayBuffer>;
 }

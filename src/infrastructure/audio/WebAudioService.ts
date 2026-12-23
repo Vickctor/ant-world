@@ -26,11 +26,12 @@ interface Graph {
 /**
  * The game's sound with Web Audio (M5-01, ADR-0084): every sound is made in code, no files.
  * Music and effects have their own gain under a master that the mute silences; the garden's
- * sound runs under the effects. The context is made on the player's first gesture, as the
- * browser requires.
+ * sound runs under the effects. It sounds from the player's first gesture on, as the browser
+ * requires.
  */
 export class WebAudioService implements AudioPort {
   readonly #createContext: () => AudioContext | null;
+  #context: AudioContext | null = null;
   #graph: Graph | null = null;
   #volumes: AudioVolumes | null = null;
 
@@ -42,9 +43,18 @@ export class WebAudioService implements AudioPort {
     return this.#graph !== null;
   }
 
+  /**
+   * Opens the sound device, silent yet: that alone takes about 0.1 s, which would stop the
+   * picture in the middle of the player's first gesture.
+   */
+  prepare(): void {
+    this.#context ??= this.#createContext();
+  }
+
   unlock(): void {
     if (this.#graph) return;
-    const context = this.#createContext();
+    this.prepare();
+    const context = this.#context;
     if (!context) return;
     this.#graph = buildGraph(context);
     context.resume().catch(() => undefined);

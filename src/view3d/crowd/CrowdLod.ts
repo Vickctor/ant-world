@@ -14,6 +14,8 @@ export interface CrowdLodOptions {
    * the border does not flicker between two models as the camera moves a little.
    */
   readonly hysteresis: number;
+  /** At most this many ants get the finest model (MR-03); all when left out. */
+  readonly mostFinest?: number;
   /** An ant's length at scale 1 (mm). */
   readonly bodyMm: number;
   /** Kept in view this far (mm) beyond the screen's edges: an ant sticks out of its centre. */
@@ -35,12 +37,16 @@ export class CrowdLod implements CrowdSorter {
   #m: ArrayLike<number> = [];
   /** Drawn pixels per mm at a depth of 1 mm: half the viewport's height × the focal length. */
   #pxAtUnitDepth = 0;
+  /** Ants given the finest model in this frame, and how many may be. */
+  #finest = 0;
+  readonly #mostFinest: number;
   /** How much clip x and y change per mm at most. */
   #rowX = 0;
   #rowY = 0;
 
   constructor(options: CrowdLodOptions, levels: number, capacity: number) {
     this.#options = options;
+    this.#mostFinest = options.mostFinest ?? Number.POSITIVE_INFINITY;
     this.#levels = Math.max(1, levels);
     this.#level = new Int8Array(capacity).fill(-1);
   }
@@ -52,6 +58,7 @@ export class CrowdLod implements CrowdSorter {
   begin(toClip: Matrix4, camera: Camera, heightPx: number): void {
     const e = toClip.elements;
     this.#m = e;
+    this.#finest = 0;
     this.#rowX = Math.hypot(e[0] ?? 0, e[4] ?? 0, e[8] ?? 0);
     this.#rowY = Math.hypot(e[1] ?? 0, e[5] ?? 0, e[9] ?? 0);
     this.#pxAtUnitDepth = (camera.projectionMatrix.elements[5] ?? 1) * (heightPx / 2);
@@ -62,25 +69,33 @@ export class CrowdLod implements CrowdSorter {
     return this.#level[slot] ?? -1;
   }
 
-  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: legacy (M2-02b, ADR-0033): split it when you next change it
   levelOf(slot: number, x: number, y: number, z: number): number {
     const e = this.#m;
     const w = (e[3] ?? 0) * x + (e[7] ?? 0) * y + (e[11] ?? 0) * z + (e[15] ?? 0);
+    if (!this.#inView(x, y, z, w)) {
+      this.#level[slot] = -1;
+      return -1;
+    }
+    const sizePx = (this.#options.bodyMm * this.#pxAtUnitDepth) / w;
+    let level = this.#pick(this.#level[slot] ?? -1, sizePx);
+    // The finest model is for a few: the ants after them get the next one.
+    if (level === 0 && this.#levels > 1 && this.#finest >= this.#mostFinest) level = 1;
+    if (level === 0) this.#finest++;
+    this.#level[slot] = level;
+    return level;
+  }
+
+  /** Is (x, y, z), at clip `w`, in front of the camera and within the margin of its view? */
+  #inView(x: number, y: number, z: number, w: number): boolean {
     const { marginMm } = this.#options;
-    // Behind the camera, or beyond a side of the view by more than the margin.
-    if (w <= marginMm) return this.#hide(slot);
+    if (w <= marginMm) return false;
+    const e = this.#m;
     const cx = (e[0] ?? 0) * x + (e[4] ?? 0) * y + (e[8] ?? 0) * z + (e[12] ?? 0);
     const cy = (e[1] ?? 0) * x + (e[5] ?? 0) * y + (e[9] ?? 0) * z + (e[13] ?? 0);
     // Clip x and y run from −w to w; a step of `marginMm` moves them at most this much.
-    const slackX = marginMm * this.#rowX;
-    const slackY = marginMm * this.#rowY;
-    if (cx < -w - slackX || cx > w + slackX || cy < -w - slackY || cy > w + slackY) {
-      return this.#hide(slot);
-    }
-    const sizePx = (this.#options.bodyMm * this.#pxAtUnitDepth) / w;
-    const level = this.#pick(this.#level[slot] ?? -1, sizePx);
-    this.#level[slot] = level;
-    return level;
+    const reachX = w + marginMm * this.#rowX;
+    const reachY = w + marginMm * this.#rowY;
+    return Math.abs(cx) <= reachX && Math.abs(cy) <= reachY;
   }
 
   /** The level for an ant drawn `sizePx` long that was at `was` (−1: freshly in view). */
@@ -96,10 +111,5 @@ export class CrowdLod implements CrowdSorter {
     while (level > 0 && sizePx > (handoverPx[level - 1] ?? 0) * (1 + hysteresis)) level--;
     while (level < top && sizePx < (handoverPx[level] ?? 0) * (1 - hysteresis)) level++;
     return level;
-  }
-
-  #hide(slot: number): number {
-    this.#level[slot] = -1;
-    return -1;
   }
 }

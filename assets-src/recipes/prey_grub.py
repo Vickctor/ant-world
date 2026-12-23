@@ -10,7 +10,7 @@ from hvart.meshgen.caterpillar import build_grub
 
 
 def build(ctx) -> None:
-    ctx.creature("prey_grub", "szarvasbogár lárvája", GRUB, budget=(1600, 520, 130),
+    ctx.creature("prey_grub", "szarvasbogár lárvája", GRUB, budget=(15000, 1600, 520),
                  clips=("idle", "walk", "curl"),
                  anatomy=Anatomy(skeleton=CATERPILLAR, mesher=build_grub,
                                  makers=crawl.MAKERS, colour="grub_body"))

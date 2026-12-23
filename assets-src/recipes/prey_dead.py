@@ -15,13 +15,13 @@ from hvart.meshgen.spider import build_spider
 
 def build(ctx) -> None:
     ctx.prop("dead_beetle", "elejtett futóbogár", on_back(insect("beetle", beetle_body), BEETLE),
-             "ellipsoid", "beetle_body", budget=(1800, 600, 140))
+             "ellipsoid", "beetle_body", budget=(15000, 1900, 650))
     ctx.prop("dead_nymph", "elejtett poloskalárva", on_back(insect("nymph", nymph_body), NYMPH),
-             "ellipsoid", "nymph_body", budget=(1900, 650, 140))
+             "ellipsoid", "nymph_body", budget=(15000, 2000, 700))
     ctx.prop("dead_larva", "elejtett katicalárva", on_back(insect("larva", larva_body), LARVA),
-             "ellipsoid", "larva_body", budget=(2600, 700, 140))
+             "ellipsoid", "larva_body", budget=(30000, 2700, 750))
     ctx.prop("dead_caterpillar", "elejtett hernyó",
              limp(build_caterpillar, CaterpillarSpec(), 3.6),
-             "ellipsoid", "caterpillar_body", budget=(1600, 520, 130))
+             "ellipsoid", "caterpillar_body", budget=(15000, 1700, 570))
     ctx.prop("dead_spider", "elejtett farkaspók", on_back(build_spider, SPIDER),
-             "ellipsoid", "spider_body", budget=(2600, 800, 200))
+             "ellipsoid", "spider_body", budget=(30000, 2700, 850))

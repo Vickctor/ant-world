@@ -1,5 +1,5 @@
 import { type AntBone, boneIndex } from './antRig';
-import type { CrowdMeshData } from './placeholderAnt';
+import type { CrowdMeshData } from './crowdMesh';
 
 export type Vec3 = readonly [number, number, number];
 
@@ -11,7 +11,7 @@ export type Vec3 = readonly [number, number, number];
  */
 export function gasterPivot(mesh: CrowdMeshData): Vec3 {
   const box = boundsOf(mesh, ['gaster']) ?? wholeBounds(mesh);
-  return [(box.min[0] + box.max[0]) / 2, (box.min[1] + box.max[1]) / 2, box.max[2]];
+  return [0, (box.min[1] + box.max[1]) / 2, box.max[2]];
 }
 
 /**

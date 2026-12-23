@@ -8,6 +8,8 @@ export interface RuntimeManifest {
   readonly assets: Readonly<Record<string, ManifestEntry>>;
   /** Assets generated together (a recipe), e.g. `props` → its items; the viewer shows groups. */
   readonly groups: Readonly<Record<string, readonly string[]>>;
+  /** The photographed light all round (an .hdr; MR-02); null or missing: none. */
+  readonly sky?: string | null;
 }
 
 export type ManifestEntry = PropEntry | TextureEntry | CreatureEntry;
@@ -53,16 +55,25 @@ export interface CreatureEntry {
   readonly clips: Readonly<Record<string, { readonly start: number; readonly frames: number }>>;
   /** Distance of one walk cycle at scale 1 (mm). */
   readonly strideLength: number;
+  /** Where each leg's sole stands in the rest pose, by its bone: the clips were made for it. */
+  readonly feet: Readonly<Record<string, readonly [number, number, number]>>;
   readonly placeholder: PlaceholderSpec;
 }
 
-/** `nearest`: colour cells (the palette), no mipmaps; `linear`: ordinary images. */
-export type TextureFilter = 'nearest' | 'linear';
+/**
+ * `nearest`: colour cells (the palette), no mipmaps; `linear`: ordinary images; `tiled`: a
+ * scanned surface that repeats (MR-02).
+ */
+export type TextureFilter = 'nearest' | 'linear' | 'tiled';
 
 export interface TextureEntry {
   readonly kind: 'texture';
   readonly url: string | null;
   readonly filter: TextureFilter;
+  /** `data`: numbers, not colours (a normal map); left out: a colour. */
+  readonly space?: 'color' | 'data';
+  /** A scan's mean colour (linear). */
+  readonly mean?: readonly [number, number, number];
   /** The colour a missing texture shows as. */
   readonly placeholder: { readonly color: string };
 }

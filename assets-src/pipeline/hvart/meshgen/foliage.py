@@ -1,7 +1,7 @@
 """Leaves, twigs and berries for the forest's bushes and young trees (M7-03b).
 
-A leaf is an open, folded blade of a few triangles, drawn from both sides by the game's leaf
-material: half the cost of a closed plate. A plant's stems are laid out from its own random
+A leaf is a card bent along its middle vein and cut out of the foliage atlas (MR-04), drawn from
+both sides by the game's leaf material. Farther away a card shows a whole spray of leaves. A plant's stems are laid out from its own random
 stream, the same at every level of detail; only the leaves on them get fewer and larger.
 """
 
@@ -11,45 +11,55 @@ from collections.abc import Sequence
 
 from mathutils import Matrix, Vector
 
+from .. import palette
 from .primitives import MeshBuilder
 
 UP = Vector((0.0, 0.0, 1.0))
-Shape = Sequence[tuple[float, float]]
-"""A blade's outline: (how far along it, 0 … 1, its half width as a share of the widest)."""
-
-OVAL: Shape = ((0.45, 1.0),)
-LONG_OVAL: Shape = ((0.3, 0.85), (0.65, 0.9))
-TOOTHED: Shape = ((0.22, 0.85), (0.5, 1.0), (0.78, 0.55))
-ROUND: Shape = ((0.2, 0.8), (0.55, 1.0), (0.85, 0.6))
-LOBED: Shape = ((0.25, 0.5), (0.38, 0.32), (0.55, 0.9), (0.66, 0.5), (0.84, 0.75))
+OVAL, LOBED, NEEDLE, FERN, MAPLE, LANCE, PETAL, MOSS = range(8)
+"""The kinds of leaves: the rows of the foliage atlas (tools/art/surfaces/foliage.py)."""
+SPRAY = 2
+"""The atlas's first column of sprays; before it are the single leaves."""
+VARIANTS = 2
 
 
 def leaf(mb: MeshBuilder, base: Vector, along: Vector, length: float, width: float, slot: str,
-         shape: Shape = OVAL, droop: float = 0.25, fold: float = 0.35) -> None:
+         kind: int = OVAL, droop: float = 0.25, fold: float = 0.35, spray: bool = False,
+         around: Vector | None = None) -> None:
     """A blade from `base` towards `along`, its middle vein lower than its edges by `fold`, its
-    tip bent down by `droop` of its length."""
+    tip bent down by `droop` of its length. In the middle distance it is a spray, larger."""
     ahead = along.normalized()
     side = ahead.cross(UP)
     side = side.normalized() if side.length > 1e-4 else Vector((1.0, 0.0, 0.0))
     over = side.cross(ahead).normalized()
+    if mb.lod == 1 and not spray and kind != PETAL:
+        spray = True
+        length *= 1.3
+        width = max(width * 1.5, length * 0.8)
+    rows = (0.0, 0.5, 1.0) if mb.lod == 0 else (0.0, 1.0)
+    sides = (-1.0, 0.0, 1.0) if mb.lod < 2 else (-1.0, 1.0)
 
-    def vein(t: float) -> Vector:
-        return base + ahead * (length * t) - UP * (droop * length * t * t)
+    def point(t: float, across: float) -> Vector:
+        vein = base + ahead * (length * t) - UP * (droop * length * t * t)
+        return vein + side * (across * width / 2) + over * (fold * width / 2 * abs(across))
 
-    new = mb.bm.verts.new
-    middle = [new(vein(t)) for t in (0.0, *[t for t, _ in shape], 1.0)]
-    faces = []
-    for sign in (-1.0, 1.0):
-        edge = [new(vein(t) + side * (sign * width / 2 * w) + over * (fold * width / 2 * w))
-                for t, w in shape]
-        rows = [middle[0], *edge, middle[-1]]
-        for i in range(len(rows) - 1):
-            ring = [middle[i], rows[i], rows[i + 1], middle[i + 1]]
-            corners = list(dict.fromkeys(ring))
-            faces.append(mb.bm.faces.new(corners if sign > 0 else list(reversed(corners))))
-    for face in faces:
-        face.smooth = False
-    mb.paint(faces, slot)
+    mb.cards += 1
+    column = (SPRAY if spray else 0) + mb.cards % VARIANTS
+    mb.card([[point(t, a) for a in sides] for t in rows], slot, (column, kind), around)
+
+
+def fallen_leaf(mb: MeshBuilder, place: Matrix, length: float, width: float, slot: str, kind: int,
+                cup: float, tip: float) -> None:
+    """A dead leaf on the ground along +x of `place`: its sides cup up, its tip curls."""
+    rows, across = ((5, 3), (3, 2), (2, 2))[mb.lod]
+
+    def point(t: float, s: float) -> tuple[float, float, float]:
+        curl = tip * max(0.0, 2 * t - 1) ** 2 + 0.25 * tip * max(0.0, 1 - 3 * t)
+        return tuple(place @ Vector(((t - 0.5) * length, s * width / 2, cup * s * s + curl + 0.3)))
+
+    mb.cards += 1
+    grid = [[point(i / (rows - 1), 2 * k / (across - 1) - 1) for k in range(across)]
+            for i in range(rows)]
+    mb.card(grid, slot, (mb.cards % VARIANTS, kind))
 
 
 def heading(angle: float, rise: float) -> Vector:
@@ -94,22 +104,26 @@ def stem(mb: MeshBuilder, lod: int, points: Sequence[Vector], thick: float, thin
         kept = [kept[0], kept[2]]
     last = len(kept) - 1
     radii = [thick + (thin - thick) * k / last for k in range(last + 1)]
-    sides = 5 if lod == 0 and thick > 2 else 3
-    mb.tube([tuple(p) for p in kept], radii, sides, slot, caps=False)
+    sides = (7 if thick > 2 else 4) if lod == 0 else 3
+    bark = None
+    if slot in palette.BARK_SLOTS:
+        long = sum((b - a).length for a, b in zip(kept, kept[1:]))
+        bark = (1, min(3.0, long / (12 * thick)))
+    mb.tube([tuple(p) for p in kept], radii, sides, slot, caps=False, bark=bark)
 
 
 def leaflets(mb: MeshBuilder, lod: int, rng: random.Random, base: Vector, out: Vector,
-             length: float, count: int, slot: str, shape: Shape = TOOTHED) -> None:
+             length: float, count: int, slot: str) -> None:
     """A bramble's leaf: three or five blades from one stalk."""
     if lod > 0:
-        leaf(mb, base, out, length * 1.75, length * 1.45, slot, OVAL)
+        leaf(mb, base, out, length * 1.4, length * 1.3, slot)
         return
     foot = base + out * (length * 0.35)
-    leaf(mb, foot, out, length, length * 0.68, slot, shape, rng.uniform(0.15, 0.4))
+    leaf(mb, foot, out, length, length * 0.68, slot, OVAL, rng.uniform(0.15, 0.4))
     for k in range(count - 1):
         turn = (1 if k % 2 else -1) * (1.15 if k < 2 else 2.0)
         size = length * (0.86 if k < 2 else 0.66)
-        leaf(mb, foot, Matrix.Rotation(turn, 3, "Z") @ out, size, size * 0.68, slot, LONG_OVAL,
+        leaf(mb, foot, Matrix.Rotation(turn, 3, "Z") @ out, size, size * 0.68, slot, OVAL,
              rng.uniform(0.15, 0.4))
 
 
@@ -123,24 +137,28 @@ def thorns(mb: MeshBuilder, rng: random.Random, points: Sequence[Vector], count:
         b = mb.bm.verts.new(at + ahead * length * 0.22)
         tip = mb.bm.verts.new(at + out * length)
         face = mb.bm.faces.new((a, b, tip))
-        face.smooth = False
         mb.paint((face,), slot)
 
 
 def berry(mb: MeshBuilder, lod: int, centre: Vector, radius: float, slots: Sequence[str],
           tall: float = 1.0) -> None:
-    """A round fruit: faces of its shades, plainer far away, none in the plainest."""
+    """A round fruit in the first of its shades, plainer far away, none in the plainest."""
     if lod == 2:
         return
-    faces = mb.gem(tuple(centre), (radius, radius, radius * tall), 2 if lod == 0 else 0, slots[0])
-    for k, face in enumerate(faces):
-        mb.paint((face,), slots[(k * 7 + k // 3) % len(slots)])
+    mb.gem(tuple(centre), (radius, radius, radius * tall), 2 if lod == 0 else 1, slots[0])
 
 
 def clump(mb: MeshBuilder, rng: random.Random, centre: Vector, radii: tuple[float, float, float],
-          slots: Sequence[tuple[str, float]]) -> None:
-    """The far view's foliage: one faceted ball, its faces in the leaves' greens."""
-    faces = mb.gem(tuple(centre), radii, 1, slots[0][0])
-    mb.jitter(faces, min(radii) * 0.16, rng)
-    for face in faces:
-        mb.paint((face,), pick(rng, slots))
+          slots: Sequence[tuple[str, float]], kind: int = OVAL, cards: int = 5) -> None:
+    """The far view's foliage: sprays standing across each other, lit as one round crown."""
+    rx, ry, rz = radii
+    foot = centre - UP * rz * 1.1
+    for k in range(cards):
+        angle = math.pi * (k + rng.uniform(-0.2, 0.2)) / cards
+        lean = heading(angle + math.pi / 2, 0.0) * rng.uniform(-0.45, 0.45)
+        up = (UP + lean).normalized()
+        side = heading(angle, 0.0)
+        wide = (rx + ry) * 0.6
+        low, high = foot, foot + up * (rz * 2.3)
+        grid = [[low - side * wide, low + side * wide], [high - side * wide, high + side * wide]]
+        mb.card(grid, pick(rng, slots), (SPRAY + k % VARIANTS, kind), centre - UP * rz * 0.5)

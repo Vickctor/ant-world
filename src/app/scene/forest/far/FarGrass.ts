@@ -2,7 +2,7 @@ import { FOREST_DETAIL } from '@content/forestDetail';
 import { SeededRng } from '@domain/core/SeededRng';
 import { GRASS_FLOATS_PER_TUFT, GrassField } from '@view3d/garden/GrassField';
 import { GRASS_DENSITY_PER_DM2, type GrassLevel } from '@view3d/garden/grassLod';
-import { buildGrassTuft } from '@view3d/garden/grassTuft';
+import { grassTufts } from '@view3d/garden/grassTuft';
 import type { GroundVeil } from '@view3d/gfx/GardenVeil';
 import type { SeasonLook } from '@view3d/gfx/SeasonLook';
 import type { PropGround } from '../groundProps';
@@ -17,7 +17,7 @@ interface Tufts {
 }
 
 /** How thick the grass grows at (x, z), 0 … 1: in patches of a few decimetres. */
-export function grassPatch(x: number, z: number): number {
+function grassPatch(x: number, z: number): number {
   const wave =
     Math.sin(x * 0.011 + 1.3) * Math.sin(z * 0.009 + 0.4) + 0.5 * Math.sin((x + z) * 0.023);
   return Math.min(1, Math.max(0, (wave - FOREST_DETAIL.grass.from) * 4));
@@ -50,7 +50,7 @@ export class FarGrass {
     const capacity = this.#perRegion * regions;
     this.#data = new Float32Array(capacity * GRASS_FLOATS_PER_TUFT);
     this.#rank = new Float32Array(capacity);
-    this.field = new GrassField(buildGrassTuft(), capacity, veil, look);
+    this.field = new GrassField(grassTufts(), capacity, veil, look);
   }
 
   /** The regions seen now changed: their grass, as much of it as there is room for. */

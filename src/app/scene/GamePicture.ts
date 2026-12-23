@@ -1,0 +1,157 @@
+import { PerfGovernor, type PictureEase } from '@application/loop/PerfGovernor';
+import type { QualityTier } from '@application/ports/SettingsStore';
+import { nextDrawing } from '@view3d/gfx/nextDrawing';
+import { NullPostPipeline, type PostPipeline } from '@view3d/gfx/PostPipeline';
+import { filmed, plainerEffects, RENDER_QUALITY } from '@view3d/gfx/QualityTier';
+import { type CinematicOptions, CinematicPipeline } from '@view3d/gfx/realistic/CinematicPipeline';
+import { showHidden } from '@view3d/gfx/showHidden';
+import type { WebGPURenderer } from '@view3d/gfx/three';
+import type { GameScene } from './GameScene';
+import { Lens } from './Lens';
+
+/** What one drawing of the scene costs (MR-01), for the debug panel and the measurement. */
+export interface FrameCost {
+  readonly drawCalls: number;
+  /** The shadow map's included, in the frames that redraw it. */
+  readonly triangles: number;
+  /** Every texture in the video memory, the render targets' included (MB). */
+  readonly textureMb: number;
+}
+
+const BYTES_PER_MB = 1_048_576;
+
+/**
+ * Turns the scene into a picture (MR-01, apart from `GameView`): the renderer, the post
+ * effects, and what a frame costs. With `repeat` the scene is drawn that many times in every
+ * frame: once the frame rate breaks, the frame's time over `repeat` is the GPU cost of one
+ * drawing (ADR-0014; the GPU's own timestamps overstate it on a lightly loaded GPU).
+ *
+ * On a slow machine it draws fewer pixels, then plainer effects (MR-07, `PerfGovernor`).
+ */
+export class GamePicture {
+  readonly #repeat: number;
+  #renderer: WebGPURenderer | null = null;
+  #scene: GameScene | null = null;
+  #post: PostPipeline | null = null;
+  /** The film look; null on the low tier, which has no post effects. */
+  #film: CinematicPipeline | null = null;
+  readonly #lens = new Lens();
+  readonly #governor: PerfGovernor;
+  readonly #onEase: (eased: boolean) => void;
+  #tier: QualityTier = 'medium';
+  #plainer = false;
+  /** The dearest drawing since `cost` was last read: the shadow is not redrawn in every one. */
+  #drawCalls = 0;
+  #triangles = 0;
+
+  /** `onEase`: told whether the picture is simpler than the player chose. */
+  constructor(repeat = 1, onEase: (eased: boolean) => void = () => {}) {
+    this.#repeat = Math.max(1, repeat);
+    this.#onEase = onEase;
+    this.#governor = new PerfGovernor((ease) => this.#ease(ease));
+  }
+
+  attach(renderer: WebGPURenderer, scene: GameScene, tier: QualityTier): void {
+    this.#renderer = renderer;
+    this.#scene = scene;
+    this.#tier = tier;
+    renderer.setPixelRatio(this.#pixelRatio(1));
+    this.#show(RENDER_QUALITY[tier]);
+  }
+
+  /** The frame came `dt` s after the last one; measuring draws slowly on purpose. */
+  pace(dt: number): void {
+    if (this.#repeat === 1) this.#governor.frame(dt * 1_000);
+  }
+
+  #pixelRatio(share: number): number {
+    return Math.min(window.devicePixelRatio, RENDER_QUALITY[this.#tier].maxPixelRatio) * share;
+  }
+
+  #ease({ resolution, plainer }: PictureEase): void {
+    this.#renderer?.setPixelRatio(this.#pixelRatio(resolution));
+    if (plainer !== this.#plainer) {
+      this.#plainer = plainer;
+      this.#show(plainer ? plainerEffects(this.#tier) : RENDER_QUALITY[this.#tier]);
+    }
+    this.#onEase(plainer || resolution < 1);
+  }
+
+  /** From now on the scene is drawn with these effects. */
+  #show(effects: CinematicOptions): void {
+    const root = this.#scene?.root;
+    if (!this.#renderer || !root) return;
+    this.#post?.dispose();
+    this.#film = filmed(effects)
+      ? new CinematicPipeline(this.#renderer, root.scene, root.camera, effects)
+      : null;
+    this.#post = this.#film ?? new NullPostPipeline();
+  }
+
+  /** Compiles both views' materials, whatever they hide now too, and draws the first frame. */
+  async warmUp(): Promise<void> {
+    const scene = this.#scene;
+    const renderer = this.#renderer;
+    if (!scene || !renderer) return;
+    await scene.views.tour(async () => {
+      const putBack = showHidden(scene.shown);
+      try {
+        if (this.#film) await this.#film.warmUp(renderer);
+        else await renderer.compileAsync(scene.root.scene, scene.root.camera);
+      } finally {
+        putBack();
+      }
+    });
+    // Disposed meanwhile: nothing is left to draw.
+    if (this.#renderer) this.draw();
+  }
+
+  /** `sharp`: the player gives an order, so nothing may be blurred. */
+  focus(dt: number, sharp: boolean): void {
+    const scene = this.#scene;
+    if (!scene || !this.#film) return;
+    const { distance } = scene.focused;
+    this.#lens.update(dt, distance, sharp || scene.view !== 'garden' || scene.views.switching);
+    this.#film.look(distance, this.#lens.blur);
+  }
+
+  draw(): void {
+    for (let i = 1; i < this.#repeat; i++) {
+      this.#drawOnce();
+      this.#scene?.redrawShadow();
+      if (this.#renderer) nextDrawing(this.#renderer);
+    }
+    this.#drawOnce();
+  }
+
+  #drawOnce(): void {
+    const renderer = this.#renderer;
+    const root = this.#scene?.root;
+    if (!renderer || !root) return;
+    const { render } = renderer.info;
+    const calls = render.drawCalls;
+    const triangles = render.triangles;
+    this.#post?.render(renderer, root.scene, root.camera);
+    this.#drawCalls = Math.max(this.#drawCalls, render.drawCalls - calls);
+    this.#triangles = Math.max(this.#triangles, render.triangles - triangles);
+  }
+
+  /** The dearest drawing since the last call. */
+  readonly cost = (): FrameCost => {
+    const cost = {
+      drawCalls: this.#drawCalls,
+      triangles: Math.round(this.#triangles),
+      textureMb: (this.#renderer?.info.memory.texturesSize ?? 0) / BYTES_PER_MB,
+    };
+    this.#drawCalls = 0;
+    this.#triangles = 0;
+    return cost;
+  };
+
+  dispose(): void {
+    this.#post?.dispose();
+    this.#renderer?.dispose();
+    this.#renderer = null;
+    this.#scene = null;
+  }
+}

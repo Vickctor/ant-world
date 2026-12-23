@@ -28,6 +28,7 @@ const CLIPS: readonly ShowcaseClip[] = [
   'tend',
   'rest',
   'lay',
+  'dead',
 ];
 
 /** The asset viewer's panel: what is shown, each asset's status, and the view switches. */

@@ -29,6 +29,7 @@ def on_back(mesher: Mesher, spec: AntSpec | SpiderSpec) -> Prop:
     over = Matrix.Rotation(math.pi, 3, "Y") @ Matrix.Rotation(math.radians(-4), 3, "X")
 
     def build(mb: MeshBuilder, lod: int, rng: Any) -> None:
+        mb.finest = 2
         mesher(mb, folded, lod)
         for vert in mb.bm.verts:
             vert.co = over @ vert.co
@@ -43,6 +44,7 @@ def limp(mesher: Mesher, spec: Any, bend_mm: float) -> Prop:
     middle = Vector((0.0, 0.0, spec.height))
 
     def build(mb: MeshBuilder, lod: int, rng: Any) -> None:
+        mb.finest = 2
         mesher(mb, spec, lod)
         for vert in mb.bm.verts:
             flat = side @ (vert.co - middle)

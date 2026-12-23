@@ -40,6 +40,11 @@ export class SurfaceTerrain {
     this.#raise = raise;
   }
 
+  /** The same shape with other soil raised on it (or none); the shape's samples are shared. */
+  raisedWith(raise: SurfaceRaise | null): SurfaceTerrain {
+    return new SurfaceTerrain(this.cells, this.cellMm, this.#heights, raise);
+  }
+
   /** Samples along a side of the grid. */
   get side(): number {
     return this.cells + 1;

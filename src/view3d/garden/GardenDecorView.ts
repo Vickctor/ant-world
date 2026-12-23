@@ -1,12 +1,7 @@
 import type { AssetHandle, AssetId, AssetLoader, PropData } from '../assets/AssetLoader';
+import { bakeCopies, COPY_FLOATS } from '../assets/bakeCopies';
 import type { SeasonLook } from '../gfx/SeasonLook';
-import {
-  BufferGeometry,
-  Float32BufferAttribute,
-  Group,
-  Mesh,
-  Uint32BufferAttribute,
-} from '../gfx/three';
+import { type BufferGeometry, Group, Mesh } from '../gfx/three';
 
 /** One prop placed on the ground (mm, radians); `y` is the ground height under it. */
 export interface DecorPlacement {
@@ -114,54 +109,10 @@ export function bakePlacements(
   placements: readonly DecorPlacement[],
   sourceWidthMm: number,
 ): BufferGeometry {
-  const position = source.getAttribute('position');
-  const normal = source.getAttribute('normal');
-  const uv = source.getAttribute('uv');
-  const index = source.getIndex();
-  const vertices = position.count;
-  const indices = index ? index.count : vertices;
-  const outPosition = new Float32Array(vertices * placements.length * 3);
-  const outNormal = new Float32Array(vertices * placements.length * 3);
-  const outUv = uv ? new Float32Array(vertices * placements.length * 2) : null;
-  const outIndex = new Uint32Array(indices * placements.length);
-
-  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: legacy (M2-02b, ADR-0033): split it when you next change it
-  placements.forEach((p, k) => {
-    const cos = Math.cos(p.yaw);
-    const sin = Math.sin(p.yaw);
-    const scale = (p.widthMm === null ? 1 : p.widthMm / sourceWidthMm) * p.scale;
-    const base = k * vertices;
-    for (let v = 0; v < vertices; v++) {
-      const x = position.getX(v) * scale;
-      const y = position.getY(v) * scale;
-      const z = position.getZ(v) * scale;
-      const o = (base + v) * 3;
-      // Turning by yaw about +y: x' = x cos + z sin, z' = −x sin + z cos.
-      outPosition[o] = p.x + x * cos + z * sin;
-      outPosition[o + 1] = p.y + y;
-      outPosition[o + 2] = p.z - x * sin + z * cos;
-      const nx = normal ? normal.getX(v) : 0;
-      const nz = normal ? normal.getZ(v) : 0;
-      outNormal[o] = nx * cos + nz * sin;
-      outNormal[o + 1] = normal ? normal.getY(v) : 1;
-      outNormal[o + 2] = -nx * sin + nz * cos;
-      if (uv && outUv) {
-        outUv[(base + v) * 2] = uv.getX(v);
-        outUv[(base + v) * 2 + 1] = uv.getY(v);
-      }
-    }
-    for (let i = 0; i < indices; i++) {
-      outIndex[k * indices + i] = base + (index ? index.getX(i) : i);
-    }
+  const copies = new Float64Array(placements.length * COPY_FLOATS);
+  placements.forEach(({ x, y, z, yaw, widthMm, scale }, k) => {
+    const size = (widthMm === null ? 1 : widthMm / sourceWidthMm) * scale;
+    copies.set([x, y, z, yaw, size], k * COPY_FLOATS);
   });
-
-  const geometry = new BufferGeometry();
-  geometry.setAttribute('position', new Float32BufferAttribute(outPosition, 3));
-  geometry.setAttribute('normal', new Float32BufferAttribute(outNormal, 3));
-  if (outUv) {
-    geometry.setAttribute('uv', new Float32BufferAttribute(outUv, 2));
-  }
-  geometry.setIndex(new Uint32BufferAttribute(outIndex, 1));
-  geometry.computeBoundingSphere();
-  return geometry;
+  return bakeCopies(source, copies, placements.length);
 }

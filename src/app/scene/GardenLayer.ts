@@ -17,18 +17,20 @@ import type { WeatherKind } from '@domain/climate/Weather';
 import { SeededRng } from '@domain/core/SeededRng';
 import type { GardenGround } from '@domain/world/GardenGround';
 import type { AssetLoader } from '@view3d/assets/AssetLoader';
+import { groundScan, type ScanHandle } from '@view3d/assets/scanMaps';
 import type { RegionCrowd } from '@view3d/crowd/RegionCrowd';
 import { AphidEggView } from '@view3d/garden/AphidEggView';
 import { AphidView } from '@view3d/garden/AphidView';
 import { BarnView } from '@view3d/garden/BarnView';
+import { CrumbView } from '@view3d/garden/CrumbView';
 import { FoodView } from '@view3d/garden/FoodView';
 import { GardenDecorView } from '@view3d/garden/GardenDecorView';
 import { GrassField } from '@view3d/garden/GrassField';
 import { GRASS_DENSITY_PER_DM2, type GrassLevel } from '@view3d/garden/grassLod';
-import { buildGrassTuft } from '@view3d/garden/grassTuft';
+import { grassTufts } from '@view3d/garden/grassTuft';
 import { type Circle, MarkerView, type ShownKind } from '@view3d/garden/MarkerView';
 import { MiddenView } from '@view3d/garden/MiddenView';
-import { SoilPlug } from '@view3d/garden/SoilPlug';
+import type { SoilPlug } from '@view3d/garden/SoilPlug';
 import { type FlagAt, SquadFlags, type ViewportPx } from '@view3d/garden/SquadFlags';
 import { POST_COLORS, SQUAD_COLORS } from '@view3d/garden/squadColors';
 import { type TerrainMesh, TerrainView } from '@view3d/garden/TerrainView';
@@ -36,12 +38,17 @@ import { TrailView } from '@view3d/garden/TrailView';
 import { buildTerrainMesh, buildTerrainSkirt, rewriteTerrain } from '@view3d/garden/terrainMesh';
 import { WeatherView } from '@view3d/garden/WeatherView';
 import { GardenVeil, type GroundVeil } from '@view3d/gfx/GardenVeil';
+import type { RenderQuality } from '@view3d/gfx/QualityTier';
+import type { ScanMaps } from '@view3d/gfx/realistic/ScanMaps';
 import { SeasonLook } from '@view3d/gfx/SeasonLook';
-import type { Camera, PerspectiveCamera } from '@view3d/gfx/three';
+import type { Camera, Color, PerspectiveCamera } from '@view3d/gfx/three';
 import { Group } from '@view3d/gfx/three';
 import { GroundPicker } from '@view3d/picking/GroundPicker';
-import { Backdrop } from '@view3d/scene/Backdrop';
 import type { Rgb } from '@view3d/scene/daylight';
+import { ForestHorizon } from '@view3d/scene/ForestHorizon';
+import type { ViewFocus } from '@view3d/scene/ViewFocus';
+import { crumbGround } from './crumbGround';
+import { entrancePlug } from './entrancePlug';
 import { ForestLayer } from './forest/ForestLayer';
 import { gardenDecor } from './gardenDecor';
 import { placeGrassTufts } from './grassPlacement';
@@ -59,18 +66,10 @@ const GRASS_EXTENT_MM = 420;
  * to spare), and the step a pointer's ray is walked in over it to find the ground (M1-08).
  */
 const GROUND_BAND = { lowMm: -15, highMm: 25, stepMm: 1 } as const;
-/**
- * The backdrop (`assets-src/recipes/backdrop.py`): 3.6 × 1.8 m of hedge and fence, at about
- * its real size, wrapped ten times round a circle 6 m from the patch, past the farthest
- * camera. The lawn reaches out to it, and the fog thickens on the way.
- */
-const BACKDROP_RADIUS_MM = 6_000;
-const BACKDROP_REPEATS = 10;
-const BACKDROP_ASPECT = 2;
-const BACKDROP_SINK_MM = 20;
-const SKIRT_HALF_MM = BACKDROP_RADIUS_MM + 500;
-/** The backdrop's circle round the 20 m forest: a little past its corners (√2 = 1.41). */
-const BACKDROP_PAST_CORNER = 1.5;
+/** The horizon's circle round the clearing, and round the 20 m forest: past its corners. */
+const HORIZON_MM = 6_000;
+const HORIZON_PAST_CORNER = 1.5;
+const SKIRT_HALF_MM = HORIZON_MM + 500;
 
 /** Samples round the mound's change written again with it: the normals' and colours' reach. */
 const MOUND_REDRAW_MARGIN = 2;
@@ -85,10 +84,6 @@ const flagOf = (squad: SquadInfo): FlagAt =>
   squad.attacking ? { slot: squad.slot, x: squad.x + FLAG_ASIDE_MM, z: squad.z } : squad;
 
 /** The squads as the garden shows them (MS-05b). */
-/** The plug fills the hole out to this many hole radii, and rises this far over its rim (mm). */
-const PLUG_RIM_SCALE = 1.4;
-const PLUG_LUMP_MM = 0.5;
-
 export interface SquadsShown {
   readonly plan: Circle | null;
   readonly squads: readonly SquadInfo[];
@@ -116,13 +111,13 @@ export interface GardenSources {
 
 /**
  * The garden patch's things (M1-01…M1-12; M2-02b: apart from `GameScene`): its ground, grass,
- * stones, leaves, plant, food, aphids, marks, midden, weather and backdrop, and the ants on it.
+ * stones, leaves, plant, food, aphids, marks, midden, weather and horizon, and the ants on it.
  */
 export class GardenLayer {
   readonly object = new Group();
   readonly #veil: GardenVeil;
   /** The season's greens, frost and snow on the ground, the grass and the props (M4-01b). */
-  readonly #look = new SeasonLook();
+  readonly #look: SeasonLook;
   readonly #terrain: TerrainView;
   /** The drawn ground's arrays: the mound's changes are written into them (M7-02). */
   readonly #groundMesh: TerrainMesh;
@@ -140,25 +135,34 @@ export class GardenLayer {
   readonly #midden: MiddenView;
   readonly #plug: SoilPlug;
   readonly #picker: GroundPicker;
-  readonly #backdrop: Backdrop;
+  readonly #horizon: ForestHorizon;
   #grass: GrassField | null;
   /** The forest round the clearing (M7-02, ADR-0088), and the 20 m one (M7-02c3). */
   readonly #forest: ForestLayer;
   readonly #ground: GardenGround;
   readonly #grassLevel: GrassLevel;
   readonly #mound: MoundMirror;
-  #windSeconds = 0;
+  /** The scanned soil and forest floor (MR-02). */
+  readonly #scans: readonly ScanHandle[];
+  /** The loose crumbs round the entrance; none on the low tier. */
+  readonly #crumbs: CrumbView | null = null;
 
   constructor(
     ground: GardenGround,
     loader: AssetLoader,
     ants: RegionCrowd,
-    options: { readonly grass: GrassLevel; readonly haze: Rgb },
+    options: Pick<RenderQuality, 'grass' | 'soil' | 'crumbs'> & { readonly haze: Rgb },
   ) {
     const blueprint = ground.blueprint;
     this.#ground = ground;
+    this.#look = new SeasonLook(options.soil === 'near');
+    this.#scans = [groundScan(loader, 'soil'), groundScan(loader, 'forest')];
     this.#grassLevel = options.grass;
-    this.#mound = new MoundMirror(ground, LABOR_BALANCE.dig.mound.recentPellets);
+    const [soil, floor] = this.#scans.map(({ maps }) => maps) as [ScanMaps, ScanMaps];
+    this.#mound = new MoundMirror(ground, LABOR_BALANCE.dig.mound.recentPellets, soil);
+    if (options.crumbs > 0) {
+      this.#crumbs = new CrumbView(options.crumbs, soil, floor, crumbGround(ground));
+    }
     const heightAt = (x: number, z: number) => ground.heightAt(x, z);
     this.#groundMesh = buildTerrainMesh(ground);
     const forest = new ForestLayer(ground, loader, options.grass, this.#look);
@@ -172,11 +176,13 @@ export class GardenLayer {
       forest.shaded(this.#veil),
       this.#look,
       outerVeil && forest.shaded(outerVeil),
+      { soil, forest: floor, patch: options.soil },
     );
     // The rain falls round the clearing, as thick as over the old patch (M7-02).
-    this.#weather = new WeatherView((blueprint.forest?.patchMm ?? blueprint.sizeMm) / 2);
+    const patchMm = blueprint.forest?.patchMm ?? blueprint.sizeMm;
+    this.#weather = new WeatherView(patchMm / 2, heightAt);
     this.#decor = new GardenDecorView(loader, gardenDecor(ground), this.#look);
-    this.#food = new FoodView(loader, heightAt);
+    this.#food = new FoodView(loader, heightAt, this.#weather.water);
     this.#aphids = new AphidView(loader);
     this.#marks = new MarkerView(heightAt);
     this.#flags = new SquadFlags(heightAt, SQUAD_COLORS);
@@ -189,18 +195,8 @@ export class GardenLayer {
       maxPieces: WASTE_BALANCE.midden.maxPieces,
     });
     this.#picker = new GroundPicker(heightAt, { halfMm: blueprint.sizeMm / 2, ...GROUND_BAND });
-    // Beyond the 20 m forest's corners when there is one (M7-02c).
-    const backdropMm = Math.max(
-      BACKDROP_RADIUS_MM,
-      (ground.outer?.halfMm ?? 0) * BACKDROP_PAST_CORNER,
-    );
-    this.#backdrop = new Backdrop(loader, {
-      radiusMm: backdropMm,
-      heightMm: (2 * Math.PI * BACKDROP_RADIUS_MM) / BACKDROP_REPEATS / BACKDROP_ASPECT,
-      baseMm: -BACKDROP_SINK_MM,
-      // As many more as the circle is longer: the hedge keeps its real size.
-      repeats: Math.round((BACKDROP_REPEATS * backdropMm) / BACKDROP_RADIUS_MM),
-    });
+    const outerMm = (ground.outer?.halfMm ?? 0) * HORIZON_PAST_CORNER;
+    this.#horizon = new ForestHorizon(Math.max(HORIZON_MM, outerMm), this.#look);
     this.#grass = buildGrass(ground, options.grass, forest.shaded(this.#veil), this.#look);
     this.#assemble(ants);
   }
@@ -235,6 +231,7 @@ export class GardenLayer {
     const change = this.#mound.apply(info);
     if (change === MOUND_SAME) return;
     this.#redrawGround();
+    this.#crumbs?.settle();
     if (change !== MOUND_GRASS || !this.#grass) return;
     this.object.remove(this.#grass.object);
     this.#grass.dispose();
@@ -260,29 +257,32 @@ export class GardenLayer {
   /** The weather's rain, the morning's dew and the wet ground (M1-09, M1-12). */
   setClimate(weather: WeatherKind | null, dew: number, moisture: MoistureInfo | null): void {
     this.#weather.setWeather(weather);
+    this.#forest.setWeather(weather);
     this.#grass?.setDew(dew);
     this.#forest.setDew(dew);
     if (moisture) this.#terrain.setMoisture(moisture.surface, moisture.version);
   }
 
   /** The season's look: its greens, the frost, the snow cover (M4-01b), the plants' fruit. */
-  setSeason({ key, frost, snow, season }: SeasonMirror): void {
+  setSeason({ key, frost, snow, season, leaves }: SeasonMirror): void {
     this.#look.set(key, frost, snow);
-    this.#forest.setSeason(season);
+    this.#forest.setSeason(season, leaves);
   }
 
-  setBackdrop(brightness: number): void {
-    this.#backdrop.setBrightness(brightness);
+  /** The day's brightness, 1 by day, and the haze (kept: it changes in place). */
+  setDaylight(brightness: number, haze: Color): void {
+    this.#horizon.setLight(brightness, haze);
+    this.#weather.setLight(brightness);
     this.#forest.setDaylight(brightness);
   }
 
   /** Once per frame while the garden is in sight: the rain, the wind in the grass and leaves. */
-  update(dt: number, camera: PerspectiveCamera, calm = false): void {
+  update(dt: number, camera: PerspectiveCamera, focus: ViewFocus | null, calm = false): void {
     this.#weather.update(dt);
-    this.#windSeconds += dt;
-    this.#grass?.setTime(this.#windSeconds);
+    this.#crumbs?.update(camera.position);
+    this.#forest.update(dt, camera, focus, calm);
+    this.#grass?.setTime(this.#forest.windSeconds);
     this.#grass?.update(camera);
-    this.#forest.update(dt, camera, this.#windSeconds, calm);
   }
 
   /** The ground under (ndcX, ndcY) as [x, z] mm into `out`; false off the garden. */
@@ -320,10 +320,12 @@ export class GardenLayer {
     this.#midden.dispose();
     this.#plug.dispose();
     this.#weather.dispose();
-    this.#backdrop.dispose();
+    this.#horizon.dispose();
     this.#grass?.dispose();
     this.#forest.dispose();
     this.#mound.dispose();
+    this.#crumbs?.dispose();
+    for (const scan of this.#scans) scan.release();
     this.#veil.dispose();
     this.#look.dispose();
   }
@@ -344,30 +346,14 @@ export class GardenLayer {
       this.#midden.object,
       this.#plug.object,
       this.#mound.pellets.object,
-      this.#backdrop.object,
+      this.#horizon.object,
       ants.object,
       this.#weather.object,
       this.#forest.object,
     );
     if (this.#grass) this.object.add(this.#grass.object);
+    if (this.#crumbs) this.object.add(this.#crumbs.object);
   }
-}
-
-/**
- * The soil in the entrance hole (MS-07): from the hole's floor to a low lump over its rim, a
- * little wider than the hole.
- */
-function entrancePlug(ground: GardenGround): SoilPlug {
-  const { x, z, holeRadiusMm } = ground.blueprint.entrance;
-  const floor = ground.terrain.heightAt(x, z);
-  const rim = ground.terrain.heightAt(x + holeRadiusMm * PLUG_RIM_SCALE, z);
-  return new SoilPlug({
-    x,
-    y: floor,
-    z,
-    radiusMm: holeRadiusMm * PLUG_RIM_SCALE,
-    heightMm: rim - floor + PLUG_LUMP_MM,
-  });
 }
 
 /** The lawn's tufts, scattered the same way in every game (the blueprint's seed). */
@@ -388,7 +374,7 @@ function buildGrass(
     GRASS_EXTENT_MM,
     new SeededRng(ground.blueprint.grassSeed),
   );
-  const grass = new GrassField(buildGrassTuft(), tufts.count, veil, look);
+  const grass = new GrassField(grassTufts(), tufts.count, veil, look);
   grass.setTufts(tufts.data, tufts.rank, tufts.count);
   return grass;
 }

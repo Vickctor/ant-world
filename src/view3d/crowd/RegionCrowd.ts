@@ -4,10 +4,14 @@ import { type Camera, type DataTexture, Group, Matrix4, Quaternion, Vector3 } fr
 import { type InstanceLayout, type PickTarget, pickInstance } from '../picking/pickInstance';
 import { AntCrowdView, CROWD_FLOATS_PER_ANT } from './AntCrowdView';
 import { CrowdLod, type CrowdLodOptions } from './CrowdLod';
+import { CrowdMaterials } from './CrowdMaterials';
 import { type CrowdTarget, MAX_CROWD_LEVELS, SnapshotCrowdWriter } from './SnapshotCrowdWriter';
 
 /** Position first, then the scale (AntCrowdView's instance layout). */
 const INSTANCE_LAYOUT: InstanceLayout = { stride: CROWD_FLOATS_PER_ANT, scaleAt: 3 };
+
+/** The levels near enough for the shell's finest detail. */
+const NEAR_LEVELS = 2;
 
 /** Takes the drawn ants a caller asked for (`posesOf`); what it is given is reused. */
 export interface CrowdPoseSink {
@@ -24,14 +28,16 @@ export interface RegionCrowdOptions {
   readonly casteScales: readonly number[];
   /** The colour table's row (antColors.ts); the ants' when left out. */
   readonly lookRow?: number;
+  /** They carry bites in their mandibles (the ants). */
+  readonly carries?: boolean;
   /** When the levels of detail hand over (M1-11). */
   readonly lod: CrowdLodOptions;
 }
 
 /**
  * The ants of one region (garden or nest slice) (M1-02): the creature asset from the loader,
- * fed from the render snapshots each frame. Until the model has loaded, the loader's
- * placeholder stands in; when it arrives, the crowd is rebuilt with it.
+ * fed from the render snapshots each frame. Nothing is drawn until the model has loaded; where
+ * it cannot be loaded, the loader's placeholder stands in.
  *
  * Since M1-11 (ADR-0029) one draw call per level of detail the model has: each ant is drawn
  * with the one its size on screen asks for (`CrowdLod`, with hysteresis), and the ants out of
@@ -49,6 +55,7 @@ export class RegionCrowd {
   readonly #at = new Vector3();
   readonly #turn = new Quaternion();
   #views: AntCrowdView[] = [];
+  #materials: CrowdMaterials | null = null;
   #targets: CrowdTarget[] = [];
   #writer: SnapshotCrowdWriter | null = null;
   #lod: CrowdLod | null = null;
@@ -219,21 +226,26 @@ export class RegionCrowd {
 
   #build(handle: AssetHandle<'creature'>): void {
     this.#disposeView();
+    if (handle.status === 'placeholder') return;
     const { lods, boneTable, animation } = handle.data;
-    const { capacity, casteScales, lookRow = 0, lod } = this.#options;
+    const { capacity, casteScales, lookRow = 0, lod, carries } = this.#options;
+    const materials = new CrowdMaterials(boneTable, this.#colorTable);
+    this.#materials = materials;
     const levels = Math.min(lods.length, MAX_CROWD_LEVELS);
     for (let level = 0; level < levels; level++) {
       const mesh = lods[level];
       if (!mesh) continue;
-      const view = new AntCrowdView(mesh, boneTable, this.#colorTable, capacity);
+      const near = level < NEAR_LEVELS;
+      const view = new AntCrowdView(mesh, materials, capacity, { near, carries });
       view.object.name = `AntCrowd${level}`;
       // The simplest level is a few pixels long: its shadow would be less.
       if (level > 0 && level === levels - 1) {
         view.object.castShadow = false;
-        view.carried.castShadow = false;
+        if (view.carried) view.carried.castShadow = false;
       }
       this.#views.push(view);
-      this.object.add(view.object, view.carried);
+      this.object.add(view.object);
+      if (view.carried) this.object.add(view.carried);
     }
     if (this.#views.length === 0) return;
     this.#targets = this.#views.map((view) => ({ instances: view.instances, looks: view.looks }));
@@ -243,9 +255,11 @@ export class RegionCrowd {
 
   #disposeView(): void {
     for (const view of this.#views) {
-      this.object.remove(view.object, view.carried);
       view.dispose();
     }
+    this.object.clear();
+    this.#materials?.dispose();
+    this.#materials = null;
     this.#views = [];
     this.#targets = [];
     this.#writer = null;

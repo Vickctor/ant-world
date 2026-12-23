@@ -14,9 +14,11 @@ Innen a sorrend hatás-első ([ADR-0083](adr/0083-hullamok-elobb-latvany-es-jate
 
 Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 
+> **Most ez következik:** a realisztikus látvány az egész játékban (MR-01 – MR-08), a tulajdonos döntése (2026-12-22, [ADR-0112](adr/0112-realisztikus-latvany-a-pwa-ban-mintajelenettel.md)). A lépései a [REALISM.md](REALISM.md)-ben vannak, gyűjtőágon készülnek, és egyszerre, a végén kerülnek a `main`-be; utána ez az ütemterv folytatódik az M8-01b-vel.
+
 ## Hol tartunk
 
-**98 lépés kész a 128-ból, 30 van hátra az MVP-ig.** A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
+**105 lépés kész a 134-ből, 29 van hátra az MVP-ig** (7 új MR lépés; az M7-03c beleolvadt az MR-05-be). A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
 
 | Mérföldkő | Kész | Hátra | Állapot |
 | --- | --- | --- | --- |
@@ -26,10 +28,11 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 | [M3 Ásó kolónia](#m3--ásó-kolónia) | 9 | 0 | kész |
 | [MS Stratégia](#ms--stratégia) | 16 | 0 | lezárva; a többi lépése az M5–M11-be került |
 | [M4 Évszakok és alapítás](#m4--évszakok-és-alapítás) | 4 | 0 | lezárva; a többi lépése az M10–M11-be került |
+| [MR Realisztikus látvány](REALISM.md) | 7 | 0 | kész, élesítésre vár a gyűjtőágon |
 | [M5 Élő kert](#m5--élő-kert) | 13 | 1 | az M5-03 az M7-05 után ([ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md)) |
 | [M6 A nászrepülés](#m6--a-nászrepülés) | 0 | 2 | |
-| [M7 Nagyobb világ](#m7--nagyobb-világ) | 11 | 7 | **folyamatban**, az M5-03 előtt |
-| [M8 Építkezés](#m8--építkezés) | 1 | 4 | **folyamatban**: az M8-01a és az M8-01b előrejön, az M7-03c elé ([ADR-0110](adr/0110-katonak-es-petezesi-utem.md)) |
+| [M7 Nagyobb világ](#m7--nagyobb-világ) | 11 | 6 | az MR után, az M5-03 előtt |
+| [M8 Építkezés](#m8--építkezés) | 1 | 4 | az M8-01b az MR után az első lépés ([ADR-0110](adr/0110-katonak-es-petezesi-utem.md)) |
 | [M9 Hangya-mód](#m9--hangya-mód) | 0 | 1 | |
 | [M10 Mélység](#m10--mélység) | 0 | 9 | |
 | [M11 Lezárás → MVP](#m11--lezárás--mvp) | 0 | 6 | |
@@ -52,6 +55,7 @@ Függőségek az új sorrendben:
 
 - A tulajdonos döntése (2026-12-18, [ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md); a beszúrt M5-02e: [ADR-0091](adr/0091-kattinthato-erdo-es-lassan-fogyo-tetemek.md)): M7-02a → M5-02e kattintható erdő → M5-02d harmat → M5-04 fejlesztési fa I → M7-02b – M7-02d a 20 × 20 m-es erdő → M5-05 fejlesztési fa II → M7-03 – M7-05 → M5-03.
 - A tulajdonos döntése (2026-12-22, [ADR-0110](adr/0110-katonak-es-petezesi-utem.md)): M7-03b → M8-01a petézés üteme → M8-01b katonák → M7-03c, utána a korábbi sorrend.
+- A tulajdonos döntése (2026-12-22, [ADR-0112](adr/0112-realisztikus-latvany-a-pwa-ban-mintajelenettel.md)), az előzőt módosítja: MR-01 – MR-06 → M8-01b katonák, utána a korábbi sorrend.
 - A fejlesztési fa ritka anyagai (M5-05) a 20 × 20 m-es erdőre (M7-02c) épülnek.
 - Az M7-01 – M7-05 az M5-03 előtt készül ([ADR-0088](adr/0088-nagy-erdo.md)); a nagy események így már az erdőben történnek.
 - Az erdőrészek (M7-07, M7-08) a nagy erdőre (M7-02) épülnek.
@@ -983,7 +987,7 @@ Tér a felfedezésre: a régi kertfolt egy 2 × 2 m-es vegyes erdő közepén ti
     - kilenc új modell; a 2 m-es erdőben a termés is látszik a növényen, de csak a saját évszakában;
     - a 20 m-es erdőben is mind a kilenc faj megjelenik (eddig csak négy), a helyek nem változtak;
     - a séma nem változott; a mérés a kereten belül maradt.
-- [ ] **M7-03c Évszakok, szél és áttetszőség** · `m7-03c-forest-seasons`
+- **M7-03c Évszakok, szél és áttetszőség**: beleolvadt az MR-05-be ([REALISM.md](REALISM.md)); az alábbi követelményei ott érvényesek
   - Őszi színek és lombhullás, télen csupasz ágak, tavasszal új levél; a fenyő zöld marad. A szél az időjárás szerint mozgatja a lombot, a „Kevesebb mozgás” megállítja. Ami eltakarja a nézett helyet, áttetszővé válik.
   - Kipróbálás: a debug panelen végigléptetve az évszakokat változik az erdő.
 - [ ] **M7-04 Erdei modellek II és élet** · `m7-04-forest-life`
@@ -1093,7 +1097,7 @@ A bevezető a kész rendszereket mutatja be, ezért a végén készül; utána a
   - Akadálymentesség [ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md), elfogadási feltételként: a feromonutak és az osztagok mintázattal is különböznek, nem csak színnel; mozgáscsökkentés (a részecskék és az utóeffektek kikapcsolhatók); állítható szövegméret; a fontos hangoknak vizuális párjuk van.
   - Kipróbálás: végigkattintod az összes képernyőt.
 - [ ] **M11-04 Teljesítménykapu** · `m11-04-perf-gate` (korábban M5-04)
-  - `PerfGovernor`, a fokozatok véglegesítése (fűsűrűség, árnyék, felbontás); mérés valódi gyenge gépen; Safari- és Firefox-füstteszt.
+  - A fokozatok véglegesítése (a `PerfGovernor` az MR-07-ben elkészült) (fűsűrűség, árnyék, felbontás); mérés valódi gyenge gépen; Safari- és Firefox-füstteszt.
   - Elfogadás: 60 fps közepes fokozaton 300 hangyával a gyenge gépen, vagy a mért számok alapján módosított fokozatok.
   - Kipróbálás: a gyenge gépen megnyitod a játékot helyi hálózaton, és visszajelzed a kijelző számait.
 - [ ] **M11-05 Kiegyensúlyozás III** · `m11-05-balance` (korábban MS-28)

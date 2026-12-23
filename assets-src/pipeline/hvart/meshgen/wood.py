@@ -1,8 +1,8 @@
 """Bark, trunks and roots for the forest's wood (M7-03a, ADR-0108).
 
-A stem is a lattice of rings whose radius a function gives by angle and height, so furrows, the
-root flare and torn bark are real relief, not only colour. Every face takes its slot from a
-function of its place.
+A stem is a lattice of rings whose radius a function gives by angle and height: the root flare and
+torn bark are real relief, the furrows come from the bark's tile laid round it (MR-04). Every face
+takes its slot from a function of its place; the moss is the game's, by height and shade.
 """
 
 import math
@@ -12,6 +12,7 @@ from collections.abc import Callable, Sequence
 import bmesh
 from mathutils import Vector
 
+from .foliage import MOSS, UP, heading, leaf
 from .primitives import MeshBuilder, Vec3
 
 
@@ -30,9 +31,11 @@ def drift(a: float, b: float) -> float:
 
 def lattice(mb: MeshBuilder, rows: Sequence[float], segments: int,
             place: Callable[[float, float], Vec3],
-            slot: Callable[[float, float, bmesh.types.BMFace], str]) -> list[bmesh.types.BMFace]:
+            slot: Callable[[float, float, bmesh.types.BMFace], str],
+            bark: tuple[float, float] = (2, 3)) -> list[bmesh.types.BMFace]:
     """An open tube of `segments` × `rows`: `place(angle, row)` is a vertex, `slot(angle, row,
-    face)` a face's colour, by its middle."""
+    face)` a face's colour, by its middle; `bark`: the bark's tiles round and along it."""
+    span = rows[-1] - rows[0]
     rings = [[mb.bm.verts.new(place(2 * math.pi * k / segments, row)) for k in range(segments)]
              for row in rows]
     faces = []
@@ -41,9 +44,11 @@ def lattice(mb: MeshBuilder, rows: Sequence[float], segments: int,
         for k in range(segments):
             k2 = (k + 1) % segments
             face = mb.bm.faces.new((a[k], a[k2], b[k2], b[k]))
-            face.smooth = False
             face.normal_update()
-            mb.paint((face,), slot(2 * math.pi * (k + 0.5) / segments, middle, face))
+            low, high = ((row - rows[0]) / span for row in rows[i:i + 2])
+            corners = [((k + dk) / segments, v)
+                       for dk, v in ((0, low), (1, low), (1, high), (0, high))]
+            mb.wrap_bark(face, slot(2 * math.pi * (k + 0.5) / segments, middle, face), corners, bark)
             faces.append(face)
     return faces
 
@@ -57,16 +62,15 @@ def cap(mb: MeshBuilder, faces: Sequence[bmesh.types.BMFace], segments: int, las
         verts = list(face.verts)
         a, b = (verts[3], verts[2]) if last else (verts[1], verts[0])
         made = mb.bm.faces.new((a, b, middle))
-        made.smooth = False
         mb.paint((made,), slot)
 
 
 def root(mb: MeshBuilder, rng: random.Random, lod: int, angle: float, start: float, reach: float,
-         thick: float, slots: tuple[str, str], mossy: float) -> None:
+         thick: float, slot: str) -> None:
     """A root over the ground: from the trunk's foot, winding, sinking into the soil at its end;
     up close with a side root."""
-    steps = (8, 5, 2)[lod]
-    sides = (7, 5, 3)[lod]
+    steps = (9, 5, 2)[lod]
+    sides = (10, 6, 4)[lod]
     bend = rng.uniform(-0.45, 0.45)
     wave = rng.uniform(0, 6.28)
     points = []
@@ -77,8 +81,7 @@ def root(mb: MeshBuilder, rng: random.Random, lod: int, angle: float, start: flo
         r = start + reach * t
         points.append((r * math.cos(a), r * math.sin(a), thick * (0.55 - 0.75 * t)))
         radii.append(thick * (1 - 0.72 * t))
-    faces = mb.tube(points, radii, sides, slots[0], caps=False)
-    _bark(mb, faces, slots, mossy)
+    mb.tube(points, radii, sides, slot, caps=False, bark=(1, 0.6))
     side_at = steps // 2
     if lod == 0:
         foot = Vector(points[side_at])
@@ -87,37 +90,27 @@ def root(mb: MeshBuilder, rng: random.Random, lod: int, angle: float, start: flo
         tip = foot + Vector((math.cos(turn), math.sin(turn), 0)) * length
         middle = (foot + tip) / 2
         size = radii[side_at] * 0.7
-        side = mb.tube([tuple(foot), (middle.x, middle.y, size * 0.4), (tip.x, tip.y, -size * 0.4)],
-                       [size, size * 0.7, size * 0.3], 5, slots[0], caps=False)
-        _bark(mb, side, slots, mossy)
-
-
-def _bark(mb: MeshBuilder, faces: Sequence[bmesh.types.BMFace], slots: tuple[str, str],
-          mossy: float) -> None:
-    """A root's bark: ridges and furrows, moss on what faces up."""
-    for face in faces:
-        face.normal_update()
-        c = face.calc_center_median()
-        roll = hash01(c.x, c.y)
-        if face.normal.z > 0.55 and roll < mossy:
-            mb.paint((face,), "moss_light" if roll < mossy * 0.35 else "moss")
-        else:
-            mb.paint((face,), slots[1] if roll > 0.62 else slots[0])
+        mb.tube([tuple(foot), (middle.x, middle.y, size * 0.4), (tip.x, tip.y, -size * 0.4)],
+                [size, size * 0.7, size * 0.3], 8, slot, caps=False, bark=(1, 0.3))
 
 
 def cushions(mb: MeshBuilder, rng: random.Random, lod: int, count: int, near: float,
              far: float) -> None:
-    """Moss cushions on the ground between the roots."""
+    """Moss cushions on the ground between the roots, bristling with shoots."""
     if lod == 2:
         return
     for _ in range(count if lod == 0 else count // 2):
         a = rng.uniform(0, 2 * math.pi)
         r = rng.uniform(near, far)
-        size = rng.uniform(9, 20)
-        faces = mb.gem((r * math.cos(a), r * math.sin(a), 0.0), (size, size * 0.85, size * 0.42),
-                       2 if lod == 0 else 1, "moss")
-        mb.jitter(faces, size * 0.06, rng)
-        for face in faces:
-            face.normal_update()
-            if hash01(face.normal.x, face.normal.y) < 0.4:
-                mb.paint((face,), "moss_light")
+        cushion(mb, rng, Vector((r * math.cos(a), r * math.sin(a), 0.0)), rng.uniform(9, 20), lod)
+
+
+def cushion(mb: MeshBuilder, rng: random.Random, at: Vector, size: float, lod: int) -> None:
+    faces = mb.gem(tuple(at), (size, size * 0.85, size * 0.42), 2, "moss")
+    mb.roughen(faces, size * 0.18, size * 0.6, rng)
+    for k in range((9, 4)[lod]):
+        out = heading(2.4 * k, 0.0) * (size * 0.8 * math.sqrt((k + 0.5) / (9, 4)[lod]))
+        foot = at + out + UP * (size * 0.3 * (1 - (out.length / size) ** 2))
+        slot = "moss_light" if k % 3 == 0 else "moss"
+        leaf(mb, foot, UP + out / size * 0.6, size * 0.42, size * 0.62, slot, MOSS, 0.0, 0.2,
+             spray=True, around=at - UP * size)

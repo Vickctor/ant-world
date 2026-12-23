@@ -10,6 +10,8 @@ export interface SettingsViewModel {
   /** The quality chosen, and the one the 3D view runs with until the page is loaded again. */
   readonly quality: QualityTier;
   readonly applied: QualityTier;
+  /** The machine is slow: the picture is simpler than chosen for now (MR-07). */
+  readonly eased: boolean;
   /** Whether the journal offers decision notes (M2-06b). */
   readonly notes: boolean;
   /** How the work split is written (MS-01b). */
@@ -20,6 +22,8 @@ export interface SettingsViewModel {
   readonly muted: boolean;
   /** Fewer moving things (M5-02). */
   readonly calmMotion: boolean;
+  /** At most 60 frames a second, fewer in a pause (ADR-0120). */
+  readonly sparing: boolean;
   /** The colony's name (empty: it has none) and its mode, set for its whole life (M2-03). */
   readonly colonyName: string;
   readonly difficulty: DifficultyId;
@@ -47,10 +51,12 @@ export class SettingsPresenter extends Presenter<SettingsViewModel> {
       followDay: day?.follow ?? null,
       quality: controller.quality,
       applied: controller.applied,
+      eased: controller.eased,
       notes: controller.notesOn,
       crewUnit: controller.crewUnit,
       ...controller.volumes,
       calmMotion: controller.calmMotion,
+      sparing: controller.sparing,
       colonyName: game.colonyName,
       difficulty: game.difficulty,
     };

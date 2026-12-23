@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "sky": {
+    "file": "shady_patch.hdr",
+    "label": "erdei fény",
+    "source": "https://polyhaven.com/a/shady_patch",
+    "license": "CC0"
+  },
+  "textures": {
+    "farm_soil": {
+      "file": "farm_soil.webp",
+      "label": "morzsás föld",
+      "space": "color",
+      "mean": [0.0978, 0.0511, 0.021],
+      "missing": "#583f27",
+      "source": "https://polyhaven.com/a/farm_soil",
+      "license": "CC0"
+    },
+    "farm_soil_arm": {
+      "file": "farm_soil_arm.webp",
+      "label": "morzsás föld, takarás és érdesség",
+      "space": "data",
+      "missing": "#c8f000",
+      "source": "https://polyhaven.com/a/farm_soil",
+      "license": "CC0"
+    },
+    "farm_soil_normal": {
+      "file": "farm_soil_normal.webp",
+      "label": "morzsás föld, domborzat",
+      "space": "data",
+      "missing": "#8080ff",
+      "source": "https://polyhaven.com/a/farm_soil",
+      "license": "CC0"
+    },
+    "forest_ground_04": {
+      "file": "forest_ground_04.webp",
+      "label": "erdei talaj",
+      "space": "color",
+      "mean": [0.1468, 0.1045, 0.059],
+      "missing": "#6a5a43",
+      "source": "https://polyhaven.com/a/forest_ground_04",
+      "license": "CC0"
+    },
+    "forest_ground_04_arm": {
+      "file": "forest_ground_04_arm.webp",
+      "label": "erdei talaj, takarás és érdesség",
+      "space": "data",
+      "missing": "#c8f000",
+      "source": "https://polyhaven.com/a/forest_ground_04",
+      "license": "CC0"
+    },
+    "forest_ground_04_normal": {
+      "file": "forest_ground_04_normal.webp",
+      "label": "erdei talaj, domborzat",
+      "space": "data",
+      "missing": "#8080ff",
+      "source": "https://polyhaven.com/a/forest_ground_04",
+      "license": "CC0"
+    },
+    "foliage": {
+      "file": "foliage.webp",
+      "label": "levélatlasz (a leveles felvételekből és rajzolva)",
+      "space": "data",
+      "missing": "#80ffb0",
+      "source": "https://github.com/Vickctor/ant-world/blob/main/tools/art/surfaces/foliage.py",
+      "license": "CC0"
+    },
+    "bark": {
+      "file": "bark.webp",
+      "label": "fakéreg (számolt minta)",
+      "space": "data",
+      "missing": "#8080a0",
+      "source": "https://github.com/Vickctor/ant-world/blob/main/tools/art/surfaces/bark.py",
+      "license": "CC0"
+    }
+  }
+}

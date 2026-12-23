@@ -4,7 +4,7 @@ import { dedup, meshopt, prune, weld } from '@gltf-transform/functions';
 import { MeshoptEncoder } from 'meshoptimizer';
 
 /** Bump when the steps below change, so cached outputs are rebuilt. */
-export const OPTIMIZE_VERSION = 2;
+export const OPTIMIZE_VERSION = 3;
 
 /**
  * Raw .glb → runtime .glb (docs/ASSETS.md): dedup, prune, weld, then meshopt compression with
@@ -29,7 +29,8 @@ export async function optimizeGlb(input: Uint8Array): Promise<Uint8Array> {
     dedup(),
     prune({ keepAttributes: true, keepLeaves: true }),
     weld(),
-    meshopt({ encoder: MeshoptEncoder, level: 'medium' }),
+    // 14 bits: a UV also picks a place inside a palette cell (the leaves' atlas, MR-04).
+    meshopt({ encoder: MeshoptEncoder, level: 'medium', quantizeTexcoord: 14 }),
   );
   return io.writeBinary(document);
 }

@@ -3,13 +3,13 @@ import type { AssetSource } from '@view3d/assets/AssetSource';
 import { GltfAssetLoader } from '@view3d/assets/GltfAssetLoader';
 import { PlaceholderFactory } from '@view3d/assets/PlaceholderFactory';
 import type { PropEntry, RuntimeManifest } from '@view3d/assets/RuntimeManifest';
+import { natureMapsOf } from '@view3d/gfx/realistic/NatureMaterial';
 import {
   BufferGeometry,
   DataTexture,
   Float32BufferAttribute,
   Group,
   Mesh,
-  type MeshStandardNodeMaterial,
   NearestFilter,
   type Object3D,
   type Texture,
@@ -128,8 +128,7 @@ describe('GltfAssetLoader', () => {
     const pebble = loader.get('pebble').data;
     const pellet = loader.get('soil_pellet').data;
     expect(pebble.material).toBe(pellet.material);
-    expect(pebble.material.name).toBe('palette');
-    const map = (pebble.material as MeshStandardNodeMaterial).map;
+    const map = natureMapsOf(pebble.material)?.palette.value;
     expect(map?.magFilter).toBe(NearestFilter);
     expect(map?.flipY).toBe(false);
     expect(source.textures).toEqual(['tex/palette.png']);
@@ -145,7 +144,7 @@ describe('GltfAssetLoader', () => {
     const { loader, source } = setup();
     await loader.preload(['honeydew_drop']);
     const handle = loader.get('honeydew_drop');
-    expect(handle.status).toBe('placeholder');
+    expect(handle.status).toBe('failed');
     expect(handle.data.size).toEqual([4, 2, 3]);
     expect(source.models).toEqual([]);
   });
@@ -163,7 +162,7 @@ describe('GltfAssetLoader', () => {
   it('shows an asset the manifest does not know as a grey box', () => {
     const { loader } = setup();
     const handle = loader.get('dead_insect');
-    expect(handle.status).toBe('placeholder');
+    expect(handle.status).toBe('failed');
     expect(handle.data.size).toEqual([2, 2, 2]);
     expect(loader.get('unknown_thing' as AssetId<'prop'>).data.size).toEqual([2, 2, 2]);
   });
@@ -173,7 +172,7 @@ describe('GltfAssetLoader', () => {
     await loader.preload(['pebble']);
     const handle = loader.get('pebble');
     expect(handle.status).toBe('ready');
-    const map = (handle.data.material as MeshStandardNodeMaterial).map as DataTexture;
+    const map = natureMapsOf(handle.data.material)?.palette.value as DataTexture;
     expect(Array.from(map.image.data as Uint8Array)).toEqual([189, 189, 189, 255]);
   });
 

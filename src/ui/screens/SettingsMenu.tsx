@@ -94,6 +94,13 @@ function SettingsRows(
       <CrewUnitRow vm={vm} controller={controller} />
       <SoundRows vm={vm} controller={controller} />
       <Quality vm={vm} controller={controller} onReload={onReload} />
+      <ToggleRow
+        checked={vm.sparing}
+        onChange={(on) => controller.setSparing(on)}
+        label={t('settings.sparing')}
+        hint={t('settings.sparingHint')}
+        testId="settings-sparing"
+      />
       <ColonyRow
         vm={vm}
         onNewColony={
@@ -201,6 +208,11 @@ function Quality(props: {
       <p className={styles.hint}>
         {t(`settings.tierHint.${vm.quality}`)} {t('settings.qualityHint')}
       </p>
+      {vm.eased && vm.quality === vm.applied && (
+        <p className={styles.hint} data-testid="settings-eased">
+          {t('settings.eased')}
+        </p>
+      )}
       {vm.quality !== vm.applied && (
         <p className={styles.reload} data-testid="settings-reload-needed">
           {t('settings.reloadNeeded')}{' '}

@@ -4,11 +4,14 @@ import {
   int,
   ivec2,
   mix,
+  normalize,
+  normalLocal,
+  normalWorldGeometry,
   positionLocal,
   smoothstep,
   texture,
   textureLoad,
-  triplanarTexture,
+  transformNormalToView,
   uniform,
   vec2,
   vec3,
@@ -18,17 +21,23 @@ import {
   DataTexture,
   MeshStandardNodeMaterial,
   NearestFilter,
+  type Node,
   RGBAFormat,
   UnsignedByteType,
 } from 'three/webgpu';
-import { createGrainTexture, GRAIN_SCALE_PER_MM } from '../grainTexture';
+import type { SoilLook } from '../../soil/soilPalette';
 import { createMoistureTexture, writeMoisture } from '../moistureTexture';
+import { closeUp, project, untiled } from '../realistic/project';
+import type { ScanMaps } from '../realistic/ScanMaps';
+import { gritTone, softened } from './GroundMaterial';
 
 /** Ambient occlusion never darkens below this, so the black ants stay readable in tunnels. */
 const MIN_OCCLUSION = 0.55;
-/** Tunnel walls behind the cut face are lighter and warmer (docs/ASSETS.md "Olvashatóság"). */
+/** Tunnel walls behind the cut face are lighter and warmer (docs/ASSETS.md "Olvashatóság")… */
 const WALL_GAIN = 1.3;
 const WALL_WARMTH = [0.05, 0.03, 0.012] as const;
+/** …and smoothed by the ants: this much less of the scan's detail shows on them (MR-02). */
+const WALL_SMOOTH = 0.55;
 /** Dry soil is this much lighter, soaked soil this much darker (M1-09). */
 const DRY_LIFT = 1.1;
 const WET_SHADE = 0.68;
@@ -37,6 +46,10 @@ const SOAKED = 0.8;
 /** Snow on the ground (M4-01b): a white band this thick at the slice's top (mm), and its colour. */
 const SNOW_BAND_MM = 4;
 const SNOW_COLOUR = [0.9, 0.93, 0.98] as const;
+/** The scan repeats after this much soil (mm), and once more, tiny. */
+const TILE_MM = { crumbs: 52, grit: 9.5 } as const;
+const GRIT_BUMP = 0.6;
+const ROUGHNESS = 0.95;
 
 /** Where the nest's moisture field lies: the slice, from its top-left (slice mm). */
 export interface SoilWetArea {
@@ -47,65 +60,79 @@ export interface SoilWetArea {
   readonly start: number;
 }
 
+/** The scanned earth of the nest; `close` lays it from all sides, else from the front only. */
+export interface SoilSurface {
+  readonly scan: ScanMaps;
+  readonly close: boolean;
+}
+
 /**
  * The nest soil (docs/ASSETS.md "Szelet háló"). The mesher's `soil` attribute holds the
  * material id, the depth behind the cut face and the occlusion; the vertex stage turns them
- * into a colour (palette by id from a one-row texture, lighter tunnel walls, occlusion), the
- * fragment stage adds the tileable grain mapped triplanar (±12%). Moist soil is darker, dry
- * soil lighter (the nest's moisture field, M1-09). Snow on the garden shows as a thin white band
- * along the top (M4-01b). Lit, receives shadows.
+ * into a colour (by id from a small table, lighter tunnel walls, occlusion) and into how much
+ * detail the soil shows; the fragment stage adds the scanned earth (MR-02), laid in slice mm, so
+ * neither the chunks' borders nor a new mesh show. Moist soil is darker, dry soil lighter (the
+ * nest's moisture field, M1-09). Snow on the garden shows as a thin white band along the top
+ * (M4-01b). Lit, receives shadows. Without a `surface` it is plain colour (the measuring scene).
  */
 export class SoilMaterial extends MeshStandardNodeMaterial {
   /** How white the ground lies under snow, 0 … 1 (M4-01b). */
   readonly snow = uniform(0);
-  readonly #grain: DataTexture;
-  readonly #palette: DataTexture;
+  readonly #looks: DataTexture;
   readonly #wet: DataTexture;
 
-  /** `palette`: linear RGB (0–1) per material id. */
-  constructor(palette: readonly (readonly [number, number, number])[], area: SoilWetArea) {
+  /** `looks`: by material id. */
+  constructor(looks: readonly SoilLook[], area: SoilWetArea, surface: SoilSurface | null = null) {
     super();
-    this.#grain = createGrainTexture();
+    this.#looks = lookTable(looks);
     this.#wet = createMoistureTexture(area.cols, area.rows, area.start);
-    // The palette as sRGB-free bytes: linear values ×255; enough steps for flat soil colours.
-    const bytes = new Uint8Array(palette.length * 4);
-    palette.forEach(([r, g, b], i) => {
-      bytes[i * 4] = Math.round(r * 255);
-      bytes[i * 4 + 1] = Math.round(g * 255);
-      bytes[i * 4 + 2] = Math.round(b * 255);
-      bytes[i * 4 + 3] = 255;
-    });
-    this.#palette = new DataTexture(bytes, palette.length, 1, RGBAFormat, UnsignedByteType);
-    this.#palette.minFilter = NearestFilter;
-    this.#palette.magFilter = NearestFilter;
-    this.#palette.needsUpdate = true;
 
     const soil = attribute('soil', 'vec4');
     const id = int(soil.x.mul(255).add(0.5));
-    const base = textureLoad(this.#palette, ivec2(id, int(0))).rgb;
+    const base = textureLoad(this.#looks, ivec2(id, int(0))).rgb;
     const lifted = base.mul(WALL_GAIN).add(vec3(...WALL_WARMTH));
-    const wall = mix(base, lifted, smoothstep(0.04, 0.3, soil.y));
+    const inside = smoothstep(0.04, 0.3, soil.y);
     const occlusion = mix(float(MIN_OCCLUSION), float(1), soil.z);
-    const color = vertexStage(wall.mul(occlusion));
+    const color = vec3(vertexStage(mix(base, lifted, inside).mul(occlusion)));
 
-    const grain = triplanarTexture(texture(this.#grain), null, null, float(GRAIN_SCALE_PER_MM)).r;
     // Slice mm: x from the left, y up from the bottom; the field's rows go down from the top.
     const uv = vec2(
       positionLocal.x.div(area.widthMm),
       float(area.depthMm).sub(positionLocal.y).div(area.depthMm),
     );
     const wet = smoothstep(float(WET_FROM), float(SOAKED), texture(this.#wet, uv).r);
-    const soilColour = vec3(color)
-      .mul(grain.mul(0.24).add(0.88))
-      .mul(mix(float(DRY_LIFT), float(WET_SHADE), wet));
+    const smooth = float(1).sub(inside.mul(WALL_SMOOTH));
+    const shows = vec3(vertexStage(textureLoad(this.#looks, ivec2(id, int(1))).rgb.mul(smooth)));
+    const detail = surface ? this.#scanned(surface, shows as Node<'vec3'>) : vec3(1);
+    const soilColour = color.mul(detail).mul(mix(float(DRY_LIFT), float(WET_SHADE), wet));
     const top = smoothstep(
       area.depthMm - SNOW_BAND_MM,
       area.depthMm - SNOW_BAND_MM * 0.6,
       positionLocal.y,
     );
     this.colorNode = mix(soilColour, vec3(...SNOW_COLOUR), this.snow.mul(top));
-    this.roughness = 0.95;
+    this.roughness = ROUGHNESS;
     this.metalness = 0;
+  }
+
+  /** Lays the scan on the soil, as much as `shows` (crumbs, grit, bumps); returns its colour. */
+  #scanned({ scan, close }: SoilSurface, shows: Node<'vec3'>): Node<'vec3'> {
+    const from = close ? 'round' : 'front';
+    const at = positionLocal as Node<'vec3'>;
+    const n = normalize(normalLocal) as Node<'vec3'>;
+    const crumbs = project(scan, TILE_MM.crumbs, at, n, from);
+    const earth = untiled(scan, crumbs.tone, at.xy as Node<'vec2'>, TILE_MM.crumbs);
+    const tone = mix(vec3(1), earth, shows.x) as Node<'vec3'>;
+    this.aoNode = mix(float(1), softened(crumbs.arm), shows.x);
+    if (!close) return tone;
+    const grit = project(scan, TILE_MM.grit, at, n, 'front');
+    const gritty = closeUp().mul(shows.y);
+    const bent = crumbs.normal.add(grit.normal.mul(gritty.mul(GRIT_BUMP)));
+    // The slice is moved, never turned: its normals are the world's.
+    this.normalNode = transformNormalToView(
+      normalize(mix(normalWorldGeometry, normalize(bent), shows.z)),
+    );
+    return tone.mul(mix(float(1), gritTone(grit.tone), gritty)) as Node<'vec3'>;
   }
 
   /** The nest's moisture, row by row from the top (M1-09). */
@@ -114,9 +141,30 @@ export class SoilMaterial extends MeshStandardNodeMaterial {
   }
 
   override dispose(): void {
-    this.#grain.dispose();
-    this.#palette.dispose();
+    this.#looks.dispose();
     this.#wet.dispose();
     super.dispose();
   }
+}
+
+/**
+ * Two rows by material id: the colour, and how much of the scan shows (crumbs, grit, bumps).
+ * Linear values ×255: enough steps for flat soil colours.
+ */
+function lookTable(looks: readonly SoilLook[]): DataTexture {
+  const width = looks.length;
+  const bytes = new Uint8Array(width * 2 * 4).fill(255);
+  looks.forEach(({ color, crumbs, grit, bumps }, id) => {
+    const rows = [color, [crumbs, grit, bumps]];
+    rows.forEach((row, r) => {
+      row.forEach((value, k) => {
+        bytes[(r * width + id) * 4 + k] = Math.round(value * 255);
+      });
+    });
+  });
+  const table = new DataTexture(bytes, width, 2, RGBAFormat, UnsignedByteType);
+  table.minFilter = NearestFilter;
+  table.magFilter = NearestFilter;
+  table.needsUpdate = true;
+  return table;
 }

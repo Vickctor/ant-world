@@ -11,11 +11,11 @@ import random
 
 from mathutils import Vector
 
-from hvart.meshgen.foliage import (LONG_OVAL, OVAL, ROUND, UP, along, bend, berry, clump, heading,
+from hvart.meshgen.foliage import (OVAL, UP, along, bend, berry, clump, heading,
                                    leaf, leaflets, pick, stem, thorns)
 from hvart.meshgen.primitives import MeshBuilder
 
-BUDGET = (3800, 900, 150)
+BUDGET = (5000, 1000, 150)
 
 RASPBERRY = (("foliage_berry", 6), ("plant_green_light", 3), ("foliage_pale", 2))
 BLACKBERRY = (("plant_green_dark", 7), ("plant_green", 3), ("foliage_red", 1.2))
@@ -42,7 +42,7 @@ def _foot(rng: random.Random, angle: float, far: float) -> Vector:
 def _cane_leaves(mb: MeshBuilder, lod: int, rng: random.Random, points, count: int, first: float,
                  length: float, blades: int, slots, rise: float) -> None:
     """A bramble's leaves along one cane, by turns to its sides, smaller at its tip."""
-    n = count if lod == 0 else max(2, round(count * 0.7))
+    n = count if lod == 0 else max(2, round(count * 0.5))
     for k in range(n):
         t = first + (1 - first) * (k + 0.7) / n
         at, ahead = along(points, t)
@@ -63,7 +63,7 @@ def raspberry(mb: MeshBuilder, lod: int, rng: random.Random) -> None:
                       height * 0.16, 6, 1.5, shape)
         if lod < 2:
             stem(mb, lod, points, 1.5, 0.6, "twig")
-            _cane_leaves(mb, lod, rng, points, 6, 0.24, 17, 3, RASPBERRY, 0.2)
+            _cane_leaves(mb, lod, rng, points, 9, 0.2, 17, 3, RASPBERRY, 0.2)
         elif k % 2 == 0:
             at, _ = along(points, 0.72)
             clump(mb, rng, at, (24, 24, 27), RASPBERRY[:2])
@@ -87,7 +87,7 @@ def blackberry(mb: MeshBuilder, lod: int, rng: random.Random) -> None:
                       height * 1.05, 8, 1.2, shape)
         if lod < 2:
             stem(mb, lod, points, 2.0, 0.8, "foliage_red")
-            _cane_leaves(mb, lod, rng, points, 5, 0.12, 19, 5, BLACKBERRY, 0.35)
+            _cane_leaves(mb, lod, rng, points, 7, 0.1, 19, 5, BLACKBERRY, 0.35)
         elif k % 2 == 0:
             at, _ = along(points, 0.45)
             clump(mb, rng, at, (32, 32, 19), BLACKBERRY[:2])
@@ -118,11 +118,11 @@ def bilberry(mb: MeshBuilder, lod: int, rng: random.Random) -> None:
             continue
         if lod == 0 or k % 2 == 0:
             stem(mb, lod, points, 0.9, 0.45, "stalk")
-        for j in range((9, 4)[lod]):
-            t = 0.25 + 0.75 * (j + 0.8) / (9, 4)[lod]
+        for j in range((11, 3)[lod]):
+            t = 0.2 + 0.8 * (j + 0.8) / (11, 3)[lod]
             at, _ = along(points, t)
             out = heading(angle + 2.4 * j, rng.uniform(0.1, 0.8))
-            size = (9.0, 15.0)[lod] * rng.uniform(0.85, 1.15)
+            size = (9.5, 13.0)[lod] * rng.uniform(0.85, 1.15)
             leaf(mb, at, out, size, size * 0.62, pick(rng, BILBERRY), OVAL, 0.1)
         if k % 3 == 1:
             at, _ = along(points, 0.62)
@@ -155,11 +155,11 @@ def hazel(mb: MeshBuilder, lod: int, rng: random.Random) -> None:
             if lod == 0:
                 stem(mb, lod, twig, 1.1, 0.6, "twig")
             if lod < 2:
-                _hazel_leaves(mb, lod, rng, twig, turn, 3)
+                _hazel_leaves(mb, lod, rng, twig, turn, 5)
             if side == 0 and k % 2 == 0:
                 _nuts(mb, lod, twig[-1] - UP * 5, turn)
         if lod < 2:
-            _hazel_leaves(mb, lod, rng, points[2:], angle, 5)
+            _hazel_leaves(mb, lod, rng, points[2:], angle, 9)
 
 
 def _hazel_leaves(mb: MeshBuilder, lod: int, rng: random.Random, points, angle: float,
@@ -168,8 +168,8 @@ def _hazel_leaves(mb: MeshBuilder, lod: int, rng: random.Random, points, angle: 
     for j in range(n):
         at, _ = along(points, 0.2 + 0.8 * (j + 0.8) / n)
         out = heading(angle + 2.2 * j + rng.uniform(-0.3, 0.3), rng.uniform(0.0, 0.45))
-        size = (23.0, 32.0)[lod] * rng.uniform(0.85, 1.12)
-        leaf(mb, at, out, size, size * 0.86, pick(rng, HAZEL), ROUND if lod == 0 else OVAL,
+        size = (23.0, 27.0)[lod] * rng.uniform(0.85, 1.12)
+        leaf(mb, at, out, size, size * 0.86, pick(rng, HAZEL), OVAL,
              rng.uniform(0.2, 0.45), 0.25)
 
 
@@ -215,10 +215,10 @@ def sloe(mb: MeshBuilder, lod: int, rng: random.Random) -> None:
 
 
 def _sloe_leaves(mb: MeshBuilder, lod: int, rng: random.Random, twig, turn: float) -> None:
-    n = (5, 2)[lod]
+    n = (9, 2)[lod]
     for i in range(n):
         spot, _ = along(twig, (i + 1) / n)
         out = heading(turn + 2.4 * i, rng.uniform(0.0, 0.7))
-        size = (10.5, 19.0)[lod] * rng.uniform(0.85, 1.15)
-        leaf(mb, spot, out, size, size * 0.5, pick(rng, SLOE), LONG_OVAL if lod == 0 else OVAL,
+        size = (11.0, 15.0)[lod] * rng.uniform(0.85, 1.15)
+        leaf(mb, spot, out, size, size * 0.5, pick(rng, SLOE), OVAL,
              0.15)

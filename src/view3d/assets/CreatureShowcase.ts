@@ -2,6 +2,7 @@ import { ANT_CLIPS } from '@application/SnapshotBuffer';
 import type { AntClip } from '@domain/sim/RenderSnapshot';
 import { AntCrowdView } from '../crowd/AntCrowdView';
 import { createAntColorTable, lookRowOf } from '../crowd/antColors';
+import { CrowdMaterials } from '../crowd/CrowdMaterials';
 import { isStepping } from '../crowd/crowdClips';
 import { Group } from '../gfx/three';
 import type { AssetHandle, AssetId, AssetLoader, CreatureData } from './AssetLoader';
@@ -13,7 +14,6 @@ import type { ShowcaseSlotState } from './AssetShowcase';
  */
 export type ShowcaseClip = AntClip;
 
-const LEVELS = 3;
 const CIRCLE_RADIUS_MM = 3.5;
 /** A calm walk; real Lasius workers run up to about 20 mm/s. */
 const WALK_SPEED_MM_S = 6;
@@ -24,7 +24,7 @@ const STANDING_YAW = -0.9;
 const MID_BRIGHTNESS = 128;
 
 /**
- * The asset viewer's rigged model (`/?viewer=ant_worker`): its three levels of detail side by
+ * The asset viewer's rigged model (`/?viewer=ant_worker`): its levels of detail side by
  * side, each one ant drawn by the game's crowd renderer from the baked bone table. Standing,
  * they play `idle`, `feed` or `tend`; walking, they circle their spot, and the walk cycle
  * advances with the distance covered (stride length), as in the game, so the feet should not
@@ -39,6 +39,7 @@ export class CreatureShowcase {
   readonly #unsubscribe: () => void;
   #handle: AssetHandle<'creature'>;
   #views: AntCrowdView[] = [];
+  #materials: CrowdMaterials | null = null;
   #clip: ShowcaseClip = 'idle';
   #showPlaceholders = false;
   #angle = 0;
@@ -61,7 +62,7 @@ export class CreatureShowcase {
 
   /** Width of the row (mm): the camera frames it. */
   get width(): number {
-    return LEVELS * this.#spacing() - GAP_MM;
+    return this.#levels() * this.#spacing() - GAP_MM;
   }
 
   get clip(): ShowcaseClip {
@@ -70,7 +71,7 @@ export class CreatureShowcase {
 
   /** Where level `index` stands (x, z in mm): the middle of its circle. */
   slotCenter(index: number): readonly [number, number] {
-    return [(index - (LEVELS - 1) / 2) * this.#spacing(), 0];
+    return [(index - (this.#levels() - 1) / 2) * this.#spacing(), 0];
   }
 
   setClip(clip: ShowcaseClip): void {
@@ -114,7 +115,7 @@ export class CreatureShowcase {
     for (let lod = 0; lod < this.#views.length; lod++) {
       const view = this.#views[lod] as AntCrowdView;
       const out = view.instances;
-      const centre = (lod - (LEVELS - 1) / 2) * spacing;
+      const centre = (lod - (this.#levels() - 1) / 2) * spacing;
       out[0] = centre + (walking ? CIRCLE_RADIUS_MM * Math.sin(this.#angle) : 0);
       out[1] = 0;
       out[2] = walking ? CIRCLE_RADIUS_MM * Math.cos(this.#angle) : 0;
@@ -142,6 +143,10 @@ export class CreatureShowcase {
     return this.#showPlaceholders ? this.#placeholder() : this.#handle.data;
   }
 
+  #levels(): number {
+    return this.#data().lods.length;
+  }
+
   #spacing(): number {
     const [width, , depth] = this.#data().size;
     return 2 * CIRCLE_RADIUS_MM + Math.max(width, depth) + GAP_MM;
@@ -150,10 +155,12 @@ export class CreatureShowcase {
   #rebuild(): void {
     this.#disposeViews();
     const data = this.#data();
-    for (let lod = 0; lod < LEVELS; lod++) {
-      const mesh = data.lods[Math.min(lod, data.lods.length - 1)];
+    const materials = new CrowdMaterials(data.boneTable, this.#colorTable);
+    this.#materials = materials;
+    for (let lod = 0; lod < data.lods.length; lod++) {
+      const mesh = data.lods[lod];
       if (!mesh) continue;
-      const view = new AntCrowdView(mesh, data.boneTable, this.#colorTable, 1);
+      const view = new AntCrowdView(mesh, materials, 1, { near: lod < 2 });
       view.object.name = `${this.#id}_LOD${lod}`;
       view.looks.set([lookRowOf(this.#id), MID_BRIGHTNESS, 0, 0]);
       view.commitLooks();
@@ -169,5 +176,7 @@ export class CreatureShowcase {
       view.dispose();
     }
     this.#views = [];
+    this.#materials?.dispose();
+    this.#materials = null;
   }
 }

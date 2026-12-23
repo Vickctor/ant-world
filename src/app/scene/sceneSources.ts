@@ -1,3 +1,4 @@
+import type { ChambersInfo } from '@application/chamberInfo';
 import type { DiggingInfo } from '@application/diggingInfo';
 import type { EntranceInfo } from '@application/entranceInfo';
 import type { TrailsInfo } from '@application/gardenInfo';
@@ -29,6 +30,8 @@ export interface ClimateSources {
   readonly waste: () => WasteInfo | null;
   /** The colony's young (M2-01): the brood chamber's piles follow them. */
   readonly brood: () => BroodInfo | null;
+  /** The chambers and what is put by in them (MR-03). */
+  readonly chambers?: () => ChambersInfo | null;
   /** The player's squads, and the one planned (MS-05b). */
   readonly squads?: () => SquadsShown;
   /** The guard posts (MS-10). */

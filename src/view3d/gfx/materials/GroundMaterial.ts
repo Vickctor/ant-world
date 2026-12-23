@@ -1,18 +1,23 @@
 import {
   float,
   mix,
-  normalWorld,
+  mx_noise_float,
+  normalize,
+  normalWorldGeometry,
+  positionView,
   positionWorld,
   smoothstep,
   texture,
-  triplanarTexture,
+  transformNormalToView,
   vec2,
+  vec3,
   vertexColor,
 } from 'three/tsl';
-import { type DataTexture, MeshStandardNodeMaterial } from 'three/webgpu';
+import { type DataTexture, MeshStandardNodeMaterial, type Node } from 'three/webgpu';
 import type { GroundVeil } from '../GardenVeil';
-import { createGrainTexture, GRAIN_SCALE_PER_MM } from '../grainTexture';
 import { createMoistureTexture, writeMoisture } from '../moistureTexture';
+import { closeUp, project, untiled } from '../realistic/project';
+import type { ScanMaps } from '../realistic/ScanMaps';
 import type { SeasonLook } from '../SeasonLook';
 
 /** Ambient occlusion never darkens below this. */
@@ -24,6 +29,19 @@ const SOAKED = 0.9;
 const WET_SHADE = 0.6;
 const WET_ROUGHNESS = 0.45;
 const DRY_ROUGHNESS = 0.95;
+/** Soaked ground holds a film of water in its hollows: this smooth, in spots this fine (per mm). */
+const FILM = { roughness: 0.12, perMm: 0.06, from: 0.12, to: 0.42, flat: 0.8 } as const;
+/** The scans repeat after this much ground (mm). */
+const TILE_MM = { soil: 34, stony: 120, grit: 9.5, far: 260 } as const;
+/** The stony forest floor lies in patches over the soil, at most this much of it. */
+const STONY = { from: 0.42, to: 0.72, share: 0.75, perMm: 0.025 } as const;
+/** The scan's shadows between the crumbs, softened: the ants must stand out. */
+/** From here to there (mm from the camera) the near ground turns into the far one. */
+const FAR_MM = { from: 700, to: 1_700 } as const;
+const SCAN_OCCLUSION = 0.35;
+const GRIT_BUMP = 0.6;
+/** How much a face must look upwards for what is laid on it from above. */
+const LEVEL = { from: 0.8, to: 0.97 } as const;
 
 /** Where the ground's moisture field lies (mm): a square from (−half, −half). */
 export interface GroundWetArea {
@@ -35,33 +53,69 @@ export interface GroundWetArea {
 }
 
 /**
+ * How closely the ground is drawn: `near` with stones, crumbs and bumps from all sides; `plain`
+ * the same soil from above only (the low tier); `far` for what is never seen from close by.
+ */
+export type GroundDetail = 'near' | 'plain' | 'far';
+
+export interface GroundSurface {
+  readonly soil: ScanMaps;
+  readonly forest: ScanMaps;
+  readonly detail: GroundDetail;
+}
+
+interface GroundLook {
+  readonly tone: Node<'vec3'>;
+  readonly occlusion: Node<'float'>;
+  readonly roughness: Node<'float'>;
+  /** World space; null: the geometry's own. */
+  readonly normal: Node<'vec3'> | null;
+}
+
+/**
  * The garden ground (docs/ASSETS.md "Kert, talaj, fények"): vertex colour (ground colour,
- * occlusion in alpha) times the tileable soil grain mapped triplanar (±12%). Wet ground (the
- * moisture field, M1-09) is darker and smoother; where no ant walked lately `veil` pales it (MS-04);
- * `look` gives it the season's frost and snow (M4-01b). Lit, receives shadows.
+ * occlusion in alpha) times the detail of the scanned soils (MR-02), which bend its normals.
+ * Wet ground (the moisture field, M1-09) is darker and smoother; where no ant walked lately
+ * `veil` pales it (MS-04); `look` gives it the season's frost and snow (M4-01b). Lit, receives
+ * shadows. Without a `surface` it is plain colour (the measuring scene).
  */
 export class GroundMaterial extends MeshStandardNodeMaterial {
-  readonly #grain: DataTexture;
   readonly #wet: DataTexture;
 
-  constructor(area: GroundWetArea, veil: GroundVeil | null = null, look: SeasonLook | null = null) {
+  constructor(
+    area: GroundWetArea,
+    veil: GroundVeil | null = null,
+    look: SeasonLook | null = null,
+    surface: GroundSurface | null = null,
+  ) {
     super();
-    this.#grain = createGrainTexture();
     this.#wet = createMoistureTexture(area.cols, area.rows, area.start);
     const color = vertexColor();
-    const grain = triplanarTexture(texture(this.#grain), null, null, float(GRAIN_SCALE_PER_MM)).r;
     const occlusion = mix(float(MIN_OCCLUSION), float(1), color.a);
     const uv = vec2(positionWorld.x, positionWorld.z)
       .add(area.halfMm)
       .div(2 * area.halfMm);
     const wet = smoothstep(float(WET_FROM), float(SOAKED), texture(this.#wet, uv).r);
-    const soil = color.rgb
-      .mul(grain.mul(0.24).add(0.88))
+    const scanned = surface ? groundLook(surface) : null;
+    // The season turns the ground's own greens; the scan only adds its detail on top.
+    const own = look ? look.plants(color.rgb as Node<'vec3'>) : (color.rgb as Node<'vec3'>);
+    const soil = (scanned ? own.mul(scanned.tone) : own)
       .mul(occlusion)
-      .mul(mix(float(1), float(WET_SHADE), wet));
-    const ground = look ? look.cover(look.plants(soil), normalWorld.y.clamp(0, 1)) : soil;
+      .mul(mix(float(1), float(WET_SHADE), wet)) as Node<'vec3'>;
+    const ground = look ? look.cover(soil, normalWorldGeometry.y.clamp(0, 1)) : soil;
     this.colorNode = veil ? veil.over(ground, positionWorld.x, positionWorld.z) : ground;
-    this.roughnessNode = mix(float(DRY_ROUGHNESS), float(WET_ROUGHNESS), wet);
+    const dry = scanned?.roughness ?? float(DRY_ROUGHNESS);
+    const damp = mix(dry, float(WET_ROUGHNESS), wet);
+    if (scanned) this.aoNode = scanned.occlusion;
+    if (!scanned?.normal) {
+      this.roughnessNode = damp;
+    } else {
+      const spots = mx_noise_float(vec3(positionWorld.x, 7, positionWorld.z).mul(FILM.perMm));
+      const film = smoothstep(FILM.from, FILM.to, spots).mul(smoothstep(0.6, 1, wet));
+      this.roughnessNode = mix(damp, float(FILM.roughness), film);
+      const level = mix(scanned.normal, normalWorldGeometry, film.mul(FILM.flat));
+      this.normalNode = transformNormalToView(normalize(level) as Node<'vec3'>);
+    }
     this.metalness = 0;
   }
 
@@ -71,8 +125,61 @@ export class GroundMaterial extends MeshStandardNodeMaterial {
   }
 
   override dispose(): void {
-    this.#grain.dispose();
     this.#wet.dispose();
     super.dispose();
   }
+}
+
+function groundLook({ soil, forest, detail }: GroundSurface): GroundLook {
+  const up = normalWorldGeometry as Node<'vec3'>;
+  if (detail === 'far') {
+    const floor = project(forest, TILE_MM.far, positionWorld, up, 'top');
+    const roughness = floor.arm.y as Node<'float'>;
+    return { tone: floor.tone, occlusion: softened(floor.arm), roughness, normal: null };
+  }
+  const near = detail === 'near';
+  const far = project(forest, TILE_MM.far, positionWorld, up, 'top');
+  const away = smoothstep(FAR_MM.from, FAR_MM.to, positionView.z.negate());
+  const crumbs = project(soil, TILE_MM.soil, positionWorld, up, near ? 'round' : 'top');
+  if (!near) {
+    const roughness = crumbs.arm.y as Node<'float'>;
+    return {
+      tone: mix(crumbs.tone, far.tone, away) as Node<'vec3'>,
+      occlusion: softened(crumbs.arm),
+      roughness,
+      normal: crumbs.normal,
+    };
+  }
+  const stony = project(forest, TILE_MM.stony, positionWorld, up, 'top');
+  const grit = project(soil, TILE_MM.grit, positionWorld, up, 'top');
+  const patches = mx_noise_float(vec3(positionWorld.x, 0, positionWorld.z).mul(STONY.perMm))
+    .mul(0.5)
+    .add(0.5);
+  // What is laid from above would stretch on the mound's and the hole's slopes.
+  const level = smoothstep(LEVEL.from, LEVEL.to, up.y);
+  const share = smoothstep(STONY.from, STONY.to, patches).mul(STONY.share).mul(level);
+  const gritty = closeUp().mul(level);
+  const bumps = mix(crumbs.normal, stony.normal, share).add(grit.normal.mul(gritty.mul(GRIT_BUMP)));
+  const wide = untiled(soil, crumbs.tone, positionWorld.xz as Node<'vec2'>, TILE_MM.soil);
+  const earth = mix(crumbs.tone, wide, level);
+  return {
+    tone: mix(
+      mix(earth, stony.tone, share).mul(mix(float(1), gritTone(grit.tone), gritty)),
+      far.tone,
+      away,
+    ) as Node<'vec3'>,
+    occlusion: softened(mix(crumbs.arm, stony.arm, share) as Node<'vec3'>),
+    roughness: mix(crumbs.arm.y, stony.arm.y, share) as Node<'float'>,
+    normal: normalize(bumps) as Node<'vec3'>,
+  };
+}
+
+/** The tiny repeat of the soil: it keeps the ground sharp when the camera is at an ant's side. */
+export function gritTone(tone: Node<'vec3'>): Node<'float'> {
+  return tone.g.mul(0.55).add(0.45).clamp(0.55, 1.6) as Node<'float'>;
+}
+
+/** The scan's own occlusion, lifted so it does not darken the ground under the ants. */
+export function softened(arm: Node<'vec3'>): Node<'float'> {
+  return arm.x.add(SCAN_OCCLUSION).min(1) as Node<'float'>;
 }

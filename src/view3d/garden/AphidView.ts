@@ -4,13 +4,8 @@ import {
   type AphidsInfo,
 } from '@application/SimulationPort';
 import type { AssetHandle, AssetId, AssetLoader } from '../assets/AssetLoader';
-import {
-  BufferGeometry,
-  Float32BufferAttribute,
-  Group,
-  Mesh,
-  Uint32BufferAttribute,
-} from '../gfx/three';
+import { type Attribute, copiedIndex } from '../assets/bakeCopies';
+import { BufferGeometry, Float32BufferAttribute, Group, Mesh } from '../gfx/three';
 
 const APHID_MODEL: AssetId<'prop'> = 'aphid';
 
@@ -93,55 +88,50 @@ function shownColonies(info: AphidsInfo | null): readonly AphidColonyInfo[] {
 }
 
 /** One copy of `source` per seated aphid, turned and moved to its seat. */
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: legacy (M2-02b, ADR-0033): split it when you next change it
 function bakeSeats(source: BufferGeometry, info: AphidsInfo | null, count: number): BufferGeometry {
-  const position = source.getAttribute('position');
-  const normal = source.getAttribute('normal');
+  const vertices = source.getAttribute('position').count;
   const uv = source.getAttribute('uv');
-  const index = source.getIndex();
-  const vertices = position.count;
-  const indices = index ? index.count : vertices;
-  const outPosition = new Float32Array(vertices * count * 3);
-  const outNormal = new Float32Array(vertices * count * 3);
-  const outUv = uv ? new Float32Array(vertices * count * 2) : null;
-  const outIndex = new Uint32Array(indices * count);
-  const rotated = new Float32Array(3);
+  const position = new Float32Array(vertices * count * 3);
+  const normal = new Float32Array(vertices * count * 3);
+  const uvs = new Float32Array(uv ? vertices * count * 2 : 0);
   let k = 0;
-  for (const colony of shownColonies(info)) {
-    const seats = colony.seats;
-    const shown = Math.min(colony.count, Math.floor(seats.length / APHID_SEAT_FLOATS));
+  for (const { seats, count: aphids } of shownColonies(info)) {
+    const shown = Math.min(aphids, Math.floor(seats.length / APHID_SEAT_FLOATS));
     for (let a = 0; a < shown && k < count; a++, k++) {
-      const s = a * APHID_SEAT_FLOATS;
-      const base = k * vertices;
-      for (let v = 0; v < vertices; v++) {
-        const o = (base + v) * 3;
-        rotate(seats, s + 3, position.getX(v), position.getY(v), position.getZ(v), rotated);
-        outPosition[o] = (seats[s] ?? 0) + (rotated[0] ?? 0);
-        outPosition[o + 1] = (seats[s + 1] ?? 0) + (rotated[1] ?? 0);
-        outPosition[o + 2] = (seats[s + 2] ?? 0) + (rotated[2] ?? 0);
-        if (normal) {
-          rotate(seats, s + 3, normal.getX(v), normal.getY(v), normal.getZ(v), rotated);
-          outNormal[o] = rotated[0] ?? 0;
-          outNormal[o + 1] = rotated[1] ?? 1;
-          outNormal[o + 2] = rotated[2] ?? 0;
-        }
-        if (uv && outUv) {
-          outUv[(base + v) * 2] = uv.getX(v);
-          outUv[(base + v) * 2 + 1] = uv.getY(v);
-        }
-      }
-      for (let i = 0; i < indices; i++) {
-        outIndex[k * indices + i] = base + (index ? index.getX(i) : i);
+      const seat = a * APHID_SEAT_FLOATS;
+      writeTurned(source.getAttribute('position'), seats, seat, true, position, k * vertices);
+      writeTurned(source.getAttribute('normal'), seats, seat, false, normal, k * vertices);
+      for (let v = 0; v < (uv?.count ?? 0); v++) {
+        uvs[(k * vertices + v) * 2] = uv?.getX(v) ?? 0;
+        uvs[(k * vertices + v) * 2 + 1] = uv?.getY(v) ?? 0;
       }
     }
   }
   const geometry = new BufferGeometry();
-  geometry.setAttribute('position', new Float32BufferAttribute(outPosition, 3));
-  geometry.setAttribute('normal', new Float32BufferAttribute(outNormal, 3));
-  if (outUv) geometry.setAttribute('uv', new Float32BufferAttribute(outUv, 2));
-  geometry.setIndex(new Uint32BufferAttribute(outIndex, 1));
+  geometry.setAttribute('position', new Float32BufferAttribute(position, 3));
+  geometry.setAttribute('normal', new Float32BufferAttribute(normal, 3));
+  if (uv) geometry.setAttribute('uv', new Float32BufferAttribute(uvs, 2));
+  geometry.setIndex(copiedIndex(source, vertices, count));
   geometry.computeBoundingSphere();
   return geometry;
+}
+
+/** Writes `from`, turned by the seat's quaternion and, if `move`, put in its place. */
+function writeTurned(
+  from: Attribute,
+  seats: Float32Array,
+  seat: number,
+  move: boolean,
+  out: Float32Array,
+  first: number,
+): void {
+  const turned = new Float32Array(3);
+  for (let v = 0; v < from.count; v++) {
+    rotate(seats, seat + 3, from.getX(v), from.getY(v), from.getZ(v), turned);
+    for (let c = 0; c < 3; c++) {
+      out[(first + v) * 3 + c] = (turned[c] ?? 0) + (move ? (seats[seat + c] ?? 0) : 0);
+    }
+  }
 }
 
 /** Rotates (x, y, z) by the quaternion at `q[at..at+3]` into `out`. */

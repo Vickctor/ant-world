@@ -42,13 +42,13 @@ Kapcsolódó dokumentumok:
 | Jutalom | Naplóbélyegzők mérföldkövekért (ezek nyitják a nagyobb fejlesztéseket), és megfigyelések a terepnaplóban, érdekességgel |
 | Történet | Krónika ikonos idővonallal, a királynő saját oldala, öt kedvenc hangya, néhány rajzolt grafikon előrejelzéssel |
 | Nevek | A királynőt és a kolóniát a játékos nevezi el; a dolgozók átírható magyar nevet kapnak |
-| Grafika | Valós idejű 3D, stilizált, aranyos low-poly; később realisztikusabb irányba fejleszthető |
+| Grafika | Valós idejű 3D, realisztikus, makrófotó-szerű látvány ([ADR-0112](adr/0112-realisztikus-latvany-a-pwa-ban-mintajelenettel.md)); az átállásig a mostani low-poly él, a terv: [REALISM.md](REALISM.md) |
 | Modellek | Claude Blender-Python szkriptekkel generálja; te finomíthatsz kézzel |
 | Kamera | Felszínen: mozgatás, nagyítás, korlátozott forgatás; a szeletben: szemből, mozgatás, nagyítás, kb. ±30° billentés |
 | Felület | Természetbúvár-napló stílus: papír, tinta, bélyegzők, kézzel rajzolt ikonok |
 | Zene | Ritka, nyugodt dallamok és halk hangeffektek, a játék maga kelti őket, hangfájl nélkül ([ADR-0084](adr/0084-hang-kodbol.md)) |
 | Platform | Asztali böngésző (Chrome/Edge elsődleges), billentyűzet + egér; játékvezérlő később |
-| Célgép | Átlagos, 4–5 éves integrált grafikás laptop, 60 fps közepes minőségen |
+| Célgép | Átlagos vagy kicsit erősebb játékos PC, 60 fps közepes minőségen; integrált grafikás laptopon alacsony minőségen. A keret számai a [REALISM.md](REALISM.md)-ben vannak |
 | Mentés | Helyben (IndexedDB), napi másolat az utolsó öt napról, csere előtti állapot, export/import fájlba ([ADR-0036](adr/0036-mentesek-napi-masolat-es-helyreallitas.md)); felhő később |
 | Futtatás | Az MVP helyben fut; később a viklab.hu alatt |
 | Kód | Publikus GitHub repó, minden jog fenntartva; lépésenként PR |
@@ -94,7 +94,7 @@ A stratégiai parancsok ([ADR-0060](adr/0060-strategiai-irany-a-kert-mint-ellenf
 | Eszköz | Mire jó |
 | --- | --- |
 | Sebesség | Szünet, 1×, 5×, 20×; szünetben is adhatsz parancsot, nagy eseménynél a játék 1×-re lassít |
-| Felderítés | Az élelem csak akkor látszik, ha egy kereső hangya meglátta: a fészek 10 cm-es körében a munka nélküli gyűjtők is keresnek, azon túl csak a felderítők. Az élő rovart bármelyik kint járó hangya észreveszi. Hadiköd (M5-02b, [ADR-0086](adr/0086-hadikod.md)): ahol 5 kerti perce nem jár hangya, halvány köd ül, alatta a terep, a fű, a kövek és a növények látszanak, az élelem, a rovarok és a pók nem; vastag felhő egyelőre nincs (MS-04, [ADR-0069](adr/0069-felderites-es-rejtett-elelem.md)) |
+| Felderítés | Az élelem csak akkor látszik, ha egy kereső hangya meglátta: a fészek 10 cm-es körében a munka nélküli gyűjtők is keresnek, azon túl csak a felderítők. Az élő rovart bármelyik kint járó hangya észreveszi. Hadiköd (M5-02b, [ADR-0086](adr/0086-hadikod.md)): ahol 5 kerti perce nem jár hangya, halvány köd ül, alatta a terep, a fű, a kövek és a növények látszanak, az élelem és a rovarok nem (a pók igen); vastag felhő egyelőre nincs (MS-04, [ADR-0069](adr/0069-felderites-es-rejtett-elelem.md)) |
 | Osztagok | Egy helyre kattintasz az osztag eszközével, vagy egy élelem kártyáján a „Csapatot küldök érte” gombra ([ADR-0091](adr/0091-kattinthato-erdo-es-lassan-fogyo-tetemek.md)), és megadod, hány szabad hangya menjen; hogy melyik, azt a kolónia választja ki. Legfeljebb három osztagod lehet: kijelölöd (tag, zászló vagy kártya), és a következő kattintás a célja. Addig él, amíg fel nem oszlatod, vagy el nem fogy, amiért küldted (MS-05, MS-05b, [ADR-0064](adr/0064-osztagok-a-szabad-hangyakbol.md)). Egy kedvenc hangya az osztag élére állítható |
 | Élő zsákmány | Egyszerre 2–3 rovar mászkál a kertben (MS-08, [ADR-0065](adr/0065-elo-zsakmany-a-kertben.md)); a katicalárva a levéltetveket eszi. Osztaggal vadászhatsz rájuk (MS-09, [ADR-0066](adr/0066-vadaszat-osztagokkal.md)): a létszám dönt, az esélyt egy szó mutatja, a jutalom fehérje. Kijelölt osztaggal a rovarra mutatva az esély és a tanácsolt létszám látszik, kattintásra pedig 1–4 rágó jelzi, milyen kemény ellenfél (MS-09b, [ADR-0072](adr/0072-ellenfelek-jelolese-es-eselye.md)) |
 | Portyázó pók | Naponta egyszer farkaspók jár a kertben, és a magányos hangyákat kapja el (MS-11, [ADR-0067](adr/0067-portyazo-pok-es-riado.md)). Hazahívod a hangyákat, vagy legalább 8 hangyával elűzöd (osztag vagy őrhely) |

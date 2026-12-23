@@ -13,6 +13,7 @@ export class SettingsController {
   readonly #store: SettingsStore | null;
   /** The quality the 3D view was built with. */
   readonly applied: QualityTier;
+  #eased = false;
   #settings: DeviceSettings;
 
   constructor(port: SimulationPort, store: SettingsStore | null) {
@@ -25,6 +26,15 @@ export class SettingsController {
   /** The quality chosen: the applied one, or one that waits for a reload. */
   get quality(): QualityTier {
     return this.#settings.quality;
+  }
+
+  /** Whether the machine is slow, so the picture is drawn simpler than chosen (MR-07). */
+  get eased(): boolean {
+    return this.#eased;
+  }
+
+  setEased(eased: boolean): void {
+    this.#eased = eased;
   }
 
   /** Whether the journal offers decision notes (M2-06b); at once, kept on the device. */
@@ -76,6 +86,17 @@ export class SettingsController {
   setCalmMotion(calmMotion: boolean): void {
     if (calmMotion === this.#settings.calmMotion) return;
     this.#settings = { ...this.#settings, calmMotion };
+    this.#store?.save(this.#settings);
+  }
+
+  /** The picture spares the machine (ADR-0120); at once, kept on the device. */
+  get sparing(): boolean {
+    return this.#settings.sparing;
+  }
+
+  setSparing(sparing: boolean): void {
+    if (sparing === this.#settings.sparing) return;
+    this.#settings = { ...this.#settings, sparing };
     this.#store?.save(this.#settings);
   }
 

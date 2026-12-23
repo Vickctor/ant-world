@@ -78,13 +78,15 @@ test('a model that fails to load leaves its placeholder', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test('the worker ant loads its three levels and walks', async ({ page }) => {
+test('the worker ant loads its four levels and walks', async ({ page }) => {
   test.setTimeout(90_000);
   const errors = watchErrors(page);
   await page.goto('/?viewer=ant_worker&backend=webgl2&cam=game');
   const rows = page.getByTestId('viewer-item');
-  await expect(rows).toHaveCount(3, { timeout: 30_000 });
-  await expect.poll(() => statuses(page), { timeout: 20_000 }).toEqual(['ready', 'ready', 'ready']);
+  await expect(rows).toHaveCount(4, { timeout: 30_000 });
+  await expect
+    .poll(() => statuses(page), { timeout: 20_000 })
+    .toEqual(['ready', 'ready', 'ready', 'ready']);
   await expect(rows.nth(0)).toContainText('dolgozó hangya · LOD0');
   await expect(page.getByTestId('viewer-clip-idle')).toHaveAttribute('aria-pressed', 'true');
   await page.getByTestId('viewer-clip-walk').click();

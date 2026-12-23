@@ -1,16 +1,19 @@
 import type { SightInfo } from '@application/SimulationPort';
 import { FOREST_DETAIL } from '@content/forestDetail';
+import type { WeatherKind } from '@domain/climate/Weather';
 import type { Season } from '@domain/time/Season';
 import type { GardenGround } from '@domain/world/GardenGround';
 import type { AssetLoader } from '@view3d/assets/AssetLoader';
-import { GardenPropsView } from '@view3d/garden/GardenPropsView';
 import type { GrassLevel } from '@view3d/garden/grassLod';
 import type { TerrainMesh } from '@view3d/garden/TerrainView';
 import { CanopyShade } from '@view3d/gfx/CanopyShade';
 import type { GroundVeil } from '@view3d/gfx/GardenVeil';
-import { createForestMaterial } from '@view3d/gfx/materials/ForestMaterial';
+import { PlantLife } from '@view3d/gfx/PlantLife';
+import { createNatureMaterial } from '@view3d/gfx/realistic/NatureMaterial';
 import type { SeasonLook } from '@view3d/gfx/SeasonLook';
-import { Group, type PerspectiveCamera } from '@view3d/gfx/three';
+import { type BufferGeometry, Group, Mesh, type PerspectiveCamera } from '@view3d/gfx/three';
+import type { LeafState } from '@view3d/scene/leafYear';
+import type { ViewFocus } from '@view3d/scene/ViewFocus';
 import { FarForestView, type ForestMaterials } from './far/FarForestView';
 import { buildForestMesh } from './forestMesh';
 import { ForestModels } from './models/ForestModels';
@@ -28,8 +31,11 @@ export class ForestLayer {
   readonly object = new Group();
   readonly canopy: CanopyShade | null;
   readonly #models: ForestModels | null;
+  /** The wind, the falling leaves, and what opens before the place looked at (MR-05). */
+  readonly #life = new PlantLife();
   readonly #look: SeasonLook;
-  readonly #near: GardenPropsView | null;
+  /** The undergrowth and the stones round the clearing. */
+  readonly #near: Mesh | null;
   readonly #wood: NearWoodView | null;
   readonly #plants: NearPlantsView | null;
   readonly #far: FarForestView | null;
@@ -37,7 +43,6 @@ export class ForestLayer {
   #farMaterials: ForestMaterials | null = null;
   #season: Season = 'summer';
   #sun = 0;
-  #leafSeconds = 0;
 
   constructor(ground: GardenGround, loader: AssetLoader, grass: GrassLevel, look: SeasonLook) {
     this.object.name = 'Forest';
@@ -45,7 +50,7 @@ export class ForestLayer {
     this.canopy = canopyOver(ground);
     this.#models = ground.forest ? new ForestModels(loader) : null;
     const near = buildForestMesh(ground);
-    this.#near = near && new GardenPropsView(near);
+    this.#near = near && undergrowth(near);
     this.#wood = this.#models && new NearWoodView(ground, this.#models);
     this.#plants = this.#models && new NearPlantsView(ground, this.#models);
     this.#far =
@@ -57,7 +62,8 @@ export class ForestLayer {
             canopy: this.canopy,
           })
         : null;
-    for (const view of [this.#near, this.#wood, this.#plants, this.#far]) {
+    if (this.#near) this.object.add(this.#near);
+    for (const view of [this.#wood, this.#plants, this.#far]) {
       if (view) this.object.add(view.object);
     }
   }
@@ -81,9 +87,19 @@ export class ForestLayer {
     this.#far?.sync(sight);
   }
 
-  /** Which fruit hangs on the bushes and young trees. */
-  setSeason(season: Season): void {
+  /** The wind's clock (s), for the grass. */
+  get windSeconds(): number {
+    return this.#life.seconds;
+  }
+
+  setWeather(weather: WeatherKind | null): void {
+    this.#life.setWeather(weather);
+  }
+
+  /** Which fruit hangs on the bushes and young trees, and how their leaves stand. */
+  setSeason(season: Season, leaves: LeafState): void {
     this.#season = season;
+    this.#life.setLeaves(leaves);
   }
 
   setDew(dew: number): void {
@@ -96,17 +112,17 @@ export class ForestLayer {
   }
 
   /** Once per frame; `calm`: the player asked for less motion, the leaves stand still. */
-  update(dt: number, camera: PerspectiveCamera, windSeconds: number, calm: boolean): void {
-    if (!calm) this.#leafSeconds += dt;
-    this.canopy?.set(this.#leafSeconds, this.#sun);
+  update(dt: number, camera: PerspectiveCamera, focus: ViewFocus | null, calm: boolean): void {
+    this.#life.update(dt, calm, focus);
+    this.canopy?.set(this.windSeconds, this.#sun);
     this.#dress();
     this.#wood?.update(this.#nearMaterials?.wood ?? null);
     this.#plants?.update(this.#nearMaterials?.leaves ?? null, this.#season);
-    this.#far?.update(dt, camera, windSeconds, this.#farMaterials);
+    this.#far?.update(dt, camera, this.windSeconds, this.#farMaterials);
   }
 
   dispose(): void {
-    this.#near?.dispose();
+    this.#near?.geometry.dispose();
     this.#wood?.dispose();
     this.#plants?.dispose();
     this.#far?.dispose();
@@ -118,18 +134,34 @@ export class ForestLayer {
     this.#models?.dispose();
   }
 
-  /** The models' materials, once the palette has come. */
+  /** The models' materials, once what they are drawn from has come. */
   #dress(): void {
     if (this.#nearMaterials) return;
-    const palette = this.#models?.palette;
-    if (!palette) return;
+    const maps = this.#models?.maps;
+    if (!maps) return;
+    const look = this.#look;
+    const { fine } = look;
+    const opens = this.#life;
     const under = (veil: GroundVeil | null): ForestMaterials => ({
-      wood: createForestMaterial(palette, this.#look, veil),
-      leaves: createForestMaterial(palette, this.#look, veil, true),
+      wood: createNatureMaterial(maps, { look, veil, fine, wood: true, opens }),
+      leaves: createNatureMaterial(maps, { look, veil, fine, wood: true, opens, leaves: opens }),
     });
     this.#nearMaterials = under(null);
     this.#farMaterials = under(this.veil);
+    if (!this.#near) return;
+    this.#near.material = this.#nearMaterials.wood;
+    this.#near.visible = true;
   }
+}
+
+/** Drawn once its material has come. */
+function undergrowth(shape: BufferGeometry): Mesh {
+  const mesh = new Mesh(shape);
+  mesh.name = 'Undergrowth';
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  mesh.visible = false;
+  return mesh;
 }
 
 /** The crowns of the big trees of both forests, or null without a forest. */

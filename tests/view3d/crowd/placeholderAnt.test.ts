@@ -40,12 +40,12 @@ describe('ant skeleton contract', () => {
 describe('buildPlaceholderAnt', () => {
   const ant = buildPlaceholderAnt();
 
-  it('is a LOD1-sized mesh (about 350 triangles)', () => {
-    expect(ant.triangleCount).toBeGreaterThanOrEqual(300);
-    expect(ant.triangleCount).toBeLessThanOrEqual(420);
-    expect(ant.positions.length).toBe(ant.triangleCount * 9);
+  it('is a middle-level mesh (about 1500 triangles)', () => {
+    expect(ant.triangleCount).toBeGreaterThanOrEqual(1_000);
+    expect(ant.triangleCount).toBeLessThanOrEqual(1_800);
+    expect(ant.index?.length).toBe(ant.triangleCount * 3);
     expect(ant.normals.length).toBe(ant.positions.length);
-    expect(ant.bonePart.length).toBe(ant.triangleCount * 6);
+    expect(ant.bonePart.length * 1.5).toBe(ant.positions.length);
   });
 
   it('assigns every vertex to an existing bone and colour part', () => {

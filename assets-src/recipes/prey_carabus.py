@@ -10,6 +10,6 @@ from hvart.meshgen.insects import carabus_body, insect
 
 
 def build(ctx) -> None:
-    ctx.creature("prey_carabus", "aranyos futrinka", CARABUS, budget=(1900, 600, 140),
+    ctx.creature("prey_carabus", "aranyos futrinka", CARABUS, budget=(15000, 1900, 600),
                  clips=("idle", "walk"),
                  anatomy=Anatomy(mesher=insect("carabus", carabus_body), colour="carabus_body"))
