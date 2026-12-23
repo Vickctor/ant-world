@@ -154,6 +154,24 @@ export class PreyVisits {
     return this.#visit(id, kind, wholeMinute(worldMs), plants, rng, withinMm, fromMm);
   }
 
+  /** As `call`, but it turns up `fromMm` beyond `place`, seen from the middle (M5-03b). */
+  callNear(
+    id: number,
+    kind: PreyKind,
+    worldMs: number,
+    place: { readonly x: number; readonly z: number },
+    fromMm: number,
+  ): PreyVisit {
+    const visit = this.call(id, kind, worldMs, []);
+    const farther = 1 + fromMm / Math.max(1, Math.hypot(place.x, place.z));
+    const cell = this.#ground.nearestWalkable(
+      place.x * farther,
+      place.z * farther,
+      PLACE_SEARCH_CELLS,
+    );
+    return cell < 0 ? visit : { ...visit, entryCell: cell };
+  }
+
   #visit(
     id: number,
     kind: PreyKind,

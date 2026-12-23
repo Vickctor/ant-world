@@ -1,5 +1,6 @@
 import type { DifficultyId } from '../difficulty/DifficultyPolicy';
 import type { Season } from '../time/Season';
+import type { FoodKind } from '../world/FoodItem';
 
 /** The great events' numbers (content/balance/story.ts). */
 export interface StoryBalance {
@@ -8,6 +9,24 @@ export interface StoryBalance {
   /** The minutes of the garden's day its omen comes between. */
   readonly omenMin: readonly [number, number];
   readonly cloudburst: CloudburstBalance;
+  readonly feast: FeastBalance;
+}
+
+/** A feast's food, and its size against the kind's usual one: what it holds goes with the cube. */
+export interface FeastFood {
+  readonly kind: FoodKind;
+  readonly scale: number;
+}
+
+export interface FeastBalance {
+  /** What falls in each season; none: no feast then. */
+  readonly foods: Readonly<Record<Season, readonly FeastFood[]>>;
+  /** How far from the entrance it falls (mm). */
+  readonly ringMm: readonly [number, number];
+  /** Garden minutes until the spider comes for the ants there: at least, and at most. */
+  readonly spiderMin: readonly [number, number];
+  /** How far beyond the feast the spider turns up (mm). */
+  readonly spiderFromMm: number;
 }
 
 export interface CloudburstBalance {

@@ -184,7 +184,7 @@ interface Expected {
     readonly storm?: unknown;
   };
   /** From schema 57 (M5-03a): the storyteller's memory. */
-  readonly story?: unknown;
+  readonly story?: object | null;
   /** From schema 32 (MS-08): the garden's insects; older gardens get theirs on loading. */
   /** From schema 36 (MS-04): what the colony has seen of the garden. */
   readonly sight?: unknown;
@@ -639,7 +639,8 @@ describe('golden saves', () => {
     expect(game.world.weather ?? null).toEqual(
       expected.weather ? { storm: null, ...expected.weather } : null,
     );
-    expect(game.world.story).toEqual(expected.story ?? null);
+    // Before schema 58 (M5-03b) no feast fell.
+    expect(game.world.story).toEqual(expected.story ? { feast: null, ...expected.story } : null);
     expect(game.world.day ?? null).toEqual(expected.day ?? null);
     expect(game.world.season).toEqual(
       expected.season !== undefined ? expected.season : game.world.day ? { shiftDays: 0 } : null,

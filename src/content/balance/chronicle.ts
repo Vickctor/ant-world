@@ -18,6 +18,8 @@ export const CHRONICLE_BALANCE = {
   peakMarks: [10, 40, 75, 150, 250, 300],
   /** Carrying one of these home whole is a feast; the forest's big fruit since M5-02f. */
   feastFoods: ['wildApple', 'wildPear', 'biscuit', 'apple'],
+  /** A loss this big has a line, with why it happened (M5-03b): ants in a hunt, aphids eaten. */
+  losses: { hunt: 3, aphids: 6 },
   /**
    * The queen (M2-07d, ADR-0044): a line when her laying falls below these shares of her prime
    * from age (percent), when her condition falls below `weakBelow` and when it is whole again.

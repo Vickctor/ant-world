@@ -24,6 +24,7 @@ export const CUE_OF: Partial<Record<DomainEventType, AudioCue>> = {
   ObservationMade: 'success',
   StampEarned: 'success',
   FoodFound: 'success',
+  FeastFallen: 'success',
   UpgradeDone: 'success',
 };
 

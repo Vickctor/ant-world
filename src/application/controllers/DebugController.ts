@@ -149,6 +149,11 @@ export class DebugController {
     this.#port.send({ type: 'DebugCallCloudburst' });
   }
 
+  /** The season's feast falls near the nest now (M5-03b). */
+  callFeast(): void {
+    this.#port.send({ type: 'DebugCallFeast' });
+  }
+
   /** Holds the garden's weather (M1-09); `null` lets it go its own way again. */
   setWeather(kind: WeatherKind | null): void {
     this.#port.send({ type: 'DebugSetWeather', kind });

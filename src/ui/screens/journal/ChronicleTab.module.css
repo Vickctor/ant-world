@@ -92,6 +92,11 @@
   color: var(--ink-soft);
 }
 
+.source {
+  font-style: normal;
+  color: var(--ink-faint);
+}
+
 .time {
   font-size: var(--text-sm);
   color: var(--ink-faint);

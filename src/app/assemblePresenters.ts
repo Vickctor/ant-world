@@ -48,7 +48,6 @@ import { SquadPresenter } from '@application/presenters/SquadPresenter';
 import { StampNoticePresenter } from '@application/presenters/StampNoticePresenter';
 import { StampsPresenter } from '@application/presenters/StampsPresenter';
 import { StatsPresenter } from '@application/presenters/StatsPresenter';
-import { StormPresenter } from '@application/presenters/StormPresenter';
 import { TrailPresenter } from '@application/presenters/TrailPresenter';
 import { UpgradesPresenter } from '@application/presenters/UpgradesPresenter';
 import type { Refreshable } from '@application/presenters/ViewModelSource';
@@ -67,6 +66,7 @@ import { OBSERVATION_BOOK } from '@content/observations/observationBook';
 import { FOE_RULES, type FoeParts, foeParts } from './foeParts';
 import type { DebugTools } from './gameOptions';
 import { type GroundCardParts, groundCards } from './groundCards';
+import { type StoryPresenters, storyPresenters } from './storyPresenters';
 
 /** The HUD's controllers and presenters (M2-02b: apart from `GameContainer`). */
 export interface Presenters {
@@ -139,9 +139,7 @@ export interface Presenters {
     readonly chamberSuggestion: ChamberSuggestionPresenter;
     /** The season's quiet news: winter, the aphids' eggs (M4-02b). */
     readonly seasonNews: SeasonNewsPresenter;
-    /** The cloudburst's card and news (M5-03a). */
-    readonly storm: StormPresenter;
-  };
+  } & StoryPresenters;
 }
 
 export function assemblePresenters(
@@ -246,7 +244,6 @@ function journalPresenters(
   const { maxMarks } = LABOR_BALANCE.dig.marks;
   const chamberSuggestion = new ChamberSuggestionPresenter(port, { clearsBelow, maxMarks }, quiet);
   const seasonNews = new SeasonNewsPresenter(port, HUD_BALANCE.departureNotice.showMs);
-  const storm = new StormPresenter(port, HUD_BALANCE.departureNotice.showMs, quiet);
   return {
     summary,
     closing,
@@ -261,7 +258,8 @@ function journalPresenters(
     stats,
     gauges,
     chamberSuggestion,
-    ...{ seasonNews, storm },
+    seasonNews,
+    ...storyPresenters(port, quiet),
   };
 }
 

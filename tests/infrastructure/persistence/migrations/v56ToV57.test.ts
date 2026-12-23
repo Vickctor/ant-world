@@ -3,9 +3,9 @@ import { V56_TO_V57 } from '@infrastructure/persistence/migrations/v56ToV57';
 import { describe, expect, it } from 'vitest';
 
 describe('V56_TO_V57', () => {
-  it('is the step from version 56 to 57, and the last of the chain', () => {
+  it('is the step from version 56 to 57, and part of the chain', () => {
     expect([V56_TO_V57.from, V56_TO_V57.to]).toEqual([56, 57]);
-    expect(MIGRATIONS.at(-1)).toBe(V56_TO_V57);
+    expect(MIGRATIONS).toContain(V56_TO_V57);
   });
 
   it('starts the storyteller afresh, with no storm and nobody drowned', () => {

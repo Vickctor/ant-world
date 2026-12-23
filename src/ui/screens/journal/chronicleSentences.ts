@@ -1,5 +1,6 @@
 import type { ChronicleLine } from '@application/presenters/ChroniclePresenter';
 import { formatInteger } from '../../i18n/format';
+import type { HU_LOSSES } from '../../i18n/huLosses';
 import { type MessageKey, t } from '../../i18n/t';
 
 /** The line's short sentence, from its code and parameters (M2-07c). */
@@ -31,8 +32,12 @@ export function chronicleSentence(line: ChronicleLine): string {
       });
     case 'cloudburst':
       return stormSentence(line);
+    case 'bounty':
+      return feastSentence(line);
     case 'peak':
-      return t('chronicle.line.peak', { count: formatInteger(line.count ?? 0) });
+    case 'huntLoss':
+    case 'aphidsEaten':
+      return t(`chronicle.line.${line.kind}`, { count: formatInteger(line.count ?? 0) });
     default:
       return t(`chronicle.line.${line.kind}`);
   }
@@ -43,6 +48,35 @@ function stormSentence({ param, count }: ChronicleLine): string {
   if (param === 'dry') return t('chronicle.line.cloudburst.dry');
   if (!count) return t('chronicle.line.cloudburst.wet');
   return t('chronicle.line.cloudburst.flooded', { count: formatInteger(count) });
+}
+
+/** What the ants made of the great feast (M5-03b). */
+function feastSentence({ param, count }: ChronicleLine): string {
+  if (!count) return t('chronicle.line.bounty.none');
+  return t(`chronicle.line.bounty.${param}` as MessageKey, { mg: formatInteger(count) });
+}
+
+/** Why a heavy loss happened, and its source (M5-03b); null for a line that tells of none. */
+export function lossReason(line: ChronicleLine): { text: string; source: string } | null {
+  const loss = lossOf(line);
+  return loss && { text: t(`losses.${loss}.text`), source: t(`losses.${loss}.source`) };
+}
+
+function lossOf({ kind, param, count }: ChronicleLine): keyof typeof HU_LOSSES | null {
+  switch (kind) {
+    case 'huntLoss':
+    case 'aphidsEaten':
+    case 'aphidsGone':
+      return kind;
+    case 'famineBegan':
+      return param === 'thirst' ? 'thirst' : 'hunger';
+    case 'spider':
+      return param === 'caught' ? kind : null;
+    case 'cloudburst':
+      return param === 'flooded' && count ? kind : null;
+    default:
+      return null;
+  }
 }
 
 /** The longer sentence behind „Bővebben”. */

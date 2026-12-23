@@ -233,6 +233,14 @@ export const FOOD_BALANCE = {
     preyGrub: prey(24, 3.2, 3.2),
     preyElater: prey(8, 1.6, 2.6),
     chitin: material(6, 1.7, 96),
+    // Spring's feast (M5-03b): a moth's big caterpillar fallen from a tree. It lies there two and
+    // a half times the size (STORY_BALANCE), so with some fifteen times this: 40 mg of protein
+    // (estimate). Its skin keeps it good longer than a small insect.
+    bigCaterpillar: {
+      ...prey(1.6, 0.25, 2.4),
+      freshHours: 18,
+      lastsHours: 28,
+    },
   },
   /**
    * Where the rare materials turn up (M5-05a): every slot with `chancePerSlot`, at one of the

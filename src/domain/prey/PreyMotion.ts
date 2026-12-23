@@ -285,7 +285,7 @@ export class PreyMotion {
       ? ground.cells.centreOf(prey.exitCell)
       : atEdge || drift === undefined
         ? ground.inward(x, z)
-        : this.#places.entrance;
+        : (this.#herd.lure ?? this.#places.entrance);
     const heading = Math.atan2(goal.z - z, goal.x - x);
     const spread = leaving || atEdge ? FLEE_TURN : (drift ?? Math.PI);
     if (this.#setOff(prey, heading, spread)) return true;

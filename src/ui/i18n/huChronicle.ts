@@ -21,6 +21,7 @@ export const HU_CHRONICLE = {
   },
   day: '{date}',
   hidden: 'és még {count} kisebb esemény ezen a napon',
+  source: 'Forrás: {source}',
   more: 'Bővebben',
   less: 'Kevesebbet',
   showAnt: 'Megnézem',
@@ -83,6 +84,17 @@ export const HU_CHRONICLE = {
       wet: 'Felhőszakadás öntötte el a fészek tetejét, de minden hangya megmenekült.',
       flooded: 'Felhőszakadás öntötte el a fészek tetejét: {count} hangya megfulladt.',
     },
+    bounty: {
+      bigCaterpillar: 'Nagy lakoma: a hangyák {mg} mg-ot hordtak haza egy hatalmas hernyóból.',
+      raspberry: 'Nagy lakoma: a hangyák {mg} mg-ot hordtak haza egy óriási málnából.',
+      blackberry: 'Nagy lakoma: a hangyák {mg} mg-ot hordtak haza egy óriási szederből.',
+      wildApple: 'Nagy lakoma: a hangyák {mg} mg-ot hordtak haza egy nagy vadalmából.',
+      wildPear: 'Nagy lakoma: a hangyák {mg} mg-ot hordtak haza egy nagy vadkörtéből.',
+      none: 'Nagy lakoma hullott az erdőbe, de megromlott, mielőtt a hangyák hazahordhatták volna.',
+    },
+    huntLoss: 'Súlyos veszteség a vadászaton: {count} hangya odaveszett.',
+    aphidsEaten: 'Egy katicalárva nagyjából {count} levéltetvet evett meg.',
+    aphidsGone: 'Elpusztultak az utolsó levéltetvek egy növényen, csak petéik maradtak.',
     peak: 'A kolóniában először él egyszerre {count} dolgozó.',
     winterBegan: 'A kolónia telelni húzódott.',
     winterEnded: 'Véget ért a telelés, a kolónia szétszéledt a fészekben.',
@@ -114,6 +126,14 @@ export const HU_CHRONICLE = {
       'A pók a magányos hangyákra vadászik; a csapatban járókat és a bejárat környékét elkerüli. A „Mindenki haza” riadó véd ellene, egy legalább 8 fős osztag vagy őrhely pedig el is űzheti.',
     cloudburst:
       'A felhőszakadás vize mélyebbre hatol, mint a szokásos eső. Lezárt bejárattal kívül marad; ha nyitva van, a sekély kamrákban hangyák és fiókák fulladhatnak meg, és a készlet egy része elázik. Mélyebb kamrák ásása segít.',
+    bounty:
+      'Néhány naponta nagy falat hullik a fészek közelébe: tavasszal hernyó, nyáron bogyó, ősszel alma vagy körte. Egy osztag gyorsabban hazahordja, mint a gyűjtők, őrhellyel pedig a pók sem zavarja meg.',
+    huntLoss:
+      'Nagyobb osztag hamarabb legyűri a zsákmányt, és kevesebbet veszít. A támadás előtt a rovar fölé vitt mutató megmondja, mennyi az esély.',
+    aphidsEaten:
+      'Egy osztag elkergeti a katicalárvát, ha még a látogatása elején ráküldöd. A telep magától visszanő, ha marad belőle elég.',
+    aphidsGone:
+      'Tavasszal a petékből új telep kel ki. Addig ez a növény nem ad mézharmatot, ezért a téli készlet az őszi gyűjtésen múlik.',
     peak: 'Ennyi dolgozó még sosem élt egyszerre a kolóniában. A létszám a fészek helyéig nőhet.',
     winterBegan:
       'Hidegben a fiókák nem fejlődnek, a királynő nem petézik, és a hangyák alig esznek. A szabad dolgozók a telelőkamrában vagy a legmelegebb kamrában gyűlnek össze, és tavaszig ott pihennek. Ha a kamra túl kicsi, rosszabbul telelnek.',

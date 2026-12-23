@@ -2,7 +2,8 @@
  * The chronicle's lines (M2-07c, ADR-0040, ADR-0043): what happened, as a code and its
  * parameters; the sentences are UI text (src/ui/i18n). In priority order: when a garden day is
  * full, a line of a later kind gives way to one of an earlier kind. The favourites and the
- * queen's lines joined with M2-07d (ADR-0044).
+ * queen's lines joined with M2-07d (ADR-0044), the great feast (`bounty`) and the heavy losses in
+ * a hunt and among the aphids with M5-03b (ADR-0129).
  */
 export const CHRONICLE_KINDS = [
   'favourite',
@@ -13,7 +14,9 @@ export const CHRONICLE_KINDS = [
   'queenRecovered',
   'queenAgeing',
   'cloudburst',
+  'huntLoss',
   'stamp',
+  'bounty',
   'feast',
   'spider',
   'hunt',
@@ -25,6 +28,8 @@ export const CHRONICLE_KINDS = [
   'heat',
   'snow',
   'aphids',
+  'aphidsEaten',
+  'aphidsGone',
 ] as const;
 export type ChronicleKind = (typeof CHRONICLE_KINDS)[number];
 

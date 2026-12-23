@@ -13,6 +13,7 @@ import type { PreyHerd } from '../prey/PreyHerd';
 import type { MilestoneTracker } from '../progress/MilestoneTracker';
 import type { ObservationLog } from '../progress/ObservationLog';
 import type { Squads } from '../squad/Squads';
+import type { Story } from '../story/Story';
 import type { DayCycle } from '../time/DayCycle';
 import type { GameClockView } from '../time/GameClock';
 import type { SeasonClock } from '../time/SeasonClock';
@@ -140,6 +141,11 @@ export class Simulation {
   /** The player's marks on the garden, for queries (M1-08). */
   get marks(): MarkRegistry | null {
     return this.#state.marks;
+  }
+
+  /** The forest's storyteller, for queries (M5-03b). */
+  get story(): Story | null {
+    return this.#state.story;
   }
 
   /** The garden's weather, for queries (M1-09). */
