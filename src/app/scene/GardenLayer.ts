@@ -137,14 +137,14 @@ export class GardenLayer {
   #grass: GrassField | null;
   #atEye = false;
   /** The forest round the clearing (M7-02, ADR-0088), and the 20 m one (M7-02c3). */
-  readonly #forest: ForestLayer;
+  readonly forest: ForestLayer;
   readonly #ground: GardenGround;
   readonly #grassLevel: GrassLevel;
   readonly #mound: MoundMirror;
   /** The scanned soil and forest floor (MR-02). */
   readonly #scans: readonly ScanHandle[];
   /** The loose crumbs round the entrance; none on the low tier. */
-  readonly #crumbs: CrumbView | null = null;
+  readonly crumbs: CrumbView | null = null;
 
   constructor(
     ground: GardenGround,
@@ -160,12 +160,12 @@ export class GardenLayer {
     const [soil, floor] = this.#scans.map(({ maps }) => maps) as [ScanMaps, ScanMaps];
     this.#mound = new MoundMirror(ground, LABOR_BALANCE.dig.mound.recentPellets, soil);
     if (options.crumbs > 0) {
-      this.#crumbs = new CrumbView(options.crumbs, soil, floor, crumbGround(ground));
+      this.crumbs = new CrumbView(options.crumbs, soil, floor, crumbGround(ground));
     }
     const heightAt = (x: number, z: number) => ground.heightAt(x, z);
     this.#groundMesh = buildTerrainMesh(ground);
     const forest = new ForestLayer(ground, loader, options.grass, this.#look);
-    this.#forest = forest;
+    this.forest = forest;
     const outerVeil = forest.veil;
     this.#veil = new GardenVeil(blueprint.sizeMm / 2, SIGHT_BALANCE.cellMm, outerVeil);
     this.#terrain = new TerrainView(
@@ -224,14 +224,14 @@ export class GardenLayer {
 
   /** Where the grass gives way (M7-05). */
   get parting(): GrassParting {
-    return this.#forest.parting;
+    return this.forest.parting;
   }
 
   /** The model's food, aphids, marks and waste, as they are now. */
   sync(sources: GardenSources): void {
     const sight = sources.sight?.() ?? null;
     this.#veil.sync(sight);
-    this.#forest.sync(sight);
+    this.forest.sync(sight);
     this.#food.sync(sources.food());
     const aphids = sources.aphids();
     this.#aphids.sync(aphids);
@@ -257,12 +257,12 @@ export class GardenLayer {
     const change = this.#mound.apply(info);
     if (change === MOUND_SAME) return;
     this.#redrawGround();
-    this.#crumbs?.settle();
+    this.crumbs?.settle();
     if (change !== MOUND_GRASS || !this.#grass) return;
     this.object.remove(this.#grass.object);
     this.#grass.dispose();
-    const veil = this.#forest.shaded(this.#veil);
-    const { parting } = this.#forest;
+    const veil = this.forest.shaded(this.#veil);
+    const { parting } = this.forest;
     this.#grass = buildLawn(this.#ground, this.#grassLevel, veil, this.#look, parting);
     if (this.#grass) this.object.add(this.#grass.object);
   }
@@ -284,23 +284,23 @@ export class GardenLayer {
   /** The weather's rain, the morning's dew and the wet ground (M1-09, M1-12). */
   setClimate(weather: WeatherKind | null, dew: number, moisture: MoistureInfo | null): void {
     this.#weather.setWeather(weather);
-    this.#forest.setWeather(weather);
+    this.forest.setWeather(weather);
     this.#grass?.setDew(dew);
-    this.#forest.setDew(dew);
+    this.forest.setDew(dew);
     if (moisture) this.#terrain.setMoisture(moisture.surface, moisture.version);
   }
 
   /** The season's look: its greens, the frost, the snow cover (M4-01b), the plants' fruit. */
   setSeason(season: SeasonMirror): void {
     this.#look.set(season.key, season.frost, season.snow);
-    this.#forest.setSeason(season);
+    this.forest.setSeason(season);
   }
 
   /** The day's brightness, 1 by day, and the haze (kept: it changes in place). */
   setDaylight(brightness: number, haze: Color): void {
     this.#horizon.setLight(brightness, haze);
     this.#weather.setLight(brightness);
-    this.#forest.setDaylight(brightness);
+    this.forest.setDaylight(brightness);
   }
 
   /** Once per frame while the garden is in sight: the rain, the wind in the grass and leaves. */
@@ -308,9 +308,9 @@ export class GardenLayer {
     this.#horizon.lookFrom(this.atEye ? camera.position : null);
     fromAbove.value = this.atEye ? 0 : 1;
     this.#weather.update(dt);
-    this.#crumbs?.update(camera.position);
-    this.#forest.update(dt, camera, focus, calm);
-    this.#grass?.setTime(this.#forest.windSeconds);
+    this.crumbs?.update(camera.position);
+    this.forest.update(dt, camera, focus, calm);
+    this.#grass?.setTime(this.forest.windSeconds);
     this.#grass?.update(camera);
   }
 
@@ -326,7 +326,7 @@ export class GardenLayer {
     ndcY: number,
     ground: ArrayLike<number> | null,
   ): ThingKind | null {
-    return this.#forest.pickThing(camera, ndcX, ndcY, ground);
+    return this.forest.pickThing(camera, ndcX, ndcY, ground);
   }
 
   /** The slot of the squad whose flag is at (ndcX, ndcY), or null (MS-05b). */
@@ -362,9 +362,9 @@ export class GardenLayer {
     this.#weather.dispose();
     this.#horizon.dispose();
     this.#grass?.dispose();
-    this.#forest.dispose();
+    this.forest.dispose();
     this.#mound.dispose();
-    this.#crumbs?.dispose();
+    this.crumbs?.dispose();
     for (const scan of this.#scans) scan.release();
     this.#veil.dispose();
     this.#look.dispose();
@@ -390,9 +390,9 @@ export class GardenLayer {
       this.#horizon.object,
       ants.object,
       this.#weather.object,
-      this.#forest.object,
+      this.forest.object,
     );
     if (this.#grass) this.object.add(this.#grass.object);
-    if (this.#crumbs) this.object.add(this.#crumbs.object);
+    if (this.crumbs) this.object.add(this.crumbs.object);
   }
 }

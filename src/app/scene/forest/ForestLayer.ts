@@ -68,7 +68,7 @@ export class ForestLayer {
   readonly #plants: NearPlantsView | null;
   readonly #far: FarForestView | null;
   /** The butterflies, ladybirds and snails, and the dust in the sun (M7-04). */
-  readonly #critters: ForestLife;
+  readonly critters: ForestLife;
   readonly #motes: SunMotes | null;
   readonly #things: ThingPicker;
   #nearMaterials: ForestMaterials | null = null;
@@ -83,12 +83,12 @@ export class ForestLayer {
     this.#look = look;
     this.canopy = canopyOver(ground);
     this.#models = ground.forest ? new ForestModels(loader) : null;
-    this.#critters = new ForestLife(groundUnder(ground), this.canopy?.under(BARE) ?? null);
+    this.critters = new ForestLife(groundUnder(ground), this.canopy?.under(BARE) ?? null);
     this.#motes = this.canopy && new SunMotes(this.canopy);
-    this.#things = new ThingPicker(thingSpots(ground), this.#critters);
+    this.#things = new ThingPicker(thingSpots(ground), this.critters);
     const homes = noHomes();
     const near = buildForestMesh(ground, homes);
-    this.#critters.settle(NEAR, homes);
+    this.critters.settle(NEAR, homes);
     this.#near = near && undergrowth(near);
     this.#wood = this.#models && new NearWoodView(ground, this.#models);
     this.#plants = this.#models && new NearPlantsView(ground, this.#models);
@@ -101,14 +101,14 @@ export class ForestLayer {
             canopy: this.canopy,
             parting: this.parting,
             areas: ground.areas,
-            life: this.#critters,
+            life: this.critters,
           })
         : null;
     if (this.#near) this.object.add(this.#near);
     for (const view of [this.#wood, this.#plants, this.#far]) {
       if (view) this.object.add(view.object);
     }
-    this.object.add(this.#critters.object);
+    this.object.add(this.critters.object);
     if (this.#motes) this.object.add(this.#motes.mesh);
   }
 
@@ -138,7 +138,7 @@ export class ForestLayer {
 
   setWeather(weather: WeatherKind | null): void {
     this.#life.setWeather(weather);
-    this.#critters.setWeather(weather);
+    this.critters.setWeather(weather);
     this.#sunny = weather !== 'overcast' && weather !== 'rain' && weather !== 'snow';
   }
 
@@ -147,12 +147,12 @@ export class ForestLayer {
     this.#season = season;
     this.#life.setLeaves(leaves);
     this.#life.setUndergrowth(undergrowth);
-    this.#critters.setUndergrowth(undergrowth);
+    this.critters.setUndergrowth(undergrowth);
     this.#things.setUndergrowth(undergrowth);
   }
 
   setDew(dew: number): void {
-    this.#critters.setDew(dew);
+    this.critters.setDew(dew);
     this.#far?.grass?.setDew(dew);
   }
 
@@ -175,7 +175,7 @@ export class ForestLayer {
   update(dt: number, camera: PerspectiveCamera, focus: ViewFocus | null, calm: boolean): void {
     this.#life.update(dt, calm, focus);
     this.canopy?.set(this.windSeconds, this.#sun);
-    this.#critters.update(dt, this.#sun, focus?.distance ?? 0, calm);
+    this.critters.update(dt, this.#sun, focus?.distance ?? 0, calm);
     this.#motes?.update(this.windSeconds, this.#sunny ? this.#sun : 0, focus);
     this.#dress();
     this.#wood?.update(this.#nearMaterials?.wood ?? null);
@@ -188,7 +188,7 @@ export class ForestLayer {
     this.#wood?.dispose();
     this.#plants?.dispose();
     this.#far?.dispose();
-    this.#critters.dispose();
+    this.critters.dispose();
     this.#motes?.dispose();
     for (const materials of [this.#nearMaterials, this.#farMaterials]) {
       materials?.floor.dispose();

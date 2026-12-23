@@ -1,5 +1,8 @@
-/** The two kinds of event sound (M5-01): something threatens the colony, or something went well. */
-export const AUDIO_CUES = ['danger', 'success'] as const;
+/**
+ * The short sounds: something threatens the colony, or something went well (M5-01); the
+ * player's ant taps with her antennae, snaps her jaws, or bites through something (M9-08).
+ */
+export const AUDIO_CUES = ['danger', 'success', 'tap', 'snap', 'crunch'] as const;
 export type AudioCue = (typeof AUDIO_CUES)[number];
 
 /**

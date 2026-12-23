@@ -67,6 +67,11 @@ A debug panel „Hangyaszem” csoportja a valódi játékba teszi a kamerát, �
 - **A kirajzolt formára mászik:** a tárgyak háromszögeit ugyanaz a kód adja, amelyik a képet; a kert köveié és leveleié a modellekből vett magasságtábla (`src/content/solidShapes.ts`), amelyet a modell változásakor újra kell mintázni. Az első beszálláskor készül el, kb. 50 ms alatt.
 - **Csak a középső 2 m-en van így.** A távoli erdőben a nagy tárgyakat kikerüli, az aprókon átmegy.
 
+## Tapogatás és harapás (M9-08)
+
+- **Csak a képben él.** A felvehető morzsák, kavicsok, szirmok és a talaj apró állatai a játékos hangyája körül, kb. 16 cm-en belül vannak; a szimuláció, a mentés és a kolónia nem tud róluk. Ezért nem jár értük élelem vagy pont.
+- **A harapás munka is lehet:** élelemnél és rovarnál ugyanazt indítja, mint az E, de a fogást nem engedi el.
+
 ## Következmények
 
 - A nagy események (M5-03) hat lépéssel később jönnek. Bármelyik lépés után meg lehet állni, mindegyik magában is játszható.

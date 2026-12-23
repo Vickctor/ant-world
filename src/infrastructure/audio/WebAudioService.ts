@@ -6,6 +6,7 @@ import type {
   Melody,
 } from '@application/ports/AudioPort';
 import { AmbienceSynth } from './AmbienceSynth';
+import { touchCue } from './touchVoices';
 import { dangerCue, drone, softNote, successCue } from './voices';
 
 /** Volume changes glide this fast (seconds to ~63%), so a slider does not click. */
@@ -91,7 +92,8 @@ export class WebAudioService implements AudioPort {
     if (!graph) return;
     const at = graph.context.currentTime + 0.02;
     if (cue === 'danger') dangerCue(graph.context, graph.effects, at);
-    else successCue(graph.context, graph.effects, at);
+    else if (cue === 'success') successCue(graph.context, graph.effects, at);
+    else touchCue(graph.context, graph.effects, graph.context.currentTime, cue);
   }
 
   playMelody(melody: Melody): void {

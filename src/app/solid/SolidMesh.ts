@@ -1,6 +1,16 @@
 import type { GroundObstacle } from '@domain/world/SurfaceNav';
+import type { SurfaceName } from '@view3d/gfx/realistic/surfaceTable';
 import type { SproutKind } from '@view3d/scene/undergrowthYear';
 import type { PlantDraw } from '../scene/forest/undergrowth/PlantDraw';
+
+/** What the solid things are made of (M9-08): she feels and bites each in its own way. */
+export const SOLID_KINDS = ['stone', 'wood', 'moss', 'leaf'] as const;
+export type SolidKind = (typeof SOLID_KINDS)[number];
+
+function kindOf(slot: SurfaceName): SolidKind {
+  if (slot.startsWith('stone')) return 'stone';
+  return slot.startsWith('moss') ? 'moss' : 'wood';
+}
 
 /** A stalk whose foot is higher than this over the ground (mm) grows out of another one. */
 const FOOT_MM = 2;
@@ -12,6 +22,8 @@ const FOOT_MM = 2;
 export class SolidMesh implements PlantDraw {
   readonly points: number[] = [];
   readonly triangles: number[] = [];
+  /** What each triangle's thing is made of, an index into `SOLID_KINDS`. */
+  readonly kinds: number[] = [];
   readonly stems: GroundObstacle[] = [];
   readonly #heightAt: (x: number, z: number) => number;
   #solid = false;
@@ -24,8 +36,8 @@ export class SolidMesh implements PlantDraw {
     this.#solid = kind === 'always' && bend === 0;
   }
 
-  surface(points: readonly number[], triangles: readonly number[]): void {
-    if (this.#solid) this.add(points, triangles);
+  surface(points: readonly number[], triangles: readonly number[], slot: SurfaceName): void {
+    if (this.#solid) this.add(points, triangles, kindOf(slot));
   }
 
   leaf(): void {}
@@ -34,9 +46,11 @@ export class SolidMesh implements PlantDraw {
     if (y < this.#heightAt(x, z) + FOOT_MM) this.stems.push({ x, z, radius });
   }
 
-  add(points: readonly number[], triangles: readonly number[]): void {
+  add(points: readonly number[], triangles: readonly number[], kind: SolidKind): void {
     const first = this.points.length / 3;
     for (const value of points) this.points.push(value);
     for (const corner of triangles) this.triangles.push(first + corner);
+    const code = SOLID_KINDS.indexOf(kind);
+    for (let k = 0; k < triangles.length; k += 3) this.kinds.push(code);
   }
 }

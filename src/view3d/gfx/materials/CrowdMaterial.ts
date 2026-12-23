@@ -25,6 +25,7 @@ import {
 } from 'three/webgpu';
 import type { CrowdCoat } from '../../crowd/crowdMesh';
 import { skinCrowdVertex } from './crowdSkinning';
+import type { HeadGesture } from './headGesture';
 
 /** Where the gaster swells from, and how much a full crop widens and lengthens it. */
 export interface GasterSwell {
@@ -71,6 +72,7 @@ export class CrowdMaterial extends MeshSSSNodeMaterial {
     gaster: GasterSwell,
     finish: CrowdFinish = 'flat',
     coat: CrowdCoat = ANT_COAT,
+    gesture: HeadGesture | null = null,
   ) {
     super();
     const bonePart = attribute('bonePart', 'vec2');
@@ -83,13 +85,16 @@ export class CrowdMaterial extends MeshSSSNodeMaterial {
     const growth = vec3(gaster.across, gaster.across, gaster.along).mul(anim.w).add(1);
     const swollen = pivot.add(positionGeometry.sub(pivot).mul(growth));
     const isGaster = abs(bonePart.x.sub(gaster.bone)).lessThan(0.5);
-    const local = select(isGaster, swollen, positionGeometry);
+    const swelled = select(isGaster, swollen, positionGeometry) as Node<'vec3'>;
+    const bone = bonePart.x as Node<'float'>;
+    const local = gesture ? gesture.apply(bone, swelled, false) : swelled;
+    const facing = gesture ? gesture.apply(bone, normalGeometry, true) : normalGeometry;
 
     const vertex = skinCrowdVertex(
       boneTable,
       int(bonePart.x.add(0.5)),
       local,
-      normalGeometry,
+      facing,
       anim,
       attribute('iPosScale', 'vec4'),
       attribute('iQuat', 'vec4'),

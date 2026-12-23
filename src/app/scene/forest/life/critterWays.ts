@@ -1,5 +1,6 @@
 import type { WeatherKind } from '@domain/climate/Weather';
 import type { UndergrowthState } from '@view3d/scene/undergrowthYear';
+import { LADYBIRD_STEP_MM } from './critterShapes';
 import type { Home } from './homes';
 
 /** The forest's small animals nobody minds (M7-04): neither the ants nor the game's rules. */
@@ -13,7 +14,7 @@ export interface CritterPose {
   y: number;
   z: number;
   yaw: number;
-  /** How far a butterfly's wings are up (rad). */
+  /** How far a butterfly's wings are up, or where a crawling one's legs are in their step (rad). */
   wings: number;
 }
 
@@ -22,6 +23,7 @@ const FLIGHT = { cycleS: 9, air: 0.55, archMm: 45, loopMm: 34, flutterMm: 6 } as
 const BEATS_PER_S = 7;
 /** How the crawling ones go about their home: this often to a new place, this far from it. */
 const CRAWL = {
+  stepMm: LADYBIRD_STEP_MM,
   ladybird: { cycleS: 6, walk: 0.6, reachMm: 30 },
   snail: { cycleS: 70, walk: 0.85, reachMm: 26 },
 } as const;
@@ -74,7 +76,7 @@ function flyTo(from: Home, to: Home, s: number, around: number, out: CritterPose
 
 /** The crawling animal numbered `seed` at `t` seconds, about its home; `y` stays 0, the ground. */
 export function crawlerAt(
-  kind: keyof typeof CRAWL,
+  kind: 'ladybird' | 'snail',
   { x, z }: Home,
   seed: number,
   t: number,
@@ -90,7 +92,8 @@ export function crawlerAt(
   out.y = 0;
   out.z = z + az + (bz - az) * s;
   out.yaw = Math.atan2(bz - az, bx - ax);
-  out.wings = 0;
+  // The legs of the way gone so far (`CritterMaterial`).
+  out.wings = (Math.hypot(bx - ax, bz - az) * s * Math.PI) / (2 * CRAWL.stepMm);
   return out;
 }
 

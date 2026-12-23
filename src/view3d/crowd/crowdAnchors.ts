@@ -1,3 +1,4 @@
+import type { GestureRig } from '../gfx/materials/headGesture';
 import { type AntBone, boneIndex } from './antRig';
 import type { CrowdMeshData } from './crowdMesh';
 
@@ -26,6 +27,20 @@ export function mouthPoint(mesh: CrowdMeshData, radiusMm: number): Vec3 {
   }
   const { min, max } = boundsOf(mesh, ['head']) ?? wholeBounds(mesh);
   return [(min[0] + max[0]) / 2, min[1] + (max[1] - min[1]) * 0.25, max[2] + radiusMm * 0.6];
+}
+
+/** Where the antennae and the jaws turn, for `HeadGesture`; null: this mesh has none. */
+export function gestureRig(mesh: CrowdMeshData): GestureRig | null {
+  const antenna = boundsOf(mesh, ['antenna_scape.L']);
+  const jaw = boundsOf(mesh, ['mandible.L']);
+  if (!antenna || !jaw) return null;
+  // Both grow forward and outward from the head: the joint is at their inner hind end.
+  const inner = ({ min, max }: Box): number => (min[0] + max[0] > 0 ? min[0] : max[0]);
+  return {
+    first: boneIndex('antenna_scape.L'),
+    antenna: [inner(antenna), antenna.min[1], antenna.min[2]],
+    jaw: [(jaw.min[0] + jaw.max[0]) / 2, (jaw.min[1] + jaw.max[1]) / 2, jaw.min[2]],
+  };
 }
 
 interface Box {

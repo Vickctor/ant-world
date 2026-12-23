@@ -30,6 +30,8 @@ export interface RegionCrowdOptions {
   readonly lookRow?: number;
   /** They carry bites in their mandibles (the ants). */
   readonly carries?: boolean;
+  /** Its antennae and jaws can be moved by themselves (`gesture`): the player's own ant. */
+  readonly gestures?: boolean;
   /** When the levels of detail hand over (M1-11). */
   readonly lod: CrowdLodOptions;
 }
@@ -221,6 +223,11 @@ export class RegionCrowd {
     }
   }
 
+  /** Each antenna down by so much, the jaws open by `jaws` (radians). */
+  gesture(left: number, right: number, jaws: number): void {
+    this.#materials?.setGesture(left, right, jaws);
+  }
+
   dispose(): void {
     this.#unsubscribe();
     this.#loader.release(this.#id);
@@ -231,8 +238,8 @@ export class RegionCrowd {
     this.#disposeView();
     if (handle.status === 'placeholder') return;
     const { lods, boneTable, animation } = handle.data;
-    const { capacity, casteScales, lookRow = 0, lod, carries } = this.#options;
-    const materials = new CrowdMaterials(boneTable, this.#colorTable);
+    const { capacity, casteScales, lookRow = 0, lod, carries, gestures } = this.#options;
+    const materials = new CrowdMaterials(boneTable, this.#colorTable, gestures);
     this.#materials = materials;
     const levels = Math.min(lods.length, MAX_CROWD_LEVELS);
     for (let level = 0; level < levels; level++) {

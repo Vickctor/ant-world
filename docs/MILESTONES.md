@@ -44,7 +44,7 @@ A tulajdonos döntése (2026-12-17, [ADR-0083](adr/0083-hullamok-elobb-latvany-e
 
 | Mérföldkő | Lépések | Mit ad a játékhoz |
 | --- | --- | --- |
-| M9 Hangya-mód | M9-01 – M9-07 | egy hangya irányítása a szeméből: séta, fészek, élelem, szagnyom, harc |
+| M9 Hangya-mód | M9-01 – M9-08 | egy hangya irányítása a szeméből: séta, fészek, élelem, szagnyom, harc |
 | M5 Élő kert | M5-01 – M5-05 | zene, kerti és eseményhangok, mikroanimációk, hadiköd, harmat, fejlesztési fa szintekkel, nagy események a kert-mesélővel |
 | M6 A nászrepülés | M6-01, M6-02 | szárnyasok nevelése, nyári nászrepülés csillagokkal: a játék célja |
 | M7 Nagyobb világ | M7-01 – M7-08 (az M7-02 hat, az M7-03 három részben) | a nagy erdő (mérés, 20 × 20 m, részletességi szintek, pásztázás, modellek, élet, láthatóság; az M5-03 előtt, [ADR-0088](adr/0088-nagy-erdo.md), [ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md)), hálószövő pók, erdőrészek |
@@ -1092,6 +1092,10 @@ Egy hangyát magad irányítasz a szeméből, az erdőben és a fészekben. Az M
 - [x] **M9-07 Szilárd tárgyak és tájékozódás** · `m9-07-ant-solid-things`
   - A kövekre, gallyakra, gyökerekre, kéregre és levelekre felmászol; a szárakat, törzseket, bokrokat és a vizet megkerülöd. Rendes iránynyíl a célhoz; bal alul kis térkép (kint a környék, a fészekben a járatok) és a billentyűk, végig.
   - Kipróbálás: átmászol egy kövön, és a térkép alapján hazatalálsz.
+
+- [x] **M9-08 Tapogatás és harapás** · `m9-08-ant-touch-bite`
+  - Bal gomb (vagy szóköz) harap, jobb gomb (vagy F) tapogat, járás közben is. A laza tárgyakat felveszed és arrébb viszed, a többiből darabot tépsz; ugróvilla, gömbászka, bársonyatka, katica, csiga és lepke reagál rád.
+  - Kipróbálás: menet közben harapj egy levélbe, és lökd meg az összegömbölyödött ászkát.
 
 ## M10 – Mélység
 

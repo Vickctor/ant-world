@@ -19,7 +19,14 @@ export class CritterCrowd {
   readonly #material: CritterMaterial;
   #count = 0;
 
-  constructor(shape: BufferGeometry, capacity: number, veil: GroundVeil | null, roughness: number) {
+  /** `opacity` under 1: it is seen through (a drop). */
+  constructor(
+    shape: BufferGeometry,
+    capacity: number,
+    veil: GroundVeil | null,
+    roughness: number,
+    opacity = 1,
+  ) {
     this.capacity = capacity;
     this.#geometry.index = shape.index;
     for (const name of ['position', 'normal', 'shade', 'part']) {
@@ -38,6 +45,10 @@ export class CritterCrowd {
     this.#geometry.setAttribute('iTint', this.#tint);
     this.#geometry.instanceCount = 0;
     this.#material = new CritterMaterial(veil, roughness);
+    if (opacity < 1) {
+      this.#material.transparent = true;
+      this.#material.opacity = opacity;
+    }
     this.mesh = new Mesh(this.#geometry, this.#material);
     this.mesh.frustumCulled = false;
     this.mesh.castShadow = true;

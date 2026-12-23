@@ -1,9 +1,10 @@
 import { CarriedFoodMaterial } from '../gfx/materials/CarriedFoodMaterial';
 import { type CrowdFinish, CrowdMaterial } from '../gfx/materials/CrowdMaterial';
+import { HeadGesture } from '../gfx/materials/headGesture';
 import type { DataTexture } from '../gfx/three';
 import { boneIndex } from './antRig';
 import { CROP_SWELL, carriedColors } from './carriedFood';
-import { gasterPivot } from './crowdAnchors';
+import { gasterPivot, gestureRig } from './crowdAnchors';
 import type { CrowdMeshData } from './crowdMesh';
 
 /**
@@ -16,7 +17,13 @@ export class CrowdMaterials {
   readonly #bodies = new Map<CrowdFinish, CrowdMaterial>();
   #bite: CarriedFoodMaterial | null = null;
 
-  constructor(boneTable: DataTexture, colorTable: DataTexture) {
+  /** Her antennae and jaws move by themselves (M9-08); null until a body has been made. */
+  #gesture: HeadGesture | null = null;
+  readonly #gestures: boolean;
+
+  /** `gestures`: the player's own ant. */
+  constructor(boneTable: DataTexture, colorTable: DataTexture, gestures = false) {
+    this.#gestures = gestures;
     this.#boneTable = boneTable;
     this.#colorTable = colorTable;
   }
@@ -28,10 +35,24 @@ export class CrowdMaterials {
     if (!material) {
       const gaster = { bone: boneIndex('gaster'), pivot: gasterPivot(mesh), ...CROP_SWELL };
       const coat = mesh.shell?.coat;
-      material = new CrowdMaterial(this.#boneTable, this.#colorTable, gaster, finish, coat);
+      const rig = this.#gestures && !this.#gesture ? gestureRig(mesh) : null;
+      if (rig) this.#gesture = new HeadGesture(rig);
+      material = new CrowdMaterial(
+        this.#boneTable,
+        this.#colorTable,
+        gaster,
+        finish,
+        coat,
+        this.#gesture,
+      );
       this.#bodies.set(finish, material);
     }
     return material;
+  }
+
+  /** Each antenna down by so much, the jaws open by `jaws` (radians). */
+  setGesture(left: number, right: number, jaws: number): void {
+    this.#gesture?.value.value.set(left, right, jaws);
   }
 
   /** The bites' in the mandibles. */
