@@ -1,10 +1,19 @@
 import { GameContainer } from '@app/GameContainer';
 import { FOREST } from '@content/blueprints/forest';
+import { NEST_SLICE } from '@content/blueprints/nestSlice';
+import { SoilSurface } from '@domain/player/SoilSurface';
 import { REGION_NEST, REGION_PLANT, REGION_SURFACE } from '@domain/world/Region';
 import { describe, expect, it } from 'vitest';
 import { DAYTIME_CALENDAR, FakeClock, ManualFrames } from '../support/fakePlatform';
 
 const FRAME_MS = 20;
+
+/** A cell in the first tunnel. */
+function nestCell({ work }: GameContainer): number {
+  const { voxelMm } = NEST_SLICE;
+  const frame = Float32Array.of(64.5 * voxelMm, 85.5 * voxelMm, 4.5 * voxelMm, 0, 0, 0);
+  return work.walk.cellBy(REGION_NEST, frame);
+}
 
 /** A running game with one worker out in the garden, and hands on it. */
 function garden() {
@@ -95,5 +104,66 @@ describe("the player's ant (M9-02)", () => {
     run(20);
     // Her own mind has her on her way, or home.
     expect(moves.hasTarget(slot) || moves.region[slot] === REGION_NEST).toBe(true);
+  });
+});
+
+describe("the player's ant in the nest (M9-03)", () => {
+  /** Walks her by the keys towards the nest point (x, y), always turned along her surface. */
+  function walkTo(g: ReturnType<typeof garden>, x: number, y: number, seconds: number) {
+    const { game, player, run } = g;
+    for (let k = 0; k < seconds * 10; k++) {
+      const [px = 0, py = 0, , ux = 0, uy = 0, uz = 0, nx = 0, ny = 0, nz = 0] = player.now;
+      const [dx, dy] = [x - px, y - py];
+      if (Math.hypot(dx, dy) < 6) return true;
+      // Left of north is up × north.
+      const lx = uy * nz - uz * ny;
+      const ly = uz * nx - ux * nz;
+      const yaw = Math.atan2(lx * dx + ly * dy, nx * dx + ny * dy);
+      game.port.send({ type: 'SteerAnt', yaw, ahead: 1, side: 0, run: true });
+      run(0.1);
+    }
+    return false;
+  }
+
+  it('goes in at the entrance, down the shaft, and comes out again', () => {
+    const g = garden();
+    const { game, moves, player, slot, id, put, run, yawTo } = g;
+    const { entrance } = game.world.ground.blueprint;
+    put(entrance.x + 14, entrance.z + 6);
+    game.port.send({ type: 'TakeAnt', antId: id });
+    run(0.2);
+    for (let k = 0; k < 30 && moves.region[slot] === REGION_SURFACE; k++) {
+      const yaw = yawTo(entrance.x, entrance.z);
+      game.port.send({ type: 'SteerAnt', yaw, ahead: 1, side: 0, run: true });
+      run(0.1);
+    }
+    expect(moves.region[slot]).toBe(REGION_NEST);
+    expect([...player.before]).not.toContain(entrance.x);
+    // The first bend of the shaft, 12 voxels down.
+    expect(walkTo(g, 145, 176, 8)).toBe(true);
+    expect(walkTo(g, 151, 204, 8)).toBe(false);
+    expect(moves.region[slot]).toBe(REGION_SURFACE);
+  });
+
+  it('never leaves the walls, floor and ceiling, whichever way she goes', () => {
+    const g = garden();
+    const { game, player, id, run, moves, slot } = g;
+    game.port.send({ type: 'TakeAnt', antId: id });
+    moves.place(slot, REGION_NEST, nestCell(game), 0);
+    run(0.2);
+    const soil = new SoilSurface(game.world.nest);
+    const seen = new Set<string>();
+    for (let k = 0; k < 400; k++) {
+      // Straight on for a while, then another way: round the tunnel, and along it.
+      const yaw = Math.PI / 2 + Math.floor(k / 40) * 0.8;
+      game.port.send({ type: 'SteerAnt', yaw, ahead: 1, side: 0, run: true });
+      run(0.1);
+      if (moves.region[slot] !== REGION_NEST) break;
+      const [x = 0, y = 0, z = 0, ux = 0, uy = 0, uz = 0] = player.now;
+      expect(Math.abs(soil.density(x, y, z) - 0.5)).toBeLessThan(0.05);
+      expect(Math.hypot(ux, uy, uz)).toBeCloseTo(1, 4);
+      seen.add(uy > 0.7 ? 'floor' : uy < -0.7 ? 'ceiling' : 'wall');
+    }
+    expect([...seen].sort()).toEqual(['ceiling', 'floor', 'wall']);
   });
 });

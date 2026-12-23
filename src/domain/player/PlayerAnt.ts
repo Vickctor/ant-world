@@ -92,6 +92,11 @@ export class PlayerAnt {
     carryOver(this.now, NORTH, this.before, UP, this.now, UP);
   }
 
+  /** She went through the entrance: the frame before lies in another world. */
+  arrive(): void {
+    this.before.set(this.now);
+  }
+
   /** The direction `angle` radians to the left of her north, into `out`. */
   direction(angle: number, out: Float32Array): void {
     turned(this.now, NORTH, this.now, UP, angle, out, 0);

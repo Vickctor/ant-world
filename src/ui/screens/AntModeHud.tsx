@@ -28,7 +28,7 @@ export function AntModeHud({ presenter, controller }: AntModeProps) {
   if (!mode.active) return null;
   return (
     <section className={styles.hud} aria-label={t('antMode.label')} data-testid="ant-mode">
-      <NestArrow controller={controller} />
+      <HomeArrow controller={controller} inside={mode.inside} />
       {mode.danger && (
         <p className={styles.danger} role="alert">
           {t(`antMode.danger.${mode.danger}`)}
@@ -43,8 +43,9 @@ export function AntModeHud({ presenter, controller }: AntModeProps) {
   );
 }
 
-/** Points to the nest from where she looks; follows her head by itself, not through React. */
-function NestArrow({ controller }: { readonly controller: AntModeController }) {
+/** Points to the nest, or in it to the way out, from where she looks; follows her head by itself, not through React. */
+function HomeArrow(props: { readonly controller: AntModeController; readonly inside: boolean }) {
+  const { controller, inside } = props;
   const arrow = useRef<HTMLSpanElement>(null);
   const text = useRef<HTMLSpanElement>(null);
   useEffect(() => {
@@ -52,15 +53,17 @@ function NestArrow({ controller }: { readonly controller: AntModeController }) {
     let shown = -1;
     const follow = () => {
       frame = requestAnimationFrame(follow);
-      if (arrow.current) arrow.current.style.rotate = `${controller.nestBearing.toFixed(3)}rad`;
-      const cm = Math.round(controller.nestMm / 10);
+      if (arrow.current) arrow.current.style.rotate = `${controller.homeBearing.toFixed(3)}rad`;
+      const cm = Math.round(controller.homeMm / 10);
       if (cm === shown || !text.current) return;
       shown = cm;
-      text.current.textContent = t('antMode.nest', { cm: formatInteger(cm) });
+      text.current.textContent = t(inside ? 'antMode.out' : 'antMode.nest', {
+        cm: formatInteger(cm),
+      });
     };
     follow();
     return () => cancelAnimationFrame(frame);
-  }, [controller]);
+  }, [controller, inside]);
   return (
     <div className={styles.nest}>
       <span ref={arrow} className={styles.arrow} aria-hidden="true">

@@ -63,7 +63,7 @@ export class PlayerMotion implements SimSystem {
     else if (state.squads?.isHurt(id)) player.end('hurt');
     else if (player.held) {
       if (player.steps === 0) player.begin(moves, i);
-      else this.#step(labor, player, i, dtSim / 1_000);
+      else this.#step(labor, player, i, dtSim / 1_000, state.temporary?.seal.shut ?? false);
     }
   }
 
@@ -73,7 +73,7 @@ export class PlayerMotion implements SimSystem {
     return this.#slot;
   }
 
-  #step(labor: ColonyLabor, player: PlayerAnt, i: number, dtS: number): void {
+  #step(labor: ColonyLabor, player: PlayerAnt, i: number, dtS: number, shut: boolean): void {
     const { moves } = labor;
     player.shift();
     const steered = player.ahead !== 0 || player.side !== 0;
@@ -82,8 +82,11 @@ export class PlayerMotion implements SimSystem {
     player.walking = player.mmPerS > STILL_MM_PER_S;
     if (steered) player.direction(player.yaw + Math.atan2(-player.side, player.ahead), this.#dir);
     const mm = player.walking ? player.mmPerS * dtS : 0;
-    const region = this.#walk.step(moves.region[i] ?? 0, player.now, this.#dir, mm);
+    const from = moves.region[i] ?? 0;
+    this.#walk.shut = shut;
+    const region = this.#walk.step(from, player.now, this.#dir, mm);
     player.carryNorth();
+    if (region !== from && (region === REGION_NEST || from === REGION_NEST)) player.arrive();
     const cell = this.#walk.cellBy(region, player.now);
     player.stand(moves, i, region, cell >= 0 ? cell : (moves.cell[i] ?? 0));
   }

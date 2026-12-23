@@ -1,22 +1,16 @@
 import type { SnapshotBuffer } from '@application/SnapshotBuffer';
-import { NEST_SLICE } from '@content/blueprints/nestSlice';
+import { SoilSurface } from '@domain/player/SoilSurface';
+import type { VoxelGridView } from '@domain/soil/VoxelGrid';
 import type { GardenGround } from '@domain/world/GardenGround';
 import type { RegionCrowd } from '@view3d/crowd/RegionCrowd';
-import {
-  BackSide,
-  type Group,
-  Mesh,
-  MeshStandardNodeMaterial,
-  PlaneGeometry,
-  Quaternion,
-  Vector3,
-} from '@view3d/gfx/three';
+import { Quaternion, Vector3 } from '@view3d/gfx/three';
 import { AntEyeRig } from '@view3d/scene/AntEyeRig';
 import type { SceneRoot } from '@view3d/scene/SceneRoot';
 import type { SceneView, ViewSwitcher } from '@view3d/scene/ViewSwitcher';
 import { AntEyeBody } from './AntEyeBody';
 import { type AntEyeSpot, antEyePlace } from './antEyeSpots';
 import type { CrowdMaker } from './regionCrowds';
+import type { SliceLayer } from './SliceLayer';
 
 const RAD_PER_PX = 0.0022;
 /** The other rigs' near plane (mm), put back when the eye closes. */
@@ -24,13 +18,16 @@ const SCENE_NEAR_MM = 5;
 /** The camera flies into the ant in this long (s). */
 const FLY_S = 1.1;
 const FAR_AWAY = -1;
+/** Through the entrance the picture comes up from black in this long (ms). */
+const DARK_MS = 450;
 
 /** What the eye is built from. */
 export interface AntEyeParts {
   readonly ground: GardenGround;
   readonly root: SceneRoot;
   readonly switcher: ViewSwitcher;
-  readonly slice: Group;
+  readonly slice: SliceLayer;
+  readonly nest: VoxelGridView;
   readonly crowd: CrowdMaker;
   /** The colony's crowds and poses: the ant one is in is drawn apart from them. */
   readonly crowds: readonly RegionCrowd[];
@@ -45,8 +42,6 @@ export interface AntEyeParts {
 export class AntEye {
   readonly rig: AntEyeRig;
   readonly #parts: AntEyeParts;
-  /** Closes the slice's open front, seen from inside only. */
-  readonly #wall = frontWall();
   /** The ant one is; made when the eye first opens. */
   #body: AntEyeBody | null = null;
   #open = false;
@@ -61,9 +56,13 @@ export class AntEye {
 
   constructor(parts: AntEyeParts) {
     this.#parts = parts;
-    const { ground } = parts;
-    this.rig = new AntEyeRig((x, z) => ground.heightAt(x, z));
-    parts.slice.add(this.#wall);
+    const { ground, nest, slice } = parts;
+    const soil = new SoilSurface(nest);
+    const { x: ox, y: oy, z: oz } = slice.object.position;
+    this.rig = new AntEyeRig(
+      (x, z) => ground.heightAt(x, z),
+      (x, y, z) => soil.density(x - ox, y - oy, z - oz) > 0.5,
+    );
   }
 
   get open(): boolean {
@@ -80,16 +79,17 @@ export class AntEye {
 
   /** Into ant `id` (−1: none of the colony's) in `view`; the camera flies there. */
   enter(view: SceneView, id: number): void {
-    const { switcher, root, crowd, crowds } = this.#parts;
-    switcher.show(view);
-    this.#wall.visible = view === 'slice';
+    const { switcher, root, crowd, crowds, slice } = this.#parts;
+    const elsewhere = switcher.visible !== view || switcher.switching;
+    if (elsewhere) this.#goTo(view);
+    slice.closeFront(view === 'slice');
     this.#body ??= new AntEyeBody(crowd);
     this.#body.id = id;
     if (!this.#body.object.parent) root.add(this.#body.object);
     for (const each of crowds) each.hidden = id;
     if (this.#open) return;
     this.#open = true;
-    this.#flown = this.calm ? 1 : FAR_AWAY;
+    this.#flown = this.calm || elsewhere ? 1 : FAR_AWAY;
     window.addEventListener('mousemove', this.#onMove);
     window.addEventListener('keydown', this.#onKey);
     window.addEventListener('wheel', this.#onWheel, { capture: true, passive: false });
@@ -104,8 +104,8 @@ export class AntEye {
 
   /** After the view's own rig placed the camera. */
   apply(dt: number): void {
-    const { switcher, root, ants } = this.#parts;
-    const shown = this.#open && !switcher.switching;
+    const { root, ants } = this.#parts;
+    const shown = this.#open;
     const body = this.#body;
     if (body) body.object.visible = shown;
     if (!shown || !body) return;
@@ -131,7 +131,7 @@ export class AntEye {
   readonly close = (): void => {
     if (!this.#open) return;
     this.#open = false;
-    this.#wall.visible = false;
+    this.#parts.slice.closeFront(false);
     if (this.#body) this.#body.object.visible = false;
     const { root, crowds } = this.#parts;
     for (const crowd of crowds) crowd.hidden = -1;
@@ -140,9 +140,20 @@ export class AntEye {
     window.removeEventListener('mousemove', this.#onMove);
     window.removeEventListener('keydown', this.#onKey);
     window.removeEventListener('wheel', this.#onWheel, { capture: true });
+    this.rig.origin.set(0, 0, 0);
     delete document.documentElement.dataset.antEye;
     if (document.pointerLockElement) document.exitPointerLock();
   };
+
+  /** Through the entrance: the other view comes up out of the dark of the shaft. */
+  #goTo(view: SceneView): void {
+    const { slice, switcher } = this.#parts;
+    const { origin } = this.rig;
+    switcher.cut(view);
+    if (view === 'slice') origin.copy(slice.object.position);
+    else origin.set(0, 0, 0);
+    canvasOf()?.animate([{ filter: 'brightness(0)' }, { filter: 'none' }], DARK_MS);
+  }
 
   /** From where the camera was, down to her eye. */
   #fly(dt: number): void {
@@ -174,24 +185,16 @@ export class AntEye {
   };
 }
 
+function canvasOf(): HTMLCanvasElement | null {
+  return document.querySelector<HTMLCanvasElement>('[data-testid=game-canvas]');
+}
+
 /** Where the browser does not lend the mouse (an embedded one), a right drag still looks round. */
 async function holdMouse(): Promise<void> {
   if (document.pointerLockElement) return;
-  const canvas = document.querySelector<HTMLCanvasElement>('[data-testid=game-canvas]');
   try {
-    await canvas?.requestPointerLock();
+    await canvasOf()?.requestPointerLock();
   } catch {
     // Not lent: the drag does.
   }
-}
-
-function frontWall(): Mesh {
-  const { voxelMm, widthVoxels, depthVoxels, thicknessVoxels } = NEST_SLICE;
-  const width = widthVoxels * voxelMm;
-  const height = depthVoxels * voxelMm;
-  const material = new MeshStandardNodeMaterial({ color: 0x4a3524, roughness: 1, side: BackSide });
-  const wall = new Mesh(new PlaneGeometry(width, height), material);
-  wall.position.set(width / 2, height / 2, thicknessVoxels * voxelMm - 0.05);
-  wall.visible = false;
-  return wall;
 }

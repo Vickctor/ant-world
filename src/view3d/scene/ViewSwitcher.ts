@@ -104,6 +104,15 @@ export class ViewSwitcher implements SceneViews {
     this.#listener?.();
   }
 
+  /** To `view` at once, whatever goes on: an ant walked through the entrance (M9-03). */
+  cut(view: SceneView): void {
+    if (view === this.#visible && !this.switching) return;
+    this.#elapsed = -1;
+    this.#target = view;
+    this.#enter(view);
+    this.#listener?.();
+  }
+
   toggle(): void {
     this.show(this.#target === 'garden' ? 'slice' : 'garden');
   }

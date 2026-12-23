@@ -1,4 +1,5 @@
 import { DIRECTIVES_BALANCE } from '@content/balance/directives';
+import { NEST_SLICE } from '@content/blueprints/nestSlice';
 import type { RenderBackend } from '@view3d/gfx/RendererFactory';
 import type { GameContainer } from './GameContainer';
 import type { AntRideSources } from './scene/AntRide';
@@ -88,13 +89,24 @@ export function gameView(
   });
 }
 
+/** The shaft's mouth as the slice is drawn: its middle at x = 0, its front at z = 0. */
+function shaftTop(): readonly [number, number, number] {
+  const { entranceXVoxel, widthVoxels, depthVoxels, tunnelDepthVoxels, voxelMm } = NEST_SLICE;
+  const x = (entranceXVoxel + 0.5 - widthVoxels / 2) * voxelMm;
+  return [x, depthVoxels * voxelMm, (-tunnelDepthVoxels / 2) * voxelMm];
+}
+
 /** The player in an ant (M9-02): she moves every base step, so she is drawn between two of them. */
 function rideOf({ antMode, loop, settings, world }: GameContainer): AntRideSources {
+  const { entrance } = world.ground.blueprint;
   return {
     controller: antMode.controller,
     blend: () => loop.alpha,
     calm: () => settings.calmMotion,
-    entrance: world.ground.blueprint.entrance,
+    entrance: {
+      garden: [entrance.x, world.ground.heightAt(entrance.x, entrance.z), entrance.z],
+      slice: shaftTop(),
+    },
   };
 }
 

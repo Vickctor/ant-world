@@ -22,10 +22,10 @@ export class AntModeController {
   #side: SteerStep = 0;
   #run = false;
   #waiting = false;
-  /** Which way the nest is from where she looks (radians, to the right), for the HUD's arrow. */
-  nestBearing = 0;
+  /** Which way the entrance is from where she looks (radians, to the right): the HUD's arrow. */
+  homeBearing = 0;
   /** How far it is (mm). */
-  nestMm = 0;
+  homeMm = 0;
 
   /** `playOn`: takes the game back to its normal speed, from a pause too. */
   constructor(port: SimulationPort, selection: SelectionController, playOn: () => void) {

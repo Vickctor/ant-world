@@ -26,6 +26,12 @@ const FOG_FAR_MM = 14_000;
 const FOG_NEAR_PER_DISTANCE = 0.8;
 const FOG_FAR_PER_DISTANCE = 3;
 const SLICE_BACKGROUND = new Color(0.05, 0.035, 0.025);
+/** An ant's eye in the nest sees well this near, and nothing from this far (mm, M9-03). */
+const DARKNESS = { color: new Color(0.012, 0.008, 0.005), near: 2, far: 46 } as const;
+/** …and this share of the slice's light reaches it, more of it evenly than from the front. */
+const DIM = { sun: 0.3, sky: 0.52 } as const;
+/** From outside the slice there is no darkness. */
+const NOWHERE_MM = 1e6;
 /** The slice is lit as by a clear day's light from its own side, dimmer at night (M1-12). */
 const SLICE_DAY_ELEVATION_DEG = 35;
 const SLICE_DAY_AZIMUTH_DEG = 180;
@@ -51,10 +57,16 @@ export class SceneLight {
   readonly #haze = GARDEN_HAZE.clone();
   readonly #hazeTarget = GARDEN_HAZE.clone();
   readonly #fog = fogOf(this.#haze);
+  /** Always there in the slice, so the soil needs no second shader when an ant looks in. */
+  readonly #dark = new Fog(DARKNESS.color, NOWHERE_MM, NOWHERE_MM * 2);
   /** The garden's and the slice's light, worked out again when the sun or the weather moves. */
   #daylight: Daylight = gardenDaylight(SLICE_DAY_ELEVATION_DEG, SLICE_DAY_AZIMUTH_DEG, null);
   #gardenMood: LightingMood = CLEAR_MOOD;
   #sliceMood: LightingMood = CLEAR_MOOD;
+  /** The slice's light as an ant inside sees it (M9-03). */
+  #insideMood: LightingMood = CLEAR_MOOD;
+  #inside = false;
+  #inSlice = false;
   #lightKey = Number.NaN;
   #lightWeather: WeatherKind | null = null;
   /** The season's grade the light was worked out with (M4-01b), to a hundredth. */
@@ -110,18 +122,29 @@ export class SceneLight {
     root.setBackground(this.#haze);
     root.scene.fog = this.#fog;
     root.scene.environmentNode = this.#sky.node;
+    this.#inSlice = false;
     this.#rig.aim(this.#gardenAim);
     this.#rig.point(this.#daylight.direction, true);
     this.#rig.setMood(this.#gardenMood);
   }
 
-  /** The slice comes into view: its dark background, no fog. */
+  /** The slice comes into view: its dark background. */
   enterSlice(root: SceneRoot): void {
     root.setBackground(SLICE_BACKGROUND);
-    root.scene.fog = null;
+    root.scene.fog = this.#dark;
     root.scene.environmentNode = this.#sky.node;
+    this.#inSlice = true;
     this.#rig.aim(this.#sliceAim);
-    this.#rig.setMood(this.#sliceMood);
+    this.#rig.setMood(this.#nestMood);
+  }
+
+  /** `inside`: seen by an ant in the nest, for whom it is dark past the next bend (M9-03). */
+  darken(inside: boolean): void {
+    if (inside === this.#inside) return;
+    this.#inside = inside;
+    if (this.#inSlice) this.#rig.setMood(this.#nestMood);
+    this.#dark.near = inside ? DARKNESS.near : NOWHERE_MM;
+    this.#dark.far = inside ? DARKNESS.far : NOWHERE_MM * 2;
   }
 
   /**
@@ -150,7 +173,7 @@ export class SceneLight {
       this.#rig.setMood(this.#gardenMood);
       this.#rig.point(this.#daylight.direction);
     } else {
-      this.#rig.setMood(this.#sliceMood);
+      this.#rig.setMood(this.#nestMood);
     }
     return changed;
   }
@@ -170,6 +193,10 @@ export class SceneLight {
     if (focus) this.#rig.frame(focus);
     this.#rig.update(this.#frame, dt);
     this.#frame++;
+  }
+
+  get #nestMood(): LightingMood {
+    return this.#inside ? this.#insideMood : this.#sliceMood;
   }
 
   #rework(
@@ -193,6 +220,8 @@ export class SceneLight {
       groundColor: noon.groundColor,
       softness: SLICE_SOFTNESS,
     };
+    const { sun, sky } = this.#sliceMood;
+    this.#insideMood = { ...this.#sliceMood, sun: sun * DIM.sun, sky: sky * DIM.sky };
   }
 }
 

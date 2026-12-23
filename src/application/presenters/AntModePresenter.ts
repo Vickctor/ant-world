@@ -1,4 +1,5 @@
 import type { FoodKind } from '@domain/world/FoodItem';
+import { REGION_NEST } from '@domain/world/Region';
 import type { AntModeController } from '../controllers/AntModeController';
 import type { PlayerEnd } from '../playerInfo';
 import type { SimulationPort } from '../SimulationPort';
@@ -8,6 +9,8 @@ export interface AntModeViewModel {
   /** Whether the player is in an ant. */
   readonly active: boolean;
   readonly name: string;
+  /** She is in the nest: the way shown is the way out. */
+  readonly inside: boolean;
   readonly load: FoodKind | null;
   /** The spider is about, or the alarm calls everyone home. */
   readonly danger: 'spider' | 'alarm' | null;
@@ -20,7 +23,7 @@ export interface AntModeViewModel {
 }
 
 const NOTHING: AntModeViewModel = {
-  ...{ active: false, name: '', load: null, danger: null },
+  ...{ active: false, name: '', inside: false, load: null, danger: null },
   ...{ waiting: false, keys: false, ended: null },
 };
 
@@ -58,6 +61,7 @@ export class AntModePresenter extends Presenter<AntModeViewModel> {
     return {
       active: true,
       name: this.#name,
+      inside: player.region === REGION_NEST,
       load: player.load,
       danger: this.#danger(),
       waiting: this.#controller.waiting,

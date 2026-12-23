@@ -1,7 +1,8 @@
 import type { NavGraph } from '../nav/NavGraph';
 import type { PlantNav } from '../world/PlantNav';
-import { REGION_PLANT, REGION_SURFACE } from '../world/Region';
+import { REGION_NEST, REGION_PLANT, REGION_SURFACE } from '../world/Region';
 import type { GroundObstacle, SurfaceNav } from '../world/SurfaceNav';
+import type { NestWalk } from './NestWalk';
 
 /** The obstacles this near (mm) are looked at; the list is drawn up anew after half as much. */
 const NEAR_MM = 60;
@@ -26,6 +27,9 @@ export interface PlayerWalkParts {
   /** What she walks round on the ground, without the plants she climbs. */
   readonly obstacles: readonly GroundObstacle[];
   readonly plants: readonly PlantNav[];
+  /** The nest under the entrance (M9-03), and how near its middle she goes in (mm). */
+  readonly nest: NestWalk;
+  readonly entrance: { readonly x: number; readonly z: number; readonly radiusMm: number };
   readonly clearanceMm: number;
   readonly climbMm: number;
   readonly stepOffMm: number;
@@ -33,7 +37,7 @@ export interface PlayerWalkParts {
 
 /**
  * The free walk of the player's ant (M9-02): any way she likes over the ground, sliding along the
- * stones, and up and down the stalks, keeping to their surface. The crowd walks from cell to
+ * stones, up and down the stalks, and through the entrance into the nest (M9-03). The crowd walks from cell to
  * cell; she only tells which cell she is by, so that they and she can meet. Allocates nothing.
  */
 export class PlayerWalk {
@@ -43,6 +47,8 @@ export class PlayerWalk {
   #nearX = Number.NaN;
   #nearZ = Number.NaN;
   readonly #probe = new Float32Array(6);
+  /** The entrance is plugged (MS-07): nobody goes in or out. */
+  shut = false;
 
   constructor(parts: PlayerWalkParts) {
     this.#parts = parts;
@@ -54,6 +60,7 @@ export class PlayerWalk {
    * `frame[3]`, and writes both; returns the region she is in then.
    */
   step(region: number, frame: Float32Array, dir: Float32Array, mm: number): number {
+    if (region === REGION_NEST) return this.#inNest(frame, dir, mm);
     if (region >= REGION_PLANT) return this.#onPlant(region, frame, dir, mm);
     return this.#onGround(frame, dir, mm);
   }
@@ -62,13 +69,15 @@ export class PlayerWalk {
   cellBy(region: number, frame: Float32Array): number {
     const [x = 0, , z = 0] = frame;
     if (region === REGION_SURFACE) return this.#parts.surface.nearestWalkable(x, z, CELL_SEARCH);
+    if (region === REGION_NEST) return this.#parts.nest.cellBy(frame);
     const nav = this.#parts.plants[region - REGION_PLANT];
     return nav ? nearestCell(nav, frame, this.#probe) : -1;
   }
 
   /** Whether she can be walked in `region`. */
   knows(region: number): boolean {
-    return region === REGION_SURFACE || this.#parts.plants[region - REGION_PLANT] !== undefined;
+    if (region === REGION_SURFACE || region === REGION_NEST) return true;
+    return this.#parts.plants[region - REGION_PLANT] !== undefined;
   }
 
   #onGround(frame: Float32Array, dir: Float32Array, mm: number): number {
@@ -78,9 +87,39 @@ export class PlayerWalk {
     if (mm > 0) {
       const plant = this.#climbed(frame, dx, dz);
       if (plant >= 0) return REGION_PLANT + plant;
+      if (this.#wentIn(frame, dx, dz)) return REGION_NEST;
       this.#slide(frame, dx * mm, dz * mm);
     }
     this.#parts.surface.conform(frame, 0, frame, 3);
+    return REGION_SURFACE;
+  }
+
+  /** Walking at the entrance's middle, close to it, she goes down the shaft. */
+  #wentIn(frame: Float32Array, dx: number, dz: number): boolean {
+    const { entrance, nest } = this.#parts;
+    if (this.shut) return false;
+    const ox = (frame[0] ?? 0) - entrance.x;
+    const oz = (frame[2] ?? 0) - entrance.z;
+    const away = Math.hypot(ox, oz);
+    if (away > entrance.radiusMm || ox * dx + oz * dz >= 0) return false;
+    nest.enter(frame, ox / (away || 1), oz / (away || 1));
+    return true;
+  }
+
+  /** In the nest; out of the shaft she stands by the entrance, on the side she climbed up. */
+  #inNest(frame: Float32Array, dir: Float32Array, mm: number): number {
+    const { entrance, nest, surface } = this.#parts;
+    nest.step(frame, dir, mm, this.shut);
+    if (this.shut || !nest.isOut(frame, dir, mm)) return REGION_NEST;
+    // Over the lip she heads away from the hole: against her wall's up, or as she goes already.
+    const over = (frame[4] ?? 0) > 0.5;
+    const ux = over ? (dir[0] ?? 0) : -(frame[3] ?? 0);
+    const uz = over ? (dir[2] ?? 0) : -(frame[5] ?? 0);
+    const length = Math.hypot(ux, uz) || 1;
+    const out = entrance.radiusMm + this.#parts.climbMm;
+    frame[0] = entrance.x + (ux / length) * out;
+    frame[2] = entrance.z + (uz / length) * out;
+    surface.conform(frame, 0, frame, 3);
     return REGION_SURFACE;
   }
 

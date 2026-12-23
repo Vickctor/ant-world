@@ -43,6 +43,11 @@ const OUTSIDE_MM = 5;
 const STANCE_MM = 1.5;
 /** From behind, the camera stays this far over the ground (mm). */
 const CLEAR_MM = 0.6;
+/** In the nest it stays this far from a wall, felt for in steps of so much (mm). */
+const WALL_MM = 0.7;
+const FEEL_MM = 0.4;
+/** Past a narrow place it goes back out this much a frame (mm). */
+const ROOM_BACK_MM = 0.25;
 /** What it looks at is this far ahead (mm). */
 const AHEAD_MM = 40;
 /** The shadows reach as far as from a camera this far off (mm). */
@@ -71,6 +76,7 @@ export interface AntEyeBodyPose {
  */
 export class AntEyeRig implements CameraRig {
   readonly #groundAt: (x: number, z: number) => number;
+  readonly #inSoil: (x: number, y: number, z: number) => boolean;
   /** Her feet; her up; and what `yaw` turns from, square to her up. */
   readonly #feet = new Vector3();
   readonly #up = new Vector3(0, 1, 0);
@@ -87,6 +93,10 @@ export class AntEyeRig implements CameraRig {
   #pitch = 0;
   /** In the nest nothing tells the ground below the camera. */
   #overGround = true;
+  /** Where the frames she is followed by are measured from (world mm): the nest has its own. */
+  readonly origin = new Vector3();
+  /** How far behind her the walls leave room (mm). */
+  #roomMm: number = ANT_EYE.behindMm.to;
   fovDeg: number = ANT_EYE.fovDeg.start;
   /** How far the wheel is turned out (notches); 0: at the eye. */
   #wheel = 0;
@@ -98,8 +108,13 @@ export class AntEyeRig implements CameraRig {
   readonly #shadow: MutableViewFocus = { x: 0, y: 0, z: 0, distance: SHADOW_DISTANCE_MM };
   readonly #plants: MutableViewFocus = { x: 0, y: 0, z: 0, distance: PLANTS_DISTANCE_MM };
 
-  constructor(groundAt: (x: number, z: number) => number) {
+  /** `inSoil`: whether (x, y, z) lies in the nest's soil (world mm). */
+  constructor(
+    groundAt: (x: number, z: number) => number,
+    inSoil: (x: number, y: number, z: number) => boolean = () => false,
+  ) {
     this.#groundAt = groundAt;
+    this.#inSoil = inSoil;
   }
 
   /** What the lens is sharp on. */
@@ -146,7 +161,7 @@ export class AntEyeRig implements CameraRig {
     overGround: boolean,
   ): void {
     this.#overGround = overGround;
-    const at = this.#v.fromArray(before).lerp(this.#right.fromArray(now), blend);
+    const at = this.#v.fromArray(before).lerp(this.#right.fromArray(now), blend).add(this.origin);
     const far = at.distanceTo(this.#feet) > JUMP_MM;
     this.#feet.lerp(at, far ? 1 : ease(FOLLOW_PER_S.place, dt));
     const up = this.#v.fromArray(before, 3).lerp(this.#right.fromArray(now, 3), blend).normalize();
@@ -176,19 +191,19 @@ export class AntEyeRig implements CameraRig {
     return this.#lookAngles;
   }
 
-  /** How far (x, z) lies to the right of where she looks (radians), as seen from above her. */
-  bearingOf(x: number, z: number): number {
-    const to = this.#v.set(x, this.#feet.y, z).sub(this.#feet);
+  /** How far (x, y, z) lies to the right of where she looks (radians), as seen from above her. */
+  bearingOf(x: number, y: number, z: number): number {
+    const to = this.#v.set(x, y, z).sub(this.#feet);
     return Math.atan2(to.dot(this.#right), to.dot(this.#ahead));
   }
 
-  distanceTo(x: number, z: number): number {
-    return Math.hypot(x - this.#feet.x, z - this.#feet.z);
+  distanceTo(x: number, y: number, z: number): number {
+    return this.#v.set(x, y, z).distanceTo(this.#feet);
   }
 
   /** How far behind the ant the camera is (mm); 0: at her eye. */
   get behindMm(): number {
-    return this.#behindMm;
+    return Math.min(this.#behindMm, this.#roomMm);
   }
 
   /** Moves the camera towards where the wheel wants it. */
@@ -209,24 +224,53 @@ export class AntEyeRig implements CameraRig {
   }
 
   apply(camera: PerspectiveCamera): void {
-    const outside = smooth(Math.min(1, this.#behindMm / OUTSIDE_MM));
     this.#standBody();
     this.#levelHead();
-    const pitch = clamp(this.#pitch - ANT_EYE.behindTilt * outside, -MAX_PITCH, MAX_PITCH);
-    const [cos, sin] = [Math.cos(pitch), Math.sin(pitch)];
-    const look = this.#look.copy(this.#ahead).multiplyScalar(cos);
-    look.addScaledVector(this.#headUp, sin);
-    // From her eye, which is ahead of her middle, to behind her middle.
-    const at = camera.position.copy(this.#feet).addScaledVector(this.#up, ANT_EYE.upMm);
-    at.addScaledVector(this.#ahead, ANT_EYE.aheadMm * (1 - outside));
-    at.addScaledVector(look, -this.#behindMm);
+    this.#findRoom();
+    const outside = smooth(Math.min(1, this.behindMm / OUTSIDE_MM));
+    const up = this.#aimLook(outside);
+    const at = this.#eyeAt(camera.position, outside).addScaledVector(this.#look, -this.behindMm);
     if (this.#overGround) at.y = Math.max(at.y, this.#groundAt(at.x, at.z) + CLEAR_MM);
-    const up = this.#v.copy(this.#headUp).multiplyScalar(cos).addScaledVector(this.#ahead, -sin);
+    const look = this.#look;
     this.#m.makeBasis(this.#right, up, look.negate());
     camera.quaternion.setFromRotationMatrix(this.#m);
     this.#setLens(camera, outside);
     camera.updateMatrixWorld();
     this.#aim(at, look.negate());
+  }
+
+  /** Where the camera looks, `outside` her by so much, into `#look`; returns its up. */
+  #aimLook(outside: number): Vector3 {
+    const pitch = clamp(this.#pitch - ANT_EYE.behindTilt * outside, -MAX_PITCH, MAX_PITCH);
+    const [cos, sin] = [Math.cos(pitch), Math.sin(pitch)];
+    this.#look.copy(this.#ahead).multiplyScalar(cos).addScaledVector(this.#headUp, sin);
+    return this.#v.copy(this.#headUp).multiplyScalar(cos).addScaledVector(this.#ahead, -sin);
+  }
+
+  /** Her eye, which is ahead of her middle; seen from outside, her middle. */
+  #eyeAt(out: Vector3, outside: number): Vector3 {
+    out.copy(this.#feet).addScaledVector(this.#up, ANT_EYE.upMm);
+    return out.addScaledVector(this.#ahead, ANT_EYE.aheadMm * (1 - outside));
+  }
+
+  /** How far back the camera may go before a wall of the nest: in at once, out again slowly. */
+  #findRoom(): void {
+    const { to } = ANT_EYE.behindMm;
+    if (this.#overGround || this.#behindMm === 0) {
+      this.#roomMm = to;
+      return;
+    }
+    this.#aimLook(1);
+    const { x, y, z } = this.#eyeAt(this.#v, 1);
+    const { x: lx, y: ly, z: lz } = this.#look;
+    let room = 0;
+    while (room < this.#behindMm + WALL_MM) {
+      const next = room + FEEL_MM;
+      if (this.#inSoil(x - lx * next, y - ly * next, z - lz * next)) break;
+      room = next;
+    }
+    const free = Math.max(0, room - WALL_MM);
+    this.#roomMm = Math.min(free, this.#roomMm + ROOM_BACK_MM);
   }
 
   #aim(at: Vector3, look: Vector3): void {
