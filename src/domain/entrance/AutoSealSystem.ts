@@ -56,7 +56,8 @@ export class AutoSealSystem implements SimSystem {
     events.emit({ type: 'EntranceClosingByItself', reason: rain ? 'rain' : 'spider' });
     const { colony, zones } = state;
     if (!rain || !colony || !zones || state.temporary?.rescue) return;
-    if (this.#parts.depth.inReach(colony.brood, zones.list)) {
+    const burst = state.weather?.burstAhead ?? false;
+    if (this.#parts.depth.inReach(colony.brood, zones.list, burst)) {
       beginRescue(state, this.#parts.depth, true, events);
     }
   }

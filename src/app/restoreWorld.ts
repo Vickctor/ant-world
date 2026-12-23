@@ -50,6 +50,7 @@ import { SoilMaterialTable } from '@domain/soil/SoilMaterial';
 import type { VoxelGrid } from '@domain/soil/VoxelGrid';
 import { SpeciesProfile } from '@domain/species/SpeciesProfile';
 import { Squads } from '@domain/squad/Squads';
+import { Story } from '@domain/story/Story';
 import { type Calendar, FixedOffsetCalendar } from '@domain/time/Calendar';
 import { DayCycle } from '@domain/time/DayCycle';
 import { GameClock } from '@domain/time/GameClock';
@@ -276,6 +277,7 @@ function restoreClimate(loaded: SimState, moistureRules: MoistureRules) {
   return {
     // Before M1-09 no weather and no moisture: they start afresh (ADR-0027).
     weather: loaded.weather ?? new Weather(null, WEATHER_BALANCE.historySlots),
+    story: loaded.story ?? new Story(),
     moisture:
       loaded.moisture && moistureRules.fits(loaded.moisture)
         ? loaded.moisture
@@ -349,6 +351,7 @@ function newGameState(options: GameOptions, nowMs: number): SimState {
     mound: null,
     zones: null,
     weather: null,
+    story: null,
     moisture: null,
     day: null,
     season: null,

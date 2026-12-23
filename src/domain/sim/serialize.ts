@@ -37,8 +37,7 @@ export function serialize(state: SimState, scheduler: SystemScheduler, pendingMs
       aphids: state.aphids ? state.aphids.save() : null,
       marks: state.marks ? state.marks.save() : null,
       ...digWorld(state),
-      weather: state.weather ? state.weather.save() : null,
-      moisture: state.moisture ? state.moisture.save() : null,
+      ...skyWorld(state),
       day: state.day ? state.day.save() : null,
       season: state.season ? state.season.save() : null,
       prey: state.prey ? state.prey.save() : null,
@@ -53,6 +52,15 @@ export function serialize(state: SimState, scheduler: SystemScheduler, pendingMs
           missions: state.missions?.data() ?? NO_MISSIONS,
         }
       : null,
+  };
+}
+
+/** The weather, the storyteller and the soil's moisture. */
+function skyWorld({ weather, story, moisture }: SimState) {
+  return {
+    weather: weather ? weather.save() : null,
+    story: story ? story.data() : null,
+    moisture: moisture ? moisture.save() : null,
   };
 }
 

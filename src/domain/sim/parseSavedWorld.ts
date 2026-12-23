@@ -1,6 +1,7 @@
 import type { SavedMoisture } from '../climate/Moisture';
 import type { SavedMoistureField } from '../climate/MoistureField';
 import { isWeatherKind, type SavedWeather, type WeatherKind } from '../climate/Weather';
+import { parseStorm } from '../story/parseSavedStory';
 import { MINUTES_PER_DAY, type SavedDay } from '../time/DayCycle';
 import { DAYS_PER_YEAR } from '../time/Season';
 import type { SavedSeason } from '../time/SeasonClock';
@@ -45,6 +46,7 @@ export function parseWeather(raw: unknown): SavedWeather | null {
     since: nonNegative(weather.since, 'world.weather.since'),
     history,
     forced: weather.forced,
+    storm: parseStorm(weather.storm ?? null),
   };
 }
 

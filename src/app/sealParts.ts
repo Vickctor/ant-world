@@ -15,7 +15,8 @@ import type { RestoredWorld } from './restoreWorld';
 
 /** How deep the rain running in reaches, for the rescue of the young (MS-07b). */
 export function rescueDepth(): RescueDepth {
-  return new RescueDepth(NEST_SLICE.depthVoxels, ENTRANCE_BALANCE.inflow.reachVoxels);
+  const { reachVoxels, burst } = ENTRANCE_BALANCE.inflow;
+  return new RescueDepth(NEST_SLICE.depthVoxels, reachVoxels, burst.reachVoxels);
 }
 
 /**

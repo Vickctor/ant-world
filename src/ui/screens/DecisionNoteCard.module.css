@@ -15,6 +15,11 @@
   animation-fill-mode: both;
 }
 
+/* The cloudburst's card (M5-03a) stays until the rain: it does not fade. */
+.lasting {
+  animation: none;
+}
+
 @keyframes appear {
   from {
     transform: translateY(-0.25rem);

@@ -11,10 +11,10 @@ import type {
   WasteInfo,
 } from '@application/SimulationPort';
 import type { PostInfo, SquadInfo } from '@application/squadsInfo';
+import type { WeatherInfo } from '@application/weatherInfo';
 import { LABOR_BALANCE } from '@content/balance/labor';
 import { SIGHT_BALANCE } from '@content/balance/sight';
 import { WASTE_BALANCE } from '@content/balance/waste';
-import type { WeatherKind } from '@domain/climate/Weather';
 import type { GardenGround } from '@domain/world/GardenGround';
 import type { AssetLoader } from '@view3d/assets/AssetLoader';
 import { groundScan, type ScanHandle } from '@view3d/assets/scanMaps';
@@ -36,7 +36,7 @@ import { POST_COLORS, SQUAD_COLORS } from '@view3d/garden/squadColors';
 import { type TerrainMesh, TerrainView } from '@view3d/garden/TerrainView';
 import { TrailView } from '@view3d/garden/TrailView';
 import { buildTerrainMesh, buildTerrainSkirt, rewriteTerrain } from '@view3d/garden/terrainMesh';
-import { WeatherView } from '@view3d/garden/WeatherView';
+import { pours, WeatherView } from '@view3d/garden/WeatherView';
 import { fromAbove } from '@view3d/gfx/fromAbove';
 import { GardenVeil } from '@view3d/gfx/GardenVeil';
 import type { GrassParting } from '@view3d/gfx/GrassParting';
@@ -282,9 +282,9 @@ export class GardenLayer {
   }
 
   /** The weather's rain, the morning's dew and the wet ground (M1-09, M1-12). */
-  setClimate(weather: WeatherKind | null, dew: number, moisture: MoistureInfo | null): void {
-    this.#weather.setWeather(weather);
-    this.forest.setWeather(weather);
+  setClimate(weather: WeatherInfo | null, dew: number, moisture: MoistureInfo | null): void {
+    this.#weather.setWeather(weather?.kind ?? null, pours(weather));
+    this.forest.setWeather(weather?.kind ?? null);
     this.#grass?.setDew(dew);
     this.forest.setDew(dew);
     if (moisture) this.#terrain.setMoisture(moisture.surface, moisture.version);

@@ -180,7 +180,11 @@ interface Expected {
     readonly since: number;
     readonly forced: string | null;
     readonly history: readonly string[];
+    /** From schema 57 (M5-03a): the latest cloudburst. */
+    readonly storm?: unknown;
   };
+  /** From schema 57 (M5-03a): the storyteller's memory. */
+  readonly story?: unknown;
   /** From schema 32 (MS-08): the garden's insects; older gardens get theirs on loading. */
   /** From schema 36 (MS-04): what the colony has seen of the garden. */
   readonly sight?: unknown;
@@ -277,13 +281,14 @@ function absenceOf(expected: Expected): unknown {
   if (last === null || last === undefined || typeof last !== 'object') return null;
   const { departed, weatherHours } = last as { departed: object; weatherHours: object };
   // Before schema 17 without stamps; before schema 33 (MS-09) nobody died in a fight; before
-  // schema 41 (M3-03) nothing was dug away; before schema 43 (M4-01) it never snowed.
+  // schema 41 (M3-03) nothing was dug away; before schema 43 (M4-01) it never snowed;
+  // before schema 57 (M5-03a) nobody drowned.
   return {
     stamps: [],
     dug: [],
     soilMm3: 0,
     ...last,
-    departed: { fight: 0, spider: 0, ...departed },
+    departed: { fight: 0, spider: 0, flood: 0, ...departed },
     weatherHours: { snow: 0, ...weatherHours },
   };
 }
@@ -630,7 +635,11 @@ describe('golden saves', () => {
         : null,
     );
     expect(game.world.marks).toEqual(expected.marks ?? null);
-    expect(game.world.weather ?? null).toEqual(expected.weather ?? null);
+    // Before schema 57 (M5-03a) no cloudburst came, and there was no storyteller.
+    expect(game.world.weather ?? null).toEqual(
+      expected.weather ? { storm: null, ...expected.weather } : null,
+    );
+    expect(game.world.story).toEqual(expected.story ?? null);
     expect(game.world.day ?? null).toEqual(expected.day ?? null);
     expect(game.world.season).toEqual(
       expected.season !== undefined ? expected.season : game.world.day ? { shiftDays: 0 } : null,

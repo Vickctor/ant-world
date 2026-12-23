@@ -37,6 +37,8 @@ export interface EntranceViewModel {
   readonly filled: number;
   /** Rain runs in at the open entrance now. */
   readonly flooding: boolean;
+  /** A cloudburst does (M5-03a). */
+  readonly burst: boolean;
   readonly news: EntranceNews | null;
   /** The rescue under way, or null (MS-07b). */
   readonly rescue: RescueViewModel | null;
@@ -54,6 +56,7 @@ const NOTHING: EntranceViewModel = {
   minutesLeft: null,
   filled: 0,
   flooding: false,
+  burst: false,
   news: null,
   rescue: null,
   rescueTo: null,
@@ -127,6 +130,7 @@ export class EntrancePresenter extends Presenter<EntranceViewModel> {
       minutesLeft: minutesTo(endsAtMs, worldMs),
       filled: Math.round(filled * 100),
       flooding,
+      burst: info.burst,
       news: this.#news?.news ?? null,
       rescue: rescue && {
         left: rescue.left,

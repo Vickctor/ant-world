@@ -12,7 +12,7 @@ export const HU_ENTRANCE = {
     gathering: 'A hangyák hazajönnek, utána eltömik a bejáratot.',
     filling: 'Tömik a bejáratot: {percent}%, még {minutes} perc.',
     sealed: 'A bejárat le van zárva. Ha nem nyitod ki, {minutes} perc múlva maguktól kiássák.',
-    sealedRain: 'A bejárat le van zárva. Amíg esik, zárva marad.',
+    sealedRain: 'A bejárat le van zárva. Amíg el nem áll az eső, zárva marad.',
     sealedByColony:
       'A kolónia magától zárta le a bejáratot. Ha elmúlt a veszély, maguktól kiássák: eső után egy órával, a pók elmentével rögtön.',
     opening: 'Kiássák a bejáratot, még {minutes} perc.',
@@ -50,7 +50,7 @@ export const HU_RESCUE = {
     byColony: 'A kolónia magától menti a fiókákat {where}, még {count} van fent.',
     down: 'A fiókák {where} kerültek.',
     back: '{minutes} perc múlva visszaviszik őket.',
-    whileRain: 'Amíg esik, lent maradnak.',
+    whileRain: 'Amíg el nem áll az eső, lent maradnak.',
   },
   auto: 'Magától zár',
   autoHint:

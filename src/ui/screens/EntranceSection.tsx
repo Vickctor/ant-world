@@ -18,11 +18,16 @@ export interface EntranceSectionProps {
 export function EntranceSection({ entrance }: EntranceSectionProps) {
   const model = useViewModel(entrance);
   if (!model.available) return null;
-  const { phase, news, flooding, rescue } = model;
+  const { phase, news, flooding, burst, rescue } = model;
   return (
     <>
       {flooding && (
-        <EventStrip summary={t('entrance.flooding')} tone="alert" testId="entrance-flooding" />
+        <EventStrip
+          summary={t(burst ? 'storm.pouringIn' : 'entrance.flooding')}
+          tone="alert"
+          testId="entrance-flooding"
+          data={{ 'data-burst': burst }}
+        />
       )}
       {news && (
         <EventStrip

@@ -16,5 +16,6 @@ export const HU_TIME = {
     famine: 'éhen halt egy hangya',
     hunt: 'az osztagod támad',
     spider: 'pók jár az erdőben',
+    storm: 'felhőszakadás közeleg',
   },
 } as const;

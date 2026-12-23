@@ -345,7 +345,8 @@ export class GameScene {
     this.#slice.syncDigging(this.#climate.digging?.() ?? null);
     this.#slice.setPlug(this.#climate.entrance?.()?.filled ?? 0);
     this.#garden.syncMound(this.#climate.mound?.() ?? null);
-    const kind = this.#climate.weather()?.kind ?? null;
+    const weather = this.#climate.weather();
+    const kind = weather?.kind ?? null;
     const day = this.#climate.day();
     const moisture = this.#climate.moisture();
     const season = this.#season;
@@ -353,7 +354,7 @@ export class GameScene {
     if (this.#light.sync(day, kind, this.#switcher.visible === 'garden', season.key)) {
       this.#garden.setDaylight(this.#light.brightness, this.#light.haze);
     }
-    this.#garden.setClimate(kind, day?.dew ?? 0, moisture);
+    this.#garden.setClimate(weather, day?.dew ?? 0, moisture);
     this.#garden.setSeason(season);
     this.#slice.setSnow(season.snow);
     if (moisture) this.#slice.setMoisture(moisture.nest, moisture.version);

@@ -20,7 +20,13 @@ export const ENTRANCE_BALANCE = {
    * chambers whose middle lies no deeper than `reachVoxels` soak towards 1 at `perHour`. The
    * ground water drains on as before (`MOISTURE_BALANCE.nest`).
    */
-  inflow: { perHour: 1.6, reachVoxels: 36, shaftRows: 2 },
+  inflow: {
+    perHour: 1.6,
+    reachVoxels: 36,
+    shaftRows: 2,
+    /** A cloudburst's water (M5-03a, ADR-0127): only a chamber deeper than this stays dry. */
+    burst: { perHour: 4, reachVoxels: 48 },
+  },
   /**
    * A chamber this wet is waterlogged: its young do not grow, and half of them drown in
    * `halfLifeBioDays` (scaled by the mode's death rate; in kid mode none). Estimate.

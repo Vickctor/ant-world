@@ -319,9 +319,7 @@ export class Simulation {
     hashPrey(hasher, state);
     hashDigging(hasher, state);
     hashSeason(hasher, state);
-    if (state.weather) {
-      hasher.add(state.weather);
-    }
+    hashSky(hasher, state);
     if (state.moisture) {
       hasher.add(state.moisture);
     }
@@ -330,6 +328,12 @@ export class Simulation {
     }
     return hasher.digest();
   }
+}
+
+/** The weather, and the storyteller once its first event is planned (M5-03a). */
+function hashSky(hasher: StateHasher, { weather, story }: SimState): void {
+  if (weather) hasher.add(weather);
+  if (story && story.nextDay !== null) hasher.add(story);
 }
 
 /** The debug panel's date shift (M4-01), only where there is one: a game without hashes as before. */

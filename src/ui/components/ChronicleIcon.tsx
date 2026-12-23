@@ -79,6 +79,21 @@ const DRAWINGS: Readonly<Record<ChronicleKind, () => ReactNode>> = {
       <path d="M12 12 h24" stroke={INK.sun} strokeWidth={3} strokeLinecap="round" />
     </>
   ),
+  cloudburst: () => (
+    <>
+      <ellipse cx={24} cy={12} rx={18} ry={8} fill={INK.skyDeep} />
+      {[9, 17, 25, 33].map((x) => (
+        <path
+          key={x}
+          d={`M${x + 3} 20 l-4 12`}
+          stroke={INK.rain}
+          strokeWidth={3}
+          strokeLinecap="round"
+        />
+      ))}
+      <path d="M6 41 q6 -5 12 0 t12 0 t12 0" stroke={INK.rain} strokeWidth={3} fill="none" />
+    </>
+  ),
   rain: () => (
     <>
       <ellipse cx={24} cy={16} rx={14} ry={7} fill={INK.skyDeep} />

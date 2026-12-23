@@ -15,6 +15,7 @@ const M = AUDIO_BALANCE.melody;
 /** Which of the model's events have a sound (M5-01; the owner chose danger and success). */
 export const CUE_OF: Partial<Record<DomainEventType, AudioCue>> = {
   SpiderCame: 'danger',
+  CloudburstComing: 'danger',
   SpiderStruck: 'danger',
   GuardsFought: 'danger',
   HuntBegan: 'danger',

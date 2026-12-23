@@ -13,6 +13,7 @@ import type { MilestoneTracker } from '../progress/MilestoneTracker';
 import type { ObservationLog } from '../progress/ObservationLog';
 import type { VoxelGrid } from '../soil/VoxelGrid';
 import type { Squads } from '../squad/Squads';
+import type { Story } from '../story/Story';
 import type { DayCycle } from '../time/DayCycle';
 import type { GameClock } from '../time/GameClock';
 import type { SeasonClock } from '../time/SeasonClock';
@@ -75,6 +76,8 @@ export interface SimState {
   readonly zones: NestZones | null;
   /** The garden's weather (M1-09); null where there is no garden. */
   readonly weather: Weather | null;
+  /** The forest's storyteller (M5-03a): when its next great event comes; null without a garden. */
+  readonly story: Story | null;
   /** The soil's moisture, ground and nest (M1-09); null where there is no garden. */
   readonly moisture: Moisture | null;
   /** The garden's time of day and the player's day setting (M1-12); null without a garden. */

@@ -57,7 +57,11 @@ export function DebugPanel(props: DebugPanelProps) {
       {frameCost && <PictureGroup read={frameCost} />}
       {antEye && <AntEyeGroup eye={antEye} />}
       {vm.climate && (
-        <ClimateGroup climate={vm.climate} onSet={(kind) => controller.setWeather(kind)} />
+        <ClimateGroup
+          climate={vm.climate}
+          onSet={(kind) => controller.setWeather(kind)}
+          onStorm={() => controller.callCloudburst()}
+        />
       )}
       {vm.day && <DayGroup day={vm.day} onSet={(preset) => controller.setTimeOfDay(preset)} />}
       {vm.season && (

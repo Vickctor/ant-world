@@ -29,11 +29,20 @@ export function chronicleSentence(line: ChronicleLine): string {
       return t(`chronicle.line.spider.${line.param}` as MessageKey, {
         count: formatInteger(line.count ?? 0),
       });
+    case 'cloudburst':
+      return stormSentence(line);
     case 'peak':
       return t('chronicle.line.peak', { count: formatInteger(line.count ?? 0) });
     default:
       return t(`chronicle.line.${line.kind}`);
   }
+}
+
+/** What the cloudburst did (M5-03a): kept out, ran in, or drowned ants too. */
+function stormSentence({ param, count }: ChronicleLine): string {
+  if (param === 'dry') return t('chronicle.line.cloudburst.dry');
+  if (!count) return t('chronicle.line.cloudburst.wet');
+  return t('chronicle.line.cloudburst.flooded', { count: formatInteger(count) });
 }
 
 /** The longer sentence behind „Bővebben”. */

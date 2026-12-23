@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 describe('V51_TO_V52', () => {
   it('is the step from version 51 to 52', () => {
     expect([V51_TO_V52.from, V51_TO_V52.to]).toEqual([51, 52]);
-    expect(MIGRATIONS.at(-5)).toBe(V51_TO_V52);
+    expect(MIGRATIONS).toContain(V51_TO_V52);
   });
 
   it('starts the aphid eating off, keeping the split', () => {

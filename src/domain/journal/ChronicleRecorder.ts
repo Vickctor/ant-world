@@ -45,6 +45,18 @@ export class ChronicleRecorder implements EventTap, EventSink {
     else if (!event.moved) this.#scribe.write(state, 'winterBegan');
   }
 
+  /** A weather worth a line began, or a cloudburst passed (M5-03a). */
+  #sky(state: SimState, event: DomainEventOf<'WeatherChanged' | 'CloudburstOver'>): void {
+    if (event.type === 'CloudburstOver') {
+      const param = event.flooded ? 'flooded' : 'dry';
+      this.#scribe.write(state, 'cloudburst', { param, count: event.ants });
+      return;
+    }
+    for (const kind of TOLD_WEATHER) {
+      if (event.kind === kind) this.#scribe.writeOnce(state, kind);
+    }
+  }
+
   #note(state: SimState, event: DomainEvent): void {
     const watch = state.chronicle.watch;
     switch (event.type) {
@@ -59,8 +71,8 @@ export class ChronicleRecorder implements EventTap, EventSink {
         if (event.familiar) this.#farewell(state, event.antId, event.cause, event.favourite);
         return;
       case 'WeatherChanged':
-        for (const kind of TOLD_WEATHER)
-          if (event.kind === kind) this.#scribe.writeOnce(state, kind);
+      case 'CloudburstOver':
+        this.#sky(state, event);
         return;
       case 'FoodEaten':
         if (event.kind !== 'water') watch.foods++;

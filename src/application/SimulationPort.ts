@@ -156,7 +156,7 @@ export interface LossesInfo {
 }
 
 export type { BroodChamberInfo, BroodCohortInfo, BroodInfo } from './broodInfo';
-export type { DayInfo, DewForecast, WeatherInfo } from './weatherInfo';
+export type { DayInfo, DewForecast, StormInfo, WeatherInfo } from './weatherInfo';
 export type { MoistureInfo };
 
 /** The colony's waste (M1-10, mg): in the nest, and on the midden. */

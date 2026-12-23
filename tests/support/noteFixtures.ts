@@ -36,6 +36,7 @@ export function noteState(
         since: 0,
         history: [options.kind ?? 'clear'],
         forced: options.coming ?? null,
+        storm: null,
       },
       WEATHER_BALANCE.historySlots,
     ),

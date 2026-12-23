@@ -11,6 +11,7 @@ import { parsePrey } from '../prey/parseSavedPrey';
 import { parseProgress } from '../progress/parseSavedProgress';
 import { AIR, type SoilMaterialTable } from '../soil/SoilMaterial';
 import { parseHurt, parseSquads } from '../squad/parseSavedSquads';
+import { parseTurns } from '../story/parseSavedStory';
 import { isGamePhase } from '../time/GamePhase';
 import { CALENDAR_MODES, type CalendarSetup } from '../time/SeasonClock';
 import { isValidBioScaleOverride, isValidWorldScaleOverride } from '../time/TimeController';
@@ -76,6 +77,7 @@ export function parseSaveGame(raw: unknown, materials: SoilMaterialTable): SaveG
       mound: parseRaise(world.mound ?? null),
       zones: parseZones(world.zones ?? null),
       weather: parseWeather(world.weather),
+      story: parseTurns(world.story ?? null),
       moisture: parseMoisture(world.moisture),
       day: parseDay(world.day),
       season: parseSeason(world.season),
