@@ -222,6 +222,8 @@ export type Command =
       readonly side: SteerStep;
       readonly run: boolean;
     }
+  /** The player's ant does what she can where she stands (M9-04): takes, milks, puts away. */
+  | { readonly type: 'AntAct' }
   /** The player asked for another mission in place `slot` (MS-22a): once a garden hour. */
   | { readonly type: 'SwapMission'; readonly slot: number }
   /** The player read the journal's missions (MS-22a): the done ones are not new any more. */

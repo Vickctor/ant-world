@@ -1,5 +1,6 @@
 import type { AntModeController } from '@application/controllers/AntModeController';
-import type { PlayerInfo, SteerStep } from '@application/playerInfo';
+import type { PlayerDeed, PlayerInfo, SteerStep } from '@application/playerInfo';
+import { ANT_CLIP_FEED, ANT_CLIP_TEND } from '@application/SnapshotBuffer';
 import { REGION_NEST } from '@domain/world/Region';
 import type { SceneView } from '@view3d/scene/ViewSwitcher';
 import type { AntEye } from './AntEye';
@@ -25,6 +26,13 @@ const KEYS: Readonly<Record<string, readonly [ahead: number, side: number]>> = {
   ArrowRight: [0, 1],
   KeyA: [0, -1],
   ArrowLeft: [0, -1],
+};
+/** How she looks at work, from behind. */
+const CLIPS: Partial<Record<PlayerDeed, number>> = {
+  bite: ANT_CLIP_FEED,
+  drink: ANT_CLIP_TEND,
+  milk: ANT_CLIP_TEND,
+  store: ANT_CLIP_FEED,
 };
 /** After the mouse's lock is gone, the page still has the focus this much later (ms): Escape. */
 const FOCUS_CHECK_MS = 60;
@@ -89,14 +97,16 @@ export class AntRide {
   }
 
   #go(info: PlayerInfo, dt: number): void {
-    const { controller, blend, entrance } = this.#sources;
+    const { controller, blend } = this.#sources;
     const { rig } = this.#eye;
     const inNest = info.region === REGION_NEST;
+    this.#eye.busy = CLIPS[info.doing] ?? null;
     const view = inNest ? 'slice' : 'garden';
     this.#eye.enter(view, this.#antId ?? -1);
+    if (!inNest) this.#eye.standOn(info.now[0] ?? 0, info.now[2] ?? 0);
     rig.follow(info.before, info.now, blend(), dt, !inNest);
-    controller.homeBearing = rig.bearingOf(...entrance[view]);
-    controller.homeMm = rig.distanceTo(...entrance[view]);
+    this.#point(info, view);
+    this.#eye.nose.update(dt, controller.sniffing, inNest, () => controller.smells());
     let ahead = 0;
     let side = 0;
     for (const code of this.#held) {
@@ -106,6 +116,17 @@ export class AntRide {
     }
     const step = (n: number) => Math.sign(n) as SteerStep;
     controller.steer(rig.angles.yaw, step(ahead), step(side), this.#run);
+  }
+
+  /** The HUD's arrow: to the entrance, or to the stores with a load for them. */
+  #point({ store }: PlayerInfo, view: SceneView): void {
+    const { controller, entrance } = this.#sources;
+    const { rig } = this.#eye;
+    const [x, y, z] = store ?? entrance[view];
+    const { origin } = rig;
+    const at = store ? ([x + origin.x, y + origin.y, z + origin.z] as const) : entrance[view];
+    controller.homeBearing = rig.bearingOf(...at);
+    controller.homeMm = rig.distanceTo(...at);
   }
 
   readonly #leave = (): void => this.#sources.controller.leave();
@@ -128,6 +149,8 @@ export class AntRide {
     this.#run = event.shiftKey;
     if (event.code === 'Escape') return;
     if (event.code in KEYS) this.#held.add(event.code);
+    if (event.code === 'KeyE' && !event.repeat) this.#sources.controller.act();
+    if (event.code === 'KeyQ') this.#sources.controller.sniffing = true;
     event.stopPropagation();
     event.preventDefault();
   };
@@ -135,11 +158,13 @@ export class AntRide {
   readonly #onUp = (event: KeyboardEvent): void => {
     this.#run = event.shiftKey;
     this.#held.delete(event.code);
+    if (event.code === 'KeyQ') this.#sources.controller.sniffing = false;
   };
 
   readonly #onBlur = (): void => {
     this.#held.clear();
     this.#run = false;
+    this.#sources.controller.sniffing = false;
     this.#sources.controller.waiting = true;
   };
 

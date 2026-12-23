@@ -61,6 +61,60 @@
   margin-top: auto;
 }
 
+.deed {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-4) var(--space-2);
+  background: rgb(30 20 12 / 0.42);
+  border-radius: var(--radius-card);
+}
+
+.track {
+  overflow: hidden;
+  height: 4px;
+  background: rgb(246 238 219 / 0.25);
+  border-radius: 999px;
+}
+
+.bar {
+  display: block;
+  height: 100%;
+  background: var(--gold);
+  scale: 0 1;
+  transform-origin: left;
+}
+
+/* The wisps' colours (SmellView). */
+.smell::before {
+  display: inline-block;
+  width: 0.6em;
+  height: 0.6em;
+  margin-right: var(--space-1);
+  background: var(--smell);
+  border-radius: 50%;
+  content: "";
+}
+
+.smell[data-smell="food"] {
+  --smell: #ffc56b;
+}
+
+.smell[data-smell="trail"] {
+  --smell: #8ff5d2;
+}
+
+.smell[data-smell="nest"] {
+  --smell: #8fbdff;
+}
+
+.smell[data-smell="queen"] {
+  --smell: #d9a6ff;
+}
+
+.smell[data-smell="danger"] {
+  --smell: #ff6b58;
+}
+
 .key {
   padding: 0 var(--space-1);
   font: inherit;

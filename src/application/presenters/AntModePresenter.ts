@@ -1,7 +1,7 @@
 import type { FoodKind } from '@domain/world/FoodItem';
 import { REGION_NEST } from '@domain/world/Region';
 import type { AntModeController } from '../controllers/AntModeController';
-import type { PlayerEnd } from '../playerInfo';
+import type { PlayerDeed, PlayerEnd, PlayerInfo } from '../playerInfo';
 import type { SimulationPort } from '../SimulationPort';
 import { Presenter } from './Presenter';
 
@@ -9,9 +9,15 @@ export interface AntModeViewModel {
   /** Whether the player is in an ant. */
   readonly active: boolean;
   readonly name: string;
-  /** She is in the nest: the way shown is the way out. */
-  readonly inside: boolean;
+  /** Where the arrow points: home, out of the nest, or to its stores. */
+  readonly goal: 'nest' | 'out' | 'store';
   readonly load: FoodKind | null;
+  /** What her key would do here (M9-04), and what she is doing. */
+  readonly offer: PlayerDeed;
+  readonly doing: PlayerDeed;
+  /** She drums the aphids for nothing yet. */
+  readonly dry: boolean;
+  readonly sniffing: boolean;
   /** The spider is about, or the alarm calls everyone home. */
   readonly danger: 'spider' | 'alarm' | null;
   /** The mouse is elsewhere: a click goes on. */
@@ -23,7 +29,8 @@ export interface AntModeViewModel {
 }
 
 const NOTHING: AntModeViewModel = {
-  ...{ active: false, name: '', inside: false, load: null, danger: null },
+  ...{ active: false, name: '', goal: 'nest', load: null, danger: null },
+  ...{ offer: 'none', doing: 'none', dry: false, sniffing: false },
   ...{ waiting: false, keys: false, ended: null },
 };
 
@@ -61,8 +68,10 @@ export class AntModePresenter extends Presenter<AntModeViewModel> {
     return {
       active: true,
       name: this.#name,
-      inside: player.region === REGION_NEST,
+      goal: goalOf(player),
       load: player.load,
+      ...{ offer: player.offer, doing: player.doing, dry: player.dry },
+      sniffing: this.#controller.sniffing,
       danger: this.#danger(),
       waiting: this.#controller.waiting,
       keys: now - this.#since < this.#toldMs,
@@ -85,4 +94,9 @@ export class AntModePresenter extends Presenter<AntModeViewModel> {
     if (alarm?.spider && !alarm.spider.fleeing) return 'spider';
     return alarm?.leftMs == null ? null : 'alarm';
   }
+}
+
+function goalOf({ region, store }: PlayerInfo): AntModeViewModel['goal'] {
+  if (region !== REGION_NEST) return 'nest';
+  return store ? 'store' : 'out';
 }

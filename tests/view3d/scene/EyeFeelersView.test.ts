@@ -18,7 +18,7 @@ describe('EyeFeelersView', () => {
     camera.updateMatrixWorld();
     for (const walking of [false, true]) {
       for (let k = 0; k < 200; k++) {
-        view.update(camera, STILL, walking, 0.05);
+        view.update(camera, STILL, walking, false, 0.05);
         view.object.updateMatrixWorld(true);
         for (const part of view.object.children) {
           expect(rootOnScreen(part, camera).y).toBeLessThan(-1);
@@ -33,7 +33,7 @@ describe('EyeFeelersView', () => {
     const camera = new PerspectiveCamera(70, 16 / 9, 0.15, 1_000);
     camera.updateMatrixWorld();
     for (let k = 0; k < 400; k++) {
-      view.update(camera, STILL, true, 0.05);
+      view.update(camera, STILL, true, false, 0.05);
       view.object.updateMatrixWorld(true);
       // The antennae: a root, in it the scape and the elbow with the outer part.
       for (const antenna of view.object.children.slice(0, 2)) {

@@ -20,6 +20,7 @@ import type { BarnBuilding } from './BarnBuilding';
 import type { BrainContext } from './BrainContext';
 import type { BrainKit } from './BrainKit';
 import type { Errand } from './Errand';
+import { aphidNews } from './news';
 
 /** An aphid in its mandibles: one carried home as protein looks like one carried to a plant. */
 const CARRY_APHID = carryCode('aphid');
@@ -107,13 +108,7 @@ export class Tending implements Errand {
     const place = kit.places.plants[plant];
     const avoided = place !== undefined && ctx.marks?.covers('avoid', place.x, place.z) === true;
     let job = herd ? kit.jobs.find('tendAphids', plant) : null;
-    let finder = false;
-    if (herd && !job && herd.known === false) {
-      herd.discover();
-      ctx.aphids?.touch();
-      ctx.events.emit({ type: 'AphidsFound', plant });
-      finder = true;
-    }
+    const finder = herd && ctx.aphids && !job ? aphidNews(herd, ctx.aphids, ctx.events) : false;
     if (herd?.known && !job && !avoided) {
       job = kit.jobs.post('tendAphids', plant, this.#planner.tendSlotsFor(herd));
     }

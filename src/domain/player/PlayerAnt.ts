@@ -7,6 +7,9 @@ export type PlayerEnd = 'left' | 'died' | 'hurt' | 'away';
 /** Which way the player walks her: ahead or back, right or left. */
 export type SteerStep = -1 | 0 | 1;
 
+/** What she can do or does where she stands (M9-04). */
+export type PlayerDeed = 'none' | 'bite' | 'drink' | 'milk' | 'store';
+
 /** Floats of a frame: position (mm), up, and north, the direction `yaw` turns from. */
 export const PLAYER_FRAME_FLOATS = 9;
 const UP = 3;
@@ -33,6 +36,16 @@ export class PlayerAnt {
   walking = false;
   /** Her pace now (mm/s). */
   mmPerS = 0;
+  /** What the player's key would have her do here; what she is doing. */
+  offer: PlayerDeed = 'none';
+  #doing: PlayerDeed = 'none';
+  /** The aphids by her have no honeydew now: she drums them for some. */
+  dry = false;
+  /** The key was pressed since her last look round. */
+  asked = false;
+  /** How long her work takes in all, and still (ms). */
+  deedMs = 0;
+  leftMs = 0;
   /** Counts her steps, and the times she was put somewhere at once. */
   steps = 0;
   readonly before = new Float32Array(PLAYER_FRAME_FLOATS);
@@ -49,6 +62,22 @@ export class PlayerAnt {
     return this.#end;
   }
 
+  get doing(): PlayerDeed {
+    return this.#doing;
+  }
+
+  /** She sets to work for `ms`. */
+  start(deed: PlayerDeed, ms: number): void {
+    this.#doing = deed;
+    this.deedMs = ms;
+    this.leftMs = ms;
+  }
+
+  /** Her work is done, or given up. */
+  drop(): void {
+    this.start('none', 0);
+  }
+
   take(id: number): void {
     this.#id = id;
     this.#end = null;
@@ -57,6 +86,9 @@ export class PlayerAnt {
     this.yaw = 0;
     this.mmPerS = 0;
     this.walking = false;
+    this.offer = 'none';
+    this.asked = false;
+    this.drop();
     this.stop();
   }
 

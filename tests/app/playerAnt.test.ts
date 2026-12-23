@@ -1,4 +1,5 @@
 import { GameContainer } from '@app/GameContainer';
+import type { SaveSource } from '@application/SaveService';
 import { FOREST } from '@content/blueprints/forest';
 import { NEST_SLICE } from '@content/blueprints/nestSlice';
 import { SoilSurface } from '@domain/player/SoilSurface';
@@ -165,5 +166,102 @@ describe("the player's ant in the nest (M9-03)", () => {
       seen.add(uy > 0.7 ? 'floor' : uy < -0.7 ? 'ceiling' : 'wall');
     }
     expect([...seen].sort()).toEqual(['ceiling', 'floor', 'wall']);
+  });
+});
+
+describe("the player's ant at work (M9-04)", () => {
+  const still = { type: 'SteerAnt', yaw: 0, ahead: 0, side: 0, run: false } as const;
+
+  it('bites off food at her feet and puts it in the store; the colony hears of it', () => {
+    const { game, agents, moves, slot, id, put, run } = garden();
+    const { labor } = game.work;
+    game.port.send({ type: 'DebugDropFood', kind: 'seeds' });
+    run(0.2);
+    const item = (game.port as unknown as SaveSource).save(0).world.food?.items.at(-1);
+    if (!item) throw new Error('No food');
+    put(item.x + 5, item.z);
+    game.port.send({ type: 'TakeAnt', antId: id });
+    run(0.4);
+    const info = () => game.port.query({ type: 'Player' });
+    expect(['bite', 'drink']).toContain(info()?.offer);
+    expect(game.port.query({ type: 'Smells' }).some(({ kind }) => kind === 'food')).toBe(true);
+    game.port.send({ type: 'AntAct' });
+    run(1);
+    expect(info()?.doing).toBe(info()?.offer);
+    // Walking off, she leaves it.
+    game.port.send({ ...still, side: 1 });
+    run(0.3);
+    game.port.send(still);
+    run(0.3);
+    expect(info()?.doing).toBe('none');
+    game.port.send({ type: 'AntAct' });
+    run(7);
+    const carried = agents.carriedMg(slot);
+    expect(carried).toBeGreaterThan(0);
+    expect(info()?.offer).toBe('none');
+
+    const store = game.world.zones.find(({ purpose }) => purpose === 'store');
+    if (!store) throw new Error('No store');
+    const { voxelMm } = NEST_SLICE;
+    const [x, y] = [store.x * voxelMm, (store.y - store.radiusY) * voxelMm];
+    const cell = game.work.walk.cellBy(REGION_NEST, Float32Array.of(x, y, 6, 0, 1, 0));
+    game.port.send({ type: 'ReleaseAnt' });
+    run(0.1);
+    moves.place(slot, REGION_NEST, cell, 0);
+    game.port.send({ type: 'TakeAnt', antId: id });
+    run(0.4);
+    expect(info()?.offer).toBe('store');
+    expect(info()?.store).not.toBeNull();
+    const before = game.work.tally.sugarMg + game.work.tally.proteinMg;
+    game.port.send({ type: 'AntAct' });
+    run(2.5);
+    expect(agents.carriedMg(slot)).toBe(0);
+    expect(game.work.tally.sugarMg + game.work.tally.proteinMg).toBeGreaterThan(before);
+    expect(labor.jobs.jobs.length).toBeGreaterThan(0);
+  });
+
+  it('drums the aphids until her crop is full', () => {
+    const { game, agents, moves, slot, id, run } = garden();
+    const herd = (game.port as unknown as SaveSource).save(0).world.aphids?.[0];
+    const nav = game.work.plants[herd?.plant ?? 0];
+    if (!herd || !nav) throw new Error('No aphids');
+    // The honeydew comes by the garden's minutes.
+    run(65);
+    moves.place(slot, REGION_PLANT + herd.plant, nav.aphidCells[0] ?? 0, 0);
+    game.port.send({ type: 'TakeAnt', antId: id });
+    run(0.4);
+    expect(game.port.query({ type: 'Player' })?.offer).toBe('milk');
+    game.port.send({ type: 'AntAct' });
+    run(5);
+    expect(agents.carriedMg(slot)).toBeGreaterThan(0);
+    expect(game.port.query({ type: 'Player' })?.load).toBe('honeydew');
+  });
+
+  it('walks out of the middle forest into the big one and back', () => {
+    const { game, moves, player, slot, id, put, run, at, yawTo } = garden();
+    const z = 80;
+    put(985, z);
+    game.port.send({ type: 'TakeAnt', antId: id });
+    run(0.2);
+    const heights: number[] = [];
+    const steer = (x: number) =>
+      game.port.send({ type: 'SteerAnt', yaw: yawTo(x, z), ahead: 1, side: 0, run: true });
+    for (let k = 0; k < 60 && at()[0] < 1_040; k++) {
+      steer(1_200);
+      run(0.1);
+      heights.push(at()[1]);
+    }
+    expect(at()[0]).toBeGreaterThan(1_010);
+    expect(moves.region[slot]).toBe(game.work.far?.region);
+    // No step in the ground where the two forests meet.
+    for (let k = 1; k < heights.length; k++) {
+      expect(Math.abs((heights[k] ?? 0) - (heights[k - 1] ?? 0))).toBeLessThan(3);
+    }
+    for (let k = 0; k < 60 && at()[0] > 980; k++) {
+      steer(800);
+      run(0.1);
+    }
+    expect(moves.region[slot]).toBe(REGION_SURFACE);
+    expect(player.id).toBe(id);
   });
 });

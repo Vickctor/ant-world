@@ -11,7 +11,7 @@ import type { Command } from '@domain/sim/Command';
 import type { SaveGame } from '@domain/sim/SaveGame';
 import type { Simulation } from '@domain/sim/Simulation';
 import { gardenGuest } from './alarmInfo';
-import { type PlayerAnswer, playerAnswer } from './playerInfo';
+import type { PlayerAnswers } from './playerInfo';
 import { BroodAnswers, type BroodParts } from './queries/BroodAnswers';
 import type { ChamberAnswers } from './queries/ChamberAnswers';
 import { ChronicleAnswers } from './queries/chronicleAnswers';
@@ -43,6 +43,9 @@ import type { Query, QueryResult, QueryResults, SimulationPort } from './Simulat
 import type { SnapshotBuffer } from './SnapshotBuffer';
 import { type SquadAnswers, squadAnswers } from './squadsInfo';
 
+/** What the player told the ants, and what comes of it. */
+type Order = 'Directives' | 'Marks' | 'Squads' | 'Trails' | 'Player' | 'Smells';
+
 /** What the port answers from besides the simulation; the measurement scene has fewer. */
 export interface LocalPortParts {
   readonly snapshots?: SnapshotBuffer | null;
@@ -70,6 +73,8 @@ export interface LocalPortParts {
   readonly upgrades?: UpgradeAnswers | null;
   /** The player's marked digging (M3-01). */
   readonly digging?: DiggingAnswers | null;
+  /** The player in an ant (M9-02). */
+  readonly player?: PlayerAnswers;
   /** The nest's chambers and their room (M3-02c). */
   readonly chambers?: ChamberAnswers | null;
   /** The mound's raised ground (M3-01b). */
@@ -95,7 +100,7 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
   readonly #favourites = new FavouriteAnswers(JOURNAL_BALANCE.favourites);
   readonly #upgrades: UpgradeAnswers | null;
   readonly #squads: SquadAnswers | null;
-  readonly #player: PlayerAnswer | null;
+  readonly #player: PlayerAnswers | undefined;
   readonly #losses: LossesParts | null;
   readonly #moisture: MoistureAnswers;
   readonly #sight = new SightAnswers();
@@ -121,7 +126,7 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
     this.#brood = new BroodAnswers(parts.brood ?? null);
     this.#losses = parts.losses ?? null;
     this.#upgrades = parts.upgrades ?? null;
-    this.#player = playerAnswer(parts.labor);
+    this.#player = parts.player;
     this.#squads = squadAnswers(simulation, parts.labor);
     this.#digging = parts.digging ?? null;
     this.#mound = parts.mound ?? null;
@@ -203,10 +208,10 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
         return this.#labor ? laborInfo(this.#labor, sim.food) : null;
       case 'Directives':
       case 'Marks':
-        return this.#told(query.type);
       case 'Squads':
       case 'Trails':
       case 'Player':
+      case 'Smells':
         return this.#ordersInfo(query.type);
       case 'Prey':
       case 'Alarm':
@@ -235,20 +240,27 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
     }
   }
 
-  /** The work split and the marks (M1-08). */
-  #told(type: 'Directives' | 'Marks'): QueryResults['Directives' | 'Marks'] {
-    return type === 'Marks' ? this.#directives.marks() : this.#directives.directives();
-  }
-
   #weatherInfo(): QueryResults['Weather'] {
     const { weather, clock, day } = this.#simulation;
     return weather && this.#weather ? this.#weather.info(weather, clock.worldMs, day) : null;
   }
 
-  /** What the free ants are sent to do: the squads (MS-05b), the trails (MS-06), the player's (M9-02). */
-  #ordersInfo(type: 'Squads' | 'Trails' | 'Player'): QueryResults['Squads' | 'Trails' | 'Player'] {
-    if (type === 'Player') return this.#player?.info() ?? null;
-    return type === 'Squads' ? (this.#squads?.info() ?? null) : trailsInfo(this.#simulation);
+  /** The work split and the marks (M1-08), the squads (MS-05b), the trails (MS-06), the player's ant (M9-02). */
+  #ordersInfo(type: Order): QueryResults[Order] {
+    switch (type) {
+      case 'Directives':
+        return this.#directives.directives();
+      case 'Marks':
+        return this.#directives.marks();
+      case 'Squads':
+        return this.#squads?.info() ?? null;
+      case 'Trails':
+        return trailsInfo(this.#simulation);
+      case 'Player':
+        return this.#player?.info() ?? null;
+      case 'Smells':
+        return this.#player?.smells() ?? [];
+    }
   }
 
   /** The upgrade tree (M5-04): what its gates read now, and the points to spend. */

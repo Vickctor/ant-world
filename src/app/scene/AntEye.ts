@@ -8,7 +8,9 @@ import { AntEyeRig } from '@view3d/scene/AntEyeRig';
 import type { SceneRoot } from '@view3d/scene/SceneRoot';
 import type { SceneView, ViewSwitcher } from '@view3d/scene/ViewSwitcher';
 import { AntEyeBody } from './AntEyeBody';
+import { AntNose } from './AntNose';
 import { type AntEyeSpot, antEyePlace } from './antEyeSpots';
+import { drawnFloorAt } from './forest/farForestMesh';
 import type { CrowdMaker } from './regionCrowds';
 import type { SliceLayer } from './SliceLayer';
 
@@ -41,7 +43,10 @@ export interface AntEyeParts {
  */
 export class AntEye {
   readonly rig: AntEyeRig;
+  readonly nose: AntNose;
   readonly #parts: AntEyeParts;
+  /** The ground's height as it is drawn, in both forests. */
+  readonly #drawn: (x: number, z: number) => number;
   /** The ant one is; made when the eye first opens. */
   #body: AntEyeBody | null = null;
   #open = false;
@@ -58,15 +63,24 @@ export class AntEye {
     this.#parts = parts;
     const { ground, nest, slice } = parts;
     const soil = new SoilSurface(nest);
+    const { outer } = ground;
+    this.#drawn = (x, z) =>
+      outer?.isOuter(x, z) ? drawnFloorAt(outer, x, z) : ground.heightAt(x, z);
     const { x: ox, y: oy, z: oz } = slice.object.position;
-    this.rig = new AntEyeRig(
-      (x, z) => ground.heightAt(x, z),
-      (x, y, z) => soil.density(x - ox, y - oy, z - oz) > 0.5,
-    );
+    this.rig = new AntEyeRig(this.#drawn, (x, y, z) => soil.density(x - ox, y - oy, z - oz) > 0.5);
+    this.nose = new AntNose(parts.root, {
+      heightAt: (x, z) => ground.heightAt(x, z),
+      origin: this.rig.origin,
+    });
   }
 
   get open(): boolean {
     return this.#open;
+  }
+
+  /** On the ground at (x, z) she stands on what is drawn there, not on the model's ground. */
+  standOn(x: number, z: number): void {
+    this.rig.origin.y = this.#drawn(x, z) - this.#parts.ground.heightAt(x, z);
   }
 
   /** The debug panel's places. */
@@ -95,6 +109,11 @@ export class AntEye {
     window.addEventListener('wheel', this.#onWheel, { capture: true, passive: false });
     document.documentElement.dataset.antEye = 'open';
     this.takeMouse();
+  }
+
+  /** She bends to her work (M9-04), or drums the aphids. */
+  set busy(clip: number | null) {
+    if (this.#body) this.#body.busy = clip;
   }
 
   /** Whether she has the mouse, or never could: then a right drag turns her head. */
@@ -126,12 +145,14 @@ export class AntEye {
   dispose(): void {
     this.close();
     this.#body?.dispose();
+    this.nose.dispose();
   }
 
   readonly close = (): void => {
     if (!this.#open) return;
     this.#open = false;
     this.#parts.slice.closeFront(false);
+    this.nose.close();
     if (this.#body) this.#body.object.visible = false;
     const { root, crowds } = this.#parts;
     for (const crowd of crowds) crowd.hidden = -1;

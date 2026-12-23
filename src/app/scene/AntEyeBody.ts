@@ -43,6 +43,8 @@ export class AntEyeBody {
   calm = false;
   /** The camera is not in her yet: she is seen from outside. */
   arriving = false;
+  /** The clip of her work, or null: she does none. */
+  busy: number | null = null;
   #stillS = STILL_S;
   #steps = 0;
   #stride = 0;
@@ -72,7 +74,7 @@ export class AntEyeBody {
     this.#feelers.object.visible = inside;
     if (inside) {
       if (!this.calm) this.#bob(camera, moved < JUMP_MM ? moved : 0, walking, dt);
-      this.#feelers.update(camera, rig.angles, walking, dt);
+      this.#feelers.update(camera, rig.angles, walking, this.busy !== null, dt);
     } else this.#stand(body, colony, walking, dt, camera, heightPx);
   }
 
@@ -103,7 +105,7 @@ export class AntEyeBody {
     pose.turn.toArray(current.antPose, 3);
     const loaded = this.#dress(current, colony);
     const walk = loaded ? ANT_CLIP_CARRY_WALK : ANT_CLIP_WALK;
-    current.antVisual[2] = walking ? walk : ANT_CLIP_IDLE;
+    current.antVisual[2] = walking ? walk : (this.busy ?? ANT_CLIP_IDLE);
     this.#crowd.update(current, current, 1, dt, camera, heightPx);
   }
 

@@ -48,6 +48,27 @@ export function buildFarGround(
   return { positions, normals, colors, indices: groundIndices(cells, forest.innerHalfMm, half) };
 }
 
+/**
+ * The floor's height at (x, z) as it is drawn, flat between its coarse vertices: up to 3 mm off
+ * the model's, which an ant's eye would see (M9-04).
+ */
+export function drawnFloorAt(forest: BigForest, x: number, z: number): number {
+  const i = Math.floor(x / GROUND_CELL_MM);
+  const j = Math.floor(z / GROUND_CELL_MM);
+  const u = x / GROUND_CELL_MM - i;
+  const v = z / GROUND_CELL_MM - j;
+  const at = (di: number, dj: number) =>
+    forest.heightAt((i + di) * GROUND_CELL_MM, (j + dj) * GROUND_CELL_MM);
+  const near = at(0, 0);
+  const across = at(1, 1);
+  if (u > v) {
+    const side = at(1, 0);
+    return near + (side - near) * u + (across - side) * v;
+  }
+  const side = at(0, 1);
+  return near + (side - near) * v + (across - side) * u;
+}
+
 /** Two upward-facing triangles per cell outside the fine forest. */
 function groundIndices(cells: number, innerHalfMm: number, half: number): Uint32Array {
   const side = cells + 1;

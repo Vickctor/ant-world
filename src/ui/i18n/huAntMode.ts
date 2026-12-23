@@ -5,6 +5,27 @@ export const HU_ANT_MODE = {
   label: 'Hangyaszemmel',
   nest: 'A fészek {cm} cm-re',
   out: 'A kijárat {cm} cm-re',
+  store: 'A raktár {cm} cm-re',
+  offer: {
+    bite: 'harapsz belőle egy falatot',
+    drink: 'teleiszod a begyed',
+    milk: 'megfejed a levéltetveket',
+    store: 'leteszed a raktárba',
+  },
+  doing: {
+    bite: 'Falatot vágsz le…',
+    drink: 'Iszol…',
+    milk: 'Fejed a levéltetveket…',
+    store: 'Átadod a terhed…',
+  },
+  dry: 'Még nincs mézharmat, dobolj tovább…',
+  smells: {
+    food: 'élelem',
+    trail: 'szagnyom',
+    nest: 'fészek',
+    queen: 'királynő',
+    danger: 'veszély',
+  },
   danger: {
     spider: 'Pók jár az erdőben!',
     alarm: 'Riadó: mindenki haza!',
@@ -15,6 +36,7 @@ export const HU_ANT_MODE = {
     look: 'egér: nézés',
     run: 'futás',
     behind: 'görgő: hátulnézet',
+    smell: 'szaglás',
     leave: 'kiszállás',
   },
   ended: {
