@@ -2,7 +2,14 @@ import { WildsPresenter } from '@application/presenters/WildsPresenter';
 import type { Query, SimulationPort } from '@application/SimulationPort';
 import { describe, expect, it } from 'vitest';
 
-const LOG = { id: 'rottenLog', found: false, trail: false, open: false, lostToday: 0 };
+const LOG = {
+  id: 'rottenLog',
+  found: false,
+  trail: false,
+  open: false,
+  lostToday: 0,
+  danger: true,
+};
 
 function setup() {
   const world = { wallMs: 0, place: LOG, building: null as string | null };
@@ -34,12 +41,15 @@ describe('WildsPresenter', () => {
     expect(stage()).toBe('unknown');
     world.place = { ...LOG, found: true };
     expect(stage()).toBe('found');
+    // Nobody gathers there yet: nothing to warn of.
+    expect(see().places[0]?.danger).toBe(false);
     world.place = { ...LOG, found: true, trail: true };
     expect(stage()).toBe('ready');
     world.building = 'logPassage';
     expect(see().places[0]).toMatchObject({ stage: 'building', percent: 42 });
     world.place = { ...LOG, found: true, open: true };
     expect(stage()).toBe('open');
+    expect(see().places[0]?.danger).toBe(true);
   });
 
   it('tells the news for a while, and stops listening when it is put away', () => {

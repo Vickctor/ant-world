@@ -7,7 +7,7 @@ import type { SimState } from '@domain/sim/SimState';
 import type { Season } from '@domain/time/Season';
 import { WILD_SITES } from '@domain/wilds/passages';
 import { WildSystem } from '@domain/wilds/WildSystem';
-import { WILD_UPGRADES, Wilds } from '@domain/wilds/Wilds';
+import { WILD_UPGRADES, type WildId, type WildSite, Wilds } from '@domain/wilds/Wilds';
 import type { FoodItem } from '@domain/world/FoodItem';
 import { MarkRegistry } from '@domain/world/MarkRegistry';
 import { SurfaceFood } from '@domain/world/SurfaceFood';
@@ -16,11 +16,22 @@ import { testColony } from '../../support/colonyFixtures';
 import { createState, RecordingSink } from '../../support/testSimulation';
 
 const DAY0 = 20_000;
-const LOG = WILD_SITES.find(({ id }) => id === 'rottenLog');
-if (!LOG) throw new Error('no log');
+function siteOf(id: WildId): WildSite {
+  const site = WILD_SITES.find((place) => place.id === id);
+  if (!site) throw new Error(`no ${id}`);
+  return site;
+}
+const LOG = siteOf('rottenLog');
 
-function setup(options: { season?: Season; mode?: DifficultyId } = {}) {
-  const { season = 'summer', mode = 'normal' } = options;
+interface Options {
+  readonly season?: Season;
+  readonly mode?: DifficultyId;
+  readonly at?: WildId;
+  readonly airC?: number;
+}
+
+function setup(options: Options = {}) {
+  const { season = 'summer', mode = 'normal', at = 'rottenLog', airC = 20 } = options;
   const difficulty = new DifficultyPolicy(DIFFICULTIES[mode]);
   const colony = testColony(1, 1, 100);
   const walker = colony.population.agents.find(({ caste }) => caste === 'worker');
@@ -55,12 +66,12 @@ function setup(options: { season?: Season; mode?: DifficultyId } = {}) {
     ...{ ...createState(5), wilds, food, marks, colony, labor, squads, sight },
   } as unknown as SimState;
   const system = new WildSystem({
-    ...{ seed: 5, sites: [LOG as NonNullable<typeof LOG>], difficulty, balance: WILD_BALANCE },
+    ...{ seed: 5, sites: [siteOf(at)], difficulty, balance: WILD_BALANCE },
     days: {
       dayOf: (ms) => Math.floor(ms / MS_PER_DAY),
       minuteOfDay: (ms) => (ms % MS_PER_DAY) / MS_PER_MINUTE,
     },
-    seasons: { seasonAt: () => season },
+    climate: { seasonAt: () => season, airAt: () => airC },
     spawner: {
       isFree: () => true,
       leave: (kind, id, at, now) =>
@@ -83,7 +94,7 @@ function setup(options: { season?: Season; mode?: DifficultyId } = {}) {
   };
   const open = () => {
     explored.yes = true;
-    colony.projects.start(WILD_UPGRADES.rottenLog);
+    colony.projects.start(WILD_UPGRADES[at]);
     colony.projects.advance(1);
     run(0.1);
   };
@@ -156,6 +167,20 @@ describe('WildSystem', () => {
     expect(struck({}, 0, 3)).toBeGreaterThan(0);
     expect(struck({}, LOG.radiusMm + 5, 0)).toBe(0);
     expect(struck({ season: 'winter' }, 0, 0)).toBe(0);
+  });
+
+  it('burns gatherers on the slope at a warm midday, guarded or not', () => {
+    const slope = siteOf('sandSlope');
+    const { food, spot, list, open, run, told } = setup({ at: 'sandSlope', airC: 26 });
+    open();
+    expect(food.items[0]?.kind).toBe('nectar');
+    Object.assign(spot, { x: slope.x, z: slope.z });
+    const order = { x: slope.x, z: slope.z, prey: null, item: null };
+    list.push({ order, size: 9, ants: Array.from({ length: 9 }) });
+    run(10.9 * 60);
+    expect(told('WildStruck')).toHaveLength(0);
+    run(30);
+    expect(told('WildStruck').length).toBeGreaterThan(0);
   });
 
   it('only frightens where nobody dies', () => {

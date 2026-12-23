@@ -89,9 +89,21 @@ export const HU_CHRONICLE = {
         'Egy pók hálót szőtt a hangyák útjára: {count} hangyát ijesztett haza, mielőtt továbbállt.',
       torn: 'A hangyáid lebontották az útjukra szőtt pókhálót.',
     },
-    wildFound: { rottenLog: 'A felderítők megtalálták egy korhadó rönk átjáróját.' },
-    wildOpened: { rottenLog: 'Megnyílt az út a korhadó rönkhöz.' },
-    wildLoss: { rottenLog: 'A korhadó rönkben egy százlábú kapott el hangyát.' },
+    wildFound: {
+      rottenLog: 'A felderítők megtalálták egy korhadó rönk átjáróját.',
+      sandSlope: 'A felderítők egy napos, homokos lejtőre bukkantak.',
+      mossHollow: 'A felderítők egy mohás mélyedésre bukkantak.',
+    },
+    wildOpened: {
+      rottenLog: 'Megnyílt az út a korhadó rönkhöz.',
+      sandSlope: 'Megnyílt az út a napos lejtőre.',
+      mossHollow: 'Megnyílt az út a mohás mélyedésbe.',
+    },
+    wildLoss: {
+      rottenLog: 'A korhadó rönkben egy százlábú kapott el hangyát.',
+      sandSlope: 'A napos lejtőn a déli hőség végzett egy hangyával.',
+      mossHollow: 'A mohás mélyedésben az összegyűlt esővíz elsodort egy hangyát.',
+    },
     cloudburst: {
       dry: 'Felhőszakadás vonult át az erdőn, de a lezárt fészek szárazon maradt.',
       wet: 'Felhőszakadás öntötte el a fészek tetejét, de minden hangya megmenekült.',

@@ -72,6 +72,31 @@ describe('the rotting log', () => {
   );
 
   it(
+    'lets the player open only one of the areas at a time',
+    () => {
+      const { game, frames, points } = ledTo();
+      const { entrance } = game.world.ground.blueprint;
+      const slope = game.port.query({ type: 'Wilds' }).find(({ id }) => id === 'sandSlope');
+      const { x, z } = slope?.passage ?? { x: 0, z: 0 };
+      const other = Array.from({ length: 13 }, (_, k) => k / 12).flatMap((t) => [
+        entrance.x + (x - entrance.x) * t,
+        entrance.z + (z - entrance.z) * t,
+      ]);
+      game.port.send({ type: 'DebugAddPoints', points: 5 });
+      game.port.send({ type: 'DrawTrail', points });
+      game.port.send({ type: 'DrawTrail', points: other });
+      const led = () => game.port.query({ type: 'Wilds' }).filter(({ trail }) => trail).length;
+      for (let k = 0; k < 12_000 && led() < 2; k++) frames.frame(100);
+      expect(led()).toBe(2);
+      game.port.send({ type: 'StartProject', upgrade: 'slopePassage' });
+      game.port.send({ type: 'StartProject', upgrade: 'logPassage' });
+      for (let k = 0; k < 10; k++) frames.frame(100);
+      expect(buildingOf(game)).toBe('slopePassage');
+    },
+    SLOW_MS,
+  );
+
+  it(
     'opened, its grubs are carried home, and it is saved as it is',
     () => {
       const { game, clock } = ledTo();

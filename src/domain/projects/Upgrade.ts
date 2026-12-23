@@ -76,6 +76,8 @@ export const UPGRADE_IDS = [
   'carryWounded',
   'soldierMight',
   'logPassage',
+  'slopePassage',
+  'hollowPassage',
 ] as const;
 export type UpgradeId = (typeof UPGRADE_IDS)[number];
 

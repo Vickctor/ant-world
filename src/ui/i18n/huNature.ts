@@ -244,6 +244,8 @@ export const HU_NATURE = {
       chitin: 'Csillogó kitin',
       bigCaterpillar: 'Hatalmas hernyó',
       woodGrubs: 'Szúlárvák',
+      nectar: 'Bükkönynektár',
+      earthworm: 'Földigiliszta',
     },
     about: {
       honeydew: 'A levéltetvek édes ürüléke. A hangyák a begyükbe isszák, és otthon szétosztják.',
@@ -292,6 +294,10 @@ export const HU_NATURE = {
       preyElater: 'Ritka zsákmány. Kemény páncélját a hangyák az ízületeknél bontják meg.',
       chitin:
         'Egy ritka rovar kemény, fénylő páncéldarabja. A rovarok páncélját kitin és fehérjék építik fel. Csak osztag hozza el. Nem élelem: a kincskamrába kerül, és a legerősebb fejlesztésekhez kell.',
+      nectar:
+        'A bükköny nemcsak a virágában ad nektárt, hanem a levelek tövén is. Az édes cseppek hangyákat csalogatnak, amelyek közben a növény kártevőit is zavarják.',
+      earthworm:
+        'Eső után a földigiliszta a felszínre jön. Egy elpusztult giliszta rengeteg fehérje: a hangyák darabonként hordják haza.',
       woodGrubs:
         'Kis bogárlárvák a korhadó rönkből. A fát rágják, puha testük csupa fehérje és zsír. A hangyák darabonként viszik haza a fiókáknak.',
       bigCaterpillar:
@@ -328,6 +334,8 @@ export const HU_NATURE = {
       preyElater: 'Ritka zsákmány! Darabonként hazaviszik.',
       chitin: 'Csillogó páncéldarab. Küldj érte osztagot, és a kincskamrába viszik!',
       woodGrubs: 'Kövér kis lárvák a rönkből. A kicsik nagyon szeretik!',
+      nectar: 'Édes csepp a bükköny levelén. A hangyák ezért látogatják!',
+      earthworm: 'Egy hosszú giliszta! Sok hangya kell hozzá.',
       bigCaterpillar: 'Egy óriási hernyó! A hangyák darabonként hazaviszik a kicsiknek.',
     },
     protein: 'Fehérje',

@@ -31,6 +31,8 @@ export const FOOD_KINDS = [
   'chitin',
   'bigCaterpillar',
   'woodGrubs',
+  'nectar',
+  'earthworm',
 ] as const;
 /**
  * What lies in the garden (docs/PLAN.md "Élelem és források"); `water` is a rain drop (M1-09),

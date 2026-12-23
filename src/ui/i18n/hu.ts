@@ -619,6 +619,8 @@ export const hu = {
       chitin: 'a csillogó kitinhez siet',
       bigCaterpillar: 'a hatalmas hernyóhoz siet',
       woodGrubs: 'a szúlárvákhoz siet',
+      nectar: 'a nektárhoz siet',
+      earthworm: 'a földigilisztához siet',
     },
     gathering: {
       any: 'élelmet gyűjt',
@@ -652,6 +654,8 @@ export const hu = {
       chitin: 'a csillogó kitint darabolja',
       bigCaterpillar: 'a hatalmas hernyót darabolja',
       woodGrubs: 'a szúlárvákat darabolja',
+      nectar: 'nektárt szív',
+      earthworm: 'a földigilisztát darabolja',
     },
     carrying: {
       any: 'élelmet visz haza',
@@ -685,6 +689,8 @@ export const hu = {
       chitin: 'csillogó kitint cipel haza',
       bigCaterpillar: 'hernyódarabot cipel haza',
       woodGrubs: 'szúlárvát cipel haza',
+      nectar: 'nektárt visz haza a begyében',
+      earthworm: 'gilisztadarabot cipel haza',
     },
     place: {
       garden: 'az erdőben',
@@ -1289,6 +1295,8 @@ export const hu = {
       chitin: 'csillogó kitin',
       bigCaterpillar: 'hatalmas hernyó',
       woodGrubs: 'szúlárvák',
+      nectar: 'nektár',
+      earthworm: 'földigiliszta',
     },
     save: 'Mentés',
     started: 'Indulás',

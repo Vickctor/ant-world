@@ -15,6 +15,8 @@ export interface WildRow {
   /** How far its opening is (percent). */
   readonly percent: number;
   readonly lostToday: number;
+  /** Open, and its peril is about now. */
+  readonly danger: boolean;
 }
 
 /** What happened there lately. */
@@ -64,7 +66,7 @@ export class WildsPresenter extends Presenter<WildsViewModel> {
     return { places: places.map((place) => this.#row(place)), news: this.#news?.news ?? null };
   }
 
-  #row({ id, found, trail, open, lostToday }: WildInfo): WildRow {
+  #row({ id, found, trail, open, lostToday, danger }: WildInfo): WildRow {
     const upgrades = this.#port.query({ type: 'Upgrades' });
     const opening = upgrades?.building === WILD_UPGRADES[id];
     const progress = upgrades?.items.find((item) => item.id === WILD_UPGRADES[id])?.progress ?? 0;
@@ -72,6 +74,6 @@ export class WildsPresenter extends Presenter<WildsViewModel> {
     if (open) stage = 'open';
     else if (opening) stage = 'building';
     else if (found) stage = trail ? 'ready' : 'found';
-    return { id, stage, percent: Math.floor(progress * 100), lostToday };
+    return { id, stage, percent: Math.floor(progress * 100), lostToday, danger: open && danger };
   }
 }

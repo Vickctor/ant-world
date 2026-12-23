@@ -1,12 +1,16 @@
 import type { Hashable, StateHasher } from '../core/StateHasher';
 import type { UpgradeId } from '../projects/Upgrade';
 
-/** The forest's special areas (M7-07, ADR-0131). New ones go last. */
-export const WILD_IDS = ['rottenLog'] as const;
+/** The forest's special areas (M7-07, M7-08, ADR-0131). New ones go last. */
+export const WILD_IDS = ['rottenLog', 'sandSlope', 'mossHollow'] as const;
 export type WildId = (typeof WILD_IDS)[number];
 
 /** The upgrade that opens each area's passage. */
-export const WILD_UPGRADES: Readonly<Record<WildId, UpgradeId>> = { rottenLog: 'logPassage' };
+export const WILD_UPGRADES: Readonly<Record<WildId, UpgradeId>> = {
+  rottenLog: 'logPassage',
+  sandSlope: 'slopePassage',
+  mossHollow: 'hollowPassage',
+};
 
 /** Where a special area lies (content/blueprints/wildPlaces.ts); the same in every game. */
 export interface WildSite {

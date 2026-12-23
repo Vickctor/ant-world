@@ -41,6 +41,8 @@ export const HU_TRAILS = {
     chitin: 'csillogó kitinhez',
     bigCaterpillar: 'hatalmas hernyóhoz',
     woodGrubs: 'szúlárvákhoz',
+    nectar: 'nektárhoz',
+    earthworm: 'földigilisztához',
     aphids: 'levéltetvekhez',
     place: 'egy helyre, ahol nem ismertek élelmet',
   },
