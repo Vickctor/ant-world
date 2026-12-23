@@ -32,6 +32,7 @@ import type { SavedDay } from '../time/DayCycle';
 import type { GamePhase } from '../time/GamePhase';
 import type { SavedSeason } from '../time/SeasonClock';
 import type { TrailData } from '../trail/Trail';
+import type { SavedWebWatch } from '../web/WebWatch';
 import type { SavedAphids } from '../world/AphidColony';
 import type { FoodItemData } from '../world/FoodItem';
 import type { SavedSight } from '../world/GardenSight';
@@ -46,7 +47,7 @@ import type { SystemTiming } from './SystemScheduler';
  * refused (ADR-0018). Raising it needs a migration and a golden save of the old version
  * (`tests/golden-saves`).
  */
-export const SAVE_SCHEMA_VERSION = 58;
+export const SAVE_SCHEMA_VERSION = 59;
 
 /**
  * The whole model as plain data: what `serialize` writes and `hydrate` reads. Typed arrays
@@ -182,6 +183,8 @@ export interface SavedWorld {
   readonly day: SavedDay | null;
   /** The storyteller's memory (M5-03a, schema 57); null without a garden, or in older saves. */
   readonly story: SavedStory | null;
+  /** The web spider (M7-06, schema 59); null without a garden, or in older saves. */
+  readonly webs: SavedWebWatch | null;
   /** The debug panel's date shift (M4-01, schema 43); null without a garden. */
   readonly season: SavedSeason | null;
   /**

@@ -1,5 +1,6 @@
 import type { SquadMembersShown } from '@view3d/picking/SquadRings';
-import { isCalm, type SquadsShown } from './GardenLayer';
+import type { SquadsShown } from './GardenLayer';
+import { isCalm } from './GardenSigns';
 
 export const NO_SQUADS: SquadsShown = { plan: null, squads: [], selected: null };
 

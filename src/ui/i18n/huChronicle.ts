@@ -79,6 +79,14 @@ export const HU_CHRONICLE = {
       scared: 'Farkaspók járt az erdőben: {count} hangyát ijesztett haza.',
       driven: 'A hangyáid elűztek egy farkaspókot.',
     },
+    web: {
+      none: 'A hálószövő pók üres hálóval költözött tovább.',
+      caught:
+        'Egy pók hálót szőtt a hangyák útjára: {count} hangyát fogott el, mielőtt továbbállt.',
+      scared:
+        'Egy pók hálót szőtt a hangyák útjára: {count} hangyát ijesztett haza, mielőtt továbbállt.',
+      torn: 'A hangyáid lebontották az útjukra szőtt pókhálót.',
+    },
     cloudburst: {
       dry: 'Felhőszakadás vonult át az erdőn, de a lezárt fészek szárazon maradt.',
       wet: 'Felhőszakadás öntötte el a fészek tetejét, de minden hangya megmenekült.',
@@ -124,6 +132,7 @@ export const HU_CHRONICLE = {
     hunt: 'A hangyák együtt erősebbek: körülvették, lefogták, és darabonként hordták haza. Egy élő rovar többszörösét adja annak a fehérjének, amit egy elhullott légy.',
     spider:
       'A pók a magányos hangyákra vadászik; a csapatban járókat és a bejárat környékét elkerüli. A „Mindenki haza” riadó véd ellene, egy legalább 8 fős osztag vagy őrhely pedig el is űzheti.',
+    web: 'A törpepók a fűszálak közé szövi a hálóját, és ragadós szálakat feszít a földhöz: ezeken akadnak fenn az arra járó hangyák. Kerülőút vagy kerülendő jelölés kivezeti belőle a gyűjtőket, egy legalább 8 fős osztag vagy őrhely pedig lebontja.',
     cloudburst:
       'A felhőszakadás vize mélyebbre hatol, mint a szokásos eső. Lezárt bejárattal kívül marad; ha nyitva van, a sekély kamrákban hangyák és fiókák fulladhatnak meg, és a készlet egy része elázik. Mélyebb kamrák ásása segít.',
     bounty:

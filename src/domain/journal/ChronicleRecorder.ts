@@ -109,6 +109,9 @@ export class ChronicleRecorder implements EventTap, EventSink {
       case 'SpiderLeft':
         this.#scribe.write(state, 'spider', spiderStory(event));
         return;
+      case 'WebGone':
+        this.#scribe.write(state, 'web', webStory(event));
+        return;
       case 'AphidsFound':
         this.#scribe.writeOnce(state, 'aphids');
         return;
@@ -160,5 +163,11 @@ export class ChronicleRecorder implements EventTap, EventSink {
 /** What the spider's visit came to (MS-11): driven off, or the ants it caught or frightened. */
 function spiderStory({ driven, caught, killed }: DomainEventOf<'SpiderLeft'>) {
   if (driven) return { param: 'driven' };
+  return { param: caught === 0 ? 'none' : killed ? 'caught' : 'scared', count: caught };
+}
+
+/** What the web across the ants' way came to (M7-06): torn down, or the ants it caught. */
+function webStory({ torn, caught, killed }: DomainEventOf<'WebGone'>) {
+  if (torn) return { param: 'torn' };
   return { param: caught === 0 ? 'none' : killed ? 'caught' : 'scared', count: caught };
 }

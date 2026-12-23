@@ -119,6 +119,7 @@ export class GameView {
         season: this.#input.season,
         moisture: this.#input.moisture,
         waste: this.#input.waste,
+        ...(this.#input.web ? { web: this.#input.web } : {}),
         brood: this.#input.brood,
         chambers: this.#input.stores,
         day: this.#input.day,

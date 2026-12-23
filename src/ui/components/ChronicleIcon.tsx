@@ -67,6 +67,22 @@ const DRAWINGS: Readonly<Record<ChronicleKind, () => ReactNode>> = {
       <Ant x={34} y={37} turn={90} size={0.9} fill={INK.callow} />
     </>
   ),
+  web: () => (
+    <>
+      <path
+        d="M24 6 V42 M6 24 H42 M11 11 L37 37 M37 11 L11 37"
+        stroke={INK.soil}
+        strokeWidth={1.6}
+      />
+      <path
+        d="M24 14 L31 17 L34 24 L31 31 L24 34 L17 31 L14 24 L17 17z M24 8 L35 13 L40 24 L35 35 L24 40 L13 35 L8 24 L13 13z"
+        fill="none"
+        stroke={INK.soil}
+        strokeWidth={1.4}
+      />
+      <circle cx={24} cy={24} r={4.5} fill={INK.soilDeep} />
+    </>
+  ),
   spider: () => (
     <>
       <path

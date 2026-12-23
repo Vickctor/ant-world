@@ -19,6 +19,7 @@ import type { GameClockView } from '../time/GameClock';
 import type { SeasonClock } from '../time/SeasonClock';
 import type { TimeView } from '../time/TimeController';
 import type { Trails } from '../trail/Trails';
+import type { WebWatch } from '../web/WebWatch';
 import type { AphidColonies } from '../world/AphidColony';
 import type { GardenSight } from '../world/GardenSight';
 import type { MarkRegistry } from '../world/MarkRegistry';
@@ -146,6 +147,11 @@ export class Simulation {
   /** The forest's storyteller, for queries (M5-03b). */
   get story(): Story | null {
     return this.#state.story;
+  }
+
+  /** The web spider, for queries (M7-06). */
+  get webs(): WebWatch | null {
+    return this.#state.webs;
   }
 
   /** The garden's weather, for queries (M1-09). */
@@ -336,10 +342,11 @@ export class Simulation {
   }
 }
 
-/** The weather, and the storyteller once its first event is planned (M5-03a). */
-function hashSky(hasher: StateHasher, { weather, story }: SimState): void {
+/** The weather; the storyteller and the web spider once their first turn is planned (M5-03a, M7-06). */
+function hashSky(hasher: StateHasher, { weather, story, webs }: SimState): void {
   if (weather) hasher.add(weather);
   if (story && story.nextDay !== null) hasher.add(story);
+  if (webs && (webs.nextDay !== null || webs.web)) hasher.add(webs);
 }
 
 /** The debug panel's date shift (M4-01), only where there is one: a game without hashes as before. */

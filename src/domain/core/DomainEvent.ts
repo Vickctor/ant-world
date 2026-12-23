@@ -117,6 +117,15 @@ export type DomainEvent =
       readonly eaten: boolean;
       readonly takenMg: number;
     }
+  /** The web spider spun its web at (x, z), across the ants' way (M7-06). */
+  | { readonly type: 'WebSpun'; readonly id: number; readonly x: number; readonly z: number }
+  /** The web is gone, `caught` ants later: `torn` down by the ants, or its spider moved on. */
+  | {
+      readonly type: 'WebGone';
+      readonly torn: boolean;
+      readonly caught: number;
+      readonly killed: boolean;
+    }
   /** A ladybird larva left plant `plant`'s known aphids, having eaten about `count` (M5-03b). */
   | { readonly type: 'AphidsEaten'; readonly plant: number; readonly count: number }
   /** A cloudburst is coming (M5-03a): it pours from garden time `startsAt` on. */

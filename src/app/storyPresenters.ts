@@ -1,20 +1,23 @@
 import type { NoteQuiet } from '@application/presenters/DecisionNotePresenter';
 import { FeastPresenter } from '@application/presenters/FeastPresenter';
 import { StormPresenter } from '@application/presenters/StormPresenter';
+import { WebPresenter } from '@application/presenters/WebPresenter';
 import type { SimulationPort } from '@application/SimulationPort';
 import { DIRECTIVES_BALANCE } from '@content/balance/directives';
 import { HUD_BALANCE } from '@content/balance/hud';
 import { STORY_BALANCE } from '@content/balance/story';
+import { WEB_BALANCE } from '@content/balance/web';
 
-/** The great events' cards and news (M5-03). */
+/** The great events' cards and news (M5-03), and the web spider's (M7-06). */
 export interface StoryPresenters {
   readonly storm: StormPresenter;
   readonly feast: FeastPresenter;
+  readonly web: WebPresenter;
 }
 
 export function storyPresenters(port: SimulationPort, quiet: NoteQuiet): StoryPresenters {
   const toldMs = HUD_BALANCE.departureNotice.showMs;
-  const { squads, guards } = DIRECTIVES_BALANCE;
+  const { squads, guards, marks } = DIRECTIVES_BALANCE;
   const rules = {
     toldMs,
     asksMs: STORY_BALANCE.feast.asksMs,
@@ -23,8 +26,14 @@ export function storyPresenters(port: SimulationPort, quiet: NoteQuiet): StoryPr
     squadAnts: squads.startCount,
     nearMm: guards.radiusMm,
   };
+  const web = {
+    ...{ toldMs, markMm: marks.defaultRadiusMm, mostMarks: marks.maxMarks },
+    ...{ mostSquads: squads.most, squadAnts: squads.startCount },
+    ...{ fewest: WEB_BALANCE.tear.strength, nearMm: WEB_BALANCE.tear.nearMm },
+  };
   return {
     storm: new StormPresenter(port, toldMs, quiet),
     feast: new FeastPresenter(port, rules, quiet),
+    web: new WebPresenter(port, web, quiet),
   };
 }

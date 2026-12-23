@@ -38,6 +38,8 @@ export interface MinimapViewModel extends MinimapLayout {
   readonly insects: readonly number[];
   /** The spider where it was seen, or null. */
   readonly spider: { readonly x: number; readonly z: number } | null;
+  /** The web across the ants' way (M7-06), or null. */
+  readonly web: { readonly x: number; readonly z: number } | null;
   readonly squads: readonly MinimapSquad[];
   readonly posts: readonly { readonly x: number; readonly z: number }[];
   /** Where the camera looks, or null without a 3D view. */
@@ -84,6 +86,7 @@ export class MinimapPresenter extends Presenter<MinimapViewModel> {
     const insects: number[] = [];
     const spider = surfacePoints(prey, insects, SPIDER);
     const focus = camera.focus;
+    const web = port.query({ type: 'Web' });
     return {
       ...this.#layout,
       available: true,
@@ -93,6 +96,7 @@ export class MinimapPresenter extends Presenter<MinimapViewModel> {
       food: (port.query(FOOD)?.items ?? []).flatMap(({ x, z }) => [x, z]),
       insects,
       spider,
+      web: web && { x: web.x, z: web.z },
       squads: squads.squads.map(({ slot, x, z }) => ({ slot, x, z })),
       posts: squads.posts.map(({ x, z }) => ({ x, z })),
       camera: focus ? { x: focus.focusX, z: focus.focusZ } : null,
@@ -132,6 +136,7 @@ const EMPTY = {
   food: [],
   insects: [],
   spider: null,
+  web: null,
   squads: [],
   posts: [],
   camera: null,

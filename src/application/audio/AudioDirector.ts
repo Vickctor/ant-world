@@ -16,6 +16,7 @@ const M = AUDIO_BALANCE.melody;
 export const CUE_OF: Partial<Record<DomainEventType, AudioCue>> = {
   SpiderCame: 'danger',
   CloudburstComing: 'danger',
+  WebSpun: 'danger',
   SpiderStruck: 'danger',
   GuardsFought: 'danger',
   HuntBegan: 'danger',

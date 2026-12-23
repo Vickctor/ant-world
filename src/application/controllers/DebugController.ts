@@ -154,6 +154,11 @@ export class DebugController {
     this.#port.send({ type: 'DebugCallFeast' });
   }
 
+  /** The web spider spins its web across the ants' way now (M7-06). */
+  spinWeb(): void {
+    this.#port.send({ type: 'DebugSpinWeb' });
+  }
+
   /** Holds the garden's weather (M1-09); `null` lets it go its own way again. */
   setWeather(kind: WeatherKind | null): void {
     this.#port.send({ type: 'DebugSetWeather', kind });

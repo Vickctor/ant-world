@@ -27,7 +27,8 @@ export function chronicleSentence(line: ChronicleLine): string {
     case 'hunt':
       return t(`chronicle.line.${line.kind}.${line.param}` as MessageKey);
     case 'spider':
-      return t(`chronicle.line.spider.${line.param}` as MessageKey, {
+    case 'web':
+      return t(`chronicle.line.${line.kind}.${line.param}` as MessageKey, {
         count: formatInteger(line.count ?? 0),
       });
     case 'cloudburst':
@@ -71,6 +72,7 @@ function lossOf({ kind, param, count }: ChronicleLine): keyof typeof HU_LOSSES |
     case 'famineBegan':
       return param === 'thirst' ? 'thirst' : 'hunger';
     case 'spider':
+    case 'web':
       return param === 'caught' ? kind : null;
     case 'cloudburst':
       return param === 'flooded' && count ? kind : null;

@@ -53,6 +53,8 @@ export type Command =
   | { readonly type: 'DebugCallCloudburst' }
   /** The season's feast falls near the nest now (M5-03b). */
   | { readonly type: 'DebugCallFeast' }
+  /** The web spider spins its web now (M7-06). */
+  | { readonly type: 'DebugSpinWeb' }
   /** Debug (M1-10): `mg` of waste turns up in the nest, so the cleaning can be tried. */
   | { readonly type: 'DebugAddWaste'; readonly mg: number }
   /**

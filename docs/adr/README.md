@@ -133,6 +133,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0127](0127-kert-meselo-es-felhoszakadas.md) | Kert-mesélő: 2–3 naponta nagy esemény; felhőszakadás előjellel, döntési kártyával, távollétben enyhébben; az M5-03 kettébontva | Elfogadva |
 | [0128](0128-hangyak-fejlesztesi-faja.md) | A hangyák saját fejlesztési fája: 35 új fejlesztés hat ágban, a régiek új nevei; nincs új mentési séma | Elfogadva |
 | [0129](0129-lakoma-es-veszteseg-magyarazatok.md) | Évszakos lakoma, amire a pók is jön, döntési kártyával; a nagy veszteségek magyarázata a krónikasor alatt, forrással | Elfogadva |
+| [0130](0130-haloszovo-pok.md) | Hálószövő pók: ragadós háló a tetvekhez vezető úton, kerülőjellel, feromonúttal vagy osztaggal | Javaslat |
 
 ## Sablon
 

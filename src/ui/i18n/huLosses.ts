@@ -7,6 +7,10 @@ export const HU_LOSSES = {
     text: 'A farkaspók azokat kapta el, akik egyedül jártak: rájuk ront, a csoportot viszont kerüli. A pókok a hangyákat sem kedvelik: kísérletben már a fekete kerti hangya lábnyomának szagára is sűrűbben odébbálltak.',
     source: 'Mestre, Bucher és Entling (2014), Journal of Zoology 293: 119–125',
   },
+  web: {
+    text: 'A törpepók ragadós végű szálakat feszít a földhöz: aki nekimegy, azt a szál felrántja. A parti törpepók zsákmányának nagy része hangya, ezért a járt utak mellé telepszik.',
+    source: 'British Arachnological Society: Cryptachaea riparia',
+  },
   cloudburst: {
     text: 'A nyitott bejáraton gyorsabban folyt be a víz, mint ahogy a felső kamrákból el lehetett menekülni. A faj mégis szívós: egy nagy nyári árvíz után a fekete kerti hangya nem lett ritkább az elöntött réten.',
     source: 'Hertzog és mtsai (2016), PLoS ONE 11',

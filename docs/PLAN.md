@@ -472,7 +472,7 @@ Az első szakasz sorrendje kockázat-első volt: előbb a technikai mérések, a
 | Az összecsapás szabálya, a veszteség és a jutalom mértéke | Eldöntve ([ADR-0066](adr/0066-vadaszat-osztagokkal.md)) |
 | A gyorsított kerti óra és a fali időhöz kötött véletlen világ viszonya | Eldöntve: az élelem és az időjárás a kert órájához kötött, ami gyorsításkor előrefut, szünetben áll ([ADR-0061](adr/0061-sebesseg-szunet-es-a-kert-oraja.md)) |
 | A kert végleges mérete | Eldöntve: 2 × 2 m-es erdő ([ADR-0088](adr/0088-nagy-erdo.md)) |
-| A pókok fajai, viselkedése és forrásai | A portyázó pók eldöntve: farkaspók ([ADR-0067](adr/0067-portyazo-pok-es-riado.md)); a hálószövő az M7-06 elején |
+| A pókok fajai, viselkedése és forrásai | A portyázó pók eldöntve: farkaspók ([ADR-0067](adr/0067-portyazo-pok-es-riado.md)); a hálószövő: *Cryptachaea riparia* ([ADR-0130](adr/0130-haloszovo-pok.md)) |
 | A 15–20 fejlesztés listája, az ágak és a drágulás mértéke | M10-06 elején |
 | A nászrepülés feltételeinek számai (létszám, készlet, a királynő kora) és a csillagok szabálya | M6-01 és M6-02 elején |
 | Az évszakcélok listája és számai módonként | M10-10 elején |

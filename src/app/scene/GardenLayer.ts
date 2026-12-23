@@ -12,6 +12,7 @@ import type {
 } from '@application/SimulationPort';
 import type { PostInfo, SquadInfo } from '@application/squadsInfo';
 import type { WeatherInfo } from '@application/weatherInfo';
+import type { WebInfo } from '@application/webInfo';
 import { LABOR_BALANCE } from '@content/balance/labor';
 import { SIGHT_BALANCE } from '@content/balance/sight';
 import { WASTE_BALANCE } from '@content/balance/waste';
@@ -27,16 +28,15 @@ import { FoodView } from '@view3d/garden/FoodView';
 import { GardenDecorView } from '@view3d/garden/GardenDecorView';
 import type { GrassField } from '@view3d/garden/GrassField';
 import type { GrassLevel } from '@view3d/garden/grassLod';
-import { type Circle, MarkerView, type ShownKind } from '@view3d/garden/MarkerView';
+import type { Circle, ShownKind } from '@view3d/garden/MarkerView';
 import { MiddenView } from '@view3d/garden/MiddenView';
 import { PoolView } from '@view3d/garden/PoolView';
 import type { SoilPlug } from '@view3d/garden/SoilPlug';
-import { type FlagAt, SquadFlags, type ViewportPx } from '@view3d/garden/SquadFlags';
-import { POST_COLORS, SQUAD_COLORS } from '@view3d/garden/squadColors';
+import type { ViewportPx } from '@view3d/garden/SquadFlags';
 import { type TerrainMesh, TerrainView } from '@view3d/garden/TerrainView';
-import { TrailView } from '@view3d/garden/TrailView';
 import { buildTerrainMesh, buildTerrainSkirt, rewriteTerrain } from '@view3d/garden/terrainMesh';
 import { pours, WeatherView } from '@view3d/garden/WeatherView';
+import { WebView } from '@view3d/garden/WebView';
 import { fromAbove } from '@view3d/gfx/fromAbove';
 import { GardenVeil } from '@view3d/gfx/GardenVeil';
 import type { GrassParting } from '@view3d/gfx/GrassParting';
@@ -52,6 +52,7 @@ import type { ViewFocus } from '@view3d/scene/ViewFocus';
 import { crumbGround } from './crumbGround';
 import { entrancePlug } from './entrancePlug';
 import { ForestLayer } from './forest/ForestLayer';
+import { GardenSigns } from './GardenSigns';
 import { gardenDecor } from './gardenDecor';
 import { buildLawn } from './lawn';
 import { MOUND_GRASS, MOUND_SAME, MoundMirror } from './MoundMirror';
@@ -70,15 +71,6 @@ const SKIRT_HALF_MM = HORIZON_MM + 500;
 
 /** Samples round the mound's change written again with it: the normals' and colours' reach. */
 const MOUND_REDRAW_MARGIN = 2;
-
-/** How far beside a fight the squad's flag stands (mm), so it hides neither side (MS-09). */
-const FLAG_ASIDE_MM = 14;
-
-/** Not in a fight: its place is drawn, and its ants have their rings. A fight stays clear. */
-export const isCalm = ({ attacking }: SquadInfo): boolean => !attacking;
-
-const flagOf = (squad: SquadInfo): FlagAt =>
-  squad.attacking ? { slot: squad.slot, x: squad.x + FLAG_ASIDE_MM, z: squad.z } : squad;
 
 /** The squads as the garden shows them (MS-05b). */
 export interface SquadsShown {
@@ -100,6 +92,8 @@ export interface GardenSources {
   readonly trails: () => TrailsInfo | null;
   /** How lately ants walked the ground (MS-04): the veil follows it. */
   readonly sight?: () => SightInfo | null;
+  /** The web across the ants' way (M7-06). */
+  readonly web?: () => WebInfo | null;
   /** The colony's waste (M1-10): the midden's pile follows it. */
   readonly waste: () => WasteInfo | null;
   /** The nest entrance (MS-07): the soil the workers fill it with. */
@@ -126,11 +120,9 @@ export class GardenLayer {
   /** Their winter eggs (M4-02b). */
   readonly #eggs = new AphidEggView();
   readonly #barn = new BarnView();
-  readonly #marks: MarkerView;
-  readonly #flags: SquadFlags;
-  readonly #posts: SquadFlags;
-  readonly #trails: TrailView;
+  readonly #signs: GardenSigns;
   readonly #midden: MiddenView;
+  readonly #web: WebView;
   readonly #plug: SoilPlug;
   readonly #picker: GroundPicker;
   readonly #horizon: ForestHorizon;
@@ -184,11 +176,9 @@ export class GardenLayer {
     this.#decor = new GardenDecorView(loader, gardenDecor(ground), this.#look, forest.parting);
     this.#food = new FoodView(loader, heightAt, this.#weather.water);
     this.#aphids = new AphidView(loader);
-    this.#marks = new MarkerView(heightAt);
-    this.#flags = new SquadFlags(heightAt, SQUAD_COLORS);
-    this.#posts = new SquadFlags(heightAt, POST_COLORS);
-    this.#trails = new TrailView(heightAt);
+    this.#signs = new GardenSigns(heightAt);
     this.#plug = entrancePlug(ground);
+    this.#web = new WebView(heightAt);
     this.#midden = new MiddenView(loader, heightAt, {
       ...blueprint.midden,
       mgPerPiece: WASTE_BALANCE.midden.mgPerPiece,
@@ -211,15 +201,11 @@ export class GardenLayer {
     return this.#atEye;
   }
 
-  /**
-   * The camera is at an ant's eye (M9-01b): the wood all round, and no veil. The player's signs
-   * from above are not there for her, and the trails lie on the ground (M9-05).
-   */
+  /** The camera is at an ant's eye (M9-01b): the wood all round, no veil, no signs from above. */
   set atEye(atEye: boolean) {
     if (this.#atEye === atEye) return;
     this.#atEye = atEye;
-    this.#trails.atFeet = atEye;
-    for (const signs of [this.#marks, this.#flags, this.#posts]) signs.object.visible = !atEye;
+    this.#signs.atEye = atEye;
   }
 
   /** Where the grass gives way (M7-05). */
@@ -237,15 +223,9 @@ export class GardenLayer {
     this.#aphids.sync(aphids);
     this.#eggs.sync(aphids);
     this.#barn.sync(aphids?.barn ?? null);
-    this.#marks.sync(sources.marks());
-    const { plan, squads, selected } = sources.squads();
-    this.#marks.syncSquads(plan, squads.filter(isCalm));
-    this.#flags.sync(squads.map(flagOf), selected);
-    const posts = (sources.posts?.() ?? []).filter(({ slot }) => slot > 0);
-    this.#marks.syncPosts(posts);
-    this.#posts.sync(posts, null);
-    this.#trails.sync(sources.trails());
+    this.#signs.sync(sources);
     this.#midden.sync(sources.waste());
+    this.#web.sync(sources.web?.() ?? null);
     this.#plug.set(sources.entrance?.()?.filled ?? 0);
   }
 
@@ -331,18 +311,17 @@ export class GardenLayer {
 
   /** The slot of the squad whose flag is at (ndcX, ndcY), or null (MS-05b). */
   pickFlag(camera: Camera, ndcX: number, ndcY: number, view: ViewportPx): number | null {
-    return this.#flags.pick(camera, ndcX, ndcY, view);
+    return this.#signs.pickFlag(camera, ndcX, ndcY, view);
   }
 
   /** Shows where a `kind` mark of `radiusMm` would go at (x, z); null hides it. */
   aimMark(kind: ShownKind | null, x = 0, z = 0, radiusMm = 0): void {
-    if (kind) this.#marks.aim(kind, x, z, radiusMm);
-    else this.#marks.aim(null);
+    this.#signs.aimMark(kind, x, z, radiusMm);
   }
 
   /** The pheromone trail being drawn (MS-06), `laid` of it there already; null hides it. */
   aimTrail(points: readonly number[] | null, laid = 0): void {
-    this.#trails.aim(points, laid);
+    this.#signs.aimTrail(points, laid);
   }
 
   dispose(): void {
@@ -353,11 +332,9 @@ export class GardenLayer {
     this.#aphids.dispose();
     this.#eggs.dispose();
     this.#barn.dispose();
-    this.#marks.dispose();
-    this.#flags.dispose();
-    this.#posts.dispose();
-    this.#trails.dispose();
+    this.#signs.dispose();
     this.#midden.dispose();
+    this.#web.dispose();
     this.#plug.dispose();
     this.#weather.dispose();
     this.#horizon.dispose();
@@ -380,11 +357,9 @@ export class GardenLayer {
       this.#aphids.object,
       this.#eggs.object,
       this.#barn.object,
-      this.#marks.object,
-      this.#flags.object,
-      this.#posts.object,
-      this.#trails.object,
+      this.#signs.object,
       this.#midden.object,
+      this.#web.object,
       this.#plug.object,
       this.#mound.pellets.object,
       this.#horizon.object,

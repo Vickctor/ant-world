@@ -10,7 +10,7 @@ import { Presenter } from './Presenter';
 
 /** Why the game slowed itself down to its normal speed. */
 export type SlowReason =
-  'gauge' | 'note' | 'room' | 'dug' | 'famine' | 'hunt' | 'spider' | 'storm' | 'feast';
+  'gauge' | 'note' | 'room' | 'dug' | 'famine' | 'hunt' | 'spider' | 'storm' | 'feast' | 'web';
 
 export interface SpeedViewModel {
   readonly paused: boolean;
@@ -81,6 +81,9 @@ export class SpeedPresenter extends Presenter<SpeedViewModel> {
       }),
       port.on('SpiderCame', () => {
         this.#pending ??= 'spider';
+      }),
+      port.on('WebSpun', () => {
+        this.#pending ??= 'web';
       }),
       port.on('FeastFallen', () => {
         this.#pending ??= 'feast';

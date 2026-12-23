@@ -45,6 +45,7 @@ import { DayCycle } from '../time/DayCycle';
 import { GameClock } from '../time/GameClock';
 import { TimeController } from '../time/TimeController';
 import { Trails } from '../trail/Trails';
+import { WebWatch } from '../web/WebWatch';
 import { AphidColonies } from '../world/AphidColony';
 import { FoodItem } from '../world/FoodItem';
 import { GardenSight } from '../world/GardenSight';
@@ -98,6 +99,7 @@ export function hydrate(save: SaveGame): SimState {
       : null,
     // Older saves have none: the game gives a garden one that begins now.
     story: save.world.story ? new Story(save.world.story) : null,
+    webs: save.world.webs ? new WebWatch(save.world.webs) : null,
     moisture: save.world.moisture ? Moisture.restore(save.world.moisture) : null,
     // Older saves have no day: the game gives a garden one that follows the time of day.
     day: save.world.day ? new DayCycle(save.world.day, DAY_BALANCE) : null,

@@ -67,6 +67,7 @@ import { DaySystem } from '@domain/time/DaySystem';
 import { DAY_COMMAND_HANDLERS } from '@domain/time/dayCommandHandlers';
 import { ALWAYS_SUMMER } from '@domain/time/Season';
 import { TIME_COMMAND_HANDLERS } from '@domain/time/timeCommandHandlers';
+import type { WebSystem } from '@domain/web/WebSystem';
 import { AphidSystem } from '@domain/world/AphidSystem';
 import { ExploredBand } from '@domain/world/ExploredBand';
 import { FoodSpawner } from '@domain/world/FoodSpawner';
@@ -91,6 +92,7 @@ import { entranceSystems, rescueDepth } from './sealParts';
 import { sightSystem } from './sightParts';
 import { freeAntSystems } from './squadParts';
 import { feastSystem, weatherSystems } from './storyParts';
+import { webSystem } from './webParts';
 import { liveBroodChambers, nestArchitect } from './zoneFollowers';
 
 /** The simulation and its port, put together (M2-02b: apart from `GameContainer`). */
@@ -138,12 +140,12 @@ export function assembleSimulation(inputs: SimulationInputs): AssembledSimulatio
   const scribe = new ChronicleScribe((worldMs) => dealer.dayOf(worldMs), stampGroup);
   const missions = missionParts(world, spawner);
   const feast = feastSystem(world, calendar, spawner, prey.visits);
+  const web = webSystem(world, work, new CalendarDays(calendar));
+  const guests = { prey, missions, feast, web };
   const scheduler = new SystemScheduler(
     gameSystems({
       ...inputs,
-      prey,
-      missions,
-      feast,
+      ...guests,
       calendar,
       state,
       spawner,
@@ -158,7 +160,7 @@ export function assembleSimulation(inputs: SimulationInputs): AssembledSimulatio
   if (saved) scheduler.restoreTimings(saved.systems, state.clock);
   const dig = digParts(world, work);
   const observing = observationCommandHandlers(dealer, work.activities);
-  const player = playerCommands(world, work, feast);
+  const player = playerCommands(world, work, feast, web);
   const own = { ...observing, ...player, ...prey.commands, ...missions.commands };
   const commands = commandHandlers(world.materials, spawner, occasions, own, dig);
   // While catching up, the time-away labour stands in for the walking ants (M2-05).
@@ -224,8 +226,6 @@ function moistureParts(world: RestoredWorld) {
   };
 }
 
-/** What the colony keeps back of its stores; only the rest goes into upgrades (M2-08). */
-
 /** The ants' pace and the colony's patience in this game, for the port's answers (M2-03). */
 function lossesParts(difficulty: DifficultyPolicy): LossesParts {
   const pace = new PrivationPace(MORTALITY_BALANCE, difficulty);
@@ -270,6 +270,7 @@ function gameSystems(
     readonly prey: PreyParts;
     readonly missions: MissionParts;
     readonly feast: ReturnType<typeof feastSystem>;
+    readonly web: WebSystem;
     readonly spawner: FoodSpawner;
     readonly occasions: NoteOccasions;
     readonly dealer: ObservationDealer;
@@ -308,6 +309,7 @@ function gameSystems(
     // does one the spider catches (MS-11).
     inputs.prey.hunting,
     inputs.prey.spider,
+    inputs.web,
     new SunChamberWorks(work.dig),
     ...work.systems,
     garden,
