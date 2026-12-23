@@ -201,6 +201,11 @@ function Quality(props: {
       <p className={styles.hint}>
         {t(`settings.tierHint.${vm.quality}`)} {t('settings.qualityHint')}
       </p>
+      {vm.eased && vm.quality === vm.applied && (
+        <p className={styles.hint} data-testid="settings-eased">
+          {t('settings.eased')}
+        </p>
+      )}
       {vm.quality !== vm.applied && (
         <p className={styles.reload} data-testid="settings-reload-needed">
           {t('settings.reloadNeeded')}{' '}

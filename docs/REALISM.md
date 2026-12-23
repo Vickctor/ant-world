@@ -2,7 +2,7 @@
 
 2026-12-22 · elfogadva ([ADR-0112](adr/0112-realisztikus-latvany-a-pwa-ban-mintajelenettel.md)) · a lépések jele: **MR**
 
-A cél: az egész játék úgy nézzen ki, mint a `/?sample=realistic` mintajelenet, akadás nélkül, three.js-szel, egyszerre élesítve. Közben kitakarítjuk azt, ami feleslegessé válik.
+A cél: az egész játék úgy nézzen ki, mint a (az MR-07-ben törölt) `/?sample=realistic` mintajelenet, akadás nélkül, three.js-szel, egyszerre élesítve. Közben kitakarítjuk azt, ami feleslegessé válik.
 
 Játékszabály nem változik. A `domain`, az `application` és a mentés érintetlen marad; ha egy lépéshez mégis hozzá kellene nyúlni, az külön döntés.
 
@@ -83,6 +83,7 @@ Az MR-01 mérése alapján véglegesítve (2026-12-22). A „mérőgép” a tul
 - **Az MR-04 után** (fű, avar, tárgyak, növényanyag): alacsony 0,3–1,7 ms, 79 MB; közepes 1,2–4,2 ms, 268 MB; magas 1,6–7,4 ms, 366 MB; legfeljebb 1,1 M háromszög és 159 hívás.
 - **Az MR-05 után** (erdő, évszakok, háttér): alacsony 0,2–1,7 ms, 76 MB; közepes 1,3–4,6 ms, 265 MB; magas 1,7–7,8 ms, 363 MB; legfeljebb 170 hívás.
 - **Az MR-06 után** (rovarok, víz, derült időben mérve): közepes 2,0 ms az egész erdőre, 265 MB; magas 1,7–7,6 ms, 363 MB.
+- **Végső mérés (MR-07),** GPU: WebGPU-n alacsony 0,2–2,1 ms, közepes 1,1–4,3 ms, magas 1,6–7,6 ms; WebGL 2-n 0,3–2,9, 1,8–6,3 és 2,2–8,0 ms. Első letöltés kb. 14 MB.
 - **A közepes szint a mérőgépen belefér:** a minta teljes részletessége is 6 ms alatt marad.
 - **A magas szint a mintáéval nem férne be** 1440p-ben (1,8-szor annyi képpont): az új anyagoknak ott a mintánál olcsóbbnak kell lenniük.
 - A közepes és a magas szinten a közeli kertnézet a legdrágább; ott a mélységélesség is fut.
@@ -146,11 +147,12 @@ Sorrend: először a mérés és a fény, mert minden anyag ezek alapján áll b
   - **Időjárás és víz**
     - Eső, hó, tócsa, harmatcsepp, hólepel az új fényben. A sűrű eső nem fedi el a hangyákat.
   - Eredmény: szőrös, barázdált közeli rovarmodellek saját kitinnel, átlátszó víz, áttetsző eső gyűrűkkel, foltokban olvadó hó ([ADR-0118](adr/0118-rovarhejak-es-viz.md)). A harmat a fűhegyek csillogása maradt.
-- [ ] **MR-07 Felület és zárás** · `mr-07-finish`
+- [x] **MR-07 Felület és zárás** · `mr-07-finish`
   - A naplóstílusú felület marad; az új 3D-hez a jelölések, a kijelölés és a kis képek (hangyaportré, minimap) igazodnak.
   - A `PerfGovernor` előrehozva az M11-ből: ha a gép lassú, előbb a felbontás, aztán a minőségi szint csökken.
   - Végső mérés mindkét háttérrel, Safari és Firefox próba, a maradék régi látvány törlése, a minta törlése.
   - Teljes átvétel, utána az élesítő PR a `main`-be.
+  - Eredmény: `PerfGovernor`, új portrék és konzoltalaj, a minta törölve ([ADR-0119](adr/0119-perfgovernor-es-a-minta-torlese.md)). A Safari motorjában (WebKit) a játék hibátlanul, 60 képkocka/s-mal futott; a Firefoxot a fejlesztőkörnyezet nem engedte elindítani, ezt kézzel kell kipróbálni.
 
 Utána folytatódik a [MILESTONES.md](MILESTONES.md) sorrendje, az M8-01b (katonák) lépéssel.
 
@@ -160,10 +162,10 @@ A 2026-12-22-i felmérés alapján. Törlés előtt minden tételnél újra elle
 
 | MR-01-ben, azonnal | A lépésével együtt | A végén (MR-07) |
 | --- | --- | --- |
-| ✓ `src/ui/hooks/useLingering.ts`: senki nem importálta | ✓ `grainTexture` törölve, a `soilPalette` a rétegek kinézetét adja: MR-02 | `src/view3d/sample`, `src/app/sample`: a tovább használt részek átköltöznek a rendes helyükre |
-| ✓ Csak a saját fájljukban használt exportok, pl. `grassPatch`, `sealSystem`, `normalise`, `MOUND_GROUND`: az `export` elhagyása | ✓ `placeholderAnt` a közös hálóépítőt használja; a `syntheticClips` marad, mert a helyettesítő hangya mozgását adja: MR-03 | `NullPostPipeline`, ha az alacsony szint sem kéri |
-| `src/app/spike` (kb. 2300 sor) és tesztjei: javaslat a törlésére, mert a játék valódi mérése kiváltja. Vele megy a `DiscardGapPolicy`, a `TimedSystem` és a `GpuTimer`, ha a mérés nem veszi át | ✓ `BackdropMaterial`, `backdrop.py`: MR-05 | `PaletteMaterial` és a színpaletta, ha már semmi nem festi vele magát |
-| `LONG_FILES` üres listája maradhat, a `SIZE_SUPPRESSIONS` csak fogyhat | A kivételes hosszú függvények, amikor az adott fájl sorra kerül: ✓ `SnapshotCrowdWriter`, ✓ `CrowdLod`, ✓ `BroodView`, ✓ `AphidView`, ✓ `GardenDecorView`, ✓ `bakeCopies`, `pickInstance`, `GroundPicker` | Elavult szakaszok az ASSETS.md-ben (stílus, textúrák, hangyatömeg, fokozatok) |
+| ✓ `src/ui/hooks/useLingering.ts`: senki nem importálta | ✓ `grainTexture` törölve, a `soilPalette` a rétegek kinézetét adja: MR-02 | ✓ `src/view3d/sample`, `src/app/sample` és a csak általuk használt anyagok: MR-07 |
+| ✓ Csak a saját fájljukban használt exportok, pl. `grassPatch`, `sealSystem`, `normalise`, `MOUND_GROUND`: az `export` elhagyása | ✓ `placeholderAnt` a közös hálóépítőt használja; a `syntheticClips` marad, mert a helyettesítő hangya mozgását adja: MR-03 | `NullPostPipeline`: marad, az alacsony szint használja |
+| `src/app/spike` (kb. 2300 sor) és tesztjei: javaslat a törlésére, mert a játék valódi mérése kiváltja. Vele megy a `DiscardGapPolicy`, a `TimedSystem` és a `GpuTimer`, ha a mérés nem veszi át | ✓ `BackdropMaterial`, `backdrop.py`: MR-05 | ✓ `createPaletteMaterial`; a színpaletta marad, a modellek festése |
+| `LONG_FILES` üres listája maradhat, a `SIZE_SUPPRESSIONS` csak fogyhat | A kivételes hosszú függvények, amikor az adott fájl sorra kerül: ✓ `SnapshotCrowdWriter`, ✓ `CrowdLod`, ✓ `BroodView`, ✓ `AphidView`, ✓ `GardenDecorView`, ✓ `bakeCopies`, `pickInstance`, `GroundPicker` | ✓ Elavult szakaszok az ASSETS.md-ben |
 
 - **Nem törlendő**, bár a kereső annak látja: `meshing.worker.ts` (URL-ből töltődik) és `InlineMeshingService` (a tesztek hálózója).
 - **A mérőjelenet (`src/app/spike`) az MR-01-ben megmaradt,** mert a játék mérése nem mindent vált ki belőle: útkeresés, NPC-tick, hálózó worker, a 20 m-es erdő régiói és mentése, a két háttér képének egyezése. A törléséről a tulajdonos dönt; érinti az ADR-0014 és az ADR-0095 mérési módját.

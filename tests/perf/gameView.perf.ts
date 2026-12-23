@@ -82,23 +82,16 @@ function installProbe(): void {
 const at = (values: readonly number[], share: number): number =>
   [...values].sort((a, b) => a - b)[Math.floor(values.length * share)] ?? Number.NaN;
 
-/** The renderer's own numbers: from the game's debug panel, or from the sample's strip. */
+/** The renderer's own numbers, from the game's debug panel. */
 async function counts(page: Page) {
   return page.evaluate(() => {
-    const strip = document.querySelector<HTMLElement>('[data-testid=sample-panel]');
     const value = (id: string) =>
       Number(document.querySelector<HTMLElement>(`[data-testid=debug-${id}]`)?.dataset.value);
-    return strip
-      ? {
-          triangles: Number(strip.dataset.triangles),
-          drawCalls: Number(strip.dataset.drawCalls),
-          textureMb: Number(strip.dataset.textureMb),
-        }
-      : {
-          triangles: value('triangles'),
-          drawCalls: value('draw-calls'),
-          textureMb: value('textures'),
-        };
+    return {
+      triangles: value('triangles'),
+      drawCalls: value('draw-calls'),
+      textureMb: value('textures'),
+    };
   });
 }
 
@@ -229,26 +222,3 @@ test('the explored forest, its bushes and young trees drawn', async ({ page }) =
   await page.screenshot({ path: `${OUT_DIR}/explored-close.png` });
   report('explored', rows);
 });
-
-for (const tier of TIERS) {
-  test(`the realistic sample, ${tier}`, async ({ browser }) => {
-    const rows: Row[] = [];
-    for (const view of ['section', 'ant'] as const) {
-      const readings: Reading[] = [];
-      for (const repeat of [1, SATURATION_REPEAT]) {
-        const page = await browser.newPage();
-        await page.addInitScript(installProbe);
-        await page.goto(
-          `/?sample=realistic&quality=${tier}&view=${view}&backend=${BACKEND}&repeat=${repeat}`,
-        );
-        const strip = page.getByTestId('sample-panel');
-        await expect(strip).toHaveAttribute('data-status', 'running', { timeout: 60_000 });
-        readings.push(await measure(page));
-        await page.close();
-      }
-      const [normal, saturated] = readings as [Reading, Reading];
-      rows.push({ tier, view, ...normal, gpu: gpuCost(saturated) });
-    }
-    report(`sample-${tier}`, rows);
-  });
-}

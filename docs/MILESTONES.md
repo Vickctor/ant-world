@@ -18,7 +18,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 
 ## Hol tartunk
 
-**104 lépés kész a 134-ből, 30 van hátra az MVP-ig** (7 új MR lépés; az M7-03c beleolvadt az MR-05-be). A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
+**105 lépés kész a 134-ből, 29 van hátra az MVP-ig** (7 új MR lépés; az M7-03c beleolvadt az MR-05-be). A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
 
 | Mérföldkő | Kész | Hátra | Állapot |
 | --- | --- | --- | --- |
@@ -28,7 +28,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 | [M3 Ásó kolónia](#m3--ásó-kolónia) | 9 | 0 | kész |
 | [MS Stratégia](#ms--stratégia) | 16 | 0 | lezárva; a többi lépése az M5–M11-be került |
 | [M4 Évszakok és alapítás](#m4--évszakok-és-alapítás) | 4 | 0 | lezárva; a többi lépése az M10–M11-be került |
-| [MR Realisztikus látvány](REALISM.md) | 6 | 1 | folyamatban, a gyűjtőágon |
+| [MR Realisztikus látvány](REALISM.md) | 7 | 0 | kész, élesítésre vár a gyűjtőágon |
 | [M5 Élő kert](#m5--élő-kert) | 13 | 1 | az M5-03 az M7-05 után ([ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md)) |
 | [M6 A nászrepülés](#m6--a-nászrepülés) | 0 | 2 | |
 | [M7 Nagyobb világ](#m7--nagyobb-világ) | 11 | 6 | az MR után, az M5-03 előtt |
@@ -1097,7 +1097,7 @@ A bevezető a kész rendszereket mutatja be, ezért a végén készül; utána a
   - Akadálymentesség [ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md), elfogadási feltételként: a feromonutak és az osztagok mintázattal is különböznek, nem csak színnel; mozgáscsökkentés (a részecskék és az utóeffektek kikapcsolhatók); állítható szövegméret; a fontos hangoknak vizuális párjuk van.
   - Kipróbálás: végigkattintod az összes képernyőt.
 - [ ] **M11-04 Teljesítménykapu** · `m11-04-perf-gate` (korábban M5-04)
-  - `PerfGovernor`, a fokozatok véglegesítése (fűsűrűség, árnyék, felbontás); mérés valódi gyenge gépen; Safari- és Firefox-füstteszt.
+  - A fokozatok véglegesítése (a `PerfGovernor` az MR-07-ben elkészült) (fűsűrűség, árnyék, felbontás); mérés valódi gyenge gépen; Safari- és Firefox-füstteszt.
   - Elfogadás: 60 fps közepes fokozaton 300 hangyával a gyenge gépen, vagy a mért számok alapján módosított fokozatok.
   - Kipróbálás: a gyenge gépen megnyitod a játékot helyi hálózaton, és visszajelzed a kijelző számait.
 - [ ] **M11-05 Kiegyensúlyozás III** · `m11-05-balance` (korábban MS-28)

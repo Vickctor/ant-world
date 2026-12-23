@@ -23,6 +23,8 @@ import { LOD_LEVELS, resolveCreature, resolveSlots } from './viewerSlots';
 
 const BACKGROUND = new Color(0.62, 0.68, 0.58);
 const GROUND_COLOR = '#a8957a';
+/** No model has this colour, so its picture is easily cut out (tools/art/console). */
+const BLUE_GROUND = '#1848ff';
 const GROUND_RADIUS_MM = 140;
 /** A 1 mm grid near the props and a 10 mm one around it: sizes read at a glance. */
 const FINE_GRID_MM = 40;
@@ -93,7 +95,7 @@ export class ViewerSession {
       { target: [0, 0, 0], sunOffset: [70, 160, 90], shadowHalfExtentMm: 45 },
     );
     const groundMaterial = new MeshStandardNodeMaterial({
-      color: new Color(GROUND_COLOR),
+      color: new Color(options.blueGround ? BLUE_GROUND : GROUND_COLOR),
       roughness: 1,
       metalness: 0,
     });
@@ -105,6 +107,7 @@ export class ViewerSession {
     fine.position.y = GRID_LIFT_MM;
     coarse.position.y = GRID_LIFT_MM * 2;
     this.#grids = [fine, coarse];
+    if (options.blueGround) for (const grid of this.#grids) grid.visible = false;
     this.root.add(this.#lighting.object, this.#ground, fine, coarse);
     this.cameraRig = new GardenCameraRig(LIMITS, () => 0, this.#pose(options.camera, 12));
   }
