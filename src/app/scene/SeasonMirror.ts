@@ -9,6 +9,7 @@ import {
   snowCoverOf,
   summerKey,
 } from '@view3d/scene/seasonLook';
+import { summerUndergrowth, undergrowthOn } from '@view3d/scene/undergrowthYear';
 
 /** The air when the model has no year (the measurement scene): a summer's day. */
 const SUMMER_AIR_C = 20;
@@ -24,6 +25,8 @@ export class SeasonMirror {
   season: Season = 'summer';
   /** The autumn's leaves (MR-05). */
   readonly leaves: LeafState = { turned: 0, fallen: 0 };
+  /** The flowers, mushrooms and ferns (M7-04). */
+  readonly undergrowth = summerUndergrowth();
   frost = 0;
   snow = 0;
 
@@ -32,6 +35,7 @@ export class SeasonMirror {
     if (season) {
       seasonKeyAt(season.yearDay, this.key);
       leavesOn(season.yearDay, this.leaves);
+      undergrowthOn(season.yearDay, this.undergrowth);
       this.season = season.season;
     }
     this.frost = frostOf(day?.dew ?? 0, season?.airC ?? SUMMER_AIR_C);

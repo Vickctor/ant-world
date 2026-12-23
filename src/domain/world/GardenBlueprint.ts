@@ -1,4 +1,5 @@
 import type { BigForestBlueprint } from './BigForest';
+import type { ForestAreasBlueprint } from './ForestAreas';
 import type {
   BushSpecies,
   ForestSpeciesBlueprint,
@@ -113,6 +114,8 @@ export interface GardenBlueprint {
   readonly forest?: ForestBlueprint;
   /** The 20 m forest round the 2 m one (M7-02c, ADR-0095); none: the ground ends at its edge. */
   readonly outer?: BigForestBlueprint;
+  /** The ferny, mossy and flowery parts of both forests (M7-04); none: all plain. */
+  readonly areas?: ForestAreasBlueprint;
 }
 
 /** One harmonic of a wavy outline: wave count, amplitude (share of the radius), phase. */

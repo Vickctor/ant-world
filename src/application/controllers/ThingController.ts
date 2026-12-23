@@ -25,6 +25,10 @@ export const THING_KINDS = [
   'moss',
   'leaf',
   'midden',
+  // The small animals only to be looked at (M7-04).
+  'butterfly',
+  'ladybird',
+  'snail',
 ] as const;
 export type ThingKind = (typeof THING_KINDS)[number];
 

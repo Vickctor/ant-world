@@ -69,6 +69,7 @@ export function preyParts(
   const visits = new PreyVisits(
     ...[seed, surface, world.ground.halfMm, PREY_BALANCE],
     farPreyGround(work, places.far),
+    world.ground.areas,
   );
   const snapshots = new SnapshotBuffer(PREY_BALANCE.capacity);
   const { sight, clock } = world.state;

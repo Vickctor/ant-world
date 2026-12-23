@@ -154,6 +154,30 @@ export const HU_NATURE = {
       long: 'Néhány páfránynak, például a saspáfránynak a fiatal levelei tövén nektármirigyei vannak. Tavasszal hangyák járják ezeket, és közben elriaszthatják a páfrányt rágó rovarokat.',
       source: 'Heads és Lawton 1985, Ecological Entomology',
     },
+    butterfly: {
+      name: 'Lepke',
+      short:
+        'Napos időben virágról virágra száll, és a nektárjukat szívja. Este, esőben és télen nem látod. A hangyák nem törődnek vele, amíg repül.',
+      kid: 'Színes lepke. Napsütésben virágról virágra száll, és édes nektárt iszik.',
+      long: 'A hangyaboglárka-fajok hernyói a hangyák fészkében nőnek fel. Az egyik faj hernyója és bábja a hangyakirálynő hangját utánozza, ezért a dolgozók különösen jól gondoskodnak róla.',
+      source: 'Barbero és mtsai 2009, Science',
+    },
+    ladybird: {
+      name: 'Katicabogár',
+      short:
+        'Hétpettyes katicabogár. Levéltetvekre vadászik, ezért a tetveket őrző hangyák elkergetik. Ez itt csak a virágok körül sétál.',
+      kid: 'Piros katicabogár hét pettyel. Levéltetveket eszik, ezért a hangyák nem szeretik a közelben.',
+      long: 'Ha megijesztik, a lába ízületeiből keserű, sárga folyadékot ereszt ki. A benne lévő méreg, a kokcinellin elveszi a támadók étvágyát.',
+      source: 'Holloway és mtsai 1991, Chemoecology',
+    },
+    snail: {
+      name: 'Csiga',
+      short:
+        'Nyirkos helyeken, moha és gombák körül mászik. Esőben és harmatban bújik elő, szárazságban visszahúzódik a házába.',
+      kid: 'Lassú csiga, a hátán viszi a házát. Esőben szeret sétálni.',
+      long: 'Az éti csiga az év 5–6 hónapját téli álomban tölti. Ilyenkor mészfedővel zárja le a háza bejáratát.',
+      source: 'Nicolai és Ansart 2017, Conservation Physiology',
+    },
     moss: {
       name: 'Mohapárna',
       short:

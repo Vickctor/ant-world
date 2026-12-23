@@ -2,6 +2,7 @@ import { FNV_START, fnvWord, hashString, mix32 } from '../core/hash';
 import type { Rng } from '../core/Rng';
 import { SeededRng } from '../core/SeededRng';
 import type { ExploredBand } from '../world/ExploredBand';
+import type { ForestArea } from '../world/ForestAreas';
 import type { ForestRegions } from '../world/ForestRegions';
 import type { SurfaceNav } from '../world/SurfaceNav';
 import type { PreyVisit } from './Prey';
@@ -18,12 +19,21 @@ export const FAR_PREY_PLACE = PREY_IDS_PER_SLOT - 2;
 /** Where the 20 m forest's insects come (M7-02c2c1): the band, and its coarse cells. */
 export interface FarPreyGround {
   readonly band: ExploredBand;
-  readonly cells: { nearestWalkable(x: number, z: number, radius: number): number };
+  readonly cells: {
+    nearestWalkable(x: number, z: number, radius: number): number;
+    centreOf(cell: number): { readonly x: number; readonly z: number };
+  };
+}
+
+/** The forest's areas (M7-04), as the visits need them. */
+export interface PreyAreas {
+  at(x: number, z: number): ForestArea;
 }
 
 const SALT = hashString('prey-slot');
 const FAR_SALT = hashString('far-prey-slot');
 const RARE_SALT = hashString('rare-prey-slot');
+const AREA_SALT = hashString('area-prey');
 const FAR_RARE_SALT = hashString('far-rare-prey-slot');
 /** How far (coarse cells) round a spot in the band a free cell may be. */
 const FAR_SEARCH_CELLS = 2;
@@ -43,6 +53,7 @@ export class PreyVisits {
   readonly #halfMm: number;
   readonly #balance: PreyBalance;
   readonly #far: FarPreyGround | null;
+  readonly #areas: PreyAreas | null;
 
   constructor(
     seed: number,
@@ -50,12 +61,14 @@ export class PreyVisits {
     halfMm: number,
     balance: PreyBalance,
     far: FarPreyGround | null = null,
+    areas: PreyAreas | null = null,
   ) {
     this.#seed = seed >>> 0;
     this.#ground = ground;
     this.#halfMm = halfMm;
     this.#balance = balance;
     this.#far = far;
+    this.#areas = areas;
   }
 
   /** How far from the middle the debug panel's insects come (mm): on the clearing, in view. */
@@ -72,9 +85,10 @@ export class PreyVisits {
     const { slotMs } = this.#balance;
     const rng = new SeededRng(mix32(fnvWord(fnvWord(FNV_START ^ SALT, this.#seed), slot)));
     const usual = this.#pickKind(rng);
-    const kind = this.#rare(slot, RARE_SALT, this.#balance.rare.chance) ?? usual;
+    const rare = this.#rare(slot, RARE_SALT, this.#balance.rare.chance);
     const arrivesAt = wholeMinute(slot * slotMs + rng.float() * slotMs);
-    return this.#visit(slot * PREY_IDS_PER_SLOT, kind, arrivesAt, plants, rng);
+    const visit = this.#visit(slot * PREY_IDS_PER_SLOT, rare ?? usual, arrivesAt, plants, rng);
+    return rare ? visit : this.#ofArea(visit, this.#ground.centreOf(visit.entryCell));
   }
 
   /**
@@ -89,14 +103,31 @@ export class PreyVisits {
     const rng = new SeededRng(mix32(fnvWord(fnvWord(FNV_START ^ FAR_SALT, this.#seed), slot)));
     if (!rng.chance(far.band.chance * strength)) return null;
     const usual = this.#pickKind(rng);
-    const kind = this.#rare(slot, FAR_RARE_SALT, this.#balance.rare.farChance) ?? usual;
+    const rare = this.#rare(slot, FAR_RARE_SALT, this.#balance.rare.farChance);
+    const kind = rare ?? usual;
     const [shortest, longest] = this.#balance.kinds[kind].stayMs ?? this.#balance.stayMs;
     const leavesAt = wholeMinute(arrivesAt + shortest + (longest - shortest) * rng.float());
     const entryCell = this.#farCell(rng, regions);
     const exitCell = this.#farCell(rng, regions);
     if (entryCell < 0 || exitCell < 0) return null;
     const id = slot * PREY_IDS_PER_SLOT + FAR_PREY_PLACE;
-    return { id, kind, arrivesAt, leavesAt, entryCell, exitCell, plant: -1 };
+    const visit = { id, kind, arrivesAt, leavesAt, entryCell, exitCell, plant: -1 };
+    return rare ? visit : this.#ofArea(visit, far.cells.centreOf(entryCell));
+  }
+
+  /**
+   * `visit` with the insect of the forest's area it comes in at (M7-04), from a draw of its own:
+   * on the plain litter it stays. A larva goes to the aphids from anywhere, so it stays too, and
+   * no area makes one of another insect: the aphids lose no more to them than they did.
+   */
+  #ofArea(visit: PreyVisit, at: { readonly x: number; readonly z: number }): PreyVisit {
+    const area = this.#areas?.at(at.x, at.z) ?? 'plain';
+    const shares = this.#balance.areas?.[area];
+    if (area === 'plain' || !shares || visit.kind === 'larva') return visit;
+    const { kinds } = this.#balance;
+    const rng = new SeededRng(mix32(fnvWord(fnvWord(FNV_START ^ AREA_SALT, this.#seed), visit.id)));
+    const kind = pick(rng, (k) => (k === 'larva' ? 0 : kinds[k].weight * (shares[k] ?? 1)));
+    return kind ? { ...visit, kind } : visit;
   }
 
   /** A free coarse cell in the band, or −1. */

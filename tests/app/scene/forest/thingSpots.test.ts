@@ -1,3 +1,4 @@
+import { CRITTERS } from '@app/scene/forest/life/critterWays';
 import { thingSpots } from '@app/scene/forest/thingSpots';
 import { THING_KINDS } from '@application/controllers/ThingController';
 import { FOREST } from '@content/blueprints/forest';
@@ -12,7 +13,9 @@ describe('the forest things a click finds (M5-02e)', () => {
 
   it('has every kind of thing, each cylinder with its kind', () => {
     expect(spots.cylinders.length).toBe(spots.kinds.length * UPRIGHT_FLOATS);
-    expect(new Set(spots.kinds)).toEqual(new Set(THING_KINDS));
+    // The animals move about (ForestLife).
+    const still = THING_KINDS.filter((kind) => !(CRITTERS as readonly string[]).includes(kind));
+    expect(new Set(spots.kinds)).toEqual(new Set(still));
   });
 
   it('stands the trunks and saplings tall over their own ground, the moss low', () => {

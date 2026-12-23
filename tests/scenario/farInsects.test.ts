@@ -69,10 +69,10 @@ describe('insects in the 20 m forest (M7-02c2c1)', () => {
       events.find((e): e is Extract<DomainEvent, { type: 'HuntEnded' }> => e.type === 'HuntEnded');
     for (let k = 0; k < 20 * 4 && !ended(); k++) run.frames.frames(15 * FPS);
     expect(events.some(({ type }) => type === 'HuntBegan')).toBe(true);
-    // Twenty ants take a beetle (seed 11); the body lies out there, and they carry it home.
-    expect(ended()).toMatchObject({ prey: 'beetle', outcome: 'killed' });
+    // Twenty ants take the caterpillar that comes (seed 11, M7-04); the body lies out there, and they carry it home.
+    expect(ended()).toMatchObject({ prey: 'caterpillar', outcome: 'killed' });
     const body = () =>
-      (saveOf(run.game).world.food?.items ?? []).find((item) => item.kind === 'preyBeetle');
+      (saveOf(run.game).world.food?.items ?? []).find((item) => item.kind === 'preyCaterpillar');
     const lying = body();
     expect(lying && Math.max(Math.abs(lying.x), Math.abs(lying.z))).toBeGreaterThan(1_000);
     let carried = false;

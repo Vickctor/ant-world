@@ -1,4 +1,6 @@
 import type { BandBalance } from '../world/ExploredBand';
+import type { ForestArea } from '../world/ForestAreas';
+
 /**
  * The garden's living prey (MS-08), in the colour table's and the snapshot's order. The wolf
  * spider (MS-11) hunts the ants, and squads can set on it as on the others. The last three are the
@@ -71,6 +73,11 @@ export interface PreyBalance {
     readonly farChance: number;
     readonly weights: Partial<Readonly<Record<PreyKind, number>>>;
   };
+  /**
+   * The forest's areas (M7-04): a share of each usual kind's weight where it comes in, 1 where a
+   * kind is not named.
+   */
+  readonly areas?: Readonly<Record<ForestArea, Partial<Readonly<Record<PreyKind, number>>>>>;
   /** The 20 m forest's insects (M7-02c2c1): the band round the known regions; none without. */
   readonly far?: BandBalance;
   readonly ground: {

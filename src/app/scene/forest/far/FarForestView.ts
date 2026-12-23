@@ -2,6 +2,7 @@ import type { FarSightInfo, SightInfo } from '@application/gardenInfo';
 import { FOREST_DETAIL } from '@content/forestDetail';
 import { SeededRng } from '@domain/core/SeededRng';
 import type { BigForest } from '@domain/world/BigForest';
+import type { ForestAreas } from '@domain/world/ForestAreas';
 import type { ForestSpot } from '@domain/world/ForestLayout';
 import { DETAIL_NOW, DETAIL_UNSEEN } from '@domain/world/ForestRegions';
 import type { GrassField } from '@view3d/garden/GrassField';
@@ -19,6 +20,8 @@ import {
 } from '@view3d/gfx/three';
 import { buildFarGround, farPropGround } from '../farForestMesh';
 import type { PropGround } from '../groundProps';
+import type { ForestLife } from '../life/ForestLife';
+import { noHomes } from '../life/homes';
 import { bakeModels } from '../models/bakeModels';
 import { FarPlantsView } from '../models/FarPlantsView';
 import { FarWoodView } from '../models/FarWoodView';
@@ -28,7 +31,7 @@ import { addStone } from '../undergrowth/shapes';
 import { FarGrass } from './FarGrass';
 import { type InnerRegions, veilField } from './farVeil';
 import { ForestPlots } from './forestPlots';
-import { buildUndergrowth, regionLitter } from './undergrowth';
+import { buildUndergrowth, regionLitter, type UndergrowthPlan } from './undergrowth';
 
 /** Regions along a side of a chunk, drawn (and built again) as one mesh. */
 const CHUNK_REGIONS = 5;
@@ -46,6 +49,8 @@ interface Growth {
 export interface ForestMaterials {
   readonly wood: Material;
   readonly leaves: Material;
+  /** The undergrowth's: it bends in the wind and goes with the seasons (M7-04). */
+  readonly floor: Material;
 }
 
 /** What the 20 m forest is drawn with. */
@@ -54,6 +59,10 @@ export interface FarForestLook {
   readonly look: SeasonLook;
   readonly models: ForestModels;
   readonly canopy: CanopyShade | null;
+  /** The forest's ferny, mossy and flowery parts (M7-04). */
+  readonly areas: ForestAreas | null;
+  /** The small animals, which come and go with the undergrowth (M7-04). */
+  readonly life: ForestLife | null;
 }
 
 /**
@@ -67,12 +76,13 @@ export class FarForestView {
   readonly object = new Group();
   readonly floor: TerrainMesh;
   readonly veil: ForestVeil;
-  readonly #forest: BigForest;
   readonly #plots: ForestPlots;
   readonly #ground: PropGround;
   readonly #wood: FarWoodView;
   readonly #plants: FarPlantsView;
   readonly #models: ForestModels;
+  readonly #life: ForestLife | null;
+  readonly #plan: UndergrowthPlan;
   readonly #chunks = new Map<number, Mesh>();
   readonly #staleChunks = new Set<number>();
   readonly #levels: Uint8Array;
@@ -85,11 +95,14 @@ export class FarForestView {
   #version = -1;
   #sightVersion = -1;
 
-  constructor(forest: BigForest, { grass, look, models, canopy }: FarForestLook) {
+  constructor(forest: BigForest, parts: FarForestLook) {
+    const { grass, look, models, canopy, areas } = parts;
     this.object.name = 'FarForest';
-    this.#forest = forest;
     this.#plots = new ForestPlots(forest);
     this.#ground = farPropGround(forest);
+    this.#life = parts.life;
+    const { layoutSeed } = forest.blueprint;
+    this.#plan = { plots: this.#plots, ground: this.#ground, layoutSeed, areas };
     this.#levels = new Uint8Array(this.#plots.side ** 2);
     this.veil = new ForestVeil(forest.halfMm, this.#plots.side);
     this.#field = {
@@ -101,7 +114,7 @@ export class FarForestView {
       first: Math.round((forest.halfMm - forest.innerHalfMm) / regionMm),
       last: Math.round((forest.halfMm + forest.innerHalfMm) / regionMm) - 1,
     };
-    this.floor = buildFarGround(forest, () => 1);
+    this.floor = buildFarGround(forest, () => 1, areas);
     this.#models = models;
     this.#wood = new FarWoodView(forest, models);
     this.#plants = new FarPlantsView(this.#plots, models, this.#ground.heightAt);
@@ -157,7 +170,7 @@ export class FarForestView {
     this.veil.update(dt);
     this.#wood.update(dt, camera, materials?.wood ?? null);
     this.#plants.update(dt, camera, materials?.leaves ?? null);
-    this.#buildOne(materials?.wood ?? null);
+    this.#buildOne(materials);
     this.#grow(dt);
     this.#grass?.field.setTime(windSeconds);
     this.#grass?.field.update(camera);
@@ -189,8 +202,10 @@ export class FarForestView {
   #enter(region: number): void {
     this.#now.add(region);
     const growth = this.#growths.get(region);
-    if (growth) growth.leaving = false;
-    else this.#toGrow.add(region);
+    if (growth) {
+      growth.leaving = false;
+      this.#life?.stay(region);
+    } else this.#toGrow.add(region);
   }
 
   #leave(region: number): void {
@@ -198,20 +213,21 @@ export class FarForestView {
     this.#toGrow.delete(region);
     const growth = this.#growths.get(region);
     if (growth) growth.leaving = true;
+    this.#life?.leave(region);
   }
 
   /** Builds one waiting mesh: a chunk first, it is the larger change. */
-  #buildOne(material: Material | null): void {
-    if (!material) return;
+  #buildOne(materials: ForestMaterials | null): void {
+    if (!materials) return;
     for (const chunk of this.#staleChunks) {
       this.#staleChunks.delete(chunk);
-      this.#buildChunk(chunk, material);
+      this.#buildChunk(chunk, materials.floor);
       return;
     }
     if (!this.#models.ready) return;
     for (const region of this.#toGrow) {
       this.#toGrow.delete(region);
-      this.#sprout(region, material);
+      this.#sprout(region, materials);
       return;
     }
   }
@@ -232,7 +248,7 @@ export class FarForestView {
     if (stones.length === 0) return;
     const mesh = new PlantMesh();
     for (const { x, z, radiusMm, seed } of stones) {
-      addStone({ mesh, ground: this.#ground, x, z, rng: new SeededRng(seed) }, radiusMm, 2);
+      addStone({ mesh, ground: this.#ground, x, z, seed, rng: new SeededRng(seed) }, radiusMm, 2);
     }
     const shape = mesh.build();
     if (!shape) return;
@@ -246,14 +262,15 @@ export class FarForestView {
     this.object.add(view);
   }
 
-  #sprout(region: number, material: Material): void {
-    const { layoutSeed } = this.#forest.blueprint;
-    const plants = buildUndergrowth(this.#plots, this.#ground, region, layoutSeed);
-    const copies = regionLitter(this.#plots, region, layoutSeed);
+  #sprout(region: number, { wood, floor }: ForestMaterials): void {
+    const homes = noHomes();
+    const plants = buildUndergrowth(this.#plan, region, homes);
+    this.#life?.settle(region, homes);
+    const copies = regionLitter(this.#plots, region, this.#plan.layoutSeed);
     const litter = bakeModels(copies, 1, this.#models, this.#ground.heightAt);
-    const meshes = [plants, litter]
-      .filter((shape) => shape !== null)
-      .map((shape) => lying(shape, material));
+    const meshes = [plants && lying(plants, floor), litter && lying(litter, wood)].filter(
+      (mesh) => mesh !== null,
+    );
     const object = new Group();
     object.add(...meshes);
     this.#growths.set(region, { object, meshes, grown: 0, leaving: false });

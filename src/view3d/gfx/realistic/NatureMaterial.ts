@@ -54,6 +54,8 @@ export interface NatureOptions {
   readonly wood?: boolean;
   /** Moves its plants, sheds their leaves; the geometry carries `leaf` (`leafMarks`). */
   readonly leaves?: PlantLife | null;
+  /** Bends the undergrowth and lets it go with the seasons; the geometry carries `sprout`. */
+  readonly undergrowth?: PlantLife | null;
   /** Opens it where it hides the place looked at. */
   readonly opens?: PlantLife | null;
   /** The light shines through leaves, petals and drops. */
@@ -122,17 +124,20 @@ export function createNatureMaterial(
   const toned = own.mul(mix(float(1), leaf.r.mul(2), card)).mul(mix(vec3(1), grain.tone, gritty));
   const worn = bark ? overgrown(toned as Vec3, bark, normal, grain.tone) : (toned as Vec3);
   const falls = maps.wood.sample(uv()).g as Num;
-  const seasonal = look
-    ? look.cover(aged(look.plants(worn, skin.a as Num), falls, leaves), normal.y.clamp(0, 1) as Num)
-    : worn;
+  const { undergrowth = null } = options;
+  const green = look ? look.plants(worn, skin.a as Num) : worn;
+  const old = undergrowth ? undergrowth.withering(green) : aged(green, falls, leaves);
+  const seasonal = look ? look.cover(old, normal.y.clamp(0, 1) as Num) : worn;
   const colour = veil ? veil.over(seasonal, positionWorld.x, positionWorld.z) : seasonal;
   material.colorNode = colour;
   material.roughnessNode = skin.r;
   material.metalness = 0;
   material.side = DoubleSide;
   const outline = mix(float(1), leaf.g, card) as Num;
-  cutOut(material, leaves ? (outline.mul(leaves.kept(falls)) as Num) : outline, options);
-  if (leaves) material.positionNode = leaves.swaying();
+  const there = leaves?.kept(falls) ?? undergrowth?.sprouted();
+  cutOut(material, there ? (outline.mul(there) as Num) : outline, options);
+  const moves = leaves ?? undergrowth;
+  if (moves) material.positionNode = moves.swaying();
   if (material instanceof MeshSSSNodeMaterial) {
     shineThrough(material, colour, skin.b.mul(mix(float(1), leaf.b.mul(1.6), card)) as Num);
   }

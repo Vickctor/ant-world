@@ -10,10 +10,14 @@ export interface Planted {
   readonly ground: PropGround;
   readonly x: number;
   readonly z: number;
+  /** Its shape comes from this, through `rng`. */
+  readonly seed: number;
   readonly rng: Rng;
 }
 
 const TURN = Math.PI * 2;
+/** How far the strongest wind bends a fern, per mm of its height. */
+const FERN_BEND = 0.07;
 /** How much of a stone's radius lies in the ground. */
 const STONE_SUNK = 0.32;
 
@@ -82,7 +86,12 @@ function worn(x: number, y: number, z: number, phase: number): number {
 }
 
 /** A field stone, partly sunk; the ones in the shade have moss (surfaceTable `stone_shade`). */
-export function addStone({ mesh, ground, x, z, rng }: Planted, radius: number, level = 3): void {
+export function addStone(
+  { mesh, ground, x, z, seed, rng }: Planted,
+  radius: number,
+  level = 3,
+): void {
+  mesh.plant('always', seed, 0, 0);
   const high = radius * (0.5 + rng.float() * 0.25);
   const slot = rng.float() < 0.6 ? 'stone_shade' : 'stone';
   lump(
@@ -96,10 +105,11 @@ export function addStone({ mesh, ground, x, z, rng }: Planted, radius: number, l
 }
 
 /** A mushroom: a domed cap with its rim turned in, pale underneath, on a thick stalk. */
-export function addMushroom({ mesh, ground, x, z, rng }: Planted): void {
+export function addMushroom({ mesh, ground, x, z, seed, rng }: Planted): void {
   const height = 14 + rng.float() * 26;
   const cap = 7 + rng.float() * 10;
   const base = ground.heightAt(x, z);
+  mesh.plant('mushroom', seed, base, 0);
   const lean = rng.float() * TURN;
   const top: Vec3 = [
     x + Math.cos(lean) * height * 0.12,
@@ -141,8 +151,9 @@ const CAP_UNDER = [
 ] as const;
 
 /** A fern: a shuttlecock of arching fronds. */
-export function addFern({ mesh, ground, x, z, rng }: Planted): void {
+export function addFern({ mesh, ground, x, z, seed, rng }: Planted): void {
   const foot: Vec3 = [x, ground.heightAt(x, z), z];
+  mesh.plant('fern', seed, foot[1], FERN_BEND);
   const count = 8 + rng.int(4);
   for (let k = 0; k < count; k++) {
     const length = 70 + rng.float() * 45;
@@ -163,7 +174,8 @@ export function addFern({ mesh, ground, x, z, rng }: Planted): void {
 }
 
 /** A low cushion of moss, bristling with shoots. */
-export function addMoss({ mesh, ground, x, z, rng }: Planted): void {
+export function addMoss({ mesh, ground, x, z, seed, rng }: Planted): void {
+  mesh.plant('always', seed, 0, 0);
   const size = 14 + rng.float() * 18;
   const base = ground.heightAt(x, z);
   const high = size * 0.28;

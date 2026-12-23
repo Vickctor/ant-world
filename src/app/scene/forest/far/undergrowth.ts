@@ -1,7 +1,10 @@
 import { FOREST_DETAIL } from '@content/forestDetail';
 import { SeededRng } from '@domain/core/SeededRng';
+import type { AreaPlant, ForestAreas } from '@domain/world/ForestAreas';
+import type { ForestSpot } from '@domain/world/ForestLayout';
 import type { BufferGeometry } from '@view3d/gfx/three';
 import type { PropGround } from '../groundProps';
+import type { Homes } from '../life/homes';
 import type { ModelCopy } from '../models/bakeModels';
 import { litterCopy, litterUnder, strayFrom } from '../models/litterCopies';
 import { branchCopy } from '../models/woodCopies';
@@ -12,36 +15,66 @@ import type { ForestPlots } from './forestPlots';
 
 const MM2_PER_M2 = 1e6;
 
+/** What a region's undergrowth is drawn from. */
+export interface UndergrowthPlan {
+  readonly plots: ForestPlots;
+  readonly ground: PropGround;
+  readonly layoutSeed: number;
+  /** The forest's ferny, mossy and flowery parts (M7-04); null: the same everywhere. */
+  readonly areas: ForestAreas | null;
+}
+
 /**
  * What grows on `region`'s floor while ants are in it (M7-02c3): moss, mushrooms, ferns
- * and flowers, from the region's own seed, so it looks the same every time.
+ * and flowers, from the region's own seed, so it looks the same every time; `homes`: takes the
+ * places the small animals keep to (M7-04).
  */
 export function buildUndergrowth(
-  plots: ForestPlots,
-  ground: PropGround,
+  plan: UndergrowthPlan,
   region: number,
-  layoutSeed: number,
+  homes: Homes | null = null,
 ): BufferGeometry | null {
+  const { ground } = plan;
   const mesh = new PlantMesh();
-  const rng = new SeededRng((layoutSeed ^ Math.imul(region + 1, 0x9e3779b1)) >>> 0);
-  const areaM2 = plots.regionMm ** 2 / MM2_PER_M2;
-  const { perM2, strawberryShare } = FOREST_DETAIL;
-  const spots = (each: number) => plots.scatter(region, each * areaM2, rng);
-  const at = ({ x, z, seed }: { x: number; z: number; seed: number }): Planted => ({
-    mesh,
-    ground,
-    x,
-    z,
+  const rng = new SeededRng((plan.layoutSeed ^ Math.imul(region + 1, 0x9e3779b1)) >>> 0);
+  const spots = (plant: AreaPlant) => sprouting(plan, region, plant, rng);
+  const at = ({ x, z, seed }: ForestSpot): Planted => ({
+    ...{ mesh, ground, x, z, seed },
     rng: new SeededRng(seed),
   });
-  for (const s of spots(perM2.moss)) addMoss(at(s));
-  for (const s of spots(perM2.mushrooms)) addMushroom(at(s));
-  for (const s of spots(perM2.ferns)) addFern(at(s));
-  for (const s of spots(perM2.flowerClumps)) {
-    if (rng.float() < strawberryShare) addStrawberryPatch(at(s));
-    else addFlowerClump(at(s));
+  const damp = ({ x, z, seed }: ForestSpot) =>
+    homes?.damp.push({ x, y: ground.heightAt(x, z), z, seed });
+  for (const s of spots('moss')) {
+    addMoss(at(s));
+    damp(s);
+  }
+  for (const s of spots('mushrooms')) {
+    addMushroom(at(s));
+    damp(s);
+  }
+  for (const s of spots('ferns')) addFern(at(s));
+  for (const s of spots('flowerClumps')) {
+    if (rng.float() < FOREST_DETAIL.strawberryShare) addStrawberryPatch(at(s));
+    else {
+      const [x, y, z] = addFlowerClump(at(s));
+      homes?.flowers.push({ x, y, z, seed: s.seed });
+    }
   }
   return mesh.build();
+}
+
+/** Where `region`'s plants of one kind stand, as thick as its areas have them. */
+function sprouting(
+  { plots, areas }: UndergrowthPlan,
+  region: number,
+  plant: AreaPlant,
+  rng: SeededRng,
+): ForestSpot[] {
+  const usual = (FOREST_DETAIL.perM2[plant] * plots.regionMm ** 2) / MM2_PER_M2;
+  if (!areas) return plots.scatter(region, usual, rng);
+  return plots
+    .scatter(region, usual * areas.thickest(plant), rng)
+    .filter(({ x, z }) => areas.grows(plant, x, z, rng.float()));
 }
 
 const LITTER_SALT = 0x11_77e5;

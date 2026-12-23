@@ -1,3 +1,5 @@
+import { AREA_FOOD } from './areas';
+
 /**
  * A dead insect is drawn small, but the ants take it apart for long (M5-02e, ADR-0091; the
  * owner's choice): it holds this many times the protein and mass its drawn size would, so it
@@ -292,6 +294,8 @@ export const FOOD_BALANCE = {
       weights: { honeydew: 0, insect: 1.1, seeds: 0.6, biscuit: 2, apple: 0.5 },
     },
   },
+  /** What the forest's ferny, mossy and flowery parts bring more of (M7-04). */
+  areas: AREA_FOOD,
   /** Size variants: a scale of the model; the food in it goes with the volume (scale³). */
   sizes: [
     { scale: 0.75, weight: 40 },

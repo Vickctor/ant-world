@@ -23,6 +23,8 @@ export interface RosterPlaces {
   readonly entrance: Spot;
   readonly plants: readonly Spot[];
   readonly midden: Spot | null;
+  /** How much longer a way takes among ferns and moss than on plain litter (M7-04). */
+  readonly areas?: { slowness(ax: number, az: number, bx: number, bz: number): number } | null;
 }
 
 /**
@@ -78,8 +80,17 @@ export class AwayRoster {
     return Math.hypot(spot.x - entrance.x, spot.z - entrance.z);
   }
 
-  /** How far a place is to walk: along the trail there, if the ants take one (MS-06). */
+  /**
+   * How far a place is to walk, as plain ground: along the trail there, if the ants take one
+   * (MS-06), the longer the more ferns and moss lie on the way (M7-04).
+   */
   reach(spot: Spot, step: AwayStep): number {
+    const { areas, entrance } = this.#places;
+    const slow = areas?.slowness(entrance.x, entrance.z, spot.x, spot.z) ?? 1;
+    return this.#way(spot, step) * slow;
+  }
+
+  #way(spot: Spot, step: AwayStep): number {
     const straight = this.distance(spot);
     const trail = step.trails?.takenTo(spot.x, spot.z, straight);
     if (!trail) return straight;
