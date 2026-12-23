@@ -76,6 +76,18 @@
   border-radius: 2px;
 }
 
+/* A season's summary on the dark card (M10-10): the journal's ink colours do not show here. */
+.season p {
+  margin: 0;
+  color: var(--cream);
+  font-size: 14px;
+  line-height: 18px;
+}
+
+.season h3 {
+  margin: 0 0 4px;
+}
+
 /* A low window (M5-02k): `LOW_SCREEN` in content/screen.ts. */
 @media (max-height: 860px) {
   .card {

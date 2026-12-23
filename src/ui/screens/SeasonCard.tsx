@@ -23,7 +23,9 @@ export function SeasonCard({ year, onOpen }: SeasonCardProps) {
   return (
     <section className={styles.card} aria-label={t('year.card')} data-testid="season-card">
       <h2 className={styles.title}>{t('year.card')}</h2>
-      <SeasonSummary record={latest} />
+      <div className={styles.season}>
+        <SeasonSummary record={latest} />
+      </div>
       <button type="button" className={styles.open} onClick={open} data-testid="season-card-open">
         {t('year.openAlbum')}
       </button>
