@@ -1,6 +1,7 @@
 import type { WeatherKind } from '../climate/Weather';
 import type { Caste } from '../colony/Ant';
 import type { DepartureCause } from '../colony/Departed';
+import type { RuleAction, RuleCondition } from '../colonyRules/ColonyRules';
 import type { HuntOutcome } from '../hunt/HuntBalance';
 import type { PreyKind } from '../prey/PreyBalance';
 import type { ObservationId } from '../progress/Observation';
@@ -194,6 +195,8 @@ export type DomainEvent =
   | { readonly type: 'WeatherChanged'; readonly kind: WeatherKind; readonly from: WeatherKind }
   /** A pupa became a worker of the colony (M2-01). */
   | { readonly type: 'AntHatched'; readonly antId: number }
+  /** One of the player's rules came on (M10-11). */
+  | { readonly type: 'RuleFired'; readonly when: RuleCondition; readonly act: RuleAction }
   /** The colony's new queen came out (M10-08). */
   | { readonly type: 'QueenRaised'; readonly antId: number }
   /**

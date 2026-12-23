@@ -1,3 +1,4 @@
+import { parseRules } from '../colonyRules/parseSavedRules';
 import type { RngState } from '../core/Rng';
 import { DIFFICULTY_IDS } from '../difficulty/DifficultyPolicy';
 import { parseRescue, parseSeal } from '../entrance/parseSavedSeal';
@@ -123,6 +124,7 @@ function parseDirectives(raw: unknown): SavedDirectives | null {
     alarm: directives.alarm === null ? null : finite(directives.alarm, 'directives.alarm'),
     seal: parseSeal(directives.seal),
     rescue: parseRescue(directives.rescue),
+    rules: parseRules(directives.rules, 'directives.rules'),
     squads: parseSquads(directives.squads),
     hurt: parseHurt(directives.hurt),
     trails: parseTrails(directives.trails),

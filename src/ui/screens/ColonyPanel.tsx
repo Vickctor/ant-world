@@ -10,6 +10,7 @@ import { t } from '../i18n/t';
 import styles from './ColonyPanel.module.css';
 import { PromptCard } from './console/PromptCard';
 import type { DigSectionProps } from './DigSection';
+import { RulesSection } from './RulesSection';
 
 export interface ColonyPanelProps {
   readonly panel: ViewModelSource<DirectivesViewModel>;
@@ -76,6 +77,7 @@ export function ColonyDetails({
         />{' '}
         {t('directives.quarantine.label')}
       </label>
+      <RulesSection model={model} controller={controller} />
       <h2 className={styles.heading}>{t('directives.marks')}</h2>
       <MarkList model={model} controller={controller} />
     </section>

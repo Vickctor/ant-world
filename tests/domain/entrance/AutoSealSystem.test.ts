@@ -3,6 +3,7 @@ import { WEATHER_BALANCE } from '@content/balance/weather';
 import { Weather, type WeatherKind } from '@domain/climate/Weather';
 import { WeatherChain } from '@domain/climate/WeatherChain';
 import { Brood, STAGE_EGG } from '@domain/colony/Brood';
+import { COLONY_RULE_HANDLERS } from '@domain/colonyRules/colonyRuleCommandHandlers';
 import type { DomainEvent } from '@domain/core/DomainEvent';
 import { AutoSealSystem } from '@domain/entrance/AutoSealSystem';
 import { EntranceWatch } from '@domain/entrance/EntranceWatch';
@@ -70,7 +71,7 @@ function world({ built = true, youngShallow = true } = {}) {
       seal.update(context);
     }
   };
-  const handlers = { ...SEAL_HANDLERS, ...rescueCommandHandlers(DEPTH) };
+  const handlers = { ...SEAL_HANDLERS, ...COLONY_RULE_HANDLERS, ...rescueCommandHandlers(DEPTH) };
   const send = (command: Command) => {
     const handler = handlers[command.type as keyof typeof handlers] as {
       validate(state: SimState, command: Command): string | null;

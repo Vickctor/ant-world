@@ -1,3 +1,4 @@
+import { RuledShares } from '../colonyRules/RuledShares';
 import { OUTSIDE_KINDS, SHARE_KINDS, type ShareKind, type WorkKind } from '../labor/WorkKind';
 import { WorkShares } from '../labor/WorkShares';
 import type { SimState } from '../sim/SimState';
@@ -28,6 +29,7 @@ export class DirectiveLens {
   #base: WorkShares | null = null;
   #baseVersion = -1;
   #shift: SavedShift | null = null;
+  readonly #ruled = new RuledShares();
 
   constructor(rules: ShiftRules) {
     this.#rules = rules;
@@ -41,6 +43,12 @@ export class DirectiveLens {
 
   /** The split of the outside work to keep to now; null where there are no directives. */
   shares(state: SimState): WorkShares | null {
+    const shifted = this.#shifted(state);
+    return shifted && this.#ruled.apply(state, shifted);
+  }
+
+  /** The player's split as a note's shift moves it. */
+  #shifted(state: SimState): WorkShares | null {
     const base = state.shares;
     const shift = this.active(state);
     if (!base || !shift) return base;
@@ -64,7 +72,7 @@ export class DirectiveLens {
   /** Whether everyone stays in: the player's alarm (MS-11), the entrance sealed (MS-07), or a note's answer. */
   stayIn(state: SimState): boolean {
     if (state.clock.worldMs < (state.temporary?.alarmUntil ?? 0)) return true;
-    if (state.temporary?.seal.keepsIn) return true;
+    if (state.temporary?.seal.keepsIn || state.temporary?.rules.stayIn) return true;
     const shift = this.active(state);
     return shift !== null && this.#rules.effects[shift.option].stayIn;
   }

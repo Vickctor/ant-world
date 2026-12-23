@@ -11,6 +11,7 @@ import type { RationLevel } from '../colony/Rationing';
 import type { SavedRearing } from '../colony/Rearing';
 import type { MaterialAmounts } from '../colony/Treasury';
 import type { WasteAmounts } from '../colony/Waste';
+import type { RuleData } from '../colonyRules/ColonyRules';
 import type { RngState } from '../core/Rng';
 import type { SavedRescue } from '../entrance/BroodRescue';
 import type { SavedSeal } from '../entrance/EntranceSeal';
@@ -50,7 +51,7 @@ import type { SystemTiming } from './SystemScheduler';
  * refused (ADR-0018). Raising it needs a migration and a golden save of the old version
  * (`tests/golden-saves`).
  */
-export const SAVE_SCHEMA_VERSION = 68;
+export const SAVE_SCHEMA_VERSION = 69;
 
 /**
  * The whole model as plain data: what `serialize` writes and `hydrate` reads. Typed arrays
@@ -103,6 +104,8 @@ export interface SavedDirectives {
   readonly seal: SavedSeal;
   /** The young carried down to safety while it lasts (schema 40, MS-07b); null: no rescue. */
   readonly rescue: SavedRescue | null;
+  /** The player's „if … then …” rules (schema 69, M10-11). */
+  readonly rules: readonly RuleData[];
   /** The player's squads (schema 31, MS-05b; one rally in schema 30). */
   readonly squads: readonly SquadData[];
   /** The ants hurt in a hunt, resting in the nest (schema 33, MS-09). */

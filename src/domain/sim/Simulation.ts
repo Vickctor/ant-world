@@ -324,7 +324,7 @@ export class Simulation {
       hasher.add(state.shares);
     }
     // Only a running shift: a game where no note was answered hashes as before (M2-06b).
-    if (state.temporary?.shift) {
+    if (state.temporary?.hashed) {
       hasher.add(state.temporary);
     }
     // Only an entrance that is not as a new game's: one never sealed hashes as before (MS-07).

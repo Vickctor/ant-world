@@ -1,4 +1,5 @@
 import type { RationLevel } from '@domain/colony/Rationing';
+import type { RuleData } from '@domain/colonyRules/ColonyRules';
 import type { Unsubscribe } from '@domain/core/EventBus';
 import { MS_PER_MINUTE } from '@domain/core/units';
 import type { HelpKind } from '@domain/labor/CrewPlan';
@@ -9,7 +10,13 @@ import type { RejectionCode } from '@domain/sim/Command';
 import type { MarkKind } from '@domain/world/MarkRegistry';
 import type { ColonyController } from '../controllers/ColonyController';
 import type { CrewUnit } from '../ports/SettingsStore';
-import type { LaborInfo, MarkInfo, ShiftInfo, SimulationPort } from '../SimulationPort';
+import type {
+  DirectivesInfo,
+  LaborInfo,
+  MarkInfo,
+  ShiftInfo,
+  SimulationPort,
+} from '../SimulationPort';
 import { Presenter } from './Presenter';
 
 /** One work's row (M1-08; in whole workers since MS-01b). The free workers have none. */
@@ -79,6 +86,9 @@ export interface DirectivesViewModel {
   readonly ration: RationLevel;
   /** Those at the mould keep to themselves (M10-03). */
   readonly quarantine: boolean;
+  /** The player's rules (M10-11), and how many fit. */
+  readonly rules: readonly RuleData[];
+  readonly ruleSlots: number;
   /** The store chambers are full of sugar: the tenders wait (M3-02c, M5-02h). */
   readonly sugarFull: boolean;
 }
@@ -100,11 +110,18 @@ const DIRECTIVE_COMMANDS: readonly string[] = [
   'AssignWorkers',
   'SetRation',
   'SetQuarantine',
+  'SetRules',
   'MarkSurface',
   'ClearMark',
 ];
 const CREW_KINDS = SHARE_KINDS.filter((kind): kind is CrewKind => kind !== 'reserve');
 const NO_WORKS: readonly WorkShareRow[] = [];
+const NO_CHOICES: Pick<DirectivesViewModel, 'ration' | 'quarantine' | 'rules' | 'ruleSlots'> = {
+  ration: 'full',
+  quarantine: false,
+  rules: [],
+  ruleSlots: 0,
+};
 const NO_MARKS: readonly MarkRow[] = [];
 
 /**
@@ -188,11 +205,17 @@ export class DirectivesPresenter extends Presenter<DirectivesViewModel> {
       tool: controller.tool,
       rejection,
       filling: filling(port, limits.fillingFrom),
-      ration: directives?.ration ?? 'full',
-      quarantine: directives?.quarantine ?? false,
+      ...choices(directives),
       sugarFull: port.query({ type: 'Chambers' })?.full.sugar ?? false,
     };
   }
+}
+
+/** How the colony eats, what it does at the mould, and the player's rules (M10). */
+function choices(directives: DirectivesInfo | null) {
+  if (!directives) return NO_CHOICES;
+  const { ration, quarantine, rules, ruleSlots } = directives;
+  return { ration, quarantine, rules, ruleSlots };
 }
 
 /** The rows; the previous list when none changed, so the panel does not re-render. */

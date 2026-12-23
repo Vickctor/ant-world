@@ -25,6 +25,7 @@ import { Rearing } from '../colony/Rearing';
 import { Stores } from '../colony/Stores';
 import { Treasury } from '../colony/Treasury';
 import { Waste } from '../colony/Waste';
+import { ColonyRules } from '../colonyRules/ColonyRules';
 import { RngStreams } from '../core/RngStreams';
 import { SeededRng } from '../core/SeededRng';
 import { bioMs } from '../core/units';
@@ -155,6 +156,7 @@ function restoreDirectives(saved: SaveGame['directives']) {
       saved.alarm,
       new EntranceSeal(saved.seal),
       saved.rescue && new BroodRescue(saved.rescue),
+      new ColonyRules(saved.rules),
     ),
     squads: new Squads(
       saved.squads,

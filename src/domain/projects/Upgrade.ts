@@ -78,6 +78,7 @@ export const UPGRADE_IDS = [
   'logPassage',
   'slopePassage',
   'hollowPassage',
+  'ruleSlots',
 ] as const;
 export type UpgradeId = (typeof UPGRADE_IDS)[number];
 

@@ -7,6 +7,7 @@ import { V17_TO_V18 } from '@infrastructure/persistence/migrations/v17ToV18';
 import { V34_TO_V35 } from '@infrastructure/persistence/migrations/v34ToV35';
 import { V65_TO_V66 } from '@infrastructure/persistence/migrations/v65ToV66';
 import { V67_TO_V68 } from '@infrastructure/persistence/migrations/v67ToV68';
+import { V68_TO_V69 } from '@infrastructure/persistence/migrations/v68ToV69';
 import { describe, expect, it } from 'vitest';
 import { sampleSave } from '../../../support/saveFixtures';
 import { MATERIALS } from '../../../support/soilFixtures';
@@ -46,7 +47,9 @@ describe('V17_TO_V18', () => {
     const old = asVersion17(sampleSave());
     expect(() => parseSaveGame(structuredClone(old), MATERIALS)).toThrow(SaveFormatError);
     const parsed = parseSaveGame(
-      V67_TO_V68.migrate(V65_TO_V66.migrate(V34_TO_V35.migrate(V17_TO_V18.migrate(old)))),
+      V68_TO_V69.migrate(
+        V67_TO_V68.migrate(V65_TO_V66.migrate(V34_TO_V35.migrate(V17_TO_V18.migrate(old)))),
+      ),
       MATERIALS,
     );
     expect(parsed.progress?.stamps).toEqual(STAMPS);

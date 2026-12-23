@@ -208,6 +208,7 @@ describe('parseSaveGame', () => {
       alarm: null,
       seal: OPEN_SEAL,
       rescue: null,
+      rules: [],
     });
     expect(save.world.marks).toEqual({
       nextId: 4,
