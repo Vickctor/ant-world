@@ -60,22 +60,18 @@ describe('AntEyeRig', () => {
     expect(camera.rotation.x).toBeCloseTo(0);
   });
 
-  it('nods the body about the eye, and lays it on the slope seen from behind', () => {
+  it('lays the body on the slope under it', () => {
     const rig = new AntEyeRig((x) => x * 0.2);
-    const camera = new PerspectiveCamera();
-    rig.place({ x: 0, z: 0, yaw: -Math.PI / 2, pitch: 0.4 });
-    rig.apply(camera);
-    const { body } = rig;
-    const { upMm, aheadMm } = ANT_EYE;
-    // Her eye, carried round with her body, is still where the camera is.
-    const eyeX = body.x + aheadMm * Math.cos(0.4) - upMm * Math.sin(0.4);
-    const eyeY = body.y + upMm * Math.cos(0.4) + aheadMm * Math.sin(0.4);
-    expect(eyeX).toBeCloseTo(camera.position.x);
-    expect(eyeY).toBeCloseTo(camera.position.y);
-    rig.zoom(-1);
-    for (let k = 0; k < 120; k++) rig.advance(1 / 60);
-    rig.apply(camera);
-    expect(body.pitch).toBeCloseTo(Math.atan(0.2));
-    expect(body.roll).toBeCloseTo(0);
+    rig.place({ x: 3, z: 0, yaw: -Math.PI / 2, pitch: 0.4 });
+    rig.apply(new PerspectiveCamera());
+    expect(rig.body.x).toBeCloseTo(3);
+    expect(rig.body.y).toBeCloseTo(0.6);
+    expect(rig.body.pitch).toBeCloseTo(Math.atan(0.2));
+    expect(rig.body.roll).toBeCloseTo(0);
+    rig.place({ x: 0, z: 0, yaw: 0, pitch: 0 });
+    rig.apply(new PerspectiveCamera());
+    // Uphill is on her right: her left side is the lower one.
+    expect(rig.body.pitch).toBeCloseTo(0);
+    expect(rig.body.roll).toBeCloseTo(-Math.atan(0.2));
   });
 });

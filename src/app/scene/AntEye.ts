@@ -81,7 +81,7 @@ export class AntEye {
     const { camera, viewportHeight } = this.#root;
     this.rig.advance(dt);
     this.rig.apply(camera);
-    this.#body?.update(this.rig.body, dt, camera, viewportHeight);
+    this.#body?.update(this.rig, dt, camera, viewportHeight);
   }
 
   dispose(): void {

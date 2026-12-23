@@ -13,11 +13,8 @@ export interface AntEyePose {
 }
 
 export const ANT_EYE = {
-  /**
-   * Where the eye is in the standing ant (mm): over her neck. The near plane cuts off the back
-   * of her head and its front is not seen from inside, so only her antennae and jaws show.
-   */
-  upMm: 1.1,
+  /** Where the eye is in the standing ant (mm): over her neck. */
+  upMm: 1.2,
   aheadMm: 0.35,
   /** Behind her (mm): where the first notch of the wheel puts the camera, and the farthest. */
   behindMm: { first: 6, to: 40 },
@@ -29,8 +26,7 @@ export const ANT_EYE = {
   /** Ants walk 10–16 mm/s; running is 2.5 times that (ADR-0124). */
   walkMmPerS: 13,
   runTimes: 2.5,
-  /** At her eye the near plane cuts off her own eyes and the hairs of her head. */
-  nearMm: { eye: 0.8, behind: 0.15 },
+  nearMm: 0.15,
   farMm: 16_000,
 } as const;
 /** It looks at most this far up or down. */
@@ -46,8 +42,6 @@ const FOLLOW_PER_S = 9;
 const THERE_MM = 0.01;
 /** Behind her by this much (mm) the view is wholly from outside. */
 const OUTSIDE_MM = 5;
-/** Looking up and down she tips her body with her head at most this much (radians). */
-const MAX_NOD = 0.6;
 /** The ground's slope is felt this far from her middle (mm). */
 const STANCE_MM = 1.5;
 /** From behind, the camera stays this far over the ground (mm). */
@@ -87,6 +81,7 @@ export class AntEyeRig implements CameraRig {
   /** How far the wheel is turned out (notches); 0: at the eye. */
   #wheel = 0;
   #behindMm = 0;
+  readonly #look = { yaw: 0, pitch: 0 };
   /** Set by `apply`. */
   readonly body: AntEyeBodyPose = { x: 0, y: 0, z: 0, pitch: 0, yaw: 0, roll: 0 };
   readonly #ahead: MutableViewFocus = { x: 0, y: 0, z: 0, distance: AHEAD_MM };
@@ -145,6 +140,13 @@ export class AntEyeRig implements CameraRig {
     this.#wheel = clamp(this.#wheel - steps, 0, most);
   }
 
+  /** Which way she looks (radians). */
+  get look(): { readonly yaw: number; readonly pitch: number } {
+    this.#look.yaw = this.#yaw;
+    this.#look.pitch = this.#pitch;
+    return this.#look;
+  }
+
   /** How far behind the ant the camera is (mm); 0: at her eye. */
   get behindMm(): number {
     return this.#behindMm;
@@ -170,7 +172,7 @@ export class AntEyeRig implements CameraRig {
   apply(camera: PerspectiveCamera): void {
     const outside = smooth(Math.min(1, this.#behindMm / OUTSIDE_MM));
     const feet = this.#flying ? this.#y - ANT_EYE.upMm : this.#groundAt(this.#x, this.#z);
-    this.#stand(feet, outside);
+    this.#stand(feet);
     const pitch = clamp(this.#pitch - ANT_EYE.behindTilt * outside, -MAX_PITCH, MAX_PITCH);
     const sin = Math.sin(this.#yaw);
     const cos = Math.cos(this.#yaw);
@@ -193,9 +195,8 @@ export class AntEyeRig implements CameraRig {
   }
 
   #setLens(camera: PerspectiveCamera, outside: number): void {
-    const { nearMm, farMm, behindFov } = ANT_EYE;
+    const { nearMm: near, farMm, behindFov } = ANT_EYE;
     const fov = this.fovDeg * (1 - (1 - behindFov) * outside);
-    const near = outside > 0 ? nearMm.behind : nearMm.eye;
     if (camera.fov === fov && camera.near === near) return;
     camera.fov = fov;
     camera.near = near;
@@ -203,25 +204,17 @@ export class AntEyeRig implements CameraRig {
     camera.updateProjectionMatrix();
   }
 
-  /**
-   * Puts her body on the ground, along its slope. Seen from her eye (`outside` 0) she tips with
-   * the look instead, about the eye, so her antennae and jaws stay in the picture.
-   */
-  #stand(feet: number, outside: number): void {
+  /** Puts her body on the ground, along its slope. */
+  #stand(feet: number): void {
     const { body } = this;
-    const { upMm, aheadMm } = ANT_EYE;
     const sin = Math.sin(this.#yaw);
     const cos = Math.cos(this.#yaw);
-    const inside = 1 - outside;
-    const nod = clamp(this.#pitch, -MAX_NOD, MAX_NOD) * inside;
-    body.pitch = nod + this.#slope(-sin, -cos) * outside;
-    body.roll = this.#slope(-cos, sin) * outside;
+    body.x = this.#x;
+    body.y = feet;
+    body.z = this.#z;
+    body.pitch = this.#slope(-sin, -cos);
     body.yaw = this.#yaw;
-    // The eye stays where it is while she nods.
-    const back = aheadMm * (1 - Math.cos(nod)) + upMm * Math.sin(nod);
-    body.x = this.#x - sin * back;
-    body.y = feet + upMm * (1 - Math.cos(nod)) - aheadMm * Math.sin(nod);
-    body.z = this.#z - cos * back;
+    body.roll = this.#slope(-cos, sin);
   }
 
   /** The ground's slope under her towards (dx, dz) (radians); none in the nest. */

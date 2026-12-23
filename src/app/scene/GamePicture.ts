@@ -111,12 +111,14 @@ export class GamePicture {
     const scene = this.#scene;
     if (!scene || !this.#film) return;
     const { open, rig } = scene.eye;
-    const { distance } = open ? rig.focus : scene.focused;
-    this.#lens.update(
-      dt,
-      distance,
-      open || sharp || scene.view !== 'garden' || scene.views.switching,
-    );
+    if (open) {
+      this.#lens.update(dt, rig.focus.distance, false);
+      if (rig.behindMm === 0) this.#film.lookFromEye(this.#lens.blur);
+      else this.#film.look(rig.focus.distance, 0);
+      return;
+    }
+    const { distance } = scene.focused;
+    this.#lens.update(dt, distance, sharp || scene.view !== 'garden' || scene.views.switching);
     this.#film.look(distance, this.#lens.blur);
   }
 

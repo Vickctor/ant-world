@@ -49,8 +49,8 @@ A debug panel „Hangyaszem” csoportja a valódi játékba teszi a kamerát, �
 | Fű | 1,0 / 1,1 | 2,9 / 3,2 | 6,7 / 7,1 |
 | Szár | 1,1 / 1,2 | 2,6 / 2,8 | 6,0 / 6,3 |
 
-- **Kiinduló értékek** (a tulajdonos kipróbálása után, 2026-12-23): a szem a hangya nyaka fölött van, 1,1 mm magasan, 70° látószöggel; alapból a saját csápja és rágója látszik. Az első görgőkattanás 6 mm-rel a hangya mögé teszi a kamerát, szűkebb látószöggel és lefelé nézve; onnan 40 mm-ig húzható. Az M9-02 ezeket veszi át.
-- **Mélységélesség nincs** belső nézetben; hangyatávolságra a mostani beállítása szinte mindent elmosna.
+- **Kiinduló értékek** (a tulajdonos kipróbálása után, 2026-12-23): a szem 1,2 mm magasan van, 70° látószöggel. A képen a hangya csápja és rágója külön, ehhez a nézethez készült modell: a kép alsó széle alól nő, a közepét szabadon hagyja. Az első görgőkattanás 6 mm-rel a hangya mögé teszi a kamerát, szűkebb látószöggel és lefelé nézve; onnan 40 mm-ig húzható. Az M9-02 ezeket veszi át.
+- **Mélységélesség** belső nézetben csak a saját csápokon, a közvetlen közeli talajon és enyhén a messzeségben van; a többi nézet beállítása itt szinte mindent elmosna.
 - **A növények nem nyílnak szét** a kamera előtt, különben a fű kitérne a hangya elől.
 - **Jó:** a járat, a kamra, a tisztás, éjjel és esőben is.
 - **Nem elég jó:** a fűszálak töve fekete és egyenesre vágott, a nagy levelek árnyéka szemcsés, a talaj 1–2 cm-en belül elmosódik, a szelet elejét záró fal most egyszínű barna, a felderítetlen részek fátyla pedig hangyamagasságból kifakítja a képet. A fal az M9-03 dolga, a többié az új M9-01b.
