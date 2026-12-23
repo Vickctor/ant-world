@@ -17,13 +17,14 @@ Kapcsolódó dokumentumok:
 - [ARCHITECTURE.md](ARCHITECTURE.md): kódszerkezet, rétegek, interfészek, szimuláció, teljesítménykeret
 - [ASSETS.md](ASSETS.md): Blender-pipeline, modellek, animációk, renderelés
 - [MILESTONES.md](MILESTONES.md): az ütemterv az MVP-ig, és hogy hol tartunk
+- [ONLINE.md](ONLINE.md): az online szomszédok terve, az MVP utánra
 - [adr/](adr/): döntésnapló; a szabadtéri irány: [ADR-0011](adr/0011-szabadteri-szinter.md), [ADR-0012](adr/0012-a-jatekos-szerepe-es-a-fejlodes.md), [ADR-0013](adr/0013-evszakok-es-teles.md); fejlesztések, megfigyelések, döntési jegyzetek és kerti év: [ADR-0034](adr/0034-fejlesztesek-megfigyelesek-es-kerti-ev.md); krónika, királynő-oldal, statisztika, vadászat és kertrészek: [ADR-0040](adr/0040-kronika-kiralyno-statisztika-vadaszat-es-kertreszek.md); a stratégiai irány: [ADR-0060](adr/0060-strategiai-irany-a-kert-mint-ellenfel.md); a Hangyaév, a nyári nászrepülés és egy külső játéktervezési elemzés irányai: [ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md)
 
 ### Döntések
 
 | Kérdés | Döntés |
 | --- | --- |
-| Műfaj | Stratégiai kolóniaépítő: a kert az ellenfél (ragadozók és a természet), célokkal, győzelemmel és vereséggel; rivális kolónia nincs ([ADR-0060](adr/0060-strategiai-irany-a-kert-mint-ellenfel.md)) |
+| Műfaj | Stratégiai kolóniaépítő: a kert az ellenfél (ragadozók és a természet), célokkal, győzelemmel és vereséggel ([ADR-0060](adr/0060-strategiai-irany-a-kert-mint-ellenfel.md)); rivális kolónia az MVP-ben nincs, utána ismerősök kolóniái lehetnek szomszédok ([ADR-0123](adr/0123-online-szomszedok.md)) |
 | Közönség | Gyerekek, casual játékosok, hangyák iránt érdeklődők; 3–6 évestől felfelé, nem gyerekes, de érthető szövegekkel |
 | MVP | Élő kert és fészek, kolónia-életciklus, irányítás, gyorsítható idő, felderítés, csapatparancsok, vadászat, pókok, felszíni építés, kertrészek, fejlesztési ágak, küldetések, nászrepülés, egyszerű hangya-mód, időjárás, évszakok és telelés, Hangyaév (évszakcélok, év-album), mentés, hangok és apró visszajelzések. A többi ragadozó, a teljes hangya-mód és a játékos-ásás az MVP után |
 | Színtér | Az M7-02-tól 2 × 2 m-es vegyes erdő, a közepén a régi kertfolt tisztásként ([ADR-0088](adr/0088-nagy-erdo.md)), benne megnyitható erdőrészek; felszíni fő nézet és váltható függőleges fészekszelet |
@@ -50,7 +51,7 @@ Kapcsolódó dokumentumok:
 | Platform | Asztali böngésző (Chrome/Edge elsődleges), billentyűzet + egér; játékvezérlő később |
 | Célgép | Átlagos vagy kicsit erősebb játékos PC, 60 fps közepes minőségen; integrált grafikás laptopon alacsony minőségen. A keret számai a [REALISM.md](REALISM.md)-ben vannak |
 | Mentés | Helyben (IndexedDB), napi másolat az utolsó öt napról, csere előtti állapot, export/import fájlba ([ADR-0036](adr/0036-mentesek-napi-masolat-es-helyreallitas.md)); felhő később |
-| Futtatás | Az MVP helyben fut; később a viklab.hu alatt |
+| Futtatás | Az MVP helyben fut; később a viklab.hu alatt. Az online szomszédokhoz az MVP után kis szerver jön, nélküle is teljes a játék ([ADR-0123](adr/0123-online-szomszedok.md)) |
 | Kód | Publikus GitHub repó, minden jog fenntartva; lépésenként PR |
 | Nyelv | Magyar felület és dokumentáció; angol kód, komment és commit |
 

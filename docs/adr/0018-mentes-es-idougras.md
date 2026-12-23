@@ -1,6 +1,6 @@
 # ADR-0018: Mentés és időugrás – formátum, tárolás, egy fül, el nem fogyó játékidő
 
-- **Állapot:** Elfogadva (M0-11 mérés)
+- **Állapot:** Elfogadva (M0-11 mérés; a „nincs szerver” az online részre felülírva: [ADR-0123](0123-online-szomszedok.md))
 - **Dátum:** 2026-12-13
 
 ## Kontextus

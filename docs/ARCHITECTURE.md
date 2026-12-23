@@ -1365,6 +1365,7 @@ Reprodukálható munkamenethez: `/?debug&seed=42&phase=established`, az M4-től 
 | Nászrepülés | Új kaszt (szárnyas ivaros egyedek) a `Brood`-ban és a `Population`-ben, évszakhoz kötött esemény, a fejlesztések csúcsa (ADR-0034) |
 | További fejlesztések | Új adatsor a `content/upgrades` alatt; új építményhez új `ColonyProject`-fajta és nézet |
 | Rivális kolónia | Második `Colony` saját fészekkel és portállal, ugyanazzal a `LaborModel`-lel; versengés a közös tárgyakért |
+| Online szomszédok | `NeighbourPort` és megvalósítása az `infrastructure/online` alatt; a határ szabályai a `domain/online`-ban, a szerver a `server/` mappában; minden hatás `ApplyOnlineEvent` parancsként érkezik ([ADR-0123](adr/0123-online-szomszedok.md), [ONLINE.md](ONLINE.md)) |
 | Teljes évszakos átalakulás | Évszakos növényváltozatok az `AssetLoader`-ben a `SeasonTint` helyett |
 | Realisztikusabb látvány | Új anyagok és minőségi fokozat a `view3d/gfx` alatt, effektek a `PostPipeline`-ban |
 | Ezres kolónia | `Population.cohorts` statisztikai háttérnépesség; ugyanaz a `ThroughputLabor` |
