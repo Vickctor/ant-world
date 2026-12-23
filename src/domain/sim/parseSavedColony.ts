@@ -75,6 +75,7 @@ export function parseColony(raw: unknown): SavedColony | null {
     treasury: parseTreasury(colony.treasury),
     rearing: parseRearing(colony.rearing),
     ration: oneOf(colony.ration, RATION_LEVELS, 'world.colony.ration'),
+    quarantine: flag(colony.quarantine, 'world.colony.quarantine'),
     winterChoice:
       colony.winterChoice === null
         ? null
@@ -191,6 +192,7 @@ function parseWaste(raw: unknown): WasteAmounts | null {
   return {
     nestMg: nonNegative(waste.nestMg, 'world.colony.waste.nestMg'),
     middenMg: nonNegative(waste.middenMg, 'world.colony.waste.middenMg'),
+    mouldMg: nonNegative(waste.mouldMg, 'world.colony.waste.mouldMg'),
   };
 }
 

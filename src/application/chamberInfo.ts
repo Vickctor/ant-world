@@ -36,6 +36,8 @@ export interface ChamberInfo {
   readonly chosen: boolean;
   /** The player may pick it: a dug chamber, not a treasury (M10-02). */
   readonly pickable: boolean;
+  /** Mould lies among the waste here (M10-03). */
+  readonly mouldy: boolean;
   /** The colony winters here (M4-02b): its workers, and how many the chamber has room for. */
   readonly winter: { readonly ants: number; readonly room: number } | null;
 }

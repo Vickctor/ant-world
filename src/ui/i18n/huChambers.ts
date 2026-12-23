@@ -26,6 +26,7 @@ export const HU_CHAMBERS = {
   winter: 'Itt telel a kolónia.',
   // "Telelők: 60 / 45"
   wintering: 'Telelők',
+  mouldy: 'Penész nő a hulladék között; a takarítók kihordják.',
   pickWinter: 'Itt teleljünk',
   unpickWinter: 'Vissza a legmelegebb kamrába',
   winterCrowded:

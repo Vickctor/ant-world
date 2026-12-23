@@ -2,6 +2,7 @@ import { SEASON_BALANCE } from '@content/balance/seasons';
 import type { WeatherKind } from '@domain/climate/Weather';
 import type { BroodStage } from '@domain/colony/Brood';
 import type { PreyKind } from '@domain/prey/PreyBalance';
+import type { SpellKind } from '@domain/story/WinterSpell';
 import type { GamePhase } from '@domain/time/GamePhase';
 import { DAYS_PER_YEAR, type Season } from '@domain/time/Season';
 import type { FoodKind } from '@domain/world/FoodItem';
@@ -117,6 +118,16 @@ export class DebugController {
   /** Puts `mg` of waste into the nest (M1-10), to try the cleaning. */
   addWaste(mg: number): void {
     this.#port.send({ type: 'DebugAddWaste', mg });
+  }
+
+  /** Grows `mg` of mould among the nest's waste (M10-03). */
+  addMould(mg: number): void {
+    this.#port.send({ type: 'DebugAddMould', mg });
+  }
+
+  /** A winter's event begins now (M10-03). */
+  winterSpell(kind: SpellKind): void {
+    this.#port.send({ type: 'DebugWinterSpell', kind });
   }
 
   /** Puts `count` young at the start of `stage` into the brood (M2-01), to watch them hatch. */

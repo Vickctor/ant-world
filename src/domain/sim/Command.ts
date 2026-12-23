@@ -7,6 +7,7 @@ import type { NoteOption } from '../notes/NoteOption';
 import type { SteerStep } from '../player/PlayerAnt';
 import type { PreyKind } from '../prey/PreyBalance';
 import type { UpgradeId } from '../projects/Upgrade';
+import type { SpellKind } from '../story/WinterSpell';
 import type { GamePhase } from '../time/GamePhase';
 import type { FoodKind } from '../world/FoodItem';
 import type { MarkKind } from '../world/MarkRegistry';
@@ -60,6 +61,12 @@ export type Command =
   | { readonly type: 'DebugFindWilds' }
   /** Debug (M1-10): `mg` of waste turns up in the nest, so the cleaning can be tried. */
   | { readonly type: 'DebugAddWaste'; readonly mg: number }
+  /** The quarantine at the mouldy waste, on or off (M10-03). */
+  | { readonly type: 'SetQuarantine'; readonly on: boolean }
+  /** Debug (M10-03): `mg` of mould turns up among the waste. */
+  | { readonly type: 'DebugAddMould'; readonly mg: number }
+  /** Debug (M10-03): a winter's event begins now. */
+  | { readonly type: 'DebugWinterSpell'; readonly kind: SpellKind }
   /**
    * Debug (M2-01): `count` young at the start of `stage` turn up in the brood, so hatching can
    * be watched without waiting for the queen.

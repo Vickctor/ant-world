@@ -159,6 +159,8 @@ export interface DirectivesInfo {
   readonly eatAphids: boolean;
   /** How sparingly the colony eats (M10-02). */
   readonly ration: RationLevel;
+  /** Those at the mould keep to themselves (M10-03). */
+  readonly quarantine: boolean;
 }
 
 /** One of the player's marks on the garden (M1-08): a circle (mm). */

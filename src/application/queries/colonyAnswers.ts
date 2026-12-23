@@ -16,7 +16,8 @@ export interface LossesParts {
 /** The waste in the nest and on the midden (M1-10). */
 export function wasteInfo(colony: Colony): WasteInfo {
   const { waste } = colony;
-  return { version: waste.version, nestMg: waste.nestMg, middenMg: waste.middenMg };
+  const { version, nestMg, middenMg, mouldMg } = waste;
+  return { version, nestMg, middenMg, mouldMg };
 }
 
 /** The colony's ants, in the order they joined. */

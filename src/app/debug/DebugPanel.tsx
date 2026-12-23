@@ -23,6 +23,7 @@ import { PictureGroup } from './PictureGroup';
 import { SaveGroup } from './SaveGroup';
 import { SeasonGroup } from './SeasonGroup';
 import { ClocksGroup, PerformanceGroup, StateGroup } from './StateGroups';
+import { WinterGroup } from './WinterGroup';
 import { ClimateGroup, DayGroup } from './WorldGroups';
 
 export interface DebugPanelProps {
@@ -94,6 +95,12 @@ export function DebugPanel(props: DebugPanelProps) {
           onAddWaste={() => controller.addWaste(WASTE_BALANCE.debugAddMg)}
           onAddSoil={() => controller.addSoil(LABOR_BALANCE.dig.mound.debugPellets)}
           onAddPoints={() => controller.addPoints(UPGRADE_BALANCE.debugPoints)}
+        />
+      )}
+      {vm.labor && (
+        <WinterGroup
+          onSpell={(kind) => controller.winterSpell(kind)}
+          onMould={(mg) => controller.addMould(mg)}
         />
       )}
       <StateGroup vm={vm} />

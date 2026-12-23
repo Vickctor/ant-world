@@ -90,7 +90,8 @@ export class ChamberAnswers {
     const warmerC = sunny && weather ? SUN_WARMER_C[weather] : 0;
     const warm = base.tempC === null ? null : base.tempC + warmerC;
     const state = this.#state(Math.max(youngShare, foodShare));
-    return { ...base, ...pick, queen, young, food, sunny, tempC: warm, state, winter };
+    const mouldy = food !== null && colony.waste.mouldMg > 0;
+    return { ...base, ...pick, queen, young, food, mouldy, sunny, tempC: warm, state, winter };
   }
 
   #young(zone: Zone, colony: Colony) {
@@ -142,6 +143,7 @@ export class ChamberAnswers {
       winter: null,
       chosen: false,
       pickable: false,
+      mouldy: false,
     };
   }
 

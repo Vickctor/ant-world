@@ -161,15 +161,15 @@ describe('parseSaveGame', () => {
 
   it('keeps the colony’s waste, and takes a colony saved before it as clean', () => {
     const save = sampleSave();
-    expect(save.world.colony?.waste).toEqual({ nestMg: 0.75, middenMg: 0.5 });
+    expect(save.world.colony?.waste).toEqual({ nestMg: 0.75, middenMg: 0.5, mouldMg: 0 });
     const restored = hydrate(parseSaveGame(save, MATERIALS)).colony;
-    expect(restored?.waste.data()).toEqual({ nestMg: 0.75, middenMg: 0.5 });
+    expect(restored?.waste.data()).toEqual({ nestMg: 0.75, middenMg: 0.5, mouldMg: 0 });
     const colony = save.world.colony;
     if (!colony) throw new Error('a colony expected');
     const old = { ...save, world: { ...save.world, colony: { ...colony, waste: null } } };
     const parsed = parseSaveGame(structuredClone(old), MATERIALS);
     expect(parsed.world.colony?.waste).toBeNull();
-    expect(hydrate(parsed).colony?.waste.data()).toEqual({ nestMg: 0, middenMg: 0 });
+    expect(hydrate(parsed).colony?.waste.data()).toEqual({ nestMg: 0, middenMg: 0, mouldMg: 0 });
   });
 
   it('keeps the garden’s food and time', () => {

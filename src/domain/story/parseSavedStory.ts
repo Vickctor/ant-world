@@ -12,6 +12,7 @@ import {
 import { FOOD_KINDS } from '../world/FoodItem';
 import type { SavedFeast } from './Feast';
 import { type SavedStory, STORY_TURNS } from './Story';
+import { SPELL_KINDS, type WinterSpell } from './WinterSpell';
 
 /** The storyteller's memory (schema 57, M5-03a). */
 export function parseTurns(raw: unknown): SavedStory | null {
@@ -21,7 +22,19 @@ export function parseTurns(raw: unknown): SavedStory | null {
     nextDay: story.nextDay === null ? null : finiteInteger(story.nextDay, 'world.story.nextDay'),
     last: oneOf(story.last, STORY_TURNS, 'world.story.last'),
     feast: parseFeast(story.feast),
+    winter: parseSpell(story.winter),
   };
+}
+
+/** The latest winter's event (schema 63, M10-03). */
+function parseSpell(raw: unknown): WinterSpell | null {
+  if (raw === null) return null;
+  const spell = record(raw, 'world.story.winter');
+  const at = (key: string) => `world.story.winter.${key}`;
+  const fromMs = finite(spell.fromMs, at('fromMs'));
+  const untilMs = finite(spell.untilMs, at('untilMs'));
+  if (untilMs < fromMs) throw new SaveFormatError(at('untilMs'), 'ends before it begins');
+  return { kind: oneOf(spell.kind, SPELL_KINDS, at('kind')), fromMs, untilMs };
 }
 
 /** The feast lying in the forest (schema 58, M5-03b). */

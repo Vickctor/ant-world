@@ -68,6 +68,15 @@ export function ColonyDetails({
       )}
       <EatAphids on={model.eatAphids} controller={controller} />
       <Ration level={model.ration} controller={controller} />
+      <label className={styles.choice} title={t('directives.quarantine.hint')}>
+        <input
+          type="checkbox"
+          checked={model.quarantine}
+          data-testid="crew-quarantine"
+          onChange={(event) => controller.setQuarantine(event.target.checked)}
+        />{' '}
+        {t('directives.quarantine.label')}
+      </label>
       <h2 className={styles.heading}>{t('directives.marks')}</h2>
       <MarkList model={model} controller={controller} />
     </section>

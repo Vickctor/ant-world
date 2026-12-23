@@ -1,3 +1,4 @@
+import { MOULD_BALANCE } from '@content/balance/mould';
 import type { Colony } from '../colony/Colony';
 import { LACK_HUNGER, LACK_THIRST } from '../colony/Hardship';
 import type { DifficultyPolicy } from '../difficulty/DifficultyPolicy';
@@ -31,6 +32,8 @@ export class PrivationPace {
       h.level(LACK_HUNGER, hunger.graceBioDays * scale * colony.projects.skills.patience),
       h.level(LACK_THIRST, thirst.graceBioDays * scale),
     );
-    return (1 - slowdown * level) * colony.rationing.pace;
+    // The quarantine slows the work too (M10-03).
+    const quarantine = colony.quarantine ? MOULD_BALANCE.quarantine.pace : 1;
+    return (1 - slowdown * level) * colony.rationing.pace * quarantine;
   }
 }

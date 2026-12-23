@@ -32,6 +32,8 @@ export interface ChamberCardModel {
   /** Picked to winter in, and whether it may be (M10-02). */
   readonly chosen: boolean;
   readonly pickable: boolean;
+  /** Mould lies among the waste here (M10-03). */
+  readonly mouldy: boolean;
   /** A treasury's rare materials and the treasuries' room (M5-05a), mg; null elsewhere. */
   readonly treasury: TreasuryInfo | null;
 }
@@ -100,7 +102,7 @@ export class ChamberPresenter extends Presenter<ChamberViewModel> {
 
 function cardOf(chamber: ChamberInfo, treasury: TreasuryInfo | null): ChamberCardModel {
   const { id, use, sunny, queen, state, young, food, moisture, tempC, winter } = chamber;
-  const { chosen, pickable } = chamber;
+  const { chosen, pickable, mouldy } = chamber;
   return {
     id,
     use,
@@ -120,6 +122,7 @@ function cardOf(chamber: ChamberInfo, treasury: TreasuryInfo | null): ChamberCar
     winter,
     chosen,
     pickable,
+    mouldy,
     treasury,
   };
 }

@@ -25,11 +25,13 @@ export class DirectivesAnswers {
     const old = this.#directives;
     const inSquads = this.#simulation.squads?.size ?? 0;
     const ration = this.#simulation.colony?.rationing.level ?? 'full';
+    const quarantine = this.#simulation.colony?.quarantine ?? false;
     const same =
       old?.version === shares.version &&
       old.inSquads === inSquads &&
       this.#workers === workers &&
-      old.ration === ration;
+      old.ration === ration &&
+      old.quarantine === quarantine;
     if (!same || this.#shift !== shift || old.help !== help) {
       this.#directives = {
         version: shares.version,
@@ -39,6 +41,7 @@ export class DirectivesAnswers {
         help,
         eatAphids: shares.eatAphids,
         ration,
+        quarantine,
       };
       this.#workers = workers;
       this.#shift = shift;

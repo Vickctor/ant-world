@@ -64,6 +64,11 @@ export class ColonyController {
     if (isRationLevel(level)) this.#port.send({ type: 'SetRation', level });
   }
 
+  /** Has those at the mould keep to themselves, or not (M10-03). */
+  setQuarantine(on: boolean): void {
+    this.#port.send({ type: 'SetQuarantine', on });
+  }
+
   /**
    * A click on the garden at (x, z) mm: with a tool armed, places its mark there and disarms
    * it. False when no tool was armed (the click is for picking an ant).

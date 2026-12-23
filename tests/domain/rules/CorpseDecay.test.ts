@@ -43,7 +43,7 @@ describe('CorpseDecay', () => {
     lookAt(context, 2 + gardenBioDays);
     expect(ids(colony)).toEqual([]);
     // Other animals took it: it is not the nest's waste.
-    expect(colony.waste.data()).toEqual({ nestMg: 0, middenMg: 0 });
+    expect(colony.waste.data()).toEqual({ nestMg: 0, middenMg: 0, mouldMg: 0 });
     expect(context.told).toEqual([]);
   });
 

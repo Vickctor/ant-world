@@ -79,6 +79,8 @@ export interface DirectivesViewModel {
   readonly eatAphids: boolean;
   /** How sparingly the colony eats (M10-02). */
   readonly ration: RationLevel;
+  /** Those at the mould keep to themselves (M10-03). */
+  readonly quarantine: boolean;
   /** The store chambers are full of sugar: the tenders wait (M3-02c, M5-02h). */
   readonly sugarFull: boolean;
 }
@@ -100,6 +102,7 @@ const DIRECTIVE_COMMANDS: readonly string[] = [
   'AssignWorkers',
   'SetEatAphids',
   'SetRation',
+  'SetQuarantine',
   'MarkSurface',
   'ClearMark',
 ];
@@ -190,6 +193,7 @@ export class DirectivesPresenter extends Presenter<DirectivesViewModel> {
       filling: filling(port, limits.fillingFrom),
       eatAphids: directives?.eatAphids ?? false,
       ration: directives?.ration ?? 'full',
+      quarantine: directives?.quarantine ?? false,
       sugarFull: port.query({ type: 'Chambers' })?.full.sugar ?? false,
     };
   }

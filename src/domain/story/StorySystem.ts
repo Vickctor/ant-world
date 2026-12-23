@@ -9,10 +9,12 @@ import type { GardenDays } from '../spider/SpiderSystem';
 import type { SeasonOf } from '../time/Season';
 import type { StoryBalance } from './StoryBalance';
 import { isWeak, storyRng } from './storyDraws';
+import { SPELL_KINDS, type SpellKind } from './WinterSpell';
 
 const GAP_SALT = hashString('story-gap');
 const MINUTE_SALT = hashString('story-minute');
 const TURN_SALT = hashString('story-turn');
+const SPELL_SALT = hashString('story-spell');
 
 export interface StoryParts {
   readonly seed: number;
@@ -62,13 +64,26 @@ export class StorySystem implements SimSystem {
     const bad = this.#rains(state, now, day);
     story.nextDay = today + this.#gap(today);
     if (!bad) {
-      story.last = this.#parts.feast.fall(state, day, events) ? 'feast' : 'quiet';
+      story.last = this.#calm(state, day, events);
       return;
     }
     story.last = 'cloudburst';
     const { aheadHours, hours } = balance.cloudburst;
     const from = Math.floor(now / this.#parts.hourMs) + 1 + aheadHours;
     planStorm(state, from, hours, away, this.#parts.hourMs, events);
+  }
+
+  /** A day without a cloudburst: a winter's event in winter, else the season's feast. */
+  #calm(state: SimState, day: number, events: EventSink) {
+    const { seasons, balance, hourMs, feast, seed } = this.#parts;
+    const now = state.clock.worldMs;
+    if (seasons.seasonAt(now) !== 'winter') {
+      return feast.fall(state, day, events) ? 'feast' : 'quiet';
+    }
+    const roll = storyRng(SPELL_SALT, seed, day).float();
+    const kind = SPELL_KINDS[Math.floor(roll * SPELL_KINDS.length)] ?? 'thaw';
+    beginSpell(state, kind, balance.winter.hours * hourMs, events);
+    return 'quiet';
   }
 
   #gap(day: number): number {
@@ -97,6 +112,19 @@ export class StorySystem implements SimSystem {
   #draw(salt: number, day: number): number {
     return storyRng(salt, this.#parts.seed, day).float();
   }
+}
+
+/** A winter's event of `kind` begins, to hold `lastsMs` (M10-03). */
+export function beginSpell(
+  state: SimState,
+  kind: SpellKind,
+  lastsMs: number,
+  events: EventSink,
+): void {
+  if (!state.story) return;
+  const fromMs = state.clock.worldMs;
+  state.story.winter = { kind, fromMs, untilMs: fromMs + lastsMs };
+  events.emit({ type: 'WinterSpellBegan', kind });
 }
 
 /** A cloudburst comes: `hours` of it from garden hour `from`. The weather takes it from there. */

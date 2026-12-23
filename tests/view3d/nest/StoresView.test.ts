@@ -5,7 +5,12 @@ import { describe, expect, it } from 'vitest';
 const pile = { x: 10, z: 5, spreadX: 3, spreadZ: 1.8, spacing: 0.85, layer: 0.5 };
 const floorAt = () => 20;
 const LAYOUT = [
-  { zone: 0, treasury: false, piles: { sugar: pile, protein: pile, waste: pile }, floorAt },
+  {
+    zone: 0,
+    treasury: false,
+    piles: { sugar: pile, protein: pile, waste: pile, mould: pile },
+    floorAt,
+  },
   { zone: 3, treasury: true, piles: { resinMg: pile, chitinMg: pile }, floorAt },
 ];
 
@@ -38,9 +43,10 @@ describe('StoresView (MR-03)', () => {
 
   it('shows the waste left in the nest until the cleaners carry it out', () => {
     const view = new StoresView(LAYOUT);
-    view.sync(stores(10, 10), { version: 1, nestMg: 5, middenMg: 0 });
-    expect(view.count('waste', 0)).toBe(10);
-    view.sync(stores(10, 10), { version: 2, nestMg: 0, middenMg: 5 });
+    view.sync(stores(10, 10), { version: 1, nestMg: 5, middenMg: 0, mouldMg: 1 });
+    // The mould is drawn apart from the rest.
+    expect([view.count('waste', 0), view.count('mould', 0)]).toEqual([8, 5]);
+    view.sync(stores(10, 10), { version: 2, nestMg: 0, middenMg: 5, mouldMg: 0 });
     expect(view.count('waste', 0)).toBe(0);
     view.dispose();
   });

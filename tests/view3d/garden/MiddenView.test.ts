@@ -19,7 +19,7 @@ import { describe, expect, it } from 'vitest';
 const LAYOUT = { x: 92, z: 70, radiusMm: 14, mgPerPiece: 0.5, maxPieces: 80 };
 /** A gentle slope, so the pile follows the ground. */
 const heightAt = (x: number, z: number) => 0.05 * x + 0.02 * z;
-const waste = (middenMg: number): WasteInfo => ({ version: 1, nestMg: 0, middenMg });
+const waste = (middenMg: number): WasteInfo => ({ version: 1, nestMg: 0, middenMg, mouldMg: 0 });
 
 /** The waste prop as one triangle, `width` mm across, on the ground; same at every level. */
 function prop(width: number, material: MeshStandardNodeMaterial): PropData {

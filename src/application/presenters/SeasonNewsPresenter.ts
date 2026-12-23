@@ -1,10 +1,17 @@
 import type { Unsubscribe } from '@domain/core/EventBus';
+import type { SpellKind } from '@domain/story/WinterSpell';
 import type { SimulationPort } from '../SimulationPort';
 import { Presenter } from './Presenter';
 
 /** What the season did to the colony and the garden (M4-02b). */
 export type SeasonNewsKind =
-  'winterBegan' | 'winterEnded' | 'aphidEggs' | 'aphidEggsStored' | 'aphidsHatched';
+  | 'winterBegan'
+  | 'winterEnded'
+  | 'aphidEggs'
+  | 'aphidEggsStored'
+  | 'aphidsHatched'
+  | 'mould'
+  | SpellKind;
 
 export interface SeasonNews {
   readonly kind: SeasonNewsKind;
@@ -43,6 +50,8 @@ export class SeasonNewsPresenter extends Presenter<SeasonNewsViewModel> {
       port.on('AphidEggsLaid', () => this.#tell('aphidEggs')),
       port.on('AphidsHatched', () => this.#tell('aphidsHatched')),
       port.on('AphidEggsStored', () => this.#tell('aphidEggsStored')),
+      port.on('MouldAppeared', () => this.#tell('mould')),
+      port.on('WinterSpellBegan', ({ kind }) => this.#tell(kind)),
     ];
   }
 

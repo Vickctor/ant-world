@@ -72,7 +72,7 @@ describe('DebugAddWaste', () => {
     const command = { type: 'DebugAddWaste', mg: 2 } as const;
     expect(DebugAddWaste.validate(state, command)).toBeNull();
     DebugAddWaste.apply(state, command);
-    expect(state.colony?.waste.data()).toEqual({ nestMg: 2, middenMg: 0 });
+    expect(state.colony?.waste.data()).toEqual({ nestMg: 2, middenMg: 0, mouldMg: 0 });
   });
 
   it('turns down a bad amount, and does nothing without a colony', () => {

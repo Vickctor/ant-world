@@ -137,6 +137,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0131](0131-kulonleges-erdoreszek.md) | Különleges erdőrészek: rönk, napos lejtő, mohás mélyedés, saját élelemmel és veszéllyel | Javaslat |
 | [0132](0132-tetutojasok-a-feszekben.md) | Tetűtojások a fészekben: ősszel be, tavasszal ki, a behordottakból több él | Javaslat |
 | [0133](0133-teli-tennivalok.md) | Téli tennivalók: jelölt telelőkamra, téli lezárás, adagolás, megőrzött készlet | Javaslat |
+| [0134](0134-teli-esemenyek-penesz-karanten.md) | Téli események (olvadás, fagy, olvadékvíz), penész és karantén | Javaslat |
 
 ## Sablon
 
