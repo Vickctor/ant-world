@@ -100,3 +100,31 @@
     display: none;
   }
 }
+
+/* A low window (M5-02k): `LOW_SCREEN` in content/screen.ts. */
+@media (max-height: 860px) {
+  .prompt {
+    gap: 12px;
+  }
+
+  .body {
+    gap: 3px;
+  }
+
+  .title {
+    font-size: 19px;
+    line-height: 22px;
+  }
+
+  .text,
+  .warning {
+    font-size: 14px;
+    line-height: 17px;
+  }
+
+  .prompt .actions > button {
+    height: 32px;
+    min-height: 0;
+    font-size: 14px;
+  }
+}

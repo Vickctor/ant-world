@@ -187,3 +187,15 @@
   outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
+
+/* A low window (M5-02k): the page keeps as much height as it can. */
+@media (max-height: 860px) {
+  .sheet {
+    top: calc(var(--top-bar-h) + 8px);
+    padding-top: 8px;
+  }
+
+  .journal {
+    height: min(34rem, calc(100vh - var(--top-bar-h) - var(--console-h) - 74px));
+  }
+}

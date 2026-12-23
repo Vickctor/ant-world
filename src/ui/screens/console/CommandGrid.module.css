@@ -131,3 +131,33 @@
 .button:disabled:not([aria-pressed="true"]) {
   opacity: 0.45;
 }
+
+/* A low window (M5-02k): `LOW_SCREEN` in content/screen.ts. */
+@media (max-height: 860px) {
+  .grid {
+    gap: 4px;
+    padding: 6px;
+  }
+
+  .button {
+    gap: 1px;
+    padding: 1px 3px;
+    border-radius: 15px 13px 16px 12px;
+  }
+
+  .button svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .label {
+    font-size: 13px;
+    line-height: 12px;
+  }
+
+  .key {
+    top: 2px;
+    right: 7px;
+    font-size: 12px;
+  }
+}

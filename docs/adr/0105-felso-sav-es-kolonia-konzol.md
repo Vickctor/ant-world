@@ -78,3 +78,12 @@ A tulajdonos az élő változat kipróbálása után ezeket kérte. Ahol eltér 
 - **Egységes kijelölés panel.** Legfeljebb 660 px széles. Minden lap bal szélén portré vagy ikon áll (`IconWell`). Az eszközök utasításai közös kártyát kaptak (`PromptCard`): ikon, cím, teendő, „Mégse (Esc)”.
 - **Kolónia-összefoglaló** sávval és három számmal (kint, dajka, pihen). A Terepnapló gomb innen kikerült, mert lent külön gombja van.
 - A konzol paneljei együtt legfeljebb 1780 px szélesek (`--console-w`), ennél szélesebb képernyőn középen állnak.
+
+## Kiegészítés (M5-02k, 2026-12-23)
+
+A tulajdonos 13 colos képernyőn (kb. 1440 × 700 px-es ablakban) játszva jelezte, hogy a konzol túl sokat takar.
+
+- **Alacsony ablakban minden vékonyabb.** 860 px ablakmagasságig a felső sáv 56 helyett 44, a konzol 246 helyett 180 px. A gombsor 48 helyett 36 px, a talajszegély alacsonyabb, a kis boly eltűnik, a küldetések kártyája kisebb. 700 px-es ablakban a jelenetnek így 398 helyett 476 px marad.
+- **Semmi nem tűnik el:** minden mérő, munka és parancs a helyén marad, kisebb sorokkal és betűkkel.
+- A határ és a méretek a `src/content/screen.ts`-ben (`LOW_SCREEN`) és a stíluslapokban vannak. A `tests/content/screen.test.ts` őrzi, hogy egyezzenek. A kamera közepe a mindenkori szabad rész közepére kerül.
+- Magasabb ablakban semmi nem változott.

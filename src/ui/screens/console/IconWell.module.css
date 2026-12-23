@@ -39,3 +39,16 @@
     height: 60px;
   }
 }
+
+/* A low window (M5-02k): `LOW_SCREEN` in content/screen.ts. */
+@media (max-height: 860px) {
+  .well {
+    width: 78px;
+    border-radius: 32px 22px 20px 28px;
+  }
+
+  .disc {
+    width: 54px;
+    height: 54px;
+  }
+}

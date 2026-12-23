@@ -22,6 +22,8 @@
 
 .map {
   display: block;
+  width: 164px;
+  height: 164px;
   cursor: crosshair;
 }
 
@@ -55,4 +57,32 @@
 .view:focus-visible {
   outline: 3px solid #9fd0f2;
   outline-offset: 2px;
+}
+
+/* A low window (M5-02k): `LOW_SCREEN` in content/screen.ts. */
+@media (max-height: 860px) {
+  .well {
+    width: 150px;
+    padding: 5px;
+    border-radius: 54px 50px 22px 26px;
+  }
+
+  .frame {
+    height: 118px;
+    border-radius: 50px 46px 16px 18px;
+  }
+
+  .map {
+    width: 118px;
+    height: 118px;
+  }
+
+  .switch {
+    margin-top: 4px;
+  }
+
+  .view {
+    height: 32px;
+    font-size: 14px;
+  }
 }
