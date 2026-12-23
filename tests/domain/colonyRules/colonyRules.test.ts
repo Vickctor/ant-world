@@ -5,6 +5,7 @@ import { type ColonyRule, ColonyRules } from '@domain/colonyRules/ColonyRules';
 import { ruleSlots } from '@domain/colonyRules/colonyRuleCommandHandlers';
 import { parseRules } from '@domain/colonyRules/parseSavedRules';
 import { RuledShares } from '@domain/colonyRules/RuledShares';
+import { EntranceSeal } from '@domain/entrance/EntranceSeal';
 import { WorkShares } from '@domain/labor/WorkShares';
 import type { Command, RejectionCode } from '@domain/sim/Command';
 import { CommandProcessor } from '@domain/sim/CommandProcessor';
@@ -32,7 +33,7 @@ function setup(...set: ColonyRule[]) {
   const state = {
     colony,
     clock,
-    temporary: { rules, shift: null },
+    temporary: { rules, shift: null, seal: new EntranceSeal() },
     prey: { items: [] },
   } as unknown as SimState;
   const system = new ColonyRuleSystem({
@@ -96,6 +97,16 @@ describe('the colony’s rules (M10-11)', () => {
     expect(rules.stayIn).toBe(false);
     step();
     expect(rules.stayIn).toBe(true);
+  });
+
+  it('digs the entrance open when the rule that closed it is dropped', () => {
+    const { state, rules, step, protein } = setup(rule({ act: 'seal' }));
+    protein(0);
+    step();
+    expect(state.temporary?.seal.phase).toBe('closing');
+    rules.replace([]);
+    step();
+    expect(state.temporary?.seal.phase).toBe('open');
   });
 
   it('keeps its state while it stays the same, and reads back what it saves', () => {

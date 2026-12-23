@@ -40,9 +40,9 @@ export class ColonyRuleSystem implements SimSystem {
       if (wanted === rule.active) continue;
       if (rule.on && rule.sinceMs > 0 && now - rule.sinceMs < COLONY_RULES.holdMs) continue;
       rules.turn(k, wanted, now);
-      if (rule.act === 'seal') this.#seal(state, wanted);
       if (wanted) events.emit({ type: 'RuleFired', when: rule.when, act: rule.act });
     }
+    this.#seal(state, colony, rules.holdsSeal);
   }
 
   #holds(state: SimState, colony: Colony, when: RuleCondition): boolean {
@@ -65,15 +65,22 @@ export class ColonyRuleSystem implements SimSystem {
     }
   }
 
-  /** Closes the entrance when the rule comes on, and digs it open when it goes off. */
-  #seal({ temporary, clock }: SimState, on: boolean): void {
+  /**
+   * Keeps the entrance closed while a seal rule is active, however many there are, and digs it
+   * open after the last one. With the self-closing upgrade switched on, that digs it open.
+   */
+  #seal({ temporary, clock }: SimState, colony: Colony, held: boolean): void {
     const seal = temporary?.seal;
     if (!seal) return;
     const now = clock.worldMs;
-    if (on && (seal.phase === 'open' || seal.phase === 'opening')) {
-      seal.enter('closing', now, true);
-    } else if (!on && seal.byColony && seal.phase !== 'open' && seal.phase !== 'opening') {
-      seal.enter(seal.phase === 'closing' ? 'open' : 'opening', now, true);
+    const open = seal.phase === 'open' || seal.phase === 'opening';
+    if (held) {
+      if (open && !seal.heldOff) seal.enter('closing', now, true);
+      return;
     }
+    if (colony.projects.done('autoSeal') && !seal.autoOff) return;
+    seal.heldOff = false;
+    if (seal.byColony && !open)
+      seal.enter(seal.phase === 'closing' ? 'open' : 'opening', now, true);
   }
 }

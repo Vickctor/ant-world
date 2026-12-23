@@ -96,6 +96,7 @@ export class DirectiveLens {
     }
     if (this.#moved) this.#moved.set(table);
     else this.#moved = new WorkShares(table);
+    this.#moved.eatLike(base);
   }
 }
 

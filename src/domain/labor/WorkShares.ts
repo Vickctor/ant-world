@@ -81,6 +81,12 @@ export class WorkShares implements Hashable {
     return true;
   }
 
+  /** A moved copy of `base` keeps to the player's aphid choice. */
+  eatLike(base: WorkShares): this {
+    this.#eating = base.#eating;
+    return this;
+  }
+
   /** Kind `k`'s workers (its index in `SHARE_KINDS`); its ratio while they are not counted. */
   at(k: number): number {
     return (this.#counted ? this.#crew[k] : this.#ratio[k]) ?? 0;

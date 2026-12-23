@@ -48,6 +48,7 @@ export class RuledShares {
     }
     if (this.#moved) this.#moved.set(table);
     else this.#moved = new WorkShares(table);
+    this.#moved.eatLike(base);
   }
 }
 
