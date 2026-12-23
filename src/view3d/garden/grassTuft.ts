@@ -15,13 +15,32 @@ const BASE_WIDTH_MM = 2.3;
 /** How far the blade's two halves turn away from each other: it is folded along its vein. */
 const FOLD = 0.34;
 
-/** A tuft as the near and the far batch draw it. */
-export function grassTufts(): { readonly near: GrassTuftMesh; readonly far: GrassTuftMesh } {
-  return { near: buildGrassTuft(9, 'near'), far: buildGrassTuft(6, 'far') };
+/** Its foot is this far below the ground (mm), so no cut end shows… */
+const SINK_MM = 2.2;
+/** …and as wide as this share: a blade comes out of a narrow sheath. */
+const SHEATH = 0.5;
+
+/** A tuft at an ant's side, near, and far away. */
+export interface GrassTufts {
+  readonly close: GrassTuftMesh;
+  readonly near: GrassTuftMesh;
+  readonly far: GrassTuftMesh;
 }
 
-/** Where a blade is jointed, from its base (0) to its tip (1): close by, and far away. */
-const JOINTS = { near: [0, 0.34, 0.68, 1], far: [0, 0.58, 1] } as const;
+export function grassTufts(): GrassTufts {
+  return {
+    close: buildGrassTuft(9, 'close'),
+    near: buildGrassTuft(9, 'near'),
+    far: buildGrassTuft(6, 'far'),
+  };
+}
+
+/** Where a blade is jointed, from its base (0) to its tip (1). */
+const JOINTS = {
+  close: [0, 0.07, 0.2, 0.36, 0.52, 0.68, 0.84, 1],
+  near: [0, 0.34, 0.68, 1],
+  far: [0, 0.58, 1],
+} as const;
 export type TuftDetail = keyof typeof JOINTS;
 
 /** Triangles of a blade: two between its joints, one at its tip. */
@@ -33,7 +52,7 @@ export function trianglesPerBlade(detail: TuftDetail): number {
  * A tuft of `blades` leaning outwards (docs/ASSETS.md, MR-04), each a tapered strip arching over
  * at its tip, some bent low. The normals lean up, so the tuft is lit like a soft mass rather than
  * like thin cards, and part along the vein. Deterministic: the same call gives the same tuft; the
- * far one is the near one's shape with fewer joints.
+ * details differ in their joints only.
  */
 export function buildGrassTuft(blades = 7, detail: TuftDetail = 'near'): GrassTuftMesh {
   const out: Vertices = { positions: [], normals: [], bladeT: [], bladeU: [] };
@@ -103,8 +122,9 @@ function addBlade(out: Vertices, blade: Blade, joints: readonly number[]): void 
 function addVertex(out: Vertices, blade: Blade, t: number, u: number): void {
   const [ox, oz] = [Math.cos(blade.angle), Math.sin(blade.angle)];
   const outward = blade.foot + blade.reach * blade.height * t ** 1.9;
-  const half = (blade.width / 2) * (1 - t ** 1.7) * u;
-  const up = blade.height * (t - blade.sag * t ** 2.6);
+  const sheath = SHEATH + (1 - SHEATH) * Math.min(1, t / 0.22);
+  const half = (blade.width / 2) * sheath * (1 - t ** 1.9) * u;
+  const up = blade.height * (t - blade.sag * t ** 2.6) - SINK_MM * Math.max(0, 1 - t / 0.07);
   out.positions.push(ox * outward - oz * half, up, oz * outward + ox * half);
   // Up, a little outward, and away from the vein.
   const [nx, ny, nz] = [ox * 0.45 - oz * FOLD * u, 0.89, oz * 0.45 + ox * FOLD * u];

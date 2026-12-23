@@ -1059,7 +1059,7 @@ Egy hangyát magad irányítasz a szeméből, az erdőben és a fészekben. Az M
     - a fészek és a tisztás már most jól mutat, a hangyák közelről is részletesek;
     - a legdrágább kép 1,6 / 3,8 / 7,1 ms (alacsony / közepes / magas szint, 95. percentilis), tehát bőven belefér;
     - a sűrű fű nem elég jó: sötét, lapos, egyenesre vágott tövű szálak. Emiatt új lépések kellenek, az M9-01b – M9-01e.
-- [ ] **M9-01b Csomós fű, talaj, háttér** · `m9-01b-meadow-look`
+- [x] **M9-01b Csomós fű, talaj, háttér** · `m9-01b-meadow-look`
   - Az élethűbb pálya négy lépése közül az első ([ADR-0125](adr/0125-elethubb-palya.md)). Ugyanannyi fű, de csomókba rendezve, köztük összefüggő talajsávokkal; hajlottabb, erezett, a talajba növő szálak világosabb tővel.
   - Meleg barna talaj, közelről is éles szemcsével; finomabb levélárnyék; hangyaszemből lombos erdő a háttérben, és a felderítetlen részek fátyla nem fakítja a közeli képet. Modellváltozás nincs.
   - Kipróbálás: a debug panel „Tisztás”, „Fű” és „Szár” helyszínén, és felülnézetből is látod a hangyákat a csomók között.

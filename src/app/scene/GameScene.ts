@@ -296,6 +296,7 @@ export class GameScene {
       const { camera } = this.root;
       this.#opener.update(dt, antBlend, camera.position, this.focused);
       this.#garden.parting.show(this.#opener.field);
+      this.#garden.atEye = this.eye.open;
       this.#light.fadeHaze(dt, this.#gardenRig.pose.distance);
       this.#garden.update(dt, camera, this.focused, this.#fx?.calm ?? false);
     }

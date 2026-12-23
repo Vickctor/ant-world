@@ -3,6 +3,7 @@ import { beyondClearing } from '@domain/world/ForestLayout';
 import type { GardenGround } from '@domain/world/GardenGround';
 import type { GroundObstacle } from '@domain/world/SurfaceNav';
 import { GRASS_FLOATS_PER_TUFT } from '@view3d/garden/GrassField';
+import { type ClumpSpot, gatherTuft } from '@view3d/garden/grassClumps';
 
 /** Grass tufts in the layout of `GRASS_FLOATS_PER_TUFT`, plus a thinning rank per tuft. */
 export interface GrassTufts {
@@ -12,6 +13,8 @@ export interface GrassTufts {
 }
 
 const MM2_PER_DM2 = 10_000;
+/** A tuft drawn in to its clump stands on at most this much of the mound. */
+const MOST_MOUND = 0.3;
 
 /**
  * How much of the lawn's grass grows at (x, z): all of it on the patch, thinning out beyond
@@ -26,8 +29,31 @@ function edgeFade(ground: GardenGround, x: number, z: number, extentMm: number):
 }
 
 /**
+ * Draws a tuft in to its clump (M9-01b); one that would end up on something keeps its place, so
+ * the lawn has as much grass as an even one.
+ */
+function intoClump(
+  ground: GardenGround,
+  exclusions: readonly GroundObstacle[],
+  extentMm: number,
+  spot: ClumpSpot,
+): void {
+  const { x, z } = spot;
+  gatherTuft(x, z, spot);
+  const inside = Math.max(Math.abs(spot.x), Math.abs(spot.z)) <= extentMm;
+  const bare = ground.lawn(spot.x, spot.z) <= 0 || ground.mound(spot.x, spot.z) > MOST_MOUND;
+  if (inside && !bare && !isTaken(exclusions, spot.x, spot.z)) return;
+  spot.x = x;
+  spot.z = z;
+}
+
+function isTaken(exclusions: readonly GroundObstacle[], x: number, z: number): boolean {
+  return exclusions.some((c) => Math.hypot(x - c.x, z - c.z) < c.radius);
+}
+
+/**
  * Scatters tufts over the lawn at `densityPerDm2`: none on bare soil, on the entrance mound
- * or under `exclusions` (stones, plants), thinning out between the patch edge and `extentMm`
+ * or under `exclusions` (stones, plants), gathered in clumps, thinning out between the patch edge and `extentMm`
  * so the lawn does not end in a straight line.
  */
 export function placeGrassTufts(
@@ -40,6 +66,7 @@ export function placeGrassTufts(
   const candidates = Math.round((densityPerDm2 * (2 * extentMm) ** 2) / MM2_PER_DM2);
   const data = new Float32Array(candidates * GRASS_FLOATS_PER_TUFT);
   const rank = new Float32Array(candidates);
+  const spot: ClumpSpot = { x: 0, z: 0, height: 1 };
   let count = 0;
 
   for (let i = 0; i < candidates; i++) {
@@ -48,15 +75,16 @@ export function placeGrassTufts(
     const chance = rng.float();
     const lawn = ground.lawn(x, z);
     const probability = lawn * (1 - ground.mound(x, z)) * edgeFade(ground, x, z, extentMm);
-    if (chance >= probability || exclusions.some((c) => Math.hypot(x - c.x, z - c.z) < c.radius)) {
-      continue;
-    }
+    if (chance >= probability || isTaken(exclusions, x, z)) continue;
+    spot.x = x;
+    spot.z = z;
+    intoClump(ground, exclusions, extentMm, spot);
     const o = count * GRASS_FLOATS_PER_TUFT;
-    data[o] = x;
-    data[o + 1] = ground.terrain.heightAt(x, z);
-    data[o + 2] = z;
+    data[o] = spot.x;
+    data[o + 1] = ground.terrain.heightAt(spot.x, spot.z);
+    data[o + 2] = spot.z;
     data[o + 3] = rng.float() * Math.PI * 2;
-    data[o + 4] = (0.75 + 0.5 * rng.float()) * (0.6 + 0.4 * lawn);
+    data[o + 4] = (0.75 + 0.5 * rng.float()) * (0.6 + 0.4 * lawn) * spot.height;
     data[o + 5] = 0.85 + 0.3 * rng.float();
     data[o + 6] = rng.float();
     data[o + 7] = rng.float() * Math.PI * 2;

@@ -16,7 +16,7 @@ import {
 import { type DataTexture, MeshStandardNodeMaterial, type Node } from 'three/webgpu';
 import type { GroundVeil } from '../GardenVeil';
 import { createMoistureTexture, writeMoisture } from '../moistureTexture';
-import { closeUp, project, untiled } from '../realistic/project';
+import { closeUp, project, underfoot, untiled } from '../realistic/project';
 import type { ScanMaps } from '../realistic/ScanMaps';
 import type { SeasonLook } from '../SeasonLook';
 
@@ -32,7 +32,7 @@ const DRY_ROUGHNESS = 0.95;
 /** Soaked ground holds a film of water in its hollows: this smooth, in spots this fine (per mm). */
 const FILM = { roughness: 0.12, perMm: 0.06, from: 0.12, to: 0.42, flat: 0.8 } as const;
 /** The scans repeat after this much ground (mm). */
-const TILE_MM = { soil: 34, stony: 120, grit: 9.5, far: 260 } as const;
+const TILE_MM = { soil: 34, stony: 120, grit: 9.5, dust: 2.7, far: 260 } as const;
 /** The stony forest floor lies in patches over the soil, at most this much of it. */
 const STONY = { from: 0.42, to: 0.72, share: 0.75, perMm: 0.025 } as const;
 /** The scan's shadows between the crumbs, softened: the ants must stand out. */
@@ -40,6 +40,7 @@ const STONY = { from: 0.42, to: 0.72, share: 0.75, perMm: 0.025 } as const;
 const FAR_MM = { from: 700, to: 1_700 } as const;
 const SCAN_OCCLUSION = 0.35;
 const GRIT_BUMP = 0.6;
+const DUST_BUMP = 0.8;
 /** How much a face must look upwards for what is laid on it from above. */
 const LEVEL = { from: 0.8, to: 0.97 } as const;
 
@@ -158,13 +159,20 @@ function groundLook({ soil, forest, detail }: GroundSurface): GroundLook {
   // What is laid from above would stretch on the mound's and the hole's slopes.
   const level = smoothstep(LEVEL.from, LEVEL.to, up.y);
   const share = smoothstep(STONY.from, STONY.to, patches).mul(STONY.share).mul(level);
+  // The finest grains, only where an ant's eye is a few steps away (M9-01b).
+  const dust = project(soil, TILE_MM.dust, positionWorld, up, 'top');
   const gritty = closeUp().mul(level);
-  const bumps = mix(crumbs.normal, stony.normal, share).add(grit.normal.mul(gritty.mul(GRIT_BUMP)));
+  const dusty = underfoot().mul(level);
+  const bumps = mix(crumbs.normal, stony.normal, share)
+    .add(grit.normal.mul(gritty.mul(GRIT_BUMP)))
+    .add(dust.normal.mul(dusty.mul(DUST_BUMP)));
   const wide = untiled(soil, crumbs.tone, positionWorld.xz as Node<'vec2'>, TILE_MM.soil);
   const earth = mix(crumbs.tone, wide, level);
   return {
     tone: mix(
-      mix(earth, stony.tone, share).mul(mix(float(1), gritTone(grit.tone), gritty)),
+      mix(earth, stony.tone, share)
+        .mul(mix(float(1), gritTone(grit.tone), gritty))
+        .mul(mix(float(1), gritTone(dust.tone), dusty)),
       far.tone,
       away,
     ) as Node<'vec3'>,

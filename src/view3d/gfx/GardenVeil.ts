@@ -1,14 +1,15 @@
 import { luminance, max, mix, smoothstep, texture, vec2, vec3 } from 'three/tsl';
 import type { DataTexture, Node } from 'three/webgpu';
+import { fromAbove } from './fromAbove';
 import { createMoistureTexture, writeMoisture } from './moistureTexture';
 
 /**
  * Where no ant is in sight the ground keeps this much less of its own colour (M5-02b,
  * ADR-0086: a little more than the MS-04 veil's 0.34)…
  */
-const VEIL = 0.45;
-/** …and turns this way: paler and a little greyer, so the terrain still shows through. */
-const PALE = [0.6, 0.57, 0.47] as const;
+const VEIL = 0.4;
+/** …and turns this way: paler and dustier, but still warm soil (M9-01b). */
+const PALE = [0.5, 0.41, 0.28] as const;
 const PALE_SHARE = 0.6;
 /** Over this last stretch the veil turns into that of the forest round it (M7-02c3). */
 const SEAM_MM = 300;
@@ -22,7 +23,7 @@ export interface GroundVeil {
 /** `colour` under `share` (0 … 1) of the faint veil. */
 export function paled(colour: Node<'vec3'>, share: Node<'float'>): Node<'vec3'> {
   const grey = vec3(luminance(colour));
-  return mix(colour, mix(grey, vec3(...PALE), PALE_SHARE), share.mul(VEIL));
+  return mix(colour, mix(grey, vec3(...PALE), PALE_SHARE), share.mul(fromAbove).mul(VEIL));
 }
 
 /** The ground's squares, 1 in sight … 0 not, never walked or left a while ago, and their version. */

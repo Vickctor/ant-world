@@ -135,16 +135,20 @@ export class GrassMaterial extends MeshSSSNodeMaterial {
   }
 }
 
-/** Dark at its foot, ribbed along its vein; some tufts are yellower, the oldest tips dry. */
+/** Pale at its foot where it comes out of its sheath, ribbed along its vein; some tufts are yellower, the oldest tips dry. */
 function bladeColour(t: Node<'float'>, u: Node<'float'>, dryness: Node<'float'>): Node<'vec3'> {
-  const base = uniform(new Color(0.085, 0.14, 0.032));
-  const tip = uniform(new Color(0.25, 0.36, 0.09));
+  const sheath = uniform(new Color(0.42, 0.42, 0.2));
+  const base = uniform(new Color(0.15, 0.25, 0.055));
+  const tip = uniform(new Color(0.27, 0.4, 0.085));
   const dry = uniform(new Color(0.46, 0.38, 0.17));
   const aged = smoothstep(0.55, 1, dryness.mul(0.75).add(t.mul(0.35)));
-  const ribs = mix(float(0.72), float(1), smoothstep(0, 0.22, abs(u))).mul(
-    sin(u.mul(19)).mul(0.07).add(1),
-  );
-  return mix(mix(base, tip, t), dry, dryness.mul(0.16).add(aged.mul(0.6)))
-    .mul(t.mul(0.35).add(0.65))
+  // The vein is pale with a dark line at each side, the rest finely ribbed.
+  const vein = smoothstep(0.1, 0.03, abs(u));
+  const ribs = mix(float(0.7), float(1), smoothstep(0.08, 0.3, abs(u)))
+    .add(vein.mul(0.5))
+    .mul(sin(u.mul(23)).mul(0.1).add(1));
+  const green = mix(mix(base, tip, t), sheath, smoothstep(0.3, 0.03, t).mul(0.8));
+  return mix(green, dry, dryness.mul(0.16).add(aged.mul(0.6)))
+    .mul(t.mul(0.25).add(0.75))
     .mul(ribs) as Node<'vec3'>;
 }

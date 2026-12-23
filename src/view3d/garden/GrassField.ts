@@ -4,22 +4,17 @@ import { GrassMaterial } from '../gfx/materials/GrassMaterial';
 import type { SeasonLook } from '../gfx/SeasonLook';
 import { Frustum, Group, Matrix4, type PerspectiveCamera, Vector3 } from '../gfx/three';
 import { grassFade, grassKeep, grassWidthBoost } from './grassLod';
-import { GRASS_TUFT_HEIGHT_MM, type GrassTuftMesh } from './grassTuft';
+import { GRASS_TUFT_HEIGHT_MM, type GrassTufts } from './grassTuft';
 import { GRASS_FLOATS_PER_TUFT, TuftBatch } from './TuftBatch';
 
 export { GRASS_FLOATS_PER_TUFT } from './TuftBatch';
 
-/** Beyond this distance from the camera a tuft is drawn with fewer joints (mm). */
+/** Beyond these distances from the camera a tuft is drawn with fewer joints (mm). */
+const CLOSE_TUFTS_MM = 140;
 const NEAR_TUFTS_MM = 520;
 
-/** The two looks of a tuft: close by, and far away. */
-export interface GrassTufts {
-  readonly near: GrassTuftMesh;
-  readonly far: GrassTuftMesh;
-}
-
 /**
- * The lawn: every grass tuft in two draw calls (docs/ASSETS.md, "Fű"), the near ones with more
+ * The lawn: every grass tuft in three draw calls (docs/ASSETS.md, "Fű"), the nearer the more
  * joints. When the camera moves, the CPU packs the tufts that are in view and survive the
  * distance thinning into the instance buffers; while it stands still, nothing is redone. Nothing
  * is allocated per frame. The grass receives shadows but casts none (medium tier).
@@ -29,6 +24,7 @@ export class GrassField {
   readonly capacity: number;
   readonly #source: Float32Array;
   readonly #rank: Float32Array;
+  readonly #close: TuftBatch;
   readonly #near: TuftBatch;
   readonly #far: TuftBatch;
   readonly #material: GrassMaterial;
@@ -50,9 +46,10 @@ export class GrassField {
     this.capacity = capacity;
     this.#source = new Float32Array(capacity * GRASS_FLOATS_PER_TUFT);
     this.#rank = new Float32Array(capacity);
+    this.#close = new TuftBatch(tufts.close, capacity, this.#material);
     this.#near = new TuftBatch(tufts.near, capacity, this.#material);
     this.#far = new TuftBatch(tufts.far, capacity, this.#material);
-    this.object.add(this.#near.object, this.#far.object);
+    this.object.add(this.#close.object, this.#near.object, this.#far.object);
     this.object.name = 'Grass';
   }
 
@@ -63,11 +60,11 @@ export class GrassField {
 
   /** Tufts in view after culling and thinning. */
   get visibleCount(): number {
-    return this.#near.count + this.#far.count;
+    return this.#close.count + this.#near.count + this.#far.count;
   }
 
   get triangleCount(): number {
-    return this.#near.triangleCount + this.#far.triangleCount;
+    return this.#close.triangleCount + this.#near.triangleCount + this.#far.triangleCount;
   }
 
   /** Replaces every tuft; `rank` is a fixed uniform [0, 1) number per tuft for thinning. */
@@ -97,6 +94,7 @@ export class GrassField {
     this.#frustum.setFromProjectionMatrix(this.#viewProjection, camera.coordinateSystem);
     const eye = this.#eye.setFromMatrixPosition(camera.matrixWorld);
     const source = this.#source;
+    this.#close.begin();
     this.#near.begin();
     this.#far.begin();
     for (let i = 0; i < this.#count; i++) {
@@ -110,11 +108,17 @@ export class GrassField {
       const keep = grassKeep(distance);
       const fade = grassFade(this.#rank[i] ?? 0, keep);
       if (fade <= 0) continue;
-      const batch = distance < NEAR_TUFTS_MM ? this.#near : this.#far;
+      const batch = this.#batchAt(distance);
       batch.pack(source, o, height * fade, grassWidthBoost(keep));
     }
+    this.#close.show();
     this.#near.show();
     this.#far.show();
+  }
+
+  #batchAt(distance: number): TuftBatch {
+    if (distance < CLOSE_TUFTS_MM) return this.#close;
+    return distance < NEAR_TUFTS_MM ? this.#near : this.#far;
   }
 
   /** Whether a ball of `radius` at (x, y, z) reaches into the camera's view. */
@@ -130,6 +134,7 @@ export class GrassField {
   }
 
   dispose(): void {
+    this.#close.dispose();
     this.#near.dispose();
     this.#far.dispose();
     this.#material.dispose();
