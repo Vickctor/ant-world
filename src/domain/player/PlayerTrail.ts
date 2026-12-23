@@ -114,7 +114,9 @@ export class PlayerTrail implements SimSystem {
   #walkOn(state: SimState, labor: ColonyLabor, trails: Trails, i: number, ms: number): void {
     const { player, moves, agents } = labor;
     const trail = trailUnder(i, moves, this.#parts.cells, trails);
-    player.boost = trail ? trail.boost(trailKnowledge(state.colony?.projects)) : 1;
+    // Swift legs are hers too (M5-04b).
+    const walk = state.colony?.projects.skills.walk ?? 1;
+    player.boost = walk * (trail ? trail.boost(trailKnowledge(state.colony?.projects)) : 1);
     if (trail && player.walking && loaded(agents, i)) trail.tread((player.mmPerS * ms) / 1_000);
   }
 }

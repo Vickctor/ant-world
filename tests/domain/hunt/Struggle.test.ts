@@ -19,7 +19,7 @@ function fight(
   kind: PreyKind,
   ants: number,
   seed: number,
-  { stepMs = 100, toll = 1, odds = { kill: 1, loss: 1 } } = {},
+  { stepMs = 100, toll = 1, odds = { kill: 1, loss: 1, slip: 1 } } = {},
 ) {
   const struggle = new Struggle(seed, HUNT_BALANCE, toll);
   const prey = insect(kind, 32 + seed);
@@ -54,13 +54,21 @@ function many(kind: PreyKind, ants: number, toll = 1) {
 }
 
 describe('Struggle', () => {
+  it('lets the prey go more seldom with the locked grip (M5-04b)', () => {
+    const free = (slip: number) =>
+      Array.from({ length: 200 }, (_, seed) =>
+        fight('beetle', 7, seed, { odds: { kill: 1, loss: 1, slip } }),
+      ).filter(({ end }) => end === 'free').length;
+    expect(free(0.4)).toBeLessThan(free(1));
+  });
+
   it('ends sooner with the leg hold, and hurts fewer with formic acid (M5-04)', () => {
     const plain = Array.from({ length: 200 }, (_, seed) => fight('beetle', 9, seed));
     const held = Array.from({ length: 200 }, (_, seed) =>
-      fight('beetle', 9, seed, { odds: { kill: 1.4, loss: 1 } }),
+      fight('beetle', 9, seed, { odds: { kill: 1.4, loss: 1, slip: 1 } }),
     );
     const sprayed = Array.from({ length: 200 }, (_, seed) =>
-      fight('beetle', 9, seed, { odds: { kill: 1, loss: 0.5 } }),
+      fight('beetle', 9, seed, { odds: { kill: 1, loss: 0.5, slip: 1 } }),
     );
     const mean = (fights: { ms: number; lost: number }[], key: 'ms' | 'lost') =>
       fights.reduce((sum, f) => sum + f[key], 0) / fights.length;

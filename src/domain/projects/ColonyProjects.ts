@@ -1,4 +1,5 @@
 import type { Hashable, StateHasher } from '../core/StateHasher';
+import { type AntSkills, antSkills } from './antSkills';
 import { UPGRADE_IDS, type UpgradeId } from './Upgrade';
 
 /** The colony's upgrades as plain data, for the save (schema 23, M2-08; levels schema 48). */
@@ -44,6 +45,7 @@ export class ColonyProjects implements Hashable {
   readonly #progress = new Float64Array(UPGRADE_IDS.length);
   #building = -1;
   #richness: number;
+  #skills: AntSkills;
   /** How much of the queen's extra ration she got in the last step, 0 … 1 (not saved). */
   queenFed = 0;
 
@@ -62,6 +64,7 @@ export class ColonyProjects implements Hashable {
       throw new RangeError(`Bad larva richness: ${saved.richness}`);
     }
     this.#richness = saved.richness;
+    this.#skills = antSkills((id) => this.level(id));
     if (saved.building !== null) this.start(saved.building);
   }
 
@@ -72,6 +75,11 @@ export class ColonyProjects implements Hashable {
 
   get richness(): number {
     return this.#richness;
+  }
+
+  /** What the ants are good at by the levels made (M5-04b); a new object when one is made. */
+  get skills(): AntSkills {
+    return this.#skills;
   }
 
   /** The levels made of `id`. */
@@ -116,6 +124,7 @@ export class ColonyProjects implements Hashable {
     this.#progress[k] = 0;
     this.#levels[k] = (this.#levels[k] ?? 0) + 1;
     this.#building = -1;
+    this.#skills = antSkills((id) => this.level(id));
     return true;
   }
 

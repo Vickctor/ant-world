@@ -1,3 +1,4 @@
+import { ANT_UPGRADES } from '@content/balance/antUpgrades';
 import { UPGRADE_IDS } from '@domain/projects/Upgrade';
 import { MIGRATIONS } from '@infrastructure/persistence/migrations';
 import { V47_TO_V48 } from '@infrastructure/persistence/migrations/v47ToV48';
@@ -44,8 +45,9 @@ describe('V47_TO_V48', () => {
     expect(projects.levels.queenCare).toBe(0);
     expect(projects.progress.larvaFeast).toBe(0);
     expect(projects.progress.queenCare).toBe(0.25);
-    // The treasury came in schema 53 (M5-05a), the soldiers in 56 (M8-01b).
-    const ids = UPGRADE_IDS.filter((id) => id !== 'treasury' && id !== 'soldierRearing').sort();
+    // The treasury came in schema 53 (M5-05a), the soldiers in 56 (M8-01b), the ants' own later.
+    const later = ['treasury', 'soldierRearing', ...Object.keys(ANT_UPGRADES)];
+    const ids = UPGRADE_IDS.filter((id) => !later.includes(id)).sort();
     expect(Object.keys(projects.levels).sort()).toEqual(ids);
     expect(Object.keys(projects.progress).sort()).toEqual(ids);
     expect(projects.levels.legHold).toBe(0);

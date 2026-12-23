@@ -18,7 +18,7 @@ type Plants = readonly (Place | undefined)[];
 export function onGuard(state: SimState, aphids: boolean, plants: Plants): boolean {
   const { squads } = state;
   if (!squads) return false;
-  const reach = squads.guards?.rules.alertMm ?? 0;
+  const reach = squads.guards?.alertMm ?? 0;
   for (const { order } of squads.list) {
     if (order.item !== null || order.prey !== null) continue;
     const near = Math.max(reach, order.radiusMm);
@@ -30,7 +30,7 @@ export function onGuard(state: SimState, aphids: boolean, plants: Plants): boole
 function postKept(state: SimState, guards: Guards, aphids: boolean, plants: Plants): boolean {
   for (const post of guards.posts) {
     if (post.slot === ENTRANCE_POST || post.watch.size === 0) continue;
-    if (!aphids || byAphids(state, plants, post, guards.rules.alertMm)) return true;
+    if (!aphids || byAphids(state, plants, post, guards.alertMm)) return true;
   }
   return false;
 }

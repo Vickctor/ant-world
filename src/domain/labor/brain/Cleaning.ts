@@ -123,8 +123,8 @@ export class Cleaning implements Errand {
       return;
     }
     const body = agents.item[i] ?? -1;
-    const taken =
-      body >= 0 ? this.#ops.takeCorpse(body) : this.#ops.takeWaste(mg(kit.balance.clean.loadMg));
+    const loadMg = kit.balance.clean.loadMg * ctx.colony.projects.skills.cleanLoad;
+    const taken = body >= 0 ? this.#ops.takeCorpse(body) : this.#ops.takeWaste(mg(loadMg));
     if (taken <= 0) {
       kit.abort(i);
       return;

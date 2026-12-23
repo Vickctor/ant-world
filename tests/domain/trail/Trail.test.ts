@@ -14,7 +14,7 @@ const trail = (strength = 0) => new Trail(data(strength), B);
 describe('Trail', () => {
   it('is a plan until an ant lays it, and each more ant lays it stronger', () => {
     const made = trail();
-    expect([made.laid, made.boost(0), made.pull, made.lengthMm]).toEqual([false, 1, 1, 70]);
+    expect([made.laid, made.boost(0), made.pull(), made.lengthMm]).toEqual([false, 1, 1, 70]);
     made.tread(500);
     expect(made.laid).toBe(false);
     made.send([7, 8, 9]);

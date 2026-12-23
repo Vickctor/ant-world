@@ -44,8 +44,9 @@ export class Hydration implements Rule {
     const b = this.#balance;
     // The difficulty's share of the real use (M2-03); the soil gives what it gives.
     // In the cold the ants lose less water too (M4-02).
-    const use =
-      (climate ? b.useFactor[climate.weather] : 1) * difficulty.consumptionScale * colony.appetite;
+    // Their waxy coat keeps it in (M5-04b).
+    const kept = difficulty.consumptionScale * colony.appetite * colony.projects.skills.water;
+    const use = (climate ? b.useFactor[climate.weather] : 1) * kept;
     const wet = climate
       ? (climate.nestMoisture - b.chambers.dry) / (b.chambers.moist - b.chambers.dry)
       : 0;

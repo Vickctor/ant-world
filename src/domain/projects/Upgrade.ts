@@ -6,8 +6,8 @@ import type { Season } from '../time/Season';
 
 /**
  * The colony's upgrades (M2-08, ADR-0049; the aphid colony M2-08b, ADR-0051; the two built of
- * soil M3-02b, ADR-0057; the self-closing entrance MS-07b, ADR-0075; the tree M5-04, ADR-0094).
- * New ones go last.
+ * soil M3-02b, ADR-0057; the self-closing entrance MS-07b, ADR-0075; the tree M5-04, ADR-0094;
+ * the ants' own M5-04b, ADR-0128). New ones go last.
  */
 export const UPGRADE_IDS = [
   'larvaFeast',
@@ -39,12 +39,54 @@ export const UPGRADE_IDS = [
   'legHold',
   'treasury',
   'soldierRearing',
+  'strongJaws',
+  'swiftLegs',
+  'clawGrip',
+  'warmMuscles',
+  'strongNeck',
+  'sharpEyes',
+  'waxCoat',
+  'toughShell',
+  'mouthToMouth',
+  'sharedStomach',
+  'thriftyRest',
+  'mutualGrooming',
+  'callingScent',
+  'jointHaul',
+  'moonShift',
+  'quickTongue',
+  'dewBearers',
+  'drummingFeelers',
+  'cleanCut',
+  'skyCompass',
+  'lickedEggs',
+  'fullArms',
+  'cocoonHelpers',
+  'measuredBites',
+  'queenFirst',
+  'shovelJaws',
+  'drainWays',
+  'bigCleaners',
+  'undertakers',
+  'moldWatch',
+  'lockedGrip',
+  'farPost',
+  'spiderSense',
+  'carryWounded',
+  'soldierMight',
 ] as const;
 export type UpgradeId = (typeof UPGRADE_IDS)[number];
 
-/** The tree's five branches (M5-04, ADR-0094), in the sheet's column order. */
-export const UPGRADE_BRANCHES = ['workers', 'brood', 'aphids', 'nest', 'surface'] as const;
-export type UpgradeBranch = (typeof UPGRADE_BRANCHES)[number];
+/**
+ * The two trees and their branches, in the page's column order: the colony's (M5-04, ADR-0094),
+ * and the ants' own, their body, their teamwork and their roles (M5-04b, ADR-0128).
+ */
+export const UPGRADE_TREES = {
+  colony: ['workers', 'brood', 'aphids', 'nest', 'surface'],
+  ants: ['body', 'team', 'gatherers', 'nurses', 'builders', 'fighters'],
+} as const;
+export type UpgradeTree = keyof typeof UPGRADE_TREES;
+export type UpgradeBranch = (typeof UPGRADE_TREES)[UpgradeTree][number];
 
 /**
  * How an upgrade is made: from the surplus and the workers' time, or of soil, by the aphids'

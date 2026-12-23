@@ -1,6 +1,6 @@
 import type { Colony } from '../colony/Colony';
 import type { DigPlan } from '../nest/DigPlan';
-import { gatherFactor } from '../projects/upgradeEffects';
+import { gatherFactor, outsideShareOf } from '../projects/upgradeEffects';
 import type { SimState } from '../sim/SimState';
 import type { SimSystem, SystemContext } from '../sim/SimSystem';
 import { ECONOMY_PERIOD_MS, NPC_PERIOD_MS } from '../sim/timing';
@@ -88,7 +88,7 @@ export class NpcSystem implements SimSystem {
     ctx.hurry = gatherFactor(colony.projects);
     // An urgent meter sends the reserve out for its work (M2-07f).
     ctx.help = helpOf(state.chronicle.gauges);
-    ctx.outsideShare = day?.outsideShare ?? 1;
+    ctx.outsideShare = outsideShareOf(colony.projects, day?.outsideShare ?? 1);
     ctx.resting = day?.resting ?? false;
     // Hunger and thirst slow them (M2-03); the snow and the cold outside, the cold in the nest
     // (M4-01b, M4-02).

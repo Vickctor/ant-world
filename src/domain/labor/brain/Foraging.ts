@@ -152,7 +152,10 @@ export class Foraging implements Errand {
     const kind = item.kind;
     const load = this.#load;
     // A bigger worker carries more (M2-08: the well-fed larvae upgrade).
-    const freshMg = this.#planner.freshLoadMg(kind) * (kit.agents.ants[i]?.size ?? 1);
+    // A squad's ants pull together (M5-04b).
+    const { squadLoad } = ctx.colony.projects.skills;
+    const together = agents.task[i] === TASK_RALLY ? squadLoad : 1;
+    const freshMg = this.#planner.freshLoadMg(kind) * (agents.ants[i]?.size ?? 1) * together;
     const taken = this.#ops.takeFood(item.id, freshMg, load, ctx.events);
     if (taken <= 0) {
       kit.abort(i);
@@ -232,7 +235,8 @@ export class Foraging implements Errand {
     const work = kit.balance.work;
     const item = ctx.food.byId(kit.agents.item[i] ?? -1);
     const crop = item !== null && this.#planner.carryOf(item.kind) === 'crop';
-    kit.work(i, STEP_TAKE, crop ? work.drinkMs : work.biteMs);
+    const { drinkTime, biteTime } = ctx.colony.projects.skills;
+    kit.work(i, STEP_TAKE, crop ? work.drinkMs * drinkTime : work.biteMs * biteTime);
   }
 
   /** The scout's news: the colony now knows the food, and the scout leads the way back. */

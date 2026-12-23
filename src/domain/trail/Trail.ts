@@ -97,9 +97,9 @@ export class Trail implements Hashable {
     return 1 + (this.#balance.speedGain + knowledge) * this.#strength;
   }
 
-  /** How many times more the jobs at its end are wanted. */
-  get pull(): number {
-    return 1 + this.#balance.pull * this.#strength;
+  /** How many times more the jobs at its end are wanted; `calling`: the scent's own skill (M5-04b). */
+  pull(calling = 1): number {
+    return 1 + this.#balance.pull * calling * this.#strength;
   }
 
   send(ants: readonly number[]): void {

@@ -61,7 +61,9 @@ export class SpiderSystem implements SimSystem {
     const guards = state.squads?.guards;
     if (guards) {
       guards.strongAt = guardsToScare(state.colony.projects, guards.rules.strong);
-      guards.weigh(state.colony.population);
+      const { watch, might } = state.colony.projects.skills;
+      guards.alertMm = guards.rules.alertMm * watch;
+      guards.weigh(state.colony.population, might);
     }
     this.#arrive(context, herd);
     const now = state.clock.worldMs;
@@ -158,9 +160,13 @@ export class SpiderSystem implements SimSystem {
     return prey.hungryAt + (prey.meals === 0 ? this.#parts.balance.settleMs : 0);
   }
 
-  /** The ants it takes this visit: fewer from a colony that sprays formic acid (M5-04). */
+  /**
+   * The ants it takes this visit: fewer from a colony that sprays formic acid (M5-04) or senses
+   * it coming (M5-04b).
+   */
   #appetite({ colony }: SimState, prey: Prey): number {
-    const toll = this.#parts.difficulty.huntToll * fightLossFactor(colony?.projects);
+    const wary = colony?.projects.skills.caught ?? 1;
+    const toll = this.#parts.difficulty.huntToll * fightLossFactor(colony?.projects) * wary;
     return Math.round(this.#parts.visits.appetite(prey.id) * toll);
   }
 

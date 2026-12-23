@@ -10,13 +10,17 @@ export const STRUGGLE_HURT = 3;
 /** What a stretch of the fight ended with: nothing yet, its death, its escape, an ant hurt. */
 export type StruggleEvent = 0 | 1 | 2 | 3;
 
-/** How many times as fast the ants wear the insect down (`kill`) and are hurt (`loss`). */
+/**
+ * How many times as fast the ants wear the insect down (`kill`), are hurt (`loss`), and lose
+ * their hold of it (`slip`, M5-04b).
+ */
 export interface FightOdds {
   kill: number;
   loss: number;
+  slip: number;
 }
 
-const EVEN: FightOdds = { kill: 1, loss: 1 };
+const EVEN: FightOdds = { kill: 1, loss: 1, slip: 1 };
 
 const HURT_SALT = hashString('hunt-hurt');
 const FREE_SALT = hashString('hunt-free');
@@ -58,7 +62,7 @@ export class Struggle {
       (odds.loss * this.#toll * danger * Math.min(mostDanger, 1 / (strength * strength))) / killMs;
     const ring = Math.max(strength, prey.ringed / need);
     const slack = ring < nerve ? 0 : Math.max(0, holdAt - ring);
-    const freeing = (slip * slack * slack) / killMs;
+    const freeing = (odds.slip * slip * slack * slack) / killMs;
     const toKill = prey.vigour / wearing;
     const toHurt = (this.#threshold(prey, HURT_SALT, prey.hurts) - prey.harm) / hurting;
     const toFree =

@@ -3,6 +3,7 @@ import type { RouteFollower } from '../agents/RouteFollower';
 import type { BroodChambers } from '../colony/BroodChambers';
 import type { Colony } from '../colony/Colony';
 import type { Rng } from '../core/Rng';
+import { eased } from '../projects/antSkills';
 import { trailKnowledge } from '../projects/upgradeEffects';
 import type { AphidMove } from '../world/AphidMove';
 import { REGION_NEST, type RegionId } from '../world/Region';
@@ -15,7 +16,6 @@ import {
   STATE_WORKING,
   STEP_PATROL,
   STEP_WANDER,
-  STEPS,
   TASK_CLEAN,
   TASK_DIG,
   TASK_HAUL,
@@ -31,6 +31,7 @@ import { BarnBuilding } from './brain/BarnBuilding';
 import type { BrainBalance, BrainContext } from './brain/BrainContext';
 import { BrainKit } from './brain/BrainKit';
 import { BroodCarrying } from './brain/BroodCarrying';
+import { byStep } from './brain/byStep';
 import { Cleaning } from './brain/Cleaning';
 import { Delivery } from './brain/Delivery';
 import { Digging, type DigSite } from './brain/Digging';
@@ -344,10 +345,12 @@ export class NpcBrain {
     const { agents, moves } = this.#kit;
     const loaded = (agents.carryKind[i] ?? 0) !== 0 || agents.carriedMg(i) > 0;
     const outside = (moves.region[i] as RegionId) !== REGION_NEST;
-    const speed = (moves.speed[i] ?? 0) * (outside ? this.#outdoorPace(i, ctx) : ctx.pace);
-    const factor = loaded ? this.#kit.balance.carry.speedFactor : 1;
+    const { projects } = ctx.colony;
+    const { walk, loaded: neck } = projects.skills;
+    const speed = walk * (moves.speed[i] ?? 0) * (outside ? this.#outdoorPace(i, ctx) : ctx.pace);
+    const factor = loaded ? this.#kit.balance.carry.speedFactor * neck : 1;
     const trail = this.#laying.under(i, ctx.trails);
-    const boost = trail ? trail.boost(trailKnowledge(ctx.colony.projects)) : 1;
+    const boost = trail ? trail.boost(trailKnowledge(projects)) : 1;
     const hurried = agents.task[i] === TASK_RALLY || (ctx.alarmed && outside);
     const budget = speed * factor * boost * (hurried ? ctx.hurry : 1) * (ctx.dtMs / 1_000);
     const walked = this.#errand(step).walk(i, step, budget, ctx);
@@ -355,10 +358,11 @@ export class NpcBrain {
     return walked;
   }
 
-  #outdoorPace(i: number, { outdoorPace }: BrainContext): number {
+  #outdoorPace(i: number, { outdoorPace, colony }: BrainContext): number {
     if (!this.#areas) return outdoorPace;
     this.#kit.moves.position(i, this.#pos, 0);
-    return outdoorPace * this.#areas.paceAt(this.#pos[0] ?? 0, this.#pos[2] ?? 0);
+    const ground = this.#areas.paceAt(this.#pos[0] ?? 0, this.#pos[2] ?? 0);
+    return outdoorPace * eased(ground, colony.projects.skills.rough);
   }
 
   #errand(step: number): Errand {
@@ -381,18 +385,4 @@ export class NpcBrain {
     where.z = this.#pos[2] ?? 0;
     return where;
   }
-}
-
-/** Each step's errand, `fallback` for the steps none carries out; a step may have only one. */
-function byStep(fallback: Errand, errands: readonly Errand[]): Errand[] {
-  const table: Errand[] = new Array<Errand>(STEPS.length).fill(fallback);
-  const taken = new Set<number>();
-  for (const errand of errands) {
-    for (const step of errand.steps) {
-      if (taken.has(step)) throw new RangeError(`Step ${STEPS[step]} has two errands`);
-      taken.add(step);
-      table[step] = errand;
-    }
-  }
-  return table;
 }

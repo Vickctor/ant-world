@@ -62,7 +62,8 @@ export class Privation implements Rule {
     const scale = difficulty.graceScale;
     // The young are eaten after a shorter wait than the dying starts: read before the clock moves.
     const mealHunger = past(colony, LACK_HUNGER, days, broodMeal.afterBioDays);
-    const hungry = this.#clock(colony, LACK_HUNGER, days, hunger.graceBioDays * scale, hunger);
+    const patience = hunger.graceBioDays * scale * colony.projects.skills.patience;
+    const hungry = this.#clock(colony, LACK_HUNGER, days, patience, hunger);
     const thirsty = this.#clock(colony, LACK_THIRST, days, thirst.graceBioDays * scale, thirst);
     const mealProtein = this.#clock(colony, LACK_PROTEIN, days, broodMeal.afterBioDays, broodMeal);
     if (difficulty.privationKills) {
@@ -176,7 +177,7 @@ export class Privation implements Rule {
     const { weakenBioDays, recoverBioDays } = this.#balance.queen;
     const over = Math.max(hungry, thirsty);
     const { short } = colony.hardship;
-    if (over > 0) queen.strain(-over / weakenBioDays);
+    if (over > 0) queen.strain(-over / (weakenBioDays * colony.projects.skills.queenHolds));
     else if (!((short[LACK_HUNGER] ?? 0) > 0 || (short[LACK_THIRST] ?? 0) > 0)) {
       queen.strain(days / recoverBioDays);
     }
