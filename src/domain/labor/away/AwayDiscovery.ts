@@ -146,8 +146,10 @@ export class AwayDiscovery {
     this.#forget(world.food);
     this.#found = 0;
     this.#plantFoundAt.fill(0);
-    this.#far = dtMs * Math.sqrt(scouts);
-    this.#near = dtMs * Math.sqrt(scouts + searchers);
+    // Seeing farther, they search as much more ground in the same time (M5-04b).
+    const sight = dtMs * (world.colony?.projects.skills.sight ?? 1);
+    this.#far = sight * Math.sqrt(scouts);
+    this.#near = sight * Math.sqrt(scouts + searchers);
     this.#nearMm = searchMm(world.colony?.projects, this.#balance.nearMm);
     if (!(this.#near > 0)) return;
     this.#searchFood(world);

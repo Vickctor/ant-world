@@ -18,7 +18,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 
 ## Hol tartunk
 
-**125 lépés kész a 153-ból, 28 van hátra az MVP-ig** (az M5-03 két részben, [ADR-0127](adr/0127-kert-meselo-es-felhoszakadas.md); az M9 egy helyett tizenkét lépés, [ADR-0124](adr/0124-hangya-mod-elorehozva.md); 3 új MJ lépés, [ADR-0123](adr/0123-jatekosabb-kolonia.md); 8 új MR lépés; az M7-03c beleolvadt az MR-05-be; az M10-11 és az M10-12 új, [ADR-0121](adr/0121-kolonia-szabalyok-okok-nyomok-es-orokolt-jelleg.md)). A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
+**126 lépés kész a 154-ből, 28 van hátra az MVP-ig** (az M5-03 két részben, [ADR-0127](adr/0127-kert-meselo-es-felhoszakadas.md); az M9 egy helyett tizenkét lépés, [ADR-0124](adr/0124-hangya-mod-elorehozva.md); 3 új MJ lépés, [ADR-0123](adr/0123-jatekosabb-kolonia.md); 8 új MR lépés; az M7-03c beleolvadt az MR-05-be; az M10-11 és az M10-12 új, [ADR-0121](adr/0121-kolonia-szabalyok-okok-nyomok-es-orokolt-jelleg.md)). A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
 
 | Mérföldkő | Kész | Hátra | Állapot |
 | --- | --- | --- | --- |
@@ -29,7 +29,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 | [MS Stratégia](#ms--stratégia) | 16 | 0 | lezárva; a többi lépése az M5–M11-be került |
 | [M4 Évszakok és alapítás](#m4--évszakok-és-alapítás) | 4 | 0 | lezárva; a többi lépése az M10–M11-be került |
 | [MR Realisztikus látvány](REALISM.md) | 8 | 0 | kész |
-| [M5 Élő kert](#m5--élő-kert) | 16 | 0 | kész |
+| [M5 Élő kert](#m5--élő-kert) | 17 | 0 | kész |
 | [M6 A nászrepülés](#m6--a-nászrepülés) | 0 | 2 | az M8 után, az M11 előtt ([ADR-0126](adr/0126-naszrepules-a-vegen.md)) |
 | [M7 Nagyobb világ](#m7--nagyobb-világ) | 14 | 3 | **most ez következik** |
 | [M8 Építkezés](#m8--építkezés) | 2 | 3 | a petézési ütem és a katonák készen ([ADR-0110](adr/0110-katonak-es-petezesi-utem.md)); a többi az MJ után |
@@ -842,6 +842,9 @@ A hullám-átrendezés ([ADR-0083](adr/0083-hullamok-elobb-latvany-es-jatekelmen
     - az új hatások a szabályokban, ezért élőben és távollétben ugyanúgy hatnak;
     - fa-nézet a fejlesztési lapon (`UpgradesSheet`, `UpgradeDetails`);
     - 48-as séma: a `V47_TO_V48` és a `v48` golden save.
+- [x] **M5-04b A hangyák fejlesztési fája** · `m5-04b-ant-upgrades` ([ADR-0128](adr/0128-hangyak-fejlesztesi-faja.md))
+  - 35 új fejlesztés hat ágban, külön „Hangyák” fülön; a korábbiak új, beszédesebb nevei.
+  - **Mikor kész:** minden fejlesztésnek van élő és – ahol értelmes – távolléti hatása, forrással; a régi mentések betöltenek.
 - [x] **M5-02i Felső sáv és kolónia-konzol** · `ui-console` ([ADR-0105](adr/0105-felso-sav-es-kolonia-konzol.md))
   - Beszúrt lépés a tulajdonos kérésére, az új felületterv („hangyaboly-konzol”, négy képernyő) szerint, egy PR-ben.
   - Kipróbálás:

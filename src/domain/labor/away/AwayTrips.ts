@@ -1,3 +1,4 @@
+import { UNSKILLED } from '../../projects/antSkills';
 import type { CarryMode } from '../../world/FoodSpawner';
 
 /** What a trip is made of (content/balance/labor.ts, colony.ts, away.ts). */
@@ -39,6 +40,8 @@ export interface TripBalance {
 export class AwayTrips {
   /** The part of the last trip worked out that the ant held its place. */
   holdMs = 0;
+  /** What the ants are good at (M5-04b); the roster sets it before each step's trips. */
+  skills = UNSKILLED;
   readonly #balance: TripBalance;
 
   constructor(balance: TripBalance) {
@@ -49,21 +52,23 @@ export class AwayTrips {
   haulMs(carry: CarryMode, distanceMm: number, pace: number): number {
     const b = this.#balance;
     const out = this.#oneWayMs(b.nestLegMm + distanceMm * b.detour, pace, 1);
-    const work = carry === 'bite' ? b.biteMs : b.drinkMs;
+    const { biteTime, drinkTime, unloadTime } = this.skills;
+    const work = carry === 'bite' ? b.biteMs * biteTime : b.drinkMs * drinkTime;
     this.holdMs = out + work;
     return (
       this.holdMs +
       this.#oneWayMs(b.nestLegMm + distanceMm * b.detour, pace, b.loadedFactor) +
-      b.unloadMs
+      b.unloadMs * unloadTime
     );
   }
 
   /** A trip to a plant's aphids `distanceMm` from the entrance, one round of tending. */
   tendMs(distanceMm: number, pace: number): number {
     const b = this.#balance;
+    const { roundTime, unloadTime } = this.skills;
     const way = b.nestLegMm + distanceMm * b.detour + b.climbMm;
-    this.holdMs = this.#oneWayMs(way, pace, 1) + b.tendRoundMs;
-    return this.holdMs + this.#oneWayMs(way, pace, b.loadedFactor) + b.unloadMs;
+    this.holdMs = this.#oneWayMs(way, pace, 1) + b.tendRoundMs * roundTime;
+    return this.holdMs + this.#oneWayMs(way, pace, b.loadedFactor) + b.unloadMs * unloadTime;
   }
 
   /**
@@ -86,14 +91,17 @@ export class AwayTrips {
   digMs(wayMm: number, pace: number): number {
     const b = this.#balance;
     const way = wayMm + b.moundMm * b.detour;
+    const digMs = b.digMs * this.skills.digTime;
     const trip =
-      b.digMs + this.#oneWayMs(way, pace, b.loadedFactor) + b.dropMs + this.#oneWayMs(way, pace, 1);
+      digMs + this.#oneWayMs(way, pace, b.loadedFactor) + b.dropMs + this.#oneWayMs(way, pace, 1);
     this.holdMs = trip;
     return trip;
   }
 
   #oneWayMs(wayMm: number, pace: number, factor: number): number {
-    return (wayMm / (this.#balance.speedMmPerS * factor * walkPace(pace))) * 1_000;
+    const { walk, loaded } = this.skills;
+    const skilled = walk * (factor < 1 ? loaded : 1);
+    return (wayMm / (this.#balance.speedMmPerS * factor * skilled * walkPace(pace))) * 1_000;
   }
 }
 

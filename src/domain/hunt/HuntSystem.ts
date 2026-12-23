@@ -40,7 +40,7 @@ export class HuntSystem implements SimSystem {
   readonly periodMs = NPC_PERIOD_MS;
   readonly #struggle: Struggle;
   /** The colony's upgrades in the fight (M5-04), read at each step. */
-  readonly #odds: FightOdds = { kill: 1, loss: 1 };
+  readonly #odds: FightOdds = { kill: 1, loss: 1, slip: 1 };
   readonly #ending: HuntEnding;
   readonly #balance: HuntBalance;
   readonly #drop: PreyDrop;
@@ -50,6 +50,8 @@ export class HuntSystem implements SimSystem {
   readonly #ant = new Float32Array(3);
   /** What the ants the last `#near` counted are worth: a soldier two (M8-01b). */
   #nearStrength = 0;
+  /** How many times as much a soldier counts for by its skill (M5-04b), read at each step. */
+  #might = 1;
 
   constructor(parts: {
     readonly struggle: Struggle;
@@ -68,6 +70,7 @@ export class HuntSystem implements SimSystem {
   update(context: SystemContext): void {
     const { squads, prey: herd, labor } = context.state;
     if (!squads || !herd || !labor) return;
+    this.#might = context.state.colony?.projects.skills.might ?? 1;
     for (const prey of herd.items) {
       prey.held = false;
       prey.harried = false;
@@ -151,7 +154,7 @@ export class HuntSystem implements SimSystem {
       const away = Math.hypot((this.#ant[0] ?? 0) - x, (this.#ant[2] ?? 0) - z);
       if (away > this.#balance.nearMm) continue;
       near++;
-      this.#nearStrength += agents.ants[i]?.soldier ? SOLDIER_BALANCE.fight : 1;
+      this.#nearStrength += agents.ants[i]?.soldier ? SOLDIER_BALANCE.fight * this.#might : 1;
     }
     return near;
   }
@@ -160,7 +163,7 @@ export class HuntSystem implements SimSystem {
   #fight(context: SystemContext, prey: Prey, labor: ColonyLabor): void {
     const struggle = this.#struggle;
     let left: number = context.dtSim;
-    let grip = gripOn(prey, labor);
+    let grip = gripOn(prey, labor, this.#might);
     if (grip === 0) {
       struggle.recover(prey, left);
       return;
@@ -169,12 +172,13 @@ export class HuntSystem implements SimSystem {
     const projects = context.state.colony?.projects;
     this.#odds.kill = killFactor(projects);
     this.#odds.loss = fightLossFactor(projects);
+    this.#odds.slip = projects?.skills.slip ?? 1;
     while (left > 0 && grip > 0) {
       const event = struggle.advance(prey, grip, left, this.#odds);
       left -= struggle.usedMs;
       if (event === STRUGGLE_HURT) {
         this.#hurt(context, prey, labor);
-        grip = gripOn(prey, labor);
+        grip = gripOn(prey, labor, this.#might);
       } else if (event === STRUGGLE_KILLED || event === STRUGGLE_FREE) {
         prey.held = false;
         if (event === STRUGGLE_KILLED) this.#ending.killed(context, prey);
@@ -221,10 +225,12 @@ function holdersWeight(prey: Prey, agents: Agents): number {
 }
 
 /** The ants holding `prey`, in ants of the usual size: the big ones count for more (M2-08, M8-01b). */
-function gripOn(prey: Prey, { agents }: ColonyLabor): number {
+function gripOn(prey: Prey, { agents }: ColonyLabor, might: number): number {
   let grip = 0;
   for (let i = 0; i < agents.count; i++) {
-    if (holds(prey, agents, i)) grip += agents.ants[i]?.strength ?? 1;
+    if (!holds(prey, agents, i)) continue;
+    const ant = agents.ants[i];
+    grip += (ant?.strength ?? 1) * (ant?.soldier ? might : 1);
   }
   return grip;
 }

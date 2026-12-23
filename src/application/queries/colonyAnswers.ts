@@ -95,7 +95,7 @@ export function lossesInfo(colony: Colony, parts: LossesParts | null): LossesInf
   return {
     hunger: {
       days: hardship.days[LACK_HUNGER] ?? 0,
-      graceDays: parts?.graceDays.hunger ?? 0,
+      graceDays: (parts?.graceDays.hunger ?? 0) * colony.projects.skills.patience,
     },
     thirst: {
       days: hardship.days[LACK_THIRST] ?? 0,

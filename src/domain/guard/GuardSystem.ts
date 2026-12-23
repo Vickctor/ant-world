@@ -119,7 +119,7 @@ export class GuardSystem implements SimSystem {
   /** The spider is at (x, z): `post` goes for it, lets it go, or sends word of it. */
   #meet(
     { state, events }: SystemContext,
-    { rules: { alertMm, leashMm }, strongAt }: Guards,
+    { rules: { leashMm }, alertMm, strongAt }: Guards,
     post: Post,
     prey: Prey,
     x: number,

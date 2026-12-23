@@ -87,7 +87,8 @@ export class AwayRoster {
   reach(spot: Spot, step: AwayStep): number {
     const { areas, entrance } = this.#places;
     const slow = areas?.slowness(entrance.x, entrance.z, spot.x, spot.z) ?? 1;
-    return this.#way(spot, step) * slow;
+    // Claws that grip feel less of it (M5-04b).
+    return this.#way(spot, step) * (1 + (slow - 1) * step.colony.projects.skills.rough);
   }
 
   #way(spot: Spot, step: AwayStep): number {
@@ -106,6 +107,8 @@ export class AwayRoster {
   /** Sends `cap` workers out to the board's jobs, as the crew plan lets them. */
   plan(step: AwayStep, cap: number, crew: CrewPlan): void {
     const counts = this.counts;
+    // The step's every trip by the ants' skills now (M5-04b).
+    this.#trips.skills = step.colony.projects.skills;
     counts.clear();
     const jobs = step.jobs.jobs;
     this.#fit(jobs.length);
@@ -188,8 +191,9 @@ export class AwayRoster {
     if (!spot || step.marks?.covers('avoid', spot.x, spot.z)) return 0;
     const demand = this.#demand(job, step);
     if (!(demand > 0)) return 0;
+    const { skills } = step.colony.projects;
     const gather = step.marks?.covers('gather', spot.x, spot.z) ? this.#balance.gatherBoost : 1;
-    const pull = gather * (step.trails?.leadingTo(spot.x, spot.z)?.pull ?? 1);
+    const pull = gather * (step.trails?.leadingTo(spot.x, spot.z)?.pull(skills.trailPull) ?? 1);
     return (demand * pull) / (1 + this.distance(spot) / this.#balance.distanceScaleMm);
   }
 

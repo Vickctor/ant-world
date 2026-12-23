@@ -69,7 +69,7 @@ export class AwayNursing {
       const k = chambers.next(brood);
       if (k < 0) break;
       const stage = brood.stageAt(k);
-      const per = b.carry[BROOD_STAGES[stage] ?? 'egg'];
+      const per = b.carry[BROOD_STAGES[stage] ?? 'egg'] * colony.projects.skills.broodLoad;
       const wanted = Math.min(Math.floor(packets) * per, chambers.atMost);
       const moved = brood.move(stage, brood.zoneAt(k), chambers.to, wanted);
       if (moved <= 0) break;

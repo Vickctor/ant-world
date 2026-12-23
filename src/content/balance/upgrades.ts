@@ -1,3 +1,5 @@
+import { ANT_UPGRADES } from './antUpgrades';
+
 /**
  * The colony's upgrades (M2-08, ADR-0049; the tree M5-04, ADR-0094): each one a real behaviour
  * of the ants, with its source in the ADR and its text in src/ui/i18n. Five branches; a
@@ -455,5 +457,7 @@ export const UPGRADE_BALANCE = {
        */
       killGain: [0.2, 0.4],
     },
+    // The ants' own (M5-04b, ADR-0128).
+    ...ANT_UPGRADES,
   },
 } as const;

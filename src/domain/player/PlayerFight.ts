@@ -142,7 +142,7 @@ export class PlayerFight implements SimSystem {
 
   /** What the ants with her against `foe` count for, or would: the squads on it or near it. */
   #allies(
-    { squads }: SimState,
+    { squads, colony }: SimState,
     labor: ColonyLabor,
     herd: PreyHerd,
     foe: Prey,
@@ -150,19 +150,20 @@ export class PlayerFight implements SimSystem {
   ): number {
     const { agents } = labor;
     let strength = 0;
+    const might = colony?.projects.skills.might ?? 1;
     for (const squad of squads?.list ?? []) {
       const on = squad.order.prey === foe.id;
       if (!on && (!waiting(squad) || !this.#near(squad, labor, herd, foe))) continue;
-      strength += this.#strengthOf(squad, agents, self);
+      strength += this.#strengthOf(squad, agents, self, might);
     }
     return strength;
   }
 
-  #strengthOf(squad: Squad, agents: ColonyLabor['agents'], self: number): number {
+  #strengthOf(squad: Squad, agents: ColonyLabor['agents'], self: number, might: number): number {
     let strength = 0;
     for (const id of squad.ants) {
       if (id === self) continue;
-      strength += agents.ants[agents.indexOf(id)]?.soldier ? this.#parts.soldier : 1;
+      strength += agents.ants[agents.indexOf(id)]?.soldier ? this.#parts.soldier * might : 1;
     }
     return strength;
   }

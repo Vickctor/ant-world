@@ -111,9 +111,10 @@ export class Digging implements Errand {
     return this.#kit.follow(i, budget, ctx, this);
   }
 
-  arrive(i: number, step: number): void {
+  arrive(i: number, step: number, ctx: BrainContext): void {
     const { digMs, dropMs } = this.#kit.balance.dig;
-    if (step === STEP_TO_DIG) this.#kit.work(i, STEP_DIG_SOIL, digMs);
+    const { digTime } = ctx.colony.projects.skills;
+    if (step === STEP_TO_DIG) this.#kit.work(i, STEP_DIG_SOIL, digMs * digTime);
     else this.#kit.work(i, STEP_DROP_SOIL, dropMs);
   }
 

@@ -99,7 +99,8 @@ export class BroodCarrying implements Errand {
     const to = this.#zoneOf(kit.route.goalCell[i] ?? -1, stage);
     if (stage >= 0 && to >= 0) {
       const n = kit.balance.nurse.carry[BROOD_STAGES[stage] ?? 'egg'];
-      ctx.colony.brood.move(stage, agents.item[i] ?? -1, to, n);
+      const load = n * ctx.colony.projects.skills.broodLoad;
+      ctx.colony.brood.move(stage, agents.item[i] ?? -1, to, load);
     }
     agents.dropLoad(i);
     agents.item[i] = -1;

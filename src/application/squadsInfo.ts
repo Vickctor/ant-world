@@ -66,6 +66,8 @@ export interface SquadsInfo {
   readonly squads: readonly SquadInfo[];
   /** The guard posts (MS-10), the entrance's too while none is marked. */
   readonly posts: readonly PostInfo[];
+  /** How many times as much a soldier counts for in a fight by its skill (M5-04b). */
+  readonly might: number;
   /** How many guards make a post strong: fewer with brave guards (M5-04). */
   readonly strongAt: number;
 }
@@ -131,6 +133,7 @@ export class SquadAnswers {
       freeSoldiers: Math.min(free, idle) + this.#guardSoldiers(squads),
       squads: squads.list.map((squad) => this.#squad(squad, squads.sheltering)),
       posts: this.#posts(squads),
+      might: colony.projects.skills.might,
       strongAt: squads.guards ? guardsToScare(colony.projects, squads.guards.rules.strong) : 0,
     };
   }

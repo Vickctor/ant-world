@@ -6,6 +6,7 @@ import type { Resource } from '../colony/Stores';
 import { SOLDIER_LARVA_APPETITE, SOLDIER_SLOWNESS } from '../colony/soldierLarva';
 import { type BioMs, MS_PER_DAY, mg } from '../core/units';
 import type { SunChamber } from '../nest/SunChamber';
+import { UNSKILLED } from '../projects/antSkills';
 import { atLevel } from '../projects/Upgrade';
 import { broodGrowthFactor } from '../projects/upgradeEffects';
 import type { SpeciesProfile } from '../species/SpeciesProfile';
@@ -55,6 +56,8 @@ export class BroodDevelopment implements Rule {
   /** The run's context, for the chambers' warmth. */
   #context: RuleContext | null = null;
   #growth = 1;
+  /** The nurses' skills (M5-04b). */
+  #skills = UNSKILLED;
 
   constructor(
     hatchery: Hatchery,
@@ -77,6 +80,7 @@ export class BroodDevelopment implements Rule {
     this.#zoneMoisture = climate?.zoneMoisture ?? null;
     // Carried where it is warmest, the young grow faster (M5-04, brood carrying).
     this.#growth = broodGrowthFactor(colony.projects);
+    this.#skills = colony.projects.skills;
     const warmth = this.#warmthOf(colony.queen?.chamber ?? 0);
     this.report.warmth = warmth;
     this.report.fed = 1;
@@ -114,7 +118,14 @@ export class BroodDevelopment implements Rule {
     for (let k = 0; k < brood.size; k++) {
       larvaDays +=
         brood.countAt(k) *
-        larvaMeals(species, brood, k, days, this.#warmthOf(brood.zoneAt(k)) * this.#growth);
+        larvaMeals(
+          species,
+          brood,
+          k,
+          days,
+          this.#warmthOf(brood.zoneAt(k)) * this.#growth,
+          this.#skills.eggs,
+        );
     }
     let fed = 1;
     if (!(larvaDays > 0)) return fed;
@@ -125,7 +136,11 @@ export class BroodDevelopment implements Rule {
     let rich = 0;
     for (const resource of LARVA_FOOD) {
       const more = resource === 'protein' ? 1 + extra : 1;
-      const need = larvaDays * species.larvaNeed(resource) * difficulty.consumptionScale;
+      const need =
+        larvaDays *
+        species.larvaNeed(resource) *
+        difficulty.consumptionScale *
+        this.#skills.larvaFood;
       if (!(need > 0)) continue;
       // The nurses bring what they can; the stores give what they have.
       const brought = care > 0 ? stores.withdraw(resource, mg(need * more * care)) : 0;
@@ -154,7 +169,7 @@ export class BroodDevelopment implements Rule {
     // Days of growth still to spend in this run.
     let left = days;
     while (left > 0) {
-      const rate = growthRate(species, brood, k, warmth, fed);
+      const rate = growthRate(species, brood, k, warmth, fed) * this.#haste(brood.stageAt(k));
       if (!(rate > 0)) return 1;
       const progress = brood.progressAt(k);
       const settles = this.#settles(context, k);
@@ -172,6 +187,12 @@ export class BroodDevelopment implements Rule {
       brood.promote(k, 0);
     }
     return 1;
+  }
+
+  /** How many times faster the nurses' care makes `stage` go: licked eggs, helped pupae (M5-04b). */
+  #haste(stage: number): number {
+    if (stage === STAGE_LARVA) return 1;
+    return stage === STAGE_PUPA ? this.#skills.pupae : this.#skills.eggs;
   }
 
   /** Whether cohort `k` are larvae still to be settled as workers or soldiers (M8-01b). */
@@ -219,7 +240,8 @@ function growthRate(
 
 /**
  * What cohort `k` eats as larvae in `days` at full food, each of them: in a worker larva's days at
- * the reference temperature. A soldier's larva eats more, and longer (M8-01b).
+ * the reference temperature. A soldier's larva eats more, and longer (M8-01b). `eggs`: how many
+ * times faster the eggs become larvae (M5-04b).
  */
 function larvaMeals(
   species: SpeciesProfile,
@@ -227,13 +249,15 @@ function larvaMeals(
   k: number,
   days: number,
   warmth: number,
+  eggs: number,
 ): number {
   const soldier = brood.soldierAt(k);
   let left = days;
   let p = brood.progressAt(k);
   for (let s = brood.stageAt(k); s < STAGE_PUPA && left > 0; s++) {
     const slow = soldier && s === STAGE_LARVA ? SOLDIER_SLOWNESS : 1;
-    const toFinish = ((1 - p) * species.stageDays(s) * slow) / warmth;
+    const toFinish =
+      ((1 - p) * species.stageDays(s) * slow) / (warmth * (s === STAGE_LARVA ? 1 : eggs));
     const spent = Math.min(left, toFinish);
     if (s === STAGE_LARVA) return spent * warmth * (soldier ? SOLDIER_LARVA_APPETITE : 1);
     left -= spent;

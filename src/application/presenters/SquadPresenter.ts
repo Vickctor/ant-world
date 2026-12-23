@@ -168,7 +168,8 @@ export class SquadPresenter extends Presenter<SquadsViewModel> {
     if (this.#ended && this.#stale(this.#ended.at)) this.#ended = null;
     if (this.#rejected && this.#stale(this.#rejected.at)) this.#rejected = null;
     if (this.#hunt && this.#stale(this.#hunt.at)) this.#hunt = null;
-    const { oddsOf } = this.#rules;
+    const oddsOf: StrengthOdds = (prey, ants, soldiers) =>
+      this.#rules.oddsOf(prey, fightStrength(ants, soldiers, info.might));
     const fulls = storeFulls(this.#port);
     const full = this.#port.query({ type: 'Chambers' })?.full ?? NONE_FULL;
     this.#cards = cards(info.squads, selected, this.#cards, (squad, on) =>
@@ -181,7 +182,7 @@ export class SquadPresenter extends Presenter<SquadsViewModel> {
       full: info.squads.length >= this.#rules.most,
       armed,
       planned: draft && (draft.prey ?? draft.food ?? 'place'),
-      odds: draft?.prey ? oddsOf(draft.prey, fightStrength(going, info.freeSoldiers)) : null,
+      odds: draft?.prey ? oddsOf(draft.prey, going, info.freeSoldiers) : null,
       free: info.free,
       guards: info.guards,
       soldiers: Math.min(going, info.freeSoldiers),
@@ -201,6 +202,9 @@ export class SquadPresenter extends Presenter<SquadsViewModel> {
     return this.#now() - at >= this.#rules.toldMs;
   }
 }
+
+/** How a hunt by so many ants, `soldiers` of them soldiers, may go. */
+type StrengthOdds = (prey: PreyKind, ants: number, soldiers: number) => ReturnType<OddsOf>;
 
 /** The cards; the previous list when none changed, so the panel does not re-render. */
 function cards(
@@ -222,14 +226,14 @@ function cards(
 function cardOf(
   squad: SquadInfo,
   selected: boolean,
-  oddsOf: OddsOf,
+  oddsOf: StrengthOdds,
   fulls: StoreFulls,
   full: FullStores,
 ): SquadCard {
   const { slot, food, prey, members, soldiers, arrived, loads } = squad;
   const ants = members.length;
   const target = prey ?? food ?? 'place';
-  const odds = prey ? oddsOf(prey, fightStrength(ants, soldiers)) : null;
+  const odds = prey ? oddsOf(prey, ants, soldiers) : null;
   const waitsFor = waitingFor(squad, full);
   const doing = waitsFor ? 'storeFull' : doingOf(squad);
   const strength = squad.vigour === null ? null : Math.ceil(squad.vigour * 100);

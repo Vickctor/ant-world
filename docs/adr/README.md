@@ -131,6 +131,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0125](0125-elethubb-palya.md) | Élethűbb pálya az M9-02 előtt: csomós fű ösvényekkel, valódi domborzat, gyökerek, kövek, kis vizek | Elfogadva |
 | [0126](0126-naszrepules-a-vegen.md) | A nászrepülés (M6) a végére, az M11 elé; az M7 után az M10 és az MJ jön, majd az M8 | Elfogadva |
 | [0127](0127-kert-meselo-es-felhoszakadas.md) | Kert-mesélő: 2–3 naponta nagy esemény; felhőszakadás előjellel, döntési kártyával, távollétben enyhébben; az M5-03 kettébontva | Elfogadva |
+| [0128](0128-hangyak-fejlesztesi-faja.md) | A hangyák saját fejlesztési fája: 35 új fejlesztés hat ágban, a régiek új nevei; nincs új mentési séma | Elfogadva |
 | [0129](0129-lakoma-es-veszteseg-magyarazatok.md) | Évszakos lakoma, amire a pók is jön, döntési kártyával; a nagy veszteségek magyarázata a krónikasor alatt, forrással | Elfogadva |
 
 ## Sablon

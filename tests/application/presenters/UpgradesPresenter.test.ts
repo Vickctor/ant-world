@@ -51,6 +51,7 @@ const INFO: UpgradesInfo = {
     }),
     upgrade('broodCarrying', { parent: 'larvaFeast', state: 'waiting' }),
     upgrade('strongRecruit', { branch: 'workers', state: 'waiting' }),
+    upgrade('strongJaws', { branch: 'body', state: 'waiting' }),
   ],
 };
 
@@ -62,12 +63,23 @@ function port(info: UpgradesInfo | null, sent: Command[] = []): SimulationPort {
 }
 
 describe('UpgradesPresenter', () => {
-  it('lays the upgrades out in five columns, each after its parent (M5-04)', () => {
+  it('lays the upgrades out in both trees’ columns, each after its parent (M5-04, M5-04b)', () => {
     const presenter = new UpgradesPresenter(port(INFO));
     presenter.refresh();
     const model = presenter.getSnapshot();
     expect(model).toMatchObject({ ready: true, surplusSugarMg: 3.5, points: 1, workers: 20 });
-    expect(model.columns.map((c) => [c.branch, c.nodes.map((n) => `${n.id}:${n.depth}`)])).toEqual([
+    const [colony, ants] = (['colony', 'ants'] as const).map((tree) =>
+      model.columns.filter((column) => column.tree === tree),
+    );
+    expect(ants?.map((c) => [c.branch, c.nodes.map((n) => n.id)])).toEqual([
+      ['body', ['strongJaws']],
+      ['team', []],
+      ['gatherers', []],
+      ['nurses', []],
+      ['builders', []],
+      ['fighters', []],
+    ]);
+    expect(colony?.map((c) => [c.branch, c.nodes.map((n) => `${n.id}:${n.depth}`)])).toEqual([
       ['workers', ['strongRecruit:0']],
       ['brood', ['larvaFeast:0', 'queenCare:1', 'trophicEggs:2', 'broodCarrying:1']],
       ['aphids', []],

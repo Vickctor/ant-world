@@ -34,7 +34,8 @@ export class Metabolism implements Rule {
     const { population, stores, hardship } = colony;
     for (const resource of this.#resources) {
       const daily = species.colonyNeed(population, resource, colony.restingWorkers);
-      const need = daily * difficulty.consumptionScale * colony.appetite * days;
+      const thrift = resource === 'sugar' ? colony.projects.skills.sugar : 1;
+      const need = daily * thrift * difficulty.consumptionScale * colony.appetite * days;
       const short = need > 0 ? 1 - stores.withdraw(resource, mg(need)) / need : 0;
       hardship.short[LACK_OF[resource]] = short;
     }

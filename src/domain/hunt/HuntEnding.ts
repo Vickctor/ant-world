@@ -1,3 +1,4 @@
+import { mix32 } from '../core/hash';
 import type { DifficultyPolicy } from '../difficulty/DifficultyPolicy';
 import type { Prey } from '../prey/Prey';
 import type { SystemContext } from '../sim/SimSystem';
@@ -27,6 +28,7 @@ export interface HuntEndingParts {
 }
 
 const MINUTE_MS = 60_000;
+const WORDS = 2 ** 32;
 
 /**
  * What comes of a hunt (MS-09, ADR-0066). A killed insect lies there as food, and the squads that
@@ -97,15 +99,21 @@ export class HuntEnding {
     context.state.squads?.send(squad.slot, { ...squad.order, x, z, prey: null, item: null });
   }
 
-  /** Ant `id` is lost in the fight; where nobody dies it goes home to rest. */
+  /**
+   * Ant `id` is lost in the fight; where nobody dies it goes home to rest, and so do some with
+   * nestmates who carry their wounded (M5-04b): which, is up to the ant and the minute.
+   */
   hurt(context: SystemContext, id: number): void {
     const { state, events, bioMs } = context;
     const { difficulty, balance, corpseMg } = this.#parts;
     const { colony, squads } = state;
     const ant = colony?.population.byId(id);
     if (!colony || !ant) return;
-    if (!difficulty.huntKills || difficulty.spares(colony.workers)) {
-      squads?.hurt(id, state.clock.worldMs + balance.healMs);
+    const now = state.clock.worldMs;
+    const luck = mix32(id ^ mix32(Math.floor(now / MINUTE_MS))) / WORDS;
+    const carried = squads !== null && luck < colony.projects.skills.saved;
+    if (carried || !difficulty.huntKills || difficulty.spares(colony.workers)) {
+      squads?.hurt(id, now + balance.healMs);
       return;
     }
     squads?.lose(id);

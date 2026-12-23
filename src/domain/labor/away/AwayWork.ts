@@ -228,8 +228,9 @@ export class AwayWork {
     // gone on too long: where the aphids give little, its trips are long and bring little each.
     const fullSugar = this.#planner.tripMg('honeydew') * b.cropFullShare;
     const perMs = got / (busy * step.dtMs);
-    const there = this.#trips.holdMs - b.tendRoundMs;
-    const outMs = Math.min(b.tendMaxTripMs, there + Math.max(b.tendRoundMs, fullSugar / perMs));
+    const roundMs = b.tendRoundMs * step.colony.projects.skills.roundTime;
+    const there = this.#trips.holdMs - roundMs;
+    const outMs = Math.min(b.tendMaxTripMs, there + Math.max(roundMs, fullSugar / perMs));
     const trips = (busy * step.dtMs) / (outMs + tripMs - this.#trips.holdMs);
     this.done.milkings += trips;
     roster.tread(spot, step, trips);
@@ -287,9 +288,9 @@ export class AwayWork {
     const midden = this.#midden;
     if (!midden) return;
     const b = this.#balance;
+    const loadMg = b.cleanLoadMg * step.colony.projects.skills.cleanLoad;
     const tripMs = this.#trips.cleanMs(roster.reach(midden, step), step.outdoorPace);
-    let budget =
-      this.#cleanOwed + (busy * step.dtMs * b.efficiency.cleanNest * b.cleanLoadMg) / tripMs;
+    let budget = this.#cleanOwed + (busy * step.dtMs * b.efficiency.cleanNest * loadMg) / tripMs;
     let carried = 0;
     const corpses = step.colony.corpses;
     for (let k = 0; k < corpses.items.length; ) {
@@ -309,7 +310,7 @@ export class AwayWork {
     budget -= waste;
     carried += waste;
     // Capacity a body was too heavy for waits for the next step, while there is more to carry.
-    this.#cleanOwed = step.colony.litterMg > 0 ? Math.min(budget, b.cleanLoadMg) : 0;
-    this.done.cleanings += carried / b.cleanLoadMg;
+    this.#cleanOwed = step.colony.litterMg > 0 ? Math.min(budget, loadMg) : 0;
+    this.done.cleanings += carried / loadMg;
   }
 }

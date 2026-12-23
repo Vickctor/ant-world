@@ -1,11 +1,15 @@
 import { AwayRoster } from '@domain/labor/away/AwayRoster';
 import type { AwayStep } from '@domain/labor/away/AwayStep';
+import { UNSKILLED } from '@domain/projects/antSkills';
 import { describe, expect, it } from 'vitest';
 
 const parts = {
   balance: { distanceScaleMm: 100, gatherBoost: 2, detour: 1.2 },
 } as unknown as ConstructorParameters<typeof AwayRoster>[0];
-const step = { trails: null } as unknown as AwayStep;
+const step = {
+  trails: null,
+  colony: { projects: { skills: UNSKILLED } },
+} as unknown as AwayStep;
 const places = { entrance: { x: 10, z: 0 }, plants: [], midden: null };
 
 describe('a way among ferns while away (M7-04)', () => {

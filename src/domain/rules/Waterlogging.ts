@@ -31,7 +31,8 @@ export class Waterlogging implements Rule {
     const moisture = climate?.zoneMoisture;
     const scale = difficulty.deathRateScale;
     if (dtBio <= 0 || !moisture || !(scale > 0)) return;
-    const share = 1 - Math.exp((-this.#rate * scale * dtBio) / MS_PER_DAY);
+    const rate = this.#rate * scale * colony.projects.skills.drowning;
+    const share = 1 - Math.exp((-rate * dtBio) / MS_PER_DAY);
     let soaked = 0;
     for (let k = 0; k < brood.size; k++) {
       if (this.#soaked(moisture, brood.zoneAt(k))) soaked += brood.countAt(k);

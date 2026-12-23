@@ -38,7 +38,7 @@ export class Spoilage implements Rule {
     if (dtBio <= 0) return;
     const { population, stores, waste } = colony;
     const days = dtBio / MS_PER_DAY;
-    const kept = Math.exp(-this.#rate * days);
+    const kept = Math.exp((-this.#rate * days) / colony.projects.skills.keeps);
     for (const resource of this.#balance.spoils) {
       const full = species.dailyUse(population, colony.brood, resource) * this.#balance.fullBioDays;
       const excess = stores.amount(resource) - full;

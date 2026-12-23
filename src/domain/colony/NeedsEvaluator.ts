@@ -95,7 +95,9 @@ export class NeedsEvaluator {
     const fouling =
       wasteFouling(colony.projects) *
       resinFouling(colony.projects, colony.treasury.amount('resin'));
-    const foulMg = colony.waste.nestMg * fouling + colony.corpses.nestMg;
+    // The dead laid aside foul it less, and grooming each other all of it (M5-04b).
+    const { fouling: ungroomed, corpses } = colony.projects.skills;
+    const foulMg = (colony.waste.nestMg * fouling + colony.corpses.nestMg * corpses) * ungroomed;
     return Math.max(0, Math.min(100, (1 - foulMg / dirtyMg) * 100));
   }
 
