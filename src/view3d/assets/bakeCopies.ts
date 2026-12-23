@@ -6,7 +6,7 @@ import {
   Uint32BufferAttribute,
 } from '../gfx/three';
 
-type Attribute = BufferAttribute | InterleavedBufferAttribute;
+export type Attribute = BufferAttribute | InterleavedBufferAttribute;
 
 /** Floats per copy in a placement list: x, y, z, the turn about the up axis, the size. */
 export const COPY_FLOATS = 5;
@@ -92,7 +92,7 @@ function writeUvs(uv: Attribute, out: Float32Array, first: number): void {
 }
 
 /** The source's triangles once for every copy. */
-function copiedIndex(
+export function copiedIndex(
   source: BufferGeometry,
   vertices: number,
   count: number,

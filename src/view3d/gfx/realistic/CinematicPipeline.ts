@@ -3,8 +3,10 @@ import { dof } from 'three/addons/tsl/display/DepthOfFieldNode.js';
 import { ao } from 'three/addons/tsl/display/GTAONode.js';
 import { float, mix, mrt, normalView, output, pass, screenUV, uniform, vec4 } from 'three/tsl';
 import {
+  BlendMode,
   type Camera,
   type Node,
+  NormalBlending,
   type PerspectiveCamera,
   RenderPipeline,
   type Scene,
@@ -61,7 +63,11 @@ export class CinematicPipeline implements PostPipeline {
     options: CinematicOptions,
   ) {
     const scenePass = pass(scene, camera, { samples: options.samples });
-    if (options.occlusion > 0) scenePass.setMRT(mrt({ output, normal: normalView }));
+    if (options.occlusion > 0) {
+      // Blended: rain and water leave the slopes behind them, or they would look like crevices.
+      const slopes = mrt({ output, normal: vec4(normalView, output.a) });
+      scenePass.setMRT(slopes.setBlendMode('normal', new BlendMode(NormalBlending)));
+    }
     this.#scenePass = scenePass;
     const plain = scenePass.getTextureNode('output') as unknown as Node<'vec4'>;
     const finish = (picture: Node<'vec4'>) => finished(renderer, picture, options.bloom);

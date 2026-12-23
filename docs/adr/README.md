@@ -121,6 +121,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0115](0115-hangya-alakja-kodbol.md) | A hangya alakja kódból, a Blenderben készült csontvázon | Elfogadva |
 | [0116](0116-kozos-novenyanyag-levelatlasszal.md) | Közös növény- és tárgyanyag, levél- és kéregképpel | Elfogadva |
 | [0117](0117-evszakos-erdo-es-kodbe-veszo-hatter.md) | Évszakos lomb, szél és ködbe vesző erdő | Elfogadva |
+| [0118](0118-rovarhejak-es-viz.md) | Rovaronként saját kitin, átlátszó víz és eső | Elfogadva |
 
 ## Sablon
 

@@ -14,12 +14,12 @@ from hvart.meshgen.primitives import MeshBuilder
 def build(ctx) -> None:
     ctx.prop("dead_carabus", "elejtett aranyos futrinka",
              on_back(insect("carabus", carabus_body), CARABUS),
-             "ellipsoid", "carabus_body", budget=(1900, 600, 140))
+             "ellipsoid", "carabus_body", budget=(15000, 2000, 650))
     ctx.prop("dead_elater", "elejtett pattanóbogár",
              on_back(insect("elater", elater_body), ELATER),
-             "ellipsoid", "elater_body", budget=(1800, 640, 140))
+             "ellipsoid", "elater_body", budget=(15000, 1900, 690))
     ctx.prop("dead_grub", "elejtett szarvasbogárlárva", limp(build_grub, GRUB, 4.4),
-             "ellipsoid", "grub_body", budget=(1600, 520, 130))
+             "ellipsoid", "grub_body", budget=(15000, 1700, 570))
     ctx.prop("chitin", "csillogó kitin", chitin, "ellipsoid", "carabus_body",
              budget=(300, 120, 48))
 

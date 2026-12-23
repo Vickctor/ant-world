@@ -11,6 +11,6 @@ from hvart.meshgen.insects import insect, nymph_body
 
 
 def build(ctx) -> None:
-    ctx.creature("prey_nymph", "poloskalárva", NYMPH, budget=(1900, 650, 140),
+    ctx.creature("prey_nymph", "poloskalárva", NYMPH, budget=(15000, 1900, 650),
                  clips=("idle", "walk"),
                  anatomy=Anatomy(mesher=insect("nymph", nymph_body), colour="nymph_body"))

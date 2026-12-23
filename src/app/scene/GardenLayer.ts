@@ -179,9 +179,10 @@ export class GardenLayer {
       { soil, forest: floor, patch: options.soil },
     );
     // The rain falls round the clearing, as thick as over the old patch (M7-02).
-    this.#weather = new WeatherView((blueprint.forest?.patchMm ?? blueprint.sizeMm) / 2);
+    const patchMm = blueprint.forest?.patchMm ?? blueprint.sizeMm;
+    this.#weather = new WeatherView(patchMm / 2, heightAt);
     this.#decor = new GardenDecorView(loader, gardenDecor(ground), this.#look);
-    this.#food = new FoodView(loader, heightAt);
+    this.#food = new FoodView(loader, heightAt, this.#weather.water);
     this.#aphids = new AphidView(loader);
     this.#marks = new MarkerView(heightAt);
     this.#flags = new SquadFlags(heightAt, SQUAD_COLORS);
@@ -271,6 +272,7 @@ export class GardenLayer {
   /** The day's brightness, 1 by day, and the haze (kept: it changes in place). */
   setDaylight(brightness: number, haze: Color): void {
     this.#horizon.setLight(brightness, haze);
+    this.#weather.setLight(brightness);
     this.#forest.setDaylight(brightness);
   }
 

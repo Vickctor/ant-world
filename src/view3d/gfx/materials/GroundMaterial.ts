@@ -29,6 +29,8 @@ const SOAKED = 0.9;
 const WET_SHADE = 0.6;
 const WET_ROUGHNESS = 0.45;
 const DRY_ROUGHNESS = 0.95;
+/** Soaked ground holds a film of water in its hollows: this smooth, in spots this fine (per mm). */
+const FILM = { roughness: 0.12, perMm: 0.06, from: 0.12, to: 0.42, flat: 0.8 } as const;
 /** The scans repeat after this much ground (mm). */
 const TILE_MM = { soil: 34, stony: 120, grit: 9.5, far: 260 } as const;
 /** The stony forest floor lies in patches over the soil, at most this much of it. */
@@ -103,9 +105,17 @@ export class GroundMaterial extends MeshStandardNodeMaterial {
     const ground = look ? look.cover(soil, normalWorldGeometry.y.clamp(0, 1)) : soil;
     this.colorNode = veil ? veil.over(ground, positionWorld.x, positionWorld.z) : ground;
     const dry = scanned?.roughness ?? float(DRY_ROUGHNESS);
-    this.roughnessNode = mix(dry, float(WET_ROUGHNESS), wet);
+    const damp = mix(dry, float(WET_ROUGHNESS), wet);
     if (scanned) this.aoNode = scanned.occlusion;
-    if (scanned?.normal) this.normalNode = transformNormalToView(scanned.normal);
+    if (!scanned?.normal) {
+      this.roughnessNode = damp;
+    } else {
+      const spots = mx_noise_float(vec3(positionWorld.x, 7, positionWorld.z).mul(FILM.perMm));
+      const film = smoothstep(FILM.from, FILM.to, spots).mul(smoothstep(0.6, 1, wet));
+      this.roughnessNode = mix(damp, float(FILM.roughness), film);
+      const level = mix(scanned.normal, normalWorldGeometry, film.mul(FILM.flat));
+      this.normalNode = transformNormalToView(normalize(level) as Node<'vec3'>);
+    }
     this.metalness = 0;
   }
 

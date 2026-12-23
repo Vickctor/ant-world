@@ -3,8 +3,7 @@
 A `MeshBuilder` collects parts in one bmesh. Every part is painted with a palette slot (its UVs
 point at the slot's cell), so a finished mesh needs one material only. Only the data API is
 used, never context-dependent `bpy.ops`, which keeps the result deterministic in the background.
-A prop is shaded smooth over its rounded parts and sharp at its edges (MR-04); a creature's faces
-are flat unless a part asks for smooth shading.
+A model is shaded smooth over its rounded parts and sharp at its edges (MR-04, MR-06).
 """
 
 import math
@@ -30,9 +29,17 @@ BARK_TILES = (2, 3)
 BARK_INSET = 0.02
 
 
+CURVE_STEPS = 3
+"""Pieces between two points of a tube that curves (`fine`)."""
+
+
 class MeshBuilder:
     def __init__(self, lod: int = 0) -> None:
         self.lod = lod
+        self.fine = 1
+        """Round parts get this many times the segments they ask for, and tubes curve (MR-06)."""
+        self.finest = 3
+        """The most `fine` may be: a prop that lies about needs less than a living animal."""
         self.cards = 0
         """Leaves made so far: they take the atlas's variants by turns."""
         self.blades: list[bmesh.types.BMFace] = []
@@ -50,6 +57,7 @@ class MeshBuilder:
                   rotation: Matrix | None = None, smooth: bool = False) -> list[bmesh.types.BMFace]:
         """A UV-sphere ellipsoid; `segments` around, `rings` from pole to pole."""
         matrix = _placement(center, radii, rotation)
+        segments, rings = segments * self.fine, rings * self.fine
         made = bmesh.ops.create_uvsphere(self.bm, u_segments=max(3, segments),
                                          v_segments=max(2, rings), radius=1.0, matrix=matrix)
         return self._finish(made["verts"], slot, smooth)
@@ -58,6 +66,7 @@ class MeshBuilder:
             rotation: Matrix | None = None, smooth: bool = False) -> list[bmesh.types.BMFace]:
         """An icosphere ellipsoid (20 · 4^(n-1) triangles); 0 gives an octahedron (8)."""
         matrix = _placement(center, radii, rotation)
+        subdivisions += self.fine - 1
         if subdivisions <= 0:
             verts = self._octahedron(matrix)
         else:
@@ -77,7 +86,9 @@ class MeshBuilder:
         """
         if len(points) < 2 or len(points) != len(radii):
             raise ValueError("a tube needs at least two points and one radius per point")
-        segments = max(3, segments)
+        segments = max(3, segments * min(self.fine, 2))
+        if self.fine > 1 and ring_bones is None and bark is None:
+            points, radii = _curved(points, radii, CURVE_STEPS)
         path = [Vector(p) for p in points]
         rings: list[list[bmesh.types.BMVert]] = []
         normal_hint = Vector((0.0, 0.0, 1.0))
@@ -269,6 +280,42 @@ class MeshBuilder:
                     for p, tile, most in zip(place, tiles, BARK_TILES))
             loop[self.uv].uv = palette.uv_in(slot, x, y)
 
+    def groove(self, faces: Iterable[bmesh.types.BMFace], depth: Callable[[Vector], float]) -> None:
+        """Presses a part's surface in by `depth` at each of its points: a beetle's lined wing
+        cases, a bug's rings."""
+        verts = _verts_of(self.bm, faces)
+        normals = {}
+        for vert in verts:
+            vert.normal_update()
+            normals[vert] = vert.normal.copy()
+        for vert in verts:
+            vert.co -= normals[vert] * depth(vert.co)
+
+    def hairs(self, faces: Iterable[bmesh.types.BMFace], count: int, length: float, thick: float,
+              slot: str, rng: random.Random, back: Vector | None = None) -> None:
+        """Bristles standing on a part, on the bone of the place they grow from; leaning
+        `back`."""
+        faces = list(faces)
+        if not faces:
+            return
+        areas = [face.calc_area() for face in faces]
+        lean = back if back is not None else Vector((0.0, 0.6, 0.0))
+        for face in rng.choices(faces, areas, k=count):
+            face.normal_update()
+            shares = [rng.random() + 0.05 for _ in face.verts]
+            root = sum((v.co * s for v, s in zip(face.verts, shares)), Vector()) / sum(shares)
+            way = (face.normal + lean * rng.uniform(0.5, 1.2)).normalized()
+            across = way.orthogonal().normalized() * thick
+            other = way.cross(across)
+            foot = [self.bm.verts.new(root + across * math.cos(a) + other * math.sin(a)
+                                      - face.normal * thick) for a in (0.0, 2.1, 4.2)]
+            tip = self.bm.verts.new(root + way * length * rng.uniform(0.6, 1.25))
+            bone = face.verts[0][self.bone]
+            for vert in (*foot, tip):
+                vert[self.bone] = bone
+            self.paint([self.bm.faces.new((foot[k], foot[(k + 1) % 3], tip)) for k in range(3)],
+                       slot)
+
     def jitter(self, faces: Iterable[bmesh.types.BMFace], amount: float,
                rng: random.Random) -> None:
         """Moves each vertex of `faces` by up to `amount` along every axis."""
@@ -336,7 +383,6 @@ class MeshBuilder:
         sorted by their vertex indices afterwards: the same recipe gives a byte-identical .glb.
         """
         bm = self.bm
-        rounded = bones is None
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
         bm.normal_update()
         for face in self.blades:
@@ -349,12 +395,11 @@ class MeshBuilder:
         rank = {face.index: position for position, face in enumerate(ordered)}
         bm.faces.sort(key=lambda face: rank[face.index])
         bm.faces.index_update()
-        if rounded:
-            bm.normal_update()
-            for face in bm.faces:
-                face.smooth = True
-            for edge in bm.edges:
-                edge.smooth = len(edge.link_faces) != 2 or edge.calc_face_angle(0.0) < CREASE
+        bm.normal_update()
+        for face in bm.faces:
+            face.smooth = True
+        for edge in bm.edges:
+            edge.smooth = len(edge.link_faces) != 2 or edge.calc_face_angle(0.0) < CREASE
         mesh = bpy.data.meshes.new(name)
         bm.to_mesh(mesh)
         bm.free()
@@ -392,6 +437,22 @@ class MeshBuilder:
             self.bm.faces.new((v[a], v[b], v[4]))
             self.bm.faces.new((v[b], v[a], v[5]))
         return v
+
+
+def _curved(points: Sequence[Vec3], radii: Sequence[float],
+            steps: int) -> tuple[list[Vector], list[float]]:
+    """A smooth curve through a tube's points, `steps` pieces between two of them."""
+    path = [Vector(p) for p in points]
+    ends = [path[0] * 2 - path[1], *path, path[-1] * 2 - path[-2]]
+    line, thick = [], []
+    for i in range(len(path) - 1):
+        a, b, c, d = ends[i:i + 4]
+        for k in range(steps):
+            t = k / steps
+            line.append(0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t
+                               + (3 * b - a - 3 * c + d) * t ** 3))
+            thick.append(radii[i] + (radii[i + 1] - radii[i]) * t)
+    return [*line, path[-1]], [*thick, radii[-1]]
 
 
 def _on_atlas(tile: tuple[int, int], across: float, along: float) -> tuple[float, float]:

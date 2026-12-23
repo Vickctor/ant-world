@@ -155,7 +155,7 @@ A **kellékekre** (csontváz nélküli modellek) ezen felül:
 - **Irány:** realisztikus látvány ([ADR-0112](adr/0112-realisztikus-latvany-a-pwa-ban-mintajelenettel.md), [REALISM.md](REALISM.md)); a receptek `detail` paramétere és a minőségi fokozatok a részletesség felé is nyitottak.
 - **Fajok:** csak szín és arány változik. A hangya színei a játékban egy kis színtáblából jönnek (`src/view3d/crowd/antColors.ts`): testrészenként egy oszlop (test, világos és sötét oldal, láb, szem, csillanás, rágó, ízület), kinézetenként egy sor; a háló a testrészt hordozza, a példány a sort. Új fajhoz így nem kell Blender ([ADR-0017](adr/0017-hangyaszinek-es-csonttabla-adatai.md)).
 - **A dolgozó hangya v1 (2026-12-13, a tulajdonos döntése):** „közepes” arányok: kb. 20%-kal nagyobb fej, kb. kétszeres szem csillanással, kerek potroh; „feketésbarna” szín: majdnem fekete enyhe meleg barnával, kicsit világosabb lábakkal és csápokkal.
-- **Sima árnyalás a kellékeken** (MR-04); a zsákmányrovarok az MR-06-ig laposak. A részletességi szinteket a generátor `detail` paramétere adja, nem utólagos egyszerűsítés.
+- **Sima árnyalás a kellékeken** (MR-04); a zsákmányrovarokon az MR-06 óta, a közeli szintjükön barázdákkal és szőrökkel; a héjukat a játék adja rájuk (`insectShells.ts`, [ADR-0118](adr/0118-rovarhejak-es-viz.md)). A részletességi szinteket a generátor `detail` paramétere adja, nem utólagos egyszerűsítés.
 
 ## A hangya
 
@@ -282,7 +282,7 @@ A Three.js-ben nincs példányosított, csontozott háló, és 300 külön `Skin
 
 - **Klipváltás:** 0,15 másodperces áttűnés, CPU-ról vezérelve.
 - **Egyediség:** ±7% méret, ±6% világosság, fázis- és sebességeltolás, potrohteltség; így 300 hangya sem tűnik klónnak.
-- **Részletességi szint** (M1-11, [ADR-0029](adr/0029-tomeg-es-reszletesseg.md)): a hangya rajzolt hossza szerint négy sáv (150, 60 és 20 px-nél, MR-03; a zsákmányrovaroknál három: 60 és 18 px), 15% hiszterézissel; a szeletnézetben ez a nagyítást, a felszínen a távolságot is követi. Szintenként egy rajzolási hívás; a legtávolabbi szint nem vet árnyékot.
+- **Részletességi szint** (M1-11, [ADR-0029](adr/0029-tomeg-es-reszletesseg.md)): a hangya rajzolt hossza szerint négy sáv (150, 60 és 20 px-nél, MR-03; a zsákmányrovaroknál három: 80 és 24 px), 15% hiszterézissel; a szeletnézetben ez a nagyítást, a felszínen a távolságot is követi. Szintenként egy rajzolási hívás; a legtávolabbi szint nem vet árnyékot.
 - **Szűrés:** a CPU képkockánként tömöríti a látható példányokat a látógúla alapján, 4 mm ráhagyással, mindkét nézetben; gyorsítófa nem kell.
 - **Cipelt tárgy (M1-06, [ADR-0024](adr/0024-gyujtes-es-behordas.md)):**
   - Egy második rajzolási hívás a tömeg saját példánypufferén. Egy 0,6 mm-es, lapított, 20 háromszöges golyó ül a rágók előtt, és a `socket_mouth` csonttal mozog ugyanabból a csonttáblából, CPU-munka nélkül.
@@ -313,7 +313,7 @@ A Three.js-ben nincs példányosított, csontozott háló, és 300 külön `Skin
 - **Szkennelt képek:** forrásuk az `assets-src/scans`, a listájuk a `scans.json` (forrás, CC0 licenc, átlagszín). Az `assets:build` hash-elt néven adja ki őket.
 - **Laza szemek** (csak látvány): morzsák és kavicsok a bejárat körül, 42 cm-nél közelebbi kameránál (`CrumbView`); gyökerek és kavicsok a metszetben, amelyek a kiásott földdel eltűnnek (`NestDetails`).
 - **Olvashatóság:** a Lasius niger szinte fekete, ezért a járatoknak világosnak kell lenniük. A fő fény kb. 30°-kal tér el a nézési iránytól, a takarás alsó határa 0,55, a járatok belseje enyhe meleg derítést kap, a hangyák pedig peremfényt és szemcsillanást. Szabály: a falak lineáris fénysűrűsége a kirajzolt képen minden napszakban és időjárásban legalább 0,30, a hangyáké legfeljebb 0,08; a `tests/e2e/readability.spec.ts` méri.
-- **Időjárás:** az eső és a hó egy-egy vonalréteg a kert fölött (a hó rövid, lassan hulló, ingó pelyhekkel); a nedves terep sötétebb és csillogóbb; hideg hajnalon dér, havazás után a modell hóvastagsága szerint hóréteg kerül a felfelé néző felületekre (a normális alapján, az anyagban), a szelet tetején pedig fehér sáv.
+- **Időjárás:** az eső és a hó egy-egy réteg áttetsző, a kamera felé forduló szalag a kert fölött (a hó puha, ingó pelyhekkel), az eső a talajon gyűrűket hagy, a csepp és a tócsa átlátszó víz (`WaterMaterial`, MR-06); a nedves terep sötétebb és csillogóbb; hideg hajnalon dér, havazás után a modell hóvastagsága szerint hóréteg kerül a felfelé néző felületekre (a normális alapján, az anyagban), a szelet tetején pedig fehér sáv.
 - **Fények** (M1-12, [ADR-0030](adr/0030-napszak-harmat-es-beallitasok.md)): a `gardenDaylight` hat kulcsállás között interpolál a napmagasság szerint (−12°, −4°, 2°, 12°, 35°, 60°): a nap színe és erőssége, az égbolt és a talaj színe, a köd és a háttér fényereje. A nap iránya az évszak és a napidő szerinti valódi irány, de sosem 10° alól.
   - Az időjárás szorzója és árnyalata erre rakódik: borult időben lágyabb, esőben sötétebb, kánikulában melegebb fény.
   - Éjjel holdfény fix irányból (50° magasan, 210° felől) és kék környezeti fény, alsó határral (nap 0,6, égbolt 1,2), hogy a játék éjjel is olvasható maradjon.

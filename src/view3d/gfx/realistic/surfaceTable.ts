@@ -162,9 +162,22 @@ export const SURFACES = {
 
 export type SurfaceName = keyof typeof SURFACES;
 
-/** The creatures' rows (8–15), and what is said of them all: chitin. */
+/**
+ * The creatures' rows from here on (palette.py `PREY_ROWS`), for the killed ones (MR-06): hard and
+ * shining, leathery, soft, or a spider's downy skin. The living have `insectShells.ts`.
+ */
 const CREATURE_ROW = 8;
-const CHITIN: Look = GLOSSY;
+const SOFT_SKIN: Look = { rough: 0.45, grain: 0.05, through: 0.35 };
+const CREATURE_ROWS: readonly Look[] = [
+  GLOSSY,
+  { rough: 0.25, grain: 0.04 },
+  { rough: 0.5, grain: 0.1, through: 0.08 },
+  { rough: 0.66, grain: 0.15, through: 0.1 },
+  SOFT_SKIN,
+  { rough: 0.8, grain: 0.3 },
+  { rough: 0.22, grain: 0.04 },
+  { ...SOFT_SKIN, through: 0.5 },
+];
 
 /** The middle of a slot's cell, as a UV (v = 0 at the top): a plain face of its colour. */
 export function cellUv(name: SurfaceName): [number, number] {
@@ -190,8 +203,8 @@ export function surfaceImages(): { readonly skin: Uint8Array; readonly wood: Uin
     wood.set([s.bark, s.falls, s.moss, s.scars].map(byte), cell * 4);
   };
   for (let cell = 0; cell < PALETTE_CELLS * PALETTE_CELLS; cell++) {
-    const creature = cell >= CREATURE_ROW * PALETTE_CELLS;
-    write(cell, creature ? { ...PLAIN, ...CHITIN } : PLAIN);
+    const creature = CREATURE_ROWS[Math.floor(cell / PALETTE_CELLS) - CREATURE_ROW];
+    write(cell, { ...PLAIN, ...creature });
   }
   for (const surface of Object.values<Surface>(SURFACES)) {
     write(surface.cell[1] * PALETTE_CELLS + surface.cell[0], surface);

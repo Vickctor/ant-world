@@ -39,12 +39,29 @@ def honeydew_drop(mb: MeshBuilder, lod: int, rng: random.Random) -> None:
 
 def puddle(mb: MeshBuilder, lod: int, rng: random.Random) -> None:
     """A small puddle after rain, about 3 cm across: a flat, uneven pool in a hollow (M5-02d)."""
-    segments, rings = ((20, 6), (10, 4), (6, 3))[lod]
+    segments, rings = ((44, 6), (20, 4), (8, 3))[lod]
     pools = ((0.0, 0.0, 12.0, 9.0), (9.6, 3.4, 6.7, 5.3), (-5.8, -6.7, 6.2, 4.3))
-    for x, y, rx, ry in pools[: 1 if lod == 2 else 3]:
-        faces = mb.ellipsoid((x, y, 0.08), (rx, ry, 0.35), segments, rings, "insect_wing",
-                             smooth=True)
-        mb.flatten_below(faces, 0.0)
+    water = mb.ellipsoid((0.0, 0.0, 0.08), (1.0, 1.0, 0.35), segments, rings, "insect_wing",
+                         smooth=True)
+    mb.flatten_below(water, 0.0)
+    for vert in {vert for face in water for vert in face.verts}:
+        around = math.atan2(vert.co.y, vert.co.x)
+        near = [_shore(pools, around + k * 0.09) for k in range(-3, 4)]
+        reach = sum(near) / len(near)
+        vert.co.x *= reach
+        vert.co.y *= reach
+
+
+def _shore(pools: tuple[tuple[float, float, float, float], ...], around: float) -> float:
+    """How far the pools reach from the middle, in the direction `around`: one shore for all."""
+    far = 0.0
+    for x, y, rx, ry in pools:
+        dx, dy = math.cos(around) / rx, math.sin(around) / ry
+        a, b, c = dx * dx + dy * dy, dx * x / rx + dy * y / ry, (x / rx) ** 2 + (y / ry) ** 2 - 1
+        root = b * b - a * c
+        if root > 0:
+            far = max(far, (b + math.sqrt(root)) / a)
+    return far
 
 
 def dead_insect(mb: MeshBuilder, lod: int, rng: random.Random) -> None:

@@ -81,7 +81,7 @@ export class AntCrowdView {
 
     const gaster = { bone: boneIndex('gaster'), pivot: gasterPivot(mesh), ...CROP_SWELL };
     const finish = mesh.shell ? (near ? 'near' : 'far') : 'flat';
-    this.#material = new CrowdMaterial(boneTable, colorTable, gaster, finish);
+    this.#material = new CrowdMaterial(boneTable, colorTable, gaster, finish, mesh.shell?.coat);
     this.object = new Mesh(geometry, this.#material);
     this.object.frustumCulled = false;
     this.object.castShadow = true;

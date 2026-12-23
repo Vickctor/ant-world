@@ -10,6 +10,6 @@ from hvart.meshgen.insects import elater_body, insect
 
 
 def build(ctx) -> None:
-    ctx.creature("prey_elater", "pattanóbogár", ELATER, budget=(1800, 640, 140),
+    ctx.creature("prey_elater", "pattanóbogár", ELATER, budget=(15000, 1900, 640),
                  clips=("idle", "walk"),
                  anatomy=Anatomy(mesher=insect("beetle", elater_body), colour="beetle_body"))
