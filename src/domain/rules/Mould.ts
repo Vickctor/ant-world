@@ -5,6 +5,7 @@ import type { Rule, RuleContext } from './Rule';
 export interface MouldBalance {
   readonly wetFrom: number;
   readonly staleMgPerAnt: number;
+  readonly leastStaleMg: number;
   readonly seedMg: number;
   readonly ratePerBioDay: number;
   readonly capMgPerAnt: number;
@@ -50,8 +51,9 @@ export class Mould implements Rule {
   }
 
   #breeds({ colony, climate }: RuleContext): boolean {
-    const { wetFrom, staleMgPerAnt } = this.#balance;
-    if (colony.waste.nestMg > colony.workers * staleMgPerAnt) return true;
+    const { wetFrom, staleMgPerAnt, leastStaleMg } = this.#balance;
+    const stale = Math.max(leastStaleMg, colony.workers * staleMgPerAnt);
+    if (colony.waste.nestMg > stale) return true;
     const zones = climate?.zoneMoisture;
     if (!zones) return false;
     for (let z = 0; z < zones.length; z++) if ((zones[z] ?? 0) >= wetFrom) return true;

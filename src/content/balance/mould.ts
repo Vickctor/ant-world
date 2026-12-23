@@ -8,6 +8,8 @@ export const MOULD_BALANCE = {
   wetFrom: 0.8,
   /** …and so does this much waste per grown ant (mg). */
   staleMgPerAnt: 0.8,
+  /** A small colony's few crumbs do not count: never less than this much in all (mg). */
+  leastStaleMg: 25,
   /** A new patch (mg). */
   seedMg: 0.2,
   /** While it breeds it grows logistically at this rate (per biological day)… */
