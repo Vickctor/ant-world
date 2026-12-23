@@ -41,7 +41,7 @@ assets-src/
   pipeline/run.py            a futtató: egy recept egy Blender-folyamatban
   pipeline/doctor.py         az assets:doctor füsttesztje
   pipeline/hvart/            közös Python-könyvtár
-  recipes/                   palette.py props.py (M0-09), ant_worker.py (M0-10), garden_props.py backdrop.py
+  recipes/                   palette.py props.py (M0-09), ant_worker.py (M0-10), garden_props.py
                              (M1-01, a levéltetű az M1-07-től), ant_queen.py brood.py (M2-01), prey_*.py (MS-08); később food.py
                              textures.py
   blend/generated/           eldobható, mindig újragenerálható (gitignore)
@@ -151,7 +151,7 @@ A **kellékekre** (csontváz nélküli modellek) ezen felül:
 
 - **Aranyos, de anatómiailag helyes:** nagyobb fej, nagy fényes szem, kerek potroh, de valódi testfelépítés: fej, tor (mesosoma), potrohnyél (petiolus), potroh (gaster), hat láb a toron, térdes csáp, rágók.
 - **Egyetlen közös színpaletta-textúra** a szereplőkhöz, kellékekhez és növényekhez; a UV-pontok a palettaszínekre kerülnek, így minden modell egy anyagot használ. Az MR-04 óta a cellán belüli hely a levélatlaszra vagy a kéregképre mutat; a cella közepe sima felület ([ADR-0116](adr/0116-kozos-novenyanyag-levelatlasszal.md)).
-- **Évszakok** (M4-01b, [ADR-0079](adr/0079-evszakos-latvany-es-hotakaro.md)): a növények és a terep zöldjeit a shader fordítja az évszak színe felé, árnyalat szerint (a `SeasonLook`, napról napra keverve); a 9–15. palettasor tartalék maradt. Az MVP-ben ez, egy dér- és hóréteg a felfelé néző felületeken, valamint az évszakos színezés és az aranyóra a fényben az évszakos látvány. A teljes átalakulás (lombhullás, elszáradó szárak) későbbi, külön modellváltozatokkal.
+- **Évszakok** (M4-01b, [ADR-0079](adr/0079-evszakos-latvany-es-hotakaro.md)): a növények és a terep zöldjeit a shader fordítja az évszak színe felé, árnyalat szerint (a `SeasonLook`, napról napra keverve); a 9–15. palettasor tartalék maradt. Az MVP-ben ez, egy dér- és hóréteg a felfelé néző felületeken, valamint az évszakos színezés és az aranyóra a fényben az évszakos látvány. A lombhullás az MR-05-ben készült el.
 - **Irány:** realisztikus látvány ([ADR-0112](adr/0112-realisztikus-latvany-a-pwa-ban-mintajelenettel.md), [REALISM.md](REALISM.md)); a receptek `detail` paramétere és a minőségi fokozatok a részletesség felé is nyitottak.
 - **Fajok:** csak szín és arány változik. A hangya színei a játékban egy kis színtáblából jönnek (`src/view3d/crowd/antColors.ts`): testrészenként egy oszlop (test, világos és sötét oldal, láb, szem, csillanás, rágó, ízület), kinézetenként egy sor; a háló a testrészt hordozza, a példány a sort. Új fajhoz így nem kell Blender ([ADR-0017](adr/0017-hangyaszinek-es-csonttabla-adatai.md)).
 - **A dolgozó hangya v1 (2026-12-13, a tulajdonos döntése):** „közepes” arányok: kb. 20%-kal nagyobb fej, kb. kétszeres szem csillanással, kerek potroh; „feketésbarna” szín: majdnem fekete enyhe meleg barnával, kicsit világosabb lábakkal és csápokkal.
@@ -231,7 +231,7 @@ Az MR-03 óta ([ADR-0115](adr/0115-hangya-alakja-kodbol.md)) a hangya látható 
 | --- | --- |
 | Paletta, első kellékek (mézharmatcsepp, elhullott rovar, kekszmorzsa, földgolyó, hulladék, kavics) | M0-09 |
 | Dolgozó hangya v1 (háló, csontváz, `idle`, `walk`) | M0-10 |
-| Kert: kövek, lehullott levelek, kerti növény (pitypang), háttér (sövény, kerítés); a terep és a fű TypeScriptben készül | M1-01 |
+| Kert: kövek, lehullott levelek, kerti növény (pitypang); a terep és a fű TypeScriptben készül | M1-01 |
 | Ételek: magvak, almaszelet (a többi már az M0-09-ben elkészült) | M1-05 |
 | Levéltetű, `tend`, `carry_walk`, `feed`; a telep növénye a meglévő pitypang, rögzített járólevéllel | M1-07 (a `carry_walk` és a `feed` az M1-06-ból került át) |
 | Esőcsepp, pocsolyafolt | M1-09 |
@@ -249,7 +249,6 @@ Az MR-03 óta ([ADR-0115](adr/0115-hangya-alakja-kodbol.md)) a hangya látható 
 | --- | --- | --- |
 | Színpaletta | `palette.py` | 128 × 128-as veszteségmentes PNG, 16 × 16 cella (8 px); a 0–7. sor a modelleké (a 7. a fiókáké és a gubóé, M2-01), a 8. a hangya testrészeié (a háló UV-ja ide mutat; a Blender-előnézet innen színez, a játék a színtáblából, és egy teszt őrzi, hogy egyezzenek), a 9–15. a futásidejű sorok (évszak) tartaléka. Legközelebbi szomszéd szűrés, mipmap nélkül, `flipY` nélkül (a tömörítés elrontaná a színcellákat) |
 | Levélatlasz, kéregkép (MR-04) | `tools/art/surfaces/{foliage,bark}.py`; a levelek ambientCG CC0 képekből, a kéreg számítva | WebP, a `scans.json` listáján |
-| Kerti háttér (sövény, kerítés, ég) | `backdrop.py`: ortografikus Cycles-render (CPU), x irányban körbeérő elmosás | 1024 × 512-es WebP, 85-ös minőség (19 KB); a sáv 3,6 × 1,8 m-t ábrázol |
 | Talajszemcse | numpy, periodikus zaj (csempézhető) | 256 × 256, egycsatornás |
 | Terepfoltok (föld, fű, avar) | numpy, periodikus zaj (csempézhető) | 256 × 256, keverőmaszk |
 
@@ -297,7 +296,8 @@ A Three.js-ben nincs példányosított, csontozott háló, és 300 külön `Skin
 ## Kert, talaj, fények
 
 - **Terep:** a kertfolt magasságmezőjéből (`GardenGround`, a kézi tervrajzból) rácsháló, csúcsszínnel és csempézhető szemcsével; körülötte a gyep egy ködbe vesző peremként folytatódik.
-- **Háttér:** a sütött sövény–kerítés sáv egy 6 m sugarú, nyitott henger belső oldalán, tízszer körbe, nagyjából valós méretben, fény nélkül és ködben ([ADR-0019](adr/0019-kert-hatter-es-nezetvaltas.md)). Egy rajzolási hívás.
+- **Háttér** (MR-05, [ADR-0117](adr/0117-evszakos-erdo-es-kodbe-veszo-hatter.md)): három sor fatörzs a ködben, shaderből (`HorizonMaterial`), egy nyitott henger belső oldalán. Egy rajzolási hívás.
+- **Lomb** (MR-05): levelenkénti szám és szélhajlás a csúcsokon (`leafMarks`); az őszi színt, a hullást, a szelet és az áttetsző takarást a `PlantLife` adja.
 - **Fű** ([ADR-0014](adr/0014-kerti-jelenet-es-fu.md)):
   - példányosított fűcsomók (nem egyedi szálak) két rajzolási hívásban; egy csomó 7 hajló szál, szálanként közel 5, távol 3 háromszög (MR-04);
   - a csomó helye, elforgatása, magassága, szélessége, szárazsága és szélfázisa példányadat;

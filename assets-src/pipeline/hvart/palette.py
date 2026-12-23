@@ -118,8 +118,8 @@ SLOTS: dict[str, tuple[int, int, str]] = {
     "dandelion_deep": (5, 6, "#dc9b16"),
     "seed_white": (6, 6, "#ebeae2"),
     # Bushes and young trees (for M7-03b, added now: every new slot makes every asset stale)
-    "needle_green": (7, 6, "#3c6640"),
-    "needle_green_dark": (8, 6, "#284a30"),
+    "needle_green": (7, 6, "#4a6236"),
+    "needle_green_dark": (8, 6, "#33482a"),
     "foliage_oak": (9, 6, "#54702c"),
     "foliage_fruit": (10, 6, "#5e7a37"),
     "foliage_berry": (11, 6, "#436d34"),

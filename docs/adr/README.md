@@ -120,6 +120,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0114](0114-szkennelt-talaj-az-asset-uton.md) | Szkennelt talaj az asset-úton, a játék színeivel | Elfogadva |
 | [0115](0115-hangya-alakja-kodbol.md) | A hangya alakja kódból, a Blenderben készült csontvázon | Elfogadva |
 | [0116](0116-kozos-novenyanyag-levelatlasszal.md) | Közös növény- és tárgyanyag, levél- és kéregképpel | Elfogadva |
+| [0117](0117-evszakos-erdo-es-kodbe-veszo-hatter.md) | Évszakos lomb, szél és ködbe vesző erdő | Elfogadva |
 
 ## Sablon
 

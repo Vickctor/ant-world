@@ -27,7 +27,7 @@ const GARDEN_SUN: readonly [number, number, number] = [260, 620, 330];
  * The share of the patch's side the garden's largest shadowed area reaches; it follows the
  * camera, and close to the ground it is much smaller (MR-01).
  */
-const GARDEN_SHADOW_SHARE = 1.2;
+const GARDEN_SHADOW_SHARE = 2.4;
 
 /** The old garden patch's side: the forest's clearing (M7-02). */
 function patchSizeMm(ground: GardenGround): number {

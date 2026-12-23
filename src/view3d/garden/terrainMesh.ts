@@ -18,6 +18,8 @@ export interface GroundShape {
   lawn(x: number, z: number): number;
   mound(x: number, z: number): number;
   hole(x: number, z: number): number;
+  /** Under the trees round the clearing: the floor is litter, no lawn (MR-05). None: nowhere. */
+  inForest?(x: number, z: number): boolean;
 }
 
 type Rgb = readonly [number, number, number];
@@ -25,6 +27,12 @@ type Rgb = readonly [number, number, number];
 const BARE_SOIL: Rgb = [0.4, 0.29, 0.18];
 const DARK_SOIL: Rgb = [0.3, 0.22, 0.14];
 const LAWN_GROUND: Rgb = [0.27, 0.34, 0.13];
+/** The forest's floor: brown litter, with moss in wide patches. */
+const LITTER: Rgb = [0.3, 0.215, 0.13];
+const LITTER_MOSS: Rgb = [0.215, 0.225, 0.105];
+const MOSS_SHARE = 0.55;
+/** The lawn's ground passes into the litter over about twice this (mm). */
+const LITTER_EDGE_MM = 22;
 const MOUND: Rgb = [0.54, 0.42, 0.27];
 const HOLE: Rgb = [0.17, 0.12, 0.08];
 /** The mound's colour shows this strongly where it covers the ground. */
@@ -167,14 +175,40 @@ function groundColor(ground: GroundShape, x: number, z: number, out: Float32Arra
   const lawn = ground.lawn(x, z);
   const mound = ground.mound(x, z) * MOUND_TINT;
   const hole = ground.hole(x, z);
+  const litter = litterShare(ground, x, z);
   for (let k = 0; k < 3; k++) {
     const soil = mix(BARE_SOIL[k] ?? 0, DARK_SOIL[k] ?? 0, variation * MOTTLE.depth);
-    let value = mix(soil, LAWN_GROUND[k] ?? 0, lawn);
+    const green = mix(LAWN_GROUND[k] ?? 0, litterAt(x, z, k), litter);
+    let value = mix(soil, green, lawn);
     value = mix(value, MOUND[k] ?? 0, mound);
     value = mix(value, HOLE[k] ?? 0, hole);
     out[k] = value;
   }
   out[3] = 1 - HOLE_OCCLUSION * hole;
+}
+
+/** The forest floor's colour (channel `k`) at (x, z), the 2 m and the 20 m forest's alike. */
+export function litterAt(x: number, z: number, k: number): number {
+  const wide = Math.sin(x * 0.0031 + 1.3) * Math.sin(z * 0.0027 + 0.4);
+  const small = Math.sin(x * 0.017 + z * 0.006) * Math.sin(z * 0.019 - x * 0.004 + 2);
+  const moss = smoothstep(0.05, 0.8, 0.35 + wide * 0.5 + small * 0.35) * MOSS_SHARE;
+  return mix(LITTER[k] ?? 0, LITTER_MOSS[k] ?? 0, moss);
+}
+
+/** How much of the ground at (x, z) is the forest's: the clearing's edge, softened. */
+function litterShare(ground: GroundShape, x: number, z: number): number {
+  if (!ground.inForest) return 0;
+  const e = LITTER_EDGE_MM;
+  let inside = ground.inForest(x, z) ? 1 : 0;
+  for (const [dx, dz] of [
+    [e, 0],
+    [-e, 0],
+    [0, e],
+    [0, -e],
+  ] as const) {
+    if (ground.inForest(x + dx, z + dz)) inside++;
+  }
+  return inside / 5;
 }
 
 function mix(a: number, b: number, t: number): number {

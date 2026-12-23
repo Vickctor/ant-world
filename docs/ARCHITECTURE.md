@@ -219,7 +219,7 @@ hangyavilag/
                             assetIds.gen.ts (generált, commitolva)
       scene/                SceneRoot, RenderLoop, CameraRig (interfész), GardenCameraRig, SliceCameraRig,
                             ViewSwitcher (+ ViewPath), GardenViewPath, SliceViewPath, CameraDirector (nagyítás a
-                            nézeteken át), LightingRig, ViewFocus (mit néz a kamera: ide feszül az árnyék), Backdrop
+                            nézeteken át), LightingRig, ViewFocus (mit néz a kamera: ide feszül az árnyék), ForestHorizon, leafYear
       garden/               terrainMesh (GroundShape → háló), TerrainView, GrassField, TuftBatch, grassTuft, grassLod,
                             GardenDecorView (kövek, levelek, növények, assetenként egy háló), FoodView (az élelem,
                             fajtánként egy friss és egy romlott háló), GardenPropsView
@@ -1143,7 +1143,7 @@ A `SnapshotBuffer` (application) a két utolsó pillanatképet tartja: a szimul�
 ## A 3D nézet
 
 - **Import-kapu:** a Three.js csak a `view3d/gfx/three.ts` fájlon keresztül importálható; a TSL-anyagok, a `RendererFactory`, a minőségi fokozatok és a `PostPipeline` a `view3d/gfx` alatt élnek. Így a rendererfüggő kód egyetlen mappában van.
-- **Nézetosztályok:** `SceneRoot`, `RenderLoop`, `GardenCameraRig`, `SliceCameraRig`, `ViewSwitcher`, `CameraDirector`, `Backdrop`, `GardenDecorView`, `TerrainView`, `GrassField`, `PlantView`, `WeatherView`, `MiddenView`, `AntCrowdView`, `BroodView`, `PropInstances`, `SoilView`, `LightingRig`, `SelectionHighlight`. Mindegyik a konstruktorában kapja meg a függőségeit (anyag, assetbetöltő, port), és `dispose()` metódussal takarít.
+- **Nézetosztályok:** `SceneRoot`, `RenderLoop`, `GardenCameraRig`, `SliceCameraRig`, `ViewSwitcher`, `CameraDirector`, `ForestHorizon`, `GardenDecorView`, `TerrainView`, `GrassField`, `PlantView`, `WeatherView`, `MiddenView`, `AntCrowdView`, `BroodView`, `PropInstances`, `SoilView`, `LightingRig`, `SelectionHighlight`. Mindegyik a konstruktorában kapja meg a függőségeit (anyag, assetbetöltő, port), és `dispose()` metódussal takarít.
 - **Két nézet:** a felszíni és a szeletnézet ugyanabban a `SceneRoot`-ban él. A `ViewSwitcher` kameraúttal vált (a kamera lebukik a bejáratra, a szeletben az aknatetőtől húzódik ki), és amit az adott nézet nem mutat, azt nem rajzolja. A `CameraDirector` a nagyítást viszi át a két nézet között: a bejáratra nagyítva lefelé, a teljes szeleten túl kinagyítva felfelé ([ADR-0019](adr/0019-kert-hatter-es-nezetvaltas.md)). A HUD gombja a `SceneViews` porton át vált. A felszín hálója egyszerű rács a magasságmezőből; csak a kupac környékén változik, ezért a fő szálon frissül.
 - **Indulás:** a 3D nézet külön darabban töltődik a mentés betöltésével párhuzamosan; a játékciklus a bemelegítése (anyagfordítás, első kép) után indul, legfeljebb 8 másodperc várakozással, hogy a hosszú első képkocka ne számítson távollétnek.
 - **Renderer:** `WebGPURenderer` automatikus WebGL2-visszaeséssel, TSL-anyagokkal ([ADR-0007](adr/0007-renderer-es-3d-reteg.md)). Az M0-05 mérése szerint mindkét backend bőven a keretben van, és a képük gyakorlatilag azonos; a kerti jelenetre az M0-07 mérése megerősítette ([ADR-0014](adr/0014-kerti-jelenet-es-fu.md)).

@@ -28,7 +28,8 @@ const FIELD_OF_VIEW_DEG = 35;
  * The far clip plane: the scene's own, or this many times the camera's distance when it is out
  * over the 20 m forest (M7-02c), so the forest's far side stays in view.
  */
-const BASE_FAR_MM = 8_000;
+/** Across the 20 m forest to the horizon behind it (MR-05). */
+const BASE_FAR_MM = 27_000;
 const FAR_PER_DISTANCE = 3;
 const ZOOM_PER_STEP = 1.12;
 /** The camera keeps at least this far above the ground under it. */

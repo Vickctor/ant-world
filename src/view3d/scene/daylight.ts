@@ -17,8 +17,8 @@ export interface Daylight {
   readonly softness: number;
   /** Background and fog. */
   readonly haze: Rgb;
-  /** How bright the baked backdrop is drawn (it is unlit): 1 by day. */
-  readonly backdrop: number;
+  /** How bright the day is, for what is drawn unlit (the horizon): 1 by day. */
+  readonly brightness: number;
   /** Unit vector towards the key light (x east, y up, z south). */
   readonly direction: Rgb;
 }
@@ -32,7 +32,7 @@ interface KeyState {
   readonly skyColor: Rgb;
   readonly groundColor: Rgb;
   readonly haze: Rgb;
-  readonly backdrop: number;
+  readonly brightness: number;
 }
 
 /**
@@ -49,7 +49,7 @@ const KEY_STATES: readonly KeyState[] = [
     skyColor: [0.32, 0.4, 0.66],
     groundColor: [0.12, 0.1, 0.12],
     haze: [0.05, 0.07, 0.12],
-    backdrop: 0.22,
+    brightness: 0.22,
   },
   {
     elevationDeg: -4,
@@ -59,7 +59,7 @@ const KEY_STATES: readonly KeyState[] = [
     skyColor: [0.45, 0.45, 0.7],
     groundColor: [0.18, 0.13, 0.13],
     haze: [0.17, 0.15, 0.23],
-    backdrop: 0.38,
+    brightness: 0.38,
   },
   {
     elevationDeg: 2,
@@ -69,7 +69,7 @@ const KEY_STATES: readonly KeyState[] = [
     skyColor: [0.7, 0.62, 0.7],
     groundColor: [0.3, 0.22, 0.17],
     haze: [0.46, 0.36, 0.3],
-    backdrop: 0.7,
+    brightness: 0.7,
   },
   {
     elevationDeg: 12,
@@ -79,7 +79,7 @@ const KEY_STATES: readonly KeyState[] = [
     skyColor: [0.72, 0.78, 0.9],
     groundColor: [0.34, 0.26, 0.19],
     haze: [0.38, 0.41, 0.32],
-    backdrop: 0.9,
+    brightness: 0.9,
   },
   {
     elevationDeg: 35,
@@ -89,7 +89,7 @@ const KEY_STATES: readonly KeyState[] = [
     skyColor: [0.75, 0.82, 0.95],
     groundColor: [0.35, 0.27, 0.2],
     haze: [0.36, 0.42, 0.3],
-    backdrop: 1,
+    brightness: 1,
   },
   {
     elevationDeg: 60,
@@ -99,7 +99,7 @@ const KEY_STATES: readonly KeyState[] = [
     skyColor: [0.74, 0.83, 0.97],
     groundColor: [0.36, 0.28, 0.21],
     haze: [0.37, 0.44, 0.32],
-    backdrop: 1,
+    brightness: 1,
   },
 ];
 
@@ -212,7 +212,7 @@ export function gardenDaylight(
       SOFTNESS.night * night,
     ),
     haze: tint(hazed, season.grade),
-    backdrop: mix(low.backdrop, high.backdrop, t) * Math.min(1, 0.6 + 0.4 * shade.sun),
+    brightness: mix(low.brightness, high.brightness, t) * Math.min(1, 0.6 + 0.4 * shade.sun),
     direction: lightDirection(elevationDeg, azimuthDeg, night),
   };
 }

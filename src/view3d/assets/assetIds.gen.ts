@@ -41,7 +41,6 @@ export const ASSET_KINDS = {
   forest_ground_04: 'texture',
   forest_ground_04_arm: 'texture',
   forest_ground_04_normal: 'texture',
-  garden_backdrop: 'texture',
   hazelnut: 'prop',
   honeydew_drop: 'prop',
   leaf_birch: 'prop',
@@ -94,7 +93,6 @@ export const ASSET_KINDS = {
 export const ASSET_GROUPS = {
   ant_queen: ['ant_queen'],
   ant_worker: ['ant_worker'],
-  backdrop: ['garden_backdrop'],
   brood: ['brood_egg', 'brood_larva', 'brood_pupa'],
   forest_bushes: ['bush_raspberry', 'bush_blackberry', 'bush_bilberry', 'bush_hazel', 'bush_sloe'],
   forest_deadwood: ['log_mossy', 'log_hollow', 'stump_broken', 'branch_forked', 'branch_dry'],

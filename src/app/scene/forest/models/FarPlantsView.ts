@@ -28,7 +28,7 @@ export class FarPlantsView {
     this.#plots = plots;
     this.#models = models;
     const sizeMm = plots.regionMm * SQUARE_REGIONS;
-    this.#chunks = new LodChunks(sizeMm, FOREST_DETAIL.plants, models, heightAt);
+    this.#chunks = new LodChunks(sizeMm, FOREST_DETAIL.plants, models, heightAt, true);
     this.#chunks.object.name = 'FarPlants';
   }
 
@@ -51,13 +51,13 @@ export class FarPlantsView {
     this.#chunks.set(col - middle, row - middle, copies);
   }
 
-  update(camera: PerspectiveCamera, material: Material | null): void {
+  update(dt: number, camera: PerspectiveCamera, material: Material | null): void {
     if (!material || !this.#models.ready) return;
     if (this.#models.version !== this.#version) {
       this.#version = this.#models.version;
       this.#chunks.refresh();
     }
-    this.#chunks.update(camera, material);
+    this.#chunks.update(dt, camera, material);
   }
 
   dispose(): void {

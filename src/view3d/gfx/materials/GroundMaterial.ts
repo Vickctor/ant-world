@@ -4,6 +4,7 @@ import {
   mx_noise_float,
   normalize,
   normalWorldGeometry,
+  positionView,
   positionWorld,
   smoothstep,
   texture,
@@ -33,6 +34,8 @@ const TILE_MM = { soil: 34, stony: 120, grit: 9.5, far: 260 } as const;
 /** The stony forest floor lies in patches over the soil, at most this much of it. */
 const STONY = { from: 0.42, to: 0.72, share: 0.75, perMm: 0.025 } as const;
 /** The scan's shadows between the crumbs, softened: the ants must stand out. */
+/** From here to there (mm from the camera) the near ground turns into the far one. */
+const FAR_MM = { from: 700, to: 1_700 } as const;
 const SCAN_OCCLUSION = 0.35;
 const GRIT_BUMP = 0.6;
 /** How much a face must look upwards for what is laid on it from above. */
@@ -125,11 +128,13 @@ function groundLook({ soil, forest, detail }: GroundSurface): GroundLook {
     return { tone: floor.tone, occlusion: softened(floor.arm), roughness, normal: null };
   }
   const near = detail === 'near';
+  const far = project(forest, TILE_MM.far, positionWorld, up, 'top');
+  const away = smoothstep(FAR_MM.from, FAR_MM.to, positionView.z.negate());
   const crumbs = project(soil, TILE_MM.soil, positionWorld, up, near ? 'round' : 'top');
   if (!near) {
     const roughness = crumbs.arm.y as Node<'float'>;
     return {
-      tone: crumbs.tone,
+      tone: mix(crumbs.tone, far.tone, away) as Node<'vec3'>,
       occlusion: softened(crumbs.arm),
       roughness,
       normal: crumbs.normal,
@@ -148,8 +153,10 @@ function groundLook({ soil, forest, detail }: GroundSurface): GroundLook {
   const wide = untiled(soil, crumbs.tone, positionWorld.xz as Node<'vec2'>, TILE_MM.soil);
   const earth = mix(crumbs.tone, wide, level);
   return {
-    tone: mix(earth, stony.tone, share).mul(
-      mix(float(1), gritTone(grit.tone), gritty),
+    tone: mix(
+      mix(earth, stony.tone, share).mul(mix(float(1), gritTone(grit.tone), gritty)),
+      far.tone,
+      away,
     ) as Node<'vec3'>,
     occlusion: softened(mix(crumbs.arm, stony.arm, share) as Node<'vec3'>),
     roughness: mix(crumbs.arm.y, stony.arm.y, share) as Node<'float'>,

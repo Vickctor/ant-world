@@ -29,7 +29,7 @@ export interface TerrainSurface {
 
 /**
  * The ground of the garden (docs/ASSETS.md, "Kert, talaj, fények"): the detailed patch and a
- * coarse skirt around it that fades into the backdrop. Its colour is
+ * coarse skirt around it that fades into the mist. Its colour is
  * the vertices', its detail the scanned soils' (MR-02), darker where it is wet (M1-09); it receives shadows and casts none.
  */
 export class TerrainView {

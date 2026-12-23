@@ -10,11 +10,11 @@ describe('gardenDaylight', () => {
     expect(morning.sun).toBeGreaterThan(night.sun);
     expect(night.sun).toBeGreaterThanOrEqual(0.3);
     expect(night.sky).toBeGreaterThanOrEqual(0.5);
-    // Blue moonlight, a dark blue sky, a dim backdrop.
+    // Blue moonlight, a dark blue sky, a dim brightness.
     expect(night.sunColor[2]).toBeGreaterThan(night.sunColor[0]);
     expect(night.haze[2]).toBeGreaterThan(night.haze[0]);
-    expect(night.backdrop).toBeLessThan(0.3);
-    expect(noon.backdrop).toBe(1);
+    expect(night.brightness).toBeLessThan(0.3);
+    expect(noon.brightness).toBe(1);
   });
 
   it('warms the light at sunrise and mixes the key states in between', () => {

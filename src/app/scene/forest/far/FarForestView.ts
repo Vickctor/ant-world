@@ -155,8 +155,8 @@ export class FarForestView {
     materials: ForestMaterials | null,
   ): void {
     this.veil.update(dt);
-    this.#wood.update(camera, materials?.wood ?? null);
-    this.#plants.update(camera, materials?.leaves ?? null);
+    this.#wood.update(dt, camera, materials?.wood ?? null);
+    this.#plants.update(dt, camera, materials?.leaves ?? null);
     this.#buildOne(materials?.wood ?? null);
     this.#grow(dt);
     this.#grass?.field.setTime(windSeconds);

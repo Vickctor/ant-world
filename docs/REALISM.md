@@ -81,6 +81,7 @@ Az MR-01 mérése alapján véglegesítve (2026-12-22). A „mérőgép” a tul
 - **Az MR-02 után** (szkennelt talaj, morzsák): alacsony 0,2 ms a fészekben; közepes 1,1–3,9 ms, 252 MB; magas 1,2–7,3 ms, 350 MB; legfeljebb 168 hívás.
 - **Az MR-03 után** (hangyák, fiókák, készletek): alacsony 0,3–1,0 ms, 63 MB; közepes 1,2–4,2 ms, 252 MB; magas 1,6–7,3 ms, 350 MB; a legközelebbi fészeknézet, szőrös hangyákkal: 0,4 / 2,1 / 4,2 ms.
 - **Az MR-04 után** (fű, avar, tárgyak, növényanyag): alacsony 0,3–1,7 ms, 79 MB; közepes 1,2–4,2 ms, 268 MB; magas 1,6–7,4 ms, 366 MB; legfeljebb 1,1 M háromszög és 159 hívás.
+- **Az MR-05 után** (erdő, évszakok, háttér): alacsony 0,2–1,7 ms, 76 MB; közepes 1,3–4,6 ms, 265 MB; magas 1,7–7,8 ms, 363 MB; legfeljebb 170 hívás.
 - **A közepes szint a mérőgépen belefér:** a minta teljes részletessége is 6 ms alatt marad.
 - **A magas szint a mintáéval nem férne be** 1440p-ben (1,8-szor annyi képpont): az új anyagoknak ott a mintánál olcsóbbnak kell lenniük.
 - A közepes és a magas szinten a közeli kertnézet a legdrágább; ott a mélységélesség is fut.
@@ -134,10 +135,10 @@ Sorrend: először a mérés és a fény, mert minden anyag ezek alapján áll b
   - **Avar és tárgyak**
     - Szkennelt levelek az avarhoz; kő, magvak, almaszelet, tetem, jelölőzászlók új anyaggal, sima árnyalással.
   - Eredmény: minden kellék egy közös, levél- és kéregképes anyagot kap ([ADR-0116](adr/0116-kozos-novenyanyag-levelatlasszal.md)). Az avar levelei az ambientCG CC0 képeiből készültek, a kéreg számított. A fák, bokrok és rönkök modellje is itt újult meg, mert ugyanaz az anyag festi őket.
-- [ ] **MR-05 Fák, bokrok, távoli erdő** · `mr-05-forest`
+- [x] **MR-05 Fák, bokrok, távoli erdő** · `mr-05-forest`
   - Kéreg, moha és lomb szkennelt anyaggal, áteső fénnyel; a közeli, középső és távoli szint egymásba olvad. Új háttér a festett sövény helyére.
   - Magába olvasztja az M7-03c lépést (évszakok, szél, áttetszőség).
-  - Ha kettébontás kell: 05a (fatörzsek, rönkök) és 05b (lomb, távol).
+  - Eredmény: őszi szín, lombhullás, szél, áttetsző takarás, átúsztatott szintek, ködbe vesző háttér és barna erdőtalaj ([ADR-0117](adr/0117-evszakos-erdo-es-kodbe-veszo-hatter.md)). A törzsek és a lomb anyaga az MR-04-ben készült el. A moha és a kéreg számított, nem szkennelt kép.
 - [ ] **MR-06 Rovarok, időjárás** · `mr-06-insects`
   - **Rovarok, pók, levéltetvek**
     - A receptek részletesebb, simán árnyalt hálót adnak, rovaronként saját kitinnel; a csontváz és a klipek maradnak. Az elejtett példányok ugyanabból készülnek.
@@ -159,7 +160,7 @@ A 2026-12-22-i felmérés alapján. Törlés előtt minden tételnél újra elle
 | --- | --- | --- |
 | ✓ `src/ui/hooks/useLingering.ts`: senki nem importálta | ✓ `grainTexture` törölve, a `soilPalette` a rétegek kinézetét adja: MR-02 | `src/view3d/sample`, `src/app/sample`: a tovább használt részek átköltöznek a rendes helyükre |
 | ✓ Csak a saját fájljukban használt exportok, pl. `grassPatch`, `sealSystem`, `normalise`, `MOUND_GROUND`: az `export` elhagyása | ✓ `placeholderAnt` a közös hálóépítőt használja; a `syntheticClips` marad, mert a helyettesítő hangya mozgását adja: MR-03 | `NullPostPipeline`, ha az alacsony szint sem kéri |
-| `src/app/spike` (kb. 2300 sor) és tesztjei: javaslat a törlésére, mert a játék valódi mérése kiváltja. Vele megy a `DiscardGapPolicy`, a `TimedSystem` és a `GpuTimer`, ha a mérés nem veszi át | `BackdropMaterial`, `backdrop.py`: MR-05 | `PaletteMaterial` és a színpaletta, ha már semmi nem festi vele magát |
+| `src/app/spike` (kb. 2300 sor) és tesztjei: javaslat a törlésére, mert a játék valódi mérése kiváltja. Vele megy a `DiscardGapPolicy`, a `TimedSystem` és a `GpuTimer`, ha a mérés nem veszi át | ✓ `BackdropMaterial`, `backdrop.py`: MR-05 | `PaletteMaterial` és a színpaletta, ha már semmi nem festi vele magát |
 | `LONG_FILES` üres listája maradhat, a `SIZE_SUPPRESSIONS` csak fogyhat | A kivételes hosszú függvények, amikor az adott fájl sorra kerül: ✓ `SnapshotCrowdWriter`, ✓ `CrowdLod`, ✓ `BroodView`, `AphidView`, ✓ `GardenDecorView`, ✓ `bakeCopies`, `pickInstance`, `GroundPicker` | Elavult szakaszok az ASSETS.md-ben (stílus, textúrák, hangyatömeg, fokozatok) |
 
 - **Nem törlendő**, bár a kereső annak látja: `meshing.worker.ts` (URL-ből töltődik) és `InlineMeshingService` (a tesztek hálózója).

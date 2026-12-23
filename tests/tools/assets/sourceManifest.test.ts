@@ -38,7 +38,6 @@ function append(file: string, text: string): void {
 const ALL_STALE = {
   ant_queen: 'stale',
   ant_worker: 'stale',
-  backdrop: 'stale',
   brood: 'stale',
   forest_bushes: 'stale',
   forest_deadwood: 'stale',
@@ -76,7 +75,6 @@ describe('asset freshness (sourceHash)', () => {
     expect(states(paths)).toEqual({
       ant_queen: 'fresh',
       ant_worker: 'fresh',
-      backdrop: 'fresh',
       brood: 'fresh',
       forest_bushes: 'fresh',
       forest_deadwood: 'fresh',
@@ -105,7 +103,6 @@ describe('asset freshness (sourceHash)', () => {
     expect(states(paths)).toEqual({
       ant_queen: 'fresh',
       ant_worker: 'fresh',
-      backdrop: 'fresh',
       brood: 'fresh',
       forest_bushes: 'fresh',
       forest_deadwood: 'fresh',
@@ -169,7 +166,6 @@ describe('asset freshness (sourceHash)', () => {
     expect(states(paths)).toEqual({
       ant_queen: 'fresh',
       ant_worker: 'fresh',
-      backdrop: 'fresh',
       brood: 'fresh',
       forest_bushes: 'fresh',
       forest_deadwood: 'fresh',
@@ -200,7 +196,6 @@ describe('asset freshness (sourceHash)', () => {
     expect(Object.keys(states(paths))).toEqual([
       'ant_queen',
       'ant_worker',
-      'backdrop',
       'brood',
       'forest_bushes',
       'forest_deadwood',

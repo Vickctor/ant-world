@@ -90,6 +90,9 @@ class MeshBuilder:
                 side = direction.cross(Vector((1.0, 0.0, 0.0)))
             side.normalize()
             up = side.cross(direction).normalized()
+            if bark is not None:
+                # An upright stem's hint is of no use: carry the ring on, or it would twist.
+                normal_hint = up
             ring = []
             for k in range(segments):
                 angle = 2 * math.pi * k / segments

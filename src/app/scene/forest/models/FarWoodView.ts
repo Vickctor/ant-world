@@ -21,7 +21,7 @@ export class FarWoodView {
   constructor(forest: BigForest, models: ForestModels) {
     this.#models = models;
     const heightAt = (x: number, z: number) => forest.heightAt(x, z);
-    this.#chunks = new LodChunks(CHUNK_MM, FOREST_DETAIL.wood, models, heightAt);
+    this.#chunks = new LodChunks(CHUNK_MM, FOREST_DETAIL.wood, models, heightAt, false);
     this.#chunks.object.name = 'FarWood';
     fill(this.#chunks, forest);
   }
@@ -30,10 +30,10 @@ export class FarWoodView {
     return this.#chunks.object;
   }
 
-  update(camera: PerspectiveCamera, material: Material | null): void {
+  update(dt: number, camera: PerspectiveCamera, material: Material | null): void {
     if (!material || !this.#models.ready) return;
     if (this.#models.version === this.#version) {
-      this.#chunks.update(camera, material);
+      this.#chunks.update(dt, camera, material);
       return;
     }
     this.#version = this.#models.version;
