@@ -45,6 +45,9 @@ const WINGS = [
   [0.16, 0.3, 0.72],
   [0.72, 0.24, 0.04],
 ] as const;
+/** What a click finds is wider than the animal: her feelers must come this near. */
+const TOUCHED = 0.55;
+const CALM = { startledS: 0, lostS: 0 } as const;
 /** At rest where the player asked for less motion: this far into a butterfly's cycle. */
 const STILL_S = 0;
 
@@ -59,7 +62,14 @@ interface Critter {
   /** 0 away … 1 here. */
   here: number;
   leaving: boolean;
+  /** Touched (M9-08): it keeps still, or is off, this much longer (s). */
+  startledS: number;
+  /** How long it has kept still so far (s): its way goes on from there. */
+  lostS: number;
 }
+
+/** A touched one minds it this long (s). */
+const STARTLED_S: Readonly<Record<CritterKind, number>> = { butterfly: 14, ladybird: 4, snail: 6 };
 
 /**
  * The forest's small animals (M7-04): butterflies from flower to flower in the sun, ladybirds
@@ -72,6 +82,8 @@ export class ForestLife {
   /** Where they are now, as cylinders a click finds (uprightPick.ts), `kindAt` by their order. */
   readonly cylinders = new Float64Array(CAPACITY * CRITTERS.length * UPRIGHT_FLOATS);
   readonly #kinds: CritterKind[] = [];
+  /** Who stands at each cylinder. */
+  readonly #drawn: Critter[] = [];
   readonly #crowds: Readonly<Record<CritterKind, CritterCrowd>>;
   readonly #heightAt: (x: number, z: number) => number;
   readonly #shares = new Float64Array(CRITTERS.length);
@@ -137,6 +149,33 @@ export class ForestLife {
     return this.#kinds[k] ?? null;
   }
 
+  /** Soft ground and flowers: the season for the small animals of the soil (M9-08). */
+  get mild(): boolean {
+    return this.#now.weather !== 'snow' && this.#now.undergrowth.fern > 0.2;
+  }
+
+  get blooming(): boolean {
+    return this.#now.undergrowth.flower > 0.1;
+  }
+
+  get dewy(): boolean {
+    return this.#now.dew > 0.15 || this.#now.weather === 'rain';
+  }
+
+  /** Which animal (x, y, z) touches, or null; it minds that: a butterfly is off at once. */
+  touch(x: number, y: number, z: number): CritterKind | null {
+    for (let k = 0; k < this.#drawn.length; k++) {
+      const o = k * UPRIGHT_FLOATS;
+      const [cx = 0, cz = 0, radius = 0, low = 0, high = 0] = this.cylinders.subarray(o, o + 5);
+      if (y < low || y > high || Math.hypot(x - cx, z - cz) > radius * TOUCHED) continue;
+      const critter = this.#drawn[k];
+      if (!critter) return null;
+      critter.startledS = STARTLED_S[critter.kind];
+      return critter.kind;
+    }
+    return null;
+  }
+
   /** Once per frame; `sun` 0 … 1; `calm`: the player asked for less motion, they sit still. */
   update(dt: number, sun: number, distanceMm: number, calm: boolean): void {
     if (!calm) this.#seconds += dt;
@@ -144,12 +183,10 @@ export class ForestLife {
     critterShares(this.#now, this.#shares);
     for (const kind of CRITTERS) this.#crowds[kind].clear();
     this.#kinds.length = 0;
+    this.#drawn.length = 0;
     let gone = false;
     for (const critter of this.#critters) {
-      const share = this.#shares[CRITTERS.indexOf(critter.kind)] ?? 0;
-      const about = !critter.leaving && critter.own <= share;
-      const step = dt / COME_S;
-      critter.here = Math.min(1, Math.max(0, critter.here + (about ? step : -step)));
+      this.#stir(critter, dt, calm);
       if (critter.here > 0 && distanceMm < SEEN_MM) this.#draw(critter, calm);
       gone = gone || (critter.leaving && critter.here === 0);
     }
@@ -162,6 +199,19 @@ export class ForestLife {
     for (const kind of CRITTERS) this.#crowds[kind].dispose();
   }
 
+  /** It comes or goes, and gets over what startled it. */
+  #stir(critter: Critter, dt: number, calm: boolean): void {
+    const { kind } = critter;
+    const startled = critter.startledS > 0;
+    const flown = startled && kind === 'butterfly';
+    if (startled) critter.startledS -= dt;
+    if (startled && !flown && !calm) critter.lostS += dt;
+    const share = this.#shares[CRITTERS.indexOf(kind)] ?? 0;
+    const about = !critter.leaving && !flown && critter.own <= share;
+    const step = dt / COME_S;
+    critter.here = Math.min(1, Math.max(0, critter.here + (about ? step : -step)));
+  }
+
   #move(kind: CritterKind, region: number, homes: readonly Home[]): void {
     const salt = CRITTERS.indexOf(kind) * 31 + 5;
     for (const home of homes) {
@@ -169,15 +219,16 @@ export class ForestLife {
       const near = ({ x, z }: Home) => Math.hypot(x - home.x, z - home.z) < VISIT_MM;
       const stops = kind === 'butterfly' ? [home, ...homes.filter(near)] : [home];
       const own = 0.05 + 0.95 * noise(home.seed, salt + 1);
-      this.#critters.push({ kind, region, home, stops, own, here: 0, leaving: false });
+      this.#critters.push({ kind, region, home, stops, own, here: 0, leaving: false, ...CALM });
     }
   }
 
-  #draw({ kind, home, stops, here }: Critter, calm: boolean): void {
+  #draw(critter: Critter, calm: boolean): void {
+    const { kind, home, stops, here, lostS } = critter;
     const pose = this.#pose;
     if (kind === 'butterfly') this.#fly(stops, home, calm);
     else {
-      crawlerAt(kind, home, home.seed, this.#seconds, pose);
+      crawlerAt(kind, home, home.seed, this.#seconds - lostS, pose);
       pose.y = this.#heightAt(pose.x, pose.z);
     }
     const above = kind === 'butterfly' ? (1 - here) ** 2 * FROM_ABOVE_MM : 0;
@@ -187,6 +238,7 @@ export class ForestLife {
     if (at < 0) return;
     const wings = WINGS[Math.floor(noise(home.seed, 4) * WINGS.length)] ?? WINGS[0];
     crowd.tint(at, wings);
+    this.#drawn.push(critter);
     this.#mark(kind, pose, above);
   }
 

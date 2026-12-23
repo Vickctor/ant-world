@@ -249,7 +249,7 @@ export class GameView {
     if (scene.pickPrey(ndcX, ndcY) >= 0) return 'prey';
     if (this.#squadPointer.overFlag(scene, ndcX, ndcY)) return 'flag';
     const voxel = scene.pickVoxel(ndcX, ndcY);
-    if (voxel && this.#input.chambers?.at(voxel[0] ?? 0, voxel[1] ?? 0)) return 'chamber';
+    if (voxel && this.#input.chambers?.anyAt(voxel[0] ?? 0, voxel[1] ?? 0)) return 'chamber';
     return this.#cards.over(scene, ndcX, ndcY) ? 'ground' : '';
   }
 

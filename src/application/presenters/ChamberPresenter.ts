@@ -1,6 +1,7 @@
 import type { ChamberInfo, ChamberState, ChamberUse, TreasuryInfo } from '../chamberInfo';
 import type { ChamberController } from '../controllers/ChamberController';
 import type { SimulationPort } from '../SimulationPort';
+import { type DigMarkRow, digMarkRow } from './DigPresenter';
 import { Presenter } from './Presenter';
 
 /** The open chamber's card, in the whole numbers it shows. */
@@ -32,11 +33,21 @@ export interface ChamberCardModel {
   readonly treasury: TreasuryInfo | null;
 }
 
-export interface ChamberViewModel {
-  readonly card: ChamberCardModel | null;
+/** The card of a marked chamber not dug out yet. */
+export interface DigMarkCardModel extends DigMarkRow {
+  /** How many marks there are, this one among them. */
+  readonly marks: number;
+  /** Nobody is given to digging: it does not get on. */
+  readonly idle: boolean;
 }
 
-const NONE: ChamberViewModel = { card: null };
+export interface ChamberViewModel {
+  readonly card: ChamberCardModel | null;
+  /** At most one of the two is open. */
+  readonly mark: DigMarkCardModel | null;
+}
+
+const NONE: ChamberViewModel = { card: null, mark: null };
 
 /** The card of the chamber the player clicked in the slice (M3-02c, ADR-0056). */
 export class ChamberPresenter extends Presenter<ChamberViewModel> {
@@ -57,7 +68,8 @@ export class ChamberPresenter extends Presenter<ChamberViewModel> {
   }
 
   protected compute(previous: ChamberViewModel): ChamberViewModel {
-    const id = this.#controller.opened;
+    const { opened: id, openedMark } = this.#controller;
+    if (openedMark !== null) return this.#markCard(openedMark, previous);
     const chambers = id === null ? null : this.#port.query({ type: 'Chambers' });
     const chamber = chambers?.chambers.find((c) => c.id === id);
     if (!chamber) return NONE;
@@ -65,7 +77,21 @@ export class ChamberPresenter extends Presenter<ChamberViewModel> {
     const key = JSON.stringify(card);
     if (key === this.#key && previous.card) return previous;
     this.#key = key;
-    return { card };
+    return { card, mark: null };
+  }
+
+  /** The open mark's card; nothing once it is dug out or taken away. */
+  #markCard(id: number, previous: ChamberViewModel): ChamberViewModel {
+    const marks = this.#port.query({ type: 'Digging' })?.marks ?? [];
+    const k = marks.findIndex((one) => one.id === id);
+    const found = marks[k];
+    if (!found) return NONE;
+    const idle = this.#port.query({ type: 'Directives' })?.shares?.dig === 0;
+    const mark = { ...digMarkRow(found, k), marks: marks.length, idle };
+    const key = JSON.stringify(mark);
+    if (key === this.#key && previous.mark) return previous;
+    this.#key = key;
+    return { card: null, mark };
   }
 }
 

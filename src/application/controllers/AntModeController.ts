@@ -1,5 +1,7 @@
 import type { Unsubscribe } from '@domain/core/EventBus';
+import type { AntTouched, TouchDeed, TouchKind } from '../antTouch';
 import type { PlayerInfo, SmellInfo, SteerStep } from '../playerInfo';
+import type { AudioCue } from '../ports/AudioPort';
 import type { SimulationPort } from '../SimulationPort';
 import type { SelectionController } from './SelectionController';
 
@@ -24,6 +26,9 @@ export class AntModeController {
   #run = false;
   #waiting = false;
   #sniffing = false;
+  #touch: AntTouched | null = null;
+  #touches = 0;
+  readonly #hearers = new Set<(cue: AudioCue) => void>();
   /**
    * Which way the entrance is, or with a load in the nest the stores, from where she looks
    * (radians, to the right): the HUD's arrow.
@@ -71,6 +76,31 @@ export class AntModeController {
     this.#changed();
   }
 
+  /** What her antennae or jaws met last (M9-08), and how many times they met something. */
+  get touch(): AntTouched | null {
+    return this.#touch;
+  }
+
+  get touches(): number {
+    return this.#touches;
+  }
+
+  /** The view tells what she met. */
+  readonly touched = (kind: TouchKind, deed: TouchDeed): void => {
+    this.#touches++;
+    for (const hear of this.#hearers) hear(cueOf(kind, deed));
+    this.#touch = { kind, deed };
+    this.#changed();
+  };
+
+  /** Calls back with the sound of each touch. */
+  readonly onSound = (hear: (cue: AudioCue) => void): Unsubscribe => {
+    this.#hearers.add(hear);
+    return () => {
+      this.#hearers.delete(hear);
+    };
+  };
+
   /** What she smells now. */
   smells(): readonly SmellInfo[] {
     return this.#port.query(SMELLS_QUERY);
@@ -80,6 +110,15 @@ export class AntModeController {
   act(): void {
     const { offer = 'none', foe = null } = this.player ?? {};
     if (offer !== 'none' || foe) this.#port.send({ type: 'AntAct' });
+  }
+
+  /**
+   * A bite as she goes (M9-08): at food or an insect it is her work and her fight as well; what
+   * she grips she does not let go of by it.
+   */
+  bite(): void {
+    const { offer = 'none', doing = 'none', foe = null } = this.player ?? {};
+    if ((offer === 'bite' && doing === 'none') || (foe && !foe.held)) this.act();
   }
 
   /** Begins to lay a trail home where she can (M9-05), or gives it up. */
@@ -142,4 +181,11 @@ export class AntModeController {
   #changed(): void {
     for (const listener of this.#listeners) listener();
   }
+}
+
+const CRUNCHY: ReadonlySet<TouchKind> = new Set(['wood', 'leaf', 'stem', 'chip', 'soil', 'moss']);
+
+function cueOf(kind: TouchKind, deed: TouchDeed): AudioCue {
+  if (deed !== 'bitten') return 'tap';
+  return CRUNCHY.has(kind) ? 'crunch' : 'snap';
 }

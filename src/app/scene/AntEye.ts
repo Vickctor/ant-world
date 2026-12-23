@@ -7,6 +7,7 @@ import { Quaternion, Vector3 } from '@view3d/gfx/three';
 import { AntEyeRig } from '@view3d/scene/AntEyeRig';
 import type { SceneRoot } from '@view3d/scene/SceneRoot';
 import type { SceneView, ViewSwitcher } from '@view3d/scene/ViewSwitcher';
+import { AntTouch, type AntTouchParts, type AntTouchState } from '../touch/AntTouch';
 import { AntEyeBody } from './AntEyeBody';
 import { AntNose } from './AntNose';
 import { type AntEyeSpot, antEyePlace } from './antEyeSpots';
@@ -34,6 +35,8 @@ export interface AntEyeParts {
   /** The colony's crowds and poses: the ant one is in is drawn apart from them. */
   readonly crowds: readonly RegionCrowd[];
   readonly ants: SnapshotBuffer;
+  /** What she can feel and bite (M9-08). */
+  readonly touch: AntTouchParts;
   readonly showScent: (points: readonly number[] | null) => void;
 }
 
@@ -50,6 +53,7 @@ export class AntEye {
   readonly #drawn: (x: number, z: number) => number;
   /** The ant one is; made when the eye first opens. */
   #body: AntEyeBody | null = null;
+  #touch: AntTouch | null = null;
   #open = false;
   /** How far the camera has flown in, 0 … 1; `FAR_AWAY`: it has not set out yet. */
   #flown = 1;
@@ -122,6 +126,20 @@ export class AntEye {
     if (this.#body) this.#body.busy = clip;
   }
 
+  /** A colony's load is in her jaws (M9-08). */
+  loaded = false;
+  told: AntTouchState['told'] = () => {};
+
+  /** Snaps at what is before her. */
+  bite(): void {
+    this.#body?.gesture.bite();
+  }
+
+  /** Whether her antennae are out to feel. */
+  set feeling(feeling: boolean) {
+    if (this.#body) this.#body.gesture.feeling = feeling;
+  }
+
   /** Whether she has the mouse, or never could: then a right drag turns her head. */
   takeMouse(): void {
     void holdMouse();
@@ -145,6 +163,7 @@ export class AntEye {
     this.#fly(dt);
     body.calm = this.calm;
     body.arriving = this.#flown < 1;
+    this.#feel(dt, body);
     body.update(this.rig, ants.current, dt, camera, viewportHeight);
   }
 
@@ -152,6 +171,20 @@ export class AntEye {
     this.close();
     this.#body?.dispose();
     this.nose.dispose();
+    this.#touch?.dispose();
+  }
+
+  /** Made at the first ride. */
+  #feel(dt: number, body: AntEyeBody): void {
+    const { root, ants, touch, switcher } = this.#parts;
+    if (!this.#touch) {
+      this.#touch = new AntTouch(touch);
+      root.add(this.#touch.object);
+    }
+    const inNest = switcher.visible === 'slice';
+    const { calm, loaded, told, rig } = this;
+    const { gesture, id } = body;
+    this.#touch.update(dt, { rig, gesture, ants: ants.current, id, inNest, loaded, calm, told });
   }
 
   readonly close = (): void => {
@@ -159,6 +192,8 @@ export class AntEye {
     this.#open = false;
     this.#parts.slice.closeFront(false);
     this.nose.close();
+    this.#touch?.close();
+    this.feeling = false;
     if (this.#body) this.#body.object.visible = false;
     const { root, crowds } = this.#parts;
     for (const crowd of crowds) crowd.hidden = -1;

@@ -103,7 +103,7 @@ export class DigPresenter extends Presenter<DigViewModel> {
     return {
       available: info !== null,
       armed,
-      marks: info ? info.marks.map((mark, k) => row(mark, k)) : [],
+      marks: info ? info.marks.map((mark, k) => digMarkRow(mark, k)) : [],
       maxMarks: this.#maxMarks,
       pellets: info?.pellets ?? 0,
       moundMm3: info ? Math.round(info.moundMm3) : 0,
@@ -118,7 +118,8 @@ export class DigPresenter extends Presenter<DigViewModel> {
   }
 }
 
-function row(mark: DiggingInfo['marks'][number], k: number): DigMarkRow {
+/** A mark as the lists and its card show it; `k`: its place among the marks. */
+export function digMarkRow(mark: DiggingInfo['marks'][number], k: number): DigMarkRow {
   const dug = mark.totalVoxels > 0 ? 1 - mark.leftVoxels / mark.totalVoxels : 1;
   const percentDug = Math.floor(Math.max(0, dug) * 100);
   const { id, purpose, upgrade } = mark;

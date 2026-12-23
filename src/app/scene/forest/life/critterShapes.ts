@@ -13,11 +13,14 @@ const BANDED: ReadonlySet<number> = new Set([1, 3]);
 const BAND: Vec3 = [0.16, 0.08, 0.035];
 
 /** Collects an animal's parts (mm, facing +x, its foot at y = 0) for `CritterMaterial`. */
-class CritterMesh {
+export class CritterMesh {
   readonly #position: number[] = [];
   readonly #normal: number[] = [];
   readonly #colour: number[] = [];
-  /** By vertex: which wing it is on (−1 left, 1 right, 0 none), and how far its tint shows. */
+  /**
+   * By vertex: which wing it is on (−1 left, 1 right, 0 none), how far its tint shows, and how
+   * far it steps with its leg (mm; the sign says in which turn).
+   */
   readonly #part: number[] = [];
   readonly #index: number[] = [];
 
@@ -26,6 +29,7 @@ class CritterMesh {
     triangles: readonly number[],
     colourAt: (x: number, y: number, z: number) => Vec3,
     wing = 0,
+    stepAt: ((vertex: number) => number) | null = null,
   ): void {
     const first = this.#position.length / 3;
     this.#position.push(...points);
@@ -33,7 +37,7 @@ class CritterMesh {
     for (let k = 0; k < points.length; k += 3) {
       const [x = 0, y = 0, z = 0] = [points[k], points[k + 1], points[k + 2]];
       this.#colour.push(...colourAt(x, y, z));
-      this.#part.push(wing, wing === 0 ? 0 : 1);
+      this.#part.push(wing, wing === 0 ? 0 : 1, stepAt?.(k / 3) ?? 0);
     }
     for (const corner of triangles) this.#index.push(first + corner);
   }
@@ -44,8 +48,10 @@ class CritterMesh {
     this.add(placed, triangles, typeof colour === 'function' ? colour : () => colour);
   }
 
-  /** A thin rod from `from` to `to`. */
-  rod(from: Vec3, to: Vec3, radius: number, colour: Vec3): void {
+  /**
+   * A thin rod from `from` to `to`; a leg's steps by `steps` (mm) at each of the two ends.
+   */
+  rod(from: Vec3, to: Vec3, radius: number, colour: Vec3, steps?: readonly [number, number]) {
     const { points, triangles } = lathe(
       [
         [radius, 0],
@@ -53,13 +59,22 @@ class CritterMesh {
       ],
       5,
     );
+    const along: number[] = [];
     for (let k = 0; k < points.length; k += 3) {
       const t = points[k + 1] ?? 0;
+      along.push(t);
       points[k] = from[0] + (to[0] - from[0]) * t + (points[k] ?? 0);
       points[k + 1] = from[1] + (to[1] - from[1]) * t;
       points[k + 2] = from[2] + (to[2] - from[2]) * t + (points[k + 2] ?? 0);
     }
-    this.add(points, triangles, () => colour);
+    const [near, far] = steps ?? [0, 0];
+    this.add(
+      points,
+      triangles,
+      () => colour,
+      0,
+      (v) => near + (far - near) * (along[v] ?? 0),
+    );
   }
 
   build(): BufferGeometry {
@@ -67,7 +82,7 @@ class CritterMesh {
     geometry.setAttribute('position', new Float32BufferAttribute(this.#position, 3));
     geometry.setAttribute('normal', new Float32BufferAttribute(this.#normal, 3));
     geometry.setAttribute('shade', new Float32BufferAttribute(this.#colour, 3));
-    geometry.setAttribute('part', new Float32BufferAttribute(this.#part, 2));
+    geometry.setAttribute('part', new Float32BufferAttribute(this.#part, 3));
     geometry.setIndex(new Uint32BufferAttribute(this.#index, 1));
     return geometry;
   }
@@ -180,6 +195,9 @@ const SPOTS = [
   [-0.5, -0.62],
 ] as const;
 
+/** How far a ladybird's foot goes ahead of its middle place (mm). */
+export const LADYBIRD_STEP_MM = 0.55;
+
 /** A seven-spot ladybird, 7 mm long. */
 export function ladybirdShape(): BufferGeometry {
   const mesh = new CritterMesh();
@@ -197,9 +215,10 @@ export function ladybirdShape(): BufferGeometry {
     Math.abs(z) > 0.85 && x > 2.9 ? PALE_EDGE : BLACK,
   );
   for (const side of [-1, 1]) {
-    for (const x of [1.8, 0.2, -1.4]) {
-      mesh.rod([x, 0.9, side * 2], [x + 0.2, 0, side * 3.7], 0.2, BLACK);
-    }
+    [1.8, 0.2, -1.4].forEach((x, k) => {
+      const turn = (k % 2 === 0 ? 1 : -1) * side * LADYBIRD_STEP_MM;
+      mesh.rod([x, 0.9, side * 2], [x + 0.2, 0, side * 3.7], 0.2, BLACK, [0, turn]);
+    });
   }
   return mesh.build();
 }

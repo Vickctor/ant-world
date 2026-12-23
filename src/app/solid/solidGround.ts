@@ -4,27 +4,40 @@ import type { GardenGround } from '@domain/world/GardenGround';
 import type { DecorPlacement } from '@view3d/garden/GardenDecorView';
 import { drawUndergrowth } from '../scene/forest/undergrowth/undergrowthThings';
 import { gardenDecor } from '../scene/gardenDecor';
-import { SolidMesh } from './SolidMesh';
+import { SOLID_KINDS, type SolidKind, SolidMesh } from './SolidMesh';
 import { TriangleGround } from './TriangleGround';
+
+/** The solid things, and what each is made of. */
+export interface SolidGround extends SolidThings {
+  /** What the highest thing at (x, z) is made of, or null: bare ground. */
+  kindAt(x: number, z: number): SolidKind | null;
+}
+
+/** By their ground: the walk and the picture ask for the same ones. */
+const MADE = new WeakMap<GardenGround, SolidGround>();
 
 /**
  * The solid things on the ground for the player's ant (M9-07), from the very shapes that are
  * drawn. Made when they are first asked for: a game without a ride pays nothing.
  */
-export function solidGround(ground: GardenGround): () => SolidThings {
-  let made: SolidThings | null = null;
+export function solidGround(ground: GardenGround): () => SolidGround {
   return () => {
-    made ??= gather(ground);
+    const made = MADE.get(ground) ?? gather(ground);
+    MADE.set(ground, made);
     return made;
   };
 }
 
-function gather(ground: GardenGround): SolidThings {
+function gather(ground: GardenGround): SolidGround {
   const mesh = new SolidMesh((x, z) => ground.heightAt(x, z));
   if (ground.forest) drawUndergrowth(mesh, ground, ground.forest);
   for (const placement of gardenDecor(ground)) addDecor(mesh, placement);
   const heap = new TriangleGround(mesh.points, mesh.triangles, ground.halfMm);
-  return { topAt: (x, z) => heap.topAt(x, z), stems: mesh.stems };
+  return {
+    topAt: (x, z) => heap.topAt(x, z),
+    kindAt: (x, z) => SOLID_KINDS[mesh.kinds[heap.triangleAt(x, z)] ?? -1] ?? null,
+    stems: mesh.stems,
+  };
 }
 
 /** A stone or a leaf, as `bakeCopies` places its model; the plants are climbed by themselves. */
@@ -49,5 +62,5 @@ function addDecor(mesh: SolidMesh, { id, x, y, z, yaw, widthMm, scale }: DecorPl
     add(k, k + 1, k + side);
     add(k + 1, k + side + 1, k + side);
   }
-  mesh.add(points, triangles);
+  mesh.add(points, triangles, id.startsWith('leaf') ? 'leaf' : 'stone');
 }

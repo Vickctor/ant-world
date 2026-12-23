@@ -87,6 +87,7 @@ export class AntRide {
     this.#eye.rig.look(0, 0);
     this.#eye.onEscape = this.#leave;
     this.#listen(true);
+    this.#eye.told = this.#sources.controller.touched;
     this.#sources.controller.entered();
   }
 
@@ -105,6 +106,7 @@ export class AntRide {
     const inNest = info.region === REGION_NEST;
     const held = info.foe?.held ?? false;
     this.#eye.busy = held ? ANT_CLIP_FEED : (CLIPS[info.doing] ?? null);
+    this.#eye.loaded = info.load !== null;
     rig.tugged = held && !this.#sources.calm();
     const view = inNest ? 'slice' : 'garden';
     this.#eye.enter(view, this.#antId ?? -1);
@@ -152,6 +154,8 @@ export class AntRide {
     window[change]('keydown', this.#onDown as EventListener, true);
     window[change]('keyup', this.#onUp as EventListener, true);
     window[change]('blur', this.#onBlur);
+    window[change]('mousedown', this.#onPress as EventListener);
+    window[change]('mouseup', this.#onPress as EventListener);
     document[change]('pointerlockchange', this.#onLock);
     document[change]('visibilitychange', this.#onHidden);
     this.#held.clear();
@@ -166,6 +170,8 @@ export class AntRide {
     if (event.code === 'Escape') return;
     if (event.code in KEYS) this.#held.add(event.code);
     if (event.code === 'KeyE' && !event.repeat) this.#sources.controller.act();
+    if (event.code === 'Space' && !event.repeat) this.#bite();
+    if (event.code === 'KeyF') this.#eye.feeling = true;
     if (event.code === 'KeyR' && !event.repeat) this.#sources.controller.scent();
     if (event.code === 'KeyQ') this.#sources.controller.sniffing = true;
     event.stopPropagation();
@@ -175,12 +181,26 @@ export class AntRide {
   readonly #onUp = (event: KeyboardEvent): void => {
     this.#run = event.shiftKey;
     this.#held.delete(event.code);
+    if (event.code === 'KeyF') this.#eye.feeling = false;
     if (event.code === 'KeyQ') this.#sources.controller.sniffing = false;
   };
+
+  /** With the mouse lent to her: left bites, right feels (M9-08). */
+  readonly #onPress = (event: MouseEvent): void => {
+    const down = event.type === 'mousedown';
+    if (event.button === 2) this.#eye.feeling = down && this.#locked;
+    else if (event.button === 0 && down && this.#locked) this.#bite();
+  };
+
+  #bite(): void {
+    this.#eye.bite();
+    this.#sources.controller.bite();
+  }
 
   readonly #onBlur = (): void => {
     this.#held.clear();
     this.#run = false;
+    this.#eye.feeling = false;
     this.#sources.controller.sniffing = false;
     this.#sources.controller.waiting = true;
   };

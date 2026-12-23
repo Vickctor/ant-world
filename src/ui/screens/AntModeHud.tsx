@@ -41,6 +41,7 @@ export function AntModeHud({ presenter, controller, map }: AntModeProps) {
       {mode.waiting && <p className={styles.waiting}>{t('antMode.waiting')}</p>}
       <div className={styles.low}>
         {mode.sniffing && <Smells />}
+        <Touch touch={mode.touch} />
         <Fight controller={controller} mode={mode} />
         <Deed controller={controller} mode={mode} />
         <Scent trail={mode.trail} />
@@ -67,6 +68,17 @@ function Deed(props: { readonly controller: AntModeController; readonly mode: An
   return (
     <p className={styles.line} data-testid="ant-mode-offer">
       <Key name="E">{t(`antMode.offer.${offer}`)}</Key>
+    </p>
+  );
+}
+
+/** What her antennae feel, or what her bite did (M9-08). */
+function Touch({ touch }: Pick<AntModeViewModel, 'touch'>) {
+  if (!touch) return null;
+  const { kind, deed } = touch;
+  return (
+    <p className={styles.line} data-testid="ant-mode-touch" data-touch={kind} data-deed={deed}>
+      {deed === 'dropped' ? t('antMode.dropped') : t(`antMode.${deed}.${kind}`)}
     </p>
   );
 }

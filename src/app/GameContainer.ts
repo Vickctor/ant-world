@@ -169,7 +169,7 @@ export class GameContainer {
     [this.settings, this.settingsPresenter] = [presenters.settings, presenters.settingsPresenter];
     this.departures = presenters.departures;
     this.journal = presenters.journal;
-    this.#audio = assembleAudio(port, platform, presenters, this.views, world.state.config.seed);
+    this.#audio = assembleAudio(port, platform, presenters, this, world.state.config.seed);
     this.debug = options.debug
       ? assembleDebug(
           { ...timing, seed: world.state.config.seed, port, start, saves: this.saves },

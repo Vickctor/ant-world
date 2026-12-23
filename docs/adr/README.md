@@ -86,7 +86,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0080](0080-talajho-es-teleles.md) | Talajhő és telelés: zárt képletű, mélység szerint csillapodó talajhő, kamrahő, fejlődés és petézés a kamra hőjével, Q10-es fogyasztás és öregedés, fiókapusztulás valósághű módban, 5 °C alatt senki nem megy ki (séma 45); az M4-02b-be: legmelegebb kamra, levéltetűtojások | Elfogadva (M4-02) |
 | [0081](0081-teleles-a-legmelegebb-kamraban-es-tetutojasok.md) | Telelés a legmelegebb kamrában és levéltetűtojások: évszakos talajhő, telelőkamra (a telelőnek jelölt vagy a legmelegebb), zsúfoltság rontja a telelést, a dolog nélküli dolgozók oda gyűlnek, hírsor, krónika és kamralap; a tetvek óránként a levegő szerint tojásokká lesznek és tavasszal kikelnek, új növénylap (séma 46) | Elfogadva (M4-02b) |
 | [0082](0082-akciok-lap-es-esemenyoszlop.md) | Akciók lap és eseményoszlop: a jobb alsó gombok egy negyedik alsó lapra kerülnek három témacsoportban (veszély, őrség és utak, osztagok), az élő kártyák a jobb felső sarokba egysoros, kinyitható csíkként, a kiválasztott lap alá; kijelöléskor a lap becsukódik, veszélynél pötty a fülön | Felülírva: ADR-0105 |
-| [0083](0083-hullamok-elobb-latvany-es-jatekelmeny.md) | Hullámok: előbb a látvány és a játékélmény (M5 élő kert, M6 nászrepülés, M7 nagyobb világ, M8 építkezés, M9 hangya-mód), utána a mélység (M10) és a lezárás (M11); új mérföldkövek és lépésszámok, az MVP utániak M12–M16 | Elfogadva |
+| [0083](0083-hullamok-elobb-latvany-es-jatekelmeny.md) | Hullámok: előbb a látvány és a játékélmény (M5 élő kert, M6 nászrepülés, M7 nagyobb világ, M8 építkezés, M9 hangya-mód), utána a mélység (M10) és a lezárás (M11); új mérföldkövek és lépésszámok, az MVP utániak M12–M16 | Elfogadva (a sorrendet módosítja: 0124, 0126) |
 | [0084](0084-hang-kodbol.md) | Hang kódból: Web Audio szintézis fájlok nélkül; ritka, nyugodt dallamok; a kert hangja az időjárás, a napszak, a nézet és a kamera szerint; veszély- és sikerhang ritkítva; zene és effektek külön csúszkán, némítás a HUD-on; az első kattintásra szól | Elfogadva |
 | [0085](0085-finom-visszajelzesek.md) | Finom visszajelzések: csepp fejéskor, villanás kikeléskor, porfelhő a kész kamránál, felragyogó út, csillanás a talált élelemnél, bélyegnyomás a naplóban; új hang nélkül; „Kevesebb mozgás” kapcsoló | Elfogadva |
 | [0086](0086-hadikod.md) | Hadiköd a kertben, egyelőre vastag felhő nélkül: ahol 5 kerti perce nem jár hangya, erősebb halvány köd ül; alatta a statikus dolgok látszanak, az élelem, a rovarok, a pók és a levéltetvek nem; a vastag felhő a lassúsága miatt kimaradt | Elfogadva |
@@ -129,6 +129,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0123](0123-jatekosabb-kolonia.md) | Játékosabb kolónia (MJ, az M11 előtt): kimerülő területek, hanyatlás magára hagyva, növekedési szintek, döntések belépéskor | Elfogadva |
 | [0124](0124-hangya-mod-elorehozva.md) | Hangya-mód előrehozva az M5-03 elé: belső nézet, WASD, felszín és fészek, élelem, szagnyom, harc | Elfogadva |
 | [0125](0125-elethubb-palya.md) | Élethűbb pálya az M9-02 előtt: csomós fű ösvényekkel, valódi domborzat, gyökerek, kövek, kis vizek | Elfogadva |
+| [0126](0126-naszrepules-a-vegen.md) | A nászrepülés (M6) a végére, az M11 elé; az M7 után az M10 és az MJ jön, majd az M8 | Elfogadva |
 
 ## Sablon
 

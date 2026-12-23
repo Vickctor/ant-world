@@ -34,7 +34,7 @@ interface Spark {
 export class SparkleView {
   readonly object = new Group();
   readonly #sparks: Spark[] = [];
-  readonly #geometry = new IcosahedronGeometry(1, 0);
+  readonly #geometry = new IcosahedronGeometry(1, 2);
   readonly #state: SparkState = { radiusMm: 0, opacity: 0, riseMm: 0 };
 
   constructor(capacity: number) {

@@ -64,7 +64,7 @@
 
 .keys div {
   display: grid;
-  grid-template-columns: 4.2em auto;
+  grid-template-columns: 5.2em auto;
   gap: var(--space-2);
   align-items: center;
 }

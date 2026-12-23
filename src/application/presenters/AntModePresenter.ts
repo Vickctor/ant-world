@@ -3,6 +3,7 @@ import type { HuntOdds } from '@domain/hunt/HuntBalance';
 import type { PreyKind } from '@domain/prey/PreyBalance';
 import type { FoodKind } from '@domain/world/FoodItem';
 import { REGION_NEST } from '@domain/world/Region';
+import type { AntTouched } from '../antTouch';
 import type { AntModeController } from '../controllers/AntModeController';
 import type { PlayerDeed, PlayerEnd, PlayerFought, PlayerInfo, PlayerScent } from '../playerInfo';
 import type { SimulationPort } from '../SimulationPort';
@@ -30,6 +31,8 @@ export interface AntModeViewModel {
   readonly fought: PlayerFought;
   /** Her trail home (M9-05); `laid`: it is done, for a while. */
   readonly trail: PlayerScent | 'laid';
+  /** What she has just felt or bitten (M9-08). */
+  readonly touch: AntTouched | null;
   /** The spider is about, or the alarm calls everyone home. */
   readonly danger: 'spider' | 'alarm' | null;
   /** The mouse is elsewhere: a click goes on. */
@@ -38,10 +41,14 @@ export interface AntModeViewModel {
   readonly ended: Exclude<PlayerEnd, 'left' | 'away'> | null;
 }
 
+/** What she met is told this long (real ms). */
+const TOUCH_TOLD_MS = 3_200;
+
 const NOTHING: AntModeViewModel = {
   ...{ active: false, name: '', goal: 'nest', load: null, danger: null },
   ...{ offer: 'none', doing: 'none', dry: false, sniffing: false, trail: 'none' },
   ...{ foe: null, gripping: false, odds: null, helped: false, fought: 'none' },
+  touch: null,
   ...{ waiting: false, ended: null },
 };
 
@@ -57,6 +64,8 @@ export class AntModePresenter extends Presenter<AntModeViewModel> {
   #fought: PlayerFought = 'none';
   #foughtAt = Number.NEGATIVE_INFINITY;
   #laidAt = Number.NEGATIVE_INFINITY;
+  #touches = 0;
+  #touchedAt = Number.NEGATIVE_INFINITY;
   readonly #stops: readonly Unsubscribe[];
 
   /** `toldMs`: how long the end of a ride or a fight is told (real ms). */
@@ -103,6 +112,7 @@ export class AntModePresenter extends Presenter<AntModeViewModel> {
       sniffing: this.#controller.sniffing,
       trail: now - this.#laidAt < this.#toldMs ? 'laid' : player.trail,
       ...this.#fight(player, now),
+      touch: this.#touched(now),
       danger: this.#danger(),
       waiting: this.#controller.waiting,
       ended: null,
@@ -132,6 +142,15 @@ export class AntModePresenter extends Presenter<AntModeViewModel> {
       helped: (foe?.ants ?? 1) > 1,
       fought: told ? fought : 'none',
     };
+  }
+
+  #touched(now: number): AntTouched | null {
+    const { touch, touches } = this.#controller;
+    if (touches !== this.#touches) {
+      this.#touches = touches;
+      this.#touchedAt = now;
+    }
+    return now - this.#touchedAt < TOUCH_TOLD_MS ? touch : null;
   }
 
   #danger(): AntModeViewModel['danger'] {

@@ -2,6 +2,7 @@ import { AudioDirector } from '@application/audio/AudioDirector';
 import type { ViewController } from '@application/controllers/ViewController';
 import type { SimulationPort } from '@application/SimulationPort';
 import { SeededRng } from '@domain/core/SeededRng';
+import type { AntModeParts } from './assembleAntMode';
 import type { Presenters } from './assemblePresenters';
 import type { Platform } from './gameOptions';
 
@@ -13,7 +14,7 @@ export function assembleAudio(
   port: SimulationPort,
   platform: Pick<Platform, 'audio' | 'wallClock'>,
   presenters: Pick<Presenters, 'settings' | 'scheduler'>,
-  views: ViewController,
+  { views, antMode }: { readonly views: ViewController; readonly antMode: AntModeParts },
   seed: number,
 ): AudioDirector | null {
   const audio = platform.audio;
@@ -22,6 +23,7 @@ export function assembleAudio(
   const director = new AudioDirector(port, {
     audio,
     views,
+    onTouch: antMode.controller.onSound,
     volumes: () => settings.volumes,
     clock: platform.wallClock,
     rng: new SeededRng(seed).fork('audio'),

@@ -30,12 +30,14 @@ export const HU_MISSIONS = {
     haulLoads:
       'Küldj osztagot egy élelemre. Minden falat számít, amint egy osztaghangya felveszi; több osztag falatjai összeadódnak.',
     twoSquads: 'Megszakítás nélkül. A szabad hangyáidból alakíts két osztagot (G).',
-    longGuard: 'Megszakítás nélkül. Küldj osztagot egy üres helyre az erdőben.',
+    longGuard:
+      'Megszakítás nélkül. Küldj osztagot egy üres helyre az erdőben, vagy jelölj ki őrhelyet (O), és adj hozzá őröket. A bejárat őrsége nem számít.',
     driveLarva: 'A levéltetveken élősködik. Elzavarni kevés hangya is elég, megölni nem kell.',
     driveSpider: 'Naponta egyszer jön. Legalább húsz-harminc hangya kell hozzá.',
     safeVisit:
-      'Amikor jön, fújj riadót (H), és tartsd fenn, amíg el nem megy; vagy űzzétek el, mielőtt elkap valakit.',
-    guardAphids: 'Megszakítás nélkül. Küldj osztagot a növény tövéhez, ahol a tetveitek élnek.',
+      'Amíg itt jár, senkit se kapjon el: fújj riadót (H), zárd le a bejáratot, állíts erős őrséget, vagy űzzétek el.',
+    guardAphids:
+      'Megszakítás nélkül. Küldj osztagot vagy jelölj ki őrhelyet (O) a növény tövénél, ahol a tetveitek élnek.',
   },
   progress: {
     count: '{count} / {goal}',

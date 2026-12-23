@@ -49,6 +49,7 @@ export function crowdMaker(
       capacity: alone ? 1 : capacity,
       casteScales,
       carries: true,
+      gestures: alone,
       lod: alone ? { ...lod, always: true } : lod,
     });
   };

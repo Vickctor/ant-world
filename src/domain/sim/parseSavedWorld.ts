@@ -152,9 +152,15 @@ export function parseFood(raw: unknown): SavedFood | null {
       proteinMg: nonNegative(item.proteinMg, `${path}.proteinMg`),
       waterMg: nonNegative(item.waterMg, `${path}.waterMg`),
       takenMg: nonNegative(item.takenMg, `${path}.takenMg`),
+      ...materialOf(item.materialMg, `${path}.materialMg`),
     };
   });
   return { lastSlot, items };
+}
+
+/** A rare material's mass (M5-05a): only its own pieces have one. */
+function materialOf(raw: unknown, path: string): Pick<FoodItemData, 'materialMg'> {
+  return raw === undefined ? {} : { materialMg: nonNegative(raw, path) };
 }
 
 export function parseAphids(raw: unknown): SavedAphids[] | null {

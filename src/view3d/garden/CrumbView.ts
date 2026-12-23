@@ -26,6 +26,13 @@ export interface CrumbGround {
   readonly bare: (x: number, z: number) => boolean;
 }
 
+export interface Crumb {
+  readonly x: number;
+  readonly z: number;
+  readonly mm: number;
+  readonly stone: boolean;
+}
+
 interface Batch {
   readonly mesh: InstancedMesh;
   readonly at: Float32Array;
@@ -85,6 +92,27 @@ export class CrumbView {
     }
   }
 
+  /**
+   * The grain of at least `leastMm` lying within `reach` of (x, z), or null; `take`: it is hers
+   * now and lies here no more (M9-08).
+   */
+  near(x: number, z: number, reach: number, leastMm: number, take: boolean): Crumb | null {
+    if (!this.object.visible) return null;
+    for (let b = 0; b < this.#batches.length; b++) {
+      const batch = this.#batches[b] as Batch;
+      const k = nearIn(batch, x, z, reach, leastMm);
+      if (k < 0) continue;
+      const [cx = 0, cz = 0, mm = 0] = batch.at.subarray(3 * k, 3 * k + 3);
+      if (take) {
+        batch.at[3 * k + 2] = 0;
+        batch.mesh.setMatrixAt(k, new Matrix4().makeScale(0, 0, 0));
+        batch.mesh.instanceMatrix.needsUpdate = true;
+      }
+      return { x: cx, z: cz, mm, stone: b % 2 === 1 };
+    }
+    return null;
+  }
+
   dispose(): void {
     for (const { mesh } of this.#batches) {
       mesh.geometry.dispose();
@@ -134,4 +162,15 @@ export class CrumbView {
     out[o + 2] = mm;
     return mm;
   }
+}
+
+/** The number of a grain drawn within `reach` of (x, z), or −1. */
+function nearIn({ at, mesh, placed }: Batch, x: number, z: number, reach: number, least: number) {
+  const count = Math.min(placed, mesh.count);
+  for (let k = 0; k < count; k++) {
+    const mm = at[3 * k + 2] ?? 0;
+    if (mm < least) continue;
+    if (Math.hypot((at[3 * k] ?? 0) - x, (at[3 * k + 1] ?? 0) - z) - mm / 2 < reach) return k;
+  }
+  return -1;
 }

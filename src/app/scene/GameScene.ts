@@ -22,6 +22,8 @@ import { SceneRoot } from '@view3d/scene/SceneRoot';
 import type { ViewFocus } from '@view3d/scene/ViewFocus';
 import type { SceneView, ViewSwitcher } from '@view3d/scene/ViewSwitcher';
 import type { SoilChunkMesh } from '@view3d/soil/SoilView';
+import { solidGround } from '../solid/solidGround';
+import { AntSense } from '../touch/AntSense';
 import { AntEye } from './AntEye';
 import { CameraGlide } from './CameraGlide';
 import type { FeedbackFx } from './FeedbackFx';
@@ -376,6 +378,11 @@ export class GameScene {
       ...{ ground, nest, crowd, ants: this.#ants },
       ...{ root: this.root, switcher: this.#switcher, slice: this.#slice },
       crowds: [this.#surfaceAnts, this.#sliceAnts],
+      touch: {
+        sense: new AntSense(ground, solidGround(ground)),
+        critters: this.#garden.forest.critters,
+        crumbs: this.#garden.crumbs,
+      },
       showScent: (points) => this.#garden.aimTrail(points, 1),
     });
   }

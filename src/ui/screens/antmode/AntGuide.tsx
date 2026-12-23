@@ -35,6 +35,14 @@ export function AntGuide(props: {
           </div>
         ))}
         <div>
+          <dt>{t('antMode.keys.left')}</dt>
+          <dd>{t('antMode.keys.bite')}</dd>
+        </div>
+        <div>
+          <dt>{t('antMode.keys.right')}</dt>
+          <dd>{t('antMode.keys.feel')}</dd>
+        </div>
+        <div>
           <dt>{t('antMode.keys.mouse')}</dt>
           <dd>{t('antMode.keys.look')}</dd>
         </div>

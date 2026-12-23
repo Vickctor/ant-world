@@ -1,6 +1,6 @@
 # ADR-0083: Hullámok – előbb a látvány és a játékélmény
 
-- **Állapot:** Elfogadva
+- **Állapot:** Elfogadva (a sorrendet módosítja: [ADR-0124](0124-hangya-mod-elorehozva.md), [ADR-0126](0126-naszrepules-a-vegen.md))
 - **Dátum:** 2026-12-17
 - **Részben felülírja:** [ADR-0074](0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md) sorrendjét (a tartalmát nem)
 

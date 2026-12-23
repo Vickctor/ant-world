@@ -99,6 +99,8 @@ export class CameraInput {
   };
 
   readonly #onDown = (event: PointerEvent): void => {
+    // The mouse is lent to the player's ant: its buttons are her jaws and antennae (M9-08).
+    if (document.pointerLockElement) return;
     if (this.#pointer !== null || (event.button !== 0 && event.button !== 2)) {
       return;
     }

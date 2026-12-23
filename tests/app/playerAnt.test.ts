@@ -227,6 +227,29 @@ describe("the player's ant at work (M9-04)", () => {
     expect(labor.jobs.jobs.length).toBeGreaterThan(0);
   });
 
+  it("counts her bite as her squad's", () => {
+    const { game, agents, id, slot, moves, put, run } = garden(40);
+    game.port.send({ type: 'DebugDropFood', kind: 'seeds' });
+    run(0.2);
+    const item = (game.port as unknown as SaveSource).save(0).world.food?.items.at(-1);
+    if (!item) throw new Error('No food');
+    const took: number[] = [];
+    game.port.on('SquadTook', ({ slot: squad }) => took.push(squad));
+    game.port.send({ type: 'FormSquad', x: 200, z: 200, foodId: null, count: 6 });
+    run(0.2);
+    const hers = game.port.query({ type: 'Squads' })?.squads[0]?.members[0] ?? id;
+    const i = agents.indexOf(hers);
+    put(item.x + 5, item.z);
+    moves.place(i, REGION_SURFACE, moves.cell[slot] ?? 0, 0);
+    game.port.send({ type: 'TakeAnt', antId: hers });
+    run(0.4);
+    game.port.send({ type: 'AntAct' });
+    run(8);
+    expect(agents.carriedMg(i)).toBeGreaterThan(0);
+    expect(took).toEqual([1]);
+    expect(game.port.query({ type: 'Squads' })?.squads[0]?.loads).toBe(1);
+  });
+
   it('drums the aphids until her crop is full', () => {
     const { game, agents, moves, slot, id, run } = garden();
     const herd = (game.port as unknown as SaveSource).save(0).world.aphids?.[0];
@@ -420,6 +443,8 @@ describe("the player's ant in a fight (M9-06)", () => {
 
   it('brings it down with the squad that waits near by', () => {
     const { game, preyId, prey, info, run } = facing('caterpillar', 14);
+    const fought: unknown[] = [];
+    game.port.on('InsectFought', (event) => fought.push(event));
     expect(info()?.foe?.ants).toBeGreaterThan(10);
     game.port.send({ type: 'AntAct' });
     run(1);
@@ -427,7 +452,22 @@ describe("the player's ant in a fight (M9-06)", () => {
     for (let k = 0; k < 120 && prey() && info()?.antId !== null; k++) run(1);
     expect(prey()).toBeNull();
     if (info()?.antId !== null) expect(info()?.fought).toBe('killed');
+    expect(fought).toMatchObject([{ prey: 'caterpillar', outcome: 'killed' }]);
   }, 30_000);
+
+  it('is told of when she fights alone, without any squad', () => {
+    const { game, agents, prey, slot, run } = facing('caterpillar');
+    const fought: string[] = [];
+    game.port.on('InsectFought', ({ outcome }) => fought.push(outcome));
+    game.port.on('HuntEnded', () => fought.push('squad'));
+    const ant = agents.ants[slot];
+    if (!ant) throw new Error('No ant');
+    // As strong as a whole squad, so that it is soon over.
+    Object.defineProperty(ant, 'strength', { value: 20 });
+    game.port.send({ type: 'AntAct' });
+    for (let k = 0; k < 60 && prey(); k++) run(1);
+    expect(fought).toEqual(['killed']);
+  });
 
   it('leaves the fight when the player leaves her', () => {
     const { game, agents, preyId, prey, slot, run } = facing('caterpillar');

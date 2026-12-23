@@ -13,6 +13,8 @@ export class TriangleGround {
   /** By square: where its triangles begin in `#listed`; one more at the end. */
   readonly #first: Uint32Array;
   readonly #listed: Uint32Array;
+  /** The triangle the last look-up found highest. */
+  #topmost = -1;
 
   constructor(points: readonly number[], triangles: readonly number[], halfMm: number) {
     this.#points = new Float32Array(points);
@@ -37,15 +39,26 @@ export class TriangleGround {
 
   /** The highest triangle's height at (x, z) (mm); −∞ where there is none. */
   topAt(x: number, z: number): number {
+    this.#topmost = -1;
     const [i, j] = [this.#line(x), this.#line(z)];
     let top = Number.NEGATIVE_INFINITY;
     if (i < 0 || j < 0 || i >= this.#side || j >= this.#side) return top;
     const square = j * this.#side + i;
     const end = this.#first[square + 1] ?? 0;
     for (let k = this.#first[square] ?? 0; k < end; k++) {
-      top = Math.max(top, this.#heightOn((this.#listed[k] ?? 0) * 3, x, z));
+      const triangle = this.#listed[k] ?? 0;
+      const height = this.#heightOn(triangle * 3, x, z);
+      if (height <= top) continue;
+      top = height;
+      this.#topmost = triangle;
     }
     return top;
+  }
+
+  /** The highest triangle's number at (x, z); −1 where there is none. */
+  triangleAt(x: number, z: number): number {
+    this.topAt(x, z);
+    return this.#topmost;
   }
 
   #line(v: number): number {

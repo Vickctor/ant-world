@@ -1,5 +1,6 @@
 import { SoftMaterial } from '../gfx/realistic/SoftMaterial';
 import { Group, Mesh, type PerspectiveCamera } from '../gfx/three';
+import type { EyeGesture } from './EyeGesture';
 import { buildFeelers, SCAPE_MM } from './eyeFeelers';
 
 type Side = 1 | -1;
@@ -26,6 +27,11 @@ const EASE_S = 0.25;
 /** At work her antennae reach down to it, and her jaws open this far (radians). */
 const DIP = 0.3;
 const BITE = 0.42;
+/** Feeling (M9-08) they reach in before her and tap; a snap opens her jaws this far (radians). */
+const FEEL = { in: 0.3, down: 0.02, tap: 0.26, elbowOut: 0.3 } as const;
+const SNAP = 0.95;
+/** …and her head lunges at it (mm). */
+const LUNGE_MM = 0.12;
 /** They come after a turn of the head by this share of it, and catch up in this time (s). */
 const LAG = 0.5;
 const LAG_S = 0.11;
@@ -64,6 +70,7 @@ export class EyeFeelersView {
     look: { readonly yaw: number; readonly pitch: number },
     walking: boolean,
     busy: boolean,
+    gesture: EyeGesture,
     dt: number,
   ): void {
     this.#walking += ((walking ? 1 : 0) - this.#walking) * Math.min(1, dt / EASE_S);
@@ -77,7 +84,8 @@ export class EyeFeelersView {
     const edge = Math.atan((1 - (e[9] ?? 0)) / (e[5] ?? 1));
     this.object.rotateY(this.#lagYaw);
     this.object.rotateX(EDGE - edge + this.#lagPitch);
-    this.#swing();
+    this.object.translateZ(-gesture.lunge * LUNGE_MM);
+    this.#swing(gesture);
   }
 
   dispose(): void {
@@ -95,24 +103,30 @@ export class EyeFeelersView {
   }
 
   /** Each antenna on its own time: slow sweeps, with quicker taps of the outer part. */
-  #swing(): void {
+  #swing(gesture: EyeGesture): void {
     const far = mix(SWING.still, SWING.walking, Math.max(this.#walking, this.#busy));
     const down = this.#busy * DIP;
+    const feel = gesture.reach;
     for (const { side, root, elbow } of this.#antennae) {
       const t = this.#phase + (side > 0 ? 0 : 2.4);
       const sweep = Math.sin(t) + 0.5 * Math.sin(t * 0.43 + side);
       const lift = Math.sin(t * 0.71 + 1.3) + 0.4 * Math.sin(t * 1.9);
       const tap = Math.sin(t * 1.27 + 0.6) + 0.45 * Math.sin(t * 2.3 + side);
       root.rotation.set(
-        REST.up - down + lift * far * 0.7,
-        side * -(REST.out + sweep * far * 0.8),
+        REST.up - down + lift * far * 0.7 - feel * FEEL.down - gesture.tap(side) * FEEL.tap,
+        side * -(REST.out + sweep * far * 0.8 - feel * FEEL.in),
         0,
       );
-      elbow.rotation.set(-REST.elbowDown + tap * far, side * (REST.elbowIn + sweep * far * 0.5), 0);
+      elbow.rotation.set(
+        -REST.elbowDown + tap * far,
+        side * (REST.elbowIn + sweep * far * 0.5 - feel * FEEL.elbowOut),
+        0,
+      );
     }
     const rest = 0.1 + 0.05 * Math.sin(this.#phase * 0.37) ** 4;
     // At work they bite: open wide, and shut.
-    const open = mix(rest, 0.1 + BITE * Math.sin(this.#phase * 0.9) ** 2, this.#busy);
+    const work = mix(rest, 0.1 + BITE * Math.sin(this.#phase * 0.9) ** 2, this.#busy);
+    const open = gesture.biting ? gesture.jaws * SNAP : work;
     for (const { side, mesh } of this.#jaws) mesh.rotation.y = Math.PI - side * open;
   }
 

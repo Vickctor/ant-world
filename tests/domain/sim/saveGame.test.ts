@@ -185,6 +185,15 @@ describe('parseSaveGame', () => {
     expect(state.time.worldScaleOverride).toBe(600);
   });
 
+  it('keeps the mass of a rare material lying in the forest', () => {
+    const save = sampleSave();
+    const [piece] = save.world.food?.items ?? [];
+    if (!save.world.food || !piece) throw new Error('the sample has food');
+    const resin = { ...piece, kind: 'resin' as const, materialMg: 12 };
+    const world = { ...save.world, food: { ...save.world.food, items: [resin] } };
+    expect(parseSaveGame({ ...save, world }, MATERIALS).world.food?.items).toEqual([resin]);
+  });
+
   it('keeps the player’s split of the work and marks on the garden', () => {
     const save = sampleSave();
     expect(save.directives).toEqual({
