@@ -176,10 +176,12 @@ export const hu = {
       high: 'magas',
     },
     tierHint: {
-      low: 'Árnyék nélkül, ritkább fűvel, gyengébb gépekre.',
-      medium: 'Árnyékkal és közepes fűvel, a legtöbb gépre.',
-      high: 'Finomabb árnyékkal és sűrű fűvel, erős gépekre.',
+      low: 'Árnyék és képhatások nélkül, ritkább fűvel, gyengébb gépekre.',
+      medium: 'Árnyékkal, közeli mélységélességgel és közepes fűvel, a legtöbb gépre.',
+      high: 'Finomabb árnyékkal, nagyobb felbontással és sűrű fűvel, erős gépekre.',
     },
+    eased:
+      'Ez a gép most lassan rajzol, ezért a kép átmenetileg egyszerűbb. Ha gyakran előfordul, válassz alacsonyabb minőséget.',
     reloadNeeded: 'Az oldal újratöltése után érvényes.',
     reload: 'Újratöltés most',
     colony: 'A kolónia',
@@ -1300,22 +1302,6 @@ export const hu = {
     variants: 'Változatok',
     grassLevel: { off: 'nincs', low: 'ritka', medium: 'közepes', high: 'sűrű' },
     cameraPreset: { overview: 'áttekintő', close: 'közeli' },
-  },
-  sample: {
-    title: 'Realisztikus mintajelenet',
-    loading: 'A mintajelenet töltődik…',
-    failed: 'A mintajelenet nem indult el: {message}',
-    camera: 'Kamera',
-    views: {
-      section: 'Metszet',
-      garden: 'Tisztás',
-      nest: 'Fészek',
-      ant: 'Hangya',
-      queen: 'Királynő',
-    },
-    quality: 'Minőség',
-    tiers: { low: 'alacsony', medium: 'közepes', high: 'magas' },
-    numbers: '{fps} képkocka/s · {ants} hangya',
   },
   viewer: {
     title: 'Asset-nézegető',

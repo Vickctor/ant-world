@@ -128,6 +128,8 @@ export interface GameViewInput {
   /** The minimap's camera (M7-02d), attached once the scene is up. */
   readonly camera?: CameraController;
   readonly backend: RenderBackend;
+  /** Told when the picture is drawn simpler than chosen, because the machine is slow (MR-07). */
+  readonly onEase?: (eased: boolean) => void;
   /** Draws every frame this many times (measuring only, MR-01). */
   readonly repeat?: number;
 }
@@ -169,7 +171,7 @@ export class GameView {
 
   constructor(input: GameViewInput) {
     this.#input = input;
-    this.picture = new GamePicture(input.repeat);
+    this.picture = new GamePicture(input.repeat, input.onEase);
     this.#digPointer = new DigPointer(input.dig, () => this.#scene);
     this.#cards = new GroundCards(input.cards ?? {});
     this.#squadPointer = new SquadPointer(input.squads, input.selection);
@@ -208,7 +210,6 @@ export class GameView {
   attach(renderer: WebGPURenderer, { loader, light }: Surfaces): GameScene {
     this.#factory.configure(renderer);
     const quality = RENDER_QUALITY[this.#input.quality];
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, quality.maxPixelRatio));
     const scene = new GameScene(
       this.#input.ground,
       this.#input.nest,
@@ -241,7 +242,7 @@ export class GameView {
       light.sky,
     );
     this.#scene = scene;
-    this.picture.attach(renderer, scene, quality);
+    this.picture.attach(renderer, scene, this.#input.quality);
     void light.late.then((sky) => sky && this.#scene?.showSky(sky));
     // A tool put away (placed, or cancelled in the panel) takes its preview with it.
     const { directives, squads, guards, dig } = this.#input;
@@ -373,6 +374,7 @@ export class GameView {
     this.#foePointer.frame(dt);
     scene.update(dt, this.#input.antBlend());
     this.picture.focus(dt, isOrdering(this.#input));
+    this.picture.pace(dt);
     this.picture.draw();
   };
 

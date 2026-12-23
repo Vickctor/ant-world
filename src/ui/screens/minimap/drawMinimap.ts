@@ -3,8 +3,8 @@ import type { MinimapViewModel } from '@application/presenters/MinimapPresenter'
 /** The map's colours: the forest by how well it is known, and what moves on it. */
 const LOOK = {
   unseen: '#2b3127',
-  past: '#5d6b4c',
-  now: '#8fae63',
+  past: '#5b5a40',
+  now: '#a09a62',
   edge: 'rgb(244 236 216 / 0.55)',
   nest: '#7a4a24',
   ant: '#1c1712',

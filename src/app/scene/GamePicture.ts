@@ -1,7 +1,9 @@
+import { PerfGovernor, type PictureEase } from '@application/loop/PerfGovernor';
+import type { QualityTier } from '@application/ports/SettingsStore';
 import { nextDrawing } from '@view3d/gfx/nextDrawing';
 import { NullPostPipeline, type PostPipeline } from '@view3d/gfx/PostPipeline';
-import type { RenderQuality } from '@view3d/gfx/QualityTier';
-import { CinematicPipeline } from '@view3d/gfx/realistic/CinematicPipeline';
+import { filmed, plainerEffects, RENDER_QUALITY } from '@view3d/gfx/QualityTier';
+import { type CinematicOptions, CinematicPipeline } from '@view3d/gfx/realistic/CinematicPipeline';
 import type { WebGPURenderer } from '@view3d/gfx/three';
 import type { GameScene } from './GameScene';
 import { Lens } from './Lens';
@@ -22,6 +24,8 @@ const BYTES_PER_MB = 1_048_576;
  * effects, and what a frame costs. With `repeat` the scene is drawn that many times in every
  * frame: once the frame rate breaks, the frame's time over `repeat` is the GPU cost of one
  * drawing (ADR-0014; the GPU's own timestamps overstate it on a lightly loaded GPU).
+ *
+ * On a slow machine it draws fewer pixels, then plainer effects (MR-07, `PerfGovernor`).
  */
 export class GamePicture {
   readonly #repeat: number;
@@ -31,21 +35,55 @@ export class GamePicture {
   /** The film look; null on the low tier, which has no post effects. */
   #film: CinematicPipeline | null = null;
   readonly #lens = new Lens();
+  readonly #governor: PerfGovernor;
+  readonly #onEase: (eased: boolean) => void;
+  #tier: QualityTier = 'medium';
+  #plainer = false;
   /** The dearest drawing since `cost` was last read: the shadow is not redrawn in every one. */
   #drawCalls = 0;
   #triangles = 0;
 
-  constructor(repeat = 1) {
+  /** `onEase`: told whether the picture is simpler than the player chose. */
+  constructor(repeat = 1, onEase: (eased: boolean) => void = () => {}) {
     this.#repeat = Math.max(1, repeat);
+    this.#onEase = onEase;
+    this.#governor = new PerfGovernor((ease) => this.#ease(ease));
   }
 
-  attach(renderer: WebGPURenderer, scene: GameScene, quality: RenderQuality): void {
+  attach(renderer: WebGPURenderer, scene: GameScene, tier: QualityTier): void {
     this.#renderer = renderer;
     this.#scene = scene;
-    if (quality.occlusion > 0 || quality.depthOfField || quality.bloom) {
-      const { root } = scene;
-      this.#film = new CinematicPipeline(renderer, root.scene, root.camera, quality);
+    this.#tier = tier;
+    renderer.setPixelRatio(this.#pixelRatio(1));
+    this.#show(RENDER_QUALITY[tier]);
+  }
+
+  /** The frame came `dt` s after the last one; measuring draws slowly on purpose. */
+  pace(dt: number): void {
+    if (this.#repeat === 1) this.#governor.frame(dt * 1_000);
+  }
+
+  #pixelRatio(share: number): number {
+    return Math.min(window.devicePixelRatio, RENDER_QUALITY[this.#tier].maxPixelRatio) * share;
+  }
+
+  #ease({ resolution, plainer }: PictureEase): void {
+    this.#renderer?.setPixelRatio(this.#pixelRatio(resolution));
+    if (plainer !== this.#plainer) {
+      this.#plainer = plainer;
+      this.#show(plainer ? plainerEffects(this.#tier) : RENDER_QUALITY[this.#tier]);
     }
+    this.#onEase(plainer || resolution < 1);
+  }
+
+  /** From now on the scene is drawn with these effects. */
+  #show(effects: CinematicOptions): void {
+    const root = this.#scene?.root;
+    if (!this.#renderer || !root) return;
+    this.#post?.dispose();
+    this.#film = filmed(effects)
+      ? new CinematicPipeline(this.#renderer, root.scene, root.camera, effects)
+      : null;
     this.#post = this.#film ?? new NullPostPipeline();
   }
 

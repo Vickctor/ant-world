@@ -46,7 +46,7 @@ def fit(rgba: Image.Image) -> Image.Image:
 
 def scanned(name: str, grid: int, col: int, row: int, turn: int) -> Leaf:
     """One leaf of a scan of `grid` × `grid`, turned so that its foot is on top."""
-    sheet = Image.open(SCANS / f"{name}.webp").convert("RGBA")
+    sheet = Image.open(Path(__file__).parent / f"{name}.webp").convert("RGBA")
     step = sheet.width / grid
     cell = sheet.crop((round(col * step), round(row * step), round((col + 1) * step),
                        round((row + 1) * step)))

@@ -57,40 +57,6 @@
       "source": "https://polyhaven.com/a/forest_ground_04",
       "license": "CC0"
     },
-    "leaves_024": {
-      "file": "leaves_024.webp",
-      "label": "zöld levelek",
-      "space": "color",
-      "mean": [0.1682, 0.2762, 0.0625],
-      "missing": "#718f46",
-      "source": "https://ambientcg.com/view?id=LeafSet024",
-      "license": "CC0"
-    },
-    "leaves_024_normal": {
-      "file": "leaves_024_normal.webp",
-      "label": "zöld levelek, domborzat",
-      "space": "data",
-      "missing": "#8080ff",
-      "source": "https://ambientcg.com/view?id=LeafSet024",
-      "license": "CC0"
-    },
-    "leaves_030": {
-      "file": "leaves_030.webp",
-      "label": "száraz levelek",
-      "space": "color",
-      "mean": [0.3481, 0.1468, 0.0749],
-      "missing": "#9d694c",
-      "source": "https://ambientcg.com/view?id=LeafSet030",
-      "license": "CC0"
-    },
-    "leaves_030_normal": {
-      "file": "leaves_030_normal.webp",
-      "label": "száraz levelek, domborzat",
-      "space": "data",
-      "missing": "#8080ff",
-      "source": "https://ambientcg.com/view?id=LeafSet030",
-      "license": "CC0"
-    },
     "foliage": {
       "file": "foliage.webp",
       "label": "levélatlasz (a leveles felvételekből és rajzolva)",

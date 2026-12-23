@@ -7,7 +7,6 @@ import {
   type Texture,
 } from '../three';
 
-const ROUGHNESS = 0.85;
 const PLACEHOLDER_ROUGHNESS = 0.95;
 
 /**
@@ -23,14 +22,6 @@ export function configurePaletteTexture<T extends Texture>(texture: T): T {
   texture.flipY = false;
   texture.needsUpdate = true;
   return texture;
-}
-
-/** The one material every palette-mapped model shares; the asset loader owns it. */
-export function createPaletteMaterial(palette: Texture): MeshStandardNodeMaterial {
-  const material = new MeshStandardNodeMaterial({ roughness: ROUGHNESS, metalness: 0 });
-  material.map = palette;
-  material.name = 'palette';
-  return material;
 }
 
 /** A flat colour for placeholders and missing textures. */

@@ -13,19 +13,22 @@ describe('parseViewerOptions', () => {
       target: 'props',
       backend: 'webgpu',
       camera: 'close',
+      blueGround: false,
     });
   });
 
   it('reads the target, the backend and the camera', () => {
-    expect(parseViewerOptions('?viewer=pebble&backend=webgl2&cam=game')).toEqual({
+    expect(parseViewerOptions('?viewer=pebble&backend=webgl2&cam=game&ground=blue')).toEqual({
       target: 'pebble',
       backend: 'webgl2',
       camera: 'game',
+      blueGround: true,
     });
     expect(parseViewerOptions('?viewer=props&backend=metal&cam=drone')).toEqual({
       target: 'props',
       backend: 'webgpu',
       camera: 'close',
+      blueGround: false,
     });
   });
 });

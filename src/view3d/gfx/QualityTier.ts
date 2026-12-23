@@ -20,6 +20,16 @@ export interface RenderQuality extends CinematicOptions {
   readonly maxPixelRatio: number;
 }
 
+/** The effects over the scene can change while the game runs; the rest is built in. */
+export function plainerEffects(tier: QualityTier): CinematicOptions {
+  return RENDER_QUALITY[tier === 'high' ? 'medium' : 'low'];
+}
+
+/** Whether these options draw the film look at all. */
+export function filmed({ occlusion, depthOfField, bloom }: CinematicOptions): boolean {
+  return occlusion > 0 || depthOfField || bloom;
+}
+
 /**
  * The tiers (M1-12, MR-01): the low one, for integrated graphics, has no shadow, no post
  * effects, thin grass and one pixel per CSS pixel without smoothing; the medium one, for an

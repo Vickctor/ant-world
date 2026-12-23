@@ -46,6 +46,7 @@ export function gameView(game: GameContainer, backend: RenderBackend, repeat = 1
     stores: () => game.port.query(CHAMBERS_QUERY),
     day: () => game.port.query(DAY_QUERY),
     quality: game.settings.applied,
+    onEase: (eased) => game.settings.setEased(eased),
     directives: game.directives,
     squads: game.squads.controller,
     guards: game.guards.controller,
