@@ -48,6 +48,11 @@ export function careFactor(projects: Levels): number {
   return 1 + atLevel(U.carefulNurses.careGain, levelOf(projects, 'carefulNurses'), 0);
 }
 
+/** Soldier rearing (M8-01b): the most of the larvae that may grow into soldiers. */
+export function mostSoldiers(projects: Levels): number {
+  return atLevel(U.soldierRearing.mostShare, levelOf(projects, 'soldierRearing'), 0);
+}
+
 /** Winter fat: the share of the food burnt in the cold that the fat body saves. */
 export function coldSaving(projects: Levels): number {
   return atLevel(U.winterFat.coldSaving, levelOf(projects, 'winterFat'), 0);

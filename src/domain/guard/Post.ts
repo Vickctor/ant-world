@@ -42,6 +42,8 @@ export class Post {
   readonly #radiusMm: number;
   told: number | null;
   gaveUp: number | null;
+  /** What its soldiers are worth above their number (M8-01b); `Guards.weigh` sets it. */
+  extra = 0;
 
   constructor(data: PostData, radiusMm: number) {
     this.slot = data.slot;
@@ -60,6 +62,11 @@ export class Post {
       radiusMm,
     };
     this.watch = new Squad({ ...data.watch, ...rest });
+  }
+
+  /** How many workers its guards count for: a soldier for two (M8-01b). */
+  get strength(): number {
+    return this.watch.size + this.extra;
   }
 
   /** An empty post at (x, z). */

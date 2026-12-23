@@ -1,6 +1,7 @@
 import type { Hashable, StateHasher } from '../core/StateHasher';
 import type { BroodCohortData, SavedBrood } from './broodData';
 import { BROOD_STAGES, checkZone, NO_SITE, STAGE_EGG, STAGE_LARVA, STAGE_PUPA } from './broodData';
+import { CohortArrays, type NewCohort } from './CohortArrays';
 
 export * from './broodData';
 
@@ -17,14 +18,8 @@ export * from './broodData';
  * the nurses keep up (`care`): the labour model says it, and it is not saved.
  */
 export class Brood implements Hashable {
-  readonly capacity: number;
-  readonly #stage: Uint8Array;
-  readonly #count: Float64Array;
-  readonly #progress: Float64Array;
-  readonly #laidAt: Float64Array;
-  readonly #zone: Uint8Array;
+  readonly #all: CohortArrays;
   readonly #site = new Int16Array(BROOD_STAGES.length).fill(NO_SITE);
-  #size = 0;
   #layCredit = 0;
   #version = 0;
   #layings = 0;
@@ -34,12 +29,7 @@ export class Brood implements Hashable {
 
   constructor(saved: SavedBrood | null = null, capacity = DEFAULT_COHORTS) {
     const cohorts = saved?.cohorts ?? [];
-    this.capacity = Math.max(capacity, cohorts.length);
-    this.#stage = new Uint8Array(this.capacity);
-    this.#count = new Float64Array(this.capacity);
-    this.#progress = new Float64Array(this.capacity);
-    this.#laidAt = new Float64Array(this.capacity);
-    this.#zone = new Uint8Array(this.capacity);
+    this.#all = new CohortArrays(Math.max(capacity, cohorts.length));
     if (saved) {
       for (let s = 0; s < BROOD_STAGES.length; s++) {
         const stage = BROOD_STAGES[s];
@@ -64,12 +54,19 @@ export class Brood implements Hashable {
     }
     if (!Number.isFinite(cohort.laidAt)) throw new RangeError(`Bad laying time ${cohort.laidAt}`);
     checkZone(cohort.zone);
-    this.#push(stage, cohort.count, cohort.progress, cohort.laidAt, cohort.zone);
+    if (cohort.soldier && stage === STAGE_EGG) throw new RangeError('No egg is a soldier yet');
+    this.#all.insertAt(this.size, stage, cohort);
+    this.#version++;
+  }
+
+  /** The most cohorts it has room for. */
+  get capacity(): number {
+    return this.#all.capacity;
   }
 
   /** Cohorts now, oldest first. */
   get size(): number {
-    return this.#size;
+    return this.#all.size;
   }
 
   /** Grows whenever a cohort is added, changes stage, grows or goes (the view rebuilds). */
@@ -96,31 +93,45 @@ export class Brood implements Hashable {
 
   /** STAGE_EGG, STAGE_LARVA or STAGE_PUPA of cohort `k`. */
   stageAt(k: number): number {
-    return this.#stage[k] ?? STAGE_EGG;
+    return this.#all.stage[k] ?? STAGE_EGG;
   }
 
   countAt(k: number): number {
-    return this.#count[k] ?? 0;
+    return this.#all.count[k] ?? 0;
   }
 
   progressAt(k: number): number {
-    return this.#progress[k] ?? 0;
+    return this.#all.progress[k] ?? 0;
   }
 
   laidAtOf(k: number): number {
-    return this.#laidAt[k] ?? 0;
+    return this.#all.laidAt[k] ?? 0;
   }
 
   /** The chamber cohort `k` lies in (Zone.id). */
   zoneAt(k: number): number {
-    return this.#zone[k] ?? 0;
+    return this.#all.zone[k] ?? 0;
+  }
+
+  /** Whether cohort `k` grows into soldiers (M8-01b). */
+  soldierAt(k: number): boolean {
+    return this.#all.soldier[k] === 1;
+  }
+
+  /** The larvae growing into soldiers: they eat more. */
+  get soldierLarvae(): number {
+    let n = 0;
+    for (let k = 0; k < this.#all.size; k++) {
+      if (this.#all.soldier[k] === 1 && this.#all.stage[k] === STAGE_LARVA) n += this.countAt(k);
+    }
+    return n;
   }
 
   /** Young ants at a stage (STAGE_*). */
   count(stage: number): number {
     let n = 0;
-    for (let k = 0; k < this.#size; k++) {
-      if (this.#stage[k] === stage) n += this.#count[k] ?? 0;
+    for (let k = 0; k < this.#all.size; k++) {
+      if (this.#all.stage[k] === stage) n += this.#all.count[k] ?? 0;
     }
     return n;
   }
@@ -128,8 +139,8 @@ export class Brood implements Hashable {
   /** Young ants at a stage (STAGE_*) in chamber `zone`. */
   countIn(stage: number, zone: number): number {
     let n = 0;
-    for (let k = 0; k < this.#size; k++) {
-      if (this.#stage[k] === stage && this.#zone[k] === zone) n += this.#count[k] ?? 0;
+    for (let k = 0; k < this.#all.size; k++) {
+      if (this.#all.stage[k] === stage && this.#all.zone[k] === zone) n += this.#all.count[k] ?? 0;
     }
     return n;
   }
@@ -159,12 +170,12 @@ export class Brood implements Hashable {
     checkZone(to);
     if (from === to) return 0;
     let moved = 0;
-    for (let k = 0; k < this.#size && moved < n; ) {
-      if (this.#stage[k] !== stage || this.#zone[k] !== from) {
+    for (let k = 0; k < this.#all.size && moved < n; ) {
+      if (this.#all.stage[k] !== stage || this.#all.zone[k] !== from) {
         k++;
         continue;
       }
-      const part = Math.min(this.#count[k] ?? 0, n - moved);
+      const part = Math.min(this.#all.count[k] ?? 0, n - moved);
       if (!this.#carry(k, part, to)) break;
       // What went lies elsewhere now, or left its place to the next cohort: look at `k` again.
       moved += part;
@@ -177,25 +188,27 @@ export class Brood implements Hashable {
    * or starts its own; false when there is no room for another cohort.
    */
   #carry(k: number, part: number, to: number): boolean {
-    const stage = this.#stage[k] ?? STAGE_EGG;
-    const laidAt = this.#laidAt[k] ?? 0;
-    const progress = this.#progress[k] ?? 0;
-    const whole = part === this.#count[k];
-    let into = this.#find(stage, laidAt, to);
+    const stage = this.#all.stage[k] ?? STAGE_EGG;
+    const laidAt = this.#all.laidAt[k] ?? 0;
+    const progress = this.#all.progress[k] ?? 0;
+    const soldier = this.soldierAt(k);
+    const whole = part === this.#all.count[k];
+    let into = this.#all.find(stage, laidAt, to, soldier);
     if (into < 0 && whole) {
       // The whole cohort goes: it moves, and keeps its place in the order.
-      this.#zone[k] = to;
+      this.#all.zone[k] = to;
       this.#version++;
       return true;
     }
     if (into < 0) {
-      if (this.#size >= this.capacity) return false;
+      if (this.#all.size >= this.capacity) return false;
       // In laying order after its equals: behind `k`, which keeps its place.
-      into = this.#insert(stage, 0, progress, laidAt, to);
+      into = this.#insert(stage, { count: 0, progress, laidAt, zone: to, soldier });
     }
-    const there = this.#count[into] ?? 0;
-    this.#progress[into] = ((this.#progress[into] ?? 0) * there + progress * part) / (there + part);
-    this.#count[into] = there + part;
+    const there = this.#all.count[into] ?? 0;
+    this.#all.progress[into] =
+      ((this.#all.progress[into] ?? 0) * there + progress * part) / (there + part);
+    this.#all.count[into] = there + part;
     this.take(k, part);
     return true;
   }
@@ -228,7 +241,7 @@ export class Brood implements Hashable {
   /** Every young ant, eggs to pupae. */
   get total(): number {
     let n = 0;
-    for (let k = 0; k < this.#size; k++) n += this.#count[k] ?? 0;
+    for (let k = 0; k < this.#all.size; k++) n += this.#all.count[k] ?? 0;
     return n;
   }
 
@@ -243,22 +256,22 @@ export class Brood implements Hashable {
     if (eggs === 0) return true;
     this.#layings++;
     const newest = this.#newestEggs(zone);
-    if (newest >= 0 && now - (this.#laidAt[newest] ?? 0) < batchMs) {
-      this.#count[newest] = (this.#count[newest] ?? 0) + eggs;
+    if (newest >= 0 && now - (this.#all.laidAt[newest] ?? 0) < batchMs) {
+      this.#all.count[newest] = (this.#all.count[newest] ?? 0) + eggs;
       this.#version++;
       return true;
     }
-    if (this.#size >= this.capacity) return false;
-    this.#insert(STAGE_EGG, eggs, 0, now, zone);
+    if (this.#all.size >= this.capacity) return false;
+    this.#insert(STAGE_EGG, fresh(eggs, now, zone));
     return true;
   }
 
   /** The egg cohort laid last in chamber `zone`, or −1. */
   #newestEggs(zone: number): number {
     let newest = -1;
-    for (let k = 0; k < this.#size; k++) {
-      if (this.#stage[k] !== STAGE_EGG || this.#zone[k] !== zone) continue;
-      if (newest < 0 || (this.#laidAt[k] ?? 0) >= (this.#laidAt[newest] ?? 0)) newest = k;
+    for (let k = 0; k < this.#all.size; k++) {
+      if (this.#all.stage[k] !== STAGE_EGG || this.#all.zone[k] !== zone) continue;
+      if (newest < 0 || (this.#all.laidAt[k] ?? 0) >= (this.#all.laidAt[newest] ?? 0)) newest = k;
     }
     return newest;
   }
@@ -273,52 +286,71 @@ export class Brood implements Hashable {
     }
     if (!Number.isInteger(count) || count < 1) throw new RangeError(`Bad brood count ${count}`);
     checkZone(zone);
-    if (this.#size >= this.capacity) return false;
-    this.#insert(stage, count, 0, now, zone);
+    if (this.#all.size >= this.capacity) return false;
+    this.#insert(stage, fresh(count, now, zone));
     return true;
   }
 
   /** Sets cohort `k`'s progress through its stage (0 … 1). */
   setProgress(k: number, progress: number): void {
-    this.#progress[k] = Math.max(0, Math.min(1, progress));
+    this.#all.progress[k] = Math.max(0, Math.min(1, progress));
+  }
+
+  /**
+   * `n` larvae of cohort `k` grow into soldiers from now on (M8-01b): a cohort of their own at
+   * `k`, before the others, or the whole cohort. Returns how many cohorts `k` became: 2, or 1
+   * when all or, for want of room, none of them changed.
+   */
+  raiseSoldiers(k: number, n: number): 1 | 2 {
+    const count = this.countAt(k);
+    if (!Number.isInteger(n) || n < 1 || n > count) throw new RangeError(`Bad soldier count ${n}`);
+    if (n < count && this.size >= this.capacity) return 1;
+    this.#version++;
+    if (n === count) {
+      this.#all.soldier[k] = 1;
+      return 1;
+    }
+    const cohort = {
+      ...{ count: n, progress: this.progressAt(k), laidAt: this.laidAtOf(k) },
+      ...{ zone: this.zoneAt(k), soldier: true },
+    };
+    this.#all.count[k] = count - n;
+    this.#all.insertAt(k, this.stageAt(k), cohort);
+    return 2;
   }
 
   /** Moves cohort `k` into the next stage, `progress` of the way through it. */
   promote(k: number, progress: number): void {
-    const stage = this.#stage[k] ?? STAGE_EGG;
+    const stage = this.#all.stage[k] ?? STAGE_EGG;
     if (stage >= STAGE_PUPA) throw new RangeError('A pupa ecloses; it has no next stage');
-    this.#stage[k] = stage + 1;
+    this.#all.stage[k] = stage + 1;
     this.setProgress(k, progress);
     this.#version++;
   }
 
   /** Takes `n` young ants out of cohort `k` (they hatched); the cohort goes when empty. */
   take(k: number, n: number): void {
-    const left = (this.#count[k] ?? 0) - n;
+    const left = (this.#all.count[k] ?? 0) - n;
     if (!Number.isInteger(n) || n < 0 || left < 0) throw new RangeError(`Bad take ${n}`);
     this.#version++;
     if (left > 0) {
-      this.#count[k] = left;
+      this.#all.count[k] = left;
       return;
     }
-    this.#stage.copyWithin(k, k + 1, this.#size);
-    this.#count.copyWithin(k, k + 1, this.#size);
-    this.#progress.copyWithin(k, k + 1, this.#size);
-    this.#laidAt.copyWithin(k, k + 1, this.#size);
-    this.#zone.copyWithin(k, k + 1, this.#size);
-    this.#size--;
+    this.#all.remove(k);
   }
 
   /** Plain data for the save. */
   data(): SavedBrood {
     const cohorts: BroodCohortData[] = [];
-    for (let k = 0; k < this.#size; k++) {
+    for (let k = 0; k < this.#all.size; k++) {
       cohorts.push({
-        stage: BROOD_STAGES[this.#stage[k] ?? 0] ?? 'egg',
-        count: this.#count[k] ?? 0,
-        progress: this.#progress[k] ?? 0,
-        laidAt: this.#laidAt[k] ?? 0,
-        zone: this.#zone[k] ?? 0,
+        stage: BROOD_STAGES[this.#all.stage[k] ?? 0] ?? 'egg',
+        count: this.#all.count[k] ?? 0,
+        progress: this.#all.progress[k] ?? 0,
+        laidAt: this.#all.laidAt[k] ?? 0,
+        zone: this.#all.zone[k] ?? 0,
+        soldier: this.soldierAt(k),
       });
     }
     return {
@@ -333,57 +365,31 @@ export class Brood implements Hashable {
   }
 
   hashInto(hasher: StateHasher): void {
-    hasher.uint32(this.#size).float64(this.#layCredit);
+    hasher.uint32(this.#all.size).float64(this.#layCredit);
     // Sites shifted by one, so NO_SITE hashes as 0.
     for (let s = 0; s < this.#site.length; s++) hasher.uint32((this.#site[s] ?? NO_SITE) + 1);
-    for (let k = 0; k < this.#size; k++) {
+    for (let k = 0; k < this.#all.size; k++) {
       hasher
-        .uint32(this.#stage[k] ?? 0)
-        .float64(this.#count[k] ?? 0)
-        .float64(this.#progress[k] ?? 0)
-        .float64(this.#laidAt[k] ?? 0)
-        .uint32(this.#zone[k] ?? 0);
+        .uint32(this.#all.stage[k] ?? 0)
+        .float64(this.#all.count[k] ?? 0)
+        .float64(this.#all.progress[k] ?? 0)
+        .float64(this.#all.laidAt[k] ?? 0)
+        .uint32(this.#all.zone[k] ?? 0);
+      // Without soldiers it hashes as before there were any (M8-01b).
+      if (this.soldierAt(k)) hasher.uint32(1);
     }
   }
 
-  /** The cohort of `stage` laid at `laidAt` in chamber `zone`, or −1. */
-  #find(stage: number, laidAt: number, zone: number): number {
-    for (let k = 0; k < this.#size; k++) {
-      if (this.#stage[k] === stage && this.#zone[k] === zone && this.#laidAt[k] === laidAt) {
-        return k;
-      }
-    }
-    return -1;
-  }
-
-  /** Puts a cohort in laying order (after those laid at the same time); returns its index. */
-  #insert(stage: number, count: number, progress: number, laidAt: number, zone: number): number {
-    let k = this.#size;
-    while (k > 0 && (this.#laidAt[k - 1] ?? 0) > laidAt) k--;
-    const end = this.#size;
-    this.#stage.copyWithin(k + 1, k, end);
-    this.#count.copyWithin(k + 1, k, end);
-    this.#progress.copyWithin(k + 1, k, end);
-    this.#laidAt.copyWithin(k + 1, k, end);
-    this.#zone.copyWithin(k + 1, k, end);
-    this.#size = end;
-    this.#write(k, stage, count, progress, laidAt, zone);
-    return k;
-  }
-
-  #push(stage: number, count: number, progress: number, laidAt: number, zone: number): void {
-    this.#write(this.#size, stage, count, progress, laidAt, zone);
-  }
-
-  #write(k: number, stage: number, count: number, progress: number, laidAt: number, zone: number) {
-    this.#stage[k] = stage;
-    this.#count[k] = count;
-    this.#progress[k] = progress;
-    this.#laidAt[k] = laidAt;
-    this.#zone[k] = zone;
-    this.#size++;
+  /** Adds a cohort in laying order; returns its index. */
+  #insert(stage: number, cohort: NewCohort): number {
     this.#version++;
+    return this.#all.insert(stage, cohort);
   }
+}
+
+/** Young just laid, or just put there: at the start of their stage. */
+function fresh(count: number, laidAt: number, zone: number): NewCohort {
+  return { count, progress: 0, laidAt, zone, soldier: false };
 }
 
 /**

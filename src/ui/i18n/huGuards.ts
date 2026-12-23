@@ -26,6 +26,8 @@ export const HU_GUARDS = {
     weak: '{guards} őr áll itt. A pókhoz {strong} kell.',
     strong: '{guards} őr áll itt, a pókot is elűzik.',
   },
+  /** The soldiers among them (M8-01b). */
+  soldiers: 'Ebből {soldiers} katona: mind kettőnek számít.',
   called: 'További {called} őr osztagban van.',
   news: {
     warned: '{name}: pók jár a közelben, és csak {count} őr van itt. Segítséget kérnek!',

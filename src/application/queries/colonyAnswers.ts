@@ -53,6 +53,7 @@ export function antDetail(
       favourite: ant.favourite,
       leaving: ant.leaving,
       biggerPercent: Math.round((ant.size - 1) * 100),
+      soldier: ant.soldier,
       gone: null,
     };
   }
@@ -69,6 +70,7 @@ export function antDetail(
     favourite: gone.favourite,
     leaving: false,
     biggerPercent: 0,
+    soldier: false,
     gone: { at: bioMs(gone.leftAt), cause: gone.cause },
   };
 }

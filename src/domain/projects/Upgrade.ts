@@ -38,6 +38,7 @@ export const UPGRADE_IDS = [
   'braveGuards',
   'legHold',
   'treasury',
+  'soldierRearing',
 ] as const;
 export type UpgradeId = (typeof UPGRADE_IDS)[number];
 

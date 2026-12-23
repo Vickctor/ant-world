@@ -112,6 +112,7 @@ function saveColony(colony: Colony): SavedColony {
       leaving: ant.leaving,
       favourite: ant.favourite,
       size: ant.size,
+      soldier: ant.soldier,
       condition: ant instanceof Queen ? ant.condition : null,
     })),
   };

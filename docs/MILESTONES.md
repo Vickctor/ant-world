@@ -14,11 +14,11 @@ Innen a sorrend hatás-első ([ADR-0083](adr/0083-hullamok-elobb-latvany-es-jate
 
 Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 
-> **Most ez következik:** a realisztikus látvány az egész játékban (MR-01 – MR-08), a tulajdonos döntése (2026-12-22, [ADR-0112](adr/0112-realisztikus-latvany-a-pwa-ban-mintajelenettel.md)). A lépései a [REALISM.md](REALISM.md)-ben vannak, gyűjtőágon készülnek, és egyszerre, a végén kerülnek a `main`-be; utána ez az ütemterv folytatódik az M8-01b-vel.
+> **Most ez következik:** az M8-01b után a korábbi sorrend folytatódik ([ADR-0112](adr/0112-realisztikus-latvany-a-pwa-ban-mintajelenettel.md)): az M7 hátralévő lépései az M7-04-től, utána az M5-03.
 
 ## Hol tartunk
 
-**105 lépés kész a 134-ből, 29 van hátra az MVP-ig** (7 új MR lépés; az M7-03c beleolvadt az MR-05-be). A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
+**106 lépés kész a 134-ből, 28 van hátra az MVP-ig** (7 új MR lépés; az M7-03c beleolvadt az MR-05-be). A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
 
 | Mérföldkő | Kész | Hátra | Állapot |
 | --- | --- | --- | --- |
@@ -32,7 +32,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 | [M5 Élő kert](#m5--élő-kert) | 14 | 1 | az M5-03 az M7-05 után ([ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md)) |
 | [M6 A nászrepülés](#m6--a-nászrepülés) | 0 | 2 | |
 | [M7 Nagyobb világ](#m7--nagyobb-világ) | 11 | 6 | az MR után, az M5-03 előtt |
-| [M8 Építkezés](#m8--építkezés) | 1 | 4 | az M8-01b az MR után az első lépés ([ADR-0110](adr/0110-katonak-es-petezesi-utem.md)) |
+| [M8 Építkezés](#m8--építkezés) | 2 | 3 | a petézési ütem és a katonák készen ([ADR-0110](adr/0110-katonak-es-petezesi-utem.md)) |
 | [M9 Hangya-mód](#m9--hangya-mód) | 0 | 1 | |
 | [M10 Mélység](#m10--mélység) | 0 | 9 | |
 | [M11 Lezárás → MVP](#m11--lezárás--mvp) | 0 | 6 | |
@@ -1021,10 +1021,15 @@ A kolónia látványosan formálja a kertet, és erősebb dolgozókat nevel.
     - három ütem a királynő lapján; 60 dolgozónál napi 4,8 / 8,0 / 11,3 pete;
     - egy nyári hétben egyik ütem sem okoz ínséget, a hatás főleg a fiókák számán látszik (petétől dolgozóig 2–3 valós nap);
     - 55-ös séma: a régi mentés a szokásos ütemmel, változatlan petézéssel folytatódik.
-- [ ] **M8-01b Katonák nevelése** · `m8-01b-soldiers` ([ADR-0110](adr/0110-katonak-es-petezesi-utem.md); az M8-01a után; korábban M8-01 Lárvaetetés és nagy dolgozók, MS-13)
+- [x] **M8-01b Katonák nevelése** · `m8-01b-soldiers` ([ADR-0110](adr/0110-katonak-es-petezesi-utem.md); az M8-01a után; korábban M8-01 Lárvaetetés és nagy dolgozók, MS-13)
   - Új „Katonanevelés” fejlesztés három szinttel, és nevelési irány a királynő lapján: csak dolgozók, néhány katona, sok katona. Hogy hány lesz, a fehérjétől és a dajkáktól függ; petétől kb. 3–3,5 valós nap.
   - A katona nagy dolgozó: két dolgozónak számít a harcban és az őrségben, többet eszik, elsőként megy osztagba és őrségbe, egyébként dolgozik, mint a többi. Látszik a modellen és a kártyáján.
   - Kipróbálás: elkészíted a fejlesztést, „sok katona” irányt adsz, gyorsítod az időt, és a kikelő katonák mennek elsőként az új osztagba.
+  - **Eredmény** ([ADR-0110](adr/0110-katonak-es-petezesi-utem.md)):
+    - a lárvák legfeljebb 20 / 35 / 50%-ából lehet katona a fejlesztés szintje szerint; a lap mutatja, hány nevelődik, mikor kel ki az első, és mi hiányzik;
+    - a katona 25%-kal hosszabb, 30%-kal többet visz, harcban és őrségben kettőnek számít; az esélyek és az őrhelyek erőt számolnak;
+    - egy nyári hét „sok katona” és bőséges petézés mellett sem okoz ínséget, de 16–24%-kal kevesebb hangyával zárul;
+    - 56-os séma: a régi mentés katonák nélkül, változatlanul folytatódik.
 - [ ] **M8-02 Fedett út** · `m8-02-covered-trail` (korábban MS-15)
   - Földből épített védett folyosó egy feromonút fölé: véd az esőtől és a póktól, nem mosódik el. Az anyag a kupackészlet; az építés a meglévő építkezési munkával (`BarnBuilding` mintájára) halad, távollétben is.
   - Kipróbálás: fedett utat kérsz a pitypanghoz, és a fejők esőben is járnak.

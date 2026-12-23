@@ -15,6 +15,7 @@ export class Population implements Hashable, NameRegistry {
   readonly #agents: Ant[] = [];
   /** How many there are of each caste: asked many times a step, changed only by add and remove. */
   readonly #byCaste: Record<Caste, number> = { worker: 0, queen: 0 };
+  #soldiers = 0;
   #nextId: number;
   #version = 0;
 
@@ -57,6 +58,7 @@ export class Population implements Hashable, NameRegistry {
     if (this.byId(ant.id)) throw new RangeError(`Ant ${ant.id} is already here`);
     this.#agents.push(ant);
     this.#byCaste[ant.caste]++;
+    if (ant.soldier) this.#soldiers++;
     this.#version++;
   }
 
@@ -69,6 +71,7 @@ export class Population implements Hashable, NameRegistry {
     if (at < 0) return null;
     const [ant] = this.#agents.splice(at, 1);
     if (ant) this.#byCaste[ant.caste]--;
+    if (ant?.soldier) this.#soldiers--;
     this.#version++;
     return ant ?? null;
   }
@@ -93,6 +96,11 @@ export class Population implements Hashable, NameRegistry {
 
   countBy(caste: Caste): number {
     return this.#byCaste[caste];
+  }
+
+  /** How many of its workers are soldiers (M8-01b). */
+  get soldiers(): number {
+    return this.#soldiers;
   }
 
   hasName(name: string): boolean {

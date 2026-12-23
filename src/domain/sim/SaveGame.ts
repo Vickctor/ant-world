@@ -45,7 +45,7 @@ import type { SystemTiming } from './SystemScheduler';
  * refused (ADR-0018). Raising it needs a migration and a golden save of the old version
  * (`tests/golden-saves`).
  */
-export const SAVE_SCHEMA_VERSION = 55;
+export const SAVE_SCHEMA_VERSION = 56;
 
 /**
  * The whole model as plain data: what `serialize` writes and `hydrate` reads. Typed arrays
@@ -229,7 +229,7 @@ export interface SavedColony {
   readonly projects: SavedProjects;
   /** The forest's rare materials in its treasury (mg; schema 53, M5-05a). */
   readonly treasury: MaterialAmounts;
-  /** The player's direction for its young (schema 55, M8-01a). */
+  /** The player's direction for its young (schema 55, M8-01a; soldiers schema 56, M8-01b). */
   readonly rearing: SavedRearing;
 }
 
@@ -260,6 +260,8 @@ export interface SavedAnt {
   readonly favourite: boolean;
   /** How much it carries, 1 for the usual size (schema 23, M2-08). */
   readonly size: number;
+  /** A big worker raised as a soldier (schema 56, M8-01b). */
+  readonly soldier: boolean;
   /** The queen's condition, 0 … 1 (schema 14); null for every other caste. */
   readonly condition: number | null;
 }

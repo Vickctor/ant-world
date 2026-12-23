@@ -478,9 +478,13 @@ export const hu = {
     followingHint: 'Ha elhúzod a nézetet, a kamera elengedi',
     caste: {
       worker: 'dolgozó',
+      soldier: 'katona',
       queen: 'királynő',
     },
     ageNew: 'frissen kelt',
+    /** A soldier (M8-01b): what it is, and that the species has no caste of them. */
+    soldier:
+      'Nagy dolgozó: harcban és őrségben két hangyának számít, és kb. {percent}%-kal többet visz. A fekete kertihangyának nincs külön katonája, nála a legnagyobb dolgozók a legerősebbek.',
     bigger: 'Bőven etetett lárvából kelt: kb. {percent}%-kal többet visz.',
     ageDays: '{days} napos',
     ageYears: '{years} éves',

@@ -13,6 +13,8 @@ const STAGES: readonly BroodStage[] = ['egg', 'larva', 'pupa'];
 const LARVA_START = 0.5;
 /** Larvae are redrawn when their growth moves on by this much. */
 const LARVA_STEP = 0.1;
+/** The young growing into soldiers are bigger (M8-01b), as the soldiers are. */
+const SOLDIER_SIZE = 1.25;
 /** The young are cut up less finely than the sample's: there may be hundreds of them. */
 const DETAIL = 0.55;
 const NO_COHORTS: BroodInfo['cohorts'] = [];
@@ -102,7 +104,8 @@ export class BroodView {
     for (const cohort of cohorts) {
       if (cohort.stage !== stage || this.#chamberOf(cohort.zone) !== zone) continue;
       const grown = Math.floor(cohort.progress / LARVA_STEP) * LARVA_STEP;
-      const size = stage === 'larva' ? LARVA_START + (1 - LARVA_START) * grown : 1;
+      const grownSize = stage === 'larva' ? LARVA_START + (1 - LARVA_START) * grown : 1;
+      const size = grownSize * (cohort.soldier ? SOLDIER_SIZE : 1);
       for (let n = 0; n < cohort.count; n++) sizes.push(size);
     }
     return sizes;
@@ -126,6 +129,7 @@ function keyOf(cohorts: BroodInfo['cohorts']): number {
     add(cohort.count);
     add(cohort.stage === 'larva' ? Math.floor(cohort.progress / LARVA_STEP) : 0);
     add(cohort.zone);
+    add(cohort.soldier ? 1 : 0);
   }
   return key;
 }

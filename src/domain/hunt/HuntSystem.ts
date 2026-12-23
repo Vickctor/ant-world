@@ -1,3 +1,4 @@
+import { SOLDIER_BALANCE } from '@content/balance/soldiers';
 import { isWatch } from '../guard/Post';
 import { STEP_FIGHT } from '../labor/AntAgents';
 import type { ColonyLabor } from '../labor/ColonyLabor';
@@ -47,6 +48,8 @@ export class HuntSystem implements SimSystem {
   readonly #awayStepMs: number;
   readonly #at = new Float32Array(3);
   readonly #ant = new Float32Array(3);
+  /** What the ants the last `#near` counted are worth: a soldier two (M8-01b). */
+  #nearStrength = 0;
 
   constructor(parts: {
     readonly struggle: Struggle;
@@ -124,7 +127,7 @@ export class HuntSystem implements SimSystem {
       }
     }
     prey.harried = true;
-    prey.ringed += near;
+    prey.ringed += this.#nearStrength;
     // Up on a plant it lets itself fall to the foot.
     if (herd.moves.region[prey.slot] !== herd.groundOf(prey)) this.#drop.fall(prey);
   }
@@ -138,12 +141,15 @@ export class HuntSystem implements SimSystem {
     z: number,
   ): number {
     let near = 0;
+    this.#nearStrength = 0;
     for (const id of squad.ants) {
       const i = agents.indexOf(id);
       if (i < 0 || !onGround(moves.region[i] ?? 0, region)) continue;
       moves.position(i, this.#ant, 0);
       const away = Math.hypot((this.#ant[0] ?? 0) - x, (this.#ant[2] ?? 0) - z);
-      if (away <= this.#balance.nearMm) near++;
+      if (away > this.#balance.nearMm) continue;
+      near++;
+      this.#nearStrength += agents.ants[i]?.soldier ? SOLDIER_BALANCE.fight : 1;
     }
     return near;
   }
@@ -179,9 +185,12 @@ export class HuntSystem implements SimSystem {
 
   /** One of the ants holding `prey` is lost, or goes home hurt where nobody dies. */
   #hurt(context: SystemContext, prey: Prey, { agents }: ColonyLabor): void {
-    let nth = this.#struggle.victim(prey, holders(prey, agents));
+    // A soldier is hurt more seldom (M8-01b).
+    let nth = this.#struggle.victim(prey, holdersWeight(prey, agents));
     for (let i = 0; i < agents.count; i++) {
-      if (!holds(prey, agents, i) || nth-- > 0) continue;
+      if (!holds(prey, agents, i)) continue;
+      nth -= hurtWeight(agents, i);
+      if (nth >= 0) continue;
       dropWork(agents, i);
       this.#ending.hurt(context, agents.ids[i] ?? 0);
       return;
@@ -195,17 +204,25 @@ function holds(prey: Prey, agents: Agents, i: number): boolean {
   return agents.step[i] === STEP_FIGHT && agents.item[i] === prey.id;
 }
 
-function holders(prey: Prey, agents: Agents): number {
-  let n = 0;
-  for (let i = 0; i < agents.count; i++) if (holds(prey, agents, i)) n++;
-  return n;
+function hurtWeight(agents: Agents, i: number): number {
+  const { soldier, worker } = SOLDIER_BALANCE.hurtWeight;
+  return agents.ants[i]?.soldier ? soldier : worker;
 }
 
-/** The ants holding `prey`, in ants of the usual size: the big ones count for more (M2-08). */
+/** The ants holding `prey`, each by how likely it is to be the one hurt. */
+function holdersWeight(prey: Prey, agents: Agents): number {
+  let weight = 0;
+  for (let i = 0; i < agents.count; i++) {
+    if (holds(prey, agents, i)) weight += hurtWeight(agents, i);
+  }
+  return weight;
+}
+
+/** The ants holding `prey`, in ants of the usual size: the big ones count for more (M2-08, M8-01b). */
 function gripOn(prey: Prey, { agents }: ColonyLabor): number {
   let grip = 0;
   for (let i = 0; i < agents.count; i++) {
-    if (holds(prey, agents, i)) grip += agents.ants[i]?.size ?? 1;
+    if (holds(prey, agents, i)) grip += agents.ants[i]?.strength ?? 1;
   }
   return grip;
 }

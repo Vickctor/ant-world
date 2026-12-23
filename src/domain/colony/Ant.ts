@@ -1,3 +1,4 @@
+import { SOLDIER_BALANCE } from '@content/balance/soldiers';
 import type { Hashable, StateHasher } from '../core/StateHasher';
 import type { BioMs, Brand } from '../core/units';
 import { AntLife, type SavedLife } from './AntLife';
@@ -27,6 +28,8 @@ export interface AntStory {
   readonly favourite?: boolean;
   /** How much it carries, 1 for the usual size (M2-08, schema 23): well-fed larvae grow bigger. */
   readonly size?: number;
+  /** Raised as a soldier: a big worker (M8-01b, schema 56). */
+  readonly soldier?: boolean;
 }
 
 /**
@@ -43,6 +46,8 @@ export class Ant implements Hashable {
   readonly life: AntLife;
   /** How much it carries, 1 for a worker of the usual size (M2-08). */
   readonly size: number;
+  /** A big worker raised as a soldier (M8-01b): it works as the others and fights for two. */
+  readonly soldier: boolean;
   #name: string;
   #familiar: boolean;
   #leaving: boolean;
@@ -59,9 +64,17 @@ export class Ant implements Hashable {
     const size = story.size ?? 1;
     if (!(size > 0 && size < 4)) throw new RangeError(`Bad ant size ${size}`);
     this.size = size;
+    this.soldier = story.soldier ?? false;
+    if (this.soldier && caste !== 'worker') throw new RangeError(`A ${caste} is no soldier`);
     this.#familiar = story.familiar ?? false;
     this.#leaving = story.leaving ?? false;
     this.#favourite = story.favourite ?? false;
+  }
+
+  /** How many workers of the usual size it is worth in a fight (M2-08, M8-01b). */
+  get strength(): number {
+    const { carryGain, fight } = SOLDIER_BALANCE;
+    return this.soldier ? (this.size / carryGain) * fight : this.size;
   }
 
   /** Given at birth; the player can change it (M1-03). */
@@ -122,5 +135,6 @@ export class Ant implements Hashable {
       .bool(this.#favourite)
       .float64(this.size)
       .add(this.life);
+    if (this.soldier) hasher.uint32(1);
   }
 }

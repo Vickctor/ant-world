@@ -3,9 +3,9 @@ import { V53_TO_V54 } from '@infrastructure/persistence/migrations/v53ToV54';
 import { describe, expect, it } from 'vitest';
 
 describe('V53_TO_V54', () => {
-  it('is the step from version 53 to 54, and the last of the chain', () => {
+  it('is the step from version 53 to 54', () => {
     expect([V53_TO_V54.from, V53_TO_V54.to]).toEqual([53, 54]);
-    expect(MIGRATIONS.at(-2)).toBe(V53_TO_V54);
+    expect(MIGRATIONS.at(-3)).toBe(V53_TO_V54);
   });
 
   it('adds no chitin to the treasury, keeping what it holds', () => {

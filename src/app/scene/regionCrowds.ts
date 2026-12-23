@@ -1,4 +1,4 @@
-import { ANT_CASTE_QUEEN } from '@application/SnapshotBuffer';
+import { ANT_CASTE_QUEEN, ANT_CASTE_SOLDIER } from '@application/SnapshotBuffer';
 import type { AssetLoader } from '@view3d/assets/AssetLoader';
 import type { CrowdLodOptions } from '@view3d/crowd/CrowdLod';
 import { RegionCrowd } from '@view3d/crowd/RegionCrowd';
@@ -21,6 +21,12 @@ export const PREY_LOD: CrowdLodOptions = {
 const ANT_LOD: CrowdLodOptions = { ...PREY_LOD, handoverPx: [150, 60, 20] };
 
 /**
+ * A soldier's length against a worker's (M8-01b, estimate): the largest workers of the black
+ * garden ant are about a quarter longer than the usual ones, and their heads no bigger for it.
+ */
+const SOLDIER_SCALE = 1.25;
+
+/**
  * Makes the colony's crowds: the ants of one region, drawn with the workers' model or the
  * queen's (M2-01); a caste sized 0 is left to the other crowd.
  */
@@ -32,9 +38,9 @@ export function crowdMaker(
 ): (region: number, queen: boolean) => RegionCrowd {
   const lod: CrowdLodOptions = { ...ANT_LOD, mostFinest: quality.hairyAnts };
   return (region, queen) => {
-    const casteScales = Array.from({ length: ANT_CASTE_QUEEN + 1 }, (_, caste) =>
-      (caste === ANT_CASTE_QUEEN) === queen ? 1 : 0,
-    );
+    const casteScales = [queen ? 0 : 1];
+    casteScales[ANT_CASTE_QUEEN] = queen ? 1 : 0;
+    casteScales[ANT_CASTE_SOLDIER] = queen ? 0 : SOLDIER_SCALE;
     return new RegionCrowd(loader, queen ? 'ant_queen' : 'ant_worker', colors, {
       region,
       capacity,

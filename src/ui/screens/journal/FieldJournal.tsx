@@ -48,7 +48,7 @@ export interface FieldJournalProps {
   readonly chronicle: ViewModelSource<ChronicleViewModel>;
   readonly onShowAnt: (antId: number) => void;
   /** The queen's page (M2-07d). */
-  readonly queen: ViewModelSource<QueenViewModel> & Pick<QueenPresenter, 'setPace'>;
+  readonly queen: ViewModelSource<QueenViewModel> & Pick<QueenPresenter, 'setPace' | 'setSoldiers'>;
   /** The statistics page (M2-07e). */
   readonly stats: ViewModelSource<StatsViewModel> & Pick<StatsPresenter, 'show'>;
   readonly summary: ViewModelSource<AwaySummaryViewModel>;
@@ -133,7 +133,13 @@ function JournalPage(props: {
         />
       )}
       {tab === 'chronicle' && <ChronicleTab chronicle={p.chronicle} onShowAnt={p.onShowAnt} />}
-      {tab === 'queen' && <QueenTab queen={p.queen} onPace={(pace) => p.queen.setPace(pace)} />}
+      {tab === 'queen' && (
+        <QueenTab
+          queen={p.queen}
+          onPace={(pace) => p.queen.setPace(pace)}
+          onSoldiers={(direction) => p.queen.setSoldiers(direction)}
+        />
+      )}
       {tab === 'stats' && <StatsTab stats={p.stats} />}
       {tab === 'away' && record && <AwayTab record={record} shares={shares} />}
     </div>

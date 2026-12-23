@@ -56,7 +56,7 @@ const nameOf = (slot: number) =>
 /** A post: what it guards, who is there, and whether they are enough for the spider. */
 function Post(props: { post: PostCard; strong: number; onClear: () => void }) {
   const { post, strong, onClear } = props;
-  const { slot, target, state, guards, arrived, called } = post;
+  const { slot, target, state, guards, soldiers, arrived, called } = post;
   const name = nameOf(slot);
   const doing = t(`guards.state.${state}`, {
     guards: formatInteger(guards),
@@ -72,6 +72,9 @@ function Post(props: { post: PostCard; strong: number; onClear: () => void }) {
     >
       <p className={styles.line}>{t(`guards.at.${target}`)}</p>
       <p className={styles.line}>{doing}</p>
+      {soldiers > 0 && (
+        <p className={styles.line}>{t('guards.soldiers', { soldiers: formatInteger(soldiers) })}</p>
+      )}
       {called > 0 && state !== 'away' && (
         <p className={styles.line}>{t('guards.called', { called: formatInteger(called) })}</p>
       )}

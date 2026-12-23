@@ -256,6 +256,14 @@ export const HU_UPGRADES = {
       more: 'A hangyák a nagyobb zsákmányt úgy győzik le, hogy többen megragadják a lábát és a csápját, és széthúzzák. Így nem tud elmenekülni. A játékban a csapat szintenként 20, majd 40%-kal gyorsabban győzi le a zsákmányt. A mértékek becslések.',
       source: 'Hölldobler, B. és Wilson, E. O. (1990): The Ants. Harvard University Press.',
     },
+    soldierRearing: {
+      name: 'Katonanevelés',
+      short:
+        'A dajkák a lárvák egy részét katonának nevelhetik. A katona nagy dolgozó: harcban és őrségben két hangyának számít.',
+      more: 'A fekete kertihangyának nincs külön katonája, de a dolgozói nem egyformák: a bővebben etetett lárvából nagyobb hangya kel. A játékban ezeket hívjuk katonának. Elsőként mennek osztagba és őrségbe, különben dolgoznak, mint a többi. A felnevelésük kétszer annyi fehérje és több idő, és később is többet esznek. A királynő lapján állítod be, mennyi legyen; a lárvák legfeljebb 20, 35, majd 50%-ából lehet katona. A mértékek becslések.',
+      source:
+        'Wheeler, D. E. (1986): Developmental and physiological determinants of caste in social Hymenoptera. American Naturalist 128.',
+    },
     treasury: {
       name: 'Kincskamra',
       short: 'Kijelölhetsz egy kincskamrát, ahová az osztagok az erdő ritka anyagait hordják.',

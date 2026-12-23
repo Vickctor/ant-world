@@ -7,7 +7,7 @@ import { fakePort } from '../../support/fakePort';
 const RULES = { most: 3, strong: 8, nearMm: 100, plants: [{ x: 100, z: 0 }], toldMs: 1_000 };
 
 const post = (over: Partial<PostInfo> = {}): PostInfo => ({
-  ...{ slot: 1, x: 80, z: 0, radiusMm: 25, guards: 8, arrived: 8, called: 0 },
+  ...{ slot: 1, x: 80, z: 0, radiusMm: 25, guards: 8, soldiers: 0, arrived: 8, called: 0 },
   ...{ fighting: false, rest: null, ...over },
 });
 

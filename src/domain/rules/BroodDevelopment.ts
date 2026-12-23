@@ -1,7 +1,9 @@
+import { SOLDIER_BALANCE } from '@content/balance/soldiers';
 import { UPGRADE_BALANCE } from '@content/balance/upgrades';
-import { STAGE_LARVA, STAGE_PUPA } from '../colony/Brood';
+import { type Brood, STAGE_LARVA, STAGE_PUPA } from '../colony/Brood';
 import type { Hatchery } from '../colony/Hatchery';
 import type { Resource } from '../colony/Stores';
+import { SOLDIER_LARVA_APPETITE, SOLDIER_SLOWNESS } from '../colony/soldierLarva';
 import { type BioMs, MS_PER_DAY, mg } from '../core/units';
 import type { SunChamber } from '../nest/SunChamber';
 import { atLevel } from '../projects/Upgrade';
@@ -9,6 +11,7 @@ import { broodGrowthFactor } from '../projects/upgradeEffects';
 import type { SpeciesProfile } from '../species/SpeciesProfile';
 import { chamberTemperature } from './chamberTemperature';
 import type { Rule, RuleContext } from './Rule';
+import type { SoldierRearing } from './SoldierRearing';
 
 /** The larvae eat these; eggs and pupae nothing. */
 const LARVA_FOOD: readonly Resource[] = ['protein', 'sugar'];
@@ -32,6 +35,9 @@ export interface DevelopmentReport {
  * slower as it grows. A pupa at the end of its stage hatches into a
  * worker with a name (`Hatchery`); without room it waits.
  *
+ * Halfway through its growth a larva is settled to be a worker or a soldier (M8-01b, ADR-0110,
+ * `SoldierRearing`): the soldiers go on as a cohort of their own, slower and eating more.
+ *
  * Linear in time within a run, with the food clamped at an empty store like `Metabolism`, so
  * many short steps give what one long one does; a cohort that finishes a stage mid-step goes
  * on into the next with the time left over.
@@ -43,6 +49,8 @@ export class BroodDevelopment implements Rule {
   readonly #sun: SunChamber | null;
   /** From this moisture on a chamber is waterlogged, and its young do not grow (MS-07). */
   readonly #soakedFrom: number;
+  /** Raising soldiers (M8-01b); null: every larva becomes a worker. */
+  readonly #soldiers: SoldierRearing | null;
   #zoneMoisture: Float64Array | null = null;
   /** The run's context, for the chambers' warmth. */
   #context: RuleContext | null = null;
@@ -52,10 +60,12 @@ export class BroodDevelopment implements Rule {
     hatchery: Hatchery,
     sun: SunChamber | null = null,
     soakedFrom = Number.POSITIVE_INFINITY,
+    soldiers: SoldierRearing | null = null,
   ) {
     this.#hatchery = hatchery;
     this.#sun = sun;
     this.#soakedFrom = soakedFrom;
+    this.#soldiers = soldiers;
   }
 
   apply(context: RuleContext, dtBio: BioMs): void {
@@ -74,7 +84,7 @@ export class BroodDevelopment implements Rule {
     const fed = this.#feed(context, days, warmth);
     this.report.fed = fed;
     for (let k = 0; k < brood.size; ) {
-      if (!this.#grow(context, k, days, this.#warmthOf(brood.zoneAt(k)) * this.#growth, fed)) k++;
+      k += this.#grow(context, k, days, this.#warmthOf(brood.zoneAt(k)) * this.#growth, fed);
     }
   }
 
@@ -104,13 +114,7 @@ export class BroodDevelopment implements Rule {
     for (let k = 0; k < brood.size; k++) {
       larvaDays +=
         brood.countAt(k) *
-        larvaGrowth(
-          species,
-          brood.stageAt(k),
-          brood.progressAt(k),
-          days,
-          this.#warmthOf(brood.zoneAt(k)) * this.#growth,
-        );
+        larvaMeals(species, brood, k, days, this.#warmthOf(brood.zoneAt(k)) * this.#growth);
     }
     let fed = 1;
     if (!(larvaDays > 0)) return fed;
@@ -140,59 +144,98 @@ export class BroodDevelopment implements Rule {
 
   /**
    * Cohort `k` grows for `days`, through as many stages as the time allows; a pupa at its end
-   * hatches. Returns true when the whole cohort hatched (cohort `k` is the next one then).
+   * hatches. Returns how many cohorts it leaves in its place: 0 when all of it hatched, 2 when
+   * some of its larvae grow into soldiers from now on.
    */
-  #grow(context: RuleContext, k: number, days: number, warmth: number, fed: number): boolean {
-    const { colony, species } = context;
-    const { brood } = colony;
-    let stage = brood.stageAt(k);
-    let progress = brood.progressAt(k);
+  #grow(context: RuleContext, k: number, days: number, warmth: number, fed: number): number {
+    const { species } = context;
+    const { brood } = context.colony;
+    if (brood.stageAt(k) === STAGE_PUPA && brood.progressAt(k) >= 1) return this.#hatch(context, k);
     // Days of growth still to spend in this run.
     let left = days;
     while (left > 0) {
-      const rate = (warmth * (stage === STAGE_LARVA ? fed : 1)) / species.stageDays(stage);
-      if (!(rate > 0)) break;
-      const toFinish = (1 - progress) / rate;
+      const rate = growthRate(species, brood, k, warmth, fed);
+      if (!(rate > 0)) return 1;
+      const progress = brood.progressAt(k);
+      const settles = this.#settles(context, k);
+      const toFinish = ((settles ? SOLDIER_BALANCE.decideAt : 1) - progress) / rate;
       if (toFinish > left) {
-        progress += rate * left;
-        left = 0;
-      } else if (stage < STAGE_PUPA) {
-        left -= toFinish;
-        stage++;
-        progress = 0;
-        brood.promote(k, 0);
-      } else {
-        progress = 1;
-        left = 0;
+        brood.setProgress(k, progress + rate * left);
+        return 1;
       }
+      left -= toFinish;
+      if (settles) return this.#settle(context, k, left, warmth, fed);
+      if (brood.stageAt(k) === STAGE_PUPA) {
+        brood.setProgress(k, 1);
+        return this.#hatch(context, k);
+      }
+      brood.promote(k, 0);
     }
-    brood.setProgress(k, progress);
-    if (stage !== STAGE_PUPA || progress < 1) return false;
+    return 1;
+  }
+
+  /** Whether cohort `k` are larvae still to be settled as workers or soldiers (M8-01b). */
+  #settles({ colony }: RuleContext, k: number): boolean {
+    const { brood } = colony;
+    if (brood.stageAt(k) !== STAGE_LARVA || brood.soldierAt(k)) return false;
+    if (brood.progressAt(k) >= SOLDIER_BALANCE.decideAt) return false;
+    return this.#soldiers?.wanted(colony) ?? false;
+  }
+
+  /** Cohort `k` is halfway: some of it become soldiers, and all grow on for the `left` days. */
+  #settle(context: RuleContext, k: number, left: number, warmth: number, fed: number): number {
+    const { colony } = context;
+    const { brood } = colony;
+    brood.setProgress(k, SOLDIER_BALANCE.decideAt);
+    const soldiers = this.#soldiers?.settle(colony, brood.countAt(k)) ?? 0;
+    const cohorts = soldiers > 0 ? brood.raiseSoldiers(k, soldiers) : 1;
+    const first = this.#grow(context, k, left, warmth, fed);
+    return cohorts === 1 ? first : first + this.#grow(context, k + first, left, warmth, fed);
+  }
+
+  /** The pupae of cohort `k` hatch, as many as there is room for; returns the cohorts left. */
+  #hatch({ colony, bioMs, events }: RuleContext, k: number): number {
+    const { brood } = colony;
     const count = brood.countAt(k);
-    const hatched = this.#hatchery.hatch(colony, count, context.bioMs, context.events);
+    const hatched = this.#hatchery.hatch(colony, count, bioMs, events, brood.soldierAt(k));
     brood.take(k, hatched);
-    return hatched === count;
+    return hatched === count ? 0 : 1;
   }
 }
 
-/**
- * How much one young ant of `stage`, `progress` through it, grows as a larva in `days` at
- * full food: days at the reference temperature.
- */
-function larvaGrowth(
+/** The share of its stage cohort `k` gets through in a day; a soldier's larva is slower (M8-01b). */
+function growthRate(
   species: SpeciesProfile,
-  stage: number,
-  progress: number,
+  brood: Brood,
+  k: number,
+  warmth: number,
+  fed: number,
+): number {
+  const stage = brood.stageAt(k);
+  if (stage !== STAGE_LARVA) return warmth / species.stageDays(stage);
+  const slow = brood.soldierAt(k) ? SOLDIER_SLOWNESS : 1;
+  return (warmth * fed) / (species.stageDays(stage) * slow);
+}
+
+/**
+ * What cohort `k` eats as larvae in `days` at full food, each of them: in a worker larva's days at
+ * the reference temperature. A soldier's larva eats more, and longer (M8-01b).
+ */
+function larvaMeals(
+  species: SpeciesProfile,
+  brood: Brood,
+  k: number,
   days: number,
   warmth: number,
 ): number {
+  const soldier = brood.soldierAt(k);
   let left = days;
-  let p = progress;
-  for (let s = stage; s < STAGE_PUPA && left > 0; s++) {
-    const stageDays = species.stageDays(s);
-    const toFinish = ((1 - p) * stageDays) / warmth;
+  let p = brood.progressAt(k);
+  for (let s = brood.stageAt(k); s < STAGE_PUPA && left > 0; s++) {
+    const slow = soldier && s === STAGE_LARVA ? SOLDIER_SLOWNESS : 1;
+    const toFinish = ((1 - p) * species.stageDays(s) * slow) / warmth;
     const spent = Math.min(left, toFinish);
-    if (s === STAGE_LARVA) return spent * warmth;
+    if (s === STAGE_LARVA) return spent * warmth * (soldier ? SOLDIER_LARVA_APPETITE : 1);
     left -= spent;
     p = 0;
   }

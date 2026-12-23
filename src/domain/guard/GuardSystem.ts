@@ -1,3 +1,4 @@
+import type { Population } from '../colony/Population';
 import type { Shelter } from '../labor/Shelter';
 import { SHARE_INDEX, SHARE_KINDS } from '../labor/WorkKind';
 import type { Prey } from '../prey/Prey';
@@ -5,7 +6,7 @@ import type { SimState } from '../sim/SimState';
 import type { SimSystem, SystemContext } from '../sim/SimSystem';
 import { ECONOMY_PERIOD_MS } from '../sim/timing';
 import type { SquadRecruits } from '../squad/SquadRecruits';
-import type { GuardRules, Guards } from './Guards';
+import type { Guards } from './Guards';
 import { ENTRANCE_POST, type Post } from './Post';
 
 export interface GuardParts {
@@ -44,8 +45,9 @@ export class GuardSystem implements SimSystem {
     guards.keep((ant) => colony.population.byId(ant) !== null);
     this.#entrancePost(guards, wanted);
     guards.comeBack((ant) => squads.player(ant) !== null);
-    this.#man(state, guards, wanted);
+    this.#man(state, guards, wanted, colony.population);
     this.#share(guards);
+    guards.weigh(colony.population);
     if (context.dtSim <= this.#parts.awayStepMs) this.#watchFor(context, guards);
   }
 
@@ -59,13 +61,28 @@ export class GuardSystem implements SimSystem {
   }
 
   /** Takes free ants on as guards, or lets some go, to the number `wanted`. */
-  #man(state: SimState, guards: Guards, wanted: number): void {
+  #man(state: SimState, guards: Guards, wanted: number, population: Population): void {
     const missing = wanted - guards.size;
+    if (missing === 0) this.#relieve(state, guards, population);
     if (missing > 0) this.#rehouse(guards, this.#parts.recruits.pickAny(state, missing));
     for (let over = -missing; over > 0; over--) {
-      const ant = lastOf(guards.largest()) ?? guards.lastCalled();
+      const post = guards.largest();
+      const ant = lastWorker(post, population) ?? lastOf(post) ?? guards.lastCalled();
       if (ant === null) return;
       guards.drop(ant);
+    }
+  }
+
+  /** A free soldier takes a worker's place at a post that is not fighting (M8-01b). */
+  #relieve(state: SimState, guards: Guards, population: Population): void {
+    const soldier = population.soldiers > 0 ? this.#parts.recruits.freeSoldier(state) : null;
+    if (soldier === null) return;
+    for (const post of guards.posts) {
+      const worker = post.watch.order.prey === null ? lastWorker(post, population) : null;
+      if (worker === null) continue;
+      guards.drop(worker);
+      guards.post(soldier, post);
+      return;
     }
   }
 
@@ -95,14 +112,14 @@ export class GuardSystem implements SimSystem {
       if (prey.kind !== 'spider') continue;
       herd?.spot(prey, this.#at);
       const [x = 0, z = 0] = this.#at;
-      for (const post of guards.posts) this.#meet(context, guards.rules, post, prey, x, z);
+      for (const post of guards.posts) this.#meet(context, guards, post, prey, x, z);
     }
   }
 
   /** The spider is at (x, z): `post` goes for it, lets it go, or sends word of it. */
   #meet(
     { state, events }: SystemContext,
-    { alertMm, leashMm, strong }: GuardRules,
+    { rules: { alertMm, leashMm }, strongAt }: Guards,
     post: Post,
     prey: Prey,
     x: number,
@@ -116,7 +133,7 @@ export class GuardSystem implements SimSystem {
       return;
     }
     if (!out || away > alertMm || guards === 0 || prey.bolting) return;
-    if (guards >= strong && post.gaveUp !== prey.id) post.engage(prey.id, x, z);
+    if (post.strength >= strongAt && post.gaveUp !== prey.id) post.engage(prey.id, x, z);
     else if (tells(post, prey)) events.emit({ type: 'GuardsWarned', slot: post.slot, guards });
   }
 }
@@ -126,6 +143,14 @@ function tells(post: Post, prey: Prey): boolean {
   if (post.told === prey.id || post.gaveUp === prey.id) return false;
   post.told = prey.id;
   return true;
+}
+
+/** The last guard of `post` who is no soldier: the soldiers stay (M8-01b). */
+function lastWorker(post: Post | null, population: Population): number | null {
+  if (population.soldiers === 0) return lastOf(post);
+  let last: number | null = null;
+  for (const id of post?.watch.ants ?? []) if (!population.byId(id)?.soldier) last = id;
+  return last;
 }
 
 function lastOf(post: Post | null): number | null {

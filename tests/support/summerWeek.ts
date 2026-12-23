@@ -1,11 +1,15 @@
 import { GameContainer } from '@app/GameContainer';
 import type { LocalSimulationPort } from '@application/LocalSimulationPort';
 import { HUNT_BALANCE } from '@content/balance/hunt';
-import type { LayingPace } from '@domain/colony/Rearing';
+import type { LayingPace, RearingDirection } from '@domain/colony/Rearing';
 import type { DifficultyId } from '@domain/difficulty/DifficultyPolicy';
 import type { UpgradeId } from '@domain/projects/Upgrade';
 import type { Calendar } from '@domain/time/Calendar';
 import { FakeClock, ManualFrames } from './fakePlatform';
+import { withLevel } from './soldierSaves';
+
+type GameOptions = ConstructorParameters<typeof GameContainer>[0];
+type GamePlatform = ConstructorParameters<typeof GameContainer>[1];
 
 const MS_PER_MINUTE = 60_000;
 const MINUTES_PER_DAY = 24 * 60;
@@ -53,6 +57,8 @@ export interface SummerWeek {
   readonly levels: Readonly<Record<string, number>>;
   /** Insects killed by the player's squads (MS-09). */
   readonly kills: number;
+  /** Soldiers at the week's end (M8-01b). */
+  readonly soldiers: number;
   readonly game: GameContainer;
 }
 
@@ -61,7 +67,8 @@ export interface SummerWeek {
  * hour and leaves the colony with its default split; the rest of the day is caught up as an
  * absence, looked at every four hours. `build` asks for these upgrades every morning; a
  * `hunter` hunts all through the visits, whenever enough ants are free (MS-09). `pace`: the
- * laying asked of the queen all week (M8-01a).
+ * laying asked of the queen all week (M8-01a); `soldiers`: the larvae asked to grow into
+ * soldiers, with the upgrade at its last level from the start (M8-01b).
  */
 export function summerWeek(
   difficulty: DifficultyId,
@@ -69,17 +76,19 @@ export function summerWeek(
   build: readonly UpgradeId[] = [],
   hunter = false,
   pace: LayingPace = 'usual',
+  soldiers: RearingDirection = 'workers',
 ): SummerWeek {
   const clock = new FakeClock();
   clock.wall = Date.UTC(2027, 5, 21, 5, 0);
   const frames = new ManualFrames(clock);
-  const game = new GameContainer(
-    { seed, phase: 'established', debug: true, difficulty },
-    { wallClock: clock, frames, calendar: new MidsummerCalendar() },
-  );
+  const options = { seed, phase: 'established', debug: true, difficulty } as const;
+  const platform = { wallClock: clock, frames, calendar: new MidsummerCalendar() };
+  const game =
+    soldiers === 'workers' ? new GameContainer(options, platform) : taught(options, platform);
   game.start();
   frames.frame(0);
   if (pace !== 'usual') game.port.send({ type: 'SetLayingPace', pace });
+  if (soldiers !== 'workers') game.port.send({ type: 'SetSoldierRearing', direction: soldiers });
   const tally = { looks: 0, emptySugar: 0, emptyProtein: 0, emptyWater: 0 };
   const look = () => {
     const needs = game.port.query({ type: 'Needs' });
@@ -116,7 +125,19 @@ export function summerWeek(
   for (const item of game.port.query({ type: 'Upgrades' })?.items ?? []) {
     levels[item.id] = item.level;
   }
-  return { days, ...tally, levels, kills, game };
+  const grown = game.port.query({ type: 'Brood' })?.soldiers.grown ?? 0;
+  return { days, ...tally, levels, kills, soldiers: grown, game };
+}
+
+/** A new game whose colony has made the whole soldiers' upgrade (M8-01b), as a loaded save. */
+function taught(options: GameOptions, platform: GamePlatform): GameContainer {
+  const first = new GameContainer(options, platform);
+  const save = withLevel((first.port as LocalSimulationPort).save(), 3);
+  first.dispose();
+  return new GameContainer(
+    { ...options, resume: { game: save, copy: 0, problems: [], loadMs: 0 } },
+    platform,
+  );
 }
 
 /** Sends a squad of a sure size after an insect, if none is out and enough ants are free. */

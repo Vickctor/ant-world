@@ -3,6 +3,7 @@ import { GameContainer } from '@app/GameContainer';
 import { STARTING_BROOD } from '@content/balance/colony';
 import { DIRECTIVES_BALANCE } from '@content/balance/directives';
 import { SIGHT_BALANCE } from '@content/balance/sight';
+import { SOLDIER_BALANCE } from '@content/balance/soldiers';
 import { FOREST } from '@content/blueprints/forest';
 import { type ShareTable, WorkShares } from '@domain/labor/WorkShares';
 import { UPGRADE_IDS } from '@domain/projects/Upgrade';
@@ -101,7 +102,9 @@ interface Expected {
       readonly chitin?: number;
     };
     /** From schema 55 (M8-01a): the pace of laying; an older queen lays at the usual one. */
-    readonly rearing?: { readonly pace: string };
+    /** The soldiers from schema 56 (M8-01b). */
+    readonly rearing?: { readonly pace: string; readonly soldiers?: string };
+    readonly soldierIds?: readonly number[];
   };
   /** From schema 4 (M1-05); older saves have none and get an empty garden. */
   readonly food?: {
@@ -238,10 +241,12 @@ function withPlaces(
   queen: { readonly chamber: number },
 ): ExpectedBrood | null {
   if (!brood) return null;
-  if (brood.sites) return brood;
+  // Before schema 56 (M8-01b) none of the young were soldiers.
+  const cohorts = brood.cohorts.map((cohort) => ({ soldier: false, ...cohort }));
+  if (brood.sites) return { ...brood, cohorts };
   return {
     ...brood,
-    cohorts: brood.cohorts.map((cohort) => ({ ...cohort, zone: queen.chamber })),
+    cohorts: cohorts.map((cohort) => ({ ...cohort, zone: queen.chamber })),
     sites: { egg: -1, larva: -1, pupa: -1 },
   };
 }
@@ -490,7 +495,14 @@ describe('golden saves', () => {
         // Before schema 54 (M5-05b) there was no chitin.
         { resin: 0, needles: 0, violetSeed: 0, chitin: 0, ...expected.colony.treasury },
       );
-      expect(colony?.rearing).toEqual(expected.colony.rearing ?? { pace: 'usual' });
+      // Before schema 56 (M8-01b) no soldiers were raised.
+      expect(colony?.rearing).toEqual({
+        ...{ pace: 'usual', soldiers: 'workers', soldierCredit: 0 },
+        ...expected.colony.rearing,
+      });
+      expect(colony?.ants.filter((ant) => ant.soldier).map((ant) => ant.id)).toEqual(
+        expected.colony.soldierIds ?? [],
+      );
       expect(colony?.brood).toEqual(withPlaces(expected.colony.brood, expected.colony.queen));
       const queen = colony?.ants.find((ant) => ant.caste === 'queen');
       expect(queen?.condition).toBe(expected.colony.queen.condition ?? 1);
@@ -525,7 +537,9 @@ describe('golden saves', () => {
       });
       expect(colony?.projects.richness).toBe(projects?.richness ?? 0);
       for (const ant of colony?.ants ?? []) {
-        expect(ant.size).toBe(ant.id === projects?.bigWorker ? projects.size : 1);
+        const soldier = expected.colony.soldierIds?.includes(ant.id) ?? false;
+        const size = soldier ? SOLDIER_BALANCE.carryGain : 1;
+        expect(ant.size).toBe(ant.id === projects?.bigWorker ? projects.size : size);
       }
       const workers = colony?.ants.filter((ant) => ant.caste === 'worker').length ?? 0;
       expect(colony?.record).toEqual(

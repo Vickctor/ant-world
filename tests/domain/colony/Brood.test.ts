@@ -90,8 +90,8 @@ describe('Brood', () => {
     const data = brood.data();
     expect(data).toEqual({
       cohorts: [
-        { stage: 'larva', count: 3, progress: 0.3, laidAt: 5, zone: 0 },
-        { stage: 'egg', count: 2, progress: 0, laidAt: 2 * DAY, zone: 0 },
+        { stage: 'larva', count: 3, progress: 0.3, laidAt: 5, zone: 0, soldier: false },
+        { stage: 'egg', count: 2, progress: 0, laidAt: 2 * DAY, zone: 0, soldier: false },
       ],
       layCredit: 0.4,
       sites: { egg: NO_SITE, larva: NO_SITE, pupa: 2 },
@@ -101,7 +101,14 @@ describe('Brood', () => {
   });
 
   it('refuses bad data', () => {
-    const egg = { stage: 'egg' as const, count: 1, progress: 0, laidAt: 0, zone: 0 };
+    const egg = {
+      stage: 'egg' as const,
+      count: 1,
+      progress: 0,
+      laidAt: 0,
+      zone: 0,
+      soldier: false,
+    };
     const sites = { egg: NO_SITE, larva: NO_SITE, pupa: NO_SITE };
     expect(() => new Brood({ cohorts: [{ ...egg, count: 0.5 }], layCredit: 0, sites })).toThrow();
     expect(() => new Brood({ cohorts: [{ ...egg, progress: 2 }], layCredit: 0, sites })).toThrow();

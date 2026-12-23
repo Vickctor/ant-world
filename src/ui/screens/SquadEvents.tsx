@@ -139,6 +139,11 @@ function Squad(props: { squad: SquadCard; onSelect: () => void; onDisband: () =>
           target: t(`squads.food.${squad.target}`),
         })}
       </p>
+      {squad.soldiers > 0 && (
+        <p className={styles.line} data-testid={`squad-soldiers-${squad.slot}`}>
+          {t('squads.soldiers', { soldiers: formatInteger(squad.soldiers) })}
+        </p>
+      )}
       {squad.odds !== null && <p className={styles.line}>{oddsText(squad.odds)}</p>}
       {squad.waitsFor !== null && (
         <p className={styles.line} data-testid={`squad-store-full-${squad.slot}`}>

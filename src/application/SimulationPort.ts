@@ -120,6 +120,8 @@ export interface AntDetail extends AntInfo {
   readonly leaving: boolean;
   /** How much more than a usual worker it carries, in per cent (M2-08); 0 for a memory. */
   readonly biggerPercent: number;
+  /** A big worker raised as a soldier (M8-01b); a memory does not say. */
+  readonly soldier: boolean;
   readonly gone: { readonly at: BioMs; readonly cause: DepartureCause } | null;
 }
 

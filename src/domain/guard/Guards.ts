@@ -1,3 +1,5 @@
+import { SOLDIER_BALANCE } from '@content/balance/soldiers';
+import type { Population } from '../colony/Population';
 import type { Hashable, StateHasher } from '../core/StateHasher';
 import type { Squad } from '../squad/Squad';
 import { ENTRANCE_POST, isWatch, Post, type PostData } from './Post';
@@ -108,7 +110,7 @@ export class Guards implements Hashable {
   /** Whether (x, z) is so near a strong post that the spider leaves the ants there alone. */
   covers(x: number, z: number): boolean {
     for (const post of this.#posts) {
-      if (post.watch.size < this.strongAt) continue;
+      if (post.strength < this.strongAt) continue;
       if (Math.hypot(post.x - x, post.z - z) <= this.rules.alertMm) return true;
     }
     return false;
@@ -116,8 +118,18 @@ export class Guards implements Hashable {
 
   /** Whether any post is strong enough for the spider. */
   get strong(): boolean {
-    for (const { watch } of this.#posts) if (watch.size >= this.strongAt) return true;
+    for (const post of this.#posts) if (post.strength >= this.strongAt) return true;
     return false;
+  }
+
+  /** Counts the soldiers standing at the posts (M8-01b): each is worth more than one guard. */
+  weigh(population: Population): void {
+    for (const post of this.#posts) post.extra = 0;
+    if (population.soldiers === 0) return;
+    for (const ant of population.agents) {
+      const post = ant.soldier ? this.#byAnt.get(ant.id) : undefined;
+      if (post) post.extra += SOLDIER_BALANCE.fight - 1;
+    }
   }
 
   /** A new post at (x, z). */

@@ -6,7 +6,7 @@ import type { Carried } from '@domain/squad/Squad';
 import type { SquadEndReason } from '@domain/squad/Squads';
 import type { FoodKind } from '@domain/world/FoodItem';
 import type { SquadController } from '../controllers/SquadController';
-import type { HuntNews, OddsOf } from '../huntInfo';
+import { fightStrength, type HuntNews, type OddsOf } from '../huntInfo';
 import type { SimulationPort } from '../SimulationPort';
 import type { SquadInfo, SquadRest } from '../squadsInfo';
 import { Presenter } from './Presenter';
@@ -36,6 +36,8 @@ export interface SquadCard {
   readonly slot: number;
   readonly target: SquadTarget;
   readonly ants: number;
+  /** How many of them are soldiers (M8-01b). */
+  readonly soldiers: number;
   readonly arrived: number;
   readonly loads: number;
   /**
@@ -82,6 +84,8 @@ export interface SquadsViewModel {
   readonly free: number;
   /** How many of those are guards at their posts: they are the first to go (MS-10). */
   readonly guards: number;
+  /** How many of the ants going are soldiers (M8-01b): they go first. */
+  readonly soldiers: number;
   readonly count: number;
   /** The ants hurt in a hunt, resting in the nest. */
   readonly resting: number;
@@ -102,6 +106,7 @@ const NOTHING: SquadsViewModel = {
   odds: null,
   free: 0,
   guards: 0,
+  soldiers: 0,
   count: 0,
   resting: 0,
   hunt: null,
@@ -176,9 +181,10 @@ export class SquadPresenter extends Presenter<SquadsViewModel> {
       full: info.squads.length >= this.#rules.most,
       armed,
       planned: draft && (draft.prey ?? draft.food ?? 'place'),
-      odds: draft?.prey ? oddsOf(draft.prey, going) : null,
+      odds: draft?.prey ? oddsOf(draft.prey, fightStrength(going, info.freeSoldiers)) : null,
       free: info.free,
       guards: info.guards,
+      soldiers: Math.min(going, info.freeSoldiers),
       count: going,
       resting: info.resting,
       hunt: this.#hunt?.news ?? null,
@@ -220,16 +226,17 @@ function cardOf(
   fulls: StoreFulls,
   full: FullStores,
 ): SquadCard {
-  const { slot, food, prey, members, arrived, loads } = squad;
+  const { slot, food, prey, members, soldiers, arrived, loads } = squad;
   const ants = members.length;
   const target = prey ?? food ?? 'place';
-  const odds = prey ? oddsOf(prey, ants) : null;
+  const odds = prey ? oddsOf(prey, fightStrength(ants, soldiers)) : null;
   const waitsFor = waitingFor(squad, full);
   const doing = waitsFor ? 'storeFull' : doingOf(squad);
   const strength = squad.vigour === null ? null : Math.ceil(squad.vigour * 100);
   const hunt = { stage: stageOf(squad, doing), strength, lost: squad.lost };
   const haul = haulOf(squad.carried, fulls);
-  return { slot, target, ants, arrived, loads, ...haul, doing, waitsFor, odds, ...hunt, selected };
+  const who = { ants, soldiers, arrived };
+  return { slot, target, ...who, loads, ...haul, doing, waitsFor, odds, ...hunt, selected };
 }
 
 /** The store with no room for the food a squad is out for: its ants wait (M3-02c). */

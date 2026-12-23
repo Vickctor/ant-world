@@ -57,7 +57,7 @@ export class Colony implements Hashable {
   readonly projects: ColonyProjects;
   /** The forest's rare materials in its treasury (M5-05a). */
   readonly treasury: Treasury;
-  /** The player's direction for its young: the pace of laying (M8-01a). */
+  /** The player's direction for its young: the pace of laying (M8-01a), and soldiers (M8-01b). */
   readonly rearing: Rearing;
   #sizeVersion = -1;
   #workerSize = 1;
@@ -195,7 +195,7 @@ export class Colony implements Hashable {
       .add(this.projects);
     // A colony without rare materials hashes as before them (M5-05a).
     if (this.treasury.totalMg > 0) hasher.add(this.treasury);
-    // At the usual pace it hashes as before there was a choice (M8-01a).
-    if (this.rearing.pace !== 'usual') hasher.add(this.rearing);
+    // With nothing asked it hashes as before there was a choice (M8-01).
+    if (!this.rearing.asBefore) hasher.add(this.rearing);
   }
 }
