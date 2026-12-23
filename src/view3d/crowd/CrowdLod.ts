@@ -16,6 +16,8 @@ export interface CrowdLodOptions {
   readonly hysteresis: number;
   /** At most this many ants get the finest model (MR-03); all when left out. */
   readonly mostFinest?: number;
+  /** The one ant the camera is with: always drawn, and finest, though its middle is behind it. */
+  readonly always?: boolean;
   /** An ant's length at scale 1 (mm). */
   readonly bodyMm: number;
   /** Kept in view this far (mm) beyond the screen's edges: an ant sticks out of its centre. */
@@ -70,6 +72,7 @@ export class CrowdLod implements CrowdSorter {
   }
 
   levelOf(slot: number, x: number, y: number, z: number): number {
+    if (this.#options.always) return 0;
     const e = this.#m;
     const w = (e[3] ?? 0) * x + (e[7] ?? 0) * y + (e[11] ?? 0) * z + (e[15] ?? 0);
     if (!this.#inView(x, y, z, w)) {
@@ -88,7 +91,7 @@ export class CrowdLod implements CrowdSorter {
   /** Is (x, y, z), at clip `w`, in front of the camera and within the margin of its view? */
   #inView(x: number, y: number, z: number, w: number): boolean {
     const { marginMm } = this.#options;
-    if (w <= marginMm) return false;
+    if (w <= 0) return false;
     const e = this.#m;
     const cx = (e[0] ?? 0) * x + (e[4] ?? 0) * y + (e[8] ?? 0) * z + (e[12] ?? 0);
     const cy = (e[1] ?? 0) * x + (e[5] ?? 0) * y + (e[9] ?? 0) * z + (e[13] ?? 0);

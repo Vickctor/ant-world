@@ -4,6 +4,7 @@ import { FoeSigns } from '@ui/screens/FoeSigns';
 import type { ReactNode } from 'react';
 import { DebugPanel } from './debug/DebugPanel';
 import type { GameContainer } from './GameContainer';
+import type { AntEye } from './scene/AntEye';
 import type { FrameCost } from './scene/GamePicture';
 
 export interface GameScreenProps {
@@ -12,6 +13,8 @@ export interface GameScreenProps {
   readonly scene: ReactNode;
   /** What the 3D view's last frames cost, for the debug panel. */
   readonly frameCost?: () => FrameCost;
+  /** The ant's-eye camera (M9-01). */
+  readonly antEye?: () => AntEye | null;
   readonly names: NameOffers;
   /** Starts a new colony over this one (M2-03). */
   readonly onNewGame: (choice: NewGameChoice) => void;
@@ -75,6 +78,7 @@ export function GameScreen(props: GameScreenProps) {
           away={game.debug.away}
           onNewColony={props.onDebugColony}
           frameCost={props.frameCost}
+          antEye={props.antEye}
         />
       )}
     </>

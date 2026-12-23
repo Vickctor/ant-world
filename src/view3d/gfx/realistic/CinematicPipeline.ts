@@ -41,6 +41,14 @@ const SHARP_MM = 6;
 const SHARP_PER_DISTANCE = 0.62;
 
 /**
+ * At an ant's eye (M9-01): sharp from a step ahead on, her own antennae and the ground under her
+ * soft, and the far things a little soft too, by at most this share.
+ */
+const EYE = { focusMm: 7, rangeMm: 8, farFullMm: 900, farSoft: 0.32, occlusionMm: 0.8 } as const;
+/** No limit to how far out of focus the far things are. */
+const FREE = 1e9;
+
+/**
  * The film look (ADR-0112): contact shadows, a macro lens's shallow focus, a little glare and
  * a darker frame. The scene is drawn once; the effects read its depth. What the view does not
  * need is left out, not just turned to zero: no blur unless asked, no contact shadows from afar.
@@ -49,6 +57,9 @@ export class CinematicPipeline implements PostPipeline {
   readonly #focus = uniform(100);
   readonly #range = uniform(60);
   readonly #blur = uniform(0);
+  /** How fast things behind the focus get soft, against those before it, and at most (mm). */
+  readonly #farPace = uniform(1);
+  readonly #farMost = uniform(FREE);
   readonly #occlusion = uniform(1);
   readonly #radius: { value: number } | null;
   readonly #scenePass: ReturnType<typeof pass>;
@@ -95,7 +106,7 @@ export class CinematicPipeline implements PostPipeline {
       ? finish(
           dof(
             shaded,
-            scenePass.getViewZNode(),
+            this.#lensZ(scenePass.getViewZNode() as unknown as Node<'float'>),
             this.#focus,
             this.#range,
             this.#blur,
@@ -105,11 +116,29 @@ export class CinematicPipeline implements PostPipeline {
     this.#current = this.#near;
   }
 
+  /** The depth as the lens takes it: behind the focus drawn together (`EYE`). */
+  #lensZ(viewZ: Node<'float'>): Node<'float'> {
+    const beyond = viewZ.negate().sub(this.#focus);
+    const drawn = beyond.max(0).mul(this.#farPace).min(this.#farMost);
+    return this.#focus.add(beyond.min(0)).add(drawn).negate() as Node<'float'>;
+  }
+
+  /** The camera is at an ant's eye; `blur` is the lens's. */
+  lookFromEye(blur: number): void {
+    this.look(EYE.focusMm, blur);
+    this.#range.value = EYE.rangeMm;
+    this.#farMost.value = EYE.rangeMm * EYE.farSoft;
+    this.#farPace.value = this.#farMost.value / EYE.farFullMm;
+    if (this.#radius) this.#radius.value = EYE.occlusionMm;
+  }
+
   /** The camera looks at something `distanceMm` away; `blur` is the lens's, 0: all sharp. */
   look(distanceMm: number, blur: number): void {
     this.#focus.value = distanceMm;
     this.#range.value = SHARP_MM + distanceMm * SHARP_PER_DISTANCE;
     this.#blur.value = blur;
+    this.#farPace.value = 1;
+    this.#farMost.value = FREE;
     const [from, to] = OCCLUSION_FADE_MM;
     const seen = Math.min(1, Math.max(0, (to - distanceMm) / (to - from)));
     this.#occlusion.value = seen;

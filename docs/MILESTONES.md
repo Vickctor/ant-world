@@ -18,7 +18,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 
 ## Hol tartunk
 
-**108 lépés kész a 144-ből, 36 van hátra az MVP-ig** (az M9 egy helyett hat lépés, [ADR-0124](adr/0124-hangya-mod-elorehozva.md); 3 új MJ lépés, [ADR-0123](adr/0123-jatekosabb-kolonia.md); 7 új MR lépés; az M7-03c beleolvadt az MR-05-be; az M10-11 és az M10-12 új, [ADR-0121](adr/0121-kolonia-szabalyok-okok-nyomok-es-orokolt-jelleg.md)). A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
+**109 lépés kész a 145-ből, 36 van hátra az MVP-ig** (az M9 egy helyett hét lépés, [ADR-0124](adr/0124-hangya-mod-elorehozva.md); 3 új MJ lépés, [ADR-0123](adr/0123-jatekosabb-kolonia.md); 7 új MR lépés; az M7-03c beleolvadt az MR-05-be; az M10-11 és az M10-12 új, [ADR-0121](adr/0121-kolonia-szabalyok-okok-nyomok-es-orokolt-jelleg.md)). A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
 
 | Mérföldkő | Kész | Hátra | Állapot |
 | --- | --- | --- | --- |
@@ -33,7 +33,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 | [M6 A nászrepülés](#m6--a-nászrepülés) | 0 | 2 | |
 | [M7 Nagyobb világ](#m7--nagyobb-világ) | 13 | 4 | az MR után, az M5-03 előtt |
 | [M8 Építkezés](#m8--építkezés) | 2 | 3 | a petézési ütem és a katonák készen ([ADR-0110](adr/0110-katonak-es-petezesi-utem.md)) |
-| [M9 Hangya-mód](#m9--hangya-mód) | 0 | 6 | **most ez következik**, az M5-03 előtt ([ADR-0124](adr/0124-hangya-mod-elorehozva.md)) |
+| [M9 Hangya-mód](#m9--hangya-mód) | 1 | 6 | **most ez következik**, az M5-03 előtt ([ADR-0124](adr/0124-hangya-mod-elorehozva.md)) |
 | [M10 Mélység](#m10--mélység) | 0 | 11 | |
 | [MJ Játékosabb kolónia](#mj--játékosabb-kolónia) | 0 | 3 | az M10 után, az M11 előtt ([ADR-0123](adr/0123-jatekosabb-kolonia.md)) |
 | [M11 Lezárás → MVP](#m11--lezárás--mvp) | 0 | 6 | |
@@ -1050,10 +1050,18 @@ A kolónia látványosan formálja a kertet, és erősebb dolgozókat nevel.
 
 Egy hangyát magad irányítasz a szeméből, az erdőben és a fészekben. Az M5-03 előtt készül ([ADR-0124](adr/0124-hangya-mod-elorehozva.md)).
 
-- [ ] **M9-01 Mérés: hangyaszem** · `m9-01-ant-eye-spike`
+- [x] **M9-01 Mérés: hangyaszem** · `m9-01-ant-eye-spike`
   - Debug kamera a valódi játékban, hangyamagasságban, WASD-vel, modellváltozás nélkül. Képek a tisztáson, a fűben, egy szár tövében és a járatban, nappal, éjjel és esőben; képkockaidő a három minőségi szinten.
   - Eldől: látószög, szemmagasság, a közeli talaj és fű élessége, mélységélesség, mi kell még a látványhoz. Ha nem elég jó, itt állunk meg vagy itt bővítjük a tervet.
   - Kipróbálás: végigsétálsz a kamerával a tisztáson, és a képek alapján döntesz.
+  - **Eredmény** ([ADR-0124](adr/0124-hangya-mod-elorehozva.md)):
+    - a fészek és a tisztás már most jól mutat, a hangyák közelről is részletesek;
+    - a legdrágább kép 1,6 / 3,8 / 7,1 ms (alacsony / közepes / magas szint, 95. percentilis), tehát bőven belefér;
+    - a sűrű fű nem elég jó: sötét, lapos, egyenesre vágott tövű szálak. Emiatt új lépés kell, az M9-01b.
+- [ ] **M9-01b Közeli növények és talaj** · `m9-01b-near-plants`
+  - Hangyaszemből: a fűszálak töve világosabb, erezett és a talajba nő; a levelek árnyéka nem szemcsés; a talaj közeli részletet kap; hangya-módban a felderítetlen részek szürke fátyla nem fakítja a közeli képet.
+  - A felülnézeti kép nem változhat.
+  - Kipróbálás: a debug panel „Fű” és „Szár” helyszíne ugyanolyan jól mutat, mint a járat.
 - [ ] **M9-02 Séta a felszínen** · `m9-02-ant-walk`
   - „Irányítom” gomb és billentyű a hangya kártyáján, berepülő kamera; WASD, egér, Shift futás, görgővel hátsó nézet, Esc kilépés. 20 ms-os `PlayerMotion`, `PlayerBrain`, a talajon és a növényszárakon.
   - Minimális felület, 1× idő, riadójelzés, halál és gyerekmódos sérülés. Egyelőre a középső 2 × 2 m-en, a fészekbe még nem mehet be.

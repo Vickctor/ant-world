@@ -37,13 +37,13 @@ const SHELL: SurfaceLook = {
   soft: 0.05,
   part: PART.body,
 };
-const LIMB: SurfaceLook = {
+export const LIMB: SurfaceLook = {
   color: [0.05, 0.024, 0.012],
   roughness: 0.38,
   soft: 0.35,
   part: PART.limb,
 };
-const FOOT: SurfaceLook = {
+export const FOOT: SurfaceLook = {
   color: [0.12, 0.058, 0.026],
   roughness: 0.45,
   soft: 0.5,
@@ -223,7 +223,7 @@ function head(detail: AntDetail): BufferGeometry {
   return mesh.build();
 }
 
-interface LimbShape {
+export interface LimbShape {
   readonly length: number;
   /** Radii along the limb, evenly spaced. */
   readonly radii: readonly number[];
@@ -232,11 +232,12 @@ interface LimbShape {
   /** How far the middle bows upwards. */
   readonly bow?: number;
   readonly hairs: number;
+  readonly hairMm?: number;
   readonly sides?: number;
 }
 
 /** A limb segment from the origin along +z. */
-function limb(shape: LimbShape, seed: number, detail: AntDetail): BufferGeometry {
+export function limb(shape: LimbShape, seed: number, detail: AntDetail): BufferGeometry {
   const { length, radii, bow = 0 } = shape;
   const last = radii.length - 1;
   const stations = radii.map((r, i): Station => {
@@ -253,12 +254,14 @@ function limb(shape: LimbShape, seed: number, detail: AntDetail): BufferGeometry
     look: (u) => blend(shape.look, shape.tip ?? shape.look, smoothstep(0.4, 1, u)),
   };
   addLoft(mesh, stations, options);
-  addHairs(mesh, stations, options, { count: shape.hairs, length: 0.06, seed, top: 0 });
+  addHairs(mesh, stations, options, {
+    ...{ count: shape.hairs, length: shape.hairMm ?? 0.06, seed, top: 0 },
+  });
   return mesh.build();
 }
 
 /** Beads on a string: the funiculus and the tarsus are chains of short segments. */
-function beads(count: number, from: number, to: number, waist: number): number[] {
+export function beads(count: number, from: number, to: number, waist: number): number[] {
   const radii: number[] = [];
   for (let i = 0; i < count; i++) {
     const r = from + ((to - from) * i) / Math.max(1, count - 1);
@@ -269,7 +272,7 @@ function beads(count: number, from: number, to: number, waist: number): number[]
 }
 
 /** The jaw: a flat, inward curved blade with teeth, for the left side (+x). */
-function mandible(detail: AntDetail): BufferGeometry {
+export function mandible(detail: AntDetail): BufferGeometry {
   const mesh = new SurfaceMesh(detail);
   mesh.grid(
     26,

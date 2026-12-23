@@ -25,6 +25,7 @@ import { SceneRoot } from '@view3d/scene/SceneRoot';
 import type { ViewFocus } from '@view3d/scene/ViewFocus';
 import { type SceneView, ViewSwitcher } from '@view3d/scene/ViewSwitcher';
 import type { SoilChunkMesh } from '@view3d/soil/SoilView';
+import { AntEye } from './AntEye';
 import { CameraGlide } from './CameraGlide';
 import type { FeedbackFx } from './FeedbackFx';
 import { plantStalks } from './forest/thingSpots';
@@ -81,6 +82,8 @@ export class GameScene {
   readonly #prey: PreyLayer | null;
   readonly #opener: GrassOpener;
   readonly #gardenRig: GardenCameraRig;
+  /** The camera at an ant's eye (debug, M9-01). */
+  readonly eye: AntEye;
   /** Where the minimap sends the camera (M7-02d). */
   readonly focus: CameraGlide;
   /** The crowds drawn in each view. */
@@ -159,6 +162,7 @@ export class GameScene {
       viewportHeight: () => this.root.viewportHeight,
     });
     this.focus = new CameraGlide(gardenRig, this.#switcher, selection);
+    this.eye = new AntEye(ground, this.root, this.#switcher, this.#slice.object, crowd);
     this.#squadRings = new SquadRings(capacity);
     this.root.add(this.#selection.highlight.object, this.#squadRings.object);
   }
@@ -170,7 +174,7 @@ export class GameScene {
 
   /** Where the player's gestures go. */
   get cameraRig(): CameraRig {
-    return this.#selection.cameraRig;
+    return this.eye.open ? this.eye.rig : this.#selection.cameraRig;
   }
 
   /** The id of the ant drawn at (ndcX, ndcY), or −1. */
@@ -281,6 +285,7 @@ export class GameScene {
     if (garden) this.#prey?.lead(this.#gardenRig, dt);
     if (garden) this.focus.update(dt);
     this.#switcher.apply();
+    this.eye.apply(dt);
     this.#prey?.placeSigns(garden ? this.root.camera : null, this.#heightPx);
     this.#foodPollS += dt;
     if (this.#foodPollS >= FOOD_POLL_S) {
@@ -294,12 +299,13 @@ export class GameScene {
       this.#light.fadeHaze(dt, this.#gardenRig.pose.distance);
       this.#garden.update(dt, camera, this.focused, this.#fx?.calm ?? false);
     }
-    this.#light.update(dt, this.focused);
+    this.#light.update(dt, this.eye.open ? this.eye.rig.shadowFocus : this.focused);
     this.#fx?.update(dt, this.#ants.current, this.root.camera.position.toArray(this.#eye));
   }
 
   /** What the camera looks at, and from how far. */
   get focused(): ViewFocus {
+    if (this.eye.open) return this.eye.rig.plantsFocus;
     return this.#switcher.visible === 'garden' ? this.#gardenRig.focus : this.#slice.rig.focus;
   }
 
@@ -314,6 +320,7 @@ export class GameScene {
   }
 
   dispose(): void {
+    this.eye.dispose();
     this.#light.dispose();
     this.#garden.dispose();
     this.#slice.dispose();

@@ -11,7 +11,7 @@ Ami már megvan hozzá: a hangyák a talajon, a száron, a falon és a mennyezet
 
 ## Döntés
 
-A hangya-mód (M9) az M5-03 elé kerül, hat lépésben. A sorszámok maradnak.
+A hangya-mód (M9) az M5-03 elé kerül, hat lépésben (az M9-01 mérése óta hétben). A sorszámok maradnak.
 
 1. **Kamera:** belső nézet a hangya szeméből, csápokkal a kép alján; görgővel a hangya mögé húzható.
 2. **Irányítás:** WASD és egér, Shift futás, E művelet, Q szaglás, Esc kilépés. Kattintásos menet nincs.
@@ -37,6 +37,23 @@ Claude javaslatai, amelyek a lépések elején még módosíthatók:
 - **Agy:** a hangya `PlayerBrain`-t kap; a munkaosztó, a riadó és az időjárás nem adhat neki feladatot. A hideg lassítja, az öregedés, a pók és a harc hat rá.
 - **Nézet:** a nézés iránya azonnal, a nézetben fordul; a helyet a modell 20 ms-onként adja, a tömeg pillanatképétől külön. Új `AntCameraRig` a meglévő `CameraRig` felületen.
 - **Mentés:** az irányítás nem kerül a mentésbe, a hangya kóborlóként töltődik vissza a terhével. Sémaemelés így várhatóan nem kell; ha mégis, migrációval és régi mentéses teszttel.
+
+### Az M9-01 mérése
+
+A debug panel „Hangyaszem” csoportja a valódi játékba teszi a kamerát, öt helyszínre. 1080p, 300 hangya, derült dél, a képkocka ideje (p50 / p95, ms):
+
+| Hely | Alacsony | Közepes | Magas |
+| --- | --- | --- | --- |
+| Járat | 0,4 / 0,9 | 2,4 / 2,7 | 6,3 / 6,7 |
+| Tisztás | 1,5 / 1,6 | 3,5 / 3,8 | 6,4 / 6,9 |
+| Fű | 1,0 / 1,1 | 2,9 / 3,2 | 6,7 / 7,1 |
+| Szár | 1,1 / 1,2 | 2,6 / 2,8 | 6,0 / 6,3 |
+
+- **Kiinduló értékek** (a tulajdonos kipróbálása után, 2026-12-23): a szem 1,2 mm magasan van, 70° látószöggel. A képen a hangya csápja és rágója külön, ehhez a nézethez készült modell: a kép alsó széle alól nő, a közepét szabadon hagyja. Az első görgőkattanás 6 mm-rel a hangya mögé teszi a kamerát, szűkebb látószöggel és lefelé nézve; onnan 40 mm-ig húzható. Az M9-02 ezeket veszi át.
+- **Mélységélesség** belső nézetben csak a saját csápokon, a közvetlen közeli talajon és enyhén a messzeségben van; a többi nézet beállítása itt szinte mindent elmosna.
+- **A növények nem nyílnak szét** a kamera előtt, különben a fű kitérne a hangya elől.
+- **Jó:** a járat, a kamra, a tisztás, éjjel és esőben is.
+- **Nem elég jó:** a fűszálak töve fekete és egyenesre vágott, a nagy levelek árnyéka szemcsés, a talaj 1–2 cm-en belül elmosódik, a szelet elejét záró fal most egyszínű barna, a felderítetlen részek fátyla pedig hangyamagasságból kifakítja a képet. A fal az M9-03 dolga, a többié az új M9-01b.
 
 ## Következmények
 
