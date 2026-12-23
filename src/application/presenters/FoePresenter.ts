@@ -97,7 +97,7 @@ export class FoePresenter extends Presenter<FoeViewModel> {
     const { slot } = squad;
     const ants = squad.members.length;
     const same = old?.kind === kind && old.slot === slot && old.ants === ants;
-    const odds = this.#rules.oddsOf(kind, fightStrength(ants, squad.soldiers));
+    const odds = this.#rules.oddsOf(kind, fightStrength(ants, squad.soldiers, this.#squads.might));
     if (same && old.odds === odds && old.hunting === hunting) return old;
     const weak = odds === 'few' || odds === 'risky';
     const advised = weak ? this.#rules.antsForGoodOdds(kind) : null;

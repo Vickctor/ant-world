@@ -51,8 +51,9 @@ export class Delivery implements Errand {
     return this.#kit.follow(i, budget, ctx, this);
   }
 
-  arrive(i: number): void {
-    this.#kit.work(i, STEP_UNLOAD, this.#kit.balance.work.unloadMs);
+  arrive(i: number, _step: number, ctx: BrainContext): void {
+    const { unloadTime } = ctx.colony.projects.skills;
+    this.#kit.work(i, STEP_UNLOAD, this.#kit.balance.work.unloadMs * unloadTime);
   }
 
   /** No way to the store chamber: it hands over where it stands. */

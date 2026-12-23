@@ -83,6 +83,11 @@ export class SquadController {
     return this.#port.query({ type: 'Squads' })?.squads ?? [];
   }
 
+  /** How many times as much a soldier counts for in a fight by its skill (M5-04b). */
+  get might(): number {
+    return this.#port.query({ type: 'Squads' })?.might ?? 1;
+  }
+
   /** How many ants to send, as the player last set it: as many of them go as are free. */
   get count(): number {
     return this.#count;

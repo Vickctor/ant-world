@@ -1,6 +1,7 @@
 import type { ChamberWarmth } from '../climate/ChamberWarmth';
 import { activityAt, type ColdBalance } from '../climate/Cold';
 import { type SnowBalance, snowPace } from '../climate/SnowCover';
+import { eased, UNSKILLED } from '../projects/antSkills';
 import type { SimState } from '../sim/SimState';
 
 /** What the weather's pace answers to; any part may be missing (tests, the measurement scene). */
@@ -30,7 +31,10 @@ export class WeatherPace {
     const { snow, cold } = this.#parts;
     const onSnow = snow && state.moisture ? snowPace(state.moisture.snowMm, snow) : 1;
     const warmth = this.#read(state);
-    return warmth && cold ? onSnow * activityAt(warmth.airC, cold) : onSnow;
+    const pace = warmth && cold ? onSnow * activityAt(warmth.airC, cold) : onSnow;
+    // Warm muscles ease it (M5-04b), but nobody stirs where the cold stops them all.
+    const { cold: felt } = state.colony?.projects.skills ?? UNSKILLED;
+    return pace > 0 ? eased(pace, felt) : 0;
   }
 
   /** How fast the ants move in the nest now, 0 … 1. */

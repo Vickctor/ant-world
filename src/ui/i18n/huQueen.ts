@@ -59,7 +59,7 @@ export const HU_QUEEN = {
       label: 'Sok katona',
       hint: 'A dajkák annyi lárvát nevelnek katonának, amennyit bírnak. Ez sok fehérjét kér.',
     },
-    locked: 'Katonát a „Katonanevelés” fejlesztés után nevelhet a kolónia.',
+    locked: 'Katonát a „Katonaiskola” fejlesztés után nevelhet a kolónia.',
     grown: 'Most {count} katonád van.',
     raising: 'Nevelődik: {count}.',
     first: 'Az első kb. {days} nap múlva kel ki.',

@@ -77,10 +77,10 @@ export class PreyPresenter extends Presenter<PreyViewModel> {
   }
 
   #attackers({ id, kind }: PreyInfo, previous: readonly Attacker[]): readonly Attacker[] {
-    const squads = this.#port.query({ type: 'Squads' })?.squads ?? [];
-    const next = squads.map(({ slot, members, soldiers, preyId }): Attacker => {
+    const info = this.#port.query({ type: 'Squads' });
+    const next = (info?.squads ?? []).map(({ slot, members, soldiers, preyId }): Attacker => {
       const ants = members.length;
-      const odds = this.#rules.oddsOf(kind, fightStrength(ants, soldiers));
+      const odds = this.#rules.oddsOf(kind, fightStrength(ants, soldiers, info?.might));
       return { slot, ants, odds, hunting: preyId === id };
     });
     const unchanged =

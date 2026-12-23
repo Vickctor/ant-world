@@ -1,5 +1,10 @@
 import { type MaterialAmounts, NO_MATERIALS } from '@domain/colony/Treasury';
-import { UPGRADE_BRANCHES, type UpgradeBranch, type UpgradeId } from '@domain/projects/Upgrade';
+import {
+  UPGRADE_TREES,
+  type UpgradeBranch,
+  type UpgradeId,
+  type UpgradeTree,
+} from '@domain/projects/Upgrade';
 import type { Season } from '@domain/time/Season';
 import type { UpgradeInfo, UpgradesInfo } from '../queries/upgradeAnswers';
 import type { SimulationPort } from '../SimulationPort';
@@ -14,6 +19,8 @@ export interface UpgradeNode extends UpgradeInfo {
 
 /** One branch of the tree, parents before their children (M5-04, ADR-0094). */
 export interface UpgradeColumn {
+  /** Which tree it is of: the colony's or the ants' own (M5-04b). */
+  readonly tree: UpgradeTree;
   readonly branch: UpgradeBranch;
   readonly nodes: readonly UpgradeNode[];
 }
@@ -31,9 +38,14 @@ export interface UpgradesViewModel {
   /** What the gates read now: the workers and the season. */
   readonly workers: number;
   readonly season: Season | null;
-  /** The five branches, in the sheet's order. */
+  /** Both trees' branches, in the page's order. */
   readonly columns: readonly UpgradeColumn[];
 }
+
+/** Every branch of both trees with its tree, in the page's order. */
+const BRANCHES = (['colony', 'ants'] as const).flatMap((tree) =>
+  UPGRADE_TREES[tree].map((branch) => ({ tree, branch })),
+);
 
 const NONE: UpgradesViewModel = {
   ready: false,
@@ -49,7 +61,7 @@ const NONE: UpgradesViewModel = {
 
 /**
  * The upgrades sheet (M2-08, ADR-0049; the tree M5-04, ADR-0094): the surplus („Többlet”), the
- * points and the five branches, each upgrade locked, open, waiting, being made or made, with
+ * points and the two trees' branches, each upgrade locked, open, waiting, being made or made, with
  * its levels. Beginning a level sends `StartProject`.
  */
 export class UpgradesPresenter extends Presenter<UpgradesViewModel> {
@@ -80,7 +92,7 @@ export class UpgradesPresenter extends Presenter<UpgradesViewModel> {
       materials: info.materials,
       workers: info.workers,
       season: info.season,
-      columns: UPGRADE_BRANCHES.map((branch) => ({ branch, nodes: column(info, branch) })),
+      columns: BRANCHES.map(({ tree, branch }) => ({ tree, branch, nodes: column(info, branch) })),
     };
   }
 }

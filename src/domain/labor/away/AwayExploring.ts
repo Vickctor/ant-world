@@ -60,7 +60,7 @@ export class AwayExploring {
     if (!regions || !(scouts > 0) || !(dtMs > 0)) return 0;
     const total = regions.side * regions.side;
     if (this.#effort?.length !== total) this.#effort = new Float64Array(total);
-    const gained = dtMs * Math.sqrt(scouts);
+    const gained = dtMs * Math.sqrt(scouts) * colony.projects.skills.farOut;
     const reach = scoutReachMm(colony.workers, this.#balance.reach, colony.projects);
     const { x, z } = this.#entrance;
     const lastRow = this.#line(regions, z + reach);

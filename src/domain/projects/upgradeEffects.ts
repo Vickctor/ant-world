@@ -1,4 +1,5 @@
 import { UPGRADE_BALANCE } from '@content/balance/upgrades';
+import { eased } from './antSkills';
 import type { ColonyProjects } from './ColonyProjects';
 import { atLevel, type UpgradeId } from './Upgrade';
 
@@ -10,6 +11,7 @@ import { atLevel, type UpgradeId } from './Upgrade';
 const U = UPGRADE_BALANCE.upgrades;
 
 type Levels = Pick<ColonyProjects, 'level'> | null | undefined;
+type Skilled = Pick<ColonyProjects, 'skills'>;
 
 const levelOf = (projects: Levels, id: UpgradeId): number => projects?.level(id) ?? 0;
 
@@ -109,4 +111,9 @@ export function guardsToScare(projects: Levels, base: number): number {
 /** The leg hold: how many times faster a squad overcomes its prey. */
 export function killFactor(projects: Levels): number {
   return 1 + atLevel(U.legHold.killGain, levelOf(projects, 'legHold'), 0);
+}
+
+/** The moonlit shift (M5-04b): the share of the outside workers that go out, more at night. */
+export function outsideShareOf({ skills }: Skilled, share: number): number {
+  return eased(share, skills.nightRest);
 }

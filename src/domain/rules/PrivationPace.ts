@@ -28,7 +28,7 @@ export class PrivationPace {
     const scale = this.#difficulty.graceScale;
     const h = colony.hardship;
     const level = Math.max(
-      h.level(LACK_HUNGER, hunger.graceBioDays * scale),
+      h.level(LACK_HUNGER, hunger.graceBioDays * scale * colony.projects.skills.patience),
       h.level(LACK_THIRST, thirst.graceBioDays * scale),
     );
     return 1 - slowdown * level;

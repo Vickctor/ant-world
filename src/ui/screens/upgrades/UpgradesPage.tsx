@@ -5,7 +5,7 @@ import type {
   UpgradesViewModel,
 } from '@application/presenters/UpgradesPresenter';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
-import type { UpgradeId } from '@domain/projects/Upgrade';
+import type { UpgradeId, UpgradeTree } from '@domain/projects/Upgrade';
 import { useState } from 'react';
 import { useEscape } from '../../hooks/useEscape';
 import { useViewModel } from '../../hooks/useViewModel';
@@ -21,19 +21,25 @@ export interface UpgradesPageProps {
 
 /**
  * The upgrade tree (M2-08, ADR-0049; the tree M5-04, ADR-0094), a whole page under the top bar
- * (ADR-0105): the points and the surplus on top, the five branches as columns, the picked
- * upgrade's details in the dark column to the right, and the way back to the forest.
+ * (ADR-0105): the points and the surplus on top, a tab for the colony's and one for the ants'
+ * tree (M5-04b, ADR-0128), the branches as columns, the picked upgrade's details in the dark column to the right, and the way back to the forest.
  */
 export function UpgradesPage({ upgrades, onClose }: UpgradesPageProps & { onClose: () => void }) {
   const model = useViewModel(upgrades);
   const [picked, setPicked] = useState<UpgradeId | null>(null);
+  const [chosen, setChosen] = useState<UpgradeTree | null>(null);
   useEscape(onClose);
   if (!model.ready) return null;
-  const nodes = model.columns.flatMap((column) => column.nodes);
-  const building = nodes.find((node) => node.state === 'building');
+  // It opens on the tree something is being made in, and stays there when that is done.
+  const making = model.columns.find(({ nodes }) => nodes.some(isBuilding));
+  if (chosen === null && making) setChosen(making.tree);
+  const tree = chosen ?? making?.tree ?? 'colony';
+  const columns = model.columns.filter((column) => column.tree === tree);
+  const nodes = columns.flatMap((column) => column.nodes);
+  const building = making?.nodes.find(isBuilding);
   const shown =
     nodes.find((node) => node.id === picked) ??
-    building ??
+    nodes.find(isBuilding) ??
     nodes.find((node) => node.state === 'open') ??
     null;
   const starving =
@@ -42,8 +48,15 @@ export function UpgradesPage({ upgrades, onClose }: UpgradesPageProps & { onClos
     <section className={styles.page} aria-label={t('upgrades.label')} data-testid="upgrades">
       <div className={styles.main}>
         <Header model={model} starving={starving} />
-        <div className={styles.tree}>
-          {model.columns.map((column) => (
+        <TreeTabs tree={tree} onChoose={setChosen} />
+        <div
+          className={styles.tree}
+          style={{ '--columns': columns.length } as React.CSSProperties}
+          id="upgrade-tree"
+          role="tabpanel"
+          aria-labelledby={`upgrade-tab-${tree}`}
+        >
+          {columns.map((column) => (
             <Column
               key={column.branch}
               column={column}
@@ -72,6 +85,32 @@ export function UpgradesPage({ upgrades, onClose }: UpgradesPageProps & { onClos
         </button>
       </div>
     </section>
+  );
+}
+
+const isBuilding = (node: UpgradeNode) => node.state === 'building';
+
+const TREES: readonly UpgradeTree[] = ['colony', 'ants'];
+
+function TreeTabs(props: { tree: UpgradeTree; onChoose: (tree: UpgradeTree) => void }) {
+  return (
+    <div className={styles.tabs} role="tablist" aria-label={t('upgrades.trees')}>
+      {TREES.map((tree) => (
+        <button
+          key={tree}
+          type="button"
+          role="tab"
+          id={`upgrade-tab-${tree}`}
+          className={styles.tab}
+          aria-selected={tree === props.tree}
+          aria-controls="upgrade-tree"
+          onClick={() => props.onChoose(tree)}
+          data-testid={`upgrade-tab-${tree}`}
+        >
+          {t(`upgrades.tree.${tree}`)}
+        </button>
+      ))}
+    </div>
   );
 }
 

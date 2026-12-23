@@ -74,7 +74,8 @@ export class Aging implements Rule {
   #worn(context: RuleContext, ant: Ant): boolean {
     if (ant.caste === 'queen' && !context.difficulty.queenDies) return false;
     const { outsideMs, chillMs } = ant.life;
-    const wornMs = ant.ageAt(context.bioMs) + context.species.outsideWear * outsideMs - chillMs;
+    const wear = context.species.outsideWear * context.colony.projects.skills.wear;
+    const wornMs = ant.ageAt(context.bioMs) + wear * outsideMs - chillMs;
     return wornMs / MS_PER_DAY >= this.lifespanOf(context, ant);
   }
 }

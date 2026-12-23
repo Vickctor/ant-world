@@ -1,6 +1,7 @@
 import type { WeatherKind } from '../../climate/Weather';
 import type { LifeDeed } from '../../colony/AntLife';
 import type { Colony } from '../../colony/Colony';
+import { outsideShareOf } from '../../projects/upgradeEffects';
 import type { SimState } from '../../sim/SimState';
 import type { SimSystem, SystemContext } from '../../sim/SimSystem';
 import { NPC_PERIOD_MS } from '../../sim/timing';
@@ -178,7 +179,7 @@ export class ThroughputLabor implements SimSystem, AphidTending {
     world.food = state.food;
     world.shares = shares;
     world.sheltering = sheltering;
-    world.outsideShare = state.day?.outsideShare ?? 1;
+    world.outsideShare = outsideShareOf(colony.projects, state.day?.outsideShare ?? 1);
     world.rally = this.#parts.directives?.rally(state) ?? false;
     world.help = helpOf(state.chronicle.gauges);
     world.digging = hasDigWork(state);

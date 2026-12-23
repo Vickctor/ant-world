@@ -2,6 +2,7 @@ import { UPGRADE_BALANCE } from '@content/balance/upgrades';
 import type { Colony } from '../colony/Colony';
 import type { StoreRoom } from '../colony/StoreRoom';
 import type { Resource, Stores } from '../colony/Stores';
+import { UNSKILLED } from '../projects/antSkills';
 import { atLevel } from '../projects/Upgrade';
 import type { Squads } from '../squad/Squads';
 import type { AphidBalance, AphidColonies, AphidColony } from '../world/AphidColony';
@@ -68,6 +69,8 @@ export class DemandPlanner {
   /** How much more a crop and a bite hold by the upgrades (M5-04: full crop, cutting). */
   #crop = 1;
   #bite = 1;
+  /** The ants' own skills (M5-04b): how much water a crop brings, how little husk a bite. */
+  #skills = UNSKILLED;
 
   constructor(
     natures: Readonly<Record<FoodKind, FoodNature>>,
@@ -102,6 +105,7 @@ export class DemandPlanner {
     this.#colony = colony;
     this.#choice = choice;
     const { projects } = colony;
+    this.#skills = projects.skills;
     const { strongRecruit, fullCrop, cutting } = UPGRADE_BALANCE.upgrades;
     this.#recruit = atLevel(strongRecruit.haulBoost, projects.level('strongRecruit'), 1);
     this.#crop = 1 + atLevel(fullCrop.cropGain, projects.level('fullCrop'), 0);
@@ -258,7 +262,10 @@ export class DemandPlanner {
     if (!midden || !(litterMg > 0)) return 0;
     if (marks?.covers('avoid', midden.x, midden.z)) return 0;
     const { loadMg, maxSlots } = this.#balance.clean;
-    return Math.max(1, Math.min(maxSlots, Math.ceil(litterMg / loadMg - 1e-9)));
+    return Math.max(
+      1,
+      Math.min(maxSlots, Math.ceil(litterMg / (loadMg * this.#skills.cleanLoad) - 1e-9)),
+    );
   }
 
   /**
@@ -268,7 +275,7 @@ export class DemandPlanner {
   wasteOf(kind: FoodKind, foodMg: number): number {
     const nature = this.#natures[kind];
     if (nature.carry !== 'bite' || !(nature.density > 0) || foodMg <= 0) return 0;
-    return (foodMg * (1 - Math.min(1, nature.density))) / nature.density;
+    return (this.#skills.husk * foodMg * (1 - Math.min(1, nature.density))) / nature.density;
   }
 
   /** Places at a plant's aphids: as many tenders as they want, up to the plant's limit. */
@@ -297,7 +304,9 @@ export class DemandPlanner {
 
   /** The mass one ant takes of `kind` in one go: a bite, or a crop full. */
   freshLoadMg(kind: FoodKind): number {
-    return this.#natures[kind].carry === 'bite' ? this.biteMg() : this.cropMg();
+    if (this.#natures[kind].carry === 'bite') return this.biteMg();
+    const water = kind === 'water' || kind === 'puddle';
+    return water ? this.cropMg() * this.#skills.waterLoad : this.cropMg();
   }
 
   /** What a crop holds (mg), with the full crop upgrade (M5-04). */

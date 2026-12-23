@@ -140,7 +140,8 @@ export class Scouting implements Errand {
     const kit = this.#kit;
     const far = kit.places.far;
     const near = kit.places.near;
-    if (!far || !near || kit.rng.float() >= kit.balance.scout.farShare) return false;
+    const share = kit.balance.scout.farShare * ctx.colony.projects.skills.farOut;
+    if (!far || !near || kit.rng.float() >= share) return false;
     const reach = scoutReachMm(ctx.colony.workers, kit.balance.scout.reach, ctx.colony.projects);
     for (let k = 0; k < kit.balance.scout.farTries; k++) {
       const angle = kit.rng.float() * 2 * Math.PI;
@@ -220,7 +221,7 @@ export class Scouting implements Errand {
   #unknownFood(x: number, z: number, near: NearGround | null, ctx: BrainContext): FoodItem | null {
     let found: FoodItem | null = null;
     let nearest = Number.POSITIVE_INFINITY;
-    const detectMm = this.#kit.balance.scout.detectMm;
+    const detectMm = this.#kit.balance.scout.detectMm * ctx.colony.projects.skills.sight;
     for (const item of ctx.food.items) {
       if (item.spoiled || item.eaten || this.#kit.jobs.find('haul', item.id)) continue;
       // A rare material is only fetched by a squad (M5-05a).
@@ -240,14 +241,13 @@ export class Scouting implements Errand {
   #unknownAphids(x: number, z: number, near: NearGround | null, ctx: BrainContext): number {
     const { places, agents, balance } = this.#kit;
     const plants = places.plants;
+    const detectMm = balance.scout.detectMm * ctx.colony.projects.skills.sight;
     for (let p = 0; p < plants.length; p++) {
       const plant = plants[p];
       const herd = ctx.aphids?.byPlant(p);
       if (!plant || !herd || herd.known || ctx.marks?.covers('avoid', plant.x, plant.z)) continue;
       if (!searched(near, plant.x, plant.z, ctx.marks)) continue;
-      if (Math.hypot(plant.x - x, plant.z - z) - plant.reachMm > balance.scout.detectMm) {
-        continue;
-      }
+      if (Math.hypot(plant.x - x, plant.z - z) - plant.reachMm > detectMm) continue;
       // One scout brings the news; the others go on looking for food.
       if (agents.findersAt(p) > 0) continue;
       return p;

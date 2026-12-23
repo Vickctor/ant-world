@@ -50,10 +50,13 @@ export class Guards implements Hashable {
    * spider's system sets it before it looks, so its every question has it.
    */
   strongAt: number;
+  /** How far round a post they watch for the spider now: farther by the skill (M5-04b). */
+  alertMm: number;
 
   constructor(saved: GuardData, rules: GuardRules) {
     this.rules = rules;
     this.strongAt = rules.strong;
+    this.alertMm = rules.alertMm;
     for (const data of saved.posts) this.#put(new Post(data, rules.radiusMm));
     for (const { ant, post } of saved.called) this.#called.set(ant, post);
   }
@@ -111,7 +114,7 @@ export class Guards implements Hashable {
   covers(x: number, z: number): boolean {
     for (const post of this.#posts) {
       if (post.strength < this.strongAt) continue;
-      if (Math.hypot(post.x - x, post.z - z) <= this.rules.alertMm) return true;
+      if (Math.hypot(post.x - x, post.z - z) <= this.alertMm) return true;
     }
     return false;
   }
@@ -122,13 +125,16 @@ export class Guards implements Hashable {
     return false;
   }
 
-  /** Counts the soldiers standing at the posts (M8-01b): each is worth more than one guard. */
-  weigh(population: Population): void {
+  /**
+   * Counts the soldiers standing at the posts (M8-01b): each is worth more than one guard, `might`
+   * times as much by their skill (M5-04b).
+   */
+  weigh(population: Population, might = 1): void {
     for (const post of this.#posts) post.extra = 0;
     if (population.soldiers === 0) return;
     for (const ant of population.agents) {
       const post = ant.soldier ? this.#byAnt.get(ant.id) : undefined;
-      if (post) post.extra += SOLDIER_BALANCE.fight - 1;
+      if (post) post.extra += SOLDIER_BALANCE.fight * might - 1;
     }
   }
 

@@ -81,8 +81,9 @@ export class Tending implements Errand {
     return 0;
   }
 
-  arrive(i: number): void {
-    this.#kit.work(i, STEP_TEND, this.#kit.balance.tend.roundMs);
+  arrive(i: number, _step: number, ctx: BrainContext): void {
+    const { roundTime } = ctx.colony.projects.skills;
+    this.#kit.work(i, STEP_TEND, this.#kit.balance.tend.roundMs * roundTime);
   }
 
   blocked(i: number): void {
@@ -154,7 +155,7 @@ export class Tending implements Errand {
     const tend = kit.balance.tend;
     const late = ctx.simMs - (agents.tripStart[i] ?? 0) >= tend.maxTripMs;
     if (now < full * tend.fullShare && !late) {
-      agents.timerMs[i] = tend.roundMs;
+      agents.timerMs[i] = tend.roundMs * ctx.colony.projects.skills.roundTime;
       return;
     }
     if (now <= 0) {
