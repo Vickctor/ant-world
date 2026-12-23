@@ -34,7 +34,8 @@ const SEEN_MM = 2_600;
 /** What a click finds them by: how far round and how high (mm). */
 const REACH: Readonly<Record<CritterKind, readonly [number, number]>> = {
   butterfly: [16, 14],
-  ladybird: [6, 6],
+  // More than its body: it is small, and walks on.
+  ladybird: [10, 9],
   snail: [14, 18],
 };
 /** The butterflies' wings: white, brimstone, blue, copper (linear). */
@@ -76,9 +77,18 @@ export class ForestLife {
   readonly #shares = new Float64Array(CRITTERS.length);
   readonly #pose: CritterPose = { x: 0, y: 0, z: 0, yaw: 0, wings: 0 };
   #critters: Critter[] = [];
-  #undergrowth: UndergrowthState = summerUndergrowth();
-  #weather: WeatherKind | null = null;
-  #dew = 0;
+  /** What decides how many are about; kept, so a frame makes nothing. */
+  readonly #now: {
+    undergrowth: UndergrowthState;
+    sun: number;
+    weather: WeatherKind | null;
+    dew: number;
+  } = {
+    undergrowth: summerUndergrowth(),
+    sun: 0,
+    weather: null,
+    dew: 0,
+  };
   #seconds = 0;
 
   constructor(heightAt: (x: number, z: number) => number, veil: GroundVeil | null) {
@@ -111,15 +121,15 @@ export class ForestLife {
   }
 
   setWeather(weather: WeatherKind | null): void {
-    this.#weather = weather;
+    this.#now.weather = weather;
   }
 
   setDew(dew: number): void {
-    this.#dew = dew;
+    this.#now.dew = dew;
   }
 
   setUndergrowth(state: UndergrowthState): void {
-    this.#undergrowth = state;
+    this.#now.undergrowth = state;
   }
 
   /** The kind of the animal at cylinder `k`, or null. */
@@ -130,8 +140,8 @@ export class ForestLife {
   /** Once per frame; `sun` 0 … 1; `calm`: the player asked for less motion, they sit still. */
   update(dt: number, sun: number, distanceMm: number, calm: boolean): void {
     if (!calm) this.#seconds += dt;
-    const now = { undergrowth: this.#undergrowth, sun, weather: this.#weather, dew: this.#dew };
-    critterShares(now, this.#shares);
+    this.#now.sun = sun;
+    critterShares(this.#now, this.#shares);
     for (const kind of CRITTERS) this.#crowds[kind].clear();
     this.#kinds.length = 0;
     let gone = false;

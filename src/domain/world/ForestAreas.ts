@@ -12,7 +12,7 @@ export const AREA_PLANTS = ['ferns', 'moss', 'mushrooms', 'flowerClumps'] as con
 export type AreaPlant = (typeof AREA_PLANTS)[number];
 export type AreaPlants = Readonly<Record<AreaPlant, number>>;
 
-/** Where the forest's areas lie and how fast the ants walk in them (content/blueprints/areas.ts). */
+/** Where the forest's areas lie and how fast the ants walk in them (content/blueprints/forestAreas.ts). */
 export interface ForestAreasBlueprint {
   /** How densely the low plants grow in each area, against their number per square metre. */
   readonly plants: Readonly<Record<ForestArea, AreaPlants>>;
