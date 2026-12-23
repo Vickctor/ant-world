@@ -4,7 +4,7 @@ export const HU_SQUADS = {
   name: '{slot}. osztag',
   open: 'Új osztag',
   openHint:
-    'Szabad hangyákból osztagot alakítasz, és egy helyre küldöd az erdőben (G). Élelemre közvetlenül is kattinthatsz.',
+    'Szabad hangyákból és őrökből osztagot alakítasz, és egy helyre küldöd az erdőben (G). Élelemre közvetlenül is kattinthatsz.',
   full: 'Már három osztagod van. Újhoz oszlass fel egyet.',
   armed: 'Kattints az erdőben egy élelemre vagy egy helyre.',
   cancel: 'Mégse',

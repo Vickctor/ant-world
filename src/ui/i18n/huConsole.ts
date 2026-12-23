@@ -43,8 +43,6 @@ export const HU_CONSOLE = {
     selection: 'Kijelölés',
     commands: 'Parancsok',
     squads: 'Osztagok',
-    newSquad: 'Új osztag',
-    freeAnts: '{free} szabad hangya',
     post: 'Őrhely',
     trail: 'Út',
     enough: 'elég',
@@ -134,7 +132,6 @@ export const HU_CONSOLE = {
     open: 'A küldetések a terepnaplóban',
     count: '{count} / {goal}',
     minutes: '{count} / {goal} p',
-    points: '+{points} pont',
     none: 'Most nincs nyitott küldetés.',
   },
   pages: {

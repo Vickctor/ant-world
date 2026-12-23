@@ -61,6 +61,14 @@ export const HU_CHAMBERS = {
       full: 'Tele van: a fiókáknak vagy az élelemnek nincs több helye. Jelölj ki új kamrát.',
     },
   },
+  /** A marked chamber not dug out yet. */
+  mark: {
+    now: 'Kijelölve: most ezt ássák.',
+    waiting: 'Kijelölve: sorra vár, előbb az előtte lévőt ássák ki.',
+    dug: 'Kiásva',
+    turn: 'Sorban',
+    removeHint: 'Nem ássák tovább. Amit már kiástak, üregként megmarad.',
+  },
   /** The line suggesting a new chamber (M3-02d). */
   suggest: {
     label: 'Javaslat új kamrára',

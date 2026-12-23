@@ -69,6 +69,12 @@ Vagyis 20×-on kb. 3 percenként adódik egy vadászat, és kb. 7 percenként te
 - Az MS-22 hosszú sora ugyanerre a naplólapra és a `MissionCounter`-re építhet.
 - Az `EventTap` közös kapu: több olvasó is sorba köthető az események útján.
 
+## Mi számít (pontosítás, 2026-12-23)
+
+- **Őrzés:** az osztag és a játékos kijelölte őrhely is számít; a bejárat őrsége nem. A tetveknél az őr riasztási távolsága a határ.
+- **A pók üres kézzel megy el:** elég, ha a látogatás alatt bármikor szólt a riadó, zárva volt a bejárat, vagy erős őrhely állt.
+- **Vadászat:** harconként egyszer számít, akárki vívta: osztag, őrség vagy a játékos hangyája (`InsectFought`).
+
 ## Elvetett lehetőségek
 
 - **Külön panel a képernyőn:** a tulajdonos a naplót választotta, így a kert szabad marad.

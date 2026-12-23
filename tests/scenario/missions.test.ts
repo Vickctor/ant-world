@@ -109,6 +109,27 @@ describe('the short missions', () => {
   );
 
   it(
+    'a marked post with guards does the guarding too',
+    () => {
+      const run = bootWith(1, 'longGuard');
+      const { game, frames } = run;
+      const progress = () => missionsOf(game).places[1]?.open?.count;
+      game.port.send({ type: 'AssignWorkers', kind: 'guard', count: 4 });
+      frames.frames(3 * FPS);
+      // The entrance's own guards are nobody's choice of a place.
+      game.debug?.away.controller.jump(3);
+      expect(until(run, () => progress() !== undefined, 10)).toBe(true);
+      expect(progress()).toBe(0);
+      game.port.send({ type: 'PlacePost', x: 60, z: 60 });
+      frames.frames(3 * FPS);
+      game.debug?.away.controller.jump(22);
+      const done = () => missionsOf(game).recent.some(({ id }) => id === 'longGuard');
+      expect(until(run, done, 60)).toBe(true);
+    },
+    SLOW_MS,
+  );
+
+  it(
     'goes on from a save exactly as it would have',
     () => {
       const { game, frames, clock } = boot(4);

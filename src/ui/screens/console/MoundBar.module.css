@@ -44,10 +44,6 @@
   --chip: #5fd6c6;
 }
 
-.chip[data-colour="new"] {
-  --chip: var(--gold);
-}
-
 .chip[aria-pressed="true"] {
   color: var(--ink);
   background: var(--paper);

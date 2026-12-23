@@ -12,8 +12,12 @@ function made(count: number): SimState {
   } as unknown as SimState;
 }
 
-const hunt = (prey: 'beetle' | null, outcome: 'killed' | 'escaped'): DomainEvent =>
-  ({ type: 'HuntEnded', slot: 0, prey, outcome, lost: 0 }) as DomainEvent;
+const hunt = (outcome: 'killed' | 'escaped'): DomainEvent => ({
+  type: 'InsectFought',
+  prey: 'beetle',
+  outcome,
+  lost: 0,
+});
 
 describe('pointsFor (M5-04)', () => {
   it('gives a point for every new stamp', () => {
@@ -27,9 +31,17 @@ describe('pointsFor (M5-04)', () => {
   });
 
   it('gives a point for a hunt that killed its insect, and none for one that fled', () => {
-    expect(pointsFor(hunt('beetle', 'killed'), made(0))).toBe(FROM.hunt);
-    expect(pointsFor(hunt('beetle', 'escaped'), made(0))).toBe(0);
-    expect(pointsFor(hunt(null, 'killed'), made(0))).toBe(0);
+    expect(pointsFor(hunt('killed'), made(0))).toBe(FROM.hunt);
+    expect(pointsFor(hunt('escaped'), made(0))).toBe(0);
+    // Each squad's own end of it gives nothing more.
+    const squad = {
+      type: 'HuntEnded',
+      slot: 1,
+      prey: 'beetle',
+      outcome: 'killed',
+      lost: 0,
+    } as const;
+    expect(pointsFor(squad, made(0))).toBe(0);
   });
 
   it('gives a point for the spider driven off, and none when it left by itself', () => {

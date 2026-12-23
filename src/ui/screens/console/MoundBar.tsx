@@ -24,8 +24,6 @@ export interface MoundBarProps {
   readonly trails: ViewModelSource<TrailsViewModel>;
   readonly focus: MoundFocus | null;
   readonly onFocus: (focus: MoundFocus) => void;
-  /** „Új osztag”: arms the squad tool (G). */
-  readonly onNewSquad: () => void;
   /** A squad, post or trail just made: shown in the selection panel. */
   readonly onMade?: (focus: MoundFocus) => void;
 }
@@ -34,8 +32,8 @@ const COLOURS = ['squad1', 'squad1', 'squad2', 'squad3'] as const;
 
 /**
  * The buttons on the mound above the console (ADR-0105): the squads with their colour, size and
- * errand, the guard posts and the trails; a click shows one in the selection panel. „Új osztag”
- * at the end, with the free ants.
+ * errand, the guard posts and the trails; a click shows one in the selection panel. New ones are
+ * made only among the commands.
  */
 export function MoundBar(props: MoundBarProps) {
   const squads = useViewModel(props.squads);
@@ -62,17 +60,6 @@ export function MoundBar(props: MoundBarProps) {
           />
         ))}
       <Places {...props} on={on} />
-      {squads.available && !squads.full && (
-        <Chip
-          badge="+"
-          colour="new"
-          title={t('layout.console.newSquad')}
-          sub={t('layout.console.freeAnts', { free: formatInteger(squads.free) })}
-          on={squads.armed || squads.planned !== null}
-          testId="squad-new-chip"
-          onClick={props.onNewSquad}
-        />
-      )}
     </nav>
   );
 }
