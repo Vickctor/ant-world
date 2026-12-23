@@ -119,6 +119,11 @@ export class Trail implements Hashable {
   /** Ant `ant` has walked it to its end. */
   finish(ant: number): void {
     this.drop(ant);
+    this.lay();
+  }
+
+  /** One ant's scent over its whole length. */
+  lay(): void {
     this.#laidMm = this.lengthMm;
     this.#strength += (1 - this.#strength) * this.#balance.laidShare;
   }

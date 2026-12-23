@@ -1,5 +1,6 @@
 import { PlayerAnswer, type PlayerAnswers } from '@application/playerInfo';
 import { SmellAnswers } from '@application/queries/smellAnswers';
+import { DIRECTIVES_BALANCE } from '@content/balance/directives';
 import { HUD_BALANCE } from '@content/balance/hud';
 import { NAVIGATION } from '@content/balance/navigation';
 import { PLAYER_BALANCE } from '@content/balance/player';
@@ -7,6 +8,7 @@ import { NEST_SLICE } from '@content/blueprints/nestSlice';
 import type { ColonyLabor } from '@domain/labor/ColonyLabor';
 import { NestWalk } from '@domain/player/NestWalk';
 import { PlayerGround } from '@domain/player/PlayerGround';
+import { PlayerTrail } from '@domain/player/PlayerTrail';
 import { PlayerWalk } from '@domain/player/PlayerWalk';
 import { PlayerWork, type PlayerWorkParts } from '@domain/player/PlayerWork';
 import type { SimState } from '@domain/sim/SimState';
@@ -56,6 +58,14 @@ export function playerWork(
 ): PlayerWork {
   const { voxelMm } = nest;
   return new PlayerWork({ ...shared, balance: PLAYER_BALANCE.work, plants, zones, voxelMm });
+}
+
+/** The scent she lays on her way home (M9-05), by the colony's own rules for trails. */
+export function playerTrail({ ground }: ColonyLaborInput, { surface }: LaborGraphs): PlayerTrail {
+  const { spacingMm, most } = DIRECTIVES_BALANCE.trails;
+  const { entrance } = ground.blueprint;
+  const shape = { spacingMm, lengthMm: PLAYER_BALANCE.trailMm };
+  return new PlayerTrail({ shape, most, entrance, cells: surface });
 }
 
 /** What the port answers of her: how she walks, and what she smells. */

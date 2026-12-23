@@ -19,6 +19,13 @@ export const HU_ANT_MODE = {
     store: 'Átadod a terhed…',
   },
   dry: 'Még nincs mézharmat, dobolj tovább…',
+  scent: {
+    ready: 'szagnyomot húzol hazáig',
+    laying: 'Szagnyomot húzol, menj haza a bejáratig',
+    stop: 'abbahagyod',
+    full: 'Mindhárom szagnyom foglalt, most nem húzhatsz újat',
+    laid: 'Kész a szagnyom, a társaid követni fogják',
+  },
   smells: {
     food: 'élelem',
     trail: 'szagnyom',

@@ -76,6 +76,12 @@ export class AntModeController {
     if (this.player?.offer !== 'none') this.#port.send({ type: 'AntAct' });
   }
 
+  /** Begins to lay a trail home where she can (M9-05), or gives it up. */
+  scent(): void {
+    const trail = this.player?.trail;
+    if (trail === 'ready' || trail === 'laying') this.#port.send({ type: 'AntTrail' });
+  }
+
   /** Into the picked ant. */
   take(): void {
     const id = this.#selection.selected;

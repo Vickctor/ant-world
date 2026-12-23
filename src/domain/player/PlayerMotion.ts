@@ -99,6 +99,8 @@ export class PlayerMotion implements SimSystem {
     if (player.ahead < 0) times *= backTimes;
     if (moves.region[i] === REGION_NEST) return (moves.speed[i] ?? 0) * this.#now.pace * times;
     const [x = 0, , z = 0] = player.now;
-    return (moves.speed[i] ?? 0) * this.#now.outdoorPace * this.#groundPace(x, z) * times;
+    return (
+      (moves.speed[i] ?? 0) * this.#now.outdoorPace * this.#groundPace(x, z) * times * player.boost
+    );
   }
 }

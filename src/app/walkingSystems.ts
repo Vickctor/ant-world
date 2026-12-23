@@ -13,7 +13,7 @@ import type { PlayerWalk } from '@domain/player/PlayerWalk';
 import type { SimSystem } from '@domain/sim/SimSystem';
 import type { ColonyLaborInput } from './colonyLabor';
 import type { LaborGraphs } from './laborGraphs';
-import { playerWalk, playerWork } from './playerParts';
+import { playerTrail, playerWalk, playerWork } from './playerParts';
 
 /**
  * What walks the ants: the player's own every base step (M9-02), the colony's every NPC period,
@@ -38,7 +38,8 @@ export function walkingSystems(
     (x, z) => areas?.paceAt(x, z) ?? 1,
   );
   const npc = new NpcSystem(live, context, shelter, input.pacer, directives, weather);
-  return { walk, systems: [motion, playerWork(input, world, work), npc] };
+  const own = [motion, playerWork(input, world, work), playerTrail(input, world)];
+  return { walk, systems: [...own, npc] };
 }
 
 /** The brain's view of the world, filled in place before every tick. */

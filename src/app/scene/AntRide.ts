@@ -49,6 +49,8 @@ export class AntRide {
   #antId: number | null = null;
   #locked = false;
   #run = false;
+  #drops = 0;
+  #lastDrop = 0;
 
   constructor(eye: AntEye, sources: AntRideSources) {
     this.#eye = eye;
@@ -89,6 +91,7 @@ export class AntRide {
   }
 
   #getOut(id: number): void {
+    this.#showScent([]);
     this.#antId = null;
     this.#listen(false);
     this.#eye.close();
@@ -106,6 +109,7 @@ export class AntRide {
     if (!inNest) this.#eye.standOn(info.now[0] ?? 0, info.now[2] ?? 0);
     rig.follow(info.before, info.now, blend(), dt, !inNest);
     this.#point(info, view);
+    this.#showScent(info.dripped);
     this.#eye.nose.update(dt, controller.sniffing, inNest, () => controller.smells());
     let ahead = 0;
     let side = 0;
@@ -116,6 +120,15 @@ export class AntRide {
     }
     const step = (n: number) => Math.sign(n) as SteerStep;
     controller.steer(rig.angles.yaw, step(ahead), step(side), this.#run);
+  }
+
+  /** The drops she has left, shown anew only when there is one more. */
+  #showScent(points: readonly number[]): void {
+    const last = points.at(-1) ?? 0;
+    if (points.length === this.#drops && last === this.#lastDrop) return;
+    this.#drops = points.length;
+    this.#lastDrop = last;
+    this.#eye.showScent(points.length < 4 ? null : points);
   }
 
   /** The HUD's arrow: to the entrance, or to the stores with a load for them. */
@@ -150,6 +163,7 @@ export class AntRide {
     if (event.code === 'Escape') return;
     if (event.code in KEYS) this.#held.add(event.code);
     if (event.code === 'KeyE' && !event.repeat) this.#sources.controller.act();
+    if (event.code === 'KeyR' && !event.repeat) this.#sources.controller.scent();
     if (event.code === 'KeyQ') this.#sources.controller.sniffing = true;
     event.stopPropagation();
     event.preventDefault();

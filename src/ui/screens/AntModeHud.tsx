@@ -38,6 +38,7 @@ export function AntModeHud({ presenter, controller }: AntModeProps) {
       <div className={styles.low}>
         {mode.sniffing && <Smells />}
         <Deed controller={controller} mode={mode} />
+        <Scent trail={mode.trail} />
         {mode.load && <p className={styles.line}>{t(`antCard.carrying.${mode.load}`)}</p>}
         {mode.keys && <Keys />}
       </div>
@@ -93,6 +94,18 @@ function Deed(props: { readonly controller: AntModeController; readonly mode: An
   return (
     <p className={styles.line} data-testid="ant-mode-offer">
       <Key name="E">{t(`antMode.offer.${offer}`)}</Key>
+    </p>
+  );
+}
+
+/** Her trail home: the R key for it, or how it goes. */
+function Scent({ trail }: { readonly trail: AntModeViewModel['trail'] }) {
+  if (trail === 'none') return null;
+  const text = t(`antMode.scent.${trail}`);
+  return (
+    <p className={styles.line} data-testid="ant-mode-scent" data-scent={trail}>
+      {trail === 'ready' ? <Key name="R">{text}</Key> : <span>{text}</span>}
+      {trail === 'laying' && <Key name="R">{t('antMode.scent.stop')}</Key>}
     </p>
   );
 }

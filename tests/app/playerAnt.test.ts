@@ -2,6 +2,7 @@ import { GameContainer } from '@app/GameContainer';
 import type { SaveSource } from '@application/SaveService';
 import { FOREST } from '@content/blueprints/forest';
 import { NEST_SLICE } from '@content/blueprints/nestSlice';
+import { CARRY_STRIDE, carryCode } from '@domain/labor/AntAgents';
 import { SoilSurface } from '@domain/player/SoilSurface';
 import { REGION_NEST, REGION_PLANT, REGION_SURFACE } from '@domain/world/Region';
 import { describe, expect, it } from 'vitest';
@@ -264,4 +265,101 @@ describe("the player's ant at work (M9-04)", () => {
     expect(moves.region[slot]).toBe(REGION_SURFACE);
     expect(player.id).toBe(id);
   });
+});
+
+describe("the player's own trail (M9-05)", () => {
+  /** With a seed in her jaws at (x, z), the player in her. */
+  function loadedAt(x: number, z: number) {
+    const g = garden();
+    const { game, agents, slot, id, put, run } = g;
+    put(x, z);
+    agents.carryKind[slot] = carryCode('seeds');
+    agents.carry[slot * CARRY_STRIDE] = 0.2;
+    game.port.send({ type: 'TakeAnt', antId: id });
+    run(0.3);
+    const info = () => game.port.query({ type: 'Player' });
+    const trails = () => game.port.query({ type: 'Trails' })?.trails ?? [];
+    return { ...g, info, trails };
+  }
+
+  function walkHome({ game, moves, slot, run, yawTo }: ReturnType<typeof loadedAt>): void {
+    const { entrance } = game.world.ground.blueprint;
+    for (let k = 0; k < 400 && moves.region[slot] === REGION_SURFACE; k++) {
+      const yaw = yawTo(entrance.x, entrance.z);
+      game.port.send({ type: 'SteerAnt', yaw, ahead: 1, side: 0, run: false });
+      run(0.1);
+    }
+    run(0.2);
+  }
+
+  it('becomes a trail of the colony when she is home, and the others hear of it', () => {
+    const g = loadedAt(120, 40);
+    const { game, info, trails, run, moves, slot } = g;
+    const laid: number[] = [];
+    game.port.on('TrailLaid', ({ slot: at }) => laid.push(at));
+    expect(info()?.trail).toBe('ready');
+    game.port.send({ type: 'AntTrail' });
+    run(0.2);
+    expect(info()?.trail).toBe('laying');
+    walkHome(g);
+    expect(moves.region[slot]).toBe(REGION_NEST);
+    expect(laid).toEqual([1]);
+    const [trail] = trails();
+    const { entrance } = game.world.ground.blueprint;
+    expect(trail?.points.slice(0, 2)).toEqual([entrance.x, entrance.z]);
+    const [x = 0, z = 0] = trail?.points.slice(-2) ?? [];
+    expect(Math.hypot(x - 120, z - 40)).toBeLessThan(25);
+    expect(trail?.strength).toBeGreaterThan(0.3);
+    expect(info()?.dripped).toEqual([]);
+  });
+
+  it('gives it up on the key, and lays none without food or a free place', () => {
+    const { game, agents, slot, info, trails, run } = loadedAt(120, 40);
+    game.port.send({ type: 'AntTrail' });
+    run(0.2);
+    game.port.send({ type: 'AntTrail' });
+    run(0.1);
+    expect(info()?.trail).toBe('none');
+    run(0.1);
+    for (const z of [80, 120, 160]) game.port.send({ type: 'DrawTrail', points: [90, z] });
+    run(0.3);
+    expect(trails()).toHaveLength(3);
+    expect(info()?.trail).toBe('full');
+    game.port.send({ type: 'AntTrail' });
+    run(0.2);
+    expect(info()?.trail).toBe('full');
+    agents.dropLoad(slot);
+    run(0.2);
+    expect(info()?.trail).toBe('none');
+  });
+
+  it('is walked by the others, whose loads keep it strong', () => {
+    const g = garden();
+    const { game, slot, id, put, run, moves, yawTo } = g;
+    const { entrance } = game.world.ground.blueprint;
+    game.port.send({ type: 'DebugDropFood', kind: 'strawberry' });
+    run(0.2);
+    const item = (game.port as unknown as SaveSource).save(0).world.food?.items.at(-1);
+    if (!item) throw new Error('No food');
+    put(item.x + 5, item.z);
+    game.port.send({ type: 'TakeAnt', antId: id });
+    run(0.4);
+    game.port.send({ type: 'AntAct' });
+    run(8);
+    game.port.send({ type: 'AntTrail' });
+    for (let k = 0; k < 400 && moves.region[slot] === REGION_SURFACE; k++) {
+      // Now and then round what stands in her way.
+      const yaw = yawTo(entrance.x, entrance.z) + (k % 30 > 22 ? 0.9 : 0);
+      game.port.send({ type: 'SteerAnt', yaw, ahead: 1, side: 0, run: false });
+      run(0.1);
+    }
+    run(0.3);
+    const strength = () => game.port.query({ type: 'Trails' })?.trails[0]?.strength ?? 0;
+    const laid = strength();
+    expect(laid).toBeGreaterThan(0.3);
+    game.port.send({ type: 'ReleaseAnt' });
+    run(180);
+    // By itself it would only fade.
+    expect(strength()).toBeGreaterThan(laid);
+  }, 30_000);
 });

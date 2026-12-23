@@ -10,6 +10,9 @@ export type SteerStep = -1 | 0 | 1;
 /** What she can do or does where she stands (M9-04). */
 export type PlayerDeed = 'none' | 'bite' | 'drink' | 'milk' | 'store';
 
+/** The scent she lays on her way home (M9-05): `full`: the colony has no room for one more. */
+export type PlayerScent = 'none' | 'ready' | 'laying' | 'full';
+
 /** Floats of a frame: position (mm), up, and north, the direction `yaw` turns from. */
 export const PLAYER_FRAME_FLOATS = 9;
 const UP = 3;
@@ -43,6 +46,12 @@ export class PlayerAnt {
   dry = false;
   /** The key was pressed since her last look round. */
   asked = false;
+  /** Her own trail, the key for it, and where she has laid it (x, z, … mm; `PlayerTrail`). */
+  trail: PlayerScent = 'none';
+  trailAsked = false;
+  dripped: readonly number[] = [];
+  /** How many times faster the trail under her feet makes her. */
+  boost = 1;
   /** How long her work takes in all, and still (ms). */
   deedMs = 0;
   leftMs = 0;
@@ -88,6 +97,10 @@ export class PlayerAnt {
     this.walking = false;
     this.offer = 'none';
     this.asked = false;
+    this.trail = 'none';
+    this.trailAsked = false;
+    this.dripped = [];
+    this.boost = 1;
     this.drop();
     this.stop();
   }

@@ -326,9 +326,14 @@ export class GardenLayer {
     else this.#marks.aim(null);
   }
 
-  /** The pheromone trail being drawn (MS-06); null hides it. */
-  aimTrail(points: readonly number[] | null): void {
-    this.#trails.aim(points);
+  /** The eye is an ant's: the trails lie on the ground before her (M9-05). */
+  trailsAtFeet(atFeet: boolean): void {
+    this.#trails.atFeet = atFeet;
+  }
+
+  /** The pheromone trail being drawn (MS-06), `laid` of it there already; null hides it. */
+  aimTrail(points: readonly number[] | null, laid = 0): void {
+    this.#trails.aim(points, laid);
   }
 
   dispose(): void {

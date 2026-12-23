@@ -62,6 +62,13 @@ export class Trails implements Hashable {
     this.#add({ slot, points, strength: 0, laidMm: 0, layers: [] });
   }
 
+  /** A trail the player's ant laid as she came home (M9-05): it smells at once. */
+  lay(slot: number, points: readonly number[]): void {
+    this.draw(slot, points);
+    this.bySlot(slot)?.lay();
+    this.#version++;
+  }
+
   send(trail: Trail, ants: readonly number[]): void {
     trail.send(ants);
     for (const ant of ants) this.#byAnt.set(ant, trail);

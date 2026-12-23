@@ -27,4 +27,9 @@ export const PLAYER_BALANCE = {
     /** Her jaws and antennae reach this far (mm). */
     reachMm: 7,
   },
+  /**
+   * Her own trail (M9-05) may be longer than a drawn one (DIRECTIVES_BALANCE.trails): she walked
+   * it, round whatever stood in her way. From the corner of the middle forest it is 1.4 m.
+   */
+  trailMm: [60, 1_800] as const,
 } as const;

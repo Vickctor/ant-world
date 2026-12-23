@@ -34,6 +34,8 @@ export interface AntEyeParts {
   /** The colony's crowds and poses: the ant one is in is drawn apart from them. */
   readonly crowds: readonly RegionCrowd[];
   readonly ants: SnapshotBuffer;
+  readonly showScent: (points: readonly number[] | null) => void;
+  readonly trailsAtFeet: (atFeet: boolean) => void;
 }
 
 /**
@@ -78,6 +80,11 @@ export class AntEye {
     return this.#open;
   }
 
+  /** The drops of the trail she lays (M9-05); null: none. */
+  showScent(points: readonly number[] | null): void {
+    this.#parts.showScent(points);
+  }
+
   /** On the ground at (x, z) she stands on what is drawn there, not on the model's ground. */
   standOn(x: number, z: number): void {
     this.rig.origin.y = this.#drawn(x, z) - this.#parts.ground.heightAt(x, z);
@@ -103,6 +110,7 @@ export class AntEye {
     for (const each of crowds) each.hidden = id;
     if (this.#open) return;
     this.#open = true;
+    this.#parts.trailsAtFeet(true);
     this.#flown = this.calm || elsewhere ? 1 : FAR_AWAY;
     window.addEventListener('mousemove', this.#onMove);
     window.addEventListener('keydown', this.#onKey);
@@ -153,6 +161,7 @@ export class AntEye {
     this.#open = false;
     this.#parts.slice.closeFront(false);
     this.nose.close();
+    this.#parts.trailsAtFeet(false);
     if (this.#body) this.#body.object.visible = false;
     const { root, crowds } = this.#parts;
     for (const crowd of crowds) crowd.hidden = -1;
