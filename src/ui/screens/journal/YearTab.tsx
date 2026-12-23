@@ -1,0 +1,77 @@
+import type { ViewModelSource } from '@application/presenters/ViewModelSource';
+import type { YearViewModel } from '@application/presenters/YearPresenter';
+import type { SeasonGoalInfo, YearInfo } from '@application/queries/yearAnswers';
+import { useViewModel } from '../../hooks/useViewModel';
+import { formatInteger } from '../../i18n/format';
+import { t } from '../../i18n/t';
+import { chronicleSentence } from './chronicleSentences';
+import styles from './MissionsTab.module.css';
+
+type Record = YearInfo['records'][number];
+
+/**
+ * The year's page (M10-10): the season's goals, then the album of the seasons over, year by
+ * year; in winter also the plan for the spring.
+ */
+export function YearTab({ year }: { readonly year: ViewModelSource<YearViewModel> }) {
+  const info = useViewModel(year).year;
+  if (!info) return <p className={styles.hint}>{t('year.none')}</p>;
+  const title = { year: formatInteger(info.year), season: t(`year.season.${info.season}`) };
+  return (
+    <div data-testid="journal-year">
+      <h2 className={styles.title}>{t('year.title', title)}</h2>
+      <ul className={styles.list}>
+        {info.goals.map((goal) => (
+          <Goal key={goal.id} goal={goal} />
+        ))}
+      </ul>
+      {info.season === 'winter' && <p className={styles.hint}>{t('year.springPlan')}</p>}
+      <h2 className={styles.title}>{t('year.album')}</h2>
+      {info.records.length === 0 && <p className={styles.hint}>{t('year.albumEmpty')}</p>}
+      {info.records.map((record) => (
+        <SeasonSummary key={`${record.year}-${record.season}`} record={record} />
+      ))}
+    </div>
+  );
+}
+
+function Goal({ goal }: { readonly goal: SeasonGoalInfo }) {
+  const { progress } = goal;
+  return (
+    <li className={styles.place} data-testid={`year-goal-${goal.id}`}>
+      <p className={styles.name}>
+        {goal.met ? '✓ ' : ''}
+        {t(`year.goal.${goal.id}`)}
+      </p>
+      {progress && (
+        <p className={styles.how}>
+          {t('missions.progress.count', {
+            count: formatInteger(progress.count),
+            goal: formatInteger(progress.goal),
+          })}
+        </p>
+      )}
+    </li>
+  );
+}
+
+/** One season of the album: its goals, the workers at its end and the lines that mattered. */
+export function SeasonSummary({ record }: { readonly record: Record }) {
+  const title = { year: formatInteger(record.year), season: t(`year.season.${record.season}`) };
+  return (
+    <section>
+      <h3 className={styles.name}>{t('year.title', title)}</h3>
+      <p className={styles.how}>{t('year.workers', { count: formatInteger(record.workers) })}</p>
+      {record.goals.map((goal) => (
+        <p key={goal.id} className={styles.how}>
+          {t(goal.met ? 'year.met' : 'year.missed', { goal: t(`year.goal.${goal.id}`) })}
+        </p>
+      ))}
+      {record.lines.map((line) => (
+        <p key={`${line.worldMs}-${line.kind}-${line.antId}`} className={styles.how}>
+          {chronicleSentence({ ...line, key: line.worldMs })}
+        </p>
+      ))}
+    </section>
+  );
+}

@@ -383,7 +383,7 @@ function progressOf(expected: Expected): unknown {
   const observations = { slots: [], made: [], seen: 0, swapDay: null };
   const all = { observations, missions, ...progress } as { missions: object };
   // Before schema 66 (M10-07) it had no great missions.
-  return { ...all, missions: { chain: [], chainSeen: 0, ...all.missions } };
+  return { year: null, ...all, missions: { chain: [], chainSeen: 0, ...all.missions } };
 }
 
 /** The sugar of the goals done: those before the last open one that are not open (M10-07). */

@@ -195,7 +195,7 @@ export class SpikeWorld {
         ...{ day: null, season: null },
         chronicle: new Chronicle(),
         progress: null,
-        ...{ observations: null, missions: null },
+        ...{ observations: null, missions: null, year: null },
       },
       scheduler: new SystemScheduler([this.npc], BASE_STEP_MS),
       commands: new CommandProcessor({

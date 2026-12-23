@@ -9,6 +9,7 @@ import type { QueenPresenter, QueenViewModel } from '@application/presenters/Que
 import type { StampsViewModel } from '@application/presenters/StampsPresenter';
 import type { StatsPresenter, StatsViewModel } from '@application/presenters/StatsPresenter';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
+import type { YearViewModel } from '@application/presenters/YearPresenter';
 import { useEffect, useRef } from 'react';
 import { useEscape } from '../../hooks/useEscape';
 import { useViewModel } from '../../hooks/useViewModel';
@@ -21,9 +22,10 @@ import { ObservationsTab } from './ObservationsTab';
 import { QueenTab } from './QueenTab';
 import { StampsTab } from './StampsTab';
 import { StatsTab } from './StatsTab';
+import { YearTab } from './YearTab';
 
 export type JournalTab =
-  'stamps' | 'missions' | 'observations' | 'chronicle' | 'queen' | 'stats' | 'away';
+  'stamps' | 'missions' | 'year' | 'observations' | 'chronicle' | 'queen' | 'stats' | 'away';
 
 /** Whether the journal is open, and at which page. */
 export interface BookState {
@@ -40,6 +42,8 @@ export interface FieldJournalProps {
   readonly onSeeStamps: () => void;
   /** The short missions' page (MS-22a). */
   readonly missions: ViewModelSource<MissionsViewModel> & Pick<MissionsPresenter, 'see' | 'swap'>;
+  /** The year's page (M10-10). */
+  readonly year: ViewModelSource<YearViewModel>;
   /** The observations page (M2-07b). */
   readonly observations: ViewModelSource<ObservationsViewModel>;
   readonly onSeeObservations: () => void;
@@ -70,6 +74,7 @@ export function FieldJournal(props: FieldJournalProps) {
     stamps: useViewModel(props.stamps).unseen > 0,
     missions: useViewModel(props.missions).unseen > 0,
     observations: useViewModel(props.observations).unseen > 0,
+    year: (useViewModel(props.year).year?.unseen ?? 0) > 0,
   };
   useReadOnLeave(unread, book, onBook, onReadSummary);
   const visible = book.open || unread;
@@ -84,6 +89,7 @@ export function FieldJournal(props: FieldJournalProps) {
         <div className={styles.tabs} role="tablist" aria-label={t('journal.book.tabs')}>
           <TabButton tab="stamps" current={tab} onPick={pick} news={news.stamps} />
           <TabButton tab="missions" current={tab} onPick={pick} news={news.missions} />
+          <TabButton tab="year" current={tab} onPick={pick} news={news.year} />
           <TabButton tab="observations" current={tab} onPick={pick} news={news.observations} />
           <TabButton tab="chronicle" current={tab} onPick={pick} />
           <TabButton tab="queen" current={tab} onPick={pick} />
@@ -125,6 +131,7 @@ function JournalPage(props: {
           onSwap={(slot) => p.missions.swap(slot)}
         />
       )}
+      {tab === 'year' && <YearTab year={p.year} />}
       {tab === 'observations' && (
         <ObservationsTab
           observations={p.observations}

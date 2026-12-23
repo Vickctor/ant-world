@@ -253,7 +253,9 @@ export type Command =
   /** The player asked for another mission in place `slot` (MS-22a): once a garden hour. */
   | { readonly type: 'SwapMission'; readonly slot: number }
   /** The player read the journal's missions (MS-22a): the done ones are not new any more. */
-  | { readonly type: 'SeeMissions' };
+  | { readonly type: 'SeeMissions' }
+  /** The player read the latest season's card (M10-10). */
+  | { readonly type: 'SeeYear' };
 
 export type CommandType = Command['type'];
 

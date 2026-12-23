@@ -52,6 +52,7 @@ import { TrailPresenter } from '@application/presenters/TrailPresenter';
 import { UpgradesPresenter } from '@application/presenters/UpgradesPresenter';
 import type { Refreshable } from '@application/presenters/ViewModelSource';
 import { ViewPresenter } from '@application/presenters/ViewPresenter';
+import { YearPresenter } from '@application/presenters/YearPresenter';
 import type { SimulationPort } from '@application/SimulationPort';
 import { COLONY_ROOM } from '@content/balance/colony';
 import { DAY_BALANCE } from '@content/balance/day';
@@ -126,6 +127,8 @@ export interface Presenters {
     readonly observations: ObservationsPresenter;
     /** The short missions (MS-22a). */
     readonly missions: MissionsPresenter;
+    /** The colony's year (M10-10). */
+    readonly year: YearPresenter;
     /** The field journal's chronicle (M2-07c). */
     readonly chronicle: ChroniclePresenter;
     /** The queen's page and the favourites on the colony's card (M2-07d). */
@@ -234,6 +237,7 @@ function journalPresenters(
   const stampNotice = new StampNoticePresenter(port, HUD_BALANCE.stampNotice.showMs, quiet);
   const observations = new ObservationsPresenter(port, OBSERVATION_BOOK.length);
   const missions = new MissionsPresenter(port);
+  const year = new YearPresenter(port);
   const chronicle = new ChroniclePresenter(port);
   const queen = new QueenPresenter(port);
   const favourites = new FavouritesPresenter(port);
@@ -252,6 +256,7 @@ function journalPresenters(
     stampNotice,
     observations,
     missions,
+    year,
     chronicle,
     queen,
     favourites,

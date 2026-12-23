@@ -37,6 +37,7 @@ import type { MissionsInfo } from './queries/missionAnswers';
 import type { ObservationsInfo } from './queries/observationAnswers';
 import type { FavouritesInfo, QueenInfo } from './queries/queenAnswers';
 import type { UpgradesInfo } from './queries/upgradeAnswers';
+import type { YearInfo } from './queries/yearAnswers';
 import type { SnapshotBuffer } from './SnapshotBuffer';
 import type { SeasonInfo } from './seasonInfo';
 import type { SquadsInfo } from './squadsInfo';
@@ -213,6 +214,8 @@ export type Query =
   | { readonly type: 'Stamps' }
   | { readonly type: 'Observations' }
   | { readonly type: 'Missions' }
+  /** The colony's year (M10-10). */
+  | { readonly type: 'Year' }
   | { readonly type: 'Chronicle' }
   | { readonly type: 'Queen' }
   | { readonly type: 'Favourites' }
@@ -291,6 +294,7 @@ export interface QueryResults {
   readonly Observations: ObservationsInfo | null;
   /** The same object while nothing changed; null without a colony (MS-22a). */
   readonly Missions: MissionsInfo | null;
+  readonly Year: YearInfo | null;
   /** The colony's story and days, the same object while nothing changed (M2-07c). */
   readonly Chronicle: ChronicleInfo;
   /** The queen, alive or remembered; null without a colony or before she came (M2-07d). */

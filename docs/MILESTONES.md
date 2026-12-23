@@ -1143,7 +1143,7 @@ Az apró rendszerek és finomítások: a tél részletei, csapatvezetők, tetűf
   - Elfogadás: a nyár végi alapítás 15–20 perc alatt eljut az első dolgozókig (forgatókönyvteszt); mindhárom kezdés érvényes, mentett állapotot ad.
   - Kerti évben a játék nyáron indul; hogy az alapítással a nyár végén vagy egy kis kolóniával a nyár elején, azt ez a lépés dönti el.
   - Kipróbálás: a dátumot átállítva háromféle új játékot indítasz, és egy kerti éveset is.
-- [ ] **M10-10 Hangyaév** · `m10-10-ant-year` [ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md) (korábban M4-07)
+- [x] **M10-10 Hangyaév** · `m10-10-ant-year` [ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md), [ADR-0140](adr/0140-a-hangyaev.md) (korábban M4-07)
   - Évszakonként 1–2 évszakcél a küldetések mellett (pl. „300 dolgozó nyárra”, „töltsd fel a telelő készletet”), módonként hangolva. Az évszak végén zárókártya a krónika fontos soraiból.
   - Télen év-album: az év krónikája, grafikonjai, bélyegei és (az M6-02 után) a nászrepülés csillagai, évről évre gyűlve. Mellette „tavaszi terv”: kamrajelölés és a tavasszal induló fejlesztések előkészítése.
   - Ha az évben nem volt nászrepülés, „nehéz év” csillag nélkül; az album így is elkészül, büntetés nincs. Az M6 elkészültéig a „nehéz év” felirat nem jelenik meg ([ADR-0126](adr/0126-naszrepules-a-vegen.md)).

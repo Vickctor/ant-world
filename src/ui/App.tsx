@@ -50,6 +50,7 @@ import { MissionsCard } from './screens/MissionsCard';
 import { NewGameDialog, type NewGameDialogProps } from './screens/NewGameDialog';
 import type { PlantCardProps } from './screens/PlantCard';
 import type { PreyCardProps } from './screens/PreyCard';
+import { SeasonCard, type SeasonCardProps } from './screens/SeasonCard';
 import { SettingsMenu, type SettingsMenuProps } from './screens/SettingsMenu';
 import { MuteButton } from './screens/SoundSettings';
 import { SpeedControl, type SpeedControlProps } from './screens/SpeedControl';
@@ -121,6 +122,8 @@ export interface AppProps {
     readonly onSeeStamps: () => void;
     /** The short missions (MS-22a). */
     readonly missions: ViewModelSource<MissionsViewModel> & Pick<MissionsPresenter, 'see' | 'swap'>;
+    /** The colony's year and the season's card (M10-10). */
+    readonly year: SeasonCardProps['year'];
     /** The field journal's observations (M2-07b). */
     readonly observations: ViewModelSource<ObservationsViewModel>;
     readonly onSeeObservations: () => void;
@@ -239,6 +242,7 @@ function OverScene(props: { app: AppProps; ui: AppUi; onNewColony: (() => void) 
       {journal && ui.page !== 'buildings' && (
         <div className={styles.missions}>
           <MissionsCard missions={journal.missions} onOpen={() => ui.openBook('missions')} />
+          <SeasonCard year={journal.year} onOpen={() => ui.openBook('year')} />
         </div>
       )}
       {squads && (
@@ -272,6 +276,7 @@ function Pages({ app, ui }: { app: AppProps; ui: AppUi }) {
           stamps={journal.stamps}
           onSeeStamps={journal.onSeeStamps}
           missions={journal.missions}
+          year={journal.year}
           observations={journal.observations}
           onSeeObservations={journal.onSeeObservations}
           onSwapObservation={journal.onSwapObservation}

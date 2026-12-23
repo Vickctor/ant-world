@@ -10,6 +10,7 @@ import { NEEDS_BALANCE } from '@content/balance/needs';
 import { SEASON_BALANCE } from '@content/balance/seasons';
 import { SIGHT_BALANCE } from '@content/balance/sight';
 import { MOISTURE_BALANCE, WEATHER_BALANCE } from '@content/balance/weather';
+import { YEAR_BALANCE } from '@content/balance/yearGoals';
 import { FOREST } from '@content/blueprints/forest';
 import { FRESH_SLICE, NEST_SLICE } from '@content/blueprints/nestSlice';
 import { MISSION_BALANCE } from '@content/missions/missionBook';
@@ -65,6 +66,7 @@ import { NestZones } from '@domain/world/NestZones';
 import { SurfaceFood } from '@domain/world/SurfaceFood';
 import { SurfaceRaise } from '@domain/world/SurfaceRaise';
 import { nestZones, type Zone } from '@domain/world/Zone';
+import { YearBook } from '@domain/year/YearBook';
 import { ashoreSave } from './ashoreSave';
 import type { GameOptions, ResumedGame } from './gameOptions';
 import { nestWarmth } from './nestWarmth';
@@ -248,6 +250,7 @@ function restoreGarden(loaded: SimState) {
     observations: loaded.observations ?? new ObservationLog(null, OBSERVATION_BALANCE.places),
     // …before MS-22a no missions: the first three are dealt at the first step (ADR-0068).
     missions: loaded.missions ?? new MissionLog(NO_MISSIONS, MISSION_BALANCE.remembered),
+    year: loaded.year ?? new YearBook(null, YEAR_BALANCE.records),
     marks: loaded.marks ?? new MarkRegistry(null, WILD_SITES),
     // …before M3-01 no digging: nothing marked, nothing begun, no mound.
     digging: loaded.digging ?? newDigging(loaded.config.nest),
@@ -359,5 +362,6 @@ function newGameState(options: GameOptions, nowMs: number): SimState {
     progress: null,
     observations: null,
     missions: null,
+    year: null,
   };
 }
