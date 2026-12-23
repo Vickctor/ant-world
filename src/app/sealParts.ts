@@ -46,7 +46,7 @@ export function entranceSystems(
 }
 
 /** The nest entrance's rule (MS-07): it waits for the workers still in the garden. */
-export function sealSystem(work: ColonyWork): SealSystem {
+function sealSystem(work: ColonyWork): SealSystem {
   return new SealSystem({
     times: ENTRANCE_BALANCE,
     hourMs: WEATHER_BALANCE.slotMs,

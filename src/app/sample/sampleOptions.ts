@@ -1,6 +1,7 @@
 import { QUALITY_TIERS, type QualityTier } from '@application/ports/SettingsStore';
 import type { RenderBackend } from '@view3d/gfx/RendererFactory';
 import type { SamplePose } from '@view3d/sample/SampleCameraRig';
+import { parseRepeat } from '../launchOptions';
 
 export const SAMPLE_VIEWS = ['section', 'garden', 'nest', 'ant', 'queen'] as const;
 export type SampleView = (typeof SAMPLE_VIEWS)[number];
@@ -12,6 +13,8 @@ export interface SampleOptions {
   readonly backend: RenderBackend;
   /** Holds the scene at this second, for comparable pictures; null lets it run. */
   readonly freeze: number | null;
+  /** Draws every frame this many times, to measure the GPU. */
+  readonly repeat: number;
 }
 
 export const SAMPLE_POSES: Readonly<Record<SampleView, SamplePose>> = {
@@ -33,5 +36,6 @@ export function parseSampleOptions(search: string): SampleOptions | null {
     quality: QUALITY_TIERS.find((tier) => tier === params.get('quality')) ?? 'medium',
     backend: params.get('backend') === 'webgl2' ? 'webgl2' : 'webgpu',
     freeze: Number.isFinite(freeze) ? freeze : null,
+    repeat: parseRepeat(params.get('repeat')),
   };
 }

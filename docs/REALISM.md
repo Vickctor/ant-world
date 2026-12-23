@@ -44,22 +44,43 @@ A mintából **nem** vihető át változtatás nélkül:
 ## Alapelvek
 
 1. **Minden lépés után játszható a gyűjtőág.** Amit egy lépés kivált, azt ugyanaz a lépés törli is. Nincs „régi/új látvány” kapcsoló.
-2. **Az olvashatóság előbbre való, mint a szépség.** A hangyák, a jelölések, az utak és a kamrák éjjel, esőben és távolról is látszanak. A járatok falának fényessége legalább 0,30, a hangyáké legfeljebb 0,08 marad. Ezt az ASSETS.md írja elő, de ma még egy teszt sem őrzi: az MR-01 pótolja.
+2. **Az olvashatóság előbbre való, mint a szépség.** A hangyák, a jelölések, az utak és a kamrák éjjel, esőben és távolról is látszanak. A járatok falának fényessége legalább 0,30, a hangyáké legfeljebb 0,08 marad. Ezt az ASSETS.md írja elő, és a `tests/e2e/readability.spec.ts` őrzi.
 3. **A mélységélesség csak közelről működik.** Irányítás közben, áttekintő nézetben semmi nem életlen.
 4. **Mérés minden lépésben,** valódi GPU-n (`pnpm test:perf`). Ha a felhőben nincs GPU, a PR-be bekerül, hogy a tulajdonosnak kell mérnie.
 5. **Csak CC0 licencű szkennelt anyag,** a forrása felsorolva.
 
-## Teljesítménykeret (javaslat, az MR-01 mérése véglegesíti)
+## Teljesítménykeret
 
-| Szint | Célgép | Cél | Háromszög (árnyékkal) | GPU-idő |
-| --- | --- | --- | --- | --- |
-| Alacsony | integrált grafikás laptop | 60 kép/s, 1080p, utóeffekt nélkül | ≤ 0,6 millió | ≤ 12 ms |
-| Közepes | átlagos játékos PC (RTX 3060 osztály) | 60 kép/s, 1080p | ≤ 3 millió | ≤ 10 ms |
-| Magas | kicsit erősebb gép | 60 kép/s, 1440p | ≤ 5 millió | ≤ 12 ms |
+Az MR-01 mérése alapján véglegesítve (2026-12-22). A „mérőgép” a tulajdonos Apple M5 Pro gépe: a lépések ott mérnek, ezért ott is van korlát. **Átlagos játékos PC-n és integrált grafikás laptopon még senki nem mért;** a célgépek oszlopa cél, nem eredmény.
 
-- Rajzolási hívás: ≤ 150 nézetenként. Textúra a videómemóriában: ≤ 250 MB közepesen.
-- Első letöltés: a mintában 3,5 MB a textúra; az egész játékban legfeljebb 15 MB, a látvány ne tartsa fel az indulást.
+| Szint | Célgép | Cél | Háromszög (árnyékkal) | GPU-idő a célgépen | GPU-idő a mérőgépen, 1080p |
+| --- | --- | --- | --- | --- | --- |
+| Alacsony | integrált grafikás laptop | 60 kép/s, 1080p, utóeffekt nélkül | ≤ 1 millió | ≤ 12 ms | ≤ 2,5 ms |
+| Közepes | átlagos játékos PC (RTX 3060 osztály) | 60 kép/s, 1080p | ≤ 3 millió | ≤ 10 ms | ≤ 6 ms |
+| Magas | kicsit erősebb gép | 60 kép/s, 1440p | ≤ 4 millió | ≤ 12 ms | ≤ 8 ms |
+
+- Rajzolási hívás: ≤ 180 nézetenként (a felderített erdő már most 161, a minta 175).
+- Textúra a videómemóriában, a képpufferekkel együtt: ≤ 300 MB közepesen, ≤ 400 MB magason.
+- Első letöltés: legfeljebb 15 MB, a látvány ne tartsa fel az indulást.
 - **Eltérés a mostani céltól:** a [PLAN.md](PLAN.md) szerint eddig a *közepes* szintnek kellett integrált laptopon 60 kép/s-sal futnia. Ez az *alacsony* szintre kerül, a tulajdonos átlagos vagy kicsit erősebb gépekre szóló kérése alapján.
+
+### Az MR-01 mért számai
+
+`pnpm test:perf gameView`, WebGPU, 1080p, 300 hangya. A GPU-idő felső korlát ([ADR-0113](adr/0113-fenykepezett-feny-es-valodi-kepmeres.md)).
+
+| | GPU-idő | Háromszög | Hívás | Textúra |
+| --- | --- | --- | --- | --- |
+| Játék, alacsony: előtte → utána | 0,2–0,8 → 0,2–1,1 ms | 0,07–0,66 millió | 20–87 | 28 → 37 MB |
+| Játék, közepes: előtte → utána | 0,3–1,1 → 0,9–3,3 ms | 0,07–0,83 millió | 28–98 → 41–110 | 36 → 220 MB |
+| Játék, magas: előtte → utána | 0,3–1,2 → 1,3–6,6 ms | 0,07–0,85 millió | 41–110 (utána) | 60 → 318 MB |
+| Játék, közepes, sűrű kijelzőn (1,5-szeres felbontás), utána | 1,9–4,9 ms | 0,07–0,83 millió | 41–110 | 286 MB |
+| Minta, alacsony | 1,2–2,2 ms | 2,1–2,8 millió | 150 | 93 MB |
+| Minta, közepes | 4,7–6,0 ms | 2,7–3,5 millió | 173–175 | 240 MB |
+| Minta, magas | 8,5–9,7 ms | 3,2–3,9 millió | – | 337 MB |
+
+- **A közepes szint a mérőgépen belefér:** a minta teljes részletessége is 6 ms alatt marad.
+- **A magas szint a mintáéval nem férne be** 1440p-ben (1,8-szor annyi képpont): az új anyagoknak ott a mintánál olcsóbbnak kell lenniük.
+- A közepes és a magas szinten a közeli kertnézet a legdrágább; ott a mélységélesség is fut.
 
 ## A lépések
 
@@ -67,13 +88,14 @@ Hat lépés, a tulajdonos kérésére (az első terv tizenkettő volt). Egy lép
 
 Sorrend: először a mérés és a fény, mert minden anyag ezek alapján áll be. Utána az, ami a legtöbb képernyőt tölti ki: talaj, fészek, hangya, növényzet.
 
-- [ ] **MR-01 Mérés, takarítás, fény** · `mr-01-light`
+- [x] **MR-01 Mérés, takarítás, fény** · `mr-01-light`
   - **Mérés és takarítás**
     - A mostani játék és a minta mérése a tulajdonos gépén: képkockaidő, GPU, háromszög, hívás, nézetenként és szintenként. A fenti keret véglegesítése. A minta jelenti az első valódi adatot arról, belefér-e a közepes szint.
     - `tests/perf/gameView.perf.ts` legyen a fő mérés; ez a valódi játékot méri.
     - Takarítás: lásd a „Takarítás” rész első oszlopát.
     - Kipróbálni, hogy a Blender 5.3 telepíthető-e a felhős környezetbe (`pnpm assets:doctor`). A letöltőoldal elérhető, a telepítést nem próbáltuk. Ha nem megy, az MR-04, MR-05 és MR-06 modelljei csak a tulajdonos gépén generálhatók.
     - Kész: a mért számok a PR-ben; e rész végén a játék képe még változatlan.
+    - Eredmény: a CI és a füstteszt a gyűjtőágra nyitott PR-eken is lefut (a `pull_request` eseménynek nincs ágszűrője). A felhős Blender-telepítést nem próbáltuk, mert ez a lépés helyi munkamenetben készült; az első felhős modelles lépés elején kell.
   - **Fény és kép**
     - A `CinematicPipeline` a játékba, a `RENDER_QUALITY` szintjeihez kötve. Mélységélesség csak közeli kameránál.
     - Környezeti fény: a fényképezett égbolt a napszakhoz, évszakhoz és időjáráshoz igazítva (erősség, árnyalat); éjjelre külön, sötét változat. A `SceneLight` és a `daylight.ts` marad a gazdája.
@@ -81,6 +103,7 @@ Sorrend: először a mérés és a fény, mert minden anyag ezek alapján áll b
     - Az árnyéktérkép a kamera által látott részre feszül, hogy közelről is éles legyen.
     - A `GameScene.ts` és a `GameView.ts` 390 soros, közel a 400-as korláthoz: a fény és a kép bekötése külön osztályba kerül.
     - Kész: hajnal, dél, éjfél, eső és hó képe a kertben és a fészekben, és egy új olvashatósági ellenőrzés, amely a kirajzolt képen méri a falak és a hangyák fényességét.
+    - Eredmény: Neutral tónus, fényképezett környezeti fény, `tests/e2e/readability.spec.ts` ([ADR-0113](adr/0113-fenykepezett-feny-es-valodi-kepmeres.md)); képek: `pnpm test:perf looks`.
 - [ ] **MR-02 Talaj a kertben és a fészekben** · `mr-02-soil`
   - **Kert**
     - Textúrák a rendes asset-útra: `public/sample` helyett `assets-src/scans` + `assets:build` (hash-elt fájlnév, manifest, forráslista). KTX2 csak akkor, ha a mért videómemória indokolja.
@@ -128,13 +151,13 @@ A 2026-12-22-i felmérés alapján. Törlés előtt minden tételnél újra elle
 
 | MR-01-ben, azonnal | A lépésével együtt | A végén (MR-06) |
 | --- | --- | --- |
-| `src/ui/hooks/useLingering.ts`: senki nem importálja | `soilPalette`, `grainTexture`: MR-02 | `src/view3d/sample`, `src/app/sample`: a tovább használt részek átköltöznek a rendes helyükre |
-| Csak a saját fájljukban használt exportok, pl. `grassPatch`, `sealSystem`, `normalise`, `MOUND_GROUND`: az `export` elhagyása | `placeholderAnt`, `syntheticClips` egyszerűsítése: MR-03 | `NullPostPipeline`, ha az alacsony szint sem kéri |
+| ✓ `src/ui/hooks/useLingering.ts`: senki nem importálta | `soilPalette`, `grainTexture`: MR-02 | `src/view3d/sample`, `src/app/sample`: a tovább használt részek átköltöznek a rendes helyükre |
+| ✓ Csak a saját fájljukban használt exportok, pl. `grassPatch`, `sealSystem`, `normalise`, `MOUND_GROUND`: az `export` elhagyása | `placeholderAnt`, `syntheticClips` egyszerűsítése: MR-03 | `NullPostPipeline`, ha az alacsony szint sem kéri |
 | `src/app/spike` (kb. 2300 sor) és tesztjei: javaslat a törlésére, mert a játék valódi mérése kiváltja. Vele megy a `DiscardGapPolicy`, a `TimedSystem` és a `GpuTimer`, ha a mérés nem veszi át | `BackdropMaterial`, `backdrop.py`: MR-05 | `PaletteMaterial` és a színpaletta, ha már semmi nem festi vele magát |
 | `LONG_FILES` üres listája maradhat, a `SIZE_SUPPRESSIONS` csak fogyhat | A kivételes hosszú függvények, amikor az adott fájl sorra kerül: `SnapshotCrowdWriter`, `CrowdLod`, `BroodView`, `AphidView`, `GardenDecorView`, `bakeCopies`, `pickInstance`, `GroundPicker` | Elavult szakaszok az ASSETS.md-ben (stílus, textúrák, hangyatömeg, fokozatok) |
 
 - **Nem törlendő**, bár a kereső annak látja: `meshing.worker.ts` (URL-ből töltődik) és `InlineMeshingService` (a tesztek hálózója).
-- A mérőjelenet törlése az ADR-0014 és az ADR-0095 mérési módját érinti, ezért az MR-01-ben saját ADR kell hozzá. A régi számok az ADR-ekben maradnak.
+- **A mérőjelenet (`src/app/spike`) az MR-01-ben megmaradt,** mert a játék mérése nem mindent vált ki belőle: útkeresés, NPC-tick, hálózó worker, a 20 m-es erdő régiói és mentése, a két háttér képének egyezése. A törléséről a tulajdonos dönt; érinti az ADR-0014 és az ADR-0095 mérési módját.
 
 ## Kockázatok
 

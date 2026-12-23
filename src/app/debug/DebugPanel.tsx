@@ -10,12 +10,14 @@ import { UPGRADE_BALANCE } from '@content/balance/upgrades';
 import { WASTE_BALANCE } from '@content/balance/waste';
 import { useViewModel } from '@ui/hooks/useViewModel';
 import { t } from '@ui/i18n/t';
+import type { FrameCost } from '../scene/GamePicture';
 import { AwayGroup } from './AwayGroup';
 import { BroodGroup } from './BroodGroup';
 import { ColonyGroup, LaborGroup } from './ColonyGroups';
 import styles from './DebugPanel.module.css';
 import { LoopGroup } from './LoopGroup';
 import { LossesGroup } from './LossesGroup';
+import { PictureGroup } from './PictureGroup';
 import { SaveGroup } from './SaveGroup';
 import { SeasonGroup } from './SeasonGroup';
 import { ClocksGroup, PerformanceGroup, StateGroup } from './StateGroups';
@@ -33,10 +35,13 @@ export interface DebugPanelProps {
     readonly presenter: ViewModelSource<AwayDebugViewModel>;
     readonly controller: AwayDebugController;
   };
+  /** What drawing a frame costs (MR-01). */
+  readonly frameCost?: () => FrameCost;
 }
 
 /** The `/?debug` panel: time controls, clocks, performance and state. */
-export function DebugPanel({ controller, view, losses, onNewColony, away }: DebugPanelProps) {
+export function DebugPanel(props: DebugPanelProps) {
+  const { controller, view, losses, onNewColony, away, frameCost } = props;
   const vm = useViewModel(view);
   return (
     <aside className={styles.panel} data-testid="debug-panel" aria-label={t('debug.title')}>
@@ -45,6 +50,7 @@ export function DebugPanel({ controller, view, losses, onNewColony, away }: Debu
       <ClocksGroup vm={vm} />
       {away && <AwayGroup view={away.presenter} controller={away.controller} />}
       <PerformanceGroup vm={vm} />
+      {frameCost && <PictureGroup read={frameCost} />}
       {vm.climate && (
         <ClimateGroup climate={vm.climate} onSet={(kind) => controller.setWeather(kind)} />
       )}

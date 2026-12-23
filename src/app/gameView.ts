@@ -22,7 +22,7 @@ const DIGGING_QUERY = { type: 'Digging' } as const;
 const MOUND_QUERY = { type: 'Mound' } as const;
 
 /** The 3D view of `game`: it sees the port's answers and the snapshots, never the model. */
-export function gameView(game: GameContainer, backend: RenderBackend): GameView {
+export function gameView(game: GameContainer, backend: RenderBackend, repeat = 1): GameView {
   return new GameView({
     ground: game.world.sceneGround,
     nest: game.world.nest,
@@ -73,5 +73,6 @@ export function gameView(game: GameContainer, backend: RenderBackend): GameView 
     camera: game.minimap.camera,
     onViewChange: () => game.viewPresenter.refresh(),
     backend,
+    repeat,
   });
 }

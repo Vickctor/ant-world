@@ -305,23 +305,25 @@ A Three.js-ben nincs példányosított, csontozott háló, és 300 külön `Skin
 - **Szelet háló:** surface nets chunkonként a workerben, 1–2 simító menettel; a határcellák csúcsai a metszetsíkra illeszkednek, így éles, lapos metszet látszik a járatok körvonalával. A szelet teteje a felszíni bejáratnál találkozik a tereppel.
 - **Csúcsadatok:** szín = a talajtípus alapszíne, alfa = voxel-környezeti takarás (26 szomszéd alapján); egy 4 × u8 attribútum: talajtípus, mélység a metszetsíktól, lazaság, tartalék.
 - **Anyag:** alapszín × háromsíkú (triplanar) szemcsetextúra (±12%); alacsony fokozaton síkvetítés. A nedvesség egy kis textúrából sötétít (×0,62) és enyhe csillogást ad, újrahálózás nélkül; a szelet és a felszín külön mezőt kap.
-- **Olvashatóság:** a Lasius niger szinte fekete, ezért a járatoknak világosnak kell lenniük. A fő fény kb. 30°-kal tér el a nézési iránytól, a takarás alsó határa 0,55, a járatok belseje enyhe meleg derítést kap, a hangyák pedig peremfényt és szemcsillanást. Tesztelhető szabály: a falak fénysűrűsége minden napszakban legalább 0,30, a hangyáké legfeljebb 0,08.
+- **Olvashatóság:** a Lasius niger szinte fekete, ezért a járatoknak világosnak kell lenniük. A fő fény kb. 30°-kal tér el a nézési iránytól, a takarás alsó határa 0,55, a járatok belseje enyhe meleg derítést kap, a hangyák pedig peremfényt és szemcsillanást. Szabály: a falak lineáris fénysűrűsége a kirajzolt képen minden napszakban és időjárásban legalább 0,30, a hangyáké legfeljebb 0,08; a `tests/e2e/readability.spec.ts` méri.
 - **Időjárás:** az eső és a hó egy-egy vonalréteg a kert fölött (a hó rövid, lassan hulló, ingó pelyhekkel); a nedves terep sötétebb és csillogóbb; hideg hajnalon dér, havazás után a modell hóvastagsága szerint hóréteg kerül a felfelé néző felületekre (a normális alapján, az anyagban), a szelet tetején pedig fehér sáv.
 - **Fények** (M1-12, [ADR-0030](adr/0030-napszak-harmat-es-beallitasok.md)): a `gardenDaylight` hat kulcsállás között interpolál a napmagasság szerint (−12°, −4°, 2°, 12°, 35°, 60°): a nap színe és erőssége, az égbolt és a talaj színe, a köd és a háttér fényereje. A nap iránya az évszak és a napidő szerinti valódi irány, de sosem 10° alól.
   - Az időjárás szorzója és árnyalata erre rakódik: borult időben lágyabb, esőben sötétebb, kánikulában melegebb fény.
-  - Éjjel holdfény fix irányból (50° magasan, 210° felől) és kék környezeti fény, alsó határral (nap 0,3, égbolt 0,5), hogy a játék éjjel is olvasható maradjon.
+  - Éjjel holdfény fix irányból (50° magasan, 210° felől) és kék környezeti fény, alsó határral (nap 0,6, égbolt 1,2), hogy a játék éjjel is olvasható maradjon.
   - A `LightingRig` a fényerőt, a színeket és az irányt képkockánként simítja; az árnyék csak akkor rajzolódik újra, ha az irány érezhetően változott.
-  - A szelet a déli fényt kapja, éjjel legfeljebb 35%-kal halványabban és kissé kékebben.
+  - A szelet a saját déli fényét kapja, 1,3-szoros erővel; éjjel legfeljebb 8%-kal halványabban és kissé kékebben, borús időben a nap helyett az égbolt erősebb (MR-01).
+  - **Környezeti fény** (MR-01, [ADR-0113](adr/0113-fenykepezett-feny-es-valodi-kepmeres.md)): az égbolt fényének 70%-a egy fényképezett erdei fényből jön (`SkyLight`), a napszak erősségével és árnyalatával; borult időben és éjjel egyenletessé simul.
+  - **Árnyék:** a térkép a kamera által látott részre feszül, így közelről is éles.
   - **Harmat:** a fűszálak a csúcsuk felé fényesebbek (érdesség 0,78 → 0,28) és ezüstösebbek, a csúcsok 11%-a csillog.
-- **Utóeffektek előkészítése:** semleges (Neutral) tónusleképezés az első naptól; a szemcsillanások 1,0 feletti fényességgel készülnek, hogy a későbbi ragyogás-effekt megfogja őket. A „miniatűr” hatás később tilt-shift lesz (képernyő-függőleges szerinti elmosás); a realisztikusabb irányban a felszíni nézet mélységélességet is kaphat.
+- **Utóeffektek** (`CinematicPipeline`, MR-01): repedésárnyék, ragyogás és mélységélesség a közepes és a magas szinten; Neutral tónusleképezés mindenhol. A mélységélesség csak 15 cm-nél közelebbi kameránál jön elő, és parancsadás közben kikapcsol (`Lens`).
 
 ### Minőségi fokozatok
 
-| Fokozat | Árnyék | Árnyékot vető hangyák | Fű (csomó/dm²) | Élsimítás / DPR |
-| --- | --- | --- | ---: | --- |
-| Magas | 2048, minden képkockában | A két részletesebb szint | 300 | MSAA / ≤ 2 |
-| Közepes (alap) | 1024, minden második képkockában | A két részletesebb szint | 120 | MSAA / ≤ 2 |
-| Alacsony | Nincs | Nincs | 50 | Nincs / ≤ 1 |
+| Fokozat | Árnyék | Árnyékot vető hangyák | Fű (csomó/dm²) | Élsimítás / DPR | Utóeffektek |
+| --- | --- | --- | ---: | --- | --- |
+| Magas | 4096, minden képkockában | A két részletesebb szint | 300 | MSAA / ≤ 2 | Mind, a repedésárnyék teljes felbontásban |
+| Közepes (alap) | 2048, minden második képkockában | A két részletesebb szint | 120 | MSAA / ≤ 1,5 | Mind, a repedésárnyék fél felbontásban |
+| Alacsony | Nincs | Nincs | 50 | Nincs / ≤ 1 | Nincs |
 
 A fokozatot a játékos a beállításokban választja (M1-12); a gépen marad, és újratöltés után érvényes. A fűsűrűségeket az M0-07 mérése rögzítette. Később a fokozat a növények részletességét és a lágy árnyékot is állíthatja. A `PerfGovernor` (M5) 120 képkocka p95 értékét figyeli, és előbb a felbontást, aztán a fokozatot csökkenti.
 

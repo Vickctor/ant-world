@@ -4,7 +4,6 @@ import type { SelectionController } from '@application/controllers/SelectionCont
 import type { ThingKind } from '@application/controllers/ThingController';
 import type { AphidsInfo, FoodInfo, MarksInfo } from '@application/SimulationPort';
 import type { SnapshotBuffer } from '@application/SnapshotBuffer';
-import { NEST_SLICE } from '@content/blueprints/nestSlice';
 import { SCREEN_FRAME } from '@content/screen';
 import type { VoxelGridView } from '@domain/soil/VoxelGrid';
 import type { GardenGround } from '@domain/world/GardenGround';
@@ -14,6 +13,7 @@ import { createAntColorTable } from '@view3d/crowd/antColors';
 import type { RegionCrowd } from '@view3d/crowd/RegionCrowd';
 import type { ShownKind } from '@view3d/garden/MarkerView';
 import { RENDER_QUALITY, type RenderQuality } from '@view3d/gfx/QualityTier';
+import type { DataTexture } from '@view3d/gfx/three';
 import type { DigRect } from '@view3d/nest/DigMarkView';
 import { SquadRings } from '@view3d/picking/SquadRings';
 import { UprightPicker } from '@view3d/picking/UprightPicker';
@@ -22,10 +22,11 @@ import type { CameraRig } from '@view3d/scene/CameraRig';
 import type { GardenCameraRig } from '@view3d/scene/GardenCameraRig';
 import { GardenViewPath } from '@view3d/scene/GardenViewPath';
 import { SceneRoot } from '@view3d/scene/SceneRoot';
+import type { ViewFocus } from '@view3d/scene/ViewFocus';
 import { type SceneView, ViewSwitcher } from '@view3d/scene/ViewSwitcher';
 import type { SoilChunkMesh } from '@view3d/soil/SoilView';
 import { CameraGlide } from './CameraGlide';
-import { FeedbackFx } from './FeedbackFx';
+import type { FeedbackFx } from './FeedbackFx';
 import { plantStalks, type ThingSpots, thingSpots } from './forest/thingSpots';
 import { GardenLayer, type GardenSources } from './GardenLayer';
 import { gardenAim, gardenCameraRig } from './gardenFraming';
@@ -35,6 +36,7 @@ import { GARDEN_HAZE, SceneLight } from './SceneLight';
 import { SeasonMirror } from './SeasonMirror';
 import { SelectionView } from './SelectionView';
 import { SliceLayer } from './SliceLayer';
+import { feedbackFx } from './sceneFeedback';
 import type { ClimateSources } from './sceneSources';
 import { membersShown, NO_SQUADS } from './squadsShown';
 
@@ -106,6 +108,7 @@ export class GameScene {
     climate: ClimateSources,
     quality: RenderQuality = RENDER_QUALITY.medium,
     prey: PreySources | null = null,
+    sky: DataTexture | null = null,
   ) {
     this.#climate = climate;
     this.#sources = {
@@ -134,7 +137,7 @@ export class GameScene {
     const crowds = [this.#sliceAnts, this.#sliceQueen];
     this.#slice = new SliceLayer(nest, loader, crowds, climate.zones);
     this.#fx = feedbackFx(climate, ground, capacity, this.#garden, this.#slice);
-    this.#light = new SceneLight(quality, gardenAim(ground), this.#slice.aim);
+    this.#light = new SceneLight(quality, gardenAim(ground), this.#slice.aim, sky);
     this.root.add(this.#light.object, this.#garden.object, this.#slice.object);
     const gardenRig = gardenCameraRig(ground);
     this.#gardenRig = gardenRig;
@@ -286,11 +289,27 @@ export class GameScene {
       this.#light.fadeHaze(dt, this.#gardenRig.pose.distance);
       this.#garden.update(dt, this.root.camera, this.#fx?.calm ?? false);
     }
-    this.#light.update(dt);
+    this.#light.update(dt, this.focused);
     this.#fx?.update(dt, this.#ants.current, this.root.camera.position.toArray(this.#eye));
   }
 
+  /** What the camera looks at, and from how far. */
+  get focused(): ViewFocus {
+    return this.#switcher.visible === 'garden' ? this.#gardenRig.focus : this.#slice.rig.focus;
+  }
+
+  /** The photographed light (MR-01), come after the start; the light was even until now. */
+  showSky(sky: DataTexture): void {
+    this.#light.showSky(this.root, sky);
+  }
+
+  /** Before the same frame is drawn again (measuring): the shadow is due as in a next one. */
+  redrawShadow(): void {
+    this.#light.update(0);
+  }
+
   dispose(): void {
+    this.#light.dispose();
     this.#garden.dispose();
     this.#slice.dispose();
     this.#surfaceAnts.dispose();
@@ -363,28 +382,4 @@ export class GameScene {
       'garden',
     );
   }
-}
-
-/** The feedback lights (M5-02), in the garden's and the slice's own frames. */
-function feedbackFx(
-  climate: ClimateSources,
-  ground: GardenGround,
-  capacity: number,
-  garden: GardenLayer,
-  slice: SliceLayer,
-): FeedbackFx | null {
-  if (!climate.feedback) return null;
-  const voxelMm = NEST_SLICE.voxelMm;
-  const fx = new FeedbackFx(
-    climate.feedback,
-    {
-      heightAt: (x, z) => ground.heightAt(x, z),
-      voxelMm,
-      faceZ: NEST_SLICE.thicknessVoxels * voxelMm,
-    },
-    capacity,
-  );
-  garden.object.add(fx.garden.object);
-  slice.object.add(fx.slice.object);
-  return fx;
 }

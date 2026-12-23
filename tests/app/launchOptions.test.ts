@@ -15,6 +15,7 @@ describe('parseLaunchOptions', () => {
       newGame: false,
       backend: 'webgpu',
       scene: true,
+      repeat: 1,
     });
   });
 
@@ -31,6 +32,7 @@ describe('parseLaunchOptions', () => {
       newGame: true,
       backend: 'webgpu',
       scene: true,
+      repeat: 1,
     });
   });
 
@@ -81,6 +83,7 @@ describe('parseLaunchOptions', () => {
       newGame: false,
       backend: 'webgpu',
       scene: true,
+      repeat: 1,
     });
   });
 

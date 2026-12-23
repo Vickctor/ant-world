@@ -23,10 +23,10 @@ const GARDEN_START: Omit<GardenCameraPose, 'targetX' | 'targetZ'> = {
 
 const GARDEN_SUN: readonly [number, number, number] = [260, 620, 330];
 /**
- * The share of the patch's side the garden's shadows cover: the old patch's, also in the forest
- * (M7-02), so the clearing's shadows stay as sharp as they were.
+ * The share of the patch's side the garden's largest shadowed area reaches; it follows the
+ * camera, and close to the ground it is much smaller (MR-01).
  */
-const GARDEN_SHADOW_SHARE = 0.6;
+const GARDEN_SHADOW_SHARE = 1.2;
 
 /** The old garden patch's side: the forest's clearing (M7-02). */
 function patchSizeMm(ground: GardenGround): number {

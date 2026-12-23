@@ -8,7 +8,7 @@ Ez a dokumentum írja le, hogyan épül fel a kód. A játékszabályok a [PLAN.
 
 1. **Tisztaság:** a játékszabályok egy helyen, keretrendszertől függetlenül élnek, és gyorsan tesztelhetők.
 2. **Bővíthetőség:** a hangya-mód, a játékos-ásás, a beomlás, a ragadozók, a rivális kolónia, a kertbővítés, az új fajok és a felhős mentés új osztályként érkezzen, ne újraírásként.
-3. **Teljesítmény:** 60 fps 300 hangyával közepes minőségen átlagos játékos PC-n, alacsonyon integrált grafikás laptopon ([REALISM.md](REALISM.md); a számokat az MR-01 véglegesíti).
+3. **Teljesítmény:** 60 fps 300 hangyával közepes minőségen átlagos játékos PC-n, alacsonyon integrált grafikás laptopon ([REALISM.md](REALISM.md); ott van a számszerű keret is).
 4. **Megbízhatóság:** a valós idejű, napokig futó kolónia ne vesszen el, és a távollét kiszámítása legyen igazságos.
 
 ## Rétegek
@@ -210,15 +210,16 @@ hangyavilag/
       pwa/                  (M5-től)
     view3d/
       gfx/                  three.ts (egyetlen import-kapu), gltf.ts (GLTFLoader + meshopt), RendererFactory,
-                            GpuTimer, BoneTableTexture, PostPipeline, QualityTier, tileableNoise, grainTexture,
+                            GpuTimer, BoneTableTexture, PostPipeline, QualityTier, nextDrawing (ismételt rajzolás a méréshez), tileableNoise, grainTexture,
                             materials/{PaletteMaterial,CrowdMaterial,SoilMaterial,GroundMaterial,GrassMaterial,…}
+                            realistic/{CinematicPipeline,SkyLight,…} (utóeffektek, fényképezett környezeti fény; MR-01)
       assets/               AssetLoader (interfész), GltfAssetLoader, AssetSource, HttpAssetSource,
                             PlaceholderFactory, propGeometry, creatureGeometry, RuntimeManifest,
                             AssetShowcase és CreatureShowcase (a nézegető sora),
                             assetIds.gen.ts (generált, commitolva)
       scene/                SceneRoot, RenderLoop, CameraRig (interfész), GardenCameraRig, SliceCameraRig,
                             ViewSwitcher (+ ViewPath), GardenViewPath, SliceViewPath, CameraDirector (nagyítás a
-                            nézeteken át), LightingRig, Backdrop
+                            nézeteken át), LightingRig, ViewFocus (mit néz a kamera: ide feszül az árnyék), Backdrop
       garden/               terrainMesh (GroundShape → háló), TerrainView, GrassField, grassTuft, grassLod,
                             GardenDecorView (kövek, levelek, növények, assetenként egy háló), FoodView (az élelem,
                             fajtánként egy friss és egy romlott háló), GardenPropsView
@@ -278,6 +279,8 @@ hangyavilag/
       scene/                a játék 3D nézete (külön darab): GameView (renderer, assetek, hálózó worker),
                             GameScene (kert, szelet, váltás), GardenLayer, SliceLayer, SceneLight (fény, köd,
                             háttér), broodLayout, SelectionView (kijelölés, gyűrű, követő kamera),
+                            GamePicture (renderer, utóeffektek, a kép ára), Lens (mélységélesség),
+                            skyInTime (a környezeti fény betöltése), sceneFeedback, isOrdering,
                             GameCanvas (React-gazda), CameraInput (egér, a mérőjelenet és a nézegető is ezt
                             használja), gardenDecor, grassPlacement, FeedbackFeed, FeedbackFx és
                             feedbackPlaces (a visszajelzések: események → fények, M5-02)
@@ -1297,6 +1300,8 @@ Célértékek közepes minőségen, integrált grafikás laptopon, kb. 1080p fel
 | Felbontás | DPR-plafon fokozatonként 1,0 / 1,25 / 1,5; dinamikus felbontás 0,7–1,0 a képkockaidő mozgóátlaga alapján |
 | Memória | heap < 120 MB; a tick és a képkocka útvonalán nincs allokáció (előre lefoglalt pufferek, objektumkészletek) |
 | Csomag | induló JS ≤ 450 KB gzip; a Three.js és a 3D nézet külön darabban töltődik |
+
+Az MR lépések idejére a rajzolási keretet (háromszög, hívás, GPU-idő, textúra) a [REALISM.md](REALISM.md) táblázata adja; a fenti három rajzolási sor a low-poly játéké volt. A mérés a `pnpm test:perf gameView`.
 
 Ami a legtöbbet számít:
 

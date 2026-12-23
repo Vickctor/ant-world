@@ -1,5 +1,6 @@
 import type { PerspectiveCamera } from '../gfx/three';
 import type { CameraRig } from './CameraRig';
+import type { MutableViewFocus, ViewFocus } from './ViewFocus';
 
 /** An orbit around a point on the ground (mm, radians). Yaw 0 looks along −z. */
 export interface GardenCameraPose {
@@ -44,6 +45,7 @@ export class GardenCameraRig implements CameraRig {
   readonly #limits: GardenCameraLimits;
   readonly #heightAt: (x: number, z: number) => number;
   readonly #eye = new Float64Array(3);
+  readonly #focus: MutableViewFocus = { x: 0, y: 0, z: 0, distance: 1 };
   readonly #pose: MutablePose = { targetX: 0, targetZ: 0, yaw: 0, pitch: 0, distance: 0 };
 
   constructor(
@@ -59,6 +61,11 @@ export class GardenCameraRig implements CameraRig {
   /** The current pose; it changes in place with every gesture. */
   get pose(): GardenCameraPose {
     return this.#pose;
+  }
+
+  /** What the camera looked at when it was last placed. */
+  get focus(): ViewFocus {
+    return this.#focus;
   }
 
   get limits(): GardenCameraLimits {
@@ -122,6 +129,11 @@ export class GardenCameraRig implements CameraRig {
   apply(camera: PerspectiveCamera): void {
     const p = this.#pose;
     const targetY = this.#heightAt(p.targetX, p.targetZ);
+    const focus = this.#focus;
+    focus.x = p.targetX;
+    focus.y = targetY;
+    focus.z = p.targetZ;
+    focus.distance = p.distance;
     const eye = this.#eye;
     gardenCameraEye(p, targetY, eye);
     const ground = this.#heightAt(eye[0] ?? 0, eye[2] ?? 0) + CLEARANCE_MM;

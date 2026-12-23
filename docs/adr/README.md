@@ -116,6 +116,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0110](0110-katonak-es-petezesi-utem.md) | A játékos irányt ad: háromfokozatú petézési ütem és katonanevelés; a katona nagyra nevelt dolgozó, a számát a kolónia dönti el (M8-01a, M8-01b) | Elfogadva |
 | [0111](0111-unreal-nezet-a-meglevo-mag-folott.md) | Fotorealisztikus Unreal-nézet és -felület a meglévő TypeScript-mag fölött, V8-ban, saját szálon; látványszelet mint kapu; a webes változat referencia marad | Elvetve |
 | [0112](0112-realisztikus-latvany-a-pwa-ban-mintajelenettel.md) | Realisztikus látvány three.js-szel az egész játékban: szkennelt CC0 felületek, filmes képfeldolgozás; lépések a REALISM.md-ben | Elfogadva |
+| [0113](0113-fenykepezett-feny-es-valodi-kepmeres.md) | Fényképezett környezeti fény a napszakhoz igazítva, Neutral tónus mindenhol, olvashatósági teszt a kirajzolt képen, mérés a valódi játékon | Elfogadva |
 
 ## Sablon
 

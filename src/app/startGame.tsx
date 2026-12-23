@@ -53,14 +53,14 @@ export async function startGame(root: HTMLElement): Promise<void> {
   let scene: ReactNode = null;
   if (scene3d) {
     const [{ gameView }, { GameCanvas }] = await scene3d;
-    view = gameView(game, launch.backend);
-    const onFrame = (listener: (monotonicMs: number) => void) => game.loop.onFrame(listener);
-    scene = <GameCanvas view={view} onFrame={onFrame} />;
+    view = gameView(game, launch.backend, launch.repeat);
+    scene = <GameCanvas view={view} onFrame={(listener) => game.loop.onFrame(listener)} />;
   }
   show(
     <GameScreen
       game={game}
       scene={scene}
+      frameCost={view?.picture.cost}
       names={nameOffers()}
       onNewGame={(choice) => void startOver(game, choice)}
       onDebugColony={(workers) => void debugColony(game, workers)}

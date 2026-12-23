@@ -39,7 +39,6 @@ import { GltfAssetLoader } from '@view3d/assets/GltfAssetLoader';
 import { HttpAssetSource } from '@view3d/assets/HttpAssetSource';
 import { PlaceholderFactory } from '@view3d/assets/PlaceholderFactory';
 import type { RuntimeManifest } from '@view3d/assets/RuntimeManifest';
-import { NullPostPipeline, type PostPipeline } from '@view3d/gfx/PostPipeline';
 import { RENDER_QUALITY } from '@view3d/gfx/QualityTier';
 import { type RenderBackend, RendererFactory } from '@view3d/gfx/RendererFactory';
 import type { WebGPURenderer } from '@view3d/gfx/three';
@@ -47,10 +46,13 @@ import { type DragTool, firstTool } from './CameraInput';
 import { DigPointer } from './DigPointer';
 import type { FeedbackFeed } from './FeedbackFeed';
 import { FoePointer } from './FoePointer';
+import { GamePicture } from './GamePicture';
 import { GameScene, type PreySources } from './GameScene';
 import { type GroundCardControllers, GroundCards } from './GroundCards';
+import { isOrdering } from './isOrdering';
 import { PostPointer } from './PostPointer';
 import { SquadPointer } from './SquadPointer';
+import { type SkyInTime, skyInTime } from './skyInTime';
 import { TrailPointer } from './TrailPointer';
 
 /** The cursor over the scene: a hand over an ant, a crosshair to place a mark. */
@@ -126,6 +128,8 @@ export interface GameViewInput {
   /** The minimap's camera (M7-02d), attached once the scene is up. */
   readonly camera?: CameraController;
   readonly backend: RenderBackend;
+  /** Draws every frame this many times (measuring only, MR-01). */
+  readonly repeat?: number;
 }
 
 /**
@@ -136,13 +140,13 @@ export interface GameViewInput {
 export class GameView {
   readonly #input: GameViewInput;
   readonly #factory = new RendererFactory();
-  readonly #post: PostPipeline = new NullPostPipeline();
+  /** Draws the scene; tells what a frame costs. */
+  readonly picture: GamePicture;
   readonly #meshing = new WorkerMeshingService();
   readonly #soil: SoilMeshSync;
   readonly #assets = new HttpAssetSource(`${import.meta.env.BASE_URL}assets/`);
   /** What a left drag does instead of moving the camera: drawing a trail or marking a dig. */
   readonly dragTool: DragTool;
-  #renderer: WebGPURenderer | null = null;
   #scene: GameScene | null = null;
   #lastFrameMs = -1;
   /** The tools' and the squads' listeners, which put the previews away. */
@@ -165,6 +169,7 @@ export class GameView {
 
   constructor(input: GameViewInput) {
     this.#input = input;
+    this.picture = new GamePicture(input.repeat);
     this.#digPointer = new DigPointer(input.dig, () => this.#scene);
     this.#cards = new GroundCards(input.cards ?? {});
     this.#squadPointer = new SquadPointer(input.squads, input.selection);
@@ -190,20 +195,24 @@ export class GameView {
     return this.#factory.create({
       canvas,
       backend: this.#input.backend,
-      antialias: RENDER_QUALITY[this.#input.quality].antialias,
+      // The film look smooths the edges itself; the low tier does without.
+      antialias: false,
       trackTimestamp: false,
     });
+  }
+
+  loadSky(): Promise<SkyInTime> {
+    return skyInTime(import.meta.env.BASE_URL);
   }
 
   loadManifest(): Promise<RuntimeManifest> {
     return this.#assets.manifest();
   }
 
-  attach(renderer: WebGPURenderer, manifest: RuntimeManifest): GameScene {
+  attach(renderer: WebGPURenderer, manifest: RuntimeManifest, light: SkyInTime): GameScene {
     this.#factory.configure(renderer);
     const quality = RENDER_QUALITY[this.#input.quality];
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, quality.maxPixelRatio));
-    this.#renderer = renderer;
     const loader = new GltfAssetLoader(manifest, this.#assets, new PlaceholderFactory());
     const scene = new GameScene(
       this.#input.ground,
@@ -233,8 +242,11 @@ export class GameView {
       },
       quality,
       this.#input.prey,
+      light.sky,
     );
     this.#scene = scene;
+    this.picture.attach(renderer, scene, quality);
+    void light.late.then((sky) => sky && this.#scene?.showSky(sky));
     // A tool put away (placed, or cancelled in the panel) takes its preview with it.
     const { directives, squads, guards, dig } = this.#input;
     this.#stops = [
@@ -257,13 +269,8 @@ export class GameView {
 
   /** Compiles the visible view's materials and draws the first frame; then `ready`. */
   async warmUp(): Promise<void> {
-    const renderer = this.#renderer;
-    const scene = this.#scene;
-    if (renderer && scene) {
-      scene.update(0, 1);
-      await renderer.compileAsync(scene.root.scene, scene.root.camera);
-      this.#post.render(renderer, scene.root.scene, scene.root.camera);
-    }
+    this.#scene?.update(0, 1);
+    await this.picture.warmUp();
     this.#settle();
   }
 
@@ -362,17 +369,15 @@ export class GameView {
 
   /** One frame: re-mesh changed soil, move the camera, draw. */
   readonly frame = (nowMs: number): void => {
-    const renderer = this.#renderer;
     const scene = this.#scene;
-    if (!renderer || !scene) {
-      return;
-    }
+    if (!scene) return;
     const dt = this.#lastFrameMs < 0 ? 0 : (nowMs - this.#lastFrameMs) / 1_000;
     this.#lastFrameMs = nowMs;
     this.#soil.update();
     this.#foePointer.frame(dt);
     scene.update(dt, this.#input.antBlend());
-    this.#post.render(renderer, scene.root.scene, scene.root.camera);
+    this.picture.focus(dt, isOrdering(this.#input));
+    this.picture.draw();
   };
 
   dispose(): void {
@@ -381,10 +386,8 @@ export class GameView {
     this.#input.camera?.attach(null);
     this.#soil.dispose();
     this.#meshing.dispose();
-    this.#post.dispose();
     this.#scene?.dispose();
     this.#scene = null;
-    this.#renderer?.dispose();
-    this.#renderer = null;
+    this.picture.dispose();
   }
 }

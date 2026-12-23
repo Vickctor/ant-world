@@ -1,8 +1,9 @@
 import type { QualityTier } from '@application/ports/SettingsStore';
 import type { GrassLevel } from '../garden/grassLod';
+import type { CinematicOptions } from './realistic/CinematicPipeline';
 
 /** What a quality tier draws (docs/ASSETS.md "Minőségi fokozatok"). */
-export interface RenderQuality {
+export interface RenderQuality extends CinematicOptions {
   /** Shadow map size; 0: no shadow. */
   readonly shadowMapSize: number;
   /** The shadow is redrawn every n-th frame. */
@@ -10,13 +11,13 @@ export interface RenderQuality {
   readonly grass: GrassLevel;
   /** The device pixel ratio is capped here. */
   readonly maxPixelRatio: number;
-  readonly antialias: boolean;
 }
 
 /**
- * The tiers (M1-12): the medium one is what the game drew before there were tiers; the low one
- * drops the shadow, thins the grass and draws at one pixel per CSS pixel without smoothing;
- * the high one redraws a finer shadow every frame among denser grass.
+ * The tiers (M1-12, MR-01): the low one, for integrated graphics, has no shadow, no post
+ * effects, thin grass and one pixel per CSS pixel without smoothing; the medium one, for an
+ * average gaming PC, has the whole film look; the high one draws it finer, and redraws its
+ * shadow every frame.
  */
 export const RENDER_QUALITY: Readonly<Record<QualityTier, RenderQuality>> = {
   low: {
@@ -24,20 +25,29 @@ export const RENDER_QUALITY: Readonly<Record<QualityTier, RenderQuality>> = {
     shadowEveryNthFrame: 1,
     grass: 'low',
     maxPixelRatio: 1,
-    antialias: false,
+    occlusion: 0,
+    depthOfField: false,
+    bloom: false,
+    samples: 0,
   },
   medium: {
-    shadowMapSize: 1_024,
+    shadowMapSize: 2_048,
     shadowEveryNthFrame: 2,
     grass: 'medium',
-    maxPixelRatio: 2,
-    antialias: true,
+    maxPixelRatio: 1.5,
+    occlusion: 0.5,
+    depthOfField: true,
+    bloom: true,
+    samples: 4,
   },
   high: {
-    shadowMapSize: 2_048,
+    shadowMapSize: 4_096,
     shadowEveryNthFrame: 1,
     grass: 'high',
     maxPixelRatio: 2,
-    antialias: true,
+    occlusion: 1,
+    depthOfField: true,
+    bloom: true,
+    samples: 4,
   },
 };

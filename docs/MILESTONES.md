@@ -18,7 +18,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 
 ## Hol tartunk
 
-**98 lépés kész a 133-ból, 35 van hátra az MVP-ig** (6 új MR lépés; az M7-03c beleolvadt az MR-05-be). A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
+**99 lépés kész a 133-ból, 34 van hátra az MVP-ig** (6 új MR lépés; az M7-03c beleolvadt az MR-05-be). A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
 
 | Mérföldkő | Kész | Hátra | Állapot |
 | --- | --- | --- | --- |
@@ -28,7 +28,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 | [M3 Ásó kolónia](#m3--ásó-kolónia) | 9 | 0 | kész |
 | [MS Stratégia](#ms--stratégia) | 16 | 0 | lezárva; a többi lépése az M5–M11-be került |
 | [M4 Évszakok és alapítás](#m4--évszakok-és-alapítás) | 4 | 0 | lezárva; a többi lépése az M10–M11-be került |
-| [MR Realisztikus látvány](REALISM.md) | 0 | 6 | **következik** |
+| [MR Realisztikus látvány](REALISM.md) | 1 | 5 | folyamatban, a gyűjtőágon |
 | [M5 Élő kert](#m5--élő-kert) | 13 | 1 | az M5-03 az M7-05 után ([ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md)) |
 | [M6 A nászrepülés](#m6--a-nászrepülés) | 0 | 2 | |
 | [M7 Nagyobb világ](#m7--nagyobb-világ) | 11 | 6 | az MR után, az M5-03 előtt |

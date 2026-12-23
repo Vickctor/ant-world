@@ -52,11 +52,20 @@ describe('gardenDaylight', () => {
 });
 
 describe('sliceDaylight', () => {
-  it('dims the slice a little and cools it at night, no more', () => {
-    expect(sliceDaylight(0)).toEqual({ scale: 1, tint: [1, 1, 1] });
+  it('cools the slice at night, and hardly dims it', () => {
+    const day = sliceDaylight(0);
+    expect(day.tint).toEqual([1, 1, 1]);
     const night = sliceDaylight(1);
-    expect(night.scale).toBeCloseTo(0.65, 9);
+    expect(night.sun).toBeLessThan(day.sun);
+    expect(night.sun).toBeGreaterThan(day.sun * 0.9);
     expect(night.tint[2]).toBeGreaterThan(night.tint[0]);
     expect(sliceDaylight(2)).toEqual(night);
+  });
+
+  it('gives the fill what the clouds take from the key light', () => {
+    const clear = sliceDaylight(1);
+    const rain = sliceDaylight(1, 'rain');
+    expect(rain.sun).toBeLessThan(clear.sun);
+    expect(rain.sky).toBeGreaterThan(clear.sky);
   });
 });

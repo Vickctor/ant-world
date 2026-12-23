@@ -1,4 +1,5 @@
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
+import { nextDrawing } from '@view3d/gfx/nextDrawing';
 import { type RenderBackend, RendererFactory } from '@view3d/gfx/RendererFactory';
 import { CinematicPipeline } from '@view3d/gfx/realistic/CinematicPipeline';
 import type { WebGPURenderer } from '@view3d/gfx/three';
@@ -17,6 +18,8 @@ export interface SampleViewModel {
   readonly ants: number;
   /** Triangles drawn in the last frame, the shadow map's included. */
   readonly triangles: number;
+  readonly drawCalls: number;
+  readonly textureMb: number;
 }
 
 /** The walker the „hangya” view follows: one on the garden's trail. */
@@ -52,6 +55,8 @@ export class SampleSession implements ViewModelSource<SampleViewModel> {
       fps: null,
       ants: 0,
       triangles: 0,
+      drawCalls: 0,
+      textureMb: 0,
     };
   }
 
@@ -125,10 +130,11 @@ export class SampleSession implements ViewModelSource<SampleViewModel> {
     scene.update(this.#timeS);
     // A macro lens: the nearer the camera, the thinner the sharp layer.
     const distance = this.cameraRig.distance;
-    post.focus.value = distance;
-    post.range.value = 6 + distance * 0.62;
-    post.blur.value = distance < 60 ? 2.6 : 1.5;
-    post.render(renderer, scene.root.scene, scene.root.camera);
+    post.look(distance, distance < 60 ? 2.6 : 1.5);
+    for (let i = 0; i < this.options.repeat; i++) {
+      if (i > 0) nextDrawing(renderer);
+      post.render(renderer, scene.root.scene, scene.root.camera);
+    }
     this.#count(nowMs);
   }
 
@@ -150,7 +156,9 @@ export class SampleSession implements ViewModelSource<SampleViewModel> {
     if (passed < FPS_EVERY_MS) return;
     this.#set({
       fps: Math.round((this.#frames * 1_000) / passed),
-      triangles: this.#renderer?.info.render.triangles ?? 0,
+      triangles: (this.#renderer?.info.render.triangles ?? 0) / this.options.repeat,
+      drawCalls: (this.#renderer?.info.render.drawCalls ?? 0) / this.options.repeat,
+      textureMb: (this.#renderer?.info.memory.texturesSize ?? 0) / 1_048_576,
     });
     this.#frames = 0;
     this.#countedFromMs = nowMs;
