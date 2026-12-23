@@ -3,6 +3,7 @@ import type { LocalSimulationPort } from '@application/LocalSimulationPort';
 import { BIG_FOREST } from '@content/blueprints/bigForest';
 import { FOREST } from '@content/blueprints/forest';
 import type { DomainEvent } from '@domain/core/DomainEvent';
+import { PREY_MEAT } from '@domain/hunt/preyMeat';
 import type { SaveGame } from '@domain/sim/SaveGame';
 import { ForestRegions } from '@domain/world/ForestRegions';
 import { REGION_PLANT } from '@domain/world/Region';
@@ -69,10 +70,12 @@ describe('insects in the 20 m forest (M7-02c2c1)', () => {
       events.find((e): e is Extract<DomainEvent, { type: 'HuntEnded' }> => e.type === 'HuntEnded');
     for (let k = 0; k < 20 * 4 && !ended(); k++) run.frames.frames(15 * FPS);
     expect(events.some(({ type }) => type === 'HuntBegan')).toBe(true);
-    // Twenty ants take the caterpillar that comes (seed 11, M7-04); the body lies out there, and they carry it home.
-    expect(ended()).toMatchObject({ prey: 'caterpillar', outcome: 'killed' });
+    // Twenty ants take the insect that comes, whichever it is; the body lies out there, and they carry it home.
+    expect(ended()).toMatchObject({ prey: insect.kind, outcome: 'killed' });
     const body = () =>
-      (saveOf(run.game).world.food?.items ?? []).find((item) => item.kind === 'preyCaterpillar');
+      (saveOf(run.game).world.food?.items ?? []).find(
+        (item) => item.kind === PREY_MEAT[insect.kind],
+      );
     const lying = body();
     expect(lying && Math.max(Math.abs(lying.x), Math.abs(lying.z))).toBeGreaterThan(1_000);
     let carried = false;

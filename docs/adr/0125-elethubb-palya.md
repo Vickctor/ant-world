@@ -49,3 +49,7 @@ A munka négy lépés az M9-02 előtt: M9-01b (fű, talaj, háttér), M9-01c (do
 - **Egybefüggő rét, csak az utakon ösvénnyel:** az ösvényen kívül a hangya továbbra sem látszana.
 - **Csak látványbeli egyenetlenség:** nem érinti a modellt, de a terep nagyjából sík maradna.
 - **A patakpart vagy a kanyon fő hangulatként:** egy-egy részként kerülnek a pályára.
+
+## Mérés az M9 végén (2026-12-23)
+
+A dombok és a tócsa miatt az élő hangyák kissé kevesebbet hordanak, ezért a távolléti hordás hatékonysága 0,95-ről 0,88-ra csökkent (`AWAY_BALANCE.efficiency.haul`). Az 50 dolgozós kalibráció tizenkét seed összegét nézi, mert egy-egy futás azon múlik, mikor akadnak rá a felderítők az élelemre.

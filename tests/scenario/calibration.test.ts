@@ -15,8 +15,13 @@ const SEEDS = [7, 11, 23];
  * 1.33 × before it), so their food is held to a looser 35%.
  */
 const SMALL: readonly [workers: number, seeds: readonly number[]] = [10, SEEDS];
+/**
+ * Fifty's seeds are added up too, twelve of them (M9): with seed 23 the scouts come upon the food by
+ * chance in 6 minutes or in 20, and one run alone strays by 50–70%, before the pool as well.
+ */
+const FIFTY = [...SEEDS, 1, 2, 3, 4, 5, 6, 8, 9, 10];
 const CASES: readonly (readonly [workers: number, seeds: readonly number[]])[] = FULL
-  ? [SMALL, ...[50, 150, 300].flatMap((n) => SEEDS.map((seed) => [n, [seed]] as const))]
+  ? [SMALL, [50, FIFTY], ...[150, 300].flatMap((n) => SEEDS.map((seed) => [n, [seed]] as const))]
   : [SMALL, [50, [11]]];
 /** The digging's own runs (M3-03): a place marked, the soil carried out compared. */
 const DIG_CASES: readonly (readonly [workers: number, seed: number])[] = FULL
