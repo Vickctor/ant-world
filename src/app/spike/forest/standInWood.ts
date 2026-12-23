@@ -1,8 +1,8 @@
 import { SeededRng } from '@domain/core/SeededRng';
 import type { BigForest } from '@domain/world/BigForest';
 import type { ForestLayout } from '@domain/world/ForestLayout';
+import type { PropGround } from '../../scene/forest/groundProps';
 import { addCones, addLeavesAround, addLog, addTrunk, OAK_BARK } from './forestShapes';
-import type { PropGround } from './groundProps';
 import type { PropMeshBuilder } from './propMesh';
 
 /** Leaves and cones at the foot of one big trunk, by its radius (per mm). */

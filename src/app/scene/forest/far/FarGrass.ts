@@ -2,7 +2,7 @@ import { FOREST_DETAIL } from '@content/forestDetail';
 import { SeededRng } from '@domain/core/SeededRng';
 import { GRASS_FLOATS_PER_TUFT, GrassField } from '@view3d/garden/GrassField';
 import { GRASS_DENSITY_PER_DM2, type GrassLevel } from '@view3d/garden/grassLod';
-import { buildGrassTuft } from '@view3d/garden/grassTuft';
+import { grassTufts } from '@view3d/garden/grassTuft';
 import type { GroundVeil } from '@view3d/gfx/GardenVeil';
 import type { SeasonLook } from '@view3d/gfx/SeasonLook';
 import type { PropGround } from '../groundProps';
@@ -50,7 +50,7 @@ export class FarGrass {
     const capacity = this.#perRegion * regions;
     this.#data = new Float32Array(capacity * GRASS_FLOATS_PER_TUFT);
     this.#rank = new Float32Array(capacity);
-    this.field = new GrassField(buildGrassTuft(), capacity, veil, look);
+    this.field = new GrassField(grassTufts(), capacity, veil, look);
   }
 
   /** The regions seen now changed: their grass, as much of it as there is room for. */

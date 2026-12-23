@@ -1,9 +1,10 @@
-"""bmesh primitives for low-poly models: ellipsoids, gems, tubes, lathed shapes and slabs.
+"""bmesh primitives for the models: ellipsoids, gems, tubes, lathed shapes, slabs and leaves.
 
 A `MeshBuilder` collects parts in one bmesh. Every part is painted with a palette slot (its UVs
 point at the slot's cell), so a finished mesh needs one material only. Only the data API is
 used, never context-dependent `bpy.ops`, which keeps the result deterministic in the background.
-Faces are flat-shaded unless a part asks for smooth shading (docs/ASSETS.md: flat low-poly).
+A prop is shaded smooth over its rounded parts and sharp at its edges (MR-04); a creature's faces
+are flat unless a part asks for smooth shading.
 """
 
 import math
@@ -12,16 +13,33 @@ from collections.abc import Callable, Iterable, Sequence
 
 import bmesh
 import bpy
-from mathutils import Matrix, Vector
+from mathutils import Matrix, Vector, noise
 
 from .. import palette
 
 Vec3 = tuple[float, float, float]
 
+CREASE = math.radians(78)
+"""Two faces meeting at a sharper angle than this keep their edge; a tube of five sides is round."""
+ATLAS = (4, 8)
+"""The foliage atlas's columns and rows (tools/art/surfaces/foliage.py)."""
+TILE_INSET = 0.016
+"""A card stays this far inside its tile, so it never reads its neighbour."""
+BARK_TILES = (2, 3)
+"""A cell holds this many of the bark's tiles across and along (natureNodes.ts)."""
+BARK_INSET = 0.02
+
 
 class MeshBuilder:
-    def __init__(self) -> None:
+    def __init__(self, lod: int = 0) -> None:
+        self.lod = lod
+        self.cards = 0
+        """Leaves made so far: they take the atlas's variants by turns."""
+        self.blades: list[bmesh.types.BMFace] = []
+        """The faces of leaves lit by their own slope: they look upwards, whichever way they lie."""
         self.bm = bmesh.new()
+        self.soft = self.bm.verts.layers.float_vector.new("soft")
+        """A normal of its own for a vertex, or zero (`card`)."""
         self.uv = self.bm.loops.layers.uv.new("UVMap")
         self.bone = self.bm.verts.layers.int.new("bone")
         """Skinned models: the one bone each vertex follows (index into to_object's `bones`)."""
@@ -49,11 +67,13 @@ class MeshBuilder:
 
     def tube(self, points: Sequence[Vec3], radii: Sequence[float], segments: int, slot: str,
              smooth: bool = False, caps: bool = True,
-             ring_bones: Sequence[int] | None = None) -> list[bmesh.types.BMFace]:
+             ring_bones: Sequence[int] | None = None,
+             bark: tuple[float, float] | None = None) -> list[bmesh.types.BMFace]:
         """A tapered tube through `points`, closed with flat caps unless `caps` is false.
 
         `ring_bones` binds each ring of vertices to a bone (see `assign`): a tube that spans
-        a joint then bends there instead of breaking apart.
+        a joint then bends there instead of breaking apart. `bark` lays that many of the bark's
+        tiles round and along it.
         """
         if len(points) < 2 or len(points) != len(radii):
             raise ValueError("a tube needs at least two points and one radius per point")
@@ -88,7 +108,14 @@ class MeshBuilder:
             faces.append(self.bm.faces.new(list(reversed(rings[0]))))
             faces.append(self.bm.faces.new(rings[-1]))
         verts = [v for ring in rings for v in ring]
-        return self._finish(verts, slot, smooth)
+        painted = self._finish(verts, slot, smooth)
+        if bark is not None:
+            last = len(rings) - 1
+            for n, face in enumerate(faces[:last * segments]):
+                i, k = divmod(n, segments)
+                self.wrap_bark(face, slot, [((k + dk) / segments, (i + di) / last)
+                                            for di, dk in ((0, 0), (0, 1), (1, 1), (1, 0))], bark)
+        return painted
 
     def lathe(self, profile: Sequence[tuple[float, float]], segments: int, slot: str,
               center: Vec3 = (0.0, 0.0, 0.0), smooth: bool = False) -> list[bmesh.types.BMFace]:
@@ -192,7 +219,52 @@ class MeshBuilder:
         self.paint(other, under if under is not None else slot)
         return top_faces + other
 
+    def card(self, grid: Sequence[Sequence[Vec3]], slot: str, tile: tuple[int, int],
+             around: Vector | None = None) -> list[bmesh.types.BMFace]:
+        """A leaf cut out of the foliage atlas (MR-04): `grid` holds rows of points from its foot
+        to its tip, each from its left to its right; `tile` is its (column, row). With `around`
+        the card is lit as part of a round crown about that point."""
+        verts = [[self.bm.verts.new(p) for p in row] for row in grid]
+        if around is not None:
+            for vert in (v for row in verts for v in row):
+                vert[self.soft] = (vert.co - around).normalized()
+        rows, across = len(grid) - 1, len(grid[0]) - 1
+        faces = []
+        for i in range(rows):
+            for k in range(across):
+                corners = ((i, k), (i, k + 1), (i + 1, k + 1), (i + 1, k))
+                face = self.bm.faces.new([verts[r][c] for r, c in corners])
+                for loop, (r, c) in zip(face.loops, corners):
+                    loop[self.uv].uv = palette.uv_in(slot, *_on_atlas(tile, c / across, r / rows))
+                faces.append(face)
+        if around is None:
+            self.blades.extend(faces)
+        return faces
+
     # -- edits ---------------------------------------------------------------------------------
+
+    def roughen(self, faces: Iterable[bmesh.types.BMFace], amount: float, scale: float,
+                rng: random.Random) -> None:
+        """Weathers a rounded part: moves its surface in and out by up to `amount` in soft lumps
+        about `scale` across, with smaller ones on them. Neighbours move together, so it stays
+        one surface."""
+        faces = list(faces)
+        shift = Vector([rng.uniform(-90, 90) for _ in range(3)])
+        verts = _verts_of(self.bm, faces)
+        middle = sum((v.co for v in verts), Vector()) / max(1, len(verts))
+        for vert in verts:
+            lump = noise.fractal(vert.co / scale + shift, 0.9, 2.1, 4)
+            vert.co += (vert.co - middle).normalized() * (lump * amount)
+
+    def wrap_bark(self, face: bmesh.types.BMFace, slot: str, corners: Sequence[tuple[float, float]],
+                  tiles: tuple[float, float]) -> None:
+        """Lays the bark's tile on `face`: each corner's place round and along the wood (0 … 1),
+        over `tiles` of it (a whole number round, at most BARK_TILES)."""
+        span = 1 - 2 * BARK_INSET
+        for loop, place in zip(face.loops, corners):
+            x, y = (BARK_INSET + span * p * tile / most
+                    for p, tile, most in zip(place, tiles, BARK_TILES))
+            loop[self.uv].uv = palette.uv_in(slot, x, y)
 
     def jitter(self, faces: Iterable[bmesh.types.BMFace], amount: float,
                rng: random.Random) -> None:
@@ -261,7 +333,12 @@ class MeshBuilder:
         sorted by their vertex indices afterwards: the same recipe gives a byte-identical .glb.
         """
         bm = self.bm
+        rounded = bones is None
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        bm.normal_update()
+        for face in self.blades:
+            if face.is_valid and face.normal.z < 0:
+                face.normal_flip()
         bmesh.ops.triangulate(bm, faces=bm.faces, quad_method="BEAUTY", ngon_method="BEAUTY")
         bm.verts.index_update()
         bm.faces.index_update()
@@ -269,9 +346,16 @@ class MeshBuilder:
         rank = {face.index: position for position, face in enumerate(ordered)}
         bm.faces.sort(key=lambda face: rank[face.index])
         bm.faces.index_update()
+        if rounded:
+            bm.normal_update()
+            for face in bm.faces:
+                face.smooth = True
+            for edge in bm.edges:
+                edge.smooth = len(edge.link_faces) != 2 or edge.calc_face_angle(0.0) < CREASE
         mesh = bpy.data.meshes.new(name)
         bm.to_mesh(mesh)
         bm.free()
+        _soften(mesh)
         mesh.materials.append(material)
         obj = bpy.data.objects.new(name, mesh)
         collection.objects.link(obj)
@@ -305,6 +389,27 @@ class MeshBuilder:
             self.bm.faces.new((v[a], v[b], v[4]))
             self.bm.faces.new((v[b], v[a], v[5]))
         return v
+
+
+def _on_atlas(tile: tuple[int, int], across: float, along: float) -> tuple[float, float]:
+    """A place on a tile of the foliage atlas, as a share of the whole atlas."""
+    span = 1 - 2 * TILE_INSET
+    return tuple((cell + TILE_INSET + span * at) / count
+                 for cell, at, count in zip(tile, (across, along), ATLAS))
+
+
+def _soften(mesh: bpy.types.Mesh) -> None:
+    """Gives the vertices with a normal of their own (`card`) that normal."""
+    layer = mesh.attributes.get("soft")
+    if layer is None:
+        return
+    own = [Vector(item.vector) for item in layer.data]
+    if any(normal.length > 0.5 for normal in own):
+        plain = [Vector(corner.vector) for corner in mesh.corner_normals]
+        mesh.normals_split_custom_set([
+            own[loop.vertex_index] if own[loop.vertex_index].length > 0.5 else plain[loop.index]
+            for loop in mesh.loops])
+    mesh.attributes.remove(mesh.attributes["soft"])
 
 
 def triangle_count(obj: bpy.types.Object) -> int:

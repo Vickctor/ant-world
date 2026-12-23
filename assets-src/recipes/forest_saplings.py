@@ -11,13 +11,13 @@ import random
 
 from mathutils import Vector
 
-from hvart.meshgen.foliage import (LOBED, LONG_OVAL, OVAL, UP, along, bend, berry, clump, heading,
+from hvart.meshgen.foliage import (LOBED, NEEDLE, OVAL, UP, along, bend, berry, clump, heading,
                                    leaf, pick, stem)
 from hvart.meshgen.primitives import MeshBuilder
 
 HEIGHT = 300.0
 FOOT = 9.0
-BUDGET = (4200, 900, 150)
+BUDGET = (5000, 900, 150)
 
 PINE = (("needle_green", 6), ("needle_green_dark", 4))
 OAK = (("foliage_oak", 7), ("plant_green", 3), ("foliage_fruit", 1.5))
@@ -42,10 +42,11 @@ def _trunk(mb: MeshBuilder, lod: int, shape: random.Random, top: float, slot: st
         kept = points if lod == 0 else points[::3] + [points[-1]] * ((len(points) - 1) % 3 > 0)
         last = len(kept) - 1
         radii = [FOOT * (1.15 - 0.85 * k / last) for k in range(last + 1)]
-        mb.tube([tuple(p) for p in kept], radii, (7, 4)[lod], slot, caps=False)
+        mb.tube([tuple(p) for p in kept], radii, (12, 5)[lod], slot, caps=False,
+                bark=(1, 3))
     else:
         mb.tube([tuple(points[0]), tuple(points[-1])], [FOOT * 1.1, FOOT * 0.4], 3, slot,
-                caps=False)
+                caps=False, bark=(1, 3))
     return points
 
 
@@ -62,9 +63,7 @@ def pine(mb: MeshBuilder, lod: int, rng: random.Random) -> None:
         for w in range(whorls):
             at, _ = along(points, 0.3 + 0.165 * w)
             size = 84 - 14.5 * w
-            faces = mb.lathe([(size, -20), (0.0, 48)], 6, "needle_green", tuple(at))
-            for face in faces:
-                mb.paint((face,), pick(rng, PINE))
+            clump(mb, rng, at + UP * 8, (size, size, 34), PINE, NEEDLE, 4)
         return
     for w in range(whorls):
         at, _ = along(points, 0.26 + 0.155 * w)
@@ -74,31 +73,27 @@ def pine(mb: MeshBuilder, lod: int, rng: random.Random) -> None:
             angle = 2 * math.pi * (k + 0.5 * (w % 2) + shape.uniform(-0.15, 0.15)) / count
             branch = bend(at, angle, length * shape.uniform(0.88, 1.1), length * 0.42, 0, 3)
             stem(mb, lod, branch, 2.6, 1.3, "bark_pine_high")
-            _needles(mb, lod, rng, branch, 0.25, (50, 13)[lod], 32 - 1.5 * w)
+            _needles(mb, lod, rng, branch, 0.12, (11, 3)[lod], 44 - 2 * w)
             _candle(mb, lod, branch)
     top = [points[-2], points[-1]]
-    _needles(mb, lod, rng, top, 0.1, (60, 16)[lod], 27)
+    _needles(mb, lod, rng, top, 0.0, (13, 4)[lod], 40)
     _candle(mb, lod, top)
 
 
 def _needles(mb: MeshBuilder, lod: int, rng: random.Random, shoot, first: float, count: int,
              length: float) -> None:
-    """Needles all round a shoot, leaning towards its tip: one thin blade each, wider far away."""
-    width = (2.9, 8.0)[lod]
+    """Tufts of needles all round a shoot, leaning towards its tip; the last one is its tip."""
     for k in range(count):
-        at, ahead = along(shoot, first + (1 - first) * (k + 0.5) / count)
+        t = first + (1 - first) * (k + 1) / count
+        at, ahead = along(shoot, t)
         side = ahead.cross(UP)
         side = side.normalized() if side.length > 0.05 else Vector((1.0, 0.0, 0.0))
         over = side.cross(ahead)
         a = 2.399963 * k
-        out = (side * math.cos(a) + over * math.sin(a)) * 0.85 + ahead * 0.62
-        out.normalize()
-        across = out.cross(ahead).normalized() * (width / 2)
-        tip = at + out * length * rng.uniform(0.8, 1.12)
-        verts = [mb.bm.verts.new(p) for p in (at - across, at + across, tip)]
-        face = mb.bm.faces.new(verts)
-        face.smooth = False
-        mb.paint((face,), pick(rng, PINE))
+        spread = 0.95 if k < count - 1 else 0.0
+        out = (side * math.cos(a) + over * math.sin(a)) * spread + ahead * 0.8
+        size = length * rng.uniform(0.85, 1.12)
+        leaf(mb, at, out, size, size * 0.8, pick(rng, PINE), NEEDLE, 0.1, 0.5)
 
 
 def _candle(mb: MeshBuilder, lod: int, shoot) -> None:
@@ -137,15 +132,15 @@ def _crown(mb: MeshBuilder, lod: int, shape: random.Random, points, spread, slot
 
 
 def _leaves(mb: MeshBuilder, lod: int, rng: random.Random, shoots, count: int, size: float,
-            wide: float, slots, shape, droop: float) -> None:
-    n = count if lod == 0 else max(1, round(count * 0.42))
+            wide: float, slots, kind: int, droop: float) -> None:
+    n = count if lod == 0 else max(1, round(count * 0.3))
     for shoot, angle in shoots:
         for k in range(n):
             at, _ = along(shoot, (k + 1) / n)
             out = heading(angle + 2.2 * k + rng.uniform(-0.4, 0.4), rng.uniform(-0.1, 0.85))
-            length = size * (1.0 if lod == 0 else 1.6) * rng.uniform(0.82, 1.15)
-            leaf(mb, at, out, length, length * wide, pick(rng, slots),
-                 shape if lod == 0 else OVAL, droop * rng.uniform(0.6, 1.4), 0.3)
+            length = size * (1.0 if lod == 0 else 1.4) * rng.uniform(0.82, 1.15)
+            leaf(mb, at, out, length, length * wide, pick(rng, slots), kind,
+                 droop * rng.uniform(0.6, 1.4), 0.3)
 
 
 def oak(mb: MeshBuilder, lod: int, rng: random.Random) -> None:
@@ -157,12 +152,12 @@ def oak(mb: MeshBuilder, lod: int, rng: random.Random) -> None:
         for k in range(5):
             at, _ = along(points, 0.62 + 0.09 * k)
             off = heading(2.4 * k, 0.0) * (50 if k < 4 else 8)
-            clump(mb, rng, at + off + UP * 14, (54, 54, 36), OAK)
+            clump(mb, rng, at + off + UP * 14, (54, 54, 36), OAK, LOBED)
         return
     shoots = _crown(mb, lod, shape, points, lambda t: (92 - 48 * t, 26 + 14 * t), "bark_oak", 9,
                     0.42)
     tufts = [(shoot[-2:], angle) for shoot, angle in shoots]
-    _leaves(mb, lod, rng, tufts, 4, 42, 0.52, OAK, LOBED, 0.25)
+    _leaves(mb, lod, rng, tufts, 11, 42, 0.62, OAK, LOBED, 0.25)
     for k, (shoot, angle) in enumerate(shoots):
         if k % 4 == 0:
             at = shoot[-1] + heading(angle + 0.7, 0.0) * 6 - UP * 9
@@ -184,7 +179,7 @@ def apple(mb: MeshBuilder, lod: int, rng: random.Random) -> None:
     shoots = _crown(mb, lod, shape, points,
                     lambda t: (40 + 62 * math.sin(math.pi * (0.25 + 0.6 * t)), 22 + 30 * t),
                     "twig", 10, 0.38)
-    _leaves(mb, lod, rng, shoots, 6, 25, 0.66, APPLE, LONG_OVAL, 0.2)
+    _leaves(mb, lod, rng, shoots, 11, 25, 0.7, APPLE, OVAL, 0.2)
     _hanging(mb, lod, shoots, 8.2, ("caterpillar_belly", "caterpillar_marking",
                                     "caterpillar_belly", "apple_skin_light"), 0.92)
 
@@ -202,7 +197,7 @@ def pear(mb: MeshBuilder, lod: int, rng: random.Random) -> None:
         return
     shoots = _crown(mb, lod, shape, points, lambda t: (58 - 34 * t, 58 - 12 * t), "twig_dark",
                     12, 0.28)
-    _leaves(mb, lod, rng, shoots, 5, 22, 0.7, PEAR, LONG_OVAL, 0.15)
+    _leaves(mb, lod, rng, shoots, 9, 22, 0.74, PEAR, OVAL, 0.15)
     _hanging(mb, lod, shoots, 7.2, ("caterpillar_marking", "biscuit", "caterpillar_marking",
                                     "honey_dark"), 1.35)
 

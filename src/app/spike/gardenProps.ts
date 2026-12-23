@@ -1,22 +1,12 @@
 import type { Rng } from '@domain/core/Rng';
 import type { GardenGround } from '@domain/world/GardenGround';
 import type { PropMesh } from '@view3d/garden/GardenPropsView';
-import { drawForest } from '../scene/forest/forestMesh';
-import {
-  addFallenLeaf,
-  addStone,
-  type GroundCircle,
-  type PropGround,
-} from '../scene/forest/groundProps';
-import {
-  addLeaf,
-  addStem,
-  icosphereFaces,
-  PropMeshBuilder,
-  type Rgb,
-} from '../scene/forest/propMesh';
-import { drawStandInPlants } from '../scene/forest/standInPlants';
-import { drawStandInWood } from '../scene/forest/standInWood';
+import type { GroundCircle, PropGround } from '../scene/forest/groundProps';
+import { drawForest } from './forest/forestMesh';
+import { addFallenLeaf, addStone } from './forest/groundProps';
+import { addLeaf, addStem, icosphereFaces, PropMeshBuilder, type Rgb } from './forest/propMesh';
+import { drawStandInPlants } from './forest/standInPlants';
+import { drawStandInWood } from './forest/standInWood';
 
 export type { GroundCircle, PropGround } from '../scene/forest/groundProps';
 

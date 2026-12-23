@@ -1,7 +1,8 @@
 import type { ClipRange } from '../crowd/antRig';
 import { crowdClips } from '../crowd/crowdClips';
 import { createBoneTableTexture } from '../gfx/BoneTableTexture';
-import { configurePaletteTexture, createPaletteMaterial } from '../gfx/materials/PaletteMaterial';
+import { configurePaletteTexture } from '../gfx/materials/PaletteMaterial';
+import { createNatureMaterial } from '../gfx/realistic/NatureMaterial';
 import { configureTiledTexture } from '../gfx/realistic/ScanMaps';
 import {
   type DataTexture,
@@ -32,6 +33,7 @@ import type {
   RuntimeManifest,
   TextureEntry,
 } from './RuntimeManifest';
+import { type NatureHandle, natureMaps } from './scanMaps';
 
 /** The shared palette every prop maps onto (docs/ASSETS.md, contract). */
 const PALETTE: AssetId<'texture'> = 'palette';
@@ -69,6 +71,7 @@ export class GltfAssetLoader implements AssetLoader {
   readonly #records = new Map<string, AssetRecord>();
   readonly #files = new Map<string, Promise<Object3D>>();
   #palette: Promise<Material> | null = null;
+  #nature: NatureHandle | null = null;
   #disposed = false;
 
   constructor(manifest: RuntimeManifest, source: AssetSource, placeholders: PlaceholderFactory) {
@@ -138,6 +141,8 @@ export class GltfAssetLoader implements AssetLoader {
 
   dispose(): void {
     this.#disposed = true;
+    this.#nature?.release();
+    this.#nature = null;
     for (const record of this.#records.values()) {
       this.#free(record);
       record.listeners.clear();
@@ -264,7 +269,8 @@ export class GltfAssetLoader implements AssetLoader {
           record.handle.status === 'ready'
             ? (record.handle.data as Texture)
             : this.#placeholders.texture(MISSING_PALETTE_COLOR);
-        return createPaletteMaterial(texture);
+        this.#nature = natureMaps(this, texture);
+        return createNatureMaterial(this.#nature.maps);
       });
     }
     return this.#palette;

@@ -19,20 +19,36 @@ LIE_DOWN = Matrix.Rotation(math.radians(90), 3, "Y")
 
 def build(ctx) -> None:
     ctx.prop("strawberry", "erdei szamóca", strawberry, "ellipsoid", "apple_skin",
-             budget=(800, 320, 90))
+             budget=(1300, 420, 90))
     ctx.prop("raspberry", "málna", raspberry, "ellipsoid", "apple_skin_light",
-             budget=(1700, 520, 100))
+             budget=(5200, 640, 100))
     ctx.prop("blackberry", "szeder", blackberry, "ellipsoid", "insect_body",
-             budget=(1700, 520, 100))
+             budget=(5200, 640, 100))
     ctx.prop("bilberry", "fekete áfonya", bilberry, "ellipsoid", "larva_body",
-             budget=(400, 180, 60))
-    ctx.prop("sloe", "kökény", sloe, "ellipsoid", "larva_body", budget=(460, 200, 60))
+             budget=(900, 240, 60))
+    ctx.prop("sloe", "kökény", sloe, "ellipsoid", "larva_body", budget=(900, 240, 60))
     ctx.prop("wild_apple", "vadalma", wild_apple, "ellipsoid", "caterpillar_belly",
-             budget=(800, 320, 100))
+             budget=(1500, 380, 110))
     ctx.prop("wild_pear", "vadkörte", wild_pear, "ellipsoid", "caterpillar_marking",
-             budget=(800, 320, 100))
-    ctx.prop("acorn", "makk", acorn, "ellipsoid", "leaf_brown", budget=(700, 300, 90))
-    ctx.prop("hazelnut", "mogyoró", hazelnut, "ellipsoid", "seed", budget=(500, 220, 90))
+             budget=(1500, 380, 110))
+    ctx.prop("acorn", "makk", acorn, "ellipsoid", "leaf_brown", budget=(1500, 480, 110))
+    ctx.prop("hazelnut", "mogyoró", hazelnut, "ellipsoid", "seed", budget=(1300, 340, 110))
+
+
+def _fine(profile, lod: int):
+    """A lathe's outline, up close with two points more on every stretch of it (Catmull–Rom)."""
+    if lod > 0:
+        return profile
+    ends = [profile[0], *profile, profile[-1]]
+    out = [profile[0]]
+    for before, start, end, after in zip(ends, ends[1:], ends[2:], ends[3:]):
+        for t in (1 / 3, 2 / 3):
+            radius, z = (0.5 * (2 * q + (r - p) * t + (2 * p - 5 * q + 4 * r - s) * t * t
+                                + (3 * q - p - 3 * r + s) * t ** 3)
+                         for p, q, r, s in zip(before, start, end, after))
+            out.append((max(0.05, radius), z))
+        out.append(end)
+    return out
 
 
 def _verts(faces):
@@ -55,11 +71,10 @@ def _stalk(mb: MeshBuilder, base: Vector, tip: Vector, radius: float, lod: int) 
 def strawberry(mb: MeshBuilder, lod: int, rng: random.Random) -> None:
     """A wild strawberry, about 1 cm long, on its side: a red cone dotted with yellow seeds,
     a green calyx at the stalk end."""
-    segments = (10, 7, 5)[lod]
+    segments = (20, 9, 5)[lod]
     profile = [(0.0, -4.8), (1.7, -4.0), (3.1, -2.1), (3.8, 0.0), (3.6, 1.8), (2.6, 3.2),
                (0.0, 3.6)]
-    body = mb.lathe(profile, segments, "apple_skin", smooth=lod == 0)
-    mb.paint_by_normal(body, up="apple_skin_light", side="apple_skin", down="insect_eye")
+    body = mb.lathe(_fine(profile, lod), segments, "apple_skin")
     _lay(body)
     if lod == 2:
         mb.rest_on_ground()
@@ -89,7 +104,7 @@ def _drupelets(mb: MeshBuilder, lod: int, rng: random.Random, size: tuple[float,
         mb.gem((0.0, 0.0, width), (length, width, width), 1, slots[0])
         return
     rows, around = ((6, 9), (4, 6))[lod]
-    segments, rings = ((5, 4), (4, 3))[lod]
+    segments, rings = ((9, 6), (5, 3))[lod]
     bead = width * (0.36 if lod == 0 else 0.5)
     for i in range(rows):
         t = (i + 0.5) / rows
@@ -122,10 +137,8 @@ def blackberry(mb: MeshBuilder, lod: int, rng: random.Random) -> None:
 
 def bilberry(mb: MeshBuilder, lod: int, rng: random.Random) -> None:
     """A bilberry, about 7 mm: a dusty blue ball with the little crown of its blossom."""
-    segments, rings = ((10, 7), (7, 5), (5, 3))[lod]
-    berry = mb.ellipsoid((0.0, 0.0, 3.3), (3.5, 3.5, 3.3), segments, rings, "larva_body",
-                         smooth=lod == 0)
-    mb.paint_by_normal(berry, up="larva_body_light", side="larva_body", down="insect_body")
+    segments, rings = ((22, 14), (9, 6), (5, 3))[lod]
+    berry = mb.ellipsoid((0.0, 0.0, 3.3), (3.5, 3.5, 3.3), segments, rings, "larva_body")
     if lod < 2:
         # The blossom's crown, on the side the berry lies towards.
         tilt = Matrix.Rotation(math.radians(-40), 3, "Y")
@@ -137,11 +150,8 @@ def bilberry(mb: MeshBuilder, lod: int, rng: random.Random) -> None:
 
 def sloe(mb: MeshBuilder, lod: int, rng: random.Random) -> None:
     """A sloe, about 1.3 cm: blue-black under a pale bloom, with a short stalk."""
-    segments, rings = ((10, 7), (7, 5), (5, 3))[lod]
-    fruit = mb.ellipsoid((0.0, 0.0, 6.0), (6.5, 6.1, 6.0), segments, rings, "larva_body",
-                         smooth=lod == 0)
-    mb.paint_by_normal(fruit, up="larva_belly", side="larva_body", down="insect_body",
-                       up_above=0.7)
+    segments, rings = ((22, 14), (9, 6), (5, 3))[lod]
+    fruit = mb.ellipsoid((0.0, 0.0, 6.0), (6.5, 6.1, 6.0), segments, rings, "larva_body")
     _stalk(mb, Vector((5.8, 0.0, 8.5)), Vector((8.4, 0.5, 10.6)), 0.4, lod)
     mb.rest_on_ground()
 
@@ -154,14 +164,12 @@ def _split(mb: MeshBuilder, faces, centre: Vector, reach: float, slot: str) -> N
 
 
 def wild_apple(mb: MeshBuilder, lod: int, rng: random.Random) -> None:
-    """A wild apple, about 3 cm: yellow-green with a red cheek, a short stalk in its dimple,
+    """A wild apple, about 3 cm: yellow-green, a short stalk in its dimple,
     and a split in the skin where it hit the ground."""
-    segments = (14, 9, 6)[lod]
+    segments = (28, 12, 6)[lod]
     profile = [(0.0, -11.0), (4.0, -11.6), (9.5, -9.0), (13.6, -3.0), (14.0, 1.5),
                (11.8, 7.5), (6.0, 11.2), (2.2, 10.0), (0.0, 9.0)]
-    body = mb.lathe(profile, segments, "caterpillar_belly", smooth=lod == 0)
-    mb.paint_by_normal(body, up="apple_skin_light", side="caterpillar_belly",
-                       down="plant_green_light", up_above=0.75)
+    body = mb.lathe(_fine(profile, lod), segments, "caterpillar_belly")
     _lay(body, Matrix.Rotation(math.radians(30), 3, "Y"))
     if lod < 2:
         _split(mb, body, Vector((-9.0, 7.0, 4.0)), 4.0, "apple_flesh")
@@ -171,18 +179,12 @@ def wild_apple(mb: MeshBuilder, lod: int, rng: random.Random) -> None:
 
 
 def wild_pear(mb: MeshBuilder, lod: int, rng: random.Random) -> None:
-    """A wild pear, about 3 cm long, on its side: pale yellow-green with russet spots, narrow
+    """A wild pear, about 3 cm long, on its side: pale yellow-green, narrow
     towards the stalk."""
-    segments = (14, 9, 6)[lod]
+    segments = (28, 12, 6)[lod]
     profile = [(0.0, -10.5), (5.0, -10.0), (10.5, -6.5), (12.0, -1.5), (9.5, 4.0),
                (6.0, 8.5), (4.6, 13.5), (2.8, 17.0), (0.0, 17.6)]
-    body = mb.lathe(profile, segments, "caterpillar_marking", smooth=lod == 0)
-    mb.paint_by_normal(body, up="caterpillar_marking", side="caterpillar_belly",
-                       down="plant_green_light")
-    if lod == 0:
-        for face in body:
-            if rng.random() < 0.12:
-                mb.paint((face,), "leaf_yellow")
+    body = mb.lathe(_fine(profile, lod), segments, "caterpillar_marking")
     _lay(body)
     _stalk(mb, Vector((17.4, 0.0, 0.0)), Vector((21.0, 0.8, 1.6)), 0.6, lod)
     mb.rest_on_ground()
@@ -191,11 +193,10 @@ def wild_pear(mb: MeshBuilder, lod: int, rng: random.Random) -> None:
 def acorn(mb: MeshBuilder, lod: int, rng: random.Random) -> None:
     """An acorn, about 2 cm long, on its side: glossy brown with a dark tip, its scaly cup still
     on, a small bore hole where a weevil got in."""
-    segments = (12, 8, 6)[lod]
+    segments = (26, 12, 6)[lod]
     profile = [(0.0, -9.5), (1.2, -9.0), (3.6, -6.8), (5.2, -3.0), (5.6, 0.5), (5.4, 4.0),
                (4.6, 6.0), (0.0, 6.4)]
-    nut = mb.lathe(profile, segments, "leaf_brown", smooth=lod == 0)
-    mb.paint_by_normal(nut, up="leaf_orange", side="leaf_brown", down="leaf_brown_dark")
+    nut = mb.lathe(_fine(profile, lod), segments, "leaf_brown")
     for face in nut:
         if face.calc_center_median().z < -8.0:
             mb.paint((face,), "leaf_brown_dark")
@@ -203,24 +204,23 @@ def acorn(mb: MeshBuilder, lod: int, rng: random.Random) -> None:
     if lod < 2:
         cup = mb.lathe([(4.4, 3.4), (6.3, 4.6), (6.6, 6.5), (5.2, 8.6), (1.5, 9.4), (0.0, 9.0)],
                        segments, "husk")
-        mb.paint_by_normal(cup, up="cocoon_dark", side="husk", down="waste_light")
         if lod == 0:
-            mb.jitter(cup, 0.18, rng)
+            mb.roughen(cup, 0.5, 1.4, rng)
         _lay(cup)
         mb.ellipsoid((-2.0, 3.0, 4.6), (0.6, 0.6, 0.6), 5, 3, "waste")
     mb.rest_on_ground()
 
 
 def hazelnut(mb: MeshBuilder, lod: int, rng: random.Random) -> None:
-    """A hazelnut, about 1.6 cm: a round brown shell with faint stripes, a pale rough scar at
+    """A hazelnut, about 1.6 cm: a round brown shell with a pale rough scar at
     its base and a little point at its tip; cracked on one side."""
-    segments = (12, 8, 6)[lod]
+    segments = (26, 12, 6)[lod]
     profile = [(0.0, -6.8), (4.8, -6.4), (7.2, -3.6), (7.6, 0.0), (6.6, 4.0), (3.6, 7.6),
                (1.0, 9.0), (0.0, 9.4)]
-    shell = mb.lathe(profile, segments, "seed", smooth=lod == 0)
-    for i, face in enumerate(shell):
+    shell = mb.lathe(_fine(profile, lod), segments, "seed")
+    for face in shell:
         z = face.calc_center_median().z
-        mb.paint((face,), "husk" if z < -5.8 else ("seed_dark" if i % 3 == 0 else "seed"))
+        mb.paint((face,), "husk" if z < -5.8 else "seed")
     _lay(shell, Matrix.Rotation(math.radians(80), 3, "Y"))
     if lod < 2:
         _split(mb, shell, Vector((1.0, 6.6, 3.0)), 2.2, "elaiosome")

@@ -1,6 +1,8 @@
 import {
+  abs,
   attribute,
   cos,
+  float,
   fract,
   mix,
   normalGeometry,
@@ -14,20 +16,14 @@ import {
   uniform,
   vec3,
 } from 'three/tsl';
-import {
-  Color,
-  DoubleSide,
-  MeshStandardNodeMaterial,
-  type Node,
-  type NodeBuilder,
-} from 'three/webgpu';
+import { Color, DoubleSide, MeshSSSNodeMaterial, type Node, type NodeBuilder } from 'three/webgpu';
 import type { GroundVeil } from '../GardenVeil';
 import type { SeasonLook } from '../SeasonLook';
 
 /** How far a blade tip sways in the wind, per unit of tuft height scale (mm). */
 const WIND_SWAY_MM = 3.2;
 /** Dew (M1-12): a dry blade's roughness, a wet tip's, and the share of tips that glint. */
-const DRY_ROUGHNESS = 0.78;
+const DRY_ROUGHNESS = 0.62;
 const WET_ROUGHNESS = 0.28;
 const GLINT_SHARE = 0.11;
 const GLINT_STRENGTH = 0.6;
@@ -39,14 +35,14 @@ const WET_PALE = 0.3;
  * says where it stands, how it is turned and scaled, its colour variation and wind phase.
  * The blades bend with the square of their height, so the base stays put.
  *
- * Geometry attributes: `position`, `normal`, `bladeT` (0 base … 1 tip).
+ * Geometry attributes: `position`, `normal`, `bladeT` (0 base … 1 tip), `bladeU` (−1 … 1 across).
  * Instance attributes: `iTuftA` (x, y, z in mm, rotation), `iTuftB` (height scale, width
  * scale, dryness 0–1, wind phase).
  *
  * Dew (M1-12) wets the blades towards their tips: they turn glossy and a little paler, and a
- * few tips glint.
+ * few tips glint. A blade is ribbed along, darker at its vein, and lets the sun through (MR-04).
  */
-export class GrassMaterial extends MeshStandardNodeMaterial {
+export class GrassMaterial extends MeshSSSNodeMaterial {
   /** Wind time in seconds; frozen scenes keep it fixed. */
   readonly time = uniform(0);
   /** How much dew lies on the grass, 0 … 1. */
@@ -63,6 +59,7 @@ export class GrassMaterial extends MeshStandardNodeMaterial {
     const tuftA = attribute('iTuftA', 'vec4');
     const tuftB = attribute('iTuftB', 'vec4');
     const t = attribute('bladeT', 'float');
+    const u = attribute('bladeU', 'float');
 
     const c = cos(tuftA.w);
     const s = sin(tuftA.w);
@@ -81,13 +78,9 @@ export class GrassMaterial extends MeshStandardNodeMaterial {
     const n = normalGeometry;
     this.#normal = normalize(vec3(n.x.mul(c).add(n.z.mul(s)), n.y, n.z.mul(c).sub(n.x.mul(s))));
 
-    const base = uniform(new Color(0.11, 0.25, 0.06));
-    const tip = uniform(new Color(0.42, 0.62, 0.17));
-    const dry = uniform(new Color(0.62, 0.6, 0.27));
-    const green = mix(base, tip, t);
     const wet = this.dew.mul(smoothstep(0.3, 1, t));
     const pale = uniform(new Color(0.72, 0.82, 0.86));
-    const colour = mix(green, dry, tuftB.z.mul(0.3)).mul(t.mul(0.35).add(0.65));
+    const colour = bladeColour(t, u, tuftB.z);
     const wetBlade = mix(colour, pale, wet.mul(WET_PALE));
     // Frost on the whole blade, the tip most; the snow buries the blades' foot (`t` low).
     const seen = look
@@ -95,18 +88,35 @@ export class GrassMaterial extends MeshStandardNodeMaterial {
       : wetBlade;
     this.colorNode = veil ? veil.over(seen, tuftA.x, tuftA.z) : seen;
     this.roughnessNode = mix(DRY_ROUGHNESS, WET_ROUGHNESS, wet);
-    // A drop on a few tips, picked by the tuft's place and the blade's own corner.
+    this.emissiveNode = this.#glint(tuftA.xz, t);
+    this.side = DoubleSide;
+    this.metalness = 0;
+    if (look?.fine) this.#shineThrough(this.colorNode as Node<'vec3'>, t);
+  }
+
+  /** A drop on a few tips, picked by the tuft's place and the blade's own corner. */
+  #glint(place: Node<'vec2'>, t: Node<'float'>): Node<'vec3'> {
     const pick = fract(
-      sin(tuftA.x.mul(12.9898).add(tuftA.z.mul(78.233)).add(positionGeometry.x.mul(37.719))).mul(
+      sin(place.x.mul(12.9898).add(place.y.mul(78.233)).add(positionGeometry.x.mul(37.719))).mul(
         43758.5453,
       ),
     );
     const glint = step(1 - GLINT_SHARE, pick)
       .mul(smoothstep(0.7, 1, t))
       .mul(this.dew);
-    this.emissiveNode = vec3(0.85, 0.92, 1).mul(glint.mul(GLINT_STRENGTH));
-    this.side = DoubleSide;
-    this.metalness = 0;
+    return vec3(0.85, 0.92, 1).mul(glint.mul(GLINT_STRENGTH)) as Node<'vec3'>;
+  }
+
+  /** Against the sun a blade glows, the thin tip most. */
+  #shineThrough(colour: Node<'vec3'>, t: Node<'float'>): void {
+    this.thicknessColorNode = colour
+      .mul(vec3(1.5, 1.6, 0.6))
+      .mul(t.mul(0.8).add(0.2)) as Node<'vec3'>;
+    this.thicknessDistortionNode = float(0.3);
+    this.thicknessAmbientNode = float(0.1);
+    this.thicknessAttenuationNode = float(1);
+    this.thicknessPowerNode = float(3);
+    this.thicknessScaleNode = float(2);
   }
 
   override setupPosition(_builder: NodeBuilder): Node<'vec3'> {
@@ -114,4 +124,18 @@ export class GrassMaterial extends MeshStandardNodeMaterial {
     normalLocal.assign(this.#normal);
     return positionLocal;
   }
+}
+
+/** Dark at its foot, ribbed along its vein; some tufts are yellower, the oldest tips dry. */
+function bladeColour(t: Node<'float'>, u: Node<'float'>, dryness: Node<'float'>): Node<'vec3'> {
+  const base = uniform(new Color(0.085, 0.14, 0.032));
+  const tip = uniform(new Color(0.25, 0.36, 0.09));
+  const dry = uniform(new Color(0.46, 0.38, 0.17));
+  const aged = smoothstep(0.55, 1, dryness.mul(0.75).add(t.mul(0.35)));
+  const ribs = mix(float(0.72), float(1), smoothstep(0, 0.22, abs(u))).mul(
+    sin(u.mul(19)).mul(0.07).add(1),
+  );
+  return mix(mix(base, tip, t), dry, dryness.mul(0.16).add(aged.mul(0.6)))
+    .mul(t.mul(0.35).add(0.65))
+    .mul(ribs) as Node<'vec3'>;
 }

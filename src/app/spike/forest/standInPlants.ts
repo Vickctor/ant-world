@@ -7,7 +7,7 @@ import {
   saplingTrunkMm,
 } from '@domain/world/ForestLayout';
 import type { BushSpecies, SaplingSpecies } from '@domain/world/forestSpecies';
-import type { PropGround } from './groundProps';
+import type { PropGround } from '../../scene/forest/groundProps';
 import type { PropMeshBuilder, Rgb } from './propMesh';
 import { addBall, addTube } from './propShapes';
 

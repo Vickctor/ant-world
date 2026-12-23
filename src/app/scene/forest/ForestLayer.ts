@@ -3,14 +3,13 @@ import { FOREST_DETAIL } from '@content/forestDetail';
 import type { Season } from '@domain/time/Season';
 import type { GardenGround } from '@domain/world/GardenGround';
 import type { AssetLoader } from '@view3d/assets/AssetLoader';
-import { GardenPropsView } from '@view3d/garden/GardenPropsView';
 import type { GrassLevel } from '@view3d/garden/grassLod';
 import type { TerrainMesh } from '@view3d/garden/TerrainView';
 import { CanopyShade } from '@view3d/gfx/CanopyShade';
 import type { GroundVeil } from '@view3d/gfx/GardenVeil';
-import { createForestMaterial } from '@view3d/gfx/materials/ForestMaterial';
+import { createNatureMaterial } from '@view3d/gfx/realistic/NatureMaterial';
 import type { SeasonLook } from '@view3d/gfx/SeasonLook';
-import { Group, type PerspectiveCamera } from '@view3d/gfx/three';
+import { type BufferGeometry, Group, Mesh, type PerspectiveCamera } from '@view3d/gfx/three';
 import { FarForestView, type ForestMaterials } from './far/FarForestView';
 import { buildForestMesh } from './forestMesh';
 import { ForestModels } from './models/ForestModels';
@@ -29,7 +28,8 @@ export class ForestLayer {
   readonly canopy: CanopyShade | null;
   readonly #models: ForestModels | null;
   readonly #look: SeasonLook;
-  readonly #near: GardenPropsView | null;
+  /** The undergrowth and the stones round the clearing. */
+  readonly #near: Mesh | null;
   readonly #wood: NearWoodView | null;
   readonly #plants: NearPlantsView | null;
   readonly #far: FarForestView | null;
@@ -45,7 +45,7 @@ export class ForestLayer {
     this.canopy = canopyOver(ground);
     this.#models = ground.forest ? new ForestModels(loader) : null;
     const near = buildForestMesh(ground);
-    this.#near = near && new GardenPropsView(near);
+    this.#near = near && undergrowth(near);
     this.#wood = this.#models && new NearWoodView(ground, this.#models);
     this.#plants = this.#models && new NearPlantsView(ground, this.#models);
     this.#far =
@@ -57,7 +57,8 @@ export class ForestLayer {
             canopy: this.canopy,
           })
         : null;
-    for (const view of [this.#near, this.#wood, this.#plants, this.#far]) {
+    if (this.#near) this.object.add(this.#near);
+    for (const view of [this.#wood, this.#plants, this.#far]) {
       if (view) this.object.add(view.object);
     }
   }
@@ -106,7 +107,7 @@ export class ForestLayer {
   }
 
   dispose(): void {
-    this.#near?.dispose();
+    this.#near?.geometry.dispose();
     this.#wood?.dispose();
     this.#plants?.dispose();
     this.#far?.dispose();
@@ -118,18 +119,33 @@ export class ForestLayer {
     this.#models?.dispose();
   }
 
-  /** The models' materials, once the palette has come. */
+  /** The models' materials, once what they are drawn from has come. */
   #dress(): void {
     if (this.#nearMaterials) return;
-    const palette = this.#models?.palette;
-    if (!palette) return;
+    const maps = this.#models?.maps;
+    if (!maps) return;
+    const look = this.#look;
+    const { fine } = look;
     const under = (veil: GroundVeil | null): ForestMaterials => ({
-      wood: createForestMaterial(palette, this.#look, veil),
-      leaves: createForestMaterial(palette, this.#look, veil, true),
+      wood: createNatureMaterial(maps, { look, veil, fine, wood: true }),
+      leaves: createNatureMaterial(maps, { look, veil, fine, wood: true }),
     });
     this.#nearMaterials = under(null);
     this.#farMaterials = under(this.veil);
+    if (!this.#near) return;
+    this.#near.material = this.#nearMaterials.wood;
+    this.#near.visible = true;
   }
+}
+
+/** Drawn once its material has come. */
+function undergrowth(shape: BufferGeometry): Mesh {
+  const mesh = new Mesh(shape);
+  mesh.name = 'Undergrowth';
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  mesh.visible = false;
+  return mesh;
 }
 
 /** The crowns of the big trees of both forests, or null without a forest. */

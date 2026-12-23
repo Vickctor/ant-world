@@ -13,19 +13,18 @@ from hvart.meshgen.primitives import MeshBuilder
 
 
 def build(ctx) -> None:
-    ctx.prop("brood_egg", "pete", egg, "ellipsoid", "brood", budget=(70, 32, 8))
-    ctx.prop("brood_larva", "lárva", larva, "ellipsoid", "brood", budget=(240, 100, 30))
-    ctx.prop("brood_pupa", "báb (gubóban)", pupa, "ellipsoid", "cocoon", budget=(160, 60, 16))
+    ctx.prop("brood_egg", "pete", egg, "ellipsoid", "brood", budget=(260, 50, 8))
+    ctx.prop("brood_larva", "lárva", larva, "ellipsoid", "brood", budget=(520, 160, 40))
+    ctx.prop("brood_pupa", "báb (gubóban)", pupa, "ellipsoid", "cocoon", budget=(460, 100, 16))
 
 
 def egg(mb: MeshBuilder, lod: int, rng: random.Random) -> None:
     """An oval egg about 0.5 mm long, lying on its side, glossy and pale."""
     if lod == 2:
-        faces = mb.gem((0.0, 0.0, 0.17), (0.17, 0.26, 0.17), 0, "brood")
+        mb.gem((0.0, 0.0, 0.17), (0.17, 0.26, 0.17), 0, "brood")
     else:
-        segments, rings = ((8, 5), (5, 4))[lod]
-        faces = mb.ellipsoid((0.0, 0.0, 0.17), (0.17, 0.26, 0.17), segments, rings, "brood")
-    mb.paint_by_normal(faces, up="brood_light", side="brood", down="brood_shade")
+        segments, rings = ((14, 9), (6, 4))[lod]
+        mb.ellipsoid((0.0, 0.0, 0.17), (0.17, 0.26, 0.17), segments, rings, "brood")
 
 
 def larva(mb: MeshBuilder, lod: int, rng: random.Random) -> None:
@@ -33,7 +32,7 @@ def larva(mb: MeshBuilder, lod: int, rng: random.Random) -> None:
     middle, the small head at one end tucked in, the gut a darker shadow through its skin."""
     points = []
     radii = []
-    count = (9, 6, 4)[lod]
+    count = (15, 7, 4)[lod]
     for i in range(count):
         t = i / (count - 1)
         # Along a C of about 250° from the head (t = 0) to the tail.
@@ -41,8 +40,7 @@ def larva(mb: MeshBuilder, lod: int, rng: random.Random) -> None:
         points.append((0.62 * math.cos(a), 0.62 * math.sin(a), 0.42))
         # Thin at the head, plumpest past the middle, rounded at the tail.
         radii.append(0.12 + 0.32 * math.sin(math.pi * min(1.0, 0.15 + 0.9 * t)) ** 0.8)
-    faces = mb.tube(points, radii, (8, 5, 3)[lod], "brood", smooth=lod == 0)
-    mb.paint_by_normal(faces, up="brood_light", side="brood", down="brood_shade")
+    faces = mb.tube(points, radii, (12, 6, 3)[lod], "brood")
     mb.flatten_below(faces, 0.0)
     if lod < 2:
         head = points[0]
@@ -60,10 +58,9 @@ def pupa(mb: MeshBuilder, lod: int, rng: random.Random) -> None:
     if lod == 2:
         faces = mb.gem((0.0, 0.0, 0.7), (0.78, 2.0, 0.74), 0, "cocoon")
     else:
-        segments, rings = ((10, 7), (6, 4))[lod]
+        segments, rings = ((18, 11), (7, 5))[lod]
         faces = mb.ellipsoid((0.0, 0.0, 0.7), (0.78, 2.0, 0.74), segments, rings, "cocoon")
-        mb.jitter(faces, (0.03, 0.0)[lod], rng)
+        mb.roughen(faces, (0.05, 0.0)[lod], 0.5, rng)
     mb.flatten_below(faces, 0.0)
-    mb.paint_by_normal(faces, up="cocoon_light", side="cocoon", down="cocoon_dark")
     if lod < 2:
         mb.ellipsoid((0.0, 1.9, 0.72), (0.3, 0.14, 0.3), (6, 4)[lod], (4, 3)[lod], "cocoon_spot")

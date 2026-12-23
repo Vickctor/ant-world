@@ -1,4 +1,6 @@
+import { NatureMaps, type NaturePart } from '../gfx/realistic/NatureMaps';
 import { SCAN_PARTS, ScanMaps, type ScanPart } from '../gfx/realistic/ScanMaps';
+import type { Texture } from '../gfx/three';
 import type { AssetId, AssetLoader } from './AssetLoader';
 
 /** The scanned grounds: the asset ids of their parts, and their mean colours (scans.json). */
@@ -46,6 +48,37 @@ export function groundScan(loader: AssetLoader, name: GroundName): ScanHandle {
     release: () => {
       for (const stop of stops) stop();
       for (const part of SCAN_PARTS) loader.release(ids[part]);
+    },
+  };
+}
+
+const NATURE_PARTS: readonly NaturePart[] = ['foliage', 'bark'];
+
+export interface NatureHandle {
+  readonly maps: NatureMaps;
+  release(): void;
+}
+
+/** What the props' material reads beside its `palette` (MR-04): loaded now, or as it comes. */
+export function natureMaps(loader: AssetLoader, palette: Texture): NatureHandle {
+  for (const part of NATURE_PARTS) loader.retain(part);
+  const grain = groundScan(loader, 'soil');
+  const maps = new NatureMaps(
+    palette,
+    loader.get('foliage').data,
+    loader.get('bark').data,
+    grain.maps,
+  );
+  const stops = NATURE_PARTS.map((part) =>
+    loader.onChange(part, (handle) => maps.set(part, handle.data)),
+  );
+  return {
+    maps,
+    release: () => {
+      for (const stop of stops) stop();
+      for (const part of NATURE_PARTS) loader.release(part);
+      grain.release();
+      maps.dispose();
     },
   };
 }

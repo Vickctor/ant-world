@@ -4,7 +4,7 @@
     "ant_queen": {
       "recipe": "recipes/ant_queen.py",
       "mode": "generated",
-      "sourceHash": "0ee816de6ad2f026550cba86cbfb20e7d2a641486ce49b833aa6e8d9fbc4e185",
+      "sourceHash": "bfb0c84d3fbb65740d0fec63eb30ccef5bb0d8ac4b767d38ee72661b2e1839fe",
       "outputs": {
         "model": "raw/ant_queen.glb",
         "preview": "previews/ant_queen.png"
@@ -125,7 +125,7 @@
     "ant_worker": {
       "recipe": "recipes/ant_worker.py",
       "mode": "generated",
-      "sourceHash": "1ec2e7e661ca41e755c0da6905e986fe85a6346856411c487021a1352984d470",
+      "sourceHash": "410a8beaa1c6e5aea7bb3b033d439458ea87b708cfa6bbfe9f87379d997f7443",
       "outputs": {
         "model": "raw/ant_worker.glb",
         "preview": "previews/ant_worker.png"
@@ -239,7 +239,7 @@
     "backdrop": {
       "recipe": "recipes/backdrop.py",
       "mode": "generated",
-      "sourceHash": "b2b9b0ed021d0f05feca73a29209a511b74424f6e85aa8bff7371b24b2180567",
+      "sourceHash": "2446d9d64849ef3ef875fa113a23262997ec4c57fbd79fdd55c854d7db255404",
       "outputs": {
         "texture:garden_backdrop": "raw/garden_backdrop.webp"
       },
@@ -254,7 +254,7 @@
     "brood": {
       "recipe": "recipes/brood.py",
       "mode": "generated",
-      "sourceHash": "62092d155fb96a05b7abcc792b60084fcbc68b6709b02073a21474d77ea316ed",
+      "sourceHash": "763988e2c6351887ccd42fecac0ee225160835267078d9c4bb021e6f2d407bb9",
       "outputs": {
         "model": "raw/brood.glb",
         "preview": "previews/brood.png"
@@ -263,30 +263,30 @@
         "brood_egg": {
           "kind": "prop",
           "label": "pete",
-          "triangles": [64, 30, 8],
+          "triangles": [224, 36, 8],
           "placeholder": {
             "shape": "ellipsoid",
-            "size": [0.323, 0.34, 0.495],
+            "size": [0.326, 0.34, 0.512],
             "color": "#efe7d2"
           }
         },
         "brood_larva": {
           "kind": "prop",
           "label": "lárva",
-          "triangles": [212, 92, 20],
+          "triangles": [428, 116, 20],
           "placeholder": {
             "shape": "ellipsoid",
-            "size": [1.813, 0.86, 1.533],
+            "size": [1.856, 0.859, 1.533],
             "color": "#efe7d2"
           }
         },
         "brood_pupa": {
           "kind": "prop",
           "label": "báb (gubóban)",
-          "triangles": [156, 52, 8],
+          "triangles": [396, 72, 8],
           "placeholder": {
             "shape": "ellipsoid",
-            "size": [1.485, 1.411, 4.006],
+            "size": [1.543, 1.454, 4.016],
             "color": "#d6bb84"
           }
         }
@@ -295,7 +295,7 @@
     "forest_bushes": {
       "recipe": "recipes/forest_bushes.py",
       "mode": "generated",
-      "sourceHash": "09d4a09eb539603061563f1e1540552bd77157c5966e6699c235af186762d618",
+      "sourceHash": "affedb5cf52ed6052100d772761a264ea20a9963c456a61c0edf0ae849a33778",
       "outputs": {
         "model": "raw/forest_bushes.glb",
         "preview": "previews/forest_bushes.png"
@@ -304,51 +304,51 @@
         "bush_raspberry": {
           "kind": "prop",
           "label": "málnabokor",
-          "triangles": [2388, 292, 80],
+          "triangles": [2808, 436, 40],
           "placeholder": {
             "shape": "ellipsoid",
-            "size": [101.829, 97.224, 88.193],
-            "color": "#4a8038"
+            "size": [101.737, 96.854, 90.205],
+            "color": "#436d34"
           }
         },
         "bush_blackberry": {
           "kind": "prop",
           "label": "szederbokor",
-          "triangles": [3176, 320, 80],
+          "triangles": [3784, 464, 40],
           "placeholder": {
             "shape": "ellipsoid",
-            "size": [168.012, 51.457, 168.718],
-            "color": "#375a1e"
+            "size": [172.237, 51.647, 170.216],
+            "color": "#375220"
           }
         },
         "bush_bilberry": {
           "kind": "prop",
           "label": "áfonyabokor",
-          "triangles": [1880, 540, 100],
+          "triangles": [3200, 536, 50],
           "placeholder": {
             "shape": "ellipsoid",
-            "size": [85.938, 46.085, 103.873],
-            "color": "#6c983b"
+            "size": [86.016, 46.637, 100.336],
+            "color": "#627f3a"
           }
         },
         "bush_hazel": {
           "kind": "prop",
           "label": "mogyoróbokor",
-          "triangles": [2594, 376, 86],
+          "triangles": [3122, 632, 46],
           "placeholder": {
             "shape": "ellipsoid",
-            "size": [104.62, 126.705, 132.499],
-            "color": "#6f8f3e"
+            "size": [125.374, 127.648, 146.076],
+            "color": "#5e7a37"
           }
         },
         "bush_sloe": {
           "kind": "prop",
           "label": "kökénybokor",
-          "triangles": [3420, 792, 78],
+          "triangles": [4704, 972, 48],
           "placeholder": {
             "shape": "ellipsoid",
-            "size": [80.206, 111.122, 83.726],
-            "color": "#375a1e"
+            "size": [95.385, 114.303, 93.676],
+            "color": "#375220"
           }
         }
       }
@@ -356,7 +356,7 @@
     "forest_deadwood": {
       "recipe": "recipes/forest_deadwood.py",
       "mode": "generated",
-      "sourceHash": "f9220f5b880820ad14ef719f3e74525f3e4ecddf31ca35af8384ad3a7034199b",
+      "sourceHash": "aafa2406df22016c42998dfd3c699fa501612def8823262a99757ac39f150195",
       "outputs": {
         "model": "raw/forest_deadwood.glb",
         "preview": "previews/forest_deadwood.png"
@@ -365,50 +365,50 @@
         "log_mossy": {
           "kind": "prop",
           "label": "mohás rönk",
-          "triangles": [1084, 458, 36],
+          "triangles": [2504, 554, 36],
           "placeholder": {
             "shape": "box",
-            "size": [338.784, 83.041, 77.284],
+            "size": [338.784, 82.929, 75.09],
             "color": "#7f5a38"
           }
         },
         "log_hollow": {
           "kind": "prop",
           "label": "odvas rönk",
-          "triangles": [924, 374, 36],
+          "triangles": [1972, 452, 36],
           "placeholder": {
             "shape": "box",
-            "size": [338.784, 58.84, 78.577],
+            "size": [338.784, 57.886, 76.505],
             "color": "#7f5a38"
           }
         },
         "stump_broken": {
           "kind": "prop",
           "label": "letört tuskó",
-          "triangles": [198, 120, 30],
+          "triangles": [270, 138, 30],
           "placeholder": {
             "shape": "ellipsoid",
-            "size": [82.845, 70.194, 82.845],
+            "size": [81.18, 70.194, 82.247],
             "color": "#7f5a38"
           }
         },
         "branch_forked": {
           "kind": "prop",
           "label": "villás ág",
-          "triangles": [160, 92, 40],
+          "triangles": [228, 126, 40],
           "placeholder": {
             "shape": "box",
-            "size": [170.974, 13.038, 72.984],
+            "size": [170.974, 13.058, 73.031],
             "color": "#6a5240"
           }
         },
         "branch_dry": {
           "kind": "prop",
           "label": "száraz ág",
-          "triangles": [122, 70, 34],
+          "triangles": [174, 96, 34],
           "placeholder": {
             "shape": "box",
-            "size": [110.687, 7.391, 44.324],
+            "size": [110.687, 7.404, 44.358],
             "color": "#6a5240"
           }
         }
@@ -417,7 +417,7 @@
     "forest_litter": {
       "recipe": "recipes/forest_litter.py",
       "mode": "generated",
-      "sourceHash": "3b57d4eaf837e6c2a9237fdcaff026ee7dc9ec053176b86589545b7f2606c9f5",
+      "sourceHash": "7f3ff4073794f95f5f4f005f2f87c13c30aefec4b8d363b8cb916ad92204c158",
       "outputs": {
         "model": "raw/forest_litter.glb",
         "preview": "previews/forest_litter.png"
@@ -426,31 +426,31 @@
         "litter_oak": {
           "kind": "prop",
           "label": "tölgyavar",
-          "triangles": [144, 96, 48],
+          "triangles": [48, 12, 6],
           "placeholder": {
             "shape": "box",
-            "size": [57.138, 5.715, 66.3],
-            "color": "#8c5a2c"
+            "size": [79.018, 8.755, 87.36],
+            "color": "#80552f"
           }
         },
         "litter_birch": {
           "kind": "prop",
           "label": "nyíravar",
-          "triangles": [144, 96, 48],
+          "triangles": [48, 12, 6],
           "placeholder": {
             "shape": "box",
-            "size": [49.845, 4.85, 51.271],
-            "color": "#c9a03a"
+            "size": [62.811, 6.517, 61.726],
+            "color": "#b8923f"
           }
         },
         "litter_beech": {
           "kind": "prop",
           "label": "bükkavar",
-          "triangles": [144, 96, 48],
+          "triangles": [48, 12, 6],
           "placeholder": {
             "shape": "box",
-            "size": [57.469, 5.053, 60.606],
-            "color": "#a9552b"
+            "size": [79.074, 6.984, 75.162],
+            "color": "#93522f"
           }
         },
         "litter_needles": {
@@ -466,10 +466,10 @@
         "cone_pine": {
           "kind": "prop",
           "label": "fenyőtoboz",
-          "triangles": [528, 208, 36],
+          "triangles": [1200, 208, 36],
           "placeholder": {
             "shape": "ellipsoid",
-            "size": [36, 21.485, 21.485],
+            "size": [36, 22.26, 22.26],
             "color": "#74502f"
           }
         }
@@ -478,7 +478,7 @@
     "forest_saplings": {
       "recipe": "recipes/forest_saplings.py",
       "mode": "generated",
-      "sourceHash": "d53b1fbbc4a136ec1eebadc4bbdba17f01878f0793897edc3a9fa73746858483",
+      "sourceHash": "10a225244f25cefa9cee8fb665b616302e15741984dd8eb4397024f383434a1c",
       "outputs": {
         "model": "raw/forest_saplings.glb",
         "preview": "previews/forest_saplings.png"
@@ -487,41 +487,41 @@
         "sapling_pine": {
           "kind": "prop",
           "label": "fenyőcsemete",
-          "triangles": [2378, 640, 56],
+          "triangles": [3692, 622, 46],
           "placeholder": {
             "shape": "ellipsoid",
-            "size": [193.956, 335.977, 193.482],
+            "size": [238.853, 356.376, 230.578],
             "color": "#3c6640"
           }
         },
         "sapling_oak": {
           "kind": "prop",
           "label": "tölgycsemete",
-          "triangles": [3922, 460, 106],
+          "triangles": [4408, 742, 56],
           "placeholder": {
             "shape": "ellipsoid",
-            "size": [229.06, 358.001, 222.094],
-            "color": "#5c7a2c"
+            "size": [231.358, 357.747, 208.069],
+            "color": "#54702c"
           }
         },
         "sapling_apple": {
           "kind": "prop",
           "label": "vadalma",
-          "triangles": [3006, 584, 106],
+          "triangles": [4500, 710, 56],
           "placeholder": {
             "shape": "ellipsoid",
-            "size": [212.235, 326.708, 194.155],
-            "color": "#6f8f3e"
+            "size": [221.232, 331.356, 217.399],
+            "color": "#5e7a37"
           }
         },
         "sapling_pear": {
           "kind": "prop",
           "label": "vadkörte",
-          "triangles": [3306, 552, 86],
+          "triangles": [4800, 846, 46],
           "placeholder": {
             "shape": "ellipsoid",
-            "size": [122.486, 393.766, 111.884],
-            "color": "#4e7b2b"
+            "size": [124.589, 398.328, 117.998],
+            "color": "#4c6f2d"
           }
         }
       }
@@ -529,7 +529,7 @@
     "forest_trees": {
       "recipe": "recipes/forest_trees.py",
       "mode": "generated",
-      "sourceHash": "edc95e2b8ca27dfc707d03d0bb53c558c381be8700f93a36dc386f48f9464cfc",
+      "sourceHash": "4bb9fffdf7474e20909e35384d7b290034a4b9cbaaabb1147e5cf4b6d51977ab",
       "outputs": {
         "model": "raw/forest_trees.glb",
         "preview": "previews/forest_trees.png"
@@ -538,40 +538,40 @@
         "trunk_pine": {
           "kind": "prop",
           "label": "erdeifenyő",
-          "triangles": [2600, 636, 120],
+          "triangles": [4080, 1032, 150],
           "placeholder": {
             "shape": "box",
-            "size": [543.745, 800, 472.386],
+            "size": [543.899, 800, 472.46],
             "color": "#6b4a36"
           }
         },
         "trunk_oak": {
           "kind": "prop",
           "label": "kocsánytalan tölgy",
-          "triangles": [2732, 686, 132],
+          "triangles": [4292, 1092, 166],
           "placeholder": {
             "shape": "box",
-            "size": [531.292, 800, 541.952],
+            "size": [520.937, 800, 542.203],
             "color": "#5f574b"
           }
         },
         "trunk_beech": {
           "kind": "prop",
           "label": "bükk",
-          "triangles": [2732, 686, 132],
+          "triangles": [4292, 1092, 166],
           "placeholder": {
             "shape": "box",
-            "size": [553.357, 800, 570.913],
+            "size": [553.75, 800, 571.005],
             "color": "#8d8f87"
           }
         },
         "trunk_birch": {
           "kind": "prop",
           "label": "nyír",
-          "triangles": [2468, 586, 108],
+          "triangles": [3868, 972, 134],
           "placeholder": {
             "shape": "box",
-            "size": [431.479, 800, 433.048],
+            "size": [431.908, 800, 433.058],
             "color": "#d3cfc3"
           }
         }
@@ -580,7 +580,7 @@
     "fruit": {
       "recipe": "recipes/fruit.py",
       "mode": "generated",
-      "sourceHash": "2d6313bb466101d83f639565c6883eebff5a62662fe5cdc5ccc5de3e84f45d6f",
+      "sourceHash": "0291ef592597708e3237d50962ffab8c13bae5ac7425301758c01da948fea64e",
       "outputs": {
         "model": "raw/fruit.glb",
         "preview": "previews/fruit.png"
@@ -589,90 +589,90 @@
         "strawberry": {
           "kind": "prop",
           "label": "erdei szamóca",
-          "triangles": [440, 274, 50],
+          "triangles": [1020, 294, 50],
           "placeholder": {
             "shape": "ellipsoid",
-            "size": [10.662, 7.6, 7.228],
+            "size": [10.662, 7.659, 7.659],
             "color": "#b53228"
           }
         },
         "raspberry": {
           "kind": "prop",
           "label": "málna",
-          "triangles": [1656, 412, 20],
+          "triangles": [4896, 508, 20],
           "placeholder": {
             "shape": "ellipsoid",
-            "size": [15.945, 14.228, 13.862],
+            "size": [16.013, 14.228, 14.126],
             "color": "#d55a3c"
           }
         },
         "blackberry": {
           "kind": "prop",
           "label": "szeder",
-          "triangles": [1656, 412, 20],
+          "triangles": [4896, 508, 20],
           "placeholder": {
             "shape": "ellipsoid",
-            "size": [17.068, 16.505, 16.264],
+            "size": [17.144, 16.505, 16.556],
             "color": "#3d3b42"
           }
         },
         "bilberry": {
           "kind": "prop",
           "label": "fekete áfonya",
-          "triangles": [176, 100, 20],
+          "triangles": [628, 134, 20],
           "placeholder": {
             "shape": "ellipsoid",
-            "size": [6.49, 6.616, 6.824],
+            "size": [6.929, 6.616, 7],
             "color": "#46546b"
           }
         },
         "sloe": {
           "kind": "prop",
           "label": "kökény",
-          "triangles": [136, 64, 20],
+          "triangles": [588, 98, 20],
           "placeholder": {
             "shape": "ellipsoid",
-            "size": [14.606, 12, 11.894],
+            "size": [15.013, 12, 12.2],
             "color": "#46546b"
           }
         },
         "wild_apple": {
           "kind": "prop",
           "label": "vadalma",
-          "triangles": [212, 134, 84],
+          "triangles": [1304, 176, 84],
           "placeholder": {
             "shape": "ellipsoid",
-            "size": [27.247, 25.244, 27.298],
+            "size": [27.36, 25.702, 28.393],
             "color": "#a9b878"
           }
         },
         "wild_pear": {
           "kind": "prop",
           "label": "vadkörte",
-          "triangles": [212, 134, 84],
+          "triangles": [1304, 176, 84],
           "placeholder": {
             "shape": "ellipsoid",
-            "size": [31.683, 24, 23.398],
+            "size": [31.683, 24, 24],
             "color": "#dcdc9a"
           }
         },
         "acorn": {
           "kind": "prop",
           "label": "makk",
-          "triangles": [282, 194, 72],
+          "triangles": [1318, 282, 72],
           "placeholder": {
             "shape": "ellipsoid",
-            "size": [19.062, 12.901, 13.22],
-            "color": "#8c5a2c"
+            "size": [19.17, 13.176, 13.267],
+            "color": "#80552f"
           }
         },
         "hazelnut": {
           "kind": "prop",
           "label": "mogyoró",
-          "triangles": [144, 96, 72],
+          "triangles": [1040, 144, 72],
           "placeholder": {
             "shape": "ellipsoid",
-            "size": [16.393, 15.2, 15.2],
+            "size": [16.437, 15.409, 15.177],
             "color": "#7a4d27"
           }
         }
@@ -681,7 +681,7 @@
     "garden_props": {
       "recipe": "recipes/garden_props.py",
       "mode": "generated",
-      "sourceHash": "d51824554e9c08e91ab0f02ae26a3a7dcde6a79e86bfbd4ceed0bd4291ac5799",
+      "sourceHash": "f62534959ccb429937188bf4290f76a867501bd1bc4a90e9ae46e155eaf0d9c7",
       "outputs": {
         "model": "raw/garden_props.glb",
         "preview": "previews/garden_props.png"
@@ -690,81 +690,81 @@
         "stone_round": {
           "kind": "prop",
           "label": "kerek kő",
-          "triangles": [320, 80, 20],
+          "triangles": [1280, 320, 80],
           "placeholder": {
             "shape": "ellipsoid",
-            "size": [20.672, 11.022, 17.262],
+            "size": [20.54, 11.425, 17.669],
             "color": "#857f77"
           }
         },
         "stone_flat": {
           "kind": "prop",
           "label": "lapos kő",
-          "triangles": [320, 80, 20],
+          "triangles": [1280, 320, 80],
           "placeholder": {
             "shape": "ellipsoid",
-            "size": [20.254, 6.663, 15.439],
+            "size": [19.995, 7.075, 14.164],
             "color": "#857f77"
           }
         },
         "stone_mossy": {
           "kind": "prop",
           "label": "mohás kő",
-          "triangles": [320, 80, 20],
+          "triangles": [1280, 320, 80],
           "placeholder": {
             "shape": "ellipsoid",
-            "size": [19.688, 9.991, 18.511],
-            "color": "#857f77"
+            "size": [19.683, 10.77, 18.109],
+            "color": "#7d786f"
           }
         },
         "leaf_oak": {
           "kind": "prop",
           "label": "tölgylevél",
-          "triangles": [202, 110, 48],
+          "triangles": [16, 4, 2],
           "placeholder": {
             "shape": "box",
-            "size": [50.012, 2.275, 19.84],
-            "color": "#8c5a2c"
+            "size": [46, 5.7, 28],
+            "color": "#80552f"
           }
         },
         "leaf_birch": {
           "kind": "prop",
           "label": "nyírfalevél",
-          "triangles": [186, 94, 40],
+          "triangles": [16, 4, 2],
           "placeholder": {
             "shape": "box",
-            "size": [44.008, 2.275, 26.457],
-            "color": "#c9a03a"
+            "size": [38, 4.5, 27],
+            "color": "#b8923f"
           }
         },
         "leaf_maple": {
           "kind": "prop",
           "label": "juharlevél",
-          "triangles": [176, 88, 40],
+          "triangles": [16, 4, 2],
           "placeholder": {
             "shape": "box",
-            "size": [50.002, 1.59, 41.846],
-            "color": "#c2672c"
+            "size": [46, 5.6, 44],
+            "color": "#ab5f31"
           }
         },
         "dandelion": {
           "kind": "prop",
           "label": "pitypang",
-          "triangles": [1354, 650, 262],
+          "triangles": [1398, 464, 188],
           "placeholder": {
             "shape": "ellipsoid",
-            "size": [86.454, 116.544, 86.52],
-            "color": "#4e7b2b"
+            "size": [88.062, 116.732, 82.657],
+            "color": "#4c6f2d"
           }
         },
         "aphid": {
           "kind": "prop",
           "label": "levéltetű",
-          "triangles": [276, 116, 20],
+          "triangles": [564, 152, 20],
           "placeholder": {
             "shape": "ellipsoid",
             "size": [1.863, 1.052, 2.221],
-            "color": "#375a1e"
+            "color": "#375220"
           }
         }
       }
@@ -772,7 +772,7 @@
     "palette": {
       "recipe": "recipes/palette.py",
       "mode": "generated",
-      "sourceHash": "787336eb8001b297fdd13d5a2de89ee39ac0bb7cb5c47d2536555ccde5cb40c5",
+      "sourceHash": "c2d06bbea23880480d45c9341534a9ce29495231b6cbc61d1e1a1e885a13292d",
       "outputs": {
         "texture:palette": "raw/palette.png"
       },
@@ -787,7 +787,7 @@
     "prey_beetle": {
       "recipe": "recipes/prey_beetle.py",
       "mode": "generated",
-      "sourceHash": "296fac413c5ea84b3c49654380e2da4f656c56ac9a48037f575b4ef5ace45733",
+      "sourceHash": "7b272af1ce8768b4b1b0b188b2249cabce8531a0b9460508d1b3de2083a8407c",
       "outputs": {
         "model": "raw/prey_beetle.glb",
         "preview": "previews/prey_beetle.png"
@@ -866,7 +866,7 @@
     "prey_carabus": {
       "recipe": "recipes/prey_carabus.py",
       "mode": "generated",
-      "sourceHash": "ee74ce5df08dfe0286091feacf2e49f63a58e6d6ec5929a8f1ff3d6518dee9ca",
+      "sourceHash": "db14feeea84fa9aa63072550750276d901497ea34091cd3478cb507440e2177e",
       "outputs": {
         "model": "raw/prey_carabus.glb",
         "preview": "previews/prey_carabus.png"
@@ -945,7 +945,7 @@
     "prey_caterpillar": {
       "recipe": "recipes/prey_caterpillar.py",
       "mode": "generated",
-      "sourceHash": "354811e7ddd82f78cba2a6e5cd889e542d6ef005c2ffe3865956b5e18a1ce38f",
+      "sourceHash": "ed608915ccaf353cf35ce9e761f7cac35369fd51ce4f52f3d695a99ba1e612cc",
       "outputs": {
         "model": "raw/prey_caterpillar.glb",
         "preview": "previews/prey_caterpillar.png"
@@ -1018,7 +1018,7 @@
     "prey_dead": {
       "recipe": "recipes/prey_dead.py",
       "mode": "generated",
-      "sourceHash": "6e481db34d9f21dbf828ddef920b8a9cd82f36053cfb41c8ccd69a73795048be",
+      "sourceHash": "12b87950159b702f94a92a5c59508f7b8028663c56c4b94a9f9a1e59dfaf5959",
       "outputs": {
         "model": "raw/prey_dead.glb",
         "preview": "previews/prey_dead.png"
@@ -1079,7 +1079,7 @@
     "prey_elater": {
       "recipe": "recipes/prey_elater.py",
       "mode": "generated",
-      "sourceHash": "818e1967510dab1cefed3dd122167280acde0005d9be171d28affd94a51244d3",
+      "sourceHash": "7f06f03838162aa0867ad3627e577ec6303a33e222db2d7fec464bf775742a52",
       "outputs": {
         "model": "raw/prey_elater.glb",
         "preview": "previews/prey_elater.png"
@@ -1158,7 +1158,7 @@
     "prey_grub": {
       "recipe": "recipes/prey_grub.py",
       "mode": "generated",
-      "sourceHash": "c0997586c2bad769fd097e03540b26dc8c496d90db9e6093240488d9a7e0a497",
+      "sourceHash": "94e35c36f9132f28d15ce421d9b157088e7a024362c8a2f27a0db8641aef984f",
       "outputs": {
         "model": "raw/prey_grub.glb",
         "preview": "previews/prey_grub.png"
@@ -1231,7 +1231,7 @@
     "prey_larva": {
       "recipe": "recipes/prey_larva.py",
       "mode": "generated",
-      "sourceHash": "6b37ca23f855085f0c661d3de3f303741e1a1e01b104810ee0a2946bde3f7c88",
+      "sourceHash": "fa189e0bb8609744e16c46f688e1e7383125fc50447396d96bdcf7ca70b55e35",
       "outputs": {
         "model": "raw/prey_larva.glb",
         "preview": "previews/prey_larva.png"
@@ -1317,7 +1317,7 @@
     "prey_nymph": {
       "recipe": "recipes/prey_nymph.py",
       "mode": "generated",
-      "sourceHash": "637b0972d7c52a947bc877451a60d53b2c23ad87339a9b8f205bad9cdb395bc1",
+      "sourceHash": "6f38c2657873ffad8302be6f1c466f7577d4f369dc90d03eb1641f0d48afa2d8",
       "outputs": {
         "model": "raw/prey_nymph.glb",
         "preview": "previews/prey_nymph.png"
@@ -1396,7 +1396,7 @@
     "prey_rare": {
       "recipe": "recipes/prey_rare.py",
       "mode": "generated",
-      "sourceHash": "c1f96b42b7ed67bd51309a20a8219207607195e9603eb4cbfa67c79d3b9c63c9",
+      "sourceHash": "defcc088497a2c67a3dea56a605da144e4942fdf5a95ea630aa843c3c36d2a89",
       "outputs": {
         "model": "raw/prey_rare.glb",
         "preview": "previews/prey_rare.png"
@@ -1447,7 +1447,7 @@
     "prey_spider": {
       "recipe": "recipes/prey_spider.py",
       "mode": "generated",
-      "sourceHash": "c9bb1e2788f82b294ccf99aab1e0de0c2428f7fa8c849186c27df3c110d1fac5",
+      "sourceHash": "f4be1fb4990e846ed5477a678bd422c5276941e1c01fbf597f4628e734a7a773",
       "outputs": {
         "model": "raw/prey_spider.glb",
         "preview": "previews/prey_spider.png"
@@ -1535,7 +1535,7 @@
     "props": {
       "recipe": "recipes/props.py",
       "mode": "generated",
-      "sourceHash": "c7d4c3b00886a9fb4ce03bf77f9100bc5153fe73eadde57a7041e64a6d8a2db2",
+      "sourceHash": "981986c89340584e77f8aa2fec49153d7bb1b5368213eb6a38dffecc7d85fcf4",
       "outputs": {
         "model": "raw/props.glb",
         "preview": "previews/props.png"
@@ -1544,87 +1544,87 @@
         "honeydew_drop": {
           "kind": "prop",
           "label": "mézharmatcsepp",
-          "triangles": [224, 90, 36],
+          "triangles": [484, 120, 36],
           "placeholder": {
             "shape": "ellipsoid",
-            "size": [1.824, 0.84, 1.871],
+            "size": [1.881, 0.84, 1.9],
             "color": "#e3a133"
           }
         },
         "dead_insect": {
           "kind": "prop",
           "label": "elhullott rovar",
-          "triangles": [680, 264, 92],
+          "triangles": [1764, 364, 92],
           "placeholder": {
             "shape": "ellipsoid",
-            "size": [4.727, 2.663, 4.95],
+            "size": [4.717, 2.664, 4.931],
             "color": "#3d3b42"
           }
         },
         "biscuit_crumb": {
           "kind": "prop",
           "label": "kekszmorzsa",
-          "triangles": [80, 20, 8],
+          "triangles": [320, 80, 20],
           "placeholder": {
             "shape": "box",
-            "size": [2.081, 1.168, 1.765],
+            "size": [2.477, 1.186, 2.039],
             "color": "#d59a55"
           }
         },
         "seeds": {
           "kind": "prop",
           "label": "magvak",
-          "triangles": [300, 156, 32],
+          "triangles": [1032, 228, 32],
           "placeholder": {
             "shape": "ellipsoid",
-            "size": [2.759, 0.74, 2.566],
+            "size": [2.833, 0.74, 2.616],
             "color": "#7a4d27"
           }
         },
         "apple_slice": {
           "kind": "prop",
           "label": "almaszelet",
-          "triangles": [136, 66, 36],
+          "triangles": [640, 136, 36],
           "placeholder": {
             "shape": "box",
-            "size": [6.969, 5.179, 15.04],
+            "size": [7, 5.202, 15.04],
             "color": "#f1e2b4"
           }
         },
         "soil_pellet": {
           "kind": "prop",
           "label": "földgolyó",
-          "triangles": [80, 20, 8],
+          "triangles": [320, 80, 8],
           "placeholder": {
             "shape": "ellipsoid",
-            "size": [0.873, 0.809, 0.882],
+            "size": [1.093, 0.954, 0.915],
             "color": "#7b5638"
           }
         },
         "waste": {
           "kind": "prop",
           "label": "hulladék",
-          "triangles": [164, 64, 36],
+          "triangles": [544, 136, 36],
           "placeholder": {
             "shape": "box",
-            "size": [1.644, 0.54, 1.337],
+            "size": [1.836, 0.572, 1.583],
             "color": "#4b3c2d"
           }
         },
         "pebble": {
           "kind": "prop",
           "label": "kavics",
-          "triangles": [320, 80, 20],
+          "triangles": [1280, 320, 80],
           "placeholder": {
             "shape": "ellipsoid",
-            "size": [4.916, 2.478, 3.875],
+            "size": [4.997, 2.594, 3.871],
             "color": "#857f77"
           }
         },
         "puddle": {
           "kind": "prop",
           "label": "tócsa",
-          "triangles": [216, 96, 24],
+          "triangles": [600, 180, 24],
           "placeholder": {
             "shape": "ellipsoid",
             "size": [28.3, 0.43, 20],

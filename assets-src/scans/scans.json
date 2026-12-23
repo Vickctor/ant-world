@@ -90,6 +90,22 @@
       "missing": "#8080ff",
       "source": "https://ambientcg.com/view?id=LeafSet030",
       "license": "CC0"
+    },
+    "foliage": {
+      "file": "foliage.webp",
+      "label": "levélatlasz (a leveles felvételekből és rajzolva)",
+      "space": "data",
+      "missing": "#80ffb0",
+      "source": "https://github.com/Vickctor/ant-world/blob/main/tools/art/surfaces/foliage.py",
+      "license": "CC0"
+    },
+    "bark": {
+      "file": "bark.webp",
+      "label": "fakéreg (számolt minta)",
+      "space": "data",
+      "missing": "#8080a0",
+      "source": "https://github.com/Vickctor/ant-world/blob/main/tools/art/surfaces/bark.py",
+      "license": "CC0"
     }
   }
 }

@@ -1,17 +1,7 @@
-import {
-  float,
-  luminance,
-  max,
-  mix,
-  normalWorld,
-  smoothstep,
-  texture,
-  uniform,
-  uv,
-  vec3,
-} from 'three/tsl';
-import { type Material, MeshStandardNodeMaterial, type Node, Vector3 } from 'three/webgpu';
+import { float, luminance, max, mix, smoothstep, uniform, vec3 } from 'three/tsl';
+import { type Material, type Node, Vector3 } from 'three/webgpu';
 import type { MutableSeasonKey } from '../scene/seasonLook';
+import { createNatureMaterial, natureMapsOf } from './realistic/NatureMaterial';
 
 /** Rime and snow (sRGB-ish linear values, a little blue). */
 const FROST_COLOUR = [0.78, 0.84, 0.9] as const;
@@ -36,13 +26,21 @@ export class SeasonLook {
   readonly #snow = uniform(0);
   readonly #dressed = new Map<Material, Material>();
 
-  /** `colour`'s greens turned to the season's. */
-  plants(colour: Node<'vec3'>): Node<'vec3'> {
-    const greenness = smoothstep(
-      float(GREEN_FROM),
-      float(GREEN_FULL),
-      colour.g.sub(max(colour.r, colour.b)),
-    );
+  /** The props' leaves let the light through (the medium and the high tier). */
+  readonly fine: boolean;
+
+  constructor(fine = false) {
+    this.fine = fine;
+  }
+
+  /**
+   * `colour` turned to the season's greens, by how much of a `plant` it is (0 … 1). Left out, its
+   * own greenness tells: only for plain colours, a scan's is no guide.
+   */
+  plants(colour: Node<'vec3'>, plant: Node<'float'> | null = null): Node<'vec3'> {
+    const greenness =
+      plant ??
+      smoothstep(float(GREEN_FROM), float(GREEN_FULL), colour.g.sub(max(colour.r, colour.b)));
     const turned = this.#green.mul(luminance(colour).div(this.#greenLum));
     return mix(colour, turned, greenness.mul(this.#greenShare));
   }
@@ -64,17 +62,19 @@ export class SeasonLook {
   }
 
   /**
-   * A copy of a palette-mapped `material` in the season's look (the garden's stones, plants and
-   * leaves); the same copy for the same material.
+   * A copy of the loader's `material` in the season's look (the garden's stones, plants and
+   * leaves); the same copy for the same material. A placeholder's stays as it is.
    */
   dress(material: Material): Material {
     const known = this.#dressed.get(material);
     if (known) return known;
-    const source = material as MeshStandardNodeMaterial;
-    if (!(source instanceof MeshStandardNodeMaterial) || !source.map) return material;
-    const dressed = source.clone();
-    const base = texture(source.map, uv()).rgb;
-    dressed.colorNode = this.cover(this.plants(base), normalUp());
+    const maps = natureMapsOf(material);
+    if (!maps) return material;
+    const dressed = createNatureMaterial(maps, {
+      look: this,
+      fine: this.fine,
+      wood: true,
+    });
     this.#dressed.set(material, dressed);
     return dressed;
   }
@@ -93,9 +93,4 @@ export class SeasonLook {
     for (const material of this.#dressed.values()) material.dispose();
     this.#dressed.clear();
   }
-}
-
-/** The face's world normal's upward part. */
-function normalUp(): Node<'float'> {
-  return normalWorld.y.clamp(0, 1);
 }

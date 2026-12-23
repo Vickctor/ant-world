@@ -16,7 +16,7 @@ Játékszabály nem változik. A `domain`, az `application` és a mentés érint
 
 A tulajdonos döntése (2026-12-22): a játékosok nem láthatnak vegyes, félig régi, félig új kinézetet.
 
-- A nyilvános játék a `main`-ből készül ([ADR-0058](adr/0058-kozzetetel-github-pagesen.md)). Az MR-06 átvételéig a `main` a mostani látvánnyal fut tovább.
+- A nyilvános játék a `main`-ből készül ([ADR-0058](adr/0058-kozzetetel-github-pagesen.md)). Az MR-07 átvételéig a `main` a mostani látvánnyal fut tovább.
 - A gyűjtőág egyetlen PR-rel kerül a `main`-be, amikor mind a hat lépés kész, a végső mérés jó, és a tulajdonos a teljes játékot átvette. **Előbb semmilyen rész nem mehet be.**
 - Ha közben sürgős javítás megy a `main`-be, azt minden lépés elején be kell olvasztani a gyűjtőágba. Új játékelem ez idő alatt lehetőleg ne készüljön a `main`-en, mert annak a látványát kétszer kellene megcsinálni.
 - A lépések közben a gyűjtőágon a kép vegyes lehet; ezt csak a tulajdonos látja, átvételkor.
@@ -80,13 +80,14 @@ Az MR-01 mérése alapján véglegesítve (2026-12-22). A „mérőgép” a tul
 
 - **Az MR-02 után** (szkennelt talaj, morzsák): alacsony 0,2 ms a fészekben; közepes 1,1–3,9 ms, 252 MB; magas 1,2–7,3 ms, 350 MB; legfeljebb 168 hívás.
 - **Az MR-03 után** (hangyák, fiókák, készletek): alacsony 0,3–1,0 ms, 63 MB; közepes 1,2–4,2 ms, 252 MB; magas 1,6–7,3 ms, 350 MB; a legközelebbi fészeknézet, szőrös hangyákkal: 0,4 / 2,1 / 4,2 ms.
+- **Az MR-04 után** (fű, avar, tárgyak, növényanyag): alacsony 0,3–1,7 ms, 79 MB; közepes 1,2–4,2 ms, 268 MB; magas 1,6–7,4 ms, 366 MB; legfeljebb 1,1 M háromszög és 159 hívás.
 - **A közepes szint a mérőgépen belefér:** a minta teljes részletessége is 6 ms alatt marad.
 - **A magas szint a mintáéval nem férne be** 1440p-ben (1,8-szor annyi képpont): az új anyagoknak ott a mintánál olcsóbbnak kell lenniük.
 - A közepes és a magas szinten a közeli kertnézet a legdrágább; ott a mélységélesség is fut.
 
 ## A lépések
 
-Hat lépés, a tulajdonos kérésére (az első terv tizenkettő volt). Egy lépésen belül a félkövér részek külön commitok, ebben a sorrendben; ha egy lépés nem fér el egy munkamenetben, a részek határán lehet megállni.
+Hét lépés: a tulajdonos hatot kért (az első terv tizenkettő volt), az MR-06 zárása pedig külön lépés lett, MR-07. Egy lépésen belül a félkövér részek külön commitok, ebben a sorrendben; ha egy lépés nem fér el egy munkamenetben, a részek határán lehet megállni.
 
 Sorrend: először a mérés és a fény, mert minden anyag ezek alapján áll be. Utána az, ami a legtöbb képernyőt tölti ki: talaj, fészek, hangya, növényzet.
 
@@ -126,26 +127,27 @@ Sorrend: először a mérés és a fény, mert minden anyag ezek alapján áll b
   - **Fiókák**
     - Pete, lárva, báb a minta alakjaival és áteső fénnyel; készlet-, hulladék- és kincskamra, cipelt darabok. A `BroodView` bontása.
   - Eredmény: a hangya alakja kódból épül a játék csontvázára ([ADR-0115](adr/0115-hangya-alakja-kodbol.md)). Külön hulladékkamra a játékban nincs: a még ki nem hordott hulladék a készletkamrában látszik, ahol a modell is tartja. A kerti szemétdomb új anyaga az MR-04 tárgyaival jön.
-- [ ] **MR-04 Fű, avar, tárgyak, évszakok** · `mr-04-meadow`
+- [x] **MR-04 Fű, avar, tárgyak, évszakok** · `mr-04-meadow`
   - **Fű**
     - Hajló, ribás, áteső fényű fűszálak a `GrassMaterial`-ban; a letaposás, a szél, a harmat, a dér és a hó megmarad. Távolabb egyszerűbb csomók.
     - A `SeasonLook` most a színpalettából dönti el, mi növény. Ezt a szkennelt anyagokhoz is alkalmassá kell tenni; erre épül az avar és az MR-05.
   - **Avar és tárgyak**
     - Szkennelt levelek az avarhoz; kő, magvak, almaszelet, tetem, jelölőzászlók új anyaggal, sima árnyalással.
+  - Eredmény: minden kellék egy közös, levél- és kéregképes anyagot kap ([ADR-0116](adr/0116-kozos-novenyanyag-levelatlasszal.md)). Az avar levelei az ambientCG CC0 képeiből készültek, a kéreg számított. A fák, bokrok és rönkök modellje is itt újult meg, mert ugyanaz az anyag festi őket.
 - [ ] **MR-05 Fák, bokrok, távoli erdő** · `mr-05-forest`
   - Kéreg, moha és lomb szkennelt anyaggal, áteső fénnyel; a közeli, középső és távoli szint egymásba olvad. Új háttér a festett sövény helyére.
   - Magába olvasztja az M7-03c lépést (évszakok, szél, áttetszőség).
   - Ha kettébontás kell: 05a (fatörzsek, rönkök) és 05b (lomb, távol).
-- [ ] **MR-06 Rovarok, időjárás, zárás** · `mr-06-finish`
+- [ ] **MR-06 Rovarok, időjárás** · `mr-06-insects`
   - **Rovarok, pók, levéltetvek**
     - A receptek részletesebb, simán árnyalt hálót adnak, rovaronként saját kitinnel; a csontváz és a klipek maradnak. Az elejtett példányok ugyanabból készülnek.
   - **Időjárás és víz**
     - Eső, hó, tócsa, harmatcsepp, hólepel az új fényben. A sűrű eső nem fedi el a hangyákat.
-  - **Felület és zárás**
-    - A naplóstílusú felület marad; az új 3D-hez a jelölések, a kijelölés és a kis képek (hangyaportré, minimap) igazodnak.
-    - A `PerfGovernor` előrehozva az M11-ből: ha a gép lassú, előbb a felbontás, aztán a minőségi szint csökken.
-    - Végső mérés mindkét háttérrel, Safari és Firefox próba, a maradék régi látvány törlése, a minta törlése.
-    - Teljes átvétel, utána az élesítő PR a `main`-be.
+- [ ] **MR-07 Felület és zárás** · `mr-07-finish`
+  - A naplóstílusú felület marad; az új 3D-hez a jelölések, a kijelölés és a kis képek (hangyaportré, minimap) igazodnak.
+  - A `PerfGovernor` előrehozva az M11-ből: ha a gép lassú, előbb a felbontás, aztán a minőségi szint csökken.
+  - Végső mérés mindkét háttérrel, Safari és Firefox próba, a maradék régi látvány törlése, a minta törlése.
+  - Teljes átvétel, utána az élesítő PR a `main`-be.
 
 Utána folytatódik a [MILESTONES.md](MILESTONES.md) sorrendje, az M8-01b (katonák) lépéssel.
 
@@ -153,12 +155,12 @@ Utána folytatódik a [MILESTONES.md](MILESTONES.md) sorrendje, az M8-01b (katon
 
 A 2026-12-22-i felmérés alapján. Törlés előtt minden tételnél újra ellenőrizni kell, hogy tényleg nem használja semmi.
 
-| MR-01-ben, azonnal | A lépésével együtt | A végén (MR-06) |
+| MR-01-ben, azonnal | A lépésével együtt | A végén (MR-07) |
 | --- | --- | --- |
 | ✓ `src/ui/hooks/useLingering.ts`: senki nem importálta | ✓ `grainTexture` törölve, a `soilPalette` a rétegek kinézetét adja: MR-02 | `src/view3d/sample`, `src/app/sample`: a tovább használt részek átköltöznek a rendes helyükre |
 | ✓ Csak a saját fájljukban használt exportok, pl. `grassPatch`, `sealSystem`, `normalise`, `MOUND_GROUND`: az `export` elhagyása | ✓ `placeholderAnt` a közös hálóépítőt használja; a `syntheticClips` marad, mert a helyettesítő hangya mozgását adja: MR-03 | `NullPostPipeline`, ha az alacsony szint sem kéri |
 | `src/app/spike` (kb. 2300 sor) és tesztjei: javaslat a törlésére, mert a játék valódi mérése kiváltja. Vele megy a `DiscardGapPolicy`, a `TimedSystem` és a `GpuTimer`, ha a mérés nem veszi át | `BackdropMaterial`, `backdrop.py`: MR-05 | `PaletteMaterial` és a színpaletta, ha már semmi nem festi vele magát |
-| `LONG_FILES` üres listája maradhat, a `SIZE_SUPPRESSIONS` csak fogyhat | A kivételes hosszú függvények, amikor az adott fájl sorra kerül: ✓ `SnapshotCrowdWriter`, ✓ `CrowdLod`, ✓ `BroodView`, `AphidView`, `GardenDecorView`, `bakeCopies`, `pickInstance`, `GroundPicker` | Elavult szakaszok az ASSETS.md-ben (stílus, textúrák, hangyatömeg, fokozatok) |
+| `LONG_FILES` üres listája maradhat, a `SIZE_SUPPRESSIONS` csak fogyhat | A kivételes hosszú függvények, amikor az adott fájl sorra kerül: ✓ `SnapshotCrowdWriter`, ✓ `CrowdLod`, ✓ `BroodView`, `AphidView`, ✓ `GardenDecorView`, ✓ `bakeCopies`, `pickInstance`, `GroundPicker` | Elavult szakaszok az ASSETS.md-ben (stílus, textúrák, hangyatömeg, fokozatok) |
 
 - **Nem törlendő**, bár a kereső annak látja: `meshing.worker.ts` (URL-ből töltődik) és `InlineMeshingService` (a tesztek hálózója).
 - **A mérőjelenet (`src/app/spike`) az MR-01-ben megmaradt,** mert a játék mérése nem mindent vált ki belőle: útkeresés, NPC-tick, hálózó worker, a 20 m-es erdő régiói és mentése, a két háttér képének egyezése. A törléséről a tulajdonos dönt; érinti az ADR-0014 és az ADR-0095 mérési módját.

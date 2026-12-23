@@ -14,11 +14,11 @@ Innen a sorrend hatás-első ([ADR-0083](adr/0083-hullamok-elobb-latvany-es-jate
 
 Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 
-> **Most ez következik:** a realisztikus látvány az egész játékban (MR-01 – MR-06), a tulajdonos döntése (2026-12-22, [ADR-0112](adr/0112-realisztikus-latvany-a-pwa-ban-mintajelenettel.md)). A lépései a [REALISM.md](REALISM.md)-ben vannak, gyűjtőágon készülnek, és egyszerre, a végén kerülnek a `main`-be; utána ez az ütemterv folytatódik az M8-01b-vel.
+> **Most ez következik:** a realisztikus látvány az egész játékban (MR-01 – MR-07), a tulajdonos döntése (2026-12-22, [ADR-0112](adr/0112-realisztikus-latvany-a-pwa-ban-mintajelenettel.md)). A lépései a [REALISM.md](REALISM.md)-ben vannak, gyűjtőágon készülnek, és egyszerre, a végén kerülnek a `main`-be; utána ez az ütemterv folytatódik az M8-01b-vel.
 
 ## Hol tartunk
 
-**101 lépés kész a 133-ból, 32 van hátra az MVP-ig** (6 új MR lépés; az M7-03c beleolvadt az MR-05-be). A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
+**102 lépés kész a 134-ből, 32 van hátra az MVP-ig** (7 új MR lépés; az M7-03c beleolvadt az MR-05-be). A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
 
 | Mérföldkő | Kész | Hátra | Állapot |
 | --- | --- | --- | --- |
@@ -28,7 +28,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 | [M3 Ásó kolónia](#m3--ásó-kolónia) | 9 | 0 | kész |
 | [MS Stratégia](#ms--stratégia) | 16 | 0 | lezárva; a többi lépése az M5–M11-be került |
 | [M4 Évszakok és alapítás](#m4--évszakok-és-alapítás) | 4 | 0 | lezárva; a többi lépése az M10–M11-be került |
-| [MR Realisztikus látvány](REALISM.md) | 3 | 3 | folyamatban, a gyűjtőágon |
+| [MR Realisztikus látvány](REALISM.md) | 4 | 3 | folyamatban, a gyűjtőágon |
 | [M5 Élő kert](#m5--élő-kert) | 13 | 1 | az M5-03 az M7-05 után ([ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md)) |
 | [M6 A nászrepülés](#m6--a-nászrepülés) | 0 | 2 | |
 | [M7 Nagyobb világ](#m7--nagyobb-világ) | 11 | 6 | az MR után, az M5-03 előtt |

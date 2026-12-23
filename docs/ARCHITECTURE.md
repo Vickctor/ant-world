@@ -212,7 +212,7 @@ hangyavilag/
       gfx/                  three.ts (egyetlen import-kapu), gltf.ts (GLTFLoader + meshopt), RendererFactory,
                             GpuTimer, BoneTableTexture, PostPipeline, QualityTier, nextDrawing (ismételt rajzolás a méréshez), tileableNoise, grainTexture,
                             materials/{PaletteMaterial,CrowdMaterial,SoilMaterial,GroundMaterial,GrassMaterial,…}
-                            realistic/{CinematicPipeline,SkyLight,ScanMaps,project,GrainMaterial,…} (utóeffektek, fényképezett környezeti fény, szkennelt felületek; MR-01, MR-02)
+                            realistic/{CinematicPipeline,SkyLight,ScanMaps,project,GrainMaterial,NatureMaterial,surfaceTable,…} (utóeffektek, fényképezett környezeti fény, szkennelt felületek, növényanyag; MR-01, MR-02, MR-04)
       assets/               AssetLoader (interfész), GltfAssetLoader, AssetSource, HttpAssetSource,
                             PlaceholderFactory, propGeometry, creatureGeometry, RuntimeManifest,
                             AssetShowcase és CreatureShowcase (a nézegető sora),
@@ -220,7 +220,7 @@ hangyavilag/
       scene/                SceneRoot, RenderLoop, CameraRig (interfész), GardenCameraRig, SliceCameraRig,
                             ViewSwitcher (+ ViewPath), GardenViewPath, SliceViewPath, CameraDirector (nagyítás a
                             nézeteken át), LightingRig, ViewFocus (mit néz a kamera: ide feszül az árnyék), Backdrop
-      garden/               terrainMesh (GroundShape → háló), TerrainView, GrassField, grassTuft, grassLod,
+      garden/               terrainMesh (GroundShape → háló), TerrainView, GrassField, TuftBatch, grassTuft, grassLod,
                             GardenDecorView (kövek, levelek, növények, assetenként egy háló), FoodView (az élelem,
                             fajtánként egy friss és egy romlott háló), GardenPropsView
                             (a mérőjelenet kellékei), MarkerView (a jelölések, M1-08), TrailView (a feromonutak, MS-06), PlantView, WeatherView,
