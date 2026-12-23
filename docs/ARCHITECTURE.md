@@ -1068,7 +1068,7 @@ type Command =
   | { type: 'RescueBrood'; on: boolean }                // MS-07b: fiókamentés indítása vagy leállítása
   | { type: 'SetAutoSeal'; on: boolean }                // MS-07b: a „Magától zár” kapcsoló (ADR-0075)
   | { type: 'SetRation'; level: RationLevel };          // M4-től
-  // hangya-mód: PlayerMove | PlayerDig | PlayerPlaceSoil | PlayerInteract
+  // hangya-mód (ADR-0124): TakeAnt | ReleaseAnt | SteerAnt | AntAct; később ásás
 
 type RejectionCode = 'unknown-command' | 'invalid-value' | 'no-change' | 'not-found'
   | 'too-many' | 'near-entrance' | 'outside-garden';   // bővül, pl. 'not-enough-reserve', 'locked'
@@ -1355,7 +1355,7 @@ Reprodukálható munkamenethez: `/?debug&seed=42&phase=established`, az M4-től 
 
 | Bővítés | Hova csatlakozik |
 | --- | --- |
-| Hangya-mód | `PlayerBrain` (`AntBrain`), 20 ms-os `PlayerMotion` rendszer, `Player*` parancsok, követő kamera a `view3d`-ben, `InputMapper` műveletek |
+| Hangya-mód | `PlayerBrain` (`AntBrain`), 20 ms-os `PlayerMotion` rendszer, `TakeAnt`, `ReleaseAnt`, `SteerAnt`, `AntAct` parancsok, `AntCameraRig` a `view3d`-ben, `InputMapper` műveletek ([ADR-0124](adr/0124-hangya-mod-elorehozva.md)) |
 | Játékos-ásás, beomlás | `PlayerDig` → `WorldOps.dig`; a `StabilityRule` élesítése a `VoxelChangeLog`-ra; `GranularSettler` az omladékhoz |
 | Új faj | Új `SpeciesProfile` + adatfájl + palettasor; a csontváz közös |
 | Kertbővítés | Új felszíni régió vagy nagyobb `SurfaceTerrain` + `Portal`; új levéltetű-telep egy új `PlantStem`-en. A kertrészt egy `ColonyProject` nyitja meg; amíg nem ismert, a nézet köddel takarja (ADR-0040) |
