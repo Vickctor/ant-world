@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { openActions, openEvent } from './support/actions';
+import { drawSmall, setSpeed } from './support/liveThrough';
 import { openColony } from './support/newColony';
 
 /**
@@ -40,8 +41,11 @@ test('assigns guards, marks a post for them, and calls them into a squad', async
   const card = page.getByTestId('post-1');
   await expect(card).toHaveAttribute('data-guards', '6');
   await expect(page.getByTestId('post-0')).toBeHidden();
-  // Fewer than the eight the spider fears.
+  // Fewer than the eight the spider fears. They walk there on a small, quick picture.
+  const fullSize = await drawSmall(page);
+  await setSpeed(page, '5');
   await expect(card).toHaveAttribute('data-state', 'weak', { timeout: 180_000 });
+  await fullSize();
 
   await page.keyboard.press('g');
   await page.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.6);

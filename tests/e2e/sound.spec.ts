@@ -4,6 +4,8 @@ import { openColony } from './support/newColony';
 test('the sound starts on the first click, mutes from the HUD and keeps its volumes (M5-01)', async ({
   page,
 }) => {
+  // It loads the garden twice.
+  test.setTimeout(120_000);
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await openColony(page, '/?backend=webgl2&seed=5&nest=ready&debug');
