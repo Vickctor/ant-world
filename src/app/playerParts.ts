@@ -1,0 +1,82 @@
+import { PlayerAnswer, type PlayerAnswers } from '@application/playerInfo';
+import { SmellAnswers } from '@application/queries/smellAnswers';
+import { HUD_BALANCE } from '@content/balance/hud';
+import { NAVIGATION } from '@content/balance/navigation';
+import { PLAYER_BALANCE } from '@content/balance/player';
+import { NEST_SLICE } from '@content/blueprints/nestSlice';
+import type { ColonyLabor } from '@domain/labor/ColonyLabor';
+import { NestWalk } from '@domain/player/NestWalk';
+import { PlayerGround } from '@domain/player/PlayerGround';
+import { PlayerWalk } from '@domain/player/PlayerWalk';
+import { PlayerWork, type PlayerWorkParts } from '@domain/player/PlayerWork';
+import type { SimState } from '@domain/sim/SimState';
+import { forestObstacles } from '@domain/world/forestGround';
+import type { GardenGround } from '@domain/world/GardenGround';
+import type { ColonyLaborInput } from './colonyLabor';
+import type { LaborGraphs } from './laborGraphs';
+
+/** Where the player's ant walks: the ground, up its plants, and the nest. */
+export function playerWalk(input: ColonyLaborInput, world: LaborGraphs): PlayerWalk {
+  const { ground, nest: grid } = input;
+  return new PlayerWalk({
+    ground: playerGround(input, world),
+    plants: world.plants,
+    nest: new NestWalk(grid, world.nest, shaft()),
+    entrance: { ...ground.blueprint.entrance, radiusMm: PLAYER_BALANCE.entranceMm },
+    climbMm: PLAYER_BALANCE.climbMm,
+    stepOffMm: PLAYER_BALANCE.stepOffMm,
+  });
+}
+
+/** The fine forest and the 20 m one round it, as one ground. */
+function playerGround({ ground }: ColonyLaborInput, { surface, far }: LaborGraphs): PlayerGround {
+  const climbed = new Set(ground.blueprint.plants.map(({ x, z }) => `${x} ${z}`));
+  const inner = ground.obstacles.filter(({ x, z }) => !climbed.has(`${x} ${z}`));
+  const { outer } = ground;
+  const beyond = outer && far ? { region: far.region, cells: far.nav, ...halves(outer) } : null;
+  return new PlayerGround({
+    surface,
+    halfMm: ground.halfMm,
+    obstacles: outer ? [...inner, ...forestObstacles(outer)] : inner,
+    clearanceMm: NAVIGATION.antClearanceMm,
+    far: beyond,
+  });
+}
+
+const halves = ({ halfMm, innerHalfMm }: { halfMm: number; innerHalfMm: number }) => ({
+  halfMm,
+  innerHalfMm,
+});
+
+/** What she does at the player's key (M9-04), with the colony's own hands on the world. */
+export function playerWork(
+  { zones, nest }: ColonyLaborInput,
+  { plants }: LaborGraphs,
+  shared: Pick<PlayerWorkParts, 'planner' | 'ops'>,
+): PlayerWork {
+  const { voxelMm } = nest;
+  return new PlayerWork({ ...shared, balance: PLAYER_BALANCE.work, plants, zones, voxelMm });
+}
+
+/** What the port answers of her: how she walks, and what she smells. */
+export function playerAnswers(
+  state: SimState,
+  labor: ColonyLabor,
+  ground: GardenGround,
+  aphidSeats: readonly Float32Array[],
+): PlayerAnswers {
+  const { x, z } = shaft();
+  const top = NEST_SLICE.depthVoxels * NEST_SLICE.voxelMm;
+  const { entrance } = ground.blueprint;
+  const player = new PlayerAnswer(labor, state);
+  const reach = HUD_BALANCE.smells;
+  const smells = new SmellAnswers({ reach, entrance, shaft: [x, top, z], aphidSeats });
+  return { info: () => player.info(), smells: () => smells.info(state) };
+}
+
+/** The entrance shaft's middle, in the nest's own mm. */
+function shaft(): { x: number; z: number } {
+  const { entranceXVoxel, thicknessVoxels, tunnelDepthVoxels, voxelMm } = NEST_SLICE;
+  const z = (thicknessVoxels - tunnelDepthVoxels / 2) * voxelMm;
+  return { x: (entranceXVoxel + 0.5) * voxelMm, z };
+}

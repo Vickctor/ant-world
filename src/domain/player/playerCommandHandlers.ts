@@ -1,7 +1,7 @@
 import type { CommandHandlers } from '../sim/CommandHandler';
 import type { SimState } from '../sim/SimState';
 
-type PlayerCommands = Pick<CommandHandlers, 'TakeAnt' | 'ReleaseAnt' | 'SteerAnt'>;
+type PlayerCommands = Pick<CommandHandlers, 'TakeAnt' | 'ReleaseAnt' | 'SteerAnt' | 'AntAct'>;
 
 /** Tells whether she can be walked in a region of the world. */
 export interface WalkedRegions {
@@ -42,6 +42,12 @@ export function playerCommandHandlers(walk: WalkedRegions): PlayerCommands {
         player.run = run;
       },
     },
+    AntAct: {
+      validate: notInAny,
+      apply(state) {
+        if (state.labor) state.labor.player.asked = true;
+      },
+    },
   };
 }
 
@@ -54,4 +60,5 @@ export const NO_PLAYER_HANDLERS: PlayerCommands = {
   TakeAnt: { validate: () => 'not-found', apply: () => {} },
   ReleaseAnt: { validate: () => 'not-found', apply: () => {} },
   SteerAnt: { validate: () => 'not-found', apply: () => {} },
+  AntAct: { validate: () => 'not-found', apply: () => {} },
 };

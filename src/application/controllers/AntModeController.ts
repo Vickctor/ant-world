@@ -1,9 +1,10 @@
 import type { Unsubscribe } from '@domain/core/EventBus';
-import type { PlayerInfo, SteerStep } from '../playerInfo';
+import type { PlayerInfo, SmellInfo, SteerStep } from '../playerInfo';
 import type { SimulationPort } from '../SimulationPort';
 import type { SelectionController } from './SelectionController';
 
 const PLAYER_QUERY = { type: 'Player' } as const;
+const SMELLS_QUERY = { type: 'Smells' } as const;
 /** The heading goes to the model in steps of this (radians): finer than she can turn. */
 const YAW_STEP = 0.002;
 
@@ -22,7 +23,11 @@ export class AntModeController {
   #side: SteerStep = 0;
   #run = false;
   #waiting = false;
-  /** Which way the entrance is from where she looks (radians, to the right): the HUD's arrow. */
+  #sniffing = false;
+  /**
+   * Which way the entrance is, or with a load in the nest the stores, from where she looks
+   * (radians, to the right): the HUD's arrow.
+   */
   homeBearing = 0;
   /** How far it is (mm). */
   homeMm = 0;
@@ -48,6 +53,27 @@ export class AntModeController {
     if (this.#waiting === waiting) return;
     this.#waiting = waiting;
     this.#changed();
+  }
+
+  /** The nose key is held (M9-04). */
+  get sniffing(): boolean {
+    return this.#sniffing;
+  }
+
+  set sniffing(sniffing: boolean) {
+    if (this.#sniffing === sniffing) return;
+    this.#sniffing = sniffing;
+    this.#changed();
+  }
+
+  /** What she smells now. */
+  smells(): readonly SmellInfo[] {
+    return this.#port.query(SMELLS_QUERY);
+  }
+
+  /** Does what she can where she stands: takes food, milks, puts it away. */
+  act(): void {
+    if (this.player?.offer !== 'none') this.#port.send({ type: 'AntAct' });
   }
 
   /** Into the picked ant. */
@@ -77,6 +103,7 @@ export class AntModeController {
   /** The ride is over: her card opens again, or her memorial. */
   left(antId: number): void {
     this.#waiting = false;
+    this.#sniffing = false;
     this.#selection.select(antId);
     this.#changed();
   }

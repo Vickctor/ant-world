@@ -25,6 +25,7 @@ import type { BrainContext } from './BrainContext';
 import type { BrainKit } from './BrainKit';
 import type { Errand } from './Errand';
 import { farAt, type SurfaceCells } from './LaborPlaces';
+import { foodNews } from './news';
 import { onDuty } from './onDuty';
 
 /** How far off the line from the food a worker settles at its edge (radians, either way). */
@@ -238,16 +239,13 @@ export class Foraging implements Errand {
   #recruit(i: number, item: FoodItem, ctx: BrainContext): void {
     const kit = this.#kit;
     const agents = kit.agents;
-    let job = kit.jobs.find('haul', item.id);
+    const known = kit.jobs.find('haul', item.id);
     // Marked to be avoided while the scout was away: no news to give.
-    if (!job && ctx.marks?.covers('avoid', item.x, item.z)) {
+    if (!known && ctx.marks?.covers('avoid', item.x, item.z)) {
       this.#giveUp(i);
       return;
     }
-    if (!job) {
-      job = kit.jobs.post('haul', item.id, this.#planner.slotsFor(item));
-      ctx.events.emit({ type: 'FoodFound', id: item.id, kind: item.kind });
-    }
+    const job = known ?? foodNews(kit.jobs, this.#planner, item, ctx.events);
     if (
       this.#allocator.keeps(agents, i, 'forage', ctx.colony, kit.jobs, ctx) &&
       kit.jobs.claim(job)

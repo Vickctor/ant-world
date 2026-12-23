@@ -23,6 +23,9 @@ const SWING = { still: 0.05, walking: 0.12 } as const;
 const PACE = { still: 1.7, walking: 7.5 } as const;
 /** Seconds the change between standing and walking takes. */
 const EASE_S = 0.25;
+/** At work her antennae reach down to it, and her jaws open this far (radians). */
+const DIP = 0.3;
+const BITE = 0.42;
 /** They come after a turn of the head by this share of it, and catch up in this time (s). */
 const LAG = 0.5;
 const LAG_S = 0.11;
@@ -41,6 +44,7 @@ export class EyeFeelersView {
   readonly #jaws: readonly { readonly side: Side; readonly mesh: Mesh }[];
   #phase = 0;
   #walking = 0;
+  #busy = 0;
   #yaw = 0;
   #pitch = 0;
   #lagYaw = 0;
@@ -59,10 +63,12 @@ export class EyeFeelersView {
     camera: PerspectiveCamera,
     look: { readonly yaw: number; readonly pitch: number },
     walking: boolean,
+    busy: boolean,
     dt: number,
   ): void {
     this.#walking += ((walking ? 1 : 0) - this.#walking) * Math.min(1, dt / EASE_S);
-    this.#phase += dt * mix(PACE.still, PACE.walking, this.#walking);
+    this.#busy += ((busy ? 1 : 0) - this.#busy) * Math.min(1, dt / EASE_S);
+    this.#phase += dt * mix(PACE.still, PACE.walking, Math.max(this.#walking, this.#busy));
     this.#follow(look.yaw, look.pitch, dt);
     this.object.position.copy(camera.position);
     this.object.quaternion.copy(camera.quaternion);
@@ -90,16 +96,23 @@ export class EyeFeelersView {
 
   /** Each antenna on its own time: slow sweeps, with quicker taps of the outer part. */
   #swing(): void {
-    const far = mix(SWING.still, SWING.walking, this.#walking);
+    const far = mix(SWING.still, SWING.walking, Math.max(this.#walking, this.#busy));
+    const down = this.#busy * DIP;
     for (const { side, root, elbow } of this.#antennae) {
       const t = this.#phase + (side > 0 ? 0 : 2.4);
       const sweep = Math.sin(t) + 0.5 * Math.sin(t * 0.43 + side);
       const lift = Math.sin(t * 0.71 + 1.3) + 0.4 * Math.sin(t * 1.9);
       const tap = Math.sin(t * 1.27 + 0.6) + 0.45 * Math.sin(t * 2.3 + side);
-      root.rotation.set(REST.up + lift * far * 0.7, side * -(REST.out + sweep * far * 0.8), 0);
+      root.rotation.set(
+        REST.up - down + lift * far * 0.7,
+        side * -(REST.out + sweep * far * 0.8),
+        0,
+      );
       elbow.rotation.set(-REST.elbowDown + tap * far, side * (REST.elbowIn + sweep * far * 0.5), 0);
     }
-    const open = 0.1 + 0.05 * Math.sin(this.#phase * 0.37) ** 4;
+    const rest = 0.1 + 0.05 * Math.sin(this.#phase * 0.37) ** 4;
+    // At work they bite: open wide, and shut.
+    const open = mix(rest, 0.1 + BITE * Math.sin(this.#phase * 0.9) ** 2, this.#busy);
     for (const { side, mesh } of this.#jaws) mesh.rotation.y = Math.PI - side * open;
   }
 

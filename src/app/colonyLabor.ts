@@ -173,7 +173,7 @@ export function createColonyLabor(input: ColonyLaborInput): ColonyWork {
   });
   live.writeSnapshot(0, 0, colony.corpses);
   live.writeSnapshot(0, 0, colony.corpses);
-  const walking = walkingSystems(input, live, directives, world);
+  const walking = walkingSystems(input, live, directives, world, { planner, ops });
   return {
     labor,
     live,

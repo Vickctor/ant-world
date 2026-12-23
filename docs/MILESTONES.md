@@ -1079,7 +1079,7 @@ Egy hangyát magad irányítasz a szeméből, az erdőben és a fészekben. Az M
 - [x] **M9-03 A fészek belülről** · `m9-03-ant-nest`
   - Átjárás a bejáraton; járatok padlón, falon és mennyezeten, folytonos felületkövetéssel; földfal a szelet elején, lágy fény a hangya körül. A hátsó kamera nem megy a falba.
   - Kipróbálás: besétálsz a bejáraton, és a mennyezeten eljutsz a királynőig.
-- [ ] **M9-04 Élelem és szaglás** · `m9-04-ant-forage`
+- [x] **M9-04 Élelem és szaglás** · `m9-04-ant-forage`
   - E: falat felvétele és lerakása a raktárban, levéltetű fejése; ugyanannyit hoz, mint a többi hangya. Q: szaglás. Átjárás a középső 2 m-ről a nagy erdőbe.
   - Kipróbálás: szaglással élelmet találsz, és hazaviszed a raktárba.
 - [ ] **M9-05 Szagnyom** · `m9-05-ant-trail`

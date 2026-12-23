@@ -22,6 +22,11 @@ export const HUD_BALANCE = {
   slowDown: { toldMs: 12_000, famineOverMs: 86_400_000 },
   /** In an ant (M9-02): the keys, and how it ended, are told this long. */
   antMode: { toldMs: 9_000 },
+  /**
+   * How far the player's ant smells each thing (M9-04, mm): farther than an ant would (about
+   * 25 mm, LABOR_BALANCE.scout.detectMm), so the player finds the way (a choice of play).
+   */
+  smells: { foodMm: 450, dangerMm: 400, trailMm: 220, nestMm: 2_500, trailStepMm: 28 },
   /** How a squad ended is told this long (MS-05b). */
   squadEnded: { toldMs: 15_000 },
   /** A pheromone trail weaker than the first is told as faint, above the second as strong (MS-06). */

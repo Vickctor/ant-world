@@ -11,7 +11,7 @@ export interface RenderQuality extends CinematicOptions {
   readonly shadowEveryNthFrame: number;
   readonly grass: GrassLevel;
   /** How closely the scanned soil is drawn (MR-02). */
-  readonly soil: Exclude<GroundDetail, 'far'>;
+  readonly soil: Exclude<GroundDetail, 'far' | 'beyond'>;
   /** Loose crumbs of soil lying about the entrance, seen from close by. */
   readonly crumbs: number;
   /** Most ants drawn hair by hair at once, close up (MR-03). */

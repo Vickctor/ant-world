@@ -55,9 +55,10 @@ export interface GroundWetArea {
 
 /**
  * How closely the ground is drawn: `near` with stones, crumbs and bumps from all sides; `plain`
- * the same soil from above only (the low tier); `far` for what is never seen from close by.
+ * the same soil from above only (the low tier); `far` for what is never seen from close by;
+ * `beyond` the far ground with the soil's crumbs at an ant's feet, who may walk there (M9-04).
  */
-export type GroundDetail = 'near' | 'plain' | 'far';
+export type GroundDetail = 'near' | 'plain' | 'far' | 'beyond';
 
 export interface GroundSurface {
   readonly soil: ScanMaps;
@@ -133,10 +134,12 @@ export class GroundMaterial extends MeshStandardNodeMaterial {
 
 function groundLook({ soil, forest, detail }: GroundSurface): GroundLook {
   const up = normalWorldGeometry as Node<'vec3'>;
-  if (detail === 'far') {
+  if (detail === 'far' || detail === 'beyond') {
     const floor = project(forest, TILE_MM.far, positionWorld, up, 'top');
     const roughness = floor.arm.y as Node<'float'>;
-    return { tone: floor.tone, occlusion: softened(floor.arm), roughness, normal: null };
+    const fine = detail === 'beyond' ? crumbsAtFeet(soil, up) : float(1);
+    const tone = floor.tone.mul(fine) as Node<'vec3'>;
+    return { tone, occlusion: softened(floor.arm), roughness, normal: null };
   }
   const near = detail === 'near';
   const far = project(forest, TILE_MM.far, positionWorld, up, 'top');
@@ -180,6 +183,16 @@ function groundLook({ soil, forest, detail }: GroundSurface): GroundLook {
     roughness: mix(crumbs.arm.y, stony.arm.y, share) as Node<'float'>,
     normal: normalize(bumps) as Node<'vec3'>,
   };
+}
+
+/** The soil's crumbs and dust over the wide far floor, the finer the nearer: tones alone. */
+function crumbsAtFeet(soil: ScanMaps, up: Node<'vec3'>): Node<'float'> {
+  const toneAt = (tileMm: number, share: Node<'float'>) =>
+    mix(float(1), gritTone(project(soil, tileMm, positionWorld, up, 'top').tone), share);
+  const near = closeUp();
+  return toneAt(TILE_MM.soil, near)
+    .mul(toneAt(TILE_MM.grit, near))
+    .mul(toneAt(TILE_MM.dust, underfoot())) as Node<'float'>;
 }
 
 /** The tiny repeat of the soil: it keeps the ground sharp when the camera is at an ant's side. */

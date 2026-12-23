@@ -54,8 +54,11 @@ export class TerrainView {
       look,
       surface && { ...surface, detail: surface.patch },
     );
-    // The 20 m forest has its own veil (M7-02c3), and is never seen from close by.
-    const outer = surface && { ...surface, detail: 'far' as const };
+    // The 20 m forest has its own veil (M7-02c3); only an ant's eye comes close to it (M9-04).
+    const outer = surface && {
+      ...surface,
+      detail: surface.patch === 'near' ? ('beyond' as const) : ('far' as const),
+    };
     const far = new GroundMaterial(wet, skirtVeil ?? veil, look, outer);
     this.#materials = [near, far];
     this.#add(patch, 'TerrainPatch', near);

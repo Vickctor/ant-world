@@ -28,7 +28,7 @@ export function AntModeHud({ presenter, controller }: AntModeProps) {
   if (!mode.active) return null;
   return (
     <section className={styles.hud} aria-label={t('antMode.label')} data-testid="ant-mode">
-      <HomeArrow controller={controller} inside={mode.inside} />
+      <HomeArrow controller={controller} goal={mode.goal} />
       {mode.danger && (
         <p className={styles.danger} role="alert">
           {t(`antMode.danger.${mode.danger}`)}
@@ -36,6 +36,8 @@ export function AntModeHud({ presenter, controller }: AntModeProps) {
       )}
       {mode.waiting && <p className={styles.waiting}>{t('antMode.waiting')}</p>}
       <div className={styles.low}>
+        {mode.sniffing && <Smells />}
+        <Deed controller={controller} mode={mode} />
         {mode.load && <p className={styles.line}>{t(`antCard.carrying.${mode.load}`)}</p>}
         {mode.keys && <Keys />}
       </div>
@@ -43,9 +45,12 @@ export function AntModeHud({ presenter, controller }: AntModeProps) {
   );
 }
 
-/** Points to the nest, or in it to the way out, from where she looks; follows her head by itself, not through React. */
-function HomeArrow(props: { readonly controller: AntModeController; readonly inside: boolean }) {
-  const { controller, inside } = props;
+/** Points to her goal from where she looks; follows her head by itself, not through React. */
+function HomeArrow(props: {
+  readonly controller: AntModeController;
+  readonly goal: AntModeViewModel['goal'];
+}) {
+  const { controller, goal } = props;
   const arrow = useRef<HTMLSpanElement>(null);
   const text = useRef<HTMLSpanElement>(null);
   useEffect(() => {
@@ -57,13 +62,11 @@ function HomeArrow(props: { readonly controller: AntModeController; readonly ins
       const cm = Math.round(controller.homeMm / 10);
       if (cm === shown || !text.current) return;
       shown = cm;
-      text.current.textContent = t(inside ? 'antMode.out' : 'antMode.nest', {
-        cm: formatInteger(cm),
-      });
+      text.current.textContent = t(`antMode.${goal}`, { cm: formatInteger(cm) });
     };
     follow();
     return () => cancelAnimationFrame(frame);
-  }, [controller, inside]);
+  }, [controller, goal]);
   return (
     <div className={styles.nest}>
       <span ref={arrow} className={styles.arrow} aria-hidden="true">
@@ -74,6 +77,59 @@ function HomeArrow(props: { readonly controller: AntModeController; readonly ins
   );
 }
 
+/** What the E key does here, or how far she is with it. */
+function Deed(props: { readonly controller: AntModeController; readonly mode: AntModeViewModel }) {
+  const { controller, mode } = props;
+  const { offer, doing, dry } = mode;
+  if (doing !== 'none') {
+    return (
+      <div className={styles.deed} data-testid="ant-mode-doing">
+        <p>{t(dry && doing === 'milk' ? 'antMode.dry' : `antMode.doing.${doing}`)}</p>
+        <Progress controller={controller} />
+      </div>
+    );
+  }
+  if (offer === 'none') return null;
+  return (
+    <p className={styles.line} data-testid="ant-mode-offer">
+      <Key name="E">{t(`antMode.offer.${offer}`)}</Key>
+    </p>
+  );
+}
+
+function Progress({ controller }: { readonly controller: AntModeController }) {
+  const bar = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    let frame = 0;
+    const follow = () => {
+      frame = requestAnimationFrame(follow);
+      if (bar.current) bar.current.style.scale = `${controller.player?.done ?? 0} 1`;
+    };
+    follow();
+    return () => cancelAnimationFrame(frame);
+  }, [controller]);
+  return (
+    <span className={styles.track} aria-hidden="true">
+      <span ref={bar} className={styles.bar} />
+    </span>
+  );
+}
+
+const SMELLS = ['food', 'trail', 'nest', 'queen', 'danger'] as const;
+
+/** What the colours mean. */
+function Smells() {
+  return (
+    <p className={styles.line}>
+      {SMELLS.map((kind) => (
+        <span key={kind} className={styles.smell} data-smell={kind}>
+          {t(`antMode.smells.${kind}`)}
+        </span>
+      ))}
+    </p>
+  );
+}
+
 function Keys() {
   return (
     <p className={styles.line}>
@@ -81,6 +137,7 @@ function Keys() {
       <span>{t('antMode.keys.look')}</span>
       <Key name="Shift">{t('antMode.keys.run')}</Key>
       <span>{t('antMode.keys.behind')}</span>
+      <Key name="Q">{t('antMode.keys.smell')}</Key>
       <Key name="Esc">{t('antMode.keys.leave')}</Key>
     </p>
   );

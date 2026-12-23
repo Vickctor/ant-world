@@ -84,6 +84,7 @@ import { gaugeReading, queenAge } from './journalReadings';
 import { type MissionParts, missionParts } from './missionParts';
 import { nestAnswers } from './nestAnswers';
 import { noteOccasions } from './noteOccasions';
+import { playerAnswers } from './playerParts';
 import { type PreyParts, preyParts } from './preyParts';
 import type { RestoredWorld } from './restoreWorld';
 import { entranceSystems, rescueDepth } from './sealParts';
@@ -164,7 +165,7 @@ export function assembleSimulation(inputs: SimulationInputs): AssembledSimulatio
   const recorder = missions.counting(new ChronicleRecorder(scribe, CHRONICLE_BALANCE.feastFoods));
   const simulation = new Simulation({ state, scheduler, commands, events, away, recorder });
   const rules = { laying, development, soldiers, room };
-  const parts = portParts(inputs, rules, (worldMs) => dealer.dayOf(worldMs));
+  const parts = portParts(inputs, rules, (worldMs) => dealer.dayOf(worldMs), state);
   const port = new LocalSimulationPort(simulation, events, parts);
   return { simulation, port, prey };
 }
@@ -174,6 +175,7 @@ function portParts(
   { world, work, snapshots }: SimulationInputs,
   rules: Pick<BroodParts, 'laying' | 'development' | 'soldiers' | 'room'>,
   observationDay: ObservationDay,
+  state: SimState,
 ): LocalPortParts {
   return {
     snapshots: snapshots,
@@ -181,6 +183,7 @@ function portParts(
     needs: world.needs,
     labor: work.labor,
     aphidSeats: work.aphidSeats,
+    player: playerAnswers(state, work.labor, world.ground, work.aphidSeats),
     barnLumps: barnLumps(work.plants),
     brood: { ...rules, chambers: liveBroodChambers(world.nestZones) },
     weather: {

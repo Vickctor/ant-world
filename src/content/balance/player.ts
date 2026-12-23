@@ -15,4 +15,16 @@ export const PLAYER_BALANCE = {
   entranceMm: 3.5,
   /** Lower than this over the ground (mm) she steps off a plant where she cannot go on. */
   stepOffMm: 3.2,
+  /**
+   * Her work (M9-04) takes less than the others' (LABOR_BALANCE.work, up to 80 s for a crop full),
+   * so the player does not wait; she brings home the same (a choice of play, no estimate).
+   */
+  work: {
+    biteMs: 2_500,
+    drinkMs: 6_000,
+    unloadMs: 2_000,
+    milkMs: 4_000,
+    /** Her jaws and antennae reach this far (mm). */
+    reachMm: 7,
+  },
 } as const;
