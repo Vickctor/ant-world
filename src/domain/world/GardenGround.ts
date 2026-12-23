@@ -1,5 +1,5 @@
 import { BigForest } from './BigForest';
-import { beyondClearing, type ForestLayout, layoutForest } from './ForestLayout';
+import { beyondClearing, clearingSide, type ForestLayout, layoutForest } from './ForestLayout';
 import type { GardenBlueprint, GardenPlant } from './GardenBlueprint';
 import type { GroundObstacle } from './SurfaceNav';
 import type { SurfaceRaise } from './SurfaceRaise';
@@ -31,11 +31,26 @@ export class GardenGround {
   /** The forest round the old patch (M7-02); null: the patch alone. */
   readonly forest: ForestLayout | null;
 
-  /** `raise`: the ground raised on the blueprint's (M3-01b); none: it never changes. */
   /** The 20 m forest beyond the ground (M7-02c); null without one. */
   readonly outer: BigForest | null;
-  constructor(blueprint: GardenBlueprint, raise: SurfaceRaise | null = null) {
+
+  /**
+   * `raise`: the ground raised on the blueprint's (M3-01b); none: it never changes. `twin`:
+   * another ground of the same blueprint, whose shape and forest are shared, not laid out again.
+   */
+  constructor(
+    blueprint: GardenBlueprint,
+    raise: SurfaceRaise | null = null,
+    twin: GardenGround | null = null,
+  ) {
     this.blueprint = blueprint;
+    if (twin) {
+      this.terrain = twin.terrain.raisedWith(raise);
+      this.forest = twin.forest;
+      this.obstacles = twin.obstacles;
+      this.outer = twin.outer;
+      return;
+    }
     const cells = GardenGround.side(blueprint) - 1;
     const cellMm = blueprint.sizeMm / cells;
     const half = blueprint.sizeMm / 2;
@@ -92,10 +107,6 @@ export class GardenGround {
   /** The continuous shape (mm) the grid samples; for smooth normals. */
   shapeHeight(x: number, z: number): number {
     const b = this.blueprint;
-    let relief = 0;
-    for (const term of b.relief) {
-      relief += term.amplitudeMm * wave(term.a, x, z) * wave(term.b, x, z);
-    }
     // The patch's relief fades out at the patch's edge, inside a forest too.
     const half = (b.forest?.patchMm ?? b.sizeMm) / 2;
     const edge = 1 - smoothstep(b.edgeFalloff, 1, Math.max(Math.abs(x), Math.abs(z)) / half);
@@ -104,10 +115,19 @@ export class GardenGround {
     const ring = (r - e.moundRadiusMm) / e.moundWidthMm;
     const hole = r / e.holeRadiusMm;
     return (
-      (relief + b.lawn.raiseMm * this.lawn(x, z)) * edge +
+      (edge > 0 ? this.#patchHeight(x, z) * edge : 0) +
       e.moundHeightMm * Math.exp(-ring * ring) -
       e.holeDepthMm * Math.exp(-hole * hole)
     );
+  }
+
+  /** The old patch's rolling relief and raised lawn, before they fade out at its edge (mm). */
+  #patchHeight(x: number, z: number): number {
+    let relief = 0;
+    for (const term of this.blueprint.relief) {
+      relief += term.amplitudeMm * wave(term.a, x, z) * wave(term.b, x, z);
+    }
+    return relief + this.blueprint.lawn.raiseMm * this.lawn(x, z);
   }
 
   /**
@@ -124,9 +144,12 @@ export class GardenGround {
     const patch = smoothstep(-lawn.blendMm, lawn.blendMm, edge - z);
     const forest = this.blueprint.forest;
     if (!forest) return patch;
-    const out = beyondClearing(forest, x, z);
+    const { blendMm } = forest.clearing;
+    const side = clearingSide(forest, x, z, blendMm);
+    if (side < 0) return patch;
+    const out = side > 0 ? blendMm : beyondClearing(forest, x, z);
     if (out <= 0) return patch;
-    const t = Math.min(1, out / forest.clearing.blendMm);
+    const t = Math.min(1, out / blendMm);
     const { coverMin, cover, patchy } = forest.floor;
     const waves =
       Math.sin(x * 0.011 + 1.3) * Math.sin(z * 0.009 + 0.4) + 0.5 * Math.sin((x + z) * 0.023);
@@ -137,7 +160,9 @@ export class GardenGround {
   /** Whether (x, z) lies in the forest, beyond the clearing (M7-02); never without one. */
   inForest(x: number, z: number): boolean {
     const forest = this.blueprint.forest;
-    return forest !== undefined && beyondClearing(forest, x, z) > 0;
+    if (!forest) return false;
+    const side = clearingSide(forest, x, z);
+    return side === 0 ? beyondClearing(forest, x, z) > 0 : side > 0;
   }
 
   /** How much the entrance mound covers this point, 0 to 1. */

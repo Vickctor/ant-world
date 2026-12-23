@@ -10,6 +10,7 @@ const SOUND = {
   effects: 0.7,
   muted: false,
   calmMotion: false,
+  sparing: true,
   forestNewsRead: false,
   minimapOpen: true,
 } as const;

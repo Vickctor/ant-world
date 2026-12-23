@@ -4,6 +4,7 @@ import { nextDrawing } from '@view3d/gfx/nextDrawing';
 import { NullPostPipeline, type PostPipeline } from '@view3d/gfx/PostPipeline';
 import { filmed, plainerEffects, RENDER_QUALITY } from '@view3d/gfx/QualityTier';
 import { type CinematicOptions, CinematicPipeline } from '@view3d/gfx/realistic/CinematicPipeline';
+import { showHidden } from '@view3d/gfx/showHidden';
 import type { WebGPURenderer } from '@view3d/gfx/three';
 import type { GameScene } from './GameScene';
 import { Lens } from './Lens';
@@ -87,13 +88,22 @@ export class GamePicture {
     this.#post = this.#film ?? new NullPostPipeline();
   }
 
-  /** Compiles the visible view's materials and draws the first frame. */
+  /** Compiles both views' materials, whatever they hide now too, and draws the first frame. */
   async warmUp(): Promise<void> {
-    const root = this.#scene?.root;
-    if (!root) return;
-    if (this.#film && this.#renderer) this.#film.warmUp(this.#renderer);
-    else await this.#renderer?.compileAsync(root.scene, root.camera);
-    this.draw();
+    const scene = this.#scene;
+    const renderer = this.#renderer;
+    if (!scene || !renderer) return;
+    await scene.views.tour(async () => {
+      const putBack = showHidden(scene.shown);
+      try {
+        if (this.#film) await this.#film.warmUp(renderer);
+        else await renderer.compileAsync(scene.root.scene, scene.root.camera);
+      } finally {
+        putBack();
+      }
+    });
+    // Disposed meanwhile: nothing is left to draw.
+    if (this.#renderer) this.draw();
   }
 
   /** `sharp`: the player gives an order, so nothing may be blurred. */

@@ -49,6 +49,7 @@ export class LocalSettingsStore implements SettingsStore {
       effects: level(saved?.effects, DEFAULT_DEVICE_SETTINGS.effects),
       muted: typeof muted === 'boolean' ? muted : DEFAULT_DEVICE_SETTINGS.muted,
       calmMotion: typeof calm === 'boolean' ? calm : DEFAULT_DEVICE_SETTINGS.calmMotion,
+      sparing: saved?.sparing !== false,
       forestNewsRead: forestNews === true,
       minimapOpen: saved?.minimapOpen !== false,
     };

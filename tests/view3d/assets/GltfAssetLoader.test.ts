@@ -144,7 +144,7 @@ describe('GltfAssetLoader', () => {
     const { loader, source } = setup();
     await loader.preload(['honeydew_drop']);
     const handle = loader.get('honeydew_drop');
-    expect(handle.status).toBe('placeholder');
+    expect(handle.status).toBe('failed');
     expect(handle.data.size).toEqual([4, 2, 3]);
     expect(source.models).toEqual([]);
   });
@@ -162,7 +162,7 @@ describe('GltfAssetLoader', () => {
   it('shows an asset the manifest does not know as a grey box', () => {
     const { loader } = setup();
     const handle = loader.get('dead_insect');
-    expect(handle.status).toBe('placeholder');
+    expect(handle.status).toBe('failed');
     expect(handle.data.size).toEqual([2, 2, 2]);
     expect(loader.get('unknown_thing' as AssetId<'prop'>).data.size).toEqual([2, 2, 2]);
   });

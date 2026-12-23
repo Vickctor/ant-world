@@ -159,17 +159,44 @@ function addColour(
   for (let c = 0; c < 3; c++) to[at + c] = (to[at + c] ?? 0) + (from[read + c] ?? 0) * share;
 }
 
-/** Numbers the corners' places: corners at the same place get the same number. */
+/** Corners this near (1 / mm) are one place. */
+const PLACES_PER_MM = 500;
+
+/**
+ * Numbers the corners' places: corners at the same place get the same number. A hash table of
+ * corners, open addressing: a model has tens of thousands of them.
+ */
 function welded(positions: Float32Array): { place: Uint32Array; places: number } {
-  const known = new Map<string, number>();
-  const place = new Uint32Array(positions.length / 3);
-  for (let v = 0; v < place.length; v++) {
-    const at = [0, 1, 2].map((c) => Math.round((positions[v * 3 + c] ?? 0) * 500)).join();
-    const number = known.get(at) ?? known.size;
-    known.set(at, number);
-    place[v] = number;
+  const count = positions.length / 3;
+  const grid = new Int32Array(positions.length);
+  for (let i = 0; i < grid.length; i++) grid[i] = Math.round((positions[i] ?? 0) * PLACES_PER_MM);
+  const place = new Uint32Array(count);
+  const mask = 2 ** Math.ceil(Math.log2(Math.max(2, count * 2))) - 1;
+  /** The first corner at each place, plus 1; 0: a free slot. */
+  const slots = new Uint32Array(mask + 1);
+  let places = 0;
+  for (let v = 0; v < count; v++) {
+    let slot = placeHash(grid, v * 3) & mask;
+    while (slots[slot] && !samePlace(grid, v * 3, ((slots[slot] ?? 1) - 1) * 3)) {
+      slot = (slot + 1) & mask;
+    }
+    const first = slots[slot] ?? 0;
+    place[v] = first ? (place[first - 1] ?? 0) : places++;
+    if (!first) slots[slot] = v + 1;
   }
-  return { place, places: known.size };
+  return { place, places };
+}
+
+function placeHash(grid: Int32Array, at: number): number {
+  const mixed =
+    Math.imul(grid[at] ?? 0, 73_856_093) ^
+    Math.imul(grid[at + 1] ?? 0, 19_349_663) ^
+    Math.imul(grid[at + 2] ?? 0, 83_492_791);
+  return (mixed ^ (mixed >>> 15)) >>> 0;
+}
+
+function samePlace(grid: Int32Array, a: number, b: number): boolean {
+  return grid[a] === grid[b] && grid[a + 1] === grid[b + 1] && grid[a + 2] === grid[b + 2];
 }
 
 /** Soft patches of light and dark over the body, −1 … 1; the same place always gets the same. */

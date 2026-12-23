@@ -8,13 +8,8 @@ export interface PictureEase {
   readonly plainer: boolean;
 }
 
-/** First fewer pixels, then plainer effects. */
-export const EASE_STEPS: readonly PictureEase[] = [
-  { resolution: 1, plainer: false },
-  { resolution: 0.85, plainer: false },
-  { resolution: 0.7, plainer: false },
-  { resolution: 0.7, plainer: true },
-];
+/** The shares of the resolution, given up in this order. */
+export const RESOLUTIONS = [1, 0.85, 0.7] as const;
 
 /** Frames judged together. */
 const WINDOW_FRAMES = 90;
@@ -32,17 +27,22 @@ const SLOW_WINDOWS = 2;
 const WORTH = 0.1;
 /** Good time (ms) before the step above is tried again; doubled whenever that fails. */
 const RETRY_MS = 60_000;
+/** So long (ms) the picture is left alone when easing it did not help; doubled every time. */
+const REST_MS = 600_000;
 
 /**
  * Keeps the game smooth on a slow machine (MR-07): it watches the time between the frames, and
- * when they come too slowly it gives up resolution first, then effects. When that does not
- * help (a display or a browser held at 30 frames, a busy simulation), it gives everything back
- * and leaves the picture alone. It never touches the player's own choice of quality.
+ * when they come too slowly it gives up resolution first, then effects. In good times it gives
+ * them back one by one: the pixels first, the effects last. When easing does not help (a
+ * display or a browser held at 30 frames, a busy simulation), it gives everything back and
+ * leaves the picture alone for a long while. It never touches the player's own choice of quality.
  */
 export class PerfGovernor {
   readonly #window = new SampleWindow(WINDOW_FRAMES);
   readonly #onStep: (ease: PictureEase) => void;
-  #step = 0;
+  /** Which of `RESOLUTIONS` is drawn, and whether with plainer effects. */
+  #level = 0;
+  #plainer = false;
   #settling = SETTLE_FRAMES;
   #slowWindows = 0;
   /** The middle frame time before the first step down (ms). */
@@ -51,19 +51,25 @@ export class PerfGovernor {
   #retryMs = RETRY_MS;
   /** The last step was up, on trial. */
   #trying = false;
-  #resting = false;
+  /** Time left (ms) to leave the picture alone. */
+  #restMs = 0;
+  #nextRestMs = REST_MS;
 
   constructor(onStep: (ease: PictureEase) => void) {
     this.#onStep = onStep;
   }
 
   get ease(): PictureEase {
-    return EASE_STEPS[this.#step] as PictureEase;
+    return { resolution: RESOLUTIONS[this.#level] ?? 1, plainer: this.#plainer };
   }
 
   /** One frame came `frameMs` after the one before. */
   frame(frameMs: number): void {
-    if (this.#resting || frameMs <= 0) return;
+    if (frameMs <= 0) return;
+    if (this.#restMs > 0) {
+      this.#restMs -= Math.min(frameMs, PAUSE_MS);
+      return;
+    }
     if (frameMs > PAUSE_MS) {
       this.#restart();
       return;
@@ -92,28 +98,35 @@ export class PerfGovernor {
   }
 
   #slow(middleMs: number): void {
-    if (this.#step === 0) this.#before = middleMs;
+    if (this.#level === 0 && !this.#plainer) this.#before = middleMs;
     if (this.#trying) this.#retryMs *= 2;
     this.#trying = false;
-    if (this.#step < EASE_STEPS.length - 1) {
-      this.#go(this.#step + 1);
-      return;
-    }
-    this.#resting = true;
-    if (middleMs > this.#before * (1 - WORTH)) this.#go(0);
+    if (this.#level < RESOLUTIONS.length - 1) this.#go(this.#level + 1, this.#plainer);
+    else if (!this.#plainer) this.#go(this.#level, true);
+    else this.#rest(middleMs);
   }
 
-  /** Only pixels are given back: other effects would stop the game for a moment. */
+  /** Nothing is left to give up: what did not help is given back. */
+  #rest(middleMs: number): void {
+    this.#restMs = this.#nextRestMs;
+    this.#nextRestMs *= 2;
+    if (middleMs > this.#before * (1 - WORTH)) this.#go(0, false);
+    else this.#restart();
+  }
+
+  /** One step back up. The effects come last: they are built anew, which takes a moment. */
   #fast(): void {
     this.#goodMs = 0;
     this.#trying = false;
-    if (this.#step === 0 || this.ease.plainer) return;
-    this.#go(this.#step - 1);
+    if (this.#level > 0) this.#go(this.#level - 1, this.#plainer);
+    else if (this.#plainer) this.#go(0, false);
+    else return;
     this.#trying = true;
   }
 
-  #go(step: number): void {
-    this.#step = step;
+  #go(level: number, plainer: boolean): void {
+    this.#level = level;
+    this.#plainer = plainer;
     this.#restart();
     this.#onStep(this.ease);
   }

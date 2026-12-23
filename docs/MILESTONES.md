@@ -14,7 +14,7 @@ Innen a sorrend hatás-első ([ADR-0083](adr/0083-hullamok-elobb-latvany-es-jate
 
 Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 
-> **Most ez következik:** a realisztikus látvány az egész játékban (MR-01 – MR-07), a tulajdonos döntése (2026-12-22, [ADR-0112](adr/0112-realisztikus-latvany-a-pwa-ban-mintajelenettel.md)). A lépései a [REALISM.md](REALISM.md)-ben vannak, gyűjtőágon készülnek, és egyszerre, a végén kerülnek a `main`-be; utána ez az ütemterv folytatódik az M8-01b-vel.
+> **Most ez következik:** a realisztikus látvány az egész játékban (MR-01 – MR-08), a tulajdonos döntése (2026-12-22, [ADR-0112](adr/0112-realisztikus-latvany-a-pwa-ban-mintajelenettel.md)). A lépései a [REALISM.md](REALISM.md)-ben vannak, gyűjtőágon készülnek, és egyszerre, a végén kerülnek a `main`-be; utána ez az ütemterv folytatódik az M8-01b-vel.
 
 ## Hol tartunk
 

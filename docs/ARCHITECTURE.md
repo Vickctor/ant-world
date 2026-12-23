@@ -183,7 +183,7 @@ hangyavilag/
       queries/              a port válaszai területenként (colonyAnswers, laborAnswers, BroodAnswers; M2-03;
                             journalAnswers: a kolónia élete a lezáró oldalnak, M2-06; weatherAnswers;
                             upgradeAnswers: a Többlet és a fejlesztések, M2-08)
-      loop/                 GameLoop, TimeKeeper, GapPolicy, DiscardGapPolicy (a mérőjelenetnek), FrameStats, SampleWindow, PerfGovernor (MR-07), loopTiming
+      loop/                 GameLoop, TimeKeeper, GapPolicy, DiscardGapPolicy (a mérőjelenetnek), FrameStats, SampleWindow, PerfGovernor (MR-07), DrawRhythm (MR-08), loopTiming
       catchup/              a rés pótlása (M2-05): CatchUpGapPolicy, CatchUpPlan, CatchUpRun, AwayDriver,
                             LocalAwayDriver, AwayJournal; AbsenceJournal és AbsenceLedgers (az összefoglaló, M2-06)
       notes/                noteOccasions (a döntési jegyzetek alkalmai a port válaszaiból, M2-06b)

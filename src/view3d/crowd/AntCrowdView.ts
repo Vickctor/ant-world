@@ -1,8 +1,5 @@
-import { CarriedFoodMaterial } from '../gfx/materials/CarriedFoodMaterial';
-import { CrowdMaterial } from '../gfx/materials/CrowdMaterial';
 import {
   BufferAttribute,
-  type DataTexture,
   DynamicDrawUsage,
   InstancedBufferAttribute,
   InstancedBufferGeometry,
@@ -11,15 +8,23 @@ import {
   Mesh,
 } from '../gfx/three';
 import { buildGrain } from '../shapes/grain';
-import { boneIndex } from './antRig';
-import { CARRIED_BITE, CROP_SWELL, carriedColors } from './carriedFood';
-import { gasterPivot, mouthPoint } from './crowdAnchors';
+import type { CrowdMaterials } from './CrowdMaterials';
+import { CARRIED_BITE } from './carriedFood';
+import { mouthPoint } from './crowdAnchors';
 import type { CrowdMeshData } from './crowdMesh';
 
 /** Floats per ant in the dynamic instance buffer: iPosScale, iQuat, iAnim. */
 export const CROWD_FLOATS_PER_ANT = 12;
 /** Bytes per ant in the static look buffer: iLook. */
 export const CROWD_LOOK_BYTES = 4;
+
+/** What a view draws of its creature. */
+export interface CrowdViewOptions {
+  /** Seen close enough for their shell's pits and down. */
+  readonly near?: boolean;
+  /** They carry bites in their mandibles; the other animals never do. */
+  readonly carries?: boolean;
+}
 
 /**
  * Every ant in one draw call (docs/ASSETS.md): a single `Mesh` with instanced geometry and
@@ -31,7 +36,7 @@ export const CROWD_LOOK_BYTES = 4;
 export class AntCrowdView {
   readonly object: Mesh;
   /** The carried bites: one small mesh per ant, folded away where it carries none. */
-  readonly carried: Mesh;
+  readonly carried: Mesh | null;
   readonly capacity: number;
   /** 12 floats per ant: x, y, z (mm), scale; quaternion; frame A, frame B, blend, crop fill. */
   readonly instances: Float32Array;
@@ -40,19 +45,15 @@ export class AntCrowdView {
 
   readonly #triangles: number;
   readonly #geometry: InstancedBufferGeometry;
-  readonly #material: CrowdMaterial;
-  readonly #carriedGeometry: InstancedBufferGeometry;
-  readonly #carriedMaterial: CarriedFoodMaterial;
   readonly #instanceBuffer: InstancedInterleavedBuffer;
   readonly #lookAttribute: InstancedBufferAttribute;
 
-  /** `near`: the ants are seen close enough for their shell's pits and down. */
+  /** `materials`: the creature's, shared by its views; the owner disposes them. */
   constructor(
     mesh: CrowdMeshData,
-    boneTable: DataTexture,
-    colorTable: DataTexture,
+    materials: CrowdMaterials,
     capacity: number,
-    near = false,
+    { near = false, carries = false }: CrowdViewOptions = {},
   ) {
     this.capacity = capacity;
     this.instances = new Float32Array(capacity * CROWD_FLOATS_PER_ANT);
@@ -76,32 +77,16 @@ export class AntCrowdView {
     geometry.setAttribute('iAnim', new InterleavedBufferAttribute(this.#instanceBuffer, 4, 8));
     this.#lookAttribute = new InstancedBufferAttribute(this.looks, 4, true);
     geometry.setAttribute('iLook', this.#lookAttribute);
-    geometry.instanceCount = 0;
     this.#geometry = geometry;
 
-    const gaster = { bone: boneIndex('gaster'), pivot: gasterPivot(mesh), ...CROP_SWELL };
-    const finish = mesh.shell ? (near ? 'near' : 'far') : 'flat';
-    this.#material = new CrowdMaterial(boneTable, colorTable, gaster, finish, mesh.shell?.coat);
-    this.object = new Mesh(geometry, this.#material);
+    this.object = new Mesh(geometry, materials.body(mesh, near));
     this.object.frustumCulled = false;
     this.object.castShadow = true;
     this.object.receiveShadow = true;
     this.object.name = 'AntCrowd';
 
-    this.#carriedGeometry = biteGeometry(mesh);
-    for (const name of ['iPosScale', 'iQuat', 'iAnim', 'iLook'] as const) {
-      this.#carriedGeometry.setAttribute(name, geometry.getAttribute(name));
-    }
-    this.#carriedGeometry.instanceCount = 0;
-    this.#carriedMaterial = new CarriedFoodMaterial(
-      boneTable,
-      boneIndex('socket_mouth'),
-      carriedColors(),
-    );
-    this.carried = new Mesh(this.#carriedGeometry, this.#carriedMaterial);
-    this.carried.frustumCulled = false;
-    this.carried.castShadow = true;
-    this.carried.name = 'CarriedFood';
+    this.carried = carries ? carriedBites(mesh, geometry, materials) : null;
+    this.commit(0);
   }
 
   get triangleCount(): number {
@@ -113,8 +98,14 @@ export class AntCrowdView {
    * (48 bytes per ant): partial update ranges would allocate a range object every frame.
    */
   commit(count: number): void {
-    this.#geometry.instanceCount = Math.min(count, this.capacity);
-    this.#carriedGeometry.instanceCount = this.#geometry.instanceCount;
+    const drawn = Math.min(count, this.capacity);
+    this.#geometry.instanceCount = drawn;
+    this.object.visible = drawn > 0;
+    if (this.carried) {
+      (this.carried.geometry as InstancedBufferGeometry).instanceCount = drawn;
+      this.carried.visible = drawn > 0;
+    }
+    if (drawn === 0) return;
     this.#instanceBuffer.needsUpdate = true;
   }
 
@@ -125,15 +116,30 @@ export class AntCrowdView {
 
   dispose(): void {
     this.#geometry.dispose();
-    this.#material.dispose();
-    this.#carriedGeometry.dispose();
-    this.#carriedMaterial.dispose();
+    this.carried?.geometry.dispose();
   }
 }
 
 /** The bite's lump (shapes/grain.ts): a little uneven. */
 const BITE_SEED = 8;
 const BITE_ROUGH = 0.25;
+
+/** The bites of the ants in `body`, over the same instances. */
+function carriedBites(
+  mesh: CrowdMeshData,
+  body: InstancedBufferGeometry,
+  materials: CrowdMaterials,
+): Mesh {
+  const geometry = biteGeometry(mesh);
+  for (const name of ['iPosScale', 'iQuat', 'iAnim', 'iLook'] as const) {
+    geometry.setAttribute(name, body.getAttribute(name));
+  }
+  const bites = new Mesh(geometry, materials.bite);
+  bites.frustumCulled = false;
+  bites.castShadow = true;
+  bites.name = 'CarriedFood';
+  return bites;
+}
 
 /** A small flattened lump held in front of the mandibles, in the ant's rest pose. */
 function biteGeometry(mesh: CrowdMeshData): InstancedBufferGeometry {

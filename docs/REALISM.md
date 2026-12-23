@@ -84,6 +84,7 @@ Az MR-01 mérése alapján véglegesítve (2026-12-22). A „mérőgép” a tul
 - **Az MR-05 után** (erdő, évszakok, háttér): alacsony 0,2–1,7 ms, 76 MB; közepes 1,3–4,6 ms, 265 MB; magas 1,7–7,8 ms, 363 MB; legfeljebb 170 hívás.
 - **Az MR-06 után** (rovarok, víz, derült időben mérve): közepes 2,0 ms az egész erdőre, 265 MB; magas 1,7–7,6 ms, 363 MB.
 - **Végső mérés (MR-07),** GPU: WebGPU-n alacsony 0,2–2,1 ms, közepes 1,1–4,3 ms, magas 1,6–7,6 ms; WebGL 2-n 0,3–2,9, 1,8–6,3 és 2,2–8,0 ms. Első letöltés kb. 14 MB.
+- **Az MR-08 után** az első letöltés kb. 11 MB; a rajzolás ára alig változott (közepes, a tisztáson és közelről kb. 4 ms).
 - **A közepes szint a mérőgépen belefér:** a minta teljes részletessége is 6 ms alatt marad.
 - **A magas szint a mintáéval nem férne be** 1440p-ben (1,8-szor annyi képpont): az új anyagoknak ott a mintánál olcsóbbnak kell lenniük.
 - A közepes és a magas szinten a közeli kertnézet a legdrágább; ott a mélységélesség is fut.
@@ -153,6 +154,9 @@ Sorrend: először a mérés és a fény, mert minden anyag ezek alapján áll b
   - Végső mérés mindkét háttérrel, Safari és Firefox próba, a maradék régi látvány törlése, a minta törlése.
   - Teljes átvétel, utána az élesítő PR a `main`-be.
   - Eredmény: `PerfGovernor`, új portrék és konzoltalaj, a minta törölve ([ADR-0119](adr/0119-perfgovernor-es-a-minta-torlese.md)). A Safari motorjában (WebKit) a játék hibátlanul, 60 képkocka/s-mal futott; a Firefoxot a fejlesztőkörnyezet nem engedte elindítani, ezt kézzel kell kipróbálni.
+- [x] **MR-08 Sima futás** · `mr-08-smooth`
+  - Előkészített anyagok, kis darabokra bontott betöltés, kikapcsolható takarékos rajzolás, a `PerfGovernor` és az árnyéktérkép javítása ([ADR-0120](adr/0120-akadasmentes-inditas-es-takarekos-rajzolas.md)).
+  - Eredmény a mérőgépen (közepes szint, 300 hangya, 60 Hz): a képkockák közti leghosszabb szünet 67–233 ms-ról legfeljebb egy-egy kihagyott képre (33 ms) csökkent húzás, közelítés, nézetváltás és eső közben. A játék helyben 0,83–0,94 s alatt kész (előtte 0,91–0,95), 25 Mbit/s-os hálózaton 2,3 s alatt (előtte 2,4).
 
 Utána folytatódik a [MILESTONES.md](MILESTONES.md) sorrendje, az M8-01b (katonák) lépéssel.
 

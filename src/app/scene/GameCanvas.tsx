@@ -10,6 +10,17 @@ export interface GameCanvasProps {
   readonly onFrame: (listener: (monotonicMs: number) => void) => Unsubscribe;
 }
 
+/** What the player may move the camera or the game with, on the scene or over it. */
+const GESTURES = ['pointermove', 'pointerdown', 'wheel', 'keydown'] as const;
+
+/** Calls `touch` at the player's every gesture; returns how to stop. */
+function onGestures(touch: () => void): () => void {
+  for (const type of GESTURES) window.addEventListener(type, touch, { passive: true });
+  return () => {
+    for (const type of GESTURES) window.removeEventListener(type, touch);
+  };
+}
+
 /**
  * The game's canvas behind the HUD: renderer and asset manifest first, then the scene,
  * resizing, mouse input, and a frame drawn on every frame of the game loop.
@@ -19,9 +30,7 @@ export function GameCanvas({ view, onFrame }: GameCanvasProps) {
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) {
-      return;
-    }
+    if (!canvas) return;
     let disposed = false;
     let stopFrames: Unsubscribe | null = null;
     let observer: ResizeObserver | null = null;
@@ -36,7 +45,8 @@ export function GameCanvas({ view, onFrame }: GameCanvasProps) {
       canvas.dataset.over = view.over;
     };
 
-    Promise.all([view.createRenderer(canvas), view.loadSurfaces()])
+    const stopGestures = onGestures(view.touch);
+    Promise.all([view.createRenderer(canvas), view.surfaces])
       .then(([renderer, surfaces]) => {
         if (disposed) {
           renderer.dispose();
@@ -64,6 +74,7 @@ export function GameCanvas({ view, onFrame }: GameCanvasProps) {
 
     return () => {
       disposed = true;
+      stopGestures();
       stopFrames?.();
       observer?.disconnect();
       input?.dispose();

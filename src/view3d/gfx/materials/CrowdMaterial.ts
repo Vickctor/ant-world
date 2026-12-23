@@ -12,6 +12,7 @@ import {
   positionLocal,
   select,
   textureLoad,
+  uniform,
   vec3,
 } from 'three/tsl';
 import {
@@ -20,6 +21,7 @@ import {
   MeshSSSNodeMaterial,
   type Node,
   type NodeBuilder,
+  Vector3,
 } from 'three/webgpu';
 import type { CrowdCoat } from '../../crowd/crowdMesh';
 import { skinCrowdVertex } from './crowdSkinning';
@@ -75,8 +77,9 @@ export class CrowdMaterial extends MeshSSSNodeMaterial {
     const anim = attribute('iAnim', 'vec4');
     const look = attribute('iLook', 'vec4');
 
-    // The crop's fill stretches the gaster's vertices away from its front.
-    const pivot = vec3(...gaster.pivot);
+    // The crop's fill stretches the gaster's vertices away from its front. A uniform: with the
+    // numbers left out of its code, every creature's shader is the same one.
+    const pivot = uniform(new Vector3(...gaster.pivot));
     const growth = vec3(gaster.across, gaster.across, gaster.along).mul(anim.w).add(1);
     const swollen = pivot.add(positionGeometry.sub(pivot).mul(growth));
     const isGaster = abs(bonePart.x.sub(gaster.bone)).lessThan(0.5);

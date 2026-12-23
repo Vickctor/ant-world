@@ -127,7 +127,8 @@ async function wheel(page: Page, by: number): Promise<void> {
 async function openGame(page: Page, tier: string, query: string): Promise<void> {
   await page.addInitScript(installProbe);
   await page.addInitScript(
-    (quality) => localStorage.setItem('hangyavilag.settings', JSON.stringify({ quality })),
+    (quality) =>
+      localStorage.setItem('hangyavilag.settings', JSON.stringify({ quality, sparing: false })),
     tier,
   );
   await page.goto(

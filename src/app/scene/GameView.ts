@@ -36,12 +36,12 @@ import type { GardenGround } from '@domain/world/GardenGround';
 import type { Zone } from '@domain/world/Zone';
 import { WorkerMeshingService } from '@infrastructure/workers/WorkerMeshingService';
 import { MESH_PAD } from '@meshing/surfaceNets';
-import { HttpAssetSource } from '@view3d/assets/HttpAssetSource';
 import { RENDER_QUALITY } from '@view3d/gfx/QualityTier';
 import { type RenderBackend, RendererFactory } from '@view3d/gfx/RendererFactory';
 import type { WebGPURenderer } from '@view3d/gfx/three';
 import { type DragTool, firstTool } from './CameraInput';
 import { DigPointer } from './DigPointer';
+import { DrawPace, type PaceSources } from './DrawPace';
 import type { FeedbackFeed } from './FeedbackFeed';
 import { FoePointer } from './FoePointer';
 import { GamePicture } from './GamePicture';
@@ -50,7 +50,7 @@ import { type GroundCardControllers, GroundCards } from './GroundCards';
 import { isOrdering } from './isOrdering';
 import { PostPointer } from './PostPointer';
 import { SquadPointer } from './SquadPointer';
-import { type Surfaces, surfacesInTime } from './surfacesInTime';
+import type { Surfaces } from './surfacesInTime';
 import { TrailPointer } from './TrailPointer';
 
 /** The cursor over the scene: a hand over an ant, a crosshair to place a mark. */
@@ -60,6 +60,8 @@ export type HoverTarget = 'ant' | 'prey' | 'flag' | 'chamber' | 'ground' | '';
 
 export interface GameViewInput {
   readonly ground: GardenGround;
+  /** What the scene is built from, already on its way when the view is made. */
+  readonly surfaces: Promise<Surfaces>;
   /** The nest slice's soil; read-only here, re-meshed where the model changed it. */
   readonly nest: VoxelGrid;
   /** The ants' poses, written by the simulation. */
@@ -132,6 +134,8 @@ export interface GameViewInput {
   readonly onEase?: (eased: boolean) => void;
   /** Draws every frame this many times (measuring only, MR-01). */
   readonly repeat?: number;
+  /** How often the scene is drawn: the player's setting, and whether the game stands. */
+  readonly pace: PaceSources;
 }
 
 /**
@@ -146,11 +150,11 @@ export class GameView {
   readonly picture: GamePicture;
   readonly #meshing = new WorkerMeshingService();
   readonly #soil: SoilMeshSync;
-  readonly #assets = new HttpAssetSource(`${import.meta.env.BASE_URL}assets/`);
   /** What a left drag does instead of moving the camera: drawing a trail or marking a dig. */
   readonly dragTool: DragTool;
   #scene: GameScene | null = null;
   #lastFrameMs = -1;
+  readonly #pace: DrawPace;
   /** The tools' and the squads' listeners, which put the previews away. */
   #stops: Unsubscribe[] = [];
   readonly #digPointer: DigPointer;
@@ -172,6 +176,7 @@ export class GameView {
   constructor(input: GameViewInput) {
     this.#input = input;
     this.picture = new GamePicture(input.repeat, input.onEase);
+    this.#pace = new DrawPace(input.pace);
     this.#digPointer = new DigPointer(input.dig, () => this.#scene);
     this.#cards = new GroundCards(input.cards ?? {});
     this.#squadPointer = new SquadPointer(input.squads, input.selection);
@@ -193,6 +198,10 @@ export class GameView {
     return this.#scene;
   }
 
+  get surfaces(): Promise<Surfaces> {
+    return this.#input.surfaces;
+  }
+
   createRenderer(canvas: HTMLCanvasElement): Promise<WebGPURenderer> {
     return this.#factory.create({
       canvas,
@@ -201,10 +210,6 @@ export class GameView {
       antialias: false,
       trackTimestamp: false,
     });
-  }
-
-  loadSurfaces(): Promise<Surfaces> {
-    return surfacesInTime(this.#assets);
   }
 
   attach(renderer: WebGPURenderer, { loader, light }: Surfaces): GameScene {
@@ -364,17 +369,20 @@ export class GameView {
     this.#scene?.aimDig(null);
   };
 
-  /** One frame: re-mesh changed soil, move the camera, draw. */
+  /** The player's hand moved: the picture is drawn at its full pace for a while. */
+  readonly touch = (): void => this.#pace.touch();
+
+  /** One frame, if this one is drawn: re-mesh changed soil, move the camera, draw. */
   readonly frame = (nowMs: number): void => {
     const scene = this.#scene;
-    if (!scene) return;
+    if (!scene || !this.#pace.due(nowMs)) return;
     const dt = this.#lastFrameMs < 0 ? 0 : (nowMs - this.#lastFrameMs) / 1_000;
     this.#lastFrameMs = nowMs;
     this.#soil.update();
     this.#foePointer.frame(dt);
     scene.update(dt, this.#input.antBlend());
     this.picture.focus(dt, isOrdering(this.#input));
-    this.picture.pace(dt);
+    if (!this.#pace.still) this.picture.pace(dt);
     this.picture.draw();
   };
 

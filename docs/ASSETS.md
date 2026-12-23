@@ -249,6 +249,7 @@ Az MR-03 óta ([ADR-0115](adr/0115-hangya-alakja-kodbol.md)) a hangya látható 
 | --- | --- | --- |
 | Színpaletta | `palette.py` | 128 × 128-as veszteségmentes PNG, 16 × 16 cella (8 px); a 0–7. sor a modelleké (a 7. a fiókáké és a gubóé, M2-01), a 8. a hangya testrészeié (a háló UV-ja ide mutat; a Blender-előnézet innen színez, a játék a színtáblából, és egy teszt őrzi, hogy egyezzenek), a 9–15. a futásidejű sorok (évszak) tartaléka. Legközelebbi szomszéd szűrés, mipmap nélkül, `flipY` nélkül (a tömörítés elrontaná a színcellákat) |
 | Levélatlasz, kéregkép (MR-04) | `tools/art/surfaces/{foliage,bark}.py`; a levelek ambientCG CC0 képekből, a kéreg számítva | WebP, a `scans.json` listáján |
+| Az égbolt fényképe | `tools/art/surfaces/sky.py` felezi a letöltött képet 512×256-ra (MR-08) | HDR, a `scans.json` listáján |
 | Talajszemcse | numpy, periodikus zaj (csempézhető) | 256 × 256, egycsatornás |
 | Terepfoltok (föld, fű, avar) | numpy, periodikus zaj (csempézhető) | 256 × 256, keverőmaszk |
 
@@ -332,7 +333,7 @@ A Three.js-ben nincs példányosított, csontozott háló, és 300 külön `Skin
 | Közepes (alap) | 2048, minden második képkockában | A két részletesebb szint | 120 | MSAA / ≤ 1,5 | Mind, a repedésárnyék fél felbontásban |
 | Alacsony | Nincs | Nincs | 50 | Nincs / ≤ 1 | Nincs |
 
-A fokozatot a játékos a beállításokban választja (M1-12); a gépen marad, és újratöltés után érvényes. A fűsűrűségeket az M0-07 mérése rögzítette. Lassú gépen a `PerfGovernor` (MR-07, [ADR-0119](adr/0119-perfgovernor-es-a-minta-torlese.md)) előbb a felbontást veszi vissza 85, majd 70%-ra, aztán az eggyel alacsonyabb fokozat utóeffektjeire vált; a játékos választását nem írja át.
+A fokozatot a játékos a beállításokban választja (M1-12); a gépen marad, és újratöltés után érvényes. A fűsűrűségeket az M0-07 mérése rögzítette. Lassú gépen a `PerfGovernor` (MR-07, [ADR-0119](adr/0119-perfgovernor-es-a-minta-torlese.md)) előbb a felbontást veszi vissza 85, majd 70%-ra, aztán az eggyel alacsonyabb fokozat utóeffektjeire vált; a játékos választását nem írja át. Ha a gép újra gyors, előbb a felbontás, aztán az effektek jönnek vissza (MR-08).
 
 ## Betöltés a játékban
 

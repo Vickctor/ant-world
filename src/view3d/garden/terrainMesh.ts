@@ -200,14 +200,10 @@ function litterShare(ground: GroundShape, x: number, z: number): number {
   if (!ground.inForest) return 0;
   const e = LITTER_EDGE_MM;
   let inside = ground.inForest(x, z) ? 1 : 0;
-  for (const [dx, dz] of [
-    [e, 0],
-    [-e, 0],
-    [0, e],
-    [0, -e],
-  ] as const) {
-    if (ground.inForest(x + dx, z + dz)) inside++;
-  }
+  if (ground.inForest(x + e, z)) inside++;
+  if (ground.inForest(x - e, z)) inside++;
+  if (ground.inForest(x, z + e)) inside++;
+  if (ground.inForest(x, z - e)) inside++;
   return inside / 5;
 }
 
@@ -233,16 +229,20 @@ function gridIndices(
   keep: (column: number, row: number) => boolean,
 ): Uint32Array {
   const side = columns + 1;
-  const out: number[] = [];
+  const out = new Uint32Array(columns * rows * 6);
+  let n = 0;
   for (let j = 0; j < rows; j++) {
     for (let i = 0; i < columns; i++) {
       if (!keep(i, j)) continue;
       const a = j * side + i;
-      const b = a + 1;
       const c = a + side;
-      const d = c + 1;
-      out.push(a, d, b, a, c, d);
+      out[n++] = a;
+      out[n++] = c + 1;
+      out[n++] = a + 1;
+      out[n++] = a;
+      out[n++] = c;
+      out[n++] = c + 1;
     }
   }
-  return Uint32Array.from(out);
+  return out.slice(0, n);
 }

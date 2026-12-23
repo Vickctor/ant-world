@@ -1,8 +1,12 @@
 import { DIRECTIVES_BALANCE } from '@content/balance/directives';
 import type { RenderBackend } from '@view3d/gfx/RendererFactory';
 import type { GameContainer } from './GameContainer';
+import type { PaceSources } from './scene/DrawPace';
 import { FeedbackFeed } from './scene/FeedbackFeed';
 import { GameView } from './scene/GameView';
+import type { Surfaces } from './scene/surfacesInTime';
+
+export { loadSurfaces } from './scene/surfacesInTime';
 
 /** Asked a few times a second by the 3D view: one object, so the frame path allocates nothing. */
 const FOOD_QUERY = { type: 'Food' } as const;
@@ -23,8 +27,14 @@ const DIGGING_QUERY = { type: 'Digging' } as const;
 const MOUND_QUERY = { type: 'Mound' } as const;
 
 /** The 3D view of `game`: it sees the port's answers and the snapshots, never the model. */
-export function gameView(game: GameContainer, backend: RenderBackend, repeat = 1): GameView {
+export function gameView(
+  game: GameContainer,
+  surfaces: Promise<Surfaces>,
+  backend: RenderBackend,
+  repeat = 1,
+): GameView {
   return new GameView({
+    surfaces,
     ground: game.world.sceneGround,
     nest: game.world.nest,
     ants: game.snapshots,
@@ -46,6 +56,7 @@ export function gameView(game: GameContainer, backend: RenderBackend, repeat = 1
     stores: () => game.port.query(CHAMBERS_QUERY),
     day: () => game.port.query(DAY_QUERY),
     quality: game.settings.applied,
+    pace: paceOf(game, repeat),
     onEase: (eased) => game.settings.setEased(eased),
     directives: game.directives,
     squads: game.squads.controller,
@@ -58,12 +69,7 @@ export function gameView(game: GameContainer, backend: RenderBackend, repeat = 1
     mound: () => game.port.query(MOUND_QUERY),
     entrance: () => game.port.query(ENTRANCE_QUERY),
     zones: game.world.zones,
-    feedback: new FeedbackFeed({
-      on: (type, handler) => game.port.on(type, handler),
-      food: () => game.port.query(FOOD_QUERY),
-      trails: () => game.port.query(TRAILS_QUERY),
-      calm: () => game.settings.calmMotion,
-    }),
+    feedback: feedbackOf(game),
     chambers: game.chamber.controller,
     cards: {
       food: game.ground.food.controller,
@@ -77,5 +83,23 @@ export function gameView(game: GameContainer, backend: RenderBackend, repeat = 1
     onViewChange: () => game.viewPresenter.refresh(),
     backend,
     repeat,
+  });
+}
+
+/** How often the picture is drawn; measuring draws as often as it can. */
+function paceOf(game: GameContainer, repeat: number): PaceSources {
+  return {
+    sparing: () => repeat === 1 && game.settings.sparing,
+    paused: () => game.loop.paused,
+  };
+}
+
+/** The events that get a small light (M5-02). */
+function feedbackOf(game: GameContainer): FeedbackFeed {
+  return new FeedbackFeed({
+    on: (type, handler) => game.port.on(type, handler),
+    food: () => game.port.query(FOOD_QUERY),
+    trails: () => game.port.query(TRAILS_QUERY),
+    calm: () => game.settings.calmMotion,
   });
 }
