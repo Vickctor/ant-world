@@ -1,4 +1,5 @@
 import type { Hashable, StateHasher } from '../core/StateHasher';
+import type { ChainId } from './Chain';
 import { MISSION_KINDS, type MissionId } from './Mission';
 
 /** One place of the missions page; places follow `MISSION_KINDS`. */
@@ -32,6 +33,10 @@ export interface SavedMissions {
   readonly swappedAt: number | null;
   /** Upgrade points not spent yet. */
   readonly points: number;
+  /** The great missions done (schema 66, M10-07), in the order they were. */
+  readonly chain: readonly ChainId[];
+  /** How many of those the player has seen in the journal. */
+  readonly chainSeen: number;
 }
 
 /** No mission dealt yet: the first ones come at the next step. */
@@ -42,6 +47,8 @@ export const NO_MISSIONS: SavedMissions = {
   seen: 0,
   swappedAt: null,
   points: 0,
+  chain: [],
+  chainSeen: 0,
 };
 
 const EMPTY: MissionSlot = { id: null, count: 0, since: null, fromMs: 0 };
@@ -58,6 +65,8 @@ export class MissionLog implements Hashable {
   #seen: number;
   #swappedAt: number | null;
   #points: number;
+  readonly #chain: ChainId[];
+  #chainSeen: number;
 
   constructor(saved: SavedMissions, remembered: number) {
     this.#slots = MISSION_KINDS.map((_, k) => ({ ...(saved.slots[k] ?? EMPTY) }));
@@ -68,6 +77,19 @@ export class MissionLog implements Hashable {
     this.#seen = saved.seen;
     this.#swappedAt = saved.swappedAt;
     this.#points = saved.points;
+    this.#chain = [...saved.chain];
+    this.#chainSeen = saved.chainSeen;
+  }
+
+  /** The great missions done. */
+  get chain(): readonly ChainId[] {
+    return this.#chain;
+  }
+
+  /** A great mission is done, new to the player. */
+  finishChain(id: ChainId): void {
+    if (this.#chain.includes(id)) return;
+    this.#chain.push(id);
   }
 
   get slots(): readonly MissionSlot[] {
@@ -83,8 +105,13 @@ export class MissionLog implements Hashable {
     return this.#done;
   }
 
+  /** The short missions done that the player has not seen. */
   get unseen(): number {
     return this.#done - this.#seen;
+  }
+
+  get chainUnseen(): number {
+    return this.#chain.length - this.#chainSeen;
   }
 
   get swappedAt(): number | null {
@@ -138,6 +165,7 @@ export class MissionLog implements Hashable {
   /** The player has seen the done missions. */
   see(): void {
     this.#seen = this.#done;
+    this.#chainSeen = this.#chain.length;
   }
 
   data(): SavedMissions {
@@ -148,6 +176,8 @@ export class MissionLog implements Hashable {
       seen: this.#seen,
       swappedAt: this.#swappedAt,
       points: this.#points,
+      chain: [...this.#chain],
+      chainSeen: this.#chainSeen,
     };
   }
 
@@ -163,6 +193,10 @@ export class MissionLog implements Hashable {
     for (const { id, worldMs } of this.#recent) hasher.string(id).float64(worldMs);
     hasher.uint32(this.#done).uint32(this.#seen).uint32(this.#points);
     hasher.float64(this.#swappedAt ?? -1);
+    // Only once one is done, so games without them hash as before.
+    if (this.#chain.length === 0) return;
+    for (const id of this.#chain) hasher.string(id);
+    hasher.uint32(this.#chainSeen);
   }
 
   #at(slot: number): MissionSlot {

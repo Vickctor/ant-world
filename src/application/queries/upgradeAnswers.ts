@@ -12,7 +12,7 @@ import {
   type UpgradeMaking,
   upgradeDefinition,
 } from '@domain/projects/Upgrade';
-import { type GateFacts, gateOpen, parentDone } from '@domain/projects/upgradeGates';
+import { type GateFacts, openFor, parentDone } from '@domain/projects/upgradeGates';
 import type { Season } from '@domain/time/Season';
 import { MATERIAL_KINDS, type MaterialKind } from '@domain/world/FoodItem';
 
@@ -110,7 +110,7 @@ export class UpgradeAnswers {
 function keyOf(projects: ColonyProjects, facts: GateFacts): string {
   let key = `${projects.building}`;
   for (const id of UPGRADE_IDS) {
-    const open = gateOpen(upgradeDefinition(id).gate, facts) ? 1 : 0;
+    const open = openFor(id, facts) ? 1 : 0;
     key += `|${projects.level(id)}${open}${Math.floor(projects.progressOf(id) * 1000)}`;
   }
   return key;
@@ -133,7 +133,7 @@ function item(projects: ColonyProjects, facts: GateFacts, id: UpgradeId): Upgrad
   const definition = upgradeDefinition(id);
   const level = projects.level(id);
   const open = openLevels(id);
-  const gate = gateOpen(definition.gate, facts);
+  const gate = openFor(id, facts);
   const parent = parentDone(id, projects);
   let state: UpgradeState = 'open';
   if (projects.building === id) state = 'building';

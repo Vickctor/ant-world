@@ -1131,7 +1131,7 @@ Az apró rendszerek és finomítások: a tél részletei, csapatvezetők, tetűf
   - Tetűfajok és „fejés vagy evés” ([ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md)): telepenként más tetűfaj, más mézharmat-hozammal (a Lasius niger a melezitózban gazdagot kedveli, Fischer és mtsai., 2001); telepenként kapcsoló dönti el, hogy fejik, vagy fehérjéért megeszik a tetveket (bő cukor mellett többet esznek belőlük, Offenberg, 2001). A forrásokat és a számokat a lépés elején rögzítjük.
   - Kipróbálás: három telepet tartasz fenn, és a cukor már nem szűk.
 - Az M10-06 Fejlesztési ágak az M5-04 és az M5-05 lett ([ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md)).
-- [ ] **M10-07 Küldetések** · `m10-07-missions` (korábban MS-22)
+- [x] **M10-07 Küldetések** · `m10-07-missions` (korábban MS-22; [ADR-0137](adr/0137-nagy-kuldetesek.md))
   - Egyszerre 2–3 nyitott cél a terepnaplóban, Többlettel vagy megnyíló fejlesztéssel jutalmazva; a sor az alapítástól a nászrepülésig vezet; az utolsó, a nászrepüléshez vezető célja az M6-ban készül el ([ADR-0126](adr/0126-naszrepules-a-vegen.md)). A megfigyelések megmaradnak mellette.
   - Kipróbálás: teljesítesz egy küldetést, és megnyílik egy fejlesztés.
 - [ ] **M10-08 A királynő elvesztése** · `m10-08-queen-loss` (korábban MS-26)

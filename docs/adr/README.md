@@ -140,6 +140,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0134](0134-teli-esemenyek-penesz-karanten.md) | Téli események (olvadás, fagy, olvadékvíz), penész és karantén | Javaslat |
 | [0135](0135-csapatvezetok.md) | Csapatvezetők: kedvenc hangya az osztag élén, tapasztalattal | Javaslat |
 | [0136](0136-levelteto-telepek.md) | Levéltetű-telepek: harmadik növény, fajok, telepenkénti fejés vagy evés | Javaslat |
+| [0137](0137-nagy-kuldetesek.md) | Nagy küldetések: célsor bélyegekből és fejlesztésekből | Javaslat |
 
 ## Sablon
 

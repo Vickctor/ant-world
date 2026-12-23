@@ -8,6 +8,8 @@ import {
 } from '@domain/missions/Mission';
 import type { DoneMission, MissionLog } from '@domain/missions/MissionLog';
 import type { ColonyProjects } from '@domain/projects/ColonyProjects';
+import { UPGRADE_IDS } from '@domain/projects/Upgrade';
+import { type ChainInfo, chainInfo } from './chainAnswers';
 
 /** The mission open in a place, with how far it is. */
 export interface OpenMission {
@@ -29,7 +31,12 @@ export interface MissionsInfo {
   /** The latest done ones, oldest first. */
   readonly recent: readonly DoneMission[];
   readonly done: number;
+  /** Done missions and great missions not seen yet. */
   readonly unseen: number;
+  /** How many of the latest short ones in `recent` are new. */
+  readonly freshRecent: number;
+  /** The great missions (M10-07). */
+  readonly chain: ChainInfo;
   /** Whole minutes of garden time until the next swap; 0: one is free now. */
   readonly swapMin: number;
   /** Upgrade points to spend. */
@@ -47,11 +54,14 @@ export class MissionAnswers {
   #info: MissionsInfo | null = null;
   #key = '';
 
-  info(log: MissionLog, projects: ColonyProjects, worldMs: number): MissionsInfo {
+  info(log: MissionLog, projects: ColonyProjects, worldMs: number, workers = 0): MissionsInfo {
     const useful = pointsUseful(projects);
     const swapMin =
       log.swappedAt === null ? 0 : minutes(log.swappedAt + MISSION_BALANCE.swapMs - worldMs);
-    let key = `${log.done}|${log.unseen}|${log.points}|${swapMin}|${useful}`;
+    const upgrades = UPGRADE_IDS.filter((id) => projects.level(id) > 0).length;
+    const chain = chainInfo(log.chain, { workers, upgrades });
+    let key = `${log.done}|${log.unseen}|${log.points}|${swapMin}|${useful}|${log.chainUnseen}`;
+    for (const { id, count } of chain.open) key += `|${id}:${count}`;
     for (const { id, count, fromMs } of log.slots) {
       key += `|${id}:${count}:${id === null ? minutes(fromMs - worldMs) : 0}`;
     }
@@ -64,7 +74,9 @@ export class MissionAnswers {
       })),
       recent: [...log.recent],
       done: log.done,
-      unseen: log.unseen,
+      unseen: log.unseen + log.chainUnseen,
+      freshRecent: log.unseen,
+      chain,
       swapMin,
       points: log.points,
       pointsUseful: useful,

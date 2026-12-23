@@ -1,3 +1,5 @@
+import { CHAIN_BOOK } from '@content/missions/chainBook';
+import { chainUnlocks } from '../missions/Chain';
 import type { RejectionCode } from '../sim/Command';
 import type { CommandHandlers } from '../sim/CommandHandler';
 import type { SimState } from '../sim/SimState';
@@ -13,6 +15,7 @@ export function gateFacts(state: SimState): GateFacts {
     workers: state.colony?.population.countBy('worker') ?? 0,
     season: state.season?.seasonAt(state.clock.worldMs) ?? null,
     passages: new Passages(state.wilds, state.trails),
+    granted: { has: (id) => chainUnlocks(CHAIN_BOOK, state.missions?.chain ?? [], id) },
   };
 }
 

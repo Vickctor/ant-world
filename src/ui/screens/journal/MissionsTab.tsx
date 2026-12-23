@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useViewModel } from '../../hooks/useViewModel';
 import { formatDate, formatHour, formatInteger } from '../../i18n/format';
 import { t } from '../../i18n/t';
+import { ChainGoals } from './ChainGoals';
 import styles from './MissionsTab.module.css';
 
 export interface MissionsTabProps {
@@ -33,6 +34,7 @@ export function MissionsTab({ missions, onSee, onSwap }: MissionsTabProps) {
   }, [vm.unseen]);
   return (
     <div className={styles.tab} data-testid="journal-missions">
+      <ChainGoals chain={vm.chain} />
       <h2 className={styles.title}>{t('missions.title')}</h2>
       <p className={styles.hint}>{t('missions.intro')}</p>
       <ul className={styles.list}>

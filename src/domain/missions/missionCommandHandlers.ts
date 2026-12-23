@@ -34,7 +34,10 @@ export function missionCommandHandlers(
       },
     },
     SeeMissions: {
-      validate: (state) => (state.missions && state.missions.unseen > 0 ? null : 'no-change'),
+      validate({ missions }) {
+        const unseen = missions ? missions.unseen + missions.chainUnseen : 0;
+        return unseen > 0 ? null : 'no-change';
+      },
       apply: (state) => state.missions?.see(),
     },
     DebugAddPoints: {

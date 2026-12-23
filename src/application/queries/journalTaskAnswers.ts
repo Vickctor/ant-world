@@ -24,7 +24,12 @@ export class JournalTaskAnswers {
       return observations ? this.#observations.info(observations, clock.worldMs) : null;
     }
     return missions && colony
-      ? this.#missions.info(missions, colony.projects, clock.worldMs)
+      ? this.#missions.info(
+          missions,
+          colony.projects,
+          clock.worldMs,
+          colony.population.countBy('worker'),
+        )
       : null;
   }
 }
