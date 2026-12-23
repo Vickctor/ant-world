@@ -18,3 +18,18 @@ test('the settings page scrolls to its last row in a low window', async ({ page 
   await expect(panel.getByRole('button', { name: 'Bezárás' })).toBeInViewport();
   await page.screenshot({ path: 'test-results/settings-low-window.png' });
 });
+
+test('thrifty drawing can be turned off and on, and stays so after a reload', async ({ page }) => {
+  const url = '/?backend=webgl2&seed=5&nest=ready&debug&scene=off';
+  await openColony(page, url);
+  const toggle = page.getByTestId('settings-sparing');
+  await page.getByTestId('settings-open').click();
+  await expect(toggle).toBeChecked();
+  await toggle.click();
+  await expect(toggle).not.toBeChecked();
+  await page.goto(url);
+  await page.getByTestId('settings-open').click();
+  await expect(toggle).not.toBeChecked();
+  await toggle.click();
+  await expect(toggle).toBeChecked();
+});

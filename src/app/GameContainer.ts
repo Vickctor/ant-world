@@ -223,7 +223,7 @@ function gameWorld(world: RestoredWorld): GameWorld {
   const raise = SurfaceRaise.flat(world.mound.side, LABOR_BALANCE.dig.mound.recentPellets);
   return {
     ground: world.ground,
-    sceneGround: new GardenGround(FOREST, raise),
+    sceneGround: new GardenGround(FOREST, raise, world.ground),
     nest: world.nest,
     zones: world.zones,
   };

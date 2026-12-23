@@ -17,8 +17,8 @@ export type AssetId<K extends AssetKind = AssetKind> = {
 export type KindOf<I extends AssetId> = KnownAssets[I];
 
 /**
- * `placeholder`: not loaded (yet), or the file was never generated; `ready`: the real asset;
- * `failed`: loading failed, and the placeholder stays.
+ * `placeholder`: not loaded yet; `ready`: the real asset;
+ * `failed`: loading failed or the file was never generated, and the placeholder stays.
  */
 export type AssetStatus = 'placeholder' | 'ready' | 'failed';
 

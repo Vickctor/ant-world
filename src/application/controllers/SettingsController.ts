@@ -89,6 +89,17 @@ export class SettingsController {
     this.#store?.save(this.#settings);
   }
 
+  /** The picture spares the machine (ADR-0120); at once, kept on the device. */
+  get sparing(): boolean {
+    return this.#settings.sparing;
+  }
+
+  setSparing(sparing: boolean): void {
+    if (sparing === this.#settings.sparing) return;
+    this.#settings = { ...this.#settings, sparing };
+    this.#store?.save(this.#settings);
+  }
+
   /** Whether the player read that the garden is a forest now (M7-02c3); kept on the device. */
   get forestNewsRead(): boolean {
     return this.#settings.forestNewsRead;

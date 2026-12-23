@@ -13,7 +13,7 @@ import { createAntColorTable } from '@view3d/crowd/antColors';
 import type { RegionCrowd } from '@view3d/crowd/RegionCrowd';
 import type { ShownKind } from '@view3d/garden/MarkerView';
 import { RENDER_QUALITY, type RenderQuality } from '@view3d/gfx/QualityTier';
-import type { DataTexture } from '@view3d/gfx/three';
+import type { DataTexture, Object3D } from '@view3d/gfx/three';
 import type { DigRect } from '@view3d/nest/DigMarkView';
 import { SquadRings } from '@view3d/picking/SquadRings';
 import { UprightPicker } from '@view3d/picking/UprightPicker';
@@ -246,6 +246,11 @@ export class GameScene {
   /** The outline of the dig mark being drawn; null hides it (M3-01). */
   aimDig(rect: DigRect | null): void {
     this.#slice.aimDig(rect);
+  }
+
+  /** Everything of the view in sight. */
+  get shown(): Object3D {
+    return (this.#switcher.visible === 'garden' ? this.#garden : this.#slice).object;
   }
 
   get view(): SceneView {

@@ -174,3 +174,26 @@ describe('CameraDirector', () => {
     expect(switcher.active).toBe('garden');
   });
 });
+
+describe('ViewSwitcher.tour (ADR-0120)', () => {
+  it('shows each view once before the start, and ends where it began', async () => {
+    const { switcher, objects } = scene();
+    const seen: string[] = [];
+    await switcher.tour(async () => {
+      expect(objects[switcher.visible].visible).toBe(true);
+      seen.push(switcher.visible);
+    });
+    expect(seen).toEqual(['garden', 'slice']);
+    expect([switcher.visible, switcher.active]).toEqual(['garden', 'garden']);
+    expect([objects.garden.visible, objects.slice.visible]).toEqual([true, false]);
+  });
+
+  it('comes back even when a view cannot be shown', async () => {
+    const { switcher } = scene();
+    const look = async () => {
+      if (switcher.visible === 'slice') throw new Error('lost');
+    };
+    await expect(switcher.tour(look)).rejects.toThrow('lost');
+    expect(switcher.visible).toBe('garden');
+  });
+});

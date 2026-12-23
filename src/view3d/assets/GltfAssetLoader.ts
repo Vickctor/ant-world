@@ -34,6 +34,7 @@ import type {
   TextureEntry,
 } from './RuntimeManifest';
 import { type NatureHandle, natureMaps } from './scanMaps';
+import { TurnQueue } from './TurnQueue';
 
 /** The shared palette every prop maps onto (docs/ASSETS.md, contract). */
 const PALETTE: AssetId<'texture'> = 'palette';
@@ -70,6 +71,8 @@ export class GltfAssetLoader implements AssetLoader {
   readonly #placeholders: PlaceholderFactory;
   readonly #records = new Map<string, AssetRecord>();
   readonly #files = new Map<string, Promise<Object3D>>();
+  /** The creatures' shells take tens of milliseconds each. */
+  readonly #heavy = new TurnQueue();
   #palette: Promise<Material> | null = null;
   #nature: NatureHandle | null = null;
   #disposed = false;
@@ -182,6 +185,7 @@ export class GltfAssetLoader implements AssetLoader {
     const { entry } = record;
     if (!entry?.url) {
       // Unknown, or declared but never generated: the placeholder is all there is.
+      this.#set(record, 'failed', this.#placeholderOf(record));
       return Promise.resolve();
     }
     const url = entry.url;
@@ -199,7 +203,7 @@ export class GltfAssetLoader implements AssetLoader {
           const data = await this.#creature(record.id, entry, url);
           this.#finish(record, data.boneTable, data);
         } else {
-          const texture = await this.#source.texture(url);
+          const texture = await this.#source.texture(url, entry.filter !== 'nearest');
           configureTexture(texture, entry);
           this.#finish(record, texture, texture);
         }
@@ -222,7 +226,7 @@ export class GltfAssetLoader implements AssetLoader {
       this.#file(url),
       this.#source.binary(entry.animation),
     ]);
-    const lods = creatureLods(id, scene, entry);
+    const lods = await this.#heavy.run(() => creatureLods(id, scene, entry));
     const { width, height, fps } = entry.table;
     const boneTable = createBoneTableTexture(new Uint16Array(bytes), width, height);
     let clips: ClipRange[];

@@ -1,0 +1,43 @@
+import { describe, expect, it } from 'vitest';
+import { DrawPace } from '../../../src/app/scene/DrawPace';
+
+function display(state: { sparing: boolean; paused: boolean }) {
+  const pace = new DrawPace({ sparing: () => state.sparing, paused: () => state.paused });
+  let now = 0;
+  /** Frames drawn in `seconds` of a 60 Hz display. */
+  const run = (seconds: number): number => {
+    let drawn = 0;
+    for (let k = 0; k < seconds * 60; k++) {
+      now += 1_000 / 60;
+      if (pace.due(now)) drawn++;
+    }
+    return drawn;
+  };
+  return { pace, run };
+}
+
+describe('DrawPace (ADR-0120)', () => {
+  it('draws half as often while the game stands paused', () => {
+    const state = { sparing: true, paused: false };
+    const { pace, run } = display(state);
+    expect(run(2)).toBe(120);
+    state.paused = true;
+    expect(run(2)).toBeCloseTo(60, -1);
+    expect(pace.still).toBe(true);
+  });
+
+  it('is live again at the player’s first gesture, for as long as the camera glides', () => {
+    const { pace, run } = display({ sparing: true, paused: true });
+    run(2);
+    pace.touch();
+    expect(run(1.5)).toBe(90);
+    expect(pace.still).toBe(false);
+    run(1);
+    expect(pace.still).toBe(true);
+  });
+
+  it('draws every frame when the player turned it off', () => {
+    const { run } = display({ sparing: false, paused: true });
+    expect(run(2)).toBe(120);
+  });
+});

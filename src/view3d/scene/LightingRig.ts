@@ -119,13 +119,15 @@ export class LightingRig {
     this.#distance = this.#offset.length();
     this.#half = 0;
     this.#place();
+    this.#sun.shadow.needsUpdate = true;
     this.#maxHalf = aim.shadowHalfExtentMm;
     this.#cover(this.#maxHalf);
   }
 
   /**
    * Per frame: the shadow covers what the camera looks at, no more than the aim's area. It
-   * moves in whole texels of its map, so the edges of still shadows do not shimmer.
+   * moves in whole texels of its map, so the edges of still shadows do not shimmer. The map
+   * itself waits for its own frame (`update`): until then the old one is right where it was drawn.
    */
   frame(focus: ViewFocus): void {
     const wanted = Math.max(SHADOW_MIN_HALF_MM, focus.distance * SHADOW_PER_DISTANCE);
@@ -174,6 +176,7 @@ export class LightingRig {
     if (!immediate) return;
     this.#offset.copy(this.#offsetTarget);
     this.#place();
+    this.#sun.shadow.needsUpdate = true;
   }
 
   /** Eases the light towards `mood` over a couple of seconds. */
@@ -218,7 +221,6 @@ export class LightingRig {
     this.#sun.position.copy(this.#target).add(this.#offset);
     this.#sun.target.position.copy(this.#target);
     this.#sun.target.updateMatrixWorld();
-    this.#sun.shadow.needsUpdate = true;
   }
 }
 

@@ -2,6 +2,7 @@ import { ANT_CLIPS } from '@application/SnapshotBuffer';
 import type { AntClip } from '@domain/sim/RenderSnapshot';
 import { AntCrowdView } from '../crowd/AntCrowdView';
 import { createAntColorTable, lookRowOf } from '../crowd/antColors';
+import { CrowdMaterials } from '../crowd/CrowdMaterials';
 import { isStepping } from '../crowd/crowdClips';
 import { Group } from '../gfx/three';
 import type { AssetHandle, AssetId, AssetLoader, CreatureData } from './AssetLoader';
@@ -38,6 +39,7 @@ export class CreatureShowcase {
   readonly #unsubscribe: () => void;
   #handle: AssetHandle<'creature'>;
   #views: AntCrowdView[] = [];
+  #materials: CrowdMaterials | null = null;
   #clip: ShowcaseClip = 'idle';
   #showPlaceholders = false;
   #angle = 0;
@@ -153,10 +155,12 @@ export class CreatureShowcase {
   #rebuild(): void {
     this.#disposeViews();
     const data = this.#data();
+    const materials = new CrowdMaterials(data.boneTable, this.#colorTable);
+    this.#materials = materials;
     for (let lod = 0; lod < data.lods.length; lod++) {
       const mesh = data.lods[lod];
       if (!mesh) continue;
-      const view = new AntCrowdView(mesh, data.boneTable, this.#colorTable, 1, lod < 2);
+      const view = new AntCrowdView(mesh, materials, 1, { near: lod < 2 });
       view.object.name = `${this.#id}_LOD${lod}`;
       view.looks.set([lookRowOf(this.#id), MID_BRIGHTNESS, 0, 0]);
       view.commitLooks();
@@ -172,5 +176,7 @@ export class CreatureShowcase {
       view.dispose();
     }
     this.#views = [];
+    this.#materials?.dispose();
+    this.#materials = null;
   }
 }

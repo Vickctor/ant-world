@@ -108,6 +108,21 @@ export class ViewSwitcher implements SceneViews {
     this.show(this.#target === 'garden' ? 'slice' : 'garden');
   }
 
+  /** Before the game starts: puts each view before the camera for `look`, and comes back. */
+  async tour(look: () => Promise<void>): Promise<void> {
+    const home = this.#visible;
+    await look();
+    for (const view of SCENE_VIEWS) {
+      if (view === home) continue;
+      this.#enter(view);
+      try {
+        await look();
+      } finally {
+        this.#enter(home);
+      }
+    }
+  }
+
   /** Per frame: moves the camera along a running switch. */
   update(dtSeconds: number): void {
     if (!this.switching) {
@@ -138,8 +153,12 @@ export class ViewSwitcher implements SceneViews {
   }
 
   #swap(): void {
+    this.#enter(this.#target);
+  }
+
+  #enter(view: SceneView): void {
     this.#views[this.#visible].object.visible = false;
-    this.#visible = this.#target;
+    this.#visible = view;
     const next = this.#views[this.#visible];
     next.object.visible = true;
     next.enter();

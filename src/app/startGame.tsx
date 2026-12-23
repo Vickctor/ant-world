@@ -35,11 +35,9 @@ type Show = (node: ReactNode) => void;
  */
 export async function startGame(root: HTMLElement): Promise<void> {
   const launch = parseLaunchOptions(window.location.search);
-  // The 3D view (three.js) is its own chunk: it downloads while the tab waits for its lock, the
+  // The 3D view (three.js) is its own chunk: it downloads, with its textures, while the tab waits for its lock, the
   // save loads and the player names the colony.
-  const scene3d = launch.scene
-    ? Promise.all([import('./gameView'), import('./scene/GameCanvas')])
-    : null;
+  const scene3d = launch.scene ? loadScene3d() : null;
   const ui = createRoot(root);
   const show: Show = (node) => ui.render(<StrictMode>{node}</StrictMode>);
   const lease = await tabTurn(show);
@@ -52,8 +50,8 @@ export async function startGame(root: HTMLElement): Promise<void> {
   let view: GameView | null = null;
   let scene: ReactNode = null;
   if (scene3d) {
-    const [{ gameView }, { GameCanvas }] = await scene3d;
-    view = gameView(game, launch.backend, launch.repeat);
+    const { gameView, GameCanvas, surfaces } = await scene3d;
+    view = gameView(game, surfaces, launch.backend, launch.repeat);
     scene = <GameCanvas view={view} onFrame={(listener) => game.loop.onFrame(listener)} />;
   }
   show(
@@ -87,6 +85,18 @@ export async function startGame(root: HTMLElement): Promise<void> {
     lease.release();
     ui.unmount();
   });
+}
+
+/** The 3D view's code, and what its scene is built from as soon as the code is there. */
+async function loadScene3d() {
+  const [{ gameView, loadSurfaces }, { GameCanvas }] = await Promise.all([
+    import('./gameView'),
+    import('./scene/GameCanvas'),
+  ]);
+  const surfaces = loadSurfaces();
+  // A failure is the view's to tell, once it is there to wait for them.
+  surfaces.catch(() => undefined);
+  return { gameView, GameCanvas, surfaces };
 }
 
 function createGame(options: GameOptions, repository: IndexedDbSaveRepository): GameContainer {

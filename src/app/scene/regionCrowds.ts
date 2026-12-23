@@ -39,6 +39,7 @@ export function crowdMaker(
       region,
       capacity,
       casteScales,
+      carries: true,
       lod,
     });
   };

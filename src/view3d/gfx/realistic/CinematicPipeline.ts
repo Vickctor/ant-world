@@ -31,6 +31,8 @@ const OCCLUSION_MIN_MM = 2.4;
 const OCCLUSION_MAX_MM = 8;
 /** Between these distances (mm) the crevices' shadows fade out: farther they are too small to see. */
 const OCCLUSION_FADE_MM = [900, 1_400] as const;
+/** Three directions, three steps each: more is not seen in the finished picture (ADR-0120). */
+const OCCLUSION_SAMPLES = 9;
 /** Crevices are never darker than this, so the black ants stay readable in them. */
 const MIN_LIGHT = 0.35;
 const VIGNETTE = 0.62;
@@ -80,7 +82,7 @@ export class CinematicPipeline implements PostPipeline {
         camera,
       );
       occlusion.resolutionScale = options.occlusion;
-      occlusion.samples.value = 12;
+      occlusion.samples.value = OCCLUSION_SAMPLES;
       const light = occlusion.getTextureNode().sample(screenUV).r.max(MIN_LIGHT);
       shaded = vec4(plain.rgb.mul(mix(float(1), light, this.#occlusion)), plain.a) as Node<'vec4'>;
       this.#radius = occlusion.radius;
@@ -123,9 +125,15 @@ export class CinematicPipeline implements PostPipeline {
     this.#current.render();
   }
 
-  /** Draws every variant once, so none is compiled in the middle of the game. */
-  warmUp(renderer: WebGPURenderer): void {
-    for (const pipeline of new Set([this.#far, this.#close, this.#near])) {
+  /**
+   * Compiles the scene's materials side by side, leaving the page time to breathe, then draws
+   * every variant, so none is compiled in the middle of the game. Twice: the variants share
+   * effects, and three.js compiles those again when a variant comes back for the first time.
+   */
+  async warmUp(renderer: WebGPURenderer): Promise<void> {
+    await this.#scenePass.compileAsync(renderer);
+    const variants = [...new Set([this.#far, this.#close, this.#near])];
+    for (const pipeline of [...variants, ...variants]) {
       pipeline.render();
       nextDrawing(renderer);
     }

@@ -182,6 +182,9 @@ export const hu = {
     },
     eased:
       'Ez a gép most lassan rajzol, ezért a kép átmenetileg egyszerűbb. Ha gyakran előfordul, válassz alacsonyabb minőséget.',
+    sparing: 'Takarékos rajzolás',
+    sparingHint:
+      'Gyors képernyőn is elég körülbelül 60 kép másodpercenként, szünetben a fele: hűvösebb és csendesebb marad a gép. Kikapcsolva a képernyő teljes sebességével rajzol. Ehhez a géphez tartozik.',
     reloadNeeded: 'Az oldal újratöltése után érvényes.',
     reload: 'Újratöltés most',
     colony: 'A kolónia',

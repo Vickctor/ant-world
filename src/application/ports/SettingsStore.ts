@@ -29,6 +29,8 @@ export interface DeviceSettings {
   readonly muted: boolean;
   /** Fewer moving things (M5-02): no sparkles, dust or stamp press. */
   readonly calmMotion: boolean;
+  /** The picture spares the machine (ADR-0120): at most 60 frames a second, fewer in a pause. */
+  readonly sparing: boolean;
   /** Whether the player was told that the garden grew into a forest (M7-02c3). */
   readonly forestNewsRead: boolean;
   /** Whether the minimap is open (M7-02d); open at first. */
@@ -41,6 +43,7 @@ export const DEFAULT_DEVICE_SETTINGS: DeviceSettings = {
   crewUnit: 'count',
   ...AUDIO_BALANCE.volumes,
   calmMotion: false,
+  sparing: true,
   forestNewsRead: false,
   minimapOpen: true,
 };

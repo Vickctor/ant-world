@@ -7,6 +7,7 @@ import type { GardenGround } from '@domain/world/GardenGround';
 import { REGION_NEST, REGION_SURFACE } from '@domain/world/Region';
 import { AntCrowdView } from '@view3d/crowd/AntCrowdView';
 import { createAntColorTable } from '@view3d/crowd/antColors';
+import { CrowdMaterials } from '@view3d/crowd/CrowdMaterials';
 import type { CrowdMeshData } from '@view3d/crowd/crowdMesh';
 import { SnapshotCrowdWriter } from '@view3d/crowd/SnapshotCrowdWriter';
 import { GardenPropsView } from '@view3d/garden/GardenPropsView';
@@ -110,6 +111,7 @@ export class SpikeScene {
   readonly #picked = new Float32Array(2);
   readonly #boneTable: DataTexture;
   readonly #colorTable = createAntColorTable();
+  readonly #crowdMaterials: CrowdMaterials;
   readonly #gardenRig: GardenCameraRig;
   readonly #frozen: boolean;
   readonly #orbit: boolean;
@@ -135,6 +137,7 @@ export class SpikeScene {
     );
     const { table, antMesh, animation } = antAnimation();
     this.#boneTable = table;
+    this.#crowdMaterials = new CrowdMaterials(table, this.#colorTable);
     this.#surfaceWriter = new SnapshotCrowdWriter(animation, ANT_SCALE, options.ants);
     this.#sliceWriter = new SnapshotCrowdWriter(animation, ANT_SCALE, options.ants);
 
@@ -326,12 +329,13 @@ export class SpikeScene {
     this.#soil.dispose();
     this.#surfaceCrowd.dispose();
     this.#sliceCrowd.dispose();
+    this.#crowdMaterials.dispose();
     this.#boneTable.dispose();
     this.#colorTable.dispose();
   }
 
   #crowd(mesh: CrowdMeshData, capacity: number): AntCrowdView {
-    return new AntCrowdView(mesh, this.#boneTable, this.#colorTable, capacity);
+    return new AntCrowdView(mesh, this.#crowdMaterials, capacity);
   }
 
   #buildGrass(

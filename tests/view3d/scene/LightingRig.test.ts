@@ -9,8 +9,11 @@ const AIM = {
 } as const;
 const MAP = 1_024;
 
-function rig(): { readonly rig: LightingRig; readonly sun: DirectionalLight } {
-  const made = new LightingRig({ shadowMapSize: MAP, shadowEveryNthFrame: 1 }, AIM);
+function rig(shadowEveryNthFrame = 1): {
+  readonly rig: LightingRig;
+  readonly sun: DirectionalLight;
+} {
+  const made = new LightingRig({ shadowMapSize: MAP, shadowEveryNthFrame }, AIM);
   return { rig: made, sun: made.object.children[0] as DirectionalLight };
 }
 
@@ -40,5 +43,25 @@ describe('LightingRig.frame', () => {
     const steps = moved.dot(across) / texel;
     expect(steps).toBeCloseTo(Math.round(steps), 5);
     expect(sun.position.clone().sub(sun.target.position).distanceTo(direction)).toBeLessThan(1e-6);
+  });
+
+  it('redraws the shadow on its own frames only while the camera pans, and at once on a new aim', () => {
+    const { rig: made, sun } = rig(2);
+    // Setting `needsUpdate` is asking for a drawing, which three.js clears again.
+    const drawn = (): boolean => {
+      const due = sun.shadow.needsUpdate;
+      sun.shadow.needsUpdate = false;
+      return due;
+    };
+    made.frame({ x: 0, y: 0, z: 0, distance: 200 });
+    drawn();
+    const redrawn = [1, 2, 3, 4, 5, 6].map((frame) => {
+      made.frame({ x: frame * 5, y: 0, z: 0, distance: 200 });
+      made.update(frame, 1 / 60);
+      return drawn();
+    });
+    expect(redrawn).toEqual([false, true, false, true, false, true]);
+    made.aim(AIM);
+    expect(drawn()).toBe(true);
   });
 });

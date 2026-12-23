@@ -48,6 +48,8 @@ function browserAudio(): WebAudioService | null {
     window.removeEventListener('pointerdown', unlock, true);
     window.removeEventListener('keydown', unlock, true);
   };
+  // While the 3D view loads, once the first screen is up.
+  setTimeout(() => audio.prepare(), 0);
   window.addEventListener('pointerdown', unlock, true);
   window.addEventListener('keydown', unlock, true);
   return audio;

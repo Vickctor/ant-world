@@ -123,6 +123,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0117](0117-evszakos-erdo-es-kodbe-veszo-hatter.md) | Évszakos lomb, szél és ködbe vesző erdő | Elfogadva |
 | [0118](0118-rovarhejak-es-viz.md) | Rovaronként saját kitin, átlátszó víz és eső | Elfogadva |
 | [0119](0119-perfgovernor-es-a-minta-torlese.md) | Lassú gépen magától egyszerűsödő kép, és a minta törlése | Elfogadva |
+| [0120](0120-akadasmentes-inditas-es-takarekos-rajzolas.md) | Akadásmentes indítás és takarékos rajzolás | Elfogadva |
 
 ## Sablon
 

@@ -72,13 +72,25 @@ export class SurfaceNav implements NavGraph {
 
   /** Blocks the patch edge and every cell whose centre is within an obstacle's reach. */
   #markBlocked(obstacles: readonly GroundObstacle[], clearanceMm: number): void {
-    for (let j = 0; j < this.side; j++) {
-      for (let i = 0; i < this.side; i++) {
-        const x = this.#centre(i);
-        const z = this.#centre(j);
-        const edge = i === 0 || j === 0 || i === this.side - 1 || j === this.side - 1;
-        const inside = obstacles.some((o) => Math.hypot(x - o.x, z - o.z) < o.radius + clearanceMm);
-        this.#blocked[i + j * this.side] = edge || inside ? 1 : 0;
+    const { side } = this;
+    for (let k = 0; k < side; k++) {
+      this.#blocked[k] = 1;
+      this.#blocked[k + (side - 1) * side] = 1;
+      this.#blocked[k * side] = 1;
+      this.#blocked[side - 1 + k * side] = 1;
+    }
+    for (const o of obstacles) this.#blockCircle(o.x, o.z, o.radius + clearanceMm);
+  }
+
+  /** Blocks the cells whose centre is nearer to (x, z) than `reach`. */
+  #blockCircle(x: number, z: number, reach: number): void {
+    const lo = this.cellAt(x - reach, z - reach);
+    const hi = this.cellAt(x + reach, z + reach);
+    for (let j = Math.floor(lo / this.side); j <= Math.floor(hi / this.side); j++) {
+      for (let i = lo % this.side; i <= hi % this.side; i++) {
+        if (Math.hypot(this.#centre(i) - x, this.#centre(j) - z) < reach) {
+          this.#blocked[i + j * this.side] = 1;
+        }
       }
     }
   }

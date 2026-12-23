@@ -22,6 +22,8 @@ export interface SettingsViewModel {
   readonly muted: boolean;
   /** Fewer moving things (M5-02). */
   readonly calmMotion: boolean;
+  /** At most 60 frames a second, fewer in a pause (ADR-0120). */
+  readonly sparing: boolean;
   /** The colony's name (empty: it has none) and its mode, set for its whole life (M2-03). */
   readonly colonyName: string;
   readonly difficulty: DifficultyId;
@@ -54,6 +56,7 @@ export class SettingsPresenter extends Presenter<SettingsViewModel> {
       crewUnit: controller.crewUnit,
       ...controller.volumes,
       calmMotion: controller.calmMotion,
+      sparing: controller.sparing,
       colonyName: game.colonyName,
       difficulty: game.difficulty,
     };
