@@ -38,7 +38,7 @@ export function PlantCard({ card: source, controller }: PlantCardProps) {
       </button>
       <h2 className={styles.name}>{t('plant.name')}</h2>
       <NatureFact kind="dandelion" kid={card.kid} />
-      <p className={styles.about}>{about(card.aphids, card.eggs)}</p>
+      <p className={styles.about}>{about(card.aphids, card.eggs, card.stored)}</p>
       {card.aphids !== null && card.aphids > 0 && (
         <SourceLine
           gives={card.eatAphids ? BOTH : SUGAR}
@@ -52,6 +52,13 @@ export function PlantCard({ card: source, controller }: PlantCardProps) {
             name={t('plant.honeydew')}
             value={t('plant.mg', { mg: formatDecimal(card.honeydewMg) })}
           />
+          {card.stored > 0 && (
+            <Fact
+              name={t('plant.storedEggs')}
+              value={formatInteger(card.stored)}
+              testId="plant-stored-eggs"
+            />
+          )}
           {card.eggs > 0 && (
             <Fact name={t('plant.eggs')} value={formatInteger(card.eggs)} testId="plant-eggs" />
           )}
@@ -73,8 +80,9 @@ const SUGAR = ['sugar'] as const;
 const BOTH = ['sugar', 'protein'] as const;
 
 /** What the card says of the plant's aphids. */
-function about(aphids: number | null, eggs: number): string {
+function about(aphids: number | null, eggs: number, stored: number): string {
   if (aphids === null) return t('plant.about.unknown');
+  if (aphids === 0 && stored > 0) return t('plant.about.stored');
   if (aphids === 0 && eggs > 0) return t('plant.about.eggs');
   return aphids > 0 ? t('plant.about.aphids') : t('plant.about.none');
 }

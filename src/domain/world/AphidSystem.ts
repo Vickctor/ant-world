@@ -9,7 +9,7 @@ import { ECONOMY_PERIOD_MS } from '../sim/timing';
 import { AphidCold } from './AphidCold';
 import type { AphidBalance, AphidColony, AphidLot } from './AphidColony';
 import { barnShare, honeydewUnderBarn, rainUnderBarn } from './aphidBarn';
-import { milkingFactor, springHatchFactor, unguardedShare } from './aphidUpgrades';
+import { milkingFactor, unguardedShare } from './aphidUpgrades';
 
 /** How many ants are tending the aphids on a plant now (the colony's work knows). */
 export interface AphidTending {
@@ -139,9 +139,7 @@ export class AphidSystem implements SimSystem {
     const airC = season.airAt(middle, kind);
     const yearDay = season.yearDay(middle);
     if (colony.eggs > 0 && cold.hatches(airC, yearDay)) {
-      // Their eggs kept in the nest over the winter, more hatch (M5-04).
-      const share = cold.hatchShare * springHatchFactor(state.colony?.projects ?? null);
-      const count = colony.hatch(share, cold.leastHatched);
+      const count = colony.hatch(cold.hatchShare, cold.leastHatched);
       events.emit({ type: 'AphidsHatched', plant: colony.plant, count: Math.round(count) });
     }
     cold.fill(lot, airC, yearDay);

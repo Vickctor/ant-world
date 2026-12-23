@@ -9,6 +9,7 @@ import type { AgentLabor } from '@domain/labor/AgentLabor';
 import { AgentReseater } from '@domain/labor/away/AgentReseater';
 import { AwayDigging, type DigWays } from '@domain/labor/away/AwayDigging';
 import { AwayDiscovery } from '@domain/labor/away/AwayDiscovery';
+import { AwayEggs } from '@domain/labor/away/AwayEggs';
 import { AwayExploring } from '@domain/labor/away/AwayExploring';
 import { AwayNursing } from '@domain/labor/away/AwayNursing';
 import { AwayRoster } from '@domain/labor/away/AwayRoster';
@@ -25,6 +26,7 @@ import type { DirectiveView, Pacer } from '@domain/labor/LaborSystems';
 import type { NpcBrain } from '@domain/labor/NpcBrain';
 import type { WeatherPace } from '@domain/labor/WeatherPace';
 import type { WorldOps } from '@domain/labor/WorldOps';
+import type { AphidEggMove } from '@domain/world/AphidEggMove';
 import type { AphidMove } from '@domain/world/AphidMove';
 import type { ForestAreas } from '@domain/world/ForestAreas';
 import type { GardenBlueprint } from '@domain/world/GardenBlueprint';
@@ -55,6 +57,7 @@ export interface AwayLaborInput {
   readonly directives: DirectiveView;
   /** The aphids the tenders carry to a new plant (M2-08c). */
   readonly aphidMove: AphidMove;
+  readonly eggMove: AphidEggMove;
   /** The brood chambers' room (M3-02c); null: no limit. */
   readonly chambers: BroodChambers | null;
   /** Where the diggers dig, and the nest's ways to it (M3-03); null where nobody digs. */
@@ -91,6 +94,7 @@ export function createAwayLabor(input: AwayLaborInput): AwayLabor {
       plants,
       midden,
       aphidMove: input.aphidMove,
+      eggs: new AwayEggs(input.eggMove, AWAY_BALANCE.carryAphidShare, plants.length),
       digging,
     }),
     nursing: new AwayNursing(nursingBalance(), input.chambers ?? BroodChambers.unlimited()),

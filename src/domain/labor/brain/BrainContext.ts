@@ -5,6 +5,7 @@ import type { HuntBalance } from '../../hunt/HuntBalance';
 import type { PreyKind } from '../../prey/PreyBalance';
 import type { PreyHerd } from '../../prey/PreyHerd';
 import type { Squads } from '../../squad/Squads';
+import type { Season } from '../../time/Season';
 import type { Trails } from '../../trail/Trails';
 import type { AphidColonies } from '../../world/AphidColony';
 import type { MarkRegistry } from '../../world/MarkRegistry';
@@ -77,6 +78,11 @@ export interface BrainBalance {
   readonly dozeMs: readonly [number, number];
 }
 
+/** How fast the ground lets the ants walk (M7-04), a share of their pace. */
+export interface GroundPace {
+  paceAt(x: number, z: number): number;
+}
+
 /** What the brain needs of the world in one tick (the system reuses one object). */
 export interface BrainContext {
   colony: Colony;
@@ -134,4 +140,6 @@ export interface BrainContext {
   bioMs: number;
   /** Biological time since the last tick (ms): the time outside the nest wears an ant (M2-03). */
   dtBio: number;
+  /** The garden's season (M10-01: which way the aphids' eggs go); null without seasons. */
+  season: Season | null;
 }

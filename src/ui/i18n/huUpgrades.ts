@@ -217,8 +217,8 @@ export const HU_UPGRADES = {
     aphidEggs: {
       name: 'Téli tetűbölcső',
       short:
-        'Ősszel a hangyák behordják a levéltetvek petéit a fészekbe, és tavasszal több tetű kel ki.',
-      more: 'Néhány hangyafaj télire a fészkébe viszi a gondozott tetvek petéit, és tavasszal kiviszi a kikelt tetveket a növényre. A játékban tavasszal másfélszer annyi tetű kel ki. A kutatás egy rokon fajról szól. Csak ősszel építhető; a mérték becslés.',
+        'A hangyák jobban gondozzák a fészekbe hordott tetűpetéket, és tavasszal több tetű kel ki belőlük.',
+      more: 'Néhány hangyafaj télire a fészkébe viszi a gondozott tetvek petéit, és tavasszal kiviszi a kikelt tetveket a növényre. A gondosabb ápolással a behordott petékből másfélszer annyi él meg, de legfeljebb mind. A kutatás egy rokon fajról szól. Csak ősszel építhető; a mérték becslés.',
       source:
         'Pontin, A. J. (1960): Field experiments on colony foundation by Lasius niger (L.) and L. flavus (F.). Insectes Sociaux 7.',
     },

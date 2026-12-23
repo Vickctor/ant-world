@@ -57,7 +57,7 @@ import type { SurfaceFood } from '@domain/world/SurfaceFood';
 import type { SurfaceNav } from '@domain/world/SurfaceNav';
 import type { Zone } from '@domain/world/Zone';
 import { type AwayLabor, type AwayLaborInput, createAwayLabor } from './awayLabor';
-import { gardenAphidMove } from './gardenAphidMove';
+import { gardenAphidMove, gardenEggMove } from './gardenAphidMove';
 import { farPlaces, joinGraphs, type LaborGraphs, seatsOf } from './laborGraphs';
 import { colonyPlaces, type GrowingPlaces } from './laborPlaces';
 import { walkingSystems } from './walkingSystems';
@@ -232,6 +232,7 @@ function awayLabor(
     weather: input.weather ?? null,
     rng: input.rng,
     aphidMove: gardenAphidMove(),
+    eggMove: gardenEggMove(),
     chambers: input.rooms?.brood ?? null,
   });
 }
@@ -365,6 +366,7 @@ function colonyBrain(
     },
     rng: input.rng,
     aphidMove: gardenAphidMove(),
+    eggMove: gardenEggMove(),
     dig: { site: shared.dig, pelletMm3: PELLET_MM3, entrance: input.ground.blueprint.entrance },
   });
 }

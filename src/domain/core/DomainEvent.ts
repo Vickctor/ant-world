@@ -181,6 +181,8 @@ export type DomainEvent =
   | { readonly type: 'AphidsFound'; readonly plant: number }
   /** The last aphids of a plant died in the cold, leaving only their eggs (M4-02b). */
   | { readonly type: 'AphidEggsLaid'; readonly plant: number; readonly eggs: number }
+  /** The tenders took the first egg of a plant's aphids into the nest (M10-01). */
+  | { readonly type: 'AphidEggsStored'; readonly plant: number }
   /** A plant's winter eggs hatched in the spring (M4-02b). */
   | { readonly type: 'AphidsHatched'; readonly plant: number; readonly count: number }
   /** The garden's weather turned (M1-09). */

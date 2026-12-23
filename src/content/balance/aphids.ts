@@ -48,7 +48,9 @@ export const APHID_BALANCE = {
    * - from March to the solstice, the eggs hatch in the first hour warmer than `hatchAboveC`,
    *   and the cold only stops the aphids' growth:
    *   `hatchShare` of them live through the winter (aphid eggs: about half; estimate), at
-   *   least `leastHatched`, so a plant that had aphids has them again.
+   *   least `leastHatched`, so a plant that had aphids has them again;
+   * - in the autumn and winter the tenders carry the eggs into the nest, and from the spring on
+   *   back to the plant (M10-01): of those `nestHatchShare` live (tended, sheltered; estimate).
    */
   winter: {
     growthFromC: 5,
@@ -62,6 +64,7 @@ export const APHID_BALANCE = {
     hatchAboveC: 12,
     hatchShare: 0.5,
     leastHatched: 2,
+    nestHatchShare: 0.75,
   },
   /**
    * The tenders take some of their aphids home as protein (M5-02h, ADR-0102), when the player

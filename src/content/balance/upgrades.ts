@@ -305,8 +305,8 @@ export const UPGRADE_BALANCE = {
       cost: { sugar: 3, protein: 0 },
       workerDays: 3,
       /**
-       * How many more aphids hatch in spring from the eggs kept in the nest (estimate; Pontin
-       * 1960, a related ant).
+       * How many more aphids hatch in spring from the eggs kept in the nest (M10-01), never
+       * more than all of them (estimate; Pontin 1960, a related ant).
        */
       springGain: [0.5],
     },

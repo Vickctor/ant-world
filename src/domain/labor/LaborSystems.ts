@@ -102,6 +102,7 @@ export class NpcSystem implements SimSystem {
     ctx.dtMs = context.dtSim;
     ctx.bioMs = context.bioMs;
     ctx.dtBio = context.dtBio;
+    ctx.season = state.season?.seasonAt(state.clock.worldMs) ?? null;
     this.#labor.step(ctx);
   }
 }

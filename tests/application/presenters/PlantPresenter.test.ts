@@ -13,6 +13,7 @@ const colony = (changes: Partial<AphidColonyInfo>): AphidColonyInfo => ({
   plant: 0,
   count: 30,
   eggs: 0,
+  stored: 0,
   honeydewMg: 1.24,
   known: true,
   seen: true,
@@ -37,6 +38,7 @@ describe('the plant card (M4-02b)', () => {
       plant: 0,
       aphids: 30,
       eggs: 0,
+      stored: 0,
       honeydewMg: 1.2,
       kid: false,
       eatAphids: false,
@@ -51,10 +53,10 @@ describe('the plant card (M4-02b)', () => {
     controller.openAt(100, 0);
     expect(presenter.getSnapshot().card).toMatchObject({ aphids: 0, eggs: 14 });
     controller.openAt(-100, 0);
-    expect(presenter.getSnapshot().card).toMatchObject({ plant: 1, aphids: 0, eggs: 0 });
+    expect(presenter.getSnapshot().card).toMatchObject({ plant: 1, aphids: 0, eggs: 0, stored: 0 });
     const hidden = setup([colony({ known: false, eggs: 5 })]);
     hidden.controller.openAt(100, 0);
-    expect(hidden.presenter.getSnapshot().card).toMatchObject({ aphids: null, eggs: 0 });
+    expect(hidden.presenter.getSnapshot().card).toMatchObject({ aphids: null, eggs: 0, stored: 0 });
   });
 
   it('tells how far the aphid barn on its stalk stands, on that plant only', () => {

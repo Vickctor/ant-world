@@ -115,6 +115,7 @@ export class ThroughputLabor implements SimSystem, AphidTending {
     step.aphids = aphids;
     step.marks = marks;
     step.trails = state.trails;
+    step.season = state.season?.seasonAt(state.clock.worldMs) ?? null;
     const sheltering = this.#sheltering(state);
     const pace = pacer ? pacer.paceOf(colony) : 1;
     const weather = this.#parts.weather ?? null;
@@ -205,6 +206,7 @@ export class ThroughputLabor implements SimSystem, AphidTending {
         dtBio: 0,
         pace: 1,
         outdoorPace: 1,
+        season: null,
       };
     }
     const step = this.#step;

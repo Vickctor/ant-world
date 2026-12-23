@@ -3,7 +3,8 @@ import type { SimulationPort } from '../SimulationPort';
 import { Presenter } from './Presenter';
 
 /** What the season did to the colony and the garden (M4-02b). */
-export type SeasonNewsKind = 'winterBegan' | 'winterEnded' | 'aphidEggs' | 'aphidsHatched';
+export type SeasonNewsKind =
+  'winterBegan' | 'winterEnded' | 'aphidEggs' | 'aphidEggsStored' | 'aphidsHatched';
 
 export interface SeasonNews {
   readonly kind: SeasonNewsKind;
@@ -41,6 +42,7 @@ export class SeasonNewsPresenter extends Presenter<SeasonNewsViewModel> {
       port.on('WinterEnded', () => this.#tell('winterEnded')),
       port.on('AphidEggsLaid', () => this.#tell('aphidEggs')),
       port.on('AphidsHatched', () => this.#tell('aphidsHatched')),
+      port.on('AphidEggsStored', () => this.#tell('aphidEggsStored')),
     ];
   }
 

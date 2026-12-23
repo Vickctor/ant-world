@@ -172,8 +172,9 @@ export function parseAphids(raw: unknown): SavedAphids[] | null {
     const colony = record(value, path);
     const count = nonNegative(colony.count, `${path}.count`);
     const eggs = nonNegative(colony.eggs, `${path}.eggs`);
+    const stored = nonNegative(colony.stored, `${path}.stored`);
     // In winter only the eggs are left (M4-02b); a plant with neither has no aphids.
-    if (count === 0 && eggs === 0) {
+    if (count === 0 && eggs === 0 && stored === 0) {
       throw new SaveFormatError(`${path}.count`, 'must be positive without eggs');
     }
     if (typeof colony.known !== 'boolean') {
@@ -186,6 +187,7 @@ export function parseAphids(raw: unknown): SavedAphids[] | null {
       known: colony.known,
       worldMs: colony.worldMs === null ? null : nonNegative(colony.worldMs, `${path}.worldMs`),
       eggs,
+      stored,
     };
   });
   if (new Set(colonies.map((colony) => colony.plant)).size !== colonies.length) {

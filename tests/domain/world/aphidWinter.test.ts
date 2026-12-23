@@ -16,9 +16,12 @@ const OCTOBER_20 = Date.UTC(2027, 9, 20);
 const APRIL_1 = Date.UTC(2027, 3, 1);
 
 /** The garden's aphids on the player's real calendar, from `startMs` on, with what it told. */
-function garden(startMs: number, saved = { count: 30, eggs: 0 }) {
+function garden(
+  startMs: number,
+  saved: { count: number; eggs: number; stored?: number } = { count: 30, eggs: 0 },
+) {
   const aphids = new AphidColonies([
-    { plant: 0, honeydewMg: 0, known: true, worldMs: startMs, ...saved },
+    { plant: 0, honeydewMg: 0, known: true, worldMs: startMs, stored: 0, ...saved },
   ]);
   const real = new SeasonClock(
     new FixedOffsetCalendar(),

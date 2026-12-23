@@ -87,6 +87,7 @@ export function aphidsInfo(
       plant: colony.plant,
       count: colony.shown,
       eggs: Math.round(colony.eggs),
+      stored: Math.round(colony.stored),
       honeydewMg: colony.honeydewMg,
       known: colony.known,
       seen: sight.seen(colony.plant, seats[colony.plant] ?? NO_SEATS),
