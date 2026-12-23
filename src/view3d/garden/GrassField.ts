@@ -1,4 +1,5 @@
 import type { GroundVeil } from '../gfx/GardenVeil';
+import type { GrassParting } from '../gfx/GrassParting';
 import { GrassMaterial } from '../gfx/materials/GrassMaterial';
 import type { SeasonLook } from '../gfx/SeasonLook';
 import { Frustum, Group, Matrix4, type PerspectiveCamera, Vector3 } from '../gfx/three';
@@ -43,8 +44,9 @@ export class GrassField {
     capacity: number,
     veil: GroundVeil | null = null,
     look: SeasonLook | null = null,
+    parting: GrassParting | null = null,
   ) {
-    this.#material = new GrassMaterial(veil, look);
+    this.#material = new GrassMaterial(veil, look, parting);
     this.capacity = capacity;
     this.#source = new Float32Array(capacity * GRASS_FLOATS_PER_TUFT);
     this.#rank = new Float32Array(capacity);

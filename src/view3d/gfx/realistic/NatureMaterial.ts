@@ -35,6 +35,7 @@ import {
   type Object3D,
 } from 'three/webgpu';
 import type { GroundVeil } from '../GardenVeil';
+import type { GrassParting } from '../GrassParting';
 import type { PlantLife } from '../PlantLife';
 import type { SeasonLook } from '../SeasonLook';
 import type { NatureMaps } from './NatureMaps';
@@ -58,6 +59,8 @@ export interface NatureOptions {
   readonly undergrowth?: PlantLife | null;
   /** Opens it where it hides the place looked at. */
   readonly opens?: PlantLife | null;
+  /** Its low leaves give way to an ant under them (M7-05). */
+  readonly parting?: GrassParting | null;
   /** The light shines through leaves, petals and drops. */
   readonly fine?: boolean;
 }
@@ -135,7 +138,7 @@ export function createNatureMaterial(
   material.side = DoubleSide;
   const outline = mix(float(1), leaf.g, card) as Num;
   const there = leaves?.kept(falls) ?? undergrowth?.sprouted();
-  cutOut(material, there ? (outline.mul(there) as Num) : outline, options);
+  cutOut(material, there ? (outline.mul(there) as Num) : outline, card as Num, options);
   const moves = leaves ?? undergrowth;
   if (moves) material.positionNode = moves.swaying();
   if (material instanceof MeshSSSNodeMaterial) {
@@ -242,7 +245,8 @@ function overgrown(colour: Vec3, bark: Bark, normal: Vec3, grain: Vec3): Vec3 {
 function cutOut(
   material: MeshStandardNodeMaterial,
   outline: Num,
-  { wood = false, opens = null }: NatureOptions,
+  card: Num,
+  { wood = false, opens = null, parting = null }: NatureOptions,
 ): void {
   const far = smoothstep(CUT.fromMm, CUT.toMm, positionView.z.negate());
   material.maskShadowNode = outline.greaterThan(CUT.near);
@@ -252,7 +256,8 @@ function cutOut(
     return;
   }
   const high = smoothstep(FADE_FROM_MM, FADE_TO_MM, positionWorld.y);
-  const gone = opens ? max(high, opens.inTheWay()) : high;
+  const hides = opens ? max(high, opens.inTheWay()) : high;
+  const gone = parting ? max(hides, parting.bare().mul(card)) : hides;
   // Interleaved gradient noise: an even pattern of dots over the screen.
   const dots = fract(fract(dot(screenCoordinate.xy, vec2(0.06711056, 0.00583715))).mul(52.9829189));
   const dot01 = dots.mul(0.998).add(0.001);

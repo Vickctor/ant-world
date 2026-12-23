@@ -10,6 +10,7 @@ import type { GrassLevel } from '@view3d/garden/grassLod';
 import type { TerrainMesh } from '@view3d/garden/TerrainView';
 import type { CanopyShade } from '@view3d/gfx/CanopyShade';
 import { ForestVeil, type ForestVeilField } from '@view3d/gfx/ForestVeil';
+import type { GrassParting } from '@view3d/gfx/GrassParting';
 import type { SeasonLook } from '@view3d/gfx/SeasonLook';
 import {
   type BufferGeometry,
@@ -59,6 +60,7 @@ export interface FarForestLook {
   readonly look: SeasonLook;
   readonly models: ForestModels;
   readonly canopy: CanopyShade | null;
+  readonly parting: GrassParting;
   /** The forest's ferny, mossy and flowery parts (M7-04). */
   readonly areas: ForestAreas | null;
   /** The small animals, which come and go with the undergrowth (M7-04). */
@@ -96,7 +98,7 @@ export class FarForestView {
   #sightVersion = -1;
 
   constructor(forest: BigForest, parts: FarForestLook) {
-    const { grass, look, models, canopy, areas } = parts;
+    const { grass, look, models, canopy, areas, parting } = parts;
     this.object.name = 'FarForest';
     this.#plots = new ForestPlots(forest);
     this.#ground = farPropGround(forest);
@@ -121,7 +123,7 @@ export class FarForestView {
     this.object.add(this.#wood.object, this.#plants.object);
     const veil = canopy?.under(this.veil) ?? this.veil;
     this.#grass =
-      grass === 'off' ? null : new FarGrass(this.#plots, this.#ground, grass, veil, look);
+      grass === 'off' ? null : new FarGrass(this.#plots, this.#ground, grass, veil, look, parting);
     if (this.#grass) this.object.add(this.#grass.field.object);
   }
 

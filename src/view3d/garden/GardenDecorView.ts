@@ -1,5 +1,6 @@
 import type { AssetHandle, AssetId, AssetLoader, PropData } from '../assets/AssetLoader';
 import { bakeCopies, COPY_FLOATS } from '../assets/bakeCopies';
+import type { GrassParting } from '../gfx/GrassParting';
 import type { SeasonLook } from '../gfx/SeasonLook';
 import { type BufferGeometry, Group, Mesh } from '../gfx/three';
 
@@ -34,15 +35,18 @@ export class GardenDecorView {
   readonly #loader: AssetLoader;
   readonly #batches: Batch[] = [];
   readonly #look: SeasonLook | null;
+  readonly #parting: GrassParting | null;
 
   /** `look`: the stones, plants and leaves in the season's colours, frost and snow (M4-01b). */
   constructor(
     loader: AssetLoader,
     placements: readonly DecorPlacement[],
     look: SeasonLook | null = null,
+    parting: GrassParting | null = null,
   ) {
     this.#loader = loader;
     this.#look = look;
+    this.#parting = parting;
     this.object.name = 'GardenDecor';
     const byId = new Map<AssetId<'prop'>, DecorPlacement[]>();
     for (const placement of placements) {
@@ -95,7 +99,9 @@ export class GardenDecorView {
     batch.mesh.geometry.dispose();
     const width = Math.max(data.size[0], data.size[2], 1e-3);
     batch.mesh.geometry = bakePlacements(lod.geometry, batch.placements, width);
-    batch.mesh.material = this.#look ? this.#look.dress(data.material) : data.material;
+    batch.mesh.material = this.#look
+      ? this.#look.dress(data.material, this.#parting)
+      : data.material;
   }
 }
 

@@ -14,11 +14,11 @@ Innen a sorrend hatás-első ([ADR-0083](adr/0083-hullamok-elobb-latvany-es-jate
 
 Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 
-> **Most ez következik:** az M7-05 Láthatóság a fűben és az avarban, utána az M5-03 Nagy események.
+> **Most ez következik:** az M5-03 Nagy események.
 
 ## Hol tartunk
 
-**107 lépés kész a 134-ből, 27 van hátra az MVP-ig** (7 új MR lépés; az M7-03c beleolvadt az MR-05-be). A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
+**108 lépés kész a 134-ből, 26 van hátra az MVP-ig** (7 új MR lépés; az M7-03c beleolvadt az MR-05-be). A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
 
 | Mérföldkő | Kész | Hátra | Állapot |
 | --- | --- | --- | --- |
@@ -31,7 +31,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 | [MR Realisztikus látvány](REALISM.md) | 7 | 0 | kész, élesítésre vár a gyűjtőágon |
 | [M5 Élő kert](#m5--élő-kert) | 14 | 1 | az M5-03 az M7-05 után ([ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md)) |
 | [M6 A nászrepülés](#m6--a-nászrepülés) | 0 | 2 | |
-| [M7 Nagyobb világ](#m7--nagyobb-világ) | 12 | 5 | az MR után, az M5-03 előtt |
+| [M7 Nagyobb világ](#m7--nagyobb-világ) | 13 | 4 | az MR után, az M5-03 előtt |
 | [M8 Építkezés](#m8--építkezés) | 2 | 3 | a petézési ütem és a katonák készen ([ADR-0110](adr/0110-katonak-es-petezesi-utem.md)) |
 | [M9 Hangya-mód](#m9--hangya-mód) | 0 | 1 | |
 | [M10 Mélység](#m10--mélység) | 0 | 9 | |
@@ -997,9 +997,10 @@ Tér a felfedezésre: a régi kertfolt egy 2 × 2 m-es vegyes erdő közepén ti
 - [x] **M7-04 Erdei modellek II és élet** · `m7-04-forest-life`
   - Virágok, gombák, páfrányok, moha; mozgó dísz-állatok (lepkék, katicák, csigák), fényfoltok és porszemek a napfényben. Finom területhatások: a járás sebessége, a talaj, az élelem és a rovarok fajtái erdőrészenként.
   - Kipróbálás: a páfrányos részen lassabban járnak a hangyák, és lepkék szállnak a virágok fölött.
-- [ ] **M7-05 Láthatóság a fűben és az avarban** · `m7-05-grass-visibility`
+- [x] **M7-05 Láthatóság a fűben és az avarban** · `m7-05-grass-visibility`
   - A fű közelről lapul, és széthajlik a hangyák körül, így a hangyák és az elemek a sűrű fűben és az avarban is látszanak.
   - Kipróbálás: ráközelítesz egy hangyára a sűrű fűben, és jól látod.
+  - Kész: a nézett hely körül egy 48 cm-es, képkockánként újraírt mező (`PartingField`) mondja meg, hol lapul és hajlik szét a fű a hangyák, a rovarok és az élelem körül, a kamera felé eső sávban is; a kijelölt hangya körül tágabban. A rájuk boruló levelek pontonként áttetszővé válnak. 75 cm-nél távolabbról a fű a régi.
 - [ ] **M7-06 Hálószövő pók** · `m7-06-web-spider` (korábban M7-03, MS-12)
   - Egy helyen ül, a hálója elzár egy útvonalat; kerülni kell (feromonút, „ezt kerüljétek”), vagy csapattal lebontani a hálót.
   - Kipróbálás: háló kerül a levéltetvekhez vezető útra, és másik utat rajzolsz.
