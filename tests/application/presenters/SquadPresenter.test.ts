@@ -24,6 +24,7 @@ const SQUAD: SquadInfo = {
   vigour: null,
   lost: 0,
   members: [7, 8, 9],
+  soldiers: 0,
   arrived: 1,
   loads: 0,
   carried: NOTHING_CARRIED,
@@ -32,7 +33,7 @@ const SQUAD: SquadInfo = {
 
 function setup(free = 20, squads: SquadInfo[] = []) {
   const answers = {
-    Squads: { version: 0, free, resting: 0, squads },
+    Squads: { version: 0, free, freeSoldiers: 0, resting: 0, squads },
     Prey: { id: 48, kind: 'beetle', doing: 'walking', x: -40, z: 12, leftMs: 1 } as PreyInfo | null,
     Food: { items: [APPLE, { ...APPLE, id: 5, x: 0, spoiled: true }] },
     Time: { wallMs: 0 },
@@ -100,6 +101,20 @@ describe('forming a squad', () => {
     expect(controller.aimAtPrey(48)).toBe(false);
     presenter.refresh();
     expect(model()).toMatchObject({ planned: null, odds: null });
+  });
+
+  it('counts a soldier for two in the odds, and tells how many go (M8-01b)', () => {
+    const { answers, controller, model } = setup();
+    controller.aimAtPrey(48);
+    controller.setCount(4);
+    expect(model()).toMatchObject({ odds: 'few', soldiers: 0 });
+    answers.Squads = { ...answers.Squads, freeSoldiers: 9 };
+    controller.setCount(8);
+    const eight = model();
+    expect(eight.soldiers).toBe(8);
+    answers.Squads = { ...answers.Squads, freeSoldiers: 0 };
+    controller.setCount(16);
+    expect(model()).toMatchObject({ odds: eight.odds, soldiers: 0 });
   });
 
   it('never offers more ants than are free, and says when there can be no more squads', () => {

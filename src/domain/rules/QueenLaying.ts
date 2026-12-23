@@ -8,15 +8,10 @@ import type { QueenAgeing } from '../difficulty/DifficultyPolicy';
 import { atLevel } from '../projects/Upgrade';
 import type { LayingData, SpeciesProfile } from '../species/SpeciesProfile';
 import { chamberTemperature } from './chamberTemperature';
+import { type MeterFactor, meterFactor } from './meterFactor';
 import type { ClimateNow, Rule, RuleContext } from './Rule';
 
 const EGG_FOOD = ['sugar', 'protein'] as const;
-
-/** A factor that is 1 from `fullAt` up and falls evenly to `floor` at an empty meter. */
-export interface MeterFactor {
-  readonly floor: number;
-  readonly fullAt: number;
-}
 
 /** What the queen's laying answers to (content/balance/brood.ts). */
 export interface LayingBalance {
@@ -153,10 +148,13 @@ export class QueenLaying implements Rule {
     const days = queen ? (input.bioMs - queen.bornAt) / MS_PER_DAY : 0;
     out.age = queen ? ageFactor(days, lay, input.difficulty.queenAgeing ?? lay) : 0;
     const needs = this.#needs;
-    out.protein = meter(needs.levelOf(colony, 'protein'), b.protein);
-    out.sugar = meter(needs.levelOf(colony, 'sugar'), b.sugar);
-    out.water = meter(needs.levelOf(colony, 'water'), b.water);
-    out.humidity = meter(needs.humidityOf(climate ? climate.broodMoisture : null), b.humidity);
+    out.protein = meterFactor(needs.levelOf(colony, 'protein'), b.protein);
+    out.sugar = meterFactor(needs.levelOf(colony, 'sugar'), b.sugar);
+    out.water = meterFactor(needs.levelOf(colony, 'water'), b.water);
+    out.humidity = meterFactor(
+      needs.humidityOf(climate ? climate.broodMoisture : null),
+      b.humidity,
+    );
     // Her own chamber's warmth (M4-02): the soil's at its depth.
     out.warmth = Math.min(
       1,
@@ -165,7 +163,7 @@ export class QueenLaying implements Rule {
     const young = brood.count(STAGE_EGG) + brood.count(STAGE_LARVA);
     const load = young / Math.max(1, workers) / b.broodPerWorkerHalf;
     out.load = 1 / (1 + load * load);
-    out.care = meter(brood.care * 100, b.care);
+    out.care = meterFactor(brood.care * 100, b.care);
     out.room = this.#room.layingFactor(population.size);
     out.crowding = this.#nursery?.layingFactor(brood) ?? 1;
     out.health = queen ? queen.condition : 0;
@@ -173,22 +171,7 @@ export class QueenLaying implements Rule {
     const boost = atLevel(UPGRADE_BALANCE.upgrades.queenCare.layBoost, care, 0);
     out.favour = 1 + boost * colony.projects.queenFed;
     out.pace = b.pace[colony.rearing.pace];
-    out.perDay = queen
-      ? out.size *
-        out.health *
-        out.age *
-        out.protein *
-        out.sugar *
-        out.water *
-        out.humidity *
-        out.warmth *
-        out.load *
-        out.care *
-        out.room *
-        out.crowding *
-        out.favour *
-        out.pace
-      : 0;
+    out.perDay = queen ? product(out) : 0;
     return out;
   }
 
@@ -228,11 +211,6 @@ export class QueenLaying implements Rule {
   }
 }
 
-/** A meter (0 … 100) as a factor. */
-function meter(level: number, factor: MeterFactor): number {
-  return factor.floor + (1 - factor.floor) * Math.min(1, Math.max(0, level) / factor.fullAt);
-}
-
 /**
  * A queen of `days`: coming into full lay, in her prime, laying less in old age; `old` is the
  * decline (the species' curve, or the mode's visible one, M2-07d).
@@ -246,4 +224,11 @@ export function ageFactor(days: number, lay: LayingData, old: QueenAgeing = lay)
   return (
     1 - ((1 - old.floor) * (days - old.declineFromDays)) / (old.declineToDays - old.declineFromDays)
   );
+}
+
+/** Every factor together: eggs a day. */
+function product(f: LayingFactors): number {
+  const body = f.size * f.health * f.age * f.warmth;
+  const stores = f.protein * f.sugar * f.water * f.humidity;
+  return body * stores * f.load * f.care * f.room * f.crowding * f.favour * f.pace;
 }

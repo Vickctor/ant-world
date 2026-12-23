@@ -1,3 +1,4 @@
+import { SOLDIER_BALANCE } from '@content/balance/soldiers';
 import { UPGRADE_BALANCE } from '@content/balance/upgrades';
 import type { EventSink } from '../core/DomainEvent';
 import type { BioMs } from '../core/units';
@@ -10,9 +11,9 @@ import type { NameGenerator } from './NameGenerator';
 export interface Hatchery {
   /**
    * Makes up to `count` new workers, hatched at `bornAt`; returns how many there was room
-   * for. The rest wait as pupae.
+   * for. The rest wait as pupae. `soldier`: they were raised as soldiers (M8-01b).
    */
-  hatch(colony: Colony, count: number, bornAt: BioMs, events: EventSink): number;
+  hatch(colony: Colony, count: number, bornAt: BioMs, events: EventSink, soldier?: boolean): number;
 }
 
 /**
@@ -31,7 +32,7 @@ export class ColonyHatchery implements Hatchery {
     this.#capacity = capacity;
   }
 
-  hatch(colony: Colony, count: number, bornAt: BioMs, events: EventSink): number {
+  hatch(colony: Colony, count: number, bornAt: BioMs, events: EventSink, soldier = false): number {
     const { population } = colony;
     const room = Math.max(0, Math.min(count, this.#capacity - population.size));
     // As big as the larvae were fed lately (M2-08: the well-fed larvae upgrade).
@@ -40,10 +41,11 @@ export class ColonyHatchery implements Hatchery {
       colony.projects.level('larvaFeast'),
       0,
     );
-    const size = 1 + gain * colony.projects.richness;
+    const size = (1 + gain * colony.projects.richness) * (soldier ? SOLDIER_BALANCE.carryGain : 1);
     for (let n = 0; n < room; n++) {
       const ant = new Ant(population.takeId(), 'worker', bornAt, this.#names.worker(population), {
         size,
+        soldier,
       });
       population.add(ant);
       events.emit({ type: 'AntHatched', antId: ant.id });

@@ -28,6 +28,7 @@ import { Privation } from '@domain/rules/Privation';
 import type { QueenLaying } from '@domain/rules/QueenLaying';
 import { ResinWear } from '@domain/rules/ResinWear';
 import { RuleSystem } from '@domain/rules/RuleSystem';
+import type { SoldierRearing } from '@domain/rules/SoldierRearing';
 import { Spoilage } from '@domain/rules/Spoilage';
 import { Waterlogging } from '@domain/rules/Waterlogging';
 import type { SimState } from '@domain/sim/SimState';
@@ -38,11 +39,15 @@ import { liveBroodZones } from './zoneFollowers';
  * How the young grow and hatch: faster in the sun chamber (M3-02b), not at all in a
  * waterlogged one (MS-07).
  */
-export function broodDevelopment(world: RestoredWorld, state: SimState): BroodDevelopment {
+export function broodDevelopment(
+  world: RestoredWorld,
+  state: SimState,
+  soldiers: SoldierRearing,
+): BroodDevelopment {
   const names = new NameGenerator(ANT_NAMES_HU, state.rng.stream('names'));
   const hatchery = new ColonyHatchery(names, world.capacity);
   const soakedFrom = ENTRANCE_BALANCE.soaked.from;
-  return new BroodDevelopment(hatchery, new SunChamber(world.zones), soakedFrom);
+  return new BroodDevelopment(hatchery, new SunChamber(world.zones), soakedFrom, soldiers);
 }
 
 /** The rules of the colony's ledger, in their order (docs/ARCHITECTURE.md "Szabályok"). */

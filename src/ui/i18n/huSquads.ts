@@ -67,6 +67,8 @@ export const HU_SQUADS = {
   count: '{count} hangya',
   free: '{free} szabad hangyád van',
   guards: 'és {guards} őröd; az őrök mennek elsőnek.',
+  /** The soldiers of those going, or in a squad (M8-01b). */
+  soldiers: 'Ebből {soldiers} katona: harcban mind kettőnek számít.',
   fewer: 'Kevesebb hangya',
   more: 'Több hangya',
   none: 'Nincs szabad hangyád: a Munkamegosztásnál vegyél el néhányat valamelyik munkától, vagy oszlass fel egy osztagot.',

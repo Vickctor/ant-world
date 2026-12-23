@@ -2,7 +2,7 @@ import { MS_PER_HOUR } from '@domain/core/units';
 import type { FoeRank, HuntOdds } from '@domain/hunt/HuntBalance';
 import type { PreyKind } from '@domain/prey/PreyBalance';
 import type { PreyController } from '../controllers/PreyController';
-import type { OddsOf } from '../huntInfo';
+import { fightStrength, type OddsOf } from '../huntInfo';
 import type { PreyDoing, PreyInfo } from '../preyInfo';
 import type { SimulationPort } from '../SimulationPort';
 import { Presenter } from './Presenter';
@@ -78,9 +78,10 @@ export class PreyPresenter extends Presenter<PreyViewModel> {
 
   #attackers({ id, kind }: PreyInfo, previous: readonly Attacker[]): readonly Attacker[] {
     const squads = this.#port.query({ type: 'Squads' })?.squads ?? [];
-    const next = squads.map(({ slot, members, preyId }): Attacker => {
+    const next = squads.map(({ slot, members, soldiers, preyId }): Attacker => {
       const ants = members.length;
-      return { slot, ants, odds: this.#rules.oddsOf(kind, ants), hunting: preyId === id };
+      const odds = this.#rules.oddsOf(kind, fightStrength(ants, soldiers));
+      return { slot, ants, odds, hunting: preyId === id };
     });
     const unchanged =
       next.length === previous.length && next.every((one, k) => sameAttacker(one, previous[k]));

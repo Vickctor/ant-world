@@ -39,7 +39,10 @@ export const ANT_CLIP_DEAD = 7;
 /** A startled caterpillar (MS-08); a model without the clip rests. */
 export const ANT_CLIP_CURL = 8;
 
-/** The caste byte of `antVisual`: the caste's place in CASTES. */
+/** The caste byte of a soldier (M8-01b), a worker drawn larger: after the castes. */
+export const ANT_CASTE_SOLDIER = CASTES.length;
+
+/** The caste byte of `antVisual`: the caste's place in CASTES; a soldier's is its own. */
 export function snapshotCaste(caste: Caste): number {
   return CASTES.indexOf(caste);
 }

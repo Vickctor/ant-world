@@ -54,6 +54,7 @@ export function SquadPlan(props: {
         <Count
           free={free}
           guards={model.guards}
+          soldiers={model.soldiers}
           count={count}
           onCount={(n) => controller.setCount(n)}
         />
@@ -71,10 +72,11 @@ export function SquadPlan(props: {
 function Count(props: {
   free: number;
   guards: number;
+  soldiers: number;
   count: number;
   onCount: (count: number) => void;
 }) {
-  const { free, guards, count, onCount } = props;
+  const { free, guards, soldiers, count, onCount } = props;
   const text = t('squads.count', { count: formatInteger(count) });
   return (
     <div>
@@ -116,6 +118,11 @@ function Count(props: {
         {t('squads.free', { free: formatInteger(free - guards) })}
         {guards > 0 && ` ${t('squads.guards', { guards: formatInteger(guards) })}`}
       </p>
+      {soldiers > 0 && (
+        <p className={styles.hint} data-testid="squad-soldiers">
+          {t('squads.soldiers', { soldiers: formatInteger(soldiers) })}
+        </p>
+      )}
     </div>
   );
 }

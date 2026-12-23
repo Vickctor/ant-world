@@ -47,13 +47,30 @@ Egy nyári hét módonként, 11-es és 23-as seeddel. A cellákban a 7. napi han
 - Egyik készlet sem fogyott ki egyszer sem.
 - Az első hétben a hatás főleg a fiókákon látszik. A bőséges ütem előnyét a dajkák terhelése és a kamrák zsúfoltsága hamar visszafogja: tartósan akkor éri meg, ha van elég dajka és fiókakamra.
 
+## Megvalósítás és mérés (M8-01b)
+
+- **Számok** (`src/content/balance/soldiers.ts`, becslések): a lárvák legfeljebb 20, 35, majd 50%-ából lesz katona; a „néhány” ennek a 40%-a. 60%-os fehérjemérő és 90%-os gondozás alatt arányosan kevesebb. A felnőtt katona 1,4-szer annyit eszik, 1,3-szer annyit visz, és feleakkora eséllyel sérül meg.
+- **Töredék:** a kis lárvacsoportok törtrésze megmarad (`soldierCredit`), így élőben és távollétben ugyanannyi katona lesz.
+- **Látvány:** a katona a dolgozó modellje 25%-kal hosszabban, külön fejforma nélkül, mert ennek a fajnak nincs nagyfejű kasztja. A lárvája és a bábja is ennyivel nagyobb.
+- **Erő:** az osztag, a vadászat becslése és az őrhely erőt számol. Az őrségben szabad katona lép a dolgozó őr helyére.
+
+Egy nyári hét a fejlesztés 3. szintjével, 11-es és 23-as seeddel. A cellákban a 7. napi hangya (ebből katona):
+
+| Mód | Csak dolgozók | Sok katona | Sok katona, bőséges petézés |
+| --- | --- | --- | --- |
+| Gyerek | 177, 178 | 141 (36), 146 (38) | 138 (28), 149 (37) |
+| Normál | 118, 81 | 96 (15), 71 (2) | 96 (13), 64 (0) |
+| Valósághű | 104, 81 | 87 (16), 63 (2) | 91 (13), 61 (0) |
+
+Egyik készlet sem fogyott ki egyszer sem. Az ár a kisebb létszám: a katonák lassabban nőnek, és több fehérjét esznek.
+
 ## Következmények
 
 - A fehérje valódi választás lesz: több pete, több katona vagy fejlesztés.
 - A túl sok katona és a bőséges petézés együtt éhínséget okozhat; a `pnpm balance` mindhárom módban méri a szélső beállításokat is.
 - Az osztagok és az őrhelyek ereje eddig a létszám volt. A pók elűzéséhez kért 8 hangya, a vadászat becslése és a felület szövegei ezután erőt számolnak.
 - A szárnyasok nevelése (M6-01) ugyanerre a lárvadöntésre épülhet.
-- A katonának látszania kell: a példányonkénti méret megvan, a nagyobb fej formája az M8-01b-ben dől el.
+- A katonának látszania kell: a példányonkénti méret megvan, a nagyobb fejről az M8-01b lemondott (lásd fent).
 
 ## Elvetett lehetőségek
 

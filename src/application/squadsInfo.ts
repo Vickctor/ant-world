@@ -1,3 +1,5 @@
+import type { Ant } from '@domain/colony/Ant';
+import type { Population } from '@domain/colony/Population';
 import type { Resource } from '@domain/colony/Stores';
 import type { ColonyLabor } from '@domain/labor/ColonyLabor';
 import { mainOf } from '@domain/labor/DemandPlanner';
@@ -36,6 +38,8 @@ export interface SquadInfo {
   readonly lost: number;
   /** Its ants' ids; the same array while they are the same. */
   readonly members: readonly number[];
+  /** How many of them are soldiers (M8-01b). */
+  readonly soldiers: number;
   /** How many of them are in its circle now. */
   readonly arrived: number;
   /** Bites and crops its ants took since the last order. */
@@ -55,6 +59,8 @@ export interface SquadsInfo {
   readonly guards: number;
   /** Those a new squad can have: the idle ones and the guards. */
   readonly free: number;
+  /** The soldiers among those (M8-01b): they go first. */
+  readonly freeSoldiers: number;
   /** The ants hurt in a hunt, resting in the nest (MS-09): in no squad, but not free. */
   readonly resting: number;
   readonly squads: readonly SquadInfo[];
@@ -72,6 +78,8 @@ export interface PostInfo {
   readonly z: number;
   readonly radiusMm: number;
   readonly guards: number;
+  /** How many of them are soldiers (M8-01b). */
+  readonly soldiers: number;
   /** How many of them are in its circle now. */
   readonly arrived: number;
   /** Its guards now in a squad of the player's. */
@@ -92,6 +100,8 @@ export class SquadAnswers {
   readonly #pos = new Float32Array(3);
   /** How many of each squad are there, by slot; counted anew for every answer. */
   readonly #there = new Map<number, number>();
+  /** How many soldiers each squad and watch has, by slot (M8-01b); counted with `#there`. */
+  readonly #soldiers = new Map<number, number>();
   /** The members by slot, as of `#version`. */
   readonly #members = new Map<number, readonly number[]>();
   #version = -1;
@@ -110,6 +120,7 @@ export class SquadAnswers {
       for (const squad of squads.list) this.#members.set(squad.slot, [...squad.ants]);
     }
     this.#count(squads);
+    const free = this.#countSoldiers(squads, colony.population);
     const reserve = shares.crewOf(colony.population.countBy('worker')).reserve;
     const idle = Math.max(0, reserve - squads.size - (trails?.size ?? 0));
     const guards = squads.guards ? squads.guards.size - squads.guards.called : 0;
@@ -117,6 +128,7 @@ export class SquadAnswers {
       version: squads.version,
       resting: squads.resting,
       ...{ idle, guards, free: idle + guards },
+      freeSoldiers: Math.min(free, idle) + this.#guardSoldiers(squads),
       squads: squads.list.map((squad) => this.#squad(squad, squads.sheltering)),
       posts: this.#posts(squads),
       strongAt: squads.guards ? guardsToScare(colony.projects, squads.guards.rules.strong) : 0,
@@ -128,6 +140,7 @@ export class SquadAnswers {
       const { slot, x, z, watch } = post;
       return {
         ...{ slot, x, z, radiusMm: guards?.rules.radiusMm ?? 0, guards: watch.size },
+        soldiers: this.#soldiers.get(watch.slot) ?? 0,
         arrived: this.#there.get(watch.slot) ?? 0,
         called: (guards?.belonging(post) ?? 0) - watch.size,
         fighting: watch.order.prey !== null,
@@ -155,6 +168,7 @@ export class SquadAnswers {
       vigour: hunted?.vigour ?? null,
       lost: Math.max(0, squad.sent - squad.size),
       members,
+      soldiers: this.#soldiers.get(squad.slot) ?? 0,
       arrived: this.#there.get(squad.slot) ?? 0,
       loads: squad.loads,
       carried: squad.carried,
@@ -167,6 +181,30 @@ export class SquadAnswers {
     if (sheltering && (temporary?.alarmUntil ?? null) !== null) return 'alarm';
     if (sheltering) return day?.middayRest ? 'midday' : 'weather';
     return day?.nightRest && !squad.order.awake ? 'night' : null;
+  }
+
+  /** Counts the soldiers of every squad and watch; returns how many are in none, and free. */
+  #countSoldiers(squads: Squads, population: Population): number {
+    this.#soldiers.clear();
+    if (population.soldiers === 0) return 0;
+    let free = 0;
+    for (const ant of population.agents) {
+      if (!ant.soldier) continue;
+      const squad = squads.of(ant.id);
+      if (squad) this.#soldiers.set(squad.slot, (this.#soldiers.get(squad.slot) ?? 0) + 1);
+      else if (this.#canGo(squads, ant)) free++;
+    }
+    return free;
+  }
+
+  #canGo(squads: Squads, ant: Ant): boolean {
+    return !ant.leaving && !squads.has(ant.id) && !this.#simulation.trails?.has(ant.id);
+  }
+
+  #guardSoldiers({ guards }: Squads): number {
+    let n = 0;
+    for (const { watch } of guards?.posts ?? []) n += this.#soldiers.get(watch.slot) ?? 0;
+    return n;
   }
 
   /** Counts the ants in their squads' circles. */

@@ -6,7 +6,7 @@ import {
   NO_SITE,
   type SavedBrood,
 } from '../colony/Brood';
-import { isLayingPace, type SavedRearing } from '../colony/Rearing';
+import { isLayingPace, isRearingDirection, type SavedRearing } from '../colony/Rearing';
 import type { MaterialAmounts } from '../colony/Treasury';
 import type { WasteAmounts } from '../colony/Waste';
 import { MATERIAL_KINDS } from '../world/FoodItem';
@@ -76,11 +76,17 @@ export function parseColony(raw: unknown): SavedColony | null {
 }
 
 function parseRearing(raw: unknown): SavedRearing {
-  const { pace } = record(raw, 'world.colony.rearing');
+  const path = 'world.colony.rearing';
+  const { pace, soldiers, soldierCredit } = record(raw, path);
   if (!isLayingPace(pace)) {
     throw new SaveFormatError('world.colony.rearing.pace', `unknown pace ${String(pace)}`);
   }
-  return { pace };
+  if (!isRearingDirection(soldiers)) {
+    throw new SaveFormatError(`${path}.soldiers`, `unknown direction ${String(soldiers)}`);
+  }
+  const credit = nonNegative(soldierCredit, `${path}.soldierCredit`);
+  if (credit >= 1) throw new SaveFormatError(`${path}.soldierCredit`, 'must be below 1');
+  return { pace, soldiers, soldierCredit: credit };
 }
 
 function parseTreasury(raw: unknown): MaterialAmounts {
@@ -105,6 +111,8 @@ function parseAnt(value: unknown, path: string): SavedAnt {
   if (!queen && ant.condition !== null) {
     throw new SaveFormatError(`${path}.condition`, 'only a queen has a condition');
   }
+  const soldier = flag(ant.soldier, `${path}.soldier`);
+  if (queen && soldier) throw new SaveFormatError(`${path}.soldier`, 'a queen is no soldier');
   return {
     id,
     caste,
@@ -116,6 +124,7 @@ function parseAnt(value: unknown, path: string): SavedAnt {
     leaving: flag(ant.leaving, `${path}.leaving`),
     favourite: flag(ant.favourite, `${path}.favourite`),
     size: sizeOf(ant.size, `${path}.size`),
+    soldier,
     condition: queen ? share(ant.condition, `${path}.condition`) : null,
   };
 }
@@ -133,12 +142,17 @@ function parseBrood(raw: unknown): SavedBrood | null {
       }
       const progress = nonNegative(cohort.progress, `${path}.progress`);
       if (progress > 1) throw new SaveFormatError(`${path}.progress`, 'must be at most 1');
+      const soldier = flag(cohort.soldier, `${path}.soldier`);
+      if (soldier && stage === 'egg') {
+        throw new SaveFormatError(`${path}.soldier`, 'no egg is a soldier yet');
+      }
       return {
         stage: stage as BroodStage,
         count: positiveInteger(cohort.count, `${path}.count`),
         progress,
         laidAt: finite(cohort.laidAt, `${path}.laidAt`),
         zone: broodZone(cohort.zone, `${path}.zone`),
+        soldier,
       };
     },
   );

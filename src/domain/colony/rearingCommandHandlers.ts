@@ -1,7 +1,10 @@
 import type { CommandHandlers } from '../sim/CommandHandler';
-import { isLayingPace } from './Rearing';
+import { isLayingPace, isRearingDirection } from './Rearing';
 
-/** The player's direction for the young (M8-01a, ADR-0110): how much the queen should lay. */
+/**
+ * The player's direction for the young (M8-01, ADR-0110): how much the queen should lay, and
+ * whether soldiers are raised, which the colony must have learnt first (its upgrade).
+ */
 export const REARING_COMMAND_HANDLERS = {
   SetLayingPace: {
     validate(state, { pace }) {
@@ -13,4 +16,15 @@ export const REARING_COMMAND_HANDLERS = {
       state.colony?.rearing.setPace(pace);
     },
   },
-} satisfies Pick<CommandHandlers, 'SetLayingPace'>;
+  SetSoldierRearing: {
+    validate({ colony }, { direction }) {
+      if (!isRearingDirection(direction)) return 'invalid-value';
+      if (!colony) return 'not-found';
+      if (colony.rearing.soldiers === direction) return 'no-change';
+      return direction === 'workers' || colony.projects.done('soldierRearing') ? null : 'locked';
+    },
+    apply(state, { direction }) {
+      state.colony?.rearing.setSoldiers(direction);
+    },
+  },
+} satisfies Pick<CommandHandlers, 'SetLayingPace' | 'SetSoldierRearing'>;

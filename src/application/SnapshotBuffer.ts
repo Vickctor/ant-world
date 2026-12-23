@@ -8,6 +8,7 @@ import {
 export { carriedKind } from '@domain/labor/AntAgents';
 export {
   ANT_CASTE_QUEEN,
+  ANT_CASTE_SOLDIER,
   ANT_CLIP_CARRY_WALK,
   ANT_CLIP_FEED,
   ANT_CLIP_IDLE,

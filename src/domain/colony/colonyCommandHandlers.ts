@@ -102,6 +102,7 @@ export const COLONY_COMMAND_HANDLERS = {
   | 'MeetAnt'
   | 'SetFavourite'
   | 'SetLayingPace'
+  | 'SetSoldierRearing'
   | 'DebugAddWaste'
   | 'DebugAddBrood'
   | 'DebugEmptyStores'

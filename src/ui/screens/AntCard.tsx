@@ -69,7 +69,9 @@ export function AntCard({ card: source, selection }: AntCardProps) {
       </p>
       {!card.gone && card.biggerPercent > 0 && (
         <p className={styles.entry} data-testid="ant-card-bigger">
-          {t('antCard.bigger', { percent: formatInteger(card.biggerPercent) })}
+          {t(card.soldier ? 'antCard.soldier' : 'antCard.bigger', {
+            percent: formatInteger(card.biggerPercent),
+          })}
         </p>
       )}
       {observed && (
@@ -226,7 +228,7 @@ function farewell(card: AntCardModel, gone: NonNullable<AntCardModel['gone']>): 
 
 /** "dolgozó, 4 napos, épp pihen a fiókakamrában." */
 function entry(card: AntCardModel): string {
-  const caste = t(`antCard.caste.${card.caste}`);
+  const caste = t(`antCard.caste.${card.soldier ? 'soldier' : card.caste}`);
   const age =
     card.ageDays < 1
       ? t('antCard.ageNew')

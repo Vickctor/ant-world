@@ -1,7 +1,9 @@
+import { SOLDIER_BALANCE } from '@content/balance/soldiers';
 import { type ThermalCurve, thermalRate } from '../climate/ThermalResponse';
 import { CASTES, type Caste } from '../colony/Ant';
 import { BROOD_STAGES, type BroodStage, STAGE_LARVA } from '../colony/Brood';
 import { RESOURCES, type Resource, type ResourceAmounts } from '../colony/Stores';
+import { SOLDIER_LARVA_APPETITE } from '../colony/soldierLarva';
 import { AGE_WORKS, type AgeWork } from '../labor/WorkKind';
 
 /**
@@ -16,11 +18,15 @@ export interface AgeCurve {
 /** Anything that can count its ants by caste (the population). */
 export interface CasteCounts {
   countBy(caste: Caste): number;
+  /** How many of the workers are soldiers, who eat more (M8-01b). */
+  readonly soldiers?: number;
 }
 
 /** Anything that can count its young by stage (the brood: STAGE_* indices). */
 export interface StageCounts {
   count(stage: number): number;
+  /** How many of the larvae grow into soldiers, and eat more (M8-01b). */
+  readonly soldierLarvae?: number;
 }
 
 /**
@@ -175,6 +181,8 @@ export class SpeciesProfile {
     let perDay = 0;
     for (const caste of CASTES)
       perDay += population.countBy(caste) * this.dailyNeed(caste, resource);
+    const extra = (population.soldiers ?? 0) * (SOLDIER_BALANCE.appetite - 1);
+    if (extra > 0) perDay += extra * this.dailyNeed('worker', resource);
     const idle = Math.min(Math.max(0, resting), population.countBy('worker'));
     return perDay - idle * this.dailyNeed('worker', resource) * (1 - this.restingAppetite);
   }
@@ -189,8 +197,13 @@ export class SpeciesProfile {
     resource: Resource,
     resting = 0,
   ): number {
-    const larvae = brood ? brood.count(STAGE_LARVA) : 0;
+    const larvae = brood ? brood.count(STAGE_LARVA) + this.#soldierMeals(brood) : 0;
     return this.colonyNeed(population, resource, resting) + larvae * this.larvaNeed(resource);
+  }
+
+  /** What the soldiers' larvae eat above the others, in worker larvae (M8-01b). */
+  #soldierMeals(brood: StageCounts): number {
+    return (brood.soldierLarvae ?? 0) * (SOLDIER_LARVA_APPETITE - 1);
   }
 
   /** mg of `resource` one larva eats per biological day. */

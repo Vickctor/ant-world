@@ -4,6 +4,7 @@ import type { Corpses } from '../colony/Corpses';
 import { mix32 } from '../core/hash';
 import type { Pathfinder } from '../nav/Pathfinder';
 import {
+  ANT_CASTE_SOLDIER,
   ANT_CLIP_CARRY_WALK,
   ANT_CLIP_DEAD,
   ANT_CLIP_FEED,
@@ -247,7 +248,8 @@ export class AgentLabor implements LaborModel {
       moves.writePose(i, snapshot.antPose, i * SNAPSHOT_POSE_FLOATS);
       const v = i * SNAPSHOT_VISUAL_BYTES;
       snapshot.antVisual[v] = shownRegion(moves.region[i] ?? 0);
-      snapshot.antVisual[v + 1] = agents.castes[i] ?? 0;
+      const soldier = agents.ants[i]?.soldier ?? false;
+      snapshot.antVisual[v + 1] = soldier ? ANT_CASTE_SOLDIER : (agents.castes[i] ?? 0);
       const code = agents.carryKind[i] ?? CARRY_NOTHING;
       const kind = carriedKind(code);
       // The young (M2-02) weigh nothing in the ledger, but a nurse carrying one is loaded.
@@ -257,18 +259,29 @@ export class AgentLabor implements LaborModel {
         kind !== null && (young || agents.carriedMg(i) > 0),
         simMs,
       );
-      let piece = CARRY_NOTHING;
-      let crop = 0;
-      // Waste (M1-10) and the young (M2-02) are carried in the mandibles, like a bite.
-      if (kind && isFoodKind(kind) && this.#planner.carryOf(kind) === 'crop') {
-        crop = Math.min(255, Math.round((agents.carriedMg(i) / this.#planner.tripMg(kind)) * 255));
-      } else if (kind) {
-        piece = code;
-      }
-      snapshot.antVisual[v + 3] = piece;
-      snapshot.antCrop[i] = crop;
+      this.#writeLoad(snapshot, i, kind, code);
     }
     this.#sink.endWrite();
+  }
+
+  /** What it holds: a crop filled so far, or a piece in the mandibles. */
+  #writeLoad(
+    snapshot: RenderSnapshot,
+    i: number,
+    kind: ReturnType<typeof carriedKind>,
+    code: number,
+  ): void {
+    let piece = CARRY_NOTHING;
+    let crop = 0;
+    // Waste (M1-10) and the young (M2-02) are carried in the mandibles, like a bite.
+    if (kind && isFoodKind(kind) && this.#planner.carryOf(kind) === 'crop') {
+      const full = this.#labor.agents.carriedMg(i) / this.#planner.tripMg(kind);
+      crop = Math.min(255, Math.round(full * 255));
+    } else if (kind) {
+      piece = code;
+    }
+    snapshot.antVisual[i * SNAPSHOT_VISUAL_BYTES + 3] = piece;
+    snapshot.antCrop[i] = crop;
   }
 
   /**

@@ -3,9 +3,9 @@ import { V51_TO_V52 } from '@infrastructure/persistence/migrations/v51ToV52';
 import { describe, expect, it } from 'vitest';
 
 describe('V51_TO_V52', () => {
-  it('is the step from version 51 to 52, and the last of the chain', () => {
+  it('is the step from version 51 to 52', () => {
     expect([V51_TO_V52.from, V51_TO_V52.to]).toEqual([51, 52]);
-    expect(MIGRATIONS.at(-4)).toBe(V51_TO_V52);
+    expect(MIGRATIONS.at(-5)).toBe(V51_TO_V52);
   });
 
   it('starts the aphid eating off, keeping the split', () => {

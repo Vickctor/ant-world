@@ -105,6 +105,11 @@
   cursor: pointer;
 }
 
+.paceOption[data-off="true"] {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
 .paceOption input {
   margin: 0;
   accent-color: currentcolor;

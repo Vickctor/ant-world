@@ -1,3 +1,4 @@
+import type { SoldiersInfo } from '@application/broodInfo';
 import type { BroodCohortInfo, BroodInfo } from '@application/SimulationPort';
 import type { BroodStage } from '@domain/colony/Brood';
 import { emptyLayingFactors } from '@domain/rules/QueenLaying';
@@ -26,6 +27,10 @@ const SHALLOW = {
   floorAt: (x: number) => 160 + 0 * x,
   piles: { egg: pile(42, 0.45), larva: pile(50, 1.6), pupa: pile(58, 2.4) },
 };
+const NO_SOLDIERS: SoldiersInfo = {
+  ...{ direction: 'workers', level: 0, grown: 0, raising: 0 },
+  ...{ firstBioDays: null, protein: 1, care: 1 },
+};
 const LAYOUT: BroodLayout = { chambers: [DEEP, SHALLOW] };
 
 function brood(cohorts: readonly BroodCohortInfo[], version = 1): BroodInfo {
@@ -39,6 +44,7 @@ function brood(cohorts: readonly BroodCohortInfo[], version = 1): BroodInfo {
     cohorts,
     laying: emptyLayingFactors(),
     pace: 'usual',
+    soldiers: NO_SOLDIERS,
     warmth: 1,
     fed: 1,
     ants: 30,
@@ -73,10 +79,10 @@ describe('BroodView', () => {
     expect(view.object.children.every((child) => !child.visible)).toBe(true);
     view.sync(
       brood([
-        { stage: 'pupa', count: 3, progress: 0.4, zone: 1 },
-        { stage: 'larva', count: 2, progress: 0.1, zone: 1 },
-        { stage: 'larva', count: 4, progress: 0.9, zone: 1 },
-        { stage: 'egg', count: 12, progress: 0.2, zone: 1 },
+        { stage: 'pupa', count: 3, progress: 0.4, zone: 1, soldier: false },
+        { stage: 'larva', count: 2, progress: 0.1, zone: 1, soldier: false },
+        { stage: 'larva', count: 4, progress: 0.9, zone: 1, soldier: false },
+        { stage: 'egg', count: 12, progress: 0.2, zone: 1, soldier: false },
       ]),
     );
     expect([view.count('egg'), view.count('larva'), view.count('pupa')]).toEqual([12, 6, 3]);
@@ -88,7 +94,7 @@ describe('BroodView', () => {
 
   it('lays each pile on the chamber floor around its place, heaping up when it is full', () => {
     const view = new BroodView(LAYOUT);
-    view.sync(brood([{ stage: 'egg', count: 200, progress: 0, zone: 1 }]));
+    view.sync(brood([{ stage: 'egg', count: 200, progress: 0, zone: 1, soldier: false }]));
     let top = 0;
     const eggs = lying(mesh(view, 'egg'));
     expect(eggs).toHaveLength(200);
@@ -106,12 +112,12 @@ describe('BroodView', () => {
   it('draws larvae bigger as they grow, and lays a pile again only when it looks different', () => {
     const view = new BroodView(LAYOUT);
     const larva = () => lying(mesh(view, 'larva'))[0]?.size ?? 0;
-    view.sync(brood([{ stage: 'larva', count: 1, progress: 0, zone: 1 }]));
+    view.sync(brood([{ stage: 'larva', count: 1, progress: 0, zone: 1, soldier: false }]));
     const small = larva();
     const version = mesh(view, 'larva').instanceMatrix.version;
-    view.sync(brood([{ stage: 'larva', count: 1, progress: 0.05, zone: 1 }], 2));
+    view.sync(brood([{ stage: 'larva', count: 1, progress: 0.05, zone: 1, soldier: false }], 2));
     expect(mesh(view, 'larva').instanceMatrix.version).toBe(version);
-    view.sync(brood([{ stage: 'larva', count: 1, progress: 0.95, zone: 1 }], 3));
+    view.sync(brood([{ stage: 'larva', count: 1, progress: 0.95, zone: 1, soldier: false }], 3));
     expect(larva()).toBeGreaterThan(small * 1.6);
     view.dispose();
   });
@@ -120,9 +126,9 @@ describe('BroodView', () => {
     const view = new BroodView(LAYOUT);
     view.sync(
       brood([
-        { stage: 'larva', count: 2, progress: 0.3, zone: 1 },
-        { stage: 'pupa', count: 3, progress: 0.2, zone: 1 },
-        { stage: 'pupa', count: 1, progress: 0.2, zone: 2 },
+        { stage: 'larva', count: 2, progress: 0.3, zone: 1, soldier: false },
+        { stage: 'pupa', count: 3, progress: 0.2, zone: 1, soldier: false },
+        { stage: 'pupa', count: 1, progress: 0.2, zone: 2, soldier: false },
       ]),
     );
     expect([view.count('pupa', 1), view.count('pupa', 2), view.count('pupa')]).toEqual([3, 1, 4]);
@@ -134,14 +140,14 @@ describe('BroodView', () => {
     // One more pupa carried up: the same total, but a different place, so it is laid again.
     view.sync(
       brood([
-        { stage: 'larva', count: 2, progress: 0.3, zone: 1 },
-        { stage: 'pupa', count: 2, progress: 0.2, zone: 1 },
-        { stage: 'pupa', count: 2, progress: 0.2, zone: 2 },
+        { stage: 'larva', count: 2, progress: 0.3, zone: 1, soldier: false },
+        { stage: 'pupa', count: 2, progress: 0.2, zone: 1, soldier: false },
+        { stage: 'pupa', count: 2, progress: 0.2, zone: 2, soldier: false },
       ]),
     );
     expect([view.count('pupa', 1), view.count('pupa', 2)]).toEqual([2, 2]);
     // A zone the layout does not know falls to the first chamber.
-    view.sync(brood([{ stage: 'egg', count: 5, progress: 0, zone: 7 }]));
+    view.sync(brood([{ stage: 'egg', count: 5, progress: 0, zone: 7, soldier: false }]));
     expect(view.count('egg', 1)).toBe(5);
     view.dispose();
   });

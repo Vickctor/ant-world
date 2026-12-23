@@ -1,8 +1,14 @@
+import { SOLDIER_BALANCE } from '@content/balance/soldiers';
 import type { HuntOdds, HuntOutcome } from '@domain/hunt/HuntBalance';
 import type { PreyKind } from '@domain/prey/PreyBalance';
 
-/** What so many ants can expect of an insect, in a word (MS-09). */
+/** What ants worth so many workers can expect of an insect, in a word (MS-09). */
 export type OddsOf = (kind: PreyKind, ants: number) => HuntOdds;
+
+/** How many workers `ants` count for in a fight, `soldiers` of them soldiers (M8-01b). */
+export function fightStrength(ants: number, soldiers: number): number {
+  return ants + Math.min(ants, soldiers) * (SOLDIER_BALANCE.fight - 1);
+}
 
 /** How a squad's hunt ended, told for a while; `prey` is null when the insect had left. */
 export interface HuntNews {

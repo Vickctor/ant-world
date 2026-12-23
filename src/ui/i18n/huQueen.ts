@@ -47,6 +47,28 @@ export const HU_QUEEN = {
     extra: 'A királynő ehhez most naponta {protein} µg fehérjét kap pluszban.',
     underfed: 'Most kevés az élelem ahhoz, hogy ennyit petézzen.',
   },
+  /** The larvae raised as soldiers (M8-01b). */
+  soldiers: {
+    label: 'Mi legyen a lárvákból?',
+    workers: { label: 'Csak dolgozók', hint: 'Minden lárvából szokásos dolgozó nő.' },
+    few: {
+      label: 'Néhány katona',
+      hint: 'A dajkák néhány lárvát bővebben etetnek, azokból nagy dolgozók, katonák lesznek.',
+    },
+    many: {
+      label: 'Sok katona',
+      hint: 'A dajkák annyi lárvát nevelnek katonának, amennyit bírnak. Ez sok fehérjét kér.',
+    },
+    locked: 'Katonát a „Katonanevelés” fejlesztés után nevelhet a kolónia.',
+    grown: 'Most {count} katonád van.',
+    raising: 'Nevelődik: {count}.',
+    first: 'Az első kb. {days} nap múlva kel ki.',
+    none: 'Még egy sem nevelődik: a félig megnőtt lárváknál dől el, és petétől kb. 3–4 nap, mire kikel.',
+    short: {
+      protein: 'Kevés a fehérje, ezért kevesebb lesz belőlük.',
+      care: 'Kevés a dajka, ezért kevesebb lesz belőlük.',
+    },
+  },
   gone: {
     age: '{name} királynő megöregedett, és elpusztult ({ago}).',
     hunger: '{name} királynő éhen pusztult ({ago}).',

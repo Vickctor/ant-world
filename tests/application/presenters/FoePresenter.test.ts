@@ -16,6 +16,7 @@ const SQUAD: SquadInfo = {
     vigour: null,
     lost: 0,
     members: [1, 2, 3],
+    soldiers: 0,
     arrived: 0,
     loads: 0,
     carried: NOTHING_CARRIED,

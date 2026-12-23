@@ -53,6 +53,7 @@ import { roomFactor } from '@domain/projects/upgradeEffects';
 import type { BroodDevelopment } from '@domain/rules/BroodDevelopment';
 import { PrivationPace } from '@domain/rules/PrivationPace';
 import { QueenLaying } from '@domain/rules/QueenLaying';
+import { SoldierRearing } from '@domain/rules/SoldierRearing';
 import { CommandProcessor } from '@domain/sim/CommandProcessor';
 import type { SaveGame } from '@domain/sim/SaveGame';
 import type { SimState } from '@domain/sim/SimState';
@@ -122,7 +123,8 @@ export function assembleSimulation(inputs: SimulationInputs): AssembledSimulatio
   const state: SimState = { ...world.state, labor: work.labor, prey: prey.herd };
   const room = new NestRoom(world.nest, COLONY_ROOM, () => roomFactor(world.colony.projects));
   const laying = new QueenLaying(BROOD_BALANCE, room, world.needs, world.rooms.brood);
-  const development = broodDevelopment(world, state);
+  const soldiers = new SoldierRearing(world.needs, world.species);
+  const development = broodDevelopment(world, state, soldiers);
   const spawner = new FoodSpawner(
     ...[state.config.seed, world.ground, FOOD_BALANCE, WATER_BALANCE],
     world.state.season ?? undefined,
@@ -159,7 +161,7 @@ export function assembleSimulation(inputs: SimulationInputs): AssembledSimulatio
   const away = { npc: work.away.labor };
   const recorder = missions.counting(new ChronicleRecorder(scribe, CHRONICLE_BALANCE.feastFoods));
   const simulation = new Simulation({ state, scheduler, commands, events, away, recorder });
-  const rules = { laying, development, room };
+  const rules = { laying, development, soldiers, room };
   const parts = portParts(inputs, rules, (worldMs) => dealer.dayOf(worldMs));
   const port = new LocalSimulationPort(simulation, events, parts);
   return { simulation, port, prey };
@@ -168,7 +170,7 @@ export function assembleSimulation(inputs: SimulationInputs): AssembledSimulatio
 /** What the port answers from besides the simulation. */
 function portParts(
   { world, work, snapshots }: SimulationInputs,
-  rules: Pick<BroodParts, 'laying' | 'development' | 'room'>,
+  rules: Pick<BroodParts, 'laying' | 'development' | 'soldiers' | 'room'>,
   observationDay: ObservationDay,
 ): LocalPortParts {
   return {

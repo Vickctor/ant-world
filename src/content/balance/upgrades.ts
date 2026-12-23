@@ -211,6 +211,22 @@ export const UPGRADE_BALANCE = {
       /** How much less the colony uses in the cold, on its autumn fat (estimate). */
       coldSaving: [0.15, 0.3],
     },
+    soldierRearing: {
+      branch: 'brood',
+      parent: 'larvaFeast',
+      gate: { kind: 'workers', count: 30 },
+      levels: 3,
+      rare: { chitin: 10 },
+      by: 'surplus',
+      cost: { sugar: 2, protein: 0.5 },
+      workerDays: 4,
+      /**
+       * The most of the larvae that may grow into soldiers (M8-01b, estimate): the player's
+       * direction, the protein and the nurses say how many do. Better fed larvae grow into
+       * bigger workers (Wheeler 1986).
+       */
+      mostShare: [0.2, 0.35, 0.5],
+    },
     // The aphids.
     aphidColony: {
       branch: 'aphids',

@@ -97,6 +97,7 @@ describe('DebugAddBrood', () => {
     expect(state.colony?.brood.data().cohorts).toEqual([
       {
         stage: 'pupa',
+        soldier: false,
         count: 5,
         progress: 0,
         laidAt: state.clock.bioMs,

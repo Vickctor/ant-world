@@ -9,7 +9,8 @@ import { REGION_NEST } from '../world/Region';
  * Who can be in a squad (MS-05, the owner's choice): the free ants only, those the player has
  * assigned to no work (MS-01b) and sent in no squad yet. By age they are the ones between the oldest, who work outside,
  * and the youngest, who nurse. Of them those already outside go first, then the older.
- * Asked when the player forms a squad; may allocate.
+ * The soldiers go before them all, whatever work their age gives them (M8-01b): the split's order
+ * closes up behind them. Asked when the player forms a squad; may allocate.
  */
 export class SquadRecruits {
   readonly #order: WorkerOrder;
@@ -38,47 +39,82 @@ export class SquadRecruits {
     return this.free(state) + (guards ? guards.size - guards.called : 0);
   }
 
-  /** At most `count` ants for a squad bound for (x, z): the guards of the nearest posts first. */
+  /**
+   * At most `count` ants for a squad bound for (x, z): the soldiers first (M8-01b), then the
+   * guards of the nearest posts, and of both the guards before the free ones.
+   */
   pickSquad(state: SimState, count: number, x: number, z: number): number[] {
     const posts = [...(state.squads?.guards?.posts ?? [])];
     posts.sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z));
-    const guards = posts.flatMap(({ watch }) => [...watch.ants]).slice(0, count);
-    return [...guards, ...this.pick(state, count - guards.length)];
+    const guards = posts.flatMap(({ watch }) => [...watch.ants]);
+    const free = this.#choose(state, Math.min(count, this.free(state)), true);
+    const first = [...guards, ...free];
+    const soldier = (id: number) => state.colony?.population.byId(id)?.soldier ?? false;
+    return [...first.filter(soldier), ...first.filter((id) => !soldier(id))].slice(0, count);
   }
 
   /** The ids of at most `count` free ants, the first to go first. */
   pick(state: SimState, count: number): number[] {
-    return this.pickAny(state, Math.min(count, this.free(state)));
+    return this.#choose(state, Math.min(count, this.free(state)), false);
   }
 
   /**
-   * As `pick`, for work the split already counts (the guard, MS-10): however many the split
-   * leaves free.
+   * For work the split already counts (the guard, MS-10): however many the split leaves free,
+   * the soldiers first (M8-01b).
    */
   pickAny(state: SimState, count: number): number[] {
+    return this.#choose(state, count, true);
+  }
+
+  /** A soldier who could go now, or null: the first by its slot. Allocates nothing. */
+  freeSoldier({ labor, squads, trails }: SimState): number | null {
+    const agents = labor?.agents;
+    for (let i = 0; agents && i < agents.count; i++) {
+      const ant = agents.ants[i];
+      if (!ant?.soldier || ant.leaving) continue;
+      if (!squads?.has(ant.id) && !trails?.has(ant.id)) return ant.id;
+    }
+    return null;
+  }
+
+  /** At most `count` free ants, the first to go first; with `soldiers`, those before all. */
+  #choose(state: SimState, count: number, soldiers: boolean): number[] {
     const labor = state.labor;
     if (!labor || count <= 0) return [];
     this.free(state);
     const { agents, moves } = labor;
-    const candidates: { id: number; out: boolean; born: number }[] = [];
+    const candidates: { id: number; soldier: boolean; out: boolean; born: number }[] = [];
     for (let i = 0; i < agents.count; i++) {
-      if (!this.#isFree(state, agents, i)) continue;
+      const soldier = soldiers && (agents.ants[i]?.soldier ?? false);
+      if (!(soldier ? this.#canGo(state, agents, i) : this.#isFree(state, agents, i))) continue;
       candidates.push({
         id: agents.ids[i] ?? 0,
+        soldier,
         out: moves.region[i] !== REGION_NEST,
         born: agents.bornAt[i] ?? 0,
       });
     }
-    candidates.sort((a, b) => Number(b.out) - Number(a.out) || a.born - b.born || a.id - b.id);
+    candidates.sort(
+      (a, b) =>
+        Number(b.soldier) - Number(a.soldier) ||
+        Number(b.out) - Number(a.out) ||
+        a.born - b.born ||
+        a.id - b.id,
+    );
     return candidates.slice(0, count).map((ant) => ant.id);
+  }
+
+  /** Whether ant `i` is a worker in no squad, at no post, laying no trail and not leaving. */
+  #canGo({ squads, trails }: SimState, agents: AntAgents, i: number): boolean {
+    if (agents.caste(i) !== 'worker' || agents.ants[i]?.leaving) return false;
+    const id = agents.ids[i] ?? 0;
+    return !squads?.has(id) && !trails?.has(id);
   }
 
   /** Whether ant `i` is neither of the oldest, who work outside, nor of the nurses; by `free`'s quotas. */
   #isFree(state: SimState, agents: AntAgents, i: number): boolean {
+    if (!this.#canGo(state, agents, i)) return false;
     const { squads } = state;
-    if (agents.caste(i) !== 'worker' || agents.ants[i]?.leaving) return false;
-    const id = agents.ids[i] ?? 0;
-    if (squads?.has(id) || state.trails?.has(id)) return false;
     let outside = 0;
     for (let k = 0; k < OUTSIDE_KINDS; k++) outside += this.#quotas[k] ?? 0;
     const nurses = this.#quotas[SHARE_INDEX.nurse] ?? 0;

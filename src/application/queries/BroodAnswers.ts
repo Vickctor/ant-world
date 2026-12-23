@@ -7,14 +7,18 @@ import {
   STAGE_PUPA,
 } from '@domain/colony/Brood';
 import type { Colony } from '@domain/colony/Colony';
+import { youngSoldiers } from '@domain/colony/soldierLarva';
 import type { BroodDevelopment } from '@domain/rules/BroodDevelopment';
 import { emptyLayingFactors, type QueenLaying } from '@domain/rules/QueenLaying';
+import type { SoldierRearing } from '@domain/rules/SoldierRearing';
+import type { SoldiersInfo } from '../broodInfo';
 import type { BroodInfo } from '../SimulationPort';
 
 /** The young's rules (M2-01), for the laying and the larvae's food; and the nest's room. */
 export interface BroodParts {
   readonly laying: QueenLaying;
   readonly development: BroodDevelopment;
+  readonly soldiers: SoldierRearing;
   /** How many ants and young the nest has room for (M2-07, NestRoom). */
   readonly room: { readonly room: number };
   /** The brood chambers (M2-02): their zone and depth below the ground (mm). */
@@ -26,6 +30,7 @@ interface Cohort {
   count: number;
   progress: number;
   zone: number;
+  soldier: boolean;
 }
 
 /**
@@ -53,6 +58,7 @@ export class BroodAnswers {
       cohorts: this.#cohortsOf(brood),
       laying: { ...(parts?.laying.last ?? emptyLayingFactors()) },
       pace: colony.rearing.pace,
+      soldiers: soldiersInfo(colony, parts?.soldiers ?? null),
       warmth: parts?.development.report.warmth ?? 1,
       fed: parts?.development.report.fed ?? 1,
       ants: colony.population.size,
@@ -83,6 +89,7 @@ export class BroodAnswers {
           count: brood.countAt(k),
           progress: brood.progressAt(k),
           zone: brood.zoneAt(k),
+          soldier: brood.soldierAt(k),
         });
       }
       return this.#cohorts;
@@ -94,4 +101,17 @@ export class BroodAnswers {
     }
     return this.#cohorts;
   }
+}
+
+function soldiersInfo(colony: Colony, rules: SoldierRearing | null): SoldiersInfo {
+  const factors = rules?.factors(colony);
+  return {
+    direction: colony.rearing.soldiers,
+    level: colony.projects.level('soldierRearing'),
+    grown: colony.population.soldiers,
+    raising: youngSoldiers(colony.brood),
+    firstBioDays: rules?.firstDueBioDays(colony) ?? null,
+    protein: factors?.protein ?? 1,
+    care: factors?.care ?? 1,
+  };
 }

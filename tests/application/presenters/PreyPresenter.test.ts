@@ -56,6 +56,7 @@ describe('the insect card', () => {
       slot,
       preyId,
       members: Array.from({ length: ants }, (_, k) => k),
+      soldiers: 0,
     });
     const answers: { Prey: PreyInfo; Squads: unknown } = {
       Prey: prey(),

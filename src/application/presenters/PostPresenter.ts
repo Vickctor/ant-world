@@ -2,6 +2,7 @@ import type { Unsubscribe } from '@domain/core/EventBus';
 import type { HuntOutcome } from '@domain/hunt/HuntBalance';
 import type { RejectionCode } from '@domain/sim/Command';
 import type { GuardController } from '../controllers/GuardController';
+import { fightStrength } from '../huntInfo';
 import type { SimulationPort } from '../SimulationPort';
 import type { PostInfo, SquadRest } from '../squadsInfo';
 import { Presenter } from './Presenter';
@@ -18,6 +19,8 @@ export interface PostCard {
   readonly target: PostTarget;
   readonly state: PostState;
   readonly guards: number;
+  /** How many of them are soldiers, each worth two (M8-01b). */
+  readonly soldiers: number;
   readonly arrived: number;
   /** Its guards the player called into a squad. */
   readonly called: number;
@@ -123,23 +126,25 @@ export class PostPresenter extends Presenter<PostsViewModel> {
   }
 
   #card(post: PostInfo, strongAt: number): PostCard {
-    const { slot, guards, arrived, called } = post;
+    const { slot, guards, soldiers, arrived, called } = post;
     return {
       slot,
       target: this.#targetOf(post),
       state: this.#stateOf(post, strongAt),
       guards,
+      soldiers,
       arrived,
       called,
     };
   }
 
-  #stateOf({ guards, called, arrived, rest, fighting }: PostInfo, strongAt: number): PostState {
+  #stateOf(post: PostInfo, strongAt: number): PostState {
+    const { guards, soldiers, called, arrived, rest, fighting } = post;
     if (guards === 0) return called > 0 ? 'away' : 'empty';
     if (fighting) return 'fighting';
     if (rest) return rest;
     if (arrived < guards) return 'going';
-    return guards >= strongAt ? 'strong' : 'weak';
+    return fightStrength(guards, soldiers) >= strongAt ? 'strong' : 'weak';
   }
 
   #targetOf({ slot, x, z }: PostInfo): PostTarget {

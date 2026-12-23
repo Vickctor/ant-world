@@ -30,7 +30,7 @@ describe('the pace of laying', () => {
     game.journal.queen.refresh();
     expect(game.journal.queen.getSnapshot().page?.pace).toBe('plentiful');
     const save = (game.port as LocalSimulationPort).save();
-    expect(save.world.colony?.rearing).toEqual({ pace: 'plentiful' });
+    expect(save.world.colony?.rearing).toMatchObject({ pace: 'plentiful' });
     game.dispose();
   });
 

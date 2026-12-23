@@ -22,6 +22,8 @@ export interface BroodCohortData {
   readonly laidAt: number;
   /** The chamber it lies in (Zone.id, M2-02). */
   readonly zone: number;
+  /** Its larvae and pupae grow into soldiers (schema 56, M8-01b). */
+  readonly soldier: boolean;
 }
 
 /** The chamber each stage belongs in (Zone.id), or −1 while the colony has not chosen. */

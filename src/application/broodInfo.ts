@@ -1,5 +1,5 @@
 import type { BroodStage } from '@domain/colony/Brood';
-import type { LayingPace } from '@domain/colony/Rearing';
+import type { LayingPace, RearingDirection } from '@domain/colony/Rearing';
 import type { LayingFactors } from '@domain/rules/QueenLaying';
 
 /** One cohort of the young, as plain data (M2-01). */
@@ -10,6 +10,23 @@ export interface BroodCohortInfo {
   readonly progress: number;
   /** The chamber it lies in (Zone.id, M2-02). */
   readonly zone: number;
+  /** It grows into soldiers (M8-01b): bigger larvae and pupae. */
+  readonly soldier: boolean;
+}
+
+/** The raising of soldiers (M8-01b, ADR-0110). */
+export interface SoldiersInfo {
+  /** What the player asked for, and the level of the upgrade it takes (0: not made). */
+  readonly direction: RearingDirection;
+  readonly level: number;
+  /** Soldiers in the colony, and young ones settled to be. */
+  readonly grown: number;
+  readonly raising: number;
+  /** When the first of those hatches (biological days); null without any. */
+  readonly firstBioDays: number | null;
+  /** How far the protein and the nurses' care reach for it, 0 … 1 each. */
+  readonly protein: number;
+  readonly care: number;
 }
 
 /** A brood chamber (M2-02): its zone, depth below the ground (mm) and soil moisture now. */
@@ -33,6 +50,7 @@ export interface BroodInfo {
   readonly laying: Readonly<LayingFactors>;
   /** The pace the player asked of her (M8-01a). */
   readonly pace: LayingPace;
+  readonly soldiers: SoldiersInfo;
   /** The brood chamber's warmth (relative to the reference) and the larvae's share of food. */
   readonly warmth: number;
   readonly fed: number;

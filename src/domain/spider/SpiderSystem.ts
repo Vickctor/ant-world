@@ -59,7 +59,10 @@ export class SpiderSystem implements SimSystem {
     const herd = state.prey;
     if (!herd || !state.colony) return;
     const guards = state.squads?.guards;
-    if (guards) guards.strongAt = guardsToScare(state.colony.projects, guards.rules.strong);
+    if (guards) {
+      guards.strongAt = guardsToScare(state.colony.projects, guards.rules.strong);
+      guards.weigh(state.colony.population);
+    }
     this.#arrive(context, herd);
     const now = state.clock.worldMs;
     const away = dtSim > this.#parts.awayStepMs;
