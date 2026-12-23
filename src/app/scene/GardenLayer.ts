@@ -36,6 +36,7 @@ import { type TerrainMesh, TerrainView } from '@view3d/garden/TerrainView';
 import { TrailView } from '@view3d/garden/TrailView';
 import { buildTerrainMesh, buildTerrainSkirt, rewriteTerrain } from '@view3d/garden/terrainMesh';
 import { WeatherView } from '@view3d/garden/WeatherView';
+import { fromAbove } from '@view3d/gfx/fromAbove';
 import { GardenVeil } from '@view3d/gfx/GardenVeil';
 import type { GrassParting } from '@view3d/gfx/GrassParting';
 import type { RenderQuality } from '@view3d/gfx/QualityTier';
@@ -132,6 +133,8 @@ export class GardenLayer {
   readonly #picker: GroundPicker;
   readonly #horizon: ForestHorizon;
   #grass: GrassField | null;
+  /** The camera is at an ant's eye (M9-01b): the wood all round, and no veil. */
+  atEye = false;
   /** The forest round the clearing (M7-02, ADR-0088), and the 20 m one (M7-02c3). */
   readonly #forest: ForestLayer;
   readonly #ground: GardenGround;
@@ -285,6 +288,8 @@ export class GardenLayer {
 
   /** Once per frame while the garden is in sight: the rain, the wind in the grass and leaves. */
   update(dt: number, camera: PerspectiveCamera, focus: ViewFocus | null, calm = false): void {
+    this.#horizon.lookFrom(this.atEye ? camera.position : null);
+    fromAbove.value = this.atEye ? 0 : 1;
     this.#weather.update(dt);
     this.#crumbs?.update(camera.position);
     this.#forest.update(dt, camera, focus, calm);

@@ -14,6 +14,7 @@ import {
   mx_noise_float,
   normalize,
   normalWorldGeometry,
+  positionLocal,
   positionView,
   positionWorld,
   screenCoordinate,
@@ -34,6 +35,7 @@ import {
   type Node,
   type Object3D,
 } from 'three/webgpu';
+import { fromAbove } from '../fromAbove';
 import type { GroundVeil } from '../GardenVeil';
 import type { GrassParting } from '../GrassParting';
 import type { PlantLife } from '../PlantLife';
@@ -85,6 +87,8 @@ const MOSS_TOP_MM = 420;
 /** Between these heights (mm) a big trunk fades out: its crown is far above the picture. */
 const FADE_FROM_MM = 1_050;
 const FADE_TO_MM = 1_700;
+/** At an ant's eye it does not fade: above this it is drawn out, this many times, into the crowns. */
+const DRAWN_OUT = { fromMm: 1_100, times: 14 } as const;
 
 const mapsOf = new WeakMap<Material, NatureMaps>();
 
@@ -139,14 +143,21 @@ export function createNatureMaterial(
   const outline = mix(float(1), leaf.g, card) as Num;
   const there = leaves?.kept(falls) ?? undergrowth?.sprouted();
   cutOut(material, there ? (outline.mul(there) as Num) : outline, card as Num, options);
-  const moves = leaves ?? undergrowth;
-  if (moves) material.positionNode = moves.swaying();
+  material.positionNode = placed(wood, leaves ?? undergrowth);
   if (material instanceof MeshSSSNodeMaterial) {
     shineThrough(material, colour, skin.b.mul(mix(float(1), leaf.b.mul(1.6), card)) as Num);
   }
   material.name = wood ? 'nature wood' : 'nature';
   mapsOf.set(material, maps);
   return material;
+}
+
+/** Where a vertex is: what `moves` sways, and the big trunks' tops rise high over an ant's eye. */
+function placed(wood: boolean, moves: PlantLife | null): Vec3 | null {
+  if (moves) return moves.swaying();
+  if (!wood) return null;
+  const above = positionLocal.y.sub(DRAWN_OUT.fromMm).max(0).mul(DRAWN_OUT.times);
+  return positionLocal.add(vec3(0, above.mul(fromAbove.oneMinus()), 0)) as Vec3;
 }
 
 function aged(colour: Vec3, falls: Num, leaves: PlantLife | null): Vec3 {
@@ -255,7 +266,7 @@ function cutOut(
     material.opacityNode = outline;
     return;
   }
-  const high = smoothstep(FADE_FROM_MM, FADE_TO_MM, positionWorld.y);
+  const high = smoothstep(FADE_FROM_MM, FADE_TO_MM, positionWorld.y).mul(fromAbove);
   const hides = opens ? max(high, opens.inTheWay()) : high;
   const gone = parting ? max(hides, parting.bare().mul(card)) : hides;
   // Interleaved gradient noise: an even pattern of dots over the screen.

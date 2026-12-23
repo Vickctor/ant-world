@@ -63,6 +63,11 @@ export function closeUp(): Node<'float'> {
   return smoothstep(320, 110, positionView.z.negate()) as Node<'float'>;
 }
 
+/** 1 within a few steps of an ant's eye, 0 from farther. */
+export function underfoot(): Node<'float'> {
+  return smoothstep(55, 8, positionView.z.negate()) as Node<'float'>;
+}
+
 type Laid = Omit<Projected, 'tone'>;
 
 function bumpAt(scan: ScanMaps, at: Node<'vec2'>): Node<'vec3'> {

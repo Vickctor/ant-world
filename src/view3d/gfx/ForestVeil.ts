@@ -1,10 +1,12 @@
 import { mix, texture, vec2 } from 'three/tsl';
 import type { DataTexture, Node } from 'three/webgpu';
+import { fromAbove } from './fromAbove';
 import { type GroundVeil, paled } from './GardenVeil';
 import { createMoistureTexture } from './moistureTexture';
 
-/** Never walked: this much of the colours is left (ADR-0095's dark veil). */
+/** Never walked: this much of the colours is left (ADR-0095's dark veil), more at an ant's eye. */
 const DARK = 0.36;
+const DARK_AT_EYE = 0.75;
 /** How long a region takes to come clear or to go back under the veil (s). */
 const EASE_S = 1.6;
 const CHANNELS = 4;
@@ -45,7 +47,7 @@ export class ForestVeil implements GroundVeil {
       .add(this.#halfMm)
       .div(2 * this.#halfMm);
     const seen = texture(this.#texture, uv);
-    return paled(colour, seen.g).mul(mix(DARK, 1, seen.r));
+    return paled(colour, seen.g).mul(mix(mix(DARK_AT_EYE, DARK, fromAbove), 1, seen.r));
   }
 
   /** The regions as they are now; the first ones show at once. */

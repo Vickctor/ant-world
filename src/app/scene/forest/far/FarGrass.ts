@@ -1,6 +1,7 @@
 import { FOREST_DETAIL } from '@content/forestDetail';
 import { SeededRng } from '@domain/core/SeededRng';
 import { GRASS_FLOATS_PER_TUFT, GrassField } from '@view3d/garden/GrassField';
+import { type ClumpSpot, gatherTuft } from '@view3d/garden/grassClumps';
 import { GRASS_DENSITY_PER_DM2, type GrassLevel } from '@view3d/garden/grassLod';
 import { grassTufts } from '@view3d/garden/grassTuft';
 import type { GroundVeil } from '@view3d/gfx/GardenVeil';
@@ -79,15 +80,17 @@ export class FarGrass {
     const rng = new SeededRng((FOREST_DETAIL.grass.seed ^ Math.imul(region + 1, 0x9e3779b1)) >>> 0);
     const data = new Float32Array(this.#perRegion * GRASS_FLOATS_PER_TUFT);
     const rank = new Float32Array(this.#perRegion);
+    const spot: ClumpSpot = { x: 0, z: 0, height: 1 };
     let count = 0;
     for (const { x, z } of this.#plots.scatter(region, this.#perRegion - 1, rng)) {
       if (rng.float() >= grassPatch(x, z)) continue;
+      gatherTuft(x, z, spot);
       const o = count * GRASS_FLOATS_PER_TUFT;
-      data[o] = x;
-      data[o + 1] = this.#ground.heightAt(x, z);
-      data[o + 2] = z;
+      data[o] = spot.x;
+      data[o + 1] = this.#ground.heightAt(spot.x, spot.z);
+      data[o + 2] = spot.z;
       data[o + 3] = rng.float() * Math.PI * 2;
-      data[o + 4] = 0.55 + 0.5 * rng.float();
+      data[o + 4] = (0.55 + 0.5 * rng.float()) * spot.height;
       data[o + 5] = 0.85 + 0.3 * rng.float();
       data[o + 6] = rng.float();
       data[o + 7] = rng.float() * Math.PI * 2;

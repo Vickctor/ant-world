@@ -20,7 +20,9 @@ describe('buildGrassTuft', () => {
       minY = Math.min(minY, tuft.positions[i] ?? 0);
       maxY = Math.max(maxY, tuft.positions[i] ?? 0);
     }
-    expect(minY).toBeCloseTo(0, 6);
+    // Its foot is a little below the ground: no cut end shows from an ant's eye.
+    expect(minY).toBeLessThan(-1);
+    expect(minY).toBeGreaterThan(-4);
     expect(maxY).toBeLessThanOrEqual(GRASS_TUFT_HEIGHT_MM);
     expect(maxY).toBeGreaterThan(GRASS_TUFT_HEIGHT_MM * 0.5);
   });

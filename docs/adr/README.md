@@ -128,6 +128,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0122](0122-erdoreszek-es-elet.md) | Finom erdőrészek (járás, élelem, rovarok, növényzet) és dísz-állatok; mentés nélkül | Elfogadva |
 | [0123](0123-jatekosabb-kolonia.md) | Játékosabb kolónia (MJ, az M11 előtt): kimerülő területek, hanyatlás magára hagyva, növekedési szintek, döntések belépéskor | Elfogadva |
 | [0124](0124-hangya-mod-elorehozva.md) | Hangya-mód előrehozva az M5-03 elé: belső nézet, WASD, felszín és fészek, élelem, szagnyom, harc | Elfogadva |
+| [0125](0125-elethubb-palya.md) | Élethűbb pálya az M9-02 előtt: csomós fű ösvényekkel, valódi domborzat, gyökerek, kövek, kis vizek | Elfogadva |
 
 ## Sablon
 

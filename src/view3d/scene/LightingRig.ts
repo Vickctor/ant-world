@@ -1,4 +1,5 @@
 import type { SkyLight } from '../gfx/realistic/SkyLight';
+import { softShadow } from '../gfx/realistic/softShadow';
 import { Color, DirectionalLight, Group, HemisphereLight, Vector3 } from '../gfx/three';
 import type { ViewFocus } from './ViewFocus';
 
@@ -99,6 +100,7 @@ export class LightingRig {
     if (options.shadowMapSize > 0) {
       const shadow = this.#sun.shadow;
       this.#sun.castShadow = true;
+      Object.assign(shadow, { filterNode: softShadow });
       shadow.mapSize.set(options.shadowMapSize, options.shadowMapSize);
       shadow.autoUpdate = this.#everyNth === 1;
     }

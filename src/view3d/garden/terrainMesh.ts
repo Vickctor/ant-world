@@ -1,3 +1,4 @@
+import { clumpCover } from './grassClumps';
 import type { TerrainMesh } from './TerrainView';
 
 /**
@@ -31,9 +32,11 @@ export interface GroundAreas {
 
 type Rgb = readonly [number, number, number];
 
-const BARE_SOIL: Rgb = [0.4, 0.29, 0.18];
-const DARK_SOIL: Rgb = [0.3, 0.22, 0.14];
-const LAWN_GROUND: Rgb = [0.21, 0.24, 0.11];
+const BARE_SOIL: Rgb = [0.42, 0.275, 0.155];
+const DARK_SOIL: Rgb = [0.3, 0.195, 0.11];
+/** Under the grass clumps, and the lanes between them (M9-01b). */
+const LAWN_GROUND: Rgb = [0.17, 0.165, 0.07];
+const LANE: Rgb = [0.36, 0.24, 0.135];
 /** The forest's floor: brown litter, with moss in wide patches. */
 const LITTER: Rgb = [0.3, 0.215, 0.13];
 const LITTER_MOSS: Rgb = [0.215, 0.225, 0.105];
@@ -190,9 +193,11 @@ function groundColor(ground: GroundShape, x: number, z: number, out: Float32Arra
   const mound = ground.mound(x, z) * MOUND_TINT;
   const hole = ground.hole(x, z);
   const litter = litterShare(ground, x, z);
+  const clump = lawn > 0 ? clumpCover(x, z) : 0;
   for (let k = 0; k < 3; k++) {
     const soil = mix(BARE_SOIL[k] ?? 0, DARK_SOIL[k] ?? 0, variation * MOTTLE.depth);
-    const green = mix(LAWN_GROUND[k] ?? 0, litterAt(x, z, k, ground.areas), litter);
+    const meadow = mix(LANE[k] ?? 0, LAWN_GROUND[k] ?? 0, clump);
+    const green = mix(meadow, litterAt(x, z, k, ground.areas), litter);
     let value = mix(soil, green, lawn);
     value = mix(value, MOUND[k] ?? 0, mound);
     value = mix(value, HOLE[k] ?? 0, hole);
