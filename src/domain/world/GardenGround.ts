@@ -3,6 +3,7 @@ import { BigForest } from './BigForest';
 import { ForestAreas } from './ForestAreas';
 import { beyondClearing, clearingSide, type ForestLayout, layoutForest } from './ForestLayout';
 import type { GardenBlueprint, GardenPlant } from './GardenBlueprint';
+import { gullyShare, landformHeight } from './Landforms';
 import type { GroundObstacle } from './SurfaceNav';
 import type { SurfaceRaise } from './SurfaceRaise';
 import { SurfaceTerrain } from './SurfaceTerrain';
@@ -128,6 +129,7 @@ export class GardenGround {
     const hole = r / e.holeRadiusMm;
     return (
       (edge > 0 ? this.#patchHeight(x, z) * edge : 0) +
+      (b.landforms ? landformHeight(b.landforms, x, z) : 0) +
       e.moundHeightMm * Math.exp(-ring * ring) -
       e.holeDepthMm * Math.exp(-hole * hole)
     );
@@ -167,6 +169,12 @@ export class GardenGround {
       Math.sin(x * 0.011 + 1.3) * Math.sin(z * 0.009 + 0.4) + 0.5 * Math.sin((x + z) * 0.023);
     const floor = Math.min(1, Math.max(coverMin, cover + patchy * waves));
     return patch + (floor - patch) * t;
+  }
+
+  /** How deep in a gully (x, z) is, 0 … 1 (M9-01c): bare soil. */
+  gully(x: number, z: number): number {
+    const { landforms } = this.blueprint;
+    return landforms ? gullyShare(landforms, x, z) : 0;
   }
 
   /** Whether (x, z) lies in the forest, beyond the clearing (M7-02); never without one. */

@@ -61,7 +61,7 @@ import { groundWetArea } from './wetAreas';
  * Where the garden's ground lies (mm, the relief, the lawn and the entrance mound with room
  * to spare), and the step a pointer's ray is walked in over it to find the ground (M1-08).
  */
-const GROUND_BAND = { lowMm: -15, highMm: 25, stepMm: 1 } as const;
+const GROUND_BAND = { lowMm: -35, highMm: 48, stepMm: 1 } as const;
 /** The horizon's circle round the clearing, and round the 20 m forest: past its corners. */
 const HORIZON_MM = 6_000;
 const HORIZON_PAST_CORNER = 1.5;
