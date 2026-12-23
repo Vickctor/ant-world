@@ -110,8 +110,13 @@ export class GamePicture {
   focus(dt: number, sharp: boolean): void {
     const scene = this.#scene;
     if (!scene || !this.#film) return;
-    const { distance } = scene.focused;
-    this.#lens.update(dt, distance, sharp || scene.view !== 'garden' || scene.views.switching);
+    const { open, rig } = scene.eye;
+    const { distance } = open ? rig.focus : scene.focused;
+    this.#lens.update(
+      dt,
+      distance,
+      open || sharp || scene.view !== 'garden' || scene.views.switching,
+    );
     this.#film.look(distance, this.#lens.blur);
   }
 

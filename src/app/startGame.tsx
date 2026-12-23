@@ -59,6 +59,7 @@ export async function startGame(root: HTMLElement): Promise<void> {
       game={game}
       scene={scene}
       frameCost={view?.picture.cost}
+      antEye={view ? () => view.scene?.eye ?? null : undefined}
       names={nameOffers()}
       onNewGame={(choice) => void startOver(game, choice)}
       onDebugColony={(workers) => void debugColony(game, workers)}

@@ -14,6 +14,7 @@ import { expect, type Page, test } from '@playwright/test';
  *
  * Results go to the console and to perf-results/ (gitignored).
  * Run: `pnpm test:perf gameView` (needs Google Chrome installed); `-g medium` measures one tier.
+ * `HV_VIEWS=eye` measures only the views whose name starts so.
  * Never two at once: they would share the GPU. `HV_BACKEND=webgl2` measures the fallback.
  */
 const OUT_DIR = 'perf-results';
@@ -21,12 +22,14 @@ const TIERS = ['low', 'medium', 'high'] as const;
 const BACKEND = process.env.HV_BACKEND === 'webgl2' ? 'webgl2' : 'webgpu';
 const SETTLE_MS = 1_200;
 const MEASURE_MS = 1_500;
+/** The camera's way between the garden and the nest. */
+const SWITCH_MS = 1_200;
 const SATURATION_REPEAT = 12;
 /** The CPU's share of a frame from which the frame's time says little of the GPU. */
 const CPU_BOUND = 0.8;
 
 /** The wheel's way from one view to the next; the nest is behind the view switch. */
-const VIEWS = [
+const ALL_VIEWS = [
   { name: 'clearing', wheel: 0 },
   { name: 'close', wheel: -1_600 },
   { name: '2 m forest', wheel: 3_100 },
@@ -34,7 +37,13 @@ const VIEWS = [
   { name: 'nest', wheel: 0 },
   /** The hairy ants fill the picture (MR-03). */
   { name: 'nest close', wheel: -4_000 },
+  /** From an ant's eye (M9-01). */
+  { name: 'eye tunnel', wheel: 0, eye: 'tunnel' },
+  { name: 'eye clearing', wheel: 0, eye: 'clearing' },
+  { name: 'eye grass', wheel: 0, eye: 'grass' },
+  { name: 'eye stalk', wheel: 0, eye: 'stalk' },
 ] as const;
+const VIEWS = ALL_VIEWS.filter(({ name }) => name.startsWith(process.env.HV_VIEWS ?? ''));
 
 interface FrameProbe {
   cpu: number[];
@@ -177,7 +186,10 @@ for (const tier of TIERS) {
       await openGame(page, tier, `ants=300&repeat=${repeat}`);
       const views: Reading[] = [];
       for (const view of VIEWS) {
-        if (view.name === 'nest') await click(page, 'view-to-slice');
+        if ('eye' in view) {
+          await click(page, `debug-eye-${view.eye}`);
+          await page.waitForTimeout(SWITCH_MS);
+        } else if (view.name === 'nest') await click(page, 'view-to-slice');
         else await wheel(page, view.wheel);
         views.push(await measure(page));
         if (repeat === 1) {

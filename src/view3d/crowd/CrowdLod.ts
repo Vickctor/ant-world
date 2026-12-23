@@ -88,7 +88,7 @@ export class CrowdLod implements CrowdSorter {
   /** Is (x, y, z), at clip `w`, in front of the camera and within the margin of its view? */
   #inView(x: number, y: number, z: number, w: number): boolean {
     const { marginMm } = this.#options;
-    if (w <= marginMm) return false;
+    if (w <= 0) return false;
     const e = this.#m;
     const cx = (e[0] ?? 0) * x + (e[4] ?? 0) * y + (e[8] ?? 0) * z + (e[12] ?? 0);
     const cy = (e[1] ?? 0) * x + (e[5] ?? 0) * y + (e[9] ?? 0) * z + (e[13] ?? 0);
