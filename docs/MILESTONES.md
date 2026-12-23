@@ -1066,8 +1066,8 @@ Egy hangyát magad irányítasz a szeméből, az erdőben és a fészekben. Az M
 - [x] **M9-01c Valódi domborzat** · `m9-01c-relief`
   - 1–3 cm-es dombok, mélyedés és vízmosás földfallal a tisztáson; a hangyák rajta járnak. A bejárat, a kupac és a fészekszelet sávja nem mozdul. Régi mentéses teszt, `pnpm calibrate`.
   - Kipróbálás: betöltöd a mostani kolóniádat, és a hangyák átkelnek a vízmosáson.
-- [ ] **M9-01d Növények, gyökerek, kövek** · `m9-01d-ground-things`
-  - Blender-receptek: útifű, lóhere és fiatal hajtások, kiálló gyökerek, gallyak, kéregdarabok, kékesszürke kőcsoportok és kavicsmezők. A nagy kövek akadályok, az apró dolgok csak látványelemek.
+- [x] **M9-01d Növények, gyökerek, kövek** · `m9-01d-ground-things`
+  - A növényzet közös hálójába rajzolva, saját Blender-modell nélkül: útifű, lóhere és fiatal hajtások, kiálló gyökerek, gallyak, kéregdarabok, kékesszürke kőcsoportok és kavicsmezők. A nagy kövek akadályok, az apró dolgok csak látványelemek.
   - Kipróbálás: a fészektől az erdőig sétálva végig van mihez igazodni.
 - [ ] **M9-01e Kis vizek** · `m9-01e-pools`
   - Sekély állandó víz a mélyedésben, iszapos, mohás parttal; a hangyák, az élelem és a rovarok kikerülik. Régi mentéses teszt, `pnpm calibrate`, `pnpm test:perf`.
