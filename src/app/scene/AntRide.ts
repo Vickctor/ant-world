@@ -142,6 +142,7 @@ export class AntRide {
     const at = store ? ([x + origin.x, y + origin.y, z + origin.z] as const) : entrance[view];
     controller.homeBearing = rig.bearingOf(...at);
     controller.homeMm = rig.distanceTo(...at);
+    controller.mapHeading = rig.mapHeading(view === 'slice');
   }
 
   readonly #leave = (): void => this.#sources.controller.leave();

@@ -4,20 +4,23 @@ import type { ViewModelSource } from '@application/presenters/ViewModelSource';
 import type { HuntOdds } from '@domain/hunt/HuntBalance';
 import { type ReactNode, useEffect, useRef } from 'react';
 import { useViewModel } from '../hooks/useViewModel';
-import { formatInteger } from '../i18n/format';
 import { t } from '../i18n/t';
 import styles from './AntModeHud.module.css';
+import { AntGuide, GoalArrow } from './antmode/AntGuide';
+import type { AntMapProps } from './antmode/AntMap';
 
 export interface AntModeProps {
   readonly presenter: ViewModelSource<AntModeViewModel>;
   readonly controller: AntModeController;
+  /** Her small map (M9-07); without it only the keys are told. */
+  readonly map?: AntMapProps;
 }
 
 /**
  * What is over the scene while the player is in an ant (M9-02): which way the nest is, what she
- * carries, the danger, and for a moment the keys. How the ride ended is told after it.
+ * carries, the danger, her map and the keys. How the ride ended is told after it.
  */
-export function AntModeHud({ presenter, controller }: AntModeProps) {
+export function AntModeHud({ presenter, controller, map }: AntModeProps) {
   const mode = useViewModel(presenter);
   if (mode.ended) {
     return (
@@ -29,7 +32,7 @@ export function AntModeHud({ presenter, controller }: AntModeProps) {
   if (!mode.active) return null;
   return (
     <section className={styles.hud} aria-label={t('antMode.label')} data-testid="ant-mode">
-      <HomeArrow controller={controller} goal={mode.goal} />
+      <GoalArrow controller={controller} goal={mode.goal} />
       {mode.danger && (
         <p className={styles.danger} role="alert">
           {t(`antMode.danger.${mode.danger}`)}
@@ -42,41 +45,9 @@ export function AntModeHud({ presenter, controller }: AntModeProps) {
         <Deed controller={controller} mode={mode} />
         <Scent trail={mode.trail} />
         {mode.load && <p className={styles.line}>{t(`antCard.carrying.${mode.load}`)}</p>}
-        {mode.keys && <Keys />}
       </div>
+      <AntGuide controller={controller} map={map} inNest={mode.goal !== 'nest'} />
     </section>
-  );
-}
-
-/** Points to her goal from where she looks; follows her head by itself, not through React. */
-function HomeArrow(props: {
-  readonly controller: AntModeController;
-  readonly goal: AntModeViewModel['goal'];
-}) {
-  const { controller, goal } = props;
-  const arrow = useRef<HTMLSpanElement>(null);
-  const text = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    let frame = 0;
-    let shown = -1;
-    const follow = () => {
-      frame = requestAnimationFrame(follow);
-      if (arrow.current) arrow.current.style.rotate = `${controller.homeBearing.toFixed(3)}rad`;
-      const cm = Math.round(controller.homeMm / 10);
-      if (cm === shown || !text.current) return;
-      shown = cm;
-      text.current.textContent = t(`antMode.${goal}`, { cm: formatInteger(cm) });
-    };
-    follow();
-    return () => cancelAnimationFrame(frame);
-  }, [controller, goal]);
-  return (
-    <div className={styles.nest}>
-      <span ref={arrow} className={styles.arrow} aria-hidden="true">
-        ▲
-      </span>
-      <span ref={text} />
-    </div>
   );
 }
 
@@ -177,19 +148,6 @@ function Smells() {
           {t(`antMode.smells.${kind}`)}
         </span>
       ))}
-    </p>
-  );
-}
-
-function Keys() {
-  return (
-    <p className={styles.line}>
-      <Key name="WASD">{t('antMode.keys.walk')}</Key>
-      <span>{t('antMode.keys.look')}</span>
-      <Key name="Shift">{t('antMode.keys.run')}</Key>
-      <span>{t('antMode.keys.behind')}</span>
-      <Key name="Q">{t('antMode.keys.smell')}</Key>
-      <Key name="Esc">{t('antMode.keys.leave')}</Key>
     </p>
   );
 }

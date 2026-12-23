@@ -177,9 +177,10 @@ function antProps({
   antCard,
   selection,
   antMode,
+  minimap,
 }: GameContainer): Pick<AppProps, 'antCard' | 'antMode'> {
   return {
     antCard: { presenter: antCard, selection, onTake: () => antMode.controller.take() },
-    antMode,
+    antMode: { ...antMode, map: { points: minimap.presenter, places: minimap.places } },
   };
 }

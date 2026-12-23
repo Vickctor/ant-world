@@ -203,6 +203,12 @@ export class AntEyeRig implements CameraRig {
     return Math.atan2(to.dot(this.#right), to.dot(this.#ahead));
   }
 
+  /** Which way she looks on a map (radians, clockwise from its top): from above, or `upright`. */
+  mapHeading(upright: boolean): number {
+    const { x, y, z } = this.#ahead;
+    return Math.atan2(x, upright ? y : -z);
+  }
+
   distanceTo(x: number, y: number, z: number): number {
     return this.#v.set(x, y, z).distanceTo(this.#feet);
   }

@@ -26,8 +26,8 @@ export interface PlayerWalkParts {
 }
 
 /**
- * The free walk of the player's ant (M9-02): any way she likes over the ground, sliding along the
- * stones, up and down the stalks, and through the entrance into the nest (M9-03). The crowd walks from cell to
+ * The free walk of the player's ant (M9-02): any way she likes over the ground, over what
+ * lies on it (M9-07), up and down the stalks, and through the entrance into the nest (M9-03). The crowd walks from cell to
  * cell; she only tells which cell she is by, so that they and she can meet. Allocates nothing.
  */
 export class PlayerWalk {
@@ -74,9 +74,8 @@ export class PlayerWalk {
       const plant = this.#climbed(frame, dx, dz);
       if (plant >= 0) return REGION_PLANT + plant;
       if (this.#wentIn(frame, dx, dz)) return REGION_NEST;
-      this.#parts.ground.slide(frame, dx * mm, dz * mm);
     }
-    this.#parts.ground.settle(frame);
+    this.#parts.ground.walk(frame, dx * mm, dz * mm);
     return this.#parts.ground.regionAt(frame);
   }
 

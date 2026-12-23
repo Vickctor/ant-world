@@ -31,6 +31,11 @@ export class AntModeController {
   homeBearing = 0;
   /** How far it is (mm). */
   homeMm = 0;
+  /**
+   * Which way she looks on her map (radians, clockwise from its top): from above on the ground,
+   * in the nest as the slice is seen from its front.
+   */
+  mapHeading = 0;
 
   /** `playOn`: takes the game back to its normal speed, from a pause too. */
   constructor(port: SimulationPort, selection: SelectionController, playOn: () => void) {

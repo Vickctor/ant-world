@@ -61,6 +61,12 @@ A debug panel „Hangyaszem” csoportja a valódi játékba teszi a kamerát, �
 - **Szagnyom:** az R gomb kezdi, a bejárat zárja le. Legfeljebb 1,8 m hosszú, és csak a középső 2 m-en működik, ahol a feromonutak is. Foglalt helyeknél nem ír felül semmit.
 - **Harc:** az E a hangyát a rovart fogók közé teszi, onnan a `HuntSystem` ugyanúgy dönt róla, mint az osztagokról. A 10 cm-en belül várakozó osztag azonnal vele támad. Egyedül egy futóbogár ellen nagy eséllyel elpusztul: ez a tét.
 
+## Szilárd tárgyak (M9-07)
+
+- **Csak a játékos hangyájának szilárdak.** A kolónia hangyái továbbra is a navigációs rácson járnak, így a szimuláció és a mentés nem változik.
+- **A kirajzolt formára mászik:** a tárgyak háromszögeit ugyanaz a kód adja, amelyik a képet; a kert köveié és leveleié a modellekből vett magasságtábla (`src/content/solidShapes.ts`), amelyet a modell változásakor újra kell mintázni. Az első beszálláskor készül el, kb. 50 ms alatt.
+- **Csak a középső 2 m-en van így.** A távoli erdőben a nagy tárgyakat kikerüli, az aprókon átmegy.
+
 ## Következmények
 
 - A nagy események (M5-03) hat lépéssel később jönnek. Bármelyik lépés után meg lehet állni, mindegyik magában is játszható.
