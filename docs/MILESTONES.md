@@ -1069,7 +1069,7 @@ Egy hangyát magad irányítasz a szeméből, az erdőben és a fészekben. Az M
 - [x] **M9-01d Növények, gyökerek, kövek** · `m9-01d-ground-things`
   - A növényzet közös hálójába rajzolva, saját Blender-modell nélkül: útifű, lóhere és fiatal hajtások, kiálló gyökerek, gallyak, kéregdarabok, kékesszürke kőcsoportok és kavicsmezők. A nagy kövek akadályok, az apró dolgok csak látványelemek.
   - Kipróbálás: a fészektől az erdőig sétálva végig van mihez igazodni.
-- [ ] **M9-01e Kis vizek** · `m9-01e-pools`
+- [x] **M9-01e Kis vizek** · `m9-01e-pools`
   - Sekély állandó víz a mélyedésben, iszapos, mohás parttal; a hangyák, az élelem és a rovarok kikerülik. Régi mentéses teszt, `pnpm calibrate`, `pnpm test:perf`.
   - Kipróbálás: a víz túloldalára küldött osztag megkerüli a vizet.
 - [ ] **M9-02 Séta a felszínen** · `m9-02-ant-walk`

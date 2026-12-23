@@ -19,6 +19,8 @@ export const CLEARING_DETAIL = {
   clearMm: 3,
   /** Stones round a bigger one: how many for each, and how far out in its radii. */
   chips: { perStone: 16, radii: 2.4 },
+  /** Round the pool (M9-01e): on its bank, by how near the water (0 … 1). */
+  bank: { rushes: 9, moss: 20, mossShare: 0.32, pebbles: 90, from: 0.3, to: 0.95 },
   /** Gravel: a rain-washed fan of small stones. */
   gravel: [
     { x: -150, z: 84, radiusMm: 34, stones: 90 },

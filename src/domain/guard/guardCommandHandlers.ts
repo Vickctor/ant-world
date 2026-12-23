@@ -4,18 +4,26 @@ import type { SimState } from '../sim/SimState';
 
 type GuardCommands = Pick<CommandHandlers, 'PlacePost' | 'RemovePost'>;
 
+/** Where posts go (mm). */
+export interface GuardGarden {
+  readonly halfMm: number;
+  /** The place itself, or the nearest on the shore when it is in the water (M9-01e). */
+  dry?(x: number, z: number): { readonly x: number; readonly z: number };
+}
+
 /**
  * Handlers of the guard posts (MS-10, ADR-0071): marking one in the garden and taking it away.
  * How many guards there are is the split's business (`AssignWorkers`).
  */
-export function guardCommandHandlers(garden: { readonly halfMm: number }): GuardCommands {
+export function guardCommandHandlers(garden: GuardGarden): GuardCommands {
   return {
     PlacePost: {
       validate: (state, { x, z }) => badPlace(state, x, z, garden.halfMm) ?? noPost(state),
       apply(state, { x, z }) {
         const guards = state.squads?.guards;
         const slot = guards?.freeSlot() ?? null;
-        if (guards && slot !== null) guards.mark(slot, x, z);
+        const at = garden.dry?.(x, z) ?? { x, z };
+        if (guards && slot !== null) guards.mark(slot, at.x, at.z);
       },
     },
     RemovePost: {

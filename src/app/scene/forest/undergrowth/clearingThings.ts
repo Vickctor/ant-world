@@ -9,11 +9,12 @@ import {
   addPebble,
   addPlantain,
   addRoot,
+  addRush,
   addShoot,
   addTwig,
 } from './groundThings';
 import type { PlantMesh } from './PlantMesh';
-import type { Planted } from './shapes';
+import { addMoss, type Planted } from './shapes';
 
 /** Tries for a free place before a thing is left out. */
 const TRIES = 30;
@@ -62,6 +63,16 @@ export function addClearingThings(mesh: PlantMesh, props: PropGround, ground: Ga
       addPebble(planted(px, pz), pebbleMm(rng)),
     );
   }
+  const { bank } = CLEARING_DETAIL;
+  const onBank = (count: number, reachMm: number, add: (thing: Planted) => void): void => {
+    for (let k = 0; k < count; k++) {
+      const spot = bankSpot(ground, reachMm, rng);
+      if (spot) add(planted(spot[0], spot[1]));
+    }
+  };
+  onBank(bank.rushes, 3, addRush);
+  onBank(bank.moss, 5, (thing) => addMoss(thing, bank.mossShare));
+  onBank(bank.pebbles, 0, (thing) => addPebble(thing, pebbleMm(rng) * 1.2));
   const { perStone, radii } = CLEARING_DETAIL.chips;
   for (const stone of ground.blueprint.stones) {
     strew(
@@ -110,6 +121,24 @@ function freeSpot(ground: GardenGround, place: Place, rng: Rng): readonly [numbe
     if (!place.gully && ground.gully(x, z) > 0.05) continue;
     if (!place.yard && inYard(ground, x, z)) continue;
     if (isClear(ground, x, z, place.reachMm)) return [x, z];
+  }
+  return null;
+}
+
+/** A place on the pool's bank, on dry ground. */
+function bankSpot(
+  ground: GardenGround,
+  reachMm: number,
+  rng: Rng,
+): readonly [number, number] | null {
+  const { from, to } = CLEARING_DETAIL.bank;
+  for (const pool of ground.blueprint.pools ?? []) {
+    for (let k = 0; k < TRIES; k++) {
+      const x = pool.x + (rng.float() * 2 - 1) * pool.radiusMm * 1.3;
+      const z = pool.z + (rng.float() * 2 - 1) * pool.radiusMm * 1.3;
+      const near = ground.bank(x, z);
+      if (near >= from && near <= to && isClear(ground, x, z, reachMm)) return [x, z];
+    }
   }
   return null;
 }

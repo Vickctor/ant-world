@@ -4,6 +4,7 @@ import { ForestAreas } from './ForestAreas';
 import { beyondClearing, clearingSide, type ForestLayout, layoutForest } from './ForestLayout';
 import type { GardenBlueprint, GardenPlant } from './GardenBlueprint';
 import { gullyShare, landformHeight } from './Landforms';
+import { bankShare, poolCircles, waterDepth } from './Pools';
 import type { GroundObstacle } from './SurfaceNav';
 import type { SurfaceRaise } from './SurfaceRaise';
 import { SurfaceTerrain } from './SurfaceTerrain';
@@ -31,6 +32,8 @@ export class GardenGround {
   readonly terrain: SurfaceTerrain;
   /** Stones and plant rosettes, and the forest's things: the surface navigation walks around them. */
   readonly obstacles: readonly GroundObstacle[];
+  /** The standing water, as circles (M9-01e); among the obstacles too. */
+  readonly water: readonly GroundObstacle[];
   /** The forest round the old patch (M7-02); null: the patch alone. */
   readonly forest: ForestLayout | null;
 
@@ -53,6 +56,7 @@ export class GardenGround {
       this.terrain = twin.terrain.raisedWith(raise);
       this.forest = twin.forest;
       this.obstacles = twin.obstacles;
+      this.water = twin.water;
       this.outer = twin.outer;
       this.areas = twin.areas;
       return;
@@ -73,7 +77,8 @@ export class GardenGround {
       ...blueprint.plants.map((p) => ({ x: p.x, z: p.z, radius: p.radiusMm })),
     ];
     const layout = blueprint.forest ? layoutForest(blueprint.forest, half, patch) : null;
-    this.obstacles = layout ? [...patch, ...layout.obstacles] : patch;
+    this.water = poolCircles(blueprint.pools ?? [], (x, z) => this.shapeHeight(x, z));
+    this.obstacles = [...patch, ...(layout?.obstacles ?? []), ...this.water];
     this.outer = blueprint.outer ? new BigForest(blueprint.outer) : null;
     this.areas = blueprint.areas
       ? new ForestAreas(blueprint.areas, this.outer?.halfMm ?? half, (x, z) => this.inForest(x, z))
@@ -175,6 +180,16 @@ export class GardenGround {
   gully(x: number, z: number): number {
     const { landforms } = this.blueprint;
     return landforms ? gullyShare(landforms, x, z) : 0;
+  }
+
+  /** How deep the standing water is at (x, z) (mm; M9-01e); 0 on dry ground. */
+  waterDepth(x: number, z: number): number {
+    return waterDepth(this.blueprint.pools ?? [], (px, pz) => this.shapeHeight(px, pz), x, z);
+  }
+
+  /** The pool's muddy bank and bed (M9-01e), 0 … 1. */
+  bank(x: number, z: number): number {
+    return bankShare(this.blueprint.pools ?? [], (px, pz) => this.shapeHeight(px, pz), x, z);
   }
 
   /** Whether (x, z) lies in the forest, beyond the clearing (M7-02); never without one. */

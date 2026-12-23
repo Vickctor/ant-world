@@ -15,6 +15,8 @@ export interface TrailRules extends TrailShape {
 export interface TrailGarden {
   readonly halfMm: number;
   readonly entrance: { readonly x: number; readonly z: number };
+  /** The place itself, or the nearest on the shore when it is in the water (M9-01e). */
+  dry?(x: number, z: number): { readonly x: number; readonly z: number };
 }
 
 type TrailCommands = Pick<CommandHandlers, 'DrawTrail' | 'ClearTrail'>;
@@ -36,7 +38,7 @@ export function trailCommandHandlers(
         const { trails } = state;
         const slot = trails?.freeSlot(rules.most) ?? null;
         const path = trailPath(garden.entrance, points, rules);
-        if (trails && slot !== null && path) trails.draw(slot, path);
+        if (trails && slot !== null && path) trails.draw(slot, dryLine(path, garden));
       },
     },
     ClearTrail: {
@@ -49,6 +51,17 @@ export function trailCommandHandlers(
       },
     },
   };
+}
+
+/** The line with its points in the water moved to the shore. */
+function dryLine(path: readonly number[], garden: TrailGarden): readonly number[] {
+  if (!garden.dry) return path;
+  const line: number[] = [];
+  for (let k = 0; k + 1 < path.length; k += 2) {
+    const { x, z } = garden.dry(path[k] ?? 0, path[k + 1] ?? 0);
+    line.push(x, z);
+  }
+  return line;
 }
 
 function badLine(

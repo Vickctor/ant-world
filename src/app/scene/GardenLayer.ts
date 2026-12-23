@@ -29,6 +29,7 @@ import type { GrassField } from '@view3d/garden/GrassField';
 import type { GrassLevel } from '@view3d/garden/grassLod';
 import { type Circle, MarkerView, type ShownKind } from '@view3d/garden/MarkerView';
 import { MiddenView } from '@view3d/garden/MiddenView';
+import { PoolView } from '@view3d/garden/PoolView';
 import type { SoilPlug } from '@view3d/garden/SoilPlug';
 import { type FlagAt, SquadFlags, type ViewportPx } from '@view3d/garden/SquadFlags';
 import { POST_COLORS, SQUAD_COLORS } from '@view3d/garden/squadColors';
@@ -118,6 +119,7 @@ export class GardenLayer {
   /** The drawn ground's arrays: the mound's changes are written into them (M7-02). */
   readonly #groundMesh: TerrainMesh;
   readonly #weather: WeatherView;
+  readonly #pools: PoolView;
   readonly #decor: GardenDecorView;
   readonly #food: FoodView;
   readonly #aphids: AphidView;
@@ -179,6 +181,7 @@ export class GardenLayer {
     // The rain falls round the clearing, as thick as over the old patch (M7-02).
     const patchMm = blueprint.forest?.patchMm ?? blueprint.sizeMm;
     this.#weather = new WeatherView(patchMm / 2, heightAt);
+    this.#pools = new PoolView(blueprint.pools ?? [], this.#weather.water);
     this.#decor = new GardenDecorView(loader, gardenDecor(ground), this.#look, forest.parting);
     this.#food = new FoodView(loader, heightAt, this.#weather.water);
     this.#aphids = new AphidView(loader);
@@ -330,6 +333,7 @@ export class GardenLayer {
 
   dispose(): void {
     this.#terrain.dispose();
+    this.#pools.dispose();
     this.#decor.dispose();
     this.#food.dispose();
     this.#aphids.dispose();
@@ -356,6 +360,7 @@ export class GardenLayer {
     this.object.name = 'Garden';
     this.object.add(
       this.#terrain.object,
+      this.#pools.object,
       this.#decor.object,
       this.#food.object,
       this.#aphids.object,

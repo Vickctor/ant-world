@@ -41,3 +41,6 @@ export const LANDFORMS = {
     },
   ],
 } as const;
+
+/** The rain gathers in the hollow in front and never quite dries up (M9-01e). */
+export const POOLS = [{ x: -12, z: 208, radiusMm: 48, levelMm: -13 }] as const;

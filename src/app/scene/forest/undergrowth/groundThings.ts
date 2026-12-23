@@ -197,6 +197,29 @@ export function addBark({ mesh, ground, x, z, seed, rng }: Planted): void {
   mesh.surface(points, triangles, rng.float() < 0.5 ? 'wood_hollow' : 'cone');
 }
 
+/** A tuft of rushes at the water: stiff narrow blades, some with a brown flower at the side. */
+export function addRush({ mesh, ground, x, z, seed, rng }: Planted): void {
+  const base = ground.heightAt(x, z) - 1;
+  mesh.plant('always', seed, base, HERB_BEND);
+  const count = 11 + rng.int(9);
+  for (let k = 0; k < count; k++) {
+    const yaw = rng.float() * TURN;
+    const far = rng.float() * 3.5;
+    const height = 26 + rng.float() * 34;
+    const lean = 0.05 + rng.float() * 0.2;
+    const foot: Vec3 = [x + Math.cos(yaw) * far, base, z + Math.sin(yaw) * far];
+    const [dx, dz] = [Math.cos(yaw) * height * lean, Math.sin(yaw) * height * lean];
+    const top: Vec3 = [foot[0] + dx, base + height, foot[2] + dz];
+    stalk(mesh, foot, top, 0.6, k % 4 === 0 ? 'plant_green_light' : 'stalk', [
+      -dx * 0.3,
+      -dz * 0.3,
+    ]);
+    if (k % 5 !== 2) continue;
+    const at: Vec3 = [foot[0] + dx * 0.8, base + height * 0.82, foot[2] + dz * 0.8];
+    lump(mesh, at, [1.7, 2.3, 1.7], 'cone', 1, { rough: 0.3, phase: k });
+  }
+}
+
 /** One small stone, sunk by a third. */
 export function addPebble({ mesh, ground, x, z, seed, rng }: Planted, radius: number): void {
   mesh.plant('always', seed, 0, 0);
