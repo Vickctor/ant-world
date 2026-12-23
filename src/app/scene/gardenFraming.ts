@@ -3,7 +3,8 @@ import { type GardenCameraPose, GardenCameraRig } from '@view3d/scene/GardenCame
 import type { LightingAim } from '@view3d/scene/LightingRig';
 
 const GARDEN_LIMITS = {
-  minDistanceMm: 40,
+  /** So close that an ant is a fifth of the picture wide (MR-03). */
+  minDistanceMm: 22,
   minPitch: 0.2,
   maxPitch: 1.45,
 } as const;

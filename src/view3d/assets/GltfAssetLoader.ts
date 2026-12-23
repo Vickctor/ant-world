@@ -22,7 +22,7 @@ import type {
   Unsubscribe,
 } from './AssetLoader';
 import type { AssetSource } from './AssetSource';
-import { extractCrowdLods } from './creatureGeometry';
+import { creatureLods } from './creatureLods';
 import type { PlaceholderFactory } from './PlaceholderFactory';
 import { boundsOf, UNKNOWN_PLACEHOLDER } from './PlaceholderFactory';
 import { extractPropLods } from './propGeometry';
@@ -191,7 +191,7 @@ export class GltfAssetLoader implements AssetLoader {
             : [...entry.placeholder.size];
           this.#finish(record, lods, { lods, material, size });
         } else if (entry.kind === 'creature') {
-          const data = await this.#creature(entry, url);
+          const data = await this.#creature(record.id, entry, url);
           this.#finish(record, data.boneTable, data);
         } else {
           const texture = await this.#source.texture(url);
@@ -209,7 +209,7 @@ export class GltfAssetLoader implements AssetLoader {
     return task;
   }
 
-  async #creature(entry: CreatureEntry, url: string): Promise<CreatureData> {
+  async #creature(id: string, entry: CreatureEntry, url: string): Promise<CreatureData> {
     if (!entry.animation) {
       throw new Error('the bone table is missing');
     }
@@ -217,7 +217,7 @@ export class GltfAssetLoader implements AssetLoader {
       this.#file(url),
       this.#source.binary(entry.animation),
     ]);
-    const lods = extractCrowdLods(scene, entry.lods, entry.bones);
+    const lods = creatureLods(id, scene, entry);
     const { width, height, fps } = entry.table;
     const boneTable = createBoneTableTexture(new Uint16Array(bytes), width, height);
     let clips: ClipRange[];

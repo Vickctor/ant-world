@@ -7,7 +7,7 @@ import type { GardenGround } from '@domain/world/GardenGround';
 import { REGION_NEST, REGION_SURFACE } from '@domain/world/Region';
 import { AntCrowdView } from '@view3d/crowd/AntCrowdView';
 import { createAntColorTable } from '@view3d/crowd/antColors';
-import type { CrowdMeshData } from '@view3d/crowd/placeholderAnt';
+import type { CrowdMeshData } from '@view3d/crowd/crowdMesh';
 import { SnapshotCrowdWriter } from '@view3d/crowd/SnapshotCrowdWriter';
 import { GardenPropsView } from '@view3d/garden/GardenPropsView';
 import { GrassField } from '@view3d/garden/GrassField';

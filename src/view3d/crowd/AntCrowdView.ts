@@ -4,17 +4,17 @@ import {
   BufferAttribute,
   type DataTexture,
   DynamicDrawUsage,
-  IcosahedronGeometry,
   InstancedBufferAttribute,
   InstancedBufferGeometry,
   InstancedInterleavedBuffer,
   InterleavedBufferAttribute,
   Mesh,
 } from '../gfx/three';
+import { buildGrain } from '../shapes/grain';
 import { boneIndex } from './antRig';
 import { CARRIED_BITE, CROP_SWELL, carriedColors } from './carriedFood';
 import { gasterPivot, mouthPoint } from './crowdAnchors';
-import type { CrowdMeshData } from './placeholderAnt';
+import type { CrowdMeshData } from './crowdMesh';
 
 /** Floats per ant in the dynamic instance buffer: iPosScale, iQuat, iAnim. */
 export const CROWD_FLOATS_PER_ANT = 12;
@@ -38,6 +38,7 @@ export class AntCrowdView {
   /** 4 bytes per ant: look row (antColors.ts), brightness variation, carried bite, spare. */
   readonly looks: Uint8Array;
 
+  readonly #triangles: number;
   readonly #geometry: InstancedBufferGeometry;
   readonly #material: CrowdMaterial;
   readonly #carriedGeometry: InstancedBufferGeometry;
@@ -45,11 +46,13 @@ export class AntCrowdView {
   readonly #instanceBuffer: InstancedInterleavedBuffer;
   readonly #lookAttribute: InstancedBufferAttribute;
 
+  /** `near`: the ants are seen close enough for their shell's pits and down. */
   constructor(
     mesh: CrowdMeshData,
     boneTable: DataTexture,
     colorTable: DataTexture,
     capacity: number,
+    near = false,
   ) {
     this.capacity = capacity;
     this.instances = new Float32Array(capacity * CROWD_FLOATS_PER_ANT);
@@ -59,6 +62,12 @@ export class AntCrowdView {
     geometry.setAttribute('position', new BufferAttribute(mesh.positions, 3));
     geometry.setAttribute('normal', new BufferAttribute(mesh.normals, 3));
     geometry.setAttribute('bonePart', new BufferAttribute(mesh.bonePart, 2));
+    if (mesh.index) geometry.setIndex(new BufferAttribute(mesh.index, 1));
+    if (mesh.shell) {
+      geometry.setAttribute('tint', new BufferAttribute(mesh.shell.tint, 3));
+      geometry.setAttribute('surface', new BufferAttribute(mesh.shell.surface, 2));
+    }
+    this.#triangles = mesh.triangleCount;
 
     this.#instanceBuffer = new InstancedInterleavedBuffer(this.instances, CROWD_FLOATS_PER_ANT, 1);
     this.#instanceBuffer.setUsage(DynamicDrawUsage);
@@ -70,11 +79,9 @@ export class AntCrowdView {
     geometry.instanceCount = 0;
     this.#geometry = geometry;
 
-    this.#material = new CrowdMaterial(boneTable, colorTable, {
-      bone: boneIndex('gaster'),
-      pivot: gasterPivot(mesh),
-      ...CROP_SWELL,
-    });
+    const gaster = { bone: boneIndex('gaster'), pivot: gasterPivot(mesh), ...CROP_SWELL };
+    const finish = mesh.shell ? (near ? 'near' : 'far') : 'flat';
+    this.#material = new CrowdMaterial(boneTable, colorTable, gaster, finish);
     this.object = new Mesh(geometry, this.#material);
     this.object.frustumCulled = false;
     this.object.castShadow = true;
@@ -98,7 +105,7 @@ export class AntCrowdView {
   }
 
   get triangleCount(): number {
-    return (this.#geometry.getAttribute('position').count / 3) * this.#geometry.instanceCount;
+    return this.#triangles * this.#geometry.instanceCount;
   }
 
   /**
@@ -124,12 +131,17 @@ export class AntCrowdView {
   }
 }
 
-/** A small flattened ball held in front of the mandibles, in the ant's rest pose. */
+/** The bite's lump (shapes/grain.ts): a little uneven. */
+const BITE_SEED = 8;
+const BITE_ROUGH = 0.25;
+
+/** A small flattened lump held in front of the mandibles, in the ant's rest pose. */
 function biteGeometry(mesh: CrowdMeshData): InstancedBufferGeometry {
   const { radiusMm, squash } = CARRIED_BITE;
-  const ball = new IcosahedronGeometry(radiusMm, 0);
+  const ball = buildGrain(BITE_SEED, 2, BITE_ROUGH);
   const [cx, cy, cz] = mouthPoint(mesh, radiusMm);
-  ball.scale(squash[0], squash[1], squash[2]);
+  const size = 2 * radiusMm;
+  ball.scale(size * squash[0], size * squash[1], size * squash[2]);
   ball.translate(cx, cy, cz);
   const geometry = new InstancedBufferGeometry();
   geometry.setAttribute('position', ball.getAttribute('position'));

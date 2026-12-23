@@ -1,5 +1,5 @@
+import { type AntPart, buildAntParts } from '../crowd/antParts';
 import { Group, InstancedMesh, type Material, type Matrix4 } from '../gfx/three';
-import { type AntPart, buildAntParts } from './antParts';
 
 /** Limb parts come in pairs, the trunk's once per ant. */
 const SINGLE: readonly AntPart[] = ['mesosoma', 'head', 'gaster'];

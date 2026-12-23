@@ -1,0 +1,57 @@
+import type { ChamberInfo, ChambersInfo } from '@application/chamberInfo';
+import { StoresView } from '@view3d/nest/StoresView';
+import { describe, expect, it } from 'vitest';
+
+const pile = { x: 10, z: 5, spreadX: 3, spreadZ: 1.8, spacing: 0.85, layer: 0.5 };
+const floorAt = () => 20;
+const LAYOUT = [
+  { zone: 0, treasury: false, piles: { sugar: pile, protein: pile, waste: pile }, floorAt },
+  { zone: 3, treasury: true, piles: { resinMg: pile, chitinMg: pile }, floorAt },
+];
+
+function stores(sugar: number, protein: number, resinMg = 0): ChambersInfo {
+  const food = { sugar: { mg: sugar, roomMg: 100 }, protein: { mg: protein, roomMg: 100 } };
+  return {
+    chambers: [{ id: 0, food } as ChamberInfo],
+    young: 0,
+    youngRoom: 0,
+    crowded: false,
+    full: { sugar: false, protein: false },
+    treasury: { resinMg, needlesMg: 0, violetSeedMg: 0, chitinMg: 0, roomMg: 50 },
+  };
+}
+
+describe('StoresView (MR-03)', () => {
+  it('heaps up food as full as its chamber is, and a little is still something', () => {
+    const view = new StoresView(LAYOUT);
+    view.sync(stores(100, 50));
+    expect(view.count('sugar', 0)).toBeGreaterThan(view.count('protein', 0));
+    view.sync(stores(0.01, 0));
+    expect([view.count('sugar', 0), view.count('protein', 0)]).toEqual([1, 0]);
+    // More than fits does not overflow the heap.
+    view.sync(stores(100, 0));
+    const full = view.count('sugar', 0);
+    view.sync(stores(900, 0));
+    expect(view.count('sugar', 0)).toBe(full);
+    view.dispose();
+  });
+
+  it('shows the waste left in the nest until the cleaners carry it out', () => {
+    const view = new StoresView(LAYOUT);
+    view.sync(stores(10, 10), { version: 1, nestMg: 5, middenMg: 0 });
+    expect(view.count('waste', 0)).toBe(10);
+    view.sync(stores(10, 10), { version: 2, nestMg: 0, middenMg: 5 });
+    expect(view.count('waste', 0)).toBe(0);
+    view.dispose();
+  });
+
+  it('shows the rare materials in the treasury only, and nothing without a colony', () => {
+    const view = new StoresView(LAYOUT);
+    view.sync(stores(10, 10, 25));
+    expect(view.count('resinMg', 3)).toBeGreaterThan(0);
+    expect([view.count('chitinMg', 3), view.count('resinMg', 0)]).toEqual([0, 0]);
+    view.sync(null);
+    expect(view.object.children.every((child) => !child.visible)).toBe(true);
+    view.dispose();
+  });
+});

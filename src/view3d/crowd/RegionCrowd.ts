@@ -9,6 +9,9 @@ import { type CrowdTarget, MAX_CROWD_LEVELS, SnapshotCrowdWriter } from './Snaps
 /** Position first, then the scale (AntCrowdView's instance layout). */
 const INSTANCE_LAYOUT: InstanceLayout = { stride: CROWD_FLOATS_PER_ANT, scaleAt: 3 };
 
+/** The levels near enough for the shell's finest detail. */
+const NEAR_LEVELS = 2;
+
 /** Takes the drawn ants a caller asked for (`posesOf`); what it is given is reused. */
 export interface CrowdPoseSink {
   pose(tag: number, position: Vector3, quaternion: Quaternion, scale: number): void;
@@ -225,7 +228,13 @@ export class RegionCrowd {
     for (let level = 0; level < levels; level++) {
       const mesh = lods[level];
       if (!mesh) continue;
-      const view = new AntCrowdView(mesh, boneTable, this.#colorTable, capacity);
+      const view = new AntCrowdView(
+        mesh,
+        boneTable,
+        this.#colorTable,
+        capacity,
+        level < NEAR_LEVELS,
+      );
       view.object.name = `AntCrowd${level}`;
       // The simplest level is a few pixels long: its shadow would be less.
       if (level > 0 && level === levels - 1) {

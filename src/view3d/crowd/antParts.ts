@@ -1,12 +1,14 @@
 import { type BufferGeometry, Vector3 } from '../gfx/three';
 import { addLoft, type LoftOptions, loftPoint, type Station } from '../shapes/loft';
 import { randomStream, smoothstep } from '../shapes/noise';
-import { type SurfaceLook, SurfaceMesh } from '../shapes/SurfaceMesh';
+import { type MeshDetail, type SurfaceLook, SurfaceMesh } from '../shapes/SurfaceMesh';
+import { ANT_PARTS } from './antColors';
 
 /**
  * The realistic black garden ant (Lasius niger), in mm, looking along +z, up +y. An ant's
  * shell is a set of stiff plates on joints, so every part is a rigid mesh of its own and the
- * crowd draws each part instanced: no skinning. The origin of a part is its joint.
+ * crowd needs no soft skinning. The origin of a part is its joint; `antMesh.ts` puts them on the
+ * game's skeleton.
  */
 export const LEG_PAIRS = ['front', 'mid', 'hind'] as const;
 export type LegPair = (typeof LEG_PAIRS)[number];
@@ -21,12 +23,45 @@ export const LEG_LENGTHS: Readonly<Record<LegPair, Readonly<Record<LegSegment, n
   hind: { coxa: 0.28, femur: 1.26, tibia: 1.16, tarsus: 1.16 },
 };
 
-const SHELL: SurfaceLook = { color: [0.02, 0.0125, 0.009], roughness: 0.36, soft: 0.05 };
-const LIMB: SurfaceLook = { color: [0.05, 0.024, 0.012], roughness: 0.38, soft: 0.35 };
-const FOOT: SurfaceLook = { color: [0.12, 0.058, 0.026], roughness: 0.45, soft: 0.5 };
-const JAW: SurfaceLook = { color: [0.085, 0.033, 0.014], roughness: 0.3, soft: 0.3 };
-const EYE: SurfaceLook = { color: [0.006, 0.006, 0.007], roughness: 0.16, soft: 0 };
-const HAIR: SurfaceLook = { color: [0.27, 0.2, 0.12], roughness: 0.5, soft: 0.8 };
+const PART = {
+  body: ANT_PARTS.indexOf('body'),
+  bodyLight: ANT_PARTS.indexOf('bodyLight'),
+  limb: ANT_PARTS.indexOf('limb'),
+  eye: ANT_PARTS.indexOf('eye'),
+  mandible: ANT_PARTS.indexOf('mandible'),
+} as const;
+
+const SHELL: SurfaceLook = {
+  color: [0.02, 0.0125, 0.009],
+  roughness: 0.36,
+  soft: 0.05,
+  part: PART.body,
+};
+const LIMB: SurfaceLook = {
+  color: [0.05, 0.024, 0.012],
+  roughness: 0.38,
+  soft: 0.35,
+  part: PART.limb,
+};
+const FOOT: SurfaceLook = {
+  color: [0.12, 0.058, 0.026],
+  roughness: 0.45,
+  soft: 0.5,
+  part: PART.limb,
+};
+const JAW: SurfaceLook = {
+  color: [0.085, 0.033, 0.014],
+  roughness: 0.3,
+  soft: 0.3,
+  part: PART.mandible,
+};
+const EYE: SurfaceLook = { color: [0.006, 0.006, 0.007], roughness: 0.16, soft: 0, part: PART.eye };
+const HAIR: SurfaceLook = {
+  color: [0.27, 0.2, 0.12],
+  roughness: 0.5,
+  soft: 0.8,
+  part: PART.bodyLight,
+};
 
 function blend(a: SurfaceLook, b: SurfaceLook, t: number): SurfaceLook {
   const mix = (x: number, y: number): number => x + (y - x) * t;
@@ -34,8 +69,13 @@ function blend(a: SurfaceLook, b: SurfaceLook, t: number): SurfaceLook {
     color: [mix(a.color[0], b.color[0]), mix(a.color[1], b.color[1]), mix(a.color[2], b.color[2])],
     roughness: mix(a.roughness, b.roughness),
     soft: mix(a.soft, b.soft),
+    // A surface is one part throughout, the first look's.
+    part: a.part ?? 0,
   };
 }
+
+/** A share of the full detail, or exactly how fine. */
+type AntDetail = number | MeshDetail;
 
 interface HairCoat {
   readonly count: number;
@@ -91,7 +131,7 @@ function plates(u: number): number {
   return scale;
 }
 
-function gaster(detail: number): BufferGeometry {
+function gaster(detail: AntDetail): BufferGeometry {
   const mesh = new SurfaceMesh(detail);
   const rim = (u: number): number =>
     Math.max(...PLATE_EDGES.map((edge) => 1 - smoothstep(0, 0.018, Math.abs(u - edge + 0.008))));
@@ -127,7 +167,7 @@ const MESOSOMA: readonly Station[] = [
   { z: -0.74, y: -0.09, rx: 0.09, ry: 0.09 },
 ];
 
-function mesosoma(detail: number): BufferGeometry {
+function mesosoma(detail: AntDetail): BufferGeometry {
   const mesh = new SurfaceMesh(detail);
   const seam = (u: number): number =>
     1 - 0.05 * Math.max(1 - Math.abs(u - 0.4) / 0.012, 1 - Math.abs(u - 0.6) / 0.014, 0);
@@ -152,7 +192,7 @@ const HEAD: readonly Station[] = [
   { z: 0.88, y: -0.17, rx: 0.2, ry: 0.1 },
 ];
 
-function head(detail: number): BufferGeometry {
+function head(detail: AntDetail): BufferGeometry {
   const mesh = new SurfaceMesh(detail);
   const options: LoftOptions = {
     rings: 56,
@@ -196,20 +236,22 @@ interface LimbShape {
 }
 
 /** A limb segment from the origin along +z. */
-function limb(shape: LimbShape, seed: number, detail: number): BufferGeometry {
+function limb(shape: LimbShape, seed: number, detail: AntDetail): BufferGeometry {
   const { length, radii, bow = 0 } = shape;
   const last = radii.length - 1;
   const stations = radii.map((r, i): Station => {
     const t = i / last;
     return { z: t * length, y: Math.sin(t * Math.PI) * bow, rx: r, ry: r };
   });
+  const mesh = new SurfaceMesh(detail);
+  // Cut into very few rings, rounded ends would leave a spindle: a plain tube then.
+  const round = mesh.detail.minRows < 3 ? 0 : 0.5 / last;
   const options: LoftOptions = {
     rings: 8 + last * 4,
     sides: shape.sides ?? 12,
-    round: [0.5 / last, 0.5 / last],
+    round: [round, round],
     look: (u) => blend(shape.look, shape.tip ?? shape.look, smoothstep(0.4, 1, u)),
   };
-  const mesh = new SurfaceMesh(detail);
   addLoft(mesh, stations, options);
   addHairs(mesh, stations, options, { count: shape.hairs, length: 0.06, seed, top: 0 });
   return mesh.build();
@@ -227,7 +269,7 @@ function beads(count: number, from: number, to: number, waist: number): number[]
 }
 
 /** The jaw: a flat, inward curved blade with teeth, for the left side (+x). */
-function mandible(detail: number): BufferGeometry {
+function mandible(detail: AntDetail): BufferGeometry {
   const mesh = new SurfaceMesh(detail);
   mesh.grid(
     26,
@@ -249,7 +291,7 @@ function addLeg(
   parts: Map<AntPart, BufferGeometry>,
   pair: LegPair,
   seed: number,
-  detail: number,
+  detail: AntDetail,
 ): void {
   const size = LEG_LENGTHS[pair];
   const coxa = pair === 'front' ? 0.125 : 0.1;
@@ -296,7 +338,8 @@ function addLeg(
         length: size.tarsus,
         radii: beads(5, 0.034, 0.024, 0.72),
         look: FOOT,
-        hairs: 22,
+        // Bare: the sole is its lowest point, and it must not slip.
+        hairs: 0,
         sides: 8,
       },
       seed + 3,
@@ -306,7 +349,7 @@ function addLeg(
 }
 
 /** Every part's mesh, ready to be instanced; `detail` below 1 is for ants far away. */
-export function buildAntParts(detail = 1): ReadonlyMap<AntPart, BufferGeometry> {
+export function buildAntParts(detail: AntDetail = 1): ReadonlyMap<AntPart, BufferGeometry> {
   const parts = new Map<AntPart, BufferGeometry>([
     ['mesosoma', mesosoma(detail)],
     ['head', head(detail)],
@@ -327,4 +370,16 @@ export function buildAntParts(detail = 1): ReadonlyMap<AntPart, BufferGeometry> 
   ]);
   for (const [i, pair] of LEG_PAIRS.entries()) addLeg(parts, pair, 31 + i * 10, detail);
   return parts;
+}
+
+/** The scale left on a queen's thorax where a wing broke off, about 0.3 mm long. */
+export function buildWingStub(detail: AntDetail = 1): BufferGeometry {
+  const mesh = new SurfaceMesh(detail);
+  const stations: readonly Station[] = [
+    { z: 0.17, y: 0, rx: 0.04, ry: 0.02 },
+    { z: 0, y: 0.01, rx: 0.07, ry: 0.03 },
+    { z: -0.17, y: 0, rx: 0.03, ry: 0.015 },
+  ];
+  addLoft(mesh, stations, { rings: 14, sides: 12, round: [0.4, 0.4], look: () => JAW });
+  return mesh.build();
 }

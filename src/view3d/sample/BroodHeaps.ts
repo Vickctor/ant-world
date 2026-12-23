@@ -1,7 +1,7 @@
 import { ChitinMaterial } from '../gfx/realistic/ChitinMaterial';
 import { Group, InstancedMesh, Matrix4, Quaternion, Vector3 } from '../gfx/three';
+import { buildCocoon, buildEgg, buildLarva } from '../nest/broodShapes';
 import { randomStream } from '../shapes/noise';
-import { buildCocoon, buildEgg, buildLarva } from './broodParts';
 import { type BroodHeap, HEAPS } from './colonyPlan';
 import { dropOnto, groundNormal } from './stage';
 

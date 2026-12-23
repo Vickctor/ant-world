@@ -176,11 +176,14 @@ root
 
 ### Részletességi szintek
 
+Az MR-03 óta ([ADR-0115](adr/0115-hangya-alakja-kodbol.md)) a hangya látható hálóját kód építi (`src/view3d/crowd/antMesh.ts`) a `.glb` csontvázára; a recept hálója (1436 / 380 / 120 háromszög) a pipeline szerződéséhez marad.
+
 | Szint | Háromszög | Mikor |
 | --- | --- | --- |
-| LOD0 | kb. 1400 (v1: 1436) | Közeli nagyítás, asset-nézegető, később hangya-mód |
-| LOD1 | kb. 350 (v1: 380) | Alap nézet (közepes nagyítás a felszínen, szeletnézet); a lábak háromoldalú hasábok |
-| LOD2 | kb. 100 (v1: 120) | Távoli felszíni nézet, ezres tömeg, árnyékvető helyettes; lábanként és csápként egy nyitott cső |
+| 0 | kb. 33 000, szőrrel | 150 px felett; magas szinten legfeljebb 10, közepesen 6 hangya, alacsonyon egy sem |
+| 1 | kb. 7100 | 60 px felett, és a szőrös szintből kimaradók |
+| 2 | kb. 1400 | 20 px felett: alap nézet |
+| 3 | kb. 350 | Távoli nézet; nem vet árnyékot |
 
 ### Animációk
 
@@ -209,6 +212,7 @@ root
 ### Királynő, fiókák, tárgyak
 
 - **Királynő (M2-01, `ant_queen.py`):** a dolgozó csontvázán és klipjein, plusz a `lay` klippel, saját csonttáblával. Az `AntSpec` felülírása a dolgozó léptékében: hosszabb és magasabb tor (a repülőizmok helye), két pár szárnycsonk a tor oldalán, nagy, kerek potroh; a fej és a lábak a dolgozóéi maradnak. Ezt a `scaled()` nagyítja 8,5 mm-re (Lasius niger királynő: 8–9 mm). Háromszögkeret 1800 / 450 / 140, mérve 1580 / 412 / 120; lépéshossz 5,1 mm. A szárnycsonkok csak a 0. és az 1. szinten vannak, a torhoz kötve. A szárnyas királynő és a `dealate` az M10-09-ben jön.
+- **Pete, lárva, báb az MR-03 óta:** a játék a `src/view3d/nest/broodShapes.ts` alakjait rajzolja, áteső fényű `SoftMaterial`-lal; az alábbi kellékek a nézegetőé és a rajzkészítőé.
 - **Pete, lárva, báb (M2-01, `brood.py`):** csontváz nélküli kellékek a saját `brood.glb` fájljukban, valós méretben egy 4 mm-es dolgozó mellett: a pete kb. 0,5 mm, a kifejlett lárva C alakba görbülve kb. 1,8 mm, a gubó kb. 4 mm, a hátsó végén a lárvakori bél sötét foltjával. A játék szakaszonként egy kupacba sütve rajzolja őket a fiókakamra aljára (`BroodView`), a lárvát a fejlődésével nagyítva ([ADR-0031](adr/0031-fiokak-es-petezes.md)). A lárva enyhe mozgását később a csúcsárnyaló adja.
 - **Élő zsákmány (MS-08, `prey_beetle.py`, `prey_nymph.py`, `prey_larva.py`, `prey_caterpillar.py`):** az első három a hangya csontvázán áll, más arányokkal és testtel (`meshgen/insects.py`); a hernyónak saját csontváza, hullámzó járása (`anim/crawl.py`) és `curl` klipje van. Színeik a közös színtábla `prey_*` sorai ([ADR-0065](adr/0065-elo-zsakmany-a-kertben.md)).
 - **Farkaspók (MS-11, `prey_spider.py`):** kb. 5,5 mm-es test két résszel, nyolc láb és saját, 29 csontos csontváz (`creature/spider.py`); a járása négylábú csoportokban lép (`anim/scuttle.py`), legalább 4 láb mindig a földön van, csúszás nélkül. A `tend` klipben eszik ([ADR-0067](adr/0067-portyazo-pok-es-riado.md)).
@@ -278,7 +282,7 @@ A Three.js-ben nincs példányosított, csontozott háló, és 300 külön `Skin
 
 - **Klipváltás:** 0,15 másodperces áttűnés, CPU-ról vezérelve.
 - **Egyediség:** ±7% méret, ±6% világosság, fázis- és sebességeltolás, potrohteltség; így 300 hangya sem tűnik klónnak.
-- **Részletességi szint** (M1-11, [ADR-0029](adr/0029-tomeg-es-reszletesseg.md)): a hangya rajzolt hossza szerint három sáv (60 px felett a LOD0, 18 px felett a LOD1, alatta a LOD2), 15% hiszterézissel; a szeletnézetben ez a nagyítást, a felszínen a távolságot is követi. Szintenként egy rajzolási hívás; a LOD2 nem vet árnyékot.
+- **Részletességi szint** (M1-11, [ADR-0029](adr/0029-tomeg-es-reszletesseg.md)): a hangya rajzolt hossza szerint négy sáv (150, 60 és 20 px-nél, MR-03; a zsákmányrovaroknál három: 60 és 18 px), 15% hiszterézissel; a szeletnézetben ez a nagyítást, a felszínen a távolságot is követi. Szintenként egy rajzolási hívás; a legtávolabbi szint nem vet árnyékot.
 - **Szűrés:** a CPU képkockánként tömöríti a látható példányokat a látógúla alapján, 4 mm ráhagyással, mindkét nézetben; gyorsítófa nem kell.
 - **Cipelt tárgy (M1-06, [ADR-0024](adr/0024-gyujtes-es-behordas.md)):**
   - Egy második rajzolási hívás a tömeg saját példánypufferén. Egy 0,6 mm-es, lapított, 20 háromszöges golyó ül a rágók előtt, és a `socket_mouth` csonttal mozog ugyanabból a csonttáblából, CPU-munka nélkül.
@@ -358,7 +362,7 @@ A fájlokat egy `AssetSource` adja: a játékban a `HttpAssetSource` (`fetch`, `
   - `/?viewer=pebble`: egy kellék mindhárom részletességi szinten;
   - `&cam=game`: a kert közeli kamerájának távolsága, vagyis valós méret; `&backend=webgl2`: a tartalék backend;
   - kapcsoló a helyettesítőkre, hogy a méretük összevethető legyen a modellel; tételenként az állapot (kész, helyettesítő, hiba), a méret és a háromszögszám.
-- `/?viewer=ant_worker`: egy csontozott modell három szintje egymás mellett, a játék tömegrajzolójával és a sütött csonttáblával. „Áll”: `idle`; „sétál”: körben járnak, és a járásfázis a megtett úttal halad, mint a játékban, így látszik, ha a talp csúszik. Tételenként „közelről” gomb.
+- `/?viewer=ant_worker`: egy csontozott modell szintjei (hangyánál négy, más állatnál három) egymás mellett, a játék tömegrajzolójával és a sütött csonttáblával. „Áll”: `idle`; „sétál”: körben járnak, és a járásfázis a megtett úttal halad, mint a játékban, így látszik, ha a talp csúszik. Tételenként „közelről” gomb.
 - A hangya stílusát ugyanitt hagyod jóvá (`/?viewer=ant_worker`), valós képernyőméretben is (`&cam=game`). Ez az M0-10 lépés kapuja.
 
 ## Ha kézzel szeretnél finomítani
