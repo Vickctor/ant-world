@@ -26,7 +26,7 @@ function setup() {
   const dealer = new ObservationDealer(BOOK, new FixedOffsetCalendar());
   const handlers = observationCommandHandlers(dealer, activities);
   const does = (id: number, kind: AntActivity['kind']) =>
-    doing.set(id, { kind, region: 0, chamber: null, food: null, young: null });
+    doing.set(id, { kind, region: 0, chamber: null, food: null, young: null, work: null });
   return { state, log, handlers, does, sink: new RecordingSink() };
 }
 

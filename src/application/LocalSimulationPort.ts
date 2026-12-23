@@ -37,6 +37,7 @@ import type { MoundAnswers } from './queries/MoundAnswers';
 import { MoistureAnswers, type MoistureParts } from './queries/moistureAnswers';
 import type { ObservationDay } from './queries/observationAnswers';
 import { FavouriteAnswers, queenInfo } from './queries/queenAnswers';
+import type { ReasonAnswers } from './queries/reasonAnswers';
 import { SightAnswers } from './queries/sightAnswers';
 import { trailsInfo } from './queries/trailAnswers';
 import type { UpgradeAnswers } from './queries/upgradeAnswers';
@@ -51,13 +52,16 @@ import { webInfo } from './webInfo';
 import { wildsInfo } from './wildsInfo';
 
 /** What the player told the ants, and what comes of it. */
-type Order = 'Directives' | 'Marks' | 'Squads' | 'Trails' | 'Player' | 'Smells';
+type Order =
+  'Labor' | 'Reasons' | 'Directives' | 'Marks' | 'Squads' | 'Trails' | 'Player' | 'Smells';
 
 /** What the port answers from besides the simulation; the measurement scene has fewer. */
 export interface LocalPortParts {
   readonly snapshots?: SnapshotBuffer | null;
   /** What moves the ants, to say what each one is doing. */
   readonly activities?: AntActivities | null;
+  /** Why the ants do what they do (M10-12). */
+  readonly reasons?: ReasonAnswers;
   /** Works out the colony's meters. */
   readonly needs?: NeedsEvaluator | null;
   /** The colony's work (M1-06). */
@@ -94,6 +98,7 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
   readonly #simulation: Simulation;
   readonly #events: EventBus;
   readonly #activities: AntActivities | null;
+  readonly #reasons: ReasonAnswers | undefined;
   readonly #needs: NeedsEvaluator | null;
   readonly #labor: ColonyLabor | null;
   readonly #aphidSeats: readonly Float32Array[];
@@ -123,6 +128,7 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
     this.#events = events;
     this.snapshots = parts.snapshots ?? null;
     this.#activities = parts.activities ?? null;
+    this.#reasons = parts.reasons;
     this.#needs = parts.needs ?? null;
     this.#labor = parts.labor ?? null;
     this.#aphidSeats = parts.aphidSeats ?? [];
@@ -201,9 +207,8 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
       case 'Season':
         return clockAnswer(query.type, sim);
       case 'StateHash':
-        return sim.stateHash();
       case 'Game':
-        return { ...sim.config };
+        return query.type === 'Game' ? { ...sim.config } : sim.stateHash();
       case 'Food':
       case 'Sight':
         return this.#sight.info(query.type, sim);
@@ -212,7 +217,7 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
       case 'Aphids':
         return this.#sight.aphids(sim, this.#aphidSeats, this.#barns.info(sim.colony, sim.aphids));
       case 'Labor':
-        return this.#labor ? laborInfo(this.#labor, sim.food) : null;
+      case 'Reasons':
       case 'Directives':
       case 'Marks':
       case 'Squads':
@@ -276,6 +281,10 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
   /** The work split and the marks (M1-08), the squads (MS-05b), the trails (MS-06), the player's ant (M9-02). */
   #ordersInfo(type: Order): QueryResults[Order] {
     switch (type) {
+      case 'Labor':
+        return this.#labor ? laborInfo(this.#labor, this.#simulation.food) : null;
+      case 'Reasons':
+        return this.#reasons?.info() ?? null;
       case 'Directives':
         return this.#directives.directives();
       case 'Marks':

@@ -1,7 +1,11 @@
 import type { WeatherKind } from '../climate/Weather';
+import type { OrderCause } from '../notes/DirectiveLens';
 import type { SimState } from '../sim/SimState';
 import type { DirectiveView } from './LaborSystems';
 import type { WeatherPace } from './WeatherPace';
+
+/** What of the sky and the day keeps everyone in (M10-12). */
+export type SkyCause = 'weather' | 'midday' | 'cold';
 
 /**
  * What keeps the ants in: rain (M1-09), the midday rest in drought or heat while they follow
@@ -23,11 +27,20 @@ export class Shelter {
   }
 
   keepsIn(state: SimState): boolean {
-    return (
-      (state.weather !== null && this.#weather.includes(state.weather.kind)) ||
-      (state.day?.middayRest ?? false) ||
-      (this.#directives?.stayIn(state) ?? false) ||
-      (this.#cold?.tooColdOut(state) ?? false)
-    );
+    return this.#skyCause(state) !== null || (this.#directives?.stayIn(state) ?? false);
+  }
+
+  /** What keeps them in, the player's own orders first (M10-12); null when nothing does. */
+  cause(
+    state: SimState,
+    orders: (state: SimState) => OrderCause | null,
+  ): OrderCause | SkyCause | null {
+    return orders(state) ?? this.#skyCause(state);
+  }
+
+  #skyCause(state: SimState): SkyCause | null {
+    if (state.weather !== null && this.#weather.includes(state.weather.kind)) return 'weather';
+    if (state.day?.middayRest) return 'midday';
+    return this.#cold?.tooColdOut(state) ? 'cold' : null;
   }
 }

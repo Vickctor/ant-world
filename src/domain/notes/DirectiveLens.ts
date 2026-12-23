@@ -5,6 +5,9 @@ import type { SimState } from '../sim/SimState';
 import type { ShiftEffect, ShiftRules } from './NoteOption';
 import type { SavedShift } from './TemporaryDirectives';
 
+/** What of the player's keeps everyone in (M10-12). */
+export type OrderCause = 'alarm' | 'sealed' | 'rule' | 'note';
+
 /**
  * How the colony works now (M2-06b, ADR-0039): the player's directives, as a decision note's
  * shift moves them while it lasts. The live and the time-away labour both look through it,
@@ -69,12 +72,18 @@ export class DirectiveLens {
     return shift !== null && this.#rules.effects[shift.option].rally;
   }
 
-  /** Whether everyone stays in: the player's alarm (MS-11), the entrance sealed (MS-07), or a note's answer. */
+  /** Whether everyone stays in: the player's alarm (MS-11), the entrance sealed (MS-07), a rule or a note's answer. */
   stayIn(state: SimState): boolean {
-    if (state.clock.worldMs < (state.temporary?.alarmUntil ?? 0)) return true;
-    if (state.temporary?.seal.keepsIn || state.temporary?.rules.stayIn) return true;
+    return this.stayInCause(state) !== null;
+  }
+
+  /** Which of the player's orders keeps everyone in, if one does (M10-12). */
+  stayInCause(state: SimState): OrderCause | null {
+    if (state.clock.worldMs < (state.temporary?.alarmUntil ?? 0)) return 'alarm';
+    if (state.temporary?.seal.keepsIn) return 'sealed';
+    if (state.temporary?.rules.stayIn) return 'rule';
     const shift = this.active(state);
-    return shift !== null && this.#rules.effects[shift.option].stayIn;
+    return shift !== null && this.#rules.effects[shift.option].stayIn ? 'note' : null;
   }
 
   #move(base: WorkShares, effect: ShiftEffect): void {

@@ -7,6 +7,7 @@ import { REJECTION_SHOW_MS, useBriefly } from '../hooks/useBriefly';
 import { useViewModel } from '../hooks/useViewModel';
 import { formatInteger, formatRoughDuration } from '../i18n/format';
 import { t } from '../i18n/t';
+import { reasonSentence } from '../reasonSentence';
 import styles from './ColonyPanel.module.css';
 import { PromptCard } from './console/PromptCard';
 import type { DigSectionProps } from './DigSection';
@@ -62,6 +63,7 @@ export function ColonyDetails({
         </p>
       )}
       {model.shift && <ShiftLine shift={model.shift} />}
+      <WorkReasons model={model} />
       {model.filling && (
         <p className={styles.filling} data-testid="colony-panel-filling">
           {t(`directives.filling.${model.filling}`)}
@@ -81,6 +83,28 @@ export function ColonyDetails({
       <h2 className={styles.heading}>{t('directives.marks')}</h2>
       <MarkList model={model} controller={controller} />
     </section>
+  );
+}
+
+/** Why the works have the ants they have (M10-12); the player's own split is not repeated. */
+function WorkReasons({ model }: { readonly model: DirectivesViewModel }) {
+  return (
+    <>
+      {model.stayIn && (
+        <p className={styles.help} data-testid="colony-stay-in">
+          {t(`directives.stayIn.${model.stayIn}`)}
+        </p>
+      )}
+      {model.works.map(
+        ({ kind, reason }) =>
+          reason &&
+          reason.code !== 'split' && (
+            <p key={kind} className={styles.crew} data-testid={`work-reason-${kind}`}>
+              {t(`layout.work.${kind}`)}: {reasonSentence(reason)}
+            </p>
+          ),
+      )}
+    </>
   );
 }
 

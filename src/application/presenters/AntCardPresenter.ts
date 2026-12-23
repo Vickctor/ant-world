@@ -10,6 +10,7 @@ import { REGION_NEST, REGION_PLANT } from '@domain/world/Region';
 import type { ZonePurpose } from '@domain/world/Zone';
 import type { SelectionController } from '../controllers/SelectionController';
 import type { AntDetail, SimulationPort } from '../SimulationPort';
+import { type AntReason, antReason, sameReason } from './antReason';
 import { Presenter } from './Presenter';
 
 export { ANT_NAME_MAX_LENGTH } from '@domain/colony/Ant';
@@ -34,6 +35,8 @@ export interface AntCardModel {
   readonly food: FoodKind | null;
   /** The young one it carries (M2-02). */
   readonly young: BroodStage | null;
+  /** Why it does it (M10-12); null when there is nothing to say. */
+  readonly reason: AntReason | null;
   /** What it has done so far (M2-03). */
   readonly life: AntLifeStory;
   /** On its way out of the garden for good (where nobody dies). */
@@ -131,6 +134,7 @@ export class AntCardPresenter extends Presenter<AntCardViewModel> {
       place: placeOf(activity),
       food: activity?.food ?? null,
       young: activity?.young ?? null,
+      reason: antReason(activity, port.query({ type: 'Reasons' })),
       life: lifeStory(ant),
       leaving: ant.leaving,
       biggerPercent: ant.biggerPercent,
@@ -194,6 +198,7 @@ function sameCard(a: AntCardModel | null, b: AntCardModel): a is AntCardModel {
     a.place === b.place &&
     a.food === b.food &&
     a.young === b.young &&
+    sameReason(a.reason, b.reason) &&
     a.leaving === b.leaving &&
     a.biggerPercent === b.biggerPercent &&
     a.soldier === b.soldier &&

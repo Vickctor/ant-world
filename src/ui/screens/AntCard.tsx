@@ -12,6 +12,7 @@ import { useKey } from '../hooks/useKey';
 import { useViewModel } from '../hooks/useViewModel';
 import { formatInteger } from '../i18n/format';
 import { t } from '../i18n/t';
+import { reasonSentence } from '../reasonSentence';
 import styles from './AntCard.module.css';
 import { AntLifeStory } from './AntLifeStory';
 
@@ -70,6 +71,11 @@ export function AntCard({ card: source, selection, onTake }: AntCardProps) {
       <p className={styles.entry} data-testid="ant-card-entry">
         {card.gone ? farewell(card, card.gone) : entry(card)}
       </p>
+      {!card.gone && card.reason && (
+        <p className={styles.entry} data-testid="ant-card-reason">
+          {reasonSentence(card.reason)}
+        </p>
+      )}
       {!card.gone && card.biggerPercent > 0 && (
         <p className={styles.entry} data-testid="ant-card-bigger">
           {t(card.soldier ? 'antCard.soldier' : 'antCard.bigger', {

@@ -1,4 +1,5 @@
 import type { BroodStage } from '../colony/Brood';
+import type { ShareKind } from '../labor/WorkKind';
 import type { FoodKind } from '../world/FoodItem';
 import type { RegionId } from '../world/Region';
 import type { ZonePurpose } from '../world/Zone';
@@ -63,6 +64,9 @@ export const ACTIVITY_KINDS = [
  */
 export type ActivityKind = (typeof ACTIVITY_KINDS)[number];
 
+/** The work an ant is assigned to: one of the split's kinds, or away with a squad. */
+export type AntWork = Exclude<ShareKind, 'reserve'> | 'squad';
+
 /** What an ant does and where (the ant card's "task" line). */
 export interface AntActivity {
   readonly kind: ActivityKind;
@@ -73,6 +77,8 @@ export interface AntActivity {
   readonly food: FoodKind | null;
   /** The young one it carries (M2-02). */
   readonly young: BroodStage | null;
+  /** The work it is assigned to (M10-12); null without one. */
+  readonly work: AntWork | null;
 }
 
 /** Whatever moves the ants can say what each one is doing. */

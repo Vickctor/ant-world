@@ -10,6 +10,7 @@ import { type MouseEvent, useEffect, useState } from 'react';
 import { useViewModel } from '../../hooks/useViewModel';
 import { formatInteger } from '../../i18n/format';
 import { t } from '../../i18n/t';
+import { reasonSentence } from '../../reasonSentence';
 import { CountField } from '../CountField';
 import styles from './WorkPanel.module.css';
 
@@ -107,7 +108,8 @@ function Row(props: {
   const { row, assigned, free, write, onAssign } = props;
   const work = t(`directives.work.${row.kind}`);
   const step = (event: MouseEvent) => (event.shiftKey ? BIG_STEP : 1);
-  const hint = `${t(`directives.workHint.${row.kind}`)} ${nowText(row)}`;
+  const why = row.reason ? ` ${reasonSentence(row.reason)}` : '';
+  const hint = `${t(`directives.workHint.${row.kind}`)} ${nowText(row)}${why}`;
   if (props.percent) {
     return (
       <li className={styles.row} title={hint}>

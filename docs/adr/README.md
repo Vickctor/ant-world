@@ -145,6 +145,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0139](0139-kezdes-a-datum-szerint.md) | Kezdés a dátum szerint | Javaslat |
 | [0140](0140-a-hangyaev.md) | A hangyaév: évszakcélok, évszakzáró kártya, évkönyv | Javaslat |
 | [0141](0141-a-koloniaszabalyok.md) | A kolóniaszabályok: feltételek, tettek, sorrend, türelmi idő | Javaslat |
+| [0142](0142-lathato-okok.md) | Látható okok: egy mondat a hangyakártyán és a munkamegosztásnál | Javaslat |
 
 ## Sablon
 
