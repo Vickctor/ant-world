@@ -1068,7 +1068,7 @@ export const hu = {
       tunnel: 'Járat',
       chamber: 'Kamra',
     },
-    antEyeHeight: 'Szemmagasság (görgő)',
+    antEyeBehind: 'Kamera a hangya mögött (görgő)',
     antEyeFov: 'Látószög (Shift + görgő)',
     millimetres: '{value} mm',
     degrees: '{value}°',

@@ -6,12 +6,12 @@ const OPTIONS: CrowdLodOptions = { handoverPx: [60, 18], hysteresis: 0.15, bodyM
 const HEIGHT_PX = 800;
 
 /** A camera at the origin looking down −z, 45° tall; the crowd's space is the world's. */
-function view() {
+function view(options = OPTIONS) {
   const camera = new PerspectiveCamera(45, 1, 1, 10_000);
   camera.updateMatrixWorld();
   camera.updateProjectionMatrix();
   const toClip = camera.projectionMatrix.clone().multiply(camera.matrixWorldInverse);
-  const lod = new CrowdLod(OPTIONS, 3, 4);
+  const lod = new CrowdLod(options, 3, 4);
   lod.begin(toClip, camera, HEIGHT_PX);
   return { lod };
 }
@@ -41,6 +41,11 @@ describe('CrowdLod', () => {
     expect(lod.levelOf(0, 0, 0, -depthFor(65))).toBe(1);
     expect(lod.levelOf(0, 0, 0, -depthFor(70))).toBe(0);
     expect(lod.shownAt(0)).toBe(0);
+  });
+
+  it('always draws the ant the camera is with, in full', () => {
+    const { lod } = view({ ...OPTIONS, always: true });
+    expect(lod.levelOf(0, 0, 0, 1)).toBe(0);
   });
 
   it('leaves out the ants behind the camera or beside the view', () => {

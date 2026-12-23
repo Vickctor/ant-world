@@ -9,11 +9,11 @@ const READ_EVERY_MS = 250;
 
 /** The camera at an ant's eye (M9-01): where to put it, and what it is set to. */
 export function AntEyeGroup({ eye }: { eye: () => AntEye | null }) {
-  const [lens, setLens] = useState({ heightMm: 0, fovDeg: 0 });
+  const [lens, setLens] = useState({ behindMm: 0, fovDeg: 0 });
   useEffect(() => {
     const timer = setInterval(() => {
       const rig = eye()?.rig;
-      if (rig) setLens({ heightMm: rig.heightMm, fovDeg: rig.fovDeg });
+      if (rig) setLens({ behindMm: rig.behindMm, fovDeg: rig.fovDeg });
     }, READ_EVERY_MS);
     return () => clearInterval(timer);
   }, [eye]);
@@ -34,8 +34,8 @@ export function AntEyeGroup({ eye }: { eye: () => AntEye | null }) {
           </button>
         ))}
       </Choice>
-      <Value label={t('debug.antEyeHeight')}>
-        {t('debug.millimetres', { value: formatDecimal(lens.heightMm) })}
+      <Value label={t('debug.antEyeBehind')}>
+        {t('debug.millimetres', { value: formatDecimal(lens.behindMm) })}
       </Value>
       <Value label={t('debug.antEyeFov')}>
         {t('debug.degrees', { value: formatInteger(lens.fovDeg) })}

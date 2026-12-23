@@ -49,7 +49,7 @@ A debug panel „Hangyaszem” csoportja a valódi játékba teszi a kamerát, �
 | Fű | 1,0 / 1,1 | 2,9 / 3,2 | 6,7 / 7,1 |
 | Szár | 1,1 / 1,2 | 2,6 / 2,8 | 6,0 / 6,3 |
 
-- **Kiinduló értékek:** 1,8 mm szemmagasság, 70° látószög, 0,25 mm közeli vágósík. A tulajdonos a görgővel próbálhat mást; az M9-02 ezeket veszi át.
+- **Kiinduló értékek** (a tulajdonos kipróbálása után, 2026-12-23): a szem a hangya nyaka fölött van, 1,1 mm magasan, 70° látószöggel; alapból a saját csápja és rágója látszik. Az első görgőkattanás 6 mm-rel a hangya mögé teszi a kamerát, szűkebb látószöggel és lefelé nézve; onnan 40 mm-ig húzható. Az M9-02 ezeket veszi át.
 - **Mélységélesség nincs** belső nézetben; hangyatávolságra a mostani beállítása szinte mindent elmosna.
 - **A növények nem nyílnak szét** a kamera előtt, különben a fű kitérne a hangya elől.
 - **Jó:** a járat, a kamra, a tisztás, éjjel és esőben is.

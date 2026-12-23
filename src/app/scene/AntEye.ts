@@ -5,12 +5,14 @@ import {
   type Group,
   Mesh,
   MeshStandardNodeMaterial,
-  type PerspectiveCamera,
   PlaneGeometry,
 } from '@view3d/gfx/three';
 import { AntEyeRig } from '@view3d/scene/AntEyeRig';
+import type { SceneRoot } from '@view3d/scene/SceneRoot';
 import type { ViewSwitcher } from '@view3d/scene/ViewSwitcher';
+import { AntEyeBody } from './AntEyeBody';
 import { type AntEyeSpot, antEyePlace } from './antEyeSpots';
+import type { CrowdMaker } from './regionCrowds';
 
 const RAD_PER_PX = 0.0022;
 /** The other rigs' near plane (mm), put back when the eye closes. */
@@ -24,20 +26,25 @@ const SCENE_NEAR_MM = 5;
 export class AntEye {
   readonly rig: AntEyeRig;
   readonly #ground: GardenGround;
-  readonly #camera: PerspectiveCamera;
+  readonly #root: SceneRoot;
   readonly #switcher: ViewSwitcher;
   /** Closes the slice's open front, seen from inside only. */
   readonly #wall = frontWall();
+  readonly #crowd: CrowdMaker;
+  /** The ant one is; made when the eye first opens. */
+  #body: AntEyeBody | null = null;
   #open = false;
 
   constructor(
     ground: GardenGround,
-    camera: PerspectiveCamera,
+    root: SceneRoot,
     switcher: ViewSwitcher,
     slice: Group,
+    crowd: CrowdMaker,
   ) {
     this.#ground = ground;
-    this.#camera = camera;
+    this.#root = root;
+    this.#crowd = crowd;
     this.#switcher = switcher;
     this.rig = new AntEyeRig((x, z) => ground.heightAt(x, z));
     slice.add(this.#wall);
@@ -52,6 +59,10 @@ export class AntEye {
     this.#switcher.show(view);
     this.rig.place(pose);
     this.#wall.visible = view === 'slice';
+    if (!this.#body) {
+      this.#body = new AntEyeBody(this.#crowd);
+      this.#root.add(this.#body.object);
+    }
     if (this.#open) return;
     this.#open = true;
     window.addEventListener('mousemove', this.#onMove);
@@ -63,16 +74,28 @@ export class AntEye {
   }
 
   /** After the view's own rig placed the camera. */
-  apply(): void {
-    if (this.#open && !this.#switcher.switching) this.rig.apply(this.#camera);
+  apply(dt: number): void {
+    const shown = this.#open && !this.#switcher.switching;
+    if (this.#body) this.#body.object.visible = shown;
+    if (!shown) return;
+    const { camera, viewportHeight } = this.#root;
+    this.rig.advance(dt);
+    this.rig.apply(camera);
+    this.#body?.update(this.rig.body, dt, camera, viewportHeight);
+  }
+
+  dispose(): void {
+    this.close();
+    this.#body?.dispose();
   }
 
   readonly close = (): void => {
     if (!this.#open) return;
     this.#open = false;
     this.#wall.visible = false;
-    this.#camera.near = SCENE_NEAR_MM;
-    this.#camera.updateProjectionMatrix();
+    if (this.#body) this.#body.object.visible = false;
+    this.#root.camera.near = SCENE_NEAR_MM;
+    this.#root.camera.updateProjectionMatrix();
     window.removeEventListener('mousemove', this.#onMove);
     window.removeEventListener('keydown', this.#onKey);
     window.removeEventListener('keyup', this.#onKey);
@@ -91,7 +114,7 @@ export class AntEye {
     if (event.type === 'keydown' && event.code === 'Escape') this.close();
   };
 
-  /** Shift + wheel widens the view; the plain wheel lifts the eye (`AntEyeRig.zoom`). */
+  /** Shift + wheel widens the view; the plain wheel draws back behind the ant (`AntEyeRig.zoom`). */
   readonly #onWheel = (event: WheelEvent): void => {
     if (!event.shiftKey) return;
     event.preventDefault();

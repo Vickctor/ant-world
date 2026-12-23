@@ -162,7 +162,7 @@ export class GameScene {
       viewportHeight: () => this.root.viewportHeight,
     });
     this.focus = new CameraGlide(gardenRig, this.#switcher, selection);
-    this.eye = new AntEye(ground, this.root.camera, this.#switcher, this.#slice.object);
+    this.eye = new AntEye(ground, this.root, this.#switcher, this.#slice.object, crowd);
     this.#squadRings = new SquadRings(capacity);
     this.root.add(this.#selection.highlight.object, this.#squadRings.object);
   }
@@ -285,7 +285,7 @@ export class GameScene {
     if (garden) this.#prey?.lead(this.#gardenRig, dt);
     if (garden) this.focus.update(dt);
     this.#switcher.apply();
-    this.eye.apply();
+    this.eye.apply(dt);
     this.#prey?.placeSigns(garden ? this.root.camera : null, this.#heightPx);
     this.#foodPollS += dt;
     if (this.#foodPollS >= FOOD_POLL_S) {
@@ -320,7 +320,7 @@ export class GameScene {
   }
 
   dispose(): void {
-    this.eye.close();
+    this.eye.dispose();
     this.#light.dispose();
     this.#garden.dispose();
     this.#slice.dispose();

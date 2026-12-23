@@ -28,25 +28,28 @@ const SOLDIER_SCALE = 1.25;
 
 /**
  * Makes the colony's crowds: the ants of one region, drawn with the workers' model or the
- * queen's (M2-01); a caste sized 0 is left to the other crowd.
+ * queen's (M2-01); a caste sized 0 is left to the other crowd. `alone`: a single ant, the one
+ * whose eye the camera is at (M9-01).
  */
+export type CrowdMaker = (region: number, queen: boolean, alone?: boolean) => RegionCrowd;
+
 export function crowdMaker(
   loader: AssetLoader,
   colors: DataTexture,
   capacity: number,
   quality: Pick<RenderQuality, 'hairyAnts'>,
-): (region: number, queen: boolean) => RegionCrowd {
+): CrowdMaker {
   const lod: CrowdLodOptions = { ...ANT_LOD, mostFinest: quality.hairyAnts };
-  return (region, queen) => {
+  return (region, queen, alone = false) => {
     const casteScales = [queen ? 0 : 1];
     casteScales[ANT_CASTE_QUEEN] = queen ? 1 : 0;
     casteScales[ANT_CASTE_SOLDIER] = queen ? 0 : SOLDIER_SCALE;
     return new RegionCrowd(loader, queen ? 'ant_queen' : 'ant_worker', colors, {
       region,
-      capacity,
+      capacity: alone ? 1 : capacity,
       casteScales,
       carries: true,
-      lod,
+      lod: alone ? { ...lod, always: true } : lod,
     });
   };
 }
