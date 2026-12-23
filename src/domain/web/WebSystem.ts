@@ -156,6 +156,7 @@ export class WebSystem implements SimSystem {
   #unseen(state: SimState, web: SavedWeb): Ant | null {
     const { shelter, seed } = this.#parts;
     if (shelter.keepsIn(state) || state.day?.nightRest) return null;
+    if (state.temporary?.seal.keepsIn) return null;
     if (state.marks?.covers('avoid', web.x, web.z)) return null;
     const workers = state.colony?.population.agents.filter(({ caste }) => caste === 'worker') ?? [];
     const roll = storyRng(PREY_SALT, seed, web.id * 16 + web.caught).float();

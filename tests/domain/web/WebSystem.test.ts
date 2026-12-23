@@ -47,8 +47,9 @@ function setup(
   };
   const webs = new WebWatch();
   const marks = new MarkRegistry(null);
+  const temporary = { seal: { keepsIn: false } };
   const state = {
-    ...{ ...createState(5), webs, marks, colony, labor, squads },
+    ...{ ...createState(5), webs, marks, colony, labor, squads, temporary },
   } as unknown as SimState;
   const system = new WebSystem({
     ...{ seed: 5, days: DAYS, seasons: { seasonAt: () => season }, difficulty },
@@ -81,7 +82,7 @@ function setup(
       ...{ order: { ...web, prey: null, item: null }, slot: 1, loads: 0, size },
       ants: Array.from({ length: size }, (_, k) => 900 + k),
     });
-  return { webs, colony, marks, squads, spot, hurt, step, run, spin, told, send };
+  return { temporary, webs, colony, marks, squads, spot, hurt, step, run, spin, told, send };
 }
 
 describe('WebSystem', () => {
@@ -168,6 +169,14 @@ describe('WebSystem', () => {
     };
     expect(lost(false)).toBe(WEB_BALANCE.awayMost);
     expect(lost(true)).toBe(0);
+  });
+
+  it('takes none in an absence with the nest sealed', () => {
+    const { webs, temporary, spin, run } = setup();
+    spin();
+    temporary.seal.keepsIn = true;
+    run(60 * HOUR, AWAY_MS);
+    expect(webs.web?.caught).toBe(0);
   });
 
   it('is left after a few days, and the next comes later', () => {

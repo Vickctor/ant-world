@@ -3,7 +3,7 @@ import { simMs } from '@domain/core/units';
 import { BASE_STEP_MS } from '@domain/sim/timing';
 import { FoodSpawner } from '@domain/world/FoodSpawner';
 import { foodCommandHandlers, NO_GARDEN_FOOD_HANDLERS } from '@domain/world/foodCommandHandlers';
-import { FOOD_IDS_PER_SLOT } from '@domain/world/foodSlots';
+import { FOOD_IDS_PER_SLOT, SLOT_IDS } from '@domain/world/foodSlots';
 import { SurfaceFood } from '@domain/world/SurfaceFood';
 import { describe, expect, it } from 'vitest';
 import { GROUND } from '../../support/foodFixtures';
@@ -35,6 +35,13 @@ describe('DebugDropFood', () => {
     );
     expect(sink.events.filter((e) => e.type === 'FoodAppeared')).toHaveLength(7);
     expect(handlers.validate(state, command)).toBe('no-change');
+  });
+
+  it("leaves the ids of the slot's own pieces for the last", () => {
+    const state = started();
+    handlers.apply(state, { type: 'DebugDropFood', kind: 'seeds' }, new RecordingSink());
+    const id = state.food.items[0]?.id ?? 0;
+    expect(Object.values(SLOT_IDS)).not.toContain(id % FOOD_IDS_PER_SLOT);
   });
 
   it('refuses an unknown kind, a game without a garden, and one that has not started', () => {

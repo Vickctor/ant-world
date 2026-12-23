@@ -10,9 +10,11 @@ import { NPC_PERIOD_MS } from '../sim/timing';
 import type { GardenDays } from '../spider/SpiderSystem';
 import { AntsAt } from '../squad/AntsAt';
 import { storyRng } from '../story/storyDraws';
-import type { SeasonOf } from '../time/Season';
+import type { AirOf, SeasonOf } from '../time/Season';
+import type { FoodItem } from '../world/FoodItem';
 import type { FoodSpawner } from '../world/FoodSpawner';
 import { spareFoodId } from '../world/foodCommandHandlers';
+import { perilous } from './perils';
 import type { WildBalance } from './WildBalance';
 import { WILD_UPGRADES, type WildSite, type Wilds } from './Wilds';
 
@@ -23,7 +25,7 @@ export interface WildParts {
   readonly seed: number;
   readonly sites: readonly WildSite[];
   readonly days: GardenDays;
-  readonly seasons: SeasonOf;
+  readonly climate: SeasonOf & AirOf;
   readonly spawner: Pick<FoodSpawner, 'leave' | 'isFree'>;
   readonly planner: Pick<DemandPlanner, 'slotsFor'>;
   readonly foodSlotMs: number;
@@ -55,6 +57,7 @@ export class WildSystem implements SimSystem {
     for (const site of this.#parts.sites) {
       if (wilds.isOpen(site.id)) {
         this.#feed(context, wilds, site);
+        this.#remind(context, site);
         this.#threaten(context, wilds, site);
       } else this.#discover(context, wilds, site);
     }
@@ -82,7 +85,7 @@ export class WildSystem implements SimSystem {
 
   /** Every slot since the last step may have brought a piece, in one long step as in many. */
   #feed(context: SystemContext, wilds: Wilds, site: WildSite): void {
-    const { balance, seasons, seed } = this.#parts;
+    const { balance, climate, seed } = this.#parts;
     const { food } = balance.places[site.id];
     const slot = Math.floor(context.state.clock.worldMs / balance.slotMs);
     const last = wilds.of(site.id).foodSlot;
@@ -90,7 +93,7 @@ export class WildSystem implements SimSystem {
     wilds.change(site.id, { foodSlot: slot });
     for (let k = last + 1; k <= slot; k++) {
       const at = k * balance.slotMs;
-      const chance = food.chance * food.seasons[seasons.seasonAt(at)];
+      const chance = food.chance * food.seasons[climate.seasonAt(at)];
       if (storyRng(FOOD_SALT ^ hashString(site.id), seed, k).chance(chance)) {
         this.#grow(context, site, k, at);
       }
@@ -124,6 +127,24 @@ export class WildSystem implements SimSystem {
     }
   }
 
+  /** Food whose hauling was called off (an avoid mark, since lifted) is known again. */
+  #remind({ state, events }: SystemContext, site: WildSite): void {
+    const { food, labor } = state;
+    if (!food || !labor) return;
+    for (const item of food.items) {
+      if (this.#fetched(state, item, site)) {
+        foodNews(labor.jobs, this.#parts.planner, item, events);
+      }
+    }
+  }
+
+  /** Whether `item` is the area's own food, and the gatherers may go for it. */
+  #fetched({ marks }: SimState, item: FoodItem, site: WildSite): boolean {
+    if (item.kind !== this.#parts.balance.places[site.id].food.kind) return false;
+    if (item.spoiled || item.eaten || marks?.covers('avoid', item.x, item.z)) return false;
+    return Math.hypot(item.x - site.x, item.z - site.z) <= site.radiusMm;
+  }
+
   #threaten(context: SystemContext, wilds: Wilds, site: WildSite): void {
     const { state, dtSim } = context;
     const { balance, days, awayStepMs } = this.#parts;
@@ -135,7 +156,7 @@ export class WildSystem implements SimSystem {
     const { perilAt, lostToday, lostAway } = wilds.of(site.id);
     if (now < perilAt || lostToday >= this.#most(state, site)) return;
     if (away && lostAway >= balance.awayMost) return;
-    if (!this.perilous(state, site) || this.#guarded(state, site, away)) return;
+    if (!this.#perilous(state, site) || this.#guarded(state, site, away)) return;
     const ant = away ? this.#unseen(state, site) : this.#ants.gatherer(state, site, site.radiusMm);
     if (!ant) return;
     const { everyMs } = balance.places[site.id].peril;
@@ -145,17 +166,18 @@ export class WildSystem implements SimSystem {
   }
 
   /** Whether the area's peril is about now. */
-  perilous(state: SimState, site: WildSite): boolean {
-    const { kind } = this.#parts.balance.places[site.id].peril;
-    switch (kind) {
-      // It sleeps the winter through under the bark.
-      case 'centipede':
-        return this.#parts.seasons.seasonAt(state.clock.worldMs) !== 'winter';
-    }
+  #perilous({ clock, weather }: SimState, site: WildSite): boolean {
+    const { balance, climate, days } = this.#parts;
+    const { worldMs } = clock;
+    const at = { worldMs, minute: days.minuteOfDay(worldMs), climate, weather };
+    return perilous(balance.places[site.id].peril.kind, at, balance.perils);
   }
 
+  /** Enough ants frighten a hunter off; the sun and the water care nothing for them. */
   #guarded(state: SimState, site: WildSite, away: boolean): boolean {
-    const { strength, nearMm } = this.#parts.balance.guard;
+    const { guard, places } = this.#parts.balance;
+    if (places[site.id].peril.kind !== 'centipede') return false;
+    const { strength, nearMm } = guard;
     return this.#ants.strength(state, site, nearMm, away) >= strength;
   }
 
@@ -169,9 +191,8 @@ export class WildSystem implements SimSystem {
   #unseen(state: SimState, site: WildSite): Ant | null {
     const { shelter, seed } = this.#parts;
     if (shelter.keepsIn(state) || state.day?.nightRest) return null;
-    if (state.marks?.covers('avoid', site.x, site.z)) return null;
-    const { kind } = this.#parts.balance.places[site.id].food;
-    if (!state.food?.items.some((item) => item.kind === kind)) return null;
+    if (state.temporary?.seal.keepsIn) return null;
+    if (!state.food?.items.some((item) => this.#fetched(state, item, site))) return null;
     const workers = state.colony?.population.agents.filter(({ caste }) => caste === 'worker') ?? [];
     const hour = Math.floor(state.clock.worldMs / 3_600_000);
     const roll = storyRng(PREY_SALT ^ hashString(site.id), seed, hour).float();

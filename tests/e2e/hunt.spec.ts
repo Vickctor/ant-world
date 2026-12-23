@@ -137,8 +137,11 @@ test('sends a standing squad from the card, and follows the hunt', async ({ page
   await openEvent(page, 'squad-1');
   const stage = page.getByTestId('squad-stage-1');
   await expect(stage).toHaveAttribute('data-stage', /^(going|stalking)$/);
+  const fullSize = await drawSmall(page);
   await setSpeed(page, '5');
   await expect(stage).toHaveAttribute('data-stage', 'fighting', { timeout: 180_000 });
   if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/fight.png` });
+  await setSpeed(page, '20');
   await expect(page.getByTestId('squad-hunt')).toBeVisible({ timeout: 180_000 });
+  await fullSize();
 });

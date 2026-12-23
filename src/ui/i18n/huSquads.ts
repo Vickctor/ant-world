@@ -40,6 +40,8 @@ export const HU_SQUADS = {
     chitin: 'csillogó kitin',
     bigCaterpillar: 'hatalmas hernyó',
     woodGrubs: 'szúlárvák',
+    nectar: 'nektár',
+    earthworm: 'földigiliszta',
     beetle: 'futóbogár',
     nymph: 'poloskalárva',
     larva: 'katicalárva',

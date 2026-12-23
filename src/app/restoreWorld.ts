@@ -58,6 +58,7 @@ import { SeasonClock } from '@domain/time/SeasonClock';
 import { TimeController } from '@domain/time/TimeController';
 import { Trails } from '@domain/trail/Trails';
 import { WebWatch } from '@domain/web/WebWatch';
+import { WILD_SITES } from '@domain/wilds/passages';
 import { Wilds } from '@domain/wilds/Wilds';
 import { AphidColonies } from '@domain/world/AphidColony';
 import { GardenGround } from '@domain/world/GardenGround';
@@ -247,7 +248,7 @@ function restoreGarden(loaded: SimState) {
     observations: loaded.observations ?? new ObservationLog(null, OBSERVATION_BALANCE.places),
     // …before MS-22a no missions: the first three are dealt at the first step (ADR-0068).
     missions: loaded.missions ?? new MissionLog(NO_MISSIONS, MISSION_BALANCE.remembered),
-    marks: loaded.marks ?? new MarkRegistry(null),
+    marks: loaded.marks ?? new MarkRegistry(null, WILD_SITES),
     // …before M3-01 no digging: nothing marked, nothing begun, no mound.
     digging: loaded.digging ?? newDigging(loaded.config.nest),
   };
@@ -338,9 +339,7 @@ function newGameState(options: GameOptions, nowMs: number): SimState {
     clock: new GameClock(),
     time: new TimeController(options.phase),
     rng: new RngStreams(new SeededRng(options.seed)),
-    nest: null,
-    colony: null,
-    food: null,
+    ...{ nest: null, colony: null, food: null },
     aphids: null,
     labor: null,
     shares: null,

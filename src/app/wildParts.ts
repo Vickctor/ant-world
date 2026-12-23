@@ -22,7 +22,7 @@ export function wildSystem(
 ): WildSystem {
   return new WildSystem({
     ...{ seed: state.config.seed, sites: WILD_SITES, days, spawner, planner, difficulty },
-    seasons: state.season ?? ALWAYS_SUMMER,
+    climate: state.season ?? ALWAYS_SUMMER,
     foodSlotMs: FOOD_BALANCE.slotMs,
     shelter: new Shelter(WEATHER_BALANCE.shelter, new DirectiveLens(NOTES_BALANCE.shift), weather),
     balance: WILD_BALANCE,

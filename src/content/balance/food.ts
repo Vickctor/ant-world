@@ -244,6 +244,11 @@ export const FOOD_BALANCE = {
     // A few small wood-boring grubs in the rotting log's mould (M7-07): fat and protein, an
     // estimate; the log's own numbers are in content/balance/wilds.ts.
     woodGrubs: { ...prey(2, 0.45, 2.2), freshHours: 10, lastsHours: 16 },
+    // A bead of a vetch's nectar outside its flowers (M7-08), some dozen crops of it: sweeter
+    // than honeydew (estimates).
+    nectar: fruit(1.3, 18, 3.5, 0, [undefined, 5, 8]),
+    // An earthworm on the wet moss (M7-08), about 4 cm: far more than one ant could move.
+    earthworm: { ...prey(10, 1.7, 4), freshHours: 8, lastsHours: 14 },
   },
   /**
    * Where the rare materials turn up (M5-05a): every slot with `chancePerSlot`, at one of the

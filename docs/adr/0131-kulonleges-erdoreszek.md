@@ -20,6 +20,7 @@ A [PLAN](../PLAN.md) szerint egy erdőrészhez a felderítők megtalálják az �
 - **Megnyitás:** a kapu két feltétele a megtalált átjáró és egy élő feromonút, amely legfeljebb 60 mm-re visz tőle. A nyitás egy szint a fejlesztési fa új „Erdőrészek” ágán, 1 pontért, a többletből. Egyszerre egy fejlesztés épül, ezért a sorrend a játékos döntése.
 - **Élelem:** kétóránként seedelt húzás, élőben és távollétben ugyanaz. A nyitott erdőrész élelméről a kolónia azonnal tud, felderítő nem kell hozzá.
 - **Kár:** nyitás után fél óráig nincs. Naponta legfeljebb 4 hangya és a dolgozók 5%-a, távollétenként és erdőrészenként legfeljebb 2. Gyerek módban a hangya csak megijed és hazaszalad.
+- **Kerülőjel:** ha a közepe az erdőrészben van, az egész erdőrészt lezárja; ha a játékos leveszi, a gyűjtők maguktól visszajárnak.
 
 ## Következmények
 

@@ -24,6 +24,8 @@ const STRUCTURES: readonly UpgradeId[] = [
   'roomierChambers',
   'treasury',
   'logPassage',
+  'slopePassage',
+  'hollowPassage',
 ];
 
 /** What the colony builds in later steps (M8), shown locked till then. */

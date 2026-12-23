@@ -29,7 +29,7 @@ export function WildsSection({ wilds }: WildsProps) {
 }
 
 function Place({ place }: { place: WildRow }) {
-  const { id, stage, percent, lostToday } = place;
+  const { id, stage, percent, lostToday, danger } = place;
   const known = stage !== 'unknown';
   return (
     <li
@@ -45,6 +45,7 @@ function Place({ place }: { place: WildRow }) {
       </span>
       {known && <span className={styles.state}>{t(`wilds.place.${id}.gives`)}</span>}
       {known && <span className={styles.state}>{t(`wilds.place.${id}.risk`)}</span>}
+      {danger && <strong className={styles.state}>{t(`wilds.place.${id}.now`)}</strong>}
       {lostToday > 0 && (
         <span className={styles.state}>
           {t('wilds.lostToday', { count: formatInteger(lostToday) })}

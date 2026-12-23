@@ -15,6 +15,14 @@ export const HU_LOSSES = {
     text: 'A százlábú a kéreg alatt lapul, és tapintással találja meg a zsákmányát; aki egyedül téved elé, azt elkapja. A barna százlábú apró gerinctelenekre vadászik, és épp a korhadó fa alatt él.',
     source: 'Wikipedia: Lithobius forficatus; Nature 156 (1945)',
   },
+  sandSlope: {
+    text: 'A csupasz homokot a déli nap sokkal jobban felhevíti, mint a levegőt, és a hangya egészen a talaj fölött jár. Meleg napokon 11 és 16 óra között veszélyes ott gyűjteni. A határ a játék becslése.',
+    source: 'a játék becslése',
+  },
+  mossHollow: {
+    text: 'Az esővíz a mélyedésben fut össze, és még órákig ott áll. A hangyát elsodorja, ezért eső után 3 óráig veszélyes ott gyűjteni. Az időtartam a játék becslése.',
+    source: 'a játék becslése',
+  },
   cloudburst: {
     text: 'A nyitott bejáraton gyorsabban folyt be a víz, mint ahogy a felső kamrákból el lehetett menekülni. A faj mégis szívós: egy nagy nyári árvíz után a fekete kerti hangya nem lett ritkább az elöntött réten.',
     source: 'Hertzog és mtsai (2016), PLoS ONE 11',

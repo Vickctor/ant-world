@@ -46,6 +46,7 @@ import { GameClock } from '../time/GameClock';
 import { TimeController } from '../time/TimeController';
 import { Trails } from '../trail/Trails';
 import { WebWatch } from '../web/WebWatch';
+import { WILD_SITES } from '../wilds/passages';
 import { Wilds } from '../wilds/Wilds';
 import { AphidColonies } from '../world/AphidColony';
 import { FoodItem } from '../world/FoodItem';
@@ -87,7 +88,7 @@ export function hydrate(save: SaveGame): SimState {
       ? new GardenSight(FOREST.sizeMm / 2, SIGHT_BALANCE, save.world.sight, FOREST.outer ?? null)
       : null,
     ...restoreDirectives(save.directives),
-    marks: save.world.marks ? new MarkRegistry(save.world.marks) : null,
+    marks: save.world.marks ? new MarkRegistry(save.world.marks, WILD_SITES) : null,
     digging: save.world.digging ? new NestDigging(save.world.digging) : null,
     mound: save.world.mound
       ? new SurfaceRaise(save.world.mound, LABOR_BALANCE.dig.mound.recentPellets)
