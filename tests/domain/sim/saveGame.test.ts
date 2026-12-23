@@ -203,7 +203,7 @@ describe('parseSaveGame', () => {
       hurt: [],
       trails: [],
       guard: { posts: [], called: [] },
-      eatAphids: false,
+      aphidEating: [],
       shift: null,
       alarm: null,
       seal: OPEN_SEAL,

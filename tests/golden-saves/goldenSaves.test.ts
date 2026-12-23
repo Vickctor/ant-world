@@ -173,6 +173,7 @@ interface Expected {
     readonly rescue?: unknown;
     /** From schema 52 (M5-02h): whether the tenders may eat aphids. */
     readonly eatAphids?: boolean;
+    readonly aphidEating?: readonly number[];
   };
   readonly marks?: {
     readonly nextId: number;
@@ -659,7 +660,9 @@ describe('golden saves', () => {
             // Before schema 40 (MS-07b) no young were rescued.
             rescue: expected.directives.rescue ?? null,
             // Before schema 52 (M5-02h) the tenders ate no aphids.
-            eatAphids: expected.directives.eatAphids ?? false,
+            // Schema 65 (M10-05): the one choice became one per plant.
+            aphidEating:
+              expected.directives.aphidEating ?? (expected.directives.eatAphids ? [0, 1, 2] : []),
           }
         : null,
     );

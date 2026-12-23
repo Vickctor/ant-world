@@ -66,7 +66,6 @@ export function ColonyDetails({
           {t(`directives.filling.${model.filling}`)}
         </p>
       )}
-      <EatAphids on={model.eatAphids} controller={controller} />
       <Ration level={model.ration} controller={controller} />
       <label className={styles.choice} title={t('directives.quarantine.hint')}>
         <input
@@ -115,24 +114,6 @@ export function MarkPrompt({ panel: source, controller }: ColonyPanelProps) {
       }
       onCancel={tool ? () => controller.arm(null) : undefined}
     />
-  );
-}
-
-/**
- * The tenders' choice (M5-02h, ADR-0102): in a protein shortage they may take aphids of the
- * surplus home as protein.
- */
-function EatAphids({ on, controller }: { on: boolean; controller: ColonyController }) {
-  return (
-    <label className={styles.choice} title={t('directives.eatAphids.hint')}>
-      <input
-        type="checkbox"
-        checked={on}
-        data-testid="crew-eat-aphids"
-        onChange={(event) => controller.setEatAphids(event.target.checked)}
-      />{' '}
-      {t('directives.eatAphids.label')}
-    </label>
   );
 }
 

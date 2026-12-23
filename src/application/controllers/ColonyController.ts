@@ -49,11 +49,6 @@ export class ColonyController {
     return { ...current, [kind]: next, reserve: current.reserve + now - next };
   }
 
-  /** Lets the tenders take aphids home as protein in a shortage, or not (M5-02h). */
-  setEatAphids(on: boolean): void {
-    this.#port.send({ type: 'SetEatAphids', on });
-  }
-
   /** The rations there are, the usual one first (M10-02). */
   get rations(): readonly RationLevel[] {
     return RATION_LEVELS;

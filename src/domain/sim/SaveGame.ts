@@ -49,7 +49,7 @@ import type { SystemTiming } from './SystemScheduler';
  * refused (ADR-0018). Raising it needs a migration and a golden save of the old version
  * (`tests/golden-saves`).
  */
-export const SAVE_SCHEMA_VERSION = 64;
+export const SAVE_SCHEMA_VERSION = 65;
 
 /**
  * The whole model as plain data: what `serialize` writes and `hydrate` reads. Typed arrays
@@ -109,7 +109,8 @@ export interface SavedDirectives {
   /** The guard posts and their guards (schema 38, MS-10). */
   readonly guard: GuardData;
   /** The tenders may take aphids home as protein (schema 52, M5-02h). */
-  readonly eatAphids: boolean;
+  /** The plants whose aphids may be eaten (schema 65, M10-05). */
+  readonly aphidEating: readonly number[];
 }
 
 export interface SavedTime {

@@ -5,8 +5,9 @@ import type { AphidColony } from '@domain/world/AphidColony';
 import { describe, expect, it } from 'vitest';
 
 const COLONY = {} as Colony;
-const YES = { eatAphids: true };
-const herd = (count: number) => ({ count }) as AphidColony;
+const YES = { eatsAt: (plant: number) => plant === 0 };
+const NO = { eatsAt: () => false };
+const herd = (count: number, plant = 0) => ({ count, plant }) as AphidColony;
 
 function prey(protein: NeedStatus) {
   const needs = { statusOf: () => protein } as unknown as NeedsEvaluator;
@@ -24,9 +25,18 @@ describe('AphidPrey', () => {
 
   it('spares none with enough protein, without the player’s leave, or without aphids', () => {
     expect(prey('ok').spare(COLONY, YES, herd(60))).toBe(0);
-    expect(prey('critical').spare(COLONY, { eatAphids: false }, herd(60))).toBe(0);
+    expect(prey('critical').spare(COLONY, NO, herd(60))).toBe(0);
+    expect(prey('critical').spare(COLONY, YES, herd(60, 1))).toBe(0);
     expect(prey('critical').spare(COLONY, null, herd(60))).toBe(0);
     expect(prey('critical').spare(COLONY, YES, null)).toBe(0);
+  });
+
+  it('takes more while the sugar is in plenty (M10-05)', () => {
+    const needs = {
+      statusOf: (_: unknown, kind: string) => (kind === 'sugar' ? 'ok' : 'low'),
+    } as unknown as NeedsEvaluator;
+    const balance = { eatAbove: 40, eatAboveSweet: 30, freshMg: 0.2, proteinMg: 0.04 };
+    expect(new AphidPrey(needs, balance).spare(COLONY, YES, herd(55))).toBe(25);
   });
 
   it('leaves what is not protein as waste', () => {

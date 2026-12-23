@@ -42,12 +42,13 @@ export class WorkShares implements Hashable {
   readonly #scratch = new Int32Array(KINDS);
   #counted = false;
   #version = 0;
-  #eatAphids = false;
+  /** The plants whose aphids may be eaten, in rising order. */
+  #eating: number[];
 
-  /** `eatAphids`: the tenders may take aphids home as protein (M5-02h, ADR-0102). */
-  constructor(ratio: ShareTable, crew: ShareTable | null = null, eatAphids = false) {
+  /** `eating`: the plants whose aphids the tenders may take home as protein (M10-05). */
+  constructor(ratio: ShareTable, crew: ShareTable | null = null, eating: readonly number[] = []) {
     this.set(ratio);
-    this.#eatAphids = eatAphids;
+    this.#eating = [...eating].sort((a, b) => a - b);
     if (crew) {
       if (!isCrewTable(crew)) throw new RangeError('Assigned workers must be whole numbers');
       read(crew, this.#crew);
@@ -61,15 +62,21 @@ export class WorkShares implements Hashable {
     return this.#version;
   }
 
-  /** Whether the tenders may take some of their aphids home as protein (M5-02h, ADR-0102). */
-  get eatAphids(): boolean {
-    return this.#eatAphids;
+  /** The plants whose aphids may be eaten (M10-05, ADR-0136). */
+  get eating(): readonly number[] {
+    return this.#eating;
   }
 
-  /** The player lets the tenders eat aphids, or not; false when nothing changes. */
-  setEatAphids(on: boolean): boolean {
-    if (on === this.#eatAphids) return false;
-    this.#eatAphids = on;
+  eatsAt(plant: number): boolean {
+    return this.#eating.includes(plant);
+  }
+
+  /** The player lets plant `plant`'s aphids be eaten, or not; false when nothing changes. */
+  setEating(plant: number, on: boolean): boolean {
+    if (on === this.eatsAt(plant)) return false;
+    const next = this.#eating.filter((one) => one !== plant);
+    if (on) next.push(plant);
+    this.#eating = next.sort((a, b) => a - b);
     this.#version++;
     return true;
   }
@@ -165,8 +172,8 @@ export class WorkShares implements Hashable {
     for (let k = 0; k < KINDS; k++) {
       if (this.#hashes(k)) hasher.uint32(this.#counted ? (this.#crew[k] ?? 0) : 0);
     }
-    // Off, it hashes as before there was a choice.
-    if (this.#eatAphids) hasher.bool(true);
+    // None, it hashes as before there was a choice.
+    for (const plant of this.#eating) hasher.uint32(plant);
   }
 
   /** A colony without guards hashes as before there were any (MS-10). */

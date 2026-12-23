@@ -38,7 +38,7 @@ function hungry(save: SaveGame, eatAphids: boolean): SaveGame {
     throw new Error('a colony expected');
   return {
     ...save,
-    directives: { ...save.directives, eatAphids },
+    directives: { ...save.directives, aphidEating: eatAphids ? [0] : [] },
     world: {
       ...save.world,
       colony: { ...colony, stores: { ...colony.stores, sugar: 5000, protein: 0 } },
@@ -83,12 +83,12 @@ describe('eating aphids', { timeout: 120_000 }, () => {
     expect(least).toBeGreaterThanOrEqual(59);
   });
 
-  it('brings the surplus home as protein when the player lets them, keeping 40', async () => {
+  it('brings the surplus home as protein when the player lets them, keeping 30 while the sugar is plentiful', async () => {
     const { save, clock } = await saveOf();
     const { tended, least, protein } = run(hungry(save, true), clock, 1);
     expect(tended).toBeGreaterThan(0);
     expect(least).toBeLessThan(58);
-    expect(least).toBeGreaterThanOrEqual(39);
+    expect(least).toBeGreaterThanOrEqual(29);
     expect(protein).toBeGreaterThan(0);
   });
 
@@ -106,6 +106,6 @@ describe('eating aphids', { timeout: 120_000 }, () => {
     expect(herdAfter(false)).toBeGreaterThanOrEqual(59);
     const eaten = herdAfter(true);
     expect(eaten).toBeLessThan(58);
-    expect(eaten).toBeGreaterThanOrEqual(39);
+    expect(eaten).toBeGreaterThanOrEqual(29);
   });
 });

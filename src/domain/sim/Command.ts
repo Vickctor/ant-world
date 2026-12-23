@@ -152,8 +152,8 @@ export type Command =
    * no other work changes. More than there are free is taken as all of them.
    */
   | { readonly type: 'AssignWorkers'; readonly kind: ShareKind; readonly count: number }
-  /** The tenders may take aphids home as protein in a protein shortage, or not (M5-02h). */
-  | { readonly type: 'SetEatAphids'; readonly on: boolean }
+  /** The tenders may eat plant `plant`'s aphids in a protein shortage, or only milk (M10-05). */
+  | { readonly type: 'SetAphidEating'; readonly plant: number; readonly on: boolean }
   /**
    * A circle on the garden (mm, M1-08): gather here, or avoid. An avoid mark may not come
    * near the entrance.

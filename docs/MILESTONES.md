@@ -1126,7 +1126,7 @@ Az apró rendszerek és finomítások: a tél részletei, csapatvezetők, tetűf
 - [x] **M10-04 Csapatvezetők** · `m10-04-leaders` (korábban MS-14; [ADR-0135](adr/0135-csapatvezetok.md))
   - Egy kedvenc hangya egy osztag élére állítható; tapasztalatot gyűjt (mentve), a csapata jobban teljesít; elveszhet, és a krónika megemlékezik róla.
   - Kipróbálás: a kedvenced vezet egy vadászatot, és a kártyáján nő a tapasztalata.
-- [ ] **M10-05 Tetűfarmok** · `m10-05-aphid-farms` (korábban MS-18)
+- [x] **M10-05 Tetűfarmok** · `m10-05-aphid-farms` (korábban MS-18; [ADR-0136](adr/0136-levelteto-telepek.md))
   - Több növény, több telep (az M2-08b áthordásával), mindegyik saját istállóval és őrhellyel; a telepek adatlapja és hozama.
   - Tetűfajok és „fejés vagy evés” ([ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md)): telepenként más tetűfaj, más mézharmat-hozammal (a Lasius niger a melezitózban gazdagot kedveli, Fischer és mtsai., 2001); telepenként kapcsoló dönti el, hogy fejik, vagy fehérjéért megeszik a tetveket (bő cukor mellett többet esznek belőlük, Offenberg, 2001). A forrásokat és a számokat a lépés elején rögzítjük.
   - Kipróbálás: három telepet tartasz fenn, és a cukor már nem szűk.

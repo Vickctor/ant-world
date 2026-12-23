@@ -1,4 +1,5 @@
 import type { Unsubscribe } from '@domain/core/EventBus';
+import type { SimulationPort } from '../SimulationPort';
 
 /** A garden plant where a click finds it: its centre and its rosette's radius (mm). */
 export interface PlantSpot {
@@ -10,12 +11,20 @@ export interface PlantSpot {
 /** The garden plant whose card is open (M4-02b): the player's view, not model state. */
 export class PlantController {
   readonly #plants: readonly PlantSpot[];
+  readonly #port: Pick<SimulationPort, 'send'>;
   readonly #listeners = new Set<() => void>();
   #opened: number | null = null;
 
   /** `plants`: the garden's plants, by their index in the blueprint. */
-  constructor(plants: readonly PlantSpot[]) {
+  constructor(plants: readonly PlantSpot[], port: Pick<SimulationPort, 'send'>) {
     this.#plants = plants;
+    this.#port = port;
+  }
+
+  /** Lets the open plant's aphids be eaten when protein is short, or only milked (M10-05). */
+  setEating(on: boolean): void {
+    const plant = this.#opened;
+    if (plant !== null) this.#port.send({ type: 'SetAphidEating', plant, on });
   }
 
   /** The open plant's index, or null. */

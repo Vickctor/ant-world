@@ -108,6 +108,10 @@ export interface AphidColonyInfo {
   readonly stored: number;
   /** Fresh honeydew waiting for the ants (mg). */
   readonly honeydewMg: number;
+  /** How many times the honeydew its barn and the colony's upgrades get from it (M10-05). */
+  readonly yieldFactor: number;
+  /** The player lets its aphids be eaten when protein is short (M10-05). */
+  readonly eaten: boolean;
   /** Whether the colony's scouts have found them. */
   readonly known: boolean;
   /** Whether their plant's foot is in sight (M5-02b): under the fog they do not show. */
@@ -155,8 +159,6 @@ export interface DirectivesInfo {
   readonly shift: ShiftInfo | null;
   /** A meter is urgent, and the reserve is out for this work (M2-07f); null otherwise. */
   readonly help: HelpKind | null;
-  /** The tenders may take aphids home as protein (M5-02h, ADR-0102). */
-  readonly eatAphids: boolean;
   /** How sparingly the colony eats (M10-02). */
   readonly ration: RationLevel;
   /** Those at the mould keep to themselves (M10-03). */

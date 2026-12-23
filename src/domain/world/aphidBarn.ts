@@ -27,9 +27,14 @@ export function addBarnSoil(projects: ColonyProjects, pellets: number, events: E
   }
 }
 
-/** How much of the shell stands round plant `plant`'s aphids, 0 … 1. */
+/**
+ * How much of the shell stands round plant `plant`'s aphids, 0 … 1. The first colony's is built
+ * pellet by pellet; once it stands, every colony has its own (M10-05, a simplification).
+ */
 export function barnShare(projects: ColonyProjects | null, plant: number): number {
-  return projects && plant === BARN_PLANT ? projects.builtOf('aphidBarn') : 0;
+  if (!projects) return 0;
+  if (plant === BARN_PLANT) return projects.builtOf('aphidBarn');
+  return projects.done('aphidBarn') ? 1 : 0;
 }
 
 /** The share of the rain's loss that still reaches aphids under `share` of the shell. */

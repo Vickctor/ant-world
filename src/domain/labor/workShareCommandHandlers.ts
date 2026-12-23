@@ -23,16 +23,17 @@ export const WORK_SHARE_COMMAND_HANDLERS = {
       state.temporary?.end();
     },
   },
-  SetEatAphids: {
-    validate(state, { on }) {
+  SetAphidEating: {
+    validate(state, { plant, on }) {
       if (typeof on !== 'boolean') return 'invalid-value';
-      return state.shares && state.shares.eatAphids !== on ? null : 'no-change';
+      if (!state.aphids?.byPlant(plant)) return 'not-found';
+      return state.shares && state.shares.eatsAt(plant) !== on ? null : 'no-change';
     },
-    apply(state, { on }) {
-      state.shares?.setEatAphids(on);
+    apply(state, { plant, on }) {
+      state.shares?.setEating(plant, on);
     },
   },
-} satisfies Pick<CommandHandlers, 'AssignWorkers' | 'SetEatAphids'>;
+} satisfies Pick<CommandHandlers, 'AssignWorkers' | 'SetAphidEating'>;
 
 /** The ants in the player's squads are not free to work (MS-05b). */
 function squadsOf(state: SimState): number {

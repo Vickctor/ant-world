@@ -1,4 +1,6 @@
 import type { Simulation } from '@domain/sim/Simulation';
+import { barnShare, honeydewUnderBarn } from '@domain/world/aphidBarn';
+import { milkingFactor } from '@domain/world/aphidUpgrades';
 import { DETAIL_NOW, type ForestRegions } from '@domain/world/ForestRegions';
 import type { GardenSight } from '@domain/world/GardenSight';
 import type {
@@ -10,7 +12,7 @@ import type {
   SightInfo,
 } from '../gardenInfo';
 import { foodItemInfo } from './foodItemInfo';
-import { aphidsInfo } from './laborAnswers';
+import { type AphidCare, aphidsInfo } from './laborAnswers';
 
 /** The ground's fog is worked out anew this often at most (ms of the garden's time). */
 const GROUND_EVERY_MS = 2_000;
@@ -65,10 +67,12 @@ export class SightAnswers {
     barn: BarnInfo | null,
   ): AphidsInfo | null {
     if (!sim.aphids) return null;
-    return aphidsInfo(sim.aphids, seats, barn, {
+    const sight = {
       version: this.seenVersion(sim),
-      seen: (_, at) => at.length < 3 || this.inSight(sim, at[0] ?? 0, at[2] ?? 0),
-    });
+      seen: (_: number, at: Float32Array) =>
+        at.length < 3 || this.inSight(sim, at[0] ?? 0, at[2] ?? 0),
+    };
+    return aphidsInfo(sim.aphids, seats, barn, sight, careOf(sim));
   }
 
   /** The same object while neither the food nor what is in sight changed. */
@@ -166,4 +170,15 @@ function lookFar(regions: ForestRegions | null, far: Far | null, now: number, cl
   }
   if (changed) far.version++;
   return changed;
+}
+
+/** What the colony's barns, upgrades and choices do to each plant's aphids (M10-05). */
+function careOf(sim: Simulation): AphidCare {
+  const projects = sim.colony?.projects ?? null;
+  const milking = milkingFactor(projects);
+  return {
+    yieldOf: (plant) =>
+      honeydewUnderBarn(barnShare(projects, plant), projects?.level('aphidBarn') ?? 0) * milking,
+    eats: (plant) => sim.shares?.eatsAt(plant) ?? false,
+  };
 }

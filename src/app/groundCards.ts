@@ -5,6 +5,7 @@ import { FoodPresenter } from '@application/presenters/FoodPresenter';
 import { PlantPresenter } from '@application/presenters/PlantPresenter';
 import { ThingPresenter } from '@application/presenters/ThingPresenter';
 import type { SimulationPort } from '@application/SimulationPort';
+import { APHID_BALANCE } from '@content/balance/aphids';
 import { DIRECTIVES_BALANCE } from '@content/balance/directives';
 import { FOREST } from '@content/blueprints/forest';
 
@@ -18,12 +19,17 @@ export interface GroundCardParts {
   readonly thing: { readonly controller: ThingController; readonly presenter: ThingPresenter };
 }
 
+/** The most honeydew one aphid of each plant's species gives in a day, tended (mg, M10-05). */
+const APHID_DAY_MG = APHID_BALANCE.honeydewBySpecies.map(
+  (species) => species * APHID_BALANCE.honeydewMgPerHour * APHID_BALANCE.tendedFactor * 24,
+);
+
 export function groundCards(port: SimulationPort): GroundCardParts {
-  const plants = new PlantController(FOREST.plants);
+  const plants = new PlantController(FOREST.plants, port);
   const food = new FoodController(port, DIRECTIVES_BALANCE.squads.foodReachMm);
   const things = new ThingController();
   return {
-    plant: { controller: plants, presenter: new PlantPresenter(port, plants) },
+    plant: { controller: plants, presenter: new PlantPresenter(port, plants, APHID_DAY_MG) },
     food: { controller: food, presenter: new FoodPresenter(port, food) },
     thing: { controller: things, presenter: new ThingPresenter(port, things) },
   };

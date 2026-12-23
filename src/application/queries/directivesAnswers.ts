@@ -39,7 +39,6 @@ export class DirectivesAnswers {
         inSquads,
         shift,
         help,
-        eatAphids: shares.eatAphids,
         ration,
         quarantine,
       };

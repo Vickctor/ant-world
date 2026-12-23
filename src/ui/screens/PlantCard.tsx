@@ -1,5 +1,5 @@
 import type { PlantController } from '@application/controllers/PlantController';
-import type { PlantViewModel } from '@application/presenters/PlantPresenter';
+import type { PlantCardModel, PlantViewModel } from '@application/presenters/PlantPresenter';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
 import { useCallback } from 'react';
 import { NatureFact } from '../components/NatureFact';
@@ -7,7 +7,7 @@ import { SourceLine } from '../components/SourceLine';
 import { useKey } from '../hooks/useKey';
 import { useViewModel } from '../hooks/useViewModel';
 import { formatDecimal, formatInteger } from '../i18n/format';
-import { t } from '../i18n/t';
+import { type MessageKey, t } from '../i18n/t';
 import styles from './ChamberCard.module.css';
 
 export interface PlantCardProps {
@@ -39,6 +39,7 @@ export function PlantCard({ card: source, controller }: PlantCardProps) {
       <h2 className={styles.name}>{t('plant.name')}</h2>
       <NatureFact kind="dandelion" kid={card.kid} />
       <p className={styles.about}>{about(card.aphids, card.eggs, card.stored)}</p>
+      <Species card={card} />
       {card.aphids !== null && card.aphids > 0 && (
         <SourceLine
           gives={card.eatAphids ? BOTH : SUGAR}
@@ -52,6 +53,13 @@ export function PlantCard({ card: source, controller }: PlantCardProps) {
             name={t('plant.honeydew')}
             value={t('plant.mg', { mg: formatDecimal(card.honeydewMg) })}
           />
+          {card.yieldMg > 0 && (
+            <Fact
+              name={t('plant.yield')}
+              value={t('plant.mg', { mg: formatInteger(card.yieldMg) })}
+              testId="plant-yield"
+            />
+          )}
           {card.stored > 0 && (
             <Fact
               name={t('plant.storedEggs')}
@@ -71,8 +79,36 @@ export function PlantCard({ card: source, controller }: PlantCardProps) {
           )}
         </dl>
       )}
+      <EatChoice card={card} controller={controller} />
       {card.barn !== null && <p className={styles.about}>{t('plant.barnAbout')}</p>}
     </section>
+  );
+}
+
+/** Which aphids live there (M10-05). */
+function Species({ card }: { readonly card: PlantCardModel }) {
+  if (card.aphids === null || card.aphids === 0) return null;
+  return (
+    <p className={styles.about} data-testid="plant-species">
+      {t(`plant.species.${card.plant}` as MessageKey)}
+    </p>
+  );
+}
+
+/** Only milked, or eaten too when protein is short (M10-05). */
+function EatChoice(props: { card: PlantCardModel; controller: PlantController }) {
+  const { card, controller } = props;
+  if (card.aphids === null || card.aphids === 0) return null;
+  return (
+    <label className={styles.about} title={t('plant.eat.hint')}>
+      <input
+        type="checkbox"
+        checked={card.eatAphids}
+        data-testid="plant-eat-aphids"
+        onChange={(event) => controller.setEating(event.target.checked)}
+      />{' '}
+      {t('plant.eat.label')}
+    </label>
   );
 }
 

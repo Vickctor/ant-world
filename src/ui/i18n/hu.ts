@@ -391,7 +391,17 @@ export const hu = {
     // What its aphids give (M5-02h): honeydew is sugar; prey only when the player lets them.
     gives: {
       honeydew: 'A mézharmat cukor, fehérje nincs benne.',
-      eating: 'Fehérjehiányban a fejők a 40 fölötti tetvekből is hazavisznek egyet-egyet.',
+      eating: 'Fehérjehiányban a fejők a fölös tetvekből is hazavisznek egyet-egyet.',
+    },
+    species: {
+      '0': 'Fekete répa-levéltetű.',
+      '1': 'Gyapot-levéltetű: a mézharmata valamivel bőségesebb.',
+      '2': 'Melezitózban gazdag mézharmatú levéltetű: a fekete kerti hangya ezt szereti a legjobban, és ez adja a legtöbbet.',
+    },
+    yield: 'Hozam naponta, fejve, akár',
+    eat: {
+      label: 'Fehérjehiányban meg is ehetik',
+      hint: 'Ha kevés a fehérje, a fejők a fölös tetvekből hazavisznek: bőséges cukor mellett 30, egyébként 40 fölött.',
     },
     aphids: 'Levéltetvek',
     honeydew: 'Mézharmat',
@@ -976,10 +986,6 @@ export const hu = {
     searching: '{working} dolgozik, {searching} keres',
     // The sugar store is full: the honeydew has no room (M5-02h).
     waitingSugar: '{working} dolgozik, {waiting} vár: tele a cukorkamra',
-    eatAphids: {
-      label: 'Fehérjehiányban tetvet is ehetnek',
-      hint: 'Ha gondot okoz a fehérje, a fejők a 40-nél nagyobb telepekből egy-egy tetvet hazavisznek a lárváknak. A telep idővel újra gyarapszik.',
-    },
     ration: {
       label: 'Adagolás:',
       full: 'teljes',

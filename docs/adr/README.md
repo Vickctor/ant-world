@@ -139,6 +139,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0133](0133-teli-tennivalok.md) | Téli tennivalók: jelölt telelőkamra, téli lezárás, adagolás, megőrzött készlet | Javaslat |
 | [0134](0134-teli-esemenyek-penesz-karanten.md) | Téli események (olvadás, fagy, olvadékvíz), penész és karantén | Javaslat |
 | [0135](0135-csapatvezetok.md) | Csapatvezetők: kedvenc hangya az osztag élén, tapasztalattal | Javaslat |
+| [0136](0136-levelteto-telepek.md) | Levéltetű-telepek: harmadik növény, fajok, telepenkénti fejés vagy evés | Javaslat |
 
 ## Sablon
 

@@ -56,10 +56,11 @@ export const GARDEN_PATCH = {
     { x: -212, z: -150, variant: 2, yaw: 1.3, scale: 1 },
     { x: 182, z: 204, variant: 1, yaw: 3.8, scale: 1.2 },
   ],
-  // The second dandelion starts without aphids; the ants settle some on it (M2-08b).
+  // The other dandelions start without aphids; the ants settle some on them (M2-08b, M10-05).
   plants: [
     { kind: 'dandelion', x: 150, z: -105, radiusMm: 48, yaw: 0.8 },
     { kind: 'dandelion', x: -150, z: -95, radiusMm: 40, yaw: 2.3 },
+    { kind: 'dandelion', x: 10, z: -195, radiusMm: 40, yaw: 4.6 },
   ],
   grassSeed: 0x6a72,
 } as const;

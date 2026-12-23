@@ -7,8 +7,8 @@ import type { AphidColonies } from './AphidColony';
  * empty plant, and how many stay on the first one at least.
  */
 export interface AphidMoveBalance {
-  /** The garden's plants. */
-  readonly plants: number;
+  /** The garden's plants with aphids, one count per level of the upgrade (M10-05). */
+  readonly colonies: readonly number[];
   /** One count per level of the upgrade (M5-04). */
   readonly moveAphids: readonly number[];
   readonly keepAphids: number;
@@ -39,7 +39,7 @@ export class AphidMove {
   /** The plant the ants carry aphids to now, or −1. */
   target(aphids: AphidColonies | null, projects: ColonyProjects | null): number {
     if (!aphids || !projects?.done('aphidColony')) return -1;
-    const { plants } = this.#balance;
+    const plants = atLevel(this.#balance.colonies, projects?.level('aphidColony') ?? 0, 0);
     const moveAphids = this.#moving(projects);
     for (let plant = 0; plant < plants; plant++) {
       if (plant === APHID_SOURCE) continue;

@@ -59,28 +59,31 @@ describe('AssignWorkers', () => {
   });
 });
 
-describe('SetEatAphids', () => {
-  const choose = (state: ReturnType<typeof setup>['state'], on: unknown) => {
+describe('SetAphidEating', () => {
+  const APHIDS = { byPlant: (plant: number) => (plant < 2 ? {} : null) } as never;
+  const choose = (state: ReturnType<typeof setup>['state'], on: unknown, plant = 0) => {
     const sink = new RecordingSink();
     const processor = new CommandProcessor(testCommandHandlers());
-    processor.enqueue({ type: 'SetEatAphids', on } as Command);
-    processor.applyQueued(state, sink);
+    processor.enqueue({ type: 'SetAphidEating', plant, on } as Command);
+    processor.applyQueued({ ...state, aphids: APHIDS }, sink);
     const event = sink.events[0];
     return event?.type === 'CommandRejected' ? event.reason : null;
   };
 
-  it('starts off, and is switched on and off by the player', () => {
+  it('starts off, and is switched on and off plant by plant', () => {
     const { state } = setup();
-    expect(state.shares?.eatAphids).toBe(false);
+    expect(state.shares?.eating).toEqual([]);
     expect(choose(state, false)).toBe('no-change');
+    expect(choose(state, true, 1)).toBeNull();
     expect(choose(state, true)).toBeNull();
-    expect(state.shares?.eatAphids).toBe(true);
+    expect(state.shares?.eating).toEqual([0, 1]);
     expect(choose(state, false)).toBeNull();
-    expect(state.shares?.eatAphids).toBe(false);
+    expect(state.shares?.eating).toEqual([1]);
   });
 
-  it('refuses odd values and a game without a colony', () => {
+  it('refuses odd values, a plant without aphids and a game without a colony', () => {
     expect(choose(setup().state, 'yes')).toBe('invalid-value');
+    expect(choose(setup().state, true, 7)).toBe('not-found');
     expect(choose(setup(false).state, true)).toBe('no-change');
   });
 });
