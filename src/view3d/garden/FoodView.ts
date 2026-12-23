@@ -43,6 +43,8 @@ export const FOOD_MODELS = {
   preyGrub: 'dead_grub',
   preyElater: 'dead_elater',
   chitin: 'chitin',
+  // Spring's feast (M5-03b).
+  bigCaterpillar: 'dead_caterpillar',
 } as const satisfies Record<FoodKind, AssetId<'prop'>>;
 
 /** Kinds drawn in their own colour rather than their model's. */

@@ -9,6 +9,19 @@ const TOLD_WEATHER = ['rain', 'drought', 'heat', 'snow'] as const;
 
 const NOWHERE: EventSink = { emit: () => {} };
 
+/** From how big a loss the chronicle tells of it (M5-03b, content/balance/chronicle.ts). */
+export interface LossMarks {
+  /** Ants lost in one hunt; Infinity where nobody dies. */
+  readonly hunt: number;
+  /** Aphids a ladybird larva ate on one visit. */
+  readonly aphids: number;
+}
+
+const NO_LOSSES: LossMarks = {
+  hunt: Number.POSITIVE_INFINITY,
+  aphids: Number.POSITIVE_INFINITY,
+};
+
 /**
  * Lets the model's events through to where they go (the live bus, or the away journal during a
  * catch-up) and writes the chronicle's lines from them on the way (M2-07c, ADR-0043): so the
@@ -18,10 +31,12 @@ const NOWHERE: EventSink = { emit: () => {} };
 export class ChronicleRecorder implements EventTap, EventSink {
   readonly #scribe: ChronicleScribe;
   readonly #feasts: readonly FoodKind[];
+  readonly #losses: LossMarks;
   #inner: EventSink = NOWHERE;
   #state: SimState | null = null;
 
-  constructor(scribe: ChronicleScribe, feasts: readonly FoodKind[]) {
+  constructor(scribe: ChronicleScribe, feasts: readonly FoodKind[], losses: LossMarks = NO_LOSSES) {
+    this.#losses = losses;
     this.#scribe = scribe;
     this.#feasts = feasts;
   }
@@ -76,14 +91,20 @@ export class ChronicleRecorder implements EventTap, EventSink {
         return;
       case 'FoodEaten':
         if (event.kind !== 'water') watch.foods++;
-        if (this.#feasts.includes(event.kind)) {
-          this.#scribe.writeOnce(state, 'feast', { param: event.kind });
-        }
+        this.#eaten(state, event);
+        return;
+      case 'FeastOver':
+        this.#scribe.write(state, 'bounty', {
+          param: event.kind,
+          count: Math.round(event.takenMg),
+        });
         return;
       case 'HuntEnded':
-        if (event.outcome === 'killed' && event.prey) {
-          this.#scribe.writeOnce(state, 'hunt', { param: event.prey });
-        }
+        this.#hunt(state, event);
+        return;
+      case 'AphidsEaten':
+      case 'AphidEggsLaid':
+        this.#aphidsLost(state, event);
         return;
       case 'SpiderLeft':
         this.#scribe.write(state, 'spider', spiderStory(event));
@@ -97,6 +118,29 @@ export class ChronicleRecorder implements EventTap, EventSink {
         return;
       default:
         return;
+    }
+  }
+
+  /** A big piece carried home whole; the great feast has a line of its own (M5-03b). */
+  #eaten(state: SimState, { id, kind }: DomainEventOf<'FoodEaten'>): void {
+    if (!this.#feasts.includes(kind) || state.story?.feast?.foodId === id) return;
+    this.#scribe.writeOnce(state, 'feast', { param: kind });
+  }
+
+  /** A hunt's kill, and its heavy toll (M5-03b). */
+  #hunt(state: SimState, { outcome, prey, lost }: DomainEventOf<'HuntEnded'>): void {
+    if (outcome === 'killed' && prey) this.#scribe.writeOnce(state, 'hunt', { param: prey });
+    if (lost < this.#losses.hunt) return;
+    this.#scribe.write(state, 'huntLoss', { count: lost, ...(prey ? { param: prey } : {}) });
+  }
+
+  /** Aphids of a plant the colony tends: many eaten, or the last dead in the cold (M5-03b). */
+  #aphidsLost(state: SimState, event: DomainEventOf<'AphidsEaten' | 'AphidEggsLaid'>): void {
+    if (event.type === 'AphidsEaten') {
+      if (event.count < this.#losses.aphids) return;
+      this.#scribe.writeOnce(state, 'aphidsEaten', { count: event.count });
+    } else if (state.aphids?.byPlant(event.plant)?.known) {
+      this.#scribe.writeOnce(state, 'aphidsGone');
     }
   }
 

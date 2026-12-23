@@ -38,6 +38,7 @@ export interface PreyParts {
   readonly system: PreySystem;
   /** What the ladybird larvae take of the aphids. */
   readonly hunt: AphidHunt;
+  readonly visits: PreyVisits;
   readonly commands: ReturnType<typeof preyCommandHandlers>;
   /** The insects' poses for the 3D view, written as often as the ants'. */
   readonly snapshots: SnapshotBuffer;
@@ -71,6 +72,7 @@ export function preyParts(
     farPreyGround(work, places.far),
     world.ground.areas,
   );
+  const hunt = new AphidHunt(PREY_BALANCE);
   const snapshots = new SnapshotBuffer(PREY_BALANCE.capacity);
   const { sight, clock } = world.state;
   const shows = (prey: Prey) => isShown(sight, prey, clock.worldMs);
@@ -82,10 +84,14 @@ export function preyParts(
     spider: spiderSystem(world, work, { motion, visits, days }),
     motion,
     arrivals: new PreyArrivals(visits, motion, PREY_BALANCE, places.far?.region ?? null),
-    system: new PreySystem(motion, PREY_BALANCE, () =>
-      writePreySnapshot(snapshots, herd, clock.tick, clock.simMs, shows),
+    system: new PreySystem(
+      motion,
+      PREY_BALANCE,
+      () => writePreySnapshot(snapshots, herd, clock.tick, clock.simMs, shows),
+      hunt,
     ),
-    hunt: new AphidHunt(PREY_BALANCE),
+    hunt,
+    visits,
     commands: preyCommandHandlers(visits),
     snapshots,
   };

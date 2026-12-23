@@ -1,5 +1,6 @@
 import type { SavedStorm } from '../climate/Storm';
 import {
+  finite,
   finiteInteger,
   flag,
   nonNegative,
@@ -8,6 +9,8 @@ import {
   record,
   SaveFormatError,
 } from '../sim/saveFields';
+import { FOOD_KINDS } from '../world/FoodItem';
+import type { SavedFeast } from './Feast';
 import { type SavedStory, STORY_TURNS } from './Story';
 
 /** The storyteller's memory (schema 57, M5-03a). */
@@ -17,6 +20,23 @@ export function parseTurns(raw: unknown): SavedStory | null {
   return {
     nextDay: story.nextDay === null ? null : finiteInteger(story.nextDay, 'world.story.nextDay'),
     last: oneOf(story.last, STORY_TURNS, 'world.story.last'),
+    feast: parseFeast(story.feast),
+  };
+}
+
+/** The feast lying in the forest (schema 58, M5-03b). */
+function parseFeast(raw: unknown): SavedFeast | null {
+  if (raw === null) return null;
+  const feast = record(raw, 'world.story.feast');
+  const at = (key: string) => `world.story.feast.${key}`;
+  return {
+    foodId: nonNegativeInteger(feast.foodId, at('foodId')),
+    kind: oneOf(feast.kind, FOOD_KINDS, at('kind')),
+    since: finite(feast.since, at('since')),
+    until: finite(feast.until, at('until')),
+    wholeMg: nonNegative(feast.wholeMg, at('wholeMg')),
+    takenMg: nonNegative(feast.takenMg, at('takenMg')),
+    spiderAt: feast.spiderAt === null ? null : finite(feast.spiderAt, at('spiderAt')),
   };
 }
 

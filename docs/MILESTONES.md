@@ -14,11 +14,11 @@ Innen a sorrend hatás-első ([ADR-0083](adr/0083-hullamok-elobb-latvany-es-jate
 
 Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 
-> **Most ez következik:** az M5-03b Lakoma és magyarázatok.
+> **Most ez következik:** az M7-06, a nagyobb világ maradéka ([ADR-0126](adr/0126-naszrepules-a-vegen.md)).
 
 ## Hol tartunk
 
-**124 lépés kész a 153-ból, 29 van hátra az MVP-ig** (az M5-03 két részben, [ADR-0127](adr/0127-kert-meselo-es-felhoszakadas.md); az M9 egy helyett tizenkét lépés, [ADR-0124](adr/0124-hangya-mod-elorehozva.md); 3 új MJ lépés, [ADR-0123](adr/0123-jatekosabb-kolonia.md); 8 új MR lépés; az M7-03c beleolvadt az MR-05-be; az M10-11 és az M10-12 új, [ADR-0121](adr/0121-kolonia-szabalyok-okok-nyomok-es-orokolt-jelleg.md)). A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
+**125 lépés kész a 153-ból, 28 van hátra az MVP-ig** (az M5-03 két részben, [ADR-0127](adr/0127-kert-meselo-es-felhoszakadas.md); az M9 egy helyett tizenkét lépés, [ADR-0124](adr/0124-hangya-mod-elorehozva.md); 3 új MJ lépés, [ADR-0123](adr/0123-jatekosabb-kolonia.md); 8 új MR lépés; az M7-03c beleolvadt az MR-05-be; az M10-11 és az M10-12 új, [ADR-0121](adr/0121-kolonia-szabalyok-okok-nyomok-es-orokolt-jelleg.md)). A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
 
 | Mérföldkő | Kész | Hátra | Állapot |
 | --- | --- | --- | --- |
@@ -29,9 +29,9 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 | [MS Stratégia](#ms--stratégia) | 16 | 0 | lezárva; a többi lépése az M5–M11-be került |
 | [M4 Évszakok és alapítás](#m4--évszakok-és-alapítás) | 4 | 0 | lezárva; a többi lépése az M10–M11-be került |
 | [MR Realisztikus látvány](REALISM.md) | 8 | 0 | kész |
-| [M5 Élő kert](#m5--élő-kert) | 15 | 1 | **most ez következik**: M5-03b ([ADR-0126](adr/0126-naszrepules-a-vegen.md)) |
+| [M5 Élő kert](#m5--élő-kert) | 16 | 0 | kész |
 | [M6 A nászrepülés](#m6--a-nászrepülés) | 0 | 2 | az M8 után, az M11 előtt ([ADR-0126](adr/0126-naszrepules-a-vegen.md)) |
-| [M7 Nagyobb világ](#m7--nagyobb-világ) | 14 | 3 | az M5-03 után |
+| [M7 Nagyobb világ](#m7--nagyobb-világ) | 14 | 3 | **most ez következik** |
 | [M8 Építkezés](#m8--építkezés) | 2 | 3 | a petézési ütem és a katonák készen ([ADR-0110](adr/0110-katonak-es-petezesi-utem.md)); a többi az MJ után |
 | [M9 Hangya-mód](#m9--hangya-mód) | 12 | 0 | kész ([ADR-0124](adr/0124-hangya-mod-elorehozva.md)) |
 | [M10 Mélység](#m10--mélység) | 0 | 11 | az M7 után |
@@ -881,9 +881,10 @@ A hullám-átrendezés ([ADR-0083](adr/0083-hullamok-elobb-latvany-es-jatekelmen
   - Kert-mesélő ([ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md)): a rossz események esélye az évszakhoz, a nehézséghez és a kolónia állapotához igazodik; gyenge kolóniára nem jön kettő egyszerre, és közöttük szünet van. Gyerekmódban soha nem jön két rossz esemény egymás után (teszt).
   - Távolléti pár: távollétben enyhített változat. 57-es séma, `V56_TO_V57` és a `v57` golden save.
   - Kipróbálás: felhőszakadás jön, lezáratod a bejáratot, és a fészek száraz marad. A sánc (M8-03) később újabb védelem lesz ellene.
-- [ ] **M5-03b Lakoma és magyarázatok** · `m5-03b-feast`
+- [x] **M5-03b Lakoma és magyarázatok** · `m5-03b-feast` ([ADR-0129](adr/0129-lakoma-es-veszteseg-magyarazatok.md))
   - Nagy lakoma, évszakonként más (tavasszal nagy hernyó, nyáron bogyó, ősszel alma vagy körte), amire a pók is jön. A kert-mesélő csendes alkalmaiból lesz, saját döntési kártyával; távollétben enyhébb.
-  - Utólagos magyarázat: minden nagy veszteség (tetűtelep, vadászat, pók, ínség, penész, felhőszakadás) után két mondat a krónikasorban az okról és a biológiáról, forrással.
+  - Utólagos magyarázat: minden nagy veszteség (tetűtelep, vadászat, pók, ínség, felhőszakadás) után két mondat a krónikasorban az okról és a biológiáról, forrással. A penészé az M10-03-mal jön, mert addig nincs a játékban.
+  - 58-as séma, `V57_TO_V58` és a `v58` golden save.
   - Kipróbálás: lakoma hullik az erdőbe, a hangyák hordják, és megjön rá a pók.
 
 ## M6 – A nászrepülés

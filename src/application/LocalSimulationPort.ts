@@ -11,6 +11,7 @@ import type { Command } from '@domain/sim/Command';
 import type { SaveGame } from '@domain/sim/SaveGame';
 import type { Simulation } from '@domain/sim/Simulation';
 import { gardenGuest } from './alarmInfo';
+import { feastInfo } from './feastInfo';
 import type { PlayerAnswers } from './playerInfo';
 import { BroodAnswers, type BroodParts } from './queries/BroodAnswers';
 import type { ChamberAnswers } from './queries/ChamberAnswers';
@@ -221,9 +222,9 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
       case 'Mound':
         return this.#soilInfo(query.type);
       case 'Weather':
-        return this.#weatherInfo();
+      case 'Feast':
       case 'Moisture':
-        return this.#moisture.info();
+        return this.#outdoorInfo(query.type);
       case 'Absence':
         return sim.lastAbsence;
       case 'Stamps':
@@ -238,6 +239,12 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
       default:
         return sim.colony ? this.#aboutColony(query, sim.colony) : null;
     }
+  }
+
+  /** The weather, the moisture it brings, the feast in the forest (M5-03b). */
+  #outdoorInfo(type: 'Weather' | 'Feast' | 'Moisture'): QueryResults[typeof type] {
+    if (type === 'Feast') return feastInfo(this.#simulation);
+    return type === 'Weather' ? this.#weatherInfo() : this.#moisture.info();
   }
 
   #weatherInfo(): QueryResults['Weather'] {

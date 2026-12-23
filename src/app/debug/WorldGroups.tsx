@@ -59,6 +59,7 @@ export function ClimateGroup(props: {
   climate: NonNullable<View['climate']>;
   onSet: (kind: (typeof WEATHER_KINDS)[number] | null) => void;
   onStorm: () => void;
+  onFeast: () => void;
 }) {
   const { climate } = props;
   const name = t(`weather.kind.${climate.kind}`);
@@ -81,6 +82,9 @@ export function ClimateGroup(props: {
       <Choice label={t('debug.cloudburst')}>
         <button type="button" data-testid="debug-cloudburst" onClick={props.onStorm}>
           {t('debug.cloudburstButton')}
+        </button>
+        <button type="button" data-testid="debug-feast" onClick={props.onFeast}>
+          {t('debug.feastButton')}
         </button>
       </Choice>
       <Choice label={t('debug.setWeather')}>

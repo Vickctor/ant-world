@@ -70,6 +70,49 @@ describe('ChronicleRecorder', () => {
   });
 });
 
+describe('the feast and the heavy losses in the chronicle (M5-03b)', () => {
+  const kinds = (state: SimState) =>
+    state.chronicle.log.entries.map((e) => [e.kind, e.param, e.count]);
+
+  it('gives the great feast its own line instead of the everyday one', () => {
+    const { state, scribe } = chronicled();
+    const story = { feast: { foodId: 3 } };
+    const told = { ...state, story } as unknown as SimState;
+    const { feastFoods } = CHRONICLE_BALANCE;
+    const sink = new ChronicleRecorder(scribe, feastFoods).through(told, new RecordingSink());
+    sink.emit({ type: 'FoodEaten', id: 3, kind: 'apple' });
+    sink.emit({ type: 'FeastOver', foodId: 3, kind: 'wildApple', eaten: true, takenMg: 41.6 });
+    expect(kinds(state)).toEqual([['bounty', 'wildApple', 42]]);
+  });
+
+  it('tells of a hunt and a larva only from a heavy loss', () => {
+    const { state, scribe } = chronicled();
+    const marks = { hunt: 3, aphids: 6 };
+    const sink = new ChronicleRecorder(scribe, [], marks).through(state, new RecordingSink());
+    const hunt = { type: 'HuntEnded', outcome: 'fled', prey: 'beetle' } as const;
+    sink.emit({ ...hunt, lost: 2 } as never);
+    sink.emit({ type: 'AphidsEaten', plant: 0, count: 5 });
+    expect(kinds(state)).toEqual([]);
+    sink.emit({ ...hunt, lost: 3 } as never);
+    sink.emit({ type: 'AphidsEaten', plant: 0, count: 9 });
+    expect(kinds(state)).toEqual([
+      ['huntLoss', 'beetle', 3],
+      ['aphidsEaten', null, 9],
+    ]);
+  });
+
+  it('tells of the last aphids’ end on a plant the colony knows', () => {
+    const { state, scribe } = chronicled();
+    const aphids = { byPlant: (plant: number) => ({ known: plant === 1 }) };
+    const told = { ...state, aphids } as unknown as SimState;
+    const sink = new ChronicleRecorder(scribe, []).through(told, new RecordingSink());
+    sink.emit({ type: 'AphidEggsLaid', plant: 0 } as never);
+    expect(kinds(state)).toEqual([]);
+    sink.emit({ type: 'AphidEggsLaid', plant: 1 } as never);
+    expect(kinds(state).map(([kind]) => kind)).toEqual(['aphidsGone']);
+  });
+});
+
 describe('the spider in the chronicle (MS-11)', () => {
   it('tells what its visit came to', () => {
     const { state, scribe } = chronicled();

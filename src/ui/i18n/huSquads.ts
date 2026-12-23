@@ -38,6 +38,7 @@ export const HU_SQUADS = {
     preyGrub: 'elejtett szarvasbogárlárva',
     preyElater: 'elejtett pattanóbogár',
     chitin: 'csillogó kitin',
+    bigCaterpillar: 'hatalmas hernyó',
     beetle: 'futóbogár',
     nymph: 'poloskalárva',
     larva: 'katicalárva',

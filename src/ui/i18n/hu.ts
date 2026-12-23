@@ -4,8 +4,10 @@ import { HU_CHAMBERS } from './huChambers';
 import { HU_CHRONICLE } from './huChronicle';
 import { HU_CONSOLE } from './huConsole';
 import { HU_ENTRANCE, HU_RESCUE } from './huEntrance';
+import { HU_FEAST } from './huFeast';
 import { HU_GAUGES } from './huGauges';
 import { HU_GUARDS } from './huGuards';
+import { HU_LOSSES } from './huLosses';
 import { HU_MISSIONS } from './huMissions';
 import { HU_NATURE } from './huNature';
 import { HU_OBSERVATIONS } from './huObservations';
@@ -611,6 +613,7 @@ export const hu = {
       preyGrub: 'az elejtett szarvasbogárlárvához siet',
       preyElater: 'az elejtett pattanóbogárhoz siet',
       chitin: 'a csillogó kitinhez siet',
+      bigCaterpillar: 'a hatalmas hernyóhoz siet',
     },
     gathering: {
       any: 'élelmet gyűjt',
@@ -642,6 +645,7 @@ export const hu = {
       preyGrub: 'az elejtett szarvasbogárlárvát darabolja',
       preyElater: 'az elejtett pattanóbogarat darabolja',
       chitin: 'a csillogó kitint darabolja',
+      bigCaterpillar: 'a hatalmas hernyót darabolja',
     },
     carrying: {
       any: 'élelmet visz haza',
@@ -673,6 +677,7 @@ export const hu = {
       preyGrub: 'lárvadarabot cipel haza',
       preyElater: 'pattanóbogár-darabot cipel haza',
       chitin: 'csillogó kitint cipel haza',
+      bigCaterpillar: 'hernyódarabot cipel haza',
     },
     place: {
       garden: 'az erdőben',
@@ -855,6 +860,8 @@ export const hu = {
   alarm: HU_ALARM,
   entrance: HU_ENTRANCE,
   storm: HU_STORM,
+  feast: HU_FEAST,
+  losses: HU_LOSSES,
   rescue: HU_RESCUE,
   stats: HU_STATS,
   layout: HU_CONSOLE,
@@ -1149,8 +1156,9 @@ export const hu = {
     weatherAuto: 'magától',
     weatherForced: '{kind} (rögzítve)',
     setWeather: 'Rögzítés',
-    cloudburst: 'Felhőszakadás',
-    cloudburstButton: 'A következő órában',
+    cloudburst: 'Nagy események',
+    cloudburstButton: 'Felhőszakadás a következő órában',
+    feastButton: 'Lakoma most',
     day: 'Napszak',
     dayNow: 'Most',
     brood: 'Fiókák',
@@ -1266,6 +1274,7 @@ export const hu = {
       preyGrub: 'elejtett szarvasbogárlárva',
       preyElater: 'elejtett pattanóbogár',
       chitin: 'csillogó kitin',
+      bigCaterpillar: 'hatalmas hernyó',
     },
     save: 'Mentés',
     started: 'Indulás',

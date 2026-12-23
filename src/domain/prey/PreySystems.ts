@@ -1,8 +1,10 @@
 import type { SimState } from '../sim/SimState';
 import type { SimSystem, SystemContext } from '../sim/SimSystem';
 import { ECONOMY_PERIOD_MS, NPC_PERIOD_MS } from '../sim/timing';
+import { unguardedShare } from '../world/aphidUpgrades';
 import { REGION_SURFACE, type RegionId } from '../world/Region';
-import type { PreyVisit } from './Prey';
+import type { AphidHunt } from './AphidHunt';
+import type { Prey, PreyVisit } from './Prey';
 import type { PreyBalance } from './PreyBalance';
 import type { PreyMotion } from './PreyMotion';
 import type { PreyVisits } from './PreyVisits';
@@ -75,14 +77,23 @@ export class PreySystem implements SimSystem {
   readonly #balance: PreyBalance;
   readonly #publish: (state: SimState) => void;
 
-  /** `publish`: shows where they are now (the render snapshot). */
-  constructor(motion: PreyMotion, balance: PreyBalance, publish: (state: SimState) => void) {
+  readonly #hunt: AphidHunt | null;
+
+  /** `publish`: shows where they are now (the render snapshot); `hunt`: what the larvae ate. */
+  constructor(
+    motion: PreyMotion,
+    balance: PreyBalance,
+    publish: (state: SimState) => void,
+    hunt: AphidHunt | null = null,
+  ) {
+    this.#hunt = hunt;
     this.#motion = motion;
     this.#balance = balance;
     this.#publish = publish;
   }
 
-  update({ state, simMs, dtSim }: SystemContext): void {
+  update(context: SystemContext): void {
+    const { state, simMs, dtSim } = context;
     const herd = state.prey;
     if (!herd) return;
     const now = state.clock.worldMs;
@@ -91,6 +102,7 @@ export class PreySystem implements SimSystem {
       const prey = herd.items[k];
       if (!prey) continue;
       if (this.#motion.gone(prey, now)) {
+        this.#tellEaten(context, prey);
         herd.removeAt(k);
         continue;
       }
@@ -98,6 +110,16 @@ export class PreySystem implements SimSystem {
       else this.#motion.step(prey, simMs, dtSim, now);
     }
     this.#publish(state);
+  }
+
+  /** A larva nobody drove off leaves the aphids the colony tends (M5-03b). */
+  #tellEaten({ state, events }: SystemContext, prey: Prey): void {
+    if (!this.#hunt || prey.plant < 0 || prey.bolting) return;
+    const aphids = state.aphids?.byPlant(prey.plant);
+    if (!aphids?.known) return;
+    const unguarded = unguardedShare(state.colony?.projects ?? null);
+    const count = Math.round(this.#hunt.eatenBy(prey, aphids.shown, unguarded));
+    if (count > 0) events.emit({ type: 'AphidsEaten', plant: prey.plant, count });
   }
 }
 

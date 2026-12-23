@@ -51,6 +51,8 @@ export type Command =
   | { readonly type: 'DebugSetWeather'; readonly kind: WeatherKind | null }
   /** Debug (M5-03a): a cloudburst comes with the next garden hour. */
   | { readonly type: 'DebugCallCloudburst' }
+  /** The season's feast falls near the nest now (M5-03b). */
+  | { readonly type: 'DebugCallFeast' }
   /** Debug (M1-10): `mg` of waste turns up in the nest, so the cleaning can be tried. */
   | { readonly type: 'DebugAddWaste'; readonly mg: number }
   /**

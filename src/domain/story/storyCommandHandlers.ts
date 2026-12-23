@@ -1,11 +1,19 @@
+import { MS_PER_HOUR } from '../core/units';
 import type { CommandHandlers } from '../sim/CommandHandler';
+import type { StoryParts } from './StorySystem';
 import { planStorm } from './StorySystem';
 
-/** Debug (M5-03a): a cloudburst of `hours` comes with the next garden hour. */
+type StoryCommands = Pick<CommandHandlers, 'DebugCallCloudburst' | 'DebugCallFeast'>;
+
+/**
+ * Debug (M5-03a): a cloudburst of `hours` comes with the next garden hour, or the season's feast
+ * falls now (M5-03b).
+ */
 export function storyCommandHandlers(
   hours: number,
   hourMs: number,
-): Pick<CommandHandlers, 'DebugCallCloudburst'> {
+  feast: StoryParts['feast'],
+): StoryCommands {
   return {
     DebugCallCloudburst: {
       validate({ weather }) {
@@ -17,10 +25,18 @@ export function storyCommandHandlers(
         planStorm(state, next, hours, false, hourMs, events);
       },
     },
+    DebugCallFeast: {
+      // Before the first step the garden's clock has not started.
+      validate: ({ story, clock }) => (story && clock.tick > 0 ? null : 'no-change'),
+      apply(state, _command, events) {
+        feast.fall(state, Math.floor(state.clock.worldMs / MS_PER_HOUR), events);
+      },
+    },
   };
 }
 
-/** Where there is no garden (the measurement scene): no storm to call. */
-export const NO_STORY_HANDLERS: Pick<CommandHandlers, 'DebugCallCloudburst'> = {
+/** Where there is no garden (the measurement scene): nothing to call. */
+export const NO_STORY_HANDLERS: StoryCommands = {
   DebugCallCloudburst: { validate: () => 'no-change', apply: () => {} },
+  DebugCallFeast: { validate: () => 'no-change', apply: () => {} },
 };

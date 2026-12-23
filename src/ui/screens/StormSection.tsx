@@ -8,7 +8,7 @@ import { useViewModel } from '../hooks/useViewModel';
 import { formatInteger, formatRoughDuration } from '../i18n/format';
 import { t } from '../i18n/t';
 import { EventStrip } from './actions/EventStrip';
-import styles from './DecisionNoteCard.module.css';
+import { EventCard } from './EventCard';
 
 export interface StormSectionProps {
   readonly storm: ViewModelSource<StormViewModel> & Pick<StormPresenter, 'answer' | 'dismiss'>;
@@ -23,42 +23,23 @@ export function StormSection({ storm }: StormSectionProps) {
   return (
     <>
       {card && (
-        <fieldset
-          className={`${styles.note} ${styles.lasting}`}
-          aria-label={t('storm.label')}
-          data-testid="storm-card"
-          data-minutes={card.minutesLeft}
-        >
-          <p className={styles.question} role="alert">
-            {t('storm.coming')}
-          </p>
-          <p className={styles.question}>
-            {t('storm.left', { time: formatRoughDuration(card.minutesLeft) })}
-          </p>
-          <div className={styles.options}>
-            {card.answers.map((answer) => (
-              <button
-                key={answer}
-                type="button"
-                className={styles.option}
-                title={t(`storm.answerHint.${answer}`)}
-                onClick={() => storm.answer(answer)}
-                data-testid={`storm-${answer}`}
-              >
-                {t(`storm.answer.${answer}`)}
-              </button>
-            ))}
-            <button
-              type="button"
-              className={styles.keep}
-              title={t('storm.waitHint')}
-              onClick={() => storm.dismiss()}
-              data-testid="storm-wait"
-            >
-              {t('storm.wait')}
-            </button>
-          </div>
-        </fieldset>
+        <EventCard
+          label={t('storm.label')}
+          lines={[
+            t('storm.coming'),
+            t('storm.left', { time: formatRoughDuration(card.minutesLeft) }),
+          ]}
+          answers={card.answers.map((id) => ({
+            id,
+            text: t(`storm.answer.${id}`),
+            hint: t(`storm.answerHint.${id}`),
+          }))}
+          waitHint={t('storm.waitHint')}
+          testId="storm"
+          minutes={card.minutesLeft}
+          onAnswer={(answer) => storm.answer(answer)}
+          onWait={() => storm.dismiss()}
+        />
       )}
       {news && (
         <EventStrip

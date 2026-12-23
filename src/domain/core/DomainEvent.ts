@@ -107,6 +107,18 @@ export type DomainEvent =
   | { readonly type: 'EntranceSealed' }
   /** The entrance is dug open again (MS-07). */
   | { readonly type: 'EntranceOpened' }
+  /** A feast of the season fell near the nest (M5-03b). */
+  | { readonly type: 'FeastFallen'; readonly foodId: number; readonly kind: FoodKind }
+  /** The feast is over: `eaten` up, or the rest spoiled; the ants took `takenMg` of it. */
+  | {
+      readonly type: 'FeastOver';
+      readonly foodId: number;
+      readonly kind: FoodKind;
+      readonly eaten: boolean;
+      readonly takenMg: number;
+    }
+  /** A ladybird larva left plant `plant`'s known aphids, having eaten about `count` (M5-03b). */
+  | { readonly type: 'AphidsEaten'; readonly plant: number; readonly count: number }
   /** A cloudburst is coming (M5-03a): it pours from garden time `startsAt` on. */
   | { readonly type: 'CloudburstComing'; readonly startsAt: number }
   /**

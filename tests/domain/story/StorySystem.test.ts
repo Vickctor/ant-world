@@ -22,7 +22,13 @@ const DAYS = {
 
 /** A storyteller over a colony; `run` lives through days in steps of `stepMs`. */
 function tell(
-  options: { seed?: number; mode?: DifficultyId; season?: Season; workers?: number } = {},
+  options: {
+    seed?: number;
+    mode?: DifficultyId;
+    season?: Season;
+    workers?: number;
+    feasts?: boolean;
+  } = {},
 ) {
   const { seed = 5, mode = 'normal', season = 'summer', workers = 60 } = options;
   const system = new StorySystem({
@@ -33,6 +39,7 @@ function tell(
     balance: STORY_BALANCE,
     hourMs: HOUR,
     awayStepMs: 5_000,
+    feast: { fall: () => options.feasts ?? false },
   });
   const state: SimState = {
     ...createState(seed),
@@ -129,6 +136,13 @@ describe('StorySystem', () => {
     expect(count({ workers: STORY_BALANCE.cloudburst.minWorkers - 1 })).toBe(0);
     expect(count({ mode: 'kid' })).toBeLessThan(normal);
     expect(count({ mode: 'realistic' })).toBeGreaterThan(normal);
+  });
+
+  it('brings a feast whenever it is not a cloudburst', () => {
+    const turns = tell({ feasts: true }).run(120);
+    expect(storms(turns)).toBeGreaterThan(5);
+    expect(turns.length - storms(turns)).toBeGreaterThan(5);
+    expect(turns.some(({ turn }) => turn === 'quiet')).toBe(false);
   });
 
   it('never gives a weak colony a second trouble at a time', () => {

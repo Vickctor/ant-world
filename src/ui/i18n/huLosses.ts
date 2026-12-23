@@ -1,0 +1,34 @@
+/**
+ * Why a heavy loss happened, on its line of the chronicle (M5-03b, ADR-0129): one sentence on
+ * the cause in the game, one on the biology, with its source.
+ */
+export const HU_LOSSES = {
+  spider: {
+    text: 'A farkaspók azokat kapta el, akik egyedül jártak: rájuk ront, a csoportot viszont kerüli. A pókok a hangyákat sem kedvelik: kísérletben már a fekete kerti hangya lábnyomának szagára is sűrűbben odébbálltak.',
+    source: 'Mestre, Bucher és Entling (2014), Journal of Zoology 293: 119–125',
+  },
+  cloudburst: {
+    text: 'A nyitott bejáraton gyorsabban folyt be a víz, mint ahogy a felső kamrákból el lehetett menekülni. A faj mégis szívós: egy nagy nyári árvíz után a fekete kerti hangya nem lett ritkább az elöntött réten.',
+    source: 'Hertzog és mtsai (2016), PLoS ONE 11',
+  },
+  hunger: {
+    text: 'Több élelem fogyott, mint amennyit a gyűjtők hazahordtak, és kiürült a készlet. Koplaláskor előbb a fiókák fogynak, aztán a dolgozók, és a királynő bírja a legtovább; ezt egy rokon hangyafaj 21 kolóniáján mérték ki.',
+    source: 'Rueppell és Kirkman (2005), Insectes Sociaux 52: 282–290',
+  },
+  thirst: {
+    text: 'Több víz fogyott, mint amennyit a hangyák ittak és hazahordtak. A kis testű hangya gyorsan kiszárad: a talajlakó fajok rosszabbul bírják a szárazságot, mint a fán élők.',
+    source: 'Hood és Tschinkel (1990), Physiological Entomology 15: 23–35',
+  },
+  huntLoss: {
+    text: 'A zsákmány védekezett, és kevés hangya fogta egyszerre, hogy hamar legyűrje. A veszélyes préda a valóságban is sebesüléssel jár: egy afrikai termeszvadász hangya ezért hazaviszi a sérült társait.',
+    source: 'Frank és mtsai (2017), Science Advances 3: e1602187',
+  },
+  aphidsEaten: {
+    text: 'Egy katicalárva órákon át ette a tetveket, és senki sem kergette el. A hangyák őrizte telepen a katicák ritkábban jutnak tetűhöz, mert a hangyák elviszik, lelökik vagy megölik őket.',
+    source: 'Majerus és mtsai (2007), Population Ecology 49: 15–27',
+  },
+  aphidsGone: {
+    text: 'A hideg végzett az utolsó levéltetvekkel, de előbb még petéket raktak. A pete jobban bírja a telet: a petéknek nagyjából 70%-a, az élő tetveknek viszont akár mindegyike elpusztulhat.',
+    source: 'Leather (1993), Journal of Applied Entomology 116: 217–233',
+  },
+} as const;

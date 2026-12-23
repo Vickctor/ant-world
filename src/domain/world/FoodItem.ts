@@ -29,13 +29,15 @@ export const FOOD_KINDS = [
   'preyGrub',
   'preyElater',
   'chitin',
+  'bigCaterpillar',
 ] as const;
 /**
  * What lies in the garden (docs/PLAN.md "Élelem és források"); `water` is a rain drop (M1-09),
  * drunk like honeydew; the prey kinds are insects a squad killed (MS-09); `puddle` is a small
  * puddle rain leaves (M5-02d); the nine after it fall from the forest's plants (M5-02f, ADR-0093);
  * the three after those are the forest's rare materials (M5-05a), which only squads fetch, then
- * the rare prey's meat and its chitin (M5-05b), a rare material too.
+ * the rare prey's meat and its chitin (M5-05b), a rare material too; the last is spring's feast
+ * (M5-03b).
  * New kinds go last, so the older ones keep their codes. `biscuit` and `apple` no longer come;
  * an old save's pieces lie on until they are gone.
  */

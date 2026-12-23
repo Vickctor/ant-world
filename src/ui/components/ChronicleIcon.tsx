@@ -50,6 +50,23 @@ const DRAWINGS: Readonly<Record<ChronicleKind, () => ReactNode>> = {
       <Ant x={10} y={38} turn={20} size={0.9} />
     </>
   ),
+  bounty: () => (
+    <>
+      <circle cx={24} cy={24} r={15} fill={INK.wildApple} />
+      <path d="M24 10 q1 -5 5 -6" fill="none" stroke={INK.soilDeep} strokeWidth={2.4} />
+      <Ant x={9} y={39} turn={30} size={0.8} />
+      <Ant x={24} y={42} turn={0} size={0.8} />
+      <Ant x={39} y={39} turn={-30} size={0.8} />
+    </>
+  ),
+  huntLoss: () => (
+    <>
+      <ellipse cx={24} cy={18} rx={12} ry={8} fill={INK.soilDeep} />
+      <path d="M24 10 v16" stroke={INK.leafLight} strokeWidth={2} />
+      <Ant x={14} y={37} turn={90} size={0.9} fill={INK.callow} />
+      <Ant x={34} y={37} turn={90} size={0.9} fill={INK.callow} />
+    </>
+  ),
   spider: () => (
     <>
       <path
@@ -160,6 +177,21 @@ const DRAWINGS: Readonly<Record<ChronicleKind, () => ReactNode>> = {
       ))}
     </>
   ),
+  aphidsEaten: () => (
+    <BareTwig>
+      <ellipse cx={16} cy={32} rx={8} ry={4.5} fill={INK.soilDeep} />
+      <circle cx={13} cy={31} r={1.6} fill={INK.sun} />
+      <circle cx={18} cy={33} r={1.6} fill={INK.sun} />
+    </BareTwig>
+  ),
+  aphidsGone: () => (
+    <BareTwig>
+      {[28, 33, 38].map((y) => (
+        <ellipse key={y} cx={20} cy={y} rx={2.4} ry={1.5} fill={INK.soilDeep} />
+      ))}
+      <path d="M8 10 v10 M3 15 h10" stroke={INK.skyDeep} strokeWidth={2} strokeLinecap="round" />
+    </BareTwig>
+  ),
   aphids: () => (
     <>
       <path d="M24 42 v-28" stroke={INK.leaf} strokeWidth={3} />
@@ -169,6 +201,17 @@ const DRAWINGS: Readonly<Record<ChronicleKind, () => ReactNode>> = {
     </>
   ),
 };
+
+/** A twig with no aphids left, and a mark of what took them. */
+function BareTwig({ children }: { readonly children: ReactNode }) {
+  return (
+    <>
+      <path d="M24 42 v-28" stroke={INK.leaf} strokeWidth={3} />
+      <path d="M24 22 q10 -8 14 -2 q-6 6 -14 2z" fill={INK.leafLight} />
+      {children}
+    </>
+  );
+}
 
 /** The queen: a long body in her chamber, with a mark of how she is. */
 function Queen({ fill, mark }: { readonly fill: string; readonly mark: string }) {

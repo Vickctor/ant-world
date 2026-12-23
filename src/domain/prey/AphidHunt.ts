@@ -41,6 +41,15 @@ export class AphidHunt {
     return rate;
   }
 
+  /**
+   * About how many aphids `visit`'s larva ate, `left` of them being left (M5-03b); `unguarded`:
+   * the share of its eating the aphids' guards leave.
+   */
+  eatenBy(visit: PreyVisit, left: number, unguarded: number): number {
+    const ms = Math.max(0, huntUntil(visit, this.#balance) - huntFrom(visit, this.#balance));
+    return left * (Math.exp(this.#ratePerMs * ms * unguarded) - 1);
+  }
+
   /** The next moment after `after`, at most `limit`, at which that rate may change. */
   nextChange(prey: readonly PreyVisit[], plant: number, after: number, limit: number): number {
     let next = limit;

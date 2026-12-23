@@ -42,6 +42,7 @@ import type { ChamberCardProps } from './screens/ChamberCard';
 import type { ChamberSuggestionCardProps } from './screens/ChamberSuggestionCard';
 import { ColonyDetails, type ColonyPanelProps } from './screens/ColonyPanel';
 import { GameConsole } from './screens/console/GameConsole';
+import type { FeastSectionProps } from './screens/FeastSection';
 import type { FoodCardProps } from './screens/FoodCard';
 import { ColonyClosingPage } from './screens/journal/ColonyClosingPage';
 import { FieldJournal } from './screens/journal/FieldJournal';
@@ -137,6 +138,8 @@ export interface AppProps {
     readonly onDismissSeasonNews?: () => void;
     /** The cloudburst's card and news (M5-03a). */
     readonly storm?: StormSectionProps['storm'];
+    /** The great feast's (M5-03b). */
+    readonly feast?: FeastSectionProps['feast'];
     /** The decision notes (M2-06b), among the news under the colony's card. */
     readonly notes?: ViewModelSource<DecisionNoteViewModel>;
     readonly onChooseNote?: (option: NoteOption) => void;

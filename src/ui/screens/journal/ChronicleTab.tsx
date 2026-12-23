@@ -12,7 +12,7 @@ import { useViewModel } from '../../hooks/useViewModel';
 import { formatDate, formatHour, formatInteger } from '../../i18n/format';
 import { t } from '../../i18n/t';
 import styles from './ChronicleTab.module.css';
-import { chronicleDetail, chronicleSentence } from './chronicleSentences';
+import { chronicleDetail, chronicleSentence, lossReason } from './chronicleSentences';
 
 type Filter = ChronicleCategory | 'all';
 
@@ -83,6 +83,7 @@ function Line(props: { line: ChronicleLine; onShowAnt: (antId: number) => void }
   const { line, onShowAnt } = props;
   const [open, setOpen] = useState(false);
   const antId = line.antId;
+  const loss = lossReason(line);
   return (
     <li className={styles.line} data-testid="chronicle-line" data-kind={line.kind}>
       <span className={styles.icon}>
@@ -92,6 +93,11 @@ function Line(props: { line: ChronicleLine; onShowAnt: (antId: number) => void }
         <p className={styles.sentence}>
           <span className={styles.time}>{formatHour(line.worldMs)}</span> {chronicleSentence(line)}
         </p>
+        {loss && (
+          <p className={styles.detail} data-testid="chronicle-loss">
+            {loss.text} <cite className={styles.source}>{t('chronicle.source', loss)}</cite>
+          </p>
+        )}
         {open && <p className={styles.detail}>{chronicleDetail(line)}</p>}
         <div className={styles.actions}>
           <button type="button" className={styles.link} onClick={() => setOpen(!open)}>

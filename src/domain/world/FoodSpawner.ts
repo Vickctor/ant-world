@@ -79,6 +79,12 @@ export interface RainFoodBalance {
   readonly afterRain: { readonly hours: number; readonly insectWeight: number };
 }
 
+/** How big a dropped piece is, and how far from the entrance it lies (mm). */
+export interface DropSize {
+  readonly scale: number;
+  readonly ringMm: readonly [number, number];
+}
+
 const SLOT_SALT = hashString('food-slot');
 const FOREST_SALT = hashString('forest-food-slot');
 /** The forest's piece of a slot takes the id after the clearing's (M7-02), a fruit the next. */
@@ -272,11 +278,18 @@ export class FoodSpawner {
   }
 
   /**
-   * A middle-sized piece of `kind` the debug panel drops (M1-06): on free ground in a ring
-   * around the entrance, turning up at garden time `now`. Null when no spot was free.
+   * A piece of `kind` the debug panel drops (M1-06), middle-sized, or a feast (M5-03b): on free
+   * ground in a ring around the entrance, turning up at garden time `now`. Null when no spot was
+   * free.
    */
-  drop(kind: FoodKind, id: number, now: number, rng: Rng): FoodItem | null {
-    const [inner, outer] = this.#balance.debugDropRingMm;
+  drop(
+    kind: FoodKind,
+    id: number,
+    now: number,
+    rng: Rng,
+    { scale, ringMm }: DropSize = { scale: 1, ringMm: this.#balance.debugDropRingMm },
+  ): FoodItem | null {
+    const [inner, outer] = ringMm;
     const { x: ex, z: ez } = this.#ground.blueprint.entrance;
     for (let attempt = 0; attempt < this.#balance.placement.attempts; attempt++) {
       const angle = rng.float() * 2 * Math.PI;
@@ -285,7 +298,8 @@ export class FoodSpawner {
       const z = ez + Math.sin(angle) * radius;
       if (Math.abs(x) > this.#ground.halfMm - this.#balance.placement.edgeMarginMm) continue;
       if (Math.abs(z) > this.#ground.halfMm - this.#balance.placement.edgeMarginMm) continue;
-      if (this.#free(x, z)) return this.#make(kind, 1, x, z, rng.float() * 2 * Math.PI, id, now);
+      if (!this.#free(x, z)) continue;
+      return this.#make(kind, scale, x, z, rng.float() * 2 * Math.PI, id, now);
     }
     return null;
   }

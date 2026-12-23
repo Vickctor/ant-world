@@ -28,8 +28,10 @@ const KIND_CATEGORY: Readonly<Record<Exclude<ChronicleKind, 'stamp'>, ChronicleC
   queenAgeing: 'queen',
   famineBegan: 'food',
   famineEnded: 'food',
+  bounty: 'food',
   feast: 'food',
   cloudburst: 'garden',
+  huntLoss: 'loss',
   spider: 'garden',
   hunt: 'food',
   peak: 'colony',
@@ -40,6 +42,8 @@ const KIND_CATEGORY: Readonly<Record<Exclude<ChronicleKind, 'stamp'>, ChronicleC
   heat: 'garden',
   snow: 'season',
   aphids: 'garden',
+  aphidsEaten: 'loss',
+  aphidsGone: 'loss',
 };
 
 /**

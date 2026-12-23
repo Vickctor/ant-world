@@ -15,6 +15,7 @@ import type { BroodInfo } from './broodInfo';
 import type { ChambersInfo } from './chamberInfo';
 import type { DiggingInfo } from './diggingInfo';
 import type { EntranceInfo } from './entranceInfo';
+import type { FeastInfo } from './feastInfo';
 import type {
   AphidsInfo,
   DirectivesInfo,
@@ -191,6 +192,7 @@ export type Query =
   | { readonly type: 'Alarm' }
   | { readonly type: 'Entrance' }
   | { readonly type: 'Weather' }
+  | { readonly type: 'Feast' }
   | { readonly type: 'Day' }
   | { readonly type: 'Season' }
   | { readonly type: 'Moisture' }
@@ -252,6 +254,8 @@ export interface QueryResults {
   readonly Mound: MoundInfo | null;
   /** A new object every time; null without a garden. */
   readonly Weather: WeatherInfo | null;
+  /** The great feast in the forest (M5-03b), a new object every time; null for none. */
+  readonly Feast: FeastInfo | null;
   /** A new object every time; null without a garden. */
   readonly Day: DayInfo | null;
   /** The game's year (M4-01); a new object every time. */

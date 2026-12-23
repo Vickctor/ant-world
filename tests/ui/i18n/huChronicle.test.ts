@@ -1,4 +1,5 @@
 import type { ChronicleLine } from '@application/presenters/ChroniclePresenter';
+import { STORY_BALANCE } from '@content/balance/story';
 import { DEPARTURE_CAUSES } from '@domain/colony/Departed';
 import {
   CHRONICLE_CATEGORIES,
@@ -7,7 +8,11 @@ import {
 } from '@domain/journal/ChronicleEntry';
 import { STAMP_IDS } from '@domain/progress/Stamp';
 import { HU_CHRONICLE } from '@ui/i18n/huChronicle';
-import { chronicleDetail, chronicleSentence } from '@ui/screens/journal/chronicleSentences';
+import {
+  chronicleDetail,
+  chronicleSentence,
+  lossReason,
+} from '@ui/screens/journal/chronicleSentences';
 import { describe, expect, it } from 'vitest';
 
 const line = (changes: Partial<ChronicleLine>): ChronicleLine => ({
@@ -63,5 +68,37 @@ describe('the chronicle’s texts', () => {
       expect(chronicleSentence(line({ kind, ...queen }))).toContain('Csillagvirág');
     }
     expect(chronicleSentence(line({ kind: 'farewell', param: 'age' }))).toContain('ismerős');
+  });
+
+  it('tell every feast, brought home or not', () => {
+    for (const { kind } of Object.values(STORY_BALANCE.feast.foods).flat()) {
+      const text = chronicleSentence(line({ kind: 'bounty', param: kind, count: 42 }));
+      expect(text).toContain('42');
+      expect(filled(text)).toBe(true);
+    }
+    expect(filled(chronicleSentence(line({ kind: 'bounty', count: 0 })))).toBe(true);
+  });
+
+  it('explain every heavy loss with a source, and nothing else', () => {
+    const losses = [
+      line({ kind: 'cloudburst', param: 'flooded', count: 3 }),
+      line({ kind: 'spider', param: 'caught', count: 1 }),
+      ...FAMINE_LACKS.map((param) => line({ kind: 'famineBegan', param })),
+      line({ kind: 'huntLoss', count: 4 }),
+      line({ kind: 'aphidsEaten', count: 9 }),
+      line({ kind: 'aphidsGone' }),
+    ];
+    for (const loss of losses) {
+      expect(filled(chronicleSentence(loss))).toBe(true);
+      expect(lossReason(loss)?.source).toMatch(/\(\d{4}\)/);
+    }
+    for (const fine of [
+      line({ kind: 'cloudburst', param: 'dry', count: 0 }),
+      line({ kind: 'cloudburst', param: 'flooded', count: 0 }),
+      line({ kind: 'spider', param: 'driven' }),
+      line({ kind: 'rain' }),
+    ]) {
+      expect(lossReason(fine)).toBeNull();
+    }
   });
 });

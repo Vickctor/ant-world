@@ -44,6 +44,11 @@ export class PreyHerd implements Hashable {
   #lastSlot: number | null;
   /** The last garden day whose spider has come; later than today while one keeps away (MS-11). */
   spiderDay: number | null;
+  /**
+   * What draws the hunting insects besides the ants' doorway (mm): a feast (M5-03b). Not saved:
+   * its system sets it before every walk.
+   */
+  lure: { readonly x: number; readonly z: number } | null = null;
 
   constructor(world: PreyWorld, capacity: number, saved: SavedPrey | null = null) {
     this.moves = new Locomotion(capacity, world.graphs);

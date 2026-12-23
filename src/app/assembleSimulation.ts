@@ -28,7 +28,6 @@ import { EventBus } from '@domain/core/EventBus';
 import type { DifficultyPolicy } from '@domain/difficulty/DifficultyPolicy';
 import { rescueCommandHandlers } from '@domain/entrance/rescueCommandHandlers';
 import { SEAL_HANDLERS } from '@domain/entrance/sealCommandHandlers';
-import { ChronicleRecorder } from '@domain/journal/ChronicleRecorder';
 import { ChronicleScribe } from '@domain/journal/ChronicleScribe';
 import { ChronicleSystem } from '@domain/journal/ChronicleSystem';
 import { GaugeSystem } from '@domain/journal/GaugeSystem';
@@ -43,7 +42,6 @@ import { DirectiveLens } from '@domain/notes/DirectiveLens';
 import type { NoteOccasions } from '@domain/notes/NoteOccasions';
 import { noteCommandHandlers } from '@domain/notes/noteCommandHandlers';
 import { ShiftSystem } from '@domain/notes/ShiftSystem';
-import { playerCommandHandlers } from '@domain/player/playerCommandHandlers';
 import { MilestoneSystem } from '@domain/progress/MilestoneSystem';
 import { ObservationDealer } from '@domain/progress/ObservationDealer';
 import { ObservationSystem } from '@domain/progress/ObservationSystem';
@@ -79,18 +77,20 @@ import { markCommandHandlers } from '@domain/world/markCommandHandlers';
 import { SIGHT_COMMAND_HANDLERS } from '@domain/world/sightCommandHandlers';
 import { broodDevelopment, economy, surplusLedger } from './assembleEconomy';
 import { barnLumps } from './barnLumps';
+import { chronicleRecorder } from './chronicleRecorder';
 import { type ColonyWork, PELLET_MM3 } from './colonyLabor';
 import { gaugeReading, queenAge } from './journalReadings';
 import { type MissionParts, missionParts } from './missionParts';
 import { nestAnswers } from './nestAnswers';
 import { noteOccasions } from './noteOccasions';
+import { type PlayerCommands, playerCommands } from './playerCommands';
 import { playerAnswers } from './playerParts';
 import { type PreyParts, preyParts } from './preyParts';
 import type { RestoredWorld } from './restoreWorld';
 import { entranceSystems, rescueDepth } from './sealParts';
 import { sightSystem } from './sightParts';
-import { freeAntCommands, freeAntSystems } from './squadParts';
-import { STORY_COMMANDS, weatherSystems } from './storyParts';
+import { freeAntSystems } from './squadParts';
+import { feastSystem, weatherSystems } from './storyParts';
 import { liveBroodChambers, nestArchitect } from './zoneFollowers';
 
 /** The simulation and its port, put together (M2-02b: apart from `GameContainer`). */
@@ -137,11 +137,13 @@ export function assembleSimulation(inputs: SimulationInputs): AssembledSimulatio
   const dealer = new ObservationDealer(OBSERVATION_BOOK, calendar);
   const scribe = new ChronicleScribe((worldMs) => dealer.dayOf(worldMs), stampGroup);
   const missions = missionParts(world, spawner);
+  const feast = feastSystem(world, calendar, spawner, prey.visits);
   const scheduler = new SystemScheduler(
     gameSystems({
       ...inputs,
       prey,
       missions,
+      feast,
       calendar,
       state,
       spawner,
@@ -154,21 +156,24 @@ export function assembleSimulation(inputs: SimulationInputs): AssembledSimulatio
   );
   // A system the save does not know yet starts at the save's clock, not at zero.
   if (saved) scheduler.restoreTimings(saved.systems, state.clock);
-  const architect = nestArchitect(world.nest, world.materials);
-  const dig = { soil: soilDrop(world, work), architect };
+  const dig = digParts(world, work);
   const observing = observationCommandHandlers(dealer, work.activities);
-  const squads = freeAntCommands(world.species, world.ground);
-  const player = playerCommandHandlers(work.walk);
-  const own = { ...observing, ...squads, ...player, ...prey.commands, ...missions.commands };
+  const player = playerCommands(world, work, feast);
+  const own = { ...observing, ...player, ...prey.commands, ...missions.commands };
   const commands = commandHandlers(world.materials, spawner, occasions, own, dig);
   // While catching up, the time-away labour stands in for the walking ants (M2-05).
   const away = { npc: work.away.labor };
-  const recorder = missions.counting(new ChronicleRecorder(scribe, CHRONICLE_BALANCE.feastFoods));
+  const recorder = missions.counting(chronicleRecorder(scribe, world.difficulty));
   const simulation = new Simulation({ state, scheduler, commands, events, away, recorder });
   const rules = { laying, development, soldiers, room };
   const parts = portParts(inputs, rules, (worldMs) => dealer.dayOf(worldMs), state);
   const port = new LocalSimulationPort(simulation, events, parts);
   return { simulation, port, prey };
+}
+
+/** Where the player's dug soil goes, and who plans the chambers. */
+function digParts(world: SimulationInputs['world'], work: ColonyWork) {
+  return { soil: soilDrop(world, work), architect: nestArchitect(world.nest, world.materials) };
 }
 
 /** What the port answers from besides the simulation. */
@@ -264,6 +269,7 @@ function gameSystems(
     readonly state: SimState;
     readonly prey: PreyParts;
     readonly missions: MissionParts;
+    readonly feast: ReturnType<typeof feastSystem>;
     readonly spawner: FoodSpawner;
     readonly occasions: NoteOccasions;
     readonly dealer: ObservationDealer;
@@ -278,7 +284,7 @@ function gameSystems(
     afterRainHours: WATER_BALANCE.afterRain.hours,
   };
   const garden = new FoodSystem(inputs.spawner, FOOD_BALANCE, rain, materialSpawner(inputs));
-  const weather = weatherSystems(world, inputs.calendar, climateSystem(world));
+  const weather = weatherSystems(world, inputs.calendar, climateSystem(world), inputs.feast);
   const daylight = daySystem(world, inputs.calendar, state);
   // The ledger's rules before the work (M2-03): an ant a rule took out of the colony frees its
   // slot in the same tick, so the ledger and the work agree at every tick's end (and in a save).
@@ -348,8 +354,7 @@ function commandHandlers(
   spawner: FoodSpawner,
   occasions: NoteOccasions,
   own: ReturnType<typeof observationCommandHandlers> &
-    ReturnType<typeof freeAntCommands> &
-    ReturnType<typeof playerCommandHandlers> &
+    PlayerCommands &
     PreyParts['commands'] &
     MissionParts['commands'],
   dig: { readonly soil: SoilDrop; readonly architect: NestArchitect },
@@ -364,7 +369,6 @@ function commandHandlers(
     ...SIGHT_COMMAND_HANDLERS,
     ...foodCommandHandlers(spawner, FOOD_BALANCE.slotMs),
     ...WEATHER_COMMAND_HANDLERS,
-    ...STORY_COMMANDS,
     ...DAY_COMMAND_HANDLERS,
     ...WORK_SHARE_COMMAND_HANDLERS,
     ...SEAL_HANDLERS,
