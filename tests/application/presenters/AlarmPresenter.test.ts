@@ -63,6 +63,22 @@ describe('AlarmPresenter', () => {
     expect(model().news).toBeNull();
   });
 
+  it('warns of a spider until the player has read it, and of the next one again', () => {
+    const { answers, alarm, model } = setup();
+    const spider = { id: 31, caught: 0, fleeing: false };
+    expect(model().warning).toBe(false);
+    answers.Alarm = { leftMs: null, spider };
+    expect(model().warning).toBe(true);
+    alarm.dismissWarning();
+    expect(alarm.getSnapshot()).toMatchObject({ spiderId: 31, warning: false });
+    answers.Alarm = { leftMs: null, spider: { ...spider, caught: 1 } };
+    expect(model().warning).toBe(false);
+    answers.Alarm = { leftMs: null, spider: { ...spider, id: 47 } };
+    expect(model().warning).toBe(true);
+    answers.Alarm = { leftMs: null, spider: { ...spider, id: 47, fleeing: true } };
+    expect(model().warning).toBe(false);
+  });
+
   it('stays away without a colony, and lets go of the port', () => {
     const { answers, alarm, model, listeners } = setup();
     answers.Alarm = null;
