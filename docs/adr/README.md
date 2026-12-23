@@ -126,6 +126,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0120](0120-akadasmentes-inditas-es-takarekos-rajzolas.md) | Akadásmentes indítás és takarékos rajzolás | Elfogadva |
 | [0121](0121-kolonia-szabalyok-okok-nyomok-es-orokolt-jelleg.md) | Kolóniaszabályok („ha ez történik, akkor…”) és látható okok az MVP előtt; nyomok az erdőben és örökölt jelleg az MVP után | Elfogadva |
 | [0122](0122-erdoreszek-es-elet.md) | Finom erdőrészek (járás, élelem, rovarok, növényzet) és dísz-állatok; mentés nélkül | Elfogadva |
+| [0123](0123-jatekosabb-kolonia.md) | Játékosabb kolónia (MJ, az M11 előtt): kimerülő területek, hanyatlás magára hagyva, növekedési szintek, döntések belépéskor | Elfogadva |
 
 ## Sablon
 

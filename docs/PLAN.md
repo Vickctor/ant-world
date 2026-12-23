@@ -89,6 +89,7 @@ A hangyák önállóak: maguk választanak munkát a kor szerinti munkamegosztá
 | Adagolás | Mennyit fogyasszon a kolónia a tartalékból (főleg télen) | MVP |
 | Döntési jegyzet | A napló egy alkalomnál (eső közeleg, sok lárva és kevés fehérje, sok hulladék) két-három lehetőséget kínál; a választás ideiglenesen eltolja a munkamegosztást, kiküldi a pihenőket vagy bent tartja a hangyákat; válasz nélkül lejár | MVP (M2-06b) |
 | Kolóniaszabályok | „Ha ez történik, akkor…”: például kevés fehérjénél 5 hangyával több gyűjt, póknál mindenki haza; távollétben is érvényes. A hangyakártya és a munkamegosztás megmondja, mit miért tesz a kolónia ([ADR-0121](adr/0121-kolonia-szabalyok-okok-nyomok-es-orokolt-jelleg.md)) | MVP (M10-11, M10-12) |
+| Játékosabb kolónia | A gyűjtőterületek kimerülnek, a magára hagyott kolónia pár nap után fogyni kezd, a növekedés szintekhez kötött, belépéskor 2–3 döntés vár ([ADR-0123](adr/0123-jatekosabb-kolonia.md)) | MVP (MJ) |
 | Fejlesztések | A Többletből indított, valósághű fejlesztések, amiket a hangyák idővel megvalósítanak ([ADR-0049](adr/0049-tobblet-es-fejlesztesek.md)). Az M5-04 óta fa: 27 fejlesztés öt ágban (dolgozók, fiókák, levéltetvek, fészek, felszín), 1–3 szinttel; az ár fejlesztési pont (1 / 2 / 4) és szintenként kétszeres többlet és munka ([ADR-0094](adr/0094-fejlesztesi-fa.md)) | MVP |
 
 A stratégiai parancsok ([ADR-0060](adr/0060-strategiai-irany-a-kert-mint-ellenfel.md), MS mérföldkő):
@@ -430,10 +431,11 @@ flowchart LR
   M8["M8 · Építkezés<br/>katonák (előrehozva), fedett út,<br/>sánc, raktár, második bejárat"]
   M9["M9 · Hangya-mód"]
   M10["M10 · Mélység<br/>a tél részletei, penész, csapatvezetők,<br/>tetűfarmok, fejlesztési ágak, küldetések,<br/>a királynő elvesztése, kezdés a dátum szerint,<br/>Hangyaév"]
+  MJ["MJ · Játékosabb kolónia<br/>szűkösség és tét, növekedési szintek,<br/>döntések belépéskor"]
   M11["M11 · Lezárás<br/>bevezető, PWA, felület,<br/>akadálymentesség, teljesítménykapu,<br/>kiegyensúlyozás"]
   MVP{{"MVP · v0.1.0"}}
   NEXT["Később (M12–M16)<br/>katica, hangyaleső, élősködő királynő,<br/>határháború, teljes hangya-mód, beomlás,<br/>utódlás, kertrészek, fajok, lexikon"]
-  M0 --> M1 --> M2 --> M3 --> MS --> YEAR --> M5 --> M6 --> M7 --> M8 --> M9 --> M10 --> M11 --> MVP --> NEXT
+  M0 --> M1 --> M2 --> M3 --> MS --> YEAR --> M5 --> M6 --> M7 --> M8 --> M9 --> M10 --> MJ --> M11 --> MVP --> NEXT
 ```
 
 Az első szakasz sorrendje kockázat-első volt: előbb a technikai mérések, aztán az élő kert egy előre kiásott fészekkel, utána az ásás és a stratégiai parancsok, majd az MS-07b után az évszakok és a telelés ([ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md)). A 2026-12-17-i hullám-átrendezés ([ADR-0083](adr/0083-hullamok-elobb-latvany-es-jatekelmeny.md)) óta a sorrend hatás-első: előbb jön az, ami egyre több látványt és játékélményt ad, az apró részletek (M10) és a lezárás (M11) a végére maradnak. A még el nem kezdett lépések ezért új mérföldkövet és új számot kaptak; a megfeleltetés a [MILESTONES.md](MILESTONES.md#régi-lépésszámok) „Régi lépésszámok” részében van.
