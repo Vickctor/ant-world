@@ -14,11 +14,11 @@ Innen a sorrend hatás-első ([ADR-0083](adr/0083-hullamok-elobb-latvany-es-jate
 
 Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 
-> **Most ez következik:** az M8-01b után a korábbi sorrend folytatódik ([ADR-0112](adr/0112-realisztikus-latvany-a-pwa-ban-mintajelenettel.md)): az M7 hátralévő lépései az M7-04-től, utána az M5-03.
+> **Most ez következik:** az M7-05 Láthatóság a fűben és az avarban, utána az M5-03 Nagy események.
 
 ## Hol tartunk
 
-**106 lépés kész a 136-ból, 30 van hátra az MVP-ig** (7 új MR lépés; az M7-03c beleolvadt az MR-05-be; az M10-11 és az M10-12 új, [ADR-0121](adr/0121-kolonia-szabalyok-okok-nyomok-es-orokolt-jelleg.md)). A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
+**107 lépés kész a 136-ból, 29 van hátra az MVP-ig** (7 új MR lépés; az M7-03c beleolvadt az MR-05-be; az M10-11 és az M10-12 új, [ADR-0121](adr/0121-kolonia-szabalyok-okok-nyomok-es-orokolt-jelleg.md)). A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
 
 | Mérföldkő | Kész | Hátra | Állapot |
 | --- | --- | --- | --- |
@@ -31,7 +31,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 | [MR Realisztikus látvány](REALISM.md) | 7 | 0 | kész, élesítésre vár a gyűjtőágon |
 | [M5 Élő kert](#m5--élő-kert) | 14 | 1 | az M5-03 az M7-05 után ([ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md)) |
 | [M6 A nászrepülés](#m6--a-nászrepülés) | 0 | 2 | |
-| [M7 Nagyobb világ](#m7--nagyobb-világ) | 11 | 6 | az MR után, az M5-03 előtt |
+| [M7 Nagyobb világ](#m7--nagyobb-világ) | 12 | 5 | az MR után, az M5-03 előtt |
 | [M8 Építkezés](#m8--építkezés) | 2 | 3 | a petézési ütem és a katonák készen ([ADR-0110](adr/0110-katonak-es-petezesi-utem.md)) |
 | [M9 Hangya-mód](#m9--hangya-mód) | 0 | 1 | |
 | [M10 Mélység](#m10--mélység) | 0 | 11 | |
@@ -994,7 +994,7 @@ Tér a felfedezésre: a régi kertfolt egy 2 × 2 m-es vegyes erdő közepén ti
 - **M7-03c Évszakok, szél és áttetszőség**: beleolvadt az MR-05-be ([REALISM.md](REALISM.md)); az alábbi követelményei ott érvényesek
   - Őszi színek és lombhullás, télen csupasz ágak, tavasszal új levél; a fenyő zöld marad. A szél az időjárás szerint mozgatja a lombot, a „Kevesebb mozgás” megállítja. Ami eltakarja a nézett helyet, áttetszővé válik.
   - Kipróbálás: a debug panelen végigléptetve az évszakokat változik az erdő.
-- [ ] **M7-04 Erdei modellek II és élet** · `m7-04-forest-life`
+- [x] **M7-04 Erdei modellek II és élet** · `m7-04-forest-life`
   - Virágok, gombák, páfrányok, moha; mozgó dísz-állatok (lepkék, katicák, csigák), fényfoltok és porszemek a napfényben. Finom területhatások: a járás sebessége, a talaj, az élelem és a rovarok fajtái erdőrészenként.
   - Kipróbálás: a páfrányos részen lassabban járnak a hangyák, és lepkék szállnak a virágok fölött.
 - [ ] **M7-05 Láthatóság a fűben és az avarban** · `m7-05-grass-visibility`

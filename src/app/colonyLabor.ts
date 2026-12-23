@@ -232,6 +232,7 @@ function awayLabor(
     ...shared,
     surface: world.surface,
     garden: input.ground.blueprint,
+    areas: input.ground.areas,
     pacer: input.pacer ?? null,
     weather: input.weather ?? null,
     rng: input.rng,
@@ -357,6 +358,7 @@ function colonyBrain(
     pantry: rooms ? new Pantry(rooms.store, input.colony.stores, shared.places.pantries) : null,
     chambers: rooms?.brood ?? null,
     surface: world.surface,
+    areas: input.ground.areas,
     balance: {
       ...LABOR_BALANCE,
       nurse: { ...LABOR_BALANCE.nurse, carry: BROOD_BALANCE.carry },

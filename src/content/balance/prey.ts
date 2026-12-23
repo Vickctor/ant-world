@@ -1,3 +1,5 @@
+import { AREA_PREY } from './areas';
+
 /**
  * The living prey of the garden (MS-08, ADR-0065): who comes, how it walks and what it does when
  * an ant comes near. Times of coming and going are the garden's time; distances mm, speeds mm/s.
@@ -119,6 +121,8 @@ export const PREY_BALANCE = {
    * ants' own ground (19 slots), and more in the forest beyond, where the scouts have been.
    */
   rare: { chance: 0.05, farChance: 0.12, weights: { carabus: 3, grub: 2, elater: 3 } },
+  /** What the forest's ferny, mossy and flowery parts bring more of (M7-04). */
+  areas: AREA_PREY,
   /** Each one's body as a circle (mm): how near an ant gets to it (MS-09). */
   bodyRadiusMm: {
     ...{ beetle: 1.8, nymph: 1.8, larva: 1.9, caterpillar: 2, spider: 2.4 },

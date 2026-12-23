@@ -1,6 +1,6 @@
 import type { BigForest } from '@domain/world/BigForest';
 import type { TerrainMesh } from '@view3d/garden/TerrainView';
-import { litterAt } from '@view3d/garden/terrainMesh';
+import { type GroundAreas, litterAt } from '@view3d/garden/terrainMesh';
 import type { PropGround } from './groundProps';
 
 /** The far ground's cells (mm): coarse, and a whole number of them meets the fine forest's edge. */
@@ -23,6 +23,7 @@ export function farPropGround(forest: BigForest): PropGround {
 export function buildFarGround(
   forest: BigForest,
   shadeAt: (x: number, z: number) => number,
+  areas: GroundAreas | null = null,
 ): TerrainMesh {
   const half = Math.ceil((forest.halfMm * FLOOR_HALVES) / GROUND_CELL_MM) * GROUND_CELL_MM;
   const cells = Math.round((2 * half) / GROUND_CELL_MM);
@@ -40,7 +41,7 @@ export function buildFarGround(
       positions[v * 3 + 2] = z;
       normals[v * 3 + 1] = 1;
       const shade = shadeAt(x, z) * 255;
-      for (let k = 0; k < 3; k++) colors[v * 4 + k] = Math.round(litterAt(x, z, k) * shade);
+      for (let k = 0; k < 3; k++) colors[v * 4 + k] = Math.round(litterAt(x, z, k, areas) * shade);
       colors[v * 4 + 3] = 255;
     }
   }

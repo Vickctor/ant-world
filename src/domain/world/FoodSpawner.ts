@@ -4,9 +4,11 @@ import { SeededRng } from '../core/SeededRng';
 import { MS_PER_HOUR } from '../core/units';
 import { ALWAYS_SUMMER, type Season, type SeasonOf } from '../time/Season';
 import type { BandBalance, ExploredBand } from './ExploredBand';
-import { FOOD_KINDS, FoodItem, type FoodKind } from './FoodItem';
+import { FoodItem, type FoodKind } from './FoodItem';
+import type { ForestArea } from './ForestAreas';
 import type { ForestRegions } from './ForestRegions';
 import { type FruitBalance, FruitBearers } from './FruitBearers';
+import { pickKind, pickSize } from './foodPick';
 import { DRY_SLOT, FOOD_IDS_PER_SLOT, SLOT_IDS, type SlotWeather } from './foodSlots';
 import type { GardenGround } from './GardenGround';
 
@@ -33,10 +35,8 @@ export interface FoodKindBalance {
   readonly rotsHours?: number;
 }
 
-type SeasonFood = {
-  readonly chance: number;
-  readonly weights: Readonly<Partial<Record<FoodKind, number>>>;
-};
+export type KindShares = Readonly<Partial<Record<FoodKind, number>>>;
+export type SeasonFood = { readonly chance: number; readonly weights: KindShares };
 
 /** The random food's numbers (content/balance/food.ts). */
 export interface FoodBalance {
@@ -54,6 +54,8 @@ export interface FoodBalance {
    * is not named).
    */
   readonly seasons: Readonly<Record<Season, SeasonFood>>;
+  /** The forest's areas (M7-04): a share of each kind's weight, 1 where a kind is not named. */
+  readonly areas?: Readonly<Record<ForestArea, KindShares>>;
   readonly sizes: readonly { readonly scale: number; readonly weight: number }[];
   readonly placement: {
     readonly edgeMarginMm: number;
@@ -87,6 +89,7 @@ const FRUIT_SALT = hashString('fruit-slot');
 const FAR_ID = 3;
 const FAR_SALT = hashString('far-food-slot');
 const DROP_SALT = hashString('drop-slot');
+const AREA_SALT = hashString('area-food');
 
 /**
  * Decides what one time slot brings (docs/ARCHITECTURE.md "Évszak, időjárás és a véletlen
@@ -191,7 +194,20 @@ export class FoodSpawner {
         : this.#placeIn(rng, this.#ground.halfMm, true);
     if (!spot) return null;
     const id = slot * FOOD_IDS_PER_SLOT + idOffset;
-    return this.#make(kind, size, spot.x, spot.z, yaw, id, (slot + 1) * balance.slotMs);
+    const there = this.#kindAt(spot.x, spot.z, id, insects, season) ?? kind;
+    return this.#make(there, size, spot.x, spot.z, yaw, id, (slot + 1) * balance.slotMs);
+  }
+
+  /**
+   * What the forest's area at (x, z) makes of piece `id` (M7-04), or null on the plain litter: a
+   * draw of its own, so there and everywhere else the food stays what it was.
+   */
+  #kindAt(x: number, z: number, id: number, insects: number, season: SeasonFood): FoodKind | null {
+    const area = this.#ground.areas?.at(x, z) ?? 'plain';
+    const shares = this.#balance.areas?.[area];
+    if (area === 'plain' || !shares) return null;
+    const rng = new SeededRng(mix32(fnvWord(fnvWord(FNV_START ^ AREA_SALT, this.#seed), id)));
+    return pickKind(rng, this.#balance, insects, season, shares);
   }
 
   /**
@@ -357,36 +373,4 @@ export class FoodSpawner {
     }
     return true;
   }
-}
-
-function pickKind(rng: Rng, balance: FoodBalance, insects: number, season: SeasonFood): FoodKind {
-  let total = 0;
-  for (const kind of FOOD_KINDS) total += weightOf(balance, kind, insects, season);
-  let roll = rng.float() * total;
-  for (const kind of FOOD_KINDS) {
-    roll -= weightOf(balance, kind, insects, season);
-    if (roll < 0) return kind;
-  }
-  return FOOD_KINDS[FOOD_KINDS.length - 1] ?? 'honeydew';
-}
-
-function weightOf(
-  balance: FoodBalance,
-  kind: FoodKind,
-  insects: number,
-  season: SeasonFood,
-): number {
-  const weight = balance.kinds[kind].weight * (season.weights[kind] ?? 1);
-  return kind === 'insect' ? weight * insects : weight;
-}
-
-function pickSize(rng: Rng, balance: FoodBalance): number {
-  let total = 0;
-  for (const size of balance.sizes) total += size.weight;
-  let roll = rng.float() * total;
-  for (const size of balance.sizes) {
-    roll -= size.weight;
-    if (roll < 0) return size.scale;
-  }
-  return balance.sizes[balance.sizes.length - 1]?.scale ?? 1;
 }

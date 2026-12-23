@@ -1,5 +1,6 @@
 import type { WeatherKind } from '@domain/climate/Weather';
 import {
+  abs,
   attribute,
   cameraPosition,
   dot,
@@ -16,6 +17,7 @@ import {
 } from 'three/tsl';
 import { type Node, Vector3 } from 'three/webgpu';
 import type { LeafState } from '../scene/leafYear';
+import type { UndergrowthState } from '../scene/undergrowthYear';
 import type { ViewFocus } from '../scene/ViewFocus';
 
 type Num = Node<'float'>;
@@ -42,6 +44,8 @@ const TURNS = [
   [0.62, 0.2, 0.035],
   [0.3, 0.12, 0.04],
 ] as const;
+/** A fern gone brown (linear), and the share of the autumn each takes over it. */
+const WITHERED = [0.36, 0.17, 0.05] as const;
 /** Leaves turn one after the other: each over this share of the autumn. */
 const TURN_SOFT = 0.35;
 /**
@@ -66,6 +70,10 @@ export class PlantLife {
   readonly #wind = uniform(WIND.clear);
   readonly #turned = uniform(0);
   readonly #fallen = uniform(0);
+  readonly #flower = uniform(1);
+  readonly #mushroom = uniform(1);
+  readonly #fern = uniform(1);
+  readonly #withered = uniform(0);
   readonly #place = uniform(new Vector3());
   readonly #cone = uniform(0);
   #target = WIND.clear;
@@ -82,6 +90,13 @@ export class PlantLife {
   setLeaves({ turned, fallen }: LeafState): void {
     this.#turned.value = turned;
     this.#fallen.value = fallen;
+  }
+
+  setUndergrowth({ flower, mushroom, fern, withered }: UndergrowthState): void {
+    this.#flower.value = flower;
+    this.#mushroom.value = mushroom;
+    this.#fern.value = fern;
+    this.#withered.value = withered;
   }
 
   setWeather(weather: WeatherKind | null): void {
@@ -148,6 +163,28 @@ export class PlantLife {
     return mix(colour, turned.mul(luminance(colour).mul(2.2).add(0.45)), share) as Vec3;
   }
 
+  /**
+   * 1 where a plant of the undergrowth stands in this season (M7-04). Its geometry carries
+   * `sprout` (`PlantMesh`): x its kind (`SPROUT_KINDS`), y the plant's own number.
+   */
+  sprouted(): Num {
+    const sprout = attribute('sprout', 'vec2');
+    const share = isKind(sprout.x as Num, 0)
+      .add(isKind(sprout.x as Num, 1).mul(this.#flower))
+      .add(isKind(sprout.x as Num, 2).mul(this.#mushroom))
+      .add(isKind(sprout.x as Num, 3).mul(this.#fern));
+    return step(sprout.y, share) as Num;
+  }
+
+  /** `colour` of the undergrowth in the autumn: the ferns go brown, each in its own time. */
+  withering(colour: Vec3): Vec3 {
+    const sprout = attribute('sprout', 'vec2');
+    const from = sprout.y.mul(1 - TURN_SOFT);
+    const share = smoothstep(from, from.add(TURN_SOFT), this.#withered);
+    const brown = vec3(...WITHERED).mul(luminance(colour).mul(2.2).add(0.45));
+    return mix(colour, brown, share.mul(isKind(sprout.x as Num, 3))) as Vec3;
+  }
+
   /** How much of what is drawn here is left out (0 … 1), for it hides the place looked at. */
   inTheWay(): Num {
     const line = this.#place.sub(cameraPosition);
@@ -161,4 +198,9 @@ export class PlantLife {
       .mul(this.#cone)
       .mul(CONE.share) as Num;
   }
+}
+
+/** 1 where `of` is the number `kind`, else 0. */
+function isKind(of: Num, kind: number): Num {
+  return step(abs(of.sub(kind)), 0.5) as Num;
 }

@@ -27,7 +27,7 @@ import { type SceneView, ViewSwitcher } from '@view3d/scene/ViewSwitcher';
 import type { SoilChunkMesh } from '@view3d/soil/SoilView';
 import { CameraGlide } from './CameraGlide';
 import type { FeedbackFx } from './FeedbackFx';
-import { plantStalks, type ThingSpots, thingSpots } from './forest/thingSpots';
+import { plantStalks } from './forest/thingSpots';
 import { GardenLayer, type GardenSources } from './GardenLayer';
 import { gardenAim, gardenCameraRig } from './gardenFraming';
 import { PreyLayer } from './PreyLayer';
@@ -88,9 +88,6 @@ export class GameScene {
   readonly #selection: SelectionView;
   readonly #squadRings: SquadRings;
   readonly #groundPoint = new Float32Array(2);
-  /** The forest's things a click opens a card of (M5-02e). */
-  readonly #thingSpots: ThingSpots;
-  readonly #things: UprightPicker;
   readonly #stalks: UprightPicker;
   readonly #eye = new Float32Array(3);
   /** Starts due, so the first frame shows the food. */
@@ -124,8 +121,6 @@ export class GameScene {
     this.#sliceQueen = crowd(REGION_NEST, true);
     this.#crowdsIn = { garden: [this.#surfaceAnts], slice: [this.#sliceAnts, this.#sliceQueen] };
     this.root = new SceneRoot(GARDEN_HAZE, screenFrame);
-    this.#thingSpots = thingSpots(ground);
-    this.#things = new UprightPicker(this.#thingSpots.cylinders);
     this.#stalks = new UprightPicker(plantStalks(ground));
     this.#garden = new GardenLayer(ground, loader, this.#surfaceAnts, {
       ...quality,
@@ -196,12 +191,11 @@ export class GameScene {
     return this.#garden.pickGround(this.root.camera, ndcX, ndcY, point) ? point : null;
   }
 
-  /** The forest thing under (ndcX, ndcY) (M5-02e): a tree, a stone; null where there is none. */
+  /** The forest thing under (ndcX, ndcY) (M5-02e): a tree, a snail; null where there is none. */
   pickThing(ndcX: number, ndcY: number): ThingKind | null {
     if (this.#switcher.switching || this.#switcher.visible !== 'garden') return null;
     const ground = this.pickGround(ndcX, ndcY);
-    const at = this.#things.pick(this.root.camera, ndcX, ndcY, ground);
-    return this.#thingSpots.kinds[at] ?? null;
+    return this.#garden.pickThing(this.root.camera, ndcX, ndcY, ground);
   }
 
   /** The garden plant whose stalk (or the aphid barn on it) is at (ndcX, ndcY), or −1. */

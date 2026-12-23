@@ -76,6 +76,8 @@ export interface NpcBrainParts {
   /** The chambers' room for the young and for the food (M3-02c); none: no limit. */
   readonly chambers?: BroodChambers | null;
   readonly pantry?: Pantry | null;
+  /** The forest's areas (M7-04): ferns and moss slow the ants; none: nothing does. */
+  readonly areas?: GroundPace | null;
   /** The aphids the tenders carry to a new plant (M2-08c). */
   readonly aphidMove: AphidMove;
   /** The front of the player's marked digging, and a pellet's volume (M3-01); null: none. */
@@ -84,6 +86,11 @@ export interface NpcBrainParts {
     readonly pelletMm3: number;
     readonly entrance: { readonly x: number; readonly z: number };
   } | null;
+}
+
+/** How fast the ground lets the ants walk (M7-04), a share of their pace. */
+export interface GroundPace {
+  paceAt(x: number, z: number): number;
 }
 
 /**
@@ -113,6 +120,7 @@ export class NpcBrain {
   readonly #rallying: Rallying;
   readonly #laying: TrailLaying;
   readonly #ops: WorldOps;
+  readonly #areas: GroundPace | null;
   /** The errand that carries out each step, by `STEP_*`. */
   readonly #byStep: Errand[];
   readonly #pos = new Float32Array(3);
@@ -123,6 +131,7 @@ export class NpcBrain {
     const { allocator, planner, ops, trips, surface } = parts;
     this.#kit = kit;
     this.#allocator = allocator;
+    this.#areas = parts.areas ?? null;
     this.#lounging = new Lounging(kit, allocator);
     this.#foraging = new Foraging({ kit, allocator, planner, ops, surface });
     const aphidCarrying = new AphidCarrying(kit, parts.aphidMove, planner);
@@ -135,25 +144,14 @@ export class NpcBrain {
     this.#nursing = new Nursing(kit, allocator, this.#carrying);
     this.#farewell = new Farewell(kit);
     const foraging = this.#foraging;
-    const waitMs = kit.balance.rally.waitMs;
     const hunting = new Hunting(kit, surface, kit.balance.hunt, kit.balance.preyRadiusMm);
+    const { waitMs } = kit.balance.rally;
     this.#rallying = new Rallying({ kit, planner, surface, foraging, hunting, waitMs });
     this.#laying = new TrailLaying(kit, surface);
     this.#ops = ops;
-    this.#scouting = new Scouting({
-      kit,
-      planner,
-      surface,
-      foraging: this.#foraging,
-      tending: this.#tending,
-    });
-    const delivery = new Delivery({
-      kit,
-      ops,
-      trips,
-      foraging: this.#foraging,
-      tending: this.#tending,
-    });
+    const tending = this.#tending;
+    this.#scouting = new Scouting({ kit, planner, surface, foraging, tending });
+    const delivery = new Delivery({ kit, ops, trips, foraging, tending });
     this.#byStep = byStep(this.#lounging, [
       this.#lounging,
       this.#scouting,
@@ -324,14 +322,14 @@ export class NpcBrain {
 
   /**
    * One tick on the way: the carried load slows it down, and so do hunger and thirst (M2-03)
-   * and, outside, snow (M4-01b); a pheromone trail speeds it up, and food carried along one
+   * and, outside, snow (M4-01b), ferns and moss (M7-04); a pheromone trail speeds it up, and food carried along one
    * strengthens it (MS-06).
    */
   #walk(i: number, step: number, ctx: BrainContext): number {
     const { agents, moves } = this.#kit;
     const loaded = (agents.carryKind[i] ?? 0) !== 0 || agents.carriedMg(i) > 0;
     const outside = (moves.region[i] as RegionId) !== REGION_NEST;
-    const speed = (moves.speed[i] ?? 0) * (outside ? ctx.outdoorPace : ctx.pace);
+    const speed = (moves.speed[i] ?? 0) * (outside ? this.#outdoorPace(i, ctx) : ctx.pace);
     const factor = loaded ? this.#kit.balance.carry.speedFactor : 1;
     const trail = this.#laying.under(i, ctx.trails);
     const boost = trail ? trail.boost(trailKnowledge(ctx.colony.projects)) : 1;
@@ -340,6 +338,12 @@ export class NpcBrain {
     const walked = this.#errand(step).walk(i, step, budget, ctx);
     if (trail && walked && carriedFood(agents.carryKind[i] ?? 0)) trail.tread(budget);
     return walked;
+  }
+
+  #outdoorPace(i: number, { outdoorPace }: BrainContext): number {
+    if (!this.#areas) return outdoorPace;
+    this.#kit.moves.position(i, this.#pos, 0);
+    return outdoorPace * this.#areas.paceAt(this.#pos[0] ?? 0, this.#pos[2] ?? 0);
   }
 
   #errand(step: number): Errand {

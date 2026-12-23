@@ -1,5 +1,6 @@
 import { cellUv, placeUv, type SurfaceName } from '@view3d/gfx/realistic/surfaceTable';
 import { BufferGeometry, Float32BufferAttribute, Uint32BufferAttribute } from '@view3d/gfx/three';
+import { SPROUT_KINDS, type SproutKind, sproutNumber } from '@view3d/scene/undergrowthYear';
 import { type Vec3, vertexNormals } from './meshMath';
 
 /** The rows of the foliage atlas (tools/art/surfaces/foliage.py). */
@@ -49,6 +50,25 @@ export class PlantMesh {
   readonly #normals: number[] = [];
   readonly #uvs: number[] = [];
   readonly #index: number[] = [];
+  /** By vertex: what it goes with in the year, and its plant's own number (M7-04). */
+  readonly #sprouts: number[] = [];
+  /** By vertex, as `leafMarks`: 0, no tree's leaf, and how far the strongest wind bends it (mm). */
+  readonly #bends: number[] = [];
+  #kind = 0;
+  #own = 1;
+  #footMm = 0;
+  #bend = 0;
+
+  /**
+   * What is drawn from here on is a plant of `kind` from `seed`, its foot at `footMm`; the wind
+   * bends it by `bend` of its height.
+   */
+  plant(kind: SproutKind, seed: number, footMm: number, bend: number): void {
+    this.#kind = SPROUT_KINDS.indexOf(kind);
+    this.#own = sproutNumber(seed);
+    this.#footMm = footMm;
+    this.#bend = bend;
+  }
 
   /** A smooth surface of one colour: `points` as xyz triples, and its triangles. */
   surface(points: readonly number[], triangles: readonly number[], slot: SurfaceName): void {
@@ -58,7 +78,9 @@ export class PlantMesh {
     for (let k = 0; k < points.length; k++) {
       this.#positions.push(points[k] ?? 0);
       this.#normals.push(normals[k] ?? 0);
-      if (k % 3 === 0) this.#uvs.push(u, v);
+      if (k % 3 !== 0) continue;
+      this.#uvs.push(u, v);
+      this.#mark(points[k + 1] ?? 0);
     }
     for (const corner of triangles) this.#index.push(first + corner);
   }
@@ -83,9 +105,16 @@ export class PlantMesh {
     geometry.setAttribute('position', new Float32BufferAttribute(this.#positions, 3));
     geometry.setAttribute('normal', new Float32BufferAttribute(this.#normals, 3));
     geometry.setAttribute('uv', new Float32BufferAttribute(this.#uvs, 2));
+    geometry.setAttribute('sprout', new Float32BufferAttribute(this.#sprouts, 2));
+    geometry.setAttribute('leaf', new Float32BufferAttribute(this.#bends, 2));
     geometry.setIndex(new Uint32BufferAttribute(this.#index, 1));
     geometry.computeBoundingSphere();
     return geometry;
+  }
+
+  #mark(heightMm: number): void {
+    this.#sprouts.push(this.#kind, this.#own);
+    this.#bends.push(0, Math.max(0, heightMm - this.#footMm) * this.#bend);
   }
 
   /** The leaf's vertex at `t` (0 foot … 1 tip), on its left (−1), its vein (0) or its right (1). */
@@ -112,5 +141,6 @@ export class PlantMesh {
     const x = (column + TILE_INSET + (span * (side + 1)) / 2) / ATLAS_COLUMNS;
     const y = (LEAF_KINDS[kind] + TILE_INSET + span * t) / ATLAS_ROWS;
     this.#uvs.push(...placeUv(slot, x, y));
+    this.#mark(foot[1] + up);
   }
 }

@@ -1,3 +1,4 @@
+import type { ThingKind } from '@application/controllers/ThingController';
 import type { EntranceInfo } from '@application/entranceInfo';
 import type { TrailsInfo } from '@application/gardenInfo';
 import type { MoundInfo } from '@application/moundInfo';
@@ -264,9 +265,9 @@ export class GardenLayer {
   }
 
   /** The season's look: its greens, the frost, the snow cover (M4-01b), the plants' fruit. */
-  setSeason({ key, frost, snow, season, leaves }: SeasonMirror): void {
-    this.#look.set(key, frost, snow);
-    this.#forest.setSeason(season, leaves);
+  setSeason(season: SeasonMirror): void {
+    this.#look.set(season.key, season.frost, season.snow);
+    this.#forest.setSeason(season);
   }
 
   /** The day's brightness, 1 by day, and the haze (kept: it changes in place). */
@@ -288,6 +289,16 @@ export class GardenLayer {
   /** The ground under (ndcX, ndcY) as [x, z] mm into `out`; false off the garden. */
   pickGround(camera: Camera, ndcX: number, ndcY: number, out: Float32Array): boolean {
     return this.#picker.pick(camera, ndcX, ndcY, out);
+  }
+
+  /** The forest thing at (ndcX, ndcY) (M5-02e), over the `ground` point there; or null. */
+  pickThing(
+    camera: Camera,
+    ndcX: number,
+    ndcY: number,
+    ground: ArrayLike<number> | null,
+  ): ThingKind | null {
+    return this.#forest.pickThing(camera, ndcX, ndcY, ground);
   }
 
   /** The slot of the squad whose flag is at (ndcX, ndcY), or null (MS-05b). */

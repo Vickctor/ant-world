@@ -1,4 +1,5 @@
 import { BIG_FOREST } from './bigForest';
+import { FOREST_AREA_MAP } from './forestAreas';
 import { GARDEN_PATCH } from './gardenPatch';
 
 /**
@@ -65,4 +66,6 @@ export const FOREST = {
   },
   /** The 20 m forest round it (M7-02c, ADR-0095). */
   outer: BIG_FOREST,
+  /** Its ferny, mossy and flowery parts (M7-04). */
+  areas: FOREST_AREA_MAP,
 } as const;

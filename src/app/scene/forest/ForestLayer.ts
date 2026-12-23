@@ -1,3 +1,4 @@
+import type { ThingKind } from '@application/controllers/ThingController';
 import type { SightInfo } from '@application/SimulationPort';
 import { FOREST_DETAIL } from '@content/forestDetail';
 import type { WeatherKind } from '@domain/climate/Weather';
@@ -5,20 +6,44 @@ import type { Season } from '@domain/time/Season';
 import type { GardenGround } from '@domain/world/GardenGround';
 import type { AssetLoader } from '@view3d/assets/AssetLoader';
 import type { GrassLevel } from '@view3d/garden/grassLod';
+import { SunMotes } from '@view3d/garden/SunMotes';
 import type { TerrainMesh } from '@view3d/garden/TerrainView';
 import { CanopyShade } from '@view3d/gfx/CanopyShade';
 import type { GroundVeil } from '@view3d/gfx/GardenVeil';
 import { PlantLife } from '@view3d/gfx/PlantLife';
 import { createNatureMaterial } from '@view3d/gfx/realistic/NatureMaterial';
 import type { SeasonLook } from '@view3d/gfx/SeasonLook';
-import { type BufferGeometry, Group, Mesh, type PerspectiveCamera } from '@view3d/gfx/three';
+import {
+  type BufferGeometry,
+  type Camera,
+  Group,
+  Mesh,
+  type PerspectiveCamera,
+} from '@view3d/gfx/three';
 import type { LeafState } from '@view3d/scene/leafYear';
+import type { UndergrowthState } from '@view3d/scene/undergrowthYear';
 import type { ViewFocus } from '@view3d/scene/ViewFocus';
 import { FarForestView, type ForestMaterials } from './far/FarForestView';
 import { buildForestMesh } from './forestMesh';
+import { ForestLife } from './life/ForestLife';
+import { noHomes } from './life/homes';
 import { ForestModels } from './models/ForestModels';
 import { NearPlantsView } from './models/NearPlantsView';
 import { NearWoodView } from './models/NearWoodView';
+import { ThingPicker } from './ThingPicker';
+import { thingSpots } from './thingSpots';
+
+/** The 2 m forest among the 20 m one's regions, for its small animals. */
+const NEAR = -1;
+/** No veil: the crowns' shade alone. */
+const BARE: GroundVeil = { over: (colour) => colour };
+
+/** What the forest shows of the season (`SeasonMirror`). */
+export interface ForestSeason {
+  readonly season: Season;
+  readonly leaves: LeafState;
+  readonly undergrowth: UndergrowthState;
+}
 
 /** The leaves' shadows show from this brightness of the day up to full daylight. */
 const SHADE_FROM = 0.65;
@@ -39,17 +64,28 @@ export class ForestLayer {
   readonly #wood: NearWoodView | null;
   readonly #plants: NearPlantsView | null;
   readonly #far: FarForestView | null;
+  /** The butterflies, ladybirds and snails, and the dust in the sun (M7-04). */
+  readonly #critters: ForestLife;
+  readonly #motes: SunMotes | null;
+  readonly #things: ThingPicker;
   #nearMaterials: ForestMaterials | null = null;
   #farMaterials: ForestMaterials | null = null;
   #season: Season = 'summer';
   #sun = 0;
+  /** The sun is out: no clouds, no rain. */
+  #sunny = true;
 
   constructor(ground: GardenGround, loader: AssetLoader, grass: GrassLevel, look: SeasonLook) {
     this.object.name = 'Forest';
     this.#look = look;
     this.canopy = canopyOver(ground);
     this.#models = ground.forest ? new ForestModels(loader) : null;
-    const near = buildForestMesh(ground);
+    this.#critters = new ForestLife(groundUnder(ground), this.canopy?.under(BARE) ?? null);
+    this.#motes = this.canopy && new SunMotes(this.canopy);
+    this.#things = new ThingPicker(thingSpots(ground), this.#critters);
+    const homes = noHomes();
+    const near = buildForestMesh(ground, homes);
+    this.#critters.settle(NEAR, homes);
     this.#near = near && undergrowth(near);
     this.#wood = this.#models && new NearWoodView(ground, this.#models);
     this.#plants = this.#models && new NearPlantsView(ground, this.#models);
@@ -60,12 +96,16 @@ export class ForestLayer {
             look,
             models: this.#models,
             canopy: this.canopy,
+            areas: ground.areas,
+            life: this.#critters,
           })
         : null;
     if (this.#near) this.object.add(this.#near);
     for (const view of [this.#wood, this.#plants, this.#far]) {
       if (view) this.object.add(view.object);
     }
+    this.object.add(this.#critters.object);
+    if (this.#motes) this.object.add(this.#motes.mesh);
   }
 
   /** The veil over the 20 m forest, or null without it. */
@@ -94,15 +134,21 @@ export class ForestLayer {
 
   setWeather(weather: WeatherKind | null): void {
     this.#life.setWeather(weather);
+    this.#critters.setWeather(weather);
+    this.#sunny = weather !== 'overcast' && weather !== 'rain' && weather !== 'snow';
   }
 
   /** Which fruit hangs on the bushes and young trees, and how their leaves stand. */
-  setSeason(season: Season, leaves: LeafState): void {
+  setSeason({ season, leaves, undergrowth }: ForestSeason): void {
     this.#season = season;
     this.#life.setLeaves(leaves);
+    this.#life.setUndergrowth(undergrowth);
+    this.#critters.setUndergrowth(undergrowth);
+    this.#things.setUndergrowth(undergrowth);
   }
 
   setDew(dew: number): void {
+    this.#critters.setDew(dew);
     this.#far?.grass?.setDew(dew);
   }
 
@@ -111,10 +157,22 @@ export class ForestLayer {
     this.#sun = Math.min(1, Math.max(0, (brightness - SHADE_FROM) / (1 - SHADE_FROM)));
   }
 
+  /** The thing or the small animal under (ndcX, ndcY), over the `ground` point there. */
+  pickThing(
+    camera: Camera,
+    ndcX: number,
+    ndcY: number,
+    ground: ArrayLike<number> | null,
+  ): ThingKind | null {
+    return this.#things.pick(camera, ndcX, ndcY, ground);
+  }
+
   /** Once per frame; `calm`: the player asked for less motion, the leaves stand still. */
   update(dt: number, camera: PerspectiveCamera, focus: ViewFocus | null, calm: boolean): void {
     this.#life.update(dt, calm, focus);
     this.canopy?.set(this.windSeconds, this.#sun);
+    this.#critters.update(dt, this.#sun, focus?.distance ?? 0, calm);
+    this.#motes?.update(this.windSeconds, this.#sunny ? this.#sun : 0, focus);
     this.#dress();
     this.#wood?.update(this.#nearMaterials?.wood ?? null);
     this.#plants?.update(this.#nearMaterials?.leaves ?? null, this.#season);
@@ -126,7 +184,10 @@ export class ForestLayer {
     this.#wood?.dispose();
     this.#plants?.dispose();
     this.#far?.dispose();
+    this.#critters.dispose();
+    this.#motes?.dispose();
     for (const materials of [this.#nearMaterials, this.#farMaterials]) {
+      materials?.floor.dispose();
       materials?.wood.dispose();
       materials?.leaves.dispose();
     }
@@ -145,13 +206,30 @@ export class ForestLayer {
     const under = (veil: GroundVeil | null): ForestMaterials => ({
       wood: createNatureMaterial(maps, { look, veil, fine, wood: true, opens }),
       leaves: createNatureMaterial(maps, { look, veil, fine, wood: true, opens, leaves: opens }),
+      floor: createNatureMaterial(maps, {
+        look,
+        veil,
+        fine,
+        wood: true,
+        opens,
+        undergrowth: opens,
+      }),
     });
     this.#nearMaterials = under(null);
     this.#farMaterials = under(this.veil);
     if (!this.#near) return;
-    this.#near.material = this.#nearMaterials.wood;
+    this.#near.material = this.#nearMaterials.floor;
     this.#near.visible = true;
   }
+}
+
+/** The ground the small animals crawl on, the 2 m forest's and the 20 m one's. */
+function groundUnder(ground: GardenGround): (x: number, z: number) => number {
+  const { outer, halfMm } = ground;
+  return (x, z) =>
+    outer && Math.max(Math.abs(x), Math.abs(z)) > halfMm
+      ? outer.heightAt(x, z)
+      : ground.heightAt(x, z);
 }
 
 /** Drawn once its material has come. */

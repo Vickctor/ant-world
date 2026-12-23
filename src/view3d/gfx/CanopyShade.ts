@@ -50,7 +50,7 @@ export class CanopyShade {
 
   /** `veil` over the ground as the leaves shade it. */
   under(veil: GroundVeil): GroundVeil {
-    return { over: (colour, x, z) => veil.over(colour.mul(this.#light(x, z)), x, z) };
+    return { over: (colour, x, z) => veil.over(colour.mul(this.light(x, z)), x, z) };
   }
 
   /** Seconds the leaves have swayed; `strength` 0 … 1: how sharp the sun's shadows are now. */
@@ -64,7 +64,8 @@ export class CanopyShade {
     this.#leaves.dispose();
   }
 
-  #light(x: Node<'float'>, z: Node<'float'>): Node<'float'> {
+  /** How much of the sun comes through at (x, z), 0 … 1. */
+  light(x: Node<'float'>, z: Node<'float'>): Node<'float'> {
     const at = vec2(x, z);
     const cover = texture(this.#cover, at.add(this.#halfMm).div(2 * this.#halfMm)).r;
     const t = this.#time;

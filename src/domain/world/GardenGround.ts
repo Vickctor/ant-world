@@ -1,4 +1,6 @@
+import { growAreas } from './areaPlants';
 import { BigForest } from './BigForest';
+import { ForestAreas } from './ForestAreas';
 import { beyondClearing, clearingSide, type ForestLayout, layoutForest } from './ForestLayout';
 import type { GardenBlueprint, GardenPlant } from './GardenBlueprint';
 import type { GroundObstacle } from './SurfaceNav';
@@ -33,6 +35,8 @@ export class GardenGround {
 
   /** The 20 m forest beyond the ground (M7-02c); null without one. */
   readonly outer: BigForest | null;
+  /** The forest's ferny, mossy and flowery parts (M7-04); null: all of it is plain. */
+  readonly areas: ForestAreas | null;
 
   /**
    * `raise`: the ground raised on the blueprint's (M3-01b); none: it never changes. `twin`:
@@ -49,6 +53,7 @@ export class GardenGround {
       this.forest = twin.forest;
       this.obstacles = twin.obstacles;
       this.outer = twin.outer;
+      this.areas = twin.areas;
       return;
     }
     const cells = GardenGround.side(blueprint) - 1;
@@ -66,9 +71,16 @@ export class GardenGround {
       ...blueprint.stones.map((s) => ({ x: s.x, z: s.z, radius: s.radiusMm })),
       ...blueprint.plants.map((p) => ({ x: p.x, z: p.z, radius: p.radiusMm })),
     ];
-    this.forest = blueprint.forest ? layoutForest(blueprint.forest, half, patch) : null;
-    this.obstacles = this.forest ? [...patch, ...this.forest.obstacles] : patch;
+    const layout = blueprint.forest ? layoutForest(blueprint.forest, half, patch) : null;
+    this.obstacles = layout ? [...patch, ...layout.obstacles] : patch;
     this.outer = blueprint.outer ? new BigForest(blueprint.outer) : null;
+    this.areas = blueprint.areas
+      ? new ForestAreas(blueprint.areas, this.outer?.halfMm ?? half, (x, z) => this.inForest(x, z))
+      : null;
+    this.forest =
+      layout && blueprint.forest && this.areas
+        ? growAreas(layout, blueprint.forest, this.areas, half)
+        : layout;
   }
 
   /** Samples along a side of the blueprint's height grid. */

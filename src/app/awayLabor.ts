@@ -26,6 +26,7 @@ import type { NpcBrain } from '@domain/labor/NpcBrain';
 import type { WeatherPace } from '@domain/labor/WeatherPace';
 import type { WorldOps } from '@domain/labor/WorldOps';
 import type { AphidMove } from '@domain/world/AphidMove';
+import type { ForestAreas } from '@domain/world/ForestAreas';
 import type { GardenBlueprint } from '@domain/world/GardenBlueprint';
 
 /** The colony's work while it is away (M2-05): the labour that stands in for the ants, and the reseater. */
@@ -43,6 +44,8 @@ export interface AwayLaborInput {
   readonly places: LaborPlaces;
   readonly surface: SurfaceCells;
   readonly garden: GardenBlueprint;
+  /** The forest's areas (M7-04): ferns and moss slow the ants. */
+  readonly areas: ForestAreas | null;
   readonly pacer: Pacer | null;
   /** The snow and the cold (M4-01b, M4-02); none in tests. */
   readonly weather?: WeatherPace | null;
@@ -78,7 +81,7 @@ export function createAwayLabor(input: AwayLaborInput): AwayLabor {
         gatherBoost: LABOR_BALANCE.gatherBoost,
         detour: AWAY_BALANCE.trips.detour,
       },
-      places: { entrance, plants, midden },
+      places: { entrance, plants, midden, areas: input.areas },
     }),
     work: new AwayWork({
       ops: input.ops,
