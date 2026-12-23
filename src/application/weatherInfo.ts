@@ -18,8 +18,16 @@ export interface WeatherInfo {
   readonly slotMs: number;
   /** Whether it keeps the ants in. */
   readonly sheltering: boolean;
+  /** A cloudburst coming or pouring (M5-03a); null once it has passed. */
+  readonly storm: StormInfo | null;
   /** The next dawn's dew (M5-02d); null without a time of day. */
   readonly dew: DewForecast | null;
+}
+
+/** A cloudburst (M5-03a, ADR-0127): when it pours (garden time, ms). */
+export interface StormInfo {
+  readonly fromMs: number;
+  readonly untilMs: number;
 }
 
 /** The dew the next dawn brings (M5-02d, ADR-0092), from the forecast. */

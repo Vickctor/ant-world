@@ -40,6 +40,7 @@ import { ObservationLog } from '../progress/ObservationLog';
 import { ColonyProjects } from '../projects/ColonyProjects';
 import { VoxelGrid } from '../soil/VoxelGrid';
 import { Squads } from '../squad/Squads';
+import { Story } from '../story/Story';
 import { DayCycle } from '../time/DayCycle';
 import { GameClock } from '../time/GameClock';
 import { TimeController } from '../time/TimeController';
@@ -95,6 +96,8 @@ export function hydrate(save: SaveGame): SimState {
     weather: save.world.weather
       ? new Weather(save.world.weather, WEATHER_BALANCE.historySlots)
       : null,
+    // Older saves have none: the game gives a garden one that begins now.
+    story: save.world.story ? new Story(save.world.story) : null,
     moisture: save.world.moisture ? Moisture.restore(save.world.moisture) : null,
     // Older saves have no day: the game gives a garden one that follows the time of day.
     day: save.world.day ? new DayCycle(save.world.day, DAY_BALANCE) : null,

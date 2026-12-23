@@ -1,3 +1,4 @@
+import type { WeatherInfo } from '@application/weatherInfo';
 import type { WeatherKind } from '@domain/climate/Weather';
 import { RainMaterial, type RainShape } from '../gfx/materials/RainMaterial';
 import { SplashMaterial } from '../gfx/materials/SplashMaterial';
@@ -35,6 +36,8 @@ const SPLASHES = 1_400;
 const SPLASH_LIFT_MM = 0.35;
 /** The rain spreads a little past the patch's edge. */
 const SPREAD = 1.25;
+/** A cloudburst's rain against an ordinary one (M5-03a). */
+const CLOUDBURST = 2;
 /** Seconds the rain or the snow takes to set in or to clear. */
 const FADE_S = 1.5;
 /** Drawn after the ground and the grass. */
@@ -106,9 +109,11 @@ export class WeatherView {
     this.object.add(this.#rain.mesh, this.#rings.mesh, this.#snow.mesh);
   }
 
-  setWeather(kind: WeatherKind | null): void {
-    this.#rain.target = kind === 'rain' ? 1 : 0;
-    this.#rings.target = this.#rain.target;
+  /** `burst`: a cloudburst, whose rain is twice as thick. */
+  setWeather(kind: WeatherKind | null, burst = false): void {
+    const rain = burst ? CLOUDBURST : 1;
+    this.#rain.target = kind === 'rain' ? rain : 0;
+    this.#rings.target = Math.min(1, this.#rain.target);
     this.#snow.target = kind === 'snow' ? 1 : 0;
   }
 
@@ -201,4 +206,9 @@ function hash01(k: number, salt: number): number {
   h = Math.imul(h, 0x27d4eb2f);
   h ^= h >>> 13;
   return (h >>> 0) / 4_294_967_296;
+}
+
+/** Whether a cloudburst pours now (M5-03a). */
+export function pours(weather: WeatherInfo | null): boolean {
+  return Boolean(weather?.storm && weather.worldMs >= weather.storm.fromMs);
 }

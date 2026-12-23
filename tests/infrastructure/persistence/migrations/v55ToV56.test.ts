@@ -3,9 +3,9 @@ import { V55_TO_V56 } from '@infrastructure/persistence/migrations/v55ToV56';
 import { describe, expect, it } from 'vitest';
 
 describe('V55_TO_V56', () => {
-  it('is the step from version 55 to 56, and the last of the chain', () => {
+  it('is the step from version 55 to 56, and part of the chain', () => {
     expect([V55_TO_V56.from, V55_TO_V56.to]).toEqual([55, 56]);
-    expect(MIGRATIONS.at(-1)).toBe(V55_TO_V56);
+    expect(MIGRATIONS).toContain(V55_TO_V56);
   });
 
   it('gives the colony no soldiers, and keeps the rest as it was', () => {

@@ -33,6 +33,7 @@ export const HU_CHRONICLE = {
       thirst: 'Elment {name}, az egyik kedvenced: {days} napot élt, és szomjan pusztult.',
       fight: 'Elment {name}, az egyik kedvenced: {days} napot élt, és harcban esett el.',
       spider: 'Elment {name}, az egyik kedvenced: {days} napot élt, és elkapta egy pók.',
+      flood: 'Elment {name}, az egyik kedvenced: {days} napot élt, és vízbe fulladt.',
       farewell: '{name}, az egyik kedvenced, {days} nap után elbúcsúzott, és kisétált az erdőből.',
     },
     queenWeakened: '{name} királynő legyengült: kevesebb petét rak.',
@@ -44,6 +45,7 @@ export const HU_CHRONICLE = {
       thirst: '{name} szomjan pusztult.',
       fight: '{name} elesett a harcban.',
       spider: '{name} a pók áldozata lett.',
+      flood: '{name} vízbe fulladt a felhőszakadásban.',
       farewell: '{name} elbúcsúzott, és kisétált az erdőből.',
     },
     famineBegan: {
@@ -76,6 +78,11 @@ export const HU_CHRONICLE = {
       scared: 'Farkaspók járt az erdőben: {count} hangyát ijesztett haza.',
       driven: 'A hangyáid elűztek egy farkaspókot.',
     },
+    cloudburst: {
+      dry: 'Felhőszakadás vonult át az erdőn, de a lezárt fészek szárazon maradt.',
+      wet: 'Felhőszakadás öntötte el a fészek tetejét, de minden hangya megmenekült.',
+      flooded: 'Felhőszakadás öntötte el a fészek tetejét: {count} hangya megfulladt.',
+    },
     peak: 'A kolóniában először él egyszerre {count} dolgozó.',
     winterBegan: 'A kolónia telelni húzódott.',
     winterEnded: 'Véget ért a telelés, a kolónia szétszéledt a fészekben.',
@@ -105,6 +112,8 @@ export const HU_CHRONICLE = {
     hunt: 'A hangyák együtt erősebbek: körülvették, lefogták, és darabonként hordták haza. Egy élő rovar többszörösét adja annak a fehérjének, amit egy elhullott légy.',
     spider:
       'A pók a magányos hangyákra vadászik; a csapatban járókat és a bejárat környékét elkerüli. A „Mindenki haza” riadó véd ellene, egy legalább 8 fős osztag vagy őrhely pedig el is űzheti.',
+    cloudburst:
+      'A felhőszakadás vize mélyebbre hatol, mint a szokásos eső. Lezárt bejárattal kívül marad; ha nyitva van, a sekély kamrákban hangyák és fiókák fulladhatnak meg, és a készlet egy része elázik. Mélyebb kamrák ásása segít.',
     peak: 'Ennyi dolgozó még sosem élt egyszerre a kolóniában. A létszám a fészek helyéig nőhet.',
     winterBegan:
       'Hidegben a fiókák nem fejlődnek, a királynő nem petézik, és a hangyák alig esznek. A szabad dolgozók a telelőkamrában vagy a legmelegebb kamrában gyűlnek össze, és tavaszig ott pihennek. Ha a kamra túl kicsi, rosszabbul telelnek.',

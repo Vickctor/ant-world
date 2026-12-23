@@ -61,7 +61,7 @@ export class ClimateSystem implements SimSystem {
     for (let slot = first; slot <= current; slot++) {
       const from = weather.kind;
       const fresh = weather.slot === null || slot > (weather.slot ?? 0) + 1;
-      const kind = fresh ? this.#chain.first(slot) : this.#chain.next(from, slot);
+      const kind = fresh ? this.#chain.first(slot) : this.#chain.drawn(weather, from, slot);
       if (weather.enter(slot, kind, slot * slotMs) && last !== null) {
         events.emit({ type: 'WeatherChanged', kind: weather.kind, from });
       }
@@ -83,7 +83,7 @@ export class ClimateSystem implements SimSystem {
     for (let slot = Math.max(last + 1, closed - backlogSlots + 1); slot <= closed; slot++) {
       const hour = Math.floor((slot * slotMs) / weatherMs);
       const kind = weather.kindIn(hour) ?? weather.kind;
-      this.#rules.advance(moisture, kind, open);
+      this.#rules.advance(moisture, kind, open, weather.storm?.burstsIn(hour) ?? false);
       this.#snow(moisture, kind, (slot + 0.5) * slotMs);
     }
     moisture.doneUpTo(closed);

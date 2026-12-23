@@ -1,4 +1,5 @@
 import type { Hashable, StateHasher } from '../core/StateHasher';
+import { type SavedStorm, Storm } from './Storm';
 
 export const WEATHER_KINDS = ['clear', 'overcast', 'rain', 'drought', 'heat', 'snow'] as const;
 /**
@@ -22,6 +23,8 @@ export interface SavedWeather {
   readonly history: readonly WeatherKind[];
   /** The weather the debug panel holds, if any. */
   readonly forced: WeatherKind | null;
+  /** The latest cloudburst, coming, here or past (schema 57, M5-03a); null: none yet. */
+  readonly storm: SavedStorm | null;
 }
 
 const NO_KIND = 255;
@@ -42,6 +45,8 @@ export class Weather implements Hashable {
   #kind: WeatherKind;
   #since: number;
   #forced: WeatherKind | null;
+  /** The latest cloudburst (M5-03a): its hours are rain, whatever the chain would draw. */
+  storm: Storm | null;
 
   constructor(saved: SavedWeather | null, historySlots: number) {
     if (!Number.isInteger(historySlots) || historySlots < 1) {
@@ -52,6 +57,7 @@ export class Weather implements Hashable {
     this.#kind = saved?.kind ?? 'clear';
     this.#since = saved?.since ?? 0;
     this.#forced = saved?.forced ?? null;
+    this.storm = saved?.storm ? new Storm(saved.storm) : null;
     const slot = this.#slot;
     if (saved && slot !== null) {
       const kept = saved.history.slice(-historySlots);
@@ -76,6 +82,11 @@ export class Weather implements Hashable {
 
   get forced(): WeatherKind | null {
     return this.#forced;
+  }
+
+  /** A cloudburst with deep water is on its way, or pours now (M5-03a). */
+  get burstAhead(): boolean {
+    return this.storm !== null && !this.storm.over && !this.storm.mild;
   }
 
   /** Hours of `kind` entered since the model was made (not saved). */
@@ -158,6 +169,7 @@ export class Weather implements Hashable {
   }
 
   save(): SavedWeather {
+    const storm = this.storm?.data() ?? null;
     const history: WeatherKind[] = [];
     const slot = this.#slot;
     if (slot !== null) {
@@ -167,7 +179,7 @@ export class Weather implements Hashable {
         else history.length = 0;
       }
     }
-    return { slot, kind: this.#kind, since: this.#since, history, forced: this.#forced };
+    return { slot, kind: this.#kind, since: this.#since, history, forced: this.#forced, storm };
   }
 
   hashInto(hasher: StateHasher): void {
@@ -176,6 +188,8 @@ export class Weather implements Hashable {
       .string(this.#kind)
       .float64(this.#since)
       .string(this.#forced ?? '');
+    // A garden that has seen no cloudburst hashes as before them (M5-03a).
+    if (this.storm) hasher.add(this.storm);
     const slot = this.#slot;
     if (slot === null) return;
     for (let s = slot - this.#history.length + 1; s <= slot; s++) {

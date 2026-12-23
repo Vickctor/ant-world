@@ -52,6 +52,7 @@ import type { PreyCardProps } from './screens/PreyCard';
 import { SettingsMenu, type SettingsMenuProps } from './screens/SettingsMenu';
 import { MuteButton } from './screens/SoundSettings';
 import { SpeedControl, type SpeedControlProps } from './screens/SpeedControl';
+import type { StormSectionProps } from './screens/StormSection';
 import { SavesPage } from './screens/saves/SavesPage';
 import type { ThingCardProps } from './screens/ThingCard';
 import { TopBar } from './screens/topbar/TopBar';
@@ -134,6 +135,8 @@ export interface AppProps {
     /** The season's quiet news (M4-02b). */
     readonly seasonNews?: ViewModelSource<SeasonNewsViewModel>;
     readonly onDismissSeasonNews?: () => void;
+    /** The cloudburst's card and news (M5-03a). */
+    readonly storm?: StormSectionProps['storm'];
     /** The decision notes (M2-06b), among the news under the colony's card. */
     readonly notes?: ViewModelSource<DecisionNoteViewModel>;
     readonly onChooseNote?: (option: NoteOption) => void;

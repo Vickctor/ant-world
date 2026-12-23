@@ -87,6 +87,7 @@ describe('Weather', () => {
       since: 43 * HOUR + 5,
       history: ['clear', 'overcast', 'rain', 'drought'],
       forced: 'drought',
+      storm: null,
     });
     const back = new Weather(JSON.parse(JSON.stringify(saved)), 6);
     expect(back.save()).toEqual(saved);

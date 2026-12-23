@@ -12,6 +12,7 @@ const OPEN: EntranceInfo = {
   endsAtMs: null,
   filled: 0,
   flooding: false,
+  burst: false,
   worldMs: T,
   rescue: null,
   rescueTo: { purpose: 'brood', safe: true },

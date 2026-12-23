@@ -391,7 +391,7 @@ A játék szabályai valódi hangyabiológián alapulnak, és ahol egyszerűsít
   - a bevezető naplójegyzetei;
   - a „gyorsítva” jelölés a valódi értékkel;
   - a megfigyelések érdekességei és a fejlesztések leírásai, forrással, két szövegszinten;
-  - utólagos magyarázat a nagy veszteségek után („miért pusztult el a tetűtelep?”): két mondat az okról és a biológiáról, forrással (M5-03).
+  - utólagos magyarázat a nagy veszteségek után („miért pusztult el a tetűtelep?”): két mondat az okról és a biológiáról, forrással (M5-03b).
 - **MVP után:**
   - **Hangyalexikon:** fajlapok, amelyek az adott faj megszerzésekor nyílnak meg, és egy általános rész (kasztok, életciklus, feromonok, testfelépítés, telelés).
   - **Mítoszok és tények:** lapok eseményekhez kötve („Van egy szálló hangyák napja?”, „A királynő parancsol?”, „A hangyák a levéltetvek barátai?”). A királynő élettartama vitatott rekordként szerepel (sok év, akár két évtized; a 28¾ év egyetlen fogságban tartott királynőn alapul), és egy „Detektívmunka” lap elmagyarázza, hogyan ellenőrzik a tudósok a rekordokat.
@@ -477,6 +477,5 @@ Az első szakasz sorrendje kockázat-első volt: előbb a technikai mérések, a
 | A nászrepülés feltételeinek számai (létszám, készlet, a királynő kora) és a csillagok szabálya | M6-01 és M6-02 elején |
 | Az évszakcélok listája és számai módonként | M10-10 elején |
 | A tetűfajok, a mézharmat-hozam és a „fejés vagy evés” szabálya, forrással | M10-05 elején |
-| A kert-mesélő esélyei évszakonként és a szünet hossza | M5-03 elején |
 | Az erdőrészek listája és jellege | M7-07 elején |
 | Magyarországon védett hangyafajok | A lexikon megírása előtt, hivatalos forrásból |

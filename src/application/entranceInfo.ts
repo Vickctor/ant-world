@@ -1,8 +1,9 @@
 import { ENTRANCE_BALANCE } from '@content/balance/entrance';
 import { WEATHER_BALANCE } from '@content/balance/weather';
 import { NEST_SLICE } from '@content/blueprints/nestSlice';
+import type { Weather } from '@domain/climate/Weather';
 import type { Brood } from '@domain/colony/Brood';
-import type { SealPhase } from '@domain/entrance/EntranceSeal';
+import type { EntranceSeal, SealPhase } from '@domain/entrance/EntranceSeal';
 import { RescueDepth } from '@domain/entrance/RescueDepth';
 import { autoOpenAt } from '@domain/entrance/SealSystem';
 import type { Simulation } from '@domain/sim/Simulation';
@@ -37,6 +38,8 @@ export interface EntranceInfo {
   readonly filled: number;
   /** Rain is running in at it now: it rains, and it is open. */
   readonly flooding: boolean;
+  /** That rain is a cloudburst (M5-03a). */
+  readonly burst: boolean;
   readonly worldMs: number;
   /** The rescue under way, or null (MS-07b). */
   readonly rescue: RescueInfo | null;
@@ -49,7 +52,8 @@ export interface EntranceInfo {
 }
 
 const PARTS = { hourMs: WEATHER_BALANCE.slotMs, times: ENTRANCE_BALANCE };
-const DEPTH = new RescueDepth(NEST_SLICE.depthVoxels, ENTRANCE_BALANCE.inflow.reachVoxels);
+const { inflow } = ENTRANCE_BALANCE;
+const DEPTH = new RescueDepth(NEST_SLICE.depthVoxels, inflow.reachVoxels, inflow.burst.reachVoxels);
 
 /** Null without a colony. */
 export function entranceInfo(sim: Simulation): EntranceInfo | null {
@@ -57,6 +61,21 @@ export function entranceInfo(sim: Simulation): EntranceInfo | null {
   if (!temporary) return null;
   const { seal } = temporary;
   const now = clock.worldMs;
+  const { phase } = seal;
+  const { endsAtMs, filled } = progressOf(seal, weather, now);
+  const flooding = weather?.kind === 'rain' && !seal.shut;
+  const built = colony?.projects.done('autoSeal') ?? false;
+  return {
+    ...{ phase, endsAtMs, filled, flooding, worldMs: now },
+    burst: flooding && (weather?.storm?.covers(weather.slot ?? -1) ?? false),
+    ...rescueOf(sim),
+    auto: built ? (seal.autoOff ? 'off' : 'on') : 'locked',
+    byColony: seal.byColony,
+  };
+}
+
+/** When the entrance's phase ends, and how far the hole is filled. */
+function progressOf(seal: EntranceSeal, weather: Weather | null, now: number) {
   const { phase, sinceMs, fillFromMs } = seal;
   const { fillMs, openMs } = ENTRANCE_BALANCE;
   let endsAtMs: number | null = null;
@@ -70,23 +89,17 @@ export function entranceInfo(sim: Simulation): EntranceInfo | null {
   } else if (phase === 'sealed' && !seal.byColony) {
     endsAtMs = autoOpenAt(sinceMs, weather, now, PARTS);
   }
-  const flooding = weather?.kind === 'rain' && !seal.shut;
-  const built = colony?.projects.done('autoSeal') ?? false;
-  return {
-    ...{ phase, endsAtMs, filled, flooding, worldMs: now },
-    ...rescueOf(sim),
-    auto: built ? (seal.autoOff ? 'off' : 'on') : 'locked',
-    byColony: seal.byColony,
-  };
+  return { endsAtMs, filled };
 }
 
 /** The rescue under way, and where the young go. */
 function rescueOf({ temporary, colony, zones, weather, clock }: Simulation) {
   const list = zones?.list ?? [];
   const rescue = temporary?.rescue ?? null;
-  const to = rescue ? rescue.to : DEPTH.target(list);
+  const burst = weather?.burstAhead ?? false;
+  const to = rescue ? rescue.to : DEPTH.target(list, burst);
   const zone = list[to];
-  const rescueTo = zone ? { purpose: zone.purpose, safe: !DEPTH.shallow(zone) } : null;
+  const rescueTo = zone ? { purpose: zone.purpose, safe: !DEPTH.shallow(zone, burst) } : null;
   if (!rescue || !colony) return { rescue: null, rescueTo };
   return {
     rescue: {

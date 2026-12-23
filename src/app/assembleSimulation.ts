@@ -90,6 +90,7 @@ import type { RestoredWorld } from './restoreWorld';
 import { entranceSystems, rescueDepth } from './sealParts';
 import { sightSystem } from './sightParts';
 import { freeAntCommands, freeAntSystems } from './squadParts';
+import { STORY_COMMANDS, weatherSystems } from './storyParts';
 import { liveBroodChambers, nestArchitect } from './zoneFollowers';
 
 /** The simulation and its port, put together (M2-02b: apart from `GameContainer`). */
@@ -277,7 +278,7 @@ function gameSystems(
     afterRainHours: WATER_BALANCE.afterRain.hours,
   };
   const garden = new FoodSystem(inputs.spawner, FOOD_BALANCE, rain, materialSpawner(inputs));
-  const climate = climateSystem(world);
+  const weather = weatherSystems(world, inputs.calendar, climateSystem(world));
   const daylight = daySystem(world, inputs.calendar, state);
   // The ledger's rules before the work (M2-03): an ant a rule took out of the colony frees its
   // slot in the same tick, so the ledger and the work agree at every tick's end (and in a save).
@@ -288,7 +289,7 @@ function gameSystems(
   // The gauges' levels (M2-07e) read what the step left, as the colony card does.
   const gauges = new GaugeSystem(gaugeReading(world), GAUGE_BALANCE);
   return [
-    climate,
+    ...weather,
     daylight,
     economy(world, inputs.rules),
     // The split at the headcount the rules left, before the work reads it (MS-01b).
@@ -363,6 +364,7 @@ function commandHandlers(
     ...SIGHT_COMMAND_HANDLERS,
     ...foodCommandHandlers(spawner, FOOD_BALANCE.slotMs),
     ...WEATHER_COMMAND_HANDLERS,
+    ...STORY_COMMANDS,
     ...DAY_COMMAND_HANDLERS,
     ...WORK_SHARE_COMMAND_HANDLERS,
     ...SEAL_HANDLERS,

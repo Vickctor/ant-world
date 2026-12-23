@@ -1,6 +1,6 @@
 import { WEATHER_KINDS, type Weather, type WeatherKind } from '@domain/climate/Weather';
 import type { WeatherChain } from '@domain/climate/WeatherChain';
-import type { DewForecast, WeatherInfo } from '../SimulationPort';
+import type { DewForecast, StormInfo, WeatherInfo } from '../SimulationPort';
 
 /** When the dew lies, and how much each weather's night leaves (DayCycle, M5-02d). */
 export interface DewParts {
@@ -56,6 +56,7 @@ export class WeatherAnswers {
       slotStart: weather.slot * slotMs,
       slotMs,
       sheltering: parts.chain.shelters(weather.kind),
+      storm: stormInfo(weather, slotMs),
       dew: day && parts.dew ? this.#dew(parts.dew, weather, worldMs, day) : null,
     };
   }
@@ -84,4 +85,10 @@ function hoursSeen(weather: Weather): Record<WeatherKind, number> {
   const hours = {} as Record<WeatherKind, number>;
   for (const kind of WEATHER_KINDS) hours[kind] = weather.hoursSeen(kind);
   return hours;
+}
+
+/** The cloudburst that has not passed yet. */
+function stormInfo({ storm }: Weather, slotMs: number): StormInfo | null {
+  if (!storm || storm.over) return null;
+  return { fromMs: storm.fromSlot * slotMs, untilMs: (storm.toSlot + 1) * slotMs };
 }

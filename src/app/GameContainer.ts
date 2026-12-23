@@ -199,6 +199,7 @@ export class GameContainer {
     this.squads.entrance.dispose();
     this.departures.dispose();
     this.journal.seasonNews.dispose();
+    this.journal.storm.dispose();
     for (const card of Object.values(this.ground)) card.presenter.dispose();
     this.speed.dispose();
     this.antMode.presenter.dispose();

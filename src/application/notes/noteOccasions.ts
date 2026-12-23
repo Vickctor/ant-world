@@ -18,6 +18,8 @@ export interface OccasionLimits {
 /** What the journal looks at, from the port's answers. */
 export interface OccasionFacts {
   readonly raining: boolean;
+  /** A cloudburst is coming or here (M5-03a): it has a card of its own. */
+  readonly storm: boolean;
   /** The coming hours' weather, one per hour. */
   readonly forecast: readonly WeatherKind[];
   readonly protein: number;
@@ -44,6 +46,7 @@ export function occasionFacts(port: SimulationPort): OccasionFacts | null {
   for (const ant of colony.ants) if (ant.caste === 'worker') workers++;
   return {
     raining: weather.sheltering,
+    storm: Boolean(weather.storm),
     forecast: weather.forecast,
     protein: needs.protein.level,
     cleanliness: needs.cleanliness.level,
@@ -73,7 +76,7 @@ export function occasionState(
 
 /** Rain within the coming hours, while it does not rain yet. */
 function rainComing(facts: OccasionFacts, limits: OccasionLimits): boolean {
-  if (facts.raining) return false;
+  if (facts.raining || facts.storm) return false;
   const hours = Math.min(limits.rain.withinHours, facts.forecast.length);
   for (let h = 0; h < hours; h++) {
     const kind = facts.forecast[h];

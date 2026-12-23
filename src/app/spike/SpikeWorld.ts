@@ -42,6 +42,7 @@ import { SoilMaterialTable } from '@domain/soil/SoilMaterial';
 import { soilCommandHandlers } from '@domain/soil/soilCommandHandlers';
 import type { VoxelGrid } from '@domain/soil/VoxelGrid';
 import { NO_SQUAD_HANDLERS } from '@domain/squad/squadCommandHandlers';
+import { NO_STORY_HANDLERS } from '@domain/story/storyCommandHandlers';
 import { NO_DAY_HANDLERS } from '@domain/time/dayCommandHandlers';
 import { GameClock } from '@domain/time/GameClock';
 import { TimeController } from '@domain/time/TimeController';
@@ -186,7 +187,7 @@ export class SpikeWorld {
         digging: null,
         mound: null,
         zones: null,
-        weather: null,
+        ...{ weather: null, story: null },
         moisture: null,
         ...{ day: null, season: null },
         chronicle: new Chronicle(),
@@ -201,7 +202,7 @@ export class SpikeWorld {
         ...COLONY_COMMAND_HANDLERS,
         ...JOURNAL_COMMAND_HANDLERS,
         ...NO_GARDEN_FOOD_HANDLERS,
-        ...NO_WEATHER_HANDLERS,
+        ...{ ...NO_WEATHER_HANDLERS, ...NO_STORY_HANDLERS },
         ...NO_DAY_HANDLERS,
         ...WORK_SHARE_COMMAND_HANDLERS,
         ...NO_GARDEN_MARK_HANDLERS,

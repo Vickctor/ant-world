@@ -81,6 +81,11 @@ export class WeatherChain {
     );
   }
 
+  /** The weather of hour `slot` after `from`: a cloudburst's rain, or what the chain draws. */
+  drawn(weather: Weather, from: WeatherKind, slot: number): WeatherKind {
+    return weather.storm?.covers(slot) ? 'rain' : this.next(from, slot);
+  }
+
   /** The weather of hour `slot` with no hour before it: a new garden, or after a long absence. */
   first(slot: number): WeatherKind {
     return this.#pick(this.#stationary, this.#season(slot) * WEATHER_KINDS.length, slot);
@@ -100,7 +105,7 @@ export class WeatherChain {
     if (slot === null) return;
     let kind = weather.kind;
     for (let h = 0; h < out.length; h++) {
-      kind = weather.forced ?? this.next(kind, slot + 1 + h);
+      kind = weather.forced ?? this.drawn(weather, kind, slot + 1 + h);
       out[h] = kind;
     }
   }

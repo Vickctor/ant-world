@@ -91,6 +91,8 @@ export function autoOpenAt(
   now: number,
   { hourMs, times }: { readonly hourMs: number; readonly times: Pick<SealTimes, 'autoOpenMs'> },
 ): number | null {
+  // A cloudburst on its way counts as rain already: nobody digs it open just before (M5-03a).
+  if (weather?.storm && !weather.storm.over) return null;
   const dryFrom = lastRainEnd(sinceMs, weather, now, hourMs);
   return dryFrom === null ? null : Math.max(sinceMs, dryFrom) + times.autoOpenMs;
 }

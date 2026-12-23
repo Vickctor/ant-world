@@ -107,6 +107,19 @@ export type DomainEvent =
   | { readonly type: 'EntranceSealed' }
   /** The entrance is dug open again (MS-07). */
   | { readonly type: 'EntranceOpened' }
+  /** A cloudburst is coming (M5-03a): it pours from garden time `startsAt` on. */
+  | { readonly type: 'CloudburstComing'; readonly startsAt: number }
+  /**
+   * The cloudburst has passed; `flooded`: it ran in at the open entrance, `ants` workers
+   * drowned, and so much food was spoilt.
+   */
+  | {
+      readonly type: 'CloudburstOver';
+      readonly flooded: boolean;
+      readonly ants: number;
+      readonly sugarMg: number;
+      readonly proteinMg: number;
+    }
   /** The colony closes the entrance by itself against rain or the spider (MS-07b). */
   | { readonly type: 'EntranceClosingByItself'; readonly reason: 'rain' | 'spider' }
   /** The young are carried down to chamber `to` (MS-07b); `byColony`: by the upgrade. */

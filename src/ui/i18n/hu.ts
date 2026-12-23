@@ -14,6 +14,7 @@ import { HU_FAVOURITES, HU_QUEEN } from './huQueen';
 import { HU_SQUADS } from './huSquads';
 import { HU_STAMPS } from './huStamps';
 import { HU_STATS } from './huStats';
+import { HU_STORM } from './huStorm';
 import { HU_TIME } from './huTime';
 import { HU_TRAILS } from './huTrails';
 import { HU_UPGRADES } from './huUpgrades';
@@ -424,6 +425,7 @@ export const hu = {
       thirst: '{who} szomjan pusztult.',
       fight: '{who} elesett a harcban.',
       spider: '{who} a pók áldozata lett.',
+      flood: '{who} vízbe fulladt.',
       farewell: '{who} elbúcsúzott, és kisétált az erdőből.',
     },
     open: 'Megnyitja az emlékkártyáját',
@@ -507,6 +509,7 @@ export const hu = {
       thirst: '{caste}, {lived}. Szomjan pusztult ({ago}).',
       fight: '{caste}, {lived}. Harcban esett el ({ago}).',
       spider: '{caste}, {lived}. Elkapta egy pók ({ago}).',
+      flood: '{caste}, {lived}. Vízbe fulladt ({ago}).',
       farewell: '{caste}, {lived}. Elbúcsúzott, és kisétált az erdőből ({ago}).',
     },
     life: {
@@ -753,6 +756,7 @@ export const hu = {
         thirst: '{count} szomjan',
         fight: '{count} harcban',
         spider: '{count} pók áldozataként',
+        flood: '{count} vízbe fulladva',
       },
       farewell: '{count} hangya elbúcsúzott, és kisétált az erdőből.',
       familiar:
@@ -822,6 +826,7 @@ export const hu = {
         thirst: 'szomjan pusztult',
         fight: 'elesett a harcban',
         spider: 'elkapta egy pók',
+        flood: 'vízbe fulladt',
         farewell: 'elbúcsúzott',
       },
       // "Mák – megöregedett"
@@ -849,6 +854,7 @@ export const hu = {
   trails: HU_TRAILS,
   alarm: HU_ALARM,
   entrance: HU_ENTRANCE,
+  storm: HU_STORM,
   rescue: HU_RESCUE,
   stats: HU_STATS,
   layout: HU_CONSOLE,
@@ -1143,6 +1149,8 @@ export const hu = {
     weatherAuto: 'magától',
     weatherForced: '{kind} (rögzítve)',
     setWeather: 'Rögzítés',
+    cloudburst: 'Felhőszakadás',
+    cloudburstButton: 'A következő órában',
     day: 'Napszak',
     dayNow: 'Most',
     brood: 'Fiókák',

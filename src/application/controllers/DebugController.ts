@@ -144,6 +144,11 @@ export class DebugController {
     this.#port.send({ type: 'DebugAgeAnt', antId, days });
   }
 
+  /** A cloudburst comes with the next garden hour (M5-03a). */
+  callCloudburst(): void {
+    this.#port.send({ type: 'DebugCallCloudburst' });
+  }
+
   /** Holds the garden's weather (M1-09); `null` lets it go its own way again. */
   setWeather(kind: WeatherKind | null): void {
     this.#port.send({ type: 'DebugSetWeather', kind });

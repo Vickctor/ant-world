@@ -14,9 +14,9 @@ export function beginRescue(
   byColony: boolean,
   events: EventSink,
 ): boolean {
-  const { temporary, colony, zones, clock } = state;
+  const { temporary, colony, zones, clock, weather } = state;
   if (!temporary || !colony || !zones || temporary.rescue) return false;
-  const to = depth.target(zones.list);
+  const to = depth.target(zones.list, weather?.burstAhead ?? false);
   if (to === NO_SITE) return false;
   const rescue = BroodRescue.of(colony.brood, to, clock.worldMs, byColony);
   rescue.hold(colony.brood);

@@ -36,6 +36,8 @@ export interface MoistureBalance {
     readonly perHour: number;
     readonly reachVoxels: number;
     readonly shaftRows: number;
+    /** A cloudburst's (M5-03a): faster, and into deeper chambers. */
+    readonly burst?: { readonly perHour: number; readonly reachVoxels: number };
   };
 }
 
@@ -62,6 +64,9 @@ export interface MoistureLayout {
    */
   inflow: Int32Array;
   readonly inflowReach: number;
+  /** The same for a cloudburst's water (M5-03a). */
+  burst: Int32Array;
+  readonly burstReach: number;
 }
 
 /** Where the young lie (the brood, M2-02): how many of a stage in a zone, and their sites. */
@@ -135,6 +140,8 @@ export function moistureLayout(
     zones: [],
     inflow: shaftCells(slice, balance, nestCols),
     inflowReach: balance.inflow?.reachVoxels ?? -1,
+    burst: shaftCells(slice, balance, nestCols),
+    burstReach: balance.inflow?.burst?.reachVoxels ?? balance.inflow?.reachVoxels ?? -1,
   };
   for (const zone of zones) addZoneCells(layout, zone);
   return layout;
@@ -197,7 +204,11 @@ export function addZoneCells(layout: MoistureLayout, zone: Zone): void {
   for (const purpose of zone.purpose === 'founding' ? FOUNDING_USES : [zone.purpose]) {
     chambers[purpose] = Int32Array.from([...chambers[purpose], ...cells]);
   }
-  if (layout.depthVoxels - 1 - zone.y <= layout.inflowReach) {
+  const depth = layout.depthVoxels - 1 - zone.y;
+  if (depth <= layout.burstReach) {
+    layout.burst = Int32Array.from(new Set([...layout.burst, ...cells]));
+  }
+  if (depth <= layout.inflowReach) {
     layout.inflow = Int32Array.from(new Set([...layout.inflow, ...cells]));
   }
 }
@@ -315,17 +326,19 @@ export class MoistureRules {
 
   /**
    * One slot with `weather`; with the entrance `open`, rain runs in at it too and soaks the
-   * shaft and the shallow chambers (MS-07).
+   * shaft and the shallow chambers (MS-07); a cloudburst's (`burst`) the deeper ones too.
    */
-  advance(moisture: Moisture, weather: WeatherKind, open = true): void {
+  advance(moisture: Moisture, weather: WeatherKind, open = true, burst = false): void {
     this.#ground.advance(moisture.surface.values, weather);
-    if (open && weather === 'rain') this.#runIn(moisture.nest.values);
+    if (open && weather === 'rain') this.#runIn(moisture.nest.values, burst);
     this.#nest.advance(moisture.nest.values, moisture.surface.values, weather);
   }
 
-  #runIn(values: Float64Array): void {
-    const perHour = this.#balance.inflow?.perHour ?? 0;
+  #runIn(values: Float64Array, burst: boolean): void {
+    const { inflow } = this.#balance;
+    const perHour = (burst ? inflow?.burst?.perHour : undefined) ?? inflow?.perHour ?? 0;
     const keep = Math.exp(-perHour * this.#hours);
-    for (const c of this.#layout.inflow) values[c] = 1 - (1 - (values[c] ?? 0)) * keep;
+    const cells = burst ? this.#layout.burst : this.#layout.inflow;
+    for (const c of cells) values[c] = 1 - (1 - (values[c] ?? 0)) * keep;
   }
 }

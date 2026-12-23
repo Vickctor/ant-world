@@ -26,6 +26,7 @@ import { SystemScheduler } from '@domain/sim/SystemScheduler';
 import { BASE_STEP_MS } from '@domain/sim/timing';
 import { soilCommandHandlers } from '@domain/soil/soilCommandHandlers';
 import { NO_SQUAD_HANDLERS } from '@domain/squad/squadCommandHandlers';
+import { NO_STORY_HANDLERS } from '@domain/story/storyCommandHandlers';
 import { DAY_COMMAND_HANDLERS } from '@domain/time/dayCommandHandlers';
 import { GameClock } from '@domain/time/GameClock';
 import type { GamePhase } from '@domain/time/GamePhase';
@@ -74,6 +75,7 @@ export function createState(seed = 1, phase: GamePhase = 'established'): SimStat
     mound: null,
     zones: null,
     weather: null,
+    story: null,
     moisture: null,
     day: null,
     season: null,
@@ -128,6 +130,7 @@ export function testCommandHandlers() {
     ...SIGHT_COMMAND_HANDLERS,
     ...NO_DIG_HANDLERS,
     ...WEATHER_COMMAND_HANDLERS,
+    ...NO_STORY_HANDLERS,
     ...DAY_COMMAND_HANDLERS,
     ...NO_NOTE_HANDLERS,
     ...SEAL_HANDLERS,

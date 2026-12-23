@@ -11,6 +11,7 @@ function port(dew: WeatherInfo['dew'], dewNow = 0): SimulationPort {
     since: T0 - HOUR,
     worldMs: T0 + 1_000,
     forced: null,
+    storm: null,
     forecast: ['clear', 'clear', 'clear', 'overcast', 'clear', 'clear'],
     hoursSeen: { clear: 1, overcast: 0, rain: 0, drought: 0, heat: 0, snow: 0 },
     slotStart: T0,

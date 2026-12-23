@@ -13,10 +13,11 @@ import { DepartureNotices } from './screens/DepartureNotices';
 import { ForestNotice } from './screens/ForestNotice';
 import { SeasonNotice } from './screens/SeasonNotice';
 import { StampNoticeCard } from './screens/StampNoticeCard';
+import { StormSection } from './screens/StormSection';
 import { SaveFallbackNotice } from './screens/saves/SaveFallbackNotice';
 
 /**
- * The top right corner (ADR-0105): the decision note, a meter's worse level,
+ * The top right corner (ADR-0105): the cloudburst, the decision note, a meter's worse level,
  * the colony's quiet news, then the events of the alarm, entrance, guards, trails and squads.
  */
 export function AppNews(props: {
@@ -28,6 +29,7 @@ export function AppNews(props: {
   const { journal } = app;
   return (
     <EventColumn actions={app.squads}>
+      {journal?.storm && <StormSection storm={journal.storm} />}
       {journal?.notes && (
         <DecisionNoteCard
           notes={journal.notes}

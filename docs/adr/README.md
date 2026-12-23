@@ -130,6 +130,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0124](0124-hangya-mod-elorehozva.md) | Hangya-mód előrehozva az M5-03 elé: belső nézet, WASD, felszín és fészek, élelem, szagnyom, harc | Elfogadva |
 | [0125](0125-elethubb-palya.md) | Élethűbb pálya az M9-02 előtt: csomós fű ösvényekkel, valódi domborzat, gyökerek, kövek, kis vizek | Elfogadva |
 | [0126](0126-naszrepules-a-vegen.md) | A nászrepülés (M6) a végére, az M11 elé; az M7 után az M10 és az MJ jön, majd az M8 | Elfogadva |
+| [0127](0127-kert-meselo-es-felhoszakadas.md) | Kert-mesélő: 2–3 naponta nagy esemény; felhőszakadás előjellel, döntési kártyával, távollétben enyhébben; az M5-03 kettébontva | Elfogadva |
 
 ## Sablon
 

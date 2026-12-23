@@ -58,6 +58,7 @@ export function DayGroup(props: {
 export function ClimateGroup(props: {
   climate: NonNullable<View['climate']>;
   onSet: (kind: (typeof WEATHER_KINDS)[number] | null) => void;
+  onStorm: () => void;
 }) {
   const { climate } = props;
   const name = t(`weather.kind.${climate.kind}`);
@@ -77,6 +78,11 @@ export function ClimateGroup(props: {
           store: formatPrecise(climate.store),
         })}
       </Value>
+      <Choice label={t('debug.cloudburst')}>
+        <button type="button" data-testid="debug-cloudburst" onClick={props.onStorm}>
+          {t('debug.cloudburstButton')}
+        </button>
+      </Choice>
       <Choice label={t('debug.setWeather')}>
         <button
           type="button"
