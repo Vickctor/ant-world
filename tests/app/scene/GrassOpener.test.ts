@@ -38,13 +38,20 @@ describe('GrassOpener (M7-05)', () => {
     expect(opener.field.at(122, 0, 2)).toBeGreaterThan(0);
   });
 
-  it('opens wider round the picked ant, little by little', () => {
-    const opener = new GrassOpener(ants(), null, { selected: 7 });
+  it('opens wider round the picked ant and closes again, little by little', () => {
+    const selection: { selected: number | null } = { selected: 7 };
+    const opener = new GrassOpener(ants(), null, selection);
     opener.update(0.05, 1, EYE, FOCUS);
     const first = opener.field.at(-12, 0, 2);
     for (let k = 0; k < 10; k++) opener.update(0.05, 1, EYE, FOCUS);
     expect(opener.field.at(-12, 0, 2)).toBeGreaterThan(first);
-    expect(opener.field.at(-12, 0, 2)).toBeGreaterThan(0.2);
+    const open = opener.field.at(-12, 0, 2);
+    expect(open).toBeGreaterThan(0.2);
+    selection.selected = null;
+    opener.update(0.05, 1, EYE, FOCUS);
+    expect(opener.field.at(-12, 0, 2)).toBeGreaterThan(open / 2);
+    for (let k = 0; k < 10; k++) opener.update(0.05, 1, EYE, FOCUS);
+    expect(opener.field.at(-12, 0, 2)).toBeLessThan(first);
   });
 
   it('uncovers the insects and the food too', () => {

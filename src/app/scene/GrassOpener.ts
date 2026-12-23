@@ -13,7 +13,7 @@ const OPENINGS = {
   prey: { radiusMm: 22, bareMm: 13 },
   food: { radiusMm: 18, bareMm: 11 },
 } as const satisfies Record<string, Opening>;
-/** The clearing round a newly picked ant opens in this long (s). */
+/** The clearing round a picked ant opens in this long, and closes when it is let go (s). */
 const OPEN_S = 0.4;
 
 /** What crawls in the garden: its last two snapshots. */
@@ -56,12 +56,16 @@ export class GrassOpener {
   ): void {
     const { field } = this;
     const { selected } = this.#selection;
-    if (selected !== this.#picked) this.#opened = 0;
-    this.#picked = selected;
-    this.#opened = Math.min(1, this.#opened + dt / OPEN_S);
+    if (selected !== null && selected !== this.#picked) {
+      this.#picked = selected;
+      this.#opened = 0;
+    }
+    const step = selected === null ? -dt / OPEN_S : dt / OPEN_S;
+    this.#opened = Math.min(1, Math.max(0, this.#opened + step));
+    if (this.#opened === 0) this.#picked = selected;
     field.begin(focus, eye.x, eye.y, eye.z);
     if (field.near <= 0) return;
-    this.#openFor(this.#ants, blend, OPENINGS.ant, selected);
+    this.#openFor(this.#ants, blend, OPENINGS.ant, this.#picked);
     if (this.#prey) this.#openFor(this.#prey, blend, OPENINGS.prey, null);
     for (const { x, z } of this.#food?.items ?? []) field.open(x, z, OPENINGS.food);
   }

@@ -47,7 +47,8 @@ export class PartingField {
     const half = PARTING_CELLS / 2;
     this.x0 = (Math.round(focus.x / PARTING_CELL_MM) - half) * PARTING_CELL_MM;
     this.z0 = (Math.round(focus.z / PARTING_CELL_MM) - half) * PARTING_CELL_MM;
-    const [dx, dz] = [eyeX - focus.x, eyeZ - focus.z];
+    const dx = eyeX - focus.x;
+    const dz = eyeZ - focus.z;
     const level = Math.max(1, Math.hypot(dx, dz));
     const strip = Math.min(STRIP_MM, (BLADE_MM * level) / Math.max(1, eyeY - focus.y));
     this.#stripX = (dx / level) * strip;
@@ -57,7 +58,8 @@ export class PartingField {
   /** Opens the grass round (`x`, `z`); `share`: how far it does (0 … 1). */
   open(x: number, z: number, { radiusMm, bareMm }: Opening, share = 1): void {
     if (this.near <= 0 || share <= 0) return;
-    const [ex, ez] = [x + this.#stripX, z + this.#stripZ];
+    const ex = x + this.#stripX;
+    const ez = z + this.#stripZ;
     const i0 = this.#cell(Math.min(x, ex) - radiusMm - this.x0);
     const i1 = this.#cell(Math.max(x, ex) + radiusMm - this.x0);
     const j0 = this.#cell(Math.min(z, ez) - radiusMm - this.z0);
@@ -87,10 +89,12 @@ export class PartingField {
   ): void {
     const px = this.x0 + (i + 0.5) * PARTING_CELL_MM - x;
     const pz = this.z0 + (j + 0.5) * PARTING_CELL_MM - z;
-    const [sx, sz] = [this.#stripX, this.#stripZ];
+    const sx = this.#stripX;
+    const sz = this.#stripZ;
     const along = (px * sx + pz * sz) / Math.max(1e-6, sx * sx + sz * sz);
     const t = Math.min(1, Math.max(0, along));
-    const [ax, az] = [px - sx * t, pz - sz * t];
+    const ax = px - sx * t;
+    const az = pz - sz * t;
     const away = Math.hypot(ax, az);
     const bow = share * soft(1 - away / radiusMm);
     if (bow <= 0) return;
