@@ -18,7 +18,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 
 ## Hol tartunk
 
-**108 lépés kész a 134-ből, 26 van hátra az MVP-ig** (7 új MR lépés; az M7-03c beleolvadt az MR-05-be). A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
+**108 lépés kész a 136-ból, 28 van hátra az MVP-ig** (7 új MR lépés; az M7-03c beleolvadt az MR-05-be; az M10-11 és az M10-12 új, [ADR-0121](adr/0121-kolonia-szabalyok-okok-nyomok-es-orokolt-jelleg.md)). A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
 
 | Mérföldkő | Kész | Hátra | Állapot |
 | --- | --- | --- | --- |
@@ -34,7 +34,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 | [M7 Nagyobb világ](#m7--nagyobb-világ) | 13 | 4 | az MR után, az M5-03 előtt |
 | [M8 Építkezés](#m8--építkezés) | 2 | 3 | a petézési ütem és a katonák készen ([ADR-0110](adr/0110-katonak-es-petezesi-utem.md)) |
 | [M9 Hangya-mód](#m9--hangya-mód) | 0 | 1 | |
-| [M10 Mélység](#m10--mélység) | 0 | 9 | |
+| [M10 Mélység](#m10--mélység) | 0 | 11 | |
 | [M11 Lezárás → MVP](#m11--lezárás--mvp) | 0 | 6 | |
 
 ### A hátralévő út, a készítés sorrendjében
@@ -48,7 +48,7 @@ A tulajdonos döntése (2026-12-17, [ADR-0083](adr/0083-hullamok-elobb-latvany-e
 | M7 Nagyobb világ | M7-01 – M7-08 (az M7-02 hat, az M7-03 három részben) | a nagy erdő (mérés, 20 × 20 m, részletességi szintek, pásztázás, modellek, élet, láthatóság; az M5-03 előtt, [ADR-0088](adr/0088-nagy-erdo.md), [ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md)), hálószövő pók, erdőrészek |
 | M8 Építkezés | M8-01 – M8-04 (az M8-01 két részben, előrehozva) | petézési ütem, katonák, fedett út, sánc és raktár, második bejárat |
 | M9 Hangya-mód | M9-01 | egy hangya irányítása |
-| M10 Mélység | M10-01 – M10-10 (az M10-06 nélkül) | tetűtojások a fészekben, téli tennivalók, penész és karantén, csapatvezetők, tetűfarmok, küldetések, a királynő elvesztése, kezdés a dátum szerint, Hangyaév |
+| M10 Mélység | M10-01 – M10-12 (az M10-06 nélkül) | tetűtojások a fészekben, téli tennivalók, penész és karantén, csapatvezetők, tetűfarmok, küldetések, a királynő elvesztése, kezdés a dátum szerint, Hangyaév, kolóniaszabályok és látható okok |
 | M11 Lezárás → MVP | M11-01 – M11-06 | bevezető, telepíthető változat, csiszolás és akadálymentesség, teljesítménykapu, kiegyensúlyozás, MVP-átvétel |
 
 Függőségek az új sorrendben:
@@ -1052,7 +1052,7 @@ Egy hangyát magad irányítasz, a nagy kertben, az építmények között.
 
 ## M10 – Mélység
 
-Az apró rendszerek és finomítások: a tél részletei, csapatvezetők, tetűfarmok, küldetések, a királynő elvesztése, a dátumfüggő kezdés és a Hangyaév. Minden lépés elején rögzítjük, mi történik télen.
+Az apró rendszerek és finomítások: a tél részletei, csapatvezetők, tetűfarmok, küldetések, a királynő elvesztése, a dátumfüggő kezdés, a Hangyaév, a kolóniaszabályok és a látható okok. Minden lépés elején rögzítjük, mi történik télen.
 
 - [ ] **M10-01 Tetűtojások a fészekben** · `m10-01-aphid-eggs` (korábban M4-02c)
   - Ősszel a fejők behordják a levéltetvek tojásait a fészekbe, egy kamrába (valósághű viselkedés a *Lasius niger*-nél), télen ott gondozzák őket, tavasszal kihordják, és a növényre teszik a kikelő tetveket.
@@ -1091,6 +1091,15 @@ Az apró rendszerek és finomítások: a tél részletei, csapatvezetők, tetűf
   - Ha az évben nem volt nászrepülés, „nehéz év” csillag nélkül; az album így is elkészül, büntetés nincs.
   - Távolléti pár: az évszakcélok a távolléti állapotból is teljesülhetnek; az évszakváltás és az album a fali időből számolódik.
   - Kipróbálás: egy kerti éves játékban gyorsítva teljesítesz egy tavaszi célt, és télen lapozod az év-albumot.
+- [ ] **M10-11 Kolóniaszabályok** · `m10-11-colony-rules` ([ADR-0121](adr/0121-kolonia-szabalyok-okok-nyomok-es-orokolt-jelleg.md))
+  - „Ha ez történik, akkor…” szabályok kész feltételekből és tettekből. Feltétel például: ennyi napnál kevesebbre elég a cukor vagy a fehérje, sok a lárva, sok a hulladék, eső közeleg, a pók a kertben jár. Tett például: ennyi hangyával több egy munkára, mindenki haza, a bejárat lezárása.
+  - Legfeljebb néhány szabály, mondatként olvasható, ki- és bekapcsolható. A szabály ideiglenes: a kézi munkamegosztás megmarad, és a feltétel elmúltával visszaáll. Ütközéskor a lista sorrendje dönt; türelmi idő véd a kapkodástól.
+  - Elfogadás: élőben és távollétben ugyanakkor lép életbe; szabály nélkül a kolónia pontosan úgy viselkedik, mint eddig; a távolléti összefoglaló megmondja, melyik szabály lépett életbe.
+  - Kipróbálás: beállítod, hogy kevés fehérjénél 5 hangyával több gyűjtsön, a debug panelen kiüríted a készletet, és átállnak.
+- [ ] **M10-12 Látható okok** · `m10-12-reasons` ([ADR-0121](adr/0121-kolonia-szabalyok-okok-nyomok-es-orokolt-jelleg.md); az M10-11 után)
+  - A hangyakártyán és a munkamegosztásnál egy mondat az okról: „Gyűjt, mert kevés a fehérje”, „Hazajött, mert esik”, „A te szabályod miatt dajkál”. A modell okkódot és számokat ad, a szöveg az `i18n`-ben van.
+  - Elfogadás: az ok a tényleges döntésből jön, nem utólagos becslés; a képkocka és a tick útján nincs új allokáció.
+  - Kipróbálás: rákattintasz három különböző munkán lévő hangyára, és érted, miért azt csinálják.
 
 ## M11 – Lezárás → MVP
 
@@ -1124,5 +1133,5 @@ Ezeket akkor bontjuk egy ülésnyi lépésekre, amikor sorra kerülnek.
 - **M12 Több veszély:** elsőként a katica a tetűtelepeken (az őrök és az osztagok elkergetik; a Lasius niger valóban elriasztja, Bucher és mtsai., 2026), utána a hangyaleső (tölcsércsapda a laza, száraz talajban), a madár és a fátyolka; védekezési fejlesztések, ritka, veszélytelen kerti látogatók. Két ritka esemény [ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md): a Lasius umbratus élősködő királynője nyár végén (normál és valósághű módban; gyerekmódban a dolgozók kikísérik), és tavasszal kövezetihangya-határháború (Tetramorium) a kert szélén, ahol a létszám dönt egy sáv területről (gyerekmódban nincs). A pók, a vadászat és az őrség az MS-ben már elkészül ([ADR-0060](adr/0060-strategiai-irany-a-kert-mint-ellenfel.md)); saját fészekkel rendelkező rivális kolónia nem készül.
 - **M13 Teljes hangya-mód:** az M9-01 egyszerű változatára építve `PlayerBrain`, hátmögötti kamera ütközéssel, WASD, a falon és a mennyezeten járó kamera, feromon-nézet.
 - **M14 Ásás és beomlás:** játékos-ásás, a `StabilityRule` élesítése, figyelmeztetés, omladék, visszaépítés.
-- **M15 Bővítés:** a fejlesztési ágak további fejlesztései, további kertrészek, az utódlás a nászrepülés után (új kolónia egy leánykirálynővel, családfa; [ADR-0040](adr/0040-kronika-kiralyno-statisztika-vadaszat-es-kertreszek.md)), kinézet, teljes évszakos átalakulás, lexikon és „Tudtad?” kártyák (a megfigyelések érdekességeire építve). Az örökség tudást és kinézetet visz át, erőt nem; a valósághű lezáró oldal egy repült kolóniánál leánykirálynővel folytatást kínál [ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md). A lexikonba mítoszok és tények lapok kerülnek, eseményekhez kötve, és egy „Detektívmunka” lap a királynő vitatott, 28¾ éves rekordjáról. Új fajok: Messor (magtár), Camponotus, Formica rufa (napozó hőmag, Pandora formicae gomba) és Myrmica (a nagy hangyaboglárka hernyója).
+- **M15 Bővítés:** a kolónia nyomai az erdőben ([ADR-0121](adr/0121-kolonia-szabalyok-okok-nyomok-es-orokolt-jelleg.md)): a kint elhagyott magokból tavasszal növény kel (forrást a lépés elején keresünk hozzá), a sokat használt út kitaposódik, a túlvadászott részen egy ideig kevesebb a rovar; az utódláshoz örökölt jelleg, előnnyel és árral (például a merész kolónia messzebb jár, de több hangyát veszít); a fejlesztési ágak további fejlesztései, további kertrészek, az utódlás a nászrepülés után (új kolónia egy leánykirálynővel, családfa; [ADR-0040](adr/0040-kronika-kiralyno-statisztika-vadaszat-es-kertreszek.md)), kinézet, teljes évszakos átalakulás, lexikon és „Tudtad?” kártyák (a megfigyelések érdekességeire építve). Az örökség tudást és kinézetet visz át, erőt nem; a valósághű lezáró oldal egy repült kolóniánál leánykirálynővel folytatást kínál [ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md). A lexikonba mítoszok és tények lapok kerülnek, eseményekhez kötve, és egy „Detektívmunka” lap a királynő vitatott, 28¾ éves rekordjáról. Új fajok: Messor (magtár), Camponotus, Formica rufa (napozó hőmag, Pandora formicae gomba) és Myrmica (a nagy hangyaboglárka hernyója).
 - **M16 Csiszolás:** utóeffektek, realisztikusabb látvány, játékvezérlő, felolvasás, felhős mentés, kiadás a viklab.hu alatt, ezres kolónia háttérszimulációval.

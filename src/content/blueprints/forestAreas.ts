@@ -1,5 +1,5 @@
 /**
- * The forest's areas (M7-04, ADR-0121): patches of ferns, moss and flowers a metre or so across,
+ * The forest's areas (M7-04, ADR-0122): patches of ferns, moss and flowers a metre or so across,
  * the same in every game.
  *
  * Lasius niger walks slower on a coarse ground than on a fine one (Bernadou & Fourcassié 2008);

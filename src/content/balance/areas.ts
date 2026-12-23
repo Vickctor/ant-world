@@ -1,5 +1,5 @@
 /**
- * What the forest's areas (M7-04, ADR-0121) bring more or less of: shares of each kind's usual
+ * What the forest's areas (M7-04, ADR-0122) bring more or less of: shares of each kind's usual
  * weight, 1 where not named. How much comes in all does not change, only what; the shares about
  * even out over the areas, so the forest feeds a colony as it did. Game's own estimates, after
  * where these live: springtail and fly rich shade under ferns, beetles in damp moss, and among
