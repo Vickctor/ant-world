@@ -56,6 +56,7 @@ A tulajdonos döntése (2026-12-17, [ADR-0083](adr/0083-hullamok-elobb-latvany-e
 Függőségek az új sorrendben:
 
 - A tulajdonos döntése (2026-12-23, [ADR-0124](adr/0124-hangya-mod-elorehozva.md)): M9-01 – M9-06 hangya-mód → M5-03, utána a korábbi sorrend.
+- A tulajdonos döntése (2026-12-23, [ADR-0125](adr/0125-elethubb-palya.md)): M9-01 → M9-01b – M9-01e élethűbb pálya → M9-02.
 - A tulajdonos döntése (2026-12-18, [ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md); a beszúrt M5-02e: [ADR-0091](adr/0091-kattinthato-erdo-es-lassan-fogyo-tetemek.md)): M7-02a → M5-02e kattintható erdő → M5-02d harmat → M5-04 fejlesztési fa I → M7-02b – M7-02d a 20 × 20 m-es erdő → M5-05 fejlesztési fa II → M7-03 – M7-05 → M5-03.
 - A tulajdonos döntése (2026-12-22, [ADR-0110](adr/0110-katonak-es-petezesi-utem.md)): M7-03b → M8-01a petézés üteme → M8-01b katonák → M7-03c, utána a korábbi sorrend.
 - A tulajdonos döntése (2026-12-22, [ADR-0112](adr/0112-realisztikus-latvany-a-pwa-ban-mintajelenettel.md)), az előzőt módosítja: MR-01 – MR-06 → M8-01b katonák, utána a korábbi sorrend.
@@ -1057,11 +1058,20 @@ Egy hangyát magad irányítasz a szeméből, az erdőben és a fészekben. Az M
   - **Eredmény** ([ADR-0124](adr/0124-hangya-mod-elorehozva.md)):
     - a fészek és a tisztás már most jól mutat, a hangyák közelről is részletesek;
     - a legdrágább kép 1,6 / 3,8 / 7,1 ms (alacsony / közepes / magas szint, 95. percentilis), tehát bőven belefér;
-    - a sűrű fű nem elég jó: sötét, lapos, egyenesre vágott tövű szálak. Emiatt új lépés kell, az M9-01b.
-- [ ] **M9-01b Közeli növények és talaj** · `m9-01b-near-plants`
-  - Hangyaszemből: a fűszálak töve világosabb, erezett és a talajba nő; a levelek árnyéka nem szemcsés; a talaj közeli részletet kap; hangya-módban a felderítetlen részek szürke fátyla nem fakítja a közeli képet.
-  - A felülnézeti kép nem változhat.
-  - Kipróbálás: a debug panel „Fű” és „Szár” helyszíne ugyanolyan jól mutat, mint a járat.
+    - a sűrű fű nem elég jó: sötét, lapos, egyenesre vágott tövű szálak. Emiatt új lépések kellenek, az M9-01b – M9-01e.
+- [ ] **M9-01b Csomós fű, talaj, háttér** · `m9-01b-meadow-look`
+  - Az élethűbb pálya négy lépése közül az első ([ADR-0125](adr/0125-elethubb-palya.md)). Ugyanannyi fű, de csomókba rendezve, köztük összefüggő talajsávokkal; hajlottabb, erezett, a talajba növő szálak világosabb tővel.
+  - Meleg barna talaj, közelről is éles szemcsével; finomabb levélárnyék; hangyaszemből lombos erdő a háttérben, és a felderítetlen részek fátyla nem fakítja a közeli képet. Modellváltozás nincs.
+  - Kipróbálás: a debug panel „Tisztás”, „Fű” és „Szár” helyszínén, és felülnézetből is látod a hangyákat a csomók között.
+- [ ] **M9-01c Valódi domborzat** · `m9-01c-relief`
+  - 1–3 cm-es dombok, mélyedés és vízmosás földfallal a tisztáson; a hangyák rajta járnak. A bejárat, a kupac és a fészekszelet sávja nem mozdul. Régi mentéses teszt, `pnpm calibrate`.
+  - Kipróbálás: betöltöd a mostani kolóniádat, és a hangyák átkelnek a vízmosáson.
+- [ ] **M9-01d Növények, gyökerek, kövek** · `m9-01d-ground-things`
+  - Blender-receptek: útifű, lóhere és fiatal hajtások, kiálló gyökerek, gallyak, kéregdarabok, kékesszürke kőcsoportok és kavicsmezők. A nagy kövek akadályok, az apró dolgok csak látványelemek.
+  - Kipróbálás: a fészektől az erdőig sétálva végig van mihez igazodni.
+- [ ] **M9-01e Kis vizek** · `m9-01e-pools`
+  - Sekély állandó víz a mélyedésben, iszapos, mohás parttal; a hangyák, az élelem és a rovarok kikerülik. Régi mentéses teszt, `pnpm calibrate`, `pnpm test:perf`.
+  - Kipróbálás: a víz túloldalára küldött osztag megkerüli a vizet.
 - [ ] **M9-02 Séta a felszínen** · `m9-02-ant-walk`
   - „Irányítom” gomb és billentyű a hangya kártyáján, berepülő kamera; WASD, egér, Shift futás, görgővel hátsó nézet, Esc kilépés. 20 ms-os `PlayerMotion`, `PlayerBrain`, a talajon és a növényszárakon.
   - Minimális felület, 1× idő, riadójelzés, halál és gyerekmódos sérülés. Egyelőre a középső 2 × 2 m-en, a fészekbe még nem mehet be.
