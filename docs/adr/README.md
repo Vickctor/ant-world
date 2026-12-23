@@ -124,6 +124,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0118](0118-rovarhejak-es-viz.md) | Rovaronként saját kitin, átlátszó víz és eső | Elfogadva |
 | [0119](0119-perfgovernor-es-a-minta-torlese.md) | Lassú gépen magától egyszerűsödő kép, és a minta törlése | Elfogadva |
 | [0120](0120-akadasmentes-inditas-es-takarekos-rajzolas.md) | Akadásmentes indítás és takarékos rajzolás | Elfogadva |
+| [0121](0121-kolonia-szabalyok-okok-nyomok-es-orokolt-jelleg.md) | Kolóniaszabályok („ha ez történik, akkor…”) és látható okok az MVP előtt; nyomok az erdőben és örökölt jelleg az MVP után | Elfogadva |
 
 ## Sablon
 
