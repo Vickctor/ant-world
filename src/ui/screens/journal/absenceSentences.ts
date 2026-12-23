@@ -112,7 +112,10 @@ function lifeSentences(record: AbsenceRecord): string[] {
     sentences.push(t('journal.away.farewell', { count: formatInteger(departed.farewell) }));
   }
   // Everybody knows the queen: her death has a sentence of its own.
-  const familiar = record.familiar.length - (record.queen === 'died' ? 1 : 0);
+  const queenLost =
+    record.queen === 'died' ||
+    (record.queen === 'replaced' && record.before.queenCondition !== null);
+  const familiar = record.familiar.length - (queenLost ? 1 : 0);
   if (familiar > 0) {
     sentences.push(t('journal.away.familiar', { count: formatInteger(familiar) }));
   }

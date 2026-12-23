@@ -140,6 +140,10 @@ export class DebugController {
     this.#port.send({ type: 'DebugEmptyStores' });
   }
 
+  loseQueen(): void {
+    this.#port.send({ type: 'DebugLoseQueen' });
+  }
+
   /** Drops `pellets` of soil on the mound (M3-01b), to watch it grow without waiting. */
   addSoil(pellets: number): void {
     this.#port.send({ type: 'DebugAddSoil', pellets });

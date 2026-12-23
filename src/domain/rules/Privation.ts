@@ -3,6 +3,7 @@ import { STAGE_EGG, STAGE_LARVA } from '../colony/Brood';
 import type { Colony } from '../colony/Colony';
 import type { DeathCause } from '../colony/Corpses';
 import { LACK_HUNGER, LACK_PROTEIN, LACK_THIRST } from '../colony/Hardship';
+import { loseQueen, queenCanBeLost, type SuccessionBalance } from '../colony/succession';
 import { type BioMs, MS_PER_DAY, mg } from '../core/units';
 import { famineSpared } from '../projects/upgradeEffects';
 import type { Rule, RuleContext } from './Rule';
@@ -30,7 +31,12 @@ export interface PrivationBalance {
     readonly eggMg: { readonly sugar: number; readonly protein: number };
     readonly larvaMg: { readonly sugar: number; readonly protein: number };
   };
-  readonly queen: { readonly weakenBioDays: number; readonly recoverBioDays: number };
+  readonly queen: {
+    readonly weakenBioDays: number;
+    readonly recoverBioDays: number;
+    readonly floodBioDays: number;
+  };
+  readonly succession: SuccessionBalance;
   readonly corpses: { readonly massMg: Readonly<Record<Caste, number>> };
 }
 
@@ -50,8 +56,12 @@ export class Privation implements Rule {
   readonly id = 'privation';
   readonly #balance: PrivationBalance;
 
-  constructor(balance: PrivationBalance) {
+  /** A chamber at least this moist is waterlogged. */
+  readonly #soakedFrom: number;
+
+  constructor(balance: PrivationBalance, soakedFrom = 2) {
     this.#balance = balance;
+    this.#soakedFrom = soakedFrom;
   }
 
   apply(context: RuleContext, dtBio: BioMs): void {
@@ -167,24 +177,33 @@ export class Privation implements Rule {
   }
 
   /**
-   * The queen: past the colony's patience she weakens; with food and water back she recovers.
-   * At the end of her strength she dies where the difficulty lets her.
+   * The queen: past the colony's patience she weakens, and in a waterlogged chamber too
+   * (M10-08); otherwise, with food and water back, she recovers. At the end of her strength she
+   * dies where the difficulty lets her.
    */
   #queen(context: RuleContext, days: number, hungry: number, thirsty: number): void {
     const { colony, difficulty } = context;
     const queen = colony.queen;
     if (!queen || !difficulty.queenWeakens) return;
-    const { weakenBioDays, recoverBioDays } = this.#balance.queen;
+    const { weakenBioDays, recoverBioDays, floodBioDays } = this.#balance.queen;
+    const soaked = this.#soaked(context, queen.chamber);
     const over = Math.max(hungry, thirsty);
     const { short } = colony.hardship;
-    if (over > 0) queen.strain(-over / (weakenBioDays * colony.projects.skills.queenHolds));
+    if (soaked) queen.strain(-days / floodBioDays);
+    else if (over > 0) queen.strain(-over / (weakenBioDays * colony.projects.skills.queenHolds));
     else if (!((short[LACK_HUNGER] ?? 0) > 0 || (short[LACK_THIRST] ?? 0) > 0)) {
       queen.strain(days / recoverBioDays);
     }
-    if (difficulty.queenDies && queen.condition <= 0) {
-      const cause = thirsty > hungry ? 'thirst' : 'hunger';
-      colony.lose(queen, cause, context.bioMs, this.#balance.corpses.massMg.queen, context.events);
+    if (queen.condition > 0 || !queenCanBeLost(colony, difficulty, this.#balance.succession)) {
+      return;
     }
+    const cause: DeathCause = soaked ? 'flood' : thirsty > hungry ? 'thirst' : 'hunger';
+    const death = { cause, bioMs: context.bioMs, massMg: this.#balance.corpses.massMg.queen };
+    loseQueen(colony, difficulty.queenSucceeds, this.#balance.succession, death, context.events);
+  }
+
+  #soaked({ climate }: RuleContext, chamber: number): boolean {
+    return (climate?.zoneMoisture[chamber] ?? 0) >= this.#soakedFrom;
   }
 }
 

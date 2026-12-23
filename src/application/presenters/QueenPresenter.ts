@@ -51,6 +51,8 @@ export interface QueenPage {
   /** The raising of soldiers (M8-01b). */
   readonly soldiers: SoldiersCard;
   readonly gone: { readonly cause: DepartureCause; readonly daysAgo: number } | null;
+  /** The new queen's raising, percent (M10-08); null without one under way. */
+  readonly successorPercent: number | null;
   /** Newest first: her own lines, the colony's peaks and its brood's firsts. */
   readonly story: readonly QueenStoryLine[];
 }
@@ -118,7 +120,8 @@ export class QueenPresenter extends Presenter<QueenViewModel> {
     const agePercent = queen.gone ? 0 : Math.round((laying?.age ?? 1) * 100);
     const condition = conditionOf(queen.condition);
     const colonyDay = Math.floor(now / MS_PER_DAY) + 1;
-    const key = `${queen.id}|${queen.name}|${ageDays}|${colonyDay}|${condition}|${eggsPerDay}|${agePercent}|${chronicle.entries.length}|${queen.gone?.at}|${feeding.pace}|${feeding.extraProteinUg}|${feeding.underfed}|${Object.values(soldiers).join()}`;
+    const successorPercent = percentOf(queen.successor);
+    const key = `${queen.id}|${queen.name}|${ageDays}|${colonyDay}|${condition}|${eggsPerDay}|${agePercent}|${chronicle.entries.length}|${queen.gone?.at}|${feeding.pace}|${feeding.extraProteinUg}|${feeding.underfed}|${Object.values(soldiers).join()}|${successorPercent}`;
     if (key === this.#key) return previous;
     this.#key = key;
     return {
@@ -134,10 +137,15 @@ export class QueenPresenter extends Presenter<QueenViewModel> {
         ...feeding,
         soldiers,
         gone: queen.gone ? { cause: queen.gone.cause, daysAgo: days(queen.gone.at, now) } : null,
+        successorPercent,
         story: storyOf(chronicle.entries, queen.id),
       },
     };
   }
+}
+
+function percentOf(share: number | null): number | null {
+  return share === null ? null : Math.floor(share * 100);
 }
 
 /** The pace asked for, and what the nurses feed her for it. */

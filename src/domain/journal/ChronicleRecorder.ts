@@ -79,7 +79,8 @@ export class ChronicleRecorder implements EventTap, EventSink {
         this.#scribe.write(state, 'stamp', { param: event.id });
         return;
       case 'AntHatched':
-        watch.hatched++;
+      case 'QueenRaised':
+        this.#born(state, event);
         return;
       case 'AntDeparted':
         watch.departed++;
@@ -165,6 +166,17 @@ export class ChronicleRecorder implements EventTap, EventSink {
   }
 
   /** A known ant's end; a favourite's tells how many days it lived (M2-07d). */
+  /** A worker is counted for the day; a new queen (M10-08) gets a line of her own. */
+  #born(state: SimState, event: DomainEventOf<'AntHatched' | 'QueenRaised'>): void {
+    if (event.type === 'AntHatched') {
+      state.chronicle.watch.hatched++;
+      return;
+    }
+    const { antId } = event;
+    const name = state.colony?.population.byId(antId)?.name;
+    this.#scribe.write(state, 'queenRaised', { antId, ...(name ? { name } : {}) });
+  }
+
   #farewell(state: SimState, antId: number, cause: string, favourite: boolean): void {
     const memory = state.colony?.departed.byId(antId);
     const name = memory ? { name: memory.name } : {};

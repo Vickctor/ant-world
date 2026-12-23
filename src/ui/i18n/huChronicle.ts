@@ -41,6 +41,7 @@ export const HU_CHRONICLE = {
     leaderLost: 'Elment {name}, egy csapatvezető: {count} sikeres utat vezetett végig.',
     queenWeakened: '{name} királynő legyengült: kevesebb petét rak.',
     queenRecovered: '{name} királynő felépült, újra teljes erővel petézik.',
+    queenRaised: 'A dolgozók új királynőt neveltek: {name} elkezdett petézni.',
     queenAgeing: '{name} királynő öregszik: már csak fiatalkori petéi {percent}%-át rakja.',
     farewell: {
       age: '{name} megöregedett, és elpusztult.',
@@ -139,6 +140,8 @@ export const HU_CHRONICLE = {
       'Tartós éhség vagy szomjúság gyengíti a királynőt. Ha a készlet újra megtelik, lassan felépül.',
     queenRecovered:
       'A királynő ereje helyreállt, a petézését már csak a kora és a készletek szabják meg.',
+    queenRaised:
+      'A játék egyszerűsítése: a kerti hangyánál (Lasius niger) a királynő nélkül maradt kolónia a valóságban többnyire lassan elfogy. Más hangyafajok viszont nevelnek utódot.',
     queenAgeing:
       'Ahogy a királynő öregszik, egyre kevesebb petét rak. A kolónia ettől nem fogy el, de lassabban nő. A királynő oldalán a terepnaplóban látod, hogy van.',
     stamp: 'A bélyeget a terepnapló Bélyegzők lapján is megtalálod, egy érdekességgel.',

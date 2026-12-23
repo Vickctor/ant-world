@@ -13,6 +13,7 @@ import { Queen } from './Queen';
 import { Rationing } from './Rationing';
 import { Rearing } from './Rearing';
 import { Stores } from './Stores';
+import type { Succession } from './succession';
 import { Treasury } from './Treasury';
 import { Waste } from './Waste';
 
@@ -35,6 +36,7 @@ export interface ColonyLosses {
   readonly rationing?: Rationing;
   readonly winterChoice?: number | null;
   readonly quarantine?: boolean;
+  readonly succession?: Succession | null;
 }
 
 /**
@@ -93,6 +95,8 @@ export class Colony implements Hashable {
   hoarding = false;
   /** Those at the mould keep to themselves (M10-03). */
   quarantine = false;
+  /** The new queen being raised (M10-08); null without one under way. */
+  succession: Succession | null = null;
   /** How sparingly it eats (M10-02). */
   readonly rationing: Rationing;
 
@@ -119,6 +123,7 @@ export class Colony implements Hashable {
     this.rationing = losses.rationing ?? new Rationing();
     this.winterChoice = losses.winterChoice ?? null;
     this.quarantine = losses.quarantine ?? false;
+    this.succession = losses.succession ? { ...losses.succession } : null;
   }
 
   /**
@@ -212,6 +217,8 @@ export class Colony implements Hashable {
     // …and as before the winter's directives (M10-02).
     if (this.rationing.level !== 'full') hasher.add(this.rationing);
     if (this.quarantine) hasher.string('quarantine');
+    const { succession } = this;
+    if (succession) hasher.float64(succession.progress).uint32(succession.chamber);
     if (this.winterChoice !== null) hasher.uint32(this.winterChoice);
   }
 }

@@ -23,7 +23,8 @@ export interface AbsenceLedger {
 }
 
 /** What became of the queen while the player was away. */
-export type QueenFate = 'well' | 'weakened' | 'died';
+/** 'replaced': a new queen came out (M10-08). */
+export type QueenFate = 'well' | 'weakened' | 'died' | 'replaced';
 
 /**
  * What happened while the player was away (M2-06, ADR-0038), as codes and numbers: the view

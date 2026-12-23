@@ -805,6 +805,7 @@ export const hu = {
       queen: {
         weakened: 'A királynő legyengült.',
         died: 'A királynő elpusztult.',
+        replaced: 'A dolgozók új királynőt neveltek.',
       },
       cleaned: 'A takarítók {waste} mg hulladékot vittek ki.',
       cleanedBodies: 'A takarítók {waste} mg hulladékot és {bodies} tetemet vittek ki.',
@@ -856,6 +857,8 @@ export const hu = {
       title: '{name} története véget ért',
       titleUnnamed: 'A kolónia története véget ért',
       body: 'Az utolsó hangya is elment. Ennek a kolóniának az utolsó mentése biztonsági másolatként megmarad.',
+      queenless:
+        'A királynő elpusztult, és ebben a módban nem lehet utódot nevelni. A dolgozók még élnek egy ideig, de új hangya már nem születik. Nézheted tovább a kertet, vagy új kolóniát alapíthatsz.',
       days: 'Napok az erdőben',
       peakWorkers: 'A legtöbb dolgozó egyszerre',
       hatched: 'Kikelt hangyák',
@@ -1249,6 +1252,8 @@ export const hu = {
     lossesBodiesValue: '{bodies}, ebből {nest} a fészekben; {remembered} emlék',
     emptyStores: 'Ínség',
     emptyStoresButton: 'Készletek kiürítése',
+    loseQueen: 'Királynő',
+    loseQueenButton: 'A királynő elpusztul',
     ageSelected: 'A kijelölt hangya öregítése',
     ageSelectedNone: 'Jelölj ki egy hangyát',
     ageButton: '+{days} nap',

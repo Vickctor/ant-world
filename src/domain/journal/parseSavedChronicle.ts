@@ -16,7 +16,7 @@ import type { AbsenceLedger, AbsenceRecord, QueenFate } from './AbsenceRecord';
 import type { SavedChronicle } from './Chronicle';
 import { parseStory } from './parseSavedStory';
 
-const QUEEN_FATES: readonly QueenFate[] = ['well', 'weakened', 'died'];
+const QUEEN_FATES: readonly QueenFate[] = ['well', 'weakened', 'died', 'replaced'];
 
 /**
  * The save's chronicle: the summary of the latest absence, if any (schema 15, M2-06), and the

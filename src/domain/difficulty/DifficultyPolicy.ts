@@ -30,6 +30,8 @@ export interface DifficultyData {
   /** Whether a starving queen weakens (lays less), and whether she can die of it. */
   readonly queenWeakens: boolean;
   readonly queenDies: boolean;
+  /** Whether the colony raises a new queen after one lost to hunger, water or a spider (M10-08). */
+  readonly queenSucceeds: boolean;
   /** The time the colony bears an empty store before the first death, against the balance's. */
   readonly graceScale: number;
   /** How fast the workers then die, against the balance's rate. */
@@ -66,6 +68,8 @@ export class DifficultyPolicy implements DifficultyData {
   readonly privationKills: boolean;
   readonly queenWeakens: boolean;
   readonly queenDies: boolean;
+  /** Whether the colony raises a new queen after one lost to hunger, water or a spider (M10-08). */
+  readonly queenSucceeds: boolean;
   readonly graceScale: number;
   readonly deathRateScale: number;
   readonly huntKills: boolean;
@@ -95,6 +99,7 @@ export class DifficultyPolicy implements DifficultyData {
     this.privationKills = data.privationKills;
     this.queenWeakens = data.queenWeakens;
     this.queenDies = data.queenDies;
+    this.queenSucceeds = data.queenSucceeds;
     this.graceScale = data.graceScale;
     this.deathRateScale = data.deathRateScale;
     this.huntKills = data.huntKills;

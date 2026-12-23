@@ -49,7 +49,7 @@ import type { SystemTiming } from './SystemScheduler';
  * refused (ADR-0018). Raising it needs a migration and a golden save of the old version
  * (`tests/golden-saves`).
  */
-export const SAVE_SCHEMA_VERSION = 66;
+export const SAVE_SCHEMA_VERSION = 67;
 
 /**
  * The whole model as plain data: what `serialize` writes and `hydrate` reads. Typed arrays
@@ -247,6 +247,8 @@ export interface SavedColony {
   readonly winterChoice: number | null;
   /** Those at the mould keep to themselves (schema 63, M10-03). */
   readonly quarantine: boolean;
+  /** The new queen being raised (M10-08, schema 67). */
+  readonly succession: { readonly progress: number; readonly chamber: number } | null;
 }
 
 /** The stores in mg; `water` is null in a save from before M1-09 (schema 8), which gets the

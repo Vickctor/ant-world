@@ -82,6 +82,7 @@ export function DebugPanel(props: DebugPanelProps) {
         <LossesGroup
           view={losses}
           onEmptyStores={() => controller.emptyStores()}
+          onLoseQueen={() => controller.loseQueen()}
           onAge={(antId, days) => controller.ageAnt(antId, days)}
         />
       )}

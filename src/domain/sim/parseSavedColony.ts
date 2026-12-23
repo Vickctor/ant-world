@@ -76,6 +76,7 @@ export function parseColony(raw: unknown): SavedColony | null {
     rearing: parseRearing(colony.rearing),
     ration: oneOf(colony.ration, RATION_LEVELS, 'world.colony.ration'),
     quarantine: flag(colony.quarantine, 'world.colony.quarantine'),
+    succession: parseSuccession(colony.succession),
     winterChoice:
       colony.winterChoice === null
         ? null
@@ -211,4 +212,14 @@ function sizeOf(raw: unknown, path: string): number {
   const size = finite(raw, path);
   if (!(size > 0 && size < 4)) throw new SaveFormatError(path, 'must be above 0 and below 4');
   return size;
+}
+
+function parseSuccession(raw: unknown): SavedColony['succession'] {
+  if (raw === null) return null;
+  const path = 'world.colony.succession';
+  const saved = record(raw, path);
+  return {
+    progress: share(saved.progress, `${path}.progress`),
+    chamber: nonNegativeInteger(saved.chamber, `${path}.chamber`),
+  };
 }

@@ -1,4 +1,6 @@
+import { MORTALITY_BALANCE } from '@content/balance/mortality';
 import type { Ant } from '../colony/Ant';
+import { loseQueen, queenCanBeLost } from '../colony/succession';
 import type { DifficultyPolicy } from '../difficulty/DifficultyPolicy';
 import type { Shelter } from '../labor/Shelter';
 import type { Prey } from '../prey/Prey';
@@ -72,6 +74,7 @@ export class SpiderSystem implements SimSystem {
       if (prey.kind !== 'spider') continue;
       prey.rushing = false;
       if (this.#parts.motion.gone(prey, now)) this.#tellLeft(context, prey);
+      else if (state.colony.workers === 0) this.#raid(context, prey);
       else if (away) this.#takeUnseen(context, prey);
       else this.#stalk(context, herd, prey);
     }
@@ -130,6 +133,21 @@ export class SpiderSystem implements SimSystem {
       if (!ant) return;
       this.#take(context, prey, ant, this.#due(prey));
     }
+  }
+
+  /**
+   * No worker left to bar its way (M10-08, ADR-0138): through an open entrance it has the
+   * queen, where the mode lets her be lost.
+   */
+  #raid({ state, events, bioMs }: SystemContext, prey: Prey): void {
+    const { difficulty, balance } = this.#parts;
+    const { colony, clock } = state;
+    const due = this.#due(prey);
+    if (!colony?.queen || !this.#mouthOpen(state) || clock.worldMs < due) return;
+    if (!queenCanBeLost(colony, difficulty, MORTALITY_BALANCE.succession)) return;
+    prey.caught(clock.worldMs + balance.mealMs, clock.worldMs + balance.hungryAgainMs);
+    const death = { cause: 'spider' as const, bioMs, massMg: 0 };
+    loseQueen(colony, difficulty.queenSucceeds, MORTALITY_BALANCE.succession, death, events);
   }
 
   /** The entrance lets it at those going in and out: open, and no strong guard there (MS-07). */

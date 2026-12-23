@@ -81,6 +81,8 @@ export const HU_QUEEN = {
     today: 'ma',
     daysAgo: '{days} napja',
   },
+  successor:
+    'A dolgozók egy lárvából új királynőt nevelnek: {percent}%. (A játék egyszerűsítése: a kerti hangya a valóságban erre ritkán képes.)',
   story: 'Élettörténet',
   storyEmpty: 'A krónika még nem írt róla.',
   latest: 'Legutóbb',

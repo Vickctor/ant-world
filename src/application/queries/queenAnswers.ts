@@ -13,6 +13,8 @@ export interface QueenInfo {
   readonly condition: number;
   /** When and how she died; null while she lives. */
   readonly gone: { readonly at: BioMs; readonly cause: DepartureCause } | null;
+  /** How far the new queen's raising is, 0 … 1 (M10-08); null with a queen or without one. */
+  readonly successor: number | null;
 }
 
 /** One of the player's favourites (M2-07d), for the list on the colony's card. */
@@ -33,7 +35,7 @@ export function queenInfo(colony: Colony): QueenInfo | null {
   const queen = colony.queen;
   if (queen) {
     const { id, name, bornAt, condition } = queen;
-    return { id, name, bornAt, condition, gone: null };
+    return { id, name, bornAt, condition, gone: null, successor: null };
   }
   const items = colony.departed.items;
   for (let k = items.length - 1; k >= 0; k--) {
@@ -44,6 +46,7 @@ export function queenInfo(colony: Colony): QueenInfo | null {
       name: memory.name,
       bornAt: bioMs(memory.bornAt),
       condition: 0,
+      successor: colony.succession?.progress ?? null,
       gone: { at: bioMs(memory.leftAt), cause: memory.cause },
     };
   }

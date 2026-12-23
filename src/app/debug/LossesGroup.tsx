@@ -10,6 +10,7 @@ import { Choice, Group, Value } from './debugParts';
 export interface LossesGroupProps {
   readonly view: ViewModelSource<LossesDebugViewModel>;
   readonly onEmptyStores: () => void;
+  readonly onLoseQueen: () => void;
   /** Wears ant `antId` by `days` of work outside. */
   readonly onAge: (antId: number, days: number) => void;
 }
@@ -19,7 +20,7 @@ export interface LossesGroupProps {
  * and water against its patience, how slow the ants walk, how strong the queen is, and the
  * bodies. The stores can be emptied and the picked ant aged, to watch what follows.
  */
-export function LossesGroup({ view, onEmptyStores, onAge }: LossesGroupProps) {
+export function LossesGroup({ view, onEmptyStores, onLoseQueen, onAge }: LossesGroupProps) {
   const { difficulty, losses, selected } = useViewModel(view);
   if (!losses) return null;
   const queen = losses.queenCondition;
@@ -45,6 +46,11 @@ export function LossesGroup({ view, onEmptyStores, onAge }: LossesGroupProps) {
           remembered: formatInteger(losses.remembered),
         })}
       </Value>
+      <Choice label={t('debug.loseQueen')}>
+        <button type="button" data-testid="debug-lose-queen" onClick={onLoseQueen}>
+          {t('debug.loseQueenButton')}
+        </button>
+      </Choice>
       <Choice label={t('debug.emptyStores')}>
         <button type="button" data-testid="debug-empty-stores" onClick={onEmptyStores}>
           {t('debug.emptyStoresButton')}

@@ -45,7 +45,9 @@ export function ColonyClosingPage(props: ColonyClosingPageProps) {
             ? t('journal.closing.title', { name: life.name })
             : t('journal.closing.titleUnnamed')}
         </h1>
-        <p className={styles.prose}>{t('journal.closing.body')}</p>
+        <p className={styles.prose}>
+          {t(life.ended ? 'journal.closing.body' : 'journal.closing.queenless')}
+        </p>
         <dl className={styles.facts}>
           <dt>{t('journal.closing.days')}</dt>
           <dd>{formatInteger(life.day)}</dd>

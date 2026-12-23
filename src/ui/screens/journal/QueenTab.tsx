@@ -149,7 +149,17 @@ function Gone({ page }: { readonly page: QueenPage }) {
     gone.daysAgo === 0
       ? t('queen.gone.today')
       : t('queen.gone.daysAgo', { days: formatInteger(gone.daysAgo) });
-  return <p className={styles.gone}>{t(`queen.gone.${gone.cause}`, { name: page.name, ago })}</p>;
+  const percent = page.successorPercent;
+  return (
+    <>
+      <p className={styles.gone}>{t(`queen.gone.${gone.cause}`, { name: page.name, ago })}</p>
+      {percent !== null && (
+        <p data-testid="queen-successor">
+          {t('queen.successor', { percent: formatInteger(percent) })}
+        </p>
+      )}
+    </>
+  );
 }
 
 /** Her age: days for a young queen, years and days for an older one. */

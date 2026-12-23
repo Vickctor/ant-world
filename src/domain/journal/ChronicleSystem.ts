@@ -123,7 +123,11 @@ export class ChronicleSystem implements SimSystem {
    */
   #queen(state: SimState, colony: Colony, watch: ChronicleWatch): void {
     const queen = colony.queen;
-    if (!queen) return;
+    if (!queen) {
+      // A successor is taken as known at her first sight (M10-08).
+      watch.queenMark = null;
+      return;
+    }
     const { ageMarks, weakBelow } = this.#rules.queen;
     const share = Math.round(this.#queenAge(colony, state.clock.bioMs) * 100);
     let mark = 100;

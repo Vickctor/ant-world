@@ -47,6 +47,8 @@ export class AbsenceJournal implements AwayJournal {
   readonly #found = new Set<number>();
   readonly #used = new Set<number>();
   readonly #familiar: number[] = [];
+  /** A new queen came out meanwhile (M10-08). */
+  #raised = false;
   readonly #stamps: StampId[] = [];
   readonly #dug: (ChamberPurpose | null)[] = [];
   #departed = noDepartures();
@@ -72,6 +74,7 @@ export class AbsenceJournal implements AwayJournal {
     this.#found.clear();
     this.#used.clear();
     this.#familiar.length = 0;
+    this.#raised = false;
     this.#stamps.length = 0;
     this.#dug.length = 0;
     this.#departed = noDepartures();
@@ -97,6 +100,9 @@ export class AbsenceJournal implements AwayJournal {
       case 'AphidsFound':
         this.#aphidsFound++;
         return;
+      case 'QueenRaised':
+        this.#raised = true;
+        break;
       case 'AntHatched':
         this.#hatched++;
         return;
@@ -165,6 +171,7 @@ export class AbsenceJournal implements AwayJournal {
   }
 
   #queenFate(before: AbsenceLedger, after: AbsenceLedger): QueenFate {
+    if (this.#raised && after.queenCondition !== null) return 'replaced';
     if (before.queenCondition === null) return 'well';
     if (after.queenCondition === null) return 'died';
     const drop = before.queenCondition - after.queenCondition;

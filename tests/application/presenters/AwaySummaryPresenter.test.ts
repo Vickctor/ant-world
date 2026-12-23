@@ -100,10 +100,10 @@ describe('ColonyClosingPresenter', () => {
     closing.refresh();
     expect(closing.getSnapshot().life).toBeNull();
     const life = { name: 'Lóhere', day: 40, peakWorkers: 30, hatched: 25, remembered: [] };
-    world.life = { ...life, ended: false };
+    world.life = { ...life, ended: false, queenless: false };
     closing.refresh();
     expect(closing.getSnapshot().life).toBeNull();
-    world.life = { ...life, ended: true };
+    world.life = { ...life, ended: true, queenless: false };
     closing.refresh();
     const page = closing.getSnapshot();
     expect(page.life).toEqual(world.life);

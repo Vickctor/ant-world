@@ -1134,7 +1134,7 @@ Az apró rendszerek és finomítások: a tél részletei, csapatvezetők, tetűf
 - [x] **M10-07 Küldetések** · `m10-07-missions` (korábban MS-22; [ADR-0137](adr/0137-nagy-kuldetesek.md))
   - Egyszerre 2–3 nyitott cél a terepnaplóban, Többlettel vagy megnyíló fejlesztéssel jutalmazva; a sor az alapítástól a nászrepülésig vezet; az utolsó, a nászrepüléshez vezető célja az M6-ban készül el ([ADR-0126](adr/0126-naszrepules-a-vegen.md)). A megfigyelések megmaradnak mellette.
   - Kipróbálás: teljesítesz egy küldetést, és megnyílik egy fejlesztés.
-- [ ] **M10-08 A királynő elvesztése** · `m10-08-queen-loss` (korábban MS-26)
+- [x] **M10-08 A királynő elvesztése** · `m10-08-queen-loss` (korábban MS-26) ([ADR-0138](adr/0138-a-kiralyno-elvesztese.md))
   - A királynő ragadozótól, beázástól vagy ínségtől is elveszhet. Normál módban a kolónia új királynőt nevelhet, ha van elég fiókája és készlete („egyszerűsítés” jelöléssel és a valós tényállással); valósághű módban a lezáró oldal jön; gyerekmódban a királynő nem veszhet el.
   - Ha a kolónia már repült, a valósághű lezáró oldal az M15 utódlásától kezdve felkínálja, hogy egy leánykirálynővel új kolónia induljon ([ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md)).
   - Kipróbálás: a debug panelen elveszted a királynőt, és a kolónia utódot nevel.
