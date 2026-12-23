@@ -35,7 +35,6 @@ export interface AntEyeParts {
   readonly crowds: readonly RegionCrowd[];
   readonly ants: SnapshotBuffer;
   readonly showScent: (points: readonly number[] | null) => void;
-  readonly trailsAtFeet: (atFeet: boolean) => void;
 }
 
 /**
@@ -110,7 +109,6 @@ export class AntEye {
     for (const each of crowds) each.hidden = id;
     if (this.#open) return;
     this.#open = true;
-    this.#parts.trailsAtFeet(true);
     this.#flown = this.calm || elsewhere ? 1 : FAR_AWAY;
     window.addEventListener('mousemove', this.#onMove);
     window.addEventListener('keydown', this.#onKey);
@@ -161,7 +159,6 @@ export class AntEye {
     this.#open = false;
     this.#parts.slice.closeFront(false);
     this.nose.close();
-    this.#parts.trailsAtFeet(false);
     if (this.#body) this.#body.object.visible = false;
     const { root, crowds } = this.#parts;
     for (const crowd of crowds) crowd.hidden = -1;

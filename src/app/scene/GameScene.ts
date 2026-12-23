@@ -326,6 +326,8 @@ export class GameScene {
       this.#sliceQueen.update(previous, current, antBlend, dt, camera, this.#heightPx);
       this.#squadRings.update(this.#crowdsIn.slice);
     }
+    // The player's rings are for seeing from above.
+    if (this.eye.open) this.#squadRings.object.visible = false;
   }
 
   /**
@@ -375,7 +377,6 @@ export class GameScene {
       ...{ root: this.root, switcher: this.#switcher, slice: this.#slice },
       crowds: [this.#surfaceAnts, this.#sliceAnts],
       showScent: (points) => this.#garden.aimTrail(points, 1),
-      trailsAtFeet: (atFeet) => this.#garden.trailsAtFeet(atFeet),
     });
   }
 }

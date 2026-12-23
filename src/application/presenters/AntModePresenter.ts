@@ -1,8 +1,10 @@
 import type { Unsubscribe } from '@domain/core/EventBus';
+import type { HuntOdds } from '@domain/hunt/HuntBalance';
+import type { PreyKind } from '@domain/prey/PreyBalance';
 import type { FoodKind } from '@domain/world/FoodItem';
 import { REGION_NEST } from '@domain/world/Region';
 import type { AntModeController } from '../controllers/AntModeController';
-import type { PlayerDeed, PlayerEnd, PlayerInfo, PlayerScent } from '../playerInfo';
+import type { PlayerDeed, PlayerEnd, PlayerFought, PlayerInfo, PlayerScent } from '../playerInfo';
 import type { SimulationPort } from '../SimulationPort';
 import { Presenter } from './Presenter';
 
@@ -19,6 +21,13 @@ export interface AntModeViewModel {
   /** She drums the aphids for nothing yet. */
   readonly dry: boolean;
   readonly sniffing: boolean;
+  /** The insect she faces (M9-06), and whether she holds it; null: none. */
+  readonly foe: PreyKind | null;
+  readonly gripping: boolean;
+  /** Her chances and her squads', in a word; how a fight ended, for a while. */
+  readonly odds: HuntOdds | null;
+  readonly helped: boolean;
+  readonly fought: PlayerFought;
   /** Her trail home (M9-05); `laid`: it is done, for a while. */
   readonly trail: PlayerScent | 'laid';
   /** The spider is about, or the alarm calls everyone home. */
@@ -34,6 +43,7 @@ export interface AntModeViewModel {
 const NOTHING: AntModeViewModel = {
   ...{ active: false, name: '', goal: 'nest', load: null, danger: null },
   ...{ offer: 'none', doing: 'none', dry: false, sniffing: false, trail: 'none' },
+  ...{ foe: null, gripping: false, odds: null, helped: false, fought: 'none' },
   ...{ waiting: false, keys: false, ended: null },
 };
 
@@ -42,18 +52,27 @@ export class AntModePresenter extends Presenter<AntModeViewModel> {
   readonly #port: SimulationPort;
   readonly #controller: AntModeController;
   readonly #toldMs: number;
+  readonly #oddsOf: (kind: PreyKind, ants: number) => HuntOdds;
   #name = '';
   #since: number | null = null;
   #endedAt = Number.NEGATIVE_INFINITY;
+  #fought: PlayerFought = 'none';
+  #foughtAt = Number.NEGATIVE_INFINITY;
   #laidAt = Number.NEGATIVE_INFINITY;
   readonly #stops: readonly Unsubscribe[];
 
   /** `toldMs`: how long the keys and the end of a ride are told (real ms). */
-  constructor(port: SimulationPort, controller: AntModeController, toldMs: number) {
+  constructor(
+    port: SimulationPort,
+    controller: AntModeController,
+    toldMs: number,
+    oddsOf: (kind: PreyKind, ants: number) => HuntOdds,
+  ) {
     super(NOTHING);
     this.#port = port;
     this.#controller = controller;
     this.#toldMs = toldMs;
+    this.#oddsOf = oddsOf;
     this.#stops = [
       controller.onChange(() => this.refresh()),
       port.on('TrailLaid', () => {
@@ -85,6 +104,7 @@ export class AntModePresenter extends Presenter<AntModeViewModel> {
       ...{ offer: player.offer, doing: player.doing, dry: player.dry },
       sniffing: this.#controller.sniffing,
       trail: now - this.#laidAt < this.#toldMs ? 'laid' : player.trail,
+      ...this.#fight(player, now),
       danger: this.#danger(),
       waiting: this.#controller.waiting,
       keys: now - this.#since < this.#toldMs,
@@ -100,6 +120,21 @@ export class AntModePresenter extends Presenter<AntModeViewModel> {
     const told = now - this.#endedAt < this.#toldMs;
     if (!told || (ended !== 'died' && ended !== 'hurt')) return NOTHING;
     return { ...NOTHING, name: this.#name, ended };
+  }
+
+  #fight({ foe, fought }: PlayerInfo, now: number) {
+    if (fought !== this.#fought) {
+      this.#fought = fought;
+      this.#foughtAt = now;
+    }
+    const told = now - this.#foughtAt < this.#toldMs;
+    return {
+      foe: foe?.kind ?? null,
+      gripping: foe?.held ?? false,
+      odds: foe ? this.#oddsOf(foe.kind, foe.ants) : null,
+      helped: (foe?.ants ?? 1) > 1,
+      fought: told ? fought : 'none',
+    };
   }
 
   #danger(): AntModeViewModel['danger'] {

@@ -5,14 +5,22 @@ import {
   PLAYER_FRAME_FLOATS,
   type PlayerDeed,
   type PlayerEnd,
+  type PlayerFought,
   type PlayerScent,
 } from '@domain/player/PlayerAnt';
+import type { PreyKind } from '@domain/prey/PreyBalance';
 import type { SimState } from '@domain/sim/SimState';
 import type { FoodKind } from '@domain/world/FoodItem';
 import { isFoodKind } from '@domain/world/FoodItem';
 import { REGION_NEST } from '@domain/world/Region';
 
-export type { PlayerDeed, PlayerEnd, PlayerScent, SteerStep } from '@domain/player/PlayerAnt';
+export type {
+  PlayerDeed,
+  PlayerEnd,
+  PlayerFought,
+  PlayerScent,
+  SteerStep,
+} from '@domain/player/PlayerAnt';
 
 /** The ant the player is in (M9-02), as the view draws her and the HUD tells of her. */
 export interface PlayerInfo {
@@ -34,11 +42,25 @@ export interface PlayerInfo {
   readonly done: number;
   /** The aphids by her have no honeydew now. */
   readonly dry: boolean;
+  /** The insect before her or in her grip (M9-06); how her last fight went. */
+  readonly foe: PlayerFoe | null;
+  readonly fought: PlayerFought;
   /** The scent she could lay or lays on her way home (M9-05), and where: x, z, x, z … (mm). */
   readonly trail: PlayerScent;
   readonly dripped: readonly number[];
   /** In the nest with a load: the nearest store chamber, in the nest's own mm. */
   readonly store: readonly [number, number, number] | null;
+}
+
+/** The insect the player's ant faces (M9-06). */
+export interface PlayerFoe {
+  readonly kind: PreyKind;
+  /** What she and the squads with her count for, in ants of the usual size. */
+  readonly ants: number;
+  /** She holds it. */
+  readonly held: boolean;
+  /** Its strength still, 1 … 0. */
+  readonly vigour: number;
 }
 
 export type SmellKind = 'food' | 'trail' | 'nest' | 'queen' | 'danger';
@@ -57,12 +79,13 @@ export interface SmellInfo {
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };
 
 /** The nest she walks in, for the way to its stores. */
-export type PlayerWorld = Pick<SimState, 'nest' | 'zones'>;
+export type PlayerWorld = Pick<SimState, 'nest' | 'zones' | 'prey'>;
 
 /** Answers what the player's ant does: one object, written over at every look (each frame). */
 export class PlayerAnswer {
   readonly #labor: ColonyLabor;
   readonly #world: PlayerWorld;
+  readonly #foeInfo: Mutable<PlayerFoe> = { kind: 'beetle', ants: 1, held: false, vigour: 1 };
   readonly #info: Mutable<PlayerInfo> = {
     antId: null,
     ended: null,
@@ -75,6 +98,8 @@ export class PlayerAnswer {
     doing: 'none',
     done: 0,
     dry: false,
+    foe: null,
+    fought: 'none',
     trail: 'none',
     dripped: [],
     store: null,
@@ -102,11 +127,25 @@ export class PlayerAnswer {
     info.offer = player.offer;
     info.doing = player.doing;
     info.dry = player.dry;
+    info.foe = this.#foe();
+    info.fought = player.fought;
     info.trail = player.trail;
     info.dripped = player.dripped;
     info.done = player.deedMs > 0 ? 1 - player.leftMs / player.deedMs : 0;
     const homeward = info.region === REGION_NEST && agents.carriedMg(i) > 0;
     info.store = homeward ? this.#store(player.now) : null;
+    return info;
+  }
+
+  #foe(): PlayerFoe | null {
+    const { foe, gripping, allied } = this.#labor.player;
+    const prey = foe >= 0 ? this.#world.prey?.byId(foe) : null;
+    if (!prey) return null;
+    const info = this.#foeInfo;
+    info.kind = prey.kind;
+    info.ants = allied + 1;
+    info.held = gripping;
+    info.vigour = prey.vigour;
     return info;
   }
 

@@ -18,11 +18,17 @@ function nestCell({ work }: GameContainer): number {
 }
 
 /** A running game with one worker out in the garden, and hands on it. */
-function garden() {
+function garden(workers?: number) {
   const clock = new FakeClock();
   const frames = new ManualFrames(clock);
   const game = new GameContainer(
-    { seed: 42, phase: 'established', debug: false, difficulty: 'normal' },
+    {
+      seed: 42,
+      phase: 'established',
+      debug: false,
+      difficulty: 'normal',
+      ...(workers && { workers }),
+    },
     { frames, wallClock: clock, calendar: DAYTIME_CALENDAR },
   );
   game.start();
@@ -362,4 +368,74 @@ describe("the player's own trail (M9-05)", () => {
     // By itself it would only fade.
     expect(strength()).toBeGreaterThan(laid);
   }, 30_000);
+});
+
+describe("the player's ant in a fight (M9-06)", () => {
+  /** She stands beside an insect that has just come, the player in her. */
+  function facing(kind: 'beetle' | 'caterpillar', helpers = 0) {
+    const g = garden(helpers > 0 ? 200 : undefined);
+    const { game, agents, moves, slot, id, put, run, yawTo } = g;
+    game.port.send({ type: 'DebugCallPrey', kind });
+    // Unseen insects the port does not tell of (MS-04).
+    game.port.send({ type: 'DebugSeeGarden' });
+    run(0.2);
+    const saved = () => (game.port as unknown as SaveSource).save(0).world.prey?.items ?? [];
+    const preyId = saved().at(-1)?.id ?? -1;
+    const prey = () => game.port.query({ type: 'Prey', id: preyId });
+    const { x = 0, z = 0 } = prey() ?? {};
+    if (helpers > 0) {
+      game.port.send({ type: 'FormSquad', count: helpers, x, z: z + 60, foodId: null });
+      run(0.2);
+      const squad = game.port.query({ type: 'Squads' })?.squads[0];
+      const near = game.work.surface.nearestWalkable(x, z + 40, 5);
+      for (const ant of squad?.members ?? []) {
+        const i = agents.indexOf(ant);
+        if (i !== slot) moves.place(i, REGION_SURFACE, near, 0);
+      }
+    }
+    put(x + 5, z);
+    game.port.send({ type: 'TakeAnt', antId: id });
+    run(0.3);
+    const yaw = yawTo(prey()?.x ?? 0, prey()?.z ?? 0);
+    game.port.send({ type: 'SteerAnt', yaw, ahead: 0, side: 0, run: false });
+    run(0.2);
+    const info = () => game.port.query({ type: 'Player' });
+    return { ...g, preyId, prey, info };
+  }
+
+  it('seizes an insect, holds it still and wears it down; the key lets go', () => {
+    const { game, prey, info, run } = facing('caterpillar');
+    expect(info()?.foe).toMatchObject({ kind: 'caterpillar', ants: 1, held: false });
+    expect(info()?.offer).toBe('none');
+    game.port.send({ type: 'AntAct' });
+    run(1);
+    expect(info()?.foe?.held).toBe(true);
+    expect(prey()?.doing).toBe('struggling');
+    expect(info()?.foe?.vigour).toBeLessThan(1);
+    game.port.send({ type: 'AntAct' });
+    run(0.3);
+    expect(info()?.foe?.held ?? false).toBe(false);
+    expect(prey()?.doing).not.toBe('struggling');
+  });
+
+  it('brings it down with the squad that waits near by', () => {
+    const { game, preyId, prey, info, run } = facing('caterpillar', 14);
+    expect(info()?.foe?.ants).toBeGreaterThan(10);
+    game.port.send({ type: 'AntAct' });
+    run(1);
+    expect(game.port.query({ type: 'Squads' })?.squads[0]?.preyId).toBe(preyId);
+    for (let k = 0; k < 120 && prey() && info()?.antId !== null; k++) run(1);
+    expect(prey()).toBeNull();
+    if (info()?.antId !== null) expect(info()?.fought).toBe('killed');
+  }, 30_000);
+
+  it('leaves the fight when the player leaves her', () => {
+    const { game, agents, preyId, prey, slot, run } = facing('caterpillar');
+    game.port.send({ type: 'AntAct' });
+    run(0.5);
+    game.port.send({ type: 'ReleaseAnt' });
+    run(0.5);
+    expect(prey()?.doing).not.toBe('struggling');
+    expect(agents.item[slot]).not.toBe(preyId);
+  });
 });

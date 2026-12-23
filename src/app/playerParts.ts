@@ -4,9 +4,12 @@ import { DIRECTIVES_BALANCE } from '@content/balance/directives';
 import { HUD_BALANCE } from '@content/balance/hud';
 import { NAVIGATION } from '@content/balance/navigation';
 import { PLAYER_BALANCE } from '@content/balance/player';
+import { PREY_BALANCE } from '@content/balance/prey';
+import { SOLDIER_BALANCE } from '@content/balance/soldiers';
 import { NEST_SLICE } from '@content/blueprints/nestSlice';
 import type { ColonyLabor } from '@domain/labor/ColonyLabor';
 import { NestWalk } from '@domain/player/NestWalk';
+import { PlayerFight } from '@domain/player/PlayerFight';
 import { PlayerGround } from '@domain/player/PlayerGround';
 import { PlayerTrail } from '@domain/player/PlayerTrail';
 import { PlayerWalk } from '@domain/player/PlayerWalk';
@@ -58,6 +61,16 @@ export function playerWork(
 ): PlayerWork {
   const { voxelMm } = nest;
   return new PlayerWork({ ...shared, balance: PLAYER_BALANCE.work, plants, zones, voxelMm });
+}
+
+/** Her fights (M9-06): `HuntSystem` decides them by the squads' own rules. */
+export function playerFight(): PlayerFight {
+  return new PlayerFight({
+    balance: PLAYER_BALANCE.fight,
+    radii: PREY_BALANCE.bodyRadiusMm,
+    squadRadiusMm: DIRECTIVES_BALANCE.squads.radiusMm,
+    soldier: SOLDIER_BALANCE.fight,
+  });
 }
 
 /** The scent she lays on her way home (M9-05), by the colony's own rules for trails. */
