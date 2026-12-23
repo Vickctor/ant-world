@@ -1,4 +1,4 @@
-import type { AlarmViewModel } from '@application/presenters/AlarmPresenter';
+import type { AlarmPresenter, AlarmViewModel } from '@application/presenters/AlarmPresenter';
 import type { SpeedViewModel } from '@application/presenters/SpeedPresenter';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
 import { useViewModel } from '../hooks/useViewModel';
@@ -12,7 +12,7 @@ const NO_SPEED: ViewModelSource<SpeedViewModel | null> = {
 };
 
 export interface AlarmBannerProps {
-  readonly alarm: ViewModelSource<AlarmViewModel>;
+  readonly alarm: ViewModelSource<AlarmViewModel> & Pick<AlarmPresenter, 'dismissWarning'>;
   /** Turns to the spider in the garden. */
   readonly onShow: (id: number) => void;
   /** Whether the game has just slowed down for the spider. */
@@ -21,13 +21,14 @@ export interface AlarmBannerProps {
 
 /**
  * The spider's warning, the banner at the top middle (MS-11; ADR-0105): who it hunts, how many
- * it caught, that the game slowed to 1×, and a button that turns the camera to it.
+ * it caught, that the game slowed to 1×, and a button that turns the camera to it. It goes away
+ * once the player has seen the spider or closed it.
  */
 export function AlarmBanner({ alarm, onShow, speed }: AlarmBannerProps) {
   const model = useViewModel(alarm);
   const pace = useViewModel(speed ?? NO_SPEED);
   const { spiderId, caught, kills, minutesLeft } = model;
-  if (!model.available || spiderId === null || model.fleeing) return null;
+  if (spiderId === null || !model.warning) return null;
   const lines = [t('layout.alarm.sub')];
   if (caught > 0) {
     const key = kills ? 'alarm.spider.caught' : 'alarm.spider.scared';
@@ -52,9 +53,21 @@ export function AlarmBanner({ alarm, onShow, speed }: AlarmBannerProps) {
         type="button"
         className={styles.show}
         data-testid="spider-show"
-        onClick={() => onShow(spiderId)}
+        onClick={() => {
+          alarm.dismissWarning();
+          onShow(spiderId);
+        }}
       >
         {t('layout.alarm.show')}
+      </button>
+      <button
+        type="button"
+        className={styles.close}
+        data-testid="spider-dismiss"
+        aria-label={t('layout.alarm.close')}
+        onClick={() => alarm.dismissWarning()}
+      >
+        ×
       </button>
     </section>
   );

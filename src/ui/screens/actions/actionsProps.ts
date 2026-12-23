@@ -21,7 +21,8 @@ export interface ActionsProps {
   /** A squad's, a post's or a trail's place is in the garden: the view turns there. */
   readonly onArm: () => void;
   /** The spider's news and the alarm (MS-11). */
-  readonly alarm: ViewModelSource<AlarmViewModel> & Pick<AlarmPresenter, 'toggle'>;
+  readonly alarm: ViewModelSource<AlarmViewModel> &
+    Pick<AlarmPresenter, 'toggle' | 'dismissWarning'>;
   /** The nest entrance and the rescue of the young (MS-07, MS-07b). */
   readonly entrance: ViewModelSource<EntranceViewModel> &
     Pick<EntrancePresenter, 'toggle' | 'toggleRescue' | 'toggleAuto'>;

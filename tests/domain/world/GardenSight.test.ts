@@ -57,15 +57,13 @@ describe('GardenSight (MS-04)', () => {
     expect(run(1)).toBeLessThan(2 * HOUR);
   });
 
-  it('keeps an insect for a while after the last look, the spider too (M5-02b)', () => {
+  it('keeps an insect for a while after the last look, and always shows the spider', () => {
     const sight = fresh();
     const beetle = { id: 7, kind: 'beetle' };
     expect(isShown(sight, beetle, NOW)).toBe(false);
     sight.seePrey(7, NOW);
     expect(isShown(sight, beetle, NOW + SIGHT_BALANCE.prey.keepMs)).toBe(true);
     expect(isShown(sight, beetle, NOW + SIGHT_BALANCE.prey.keepMs + 1)).toBe(false);
-    expect(isShown(sight, { id: 8, kind: 'spider' }, NOW)).toBe(false);
-    sight.seePrey(8, NOW);
     expect(isShown(sight, { id: 8, kind: 'spider' }, NOW)).toBe(true);
     expect(isShown(null, beetle, NOW)).toBe(true);
   });

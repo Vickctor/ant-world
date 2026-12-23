@@ -124,6 +124,7 @@ export const HU_CONSOLE = {
     sub: 'A magányos hangyákra vadászik.',
     slowed: 'A játék 1×-re lassult.',
     show: 'Megmutatom',
+    close: 'Figyelmeztetés bezárása',
   },
   news: {
     label: 'Hírek',
