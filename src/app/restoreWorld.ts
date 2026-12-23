@@ -57,6 +57,7 @@ import { GameClock } from '@domain/time/GameClock';
 import { SeasonClock } from '@domain/time/SeasonClock';
 import { TimeController } from '@domain/time/TimeController';
 import { Trails } from '@domain/trail/Trails';
+import { WebWatch } from '@domain/web/WebWatch';
 import { AphidColonies } from '@domain/world/AphidColony';
 import { GardenGround } from '@domain/world/GardenGround';
 import { GardenSight } from '@domain/world/GardenSight';
@@ -278,6 +279,7 @@ function restoreClimate(loaded: SimState, moistureRules: MoistureRules) {
     // Before M1-09 no weather and no moisture: they start afresh (ADR-0027).
     weather: loaded.weather ?? new Weather(null, WEATHER_BALANCE.historySlots),
     story: loaded.story ?? new Story(),
+    webs: loaded.webs ?? new WebWatch(),
     moisture:
       loaded.moisture && moistureRules.fits(loaded.moisture)
         ? loaded.moisture
@@ -351,8 +353,7 @@ function newGameState(options: GameOptions, nowMs: number): SimState {
     mound: null,
     zones: null,
     weather: null,
-    story: null,
-    moisture: null,
+    ...{ story: null, webs: null, moisture: null },
     day: null,
     season: null,
     chronicle: new Chronicle(null, CHRONICLE_BALANCE.perDay),

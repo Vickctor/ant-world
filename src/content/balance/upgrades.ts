@@ -34,9 +34,9 @@ export const UPGRADE_BALANCE = {
   openLevels: 3,
   /**
    * What earns upgrade points besides the missions (M5-04): a new stamp, every so many
-   * observations, a killed insect, the spider driven off. Each gives one.
+   * observations, a killed insect, the spider driven off, a web torn down (M7-06). Each gives one.
    */
-  pointsFrom: { stamp: 1, observationsPerPoint: 5, hunt: 1, spider: 1 },
+  pointsFrom: { stamp: 1, observationsPerPoint: 5, hunt: 1, spider: 1, web: 1 },
   /** The points the debug panel gives at a click, to try the tree. */
   debugPoints: 5,
   upgrades: {

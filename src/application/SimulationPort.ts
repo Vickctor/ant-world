@@ -41,6 +41,7 @@ import type { SnapshotBuffer } from './SnapshotBuffer';
 import type { SeasonInfo } from './seasonInfo';
 import type { SquadsInfo } from './squadsInfo';
 import type { DayInfo, WeatherInfo } from './weatherInfo';
+import type { WebInfo } from './webInfo';
 
 /** The aphid seats' layout, for the view (which may import only types from the domain). */
 export { APHID_SEAT_FLOATS } from '@domain/world/PlantStem';
@@ -193,6 +194,7 @@ export type Query =
   | { readonly type: 'Entrance' }
   | { readonly type: 'Weather' }
   | { readonly type: 'Feast' }
+  | { readonly type: 'Web' }
   | { readonly type: 'Day' }
   | { readonly type: 'Season' }
   | { readonly type: 'Moisture' }
@@ -256,6 +258,8 @@ export interface QueryResults {
   readonly Weather: WeatherInfo | null;
   /** The great feast in the forest (M5-03b), a new object every time; null for none. */
   readonly Feast: FeastInfo | null;
+  /** The web across the ants' way (M7-06), a new object every time; null for none. */
+  readonly Web: WebInfo | null;
   /** A new object every time; null without a garden. */
   readonly Day: DayInfo | null;
   /** The game's year (M4-01); a new object every time. */

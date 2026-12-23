@@ -55,11 +55,12 @@ export function serialize(state: SimState, scheduler: SystemScheduler, pendingMs
   };
 }
 
-/** The weather, the storyteller and the soil's moisture. */
-function skyWorld({ weather, story, moisture }: SimState) {
+/** The weather, the storyteller, the web spider and the soil's moisture. */
+function skyWorld({ weather, story, webs, moisture }: SimState) {
   return {
     weather: weather ? weather.save() : null,
     story: story ? story.data() : null,
+    webs: webs ? webs.data() : null,
     moisture: moisture ? moisture.save() : null,
   };
 }

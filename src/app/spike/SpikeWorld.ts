@@ -48,6 +48,7 @@ import { GameClock } from '@domain/time/GameClock';
 import { TimeController } from '@domain/time/TimeController';
 import { TIME_COMMAND_HANDLERS } from '@domain/time/timeCommandHandlers';
 import { NO_TRAIL_HANDLERS } from '@domain/trail/trailCommandHandlers';
+import { NO_WEB_HANDLERS } from '@domain/web/webCommandHandlers';
 import { NO_GARDEN_FOOD_HANDLERS } from '@domain/world/foodCommandHandlers';
 import { NO_GARDEN_MARK_HANDLERS } from '@domain/world/markCommandHandlers';
 import { REGION_NEST, REGION_SURFACE } from '@domain/world/Region';
@@ -187,7 +188,7 @@ export class SpikeWorld {
         digging: null,
         mound: null,
         zones: null,
-        ...{ weather: null, story: null },
+        ...{ weather: null, story: null, webs: null },
         moisture: null,
         ...{ day: null, season: null },
         chronicle: new Chronicle(),
@@ -202,7 +203,7 @@ export class SpikeWorld {
         ...COLONY_COMMAND_HANDLERS,
         ...JOURNAL_COMMAND_HANDLERS,
         ...NO_GARDEN_FOOD_HANDLERS,
-        ...{ ...NO_WEATHER_HANDLERS, ...NO_STORY_HANDLERS },
+        ...{ ...NO_WEATHER_HANDLERS, ...NO_STORY_HANDLERS, ...NO_WEB_HANDLERS },
         ...NO_DAY_HANDLERS,
         ...WORK_SHARE_COMMAND_HANDLERS,
         ...NO_GARDEN_MARK_HANDLERS,

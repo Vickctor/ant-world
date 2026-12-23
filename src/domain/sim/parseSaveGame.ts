@@ -16,6 +16,7 @@ import { isGamePhase } from '../time/GamePhase';
 import { CALENDAR_MODES, type CalendarSetup } from '../time/SeasonClock';
 import { isValidBioScaleOverride, isValidWorldScaleOverride } from '../time/TimeController';
 import { parseTrails } from '../trail/parseSavedTrails';
+import { parseWebs } from '../web/parseSavedWeb';
 import { isMarkKind, type MarkData, type SavedMarks } from '../world/MarkRegistry';
 import { parseRaise } from '../world/parseRaise';
 import { parseSight } from '../world/parseSight';
@@ -78,6 +79,7 @@ export function parseSaveGame(raw: unknown, materials: SoilMaterialTable): SaveG
       zones: parseZones(world.zones ?? null),
       weather: parseWeather(world.weather),
       story: parseTurns(world.story ?? null),
+      webs: parseWebs(world.webs ?? null),
       moisture: parseMoisture(world.moisture),
       day: parseDay(world.day),
       season: parseSeason(world.season),

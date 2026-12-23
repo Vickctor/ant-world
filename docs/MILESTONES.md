@@ -14,11 +14,11 @@ Innen a sorrend hatás-első ([ADR-0083](adr/0083-hullamok-elobb-latvany-es-jate
 
 Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 
-> **Most ez következik:** az M7-06, a nagyobb világ maradéka ([ADR-0126](adr/0126-naszrepules-a-vegen.md)).
+> **Most ez következik:** az M7-07, a nagyobb világ maradéka ([ADR-0126](adr/0126-naszrepules-a-vegen.md)).
 
 ## Hol tartunk
 
-**126 lépés kész a 154-ből, 28 van hátra az MVP-ig** (az M5-03 két részben, [ADR-0127](adr/0127-kert-meselo-es-felhoszakadas.md); az M9 egy helyett tizenkét lépés, [ADR-0124](adr/0124-hangya-mod-elorehozva.md); 3 új MJ lépés, [ADR-0123](adr/0123-jatekosabb-kolonia.md); 8 új MR lépés; az M7-03c beleolvadt az MR-05-be; az M10-11 és az M10-12 új, [ADR-0121](adr/0121-kolonia-szabalyok-okok-nyomok-es-orokolt-jelleg.md)). A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
+**127 lépés kész a 154-ből, 27 van hátra az MVP-ig** (az M5-03 két részben, [ADR-0127](adr/0127-kert-meselo-es-felhoszakadas.md); az M9 egy helyett tizenkét lépés, [ADR-0124](adr/0124-hangya-mod-elorehozva.md); 3 új MJ lépés, [ADR-0123](adr/0123-jatekosabb-kolonia.md); 8 új MR lépés; az M7-03c beleolvadt az MR-05-be; az M10-11 és az M10-12 új, [ADR-0121](adr/0121-kolonia-szabalyok-okok-nyomok-es-orokolt-jelleg.md)). A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
 
 | Mérföldkő | Kész | Hátra | Állapot |
 | --- | --- | --- | --- |
@@ -31,7 +31,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 | [MR Realisztikus látvány](REALISM.md) | 8 | 0 | kész |
 | [M5 Élő kert](#m5--élő-kert) | 17 | 0 | kész |
 | [M6 A nászrepülés](#m6--a-nászrepülés) | 0 | 2 | az M8 után, az M11 előtt ([ADR-0126](adr/0126-naszrepules-a-vegen.md)) |
-| [M7 Nagyobb világ](#m7--nagyobb-világ) | 14 | 3 | **most ez következik** |
+| [M7 Nagyobb világ](#m7--nagyobb-világ) | 15 | 2 | **most ez következik** |
 | [M8 Építkezés](#m8--építkezés) | 2 | 3 | a petézési ütem és a katonák készen ([ADR-0110](adr/0110-katonak-es-petezesi-utem.md)); a többi az MJ után |
 | [M9 Hangya-mód](#m9--hangya-mód) | 12 | 0 | kész ([ADR-0124](adr/0124-hangya-mod-elorehozva.md)) |
 | [M10 Mélység](#m10--mélység) | 0 | 11 | az M7 után |
@@ -1014,9 +1014,10 @@ Tér a felfedezésre: a régi kertfolt egy 2 × 2 m-es vegyes erdő közepén ti
   - A fű közelről lapul, és széthajlik a hangyák körül, így a hangyák és az elemek a sűrű fűben és az avarban is látszanak.
   - Kipróbálás: ráközelítesz egy hangyára a sűrű fűben, és jól látod.
   - Kész: a nézett hely körül egy 48 cm-es, képkockánként újraírt mező (`PartingField`) mondja meg, hol lapul és hajlik szét a fű a hangyák, a rovarok és az élelem körül, a kamera felé eső sávban is; a kijelölt hangya körül tágabban. A rájuk boruló levelek pontonként áttetszővé válnak. 75 cm-nél távolabbról a fű a régi.
-- [ ] **M7-06 Hálószövő pók** · `m7-06-web-spider` (korábban M7-03, MS-12)
+- [x] **M7-06 Hálószövő pók** · `m7-06-web-spider` (korábban M7-03, MS-12)
   - Egy helyen ül, a hálója elzár egy útvonalat; kerülni kell (feromonút, „ezt kerüljétek”), vagy csapattal lebontani a hálót.
   - Kipróbálás: háló kerül a levéltetvekhez vezető útra, és másik utat rajzolsz.
+  - Kész ([ADR-0130](adr/0130-haloszovo-pok.md)): törpepók ragadós hálója a tetvekhez vezető úton; kerülőjel, feromonút vagy legalább 8 hangyás osztag a válasz.
 - [ ] **M7-07 Erdőrészek I** · `m7-07-forest-areas` (korábban M7-04 Kertrészek I, MS-19)
   - Az első különleges erdőrész: a felderítők megtalálják az átjárót, utat kell odavezetni, és egy fejlesztési projekt nyitja meg. Saját talaj, élelem és veszély; a jellegét a lépés elején döntjük el.
   - Kipróbálás: megnyitod az első erdőrészt, és új fajta élelmet találsz.

@@ -20,6 +20,7 @@ import { HU_STORM } from './huStorm';
 import { HU_TIME } from './huTime';
 import { HU_TRAILS } from './huTrails';
 import { HU_UPGRADES } from './huUpgrades';
+import { HU_WEB } from './huWeb';
 
 /**
  * Hungarian UI text. Every visible string lives here; the model only sends codes.
@@ -861,6 +862,7 @@ export const hu = {
   entrance: HU_ENTRANCE,
   storm: HU_STORM,
   feast: HU_FEAST,
+  web: HU_WEB,
   losses: HU_LOSSES,
   rescue: HU_RESCUE,
   stats: HU_STATS,
@@ -1159,6 +1161,7 @@ export const hu = {
     cloudburst: 'Nagy események',
     cloudburstButton: 'Felhőszakadás a következő órában',
     feastButton: 'Lakoma most',
+    webButton: 'Pókháló most',
     day: 'Napszak',
     dayNow: 'Most',
     brood: 'Fiókák',

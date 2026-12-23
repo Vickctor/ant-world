@@ -43,6 +43,7 @@ import type { SimulationDriver } from './SimulationDriver';
 import type { Query, QueryResult, QueryResults, SimulationPort } from './SimulationPort';
 import type { SnapshotBuffer } from './SnapshotBuffer';
 import { type SquadAnswers, squadAnswers } from './squadsInfo';
+import { webInfo } from './webInfo';
 
 /** What the player told the ants, and what comes of it. */
 type Order = 'Directives' | 'Marks' | 'Squads' | 'Trails' | 'Player' | 'Smells';
@@ -223,6 +224,7 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
         return this.#soilInfo(query.type);
       case 'Weather':
       case 'Feast':
+      case 'Web':
       case 'Moisture':
         return this.#outdoorInfo(query.type);
       case 'Absence':
@@ -233,17 +235,23 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
       case 'Missions':
         return this.#tasks.info(query.type, sim);
       case 'Chronicle':
-        return this.#chronicle.info(sim.chronicle);
       case 'Gauges':
-        return this.#gauges.info(sim.chronicle.gauges);
+        return this.#journalInfo(query.type);
       default:
         return sim.colony ? this.#aboutColony(query, sim.colony) : null;
     }
   }
 
-  /** The weather, the moisture it brings, the feast in the forest (M5-03b). */
-  #outdoorInfo(type: 'Weather' | 'Feast' | 'Moisture'): QueryResults[typeof type] {
+  #journalInfo(type: 'Chronicle' | 'Gauges'): QueryResults[typeof type] {
+    const { chronicle } = this.#simulation;
+    if (type === 'Chronicle') return this.#chronicle.info(chronicle);
+    return this.#gauges.info(chronicle.gauges);
+  }
+
+  /** The weather, the moisture it brings, the feast in the forest (M5-03b), the web (M7-06). */
+  #outdoorInfo(type: 'Weather' | 'Feast' | 'Web' | 'Moisture'): QueryResults[typeof type] {
     if (type === 'Feast') return feastInfo(this.#simulation);
+    if (type === 'Web') return webInfo(this.#simulation);
     return type === 'Weather' ? this.#weatherInfo() : this.#moisture.info();
   }
 

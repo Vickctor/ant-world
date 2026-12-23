@@ -62,6 +62,7 @@ export function DebugPanel(props: DebugPanelProps) {
           onSet={(kind) => controller.setWeather(kind)}
           onStorm={() => controller.callCloudburst()}
           onFeast={() => controller.callFeast()}
+          onWeb={() => controller.spinWeb()}
         />
       )}
       {vm.day && <DayGroup day={vm.day} onSet={(preset) => controller.setTimeOfDay(preset)} />}
