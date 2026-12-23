@@ -431,10 +431,10 @@ flowchart LR
   M11["M11 · Lezárás<br/>bevezető, PWA, felület,<br/>akadálymentesség, teljesítménykapu,<br/>kiegyensúlyozás"]
   MVP{{"MVP · v0.1.0"}}
   NEXT["Később (M12–M16)<br/>katica, hangyaleső, élősködő királynő,<br/>határháború, hangya-mód II, beomlás,<br/>utódlás, kertrészek, fajok, lexikon"]
-  M0 --> M1 --> M2 --> M3 --> MS --> YEAR --> M9 --> M5 --> M6 --> M7 --> M8 --> M10 --> MJ --> M11 --> MVP --> NEXT
+  M0 --> M1 --> M2 --> M3 --> MS --> YEAR --> M9 --> M5 --> M7 --> M10 --> MJ --> M8 --> M6 --> M11 --> MVP --> NEXT
 ```
 
-Az első szakasz sorrendje kockázat-első volt: előbb a technikai mérések, aztán az élő kert egy előre kiásott fészekkel, utána az ásás és a stratégiai parancsok, majd az MS-07b után az évszakok és a telelés ([ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md)). A 2026-12-17-i hullám-átrendezés ([ADR-0083](adr/0083-hullamok-elobb-latvany-es-jatekelmeny.md)) óta a sorrend hatás-első: előbb jön az, ami egyre több látványt és játékélményt ad, az apró részletek (M10) és a lezárás (M11) a végére maradnak. A még el nem kezdett lépések ezért új mérföldkövet és új számot kaptak; a megfeleltetés a [MILESTONES.md](MILESTONES.md#régi-lépésszámok) „Régi lépésszámok” részében van.
+Az első szakasz sorrendje kockázat-első volt: előbb a technikai mérések, aztán az élő kert egy előre kiásott fészekkel, utána az ásás és a stratégiai parancsok, majd az MS-07b után az évszakok és a telelés ([ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md)). A 2026-12-17-i hullám-átrendezés ([ADR-0083](adr/0083-hullamok-elobb-latvany-es-jatekelmeny.md)) óta a sorrend hatás-első: előbb jön az, ami egyre több látványt és játékélményt ad, a lezárás (M11) a végére marad. Az [ADR-0126](adr/0126-naszrepules-a-vegen.md) óta az M7 után a mélység (M10) és a játékosabb kolónia (MJ) jön, majd az építkezés (M8) és utolsó játéktartalomként a nászrepülés (M6). A még el nem kezdett lépések ezért új mérföldkövet és új számot kaptak; a megfeleltetés a [MILESTONES.md](MILESTONES.md#régi-lépésszámok) „Régi lépésszámok” részében van.
 
 ## Kockázatok
 

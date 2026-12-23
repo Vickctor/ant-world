@@ -1,6 +1,6 @@
 # Hangyavilág – ütemterv az MVP-ig
 
-2026-12-12, a szabadtéri irányhoz igazítva 2026-12-13, az M2-02b és az ADR-0034 lépései beszúrva 2026-12-14, az ADR-0040 lépései 2026-12-15, az MS mérföldkő (ADR-0060) 2026-12-16, a Hangyaév-átrendezés (ADR-0074) 2026-12-17; az M4-01 kettébontva 2026-12-17; a hullám-átrendezés (ADR-0083, új mérföldkövek és lépésszámok) 2026-12-17; a nagy erdő (ADR-0088, M7 átírva és az M5-03 elé hozva) 2026-12-18; az M7-02 kettébontva 2026-12-18; a harmat, a fejlesztési fa és a 20 × 20 m-es erdő (ADR-0090) 2026-12-18; az állapot frissítve 2026-12-18
+2026-12-12, a szabadtéri irányhoz igazítva 2026-12-13, az M2-02b és az ADR-0034 lépései beszúrva 2026-12-14, az ADR-0040 lépései 2026-12-15, az MS mérföldkő (ADR-0060) 2026-12-16, a Hangyaév-átrendezés (ADR-0074) 2026-12-17; az M4-01 kettébontva 2026-12-17; a hullám-átrendezés (ADR-0083, új mérföldkövek és lépésszámok) 2026-12-17; a nagy erdő (ADR-0088, M7 átírva és az M5-03 elé hozva) 2026-12-18; az M7-02 kettébontva 2026-12-18; a harmat, a fejlesztési fa és a 20 × 20 m-es erdő (ADR-0090) 2026-12-18; az állapot frissítve 2026-12-23; a nászrepülés a végére, az M10 és az MJ az M8 elé (ADR-0126) 2026-12-23
 
 Minden lépés egy ülésnyi munka, a végén kipróbálható állapottal. Az első szakasz kockázat-első volt:
 
@@ -10,7 +10,7 @@ Minden lépés egy ülésnyi munka, a végén kipróbálható állapottal. Az el
 4. a stratégiai réteg (MS), mert enélkül a játékban nincs elég tennivaló ([ADR-0060](adr/0060-strategiai-irany-a-kert-mint-ellenfel.md));
 5. az MS közepén, az MS-07b után: az M3 maradéka, az évszakok és a telelés ([ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md)).
 
-Innen a sorrend hatás-első ([ADR-0083](adr/0083-hullamok-elobb-latvany-es-jatekelmeny.md)): előbb jön az, ami egyre több látványt és játékélményt ad (hang és nagy események, a nászrepülés, a nagyobb világ, az építkezés; a hangya-mód az [ADR-0124](adr/0124-hangya-mod-elorehozva.md) óta ezek elé került), utána az apró részletek (M10 Mélység) és a játékosabb kolónia (MJ), végül a lezárás (M11).
+Innen a sorrend hatás-első ([ADR-0083](adr/0083-hullamok-elobb-latvany-es-jatekelmeny.md)): előbb jön az, ami egyre több látványt és játékélményt ad (hang és nagy események, a nagyobb világ; a hangya-mód az [ADR-0124](adr/0124-hangya-mod-elorehozva.md) óta ezek elé került). Az [ADR-0126](adr/0126-naszrepules-a-vegen.md) óta utána a mélység (M10) és a játékosabb kolónia (MJ) jön, majd az építkezés (M8), a nászrepülés (M6), végül a lezárás (M11).
 
 Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 
@@ -18,7 +18,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 
 ## Hol tartunk
 
-**109 lépés kész a 145-ből, 36 van hátra az MVP-ig** (az M9 egy helyett hét lépés, [ADR-0124](adr/0124-hangya-mod-elorehozva.md); 3 új MJ lépés, [ADR-0123](adr/0123-jatekosabb-kolonia.md); 7 új MR lépés; az M7-03c beleolvadt az MR-05-be; az M10-11 és az M10-12 új, [ADR-0121](adr/0121-kolonia-szabalyok-okok-nyomok-es-orokolt-jelleg.md)). A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
+**123 lépés kész a 152-ből, 29 van hátra az MVP-ig** (az M9 egy helyett tizenkét lépés, [ADR-0124](adr/0124-hangya-mod-elorehozva.md); 3 új MJ lépés, [ADR-0123](adr/0123-jatekosabb-kolonia.md); 8 új MR lépés; az M7-03c beleolvadt az MR-05-be; az M10-11 és az M10-12 új, [ADR-0121](adr/0121-kolonia-szabalyok-okok-nyomok-es-orokolt-jelleg.md)). A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
 
 | Mérföldkő | Kész | Hátra | Állapot |
 | --- | --- | --- | --- |
@@ -28,33 +28,34 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 | [M3 Ásó kolónia](#m3--ásó-kolónia) | 9 | 0 | kész |
 | [MS Stratégia](#ms--stratégia) | 16 | 0 | lezárva; a többi lépése az M5–M11-be került |
 | [M4 Évszakok és alapítás](#m4--évszakok-és-alapítás) | 4 | 0 | lezárva; a többi lépése az M10–M11-be került |
-| [MR Realisztikus látvány](REALISM.md) | 7 | 0 | kész, élesítésre vár a gyűjtőágon |
-| [M5 Élő kert](#m5--élő-kert) | 14 | 1 | az M5-03 az M7-05 után ([ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md)) |
-| [M6 A nászrepülés](#m6--a-nászrepülés) | 0 | 2 | |
-| [M7 Nagyobb világ](#m7--nagyobb-világ) | 13 | 4 | az MR után, az M5-03 előtt |
-| [M8 Építkezés](#m8--építkezés) | 2 | 3 | a petézési ütem és a katonák készen ([ADR-0110](adr/0110-katonak-es-petezesi-utem.md)) |
-| [M9 Hangya-mód](#m9--hangya-mód) | 1 | 6 | **most ez következik**, az M5-03 előtt ([ADR-0124](adr/0124-hangya-mod-elorehozva.md)) |
-| [M10 Mélység](#m10--mélység) | 0 | 11 | |
-| [MJ Játékosabb kolónia](#mj--játékosabb-kolónia) | 0 | 3 | az M10 után, az M11 előtt ([ADR-0123](adr/0123-jatekosabb-kolonia.md)) |
-| [M11 Lezárás → MVP](#m11--lezárás--mvp) | 0 | 6 | |
+| [MR Realisztikus látvány](REALISM.md) | 8 | 0 | kész |
+| [M5 Élő kert](#m5--élő-kert) | 14 | 1 | **most ez következik**: M5-03 ([ADR-0126](adr/0126-naszrepules-a-vegen.md)) |
+| [M6 A nászrepülés](#m6--a-nászrepülés) | 0 | 2 | az M8 után, az M11 előtt ([ADR-0126](adr/0126-naszrepules-a-vegen.md)) |
+| [M7 Nagyobb világ](#m7--nagyobb-világ) | 14 | 3 | az M5-03 után |
+| [M8 Építkezés](#m8--építkezés) | 2 | 3 | a petézési ütem és a katonák készen ([ADR-0110](adr/0110-katonak-es-petezesi-utem.md)); a többi az MJ után |
+| [M9 Hangya-mód](#m9--hangya-mód) | 12 | 0 | kész ([ADR-0124](adr/0124-hangya-mod-elorehozva.md)) |
+| [M10 Mélység](#m10--mélység) | 0 | 11 | az M7 után |
+| [MJ Játékosabb kolónia](#mj--játékosabb-kolónia) | 0 | 3 | az M10 után ([ADR-0123](adr/0123-jatekosabb-kolonia.md)) |
+| [M11 Lezárás → MVP](#m11--lezárás--mvp) | 0 | 6 | az M6 után |
 
 ### A hátralévő út, a készítés sorrendjében
 
-A tulajdonos döntése (2026-12-17, [ADR-0083](adr/0083-hullamok-elobb-latvany-es-jatekelmeny.md)): előbb jön az, ami egyre több látványt és játékélményt ad, az apró részletek a végére maradnak. A mérföldkövek ebben a sorrendben készülnek, mindegyik a saját lépéssorrendjében.
+A tulajdonos döntése (2026-12-17, [ADR-0083](adr/0083-hullamok-elobb-latvany-es-jatekelmeny.md)): előbb jön az, ami egyre több látványt és játékélményt ad. Ezt az [ADR-0126](adr/0126-naszrepules-a-vegen.md) (2026-12-23) módosítja: a nászrepülés az utolsó játéktartalom, az M10 és az MJ az M8 elé kerül. A mérföldkövek ebben a sorrendben készülnek, mindegyik a saját lépéssorrendjében.
 
 | Mérföldkő | Lépések | Mit ad a játékhoz |
 | --- | --- | --- |
 | M9 Hangya-mód | M9-01 – M9-08 | egy hangya irányítása a szeméből: séta, fészek, élelem, szagnyom, harc |
 | M5 Élő kert | M5-01 – M5-05 | zene, kerti és eseményhangok, mikroanimációk, hadiköd, harmat, fejlesztési fa szintekkel, nagy események a kert-mesélővel |
-| M6 A nászrepülés | M6-01, M6-02 | szárnyasok nevelése, nyári nászrepülés csillagokkal: a játék célja |
 | M7 Nagyobb világ | M7-01 – M7-08 (az M7-02 hat, az M7-03 három részben) | a nagy erdő (mérés, 20 × 20 m, részletességi szintek, pásztázás, modellek, élet, láthatóság; az M5-03 előtt, [ADR-0088](adr/0088-nagy-erdo.md), [ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md)), hálószövő pók, erdőrészek |
-| M8 Építkezés | M8-01 – M8-04 (az M8-01 két részben, előrehozva) | petézési ütem, katonák, fedett út, sánc és raktár, második bejárat |
 | M10 Mélység | M10-01 – M10-12 (az M10-06 nélkül) | tetűtojások a fészekben, téli tennivalók, penész és karantén, csapatvezetők, tetűfarmok, küldetések, a királynő elvesztése, kezdés a dátum szerint, Hangyaév, kolóniaszabályok és látható okok |
 | MJ Játékosabb kolónia | MJ-01 – MJ-03 | kimerülő területek és valódi tét, növekedési szintek, döntések belépéskor |
+| M8 Építkezés | M8-01 – M8-04 (az M8-01 két részben, előrehozva) | petézési ütem, katonák, fedett út, sánc és raktár, második bejárat |
+| M6 A nászrepülés | M6-01, M6-02 | szárnyasok nevelése, nyári nászrepülés csillagokkal: a játék célja |
 | M11 Lezárás → MVP | M11-01 – M11-06 | bevezető, telepíthető változat, csiszolás és akadálymentesség, teljesítménykapu, kiegyensúlyozás, MVP-átvétel |
 
 Függőségek az új sorrendben:
 
+- A tulajdonos döntése (2026-12-23, [ADR-0126](adr/0126-naszrepules-a-vegen.md)): M5-03 → M7-06 – M7-08 → M10 → MJ → M8-02 – M8-04 → M6 → M11.
 - A tulajdonos döntése (2026-12-23, [ADR-0124](adr/0124-hangya-mod-elorehozva.md)): M9-01 – M9-06 hangya-mód → M5-03, utána a korábbi sorrend.
 - A tulajdonos döntése (2026-12-23, [ADR-0125](adr/0125-elethubb-palya.md)): M9-01 → M9-01b – M9-01e élethűbb pálya → M9-02.
 - A tulajdonos döntése (2026-12-18, [ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md); a beszúrt M5-02e: [ADR-0091](adr/0091-kattinthato-erdo-es-lassan-fogyo-tetemek.md)): M7-02a → M5-02e kattintható erdő → M5-02d harmat → M5-04 fejlesztési fa I → M7-02b – M7-02d a 20 × 20 m-es erdő → M5-05 fejlesztési fa II → M7-03 – M7-05 → M5-03.
@@ -64,7 +65,7 @@ Függőségek az új sorrendben:
 - Az M7-01 – M7-05 az M5-03 előtt készül ([ADR-0088](adr/0088-nagy-erdo.md)); a nagy események így már az erdőben történnek.
 - Az erdőrészek (M7-07, M7-08) a nagy erdőre (M7-02) épülnek.
 - A felhőszakadás (M5-03) a bejárat lezárásával hárítható el; a sánc (M8-03) később újabb védelem.
-- A nászrepülés csillagait (M6-02) a mentés őrzi, amíg az év-album (M10-10) el nem készül.
+- Az év-album (M10-10) az M6 előtt készül: helyet hagy a nászrepülés csillagainak, amelyeket az M6-02 tesz bele.
 - Az MJ a nagy eseményekre (M5-03) és a kolóniaszabályokra (M10-11) épül, és az M11 előtt készül, hogy a bevezető és a kiegyensúlyozás már az új szabályokat kövesse ([ADR-0123](adr/0123-jatekosabb-kolonia.md)).
 - A bevezető (M11-01) a kész rendszereket mutatja be, ezért a végén készül; addig az új lépések saját naplójegyzettel mutatják be magukat.
 
@@ -891,7 +892,7 @@ A játék célja és győzelme: legyen miért játszani. Az M6–M11 lépéseire
   - Kipróbálás: a debug panelen teljesíted a feltételeket, és megjelennek a szárnyas bábok.
 - [ ] **M6-02 Nászrepülés** · `m6-02-nuptial-flight` (korábban MS-25)
   - Megfelelő időben (meleg, párás, szélcsendes nap eső után) a játékos indítja a kirepülést; a szárnyasokat a felszínen meg kell védeni. Győzelmi naplóoldal, bélyeg, és a kolónia tovább játszható.
-  - Nyárhoz kötve, évente ([ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md)): a kirepülés csak nyáron (június–szeptember, kerti évben a nyári hetekben) lehet, és minden nyáron újra. A győzelmi oldal 1–3 csillagot ad a kirepült és túlélő szárnyasok számából és a nap időjárásából (rossz napon a madarak és az eső sokat elvisznek); a csillagok az év-albumba (M10-10) kerülnek; addig a mentés őrzi őket, és a győzelmi oldal mutatja. A csillag szabálya lépésméret-független (teszt).
+  - Nyárhoz kötve, évente ([ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md)): a kirepülés csak nyáron (június–szeptember, kerti évben a nyári hetekben) lehet, és minden nyáron újra. A győzelmi oldal 1–3 csillagot ad a kirepült és túlélő szárnyasok számából és a nap időjárásából (rossz napon a madarak és az eső sokat elvisznek); a csillagok az év-albumba (M10-10) kerülnek, és a győzelmi oldal is mutatja őket. A csillag szabálya lépésméret-független (teszt).
   - Kipróbálás: kivárod a jó időt, elindítod a kirepülést, és megkapod a győzelmi oldalt.
 
 ## M7 – Nagyobb világ
@@ -1121,7 +1122,7 @@ Az apró rendszerek és finomítások: a tél részletei, csapatvezetők, tetűf
   - Kipróbálás: három telepet tartasz fenn, és a cukor már nem szűk.
 - Az M10-06 Fejlesztési ágak az M5-04 és az M5-05 lett ([ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md)).
 - [ ] **M10-07 Küldetések** · `m10-07-missions` (korábban MS-22)
-  - Egyszerre 2–3 nyitott cél a terepnaplóban, Többlettel vagy megnyíló fejlesztéssel jutalmazva; a sor az alapítástól a nászrepülésig vezet. A megfigyelések megmaradnak mellette.
+  - Egyszerre 2–3 nyitott cél a terepnaplóban, Többlettel vagy megnyíló fejlesztéssel jutalmazva; a sor az alapítástól a nászrepülésig vezet; az utolsó, a nászrepüléshez vezető célja az M6-ban készül el ([ADR-0126](adr/0126-naszrepules-a-vegen.md)). A megfigyelések megmaradnak mellette.
   - Kipróbálás: teljesítesz egy küldetést, és megnyílik egy fejlesztés.
 - [ ] **M10-08 A királynő elvesztése** · `m10-08-queen-loss` (korábban MS-26)
   - A királynő ragadozótól, beázástól vagy ínségtől is elveszhet. Normál módban a kolónia új királynőt nevelhet, ha van elég fiókája és készlete („egyszerűsítés” jelöléssel és a valós tényállással); valósághű módban a lezáró oldal jön; gyerekmódban a királynő nem veszhet el.
@@ -1135,7 +1136,7 @@ Az apró rendszerek és finomítások: a tél részletei, csapatvezetők, tetűf
 - [ ] **M10-10 Hangyaév** · `m10-10-ant-year` [ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md) (korábban M4-07)
   - Évszakonként 1–2 évszakcél a küldetések mellett (pl. „300 dolgozó nyárra”, „töltsd fel a telelő készletet”), módonként hangolva. Az évszak végén zárókártya a krónika fontos soraiból.
   - Télen év-album: az év krónikája, grafikonjai, bélyegei és (az M6-02 után) a nászrepülés csillagai, évről évre gyűlve. Mellette „tavaszi terv”: kamrajelölés és a tavasszal induló fejlesztések előkészítése.
-  - Ha az évben nem volt nászrepülés, „nehéz év” csillag nélkül; az album így is elkészül, büntetés nincs.
+  - Ha az évben nem volt nászrepülés, „nehéz év” csillag nélkül; az album így is elkészül, büntetés nincs. Az M6 elkészültéig a „nehéz év” felirat nem jelenik meg ([ADR-0126](adr/0126-naszrepules-a-vegen.md)).
   - Távolléti pár: az évszakcélok a távolléti állapotból is teljesülhetnek; az évszakváltás és az album a fali időből számolódik.
   - Kipróbálás: egy kerti éves játékban gyorsítva teljesítesz egy tavaszi célt, és télen lapozod az év-albumot.
 - [ ] **M10-11 Kolóniaszabályok** · `m10-11-colony-rules` ([ADR-0121](adr/0121-kolonia-szabalyok-okok-nyomok-es-orokolt-jelleg.md))
