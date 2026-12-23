@@ -328,7 +328,7 @@ A fajok színben, arányokban és adatokban térnek el, és mindegyik kap egy sa
   - A nagyobbakat bélyegzők nyitják meg.
 - **Küldetések** ([ADR-0060](adr/0060-strategiai-irany-a-kert-mint-ellenfel.md), M10-07): egyszerre 2–3 nyitott cél a terepnaplóban („ejts el egy hernyót”, „építs fedett utat a tetvekhez”), Többlettel vagy megnyíló fejlesztéssel jutalmazva. A rövid, ismétlődő célok az MS-22a-ban elkészültek ([ADR-0068](adr/0068-rovid-kuldetesek.md)). A sor az alapítástól a nászrepülésig vezet.
 - **Győzelem: a nászrepülés** ([ADR-0060](adr/0060-strategiai-irany-a-kert-mint-ellenfel.md), M6-01 és M6-02). Egy érett kolónia szárnyas királynőket és hímeket nevel, ha teljesül négy feltétel: létszám és érett királynő; tartós készletbőség; a szükséges fejlesztések és a nevelőkamra; megfelelő időjárás (meleg, párás, szélcsendes nap eső után). A szárnyasok tavasszal nevelkednek, a kirepülés nyáron (június–szeptember, kerti évben a nyári hetekben) lehet, ahogy a valóságban is; a napját te választod az időjárás alapján, és a szárnyasokat a felszínen meg kell védeni. A győzelmi oldal 1–3 csillagot ad a kirepült és túlélő szárnyasok számából és a nap időjárásából: rossz napon a madarak és az eső sokat elvisznek. Minden nyáron újra lehet repülni, és a csillagok az év-albumba kerülnek; utána a kolónia tovább játszható ([ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md)).
-- **Kertrészek** ([ADR-0060](adr/0060-strategiai-irany-a-kert-mint-ellenfel.md), [ADR-0040](adr/0040-kronika-kiralyno-statisztika-vadaszat-es-kertreszek.md); M7-07, M7-08): az erdőben különleges erdőrészek vannak (a jellegük az M7-07 elején dől el), mindegyik saját talajjal, élelemmel és veszéllyel. Egy kertrész megnyitásához három dolog kell: a felderítők megtalálják az átjárót, a hangyák utat építenek oda, és a kolónia elindít egy fejlesztési projektet.
+- **Kertrészek** ([ADR-0060](adr/0060-strategiai-irany-a-kert-mint-ellenfel.md), [ADR-0040](adr/0040-kronika-kiralyno-statisztika-vadaszat-es-kertreszek.md); M7-07, M7-08): az erdőben különleges erdőrészek vannak (korhadó rönk, napos lejtő, mohás mélyedés, [ADR-0131](adr/0131-kulonleges-erdoreszek.md)), mindegyik saját talajjal, élelemmel és veszéllyel. Egy kertrész megnyitásához három dolog kell: a felderítők megtalálják az átjárót, a hangyák utat építenek oda, és a kolónia elindít egy fejlesztési projektet.
 - **MVP után:**
   - további fejlesztések a négy ágban;
   - további védekezési fejlesztések (hangyasavas védekezés);
@@ -477,5 +477,5 @@ Az első szakasz sorrendje kockázat-első volt: előbb a technikai mérések, a
 | A nászrepülés feltételeinek számai (létszám, készlet, a királynő kora) és a csillagok szabálya | M6-01 és M6-02 elején |
 | Az évszakcélok listája és számai módonként | M10-10 elején |
 | A tetűfajok, a mézharmat-hozam és a „fejés vagy evés” szabálya, forrással | M10-05 elején |
-| Az erdőrészek listája és jellege | M7-07 elején |
+| Az erdőrészek listája és jellege | Eldöntve: korhadó rönk, napos lejtő, mohás mélyedés ([ADR-0131](adr/0131-kulonleges-erdoreszek.md)) |
 | Magyarországon védett hangyafajok | A lexikon megírása előtt, hivatalos forrásból |

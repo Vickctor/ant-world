@@ -1,6 +1,7 @@
 import type { RejectionCode } from '../sim/Command';
 import type { CommandHandlers } from '../sim/CommandHandler';
 import type { SimState } from '../sim/SimState';
+import { Passages } from '../wilds/passages';
 import { isUpgradeId, levelCost, openLevels, type UpgradeId } from './Upgrade';
 import { type GateFacts, unlocked } from './upgradeGates';
 
@@ -11,6 +12,7 @@ export function gateFacts(state: SimState): GateFacts {
     rainSealed: state.temporary?.seal.rainSealed ?? false,
     workers: state.colony?.population.countBy('worker') ?? 0,
     season: state.season?.seasonAt(state.clock.worldMs) ?? null,
+    passages: new Passages(state.wilds, state.trails),
   };
 }
 

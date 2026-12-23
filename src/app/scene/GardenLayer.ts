@@ -13,6 +13,7 @@ import type {
 import type { PostInfo, SquadInfo } from '@application/squadsInfo';
 import type { WeatherInfo } from '@application/weatherInfo';
 import type { WebInfo } from '@application/webInfo';
+import type { WildInfo } from '@application/wildsInfo';
 import { LABOR_BALANCE } from '@content/balance/labor';
 import { SIGHT_BALANCE } from '@content/balance/sight';
 import { WASTE_BALANCE } from '@content/balance/waste';
@@ -37,6 +38,7 @@ import { type TerrainMesh, TerrainView } from '@view3d/garden/TerrainView';
 import { buildTerrainMesh, buildTerrainSkirt, rewriteTerrain } from '@view3d/garden/terrainMesh';
 import { pours, WeatherView } from '@view3d/garden/WeatherView';
 import { WebView } from '@view3d/garden/WebView';
+import { WildView } from '@view3d/garden/WildView';
 import { fromAbove } from '@view3d/gfx/fromAbove';
 import { GardenVeil } from '@view3d/gfx/GardenVeil';
 import type { GrassParting } from '@view3d/gfx/GrassParting';
@@ -93,7 +95,9 @@ export interface GardenSources {
   /** How lately ants walked the ground (MS-04): the veil follows it. */
   readonly sight?: () => SightInfo | null;
   /** The web across the ants' way (M7-06). */
-  readonly web?: () => WebInfo | null;
+  readonly web?: (() => WebInfo | null) | undefined;
+  /** The forest's special areas (M7-07). */
+  readonly wilds?: (() => readonly WildInfo[]) | undefined;
   /** The colony's waste (M1-10): the midden's pile follows it. */
   readonly waste: () => WasteInfo | null;
   /** The nest entrance (MS-07): the soil the workers fill it with. */
@@ -123,6 +127,7 @@ export class GardenLayer {
   readonly #signs: GardenSigns;
   readonly #midden: MiddenView;
   readonly #web: WebView;
+  readonly #wilds: WildView;
   readonly #plug: SoilPlug;
   readonly #picker: GroundPicker;
   readonly #horizon: ForestHorizon;
@@ -179,6 +184,7 @@ export class GardenLayer {
     this.#signs = new GardenSigns(heightAt);
     this.#plug = entrancePlug(ground);
     this.#web = new WebView(heightAt);
+    this.#wilds = new WildView(heightAt);
     this.#midden = new MiddenView(loader, heightAt, {
       ...blueprint.midden,
       mgPerPiece: WASTE_BALANCE.midden.mgPerPiece,
@@ -226,6 +232,7 @@ export class GardenLayer {
     this.#signs.sync(sources);
     this.#midden.sync(sources.waste());
     this.#web.sync(sources.web?.() ?? null);
+    this.#wilds.sync(sources.wilds?.() ?? []);
     this.#plug.set(sources.entrance?.()?.filled ?? 0);
   }
 
@@ -335,6 +342,7 @@ export class GardenLayer {
     this.#signs.dispose();
     this.#midden.dispose();
     this.#web.dispose();
+    this.#wilds.dispose();
     this.#plug.dispose();
     this.#weather.dispose();
     this.#horizon.dispose();
@@ -360,6 +368,7 @@ export class GardenLayer {
       this.#signs.object,
       this.#midden.object,
       this.#web.object,
+      this.#wilds.object,
       this.#plug.object,
       this.#mound.pellets.object,
       this.#horizon.object,

@@ -10,6 +10,7 @@ import type { ColonyLabor } from '@domain/labor/ColonyLabor';
 import type { Command } from '@domain/sim/Command';
 import type { SaveGame } from '@domain/sim/SaveGame';
 import type { Simulation } from '@domain/sim/Simulation';
+import { Passages } from '@domain/wilds/passages';
 import { gardenGuest } from './alarmInfo';
 import { feastInfo } from './feastInfo';
 import type { PlayerAnswers } from './playerInfo';
@@ -44,6 +45,7 @@ import type { Query, QueryResult, QueryResults, SimulationPort } from './Simulat
 import type { SnapshotBuffer } from './SnapshotBuffer';
 import { type SquadAnswers, squadAnswers } from './squadsInfo';
 import { webInfo } from './webInfo';
+import { wildsInfo } from './wildsInfo';
 
 /** What the player told the ants, and what comes of it. */
 type Order = 'Directives' | 'Marks' | 'Squads' | 'Trails' | 'Player' | 'Smells';
@@ -225,15 +227,15 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
       case 'Weather':
       case 'Feast':
       case 'Web':
+      case 'Wilds':
       case 'Moisture':
         return this.#outdoorInfo(query.type);
-      case 'Absence':
-        return sim.lastAbsence;
       case 'Stamps':
         return sim.progress ? this.#stamps.info(sim.progress) : null;
       case 'Observations':
       case 'Missions':
         return this.#tasks.info(query.type, sim);
+      case 'Absence':
       case 'Chronicle':
       case 'Gauges':
         return this.#journalInfo(query.type);
@@ -242,16 +244,20 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
     }
   }
 
-  #journalInfo(type: 'Chronicle' | 'Gauges'): QueryResults[typeof type] {
+  #journalInfo(type: 'Absence' | 'Chronicle' | 'Gauges'): QueryResults[typeof type] {
     const { chronicle } = this.#simulation;
+    if (type === 'Absence') return this.#simulation.lastAbsence;
     if (type === 'Chronicle') return this.#chronicle.info(chronicle);
     return this.#gauges.info(chronicle.gauges);
   }
 
-  /** The weather, the moisture it brings, the feast in the forest (M5-03b), the web (M7-06). */
-  #outdoorInfo(type: 'Weather' | 'Feast' | 'Web' | 'Moisture'): QueryResults[typeof type] {
+  /** The weather, the moisture it brings, the feast in the forest (M5-03b), the web, the areas (M7). */
+  #outdoorInfo(
+    type: 'Weather' | 'Feast' | 'Web' | 'Wilds' | 'Moisture',
+  ): QueryResults[typeof type] {
     if (type === 'Feast') return feastInfo(this.#simulation);
     if (type === 'Web') return webInfo(this.#simulation);
+    if (type === 'Wilds') return wildsInfo(this.#simulation);
     return type === 'Weather' ? this.#weatherInfo() : this.#moisture.info();
   }
 
@@ -286,6 +292,7 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
       rainSealed: sim.temporary?.seal.rainSealed ?? false,
       workers: colony.population.countBy('worker'),
       season: sim.season?.seasonAt(sim.clock.worldMs) ?? null,
+      passages: new Passages(sim.wilds, sim.trails),
     };
     return this.#upgrades?.info(colony, facts, sim.missions?.points ?? 0) ?? null;
   }

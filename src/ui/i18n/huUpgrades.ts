@@ -1,4 +1,5 @@
 import { HU_ANT_UPGRADES } from './huAntUpgrades';
+import { HU_WILD_UPGRADES } from './huWilds';
 
 /**
  * The colony's upgrades (M2-08, ADR-0049; the tree M5-04, ADR-0094): what each one is, what
@@ -26,6 +27,7 @@ export const HU_UPGRADES = {
     aphids: 'Levéltetvek',
     nest: 'Fészek',
     surface: 'Felszín és harc',
+    forest: 'Erdőrészek',
     body: 'Testi adottságok',
     team: 'Csapatmunka',
     gatherers: 'Gyűjtögetők',
@@ -59,6 +61,7 @@ export const HU_UPGRADES = {
     rainSealed: 'egyszer zárd le a bejáratot eső elől',
     workers: '{count} dolgozó (még {missing})',
     season: 'csak {season} építhető',
+    passage: 'a felderítők találják meg az átjáróját, és vezessen oda feromonút',
     points: 'még {missing} fejlesztési pont',
     rare: 'még {missing} mg {material} a kincskamrába',
   },
@@ -285,6 +288,7 @@ export const HU_UPGRADES = {
       source:
         'Chapuisat, M., Oppliger, A., Magliano, P. és Christe, P. (2007): Wood ants use resin to protect themselves against pathogens. Proceedings of the Royal Society B 274: 2013–2017.',
     },
+    ...HU_WILD_UPGRADES,
     ...HU_ANT_UPGRADES,
   },
 } as const;

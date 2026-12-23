@@ -1,4 +1,5 @@
 import { ANT_UPGRADES } from './antUpgrades';
+import { WILD_PASSAGES } from './wildPassages';
 
 /**
  * The colony's upgrades (M2-08, ADR-0049; the tree M5-04, ADR-0094): each one a real behaviour
@@ -457,7 +458,8 @@ export const UPGRADE_BALANCE = {
        */
       killGain: [0.2, 0.4],
     },
-    // The ants' own (M5-04b, ADR-0128).
+    // The special areas (M7-07, ADR-0131), then the ants' own (M5-04b, ADR-0128).
+    ...WILD_PASSAGES,
     ...ANT_UPGRADES,
   },
 } as const;

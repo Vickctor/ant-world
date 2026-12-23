@@ -1,3 +1,5 @@
+import { WILD_PLACES } from './wildPlaces';
+
 /**
  * The forest's areas (M7-04, ADR-0122): patches of ferns, moss and flowers a metre or so across,
  * the same in every game.
@@ -17,4 +19,5 @@ export const FOREST_AREA_MAP = {
     flowery: { ferns: 0.15, moss: 0.5, mushrooms: 0.5, flowerClumps: 4 },
   },
   pace: { plain: 1, ferny: 0.75, mossy: 0.88, flowery: 1 },
+  paced: WILD_PLACES,
 } as const;

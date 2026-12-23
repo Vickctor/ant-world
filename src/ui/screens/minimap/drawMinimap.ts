@@ -12,6 +12,7 @@ const LOOK = {
   insect: '#d9482b',
   post: '#f2e04a',
   camera: '#fffaf0',
+  passage: '#8fd08a',
   squads: ['#3f8cf2', '#d957d9', '#fa8c1f'],
 } as const;
 const LEVEL_COLOURS = [LOOK.unseen, LOOK.past, LOOK.now] as const;
@@ -42,6 +43,7 @@ export function drawMinimap(
   dots(ctx, vm.ants, u, v, 0.8, LOOK.ant);
   dots(ctx, vm.insects, u, v, 1.6, LOOK.insect);
   if (vm.spider) dot(ctx, u(vm.spider.x), v(vm.spider.z), 3, LOOK.insect);
+  for (const { x, z } of vm.passages) ring(ctx, u(x), v(z), 2.5, LOOK.passage);
   if (vm.web) cross(ctx, u(vm.web.x), v(vm.web.z), 3, LOOK.insect);
   for (const post of vm.posts) square(ctx, u(post.x), v(post.z), 4, LOOK.post);
   for (const squad of vm.squads) {

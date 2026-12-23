@@ -104,6 +104,7 @@ export interface ColonyLaborInput {
 /** The colony at work, and the graphs it walks on. */
 export interface ColonyWork {
   readonly labor: ColonyLabor;
+  readonly planner: DemandPlanner;
   readonly live: AgentLabor;
   readonly paths: Pathfinder;
   readonly surface: SurfaceNav;
@@ -175,8 +176,7 @@ export function createColonyLabor(input: ColonyLaborInput): ColonyWork {
   live.writeSnapshot(0, 0, colony.corpses);
   const walking = walkingSystems(input, live, directives, world, { planner, ops });
   return {
-    labor,
-    live,
+    ...{ labor, planner, live },
     ...{ paths: world.paths, surface: world.surface, far: places.far, walk: walking.walk },
     activities: new LaborActivities(labor, live, food, input.nest, input.zones, world.far?.region),
     plants: world.plants,

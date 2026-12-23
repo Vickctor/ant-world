@@ -59,6 +59,7 @@ import type { ThingCardProps } from './screens/ThingCard';
 import { TopBar } from './screens/topbar/TopBar';
 import { UpgradesPage, type UpgradesPageProps } from './screens/upgrades/UpgradesPage';
 import type { WebSectionProps } from './screens/WebSection';
+import type { WildsProps } from './screens/WildsSection';
 import './styles/fonts';
 import './styles/tokens.css';
 import './styles/paper.css';
@@ -143,6 +144,8 @@ export interface AppProps {
     readonly feast?: FeastSectionProps['feast'];
     /** The web spider's (M7-06). */
     readonly web?: WebSectionProps['web'];
+    /** The forest's special areas (M7-07). */
+    readonly wilds?: WildsProps['wilds'];
     /** The decision notes (M2-06b), among the news under the colony's card. */
     readonly notes?: ViewModelSource<DecisionNoteViewModel>;
     readonly onChooseNote?: (option: NoteOption) => void;
@@ -258,6 +261,7 @@ function Pages({ app, ui }: { app: AppProps; ui: AppUi }) {
           dig={directives?.dig}
           directives={directives?.panel}
           upgrades={upgrades}
+          wilds={journal?.wilds}
           onClose={close}
         />
       )}

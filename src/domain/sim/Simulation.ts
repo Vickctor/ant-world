@@ -20,6 +20,7 @@ import type { SeasonClock } from '../time/SeasonClock';
 import type { TimeView } from '../time/TimeController';
 import type { Trails } from '../trail/Trails';
 import type { WebWatch } from '../web/WebWatch';
+import type { Wilds } from '../wilds/Wilds';
 import type { AphidColonies } from '../world/AphidColony';
 import type { GardenSight } from '../world/GardenSight';
 import type { MarkRegistry } from '../world/MarkRegistry';
@@ -152,6 +153,11 @@ export class Simulation {
   /** The web spider, for queries (M7-06). */
   get webs(): WebWatch | null {
     return this.#state.webs;
+  }
+
+  /** The forest's special areas, for queries (M7-07). */
+  get wilds(): Wilds | null {
+    return this.#state.wilds;
   }
 
   /** The garden's weather, for queries (M1-09). */
@@ -342,11 +348,12 @@ export class Simulation {
   }
 }
 
-/** The weather; the storyteller and the web spider once their first turn is planned (M5-03a, M7-06). */
-function hashSky(hasher: StateHasher, { weather, story, webs }: SimState): void {
+/** The weather; the storyteller, the web spider and the special areas once there is something. */
+function hashSky(hasher: StateHasher, { weather, story, webs, wilds }: SimState): void {
   if (weather) hasher.add(weather);
   if (story && story.nextDay !== null) hasher.add(story);
   if (webs && (webs.nextDay !== null || webs.web)) hasher.add(webs);
+  if (wilds?.known) hasher.add(wilds);
 }
 
 /** The debug panel's date shift (M4-01), only where there is one: a game without hashes as before. */

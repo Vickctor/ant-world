@@ -243,6 +243,7 @@ export const HU_NATURE = {
       preyElater: 'Elejtett pattanóbogár',
       chitin: 'Csillogó kitin',
       bigCaterpillar: 'Hatalmas hernyó',
+      woodGrubs: 'Szúlárvák',
     },
     about: {
       honeydew: 'A levéltetvek édes ürüléke. A hangyák a begyükbe isszák, és otthon szétosztják.',
@@ -291,6 +292,8 @@ export const HU_NATURE = {
       preyElater: 'Ritka zsákmány. Kemény páncélját a hangyák az ízületeknél bontják meg.',
       chitin:
         'Egy ritka rovar kemény, fénylő páncéldarabja. A rovarok páncélját kitin és fehérjék építik fel. Csak osztag hozza el. Nem élelem: a kincskamrába kerül, és a legerősebb fejlesztésekhez kell.',
+      woodGrubs:
+        'Kis bogárlárvák a korhadó rönkből. A fát rágják, puha testük csupa fehérje és zsír. A hangyák darabonként viszik haza a fiókáknak.',
       bigCaterpillar:
         'Egy lepke nagyra nőtt hernyója, ami a fáról pottyant le. Puha teste csupa fehérje: a hangyák napokig etethetik belőle a fiókákat, ha hazahordják.',
     },
@@ -324,6 +327,7 @@ export const HU_NATURE = {
       preyGrub: 'Ritka, kövér zsákmány! Sokáig tart, mire mind hazaviszik.',
       preyElater: 'Ritka zsákmány! Darabonként hazaviszik.',
       chitin: 'Csillogó páncéldarab. Küldj érte osztagot, és a kincskamrába viszik!',
+      woodGrubs: 'Kövér kis lárvák a rönkből. A kicsik nagyon szeretik!',
       bigCaterpillar: 'Egy óriási hernyó! A hangyák darabonként hazaviszik a kicsiknek.',
     },
     protein: 'Fehérje',

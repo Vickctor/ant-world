@@ -80,6 +80,8 @@ function gateText(item: UpgradeInfo, model: UpgradesViewModel): string {
         count: formatInteger(gate.count),
         missing: formatInteger(Math.max(0, gate.count - model.workers)),
       });
+    case 'passage':
+      return t('upgrades.missing.passage');
     case 'season':
       return t('upgrades.missing.season', { season: t(`upgrades.season.${gate.season}`) });
   }

@@ -17,6 +17,7 @@ import { StampNoticeCard } from './screens/StampNoticeCard';
 import { StormSection } from './screens/StormSection';
 import { SaveFallbackNotice } from './screens/saves/SaveFallbackNotice';
 import { WebSection } from './screens/WebSection';
+import { WildsNews } from './screens/WildsSection';
 
 /**
  * The top right corner (ADR-0105): the cloudburst, the feast, the web, the decision note, a meter's
@@ -35,6 +36,7 @@ export function AppNews(props: {
       {journal?.storm && <StormSection storm={journal.storm} />}
       {journal?.feast && <FeastSection feast={journal.feast} />}
       {journal?.web && <WebSection web={journal.web} />}
+      {journal?.wilds && <WildsNews wilds={journal.wilds} />}
       {journal?.notes && (
         <DecisionNoteCard
           notes={journal.notes}

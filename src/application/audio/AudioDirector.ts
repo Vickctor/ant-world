@@ -18,6 +18,8 @@ export const CUE_OF: Partial<Record<DomainEventType, AudioCue>> = {
   CloudburstComing: 'danger',
   WebSpun: 'danger',
   SpiderStruck: 'danger',
+  WildOpened: 'success',
+  WildStruck: 'danger',
   GuardsFought: 'danger',
   HuntBegan: 'danger',
   BroodDrowned: 'danger',

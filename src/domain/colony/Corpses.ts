@@ -2,7 +2,15 @@ import type { Hashable, StateHasher } from '../core/StateHasher';
 import { REGION_NEST } from '../world/Region';
 import { CASTES, type Caste } from './Ant';
 
-export const DEATH_CAUSES = ['age', 'hunger', 'thirst', 'fight', 'spider', 'flood'] as const;
+export const DEATH_CAUSES = [
+  'age',
+  'hunger',
+  'thirst',
+  'fight',
+  'spider',
+  'flood',
+  'wild',
+] as const;
 /**
  * What an ant died of (M2-03, ADR-0035); in a fight with an insect since MS-09, caught by a
  * spider since MS-11, drowned in a cloudburst since M5-03a.

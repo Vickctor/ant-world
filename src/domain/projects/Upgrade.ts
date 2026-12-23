@@ -3,11 +3,12 @@ import type { Resource } from '../colony/Stores';
 import type { RarePrice } from '../colony/Treasury';
 import type { StampId } from '../progress/Stamp';
 import type { Season } from '../time/Season';
+import type { WildId } from '../wilds/Wilds';
 
 /**
  * The colony's upgrades (M2-08, ADR-0049; the aphid colony M2-08b, ADR-0051; the two built of
  * soil M3-02b, ADR-0057; the self-closing entrance MS-07b, ADR-0075; the tree M5-04, ADR-0094;
- * the ants' own M5-04b, ADR-0128). New ones go last.
+ * the ants' own M5-04b, ADR-0128; the special areas M7-07, ADR-0131). New ones go last.
  */
 export const UPGRADE_IDS = [
   'larvaFeast',
@@ -74,6 +75,7 @@ export const UPGRADE_IDS = [
   'spiderSense',
   'carryWounded',
   'soldierMight',
+  'logPassage',
 ] as const;
 export type UpgradeId = (typeof UPGRADE_IDS)[number];
 
@@ -82,7 +84,7 @@ export type UpgradeId = (typeof UPGRADE_IDS)[number];
  * and the ants' own, their body, their teamwork and their roles (M5-04b, ADR-0128).
  */
 export const UPGRADE_TREES = {
-  colony: ['workers', 'brood', 'aphids', 'nest', 'surface'],
+  colony: ['workers', 'brood', 'aphids', 'nest', 'surface', 'forest'],
   ants: ['body', 'team', 'gatherers', 'nurses', 'builders', 'fighters'],
 } as const;
 export type UpgradeTree = keyof typeof UPGRADE_TREES;
@@ -97,13 +99,15 @@ export type UpgradeMaking = 'surplus' | 'carrying' | 'digging';
 
 /**
  * What opens an upgrade besides its parent's first level (M5-04): a stamp, the entrance once
- * sealed against rain (MS-07b), so many workers, or a season.
+ * sealed against rain (MS-07b), so many workers, a season, or a special area's passage found with
+ * a trail leading to it (M7-07).
  */
 export type UpgradeGate =
   | { readonly kind: 'stamp'; readonly stamp: StampId }
   | { readonly kind: 'rainSealed' }
   | { readonly kind: 'workers'; readonly count: number }
-  | { readonly kind: 'season'; readonly season: Season };
+  | { readonly kind: 'season'; readonly season: Season }
+  | { readonly kind: 'passage'; readonly place: WildId };
 
 type Material = Readonly<Record<Extract<Resource, 'sugar' | 'protein'>, number>>;
 

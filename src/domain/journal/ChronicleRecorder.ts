@@ -94,10 +94,7 @@ export class ChronicleRecorder implements EventTap, EventSink {
         this.#eaten(state, event);
         return;
       case 'FeastOver':
-        this.#scribe.write(state, 'bounty', {
-          param: event.kind,
-          count: Math.round(event.takenMg),
-        });
+        this.#bounty(state, event);
         return;
       case 'HuntEnded':
         this.#hunt(state, event);
@@ -107,10 +104,13 @@ export class ChronicleRecorder implements EventTap, EventSink {
         this.#aphidsLost(state, event);
         return;
       case 'SpiderLeft':
-        this.#scribe.write(state, 'spider', spiderStory(event));
-        return;
       case 'WebGone':
-        this.#scribe.write(state, 'web', webStory(event));
+        this.#spider(state, event);
+        return;
+      case 'WildFound':
+      case 'WildOpened':
+      case 'WildStruck':
+        this.#wild(state, event);
         return;
       case 'AphidsFound':
         this.#scribe.writeOnce(state, 'aphids');
@@ -122,6 +122,23 @@ export class ChronicleRecorder implements EventTap, EventSink {
       default:
         return;
     }
+  }
+
+  #bounty(state: SimState, { kind, takenMg }: DomainEventOf<'FeastOver'>): void {
+    this.#scribe.write(state, 'bounty', { param: kind, count: Math.round(takenMg) });
+  }
+
+  #spider(state: SimState, event: DomainEventOf<'SpiderLeft' | 'WebGone'>): void {
+    if (event.type === 'WebGone') this.#scribe.write(state, 'web', webStory(event));
+    else this.#scribe.write(state, 'spider', spiderStory(event));
+  }
+
+  /** A special area found or opened, or the first ant of the day lost in one (M7-07). */
+  #wild(state: SimState, event: DomainEventOf<'WildFound' | 'WildOpened' | 'WildStruck'>): void {
+    const param = event.place;
+    if (event.type === 'WildFound') this.#scribe.write(state, 'wildFound', { param });
+    else if (event.type === 'WildOpened') this.#scribe.write(state, 'wildOpened', { param });
+    else if (event.killed) this.#scribe.writeOnce(state, 'wildLoss', { param });
   }
 
   /** A big piece carried home whole; the great feast has a line of its own (M5-03b). */

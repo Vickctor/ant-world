@@ -11,6 +11,7 @@ import { UpgradeDetails } from '../upgrades/UpgradeDetails';
 import { Levels, type UpgradesPageProps } from '../upgrades/UpgradesPage';
 import upgradeStyles from '../upgrades/UpgradesPage.module.css';
 import { stateText } from '../upgrades/upgradeTexts';
+import { type WildsProps, WildsSection } from '../WildsSection';
 import styles from './BuildingsSheet.module.css';
 
 /** The tree's upgrades that are something built (ADR-0102): the same upgrade as in the tree. */
@@ -22,6 +23,7 @@ const STRUCTURES: readonly UpgradeId[] = [
   'humidChamber',
   'roomierChambers',
   'treasury',
+  'logPassage',
 ];
 
 /** What the colony builds in later steps (M8), shown locked till then. */
@@ -34,6 +36,8 @@ export interface BuildingsSheetProps {
   readonly directives?: ViewModelSource<DirectivesViewModel>;
   /** The upgrades the built things are (M5-04). */
   readonly upgrades?: UpgradesPageProps['upgrades'];
+  /** The forest's special areas (M7-07). */
+  readonly wilds?: WildsProps['wilds'];
 }
 
 /**
@@ -46,6 +50,7 @@ export function BuildingsSheet({
   dig,
   directives,
   upgrades,
+  wilds,
   onClose,
 }: BuildingsSheetProps & { readonly onClose: () => void }) {
   useEscape(onClose);
@@ -66,6 +71,7 @@ export function BuildingsSheet({
         <p className={styles.hint}>{t('buildings.intro')}</p>
         {dig && <Chambers dig={dig} directives={directives} />}
         {upgrades && <Structures upgrades={upgrades} />}
+        {wilds && <WildsSection wilds={wilds} />}
         <Coming />
       </div>
     </section>

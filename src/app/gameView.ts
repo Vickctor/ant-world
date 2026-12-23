@@ -22,6 +22,7 @@ const WEATHER_QUERY = { type: 'Weather' } as const;
 const MOISTURE_QUERY = { type: 'Moisture' } as const;
 const SEASON_QUERY = { type: 'Season' } as const;
 const WEB_QUERY = { type: 'Web' } as const;
+const WILDS_QUERY = { type: 'Wilds' } as const;
 const WASTE_QUERY = { type: 'Waste' } as const;
 const BROOD_QUERY = { type: 'Brood' } as const;
 const CHAMBERS_QUERY = { type: 'Chambers' } as const;
@@ -54,7 +55,7 @@ export function gameView(
     weather: () => game.port.query(WEATHER_QUERY),
     moisture: () => game.port.query(MOISTURE_QUERY),
     season: () => game.port.query(SEASON_QUERY),
-    web: () => game.port.query(WEB_QUERY),
+    ...{ web: () => game.port.query(WEB_QUERY), wilds: () => game.port.query(WILDS_QUERY) },
     waste: () => game.port.query(WASTE_QUERY),
     brood: () => game.port.query(BROOD_QUERY),
     stores: () => game.port.query(CHAMBERS_QUERY),

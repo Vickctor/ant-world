@@ -1,4 +1,3 @@
-import { SOLDIER_BALANCE } from '@content/balance/soldiers';
 import type { Ant } from '../colony/Ant';
 import type { EventSink } from '../core/DomainEvent';
 import { hashString } from '../core/hash';
@@ -9,10 +8,9 @@ import type { SimSystem, SystemContext } from '../sim/SimSystem';
 import { NPC_PERIOD_MS } from '../sim/timing';
 import type { SpiderBite } from '../spider/SpiderBite';
 import type { GardenDays } from '../spider/SpiderSystem';
-import type { Squad } from '../squad/Squad';
+import { AntsAt } from '../squad/AntsAt';
 import { isWeak, storyRng } from '../story/storyDraws';
 import type { SeasonOf } from '../time/Season';
-import { REGION_SURFACE } from '../world/Region';
 import type { WebBalance } from './WebBalance';
 import { alongWay, type WebRoutes } from './WebRoutes';
 import type { SavedWeb, WebWatch } from './WebWatch';
@@ -47,7 +45,7 @@ export class WebSystem implements SimSystem {
   readonly id = 'web';
   readonly periodMs = NPC_PERIOD_MS;
   readonly #parts: WebParts;
-  readonly #at = new Float32Array(3);
+  readonly #ants = new AntsAt();
 
   constructor(parts: WebParts) {
     this.#parts = parts;
@@ -63,7 +61,7 @@ export class WebSystem implements SimSystem {
     }
     const away = dtSim > this.#parts.awayStepMs;
     const { balance, seasons } = this.#parts;
-    const strength = this.#strength(state, webs.web, away);
+    const strength = this.#ants.strength(state, webs.web, balance.tear.nearMm, away);
     if (strength >= balance.tear.strength) {
       const pace = Math.min(2, strength / balance.tear.strength);
       const torn = Math.min(1, webs.web.torn + (dtSim * pace) / balance.tear.ms);
@@ -77,7 +75,8 @@ export class WebSystem implements SimSystem {
       return;
     }
     if (strength > 0 || !this.#hungry(state, webs.web, away)) return;
-    const ant = away ? this.#unseen(state, webs.web) : this.#stuck(state, webs.web);
+    const reach = webs.web.radiusMm * balance.stickShare;
+    const ant = away ? this.#unseen(state, webs.web) : this.#ants.gatherer(state, webs.web, reach);
     if (!ant) return;
     const rest = away ? balance.awayMealMs : balance.mealMs;
     webs.web = { ...webs.web, caught: webs.web.caught + 1, hungryAt: clock.worldMs + rest };
@@ -146,55 +145,11 @@ export class WebSystem implements SimSystem {
     events.emit({ type: 'WebGone', torn, caught: web.caught, killed: difficulty.huntKills });
   }
 
-  /** How strong the squads and guards sent to the web are there; away, all of those sent. */
-  #strength(state: SimState, web: SavedWeb, away: boolean): number {
-    const { squads } = state;
-    let strength = 0;
-    for (const squad of squads?.list ?? []) strength += this.#sent(state, squad, web, away);
-    for (const { watch } of squads?.guards?.posts ?? []) {
-      strength += this.#sent(state, watch, web, away);
-    }
-    return strength;
-  }
-
-  #sent({ labor, colony }: SimState, squad: Squad, web: SavedWeb, away: boolean): number {
-    const { nearMm } = this.#parts.balance.tear;
-    const { order } = squad;
-    if (order.prey !== null || Math.hypot(order.x - web.x, order.z - web.z) > nearMm) return 0;
-    if (away) return squad.size;
-    let strength = 0;
-    for (const id of squad.ants) {
-      const i = labor?.agents.indexOf(id) ?? -1;
-      if (!labor || i < 0 || labor.moves.region[i] !== REGION_SURFACE) continue;
-      labor.moves.position(i, this.#at, 0);
-      if (this.#gap(web) > nearMm) continue;
-      const might = SOLDIER_BALANCE.fight * (colony?.projects.skills.might ?? 1);
-      strength += labor.agents.ants[i]?.soldier ? might : 1;
-    }
-    return strength;
-  }
-
   #hungry({ clock, colony }: SimState, web: SavedWeb, away: boolean): boolean {
     const { balance, difficulty } = this.#parts;
     const share = Math.floor((colony?.workers ?? 0) * balance.atMostShare * difficulty.huntToll);
     const most = Math.min(away ? balance.awayMost : balance.atMost, share);
     return web.caught < most && clock.worldMs >= web.hungryAt;
-  }
-
-  /** A gatherer in the threads now, or null; the squads and the guards mind them. */
-  #stuck({ labor, squads }: SimState, web: SavedWeb): Ant | null {
-    if (!labor) return null;
-    const { agents, moves } = labor;
-    const reach = web.radiusMm * this.#parts.balance.stickShare;
-    for (let i = 0; i < agents.count; i++) {
-      if (moves.region[i] !== REGION_SURFACE || agents.ants[i]?.caste !== 'worker') continue;
-      moves.position(i, this.#at, 0);
-      if (this.#gap(web) > reach) continue;
-      const id = agents.ids[i] ?? 0;
-      if (squads?.has(id) || squads?.guards?.has(id) || squads?.isHurt(id)) continue;
-      return agents.ants[i] ?? null;
-    }
-    return null;
   }
 
   /** In time nobody watched: one of the workers, if they were out and nothing leads them round. */
@@ -205,11 +160,6 @@ export class WebSystem implements SimSystem {
     const workers = state.colony?.population.agents.filter(({ caste }) => caste === 'worker') ?? [];
     const roll = storyRng(PREY_SALT, seed, web.id * 16 + web.caught).float();
     return workers[Math.floor(roll * workers.length)] ?? null;
-  }
-
-  /** How far the position just read is from the web's middle (mm). */
-  #gap({ x, z }: SavedWeb): number {
-    return Math.hypot((this.#at[0] ?? 0) - x, (this.#at[2] ?? 0) - z);
   }
 }
 

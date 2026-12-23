@@ -7,7 +7,7 @@ import type { Job, JobBoard } from '../JobBoard';
 /** The colony learns of `item`, unless it knows already: a place at it for every hauler. */
 export function foodNews(
   jobs: JobBoard,
-  planner: DemandPlanner,
+  planner: Pick<DemandPlanner, 'slotsFor'>,
   item: FoodItem,
   events: EventSink,
 ): Job {

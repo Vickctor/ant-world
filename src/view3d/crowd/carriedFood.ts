@@ -44,6 +44,7 @@ export const CARRIED_BITE = {
     preyElater: '#6b4a35',
     chitin: '#6f9a2e',
     bigCaterpillar: '#a9bf6a',
+    woodGrubs: '#ecdcb6',
     // The nest's waste (M1-10): a dark crumbly clump, like the midden's.
     waste: '#4a3b2c',
     // A dead nestmate on its way to the midden (M2-03): dark as a worker.

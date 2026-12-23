@@ -2,17 +2,19 @@ import type { NoteQuiet } from '@application/presenters/DecisionNotePresenter';
 import { FeastPresenter } from '@application/presenters/FeastPresenter';
 import { StormPresenter } from '@application/presenters/StormPresenter';
 import { WebPresenter } from '@application/presenters/WebPresenter';
+import { WildsPresenter } from '@application/presenters/WildsPresenter';
 import type { SimulationPort } from '@application/SimulationPort';
 import { DIRECTIVES_BALANCE } from '@content/balance/directives';
 import { HUD_BALANCE } from '@content/balance/hud';
 import { STORY_BALANCE } from '@content/balance/story';
 import { WEB_BALANCE } from '@content/balance/web';
 
-/** The great events' cards and news (M5-03), and the web spider's (M7-06). */
+/** The great events' cards and news (M5-03), the web spider's (M7-06), the areas' (M7-07). */
 export interface StoryPresenters {
   readonly storm: StormPresenter;
   readonly feast: FeastPresenter;
   readonly web: WebPresenter;
+  readonly wilds: WildsPresenter;
 }
 
 export function storyPresenters(port: SimulationPort, quiet: NoteQuiet): StoryPresenters {
@@ -35,5 +37,6 @@ export function storyPresenters(port: SimulationPort, quiet: NoteQuiet): StoryPr
     storm: new StormPresenter(port, toldMs, quiet),
     feast: new FeastPresenter(port, rules, quiet),
     web: new WebPresenter(port, web, quiet),
+    wilds: new WildsPresenter(port, toldMs),
   };
 }

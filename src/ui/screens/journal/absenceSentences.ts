@@ -7,7 +7,15 @@ import { formatInteger, formatRoughDuration, formatShare } from '../../i18n/form
 import { t } from '../../i18n/t';
 
 const MS_PER_MINUTE = 60_000;
-const DEATH_CAUSES: readonly DeathCause[] = ['age', 'hunger', 'thirst', 'fight', 'spider', 'flood'];
+const DEATH_CAUSES: readonly DeathCause[] = [
+  'age',
+  'hunger',
+  'thirst',
+  'fight',
+  'spider',
+  'flood',
+  'wild',
+];
 
 /**
  * The few sentences of an absence's summary (M2-06): how long it was, the weather, the food,
