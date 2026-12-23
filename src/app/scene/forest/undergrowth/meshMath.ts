@@ -55,6 +55,35 @@ export function lathe(profile: readonly (readonly [number, number])[], sides: nu
   return { points, triangles };
 }
 
+/**
+ * A round rod along `path`, its ring at every point `radii` wide and square to the way on. The
+ * way is taken as roughly level, as a root's or a twig's on the ground is.
+ */
+export function rod(path: readonly Vec3[], radii: readonly number[], sides: number): Shape {
+  const points: number[] = [];
+  const triangles: number[] = [];
+  path.forEach(([x, y, z], i) => {
+    const before = path[Math.max(0, i - 1)] ?? path[i];
+    const after = path[Math.min(path.length - 1, i + 1)] ?? path[i];
+    const [dx, dz] = [
+      (after?.[0] ?? 0) - (before?.[0] ?? 0),
+      (after?.[2] ?? 0) - (before?.[2] ?? 0),
+    ];
+    const size = Math.hypot(dx, dz) || 1;
+    const radius = radii[i] ?? 0;
+    for (let k = 0; k < sides; k++) {
+      const angle = (k / sides) * Math.PI * 2;
+      const across = Math.cos(angle) * radius;
+      points.push(x - (dz / size) * across, y + Math.sin(angle) * radius, z + (dx / size) * across);
+      if (i === 0) continue;
+      const next = (k + 1) % sides;
+      const [a, b] = [(i - 1) * sides + k, (i - 1) * sides + next];
+      triangles.push(a, a + sides, b, b, a + sides, b + sides);
+    }
+  });
+  return { points, triangles };
+}
+
 const spheres = new Map<number, Shape>();
 
 /** The unit sphere of an icosahedron divided `level` times; shared, do not change it. */

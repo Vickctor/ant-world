@@ -4,6 +4,7 @@ import type { GardenGround } from '@domain/world/GardenGround';
 import type { BufferGeometry } from '@view3d/gfx/three';
 import type { PropGround } from './groundProps';
 import type { Homes } from './life/homes';
+import { addClearingThings } from './undergrowth/clearingThings';
 import { addFlowerClump, addStrawberryPatch } from './undergrowth/flowers';
 import { PlantMesh } from './undergrowth/PlantMesh';
 import { addFern, addMoss, addMushroom, addStone, type Planted } from './undergrowth/shapes';
@@ -62,5 +63,6 @@ export function buildForestMesh(
   };
   const mesh = new PlantMesh();
   drawForest(mesh, propGround, layout, homes);
+  addClearingThings(mesh, propGround, ground);
   return mesh.build();
 }
