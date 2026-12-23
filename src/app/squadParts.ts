@@ -1,4 +1,5 @@
 import { DIRECTIVES_BALANCE } from '@content/balance/directives';
+import { FOOD_BALANCE } from '@content/balance/food';
 import { PREY_BALANCE } from '@content/balance/prey';
 import { WEATHER_BALANCE } from '@content/balance/weather';
 import { FOREST } from '@content/blueprints/forest';
@@ -12,14 +13,20 @@ import { SquadSystem } from '@domain/squad/SquadSystem';
 import { squadCommandHandlers } from '@domain/squad/squadCommandHandlers';
 import { TrailSystem } from '@domain/trail/TrailSystem';
 import { trailCommandHandlers } from '@domain/trail/trailCommandHandlers';
+import type { GardenGround } from '@domain/world/GardenGround';
+import { ashore } from '@domain/world/Pools';
 
 /**
  * The commands of what ants are sent to do by name: the player's squads (MS-05b), the
  * pheromone trails (MS-06) and the guard posts (MS-10).
  */
-export function freeAntCommands(species: SpeciesProfile) {
+export function freeAntCommands(species: SpeciesProfile, ground: GardenGround) {
   const { entrance, sizeMm } = FOREST;
-  const garden = { halfMm: sizeMm / 2, entrance };
+  const { clearanceMm } = FOOD_BALANCE.placement;
+  const garden = {
+    ...{ halfMm: sizeMm / 2, entrance },
+    dry: (x: number, z: number) => ashore(ground.water, x, z, clearanceMm),
+  };
   const recruits = new SquadRecruits(species);
   return {
     ...squadCommandHandlers(DIRECTIVES_BALANCE.squads, garden, recruits),

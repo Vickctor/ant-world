@@ -21,6 +21,8 @@ export interface GroundShape {
   hole(x: number, z: number): number;
   /** How deep in a rain-washed gully (M9-01c), 0 … 1. None: nowhere. */
   gully?(x: number, z: number): number;
+  /** The pool's muddy bank and bed (M9-01e), 0 … 1. None: nowhere. */
+  bank?(x: number, z: number): number;
   /** Under the trees round the clearing: the floor is litter, no lawn (MR-05). None: nowhere. */
   inForest?(x: number, z: number): boolean;
   /** The forest's ferny, mossy and flowery parts (M7-04); none: plain litter all over. */
@@ -55,6 +57,9 @@ const LITTER_EDGE_MM = 22;
 /** A gully's broken walls and its washed floor (M9-01c). */
 const GULLY_WALL: Rgb = [0.27, 0.155, 0.08];
 const GULLY_FLOOR: Rgb = [0.46, 0.33, 0.2];
+/** The mud at the pool, and the green that grows on its upper edge (M9-01e). */
+const MUD: Rgb = [0.135, 0.095, 0.058];
+const BANK_GREEN: Rgb = [0.17, 0.19, 0.075];
 const MOUND: Rgb = [0.54, 0.42, 0.27];
 const HOLE: Rgb = [0.17, 0.12, 0.08];
 /** The mound's colour shows this strongly where it covers the ground. */
@@ -198,6 +203,7 @@ function groundColor(ground: GroundShape, x: number, z: number, out: Float32Arra
   const mound = ground.mound(x, z) * MOUND_TINT;
   const hole = ground.hole(x, z);
   const gully = ground.gully?.(x, z) ?? 0;
+  const bank = ground.bank?.(x, z) ?? 0;
   const wall = Math.min(1, 4 * gully * (1 - gully));
   const litter = litterShare(ground, x, z);
   const clump = lawn > 0 ? clumpCover(x, z) : 0;
@@ -207,6 +213,11 @@ function groundColor(ground: GroundShape, x: number, z: number, out: Float32Arra
     const green = mix(meadow, litterAt(x, z, k, ground.areas), litter);
     let value = mix(soil, green, lawn);
     value = mix(value, mix(GULLY_FLOOR[k] ?? 0, GULLY_WALL[k] ?? 0, wall), Math.min(1, gully * 2));
+    value = mix(
+      value,
+      mix(BANK_GREEN[k] ?? 0, MUD[k] ?? 0, smoothstep(0.35, 0.7, bank)),
+      smoothstep(0.08, 0.5, bank),
+    );
     value = mix(value, MOUND[k] ?? 0, mound);
     value = mix(value, HOLE[k] ?? 0, hole);
     out[k] = value;

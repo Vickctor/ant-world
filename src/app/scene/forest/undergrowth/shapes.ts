@@ -173,10 +173,10 @@ export function addFern({ mesh, ground, x, z, seed, rng }: Planted): void {
   }
 }
 
-/** A low cushion of moss, bristling with shoots. */
-export function addMoss({ mesh, ground, x, z, seed, rng }: Planted): void {
+/** A low cushion of moss, bristling with shoots; `share`: how big against the forest's own. */
+export function addMoss({ mesh, ground, x, z, seed, rng }: Planted, share = 1): void {
   mesh.plant('always', seed, 0, 0);
-  const size = 14 + rng.float() * 18;
+  const size = (14 + rng.float() * 18) * share;
   const base = ground.heightAt(x, z);
   const high = size * 0.28;
   lump(mesh, [x, base, z], [size, high, size * 0.85], 'moss', 2, {
@@ -195,8 +195,8 @@ export function addMoss({ mesh, ground, x, z, seed, rng }: Planted): void {
       ],
       yaw: angle,
       pitch: 1.35 - far * 0.6,
-      length: 8 + rng.float() * 3,
-      width: 11,
+      length: (8 + rng.float() * 3) * Math.sqrt(share),
+      width: 11 * Math.sqrt(share),
       droop: 0.1,
       slot: k % 3 === 0 ? 'moss_light' : 'moss',
       kind: 'moss',

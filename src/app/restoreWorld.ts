@@ -64,7 +64,8 @@ import { NestZones } from '@domain/world/NestZones';
 import { SurfaceFood } from '@domain/world/SurfaceFood';
 import { SurfaceRaise } from '@domain/world/SurfaceRaise';
 import { broodZone, nestZones, type Zone } from '@domain/world/Zone';
-import type { GameOptions } from './gameOptions';
+import { ashoreSave } from './ashoreSave';
+import type { GameOptions, ResumedGame } from './gameOptions';
 import { nestWarmth } from './nestWarmth';
 import { type ChamberRooms, chamberRooms, followMoisture } from './zoneFollowers';
 
@@ -73,6 +74,8 @@ import { type ChamberRooms, chamberRooms, followMoisture } from './zoneFollowers
  * save from before a part of the world existed gets that part new, as its step decided.
  */
 export interface RestoredWorld {
+  /** The save it was restored from, with everything on dry ground (M9-01e); null: a new game. */
+  readonly resume: ResumedGame | null;
   /** The model's state but the work (`labor` is null): the work needs the rest built. */
   readonly state: SimState;
   readonly nest: VoxelGrid;
@@ -119,8 +122,13 @@ export interface WorldSetting {
   readonly nowMs?: number;
 }
 
+/** What a save has where there is water now comes ashore (M9-01e). */
+const dryGame = (resume: ResumedGame | null, shape: GardenGround): ResumedGame | null =>
+  resume && { ...resume, game: ashoreSave(resume.game, shape) };
+
 export function restoreWorld(options: GameOptions, setting: WorldSetting = {}): RestoredWorld {
-  const resume = options.resume ?? null;
+  const shape = new GardenGround(FOREST);
+  const resume = dryGame(options.resume ?? null, shape);
   const materials = new SoilMaterialTable(SOIL_MATERIALS);
   const species = new SpeciesProfile(LASIUS_NIGER);
   const loaded = resume ? hydrate(resume.game) : newGameState(options, setting.nowMs ?? 0);
@@ -140,7 +148,7 @@ export function restoreWorld(options: GameOptions, setting: WorldSetting = {}): 
   }
   const garden = restoreGarden(loaded);
   const mound = restoreMound(loaded);
-  const ground = new GardenGround(FOREST, mound);
+  const ground = new GardenGround(FOREST, mound, shape);
   const chain = new WeatherChain(loaded.config.seed, WEATHER_BALANCE, season);
   const moistureRules = gardenMoisture(ground, zones);
   followMoisture(nestZoneList, moistureRules);
@@ -150,6 +158,7 @@ export function restoreWorld(options: GameOptions, setting: WorldSetting = {}): 
     stockReserve(colony, species, STARTING_COLONY.reserveBioDays, ['water']);
   }
   return {
+    resume,
     state: {
       ...loaded,
       ...garden,

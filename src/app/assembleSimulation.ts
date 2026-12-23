@@ -154,7 +154,7 @@ export function assembleSimulation(inputs: SimulationInputs): AssembledSimulatio
   const architect = nestArchitect(world.nest, world.materials);
   const dig = { soil: soilDrop(world, work), architect };
   const observing = observationCommandHandlers(dealer, work.activities);
-  const squads = freeAntCommands(world.species);
+  const squads = freeAntCommands(world.species, world.ground);
   const own = { ...observing, ...squads, ...prey.commands, ...missions.commands };
   const commands = commandHandlers(world.materials, spawner, occasions, own, dig);
   // While catching up, the time-away labour stands in for the walking ants (M2-05).

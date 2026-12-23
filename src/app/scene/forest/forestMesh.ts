@@ -39,7 +39,7 @@ function drawForest(
   });
   each(layout.mushrooms, addMushroom);
   each(layout.ferns, addFern);
-  each(layout.moss, addMoss);
+  each(layout.moss, (planted) => addMoss(planted));
   for (const { x, z, seed } of [...layout.mushrooms, ...layout.moss]) {
     homes?.damp.push({ x, y: ground.heightAt(x, z), z, seed });
   }

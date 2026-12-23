@@ -21,6 +21,13 @@ export interface SquadRules {
   readonly radiusMm: number;
 }
 
+/** Where squads go (mm). */
+export interface SquadGarden {
+  readonly halfMm: number;
+  /** The place itself, or the nearest on the shore when it is in the water (M9-01e). */
+  dry?(x: number, z: number): { readonly x: number; readonly z: number };
+}
+
 /** The steps an ant leaves at once for a new order. */
 const ON_THE_WAY: readonly number[] = [STEP_TO_RALLY, STEP_STALK];
 
@@ -34,7 +41,7 @@ type Target = Pick<CommandOf<'SendSquad'>, 'x' | 'z' | 'foodId' | 'preyId'>;
  */
 export function squadCommandHandlers(
   rules: SquadRules,
-  garden: { readonly halfMm: number },
+  garden: SquadGarden,
   recruits: SquadRecruits,
 ): SquadCommands {
   return {
@@ -46,7 +53,7 @@ export function squadCommandHandlers(
       apply(state, command) {
         const { squads } = state;
         const slot = squads?.freeSlot(rules.most) ?? null;
-        const order = orderOf(state, command, rules.radiusMm);
+        const order = orderOf(state, command, rules.radiusMm, garden);
         const ants = order ? recruits.pickSquad(state, command.count, order.x, order.z) : [];
         if (!squads || slot === null || !order || ants.length === 0) return;
         const pursuit = { sent: ants.length, attacking: false, waitedMs: 0 };
@@ -59,7 +66,7 @@ export function squadCommandHandlers(
         (state.squads?.bySlot(command.slot) ? null : 'not-found'),
       apply(state, command) {
         const squad = state.squads?.bySlot(command.slot);
-        const order = orderOf(state, command, rules.radiusMm);
+        const order = orderOf(state, command, rules.radiusMm, garden);
         if (!squad || !order) return;
         state.squads?.send(command.slot, order);
         turnRound(state, squad);
@@ -77,7 +84,12 @@ export function squadCommandHandlers(
   };
 }
 
-function orderOf(state: SimState, target: Target, radiusMm: number): SquadOrder | null {
+function orderOf(
+  state: SimState,
+  target: Target,
+  radiusMm: number,
+  garden: SquadGarden,
+): SquadOrder | null {
   const awake = state.day?.nightRest ?? false;
   if (isHunt(target)) {
     const prey = preySpot(state, target.preyId);
@@ -85,9 +97,10 @@ function orderOf(state: SimState, target: Target, radiusMm: number): SquadOrder 
   }
   const item = target.foodId === null ? null : state.food?.byId(target.foodId);
   if (item === undefined) return null;
+  const place = garden.dry?.(target.x, target.z) ?? target;
   return {
-    x: item?.x ?? target.x,
-    z: item?.z ?? target.z,
+    x: item?.x ?? place.x,
+    z: item?.z ?? place.z,
     radiusMm,
     item: item?.id ?? null,
     prey: null,

@@ -57,7 +57,8 @@ describe('the clearing’s landforms', () => {
   it('let the ants walk through the gully', () => {
     const nav = new SurfaceNav(ground.terrain, 5, ground.obstacles, 2);
     const { points } = landforms.gullies[0] ?? { points: [] };
-    for (let k = 0; k < points.length; k += 2) {
+    // Its end lies in the pool (M9-01e).
+    for (let k = 0; k < points.length - 2; k += 2) {
       expect(nav.isWalkable(nav.cellAt(points[k] ?? 0, points[k + 1] ?? 0))).toBe(true);
     }
   });
