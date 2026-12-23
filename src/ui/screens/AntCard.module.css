@@ -98,7 +98,12 @@
   cursor: pointer;
 }
 
-.follow:hover {
+.follow:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.follow:hover:enabled {
   background: var(--paper-deep);
 }
 

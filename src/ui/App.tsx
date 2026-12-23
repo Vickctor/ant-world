@@ -34,6 +34,7 @@ import { MotionMark } from './components/MotionMark';
 import { useKey } from './hooks/useKey';
 import { useViewModel } from './hooks/useViewModel';
 import { AlarmBanner } from './screens/AlarmBanner';
+import { AntModeHud, type AntModeProps } from './screens/AntModeHud';
 import type { ActionsProps } from './screens/actions/actionsProps';
 import { BuildingsSheet } from './screens/buildings/BuildingsSheet';
 import { CatchUpNotice } from './screens/CatchUpNotice';
@@ -71,7 +72,10 @@ export interface AppProps {
   readonly antCard?: {
     readonly presenter: ViewModelSource<AntCardViewModel>;
     readonly selection: SelectionController;
+    readonly onTake: () => void;
   };
+  /** The player in an ant (M9-02). */
+  readonly antMode?: AntModeProps;
   /** The card of the nest chamber the player clicked (M3-02c). */
   readonly chamber?: ChamberCardProps;
   /** The card of the garden plant the player clicked (M4-02b). */
@@ -170,6 +174,7 @@ export function App(props: AppProps) {
       {props.settings && <MotionMark settings={props.settings.settings} />}
       <Top app={props} onNewColony={askNewGame} onSaves={() => setSavesOpen(true)} />
       <OverScene app={props} ui={ui} onNewColony={askNewGame} />
+      {props.antMode && <AntModeHud {...props.antMode} />}
       <GameConsole app={props} ui={ui} />
       <Pages app={props} ui={ui} />
       {catchUp && <CatchUpNotice catchUp={catchUp} />}

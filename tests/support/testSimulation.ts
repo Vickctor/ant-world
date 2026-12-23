@@ -14,6 +14,7 @@ import { WORK_SHARE_COMMAND_HANDLERS } from '@domain/labor/workShareCommandHandl
 import { NO_MISSION_HANDLERS } from '@domain/missions/missionCommandHandlers';
 import { NO_DIG_HANDLERS } from '@domain/nest/digCommandHandlers';
 import { NO_NOTE_HANDLERS } from '@domain/notes/noteCommandHandlers';
+import { NO_PLAYER_HANDLERS } from '@domain/player/playerCommandHandlers';
 import { NO_PREY_HANDLERS } from '@domain/prey/preyCommandHandlers';
 import { NO_OBSERVATION_HANDLERS } from '@domain/progress/observationCommandHandlers';
 import { PROGRESS_COMMAND_HANDLERS } from '@domain/progress/progressCommandHandlers';
@@ -122,6 +123,7 @@ export function testCommandHandlers() {
     ...NO_SQUAD_HANDLERS,
     ...NO_TRAIL_HANDLERS,
     ...NO_GUARD_HANDLERS,
+    ...NO_PLAYER_HANDLERS,
     ...NO_PREY_HANDLERS,
     ...SIGHT_COMMAND_HANDLERS,
     ...NO_DIG_HANDLERS,

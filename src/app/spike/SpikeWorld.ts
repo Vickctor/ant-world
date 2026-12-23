@@ -28,6 +28,7 @@ import { NavSpace } from '@domain/nav/NavSpace';
 import { Pathfinder } from '@domain/nav/Pathfinder';
 import { NO_DIG_HANDLERS } from '@domain/nest/digCommandHandlers';
 import { NO_NOTE_HANDLERS } from '@domain/notes/noteCommandHandlers';
+import { NO_PLAYER_HANDLERS } from '@domain/player/playerCommandHandlers';
 import { NO_PREY_HANDLERS } from '@domain/prey/preyCommandHandlers';
 import { NO_OBSERVATION_HANDLERS } from '@domain/progress/observationCommandHandlers';
 import { PROGRESS_COMMAND_HANDLERS } from '@domain/progress/progressCommandHandlers';
@@ -205,7 +206,7 @@ export class SpikeWorld {
         ...WORK_SHARE_COMMAND_HANDLERS,
         ...NO_GARDEN_MARK_HANDLERS,
         ...{ ...NO_SQUAD_HANDLERS, ...NO_TRAIL_HANDLERS, ...NO_GUARD_HANDLERS },
-        ...NO_PREY_HANDLERS,
+        ...{ ...NO_PREY_HANDLERS, ...NO_PLAYER_HANDLERS },
         ...SIGHT_COMMAND_HANDLERS,
         ...NO_DIG_HANDLERS,
         ...NO_NOTE_HANDLERS,

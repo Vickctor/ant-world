@@ -3,6 +3,7 @@ import type { BroodStage } from '../colony/Brood';
 import type { LayingPace, RearingDirection } from '../colony/Rearing';
 import type { ShareKind } from '../labor/WorkKind';
 import type { NoteOption } from '../notes/NoteOption';
+import type { SteerStep } from '../player/PlayerAnt';
 import type { PreyKind } from '../prey/PreyBalance';
 import type { UpgradeId } from '../projects/Upgrade';
 import type { GamePhase } from '../time/GamePhase';
@@ -206,6 +207,21 @@ export type Command =
   | { readonly type: 'ClearDigMark'; readonly markId: number }
   /** Starts making upgrade `upgrade` (M2-08). */
   | { readonly type: 'StartProject'; readonly upgrade: UpgradeId }
+  /** The player gets into ant `antId` and walks her (M9-02); nobody else gives her work then. */
+  | { readonly type: 'TakeAnt'; readonly antId: number }
+  /** Out of her: she goes on with the colony's work. */
+  | { readonly type: 'ReleaseAnt' }
+  /**
+   * Which way the player's ant looks and goes: `yaw` radians to the left of where she looked when
+   * taken, as her surface turns under her; sent only when it changes.
+   */
+  | {
+      readonly type: 'SteerAnt';
+      readonly yaw: number;
+      readonly ahead: SteerStep;
+      readonly side: SteerStep;
+      readonly run: boolean;
+    }
   /** The player asked for another mission in place `slot` (MS-22a): once a garden hour. */
   | { readonly type: 'SwapMission'; readonly slot: number }
   /** The player read the journal's missions (MS-22a): the done ones are not new any more. */

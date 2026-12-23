@@ -9,6 +9,7 @@ import { REGION_NEST, type RegionId } from '../world/Region';
 import {
   type AntAgents,
   carriedFood,
+  carriedStage,
   STATE_IDLE,
   STATE_RESTING,
   STATE_WORKING,
@@ -215,6 +216,15 @@ export class NpcBrain {
     agents.timerMs[i] = 0;
   }
 
+  /** Ant `i` lets go of what it does, but keeps its load: the player walks it (M9-02). */
+  standBy(i: number): void {
+    const { agents, moves } = this.#kit;
+    this.#kit.leaveJob(i);
+    if (carriedStage(agents.carryKind[i] ?? 0) >= 0) agents.dropLoad(i);
+    this.start(i);
+    moves.clearTarget(i);
+  }
+
   /**
    * Ant `i` is gone (M2-03): it gives back its place on its job; the waste or the body it
    * carried lies in the nest again, its bite is lost with it. Its slot can be freed then.
@@ -251,6 +261,11 @@ export class NpcBrain {
     const agents = kit.agents;
     if (agents.caste(i) === 'queen') {
       kit.wander(i, kit.places.queen);
+      return;
+    }
+    // The player left it with a load (M9-02), or the game was loaded then: home with it.
+    if (agents.carriedMg(i) > 0) {
+      kit.abort(i);
       return;
     }
     // Its time has come where nobody dies (M2-03): it leaves, once the weather lets it out.

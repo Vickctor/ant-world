@@ -1,6 +1,7 @@
 import { DIRECTIVES_BALANCE } from '@content/balance/directives';
 import type { RenderBackend } from '@view3d/gfx/RendererFactory';
 import type { GameContainer } from './GameContainer';
+import type { AntRideSources } from './scene/AntRide';
 import type { PaceSources } from './scene/DrawPace';
 import { FeedbackFeed } from './scene/FeedbackFeed';
 import { GameView } from './scene/GameView';
@@ -81,9 +82,20 @@ export function gameView(
     views: game.views,
     camera: game.minimap.camera,
     onViewChange: () => game.viewPresenter.refresh(),
+    ride: rideOf(game),
     backend,
     repeat,
   });
+}
+
+/** The player in an ant (M9-02): she moves every base step, so she is drawn between two of them. */
+function rideOf({ antMode, loop, settings, world }: GameContainer): AntRideSources {
+  return {
+    controller: antMode.controller,
+    blend: () => loop.alpha,
+    calm: () => settings.calmMotion,
+    entrance: world.ground.blueprint.entrance,
+  };
 }
 
 /** How often the picture is drawn; measuring draws as often as it can. */

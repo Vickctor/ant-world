@@ -20,6 +20,8 @@ export const HUD_BALANCE = {
    * slows it once, and again only after a garden day without one.
    */
   slowDown: { toldMs: 12_000, famineOverMs: 86_400_000 },
+  /** In an ant (M9-02): the keys, and how it ended, are told this long. */
+  antMode: { toldMs: 9_000 },
   /** How a squad ended is told this long (MS-05b). */
   squadEnded: { toldMs: 15_000 },
   /** A pheromone trail weaker than the first is told as faint, above the second as strong (MS-06). */

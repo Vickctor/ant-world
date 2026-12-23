@@ -194,7 +194,7 @@ function Picks({ app }: { app: AppProps }) {
     <>
       {antCard && (
         <AntPicked card={antCard.presenter}>
-          <AntCard card={antCard.presenter} selection={antCard.selection} />
+          <AntCard card={antCard.presenter} selection={antCard.selection} onTake={antCard.onTake} />
         </AntPicked>
       )}
       {app.chamber && (

@@ -32,6 +32,7 @@ import { PrivationPace } from '@domain/rules/PrivationPace';
 import { BASE_STEP_MS } from '@domain/sim/timing';
 import { GardenGround } from '@domain/world/GardenGround';
 import { SurfaceRaise } from '@domain/world/SurfaceRaise';
+import { type AntModeParts, assembleAntMode } from './assembleAntMode';
 import { assembleAudio } from './assembleAudio';
 import { assembleCatchUp } from './assembleCatchUp';
 import { assembleMinimap, type MinimapParts } from './assembleMinimap';
@@ -81,6 +82,8 @@ export class GameContainer {
   /** The picked ant and its card (M1-03). */
   readonly selection: SelectionController;
   readonly antCard: AntCardPresenter;
+  /** The player in the picked ant (M9-02). */
+  readonly antMode: AntModeParts;
   /** The card of the nest chamber the player clicked (M3-02c). */
   readonly chamber: Presenters['chamber'];
   /** The cards of a dandelion (M4-02b), a piece of food and a forest thing (M5-02e). */
@@ -146,13 +149,13 @@ export class GameContainer {
     this.saves = saveService(port, timing, platform);
     const presenters = assemblePresenters(port, this.views, platform, this.catchUp.gaps);
     this.speed = assembleSpeed(port, this.loop, presenters);
+    this.antMode = assembleAntMode(port, presenters, this.speed);
     this.savesPage = savesPage(this.saves, platform, resume, presenters.scheduler);
     this.catchUpPresenter = presenters.catchUp;
     this.#presenters = presenters.scheduler;
     this.hud = presenters.hud;
     this.viewPresenter = presenters.viewPresenter;
-    this.selection = presenters.selection;
-    this.antCard = presenters.antCard;
+    [this.selection, this.antCard] = [presenters.selection, presenters.antCard];
     [this.chamber, this.ground] = [presenters.chamber, presenters.ground];
     this.prey = { ...presenters.prey, snapshots: prey.snapshots };
     this.foes = presenters.foes;
@@ -198,6 +201,7 @@ export class GameContainer {
     this.journal.seasonNews.dispose();
     for (const card of Object.values(this.ground)) card.presenter.dispose();
     this.speed.dispose();
+    this.antMode.presenter.dispose();
     this.#audio?.dispose();
   }
 

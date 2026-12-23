@@ -142,11 +142,11 @@ export class AgentLabor implements LaborModel {
     this.#followMarks(ctx);
     this.#paths.beginTick();
     this.#food = ctx.food;
-    const { agents, moves, route, fine } = this.#labor;
+    const { agents, moves, route, fine, player } = this.#labor;
     const count = agents.count;
     fine?.sweep(ctx.simMs, moves.region, route.goalRegion, count);
     for (let i = 0; i < count; i++) {
-      this.#walking[i] = this.#brain.think(i, ctx);
+      this.#walking[i] = this.#ridden(i) ? Number(player.walking) : this.#brain.think(i, ctx);
       // The time outside wears an ant, and goes into its life story (M2-03).
       if (moves.region[i] !== REGION_NEST) agents.ants[i]?.life.outside(ctx.dtBio, ctx.bioMs);
     }
@@ -154,6 +154,17 @@ export class AgentLabor implements LaborModel {
     this.settle(ctx.colony);
     this.#brain.census(ctx.colony);
     this.writeSnapshot(ctx.tick, ctx.simMs, ctx.colony.corpses);
+  }
+
+  /** Whether the player walks ant `i` (M9-02); its own mind lets go of it first. */
+  #ridden(i: number): boolean {
+    const { agents, player } = this.#labor;
+    if (player.id === null || agents.ids[i] !== player.id) return false;
+    if (!player.held) {
+      this.#brain.standBy(i);
+      player.held = true;
+    }
+    return true;
   }
 
   /**

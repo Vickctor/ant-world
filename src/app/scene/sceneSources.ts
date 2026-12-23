@@ -1,4 +1,6 @@
 import type { ChambersInfo } from '@application/chamberInfo';
+import type { FoeController } from '@application/controllers/FoeController';
+import type { PreyController } from '@application/controllers/PreyController';
 import type { DiggingInfo } from '@application/diggingInfo';
 import type { EntranceInfo } from '@application/entranceInfo';
 import type { TrailsInfo } from '@application/gardenInfo';
@@ -11,6 +13,7 @@ import type {
   WasteInfo,
   WeatherInfo,
 } from '@application/SimulationPort';
+import type { SnapshotBuffer } from '@application/SnapshotBuffer';
 import type { SeasonInfo } from '@application/seasonInfo';
 import type { PostInfo } from '@application/squadsInfo';
 import type { Zone } from '@domain/world/Zone';
@@ -52,4 +55,12 @@ export interface ClimateSources {
   readonly zones?: readonly Zone[];
   /** The events that get a small light (M5-02); without it the scene shows none. */
   readonly feedback?: FeedbackFeed;
+}
+
+/** The garden's living insects (MS-08): their snapshots and the one whose card is open. */
+export interface PreySources {
+  readonly snapshots: SnapshotBuffer;
+  readonly picked: PreyController;
+  /** The marks over the insects clicked and pointed at. */
+  readonly foes?: FoeController;
 }

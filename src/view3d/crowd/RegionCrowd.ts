@@ -61,6 +61,8 @@ export class RegionCrowd {
   #lod: CrowdLod | null = null;
   #shown = 0;
   #pickedPx = Number.POSITIVE_INFINITY;
+  /** The ant left out (M9-02): the one the player is in; −1: none. */
+  hidden = -1;
 
   /** `colorTable`: shared by the crowds (antColors.ts); the owner disposes it. */
   constructor(
@@ -200,6 +202,7 @@ export class RegionCrowd {
     const toClip = this.#toClip
       .multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
       .multiply(this.object.matrixWorld);
+    writer.hidden = this.hidden;
     lod.begin(toClip, camera, heightPx);
     this.#shown = writer.writeLevels(
       previous,

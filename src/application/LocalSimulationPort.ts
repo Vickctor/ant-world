@@ -11,6 +11,7 @@ import type { Command } from '@domain/sim/Command';
 import type { SaveGame } from '@domain/sim/SaveGame';
 import type { Simulation } from '@domain/sim/Simulation';
 import { gardenGuest } from './alarmInfo';
+import { type PlayerAnswer, playerAnswer } from './playerInfo';
 import { BroodAnswers, type BroodParts } from './queries/BroodAnswers';
 import type { ChamberAnswers } from './queries/ChamberAnswers';
 import { ChronicleAnswers } from './queries/chronicleAnswers';
@@ -94,6 +95,7 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
   readonly #favourites = new FavouriteAnswers(JOURNAL_BALANCE.favourites);
   readonly #upgrades: UpgradeAnswers | null;
   readonly #squads: SquadAnswers | null;
+  readonly #player: PlayerAnswer | null;
   readonly #losses: LossesParts | null;
   readonly #moisture: MoistureAnswers;
   readonly #sight = new SightAnswers();
@@ -119,6 +121,7 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
     this.#brood = new BroodAnswers(parts.brood ?? null);
     this.#losses = parts.losses ?? null;
     this.#upgrades = parts.upgrades ?? null;
+    this.#player = playerAnswer(parts.labor);
     this.#squads = squadAnswers(simulation, parts.labor);
     this.#digging = parts.digging ?? null;
     this.#mound = parts.mound ?? null;
@@ -144,6 +147,8 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
 
   send(command: Command): void {
     this.#simulation.enqueue(command);
+    // Steering the ant (M9-02) is no order to save the game after: it comes all the time.
+    if (command.type === 'SteerAnt') return;
     for (const listener of this.#sent) listener();
   }
 
@@ -197,11 +202,11 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
       case 'Labor':
         return this.#labor ? laborInfo(this.#labor, sim.food) : null;
       case 'Directives':
-        return this.#directives.directives();
       case 'Marks':
-        return this.#directives.marks();
+        return this.#told(query.type);
       case 'Squads':
       case 'Trails':
+      case 'Player':
         return this.#ordersInfo(query.type);
       case 'Prey':
       case 'Alarm':
@@ -230,13 +235,19 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
     }
   }
 
+  /** The work split and the marks (M1-08). */
+  #told(type: 'Directives' | 'Marks'): QueryResults['Directives' | 'Marks'] {
+    return type === 'Marks' ? this.#directives.marks() : this.#directives.directives();
+  }
+
   #weatherInfo(): QueryResults['Weather'] {
     const { weather, clock, day } = this.#simulation;
     return weather && this.#weather ? this.#weather.info(weather, clock.worldMs, day) : null;
   }
 
-  /** What the free ants are sent to do: the squads (MS-05b) and the trails (MS-06). */
-  #ordersInfo(type: 'Squads' | 'Trails'): QueryResults['Squads' | 'Trails'] {
+  /** What the free ants are sent to do: the squads (MS-05b), the trails (MS-06), the player's (M9-02). */
+  #ordersInfo(type: 'Squads' | 'Trails' | 'Player'): QueryResults['Squads' | 'Trails' | 'Player'] {
+    if (type === 'Player') return this.#player?.info() ?? null;
     return type === 'Squads' ? (this.#squads?.info() ?? null) : trailsInfo(this.#simulation);
   }
 
