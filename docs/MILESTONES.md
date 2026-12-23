@@ -10,7 +10,7 @@ Minden lépés egy ülésnyi munka, a végén kipróbálható állapottal. Az el
 4. a stratégiai réteg (MS), mert enélkül a játékban nincs elég tennivaló ([ADR-0060](adr/0060-strategiai-irany-a-kert-mint-ellenfel.md));
 5. az MS közepén, az MS-07b után: az M3 maradéka, az évszakok és a telelés ([ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md)).
 
-Innen a sorrend hatás-első ([ADR-0083](adr/0083-hullamok-elobb-latvany-es-jatekelmeny.md)): előbb jön az, ami egyre több látványt és játékélményt ad (hang és nagy események, a nászrepülés, a nagyobb világ, az építkezés, a hangya-mód), utána az apró részletek (M10 Mélység), végül a lezárás (M11).
+Innen a sorrend hatás-első ([ADR-0083](adr/0083-hullamok-elobb-latvany-es-jatekelmeny.md)): előbb jön az, ami egyre több látványt és játékélményt ad (hang és nagy események, a nászrepülés, a nagyobb világ, az építkezés, a hangya-mód), utána az apró részletek (M10 Mélység) és a játékosabb kolónia (MJ), végül a lezárás (M11).
 
 Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 
@@ -18,7 +18,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 
 ## Hol tartunk
 
-**108 lépés kész a 136-ból, 28 van hátra az MVP-ig** (7 új MR lépés; az M7-03c beleolvadt az MR-05-be; az M10-11 és az M10-12 új, [ADR-0121](adr/0121-kolonia-szabalyok-okok-nyomok-es-orokolt-jelleg.md)). A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
+**108 lépés kész a 139-ből, 31 van hátra az MVP-ig** (3 új MJ lépés, [ADR-0123](adr/0123-jatekosabb-kolonia.md); 7 új MR lépés; az M7-03c beleolvadt az MR-05-be; az M10-11 és az M10-12 új, [ADR-0121](adr/0121-kolonia-szabalyok-okok-nyomok-es-orokolt-jelleg.md)). A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
 
 | Mérföldkő | Kész | Hátra | Állapot |
 | --- | --- | --- | --- |
@@ -35,6 +35,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 | [M8 Építkezés](#m8--építkezés) | 2 | 3 | a petézési ütem és a katonák készen ([ADR-0110](adr/0110-katonak-es-petezesi-utem.md)) |
 | [M9 Hangya-mód](#m9--hangya-mód) | 0 | 1 | |
 | [M10 Mélység](#m10--mélység) | 0 | 11 | |
+| [MJ Játékosabb kolónia](#mj--játékosabb-kolónia) | 0 | 3 | az M10 után, az M11 előtt ([ADR-0123](adr/0123-jatekosabb-kolonia.md)) |
 | [M11 Lezárás → MVP](#m11--lezárás--mvp) | 0 | 6 | |
 
 ### A hátralévő út, a készítés sorrendjében
@@ -49,6 +50,7 @@ A tulajdonos döntése (2026-12-17, [ADR-0083](adr/0083-hullamok-elobb-latvany-e
 | M8 Építkezés | M8-01 – M8-04 (az M8-01 két részben, előrehozva) | petézési ütem, katonák, fedett út, sánc és raktár, második bejárat |
 | M9 Hangya-mód | M9-01 | egy hangya irányítása |
 | M10 Mélység | M10-01 – M10-12 (az M10-06 nélkül) | tetűtojások a fészekben, téli tennivalók, penész és karantén, csapatvezetők, tetűfarmok, küldetések, a királynő elvesztése, kezdés a dátum szerint, Hangyaév, kolóniaszabályok és látható okok |
+| MJ Játékosabb kolónia | MJ-01 – MJ-03 | kimerülő területek és valódi tét, növekedési szintek, döntések belépéskor |
 | M11 Lezárás → MVP | M11-01 – M11-06 | bevezető, telepíthető változat, csiszolás és akadálymentesség, teljesítménykapu, kiegyensúlyozás, MVP-átvétel |
 
 Függőségek az új sorrendben:
@@ -61,6 +63,7 @@ Függőségek az új sorrendben:
 - Az erdőrészek (M7-07, M7-08) a nagy erdőre (M7-02) épülnek.
 - A felhőszakadás (M5-03) a bejárat lezárásával hárítható el; a sánc (M8-03) később újabb védelem.
 - A nászrepülés csillagait (M6-02) a mentés őrzi, amíg az év-album (M10-10) el nem készül.
+- Az MJ a nagy eseményekre (M5-03) és a kolóniaszabályokra (M10-11) épül, és az M11 előtt készül, hogy a bevezető és a kiegyensúlyozás már az új szabályokat kövesse ([ADR-0123](adr/0123-jatekosabb-kolonia.md)).
 - A bevezető (M11-01) a kész rendszereket mutatja be, ezért a végén készül; addig az új lépések saját naplójegyzettel mutatják be magukat.
 
 ## Munkamód
@@ -1096,10 +1099,30 @@ Az apró rendszerek és finomítások: a tél részletei, csapatvezetők, tetűf
   - Legfeljebb néhány szabály, mondatként olvasható, ki- és bekapcsolható. A szabály ideiglenes: a kézi munkamegosztás megmarad, és a feltétel elmúltával visszaáll. Ütközéskor a lista sorrendje dönt; türelmi idő véd a kapkodástól.
   - Elfogadás: élőben és távollétben ugyanakkor lép életbe; szabály nélkül a kolónia pontosan úgy viselkedik, mint eddig; a távolléti összefoglaló megmondja, melyik szabály lépett életbe.
   - Kipróbálás: beállítod, hogy kevés fehérjénél 5 hangyával több gyűjtsön, a debug panelen kiüríted a készletet, és átállnak.
+  - Kevés szabályhely ([ADR-0123](adr/0123-jatekosabb-kolonia.md)): induláskor egy, fejlesztéssel legfeljebb négy. A tartalék mostani automatikus segítsége is ilyen szabály lesz (javaslat, a lépés elején dől el).
 - [ ] **M10-12 Látható okok** · `m10-12-reasons` ([ADR-0121](adr/0121-kolonia-szabalyok-okok-nyomok-es-orokolt-jelleg.md); az M10-11 után)
   - A hangyakártyán és a munkamegosztásnál egy mondat az okról: „Gyűjt, mert kevés a fehérje”, „Hazajött, mert esik”, „A te szabályod miatt dajkál”. A modell okkódot és számokat ad, a szöveg az `i18n`-ben van.
   - Elfogadás: az ok a tényleges döntésből jön, nem utólagos becslés; a képkocka és a tick útján nincs új allokáció.
   - Kipróbálás: rákattintasz három különböző munkán lévő hangyára, és érted, miért azt csinálják.
+
+## MJ – Játékosabb kolónia
+
+Hogy a kolónia ne magától menjen: legyen szűkösség, tét és döntés minden belépéskor ([ADR-0123](adr/0123-jatekosabb-kolonia.md)). A számok kiinduló javaslatok; minden lépés elején, méréssel véglegesítjük őket. A gyerekmód békés marad, minden szabálynak távolléti párja van, és a régi mentések hangya elvesztése nélkül töltődnek be.
+
+- [ ] **MJ-01 Szűkösség és tét** · `mj-01-scarcity`
+  - Kimerülő területek: ahol sokat gyűjtöttek, ott pár napig kevesebb élelem terem. A térképen látszik, melyik terület gazdag és melyik kimerült; a játékos jelöli ki a következőt.
+  - A munkaerő szorít: aki gyűjt, az nem ás és nem őriz.
+  - Magára hagyva a kolónia normál módban 2–3 valós napig tartja magát, utána fogy; egy távollét alatt legfeljebb a dolgozók hatoda vész el, nagyjából az 5. napra. A távolléti plafon (72 óra) ehhez igazodik.
+  - Elfogadás: normál módban, játékos nélkül a kolónia nem jut 60 hangya fölé; napi negyedóra játékkal kb. 4–6 hét alatt érhető el a 300; a hatodos határ teszttel őrzött; a `pnpm balance` határai újrahangolva (a valósághű mód 37-es seedje 2026-12-23-án 69 hangyával a 75-ös alsó határ alatt volt).
+  - Kipróbálás: egy kimerült terület helyett másikat jelölsz ki, és a hangyák oda járnak.
+- [ ] **MJ-02 Növekedési szintek** · `mj-02-growth-levels`
+  - 40, 80, 150 és 220 hangyánál új igény jelenik meg (pl. fiókakamra, hulladékkamra és őrség, második gyűjtőterület). A továbblépéshez ezt meg kell oldani, és fejlesztési pont is kell; addig a királynő keveset petézik.
+  - Régi, nagy kolóniánál minden hangya marad, a hiányzó szintek csak a petézést fogják vissza (teszt régi mentéssel).
+  - Kipróbálás: elérsz egy küszöböt, megoldod az igényt, és a kolónia újra nő.
+- [ ] **MJ-03 Döntések belépéskor** · `mj-03-return-decisions`
+  - Távollét után 2–3 valódi helyzet vár (elfogyott a közeli élelem, betelt a kamra, pókot láttak az úton). Mindegyikre több válasz van, mindegyiknek ára van; a helyzet a kolónia tényleges állapotából jön.
+  - Elfogadás: belépéskor általában legalább egy mérő vagy helyzet figyelmet kér.
+  - Kipróbálás: a debug panelen egy napot ugrasz, és döntesz a felkínált helyzetekről.
 
 ## M11 – Lezárás → MVP
 
