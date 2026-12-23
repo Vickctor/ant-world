@@ -42,7 +42,9 @@ describe('ForestPlots (M7-02c3)', () => {
 describe('the undergrowth (M7-02c3)', () => {
   it('is the same every time ants come back to a region, and differs between regions', () => {
     const ground = farPropGround(forest);
-    const of = (region: number) => buildUndergrowth(plots, ground, region, 7).positions;
+    const of = (region: number) => [
+      ...(buildUndergrowth(plots, ground, region, 7)?.getAttribute('position').array ?? []),
+    ];
     expect(of(3).length).toBeGreaterThan(0);
     expect(of(3)).toEqual(of(3));
     expect(of(3)).not.toEqual(of(4));

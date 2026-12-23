@@ -27,7 +27,7 @@ import { FoodView } from '@view3d/garden/FoodView';
 import { GardenDecorView } from '@view3d/garden/GardenDecorView';
 import { GrassField } from '@view3d/garden/GrassField';
 import { GRASS_DENSITY_PER_DM2, type GrassLevel } from '@view3d/garden/grassLod';
-import { buildGrassTuft } from '@view3d/garden/grassTuft';
+import { grassTufts } from '@view3d/garden/grassTuft';
 import { type Circle, MarkerView, type ShownKind } from '@view3d/garden/MarkerView';
 import { MiddenView } from '@view3d/garden/MiddenView';
 import type { SoilPlug } from '@view3d/garden/SoilPlug';
@@ -124,7 +124,7 @@ export class GardenLayer {
   readonly object = new Group();
   readonly #veil: GardenVeil;
   /** The season's greens, frost and snow on the ground, the grass and the props (M4-01b). */
-  readonly #look = new SeasonLook();
+  readonly #look: SeasonLook;
   readonly #terrain: TerrainView;
   /** The drawn ground's arrays: the mound's changes are written into them (M7-02). */
   readonly #groundMesh: TerrainMesh;
@@ -163,6 +163,7 @@ export class GardenLayer {
   ) {
     const blueprint = ground.blueprint;
     this.#ground = ground;
+    this.#look = new SeasonLook(options.soil === 'near');
     this.#scans = [groundScan(loader, 'soil'), groundScan(loader, 'forest')];
     this.#grassLevel = options.grass;
     const [soil, floor] = this.#scans.map(({ maps }) => maps) as [ScanMaps, ScanMaps];
@@ -201,18 +202,7 @@ export class GardenLayer {
       maxPieces: WASTE_BALANCE.midden.maxPieces,
     });
     this.#picker = new GroundPicker(heightAt, { halfMm: blueprint.sizeMm / 2, ...GROUND_BAND });
-    // Beyond the 20 m forest's corners when there is one (M7-02c).
-    const backdropMm = Math.max(
-      BACKDROP_RADIUS_MM,
-      (ground.outer?.halfMm ?? 0) * BACKDROP_PAST_CORNER,
-    );
-    this.#backdrop = new Backdrop(loader, {
-      radiusMm: backdropMm,
-      heightMm: (2 * Math.PI * BACKDROP_RADIUS_MM) / BACKDROP_REPEATS / BACKDROP_ASPECT,
-      baseMm: -BACKDROP_SINK_MM,
-      // As many more as the circle is longer: the hedge keeps its real size.
-      repeats: Math.round((BACKDROP_REPEATS * backdropMm) / BACKDROP_RADIUS_MM),
-    });
+    this.#backdrop = backdropOf(loader, ground);
     this.#grass = buildGrass(ground, options.grass, forest.shaded(this.#veil), this.#look);
     this.#assemble(ants);
   }
@@ -388,7 +378,23 @@ function buildGrass(
     GRASS_EXTENT_MM,
     new SeededRng(ground.blueprint.grassSeed),
   );
-  const grass = new GrassField(buildGrassTuft(), tufts.count, veil, look);
+  const grass = new GrassField(grassTufts(), tufts.count, veil, look);
   grass.setTufts(tufts.data, tufts.rank, tufts.count);
   return grass;
+}
+
+/** The hedge at the end of the world. */
+function backdropOf(loader: AssetLoader, ground: GardenGround): Backdrop {
+  // Beyond the 20 m forest's corners when there is one (M7-02c).
+  const backdropMm = Math.max(
+    BACKDROP_RADIUS_MM,
+    (ground.outer?.halfMm ?? 0) * BACKDROP_PAST_CORNER,
+  );
+  return new Backdrop(loader, {
+    radiusMm: backdropMm,
+    heightMm: (2 * Math.PI * BACKDROP_RADIUS_MM) / BACKDROP_REPEATS / BACKDROP_ASPECT,
+    baseMm: -BACKDROP_SINK_MM,
+    // As many more as the circle is longer: the hedge keeps its real size.
+    repeats: Math.round((BACKDROP_REPEATS * backdropMm) / BACKDROP_RADIUS_MM),
+  });
 }

@@ -1,6 +1,7 @@
 import type { Rng } from '@domain/core/Rng';
 import type { ForestLog } from '@domain/world/ForestLayout';
-import { addFallenLeaf, type GroundCircle, type PropGround } from './groundProps';
+import type { GroundCircle, PropGround } from '../../scene/forest/groundProps';
+import { addFallenLeaf } from './groundProps';
 import { addLeaf, addStem, type PropMeshBuilder, type Rgb } from './propMesh';
 import { addBall, addTube } from './propShapes';
 

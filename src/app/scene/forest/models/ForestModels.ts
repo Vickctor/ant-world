@@ -1,5 +1,7 @@
 import type { AssetId, AssetLoader, Unsubscribe } from '@view3d/assets/AssetLoader';
-import type { BufferGeometry, MeshStandardNodeMaterial, Texture } from '@view3d/gfx/three';
+import type { NatureMaps } from '@view3d/gfx/realistic/NatureMaps';
+import { natureMapsOf } from '@view3d/gfx/realistic/NatureMaterial';
+import type { BufferGeometry } from '@view3d/gfx/three';
 
 /** The forest's models (assets-src/recipes/forest_*.py, M7-03a, M7-03b). */
 export const FOREST_MODELS = [
@@ -60,11 +62,11 @@ export class ForestModels implements ModelShapes {
     return FOREST_MODELS.every((id) => this.#loader.get(id).status !== 'placeholder');
   }
 
-  /** The shared palette, or null before the first model. */
-  get palette(): Texture | null {
+  /** What the models are drawn from, or null before the first of them. */
+  get maps(): NatureMaps | null {
     for (const id of FOREST_MODELS) {
       const { status, data } = this.#loader.get(id);
-      if (status === 'ready') return (data.material as MeshStandardNodeMaterial).map;
+      if (status === 'ready') return natureMapsOf(data.material);
     }
     return null;
   }

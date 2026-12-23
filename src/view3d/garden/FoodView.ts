@@ -1,6 +1,7 @@
 import type { FoodInfo, FoodItemInfo } from '@application/SimulationPort';
 import type { FoodKind } from '@domain/world/FoodItem';
 import type { AssetHandle, AssetId, AssetLoader, PropData } from '../assets/AssetLoader';
+import { tintedCopy } from '../gfx/realistic/NatureMaterial';
 import { BufferGeometry, Color, Group, type Material, Mesh } from '../gfx/three';
 import { bakePlacements, type DecorPlacement } from './GardenDecorView';
 
@@ -163,12 +164,14 @@ export class FoodView {
     }
     if (!batch.spoiledMaterial || batch.spoiledMaterial.name !== spoiledName(data.material)) {
       batch.spoiledMaterial?.dispose();
-      batch.spoiledMaterial = darker(data.material);
+      batch.spoiledMaterial = tintedCopy(data.material, SPOILED_TINT);
+      batch.spoiledMaterial.name = spoiledName(data.material);
     }
     const own = FRESH_COLORS[kind];
     if (own && batch.freshMaterial?.name !== recolouredName(data.material)) {
       batch.freshMaterial?.dispose();
-      batch.freshMaterial = recoloured(data.material, own);
+      batch.freshMaterial = tintedCopy(data.material, own);
+      batch.freshMaterial.name = recolouredName(data.material);
     }
     place(batch.fresh, lod.geometry, fresh, batch.freshMaterial ?? data.material);
     place(batch.spoiled, lod.geometry, spoiled, batch.spoiledMaterial);
@@ -213,24 +216,6 @@ function recolouredName(material: Material): string {
   return `${material.name} recoloured`;
 }
 
-/** A copy of `material` in `color`. */
-function recoloured(material: Material, color: Color): Material {
-  const copy = material.clone();
-  copy.name = recolouredName(material);
-  const own = (copy as Material & { color?: Color }).color;
-  if (own instanceof Color) own.copy(color);
-  return copy;
-}
-
 function spoiledName(material: Material): string {
   return `${material.name} spoiled`;
-}
-
-/** A darker copy of `material`, for spoiled food. */
-function darker(material: Material): Material {
-  const copy = material.clone();
-  copy.name = spoiledName(material);
-  const color = (copy as Material & { color?: Color }).color;
-  if (color instanceof Color) color.multiply(SPOILED_TINT);
-  return copy;
 }

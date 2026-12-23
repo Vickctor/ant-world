@@ -12,7 +12,7 @@ import { SnapshotCrowdWriter } from '@view3d/crowd/SnapshotCrowdWriter';
 import { GardenPropsView } from '@view3d/garden/GardenPropsView';
 import { GrassField } from '@view3d/garden/GrassField';
 import { GRASS_DENSITY_PER_DM2 } from '@view3d/garden/grassLod';
-import { buildGrassTuft } from '@view3d/garden/grassTuft';
+import { grassTufts } from '@view3d/garden/grassTuft';
 import { TerrainView } from '@view3d/garden/TerrainView';
 import { buildTerrainMesh, buildTerrainSkirt } from '@view3d/garden/terrainMesh';
 import { Color, type DataTexture, Fog, Group } from '@view3d/gfx/three';
@@ -24,9 +24,9 @@ import { SliceCameraRig } from '@view3d/scene/SliceCameraRig';
 import { type SceneView, ViewSwitcher } from '@view3d/scene/ViewSwitcher';
 import { SlicePicker } from '@view3d/soil/SlicePicker';
 import { type SoilChunkMesh, SoilView } from '@view3d/soil/SoilView';
-import type { BigForestMeshes } from '../scene/forest/farForestMesh';
 import { placeGrassTufts } from '../scene/grassPlacement';
 import { groundWetArea, soilWetArea } from '../scene/wetAreas';
+import type { BigForestMeshes } from './forest/bigForestMesh';
 import type { GardenProps, GroundCircle } from './gardenProps';
 import { antAnimation } from './spikeAnt';
 import type { GardenCamera, GardenSpikeOptions } from './spikeOptions';
@@ -351,7 +351,7 @@ export class SpikeScene {
       ground.halfMm + GRASS_FRINGE_MM,
       rng.stream('grass'),
     );
-    const grass = new GrassField(buildGrassTuft(), tufts.count);
+    const grass = new GrassField(grassTufts(), tufts.count);
     grass.setTufts(tufts.data, tufts.rank, tufts.count);
     return grass;
   }

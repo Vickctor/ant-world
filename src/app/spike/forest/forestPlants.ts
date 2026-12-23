@@ -1,5 +1,5 @@
 import type { Rng } from '@domain/core/Rng';
-import type { PropGround } from './groundProps';
+import type { PropGround } from '../../scene/forest/groundProps';
 import { addStem, type PropMeshBuilder, type Rgb } from './propMesh';
 import { addBall } from './propShapes';
 

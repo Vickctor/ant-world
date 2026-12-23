@@ -150,12 +150,12 @@ A **kellékekre** (csontváz nélküli modellek) ezen felül:
 ## Stílus
 
 - **Aranyos, de anatómiailag helyes:** nagyobb fej, nagy fényes szem, kerek potroh, de valódi testfelépítés: fej, tor (mesosoma), potrohnyél (petiolus), potroh (gaster), hat láb a toron, térdes csáp, rágók.
-- **Egyetlen közös színpaletta-textúra** a szereplőkhöz, kellékekhez és növényekhez; a UV-pontok a palettaszínekre kerülnek, így minden modell egy anyagot használ.
+- **Egyetlen közös színpaletta-textúra** a szereplőkhöz, kellékekhez és növényekhez; a UV-pontok a palettaszínekre kerülnek, így minden modell egy anyagot használ. Az MR-04 óta a cellán belüli hely a levélatlaszra vagy a kéregképre mutat; a cella közepe sima felület ([ADR-0116](adr/0116-kozos-novenyanyag-levelatlasszal.md)).
 - **Évszakok** (M4-01b, [ADR-0079](adr/0079-evszakos-latvany-es-hotakaro.md)): a növények és a terep zöldjeit a shader fordítja az évszak színe felé, árnyalat szerint (a `SeasonLook`, napról napra keverve); a 9–15. palettasor tartalék maradt. Az MVP-ben ez, egy dér- és hóréteg a felfelé néző felületeken, valamint az évszakos színezés és az aranyóra a fényben az évszakos látvány. A teljes átalakulás (lombhullás, elszáradó szárak) későbbi, külön modellváltozatokkal.
-- **Irány:** stilizált low-poly, világos kerti színekkel; később realisztikusabb anyagok és részletesebb modellek felé fejleszthető, ezért a receptek `detail` paramétere és a minőségi fokozatok már most a részletesség felé is nyitottak.
+- **Irány:** realisztikus látvány ([ADR-0112](adr/0112-realisztikus-latvany-a-pwa-ban-mintajelenettel.md), [REALISM.md](REALISM.md)); a receptek `detail` paramétere és a minőségi fokozatok a részletesség felé is nyitottak.
 - **Fajok:** csak szín és arány változik. A hangya színei a játékban egy kis színtáblából jönnek (`src/view3d/crowd/antColors.ts`): testrészenként egy oszlop (test, világos és sötét oldal, láb, szem, csillanás, rágó, ízület), kinézetenként egy sor; a háló a testrészt hordozza, a példány a sort. Új fajhoz így nem kell Blender ([ADR-0017](adr/0017-hangyaszinek-es-csonttabla-adatai.md)).
 - **A dolgozó hangya v1 (2026-12-13, a tulajdonos döntése):** „közepes” arányok: kb. 20%-kal nagyobb fej, kb. kétszeres szem csillanással, kerek potroh; „feketésbarna” szín: majdnem fekete enyhe meleg barnával, kicsit világosabb lábakkal és csápokkal.
-- **Lapos, low-poly árnyalás;** a részletességi szinteket a generátor `detail` paramétere adja, nem utólagos egyszerűsítés.
+- **Sima árnyalás a kellékeken** (MR-04); a zsákmányrovarok az MR-06-ig laposak. A részletességi szinteket a generátor `detail` paramétere adja, nem utólagos egyszerűsítés.
 
 ## A hangya
 
@@ -220,8 +220,8 @@ Az MR-03 óta ([ADR-0115](adr/0115-hangya-alakja-kodbol.md)) a hangya látható 
 - **Ritka zsákmány (M5-05b, `prey_carabus.py`, `prey_grub.py`, `prey_elater.py`, `prey_rare.py`):** az aranyos futrinka és a pattanóbogár a hangya csontvázán, a szarvasbogár lárvája a hernyóén; a `prey_rare.py` az elejtett példányokat és a csillogó kitint adja ([ADR-0107](adr/0107-ritka-zsakmany-es-harmadik-szint.md)). A paletta élőlény-sorai beteltek, a pattanóbogár ezért a kis futóbogár sorára festett, a játékban saját színt kap.
 - **Földgolyó, hulladék, penészfolt:** csontváz nélküli kellékek a közös `props.glb` fájlban.
 - **Ételek** (a `props.py` kellékei között): mézharmatcsepp, elhullott légy, magvak (három ibolyamag elaioszómával), kekszmorzsa, almaszelet (az M1-05-ben); később tücsök, gyümölcsdarab, süteménydarab. A méretváltozatok a modell nagyítása (0,75 / 1 / 1,3), a romlott darab az anyag sötétebb másolata ([ADR-0023](adr/0023-veletlen-elelem-es-a-kert-ideje.md)). A fogyást a nézet csökkenő mérettel mutatja: a maradék térfogat köbgyöke, legfeljebb az eredeti 30%-áig (M1-06).
-- **Erdei fa és aljzat (M7-03a, `forest_trees.py`, `forest_deadwood.py`, `forest_litter.py`):** négy törzs gyökérzettel (100 mm sugár, 800 mm magas, kb. 2700 / 690 / 130 háromszög), két rönk, tuskó, két ág, négyféle avar és a fenyőtoboz, a közös `meshgen/wood.py` eszközeivel. A játék a talajra süti őket, és a törzs felső részét 1,8 m-ig nyújtja ([ADR-0108](adr/0108-erdei-modellek.md)). Színeik a paletta 2., 3. és 5. sorában vannak; a 6. sor az M7-03b lombjaié.
-- **Bokrok és kis fák (M7-03b, `forest_bushes.py`, `forest_saplings.py`):** öt bokor (50 mm sugár) és négy csemete (300 mm magas), 1900–3900 / 290–790 / 56–106 háromszög, a `meshgen/foliage.py` eszközeivel. A levél nyitott, hajtott lap, a játék mindkét oldalról rajzolja. A termést a paletta 0., 1. és 8–15. sorából kell festeni, magát a növényt a 2–6. sorból: a játék ebből tudja, mit hagyjon el az évszakán kívül ([ADR-0109](adr/0109-bokrok-es-kis-fak.md)).
+- **Erdei fa és aljzat (M7-03a, `forest_trees.py`, `forest_deadwood.py`, `forest_litter.py`):** négy törzs gyökérzettel (100 mm sugár, 800 mm magas, a keretük a receptben), két rönk, tuskó, két ág, négyféle avar és a fenyőtoboz, a közös `meshgen/wood.py` eszközeivel. A játék a talajra süti őket, és a törzs felső részét 1,8 m-ig nyújtja ([ADR-0108](adr/0108-erdei-modellek.md)). Színeik a paletta 2., 3. és 5. sorában vannak; a 6. sor az M7-03b lombjaié.
+- **Bokrok és kis fák (M7-03b, `forest_bushes.py`, `forest_saplings.py`):** öt bokor (50 mm sugár) és négy csemete (300 mm magas), a `meshgen/foliage.py` eszközeivel. A levél nyitott, hajtott lap, a játék mindkét oldalról rajzolja. A termést a paletta 0., 1. és 8–15. sorából kell festeni, magát a növényt a 2–6. sorból: a játék ebből tudja, mit hagyjon el az évszakán kívül ([ADR-0109](adr/0109-bokrok-es-kis-fak.md)).
 - **Levéltetű:** kis, csontváz nélküli kellék (`garden_props.py`, `aphid`), a növényszár ülőhelyeire egy hálóba sütve (M1-07). Az enyhe csúcsárnyalós mozgás később jön.
 - **Tetem:** a hangya saját modellje a `dead` klippel, külön modell nélkül; a klip a dolgozó és a királynő modelljében is megvan (M2-03). A tetem egyelőre az élő hangya színeit viseli; a fakóbb (deszaturált) palettasor a fajok palettasoraival együtt készül el.
 
@@ -248,6 +248,7 @@ Az MR-03 óta ([ADR-0115](adr/0115-hangya-alakja-kodbol.md)) a hangya látható 
 | Textúra | Forrás | Formátum |
 | --- | --- | --- |
 | Színpaletta | `palette.py` | 128 × 128-as veszteségmentes PNG, 16 × 16 cella (8 px); a 0–7. sor a modelleké (a 7. a fiókáké és a gubóé, M2-01), a 8. a hangya testrészeié (a háló UV-ja ide mutat; a Blender-előnézet innen színez, a játék a színtáblából, és egy teszt őrzi, hogy egyezzenek), a 9–15. a futásidejű sorok (évszak) tartaléka. Legközelebbi szomszéd szűrés, mipmap nélkül, `flipY` nélkül (a tömörítés elrontaná a színcellákat) |
+| Levélatlasz, kéregkép (MR-04) | `tools/art/surfaces/{foliage,bark}.py`; a levelek ambientCG CC0 képekből, a kéreg számítva | WebP, a `scans.json` listáján |
 | Kerti háttér (sövény, kerítés, ég) | `backdrop.py`: ortografikus Cycles-render (CPU), x irányban körbeérő elmosás | 1024 × 512-es WebP, 85-ös minőség (19 KB); a sáv 3,6 × 1,8 m-t ábrázol |
 | Talajszemcse | numpy, periodikus zaj (csempézhető) | 256 × 256, egycsatornás |
 | Terepfoltok (föld, fű, avar) | numpy, periodikus zaj (csempézhető) | 256 × 256, keverőmaszk |
@@ -298,7 +299,7 @@ A Three.js-ben nincs példányosított, csontozott háló, és 300 külön `Skin
 - **Terep:** a kertfolt magasságmezőjéből (`GardenGround`, a kézi tervrajzból) rácsháló, csúcsszínnel és csempézhető szemcsével; körülötte a gyep egy ködbe vesző peremként folytatódik.
 - **Háttér:** a sütött sövény–kerítés sáv egy 6 m sugarú, nyitott henger belső oldalán, tízszer körbe, nagyjából valós méretben, fény nélkül és ködben ([ADR-0019](adr/0019-kert-hatter-es-nezetvaltas.md)). Egy rajzolási hívás.
 - **Fű** ([ADR-0014](adr/0014-kerti-jelenet-es-fu.md)):
-  - példányosított fűcsomók (nem egyedi szálak) egyetlen rajzolási hívásban; egy csomó 7 szál, szálanként 3 háromszög;
+  - példányosított fűcsomók (nem egyedi szálak) két rajzolási hívásban; egy csomó 7 hajló szál, szálanként közel 5, távol 3 háromszög (MR-04);
   - a csomó helye, elforgatása, magassága, szélessége, szárazsága és szélfázisa példányadat;
   - a szél a csúcsárnyalóban hajlítja a szálakat, a szálmagasság négyzetével, így a tő helyben marad;
   - a CPU csak a kamera mozdulásakor csomagolja újra a látható csomókat: látógúla-vágás, és 600 mm-en túl a távolsággal arányos ritkítás (legalább 35% marad); a kieső csomók zsugorodva tűnnek el, a megmaradók szélesebbek lesznek;

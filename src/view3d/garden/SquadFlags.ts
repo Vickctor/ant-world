@@ -17,6 +17,8 @@ const POLE_MM = 46;
 const POLE_RADIUS_MM = 0.9;
 const POLE_COLOR = 0x6b4a2b;
 const PENNANT = { top: 45, bottom: 25, length: 26 } as const;
+/** The cloth's folds. */
+const FOLDS = { pieces: 14, waves: 1.6, deepMm: 3 } as const;
 /** A click this near the flag on the screen means it (px). */
 const REACH_PX = 14;
 /**
@@ -57,7 +59,7 @@ export class SquadFlags {
   readonly object = new Group();
   readonly #heightAt: HeightAt;
   readonly #flags: readonly Group[];
-  readonly #pole = new CylinderGeometry(POLE_RADIUS_MM, POLE_RADIUS_MM, POLE_MM, 6);
+  readonly #pole = pole();
   readonly #pennant = pennant();
   readonly #materials: readonly MeshBasicNodeMaterial[];
   readonly #a = new Vector3();
@@ -67,7 +69,6 @@ export class SquadFlags {
   constructor(heightAt: HeightAt, colors: readonly Color[]) {
     this.#heightAt = heightAt;
     this.object.name = 'SquadFlags';
-    this.#pole.translate(0, POLE_MM / 2, 0);
     const wood = material(new Color(POLE_COLOR));
     const cloths = colors.map(material);
     this.#materials = [wood, ...cloths];
@@ -160,18 +161,50 @@ export function distancePx(
   return Math.hypot(px - dx * along, py - dy * along);
 }
 
-/** A triangle out from the pole's top. */
-function pennant(): BufferGeometry {
-  const made = new BufferGeometry();
-  const { top, bottom, length } = PENNANT;
-  const corners = new Float32Array([0, top, 0, 0, bottom, 0, length, (top + bottom) / 2, 0]);
-  made.setAttribute('position', new BufferAttribute(corners, 3));
+/** A round pole, lit from one side. */
+function pole(): BufferGeometry {
+  const made = new CylinderGeometry(POLE_RADIUS_MM * 0.8, POLE_RADIUS_MM, POLE_MM, 10);
+  made.translate(0, POLE_MM / 2, 0);
+  const normals = made.getAttribute('normal');
+  shade(made, (k) => 0.72 + 0.4 * (normals.getX(k) * 0.6 + normals.getZ(k) * 0.8));
   return made;
+}
+
+/** A pointed cloth out from the pole's top, in folds the wind made: light and dark across it. */
+function pennant(): BufferGeometry {
+  const { top, bottom, length } = PENNANT;
+  const points: number[] = [];
+  const lights: number[] = [];
+  const index: number[] = [];
+  for (let i = 0; i <= FOLDS.pieces; i++) {
+    const t = i / FOLDS.pieces;
+    const phase = t * FOLDS.waves * Math.PI * 2;
+    const half = ((top - bottom) / 2) * (1 - t);
+    const wave = Math.sin(phase) * FOLDS.deepMm * t;
+    for (const side of [1, -1]) {
+      points.push(length * t, (top + bottom) / 2 + side * half, wave);
+      lights.push(0.86 + 0.2 * Math.cos(phase) * Math.min(1, t * 3) + 0.05 * side);
+    }
+    if (i > 0) index.push(2 * i - 2, 2 * i - 1, 2 * i, 2 * i, 2 * i - 1, 2 * i + 1);
+  }
+  const made = new BufferGeometry();
+  made.setAttribute('position', new BufferAttribute(Float32Array.from(points), 3));
+  made.setIndex(index);
+  shade(made, (k) => lights[k] ?? 1);
+  return made;
+}
+
+/** Grey vertex colours: how light each vertex is, on top of the material's colour. */
+function shade(geometry: BufferGeometry, lightAt: (vertex: number) => number): void {
+  const { count } = geometry.getAttribute('position');
+  const colors = Float32Array.from({ length: count * 3 }, (_, k) => lightAt(Math.floor(k / 3)));
+  geometry.setAttribute('color', new BufferAttribute(colors, 3));
 }
 
 function material(color: Color): MeshBasicNodeMaterial {
   const made = new MeshBasicNodeMaterial();
   made.color = color;
+  made.vertexColors = true;
   made.side = DoubleSide;
   made.transparent = true;
   made.depthTest = false;

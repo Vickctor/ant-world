@@ -13,9 +13,9 @@ from hvart.meshgen.wood import cushions, hash01, lattice, root
 
 RADIUS = 100.0
 HEIGHT = 800.0
-SEGMENTS = (32, 16, 8)
-ROWS = (17, 8, 3)
-BUDGET = (3600, 800, 160)
+SEGMENTS = (40, 18, 9)
+ROWS = (18, 8, 3)
+BUDGET = (4600, 1100, 200)
 
 
 def build(ctx) -> None:
@@ -30,9 +30,8 @@ def _rows(lod: int) -> list[float]:
     return [HEIGHT * (k / count) ** 1.5 for k in range(count + 1)]
 
 
-def _tree(mb: MeshBuilder, lod: int, rng: random.Random, relief, slot, roots: int, flare: float,
-          root_size: tuple[float, float], bark: tuple[str, str], mossy: float,
-          uneven: float = 0.75) -> None:
+def _tree(mb: MeshBuilder, lod: int, rng: random.Random, relief, slot: str, roots: int, flare: float,
+          root_size: tuple[float, float], uneven: float = 0.5) -> None:
     """A stem that swells into its roots, and the roots running on over the ground."""
     angles = [2 * math.pi * (k + rng.uniform(-0.28, 0.28)) / roots for k in range(roots)]
     lean = rng.uniform(0, 2 * math.pi)
@@ -57,11 +56,11 @@ def _tree(mb: MeshBuilder, lod: int, rng: random.Random, relief, slot, roots: in
         return (r * math.cos(angle) + off * math.cos(lean),
                 r * math.sin(angle) + off * math.sin(lean), z)
 
-    lattice(mb, rows, SEGMENTS[lod], place, slot)
+    lattice(mb, rows, SEGMENTS[lod], place, lambda _angle, _z, _face: slot)
     reach, thick = root_size
     for angle in angles:
         root(mb, rng, lod, angle, RADIUS * 0.95, reach * rng.uniform(0.75, 1.25),
-             thick * rng.uniform(0.8, 1.15), bark, mossy)
+             thick * rng.uniform(0.8, 1.15), slot)
     cushions(mb, rng, lod, 9, RADIUS * 1.25, RADIUS * 2.0)
     mb.flatten_below(mb.bm.faces, 0.0)
 
@@ -70,103 +69,33 @@ def _turn(angle: float) -> float:
     return (angle + math.pi) % (2 * math.pi) - math.pi
 
 
-def _moss_foot(angle: float, z: float, reach: float) -> str | None:
-    """Moss climbs the shady side of a trunk's foot."""
-    shade = 0.5 + 0.5 * math.cos(angle - 1.9)
-    if hash01(angle * 3, z * 0.05) * reach * (0.25 + shade) > z:
-        return "moss_light" if hash01(z, angle) < 0.3 else "moss"
-    return None
-
-
 def trunk_pine(mb: MeshBuilder, lod: int, rng: random.Random) -> None:
-    """A Scots pine: thick plates split by dark furrows, orange higher up."""
+    """A Scots pine: thick plates split by dark furrows."""
     def relief(angle: float, z: float) -> float:
-        k = round(angle / (2 * math.pi) * SEGMENTS[lod])
-        plate = hash01(k // 2, z // 90)
-        return (-0.055 if k % 3 == 0 else 0.02 * plate) if lod < 2 else 0.0
+        return 0.02 * math.sin(5 * angle + z / 90.0) + 0.012 * hash01(round(angle * 4), z // 90)
 
-    def slot(angle: float, z: float, _face) -> str:
-        moss = _moss_foot(angle, z, 90)
-        if moss:
-            return moss
-        k = int(angle / (2 * math.pi) * SEGMENTS[lod])
-        roll = hash01(k, z * 0.013)
-        if lod < 2 and k % 3 == 0:
-            return "bark_pine_dark"
-        if z > 330 + 260 * hash01(k * 1.7, 2.0) * (lod < 2):
-            return "bark_pine_high" if roll < 0.7 else "bark_pine_light"
-        return "bark_pine_light" if roll > 0.66 else "bark_pine"
-
-    _tree(mb, lod, rng, relief, slot, 6, 0.45, (150.0, 27.0), ("bark_pine", "bark_pine_dark"),
-          0.35)
+    _tree(mb, lod, rng, relief, "bark_pine_light", 6, 0.45, (150.0, 27.0))
 
 
 def trunk_oak(mb: MeshBuilder, lod: int, rng: random.Random) -> None:
-    """An old oak: deep, winding furrows in grey-brown bark, heavy mossy roots."""
+    """An old oak: a fluted stem of grey-brown bark on heavy roots."""
     def relief(angle: float, z: float) -> float:
-        if lod == 2:
-            return 0.0
-        k = round(angle / (2 * math.pi) * SEGMENTS[lod])
-        winding = 0.5 * math.sin(z / 60.0 + k)
-        return (0.045 if k % 2 == 0 else -0.05) + 0.015 * winding
+        return 0.035 * math.sin(7 * angle + 0.6 * math.sin(z / 110.0)) + 0.015 * math.sin(z / 60.0)
 
-    def slot(angle: float, z: float, face) -> str:
-        moss = _moss_foot(angle, z, 230)
-        if moss:
-            return moss
-        k = int(angle / (2 * math.pi) * SEGMENTS[lod])
-        roll = hash01(k * 1.3, z * 0.017)
-        if lod == 2:
-            return "bark_oak"
-        if roll < 0.28:
-            return "bark_oak_dark"
-        if roll > 0.96:
-            return "lichen"
-        return "bark_oak_light" if roll > 0.66 else "bark_oak"
-
-    _tree(mb, lod, rng, relief, slot, 7, 0.6, (175.0, 32.0), ("bark_oak", "bark_oak_dark"), 0.6)
+    _tree(mb, lod, rng, relief, "bark_oak", 7, 0.6, (175.0, 32.0))
 
 
 def trunk_beech(mb: MeshBuilder, lod: int, rng: random.Random) -> None:
-    """A beech: smooth silver-grey bark with faint level lines, long flat roots."""
+    """A beech: smooth silver-grey bark on long flat roots."""
     def relief(angle: float, z: float) -> float:
         return 0.02 * math.sin(3 * angle + 0.7) + 0.008 * math.sin(z / 33.0 + 2 * angle)
 
-    def slot(angle: float, z: float, _face) -> str:
-        moss = _moss_foot(angle, z, 120)
-        if moss:
-            return moss
-        k = int(angle / (2 * math.pi) * SEGMENTS[lod])
-        roll = hash01(k // 3, z * 0.021)
-        if lod == 2:
-            return "bark_beech"
-        if lod == 0 and hash01(z * 0.09, k // 3) < 0.05:
-            return "bark_beech_dark"
-        if roll > 0.93:
-            return "lichen"
-        return "bark_beech_light" if roll > 0.8 else "bark_beech"
-
-    _tree(mb, lod, rng, relief, slot, 7, 0.75, (190.0, 25.0), ("bark_beech", "bark_beech_dark"),
-          0.4, uneven=0.35)
+    _tree(mb, lod, rng, relief, "bark_beech", 7, 0.75, (190.0, 25.0), uneven=0.2)
 
 
 def trunk_birch(mb: MeshBuilder, lod: int, rng: random.Random) -> None:
-    """A birch: white bark with black level scars, split and dark at the foot."""
+    """A birch: white bark; the game draws its level scars and its split, dark foot."""
     def relief(angle: float, z: float) -> float:
-        k = round(angle / (2 * math.pi) * SEGMENTS[lod])
-        rough = math.exp(-z / 130.0)
-        return rough * (0.05 if k % 2 == 0 else -0.05) if lod < 2 else 0.0
+        return 0.05 * math.sin(6 * angle) * math.exp(-z / 130.0)
 
-    def slot(angle: float, z: float, _face) -> str:
-        moss = _moss_foot(angle, z, 60)
-        if moss:
-            return moss
-        k = int(angle / (2 * math.pi) * SEGMENTS[lod])
-        if hash01(k * 2.1, z * 0.03) < 0.9 * math.exp(-z / 110.0):
-            return "bark_birch_dark"
-        # A scar runs level over a few faces.
-        if lod == 0 and hash01((k + int(z)) // 3, round(z)) < 0.12:
-            return "bark_birch_dark"
-        return "bark_birch_light" if hash01(k, z) > 0.4 else "bark_birch"
-
-    _tree(mb, lod, rng, relief, slot, 5, 0.4, (125.0, 20.0), ("bark_birch_dark", "bark_oak"), 0.3)
+    _tree(mb, lod, rng, relief, "bark_birch", 5, 0.4, (125.0, 20.0), uneven=0.2)

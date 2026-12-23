@@ -221,7 +221,7 @@ class RecipeContext:
 
     def _prop_lod(self, prop: _Prop, level: int, material: bpy.types.Material,
                   collection: bpy.types.Collection, name: str | None = None) -> bpy.types.Object:
-        builder = MeshBuilder()
+        builder = MeshBuilder(level)
         prop.builder(builder, level, env.rng_for(f"{self.asset_id}/{prop.item_id}/{level}"))
         builder.rest_on_ground()
         return builder.to_object(name or f"{prop.item_id}_LOD{level}", material, collection)

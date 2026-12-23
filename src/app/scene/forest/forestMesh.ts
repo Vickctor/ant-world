@@ -1,40 +1,37 @@
 import { SeededRng } from '@domain/core/SeededRng';
 import type { ForestLayout, ForestSpot } from '@domain/world/ForestLayout';
 import type { GardenGround } from '@domain/world/GardenGround';
-import type { PropMesh } from '@view3d/garden/GardenPropsView';
-import { addFlowerClump, addStrawberryPatch } from './forestPlants';
-import { addFern, addMoss, addMushroom } from './forestShapes';
-import { addStone, type PropGround } from './groundProps';
-import { PropMeshBuilder } from './propMesh';
+import type { BufferGeometry } from '@view3d/gfx/three';
+import type { PropGround } from './groundProps';
+import { addFlowerClump, addStrawberryPatch } from './undergrowth/flowers';
+import { PlantMesh } from './undergrowth/PlantMesh';
+import { addFern, addMoss, addMushroom, addStone, type Planted } from './undergrowth/shapes';
 
 /**
- * Draws the forest's stand-ins (M7-01, M7-02, ADR-0088) from its layout into `mesh`: every
+ * Draws the forest's undergrowth and stones (M7-01, MR-04) from its layout into `mesh`: every
  * thing's shape comes from its own seed, so the same forest looks the same in every game. The
  * trees, the bushes, the logs and the litter have models of their own (models/, M7-03a, M7-03b).
  */
-export function drawForest(mesh: PropMeshBuilder, ground: PropGround, layout: ForestLayout): void {
-  for (const stone of layout.stones) {
-    addStone(mesh, ground, stone.x, stone.z, stone.radiusMm, new SeededRng(stone.seed));
-  }
-  for (const clump of layout.flowerClumps) {
-    const rng = new SeededRng(clump.seed);
-    if (clump.species === 'strawberry') addStrawberryPatch(mesh, ground, clump.x, clump.z, rng);
-    else addFlowerClump(mesh, ground, clump.x, clump.z, rng);
-  }
-  each(layout.mushrooms, (s, rng) => addMushroom(mesh, ground, s.x, s.z, rng));
-  each(layout.ferns, (s, rng) => addFern(mesh, ground, s.x, s.z, rng));
-  each(layout.moss, (s, rng) => addMoss(mesh, ground, s.x, s.z, rng));
+function drawForest(mesh: PlantMesh, ground: PropGround, layout: ForestLayout): void {
+  const each = <S extends ForestSpot>(
+    spots: readonly S[],
+    draw: (planted: Planted, spot: S) => void,
+  ): void => {
+    for (const spot of spots) {
+      draw({ mesh, ground, x: spot.x, z: spot.z, rng: new SeededRng(spot.seed) }, spot);
+    }
+  };
+  each(layout.stones, (planted, { radiusMm }) => addStone(planted, radiusMm));
+  each(layout.flowerClumps, (planted, { species }) =>
+    species === 'strawberry' ? addStrawberryPatch(planted) : addFlowerClump(planted),
+  );
+  each(layout.mushrooms, addMushroom);
+  each(layout.ferns, addFern);
+  each(layout.moss, addMoss);
 }
 
-function each(
-  spots: readonly ForestSpot[],
-  draw: (spot: ForestSpot, rng: SeededRng) => void,
-): void {
-  for (const spot of spots) draw(spot, new SeededRng(spot.seed));
-}
-
-/** The forest round the garden's clearing as one mesh (M7-02), or null without a forest. */
-export function buildForestMesh(ground: GardenGround): PropMesh | null {
+/** The undergrowth round the garden's clearing (M7-02), or null without a forest. */
+export function buildForestMesh(ground: GardenGround): BufferGeometry | null {
   const layout = ground.forest;
   if (!layout) return null;
   const { entrance } = ground.blueprint;
@@ -43,7 +40,7 @@ export function buildForestMesh(ground: GardenGround): PropMesh | null {
     entranceMm: [entrance.x, entrance.z],
     heightAt: (x, z) => ground.terrain.heightAt(x, z),
   };
-  const mesh = new PropMeshBuilder();
+  const mesh = new PlantMesh();
   drawForest(mesh, propGround, layout);
   return mesh.build();
 }

@@ -6,8 +6,8 @@ import type { HeightAt } from '../picking/GroundPicker';
 
 /** The midden's piece (docs/ASSETS.md): a dark clump with a seed husk, about 1.7 mm. */
 const WASTE_MODEL: AssetId<'prop'> = 'waste';
-/** The middle level of detail: the pieces are small, and there may be a hundred of them. */
-const PIECE_LOD = 1;
+/** The finest level: a hundred of them are still few triangles, and ants work right by them. */
+const PIECE_LOD = 0;
 
 /** Where the midden lies on the garden (mm), and how its waste turns into pieces. */
 export interface MiddenLayout {
