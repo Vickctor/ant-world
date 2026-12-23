@@ -1,8 +1,11 @@
 import { SoilMaterial, type SoilSurface, type SoilWetArea } from '../gfx/materials/SoilMaterial';
-import { BufferAttribute, BufferGeometry, Group, Mesh } from '../gfx/three';
+import { BufferAttribute, BufferGeometry, Group, Mesh, PlaneGeometry } from '../gfx/three';
 import { SOIL_LOOKS } from './soilPalette';
 
 export type { SoilWetArea };
+
+/** The front wall's faces (mm). */
+const FRONT_CELL_MM = 4;
 
 /** One meshed soil chunk, as the meshing service delivers it (positions in slice mm). */
 export interface SoilChunkMesh {
@@ -51,6 +54,29 @@ export class SoilView {
       triangles += (chunk.geometry.index?.count ?? 0) / 3;
     }
     return triangles;
+  }
+
+  /**
+   * The slice's front seen from inside (M9-03): a wall of the same soil, `width × height` mm at
+   * `z`, looking back into the nest. `materialAt`: the soil at (x, y) mm. Hidden until shown.
+   */
+  frontWall(
+    [width, height, z]: readonly [number, number, number],
+    materialAt: (x: number, y: number) => number,
+  ): Mesh {
+    const made = new PlaneGeometry(width, height, width / FRONT_CELL_MM, height / FRONT_CELL_MM);
+    made.rotateY(Math.PI).translate(width / 2, height / 2, z);
+    const { count } = made.attributes.position as BufferAttribute;
+    const soil = new Uint8Array(count * 4);
+    const at = made.attributes.position as BufferAttribute;
+    for (let k = 0; k < count; k++) {
+      soil.set([materialAt(at.getX(k), at.getY(k)), 255, 255, 0], k * 4);
+    }
+    made.setAttribute('soil', new BufferAttribute(soil, 4, true));
+    const wall = new Mesh(made, this.#material);
+    wall.name = 'SoilFront';
+    wall.visible = false;
+    return wall;
   }
 
   /** Adds or replaces the chunk with this key; an empty chunk is removed. */

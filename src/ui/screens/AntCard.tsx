@@ -87,26 +87,23 @@ export function AntCard({ card: source, selection, onTake }: AntCardProps) {
       )}
       <AntLifeStory card={card} />
       <div className={styles.actions}>
-        {!card.gone && card.caste !== 'queen' && <TakeButton card={card} onTake={onTake} />}
+        {!card.gone && card.caste !== 'queen' && <TakeButton onTake={onTake} />}
         <Actions gone={card.gone !== null} following={following} selection={selection} />
       </div>
     </section>
   );
 }
 
-/** Into her eye (M9-02), while she is out in the forest. */
-function TakeButton(props: { card: AntCardModel; onTake: () => void }) {
-  const { place } = props.card;
-  const outside = place === null || place === 'garden' || place === 'plant';
-  useKey('i', outside ? props.onTake : null);
+/** Into her eye (M9-02). */
+function TakeButton({ onTake }: { onTake: () => void }) {
+  useKey('i', onTake);
   return (
     <button
       type="button"
       className={styles.follow}
-      title={t(outside ? 'antMode.takeHint' : 'antMode.takeInside')}
-      disabled={!outside}
+      title={t('antMode.takeHint')}
       data-testid="ant-card-take"
-      onClick={props.onTake}
+      onClick={onTake}
     >
       {t('antMode.take')}
     </button>

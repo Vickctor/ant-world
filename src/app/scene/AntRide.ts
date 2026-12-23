@@ -1,6 +1,7 @@
 import type { AntModeController } from '@application/controllers/AntModeController';
 import type { PlayerInfo, SteerStep } from '@application/playerInfo';
 import { REGION_NEST } from '@domain/world/Region';
+import type { SceneView } from '@view3d/scene/ViewSwitcher';
 import type { AntEye } from './AntEye';
 
 /** What the ride reads and steers by. */
@@ -10,8 +11,8 @@ export interface AntRideSources {
   readonly blend: () => number;
   /** The player's "less motion" setting. */
   readonly calm: () => boolean;
-  /** Where the nest's entrance is (mm). */
-  readonly entrance: { readonly x: number; readonly z: number };
+  /** Where the entrance is seen from the forest and from the nest (world mm). */
+  readonly entrance: Readonly<Record<SceneView, readonly [number, number, number]>>;
 }
 
 /** The keys that walk her: ahead and to the right. */
@@ -91,10 +92,11 @@ export class AntRide {
     const { controller, blend, entrance } = this.#sources;
     const { rig } = this.#eye;
     const inNest = info.region === REGION_NEST;
-    this.#eye.enter(inNest ? 'slice' : 'garden', this.#antId ?? -1);
+    const view = inNest ? 'slice' : 'garden';
+    this.#eye.enter(view, this.#antId ?? -1);
     rig.follow(info.before, info.now, blend(), dt, !inNest);
-    controller.nestBearing = rig.bearingOf(entrance.x, entrance.z);
-    controller.nestMm = rig.distanceTo(entrance.x, entrance.z);
+    controller.homeBearing = rig.bearingOf(...entrance[view]);
+    controller.homeMm = rig.distanceTo(...entrance[view]);
     let ahead = 0;
     let side = 0;
     for (const code of this.#held) {

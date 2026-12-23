@@ -138,7 +138,7 @@ export class GameScene {
     this.#director = new CameraDirector(this.#switcher, gardenRig, slice.rig, entrance);
     this.#selection = this.#selectionView(selection);
     this.focus = new CameraGlide(gardenRig, this.#switcher, selection);
-    this.eye = this.#antEye(ground, crowd);
+    this.eye = this.#antEye(ground, nest, crowd);
     this.#squadRings = new SquadRings(capacity);
     this.root.add(this.#selection.highlight.object, this.#squadRings.object);
   }
@@ -277,6 +277,7 @@ export class GameScene {
       this.#light.fadeHaze(dt, this.#gardenRig.pose.distance);
       this.#garden.update(dt, camera, this.focused, this.#fx?.calm ?? false);
     }
+    this.#light.darken(this.eye.open && !garden);
     this.#light.update(dt, this.eye.open ? this.eye.rig.shadowFocus : this.focused);
     this.#fx?.update(dt, this.#ants.current, this.root.camera.position.toArray(this.#eye));
   }
@@ -368,10 +369,10 @@ export class GameScene {
     });
   }
 
-  #antEye(ground: GardenGround, crowd: CrowdMaker): AntEye {
+  #antEye(ground: GardenGround, nest: VoxelGridView, crowd: CrowdMaker): AntEye {
     return new AntEye({
-      ...{ ground, crowd, ants: this.#ants },
-      ...{ root: this.root, switcher: this.#switcher, slice: this.#slice.object },
+      ...{ ground, nest, crowd, ants: this.#ants },
+      ...{ root: this.root, switcher: this.#switcher, slice: this.#slice },
       crowds: [this.#surfaceAnts, this.#sliceAnts],
     });
   }

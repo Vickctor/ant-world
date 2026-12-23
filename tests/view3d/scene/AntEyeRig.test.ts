@@ -72,4 +72,22 @@ describe('AntEyeRig', () => {
     expect(ahead.x).toBeCloseTo(Math.cos(steep));
     expect(ahead.y).toBeCloseTo(Math.sin(steep));
   });
+
+  it('stays before the wall behind her in the nest', () => {
+    // Soil from 3 mm behind her back.
+    const rig = new AntEyeRig(
+      () => 0,
+      (_x, _y, z) => z > 3,
+    );
+    const camera = new PerspectiveCamera();
+    const tunnel = frame(0, 0, 0, 0, 1, 0, 0, 0, -1);
+    rig.zoom(-10);
+    for (let k = 0; k < 120; k++) {
+      rig.advance(1 / 60);
+      rig.follow(tunnel, tunnel, 1, 1 / 60, false);
+      rig.apply(camera);
+      expect(camera.position.z).toBeLessThan(3);
+    }
+    expect(rig.behindMm).toBeGreaterThan(1);
+  });
 });

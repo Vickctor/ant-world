@@ -12,7 +12,7 @@ import { type DecorPlacement, GardenDecorView } from '@view3d/garden/GardenDecor
 import { SoilPlug } from '@view3d/garden/SoilPlug';
 import type { RenderQuality } from '@view3d/gfx/QualityTier';
 import type { ScanMaps } from '@view3d/gfx/realistic/ScanMaps';
-import { Group, type PerspectiveCamera } from '@view3d/gfx/three';
+import { Group, type Mesh, type PerspectiveCamera } from '@view3d/gfx/three';
 import { BroodView } from '@view3d/nest/BroodView';
 import { DigMarkView, type DigRect } from '@view3d/nest/DigMarkView';
 import { StoresView } from '@view3d/nest/StoresView';
@@ -28,6 +28,8 @@ import { soilWetArea } from './wetAreas';
 const SLICE_SUN: readonly [number, number, number] = [220, 300, 420];
 /** The flat stone as wide as in the garden (`GARDEN_PATCH.stones`), a little sunk in. */
 const SUN_STONE = { widthMm: 26, sinkMm: 2 } as const;
+/** The front wall stands this far inside the cut face, over its edges (mm). */
+const FRONT_IN_MM = 0.12;
 /** The share of the slice's width the shadows cover. */
 const SLICE_SHADOW_SHARE = 0.65;
 
@@ -58,6 +60,8 @@ export class SliceLayer {
   readonly #digMarks: DigMarkView;
   /** The garden's flat stone over the sun chamber (M3-02b). */
   readonly #stone: GardenDecorView;
+  /** The cut face as a wall; made when an ant's eye first looks in (M9-03). */
+  #front: Mesh | null = null;
   readonly #picker = new SlicePicker();
   readonly #picked = new Float32Array(2);
   readonly #voxel = new Int32Array(2);
@@ -117,6 +121,22 @@ export class SliceLayer {
     };
     const shaftX = (NEST_SLICE.entranceXVoxel + 0.5) * voxel - width / 2;
     this.path = new SliceViewPath(this.rig, shaftX, depth / 2);
+  }
+
+  /** Closes the cut face for the ant inside (M9-03), or opens it to the player again. */
+  closeFront(closed: boolean): void {
+    if (!closed && !this.#front) return;
+    this.#front ??= this.#makeFront();
+    this.#front.visible = closed;
+  }
+
+  #makeFront(): Mesh {
+    const nest = this.#nest;
+    const { sx, sy, sz, voxelMm } = nest;
+    const size = [sx * voxelMm, sy * voxelMm, sz * voxelMm - FRONT_IN_MM] as const;
+    const front = this.#soil.frontWall(size, (x, y) => frontSoil(nest, x, y));
+    this.object.add(front);
+    return front;
   }
 
   /** A meshed soil chunk from the meshing service (positions in slice mm). */
@@ -238,4 +258,15 @@ function shaftPlug(): SoilPlug {
   const y = NEST_SLICE.depthVoxels * voxel - 6;
   const z = (NEST_SLICE.thicknessVoxels - NEST_SLICE.tunnelDepthVoxels / 2) * voxel;
   return new SoilPlug({ x, y, z, radiusMm: 3.2, heightMm: 6 });
+}
+
+/** The soil at the cut face by (x, y) mm; before a cavity, what lies next to it. */
+function frontSoil(nest: VoxelGridView, x: number, y: number): number {
+  const at = (mm: number, most: number) => Math.min(most - 1, Math.floor(mm / nest.voxelMm));
+  const [ix, iy, iz] = [at(x, nest.sx), at(y, nest.sy), nest.sz - 1];
+  for (let up = 0; up < nest.sy; up++) {
+    const id = nest.materialAt(ix, iy + up, iz) || nest.materialAt(ix, iy - up, iz);
+    if (id !== 0) return id;
+  }
+  return nest.materialAt(0, 0, iz);
 }

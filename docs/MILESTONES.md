@@ -1076,7 +1076,7 @@ Egy hangyát magad irányítasz a szeméből, az erdőben és a fészekben. Az M
   - „Irányítom” gomb és billentyű a hangya kártyáján, berepülő kamera; WASD, egér, Shift futás, görgővel hátsó nézet, Esc kilépés. 20 ms-os `PlayerMotion`, `PlayerBrain`, a talajon és a növényszárakon.
   - Minimális felület, 1× idő, riadójelzés, halál és gyerekmódos sérülés. Egyelőre a középső 2 × 2 m-en, a fészekbe még nem mehet be.
   - Kipróbálás: átveszel egy gyűjtőt, felmászol a pitypangra, majd kilépsz, és a hangya folytatja a munkáját.
-- [ ] **M9-03 A fészek belülről** · `m9-03-ant-nest`
+- [x] **M9-03 A fészek belülről** · `m9-03-ant-nest`
   - Átjárás a bejáraton; járatok padlón, falon és mennyezeten, folytonos felületkövetéssel; földfal a szelet elején, lágy fény a hangya körül. A hátsó kamera nem megy a falba.
   - Kipróbálás: besétálsz a bejáraton, és a mennyezeten eljutsz a királynőig.
 - [ ] **M9-04 Élelem és szaglás** · `m9-04-ant-forage`
