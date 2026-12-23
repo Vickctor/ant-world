@@ -29,6 +29,9 @@ export interface ChamberCardModel {
   readonly tempC: number | null;
   /** The colony winters here (M4-02b): its workers, the room, and whether it is crowded. */
   readonly winter: { readonly ants: number; readonly room: number } | null;
+  /** Picked to winter in, and whether it may be (M10-02). */
+  readonly chosen: boolean;
+  readonly pickable: boolean;
   /** A treasury's rare materials and the treasuries' room (M5-05a), mg; null elsewhere. */
   readonly treasury: TreasuryInfo | null;
 }
@@ -97,6 +100,7 @@ export class ChamberPresenter extends Presenter<ChamberViewModel> {
 
 function cardOf(chamber: ChamberInfo, treasury: TreasuryInfo | null): ChamberCardModel {
   const { id, use, sunny, queen, state, young, food, moisture, tempC, winter } = chamber;
+  const { chosen, pickable } = chamber;
   return {
     id,
     use,
@@ -114,6 +118,8 @@ function cardOf(chamber: ChamberInfo, treasury: TreasuryInfo | null): ChamberCar
     moisturePercent: moisture === null ? null : Math.round(moisture * 100),
     tempC,
     winter,
+    chosen,
+    pickable,
     treasury,
   };
 }

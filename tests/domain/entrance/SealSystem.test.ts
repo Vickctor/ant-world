@@ -143,6 +143,7 @@ describe('SealSystem', () => {
       autoOff: false,
       heldOff: false,
       rainSealed: false,
+      forWinter: false,
     });
   });
 });

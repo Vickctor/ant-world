@@ -1,3 +1,4 @@
+import { COLD_BALANCE } from '@content/balance/cold';
 import type { ChamberWarmth } from '../climate/ChamberWarmth';
 import { appetiteAt, type ColdBalance } from '../climate/Cold';
 import type { Moisture } from '../climate/Moisture';
@@ -111,8 +112,21 @@ export class RuleSystem implements SimSystem {
     const worldMs = context.state.clock.worldMs;
     ctx.climate = weather ? this.#readClimate(weather.kind, moisture, colony, worldMs) : null;
     colony.appetite = weather ? this.#appetite(colony, worldMs, weather.kind, context.events) : 1;
+    this.#winterStores(context.state, colony, worldMs);
     const ruleContext: RuleContext = ctx;
     for (const rule of this.#rules) rule.apply(ruleContext, context.dtBio);
+  }
+
+  /**
+   * The winter's stores (M10-02): kept back in autumn and winter; behind a sealed entrance the
+   * wintering colony burns less.
+   */
+  #winterStores(state: SystemContext['state'], colony: Colony, worldMs: number): void {
+    const season = state.season?.seasonAt(worldMs);
+    colony.hoarding = season === 'autumn' || season === 'winter';
+    if (colony.winterZone >= 0 && state.temporary?.seal.shut) {
+      colony.appetite *= 1 - COLD_BALANCE.stores.sealedSaving;
+    }
   }
 
   /** The weather and the soil's moisture the rules see: the nest's, the brood's, by zone. */

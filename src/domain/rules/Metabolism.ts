@@ -35,7 +35,9 @@ export class Metabolism implements Rule {
     for (const resource of this.#resources) {
       const daily = species.colonyNeed(population, resource, colony.restingWorkers);
       const thrift = resource === 'sugar' ? colony.projects.skills.sugar : 1;
-      const need = daily * thrift * difficulty.consumptionScale * colony.appetite * days;
+      // Rationed (M10-02), the ants eat less of the food.
+      const share = resource === 'water' ? 1 : colony.rationing.food;
+      const need = daily * thrift * share * difficulty.consumptionScale * colony.appetite * days;
       const short = need > 0 ? 1 - stores.withdraw(resource, mg(need)) / need : 0;
       hardship.short[LACK_OF[resource]] = short;
     }

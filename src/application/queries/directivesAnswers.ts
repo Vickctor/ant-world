@@ -24,8 +24,12 @@ export class DirectivesAnswers {
     const workers = this.#simulation.colony?.population.countBy('worker') ?? 0;
     const old = this.#directives;
     const inSquads = this.#simulation.squads?.size ?? 0;
+    const ration = this.#simulation.colony?.rationing.level ?? 'full';
     const same =
-      old?.version === shares.version && old.inSquads === inSquads && this.#workers === workers;
+      old?.version === shares.version &&
+      old.inSquads === inSquads &&
+      this.#workers === workers &&
+      old.ration === ration;
     if (!same || this.#shift !== shift || old.help !== help) {
       this.#directives = {
         version: shares.version,
@@ -34,6 +38,7 @@ export class DirectivesAnswers {
         shift,
         help,
         eatAphids: shares.eatAphids,
+        ration,
       };
       this.#workers = workers;
       this.#shift = shift;

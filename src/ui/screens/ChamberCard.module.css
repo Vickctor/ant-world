@@ -126,3 +126,18 @@
 .remove:hover {
   color: var(--danger-hot);
 }
+
+.pick {
+  margin-top: 6px;
+  padding: 4px 10px;
+  color: inherit;
+  font: inherit;
+  background: transparent;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.pick[aria-pressed="true"] {
+  font-weight: 700;
+}

@@ -35,4 +35,10 @@ export const COLD_BALANCE = {
    * about early November to early April. Each wintering ant takes the nest's room per ant.
    */
   winter: { belowC: 10, mm3PerAnt: COLONY_ROOM.cavityMm3PerAnt },
+  /**
+   * The winter's directives (M10-02, estimates): behind a sealed entrance the wintering colony
+   * burns `sealedSaving` less, the warmth kept in; in the autumn and winter the surplus keeps
+   * `keepFactor` times as much food back for it.
+   */
+  stores: { sealedSaving: 0.1, keepFactor: 2 },
 } as const;

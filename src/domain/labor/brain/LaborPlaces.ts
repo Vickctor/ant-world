@@ -53,6 +53,12 @@ export function farAt(places: LaborPlaces, x: number, z: number): FarPlaces | nu
   return far && Math.max(Math.abs(x), Math.abs(z)) >= far.innerHalfMm ? far : null;
 }
 
+/** Where the queen stays: her chamber, or the winter chamber she moved to (M10-02). */
+export function queenFloor(places: LaborPlaces, winterHome: number): readonly number[] {
+  const winter = winterHome < 0 ? null : places.chambers?.[winterHome];
+  return winter && winter.length > 0 ? winter : places.queen;
+}
+
 /** The places the colony's ants walk to (cells of the regions' navigation graphs). */
 export interface LaborPlaces {
   /** Chamber floors the workers wander between inside. */

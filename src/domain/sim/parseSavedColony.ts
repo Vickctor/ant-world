@@ -6,6 +6,7 @@ import {
   NO_SITE,
   type SavedBrood,
 } from '../colony/Brood';
+import { RATION_LEVELS } from '../colony/Rationing';
 import { isLayingPace, isRearingDirection, type SavedRearing } from '../colony/Rearing';
 import type { MaterialAmounts } from '../colony/Treasury';
 import type { WasteAmounts } from '../colony/Waste';
@@ -27,6 +28,7 @@ import {
   list,
   nonNegative,
   nonNegativeInteger,
+  oneOf,
   positiveInteger,
   record,
   SaveFormatError,
@@ -72,6 +74,11 @@ export function parseColony(raw: unknown): SavedColony | null {
     projects: parseProjects(colony.projects),
     treasury: parseTreasury(colony.treasury),
     rearing: parseRearing(colony.rearing),
+    ration: oneOf(colony.ration, RATION_LEVELS, 'world.colony.ration'),
+    winterChoice:
+      colony.winterChoice === null
+        ? null
+        : nonNegativeInteger(colony.winterChoice, 'world.colony.winterChoice'),
   };
 }
 

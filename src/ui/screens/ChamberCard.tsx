@@ -83,12 +83,29 @@ export function ChamberCard({ card: source, controller }: ChamberCardProps) {
           {t('chamber.winterCrowded')}
         </p>
       )}
+      {card.pickable && <WinterPick chosen={card.chosen} controller={controller} />}
       {(card.use === 'brood' || card.use === 'store' || card.use === 'founding') && (
         <p className={styles.state} data-testid="chamber-card-state">
           {t(`chamber.state.${card.use}.${card.state}`)}
         </p>
       )}
     </section>
+  );
+}
+
+/** Has the colony winter in this chamber, or in the warmest one again (M10-02). */
+function WinterPick(props: { readonly chosen: boolean; readonly controller: ChamberController }) {
+  const { chosen, controller } = props;
+  return (
+    <button
+      type="button"
+      className={styles.pick}
+      aria-pressed={chosen}
+      data-testid="chamber-card-pick-winter"
+      onClick={() => controller.pickWinter(!chosen)}
+    >
+      {t(chosen ? 'chamber.unpickWinter' : 'chamber.pickWinter')}
+    </button>
   );
 }
 

@@ -21,6 +21,8 @@ const chamber = (id: number, x: number, changes: Partial<ChamberInfo> = {}): Cha
   tempC: 23,
   state: 'ok',
   winter: null,
+  chosen: false,
+  pickable: false,
   ...changes,
 });
 
