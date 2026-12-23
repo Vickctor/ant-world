@@ -1072,7 +1072,7 @@ Egy hangyát magad irányítasz a szeméből, az erdőben és a fészekben. Az M
 - [x] **M9-01e Kis vizek** · `m9-01e-pools`
   - Sekély állandó víz a mélyedésben, iszapos, mohás parttal; a hangyák, az élelem és a rovarok kikerülik. Régi mentéses teszt, `pnpm calibrate`, `pnpm test:perf`.
   - Kipróbálás: a víz túloldalára küldött osztag megkerüli a vizet.
-- [ ] **M9-02 Séta a felszínen** · `m9-02-ant-walk`
+- [x] **M9-02 Séta a felszínen** · `m9-02-ant-walk`
   - „Irányítom” gomb és billentyű a hangya kártyáján, berepülő kamera; WASD, egér, Shift futás, görgővel hátsó nézet, Esc kilépés. 20 ms-os `PlayerMotion`, `PlayerBrain`, a talajon és a növényszárakon.
   - Minimális felület, 1× idő, riadójelzés, halál és gyerekmódos sérülés. Egyelőre a középső 2 × 2 m-en, a fészekbe még nem mehet be.
   - Kipróbálás: átveszel egy gyűjtőt, felmászol a pitypangra, majd kilépsz, és a hangya folytatja a munkáját.

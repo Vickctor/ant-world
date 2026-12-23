@@ -111,12 +111,3 @@
   line-height: 1.35;
   text-align: left;
 }
-
-/* From an ant's eye (M9-01) only the scene is seen. */
-:global(html[data-ant-eye] body *) {
-  visibility: hidden;
-}
-
-:global(html[data-ant-eye] body canvas[data-testid="game-canvas"]) {
-  visibility: visible;
-}

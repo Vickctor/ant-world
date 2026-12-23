@@ -1,4 +1,4 @@
-import type { GameViewInput } from './GameView';
+import type { GameViewInput } from './GameViewInput';
 
 /** The player is giving an order: a tool is armed, or a squad waits for one. */
 export function isOrdering(

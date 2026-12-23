@@ -1,5 +1,3 @@
-import type { FoeController } from '@application/controllers/FoeController';
-import type { PreyController } from '@application/controllers/PreyController';
 import type { SelectionController } from '@application/controllers/SelectionController';
 import type { ThingKind } from '@application/controllers/ThingController';
 import type { AphidsInfo, FoodInfo, MarksInfo } from '@application/SimulationPort';
@@ -20,10 +18,9 @@ import { UprightPicker } from '@view3d/picking/UprightPicker';
 import { CameraDirector } from '@view3d/scene/CameraDirector';
 import type { CameraRig } from '@view3d/scene/CameraRig';
 import type { GardenCameraRig } from '@view3d/scene/GardenCameraRig';
-import { GardenViewPath } from '@view3d/scene/GardenViewPath';
 import { SceneRoot } from '@view3d/scene/SceneRoot';
 import type { ViewFocus } from '@view3d/scene/ViewFocus';
-import { type SceneView, ViewSwitcher } from '@view3d/scene/ViewSwitcher';
+import type { SceneView, ViewSwitcher } from '@view3d/scene/ViewSwitcher';
 import type { SoilChunkMesh } from '@view3d/soil/SoilView';
 import { AntEye } from './AntEye';
 import { CameraGlide } from './CameraGlide';
@@ -33,27 +30,20 @@ import { GardenLayer, type GardenSources } from './GardenLayer';
 import { GrassOpener } from './GrassOpener';
 import { gardenAim, gardenCameraRig } from './gardenFraming';
 import { PreyLayer } from './PreyLayer';
-import { crowdMaker, PREY_LOD } from './regionCrowds';
+import { type CrowdMaker, crowdMaker, PREY_LOD } from './regionCrowds';
 import { GARDEN_HAZE, SceneLight } from './SceneLight';
 import { SeasonMirror } from './SeasonMirror';
 import { SelectionView } from './SelectionView';
 import { SliceLayer } from './SliceLayer';
 import { feedbackFx } from './sceneFeedback';
-import type { ClimateSources } from './sceneSources';
+import type { ClimateSources, PreySources } from './sceneSources';
+import { sceneViews } from './sceneViews';
 import { membersShown, NO_SQUADS } from './squadsShown';
 
 /** Frames longer than this (s) count as this long: a stalled tab does not jump the camera. */
 const MAX_FRAME_S = 0.1;
 /** The garden's food is asked for at most this often (s): it changes a few times an hour. */
 const FOOD_POLL_S = 0.25;
-
-/** The garden's living insects (MS-08): their snapshots and the one whose card is open. */
-export interface PreySources {
-  readonly snapshots: SnapshotBuffer;
-  readonly picked: PreyController;
-  /** The marks over the insects clicked and pointed at. */
-  readonly foes?: FoeController;
-}
 
 /**
  * The game's 3D scene (M1-01, ADR-0019): the garden patch with its ground, grass, stones,
@@ -82,7 +72,7 @@ export class GameScene {
   readonly #prey: PreyLayer | null;
   readonly #opener: GrassOpener;
   readonly #gardenRig: GardenCameraRig;
-  /** The camera at an ant's eye (debug, M9-01). */
+  /** The camera at an ant's eye (M9-01, M9-02). */
   readonly eye: AntEye;
   /** Where the minimap sends the camera (M7-02d). */
   readonly focus: CameraGlide;
@@ -142,27 +132,13 @@ export class GameScene {
     this.root.add(this.#light.object, this.#garden.object, this.#slice.object);
     const gardenRig = gardenCameraRig(ground);
     this.#gardenRig = gardenRig;
-    this.#switcher = this.#viewSwitcher(gardenRig, ground.blueprint.entrance);
-    const slice = this.#slice.rig;
-    this.#director = new CameraDirector(
-      this.#switcher,
-      gardenRig,
-      slice,
-      ground.blueprint.entrance,
-    );
-    this.#selection = new SelectionView({
-      selection,
-      ants,
-      crowds: this.#crowdsIn,
-      switcher: this.#switcher,
-      director: this.#director,
-      garden: gardenRig,
-      slice,
-      camera: this.root.camera,
-      viewportHeight: () => this.root.viewportHeight,
-    });
+    const { entrance } = ground.blueprint;
+    const [garden, slice, light] = [this.#garden, this.#slice, this.#light];
+    this.#switcher = sceneViews({ root: this.root, garden, gardenRig, slice, light, entrance });
+    this.#director = new CameraDirector(this.#switcher, gardenRig, slice.rig, entrance);
+    this.#selection = this.#selectionView(selection);
     this.focus = new CameraGlide(gardenRig, this.#switcher, selection);
-    this.eye = new AntEye(ground, this.root, this.#switcher, this.#slice.object, crowd);
+    this.eye = this.#antEye(ground, crowd);
     this.#squadRings = new SquadRings(capacity);
     this.root.add(this.#selection.highlight.object, this.#squadRings.object);
   }
@@ -294,7 +270,8 @@ export class GameScene {
     }
     if (garden) {
       const { camera } = this.root;
-      this.#opener.update(dt, antBlend, camera.position, this.focused);
+      if (this.eye.open) this.#opener.updateAtEye(this.eye.rig.body.at);
+      else this.#opener.update(dt, antBlend, camera.position, this.focused);
       this.#garden.parting.show(this.#opener.field);
       this.#garden.atEye = this.eye.open;
       this.#light.fadeHaze(dt, this.#gardenRig.pose.distance);
@@ -377,24 +354,25 @@ export class GameScene {
     if (moisture) this.#slice.setMoisture(moisture.nest, moisture.version);
   }
 
-  #viewSwitcher(gardenRig: GardenCameraRig, entrance: { x: number; z: number }): ViewSwitcher {
-    return new ViewSwitcher(
-      this.root.camera,
-      {
-        garden: {
-          object: this.#garden.object,
-          rig: gardenRig,
-          path: new GardenViewPath(gardenRig, entrance.x, entrance.z),
-          enter: () => this.#light.enterGarden(this.root),
-        },
-        slice: {
-          object: this.#slice.object,
-          rig: this.#slice.rig,
-          path: this.#slice.path,
-          enter: () => this.#light.enterSlice(this.root),
-        },
-      },
-      'garden',
-    );
+  #selectionView(selection: SelectionController): SelectionView {
+    return new SelectionView({
+      selection,
+      ants: this.#ants,
+      crowds: this.#crowdsIn,
+      switcher: this.#switcher,
+      director: this.#director,
+      garden: this.#gardenRig,
+      slice: this.#slice.rig,
+      camera: this.root.camera,
+      viewportHeight: () => this.root.viewportHeight,
+    });
+  }
+
+  #antEye(ground: GardenGround, crowd: CrowdMaker): AntEye {
+    return new AntEye({
+      ...{ ground, crowd, ants: this.#ants },
+      ...{ root: this.root, switcher: this.#switcher, slice: this.#slice.object },
+      crowds: [this.#surfaceAnts, this.#sliceAnts],
+    });
   }
 }

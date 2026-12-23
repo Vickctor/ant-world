@@ -1,4 +1,16 @@
-import { float, positionWorld, smoothstep, texture, uniform, vec2, vec3 } from 'three/tsl';
+import {
+  float,
+  length,
+  modelWorldMatrix,
+  positionLocal,
+  positionWorld,
+  smoothstep,
+  texture,
+  uniform,
+  vec2,
+  vec3,
+  vec4,
+} from 'three/tsl';
 import {
   ClampToEdgeWrapping,
   DataTexture,
@@ -22,10 +34,18 @@ type Vec3 = Node<'vec3'>;
 const LOW = 0.38;
 /** A blade that gives way keeps this much of its height, and its tip leans this far (mm). */
 const BOWED = 0.16;
+/** …and this much where one looks out from among them: they must not stand before her eye. */
+const TRODDEN = 0.02;
 const LEAN_MM = 15;
 /** Leaves lying up to this high over an ant are seen through (mm), this much of their dots. */
 const LITTER_MM = { full: 16, none: 30 } as const;
 const LITTER_SHARE = 0.86;
+/** Leaves lying up to this high are trodden flat by the one who looks out over them (mm). */
+const LOW_LEAF_MM = { full: 9, none: 15 } as const;
+/** …this far round her: a leaf has few corners, so it sinks as a whole (mm). */
+const PRESSED_MM = { full: 28, none: 62 } as const;
+/** They keep this share of their height, clear of the soil. */
+const PRESSED_SHARE = 0.06;
 
 /**
  * The `PartingField` on the GPU (M7-05): a small texture and two uniforms the grass and the
@@ -35,12 +55,18 @@ export class GrassParting {
   readonly #texture = fieldTexture();
   readonly #corner = uniform(new Vector2());
   readonly #near = uniform(0);
+  readonly #low = uniform(0);
+  readonly #bowed = uniform(BOWED);
+  readonly #among = uniform(0);
   readonly #groundY = uniform(0);
   #empty = true;
 
   /** Sends up this frame's field; nothing while the camera is far. */
   show(field: PartingField): void {
     this.#near.value = field.near;
+    this.#low.value = field.low;
+    this.#bowed.value = field.among ? TRODDEN : BOWED;
+    this.#among.value = field.among ? 1 : 0;
     if (field.near <= 0 && this.#empty) return;
     this.#empty = field.near <= 0;
     this.#corner.value.set(field.x0, field.z0);
@@ -61,8 +87,8 @@ export class GrassParting {
     const here = this.#at(foot);
     const bow = here.z.mul(this.#near);
     const height = float(1)
-      .sub(this.#near.mul(LOW))
-      .mul(float(1).sub(bow.mul(1 - BOWED)));
+      .sub(this.#low.mul(LOW))
+      .mul(float(1).sub(bow.mul(float(1).sub(this.#bowed))));
     const lean = here.xy
       .sub(128 / 255)
       .mul(2 * LEAN_MM)
@@ -78,6 +104,25 @@ export class GrassParting {
       .w.mul(this.#near)
       .mul(smoothstep(none, full, positionWorld.y.sub(this.#groundY)))
       .mul(LITTER_SHARE) as Num;
+  }
+
+  /** A leaf's vertex, pressed to the ground under an ant's eye (M9-02); `leaf`: 1 on leaves. */
+  underFoot(leaf: Num): Vec3 {
+    const { full, none } = LOW_LEAF_MM;
+    const world = modelWorldMatrix.mul(positionLocal);
+    const lift = world.y.sub(this.#groundY).max(0);
+    const low = smoothstep(none, full, lift);
+    const middle = this.#corner.add((PARTING_CELLS * PARTING_CELL_MM) / 2);
+    const away = length(vec2(world.x, world.z).sub(middle));
+    const pressed = smoothstep(PRESSED_MM.none, PRESSED_MM.full, away).mul(this.#among);
+    const scale = length(modelWorldMatrix.mul(vec4(0, 1, 0, 0)).xyz);
+    const down = lift
+      .mul(low)
+      .mul(pressed)
+      .mul(leaf)
+      .mul(1 - PRESSED_SHARE)
+      .div(scale);
+    return positionLocal.sub(vec3(0, down, 0)) as Vec3;
   }
 
   dispose(): void {

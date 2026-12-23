@@ -1,8 +1,8 @@
-import type { PerspectiveCamera } from '../gfx/three';
+import { Matrix4, type PerspectiveCamera, Quaternion, Vector3 } from '../gfx/three';
 import type { CameraRig } from './CameraRig';
 import type { MutableViewFocus, ViewFocus } from './ViewFocus';
 
-/** Where an ant's eye is (world mm) and which way it looks (radians). Yaw 0 looks along −z. */
+/** Where an ant's eye is put (world mm) and which way it looks (radians). Yaw 0 looks along −z. */
 export interface AntEyePose {
   readonly x: number;
   /** Only off the ground (in the nest), where nothing else sets the height. */
@@ -23,21 +23,18 @@ export const ANT_EYE = {
   /** …and sees this share of the angle: a narrower lens. */
   behindFov: 0.6,
   fovDeg: { from: 40, start: 70, to: 100 },
-  /** Ants walk 10–16 mm/s; running is 2.5 times that (ADR-0124). */
-  walkMmPerS: 13,
-  runTimes: 2.5,
   nearMm: 0.15,
   farMm: 16_000,
 } as const;
 /** It looks at most this far up or down. */
 const MAX_PITCH = 1.5;
 const PER_WHEEL_STEP = 1.08;
-/** The keys slide a rig by this share of the screen's height a second (`CameraKeys`). */
-const KEY_SCREENS_PER_S = 0.8;
 /** The wheel must turn this much (notches) to leave the eye, or to return to it. */
 const LEAVE_STEPS = 0.5;
-/** How fast the camera follows the wheel (1/s). */
-const FOLLOW_PER_S = 9;
+/** How fast the camera follows the wheel, her place, and the turn of the ground (1/s). */
+const FOLLOW_PER_S = { wheel: 9, place: 30, up: 9 } as const;
+/** Farther than this in a frame (mm) she was put there. */
+const JUMP_MM = 12;
 /** Nearer than this to its goal (mm) it is there. */
 const THERE_MM = 0.01;
 /** Behind her by this much (mm) the view is wholly from outside. */
@@ -52,39 +49,52 @@ const AHEAD_MM = 40;
 const SHADOW_DISTANCE_MM = 420;
 /** Far enough that the plants neither part nor open for the view (mm). */
 const PLANTS_DISTANCE_MM = 1_500;
+/**
+ * On rolling ground her head keeps nearly level: it takes on this share of the slope, all of it
+ * on a stalk or a wall (`steep`, the cosines between which it changes).
+ */
+const HEAD = { share: 0.35, steep: [0.92, 0.45] } as const;
 
-/** Where the ant one is stands: her feet's place (world mm) and her turn (radians, order YXZ). */
+const UP = new Vector3(0, 1, 0);
+const LEVEL = new Quaternion();
+
+/** Where the ant one is stands: her feet's place (world mm) and her turn, her head along +z. */
 export interface AntEyeBodyPose {
-  x: number;
-  y: number;
-  z: number;
-  pitch: number;
-  yaw: number;
-  roll: number;
+  readonly at: Vector3;
+  readonly turn: Quaternion;
 }
 
 /**
- * The camera at an ant's eye (M9-01, ADR-0124): a measurement of how the garden and the nest
- * look from there; the model knows nothing of the ant. In the garden it keeps to the ground; in the
- * nest it flies the way it looks, through anything. The wheel draws it back behind the ant.
+ * The camera at an ant's eye (M9-01, M9-02, ADR-0124): it goes where the model walks her, on the
+ * ground, up a stalk or along a wall, and looks where the player looks at once. The wheel draws
+ * it back behind the ant.
  */
 export class AntEyeRig implements CameraRig {
   readonly #groundAt: (x: number, z: number) => number;
-  #x = 0;
-  #y = 0;
-  #z = 0;
+  /** Her feet; her up; and what `yaw` turns from, square to her up. */
+  readonly #feet = new Vector3();
+  readonly #up = new Vector3(0, 1, 0);
+  readonly #north = new Vector3(0, 0, -1);
+  /** The same of her head, which keeps more level; and where it looks. */
+  readonly #headUp = new Vector3();
+  readonly #ahead = new Vector3();
+  readonly #look = new Vector3();
+  readonly #right = new Vector3();
+  readonly #v = new Vector3();
+  readonly #q = new Quaternion();
+  readonly #m = new Matrix4();
   #yaw = 0;
   #pitch = 0;
-  #flying = false;
-  running = false;
+  /** In the nest nothing tells the ground below the camera. */
+  #overGround = true;
   fovDeg: number = ANT_EYE.fovDeg.start;
   /** How far the wheel is turned out (notches); 0: at the eye. */
   #wheel = 0;
   #behindMm = 0;
-  readonly #look = { yaw: 0, pitch: 0 };
+  readonly #lookAngles = { yaw: 0, pitch: 0 };
   /** Set by `apply`. */
-  readonly body: AntEyeBodyPose = { x: 0, y: 0, z: 0, pitch: 0, yaw: 0, roll: 0 };
-  readonly #ahead: MutableViewFocus = { x: 0, y: 0, z: 0, distance: AHEAD_MM };
+  readonly body: AntEyeBodyPose = { at: new Vector3(), turn: new Quaternion() };
+  readonly #sharp: MutableViewFocus = { x: 0, y: 0, z: 0, distance: AHEAD_MM };
   readonly #shadow: MutableViewFocus = { x: 0, y: 0, z: 0, distance: SHADOW_DISTANCE_MM };
   readonly #plants: MutableViewFocus = { x: 0, y: 0, z: 0, distance: PLANTS_DISTANCE_MM };
 
@@ -94,7 +104,7 @@ export class AntEyeRig implements CameraRig {
 
   /** What the lens is sharp on. */
   get focus(): ViewFocus {
-    return this.#ahead;
+    return this.#sharp;
   }
 
   get shadowFocus(): ViewFocus {
@@ -105,33 +115,52 @@ export class AntEyeRig implements CameraRig {
     return this.#plants;
   }
 
+  /** Puts the eye at a place of its own (the debug panel's spots). */
   place(pose: AntEyePose): void {
-    this.#x = pose.x;
-    this.#z = pose.z;
-    this.#yaw = pose.yaw;
-    this.#pitch = clamp(pose.pitch, -MAX_PITCH, MAX_PITCH);
-    this.#flying = pose.y !== undefined;
-    this.#y = pose.y ?? 0;
+    this.#overGround = pose.y === undefined;
+    this.#feet.set(pose.x, (pose.y ?? 0) - ANT_EYE.upMm, pose.z);
+    this.#up.copy(UP);
+    if (this.#overGround) {
+      this.#feet.y = this.#groundAt(pose.x, pose.z);
+      this.#up.set(-this.#rise(1, 0), 1, -this.#rise(0, 1)).normalize();
+    }
+    this.#north.set(0, 0, -1);
+    this.#turnTo(UP, this.#up, this.#north);
+    this.look(pose.yaw, pose.pitch);
+  }
+
+  look(yaw: number, pitch: number): void {
+    this.#yaw = yaw;
+    this.#pitch = clamp(pitch, -MAX_PITCH, MAX_PITCH);
+  }
+
+  /**
+   * Goes with her: her last two frames (position, up, north), `blend` of the way between them.
+   * `overGround`: the ground lies below the camera (not in the nest).
+   */
+  follow(
+    before: Float32Array,
+    now: Float32Array,
+    blend: number,
+    dt: number,
+    overGround: boolean,
+  ): void {
+    this.#overGround = overGround;
+    const at = this.#v.fromArray(before).lerp(this.#right.fromArray(now), blend);
+    const far = at.distanceTo(this.#feet) > JUMP_MM;
+    this.#feet.lerp(at, far ? 1 : ease(FOLLOW_PER_S.place, dt));
+    const up = this.#v.fromArray(before, 3).lerp(this.#right.fromArray(now, 3), blend).normalize();
+    this.#up.lerp(up, far ? 1 : ease(FOLLOW_PER_S.up, dt)).normalize();
+    this.#north.fromArray(now, 6);
+    this.#turnTo(this.#right.fromArray(now, 3), this.#up, this.#north);
   }
 
   orbit(yawRadians: number, pitchRadians: number): void {
-    this.#yaw += yawRadians;
-    this.#pitch = clamp(this.#pitch - pitchRadians, -MAX_PITCH, MAX_PITCH);
+    this.look(this.#yaw + yawRadians, this.#pitch - pitchRadians);
   }
 
-  /** The keys' slide, as a walk: right is −dx, forward dy. */
-  pan(dx: number, dy: number, viewportHeight: number): void {
-    const pace = ANT_EYE.walkMmPerS * (this.running ? ANT_EYE.runTimes : 1);
-    const mmPerPx = pace / (KEY_SCREENS_PER_S * Math.max(1, viewportHeight));
-    const right = -dx * mmPerPx;
-    const forward = dy * mmPerPx;
-    const sin = Math.sin(this.#yaw);
-    const cos = Math.cos(this.#yaw);
-    const flat = this.#flying ? Math.cos(this.#pitch) : 1;
-    this.#x += right * cos - forward * sin * flat;
-    this.#z -= right * sin + forward * cos * flat;
-    if (this.#flying) this.#y += forward * Math.sin(this.#pitch);
-  }
+  /** She walks by the keys (`AntRide`), not by dragging the view. */
+  pan(): void {}
 
   /** The wheel draws the camera out behind the ant, and back into her eye. */
   zoom(steps: number): void {
@@ -141,10 +170,20 @@ export class AntEyeRig implements CameraRig {
   }
 
   /** Which way she looks (radians). */
-  get look(): { readonly yaw: number; readonly pitch: number } {
-    this.#look.yaw = this.#yaw;
-    this.#look.pitch = this.#pitch;
-    return this.#look;
+  get angles(): { readonly yaw: number; readonly pitch: number } {
+    this.#lookAngles.yaw = this.#yaw;
+    this.#lookAngles.pitch = this.#pitch;
+    return this.#lookAngles;
+  }
+
+  /** How far (x, z) lies to the right of where she looks (radians), as seen from above her. */
+  bearingOf(x: number, z: number): number {
+    const to = this.#v.set(x, this.#feet.y, z).sub(this.#feet);
+    return Math.atan2(to.dot(this.#right), to.dot(this.#ahead));
+  }
+
+  distanceTo(x: number, z: number): number {
+    return Math.hypot(x - this.#feet.x, z - this.#feet.z);
   }
 
   /** How far behind the ant the camera is (mm); 0: at her eye. */
@@ -156,7 +195,7 @@ export class AntEyeRig implements CameraRig {
   advance(dt: number): void {
     const out = this.#wheel - LEAVE_STEPS;
     const goal = out < 0 ? 0 : ANT_EYE.behindMm.first * PER_WHEEL_STEP ** out;
-    this.#behindMm += (goal - this.#behindMm) * (1 - Math.exp(-FOLLOW_PER_S * dt));
+    this.#behindMm += (goal - this.#behindMm) * ease(FOLLOW_PER_S.wheel, dt);
     if (Math.abs(goal - this.#behindMm) < THERE_MM) this.#behindMm = goal;
   }
 
@@ -171,26 +210,30 @@ export class AntEyeRig implements CameraRig {
 
   apply(camera: PerspectiveCamera): void {
     const outside = smooth(Math.min(1, this.#behindMm / OUTSIDE_MM));
-    const feet = this.#flying ? this.#y - ANT_EYE.upMm : this.#groundAt(this.#x, this.#z);
-    this.#stand(feet);
+    this.#standBody();
+    this.#levelHead();
     const pitch = clamp(this.#pitch - ANT_EYE.behindTilt * outside, -MAX_PITCH, MAX_PITCH);
-    const sin = Math.sin(this.#yaw);
-    const cos = Math.cos(this.#yaw);
+    const [cos, sin] = [Math.cos(pitch), Math.sin(pitch)];
+    const look = this.#look.copy(this.#ahead).multiplyScalar(cos);
+    look.addScaledVector(this.#headUp, sin);
     // From her eye, which is ahead of her middle, to behind her middle.
-    const ahead = ANT_EYE.aheadMm * (1 - outside) - this.#behindMm * Math.cos(pitch);
-    const x = this.#x - sin * ahead;
-    const z = this.#z - cos * ahead;
-    let y = feet + ANT_EYE.upMm - this.#behindMm * Math.sin(pitch);
-    if (!this.#flying) y = Math.max(y, this.#groundAt(x, z) + CLEAR_MM);
-    camera.position.set(x, y, z);
-    camera.rotation.set(pitch, this.#yaw, 0, 'YXZ');
+    const at = camera.position.copy(this.#feet).addScaledVector(this.#up, ANT_EYE.upMm);
+    at.addScaledVector(this.#ahead, ANT_EYE.aheadMm * (1 - outside));
+    at.addScaledVector(look, -this.#behindMm);
+    if (this.#overGround) at.y = Math.max(at.y, this.#groundAt(at.x, at.z) + CLEAR_MM);
+    const up = this.#v.copy(this.#headUp).multiplyScalar(cos).addScaledVector(this.#ahead, -sin);
+    this.#m.makeBasis(this.#right, up, look.negate());
+    camera.quaternion.setFromRotationMatrix(this.#m);
     this.#setLens(camera, outside);
     camera.updateMatrixWorld();
-    const flat = Math.cos(pitch) * AHEAD_MM;
-    for (const focus of [this.#ahead, this.#shadow, this.#plants]) {
-      focus.x = x - sin * flat;
-      focus.y = y + Math.sin(pitch) * AHEAD_MM;
-      focus.z = z - cos * flat;
+    this.#aim(at, look.negate());
+  }
+
+  #aim(at: Vector3, look: Vector3): void {
+    for (const focus of [this.#sharp, this.#shadow, this.#plants]) {
+      focus.x = at.x + look.x * AHEAD_MM;
+      focus.y = at.y + look.y * AHEAD_MM;
+      focus.z = at.z + look.z * AHEAD_MM;
     }
   }
 
@@ -204,28 +247,47 @@ export class AntEyeRig implements CameraRig {
     camera.updateProjectionMatrix();
   }
 
-  /** Puts her body on the ground, along its slope. */
-  #stand(feet: number): void {
-    const { body } = this;
-    const sin = Math.sin(this.#yaw);
-    const cos = Math.cos(this.#yaw);
-    body.x = this.#x;
-    body.y = feet;
-    body.z = this.#z;
-    body.pitch = this.#slope(-sin, -cos);
-    body.yaw = this.#yaw;
-    body.roll = this.#slope(-cos, sin);
+  /** Her body: on her surface, headed where the player looks. */
+  #standBody(): void {
+    const ahead = this.#ahead.copy(this.#north).applyAxisAngle(this.#up, this.#yaw);
+    this.body.at.copy(this.#feet);
+    this.#right.crossVectors(this.#up, ahead);
+    this.#m.makeBasis(this.#right, this.#up, ahead);
+    this.body.turn.setFromRotationMatrix(this.#m);
   }
 
-  /** The ground's slope under her towards (dx, dz) (radians); none in the nest. */
-  #slope(dx: number, dz: number): number {
-    if (this.#flying) return 0;
+  /** Her head: nearly level on rolling ground; sets `#headUp`, `#ahead` and `#right`. */
+  #levelHead(): void {
+    const [flat, steep] = HEAD.steep;
+    const t = smooth(clamp((flat - this.#up.y) / (flat - steep), 0, 1));
+    const share = HEAD.share + (1 - HEAD.share) * t;
+    this.#headUp.copy(this.#up);
+    if (share < 1) {
+      this.#q.setFromUnitVectors(UP, this.#up).slerp(LEVEL, 1 - share);
+      this.#headUp.copy(UP).applyQuaternion(this.#q);
+      this.#turnTo(this.#up, this.#headUp, this.#ahead);
+    }
+    this.#right.crossVectors(this.#ahead, this.#headUp).normalize();
+  }
+
+  /** Turns `v` as `from` turns to `to`, and keeps it square to that. */
+  #turnTo(from: Vector3, to: Vector3, v: Vector3): void {
+    v.applyQuaternion(this.#q.setFromUnitVectors(from, to));
+    v.addScaledVector(to, -v.dot(to)).normalize();
+  }
+
+  /** How much the ground rises under her towards (dx, dz), mm a mm. */
+  #rise(dx: number, dz: number): number {
+    const { x, z } = this.#feet;
     const sx = dx * STANCE_MM;
     const sz = dz * STANCE_MM;
-    const rise =
-      this.#groundAt(this.#x + sx, this.#z + sz) - this.#groundAt(this.#x - sx, this.#z - sz);
-    return Math.atan(rise / (2 * STANCE_MM));
+    return (this.#groundAt(x + sx, z + sz) - this.#groundAt(x - sx, z - sz)) / (2 * STANCE_MM);
   }
+}
+
+/** The share of the way gone in `dt` seconds at `perS`. */
+function ease(perS: number, dt: number): number {
+  return 1 - Math.exp(-perS * dt);
 }
 
 function smooth(t: number): number {

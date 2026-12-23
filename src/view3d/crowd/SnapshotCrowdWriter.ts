@@ -57,6 +57,8 @@ export class SnapshotCrowdWriter {
   /** Size per caste byte (RenderSnapshot.ts); a caste not listed is drawn at 1. */
   readonly #casteScales: readonly number[];
   /** Where each ant is in the walking clips (by distance) and in the others (by time), 0…1. */
+  /** The ant left out: the player looks out of her eye, or she is drawn apart (M9-02); −1: none. */
+  hidden = -1;
   readonly #walkPhase: Float32Array;
   readonly #idlePhase: Float32Array;
   readonly #fade: Float32Array;
@@ -217,6 +219,7 @@ export class SnapshotCrowdWriter {
     if (current.antVisual[visual] !== region) return 0;
     const caste = this.#casteScales[current.antVisual[visual + 1] ?? 0] ?? 1;
     const id = current.antId[i] ?? i;
+    if (id === this.hidden) return 0;
     return this.#scale * caste * (1 + (unitHash(id, 1) * 2 - 1) * SIZE_VARIATION);
   }
 

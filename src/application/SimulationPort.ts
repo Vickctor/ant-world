@@ -26,6 +26,7 @@ import type {
   TrailsInfo,
 } from './gardenInfo';
 import type { MoundInfo } from './moundInfo';
+import type { PlayerInfo } from './playerInfo';
 import type { PreyInfo } from './preyInfo';
 import type { ChronicleInfo } from './queries/chronicleAnswers';
 import type { GaugesInfo } from './queries/gaugeAnswers';
@@ -181,6 +182,8 @@ export type Query =
   | { readonly type: 'Directives' }
   | { readonly type: 'Marks' }
   | { readonly type: 'Squads' }
+  /** The ant the player is in (M9-02). */
+  | { readonly type: 'Player' }
   | { readonly type: 'Trails' }
   | { readonly type: 'Prey'; readonly id: number }
   | { readonly type: 'Alarm' }
@@ -232,6 +235,7 @@ export interface QueryResults {
   readonly Marks: MarksInfo | null;
   /** The player's squads (MS-05b); a new object every time; null without a colony. */
   readonly Squads: SquadsInfo | null;
+  readonly Player: PlayerInfo | null;
   /** The player's pheromone trails (MS-06); a new object every time; null without a colony. */
   readonly Trails: TrailsInfo | null;
   /** One of the garden's living insects (MS-08), a new object every time; null when it is gone. */

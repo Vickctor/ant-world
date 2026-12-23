@@ -33,7 +33,7 @@ export function GameScreen(props: GameScreenProps) {
         hud={game.hud}
         speed={game.speed}
         view={picking ? { presenter: game.viewPresenter, controller: game.views } : undefined}
-        antCard={picking ? { presenter: game.antCard, selection: game.selection } : undefined}
+        {...(picking && antProps(game))}
         {...(picking && nestProps(game))}
         settings={{
           settings: game.settingsPresenter,
@@ -169,5 +169,17 @@ function journalProps(game: GameContainer): NonNullable<AppProps['journal']> {
     notes: game.journal.notes,
     onChooseNote: (option) => game.journal.notes.choose(option),
     onDismissNote: () => game.journal.notes.dismiss(),
+  };
+}
+
+/** The picked ant's card, and the player in her (M9-02). */
+function antProps({
+  antCard,
+  selection,
+  antMode,
+}: GameContainer): Pick<AppProps, 'antCard' | 'antMode'> {
+  return {
+    antCard: { presenter: antCard, selection, onTake: () => antMode.controller.take() },
+    antMode,
   };
 }

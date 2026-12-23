@@ -33,6 +33,10 @@ export class PartingField {
   groundY = 0;
   /** How near the camera is, 0 (the grass stands) … 1. */
   near = 0;
+  /** How far all the grass here is drawn lower, to hide less, 0 … 1. */
+  low = 0;
+  /** One looks out from among the blades (M9-02). */
+  among = false;
   #stripX = 0;
   #stripZ = 0;
   #clean = true;
@@ -41,18 +45,38 @@ export class PartingField {
   begin(focus: ViewFocus, eyeX: number, eyeY: number, eyeZ: number): void {
     const { from, full } = NEAR_MM;
     this.near = Math.min(1, Math.max(0, (from - focus.distance) / (from - full)));
-    if (!this.#clean) this.cells.fill(0);
-    this.#clean = true;
-    this.groundY = focus.y;
-    const half = PARTING_CELLS / 2;
-    this.x0 = (Math.round(focus.x / PARTING_CELL_MM) - half) * PARTING_CELL_MM;
-    this.z0 = (Math.round(focus.z / PARTING_CELL_MM) - half) * PARTING_CELL_MM;
+    this.low = this.near;
+    this.among = false;
+    this.#lay(focus);
     const dx = eyeX - focus.x;
     const dz = eyeZ - focus.z;
     const level = Math.max(1, Math.hypot(dx, dz));
     const strip = Math.min(STRIP_MM, (BLADE_MM * level) / Math.max(1, eyeY - focus.y));
     this.#stripX = (dx / level) * strip;
     this.#stripZ = (dz / level) * strip;
+  }
+
+  /**
+   * Starts a frame's field for one who walks among the blades at `place` (M9-02): they stand at
+   * their height, and give way only right where she pushes through.
+   */
+  beginAmong(place: { readonly x: number; readonly y: number; readonly z: number }): void {
+    this.near = 1;
+    this.low = 0;
+    this.among = true;
+    this.#lay(place);
+    this.#stripX = 0;
+    this.#stripZ = 0;
+  }
+
+  /** Empties the grid and lays it round (`x`, `z`). */
+  #lay({ x, y, z }: { readonly x: number; readonly y: number; readonly z: number }): void {
+    if (!this.#clean) this.cells.fill(0);
+    this.#clean = true;
+    this.groundY = y;
+    const half = PARTING_CELLS / 2;
+    this.x0 = (Math.round(x / PARTING_CELL_MM) - half) * PARTING_CELL_MM;
+    this.z0 = (Math.round(z / PARTING_CELL_MM) - half) * PARTING_CELL_MM;
   }
 
   /** Opens the grass round (`x`, `z`); `share`: how far it does (0 … 1). */

@@ -143,7 +143,7 @@ export function createNatureMaterial(
   const outline = mix(float(1), leaf.g, card) as Num;
   const there = leaves?.kept(falls) ?? undergrowth?.sprouted();
   cutOut(material, there ? (outline.mul(there) as Num) : outline, card as Num, options);
-  material.positionNode = placed(wood, leaves ?? undergrowth);
+  material.positionNode = placed(options, card as Num);
   if (material instanceof MeshSSSNodeMaterial) {
     shineThrough(material, colour, skin.b.mul(mix(float(1), leaf.b.mul(1.6), card)) as Num);
   }
@@ -152,12 +152,15 @@ export function createNatureMaterial(
   return material;
 }
 
-/** Where a vertex is: what `moves` sways, and the big trunks' tops rise high over an ant's eye. */
-function placed(wood: boolean, moves: PlantLife | null): Vec3 | null {
+/** Where a vertex is: what the wind sways, low leaves under an ant's feet, and the big trunks' tops rise high over an ant's eye. */
+function placed(options: NatureOptions, card: Num): Vec3 | null {
+  const { wood = false, leaves, undergrowth, parting } = options;
+  const moves = leaves ?? undergrowth;
   if (moves) return moves.swaying();
-  if (!wood) return null;
+  const here = parting?.underFoot(card) ?? null;
+  if (!wood) return here;
   const above = positionLocal.y.sub(DRAWN_OUT.fromMm).max(0).mul(DRAWN_OUT.times);
-  return positionLocal.add(vec3(0, above.mul(fromAbove.oneMinus()), 0)) as Vec3;
+  return (here ?? positionLocal).add(vec3(0, above.mul(fromAbove.oneMinus()), 0)) as Vec3;
 }
 
 function aged(colour: Vec3, falls: Num, leaves: PlantLife | null): Vec3 {

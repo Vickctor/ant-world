@@ -8,6 +8,7 @@ import type { ViewModelSource } from '@application/presenters/ViewModelSource';
 import { type FormEvent, type KeyboardEvent, useEffect, useState } from 'react';
 import { ObservationFact } from '../components/ObservationFact';
 import { Stamp } from '../components/Stamp';
+import { useKey } from '../hooks/useKey';
 import { useViewModel } from '../hooks/useViewModel';
 import { formatInteger } from '../i18n/format';
 import { t } from '../i18n/t';
@@ -17,6 +18,8 @@ import { AntLifeStory } from './AntLifeStory';
 export interface AntCardProps {
   readonly card: ViewModelSource<AntCardViewModel>;
   readonly selection: SelectionController;
+  /** Gets into the ant (M9-02). */
+  readonly onTake: () => void;
 }
 
 const DAYS_PER_YEAR = 365;
@@ -27,7 +30,7 @@ const DAYS_PER_YEAR = 365;
  * again after a drag. The card of an ant that is gone is its memorial: nothing to rename or
  * follow.
  */
-export function AntCard({ card: source, selection }: AntCardProps) {
+export function AntCard({ card: source, selection, onTake }: AntCardProps) {
   const { card, following, observed } = useViewModel(source);
   useEffect(() => {
     if (!card) return;
@@ -84,9 +87,29 @@ export function AntCard({ card: source, selection }: AntCardProps) {
       )}
       <AntLifeStory card={card} />
       <div className={styles.actions}>
+        {!card.gone && card.caste !== 'queen' && <TakeButton card={card} onTake={onTake} />}
         <Actions gone={card.gone !== null} following={following} selection={selection} />
       </div>
     </section>
+  );
+}
+
+/** Into her eye (M9-02), while she is out in the forest. */
+function TakeButton(props: { card: AntCardModel; onTake: () => void }) {
+  const { place } = props.card;
+  const outside = place === null || place === 'garden' || place === 'plant';
+  useKey('i', outside ? props.onTake : null);
+  return (
+    <button
+      type="button"
+      className={styles.follow}
+      title={t(outside ? 'antMode.takeHint' : 'antMode.takeInside')}
+      disabled={!outside}
+      data-testid="ant-card-take"
+      onClick={props.onTake}
+    >
+      {t('antMode.take')}
+    </button>
   );
 }
 

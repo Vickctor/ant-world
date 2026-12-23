@@ -1,6 +1,7 @@
 import type { Locomotion } from '../agents/Locomotion';
 import type { RouteFollower } from '../agents/RouteFollower';
 import type { Hashable, StateHasher } from '../core/StateHasher';
+import { PlayerAnt } from '../player/PlayerAnt';
 import type { FineForest, SavedFineSlot } from '../world/FineForest';
 import type { RegionId } from '../world/Region';
 import {
@@ -103,6 +104,8 @@ export class ColonyLabor implements Hashable {
   readonly jobs: JobBoard;
   readonly trips: TripStats;
   readonly fine: FineForest | null;
+  /** The ant the player is in (M9-02); not saved. */
+  readonly player = new PlayerAnt();
 
   constructor(parts: LaborParts) {
     this.fine = parts.fine ?? null;

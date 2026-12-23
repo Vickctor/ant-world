@@ -11,7 +11,6 @@ import { LABOR_BALANCE } from '@content/balance/labor';
 import { NAVIGATION } from '@content/balance/navigation';
 import { NOTES_BALANCE } from '@content/balance/notes';
 import { PREY_BALANCE } from '@content/balance/prey';
-import { WEATHER_BALANCE } from '@content/balance/weather';
 import { NEST_SLICE } from '@content/blueprints/nestSlice';
 import { Locomotion } from '@domain/agents/Locomotion';
 import { RouteFollower } from '@domain/agents/RouteFollower';
@@ -28,9 +27,8 @@ import { DemandPlanner } from '@domain/labor/DemandPlanner';
 import { JobBoard } from '@domain/labor/JobBoard';
 import { LaborActivities } from '@domain/labor/LaborActivities';
 import { LaborAllocator } from '@domain/labor/LaborAllocator';
-import { LaborPlanSystem, NpcSystem, type Pacer } from '@domain/labor/LaborSystems';
+import { LaborPlanSystem, type Pacer } from '@domain/labor/LaborSystems';
 import { NpcBrain } from '@domain/labor/NpcBrain';
-import { Shelter } from '@domain/labor/Shelter';
 import { TendingSwitch } from '@domain/labor/TendingSwitch';
 import { TripStats } from '@domain/labor/TripStats';
 import type { WeatherPace } from '@domain/labor/WeatherPace';
@@ -41,6 +39,7 @@ import type { Pathfinder } from '@domain/nav/Pathfinder';
 import { DigPlan } from '@domain/nest/DigPlan';
 import type { NestDigging } from '@domain/nest/NestDigging';
 import { DirectiveLens } from '@domain/notes/DirectiveLens';
+import type { PlayerWalk } from '@domain/player/PlayerWalk';
 import type { FoodTasting } from '@domain/progress/MilestoneTracker';
 import type { SimSystem } from '@domain/sim/SimSystem';
 import type { NestBlueprint } from '@domain/soil/NestBlueprint';
@@ -58,10 +57,10 @@ import type { SurfaceFood } from '@domain/world/SurfaceFood';
 import type { SurfaceNav } from '@domain/world/SurfaceNav';
 import type { Zone } from '@domain/world/Zone';
 import { type AwayLabor, type AwayLaborInput, createAwayLabor } from './awayLabor';
-import { brainContext } from './brainContext';
 import { gardenAphidMove } from './gardenAphidMove';
 import { farPlaces, joinGraphs, type LaborGraphs, seatsOf } from './laborGraphs';
 import { colonyPlaces, type GrowingPlaces } from './laborPlaces';
+import { walkingSystems } from './walkingSystems';
 import { ZoneGrowth } from './ZoneGrowth';
 import type { ChamberRooms } from './zoneFollowers';
 
@@ -125,6 +124,8 @@ export interface ColonyWork {
   readonly dig: DigPlan;
   /** The mound the soil carried out raises (M3-01b). */
   readonly mound: EntranceMound;
+  /** Where the player's ant may walk (M9-02). */
+  readonly walk: PlayerWalk;
   /** The ants (every NPC period) and the demand planner (every second). */
   readonly systems: readonly SimSystem[];
 }
@@ -172,10 +173,11 @@ export function createColonyLabor(input: ColonyLaborInput): ColonyWork {
   });
   live.writeSnapshot(0, 0, colony.corpses);
   live.writeSnapshot(0, 0, colony.corpses);
+  const walking = walkingSystems(input, live, directives, world);
   return {
     labor,
     live,
-    ...{ paths: world.paths, surface: world.surface, far: places.far },
+    ...{ paths: world.paths, surface: world.surface, far: places.far, walk: walking.walk },
     activities: new LaborActivities(labor, live, food, input.nest, input.zones, world.far?.region),
     plants: world.plants,
     tending: new TendingSwitch(agents),
@@ -188,15 +190,8 @@ export function createColonyLabor(input: ColonyLaborInput): ColonyWork {
     aphidSeats: world.plants.map((nav) => seatsOf(nav.stem)),
     dig,
     mound,
-    systems: [npcSystem(input, live, directives), new LaborPlanSystem(labor, planner, dig, growth)],
+    systems: [...walking.systems, new LaborPlanSystem(labor, planner, dig, growth)],
   };
-}
-
-/** The walking ants' system: what keeps them in, their pace and the notes' shifts. */
-function npcSystem(input: ColonyLaborInput, live: AgentLabor, directives: DirectiveLens) {
-  const weather = input.weather ?? null;
-  const shelter = new Shelter(WEATHER_BALANCE.shelter, directives, weather);
-  return new NpcSystem(live, brainContext(input), shelter, input.pacer, directives, weather);
 }
 
 /** The ants' slots, their movement on the joined graphs, the jobs and the trip times. */

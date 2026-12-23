@@ -1,4 +1,5 @@
 import { HU_ALARM } from './huAlarm';
+import { HU_ANT_MODE } from './huAntMode';
 import { HU_CHAMBERS } from './huChambers';
 import { HU_CHRONICLE } from './huChronicle';
 import { HU_CONSOLE } from './huConsole';
@@ -843,6 +844,7 @@ export const hu = {
   nature: HU_NATURE,
   time: HU_TIME,
   squads: HU_SQUADS,
+  antMode: HU_ANT_MODE,
   guards: HU_GUARDS,
   trails: HU_TRAILS,
   alarm: HU_ALARM,

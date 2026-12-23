@@ -43,6 +43,7 @@ import { DirectiveLens } from '@domain/notes/DirectiveLens';
 import type { NoteOccasions } from '@domain/notes/NoteOccasions';
 import { noteCommandHandlers } from '@domain/notes/noteCommandHandlers';
 import { ShiftSystem } from '@domain/notes/ShiftSystem';
+import { playerCommandHandlers } from '@domain/player/playerCommandHandlers';
 import { MilestoneSystem } from '@domain/progress/MilestoneSystem';
 import { ObservationDealer } from '@domain/progress/ObservationDealer';
 import { ObservationSystem } from '@domain/progress/ObservationSystem';
@@ -155,7 +156,8 @@ export function assembleSimulation(inputs: SimulationInputs): AssembledSimulatio
   const dig = { soil: soilDrop(world, work), architect };
   const observing = observationCommandHandlers(dealer, work.activities);
   const squads = freeAntCommands(world.species, world.ground);
-  const own = { ...observing, ...squads, ...prey.commands, ...missions.commands };
+  const player = playerCommandHandlers(work.walk);
+  const own = { ...observing, ...squads, ...player, ...prey.commands, ...missions.commands };
   const commands = commandHandlers(world.materials, spawner, occasions, own, dig);
   // While catching up, the time-away labour stands in for the walking ants (M2-05).
   const away = { npc: work.away.labor };
@@ -343,6 +345,7 @@ function commandHandlers(
   occasions: NoteOccasions,
   own: ReturnType<typeof observationCommandHandlers> &
     ReturnType<typeof freeAntCommands> &
+    ReturnType<typeof playerCommandHandlers> &
     PreyParts['commands'] &
     MissionParts['commands'],
   dig: { readonly soil: SoilDrop; readonly architect: NestArchitect },

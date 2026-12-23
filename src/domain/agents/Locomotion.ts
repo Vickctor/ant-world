@@ -281,6 +281,28 @@ export class Locomotion {
     return this.#graphs.length;
   }
 
+  /** Position, up and forward of ant `i` into `out[0..8]` (the player's ant, M9-02). */
+  readStand(i: number, out: Float32Array): void {
+    [this.#pos, this.#up, this.#forward].forEach((array, a) => {
+      for (let k = 0; k < 3; k++) out[a * 3 + k] = array[i * 3 + k] ?? 0;
+    });
+  }
+
+  /** Puts ant `i` at a free place of its own near `cell`: position, up and forward (M9-02). */
+  stand(i: number, region: number, cell: number, at: Float32Array): void {
+    this.region[i] = region;
+    this.cell[i] = cell;
+    this.target[i] = -1;
+    this.#count(i, region as RegionId, cell);
+    const o = i * 3;
+    for (let k = 0; k < 3; k++) {
+      this.#pos[o + k] = at[k] ?? 0;
+      this.#up[o + k] = at[3 + k] ?? 0;
+      this.#forward[o + k] = at[6 + k] ?? 0;
+      this.#travel[o + k] = at[6 + k] ?? 0;
+    }
+  }
+
   /** The number of cells of `region`'s graph. */
   cellCount(region: RegionId): number {
     return this.#graph(region).cellCount;

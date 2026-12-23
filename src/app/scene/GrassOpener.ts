@@ -12,6 +12,8 @@ const OPENINGS = {
   picked: { radiusMm: 34, bareMm: 13 },
   prey: { radiusMm: 22, bareMm: 13 },
   food: { radiusMm: 18, bareMm: 11 },
+  /** The one the player looks out of (M9-02): she pushes the blades aside with her head. */
+  eye: { radiusMm: 16, bareMm: 1 },
 } as const satisfies Record<string, Opening>;
 /** The clearing round a picked ant opens in this long, and closes when it is let go (s). */
 const OPEN_S = 0.4;
@@ -68,6 +70,12 @@ export class GrassOpener {
     this.#openFor(this.#ants, blend, OPENINGS.ant, this.#picked);
     if (this.#prey) this.#openFor(this.#prey, blend, OPENINGS.prey, null);
     for (const { x, z } of this.#food?.items ?? []) field.open(x, z, OPENINGS.food);
+  }
+
+  /** Once per frame instead, when the camera is an ant's eye with her feet at `at`. */
+  updateAtEye(at: { readonly x: number; readonly y: number; readonly z: number }): void {
+    this.field.beginAmong(at);
+    this.field.open(at.x, at.z, OPENINGS.eye);
   }
 
   /** Opens the grass round all of `crawlers` outside, wider round the one that is `picked`. */
