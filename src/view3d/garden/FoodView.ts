@@ -1,6 +1,7 @@
 import type { FoodInfo, FoodItemInfo } from '@application/SimulationPort';
 import type { FoodKind } from '@domain/world/FoodItem';
 import type { AssetHandle, AssetId, AssetLoader, PropData } from '../assets/AssetLoader';
+import type { WaterMaterial } from '../gfx/materials/WaterMaterial';
 import { tintedCopy } from '../gfx/realistic/NatureMaterial';
 import { BufferGeometry, Color, Group, type Material, Mesh } from '../gfx/three';
 import { bakePlacements, type DecorPlacement } from './GardenDecorView';
@@ -46,17 +47,19 @@ export const FOOD_MODELS = {
 
 /** Kinds drawn in their own colour rather than their model's. */
 const FRESH_COLORS: Partial<Record<FoodKind, Color>> = {
-  water: new Color(0.74, 0.86, 0.93),
-  puddle: new Color(0.5, 0.66, 0.84),
   resin: new Color(0.86, 0.52, 0.12),
   needles: new Color(0.55, 0.36, 0.2),
   violetSeed: new Color(0.78, 0.66, 0.46),
 };
 
+/** Kinds that are clear water, drawn by the garden's own material. */
+const CLEAR_WATER: ReadonlySet<FoodKind> = new Set(['water', 'puddle']);
+
 /** Spoiled food is drawn darker and browner: dried, rotting or mouldy. */
 const SPOILED_TINT = new Color(0.52, 0.47, 0.4);
 /** Food sinks this far into the ground, so a slope shows no gap under it. */
 const SINK_MM = 0.15;
+const WATER_LIFT_MM = 0.12;
 /** The smallest a piece is drawn as it is eaten up: this share of its size. */
 const MIN_LEFT_SIZE = 0.3;
 /** Points sampled around a piece's footprint for the lowest ground under it. */
@@ -82,12 +85,19 @@ interface Batch {
 export class FoodView {
   readonly object = new Group();
   readonly #loader: AssetLoader;
+  readonly #water: WaterMaterial | null;
   readonly #heightAt: (x: number, z: number) => number;
   readonly #batches = new Map<FoodKind, Batch>();
   #items: readonly FoodItemInfo[] = [];
   #version = -1;
 
-  constructor(loader: AssetLoader, heightAt: (x: number, z: number) => number) {
+  /** `water`: what the drops and the puddles are drawn with; the owner's. */
+  constructor(
+    loader: AssetLoader,
+    heightAt: (x: number, z: number) => number,
+    water: WaterMaterial | null = null,
+  ) {
+    this.#water = water;
     this.#loader = loader;
     this.#heightAt = heightAt;
     this.object.name = 'Food';
@@ -155,7 +165,10 @@ export class FoodView {
       (item.spoiled || item.rotting ? spoiled : fresh).push({
         id: batch.id,
         x: item.x,
-        y: this.#lowest(item.x, item.z, reach * scale * 0.6) - SINK_MM,
+        // Water fills the ground's hollows up to its level; the rest lies down on it.
+        y: CLEAR_WATER.has(kind)
+          ? this.#heightAt(item.x, item.z) + WATER_LIFT_MM
+          : this.#lowest(item.x, item.z, reach * scale * 0.6) - SINK_MM,
         z: item.z,
         yaw: item.yaw,
         widthMm: null,
@@ -173,7 +186,9 @@ export class FoodView {
       batch.freshMaterial = tintedCopy(data.material, own);
       batch.freshMaterial.name = recolouredName(data.material);
     }
-    place(batch.fresh, lod.geometry, fresh, batch.freshMaterial ?? data.material);
+    const clear = CLEAR_WATER.has(kind) ? this.#water : null;
+    batch.fresh.castShadow = clear === null;
+    place(batch.fresh, lod.geometry, fresh, clear ?? batch.freshMaterial ?? data.material);
     place(batch.spoiled, lod.geometry, spoiled, batch.spoiledMaterial);
   }
 

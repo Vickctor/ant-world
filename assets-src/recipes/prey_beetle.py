@@ -10,6 +10,6 @@ from hvart.meshgen.insects import beetle_body, insect
 
 
 def build(ctx) -> None:
-    ctx.creature("prey_beetle", "kis futóbogár", BEETLE, budget=(1800, 600, 140),
+    ctx.creature("prey_beetle", "kis futóbogár", BEETLE, budget=(15000, 1800, 600),
                  clips=("idle", "walk"),
                  anatomy=Anatomy(mesher=insect("beetle", beetle_body), colour="beetle_body"))

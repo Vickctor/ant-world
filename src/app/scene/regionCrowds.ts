@@ -7,7 +7,7 @@ import type { DataTexture } from '@view3d/gfx/three';
 
 /** The other insects' levels of detail (M1-11, ADR-0029): their models have three. */
 export const PREY_LOD: CrowdLodOptions = {
-  handoverPx: [60, 18],
+  handoverPx: [80, 24],
   hysteresis: 0.15,
   bodyMm: 4,
   marginMm: 4,

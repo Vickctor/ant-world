@@ -3,13 +3,14 @@ ones, an oval abdomen with a pale leaf mark, and eight strong, ringed legs. Pain
 slots, then moved to the spider's own palette row."""
 
 import math
+import random
 
 from mathutils import Matrix, Vector
 
 from ..creature.rig import LegRest
 from ..creature.spec import Vec3
 from ..creature.spider import SPIDER_BONES, WOLF_SPIDER, SpiderSpec
-from .insects import mark, part, row_of
+from .insects import mark, part, refined, row_of
 from .primitives import MeshBuilder
 
 EYES: tuple[tuple[Vec3, float], ...] = (
@@ -21,24 +22,31 @@ EYES: tuple[tuple[Vec3, float], ...] = (
 """The left half of the eight, with their sizes: the big pair looks ahead."""
 
 
+@refined
 def build_spider(mb: MeshBuilder, spec: SpiderSpec, lod: int) -> None:
     bone = {name: index for index, name in enumerate(SPIDER_BONES)}
-    front = part(mb, spec.prosoma, bone["prosoma"], [(14, 8), (8, 5), (0, 0)][lod])
-    back = part(mb, spec.abdomen, bone["abdomen"], [(14, 10), (8, 6), (0, 0)][lod])
-    if lod < 2:
-        a, p = spec.abdomen, spec.prosoma
-        # A pale band down the carapace, and a leaf-shaped mark that narrows to the tail.
-        mark(mb, front, "ant_marking", lambda q: q[2] > p.center[2] + 0.2 and abs(q[0]) < 0.24)
-        mark(mb, back, "ant_marking",
-             lambda q: q[2] > a.center[2] + 0.3
-             and abs(q[0]) < 0.3 * (a.center[1] + 1.0 - q[1]))
-        _face(mb, lod, bone["prosoma"])
-        for side in (1, -1):
-            palp = mb.tube([(side * x, y, z) for x, y, z in spec.palp], list(spec.palp_radii),
-                           5 if lod == 0 else 3, "ant_limb")
-            mb.assign(palp, bone["palp.L" if side == 1 else "palp.R"])
+    front = part(mb, spec.prosoma, bone["prosoma"], [(14, 8), (8, 5)][lod])
+    back = part(mb, spec.abdomen, bone["abdomen"], [(14, 10), (8, 6)][lod])
+    a, p = spec.abdomen, spec.prosoma
+    # A pale band down the carapace, and a leaf-shaped mark that narrows to the tail.
+    mark(mb, front, "ant_marking", lambda q: q[2] > p.center[2] + 0.2 and abs(q[0]) < 0.24)
+    mark(mb, back, "ant_marking",
+         lambda q: q[2] > a.center[2] + 0.3
+         and abs(q[0]) < 0.3 * (a.center[1] + 1.0 - q[1]))
+    _face(mb, lod, bone["prosoma"])
+    for side in (1, -1):
+        palp = mb.tube([(side * x, y, z) for x, y, z in spec.palp], list(spec.palp_radii),
+                       5 if lod == 0 else 3, "ant_limb")
+        mb.assign(palp, bone["palp.L" if side == 1 else "palp.R"])
     for leg in WOLF_SPIDER.legs(spec):
         _leg(mb, spec, lod, leg, bone)
+    if mb.fine > 1:
+        rng = random.Random(8)
+        legs = {index for name, index in bone.items() if "femur" in name or "tibia" in name}
+        limbs = [face for face in mb.bm.faces if face.verts[0][mb.bone] in legs]
+        mb.hairs(back, 620, 0.26, 0.009, "ant_marking", rng)
+        mb.hairs(front, 260, 0.2, 0.009, "ant_marking", rng)
+        mb.hairs(limbs, 700, 0.24, 0.009, "ant_joint", rng, Vector((0.0, 0.0, -0.5)))
     mb.recolour(row_of("spider"))
 
 
@@ -60,10 +68,6 @@ def _leg(mb: MeshBuilder, spec: SpiderSpec, lod: int, leg: LegRest, bone: dict[s
     plan = next(item for item in spec.legs if item.pair == pair)
     thick, thin = plan.femur_radius, plan.tibia_radius
     coxa, femur, tibia = (bone[leg.bone(s)] for s in ("coxa", "femur", "tibia"))
-    if lod == 2:
-        mb.tube([leg.hip, leg.knee, leg.foot], [thick, thick * 0.8, thin * 0.6], 3, "ant_limb",
-                caps=False, ring_bones=[coxa, femur, tibia])
-        return
     if lod == 1:
         mb.tube([leg.hip, leg.knee], [thick, thick * 0.8], 3, "ant_limb",
                 ring_bones=[coxa, femur])

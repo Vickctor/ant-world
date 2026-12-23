@@ -26,7 +26,7 @@ type Rgb = readonly [number, number, number];
 
 const BARE_SOIL: Rgb = [0.4, 0.29, 0.18];
 const DARK_SOIL: Rgb = [0.3, 0.22, 0.14];
-const LAWN_GROUND: Rgb = [0.27, 0.34, 0.13];
+const LAWN_GROUND: Rgb = [0.21, 0.24, 0.11];
 /** The forest's floor: brown litter, with moss in wide patches. */
 const LITTER: Rgb = [0.3, 0.215, 0.13];
 const LITTER_MOSS: Rgb = [0.215, 0.225, 0.105];

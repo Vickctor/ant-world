@@ -26,7 +26,8 @@ const WIND_SWAY_MM = 3.2;
 const DRY_ROUGHNESS = 0.62;
 const WET_ROUGHNESS = 0.28;
 const GLINT_SHARE = 0.11;
-const GLINT_STRENGTH = 0.6;
+const GLINT_STRENGTH = 0.22;
+const DROP_ROUGHNESS = 0.05;
 /** How far a wet blade pales towards the silver of the drops. */
 const WET_PALE = 0.3;
 
@@ -87,24 +88,24 @@ export class GrassMaterial extends MeshSSSNodeMaterial {
       ? look.bury(look.frost(look.plants(wetBlade), t.mul(0.5).add(0.5)), smoothstep(0.55, 0.05, t))
       : wetBlade;
     this.colorNode = veil ? veil.over(seen, tuftA.x, tuftA.z) : seen;
-    this.roughnessNode = mix(DRY_ROUGHNESS, WET_ROUGHNESS, wet);
-    this.emissiveNode = this.#glint(tuftA.xz, t);
+    const drops = this.#drops(tuftA.xz, t);
+    this.roughnessNode = mix(mix(DRY_ROUGHNESS, WET_ROUGHNESS, wet), DROP_ROUGHNESS, drops);
+    this.emissiveNode = vec3(0.85, 0.92, 1).mul(drops.mul(GLINT_STRENGTH)) as Node<'vec3'>;
     this.side = DoubleSide;
     this.metalness = 0;
     if (look?.fine) this.#shineThrough(this.colorNode as Node<'vec3'>, t);
   }
 
   /** A drop on a few tips, picked by the tuft's place and the blade's own corner. */
-  #glint(place: Node<'vec2'>, t: Node<'float'>): Node<'vec3'> {
+  #drops(place: Node<'vec2'>, t: Node<'float'>): Node<'float'> {
     const pick = fract(
       sin(place.x.mul(12.9898).add(place.y.mul(78.233)).add(positionGeometry.x.mul(37.719))).mul(
         43758.5453,
       ),
     );
-    const glint = step(1 - GLINT_SHARE, pick)
+    return step(1 - GLINT_SHARE, pick)
       .mul(smoothstep(0.7, 1, t))
-      .mul(this.dew);
-    return vec3(0.85, 0.92, 1).mul(glint.mul(GLINT_STRENGTH)) as Node<'vec3'>;
+      .mul(this.dew) as Node<'float'>;
   }
 
   /** Against the sun a blade glows, the thin tip most. */

@@ -9,7 +9,7 @@ export interface CrowdMeshData {
   readonly bonePart: Float32Array;
   /** The triangles' corners; without it every three vertices are one. */
   readonly index?: Uint32Array;
-  /** The smooth ones' shell (MR-03); the flat-shaded insects have none. */
+  /** How its surface looks (MR-03, MR-06); the loading placeholder has none. */
   readonly shell?: CrowdShell;
   readonly triangleCount: number;
 }
@@ -20,6 +20,15 @@ export interface CrowdShell {
   readonly tint: Float32Array;
   /** Two floats per vertex: roughness, and how much light shines through. */
   readonly surface: Float32Array;
+  /** What lies over the whole shell; the ants' when left out. */
+  readonly coat?: CrowdCoat;
+}
+
+/** A shell's metal sheen, its varnish and its down (0 … 1 each). */
+export interface CrowdCoat {
+  readonly metalness: number;
+  readonly clearcoat: number;
+  readonly sheen: number;
 }
 
 /** Puts parts (`SurfaceMesh` geometries) on their bones, one after the other, into one mesh. */

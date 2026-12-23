@@ -12,7 +12,7 @@ from hvart.meshgen.spider import build_spider
 
 
 def build(ctx) -> None:
-    ctx.creature("prey_spider", "farkaspók", SPIDER, budget=(2600, 800, 200),
+    ctx.creature("prey_spider", "farkaspók", SPIDER, budget=(30000, 2600, 800),
                  clips=("idle", "walk", "tend"),
                  anatomy=Anatomy(skeleton=WOLF_SPIDER, mesher=build_spider,
                                  makers=scuttle.MAKERS, colour="spider_body"))
