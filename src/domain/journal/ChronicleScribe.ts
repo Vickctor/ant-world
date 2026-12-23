@@ -22,6 +22,7 @@ const STAMP_CATEGORY: Readonly<Record<StampGroup, ChronicleCategory>> = {
 
 const KIND_CATEGORY: Readonly<Record<Exclude<ChronicleKind, 'stamp'>, ChronicleCategory>> = {
   favourite: 'loss',
+  leaderLost: 'loss',
   farewell: 'loss',
   queenWeakened: 'queen',
   queenRecovered: 'queen',

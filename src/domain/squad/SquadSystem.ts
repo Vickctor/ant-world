@@ -1,6 +1,7 @@
 import type { SimState } from '../sim/SimState';
 import type { SimSystem, SystemContext } from '../sim/SimSystem';
 import { ECONOMY_PERIOD_MS } from '../sim/timing';
+import { creditLeader } from './leader';
 import type { Squad, SquadOrder } from './Squad';
 import type { SquadEndReason } from './Squads';
 
@@ -13,7 +14,7 @@ export class SquadSystem implements SimSystem {
   readonly id = 'squads';
   readonly periodMs = ECONOMY_PERIOD_MS;
 
-  update({ state, events }: SystemContext): void {
+  update({ state, events, bioMs }: SystemContext): void {
     const squads = state.squads;
     if (!squads || (squads.list.length === 0 && squads.resting === 0)) return;
     const population = state.colony?.population;
@@ -26,6 +27,7 @@ export class SquadSystem implements SimSystem {
       if (!night) squad.nightOver();
       const reason = over(state, squad);
       if (!reason) continue;
+      if (reason === 'done') creditLeader(state.colony, squad, bioMs);
       events.emit({ type: 'SquadEnded', slot: squad.slot, reason, loads: squad.loads });
       squads.end(squad);
     }

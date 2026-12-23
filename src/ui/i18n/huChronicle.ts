@@ -38,6 +38,7 @@ export const HU_CHRONICLE = {
       flood: 'Elment {name}, az egyik kedvenced: {days} napot élt, és vízbe fulladt.',
       farewell: '{name}, az egyik kedvenced, {days} nap után elbúcsúzott, és kisétált az erdőből.',
     },
+    leaderLost: 'Elment {name}, egy csapatvezető: {count} sikeres utat vezetett végig.',
     queenWeakened: '{name} királynő legyengült: kevesebb petét rak.',
     queenRecovered: '{name} királynő felépült, újra teljes erővel petézik.',
     queenAgeing: '{name} királynő öregszik: már csak fiatalkori petéi {percent}%-át rakja.',
@@ -132,6 +133,8 @@ export const HU_CHRONICLE = {
   long: {
     favourite:
       'Az emlékkártyája végleg megmarad: a „Megnézem” gomb megnyitja, és elolvashatod, mit csinált életében. A kedvencek listáján a helye felszabadult.',
+    leaderLost:
+      'Akivel az élen egy osztag célba ért, tapasztaltabb lett, és a csapata erősebben fogta a rovarokat. Az emléke a krónikában marad.',
     queenWeakened:
       'Tartós éhség vagy szomjúság gyengíti a királynőt. Ha a készlet újra megtelik, lassan felépül.',
     queenRecovered:

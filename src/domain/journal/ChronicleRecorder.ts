@@ -168,6 +168,12 @@ export class ChronicleRecorder implements EventTap, EventSink {
   #farewell(state: SimState, antId: number, cause: string, favourite: boolean): void {
     const memory = state.colony?.departed.byId(antId);
     const name = memory ? { name: memory.name } : {};
+    // A leader is remembered for what it led (M10-04).
+    if (memory && memory.life.led > 0) {
+      const led = memory.life.led;
+      this.#scribe.write(state, 'leaderLost', { antId, param: cause, count: led, ...name });
+      return;
+    }
     if (favourite && memory) {
       const days = Math.max(0, Math.floor((memory.leftAt - memory.bornAt) / MS_PER_DAY));
       this.#scribe.write(state, 'favourite', { antId, param: cause, count: days, ...name });

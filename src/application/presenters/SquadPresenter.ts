@@ -58,7 +58,16 @@ export interface SquadCard {
   readonly strength: number | null;
   /** The ants lost in this hunt. */
   readonly lost: number;
+  /** Its leader and the tasks behind it (M10-04); null and 0 without one. */
+  readonly leaderId: number | null;
+  readonly leaderLed: number;
   readonly selected: boolean;
+}
+
+/** A favourite who may lead a squad. */
+export interface LeaderCandidate {
+  readonly id: number;
+  readonly name: string;
 }
 
 /** A squad that is no more, told for a while. */
@@ -72,6 +81,8 @@ export interface SquadsViewModel {
   /** False without a colony: the panel stays away. */
   readonly available: boolean;
   readonly squads: readonly SquadCard[];
+  /** The player's favourite workers (M10-04), any of whom may be put at a squad's head. */
+  readonly candidates: readonly LeaderCandidate[];
   /** As many squads as there can be: no new one. */
   readonly full: boolean;
   /** The next click on the garden is the new squad's place. */
@@ -97,9 +108,11 @@ export interface SquadsViewModel {
 }
 
 const NO_SQUADS: readonly SquadCard[] = [];
+const NO_CANDIDATES: readonly LeaderCandidate[] = [];
 const NOTHING: SquadsViewModel = {
   available: false,
   squads: NO_SQUADS,
+  candidates: NO_CANDIDATES,
   full: false,
   armed: false,
   planned: null,
@@ -122,6 +135,9 @@ export interface SquadPanelRules {
   readonly oddsOf: OddsOf;
 }
 
+/** The commands whose refusal the panel tells. */
+const SQUAD_COMMANDS: readonly string[] = ['FormSquad', 'SendSquad', 'SetSquadLeader'];
+
 /** The squads' panel (MS-05b, ADR-0064): their cards, planning a new one, and how one ended. */
 export class SquadPresenter extends Presenter<SquadsViewModel> {
   readonly #port: SimulationPort;
@@ -132,6 +148,7 @@ export class SquadPresenter extends Presenter<SquadsViewModel> {
   #ended: { readonly squad: EndedSquad; readonly at: number } | null = null;
   #rejected: { readonly reason: RejectionCode; readonly at: number } | null = null;
   #cards = NO_SQUADS;
+  #candidates = NO_CANDIDATES;
 
   constructor(port: SimulationPort, controller: SquadController, rules: SquadPanelRules) {
     super(NOTHING);
@@ -146,7 +163,7 @@ export class SquadPresenter extends Presenter<SquadsViewModel> {
         this.#hunt = { news: { slot, prey, outcome, lost }, at: this.#now() };
       }),
       port.on('CommandRejected', ({ command, reason }) => {
-        if (command !== 'FormSquad' && command !== 'SendSquad') return;
+        if (!SQUAD_COMMANDS.includes(command)) return;
         this.#rejected = { reason, at: this.#now() };
       }),
       controller.onChange(() => {
@@ -179,6 +196,7 @@ export class SquadPresenter extends Presenter<SquadsViewModel> {
     return {
       available: true,
       squads: this.#cards,
+      candidates: this.#workerFavourites(),
       full: info.squads.length >= this.#rules.most,
       armed,
       planned: draft && (draft.prey ?? draft.food ?? 'place'),
@@ -192,6 +210,18 @@ export class SquadPresenter extends Presenter<SquadsViewModel> {
       ended: this.#ended?.squad ?? null,
       rejection: this.#rejected?.reason ?? null,
     };
+  }
+
+  /** The favourite workers, the same list while they are the same. */
+  #workerFavourites(): readonly LeaderCandidate[] {
+    const favourites = this.#port.query({ type: 'Favourites' })?.ants ?? [];
+    const workers = favourites.filter(({ caste }) => caste !== 'queen');
+    const old = this.#candidates;
+    const same =
+      workers.length === old.length &&
+      workers.every(({ id, name }, k) => old[k]?.id === id && old[k]?.name === name);
+    if (!same) this.#candidates = workers.map(({ id, name }) => ({ id, name }));
+    return this.#candidates;
   }
 
   #now(): number {
@@ -239,7 +269,7 @@ function cardOf(
   const strength = squad.vigour === null ? null : Math.ceil(squad.vigour * 100);
   const hunt = { stage: stageOf(squad, doing), strength, lost: squad.lost };
   const haul = haulOf(squad.carried, fulls);
-  const who = { ants, soldiers, arrived };
+  const who = { ants, soldiers, arrived, leaderId: squad.leader, leaderLed: squad.leaderLed };
   return { slot, target, ...who, loads, ...haul, doing, waitsFor, odds, ...hunt, selected };
 }
 

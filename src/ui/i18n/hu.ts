@@ -534,6 +534,7 @@ export const hu = {
       feedings: 'Etetés a fészekben',
       cleanings: 'Takarítóút',
       pellets: 'Kihordott földgolyó',
+      led: 'Sikeres út vezetőként',
       none: 'Még nincs mit feljegyezni róla.',
       noneGone: 'Nem maradt róla feljegyzés.',
       queen: 'A kolónia anyja: ő rakja a petéket, a dolgozók etetik.',

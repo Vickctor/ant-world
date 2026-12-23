@@ -7,6 +7,7 @@
  */
 export const CHRONICLE_KINDS = [
   'favourite',
+  'leaderLost',
   'farewell',
   'famineBegan',
   'famineEnded',

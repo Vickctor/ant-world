@@ -9,6 +9,7 @@ import { fightLossFactor, killFactor } from '../projects/upgradeEffects';
 import type { SimState } from '../sim/SimState';
 import type { SimSystem, SystemContext } from '../sim/SimSystem';
 import { NPC_PERIOD_MS } from '../sim/timing';
+import { leadershipIn } from '../squad/leader';
 import type { Squad } from '../squad/Squad';
 import { onGround } from '../world/Region';
 import type { HuntBalance } from './HuntBalance';
@@ -75,6 +76,7 @@ export class HuntSystem implements SimSystem {
       prey.held = false;
       prey.harried = false;
       prey.ringed = 0;
+      prey.lead = 1;
     }
     for (const squad of squads.list) {
       if (squad.order.prey !== null && squad.size > 0) this.#hunt(context, squad, herd, labor);
@@ -133,6 +135,7 @@ export class HuntSystem implements SimSystem {
     }
     prey.harried = true;
     prey.ringed += this.#nearStrength;
+    prey.lead = Math.max(prey.lead, leadershipIn(context.state.colony, squad));
     // Up on a plant it lets itself fall to the foot.
     if (herd.moves.region[prey.slot] !== herd.groundOf(prey)) this.#drop.fall(prey);
   }
@@ -232,5 +235,5 @@ function gripOn(prey: Prey, { agents }: ColonyLabor, might: number): number {
     const ant = agents.ants[i];
     grip += (ant?.strength ?? 1) * (ant?.soldier ? might : 1);
   }
-  return grip;
+  return grip * prey.lead;
 }

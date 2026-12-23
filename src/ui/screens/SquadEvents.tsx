@@ -6,6 +6,7 @@ import type {
   SquadsViewModel,
 } from '@application/presenters/SquadPresenter';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
+import type { ReactNode } from 'react';
 import { useViewModel } from '../hooks/useViewModel';
 import { formatDecimal, formatInteger, formatShare } from '../i18n/format';
 import { t } from '../i18n/t';
@@ -13,6 +14,7 @@ import { EventStrip } from './actions/EventStrip';
 import { PanelActions, PanelCard } from './console/PanelCard';
 import { PromptCard } from './console/PromptCard';
 import { HuntProgress } from './HuntProgress';
+import { SquadLeader } from './SquadLeader';
 import styles from './SquadPanel.module.css';
 import { oddsText, SquadPlan } from './SquadPlan';
 
@@ -88,7 +90,11 @@ export function SquadItem(props: SquadEventsProps & { readonly slot: number | nu
     if (!squad.selected) onArm();
     controller.select(squad.selected ? null : squad.slot);
   };
-  return <Squad squad={squad} onSelect={select} onDisband={() => controller.disband(squad.slot)} />;
+  return (
+    <Squad squad={squad} onSelect={select} onDisband={() => controller.disband(squad.slot)}>
+      <SquadLeader squad={squad} candidates={model.candidates} controller={controller} />
+    </Squad>
+  );
 }
 
 /** What it does; hauling with what it took so far, in mg and of the HUD meter (M5-02g). */
@@ -116,8 +122,13 @@ const nameOf = (slot: number) => t('squads.name', { slot: formatInteger(slot) })
 const COLOURS = ['squad1', 'squad1', 'squad2', 'squad3'] as const;
 
 /** A squad: its colour, number, ants and errand; opened, it can be commanded or disbanded. */
-function Squad(props: { squad: SquadCard; onSelect: () => void; onDisband: () => void }) {
-  const { squad, onSelect, onDisband } = props;
+function Squad(props: {
+  squad: SquadCard;
+  onSelect: () => void;
+  onDisband: () => void;
+  children: ReactNode;
+}) {
+  const { squad, onSelect, onDisband, children } = props;
   const name = nameOf(squad.slot);
   const doing = doingText(squad);
   return (
@@ -144,6 +155,7 @@ function Squad(props: { squad: SquadCard; onSelect: () => void; onDisband: () =>
           {t('squads.soldiers', { soldiers: formatInteger(squad.soldiers) })}
         </p>
       )}
+      {children}
       {squad.odds !== null && <p className={styles.line}>{oddsText(squad.odds)}</p>}
       {squad.waitsFor !== null && (
         <p className={styles.line} data-testid={`squad-store-full-${squad.slot}`}>

@@ -187,6 +187,8 @@ export type Command =
       readonly foodId: number | null;
       readonly preyId?: number | null;
     }
+  /** Puts a favourite at the head of a squad, or nobody (M10-04). */
+  | { readonly type: 'SetSquadLeader'; readonly slot: number; readonly antId: number | null }
   /** Squad `slot` is no more: its ants go home and are free again (MS-05b). */
   | { readonly type: 'DisbandSquad'; readonly slot: number }
   /**

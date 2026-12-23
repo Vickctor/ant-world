@@ -130,6 +130,17 @@ export class Squads implements Hashable {
     this.#version++;
   }
 
+  /** Puts ant `antId` at the head of `squad` (M10-04), taking it in if it is not of it. */
+  head(squad: Squad, antId: number | null): void {
+    if (antId !== null && this.#byAnt.get(antId) !== squad) {
+      squad.add(antId);
+      this.#byAnt.set(antId, squad);
+      this.guards?.call(antId);
+    }
+    squad.leader = antId;
+    this.#version++;
+  }
+
   send(slot: number, order: SquadOrder): void {
     const squad = this.bySlot(slot);
     if (!squad) return;

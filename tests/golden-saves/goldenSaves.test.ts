@@ -419,7 +419,10 @@ function progressBesides(
 }
 
 /** A life story; before schema 41 (M3-03) nobody counted pellets. */
-const withPellets = (life: unknown): unknown => ({ pellets: 0, chillMs: 0, ...(life as object) });
+const withPellets = (life: unknown): unknown => ({
+  ...{ pellets: 0, chillMs: 0, led: 0 },
+  ...(life as object),
+});
 
 /** An ant's life story before anything went into it (the 13 → 14 migration gives it). */
 const NEW_LIFE = {
@@ -428,6 +431,8 @@ const NEW_LIFE = {
   feedings: 0,
   cleanings: 0,
   pellets: 0,
+  // Before schema 64 (M10-04) nobody had led a squad.
+  led: 0,
   outsideMs: 0,
   // Before schema 45 (M4-02) the cold spared nobody.
   chillMs: 0,
@@ -633,7 +638,7 @@ describe('golden saves', () => {
             // Before schema 50 (M5-02g) a squad did not count the mg it carried.
             squads: (expected.directives.squads ?? []).map((squad) => ({
               ...{ prey: null, sent: squad.ants.length, attacking: false, waitedMs: 0 },
-              ...{ carried: { sugarMg: 0, proteinMg: 0, waterMg: 0 } },
+              ...{ carried: { sugarMg: 0, proteinMg: 0, waterMg: 0 }, leader: null },
               ...squad,
             })),
             hurt: expected.directives.hurt ?? [],

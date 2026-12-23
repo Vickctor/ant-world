@@ -24,7 +24,10 @@ export interface PostData {
   /** Where it stands (mm). */
   readonly x: number;
   readonly z: number;
-  readonly watch: Omit<SquadData, 'slot' | 'item' | 'awake' | 'loads' | 'carried' | 'radiusMm'>;
+  readonly watch: Omit<
+    SquadData,
+    'slot' | 'item' | 'awake' | 'loads' | 'carried' | 'radiusMm' | 'leader'
+  >;
   /** The spider it has sent word home about, and the one it has given up on; null: none. */
   readonly told: number | null;
   readonly gaveUp: number | null;
@@ -61,7 +64,8 @@ export class Post {
       carried: NOTHING_CARRIED,
       radiusMm,
     };
-    this.watch = new Squad({ ...data.watch, ...rest });
+    // A post's watch has no leader (M10-04).
+    this.watch = new Squad({ ...data.watch, ...rest, leader: null });
   }
 
   /** How many workers its guards count for: a soldier for two (M8-01b). */
@@ -71,7 +75,16 @@ export class Post {
 
   /** An empty post at (x, z). */
   static at(slot: number, x: number, z: number, radiusMm: number): Post {
-    const watch = { x, z, prey: null, sent: 0, attacking: false, waitedMs: 0, ants: [] };
+    const watch = {
+      x,
+      z,
+      prey: null,
+      sent: 0,
+      attacking: false,
+      waitedMs: 0,
+      ants: [],
+      leader: null,
+    };
     return new Post({ slot, x, z, watch, told: null, gaveUp: null }, radiusMm);
   }
 

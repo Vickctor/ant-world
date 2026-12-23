@@ -42,6 +42,8 @@ export interface SquadData extends SquadOrder, Pursuit {
   /** Bites and crops its ants took since its last order. */
   readonly loads: number;
   readonly carried: Carried;
+  /** The favourite at its head (M10-04, schema 64), one of its ants; null for none. */
+  readonly leader: number | null;
 }
 
 /** One of the player's squads (MS-05b, ADR-0064): its ants, and where they are sent. */
@@ -55,8 +57,20 @@ export class Squad {
   #sent: number;
   attacking: boolean;
   waitedMs: number;
+  leader: number | null;
 
-  constructor({ slot, ants, loads, carried, sent, attacking, waitedMs, ...order }: SquadData) {
+  constructor({
+    slot,
+    ants,
+    loads,
+    carried,
+    sent,
+    attacking,
+    waitedMs,
+    leader,
+    ...order
+  }: SquadData) {
+    this.leader = leader;
     this.slot = slot;
     this.#ants = new Set(ants);
     this.#order = order;
@@ -131,11 +145,17 @@ export class Squad {
 
   /** An ant leaves for elsewhere: it is not lost. */
   leave(antId: number): void {
-    if (this.#ants.delete(antId)) this.#sent--;
+    if (!this.#ants.delete(antId)) return;
+    this.#sent--;
+    this.#unhead(antId);
   }
 
   remove(antId: number): void {
-    this.#ants.delete(antId);
+    if (this.#ants.delete(antId)) this.#unhead(antId);
+  }
+
+  #unhead(antId: number): void {
+    if (this.leader === antId) this.leader = null;
   }
 
   data(): SquadData {
@@ -148,6 +168,7 @@ export class Squad {
       ants: [...this.#ants],
       loads: this.#loads,
       carried: this.carried,
+      leader: this.leader,
     };
   }
 
@@ -169,6 +190,8 @@ export class Squad {
       .float64(this.#carried[1] ?? 0)
       .float64(this.#carried[2] ?? 0)
       .uint32(this.#ants.size);
+    // Only with a leader, so a squad without one hashes as before there were leaders.
+    if (this.leader !== null) hasher.uint32(this.leader);
     for (const id of this.#ants) hasher.uint32(id);
   }
 }
