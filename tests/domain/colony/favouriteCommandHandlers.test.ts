@@ -4,6 +4,7 @@ import {
   favouriteCount,
 } from '@domain/colony/favouriteCommandHandlers';
 import type { SimState } from '@domain/sim/SimState';
+import { Squads } from '@domain/squad/Squads';
 import { describe, expect, it } from 'vitest';
 import { testColony } from '../../support/colonyFixtures';
 import { createState } from '../../support/testSimulation';
@@ -30,6 +31,30 @@ describe('SetFavourite', () => {
     // Known it stays: the player has met it.
     expect(ant?.familiar).toBe(true);
     expect(SetFavourite.validate(state, star(3, false))).toBe('no-change');
+  });
+
+  it("takes a squad's leader off its head with the star", () => {
+    const squads = new Squads([]);
+    const state = { ...withColony(), squads };
+    const order = { x: 0, z: 0, prey: null, item: null, radiusMm: 25 };
+    const pursuit = { awake: true, attacking: false, waitedMs: 0 };
+    const carried = { sugarMg: 0, proteinMg: 0, waterMg: 0, materialMg: 0 };
+    squads.form({
+      slot: 1,
+      ...order,
+      ...pursuit,
+      sent: 1,
+      ants: [2],
+      loads: 0,
+      carried,
+      leader: null,
+    });
+    const squad = squads.bySlot(1);
+    if (!squad) throw new Error('a squad expected');
+    SetFavourite.apply(state, star(3));
+    squads.head(squad, 3);
+    SetFavourite.apply(state, star(3, false));
+    expect(squad.leader).toBeNull();
   });
 
   it('keeps five at most', () => {

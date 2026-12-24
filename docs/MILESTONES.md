@@ -18,7 +18,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 
 ## Hol tartunk
 
-**129 lépés kész a 154-ből, 25 van hátra az MVP-ig** (az M5-03 két részben, [ADR-0127](adr/0127-kert-meselo-es-felhoszakadas.md); az M9 egy helyett tizenkét lépés, [ADR-0124](adr/0124-hangya-mod-elorehozva.md); 3 új MJ lépés, [ADR-0123](adr/0123-jatekosabb-kolonia.md); 8 új MR lépés; az M7-03c beleolvadt az MR-05-be; az M10-11 és az M10-12 új, [ADR-0121](adr/0121-kolonia-szabalyok-okok-nyomok-es-orokolt-jelleg.md)). A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
+**140 lépés kész a 154-ből, 14 van hátra az MVP-ig** (az M5-03 két részben, [ADR-0127](adr/0127-kert-meselo-es-felhoszakadas.md); az M9 egy helyett tizenkét lépés, [ADR-0124](adr/0124-hangya-mod-elorehozva.md); 3 új MJ lépés, [ADR-0123](adr/0123-jatekosabb-kolonia.md); 8 új MR lépés; az M7-03c beleolvadt az MR-05-be; az M10-11 és az M10-12 új, [ADR-0121](adr/0121-kolonia-szabalyok-okok-nyomok-es-orokolt-jelleg.md)). A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
 
 | Mérföldkő | Kész | Hátra | Állapot |
 | --- | --- | --- | --- |
@@ -34,7 +34,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 | [M7 Nagyobb világ](#m7--nagyobb-világ) | 17 | 0 | **most ez következik** |
 | [M8 Építkezés](#m8--építkezés) | 2 | 3 | a petézési ütem és a katonák készen ([ADR-0110](adr/0110-katonak-es-petezesi-utem.md)); a többi az MJ után |
 | [M9 Hangya-mód](#m9--hangya-mód) | 12 | 0 | kész ([ADR-0124](adr/0124-hangya-mod-elorehozva.md)) |
-| [M10 Mélység](#m10--mélység) | 0 | 11 | az M7 után |
+| [M10 Mélység](#m10--mélység) | 11 | 0 | kész, átvételre vár |
 | [MJ Játékosabb kolónia](#mj--játékosabb-kolónia) | 0 | 3 | az M10 után ([ADR-0123](adr/0123-jatekosabb-kolonia.md)) |
 | [M11 Lezárás → MVP](#m11--lezárás--mvp) | 0 | 6 | az M6 után |
 
@@ -1155,7 +1155,7 @@ Az apró rendszerek és finomítások: a tél részletei, csapatvezetők, tetűf
   - Elfogadás: élőben és távollétben ugyanakkor lép életbe; szabály nélkül a kolónia pontosan úgy viselkedik, mint eddig; a távolléti összefoglaló megmondja, melyik szabály lépett életbe.
   - Kipróbálás: beállítod, hogy kevés fehérjénél 5 hangyával több gyűjtsön, a debug panelen kiüríted a készletet, és átállnak.
   - Kevés szabályhely ([ADR-0123](adr/0123-jatekosabb-kolonia.md)): induláskor egy, fejlesztéssel legfeljebb négy. A tartalék mostani automatikus segítsége is ilyen szabály lesz (javaslat, a lépés elején dől el).
-- [ ] **M10-12 Látható okok** · `m10-12-reasons` ([ADR-0121](adr/0121-kolonia-szabalyok-okok-nyomok-es-orokolt-jelleg.md); az M10-11 után)
+- [x] **M10-12 Látható okok** · `m10-12-reasons` ([ADR-0121](adr/0121-kolonia-szabalyok-okok-nyomok-es-orokolt-jelleg.md), [ADR-0142](adr/0142-lathato-okok.md); az M10-11 után)
   - A hangyakártyán és a munkamegosztásnál egy mondat az okról: „Gyűjt, mert kevés a fehérje”, „Hazajött, mert esik”, „A te szabályod miatt dajkál”. A modell okkódot és számokat ad, a szöveg az `i18n`-ben van.
   - Elfogadás: az ok a tényleges döntésből jön, nem utólagos becslés; a képkocka és a tick útján nincs új allokáció.
   - Kipróbálás: rákattintasz három különböző munkán lévő hangyára, és érted, miért azt csinálják.

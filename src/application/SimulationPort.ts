@@ -36,6 +36,7 @@ import type { MoistureInfo } from './queries/MoistureInfo';
 import type { MissionsInfo } from './queries/missionAnswers';
 import type { ObservationsInfo } from './queries/observationAnswers';
 import type { FavouritesInfo, QueenInfo } from './queries/queenAnswers';
+import type { ReasonsInfo } from './queries/reasonAnswers';
 import type { UpgradesInfo } from './queries/upgradeAnswers';
 import type { YearInfo } from './queries/yearAnswers';
 import type { SnapshotBuffer } from './SnapshotBuffer';
@@ -188,6 +189,10 @@ export type Query =
   | { readonly type: 'Aphids' }
   | { readonly type: 'Labor' }
   | { readonly type: 'Directives' }
+  /** Why the ants do what they do (M10-12). */
+  | { readonly type: 'Reasons' }
+  /** Why the ants do what they do (M10-12). */
+  | { readonly type: 'Reasons' }
   | { readonly type: 'Marks' }
   | { readonly type: 'Squads' }
   /** The ant the player is in (M9-02). */
@@ -246,6 +251,7 @@ export interface QueryResults {
   readonly Labor: LaborInfo | null;
   /** The same object while the split stays; null without a colony. */
   readonly Directives: DirectivesInfo | null;
+  readonly Reasons: ReasonsInfo | null;
   /** The same object while the marks stay; null without a garden. */
   readonly Marks: MarksInfo | null;
   /** The player's squads (MS-05b); a new object every time; null without a colony. */

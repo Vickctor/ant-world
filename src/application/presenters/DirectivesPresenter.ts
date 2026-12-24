@@ -10,6 +10,7 @@ import type { RejectionCode } from '@domain/sim/Command';
 import type { MarkKind } from '@domain/world/MarkRegistry';
 import type { ColonyController } from '../controllers/ColonyController';
 import type { CrewUnit } from '../ports/SettingsStore';
+import type { ReasonsInfo, WorkReason } from '../queries/reasonAnswers';
 import type {
   DirectivesInfo,
   LaborInfo,
@@ -17,6 +18,7 @@ import type {
   ShiftInfo,
   SimulationPort,
 } from '../SimulationPort';
+import { sameReason } from './antReason';
 import { Presenter } from './Presenter';
 
 /** One work's row (M1-08; in whole workers since MS-01b). The free workers have none. */
@@ -28,6 +30,8 @@ export interface WorkShareRow {
   readonly working: number;
   /** How many of its workers found none, and scout for it (foragers and tenders). */
   readonly searching: number;
+  /** Why the work has the ants it has (M10-12). */
+  readonly reason: WorkReason | null;
 }
 
 /** The works the player assigns workers to: every share kind but the free ones. */
@@ -70,6 +74,8 @@ export interface DirectivesViewModel {
   readonly shift: ShiftRow | null;
   /** Workers scouting now (they find food and aphids for every work). */
   readonly scouts: number;
+  /** What keeps everyone in now (M10-12), else null. */
+  readonly stayIn: ReasonsInfo['stayIn'];
   /** Where the colony's workers are now. */
   readonly crew: CrewRow;
   /** A meter is urgent and the reserve is out for this work (M2-07f); null otherwise. */
@@ -189,13 +195,15 @@ export class DirectivesPresenter extends Presenter<DirectivesViewModel> {
     const directives = port.query({ type: 'Directives' });
     const marks = port.query({ type: 'Marks' });
     const labor = port.query({ type: 'Labor' });
+    const reasons = port.query({ type: 'Reasons' });
     const shares = directives?.shares ?? null;
     return {
       available: shares !== null && marks !== null,
       shares,
       inSquads: directives?.inSquads ?? 0,
       unit: settings.crewUnit,
-      works: works(shares, labor, previous?.works ?? NO_WORKS),
+      works: works(shares, labor, reasons, previous?.works ?? NO_WORKS),
+      stayIn: reasons?.stayIn ?? null,
       shift: shiftRow(port, directives?.shift ?? null, previous?.shift ?? null),
       scouts: labor?.scouts ?? 0,
       crew: crew(labor, previous?.crew ?? NO_CREW),
@@ -222,6 +230,7 @@ function choices(directives: DirectivesInfo | null) {
 function works(
   shares: ShareTable | null,
   labor: LaborInfo | null,
+  reasons: ReasonsInfo | null,
   previous: readonly WorkShareRow[],
 ): readonly WorkShareRow[] {
   if (!shares) return NO_WORKS;
@@ -234,7 +243,8 @@ function works(
     const searches = kind === 'forage' || kind === 'tend';
     const searching = searches ? Math.min(extra, Math.max(0, assigned - working)) : 0;
     extra -= searching;
-    return { kind, assigned, working, searching };
+    const reason = reasons?.works[kind] ?? null;
+    return { kind, assigned, working, searching, reason };
   });
   const same =
     next.length === previous.length &&
@@ -244,7 +254,8 @@ function works(
         old?.kind === row.kind &&
         old.assigned === row.assigned &&
         old.working === row.working &&
-        old.searching === row.searching
+        old.searching === row.searching &&
+        sameReason(old.reason, row.reason)
       );
     });
   return same ? previous : next;

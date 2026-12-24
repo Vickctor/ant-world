@@ -46,7 +46,7 @@ export class AutoSealSystem implements SimSystem {
     if (!colony.projects.done('autoSeal') || seal.autoOff) return;
     const away = dtSim > this.#parts.awayStepMs;
     if (rain || this.#parts.watch.spiderNear(state, away)) this.#guard(state, seal, rain, events);
-    else this.#clear(state, seal);
+    else if (!temporary.rules.holdsSeal) this.#clear(state, seal);
   }
 
   /** Closed for the winter (M10-02), it is dug open when the spring comes. */

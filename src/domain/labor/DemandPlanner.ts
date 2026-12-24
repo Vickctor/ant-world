@@ -5,7 +5,10 @@ import type { Resource, Stores } from '../colony/Stores';
 import { UNSKILLED } from '../projects/antSkills';
 import { atLevel } from '../projects/Upgrade';
 import type { Squads } from '../squad/Squads';
+import type { Season } from '../time/Season';
 import type { AphidBalance, AphidColonies, AphidColony } from '../world/AphidColony';
+import { LEAST_EGG } from '../world/AphidColony';
+import { type EggWay, eggWay } from '../world/AphidEggMove';
 import { type FoodItem, type FoodKind, isMaterialKind } from '../world/FoodItem';
 import type { CarryMode } from '../world/FoodSpawner';
 import type { MarkRegistry } from '../world/MarkRegistry';
@@ -66,6 +69,8 @@ export class DemandPlanner {
   #colony: Colony | null = null;
   #choice: EatChoice | null = null;
   #recruit = 1;
+  /** Which way the aphids' eggs are carried now (M10-01). */
+  #eggWay: EggWay | null = null;
   /** How much more a crop and a bite hold by the upgrades (M5-04: full crop, cutting). */
   #crop = 1;
   #bite = 1;
@@ -100,7 +105,8 @@ export class DemandPlanner {
    * ants a piece of food calls follows its upgrades (M2-08: the stronger recruitment raises the
    * limit), and its stores tell what still fits in the store chambers (M3-02c).
    */
-  lookAt(colony: Colony, choice: EatChoice | null = null): void {
+  lookAt(colony: Colony, choice: EatChoice | null = null, season: Season | null = null): void {
+    this.#eggWay = eggWay(season);
     this.#stores = colony.stores;
     this.#colony = colony;
     this.#choice = choice;
@@ -156,11 +162,19 @@ export class DemandPlanner {
   /** Whether the store chambers are full of what `job` brings home (M3-02c). */
   #waits(job: Job, food: SurfaceFood, aphids: AphidColonies | null): boolean {
     if (job.kind === 'tendAphids') {
-      return this.#closed('sugar') && !(this.spareAphids(aphids?.byPlant(job.target)) >= 1);
+      const herd = aphids?.byPlant(job.target);
+      return this.#closed('sugar') && !(this.spareAphids(herd) >= 1) && !this.#eggsDue(herd);
     }
     const item = job.kind === 'haul' ? food.byId(job.target) : null;
     if (item && isMaterialKind(item.kind)) return !(this.treasuryRoomMg() > 0);
     return item !== null && this.#closed(mainOf(item));
+  }
+
+  /** Whether `herd` has eggs to be carried: that goes on with the sugar full. */
+  #eggsDue(herd: AphidColony | null | undefined): boolean {
+    const way = this.#eggWay;
+    if (way === null || !herd) return false;
+    return (way === 'in' ? herd.eggs : herd.stored) >= LEAST_EGG;
   }
 
   /** The rare materials (mg) the treasuries still have room for (M5-05a): 0 without one. */

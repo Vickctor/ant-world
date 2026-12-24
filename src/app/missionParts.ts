@@ -30,7 +30,7 @@ export function missionParts(world: RestoredWorld, spawner: FoodSpawner): Missio
     foodSlotMs: FOOD_BALANCE.slotMs,
     plants: world.ground.blueprint.plants,
   });
-  const chain = new ChainSystem({ book: CHAIN_BOOK, open: CHAIN_OPEN });
+  const chain = new ChainSystem({ book: CHAIN_BOOK, open: CHAIN_OPEN, room: world.rooms.store });
   return {
     systems: [system, chain, new YearSystem(world.species)],
     commands: missionCommandHandlers(dealer, MISSION_BALANCE),

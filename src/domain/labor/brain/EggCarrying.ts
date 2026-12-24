@@ -92,11 +92,12 @@ export class EggCarrying implements Errand {
   #wants(i: number, way: EggWay, ctx: BrainContext): boolean {
     if (ctx.sheltering || eggWay(ctx.season) !== way) return false;
     const { agents } = this.#kit;
-    const herd = ctx.aphids?.byPlant(agents.item[i] ?? -1) ?? null;
+    const plant = agents.item[i] ?? -1;
+    const herd = ctx.aphids?.byPlant(plant) ?? null;
     const carried =
       way === 'in'
-        ? agents.countSteps(STEP_CARRY_EGG_IN, STEP_DROP_EGG)
-        : agents.countSteps(STEP_CARRY_EGG_OUT, STEP_PLACE_EGG);
+        ? agents.countSteps(STEP_CARRY_EGG_IN, STEP_DROP_EGG, plant)
+        : agents.countSteps(STEP_CARRY_EGG_OUT, STEP_PLACE_EGG, plant);
     return this.#move.wanted(herd, way) > carried;
   }
 

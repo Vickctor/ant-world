@@ -25,7 +25,15 @@ export const FAVOURITE_COMMAND_HANDLERS = {
       return command.on && favouriteCount(colony) >= JOURNAL_BALANCE.favourites ? 'too-many' : null;
     },
     apply(state, command) {
-      state.colony?.population.byId(antId(command.antId))?.star(command.on);
+      const ant = state.colony?.population.byId(antId(command.antId));
+      if (!ant) return;
+      ant.star(command.on);
+      // Only a favourite leads a squad (M10-04).
+      const { squads } = state;
+      if (command.on || !squads) return;
+      for (const squad of squads.list) {
+        if (squad.leader === ant.id) squads.head(squad, null);
+      }
     },
   },
 } satisfies Pick<CommandHandlers, 'SetFavourite'>;

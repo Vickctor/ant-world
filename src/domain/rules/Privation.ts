@@ -186,7 +186,8 @@ export class Privation implements Rule {
     const queen = colony.queen;
     if (!queen || !difficulty.queenWeakens) return;
     const { weakenBioDays, recoverBioDays, floodBioDays } = this.#balance.queen;
-    const soaked = this.#soaked(context, queen.chamber);
+    const home = colony.winterHome >= 0 ? colony.winterHome : queen.chamber;
+    const soaked = this.#soaked(context, home);
     const over = Math.max(hungry, thirsty);
     const { short } = colony.hardship;
     if (soaked) queen.strain(-days / floodBioDays);

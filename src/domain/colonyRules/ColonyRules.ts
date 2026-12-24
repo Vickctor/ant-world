@@ -81,6 +81,12 @@ export class ColonyRules implements Hashable {
     return false;
   }
 
+  /** Whether an active rule keeps the entrance closed. */
+  get holdsSeal(): boolean {
+    for (const rule of this.#list) if (rule.active && rule.act === 'seal') return true;
+    return false;
+  }
+
   data(): RuleData[] {
     return this.#list.map((rule) => ({ ...rule }));
   }

@@ -35,6 +35,7 @@ const activity = (over: Partial<AntActivity>): AntActivity => ({
   chamber: null,
   food: null,
   young: null,
+  work: null,
   ...over,
 });
 

@@ -14,6 +14,7 @@ import { HU_NATURE } from './huNature';
 import { HU_OBSERVATIONS } from './huObservations';
 import { HU_PREY } from './huPrey';
 import { HU_FAVOURITES, HU_QUEEN } from './huQueen';
+import { HU_REASONS } from './huReasons';
 import { HU_RULES } from './huRules';
 import { HU_SQUADS } from './huSquads';
 import { HU_STAMPS } from './huStamps';
@@ -889,6 +890,7 @@ export const hu = {
   chain: HU_CHAIN,
   year: HU_YEAR,
   rules: HU_RULES,
+  reasons: HU_REASONS,
   observations: HU_OBSERVATIONS,
   missions: HU_MISSIONS,
   chronicle: HU_CHRONICLE,
@@ -948,6 +950,15 @@ export const hu = {
     'no-treasury': 'előbb jelölj ki egy kincskamrát a fészekben: ott tartják a ritka anyagokat',
   },
   directives: {
+    stayIn: {
+      alarm: 'Riadó van: mindenki bent marad.',
+      sealed: 'Zárva a bejárat: mindenki bent marad.',
+      rule: 'A szabályod szerint mindenki bent marad.',
+      note: 'A döntésed szerint mindenki bent marad.',
+      weather: 'Rossz az idő: a hangyák bent maradnak.',
+      midday: 'Déli hőség: a hangyák pihennek.',
+      cold: 'Túl hideg van: a hangyák bent maradnak.',
+    },
     label: 'A kolónia irányítása',
     open: 'Irányítás',
     openHint: 'Munkamegosztás és jelölések az erdőben',

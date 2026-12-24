@@ -262,4 +262,28 @@ describe('DemandPlanner', () => {
     own.update(jobs, food, null);
     expect(jobs.find('haul', 1)?.slots).toBeGreaterThan(0);
   });
+
+  it('keeps the tending open for the aphid eggs while the sugar is full (M10-01)', () => {
+    const zones: Zone[] = [{ id: 0, purpose: 'store', x: 0, y: 0, radiusX: 2, radiusY: 2 }];
+    const room = new StoreRoom(
+      zones,
+      { voxelMm: 1, depthVoxels: 1 },
+      { mgPerMm3: { sugar: 1, protein: 1 }, closedFrom: 0.95 },
+      { x: 0, y: 0 },
+    );
+    const own = new DemandPlanner(NATURES, LABOR_BALANCE, APHID_BALANCE, undefined, null, room);
+    const colony = testColony();
+    colony.stores.deposit('sugar', mg(room.capacity('sugar') - colony.stores.amount('sugar')));
+    const aphids = new AphidColonies([
+      { plant: 0, count: 40, honeydewMg: 0, known: true, worldMs: null, eggs: 0, stored: 8 },
+    ]);
+    const jobs = new JobBoard();
+    const tending = jobs.post('tendAphids', 0, 1);
+    own.lookAt(colony, null, 'summer');
+    own.update(jobs, new SurfaceFood(), aphids);
+    expect(tending.slots).toBeGreaterThan(0);
+    own.lookAt(colony, null, 'autumn');
+    own.update(jobs, new SurfaceFood(), aphids);
+    expect(tending.slots).toBe(0);
+  });
 });

@@ -1,3 +1,4 @@
+import type { StoreAmounts, StoreRoom } from '../colony/StoreRoom';
 import { mg } from '../core/units';
 import type { StampId } from '../progress/Stamp';
 import { UPGRADE_IDS, type UpgradeId } from '../projects/Upgrade';
@@ -10,11 +11,13 @@ export interface ChainParts {
   readonly book: readonly ChainDefinition[];
   /** How many are open at once. */
   readonly open: number;
+  /** What the store chambers can still take (M3-02c). */
+  readonly room: Pick<StoreRoom, 'roomFor'>;
 }
 
 /**
  * Looks after the great missions every second (M10-07, ADR-0137): an open goal whose condition
- * holds is done and rewarded. The conditions are facts the colony keeps (stamps, upgrades), so
+ * holds is done and rewarded; a food reward waits for room in the stores. The conditions are facts the colony keeps (stamps, upgrades), so
  * the same goals are done in a catch-up, and by a colony that met them before there were any.
  */
 export class ChainSystem implements SimSystem {
@@ -30,15 +33,25 @@ export class ChainSystem implements SimSystem {
     const log = state.missions;
     if (!log || !state.colony || state.colony.population.size === 0) return;
     const { book, open } = this.#parts;
+    const { stores } = state.colony;
     let looked = 0;
     for (let k = 0; k < book.length && looked < open; k++) {
       const entry = book[k];
       if (!entry || log.chain.includes(entry.id)) continue;
       looked++;
-      if (!met(state, entry)) continue;
+      if (!met(state, entry) || !this.#fits(stores, entry)) continue;
       reward(state, entry);
       log.finishChain(entry.id);
     }
+  }
+
+  #fits(stores: StoreAmounts, { reward }: ChainDefinition): boolean {
+    if ('unlock' in reward) return true;
+    const { room } = this.#parts;
+    return (
+      (reward.sugar ?? 0) <= room.roomFor(stores, 'sugar') &&
+      (reward.protein ?? 0) <= room.roomFor(stores, 'protein')
+    );
   }
 }
 

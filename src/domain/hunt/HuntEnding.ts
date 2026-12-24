@@ -58,7 +58,8 @@ export class HuntEnding {
       if (this.#watchBack(context, squad, prey, 'killed')) continue;
       const lost = squad.sent - squad.size;
       tell(context, squad, prey, 'killed', lost);
-      creditLeader(state.colony, squad, context.bioMs);
+      // A squad with something to carry home is credited when that is done, once.
+      if ((rare ?? item) === null) creditLeader(state.colony, squad, context.bioMs);
       const { x, z } = squad.order;
       state.squads?.send(squad.slot, { ...squad.order, x, z, prey: null, item: rare ?? item });
       rare = null;

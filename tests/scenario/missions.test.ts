@@ -73,7 +73,8 @@ describe('the short missions', () => {
       game.port.send({ type: 'FormSquad', ...order });
       expect(until(run, () => missionsOf(game).done === 1, 600)).toBe(true);
       // Its reward is food; the kill and the new stamps earn points of their own (M5-04).
-      expect(missionsOf(game).unseen).toBe(1);
+      // The great missions (M10-07) add to the dot; of the short ones it is this one.
+      expect(missionsOf(game).freshRecent).toBe(1);
       expect(missionsOf(game).points).toBeGreaterThanOrEqual(1);
       const given = game.port
         .query({ type: 'Food' })

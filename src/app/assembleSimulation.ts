@@ -2,6 +2,7 @@ import { type LocalPortParts, LocalSimulationPort } from '@application/LocalSimu
 import type { BroodParts } from '@application/queries/BroodAnswers';
 import type { LossesParts } from '@application/queries/colonyAnswers';
 import type { ObservationDay } from '@application/queries/observationAnswers';
+import { ReasonAnswers } from '@application/queries/reasonAnswers';
 import { UpgradeAnswers } from '@application/queries/upgradeAnswers';
 import type { SnapshotBuffer } from '@application/SnapshotBuffer';
 import { APHID_BALANCE } from '@content/balance/aphids';
@@ -192,6 +193,7 @@ function portParts(
   return {
     snapshots: snapshots,
     activities: work.activities,
+    reasons: new ReasonAnswers(state, outdoorShelter(world), NOTES_BALANCE.shift),
     needs: world.needs,
     labor: work.labor,
     aphidSeats: work.aphidSeats,
@@ -296,9 +298,7 @@ function gameSystems(
   // slot in the same tick, so the ledger and the work agree at every tick's end (and in a save).
   // A note's shift ends, and the entrance closes or opens (MS-07), before the work reads them.
   const directives = directiveSystems(world, inputs.occasions);
-  // The chronicle's days and famines after everything else (M2-07c): the day's row sees it all.
   const chronicle = new ChronicleSystem(inputs.scribe, CHRONICLE_BALANCE, queenAge(world));
-  // The gauges' levels (M2-07e) read what the step left, as the colony card does.
   const gauges = new GaugeSystem(gaugeReading(world), GAUGE_BALANCE);
   return [
     new StartPhases(START_BALANCE.landingMs),

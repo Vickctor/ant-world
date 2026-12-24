@@ -1,4 +1,4 @@
-import type { ActivityKind, AntActivities, AntActivity } from '../agents/AntActivity';
+import type { ActivityKind, AntActivities, AntActivity, AntWork } from '../agents/AntActivity';
 import { BROOD_STAGES } from '../colony/Brood';
 import type { VoxelGridView } from '../soil/VoxelGrid';
 import type { FoodKind } from '../world/FoodItem';
@@ -62,6 +62,7 @@ import {
   TASK_NURSE,
   TASK_TEND,
 } from './AntAgents';
+import { TASKS, type Task } from './AntTask';
 import type { ColonyLabor } from './ColonyLabor';
 
 /**
@@ -116,6 +117,7 @@ export class LaborActivities implements AntActivities {
       chamber: region === REGION_NEST ? this.#chamberAt(moves.cell[i] ?? -1) : null,
       food,
       young: stage >= 0 ? (BROOD_STAGES[stage] ?? null) : null,
+      work: workOf(task),
     };
   }
 
@@ -147,6 +149,26 @@ export class LaborActivities implements AntActivities {
     const { sx, sy } = this.#nest;
     return zoneAt(this.#zones, cell % sx, Math.floor(cell / sx) % sy)?.purpose ?? null;
   }
+}
+
+const WORK_OF_TASK: Readonly<Record<Task, AntWork | null>> = {
+  nest: null,
+  scout: 'scout',
+  haul: 'forage',
+  tend: 'tend',
+  clean: 'clean',
+  nurse: 'nurse',
+  leave: null,
+  dig: 'dig',
+  rally: 'squad',
+  search: 'forage',
+  trail: null,
+  guard: 'guard',
+};
+
+/** The work a task belongs to (M10-12). */
+function workOf(task: number | undefined): AntWork | null {
+  return WORK_OF_TASK[TASKS[task ?? 0] ?? 'nest'];
 }
 
 /** What has nothing to do with the food an ant last went for. */

@@ -344,12 +344,12 @@ export class AntAgents implements Hashable {
     return n;
   }
 
-  /** How many ants are at step `step`, or `also` (M2-08c: the aphids on their way). */
-  countSteps(step: number, also: number): number {
+  /** How many ants are at step `step` or `also`; `item`: of those at that plant only (M10-01). */
+  countSteps(step: number, also: number, item: number | null = null): number {
     let n = 0;
     for (let i = 0; i < this.count; i++) {
       const at = this.step[i];
-      if (at === step || at === also) n++;
+      if ((at === step || at === also) && (item === null || this.item[i] === item)) n++;
     }
     return n;
   }
