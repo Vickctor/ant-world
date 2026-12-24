@@ -32,6 +32,7 @@ import { ResinWear } from '@domain/rules/ResinWear';
 import { RuleSystem } from '@domain/rules/RuleSystem';
 import type { SoldierRearing } from '@domain/rules/SoldierRearing';
 import { Spoilage } from '@domain/rules/Spoilage';
+import { SuccessionRule } from '@domain/rules/Succession';
 import { Waterlogging } from '@domain/rules/Waterlogging';
 import type { SimState } from '@domain/sim/SimState';
 import type { RestoredWorld } from './restoreWorld';
@@ -52,6 +53,11 @@ export function broodDevelopment(
   return new BroodDevelopment(hatchery, new SunChamber(world.zones), soakedFrom, soldiers);
 }
 
+function successionRule({ state, capacity }: RestoredWorld): SuccessionRule {
+  const names = new NameGenerator(ANT_NAMES_HU, state.rng.stream('names'));
+  return new SuccessionRule(names, capacity, MORTALITY_BALANCE.succession);
+}
+
 /** The rules of the colony's ledger, in their order (docs/ARCHITECTURE.md "Szabályok"). */
 export function economy(
   world: RestoredWorld,
@@ -66,7 +72,7 @@ export function economy(
         fullBioDays: NEEDS_BALANCE.fullBioDays,
       }),
       // What the colony went without (M2-03): the young are eaten, then the oldest die.
-      new Privation(MORTALITY_BALANCE),
+      new Privation(MORTALITY_BALANCE, ENTRANCE_BALANCE.soaked.from),
       // After the colony has eaten: what is left above a full meter spoils (M1-10).
       new Spoilage({ ...WASTE_BALANCE.spoilage, fullBioDays: NEEDS_BALANCE.fullBioDays }),
       // A wet chamber or piled up waste breeds mould (M10-03).
@@ -87,6 +93,8 @@ export function economy(
       development,
       // Old age, and what becomes of the dead (M2-03).
       new Aging(world.state.config.seed, MORTALITY_BALANCE),
+      // The colony raises its new queen (M10-08).
+      successionRule(world),
       new CorpseDecay(MORTALITY_BALANCE),
       // Rain that ran in at the open entrance drowns the young of a waterlogged chamber (MS-07).
       new Waterlogging(ENTRANCE_BALANCE.soaked),

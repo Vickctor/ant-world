@@ -23,18 +23,27 @@ export interface ColonyLifeInfo {
   readonly hatched: number;
   /** No ant is left. */
   readonly ended: boolean;
+  /** The queen is gone and no successor can follow her, though ants still live (M10-08). */
+  readonly queenless: boolean;
   /** Oldest memory first. */
   readonly remembered: readonly RememberedAnt[];
 }
 
 /** The colony's life, as its closing page tells it. */
-export function colonyLife(colony: Colony, name: string, bioMs: number): ColonyLifeInfo {
+export function colonyLife(
+  colony: Colony,
+  name: string,
+  bioMs: number,
+  queenFinal = false,
+): ColonyLifeInfo {
   return {
     name,
     day: Math.floor(bioMs / MS_PER_DAY) + 1,
     peakWorkers: colony.record.peakWorkers,
     hatched: colony.record.hatched,
     ended: colony.population.size === 0,
+    queenless:
+      queenFinal && !colony.queen && colony.departed.items.some(({ caste }) => caste === 'queen'),
     remembered: colony.departed.items.map(({ id, name: antName, caste, cause }) => ({
       id,
       name: antName,

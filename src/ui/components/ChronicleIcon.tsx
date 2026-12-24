@@ -29,6 +29,7 @@ const DRAWINGS: Readonly<Record<ChronicleKind, () => ReactNode>> = {
   ),
   queenWeakened: () => <Queen fill={INK.callow} mark={INK.apple} />,
   queenRecovered: () => <Queen fill={INK.ant} mark={INK.leaf} />,
+  queenRaised: () => <Queen fill={INK.ant} mark={INK.leaf} />,
   queenAgeing: () => <Queen fill={INK.ant} mark={INK.chamberLight} />,
   farewell: () => (
     <>

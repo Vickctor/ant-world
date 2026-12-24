@@ -1,3 +1,5 @@
+import { DIFFICULTIES } from '@content/balance/difficulty';
+import { MORTALITY_BALANCE } from '@content/balance/mortality';
 import { MS_PER_DAY } from '../core/units';
 import { PROJECT_COMMAND_HANDLERS } from '../projects/projectCommandHandlers';
 import type { CommandHandlers } from '../sim/CommandHandler';
@@ -6,6 +8,7 @@ import { BROOD_STAGES, type BroodStage } from './Brood';
 import { FAVOURITE_COMMAND_HANDLERS } from './favouriteCommandHandlers';
 import { REARING_COMMAND_HANDLERS } from './rearingCommandHandlers';
 import { RESOURCES } from './Stores';
+import { loseQueen } from './succession';
 
 /** Most young the debug panel adds at once. */
 const MAX_DEBUG_BROOD = 100;
@@ -30,6 +33,18 @@ export const COLONY_COMMAND_HANDLERS = {
     apply(state, command) {
       const ant = state.colony?.population.byId(antId(command.antId));
       if (ant) ant.life.outsideMs += command.days * MS_PER_DAY;
+    },
+  },
+  DebugLoseQueen: {
+    validate(state) {
+      return state.colony?.queen ? null : 'no-change';
+    },
+    apply(state, _command, events) {
+      const { colony, config } = state;
+      if (!colony) return;
+      const death = { cause: 'hunger' as const, bioMs: state.clock.bioMs, massMg: 0 };
+      const { queenSucceeds } = DIFFICULTIES[config.difficulty];
+      loseQueen(colony, queenSucceeds, MORTALITY_BALANCE.succession, death, events);
     },
   },
   DebugEmptyStores: {
@@ -104,6 +119,7 @@ export const COLONY_COMMAND_HANDLERS = {
   | 'SetLayingPace'
   | 'SetSoldierRearing'
   | 'DebugAddWaste'
+  | 'DebugLoseQueen'
   | 'DebugAddBrood'
   | 'DebugEmptyStores'
   | 'DebugAgeAnt'

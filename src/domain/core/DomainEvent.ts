@@ -194,6 +194,8 @@ export type DomainEvent =
   | { readonly type: 'WeatherChanged'; readonly kind: WeatherKind; readonly from: WeatherKind }
   /** A pupa became a worker of the colony (M2-01). */
   | { readonly type: 'AntHatched'; readonly antId: number }
+  /** The colony's new queen came out (M10-08). */
+  | { readonly type: 'QueenRaised'; readonly antId: number }
   /**
    * An ant died or, in kid mode, walked away (M2-03); `familiar`: the player knew it (renamed,
    * picked or followed), so its end is told.

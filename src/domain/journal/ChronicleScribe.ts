@@ -26,6 +26,7 @@ const KIND_CATEGORY: Readonly<Record<Exclude<ChronicleKind, 'stamp'>, ChronicleC
   farewell: 'loss',
   queenWeakened: 'queen',
   queenRecovered: 'queen',
+  queenRaised: 'queen',
   queenAgeing: 'queen',
   famineBegan: 'food',
   famineEnded: 'food',

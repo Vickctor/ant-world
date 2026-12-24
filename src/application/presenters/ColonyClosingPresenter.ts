@@ -25,6 +25,6 @@ export class ColonyClosingPresenter extends Presenter<ColonyClosingViewModel> {
   protected compute(previous: ColonyClosingViewModel): ColonyClosingViewModel {
     if (previous.life) return previous;
     const life = this.#port.query({ type: 'ColonyLife' });
-    return life?.ended ? { life } : previous;
+    return life && (life.ended || life.queenless) ? { life } : previous;
   }
 }

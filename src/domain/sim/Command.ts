@@ -86,6 +86,8 @@ export type Command =
    * tried without waiting.
    */
   | { readonly type: 'DebugEmptyStores' }
+  /** The queen dies of hunger, to try what follows (M10-08). */
+  | { readonly type: 'DebugLoseQueen' }
   /** Drops `pellets` of soil on the mound around the entrance (M3-01b), to watch it grow. */
   | { readonly type: 'DebugAddSoil'; readonly pellets: number }
   /**

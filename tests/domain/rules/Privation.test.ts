@@ -10,7 +10,7 @@ import type { DifficultyId } from '@domain/difficulty/DifficultyPolicy';
 import { Hydration } from '@domain/rules/Hydration';
 import { Metabolism } from '@domain/rules/Metabolism';
 import { Privation } from '@domain/rules/Privation';
-import type { Rule } from '@domain/rules/Rule';
+import type { ClimateNow, Rule } from '@domain/rules/Rule';
 import { describe, expect, it } from 'vitest';
 import { testColony } from '../../support/colonyFixtures';
 import {
@@ -773,5 +773,44 @@ describe('Privation is step-size independent', () => {
         Math.max(1, 0.03 * expected),
       );
     }
+  });
+});
+
+describe('Privation: a queen lost (M10-08)', () => {
+  const soaked = { zoneMoisture: new Float64Array(8).fill(1) } as unknown as ClimateNow;
+
+  it('loses the normal queen to a waterlogged chamber, and sets a successor’s young aside', () => {
+    const colony = testColony(1, 1, 10);
+    colony.brood.add(STAGE_LARVA, 2, 0, 1);
+    colony.stores.deposit('protein', mg(20));
+    const context = ruleContext(colony, soaked, 'normal');
+    applyInSteps(new Privation(MORTALITY_BALANCE, 0.9), context, bioDays(QUEEN.floodBioDays), 8);
+    expect(colony.queen).toBeNull();
+    expect(colony.succession).not.toBeNull();
+    expect(context.told).toContainEqual(expect.objectContaining({ cause: 'flood' }));
+  });
+
+  it('keeps her at the end of her strength where nobody could follow her', () => {
+    const colony = testColony(1, 1, 10);
+    const context = ruleContext(colony, soaked, 'normal');
+    applyInSteps(
+      new Privation(MORTALITY_BALANCE, 0.9),
+      context,
+      bioDays(QUEEN.floodBioDays * 2),
+      8,
+    );
+    expect(colony.queen?.condition).toBe(0);
+  });
+
+  it('never weakens the kid mode’s queen', () => {
+    const colony = testColony(1, 1, 10);
+    const context = ruleContext(colony, soaked, 'kid');
+    applyInSteps(
+      new Privation(MORTALITY_BALANCE, 0.9),
+      context,
+      bioDays(QUEEN.floodBioDays * 2),
+      8,
+    );
+    expect(colony.queen?.condition).toBe(1);
   });
 });

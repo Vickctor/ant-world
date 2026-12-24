@@ -141,6 +141,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0135](0135-csapatvezetok.md) | Csapatvezetők: kedvenc hangya az osztag élén, tapasztalattal | Javaslat |
 | [0136](0136-levelteto-telepek.md) | Levéltetű-telepek: harmadik növény, fajok, telepenkénti fejés vagy evés | Javaslat |
 | [0137](0137-nagy-kuldetesek.md) | Nagy küldetések: célsor bélyegekből és fejlesztésekből | Javaslat |
+| [0138](0138-a-kiralyno-elvesztese.md) | A királynő elvesztése és az utód | Javaslat |
 
 ## Sablon
 

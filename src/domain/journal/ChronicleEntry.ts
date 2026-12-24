@@ -13,6 +13,7 @@ export const CHRONICLE_KINDS = [
   'famineEnded',
   'queenWeakened',
   'queenRecovered',
+  'queenRaised',
   'queenAgeing',
   'cloudburst',
   'huntLoss',

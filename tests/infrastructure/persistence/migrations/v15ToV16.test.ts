@@ -21,6 +21,7 @@ import { V62_TO_V63 } from '@infrastructure/persistence/migrations/v62ToV63';
 import { V63_TO_V64 } from '@infrastructure/persistence/migrations/v63ToV64';
 import { V64_TO_V65 } from '@infrastructure/persistence/migrations/v64ToV65';
 import { V65_TO_V66 } from '@infrastructure/persistence/migrations/v65ToV66';
+import { V66_TO_V67 } from '@infrastructure/persistence/migrations/v66ToV67';
 import { describe, expect, it } from 'vitest';
 import { runSteps, sampleSave, saveTestSimulation } from '../../../support/saveFixtures';
 import { MATERIALS } from '../../../support/soilFixtures';
@@ -54,22 +55,26 @@ describe('V15_TO_V16', () => {
     const old = asVersion15(sampleSave());
     expect(() => parseSaveGame(structuredClone(old), MATERIALS)).toThrow(SaveFormatError);
     const parsed = parseSaveGame(
-      V65_TO_V66.migrate(
-        V64_TO_V65.migrate(
-          V63_TO_V64.migrate(
-            V62_TO_V63.migrate(
-              V61_TO_V62.migrate(
-                V51_TO_V52.migrate(
-                  V40_TO_V41.migrate(
-                    V39_TO_V40.migrate(
-                      V38_TO_V39.migrate(
-                        V37_TO_V38.migrate(
-                          V36_TO_V37.migrate(
-                            V33_TO_V34.migrate(
-                              V32_TO_V33.migrate(
-                                V30_TO_V31.migrate(
-                                  V29_TO_V30.migrate(
-                                    V28_TO_V29.migrate(V16_TO_V17.migrate(V15_TO_V16.migrate(old))),
+      V66_TO_V67.migrate(
+        V65_TO_V66.migrate(
+          V64_TO_V65.migrate(
+            V63_TO_V64.migrate(
+              V62_TO_V63.migrate(
+                V61_TO_V62.migrate(
+                  V51_TO_V52.migrate(
+                    V40_TO_V41.migrate(
+                      V39_TO_V40.migrate(
+                        V38_TO_V39.migrate(
+                          V37_TO_V38.migrate(
+                            V36_TO_V37.migrate(
+                              V33_TO_V34.migrate(
+                                V32_TO_V33.migrate(
+                                  V30_TO_V31.migrate(
+                                    V29_TO_V30.migrate(
+                                      V28_TO_V29.migrate(
+                                        V16_TO_V17.migrate(V15_TO_V16.migrate(old)),
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ),

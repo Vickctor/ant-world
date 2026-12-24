@@ -56,7 +56,17 @@ export const MORTALITY_BALANCE = {
    * weeks). Past the colony's patience she weakens to nothing in `weakenBioDays`, and is her old
    * self `recoverBioDays` after food and water are back (estimate).
    */
-  queen: { weakenBioDays: 3 * BIO_DAYS_A_REAL_DAY, recoverBioDays: BIO_DAYS_A_REAL_DAY },
+  queen: {
+    weakenBioDays: 3 * BIO_DAYS_A_REAL_DAY,
+    recoverBioDays: BIO_DAYS_A_REAL_DAY,
+    /** In a waterlogged chamber (M10-08) she goes from well to lost in this long (estimate). */
+    floodBioDays: BIO_DAYS_A_REAL_DAY / 2,
+  },
+  /**
+   * A successor (M10-08): a young one set aside, this much protein, and about a real day until
+   * she lays (a simplification; the numbers are estimates).
+   */
+  succession: { proteinMg: 5, raiseBioDays: BIO_DAYS_A_REAL_DAY },
   corpses: {
     /** Fresh mass (mg): what a body weighs on the cleanliness meter and on the midden. */
     massMg: { worker: 1.2, queen: 25 },

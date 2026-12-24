@@ -1,3 +1,4 @@
+import { DIFFICULTIES } from '@content/balance/difficulty';
 import { JOURNAL_BALANCE } from '@content/balance/journal';
 import { PREY_BALANCE } from '@content/balance/prey';
 import type { AntActivities } from '@domain/agents/AntActivity';
@@ -345,8 +346,13 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
         return this.#favourites.info(colony);
       case 'Upgrades':
         return this.#upgradesInfo(colony);
-      case 'ColonyLife':
-        return colonyLife(colony, this.#simulation.config.colonyName, this.#simulation.clock.bioMs);
+      case 'ColonyLife': {
+        const { colonyName, difficulty } = this.#simulation.config;
+        // Where the mode lets no successor follow, her death closes the story (M10-08).
+        const { queenDies, queenSucceeds } = DIFFICULTIES[difficulty];
+        const queenFinal = queenDies && !queenSucceeds;
+        return colonyLife(colony, colonyName, this.#simulation.clock.bioMs, queenFinal);
+      }
       case 'Waste':
         return wasteInfo(colony);
     }

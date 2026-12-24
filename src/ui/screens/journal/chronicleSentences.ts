@@ -23,6 +23,7 @@ export function chronicleSentence(line: ChronicleLine): string {
       return t('chronicle.line.queenAgeing', { name, percent: formatInteger(line.count ?? 0) });
     case 'queenWeakened':
     case 'queenRecovered':
+    case 'queenRaised':
       return t(`chronicle.line.${line.kind}`, { name });
     case 'famineBegan':
     case 'famineEnded':
