@@ -84,6 +84,7 @@ import { chronicleRecorder } from './chronicleRecorder';
 import { type ColonyWork, PELLET_MM3 } from './colonyLabor';
 import { DIRECTIVE_HANDLERS, directiveSystems } from './directiveSystems';
 import { gardenFood } from './gardenFood';
+import { growthLevels } from './growthLevels';
 import { gaugeReading, queenAge } from './journalReadings';
 import { type MissionParts, missionParts } from './missionParts';
 import { nestAnswers } from './nestAnswers';
@@ -132,7 +133,7 @@ export function assembleSimulation(inputs: SimulationInputs): AssembledSimulatio
   const prey = preyParts(world, work, saved, new CalendarDays(calendar));
   const state: SimState = { ...world.state, labor: work.labor, prey: prey.herd };
   const room = new NestRoom(world.nest, COLONY_ROOM, () => roomFactor(world.colony.projects));
-  const laying = new QueenLaying(BROOD_BALANCE, room, world.needs, world.rooms.brood);
+  const laying = queenLaying(world, room);
   const soldiers = new SoldierRearing(world.needs, world.species);
   const development = broodDevelopment(world, state, soldiers);
   const spawner = new FoodSpawner(
@@ -178,6 +179,11 @@ export function assembleSimulation(inputs: SimulationInputs): AssembledSimulatio
   return { simulation, port, prey };
 }
 
+function queenLaying(world: RestoredWorld, room: NestRoom): QueenLaying {
+  const { needs, rooms } = world;
+  return new QueenLaying(BROOD_BALANCE, room, needs, rooms.brood, growthLevels(world));
+}
+
 /** Where the player's dug soil goes, and who plans the chambers. */
 function digParts(world: SimulationInputs['world'], work: ColonyWork) {
   return { soil: soilDrop(world, work), architect: nestArchitect(world.nest, world.materials) };
@@ -208,7 +214,7 @@ function portParts(
     moisture: moistureParts(world),
     losses: lossesParts(world.difficulty),
     observationDay,
-    upgrades: new UpgradeAnswers(surplusLedger(world)),
+    upgrades: new UpgradeAnswers(surplusLedger(world), growthLevels(world)),
     ...nestAnswers(world, work),
   };
 }

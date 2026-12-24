@@ -1,5 +1,6 @@
 import type { Colony } from '@domain/colony/Colony';
 import type { MaterialAmounts, RarePrice } from '@domain/colony/Treasury';
+import type { GrowthBalance } from '@domain/growth/GrowthLevels';
 import type { ColonyProjects } from '@domain/projects/ColonyProjects';
 import type { SurplusLedger } from '@domain/projects/SurplusLedger';
 import {
@@ -13,8 +14,10 @@ import {
   upgradeDefinition,
 } from '@domain/projects/Upgrade';
 import { type GateFacts, openFor, parentDone } from '@domain/projects/upgradeGates';
+import type { Simulation } from '@domain/sim/Simulation';
 import type { Season } from '@domain/time/Season';
 import { MATERIAL_KINDS, type MaterialKind } from '@domain/world/FoodItem';
+import { type GrowthInfo, growthInfo } from '../growthInfo';
 
 /**
  * Where an upgrade stands for the player: `locked` until its parent's first level and its gate;
@@ -77,11 +80,18 @@ const round = (mg: number) => Math.round(mg * 100) / 100;
 /** The upgrades as the port answers them: the same object while nothing changed. */
 export class UpgradeAnswers {
   readonly #ledger: SurplusLedger;
+  readonly #levels: GrowthBalance | null;
   #info: UpgradesInfo | null = null;
   #key = '';
 
-  constructor(ledger: SurplusLedger) {
+  constructor(ledger: SurplusLedger, levels: GrowthBalance | null = null) {
     this.#ledger = ledger;
+    this.#levels = levels;
+  }
+
+  /** The colony's next growth level (MJ-02); null in a mode without. */
+  growth(colony: Colony, sim: Simulation): GrowthInfo | null {
+    return this.#levels && growthInfo(colony, sim, this.#levels);
   }
 
   info(colony: Colony, facts: GateFacts, points: number): UpgradesInfo {

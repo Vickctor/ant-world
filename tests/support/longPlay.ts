@@ -24,8 +24,8 @@ export interface LongPlay {
   /** The colony's workers at the start; the usual new colony without. */
   readonly ants?: number;
   readonly difficulty?: DifficultyId;
-  /** What the player does on each short visit; nothing without. */
-  readonly visit?: (port: SimulationPort) => void;
+  /** What the player does on each short visit; `step` lets an order take hold. */
+  readonly visit?: (port: SimulationPort, step: () => void) => void;
 }
 
 /** Weeks of a summer's play in short visits, the time between caught up as absences (MJ). */
@@ -42,7 +42,7 @@ export function month(play: LongPlay): readonly Absence[] {
   frames.frame(0);
   const out: Absence[] = [];
   for (let day = 0; day < days; day += absenceDays) {
-    visit?.(game.port);
+    visit?.(game.port, () => frames.frame());
     frames.frames(VISIT_FRAMES);
     const before = antsOf(game.port);
     game.debug?.away.controller.jump(absenceDays * MINUTES_PER_DAY);

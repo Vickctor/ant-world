@@ -114,6 +114,7 @@ function saveColony(colony: Colony): SavedColony {
     projects: colony.projects.data(),
     treasury: colony.treasury.toData(),
     rearing: colony.rearing.data(),
+    growth: colony.growth.data(),
     ration: colony.rationing.level,
     winterChoice: colony.winterChoice,
     quarantine: colony.quarantine,

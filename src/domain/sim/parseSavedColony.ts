@@ -10,6 +10,7 @@ import { RATION_LEVELS } from '../colony/Rationing';
 import { isLayingPace, isRearingDirection, type SavedRearing } from '../colony/Rearing';
 import type { MaterialAmounts } from '../colony/Treasury';
 import type { WasteAmounts } from '../colony/Waste';
+import type { SavedGrowth } from '../growth/GrowthLevels';
 import { MATERIAL_KINDS } from '../world/FoodItem';
 import {
   parseAntName,
@@ -74,6 +75,7 @@ export function parseColony(raw: unknown): SavedColony | null {
     projects: parseProjects(colony.projects),
     treasury: parseTreasury(colony.treasury),
     rearing: parseRearing(colony.rearing),
+    growth: parseGrowth(colony.growth),
     ration: oneOf(colony.ration, RATION_LEVELS, 'world.colony.ration'),
     quarantine: flag(colony.quarantine, 'world.colony.quarantine'),
     succession: parseSuccession(colony.succession),
@@ -81,6 +83,15 @@ export function parseColony(raw: unknown): SavedColony | null {
       colony.winterChoice === null
         ? null
         : nonNegativeInteger(colony.winterChoice, 'world.colony.winterChoice'),
+  };
+}
+
+function parseGrowth(raw: unknown): SavedGrowth {
+  const path = 'world.colony.growth';
+  const { level, settled } = record(raw, path);
+  return {
+    level: nonNegativeInteger(level, `${path}.level`),
+    settled: nonNegativeInteger(settled, `${path}.settled`),
   };
 }
 

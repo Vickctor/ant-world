@@ -5,6 +5,7 @@ import type { NeedsEvaluator } from '../colony/NeedsEvaluator';
 import type { LayingPace } from '../colony/Rearing';
 import { type BioMs, MS_PER_DAY, MS_PER_HOUR, mg } from '../core/units';
 import type { QueenAgeing } from '../difficulty/DifficultyPolicy';
+import type { GrowthBalance } from '../growth/GrowthLevels';
 import { atLevel } from '../projects/Upgrade';
 import type { LayingData, SpeciesProfile } from '../species/SpeciesProfile';
 import { chamberTemperature } from './chamberTemperature';
@@ -70,6 +71,8 @@ export interface LayingFactors {
   pace: number;
   /** The colony's ration (M10-02): 1 when it eats its fill. */
   ration: number;
+  /** Its growth levels (MJ-02): less while it lacks what a colony of its size needs. */
+  growth: number;
   /** Eggs a biological day: the product of them all; 0 without a queen. */
   perDay: number;
 }
@@ -91,6 +94,7 @@ export function emptyLayingFactors(): LayingFactors {
     favour: 1,
     pace: 1,
     ration: 1,
+    growth: 1,
     perDay: 0,
   };
 }
@@ -122,20 +126,26 @@ export class QueenLaying implements Rule {
   readonly #room: LayingRoom;
   readonly #needs: NeedsEvaluator;
   readonly #nursery: NurseryRoom | null;
+  readonly #levels: GrowthBalance | null;
   /** The factors of the last run, for the debug panel. */
   readonly last = emptyLayingFactors();
 
-  /** `nursery` null: the young always have room (the rules' tests). */
+  /**
+   * `nursery` null: the young always have room (the rules' tests); `levels` null: nothing holds
+   * the colony's growth (kid mode).
+   */
   constructor(
     balance: LayingBalance,
     room: LayingRoom,
     needs: NeedsEvaluator,
     nursery: NurseryRoom | null = null,
+    levels: GrowthBalance | null = null,
   ) {
     this.#balance = balance;
     this.#room = room;
     this.#needs = needs;
     this.#nursery = nursery;
+    this.#levels = levels;
   }
 
   /** Works the laying out into `out` (the debug panel shows it). */
@@ -175,6 +185,9 @@ export class QueenLaying implements Rule {
     out.favour = 1 + boost * colony.projects.queenFed;
     out.pace = b.pace[colony.rearing.pace];
     out.ration = colony.rationing.laying;
+    out.growth = this.#levels
+      ? colony.growth.layingFactor(population.size + brood.total, this.#levels)
+      : 1;
     out.perDay = queen ? product(out) : 0;
     return out;
   }
@@ -234,5 +247,6 @@ export function ageFactor(days: number, lay: LayingData, old: QueenAgeing = lay)
 function product(f: LayingFactors): number {
   const body = f.size * f.health * f.age * f.warmth;
   const stores = f.protein * f.sugar * f.water * f.humidity;
-  return body * stores * f.load * f.care * f.room * f.crowding * f.favour * f.pace * f.ration;
+  const asked = f.favour * f.pace * f.ration * f.growth;
+  return body * stores * f.load * f.care * f.room * f.crowding * asked;
 }

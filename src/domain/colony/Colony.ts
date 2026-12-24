@@ -1,6 +1,7 @@
 import { MORTALITY_BALANCE } from '@content/balance/mortality';
 import type { EventSink } from '../core/DomainEvent';
 import type { Hashable, StateHasher } from '../core/StateHasher';
+import { GrowthLevels } from '../growth/GrowthLevels';
 import { ColonyProjects } from '../projects/ColonyProjects';
 import type { Ant } from './Ant';
 import { Brood } from './Brood';
@@ -32,6 +33,8 @@ export interface ColonyLosses {
   readonly treasury?: Treasury;
   /** The player's direction for its young (M8-01a). */
   readonly rearing?: Rearing;
+  /** Its growth levels (MJ-02). */
+  readonly growth?: GrowthLevels;
   /** How sparingly it eats (M10-02), and the winter chamber the player picked. */
   readonly rationing?: Rationing;
   readonly winterChoice?: number | null;
@@ -66,6 +69,8 @@ export class Colony implements Hashable {
   readonly treasury: Treasury;
   /** The player's direction for its young: the pace of laying (M8-01a), and soldiers (M8-01b). */
   readonly rearing: Rearing;
+  /** The growth levels it has reached (MJ-02). */
+  readonly growth: GrowthLevels;
   #sizeVersion = -1;
   #workerSize = 1;
   /**
@@ -125,6 +130,7 @@ export class Colony implements Hashable {
     this.projects = losses.projects ?? new ColonyProjects();
     this.treasury = losses.treasury ?? new Treasury();
     this.rearing = losses.rearing ?? new Rearing();
+    this.growth = losses.growth ?? new GrowthLevels();
     this.rationing = losses.rationing ?? new Rationing();
     this.winterChoice = losses.winterChoice ?? null;
     this.quarantine = losses.quarantine ?? false;
@@ -219,6 +225,7 @@ export class Colony implements Hashable {
     if (this.treasury.totalMg > 0) hasher.add(this.treasury);
     // With nothing asked it hashes as before there was a choice (M8-01).
     if (!this.rearing.asBefore) hasher.add(this.rearing);
+    hasher.add(this.growth);
     // …and as before the winter's directives (M10-02).
     if (this.rationing.level !== 'full') hasher.add(this.rationing);
     if (this.quarantine) hasher.string('quarantine');

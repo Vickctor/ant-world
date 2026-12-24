@@ -40,6 +40,7 @@ export const DIFFICULTIES = {
     queenAgeing: VISIBLE_QUEEN_AGEING,
     foraging: { wear: 0, scattered: 1 },
     maxAwayLoss: 1 / 6,
+    growthLevels: false,
   },
   normal: {
     id: 'normal',
@@ -59,6 +60,7 @@ export const DIFFICULTIES = {
     queenAgeing: VISIBLE_QUEEN_AGEING,
     foraging: { wear: 1, scattered: 0.1 },
     maxAwayLoss: 1 / 6,
+    growthLevels: true,
   },
   realistic: {
     id: 'realistic',
@@ -78,6 +80,7 @@ export const DIFFICULTIES = {
     queenAgeing: null,
     foraging: { wear: 1.25, scattered: 0.1 },
     maxAwayLoss: null,
+    growthLevels: true,
   },
 } as const;
 

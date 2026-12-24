@@ -103,6 +103,8 @@ export function summerWeek(
     if (outcome === 'killed') kills++;
   });
   const days: WeekDay[] = [];
+  // The week checks the garden's food, not the growth levels (MJ-02).
+  game.port.send({ type: 'DebugGrowUp' });
   for (let day = 1; day <= 7; day++) {
     chooseGrounds(game.port);
     for (const upgrade of build) game.port.send({ type: 'StartProject', upgrade });

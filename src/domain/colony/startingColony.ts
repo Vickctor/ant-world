@@ -68,6 +68,8 @@ export function startingColony(
   }
   const colony = new Colony(population);
   for (const young of settings.brood ?? []) addYoung(colony, young, broodChamber, now);
+  // A debug crowd keeps its size without the growth levels it skipped (MJ-02).
+  colony.growth.settle(population.size + colony.brood.total);
   stockReserve(colony, species, settings.reserveBioDays);
   return colony;
 }

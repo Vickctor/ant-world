@@ -1,5 +1,7 @@
+import type { SimulationPort } from '@application/SimulationPort';
 import { describe, expect, it } from 'vitest';
 import { chooseGrounds } from '../support/foragingPlayer';
+import { playLevels } from '../support/levelPlayer';
 import { month } from '../support/longPlay';
 
 /** Scarcity over weeks (MJ-01, ADR-0143). */
@@ -15,8 +17,38 @@ describe('scarcity', () => {
   }, 120_000);
 
   it('feeds more ants where the player sends the gatherers on to richer ground', () => {
-    const left = month({ seed: 23, days: 14 });
-    const led = month({ seed: 23, days: 14, visit: chooseGrounds });
+    // Without the growth levels (MJ-02), so the food alone decides.
+    const grown = (port: SimulationPort) => port.send({ type: 'DebugGrowUp' });
+    const left = month({ seed: 23, days: 14, visit: grown });
+    const visit = (port: SimulationPort) => {
+      grown(port);
+      chooseGrounds(port);
+    };
+    const led = month({ seed: 23, days: 14, visit });
     expect(led.at(-1)?.after ?? 0).toBeGreaterThan(1.3 * (left.at(-1)?.after ?? 0));
+  }, 120_000);
+});
+
+/** The growth levels over weeks (MJ-02, ADR-0144). */
+describe('growth levels', () => {
+  it('holds a colony without its player under 60 ants', () => {
+    const days = month({ seed: 23, days: 30 });
+    expect(Math.max(...days.map(({ after }) => after))).toBeLessThanOrEqual(60);
+  }, 120_000);
+
+  it('lets a colony whose needs are seen to grow past them in weeks', () => {
+    const visit = (port: SimulationPort, step: () => void) => {
+      chooseGrounds(port);
+      playLevels(port, step);
+    };
+    const days = month({ seed: 23, days: 30, visit });
+    expect(Math.max(...days.map(({ after }) => after))).toBeGreaterThan(150);
+  }, 180_000);
+
+  it('keeps an old big colony of no levels at its size, but not above', () => {
+    const days = month({ seed: 11, days: 7, ants: 200, visit: chooseGrounds });
+    const last = days.at(-1)?.after ?? 0;
+    expect(last).toBeGreaterThan(160);
+    expect(Math.max(...days.map(({ after }) => after))).toBeLessThanOrEqual(222);
   }, 120_000);
 });

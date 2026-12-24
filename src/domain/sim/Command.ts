@@ -258,6 +258,9 @@ export type Command =
   /** The colony's „if … then …” rules anew, in their order (M10-11). */
   /** The gatherers go to this area of the grounds from now on (MJ-01); null: round the nest. */
   | { readonly type: 'ChooseGrounds'; readonly area: number | null }
+  /** The colony grows up a level (MJ-02), or for the debug panel all of them. */
+  | { readonly type: 'GrowUp' }
+  | { readonly type: 'DebugGrowUp' }
   | { readonly type: 'SetRules'; readonly rules: readonly ColonyRule[] }
   /** The player read the latest season's card (M10-10). */
   | { readonly type: 'SeeYear' };

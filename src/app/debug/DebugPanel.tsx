@@ -96,6 +96,7 @@ export function DebugPanel(props: DebugPanelProps) {
           onAddWaste={() => controller.addWaste(WASTE_BALANCE.debugAddMg)}
           onAddSoil={() => controller.addSoil(LABOR_BALANCE.dig.mound.debugPellets)}
           onAddPoints={() => controller.addPoints(UPGRADE_BALANCE.debugPoints)}
+          onGrowUp={() => controller.growUp()}
         />
       )}
       {vm.labor && (
