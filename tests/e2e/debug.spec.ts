@@ -116,6 +116,8 @@ test.describe('debug panel (/?debug)', () => {
     const first = page.locator('[data-testid="journal-stamp"][data-stamp="firstWorker"]');
     if ((await first.getAttribute('aria-pressed')) !== 'true') await first.click();
     await expect(page.getByTestId('journal-stamp-detail')).toContainText('Forrás:');
+    // The great missions done meanwhile (M10-07) wait on their own page.
+    await page.getByTestId('field-journal-tab-missions').click();
     await expect(page.getByTestId('journal-open')).toHaveAttribute('data-news', 'false');
     await expect(card).toBeHidden();
     // The chronicle tells the same stamps, by garden day, with filters (M2-07c).

@@ -67,7 +67,7 @@ test('the colony winters in its warmest chamber, and a plant has a card', async 
   let found = false;
   for (let k = 0; k < 4 && !found; k++) {
     await page.waitForTimeout(2_000);
-    found = await clickUntil(page, 'chamber-card', 'Itt telel');
+    found = await clickUntil(page, 'chamber-card', 'Itt telel a kolónia');
   }
   expect(found).toBe(true);
   await expect(page.getByTestId('chamber-card-winter')).toBeVisible();
