@@ -1,11 +1,15 @@
 import type { NameOffers, NewGameChoice } from '@application/newGame';
 import { App, type AppProps } from '@ui/App';
 import { FoeSigns } from '@ui/screens/FoeSigns';
-import type { ReactNode } from 'react';
-import { DebugPanel } from './debug/DebugPanel';
+import { lazy, type ReactNode, Suspense } from 'react';
 import type { GameContainer } from './GameContainer';
 import type { AntEye } from './scene/AntEye';
 import type { FrameCost } from './scene/GamePicture';
+
+/** Only `/?debug` needs it: players do not download it. */
+const DebugPanel = lazy(async () => ({
+  default: (await import('./debug/DebugPanel')).DebugPanel,
+}));
 
 export interface GameScreenProps {
   readonly game: GameContainer;
@@ -71,15 +75,17 @@ export function GameScreen(props: GameScreenProps) {
         }
       />
       {game.debug && (
-        <DebugPanel
-          controller={game.debug.controller}
-          view={game.debug.presenter}
-          losses={game.debug.losses}
-          away={game.debug.away}
-          onNewColony={props.onDebugColony}
-          frameCost={props.frameCost}
-          antEye={props.antEye}
-        />
+        <Suspense fallback={null}>
+          <DebugPanel
+            controller={game.debug.controller}
+            view={game.debug.presenter}
+            losses={game.debug.losses}
+            away={game.debug.away}
+            onNewColony={props.onDebugColony}
+            frameCost={props.frameCost}
+            antEye={props.antEye}
+          />
+        </Suspense>
       )}
     </>
   );
