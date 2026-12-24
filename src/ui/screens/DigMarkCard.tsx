@@ -3,6 +3,7 @@ import { Fact, InfoCard } from '../components/InfoCard';
 import styles from '../components/InfoCard.module.css';
 import { formatInteger } from '../i18n/format';
 import { t } from '../i18n/t';
+import { digMarkPlace } from './DigSection';
 
 export interface DigMarkCardProps {
   readonly mark: DigMarkCardModel;
@@ -17,18 +18,19 @@ export interface DigMarkCardProps {
  */
 export function DigMarkCard({ mark, onRemove, onClose }: DigMarkCardProps) {
   const { purpose, upgrade, order, marks, percentDug, idle } = mark;
+  const about = mark.entrance ? 'entrance' : purpose;
   const percent = t('chamber.percent', { percent: formatInteger(percentDug) });
   return (
     <InfoCard
       label={t('chamber.label')}
       testId="dig-mark-card"
       data={{ 'data-mark': mark.id, 'data-order': order }}
-      title={t(`directives.digMarks.place.${upgrade ?? purpose ?? 'plain'}`)}
+      title={t(`directives.digMarks.place.${digMarkPlace(mark)}`)}
       onClose={onClose}
     >
       <p className={styles.about}>
         {t(order === 1 ? 'chamber.mark.now' : 'chamber.mark.waiting')}
-        {purpose && ` ${t(`directives.digMarks.about.${purpose}`)}`}
+        {about && ` ${t(`directives.digMarks.about.${about}`)}`}
       </p>
       <dl className={styles.facts}>
         <Fact

@@ -1,4 +1,5 @@
 import type { Hashable, StateHasher } from '../core/StateHasher';
+import { type DoorRules, NestDoors } from '../nest/NestDoors';
 import type { FoodItem } from '../world/FoodItem';
 import type { BuildSite, BuildSites } from './BuildSite';
 import { EarthRing } from './EarthRing';
@@ -20,6 +21,7 @@ export interface WorksRules {
     readonly freshHours: number;
     readonly lastsHours: number;
   };
+  readonly secondEntrance: DoorRules;
   readonly robbery: { readonly chancePerDay: number; readonly share: readonly [number, number] };
 }
 
@@ -30,6 +32,8 @@ export interface SavedWorks {
   readonly depots: readonly SavedDepot[];
   /** The last garden day robbers were drawn for; null: none yet. */
   readonly robbedDay: number | null;
+  /** The second entrance's column of the nest's slice (schema 74, M8-04); null: none. */
+  readonly secondEntrance: number | null;
 }
 
 export interface SavedDepot {
@@ -55,6 +59,8 @@ const DEPOT_KEY = 20;
  */
 export class Earthworks implements Hashable, BuildSites {
   readonly rules: WorksRules;
+  /** The nest's ways out: the entrance, and the second one once it is dug (M8-04). */
+  readonly doors: NestDoors;
   readonly #entrance: { readonly x: number; readonly z: number };
   #rampart: EarthRing | null = null;
   readonly #depots: Depot[] = [];
@@ -67,6 +73,7 @@ export class Earthworks implements Hashable, BuildSites {
   ) {
     this.rules = rules;
     this.#entrance = entrance;
+    this.doors = new NestDoors(rules.secondEntrance, entrance, saved?.secondEntrance ?? null);
     this.robbedDay = saved?.robbedDay ?? null;
     if (saved && saved.rampart !== null) this.buildRampart(saved.rampart);
     for (const { slot, x, z, pellets } of saved?.depots ?? []) this.place(slot, x, z, pellets);
@@ -74,7 +81,8 @@ export class Earthworks implements Hashable, BuildSites {
 
   /** Whether the player had anything built: a game without hashes as before. */
   get stirred(): boolean {
-    return this.#rampart !== null || this.#depots.length > 0 || this.robbedDay !== null;
+    if (this.#rampart !== null || this.#depots.length > 0) return true;
+    return this.robbedDay !== null || this.doors.second !== null;
   }
 
   get rampart(): EarthRing | null {
@@ -85,9 +93,13 @@ export class Earthworks implements Hashable, BuildSites {
     return this.#depots;
   }
 
-  /** The share of the rain running in at the entrance the rampart keeps out. */
+  /**
+   * The share of the rain running in the rampart keeps out: only the entrance's, so with a
+   * second one half as much of all of it.
+   */
   get keepsOut(): number {
-    return (this.#rampart?.share ?? 0) * this.rules.rampart.keepsOut;
+    const { rampart } = this.rules;
+    return ((this.#rampart?.share ?? 0) * rampart.keepsOut) / this.doors.list.length;
   }
 
   buildRampart(pellets = 0): void {
@@ -127,7 +139,7 @@ export class Earthworks implements Hashable, BuildSites {
   /** The standing depot the haulers of `food` go to: near it, and much nearer than home. */
   depotFor(food: Pick<FoodItem, 'x' | 'z'>): Depot | null {
     const { reachMm, gain } = this.rules.depots;
-    const home = Math.hypot(food.x - this.#entrance.x, food.z - this.#entrance.z);
+    const home = this.doors.awayMm(food.x, food.z);
     let best: Depot | null = null;
     let nearest = Math.min(reachMm, home / gain);
     for (const depot of this.#depots) {
@@ -158,6 +170,7 @@ export class Earthworks implements Hashable, BuildSites {
         pellets: ring.pellets,
       })),
       robbedDay: this.robbedDay,
+      secondEntrance: this.doors.second?.xVoxel ?? null,
     };
   }
 
@@ -166,6 +179,7 @@ export class Earthworks implements Hashable, BuildSites {
     for (const { slot, ring } of this.#depots) {
       hasher.uint32(slot).float64(ring.x).float64(ring.z).float64(ring.pellets);
     }
+    if (this.doors.second) hasher.uint32(this.doors.second.xVoxel);
   }
 }
 

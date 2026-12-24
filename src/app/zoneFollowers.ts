@@ -1,11 +1,13 @@
 import { BROOD_BALANCE } from '@content/balance/brood';
 import { LABOR_BALANCE } from '@content/balance/labor';
 import { STORE_ROOM } from '@content/balance/needs';
+import { MOISTURE_BALANCE } from '@content/balance/weather';
 import { NEST_SLICE } from '@content/blueprints/nestSlice';
-import { addZoneCells, type MoistureRules } from '@domain/climate/MoistureRules';
+import { addShaftCells, addZoneCells, type MoistureRules } from '@domain/climate/MoistureRules';
 import { BroodChambers } from '@domain/colony/BroodChambers';
 import { StoreRoom } from '@domain/colony/StoreRoom';
 import { NestArchitect } from '@domain/nest/NestArchitect';
+import type { NestDoors } from '@domain/nest/NestDoors';
 import { SUN_BOX } from '@domain/nest/SunChamber';
 import type { SoilMaterialTable } from '@domain/soil/SoilMaterial';
 import type { VoxelGridView } from '@domain/soil/VoxelGrid';
@@ -46,8 +48,9 @@ export function liveBroodChambers(zones: NestZones): BroodChamberDepth[] {
   return chambers;
 }
 
-/** A dug chamber's soil joins the moisture fields' zones (M3-02). */
-export function followMoisture(zones: NestZones, rules: MoistureRules): void {
+/** A dug chamber's soil joins the moisture fields' zones (M3-02), a second shaft lets rain in. */
+export function followMoisture(zones: NestZones, doors: NestDoors, rules: MoistureRules): void {
+  doors.follow(({ xVoxel }) => addShaftCells(rules.layout, xVoxel, MOISTURE_BALANCE));
   zones.listen((zone) => addZoneCells(rules.layout, zone));
 }
 

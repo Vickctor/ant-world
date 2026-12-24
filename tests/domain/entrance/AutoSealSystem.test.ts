@@ -180,7 +180,7 @@ describe('EntranceWatch', () => {
     const chain = new WeatherChain(7, WEATHER_BALANCE);
     const watch = new EntranceWatch({
       chain,
-      entrance: { x: 0, z: 0 },
+      awayMm: (x, z) => Math.hypot(x, z),
       spiderNearMm: 70,
       gone: () => false,
     });

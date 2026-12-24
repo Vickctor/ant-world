@@ -3,6 +3,7 @@ import type { RouteFollower } from '../agents/RouteFollower';
 import type { BroodChambers } from '../colony/BroodChambers';
 import type { Colony } from '../colony/Colony';
 import type { Rng } from '../core/Rng';
+import type { NestDoors } from '../nest/NestDoors';
 import { eased } from '../projects/antSkills';
 import { trailKnowledge } from '../projects/upgradeEffects';
 import type { BuildSites } from '../works/BuildSite';
@@ -94,6 +95,8 @@ export interface NpcBrainParts {
     readonly entrance: { readonly x: number; readonly z: number };
     /** What the diggers build in the garden (M8-02); null: nothing. */
     readonly works?: BuildSites | null;
+    /** The nest's ways out (M8-04); null: the entrance alone. */
+    readonly doors?: NestDoors | null;
   } | null;
   /** The depots the haulers put food down in (M8-03); null: none. */
   readonly depots?: DepotStore | null;

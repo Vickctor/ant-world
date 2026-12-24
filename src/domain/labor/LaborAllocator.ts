@@ -3,6 +3,7 @@ import type { Colony } from '../colony/Colony';
 import type { NeedsEvaluator } from '../colony/NeedsEvaluator';
 import type { Resource } from '../colony/Stores';
 import { MS_PER_DAY } from '../core/units';
+import type { NestDoors } from '../nest/NestDoors';
 import { careFactor } from '../projects/upgradeEffects';
 import type { SpeciesProfile } from '../species/SpeciesProfile';
 import { type FoodItem, isMaterialKind } from '../world/FoodItem';
@@ -75,6 +76,8 @@ export class LaborAllocator {
   readonly #needs: NeedsEvaluator;
   readonly #balance: AllocationBalance;
   readonly #entrance: { readonly x: number; readonly z: number };
+  /** The nest's ways out (M8-04); null: the entrance alone. */
+  readonly #doors: Pick<NestDoors, 'awayMm'> | null;
   readonly #plants: readonly PlantPlace[];
   readonly #midden: PlantPlace | null;
   /** Per work kind: the workers doing it now. */
@@ -98,7 +101,9 @@ export class LaborAllocator {
     entrance: { readonly x: number; readonly z: number },
     plants: readonly PlantPlace[] = [],
     midden: PlantPlace | null = null,
+    doors: Pick<NestDoors, 'awayMm'> | null = null,
   ) {
+    this.#doors = doors;
     this.#species = species;
     this.#order = new WorkerOrder(species);
     this.#fallback = new WorkShares(balance.crew);
@@ -378,6 +383,8 @@ export class LaborAllocator {
 
   #distance(where: AntWhereabouts, x: number, z: number): number {
     if (where.outside) return Math.hypot(x - where.x, z - where.z);
-    return this.#balance.nestDistanceMm + Math.hypot(x - this.#entrance.x, z - this.#entrance.z);
+    const { x: ex, z: ez } = this.#entrance;
+    const away = this.#doors?.awayMm(x, z) ?? Math.hypot(x - ex, z - ez);
+    return this.#balance.nestDistanceMm + away;
   }
 }

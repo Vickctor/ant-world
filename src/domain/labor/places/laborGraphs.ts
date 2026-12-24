@@ -1,9 +1,10 @@
 import { DIRECTIVES_BALANCE } from '@content/balance/directives';
 import { NAVIGATION } from '@content/balance/navigation';
 import { PLANT_SHAPES } from '@content/blueprints/plantShapes';
-import { ANCHOR_FLOATS, type NavGraph } from '../../nav/NavGraph';
+import { ANCHOR_FLOATS, type NavGraph, STEP_STRAIGHT } from '../../nav/NavGraph';
 import { NavSpace } from '../../nav/NavSpace';
 import { Pathfinder } from '../../nav/Pathfinder';
+import type { Door, NestDoors } from '../../nest/NestDoors';
 import type { NestBlueprint } from '../../soil/NestBlueprint';
 import type { VoxelGrid } from '../../soil/VoxelGrid';
 import { CoarseForestNav } from '../../world/CoarseForestNav';
@@ -49,6 +50,7 @@ export function joinGraphs(
   ground: GardenGround,
   blueprint: NestBlueprint,
   grid: VoxelGrid,
+  doors: NestDoors | null = null,
 ): LaborGraphs {
   const nest = new NavSpace(grid);
   const surface = new SurfaceNav(
@@ -59,7 +61,7 @@ export function joinGraphs(
     DIRECTIVES_BALANCE.trails,
   );
   const { x: ex, z: ez } = ground.blueprint.entrance;
-  const surfaceEntrance = surface.nearestWalkable(ex, ez, 3);
+  const surfaceEntrance = surface.nearestWalkable(ex, ez, DOOR_SEARCH_CELLS);
   const nestEntrance = nest.nearestWalkable(blueprint.entranceXVoxel, grid.sy - 1, grid.sz - 1, 2);
   if (surfaceEntrance < 0 || nestEntrance < 0) {
     throw new Error('The nest entrance has no walkable cell');
@@ -75,28 +77,12 @@ export function joinGraphs(
     },
   ];
   const plants = gardenPlants(ground, surface);
-  const plantPlaces: PlantPlaces[] = [];
-  plants.forEach(({ nav, groundCell }, k) => {
-    const region = REGION_PLANT + k;
-    graphs[region] = nav;
-    fields[region] = NAVIGATION.colonyFields.plant;
-    portals.push({
-      a: { region: REGION_SURFACE, cell: groundCell },
-      b: { region, cell: nav.footCell },
-    });
-    const plant = nav.stem.plant;
-    plantPlaces.push({
-      region,
-      x: plant.x,
-      z: plant.z,
-      reachMm: plant.radiusMm,
-      aphidCells: nav.aphidCells,
-    });
-  });
+  const plantPlaces = joinPlants(plants, { graphs, portals, fields });
   const far = farForest(ground, surface, { graphs, portals, fields });
   const fine = fineForest(ground, far, graphs, fields);
   const paths = new Pathfinder(graphs, portals, fields, fine);
   fine?.bind((region) => paths.forget(region));
+  doors?.follow((door) => openDoor(door, { nest, surface, grid, paths }));
   return {
     nest,
     surface,
@@ -107,6 +93,44 @@ export function joinGraphs(
     plants: plants.map(({ nav }) => nav),
     plantPlaces,
   };
+}
+
+/** Joins each garden plant's graph to the ground; returns their places. */
+function joinPlants(
+  plants: ReturnType<typeof gardenPlants>,
+  into: { graphs: NavGraph[]; portals: Portal[]; fields: number[] },
+): PlantPlaces[] {
+  return plants.map(({ nav, groundCell }, k) => {
+    const region = REGION_PLANT + k;
+    into.graphs[region] = nav;
+    into.fields[region] = NAVIGATION.colonyFields.plant;
+    into.portals.push({
+      a: { region: REGION_SURFACE, cell: groundCell },
+      b: { region, cell: nav.footCell },
+    });
+    const { x, z, radiusMm: reachMm } = nav.stem.plant;
+    return { region, x, z, reachMm, aphidCells: nav.aphidCells };
+  });
+}
+
+/** Joins the nest and the garden at the second entrance too, once it is dug (M8-04). */
+function openDoor(
+  { xVoxel, x, z }: Door,
+  parts: Pick<LaborGraphs, 'nest' | 'surface' | 'paths'> & { readonly grid: VoxelGrid },
+): void {
+  const { nest, surface, grid, paths } = parts;
+  // Its last voxel may have gone in this very step.
+  nest.sync();
+  const outside = surface.nearestWalkable(x, z, DOOR_SEARCH_CELLS);
+  const inside = nest.nearestWalkable(xVoxel, grid.sy - 1, grid.sz - 1, 2);
+  if (outside < 0 || inside < 0) return;
+  paths.openDoor(
+    {
+      a: { region: REGION_SURFACE, cell: outside },
+      b: { region: REGION_NEST, cell: inside },
+    },
+    { nest: grid.voxelMm / STEP_STRAIGHT, surface: surface.cellMm / STEP_STRAIGHT },
+  );
 }
 
 /**
@@ -242,6 +266,9 @@ export function seatsOf(stem: PlantStem): Float32Array {
   for (let k = 0; k < stem.seatCount; k++) stem.aphidSeat(k, seats, k * APHID_SEAT_FLOATS);
   return seats;
 }
+
+/** How far (cells) from an entrance's middle the garden cell it comes out at may lie. */
+const DOOR_SEARCH_CELLS = 3;
 
 /** How far (cells) from the path leaf's tip the plant's foot on the ground may lie. */
 const PLANT_FOOT_SEARCH_CELLS = 3;

@@ -73,7 +73,7 @@ describe('the chamber card', () => {
 
 describe('the card of a marked chamber', () => {
   const mark = (id: number, x0: number, changes: Partial<DigMarkInfo> = {}): DigMarkInfo => ({
-    ...{ id, x0, x1: x0 + 20, y0: 10, y1: 18, purpose: 'brood', upgrade: null },
+    ...{ id, x0, x1: x0 + 20, y0: 10, y1: 18, purpose: 'brood', upgrade: null, entrance: false },
     ...{ leftVoxels: 100, totalVoxels: 100 },
     ...changes,
   });

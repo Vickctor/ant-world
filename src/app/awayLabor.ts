@@ -27,6 +27,7 @@ import type { DirectiveView, Pacer } from '@domain/labor/LaborSystems';
 import type { NpcBrain } from '@domain/labor/NpcBrain';
 import type { WeatherPace } from '@domain/labor/WeatherPace';
 import type { WorldOps } from '@domain/labor/WorldOps';
+import type { NestDoors } from '@domain/nest/NestDoors';
 import type { BuildSites } from '@domain/works/BuildSite';
 import type { DepotStore } from '@domain/works/DepotStore';
 import type { AphidEggMove } from '@domain/world/AphidEggMove';
@@ -48,6 +49,8 @@ export interface AwayLaborInput {
   readonly brain: NpcBrain;
   readonly places: LaborPlaces;
   readonly surface: SurfaceCells;
+  /** The nest's ways out (M8-04); none in tests: the entrance alone. */
+  readonly doors?: NestDoors | null;
   readonly garden: GardenBlueprint;
   /** The forest's areas (M7-04): ferns and moss slow the ants. */
   readonly areas: ForestAreas | null;
@@ -93,7 +96,7 @@ export function createAwayLabor(input: AwayLaborInput): AwayLabor {
         gatherBoost: LABOR_BALANCE.gatherBoost,
         detour: AWAY_BALANCE.trips.detour,
       },
-      places: { entrance, plants, midden, areas: input.areas },
+      places: { entrance, plants, midden, areas: input.areas, doors: input.doors },
       depots: input.depots,
     }),
     work: new AwayWork({
@@ -151,9 +154,15 @@ function awayDigging(input: AwayLaborInput, trips: AwayTrips, entrance: Spot): A
   const dig = input.dig;
   if (!dig) return null;
   const at = new Float32Array(6);
-  const mound = (input.places.mound ?? []).map((cell) => {
-    input.surface.anchor(cell, at, 0);
-    return { x: at[0] ?? 0, z: at[2] ?? 0 };
+  const spots = (cells: readonly number[] = []): Spot[] =>
+    cells.map((cell) => {
+      input.surface.anchor(cell, at, 0);
+      return { x: at[0] ?? 0, z: at[2] ?? 0 };
+    });
+  const mound = spots(input.places.mound);
+  let second: { xVoxel: number; mound: Spot[] } | null = null;
+  input.doors?.follow(({ xVoxel }) => {
+    second = { xVoxel, mound: spots(input.places.secondMound) };
   });
   return new AwayDigging({
     ops: input.ops,
@@ -161,6 +170,7 @@ function awayDigging(input: AwayLaborInput, trips: AwayTrips, entrance: Spot): A
     site: dig.site,
     ways: dig.ways,
     mound,
+    second: () => second,
     entrance,
     rng: input.rng,
     efficiency: AWAY_BALANCE.efficiency.dig,

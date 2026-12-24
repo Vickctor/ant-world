@@ -1,3 +1,4 @@
+import type { NestDoors } from '../../nest/NestDoors';
 import { trailKnowledge } from '../../projects/upgradeEffects';
 import type { DepotStore } from '../../works/DepotStore';
 import { type FoodItem, isMaterialKind } from '../../world/FoodItem';
@@ -23,6 +24,8 @@ export interface RosterBalance {
 /** The garden's places the jobs are about. */
 export interface RosterPlaces {
   readonly entrance: Spot;
+  /** The nest's ways out (M8-04); without them the entrance alone. */
+  readonly doors?: Pick<NestDoors, 'awayMm'> | null;
   readonly plants: readonly Spot[];
   readonly midden: Spot | null;
   /** How much longer a way takes among ferns and moss than on plain litter (M7-04). */
@@ -80,9 +83,10 @@ export class AwayRoster {
     return this.#extra[j] ?? 0;
   }
 
-  /** How far a place lies from the entrance (mm). */
+  /** How far a place lies from the nearest entrance (mm). */
   distance(spot: Spot): number {
-    const entrance = this.#places.entrance;
+    const { entrance, doors } = this.#places;
+    if (doors) return doors.awayMm(spot.x, spot.z);
     return Math.hypot(spot.x - entrance.x, spot.z - entrance.z);
   }
 

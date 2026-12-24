@@ -1,34 +1,37 @@
 import type { FoodInfo } from '@application/SimulationPort';
 import type { SnapshotBuffer } from '@application/SnapshotBuffer';
+import type { WorksInfo } from '@application/worksInfo';
 import { SNAPSHOT_POSE_FLOATS, SNAPSHOT_VISUAL_BYTES } from '@domain/sim/RenderSnapshot';
 import { REGION_SURFACE } from '@domain/world/Region';
 import { PartingField } from '@view3d/garden/partingField';
 import type { ViewFocus } from '@view3d/scene/ViewFocus';
 
-/** How wide the leaves over each are seen through (mm). */
-const BARE_MM = { ant: 8, prey: 13, food: 11 } as const;
+/** How wide the leaves over each are seen through (mm); wide enough to see a hole aslant. */
+const BARE_MM = { ant: 8, prey: 13, food: 11, works: 30 } as const;
 
 /** What crawls in the garden: its last two snapshots. */
 type Crawlers = Pick<SnapshotBuffer, 'previous' | 'current'>;
 
 /**
- * Tells the fallen leaves what they are to be seen through for (M7-05): the ants, the insects
- * and the food near the place looked at. Allocates nothing.
+ * Tells the fallen leaves what they are to be seen through for (M7-05): the ants, the insects,
+ * the food, the depots and the second way out (M8) near the place looked at. Allocates nothing.
  */
 export class GrassOpener {
   readonly field = new PartingField();
   readonly #ants: Crawlers;
   readonly #prey: Crawlers | null;
   #food: FoodInfo | null = null;
+  #works: WorksInfo | null = null;
 
   constructor(ants: Crawlers, prey: Crawlers | null) {
     this.#ants = ants;
     this.#prey = prey;
   }
 
-  /** The food lying there now, asked for a few times a second. */
-  sync(food: FoodInfo | null): void {
+  /** The food lying there and the earthworks now, asked for a few times a second. */
+  sync(food: FoodInfo | null, works: WorksInfo | null): void {
     this.#food = food;
+    this.#works = works;
   }
 
   /** Once per frame: `blend` as the ants are drawn, the camera's `focus`. */
@@ -39,6 +42,9 @@ export class GrassOpener {
     this.#openFor(this.#ants, blend, BARE_MM.ant);
     if (this.#prey) this.#openFor(this.#prey, blend, BARE_MM.prey);
     for (const { x, z } of this.#food?.items ?? []) field.open(x, z, BARE_MM.food);
+    const door = this.#works?.secondEntrance;
+    if (door) field.open(door.x, door.z, BARE_MM.works);
+    for (const { x, z } of this.#works?.depots ?? []) field.open(x, z, BARE_MM.works);
   }
 
   /** Once per frame instead, when the camera is an ant's eye with her feet at `at`. */

@@ -114,6 +114,26 @@ describe('EntranceMound (M3-01b)', () => {
     expect(steepest(terrain)).toBeLessThanOrEqual(0.75 + 0.05);
   });
 
+  it('keeps the second way out clear too, once it is dug (M8-04)', () => {
+    const { terrain } = ground();
+    const mound = new EntranceMound(terrain, { x: -20, z: 0 }, RULES);
+    mound.openHole(20, 0);
+    for (let p = 0; p < 400; p++) mound.deposit(0.5, 20 + (p % 3), p % 2);
+    expect(terrain.raisedAt(20, 0)).toBe(0);
+    expect(terrain.raisedAt(-20, 0)).toBe(0);
+    expect(mound.stockMm3).toBeCloseTo(200, 1);
+  });
+
+  it('counts the soil round the second way out, far from the entrance, as its own (M8-04)', () => {
+    const { terrain } = ground();
+    const mound = new EntranceMound(terrain, { x: -40, z: 0 }, { ...RULES, reachMm: 25 });
+    for (let p = 0; p < 50; p++) mound.deposit(1, 30, 0);
+    expect(mound.stockMm3).toBe(0);
+    mound.openHole(40, 0);
+    expect(mound.stockMm3).toBeCloseTo(50, 2);
+    expect(mound.take(1)).toBe(true);
+  });
+
   it('remembers the latest pellets, as many as it keeps', () => {
     const { raise, terrain } = ground(3);
     const mound = new EntranceMound(terrain, { x: 0, z: 0 }, RULES);

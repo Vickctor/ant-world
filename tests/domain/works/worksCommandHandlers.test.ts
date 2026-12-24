@@ -1,4 +1,5 @@
 import { WORKS_BALANCE } from '@content/balance/works';
+import { NestDigging, NO_DIGGING } from '@domain/nest/NestDigging';
 import type { Command, RejectionCode } from '@domain/sim/Command';
 import { CommandProcessor } from '@domain/sim/CommandProcessor';
 import { depotFoodId } from '@domain/works/DepotStore';
@@ -16,7 +17,8 @@ function setup() {
   const works = new Earthworks(null, WORKS_BALANCE, ENTRANCE);
   const marks = new MarkRegistry(null);
   const food = new SurfaceFood();
-  const state = { ...createState(), works, marks, food };
+  const digging = new NestDigging(NO_DIGGING);
+  const state = { ...createState(), works, marks, food, digging };
   const sink = new RecordingSink();
   const dry = (x: number, z: number) => ({ x, z: Math.max(z, -100) });
   const processor = new CommandProcessor({
@@ -30,7 +32,7 @@ function setup() {
     const event = sink.events.slice(before).find(({ type }) => type === 'CommandRejected');
     return event?.type === 'CommandRejected' ? event.reason : null;
   };
-  return { works, marks, food, run };
+  return { works, marks, food, digging, run };
 }
 
 const depot = (x: number, z: number): Command => ({ type: 'PlaceDepot', x, z });
@@ -55,6 +57,19 @@ describe('the earthworks’ commands', () => {
     expect(run(depot(320, -120))).toBe('too-close');
     expect(run(depot(-300, 0))).toBeNull();
     expect(run(depot(0, 600))).toBe('too-many');
+  });
+
+  it('keep a depot off the second way out, dug or only marked (M8-04)', () => {
+    const { works, digging, run } = setup();
+    const { doors } = works;
+    const x = doors.gardenX(140);
+    const box = doors.box(140);
+    expect(Math.abs(x)).toBeGreaterThan(WORKS_BALANCE.depots.clearMm);
+    digging.add(box.x0, box.y0, box.x1, box.y1);
+    expect(run(depot(x + 5, 0))).toBe('too-close');
+    digging.remove(digging.marks[0]?.id ?? 0);
+    doors.open(140);
+    expect(run(depot(x + 5, 0))).toBe('too-close');
   });
 
   it('give a depot up with the food in it', () => {

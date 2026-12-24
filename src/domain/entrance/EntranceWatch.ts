@@ -7,7 +7,8 @@ import type { SimState } from '../sim/SimState';
 /** What the self-closing entrance watches for (content/balance/entrance.ts `auto`). */
 export interface WatchParts {
   readonly chain: Pick<WeatherChain, 'forecast'>;
-  readonly entrance: { readonly x: number; readonly z: number };
+  /** How far (x, z) lies from the nearest way into the nest (mm; M8-04: there may be two). */
+  awayMm(x: number, z: number): number;
   /** The spider this near the entrance is a danger to it (mm). */
   readonly spiderNearMm: number;
   /** Whether a spider has walked off, or is on its way out. */
@@ -56,9 +57,7 @@ export class EntranceWatch {
 
   #near(herd: PreyHerd, spider: Prey): boolean {
     herd.moves.position(spider.slot, this.#at, 0);
-    const { x, z } = this.#parts.entrance;
-    const dx = (this.#at[0] ?? 0) - x;
-    const dz = (this.#at[2] ?? 0) - z;
-    return Math.hypot(dx, dz) <= this.#parts.spiderNearMm;
+    const { awayMm, spiderNearMm } = this.#parts;
+    return awayMm(this.#at[0] ?? 0, this.#at[2] ?? 0) <= spiderNearMm;
   }
 }

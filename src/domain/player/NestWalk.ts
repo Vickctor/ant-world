@@ -20,19 +20,19 @@ export class NestWalk {
   readonly #grid: VoxelGridView;
   readonly #nav: Pick<NavSpace, 'nearestWalkable' | 'anchor'>;
   readonly #surface: SoilSurface;
-  /** The entrance shaft's middle (nest mm). */
-  readonly #shaft: { readonly x: number; readonly z: number };
+  /** How far back the shafts' middle lies (nest mm). */
+  readonly #shaftZ: number;
   readonly #last = new Float32Array(6);
 
   constructor(
     grid: VoxelGridView,
     nav: Pick<NavSpace, 'nearestWalkable' | 'anchor'>,
-    shaft: { readonly x: number; readonly z: number },
+    shaftZ: number,
   ) {
     this.#grid = grid;
     this.#nav = nav;
     this.#surface = new SoilSurface(grid);
-    this.#shaft = shaft;
+    this.#shaftZ = shaftZ;
   }
 
   /** Walks `mm` along the unit `dir`; `shut`: the entrance is plugged. */
@@ -56,10 +56,19 @@ export class NestWalk {
     return (dir[1] ?? 0) > 0 || (frame[4] ?? 0) > 0.5;
   }
 
-  /** Puts her in the shaft's mouth, on the wall towards the unit (sx, sz) from its middle. */
-  enter(frame: Float32Array, sx: number, sz: number): void {
+  /** The column of the slice she is in. */
+  columnOf(frame: Float32Array): number {
+    return Math.floor((frame[0] ?? 0) / this.#grid.voxelMm);
+  }
+
+  /**
+   * Puts her in the mouth of the shaft at column `xVoxel`, on the wall towards the unit
+   * (sx, sz) from its middle.
+   */
+  enter(frame: Float32Array, sx: number, sz: number, xVoxel: number): void {
     const y = this.#grid.sy * this.#grid.voxelMm - IN_MM;
-    const { x, z } = this.#shaft;
+    const x = (xVoxel + 0.5) * this.#grid.voxelMm;
+    const z = this.#shaftZ;
     const most = 4 * this.#grid.voxelMm;
     let out = 0;
     while (out < most && this.#surface.density(x + sx * out, y, z + sz * out) < 0.5) out += FEEL_MM;

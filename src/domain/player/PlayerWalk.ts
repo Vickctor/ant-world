@@ -1,4 +1,5 @@
 import type { NavGraph } from '../nav/NavGraph';
+import type { NestDoors } from '../nest/NestDoors';
 import type { PlantNav } from '../world/PlantNav';
 import { REGION_NEST, REGION_PLANT } from '../world/Region';
 import type { NestWalk } from './NestWalk';
@@ -20,7 +21,9 @@ export interface PlayerWalkParts {
   readonly plants: readonly PlantNav[];
   /** The nest under the entrance (M9-03), and how near its middle she goes in (mm). */
   readonly nest: NestWalk;
-  readonly entrance: { readonly x: number; readonly z: number; readonly radiusMm: number };
+  readonly entrance: { readonly radiusMm: number };
+  /** The nest's ways out (M8-04). */
+  readonly doors: NestDoors;
   readonly climbMm: number;
   readonly stepOffMm: number;
 }
@@ -81,19 +84,20 @@ export class PlayerWalk {
 
   /** Walking at the entrance's middle, close to it, she goes down the shaft. */
   #wentIn(frame: Float32Array, dx: number, dz: number): boolean {
-    const { entrance, nest } = this.#parts;
+    const { entrance, doors, nest } = this.#parts;
     if (this.shut) return false;
-    const ox = (frame[0] ?? 0) - entrance.x;
-    const oz = (frame[2] ?? 0) - entrance.z;
+    const door = doors.nearest(frame[0] ?? 0, frame[2] ?? 0);
+    const ox = (frame[0] ?? 0) - door.x;
+    const oz = (frame[2] ?? 0) - door.z;
     const away = Math.hypot(ox, oz);
     if (away > entrance.radiusMm || ox * dx + oz * dz >= 0) return false;
-    nest.enter(frame, ox / (away || 1), oz / (away || 1));
+    nest.enter(frame, ox / (away || 1), oz / (away || 1), door.xVoxel);
     return true;
   }
 
   /** In the nest; out of the shaft she stands by the entrance, on the side she climbed up. */
   #inNest(frame: Float32Array, dir: Float32Array, mm: number): number {
-    const { entrance, nest, ground } = this.#parts;
+    const { entrance, doors, nest, ground } = this.#parts;
     nest.step(frame, dir, mm, this.shut);
     if (this.shut || !nest.isOut(frame, dir, mm)) return REGION_NEST;
     // Over the lip she heads away from the hole: against her wall's up, or as she goes already.
@@ -102,8 +106,9 @@ export class PlayerWalk {
     const uz = over ? (dir[2] ?? 0) : -(frame[5] ?? 0);
     const length = Math.hypot(ux, uz) || 1;
     const out = entrance.radiusMm + this.#parts.climbMm;
-    frame[0] = entrance.x + (ux / length) * out;
-    frame[2] = entrance.z + (uz / length) * out;
+    const door = doors.above(nest.columnOf(frame));
+    frame[0] = door.x + (ux / length) * out;
+    frame[2] = door.z + (uz / length) * out;
     ground.settle(frame);
     return ground.regionAt(frame);
   }

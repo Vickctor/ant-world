@@ -38,6 +38,7 @@ import { CrewSystem } from '@domain/labor/CrewSystem';
 import { Shelter } from '@domain/labor/Shelter';
 import { WORK_SHARE_COMMAND_HANDLERS } from '@domain/labor/workShareCommandHandlers';
 import { digCommandHandlers, type SoilDrop } from '@domain/nest/digCommandHandlers';
+import { doorCommandHandlers } from '@domain/nest/doorCommandHandlers';
 import type { NestArchitect } from '@domain/nest/NestArchitect';
 import { SunChamberWorks } from '@domain/nest/SunChamberWorks';
 import { DirectiveLens } from '@domain/notes/DirectiveLens';
@@ -97,7 +98,7 @@ import { type PreyParts, preyParts } from './preyParts';
 import type { RestoredWorld } from './restoreWorld';
 import { entranceSystems, rescueDepth } from './sealParts';
 import { sightSystem } from './sightParts';
-import { freeAntSystems } from './squadParts';
+import { freeAntSystems, orderGround } from './squadParts';
 import { feastSystem, weatherSystems } from './storyParts';
 import { webSystem } from './webParts';
 import { wildSystem } from './wildParts';
@@ -187,8 +188,16 @@ function queenLaying(world: RestoredWorld, room: NestRoom): QueenLaying {
 }
 
 /** Where the player's dug soil goes, and who plans the chambers. */
-function digParts(world: SimulationInputs['world'], work: ColonyWork) {
-  return { soil: soilDrop(world, work), architect: nestArchitect(world.nest, world.materials) };
+function digParts(world: SimulationInputs['world'], work: ColonyWork): DigCommandParts {
+  const { dry } = orderGround(world.ground);
+  return {
+    soil: soilDrop(world, work),
+    architect: nestArchitect(world.nest, world.materials),
+    free(x, z) {
+      const shore = dry(x, z);
+      return shore.x === x && shore.z === z && work.surface.nearestWalkable(x, z, 1) >= 0;
+    },
+  };
 }
 
 /** What the port answers from besides the simulation. */
@@ -340,6 +349,14 @@ function daySystem(world: RestoredWorld, calendar: Calendar, state: SimState): D
   return daylight;
 }
 
+/** What the digging's commands need of the world. */
+interface DigCommandParts {
+  readonly soil: SoilDrop;
+  readonly architect: NestArchitect;
+  /** Whether an ant can stand at (x, z) in the garden, on dry ground (M8-04). */
+  free(x: number, z: number): boolean;
+}
+
 function commandHandlers(
   materials: SoilMaterialTable,
   spawner: FoodSpawner,
@@ -348,7 +365,7 @@ function commandHandlers(
     PlayerCommands &
     PreyParts['commands'] &
     MissionParts['commands'],
-  dig: { readonly soil: SoilDrop; readonly architect: NestArchitect },
+  dig: DigCommandParts,
 ): CommandProcessor {
   return new CommandProcessor({
     ...TIME_COMMAND_HANDLERS,
@@ -368,6 +385,7 @@ function commandHandlers(
     ...rescueCommandHandlers(rescueDepth()),
     ...noteCommandHandlers(occasions, NOTES_BALANCE.shift.maxMs, NOTES_BALANCE.alarmMs),
     ...digCommandHandlers(LABOR_BALANCE.dig.marks, dig.soil, dig.architect),
+    ...doorCommandHandlers(dig.architect, dig.free),
     ...markCommandHandlers(DIRECTIVES_BALANCE.marks, {
       halfMm: FOREST.sizeMm / 2,
       entrance: FOREST.entrance,

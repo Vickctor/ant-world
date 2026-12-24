@@ -7,6 +7,7 @@ import type { Rng } from '../../core/Rng';
 import { SeededRng } from '../../core/SeededRng';
 import { ANCHOR_FLOATS } from '../../nav/NavGraph';
 import type { NavSpace } from '../../nav/NavSpace';
+import type { NestDoors } from '../../nest/NestDoors';
 import type { NestBlueprint } from '../../soil/NestBlueprint';
 import { depthToY } from '../../soil/NestBlueprint';
 import type { VoxelGrid } from '../../soil/VoxelGrid';
@@ -23,6 +24,7 @@ export interface PlacesInput {
   readonly colony: Colony;
   readonly zones: readonly Zone[];
   readonly seed: number;
+  readonly doors?: NestDoors | null;
 }
 
 /** The places that grow as the colony digs chambers (M3-02): mutable, shared with the ants. */
@@ -84,11 +86,21 @@ export function colonyPlaces(
     plants,
     midden: middenPlaces(input.ground.blueprint.midden, surface),
     mound: ringCells(surface, ex, ez, LABOR_BALANCE.dig.ringMm),
+    secondMound: secondRing(input.doors, surface),
     brood: zones.map((zone) => (keepsBrood(zone) ? broodPlaces(nest, grid, zone) : null)),
     // The young may be rescued into a chamber of another purpose (MS-07b).
     rescue: zones.map((zone) => (keepsBrood(zone) ? null : broodPlaces(nest, grid, zone))),
     chambers: zones.map((zone) => zoneSpots(nest, grid, zone)),
   };
+}
+
+/** The ring round the second entrance: filled in when it is dug (M8-04). */
+function secondRing(doors: PlacesInput['doors'], surface: SurfaceNav): number[] {
+  const cells: number[] = [];
+  doors?.follow(({ x, z }) => {
+    cells.push(...ringCells(surface, x, z, LABOR_BALANCE.dig.ringMm));
+  });
+  return cells;
 }
 
 /** Every store chamber's floor (M3-02: the dug ones too); without one, the chambers'. */

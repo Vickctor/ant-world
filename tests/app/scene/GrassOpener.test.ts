@@ -1,6 +1,7 @@
 import { GrassOpener } from '@app/scene/GrassOpener';
 import type { FoodInfo } from '@application/SimulationPort';
 import { SnapshotBuffer } from '@application/SnapshotBuffer';
+import type { WorksInfo } from '@application/worksInfo';
 import { REGION_NEST, REGION_SURFACE } from '@domain/world/Region';
 import { describe, expect, it } from 'vitest';
 
@@ -39,9 +40,19 @@ describe('GrassOpener (M7-05)', () => {
 
   it('uncovers the insects and the food too', () => {
     const opener = new GrassOpener(new SnapshotBuffer(1), ants());
-    opener.sync({ version: 1, items: [{ x: -60, z: 40 }] } as unknown as FoodInfo);
+    opener.sync({ version: 1, items: [{ x: -60, z: 40 }] } as unknown as FoodInfo, null);
     opener.update(1, FOCUS);
     expect(opener.field.at(110, 0)).toBeGreaterThan(0.8);
     expect(opener.field.at(-60, 40)).toBeGreaterThan(0.8);
+  });
+
+  it('uncovers the second way out and the depots (M8)', () => {
+    const opener = new GrassOpener(new SnapshotBuffer(1), null);
+    const works = { secondEntrance: { x: -46, z: 35 }, depots: [{ x: 90, z: -20 }] };
+    opener.sync(null, works as unknown as WorksInfo);
+    opener.update(1, FOCUS);
+    expect(opener.field.at(-46, 35)).toBeGreaterThan(0.8);
+    expect(opener.field.at(90, -20)).toBeGreaterThan(0.8);
+    expect(opener.field.at(0, 0)).toBe(0);
   });
 });

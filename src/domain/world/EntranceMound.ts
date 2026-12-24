@@ -9,7 +9,7 @@ export interface MoundRules {
   readonly clearRadiusMm: number;
   /** Samples the settling looks at per pellet at most. */
   readonly settleSteps: number;
-  /** How far from the entrance its soil may lie (mm). */
+  /** How far from a hole its soil may lie (mm). */
   readonly reachMm: number;
 }
 
@@ -21,15 +21,16 @@ export interface MoundRules {
  */
 export class EntranceMound {
   readonly #terrain: SurfaceTerrain;
-  readonly #x: number;
-  readonly #z: number;
+  /** The holes' middles: the entrance's, and the second one's (M8-04). */
+  readonly #holes: { readonly x: number; readonly z: number }[] = [];
   readonly #clearMm: number;
+  readonly #reachMm: number;
   readonly #blocked: Uint8Array;
   readonly #settler: GranularSettler;
   readonly #corner = new Int32Array(4);
   readonly #weight = new Float64Array(4);
   /** The samples the mound can lie on, and what the last look at them found. */
-  readonly #near: Int32Array;
+  #near = new Int32Array(0);
   #lookedAt = -1;
   #top = -1;
   #stock = 0;
@@ -40,21 +41,32 @@ export class EntranceMound {
     rules: MoundRules,
   ) {
     this.#terrain = terrain;
-    this.#x = entrance.x;
-    this.#z = entrance.z;
     this.#clearMm = rules.clearRadiusMm;
     const side = terrain.side;
     this.#blocked = new Uint8Array(side * side);
-    const near: number[] = [];
-    for (let k = 0; k < this.#blocked.length; k++) {
-      const x = -terrain.halfMm + (k % side) * terrain.cellMm;
-      const z = -terrain.halfMm + Math.floor(k / side) * terrain.cellMm;
-      const away = Math.hypot(x - entrance.x, z - entrance.z);
-      if (away < rules.clearRadiusMm) this.#blocked[k] = 1;
-      if (away <= rules.reachMm) near.push(k);
-    }
-    this.#near = Int32Array.from(near);
+    this.#reachMm = rules.reachMm;
+    this.openHole(entrance.x, entrance.z);
     this.#settler = new GranularSettler(side * side, rules.reposeSlope, rules.settleSteps);
+  }
+
+  /**
+   * No more soil falls into the hole at (x, z): the entrance's, or a second one's (M8-04). What
+   * is dropped round it is the mound's too.
+   */
+  openHole(x: number, z: number): void {
+    this.#holes.push({ x, z });
+    const { side, halfMm, cellMm } = this.#terrain;
+    const near = new Set(this.#near);
+    for (let k = 0; k < this.#blocked.length; k++) {
+      const dx = -halfMm + (k % side) * cellMm - x;
+      const dz = -halfMm + Math.floor(k / side) * cellMm - z;
+      const away = Math.hypot(dx, dz);
+      if (away < this.#clearMm) this.#blocked[k] = 1;
+      if (away <= this.#reachMm) near.add(k);
+    }
+    // In the samples' order, whichever hole came first: a loaded game looks them over alike.
+    this.#near = Int32Array.from(near).sort();
+    this.#lookedAt = -1;
   }
 
   /** The loose soil lying on it now (mm³): what the builders may take (M8-02). */
@@ -80,7 +92,7 @@ export class EntranceMound {
     return true;
   }
 
-  /** Looks the ground round the entrance over: how much soil lies there, and where the most. */
+  /** Looks the ground round the holes over: how much soil lies there, and where the most. */
   #look(): void {
     const raise = this.#terrain.raised;
     if (!raise || raise.version === this.#lookedAt) return;
@@ -145,12 +157,21 @@ export class EntranceMound {
 
   /** A pellet on the hole goes just outside it, away from the centre (or towards +x). */
   #outside(x: number, z: number): number {
-    const dx = x - this.#x;
-    const dz = z - this.#z;
+    const hole = this.#nearestHole(x, z);
+    const dx = x - hole.x;
+    const dz = z - hole.z;
     const r = Math.hypot(dx, dz);
     const reach = this.#clearMm + this.#terrain.cellMm;
     const ux = r > 0 ? dx / r : 1;
     const uz = r > 0 ? dz / r : 0;
-    return this.#corners(this.#x + ux * reach, this.#z + uz * reach);
+    return this.#corners(hole.x + ux * reach, hole.z + uz * reach);
+  }
+
+  #nearestHole(x: number, z: number): { readonly x: number; readonly z: number } {
+    let best = this.#holes[0] ?? { x, z };
+    for (const hole of this.#holes) {
+      if (Math.hypot(x - hole.x, z - hole.z) < Math.hypot(x - best.x, z - best.z)) best = hole;
+    }
+    return best;
   }
 }

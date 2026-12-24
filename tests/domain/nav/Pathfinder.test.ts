@@ -179,6 +179,42 @@ describe('Pathfinder', () => {
     expect(asked).toEqual([`entry ${lentRegion} 9`, `exit ${lentRegion} 4`]);
   });
 
+  it('takes the way out of the nest its whole way is shorter by (M8-04)', () => {
+    const grid = carvedGrid(30, 8, 3, (x, y, z) => {
+      if (z !== 1) return false;
+      return (y === 1 && x >= 1 && x <= 28) || ((x === 2 || x === 27) && y >= 1);
+    });
+    const terrain = new SurfaceTerrain(10, 5, new Float32Array(121));
+    const surface = new SurfaceNav(terrain, 5, [], 0);
+    const [west, east] = [surface.cellAt(-20, 0), surface.cellAt(15, 0)];
+    const [first, second] = [grid.index(2, 7, 1), grid.index(27, 7, 1)];
+    const surfaceEnd = (cell: number) => ({ region: REGION_SURFACE, cell }) as const;
+    const nestEnd = (cell: number) => ({ region: REGION_NEST, cell }) as const;
+    const pathfinder = new Pathfinder(
+      [surface, new NavSpace(grid)],
+      [{ a: surfaceEnd(west), b: nestEnd(first) }],
+      4,
+    );
+    const out = (x: number, goalX: number) => {
+      const ant = { cell: grid.index(x, 1, 1), goal: 0, x: goalX, z: 0 };
+      return pathfinder.portalToward(REGION_NEST, REGION_SURFACE, goalX, 0, ant)?.here.cell;
+    };
+    expect(out(26, 20)).toBe(first);
+    pathfinder.openDoor({ a: surfaceEnd(east), b: nestEnd(second) }, { nest: 0.2, surface: 0.5 });
+    expect([out(3, -20), out(26, 20)]).toEqual([first, second]);
+    // Walking to one, an ant never turns back to the other.
+    for (let x = 4; x <= 25; x++) {
+      if (out(x, 0) === second) expect(out(x + 1, 0)).toBe(second);
+      else expect(out(x - 1, 0)).toBe(first);
+    }
+    const goal = grid.index(26, 1, 1);
+    const home = { cell: surface.cellAt(5, 0), goal, x: 0, z: 0 };
+    const into = () => pathfinder.portalToward(REGION_SURFACE, REGION_NEST, 0, 0, home)?.there.cell;
+    expect(into()).toBe(second);
+    pathfinder.firstDoorOnly = true;
+    expect([into(), out(26, 20)]).toEqual([first, first]);
+  });
+
   it('knows no way to a region no portal leads to', () => {
     const { surface, nest } = world();
     const pathfinder = new Pathfinder([surface, nest], [], 2);

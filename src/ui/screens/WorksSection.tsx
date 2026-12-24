@@ -17,9 +17,15 @@ export interface WorksProps {
 const depotName = (slot: number) => t('works.depotName', { slot: formatInteger(slot) });
 
 /** The rampart and the depots on the buildings' sheet (M8-03). */
-export function WorksCards(props: WorksProps & { readonly onArm: () => void }) {
-  const { works, controller, onArm } = props;
-  const { available, rampart, depots, full } = useViewModel(works);
+export function WorksCards(
+  props: WorksProps & {
+    readonly onArm: () => void;
+    /** Arms the dig tool for the second way out (M8-04); omitted where nothing is dug. */
+    readonly onMarkEntrance?: () => void;
+  },
+) {
+  const { works, controller, onArm, onMarkEntrance } = props;
+  const { available, rampart, depots, full, secondEntrance } = useViewModel(works);
   if (!available) return null;
   return (
     <>
@@ -59,7 +65,40 @@ export function WorksCards(props: WorksProps & { readonly onArm: () => void }) {
           </button>
         )}
       </li>
+      {onMarkEntrance && <SecondEntrance entrance={secondEntrance} onMark={onMarkEntrance} />}
     </>
+  );
+}
+
+/** The nest's second way out (M8-04): its place to mark, or how its digging stands. */
+function SecondEntrance({
+  entrance,
+  onMark,
+}: {
+  entrance: WorksViewModel['secondEntrance'];
+  onMark: () => void;
+}) {
+  return (
+    <li className={styles.work} data-testid="building-secondEntrance" data-state={entrance?.state}>
+      <span className={upgradeStyles.name}>{t('works.secondEntrance.name')}</span>
+      <span className={styles.state}>{t('works.secondEntrance.about')}</span>
+      {entrance ? (
+        <strong className={styles.state}>
+          {t(`works.secondEntrance.${entrance.state}`, {
+            percent: formatInteger(entrance.percent),
+          })}
+        </strong>
+      ) : (
+        <button
+          type="button"
+          className={styles.order}
+          data-testid="second-entrance-place"
+          onClick={onMark}
+        >
+          {t('works.secondEntrance.place')}
+        </button>
+      )}
+    </li>
   );
 }
 

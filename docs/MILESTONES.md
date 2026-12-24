@@ -1053,7 +1053,7 @@ A kolónia látványosan formálja a kertet, és erősebb dolgozókat nevel.
 - [x] **M8-03 Védősánc és előretolt raktár** · `m8-03-rampart-depot` ([ADR-0147](adr/0147-vedosanc-es-eloretolt-raktar.md); korábban MS-16)
   - A sánc a bejárat körül magasított kráter eső és behatoló ellen; az előretolt raktár lerakóhely a kertben, ahonnan a falat később kerül a fészekbe (rövidebb forduló, de romolhat és el is rabolhatják).
   - Kipróbálás: raktárat teszel egy távoli almaszelet mellé, és gyorsabban fogy.
-- [ ] **M8-04 Második bejárat** · `m8-04-second-entrance` (korábban MS-17)
+- [x] **M8-04 Második bejárat** · `m8-04-second-entrance` ([ADR-0148](adr/0148-masodik-bejarat.md); korábban MS-17)
   - A szeletből a felszínre ásott új kijárat a kert egy másik pontján; a navigáció és a kupac mindkettőt kezeli.
   - Kockázat: a szelet vékony (12 mm), ezért a bejárat csak a szelet vonalában lehet; ha ez túl szűk, a lépés elején újratervezzük.
   - Kipróbálás: második bejáratot jelölsz, és a hangyák a közelebbin járnak ki.

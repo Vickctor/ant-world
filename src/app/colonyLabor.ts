@@ -51,7 +51,7 @@ import { walkingSystems } from './walkingSystems';
  */
 export function createColonyLabor(input: ColonyLaborInput): ColonyWork {
   const { ground } = input;
-  const world = joinGraphs(ground, input.blueprint, input.nest);
+  const world = joinGraphs(ground, input.blueprint, input.nest, input.doors);
   const places = {
     ...colonyPlaces(input, world.nest, world.surface, world.plantPlaces),
     far: farPlaces(world, ground),
@@ -60,6 +60,7 @@ export function createColonyLabor(input: ColonyLaborInput): ColonyWork {
   const planner = demandPlanner(input);
   const allocator = laborAllocator(input);
   const mound = new EntranceMound(ground.terrain, ground.blueprint.entrance, MOUND);
+  input.doors?.follow(({ x, z }) => mound.openHole(x, z));
   const ops = worldOps(input, mound);
   const dig = digPlan(input, world.nest);
   const growth = input.nestZones
@@ -187,7 +188,7 @@ function awayLabor(
 ): AwayLabor {
   return createAwayLabor({
     ...shared,
-    surface: world.surface,
+    ...{ surface: world.surface, doors: input.doors },
     garden: input.ground.blueprint,
     areas: input.ground.areas,
     pacer: input.pacer ?? null,
@@ -231,6 +232,7 @@ function laborAllocator(input: ColonyLaborInput): LaborAllocator {
     { x: ground.blueprint.entrance.x, z: ground.blueprint.entrance.z },
     ground.blueprint.plants,
     ground.blueprint.midden,
+    input.doors,
   );
 }
 
@@ -284,6 +286,7 @@ function digPlan(input: ColonyLaborInput, floor: LaborGraphs['nest']): DigPlan {
     },
     floor,
     zones: input.nestZones ?? null,
+    doors: input.doors,
   });
 }
 
@@ -358,7 +361,7 @@ function colonyBrain(
     eggMove: gardenEggMove(),
     dig: {
       ...{ site: shared.dig, pelletMm3: PELLET_MM3, works: input.works ?? null },
-      entrance: input.ground.blueprint.entrance,
+      ...{ entrance: input.ground.blueprint.entrance, doors: input.doors },
     },
   });
 }

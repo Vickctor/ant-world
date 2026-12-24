@@ -5,9 +5,11 @@ import { HUD_BALANCE } from '@content/balance/hud';
 import { PLAYER_BALANCE } from '@content/balance/player';
 import { PREY_BALANCE } from '@content/balance/prey';
 import { SOLDIER_BALANCE } from '@content/balance/soldiers';
+import { WORKS_BALANCE } from '@content/balance/works';
 import { NEST_SLICE } from '@content/blueprints/nestSlice';
 import type { ColonyLabor } from '@domain/labor/ColonyLabor';
 import type { LaborGraphs } from '@domain/labor/places/laborGraphs';
+import { NestDoors } from '@domain/nest/NestDoors';
 import { NestWalk } from '@domain/player/NestWalk';
 import { PlayerFight } from '@domain/player/PlayerFight';
 import { PlayerGround } from '@domain/player/PlayerGround';
@@ -27,8 +29,9 @@ export function playerWalk(input: ColonyLaborInput, world: LaborGraphs): PlayerW
   return new PlayerWalk({
     ground: playerGround(input, world),
     plants: world.plants,
-    nest: new NestWalk(grid, world.nest, shaft()),
-    entrance: { ...ground.blueprint.entrance, radiusMm: PLAYER_BALANCE.entranceMm },
+    nest: new NestWalk(grid, world.nest, shaft().z),
+    entrance: { radiusMm: PLAYER_BALANCE.entranceMm },
+    doors: input.doors ?? new NestDoors(WORKS_BALANCE.secondEntrance, ground.blueprint.entrance),
     climbMm: PLAYER_BALANCE.climbMm,
     stepOffMm: PLAYER_BALANCE.stepOffMm,
   });
