@@ -2,6 +2,7 @@ import type { WeatherKind } from '../climate/Weather';
 import type { BroodStage } from '../colony/Brood';
 import type { RationLevel } from '../colony/Rationing';
 import type { LayingPace, RearingDirection } from '../colony/Rearing';
+import type { ColonyRule } from '../colonyRules/ColonyRules';
 import type { ShareKind } from '../labor/WorkKind';
 import type { NoteOption } from '../notes/NoteOption';
 import type { SteerStep } from '../player/PlayerAnt';
@@ -254,6 +255,8 @@ export type Command =
   | { readonly type: 'SwapMission'; readonly slot: number }
   /** The player read the journal's missions (MS-22a): the done ones are not new any more. */
   | { readonly type: 'SeeMissions' }
+  /** The colony's „if … then …” rules anew, in their order (M10-11). */
+  | { readonly type: 'SetRules'; readonly rules: readonly ColonyRule[] }
   /** The player read the latest season's card (M10-10). */
   | { readonly type: 'SeeYear' };
 

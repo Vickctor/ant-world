@@ -29,6 +29,7 @@ export function absenceSentences(record: AbsenceRecord, shares: StoreShares): st
     ...lifeSentences(record),
     ...cleaningSentences(record),
     ...diggingSentences(record),
+    ...ruleSentences(record),
   ];
 }
 
@@ -131,6 +132,13 @@ function cleaningSentences(record: AbsenceRecord): string[] {
     return [t('journal.away.cleanedBodies', { waste, bodies })];
   }
   return record.carriedOutMg >= 1 ? [t('journal.away.cleaned', { waste })] : [];
+}
+
+/** The player's rules that came on meanwhile (M10-11). */
+function ruleSentences(record: AbsenceRecord): string[] {
+  return record.rules.map(({ when, act }) =>
+    t('rules.fired', { when: t(`rules.when.${when}`), act: t(`rules.act.${act}`) }),
+  );
 }
 
 type DugKind = ChamberPurpose | 'plain';

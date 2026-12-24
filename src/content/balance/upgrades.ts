@@ -57,6 +57,16 @@ export const UPGRADE_BALANCE = {
        */
       haulBoost: [1.5, 1.8, 2.1],
     },
+    ruleSlots: {
+      branch: 'workers',
+      parent: null,
+      gate: { kind: 'workers', count: 25 },
+      // Each level adds room for one more of the colony's rules (M10-11, ADR-0141).
+      levels: 3,
+      by: 'surplus',
+      cost: { sugar: 4, protein: 0 },
+      workerDays: 3,
+    },
     fullCrop: {
       branch: 'workers',
       parent: 'strongRecruit',

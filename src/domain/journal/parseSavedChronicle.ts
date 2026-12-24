@@ -1,5 +1,6 @@
 import { WEATHER_KINDS, type WeatherKind } from '../climate/Weather';
 import { DEPARTURE_CAUSES, type DepartureCause } from '../colony/Departed';
+import { RULE_ACTIONS, RULE_CONDITIONS } from '../colonyRules/ColonyRules';
 import { STAMP_IDS } from '../progress/Stamp';
 import {
   finite,
@@ -68,6 +69,13 @@ function parseAbsence(raw: unknown, path: string): AbsenceRecord {
     ),
     soilMm3: amount('soilMm3'),
     stamps: list(a.stamps, at('stamps')).map((id, k) => oneOf(id, STAMP_IDS, at(`stamps.${k}`))),
+    rules: list(a.rules, at('rules')).map((raw, k) => {
+      const rule = record(raw, at(`rules.${k}`));
+      return {
+        when: oneOf(rule.when, RULE_CONDITIONS, at(`rules.${k}.when`)),
+        act: oneOf(rule.act, RULE_ACTIONS, at(`rules.${k}.act`)),
+      };
+    }),
     before: parseLedger(a.before, at('before')),
     after: parseLedger(a.after, at('after')),
     seen: flag(a.seen, at('seen')),

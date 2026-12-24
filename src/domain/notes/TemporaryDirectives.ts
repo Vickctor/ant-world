@@ -1,3 +1,4 @@
+import { ColonyRules } from '../colonyRules/ColonyRules';
 import type { Hashable, StateHasher } from '../core/StateHasher';
 import type { BroodRescue } from '../entrance/BroodRescue';
 import { EntranceSeal } from '../entrance/EntranceSeal';
@@ -26,13 +27,17 @@ export class TemporaryDirectives implements Hashable {
   readonly seal: EntranceSeal;
   /** The young carried down to safety while it lasts (MS-07b). */
   rescue: BroodRescue | null;
+  /** The player's „if … then …” rules (M10-11). */
+  readonly rules: ColonyRules;
 
   constructor(
     saved: SavedShift | null = null,
     alarmUntil: number | null = null,
     seal: EntranceSeal = new EntranceSeal(),
     rescue: BroodRescue | null = null,
+    rules: ColonyRules = new ColonyRules(),
   ) {
+    this.rules = rules;
     this.#alarmUntil = alarmUntil;
     this.seal = seal;
     this.rescue = rescue;
@@ -60,6 +65,11 @@ export class TemporaryDirectives implements Hashable {
     return true;
   }
 
+  /** Whether anything here goes into the state hash: a shift, or the player's rules. */
+  get hashed(): boolean {
+    return this.#shift !== null || this.rules.list.length > 0;
+  }
+
   /** Garden time the player's alarm lasts until, or null: everyone stays in (MS-11). */
   get alarmUntil(): number | null {
     return this.#alarmUntil;
@@ -76,6 +86,8 @@ export class TemporaryDirectives implements Hashable {
 
   hashInto(hasher: StateHasher): void {
     const shift = this.#shift;
+    // Only once there are rules: a game without them hashes as before (M10-11).
+    if (this.rules.list.length > 0) this.rules.hashInto(hasher);
     hasher.float64(this.#alarmUntil ?? -1).bool(shift !== null);
     if (!shift) return;
     hasher.uint32(NOTE_OPTIONS.indexOf(shift.option)).float64(shift.sinceMs).float64(shift.untilMs);

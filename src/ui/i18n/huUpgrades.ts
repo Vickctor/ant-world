@@ -135,6 +135,13 @@ export const HU_UPGRADES = {
       source:
         'Beckers, R., Deneubourg, J.-L. és Goss, S. (1993): Modulation of trail laying in the ant Lasius niger according to food quality. Journal of Insect Behavior 6; Mailleux, A.-C., Deneubourg, J.-L. és Detrain, C. (2000): How do ants assess food volume? Animal Behaviour 59.',
     },
+    ruleSlots: {
+      name: 'Kolóniaszabályok',
+      short: 'Eggyel több „ha… akkor…” szabály fér a kolóniába.',
+      more: 'A hangyáknál nincs parancsnok: a dolgozók a helyzetből döntik el, melyik munkába állnak be, és ha valamiből hiány van, többen látnak neki. A játékban ezt a te szabályaid mutatják: induláskor egy, fejlesztéssel legfeljebb négy. A szabályok száma játékbeli.',
+      source:
+        'Gordon, D. M. (1996): The organization of work in social insect colonies. Nature 380.',
+    },
     fullCrop: {
       name: 'Feneketlen begy',
       short:

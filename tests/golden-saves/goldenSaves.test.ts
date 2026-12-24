@@ -173,6 +173,8 @@ interface Expected {
     readonly seal?: object;
     /** From schema 40 (MS-07b): the rescue of the young. */
     readonly rescue?: unknown;
+    /** From schema 69 (M10-11): the colony's rules. */
+    readonly rules?: unknown;
     /** From schema 52 (M5-02h): whether the tenders may eat aphids. */
     readonly eatAphids?: boolean;
     readonly aphidEating?: readonly number[];
@@ -299,6 +301,7 @@ function absenceOf(expected: Expected): unknown {
     stamps: [],
     dug: [],
     soilMm3: 0,
+    rules: [],
     ...last,
     departed: { fight: 0, spider: 0, flood: 0, wild: 0, ...departed },
     weatherHours: { snow: 0, ...weatherHours },
@@ -674,6 +677,8 @@ describe('golden saves', () => {
             },
             // Before schema 40 (MS-07b) no young were rescued.
             rescue: expected.directives.rescue ?? null,
+            // From schema 69 (M10-11): the colony's rules, none before.
+            rules: expected.directives.rules ?? [],
             // Before schema 52 (M5-02h) the tenders ate no aphids.
             // Schema 65 (M10-05): the one choice became one per plant.
             aphidEating:

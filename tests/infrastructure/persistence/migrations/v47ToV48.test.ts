@@ -50,6 +50,7 @@ describe('V47_TO_V48', () => {
     const later = [
       'treasury',
       'soldierRearing',
+      'ruleSlots',
       ...Object.keys({ ...ANT_UPGRADES, ...WILD_PASSAGES }),
     ];
     const ids = UPGRADE_IDS.filter((id) => !later.includes(id)).sort();

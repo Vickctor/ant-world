@@ -1,4 +1,5 @@
 import type { RationLevel } from '@domain/colony/Rationing';
+import type { RuleData } from '@domain/colonyRules/ColonyRules';
 import type { HelpKind } from '@domain/labor/CrewPlan';
 import type { JobKind, ShareKind } from '@domain/labor/WorkKind';
 import type { NoteOption } from '@domain/notes/NoteOption';
@@ -163,6 +164,9 @@ export interface DirectivesInfo {
   readonly ration: RationLevel;
   /** Those at the mould keep to themselves (M10-03). */
   readonly quarantine: boolean;
+  /** The player's „if … then …” rules, first to last (M10-11), and how many fit. */
+  readonly rules: readonly RuleData[];
+  readonly ruleSlots: number;
 }
 
 /** One of the player's marks on the garden (M1-08): a circle (mm). */

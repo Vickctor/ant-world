@@ -1,7 +1,12 @@
 import type { WeatherKind } from '@domain/climate/Weather';
 import { DEPARTURE_CAUSES, type DepartureCause } from '@domain/colony/Departed';
 import type { DomainEvent, DomainEventType } from '@domain/core/DomainEvent';
-import type { AbsenceLedger, AbsenceRecord, QueenFate } from '@domain/journal/AbsenceRecord';
+import type {
+  AbsenceLedger,
+  AbsenceRecord,
+  FiredRule,
+  QueenFate,
+} from '@domain/journal/AbsenceRecord';
 import type { WorkTally } from '@domain/labor/WorldOps';
 import type { StampId } from '@domain/progress/Stamp';
 import type { ChamberPurpose } from '@domain/world/Zone';
@@ -51,6 +56,8 @@ export class AbsenceJournal implements AwayJournal {
   #raised = false;
   readonly #stamps: StampId[] = [];
   readonly #dug: (ChamberPurpose | null)[] = [];
+  /** The rules that came on, each once, by condition and action. */
+  readonly #rules = new Map<string, FiredRule>();
   #departed = noDepartures();
   #before: AbsenceLedger | null = null;
   #weather: Record<WeatherKind, number> | null = null;
@@ -77,6 +84,7 @@ export class AbsenceJournal implements AwayJournal {
     this.#raised = false;
     this.#stamps.length = 0;
     this.#dug.length = 0;
+    this.#rules.clear();
     this.#departed = noDepartures();
     this.#aphidsFound = 0;
     this.#hatched = 0;
@@ -115,6 +123,9 @@ export class AbsenceJournal implements AwayJournal {
         return;
       case 'StampEarned':
         this.#stamps.push(event.id);
+        return;
+      case 'RuleFired':
+        this.#rules.set(`${event.when}|${event.act}`, { when: event.when, act: event.act });
         return;
       case 'DigMarkDone':
         this.#dug.push(event.purpose);
@@ -164,6 +175,7 @@ export class AbsenceJournal implements AwayJournal {
       bodiesCarried: tally.bodies - then.bodies,
       dug: [...this.#dug],
       soilMm3: tally.soilMm3 - then.soilMm3,
+      rules: [...this.#rules.values()],
       before,
       after,
       seen: false,

@@ -1,5 +1,6 @@
 import type { WeatherKind } from '../climate/Weather';
 import type { DepartureCause } from '../colony/Departed';
+import type { ColonyRule } from '../colonyRules/ColonyRules';
 import type { StampId } from '../progress/Stamp';
 import type { ChamberPurpose } from '../world/Zone';
 
@@ -30,6 +31,8 @@ export type QueenFate = 'well' | 'weakened' | 'died' | 'replaced';
  * What happened while the player was away (M2-06, ADR-0038), as codes and numbers: the view
  * writes the sentences. Made by the catch-up's journal when a long absence has been caught up.
  */
+export type FiredRule = Pick<ColonyRule, 'when' | 'act'>;
+
 export interface AbsenceRecord {
   /** The wall time the absence began and ended, and how much of it the colony rested. */
   readonly fromWall: number;
@@ -70,6 +73,8 @@ export interface AbsenceRecord {
   readonly stamps: readonly StampId[];
   readonly before: AbsenceLedger;
   readonly after: AbsenceLedger;
+  /** The player's rules that came on meanwhile, each once, in order (schema 69, M10-11). */
+  readonly rules: readonly FiredRule[];
   /** The player has closed its page. */
   readonly seen: boolean;
 }

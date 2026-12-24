@@ -1,3 +1,4 @@
+import { ruleSlots } from '@domain/colonyRules/colonyRuleCommandHandlers';
 import { helpOf } from '@domain/labor/helpOf';
 import type { SavedShift } from '@domain/notes/TemporaryDirectives';
 import type { Simulation } from '@domain/sim/Simulation';
@@ -10,6 +11,7 @@ export class DirectivesAnswers {
   /** The shift `#directives` was made with (M2-06b). */
   #shift: SavedShift | null = null;
   #workers = -1;
+  #ruleVersion: number | undefined;
   #marks: MarksInfo | null = null;
 
   constructor(simulation: Simulation) {
@@ -23,6 +25,8 @@ export class DirectivesAnswers {
     const help = helpOf(this.#simulation.chronicle.gauges);
     const workers = this.#simulation.colony?.population.countBy('worker') ?? 0;
     const old = this.#directives;
+    const rules = this.#simulation.temporary?.rules;
+    const ruleSlotCount = ruleSlots(this.#simulation);
     const inSquads = this.#simulation.squads?.size ?? 0;
     const ration = this.#simulation.colony?.rationing.level ?? 'full';
     const quarantine = this.#simulation.colony?.quarantine ?? false;
@@ -31,7 +35,9 @@ export class DirectivesAnswers {
       old.inSquads === inSquads &&
       this.#workers === workers &&
       old.ration === ration &&
-      old.quarantine === quarantine;
+      old.quarantine === quarantine &&
+      this.#ruleVersion === rules?.version &&
+      old.ruleSlots === ruleSlotCount;
     if (!same || this.#shift !== shift || old.help !== help) {
       this.#directives = {
         version: shares.version,
@@ -41,7 +47,10 @@ export class DirectivesAnswers {
         help,
         ration,
         quarantine,
+        rules: rules?.list ?? [],
+        ruleSlots: ruleSlotCount,
       };
+      this.#ruleVersion = rules?.version;
       this.#workers = workers;
       this.#shift = shift;
     }

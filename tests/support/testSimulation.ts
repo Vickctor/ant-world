@@ -2,6 +2,7 @@ import { rescueDepth } from '@app/sealParts';
 import { WEATHER_COMMAND_HANDLERS } from '@domain/climate/weatherCommandHandlers';
 import { COLONY_COMMAND_HANDLERS } from '@domain/colony/colonyCommandHandlers';
 import { WINTER_COMMAND_HANDLERS } from '@domain/colony/winterCommandHandlers';
+import { COLONY_RULE_HANDLERS } from '@domain/colonyRules/colonyRuleCommandHandlers';
 import type { DomainEvent, EventSink } from '@domain/core/DomainEvent';
 import { RngStreams } from '@domain/core/RngStreams';
 import { SeededRng } from '@domain/core/SeededRng';
@@ -143,6 +144,7 @@ export function testCommandHandlers() {
     ...DAY_COMMAND_HANDLERS,
     ...NO_NOTE_HANDLERS,
     ...SEAL_HANDLERS,
+    ...COLONY_RULE_HANDLERS,
     ...rescueCommandHandlers(rescueDepth()),
     ...PROGRESS_COMMAND_HANDLERS,
     ...NO_OBSERVATION_HANDLERS,

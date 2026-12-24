@@ -1149,7 +1149,7 @@ Az apró rendszerek és finomítások: a tél részletei, csapatvezetők, tetűf
   - Ha az évben nem volt nászrepülés, „nehéz év” csillag nélkül; az album így is elkészül, büntetés nincs. Az M6 elkészültéig a „nehéz év” felirat nem jelenik meg ([ADR-0126](adr/0126-naszrepules-a-vegen.md)).
   - Távolléti pár: az évszakcélok a távolléti állapotból is teljesülhetnek; az évszakváltás és az album a fali időből számolódik.
   - Kipróbálás: egy kerti éves játékban gyorsítva teljesítesz egy tavaszi célt, és télen lapozod az év-albumot.
-- [ ] **M10-11 Kolóniaszabályok** · `m10-11-colony-rules` ([ADR-0121](adr/0121-kolonia-szabalyok-okok-nyomok-es-orokolt-jelleg.md))
+- [x] **M10-11 Kolóniaszabályok** · `m10-11-colony-rules` ([ADR-0121](adr/0121-kolonia-szabalyok-okok-nyomok-es-orokolt-jelleg.md), [ADR-0141](adr/0141-a-koloniaszabalyok.md))
   - „Ha ez történik, akkor…” szabályok kész feltételekből és tettekből. Feltétel például: ennyi napnál kevesebbre elég a cukor vagy a fehérje, sok a lárva, sok a hulladék, eső közeleg, a pók a kertben jár. Tett például: ennyi hangyával több egy munkára, mindenki haza, a bejárat lezárása.
   - Legfeljebb néhány szabály, mondatként olvasható, ki- és bekapcsolható. A szabály ideiglenes: a kézi munkamegosztás megmarad, és a feltétel elmúltával visszaáll. Ütközéskor a lista sorrendje dönt; türelmi idő véd a kapkodástól.
   - Elfogadás: élőben és távollétben ugyanakkor lép életbe; szabály nélkül a kolónia pontosan úgy viselkedik, mint eddig; a távolléti összefoglaló megmondja, melyik szabály lépett életbe.

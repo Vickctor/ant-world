@@ -1,9 +1,33 @@
+import { COLONY_RULES } from '@content/balance/colonyRules';
 import { isRationLevel, RATION_LEVELS, type RationLevel } from '@domain/colony/Rationing';
+import {
+  type ColonyRule,
+  RULE_ACTIONS,
+  RULE_CONDITIONS,
+  RULE_WORKS,
+} from '@domain/colonyRules/ColonyRules';
 import type { Unsubscribe } from '@domain/core/EventBus';
 import type { ShareKind } from '@domain/labor/WorkKind';
 import type { ShareTable } from '@domain/labor/WorkShares';
 import type { MarkKind } from '@domain/world/MarkRegistry';
 import type { SimulationPort } from '../SimulationPort';
+
+export interface RuleOptions {
+  readonly conditions: readonly ColonyRule['when'][];
+  readonly actions: readonly ColonyRule['act'][];
+  /** The actions that send a number of ants. */
+  readonly works: readonly ColonyRule['act'][];
+  readonly counts: readonly number[];
+  readonly fresh: ColonyRule;
+}
+
+const RULE_OPTIONS: RuleOptions = {
+  conditions: RULE_CONDITIONS,
+  actions: RULE_ACTIONS,
+  works: RULE_WORKS,
+  counts: COLONY_RULES.counts,
+  fresh: { when: 'proteinLow', act: 'forage', count: COLONY_RULES.counts[1], on: true },
+};
 
 /**
  * The player's directives to the colony (M1-08, ADR-0026): the split of the outside work, and
@@ -62,6 +86,17 @@ export class ColonyController {
   /** Has those at the mould keep to themselves, or not (M10-03). */
   setQuarantine(on: boolean): void {
     this.#port.send({ type: 'SetQuarantine', on });
+  }
+
+  /** What a rule can be made of (M10-11), and the one a new row starts as. */
+  get ruleOptions(): RuleOptions {
+    return RULE_OPTIONS;
+  }
+
+  /** Sets the colony's „if … then …” rules anew, first to last (M10-11). */
+  setRules(rules: readonly ColonyRule[]): void {
+    const plain = rules.map(({ when, act, count, on }) => ({ when, act, count, on }));
+    this.#port.send({ type: 'SetRules', rules: plain });
   }
 
   /**

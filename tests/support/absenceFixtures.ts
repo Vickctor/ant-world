@@ -40,6 +40,7 @@ export function absence(changes: Partial<AbsenceRecord> = {}): AbsenceRecord {
     stamps: ['firstWorker'],
     before: LEDGER,
     after: { ...LEDGER, workers: 13, queenCondition: null },
+    rules: [],
     seen: false,
     ...changes,
   };

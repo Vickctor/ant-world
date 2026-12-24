@@ -144,6 +144,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0138](0138-a-kiralyno-elvesztese.md) | A királynő elvesztése és az utód | Javaslat |
 | [0139](0139-kezdes-a-datum-szerint.md) | Kezdés a dátum szerint | Javaslat |
 | [0140](0140-a-hangyaev.md) | A hangyaév: évszakcélok, évszakzáró kártya, évkönyv | Javaslat |
+| [0141](0141-a-koloniaszabalyok.md) | A kolóniaszabályok: feltételek, tettek, sorrend, türelmi idő | Javaslat |
 
 ## Sablon
 

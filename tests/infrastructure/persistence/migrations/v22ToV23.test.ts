@@ -19,6 +19,7 @@ import { V63_TO_V64 } from '@infrastructure/persistence/migrations/v63ToV64';
 import { V64_TO_V65 } from '@infrastructure/persistence/migrations/v64ToV65';
 import { V65_TO_V66 } from '@infrastructure/persistence/migrations/v65ToV66';
 import { V66_TO_V67 } from '@infrastructure/persistence/migrations/v66ToV67';
+import { V68_TO_V69 } from '@infrastructure/persistence/migrations/v68ToV69';
 import { describe, expect, it } from 'vitest';
 import { sampleSave } from '../../../support/saveFixtures';
 import { MATERIALS } from '../../../support/soilFixtures';
@@ -35,19 +36,21 @@ function asVersion22(save: SaveGame): unknown {
 
 /** The upgrades' later additions (M2-08b, M3-02b), and their levels (M5-04). */
 const lastSteps = (raw: unknown) =>
-  V66_TO_V67.migrate(
-    V65_TO_V66.migrate(
-      V64_TO_V65.migrate(
-        V63_TO_V64.migrate(
-          V62_TO_V63.migrate(
-            V61_TO_V62.migrate(
-              V55_TO_V56.migrate(
-                V54_TO_V55.migrate(
-                  V53_TO_V54.migrate(
-                    V52_TO_V53.migrate(
-                      V47_TO_V48.migrate(
-                        V40_TO_V41.migrate(
-                          V39_TO_V40.migrate(V27_TO_V28.migrate(V23_TO_V24.migrate(raw))),
+  V68_TO_V69.migrate(
+    V66_TO_V67.migrate(
+      V65_TO_V66.migrate(
+        V64_TO_V65.migrate(
+          V63_TO_V64.migrate(
+            V62_TO_V63.migrate(
+              V61_TO_V62.migrate(
+                V55_TO_V56.migrate(
+                  V54_TO_V55.migrate(
+                    V53_TO_V54.migrate(
+                      V52_TO_V53.migrate(
+                        V47_TO_V48.migrate(
+                          V40_TO_V41.migrate(
+                            V39_TO_V40.migrate(V27_TO_V28.migrate(V23_TO_V24.migrate(raw))),
+                          ),
                         ),
                       ),
                     ),

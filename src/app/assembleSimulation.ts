@@ -29,7 +29,6 @@ import { WINTER_COMMAND_HANDLERS } from '@domain/colony/winterCommandHandlers';
 import { EventBus } from '@domain/core/EventBus';
 import type { DifficultyPolicy } from '@domain/difficulty/DifficultyPolicy';
 import { rescueCommandHandlers } from '@domain/entrance/rescueCommandHandlers';
-import { SEAL_HANDLERS } from '@domain/entrance/sealCommandHandlers';
 import { ChronicleScribe } from '@domain/journal/ChronicleScribe';
 import { ChronicleSystem } from '@domain/journal/ChronicleSystem';
 import { GaugeSystem } from '@domain/journal/GaugeSystem';
@@ -43,7 +42,6 @@ import { SunChamberWorks } from '@domain/nest/SunChamberWorks';
 import { DirectiveLens } from '@domain/notes/DirectiveLens';
 import type { NoteOccasions } from '@domain/notes/NoteOccasions';
 import { noteCommandHandlers } from '@domain/notes/noteCommandHandlers';
-import { ShiftSystem } from '@domain/notes/ShiftSystem';
 import { MilestoneSystem } from '@domain/progress/MilestoneSystem';
 import { ObservationDealer } from '@domain/progress/ObservationDealer';
 import { ObservationSystem } from '@domain/progress/ObservationSystem';
@@ -84,6 +82,7 @@ import { broodDevelopment, economy, surplusLedger } from './assembleEconomy';
 import { barnLumps } from './barnLumps';
 import { chronicleRecorder } from './chronicleRecorder';
 import { type ColonyWork, PELLET_MM3 } from './colonyLabor';
+import { DIRECTIVE_HANDLERS, directiveSystems } from './directiveSystems';
 import { gaugeReading, queenAge } from './journalReadings';
 import { type MissionParts, missionParts } from './missionParts';
 import { nestAnswers } from './nestAnswers';
@@ -296,7 +295,7 @@ function gameSystems(
   // The ledger's rules before the work (M2-03): an ant a rule took out of the colony frees its
   // slot in the same tick, so the ledger and the work agree at every tick's end (and in a save).
   // A note's shift ends, and the entrance closes or opens (MS-07), before the work reads them.
-  const shift = new ShiftSystem(inputs.occasions);
+  const directives = directiveSystems(world, inputs.occasions);
   // The chronicle's days and famines after everything else (M2-07c): the day's row sees it all.
   const chronicle = new ChronicleSystem(inputs.scribe, CHRONICLE_BALANCE, queenAge(world));
   // The gauges' levels (M2-07e) read what the step left, as the colony card does.
@@ -308,7 +307,7 @@ function gameSystems(
     economy(world, inputs.rules),
     // The split at the headcount the rules left, before the work reads it (MS-01b).
     new CrewSystem(),
-    shift,
+    ...directives,
     ...entranceSystems(world, work, inputs.prey.motion),
     // The squads that are over end, and the trails fade, before the work reads them.
     ...freeAntSystems(world.species, outdoorShelter(world)),
@@ -380,7 +379,7 @@ function commandHandlers(
     ...WEATHER_COMMAND_HANDLERS,
     ...DAY_COMMAND_HANDLERS,
     ...WORK_SHARE_COMMAND_HANDLERS,
-    ...SEAL_HANDLERS,
+    ...DIRECTIVE_HANDLERS,
     ...WINTER_COMMAND_HANDLERS,
     ...rescueCommandHandlers(rescueDepth()),
     ...noteCommandHandlers(occasions, NOTES_BALANCE.shift.maxMs, NOTES_BALANCE.alarmMs),

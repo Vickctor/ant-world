@@ -19,7 +19,6 @@ import { WINTER_COMMAND_HANDLERS } from '@domain/colony/winterCommandHandlers';
 import { EventBus } from '@domain/core/EventBus';
 import type { RngStreams } from '@domain/core/RngStreams';
 import { rescueCommandHandlers } from '@domain/entrance/rescueCommandHandlers';
-import { SEAL_HANDLERS } from '@domain/entrance/sealCommandHandlers';
 import { NO_GUARD_HANDLERS } from '@domain/guard/guardCommandHandlers';
 import { Chronicle } from '@domain/journal/Chronicle';
 import { JOURNAL_COMMAND_HANDLERS } from '@domain/journal/journalCommandHandlers';
@@ -57,6 +56,7 @@ import { REGION_NEST, REGION_SURFACE } from '@domain/world/Region';
 import { SurfaceNav } from '@domain/world/SurfaceNav';
 import type { SurfaceTerrain } from '@domain/world/SurfaceTerrain';
 import { SIGHT_COMMAND_HANDLERS } from '@domain/world/sightCommandHandlers';
+import { DIRECTIVE_HANDLERS } from '../directiveSystems';
 import { rescueDepth } from '../sealParts';
 import type { GroundCircle } from './gardenProps';
 
@@ -214,7 +214,7 @@ export class SpikeWorld {
         ...SIGHT_COMMAND_HANDLERS,
         ...NO_DIG_HANDLERS,
         ...NO_NOTE_HANDLERS,
-        ...{ ...SEAL_HANDLERS, ...rescueCommandHandlers(rescueDepth()) },
+        ...{ ...DIRECTIVE_HANDLERS, ...rescueCommandHandlers(rescueDepth()) },
         ...PROGRESS_COMMAND_HANDLERS,
         ...{ ...NO_OBSERVATION_HANDLERS, ...NO_MISSION_HANDLERS },
       }),
