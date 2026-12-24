@@ -53,6 +53,8 @@ export interface BrainBalance {
   };
   /** Digging (M3-01). */
   readonly dig: { readonly digMs: number; readonly dropMs: number };
+  /** Building the earthworks (M8-02). */
+  readonly build: { readonly takeMs: number; readonly placeMs: number };
   /** Carrying the nest's waste out (M1-10). */
   readonly clean: {
     readonly loadMg: number;
@@ -103,6 +105,8 @@ export interface BrainContext {
    * those outside go home.
    */
   sheltering: boolean;
+  /** Only the rain keeps them in, and a covered trail leads out under it (M8-02). */
+  dryWays?: boolean;
   /** Share of the outside workers that go out now: fewer at night (M1-12). */
   outsideShare: number;
   /** A decision note sent the resting reserve out too (M2-06b). */

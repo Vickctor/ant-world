@@ -1,7 +1,16 @@
 import type { ColonyLabor } from '../labor/ColonyLabor';
 import type { Squads } from '../squad/Squads';
+import type { Trails } from '../trail/Trails';
 import { REGION_SURFACE } from '../world/Region';
 import type { SpiderBalance } from './SpiderBalance';
+
+/**
+ * Whether an ant at (x, z) is out of its reach: near a strong guard post it dares not (MS-10),
+ * under a trail's roof it cannot get at them (M8-02).
+ */
+function kept(x: number, z: number, squads: Squads | null, trails: Trails | null): boolean {
+  return (squads?.guards?.covers(x, z) ?? false) || (trails?.hides(x, z) ?? false);
+}
 
 /**
  * The ants a spider may go for (MS-11): those walking the garden without company, off the
@@ -37,7 +46,13 @@ export class LoneAnts {
    * on its way home to rest is on its guard: it is not caught. `mouth`: the entrance is open
    * and unguarded, so those at it are caught too.
    */
-  nearest(x: number, z: number, squads: Squads | null, mouth = false): number {
+  nearest(
+    x: number,
+    z: number,
+    squads: Squads | null,
+    mouth = false,
+    trails: Trails | null = null,
+  ): number {
     const { agents, moves } = this.#labor;
     const at = this.#at;
     let best = this.#balance.sightMm;
@@ -49,8 +64,7 @@ export class LoneAnts {
       const az = at[2] ?? 0;
       const gap = Math.hypot(ax - x, az - z);
       if (gap >= best || squads?.isHurt(agents.ids[i] ?? 0)) continue;
-      // Near a strong guard post it dares not (MS-10).
-      if (squads?.guards?.covers(ax, az)) continue;
+      if (kept(ax, az, squads, trails)) continue;
       // Last, since it looks at everyone again.
       if (!this.#exposed(i, ax, az, mouth)) continue;
       best = gap;

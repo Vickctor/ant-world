@@ -1,7 +1,7 @@
 import { parseTrails } from '@domain/trail/parseSavedTrails';
 import { describe, expect, it } from 'vitest';
 
-const good = { slot: 1, points: [0, 0, 60, 0], strength: 0.5, laidMm: 60, layers: [4] };
+const good = { slot: 1, points: [0, 0, 60, 0], strength: 0.5, laidMm: 60, layers: [4], roof: null };
 
 describe('parseTrails', () => {
   it('takes good ones as they are', () => {

@@ -50,6 +50,12 @@
   opacity: 0.75;
 }
 
+.work {
+  padding: var(--space-2);
+  border: 1px solid var(--paper-edge);
+  border-radius: var(--radius-card);
+}
+
 /* The buildings, a paper card at the left above the console (ADR-0105). */
 .sheet {
   position: absolute;

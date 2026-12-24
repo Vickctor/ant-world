@@ -7,6 +7,7 @@ import { REGION_NEST } from '../../world/Region';
 import type { DemandPlanner } from '../DemandPlanner';
 import type { JobKind } from '../WorkKind';
 import type { WorldOps } from '../WorldOps';
+import type { AwayBuilding } from './AwayBuilding';
 import type { AwayDigging } from './AwayDigging';
 import type { AwayEggs } from './AwayEggs';
 import type { AwayRoster } from './AwayRoster';
@@ -69,6 +70,7 @@ export class AwayWork {
   readonly #aphidMove: AphidMove;
   readonly #eggs: AwayEggs | null;
   readonly #digging: AwayDigging | null;
+  readonly #building: AwayBuilding | null;
   readonly #load: FoodLoad = { sugarMg: 0, proteinMg: 0, waterMg: 0, materialMg: 0 };
   /** Ants standing at each plant's aphids (for the aphids' own system, `AphidTending`). */
   readonly tenders: Float64Array;
@@ -92,6 +94,8 @@ export class AwayWork {
     readonly eggs?: AwayEggs | null;
     /** The nest's digging (M3-03); null where nobody digs (the measurement scene, tests). */
     readonly digging?: AwayDigging | null;
+    /** The earthworks in the garden (M8-02); null where nobody builds. */
+    readonly building?: AwayBuilding | null;
   }) {
     this.#ops = parts.ops;
     this.#planner = parts.planner;
@@ -102,6 +106,7 @@ export class AwayWork {
     this.#aphidMove = parts.aphidMove;
     this.#eggs = parts.eggs ?? null;
     this.#digging = parts.digging ?? null;
+    this.#building = parts.building ?? null;
     this.tenders = new Float64Array(parts.plants.length);
   }
 
@@ -119,6 +124,7 @@ export class AwayWork {
     this.tenders.fill(0);
     this.#cleanOwed = 0;
     this.#digging?.reset();
+    this.#building?.reset();
   }
 
   /**
@@ -143,12 +149,17 @@ export class AwayWork {
       if (job.kind === 'haul') spare += this.#haul(step, roster, job.target, busy, known);
       else if (job.kind === 'tendAphids') {
         this.#tend(step, roster, job.target, busy * known.plantShareLeft(job.target));
-      } else if (job.kind === 'dig') {
-        this.done.pellets += this.#digging?.dig(step, busy) ?? 0;
-      } else this.#clean(step, roster, busy);
+      } else if (job.kind === 'cleanNest') this.#clean(step, roster, busy);
+      else this.#soil(step, job.kind, busy);
     }
     if (roster.counts.of('cleanNest') <= 0) this.#cleanOwed = 0;
     if (spare > 0) this.#topUp(step, roster, spare, known);
+  }
+
+  /** The diggers in the nest (M3-03), or building in the garden (M8-02). */
+  #soil(step: AwayStep, kind: JobKind, busy: number): void {
+    if (kind === 'build') this.#building?.build(step, busy);
+    else this.done.pellets += this.#digging?.dig(step, busy) ?? 0;
   }
 
   /** The haulers whose food ran out early go on to the next food for the rest of the step. */

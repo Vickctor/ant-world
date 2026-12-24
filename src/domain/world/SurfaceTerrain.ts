@@ -6,7 +6,7 @@ import type { SurfaceRaise } from './SurfaceRaise';
  * Heights sit on a regular grid; between them the ground is two triangles per cell, split
  * along the same diagonal as the drawn mesh, so ants stand exactly on what is drawn.
  * The blueprint gives the shape; the mound the diggers carry out lies on top of it, in a
- * `SurfaceRaise` (M3-01b), and `raise` and `slide` are the only ways to change it.
+ * `SurfaceRaise` (M3-01b), and `raise`, `lower` and `slide` are the only ways to change it.
  */
 export class SurfaceTerrain {
   readonly cells: number;
@@ -66,6 +66,21 @@ export class SurfaceTerrain {
     if (!raise || !(mm > 0) || k < 0 || k >= raise.heights.length) return;
     raise.heights[k] = (raise.heights[k] ?? 0) + mm;
     raise.touch();
+  }
+
+  /**
+   * Lowers sample `k` by up to `mm` of the soil raised on it (M8-02); the blueprint's ground
+   * stays. Returns by how much.
+   */
+  lower(k: number, mm: number): number {
+    const raise = this.#raise;
+    if (!raise || !(mm > 0)) return 0;
+    const at = raise.heights[k] ?? 0;
+    const taken = Math.min(mm, at);
+    if (!(taken > 0)) return 0;
+    raise.heights[k] = at - taken;
+    raise.touch();
+    return taken;
   }
 
   /**

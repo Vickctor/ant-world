@@ -35,6 +35,8 @@ export interface AllocationBalance {
   readonly nestDistanceMm: number;
   /** A job inside a gather mark scores this many times higher (M1-08). */
   readonly gatherBoost: number;
+  /** How much more building the earthworks is wanted than digging (M8-02). */
+  readonly build: { readonly demand: number };
   /** Nursing (M2-02). */
   readonly nurse: NursingBalance;
 }
@@ -66,6 +68,8 @@ export interface LaborWorld {
    * nobody goes again.
    */
   readonly sheltering?: boolean;
+  /** Only the rain keeps them in, and a covered trail leads out under it (M8-02). */
+  readonly dryWays?: boolean;
   /** Share of the outside workers that go out now (M1-12): fewer at night; 1 without it. */
   readonly outsideShare?: number;
   /**

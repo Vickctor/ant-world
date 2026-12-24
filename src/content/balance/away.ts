@@ -68,7 +68,7 @@ export const AWAY_BALANCE = {
   // The soil, against the walking diggers (M3-03, 2026-12-17: 50–300 workers, three seeds, a
   // marked place; the model carried out 17% less than the walking diggers, its way through the
   // nest being an estimate).
-  efficiency: { haul: 0.88, tendAphids: 1, cleanNest: 1, dig: 1.21 },
+  efficiency: { haul: 0.88, tendAphids: 1, cleanNest: 1, dig: 1.21, build: 1 },
   /** Share of a tender's trip spent at the aphids, tending them. */
   tendStandShare: 0.6,
   /**

@@ -29,7 +29,7 @@ const STRUCTURES: readonly UpgradeId[] = [
 ];
 
 /** What the colony builds in later steps (M8), shown locked till then. */
-const COMING = ['coveredTrail', 'rampart', 'depot', 'secondEntrance'] as const;
+const COMING = ['rampart', 'depot', 'secondEntrance'] as const;
 
 export interface BuildingsSheetProps {
   /** Digging the marked chambers (M3-01, M3-02); omitted where nothing is dug. */
@@ -74,6 +74,7 @@ export function BuildingsSheet({
         {dig && <Chambers dig={dig} directives={directives} />}
         {upgrades && <Structures upgrades={upgrades} />}
         {wilds && <WildsSection wilds={wilds} />}
+        <Earthworks />
         <Coming />
       </div>
     </section>
@@ -147,6 +148,22 @@ function Structures({ upgrades }: { upgrades: NonNullable<BuildingsSheetProps['u
             )}
           </li>
         ))}
+      </ul>
+    </section>
+  );
+}
+
+/** What the diggers build of the mound's soil in the garden (M8). */
+function Earthworks() {
+  return (
+    <section data-testid="buildings-earthworks">
+      <h2 className={styles.heading}>{t('buildings.earthworks')}</h2>
+      <p className={styles.hint}>{t('buildings.earthworksHint')}</p>
+      <ul className={styles.cards}>
+        <li className={styles.work} data-testid="building-coveredTrail">
+          <span className={upgradeStyles.name}>{t('buildings.coveredTrail.name')}</span>
+          <span className={styles.state}>{t('buildings.coveredTrail.about')}</span>
+        </li>
       </ul>
     </section>
   );

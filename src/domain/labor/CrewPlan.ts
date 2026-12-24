@@ -11,6 +11,8 @@ export interface CrewConditions {
   readonly outsideShare: number;
   /** Nobody goes out: rain, the midday rest, or a note's answer. */
   readonly sheltering: boolean;
+  /** In that rain a covered trail leads out (M8-02): gatherers and tenders go. */
+  readonly dryWays?: boolean;
   /** A meter is urgent (M2-07f): the reserve goes out for this work. */
   readonly help: HelpKind | null;
   /** A decision note's rally (M2-06b): the reserve goes out to forage. */
@@ -49,6 +51,7 @@ export class CrewPlan {
   #lastVersion = -1;
   #lastOutsideShare = Number.NaN;
   #lastSheltering = false;
+  #lastDryWays = false;
   #lastHelp: HelpKind | null = null;
   #lastRally = false;
   #lastDigging = false;
@@ -88,16 +91,17 @@ export class CrewPlan {
   update(workers: number, shares: WorkShares, conditions: CrewConditions): void {
     if (this.#same(workers, shares, conditions)) return;
     const { outsideShare, sheltering, help, rally } = conditions;
-    const digging = conditions.digging ?? false;
+    const { digging = false, dryWays = false, squads = 0 } = conditions;
     this.#lastWorkers = workers;
     this.#lastShares = shares;
     this.#lastVersion = shares.version;
     this.#lastOutsideShare = outsideShare;
     this.#lastSheltering = sheltering;
+    this.#lastDryWays = dryWays;
     this.#lastHelp = help;
     this.#lastRally = rally;
     this.#lastDigging = digging;
-    this.#lastSquads = conditions.squads ?? 0;
+    this.#lastSquads = squads;
     // With nothing marked to dig, the diggers rest with the reserve (M3-01).
     if (digging) shares.quotas(workers, this.#crew);
     else shares.quotasIdleDig(workers, this.#crew);
@@ -112,9 +116,19 @@ export class CrewPlan {
     const into = SHARE_INDEX[help ?? 'forage'];
     this.#weights[into] = (this.#weights[into] ?? 0) + this.#helpers;
     total += this.#helpers;
-    this.#outside = sheltering || total === 0 ? 0 : Math.max(1, Math.round(total * outsideShare));
+    const able = sheltering ? this.#underRoof(dryWays) : total;
+    this.#outside = able === 0 ? 0 : Math.max(1, Math.round(able * outsideShare));
     this.#held = total - this.#outside + this.#guardsIn(sheltering);
     apportion(this.#outside, this.#weights, OUTSIDE_KINDS, this.#out, this.#scratch);
+  }
+
+  /** In rain only the gatherers and the tenders go, and only under a roof (M8-02). */
+  #underRoof(dryWays: boolean): number {
+    const { forage, tend } = SHARE_INDEX;
+    for (let k = 0; k < OUTSIDE_KINDS; k++) {
+      if (!dryWays || (k !== forage && k !== tend)) this.#weights[k] = 0;
+    }
+    return (this.#weights[forage] ?? 0) + (this.#weights[tend] ?? 0);
   }
 
   /** The guards keep to their posts at night too, but not in rain (MS-10). */
@@ -129,6 +143,7 @@ export class CrewPlan {
       shares.version === this.#lastVersion &&
       c.outsideShare === this.#lastOutsideShare &&
       c.sheltering === this.#lastSheltering &&
+      (c.dryWays ?? false) === this.#lastDryWays &&
       c.help === this.#lastHelp &&
       c.rally === this.#lastRally &&
       (c.digging ?? false) === this.#lastDigging &&

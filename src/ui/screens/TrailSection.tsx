@@ -47,13 +47,27 @@ export function TrailItem({
   const model = useViewModel(trails);
   const trail = model.available ? model.trails.find((one) => one.slot === slot) : undefined;
   if (!trail) return null;
-  return <Trail trail={trail} onClear={() => controller.clear(trail.slot)} />;
+  return (
+    <Trail
+      trail={trail}
+      onClear={() => controller.clear(trail.slot)}
+      onCover={() => controller.cover(trail.slot)}
+    />
+  );
 }
 
 const nameOf = (slot: number) => t('trails.name', { slot: formatInteger(slot) });
 
 /** A trail: where it leads, and how strong it is. */
-function Trail({ trail, onClear }: { trail: TrailCard; onClear: () => void }) {
+function Trail({
+  trail,
+  onClear,
+  onCover,
+}: {
+  trail: TrailCard;
+  onClear: () => void;
+  onCover: () => void;
+}) {
   const { slot, target, state, percent } = trail;
   const name = nameOf(slot);
   const laid = state !== 'waiting' && state !== 'laying';
@@ -76,7 +90,19 @@ function Trail({ trail, onClear }: { trail: TrailCard; onClear: () => void }) {
           aria-label={t('trails.strength')}
         />
       )}
+      <RoofLine trail={trail} />
       <PanelActions>
+        {trail.roof === 'open' && (
+          <button
+            type="button"
+            className={styles.plain}
+            title={t('trails.roof.hint')}
+            data-testid={`trail-cover-${slot}`}
+            onClick={onCover}
+          >
+            {t('trails.roof.build')}
+          </button>
+        )}
         <button
           type="button"
           className={styles.plain}
@@ -88,6 +114,16 @@ function Trail({ trail, onClear }: { trail: TrailCard; onClear: () => void }) {
         </button>
       </PanelActions>
     </PanelCard>
+  );
+}
+
+/** Its roof of soil, while one is built or stands (M8-02). */
+function RoofLine({ trail: { roof, roofPercent } }: { trail: TrailCard }) {
+  if (roof === 'none' || roof === 'open') return null;
+  return (
+    <p className={styles.line} data-testid="trail-roof" data-roof={roof}>
+      {t(`trails.roof.${roof}`, { percent: formatInteger(roofPercent) })}
+    </p>
   );
 }
 

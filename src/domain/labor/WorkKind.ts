@@ -58,11 +58,12 @@ export function isShareKind(value: unknown): value is ShareKind {
   return typeof value === 'string' && (SHARE_KINDS as readonly string[]).includes(value);
 }
 
-export const JOB_KINDS = ['haul', 'tendAphids', 'cleanNest', 'dig'] as const;
+export const JOB_KINDS = ['haul', 'tendAphids', 'cleanNest', 'dig', 'build'] as const;
 /**
  * The jobs on the colony's board (docs/ARCHITECTURE.md "NPC-hangyák"): hauling a piece of
  * food home (M1-06), milking a plant's aphids for honeydew (M1-07), carrying the nest's waste
- * out to the midden (M1-10), digging the marked places of the nest (M3-01); nursing is no job.
+ * out to the midden (M1-10), digging the marked places of the nest (M3-01),
+ * building the earthworks in the garden of its soil (M8-02); nursing is no job.
  */
 export type JobKind = (typeof JOB_KINDS)[number];
 
@@ -72,6 +73,7 @@ export const WORK_OF_JOB: Readonly<Record<JobKind, WorkKind>> = {
   tendAphids: 'tend',
   cleanNest: 'clean',
   dig: 'dig',
+  build: 'dig',
 };
 
 export function isJobKind(value: unknown): value is JobKind {

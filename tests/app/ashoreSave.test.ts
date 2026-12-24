@@ -40,7 +40,14 @@ function drowned(save: SaveGame): SaveGame {
     ...{ sugarMg: 5, proteinMg: 5, waterMg: 0 },
     ...{ materialMg: 0, takenMg: 0 },
   };
-  const trail = { slot: 1, points: [30, 35, 0, 120, x, z], strength: 0.5, laidMm: 180, layers: [] };
+  const trail = {
+    slot: 1,
+    points: [30, 35, 0, 120, x, z],
+    strength: 0.5,
+    laidMm: 180,
+    layers: [],
+    roof: null,
+  };
   return {
     ...save,
     directives: { ...directives, trails: [trail] },

@@ -103,7 +103,15 @@ describe('what the skills do', () => {
     const trips = new AwayTrips({
       ...{ speedMmPerS: 10, loadedFactor: 0.5, nestLegMm: 50, detour: 1, climbMm: 50 },
       ...{ biteMs: 9_000, drinkMs: 80_000, unloadMs: 20_000, tendRoundMs: 30_000 },
-      ...{ pickMs: 6_000, dumpMs: 4_000, digMs: 12_000, dropMs: 2_000, moundMm: 10 },
+      ...{
+        pickMs: 6_000,
+        dumpMs: 4_000,
+        digMs: 12_000,
+        dropMs: 2_000,
+        takeMs: 2_000,
+        placeMs: 3_000,
+        moundMm: 10,
+      },
     });
     const bite = trips.haulMs('bite', 50, 1);
     const crop = trips.haulMs('crop', 50, 1);

@@ -135,7 +135,7 @@ export class DemandPlanner {
     const list = jobs.jobs;
     for (let j = list.length - 1; j >= 0; j--) {
       const job = list[j];
-      if (!job) continue;
+      if (!job || job.kind === 'build') continue;
       const slots =
         this.#nestSlots(job, litterMg, marks, digFront) ??
         this.#gardenSlots(job, food, aphids, marks, squads);
@@ -143,6 +143,14 @@ export class DemandPlanner {
       else this.#offer(job, this.#waits(job, food, aphids) ? 0 : slots);
     }
     this.#post(jobs, litterMg, digFront, marks);
+  }
+
+  /** The builders' job (M8-02): posted while there is something to build and soil for it. */
+  planBuilding(jobs: JobBoard, slots: number): void {
+    const job = jobs.find('build', 0);
+    if (job && slots === 0) jobs.cancel(job.id);
+    else if (job) this.#offer(job, slots);
+    else if (slots > 0) jobs.post('build', 0, slots);
   }
 
   #offer(job: Job, slots: number): void {

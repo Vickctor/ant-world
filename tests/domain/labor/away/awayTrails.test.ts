@@ -7,7 +7,14 @@ import { Trails } from '@domain/trail/Trails';
 import { describe, expect, it } from 'vitest';
 
 const B = DIRECTIVES_BALANCE.trails;
-const drawn = { slot: 1, points: [0, 0, 100, 0], strength: 0, laidMm: 0, layers: [4, 5] };
+const drawn = {
+  slot: 1,
+  points: [0, 0, 100, 0],
+  strength: 0,
+  laidMm: 0,
+  layers: [4, 5],
+  roof: null,
+};
 
 function lay(dtMs: number, steps: number) {
   const events: DomainEvent[] = [];

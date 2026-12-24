@@ -7,7 +7,14 @@ import type { Command } from '@domain/sim/Command';
 import { describe, expect, it } from 'vitest';
 import { fakePort } from '../../support/fakePort';
 
-const TRAIL: TrailInfo = { slot: 1, points: [0, 0, 50, 50], strength: 0, laid: 0.42, layers: 3 };
+const TRAIL: TrailInfo = {
+  slot: 1,
+  points: [0, 0, 50, 50],
+  strength: 0,
+  laid: 0.42,
+  layers: 3,
+  roof: null,
+};
 const FOOD = { id: 4, kind: 'apple', x: 60, z: 50, left: 1 };
 
 function setup(...trails: TrailInfo[]) {
@@ -74,7 +81,9 @@ describe('drawing a trail', () => {
 describe('the trails’ cards', () => {
   it('say where a trail leads and how far it is', () => {
     const { answers, presenter, model } = setup(TRAIL);
-    expect(model().trails).toEqual([{ slot: 1, target: 'apple', state: 'laying', percent: 40 }]);
+    expect(model().trails).toEqual([
+      { slot: 1, target: 'apple', state: 'laying', percent: 40, roof: 'none', roofPercent: 0 },
+    ]);
     const same = model().trails;
     presenter.refresh();
     expect(model().trails).toBe(same);

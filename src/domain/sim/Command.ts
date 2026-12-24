@@ -201,6 +201,8 @@ export type Command =
   | { readonly type: 'DrawTrail'; readonly points: readonly number[] }
   /** Trail `slot` is no more (MS-06). */
   | { readonly type: 'ClearTrail'; readonly slot: number }
+  /** The diggers build a roof of soil over trail `slot` (M8-02). */
+  | { readonly type: 'CoverTrail'; readonly slot: number }
   /** Marks a guard post at (x, z) mm (MS-10): the guards are shared among the posts. */
   | { readonly type: 'PlacePost'; readonly x: number; readonly z: number }
   /** Guard post `slot` is no more (MS-10). */

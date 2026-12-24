@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 const B = DIRECTIVES_BALANCE.trails;
 const data = (strength = 0, layers: number[] = [], slot = 1) => ({
-  ...{ slot, strength, layers, laidMm: 0 },
+  ...{ slot, strength, layers, laidMm: 0, roof: null },
   points: [0, 0, 20, 0, 40, 0, 40, 30],
 });
 const trail = (strength = 0) => new Trail(data(strength), B);

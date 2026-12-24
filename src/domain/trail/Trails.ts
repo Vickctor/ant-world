@@ -1,4 +1,5 @@
 import type { Hashable, StateHasher } from '../core/StateHasher';
+import type { BuildSite, BuildSites } from '../works/BuildSite';
 import { Trail, type TrailBalance, type TrailData } from './Trail';
 
 export const TRAIL_END_REASONS = ['faded', 'washed', 'cleared', 'blocked'] as const;
@@ -12,7 +13,7 @@ export type TrailEndReason = (typeof TRAIL_END_REASONS)[number];
  * The player's pheromone trails (MS-06, ADR-0070): those drawn and those that smell. Asked on
  * the tick path (`laidBy`, `bySlot`, `leadingTo`); allocates nothing there.
  */
-export class Trails implements Hashable {
+export class Trails implements Hashable, BuildSites {
   readonly #balance: TrailBalance;
   /** In the order of their slots. */
   readonly #list: Trail[] = [];
@@ -59,7 +60,7 @@ export class Trails implements Hashable {
   }
 
   draw(slot: number, points: readonly number[]): void {
-    this.#add({ slot, points, strength: 0, laidMm: 0, layers: [] });
+    this.#add({ slot, points, strength: 0, laidMm: 0, layers: [], roof: null });
   }
 
   /** A trail the player's ant laid as she came home (M9-05): it smells at once. */
@@ -117,6 +118,39 @@ export class Trails implements Hashable {
   takenTo(x: number, z: number, straightMm: number): Trail | null {
     const trail = this.leadingTo(x, z);
     return trail && trail.lengthMm <= straightMm * this.#balance.detour ? trail : null;
+  }
+
+  /** Whether any trail has its whole roof (M8-02): in rain the ants go out along it. */
+  get anyCovered(): boolean {
+    for (const trail of this.#list) if (trail.covered) return true;
+    return false;
+  }
+
+  /** Whether a trail with its whole roof leads to (x, z). */
+  coveredTo(x: number, z: number): boolean {
+    for (const trail of this.#list) {
+      if (!trail.covered) continue;
+      if (Math.hypot(trail.endX - x, trail.endZ - z) <= this.#balance.endReachMm) return true;
+    }
+    return false;
+  }
+
+  /** Whether (x, z) lies under a whole roof. */
+  hides(x: number, z: number): boolean {
+    for (const trail of this.#list) {
+      if (trail.covered && trail.passes(x, z, this.#balance.halfWidthMm)) return true;
+    }
+    return false;
+  }
+
+  /** The first roof still being built. */
+  next(): BuildSite | null {
+    for (const { roof } of this.#list) if (roof && !roof.done) return roof;
+    return null;
+  }
+
+  byKey(key: number): BuildSite | null {
+    return this.bySlot(key)?.roof ?? null;
   }
 
   data(): TrailData[] {

@@ -19,7 +19,7 @@ export interface TrailGarden {
   dry?(x: number, z: number): { readonly x: number; readonly z: number };
 }
 
-type TrailCommands = Pick<CommandHandlers, 'DrawTrail' | 'ClearTrail'>;
+type TrailCommands = Pick<CommandHandlers, 'DrawTrail' | 'ClearTrail' | 'CoverTrail'>;
 
 /**
  * Handlers of the player's pheromone trails (MS-06, ADR-0070): drawing one from the nest
@@ -39,6 +39,16 @@ export function trailCommandHandlers(
         const slot = trails?.freeSlot(rules.most) ?? null;
         const path = trailPath(garden.entrance, points, rules);
         if (trails && slot !== null && path) trails.draw(slot, dryLine(path, garden));
+      },
+    },
+    CoverTrail: {
+      validate(state, { slot }) {
+        const trail = state.trails?.bySlot(slot);
+        if (!trail) return 'not-found';
+        return trail.laid && !trail.roof ? null : 'no-change';
+      },
+      apply(state, { slot }) {
+        state.trails?.bySlot(slot)?.cover();
       },
     },
     ClearTrail: {
@@ -92,4 +102,5 @@ function noTrail(
 export const NO_TRAIL_HANDLERS: TrailCommands = {
   DrawTrail: { validate: () => 'no-change', apply: () => {} },
   ClearTrail: { validate: () => 'not-found', apply: () => {} },
+  CoverTrail: { validate: () => 'not-found', apply: () => {} },
 };

@@ -1,6 +1,7 @@
 import type { ColonyLabor } from '@domain/labor/ColonyLabor';
 import { LoneAnts } from '@domain/spider/LoneAnts';
 import type { Squads } from '@domain/squad/Squads';
+import type { Trails } from '@domain/trail/Trails';
 import { REGION_SURFACE } from '@domain/world/Region';
 import { describe, expect, it } from 'vitest';
 
@@ -54,6 +55,13 @@ describe('LoneAnts', () => {
     const lone = new LoneAnts(labor(crowd), ENTRANCE, CLEAR_MM, BALANCE);
     expect(lone.nearest(60, 0, NO_SQUADS, true)).toBeGreaterThanOrEqual(0);
     expect(lone.x).toBeGreaterThan(5);
+  });
+
+  it('cannot get at an ant under the roof of a covered trail (M8-02)', () => {
+    const lone = new LoneAnts(labor([[90, 0]]), ENTRANCE, CLEAR_MM, BALANCE);
+    const roofed = (x: number) => ({ hides: (at: number) => at === x }) as unknown as Trails;
+    expect(lone.nearest(60, 0, NO_SQUADS, false, roofed(90))).toBe(-1);
+    expect(lone.nearest(60, 0, NO_SQUADS, false, roofed(10))).toBe(0);
   });
 
   it('still needs a lone ant away from the entrance', () => {

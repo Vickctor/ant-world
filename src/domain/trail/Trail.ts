@@ -1,4 +1,5 @@
 import type { Hashable, StateHasher } from '../core/StateHasher';
+import { Roof } from './Roof';
 
 /** A trail's numbers (content/balance/directives.ts). */
 export interface TrailBalance {
@@ -12,8 +13,12 @@ export interface TrailBalance {
   readonly pull: number;
   /** A job this near its end is the trail's (mm). */
   readonly endReachMm: number;
+  /** The trail reaches this far from its line (mm). */
+  readonly halfWidthMm: number;
   /** A trail at most this much longer than the straight way is taken (times). */
   readonly detour: number;
+  /** The roof of soil over it (M8-02): pellets per mm, and how strong a covered trail stays. */
+  readonly roof: { readonly pelletsPerMm: number; readonly keptAt: number };
 }
 
 /** A trail as saved and sent to the views. */
@@ -27,6 +32,8 @@ export interface TrailData {
   readonly laidMm: number;
   /** The ants laying it. */
   readonly layers: readonly number[];
+  /** The pellets of its roof (M8-02); null while the player asked for none. */
+  readonly roof: number | null;
 }
 
 /**
@@ -44,6 +51,7 @@ export class Trail implements Hashable {
   #strength: number;
   #laidMm: number;
   readonly #layers: number[];
+  #roof: Roof | null;
 
   constructor(data: TrailData, balance: TrailBalance) {
     if (data.points.length < 4) throw new RangeError(`Trail ${data.slot} has no length`);
@@ -54,6 +62,7 @@ export class Trail implements Hashable {
     this.#strength = data.strength;
     this.#laidMm = data.laidMm;
     this.#layers = [...data.layers];
+    this.#roof = data.roof === null ? null : this.#roofOf(data.roof);
   }
 
   get strength(): number {
@@ -71,6 +80,25 @@ export class Trail implements Hashable {
 
   get layers(): readonly number[] {
     return this.#layers;
+  }
+
+  /** The roof built over it (M8-02); null while the player asked for none. */
+  get roof(): Roof | null {
+    return this.#roof;
+  }
+
+  /** Whether its roof stands from end to end: dry in rain, and no spider gets in. */
+  get covered(): boolean {
+    return this.#roof?.done ?? false;
+  }
+
+  /** The player wants a roof over it. */
+  cover(): void {
+    this.#roof ??= this.#roofOf(0);
+  }
+
+  #roofOf(pellets: number): Roof {
+    return new Roof(this, this.#balance.roof.pelletsPerMm, pellets);
   }
 
   get pointCount(): number {
@@ -134,9 +162,35 @@ export class Trail implements Hashable {
     this.#strength = 1 - (1 - this.#strength) * this.#kept(mm / this.lengthMm);
   }
 
-  /** It fades for `ms`, its mean lifetime being `lifeMs`. */
-  fade(ms: number, lifeMs: number): void {
-    this.#strength *= Math.exp(-ms / lifeMs);
+  /**
+   * It fades for `ms`, its mean lifetime being `lifeMs`, under its roof `dryLifeMs`. One with a
+   * roof, or getting one, never fades away: its smell keeps under it (M8-02).
+   */
+  fade(ms: number, lifeMs: number, dryLifeMs = lifeMs): void {
+    const roofed = this.#roof?.share ?? 0;
+    this.#strength *= Math.exp(-ms * ((1 - roofed) / lifeMs + roofed / dryLifeMs));
+  }
+
+  /** Its strength is `least` at the least, and under a whole roof what the roof keeps. */
+  keepUnderRoof(least: number): void {
+    if (!this.#roof) return;
+    const kept = least + (this.#balance.roof.keptAt - least) * this.#roof.share;
+    this.#strength = Math.max(this.#strength, kept);
+  }
+
+  /** Whether (x, z) lies within `reachMm` of its line. */
+  passes(x: number, z: number, reachMm: number): boolean {
+    const { points } = this;
+    for (let k = 2; k < points.length; k += 2) {
+      const ax = points[k - 2] ?? 0;
+      const az = points[k - 1] ?? 0;
+      const dx = (points[k] ?? 0) - ax;
+      const dz = (points[k + 1] ?? 0) - az;
+      const along = ((x - ax) * dx + (z - az) * dz) / Math.max(1e-6, dx * dx + dz * dz);
+      const t = Math.max(0, Math.min(1, along));
+      if (Math.hypot(x - ax - dx * t, z - az - dz * t) <= reachMm) return true;
+    }
+    return false;
   }
 
   /** The share of what is missing that `passes` loaded passings leave missing. */
@@ -151,6 +205,7 @@ export class Trail implements Hashable {
       strength: this.#strength,
       laidMm: this.#laidMm,
       layers: [...this.#layers],
+      roof: this.#roof?.pellets ?? null,
     };
   }
 
@@ -159,6 +214,8 @@ export class Trail implements Hashable {
     for (const at of this.points) hasher.float64(at);
     hasher.float64(this.#strength).float64(this.#laidMm).uint32(this.#layers.length);
     for (const ant of this.#layers) hasher.uint32(ant);
+    // Only where there is one: a game without roofs hashes as ever.
+    if (this.#roof) hasher.uint32(0x700f).float64(this.#roof.pellets);
   }
 }
 

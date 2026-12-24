@@ -74,6 +74,7 @@ export class NpcSystem implements SimSystem {
     // Rain keeps the ants in (M1-09); so does the midday rest in drought or heat, and at night
     // fewer go out, while the ants follow the time of day (M1-12); and a note's answer (M2-06b).
     ctx.sheltering = this.#shelter?.keepsIn(state) ?? false;
+    ctx.dryWays = dryWaysOpen(state, this.#shelter);
     ctx.squads = state.squads;
     ctx.trails = state.trails;
     ctx.prey = state.prey;
@@ -107,6 +108,16 @@ export class NpcSystem implements SimSystem {
   }
 }
 
+/** Whether only the rain keeps the ants in, and a covered trail leads out under it (M8-02). */
+export function dryWaysOpen(state: SimState, shelter: Shelter | null): boolean {
+  return (state.trails?.anyCovered ?? false) && (shelter?.onlyRain(state) ?? false);
+}
+
+/** What the builders have to do now (M8-02): places for as many as may build. */
+export interface BuildWork {
+  slots(): number;
+}
+
 /** What follows the dug chambers into the places the ants go (M3-02, `ZoneGrowth`). */
 export interface PlaceGrowth {
   update(): void;
@@ -123,13 +134,16 @@ export class LaborPlanSystem implements SimSystem {
   readonly #planner: DemandPlanner;
   readonly #dig: DigPlan | null;
   readonly #growth: PlaceGrowth | null;
+  readonly #build: BuildWork | null;
 
   constructor(
     labor: ColonyLabor,
     planner: DemandPlanner,
     dig: DigPlan | null = null,
     growth: PlaceGrowth | null = null,
+    build: BuildWork | null = null,
   ) {
+    this.#build = build;
     this.#labor = labor;
     this.#planner = planner;
     this.#dig = dig;
@@ -148,6 +162,7 @@ export class LaborPlanSystem implements SimSystem {
     if (food) {
       const litterMg = colony?.litterMg ?? 0;
       this.#planner.update(this.#labor.jobs, food, aphids, marks, litterMg, front, squads);
+      this.#planner.planBuilding(this.#labor.jobs, this.#build?.slots() ?? 0);
     }
   }
 }

@@ -59,7 +59,10 @@ export class TrailSystem implements SimSystem {
     if (!trails) return;
     const { lifeMs, rainLifeMs, goneAt } = this.#care;
     // A lasting trail keeps longer in the dry; the rain washes it off all the same (M5-04).
-    trail.fade(ms, raining ? rainLifeMs : lifeMs * trailLifeFactor(state.colony?.projects));
+    // A roof keeps the rain off (M8-02).
+    const dryLifeMs = lifeMs * trailLifeFactor(state.colony?.projects);
+    trail.fade(ms, raining ? rainLifeMs : dryLifeMs, dryLifeMs);
+    trail.keepUnderRoof(goneAt);
     if (trail.strength >= goneAt) return;
     trails.end(trail);
     events.emit({ type: 'TrailEnded', slot: trail.slot, reason: raining ? 'washed' : 'faded' });

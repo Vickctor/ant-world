@@ -106,7 +106,8 @@ export class SpiderSystem implements SimSystem {
     const { lone, motion, balance } = this.#parts;
     herd.spot(prey, this.#at);
     const [x = 0, z = 0] = this.#at;
-    const i = lone.nearest(x, z, context.state.squads, this.#mouthOpen(context.state));
+    const { squads, trails } = context.state;
+    const i = lone.nearest(x, z, squads, this.#mouthOpen(context.state), trails);
     if (i < 0) return;
     if (Math.hypot(lone.x - x, lone.z - z) > balance.strikeMm) {
       motion.rush(prey, lone.x, lone.z);

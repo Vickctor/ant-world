@@ -93,6 +93,8 @@ export interface RestoredWorld {
   readonly grounds: ForageGrounds;
   /** The player's marked digging (M3-01). */
   readonly digging: NestDigging;
+  /** The player's trails (MS-06), whose roofs the diggers build (M8-02). */
+  readonly trails: Trails;
   /** The colony's stamps (M2-07). */
   readonly progress: MilestoneTracker;
   readonly materials: SoilMaterialTable;

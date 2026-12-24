@@ -195,11 +195,15 @@ export interface TrailInfo {
   readonly laid: number;
   /** How many ants lay it now. */
   readonly layers: number;
+  /** How much of its roof stands, 0 … 1 (M8-02); null while the player asked for none. */
+  readonly roof: number | null;
 }
 
 export interface TrailsInfo {
   /** The weather or the alarm keeps the ants in: the plans wait. */
   readonly waiting: boolean;
+  /** The builders are at the earthworks (M8-02): there is soil for them. */
+  readonly building: boolean;
   readonly trails: readonly TrailInfo[];
 }
 

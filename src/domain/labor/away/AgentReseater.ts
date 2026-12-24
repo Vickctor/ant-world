@@ -140,6 +140,8 @@ export class AgentReseater {
   #spotOf(job: Job, food: SurfaceFood): Spot | null {
     const { places } = this.#parts;
     if (job.kind === 'haul') return food.byId(job.target);
+    // The builders by the mound they take their soil from (M8-02).
+    if (job.kind === 'build') return this.#parts.entrance;
     if (job.kind === 'tendAphids') return places.plants[job.target] ?? null;
     return places.midden ?? null;
   }

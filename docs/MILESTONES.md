@@ -1047,7 +1047,7 @@ A kolónia látványosan formálja a kertet, és erősebb dolgozókat nevel.
     - a katona 25%-kal hosszabb, 30%-kal többet visz, harcban és őrségben kettőnek számít; az esélyek és az őrhelyek erőt számolnak;
     - egy nyári hét „sok katona” és bőséges petézés mellett sem okoz ínséget, de 16–24%-kal kevesebb hangyával zárul;
     - 56-os séma: a régi mentés katonák nélkül, változatlanul folytatódik.
-- [ ] **M8-02 Fedett út** · `m8-02-covered-trail` (korábban MS-15)
+- [x] **M8-02 Fedett út** · `m8-02-covered-trail` ([ADR-0146](adr/0146-fedett-ut-a-kupac-foldjebol.md); korábban MS-15)
   - Földből épített védett folyosó egy feromonút fölé: véd az esőtől és a póktól, nem mosódik el. Az anyag a kupackészlet; az építés a meglévő építkezési munkával (`BarnBuilding` mintájára) halad, távollétben is.
   - Kipróbálás: fedett utat kérsz a pitypanghoz, és a fejők esőben is járnak.
 - [ ] **M8-03 Védősánc és előretolt raktár** · `m8-03-rampart-depot` (korábban MS-16)

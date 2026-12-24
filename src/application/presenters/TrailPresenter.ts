@@ -2,7 +2,7 @@ import type { RejectionCode } from '@domain/sim/Command';
 import type { TrailEndReason } from '@domain/trail/Trails';
 import type { FoodKind } from '@domain/world/FoodItem';
 import type { TrailController } from '../controllers/TrailController';
-import type { TrailInfo } from '../gardenInfo';
+import type { TrailInfo, TrailsInfo } from '../gardenInfo';
 import type { SimulationPort } from '../SimulationPort';
 import { Presenter } from './Presenter';
 import { Told } from './Told';
@@ -15,18 +15,27 @@ export type TrailTarget = FoodKind | 'aphids' | 'place';
  */
 export type TrailState = 'waiting' | 'laying' | 'faint' | 'medium' | 'strong';
 
+/**
+ * A trail's roof (M8-02): not possible yet, not asked for, wanting soil from the mound, being
+ * built, or whole.
+ */
+export type RoofState = 'none' | 'open' | 'soil' | 'building' | 'done';
+
 export interface TrailCard {
   readonly slot: number;
   readonly target: TrailTarget;
   readonly state: TrailState;
   /** How much of it is laid, or how strong it is (0 … 100, in steps of 5). */
   readonly percent: number;
+  readonly roof: RoofState;
+  /** How much of its roof stands (0 … 100). */
+  readonly roofPercent: number;
 }
 
 /** The latest news of a trail: it was laid, or is no more. */
 export interface TrailNews {
   readonly slot: number;
-  readonly kind: TrailEndReason | 'laid';
+  readonly kind: TrailEndReason | 'laid' | 'covered';
 }
 
 export interface TrailsViewModel {
@@ -82,6 +91,7 @@ export class TrailPresenter extends Presenter<TrailsViewModel> {
     const tell = (news: TrailNews) => this.#news.tell(news);
     this.listen(
       port.on('TrailLaid', ({ slot }) => tell({ slot, kind: 'laid' })),
+      port.on('TrailCovered', ({ slot }) => tell({ slot, kind: 'covered' })),
       port.on('TrailEnded', ({ slot, reason }) => {
         // The player has just cleared it: nothing to tell.
         if (reason !== 'cleared') tell({ slot, kind: reason });
@@ -100,7 +110,7 @@ export class TrailPresenter extends Presenter<TrailsViewModel> {
   protected compute(): TrailsViewModel {
     const info = this.#port.query({ type: 'Trails' });
     if (!info) return NOTHING;
-    const cards = info.trails.map((trail) => this.#card(trail, info.waiting));
+    const cards = info.trails.map((trail) => this.#card(trail, info));
     return {
       available: true,
       trails: cards,
@@ -112,14 +122,16 @@ export class TrailPresenter extends Presenter<TrailsViewModel> {
     };
   }
 
-  #card(trail: TrailInfo, waiting: boolean): TrailCard {
+  #card(trail: TrailInfo, { waiting, building }: TrailsInfo): TrailCard {
     const { slot, strength, laid, layers } = trail;
     const [faint, strong] = this.#rules.grades;
     const planned = strength === 0;
     const grade = strength < faint ? 'faint' : strength < strong ? 'medium' : 'strong';
     const state = !planned ? grade : waiting || layers === 0 ? 'waiting' : 'laying';
     const percent = Math.round((planned ? laid : strength) * 20) * 5;
-    return { slot, target: this.#targetOf(trail), state, percent };
+    const roof = roofOf(trail, building);
+    const roofPercent = Math.floor((trail.roof ?? 0) * 100);
+    return { slot, target: this.#targetOf(trail), state, percent, roof, roofPercent };
   }
 
   /** The nearest food or aphids the colony knows of at its end. */
@@ -143,4 +155,10 @@ export class TrailPresenter extends Presenter<TrailsViewModel> {
     }
     return target;
   }
+}
+
+function roofOf({ roof, strength }: TrailInfo, building: boolean): RoofState {
+  if (roof === null) return strength > 0 ? 'open' : 'none';
+  if (roof >= 1) return 'done';
+  return building ? 'building' : 'soil';
 }

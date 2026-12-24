@@ -25,6 +25,9 @@ export interface AwayStep {
   marks: MarkRegistry | null;
   /** The player's pheromone trails (MS-06). */
   trails: Trails | null;
+  /** Rain, and only the covered trails lead out (M8-02). */
+  sheltering?: boolean;
+  dryWays?: boolean;
   jobs: JobBoard;
   events: EventSink;
   /** The step's motion time (ms): what the trips take. */

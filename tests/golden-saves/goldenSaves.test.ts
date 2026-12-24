@@ -168,7 +168,7 @@ interface Expected {
     /** From schema 34 (MS-11): until when the player's alarm lasts. */
     readonly alarm?: number | null;
     /** From schema 37 (MS-06): the player's pheromone trails. */
-    readonly trails?: unknown;
+    readonly trails?: readonly object[];
     /** From schema 38 (MS-10): the guard posts and their guards. */
     readonly guard?: unknown;
     /** From schema 39 (MS-07): the nest entrance; its upgrade's flags from schema 40. */
@@ -645,6 +645,8 @@ describe('golden saves', () => {
               tendAphids: { meanMs: 0, count: 0 },
               cleanNest: { meanMs: 0, count: 0 },
               dig: { meanMs: 0, count: 0 },
+              // Before schema 72 (M8-02) nobody built in the garden.
+              build: { meanMs: 0, count: 0 },
               ...(expected.labor.trips as object),
             },
           }
@@ -672,7 +674,11 @@ describe('golden saves', () => {
             hurt: expected.directives.hurt ?? [],
             alarm: expected.directives.alarm ?? null,
             // Before schema 37 (MS-06) there were no pheromone trails.
-            trails: expected.directives.trails ?? [],
+            // Before schema 72 (M8-02) none of them had a roof.
+            trails: (expected.directives.trails ?? []).map((trail) => ({
+              roof: null,
+              ...trail,
+            })),
             // Before schema 38 (MS-10) nobody stood guard.
             guard: expected.directives.guard ?? { posts: [], called: [] },
             // Before schema 39 (MS-07) the entrance was always open; before schema 40 (MS-07b)

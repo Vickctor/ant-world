@@ -15,6 +15,8 @@ const BALANCE = {
   dumpMs: 4_000,
   digMs: 12_000,
   dropMs: 2_000,
+  takeMs: 2_000,
+  placeMs: 3_000,
   moundMm: 10,
 };
 

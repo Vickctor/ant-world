@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 const CELLS = 20;
 const CELL_MM = 5;
 const SIDE = CELLS + 1;
-const RULES = { reposeSlope: 0.75, clearRadiusMm: 6, settleSteps: 256 };
+const RULES = { reposeSlope: 0.75, clearRadiusMm: 6, settleSteps: 256, reachMm: 150 };
 
 function ground(recent = 8) {
   const raise = SurfaceRaise.flat(SIDE, recent);
@@ -149,5 +149,20 @@ describe('SurfaceRaise save (M3-01b)', () => {
       }),
     ).toThrow(SaveFormatError);
     expect(() => parseRaise({ side: 2, raised: [[1, -1]] })).toThrow(SaveFormatError);
+  });
+});
+
+describe('EntranceMound take (M8-02)', () => {
+  it('gives back the soil laid on it, off the top, and never the garden’s own ground', () => {
+    const { raise, terrain } = ground();
+    const mound = new EntranceMound(terrain, { x: 0, z: 0 }, RULES);
+    expect(mound.take(1)).toBe(false);
+    for (let n = 0; n < 200; n++) mound.deposit(1, 20, 0);
+    expect(mound.stockMm3).toBeCloseTo(volume(terrain, raise), 3);
+    const before = mound.stockMm3;
+    for (let n = 0; n < 50; n++) expect(mound.take(1)).toBe(true);
+    expect(mound.stockMm3).toBeCloseTo(before - 50, 2);
+    while (mound.take(1)) expect(Math.min(...raise.heights)).toBeGreaterThanOrEqual(0);
+    expect(mound.stockMm3).toBeLessThan(1);
   });
 });

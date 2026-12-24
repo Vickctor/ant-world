@@ -340,12 +340,16 @@ export const hu = {
       'Minden, amit a kolónia épít: új kamrák a fészekben, a tetűistálló és a különleges kamrák.',
     structures: 'Fejlesztésként épülő',
     structuresHint: 'Ugyanazok, mint a fejlesztési fában: innen is elindíthatod őket.',
+    earthworks: 'Földépítmények az erdőben',
+    earthworksHint:
+      'Az Ásás beosztású hangyák építik a kupac földjéből, amit a fészekből kihordtak. A kupac közben fogy.',
+    coveredTrail: {
+      name: 'Fedett út',
+      about:
+        'Tető egy feromonút fölé, eső és farkaspók ellen. Kattints egy kész útra, és a kártyáján nyomd meg: Befedés földdel.',
+    },
     coming: 'Később',
     later: {
-      coveredTrail: {
-        name: 'Fedett út',
-        about: 'Földből épített folyosó egy feromonút fölé, eső és pók ellen. Még nem építhető.',
-      },
       rampart: {
         name: 'Védősánc',
         about: 'Magasított perem a bejárat körül, eső és behatolók ellen. Még nem építhető.',
@@ -580,6 +584,9 @@ export const hu = {
       toBarnSoil: 'földgolyóért megy a tetűistállóhoz',
       carryingBarnSoil: 'földgolyót visz a tetűistállóhoz',
       buildingBarn: 'a tetűistálló falát építi {place}',
+      toBuildSoil: 'földgolyóért megy a kupacra az építkezéshez',
+      carryingBuildSoil: 'földgolyót visz az építkezéshez',
+      building: 'a földépítményt építi {place}',
     },
     /** "épp lárvát visz a nedvesebb fiókakamrába." (M2-02) */
     carryingBrood: {
