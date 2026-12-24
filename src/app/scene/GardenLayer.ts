@@ -246,11 +246,13 @@ export class GardenLayer {
     this.#redrawGround();
     this.crumbs?.settle();
     if (change !== MOUND_GRASS || !this.#grass) return;
-    this.object.remove(this.#grass.object);
-    this.#grass.dispose();
+    const old = this.#grass;
     const veil = this.forest.shaded(this.#veil);
     const { parting } = this.forest;
-    this.#grass = buildLawn(this.#ground, this.#grassLevel, veil, this.#look, parting);
+    this.#grass = buildLawn(this.#ground, this.#grassLevel, veil, this.#look, parting, old);
+    if (this.#grass === old) return;
+    this.object.remove(old.object);
+    old.dispose();
     if (this.#grass) this.object.add(this.#grass.object);
   }
 

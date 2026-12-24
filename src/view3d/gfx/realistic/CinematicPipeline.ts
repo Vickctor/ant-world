@@ -67,6 +67,8 @@ export class CinematicPipeline implements PostPipeline {
   readonly #far: RenderPipeline;
   readonly #near: RenderPipeline;
   readonly #close: RenderPipeline;
+  /** The effects' own targets and materials, which their pipelines leave behind. */
+  readonly #effects: { dispose(): void }[] = [];
   #current: RenderPipeline;
 
   constructor(
@@ -83,14 +85,17 @@ export class CinematicPipeline implements PostPipeline {
     }
     this.#scenePass = scenePass;
     const plain = scenePass.getTextureNode('output') as unknown as Node<'vec4'>;
-    const finish = (picture: Node<'vec4'>) => finished(renderer, picture, options.bloom);
+    const finish = (picture: Node<'vec4'>) =>
+      finished(renderer, picture, options.bloom ? this.#owned(bloom(picture, 0.16, 0.5, 1)) : null);
     this.#far = finish(plain);
     let shaded = plain;
     if (options.occlusion > 0) {
-      const occlusion = ao(
-        scenePass.getTextureNode('depth') as unknown as Node<'float'>,
-        scenePass.getTextureNode('normal') as unknown as Node<'vec3'>,
-        camera,
+      const occlusion = this.#owned(
+        ao(
+          scenePass.getTextureNode('depth') as unknown as Node<'float'>,
+          scenePass.getTextureNode('normal') as unknown as Node<'vec3'>,
+          camera,
+        ),
       );
       occlusion.resolutionScale = options.occlusion;
       occlusion.samples.value = OCCLUSION_SAMPLES;
@@ -104,16 +109,23 @@ export class CinematicPipeline implements PostPipeline {
     this.#near = options.occlusion > 0 ? finish(shaded) : this.#far;
     this.#close = options.depthOfField
       ? finish(
-          dof(
-            shaded,
-            this.#lensZ(scenePass.getViewZNode() as unknown as Node<'float'>),
-            this.#focus,
-            this.#range,
-            this.#blur,
+          this.#owned(
+            dof(
+              shaded,
+              this.#lensZ(scenePass.getViewZNode() as unknown as Node<'float'>),
+              this.#focus,
+              this.#range,
+              this.#blur,
+            ),
           ) as unknown as Node<'vec4'>,
         )
       : this.#near;
     this.#current = this.#near;
+  }
+
+  #owned<T extends { dispose(): void }>(effect: T): T {
+    this.#effects.push(effect);
+    return effect;
   }
 
   /** The depth as the lens takes it: behind the focus drawn together (`EYE`). */
@@ -170,13 +182,18 @@ export class CinematicPipeline implements PostPipeline {
 
   dispose(): void {
     for (const pipeline of new Set([this.#far, this.#close, this.#near])) pipeline.dispose();
+    for (const effect of this.#effects) effect.dispose();
     this.#scenePass.dispose();
   }
 }
 
 /** The glare and the darker frame, last in every variant. */
-function finished(renderer: WebGPURenderer, picture: Node<'vec4'>, glare: boolean): RenderPipeline {
-  const lit = glare ? (picture.add(bloom(picture, 0.16, 0.5, 1)) as Node<'vec4'>) : picture;
+function finished(
+  renderer: WebGPURenderer,
+  picture: Node<'vec4'>,
+  glare: ReturnType<typeof bloom> | null,
+): RenderPipeline {
+  const lit = glare ? (picture.add(glare) as Node<'vec4'>) : picture;
   const corner = screenUV.sub(0.5).length();
   const frame = float(1).sub(corner.mul(corner).mul(VIGNETTE));
   const pipeline = new RenderPipeline(renderer);

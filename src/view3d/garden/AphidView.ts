@@ -23,6 +23,8 @@ export class AphidView {
   #handle: AssetHandle<'prop'>;
   #info: AphidsInfo | null = null;
   #version = -1;
+  /** Which plants' aphids the mesh shows, and how many of each. */
+  #shown = '';
   #count = 0;
 
   constructor(loader: AssetLoader) {
@@ -47,12 +49,17 @@ export class AphidView {
     return this.#count;
   }
 
-  /** Shows the garden's aphids; does nothing while their version stays the same. */
+  /** Shows the garden's aphids; does nothing while the same ones are seen. */
   sync(aphids: AphidsInfo | null): void {
     const version = aphids?.version ?? -1;
     if (version === this.#version) return;
     this.#version = version;
     this.#info = aphids;
+    const shown = shownColonies(aphids)
+      .map(({ plant, count }) => `${plant}:${count}`)
+      .join();
+    if (shown === this.#shown) return;
+    this.#shown = shown;
     this.#build();
   }
 

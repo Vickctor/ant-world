@@ -26,6 +26,8 @@ export class AphidEggView {
   readonly #egg = new IcosahedronGeometry(EGG_RADIUS_MM, 0);
   readonly #placements = new Float32Array(MAX_EGGS * COPY_FLOATS);
   #version = -1;
+  /** Which plants' eggs the mesh shows, and how many of each. */
+  #shown = '';
   #count = 0;
 
   constructor() {
@@ -41,14 +43,17 @@ export class AphidEggView {
     return this.object.visible ? this.#count : 0;
   }
 
-  /** Shows the eggs; does nothing while the aphids' version stays the same. */
+  /** Shows the eggs; does nothing while the same ones are seen. */
   sync(aphids: AphidsInfo | null): void {
     const version = aphids?.version ?? -1;
     if (version === this.#version) return;
     this.#version = version;
+    const colonies = aphids?.colonies.filter((c) => c.known && c.seen && c.eggs > 0) ?? [];
+    const shown = colonies.map(({ plant, eggs }) => `${plant}:${eggs}`).join();
+    if (shown === this.#shown) return;
+    this.#shown = shown;
     let n = 0;
-    for (const colony of aphids?.colonies ?? []) {
-      if (!colony.known || !colony.seen) continue;
+    for (const colony of colonies) {
       const seats = Math.floor(colony.seats.length / APHID_SEAT_FLOATS);
       for (let k = 0; k < Math.min(colony.eggs, seats) && n < MAX_EGGS; k++, n++) {
         this.#place(n, colony.seats, k);

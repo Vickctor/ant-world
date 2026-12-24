@@ -14,13 +14,17 @@ import { placeGrassTufts } from './grassPlacement';
  */
 const GRASS_EXTENT_MM = 420;
 
-/** The lawn's tufts, scattered the same way in every game (the blueprint's seed). */
+/**
+ * The lawn's tufts, scattered the same way in every game (the blueprint's seed). `old`, the lawn
+ * before the ground changed, takes them up when they fit in it: its materials stay compiled.
+ */
 export function buildLawn(
   ground: GardenGround,
   level: GrassLevel,
   veil: GroundVeil,
   look: SeasonLook,
   parting: GrassParting,
+  old: GrassField | null = null,
 ): GrassField | null {
   const density = GRASS_DENSITY_PER_DM2[level];
   if (density <= 0) {
@@ -33,7 +37,8 @@ export function buildLawn(
     GRASS_EXTENT_MM,
     new SeededRng(ground.blueprint.grassSeed),
   );
-  const grass = new GrassField(grassTufts(), tufts.count, veil, look, parting);
+  const fits = old !== null && tufts.count <= old.capacity;
+  const grass = fits ? old : new GrassField(grassTufts(), tufts.count, veil, look, parting);
   grass.setTufts(tufts.data, tufts.rank, tufts.count);
   return grass;
 }

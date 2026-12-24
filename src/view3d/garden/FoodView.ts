@@ -83,12 +83,22 @@ interface Batch {
   freshMaterial: Material | null;
   handle: AssetHandle<'prop'>;
   readonly unsubscribe: () => void;
+  /** What the two meshes show. */
+  shown: Shown;
 }
+
+/** The fresh and the spoiled pieces of a kind, as they lie. */
+interface Shown {
+  readonly fresh: readonly DecorPlacement[];
+  readonly spoiled: readonly DecorPlacement[];
+}
+
+const NOTHING: Shown = { fresh: [], spoiled: [] };
 
 /**
  * The food lying in the garden (M1-05): every piece of one kind is baked into one mesh, fresh
- * and spoiled apart, so the food is at most two draw calls per kind. The meshes are rebuilt
- * only when the garden's food changes (a few times an hour), or when a model arrives.
+ * and spoiled apart, so the food is at most two draw calls per kind. A mesh is baked again
+ * only when a piece of its kind came, went or shrank, or when its model arrives.
  */
 export class FoodView {
   readonly object = new Group();
@@ -124,8 +134,10 @@ export class FoodView {
         handle: loader.get(id),
         unsubscribe: loader.onChange(id, (handle) => {
           batch.handle = handle;
+          batch.shown = NOTHING;
           this.#build(kind, batch);
         }),
+        shown: NOTHING,
       };
       this.#batches.set(kind, batch);
     }
@@ -162,7 +174,21 @@ export class FoodView {
     const data: PropData = batch.handle.data;
     const lod = data.lods[0];
     if (!lod) return;
-    const reach = Math.max(data.size[0], data.size[2]) / 2;
+    const next = this.#placed(kind, batch.id, Math.max(data.size[0], data.size[2]) / 2);
+    const { shown } = batch;
+    batch.shown = next;
+    if (!samePlaces(shown.fresh, next.fresh)) {
+      const clear = CLEAR_WATER.has(kind) ? this.#water : null;
+      batch.fresh.castShadow = clear === null;
+      place(batch.fresh, lod.geometry, next.fresh, clear ?? this.#freshMaterial(kind, batch));
+    }
+    if (!samePlaces(shown.spoiled, next.spoiled)) {
+      place(batch.spoiled, lod.geometry, next.spoiled, this.#spoiledMaterial(batch));
+    }
+  }
+
+  /** Where the pieces of `kind` lie; its model reaches `reach` from its middle (mm). */
+  #placed(kind: FoodKind, id: AssetId<'prop'>, reach: number): Shown {
     const fresh: DecorPlacement[] = [];
     const spoiled: DecorPlacement[] = [];
     for (const item of this.#items) {
@@ -171,7 +197,7 @@ export class FoodView {
       const scale = item.scale * Math.max(MIN_LEFT_SIZE, Math.cbrt(item.left));
       // A rotting fruit is drawn as spoiled food is: darker and browner (M5-02f).
       (item.spoiled || item.rotting ? spoiled : fresh).push({
-        id: batch.id,
+        id,
         x: item.x,
         // Water fills the ground's hollows up to its level; the rest lies down on it.
         y: CLEAR_WATER.has(kind)
@@ -183,21 +209,31 @@ export class FoodView {
         scale,
       });
     }
-    if (!batch.spoiledMaterial || batch.spoiledMaterial.name !== spoiledName(data.material)) {
+    return { fresh, spoiled };
+  }
+
+  /** A darker copy of the model's material. */
+  #spoiledMaterial(batch: Batch): Material {
+    const { material } = batch.handle.data;
+    if (batch.spoiledMaterial?.name !== spoiledName(material)) {
       batch.spoiledMaterial?.dispose();
-      batch.spoiledMaterial = tintedCopy(data.material, SPOILED_TINT);
-      batch.spoiledMaterial.name = spoiledName(data.material);
+      batch.spoiledMaterial = tintedCopy(material, SPOILED_TINT);
+      batch.spoiledMaterial.name = spoiledName(material);
     }
+    return batch.spoiledMaterial;
+  }
+
+  /** The model's material, or a copy in the kind's own colour. */
+  #freshMaterial(kind: FoodKind, batch: Batch): Material {
+    const { material } = batch.handle.data;
     const own = FRESH_COLORS[kind];
-    if (own && batch.freshMaterial?.name !== recolouredName(data.material)) {
+    if (!own) return material;
+    if (batch.freshMaterial?.name !== recolouredName(material)) {
       batch.freshMaterial?.dispose();
-      batch.freshMaterial = tintedCopy(data.material, own);
-      batch.freshMaterial.name = recolouredName(data.material);
+      batch.freshMaterial = tintedCopy(material, own);
+      batch.freshMaterial.name = recolouredName(material);
     }
-    const clear = CLEAR_WATER.has(kind) ? this.#water : null;
-    batch.fresh.castShadow = clear === null;
-    place(batch.fresh, lod.geometry, fresh, clear ?? batch.freshMaterial ?? data.material);
-    place(batch.spoiled, lod.geometry, spoiled, batch.spoiledMaterial);
+    return batch.freshMaterial;
   }
 
   #lowest(x: number, z: number, radius: number): number {
@@ -211,6 +247,22 @@ export class FoodView {
     }
     return low;
   }
+}
+
+/** Whether two lists of pieces of one kind look the same. */
+function samePlaces(a: readonly DecorPlacement[], b: readonly DecorPlacement[]): boolean {
+  if (a.length !== b.length) return false;
+  return a.every((one, k) => {
+    const other = b[k];
+    return (
+      other !== undefined &&
+      one.x === other.x &&
+      one.y === other.y &&
+      one.z === other.z &&
+      one.yaw === other.yaw &&
+      one.scale === other.scale
+    );
+  });
 }
 
 function foodMesh(name: string): Mesh {
