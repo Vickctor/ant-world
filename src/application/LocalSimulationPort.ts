@@ -295,7 +295,7 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
       case 'Squads':
         return this.#squads?.info() ?? null;
       case 'Trails':
-        return trailsInfo(this.#simulation);
+        return trailsInfo(this.#simulation, this.#labor?.jobs ?? null);
       case 'Player':
         return this.#player?.info() ?? null;
       case 'Smells':

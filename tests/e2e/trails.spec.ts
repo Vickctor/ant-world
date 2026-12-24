@@ -45,6 +45,10 @@ test('draws a pheromone trail, which the ants lay, and clears it', async ({ page
   await expect(page.getByTestId('trail-news')).toHaveAttribute('data-kind', 'laid');
 
   await openEvent(page, 'trail-1');
+  // A roof over it (M8-02): asked for once.
+  await page.getByTestId('trail-cover-1').click();
+  await expect(page.getByTestId('trail-roof')).toBeVisible();
+  await expect(page.getByTestId('trail-cover-1')).toBeHidden();
   await page.getByTestId('trail-clear-1').click();
   await expect(card).toBeHidden();
   expect(errors).toEqual([]);

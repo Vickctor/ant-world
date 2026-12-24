@@ -24,7 +24,7 @@ import { DemandPlanner } from '@domain/labor/DemandPlanner';
 import { JobBoard } from '@domain/labor/JobBoard';
 import { LaborActivities } from '@domain/labor/LaborActivities';
 import { LaborAllocator } from '@domain/labor/LaborAllocator';
-import { LaborPlanSystem } from '@domain/labor/LaborSystems';
+import { type BuildWork, LaborPlanSystem } from '@domain/labor/LaborSystems';
 import { NpcBrain } from '@domain/labor/NpcBrain';
 import { farPlaces, joinGraphs, type LaborGraphs, seatsOf } from '@domain/labor/places/laborGraphs';
 import { colonyPlaces, type GrowingPlaces } from '@domain/labor/places/laborPlaces';
@@ -49,7 +49,7 @@ import { walkingSystems } from './walkingSystems';
  * chambers and decide on their first tick.
  */
 export function createColonyLabor(input: ColonyLaborInput): ColonyWork {
-  const { ground, colony, food, snapshots } = input;
+  const { ground, colony, snapshots } = input;
   const world = joinGraphs(ground, input.blueprint, input.nest);
   const places = {
     ...colonyPlaces(input, world.nest, world.surface, world.plantPlaces),
@@ -68,13 +68,7 @@ export function createColonyLabor(input: ColonyLaborInput): ColonyWork {
   // The live and the time-away labour see a decision note's shift alike (M2-06b).
   const directives = new DirectiveLens(NOTES_BALANCE.shift);
   const placeNew = newcomerPlacer(input, labor, brain, places);
-  const { agents } = labor;
-  if (input.saved) {
-    labor.restore(input.saved, placeNew);
-    // The nurses' care is not saved: count it from the restored work, as the tick before the
-    // save left it, so the first step's rules see the colony as the saved game did (M2-09).
-    brain.census(colony);
-  } else for (let i = 0; i < agents.count; i++) placeNew(i);
+  settle(input, labor, brain, placeNew);
 
   const live = new AgentLabor({
     ...{ labor, brain, nest: world.nest, paths: world.paths, planner, placeNew },
@@ -89,9 +83,9 @@ export function createColonyLabor(input: ColonyLaborInput): ColonyWork {
   return {
     ...{ labor, planner, live },
     ...{ paths: world.paths, surface: world.surface, far: places.far, walk: walking.walk },
-    activities: new LaborActivities(labor, live, food, input.nest, input.zones, world.far?.region),
+    activities: activitiesOf(input, labor, live, world),
     plants: world.plants,
-    tending: new TendingSwitch(agents),
+    tending: new TendingSwitch(labor.agents),
     tally: ops.tally,
     away: awayLabor(
       input,
@@ -101,8 +95,26 @@ export function createColonyLabor(input: ColonyLaborInput): ColonyWork {
     aphidSeats: world.plants.map((nav) => seatsOf(nav.stem)),
     dig,
     mound,
-    systems: [...walking.systems, new LaborPlanSystem(labor, planner, dig, growth)],
+    systems: [
+      ...walking.systems,
+      new LaborPlanSystem(labor, planner, dig, growth, buildWork(input, ops)),
+    ],
   };
+}
+
+/** The ants where the save had them; in a new game, or one without them, placed anew. */
+function settle(
+  { saved, colony }: ColonyLaborInput,
+  labor: ColonyLabor,
+  brain: NpcBrain,
+  placeNew: (i: number) => void,
+): void {
+  if (saved) {
+    labor.restore(saved, placeNew);
+    // The nurses' care is not saved: count it from the restored work, as the tick before the
+    // save left it, so the first step's rules see the colony as the saved game did (M2-09).
+    brain.census(colony);
+  } else for (let i = 0; i < labor.agents.count; i++) placeNew(i);
 }
 
 /** The ants' slots, their movement on the joined graphs, the jobs and the trip times. */
@@ -123,6 +135,16 @@ function laborState(input: ColonyLaborInput, world: LaborGraphs): ColonyLabor {
     jobs: new JobBoard(saved?.jobs ?? [], saved?.nextJobId ?? 1),
     trips: new TripStats(LABOR_BALANCE.tripWeight, saved?.trips ?? null),
   });
+}
+
+/** What each ant is doing, for its card. */
+function activitiesOf(
+  { food, nest, zones }: ColonyLaborInput,
+  labor: ColonyLabor,
+  live: AgentLabor,
+  world: LaborGraphs,
+): LaborActivities {
+  return new LaborActivities(labor, live, food, nest, zones, world.far?.region);
 }
 
 /** The time-away labour on the colony's own jobs, trip parts and world operations (M2-05). */
@@ -152,7 +174,8 @@ function awayLabor(
 function awayDig(input: ColonyLaborInput, site: DigPlan): AwayLaborInput['dig'] {
   const { sx, sy, voxelMm } = input.nest;
   const entranceX = input.blueprint.entranceXVoxel;
-  return { site, ways: { sx, sy, voxelMm, entranceX, detour: AWAY_BALANCE.trips.detour } };
+  const ways = { sx, sy, voxelMm, entranceX, detour: AWAY_BALANCE.trips.detour };
+  return { site, ways, works: input.works ?? null, pelletMm3: PELLET_MM3 };
 }
 
 /** What the colony wants of the garden's work. */
@@ -235,6 +258,19 @@ function digPlan(input: ColonyLaborInput, floor: LaborGraphs['nest']): DigPlan {
   });
 }
 
+/** Places for the builders: while there is something to build, and soil for it (M8-02). */
+function buildWork({ works }: ColonyLaborInput, ops: WorldOps): BuildWork | null {
+  if (!works) return null;
+  return {
+    slots() {
+      const missing = works.next()?.missing ?? 0;
+      if (missing <= 0) return 0;
+      const pellets = Math.floor(ops.soilStock() / PELLET_MM3);
+      return Math.min(LABOR_BALANCE.build.maxSlots, Math.ceil(missing), pellets);
+    },
+  };
+}
+
 /** How wide the way the diggers open to a mark away from every hollow is (voxels). */
 const DIG_TUNNEL_RADIUS_VOXELS = 1.5;
 
@@ -279,7 +315,10 @@ function colonyBrain(
     rng: input.rng,
     aphidMove: gardenAphidMove(),
     eggMove: gardenEggMove(),
-    dig: { site: shared.dig, pelletMm3: PELLET_MM3, entrance: input.ground.blueprint.entrance },
+    dig: {
+      ...{ site: shared.dig, pelletMm3: PELLET_MM3, works: input.works ?? null },
+      entrance: input.ground.blueprint.entrance,
+    },
   });
 }
 

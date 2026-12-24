@@ -60,6 +60,8 @@ export type DomainEvent =
   | { readonly type: 'TrailLaid'; readonly slot: number }
   /** A trail is no more (MS-06). */
   | { readonly type: 'TrailEnded'; readonly slot: number; readonly reason: TrailEndReason }
+  /** The roof of soil over a trail stands from end to end (M8-02). */
+  | { readonly type: 'TrailCovered'; readonly slot: number }
   /** A squad has gathered round the insect it hunts, and sets on it (MS-09). */
   | { readonly type: 'HuntBegan'; readonly slot: number; readonly prey: PreyKind }
   /** A squad's hunt is over, `lost` of its ants later (MS-09); `prey` is null when it had left. */

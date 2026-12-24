@@ -52,8 +52,16 @@ export const HU_TRAILS = {
     strong: 'Erős',
   },
   strength: 'Az út erőssége',
+  roof: {
+    build: 'Befedés földdel',
+    hint: 'Az Ásás beosztású hangyák a kupac földjéből tetőt építenek az út fölé. Alatta esőben is járnak a gyűjtők és a fejők, a farkaspók nem éri el őket, és az illatot sem mossa el az eső.',
+    soil: 'Tető: {percent}%. Nincs föld a kupacon, ásass a fészekben.',
+    building: 'Épül a tető: {percent}%',
+    done: 'Fedett út: eső és farkaspók ellen véd.',
+  },
   news: {
     laid: '{name}: elkészült, a hangyák már ezen járnak. Addig él, amíg élelmet hoznak rajta.',
+    covered: '{name}: elkészült a tető. Mostantól esőben is járnak alatta.',
     faded: '{name}: elhalványult, mert már nem hoztak rajta élelmet.',
     washed: '{name}: elmosta az eső.',
     blocked: '{name}: a hangyák nem jutottak végig rajta, ezért nem készült el.',

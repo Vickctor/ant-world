@@ -63,6 +63,11 @@ export const DIRECTIVES_BALANCE = {
      */
     offTrailStepCost: 6,
     detour: 1.3,
+    /**
+     * The roof of soil over a trail (M8-02, ADR-0146; estimates): a pellet a mm, so 30 cm takes a
+     * few builders an hour or two; under it the smell keeps at least this strong.
+     */
+    roof: { pelletsPerMm: 1, keptAt: 0.4 },
   },
   /**
    * The guard posts (MS-10, ADR-0071). The owner chose the even share and the eight guards a

@@ -149,6 +149,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0143](0143-szukosseg-es-tet.md) | Szűkösség és tét: kimerülő gyűjtőterületek, hatodos veszteséghatár, ötnapos plafon | Javaslat |
 | [0144](0144-novekedesi-szintek.md) | Növekedési szintek: igény és fejlesztési pont a továbblépéshez | Javaslat |
 | [0145](0145-dontesek-belepeskor.md) | Döntések belépéskor: valódi helyzetek, áras válaszokkal | Javaslat |
+| [0146](0146-fedett-ut-a-kupac-foldjebol.md) | Fedett út a kupac földjéből, közös földmunkával | Javaslat |
 
 ## Sablon
 

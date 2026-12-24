@@ -20,6 +20,8 @@ const TRIPS = {
   dumpMs: 0,
   digMs: 12_000,
   dropMs: 2_000,
+  takeMs: 2_000,
+  placeMs: 3_000,
   moundMm: 10,
 };
 /** A 10 × 10 slice, entrance at column 5: the bottom row's voxel 5 is 9.5 voxels down. */

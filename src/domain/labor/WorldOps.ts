@@ -70,6 +70,10 @@ export interface WorldOps {
   dig(cell: number): number;
   /** Soil carried out drops on the mound by the entrance (mm³), at (x, z) mm (M3-01b). */
   deposit(mm3: number, x: number, z: number): void;
+  /** The soil on the mound the builders may take (mm³, M8-02). */
+  soilStock(): number;
+  /** Takes `mm3` of soil from the mound for the earthworks (M8-02); false when there is none. */
+  takeSoil(mm3: number): boolean;
 }
 
 /** The nest's soil the diggers take (M3-01): the grid, the digging, how big a pellet is. */
@@ -272,5 +276,13 @@ export class ColonyWorldOps implements WorldOps {
     this.#soil?.digging.deposit(mm3);
     this.#soil?.mound?.deposit(mm3, x, z);
     this.tally.soilMm3 += mm3;
+  }
+
+  soilStock(): number {
+    return this.#soil?.mound?.stockMm3 ?? 0;
+  }
+
+  takeSoil(mm3: number): boolean {
+    return this.#soil?.mound?.take(mm3) ?? false;
   }
 }

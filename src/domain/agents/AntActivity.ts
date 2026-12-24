@@ -43,6 +43,9 @@ export const ACTIVITY_KINDS = [
   'toBarnSoil',
   'carryingBarnSoil',
   'buildingBarn',
+  'toBuildSoil',
+  'carryingBuildSoil',
+  'building',
   'rallying',
   'guarding',
   'hunting',
@@ -59,7 +62,7 @@ export const ACTIVITY_KINDS = [
  * good (M2-03); carrying an aphid to a new plant and putting it down there (M2-08c); digging
  * a marked place: on its way to it, loosening a pellet, carrying it out and dropping it by
  * the entrance (M3-01); building the aphids' barn of soil: going for a pellet, carrying it up
- * and putting it on (M3-02b); out with the player's squad (MS-05b),
+ * and putting it on (M3-02b), or the same for the earthworks in the garden (M8-02); out with the player's squad (MS-05b),
  * after a living insect with it, or holding on to it (MS-09); laying a pheromone trail (MS-06).
  */
 export type ActivityKind = (typeof ACTIVITY_KINDS)[number];

@@ -12,8 +12,9 @@ import type { CrewPlan } from '../CrewPlan';
 import { hasDigWork } from '../digWork';
 import { helpOf } from '../helpOf';
 import type { LaborAllocator } from '../LaborAllocator';
-import type { DirectiveView, Pacer } from '../LaborSystems';
+import { type DirectiveView, dryWaysOpen, type Pacer } from '../LaborSystems';
 import type { LaborWorld } from '../laborWorld';
+import { Shelter } from '../Shelter';
 import type { WeatherPace } from '../WeatherPace';
 import type { WorkShares } from '../WorkShares';
 import { AwayCrew } from './AwayCrew';
@@ -68,6 +69,8 @@ export class ThroughputLabor implements SimSystem, AphidTending {
   readonly id = 'npc';
   readonly periodMs = NPC_PERIOD_MS;
   readonly #parts: ThroughputParts;
+  /** What keeps everyone in, as live. */
+  readonly #shelter: Shelter;
   readonly #crew = new AwayCrew();
   readonly #deeds = new DeedTally();
   readonly #group = { first: 0, count: 0, fromYoungest: false };
@@ -77,6 +80,8 @@ export class ThroughputLabor implements SimSystem, AphidTending {
 
   constructor(parts: ThroughputParts) {
     this.#parts = parts;
+    const { shelter, directives = null, weather = null } = parts;
+    this.#shelter = new Shelter(shelter, directives, weather);
   }
 
   /** Starts a catch-up afresh: nothing found, carried or owed yet. */
@@ -116,7 +121,9 @@ export class ThroughputLabor implements SimSystem, AphidTending {
     step.marks = marks;
     step.trails = state.trails;
     step.season = state.season?.seasonAt(state.clock.worldMs) ?? null;
-    const sheltering = this.#sheltering(state);
+    const sheltering = this.#shelter.keepsIn(state);
+    step.sheltering = sheltering;
+    step.dryWays = dryWaysOpen(state, this.#shelter);
     const pace = pacer ? pacer.paceOf(colony) : 1;
     const weather = this.#parts.weather ?? null;
     step.pace = weather ? pace * weather.indoor(state) : pace;
@@ -127,7 +134,7 @@ export class ThroughputLabor implements SimSystem, AphidTending {
     }
     const crew = this.#crew;
     crew.rank(colony);
-    const plan = this.#plan(state, colony, shares, sheltering);
+    const plan = this.#plan(state, colony, shares, step);
     const cap = crew.count === 0 ? 0 : Math.min(plan.outside, crew.count);
     // The scouts' news first: what they find is worked on for the rest of the step.
     const { discovery, work } = this.#parts;
@@ -156,30 +163,17 @@ export class ThroughputLabor implements SimSystem, AphidTending {
   }
 
   /**
-   * Whether nobody goes out: rain (M1-09), the midday rest (M1-12), a decision note's answer
-   * (M2-06b), or air too cold (M4-02).
-   */
-  #sheltering(state: SimState): boolean {
-    const { weather, day } = state;
-    return (
-      (weather !== null && this.#parts.shelter.includes(weather.kind)) ||
-      (day?.middayRest ?? false) ||
-      (this.#parts.directives?.stayIn(state) ?? false) ||
-      (this.#parts.weather?.tooColdOut(state) ?? false)
-    );
-  }
-
-  /**
    * How many of the workers do what (M2-07f): the split, fewer out at night (M1-12), none in
    * rain; the reserve out on a note's rally (M2-06b) or while a meter is urgent.
    */
-  #plan(state: SimState, colony: Colony, shares: WorkShares | null, sheltering: boolean): CrewPlan {
+  #plan(state: SimState, colony: Colony, shares: WorkShares | null, step: AwayStep): CrewPlan {
     if (!state.food) throw new Error('the away labour plans only with a garden');
     if (this.#world === null) this.#world = { food: state.food, aphids: null };
     const world = this.#world;
     world.food = state.food;
     world.shares = shares;
-    world.sheltering = sheltering;
+    world.sheltering = step.sheltering ?? false;
+    world.dryWays = step.dryWays ?? false;
     world.outsideShare = outsideShareOf(colony.projects, state.day?.outsideShare ?? 1);
     world.rally = this.#parts.directives?.rally(state) ?? false;
     world.help = helpOf(state.chronicle.gauges);

@@ -27,6 +27,7 @@ describe('TripStats', () => {
       tendAphids: NONE,
       cleanNest: NONE,
       dig: NONE,
+      build: NONE,
     });
     stats.record('haul', 200_000);
     expect(stats.meanTripMs('haul')).toBeCloseTo(120_000, 6);
@@ -38,6 +39,7 @@ describe('TripStats', () => {
       tendAphids: NONE,
       cleanNest: NONE,
       dig: NONE,
+      build: NONE,
     };
     const stats = new TripStats(0.2, saved);
     expect(stats.save()).toEqual(saved);

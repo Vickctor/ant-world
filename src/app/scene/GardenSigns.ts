@@ -1,5 +1,6 @@
 import type { SquadInfo } from '@application/squadsInfo';
 import { MarkerView, type ShownKind } from '@view3d/garden/MarkerView';
+import { RoofView } from '@view3d/garden/RoofView';
 import { type FlagAt, SquadFlags, type ViewportPx } from '@view3d/garden/SquadFlags';
 import { POST_COLORS, SQUAD_COLORS } from '@view3d/garden/squadColors';
 import { TrailView } from '@view3d/garden/TrailView';
@@ -17,7 +18,7 @@ const flagOf = (squad: SquadInfo): FlagAt =>
 
 /**
  * The player's own signs on the ground (apart from `GardenLayer` since M7-06): the marks, the
- * squads' and the guard posts' flags, and the pheromone trails.
+ * squads' and the guard posts' flags, and the pheromone trails with their roofs (M8-02).
  */
 export class GardenSigns {
   readonly object = new Group();
@@ -25,18 +26,21 @@ export class GardenSigns {
   readonly #flags: SquadFlags;
   readonly #posts: SquadFlags;
   readonly #trails: TrailView;
+  readonly #roofs: RoofView;
 
   constructor(heightAt: (x: number, z: number) => number) {
     this.#marks = new MarkerView(heightAt);
     this.#flags = new SquadFlags(heightAt, SQUAD_COLORS);
     this.#posts = new SquadFlags(heightAt, POST_COLORS);
     this.#trails = new TrailView(heightAt);
+    this.#roofs = new RoofView(heightAt);
     this.object.name = 'Signs';
     this.object.add(
       this.#marks.object,
       this.#flags.object,
       this.#posts.object,
       this.#trails.object,
+      this.#roofs.object,
     );
   }
 
@@ -57,7 +61,9 @@ export class GardenSigns {
     const posts = (sources.posts?.() ?? []).filter(({ slot }) => slot > 0);
     this.#marks.syncPosts(posts);
     this.#posts.sync(posts, null);
-    this.#trails.sync(sources.trails());
+    const trails = sources.trails();
+    this.#trails.sync(trails);
+    this.#roofs.sync(trails);
   }
 
   /** The slot of the squad whose flag is at (ndcX, ndcY), or null (MS-05b). */
@@ -77,6 +83,7 @@ export class GardenSigns {
   }
 
   dispose(): void {
-    for (const view of [this.#marks, this.#flags, this.#posts, this.#trails]) view.dispose();
+    for (const view of [this.#marks, this.#flags, this.#posts, this.#trails, this.#roofs])
+      view.dispose();
   }
 }

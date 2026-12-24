@@ -84,6 +84,11 @@ export class TrailController extends Controller {
     this.putAway();
   }
 
+  /** The diggers build a roof over trail `slot` (M8-02). */
+  cover(slot: number): void {
+    this.#port.send({ type: 'CoverTrail', slot });
+  }
+
   clear(slot: number): void {
     this.#port.send({ type: 'ClearTrail', slot });
   }

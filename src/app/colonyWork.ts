@@ -22,6 +22,7 @@ import type { NestBlueprint } from '@domain/soil/NestBlueprint';
 import type { SoilMaterialTable } from '@domain/soil/SoilMaterial';
 import type { VoxelGrid } from '@domain/soil/VoxelGrid';
 import type { SpeciesProfile } from '@domain/species/SpeciesProfile';
+import type { BuildSites } from '@domain/works/BuildSite';
 import type { AphidColonies } from '@domain/world/AphidColony';
 import type { EntranceMound } from '@domain/world/EntranceMound';
 import type { ForageGrounds } from '@domain/world/ForageGrounds';
@@ -63,6 +64,8 @@ export interface ColonyLaborInput {
   /** The player's marked digging (M3-01), and the soil's materials it digs. */
   readonly digging: NestDigging;
   readonly materials: SoilMaterialTable;
+  /** What the diggers build in the garden (M8-02); none in tests. */
+  readonly works?: BuildSites | null;
   /** Slots for the colony's ants: room to grow as workers hatch (M2-01). */
   readonly capacity: number;
   /** How fast the hungry or thirsty ants walk (M2-03); without one, as ever. */

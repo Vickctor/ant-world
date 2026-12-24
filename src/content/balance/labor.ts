@@ -122,6 +122,11 @@ export const LABOR_BALANCE = {
    * is about 15 of them; each is carried out to the entrance. The tempo is the real one: a
    * chamber of about 20 × 10 voxels takes 3–5 diggers 1–2 days (the scenario test measures it).
    */
+  /**
+   * Building the earthworks (M8-02): at most this many at once, how long taking a pellet from the
+   * mound and putting it on take (estimates), and how much more it is wanted than digging.
+   */
+  build: { maxSlots: 12, takeMs: 2_000, placeMs: 3_000, demand: 1.5 },
   dig: {
     pelletMm: 1,
     /** At most this many dig at once. */
@@ -155,6 +160,7 @@ export const LABOR_BALANCE = {
       reposeSlope: 0.75,
       clearRadiusMm: 6,
       settleSteps: 256,
+      reachMm: 150,
       recentPellets: 300,
       /** The debug panel's soil: a small chamber's worth (800 voxels × 15 pellets). */
       debugPellets: 12_000,

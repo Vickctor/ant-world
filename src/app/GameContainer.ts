@@ -244,6 +244,7 @@ function colonyWork(
     ...{ marks: world.marks, grounds: world.grounds },
     digging: world.digging,
     materials: world.materials,
+    works: world.trails,
     capacity: world.capacity,
     pacer: new PrivationPace(MORTALITY_BALANCE, world.difficulty),
     weather: world.weather,

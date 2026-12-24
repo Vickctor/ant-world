@@ -42,6 +42,12 @@ describe('CrewPlan', () => {
     }
   });
 
+  it('lets only gatherers and tenders out under a roof in rain (M8-02)', () => {
+    expect(plan(100, { sheltering: true }).outside).toBe(0);
+    const dry = plan(100, { sheltering: true, dryWays: true });
+    expect(row(dry)).toEqual([[15, 10, 0, 0], 25, 35, 40, 0]);
+  });
+
   it('sends fewer out at night, always one, and keeps the rest in to rest', () => {
     const night = plan(100, { outsideShare: 0.5 });
     expect(night.outside).toBe(18);

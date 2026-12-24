@@ -38,5 +38,6 @@ function parseTrail(raw: unknown, path: string): TrailData {
     layers: list(trail.layers, `${path}.layers`).map((ant, k) =>
       positiveInteger(ant, `${path}.layers[${k}]`),
     ),
+    roof: trail.roof === null ? null : nonNegative(trail.roof, `${path}.roof`),
   };
 }

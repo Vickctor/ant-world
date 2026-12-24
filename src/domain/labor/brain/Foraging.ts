@@ -19,6 +19,7 @@ import {
   TASK_SCOUT,
 } from '../AntAgents';
 import type { DemandPlanner } from '../DemandPlanner';
+import { keptIn } from '../dryWays';
 import type { LaborAllocator } from '../LaborAllocator';
 import type { WorldOps } from '../WorldOps';
 import type { BrainContext } from './BrainContext';
@@ -95,13 +96,12 @@ export class Foraging implements Errand {
 
   /**
    * Whether the food it goes for (or works at) is still there, still its job, and not marked
-   * to be avoided. Nothing is while it rains.
+   * to be avoided. In rain only what a covered trail leads to is (M8-02).
    */
   wanted(i: number, ctx: BrainContext): boolean {
-    if (ctx.sheltering) return false;
     const agents = this.#kit.agents;
     const item = ctx.food.byId(agents.item[i] ?? -1);
-    if (!item || item.spoiled || item.eaten) return false;
+    if (!item || item.spoiled || item.eaten || keptIn(ctx, item.x, item.z)) return false;
     if (ctx.marks?.covers('avoid', item.x, item.z)) return false;
     const task = agents.task[i];
     // A squad's ant comes away when it is sent elsewhere, rests or is no more (MS-05b).

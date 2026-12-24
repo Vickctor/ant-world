@@ -30,6 +30,12 @@ export class Shelter {
     return this.#skyCause(state) !== null || (this.#directives?.stayIn(state) ?? false);
   }
 
+  /** Whether the rain is all that keeps them in: under a roof they may go (M8-02). */
+  onlyRain(state: SimState): boolean {
+    if (this.#skyCause(state) !== 'weather' || state.day?.middayRest) return false;
+    return !this.#cold?.tooColdOut(state) && !this.#directives?.stayIn(state);
+  }
+
   /** What keeps them in, the player's own orders first (M10-12); null when nothing does. */
   cause(
     state: SimState,

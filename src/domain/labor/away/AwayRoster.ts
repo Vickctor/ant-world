@@ -2,6 +2,7 @@ import { trailKnowledge } from '../../projects/upgradeEffects';
 import { isMaterialKind } from '../../world/FoodItem';
 import type { CrewPlan } from '../CrewPlan';
 import type { DemandPlanner } from '../DemandPlanner';
+import { keptIn } from '../dryWays';
 import type { Job } from '../JobBoard';
 import type { LaborAllocator } from '../LaborAllocator';
 import { WORK_INDEX, WORK_KINDS, WORK_OF_JOB } from '../WorkKind';
@@ -134,7 +135,7 @@ export class AwayRoster {
     // Gatherers and tenders with nothing to do look for their work round the nest (MS-04).
     const idle = (this.#left[WORK_INDEX.forage] ?? 0) + (this.#left[WORK_INDEX.tend] ?? 0);
     counts.scouts = scouts;
-    counts.searchers = Math.min(free, idle);
+    counts.searchers = step.sheltering ? 0 : Math.min(free, idle);
   }
 
   /**
@@ -186,9 +187,10 @@ export class AwayRoster {
   /** How much the colony wants `job` now, over its distance; 0: it cannot be done. */
   #worth(job: Job, step: AwayStep): number {
     // The diggers' job is in the nest (M3-03): posted only while there is a front to dig.
-    if (job.kind === 'dig') return 1;
+    if (job.kind === 'dig' || job.kind === 'build') return 1;
     const spot = this.#spotOf(job, step);
     if (!spot || step.marks?.covers('avoid', spot.x, spot.z)) return 0;
+    if (keptIn(step, spot.x, spot.z)) return 0;
     const demand = this.#demand(job, step);
     if (!(demand > 0)) return 0;
     const { skills } = step.colony.projects;
@@ -200,7 +202,7 @@ export class AwayRoster {
   /** How many ants the places on `job` keep busy: its places × trip ÷ the part held. */
   #keepsBusy(job: Job, step: AwayStep): number {
     // A digger holds its place the whole trip, as live (`AwayTrips.digMs`).
-    if (job.kind === 'dig') return job.slots;
+    if (job.kind === 'dig' || job.kind === 'build') return job.slots;
     const spot = this.#spotOf(job, step);
     if (!spot) return 0;
     const trips = this.#trips;
@@ -227,7 +229,7 @@ export class AwayRoster {
 
   /** Where `job` takes its ants: its food, its plant, or the midden (digging has no place). */
   #spotOf(job: Job, step: AwayStep): Spot | null {
-    if (job.kind === 'dig') return null;
+    if (job.kind === 'dig' || job.kind === 'build') return null;
     if (job.kind === 'tendAphids') {
       return step.aphids?.byPlant(job.target)?.known
         ? (this.#places.plants[job.target] ?? null)

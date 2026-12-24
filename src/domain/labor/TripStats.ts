@@ -62,6 +62,8 @@ export class TripStats implements Hashable {
 
   hashInto(hasher: StateHasher): void {
     for (let k = 0; k < JOB_KINDS.length; k++) {
+      // A colony that never built hashes as before M8-02.
+      if (JOB_KINDS[k] === 'build' && !this.#count[k]) continue;
       hasher.float64(this.#mean[k] ?? 0).float64(this.#count[k] ?? 0);
     }
   }

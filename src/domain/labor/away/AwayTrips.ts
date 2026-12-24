@@ -23,6 +23,9 @@ export interface TripBalance {
   /** Loosening a pellet at the front, and dropping it on the mound (ms, M3-03). */
   readonly digMs: number;
   readonly dropMs: number;
+  /** Taking a pellet from the mound for the earthworks, and putting it on (ms, M8-02). */
+  readonly takeMs: number;
+  readonly placeMs: number;
   /** How far from the entrance the pellets fall, on average (mm). */
   readonly moundMm: number;
 }
@@ -96,6 +99,15 @@ export class AwayTrips {
       digMs + this.#oneWayMs(way, pace, b.loadedFactor) + b.dropMs + this.#oneWayMs(way, pace, 1);
     this.holdMs = trip;
     return trip;
+  }
+
+  /** A pellet from the mound to the works `distanceMm` away, and the walk back (M8-02). */
+  buildMs(distanceMm: number, pace: number): number {
+    const b = this.#balance;
+    const way = distanceMm * b.detour;
+    const walks = this.#oneWayMs(way, pace, b.loadedFactor) + this.#oneWayMs(way, pace, 1);
+    this.holdMs = b.takeMs + walks + b.placeMs;
+    return this.holdMs;
   }
 
   #oneWayMs(wayMm: number, pace: number, factor: number): number {

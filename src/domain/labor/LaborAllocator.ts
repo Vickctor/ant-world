@@ -17,6 +17,7 @@ import {
   TASKS,
 } from './AntAgents';
 import { CrewPlan } from './CrewPlan';
+import { keptIn } from './dryWays';
 import type { Job, JobBoard } from './JobBoard';
 import type { AllocationBalance, AntWhereabouts, LaborWorld, PlantPlace } from './laborWorld';
 import { queenNurses as queenNursesOf } from './queenNurses';
@@ -133,6 +134,7 @@ export class LaborAllocator {
     plan.update(colony.population.countBy('worker'), world.shares ?? this.#fallback, {
       outsideShare: world.outsideShare ?? 1,
       sheltering: world.sheltering ?? false,
+      dryWays: world.dryWays ?? false,
       help: world.help ?? null,
       rally: world.rally ?? false,
       digging: world.digging ?? false,
@@ -146,7 +148,7 @@ export class LaborAllocator {
    * those who go out, and that work's quota is not full without it (M1-08, M2-07f).
    */
   keeps(agents: AntAgents, i: number, work: WorkKind, colony: Colony, world: LaborWorld): boolean {
-    if (world.sheltering) return false;
+    if (world.sheltering && !world.dryWays) return false;
     // A helper from the reserve the player put in a squad leaves for it (MS-05b).
     if (world.squads?.has(agents.ids[i] ?? 0)) return false;
     const plan = this.crewPlan(colony, world);
@@ -246,6 +248,7 @@ export class LaborAllocator {
       return CHOICE_JOB;
     }
     // Gatherers and tenders with nothing to do look for their work round the nest (MS-04).
+    if (world.sheltering) return CHOICE_NEST;
     return this.#searchers < this.#idle(plan) ? CHOICE_SEARCH : CHOICE_NEST;
   }
 
@@ -291,7 +294,7 @@ export class LaborAllocator {
     const x = this.#jobX;
     const z = this.#jobZ;
     const marks = world.marks ?? null;
-    if (marks?.covers('avoid', x, z)) return 0;
+    if (marks?.covers('avoid', x, z) || keptIn(world, x, z)) return 0;
     const affinity = this.#species.workAffinity(WORK_OF_JOB[job.kind], ageDays, 'worker');
     const distance = this.#distance(where, x, z);
     const pull = world.trails?.leadingTo(x, z)?.pull(colony.projects.skills.trailPull) ?? 1;
@@ -313,10 +316,10 @@ export class LaborAllocator {
     } else if (job.kind === 'cleanNest') {
       at = this.#midden;
       this.#jobDemand = 1 + this.dirtiness(colony);
-    } else if (job.kind === 'dig') {
-      // In the nest, its soil carried out to the entrance (M3-01).
+    } else if (job.kind === 'dig' || job.kind === 'build') {
+      // Its soil is carried out to the entrance (M3-01), or taken from there (M8-02).
       at = this.#entrance;
-      this.#jobDemand = 1;
+      this.#jobDemand = this.#soilDemand(job);
     } else {
       const item = world.food.byId(job.target);
       // A rare material's job is the squad's alone (M5-05a).
@@ -327,6 +330,11 @@ export class LaborAllocator {
     this.#jobX = at.x;
     this.#jobZ = at.z;
     return true;
+  }
+
+  /** The earthworks are wanted more than digging on: they are soon done (M8-02). */
+  #soilDemand({ kind }: Job): number {
+    return kind === 'build' ? this.#balance.build.demand : 1;
   }
 
   /** The gathering and tending quotas no ant fills now: they search for it near the nest. */

@@ -9,6 +9,8 @@ export interface MoundRules {
   readonly clearRadiusMm: number;
   /** Samples the settling looks at per pellet at most. */
   readonly settleSteps: number;
+  /** How far from the entrance its soil may lie (mm). */
+  readonly reachMm: number;
 }
 
 /**
@@ -26,6 +28,11 @@ export class EntranceMound {
   readonly #settler: GranularSettler;
   readonly #corner = new Int32Array(4);
   readonly #weight = new Float64Array(4);
+  /** The samples the mound can lie on, and what the last look at them found. */
+  readonly #near: Int32Array;
+  #lookedAt = -1;
+  #top = -1;
+  #stock = 0;
 
   constructor(
     terrain: SurfaceTerrain,
@@ -38,12 +45,58 @@ export class EntranceMound {
     this.#clearMm = rules.clearRadiusMm;
     const side = terrain.side;
     this.#blocked = new Uint8Array(side * side);
+    const near: number[] = [];
     for (let k = 0; k < this.#blocked.length; k++) {
       const x = -terrain.halfMm + (k % side) * terrain.cellMm;
       const z = -terrain.halfMm + Math.floor(k / side) * terrain.cellMm;
-      if (Math.hypot(x - entrance.x, z - entrance.z) < rules.clearRadiusMm) this.#blocked[k] = 1;
+      const away = Math.hypot(x - entrance.x, z - entrance.z);
+      if (away < rules.clearRadiusMm) this.#blocked[k] = 1;
+      if (away <= rules.reachMm) near.push(k);
     }
+    this.#near = Int32Array.from(near);
     this.#settler = new GranularSettler(side * side, rules.reposeSlope, rules.settleSteps);
+  }
+
+  /** The loose soil lying on it now (mm³): what the builders may take (M8-02). */
+  get stockMm3(): number {
+    this.#look();
+    return this.#stock;
+  }
+
+  /**
+   * Takes `mm3` of soil off its top (M8-02); false, and nothing taken, when there is not that
+   * much. Only soil carried out goes, never the garden's own ground.
+   */
+  take(mm3: number): boolean {
+    const terrain = this.#terrain;
+    if (!terrain.raised || !(mm3 > 0) || this.stockMm3 < mm3) return false;
+    let left = mm3 / (terrain.cellMm * terrain.cellMm);
+    while (left > 1e-9) {
+      this.#look();
+      const taken = this.#top < 0 ? 0 : terrain.lower(this.#top, left);
+      if (!(taken > 0)) return false;
+      left -= taken;
+    }
+    return true;
+  }
+
+  /** Looks the ground round the entrance over: how much soil lies there, and where the most. */
+  #look(): void {
+    const raise = this.#terrain.raised;
+    if (!raise || raise.version === this.#lookedAt) return;
+    this.#lookedAt = raise.version;
+    this.#top = -1;
+    let sum = 0;
+    let highest = 0;
+    for (let n = 0; n < this.#near.length; n++) {
+      const k = this.#near[n] ?? 0;
+      const mm = raise.heights[k] ?? 0;
+      sum += mm;
+      if (mm <= highest) continue;
+      highest = mm;
+      this.#top = k;
+    }
+    this.#stock = sum * this.#terrain.cellMm * this.#terrain.cellMm;
   }
 
   /** Drops `mm3` of soil at (x, z) mm: the mound grows there and settles. */

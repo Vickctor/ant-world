@@ -5,6 +5,7 @@ import type { Colony } from '../colony/Colony';
 import type { Rng } from '../core/Rng';
 import { eased } from '../projects/antSkills';
 import { trailKnowledge } from '../projects/upgradeEffects';
+import type { BuildSites } from '../works/BuildSite';
 import type { AphidEggMove } from '../world/AphidEggMove';
 import type { AphidMove } from '../world/AphidMove';
 import { REGION_NEST, type RegionId } from '../world/Region';
@@ -27,17 +28,15 @@ import {
   TASK_SEARCH,
   TASK_TEND,
 } from './AntAgents';
-import { AphidCarrying } from './brain/AphidCarrying';
-import { BarnBuilding } from './brain/BarnBuilding';
 import type { BrainBalance, BrainContext, GroundPace } from './brain/BrainContext';
 import { BrainKit } from './brain/BrainKit';
 import { BroodCarrying } from './brain/BroodCarrying';
 import { byStep } from './brain/byStep';
 import { Cleaning } from './brain/Cleaning';
 import { Delivery } from './brain/Delivery';
-import { Digging, type DigSite } from './brain/Digging';
-import { EggCarrying } from './brain/EggCarrying';
+import type { DigSite } from './brain/Digging';
 import type { Errand } from './brain/Errand';
+import { aphidErrands, soilErrands } from './brain/errandSets';
 import { Farewell } from './brain/Farewell';
 import { Foraging } from './brain/Foraging';
 import { Hunting } from './brain/Hunting';
@@ -47,7 +46,7 @@ import { Nursing } from './brain/Nursing';
 import type { Pantry } from './brain/Pantry';
 import { Rallying } from './brain/Rallying';
 import { Scouting } from './brain/Scouting';
-import { Tending } from './brain/Tending';
+import type { Tending } from './brain/Tending';
 import { TrailLaying } from './brain/TrailLaying';
 import type { TrailCells } from './brain/TrailWalk';
 import { depositRest } from './carriedRest';
@@ -91,6 +90,8 @@ export interface NpcBrainParts {
     readonly site: DigSite;
     readonly pelletMm3: number;
     readonly entrance: { readonly x: number; readonly z: number };
+    /** What the diggers build in the garden (M8-02); null: nothing. */
+    readonly works?: BuildSites | null;
   } | null;
 }
 
@@ -114,7 +115,7 @@ export class NpcBrain {
   readonly #foraging: Foraging;
   readonly #tending: Tending;
   readonly #cleaning: Cleaning;
-  readonly #digging: Digging | null;
+  readonly #soil: ReturnType<typeof soilErrands>;
   readonly #nursing: Nursing;
   readonly #carrying: BroodCarrying;
   readonly #farewell: Farewell;
@@ -138,8 +139,7 @@ export class NpcBrain {
     const aphid = aphidErrands(kit, parts);
     this.#tending = aphid.tending;
     this.#cleaning = new Cleaning({ kit, allocator, ops, trips });
-    const dig = parts.dig ?? null;
-    this.#digging = dig ? new Digging({ kit, allocator, ops, trips, ...dig }) : null;
+    this.#soil = soilErrands(kit, parts);
     this.#carrying = new BroodCarrying(kit);
     this.#nursing = new Nursing(kit, allocator, this.#carrying);
     this.#farewell = new Farewell(kit);
@@ -160,7 +160,7 @@ export class NpcBrain {
       this.#tending,
       ...aphid.others,
       this.#cleaning,
-      ...(this.#digging ? [this.#digging] : []),
+      ...this.#soil.errands,
       this.#nursing,
       this.#carrying,
       this.#farewell,
@@ -324,9 +324,10 @@ export class NpcBrain {
     } else if (job.kind === 'cleanNest') {
       agents.task[i] = TASK_CLEAN;
       this.#cleaning.goToWaste(i, ctx);
-    } else if (job.kind === 'dig') {
+    } else if (job.kind === 'dig' || job.kind === 'build') {
       agents.task[i] = TASK_DIG;
-      if (!this.#digging?.goToFront(i)) kit.abort(i);
+      const { digging, building } = this.#soil;
+      if (!(job.kind === 'dig' ? digging?.goToFront(i) : building?.setOut(i))) kit.abort(i);
     } else {
       agents.task[i] = TASK_HAUL;
       this.#foraging.goToFood(i, ctx);
@@ -382,14 +383,4 @@ export class NpcBrain {
     where.z = this.#pos[2] ?? 0;
     return where;
   }
-}
-
-/** The tending of the aphids, and the errands that hang on it: carrying aphids, eggs, soil. */
-function aphidErrands(kit: BrainKit, parts: NpcBrainParts) {
-  const { allocator, planner, ops } = parts;
-  const carrying = new AphidCarrying(kit, parts.aphidMove, planner);
-  const barn = new BarnBuilding(kit);
-  const eggs = new EggCarrying(kit, parts.eggMove);
-  const tending = new Tending({ kit, allocator, planner, ops, carrying, barn, eggs });
-  return { tending, others: [carrying, barn, eggs] };
 }
