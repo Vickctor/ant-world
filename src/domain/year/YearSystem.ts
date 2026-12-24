@@ -51,15 +51,25 @@ export class YearSystem implements SimSystem {
     const target = goal[state.config.difficulty];
     if (goal.kind === 'workers') return colony.workers >= target;
     if (goal.kind === 'queen') return colony.queen !== null;
-    return (['sugar', 'protein'] as const).every((resource) => {
-      const day = this.#species.dailyUse(colony.population, colony.brood, resource);
-      return colony.stores.amount(resource) >= day * NEEDS_BALANCE.fullBioDays * target;
-    });
+    return this.#stocked(colony, 'sugar', target) && this.#stocked(colony, 'protein', target);
+  }
+
+  #stocked(colony: Colony, resource: 'sugar' | 'protein', share: number): boolean {
+    const day = this.#species.dailyUse(colony.population, colony.brood, resource);
+    return colony.stores.amount(resource) >= day * NEEDS_BALANCE.fullBioDays * share;
   }
 }
 
-export function seasonGoals(season: string): YearGoalId[] {
-  return YEAR_GOAL_IDS.filter((id) => YEAR_GOALS[id].season === season);
+const SEASON_GOALS = new Map<string, readonly YearGoalId[]>(
+  YEAR_GOAL_IDS.map((id) => [
+    YEAR_GOALS[id].season,
+    YEAR_GOAL_IDS.filter((other) => YEAR_GOALS[other].season === YEAR_GOALS[id].season),
+  ]),
+);
+const NO_GOALS: readonly YearGoalId[] = [];
+
+export function seasonGoals(season: string): readonly YearGoalId[] {
+  return SEASON_GOALS.get(season) ?? NO_GOALS;
 }
 
 /** The season's most important lines (the chronicle's kinds in their order), oldest first. */

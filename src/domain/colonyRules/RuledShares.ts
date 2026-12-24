@@ -17,20 +17,32 @@ export class RuledShares {
   #moved: WorkShares | null = null;
   #base: WorkShares | null = null;
   #rules: ColonyRules | null = null;
-  #key = '';
+  #splitVersion = -1;
+  #rulesVersion = -1;
+  #workers = -1;
 
   apply(state: SimState, base: WorkShares): WorkShares {
     const rules = state.temporary?.rules;
     const workers = state.colony?.workers ?? 0;
     if (!rules || workers === 0 || !movesAnts(rules.list)) return base;
-    const key = `${base.version}|${rules.version}|${workers}`;
-    if (base !== this.#base || rules !== this.#rules || key !== this.#key) {
-      this.#move(base, rules.list, workers);
-      this.#base = base;
-      this.#rules = rules;
-      this.#key = key;
-    }
+    if (this.#stale(base, rules, workers)) this.#move(base, rules.list, workers);
     return this.#moved ?? base;
+  }
+
+  /** Whether anything the moved split is worked out from changed; notes what it is now. */
+  #stale(base: WorkShares, rules: ColonyRules, workers: number): boolean {
+    const same =
+      base === this.#base &&
+      rules === this.#rules &&
+      base.version === this.#splitVersion &&
+      rules.version === this.#rulesVersion &&
+      workers === this.#workers;
+    this.#base = base;
+    this.#rules = rules;
+    this.#splitVersion = base.version;
+    this.#rulesVersion = rules.version;
+    this.#workers = workers;
+    return !same;
   }
 
   #move(base: WorkShares, rules: readonly RuleData[], workers: number): void {

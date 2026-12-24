@@ -9,7 +9,7 @@ import type { QueenPresenter, QueenViewModel } from '@application/presenters/Que
 import type { StampsViewModel } from '@application/presenters/StampsPresenter';
 import type { StatsPresenter, StatsViewModel } from '@application/presenters/StatsPresenter';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
-import type { YearViewModel } from '@application/presenters/YearPresenter';
+import type { YearPresenter, YearViewModel } from '@application/presenters/YearPresenter';
 import { useEffect, useRef } from 'react';
 import { useEscape } from '../../hooks/useEscape';
 import { useViewModel } from '../../hooks/useViewModel';
@@ -43,7 +43,7 @@ export interface FieldJournalProps {
   /** The short missions' page (MS-22a). */
   readonly missions: ViewModelSource<MissionsViewModel> & Pick<MissionsPresenter, 'see' | 'swap'>;
   /** The year's page (M10-10). */
-  readonly year: ViewModelSource<YearViewModel>;
+  readonly year: ViewModelSource<YearViewModel> & Pick<YearPresenter, 'see'>;
   /** The observations page (M2-07b). */
   readonly observations: ViewModelSource<ObservationsViewModel>;
   readonly onSeeObservations: () => void;

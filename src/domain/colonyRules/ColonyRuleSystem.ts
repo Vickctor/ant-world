@@ -61,7 +61,7 @@ export class ColonyRuleSystem implements SimSystem {
       case 'rainComing':
         return occasions.raining(state) || occasions.rainStart(state) !== null;
       case 'spider':
-        return state.prey?.items.some((prey) => prey.kind === 'spider') ?? false;
+        return spiderOut(state);
     }
   }
 
@@ -83,4 +83,9 @@ export class ColonyRuleSystem implements SimSystem {
     if (seal.byColony && !open)
       seal.enter(seal.phase === 'closing' ? 'open' : 'opening', now, true);
   }
+}
+
+function spiderOut({ prey }: SimState): boolean {
+  for (const item of prey?.items ?? []) if (item.kind === 'spider') return true;
+  return false;
 }
