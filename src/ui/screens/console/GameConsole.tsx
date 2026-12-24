@@ -13,6 +13,7 @@ import { PreyCard } from '../PreyCard';
 import { SquadItem, SquadPrompt } from '../SquadEvents';
 import { ThingCard } from '../ThingCard';
 import { TrailItem, TrailPrompt } from '../TrailSection';
+import { DepotPrompt } from '../WorksSection';
 import { ColonySummary } from './ColonySummary';
 import { Commands } from './Commands';
 import { Console } from './Console';
@@ -178,6 +179,7 @@ function Prompts({ app }: { app: AppProps }) {
       {directives?.dig && <DigPrompt {...directives.dig} />}
       {squads && <PostPrompt {...squads.posts} />}
       {squads && <TrailPrompt {...squads.trails} />}
+      {squads && <DepotPrompt {...squads.works} />}
       {squads && <SquadPrompt squads={squads.squads} controller={squads.controller} />}
     </>
   );

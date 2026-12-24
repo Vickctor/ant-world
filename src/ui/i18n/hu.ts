@@ -28,6 +28,7 @@ import { HU_TRAILS } from './huTrails';
 import { HU_UPGRADES } from './huUpgrades';
 import { HU_WEB } from './huWeb';
 import { HU_WILDS } from './huWilds';
+import { HU_WORKS } from './huWorks';
 import { HU_YEAR } from './huYear';
 
 /**
@@ -350,14 +351,6 @@ export const hu = {
     },
     coming: 'Később',
     later: {
-      rampart: {
-        name: 'Védősánc',
-        about: 'Magasított perem a bejárat körül, eső és behatolók ellen. Még nem építhető.',
-      },
-      depot: {
-        name: 'Előretolt raktár',
-        about: 'Lerakóhely az erdőben, hogy rövidebb legyen a forduló. Még nem építhető.',
-      },
       secondEntrance: {
         name: 'Második bejárat',
         about: 'Új kijárat az erdő egy másik pontján. Még nem építhető.',
@@ -630,6 +623,7 @@ export const hu = {
       woodGrubs: 'a szúlárvákhoz siet',
       nectar: 'a nektárhoz siet',
       earthworm: 'a földigilisztához siet',
+      depot: 'egy raktárhoz siet élelemért',
     },
     gathering: {
       any: 'élelmet gyűjt',
@@ -665,6 +659,7 @@ export const hu = {
       woodGrubs: 'a szúlárvákat darabolja',
       nectar: 'nektárt szív',
       earthworm: 'a földigilisztát darabolja',
+      depot: 'egy raktárból vesz élelmet',
     },
     carrying: {
       any: 'élelmet visz haza',
@@ -700,6 +695,7 @@ export const hu = {
       woodGrubs: 'szúlárvát cipel haza',
       nectar: 'nektárt visz haza a begyében',
       earthworm: 'gilisztadarabot cipel haza',
+      depot: 'élelmet visz haza egy raktárból',
     },
     place: {
       garden: 'az erdőben',
@@ -890,6 +886,7 @@ export const hu = {
   antMode: HU_ANT_MODE,
   guards: HU_GUARDS,
   trails: HU_TRAILS,
+  works: HU_WORKS,
   alarm: HU_ALARM,
   entrance: HU_ENTRANCE,
   storm: HU_STORM,
@@ -1320,6 +1317,7 @@ export const hu = {
       woodGrubs: 'szúlárvák',
       nectar: 'nektár',
       earthworm: 'földigiliszta',
+      depot: 'raktár élelme',
     },
     save: 'Mentés',
     started: 'Indulás',

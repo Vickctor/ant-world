@@ -246,6 +246,7 @@ export const HU_NATURE = {
       woodGrubs: 'Szúlárvák',
       nectar: 'Bükkönynektár',
       earthworm: 'Földigiliszta',
+      depot: 'Előretolt raktár',
     },
     about: {
       honeydew: 'A levéltetvek édes ürüléke. A hangyák a begyükbe isszák, és otthon szétosztják.',
@@ -298,6 +299,8 @@ export const HU_NATURE = {
         'A bükköny nemcsak a virágában ad nektárt, hanem a levelek tövén is. Az édes cseppek hangyákat csalogatnak, amelyek közben a növény kártevőit is zavarják.',
       earthworm:
         'Eső után a földigiliszta a felszínre jön. Egy elpusztult giliszta rengeteg fehérje: a hangyák darabonként hordják haza.',
+      depot:
+        'Amit a gyűjtők a közelben találtak, ide hordták össze. Innen viszik haza, darabonként. Ha sokáig itt marad, megromlik.',
       woodGrubs:
         'Kis bogárlárvák a korhadó rönkből. A fát rágják, puha testük csupa fehérje és zsír. A hangyák darabonként viszik haza a fiókáknak.',
       bigCaterpillar:
@@ -336,6 +339,7 @@ export const HU_NATURE = {
       woodGrubs: 'Kövér kis lárvák a rönkből. A kicsik nagyon szeretik!',
       nectar: 'Édes csepp a bükköny levelén. A hangyák ezért látogatják!',
       earthworm: 'Egy hosszú giliszta! Sok hangya kell hozzá.',
+      depot: 'A hangyák erdei kamrája. Innen viszik haza a finomságokat!',
       bigCaterpillar: 'Egy óriási hernyó! A hangyák darabonként hazaviszik a kicsiknek.',
     },
     protein: 'Fehérje',

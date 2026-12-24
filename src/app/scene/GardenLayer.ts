@@ -14,6 +14,7 @@ import type { PostInfo, SquadInfo } from '@application/squadsInfo';
 import type { WeatherInfo } from '@application/weatherInfo';
 import type { WebInfo } from '@application/webInfo';
 import type { WildInfo } from '@application/wildsInfo';
+import type { WorksInfo } from '@application/worksInfo';
 import { LABOR_BALANCE } from '@content/balance/labor';
 import { SIGHT_BALANCE } from '@content/balance/sight';
 import { WASTE_BALANCE } from '@content/balance/waste';
@@ -98,6 +99,7 @@ export interface GardenSources {
   readonly web?: (() => WebInfo | null) | undefined;
   /** The forest's special areas (M7-07). */
   readonly wilds?: (() => readonly WildInfo[]) | undefined;
+  readonly works?: (() => WorksInfo | null) | undefined;
   /** The colony's waste (M1-10): the midden's pile follows it. */
   readonly waste: () => WasteInfo | null;
   /** The nest entrance (MS-07): the soil the workers fill it with. */
@@ -181,7 +183,7 @@ export class GardenLayer {
     this.#decor = new GardenDecorView(loader, gardenDecor(ground), this.#look, forest.parting);
     this.#food = new FoodView(loader, heightAt, this.#weather.water);
     this.#aphids = new AphidView(loader);
-    this.#signs = new GardenSigns(heightAt);
+    this.#signs = new GardenSigns(heightAt, ground.blueprint.entrance);
     this.#plug = entrancePlug(ground);
     this.#web = new WebView(heightAt);
     this.#wilds = new WildView(heightAt);

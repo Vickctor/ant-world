@@ -264,7 +264,7 @@ function OverScene(props: { app: AppProps; ui: AppUi; onNewColony: (() => void) 
 
 /** What opens over the scene: the work split's details, the buildings, the journal, the upgrades. */
 function Pages({ app, ui }: { app: AppProps; ui: AppUi }) {
-  const { directives, upgrades, journal, antCard } = app;
+  const { directives, upgrades, journal, antCard, squads } = app;
   const close = () => ui.setPage(null);
   return (
     <>
@@ -277,6 +277,7 @@ function Pages({ app, ui }: { app: AppProps; ui: AppUi }) {
           directives={directives?.panel}
           upgrades={upgrades}
           wilds={journal?.wilds}
+          works={squads && { ...squads.works, onArm: squads.onArm }}
           onClose={close}
         />
       )}

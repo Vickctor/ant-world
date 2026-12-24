@@ -35,6 +35,7 @@ import { ColonyWorldOps, foodNatures, type WorldOps } from '@domain/labor/WorldO
 import { Occupancy } from '@domain/nav/Occupancy';
 import { DigPlan } from '@domain/nest/DigPlan';
 import { DirectiveLens } from '@domain/notes/DirectiveLens';
+import { DepotStore } from '@domain/works/DepotStore';
 import { EntranceMound } from '@domain/world/EntranceMound';
 import { REGION_NEST } from '@domain/world/Region';
 import { type AwayLabor, type AwayLaborInput, createAwayLabor } from './awayLabor';
@@ -49,7 +50,7 @@ import { walkingSystems } from './walkingSystems';
  * chambers and decide on their first tick.
  */
 export function createColonyLabor(input: ColonyLaborInput): ColonyWork {
-  const { ground, colony, snapshots } = input;
+  const { ground } = input;
   const world = joinGraphs(ground, input.blueprint, input.nest);
   const places = {
     ...colonyPlaces(input, world.nest, world.surface, world.plantPlaces),
@@ -64,21 +65,14 @@ export function createColonyLabor(input: ColonyLaborInput): ColonyWork {
   const growth = input.nestZones
     ? new ZoneGrowth(input.nestZones, places, world.nest, input.nest)
     : null;
-  const brain = colonyBrain(input, world, labor, { planner, places, allocator, ops, dig });
+  const depots = depotStore(input, labor, planner);
+  const brain = colonyBrain(input, world, labor, { planner, places, allocator, ops, dig, depots });
   // The live and the time-away labour see a decision note's shift alike (M2-06b).
   const directives = new DirectiveLens(NOTES_BALANCE.shift);
   const placeNew = newcomerPlacer(input, labor, brain, places);
   settle(input, labor, brain, placeNew);
 
-  const live = new AgentLabor({
-    ...{ labor, brain, nest: world.nest, paths: world.paths, planner, placeNew },
-    sink: snapshots,
-    ground: world.surface,
-    avoidCost: DIRECTIVES_BALANCE.marks.avoidStepCost,
-    layShowMs: BROOD_BALANCE.layShowMs,
-  });
-  live.writeSnapshot(0, 0, colony.corpses);
-  live.writeSnapshot(0, 0, colony.corpses);
+  const live = liveLabor(input, world, { labor, brain, planner, placeNew });
   const walking = walkingSystems(input, live, directives, world, { planner, ops });
   return {
     ...{ labor, planner, live },
@@ -89,7 +83,10 @@ export function createColonyLabor(input: ColonyLaborInput): ColonyWork {
     tally: ops.tally,
     away: awayLabor(
       input,
-      { labor, allocator, planner, ops, brain, places, live, directives, dig: awayDig(input, dig) },
+      {
+        ...{ labor, allocator, planner, ops, brain, places, live, directives, depots },
+        dig: awayDig(input, dig),
+      },
       world,
     ),
     aphidSeats: world.plants.map((nav) => seatsOf(nav.stem)),
@@ -100,6 +97,29 @@ export function createColonyLabor(input: ColonyLaborInput): ColonyWork {
       new LaborPlanSystem(labor, planner, dig, growth, buildWork(input, ops)),
     ],
   };
+}
+
+/** The walking ants, drawn where they stand. */
+function liveLabor(
+  { colony, snapshots }: ColonyLaborInput,
+  world: LaborGraphs,
+  parts: {
+    readonly labor: ColonyLabor;
+    readonly brain: NpcBrain;
+    readonly planner: DemandPlanner;
+    readonly placeNew: (i: number) => void;
+  },
+): AgentLabor {
+  const live = new AgentLabor({
+    ...{ ...parts, nest: world.nest, paths: world.paths },
+    sink: snapshots,
+    ground: world.surface,
+    avoidCost: DIRECTIVES_BALANCE.marks.avoidStepCost,
+    layShowMs: BROOD_BALANCE.layShowMs,
+  });
+  live.writeSnapshot(0, 0, colony.corpses);
+  live.writeSnapshot(0, 0, colony.corpses);
+  return live;
 }
 
 /** The ants where the save had them; in a new game, or one without them, placed anew. */
@@ -152,7 +172,16 @@ function awayLabor(
   input: ColonyLaborInput,
   shared: Pick<
     AwayLaborInput,
-    'labor' | 'allocator' | 'planner' | 'ops' | 'brain' | 'places' | 'live' | 'directives' | 'dig'
+    | 'labor'
+    | 'allocator'
+    | 'planner'
+    | 'ops'
+    | 'brain'
+    | 'places'
+    | 'live'
+    | 'directives'
+    | 'dig'
+    | 'depots'
   >,
   world: LaborGraphs,
 ): AwayLabor {
@@ -271,6 +300,16 @@ function buildWork({ works }: ColonyLaborInput, ops: WorldOps): BuildWork | null
   };
 }
 
+/** Where the haulers put food down on the way, live and away (M8-03). */
+function depotStore(
+  { depots, food }: ColonyLaborInput,
+  { jobs }: ColonyLabor,
+  planner: DemandPlanner,
+): DepotStore | null {
+  if (!depots) return null;
+  return new DepotStore({ ...depots, food, jobs, slotsFor: (item) => planner.slotsFor(item) });
+}
+
 /** How wide the way the diggers open to a mark away from every hollow is (voxels). */
 const DIG_TUNNEL_RADIUS_VOXELS = 1.5;
 
@@ -285,6 +324,7 @@ function colonyBrain(
     readonly allocator: LaborAllocator;
     readonly ops: WorldOps;
     readonly dig: DigPlan;
+    readonly depots: DepotStore | null;
   },
 ): NpcBrain {
   const { agents, moves, route } = labor;
@@ -297,6 +337,7 @@ function colonyBrain(
     planner: shared.planner,
     jobs: labor.jobs,
     trips: labor.trips,
+    depots: shared.depots,
     ops: shared.ops,
     places: shared.places,
     pantry: rooms ? new Pantry(rooms.store, input.colony.stores, shared.places.pantries) : null,

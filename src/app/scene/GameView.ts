@@ -51,6 +51,7 @@ export class GameView {
   readonly #cards: GroundCards;
   readonly #squadPointer: SquadPointer;
   readonly #postPointer: PostPointer;
+  readonly #depotPointer: PostPointer;
   readonly #trailPointer: TrailPointer;
   readonly #foePointer: FoePointer;
   #over: HoverTarget = '';
@@ -71,6 +72,7 @@ export class GameView {
     this.#cards = new GroundCards(input.cards ?? {});
     this.#squadPointer = new SquadPointer(input.squads, input.selection);
     this.#postPointer = new PostPointer(input.guards);
+    this.#depotPointer = new PostPointer(input.works.controller);
     this.#trailPointer = new TrailPointer(input.drawing, () => this.#scene);
     this.#foePointer = new FoePointer(input.prey.foes, input.squads, () => this.#scene);
     this.dragTool = firstTool(this.#trailPointer, this.#digPointer);
@@ -120,6 +122,7 @@ export class GameView {
         moisture: this.#input.moisture,
         waste: this.#input.waste,
         ...{ web: this.#input.web, wilds: this.#input.wilds },
+        works: this.#input.works.info,
         brood: this.#input.brood,
         chambers: this.#input.stores,
         day: this.#input.day,
@@ -142,13 +145,7 @@ export class GameView {
     this.picture.attach(renderer, scene, this.#input.quality);
     void light.late.then((sky) => sky && this.#scene?.showSky(sky));
     // A tool put away (placed, or cancelled in the panel) takes its preview with it.
-    const { directives, squads, guards, dig } = this.#input;
-    this.#stops = [
-      directives.onChange(() => directives.tool || scene.aimMark(null)),
-      squads.onChange(() => squads.armed || squads.selected !== null || scene.aimMark(null)),
-      guards.onChange(() => guards.armed || scene.aimMark(null)),
-      dig.onChange(() => dig.armed || scene.aimDig(null)),
-    ];
+    this.#stops = clearedPreviews(this.#input, scene);
     this.#input.camera?.attach(scene.focus);
     this.#soil.requestAll();
     scene.views.onChange(this.#input.onViewChange);
@@ -189,6 +186,7 @@ export class GameView {
       return;
     }
     if (this.#postPointer.tap(scene, ndcX, ndcY)) return;
+    if (this.#depotPointer.tap(scene, ndcX, ndcY)) return;
     if (this.#squadPointer.tap(scene, ndcX, ndcY)) return;
     this.#open(scene, ndcX, ndcY);
   };
@@ -234,7 +232,9 @@ export class GameView {
       return scene.pickGround(ndcX, ndcY) ? 'crosshair' : 'not-allowed';
     }
     const aiming =
-      this.#postPointer.hover(scene, ndcX, ndcY) ?? this.#squadPointer.hover(scene, ndcX, ndcY);
+      this.#postPointer.hover(scene, ndcX, ndcY) ??
+      this.#depotPointer.hover(scene, ndcX, ndcY) ??
+      this.#squadPointer.hover(scene, ndcX, ndcY);
     if (aiming) return aiming;
     this.#over = this.#target(scene, ndcX, ndcY);
     return this.#over ? 'pointer' : '';
@@ -290,4 +290,17 @@ export class GameView {
     this.#scene = null;
     this.picture.dispose();
   }
+}
+
+/** Takes each tool's preview off the scene when the tool is put away. */
+function clearedPreviews(input: GameViewInput, scene: GameScene): Unsubscribe[] {
+  const { directives, squads, guards, dig } = input;
+  const depots = input.works.controller;
+  return [
+    directives.onChange(() => directives.tool || scene.aimMark(null)),
+    squads.onChange(() => squads.armed || squads.selected !== null || scene.aimMark(null)),
+    guards.onChange(() => guards.armed || scene.aimMark(null)),
+    depots.onChange(() => depots.armed || scene.aimMark(null)),
+    dig.onChange(() => dig.armed || scene.aimDig(null)),
+  ];
 }

@@ -1,11 +1,13 @@
 import { STORY_BALANCE } from '@content/balance/story';
 import { MOISTURE_BALANCE, WEATHER_BALANCE } from '@content/balance/weather';
+import { WORKS_BALANCE } from '@content/balance/works';
 import { newStorm, Storm } from '@domain/climate/Storm';
 import { bioMs, epochMs, mg, simMs } from '@domain/core/units';
 import type { DifficultyId } from '@domain/difficulty/DifficultyPolicy';
 import { TemporaryDirectives } from '@domain/notes/TemporaryDirectives';
 import type { SimState } from '@domain/sim/SimState';
 import { FloodSystem } from '@domain/story/FloodSystem';
+import { Earthworks } from '@domain/works/Earthworks';
 import { NestZones } from '@domain/world/NestZones';
 import type { Zone } from '@domain/world/Zone';
 import { describe, expect, it } from 'vitest';
@@ -20,7 +22,13 @@ const STORE: Zone = { id: 0, purpose: 'store', x: 10, y: 80, radiusX: 7, radiusY
 
 /** A cloudburst over a colony of `workers`; `play` runs it through in steps of `stepMs`. */
 function flood(
-  options: { mode?: DifficultyId; mild?: boolean; sealed?: boolean; workers?: number } = {},
+  options: {
+    mode?: DifficultyId;
+    mild?: boolean;
+    sealed?: boolean;
+    workers?: number;
+    rampart?: number;
+  } = {},
 ) {
   const { mode = 'normal', mild = false, sealed = false, workers = 200 } = options;
   const system = new FloodSystem({
@@ -29,15 +37,19 @@ function flood(
   });
   const weather = newWeather();
   const colony = testColony(1, 1, workers);
+  const works = new Earthworks(null, WORKS_BALANCE, { x: 0, z: 0 });
   const state: SimState = {
     ...createState(3),
     ...{
       weather,
       colony,
+      works,
       temporary: new TemporaryDirectives(null),
       zones: new NestZones([STORE], []),
     },
   };
+  const { rampart = 0 } = options;
+  if (rampart > 0) works.buildRampart(rampart);
   if (sealed) state.temporary?.seal.enter('sealed', 0);
   weather.storm = new Storm(newStorm(FROM, FROM + 1, mild));
   for (let slot = FROM - 1; slot <= FROM + 2; slot++) weather.enter(slot, 'rain', slot * HOUR);
@@ -75,6 +87,13 @@ describe('FloodSystem', () => {
     const short = flood().play(30_000);
     const long = flood().play(2 * HOUR);
     expect(long).toEqual(short);
+  });
+
+  it('costs less behind a whole rampart (M8-03)', () => {
+    const [bare, walled] = [flood(), flood({ rampart: WORKS_BALANCE.rampart.pellets })];
+    bare.play(HOUR / 6);
+    walled.play(HOUR / 6);
+    expect(walled.colony.workers).toBeGreaterThan(bare.colony.workers);
   });
 
   it('costs nothing behind a sealed entrance', () => {

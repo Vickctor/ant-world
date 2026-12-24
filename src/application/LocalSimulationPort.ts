@@ -51,10 +51,19 @@ import type { SnapshotBuffer } from './SnapshotBuffer';
 import { type SquadAnswers, squadAnswers } from './squadsInfo';
 import { webInfo } from './webInfo';
 import { wildsInfo } from './wildsInfo';
+import { worksInfo } from './worksInfo';
 
 /** What the player told the ants, and what comes of it. */
 type Order =
-  'Labor' | 'Reasons' | 'Directives' | 'Marks' | 'Squads' | 'Trails' | 'Player' | 'Smells';
+  | 'Labor'
+  | 'Reasons'
+  | 'Directives'
+  | 'Marks'
+  | 'Squads'
+  | 'Trails'
+  | 'Works'
+  | 'Player'
+  | 'Smells';
 
 /** What the port answers from besides the simulation; the measurement scene has fewer. */
 export interface LocalPortParts {
@@ -202,6 +211,7 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
 
   #answer(query: Query): QueryResults[Query['type']] {
     const sim = this.#simulation;
+    if (query.type === 'FoodItem') return this.#sight.foodItem(sim, query.id);
     switch (query.type) {
       case 'Time':
       case 'Day':
@@ -213,8 +223,6 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
       case 'Food':
       case 'Sight':
         return this.#sight.info(query.type, sim);
-      case 'FoodItem':
-        return this.#sight.foodItem(sim, query.id);
       case 'Aphids':
         return this.#sight.aphids(sim, this.#aphidSeats, this.#barns.info(sim.colony, sim.aphids));
       case 'Labor':
@@ -223,6 +231,7 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
       case 'Marks':
       case 'Squads':
       case 'Trails':
+      case 'Works':
       case 'Player':
       case 'Smells':
         return this.#ordersInfo(query.type);
@@ -296,6 +305,8 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
         return this.#squads?.info() ?? null;
       case 'Trails':
         return trailsInfo(this.#simulation, this.#labor?.jobs ?? null);
+      case 'Works':
+        return worksInfo(this.#simulation, this.#labor?.jobs ?? null);
       case 'Player':
         return this.#player?.info() ?? null;
       case 'Smells':

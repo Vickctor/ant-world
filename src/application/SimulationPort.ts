@@ -47,6 +47,7 @@ import type { SquadsInfo } from './squadsInfo';
 import type { DayInfo, WeatherInfo } from './weatherInfo';
 import type { WebInfo } from './webInfo';
 import type { WildInfo } from './wildsInfo';
+import type { WorksInfo } from './worksInfo';
 
 /** The aphid seats' layout, for the view (which may import only types from the domain). */
 export { APHID_SEAT_FLOATS } from '@domain/world/PlantStem';
@@ -207,6 +208,7 @@ export type Query =
   | { readonly type: 'Feast' }
   | { readonly type: 'Web' }
   | { readonly type: 'Wilds' }
+  | { readonly type: 'Works' }
   | { readonly type: 'Grounds' }
   /** The colony's next growth level (MJ-02). */
   | { readonly type: 'Growth' }
@@ -280,6 +282,8 @@ export interface QueryResults {
   readonly Web: WebInfo | null;
   /** The forest's special areas (M7-07), known or not; none without a garden. */
   readonly Wilds: readonly WildInfo[];
+  /** The rampart and the depots (M8-03), a new object every time; null without a colony. */
+  readonly Works: WorksInfo | null;
   readonly Grounds: GroundsInfo | null;
   readonly Growth: GrowthInfo | null;
   /** A new object every time; null without a garden. */

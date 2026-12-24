@@ -249,6 +249,20 @@ export const FOOD_BALANCE = {
     nectar: fruit(1.3, 18, 3.5, 0, [undefined, 5, 8]),
     // An earthworm on the wet moss (M7-08), about 4 cm: far more than one ant could move.
     earthworm: { ...prey(10, 1.7, 4), freshHours: 8, lastsHours: 14 },
+    // What the haulers put down in a depot (M8-03): bites as they cut them, husk and all, so a
+    // trip home from it brings about what one from the food itself would (an estimate). How long
+    // it keeps is in content/balance/works.ts.
+    depot: {
+      weight: 0,
+      sugarMg: 0.5,
+      proteinMg: 0.5,
+      waterMg: 0,
+      freshMg: 4,
+      radiusMm: 5,
+      carry: 'bite',
+      freshHours: 30,
+      lastsHours: 42,
+    },
   },
   /**
    * Where the rare materials turn up (M5-05a): every slot with `chancePerSlot`, at one of the

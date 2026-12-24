@@ -47,6 +47,8 @@ export const CARRIED_BITE = {
     woodGrubs: '#ecdcb6',
     nectar: '#f0c75a',
     earthworm: '#b5705f',
+    // Mixed bites out of a depot (M8-03).
+    depot: '#b08d57',
     // The nest's waste (M1-10): a dark crumbly clump, like the midden's.
     waste: '#4a3b2c',
     // A dead nestmate on its way to the midden (M2-03): dark as a worker.

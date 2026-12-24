@@ -146,6 +146,7 @@ function nestProps(
       onArm: () => game.views.show('garden'),
       posts: { posts: game.guards.presenter, controller: game.guards.controller },
       trails: { trails: game.trails.presenter, controller: game.trails.controller },
+      works: { works: game.works.presenter, controller: game.works.controller },
     },
     directives: { panel: game.directivesPresenter, controller: game.directives, dig },
   };

@@ -4,6 +4,7 @@ import type { DigController } from './DigController';
 import type { GuardController } from './GuardController';
 import type { SquadController } from './SquadController';
 import type { TrailController } from './TrailController';
+import type { WorksController } from './WorksController';
 
 interface Tool {
   readonly controller: { onChange(listener: () => void): Unsubscribe };
@@ -22,6 +23,7 @@ export function oneToolAtATime(
   squads: SquadController,
   trails: TrailController,
   guards: GuardController,
+  works: WorksController,
 ): void {
   const marking: readonly Tool[] = [
     {
@@ -39,6 +41,7 @@ export function oneToolAtATime(
     },
     { controller: trails, inUse: () => trails.armed, putAway: () => trails.putAway() },
     { controller: guards, inUse: () => guards.armed, putAway: () => guards.putAway() },
+    { controller: works, inUse: () => works.armed, putAway: () => works.putAway() },
   ];
   for (const tool of [...marking, ...ordering]) {
     const others = [...(marking.includes(tool) ? [] : marking), ...ordering].filter(

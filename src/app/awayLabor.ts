@@ -28,6 +28,7 @@ import type { NpcBrain } from '@domain/labor/NpcBrain';
 import type { WeatherPace } from '@domain/labor/WeatherPace';
 import type { WorldOps } from '@domain/labor/WorldOps';
 import type { BuildSites } from '@domain/works/BuildSite';
+import type { DepotStore } from '@domain/works/DepotStore';
 import type { AphidEggMove } from '@domain/world/AphidEggMove';
 import type { AphidMove } from '@domain/world/AphidMove';
 import type { ForestAreas } from '@domain/world/ForestAreas';
@@ -60,6 +61,8 @@ export interface AwayLaborInput {
   /** The aphids the tenders carry to a new plant (M2-08c). */
   readonly aphidMove: AphidMove;
   readonly eggMove: AphidEggMove;
+  /** The depots in the garden (M8-03); null: none. */
+  readonly depots: DepotStore | null;
   /** The brood chambers' room (M3-02c); null: no limit. */
   readonly chambers: BroodChambers | null;
   /** Where the diggers dig, and the nest's ways to it (M3-03); null where nobody digs. */
@@ -84,15 +87,14 @@ export function createAwayLabor(input: AwayLaborInput): AwayLabor {
     labor,
     allocator: input.allocator,
     roster: new AwayRoster({
-      allocator: input.allocator,
-      planner: input.planner,
-      trips,
+      ...{ allocator: input.allocator, planner: input.planner, trips },
       balance: {
         distanceScaleMm: LABOR_BALANCE.distanceScaleMm,
         gatherBoost: LABOR_BALANCE.gatherBoost,
         detour: AWAY_BALANCE.trips.detour,
       },
       places: { entrance, plants, midden, areas: input.areas },
+      depots: input.depots,
     }),
     work: new AwayWork({
       ops: input.ops,
@@ -105,6 +107,7 @@ export function createAwayLabor(input: AwayLaborInput): AwayLabor {
       eggs: new AwayEggs(input.eggMove, AWAY_BALANCE.carryAphidShare, plants.length),
       digging,
       building: awayBuilding(input, trips, entrance),
+      depots: input.depots,
     }),
     nursing: new AwayNursing(nursingBalance(), input.chambers ?? BroodChambers.unlimited()),
     discovery: new AwayDiscovery(

@@ -3,7 +3,7 @@ import { openColony } from './support/newColony';
 
 /**
  * M5-02h (ADR-0102): the buildings sheet has the chamber tools, the built upgrades and the
- * locked M8 works.
+ * M8 works.
  */
 test('the buildings are on one sheet', async ({ page }) => {
   test.setTimeout(300_000);
@@ -29,6 +29,16 @@ test('the buildings are on one sheet', async ({ page }) => {
   const store = sheet.getByTestId('dig-tool-store');
   await store.click();
   await expect(store).toHaveAttribute('aria-pressed', 'true');
+  // M8-03: the rampart at a click; the depot tool closes the sheet and waits for a place.
+  await sheet.getByTestId('rampart-build').click();
+  await expect(sheet.getByTestId('building-rampart')).toHaveAttribute(
+    'data-state',
+    /waiting|building/,
+  );
   await page.screenshot({ path: 'test-results/buildings-sheet.png' });
+  await sheet.getByTestId('depot-place').click();
+  await expect(sheet).toHaveCount(0);
+  await page.getByTestId('depot-cancel').click();
+  await expect(page.getByTestId('depot-armed')).toHaveCount(0);
   expect(errors).toEqual([]);
 });

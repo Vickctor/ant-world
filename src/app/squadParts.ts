@@ -16,17 +16,22 @@ import { trailCommandHandlers } from '@domain/trail/trailCommandHandlers';
 import type { GardenGround } from '@domain/world/GardenGround';
 import { ashore } from '@domain/world/Pools';
 
+/** Where the player may send ants or have something built. */
+export function orderGround(ground: GardenGround) {
+  const { entrance, sizeMm } = FOREST;
+  const { clearanceMm } = FOOD_BALANCE.placement;
+  return {
+    ...{ halfMm: sizeMm / 2, entrance },
+    dry: (x: number, z: number) => ashore(ground.water, x, z, clearanceMm),
+  };
+}
+
 /**
  * The commands of what ants are sent to do by name: the player's squads (MS-05b), the
  * pheromone trails (MS-06) and the guard posts (MS-10).
  */
 export function freeAntCommands(species: SpeciesProfile, ground: GardenGround) {
-  const { entrance, sizeMm } = FOREST;
-  const { clearanceMm } = FOOD_BALANCE.placement;
-  const garden = {
-    ...{ halfMm: sizeMm / 2, entrance },
-    dry: (x: number, z: number) => ashore(ground.water, x, z, clearanceMm),
-  };
+  const garden = orderGround(ground);
   const recruits = new SquadRecruits(species);
   return {
     ...squadCommandHandlers(DIRECTIVES_BALANCE.squads, garden, recruits),

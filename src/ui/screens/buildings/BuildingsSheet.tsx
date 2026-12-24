@@ -12,6 +12,7 @@ import { Levels, type UpgradesPageProps } from '../upgrades/UpgradesPage';
 import upgradeStyles from '../upgrades/UpgradesPage.module.css';
 import { stateText } from '../upgrades/upgradeTexts';
 import { type WildsProps, WildsSection } from '../WildsSection';
+import { WorksCards, type WorksProps } from '../WorksSection';
 import styles from './BuildingsSheet.module.css';
 
 /** The tree's upgrades that are something built (ADR-0102): the same upgrade as in the tree. */
@@ -29,7 +30,7 @@ const STRUCTURES: readonly UpgradeId[] = [
 ];
 
 /** What the colony builds in later steps (M8), shown locked till then. */
-const COMING = ['rampart', 'depot', 'secondEntrance'] as const;
+const COMING = ['secondEntrance'] as const;
 
 export interface BuildingsSheetProps {
   /** Digging the marked chambers (M3-01, M3-02); omitted where nothing is dug. */
@@ -40,6 +41,8 @@ export interface BuildingsSheetProps {
   readonly upgrades?: UpgradesPageProps['upgrades'];
   /** The forest's special areas (M7-07). */
   readonly wilds?: WildsProps['wilds'];
+  /** The rampart and the depots (M8-03). */
+  readonly works?: WorksProps & { readonly onArm: () => void };
 }
 
 /**
@@ -53,6 +56,7 @@ export function BuildingsSheet({
   directives,
   upgrades,
   wilds,
+  works,
   onClose,
 }: BuildingsSheetProps & { readonly onClose: () => void }) {
   useEscape(onClose);
@@ -74,7 +78,7 @@ export function BuildingsSheet({
         {dig && <Chambers dig={dig} directives={directives} />}
         {upgrades && <Structures upgrades={upgrades} />}
         {wilds && <WildsSection wilds={wilds} />}
-        <Earthworks />
+        <Earthworks works={works} onClose={onClose} />
         <Coming />
       </div>
     </section>
@@ -154,7 +158,10 @@ function Structures({ upgrades }: { upgrades: NonNullable<BuildingsSheetProps['u
 }
 
 /** What the diggers build of the mound's soil in the garden (M8). */
-function Earthworks() {
+function Earthworks({
+  works,
+  onClose,
+}: Pick<BuildingsSheetProps, 'works'> & { onClose: () => void }) {
   return (
     <section data-testid="buildings-earthworks">
       <h2 className={styles.heading}>{t('buildings.earthworks')}</h2>
@@ -164,6 +171,15 @@ function Earthworks() {
           <span className={upgradeStyles.name}>{t('buildings.coveredTrail.name')}</span>
           <span className={styles.state}>{t('buildings.coveredTrail.about')}</span>
         </li>
+        {works && (
+          <WorksCards
+            {...works}
+            onArm={() => {
+              works.onArm();
+              onClose();
+            }}
+          />
+        )}
       </ul>
     </section>
   );

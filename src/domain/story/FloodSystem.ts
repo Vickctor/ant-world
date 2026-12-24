@@ -30,6 +30,7 @@ export interface FloodParts {
  * What a cloudburst takes while the entrance is open (M5-03a, ADR-0127): in each ten minutes a
  * few of the workers in the nest drown and some of the food in the flooded store chambers is
  * spoilt; the young drown by the soil's moisture (`Waterlogging`). The queen never does. Every
+ * rampart keeps a part of the water out (M8-03). Every
  * slot is reckoned once, in order, so live play and a long step cost the same. Tells when the
  * storm has passed. Runs after the weather, before the rules and the work.
  */
@@ -70,13 +71,14 @@ export class FloodSystem implements SimSystem {
     this.#drown(context, storm, slot, slots);
   }
 
-  #spoil({ colony, zones }: SimState, storm: Storm, slots: number): void {
+  #spoil({ colony, zones, works }: SimState, storm: Storm, slots: number): void {
     const { balance, difficulty } = this.#parts;
     const wet = this.#wetStores(zones?.list ?? [], !storm.mild);
     if (!colony || wet === 0) return;
     const scale =
       (storm.mild ? balance.mildScale : 1) * (difficulty.huntKills ? 1 : balance.gentleScale);
-    const share = 1 - (1 - balance.storeShare * wet * scale) ** (1 / slots);
+    const getsIn = 1 - (works?.keepsOut ?? 0);
+    const share = 1 - (1 - balance.storeShare * wet * scale * getsIn) ** (1 / slots);
     storm.sugarMg += colony.stores.withdraw('sugar', mg(colony.stores.amount('sugar') * share));
     const protein = colony.stores.amount('protein');
     storm.proteinMg += colony.stores.withdraw('protein', mg(protein * share));
@@ -95,11 +97,12 @@ export class FloodSystem implements SimSystem {
   }
 
   #drown({ state, events, bioMs }: SystemContext, storm: Storm, slot: number, slots: number) {
-    const { colony, squads } = state;
+    const { colony, squads, works } = state;
     const { balance, difficulty, bodyMg } = this.#parts;
     if (!colony || !difficulty.huntKills) return;
     const scale = difficulty.huntToll * (storm.mild ? balance.mildScale : 1);
-    const expected = (colony.workers * balance.drownShare * scale) / slots;
+    const getsIn = 1 - (works?.keepsOut ?? 0);
+    const expected = (colony.workers * balance.drownShare * scale * getsIn) / slots;
     const rng = drawRng(FLOOD_SALT, this.#parts.seed, slot);
     // The fraction is a chance, so on average as many drown as expected.
     const count = Math.floor(expected + rng.float());

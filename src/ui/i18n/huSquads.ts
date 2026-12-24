@@ -46,6 +46,7 @@ export const HU_SQUADS = {
     woodGrubs: 'szúlárvák',
     nectar: 'nektár',
     earthworm: 'földigiliszta',
+    depot: 'egy raktár élelme',
     beetle: 'futóbogár',
     nymph: 'poloskalárva',
     larva: 'katicalárva',

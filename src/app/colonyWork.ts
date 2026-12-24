@@ -23,6 +23,7 @@ import type { SoilMaterialTable } from '@domain/soil/SoilMaterial';
 import type { VoxelGrid } from '@domain/soil/VoxelGrid';
 import type { SpeciesProfile } from '@domain/species/SpeciesProfile';
 import type { BuildSites } from '@domain/works/BuildSite';
+import type { DepotStoreParts } from '@domain/works/DepotStore';
 import type { AphidColonies } from '@domain/world/AphidColony';
 import type { EntranceMound } from '@domain/world/EntranceMound';
 import type { ForageGrounds } from '@domain/world/ForageGrounds';
@@ -66,6 +67,8 @@ export interface ColonyLaborInput {
   readonly materials: SoilMaterialTable;
   /** What the diggers build in the garden (M8-02); none in tests. */
   readonly works?: BuildSites | null;
+  /** The depots among it (M8-03), and the garden's time their food keeps by; none in tests. */
+  readonly depots?: Pick<DepotStoreParts, 'works' | 'clock'> | null;
   /** Slots for the colony's ants: room to grow as workers hatch (M2-01). */
   readonly capacity: number;
   /** How fast the hungry or thirsty ants walk (M2-03); without one, as ever. */
