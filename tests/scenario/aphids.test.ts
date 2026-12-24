@@ -14,6 +14,8 @@ import { resumeAt, stateHash } from '../support/resumeGame';
  */
 const FPS = 60;
 const STRIDE = 10;
+/** 45 minutes of play take most of the default limit on the CI's machines. */
+const SLOW_MS = 120_000;
 
 function boot(options: Partial<GameOptions> = {}, clock = new FakeClock()) {
   const frames = new ManualFrames(clock);
@@ -35,47 +37,53 @@ const plantRegion = (region: number) =>
   region >= REGION_PLANT && region < REGION_PLANT + FOREST.plants.length;
 
 describe('tending aphids', () => {
-  it('finds them, climbs to them, milks them and carries the honeydew home', () => {
-    const { game, frames } = boot();
-    const found: number[] = [];
-    game.port.on('AphidsFound', (e) => found.push(e.plant));
-    const { agents, moves, jobs } = game.work.labor;
-    const plant = game.world.ground.blueprint.plants[0];
-    if (!plant) throw new Error('the garden has a plant');
-    const base = game.world.ground.plantBase(plant);
-    const pos = new Float32Array(3);
-    let highest = 0;
-    let tending = 0;
-    let trips = 0;
-    let rises = 0;
-    let before = sugar(game);
-    // Only a scout comes this far from the nest (MS-04), and the colony has one.
-    for (let i = 0; i < (45 * 60 * FPS) / STRIDE; i++) {
-      frames.frames(STRIDE);
-      for (let a = 0; a < agents.count; a++) {
-        if ((moves.region[a] ?? 0) < REGION_PLANT) continue;
-        moves.position(a, pos, 0);
-        highest = Math.max(highest, (pos[1] ?? 0) - base);
-        if (agents.task[a] === TASK_TEND && agents.step[a] === STEP_TEND) tending++;
+  it(
+    'finds them, climbs to them, milks them and carries the honeydew home',
+    () => {
+      const { game, frames } = boot();
+      const found: number[] = [];
+      game.port.on('AphidsFound', (e) => found.push(e.plant));
+      const { agents, moves, jobs } = game.work.labor;
+      const plant = game.world.ground.blueprint.plants[0];
+      if (!plant) throw new Error('the garden has a plant');
+      const base = game.world.ground.plantBase(plant);
+      const pos = new Float32Array(3);
+      let highest = 0;
+      let tending = 0;
+      let trips = 0;
+      let rises = 0;
+      let before = sugar(game);
+      // Only a scout comes this far from the nest (MS-04), and the colony has one.
+      for (let i = 0; i < (45 * 60 * FPS) / STRIDE; i++) {
+        frames.frames(STRIDE);
+        for (let a = 0; a < agents.count; a++) {
+          if ((moves.region[a] ?? 0) < REGION_PLANT) continue;
+          moves.position(a, pos, 0);
+          highest = Math.max(highest, (pos[1] ?? 0) - base);
+          if (agents.task[a] === TASK_TEND && agents.step[a] === STEP_TEND) tending++;
+        }
+        for (const job of jobs.jobs) expect(job.taken).toBeLessThanOrEqual(job.slots);
+        const now = game.port.query({ type: 'Labor' })?.trips.tendAphids.count ?? 0;
+        const stored = sugar(game);
+        // A trip home from the aphids puts its honeydew in the stores.
+        if (now > trips && stored > before + 1e-9) rises++;
+        trips = now;
+        before = stored;
       }
-      for (const job of jobs.jobs) expect(job.taken).toBeLessThanOrEqual(job.slots);
-      const now = game.port.query({ type: 'Labor' })?.trips.tendAphids.count ?? 0;
-      const stored = sugar(game);
-      // A trip home from the aphids puts its honeydew in the stores.
-      if (now > trips && stored > before + 1e-9) rises++;
-      trips = now;
-      before = stored;
-    }
-    expect(found).toEqual([0]);
-    // Up the stalk to the aphids, 46 mm and more above the ground.
-    expect(highest).toBeGreaterThan(46);
-    expect(tending).toBeGreaterThan(0);
-    expect(trips).toBeGreaterThanOrEqual(3);
-    expect(rises).toBeGreaterThanOrEqual(2);
-    const aphids = game.port.query({ type: 'Aphids' })?.colonies[0];
-    expect(aphids?.known).toBe(true);
-    expect(game.port.query({ type: 'Labor' })?.jobs.map((job) => job.kind)).toContain('tendAphids');
-  });
+      expect(found).toEqual([0]);
+      // Up the stalk to the aphids, 46 mm and more above the ground.
+      expect(highest).toBeGreaterThan(46);
+      expect(tending).toBeGreaterThan(0);
+      expect(trips).toBeGreaterThanOrEqual(3);
+      expect(rises).toBeGreaterThanOrEqual(2);
+      const aphids = game.port.query({ type: 'Aphids' })?.colonies[0];
+      expect(aphids?.known).toBe(true);
+      expect(game.port.query({ type: 'Labor' })?.jobs.map((job) => job.kind)).toContain(
+        'tendAphids',
+      );
+    },
+    SLOW_MS,
+  );
 
   it('goes on after a load exactly as if it had never stopped, ants up the stalk too', async () => {
     const clock = new FakeClock();

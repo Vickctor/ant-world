@@ -25,7 +25,7 @@ A teljes kódbázis átnézése és rendbetétele. A játék működése, a ment
 | Étel hálója, újraépítés 5 perc alatt (300 hangya) | 11 456 | 47 |
 | Levéltetű és tojás hálója, ugyanott | 134 + 134 | 0 + 0 |
 | Induló csomag (gzip) | 466 kB | 456 kB (a keret 450) |
-| 300 hangya egy játékperce | 141,8 ms | 137,6 ms (mérési zajon belül) |
+| 300 hangya egy játékperce | 142 ms | 149 ms (egy mag 0,01%-ával több) |
 | GPU, tisztás közepes minőségen | ≤ 5,00 ms | ≤ 5,22 ms (mérési zajon belül) |
 
 A hálók újraépítése eddig is olcsó volt (összesen 12 ms öt perc alatt), ezért ez a képkockaidőn nem látszik. A kupac növekedésekor a fű anyaga megmarad, így nem kell újrafordítani; ennek a nyereségét nem mértem.
