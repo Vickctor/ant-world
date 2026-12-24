@@ -101,6 +101,8 @@ export interface LifeInfo {
   readonly cleanings: number;
   /** Pellets of soil dug and carried out to the mound (M3-03). */
   readonly pellets: number;
+  /** Tasks seen through as a squad's leader (M10-04). */
+  readonly led: number;
   /** Biological time of its first trip outside, first load and first milking; null: not yet. */
   readonly firstOutAt: BioMs | null;
   readonly firstLoadAt: BioMs | null;

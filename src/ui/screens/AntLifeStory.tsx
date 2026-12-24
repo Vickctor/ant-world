@@ -7,7 +7,7 @@ import { t } from '../i18n/t';
 import styles from './AntLifeStory.module.css';
 
 /** The counted work, in the order the card lists it. */
-const COUNTS = ['loads', 'milkings', 'feedings', 'cleanings', 'pellets'] as const;
+const COUNTS = ['loads', 'milkings', 'feedings', 'cleanings', 'pellets', 'led'] as const;
 const FIRSTS = [
   ['firstOutDay', 'firstOut'],
   ['firstLoadDay', 'firstLoad'],

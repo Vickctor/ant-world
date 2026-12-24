@@ -48,6 +48,9 @@ export interface SquadInfo {
   readonly carried: Carried;
   /** Why it rests in the nest now; null when it is out. */
   readonly rest: SquadRest | null;
+  /** The favourite at its head and the tasks behind it (M10-04); null and 0 for none. */
+  readonly leader: number | null;
+  readonly leaderLed: number;
 }
 
 export interface SquadsInfo {
@@ -176,7 +179,14 @@ export class SquadAnswers {
       loads: squad.loads,
       carried: squad.carried,
       rest: this.#rest(squad, sheltering),
+      leader: squad.leader,
+      leaderLed: this.#led(squad.leader),
     };
+  }
+
+  #led(leader: number | null): number {
+    const { colony } = this.#simulation;
+    return leader === null ? 0 : (colony?.population.byId(leader)?.life.led ?? 0);
   }
 
   #rest(squad: Squad, sheltering: boolean): SquadRest | null {

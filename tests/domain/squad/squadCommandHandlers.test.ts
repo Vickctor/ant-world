@@ -8,7 +8,7 @@ import { MarkRegistry } from '@domain/world/MarkRegistry';
 import { describe, expect, it } from 'vitest';
 import { createState, RecordingSink, testCommandHandlers } from '../../support/testSimulation';
 
-const NO_HUNT = { prey: null, sent: 2, attacking: false, waitedMs: 0 };
+const NO_HUNT = { prey: null, sent: 2, attacking: false, waitedMs: 0, leader: null };
 const RULES = { most: 2, radiusMm: 25 };
 
 function setup(crew = 5) {

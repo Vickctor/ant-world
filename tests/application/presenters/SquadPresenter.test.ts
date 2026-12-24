@@ -29,6 +29,8 @@ const SQUAD: SquadInfo = {
   loads: 0,
   carried: NOTHING_CARRIED,
   rest: null,
+  leader: null,
+  leaderLed: 0,
 };
 
 function setup(free = 20, squads: SquadInfo[] = []) {

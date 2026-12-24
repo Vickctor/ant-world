@@ -217,6 +217,20 @@ describe('the queen and the favourites in the chronicle (M2-07d)', () => {
     expect(colony.departed.byId(starred.id)?.favourite).toBe(true);
   });
 
+  it('remembers a leader for the tasks it led, favourite or not (M10-04)', () => {
+    const { state, scribe } = chronicled();
+    const colony = state.colony;
+    const leader = colony?.population.agents.find((ant) => ant.caste === 'worker');
+    if (!colony || !leader) throw new Error('a worker expected');
+    leader.star(true);
+    leader.life.did('led', leader.bornAt, 4);
+    const sink = new ChronicleRecorder(scribe, []).through(state, new RecordingSink());
+    colony.lose(leader, 'fight', leader.bornAt + DAY, 1, sink);
+    expect(state.chronicle.log.entries.map((e) => [e.kind, e.name, e.param, e.count])).toEqual([
+      ['leaderLost', leader.name, 'fight', 4],
+    ]);
+  });
+
   it('meets the queen silently, then tells her ageing at each mark, and her weakening', () => {
     const { state, scribe } = chronicled();
     let share = 0.95;

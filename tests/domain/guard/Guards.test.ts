@@ -36,7 +36,7 @@ const order = {
   loads: 0,
   carried: NOTHING_CARRIED,
 };
-const FRESH = { sent: 1, attacking: false, waitedMs: 0 };
+const FRESH = { sent: 1, attacking: false, waitedMs: 0, leader: null };
 
 describe('Guards', () => {
   it('are no free ants, and take nothing from the reserve', () => {

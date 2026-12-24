@@ -92,6 +92,8 @@ export class Prey implements PreyVisit, PreyShape, PreyMeals {
   harried = false;
   /** The ants of the squads set on it, near it now: holding it or in its way. Not saved. */
   ringed = 0;
+  /** How much better the best led squad at it holds on (M10-04), this step; 1 without one. */
+  lead = 1;
   /** It goes for an ant now (the spider); told anew in every step. Not saved. */
   rushing = false;
   /** Its place in the herd's movement arrays; −1 until it has one. */

@@ -6,6 +6,12 @@ export const HU_SQUADS = {
   openHint:
     'Szabad hangyákból és őrökből osztagot alakítasz, és egy helyre küldöd az erdőben (G). Élelemre közvetlenül is kattinthatsz.',
   full: 'Már három osztagod van. Újhoz oszlass fel egyet.',
+  leader: {
+    label: 'Vezető:',
+    none: 'nincs',
+    hint: 'Egy kedvenced az osztag élén: a csapata erősebben fogja a rovart, és minden sikeres úttal tapasztaltabb. El is veszhet.',
+    led: 'Sikeres utak a vezetővel: {count}',
+  },
   armed: 'Kattints az erdőben egy élelemre vagy egy helyre.',
   cancel: 'Mégse',
   target: 'Új osztag: {target}',

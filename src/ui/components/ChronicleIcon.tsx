@@ -20,6 +20,13 @@ const DRAWINGS: Readonly<Record<ChronicleKind, () => ReactNode>> = {
       />
     </>
   ),
+  leaderLost: () => (
+    <>
+      <path d="M8 40 h32" stroke={INK.soil} strokeWidth={3} strokeLinecap="round" />
+      <Ant x={22} y={30} turn={90} size={1.2} />
+      <path d="M32 24 v-18 l12 5 -12 5" fill={INK.apple} stroke={INK.soil} strokeWidth={2} />
+    </>
+  ),
   queenWeakened: () => <Queen fill={INK.callow} mark={INK.apple} />,
   queenRecovered: () => <Queen fill={INK.ant} mark={INK.leaf} />,
   queenAgeing: () => <Queen fill={INK.ant} mark={INK.chamberLight} />,

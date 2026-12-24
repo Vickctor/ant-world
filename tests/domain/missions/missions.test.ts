@@ -68,7 +68,15 @@ const hunted = (
 
 const guard = (slot: number, ant: number) => ({
   ...{ slot, x: 0, z: 0, radiusMm: 30, item: null, prey: null, awake: false },
-  ...{ sent: 1, attacking: false, waitedMs: 0, ants: [ant], loads: 0, carried: NOTHING_CARRIED },
+  ...{
+    sent: 1,
+    attacking: false,
+    waitedMs: 0,
+    leader: null,
+    ants: [ant],
+    loads: 0,
+    carried: NOTHING_CARRIED,
+  },
 });
 
 describe('the mission book', () => {

@@ -31,7 +31,10 @@ export interface SquadGarden {
 /** The steps an ant leaves at once for a new order. */
 const ON_THE_WAY: readonly number[] = [STEP_TO_RALLY, STEP_STALK];
 
-type SquadCommands = Pick<CommandHandlers, 'FormSquad' | 'SendSquad' | 'DisbandSquad'>;
+type SquadCommands = Pick<
+  CommandHandlers,
+  'FormSquad' | 'SendSquad' | 'DisbandSquad' | 'SetSquadLeader'
+>;
 type Target = Pick<CommandOf<'SendSquad'>, 'x' | 'z' | 'foodId' | 'preyId'>;
 
 /**
@@ -57,7 +60,8 @@ export function squadCommandHandlers(
         const ants = order ? recruits.pickSquad(state, command.count, order.x, order.z) : [];
         if (!squads || slot === null || !order || ants.length === 0) return;
         const pursuit = { sent: ants.length, attacking: false, waitedMs: 0 };
-        squads.form({ slot, ...order, ...pursuit, ants, loads: 0, carried: NOTHING_CARRIED });
+        const fresh = { loads: 0, carried: NOTHING_CARRIED, leader: null };
+        squads.form({ slot, ...order, ...pursuit, ants, ...fresh });
       },
     },
     SendSquad: {
@@ -70,6 +74,13 @@ export function squadCommandHandlers(
         if (!squad || !order) return;
         state.squads?.send(command.slot, order);
         turnRound(state, squad);
+      },
+    },
+    SetSquadLeader: {
+      validate: (state, { slot, antId }) => badLeader(state, slot, antId, recruits),
+      apply(state, { slot, antId }) {
+        const squad = state.squads?.bySlot(slot);
+        if (squad) state.squads?.head(squad, antId);
       },
     },
     DisbandSquad: {
@@ -143,6 +154,25 @@ function turnRound(state: SimState, squad: Squad): void {
   }
 }
 
+/** Only a living favourite worker who is free, or of this squad already, can lead (M10-04). */
+function badLeader(
+  state: SimState,
+  slot: number,
+  antId: number | null,
+  recruits: SquadRecruits,
+): RejectionCode | null {
+  const squad = state.squads?.bySlot(slot);
+  if (!squad) return 'not-found';
+  if (antId === squad.leader) return 'no-change';
+  if (antId === null) return null;
+  const ant = state.colony?.population.byId(antId);
+  if (!ant || ant.caste === 'queen' || !ant.favourite) return 'invalid-value';
+  if (state.squads?.player(antId) === squad) return null;
+  if (state.squads?.player(antId) || state.squads?.isHurt(antId)) return 'busy';
+  if (state.trails?.has(antId)) return 'busy';
+  return recruits.forSquad(state) === 0 ? 'no-free-ants' : null;
+}
+
 function badCount(count: number): RejectionCode | null {
   return Number.isInteger(count) && count >= 1 ? null : 'invalid-value';
 }
@@ -184,4 +214,5 @@ export const NO_SQUAD_HANDLERS: SquadCommands = {
   FormSquad: { validate: () => 'no-change', apply: () => {} },
   SendSquad: { validate: () => 'no-change', apply: () => {} },
   DisbandSquad: { validate: () => 'no-change', apply: () => {} },
+  SetSquadLeader: { validate: () => 'no-change', apply: () => {} },
 };

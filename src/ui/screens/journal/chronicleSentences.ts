@@ -17,6 +17,8 @@ export function chronicleSentence(line: ChronicleLine): string {
         name,
         days: formatInteger(line.count ?? 0),
       });
+    case 'leaderLost':
+      return t('chronicle.line.leaderLost', { name, count: formatInteger(line.count ?? 0) });
     case 'queenAgeing':
       return t('chronicle.line.queenAgeing', { name, percent: formatInteger(line.count ?? 0) });
     case 'queenWeakened':

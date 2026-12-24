@@ -1123,7 +1123,7 @@ Az apró rendszerek és finomítások: a tél részletei, csapatvezetők, tetűf
   - Olvadásos nap, fagyhullám, beszivárgó olvadékvíz; `Mold` szabály (túl nedves talaj, romló készlet), foltok és terjedés, a fertőzött anyag kihordása; penészfolt-asset.
   - Karantén [ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md): kapcsoló, amellyel a fertőzött anyagot hordók és a penészes kamra mellett dolgozók a fészek peremén maradnak; kevesebb a terjedés, de lassabb a munka (a társas immunitás egyszerűsítése, Stroeymeyt és mtsai., 2018).
   - Kipróbálás: télen olvadékvíz szivárog a fészekbe, penész nő, a kolónia kihordja.
-- [ ] **M10-04 Csapatvezetők** · `m10-04-leaders` (korábban MS-14)
+- [x] **M10-04 Csapatvezetők** · `m10-04-leaders` (korábban MS-14; [ADR-0135](adr/0135-csapatvezetok.md))
   - Egy kedvenc hangya egy osztag élére állítható; tapasztalatot gyűjt (mentve), a csapata jobban teljesít; elveszhet, és a krónika megemlékezik róla.
   - Kipróbálás: a kedvenced vezet egy vadászatot, és a kártyáján nő a tapasztalata.
 - [ ] **M10-05 Tetűfarmok** · `m10-05-aphid-farms` (korábban MS-18)

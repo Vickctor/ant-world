@@ -18,6 +18,7 @@ const FIRST: SquadData = {
   sent: 3,
   attacking: false,
   waitedMs: 0,
+  leader: null,
   awake: false,
   ants: [4, 9, 7],
   loads: 0,

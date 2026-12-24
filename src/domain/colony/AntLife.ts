@@ -1,10 +1,11 @@
 import type { Hashable, StateHasher } from '../core/StateHasher';
 
-export const LIFE_DEEDS = ['loads', 'milkings', 'feedings', 'cleanings', 'pellets'] as const;
+export const LIFE_DEEDS = ['loads', 'milkings', 'feedings', 'cleanings', 'pellets', 'led'] as const;
 /**
  * What an ant's life story counts (M2-03, ADR-0034): loads of food carried home, trips to the
  * aphids that brought honeydew, young fed, loads carried out of the nest, and pellets of soil
- * dug and carried out to the mound (M3-03, ADR-0076).
+ * dug and carried out to the mound (M3-03, ADR-0076); and the tasks a squad saw through with it
+ * at its head (M10-04).
  */
 export type LifeDeed = (typeof LIFE_DEEDS)[number];
 
@@ -16,6 +17,8 @@ export interface SavedLife {
   readonly cleanings: number;
   /** Pellets of soil carried out (schema 41, M3-03). */
   readonly pellets: number;
+  /** Tasks seen through as a squad's leader (schema 64, M10-04). */
+  readonly led: number;
   /** Biological time spent outside the nest (ms). */
   readonly outsideMs: number;
   /** Biological time the cold spared it from ageing (ms, schema 45, M4-02). */
@@ -32,6 +35,7 @@ export const NEW_LIFE: SavedLife = {
   feedings: 0,
   cleanings: 0,
   pellets: 0,
+  led: 0,
   outsideMs: 0,
   chillMs: 0,
   firstOutAt: null,
@@ -53,6 +57,7 @@ export class AntLife implements Hashable {
   feedings: number;
   cleanings: number;
   pellets: number;
+  led: number;
   /** Biological time spent outside the nest (ms). */
   outsideMs: number;
   /** Biological time the cold spared it from ageing (ms, M4-02): `Aging` adds it. */
@@ -74,6 +79,7 @@ export class AntLife implements Hashable {
     this.feedings = saved.feedings;
     this.cleanings = saved.cleanings;
     this.pellets = saved.pellets;
+    this.led = saved.led;
     this.outsideMs = saved.outsideMs;
     this.chillMs = saved.chillMs;
     this.#firstOutAt = saved.firstOutAt ?? NEVER;
@@ -114,6 +120,7 @@ export class AntLife implements Hashable {
       feedings: this.feedings,
       cleanings: this.cleanings,
       pellets: this.pellets,
+      led: this.led,
       outsideMs: this.outsideMs,
       chillMs: this.chillMs,
       firstOutAt: this.firstOutAt,
@@ -134,5 +141,7 @@ export class AntLife implements Hashable {
       .float64(this.#firstOutAt)
       .float64(this.#firstLoadAt)
       .float64(this.#firstMilkingAt);
+    // Only once it has led, so older lives hash as before.
+    if (this.led > 0) hasher.uint32(this.led);
   }
 }

@@ -55,7 +55,12 @@ function parseSquad(raw: unknown, path: string): SquadData {
   if (typeof squad.attacking !== 'boolean') {
     throw new SaveFormatError(`${path}.attacking`, 'must be true or false');
   }
+  const leader = squad.leader === null ? null : positiveInteger(squad.leader, `${path}.leader`);
+  if (leader !== null && !ants.includes(leader)) {
+    throw new SaveFormatError(`${path}.leader`, 'not one of its ants');
+  }
   return {
+    leader,
     slot: positiveInteger(squad.slot, `${path}.slot`),
     x: finite(squad.x, `${path}.x`),
     z: finite(squad.z, `${path}.z`),

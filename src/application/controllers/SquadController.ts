@@ -191,6 +191,12 @@ export class SquadController {
     this.sendToPrey(id);
   }
 
+  /** Puts favourite `choice` (its id as text) at the head of squad `slot`; '' for nobody. */
+  lead(slot: number, choice: string): void {
+    const antId = choice === '' ? null : Number(choice);
+    this.#port.send({ type: 'SetSquadLeader', slot, antId });
+  }
+
   disband(slot: number): void {
     this.#port.send({ type: 'DisbandSquad', slot });
     if (this.#selected === slot) this.select(null);

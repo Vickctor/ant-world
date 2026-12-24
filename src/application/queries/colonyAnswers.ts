@@ -84,6 +84,7 @@ function lifeInfo(life: SavedLife): LifeInfo {
     feedings: life.feedings,
     cleanings: life.cleanings,
     pellets: life.pellets,
+    led: life.led,
     firstOutAt: at(life.firstOutAt),
     firstLoadAt: at(life.firstLoadAt),
     firstMilkingAt: at(life.firstMilkingAt),
