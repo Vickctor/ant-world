@@ -383,6 +383,8 @@ export const hu = {
     about: {
       unknown: 'Hogy élnek-e rajta levéltetvek, nem tudni: a felderítők még nem jártak itt.',
       aphids: 'Levéltetvek szívják a nedvét. A fejők a mézharmatukat hordják haza.',
+      stored:
+        'A tojásaik a fészekben telelnek. Tavasszal a hangyák visszahordják őket, és a kikelt tetveket a növényre teszik.',
       eggs: 'A levéltetvek a hidegben elpusztultak, de a tojásaik itt telelnek. Tavasszal, az első meleg napon kelnek ki: minél nagyobb volt ősszel a telep, annál több.',
       none: 'Nem élnek rajta levéltetvek. Ha megvan a fejlesztés, a hangyák áthordhatnak ide néhányat.',
     },
@@ -395,6 +397,7 @@ export const hu = {
     honeydew: 'Mézharmat',
     mg: '{mg} mg',
     eggs: 'Telelő tojások',
+    storedEggs: 'Tojások a fészekben',
     // The aphid barn's shell of soil round the stalk (M3-02b), as the card names it.
     barn: 'Tetűistálló',
     barnDone: '{percent}% kész',
@@ -414,7 +417,8 @@ export const hu = {
     winterBegan: 'Hideg lett a fészekben: a kolónia telelni húzódott.',
     winterEnded: 'Felmelegedett a föld: véget ért a telelés.',
     aphidEggs: 'A hidegben elpusztultak a levéltetvek; a tojásaik a növényen telelnek.',
-    aphidsHatched: 'Kikeltek az első levéltetvek a telelő tojásokból.',
+    aphidEggsStored: 'A hangyák hordják be a tetűpetéket a fészekbe.',
+    aphidsHatched: 'Kikeltek a levéltetvek a telelő tojásokból.',
     dismiss: 'Elteszem',
   },
   departures: {
@@ -570,6 +574,8 @@ export const hu = {
       carryingCorpse: 'elhullt társát viszi ki a szemétdombra',
       leaving: 'búcsút vesz, és kisétál az erdőből',
       carryingAphid: 'egy levéltetvet visz a másik pitypangra',
+      carryingEgg: 'egy tetűpetét visz be telelni',
+      returningEgg: 'egy tetűpetét visz vissza a növényre',
       placingAphid: 'leteszi a levéltetvet az új szárra {place}',
       toDig: 'ásni megy a kijelölt helyre',
       digging: 'földgolyót kapar ki a falból {place}',

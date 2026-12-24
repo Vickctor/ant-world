@@ -19,6 +19,7 @@ import { aphidsWanted } from './aphidTrip';
 import type { BarnBuilding } from './BarnBuilding';
 import type { BrainContext } from './BrainContext';
 import type { BrainKit } from './BrainKit';
+import type { EggCarrying } from './EggCarrying';
 import type { Errand } from './Errand';
 import { aphidNews } from './news';
 
@@ -38,6 +39,7 @@ export class Tending implements Errand {
   readonly #ops: WorldOps;
   readonly #carrying: AphidCarrying;
   readonly #barn: BarnBuilding;
+  readonly #eggs: EggCarrying;
   readonly #load: FoodLoad = { sugarMg: 0, proteinMg: 0, waterMg: 0, materialMg: 0 };
 
   constructor(parts: {
@@ -47,6 +49,7 @@ export class Tending implements Errand {
     readonly ops: WorldOps;
     readonly carrying: AphidCarrying;
     readonly barn: BarnBuilding;
+    readonly eggs: EggCarrying;
   }) {
     this.#kit = parts.kit;
     this.#allocator = parts.allocator;
@@ -54,6 +57,7 @@ export class Tending implements Errand {
     this.#ops = parts.ops;
     this.#carrying = parts.carrying;
     this.#barn = parts.barn;
+    this.#eggs = parts.eggs;
   }
 
   /** Up to the aphids of plant `agents.item[i]`. */
@@ -68,11 +72,11 @@ export class Tending implements Errand {
   }
 
   /**
-   * Off to the aphids of plant `agents.item[i]` to work there: with a pellet for their barn
-   * while the colony builds it (M3-02b).
+   * Off to the aphids of plant `agents.item[i]` to work there: with an egg of theirs from the
+   * nest (M10-01), or a pellet for their barn while the colony builds it (M3-02b).
    */
   setOut(i: number, ctx: BrainContext): void {
-    if (!this.#barn.setOut(i, ctx)) this.goToAphids(i);
+    if (!this.#eggs.takeOut(i, ctx) && !this.#barn.setOut(i, ctx)) this.goToAphids(i);
   }
 
   walk(i: number, _step: number, budget: number, ctx: BrainContext): number {
@@ -141,8 +145,7 @@ export class Tending implements Errand {
     const agents = kit.agents;
     const full = this.#planner.tripMg('honeydew');
     const have = agents.carry[i * CARRY_STRIDE + CARRY_SUGAR] ?? 0;
-    if (have <= 0 && this.#carrying.pickUp(i, agents.item[i] ?? -1, ctx)) return;
-    if (have <= 0 && this.#eat(i, ctx)) return;
+    if (have <= 0 && this.#takeAlong(i, ctx)) return;
     const want = this.#planner.cropMg() * Math.max(0, 1 - have / full);
     if (want > 0) {
       const got = this.#ops.milkAphids(agents.item[i] ?? -1, want, this.#load);
@@ -166,6 +169,15 @@ export class Tending implements Errand {
     // Loaded, it frees its place at the aphids; it asks for one again when it is back.
     kit.leavePlace(i);
     kit.toStore(i);
+  }
+
+  /**
+   * With its crop still empty it may go off with something in its mandibles instead: an aphid
+   * for the new plant, an egg for the nest (M10-01), or an aphid to eat; whether it did.
+   */
+  #takeAlong(i: number, ctx: BrainContext): boolean {
+    const plant = this.#kit.agents.item[i] ?? -1;
+    return this.#carrying.pickUp(i, plant, ctx) || this.#eggs.takeIn(i, ctx) || this.#eat(i, ctx);
   }
 
   /**

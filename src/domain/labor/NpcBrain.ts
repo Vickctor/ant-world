@@ -5,6 +5,7 @@ import type { Colony } from '../colony/Colony';
 import type { Rng } from '../core/Rng';
 import { eased } from '../projects/antSkills';
 import { trailKnowledge } from '../projects/upgradeEffects';
+import type { AphidEggMove } from '../world/AphidEggMove';
 import type { AphidMove } from '../world/AphidMove';
 import { REGION_NEST, type RegionId } from '../world/Region';
 import {
@@ -28,13 +29,14 @@ import {
 } from './AntAgents';
 import { AphidCarrying } from './brain/AphidCarrying';
 import { BarnBuilding } from './brain/BarnBuilding';
-import type { BrainBalance, BrainContext } from './brain/BrainContext';
+import type { BrainBalance, BrainContext, GroundPace } from './brain/BrainContext';
 import { BrainKit } from './brain/BrainKit';
 import { BroodCarrying } from './brain/BroodCarrying';
 import { byStep } from './brain/byStep';
 import { Cleaning } from './brain/Cleaning';
 import { Delivery } from './brain/Delivery';
 import { Digging, type DigSite } from './brain/Digging';
+import { EggCarrying } from './brain/EggCarrying';
 import type { Errand } from './brain/Errand';
 import { Farewell } from './brain/Farewell';
 import { Foraging } from './brain/Foraging';
@@ -82,17 +84,14 @@ export interface NpcBrainParts {
   readonly areas?: GroundPace | null;
   /** The aphids the tenders carry to a new plant (M2-08c). */
   readonly aphidMove: AphidMove;
+  /** The aphids' eggs the tenders carry to the nest and back (M10-01). */
+  readonly eggMove: AphidEggMove;
   /** The front of the player's marked digging, and a pellet's volume (M3-01); null: none. */
   readonly dig?: {
     readonly site: DigSite;
     readonly pelletMm3: number;
     readonly entrance: { readonly x: number; readonly z: number };
   } | null;
-}
-
-/** How fast the ground lets the ants walk (M7-04), a share of their pace. */
-export interface GroundPace {
-  paceAt(x: number, z: number): number;
 }
 
 /**
@@ -136,9 +135,8 @@ export class NpcBrain {
     this.#areas = parts.areas ?? null;
     this.#lounging = new Lounging(kit, allocator);
     this.#foraging = new Foraging({ kit, allocator, planner, ops, surface });
-    const aphidCarrying = new AphidCarrying(kit, parts.aphidMove, planner);
-    const barn = new BarnBuilding(kit);
-    this.#tending = new Tending({ kit, allocator, planner, ops, carrying: aphidCarrying, barn });
+    const aphid = aphidErrands(kit, parts);
+    this.#tending = aphid.tending;
     this.#cleaning = new Cleaning({ kit, allocator, ops, trips });
     const dig = parts.dig ?? null;
     this.#digging = dig ? new Digging({ kit, allocator, ops, trips, ...dig }) : null;
@@ -160,8 +158,7 @@ export class NpcBrain {
       this.#foraging,
       delivery,
       this.#tending,
-      aphidCarrying,
-      barn,
+      ...aphid.others,
       this.#cleaning,
       ...(this.#digging ? [this.#digging] : []),
       this.#nursing,
@@ -385,4 +382,14 @@ export class NpcBrain {
     where.z = this.#pos[2] ?? 0;
     return where;
   }
+}
+
+/** The tending of the aphids, and the errands that hang on it: carrying aphids, eggs, soil. */
+function aphidErrands(kit: BrainKit, parts: NpcBrainParts) {
+  const { allocator, planner, ops } = parts;
+  const carrying = new AphidCarrying(kit, parts.aphidMove, planner);
+  const barn = new BarnBuilding(kit);
+  const eggs = new EggCarrying(kit, parts.eggMove);
+  const tending = new Tending({ kit, allocator, planner, ops, carrying, barn, eggs });
+  return { tending, others: [carrying, barn, eggs] };
 }

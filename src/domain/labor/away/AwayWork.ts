@@ -8,6 +8,7 @@ import type { DemandPlanner } from '../DemandPlanner';
 import type { JobKind } from '../WorkKind';
 import type { WorldOps } from '../WorldOps';
 import type { AwayDigging } from './AwayDigging';
+import type { AwayEggs } from './AwayEggs';
 import type { AwayRoster } from './AwayRoster';
 import type { AwayStep, Spot } from './AwayStep';
 import type { AwayTrips } from './AwayTrips';
@@ -66,6 +67,7 @@ export class AwayWork {
   readonly #plants: readonly Spot[];
   readonly #midden: Spot | null;
   readonly #aphidMove: AphidMove;
+  readonly #eggs: AwayEggs | null;
   readonly #digging: AwayDigging | null;
   readonly #load: FoodLoad = { sugarMg: 0, proteinMg: 0, waterMg: 0, materialMg: 0 };
   /** Ants standing at each plant's aphids (for the aphids' own system, `AphidTending`). */
@@ -86,6 +88,8 @@ export class AwayWork {
     readonly plants: readonly Spot[];
     readonly midden: Spot | null;
     readonly aphidMove: AphidMove;
+    /** The aphids' eggs carried (M10-01); null without them (tests). */
+    readonly eggs?: AwayEggs | null;
     /** The nest's digging (M3-03); null where nobody digs (the measurement scene, tests). */
     readonly digging?: AwayDigging | null;
   }) {
@@ -96,6 +100,7 @@ export class AwayWork {
     this.#plants = parts.plants;
     this.#midden = parts.midden;
     this.#aphidMove = parts.aphidMove;
+    this.#eggs = parts.eggs ?? null;
     this.#digging = parts.digging ?? null;
     this.tenders = new Float64Array(parts.plants.length);
   }
@@ -215,6 +220,7 @@ export class AwayWork {
     this.tenders[plant] = all * b.tendStandShare;
     if (plant === APHID_SOURCE) this.#carryAphids(step, all);
     const tripMs = this.#trips.tendMs(roster.reach(spot, step), step.outdoorPace);
+    this.#eggs?.carry(step, plant, all, tripMs);
     // The trips that bring an aphid home go first (M5-02h); the rest of their time they milk.
     const busy = all * (1 - this.#eat(step, roster, plant, all, tripMs));
     if (!(busy > 0)) return;

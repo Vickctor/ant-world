@@ -1,5 +1,6 @@
 import type { Colony } from '../../colony/Colony';
 import type { EventSink } from '../../core/DomainEvent';
+import type { Season } from '../../time/Season';
 import type { Trails } from '../../trail/Trails';
 import type { AphidColonies } from '../../world/AphidColony';
 import type { MarkRegistry } from '../../world/MarkRegistry';
@@ -35,6 +36,8 @@ export interface AwayStep {
   pace: number;
   /** …and on trips outside, snow on the ground slowing them too (M4-01b). */
   outdoorPace: number;
+  /** The garden's season (M10-01); null without seasons. */
+  season: Season | null;
 }
 
 /** How many workers do each work this step (fractions: an expected number). */

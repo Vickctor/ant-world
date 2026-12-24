@@ -38,6 +38,8 @@ export interface AphidWinter {
   readonly hatchAboveC: number;
   readonly hatchShare: number;
   readonly leastHatched: number;
+  /** The share that lives through the winter of the eggs kept in the nest (M10-01). */
+  readonly nestHatchShare: number;
 }
 
 /** What the weather and the ants' barn do to a colony meanwhile (M3-02b, ADR-0057). */
@@ -71,6 +73,8 @@ export interface SavedAphids {
   readonly worldMs: number | null;
   /** Eggs waiting for the spring on the plant (M4-02b, schema 46). */
   readonly eggs: number;
+  /** Their eggs the ants keep in the nest over the winter (M10-01, schema 61). */
+  readonly stored: number;
 }
 
 /**
@@ -87,6 +91,7 @@ export class AphidColony implements Hashable {
   #known: boolean;
   #worldMs: number | null;
   #eggs: number;
+  #stored: number;
 
   constructor(data: SavedAphids) {
     if (!Number.isInteger(data.plant) || data.plant < 0) {
@@ -99,6 +104,9 @@ export class AphidColony implements Hashable {
     if (!(data.eggs >= 0) || !Number.isFinite(data.eggs)) {
       throw new RangeError(`Bad aphid eggs ${data.eggs}`);
     }
+    if (!(data.stored >= 0) || !Number.isFinite(data.stored)) {
+      throw new RangeError(`Bad stored eggs ${data.stored}`);
+    }
     if (!(data.honeydewMg >= 0) || !Number.isFinite(data.honeydewMg)) {
       throw new RangeError(`Bad honeydew ${data.honeydewMg}`);
     }
@@ -108,11 +116,36 @@ export class AphidColony implements Hashable {
     this.#known = data.known;
     this.#worldMs = data.worldMs;
     this.#eggs = data.eggs;
+    this.#stored = data.stored;
   }
 
   /** Eggs waiting for the spring (M4-02b). */
   get eggs(): number {
     return this.#eggs;
+  }
+
+  /** Their eggs in the nest (M10-01). */
+  get stored(): number {
+    return this.#stored;
+  }
+
+  /** An ant took one of the plant's eggs into the nest (M10-01); returns how much went. */
+  storeEgg(): number {
+    const taken = oneEgg(this.#eggs);
+    this.#eggs -= taken;
+    this.#stored += taken;
+    return taken;
+  }
+
+  /**
+   * An ant put one of the nest's eggs back on the plant and its aphid hatched (M10-01):
+   * `share` of it lives.
+   */
+  bringOut(share: number): number {
+    const taken = oneEgg(this.#stored);
+    this.#stored -= taken;
+    this.#count += taken * share;
+    return taken;
   }
 
   /**
@@ -229,6 +262,7 @@ export class AphidColony implements Hashable {
       known: this.#known,
       worldMs: this.#worldMs,
       eggs: this.#eggs,
+      stored: this.#stored,
     };
   }
 
@@ -241,7 +275,16 @@ export class AphidColony implements Hashable {
       .float64(this.#worldMs ?? -1);
     // Only with eggs (M4-02b): the hashes of games without them stay as they were.
     if (this.#eggs > 0) hasher.float64(this.#eggs);
+    if (this.#stored > 0) hasher.uint32(1).float64(this.#stored);
   }
+}
+
+/** The least of an egg an ant still goes for: below it there is nothing to carry. */
+export const LEAST_EGG = 0.5;
+
+/** What one ant takes of `eggs`: one, or all of them when not a whole one more would be left. */
+function oneEgg(eggs: number): number {
+  return eggs < 1 + LEAST_EGG ? eggs : 1;
 }
 
 /** N after `dt` of dN/dt = net · N − crowding · N², from `n0`. */
@@ -287,6 +330,7 @@ export class AphidColonies implements Hashable {
         known: false,
         worldMs: null,
         eggs: 0,
+        stored: 0,
       });
     }
     return new AphidColonies(saved);
@@ -310,7 +354,15 @@ export class AphidColonies implements Hashable {
    */
   settle(plant: number, count: number, worldMs: number | null): AphidColony {
     if (this.byPlant(plant)) throw new RangeError(`Plant ${plant} has aphids already`);
-    const colony = new AphidColony({ plant, count, honeydewMg: 0, known: true, worldMs, eggs: 0 });
+    const colony = new AphidColony({
+      plant,
+      count,
+      honeydewMg: 0,
+      known: true,
+      worldMs,
+      eggs: 0,
+      stored: 0,
+    });
     this.#colonies.push(colony);
     this.#version++;
     return colony;

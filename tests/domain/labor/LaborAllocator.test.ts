@@ -275,8 +275,8 @@ describe('LaborAllocator', () => {
     if (a === undefined || b === undefined || s === undefined) throw new Error('workers');
     agents.task[s] = TASK_SCOUT;
     const aphids = new AphidColonies([
-      { plant: 0, count: 12, honeydewMg: 0, known: true, worldMs: null, eggs: 0 },
-      { plant: 1, count: 12, honeydewMg: 0, known: true, worldMs: null, eggs: 0 },
+      { plant: 0, count: 12, honeydewMg: 0, known: true, worldMs: null, eggs: 0, stored: 0 },
+      { plant: 1, count: 12, honeydewMg: 0, known: true, worldMs: null, eggs: 0, stored: 0 },
     ]);
     const jobs = new JobBoard();
     jobs.post('tendAphids', 0, 2);
@@ -286,8 +286,8 @@ describe('LaborAllocator', () => {
     expect(tending.chosen).toBe(near);
     // Aphids the colony does not know of yet are nobody's job.
     const unknown = new AphidColonies([
-      { plant: 0, count: 12, honeydewMg: 0, known: false, worldMs: null, eggs: 0 },
-      { plant: 1, count: 12, honeydewMg: 0, known: false, worldMs: null, eggs: 0 },
+      { plant: 0, count: 12, honeydewMg: 0, known: false, worldMs: null, eggs: 0, stored: 0 },
+      { plant: 1, count: 12, honeydewMg: 0, known: false, worldMs: null, eggs: 0, stored: 0 },
     ]);
     expect(
       tending.choose(agents, b, OUTSIDE, c, jobs, { food: world.food, aphids: unknown }, LATER),
@@ -305,7 +305,7 @@ describe('LaborAllocator', () => {
     );
     const knownAphids = () =>
       new AphidColonies([
-        { plant: 0, count: 20, honeydewMg: 0, known: true, worldMs: null, eggs: 0 },
+        { plant: 0, count: 20, honeydewMg: 0, known: true, worldMs: null, eggs: 0, stored: 0 },
       ]);
 
     /**

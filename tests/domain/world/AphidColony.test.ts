@@ -17,6 +17,7 @@ function colony(changes: Partial<SavedAphids> = {}): AphidColony {
     known: false,
     worldMs: START,
     eggs: 0,
+    stored: 0,
     ...changes,
   });
 }
@@ -127,6 +128,7 @@ describe('AphidColony', () => {
       known: true,
       worldMs: START,
       eggs: 7.5,
+      stored: 3,
     };
     const aphids = new AphidColony(saved);
     expect(aphids.data()).toEqual(saved);
@@ -144,8 +146,8 @@ describe('AphidColonies', () => {
   it('starts every plant with a colony nobody knows of yet', () => {
     const aphids = AphidColonies.fresh(2, B);
     expect(aphids.colonies.map((c) => c.data())).toEqual([
-      { plant: 0, count: B.start, honeydewMg: 0, known: false, worldMs: null, eggs: 0 },
-      { plant: 1, count: B.start, honeydewMg: 0, known: false, worldMs: null, eggs: 0 },
+      { plant: 0, count: B.start, honeydewMg: 0, known: false, worldMs: null, eggs: 0, stored: 0 },
+      { plant: 1, count: B.start, honeydewMg: 0, known: false, worldMs: null, eggs: 0, stored: 0 },
     ]);
     expect(aphids.byPlant(1)?.plant).toBe(1);
     expect(aphids.byPlant(5)).toBeNull();
@@ -164,6 +166,7 @@ describe('AphidColonies', () => {
       known: true,
       worldMs: 1_000,
       eggs: 0,
+      stored: 0,
     });
     expect(aphids.byPlant(1)).toBe(settled);
     expect(aphids.version).toBeGreaterThan(version);
@@ -181,7 +184,15 @@ describe('AphidColonies', () => {
   });
 
   it('keeps one colony per plant', () => {
-    const one = { plant: 0, count: 1, honeydewMg: 0, known: false, worldMs: null, eggs: 0 };
+    const one = {
+      plant: 0,
+      count: 1,
+      honeydewMg: 0,
+      known: false,
+      worldMs: null,
+      eggs: 0,
+      stored: 0,
+    };
     expect(() => new AphidColonies([one, one])).toThrow(RangeError);
   });
 

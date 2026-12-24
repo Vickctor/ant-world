@@ -1112,7 +1112,7 @@ Egy hangyát magad irányítasz a szeméből, az erdőben és a fészekben. Az M
 
 Az apró rendszerek és finomítások: a tél részletei, csapatvezetők, tetűfarmok, küldetések, a királynő elvesztése, a dátumfüggő kezdés, a Hangyaév, a kolóniaszabályok és a látható okok. Minden lépés elején rögzítjük, mi történik télen.
 
-- [ ] **M10-01 Tetűtojások a fészekben** · `m10-01-aphid-eggs` (korábban M4-02c)
+- [x] **M10-01 Tetűtojások a fészekben** · `m10-01-aphid-eggs` (korábban M4-02c; [ADR-0132](adr/0132-tetutojasok-a-feszekben.md))
   - Ősszel a fejők behordják a levéltetvek tojásait a fészekbe, egy kamrába (valósághű viselkedés a *Lasius niger*-nél), télen ott gondozzák őket, tavasszal kihordják, és a növényre teszik a kikelő tetveket.
   - Elfogadás: élőben és távollétben ugyanannyi tojás jut be és ki; a behordott tojásból több tetű kel, mint a kint telelőből.
   - Kipróbálás: ősszel a fejők apró tojásokat cipelnek a bejárat felé, tavasszal vissza a pitypangra.

@@ -56,6 +56,10 @@ export const STEPS = [
   'seize',
   'fight',
   'layTrail',
+  'carryEggIn',
+  'dropEgg',
+  'carryEggOut',
+  'placeEgg',
 ] as const;
 /**
  * Where an ant is in its task: the actions of docs/ARCHITECTURE.md "NPC-hangyák" (`MoveTo`,
@@ -70,6 +74,8 @@ export const STEPS = [
  * plant: carryAphid → placeAphid (M2-08c). One on its way out takes a pellet along for the
  * aphids' barn: toBarnSoil → takeBarnSoil → carryBarnSoil → placeBarnSoil → tend (M3-02b).
  * One in a squad walks to its place: toRally (MS-05), or hunts: stalk → seize → fight (MS-09).
+ * A tender carries an aphid's egg into the nest in the autumn (carryEggIn → dropEgg) and back to
+ * its plant from the spring on (carryEggOut → placeEgg → tend; M10-01).
  */
 export type Step = (typeof STEPS)[number];
 export const STEP_WANDER = 0;
@@ -119,6 +125,11 @@ export const STEP_SEIZE = 38;
 export const STEP_FIGHT = 39;
 /** Along the player's line, laying the trail (MS-06). */
 export const STEP_LAY_TRAIL = 40;
+/** An aphid's egg to the nest, or back to its plant (M10-01). */
+export const STEP_CARRY_EGG_IN = 41;
+export const STEP_DROP_EGG = 42;
+export const STEP_CARRY_EGG_OUT = 43;
+export const STEP_PLACE_EGG = 44;
 
 export const AGENT_STATES = ['idle', 'moving', 'working', 'resting'] as const;
 /** The four-state machine that carries out the steps. Idle ants choose what to do next. */

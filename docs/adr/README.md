@@ -135,6 +135,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0129](0129-lakoma-es-veszteseg-magyarazatok.md) | Évszakos lakoma, amire a pók is jön, döntési kártyával; a nagy veszteségek magyarázata a krónikasor alatt, forrással | Elfogadva |
 | [0130](0130-haloszovo-pok.md) | Hálószövő pók: ragadós háló a tetvekhez vezető úton, kerülőjellel, feromonúttal vagy osztaggal | Javaslat |
 | [0131](0131-kulonleges-erdoreszek.md) | Különleges erdőrészek: rönk, napos lejtő, mohás mélyedés, saját élelemmel és veszéllyel | Javaslat |
+| [0132](0132-tetutojasok-a-feszekben.md) | Tetűtojások a fészekben: ősszel be, tavasszal ki, a behordottakból több él | Javaslat |
 
 ## Sablon
 

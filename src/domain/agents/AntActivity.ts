@@ -32,6 +32,8 @@ export const ACTIVITY_KINDS = [
   'carryingCorpse',
   'leaving',
   'carryingAphid',
+  'carryingEgg',
+  'returningEgg',
   'placingAphid',
   'toDig',
   'digging',

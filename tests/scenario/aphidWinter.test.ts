@@ -43,12 +43,13 @@ describe('the aphids’ winter', () => {
     away(game, frames, 72);
     const winter = firstPlant(game);
     expect(winter?.count).toBe(0);
-    expect(winter?.eggs ?? 0).toBeGreaterThan(0);
+    // Left on the plant, or carried into the nest meanwhile (M10-01).
+    expect((winter?.eggs ?? 0) + (winter?.stored ?? 0)).toBeGreaterThan(0);
     game.port.send({ type: 'DebugSetDate', dayOfYear: yearDayOf(4, 25) });
     frames.frames(FPS);
     away(game, frames, 24);
     const spring = firstPlant(game);
-    expect(spring?.eggs).toBe(0);
+    expect([spring?.eggs, spring?.stored]).toEqual([0, 0]);
     expect(spring?.count ?? 0).toBeGreaterThanOrEqual(2);
   }, 120_000);
 });

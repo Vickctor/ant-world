@@ -70,5 +70,6 @@ function brainContext(input: ColonyLaborInput): BrainContext {
     dtMs: 0,
     bioMs: 0,
     dtBio: 0,
+    season: null,
   };
 }
