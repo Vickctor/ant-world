@@ -55,7 +55,7 @@ export class GrassMaterial extends MeshSSSNodeMaterial {
   /**
    * `veil`: pales the tufts that stand where no ant walked lately (MS-04); `look`: the season's
    * greens, the frost on the blades and the snow at their foot (M4-01b);
-   * `parting`: where they give way to an ant (M7-05).
+   * `parting`: how low they are drawn near the ground (M7-05).
    */
   constructor(
     veil: GroundVeil | null = null,
@@ -82,8 +82,8 @@ export class GrassMaterial extends MeshSSSNodeMaterial {
       ly,
       lz.mul(c).sub(lx.mul(s)).add(sway.mul(0.6)),
     ) as Node<'vec3'>;
-    const bent = parting ? parting.bend(blade, t, tuftA.xz) : blade;
-    this.#position = bent.add(tuftA.xyz);
+    const stands = parting ? parting.lower(blade) : blade;
+    this.#position = stands.add(tuftA.xyz);
     const n = normalGeometry;
     this.#normal = normalize(vec3(n.x.mul(c).add(n.z.mul(s)), n.y, n.z.mul(c).sub(n.x.mul(s))));
 
