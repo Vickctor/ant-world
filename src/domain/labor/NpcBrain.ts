@@ -6,6 +6,7 @@ import type { Rng } from '../core/Rng';
 import { eased } from '../projects/antSkills';
 import { trailKnowledge } from '../projects/upgradeEffects';
 import type { BuildSites } from '../works/BuildSite';
+import type { DepotStore } from '../works/DepotStore';
 import type { AphidEggMove } from '../world/AphidEggMove';
 import type { AphidMove } from '../world/AphidMove';
 import { REGION_NEST, type RegionId } from '../world/Region';
@@ -34,6 +35,7 @@ import { BroodCarrying } from './brain/BroodCarrying';
 import { byStep } from './brain/byStep';
 import { Cleaning } from './brain/Cleaning';
 import { Delivery } from './brain/Delivery';
+import { Depositing } from './brain/Depositing';
 import type { DigSite } from './brain/Digging';
 import type { Errand } from './brain/Errand';
 import { aphidErrands, soilErrands } from './brain/errandSets';
@@ -93,6 +95,8 @@ export interface NpcBrainParts {
     /** What the diggers build in the garden (M8-02); null: nothing. */
     readonly works?: BuildSites | null;
   } | null;
+  /** The depots the haulers put food down in (M8-03); null: none. */
+  readonly depots?: DepotStore | null;
 }
 
 /**
@@ -135,7 +139,8 @@ export class NpcBrain {
     this.#allocator = allocator;
     this.#areas = parts.areas ?? null;
     this.#lounging = new Lounging(kit, allocator);
-    this.#foraging = new Foraging({ kit, allocator, planner, ops, surface });
+    const depots = parts.depots ?? null;
+    this.#foraging = new Foraging({ kit, allocator, planner, ops, surface, depots });
     const aphid = aphidErrands(kit, parts);
     this.#tending = aphid.tending;
     this.#cleaning = new Cleaning({ kit, allocator, ops, trips });
@@ -157,6 +162,7 @@ export class NpcBrain {
       this.#scouting,
       this.#foraging,
       delivery,
+      ...(depots ? [new Depositing({ kit, depots, surface, foraging })] : []),
       this.#tending,
       ...aphid.others,
       this.#cleaning,

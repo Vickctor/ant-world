@@ -1,3 +1,4 @@
+import type { DepotStore } from '../../works/DepotStore';
 import type { FoodItem, FoodLoad } from '../../world/FoodItem';
 import { REGION_SURFACE } from '../../world/Region';
 import {
@@ -24,6 +25,7 @@ import type { LaborAllocator } from '../LaborAllocator';
 import type { WorldOps } from '../WorldOps';
 import type { BrainContext } from './BrainContext';
 import type { BrainKit } from './BrainKit';
+import { Depositing } from './Depositing';
 import type { Errand } from './Errand';
 import { farAt, type SurfaceCells } from './LaborPlaces';
 import { foodNews } from './news';
@@ -46,6 +48,7 @@ export class Foraging implements Errand {
   readonly #planner: DemandPlanner;
   readonly #ops: WorldOps;
   readonly #surface: SurfaceCells;
+  readonly #depots: DepotStore | null;
   readonly #pos = new Float32Array(3);
   readonly #load: FoodLoad = { sugarMg: 0, proteinMg: 0, waterMg: 0, materialMg: 0 };
 
@@ -55,12 +58,15 @@ export class Foraging implements Errand {
     readonly planner: DemandPlanner;
     readonly ops: WorldOps;
     readonly surface: SurfaceCells;
+    /** The depots in the garden (M8-03); none: every load goes home. */
+    readonly depots?: DepotStore | null;
   }) {
     this.#kit = parts.kit;
     this.#allocator = parts.allocator;
     this.#planner = parts.planner;
     this.#ops = parts.ops;
     this.#surface = parts.surface;
+    this.#depots = parts.depots ?? null;
   }
 
   /** Off to the food `agents.item[i]`, within reach of its edge. */
@@ -173,7 +179,9 @@ export class Foraging implements Errand {
       load.materialMg > 0 ? load.materialMg : this.#planner.wasteOf(kind, taken);
     // Loaded, it frees its place at the food; it asks for one again when it is back.
     kit.leavePlace(i);
-    kit.toStore(i);
+    // The colony's own haulers put it down in a depot near by (M8-03); a squad brings it home.
+    const depot = agents.task[i] === TASK_HAUL ? this.#depots?.taking(item) : null;
+    if (!depot || !Depositing.send(kit, this.#surface, i, depot)) kit.toStore(i);
   }
 
   /**

@@ -56,6 +56,40 @@
   border-radius: var(--radius-card);
 }
 
+/* A depot among the works (M8-03), and what the works' buttons look like. */
+.depot {
+  display: flex;
+  flex-direction: column;
+  margin-top: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px dashed var(--paper-line);
+}
+
+.order {
+  display: block;
+  align-self: flex-start;
+  min-height: 34px;
+  margin-top: var(--space-2);
+  padding: 0 12px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid var(--paper-line);
+  border-radius: 16px 13px 17px 14px;
+  cursor: pointer;
+}
+
+.order:hover {
+  background: var(--paper-deep);
+}
+
+.order:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
 /* The buildings, a paper card at the left above the console (ADR-0105). */
 .sheet {
   position: absolute;

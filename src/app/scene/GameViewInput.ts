@@ -8,6 +8,7 @@ import type { SelectionController } from '@application/controllers/SelectionCont
 import type { SquadController } from '@application/controllers/SquadController';
 import type { TrailController } from '@application/controllers/TrailController';
 import type { ViewController } from '@application/controllers/ViewController';
+import type { WorksController } from '@application/controllers/WorksController';
 import type { DiggingInfo } from '@application/diggingInfo';
 import type { EntranceInfo } from '@application/entranceInfo';
 import type { TrailsInfo } from '@application/gardenInfo';
@@ -29,6 +30,7 @@ import type { SeasonInfo } from '@application/seasonInfo';
 import type { PostInfo } from '@application/squadsInfo';
 import type { WebInfo } from '@application/webInfo';
 import type { WildInfo } from '@application/wildsInfo';
+import type { WorksInfo } from '@application/worksInfo';
 import type { VoxelGrid } from '@domain/soil/VoxelGrid';
 import type { GardenGround } from '@domain/world/GardenGround';
 import type { Zone } from '@domain/world/Zone';
@@ -87,6 +89,8 @@ export interface GameViewInput {
   /** The guard posts (MS-10): armed, a click on the garden marks one. */
   readonly guards: GuardController;
   readonly posts: () => readonly PostInfo[];
+  /** The rampart and the depots (M8-03): armed, a click on the garden marks a depot. */
+  readonly works: { readonly controller: WorksController; readonly info: () => WorksInfo | null };
   /** The pheromone trails (MS-06): armed, a drag across the garden draws one. */
   readonly drawing: TrailController;
   readonly trails: () => TrailsInfo | null;

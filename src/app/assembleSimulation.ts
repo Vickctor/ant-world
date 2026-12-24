@@ -71,6 +71,7 @@ import { StartPhases } from '@domain/time/StartPhases';
 import { TIME_COMMAND_HANDLERS } from '@domain/time/timeCommandHandlers';
 import type { WebSystem } from '@domain/web/WebSystem';
 import type { WildSystem } from '@domain/wilds/WildSystem';
+import { RobberySystem } from '@domain/works/RobberySystem';
 import { AphidSystem } from '@domain/world/AphidSystem';
 import { ExploredBand } from '@domain/world/ExploredBand';
 import { FoodSpawner } from '@domain/world/FoodSpawner';
@@ -298,6 +299,7 @@ function gameSystems(
     inputs.prey.spider,
     inputs.web,
     inputs.wilds,
+    new RobberySystem(state.config.seed, new CalendarDays(inputs.calendar)),
     new SunChamberWorks(work.dig),
     ...work.systems,
     garden,

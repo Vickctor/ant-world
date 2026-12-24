@@ -37,6 +37,7 @@ import type { SavedSeason } from '../time/SeasonClock';
 import type { TrailData } from '../trail/Trail';
 import type { SavedWebWatch } from '../web/WebWatch';
 import type { SavedWild } from '../wilds/Wilds';
+import type { SavedWorks } from '../works/Earthworks';
 import type { SavedAphids } from '../world/AphidColony';
 import type { FoodItemData } from '../world/FoodItem';
 import type { SavedGrounds } from '../world/ForageGrounds';
@@ -53,7 +54,7 @@ import type { SystemTiming } from './SystemScheduler';
  * refused (ADR-0018). Raising it needs a migration and a golden save of the old version
  * (`tests/golden-saves`).
  */
-export const SAVE_SCHEMA_VERSION = 72;
+export const SAVE_SCHEMA_VERSION = 73;
 
 /**
  * The whole model as plain data: what `serialize` writes and `hydrate` reads. Typed arrays
@@ -200,6 +201,8 @@ export interface SavedWorld {
   readonly webs: SavedWebWatch | null;
   /** The forest's special areas (M7-07, schema 60); null without a garden, or in older saves. */
   readonly wilds: readonly SavedWild[] | null;
+  /** The rampart and the depots (M8-03, schema 73); null without a colony, or in older saves. */
+  readonly works: SavedWorks | null;
   /** The debug panel's date shift (M4-01, schema 43); null without a garden. */
   readonly season: SavedSeason | null;
   /**

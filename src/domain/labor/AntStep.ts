@@ -125,3 +125,6 @@ export const STEP_TO_BUILD_SOIL = 45;
 export const STEP_TAKE_BUILD_SOIL = 46;
 export const STEP_CARRY_BUILD_SOIL = 47;
 export const STEP_PLACE_BUILD_SOIL = 48;
+/** A load into a depot instead of home (M8-03). */
+export const STEP_TO_DEPOT = 49;
+export const STEP_DROP_DEPOT = 50;

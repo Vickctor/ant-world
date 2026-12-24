@@ -10,6 +10,7 @@ import type { PostsViewModel } from '@application/presenters/PostPresenter';
 import type { SquadsViewModel } from '@application/presenters/SquadPresenter';
 import type { TrailsViewModel } from '@application/presenters/TrailPresenter';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
+import type { WorksProps } from '../WorksSection';
 
 /**
  * The player's actions in the garden and at the nest's mouth: their buttons on the actions
@@ -37,4 +38,6 @@ export interface ActionsProps {
     readonly trails: ViewModelSource<TrailsViewModel>;
     readonly controller: TrailController;
   };
+  /** The rampart and the depots (M8-03). */
+  readonly works: WorksProps;
 }

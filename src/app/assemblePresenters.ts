@@ -12,6 +12,7 @@ import { SettingsController } from '@application/controllers/SettingsController'
 import { SquadController } from '@application/controllers/SquadController';
 import { TrailController } from '@application/controllers/TrailController';
 import type { ViewController } from '@application/controllers/ViewController';
+import { WorksController } from '@application/controllers/WorksController';
 import type { GapPolicy } from '@application/loop/GapPolicy';
 import type { TimeKeeper } from '@application/loop/TimeKeeper';
 import type { SettingsStore } from '@application/ports/SettingsStore';
@@ -53,6 +54,7 @@ import { TrailPresenter } from '@application/presenters/TrailPresenter';
 import { UpgradesPresenter } from '@application/presenters/UpgradesPresenter';
 import type { Refreshable } from '@application/presenters/ViewModelSource';
 import { ViewPresenter } from '@application/presenters/ViewPresenter';
+import { WorksPresenter } from '@application/presenters/WorksPresenter';
 import { YearPresenter } from '@application/presenters/YearPresenter';
 import type { SimulationPort } from '@application/SimulationPort';
 import { COLONY_ROOM } from '@content/balance/colony';
@@ -63,6 +65,7 @@ import { LABOR_BALANCE } from '@content/balance/labor';
 import { NOTES_BALANCE } from '@content/balance/notes';
 import { STAMP_BOOK } from '@content/balance/stamps';
 import { WEATHER_BALANCE } from '@content/balance/weather';
+import { WORKS_BALANCE } from '@content/balance/works';
 import { FOREST } from '@content/blueprints/forest';
 import { OBSERVATION_BOOK } from '@content/observations/observationBook';
 import { FOE_RULES, type FoeParts, foeParts } from './foeParts';
@@ -102,6 +105,8 @@ export interface Presenters {
   };
   /** The guard posts (MS-10). */
   readonly guards: { readonly controller: GuardController; readonly presenter: PostPresenter };
+  /** The rampart and the depots (M8-03). */
+  readonly works: { readonly controller: WorksController; readonly presenter: WorksPresenter };
   /** The insects as opponents: their toughness and the squad's chances. */
   readonly foes: FoeParts;
   /** The player's pheromone trails (MS-06). */
@@ -168,9 +173,9 @@ export function assemblePresenters(
   const digPresenter = new DigPresenter(port, dig, LABOR_BALANCE.dig.marks.maxMarks);
   const squads = squadPresenters(port);
   const foes = foeParts(port, prey.controller, squads.controller);
-  const trails = trailPresenters(port);
-  const guards = guardPresenters(port);
-  oneToolAtATime(directives, dig, squads.controller, trails.controller, guards.controller);
+  const { trails, guards, works } = placingTools(port);
+  const placing = [trails.controller, guards.controller, works.controller] as const;
+  oneToolAtATime(directives, dig, squads.controller, ...placing);
   const settingsPresenter = new SettingsPresenter(port, settings);
   const departures = new DeparturesPresenter(port, HUD_BALANCE.departureNotice);
   const upgrades = new UpgradesPresenter(port);
@@ -180,7 +185,7 @@ export function assemblePresenters(
     ...[hud, viewPresenter, antCard, directivesPresenter, digPresenter, upgrades],
     ...[settingsPresenter, chamber.presenter, squads.presenter, squads.alarm, prey.presenter],
     ...[trails.presenter, foes.presenter, guards.presenter, squads.entrance],
-    ...[ground.plant.presenter, ground.food.presenter, ground.thing.presenter],
+    ...[works.presenter, ground.plant.presenter, ground.food.presenter, ground.thing.presenter],
   ];
   for (const presenter of [...screen, departures, ...Object.values(journal), catchUpPresenter]) {
     scheduler.add(presenter);
@@ -196,7 +201,7 @@ export function assemblePresenters(
     directivesPresenter,
     digging: { controller: dig, presenter: digPresenter },
     squads,
-    ...{ foes, trails, guards },
+    ...{ foes, trails, guards, works },
     upgrades,
     settings,
     settingsPresenter,
@@ -322,6 +327,15 @@ export function assembleDebug(
   };
 }
 
+/** The tools that put something in the garden: trails, posts, depots. */
+function placingTools(port: SimulationPort): Pick<Presenters, 'trails' | 'guards' | 'works'> {
+  return {
+    trails: trailPresenters(port),
+    guards: guardPresenters(port),
+    works: worksPresenters(port),
+  };
+}
+
 /** The guard posts' tool and cards (MS-10). */
 function guardPresenters(port: SimulationPort): Presenters['guards'] {
   const { radiusMm, most, strong, alertMm } = DIRECTIVES_BALANCE.guards;
@@ -329,6 +343,14 @@ function guardPresenters(port: SimulationPort): Presenters['guards'] {
   const { toldMs } = HUD_BALANCE.squadEnded;
   const rules = { most, strong, nearMm: alertMm, plants: FOREST.plants, toldMs };
   return { controller, presenter: new PostPresenter(port, controller, rules) };
+}
+
+/** The earthworks' orders and cards (M8-03). */
+function worksPresenters(port: SimulationPort): Presenters['works'] {
+  const { most, ringMm } = WORKS_BALANCE.depots;
+  const controller = new WorksController(port, ringMm);
+  const rules = { mostDepots: most, toldMs: HUD_BALANCE.squadEnded.toldMs };
+  return { controller, presenter: new WorksPresenter(port, controller, rules) };
 }
 
 /** The pheromone trails' drawing tool and cards (MS-06). */

@@ -208,11 +208,13 @@ export class ColonyWorldOps implements WorldOps {
       return 0;
     }
     const taken = piece.take(freshMg * this.#natures[piece.kind].density, load);
-    if (taken > 0 && !isMaterialKind(piece.kind)) this.#tasting?.taste(piece.kind);
-    this.#grounds?.harvest(piece.x, piece.z, load.sugarMg, load.proteinMg);
+    // A depot's food was tasted, and taken from its ground, where it was found (M8-03).
+    const stock = piece.kind === 'depot';
+    if (taken > 0 && !stock && !isMaterialKind(piece.kind)) this.#tasting?.taste(piece.kind);
+    if (!stock) this.#grounds?.harvest(piece.x, piece.z, load.sugarMg, load.proteinMg);
     if (piece.eaten) {
       this.#food.removeById(item);
-      events.emit({ type: 'FoodEaten', id: piece.id, kind: piece.kind });
+      if (!stock) events.emit({ type: 'FoodEaten', id: piece.id, kind: piece.kind });
     } else {
       this.#food.touch();
     }

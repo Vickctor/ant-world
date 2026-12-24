@@ -65,6 +65,8 @@ function useToolKeys(
   useKey('u', toolKey(trails.armed, trails.available && !trails.full, putTrail, arm.armTrail));
   useKey('g', toolKey(planning, squads.available && !squads.full, putSquad, arm.armSquad));
   useKey('Escape', posts.armed ? putPost : trails.armed ? putTrail : null);
+  const { armed: placing } = useViewModel(props.works.works);
+  useKey('Escape', placing ? () => props.works.controller.putAway() : null);
   useKey('Escape', planning || commanding ? putSquad : null);
 }
 

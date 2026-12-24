@@ -38,6 +38,7 @@ import { TIME_COMMAND_HANDLERS } from '@domain/time/timeCommandHandlers';
 import { NO_TRAIL_HANDLERS } from '@domain/trail/trailCommandHandlers';
 import { NO_WEB_HANDLERS } from '@domain/web/webCommandHandlers';
 import { WILD_COMMAND_HANDLERS } from '@domain/wilds/wildCommandHandlers';
+import { NO_WORKS_HANDLERS } from '@domain/works/worksCommandHandlers';
 import { NO_GARDEN_FOOD_HANDLERS } from '@domain/world/foodCommandHandlers';
 import { GROUND_COMMAND_HANDLERS } from '@domain/world/groundCommandHandlers';
 import { NO_GARDEN_MARK_HANDLERS } from '@domain/world/markCommandHandlers';
@@ -85,6 +86,7 @@ export function createState(seed = 1, phase: GamePhase = 'established'): SimStat
     story: null,
     webs: null,
     wilds: null,
+    works: null,
     moisture: null,
     day: null,
     season: null,
@@ -135,6 +137,7 @@ export function testCommandHandlers() {
     ...NO_GARDEN_MARK_HANDLERS,
     ...NO_SQUAD_HANDLERS,
     ...NO_TRAIL_HANDLERS,
+    ...NO_WORKS_HANDLERS,
     ...NO_GUARD_HANDLERS,
     ...NO_PLAYER_HANDLERS,
     ...NO_PREY_HANDLERS,

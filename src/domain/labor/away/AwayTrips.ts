@@ -65,6 +65,19 @@ export class AwayTrips {
     );
   }
 
+  /**
+   * A trip between food and a depot `distanceMm` from it (M8-03): out, a bite, back with it. The
+   * hauler holds its place while it walks to the food and cuts.
+   */
+  depotMs(carry: CarryMode, distanceMm: number, pace: number): number {
+    const b = this.#balance;
+    const { biteTime, drinkTime, unloadTime } = this.skills;
+    const work = carry === 'bite' ? b.biteMs * biteTime : b.drinkMs * drinkTime;
+    const way = distanceMm * b.detour;
+    this.holdMs = this.#oneWayMs(way, pace, 1) + work;
+    return this.holdMs + this.#oneWayMs(way, pace, b.loadedFactor) + b.unloadMs * unloadTime;
+  }
+
   /** A trip to a plant's aphids `distanceMm` from the entrance, one round of tending. */
   tendMs(distanceMm: number, pace: number): number {
     const b = this.#balance;

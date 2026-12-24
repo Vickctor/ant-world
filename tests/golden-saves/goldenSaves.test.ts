@@ -203,6 +203,8 @@ interface Expected {
   readonly webs?: object | null;
   /** From schema 60 (M7-07): the special areas; an older garden has found none. */
   readonly wilds?: readonly object[] | null;
+  /** From schema 73 (M8-03): the rampart and the depots; an older colony built none. */
+  readonly works?: object | null;
   /** From schema 32 (MS-08): the garden's insects; older gardens get theirs on loading. */
   /** From schema 36 (MS-04): what the colony has seen of the garden. */
   readonly sight?: unknown;
@@ -716,6 +718,8 @@ describe('golden saves', () => {
     const noWeb = expected.story ? { nextDay: null, nextId: 1, web: null } : null;
     expect(game.world.webs).toEqual(expected.webs ?? noWeb);
     expect(game.world.wilds).toEqual(expected.wilds ?? (expected.story ? [] : null));
+    const unbuilt = expected.colony ? { rampart: null, depots: [], robbedDay: null } : null;
+    expect(game.world.works).toEqual(expected.works ?? unbuilt);
     expect(game.world.day ?? null).toEqual(expected.day ?? null);
     expect(game.world.season).toEqual(
       expected.season !== undefined ? expected.season : game.world.day ? { shiftDays: 0 } : null,

@@ -41,6 +41,7 @@ export const HU_TRAILS = {
     woodGrubs: 'szúlárvákhoz',
     nectar: 'nektárhoz',
     earthworm: 'földigilisztához',
+    depot: 'egy raktárhoz',
     aphids: 'levéltetvekhez',
     place: 'egy helyre, ahol nem ismertek élelmet',
   },

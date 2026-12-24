@@ -1050,7 +1050,7 @@ A kolónia látványosan formálja a kertet, és erősebb dolgozókat nevel.
 - [x] **M8-02 Fedett út** · `m8-02-covered-trail` ([ADR-0146](adr/0146-fedett-ut-a-kupac-foldjebol.md); korábban MS-15)
   - Földből épített védett folyosó egy feromonút fölé: véd az esőtől és a póktól, nem mosódik el. Az anyag a kupackészlet; az építés a meglévő építkezési munkával (`BarnBuilding` mintájára) halad, távollétben is.
   - Kipróbálás: fedett utat kérsz a pitypanghoz, és a fejők esőben is járnak.
-- [ ] **M8-03 Védősánc és előretolt raktár** · `m8-03-rampart-depot` (korábban MS-16)
+- [x] **M8-03 Védősánc és előretolt raktár** · `m8-03-rampart-depot` ([ADR-0147](adr/0147-vedosanc-es-eloretolt-raktar.md); korábban MS-16)
   - A sánc a bejárat körül magasított kráter eső és behatoló ellen; az előretolt raktár lerakóhely a kertben, ahonnan a falat később kerül a fészekbe (rövidebb forduló, de romolhat és el is rabolhatják).
   - Kipróbálás: raktárat teszel egy távoli almaszelet mellé, és gyorsabban fogy.
 - [ ] **M8-04 Második bejárat** · `m8-04-second-entrance` (korábban MS-17)

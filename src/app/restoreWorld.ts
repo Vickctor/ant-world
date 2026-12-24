@@ -10,6 +10,7 @@ import { NEEDS_BALANCE } from '@content/balance/needs';
 import { SEASON_BALANCE } from '@content/balance/seasons';
 import { SIGHT_BALANCE } from '@content/balance/sight';
 import { MOISTURE_BALANCE, WEATHER_BALANCE } from '@content/balance/weather';
+import { WORKS_BALANCE } from '@content/balance/works';
 import { YEAR_BALANCE } from '@content/balance/yearGoals';
 import { FOREST } from '@content/blueprints/forest';
 import { FRESH_SLICE, NEST_SLICE } from '@content/blueprints/nestSlice';
@@ -59,6 +60,7 @@ import { Trails } from '@domain/trail/Trails';
 import { WebWatch } from '@domain/web/WebWatch';
 import { WILD_SITES } from '@domain/wilds/passages';
 import { Wilds } from '@domain/wilds/Wilds';
+import { Earthworks } from '@domain/works/Earthworks';
 import { AphidColonies } from '@domain/world/AphidColony';
 import type { ForageGrounds } from '@domain/world/ForageGrounds';
 import { GardenGround } from '@domain/world/GardenGround';
@@ -95,6 +97,8 @@ export interface RestoredWorld {
   readonly digging: NestDigging;
   /** The player's trails (MS-06), whose roofs the diggers build (M8-02). */
   readonly trails: Trails;
+  /** The rampart and the depots (M8-03). */
+  readonly works: Earthworks;
   /** The colony's stamps (M2-07). */
   readonly progress: MilestoneTracker;
   readonly materials: SoilMaterialTable;
@@ -251,6 +255,8 @@ function restoreGarden(loaded: SimState) {
     // …before MS-05 no squads.
     squads: loaded.squads ?? new Squads([], [], new Guards(NO_GUARD, DIRECTIVES_BALANCE.guards)),
     trails: loaded.trails ?? new Trails([], DIRECTIVES_BALANCE.trails),
+    // …before M8-03 no rampart and no depots.
+    works: loaded.works ?? new Earthworks(null, WORKS_BALANCE, FOREST.entrance),
     // …before M2-07 no stamps: the journal begins at the first step (ADR-0041).
     progress: loaded.progress ?? new MilestoneTracker(null),
     // …before M2-07b no observations: the first three are dealt at the first step (ADR-0042).
@@ -364,7 +370,7 @@ function newGameState(options: GameOptions, nowMs: number): SimState {
     mound: null,
     zones: null,
     weather: null,
-    ...{ story: null, webs: null, wilds: null, moisture: null, day: null },
+    ...{ story: null, webs: null, wilds: null, works: null, moisture: null, day: null },
     season: null,
     chronicle: new Chronicle(null, CHRONICLE_BALANCE.perDay),
     progress: null,

@@ -29,6 +29,7 @@ import type { Unsubscribe } from '@domain/core/EventBus';
 import { epochMs } from '@domain/core/units';
 import { PrivationPace } from '@domain/rules/PrivationPace';
 import { BASE_STEP_MS } from '@domain/sim/timing';
+import { AllSites } from '@domain/works/Earthworks';
 import { GardenGround } from '@domain/world/GardenGround';
 import { SurfaceRaise } from '@domain/world/SurfaceRaise';
 import { type AntModeParts, assembleAntMode } from './assembleAntMode';
@@ -97,6 +98,8 @@ export class GameContainer {
   readonly squads: Presenters['squads'];
   /** The guard posts (MS-10). */
   readonly guards: Presenters['guards'];
+  /** The rampart and the depots (M8-03). */
+  readonly works: Presenters['works'];
   /** The player's pheromone trails (MS-06). */
   readonly trails: Presenters['trails'];
   /** The upgrades panel (M2-08). */
@@ -151,12 +154,11 @@ export class GameContainer {
     this.savesPage = savesPage(this.saves, platform, resume, presenters.scheduler);
     this.catchUpPresenter = presenters.catchUp;
     this.#presenters = presenters.scheduler;
-    this.hud = presenters.hud;
-    this.viewPresenter = presenters.viewPresenter;
+    [this.hud, this.viewPresenter] = [presenters.hud, presenters.viewPresenter];
     [this.selection, this.antCard] = [presenters.selection, presenters.antCard];
     [this.chamber, this.ground] = [presenters.chamber, presenters.ground];
     this.prey = { ...presenters.prey, snapshots: prey.snapshots };
-    this.foes = presenters.foes;
+    [this.foes, this.works] = [presenters.foes, presenters.works];
     this.minimap = assembleMinimap(this, prey.snapshots, presenters.scheduler);
     this.directives = presenters.directives;
     this.directivesPresenter = presenters.directivesPresenter;
@@ -244,7 +246,8 @@ function colonyWork(
     ...{ marks: world.marks, grounds: world.grounds },
     digging: world.digging,
     materials: world.materials,
-    works: world.trails,
+    works: new AllSites([world.trails, world.works]),
+    depots: { works: world.works, clock: world.state.clock },
     capacity: world.capacity,
     pacer: new PrivationPace(MORTALITY_BALANCE, world.difficulty),
     weather: world.weather,

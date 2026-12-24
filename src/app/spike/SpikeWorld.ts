@@ -51,6 +51,7 @@ import { TIME_COMMAND_HANDLERS } from '@domain/time/timeCommandHandlers';
 import { NO_TRAIL_HANDLERS } from '@domain/trail/trailCommandHandlers';
 import { NO_WEB_HANDLERS } from '@domain/web/webCommandHandlers';
 import { WILD_COMMAND_HANDLERS } from '@domain/wilds/wildCommandHandlers';
+import { NO_WORKS_HANDLERS } from '@domain/works/worksCommandHandlers';
 import { NO_GARDEN_FOOD_HANDLERS } from '@domain/world/foodCommandHandlers';
 import { GROUND_COMMAND_HANDLERS } from '@domain/world/groundCommandHandlers';
 import { NO_GARDEN_MARK_HANDLERS } from '@domain/world/markCommandHandlers';
@@ -192,7 +193,7 @@ export class SpikeWorld {
         digging: null,
         mound: null,
         zones: null,
-        ...{ weather: null, story: null, webs: null, wilds: null },
+        ...{ weather: null, story: null, webs: null, wilds: null, works: null },
         moisture: null,
         ...{ day: null, season: null },
         chronicle: new Chronicle(),
@@ -207,7 +208,7 @@ export class SpikeWorld {
         ...JOURNAL_COMMAND_HANDLERS,
         ...NO_GARDEN_FOOD_HANDLERS,
         ...{ ...NO_WEATHER_HANDLERS, ...NO_STORY_HANDLERS },
-        ...{ ...NO_WEB_HANDLERS, ...WILD_COMMAND_HANDLERS },
+        ...{ ...NO_WEB_HANDLERS, ...WILD_COMMAND_HANDLERS, ...NO_WORKS_HANDLERS },
         ...NO_DAY_HANDLERS,
         ...WORK_SHARE_COMMAND_HANDLERS,
         ...NO_GARDEN_MARK_HANDLERS,

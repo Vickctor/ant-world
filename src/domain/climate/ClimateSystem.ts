@@ -75,7 +75,7 @@ export class ClimateSystem implements SimSystem {
    * The entrance lets rain in while it is open (MS-07); a long step takes it as it is now.
    * Meltwater (M10-03) wets the soil as rain does.
    */
-  #moistureTo(moisture: Moisture, { weather, story, temporary, clock }: SimState): void {
+  #moistureTo(moisture: Moisture, { weather, story, temporary, clock, works }: SimState): void {
     if (!weather) return;
     const now = clock.worldMs;
     const open = !temporary?.seal.shut;
@@ -93,7 +93,8 @@ export class ClimateSystem implements SimSystem {
       const hour = Math.floor((slot * slotMs) / weatherMs);
       const kind = weather.kindIn(hour) ?? weather.kind;
       const wets = spellHolds(story, 'melt', slot * slotMs) ? 'rain' : kind;
-      this.#rules.advance(moisture, wets, open, weather.storm?.burstsIn(hour) ?? false);
+      const burst = weather.storm?.burstsIn(hour) ?? false;
+      this.#rules.advance(moisture, wets, open, burst, works?.keepsOut);
       this.#snow(moisture, kind, (slot + 0.5) * slotMs);
     }
     moisture.doneUpTo(closed);

@@ -203,6 +203,11 @@ export type Command =
   | { readonly type: 'ClearTrail'; readonly slot: number }
   /** The diggers build a roof of soil over trail `slot` (M8-02). */
   | { readonly type: 'CoverTrail'; readonly slot: number }
+  /** The diggers build a rampart round the entrance (M8-03). */
+  | { readonly type: 'BuildRampart' }
+  /** A depot at (x, z) (M8-03), and depot `slot` given up with the food in it. */
+  | { readonly type: 'PlaceDepot'; readonly x: number; readonly z: number }
+  | { readonly type: 'RemoveDepot'; readonly slot: number }
   /** Marks a guard post at (x, z) mm (MS-10): the guards are shared among the posts. */
   | { readonly type: 'PlacePost'; readonly x: number; readonly z: number }
   /** Guard post `slot` is no more (MS-10). */

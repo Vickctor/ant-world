@@ -1,5 +1,6 @@
 import { trailKnowledge } from '../../projects/upgradeEffects';
-import { isMaterialKind } from '../../world/FoodItem';
+import type { DepotStore } from '../../works/DepotStore';
+import { type FoodItem, isMaterialKind } from '../../world/FoodItem';
 import type { CrewPlan } from '../CrewPlan';
 import type { DemandPlanner } from '../DemandPlanner';
 import { keptIn } from '../dryWays';
@@ -50,6 +51,7 @@ export class AwayRoster {
   readonly #trips: AwayTrips;
   readonly #balance: RosterBalance;
   readonly #places: RosterPlaces;
+  readonly #depots: DepotStore | null;
 
   constructor(parts: {
     readonly allocator: LaborAllocator;
@@ -57,12 +59,15 @@ export class AwayRoster {
     readonly trips: AwayTrips;
     readonly balance: RosterBalance;
     readonly places: RosterPlaces;
+    /** The depots in the garden (M8-03). */
+    readonly depots?: DepotStore | null;
   }) {
     this.#allocator = parts.allocator;
     this.#planner = parts.planner;
     this.#trips = parts.trips;
     this.#balance = parts.balance;
     this.#places = parts.places;
+    this.#depots = parts.depots ?? null;
   }
 
   /** Workers on job number `j` of the board. */
@@ -97,6 +102,15 @@ export class AwayRoster {
     const trail = step.trails?.takenTo(spot.x, spot.z, straight);
     if (!trail) return straight;
     return reachAlong(trail, spot, this.#balance.detour, trailKnowledge(step.colony.projects));
+  }
+
+  /** A hauler's trip for `item`: home with it, or to a depot near it (M8-03). */
+  haulMs(item: FoodItem, step: AwayStep): number {
+    const carry = this.#planner.carryOf(item.kind);
+    const ring = this.#depots?.taking(item)?.ring;
+    if (!ring) return this.#trips.haulMs(carry, this.reach(item, step), step.outdoorPace);
+    const way = Math.hypot(ring.x - item.x, ring.z - item.z);
+    return this.#trips.depotMs(carry, way, step.outdoorPace);
   }
 
   /** Food was carried home `trips` times from `spot`: the trail there grows stronger (MS-06). */
@@ -213,7 +227,7 @@ export class AwayRoster {
     else {
       const item = step.food.byId(job.target);
       if (!item) return 0;
-      tripMs = trips.haulMs(this.#planner.carryOf(item.kind), d, step.outdoorPace);
+      tripMs = this.haulMs(item, step);
     }
     return trips.holdMs > 0 ? (job.slots * tripMs) / trips.holdMs : 0;
   }

@@ -4,6 +4,7 @@ import { RoofView } from '@view3d/garden/RoofView';
 import { type FlagAt, SquadFlags, type ViewportPx } from '@view3d/garden/SquadFlags';
 import { POST_COLORS, SQUAD_COLORS } from '@view3d/garden/squadColors';
 import { TrailView } from '@view3d/garden/TrailView';
+import { WorksView } from '@view3d/garden/WorksView';
 import { type Camera, Group } from '@view3d/gfx/three';
 import type { GardenSources } from './GardenLayer';
 
@@ -18,7 +19,8 @@ const flagOf = (squad: SquadInfo): FlagAt =>
 
 /**
  * The player's own signs on the ground (apart from `GardenLayer` since M7-06): the marks, the
- * squads' and the guard posts' flags, and the pheromone trails with their roofs (M8-02).
+ * squads' and the guard posts' flags, and the pheromone trails with their roofs (M8-02), the other
+ * earthworks (M8-03).
  */
 export class GardenSigns {
   readonly object = new Group();
@@ -27,13 +29,18 @@ export class GardenSigns {
   readonly #posts: SquadFlags;
   readonly #trails: TrailView;
   readonly #roofs: RoofView;
+  readonly #works: WorksView;
 
-  constructor(heightAt: (x: number, z: number) => number) {
+  constructor(
+    heightAt: (x: number, z: number) => number,
+    entrance: { readonly x: number; readonly z: number },
+  ) {
     this.#marks = new MarkerView(heightAt);
     this.#flags = new SquadFlags(heightAt, SQUAD_COLORS);
     this.#posts = new SquadFlags(heightAt, POST_COLORS);
     this.#trails = new TrailView(heightAt);
     this.#roofs = new RoofView(heightAt);
+    this.#works = new WorksView(heightAt, entrance);
     this.object.name = 'Signs';
     this.object.add(
       this.#marks.object,
@@ -41,6 +48,7 @@ export class GardenSigns {
       this.#posts.object,
       this.#trails.object,
       this.#roofs.object,
+      this.#works.object,
     );
   }
 
@@ -64,6 +72,7 @@ export class GardenSigns {
     const trails = sources.trails();
     this.#trails.sync(trails);
     this.#roofs.sync(trails);
+    this.#works.sync(sources.works?.() ?? null);
   }
 
   /** The slot of the squad whose flag is at (ndcX, ndcY), or null (MS-05b). */
@@ -83,7 +92,14 @@ export class GardenSigns {
   }
 
   dispose(): void {
-    for (const view of [this.#marks, this.#flags, this.#posts, this.#trails, this.#roofs])
+    for (const view of [
+      this.#marks,
+      this.#flags,
+      this.#posts,
+      this.#trails,
+      this.#roofs,
+      this.#works,
+    ])
       view.dispose();
   }
 }

@@ -325,18 +325,19 @@ export class MoistureRules {
 
   /**
    * One slot with `weather`; with the entrance `open`, rain runs in at it too and soaks the
-   * shaft and the shallow chambers (MS-07); a cloudburst's (`burst`) the deeper ones too.
+   * shaft and the shallow chambers (MS-07); a cloudburst's (`burst`) the deeper ones too. The
+   * rampart keeps `keptOut` of it off (M8-03).
    */
-  advance(moisture: Moisture, weather: WeatherKind, open = true, burst = false): void {
+  advance(moisture: Moisture, weather: WeatherKind, open = true, burst = false, keptOut = 0): void {
     this.#ground.advance(moisture.surface.values, weather);
-    if (open && weather === 'rain') this.#runIn(moisture.nest.values, burst);
+    if (open && weather === 'rain') this.#runIn(moisture.nest.values, burst, 1 - keptOut);
     this.#nest.advance(moisture.nest.values, moisture.surface.values, weather);
   }
 
-  #runIn(values: Float64Array, burst: boolean): void {
+  #runIn(values: Float64Array, burst: boolean, share: number): void {
     const { inflow } = this.#balance;
     const perHour = (burst ? inflow?.burst?.perHour : undefined) ?? inflow?.perHour ?? 0;
-    const keep = Math.exp(-perHour * this.#hours);
+    const keep = Math.exp(-perHour * share * this.#hours);
     const cells = burst ? this.#layout.burst : this.#layout.inflow;
     for (const c of cells) values[c] = 1 - (1 - (values[c] ?? 0)) * keep;
   }

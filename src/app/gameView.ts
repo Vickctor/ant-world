@@ -23,6 +23,7 @@ const MOISTURE_QUERY = { type: 'Moisture' } as const;
 const SEASON_QUERY = { type: 'Season' } as const;
 const WEB_QUERY = { type: 'Web' } as const;
 const WILDS_QUERY = { type: 'Wilds' } as const;
+const WORKS_QUERY = { type: 'Works' } as const;
 const WASTE_QUERY = { type: 'Waste' } as const;
 const BROOD_QUERY = { type: 'Brood' } as const;
 const CHAMBERS_QUERY = { type: 'Chambers' } as const;
@@ -49,13 +50,13 @@ export function gameView(
       foes: game.foes.controller,
     },
     food: () => game.port.query(FOOD_QUERY),
-    sight: () => game.port.query(SIGHT_QUERY),
-    aphids: () => game.port.query(APHIDS_QUERY),
+    ...{ sight: () => game.port.query(SIGHT_QUERY), aphids: () => game.port.query(APHIDS_QUERY) },
     marks: () => game.port.query(MARKS_QUERY),
     weather: () => game.port.query(WEATHER_QUERY),
     moisture: () => game.port.query(MOISTURE_QUERY),
     season: () => game.port.query(SEASON_QUERY),
     ...{ web: () => game.port.query(WEB_QUERY), wilds: () => game.port.query(WILDS_QUERY) },
+    works: { controller: game.works.controller, info: () => game.port.query(WORKS_QUERY) },
     waste: () => game.port.query(WASTE_QUERY),
     brood: () => game.port.query(BROOD_QUERY),
     stores: () => game.port.query(CHAMBERS_QUERY),

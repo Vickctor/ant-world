@@ -33,6 +33,7 @@ export const FOOD_KINDS = [
   'woodGrubs',
   'nectar',
   'earthworm',
+  'depot',
 ] as const;
 /**
  * What lies in the garden (docs/PLAN.md "Élelem és források"); `water` is a rain drop (M1-09),
@@ -40,7 +41,7 @@ export const FOOD_KINDS = [
  * puddle rain leaves (M5-02d); the nine after it fall from the forest's plants (M5-02f, ADR-0093);
  * the three after those are the forest's rare materials (M5-05a), which only squads fetch, then
  * the rare prey's meat and its chitin (M5-05b), a rare material too; then spring's feast
- * (M5-03b), and the special areas' own food (M7-07).
+ * (M5-03b), the special areas' own food (M7-07), and what the haulers put by in a depot (M8-03).
  * New kinds go last, so the older ones keep their codes. `biscuit` and `apple` no longer come;
  * an old save's pieces lie on until they are gone.
  */
@@ -108,8 +109,8 @@ export class FoodItem implements Hashable {
   readonly z: number;
   readonly yaw: number;
   readonly appearedAt: number;
-  readonly freshUntil: number;
-  readonly goneAt: number;
+  #freshUntil: number;
+  #goneAt: number;
   #spoiled: boolean;
   #sugarMg: number;
   #proteinMg: number;
@@ -131,14 +132,22 @@ export class FoodItem implements Hashable {
     this.z = data.z;
     this.yaw = data.yaw;
     this.appearedAt = data.appearedAt;
-    this.freshUntil = data.freshUntil;
-    this.goneAt = data.goneAt;
+    this.#freshUntil = data.freshUntil;
+    this.#goneAt = data.goneAt;
     this.#spoiled = data.spoiled;
     this.#sugarMg = data.sugarMg;
     this.#proteinMg = data.proteinMg;
     this.#waterMg = data.waterMg;
     this.#materialMg = data.materialMg ?? 0;
     this.#takenMg = data.takenMg;
+  }
+
+  get freshUntil(): number {
+    return this.#freshUntil;
+  }
+
+  get goneAt(): number {
+    return this.#goneAt;
   }
 
   get spoiled(): boolean {
@@ -206,6 +215,23 @@ export class FoodItem implements Hashable {
     load.waterMg = water;
     load.materialMg = material;
     return taken;
+  }
+
+  /**
+   * `load` is put on it (a depot's stock, M8-03), good till `freshUntil` and gone at `goneAt` by
+   * itself: the whole lasts as long as its parts do on average, by their mass.
+   */
+  put(load: FoodLoad, freshUntil: number, goneAt: number): void {
+    const mg = load.sugarMg + load.proteinMg + load.waterMg;
+    if (!(mg > 0)) return;
+    const part = mg / (this.leftMg + mg);
+    this.#freshUntil += (freshUntil - this.#freshUntil) * part;
+    this.#goneAt += (goneAt - this.#goneAt) * part;
+    this.#sugarMg += load.sugarMg;
+    this.#proteinMg += load.proteinMg;
+    this.#waterMg += load.waterMg;
+    // How full it is counts from its fullest, not from all that ever went through it.
+    this.#takenMg = Math.max(0, this.#takenMg - mg);
   }
 
   /** It has started to spoil: the ants leave it from M1-06 on. */

@@ -7,6 +7,7 @@ import { LABOR_BALANCE } from '@content/balance/labor';
 import { MORTALITY_BALANCE } from '@content/balance/mortality';
 import { SIGHT_BALANCE } from '@content/balance/sight';
 import { WEATHER_BALANCE } from '@content/balance/weather';
+import { WORKS_BALANCE } from '@content/balance/works';
 import { YEAR_BALANCE } from '@content/balance/yearGoals';
 import { FOREST } from '@content/blueprints/forest';
 import { MISSION_BALANCE } from '@content/missions/missionBook';
@@ -54,6 +55,7 @@ import { Trails } from '../trail/Trails';
 import { WebWatch } from '../web/WebWatch';
 import { WILD_SITES } from '../wilds/passages';
 import { Wilds } from '../wilds/Wilds';
+import { Earthworks } from '../works/Earthworks';
 import { AphidColonies } from '../world/AphidColony';
 import { FoodItem } from '../world/FoodItem';
 import { ForageGrounds, type SavedGrounds } from '../world/ForageGrounds';
@@ -129,11 +131,14 @@ export function forageGrounds(
 }
 
 /** The great events, the webs and the special areas; none in older saves: a garden gets new ones. */
-function restoreForest(world: SaveGame['world']): Pick<SimState, 'story' | 'webs' | 'wilds'> {
+function restoreForest(
+  world: SaveGame['world'],
+): Pick<SimState, 'story' | 'webs' | 'wilds' | 'works'> {
   return {
     story: world.story ? new Story(world.story) : null,
     webs: world.webs ? new WebWatch(world.webs) : null,
     wilds: world.wilds ? new Wilds(world.wilds) : null,
+    works: world.works ? new Earthworks(world.works, WORKS_BALANCE, FOREST.entrance) : null,
   };
 }
 

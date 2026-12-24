@@ -50,6 +50,8 @@ export const FOOD_MODELS = {
   // A bead of nectar, and an earthworm on the caterpillar's shape in its own colour (M7-08).
   nectar: 'honeydew_drop',
   earthworm: 'dead_caterpillar',
+  // A depot's heap of bites (M8-03).
+  depot: 'seeds',
 } as const satisfies Record<FoodKind, AssetId<'prop'>>;
 
 /** Kinds drawn in their own colour rather than their model's. */
@@ -58,6 +60,7 @@ const FRESH_COLORS: Partial<Record<FoodKind, Color>> = {
   needles: new Color(0.55, 0.36, 0.2),
   violetSeed: new Color(0.78, 0.66, 0.46),
   earthworm: new Color(0.62, 0.32, 0.27),
+  depot: new Color(0.6, 0.45, 0.26),
 };
 
 /** Kinds that are clear water, drawn by the garden's own material. */

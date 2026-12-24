@@ -5,6 +5,7 @@ import { EntranceSection } from '../EntranceSection';
 import { PostNews } from '../PostSection';
 import { SquadNews } from '../SquadEvents';
 import { TrailNews } from '../TrailSection';
+import { WorksNews } from '../WorksSection';
 import type { ActionsProps } from './actionsProps';
 import styles from './EventColumn.module.css';
 
@@ -24,6 +25,7 @@ export function EventColumn(props: { actions?: ActionsProps; children: ReactNode
           <EntranceSection entrance={actions.entrance} />
           <PostNews posts={actions.posts.posts} />
           <TrailNews trails={actions.trails.trails} />
+          <WorksNews works={actions.works.works} />
           <SquadNews squads={actions.squads} />
         </>
       )}

@@ -12,11 +12,13 @@ const zones = nestZones(NEST_SLICE);
 const shallow = zones.findIndex((z) => z.purpose === 'brood' && z.y > 60);
 const deep = zones.findIndex((z) => z.purpose === 'brood' && z.y < 60);
 
-function shower(open: boolean, rainHours: number, dryHours = 0) {
+function shower(open: boolean, rainHours: number, dryHours = 0, keptOut = 0) {
   const rules = gameMoistureRules();
   const moisture = rules.fresh();
   const step = (h: number, kind: WeatherKind) => {
-    for (let k = 0; k < h * SLOTS_PER_HOUR; k++) rules.advance(moisture, kind, open);
+    for (let k = 0; k < h * SLOTS_PER_HOUR; k++) {
+      rules.advance(moisture, kind, open, false, keptOut);
+    }
   };
   step(6, 'overcast');
   step(rainHours, 'rain');
@@ -55,6 +57,13 @@ describe('rain at the open entrance', () => {
     const soaked = ENTRANCE_BALANCE.soaked.from;
     expect(shower(true, 0.5).shallow).toBeLessThan(soaked);
     expect(shower(true, 2, 4).shallow).toBeLessThan(soaked);
+  });
+
+  it('runs in slower past the rampart (M8-03)', () => {
+    const [bare, walled] = [shower(true, 2), shower(true, 2, 0, 0.7)];
+    expect(walled.shallow).toBeLessThan(bare.shallow);
+    expect(walled.shallow).toBeLessThan(ENTRANCE_BALANCE.soaked.from);
+    expect(shower(true, 2, 0, 1).shallow).toBeCloseTo(shower(false, 2).shallow);
   });
 
   it('never waterlogs a chamber through the soil alone, however long it rains', () => {

@@ -20,6 +20,7 @@ import type { TimeView } from '../time/TimeController';
 import type { Trails } from '../trail/Trails';
 import type { WebWatch } from '../web/WebWatch';
 import type { Wilds } from '../wilds/Wilds';
+import type { Earthworks } from '../works/Earthworks';
 import type { AphidColonies } from '../world/AphidColony';
 import type { GardenSight } from '../world/GardenSight';
 import type { MarkRegistry } from '../world/MarkRegistry';
@@ -168,6 +169,10 @@ export class Simulation {
 
   get wilds(): Wilds | null {
     return this.#state.wilds;
+  }
+
+  get works(): Earthworks | null {
+    return this.#state.works;
   }
 
   /** The garden's weather, for queries (M1-09). */

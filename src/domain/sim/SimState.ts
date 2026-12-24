@@ -21,6 +21,7 @@ import type { TimeController } from '../time/TimeController';
 import type { Trails } from '../trail/Trails';
 import type { WebWatch } from '../web/WebWatch';
 import type { Wilds } from '../wilds/Wilds';
+import type { Earthworks } from '../works/Earthworks';
 import type { AphidColonies } from '../world/AphidColony';
 import type { ForageGrounds } from '../world/ForageGrounds';
 import type { GardenSight } from '../world/GardenSight';
@@ -88,6 +89,8 @@ export interface SimState {
   readonly webs: WebWatch | null;
   /** The forest's special areas (M7-07); null without a garden. */
   readonly wilds: Wilds | null;
+  /** The earthworks in the garden (M8-03): the rampart, the depots; null without a colony. */
+  readonly works: Earthworks | null;
   /** The soil's moisture, ground and nest (M1-09); null where there is no garden. */
   readonly moisture: Moisture | null;
   /** The garden's time of day and the player's day setting (M1-12); null without a garden. */

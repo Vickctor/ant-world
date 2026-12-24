@@ -1,8 +1,10 @@
 import { UNPLACED } from '../../colony/Corpses';
 import { mg } from '../../core/units';
+import type { DepotStore } from '../../works/DepotStore';
+import type { Depot } from '../../works/Earthworks';
 import { APHID_SOURCE, type AphidMove } from '../../world/AphidMove';
 import { addBarnSoil, BARN_PLANT } from '../../world/aphidBarn';
-import { type FoodLoad, isMaterialKind } from '../../world/FoodItem';
+import { type FoodItem, type FoodLoad, isMaterialKind } from '../../world/FoodItem';
 import { REGION_NEST } from '../../world/Region';
 import type { DemandPlanner } from '../DemandPlanner';
 import type { JobKind } from '../WorkKind';
@@ -71,6 +73,7 @@ export class AwayWork {
   readonly #eggs: AwayEggs | null;
   readonly #digging: AwayDigging | null;
   readonly #building: AwayBuilding | null;
+  readonly #depots: DepotStore | null;
   readonly #load: FoodLoad = { sugarMg: 0, proteinMg: 0, waterMg: 0, materialMg: 0 };
   /** Ants standing at each plant's aphids (for the aphids' own system, `AphidTending`). */
   readonly tenders: Float64Array;
@@ -96,6 +99,8 @@ export class AwayWork {
     readonly digging?: AwayDigging | null;
     /** The earthworks in the garden (M8-02); null where nobody builds. */
     readonly building?: AwayBuilding | null;
+    /** The depots in the garden (M8-03). */
+    readonly depots?: DepotStore | null;
   }) {
     this.#ops = parts.ops;
     this.#planner = parts.planner;
@@ -107,6 +112,7 @@ export class AwayWork {
     this.#eggs = parts.eggs ?? null;
     this.#digging = parts.digging ?? null;
     this.#building = parts.building ?? null;
+    this.#depots = parts.depots ?? null;
     this.tenders = new Float64Array(parts.plants.length);
   }
 
@@ -183,19 +189,28 @@ export class AwayWork {
     if (!item || item.spoiled || item.eaten || !(busy > 0)) return 0;
     const planner = this.#planner;
     const kind = item.kind;
-    const tripMs = this.#trips.haulMs(
-      planner.carryOf(kind),
-      roster.reach(item, step),
-      step.outdoorPace,
-    );
+    const depot = this.#depots?.taking(item) ?? null;
+    const tripMs = roster.haulMs(item, step);
     const working = busy * known.shareLeft(id);
     // Bigger workers carry more (M2-08), as each live ant carries by its size.
     const trips =
       (working * step.dtMs * this.#balance.efficiency.haul * step.colony.workerSize) / tripMs;
     const wanted = trips * planner.tripMg(kind);
-    const taken = this.#bring(step, id, trips * planner.freshLoadMg(kind));
+    const freshMg = trips * planner.freshLoadMg(kind);
+    if (depot) return this.#putBy(step, item, depot, freshMg) ? 0 : working;
+    const taken = this.#bring(step, id, freshMg);
     roster.tread(item, step, taken / planner.tripMg(kind));
     return wanted > 0 && taken < wanted ? working * (1 - taken / wanted) : 0;
+  }
+
+  /** `freshMg` of `item` into `depot` (M8-03), whose own job brings it home; false: nothing. */
+  #putBy(step: AwayStep, item: FoodItem, depot: Depot, freshMg: number): boolean {
+    const load = this.#load;
+    const taken = this.#ops.takeFood(item.id, freshMg, load, step.events);
+    if (!(taken > 0)) return false;
+    this.#depots?.bring(depot, load);
+    this.done.loads += taken / this.#planner.tripMg(item.kind);
+    return true;
   }
 
   /**

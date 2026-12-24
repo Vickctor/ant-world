@@ -4,9 +4,10 @@ import type { FeastSystem } from '@domain/story/FeastSystem';
 import type { WebSystem } from '@domain/web/WebSystem';
 import { webCommandHandlers } from '@domain/web/webCommandHandlers';
 import { WILD_COMMAND_HANDLERS } from '@domain/wilds/wildCommandHandlers';
+import { worksCommandHandlers } from '@domain/works/worksCommandHandlers';
 import type { SimulationInputs } from './assembleSimulation';
 import { growthLevels } from './growthLevels';
-import { freeAntCommands } from './squadParts';
+import { freeAntCommands, orderGround } from './squadParts';
 import { storyCommands } from './storyParts';
 
 /** The player's orders to the ants, and the story's own commands (M5-03). */
@@ -15,6 +16,7 @@ export type PlayerCommands = ReturnType<typeof freeAntCommands> &
   ReturnType<typeof storyCommands> &
   ReturnType<typeof webCommandHandlers> &
   ReturnType<typeof growthCommandHandlers> &
+  ReturnType<typeof worksCommandHandlers> &
   typeof WILD_COMMAND_HANDLERS;
 
 export function playerCommands(
@@ -27,6 +29,7 @@ export function playerCommands(
   return {
     ...{ ...squads, ...playerCommandHandlers(walk) },
     ...{ ...storyCommands(feast), ...webCommandHandlers(web) },
+    ...worksCommandHandlers(orderGround(world.ground)),
     ...{ ...WILD_COMMAND_HANDLERS, ...growthCommandHandlers(growthLevels(world)) },
   };
 }
