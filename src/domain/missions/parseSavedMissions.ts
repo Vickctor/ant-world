@@ -6,6 +6,7 @@ import {
   record,
   SaveFormatError,
 } from '../sim/saveFields';
+import { CHAIN_IDS } from './Chain';
 import { MISSION_IDS, MISSION_KINDS } from './Mission';
 import type { MissionSlot, SavedMissions } from './MissionLog';
 
@@ -37,7 +38,20 @@ export function parseMissions(raw: unknown): SavedMissions {
     seen,
     swappedAt: swappedAt === null ? null : nonNegative(swappedAt, `${path}.swappedAt`),
     points: nonNegativeInteger(saved.points, `${path}.points`),
+    ...parseChain(saved, path),
   };
+}
+
+/** The great missions done, and how many of them the player has seen (M10-07). */
+function parseChain(saved: Record<string, unknown>, path: string) {
+  const chain = list(saved.chain, `${path}.chain`).map((id, k) =>
+    oneOf(id, CHAIN_IDS, `${path}.chain.${k}`),
+  );
+  const chainSeen = nonNegativeInteger(saved.chainSeen, `${path}.chainSeen`);
+  if (chainSeen > chain.length) {
+    throw new SaveFormatError(`${path}.chainSeen`, 'must not exceed the goals done');
+  }
+  return { chain, chainSeen };
 }
 
 function parseSlot(raw: unknown, path: string): MissionSlot {

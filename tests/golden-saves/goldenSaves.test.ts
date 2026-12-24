@@ -1,10 +1,12 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { GameContainer } from '@app/GameContainer';
+import type { ChainInfo } from '@application/queries/chainAnswers';
 import { STARTING_BROOD } from '@content/balance/colony';
 import { DIRECTIVES_BALANCE } from '@content/balance/directives';
 import { SIGHT_BALANCE } from '@content/balance/sight';
 import { SOLDIER_BALANCE } from '@content/balance/soldiers';
 import { FOREST } from '@content/blueprints/forest';
+import { CHAIN_BOOK } from '@content/missions/chainBook';
 import { type ShareTable, WorkShares } from '@domain/labor/WorkShares';
 import { UPGRADE_IDS } from '@domain/projects/Upgrade';
 import { SAVE_SCHEMA_VERSION } from '@domain/sim/SaveGame';
@@ -379,7 +381,20 @@ function progressOf(expected: Expected): unknown {
   // Before schema 35 (MS-22a) it had no missions.
   const missions = { slots: [], recent: [], done: 0, seen: 0, swappedAt: null, points: 0 };
   const observations = { slots: [], made: [], seen: 0, swapDay: null };
-  return { observations, missions, ...progress };
+  const all = { observations, missions, ...progress } as { missions: object };
+  // Before schema 66 (M10-07) it had no great missions.
+  return { ...all, missions: { chain: [], chainSeen: 0, ...all.missions } };
+}
+
+/** The sugar of the goals done: those before the last open one that are not open (M10-07). */
+function paidSugar(chain: ChainInfo | undefined, before: readonly string[]): number {
+  if (!chain) return 0;
+  const open = new Set(chain.open.map(({ id }) => id));
+  const last = CHAIN_BOOK.findLastIndex(({ id }) => open.has(id));
+  const done = CHAIN_BOOK.slice(0, last + 1).filter(
+    ({ id }) => !open.has(id) && !before.includes(id),
+  );
+  return done.reduce((sum, { reward }) => sum + ('sugar' in reward ? reward.sugar : 0), 0);
 }
 
 /** Every upgrade at 0 (M5-04). */
@@ -739,7 +754,11 @@ describe('golden saves', () => {
     if (savedSugar === undefined) {
       expect(sugar?.level).toBeGreaterThan(95);
     } else {
-      expect(Math.abs((sugar?.storeMg ?? 0) - savedSugar)).toBeLessThan(savedSugar * 0.05);
+      // The great missions already met pay out on loading (M10-07).
+      const before =
+        (expected.progress as { missions?: { chain?: string[] } } | null)?.missions?.chain ?? [];
+      const paid = paidSugar(container.port.query({ type: 'Missions' })?.chain, before);
+      expect(Math.abs((sugar?.storeMg ?? 0) - paid - savedSugar)).toBeLessThan(savedSugar * 0.05);
     }
     // …and a garden: the saved food, or an empty one for a save from before M1-05.
     expect(container.port.query({ type: 'Food' })).not.toBeNull();

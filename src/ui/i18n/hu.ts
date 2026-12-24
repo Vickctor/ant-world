@@ -1,5 +1,6 @@
 import { HU_ALARM } from './huAlarm';
 import { HU_ANT_MODE } from './huAntMode';
+import { HU_CHAIN } from './huChain';
 import { HU_CHAMBERS } from './huChambers';
 import { HU_CHRONICLE } from './huChronicle';
 import { HU_CONSOLE } from './huConsole';
@@ -879,6 +880,7 @@ export const hu = {
   },
   stamps: HU_STAMPS,
   upgrades: HU_UPGRADES,
+  chain: HU_CHAIN,
   observations: HU_OBSERVATIONS,
   missions: HU_MISSIONS,
   chronicle: HU_CHRONICLE,

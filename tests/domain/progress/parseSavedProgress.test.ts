@@ -31,6 +31,8 @@ const MISSIONS = {
   seen: 3,
   swappedAt: 2_000,
   points: 2,
+  chain: ['aphids'],
+  chainSeen: 0,
 };
 
 /** The field the parser refused, or null. */

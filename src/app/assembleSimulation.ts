@@ -328,6 +328,7 @@ function gameSystems(
     // The observations (M2-07b) and the missions (MS-22a) are dealt from what the step left.
     new ObservationSystem(inputs.dealer),
     inputs.missions.system,
+    inputs.missions.chain,
     chronicle,
     gauges,
   ];

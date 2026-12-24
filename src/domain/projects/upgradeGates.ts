@@ -15,6 +15,13 @@ export interface GateFacts {
   readonly season: Season | null;
   /** The special areas whose passage is known, with a trail to it (M7-07). */
   readonly passages: { has(id: WildId): boolean };
+  /** The upgrades the great missions unlocked before their time (M10-07). */
+  readonly granted?: { has(id: UpgradeId): boolean };
+}
+
+/** Whether `id`'s gate is open, or a great mission opened it (M10-07). */
+export function openFor(id: UpgradeId, facts: GateFacts): boolean {
+  return (facts.granted?.has(id) ?? false) || gateOpen(upgradeDefinition(id).gate, facts);
 }
 
 /** Whether `gate` is open. */
@@ -45,5 +52,5 @@ export function parentDone(id: UpgradeId, projects: ColonyProjects): boolean {
  */
 export function unlocked(id: UpgradeId, projects: ColonyProjects, facts: GateFacts): boolean {
   if (projects.level(id) >= 1) return true;
-  return parentDone(id, projects) && gateOpen(upgradeDefinition(id).gate, facts);
+  return parentDone(id, projects) && openFor(id, facts);
 }

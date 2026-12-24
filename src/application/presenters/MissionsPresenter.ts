@@ -1,6 +1,7 @@
 import type { Unsubscribe } from '@domain/core/EventBus';
 import { MISSION_KINDS, type MissionKind } from '@domain/missions/Mission';
 import type { DoneMission } from '@domain/missions/MissionLog';
+import type { ChainInfo } from '../queries/chainAnswers';
 import type { MissionPlaceInfo, MissionsInfo } from '../queries/missionAnswers';
 import type { SimulationPort } from '../SimulationPort';
 import { Presenter } from './Presenter';
@@ -25,6 +26,8 @@ export interface MissionsViewModel {
   readonly swapMin: number;
   readonly points: number;
   readonly refusal: MissionSwapRefusal | null;
+  /** The great missions (M10-07); empty without a colony. */
+  readonly chain: ChainInfo;
 }
 
 const NONE: MissionsViewModel = {
@@ -35,6 +38,7 @@ const NONE: MissionsViewModel = {
   swapMin: 0,
   points: 0,
   refusal: null,
+  chain: { open: [], done: 0, total: 0 },
 };
 
 /**
@@ -81,7 +85,7 @@ export class MissionsPresenter extends Presenter<MissionsViewModel> {
     if (!info) return NONE;
     if (info === this.#info) return previous;
     this.#info = info;
-    const freshFrom = info.recent.length - info.unseen;
+    const freshFrom = info.recent.length - info.freshRecent;
     return {
       places: info.places.map((place, slot) => ({
         ...place,
@@ -94,6 +98,7 @@ export class MissionsPresenter extends Presenter<MissionsViewModel> {
       swapMin: info.swapMin,
       points: info.points,
       refusal: this.#refusal,
+      chain: info.chain,
     };
   }
 }

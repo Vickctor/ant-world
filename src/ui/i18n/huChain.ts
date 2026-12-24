@@ -1,0 +1,38 @@
+/** The great missions (M10-07, ADR-0137). */
+export const HU_CHAIN = {
+  title: 'Nagy küldetések',
+  done: 'Teljesítve: {count} / {goal}',
+  all: 'Minden nagy küldetést teljesítettél. A nászrepülés még hátravan.',
+  name: {
+    firstWorker: 'Az első dolgozó',
+    aphids: 'Levéltetvek',
+    workers25: 'Huszonöten',
+    insect: 'Az első rovar',
+    workers50: 'Ötvenen',
+    rain: 'Túl az első esőn',
+    firstUpgrade: 'Az első fejlesztés',
+    week: 'Egy hét',
+    workers100: 'Százan',
+    workers200: 'Kétszázan',
+    year: 'Egy egész év',
+  },
+  how: {
+    firstWorker: 'Keljen ki az első dolgozó.',
+    aphids: 'Találják meg a felderítők egy növény levéltetveit.',
+    workers25: 'Legyen egyszerre 25 dolgozód.',
+    insect: 'Hozzon haza a kolónia egy rovarzsákmányt.',
+    workers50: 'Legyen egyszerre 50 dolgozód.',
+    rain: 'Éljen túl a kolónia egy esőt.',
+    firstUpgrade: 'Készüljön el egy fejlesztés.',
+    week: 'Éljen a kolónia egy hetet.',
+    workers100: 'Legyen egyszerre 100 dolgozód.',
+    workers200: 'Legyen egyszerre 200 dolgozód.',
+    year: 'Éljen a kolónia egy egész évet.',
+  },
+  reward: {
+    unlock: 'Jutalom: a(z) „{upgrade}” fejlesztés feltétele teljesültnek számít.',
+    food: 'Jutalom a készletbe: {food}',
+    sugar: '{mg} mg cukor',
+    protein: '{mg} mg fehérje',
+  },
+} as const;
