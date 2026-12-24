@@ -52,6 +52,7 @@ import { MissionsCard } from './screens/MissionsCard';
 import { NewGameDialog, type NewGameDialogProps } from './screens/NewGameDialog';
 import type { PlantCardProps } from './screens/PlantCard';
 import type { PreyCardProps } from './screens/PreyCard';
+import type { ReturnProps } from './screens/ReturnDecisions';
 import { SeasonCard, type SeasonCardProps } from './screens/SeasonCard';
 import { SettingsMenu, type SettingsMenuProps } from './screens/SettingsMenu';
 import { MuteButton } from './screens/SoundSettings';
@@ -155,6 +156,8 @@ export interface AppProps {
     readonly grounds?: GroundsProps['grounds'];
     /** The growth levels (MJ-02). */
     readonly growth?: GrowthProps['growth'];
+    /** The decisions an absence left (MJ-03). */
+    readonly returns?: ReturnProps['returns'];
     /** The decision notes (M2-06b), among the news under the colony's card. */
     readonly notes?: ViewModelSource<DecisionNoteViewModel>;
     readonly onChooseNote?: (option: NoteOption) => void;
