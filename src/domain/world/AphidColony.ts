@@ -19,6 +19,8 @@ export interface AphidBalance {
   readonly antsPerAphid: number;
   /** They are brought up to whole slots of garden time (ms). */
   readonly slotMs: number;
+  /** How many times the honeydew each plant's species gives (M10-05); 1 where left out. */
+  readonly honeydewBySpecies?: readonly number[];
   /** The share of the aphids an hour of rain washes off (M3-02b). */
   readonly rainWashPerHour: number;
   /** How the cold turns them into eggs, and the spring hatches them (M4-02b). */

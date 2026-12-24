@@ -10,7 +10,7 @@ function setup() {
     Food: { version: 1, items: [{ id: 3, kind: 'seeds', x: 0, z: 0, left: 1 }] },
   });
   const food = new FoodController(port, 12);
-  const plants = new PlantController([{ x: 100, z: 0, radiusMm: 30 }]);
+  const plants = new PlantController([{ x: 100, z: 0, radiusMm: 30 }], { send: () => {} });
   const things = new ThingController();
   const cards = new GroundCards({ food, plants, things });
   const scene = (

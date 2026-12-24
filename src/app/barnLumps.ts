@@ -1,5 +1,5 @@
-import { BARN_PLANT } from '@domain/world/aphidBarn';
 import type { PlantNav } from '@domain/world/PlantNav';
+import type { PlantStem } from '@domain/world/PlantStem';
 
 /** The shell round the aphids: how far off the stalk, how close its lumps, the slit left open. */
 const SHELL = {
@@ -20,9 +20,11 @@ const LUMP_FLOATS = 3;
  * stalk where the aphids sit, from the bottom up, in the order the ants put them on; as many
  * are drawn as the shell's progress says.
  */
-export function barnLumps(plants: readonly PlantNav[]): Float32Array {
-  const stem = plants[BARN_PLANT]?.stem;
-  if (!stem) return new Float32Array(0);
+export function barnLumps(plants: readonly PlantNav[]): Float32Array[] {
+  return plants.map(({ stem }) => shellOf(stem));
+}
+
+function shellOf(stem: PlantStem): Float32Array {
   const from = stem.aphidsFromMm;
   const rings = Math.max(1, Math.round((stem.aphidsToMm - from) / SHELL.spacingMm));
   const point = new Float32Array(6);

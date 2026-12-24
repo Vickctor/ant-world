@@ -15,6 +15,7 @@ import { gardenGuest } from './alarmInfo';
 import { feastInfo } from './feastInfo';
 import type { PlayerAnswers } from './playerInfo';
 import { BroodAnswers, type BroodParts } from './queries/BroodAnswers';
+import { BarnShells } from './queries/barnShells';
 import type { ChamberAnswers } from './queries/ChamberAnswers';
 import { ChronicleAnswers } from './queries/chronicleAnswers';
 import { clockAnswer } from './queries/clockAnswers';
@@ -30,7 +31,7 @@ import { DirectivesAnswers } from './queries/directivesAnswers';
 import { GaugeAnswers } from './queries/gaugeAnswers';
 import { colonyLife, StampAnswers } from './queries/journalAnswers';
 import { JournalTaskAnswers } from './queries/journalTaskAnswers';
-import { barnInfo, laborInfo } from './queries/laborAnswers';
+import { laborInfo } from './queries/laborAnswers';
 import type { MoundAnswers } from './queries/MoundAnswers';
 import { MoistureAnswers, type MoistureParts } from './queries/moistureAnswers';
 import type { ObservationDay } from './queries/observationAnswers';
@@ -62,7 +63,7 @@ export interface LocalPortParts {
   /** Where the aphids sit on each garden plant (M1-07), by the plant's index. */
   readonly aphidSeats?: readonly Float32Array[];
   /** Where the aphid barn's lumps of soil lie (M3-02b). */
-  readonly barnLumps?: Float32Array;
+  readonly barnLumps?: readonly Float32Array[];
   /** The weather's chain, for the forecast, and how many hours it looks ahead (M1-09). */
   readonly weather?: WeatherParts | null;
   /** The moisture's rules, for the chambers' soil and the fields' layout (M1-09). */
@@ -94,7 +95,7 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
   readonly #needs: NeedsEvaluator | null;
   readonly #labor: ColonyLabor | null;
   readonly #aphidSeats: readonly Float32Array[];
-  readonly #barnLumps: Float32Array;
+  readonly #barns: BarnShells;
   readonly #weather: WeatherAnswers | null;
   readonly #brood: BroodAnswers;
   readonly #stamps = new StampAnswers();
@@ -123,7 +124,7 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
     this.#needs = parts.needs ?? null;
     this.#labor = parts.labor ?? null;
     this.#aphidSeats = parts.aphidSeats ?? [];
-    this.#barnLumps = parts.barnLumps ?? new Float32Array(0);
+    this.#barns = new BarnShells(parts.barnLumps ?? []);
     this.#weather = parts.weather ? new WeatherAnswers(parts.weather) : null;
     this.#moisture = new MoistureAnswers(simulation, parts.moisture ?? null);
     this.#directives = new DirectivesAnswers(simulation);
@@ -207,7 +208,7 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
       case 'FoodItem':
         return this.#sight.foodItem(sim, query.id);
       case 'Aphids':
-        return this.#sight.aphids(sim, this.#aphidSeats, barnInfo(sim.colony, this.#barnLumps));
+        return this.#sight.aphids(sim, this.#aphidSeats, this.#barns.info(sim.colony, sim.aphids));
       case 'Labor':
         return this.#labor ? laborInfo(this.#labor, sim.food) : null;
       case 'Directives':

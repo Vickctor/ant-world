@@ -3,6 +3,7 @@ import type { EventSink } from '../core/DomainEvent';
 import { MS_PER_HOUR } from '../core/units';
 import type { AphidHunt } from '../prey/AphidHunt';
 import type { PreyVisit } from '../prey/Prey';
+import type { ColonyProjects } from '../projects/ColonyProjects';
 import type { SimState } from '../sim/SimState';
 import type { SimSystem, SystemContext } from '../sim/SimSystem';
 import { ECONOMY_PERIOD_MS } from '../sim/timing';
@@ -75,8 +76,7 @@ export class AphidSystem implements SimSystem {
     const projects = state.colony?.projects ?? null;
     const share = barnShare(projects, colony.plant);
     const tended = this.#tending.tendersAt(colony.plant) / colony.tendersWanted(this.#balance);
-    const barn = honeydewUnderBarn(share, projects?.level('aphidBarn') ?? 0);
-    this.#lot.honeydewFactor = barn * milkingFactor(projects);
+    this.#lot.honeydewFactor = this.#yieldFactor(colony.plant, share, projects);
     // Hours the weather no longer remembers count as fair ones; with the seasons each is still
     // its own, for its air (M4-02b).
     const known = weather ? now - weather.historySlots * MS_PER_HOUR : now;
@@ -99,6 +99,13 @@ export class AphidSystem implements SimSystem {
   #dieOut(colony: AphidColony, events: EventSink): void {
     if (!this.#cold || !colony.dieOut(this.#cold.lastBelow)) return;
     events.emit({ type: 'AphidEggsLaid', plant: colony.plant, eggs: Math.round(colony.eggs) });
+  }
+
+  /** How many times the honeydew its species, its barn and the milking give from `plant`. */
+  #yieldFactor(plant: number, share: number, projects: ColonyProjects | null): number {
+    const barn = honeydewUnderBarn(share, projects?.level('aphidBarn') ?? 0);
+    const species = this.#balance.honeydewBySpecies?.[plant] ?? 1;
+    return barn * species * milkingFactor(projects);
   }
 
   /**

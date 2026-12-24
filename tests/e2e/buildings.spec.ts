@@ -3,9 +3,9 @@ import { openColony } from './support/newColony';
 
 /**
  * M5-02h (ADR-0102): the buildings sheet has the chamber tools, the built upgrades and the
- * locked M8 works; the tenders' aphid eating is a switch in the split, off at first.
+ * locked M8 works.
  */
-test('the buildings are on one sheet, and aphid eating is a switch', async ({ page }) => {
+test('the buildings are on one sheet', async ({ page }) => {
   test.setTimeout(300_000);
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -18,10 +18,6 @@ test('the buildings are on one sheet, and aphid eating is a switch', async ({ pa
   await page.getByTestId('colony-panel-open').click();
   await expect(page.getByTestId('colony-panel')).toBeVisible();
   await expect(page.getByTestId('dig-section')).toHaveCount(0);
-  const eat = page.getByTestId('crew-eat-aphids');
-  await expect(eat).not.toBeChecked();
-  await eat.click();
-  await expect(eat).toBeChecked();
   await page.getByTestId('colony-panel-open').click();
 
   await page.getByTestId('buildings-sheet-open').click();

@@ -245,6 +245,8 @@ export const UPGRADE_BALANCE = {
        * new host plants (Way 1963; Hölldobler & Wilson 1990).
        */
       moveAphids: [6, 10],
+      /** The plants with aphids at each level (M10-05): the second level fills a third. */
+      colonies: [2, 3],
       keepAphids: 4,
     },
     aphidBarn: {

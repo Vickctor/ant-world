@@ -75,8 +75,6 @@ export interface DirectivesViewModel {
   readonly rejection: RejectionCode | null;
   /** What fills up, so that the queen lays less: the brood chambers (M3-02c) or the nest. */
   readonly filling: 'brood' | 'nest' | null;
-  /** The tenders may take aphids home as protein (M5-02h, ADR-0102). */
-  readonly eatAphids: boolean;
   /** How sparingly the colony eats (M10-02). */
   readonly ration: RationLevel;
   /** Those at the mould keep to themselves (M10-03). */
@@ -100,7 +98,6 @@ export interface PanelLimits {
 /** The commands the panel sends, whose rejections it shows. */
 const DIRECTIVE_COMMANDS: readonly string[] = [
   'AssignWorkers',
-  'SetEatAphids',
   'SetRation',
   'SetQuarantine',
   'MarkSurface',
@@ -191,7 +188,6 @@ export class DirectivesPresenter extends Presenter<DirectivesViewModel> {
       tool: controller.tool,
       rejection,
       filling: filling(port, limits.fillingFrom),
-      eatAphids: directives?.eatAphids ?? false,
       ration: directives?.ration ?? 'full',
       quarantine: directives?.quarantine ?? false,
       sugarFull: port.query({ type: 'Chambers' })?.full.sugar ?? false,

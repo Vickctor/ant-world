@@ -18,15 +18,21 @@ const colony = (changes: Partial<AphidColonyInfo>): AphidColonyInfo => ({
   known: true,
   seen: true,
   seats: new Float32Array(0),
+  yieldFactor: 1,
+  eaten: false,
   ...changes,
 });
 
 function setup(colonies: AphidColonyInfo[], barn: AphidsInfo['barn'] = null) {
   const info: AphidsInfo = { version: 1, colonies, barn };
-  const port = { query: () => info } as unknown as SimulationPort;
-  const controller = new PlantController(PLANTS);
+  const sent: unknown[] = [];
+  const port = {
+    query: () => info,
+    send: (command: unknown) => sent.push(command),
+  } as unknown as SimulationPort;
+  const controller = new PlantController(PLANTS, port);
   const presenter = new PlantPresenter(port, controller);
-  return { info, controller, presenter };
+  return { info, controller, presenter, sent };
 }
 
 describe('the plant card (M4-02b)', () => {
@@ -41,6 +47,7 @@ describe('the plant card (M4-02b)', () => {
       stored: 0,
       honeydewMg: 1.2,
       kid: false,
+      yieldMg: 0,
       eatAphids: false,
       barn: null,
     });
@@ -66,5 +73,14 @@ describe('the plant card (M4-02b)', () => {
     expect(presenter.getSnapshot().card).toMatchObject({ plant: BARN_PLANT, barn: 41 });
     controller.open(1 - BARN_PLANT);
     expect(presenter.getSnapshot().card).toMatchObject({ barn: null });
+  });
+
+  it('sends the open plant’s eating choice (M10-05)', () => {
+    const { controller, sent } = setup([colony({})]);
+    controller.setEating(true);
+    expect(sent).toEqual([]);
+    controller.open(1);
+    controller.setEating(true);
+    expect(sent).toEqual([{ type: 'SetAphidEating', plant: 1, on: true }]);
   });
 });

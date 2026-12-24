@@ -18,6 +18,13 @@ export const APHID_BALANCE = {
    * dandelion waits empty until the ants settle aphids on it.
    */
   plantsWithAphids: 1,
+  /**
+   * Each plant's colony is of its own aphid species, giving this many times the honeydew below
+   * (M10-05, ADR-0136; the game's own factors): the black bean aphid on the first, the cotton
+   * aphid on the second, one rich in melezitose, which Lasius niger likes best (Völkl et al.
+   * 1999; Fischer et al. 2001), on the third.
+   */
+  honeydewBySpecies: [1, 1.15, 1.35],
   /** Fresh honeydew per aphid and hour, untended: 55–150 µg (Fischer et al. 2005). */
   honeydewMgPerHour: 0.1,
   /** Ant-tended aphids give about twice as much (Banks & Nixon 1958). */
@@ -76,6 +83,8 @@ export const APHID_BALANCE = {
    */
   prey: {
     eatAbove: 40,
+    /** With sugar in plenty they take more of them (Offenberg 2001; the game's number). */
+    eatAboveSweet: 30,
     freshMg: 0.2,
     proteinMg: 0.04,
   },

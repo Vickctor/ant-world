@@ -1,4 +1,3 @@
-import type { Colony } from '@domain/colony/Colony';
 import {
   TASK_CLEAN,
   TASK_DIG,
@@ -12,7 +11,6 @@ import {
 import type { ColonyLabor } from '@domain/labor/ColonyLabor';
 import { JOB_KINDS, type JobKind } from '@domain/labor/WorkKind';
 import type { AphidColonies } from '@domain/world/AphidColony';
-import { BARN_PLANT, barnShare } from '@domain/world/aphidBarn';
 import type { SurfaceFood } from '@domain/world/SurfaceFood';
 import type { AphidsInfo, BarnInfo, LaborInfo, TripInfo } from '../SimulationPort';
 
@@ -59,12 +57,6 @@ export function laborInfo(labor: ColonyLabor, food: SurfaceFood | null): LaborIn
   };
 }
 
-/** The shell of soil round the first plant's aphids, once the ants build it (M3-02b). */
-export function barnInfo(colony: Colony | null, lumps: Float32Array): BarnInfo | null {
-  const share = barnShare(colony?.projects ?? null, BARN_PLANT);
-  return share > 0 ? { share, lumps } : null;
-}
-
 /** What is in sight of the plants (M5-02b): its version, and whether a plant's aphids are. */
 export interface AphidSight {
   readonly version: number;
@@ -73,12 +65,21 @@ export interface AphidSight {
 
 const ALL_SEEN: AphidSight = { version: 0, seen: () => true };
 
+/** How the colony looks after each plant's aphids (M10-05). */
+export interface AphidCare {
+  readonly yieldOf: (plant: number) => number;
+  readonly eats: (plant: number) => boolean;
+}
+
+const UNCARED: AphidCare = { yieldOf: () => 1, eats: () => false };
+
 /** The aphids on the garden's plants, with where they sit (M1-07). */
 export function aphidsInfo(
   aphids: AphidColonies,
   seats: readonly Float32Array[],
   barn: BarnInfo | null = null,
   sight: AphidSight = ALL_SEEN,
+  care: AphidCare = UNCARED,
 ): AphidsInfo {
   return {
     barn,
@@ -89,6 +90,8 @@ export function aphidsInfo(
       eggs: Math.round(colony.eggs),
       stored: Math.round(colony.stored),
       honeydewMg: colony.honeydewMg,
+      yieldFactor: care.yieldOf(colony.plant),
+      eaten: care.eats(colony.plant),
       known: colony.known,
       seen: sight.seen(colony.plant, seats[colony.plant] ?? NO_SEATS),
       seats: seats[colony.plant] ?? NO_SEATS,
