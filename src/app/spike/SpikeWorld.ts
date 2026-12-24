@@ -19,6 +19,7 @@ import { WINTER_COMMAND_HANDLERS } from '@domain/colony/winterCommandHandlers';
 import { EventBus } from '@domain/core/EventBus';
 import type { RngStreams } from '@domain/core/RngStreams';
 import { rescueCommandHandlers } from '@domain/entrance/rescueCommandHandlers';
+import { NO_LEVELS } from '@domain/growth/growthCommandHandlers';
 import { NO_GUARD_HANDLERS } from '@domain/guard/guardCommandHandlers';
 import { Chronicle } from '@domain/journal/Chronicle';
 import { JOURNAL_COMMAND_HANDLERS } from '@domain/journal/journalCommandHandlers';
@@ -212,7 +213,7 @@ export class SpikeWorld {
         ...NO_GARDEN_MARK_HANDLERS,
         ...{ ...NO_SQUAD_HANDLERS, ...NO_TRAIL_HANDLERS, ...NO_GUARD_HANDLERS },
         ...{ ...NO_PREY_HANDLERS, ...NO_PLAYER_HANDLERS },
-        ...{ ...SIGHT_COMMAND_HANDLERS, ...GROUND_COMMAND_HANDLERS },
+        ...{ ...SIGHT_COMMAND_HANDLERS, ...GROUND_COMMAND_HANDLERS, ...NO_LEVELS },
         ...NO_DIG_HANDLERS,
         ...NO_NOTE_HANDLERS,
         ...{ ...DIRECTIVE_HANDLERS, ...rescueCommandHandlers(rescueDepth()) },

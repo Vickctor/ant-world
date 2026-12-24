@@ -45,6 +45,7 @@ import { GameConsole } from './screens/console/GameConsole';
 import type { FeastSectionProps } from './screens/FeastSection';
 import type { FoodCardProps } from './screens/FoodCard';
 import type { GroundsProps } from './screens/GroundsSection';
+import type { GrowthProps } from './screens/GrowthCard';
 import { ColonyClosingPage } from './screens/journal/ColonyClosingPage';
 import { FieldJournal } from './screens/journal/FieldJournal';
 import { MissionsCard } from './screens/MissionsCard';
@@ -152,6 +153,8 @@ export interface AppProps {
     readonly wilds?: WildsProps['wilds'];
     /** The foraging grounds (MJ-01). */
     readonly grounds?: GroundsProps['grounds'];
+    /** The growth levels (MJ-02). */
+    readonly growth?: GrowthProps['growth'];
     /** The decision notes (M2-06b), among the news under the colony's card. */
     readonly notes?: ViewModelSource<DecisionNoteViewModel>;
     readonly onChooseNote?: (option: NoteOption) => void;
@@ -296,7 +299,9 @@ function Pages({ app, ui }: { app: AppProps; ui: AppUi }) {
           onReadSummary={journal.onCloseSummary}
         />
       )}
-      {upgrades && ui.page === 'upgrades' && <UpgradesPage upgrades={upgrades} onClose={close} />}
+      {upgrades && ui.page === 'upgrades' && (
+        <UpgradesPage upgrades={upgrades} growth={journal?.growth} onClose={close} />
+      )}
     </>
   );
 }

@@ -33,6 +33,7 @@ import { SeededRng } from '../core/SeededRng';
 import { bioMs } from '../core/units';
 import { BroodRescue } from '../entrance/BroodRescue';
 import { EntranceSeal } from '../entrance/EntranceSeal';
+import { GrowthLevels } from '../growth/GrowthLevels';
 import { Guards } from '../guard/Guards';
 import { Chronicle } from '../journal/Chronicle';
 import { WorkShares } from '../labor/WorkShares';
@@ -212,6 +213,7 @@ function restoreColony(saved: SavedColony): Colony {
       projects: new ColonyProjects(saved.projects),
       treasury: new Treasury(saved.treasury),
       rearing: new Rearing(saved.rearing),
+      growth: new GrowthLevels(saved.growth),
       rationing: new Rationing(saved.ration),
       winterChoice: saved.winterChoice,
       quarantine: saved.quarantine,

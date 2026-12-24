@@ -8,6 +8,7 @@ import { HU_ENTRANCE, HU_RESCUE } from './huEntrance';
 import { HU_FEAST } from './huFeast';
 import { HU_GAUGES } from './huGauges';
 import { HU_GROUNDS } from './huGrounds';
+import { HU_GROWTH } from './huGrowth';
 import { HU_GUARDS } from './huGuards';
 import { HU_LOSSES } from './huLosses';
 import { HU_MISSIONS } from './huMissions';
@@ -892,6 +893,7 @@ export const hu = {
   year: HU_YEAR,
   rules: HU_RULES,
   grounds: HU_GROUNDS,
+  growth: HU_GROWTH,
   reasons: HU_REASONS,
   observations: HU_OBSERVATIONS,
   missions: HU_MISSIONS,
@@ -1216,6 +1218,7 @@ export const hu = {
     addSoilButton: 'Egy kis kamrányi',
     addPoints: 'Fejlesztési pont',
     addPointsButton: '+{points} pont',
+    growUpButton: 'Minden szint',
     aphids: 'Levéltetvek',
     aphidsKnown: '{count} tetű {plants} növényen, {honeydew} mg mézharmat vár',
     aphidsUnknown: '{count} tetű, még senki nem találta meg',
@@ -1256,6 +1259,7 @@ export const hu = {
       care: 'dajkálás',
       room: 'hely',
       crowding: 'fiókahely',
+      growth: 'szint',
     },
     losses: 'Elhullás',
     lossesMode: 'Mód',

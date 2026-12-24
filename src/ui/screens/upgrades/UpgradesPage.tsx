@@ -11,6 +11,7 @@ import { useEscape } from '../../hooks/useEscape';
 import { useViewModel } from '../../hooks/useViewModel';
 import { formatDecimal, formatInteger } from '../../i18n/format';
 import { t } from '../../i18n/t';
+import { GrowthCard, type GrowthProps } from '../GrowthCard';
 import { UpgradeDetails } from './UpgradeDetails';
 import styles from './UpgradesPage.module.css';
 import { stateText } from './upgradeTexts';
@@ -24,7 +25,14 @@ export interface UpgradesPageProps {
  * (ADR-0105): the points and the surplus on top, a tab for the colony's and one for the ants'
  * tree (M5-04b, ADR-0128), the branches as columns, the picked upgrade's details in the dark column to the right, and the way back to the forest.
  */
-export function UpgradesPage({ upgrades, onClose }: UpgradesPageProps & { onClose: () => void }) {
+export function UpgradesPage({
+  upgrades,
+  growth,
+  onClose,
+}: UpgradesPageProps & {
+  growth?: GrowthProps['growth'] | undefined;
+  onClose: () => void;
+}) {
   const model = useViewModel(upgrades);
   const [picked, setPicked] = useState<UpgradeId | null>(null);
   const [chosen, setChosen] = useState<UpgradeTree | null>(null);
@@ -48,6 +56,7 @@ export function UpgradesPage({ upgrades, onClose }: UpgradesPageProps & { onClos
     <section className={styles.page} aria-label={t('upgrades.label')} data-testid="upgrades">
       <div className={styles.main}>
         <Header model={model} starving={starving} />
+        {growth && <GrowthCard growth={growth} />}
         <TreeTabs tree={tree} onChoose={setChosen} />
         <div
           className={styles.tree}

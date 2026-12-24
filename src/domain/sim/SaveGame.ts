@@ -15,6 +15,7 @@ import type { RuleData } from '../colonyRules/ColonyRules';
 import type { RngState } from '../core/Rng';
 import type { SavedRescue } from '../entrance/BroodRescue';
 import type { SavedSeal } from '../entrance/EntranceSeal';
+import type { SavedGrowth } from '../growth/GrowthLevels';
 import type { GuardData } from '../guard/Guards';
 import type { SavedChronicle } from '../journal/Chronicle';
 import type { SavedLabor } from '../labor/ColonyLabor';
@@ -52,7 +53,7 @@ import type { SystemTiming } from './SystemScheduler';
  * refused (ADR-0018). Raising it needs a migration and a golden save of the old version
  * (`tests/golden-saves`).
  */
-export const SAVE_SCHEMA_VERSION = 70;
+export const SAVE_SCHEMA_VERSION = 71;
 
 /**
  * The whole model as plain data: what `serialize` writes and `hydrate` reads. Typed arrays
@@ -251,6 +252,8 @@ export interface SavedColony {
   readonly treasury: MaterialAmounts;
   /** The player's direction for its young (schema 55, M8-01a; soldiers schema 56, M8-01b). */
   readonly rearing: SavedRearing;
+  /** Its growth levels (schema 71, MJ-02). */
+  readonly growth: SavedGrowth;
   /** How sparingly it eats and the winter chamber picked (schema 62, M10-02). */
   readonly ration: RationLevel;
   readonly winterChoice: number | null;

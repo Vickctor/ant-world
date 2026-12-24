@@ -337,6 +337,7 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
           | 'Queen'
           | 'Favourites'
           | 'Upgrades'
+          | 'Growth'
           | 'Chambers';
       }
     >,
@@ -363,6 +364,8 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
         return this.#favourites.info(colony);
       case 'Upgrades':
         return this.#upgradesInfo(colony);
+      case 'Growth':
+        return this.#upgrades?.growth(colony, this.#simulation) ?? null;
       case 'ColonyLife': {
         const { colonyName, difficulty } = this.#simulation.config;
         // Where the mode lets no successor follow, her death closes the story (M10-08).

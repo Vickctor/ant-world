@@ -67,6 +67,7 @@ export function LaborGroup(props: {
   onAddWaste: () => void;
   onAddSoil?: () => void;
   onAddPoints: () => void;
+  onGrowUp: () => void;
 }) {
   const { haulers, jobs, trips, meanTripMs } = props.labor;
   const { tendTrips, meanTendTripMs, cleanTrips, meanCleanTripMs } = props.labor;
@@ -101,6 +102,7 @@ export function LaborGroup(props: {
         onSeeGarden={props.onSeeGarden}
         onAddWaste={props.onAddWaste}
         onAddPoints={props.onAddPoints}
+        onGrowUp={props.onGrowUp}
         {...(props.onAddSoil ? { onAddSoil: props.onAddSoil } : {})}
       />
     </Group>
@@ -140,6 +142,7 @@ function LaborActions(props: {
   onAddWaste: () => void;
   onAddSoil?: () => void;
   onAddPoints: () => void;
+  onGrowUp: () => void;
 }) {
   return (
     <>
@@ -180,6 +183,9 @@ function LaborActions(props: {
       <Choice label={t('debug.addPoints')}>
         <button type="button" data-testid="debug-add-points" onClick={props.onAddPoints}>
           {t('debug.addPointsButton', { points: formatInteger(UPGRADE_BALANCE.debugPoints) })}
+        </button>
+        <button type="button" data-testid="debug-grow-up" onClick={props.onGrowUp}>
+          {t('debug.growUpButton')}
         </button>
       </Choice>
       {props.onAddSoil && (

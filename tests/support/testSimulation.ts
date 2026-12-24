@@ -9,6 +9,7 @@ import { SeededRng } from '@domain/core/SeededRng';
 import { type EpochMs, epochMs } from '@domain/core/units';
 import { rescueCommandHandlers } from '@domain/entrance/rescueCommandHandlers';
 import { SEAL_HANDLERS } from '@domain/entrance/sealCommandHandlers';
+import { NO_LEVELS } from '@domain/growth/growthCommandHandlers';
 import { NO_GUARD_HANDLERS } from '@domain/guard/guardCommandHandlers';
 import { Chronicle } from '@domain/journal/Chronicle';
 import { JOURNAL_COMMAND_HANDLERS } from '@domain/journal/journalCommandHandlers';
@@ -137,7 +138,7 @@ export function testCommandHandlers() {
     ...NO_GUARD_HANDLERS,
     ...NO_PLAYER_HANDLERS,
     ...NO_PREY_HANDLERS,
-    ...{ ...SIGHT_COMMAND_HANDLERS, ...GROUND_COMMAND_HANDLERS },
+    ...{ ...SIGHT_COMMAND_HANDLERS, ...GROUND_COMMAND_HANDLERS, ...NO_LEVELS },
     ...NO_DIG_HANDLERS,
     ...WEATHER_COMMAND_HANDLERS,
     ...NO_STORY_HANDLERS,

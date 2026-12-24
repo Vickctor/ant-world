@@ -60,6 +60,8 @@ export interface DifficultyData {
   readonly foraging: ForagingRules;
   /** The share of its workers an absence may cost the colony at most (MJ-01); null: all. */
   readonly maxAwayLoss: number | null;
+  /** Whether the colony has to grow up level by level (MJ-02). */
+  readonly growthLevels: boolean;
 }
 
 /**
@@ -86,6 +88,7 @@ export class DifficultyPolicy implements DifficultyData {
   readonly queenAgeing: QueenAgeing | null;
   readonly foraging: ForagingRules;
   readonly maxAwayLoss: number | null;
+  readonly growthLevels: boolean;
 
   constructor(data: DifficultyData) {
     if (!(data.consumptionScale > 0)) throw new RangeError(`${data.id}: bad consumption scale`);
@@ -106,6 +109,7 @@ export class DifficultyPolicy implements DifficultyData {
     }
     this.foraging = data.foraging;
     this.maxAwayLoss = data.maxAwayLoss;
+    this.growthLevels = data.growthLevels;
     this.id = data.id;
     this.consumptionScale = data.consumptionScale;
     this.oldAge = data.oldAge;

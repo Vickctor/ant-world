@@ -1,6 +1,7 @@
 import type { NoteQuiet } from '@application/presenters/DecisionNotePresenter';
 import { FeastPresenter } from '@application/presenters/FeastPresenter';
 import { GroundsPresenter } from '@application/presenters/GroundsPresenter';
+import { GrowthPresenter } from '@application/presenters/GrowthPresenter';
 import { StormPresenter } from '@application/presenters/StormPresenter';
 import { WebPresenter } from '@application/presenters/WebPresenter';
 import { WildsPresenter } from '@application/presenters/WildsPresenter';
@@ -19,6 +20,8 @@ export interface StoryPresenters {
   readonly wilds: WildsPresenter;
   /** The foraging grounds (MJ-01). */
   readonly grounds: GroundsPresenter;
+  /** The growth levels (MJ-02). */
+  readonly growth: GrowthPresenter;
 }
 
 export function storyPresenters(port: SimulationPort, quiet: NoteQuiet): StoryPresenters {
@@ -43,5 +46,6 @@ export function storyPresenters(port: SimulationPort, quiet: NoteQuiet): StoryPr
     web: new WebPresenter(port, web, quiet),
     wilds: new WildsPresenter(port, toldMs),
     grounds: new GroundsPresenter(port, GROUNDS_LOOK),
+    growth: new GrowthPresenter(port),
   };
 }

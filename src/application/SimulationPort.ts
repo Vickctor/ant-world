@@ -27,6 +27,7 @@ import type {
   TrailsInfo,
 } from './gardenInfo';
 import type { GroundsInfo } from './groundsInfo';
+import type { GrowthInfo } from './growthInfo';
 import type { MoundInfo } from './moundInfo';
 import type { PlayerInfo, SmellInfo } from './playerInfo';
 import type { PreyInfo } from './preyInfo';
@@ -209,6 +210,8 @@ export type Query =
   | { readonly type: 'Web' }
   | { readonly type: 'Wilds' }
   | { readonly type: 'Grounds' }
+  /** The colony's next growth level (MJ-02). */
+  | { readonly type: 'Growth' }
   | { readonly type: 'Day' }
   | { readonly type: 'Season' }
   | { readonly type: 'Moisture' }
@@ -280,6 +283,7 @@ export interface QueryResults {
   /** The forest's special areas (M7-07), known or not; none without a garden. */
   readonly Wilds: readonly WildInfo[];
   readonly Grounds: GroundsInfo | null;
+  readonly Growth: GrowthInfo | null;
   /** A new object every time; null without a garden. */
   readonly Day: DayInfo | null;
   /** The game's year (M4-01); a new object every time. */

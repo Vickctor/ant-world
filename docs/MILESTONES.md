@@ -18,7 +18,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 
 ## Hol tartunk
 
-**141 lépés kész a 154-ből, 13 van hátra az MVP-ig** (az M5-03 két részben, [ADR-0127](adr/0127-kert-meselo-es-felhoszakadas.md); az M9 egy helyett tizenkét lépés, [ADR-0124](adr/0124-hangya-mod-elorehozva.md); 3 új MJ lépés, [ADR-0123](adr/0123-jatekosabb-kolonia.md); 8 új MR lépés; az M7-03c beleolvadt az MR-05-be; az M10-11 és az M10-12 új, [ADR-0121](adr/0121-kolonia-szabalyok-okok-nyomok-es-orokolt-jelleg.md)). A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
+**142 lépés kész a 154-ből, 12 van hátra az MVP-ig** (az M5-03 két részben, [ADR-0127](adr/0127-kert-meselo-es-felhoszakadas.md); az M9 egy helyett tizenkét lépés, [ADR-0124](adr/0124-hangya-mod-elorehozva.md); 3 új MJ lépés, [ADR-0123](adr/0123-jatekosabb-kolonia.md); 8 új MR lépés; az M7-03c beleolvadt az MR-05-be; az M10-11 és az M10-12 új, [ADR-0121](adr/0121-kolonia-szabalyok-okok-nyomok-es-orokolt-jelleg.md)). A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
 
 | Mérföldkő | Kész | Hátra | Állapot |
 | --- | --- | --- | --- |
@@ -35,7 +35,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 | [M8 Építkezés](#m8--építkezés) | 2 | 3 | a petézési ütem és a katonák készen ([ADR-0110](adr/0110-katonak-es-petezesi-utem.md)); a többi az MJ után |
 | [M9 Hangya-mód](#m9--hangya-mód) | 12 | 0 | kész ([ADR-0124](adr/0124-hangya-mod-elorehozva.md)) |
 | [M10 Mélység](#m10--mélység) | 11 | 0 | kész |
-| [MJ Játékosabb kolónia](#mj--játékosabb-kolónia) | 1 | 2 | folyamatban ([ADR-0123](adr/0123-jatekosabb-kolonia.md)) |
+| [MJ Játékosabb kolónia](#mj--játékosabb-kolónia) | 2 | 1 | folyamatban ([ADR-0123](adr/0123-jatekosabb-kolonia.md)) |
 | [M11 Lezárás → MVP](#m11--lezárás--mvp) | 0 | 6 | az M6 után |
 
 ### A hátralévő út, a készítés sorrendjében
@@ -1170,7 +1170,7 @@ Hogy a kolónia ne magától menjen: legyen szűkösség, tét és döntés mind
   - Magára hagyva a kolónia normál módban 2–3 valós napig tartja magát, utána fogy; egy távollét alatt legfeljebb a dolgozók hatoda vész el, nagyjából az 5. napra. A távolléti plafon (72 óra) ehhez igazodik.
   - Elfogadás: normál módban, játékos nélkül a kolónia nem jut 60 hangya fölé; napi negyedóra játékkal kb. 4–6 hét alatt érhető el a 300; a hatodos határ teszttel őrzött; a `pnpm balance` határai újrahangolva (a valósághű mód 37-es seedje 2026-12-23-án 69 hangyával a 75-ös alsó határ alatt volt).
   - Kipróbálás: egy kimerült terület helyett másikat jelölsz ki, és a hangyák oda járnak.
-- [ ] **MJ-02 Növekedési szintek** · `mj-02-growth-levels`
+- [x] **MJ-02 Növekedési szintek** · `mj-02-growth-levels` ([ADR-0144](adr/0144-novekedesi-szintek.md))
   - 40, 80, 150 és 220 hangyánál új igény jelenik meg (pl. fiókakamra, hulladékkamra és őrség, második gyűjtőterület). A továbblépéshez ezt meg kell oldani, és fejlesztési pont is kell; addig a királynő keveset petézik.
   - Régi, nagy kolóniánál minden hangya marad, a hiányzó szintek csak a petézést fogják vissza (teszt régi mentéssel).
   - Kipróbálás: elérsz egy küszöböt, megoldod az igényt, és a kolónia újra nő.

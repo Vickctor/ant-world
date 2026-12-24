@@ -154,6 +154,11 @@ export class DebugController {
     this.#port.send({ type: 'DebugAddPoints', points });
   }
 
+  /** Reaches every growth level (MJ-02), to watch the colony grow without them. */
+  growUp(): void {
+    this.#port.send({ type: 'DebugGrowUp' });
+  }
+
   /** Wears ant `antId` by `days` of work outside (M2-03), to watch old age. */
   ageAnt(antId: number, days: number): void {
     this.#port.send({ type: 'DebugAgeAnt', antId, days });
