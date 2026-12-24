@@ -5,7 +5,6 @@ import { REGION_NEST, REGION_SURFACE } from '@domain/world/Region';
 import { describe, expect, it } from 'vitest';
 
 const FOCUS = { x: 0, y: 0, z: 0, distance: 160 };
-const EYE = { x: 0, y: 150, z: 60 };
 
 /** Two ants outside and one in the nest, all stepping 10 mm along x between two snapshots. */
 function ants(): SnapshotBuffer {
@@ -28,37 +27,21 @@ function ants(): SnapshotBuffer {
 }
 
 describe('GrassOpener (M7-05)', () => {
-  it('opens the grass at the ants outside, where they are drawn', () => {
-    const opener = new GrassOpener(ants(), null, { selected: null });
-    opener.update(0.016, 0, EYE, FOCUS);
-    expect(opener.field.at(0, 0, 2)).toBeGreaterThan(0.8);
-    expect(opener.field.at(-95, 0, 2)).toBe(0);
-    expect(opener.field.at(122, 0, 2)).toBe(0);
-    opener.update(0.016, 1, EYE, FOCUS);
-    expect(opener.field.at(122, 0, 2)).toBeGreaterThan(0);
-  });
-
-  it('opens wider round the picked ant and closes again, little by little', () => {
-    const selection: { selected: number | null } = { selected: 7 };
-    const opener = new GrassOpener(ants(), null, selection);
-    opener.update(0.05, 1, EYE, FOCUS);
-    const first = opener.field.at(-12, 0, 2);
-    for (let k = 0; k < 10; k++) opener.update(0.05, 1, EYE, FOCUS);
-    expect(opener.field.at(-12, 0, 2)).toBeGreaterThan(first);
-    const open = opener.field.at(-12, 0, 2);
-    expect(open).toBeGreaterThan(0.2);
-    selection.selected = null;
-    opener.update(0.05, 1, EYE, FOCUS);
-    expect(opener.field.at(-12, 0, 2)).toBeGreaterThan(open / 2);
-    for (let k = 0; k < 10; k++) opener.update(0.05, 1, EYE, FOCUS);
-    expect(opener.field.at(-12, 0, 2)).toBeLessThan(first);
+  it('bares the leaves over the ants outside, where they are drawn', () => {
+    const opener = new GrassOpener(ants(), null);
+    opener.update(0, FOCUS);
+    expect(opener.field.at(0, 0)).toBeGreaterThan(0.8);
+    expect(opener.field.at(-95, 0)).toBe(0);
+    expect(opener.field.at(112, 0)).toBe(0);
+    opener.update(1, FOCUS);
+    expect(opener.field.at(112, 0)).toBeGreaterThan(0);
   });
 
   it('uncovers the insects and the food too', () => {
-    const opener = new GrassOpener(new SnapshotBuffer(1), ants(), { selected: null });
+    const opener = new GrassOpener(new SnapshotBuffer(1), ants());
     opener.sync({ version: 1, items: [{ x: -60, z: 40 }] } as unknown as FoodInfo);
-    opener.update(0.016, 1, EYE, FOCUS);
-    expect(opener.field.at(110, 0, 3)).toBeGreaterThan(0.8);
-    expect(opener.field.at(-60, 40, 3)).toBeGreaterThan(0.8);
+    opener.update(1, FOCUS);
+    expect(opener.field.at(110, 0)).toBeGreaterThan(0.8);
+    expect(opener.field.at(-60, 40)).toBeGreaterThan(0.8);
   });
 });

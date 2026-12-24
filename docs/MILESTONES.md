@@ -1013,7 +1013,7 @@ Tér a felfedezésre: a régi kertfolt egy 2 × 2 m-es vegyes erdő közepén ti
 - [x] **M7-05 Láthatóság a fűben és az avarban** · `m7-05-grass-visibility`
   - A fű közelről lapul, és széthajlik a hangyák körül, így a hangyák és az elemek a sűrű fűben és az avarban is látszanak.
   - Kipróbálás: ráközelítesz egy hangyára a sűrű fűben, és jól látod.
-  - Kész: a nézett hely körül egy 48 cm-es, képkockánként újraírt mező (`PartingField`) mondja meg, hol lapul és hajlik szét a fű a hangyák, a rovarok és az élelem körül, a kamera felé eső sávban is; a kijelölt hangya körül tágabban. A rájuk boruló levelek pontonként áttetszővé válnak. 75 cm-nél távolabbról a fű a régi.
+  - Kész: a nézett hely körül egy 48 cm-es, képkockánként újraírt mező (`PartingField`) mondja meg, hol lapul és hajlik szét a fű a hangyák, a rovarok és az élelem körül, a kamera felé eső sávban is; a kijelölt hangya körül tágabban. A rájuk boruló levelek pontonként áttetszővé válnak. 75 cm-nél távolabbról a fű a régi. Azóta a tulajdonos kérésére a fű nem mozdul a hangyák, a rovarok és az élelem körül: közelről az egész fű egyformán alacsonyabb, és csak a rájuk boruló levelek áttetszők.
 - [x] **M7-06 Hálószövő pók** · `m7-06-web-spider` (korábban M7-03, MS-12)
   - Egy helyen ül, a hálója elzár egy útvonalat; kerülni kell (feromonút, „ezt kerüljétek”), vagy csapattal lebontani a hálót.
   - Kipróbálás: háló kerül a levéltetvekhez vezető útra, és másik utat rajzolsz.

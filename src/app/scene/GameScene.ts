@@ -126,7 +126,7 @@ export class GameScene {
     this.#prey = prey
       ? new PreyLayer(loader, this.#antColors, prey.snapshots, prey.picked, PREY_LOD, prey.foes)
       : null;
-    this.#opener = new GrassOpener(ants, prey?.snapshots ?? null, selection);
+    this.#opener = new GrassOpener(ants, prey?.snapshots ?? null);
     if (this.#prey) this.#garden.object.add(this.#prey.object);
     this.#slice = new SliceLayer(nest, loader, this.#crowdsIn.slice, climate.zones, quality.soil);
     this.#fx = feedbackFx(climate, ground, capacity, this.#garden, this.#slice);
@@ -273,7 +273,7 @@ export class GameScene {
     if (garden) {
       const { camera } = this.root;
       if (this.eye.open) this.#opener.updateAtEye(this.eye.rig.body.at);
-      else this.#opener.update(dt, antBlend, camera.position, this.focused);
+      else this.#opener.update(antBlend, this.focused);
       this.#garden.parting.show(this.#opener.field);
       this.#garden.atEye = this.eye.open;
       this.#light.fadeHaze(dt, this.#gardenRig.pose.distance);
