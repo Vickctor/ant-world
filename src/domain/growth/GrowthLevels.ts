@@ -64,10 +64,10 @@ export class GrowthLevels implements Hashable {
     return levels[this.#level] ?? null;
   }
 
-  /** Whether the player is told of the next level's needs, with `ants` ants. */
-  told(ants: number, balance: GrowthBalance): boolean {
+  /** Whether the player is told of the next level's needs, with `size` ants and young. */
+  told(size: number, balance: GrowthBalance): boolean {
     const next = this.next(balance);
-    return next !== null && ants >= next.ants * balance.toldFrom;
+    return next !== null && size >= next.ants * balance.toldFrom;
   }
 
   /** The laying the levels leave with `size` ants and young: 1 in full, 0 none. */

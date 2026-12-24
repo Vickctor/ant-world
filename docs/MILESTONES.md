@@ -18,7 +18,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 
 ## Hol tartunk
 
-**142 lépés kész a 154-ből, 12 van hátra az MVP-ig** (az M5-03 két részben, [ADR-0127](adr/0127-kert-meselo-es-felhoszakadas.md); az M9 egy helyett tizenkét lépés, [ADR-0124](adr/0124-hangya-mod-elorehozva.md); 3 új MJ lépés, [ADR-0123](adr/0123-jatekosabb-kolonia.md); 8 új MR lépés; az M7-03c beleolvadt az MR-05-be; az M10-11 és az M10-12 új, [ADR-0121](adr/0121-kolonia-szabalyok-okok-nyomok-es-orokolt-jelleg.md)). A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
+**143 lépés kész a 154-ből, 11 van hátra az MVP-ig** (az M5-03 két részben, [ADR-0127](adr/0127-kert-meselo-es-felhoszakadas.md); az M9 egy helyett tizenkét lépés, [ADR-0124](adr/0124-hangya-mod-elorehozva.md); 3 új MJ lépés, [ADR-0123](adr/0123-jatekosabb-kolonia.md); 8 új MR lépés; az M7-03c beleolvadt az MR-05-be; az M10-11 és az M10-12 új, [ADR-0121](adr/0121-kolonia-szabalyok-okok-nyomok-es-orokolt-jelleg.md)). A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
 
 | Mérföldkő | Kész | Hátra | Állapot |
 | --- | --- | --- | --- |
@@ -35,7 +35,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 | [M8 Építkezés](#m8--építkezés) | 2 | 3 | a petézési ütem és a katonák készen ([ADR-0110](adr/0110-katonak-es-petezesi-utem.md)); a többi az MJ után |
 | [M9 Hangya-mód](#m9--hangya-mód) | 12 | 0 | kész ([ADR-0124](adr/0124-hangya-mod-elorehozva.md)) |
 | [M10 Mélység](#m10--mélység) | 11 | 0 | kész |
-| [MJ Játékosabb kolónia](#mj--játékosabb-kolónia) | 2 | 1 | folyamatban ([ADR-0123](adr/0123-jatekosabb-kolonia.md)) |
+| [MJ Játékosabb kolónia](#mj--játékosabb-kolónia) | 3 | 0 | kész ([ADR-0123](adr/0123-jatekosabb-kolonia.md)) |
 | [M11 Lezárás → MVP](#m11--lezárás--mvp) | 0 | 6 | az M6 után |
 
 ### A hátralévő út, a készítés sorrendjében
@@ -1174,7 +1174,7 @@ Hogy a kolónia ne magától menjen: legyen szűkösség, tét és döntés mind
   - 40, 80, 150 és 220 hangyánál új igény jelenik meg (pl. fiókakamra, hulladékkamra és őrség, második gyűjtőterület). A továbblépéshez ezt meg kell oldani, és fejlesztési pont is kell; addig a királynő keveset petézik.
   - Régi, nagy kolóniánál minden hangya marad, a hiányzó szintek csak a petézést fogják vissza (teszt régi mentéssel).
   - Kipróbálás: elérsz egy küszöböt, megoldod az igényt, és a kolónia újra nő.
-- [ ] **MJ-03 Döntések belépéskor** · `mj-03-return-decisions`
+- [x] **MJ-03 Döntések belépéskor** · `mj-03-return-decisions` ([ADR-0145](adr/0145-dontesek-belepeskor.md))
   - Távollét után 2–3 valódi helyzet vár (elfogyott a közeli élelem, betelt a kamra, pókot láttak az úton). Mindegyikre több válasz van, mindegyiknek ára van; a helyzet a kolónia tényleges állapotából jön.
   - Elfogadás: belépéskor általában legalább egy mérő vagy helyzet figyelmet kér.
   - Kipróbálás: a debug panelen egy napot ugrasz, és döntesz a felkínált helyzetekről.

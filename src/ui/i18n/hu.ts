@@ -17,6 +17,7 @@ import { HU_OBSERVATIONS } from './huObservations';
 import { HU_PREY } from './huPrey';
 import { HU_FAVOURITES, HU_QUEEN } from './huQueen';
 import { HU_REASONS } from './huReasons';
+import { HU_RETURNS } from './huReturns';
 import { HU_RULES } from './huRules';
 import { HU_SQUADS } from './huSquads';
 import { HU_STAMPS } from './huStamps';
@@ -894,6 +895,7 @@ export const hu = {
   rules: HU_RULES,
   grounds: HU_GROUNDS,
   growth: HU_GROWTH,
+  returns: HU_RETURNS,
   reasons: HU_REASONS,
   observations: HU_OBSERVATIONS,
   missions: HU_MISSIONS,

@@ -173,6 +173,7 @@ function journalProps(game: GameContainer): NonNullable<AppProps['journal']> {
     wilds: game.journal.wilds,
     grounds: game.journal.grounds,
     growth: game.journal.growth,
+    returns: game.journal.returns,
     notes: game.journal.notes,
     onChooseNote: (option) => game.journal.notes.choose(option),
     onDismissNote: () => game.journal.notes.dismiss(),

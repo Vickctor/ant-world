@@ -14,6 +14,7 @@ import { FeastSection } from './screens/FeastSection';
 import { ForestNotice } from './screens/ForestNotice';
 import { GroundsNews } from './screens/GroundsSection';
 import { GrowthNews } from './screens/GrowthCard';
+import { ReturnDecisions } from './screens/ReturnDecisions';
 import { SeasonNotice } from './screens/SeasonNotice';
 import { StampNoticeCard } from './screens/StampNoticeCard';
 import { StormSection } from './screens/StormSection';
@@ -35,6 +36,7 @@ export function AppNews(props: {
   const { journal } = app;
   return (
     <EventColumn actions={app.squads}>
+      {journal?.returns && <ReturnDecisions returns={journal.returns} dig={app.suggestion} />}
       {journal?.storm && <StormSection storm={journal.storm} />}
       {journal?.feast && <FeastSection feast={journal.feast} />}
       {journal?.web && <WebSection web={journal.web} />}

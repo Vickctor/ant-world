@@ -64,6 +64,16 @@ describe('GroundFood', () => {
     expect(drawn(g).map((item) => item.data())).toEqual(drawn(g).map((item) => item.data()));
   });
 
+  it('keeps none of it away where nothing wears the grounds, whatever their luck', () => {
+    const g = new ForageGrounds(GROUNDS_BALANCE, DIFFICULTIES.kid.foraging, SEED);
+    const poor = Array.from({ length: g.count }, (_, area) => area).find(
+      (area) => g.fertility(area) < 0.7,
+    );
+    const [x, z] = [g.middleX(poor ?? 0), g.middleZ(poor ?? 0)];
+    const come = (id: number) => food.comes({ id, x, z } as FoodItem, g, 1);
+    expect(Array.from({ length: 200 }, (_, id) => come(id))).not.toContain(false);
+  });
+
   it('keeps scattered food away from an exhausted area, the more the poorer it is', () => {
     const g = grounds();
     const items: FoodItem[] = [];

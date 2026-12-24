@@ -264,7 +264,7 @@ function journalPresenters(
     gauges,
     chamberSuggestion,
     seasonNews,
-    ...storyPresenters(port, quiet),
+    ...storyPresenters(port, quiet, catchUp),
   };
 }
 
